@@ -27,6 +27,7 @@ SILENCE = (
 @dataclass
 class Headquarters:
     expects_report: bool = False
+    standing: bool = False          # ordern kräver rapport vid varje sambandstillfälle (report_required)
     at_war: bool = False            # ordern eller ett telegram säger krig: inga fredsförbehåll
     recalled: bool = False          # hemkallade: bara kvittenser, ingen ny uppgift och ingen rapport väntas
     received: list[SentReport] = field(default_factory=list)
@@ -68,6 +69,10 @@ class Headquarters:
         r: SentReport = e.report
         self.received.append(r)
         self.silent_windows = 0
+        # rapporten har kommit: påminnelserna i kön stämmer inte längre, och en förfrågan i ett
+        # telegram är besvarad (ordern som kräver rapport vid varje tillfälle står kvar)
+        self.queue = [q for q in self.queue if q not in SILENCE]
+        self.expects_report = self.standing
         self.queue.append(f"FRÅN HUVUDSTABEN. ER RAPPORT NR {r.number} MOTTAGEN.")
         if self.recalled:
             return                  # på väg hem: kvittensen räcker

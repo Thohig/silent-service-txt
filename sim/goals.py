@@ -151,8 +151,11 @@ class ReportGoal(Goal):
     def check(self, world: World) -> bool:
         if world.time < self.t_to:
             return False
-        sent = world.mission.get("last_report_t")
-        if sent is None or not self.t_from <= sent <= self.t_to:
+        # någon rapport i fönstret räcker: en senare rapport (medan vi väntar på att jägaren
+        # tappar oss) gör inte den i tid ogiltig
+        last = world.mission.get("last_report_t")
+        times = world.mission.get("report_times") or ([last] if last is not None else [])
+        if not any(self.t_from <= t <= self.t_to for t in times):
             world.end(self.miss_outcome)
             return True
         if not any(world._hunting_us(ai, max_sigma=self.contact_sigma_nm) for ai in world.ais):

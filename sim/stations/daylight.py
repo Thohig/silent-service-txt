@@ -56,9 +56,9 @@ phrases.register(PHRASES)
 
 RU_PHRASES = {
     "light.sunset_soon": lambda d: f"{R.CAPTAIN}, вахтенный. Заход солнца через "
-    f"{R.count(d['minutes'], R.MINUTE)}.",
+    f"{R.count(d['minutes'], R.MINUTE_ACC)}.",
     "light.sunrise_soon": lambda d: f"{R.CAPTAIN}, вахтенный. Восход солнца через "
-    f"{R.count(d['minutes'], R.MINUTE)}.",
+    f"{R.count(d['minutes'], R.MINUTE_ACC)}.",
     "light.sunset": lambda d: "Солнце зашло. Сумерки.",
     "light.dark": lambda d: f"Стемнело. {d.get('moon_ru', '')}".strip(),
     "light.dawn": lambda d: f"Светает, пеленг {R.course(d['sun'])}.",

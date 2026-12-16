@@ -648,9 +648,9 @@ RU_PHRASES = {
     "nav.follow": lambda d: f"Есть, идём в кильватер {R.contact(d['designation'], True)}, "
     f"курс {R.course(d['course'])}.",
     "nav.attack": lambda d: f"Есть, выходим в атаку. Курс {R.course(d['course'])}, в точке залпа "
-    f"через {R.count(d['minutes'], R.MINUTE)}.",
+    f"через {R.count(d['minutes'], R.MINUTE_ACC)}.",
     "nav.attack.speed": lambda d: f"{R.CAPTAIN}, на этой скорости не успеем. Нужно "
-    f"{R.count(d['need'], R.KNOT)}, тогда в точке залпа через {R.count(d['minutes'], R.MINUTE)}.",
+    f"{R.count(d['need'], R.KNOT)}, тогда в точке залпа через {R.count(d['minutes'], R.MINUTE_ACC)}.",
     "nav.suggest.attack_speed": lambda d: f"{R.CAPTAIN}, штурман. Предлагаю ход "
     f"{R.count(d['need'], R.KNOT)}.",
     "nav.attack.cannot": lambda d: f"{R.CAPTAIN}, в точку залпа не успеваем, цель уходит.",
@@ -659,7 +659,7 @@ RU_PHRASES = {
     "nav.attack.lost": lambda d: f"{R.CAPTAIN}, решение по {R.contact(d['designation'], True)} "
     "устарело. Прекращаем выход в атаку.",
     "nav.attack.arrived": lambda d: f"{R.CAPTAIN}, мы в точке залпа. Цель пройдёт траверз примерно "
-    f"через {R.count(max(1, round(d['passage_min'])), R.MINUTE)}.",
+    f"через {R.count(max(1, round(d['passage_min'])), R.MINUTE_ACC)}.",
     "nav.attack.passed": lambda d: f"{R.CAPTAIN}, цель уже прошла. Прекращаем выход в атаку.",
     "nav.suggest.attack_slow": lambda d: f"{R.CAPTAIN}, штурман. Предлагаю "
     + ("ход три узла" if d.get("slow", True) else "")
@@ -667,7 +667,7 @@ RU_PHRASES = {
        if d.get("fire_depth") else "") + "."
     + (" Нас держат, наверху нас легче услышать." if d.get("hunted") and d.get("fire_depth") else ""),
     "nav.suggest.attack_depth": lambda d: f"{R.CAPTAIN}, штурман. Мы в точке залпа, цель пройдёт траверз "
-    f"через {R.count(max(1, round(d['minutes'])), R.MINUTE)}. Предлагаю глубину {d['fire_depth']} метров.",
+    f"через {R.count(max(1, round(d['minutes'])), R.MINUTE_ACC)}. Предлагаю глубину {d['fire_depth']} метров.",
     "nav.suggest.attack": lambda d: f"{R.CAPTAIN}, штурман. "
     f"{'Конвой' if d.get('convoy') else R.contact(d['designation']).capitalize()} идёт курсом "
     f"{R.course(d['course'])}, мы впереди. Предлагаю выйти в атаку по "

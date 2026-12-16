@@ -69,7 +69,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         self._waiting: set[int] = set()       # fönster där vi väntar på djupet på grund av ett hot
         # ordern kräver en rapport under sambandstillfället (kuba-kort)
         self.report_required = bool(sc and sc.report_required)
-        self.hq = Headquarters(expects_report=self.report_required,
+        self.hq = Headquarters(expects_report=self.report_required, standing=self.report_required,
                                at_war=bool(getattr(sc, "at_war", False)))   # vet bara vad vi sänt
         self._closed: set[int] = set()
         self._closing_said: set[int] = set()
@@ -223,7 +223,8 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
             items.append(Gauge("SAMBAND", "Samband", "öppet nu, " + what,
                                OK if self._listen or self.cable else WARN))
         else:
-            nxt = next((w for w in self.windows if w + self.window_len > self.now), None)
+            # ett pågående fönster som redan är avklarat är inte nästa samband
+            nxt = next((w for w in self.windows if w > self.now), None)
             items.append(Gauge("SAMBAND", "Nästa samband",
                                self.game.clock_str(nxt)[:5] if nxt is not None else "inget planerat",
                                WARN if i is not None else INFO))
@@ -343,6 +344,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         if self.tx_done_t is not None:
             if st.depth > PERISCOPE_DEPTH + 1:
                 self.tx_done_t = None
+                self.own.sys.transmit_until = min(self.own.sys.transmit_until, self.now)   # antennen ned
                 self._emit_hf(self.now - self._tx_start)
                 self.game.bus.publish(ReportTransmitted(self.now, self._tx, complete=False))
                 self._tx = None
@@ -354,6 +356,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                 w = self.world
                 w.mission["reports_sent"] = w.mission.get("reports_sent", 0) + 1
                 w.mission["last_report_t"] = self.now
+                w.mission.setdefault("report_times", []).append(self.now)
                 w.mission.setdefault("reports", []).append(r)
                 w.mission.setdefault("report_truth", []).append(self._truth_of(r))
                 self._reported_t = self.now

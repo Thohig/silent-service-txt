@@ -190,7 +190,7 @@ RU_PHRASES = {
     "radio.suggest.intercept": lambda d: f"{R.CAPTAIN}, радист. Антенна поднята. Предлагаю минуту "
     "послушать американский трафик, узнаем, нет ли рядом самолётов и эсминцев.",
     "radio.suggest.air_clear": lambda d: f"{R.CAPTAIN}, радист. Самолёт слышали рядом "
-    f"{R.count(d['minutes'], R.MINUTE)} назад, сеанс связи кончается в {d['close']}. Предлагаю "
+    f"{R.count(d['minutes'], R.MINUTE_ACC)} назад, сеанс связи кончается в {d['close']}. Предлагаю "
     "перископную глубину: станция предупреждения покажет, ушёл ли самолёт, и тогда передадим.",
     "radio.prewarn_ice": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}. Над нами лёд. "
     + (f"У штурмана полынья {d['no']}, пеленг {R.course(d['bearing'])}, около "
@@ -236,16 +236,16 @@ RU_PHRASES = {
     "radio.sent": lambda d: "Донесение передано, квитанция получена.",
     "radio.aborted": lambda d: "Передача прервана, антенна ушла под воду.",
     "radio.closing": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи закончится через "
-    f"{R.count(d['minutes'], R.MINUTE)}, донесение не передано. " + _closing_why_ru(d),
+    f"{R.count(d['minutes'], R.MINUTE_ACC)}, донесение не передано. " + _closing_why_ru(d),
     "radio.wait": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}, но "
     f"{R.contact(d['designation'])} в {R.dec(d['range'], R.MILE)}. Предлагаю ждать на глубине.",
     "radio.wait_attack": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}, но мы в атаке. "
     "Ждём на глубине до залпа.",
     "radio.wait_lost": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}, но "
-    f"{R.contact(d['designation'])} потеряли {R.count(d['minutes'], R.MINUTE)} назад. Предлагаю ждать на глубине.",
+    f"{R.contact(d['designation'])} потеряли {R.count(d['minutes'], R.MINUTE_ACC)} назад. Предлагаю ждать на глубине.",
     "radio.clear": lambda d: f"{R.CAPTAIN}, радист. " + (
         "Атака окончена. " if d.get("attack_over") else
-        f"{R.contact(d['designation']).capitalize()} не слышно {R.count(d['quiet'], R.MINUTE)}. "
+        f"{R.contact(d['designation']).capitalize()} не слышно {R.count(d['quiet'], R.MINUTE_ACC)}. "
         if d.get("quiet") else "Угрозы рядом больше нет. " if d.get("none") else
         f"{R.contact(d['designation']).capitalize()} теперь в {R.dec(d['range'], R.MILE)}. ")
     + "Предлагаю подвсплыть.",
