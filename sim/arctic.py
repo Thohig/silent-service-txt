@@ -44,7 +44,8 @@ STATION_LEVEL = 142.0           # dieselgeneratorn genom isen
 STATION_LIGHT_NM = 2.5          # stationens ljus syns i periskopet så här långt
 US_SUB_BASE = 125.0             # amerikansk atomubåt 1962: bas + 1,5·fart
 US_SUB_DT = 0.0                 # bättre sonar än vår
-US_DETECT_S = 30                # så länge den måste höra oss innan den vet
+LISTEN_S = 5                    # den lyssnar var 5:e sekund
+US_DETECT_S = 150               # så länge (i följd) den måste höra oss innan den vet
 US_FORGET_S = 900
 TRAIL_NM = 2.0
 ATTACK_NM = 2.5                 # krig: så nära går den för att skjuta
@@ -166,7 +167,7 @@ class SubmarineAI:
                     self.roe = "evade"
                 if self.state == "shadow" and tr.kind in SHADOW_ALERT_SOUNDS:
                     self.state = "trail"             # vi har den: anfall
-        self._heard_for = self._heard_for + 1 if heard else 0
+        self._heard_for = self._heard_for + LISTEN_S if heard else 0   # sekunder i följd
         if heard and (self._heard_for >= US_DETECT_S or self.datum is not None):
             r = distance(self.vessel.state.x, self.vessel.state.y, own.state.x, own.state.y)
             err = 0.2 * r + 0.1
@@ -199,7 +200,7 @@ class SubmarineAI:
         now, s = world.time, self.vessel.state
         self._now = now
         if now >= self.next_listen:
-            self.next_listen = now + 5
+            self.next_listen = now + LISTEN_S
             self._listen(world)
         self._threats(world)
         if now < self.evade_until:

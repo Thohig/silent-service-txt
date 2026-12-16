@@ -136,7 +136,7 @@ class TrafficGenerator:
         placed = tries = 0
         while placed < self.tdef.initial and tries < 50:
             tries += 1
-            lane = self.rng.choice(self.tdef.lanes)
+            lane = self.rng.choice(self._start_lanes(world))
             f = self.rng.uniform(0.15, 0.85)
             v = self._spawn(world, lane, f)
             if distance(v.state.x, v.state.y, o.x, o.y) < MIN_START_RANGE_NM:
@@ -145,6 +145,10 @@ class TrafficGenerator:
                 self.count -= 1
                 continue
             placed += 1
+
+    def _start_lanes(self, world: World) -> list[Lane]:
+        """Lederna som fartygen vid starten kan ligga på."""
+        return list(self.tdef.lanes)
 
     def step(self, world: World) -> None:
         for i, lane in enumerate(self.tdef.lanes):

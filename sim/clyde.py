@@ -122,6 +122,11 @@ class ClydeTraffic(TrafficGenerator):
         super().__init__(tdef, rng)
         self.until = until                  # led -> simtid då den slutar gå
 
+    def _start_lanes(self, world: World) -> list:
+        """Ingen färja ute vid starten när leden redan slutat gå (clyde-in om natten)."""
+        return [lane for i, lane in enumerate(self.tdef.lanes)
+                if world.time < self.until.get(i, 10**9)]
+
     def step(self, world: World) -> None:
         for k, t in self.until.items():
             if world.time >= t:
