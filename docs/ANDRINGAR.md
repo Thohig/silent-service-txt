@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-16 – Buggjakt: kärnan
+
+- Ryskt tal: en lösning med okänt avstånd läste upp svensk text mitt i ryskan. Nu säger plottet
+  "дистанцию пока определить не можем" (`sim/phrases.py`, `ru_solution`).
+- "Menade ni …?" gissar aldrig ja, nej eller frågan om förslaget (`CommandRegistry.guess`): ett felstavat
+  "ja" (t.ex. "utfr") gav förut frågan "Menade ni utför?", som ersatte besättningens förslag, så att nästa
+  "ja" inte längre gällde det.
+- Ett sammansatt förslag ("kurs 189, fart 12") rensas när kaptenen själv beslutat varje del
+  (`Game._command_one` med `suggestion_redundant`). Förut rensades det aldrig (det tolkas inte som en
+  enda order), så ett "ja" efteråt vände kaptenens egen order. Spelet i övrigt oförändrat; inget prövat mot baslinjen.
+
 ## 2026-11-26 – Provspel: förbättringarna
 
 - Dimma: periskopet minns sikten vid senaste titten (`PeriscopeWatch.seen_visibility`). Inom 30 min föreslår

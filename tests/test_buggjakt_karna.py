@@ -36,9 +36,13 @@ def test_misspelled_yes_keeps_the_crews_suggestion():
     g, reports = _game()
     g.suggestion = ("djup 150", "Föreslår djup 150.", g.now)
     g.command("utfr")
+    for _ in range(5):          # "Menade ni …?" går genom rapportkön och levereras vid nästa tick
+        g.tick()
     assert not [r for r in reports if r.type == "order.did_you_mean"]
     assert g.active_suggestion() is not None and g.active_suggestion()[0] == "djup 150"
     g.command("ja")
+    for _ in range(3):
+        g.tick()
     assert g.world.own.state.ordered_depth == 150
 
 
