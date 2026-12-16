@@ -178,7 +178,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`Environment.noise_at`) och ger klotter på jagarens radar mot master (`RAIN_RADAR_F` 0,7); sonar hör det börja och
   sluta (`sonar.rain`). Dimma sätter sikten till 0,2–0,8 nm dag som natt (`Environment.light`): periskopet säger det
   när det hissas, bryggan när dimman kommer och lättar (`bridge.fog`), och handelsfartygen blåser i mistluren varannan
-  minut (`Transient("foghorn")`, 150 dB, hörs bara nära i vattnet; `sonar.foghorn`). Radarn ser genom dimman. Per
+  minut (`Transient("foghorn")`, 150 dB, hörs bara nära i vattnet; `sonar.foghorn`). Radarn ser genom dimman, kameran
+  inte: en ankarplats bortom sikten ger inget foto (`off.photo.nothing` med `fog`) och föreslås inte. Per
   scenario: kuba regn 0,25/h, jagad 0,2, konvoj och krig regn 0,2 och dimma 0,08, Clyde 0,3 och 0,15, sundet 0,1
   och 0,2, övning och svansen 0,15 och 0,05, Arktis och duellen dimma 0,1.
 - **Vrak** (`seabed.Wreck`, `Seabed.wrecks`, `place_wrecks`; 2026-11-25): två vrak på kubabanken (tankfartyg och

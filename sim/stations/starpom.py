@@ -482,6 +482,10 @@ class FirstOfficer(Station):
                 d = self._situation()
                 d["decisions"] = list(self.decisions)
                 d["reasons"] = list(self.pending)
+                if self.ring_t is None and self._decision() and \
+                        not any(r["kind"] in ("suggestion", "phone_order") for r in self.pending):
+                    # förslaget ordonnansen bad om väntar fortfarande på kaptenens ja eller nej
+                    d["reasons"].append({"kind": "suggestion", **self.asking})
                 self._note_asking()
                 self._clear_calls()
                 self.say("xo.report", d)
@@ -722,6 +726,7 @@ class FirstOfficer(Station):
         if self.ring_t is not None and self.captain_at == "cabin" and \
                 self.now - self.ring_t >= ORDERLY_S:
             d = {"reasons": list(self.pending)}
+            self._note_asking()         # förslaget väntar på kaptenens ja eller nej (hyttens kort)
             self._clear_calls()
             self.orderly_t = self.now
             self.say("xo.orderly", d, kind="system", extra_delay=-1)

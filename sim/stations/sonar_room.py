@@ -900,6 +900,9 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                 p["bearing"] = new
             near, sure = self._ping_near(ev.rl)
             if p["last"] is None or self.now - p["last"] > 900:
+                # en ny pingare (eller samma efter ett långt uppehåll): den förra jakten är över
+                p["fast"] = p["hunting"] = False
+                p["slow_n"] = 0
                 if near:
                     self.say("sonar.ping.first", d, kind="contact", alarm=True)
                 else:               # svaga pingar: någon söker långt bort, inget larm

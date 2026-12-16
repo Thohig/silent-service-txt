@@ -199,7 +199,8 @@ PHRASES = {
     "off.photo.start": lambda d: "Periskop upp, kameran klar. Fotograferar.",
     "off.photo.aborted": lambda d: "Kapten, vi kom under periskopdjup. Inga bilder.",
     "off.photo.nothing": lambda d: "Kapten, bilderna visar inget. "
-    + ("Ankarplatsen är för långt bort." if d.get("far") else "Inga fartyg i sikte.")
+    + ("Dimman skymmer ankarplatsen." if d.get("fog") else
+       "Ankarplatsen är för långt bort." if d.get("far") else "Inga fartyg i sikte.")
     + ("" if d["day"] else " Det är för mörkt."),
     "off.photo.done": lambda d: f"Bilder tagna, kapten. {count(d['count'], 'fartyg', 'fartyg').capitalize()} till ankars på cirka "
     f"{nm(d['range'])} sjömil. Bildkvaliteten är {d['quality']}"
@@ -312,7 +313,8 @@ RU_PHRASES = {
     "off.photo.start": lambda d: "Есть, перископ поднят, фотоаппарат готов. Снимаем.",
     "off.photo.aborted": lambda d: f"{_OFF} Ушли с перископной глубины. Снимков нет.",
     "off.photo.nothing": lambda d: f"{_OFF} На снимках ничего нет. "
-    + ("Якорная стоянка слишком далеко." if d.get("far") else "Судов не видно.")
+    + ("Якорную стоянку закрывает туман." if d.get("fog") else
+       "Якорная стоянка слишком далеко." if d.get("far") else "Судов не видно.")
     + ("" if d["day"] else " Слишком темно."),
     "off.photo.done": lambda d: f"Снимки сделаны, {R.CAPTAIN.lower()}. "
     f"{R.count(d['count'], ('судно', 'судна', 'судов'))} на якоре, около "
@@ -702,6 +704,9 @@ class OfficerStation(Station):
         return [v for v in world.contacts if v.kind == PHOTO_TARGET_KIND and not v.sunk]
 
     def _photo_quality(self, r: float) -> Quality | None:
+        """Bildens kvalitet på avståndet r, eller None. Kameran ser inte längre än sikten (dimman)."""
+        if r > self.world.env.visibility_nm(self.now):
+            return None
         day = self.world.env.daylight(self.now)
         for limit, q in PHOTO_RANGES[day]:
             if r <= limit:
@@ -720,7 +725,9 @@ class OfficerStation(Station):
         r = min(world.true_range(v) for v in targets)
         q = self._photo_quality(r)
         if q is None:
-            self.say("off.photo.nothing", {"day": world.env.daylight(self.now), "far": True})
+            fog = world.env.fog_vis() is not None and r > world.env.visibility_nm(self.now)
+            self.say("off.photo.nothing", {"day": world.env.daylight(self.now), "far": True,
+                                           "fog": fog})
             return
         n = sum(1 for v in targets if world.true_range(v) <= r + 1.0)
         world.mission["best_photo"] = max(world.mission.get("best_photo", -1), int(q))
