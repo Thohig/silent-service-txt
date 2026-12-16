@@ -172,7 +172,7 @@ class IceMixin:
             # i fart glider vi förbi innan vi står (5 kn ~130 m; arktis frö 21: förbi, ut och vänd, fyra
             # gånger på 16 min): sakta över råken tills isekolodet ser slutet, sedan back till mitten
             self._vak_stopping, self._vak_phase = False, "measure"
-            s.order_speed(VAK_MEASURE_KN)
+            self._order_ahead(VAK_MEASURE_KN)
             s.order_course(s.course)    # rakt över: ingen gir som sökspiralen redan beordrat (frö 21 vid Nord-7)
             self.say("nav.vak.measure", {"kind": kind, "speed": VAK_MEASURE_KN}, kind="ack")
             return
@@ -205,7 +205,7 @@ class IceMixin:
         s.order_course(d["bearing"])
         fast = VAK_FAST_SPEED if d["range"] > VAK_SLOW_M else VAK_SPEED
         speed = min(fast, self.own.max_speed())
-        s.order_speed(speed)
+        self._order_ahead(speed)
         depth = None
         if s.ordered_depth > SAFE_ICE_DEPTH:
             depth = SAFE_ICE_DEPTH
@@ -220,7 +220,7 @@ class IceMixin:
             return
         if self.now - self._vak_t > VAK_TIMEOUT_S:
             self.vak = None
-            s.order_speed(VAK_SPEED)
+            self._order_ahead(VAK_SPEED)
             self.say("nav.vak.timeout")
             return
         if self._vak_phase == "measure":
@@ -237,7 +237,7 @@ class IceMixin:
             if off > 90 and rng_m < VAK_RUN_OUT_M:
                 return                  # vaken ligger bakom: gå rakt ut, vänd sedan
             if rng_m <= VAK_SLOW_M and s.ordered_speed > VAK_SPEED:
-                s.order_speed(VAK_SPEED)
+                self._order_ahead(VAK_SPEED)
             over = self.icemap.current is not None and rng_m < 150 and off < 90 and \
                 not getattr(self, "_vak_centering", False)
             if (rng_m <= stop_m and off < 45) or over:
@@ -344,7 +344,7 @@ class IceMixin:
                 self._steer_for(nxt)
             else:
                 self.vak = None
-                s.order_speed(VAK_SPEED)
+                self._order_ahead(VAK_SPEED)
             return
         course, rng_m = IceMap.course_and_range_m(self.est_x, self.est_y, o)
         if abs(angle_diff(course, s.course)) < 90 or rng_m <= VAK_CENTRED_M:
@@ -470,7 +470,7 @@ class IceMixin:
         if c is not None:
             task.circle, task.circle_t = c, self.now
             s = self.ship
-            s.order_speed(min(STATION_SEARCH_SPEED, self.own.max_speed()))
+            self._order_ahead(min(STATION_SEARCH_SPEED, self.own.max_speed()))
             if s.ordered_depth < SAFE_ICE_DEPTH:
                 s.order_depth(SAFE_ICE_DEPTH)
             self.say("nav.station.circle", {"name": STATION_NAME,

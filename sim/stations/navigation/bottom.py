@@ -198,6 +198,13 @@ class BottomMixin:
             self.say("nav.settle.lift", kind="ack")
         sys.settle = sys.on_bottom = False
 
+    def _order_ahead(self, v: float) -> None:
+        """Fart framåt ur ett styruppdrag (följ, väntläget, vaken, stationen): på botten lättar vi först,
+        annars ligger båten kvar medan navigatören säger kurs och fart (World flyttar den inte)."""
+        if v > 0:
+            self._lift()
+        self.ship.order_speed(v)
+
     def _settle_watch(self) -> None:
         s, sys = self.ship, self.own.sys
         if sys.blowing and (sys.settle or sys.on_bottom):

@@ -117,7 +117,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   ut till `BANK_LOOK_NM`; står vi redan där säger navigatören det (`nav.steer.bank_here`). Navigatören
   föreslår inte botten under ett pågående anfall (`Knowledge.charged_close`, se Besättningen under jakt).
   Ligga på botten (`botten`, `OwnSystems.settle`/`on_bottom`): saktar till 1 kn, går ned först
-  under 1,5 kn, sätter sig vid kontakt; World flyttar oss inte. Ljud: maskin 100 + pumpar 112 dB
+  under 1,5 kn, sätter sig vid kontakt; World flyttar oss inte. Vi lättar med `fart` > 0, `djup` eller back,
+  och när ett styruppdrag (följ, väntläget, vaken, stationen) beordrar fart (`_order_ahead`). Ljud: maskin 100 + pumpar 112 dB
   (mot 112/128 + 120). Ekoavdrag (`bottom_clutter`): 25 dB stilla på botten, 10 dB inom 20 m.
   Jagare 3 nm bort med datum 1 nm fel: hittar oss i 10 av 12 (12 av 12 svävande), första
   kontakt efter ~11 min (~6), 45 % färre ekon. Bottentyp: klippa vid berg/rygg och brantare

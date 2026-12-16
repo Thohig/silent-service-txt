@@ -63,7 +63,7 @@ class SteeringMixin:
         if task.hold_speed and sol is not None and sol.quality >= Quality.OSAKER \
                 and self.now - sol.t < 600:
             speed = max(2, min(round(sol.speed), int(self.own.max_speed())))
-            s.order_speed(speed)
+            self._order_ahead(speed)
         if announce:
             self.say("nav.follow", {"designation": task.designation, "course": c, "speed": speed},
                      kind="ack")
@@ -281,13 +281,13 @@ class SteeringMixin:
             task.arrived = True
             self.say("nav.wait.arrived", {"sigma": self.uncertainty()}, alarm=True)
         if task.arrived:
-            s.order_speed(1.0 if d <= WAIT_ARRIVED_NM else 2.0)
+            self._order_ahead(1.0 if d <= WAIT_ARRIVED_NM else 2.0)
         else:
             # fortare långt ute; tyst genom patrullbåtens skärm (1,5–2,5 nm ut) och sista biten
             net = next((w for n, w in self.game.knowledge.waypoints.items()
                         if n.lower() == "nätet"), None)
             far = net is not None and distance(self.est_x, self.est_y, net.x, net.y) > WAIT_QUIET_NM
-            s.order_speed(min(WAIT_TRANSIT_KN, self.own.max_speed()) if far else WAIT_QUIET_KN)
+            self._order_ahead(min(WAIT_TRANSIT_KN, self.own.max_speed()) if far else WAIT_QUIET_KN)
 
     # --- farleden ------------------------------------------------------------------
     def _fairway_points(self) -> list[tuple[float, float]]:
