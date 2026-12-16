@@ -134,7 +134,7 @@ Varje steg står för sig och committas för sig; inget av dem ändrar spelet f�
 2. **Delad båt lokalt.** Spelservern i Python, två terminaler på samma Mac mot `localhost`; en kapten,
    en starpom. Kaptenen styr tiden. Här syns om samarbete är roligt nog att gå vidare med.
 3. **Webbklienten och Hetzner.** `wss://` från GitHub Pages-sidan, rumskod, Caddy, systemd, driftsättning.
-4. **Flera egna båtar (eget beslut).** `World.own` → båtarna, `Match` som äger världen, mål per båt, en
+4. **Flera egna båtar (eget beslut; fördjupat i `docs/FLERA_UBATAR.md`).** `World.own` → båtarna, `Match` som äger världen, mål per båt, en
    duell mellan två sovjetiska båtar (övningsduell i Barents hav, eller vargflock mot konvojen). Störst
    ändring och kalibrering; föreslå strukturen och invänta ok innan det börjar.
 

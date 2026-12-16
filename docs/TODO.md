@@ -45,7 +45,8 @@ Inget just nu.
 ## Beslut som väntar på kaptenen
 
 - Flerspel via en Hetzner-server (`docs/FLERSPEL.md`): vilken väg, delad båt eller båt mot båt, och ska
-  steg 1 (gränssnittets protokoll, utan nät) göras ändå?
+  steg 1 (gränssnittets protokoll, utan nät) göras ändå? Flera ubåtar i samma hav (`docs/FLERA_UBATAR.md`):
+  läge A (samma hav, egna order) eller B (övningsduell) först, och tiden som rummets lägsta önskan?
 
 - Helikopterns Mk 44 (`HeloDef.torpedo`) är av: med den förlorade ja-boten 6 av 8 i krig. Ska den på med en
   mildare regel (t.ex. två eko i rad, eller bara i krig-kort)?
