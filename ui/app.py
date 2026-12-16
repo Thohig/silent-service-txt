@@ -165,6 +165,11 @@ class SubApp(App):
             raise NoMatches("ingen spelskärm")
         return self._screen
 
+    def main_log(self) -> ReportLog:
+        """Huvudloggen under översikten (`#log`), inte loggbokens lager (`DrawerLog` är också en
+        `ReportLog` och ligger först i sökningen när lagret är nere på översikten)."""
+        return self.gs().query_one("#log", ReportLog)
+
     def on_mount(self) -> None:
         if self.game is not None:            # --scenario: spelet skapades i __init__
             self._show_game()
@@ -266,7 +271,7 @@ class SubApp(App):
             if not text:
                 self.return_to_menu()
             else:
-                self.gs().query_one(ReportLog).add_system(
+                self.main_log().add_system(
                     self.game.clock_str(), "Uppdraget är slut. Enter tar dig tillbaka till huvudmenyn.")
             return
         if not text:
@@ -285,7 +290,7 @@ class SubApp(App):
 
     def captain_says(self, text: str) -> None:
         """Kaptenens order: i loggen, i vyns rapportrad och till spelet."""
-        self.gs().query_one(ReportLog).add_captain(self.game.clock_str(), text)
+        self.main_log().add_captain(self.game.clock_str(), text)
         if isinstance(self.screen, VIEWS):
             self.screen.add_captain(self.game.clock_str(), text)
         self.game.command(text)
@@ -316,6 +321,16 @@ class SubApp(App):
             open_drawer(self.screen)
 
     # ------------------------------------------------------------------ loggboken som lager
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        """Tab och PageUp/PageDown är prioritetsbindningar: utan spel (menyn, ordlistan,
+        inställningarna, ordern som skrivs ut) går tangenten vidare till skärmen."""
+        if action in ("cycle", "log_page"):
+            if not self.running or self.game is None:
+                return False
+            if action == "log_page" and isinstance(self.screen, CabinScreen):
+                return False
+        return True
+
     def action_log_page(self, step: int) -> None:
         """PageUp: fäll ned loggboken, sedan en sida bakåt; PageDown framåt och upp förbi slutet."""
         if not self.running or self.game is None or isinstance(self.screen, CabinScreen):
@@ -333,7 +348,7 @@ class SubApp(App):
         self.close_menu_sound()
         self.gs().query_one(Teletype).display = False
         self.gs().query_one("#main").display = True
-        log = self.gs().query_one(ReportLog)
+        log = self.main_log()
         self._log_order(log)
         st = self.game.world.own.state
         log.add_system(self.game.clock_str(),
@@ -444,19 +459,19 @@ class SubApp(App):
             self.sound.close()
             self._make_sound(True)
             self.sound_wanted = self.sound.enabled
-            log = self.gs().query_one(ReportLog)
+            log = self.main_log()
             log.add_system(self.game.clock_str(), "Ljudet på.")
             if self._sound_note:
                 log.add_system(self.game.clock_str(), self._sound_note)
             return
         if not self.sound.available:
-            self.gs().query_one(ReportLog).add_system(
+            self.main_log().add_system(
                 self.game.clock_str(), self._sound_note or "Ljudet är avstängt.")
             return
         if want is None or want != self.sound.enabled:
             self.sound.toggle()
         self.sound_wanted = self.sound.enabled
-        self.gs().query_one(ReportLog).add_system(
+        self.main_log().add_system(
             self.game.clock_str(), "Ljudet på." if self.sound.enabled else "Ljudet av.")
 
     def _make_sound(self, enabled: bool) -> None:
@@ -479,14 +494,14 @@ class SubApp(App):
         else:
             msg = "Besättningen talar ryska. Loggen är på svenska." if russian \
                 else "Besättningen talar svenska."
-        self.gs().query_one(ReportLog).add_system(self.game.clock_str(), msg)
+        self.main_log().add_system(self.game.clock_str(), msg)
 
     def action_speech_level(self, level: str) -> None:
         """"tal allt" / "tal viktigt" / "tal larm" / "tal av": vad som läses upp. Loggen har allt."""
         self.speech_level = level
         if self.sound is not None:
             self.sound.set_level(level)
-        self.gs().query_one(ReportLog).add_system(
+        self.main_log().add_system(
             self.game.clock_str(), f"Talet: {LEVEL_TEXT[level]}. Loggen har allt.")
 
     # ------------------------------------------------------------------ realtid
@@ -552,12 +567,12 @@ class SubApp(App):
     # ------------------------------------------------------------------ händelser
     def _on_report(self, e: ReportDelivered) -> None:
         self._spoke[e.report.role] = time.monotonic()
-        self.gs().query_one(ReportLog).add_report(self.game.clock_str(), e.report)
+        self.main_log().add_report(self.game.clock_str(), e.report)
         if isinstance(self.screen, VIEWS):
             self.screen.add_report(self.game.clock_str(), e.report)
 
     def _on_time_scale(self, e: TimeScaleChanged) -> None:
-        log = self.gs().query_one(ReportLog)
+        log = self.main_log()
         if e.reason == "larm":
             log.add_system(self.game.clock_str(), "Tidskomprimering avbruten – 1×.", "bold red")
         else:
@@ -570,7 +585,7 @@ class SubApp(App):
         gs = self.gs()
         key = self.scenario_key or ""
         title = SCENARIOS[key].title if key in SCENARIOS else ""
-        gs.query_one(ReportLog).add_ending(
+        self.main_log().add_ending(
             e.summary, header=report_header(key, title, self.game.secret_order))
         open_drawer(gs, full=True)          # slutrapporten får inte plats i remsan
         inp = gs.query_one("#order", Input)

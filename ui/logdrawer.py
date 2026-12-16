@@ -65,18 +65,33 @@ class LogDrawer(Vertical):
     def on_mount(self) -> None:
         self.place()
         self.call_after_refresh(self.fill)    # när bredden är känd: remsorna bryts efter den
+        self._log = self.query_one(DrawerLog)
         main = self._main()
         if main is not None:
-            main.mirror = self.query_one(DrawerLog)
+            main.mirror = self._log
 
     def on_unmount(self) -> None:
+        """Spegeln tillbaka till ett lager som ligger kvar på en skärm under (översikten), och det
+        fylls om med raderna som kom medan det låg dolt. Barnen är redan avmonterade här, så
+        lagrets logg jämförs med referensen från `on_mount`."""
         main = self._main()
-        try:
-            mine = self.query_one(DrawerLog)
-        except NoMatches:
+        mine = getattr(self, "_log", None)
+        if main is None or mine is None or main.mirror is not mine:
             return
-        if main is not None and main.mirror is mine:
-            main.mirror = None
+        main.mirror = None
+        try:
+            stack = list(self.app.screen_stack)
+        except Exception:                     # appen stängs
+            return
+        for screen in reversed(stack):
+            d = drawer_on(screen)
+            if d is None or d is self or not d.is_attached:
+                continue
+            log = getattr(d, "_log", None)
+            if log is not None and log.is_attached:
+                main.mirror = log
+                d.fill()
+                return
 
     def _main(self) -> ReportLog | None:
         try:
