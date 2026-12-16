@@ -321,7 +321,7 @@ def _wall_items(c: Canvas, left: int, right: int, top: int, bottom: int,
     lowest = top - 1
     items = []
     if s.order_day:
-        day = s.order_day + s.clock // 86400
+        day = s.order_day + s.days
         items.append((_calendar(day, bottom - top + 1), 0))
     items += [(_boat_photo(), 1), (_diploma(), 0), (_family(), 2)]
     col = left
@@ -432,7 +432,8 @@ def _far_wall(c: Canvas, g: _Room, s: StatusSnapshot, sway: float = 0.0, chart=N
     rows = max(4, min(7, desk - ft - 3))
     cols = max(2 * rows, 13)
     x0 = fr - 2 * (cols + 1)
-    dials = [ins.gyro(s.course, None, PAL), ins.depth_gauge(s.depth, None, PAL)]
+    dials = [ins.gyro(s.course, None, PAL),
+             ins.depth_gauge(s.depth, None, PAL, s.test_depth, s.crush_depth)]
     dials[0].title, dials[1].title = "KURS", "DJUP"
     for i, d in enumerate(dials):
         ins.draw_dial(c, ft + 1, x0 + i * (cols + 1), rows, cols, d, PAL)
@@ -790,7 +791,8 @@ def _flat(c: Canvas, s: StatusSnapshot, t: float) -> None:
     cols = 2 * rr
     n = 3 if w >= 3 * cols + 16 else 2
     x0 = w - n * (cols + 1) - 1
-    dials = [ins.gyro(s.course, None, PAL), ins.depth_gauge(s.depth, None, PAL),
+    dials = [ins.gyro(s.course, None, PAL),
+             ins.depth_gauge(s.depth, None, PAL, s.test_depth, s.crush_depth),
              ins.clock_face(s.clock, PAL)][:n]
     dials[0].title, dials[1].title = "KURS", "DJUP"
     for i, d in enumerate(dials):

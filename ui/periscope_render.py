@@ -375,8 +375,9 @@ def _ice_at(pic: PeriscopePicture, bearing: float) -> IceBearing | None:
 
 
 def render_strip(pic: PeriscopePicture, w: int, selected: SightedObject | None,
-                 stale: bool, window: tuple[float, float] | None = None) -> list[Text]:
-    """window: (mitt, bredd) för klamrarna; annars okularet kring det valda föremålet."""
+                 stale: bool, window: tuple[float, float] | None = None,
+                 fov: float = FOV_DEG) -> list[Text]:
+    """window: (mitt, bredd) för klamrarna; annars okularets synfält fov kring det valda föremålet."""
     g = _Grid(w, STRIP_ROWS)
     sea = STYLE["dim"] if stale else (STYLE["sea_day"] if pic.day else STYLE["sea_night"])
     ice_st = STYLE["ice"] if pic.day else STYLE["ice_night"]
@@ -406,7 +407,7 @@ def render_strip(pic: PeriscopePicture, w: int, selected: SightedObject | None,
             g.text(x - 1, 2, fmt_course(b), STYLE["dim"])
     g.text(mid - 2, 2, "förut", STYLE["reticle"])
     if window is None and selected is not None:
-        window = (selected.bearing, FOV_DEG)
+        window = (selected.bearing, fov)
     if window is not None:
         for side in (-1, 1):
             x = _strip_col(norm360(window[0] + side * window[1] / 2), pic.own_course, w)
@@ -782,7 +783,7 @@ def render_periscope(pic: PeriscopePicture | None, w: int, h: int, index: int | 
         objs = ordered_objects(pic)
         sel = objs[index % len(objs)] if objs and index is not None else None
         stale = age_s >= STALE_S
-    rows = render_strip(pic, w, sel, stale, None if aim is None else (aim, fov))
+    rows = render_strip(pic, w, sel, stale, None if aim is None else (aim, fov), fov)
     rows.append(Text(""))
     eye_h = max(MIN_EYE_ROWS, h - STRIP_ROWS - 3)
     rows += render_eyepiece(pic, w, eye_h, sel, stale, aim, power)

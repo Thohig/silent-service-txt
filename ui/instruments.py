@@ -155,17 +155,19 @@ def gyro(course: float, ordered: float | None, p: dict,
     return d
 
 
-def depth_gauge(depth: float, ordered: float | None, p: dict) -> Dial:
+def depth_gauge(depth: float, ordered: float | None, p: dict,
+                test: float = TEST_DEPTH_M, crush: float = CRUSH_DEPTH_M) -> Dial:
+    """test, crush: provdjupet och krossdjupet, som sjunker med skrovskadan (`StatusSnapshot`)."""
     d = Dial("full", a0=depth_angle(0), a1=depth_angle(MAX_DEPTH_M), title="DJUP")
     d.ticks = [(depth_angle(m), m % 100 == 0) for m in range(0, int(MAX_DEPTH_M) + 1, 25)]
     d.labels = [(depth_angle(m), f"{m}") for m in range(0, int(MAX_DEPTH_M) + 1, 100)]
-    d.zones = [(depth_angle(TEST_DEPTH_M), depth_angle(CRUSH_DEPTH_M), YELLOW),
-               (depth_angle(CRUSH_DEPTH_M), depth_angle(MAX_DEPTH_M), REDZONE)]
+    d.zones = [(depth_angle(test), depth_angle(crush), YELLOW),
+               (depth_angle(crush), depth_angle(MAX_DEPTH_M), REDZONE)]
     if ordered is not None:
         d.markers.append((depth_angle(ordered), "◆", MARKER))
-    style = "bold #ff5f5f" if depth >= TEST_DEPTH_M else p["needle"]
+    style = "bold #ff5f5f" if depth >= test else p["needle"]
     d.needles.append((depth_angle(depth), 0.82, style, 0.12))
-    d.readout = [(f"{depth:.0f} m", "bold #ff5f5f" if depth >= TEST_DEPTH_M else "bold")]
+    d.readout = [(f"{depth:.0f} m", "bold #ff5f5f" if depth >= test else "bold")]
     if ordered is not None:
         d.readout.append((f" ▸ {ordered:.0f}", MARKER))
     return d

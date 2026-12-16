@@ -424,7 +424,7 @@ def test_cabin_calendar_follows_the_order_date():
     room = "\n".join(r.plain for r in render_cabin(s, 0.0, 120, 30))
     assert "ОКТЯБРЯ" in room and "СРЕДА" in room and " 24 " in room
     assert "Пр.613" in room and "◷" in room
-    later = replace(s, clock=s.clock + 86400)
+    later = replace(s, days=s.days + 1)
     assert "ЧЕТВЕРГ" in "\n".join(r.plain for r in render_cabin(later, 0.0, 120, 30))
     sunday = _calendar(28)
     assert "ВОСКРЕСЕНЬЕ" in sunday[4][0] and "c04030" in sunday[4][1]

@@ -77,6 +77,8 @@ class StatusSnapshot:
     propulsion: str = "turbine"
     battery: float = 1.0
     hull: float = 1.0
+    test_depth: float = 300.0       # provdjupet med skrovets skador (`OwnShip.test_depth`)
+    crush_depth: float = 450.0      # krossdjupet, likaså
     flooding: float = 0.0
     periscope_depth: bool = False
     surfaced: bool = False          # ytläge (`OwnShip.surfaced`)
@@ -109,6 +111,7 @@ class StatusSnapshot:
     phone: str | None = None        # snabbtelefonen i hytten: lamp eller ring
     sleeping: bool = False          # kaptenen sover (snabbspolat tills han väcks)
     order_day: int | None = None    # orderns dag i oktober 1962 (almanackan i hytten)
+    days: int = 0                   # midnätter sedan starten (clock är redan inom dygnet)
     decision: str | None = None     # förslaget starpom bett kaptenen besluta om (hytten)
     decision_why: str | None = None   # ... som stationen sa det (utan tilltal och ja-order)
     door: str | None = None         # hyttdörren: steps (någon utanför), ajar (ordonnansen), open (kaptenen går)
@@ -716,6 +719,7 @@ class Game:
         sug = self.active_suggestion()
         return StatusSnapshot(
             clock=(self.start_clock + self.now) % 86400, sim_time=self.now,
+            days=(self.start_clock + self.now) // 86400,
             course=s.course, ordered_course=s.ordered_course,
             speed=s.speed, ordered_speed=s.ordered_speed,
             astern=s.astern, ordered_astern=s.ordered_astern,
@@ -723,6 +727,7 @@ class Game:
             changing=frozenset(s.changing()), time_scale=self.time_scale,
             reactor=sy.reactor, propulsion=sy.propulsion, battery=sy.battery,
             hull=sy.hull, flooding=sy.flooding,
+            test_depth=own.test_depth(), crush_depth=own.crush_depth(),
             periscope_depth=s.depth <= PERISCOPE_DEPTH, surfaced=own.surfaced,
             masts_up=own.masts_up(self.now),
             radar_up=sy.radar_until > self.now, transmitting=sy.transmit_until > self.now,

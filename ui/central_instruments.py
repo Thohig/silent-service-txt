@@ -102,7 +102,8 @@ def build_dials(s: StatusSnapshot, shown: dict[str, float], p: dict) -> dict[str
     diving = "depth" in s.changing
     dials = {
         "gyro": ins.gyro(shown["course"], s.ordered_course if turning else None, p),
-        "djup": ins.depth_gauge(shown["depth"], s.ordered_depth if diving else None, p),
+        "djup": ins.depth_gauge(shown["depth"], s.ordered_depth if diving else None, p,
+                                s.test_depth, s.crush_depth),
         "fart": ins.speed_gauge(shown["speed"], s.ordered_speed, s.depth, s.cavitating, p,
                                 astern=s.astern, ordered_astern=s.ordered_astern),
         "klocka": ins.clock_face(s.clock, p),

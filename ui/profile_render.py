@@ -16,6 +16,7 @@ import math
 from rich.text import Text
 
 from sim.fmt import clock
+from sim.ownship import TEST_DEPTH
 from sim.profile import ProfileView
 
 from .canvas import DotLayer
@@ -84,13 +85,20 @@ def known_bottom(view: ProfileView, t0: int) -> list[float]:
 
 def auto_time_zoom(view: ProfileView, width: int) -> int:
     """Minsta tidsskala vars fönster rymmer hela historiken, så att spåret fyller profilen
-    redan i början av ett spel (största skalan när historiken är längre än så)."""
+    redan i början av ett spel (största skalan när historiken är längre än så). width är
+    vyns hela bredd, som till `render_profile`: fönstret är profilens kolumner, utan etiketterna."""
     trace = view.trace
     history = view.now - trace[0][0] if trace else 0
+    cols = max(10, width - MARGIN - RIGHT)
     for i, spc in enumerate(TIME_ZOOM):
-        if max(10, width) * spc >= history:
+        if (cols - 1) * spc >= history:
             return i
     return len(TIME_ZOOM) - 1
+
+
+def _test_depth(view: ProfileView) -> float:
+    """Provdjupet i vyn (`own.test_depth()`, sjunker med skrovskadan); 300 m utan nivån."""
+    return next((lv.depth for lv in view.levels if lv.style == "test"), TEST_DEPTH)
 
 
 def auto_depth_zoom(view: ProfileView, t0: int) -> int:
@@ -206,9 +214,10 @@ def render_profile(view: ProfileView, width: int, height: int,
 
     # fasta djup: yta, periskopdjup, skikt, provdjup, krossdjup
     warn_style = {}
-    if view.depth >= 300 * 0.9:
+    test = _test_depth(view)
+    if view.depth >= test * 0.9:
         warn_style["test"] = "bold yellow"
-    if view.depth >= 300:
+    if view.depth >= test:
         warn_style["crush"] = "bold red"
     for lv in view.levels:
         if lv.depth > max_depth:
@@ -486,7 +495,7 @@ def render_gauge(view: ProfileView) -> list[Text]:
         st = STYLE.get(lv.style, "white")
         if lv.style == "test" and view.depth >= lv.depth * 0.9:
             st = "bold yellow"
-        if lv.style == "crush" and view.depth >= 300:
+        if lv.style == "crush" and view.depth >= _test_depth(view):
             st = "bold red"
         short = {"periskopdjup": "periskop", "språngskikt": "skikt", "provdjup": "prov",
                  "krossdjup": "kross"}.get(lv.label, lv.label)
