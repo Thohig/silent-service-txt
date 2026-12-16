@@ -132,8 +132,7 @@ def ru_solution(sol: Data) -> str:
     if q >= Quality.GOD:
         rng = f"дистанция {R.dec(sol['range_nm'], R.MILE)}"
     elif sol["range_sigma"] >= sol["range_nm"]:
-        # (förut "cirka 24,6 sjömil, någonstans mellan 0,2 och 53,2": siffror datan inte bär)
-        rng = "avståndet kan vi inte säga ännu"
+        rng = "дистанцию пока определить не можем"
     else:
         lo = max(0.2, sol["range_nm"] - 1.5 * sol["range_sigma"])
         hi = sol["range_nm"] + 1.5 * sol["range_sigma"]

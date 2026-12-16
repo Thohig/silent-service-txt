@@ -168,7 +168,7 @@ class CommandRegistry:
     def guess(self, text: str) -> str | None:
         """Menade kaptenen något annat? En felstavad order med ett ord bytt mot det närmaste ordet i
         ordförrådet (`difflib`), eller två ord ihopskrivna, som då går att tolka. Aldrig vapen eller
-        avbryt uppdraget (det föreslås inte som ja-order)."""
+        avbryt uppdraget (det föreslås inte som ja-order), och aldrig svar på förslag (ja, nej)."""
         import difflib
         words = normalize(text).split()
         if not words:
@@ -186,7 +186,9 @@ class CommandRegistry:
         for ws in tries:
             cand = " ".join(ws)
             order = self.parse(cand)
-            if not isinstance(order, (Unknown, Quit)) and not order.WEAPON and cand != normalize(text):
+            # ja/nej/vad föreslås gissas aldrig: frågan "Menade ni …?" skulle ersätta förslaget den gällde
+            if not isinstance(order, (Unknown, Quit, AcceptSuggestion, DeclineSuggestion, AskSuggestion)) \
+                    and not order.WEAPON and cand != normalize(text):
                 return cand
         return None
 

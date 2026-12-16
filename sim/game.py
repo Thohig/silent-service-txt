@@ -552,9 +552,8 @@ class Game:
                 return
         if not isinstance(order, (Unknown, Help, SetTimeScale, AskSuggestion, Quit)):
             self._ordered[type(order)] = (order, self.now)
-            if self.suggestion and \
-                    type(self.registry.parse(self.suggestion[0])) is type(order):
-                self.suggestion = None          # kaptenen har själv beslutat i frågan
+            if self.suggestion and self.suggestion_redundant(self.suggestion[0], self.suggestion[2]):
+                self.suggestion = None          # kaptenen har själv beslutat i frågan (varje del)
         self.bus.publish(OrderIssued(self.now, text, order, by))
         match order:
             case SetTimeScale(scale=n):
