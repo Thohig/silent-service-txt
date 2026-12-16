@@ -4,7 +4,7 @@ Varje fiskebåt (`clyde.FishingAI`) drar en trål: vajern går från aktern snet
 `TRAWL_ASTERN_NM` akterut på `TRAWL_DEPTH_M` (en bottentrål på grunt vatten går nära botten). Går vi in i vajern
 eller trålen fastnar vi (`Trawler.step`): propellern far illa, fiskebåten bromsas och fiskaren ropar på radion,
 så att jagarna i närheten får ett ungefärligt läge (`TRAWL_ALARM_NM`, `TRAWL_ALARM_SIGMA_NM`). Fart framåt i en
-stund sliter vajern (`TRAWL_BREAK_S`).
+stund sliter vajern (`TRAWL_BREAK_S`); trålen är då borta tills fiskaren satt ut en ny (`TRAWL_REPLACE_S`).
 
 På natten lyser fiskebåtarna (`LIGHTS_NM`: periskopet och bryggan ser dem långt bortom nattsikten, inte i dimma).
 Spaningstrålaren (`spytrawler`, sovjetisk, neutral för torpedrummet) skuggas en stund i taget av de amerikanska
@@ -34,6 +34,7 @@ TRAWL_ALARM_NM = 12.0           # fiskaren ropar på radion: jagare inom så lå
 TRAWL_ALARM_SIGMA_NM = 0.5
 TRAWL_BREAK_S = 30              # så länge med fart framåt (≥ TRAWL_BREAK_KN) innan vajern slits
 TRAWL_BREAK_KN = 3.0
+TRAWL_REPLACE_S = 20 * 60       # en sliten trål: så länge innan fiskaren har en ny ute
 LIGHTS_NM = 6.0                 # fiskelamporna syns så långt på natten
 SHADOW_NM = 1.0                 # jagaren håller sig så nära spaningstrålaren den skuggar
 
@@ -45,6 +46,7 @@ class Trawler(FishingAI):
         super().__init__(vessel, rng, box, depth_ok)
         self.snagged_t: int | None = None
         self._pull_s = 0
+        self.trawl_out_t = 0            # trålen i vattnet från denna tid (efter en sliten vajer)
 
     def trawl(self, world: World) -> tuple[float, float, float]:
         """Trålens läge (x, y) och djup."""
@@ -87,10 +89,11 @@ class Trawler(FishingAI):
             if self._pull_s >= TRAWL_BREAK_S or own.sunk:
                 self.snagged_t = None
                 self._pull_s = 0
+                self.trawl_out_t = world.time + TRAWL_REPLACE_S   # trålen är borta
                 own.alert("trawl.free")
             return
         super().step(world)
-        if not own.sunk and not own.surfaced and self._fouls(world):
+        if not own.sunk and not own.surfaced and world.time >= self.trawl_out_t and self._fouls(world):
             self.snagged_t = world.time
             sys = own.sys
             sys.health["propulsion"] = max(0.0, sys.health["propulsion"] - TRAWL_DAMAGE)

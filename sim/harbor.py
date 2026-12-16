@@ -121,7 +121,8 @@ class Net:
     def step(self, world: World, alarm) -> None:
         now = world.time
         for v in world.contacts:
-            if v.is_ship and not v.sunk and v.side != "own" and \
+            # bara fartyg som ska igenom (trafiken); trålare och patrullbåten öppnar den inte
+            if v.kind == "merchant" and not v.sunk and v.side != "own" and \
                     distance(v.state.x, v.state.y, self.gate_x, self.y) < GATE_OPEN_NM:
                 self.open_until = now + GATE_CLOSE_S
         own = world.own

@@ -48,6 +48,7 @@ ACTIVE_BUOYS = 2
 ACTIVE_PING_S = 20
 ACTIVE_LIFE_S = 1800
 ACTIVE_DT = 10.0
+ACTIVE_REF_MIN_NM = 0.05   # förra läget närmare den aktiva bojen än så: ekot ger ingen riktning
 DATUM_TIMEOUT_S = 1200
 MAD_LEG_NM = 1.0             # klöverblad: så här långt förbi datum innan flyget vänder
 CUE_FRESH_S = 600            # jagarens datum så här färskt: flyget går dit
@@ -172,12 +173,20 @@ class AircraftAI:
                         - bottom_clutter(world, own)
                     if se + self.rng.gauss(0, 3) > 0:
                         # avstånd men ingen bäring: ett läge på cirkeln, nära förra datum
-                        ref = self.datum or Datum(b.state.x, b.state.y, 100, 1.0, world.time)
-                        a = math.atan2(ref.x - b.state.x, ref.y - b.state.y)
-                        a = 0.6 * a + 0.4 * math.atan2(own.state.x - b.state.x,
-                                                       own.state.y - b.state.y)
+                        ref = self.datum
+                        if ref is None or distance(ref.x, ref.y, b.state.x, b.state.y) < ACTIVE_REF_MIN_NM:
+                            # förra läget ligger på bojen: ingen riktning alls, var som helst på cirkeln
+                            a = self.rng.uniform(-math.pi, math.pi)
+                            sigma = max(0.2, r)
+                        else:
+                            # blanda riktningarna som enhetsvektorer (inte vinklarna: ±180° ger fel håll)
+                            a_ref = math.atan2(ref.x - b.state.x, ref.y - b.state.y)
+                            a_own = math.atan2(own.state.x - b.state.x, own.state.y - b.state.y)
+                            a = math.atan2(0.6 * math.sin(a_ref) + 0.4 * math.sin(a_own),
+                                           0.6 * math.cos(a_ref) + 0.4 * math.cos(a_own))
+                            sigma = max(0.2, 0.5 * r)
                         self._detect(world, b.state.x + r * math.sin(a), b.state.y + r * math.cos(a),
-                                     own.state.depth, max(0.2, 0.5 * r), "aktiv boj")
+                                     own.state.depth, sigma, "aktiv boj")
                 continue
             se = own.radiated_level(world.env) - tl - noise - BUOY_DT + self.rng.gauss(0, 2)
             if se > 0 and (best is None or se > best[1]):

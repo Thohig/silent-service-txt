@@ -197,6 +197,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   varje och en halv (`DestroyerAI.shadow`, sista 30 min av 90). Trålen går 0,25 nm akterut på 60 m (bottentrål
   5 m över botten där det är grundare); vajern från aktern ned dit. Går tornet eller skrovet genom den fastnar vi
   (`trawl.caught`): framdrivningen −0,15, farten ned, fiskaren ropar på radion (jagare inom 12 nm får ett läge,
-  σ 0,5 nm); 30 s fart framåt sliter vajern (`trawl.free`). Sonar säger när en fiskebåt trålar (`sonar.trawling`).
+  σ 0,5 nm); 30 s fart framåt sliter vajern (`trawl.free`), och
+  fiskebåten har ingen trål ute på 20 min (`TRAWL_REPLACE_S`). Sonar säger när en fiskebåt trålar (`sonar.trawling`).
   Fiskelamporna syns 6 nm på natten (inte i dimma; periskopet och bryggan). Fiskebåtar räknas inte som hot
   (`ContactTrack.benign`); spaningstrålaren är vänlig för plottet men torpedrummet varnar för den.
