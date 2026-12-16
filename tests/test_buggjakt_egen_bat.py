@@ -45,17 +45,20 @@ def test_trimmaren_pumpar_inte_om_och_om_mot_en_tom_tank():
     _run(g, 5)
     own.sys.trim.ballast_t = T.BALLAST_MIN_T
     own.sys.flooding = 40
-    for _ in range(200):
+    # länge: fore_est är brusig och passerar flyttgränsen med några minuters mellanrum
+    # (länspumparna tömmer avdelningen: efter ~1000 s är båten lätt och han tar in vatten igen)
+    for i in range(1500):
         g.tick()
         if g.active_suggestion() is not None:
             g.command("nej")
+        if i == 900:
+            assert own.sys.trim.ballast_t == T.BALLAST_MIN_T
     types = [r.type for r in reports]
     assert "trim.auto" not in types
     # i fara får han flytta vatten för–akter, men ingen utpumpning ur den tomma tanken
     assert not [r for r in reports if r.type == "trim.danger" and r.data["ballast"]]
     assert "trim.done" not in types
     assert types.count("trim.limit") == 1
-    assert own.sys.trim.ballast_t == T.BALLAST_MIN_T
 
 
 def test_trimmaren_sager_inte_trimmad_nar_tanken_tar_slut():

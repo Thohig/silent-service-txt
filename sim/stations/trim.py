@@ -301,10 +301,13 @@ class TrimStation(Station):
         cap = T.plane_capacity(self.own.state.speed, self.own.sys.health["planes"])
         return abs(self.est) > cap + T.CONTROL_LOST_T and self.sigma < abs(self.est)
 
-    def _needs_trim(self) -> bool:
+    def _heavy(self) -> bool:
+        """Vikten (inte bara för–akter) gör att båten behöver trimmas."""
         at = HOVER_AT_T if self.own.sys.trim.hover else TRIM_AT_T
-        heavy = abs(self.est) > at + self.sigma / 2 and self.sigma < abs(self.est)
-        return heavy or abs(self.fore_est) > FORE_AT_T
+        return abs(self.est) > at + self.sigma / 2 and self.sigma < abs(self.est)
+
+    def _needs_trim(self) -> bool:
+        return self._heavy() or abs(self.fore_est) > FORE_AT_T
 
     def _decide(self) -> None:
         t = self.own.sys.trim
@@ -315,10 +318,17 @@ class TrimStation(Station):
         danger = self._danger()
         if self.hold and not danger:
             return
-        if not self._can_pump():
+        ballast, fore = self._amounts()
+        if not ballast and (self._heavy() or not fore):
+            # tanken står vid gränsen: säg det en gång och flytta bara för–akter tyst. Flaggan
+            # nollställs först när tanken går att pumpa igen eller båten är trimmad (fore_est är
+            # brusig och gick över gränsen med några minuters mellanrum: trim.limit var 2,5 min)
             self._at_limit()
+            if fore and (danger or t.hover or not self._silent()):
+                t.pump(fore_to=t.fore_ballast_t + fore)
             return
-        self._limit_said = False
+        if ballast:
+            self._limit_said = False
         if danger:
             self.say("trim.danger", self._pump())
             self._announced = True

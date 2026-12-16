@@ -177,7 +177,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   dess 25 t) pumpas 1 t/min, för–akter 0,5 t/min (±8 t); pumparna hörs (`PUMP_LEVEL` 121 dB, ~+1,7 dB på
   smygmotorn, inget bredvid turbinen). Lutningen 0,6° per ton framåtlast. Står tanken vid gränsen när båten är
   ur trim pumpar trimmaren inget utan säger det en gång (`trim.limit`, "farten och rodren får bära det"; i fara
-  förslaget om fart), också när en trimning tar slut mot gränsen (inte `trim.done`).
+  förslaget om fart), också när en trimning tar slut mot gränsen (inte `trim.done`). För–akter flyttar han då
+  tyst (inte på smygmotorn); han säger det igen först när tanken går att pumpa eller båten varit trimmad.
 - **Lutningen (stampvinkeln)** (2026-11-24; sanning i `sim/ownship.py`, `OwnShip.pitch`, `_pitch_step`): båten lutar
   när rodren byter djup. Vinkeln är den mellan farten framåt och den del av djupändringen rodren gör (`BALLAST_MPS`
   0,25 m/s gör barlasten utan lutning), högst 30°, och ändras högst 3°/s; under 2 kn, i ytläge och på botten ingen;
