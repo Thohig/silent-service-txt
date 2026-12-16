@@ -274,12 +274,10 @@ class MixPlayer:
         self.mixer.stop_shots()
 
     def close(self) -> None:
-        """Avsluta replikertråden (den håller annars spelaren och mixern vid liv) och rösterna."""
+        """Avsluta replikertråden (den håller annars spelaren och mixern vid liv). Rösterna
+        stängs inte: `voices.backend()` är en för hela processen (nästa uppdrag, menyns radio)."""
         self.stop()
         self._jobs.put(None)
-        close = getattr(self.synth, "close", None)
-        if close is not None:
-            close()
 
     def _work(self) -> None:
         while True:

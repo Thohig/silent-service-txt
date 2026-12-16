@@ -52,11 +52,11 @@ class QuietSynth(voices.MacSynth):
     def has_voice(self, voice):
         return True
 
-    def _serve(self, folder):
+    def _serve(self, folder, jobs):
         self.workers += 1
         self.folder = folder
         while True:
-            job = self._jobs.get()
+            job = jobs.get()
             if job is None:
                 return
             time.sleep(0.001)
@@ -88,7 +88,7 @@ class RecordingPlayer:
 
 
 # --------------------------------------------------------------------------- MixPlayer
-def test_closed_mixplayer_ends_its_thread_and_closes_the_synth():
+def test_closed_mixplayer_ends_its_thread_but_keeps_the_shared_synth():
     synth = FakeSynth()
     before = {t for t in threading.enumerate() if t.name == "repliker"}
     player = MixPlayer(FakeMixer(), synth)
@@ -97,18 +97,24 @@ def test_closed_mixplayer_ends_its_thread_and_closes_the_synth():
     player.close()
     mine[0].join(2.0)
     assert not mine[0].is_alive()
-    assert synth.closed
+    assert not synth.closed                  # voices.backend() delas av hela processen
 
 
-def test_closed_soundboard_closes_its_player():
-    synth = FakeSynth()
+def test_closed_soundboard_ends_its_player_and_the_synth_still_speaks():
+    synth = QuietSynth()
     player = MixPlayer(FakeMixer(), synth)
     worker = [t for t in threading.enumerate() if t.name == "repliker"][-1]
     board = SoundBoard(EventBus(), player)
+    assert synth.render(".", "Alva", 180, 22050) is not None
     board.close()
     worker.join(2.0)
-    assert synth.closed
-    assert not any(t.name == "repliker" and t is worker for t in threading.enumerate())
+    assert not worker.is_alive()
+    # Nästa uppdrag och menyns radio använder samma syntes.
+    assert synth.render(".", "Alva", 180, 22050) is not None
+    again = MixPlayer(FakeMixer(), synth)
+    assert again.synth.render(".", "Alva", 180, 22050) is not None
+    again.close()
+    synth.close()
 
 
 # --------------------------------------------------------------------------- tal av
@@ -160,7 +166,10 @@ def test_macsynth_removes_its_temp_folder_on_close():
     thread.join(2.0)
     assert not thread.is_alive()
     assert not folder.exists()
-    assert synth.render(".", "Alva", 180, 22050) is None
+    # Syntesen är delad i processen: efter close startar nästa replik en ny tråd.
+    assert synth.render(".", "Alva", 180, 22050) is not None
+    assert synth.workers == 2
+    synth.close()
 
 
 def test_macsynth_creates_no_temp_folder_until_it_renders():
