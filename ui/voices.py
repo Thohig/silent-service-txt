@@ -13,6 +13,8 @@ Röstnamnen per språk står i backendens `VOICES`; `voice("ru")` ger namnet om 
 """
 from __future__ import annotations
 
+import atexit
+import queue
 import shutil
 import struct
 import subprocess
@@ -109,10 +111,10 @@ class MacSynth(MacSay):
     TIMEOUT_S = 30.0
 
     def __init__(self) -> None:
-        import queue
         self._jobs: queue.Queue = queue.Queue()
         self._thread: threading.Thread | None = None
-        self._dir = Path(tempfile.mkdtemp(prefix="k114-tal-"))
+        self._thread_lock = threading.Lock()   # en enda syntestråd, också när två trådar renderar först
+        self._closed = False
         self._n = 0
 
     @staticmethod
@@ -126,9 +128,12 @@ class MacSynth(MacSay):
     def render(self, text: str, voice: str, rate: int, sample_rate: int) -> np.ndarray | None:
         if not self.has_voice(voice):
             return None
-        if self._thread is None:
-            self._thread = threading.Thread(target=self._work, daemon=True, name="talsyntes")
-            self._thread.start()
+        with self._thread_lock:
+            if self._closed:
+                return None
+            if self._thread is None:
+                self._thread = threading.Thread(target=self._work, daemon=True, name="talsyntes")
+                self._thread.start()
         done = threading.Event()
         job = {"text": text, "voice": voice, "rate": rate, "out": None, "done": done}
         self._jobs.put(job)
@@ -144,7 +149,31 @@ class MacSynth(MacSay):
                 threading.Thread(target=self.render, args=(".", v, 180, 22050),
                                  daemon=True).start()
 
+    def close(self) -> None:
+        """Stoppa syntestråden; den tar bort sin tempkatalog. Repliker efteråt blir None."""
+        with self._thread_lock:
+            self._closed = True
+            if self._thread is not None:
+                self._jobs.put(None)
+
     def _work(self) -> None:
+        tmp = tempfile.TemporaryDirectory(prefix="k114-tal-")
+        # Tråden är en demon och kan dö med processen innan den städar: rensa vid avslut också.
+        atexit.register(tmp.cleanup)
+        try:
+            self._serve(Path(tmp.name))
+        finally:
+            atexit.unregister(tmp.cleanup)
+            tmp.cleanup()
+            while True:                                # repliker som köats efter stängningen
+                try:
+                    job = self._jobs.get_nowait()
+                except queue.Empty:
+                    break
+                if job is not None:
+                    job["done"].set()
+
+    def _serve(self, folder: Path) -> None:
         from AppKit import NSSpeechSynthesizer
         from Foundation import NSURL, NSDate, NSRunLoop
         ids: dict[str, str] = {}
@@ -158,6 +187,8 @@ class MacSynth(MacSay):
         loop = NSRunLoop.currentRunLoop()
         while True:
             job = self._jobs.get()
+            if job is None:
+                return
             try:
                 syn = synths.get(job["voice"])
                 if syn is None:
@@ -165,7 +196,7 @@ class MacSynth(MacSay):
                     synths[job["voice"]] = syn
                 syn.setRate_(float(job["rate"]))
                 self._n += 1
-                path = self._dir / f"{self._n % 8}.aiff"
+                path = folder / f"{self._n % 8}.aiff"
                 if not syn.startSpeakingString_toURL_(job["text"], NSURL.fileURLWithPath_(str(path))):
                     raise OSError("syntesen startade inte")
                 t0 = time.monotonic()

@@ -273,9 +273,20 @@ class MixPlayer:
             self._rendering = 0
         self.mixer.stop_shots()
 
+    def close(self) -> None:
+        """Avsluta replikertråden (den håller annars spelaren och mixern vid liv) och rösterna."""
+        self.stop()
+        self._jobs.put(None)
+        close = getattr(self.synth, "close", None)
+        if close is not None:
+            close()
+
     def _work(self) -> None:
         while True:
-            n, text, voice, rate, effect = self._jobs.get()
+            job = self._jobs.get()
+            if job is None:
+                return
+            n, text, voice, rate, effect = job
             with self._lock:
                 stale = n != self._want
             x = None if stale else self.synth.render(text, voice, rate, RATE)
@@ -492,6 +503,9 @@ class SoundBoard:
         self.level = level
         if level == SILENT:
             self.queue.clear()
+            self._parts = []                         # resten av en påbörjad replik
+            if self.player.speaking():
+                self.player.stop()
 
     def _trim(self) -> None:
         """Håll kön kort: vid tidskomprimering hinner ingen säga allt."""
@@ -563,6 +577,9 @@ class SoundBoard:
         self.queue.clear()
         self._parts = []
         self.player.stop()
+        close = getattr(self.player, "close", None)
+        if close is not None:
+            close()
         if self.out is not None:
             self.out.close()
 
