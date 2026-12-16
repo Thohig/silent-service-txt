@@ -1,5 +1,7 @@
 # Utredning: flera ubåtar i samma värld (2026-12-16)
 
+> Fortsättning: en bestående gemensam värld i stället för scenarier, `docs/VARLDEN.md`.
+
 Fortsättning på `docs/FLERSPEL.md` (steg 4 där). Frågan: flera spelare, var och en med sin ubåt, i samma
 hav; de får möta varandra men behöver inte. Servern står hos Hetzner. Den här utredningen ändrar ingen
 kod. Den beskriver vad som måste ändras i `sim/`, hur "valfritt att interagera" kan se ut i spelet, hur

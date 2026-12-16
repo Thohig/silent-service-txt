@@ -1,5 +1,7 @@
 # Utredning: flerspel via en Hetzner-server (2026-12-16)
 
+> Fortsättning: en bestående gemensam värld i stället för scenarier, `docs/VARLDEN.md`.
+
 Frågan: kan K-114 spelas av flera samtidigt, med en server hos Hetzner? Svaret: ja, tekniskt är det
 rimligt och billigt, men det finns tre ganska olika saker som kallas flerspel, och de kostar mycket
 olika. Den här utredningen ändrar ingen kod; den beskriver vad som finns, vad som krävs och ett förslag
