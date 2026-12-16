@@ -191,6 +191,8 @@ PHRASES = {
         f"Kapten, vakthavande. Djup {d['depth']:.0f} meter, kurs {fmt_course(d['course'])}, "
         f"fart {kn(d['speed'])} knop."] + situation(d)),
     "off.refused": lambda d: f"Kapten, {d['reason']}.",
+    "off.salvo_away": lambda d: "Kapten, vakthavande. Salvan är skjuten, torpederna är på väg "
+    "och framme inom en minut.",
     "off.no_salvo": lambda d: "Kapten, vakthavande. Salvan blev inte skjuten: "
     + ("ett neutralt fartyg låg i banan när vi hade lösning" if d.get("neutral")
        else "vi fick ingen skjutlösning") + ". Inga torpeder i vattnet.",
@@ -296,6 +298,7 @@ RU_PHRASES = {
     "off.hush": lambda d: "Тишина в отсеках! Доклады вполголоса.",
     "off.hush.end": lambda d: "Режим тишины отменён.",
     "off.refused": lambda d: f"{_OFF} Выполнить не могу.",
+    "off.salvo_away": lambda d: f"{_OFF} Залп произведён, торпеды идут к цели.",
     "off.no_salvo": lambda d: f"{_OFF} Залп не произведён"
     + (", в секторе стрельбы нейтральное судно" if d.get("neutral") else ", решения для стрельбы нет")
     + ". Торпед в воде нет.",

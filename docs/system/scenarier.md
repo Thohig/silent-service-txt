@@ -31,8 +31,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   varnar torpedrummet i stället för ett neutralt fartyg i banan (`_neutral_warned`) byter vakten mål
   (`skip`) i stället för att upprepa (förut neutral sänkt i 2 av 24 frön, 3 och 9 min efter överlämnandet).
   Målet prövas igen efter 90 s (`COUNTER_SKIP_S`; förut aldrig, och frö 3 och 11 lämnade över utan salva).
-  Tar tiden slut ändå utan salva står "INGEN SALVA SKJUTEN" i vaktjournalen och vakthavande säger det
-  (`off.no_salvo`), i stället för att ordern påstår att torpederna är på väg.
+  Ordern skrivs ut medan vakten går, så vaktjournalen säger inget om salvan; vakthavande säger vid
+  överlämnandet att den är skjuten (`off.salvo_away`) eller inte (`off.no_salvo`, när tiden tar slut utan
+  salva), i stället för att ordern påstår att torpederna är på väg.
 - **Konvoj i plottet** (`zigzag.py`, kunskap): vid varje målmanöver sparar plottet benets sista
   lösning ≥ osäker (`ContactTrack.legs`, `turns`). Baskurs = viktad rak linje genom benlägena
   (σ läge + 0,8 nm sicksack), farten = median av benens fart längs baskursen; kvalitet ur σ och

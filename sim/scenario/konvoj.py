@@ -151,12 +151,12 @@ COUNTER_HANDOVER_S = 45               # kaptenen tar över så här långt före
 COUNTER_SKIP_S = 90                   # ett mål med neutralt fartyg i banan prövas igen efter så här länge
 
 
-COUNTER_JOURNAL = ("\nVAKTJOURNALEN: VAKTHAVANDE HAR FÖLJT KONVOJEN PÅ\n"
-                   "PERISKOPDJUP OCH SKJUTIT EN SALVA. TORPEDERNA\n"
-                   "ÄR PÅ VÄG. KAPTENEN TAR BEFÄLET.\n")
-COUNTER_JOURNAL_NO_SALVO = ("\nVAKTJOURNALEN: VAKTHAVANDE HAR FÖLJT KONVOJEN PÅ\n"
-                            "PERISKOPDJUP. INGEN SALVA SKJUTEN. KAPTENEN\n"
-                            "TAR BEFÄLET.\n")
+# Ordern skrivs ut innan vakten är klar (gränssnittet visar den medan uppvärmningen går), så
+# journalen säger inget om salvan: vakthavande rapporterar vid överlämnandet om den är skjuten
+# (off.salvo_away) eller inte (off.no_salvo).
+COUNTER_JOURNAL = ("\nVAKTJOURNALEN: VAKTHAVANDE FÖLJER KONVOJEN PÅ\n"
+                   "PERISKOPDJUP MED ORDER ATT ANFALLA DET FÖRSTA\n"
+                   "STORA FARTYGET INOM RÄCKHÅLL. KAPTENEN TAR BEFÄLET.\n")
 
 
 class _CounterattackWatch:
@@ -179,6 +179,7 @@ class _CounterattackWatch:
             if t >= self.handover_t:
                 game.world.patrol_end = game.now + COUNTER_LIMIT_S
                 self._wakes_seen(game.world)
+                self._salvo_away(game)
                 return True
             return False
         if t == 0:
@@ -228,13 +229,16 @@ class _CounterattackWatch:
         return False
 
 
-    def _no_salvo(self, game: Any) -> None:
-        """Tiden är ute utan salva (neutrala fartyg i banan, eller ingen lösning): vaktjournalen
-        och vakthavande säger det, i stället för att ordern påstår att torpederna är på väg."""
+    def _salvo_away(self, game: Any) -> None:
+        """Salvan är skjuten: vakthavande säger det vid överlämnandet (journalen i ordern är
+        skriven innan utfallet är känt)."""
         from ..stations.officer import OfficerStation
-        game.secret_order = game.secret_order.replace(COUNTER_JOURNAL, COUNTER_JOURNAL_NO_SALVO)
-        if game.scenario is not None:
-            game.scenario.secret_order = game.secret_order
+        game.station(OfficerStation).say("off.salvo_away", {})
+
+    def _no_salvo(self, game: Any) -> None:
+        """Tiden är ute utan salva (neutrala fartyg i banan, eller ingen lösning): vakthavande
+        säger det vid överlämnandet."""
+        from ..stations.officer import OfficerStation
         game.station(OfficerStation).say("off.no_salvo", {"neutral": bool(self.skip)})
 
     @staticmethod

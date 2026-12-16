@@ -67,9 +67,14 @@ def test_ovning_kort_journal_matches_clock():
 def test_konvoj_mot_retries_target_after_neutral_warning():
     """Frö 3: alla stora fartyg hade ett neutralt i banan en gång och prövades aldrig igen."""
     sc = build_scenario("konvoj-mot", random.Random(3))
-    g = Game(sc, seed=3)
+    g = Game(sc, seed=3, warm_up=False)
+    g.warm_up()
     assert g.world.mission.get("hostile_act")
-    assert "SKJUTIT EN SALVA" in g.secret_order
+    said = []
+    g.bus.subscribe(ReportDelivered, lambda e: said.append(e.report.type))
+    for _ in range(10):
+        g.tick()
+    assert "off.salvo_away" in said and "off.no_salvo" not in said
 
 
 @pytest.mark.slow
@@ -84,6 +89,13 @@ def test_konvoj_mot_without_salvo_says_so():
     g.bus.subscribe(ReportDelivered, lambda e: said.append(e.report.type))
     for _ in range(10):
         g.tick()
-    assert "off.no_salvo" in said
-    assert "INGEN SALVA SKJUTEN" in g.secret_order
-    assert "SKJUTIT EN SALVA" not in g.secret_order
+    assert "off.no_salvo" in said and "off.salvo_away" not in said
+
+
+def test_konvoj_mot_order_says_nothing_of_the_salvo_before_the_watch():
+    """Gränssnittet skriver ut game.secret_order innan uppvärmningen körts (ui/app.py, _begin):
+    ordern påstod att salvan var skjuten innan vakten ens försökt."""
+    g = Game(build_scenario("konvoj-mot", random.Random(11)), seed=11, warm_up=False)
+    text = g.secret_order
+    assert "VAKTJOURNALEN" in text
+    assert "SALVA" not in text and "TORPEDERNA" not in text

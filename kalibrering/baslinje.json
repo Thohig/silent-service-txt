@@ -59,15 +59,15 @@
   "ja": {
    "utfall": {
     "patrol_end": 1,
-    "report_missed": 3,
-    "reported": 4
+    "report_missed": 4,
+    "reported": 3
    },
    "frön": {
-    "0": "report_missed",
+    "0": "reported",
     "1": "patrol_end",
-    "2": "reported",
+    "2": "report_missed",
     "3": "report_missed",
-    "4": "reported",
+    "4": "report_missed",
     "5": "reported",
     "6": "reported",
     "7": "report_missed"
@@ -438,8 +438,8 @@
   },
   "ja": {
    "utfall": {
-    "convoy_missed": 2,
-    "patrol_end": 14
+    "convoy_missed": 3,
+    "patrol_end": 13
    },
    "frön": {
     "0": "patrol_end",
@@ -447,7 +447,7 @@
     "2": "patrol_end",
     "3": "patrol_end",
     "4": "convoy_missed",
-    "5": "patrol_end",
+    "5": "convoy_missed",
     "6": "patrol_end",
     "7": "patrol_end",
     "8": "patrol_end",
@@ -460,7 +460,7 @@
     "15": "patrol_end"
    },
    "minuter": {
-    "convoy_missed": 70,
+    "convoy_missed": 71,
     "patrol_end": 80
    }
   }
@@ -469,14 +469,14 @@
   "passiv": {
    "utfall": {
     "convoy_attacked": 2,
-    "convoy_missed": 2,
-    "patrol_end": 4
+    "convoy_missed": 1,
+    "patrol_end": 5
    },
    "frön": {
     "0": "patrol_end",
     "1": "convoy_attacked",
     "2": "patrol_end",
-    "3": "convoy_missed",
+    "3": "patrol_end",
     "4": "convoy_attacked",
     "5": "patrol_end",
     "6": "patrol_end",
@@ -484,28 +484,28 @@
    },
    "minuter": {
     "convoy_attacked": 24,
-    "convoy_missed": 34,
+    "convoy_missed": 32,
     "patrol_end": 34
    }
   },
   "ja": {
    "utfall": {
-    "convoy_attacked": 4,
-    "convoy_missed": 4
+    "convoy_attacked": 5,
+    "convoy_missed": 3
    },
    "frön": {
     "0": "convoy_attacked",
     "1": "convoy_attacked",
     "2": "convoy_missed",
-    "3": "convoy_missed",
+    "3": "convoy_attacked",
     "4": "convoy_attacked",
     "5": "convoy_missed",
     "6": "convoy_attacked",
     "7": "convoy_missed"
    },
    "minuter": {
-    "convoy_attacked": 26,
-    "convoy_missed": 30
+    "convoy_attacked": 27,
+    "convoy_missed": 27
    }
   }
  },
@@ -698,30 +698,32 @@
   },
   "ja": {
    "utfall": {
-    "clyde_done": 5,
-    "record_missed": 11
+    "clyde_done": 3,
+    "patrol_end": 1,
+    "record_missed": 12
    },
    "frön": {
     "0": "record_missed",
     "1": "record_missed",
-    "2": "clyde_done",
-    "3": "clyde_done",
+    "2": "record_missed",
+    "3": "record_missed",
     "4": "record_missed",
     "5": "clyde_done",
     "6": "record_missed",
-    "7": "clyde_done",
+    "7": "record_missed",
     "8": "record_missed",
     "9": "record_missed",
     "10": "record_missed",
     "11": "record_missed",
     "12": "clyde_done",
     "13": "record_missed",
-    "14": "record_missed",
-    "15": "record_missed"
+    "14": "patrol_end",
+    "15": "clyde_done"
    },
    "minuter": {
-    "clyde_done": 484,
-    "record_missed": 417
+    "clyde_done": 500,
+    "patrol_end": 600,
+    "record_missed": 416
    }
   }
  },
@@ -754,22 +756,22 @@
   },
   "ja": {
    "utfall": {
-    "patrol_end": 4,
-    "recorded": 12
+    "patrol_end": 5,
+    "recorded": 11
    },
    "frön": {
     "0": "recorded",
     "1": "recorded",
     "2": "recorded",
-    "3": "patrol_end",
+    "3": "recorded",
     "4": "recorded",
     "5": "recorded",
-    "6": "recorded",
+    "6": "patrol_end",
     "7": "patrol_end",
     "8": "recorded",
     "9": "recorded",
     "10": "recorded",
-    "11": "recorded",
+    "11": "patrol_end",
     "12": "patrol_end",
     "13": "recorded",
     "14": "recorded",
@@ -803,22 +805,22 @@
   "ja": {
    "utfall": {
     "lost": 1,
-    "patrol_done": 5,
-    "patrol_end": 2
+    "patrol_done": 3,
+    "patrol_end": 4
    },
    "frön": {
     "0": "patrol_done",
     "1": "patrol_done",
     "2": "patrol_end",
-    "3": "patrol_done",
-    "4": "patrol_done",
+    "3": "patrol_end",
+    "4": "patrol_end",
     "5": "patrol_end",
     "6": "lost",
     "7": "patrol_done"
    },
    "minuter": {
-    "lost": 340,
-    "patrol_done": 762,
+    "lost": 382,
+    "patrol_done": 668,
     "patrol_end": 840
    }
   }
@@ -856,17 +858,17 @@
   },
   "ja": {
    "utfall": {
-    "patrol_done": 1,
-    "patrol_end": 15
+    "patrol_done": 2,
+    "patrol_end": 14
    },
    "frön": {
     "0": "patrol_end",
     "1": "patrol_end",
-    "2": "patrol_done",
+    "2": "patrol_end",
     "3": "patrol_end",
     "4": "patrol_end",
     "5": "patrol_end",
-    "6": "patrol_end",
+    "6": "patrol_done",
     "7": "patrol_end",
     "8": "patrol_end",
     "9": "patrol_end",
@@ -875,10 +877,10 @@
     "12": "patrol_end",
     "13": "patrol_end",
     "14": "patrol_end",
-    "15": "patrol_end"
+    "15": "patrol_done"
    },
    "minuter": {
-    "patrol_done": 137,
+    "patrol_done": 156,
     "patrol_end": 175
    }
   }
@@ -904,8 +906,8 @@
   },
   "ja": {
    "utfall": {
-    "escaped": 2,
-    "patrol_end": 6
+    "escaped": 1,
+    "patrol_end": 7
    },
    "frön": {
     "0": "patrol_end",
@@ -914,11 +916,11 @@
     "3": "patrol_end",
     "4": "patrol_end",
     "5": "patrol_end",
-    "6": "escaped",
+    "6": "patrol_end",
     "7": "patrol_end"
    },
    "minuter": {
-    "escaped": 18,
+    "escaped": 14,
     "patrol_end": 22
    }
   }
@@ -965,5 +967,5 @@
    }
   }
  },
- "_commit": "b5cb05d"
+ "_commit": "64df5bc+ändrad"
 }
