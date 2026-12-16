@@ -184,9 +184,25 @@ class BafflesMixin:
         """Kaptenen har beordrat en annan kurs än lyssningskursen (eller navigatören styr)."""
         st = self.own.state
         nav = self._navigator()
-        return self.now - self._clear_asked_t > 60 and (
+        return self.now - self._clear_asked_t > 60 and not self._clear_pending() and (
             abs(angle_diff(st.ordered_course, planned)) > STRAIGHT_DEG
             or (nav is not None and (nav.steer is not None or nav.vak is not None)))
+
+    def _clear_pending(self) -> bool:
+        """Står förslaget om lyssningsgiren obesvarat (i kön, väntande bakom ett larm eller levererat)?
+        Då är det inget avslag: ett sent ja ska ha planen kvar, annars kom aldrig vägen tillbaka och
+        båten blev kvar i 4 knop (`nej` och kaptenens egen kursorder tar bort förslaget)."""
+        if self._clear_plan is None:
+            return False
+        course = self._clear_plan[0]
+        order = f"kurs {course:03d}, fart {CLEAR_KN}"
+        g = self.game
+        sug = g.active_suggestion()
+        if sug is not None and sug[0] == order:
+            return True
+        if g.held is not None and g.held.data.get("order") == order:
+            return True
+        return any(r.kind == "suggest" and r.data.get("order") == order for r in g.queue.queued())
 
     def _navigator(self):
         from .navigation import NavigationStation

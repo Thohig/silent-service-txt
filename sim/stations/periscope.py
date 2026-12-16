@@ -298,7 +298,7 @@ class PeriscopeWatch(Station):
 
     def status_fields(self) -> dict:
         return {"periscope": self.mode, "periscope_train": self.train, "periscope_up_s": self.up_s,
-                "periscope_optic": self.optic, "periscope_power": self.shown_power}
+                "periscope_optic": self._optic_now(), "periscope_power": self.shown_power}
 
     def overview_items(self) -> list:
         """Periskopets gradring i översikten medan det är uppe (förr på centralens golv)."""
@@ -318,9 +318,16 @@ class PeriscopeWatch(Station):
         """Bryggan är bemannad: vakthavande tittar med kikaren, masten behövs inte."""
         return self.own.surfaced and self.own.sys.bridge == "manned"
 
+    def _optic_now(self) -> str:
+        """Optiken som gäller nu: den som är uppe, annars den som skulle tas (kikaren bara med bryggan
+        bemannad; `optic` står kvar från senaste hissningen, också efter att vi dykt)."""
+        if self.mode is not None:
+            return self.optic
+        return "kikare" if self.binoculars else "periskop"
+
     def _say(self, key: str, data: dict | None = None, **kw) -> None:
         """off.periscope.x eller, med kikaren, off.binoculars.x."""
-        if self.optic == "kikare":
+        if self._optic_now() == "kikare":
             key = key.replace("off.periscope.", "off.binoculars.")
         self.say(key, data, **kw)
 
@@ -363,8 +370,9 @@ class PeriscopeWatch(Station):
                 if self.mode is None:
                     self.say("off.periscope.is_down", kind="ack")
                     return
+                optic = self.optic                  # det som var uppe, inte det som skulle tas nu
                 self._lower(final=True)
-                self._say("off.periscope.down", kind="ack")
+                self.say("off.binoculars.down" if optic == "kikare" else "off.periscope.down", kind="ack")
             case PeriscopePower(power=power):
                 self.power = power
                 self._say("off.periscope.power", {"power": power}, kind="ack")
