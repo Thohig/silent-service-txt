@@ -175,7 +175,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   till ytan (huvudbarlasten blåses, från 40 m) och vid en ny djuporder i högst 2 kn tills djupet är nått
   (lodrätt, t.ex. genom en öppning i isen). Utjämningstanken −25 … +15 t (läckgränsen `TRIM_RESERVE_T` är
   dess 25 t) pumpas 1 t/min, för–akter 0,5 t/min (±8 t); pumparna hörs (`PUMP_LEVEL` 121 dB, ~+1,7 dB på
-  smygmotorn, inget bredvid turbinen). Lutningen 0,6° per ton framåtlast.
+  smygmotorn, inget bredvid turbinen). Lutningen 0,6° per ton framåtlast. Står tanken vid gränsen när båten är
+  ur trim pumpar trimmaren inget utan säger det en gång (`trim.limit`, "farten och rodren får bära det"; i fara
+  förslaget om fart), också när en trimning tar slut mot gränsen (inte `trim.done`).
 - **Lutningen (stampvinkeln)** (2026-11-24; sanning i `sim/ownship.py`, `OwnShip.pitch`, `_pitch_step`): båten lutar
   när rodren byter djup. Vinkeln är den mellan farten framåt och den del av djupändringen rodren gör (`BALLAST_MPS`
   0,25 m/s gör barlasten utan lutning), högst 30°, och ändras högst 3°/s; under 2 kn, i ytläge och på botten ingen;
@@ -231,8 +233,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`OwnShip.heave_amp_m`, egna instrument) och räknar om utslaget till det beordrade djupet på väg upp
   (`heave_depth_f`). Blir marginalen mellan kölen och 13 m (`BROACH_DEPTH_M`, tornet i ytan) under 1 m föreslår
   han minsta fart upp till 7 kn som räcker (`heave_speed_f`), annars `djup 25` (`trim.heave`, larmförslag, god,
-  spärr 10 min). Panelen TRIM visar "Sjön suger: djupet slår N m" från 0,5 m, varning när tornet är nära
-  ytan. Bryter tornet ändå ytan larmar centralen (`broach`, via maskins larmkö).
+  spärr 10 min; inte på väg upp till beordrat ytläge). Panelen TRIM visar "Sjön suger: djupet slår N m" från
+  0,5 m, varning när tornet är nära ytan. Bryter tornet ändå ytan larmar centralen (`broach`, via maskins larmkö;
+  inte på väg upp till ytläge, men tornet syns).
 - **Skadekontrollen** (2026-11-25; sanning i `sim/damage.py`, stationen `stations/damage_control.py`,
   `DamageControlStation`, maskins folk, `Role.ENGINEER`; `tests/test_damage.py`):
   - *Var skadan sitter:* `apply_explosion(..., src=(x, y))` projicerar detonationen på kölen (`frac_of`, 0 fören, 1
@@ -263,11 +266,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     (`damage_control._agree`): sonaren är hel, periskopet är helt, rodren är hela.
   - *Provdjupet* sjunker med skrovet: `TEST_DEPTH · min(1, 0,5 + 0,5·skrov)` (`OwnShip.test_depth`; 250 m vid 67 %).
     Maskin säger det (`dc.test_depth`, när det sjunkit 10 m, högst var 90:e s om inte 30 m); navigatören och alla
-    gå-ned-förslag håller sig 20 m ovanför (`Station.hull_depth`, `dive_depth`, maskins sprint). Under provdjupet nöts
-    skrovet som förut, nu mot det sänkta provdjupet.
+    gå-ned-förslag håller sig 20 m ovanför (`Station.hull_depth`, `dive_depth`, maskins sprint). Skrovet nöts bara
+    under det konstruerade provdjupet (300 m, `TEST_DEPTH`), inte det sänkta: det gav en ond cirkel (jagad frö 63, en
+    träff sänkte provdjupet under oss, skrovet nöttes, provdjupet sjönk och skrovet brast).
   - *Fastnat djuproder* (`maybe_jam`, `jam_step`): en skada som tar rodren under 0,35 medan de står ute låser dem
     (dykläge om vi var på väg ned); båten går 0,05 m/s per knop ned (upp), back vänder det, i 90 s tills de kopplats
-    om till handstyrning (`dc.planes_manual`). Maskin föreslår `back 5` (dykläge) eller `stopp` (larmförslag).
+    om till handstyrning (`dc.planes_manual`). Maskin föreslår `back 5` (dykläge) eller `stopp` (larmförslag; stigläge,
+    eller dykläge när vi redan går back och rodren drar oss uppåt).
   - *Läckan mot djupet:* läcker det kvar (kilad spricka, utrymd avdelning) mer än pumparna tar föreslår maskin det djup
     där de tar det (inte grundare än 40 m, inte medan fienden har oss; `dc.suggest.leak_up`).
   - *Skadad framdrivning* (< 0,7) hörs, +3 dB (`PROP_RATTLE_DB`).

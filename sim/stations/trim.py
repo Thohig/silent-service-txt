@@ -127,6 +127,8 @@ PHRASES = {
     "båten är trimmad. Ber att få trimma först.",
     "trim.hover.end": lambda d: "Ligger inte längre still, rodren håller djupet.",
     "trim.done": lambda d: "Båten är trimmad, pumparna stoppade.",
+    "trim.limit": lambda d: f"Kapten, trim. {_state(d)}. Utjämningstanken är "
+    f"{'tom' if d['weight'] > 0 else 'full'}, det går inte att pumpa mer. Farten och rodren får bära det.",
     "trim.heave": lambda d: f"Kapten, trim. Sjön suger oss mot ytan, på periskopdjup slår djupet "
     f"{nm(d['amp'])} meter. "
     "Tornet kan bryta ytan. "
@@ -180,6 +182,8 @@ RU_PHRASES = {
     "нельзя, пока лодка не удифферентована. Прошу удифферентоваться.",
     "trim.hover.end": lambda d: "Больше не стоим без хода, глубину держат рули.",
     "trim.done": lambda d: "Лодка удифферентована, насосы остановлены.",
+    "trim.limit": lambda d: f"{R.CAPTAIN}, трюмный. {_ru_state(d)}. Уравнительная цистерна "
+    f"{'осушена' if d['weight'] > 0 else 'заполнена'}, больше откачивать нельзя. Держим ходом и рулями.",
     "trim.heave": lambda d: f"{R.CAPTAIN}, трюмный. Волна подсасывает лодку, глубина гуляет на "
     f"{R.dec(d['amp'], R.METER)}. Рубка может показаться. "
     + ("Предлагаю увеличить ход." if d.get("speed") else "Предлагаю уйти на глубину."),
@@ -208,6 +212,7 @@ class TrimStation(Station):
         self._next = 0
         self._announced = False         # säg till när en trimning han sagt till om är klar
         self._was_pumping = False
+        self._limit_said = False        # sagt att tanken står vid gränsen
 
     # --- bedömningen ----------------------------------------------------------------
     @property
@@ -257,14 +262,36 @@ class TrimStation(Station):
     def _plan(self) -> dict:
         return {"ballast": round(-self.est, 1), "fore": round(-self.fore_est, 1)}
 
-    def _pump(self) -> dict:
+    def _amounts(self) -> tuple[float, float]:
+        """Det som går att pumpa och flytta: planen inom tankarnas gränser (en tom eller full
+        utjämningstank tar inget mer)."""
         t = self.own.sys.trim
         plan = self._plan()
         ballast = plan["ballast"] if abs(self.est) >= 0.1 else 0.0
         fore = plan["fore"] if abs(self.fore_est) >= FORE_AT_T / 2 else 0.0
+        ballast = max(T.BALLAST_MIN_T, min(T.BALLAST_MAX_T, t.ballast_t + ballast)) - t.ballast_t
+        fore = max(-T.FORE_MAX_T, min(T.FORE_MAX_T, t.fore_ballast_t + fore)) - t.fore_ballast_t
+        return (round(ballast, 1) if abs(ballast) >= 0.1 else 0.0,
+                round(fore, 1) if abs(fore) >= 0.1 else 0.0)
+
+    def _can_pump(self) -> bool:
+        return any(self._amounts())
+
+    def _pump(self) -> dict:
+        t = self.own.sys.trim
+        ballast, fore = self._amounts()
         t.pump(ballast_to=t.ballast_t + ballast if ballast else None,
                fore_to=t.fore_ballast_t + fore if fore else None)
         return {**self._data(), "ballast": ballast, "fore": fore}
+
+    def _at_limit(self) -> None:
+        """Båten är ur trim men tanken står vid gränsen: säg det en gång (tills det går att pumpa
+        igen), och i fara föreslå farten som bär (inte 'pumpar ut' om och om igen)."""
+        if not self._limit_said:
+            self._limit_said = True
+            self.say("trim.limit", self._data(), quality=self.quality)
+        if self._danger():
+            self._speed_advice()
 
     def _silent(self) -> bool:
         """Tyst gång: på smygmotorn hörs pumparna (bredvid turbinen inte)."""
@@ -281,11 +308,17 @@ class TrimStation(Station):
 
     def _decide(self) -> None:
         t = self.own.sys.trim
+        if not self._needs_trim():
+            self._limit_said = False
         if self._resting() or t.pumping or not self._needs_trim():
             return
         danger = self._danger()
         if self.hold and not danger:
             return
+        if not self._can_pump():
+            self._at_limit()
+            return
+        self._limit_said = False
         if danger:
             self.say("trim.danger", self._pump())
             self._announced = True
@@ -329,6 +362,9 @@ class TrimStation(Station):
                 self.hold = False
                 if self._resting() or not (abs(self.est) >= NOTHING_T or abs(self.fore_est) >= FORE_AT_T / 2):
                     self.say("trim.nothing", self._data(), kind="ack")
+                elif not self._can_pump():
+                    self._limit_said = True
+                    self.say("trim.limit", self._data(), kind="ack", quality=self.quality)
                 else:
                     self.say("trim.ack", self._pump(), kind="ack")
                     self._announced = True
@@ -362,7 +398,10 @@ class TrimStation(Station):
             self._decide()
         if was_pumping and not t.pumping and self._announced:
             self._announced = False
-            self.say("trim.done")
+            if self._needs_trim() and not self._can_pump():
+                self._at_limit()          # tanken tog slut: inte trimmad
+            else:
+                self.say("trim.done")
         self._heave_advice()
 
     def _heave_advice(self) -> None:
@@ -371,7 +410,9 @@ class TrimStation(Station):
         djupet på känt sätt), så att förslaget kommer innan vi är där."""
         own = self.own
         st, amp = own.state, own.heave_amp_m
-        if amp <= HEAVE_SENSE_M or own.surfaced or st.ordered_depth > HEAVE_SAFE_DEPTH:
+        # på väg upp till ytläge ska tornet upp: inget förslag mot kaptenens order
+        if amp <= HEAVE_SENSE_M or own.surfaced or st.ordered_depth > HEAVE_SAFE_DEPTH \
+                or st.ordered_depth <= 1.0:
             return
         target = min(st.depth, st.ordered_depth)
         amp_t = amp * heave_depth_f(target) / heave_depth_f(st.depth)

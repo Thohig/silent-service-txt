@@ -62,6 +62,7 @@ BILGE_ZERO_M = 500.0        # kapaciteten faller linjärt mot noll här …
 BILGE_MIN_F = 0.25          # … men inte under så stor andel
 BILGE_LEVEL = 124.0         # dB när de går
 BILGE_BATTERY_PER_H = 0.05  # på batteriet: så mycket laddning per timme
+DRY_T = 0.05                # så lite vatten tar länspumparna inte: båten är torr (och skramlar inte)
 # Belastningen (steg 5): felen kommer av hur båten körs, aldrig ur det blå, och maskin varnar innan.
 STRESS_HALF_S = 3600.0      # tryckvågornas belastning halveras på så lång tid
 STRESS_SCRAM_F = 4.0        # snabbstopp: så många gånger fler per enhet belastning
@@ -104,7 +105,7 @@ def repairable(own: OwnShip, component: str) -> bool:
 def pumping(own: OwnShip) -> bool:
     """Går länspumparna (påslagna, med kraft och något att ta)?"""
     s = own.sys
-    return s.dmg.bilge_on and (own.power or s.battery > 0.02) and s.flooding > 0.05
+    return s.dmg.bilge_on and (own.power or s.battery > 0.02) and s.flooding > DRY_T
 
 
 def inflow_factor(depth: float) -> float:

@@ -259,7 +259,8 @@ class OwnShip(Vessel):
         self.heave_amp_m = amp = self.heave_amplitude(sea)
         self.heave_m = amp * max(0.0, math.sin(2 * math.pi * now / wave_period_s(sea)))
         if amp > 0 and self.state.depth - self.heave_m < BROACH_DEPTH_M:
-            if self.sys.broach_until <= now:
+            # på väg upp till ytläge bryter tornet ytan som beordrat: inget larm (men det syns)
+            if self.sys.broach_until <= now and self.state.ordered_depth > 1.0:
                 self.alert("broach")
             self.sys.broach_until = now + BROACH_S
 
@@ -301,8 +302,9 @@ class OwnShip(Vessel):
         lvl = acoustics.power_sum(*parts) + 1.2 * speed
         if speed > acoustics.cavitation_speed(self.state.depth, self.state.prop_astern):
             lvl += 12.0
-        if s.flooding > 0 or s.hull < 0.7:
-            lvl += 2.0                        # skrammel från skador
+        # skrammel från skador; resten under länspumparnas gräns (DRY_T) är ingen skada
+        if s.flooding > damage.DRY_T or s.hull < 0.7:
+            lvl += 2.0
         if s.health["propulsion"] < PROP_RATTLE_HEALTH:
             lvl += PROP_RATTLE_DB             # axeln eller propellern skadad: den slår
         lvl += s.dmg.eroded_db                # propellern gröpt av kavitationen

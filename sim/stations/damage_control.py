@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from .. import phrases
 from .. import russian as R
 from ..crew import Role
-from ..damage import (BEARING_HOT_KN, BEARING_WARN_S, CAP_T, DEEP_FRAC, DEEP_WARN_S, LEAK_KINDS,
-                      REPAIR_QUIET_F, bilge_capacity, inflow_factor, repairable)
+from ..damage import (BEARING_HOT_KN, BEARING_WARN_S, CAP_T, DEEP_FRAC, DEEP_WARN_S, DRY_T,
+                      LEAK_KINDS, REPAIR_QUIET_F, bilge_capacity, inflow_factor, repairable)
 from ..events import OwnSoundMade
 from ..fmt import nm
 from ..orders import CommandSpec, Order
@@ -101,7 +101,8 @@ PHRASES = {
     + ("dykläge, vi går ned med farten!" if d["down"] else "stigläge, vi går upp med farten!")
     + " Kopplar om till handstyrning, en och en halv minut.",
     "dc.planes_manual": lambda d: "Djuprodren på handstyrning, kapten. De tar sämre tills de är lagade.",
-    "dc.suggest.jam": lambda d: "Kapten, maskin! Rodren står i dykläge: föreslår "
+    "dc.suggest.jam": lambda d: "Kapten, maskin! Rodren står i dykläge och vi går back, nu drar de "
+    "oss uppåt: föreslår stopp." if d.get("astern") else "Kapten, maskin! Rodren står i dykläge: föreslår "
     f"back {d['speed']}, då bromsar vi och slutar sjunka." if d["down"] else
     "Kapten, maskin! Rodren står i stigläge: föreslår stopp, utan fart drar de oss inte upp.",
     "dc.test_depth": lambda d: f"Kapten, maskin. Skrovet är skadat: räkna med provdjup {d['depth']} meter.",
@@ -172,7 +173,8 @@ RU_PHRASES = {
     "dc.planes_jammed": lambda d: "Аварийная тревога! Заклинило горизонтальные рули "
     + ("на погружение!" if d["down"] else "на всплытие!") + " Переходим на ручное управление.",
     "dc.planes_manual": lambda d: "Горизонтальные рули на ручном управлении.",
-    "dc.suggest.jam": lambda d: f"{R.CAPTAIN}, механик! Рули на погружение. Предлагаю "
+    "dc.suggest.jam": lambda d: f"{R.CAPTAIN}, механик! Рули на погружение, на заднем ходу "
+    "всплываем. Предлагаю стоп." if d.get("astern") else f"{R.CAPTAIN}, механик! Рули на погружение. Предлагаю "
     f"назад {R.count(d['speed'], R.KNOT)}." if d["down"] else
     f"{R.CAPTAIN}, механик! Рули на всплытие. Предлагаю стоп.",
     "dc.test_depth": lambda d: f"{R.CAPTAIN}, механик. Корпус повреждён, рабочая глубина "
@@ -264,7 +266,7 @@ class DamageControlStation(Station):
                 self._repair_said = None if self.own.sys.dmg.repair != c else c
             return
         if isinstance(order, Pump):
-            dry = order.on and self.own.sys.flooding <= 0.05
+            dry = order.on and self.own.sys.flooding <= DRY_T
             self.bilge_mode = "auto" if dry else "on" if order.on else "hold"     # torr: inget att länsa
             self._danger_said = False
             self.say("dc.bilge.on" if order.on else "dc.bilge.off", {"water": self.own.sys.flooding}, kind="ack")
@@ -351,7 +353,7 @@ class DamageControlStation(Station):
         self._last_water = water
         if self.bilge_mode == "on":
             on = True
-            if water <= 0.05:
+            if water <= DRY_T:
                 self.bilge_mode = "auto"
                 self.say("dc.bilge.done", {})
         elif self.bilge_mode == "hold":
@@ -393,12 +395,14 @@ class DamageControlStation(Station):
         dmg, st = self.own.sys.dmg, self.own.state
         if not dmg.planes_jam or st.speed < 2 or st.astern and dmg.planes_jam < 0:
             return
-        down = dmg.planes_jam > 0 and not st.astern
-        if down:
+        down = dmg.planes_jam > 0
+        if down and not st.astern:
             self.suggest("jam", "dc.suggest.jam", {"down": True, "speed": JAM_BACK_KN},
                          order=f"back {JAM_BACK_KN}", cooldown=60, alarm=True)
         else:
-            self.suggest("jam", "dc.suggest.jam", {"down": False}, order="stopp", cooldown=60, alarm=True)
+            # i dykläge och back drar rodren oss uppåt akterut: stopp även då
+            self.suggest("jam", "dc.suggest.jam", {"down": down, "astern": down}, order="stopp",
+                         cooldown=60, alarm=True)
 
     def _test_depth_watch(self) -> None:
         """Provdjupet när skrovet tagit skada: när det sjunkit 10 m, inte oftare än var 90:e s (under
