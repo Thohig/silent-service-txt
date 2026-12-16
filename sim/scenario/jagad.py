@@ -78,6 +78,7 @@ def hunted_scenario(rng: random.Random, short: bool = False) -> Scenario:
     y = size / 2 + rng.uniform(-0.5, 0.5) if short else rng.uniform(4.5, 6.5)
     seabed = kuba_seabed(sb_rng, (size / 2, y), size)
     chart = seabed.chart_copy(sb_rng, err_nm=0.5)
+    helo_rng = random.Random(sb_rng.random())      # helikoptrarnas egen ström ur fröet (sist ur botten)
     env.seabed = seabed
     edge, west = _bank_edge_x(seabed, y, size)
     if short:       # nära djupvattensidan: kortaste vägen ut går förbi DD2
@@ -126,7 +127,7 @@ def hunted_scenario(rng: random.Random, short: bool = False) -> Scenario:
     world.spawners.append(traffic)
     world.spawners.append(AirPatrol(HUNTED_AIR, random.Random(rng.random()), area=size))
     if not short:       # helikoptrar med doppingsonar när jagaren har ett läge (egen slump)
-        world.spawners.append(HeloPatrol(HeloDef(), random.Random("helo-jagad"), area=size))
+        world.spawners.append(HeloPatrol(HeloDef(), helo_rng, area=size))
 
     windows = [] if short else [(c - start_clock) for c in (1 * 3600 + 30 * 60, 3 * 3600)]
     order = HUNTED_ORDER

@@ -148,6 +148,15 @@ COUNTER_MIN_SPAN_S = 60               # med minst så lång plottning sedan mål
 COUNTER_LOOK_FRESH_S = 60             # och en periskoptitt (kurs och fart) så här färsk
 COUNTER_MAX_KN = 20.0                 # och en rimlig fart (snabbare: plottet har blandat ihop)
 COUNTER_HANDOVER_S = 45               # kaptenen tar över så här långt före beräknad träff
+COUNTER_SKIP_S = 90                   # ett mål med neutralt fartyg i banan prövas igen efter så här länge
+
+
+COUNTER_JOURNAL = ("\nVAKTJOURNALEN: VAKTHAVANDE HAR FÖLJT KONVOJEN PÅ\n"
+                   "PERISKOPDJUP OCH SKJUTIT EN SALVA. TORPEDERNA\n"
+                   "ÄR PÅ VÄG. KAPTENEN TAR BEFÄLET.\n")
+COUNTER_JOURNAL_NO_SALVO = ("\nVAKTJOURNALEN: VAKTHAVANDE HAR FÖLJT KONVOJEN PÅ\n"
+                            "PERISKOPDJUP. INGEN SALVA SKJUTEN. KAPTENEN\n"
+                            "TAR BEFÄLET.\n")
 
 
 class _CounterattackWatch:
@@ -159,7 +168,9 @@ class _CounterattackWatch:
 
     def __init__(self) -> None:
         self.handover_t: int | None = None
-        self.skip: set[str] = set()      # mål med ett neutralt fartyg i banan: vakten skjuter inte
+        # mål med ett neutralt fartyg i banan -> när: vakten skjuter inte på det förrän läget
+        # hunnit ändras (COUNTER_SKIP_S, längre än torpedrummets CONFIRM_S, så att det varnar igen)
+        self.skip: dict[str, int] = {}
 
     def __call__(self, game: Any, t: int) -> bool:
         from ..stations.officer import is_big_ship
@@ -175,6 +186,7 @@ class _CounterattackWatch:
             return False
         if t >= COUNTER_MAX_WARM_S - 1:
             game.world.patrol_end = game.now + COUNTER_LIMIT_S
+            self._no_salvo(game)
             return True
         own = game.world.own.state
         torp = game.station(TorpedoRoom)
@@ -186,7 +198,8 @@ class _CounterattackWatch:
             game.command(f"periskop {min(big)[1]}" if big else "periskop")
         best = None
         for tr in game.knowledge.tracks.values():
-            if not tr.held or not is_big_ship(tr) or tr.designation in self.skip:
+            if not tr.held or not is_big_ship(tr) \
+                    or t - self.skip.get(tr.designation, -COUNTER_SKIP_S) < COUNTER_SKIP_S:
                 continue
             _, sol = torp._solution_for(tr.designation)
             looked = any(o.course_obs is not None and o.t >= tr.tma_from_t
@@ -206,7 +219,7 @@ class _CounterattackWatch:
         for _ in range(2):                      # torpedrummet frågar en gång om målet
             game.command(f"salva {key}")
             if torp._neutral_warned.get(key) != warned:
-                self.skip.add(key)              # ett neutralt fartyg i banan: inte det målet
+                self.skip[key] = t              # ett neutralt fartyg i banan: inte det målet nu
                 return False
             if game.world.mission.get("hostile_act"):
                 break
@@ -214,6 +227,15 @@ class _CounterattackWatch:
             self.handover_t = t + max(0, int(best[1]) - COUNTER_HANDOVER_S)
         return False
 
+
+    def _no_salvo(self, game: Any) -> None:
+        """Tiden är ute utan salva (neutrala fartyg i banan, eller ingen lösning): vaktjournalen
+        och vakthavande säger det, i stället för att ordern påstår att torpederna är på väg."""
+        from ..stations.officer import OfficerStation
+        game.secret_order = game.secret_order.replace(COUNTER_JOURNAL, COUNTER_JOURNAL_NO_SALVO)
+        if game.scenario is not None:
+            game.scenario.secret_order = game.secret_order
+        game.station(OfficerStation).say("off.no_salvo", {"neutral": bool(self.skip)})
 
     @staticmethod
     def _wakes_seen(world: Any) -> None:
@@ -240,9 +262,7 @@ def convoy_counter_scenario(rng: random.Random) -> Scenario:
         if isinstance(ai, EscortAI):        # anfallen konvoj: eskorten följer längre efter
             ai.leash_nm = COUNTER_LEASH_NM
     sc.world.patrol_end = COUNTER_MAX_WARM_S + COUNTER_LIMIT_S
-    sc.secret_order += ("\nVAKTJOURNALEN: VAKTHAVANDE HAR FÖLJT KONVOJEN PÅ\n"
-                        "PERISKOPDJUP OCH SKJUTIT EN SALVA. TORPEDERNA\n"
-                        "ÄR PÅ VÄG. KAPTENEN TAR BEFÄLET.\n")
+    sc.secret_order += COUNTER_JOURNAL
     sc.outcome_text["convoy_missed"] = ("Salvan missade och konvojen har passerat. Trupperna "
                                         "når Kuba.")
     sc.outcome_text["patrol_end"] = ("Tiden är ute. Eskorten har fortfarande K-114 och "

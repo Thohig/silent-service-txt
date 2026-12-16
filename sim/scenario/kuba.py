@@ -79,25 +79,30 @@ def default_scenario(rng: random.Random) -> Scenario:
     traffic.populate(world)
     world.spawners.append(traffic)
     world.spawners.append(AirPatrol(KUBA_AIR, random.Random(rng.random()), area=world.size_nm))
-    # helikoptrar med doppingsonar från hangarfartyget, när jagaren har ett färskt läge (egen slump)
-    world.spawners.append(HeloPatrol(HeloDef(), random.Random("helo-kuba"), area=world.size_nm))
+    # helikoptrar med doppingsonar från hangarfartyget, när jagaren har ett färskt läge (egen
+    # slump, sätts nedan ur botten-strömmen så att den följer fröet utan att flytta något annat)
+    helos = HeloPatrol(HeloDef(), random.Random(0), area=world.size_nm)
+    world.spawners.append(helos)
 
     crew = _crew()
-    # sambandstillfällen kl 05:00, 06:30 och 08:00
-    windows = [(c - start_clock) for c in (5 * 3600, 6 * 3600 + 1800, 8 * 3600)]
+    # sambandstillfällen kl 05:00, 06:30 och 07:30 (det sista stänger 07:50, före patrullens slut 08:00)
+    windows = [(c - start_clock) for c in (5 * 3600, 6 * 3600 + 1800, 7 * 3600 + 1800)]
     # botten sist, så att den inte flyttar övriga slumpdragningar
     sb_rng = random.Random(rng.random())
     env.seabed = kuba_seabed(sb_rng, (own.state.x, own.state.y), world.size_nm)
     chart = env.seabed.chart_copy(sb_rng, err_nm=0.5)
+    # B-36, staben och helikoptrarna: egna strömmar ur fröet, dragna sist ur botten-strömmen
+    extra = random.Random(sb_rng.random())
+    helos.rng = random.Random(extra.random())
     # fiskebåtar på banken och en sovjetisk spaningstrålare, som jagaren skuggar en stund i taget (egen slump)
     sb = env.seabed
     fleet = add_fleet(world, sb.base, 3, (0.5, 0.5, world.size_nm - 0.5, world.size_nm - 0.5),
                       lambda x, y: 40 < sb.depth_at(x, y) < 250, spy=True)
     world.ais[0].shadow = fleet[-1]
     # en sovjetisk ubåt (B-36) i östra delen; staben meddelar ungefär var i första radiogrammet
-    boat = add_foxtrot(world, "b36-kuba", (12.0, 4.0, world.size_nm - 1.0, world.size_nm - 4.0))
+    boat = add_foxtrot(world, extra.random(), (12.0, 4.0, world.size_nm - 1.0, world.size_nm - 4.0))
     msgs = list(RADIO_MESSAGES)
-    bx, by = boat.state.x + random.Random("b36-staben").gauss(0, 1.5), boat.state.y
+    bx, by = boat.state.x + random.Random(extra.random()).gauss(0, 1.5), boat.state.y
     msgs[0] = RadioMessage(msgs[0].text + " B-36 PATRULLERAR ÖSTRA DELEN AV KVADRAT 7. SKJUT EJ PÅ "
                            "OIDENTIFIERADE UBÅTAR.", msgs[0].flags, waypoint=("B-36", bx, by, 3.0, 0))
     return Scenario(world, crew, SECRET_ORDER, start_clock,

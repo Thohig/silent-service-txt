@@ -464,7 +464,8 @@ botarna är inte omkörda. `baslinje.json` är efter bytet.
   överlämnar när torpedrummets gångtid − 45 s gått (2–4 min in) och sätter `patrol_end` +30 min. Har ingen
   eskort oss då ger närmaste eskort färsk kontakt (σ 0,1 nm, torpedbanorna). Eskortens koppel 6 nm.
   Eskorternas ping hittar oss på 1,3–1,9 nm även under skiktet, så att gömma vakten går inte.
-  8 frön: vakten skjuter i 8, träff i 6 (25–155 s efter överlämnandet); passiv 3, ja-boten 4,
+  8 frön: vakten skjuter i 8 (frö 3 först sedan ett mål med neutralt fartyg i banan prövas igen efter 90 s;
+  frö 0–15: 15, i frö 11 skadar en kollision periskopet och journalen säger ingen salva), träff i 6 (25–155 s efter överlämnandet); passiv 3, ja-boten 4,
   djupt och bort (turbin 12 kn, 200 m, bort från hotet) 6 (omkört 2026-11-15: passiv 5, ja 5, bort 6).
 - Eskorter (alla konvojer): en eskort med egen kontakt ≤ 40 s gammal och < 0,8 × den jagandes avstånd till
   datumet tar över jakten (`_closer_than`); i anfall går eskorten `SPEED_CLOSE` tills den är 1 nm från

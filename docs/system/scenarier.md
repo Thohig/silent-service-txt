@@ -30,6 +30,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Motanfallet (`konvoj-mot`, `_CounterattackWatch`): vaktens salva frågar torpedrummet en gång om målet;
   varnar torpedrummet i stället för ett neutralt fartyg i banan (`_neutral_warned`) byter vakten mål
   (`skip`) i stället för att upprepa (förut neutral sänkt i 2 av 24 frön, 3 och 9 min efter överlämnandet).
+  Målet prövas igen efter 90 s (`COUNTER_SKIP_S`; förut aldrig, och frö 3 och 11 lämnade över utan salva).
+  Tar tiden slut ändå utan salva står "INGEN SALVA SKJUTEN" i vaktjournalen och vakthavande säger det
+  (`off.no_salvo`), i stället för att ordern påstår att torpederna är på väg.
 - **Konvoj i plottet** (`zigzag.py`, kunskap): vid varje målmanöver sparar plottet benets sista
   lösning ≥ osäker (`ContactTrack.legs`, `turns`). Baskurs = viktad rak linje genom benlägena
   (σ läge + 0,8 nm sicksack), farten = median av benens fart längs baskursen; kvalitet ur σ och
@@ -113,7 +116,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   avstånd i meter. 8 frön, bot som skjuter en torped när lösningen är god: klar på 99–121 min,
   träff i 4, bom på 140 m i 1, långt bom (830 m, eller torpeden hördes aldrig) i 2, ingen avfyring i 1
   (omkört 2026-11-15; förut träff i 2, bom 70–90 m i 4).
-  Kort variant (`ovning-kort`, 40 min): start på periskopdjup 4 kn inom 0,4 nm från
+  Kort variant (`ovning-kort`, 40 min): klockan 11.06 (ute ur fjorden efter ordern), start på periskopdjup 4 kn inom 0,4 nm från
   övningsområdet, vakt 4 min (periskopsvep, fix), stegen från `djup100`, tidsgräns 60 min.
   8 frön: första förslag efter ~67 s; ja-boten klar på 41–53 min i 7, tiden ute i 1 (torpeden hoppas
   över); bot som skjuter klar på 22–52 min, träff i 3 (omkört 2026-11-15; förut 35–51, 25–37 och
@@ -144,7 +147,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   mot ett torn som brutit ytan (`OwnShip.broached`) som mot en ubåt i ytläge.
 - **Helikoptern** (`sim/helo.py`, `HeloPatrol`, `HelicopterAI`; 2026-11-25): HSS-1 med doppingsonar från
   hangarfartyget i kuba och jagad (långa) och krig (lång, efter 1–2 h), bara när en jagare har ett färskt läge
-  (`only_cued`), egen slump. Flyger 85 kn till doppunkten (jagarens läge, eller nästa punkt i sökmönstret 3 nm bort),
+  (`only_cued`), egen slump ur fröet (dragen sist ur bottens ström). Flyger 85 kn till doppunkten (jagarens läge, eller nästa punkt i sökmönstret 3 nm bort),
   hovrar, firar ned sonaren (60 s), pingar var 15:e s i 3 min från 45 m (212 dB, `Transient("dip_ping")`) och hissar.
   Ett eko ger bäring och avstånd (σ 5 % av avståndet, minst 0,05 nm) till jagarna som en fix; nästa doppunkt då 1 nm
   mot läget. Den kan fälla en Mk 44 (30 kn, 3 nm) med skarpa regler (`HeloDef.torpedo`), men det är av överallt: i jagad
@@ -155,6 +158,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   radiogrammet säger att B-36 patrullerar östra delen (läget på kortet, σ 3 nm) och att vi inte ska skjuta på
   oidentifierade ubåtar. Sonar klassar den "trolig ubåt, diesel" (ett hot: kan vara amerikansk) och säkert
   "sovjetisk (Projekt 641)" (vänlig). Sänks den är det ett neutralt fartyg. Kuba-kort har den inte.
+  Läget, kursen och stabens fel kommer ur fröet (egen ström, dragen sist; förut samma i alla spel).
 - **Fiendens torpeder** (`weapons.py`, D1): `launch_enemy_torpedo` skjuter en Mk 37 (`MK37`: 26 kn, 5 nm,
   145 dB) med side "enemy". Den söker mot oss och våra skenmål (`_seek_enemy`): passivt mot det som låter
   mest i konen (40°), aktivt inom 0,4 nm och ±50 m i höjd (`ACTIVE_DEPTH_M`), där skrovet ekar 15 dB och

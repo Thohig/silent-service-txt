@@ -137,6 +137,7 @@ def training_scenario(rng: random.Random) -> Scenario:
 TRAINING_SHORT_WARM_S = 4 * 60        # vakten: periskopsvep och fix i övningsområdet
 TRAINING_SHORT_LIMIT_S = 60 * 60      # sedan så här länge för resten av programmet
 TRAINING_SHORT_STEPS = ("djup100", "provdjup", "smyg", "lyssna", "torped", "pd", "upp")
+TRAINING_SHORT_CLOCK = 11 * 3600 + 6 * 60   # ute ur fjorden efter ordern (Poljarnyj 10.00); befälet 11.10
 
 
 def _training_watch_pilot(game: Any, t: int) -> None:
@@ -162,7 +163,9 @@ def training_short_scenario(rng: random.Random) -> Scenario:
     sc.training = TRAINING_SHORT_STEPS
     sc.warmup = Warmup(TRAINING_SHORT_WARM_S, _training_watch_pilot)
     w.patrol_end = TRAINING_SHORT_WARM_S + TRAINING_SHORT_LIMIT_S
-    sc.secret_order += ("\nVAKTJOURNALEN, 11.10: K-114 LIGGER PÅ PERISKOPDJUP\n"
+    sc.start_clock = w.env.clock_start = TRAINING_SHORT_CLOCK
+    c = TRAINING_SHORT_CLOCK + TRAINING_SHORT_WARM_S
+    sc.secret_order += (f"\nVAKTJOURNALEN, {c // 3600:02d}.{c % 3600 // 60:02d}: K-114 LIGGER PÅ PERISKOPDJUP\n"
                         "I ÖVNINGSOMRÅDET. DYKNING, PERISKOPSVEP OCH FIX\n"
                         "ÄR GENOMFÖRDA. KAPTENEN TAR BEFÄLET FÖR RESTEN\n"
                         "AV PROGRAMMET.\n")

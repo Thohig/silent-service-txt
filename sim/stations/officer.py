@@ -191,6 +191,9 @@ PHRASES = {
         f"Kapten, vakthavande. Djup {d['depth']:.0f} meter, kurs {fmt_course(d['course'])}, "
         f"fart {kn(d['speed'])} knop."] + situation(d)),
     "off.refused": lambda d: f"Kapten, {d['reason']}.",
+    "off.no_salvo": lambda d: "Kapten, vakthavande. Salvan blev inte skjuten: "
+    + ("ett neutralt fartyg låg i banan när vi hade lösning" if d.get("neutral")
+       else "vi fick ingen skjutlösning") + ". Inga torpeder i vattnet.",
     "off.battle_stations": lambda d: f"{ru('Boevaja trevoga')}! Stridslarm, alla man till "
     "stridsstationerna. Fienden har troligen kontakt med oss.",
     "off.periscope.net": lambda d: f"Periskop: rad av små bojar tvärs farleden, närmast i bäring "
@@ -293,6 +296,9 @@ RU_PHRASES = {
     "off.hush": lambda d: "Тишина в отсеках! Доклады вполголоса.",
     "off.hush.end": lambda d: "Режим тишины отменён.",
     "off.refused": lambda d: f"{_OFF} Выполнить не могу.",
+    "off.no_salvo": lambda d: f"{_OFF} Залп не произведён"
+    + (", в секторе стрельбы нейтральное судно" if d.get("neutral") else ", решения для стрельбы нет")
+    + ". Торпед в воде нет.",
     "off.esm.same": lambda d: "Станция предупреждения: те же радары, что и раньше.",
     "off.esm": lambda d: f"Станция предупреждения: радар, пеленг {R.course(d['bearing'])}, "
     f"сигнал {STRENGTH_RU[d['strength']]}."

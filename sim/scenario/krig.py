@@ -114,13 +114,16 @@ def war_scenario(rng: random.Random, tdef: TheatreDef | None = None,
     traffic.populate(world)
     world.spawners.append(traffic)
     world.spawners.append(air)
-    if not short:       # helikoptrar med doppingsonar (och Mk 44) när en jagare har ett läge (egen slump)
-        world.spawners.append(HeloPatrol(HeloDef(first_s=(60 * 60, 120 * 60)), random.Random("helo-krig"),
-                                         area=size))
+    if not short:       # helikoptrar med doppingsonar (och Mk 44) när en jagare har ett läge (egen slump,
+        # sätts nedan ur botten-strömmen så att den följer fröet utan att flytta något annat)
+        helos = HeloPatrol(HeloDef(first_s=(60 * 60, 120 * 60)), random.Random(0), area=size)
+        world.spawners.append(helos)
     world.goals.append(EscapeGoal(WAR_ESCAPE_NM, "patrol_done", requires_flag="recalled"))
     sb_rng = random.Random(rng.random())
     env.seabed = kuba_seabed(sb_rng, (ox, oy), size)
     chart = env.seabed.chart_copy(sb_rng, err_nm=0.5)
+    if not short:
+        helos.rng = random.Random(sb_rng.random())
 
     task = msg.text.split(". ", 2)[2]               # utan "FRÅN HUVUDSTABEN. UPPGIFT 1."
     order = WAR_ORDER.format(

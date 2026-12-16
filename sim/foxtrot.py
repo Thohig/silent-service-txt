@@ -90,8 +90,9 @@ class FoxtrotAI:
         s.order_course(bearing_to(s.x, s.y, *self.target))
 
 
-def add_foxtrot(world: World, seed: str, box: tuple[float, float, float, float]) -> Foxtrot:
-    """Lägg ut ubåten i rutan (egen slump: flyttar inte scenariots övriga dragningar)."""
+def add_foxtrot(world: World, seed: float, box: tuple[float, float, float, float]) -> Foxtrot:
+    """Lägg ut ubåten i rutan (egen slump ur `seed`, som scenariot drar ur fröet sist, så att
+    den inte flyttar scenariots övriga dragningar)."""
     rng = random.Random(seed)
     x0, y0, x1, y1 = box
     boat = Foxtrot("B36", rng.uniform(x0, x1), rng.uniform(y0, y1), rng.uniform(0, 360))
