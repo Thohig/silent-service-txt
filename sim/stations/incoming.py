@@ -130,7 +130,8 @@ def _drift_text(d: dict) -> str:
 PHRASES = {
     "sonar.torpedo": lambda d: f"{ru('Torpeda')}! Torped i vattnet, bäring {fmt_course(d['bearing'])}!"
     + (" Höga varv, målsökande." if d.get("close") else ""),
-    "sonar.torpedo.bearing": lambda d: f"Torpeden bäring {fmt_course(d['bearing'])}. "
+    "sonar.torpedo.bearing": lambda d: ("Torpeden hörs igen, " if d.get("again") else "Torpeden ")
+    + f"bäring {fmt_course(d['bearing'])}. "
     + ("Bäringen står still, men den kommer inte närmare: den söker troligen kring skenmålet."
        if d.get("holding") else _drift_text(d) + _eta_text(d)),
     "sonar.torpedo.lost": lambda d: "Torpeden hörs inte längre"
@@ -164,7 +165,8 @@ def _ru_drift(d: dict) -> str:
 
 RU_PHRASES = {
     "sonar.torpedo": lambda d: f"Торпеда! Торпеда в воде, пеленг {R.course(d['bearing'])}!",
-    "sonar.torpedo.bearing": lambda d: f"Торпеда, пеленг {R.course(d['bearing'])}. "
+    "sonar.torpedo.bearing": lambda d: ("Торпеда снова слышна, " if d.get("again") else "Торпеда, ")
+    + f"пеленг {R.course(d['bearing'])}. "
     + ("Пеленг не меняется, но она не приближается." if d.get("holding") else _ru_drift(d))
     + (f" Подход через {R.mmss(d['eta'])}." if d.get("eta") is not None else ""),
     "sonar.torpedo.lost": lambda d: "Торпеду больше не слышно."
@@ -242,9 +244,11 @@ class IncomingMixin:
                      kind="contact", alarm=True)
             self._suggest_evasion(ev.bearing, close=ev.se > CLOSE_SE)
             return
+        # hörs igen (samma torped): bäringen genast som larm, men inget nytt undandjup och inget skenmål
+        regained = ev.kind == "regained"
         every = COUNTDOWN_EVERY_S if h.eta is not None and \
             h.eta[0] - (self.now - h.last_call) < COUNTDOWN_UNDER_S else CALL_EVERY_S
-        if self.now - h.last_call >= every:
+        if regained or self.now - h.last_call >= every:
             h.last_call = self.now
             drift = _drift(h, self.now)
             steady = drift is not None and abs(drift) < STEADY_DEG_PER_MIN
@@ -254,7 +258,8 @@ class IncomingMixin:
             h.flat_n = h.flat_n + 1 if slope is not None and slope <= HOLDING_DB_PER_S else 0
             holding = steady and h.flat_n >= 2
             steady = steady and not holding
-            d = {"bearing": ev.bearing, "drift": drift, "steady": steady, "holding": holding}
+            d = {"bearing": ev.bearing, "drift": drift, "steady": steady, "holding": holding,
+                 "again": regained}
             quality = Quality.GOD if ev.se > 6 else Quality.OSAKER
             est = eta_estimate(h.levels, self.now) if steady else None
             h.eta = None
@@ -264,7 +269,7 @@ class IncomingMixin:
                 d["eta"] = int(round(eta / step) * step)
                 h.eta = (d["eta"], q)
                 quality = min(quality, q)
-            self.say("sonar.torpedo.bearing", d, kind="contact", alarm=steady, quality=quality)
+            self.say("sonar.torpedo.bearing", d, kind="contact", alarm=steady or regained, quality=quality)
             if steady and not self._evasion_pending():
                 self._suggest_evasion(ev.bearing, again=True, close=ev.se > CLOSE_SE)
 

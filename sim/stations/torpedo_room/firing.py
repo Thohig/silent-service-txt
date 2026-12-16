@@ -19,6 +19,9 @@ from .common import (
 )
 
 
+NUCLEAR_SALVO = "kärnladdningen skjuts inte i salva"
+
+
 class FiringMixin:
     """Eldledningen, som TorpedoRoom ärver. Räknar bara på kunskap (plottets lösning, bestick)."""
 
@@ -93,7 +96,8 @@ class FiringMixin:
         step = min(max(step, SALVO_STEP_DEG[0]), SALVO_STEP_DEG[1])
         # hela salvan eller ingen: en tub som inte kan skjuta stoppar den innan någon gått
         for tube in tubes:
-            if why := self._refusal(FireTube(tube, designation=o.designation)):
+            if why := self._refusal(FireTube(tube, designation=o.designation)) or \
+                    (NUCLEAR_SALVO if TORPEDO_TYPES[self._tube(tube).load].nuclear else None):
                 self.say("torp.refused", {"reason": why})
                 return
         if self._weapons_hold(first_type):
@@ -210,7 +214,7 @@ class FiringMixin:
                     self._confirmed.get(tr.designation, -10**9) < self.now - CONFIRM_S:
                 # torpedrummet frågar en gång; samma order inom en minut verkställs
                 self._confirmed[tr.designation] = self.now
-                self.game.asked()               # ja upprepar ordern
+                self._ask()                     # ja upprepar ordern
                 self.say("torp.confirm", {"designation": tr.designation,
                                           "classification": tr.classification,
                                           "civil": tr.civil}, quality=tr.class_quality)
@@ -218,18 +222,20 @@ class FiringMixin:
             quality = sol.quality
             if spec.nuclear:
                 detonate_at = dist
-                if o.in_salvo:
-                    self.say("torp.refused", {"reason": "kärnladdningen skjuts inte i salva"})
-                    return False
-                if self._nuclear_confirm_t < self.now - CONFIRM_S:
-                    # nycklarna är vridna: torpedrummet frågar en gång, upprepad order skjuter
-                    self._nuclear_confirm_t = self.now
-                    self.say("torp.nuclear_confirm", {"tube": o.tube, "designation": o.designation},
-                             alarm=True)
-                    return False
         else:
             course = o.course
             if not self._neutrals_clear(None, [course], tube.load):
+                return False
+        if spec.nuclear:
+            # mot ett mål eller på kurs: aldrig i salva, och nycklarna är vridna men torpedrummet
+            # frågar en gång; upprepad order skjuter
+            if o.in_salvo:
+                self.say("torp.refused", {"reason": NUCLEAR_SALVO})
+                return False
+            if self._nuclear_confirm_t < self.now - CONFIRM_S:
+                self._nuclear_confirm_t = self.now     # inget ja: kaptenen upprepar ordern själv
+                self.say("torp.nuclear_confirm", {"tube": o.tube, "designation": o.designation,
+                                                  "course": course}, alarm=True)
                 return False
         torp = launch_torpedo(self.world, spec, course, detonate_at)
         if spec.nuclear:
@@ -273,7 +279,7 @@ class FiringMixin:
         if warned.get(designation, -10**9) >= self.now - CONFIRM_S:
             return False
         warned[designation] = self.now
-        self.game.asked()               # ja upprepar ordern
+        self._ask()                     # ja upprepar ordern
         self.say("torp.too_close", {"designation": designation, "range": dist}, alarm=True)
         return True
 
@@ -290,7 +296,7 @@ class FiringMixin:
             return False
         asked[tr.designation] = self.now
         rhythm = self._turn_rhythm(tr)
-        self.game.asked()               # ja upprepar ordern
+        self._ask()                     # ja upprepar ordern
         self.say("torp.long_shot", {"designation": tr.designation, "run_s": run_s, "type": type_key,
                                     "kind": rhythm[0] if rhythm else None},
                  quality=Quality.OSAKER, alarm=True)
@@ -473,7 +479,7 @@ class FiringMixin:
             tr = self.game.knowledge.track(target)
             if tr is not None and not tr.warship and not tr.friendly:
                 d.update(target_class=tr.classification, target_civil=tr.civil)
-        self.game.asked()               # ja upprepar ordern
+        self._ask()                     # ja upprepar ordern
         self.say("torp.neutral", d, quality=Quality.GOD)
         return False
 

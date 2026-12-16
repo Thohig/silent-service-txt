@@ -120,7 +120,8 @@ class IncomingTorpedo:
     """Operatören hör en fientlig torped (högvarviga skruvar, omisskännliga).
 
     no: ordningsnumret ombord (torped 1, 2 …), aldrig sanningens id.
-    kind: new (först hörd), bearing (ny bäring), lost (hörs inte längre).
+    kind: new (först hörd), bearing (ny bäring), lost (hörs inte längre), regained (hörs igen
+    efter att ha tappats: samma torped, ingen ny).
     """
     no: int
     kind: str
@@ -338,12 +339,14 @@ class SonarStation:
             tr.silent_for = 0
             if not tr.held:
                 tr.held = True
+                kind = "regained"           # samma torped hörs igen (efter döda sektorn), ingen ny
                 if tr.no == 0:
                     self._incoming_count += 1
                     tr.no = self._incoming_count
+                    kind = "new"
                 tr.last_obs_t = world.time
                 tr.last_bearing = self._noisy_bearing(world, v, se)
-                return [IncomingTorpedo(tr.no, "new", tr.last_bearing, se, self._received(world, v))]
+                return [IncomingTorpedo(tr.no, kind, tr.last_bearing, se, self._received(world, v))]
             if world.time - tr.last_obs_t >= OBS_INTERVAL:
                 tr.last_obs_t = world.time
                 tr.last_bearing = self._noisy_bearing(world, v, se)

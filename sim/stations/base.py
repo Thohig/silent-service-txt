@@ -69,6 +69,7 @@ class Station:
     # order som kräver masterna uppe: föreslås inte när kaptenen beordrat djupare än periskopdjup
     # (t.ex. ett "sänd rapport" som väntat bakom ett larm om att dyka, Game.held)
     MAST_ORDERS: ClassVar[tuple[type[Order], ...]] = ()
+    _replay_text: str | None = None           # kaptenens order som stationen kör om nu (frågan gäller den)
 
     def __init__(self, game: Game):
         self.game = game
@@ -100,6 +101,11 @@ class Station:
         säger varför), så att den inte går vidare. T.ex. medan kaptenen är på väg."""
         return False
 
+    def _ask(self) -> None:
+        """Stationen frågar om kaptenens order (`Game.asked`): den som verkställs, eller den
+        stationen kör om senare (`_replay_text`)."""
+        self.game.asked(self._replay_text)
+
     def confirm_once(self, key: str, type: str, data: dict | None = None) -> bool:
         """För intercept: en order som bryter mot uppdraget eller saknar skäl. Första gången säger
         stationen varför och ordern stoppas (sant); upprepad inom CONFIRM_S verkställs. Ett förslag
@@ -113,7 +119,7 @@ class Station:
         if t is not None and self.now - t <= CONFIRM_S:
             return False
         asked[key] = self.now
-        self.game.asked()                   # ja upprepar ordern
+        self._ask()                         # ja upprepar ordern
         self.say(type, data or {}, alarm=True)
         return True
 

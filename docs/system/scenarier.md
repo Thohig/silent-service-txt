@@ -183,6 +183,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   senare är den borta. Under tiden inget
   kavitationsförslag och ingen lyssningsgir. Förut släppte larmet efter 5 min och maskin föreslog lägre fart med
   torpeden bakom oss (Svansen-kort frö 31: 0,2 nm). Duell-kort, ja-boten, 16 frön: förlorade 13 ⇒ 6.
+  Hörs samma torped igen (`IncomingTorpedo` kind "regained", samma nummer) säger sonar genast bäringen,
+  "Torpeden hörs igen" (larm), men ropar inte Torped i vattnet på nytt, väljer inget nytt undandjup och föreslår
+  inte skenmål igen (förut blev den en ny torped).
 - **US-ubåten i krig** (`arctic.py`, `SubmarineAI.roe = "attack"`, D2): håller 2,5 nm (`ATTACK_NM`) i 8 kn,
   medlar pejlingarna senaste minuten (σ/√n), räknar vår kurs och fart ur dem, öppnar torpedrören
   (transient `doors`, 150 dB; sonar larmar och föreslår kurs tvärs och nytt djup) och skjuter 30 s senare

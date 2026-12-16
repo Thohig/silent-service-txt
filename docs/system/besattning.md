@@ -109,7 +109,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     (`ARM_S`). Samma läge hålls inte igen inom 5 min (`council.again`). Systemtavlans panel VAPEN visar
     "Kärnladdning: säkrad / rådet samlas / nycklar 3/3, skarp N min".
   - **Torpedrummet** (KV5): T-5 utan nycklar ⇒ "kärnladdningen kräver kärnvapenråd"; med nycklar frågar det
-    en gång (`torp.nuclear_confirm`, larm) och skjuter på upprepad order, aldrig i salva; efter skottet är
+    en gång (`torp.nuclear_confirm`, larm), också på kurs (`eld tub N kurs XXX`), och skjuter på upprepad order;
+    en salva med T-5 i någon tub vägras innan någon torped gått; efter skottet är
     nycklarna tillbaka. `nuclear_authorized`/`nuclear_condition` i `World.mission` är borta.
   - **Slutet** (KV6): målet `NuclearFired` (alla scenarier, `Game` lägger till det, prövas först och slutar 30 s
     efter detonationen, före sänkt-målen) ger utfallet `nuclear`. Slutrapporten (`goals.council_summary`,

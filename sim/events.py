@@ -128,7 +128,7 @@ class PeriscopeBlocked(Event):
 
 @dataclass(frozen=True)
 class TorpedoInWater(Event):
-    """Sonar hör en fientlig torped: no (torped 1, 2 …), kind new/bearing/lost/astern, bäringen.
+    """Sonar hör en fientlig torped: no (torped 1, 2 …), kind new/bearing/regained/lost/astern, bäringen.
     astern: tappad i döda sektorn akterut, troligen kvar; until är när den senast kan ha gått ut."""
     no: int
     kind: str

@@ -93,7 +93,8 @@ PHRASES = {
     "torp.refused": lambda d: f"Kapten, {d['reason']}.",
     "torp.wait_level": lambda d: f"{ru('Jest')}. Båten lutar {d['pitch']} grader, kapten. Vi skjuter när den är rak.",
     "torp.nuclear_confirm": lambda d: f"Kapten, torped. Tub {d['tube']} har kärnladdning, nycklarna "
-    f"är vridna. Upprepa ordern om vi ska skjuta mot {d['designation']}.",
+    f"är vridna. Upprepa ordern om vi ska skjuta " + (f"mot {d['designation']}." if d.get("designation")
+                                                     else f"på kurs {fmt_course(d['course'])}."),
     "torp.confirm": lambda d: (
         f"Kapten, {d['designation']} är klassad som {d['classification']}. "
         if d["civil"] else

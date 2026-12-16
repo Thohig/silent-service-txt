@@ -60,7 +60,8 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         self._tube_calls: dict[tuple[str, str | None], list[tuple[dict, dict]]] = {}   # salvans rader
         self._tube_calls_t = 0
         self._confirmed: dict[str, int] = {}     # kontakt -> när vi frågade om den
-        self._await_level: tuple[Order, int] | None = None   # skottorder som väntar på att båten blir rak
+        # skottorder som väntar på att båten blir rak: ordern, tidsgränsen och kaptenens text
+        self._await_level: tuple[Order, int, str] | None = None
         self._nuclear_confirm_t = -10**9          # när vi frågade om kärnladdningen
         self._neutral_warned: dict[str, int] = {}   # mål (eller "kurs") -> när vi varnade
         self._emptied: dict[int, int] = {}       # tub -> när den sköts tom (omladdningsförslaget)
@@ -104,7 +105,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         if isinstance(order, (FireTube, FireSalvo, FireAt)) and not getattr(order, "in_salvo", False) \
                 and abs(self.own.pitch) > MAX_LAUNCH_PITCH:
             # båten lutar (djupbytet): minören skjuter på kaptenens order när den är rak
-            self._await_level = (order, self.now + LEVEL_WAIT_S)
+            self._await_level = (order, self.now + LEVEL_WAIT_S, self._replay_text or self.game.order_text)
             self.say("torp.wait_level", {"pitch": round(abs(self.own.pitch))}, kind="ack")
             return
         match order:
@@ -196,10 +197,15 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         """En skottorder som väntar på att båten blir rak: skjuts då, eller ges upp efter LEVEL_WAIT_S."""
         if self._await_level is None:
             return
-        order, deadline = self._await_level
+        order, deadline, text = self._await_level
         if abs(self.own.pitch) <= MAX_LAUNCH_PITCH:
             self._await_level = None
-            self.on_order(order)
+            # en fråga nu (torp.confirm …) gäller skottordern, inte kaptenens senaste rad
+            self._replay_text = text or None
+            try:
+                self.on_order(order)
+            finally:
+                self._replay_text = None
         elif self.now >= deadline:
             self._await_level = None
             self.say("torp.refused", {"reason": "båten blev inte rak, skottet är inte avlossat"})

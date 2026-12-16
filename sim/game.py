@@ -471,11 +471,17 @@ class Game:
         self._deliver(r)
         return r
 
-    def asked(self) -> None:
+    def asked(self, text: str | None = None) -> None:
         """En station frågar om kaptenens order (\"Svara ja om vi ska skjuta\"): `ja` inom QUESTION_S
-        upprepar den."""
-        if self._order_text:
-            self.question = (self._order_text, self.now)
+        upprepar den. `text` är ordern frågan gäller när den inte är den som verkställs just nu
+        (torpedrummets skott som väntat på att båten blev rak)."""
+        if text := text or self._order_text:
+            self.question = (text, self.now)
+
+    @property
+    def order_text(self) -> str:
+        """Ordern (en del av kaptenens rad) som verkställs just nu; tom mellan orderna."""
+        return self._order_text
 
     def active_question(self) -> str | None:
         """Ordern en station just frågat om, om frågan är nyare än ett väntande förslag."""
@@ -496,11 +502,14 @@ class Game:
         komma, semikolon eller "och"; de verkställs i tur och ordning.
         by="starpom": ordern ges av den som har befälet i kaptenens ställe."""
         parts = split_orders(text)
-        if len(parts) <= 1:
-            self._command_one(text, by=by)
-            return
-        for part in parts:
-            self._command_one(part, many=True, by=by)
+        try:
+            if len(parts) <= 1:
+                self._command_one(text, by=by)
+                return
+            for part in parts:
+                self._command_one(part, many=True, by=by)
+        finally:
+            self._order_text = ""       # en fråga senare (i update) gäller aldrig en gammal rad
 
     def _command_one(self, text: str, many: bool = False, by: str = "captain") -> None:
         self._version += 1
