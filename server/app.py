@@ -158,7 +158,8 @@ async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | No
     ready(port) anropas när den lyssnar."""
     srv = server or Server(prefix=prefix)
     async with ws_serve(srv.handler, host, port, origins=origins, process_request=srv.process_request,
-                        max_size=MAX_MESSAGE, ping_interval=20, ping_timeout=20) as ws_server:
+                        max_size=MAX_MESSAGE, ping_interval=20, ping_timeout=20,
+                        compression="deflate") as ws_server:        # Clydes första sjökort 4,6 MB ⇒ ~210 kB
         if ready is not None:
             ready(next(iter(ws_server.sockets)).getsockname()[1])
         clock = asyncio.ensure_future(srv.clock())

@@ -235,6 +235,28 @@ def test_two_captains_meet_with_a_code_and_the_sea_runs(server, stack):
     assert again.status().ordered_course == 90 and again.hello["boat"] == 0
 
 
+def test_every_message_is_compressed(server, stack):
+    """Sjökortet går hel första gången; komprimerad är den en tjugondel (Clyde 4,6 MB ⇒ ~210 kB)."""
+    addr, _ = server
+    a, _ = _open(stack, addr, {"op": "create", "room": "duell-ovning"})
+    names = [type(e).__name__ for e in a._ch.ws.protocol.extensions]
+    assert names == ["PerMessageDeflate"]
+
+
+@pytest.mark.slow
+def test_the_first_clyde_chart_is_small_once_compressed():
+    import random
+    import zlib
+    from sim import wire
+    from sim.game import Game
+    from sim.remote import ChartItems
+    from sim.scenario import build_scenario
+    g = Game(build_scenario("clyde-in", random.Random(3)), seed=3, warm_up=False)
+    g.tick()
+    raw = wire.dumps(ChartItems().pack(g.chart())).encode()
+    assert len(raw) > 4_000_000 and len(zlib.compress(raw, 6)) < 300_000
+
+
 def test_a_bad_message_closes_only_that_connection(server, stack):
     addr, _ = server
     a, hello = _open(stack, addr, {"op": "create", "room": "duell-ovning"})

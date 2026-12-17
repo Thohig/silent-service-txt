@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M0.2: sjökortet komprimeras, de statiska filerna väntar till M7
+
+- **Mätt:** Clydes första sjökort är 4,6 MB i JSON men ~210 kB med deflate (övningen 830 ⇒ 49 kB). Websocketen
+  komprimerar redan varje meddelande (permessage-deflate, standard i `websockets` och i alla webbläsare), så det
+  som går på tråden är det mindre.
+- **Djupkurvorna skiljer sig mellan frön** (Clyde frö 3 och 4 ger olika kort), så statiska filer per scenario går
+  inte. De flyttas till M7, där världens områden är fasta (`docs/PLAN_VARLDEN_D3.md`).
+- `server/app.py` säger `compression="deflate"` uttryckligen. `tests/test_server.py` kräver att förbindelsen har
+  `PerMessageDeflate` och att Clydes första sjökort komprimerat är under 300 kB.
+
 ## 2026-12-17 – M0.1: sonaren skickas som tillägg
 
 Första steget i `docs/PLAN_VARLDEN_D3.md`. Ingen ändring i spelet (fingeravtrycket samma).

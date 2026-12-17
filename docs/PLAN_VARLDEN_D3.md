@@ -56,7 +56,7 @@ Det här behövs oavsett väg. Ingen ändring av spelet: fingeravtrycket ska var
 | steg | vad | var | prov |
 |---|---|---|---|
 | 0.1 | Sonaren som tillägg: nya punkter i bäringsspåren sedan förra sändningen, hel vy bara vid ny anslutning | `sim/remote.py` (`SonarItems` som `ChartItems`), `PushGame` | konvoj-kort efter 30 min: sändningen < 20 kB; `PushGame` får samma vy som `Game` |
-| 0.2 | Sjökortets fasta data (land, botten, fyrar) som statiska filer per område, byggda i `web/bygg.py`; servern skickar bara referensen | `sim/remote.py`, `web/bygg.py`, `sim/scenario` (områdets namn) | Clyde: första sändningen < 200 kB; samma kort som förut |
+| 0.2 | *Ändrat 2026-12-17:* websocketen komprimerar (permessage-deflate) och Clydes första sjökort är ~210 kB på tråden, inte 4,6 MB. Djupkurvorna skiljer sig mellan frön, så statiska filer per scenario fungerar inte. Steget blev en uttalad komprimering och prov; statiska filer per område flyttas till M7, där områdena är fasta | `server/app.py`, `tests/test_server.py` | förbindelsen har `PerMessageDeflate`; Clyde komprimerad < 300 kB |
 | 0.3 | Talets rang i händelsen (`speech_rank` ur `ui/audio.py` till `sim/`, ett fält i `ReportDelivered`) | `sim/phrases.py` eller `sim/reports.py`, `ui/audio.py` | samma val som förut för alla rapporttyper |
 | 0.4 | Steg 0 ur `GRAFIK_WEBB.md`: uppdatera inte det som ligger under en vy | `ui/app.py` | `FakeTerm` räknar skrivningarna i utsikten: < 10/s |
 
@@ -148,7 +148,9 @@ Varje vy provas med vitest mot fixturerna, och Playwright tabbar igenom alla.
 
 ### M7, fler områden, hamnen och epoken (7–9 steg)
 
-`VARLDEN.md` § 11 steg 6–7: Clyde och Barents först, eftersom de redan är byggda och kalibrerade. Sedan hamnen
+`VARLDEN.md` § 11 steg 6–7: Clyde och Barents först, eftersom de redan är byggda och kalibrerade. Områdenas
+fasta kort (land, djupkurvor, fyrar) blir statiska filer som Pages serverar och webbläsaren cachar (flyttat hit
+från M0.2). Sedan hamnen
 som en rad i menyn, och överfarten mellan områden. Till sist epoken: krisens kalender, fred, kris och krig,
 kärnladdningen som slut och en ny epok vid driftsättning.
 
