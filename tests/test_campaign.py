@@ -105,3 +105,75 @@ def test_the_boat_is_recalled_when_its_torpedoes_are_nearly_out():
     assert a.recall_queued and a.recalled and a.task is None
     assert "ut" in g.knowledge.order_tasks and g.recalled()
     assert any("PATRULLEN ÄR SLUT" in m for m in _telegrams(g))
+
+
+# ------------------------------------------------------------------ beredskapen (3.3)
+def test_readiness_rises_with_signs_of_us_and_halves_with_time():
+    from sim.area import READINESS_HALF_LIFE_S, READINESS_MAX, RISE, Readiness
+    r = Readiness()
+    assert r.at(0) == 0.0
+    r.rise(100, "pejlad")
+    assert r.at(100) == RISE["pejlad"]
+    assert abs(r.at(100 + READINESS_HALF_LIFE_S) - RISE["pejlad"] / 2) < 1e-9
+    r.rise(200, "sänkt", 10)
+    assert r.at(200) == READINESS_MAX and [w for _, w, _ in r.log] == ["pejlad", "sänkt"]
+
+
+def test_more_destroyers_patrol_when_readiness_is_high_and_they_go_home_when_it_falls():
+    from sim.campaign import PATROL_BASE, PATROL_MAX
+    g = _game(1)
+    th = g.scenario.theatre
+    _run(g, 600)
+    assert len([p for p in th.patrols if not p.leaving]) == PATROL_BASE
+    th.readiness.rise(g.now, "sänkt", 5)
+    _run(g, 3600)
+    active = [p for p in th.patrols if not p.leaving]
+    assert len(active) == PATROL_MAX and all(p.vessels[0] in g.world.contacts for p in active)
+    th.readiness.level = 0.0
+    _run(g, 3600)
+    assert len([p for p in th.patrols if not p.leaving]) < PATROL_MAX
+
+
+def test_the_staff_tells_the_boat_when_readiness_changes_never_the_number():
+    from sim.campaign import Notice
+    g = _game(1)
+    th = g.scenario.theatre
+    _run(g, 60)
+    th.readiness.rise(g.now, "sänkt", 2)
+    _run(g, 20)
+    a = th.assignment(g.boat)
+    notes = [i for i in a.queue if isinstance(i, Notice)]
+    assert len(notes) == 1 and "ÖKAD UBÅTSJAKTVERKSAMHET" in notes[0].text
+    assert not any(ch.isdigit() for ch in notes[0].text)
+    assert any("ÖKAD" in m.text for m in th.pending(g.world, g.boat))
+    th.readiness.level = 0.0
+    _run(g, 20)
+    notes = [i for i in a.queue if isinstance(i, Notice)]
+    assert len(notes) == 1 and "MINSKAT" in notes[0].text      # det äldre som inte sänts är ersatt
+
+
+def test_the_aircraft_comes_back_sooner_when_readiness_is_high():
+    from sim.campaign import AIR_GAP_S
+    g = _game(1)
+    th = g.scenario.theatre
+    _run(g, 20)
+    th.air.current, th.air.next_t = None, g.now + 10 * 3600
+    th.readiness.rise(g.now, "sänkt", 3)
+    _run(g, 20)
+    assert th.air.next_t <= g.now + AIR_GAP_S / (1 + 2.5)
+
+
+def test_a_hunting_group_comes_from_closer_when_readiness_is_high():
+    from sim.entities import Emission
+    from sim.geo import distance
+    from sim.theatre import HUNT_FAR_NM
+    g = _game(1)
+    th = g.scenario.theatre
+    th.readiness.rise(0, "sänkt", 4)
+    o = g.boat.state
+    g.world.emissions.append(Emission("hf", o.x, o.y, g.boat.id, g.now, duration=60.0))
+    th._hunt_consequences(g.world)
+    assert th.hunters and g.world.mission["war_df"] == 1
+    assert th.readiness.log[-1][1] == "pejlad"
+    v = th.hunters[0].vessels[0]
+    assert distance(o.x, o.y, v.state.x, v.state.y) < HUNT_FAR_NM[0] - 3.0

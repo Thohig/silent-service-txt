@@ -120,6 +120,38 @@ class Calendar:
         return out
 
 
+# ------------------------------------------------------------------ beredskapen
+READINESS_HALF_LIFE_S = 6 * 3600    # beredskapen halveras på så lång tid utan nya tecken
+READINESS_MAX = 5.0
+RISE = {                            # så mycket stiger den för varje tecken på oss
+    "sedd": 0.5,                    # en jagare eller eskort har oss (blir medveten)
+    "flyg": 0.5,                    # flyget har hittat oss
+    "pejlad": 1.0,                  # nätet pejlade en sändning
+    "sänkt": 1.0,                   # ett fartyg sänkt (vart och ett)
+}
+
+
+@dataclass
+class Readiness:
+    """Fiendens beredskap i ett område (sanning, `docs/VARLDEN.md` § 5): stiger när någon båt syns, pejlas
+    eller sänker något, sjunker med speltiden (halveringstid `READINESS_HALF_LIFE_S`). Krigsskådeplatsen läser
+    den (`campaign.WorldTheatre`: patrullerna, flyget, jaktgrupperna, stabens telegram). Besättningen får
+    aldrig siffran, bara det den märker och det staben säger."""
+    level: float = 0.0
+    t: int = 0                          # då `level` gällde
+    log: list[tuple[int, str, float]] = field(default_factory=list)   # (tid, varför, nivån efteråt)
+
+    def at(self, t: int) -> float:
+        """Nivån vid tiden t (efter `t`), med avklingningen sedan senast."""
+        return self.level * 0.5 ** (max(0, t - self.t) / READINESS_HALF_LIFE_S)
+
+    def rise(self, t: int, why: str, times: int = 1) -> float:
+        self.level = min(READINESS_MAX, self.at(t) + RISE[why] * times)
+        self.t = t
+        self.log.append((t, why, round(self.level, 3)))
+        return self.level
+
+
 # ------------------------------------------------------------------ Karibien, krig 28 oktober
 # Krigspatrullens kvadrat 14 (30 nm): det `scenario/krig.py` alltid haft, nu som ett område.
 # Handelssjöfarten går igenom kvadraten öster–väster även i krig; flyget kommer från Florida.
@@ -146,7 +178,8 @@ KARIBIEN = AreaDef(
         Lane("västgående", start=(64.0, 42.0), end=(-4.0, 34.0), per_hour=0.6),
         Lane("östgående", start=(-4.0, 18.0), end=(64.0, 24.0), per_hour=0.6),
     ), initial=3),
-    air=AirDef(entry=(-14.0, 40.0)),
+    # i lugn sällan (beredskapen kortar väntan, `campaign.AIR_GAP_S`)
+    air=AirDef(first_s=(60 * 60, 3 * 3600), gap_s=(2 * 3600, 4 * 3600), entry=(-14.0, 40.0)),
     routes=(
         Route("nordost", start=(58.0, 64.0), end=(10.0, -4.0), kind="anfall",
               every_s=(5 * 3600, 9 * 3600)),

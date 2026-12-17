@@ -3,6 +3,25 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.3: Beredskapen per område
+
+- **Fienden minns** (`area.Readiness`, sanning, en siffra per område): stiger när jägarna får en båt (+0,5, högst en
+  gång i timmen hur många jagare det än är), när ett flygplan själv hittar en (+0,5 per plan), när nätet pejlar en
+  sändning (+1) och för varje sänkt fartyg (+1); halveras på 6 h speltid; högst 5.
+- **Det beredskapen styr** (`campaign.WorldTheatre._readiness_acts`):
+  - patrullerande jagare: 1 i lugn, en till för var 1,5 steg, högst 4. De kommer in från Kubasidan och söker var
+    sin ruta på 30 × 30 nm; de som blir över och inte har något går hem och tas bort när ingen båt är nära;
+  - flyget: i lugn var 2–4 timme (`KARIBIEN.air`), senast 4 h / (1 + beredskapen) efter förra planet;
+  - jaktgruppen efter en pejling: spärrtiden 60 min / (1 + 0,5 · beredskapen), och den startar 15 % närmare per steg
+    (högst 60 %; `Theatre._send_hunters` tar avståndet, krigspatrullen oförändrad).
+- **Besättningen får veta det** genom stabens telegram när beredskapen går över 1,5 ("ökad ubåtsjaktverksamhet") och
+  3 ("stark"), och när den sjunker igen ("har minskat"), med hysteres 0,5. Aldrig siffran; ett osänt telegram ersätts
+  av det nyare.
+- Första provet (ja-boten, 12 h, frö 1–3): beredskapen 1–3,5 efter 12 h, 1–3 patruller. Utan spärren per timme drev
+  den till taket på tre timmar (varje eskort som tappade och fick oss igen räknades) och ja-boten sänktes.
+- `tests/test_campaign.py`: halveringen, patrullerna upp och ned, telegrammen utan siffror, flyget, jaktgruppen
+  närmare.
+
 ## 2026-12-17 – M3.2: Krigsskådeplatsen efter kalendern (världspatrullen)
 
 - **Nytt scenario `karibien`** (krigsavdelningen, "Världspatrullen norr om Kuba"): två dygns patrull i
