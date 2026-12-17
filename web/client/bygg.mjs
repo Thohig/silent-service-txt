@@ -27,6 +27,8 @@ const options = {
   sourcemap: true,
   minify: !watch,
   logLevel: "info",
+  // serverns värd (GitHub-variabeln K114_SERVER i pages.yml); tom: bara ?server= och localhost
+  define: { __K114_SERVER__: JSON.stringify(process.env.K114_SERVER ?? "") },
 };
 if (watch) {
   const ctx = await context(options);

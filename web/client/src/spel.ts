@@ -34,12 +34,15 @@ export class Spel {
   hello: Hello | null = null;
   lage: Lage | null = null;
   vyer: Partial<Vyer> = {};
+  /** Vad det senaste meddelandet var. */
+  senast: "hello" | "push" | null = null;
   private chart = new ChartTable();
   private sonar = new SonarTable();
 
   /** Ett meddelande från servern; händelserna i det, i ordning. */
   ta(text: string): Handelse[] {
     const msg = JSON.parse(text) as { [k: string]: Json };
+    this.senast = null;
     if ("error" in msg) throw new ServerFel(String(msg["error"]));
     if ("hello" in msg) {
       const h = msg["hello"] as unknown as Hello;
@@ -48,11 +51,14 @@ export class Spel {
       this.chart = new ChartTable();       // en ny anslutning börjar om tabellerna
       this.sonar = new SonarTable();
       this.vyer = {};
+      this.lage = null;
+      this.senast = "hello";
       return [];
     }
     if (!("push" in msg)) return [];
     const push = msg["push"] as { ev: Json[]; s: Json; views: { [k: string]: Json } };
     this.lage = decode(push.s) as Lage;
+    this.senast = "push";
     const views = push.views ?? {};
     for (const [k, v] of Object.entries(views)) {
       if (k === "chart") this.vyer.chart = this.chart.unpack(v as unknown as ChartPacket);

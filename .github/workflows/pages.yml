@@ -44,6 +44,8 @@ jobs:
           cache-dependency-path: web/client/package-lock.json
       - name: Bygg webbklienten till flerspel/
         working-directory: web/client
+        env:
+          K114_SERVER: ${{ vars.K114_SERVER }}   # serverns värd (Settings › Variables), aldrig i repot
         run: |
           npm ci
           node bygg.mjs ../../_site/flerspel

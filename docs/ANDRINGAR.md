@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M1.3: klientens förbindelse med servern
+
+- **`anslutning.ts`:**
+  - Skapar ett rum eller går med med kod, och sparar platsen (kod och nyckel) i `localStorage`.
+  - Ansluter igen med samma nyckel när förbindelsen bryts, efter 1, 2, 4 … högst 30 s.
+  - Ger upp och glömmer platsen när rummet är borta, fullt eller stängt, eller när servern har en annan version.
+  - Order kapas till 200 tecken och skickas högst 30 per 10 s, eftersom servern stänger vid 40.
+- **`adress.ts`:** vart klienten ansluter.
+  - `?server=ws://…` går först.
+  - På localhost är det den lokala servern (port 8802).
+  - Annars `wss://` till värden i GitHub-variabeln `K114_SERVER`, som Pages-bygget sätter med esbuild. Värden står
+    aldrig i repot.
+- **Provat mot den riktiga servern** (`python -m server --alla-origin`): två klienter möttes med kod, havet gick,
+  och `kurs 090` gav "Jest, kurs 090." och navigatörens förslag.
+
 ## 2026-12-17 – M1.2: klientens kontrakt med spelet
 
 Klienten och spelet får inte gå isär: typerna och riktiga sändningar kommer ur Python och provas i klientens tester.
