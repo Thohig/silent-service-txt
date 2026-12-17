@@ -16,6 +16,8 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   boten förlorad 3 av 8 ⇒ 0); tätare tidtabell (konvojer var 3–6 och 4–8 timme, styrkor var 5–9, ankarplatsen 2–5
   timmar emellan) och räckvidden 20 nm (uppgifter 15 ⇒ 24 på 8 dygn med ja-boten); "fortsätt patrullera" när en
   uppgift är avgjord och inget nytt finns (ordern blir patrull igen i stället för att stå kvar på anfall).
+- **Kontrollerna:** `pytest --slow` 1591 gröna; `kontroll.py` mot baslinjen oförändrad för alla gamla scenarier.
+  Världspatrullen står inte i `kontroll.py` (`UTAN`): den slutar nästan aldrig inom 15 h och mäts med `varld.py`.
 - Kvar till M5: båtens kunskap gallras inte efter TMA-fönstret (bäringarna växer med patrullen); flera båtar som rum
   på servern; AI-ubåtar i världen.
 

@@ -38,6 +38,9 @@ FLYTT_TID = 0.25
 # scenarier där ja-botens utfall avgörs av vilken väg den råkar ta: fler frön, så att en verklig
 # effekt skiljs från brus (Clyde: 3 eller 4 av 16 klara beroende på nästan vilken ändring som helst)
 FLER_FRÖN = {"clyde": 16, "clyde-in": 16, "konvoj": 16, "konvoj-kort": 16, "krig-kort": 16}
+# världspatrullen (M3): två dygn utan slut inom MAX_H, så utfallet är nästan alltid "pågår"; den mäts med
+# `varld.py` (beredskapen, uppgifterna) och står inte i baslinjen
+UTAN = {"karibien"}
 
 
 def run(args) -> tuple[str, str, int, str, int]:
@@ -118,7 +121,7 @@ def compare(old: dict, new: dict) -> list[str]:
 
 def main() -> int:
     argv = sys.argv[1:]
-    keys = list(SCENARIOS)
+    keys = [k for k in SCENARIOS if k not in UTAN]
     if "--bara" in argv:
         keys = argv[argv.index("--bara") + 1].split(",")
     n = int(argv[argv.index("--frön") + 1]) if "--frön" in argv else None
