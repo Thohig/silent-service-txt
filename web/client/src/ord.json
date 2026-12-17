@@ -210,6 +210,153 @@
   "UPPDRAG",
   "PERISKOP"
  ],
+ "teckenforklaring": [
+  [
+   "@",
+   "own",
+   "beräknad position"
+  ],
+  [
+   "·",
+   "track",
+   "bestick"
+  ],
+  [
+   "+",
+   "fix",
+   "fix"
+  ],
+  [
+   "◆",
+   "contact",
+   "lösning"
+  ],
+  [
+   "◇",
+   "merchant",
+   "handelsfartyg"
+  ],
+  [
+   "╲",
+   "bearing",
+   "bäring utan lösning"
+  ],
+  [
+   "⊕",
+   "waypoint",
+   "position från huvudstaben"
+  ],
+  [
+   "≈",
+   "ice_open",
+   "öppet vatten"
+  ],
+  [
+   "=",
+   "ice_thin",
+   "tunn is"
+  ],
+  [
+   "#",
+   "ice_thick",
+   "tjock is"
+  ],
+  [
+   "Ö",
+   "opening",
+   "öppning"
+  ],
+  [
+   ".",
+   "own",
+   "osäkerhet"
+  ],
+  [
+   "╱",
+   "contour",
+   "djupkurva"
+  ],
+  [
+   "∙",
+   "sounding",
+   "ekolod"
+  ],
+  [
+   "◦",
+   "track",
+   "var 10:e min"
+  ],
+  [
+   "Ш",
+   "wreck",
+   "vrak"
+  ],
+  [
+   "P",
+   "pencil",
+   "ping"
+  ],
+  [
+   "✕",
+   "pencil",
+   "plask"
+  ],
+  [
+   "✱",
+   "pencil",
+   "detonation"
+  ],
+  [
+   "↓",
+   "pencil",
+   "brytljud"
+  ],
+  [
+   "»",
+   "pencil",
+   "först hörd"
+  ],
+  [
+   "∅",
+   "pencil",
+   "tappad"
+  ],
+  [
+   "⊙",
+   "pencil",
+   "periskop"
+  ],
+  [
+   "R",
+   "pencil",
+   "rapport"
+  ],
+  [
+   "≋",
+   "pencil",
+   "skenmål"
+  ],
+  [
+   "h",
+   "pencil",
+   "reparation"
+  ],
+  [
+   "X",
+   "pencil",
+   "kollision"
+  ],
+  [
+   "•",
+   "torpedo",
+   "egen torped"
+  ],
+  [
+   "╲",
+   "fan",
+   "bäringar (S-1)"
+  ]
+ ],
  "format": [
   [
    0.0,

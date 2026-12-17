@@ -2,6 +2,7 @@
 // som SVG. Allt på kortet är kunskap (sim/chart.py): besticket, plottets lösningar, det gamla sjökortet.
 // Kortet följer båten tills kaptenen flyttar det; zoom och mitt är vyns egna och når aldrig servern.
 import type { ChartView } from "../kontrakt";
+import ORD from "../ord.json";
 import { el, svg, text } from "../dom";
 import type { Spel } from "../spel";
 import { rita as ritaKortet } from "./kortritning";
@@ -54,7 +55,7 @@ export class Sjokort implements Vy {
   private observator: ResizeObserver | null = null;
 
   constructor() {
-    this.el.append(el("header", "kortrubrik", this.rubrik, this.skalrad), this.bild);
+    this.el.append(el("header", "kortrubrik", this.rubrik, this.skalrad), this.bild, forklaring());
     if (typeof ResizeObserver !== "undefined") {
       this.observator = new ResizeObserver(() => this.rita());
       this.observator.observe(this.bild);
@@ -112,17 +113,15 @@ export class Sjokort implements Vy {
     const noter = v.items.filter((i) => i._typ === "Note").map((n) => n.text);
     text(this.rubrik, ["NAVIGATÖRENS SJÖKORT", v.area_name, v.clock.slice(0, 5), ...noter].join(" · "));
     text(this.skalrad, `rutnät ${rutnatTal(steg)} nm · N↑${this.folj ? "" : " · ej centrerat"} · + − zoom · pilarna flyttar · mellanslag centrerar · Esc tillbaka`);
-    this.bild.replaceChildren(
-      svg("rect", { x: 0, y: 0, width: ram.w, height: ram.h }, "k-papper"),
-      ...this.rutnat(ram, v.size_nm, steg),
-      ...this.innehall(ram, v),
-    );
+    const [linjer, kant, tal] = this.rutnat(ram, v.size_nm, steg);
+    // land är en ogenomskinlig yta: rutnätets tal sist, så att de syns ovanpå
+    this.bild.replaceChildren(svg("rect", { x: 0, y: 0, width: ram.w, height: ram.h }, "k-papper"), linjer, kant,
+      ...this.innehall(ram, v), tal);
   }
 
   /** Rutnätet inne i kvadraten, kvadratens gräns och koordinaterna vid kanterna (öst överst, nord till vänster). */
-  private rutnat(ram: Ram, size: number, steg: number): SVGElement[] {
+  private rutnat(ram: Ram, size: number, steg: number): [SVGElement, SVGElement, SVGElement] {
     const [x0, y0, x1, y1] = ram.granser;
-    const ut: SVGElement[] = [];
     const linjer = svg("g", {}, "k-rutnat");
     const tal = svg("g", {}, "k-axel");
     const fran = (a: number) => Math.max(0, Math.ceil(a / steg) * steg);
@@ -136,11 +135,19 @@ export class Sjokort implements Vy {
       linjer.append(svg("line", { x1: Math.max(0, ram.x(0)), x2: Math.min(ram.w, ram.x(size)), y1: py, y2: py }));
       tal.append(svg("text", { x: 3, y: py - 3 }, "", rutnatTal(y)));
     }
-    ut.push(linjer, svg("rect", { x: ram.x(0), y: ram.y(size), width: size * ram.s, height: size * ram.s }, "k-ram"), tal);
-    return ut;
+    return [linjer, svg("rect", { x: ram.x(0), y: ram.y(size), width: size * ram.s, height: size * ram.s }, "k-ram"), tal];
   }
 
   private innehall(ram: Ram, v: ChartView): SVGElement[] {
     return ritaKortet(ram, v);
   }
+}
+
+/** Teckenförklaringen (ui/chart.py LEGEND, exporterad till ord.json): tecknet i kortets färg och ordet. */
+export function forklaring(): HTMLElement {
+  const f = el("footer", "forklaring");
+  for (const [tecken, stil, ord] of ORD.teckenforklaring as [string, string, string][]) {
+    f.append(el("span", "post", el("b", `s-${stil}`, tecken), ` ${ord}`));
+  }
+  return f;
 }

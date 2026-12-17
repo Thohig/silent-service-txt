@@ -66,6 +66,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   med `S-1`, `plot S-1` eller `läge S-1`, `PlotTeam.marked`) plottets bäringar på nuvarande ben (sedan `tma_from_t`),
   högst `FAN_LINES` (10), dragna från `own_x`/`own_y` där vi trodde att vi var; med en lösning ≥ osäker så
   långa som 1,4 × avståndet då. Nästan parallella linjer visar varför avståndet är osäkert. Nytt system ritar sig självt.
+  I flerspelsklienten (M4.1–4.3) ritas samma element som SVG (`web/client/src/vyer/sjokort.ts`, `kortritning.ts`):
+  linjer i stället för braille, land som en yta, ringarna dolda när de ryms i märket (7 bildpunkter), etiketterna efter
+  samma regler (upp och ned en och två rader, aldrig över ett märke) och pilar vid kanten för kontakter och huvudstabens
+  punkter. Zoom i 13 steg (8–750 bildpunkter per sjömil), pilarna flyttar, mellanslag följer båten. Stilen är en klass
+  och färgen ett namn i `stil.css` (dagkort, nattkort, rött ljus); teckenförklaringen exporteras ur `ui/chart.py LEGEND`.
   Sedan 2026-11-25 också kortets vrak (Ш, "vrak") och blyertsmärkena h (reparation) och X (kollision).
 - **Sonarvyn** (`sonar`, `vattenfall`; `sim/sonar_view.py`, `ui/sonar_render.py`, `ui/sonar.py`): vattenfallet,
   bäring vågrätt (sann, eller relativt fören ur navigatörens kurslogg) och tid lodrätt, nyast överst, 10/30/60 min.

@@ -39,6 +39,14 @@ export class Spelskarm {
     this.orderrad.esc = () => this.vy !== null && (this.oppna(null), true);
     this.orderrad.vytangent = (k) => this.vy?.tangent(k) ?? false;
     this.mitt.append(this.oversikt.el, this.djup.el);
+    // orderraden har alltid fokus (ui/viewbase.py): ett klick i en vy ger det tillbaka, utom när kaptenen
+    // markerar text att kopiera eller klickar på en knapp eller länk
+    this.el.addEventListener("click", (e) => {
+      const m = e.target as Element | null;
+      if (m?.closest("input, button, a, textarea, select")) return;
+      if (typeof getSelection === "function" && getSelection()?.toString()) return;
+      this.orderrad.input.focus();
+    });
     this.el.append(this.huvudrad.el, this.mitt, this.logg.el, this.platser, this.orderrad.el);
   }
 

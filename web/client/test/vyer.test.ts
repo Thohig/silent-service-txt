@@ -118,6 +118,16 @@ describe("vyerna i spelet", () => {
     expect(skarm.orderrad.input.value).toBe("kurs 090");
   });
 
+  it("ett klick i kortet ger orderraden fokus tillbaka, men inte när kaptenen markerat text", () => {
+    const { skarm } = spela("duell");
+    document.body.append(skarm.el);
+    skarm.order("sjökort");
+    (document.activeElement as HTMLElement | null)?.blur();
+    skarm.el.querySelector("svg.kortet")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(document.activeElement).toBe(skarm.orderrad.input);
+    skarm.el.remove();
+  });
+
   it("kortet ritar papperet, rutnätet med tal, kvadraten och båten, och läget står kvar när det öppnas igen", () => {
     const { skarm, spel } = spela("duell");
     skarm.order("sjökort");

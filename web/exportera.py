@@ -4,7 +4,7 @@ ryska formlerna och provvärden för formateringen.
     uv run python web/exportera.py            # skriver web/client/src/ord.json
     uv run python web/exportera.py --kolla    # säger till (kod 1) om filen inte stämmer
 
-Klientens eget färgval (`COLOUR_WORDS`) står här, eftersom terminalen inte har det. Källorna: vyregistret (`ui/views.py`), ljud- och talorden (`ui/app.py`), talnivåerna och talets takt
+Klientens eget färgval (`COLOUR_WORDS`) står här, eftersom terminalen inte har det. Källorna: vyregistret (`ui/views.py`), sjökortets teckenförklaring (`ui/chart.py`), ljud- och talorden (`ui/app.py`), talnivåerna och talets takt
 (`ui/audio.py`), ordlistan (`sim/russian.py`) och kvaliteten (`sim/reports.py`). Formateringens provvärden
 räknas med `sim/fmt.py`, så att klientens `format.ts` provas mot samma avrundning.
 `tests/test_klientkontrakt.py` vaktar att filen är aktuell och att inget klientord är en order.
@@ -31,7 +31,7 @@ def data() -> dict:
     from sim import fmt, overview, systems
     from sim.reports import Quality
     from sim.russian import WORDS
-    from ui import app, audio, views
+    from ui import app, audio, chart, views
 
     vyer = []
     for v in views.REGISTRY:
@@ -65,6 +65,8 @@ def data() -> dict:
         "tillstand": {"ok": systems.OK, "info": systems.INFO, "av": systems.OFF, "varning": systems.WARN,
                       "fara": systems.DANGER},
         "lagespaneler": list(overview.PANELS),
+        # sjökortets teckenförklaring (ui/chart.py LEGEND): tecknet, stilen och ordet
+        "teckenforklaring": [list(x) for x in chart.LEGEND],
         "format": [[x, fmt.nm(x), fmt.kn(x), fmt.fmt_course(x)] for x in FORMAT_VALUES],
     }
 

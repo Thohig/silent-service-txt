@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ChartView, Mark } from "../src/kontrakt";
 import { decode } from "../src/wire";
-import { klass, MARKE_PX, pil, placera, ritbara, RAD_PX } from "../src/vyer/kortritning";
+import { cirkelSyns, klass, klipp, MARKE_PX, pil, placera, ritbara, RAD_PX, TECKEN_PX } from "../src/vyer/kortritning";
 import { Ram, rutnatSteg, rutnatTal, Sjokort } from "../src/vyer/sjokort";
 import { sattFarger } from "../src/tema";
 
@@ -32,6 +32,7 @@ describe("kortet ur konvojen", () => {
       expect(bild.querySelectorAll("circle.ring").length).toBeGreaterThan(0);
       const etiketter = [...bild.querySelectorAll(".etikett")].map((e) => e.textContent);
       expect(etiketter.some((t) => /^S-\d+ (god|osäker|säker|handelsfartyg)/.test(t ?? ""))).toBe(true);
+      expect(etiketter.some((t) => /^S-\d+ \d{3}\b/.test(t ?? ""))).toBe(true);      // en bäring utan lösning, 12 nm lång
       // ingen färg skrivs i bilden: bara klasser
       expect(bild.outerHTML).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/i);
       sattFarger(document.body, "ljusa");
@@ -94,19 +95,61 @@ describe("kortet ur konvojen", () => {
   });
 });
 
+describe("det som går genom bilden", () => {
+  const ray = (x: number, y: number, bearing: number, length: number, label = "") =>
+    ({ _typ: "Ray" as const, x, y, bearing, length, style: "bearing", label, quality: 0 as const, faded: false, layer: 3 });
+
+  it("en 12 nm lång bäring har etiketten vid bildens kant, där linjen lämnar den", () => {
+    const k = visa({ ...KORT, own: [8, 8], items: [ray(8, 8, 90, 12, "S-5 090")] });
+    const ram = k.ram();
+    const e = k.bild.querySelector(".etikett")!;
+    expect(e.textContent).toBe("S-5 090");
+    expect(Number(e.getAttribute("x")) + "S-5 090".length * TECKEN_PX).toBeLessThanOrEqual(ram.w);
+    expect(Number(k.bild.querySelector("line.stral")!.getAttribute("x2"))).toBeCloseTo(ram.w, 0);
+  });
+
+  it("en bäring vars båda ändar ligger utanför bilden ritas när den går igenom", () => {
+    const k = visa({ ...KORT, own: [8, 8], items: [ray(8, 0, 0, 16)] });   // söder om bilden rakt norrut genom mitten
+    expect(k.bild.querySelector("line.stral")).not.toBeNull();
+  });
+
+  it("en ring med mitten utanför bilden ritas när bågen syns, inte när den ligger runt hela bilden", () => {
+    const ring = (x: number, radius: number) => ({ _typ: "Ring" as const, x, y: 8, radius, style: "contact", quality: 2 as const, layer: 2 });
+    expect(visa({ ...KORT, own: [8, 8], items: [ring(16.5, 4)] }).bild.querySelector("circle.ring")).not.toBeNull();
+    expect(visa({ ...KORT, own: [8, 8], items: [ring(30, 4)] }).bild.querySelector("circle.ring")).toBeNull();
+    expect(visa({ ...KORT, own: [8, 8], items: [ring(8, 40)] }).bild.querySelector("circle.ring")).toBeNull();
+  });
+
+  it("klippningen och cirkelprovet", () => {
+    expect(klipp(-10, 50, 110, 50, 100, 100)).toEqual([0, 50, 100, 50]);
+    expect(klipp(-10, -10, -5, 200, 100, 100)).toBeNull();
+    expect(cirkelSyns(150, 50, 60, 100, 100)).toBe(true);
+    expect(cirkelSyns(150, 50, 40, 100, 100)).toBe(false);
+    expect(cirkelSyns(50, 50, 500, 100, 100)).toBe(false);
+  });
+});
+
 describe("etiketterna", () => {
   it("krockar aldrig: den andra flyttas en rad, den sjätte stryks; aldrig över ett märke", () => {
-    const e = (text: string, lager = 4) => ({ x: 100, y: 100, text, lager, klass: "", vanster: false });
+    const e = (text: string, lager = 4) => ({ x: 100, y: 100, dx: 0, text, lager, klass: "", vanster: false });
     const ut = placera([e("a"), e("b"), e("c"), e("d"), e("e"), e("f")], [], 800);
     expect(ut.map((u) => u.y)).toEqual([100, 100 - RAD_PX, 100 + RAD_PX, 100 - 2 * RAD_PX, 100 + 2 * RAD_PX]);
     expect(placera([e("över")], [{ x0: 90, y0: 94, x1: 130, y1: 106 }], 800).map((u) => u.y)).toEqual([100 - RAD_PX]);
   });
 
   it("högre lager vinner platsen; vid högerkanten står etiketten till vänster", () => {
-    const ut = placera([{ x: 100, y: 100, text: "låg", lager: 0.5, klass: "", vanster: false },
-      { x: 100, y: 100, text: "hög", lager: 4, klass: "", vanster: false }], [], 800);
+    const ut = placera([{ x: 100, y: 100, dx: 0, text: "låg", lager: 0.5, klass: "", vanster: false },
+      { x: 100, y: 100, dx: 0, text: "hög", lager: 4, klass: "", vanster: false }], [], 800);
     expect(ut.find((u) => u.text === "hög")!.y).toBe(100);
-    expect(placera([{ x: 790, y: 50, text: "S-1 god, 12 kn", lager: 4, klass: "", vanster: false }], [], 800)[0]!.anchor).toBe("end");
+    // vid högerkanten hela etiketten till vänster om märket (inte över det)
+    const t = "S-1 god, 12 kn";
+    const v = placera([{ x: 790, y: 50, dx: 10, text: t, lager: 4, klass: "", vanster: false }], [], 800)[0]!;
+    expect(v.x + t.length * TECKEN_PX).toBeLessThanOrEqual(780 + 0.01);
+    // en etikett som skulle gå åt vänster förbi vänsterkanten vänds till höger
+    const h = placera([{ x: 20, y: 50, dx: 4, text: "S-5 270", lager: 3, klass: "", vanster: true }], [], 800)[0]!;
+    expect(h.x).toBe(24);
+    // och en centrerad djupsiffra trycks in, aldrig utanför bilden
+    expect(placera([{ x: -10, y: 50, dx: 0, text: "2000", lager: -0.5, klass: "", vanster: false }], [], 800)[0]!.x).toBe(2);
   });
 });
 
@@ -130,5 +173,16 @@ describe("skalan och rutnätet", () => {
     expect(pil(10, 0)).toBe("→");
     expect(pil(0, -10)).toBe("↑");
     expect(pil(-10, 10)).toBe("↙");
+  });
+});
+
+describe("teckenförklaringen", () => {
+  it("har terminalens poster (ui/chart.py LEGEND), varje tecken i sin stils klass", () => {
+    const f = visa(KORT).el.querySelector(".forklaring")!;
+    const poster = [...f.querySelectorAll(".post")];
+    expect(poster.length).toBe(29);
+    expect(poster[0]!.textContent).toBe("@ beräknad position");
+    expect(poster[0]!.querySelector("b")!.getAttribute("class")).toBe("s-own");
+    expect(f.textContent).toContain("bäring utan lösning");
   });
 });

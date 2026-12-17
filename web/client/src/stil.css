@@ -253,29 +253,32 @@ svg.kortet { flex: 1; min-height: 0; width: 100%; display: block; font: var(--te
 .kortet .blek { opacity: .45; }
 .kortet .ring.blek { opacity: .55; }
 .kortet .yta.s-land { fill: var(--k-land); stroke: none; }
-.kortet .s-coast { stroke-width: 1.8; }
-.kortet .s-contour { stroke-width: 1; }
-.kortet .s-own, .kortet .s-own_vector { color: var(--k-egen); }
-.kortet .s-track { color: var(--k-spar); }
-.kortet .s-fix { color: var(--k-fix); }
-.kortet .s-ice_open, .kortet .s-ice_thin, .kortet .s-ice_thick, .kortet .s-opening { color: var(--k-is); }
-.kortet .s-waypoint { color: var(--k-punkt); }
-.kortet .s-light { color: var(--k-fyr); }
-.kortet .s-wreck { color: var(--k-vrak); }
-.kortet .s-contact, .kortet .s-contact_vector { color: var(--hot); }
-.kortet .s-bearing { color: var(--k-baring); }
-.kortet .s-fan { color: var(--k-solfjader); }
-.kortet .s-merchant, .kortet .s-merchant_vector { color: var(--k-handel); }
-.kortet .s-torpedo, .kortet .s-torpedo_path { color: var(--k-torped); }
-.kortet .s-pencil { color: var(--k-blyerts); }
-.kortet .s-pencil_new { color: var(--k-blyerts-ny); font-weight: 700; }
-.kortet .s-contour, .kortet .s-contour_label { color: var(--k-kurva); }
-.kortet .s-coast { color: var(--k-kust); }
-.kortet .s-fairway { color: var(--k-farled); }
-.kortet .s-sounding { color: var(--k-lod); }
+.sjokort .s-coast { stroke-width: 1.8; }
+.sjokort .s-contour { stroke-width: 1; }
+.sjokort .s-own, .sjokort .s-own_vector { color: var(--k-egen); }
+.sjokort .s-track { color: var(--k-spar); }
+.sjokort .s-fix { color: var(--k-fix); }
+.sjokort .s-ice_open, .sjokort .s-ice_thin, .sjokort .s-ice_thick, .sjokort .s-opening { color: var(--k-is); }
+.sjokort .s-waypoint { color: var(--k-punkt); }
+.sjokort .s-light { color: var(--k-fyr); }
+.sjokort .s-wreck { color: var(--k-vrak); }
+.sjokort .s-contact, .sjokort .s-contact_vector { color: var(--hot); }
+.sjokort .s-bearing { color: var(--k-baring); }
+.sjokort .s-fan { color: var(--k-solfjader); }
+.sjokort .s-merchant, .sjokort .s-merchant_vector { color: var(--k-handel); }
+.sjokort .s-torpedo, .sjokort .s-torpedo_path { color: var(--k-torped); }
+.sjokort .s-pencil { color: var(--k-blyerts); }
+.sjokort .s-pencil_new { color: var(--k-blyerts-ny); font-weight: 700; }
+.sjokort .s-contour, .sjokort .s-contour_label { color: var(--k-kurva); }
+.sjokort .s-coast { color: var(--k-kust); }
+.sjokort .s-fairway { color: var(--k-farled); }
+.sjokort .s-sounding { color: var(--k-lod); }
 /* kvaliteten på kontakternas lösning (som översikten): dålig, osäker, god, säker */
-.kortet .q0 { color: var(--hot); }
-.kortet .q1 { color: var(--q1); }
-.kortet .q2 { color: var(--q2); }
-.kortet .q3 { color: var(--q3); }
+.sjokort .q0 { color: var(--hot); }
+.sjokort .q1 { color: var(--q1); }
+.sjokort .q2 { color: var(--q2); }
+.sjokort .q3 { color: var(--q3); }
 svg.kortet { color: var(--k-text); }
+.forklaring { display: flex; flex-wrap: wrap; gap: 1px 14px; padding: 3px 10px; background: var(--k-papper);
+  border-top: 1px solid var(--k-rutnat); color: var(--k-axel); font-size: 11px; }
+.forklaring b { font-weight: 700; }

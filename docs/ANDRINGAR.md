@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.3: sjökortets teckenförklaring, och Tab i webbläsaren
+
+- Under kortet står teckenförklaringen med terminalens 29 poster, varje tecken i sin stils färg. Den exporteras ur
+  `ui/chart.py LEGEND` (`web/exportera.py`, `teckenforklaring`), så att terminalen och klienten aldrig går isär.
+- Playwright-provet (`e2e/duell.spec.ts`) tabbar till sjökortet, zoomar med `+` (raden förblir tom och har fokus) och
+  tabbar tillbaka till översikten.
+- Efter granskningen: linjer och ringar som går genom bilden ritas fast ändarna eller mitten ligger utanför
+  (klippta mot bilden), en bärings etikett står där linjen lämnar bilden (terminalens sista synliga ruta), en vänd
+  etikett står helt till vänster om sitt märke och ingen etikett går utanför vänsterkanten, rutnätets tal ligger
+  ovanpå land, och ett klick i kortet ger orderraden fokus tillbaka (utom när text är markerad).
+
 ## 2026-12-17 – M4.2: sjökortet ritat i klienten
 
 - Flerspelsklientens sjökort ritar allt som terminalens gör (`web/client/src/vyer/kortritning.ts`, som

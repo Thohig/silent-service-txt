@@ -40,6 +40,21 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await expect(logg(a)).toContainText(/Jest, kurs 090/, { timeout: 15_000 });
   await expect(a.locator(".huvudrad")).toContainText("▸ 090");
 
+  // sjökortet med Tab och tillbaka; vyns tangenter bara med tom rad
+  const rad = a.getByRole("textbox", { name: "Order" });
+  await rad.press("Tab");
+  await expect(a.locator(".sjokort svg.kortet .s-own.marke")).toBeVisible();
+  await expect(a.locator(".sjokort .kortrubrik")).toContainText("NAVIGATÖRENS SJÖKORT");
+  const skala = await a.locator(".skalrad").textContent();
+  await rad.press("+");
+  await rad.press("+");
+  await expect(a.locator(".skalrad")).not.toHaveText(skala ?? "");
+  await expect(rad).toHaveValue("");
+  await expect(rad).toBeFocused();
+  await rad.press("Tab");
+  await expect(a.locator(".oversikt")).toBeVisible();
+  await expect(a.locator(".sjokort")).toHaveCount(0);
+
   // klientens egna ord går aldrig till servern
   await order(b, "tal av");
   await expect(logg(b).locator(".rad.system", { hasText: "inget läses upp" })).toHaveCount(1);

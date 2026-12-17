@@ -37,7 +37,8 @@ export function ritbara(v: ChartView): Ritbar[] {
 interface Ruta { x0: number; y0: number; x1: number; y1: number }
 const krockar = (a: Ruta, b: Ruta) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
-interface Etikett { x: number; y: number; text: string; lager: number; klass: string; vanster: boolean }
+/** En etikett vid punkten (x, y): `dx` bildpunkter till höger om den, eller till vänster när den vänds. */
+interface Etikett { x: number; y: number; dx: number; text: string; lager: number; klass: string; vanster: boolean }
 
 /** Etiketterna som får plats, efter reglerna ovan. `upptaget` är märkenas rutor. */
 export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number): { x: number; y: number; text: string; klass: string; anchor: "start" | "end" }[] {
@@ -46,14 +47,17 @@ export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number): { x:
   const ordning = etiketter.map((e, i) => [e, i] as const).sort((a, b) => b[0].lager - a[0].lager || a[1] - b[1]);
   for (const [e] of ordning) {
     const bredd = e.text.length * TECKEN_PX;
-    const vanster = e.vanster || e.x + bredd > w - 2;
+    // vid högerkanten till vänster om punkten (terminalens c − len − 3), vid vänsterkanten till höger
+    let vanster = e.vanster ? e.x - e.dx - bredd >= 2 || e.x + e.dx + bredd > w - 2 : e.x + e.dx + bredd > w - 2;
+    if (vanster && e.x - e.dx - bredd < 2 && e.x + e.dx + bredd <= w - 2) vanster = false;
+    const x = vanster ? e.x - e.dx : e.x + e.dx;
+    const x0 = Math.max(2, vanster ? x - bredd : x);
     for (const d of FORSKJUTNING) {
       const y = e.y + d * RAD_PX;
-      const x0 = vanster ? e.x - bredd : e.x;
       const r = { x0: x0 - 2, y0: y - RAD_PX / 2, x1: x0 + bredd + 2, y1: y + RAD_PX / 2 };
       if (tagna.some((t) => krockar(r, t))) continue;
       tagna.push(r);
-      ut.push({ x: e.x, y, text: e.text, klass: e.klass, anchor: vanster ? "end" : "start" });
+      ut.push({ x: x0, y, text: e.text, klass: e.klass, anchor: "start" });
       break;
     }
   }
@@ -64,6 +68,27 @@ function streck(t: Track): string {
   if (t.char === "·") return "1.2 3.5";
   if (t.char === "╌") return "6 4";
   return "";
+}
+
+/** Sträckan klippt mot rektangeln [0, w] × [0, h] (Liang–Barsky), eller null om den inte går genom den. */
+export function klipp(x0: number, y0: number, x1: number, y1: number, w: number, h: number): [number, number, number, number] | null {
+  let t0 = 0, t1 = 1;
+  const dx = x1 - x0, dy = y1 - y0;
+  for (const [p, q] of [[-dx, x0], [dx, w - x0], [-dy, y0], [dy, h - y0]] as const) {
+    if (p === 0) { if (q < 0) return null; continue; }
+    const t = q / p;
+    if (p < 0) { if (t > t1) return null; if (t > t0) t0 = t; }
+    else { if (t < t0) return null; if (t < t1) t1 = t; }
+  }
+  return [x0 + t0 * dx, y0 + t0 * dy, x0 + t1 * dx, y0 + t1 * dy];
+}
+
+/** Går cirkeln (bildpunkter) genom rektangeln [0, w] × [0, h]: varken helt utanför eller runt hela bilden? */
+export function cirkelSyns(cx: number, cy: number, r: number, w: number, h: number): boolean {
+  const nx = Math.min(w, Math.max(0, cx)), ny = Math.min(h, Math.max(0, cy));
+  if (Math.hypot(cx - nx, cy - ny) > r) return false;
+  const fjarran = Math.max(Math.hypot(cx, cy), Math.hypot(cx - w, cy), Math.hypot(cx, cy - h), Math.hypot(cx - w, cy - h));
+  return fjarran >= r;
 }
 
 /** Pilen som pekar från bildens mitt mot en punkt utanför. */
@@ -97,19 +122,22 @@ export function rita(ram: Ram, v: ChartView): SVGElement[] {
       lager.push(svg("path", a, `${klass(it.style, null, false)} linje`));
     } else if (it._typ === "Ring") {
       const r = it.radius * ram.s;
-      if (r < MARKE_PX || !syns(it.x, it.y) && r < 2000) continue;
-      lager.push(svg("circle", { cx: ram.x(it.x), cy: ram.y(it.y), r }, `${klass(it.style, it.quality, true)} ring`));
+      const cx = ram.x(it.x), cy = ram.y(it.y);
+      if (r < MARKE_PX || !cirkelSyns(cx, cy, r, ram.w, ram.h)) continue;
+      lager.push(svg("circle", { cx, cy, r }, `${klass(it.style, it.quality, true)} ring`));
     } else if (it._typ === "Ray") {
       const b = (it.bearing * Math.PI) / 180;
       const x0 = ram.x(it.x), y0 = ram.y(it.y);
       const x1 = ram.x(it.x + Math.sin(b) * it.length), y1 = ram.y(it.y + Math.cos(b) * it.length);
       const langd = Math.hypot(x1 - x0, y1 - y0);
-      if (langd <= MARKE_PX || !syns(it.x, it.y) && !syns(it.x + Math.sin(b) * it.length, it.y + Math.cos(b) * it.length)) continue;
+      if (langd <= MARKE_PX) continue;
       const f = MARKE_PX / langd;                           // linjen börjar utanför märket (skip)
-      lager.push(svg("line", { x1: x0 + (x1 - x0) * f, y1: y0 + (y1 - y0) * f, x2: x1, y2: y1 },
-        `${klass(it.style, it.quality, it.faded)} linje stral`));
-      if (it.label && ram.inne(x1, y1)) {
-        etiketter.push({ x: x1 + (x1 >= x0 ? 4 : -4), y: y1, text: it.label, lager: it.layer, klass: klass(it.style, it.quality, it.faded), vanster: x1 < x0 });
+      const synlig = klipp(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, x1, y1, ram.w, ram.h);
+      if (!synlig) continue;
+      const [a, b2, c, d] = synlig;
+      lager.push(svg("line", { x1: a, y1: b2, x2: c, y2: d }, `${klass(it.style, it.quality, it.faded)} linje stral`));
+      if (it.label) {                                       // vid den sista synliga punkten (terminalens `last`)
+        etiketter.push({ x: c, y: d, dx: 4, text: it.label, lager: it.layer, klass: klass(it.style, it.quality, it.faded), vanster: x1 < x0 });
       }
     } else {
       const px = ram.x(it.x), py = ram.y(it.y);
@@ -123,17 +151,17 @@ export function rita(ram: Ram, v: ChartView): SVGElement[] {
           const cx = Math.min(ram.w - 12, Math.max(28, px)), cy = Math.min(ram.h - 12, Math.max(28, py));   // innanför koordinaterna
           lager.push(svg("text", { x: cx, y: cy }, `${k} marke kant`, pil(px - ram.w / 2, py - ram.h / 2)));
           marken.push({ x0: cx - MARKE_PX, y0: cy - MARKE_PX, x1: cx + MARKE_PX, y1: cy + MARKE_PX });
-          etiketter.push({ x: cx + (cx > ram.w / 2 ? -12 : 12), y: cy, text: it.label, lager: it.layer, klass: k, vanster: cx > ram.w / 2 });
+          etiketter.push({ x: cx, y: cy, dx: 12, text: it.label, lager: it.layer, klass: k, vanster: cx > ram.w / 2 });
         }
         continue;
       }
       if (it.style === "contour_label") {                   // djupsiffran står själv på kurvan
-        if (it.label) etiketter.push({ x: px - (it.label.length * TECKEN_PX) / 2, y: py, text: it.label, lager: it.layer, klass: k, vanster: false });
+        if (it.label) etiketter.push({ x: px - (it.label.length * TECKEN_PX) / 2, y: py, dx: 0, text: it.label, lager: it.layer, klass: k, vanster: false });
         continue;
       }
       lager.push(svg("text", { x: px, y: py }, `${k} marke`, it.symbol));
       if (it.layer >= 4) marken.push({ x0: px - MARKE_PX, y0: py - MARKE_PX, x1: px + MARKE_PX, y1: py + MARKE_PX });
-      if (it.label) etiketter.push({ x: px + 10, y: py, text: it.label, lager: it.layer, klass: k, vanster: false });
+      if (it.label) etiketter.push({ x: px, y: py, dx: 10, text: it.label, lager: it.layer, klass: k, vanster: false });
     }
   }
   if (land.length) lager.unshift(svg("path", { d: land.join("") }, "s-land yta"));
