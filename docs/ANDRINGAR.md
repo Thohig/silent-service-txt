@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M0.1: sonaren skickas som tillägg
+
+Första steget i `docs/PLAN_VARLDEN_D3.md`. Ingen ändring i spelet (fingeravtrycket samma).
+
+- **`SonarItems` och `SonarTable`** (`sim/remote.py`): det som har punkter (bäringsspåren, torpederna, plottets
+  lösning, vår kurs) är en serie per kontakt. Klienten får hur många punkter i början som fallit bort efter en timme
+  (`KEEP_S`) och de nya i slutet, och övriga fält bara när de ändrats. Ändras punkterna på annat sätt skickas serien
+  hel. Transienterna, girarna och raderna får ett nummer första gången, och numren går som sträckor.
+- **Mätt** i konvoj-kort efter 30 min, frö 3: hel vy 268 kB, tilläggen 15 kB i median och högst 19 kB över en minut.
+  Det som är kvar är plottets lösningar, som räknas om varje sekund. Med högst 4 sändningar i sekunden blir det
+  ~60 kB/s i stället för ~1 MB/s per spelare.
+- Protokollet är höjt till 2 (`PROTOCOL`). `test_the_interface_plays_a_boat_on_the_server` väntar nu upp till
+  10 s på svaret i stället för 2 s; det föll ibland när testerna kördes parallellt, också före ändringen.
+
 ## 2026-12-17 – Servern steg 2: rum med kod över websocket, starpom när kaptenen är borta
 
 Andra steget i `docs/SERVER.md`. Inget syns för spelaren än (webbens meny är steg 3).

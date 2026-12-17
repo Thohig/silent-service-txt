@@ -14,7 +14,9 @@ from sim.events import ReportDelivered
 from sim.game import Game
 from sim.net import Room, connect, serve
 from sim.protocol import GameView
-from sim.remote import ChartItems, ChartTable, GameHost, PushGame
+from sim.remote import ChartItems, ChartTable, GameHost, PushGame, SonarItems, SonarTable
+from sim.sonar_view import BearingTrace, HeardMark, SolutionTrace, SonarView
+from sim.reports import Quality
 from sim.scenario import build_scenario
 
 
@@ -94,6 +96,56 @@ def test_a_full_table_starts_over():
         g.tick()
     packed = items.pack(g.chart())
     assert packed["reset"] and table.unpack(packed) == g.chart()
+
+
+def _sonar(t, traces, marks=(), solution=None):
+    items = [BearingTrace(d, pts) for d, pts in traces] + list(marks)
+    if solution:
+        items.append(SolutionTrace("S-1", solution, Quality.GOD))
+    return SonarView(clock="", now=t, start_clock=0, course=0.0, items=items)
+
+
+def test_sonar_goes_as_additions_and_comes_back_the_same():
+    items, table = SonarItems(), SonarTable()
+    pts = tuple((t, 90.0 + t / 10, 12.0) for t in range(100))
+    views = [
+        _sonar(100, [("S-1", pts)], [HeardMark(5, "ping", 80.0, "*", "red")], solution=((90, 99.0), (100, 100.0))),
+        _sonar(101, [("S-1", pts + ((100, 100.0, 11.0),))], [HeardMark(5, "ping", 80.0, "*", "red")],
+               solution=((91, 99.5), (101, 100.5))),                           # lösningen räknad om
+        _sonar(102, [("S-1", pts[3:] + ((100, 100.0, 11.0), (101, 100.1, 10.0))), ("S-2", ((101, 200.0, 5.0),))],
+               [HeardMark(5, "ping", 80.0, "*", "red"), HeardMark(101, "plask", 10.0, "o", "")]),   # början föll bort
+        _sonar(103, [("S-2", ((101, 200.0, 5.0), (102, 201.0, 5.0)))]),          # S-1 tappad
+        _sonar(104, [("S-2", ((7, 1.0, 1.0),))]),                              # helt nya punkter
+    ]
+    sizes = []
+    for v in views:
+        raw = wire.dumps(items.pack(v))
+        sizes.append(len(raw))
+        assert table.unpack(wire.loads(raw)) == v
+    assert sizes[1] < sizes[0] / 3                  # bara den nya punkten, lösningen och inga transienter
+
+
+def test_the_sonar_of_a_game_comes_back_the_same_every_second():
+    g = Game(build_scenario("kuba-kort", random.Random(2)), seed=2, warm_up=False)
+    items, table = SonarItems(), SonarTable()
+    for _ in range(240):
+        g.tick()
+        assert table.unpack(wire.loads(wire.dumps(items.pack(g.sonar())))) == g.sonar()
+
+
+@pytest.mark.slow
+def test_a_convoy_sonar_after_half_an_hour_is_small_to_send():
+    g = Game(build_scenario("konvoj-kort", random.Random(3)), seed=3)
+    for _ in range(1800):
+        g.tick()
+    items, table = SonarItems(), SonarTable()
+    first = wire.dumps(items.pack(g.sonar()))
+    assert table.unpack(wire.loads(first)) == g.sonar() and len(first) > 100_000
+    for _ in range(4):
+        g.tick()
+        raw = wire.dumps(items.pack(g.sonar()))
+        assert table.unpack(wire.loads(raw)) == g.sonar()
+        assert len(raw) < len(first) / 10, len(raw)   # hel ~268 kB, tillägg 15 kB (högst 19): mest plottets lösningar
 
 
 class _Loop:
@@ -220,9 +272,11 @@ def test_the_interface_plays_a_boat_on_the_server(server, tmp_path):
             await pilot.press("enter", "enter")
             assert app.running and app.scenario_key == "duell-ovning" and app.title == "K-119"
             await pilot.press(*"kurs 090", "enter")
-            for _ in range(40):
+            for _ in range(200):                # svaret kommer med en sändning; högst 10 s när datorn är belastad
                 other.poll()
                 await pilot.pause(0.05)
+                if "Jest, kurs 090." in reports:
+                    break
             await pilot.press("tab")
             await pilot.pause(0.1)
 

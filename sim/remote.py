@@ -11,10 +11,14 @@ och händelserna som gränssnittet lyssnar på (`UI_EVENTS`) samlas mellan svare
 Över nätet driver rummet klockan (`sim/net.py`) och klienten frågar aldrig: `PushGame` får efter varje steg
 det som hänt (händelserna, läget och de vyer vars version ändrats) och skickar bara order. Sjökortets delar
 skickas en gång per anslutning och sedan som nummer (`ChartItems`, `ChartTable`): spåren och lodningarna är
-nästan alla desamma från sekund till sekund (Clyde 4,3 MB per sjökort i JSON, några kB med numren).
+nästan alla desamma från sekund till sekund (Clyde 4,3 MB per sjökort i JSON, några kB med numren). Sonarvyn
+skickas som tillägg (`SonarItems`, `SonarTable`): bäringsspåren växer i slutet och tappar sin början efter en
+timme, och transienterna kommer bara till (konvoj-kort efter 30 min: 268 kB hel, 15 kB per sändning, mest plottets
+lösningar, som räknas om varje sekund).
 """
 from __future__ import annotations
 
+import bisect
 import dataclasses
 import json
 from typing import Any, Callable, Iterator, Protocol
@@ -233,7 +237,7 @@ class RemoteGame:
 
 # ---------------------------------------------------------------------- push (servern äger klockan)
 VIEWS = ("status", "chart", "profile", "sonar", "systems", "overview", "pictures", "heard")
-PROTOCOL = 1                    # höjs när servern och sidan inte längre förstår varandra
+PROTOCOL = 2                    # höjs när servern och sidan inte längre förstår varandra
 
 
 class ChartItems:
@@ -284,6 +288,90 @@ class ChartTable:
                                                           for i in range(first, first + n)])
 
 
+class SonarItems:
+    """Serversidan, en per anslutning: sonarvyn som det som ändrats sedan förra sändningen.
+
+    Det som har punkter (bäringsspår, torpeder, plottets lösning, vår kurs) är en serie per kontakt: klienten
+    får hur många punkter i början som fallit bort och de nya i slutet, och resten av fälten bara när de ändrats.
+    Ändras punkterna på annat sätt (plottets lösning räknas om) skickas serien hel. Allt annat (transienterna,
+    girarna, raderna) får ett nummer första gången, som sjökortets delar, och numren går som sträckor.
+    `items` i paketet: [första, antal] för numrerade delar, [serie, bort, nya, fälten eller None] för en serie."""
+    LIMIT = 50_000
+
+    def __init__(self) -> None:
+        self.ids: dict[Any, int] = {}
+        self.series: dict[tuple, tuple[Any, tuple]] = {}      # nyckel → (fälten utan punkter, punkterna)
+        self.keys: dict[tuple, int] = {}
+
+    def pack(self, view) -> dict:
+        reset = len(self.ids) + len(view.items) > self.LIMIT
+        if reset:
+            self.ids, self.series, self.keys = {}, {}, {}
+        out, new, seen = [], [], set()
+        for item in view.items:
+            points = getattr(item, "points", None)
+            key = (type(item).__name__, getattr(item, "designation", None), getattr(item, "label", None))
+            if points is None or key in seen:
+                i = self.ids.get(item)
+                if i is None:
+                    i = self.ids[item] = len(self.ids)
+                    new.append([i, item])
+                if out and len(out[-1]) == 2 and out[-1][0] + out[-1][1] == i:
+                    out[-1][1] += 1                     # numren som sträckor [första, antal]
+                else:
+                    out.append([i, 1])
+                continue
+            seen.add(key)
+            k = self.keys.setdefault(key, len(self.keys))
+            head = dataclasses.replace(item, points=())
+            old_head, sent = self.series.get(key, (None, ()))
+            drop, add = _tail(sent, points)
+            self.series[key] = (head, points)
+            out.append([k, drop, add, head if head != old_head else None])
+        for key in [k for k in self.series if k not in seen]:
+            del self.series[key]
+        return {"view": dataclasses.replace(view, items=[]), "items": out, "new": new, "reset": reset}
+
+
+def _tail(sent: tuple, points: tuple) -> tuple[int, tuple]:
+    """Hur många punkter i början av `sent` som fallit bort och vad som kommit till i slutet; går det inte
+    (punkterna ändrades): alla bort, alla nya."""
+    if sent and points:
+        d = bisect.bisect_left([p[0] for p in sent], points[0][0])
+        kept = len(sent) - d
+        if points[:kept] == sent[d:]:
+            return d, points[kept:]
+    return len(sent), points
+
+
+class SonarTable:
+    """Klientsidan: sonarvyn tillbaka ur paketen från `SonarItems`."""
+
+    def __init__(self) -> None:
+        self.items: dict[int, Any] = {}
+        self.series: dict[int, tuple[Any, tuple]] = {}
+
+    def unpack(self, packed: dict):
+        if packed["reset"]:
+            self.items, self.series = {}, {}
+        for i, item in packed["new"]:
+            self.items[i] = item
+        items, live = [], {}
+        for entry in packed["items"]:
+            if len(entry) == 2:
+                first, n = entry
+                items.extend(self.items[i] for i in range(first, first + n))
+                continue
+            k, drop, add, head = entry
+            old_head, points = self.series.get(k, (None, ()))
+            head = head if head is not None else old_head
+            points = tuple(points[drop:]) + tuple(add)
+            live[k] = (head, points)
+            items.append(dataclasses.replace(head, points=points))
+        self.series = live
+        return dataclasses.replace(packed["view"], items=items)
+
+
 class Channel(Protocol):
     """Tråden till servern utan väntan: `send` skickar en rad, `receive` ger det som kommit sedan sist."""
 
@@ -307,6 +395,7 @@ class PushGame:
         self._state: dict[str, Any] = {}
         self._views: dict[str, Any] = {}
         self._chart = ChartTable()
+        self._sonar = SonarTable()
 
     @property
     def ready(self) -> bool:
@@ -325,6 +414,8 @@ class PushGame:
             views = push["views"]
             if "chart" in views:
                 views["chart"] = self._chart.unpack(views["chart"])
+            if "sonar" in views:
+                views["sonar"] = self._sonar.unpack(views["sonar"])
             self._views.update(views)
             for e in push["ev"]:
                 self.bus.publish(e)
