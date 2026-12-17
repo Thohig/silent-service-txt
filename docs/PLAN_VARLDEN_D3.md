@@ -48,6 +48,8 @@ Planen förutsätter följande. Säg till om något ska vara annorlunda.
    det `GameView` ger. Ett test vaktar att varje vy i klienten finns i `ui/views.py`.
 8. **Datorn först** (2026-12-17): klienten byggs för webbläsaren på en dator, med tangentbord. Ingen
    telefonvy och ingen layout för pekskärm.
+9. **Grafiken** (2026-12-17): A (terminalen ritad med pixlar) eller C (instrumenten: sjökort på papper, sonar i
+   fosfor, periskopets okular); B, en modern panel, är struken. Väljs före M4.
 
 ## 3. Milstolparna
 
