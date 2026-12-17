@@ -34,7 +34,11 @@ from .common import (  # noqa: F401
     SCENARIOS,
     RadioMessage,
     Scenario,
+    ROOMS,
+    RoomDef,
     ScenarioDef,
+    build_room,
+    register_room,
     Warmup,
     _compass,
     _crew,
@@ -270,3 +274,11 @@ register(ScenarioDef(
     "bryt kontakten och ta emot stabens hemkallelse vid nästa sambandstillfälle; gå sedan ut ur "
     "kvadraten.",
     war_short_scenario, minutes=90, section="krig"))
+
+from .duell_ovning import duel_drill_room  # noqa: E402
+
+register_room(RoomDef(
+    "duell-ovning", "Övningsduellen, Barents hav, oktober 1962",
+    "Två spelare. K-114 och K-119 söker varandra i övningsområdet med övningstorpeder; den första "
+    "torpeden under den andras skrov avgör.",
+    duel_drill_room, minutes=50))

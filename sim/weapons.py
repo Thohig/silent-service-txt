@@ -320,6 +320,12 @@ def _seek_enemy(world: World, t: Torpedo) -> None:
         t.locked = None
 
 
+def _targets(world: World, t: Torpedo) -> list[Vessel]:
+    """Fartygen en egen torped kan gå mot: allt som inte är båtarnas, och de andra båtarna (inte den som sköt)."""
+    out = [v for v in world.contacts if v.side != "own" and not v.sunk and v.is_ship]
+    return out + [b for b in world.boats if b.id != t.owner_id and not b.sunk]
+
+
 def _seek(world: World, t: Torpedo) -> None:
     """Passiv målsökare: låser på det starkaste fartyget inom konen."""
     if t.side == "enemy":
@@ -327,9 +333,7 @@ def _seek(world: World, t: Torpedo) -> None:
         return
     best, best_se = None, 0.0
     ts = t.state
-    for v in world.contacts:
-        if v.side == "own" or v.sunk or not v.is_ship:
-            continue
+    for v in _targets(world, t):
         rel = angle_diff(bearing_to(ts.x, ts.y, v.state.x, v.state.y), ts.course)
         if abs(rel) > t.spec.seeker_cone and t.locked != v.id:
             continue
@@ -451,9 +455,7 @@ def _step_torpedo(world: World, t: Torpedo, dt: int) -> None:
 
     if t.spec.exercise:
         # ingen stridsspets: torpeden går under målet; vi noterar närmaste passage
-        for v in world.contacts:
-            if v.side == "own" or v.sunk or not v.is_ship:
-                continue
+        for v in _targets(world, t):
             d = _closest_approach(p0, p1, (v.state.x, v.state.y))
             if d < t.passed.get(v.id, 9.9):
                 t.passed[v.id] = d
@@ -474,9 +476,7 @@ def _step_torpedo(world: World, t: Torpedo, dt: int) -> None:
         _detonate(world, t, None)                   # för tidigt: ingen i närheten
         return
     elif t.run_nm >= ARM_DISTANCE_NM:
-        for v in world.contacts:
-            if v.side == "own" or v.sunk or not v.is_ship:
-                continue
+        for v in _targets(world, t):
             # en ubåt på djupet går den raka torpeden (5 m) över
             if abs(v.depth - ts.depth) > DEPTH_HIT_M:
                 continue

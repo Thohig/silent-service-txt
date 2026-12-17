@@ -588,7 +588,7 @@ class Game:
             case Quit(confirmed=False):
                 self._confirm_quit()
             case Quit():
-                self.world.end("quit")
+                self.world.end("quit", boat=self.boat.id)
                 self._end()
             case Unknown(reason="") if not many and (guess := self.registry.guess(text)) is not None:
                 # en felstavning: frågan "Menade ni …?" är ett förslag, så att ja verkställer det
@@ -629,13 +629,23 @@ class Game:
             self._end()
         return delivered
 
+    def outcome_key(self) -> str:
+        """Utfallet för den här båten: världens, eller båtens egen del av det (`per_boat`); gäller
+        utfallet en annan båt (`boat`) blir nyckeln `…_other` (t.ex. `lost_other`)."""
+        o = self.world.outcome or {}
+        key = o.get("per_boat", {}).get(self.boat.id, o.get("outcome", ""))
+        if o.get("boat") not in (None, self.boat.id):
+            key = f"{key}_other"
+        return key
+
     def _end(self) -> None:
         self.over = True
         o = self.world.outcome
         m = self.world.mission
+        key = self.outcome_key()
         summary = {
-            "outcome": o["outcome"],
-            "text": outcome_text(self.scenario, o["outcome"]),
+            "outcome": key,
+            "text": outcome_text(self.scenario, key),
             "cause": o.get("cause"),
             "clock": self.clock_str(),
             "detected": m.get("enemy_contacts", 0),
@@ -651,7 +661,7 @@ class Game:
             "war": task_summary(self.world),
         }
         self.log(f"SLUT {summary}")
-        self.bus.publish(GameEnded(self.now, o["outcome"], summary))
+        self.bus.publish(GameEnded(self.now, key, summary))
 
     # ------------------------------------------------------------------ vyerna
     def _view(self, name: str, build: Callable[[], V]) -> V:

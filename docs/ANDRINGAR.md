@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Flerspel steg 3: övningsduellen med två båtar
+
+Två spelare i samma hav: rummet `duell-ovning` (`sim/scenario/duell_ovning.py`, i `ROOMS`, inte i menyn för en
+spelare). K-114 och K-119 i Barents hav, 3–4,5 nm isär, var sin order och besättning; övningstorpeder i tub 1–2
+och två i reserv. Första övningstorpeden under den andras skrov avgör (`DuelGoal`); annars oavgjort efter 50 min.
+
+- Den andra båten är en ubåt som alla andra för besättningen: sonar hör den (`World.boats` utom den egna bland
+  källorna), dess torpeder är torpeder i vattnet (torpedens `owner_id`), egna torpeder söker, passerar och
+  träffar den (`weapons._targets`), och skroven kan kollidera. Sanningens id:n (`OWN`, `OWN2`) syns aldrig.
+- Utfallet per båt: `World.end(..., per_boat={...})` eller `boat=` (förlorad, avbruten); `Game.outcome_key()` ger
+  båtens del (`duel_won`/`duel_lost`, eller `lost_other`/`quit_other` när det gäller den andra).
+- Låstakten (`Sea.request`): en båt som slutat väntar ingen på.
+- `sim.sea.open_room(key, seed)` ger ett `Game` per båt. `kalibrering/duell_ovning.py` kör två botar (siffrorna i
+  `kalibrering/README.md`). `tests/test_room.py`: låstakten, att båtarna hör och träffar varandra, utfallet per båt,
+  kollisionen, samma frö ⇒ samma duell.
+
 ## 2026-12-17 – Flerspel steg 2: båtarna i världen och havet
 
 Inget ändras i spel (fingeravtrycket, alla scenarier, är detsamma). Steg 2 i `docs/FLERA_UBATAR.md` §11.

@@ -221,8 +221,11 @@ class SonarStation:
         # Bakgrundsbruset operatören hör i lurarna (havet eller isen).
         self.background = world.background_at_own(boat=self.me(world))
         self.under_ice = world.env.ice is not None
-        for v in world.contacts:
-            if v.side == "own":
+        me = self.me(world)
+        others = [b for b in world.boats if b is not me]   # de andra båtarna: ubåtar som alla andra
+        for v in [*world.contacts, *others]:
+            other = any(v is b for b in others)
+            if v.side == "own" and not other and (v.kind != "torpedo" or v.owner_id in (None, me.id)):
                 if v.kind == "torpedo":
                     events += self._own_torpedo(world, v)
                 continue

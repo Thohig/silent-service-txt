@@ -138,7 +138,7 @@ def ship_contact(world: World, own) -> None:
         return
     touching = own.sys.dmg.touching
     o = own.state
-    for v in world.contacts:
+    for v in [*world.contacts, *world.boats]:
         if v.sunk or not v.is_ship or v.airborne or v is own:
             continue
         r = math.hypot(v.state.x - o.x, v.state.y - o.y) * NM

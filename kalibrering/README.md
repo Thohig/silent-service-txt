@@ -69,6 +69,12 @@ kördes bara 45 s utan fel, eftersom de har fasta frön och tar lång tid.
 
 ## Siffrorna
 
+**Övningsduellen (2026-12-17, rummet `duell-ovning`, två båtar):** `duell_ovning.py` med två botar (ja till
+förslagen, `eld` på en lösning minst god eller osäker inom 1,5 nm), frön 1–8: 1 vunnen av K-114, 1 av K-119, 6
+oavgjorda; kontakt (klassad ubåt) hos någon i 5 av 8, oftast bara hos den ena; närmast 0,3–1,1 nm. Två 627A hör
+varandra på ~1,3 nm i 5 kn och ~6 nm när den andra kaviterar (10 kn på 80 m): med 6–8 nm isär vid start fick
+ingen kontakt på 50 min, därför 3–4,5 nm, och startplatsen i ordern är ett mål (navigatören föreslår kurs dit).
+
 **Skadekontrollen, kollisionen och livet i världen (2026-11-25, ny baslinje):** `kontroll.py --spara` mot 3b5637c:
 jagad ja frö 2 förlorad ⇒ undkom; krig ja hemma 7 ⇒ 5 (frö 4 och 5 slutar i tidsgränsen, en förlust som förut);
 kuba-kort ja rapporten sänd 3 ⇒ 6 av 8 (radions förvarning säger periskopdjup). Med helikopterns Mk 44 förlorade

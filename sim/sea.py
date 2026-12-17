@@ -42,10 +42,16 @@ class Sea:
         """Båt n vill ha nästa sekund. Världen går när alla bett om det; svaret är rapporterna båten
         fått sedan förra begäran (tomt om världen väntar på någon annan)."""
         self._wanted[n] += 1
-        while all(w > 0 for w in self._wanted.values()) and len(self.games) == len(self.world.boats):
+        while self._ready():
             self.step()
         out, self._delivered[n] = self._delivered[n], []
         return out
+
+    def _ready(self) -> bool:
+        """Alla båtar har ett spel och har bett om nästa sekund (en båt som slutat väntar ingen på)."""
+        return len(self.games) == len(self.world.boats) and \
+            all(w > 0 or self.games[k].over for k, w in self._wanted.items()) and \
+            not all(g.over for g in self.games)
 
     def step(self) -> None:
         """En sekund för världen och alla båtar."""
@@ -59,3 +65,14 @@ class Sea:
         for n, g in enumerate(self.games):
             if not g.over:
                 self._delivered[n] += g._after_world()
+
+
+def open_room(key: str, seed: int, truth_log: TruthLog | None = None) -> list[Game]:
+    """Ett rum för flera spelare (`sim.scenario.ROOMS`): havet och ett `Game` per båt, i båtarnas ordning."""
+    import random
+
+    from .game import Game
+    from .scenario import build_room
+    scenarios = build_room(key, random.Random(seed))
+    sea = Sea(scenarios[0].world, truth_log)
+    return [Game(sc, seed=seed, truth_log=truth_log, sea=sea) for sc in scenarios]

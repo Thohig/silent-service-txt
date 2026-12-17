@@ -107,7 +107,9 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~6 min på 
   (`kuba`, `arktis`, `duell`, `jagad`, `sundet`, `clyde`, `konvoj`, `krig`, `ovning`, `svansen`), det delade i `common` (`Scenario`,
   `Warmup`, platserna, `_crew`, registret). De registreras i `__init__.py` (`register(ScenarioDef(...))`,
   ordningen inom menyns avdelning `section`) och väljs i gränssnittets väljare eller med `--scenario`. Scenariot bär områdesnamn
-  och sluttexter; `Game` ska inte känna till enskilda scenarier.
+  och sluttexter; `Game` ska inte känna till enskilda scenarier. Scenarier för flera spelare (en båt var i samma
+  värld) står i `ROOMS` (`register_room`, `build_room` ger ett `Scenario` per båt; `sim.sea.open_room`), inte i
+  menyn: `duell-ovning` (övningsduellen).
 - **Krigsskådeplatsen** (`sim/theatre.py`, sanning, krigspatrullen `krig`): en spawner som lägger ut en
   uppgift i taget (`anfall`, `spaning`, `foto`) och skriver stabens telegram när radion tar emot det
   (`Scenario.theatre`, `radiogram.RadioMessage`). Flaggan `tasks` byter `Knowledge.order_tasks` under spelet

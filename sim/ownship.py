@@ -617,6 +617,6 @@ class OwnShip(Vessel):
             cause = ("krossad på djupet" if st.depth >= self.crush_depth()
                      else "rammad" if s.hull <= 0 and now - s.dmg.last_collision_t <= 10
                      else "skrovet brast" if s.hull <= 0 else "vattenfylld")
-            world.end("lost", cause=cause)
+            world.end("lost", cause=cause, boat=self.id)
         elif s.smoke >= 1.0:
-            world.end("lost", cause="besättningen kvävd av röken")
+            world.end("lost", cause="besättningen kvävd av röken", boat=self.id)

@@ -126,6 +126,30 @@ def register(sd: ScenarioDef) -> None:
     SCENARIOS[sd.key] = sd
 
 
+@dataclass(frozen=True)
+class RoomDef:
+    """Ett scenario för flera spelare: en båt var i samma värld (`sim/sea.py`). Inte i menyn för en
+    spelare; servern och botarna öppnar dem (`build_room`)."""
+    key: str
+    title: str
+    summary: str
+    build: Callable[[random.Random], list[Scenario]]   # ett Scenario per båt, samma World
+    minutes: int | None = None
+
+
+ROOMS: dict[str, RoomDef] = {}
+
+
+def register_room(rd: RoomDef) -> None:
+    ROOMS[rd.key] = rd
+
+
+def build_room(key: str, rng: random.Random) -> list[Scenario]:
+    if key not in ROOMS:
+        raise KeyError(f"okänt rum {key!r}, välj bland: {', '.join(ROOMS)}")
+    return ROOMS[key].build(rng)
+
+
 def build_scenario(key: str, rng: random.Random) -> Scenario:
     if key not in SCENARIOS:
         raise KeyError(f"okänt scenario {key!r}, välj bland: {', '.join(SCENARIOS)}")

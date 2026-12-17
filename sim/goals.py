@@ -209,6 +209,26 @@ class NoDiveInFjord(Goal):
 
 
 @dataclass
+class DuelGoal(Goal):
+    """Övningsduellen (två båtar): en övningstorped som går under den andra båtens skrov är en träff.
+    Första träffen avgör; övningsledningen räknar, båtarna får veta det när duellen är slut."""
+    RANK: ClassVar[int] = 40
+
+    def check(self, world: World, boat=None) -> bool:
+        from .weapons import Torpedo
+        for t in world.contacts:
+            if not (isinstance(t, Torpedo) and t.spec.exercise and t.owner_id):
+                continue
+            for b in world.boats:
+                if b.id != t.owner_id and t.under.get(b.id, 9.9) <= 1.0:
+                    world.end("duel", winner=t.owner_id,
+                              per_boat={x.id: "duel_won" if x.id == t.owner_id else "duel_lost"
+                                        for x in world.boats})
+                    return True
+        return False
+
+
+@dataclass
 class TrainingGoal(Goal):
     """Övningen klar: övningsledaren sätter `done_t` när sista steget är avbockat."""
     outcome: str
