@@ -46,10 +46,12 @@ Planen förutsätter följande. Säg till om något ska vara annorlunda.
    kalibreringen och felsökningen.
 7. **Riktlinjen gäller klienten:** inga nya vyer, ordern är text, förslag med ja och nej, och klienten visar bara
    det `GameView` ger. Ett test vaktar att varje vy i klienten finns i `ui/views.py`.
+8. **Datorn först** (2026-12-17): klienten byggs för webbläsaren på en dator, med tangentbord. Ingen
+   telefonvy och ingen layout för pekskärm.
 
 ## 3. Milstolparna
 
-### M0, grunden (4 steg, inget syns för spelaren utom jämnare vyer)
+### M0, grunden (4 steg, inget syns för spelaren utom jämnare vyer) *(byggt 2026-12-17)*
 
 Det här behövs oavsett väg. Ingen ändring av spelet: fingeravtrycket ska vara oförändrat.
 
@@ -171,7 +173,7 @@ kärnladdningen som slut och en ny epok vid driftsättning.
 - **Dokumentation:** `docs/ANDRINGAR.md` för varje steg. Utredningarna (`GRAFIK_VAG_D.md`, `VARLDEN.md`,
   `SERVER.md`) får "byggt" vid sina steg, som `SERVER.md` har nu.
 - **Mätt vid varje milstolpe:** datamängd per spelare och sekund, serverns processortid per båt, klientens
-  storlek och starttid, och bilder per sekund på en telefon.
+  storlek och starttid, och bilder per sekund i webbläsaren på en dator.
 
 ## 5. Riskerna och vad som håller dem nere
 
