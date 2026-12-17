@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Webbversionen: textstorleken följer fönstret
+
+- Texten växer med fönstret så att vyerna får minst ~150×45 tecken, 14–24 px (1920×1050: 19 px, 172×47;
+  1280×720: 14 px som förut). `ctrl`/`cmd` `+ - 0` flyttar storleken i stället för webbläsarens zoom och sparas
+  (`web/index.html`, `fontSizeFor`).
+- Ett färgtema och en lägsta kontrast i xterm prövades och lades bort: Textual skickar alla färger som RGB, så
+  terminalens palett används inte, och lägsta kontrast ljusar upp periskopets natt (hav 1,6, land 1,5, himmel 2,1
+  mot bakgrunden). Text med låg kontrast: profilens "fara" 2,5, "sonar hörde" 3,0, etiketterna 3,3.
+
 ## 2026-12-17 – Webbversionen: WebGL-renderare och eget typsnitt
 
 - Sidan ritar med xterm.js WebGL-renderare (canvas som reserv, HTML-element sist) i stället för HTML-elementen:

@@ -20,7 +20,8 @@ Textual), sedan ligger det i webbläsarens cache.
   `tal allt`, `tal larm` och `tal av` väljer hur mycket; loggboken har alltid allt.
 - **Tangenter:** `Tab` växlar vy, `Esc` går tillbaka och `ctrl+q` avslutar. Chrome tar själv `ctrl+t`
   och `ctrl+w`, så använd orden i stället.
-- **Skärm:** spelet behöver tangentbord och minst 100×30 tecken. På telefon nås vyerna med ord
+- **Skärm:** spelet behöver tangentbord och minst 100×30 tecken. Texten växer med fönstret (14–24 px);
+  `ctrl` eller `cmd` med `+`/`-` gör den större eller mindre och `0` tar tillbaka den automatiska. På telefon nås vyerna med ord
   (`central`, `sjökort`, `sonar` … `översikt` tillbaka) eftersom tangentbordet saknar Tab och Esc.
 - **Direkt till ett scenario:** lägg till `?scenario=kuba-kort` i adressen, och `&seed=4` för ett
   reproducerbart frö. Scenarierna: kuba, kuba-kort, jagad, jagad-kort, sundet, sundet-in, sundet-ut,

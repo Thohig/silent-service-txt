@@ -225,6 +225,30 @@ async function loadFont() {
   await Promise.race([Promise.allSettled(faces), new Promise((ok) => setTimeout(ok, 3000))]);
 }
 
+// Textstorleken följer fönstret: så stor att vyerna får minst ~150×45 tecken (den storlek de är gjorda
+// för), aldrig mindre än 14 px och högst 24 px. Ctrl/Cmd och + − 0 flyttar storleken en pixel i taget
+// (0 tillbaka till den automatiska) i stället för webbläsarens zoom, och valet sparas.
+const COLS = 150, ROWS = 45, MIN_PX = 14, MAX_PX = 24;
+const SIZE_KEY = "k114.textstorlek";
+let sizeOffset = 0;
+try { sizeOffset = parseInt(localStorage.getItem(SIZE_KEY)) || 0; } catch (e) { /* privat läge */ }
+
+function cellRatio(family) {
+  // Cellens bredd och höjd per pixel typsnittsstorlek, som xterm mäter dem (ascent + descent).
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.font = `100px ${family}`;
+  const m = ctx.measureText("W");
+  const h = (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) || 117;
+  return { w: m.width / 100, h: h / 100 };
+}
+
+function fontSizeFor(el, family) {
+  const r = cellRatio(family);
+  const w = el.clientWidth - 8, h = el.clientHeight - 8;     // #term har 4 px utfyllnad
+  const auto = Math.floor(Math.min(w / (COLS * r.w), h / (ROWS * r.h)));
+  return Math.max(8, Math.min(40, Math.max(MIN_PX, Math.min(MAX_PX, auto)) + sizeOffset));
+}
+
 // Renderaren: WebGL, annars canvas, annars xterm.js egen med HTML-element. De två första ritar ramar
 // och block exakt i cellen (inga glapp mellan raderna) och är mycket snabbare. `?renderare=dom`
 // (eller canvas) i adressen väljer för felsökning; `k114renderare` i konsolen säger vilken som går.
@@ -249,18 +273,35 @@ function useRenderer(term, want) {
 async function start() {
   const params = new URLSearchParams(location.search);
   await loadFont();
+  const box = document.getElementById("term");
+  const family = `"${FONT}", Menlo, "DejaVu Sans Mono", "Cascadia Mono", monospace`;
   const term = new Terminal({
-    fontFamily: `"${FONT}", Menlo, "DejaVu Sans Mono", "Cascadia Mono", monospace`,
-    fontSize: 14, cursorBlink: false, allowProposedApi: true,
+    fontFamily: family, fontSize: fontSizeFor(box, family), cursorBlink: false, allowProposedApi: true,
     theme: { background: "#0b0f0c" },
   });
   const fit = new FitAddon.FitAddon();
   term.loadAddon(fit);
-  term.open(document.getElementById("term"));
+  term.open(box);
+  window.k114term = term;      // för felsökning i konsolen
   useRenderer(term, params.get("renderare"));
-  fit.fit();
+  let game = null;
+  const layout = () => {
+    const px = fontSizeFor(box, family);
+    if (px !== term.options.fontSize) term.options.fontSize = px;
+    fit.fit();
+    if (game) game.resize(term.cols, term.rows);
+  };
+  addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || !["+", "=", "-", "0"].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    sizeOffset = e.key === "0" ? 0 : sizeOffset + (e.key === "-" ? -1 : 1);
+    try { localStorage.setItem(SIZE_KEY, String(sizeOffset)); } catch (err) { /* privat läge */ }
+    layout();
+  }, true);
+  new ResizeObserver(layout).observe(box);
+  layout();
   await mobileWarning(term);
-  fit.fit();
+  layout();
 
   say("startar Python …");
   const py = await loadPyodide();
@@ -272,11 +313,10 @@ async function start() {
   const zip = await (await fetch("k114.zip")).arrayBuffer();
   py.unpackArchive(zip, "zip", { extractDir: "/home/pyodide/k114" });
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide/k114')");
-  const game = py.pyimport("start");
+  game = py.pyimport("start");
 
   term.onData((d) => game.feed(d));
-  new ResizeObserver(() => { fit.fit(); game.resize(term.cols, term.rows); })
-    .observe(document.getElementById("term"));
+  layout();
   let audio = null, speech = null;
   try { audio = await makeAudio(); } catch (e) { console.warn("inget ljud:", e); }
   try { speech = await makeSpeech(); } catch (e) { console.warn("inget tal:", e); }

@@ -50,6 +50,9 @@ GitHub Pages: https://thohig.github.io/silent-service-txt/
   DejaVus ttf-filer (`uv run --with fonttools --with brotli python web/typsnitt.py <mapp>`); filerna och licensen
   (`fonts/LICENSE-DejaVu`) committas och kopieras av `bygg.py`. Sidan väntar på typsnittet (högst 3 s) innan
   terminalen mäter sina celler. De kursiva saknar några symboler (★ ☎ ✠ …), som webbläsaren tar ur ett annat typsnitt.
+- Textstorleken (`fontSizeFor` i `index.html`): så stor att vyerna får minst ~150×45 tecken, 14–24 px, räknad
+  om när fönstret ändras. `ctrl`/`cmd` med `+ - 0` flyttar den en pixel i taget i stället för webbläsarens zoom
+  (sparas i `localStorage`, `k114.textstorlek`). `k114term` i konsolen är terminalen.
 - Ikonerna: `k114.png` (1024 px), flikikonen `k114-32.png` och `apple-touch-icon` `k114-180.png`,
   länkade med storlek i `index.html`. Safari visade ingen ikon när bara den stora fanns. Filerna görs av
   `ikon/bygg.py` (`WEB_SIZES`) och kopieras av `bygg.py` (`ICON_SIZES`). Safari sparar ikoner länge: syns
