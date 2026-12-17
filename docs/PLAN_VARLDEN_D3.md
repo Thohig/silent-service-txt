@@ -73,8 +73,8 @@ Planen förutsätter följande. Säg till om något ska vara annorlunda.
     | clyde | Firth of Clyde | båda |
     | arktis | Barents och isen | båda |
     | jagad | Karibien | bara uppdrag |
-    | konvoj | Norska havet | världen i krig och uppdrag |
-    | krig | Norska havet | världen i krig; den korta som uppdrag |
+    | konvoj | Karibien (kvadrat 12) | världen i krig och uppdrag |
+    | krig | Karibien (kvadrat 14; världspatrullen `karibien`, M3) | världen i krig; den korta som uppdrag |
     | duell | Under isen, Barents | bara uppdrag; i världen kan motståndaren vara en spelare |
     | svansen | Norska havet | bara uppdrag |
     | duell-ovning | – | rum med kod |
@@ -201,7 +201,7 @@ snabbaste sättet att få veta om världen är roligare än scenarierna.
 
 | steg | vad |
 |---|---|
-| 3.1 | *(byggt, `sim/area.py`)* Området som klass: ~~Norska havet~~ Karibien ur `krig` (krig ligger norr om Kuba, inte i Norska havet; beslutat 2026-12-17), med kalendern och ett frö |
+| 3.1 | *(byggt, `sim/area.py`)* Området som klass: Karibien ur `krig` (krig ligger norr om Kuba; planen sa först Norska havet, rättat 2026-12-17), med kalendern och ett frö |
 | 3.2 | *(byggt, `sim/campaign.py`, scenariot `karibien`)* Krigsskådeplatsen som motor för allt som rör sig: konvojerna efter kalendern, inte för en viss båt |
 | 3.3 | *(byggt, `area.Readiness`)* Beredskapen per område: stiger när vi syns, sjunker med tiden och styr patrullerna och jaktgrupperna |
 | 3.4 | *(byggt, `campaign.Assignment`, `goals.PatrolGoal`)* Stabens order per båt ur läget (`order_tasks`), och målen per båt och order |
@@ -273,7 +273,7 @@ Varje vy provas med vitest mot fixturerna, och Playwright tabbar igenom alla.
 ### M7, fler områden, hamnen och epoken (7–9 steg)
 
 `VARLDEN.md` § 11 steg 6–7: Clyde och Barents först, eftersom de redan är byggda och kalibrerade. Varje område
-byggs i de tre stegen i beslut 11 (flytta ut, fast kort, i världen); sedan Karibien och Norska havet. Områdenas
+byggs i de tre stegen i beslut 11 (flytta ut, fast kort, i världen); sedan Karibien (världspatrullen finns från M3) och Norska havet (svansen). Områdenas
 fasta kort (land, djupkurvor, fyrar) blir statiska filer som Pages serverar och webbläsaren cachar (flyttat hit
 från M0.2). Sedan hamnen
 som en rad i menyn, och överfarten mellan områden. Till sist epoken: krisens kalender, fred, kris och krig,

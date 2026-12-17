@@ -36,9 +36,9 @@ Världen är flera havsområden, var och en en egen `World` (akustik, väder, is
 | Område | Bygger på | Vad där finns |
 |---|---|---|
 | Barents hav / Kolafjorden | `arktis`, `ovning`, `duell`, fjorden | baser, övningsområden, isen |
-| Norska havet | `krig`, `konvoj`, `svansen` | konvojrutter, NATO-övningar, B-36, skuggare |
+| Norska havet | `svansen` | konvojrutter, NATO-övningar, B-36, skuggare |
 | Firth of Clyde | `clyde` | Polarisbåten, Holy Loch, fyrarna |
-| Karibien / Sargassohavet | `kuba`, `jagad`, `sundet` (Guantánamo) | karantänlinjen, jagargrupper |
+| Karibien / Sargassohavet | `kuba`, `jagad`, `sundet` (Guantánamo), `konvoj`, `krig` (världspatrullen `karibien`, M3) | karantänlinjen, jagargrupper, konvojrutter i krig |
 | Danmarkssundet / GIUK | inget scenario än | genomfarten (senare, `PLAN_VARLDEN_D3.md` beslut 13) |
 
 Vilka scenarier som går upp i världen och vilka som blir kvar som uppdrag: `PLAN_VARLDEN_D3.md` beslut 10.
@@ -173,7 +173,7 @@ Steg 1–2 är desamma som i `docs/FLERA_UBATAR.md` och lönar sig oavsett.
 2. **`Sea` och båten som argument, med en båt.** (byggt 2026-12-17) Fingeravtrycket och baslinjen oförändrade.
 3. **Spara och läsa in en värld lokalt.** `to_state`/`from_state`, testet "samma rapporter efter
    inläsning" i alla områden. Inget ändras i spelet.
-4. **Ett område som värld** (byggt 2026-12-17 som Karibien, M3 i `PLAN_VARLDEN_D3.md`): Norska havet ur `krig`, med krigsskådeplatsen som motor för allt som rör sig,
+4. **Ett område som värld** (byggt 2026-12-17, M3 i `PLAN_VARLDEN_D3.md`): Karibien ur `krig`, med krigsskådeplatsen som motor för allt som rör sig,
    beredskapen och stabens order per båt. En båt, lokalt, utan nät; spelas som en lång patrull som går att
    avbryta och fortsätta.
 5. **Hytten som utloggning och vilan**, två båtar lokalt i samma område (`FLERA_UBATAR` steg 3).
