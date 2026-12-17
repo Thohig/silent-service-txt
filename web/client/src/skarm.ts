@@ -11,6 +11,7 @@ import { Djupmatare } from "./vyer/djup";
 import { Huvudrad } from "./vyer/huvudrad";
 import { Logg } from "./vyer/logg";
 import { Oversikt } from "./vyer/oversikt";
+import { tabOrdning, type Vy, VYER } from "./vyer/vy";
 import ORD from "./ord.json";
 import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
 
@@ -24,14 +25,52 @@ export class Spelskarm {
   readonly logg = new Logg();
   readonly orderrad: Orderrad;
   private platser = el("div", "platser");
+  private mitt = el("div", "mitt");
+  /** Den öppna vyn, eller null: översikten. Vyerna behåller sitt läge (zoom, mitt) när de stängs. */
+  vy: Vy | null = null;
+  private vyer = new Map<string, Vy>();
   private slut: HTMLElement | null = null;
 
   constructor(private anslutning: Pick<Anslutning, "order">, private tal: Tal, private kropp: Kropp,
               private lager: Lager | null = null) {
     this.orderrad = new Orderrad((t) => this.order(t));
     this.orderrad.bladdra = (r) => this.logg.bladdra(r);
-    this.el.append(this.huvudrad.el, el("div", "mitt", this.oversikt.el, this.djup.el), this.logg.el,
-      this.platser, this.orderrad.el);
+    this.orderrad.nasta = () => this.nasta();
+    this.orderrad.esc = () => this.vy !== null && (this.oppna(null), true);
+    this.orderrad.vytangent = (k) => this.vy?.tangent(k) ?? false;
+    this.mitt.append(this.oversikt.el, this.djup.el);
+    this.el.append(this.huvudrad.el, this.mitt, this.logg.el, this.platser, this.orderrad.el);
+  }
+
+  /** Öppna en vy ur registret, eller översikten (null). */
+  oppna(namn: string | null): void {
+    const fabrik = namn ? VYER.get(namn) : undefined;
+    let vy: Vy | null = null;
+    if (namn && fabrik) {
+      vy = this.vyer.get(namn) ?? fabrik();
+      this.vyer.set(namn, vy);
+    }
+    this.vy = vy;
+    this.el.classList.toggle("i-vy", vy !== null);
+    if (vy) this.mitt.replaceChildren(vy.el);
+    else this.mitt.replaceChildren(this.oversikt.el, this.djup.el);
+    this.el.dataset["vy"] = vy ? vy.namn : "översikt";
+    if (vy && this.spel) vy.visa(this.spel);
+    if (!vy && this.spel) this.visaOversikt(this.spel);
+    this.logg.tillSlutet();
+  }
+
+  /** Tab: nästa vy i registrets ordning, efter den sista översikten. */
+  nasta(): void {
+    const ordning = tabOrdning();
+    const i = ordning.indexOf(this.vy?.namn ?? "översikt");
+    const n = ordning[(i + 1) % ordning.length]!;
+    this.oppna(n === "översikt" ? null : n);
+  }
+
+  private visaOversikt(spel: Spel): void {
+    if (spel.vyer.overview) this.oversikt.visa(spel.vyer.overview);
+    if (spel.vyer.profile) this.djup.visa(spel.vyer.profile);
   }
 
   private get nu(): string {
@@ -62,8 +101,8 @@ export class Spelskarm {
       this.orderrad.visaForslag(s.suggestion ? { text: s.suggestion, fraga: s.question } : null);
       this.kropp.classList.toggle("rott", s.night || s.hunted);
     }
-    if (v.overview) this.oversikt.visa(v.overview);
-    if (v.profile) this.djup.visa(v.profile);
+    if (this.vy) this.vy.visa(spel);
+    else this.visaOversikt(spel);
     if (spel.lage) this.visaPlatser(spel);
     for (const e of handelser) {
       if (e._typ === "ReportDelivered") this.rapport(e.report, e.t);
@@ -90,7 +129,8 @@ export class Spelskarm {
     const eget = egetOrd(text);
     this.logg.kapten(this.nu, text);
     if (eget) {
-      this.logg.system(this.nu, this.egen(eget));
+      const svar = this.egen(eget);
+      if (svar) this.logg.system(this.nu, svar);
       return;
     }
     if (this.spel?.lage?.over) {
@@ -100,7 +140,7 @@ export class Spelskarm {
     if (!this.anslutning.order(text)) this.logg.system(this.nu, "Ordern gick inte fram: ingen förbindelse, eller för många order i rad.");
   }
 
-  private egen(e: NonNullable<ReturnType<typeof egetOrd>>): string {
+  private egen(e: NonNullable<ReturnType<typeof egetOrd>>): string | null {
     switch (e.typ) {
       case "ljud":
         this.tal.pa = e.pa ?? !this.tal.pa;
@@ -120,7 +160,16 @@ export class Spelskarm {
         return `Färgerna: ${NAMN[f]}.`;
       }
       case "vy":
-        return e.namn === "översikt" ? "Översikten är huvudskärmen." : `${e.namn.charAt(0).toUpperCase()}${e.namn.slice(1)} finns inte i webbklienten än.`;
+        if (e.namn === "översikt") {
+          if (!this.vy) return "Översikten är huvudskärmen.";
+          this.oppna(null);
+          return null;
+        }
+        if (VYER.has(e.namn)) {                  // vyns ord växlar den (ui/app.py _toggle_view)
+          this.oppna(this.vy?.namn === e.namn ? null : e.namn);
+          return null;
+        }
+        return `${e.namn.charAt(0).toUpperCase()}${e.namn.slice(1)} finns inte i webbklienten än.`;
     }
   }
 

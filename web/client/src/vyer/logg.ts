@@ -60,6 +60,11 @@ export class Logg {
     if (nere) this.remsa.scrollTop = this.remsa.scrollHeight;
   }
 
+  /** Remsan till slutet (när loggen krymper för en vy). */
+  tillSlutet(): void {
+    this.remsa.scrollTop = this.remsa.scrollHeight;
+  }
+
   /** PageUp/PageDown från orderraden: en sida bakåt eller framåt i loggen. */
   bladdra(riktning: -1 | 1): void {
     this.remsa.scrollTop += riktning * Math.max(40, this.remsa.clientHeight - 40);

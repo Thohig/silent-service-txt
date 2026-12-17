@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.1: vyerna i klienten, och sjökortets grund
+
+- Flerspelsklienten har vyer utöver översikten (`web/client/src/vyer/vy.ts`, `VYER`, som `ui/views.py`): en vy fyller
+  mittfältet, och huvudraden, förslaget, platserna och orderraden står kvar; loggen krymper till en remsa.
+  Tab går översikt → sjökort → översikt (också med text i raden), Esc stänger vyn med tom rad och tömmer annars
+  raden, och vyns ord växlar den (`sjökort`, `kort`, `karta`; `översikt` tillbaka). Vyns tangenter gäller bara med
+  tom rad och går före orderhistoriken; bokstäver är aldrig vytangenter.
+- Sjökortet (`src/vyer/sjokort.ts`) ritas som SVG i sjömil: papperet, rutnätet med tal vid kanterna, kvadraten och
+  båten. `+`/`−` zoomar i 13 steg (8–750 bildpunkter per sjömil), pilarna flyttar, mellanslag följer båten igen.
+  Kortets färger (dag- och nattkort, rött ljus) är namn i `stil.css`.
+- `test/vyer.test.ts` vaktar att varje vy i klienten finns i `ui/views.py` (beslut 7).
+
 ## 2026-12-17 – M4.0: färgerna och tätt läge i klienten
 
 - Flerspelsklientens färger är namn med tre uppsättningar värden i `web/client/src/stil.css`: ljusa (`:root`),

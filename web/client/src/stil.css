@@ -32,6 +32,12 @@
   --skikt: #7aa0ad; --skikt-text: #a9c6cf; --botten: #4a3f33;
   --inmatning: #1a1e1b; --inmatning-kant: #6d7a72; --falt-kod: #fff;
   --skugga: rgba(0, 0, 0, .5);
+  /* sjökortet: dagkortet */
+  --k-papper: #f4f1e6; --k-rutnat: #ddd7c4; --k-ram: #8a8478; --k-axel: #8a8478; --k-text: #2b2b2b;
+  --k-land: #e4d8b6; --k-kust: #8a6a3a; --k-kurva: #7da3b5; --k-farled: #6d7a9a; --k-lod: #5f8596;
+  --k-egen: #1f3b57; --k-spar: #1f3b57; --k-fix: #1f3b57; --k-punkt: #6a3d8a; --k-handel: #6f6a5c;
+  --k-baring: #2f7f8f; --k-solfjader: #2f7f8f; --k-blyerts: #4a4a4a; --k-blyerts-ny: #111111;
+  --k-torped: #b0561f; --k-is: #5f8596; --k-vrak: #6f6a5c; --k-fyr: #b08a2e; --k-blek: #a8a294;
 
   --mono: "K114 Mono", "DejaVu Sans Mono", Menlo, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -56,6 +62,12 @@ body[data-farger=morka] {
   --skikt: #6f9fae; --skikt-text: #8fb4c0; --botten: #3a3128;
   --inmatning: #0c0f0e; --inmatning-kant: #4a554e; --falt-kod: #252a27;
   --skugga: rgba(0, 0, 0, .7);
+  /* nattkortet */
+  --k-papper: #1a1f23; --k-rutnat: #283036; --k-ram: #5a646b; --k-axel: #7d878e; --k-text: #c9c4b6;
+  --k-land: #2c2820; --k-kust: #a8743f; --k-kurva: #6f9fae; --k-farled: #8f98c0; --k-lod: #6f9fae;
+  --k-egen: #8fb4d8; --k-spar: #8fb4d8; --k-fix: #8fb4d8; --k-punkt: #b99ad6; --k-handel: #a39d8c;
+  --k-baring: #6fc0cc; --k-solfjader: #6fc0cc; --k-blyerts: #a8a294; --k-blyerts-ny: #e8e4d4;
+  --k-torped: #e0915a; --k-is: #8fb4c0; --k-vrak: #8f8a7c; --k-fyr: #d9b85a; --k-blek: #5a5f5c;
 }
 
 /* ---- rött ljus: natt och stridslarm, ovanpå båda ---- */
@@ -69,6 +81,11 @@ body.rott {
   --skikt: #b8574c; --skikt-text: #b8574c; --botten: #3a1410;
   --inmatning: #0b0605; --inmatning-kant: #8a4a42; --falt-kod: #1a0b09;
   --skugga: rgba(0, 0, 0, .6);
+  --k-papper: #0b0605; --k-rutnat: #2a100d; --k-ram: #5a2a24; --k-axel: #8a4a42; --k-text: #ff8a7a;
+  --k-land: #1f0c0a; --k-kust: #b8574c; --k-kurva: #6a2c25; --k-farled: #8a4a42; --k-lod: #8a4a42;
+  --k-egen: #ff8a7a; --k-spar: #ff8a7a; --k-fix: #ff8a7a; --k-punkt: #e8a090; --k-handel: #8a4a42;
+  --k-baring: #b8574c; --k-solfjader: #b8574c; --k-blyerts: #8a4a42; --k-blyerts-ny: #ffb0a0;
+  --k-torped: #ff5a4c; --k-is: #8a4a42; --k-vrak: #8a4a42; --k-fyr: #e8a090; --k-blek: #4a1d18;
 }
 
 * { box-sizing: border-box; }
@@ -212,3 +229,19 @@ input.order:focus { border-color: var(--order); }
 input.kod { font: 700 20px var(--mono); letter-spacing: .2em; width: 9em; padding: 6px 10px; text-transform: uppercase;
   border: 1px solid var(--blek); border-radius: var(--radie); background: var(--falt-kod); color: var(--blyerts); }
 button.stor { font-size: 15px; padding: 8px 14px; }
+
+/* ---- vyerna (M4): mittfältet byter innehåll, loggen krymper till en remsa ---- */
+.spel.i-vy { grid-template-rows: auto minmax(0, 1fr) calc(2 * var(--text) * var(--rad) + 10px) auto auto; }
+.spel.i-vy .mitt { grid-template-columns: minmax(0, 1fr); }
+
+/* ---- sjökortet ---- */
+.sjokort { display: flex; flex-direction: column; min-height: 0; background: var(--k-papper); border-radius: var(--radie); overflow: hidden; }
+.kortrubrik { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 3px 10px;
+  background: var(--falt); color: var(--ljus); font-size: var(--text-liten); }
+.kortrubrik .skalrad { color: var(--dim); }
+svg.kortet { flex: 1; min-height: 0; width: 100%; display: block; font: var(--text-liten) var(--mono); }
+.kortet .k-papper { fill: var(--k-papper); }
+.kortet .k-rutnat line { stroke: var(--k-rutnat); stroke-width: 1; }
+.kortet .k-ram { fill: none; stroke: var(--k-ram); stroke-width: 1.5; }
+.kortet .k-axel text { fill: var(--k-axel); font-size: 10px; }
+.kortet .s-own { fill: var(--k-egen); }

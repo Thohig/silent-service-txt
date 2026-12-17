@@ -1,0 +1,26 @@
+// Vyerna utöver översikten (M4, ui/viewbase.py ViewScreen och ui/views.py). En vy fyller mittfältet; huvudraden,
+// loggremsan, platserna och orderraden med förslaget står kvar. Vyns tangenter gäller bara när orderraden är
+// tom (EMPTY_KEYS), och bokstäver är aldrig vytangenter.
+import ORD from "../ord.json";
+import type { Spel } from "../spel";
+import { Sjokort } from "./sjokort";
+
+export interface Vy {
+  /** Namnet i ui/views.py (ord.json vyer): "sjökort". */
+  readonly namn: string;
+  readonly el: HTMLElement;
+  /** En tangent när orderraden är tom (KeyboardEvent.key); true om vyn tog den. */
+  tangent(key: string): boolean;
+  /** Varje sändning medan vyn är öppen, och när den öppnas. */
+  visa(spel: Spel): void;
+}
+
+/** Klientens vyer. Varje namn finns i ui/views.py (beslut 7, test/vyer.test.ts). */
+export const VYER = new Map<string, () => Vy>([
+  ["sjökort", () => new Sjokort()],
+]);
+
+/** Tab-ordningen: översikten och sedan registrets ordning (ui/app.py action_cycle), de vyer klienten har. */
+export function tabOrdning(): string[] {
+  return ["översikt", ...ORD.vyer.filter((v) => v.tab === "alltid" && v.namn && VYER.has(v.namn)).map((v) => v.namn!)];
+}

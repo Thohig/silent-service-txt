@@ -1,0 +1,135 @@
+// @vitest-environment happy-dom
+// Vyramen (M4.1): registret mot ui/views.py, Tab och Esc, vyns tangenter bara med tom rad, och att vyerna
+// aldrig skickar något till servern.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import ORD from "../src/ord.json";
+import { Spel } from "../src/spel";
+import { Spelskarm } from "../src/skarm";
+import { Tal } from "../src/tal";
+import { Sjokort, STANDARD, SKALOR } from "../src/vyer/sjokort";
+import { tabOrdning, VYER } from "../src/vyer/vy";
+
+const tyst = { speak() {}, cancel() {}, getVoices: () => [] as SpeechSynthesisVoice[] };
+
+export function spela(namn: string) {
+  const f = JSON.parse(readFileSync(join(process.cwd(), "test", "fixturer", `${namn}.json`), "utf8")) as { hello: string; pushes: string[] };
+  const skickat: string[] = [];
+  const skarm = new Spelskarm({ order: (t: string) => { skickat.push(t); return true; } }, new Tal(tyst), document.body);
+  const spel = new Spel();
+  spel.ta(f.hello);
+  skarm.hello(spel);
+  for (const p of f.pushes) skarm.sandning(spel, spel.ta(p));
+  return { skarm, skickat, spel };
+}
+
+function tryck(skarm: Spelskarm, key: string): KeyboardEvent {
+  const e = new KeyboardEvent("keydown", { key, cancelable: true });
+  skarm.orderrad.input.dispatchEvent(e);
+  return e;
+}
+
+describe("vyregistret", () => {
+  it("varje vy i klienten finns i ui/views.py som en skärm (beslut 7)", () => {
+    for (const namn of VYER.keys()) {
+      const v = ORD.vyer.find((x) => x.namn === namn);
+      expect(v, namn).toBeDefined();
+      expect(v!.skarm, namn).not.toBeNull();
+      expect(VYER.get(namn)!().namn).toBe(namn);
+    }
+  });
+
+  it("Tab-ordningen följer registret: översikten och sedan klientens vyer", () => {
+    const ordning = tabOrdning();
+    expect(ordning[0]).toBe("översikt");
+    expect(ordning).toContain("sjökort");
+    const iRegistret = ORD.vyer.map((v) => v.namn);
+    const pos = ordning.slice(1).map((n) => iRegistret.indexOf(n));
+    expect(pos).toEqual([...pos].sort((a, b) => a - b));
+  });
+});
+
+describe("vyerna i spelet", () => {
+  it("ordet sjökort öppnar och stänger kortet, och når aldrig servern", () => {
+    const { skarm, skickat } = spela("duell");
+    skarm.order("sjökort");
+    expect(skarm.vy?.namn).toBe("sjökort");
+    expect(skarm.el.classList.contains("i-vy")).toBe(true);
+    expect(skarm.el.querySelector(".mitt .sjokort")).not.toBeNull();
+    expect(skarm.el.querySelector(".mitt .oversikt")).toBeNull();
+    // orderraden, förslaget och loggen står kvar
+    expect(skarm.el.querySelector(".orderrad input")).not.toBeNull();
+    expect(skarm.el.querySelector(".logg")).not.toBeNull();
+    skarm.order("kort");
+    expect(skarm.vy).toBeNull();
+    expect(skarm.el.querySelector(".mitt .oversikt")).not.toBeNull();
+    skarm.order("karta");
+    skarm.order("översikt");
+    expect(skarm.vy).toBeNull();
+    expect(skickat).toEqual([]);
+    expect(skarm.logg.rader.some((r) => r.includes("finns inte"))).toBe(false);
+  });
+
+  it("Tab går runt, också med text i raden; Esc stänger med tom rad och tömmer annars", () => {
+    const { skarm } = spela("duell");
+    const e = tryck(skarm, "Tab");
+    expect(e.defaultPrevented).toBe(true);
+    expect(skarm.vy?.namn).toBe("sjökort");
+    tryck(skarm, "Tab");
+    expect(skarm.vy).toBeNull();
+    skarm.orderrad.input.value = "kurs";
+    tryck(skarm, "Tab");
+    expect(skarm.vy?.namn).toBe("sjökort");
+    expect(skarm.orderrad.input.value).toBe("kurs");
+    tryck(skarm, "Escape");
+    expect(skarm.orderrad.input.value).toBe("");
+    expect(skarm.vy?.namn).toBe("sjökort");
+    tryck(skarm, "Escape");
+    expect(skarm.vy).toBeNull();
+  });
+
+  it("vyns tangenter gäller bara med tom rad, och före historiken", () => {
+    const { skarm } = spela("duell");
+    skarm.orderrad.input.value = "kurs 090";
+    tryck(skarm, "Enter");
+    skarm.order("sjökort");
+    const kort = skarm.vy as Sjokort;
+    expect(kort.pxPerNm).toBe(SKALOR[STANDARD]);
+    expect(tryck(skarm, "+").defaultPrevented).toBe(true);
+    expect(kort.pxPerNm).toBe(SKALOR[STANDARD + 1]);
+    tryck(skarm, "-");
+    tryck(skarm, "-");
+    expect(kort.pxPerNm).toBe(SKALOR[STANDARD - 1]);
+    tryck(skarm, "ArrowUp");
+    expect(skarm.orderrad.input.value).toBe("");     // pilen flyttade kortet, inte historiken
+    expect(kort.foljer).toBe(false);
+    expect(kort.el.textContent).toContain("ej centrerat");
+    tryck(skarm, " ");
+    expect(kort.foljer).toBe(true);
+    skarm.orderrad.input.value = "fart";
+    expect(tryck(skarm, "+").defaultPrevented).toBe(false);   // med text skrivs tecknet
+    expect(kort.pxPerNm).toBe(SKALOR[STANDARD - 1]);
+    skarm.orderrad.input.value = "";
+    expect(tryck(skarm, "k").defaultPrevented).toBe(false);   // bokstäver är aldrig vytangenter
+    // utan vy är pilarna historiken
+    tryck(skarm, "Escape");
+    tryck(skarm, "ArrowUp");
+    expect(skarm.orderrad.input.value).toBe("kurs 090");
+  });
+
+  it("kortet ritar papperet, rutnätet med tal, kvadraten och båten, och läget står kvar när det öppnas igen", () => {
+    const { skarm, spel } = spela("duell");
+    skarm.order("sjökort");
+    const bild = skarm.el.querySelector("svg.kortet")!;
+    expect(bild.querySelector(".k-papper")).not.toBeNull();
+    expect(bild.querySelectorAll(".k-rutnat line").length).toBeGreaterThan(2);
+    expect(bild.querySelector(".k-ram")).not.toBeNull();
+    expect(bild.querySelector(".s-own")).not.toBeNull();
+    expect(skarm.el.querySelector(".kortrubrik")!.textContent).toContain(spel.vyer.chart!.area_name);
+    tryck(skarm, "+");
+    skarm.order("sjökort");
+    skarm.order("sjökort");
+    expect((skarm.vy as Sjokort).pxPerNm).toBe(SKALOR[STANDARD + 1]);
+  });
+});

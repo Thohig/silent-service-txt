@@ -43,6 +43,12 @@ export class Orderrad {
 
   /** PageUp/PageDown: bläddra i loggen (sätts av skärmen). */
   bladdra: (riktning: -1 | 1) => void = () => {};
+  /** Tab: nästa vy, också med text i raden (ui/app.py: prioritetsbindning). */
+  nasta: () => void = () => {};
+  /** Esc med tom rad: stäng vyn; true om något stängdes. */
+  esc: () => boolean = () => false;
+  /** En tangent med tom rad till den öppna vyn (EMPTY_KEYS); true om vyn tog den. */
+  vytangent: (key: string) => boolean = () => false;
 
   constructor(private skicka: (text: string) => void) {
     this.input.maxLength = MAX_ORDER;
@@ -52,7 +58,7 @@ export class Orderrad {
     this.input.setAttribute("aria-label", "Order");
     this.input.addEventListener("keydown", (e) => this.tangent(e));
     this.el.append(this.forslagEl, el("div", "rad", el("span", "prompt", "›"), this.input,
-      el("span", "hjalp", "PageUp/PageDown bläddrar i loggen · ja/nej på förslaget")));
+      el("span", "hjalp", "Tab vyerna · PageUp/PageDown loggen · ja/nej på förslaget")));
     this.forslagEl.hidden = true;
   }
 
@@ -79,6 +85,15 @@ export class Orderrad {
       if (!t) return;
       this.input.value = "";
       this.sand(t);
+    } else if (e.key === "Tab" && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();                       // fokus lämnar aldrig orderraden
+      this.nasta();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      if (this.input.value) this.input.value = "";
+      else this.esc();
+    } else if (!this.input.value && !e.altKey && !e.ctrlKey && !e.metaKey && this.vytangent(e.key)) {
+      e.preventDefault();                       // vyns tangent, före historiken
     } else if (e.key === "PageUp" || e.key === "PageDown") {
       e.preventDefault();
       this.bladdra(e.key === "PageUp" ? -1 : 1);
