@@ -97,27 +97,35 @@ vattenfallets märken 1 MB), som inte gallras efter TMA-fönstret.
 
 **Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
 (en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
-väggsekunden). 10 min uppvärmning, sedan 2 h speltid (frö 1); de två sista raderna 6 h (frö 2). Andel av en kärna i
-den tiden (Apple M-serie; servern är långsammare per kärna).
+väggsekunden; sjökortet, sonarn och djupprofilen som nummer och tillägg). 10 min uppvärmning, sedan 2 h speltid
+(frö 1); de två sista raderna 6 h (frö 1). Andel av en kärna i den tiden (Apple M-serie; servern är långsammare per
+kärna). Omräknat samma dag: den första mätningen packade inte djupprofilen som servern gör utan skickade den hel
+genom `wire.dumps` (1 båt tid 1: 4,4 ms; 8 båtar tid 10 efter 6 h: 6,8 ms och 54 % av en kärna).
 
 | båtar | tid | ms per båt och spelsekund (varav vyerna) | andel av en kärna | minne (topp) | sparfil |
 |---|---|---|---|---|---|
-| 1 | 1 | 4,4 (4,0) | 0,4 % | 68 MB | 0,8 MB |
-| 2 | 1 | 5,4 (4,7) | 1,1 % | 90 MB | 2,0 MB |
-| 4 | 1 | 5,6 (5,1) | 2,2 % | 111 MB | 3,3 MB |
-| 8 | 1 | 6,9 (6,3) | 5,5 % | 165 MB | 6,9 MB |
-| 1 | 10 | 1,9 (1,6) | 1,9 % | 61 MB | 0,8 MB |
-| 2 | 10 | 2,4 (1,8) | 4,9 % | 73 MB | 2,0 MB |
-| 4 | 10 | 2,4 (2,0) | 9,4 % | 85 MB | 3,3 MB |
-| 8 | 10 | 2,9 (2,4) | 23 % | 118 MB | 6,9 MB |
-| 1 | 10, 6 h | 4,4 (3,6) | 4,4 % | 71 MB | 1,5 MB |
-| 8 | 10, 6 h | 6,8 (6,0) | 54 % | 269 MB | 13,9 MB |
+| 1 | 1 | 1,9 (1,6) | 0,2 % | 64 MB | 0,8 MB |
+| 2 | 1 | 2,8 (2,1) | 0,6 % | 86 MB | 1,9 MB |
+| 4 | 1 | 2,6 (2,2) | 1,1 % | 109 MB | 3,0 MB |
+| 8 | 1 | 3,8 (3,1) | 3,0 % | 176 MB | 6,3 MB |
+| 1 | 10 | 1,3 (0,8) | 1,3 % | 59 MB | 0,8 MB |
+| 2 | 10 | 1,9 (1,0) | 3,8 % | 69 MB | 1,9 MB |
+| 4 | 10 | 1,6 (1,0) | 6,2 % | 82 MB | 3,0 MB |
+| 8 | 10 | 2,0 (1,3) | 16 % | 112 MB | 6,3 MB |
+| 1 | 10, 6 h | 2,4 (1,3) | 2,4 % | 80 MB | 2,3 MB |
+| 8 | 10, 6 h | 3,1 (2,0) | 25 % | 283 MB | 10,9 MB |
 
 Simuleringen är billig och nästan oberoende av antalet båtar (0,3–0,6 ms per båt och spelsekund); vyerna är resten.
-Det som växer med patrullen är vyerna, inte havet: djupprofilen bär navigatörens djuplogg för hela patrullen
-(`depth_log`, var 10:e s, och kortdjupet; 7 ms efter 1 h, 23 ms efter 6 h per bygge) och sjökortets tabell hos
-servern (3 800 ⇒ 12 000 delar). Minnet per båt utöver den första: 8 MB i tid 10 efter 2 h, 28 MB efter 6 h. Rummen
-(`server_matning.py`, duell-ovning): 0,4–1,6 ms och 1–3 MB per båt.
+Det som växer med patrullen är vyerna, inte havet. Djupprofilen är det inte: navigatörens djuplogg är kapad till 3 h
+(`PROFILE_KEEP_S`, högst 1 082 punkter), och det som växer i den är sonarens hörda ljud (till ~99 % patrullernas
+pingar, ~3 500 efter 3 h, också kapade där). Hel genom `wire.dumps` kostade profilen 2 ⇒ 7 ms från 1 h till 3 h; packad
+som servern gör (`ProfileItems`) 0,2 ⇒ 0,8 ms, och bygget (`Game._build_profile`) ingenting. Sonar behåller nu ett ljud per
+sekund, det som vinner kolumnen (3 483 ⇒ 2 987 efter 3 h, bilden densamma), och sonarns och profilens tabeller hos
+servern och klienten glömmer delar som fallit ur vyn (`SonarItems`, `pruned`): efter 6 h med en båt sonarns 11 686 ⇒ 1 532
+delar och profilens 5 402 ⇒ 2 613, efter 12 h 749 och 2 034 (förut växte de till `LIMIT`, 50 000, och ~10 MB per plats på
+30–40 h). Det som fortfarande växer är sjökortets tabell hos servern (3 800 ⇒ 12 000 delar) och kunskapens bäringar
+(sparfilen). Minnet per båt utöver den första: 8 MB i tid 10 efter 2 h, 29 MB efter 6 h (30 MB före gallringen).
+Rummen (`server_matning.py`, duell-ovning): 0,4–1,6 ms och 1–3 MB per båt.
 
 **Övningsduellen (2026-12-17, rummet `duell-ovning`, två båtar):** `duell_ovning.py` med två botar (ja till
 förslagen, `eld` på en lösning minst god eller osäker inom 1,5 nm), frön 1–8: 1 vunnen av K-114, 1 av K-119, 6

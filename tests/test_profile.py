@@ -176,3 +176,52 @@ def _view_with_heard():
     v = ProfileView("12:00:00", 600, 0, 50.0, 50.0, 5.0, 90.0)
     v.items.extend([Level(0.0, "yta", "surface", "≈"), HeardEvent(500, "ping", "◦", "heard_ping")])
     return v
+
+
+def _heard(t, kind, near=False):
+    from sim.stations.sonar_room import HEARD_SYMBOL, OWN_SYMBOL
+    sym, style = OWN_SYMBOL[kind[4:]] if kind.startswith("own_") else HEARD_SYMBOL[kind]
+    return HeardEvent(t, kind, sym, style, near)
+
+
+def test_sonar_keeps_one_sound_per_second_the_one_that_would_win():
+    """Samma sekund hamnar alltid i samma kolumn: det med högst prioritet stannar, det senare vid lika."""
+    from sim.stations.sonar_room import SonarRoom
+    g = Game(build_scenario("kuba-kort", random.Random(1)), seed=1, warm_up=False)
+    room = g.station(SonarRoom)
+    room.heard = []
+    for e in (_heard(10, "ping"), _heard(10, "ping", True), _heard(10, "uwt"), _heard(10, "ping"),
+              _heard(11, "explosion"), _heard(11, "ping"), _heard(12, "own_ping"), _heard(12, "own_launch")):
+        room._note(e)
+    assert [(e.t, e.kind, e.near) for e in room.heard] == [(10, "uwt", False), (11, "explosion", False),
+                                                           (12, "own_launch", False)]
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_one_sound_per_second_draws_the_same_profile(seed):
+    """Gallringen i `SonarRoom._note` ändrar inte bilden: alla bredder, tidsskalor och "nu" ritar samma remsa
+    med och utan den (webbens `ljudremsa` har samma regel per ruta)."""
+    import dataclasses
+    from sim.stations.sonar_room import SonarRoom
+    from ui.profile_render import TIME_ZOOM
+    rng = random.Random(seed)
+    g = Game(build_scenario("kuba-kort", random.Random(1)), seed=1, warm_up=False)
+    room = g.station(SonarRoom)
+    room.heard = []
+    kinds = ["ping"] * 8 + ["uwt", "buoy", "practice", "splash", "explosion", "buoy_ping", "own_ping", "own_launch"]
+    raw, t = [], 3600 - 3000
+    while t < 3600:
+        for _ in range(rng.choice((1, 1, 1, 2, 3))):
+            raw.append(_heard(t, rng.choice(kinds), rng.random() < 0.3))
+            room._note(raw[-1])
+        t += rng.choice((1, 1, 2, 5, 13))
+    assert len(room.heard) < len(raw)
+    base = _view()
+    full = dataclasses.replace(base, items=base.items + raw)
+    thin = dataclasses.replace(base, items=base.items + room.heard)
+    for width in (60, 97, 150, 233):
+        for spc in TIME_ZOOM:
+            for back in range(0, 24, 5):
+                a = render_profile(dataclasses.replace(full, now=full.now - back), width, 30, spc)
+                b = render_profile(dataclasses.replace(thin, now=thin.now - back), width, 30, spc)
+                assert [line.markup for line in a] == [line.markup for line in b], (width, spc, back)

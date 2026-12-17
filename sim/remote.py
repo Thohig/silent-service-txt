@@ -299,27 +299,37 @@ class SonarItems:
     sekund. Ändras punkterna i början (plottets lösning räknas om) skickas serien hel. Allt annat (transienterna,
     girarna, raderna) får ett nummer första gången, som sjökortets delar, och numren går som sträckor.
     `items` i paketet: [första, antal] för numrerade delar, [serie, bort, kapa, nya, fälten eller None] för en
-    serie."""
+    serie.
+
+    Numren tas ur en räknare och återanvänds aldrig. Delar som fallit ur vyn (sonarens hörda ljud efter tre timmar,
+    pingarna) glöms när tabellen blivit mer än dubbelt så stor som det vyn använder (`PRUNE_SLACK` därtill):
+    `pruned` i paketet säger att bara paketets delar finns kvar, och klienten glömmer då resten. En klient som inte
+    läser `pruned` behåller allt och packar ändå upp rätt (numren återanvänds aldrig); `reset` vid `LIMIT` är kvar
+    som skydd."""
     LIMIT = 50_000
+    PRUNE_SLACK = 256
 
     def __init__(self) -> None:
         self.ids: dict[Any, int] = {}
+        self.next = 0                                          # nästa nummer, aldrig ett som använts
         self.series: dict[tuple, tuple[Any, tuple]] = {}      # nyckel → (fälten utan punkter, punkterna)
         self.keys: dict[tuple, int] = {}
 
     def pack(self, view) -> dict:
         reset = len(self.ids) + len(view.items) > self.LIMIT
         if reset:
-            self.ids, self.series, self.keys = {}, {}, {}
-        out, new, seen = [], [], set()
+            self.ids, self.series, self.keys, self.next = {}, {}, {}, 0
+        out, new, seen, used = [], [], set(), {}
         for item in view.items:
             points = getattr(item, "points", None)
             key = (type(item).__name__, getattr(item, "designation", None), getattr(item, "label", None))
             if points is None or key in seen:
                 i = self.ids.get(item)
                 if i is None:
-                    i = self.ids[item] = len(self.ids)
+                    i = self.ids[item] = self.next
+                    self.next += 1
                     new.append([i, item])
+                used[item] = i
                 if out and len(out[-1]) == 2 and out[-1][0] + out[-1][1] == i:
                     out[-1][1] += 1                     # numren som sträckor [första, antal]
                 else:
@@ -334,7 +344,11 @@ class SonarItems:
             out.append([k, drop, cut, add, head if head != old_head else None])
         for key in [k for k in self.series if k not in seen]:
             del self.series[key]
-        return {"view": dataclasses.replace(view, items=[]), "items": out, "new": new, "reset": reset}
+        pruned = len(self.ids) > 2 * len(used) + self.PRUNE_SLACK
+        if pruned:
+            self.ids = used
+        return {"view": dataclasses.replace(view, items=[]), "items": out, "new": new, "reset": reset,
+                "pruned": pruned}
 
 
 def _tail(sent: tuple, points: tuple) -> tuple[int, int, tuple]:
@@ -367,11 +381,13 @@ class SonarTable:
             self.items, self.series = {}, {}
         for i, item in packed["new"]:
             self.items[i] = item
-        items, live = [], {}
+        items, live, used = [], {}, {}
         for entry in packed["items"]:
             if len(entry) == 2:
                 first, n = entry
-                items.extend(self.items[i] for i in range(first, first + n))
+                for i in range(first, first + n):
+                    used[i] = self.items[i]
+                    items.append(used[i])
                 continue
             k, drop, cut, add, head = entry
             old_head, points = self.series.get(k, (None, ()))
@@ -380,6 +396,8 @@ class SonarTable:
             live[k] = (head, points)
             items.append(dataclasses.replace(head, points=points))
         self.series = live
+        if packed.get("pruned"):                   # servern har glömt allt utom paketets delar
+            self.items = used
         return dataclasses.replace(packed["view"], items=items)
 
 

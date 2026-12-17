@@ -43,6 +43,20 @@ describe("paketen och kursen ur Python", () => {
     expect(kapade.length).toBeGreaterThan(0);        // punkten för just nu i kurslinjen
   });
 
+  it("delar som servern glömt (pruned) glöms också här, annars står de kvar (sim/remote.py SonarItems)", () => {
+    const del = (t: number) => ({ t, kind: "ping" });
+    const paket = (nya: [number, Json][], items: [number, number][], pruned?: boolean): SonarPacket =>
+      ({ view: { now: 0 }, items, new: nya, reset: false, ...(pruned === undefined ? {} : { pruned }) });
+    const t = new SonarTable(), gammal = new SonarTable();
+    for (const [p, tab] of [[false, t], [undefined, gammal]] as const) {
+      tab.unpack(paket([[0, del(0)], [1, del(1)]], [[0, 2]], p));
+    }
+    expect(t.unpack(paket([[2, del(2)]], [[1, 2]], true)).items).toEqual([del(1), del(2)]);
+    expect(() => t.unpack(paket([], [[0, 1]]))).toThrow(/del 0 saknas/);
+    expect(gammal.unpack(paket([[2, del(2)]], [[1, 2]])).items).toEqual([del(1), del(2)]);
+    expect(gammal.unpack(paket([], [[0, 1]])).items).toEqual([del(0)]);
+  });
+
   it("kursen vid en tid är densamma som SonarView.heading_at", () => {
     const k = new Kurslogg(VY);
     for (const [t, py] of F.kurs_vid) expect(k.vid(t), String(t)).toBeCloseTo(py, 9);

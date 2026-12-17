@@ -3,6 +3,31 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.7: djupprofilen gallrad
+
+Inget ändras i spel eller bild. Fingeravtrycket ändras bara för att profilvyn bär färre ljud: med ljuden i båda
+hopslagna per sekund efter samma regel är det detsamma i alla scenarier (frön 0–1, 30 min; rapporterna, läget,
+sjökortet, sonarn och tavlan oförändrade).
+
+- Mätningen i kontrollpunkt B (M3.6) sa att navigatörens djuplogg för hela patrullen följde med i varje profilvy
+  (7 ⇒ 23 ms). Den är sedan länge kapad till 3 h (`PROFILE_KEEP_S`, högst 1 082 punkter), och bygget kostar
+  ingenting. Siffran var `kalibrering/varld_last.py`:s, som skickade profilen hel genom `wire.dumps` i stället för
+  som tillägg (`ProfileItems`, som `net.Seat.push`). Det gör skriptet nu, och tabellen i `kalibrering/README.md` och
+  `docs/PLAN_VARLDEN_D3.md` är omräknad: 1 båt i tid 1 4,4 ⇒ 1,9 ms per spelsekund, 8 båtar i tid 10 efter 6 h
+  6,8 ⇒ 3,1 ms och 54 ⇒ 25 % av en kärna.
+- Det som växer i profilen är sonarens hörda ljud, till ~99 % patrullernas pingar (~3 500 efter 3 h). Sonar behåller
+  nu ett ljud per sekund (`SonarRoom._note`): en sekund hamnar alltid i en kolumn i terminalen och en ruta i webben,
+  och där vinner det med högst `EVENT_PRIO` (flyttad till `sim/profile.py`; `ord.json` oförändrad), det senare vid
+  lika. 3 483 ⇒ 2 987 ljud efter 3 h; samma bild provad i alla bredder, tidsskalor och "nu"
+  (`tests/test_profile.py`).
+- Sonarns och profilens tabeller hos servern (`SonarItems`) gallrades aldrig: varje ping fick ett nummer som låg kvar
+  till 50 000 (~30–40 h, ~10 MB per plats), och klienten växte lika mycket. Numren tas nu ur en räknare och
+  återanvänds aldrig; blir tabellen mer än dubbelt så stor som vyn (+ 256) glömmer servern resten och säger `pruned`,
+  och klienten (`SonarTable`, `tabeller.ts` `SerieTabell`) gör likadant. En klient som inte läser `pruned` packar ändå
+  upp rätt. En båt i världspatrullen: sonarns tabell 11 686 ⇒ 1 532 delar efter 6 h, profilens 5 402 ⇒ 2 613; efter
+  12 h 749 och 2 034.
+- Kvar i 3.7: sjökortets tabell hos servern (`ChartItems`) och kunskapens bäringar (sparfilen).
+
 ## 2026-12-17 – M4.14: granskningens rättelser
 
 - Slutade spelet medan fjärrskrivaren stod uppe (utan vy öppen) låg den kvar under loggboken och tidtagaren gick;

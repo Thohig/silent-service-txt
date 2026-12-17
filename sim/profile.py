@@ -65,6 +65,13 @@ class HeardEvent:
     near: bool = False
 
 
+# vilket ljud som vinner när två hamnar i samma kolumn (ui/profile_render.py, webbens profilritning.ts via ord.json),
+# det senare vid lika; sonar behåller därför bara ett ljud per sekund (`SonarRoom._note`)
+EVENT_PRIO = {"explosion": 6, "breakup": 6, "splash": 5, "own_launch": 5, "own_blow": 5, "own_astern": 4,
+              "buoy_ping": 4, "own_ping": 4, "own_decoy": 4, "practice": 3, "buoy": 3,
+              "uwt": 2, "ping": 1}
+
+
 @dataclass(frozen=True)
 class Cable:
     """Radions flytkabel ute (långvåg): från tornet upp till ytan."""

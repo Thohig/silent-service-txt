@@ -32,7 +32,7 @@ FORMAT_VALUES = (0.0, 0.04, 0.05, 0.06, 0.15, 0.25, 0.35, 0.45, 1.25, 2.5, 3.95,
 
 
 def data() -> dict:
-    from sim import fmt, overview, systems
+    from sim import fmt, overview, profile, systems
     from sim.ownship import TEST_DEPTH
     from sim.reports import Quality
     from sim.russian import WORDS
@@ -114,7 +114,7 @@ def data() -> dict:
             "tidssteg_min": list(profile_render.TICK_MINUTES),
             "djupsteg": list(profile_render.DEPTH_TICKS),
             "streckade": profile_render.DOTTED_LEVELS,
-            "ljudprio": profile_render.EVENT_PRIO,
+            "ljudprio": profile.EVENT_PRIO,
             "forklaring": [None if x is None else list(x) for x in profile_render.LEGEND],
             "tillstand_forklaring": [[systems_render.STATE_MARK[s], s, w] for s, w in boat_render.STATE_LEGEND],
             "paneler": list(systems.PANELS),

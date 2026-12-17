@@ -19,7 +19,7 @@ from .. import russian as R
 from ..russian import ru
 from ..geo import angle_diff, circular_mean, norm360
 from ..orders import CommandSpec, Order
-from ..profile import HeardEvent, Level
+from ..profile import EVENT_PRIO, HeardEvent, Level
 from ..reports import Quality
 from ..sonar_view import (held_by_kind, KEEP_S as WATERFALL_KEEP_S, SONAR_SOURCES, BearingTrace, ContactLine,
                           HeardMark, LostMark, OwnMark, bearing_drift, track_kind)
@@ -402,6 +402,12 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
 
     # --- djupprofilen ------------------------------------------------------------
     def _note(self, e: HeardEvent) -> None:
+        # Ett ljud per sekund: en sekund hamnar alltid i en enda kolumn (terminalen) eller ruta (webben), och där
+        # vinner det med högst `EVENT_PRIO`, det senare vid lika. Bilden blir densamma och pingarna ~14 % färre.
+        if self.heard and self.heard[-1].t == e.t:
+            if EVENT_PRIO.get(e.kind, 0) >= EVENT_PRIO.get(self.heard[-1].kind, 0):
+                self.heard[-1] = e
+            return
         self.heard.append(e)
         cutoff = self.now - PROFILE_KEEP_S
         if self.heard[0].t < cutoff:

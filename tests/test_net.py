@@ -168,6 +168,36 @@ def test_a_convoy_sonar_after_half_an_hour_is_small_to_send():
         # (förut ~15 kB: punkten för just nu i kurslinjen skickade om hela serien varje gång)
 
 
+
+class _OldSonarTable(SonarTable):
+    """En klient från före gallringen: läser inte `pruned` och behåller allt."""
+
+    def unpack(self, packed: dict):
+        return super().unpack({k: v for k, v in packed.items() if k != "pruned"})
+
+
+def test_parts_that_leave_the_view_are_forgotten_on_both_sides():
+    """Ljud som kommer och går (pingarna i tre timmar): tabellerna blir inte större än vyn, numren återanvänds
+    aldrig, och en klient som inte gallrar packar ändå upp rätt."""
+    items, table, old = SonarItems(), SonarTable(), _OldSonarTable()
+    pts = tuple((t, 90.0, 12.0) for t in range(5))
+    numbers, pruned = set(), 0
+    for now in range(0, 6000, 7):
+        marks = [HeardMark(t, "ping", float(t % 360), "*", "red") for t in range(max(0, now - 700), now, 3)]
+        v = _sonar(now, [("S-1", pts)], marks)
+        packed = items.pack(v)
+        for i, _ in packed["new"]:
+            assert i not in numbers
+            numbers.add(i)
+        pruned += packed["pruned"]
+        raw = wire.dumps(packed)
+        assert table.unpack(wire.loads(raw)) == v
+        assert old.unpack(wire.loads(raw)) == v
+        assert len(items.ids) <= 2 * len(marks) + SonarItems.PRUNE_SLACK
+        assert len(table.items) <= 2 * len(marks) + SonarItems.PRUNE_SLACK
+    assert pruned > 0 and len(numbers) > 1500 and len(old.items) == len(numbers)
+
+
 def test_the_profile_of_a_game_comes_back_the_same_every_second():
     g = Game(build_scenario("jagad-kort", random.Random(2)), seed=2, warm_up=False)
     items, table = ProfileItems(), ProfileTable()

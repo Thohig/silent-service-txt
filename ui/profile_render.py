@@ -17,7 +17,7 @@ from rich.text import Text
 
 from sim.fmt import clock
 from sim.ownship import TEST_DEPTH
-from sim.profile import ProfileView
+from sim.profile import EVENT_PRIO, ProfileView
 
 from .canvas import DotLayer
 
@@ -60,10 +60,6 @@ STYLE = {
     "dim": "#4f6358",
     "note": "#6f8470",      # dämpad text: ljusare än "dim" (kontrast 4,8 mot bakgrunden, "dim" 3,0)
 }
-# vilket ljud som vinner när två hamnar i samma kolumn
-EVENT_PRIO = {"explosion": 6, "breakup": 6, "splash": 5, "own_launch": 5, "own_blow": 5, "own_astern": 4,
-              "buoy_ping": 4, "own_ping": 4, "own_decoy": 4, "practice": 3, "buoy": 3,
-              "uwt": 2, "ping": 1}
 
 LEGEND = [
     ("▬▶", "own", "vi nu"), ("⠤⠤", "trace", "vårt djup"), ("┆", "ordered", "beordrat"),

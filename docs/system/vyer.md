@@ -126,7 +126,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   ord exporteras ur `ui/` (`ord.json ubat`); profilen går som tillägg över nätet (`ProfileItems`).
 - **Djupprofilen**: `Station.profile_items()` ger element (`sim/profile.py`):
   fasta djup (`Level`), navigatörens djuplogg (var 10:e s), ekolodets bottenlodningar
-  (bara efter `ekolod`), isekolodets lodningar och sonarrummets hörda ljud. `Game.profile()`
+  (bara efter `ekolod`), isekolodets lodningar och sonarrummets hörda ljud (alla de senaste 3 h, `PROFILE_KEEP_S`;
+  sonar behåller ett ljud per sekund, det som vinner kolumnen: högst `EVENT_PRIO` i `sim/profile.py`, det senare vid
+  lika, så att bilden blir densamma i terminalen och webben med ~14 % färre pingar). `Game.profile()`
   samlar, `ui/profile_render.py` ritar sidovyn (tid vågrätt, botten i eget band under
   bruten axel; vårt djup, kortets botten och tunna nivåer i braille vid exakt djup) och djupmätaren bredvid loggen. Tab växlar (hytten, när starpom har befälet) → central → sjökort → sonar →
   ubåten → utsikten → översikten. Utsikten (`ui/lookout.py`, `LookoutScreen`, 2026-11-25; förut två vyer) visar

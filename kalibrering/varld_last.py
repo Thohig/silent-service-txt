@@ -5,7 +5,7 @@ här går havet (`sim/sea.py`) med ett `Game` per båt och en bot per båt, utan
 förslag och byter kurs var 30:e spelminut, som en spelare. Varje antal båtar körs i en egen process.
 
 Varje båt får också sina vyer byggda och packade som servern gör för en spelare (`net.Seat.push`: `GameHost.views()`,
-sjökortets och sonarns delar en gång som nummer, `wire.dumps`): högst fyra gånger i väggsekunden (`net.VIEW_GAP_S`), alltså varje spelsekund i tid 1 och var
+sjökortets, sonarns och djupprofilens delar en gång som nummer, `wire.dumps`): högst fyra gånger i väggsekunden (`net.VIEW_GAP_S`), alltså varje spelsekund i tid 1 och var
 2,5:e i tid 10. Därför mäts tid 1 och tid 10 var för sig.
 
 Mäter: processortid per båt och spelsekund (efter `varm` spelminuter, som inte räknas), simuleringen och vyerna var
@@ -32,7 +32,7 @@ def measure(boats: int, minutes: int, warm: int, seed: int, scale: int) -> dict:
     from sim import wire
     from sim.events import ReportDelivered
     from sim.game import Game
-    from sim.remote import ChartItems, GameHost, SonarItems
+    from sim.remote import ChartItems, GameHost, ProfileItems, SonarItems
     from sim.scenario.varld import world_patrol_room
     from sim.sea import Sea
     rss0 = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
@@ -40,7 +40,7 @@ def measure(boats: int, minutes: int, warm: int, seed: int, scale: int) -> dict:
     sea = Sea(scs[0].world)
     games = [Game(sc, seed=seed, sea=sea) for sc in scs]
     hosts = [GameHost(g) for g in games]
-    packs = [(ChartItems(), SonarItems()) for _ in games]       # som `net.Seat`: sjökortets delar en gång, som nummer
+    packs = [(ChartItems(), SonarItems(), ProfileItems()) for _ in games]    # som `net.Seat`: delarna en gång, som nummer
     view_every = max(1.0, scale * 0.25)          # spelsekunder mellan vyerna (fyra i väggsekunden)
     view_t = [0.0]
     due: list[list[int]] = [[] for _ in games]
@@ -69,10 +69,11 @@ def measure(boats: int, minutes: int, warm: int, seed: int, scale: int) -> dict:
         if now >= next_view[0]:
             next_view[0] += view_every
             v0 = time.process_time()
-            for h, (items, sonar) in zip(hosts, packs):
+            for h, (items, sonar, profile) in zip(hosts, packs):
                 views = h.views()
                 views["chart"] = items.pack(views["chart"])
                 views["sonar"] = sonar.pack(views["sonar"])
+                views["profile"] = profile.pack(views["profile"])
                 wire.dumps({"push": {"ev": h.drain(), "s": h.state(), "views": views}})
             if measure_views:
                 view_t[0] += time.process_time() - v0

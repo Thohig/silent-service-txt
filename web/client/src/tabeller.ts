@@ -8,7 +8,10 @@ import { decode, type Json } from "./wire";
 type Run = [number, number];
 
 export interface ChartPacket { view: Json; ids: Run[]; new: [number, Json][]; reset: boolean }
-export interface SeriePacket { view: Json; items: (Run | [number, number, number, Json, Json | null])[]; new: [number, Json][]; reset: boolean }
+export interface SeriePacket {
+  view: Json; items: (Run | [number, number, number, Json, Json | null])[]; new: [number, Json][]; reset: boolean;
+  pruned?: boolean;        // servern har glömt allt utom paketets delar (sim/remote.py SonarItems.PRUNE_SLACK)
+}
 
 function* runs(ids: Run[]): Generator<number> {
   for (const [first, n] of ids) for (let i = first; i < first + n; i++) yield i;
@@ -33,7 +36,8 @@ export type ProfilePacket = SeriePacket;
 
 type Series = [head: Record<string, unknown> | null, points: unknown[]];
 
-/** En vy som tillägg: serierna (det som har `points`) växer i slutet, resten har nummer (sim/remote.py SonarItems). */
+/** En vy som tillägg: serierna (det som har `points`) växer i slutet, resten har nummer (sim/remote.py SonarItems).
+ * Säger paketet `pruned` glöms delarna som det inte nämner, som servern gjort. */
 class SerieTabell<V extends { items: unknown[] }> {
   private parts = new Map<number, unknown>();
   private series = new Map<number, Series>();
@@ -48,10 +52,12 @@ class SerieTabell<V extends { items: unknown[] }> {
     for (const [i, item] of p.new) this.parts.set(i, decode(item));
     const items: unknown[] = [];
     const live = new Map<number, Series>();
+    const used = new Map<number, unknown>();
     for (const entry of p.items) {
       if (entry.length === 2) {
         for (const i of runs([entry])) {
           if (!this.parts.has(i)) throw new Error(`${this.namn}: del ${i} saknas`);
+          used.set(i, this.parts.get(i));
           items.push(this.parts.get(i));
         }
         continue;
@@ -65,6 +71,7 @@ class SerieTabell<V extends { items: unknown[] }> {
       items.push({ ...h, points });
     }
     this.series = live;
+    if (p.pruned) this.parts = used;
     return { ...(decode(p.view) as V), items: items as V["items"] };
   }
 }
