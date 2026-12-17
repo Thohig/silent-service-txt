@@ -3,16 +3,91 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
-## 2026-12-16 – Buggjakt: kärnan
+## 2026-12-17 – Buggjakten: 44 fel rättade
 
-- Ryskt tal: en lösning med okänt avstånd läste upp svensk text mitt i ryskan. Nu säger plottet
-  "дистанцию пока определить не можем" (`sim/phrases.py`, `ru_solution`).
-- "Menade ni …?" gissar aldrig ja, nej eller frågan om förslaget (`CommandRegistry.guess`): ett felstavat
-  "ja" (t.ex. "utfr") gav förut frågan "Menade ni utför?", som ersatte besättningens förslag, så att nästa
-  "ja" inte längre gällde det.
-- Ett sammansatt förslag ("kurs 189, fart 12") rensas när kaptenen själv beslutat varje del
-  (`Game._command_one` med `suggestion_redundant`). Förut rensades det aldrig (det tolkas inte som en
-  enda order), så ett "ja" efteråt vände kaptenens egen order. Spelet i övrigt oförändrat; inget prövat mot baslinjen.
+En genomgång av hela kodbasen (en granskare per delsystem, varje fynd prövat av en andra som försökte
+motbevisa det, oftast med ett reproduktionsskript). Rättningarna har regressionstester i
+`tests/test_buggjakt_*.py`, en fil per delsystem.
+
+Kärnan
+- Ryskt tal: en lösning med okänt avstånd läste upp svensk text mitt i ryskan; nu "дистанцию пока определить
+  не можем" (`sim/phrases.py`, `ru_solution`).
+- "Menade ni …?" gissar aldrig ja, nej eller frågan om förslaget (`CommandRegistry.guess`): ett felstavat "utfr"
+  ersatte förut besättningens förslag med "utför", och nästa ja gällde inget.
+- Ett sammansatt förslag ("kurs 189, fart 12") rensas när kaptenen själv beslutat varje del (`Game._command_one`
+  med `suggestion_redundant`); förut stod det kvar och ett ja vände kaptenens order.
+
+Sensorer
+- Plottets tomgångsförslag (`idle_proposals`) prövar samma spärrar som `update`: inga ben bort från bandets mål
+  eller på konvojens övriga fartyg (`PlotTeam._leg_blocked`).
+
+Egen båt
+- Resten läckvatten (≤ 0,05 t, `damage.DRY_T`) ger inget skrammel: förut +2 dB utstrålat resten av spelet.
+- Trimmaren mot tom eller full utjämningstank säger det en gång (`trim.limit`) och föreslår i fara en fart som
+  bär, i stället för "pumpar ut N ton" var 20:e s och ett falskt "trimmad" (`stations/trim.py`, `_amounts`).
+- Inget "djup 25"-larm när kaptenen beordrat ytläge i grov sjö.
+- Fastnat roder i dykläge och back: rätt fras ("drar oss uppåt").
+- `besattning.md`: skrovet nöts under det konstruerade provdjupet, som koden gör.
+
+Vapen
+- Kärnladdningen på kurs (`eld tub N kurs XXX`) frågar först och skjuts bara på upprepad order; förut gick den
+  genast. En salva med en T-5 vägras innan något skjuts (`torpedo_room/firing.py`).
+- Ett skott som väntat på rak båt och sedan frågar: ja gäller skottordern, inte kaptenens senaste rad
+  (`Station._ask`, `_replay_text`, `Game.asked(text)`, `Game.order_text`).
+- En fientlig torped som hörs igen efter döda sektorn är samma torped: "Torpeden hörs igen", inget nytt
+  Torpeda-rop, undandjup eller skenmålsförslag (`sim/sonar.py` `regained`, `stations/incoming.py`).
+
+Aktörer
+- Den aktiva bojens riktning blandas som enhetsvektorer; förut linjärt i radianer, så 170°/190° blev 34°
+  (`sim/air.py`). Utan användbart förra datum ger ekot ingen riktning.
+- Grinden i nätet öppnas bara av handelsfartygen, inte av trålare, patrullbåten eller ankrade fartyg (`sim/harbor.py`).
+- En sliten trål fastnar inte genast igen: ny trål ute efter 20 min (`sim/fishing.py`, `TRAWL_REPLACE_S`).
+
+Navigatören
+- Styruppdrag som beordrar fart (följ, väntläge, vak, stationens spiral) lättar från botten först
+  (`_order_ahead` i `navigation/bottom.py`); förut låg båten kvar medan navigatören sa att vi gick.
+
+Havet
+- Ubåtens hörtid i Arktis räknas i sekunder (`LISTEN_S`, `US_DETECT_S = 150`), samma balans som förut.
+- Clyde-in: ingen färja Wemyss Bay–Rothesay ute mitt i natten (`TrafficGenerator._start_lanes`).
+
+Stationerna
+- En pingare som hörs igen efter mer än 15 min börjar om sin jakt (`fast`, `hunting`, `slow_n` nollställs): svaga
+  pingar gav förut jakttecken, stridslarm och tystnad, och larmet för starka pingar kom aldrig (`sonar_room.py`).
+- Kameran fotograferar inte genom dimman (`officer.py`, `_photo_quality` mot sikten; "Dimman skymmer ankarplatsen").
+- Ordonnansens väg behåller kaptenens beslut i hytten och lägesrapporten (`starpom.py`).
+- Ett sent ja på lyssningsgiren behåller planen, så "akterut är tomt" med vägen tillbaka kommer; förut blev båten
+  kvar i 4 kn (`baffles.py`, `_clear_pending`).
+- Periskopet svarar som periskop i undervattensläge, inte som kikaren (`_optic_now`).
+
+Radio och mål
+- Staben skickar inte "RAPPORT SAKNAS" och "RAPPORT MOTTAGEN" samtidigt och slutar vänta när rapporten kommit
+  (`headquarters.py`, `standing`).
+- Rapportmålet godkänns om någon rapport låg i fönstret (`mission["report_times"]`), inte bara den senaste.
+- Systemtavlan visar inte ett pågående, redan mottaget fönster som "Nästa samband".
+- En avbruten sändning lämnar inte masten "uppe och sänder" (`transmit_until`).
+- Ryska: ackusativ efter "через"/"назад" (`russian.MINUTE_ACC`).
+
+Scenarierna
+- Konvoj-mot: vakten prövar ett mål igen 90 s efter ett neutralt i banan (`COUNTER_SKIP_S`); vaktjournalen påstår
+  inte att salvan är skjuten, vakthavande säger det vid överlämnandet (`off.salvo_away`, `off.no_salvo`).
+- B-36 och helikoptrarna följer fröet (kuba, jagad, krig); förut samma läge och tider i alla spel.
+- Kuba: tredje sambandstillfället 07.30, inte 08.00 då patrullen slutar. Övningen kort: klockan 11.06 och
+  vaktjournalens tid ur den.
+
+Gränssnittet
+- Med loggboken nere på översikten hamnade rapporter, order och slutrapporten i lagret och försvann; nu alltid i
+  huvudloggen (`SubApp.main_log`). Lagrets spegel nollställs när lagret tas bort.
+- PageUp/PageDown och Tab sväljs inte i menyns skärmar. Sjökortets hjälprad: "Tab vidare".
+- Hyttens almanacka byter dag efter midnatt (`StatusSnapshot.days`). Djupprofilens tidsskala räknar med profilens
+  kolumner. Profilen och djupmätarna varnar mot det skadade provdjupet (`test_depth`, `crush_depth`). Periskopremsans
+  klamrar visar bildens förstoring.
+- Ljudet: replikertråden avslutas per uppdrag (`MixPlayer.close`), "tal av" tystar resten av repliken, en syntestråd
+  per `MacSynth` och dess tempkatalog städas.
+
+Kalibreringen (`kontroll.py`, baslinjen sparad): jagad ja-boten escaped 8 ⇒ 6, lost 0 ⇒ 2 (frö 2 och 3; första
+skillnaden är den aktiva sonobojen, som nu pejlar rätt); krig ja-boten patrol_done 5 ⇒ 6 (B-36 och helikoptrarna ur
+fröet). Övriga inom marginalen.
 
 ## 2026-11-26 – Provspel: förbättringarna
 
