@@ -35,6 +35,7 @@ class GameView(Protocol):
 
     def command(self, text: str, by: str = "captain") -> None: ...
     def tick(self) -> list[Report]: ...
+    def poll(self) -> None: ...       # läs det servern skickat (varje bildruta); lokalt ingenting
     def warm_up(self) -> None: ...
     def warm_up_steps(self, every: int = 60) -> Iterator[int]: ...
 
@@ -56,6 +57,6 @@ class GameView(Protocol):
 
 
 # namnen gränssnittet får använda (testet jämför med det `ui/` läser)
-NAMES = frozenset({"bus", "secret_order", "over", "time_scale", "now", "warmup_pending", "command", "tick",
+NAMES = frozenset({"bus", "secret_order", "over", "time_scale", "now", "warmup_pending", "command", "tick", "poll",
                    "warm_up", "warm_up_steps", "clock_str", "status", "chart", "profile", "sonar", "systems",
                    "overview", "bridge_picture", "periscope_picture", "periscope_blocked", "heard_contacts"})

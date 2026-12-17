@@ -6,16 +6,23 @@ Ett meddelande är en fråga {"op": ..., "a": [...]} och ett svar {"r": resultat
 och händelserna som gränssnittet lyssnar på (`UI_EVENTS`) samlas mellan svaren och publiceras på
 `RemoteGame.bus` när svaret kommer fram. Vyerna hålls i `RemoteGame` tills versionen ändras, som i
 `Game._view`. Transporten är en funktion text → text: i samma process `GameHost.handle`
-(`RemoteGame.local`); över nätet en websocket (inte byggd än, `docs/FLERSPEL.md`).
+(`RemoteGame.local`).
+
+Över nätet driver rummet klockan (`sim/net.py`) och klienten frågar aldrig: `PushGame` får efter varje steg
+det som hänt (händelserna, läget och de vyer vars version ändrats) och skickar bara order. Sjökortets delar
+skickas en gång per anslutning och sedan som nummer (`ChartItems`, `ChartTable`): spåren och lodningarna är
+nästan alla desamma från sekund till sekund (Clyde 4,3 MB per sjökort i JSON, några kB med numren).
 """
 from __future__ import annotations
 
+import dataclasses
 import json
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterator, Protocol
 
 from . import events as ev_mod
 from . import wire
 from .events import EventBus
+from .fmt import clock
 from .protocol import UI_EVENTS
 
 Transport = Callable[[str], str]
@@ -36,6 +43,19 @@ class GameHost:
 
     def _collect(self, event) -> None:
         self._events.append(event)
+
+    def drain(self) -> list:
+        """Händelserna sedan förra gången."""
+        out, self._events = self._events, []
+        return out
+
+    def version(self) -> list:
+        g = self.game
+        return [g._version, g.bus.published]
+
+    def views(self) -> dict:
+        """Alla vyerna (det `PushGame` visar), i `VIEWS` ordning."""
+        return {name: getattr(self, "op_" + name)() for name in VIEWS}
 
     # ------------------------------------------------------------------ frågorna
     def op_hello(self) -> dict:
@@ -95,7 +115,7 @@ class GameHost:
     def state(self) -> dict:
         g = self.game
         return {"over": g.over, "time_scale": g.time_scale, "now": g.now,
-                "warmup_pending": g.warmup_pending, "v": [g._version, g.bus.published]}
+                "warmup_pending": g.warmup_pending, "v": self.version()}
 
     def handle(self, request: str) -> str:
         msg = json.loads(request)
@@ -103,8 +123,7 @@ class GameHost:
         if fn is None:
             raise ValueError(f"okänd fråga: {msg.get('op')!r}")
         result = fn(*wire.decode(msg.get("a", [])))
-        out, self._events = self._events, []
-        return wire.dumps({"r": result, "ev": out, "s": self.state()})
+        return wire.dumps({"r": result, "ev": self.drain(), "s": self.state()})
 
 
 class RemoteGame:
@@ -163,6 +182,9 @@ class RemoteGame:
     def tick(self) -> list:
         return self._call("tick")
 
+    def poll(self) -> None:
+        """Ingenting att hämta: varje fråga har med sig det som hänt."""
+
     def warm_up(self) -> None:
         self._call("warm_up")
 
@@ -207,6 +229,179 @@ class RemoteGame:
 
     def heard_contacts(self) -> tuple:
         return self._cached("heard")
+
+
+# ---------------------------------------------------------------------- push (servern äger klockan)
+VIEWS = ("status", "chart", "profile", "sonar", "systems", "overview", "pictures", "heard")
+PROTOCOL = 1                    # höjs när servern och sidan inte längre förstår varandra
+
+
+class ChartItems:
+    """Serversidan, en per anslutning: sjökortets delar får ett nummer första gången de skickas.
+    Blir tabellen för stor börjar den om (`reset`), och klienten tömmer sin."""
+    LIMIT = 200_000
+
+    def __init__(self) -> None:
+        self.ids: dict[Any, int] = {}
+
+    def pack(self, chart) -> dict:
+        reset = len(self.ids) + len(chart.items) > self.LIMIT
+        if reset:
+            self.ids = {}
+        ids, new = [], []
+        for item in chart.items:
+            i = self.ids.get(item)
+            if i is None:
+                i = self.ids[item] = len(self.ids)
+                new.append([i, item])
+            ids.append(i)
+        return {"view": dataclasses.replace(chart, items=[]), "ids": _runs(ids), "new": new, "reset": reset}
+
+
+def _runs(ids: list[int]) -> list[list[int]]:
+    """Numren som sträckor [första, antal]: de ligger nästan alltid i följd (lodningarna, spåren)."""
+    out: list[list[int]] = []
+    for i in ids:
+        if out and out[-1][0] + out[-1][1] == i:
+            out[-1][1] += 1
+        else:
+            out.append([i, 1])
+    return out
+
+
+class ChartTable:
+    """Klientsidan: delarna efter nummer, och sjökortet tillbaka ur ett paket från `ChartItems`."""
+
+    def __init__(self) -> None:
+        self.items: dict[int, Any] = {}
+
+    def unpack(self, packed: dict):
+        if packed["reset"]:
+            self.items = {}
+        for i, item in packed["new"]:
+            self.items[i] = item
+        return dataclasses.replace(packed["view"], items=[self.items[i] for first, n in packed["ids"]
+                                                          for i in range(first, first + n)])
+
+
+class Channel(Protocol):
+    """Tråden till servern utan väntan: `send` skickar en rad, `receive` ger det som kommit sedan sist."""
+
+    def send(self, text: str) -> None: ...
+
+    def receive(self) -> list[str]: ...
+
+
+class PushGame:
+    """Gränssnittets spel när rummet på servern äger klockan: `GameView` ur det servern skickat.
+
+    `poll()` läser det som kommit (gränssnittet gör det varje bildruta), `tick()` gör inget annat. Order går
+    iväg utan att vänta; svaret ("Jest …") kommer med nästa sändning. `ready` när första sändningen kommit."""
+
+    def __init__(self, hello: dict, channel: Channel) -> None:
+        self.hello = hello
+        self.secret_order: str = hello["secret_order"]
+        self._start_clock: int = hello["start_clock"]
+        self._ch = channel
+        self.bus = EventBus()
+        self._state: dict[str, Any] = {}
+        self._views: dict[str, Any] = {}
+        self._chart = ChartTable()
+
+    @property
+    def ready(self) -> bool:
+        return bool(self._views)
+
+    # ------------------------------------------------------------------ tråden
+    def poll(self) -> None:
+        for line in self._ch.receive():
+            msg = wire.loads(line)
+            if "error" in msg:
+                raise ConnectionError(msg["error"])
+            push = msg.get("push")
+            if push is None:
+                continue
+            self._state = push["s"]
+            views = push["views"]
+            if "chart" in views:
+                views["chart"] = self._chart.unpack(views["chart"])
+            self._views.update(views)
+            for e in push["ev"]:
+                self.bus.publish(e)
+
+    def _send(self, op: str, *args) -> None:
+        self._ch.send(json.dumps({"op": op, "a": wire.encode(list(args))}))
+
+    # ------------------------------------------------------------------ läget
+    @property
+    def over(self) -> bool:
+        return self._state.get("over", False)
+
+    @property
+    def time_scale(self) -> int:
+        return self._state.get("time_scale", 1)
+
+    @property
+    def now(self) -> int:
+        return self._state.get("now", 0)
+
+    @property
+    def room_scale(self) -> int:
+        """Takten rummet går i: den lägsta någon kapten valt."""
+        return self._state.get("room_scale", 1)
+
+    warmup_pending = False                      # rum med flera båtar har ingen uppvärmning
+
+    # ------------------------------------------------------------------ order och tid
+    def command(self, text: str, by: str = "captain") -> None:
+        self._send("command", text, by)
+
+    def tick(self) -> list:
+        self.poll()
+        return []
+
+    def warm_up(self) -> None:
+        pass
+
+    def warm_up_steps(self, every: int = 60) -> Iterator[int]:
+        return iter(())
+
+    # ------------------------------------------------------------------ vyerna
+    def clock_str(self, sim_t: int | None = None) -> str:
+        return clock(self._start_clock + (self.now if sim_t is None else sim_t))
+
+    def status(self):
+        return self._views["status"]
+
+    def chart(self):
+        return self._views["chart"]
+
+    def profile(self):
+        return self._views["profile"]
+
+    def sonar(self):
+        return self._views["sonar"]
+
+    def systems(self):
+        return self._views["systems"]
+
+    def overview(self):
+        return self._views["overview"]
+
+    @property
+    def bridge_picture(self):
+        return self._views["pictures"][0]
+
+    @property
+    def periscope_picture(self):
+        return self._views["pictures"][1]
+
+    @property
+    def periscope_blocked(self):
+        return self._views["pictures"][2]
+
+    def heard_contacts(self) -> tuple:
+        return self._views["heard"]
 
 
 def local_remote_game(scenario, **kw) -> RemoteGame:

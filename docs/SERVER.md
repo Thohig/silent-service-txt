@@ -107,7 +107,7 @@ det. Grov gissning: < 1 ms per båt och spelsekund, några kB/s per spelare.
 
 Varje steg committas för sig; inget av dem ändrar spelet för den som spelar ensam (fingeravtrycket).
 
-1. **Klockan på servern och push** (§ 2), lokalt över TCP: `RemoteGame` asynkront, vyer bara när de
+1. **Klockan på servern och push** (§ 2), lokalt över TCP *(byggt 2026-12-17, `docs/ANDRINGAR.md`)*: `RemoteGame` asynkront, vyer bara när de
    ändrats, sjökortets fasta del en gång. Tester: två klienter, tid 8, ingen fråga per tick.
 2. **Rum med kod, gränser, `Origin`, hälsa, starpom vid tappad anslutning** (§ 3), websocket i `server/`.
 3. **Webben:** transporten i Pyodide, Flerspel i menyn (§ 4); provas mot servern på `localhost`.

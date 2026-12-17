@@ -1,15 +1,137 @@
-"""Servern för ett rum (`sim/net.py`, `server.py`) och klienten (`main.py --anslut`): två båtar över TCP på
-samma dator, låstakten genom nätet, fullt rum, och att en båt kan tas igen efter tappad anslutning."""
+"""Rummet äger klockan (`sim/net.py`) och klienten frågar aldrig (`remote.PushGame`): klockan i den lägsta
+takten, havet står tills varje båt har en kapten, sändningarna (alla vyer när versionen ändrats, sjökortets
+delar en gång), och samma sak över TCP med två klienter, fullt rum och en båt som tas igen."""
 import asyncio
+import json
+import random
 import threading
 import time
 
 import pytest
 
+from sim import wire
 from sim.events import ReportDelivered
-from sim.net import connect, serve
+from sim.game import Game
+from sim.net import Room, connect, serve
+from sim.protocol import GameView
+from sim.remote import ChartItems, ChartTable, GameHost, PushGame
+from sim.scenario import build_scenario
 
 
+# ---------------------------------------------------------------------- rummet utan nät
+def _manned(seed=1):
+    room = Room("duell-ovning", seed)
+    seats = [room.take(), room.take()]
+    return room, seats
+
+
+def test_the_sea_stands_still_until_every_boat_has_a_captain():
+    room = Room("duell-ovning", 1)
+    a = room.take()
+    assert room.advance(5.0) == 0 and room.games[0].now == 0
+    b = room.take()
+    assert room.take() is None                       # två båtar, två platser
+    assert room.advance(1.0) == 1 and room.games[0].now == room.games[1].now == 1
+    room.release(b)
+    assert room.advance(1.0) == 0                    # en kapten borta: havet väntar
+    assert a.taken and not b.taken
+
+
+def test_the_room_runs_at_the_lowest_time_scale_any_captain_chose():
+    room, _ = _manned()
+    a, b = room.games
+    a.command("tid 10")
+    assert room.scale() == 1 and room.advance(1.0) == 1
+    b.command("tid 5")
+    assert room.scale() == 5 and room.advance(1.0) == 5
+    b.command("tid 10")
+    assert room.advance(1.0) == 10 and a.now == b.now == 16
+
+
+def test_the_first_push_has_every_view_and_nothing_is_sent_twice():
+    room, (a, _) = _manned()
+    msg = wire.loads(a.push())["push"]
+    assert set(msg["views"]) == {"status", "chart", "profile", "sonar", "systems", "overview", "pictures", "heard"}
+    assert a.push() is None                          # inget hänt
+    room.advance(1.0)
+    again = wire.loads(a.push())["push"]
+    assert again["s"]["now"] == 1 and again["views"]
+    assert len(again["views"]["chart"]["new"]) <= len(msg["views"]["chart"]["new"])
+
+
+def test_orders_are_the_only_thing_a_client_may_send():
+    room, (a, _) = _manned()
+    a.handle('{"op": "command", "a": ["kurs 090"]}')
+    assert room.games[0].status().ordered_course == 90
+    for bad in ('{"op": "tick"}', '{"op": "warm_up"}', '{"op": "command", "a": ["' + "x" * 300 + '"]}'):
+        with pytest.raises(ValueError):
+            a.handle(bad)
+
+
+def test_chart_parts_go_once_and_the_chart_comes_back_the_same():
+    g = Game(build_scenario("clyde", random.Random(1)), seed=1, warm_up=False)
+    host, items, table = GameHost(g), ChartItems(), ChartTable()
+    for _ in range(30):
+        g.tick()
+    first_raw = wire.dumps(items.pack(g.chart()))
+    assert table.unpack(wire.loads(first_raw)) == g.chart()
+    for _ in range(10):
+        g.tick()
+    second_raw = wire.dumps(items.pack(g.chart()))
+    assert table.unpack(wire.loads(second_raw)) == g.chart()
+    assert len(second_raw) < len(first_raw) / 20    # lodningarna och de gamla spåren är kvar hos klienten
+    assert host.views()["chart"] == g.chart()
+
+
+def test_a_full_table_starts_over():
+    g = Game(build_scenario("kuba-kort", random.Random(1)), seed=1, warm_up=False)
+    for _ in range(5):
+        g.tick()
+    items, table = ChartItems(), ChartTable()
+    items.LIMIT = len(g.chart().items) + 1
+    table.unpack(items.pack(g.chart()))
+    for _ in range(60):
+        g.tick()
+    packed = items.pack(g.chart())
+    assert packed["reset"] and table.unpack(packed) == g.chart()
+
+
+class _Loop:
+    """En kanal i samma process: det som skickas samlas, det som läggs i inkorgen tas emot."""
+
+    def __init__(self):
+        self.sent, self.inbox = [], []
+
+    def send(self, text):
+        self.sent.append(text)
+
+    def receive(self):
+        out, self.inbox = self.inbox, []
+        return out
+
+
+def test_the_push_game_is_a_game_view_and_never_asks():
+    room, (a, _) = _manned()
+    ch = _Loop()
+    pg = PushGame(json.loads(a.hello())["hello"], ch)
+    assert isinstance(pg, GameView) and not pg.ready
+    ch.inbox.append(a.push())
+    pg.poll()
+    g = room.games[0]
+    assert pg.ready and pg.status() == g.status() and pg.chart() == g.chart()
+    assert pg.clock_str() == g.clock_str() and pg.overview() == g.overview()
+    pg.command("kurs 090")
+    for _ in range(5):
+        pg.tick()                                    # tick frågar ingenting
+    assert len(ch.sent) == 1
+    a.handle(ch.sent[0])
+    room.advance(1.0)
+    ch.inbox.append(a.push())
+    pg.poll()
+    assert pg.now == 1 and pg.status().ordered_course == 90
+
+
+# ---------------------------------------------------------------------- över TCP
 @pytest.fixture
 def server():
     """Rummet duell-ovning på en ledig port i en egen tråd; adressen."""
@@ -37,38 +159,51 @@ def server():
     th.join(5)
 
 
-def test_two_boats_play_over_the_network(server):
-    a, b = connect(server), connect(server)
-    assert a.hello["boat"] == 0 and b.hello["boat"] == 1 and a.hello["room"] == "duell-ovning"
+def _until(cond, games, timeout=10.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        for g in games:
+            g.poll()
+        if cond():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def test_two_boats_play_over_the_network_and_the_room_keeps_the_time(server):
+    a = connect(server)
+    time.sleep(0.3)
+    a.poll()
+    assert a.now == 0                                # ensam: havet väntar på den andra
+    b = connect(server)
     assert (a.hello["name"], b.hello["name"]) == ("K-114", "K-119")
     assert "UBÅT K-114" in a.secret_order and "UBÅT K-119" in b.secret_order
     got = []
     a.bus.subscribe(ReportDelivered, lambda e: got.append(e.report.text))
     a.command("kurs 090")
-    for _ in range(3):
-        a.tick()
-    assert a.now == 0                          # B har inte bett om någon sekund
-    for _ in range(20):
-        b.tick()
-        a.tick()
-    assert a.now == b.now >= 20
-    assert "Jest, kurs 090." in got
+    a.command("tid 10")
+    b.command("tid 10")
+    assert _until(lambda: "Jest, kurs 090." in got and a.now >= 20, [a, b])
     assert a.status().ordered_course == 90 and b.status().ordered_course != 90
+    assert abs(a.now - b.now) <= 10 and a.room_scale == 10
 
 
 def test_the_room_is_full_with_two_and_a_lost_boat_can_be_taken_again(server):
     a, b = connect(server), connect(server)
     with pytest.raises(ConnectionError):
         connect(server)
-    a._send.close()                            # A tappar anslutningen
+    a.command("kurs 045")
+    assert _until(lambda: a.status().ordered_course == 45, [a, b])
+    a._ch.close()                                    # A tappar anslutningen
     c = None
-    for _ in range(50):                        # servern märker det
+    for _ in range(50):                              # servern märker det
         try:
             c = connect(server)
             break
         except ConnectionError:
             time.sleep(0.05)
-    assert c.hello["boat"] == 0 and "K-114" in c.secret_order
+    assert c is not None and c.hello["boat"] == 0
+    assert c.status().ordered_course == 45 and c.chart() is not None
 
 
 @pytest.mark.slow
@@ -83,11 +218,11 @@ def test_the_interface_plays_a_boat_on_the_server(server, tmp_path):
         app = SubApp(remote=me, log_dir=tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
             await pilot.press("enter", "enter")
-            assert app.running and app.scenario_key == "duell-ovning"
+            assert app.running and app.scenario_key == "duell-ovning" and app.title == "K-119"
             await pilot.press(*"kurs 090", "enter")
-            for _ in range(15):
-                other.tick()
-                app.game.tick()
+            for _ in range(40):
+                other.poll()
+                await pilot.pause(0.05)
             await pilot.press("tab")
             await pilot.pause(0.1)
 

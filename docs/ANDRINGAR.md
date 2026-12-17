@@ -3,6 +3,25 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Servern steg 1: rummet äger klockan, servern skickar
+
+Första steget i `docs/SERVER.md`. Över nätet frågar klienten aldrig per sekund: det går inte i webbläsaren
+(ingen väntan i Pyodide), och en fråga per spelsekund och klient vore för mycket över nätet.
+
+- `sim/net.py`: `Room` håller havet, en `Seat` per båt och klockan (`advance`: den lägsta takt någon kapten valt,
+  larm släpper resten som lokalt, och havet står tills varje båt har en kapten). `Seat.push` ger det som hänt:
+  händelserna direkt, läget, och alla vyer när versionen ändrats men högst fyra gånger i sekunden (`VIEW_GAP_S`).
+  Klienten får bara skicka order (högst 200 tecken); `tick`, uppvärmningen och vyerna är rummets.
+- Sjökortets delar (spår, lodningar) får ett nummer första gången de skickas (`remote.ChartItems`, `ChartTable`)
+  och skickas sedan som sträckor av nummer: Clyde 4,3 MB per sjökort i JSON blir ~9 kB per sändning (alla vyer),
+  kuba-kort och konvoj ~10 kB; 1–7 ms på servern.
+- `remote.PushGame` (klienten): `GameView` ur sändningarna, `poll()` läser det som kommit (gränssnittet varje
+  bildruta, ny i `GameView` och `NAMES`; i `Game` och `RemoteGame` gör den inget), order går iväg utan väntan.
+  `net.connect` ger ett `PushGame` över TCP (`TcpChannel`, en läsande tråd) och väntar på första sändningen.
+- `tests/test_net.py`: klockan och takten, att havet står, sändningarna, att bara order tas emot, sjökortets nummer
+  (samma sjökort tillbaka, < 1/20 av storleken andra gången, tabellen börjar om), `PushGame` utan frågor, två
+  klienter över TCP, fullt rum, båten tagen igen, gränssnittet mot servern. Fingeravtrycket oförändrat.
+
 ## 2026-12-17 – Övningsduellen: den andra båten syns, och båtens nummer
 
 - **Periskop, brygga och radar ser den andra båten** (`sim/periscope.py`, `boats_in_view`, `BoatSighting`): i ytläge

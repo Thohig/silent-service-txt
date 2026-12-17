@@ -532,6 +532,7 @@ class SubApp(App):
     def _pump(self) -> None:
         if not self.is_running or self.game is None:
             return
+        self.game.poll()                    # på en server: det rummet skickat sedan förra bildrutan
         now = time.monotonic()
         if self.sound:
             self.sound.update(now)          # slutrapporten läses upp även när spelet är slut

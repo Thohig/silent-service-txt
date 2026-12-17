@@ -601,6 +601,9 @@ class Game:
                 self.say(Role.NAVIGATOR, "order.unknown", {"reason": reason})
 
     # ------------------------------------------------------------------ tick
+    def poll(self) -> None:
+        """Gränssnittet läser det servern skickat (`remote.PushGame`); här finns spelet redan."""
+
     def tick(self) -> list[Report]:
         """Nästa sekund. Med flera båtar en begäran: världen går när alla bett om den (`Sea.request`),
         och svaret är båtens rapporter sedan förra gången."""
