@@ -31,6 +31,12 @@ HELD_BEFORE_SUGGEST_S = 60  # kontakten hållen så länge innan sonar föreslå
 LISTEN_DEPTH_M = 40         # över skiktet
 CLOSE_SPEED_KN = 5          # smygmotorns bästa
 OUTRUN_REPEAT_S = 900       # "vi hinner inte ikapp" högst så ofta per kontakt
+
+
+def _left_ru(n: float) -> str:
+    """'осталась 1 минута', 'осталось 5 минут': verbet följer talet."""
+    words = R.count(n, R.MINUTE)
+    return f"{'осталась' if R.plural(int(round(n)), R.MINUTE) == 'минута' else 'осталось'} {words}"
 MEET_LEAD_DEG = 60.0        # mot dess väg: så långt åt det håll målet korsar
 CLOSE_MIN_KN = 1.0          # så mycket måste avståndet minska (knop) för att det ska vara värt att gå mot den
 RECORD_CLASS = "Polaris"
@@ -74,7 +80,7 @@ phrases.register(PHRASES)
 RU_PHRASES = {
     "sonar.record.start": lambda d: f"{R.CAPTAIN}, акустик. Магнитофон включён, "
     f"{R.contact(d['designation'])}.",
-    "sonar.record.half": lambda d: f"Половина записи, осталось {R.count(d['left'], R.MINUTE)}.",
+    "sonar.record.half": lambda d: f"Половина записи, {_left_ru(d['left'])}.",
     "sonar.record.weak": lambda d: f"{R.CAPTAIN}, акустик. Сигнал слабый для записи.",
     "sonar.suggest.record_up": lambda d: f"{R.CAPTAIN}, акустик. Под слоем слышно слабо. "
     f"Предлагаю глубину {R.count(d['depth'], R.METER)}.",

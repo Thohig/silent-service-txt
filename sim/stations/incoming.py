@@ -168,7 +168,7 @@ RU_PHRASES = {
     "sonar.torpedo.bearing": lambda d: ("Торпеда снова слышна, " if d.get("again") else "Торпеда, ")
     + f"пеленг {R.course(d['bearing'])}. "
     + ("Пеленг не меняется, но она не приближается." if d.get("holding") else _ru_drift(d))
-    + (f" Подход через {R.mmss(d['eta'])}." if d.get("eta") is not None else ""),
+    + (f" Подход через {R.mmss(d['eta'], "acc")}." if d.get("eta") is not None else ""),
     "sonar.torpedo.lost": lambda d: "Торпеду больше не слышно."
     + (f" Она в мёртвой зоне за кормой, вероятно ещё идёт, может быть "
        f"{R.count(d['minutes'], ('минуту', 'минуты', 'минут'))}. Держать ход." if d.get("astern") else

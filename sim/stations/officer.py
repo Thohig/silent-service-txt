@@ -317,7 +317,7 @@ RU_PHRASES = {
     f"{R.course(d['bearing'])}, дистанция {R.dec(d['range'], R.MILE)}.",
     "off.radar.none": lambda d: "Радар: целей в пределах двенадцати миль нет.",
     "off.periscope.net": lambda d: f"Перископ: ряд малых буёв поперёк фарватера, ближайший пеленг "
-    f"{R.course(d['bearing'])}, около {R.dec(d['range'], R.MILE)}. Это сеть! Ворота, пеленг "
+    f"{R.course(d['bearing'])}, около {R.dec(d['range'], R.MILE, "gen")}. Это сеть! Ворота, пеленг "
     f"{R.course(d['gate_bearing'])}, " + ("открыты." if d["gate_open"] else "закрыты."),
     "off.photo.start": lambda d: "Есть, перископ поднят, фотоаппарат готов. Снимаем.",
     "off.photo.aborted": lambda d: f"{_OFF} Ушли с перископной глубины. Снимков нет.",
@@ -327,13 +327,13 @@ RU_PHRASES = {
     + ("" if d["day"] else " Слишком темно."),
     "off.photo.done": lambda d: f"Снимки сделаны, {R.CAPTAIN.lower()}. "
     f"{R.count(d['count'], ('судно', 'судна', 'судов'))} на якоре, около "
-    f"{R.dec(d['range'], R.MILE)}. Качество снимков {LABEL_RU[d['quality']]}"
+    f"{R.dec(d['range'], R.MILE, "gen")}. Качество снимков {LABEL_RU[d['quality']]}"
     + ("." if d["day"] else ", в темноте.") + " Перископ опустить.",
-    "off.suggest.photo_up": lambda d: f"{_OFF} До якорной стоянки около {R.dec(d['range'], R.MILE)}. "
+    "off.suggest.photo_up": lambda d: f"{_OFF} До якорной стоянки около {R.dec(d['range'], R.MILE, "gen")}. "
     "Предлагаю всплыть под перископ, осмотреться и фотографировать.",
     "off.suggest.photo_look": lambda d: f"{_OFF} Якорная стоянка примерно в "
-    f"{R.dec(d['range'], R.MILE)}. Предлагаю осмотреться в перископ.",
-    "off.suggest.photo": lambda d: f"{_OFF} До якорной стоянки около {R.dec(d['range'], R.MILE)}, "
+    f"{R.dec(d['range'], R.MILE, "prep")}. Предлагаю осмотреться в перископ.",
+    "off.suggest.photo": lambda d: f"{_OFF} До якорной стоянки около {R.dec(d['range'], R.MILE, "gen")}, "
     f"можно снять, качество будет {LABEL_RU[d['quality']]}. Предлагаю фотографировать.",
     "off.suggest.look": lambda d: f"{_OFF} Мы на перископной глубине и давно не смотрели. "
     "Предлагаю осмотреться в перископ.",

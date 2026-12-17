@@ -840,7 +840,7 @@ def _ru_base(b: dict | None) -> str:
 
 def _ru_leg(s: int | None) -> str:
     from .. import russian as R
-    return f" Противолодочный зигзаг, галс около {R.count(round(s / 60), R.MINUTE)}." if s else ""
+    return f" Противолодочный зигзаг, галс около {R.count(round(s / 60), R.MINUTE, "gen")}." if s else ""
 
 
 def _hunter(d: dict) -> str:
@@ -866,11 +866,11 @@ def _ru_hunter(d: dict) -> str:
     from .. import russian as R
     out = [f"Товарищ командир, планшет. {R.contact(d['designation']).capitalize()}:"]
     if d.get("speed") is not None:
-        out.append(f"ход около {R.count(d['speed'], R.KNOT)}.")
+        out.append(f"ход около {R.count(d['speed'], R.KNOT, "gen")}.")
     if d.get("ping_s") is not None:
-        out.append(f"Посылки через {R.count(d['ping_s'], R.SECOND)}.")
+        out.append(f"Посылки через {R.count(d['ping_s'], R.SECOND, "acc")}.")
     if d.get("long"):
-        out.append(f"Преследует нас {R.count(d['minutes'], R.MINUTE)}, не отстаёт.")
+        out.append(f"Преследует нас {R.count(d['minutes'], R.MINUTE, "acc")}, не отстаёт.")
     return " ".join(out)
 
 

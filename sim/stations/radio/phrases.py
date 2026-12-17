@@ -75,7 +75,7 @@ def _closing_why_ru(d: dict) -> str:
     if why == "hunted":
         return "Пока нас преследуют, передавать не предлагаю: запеленгуют."
     if why == "threat":
-        return f"{R.contact(d['designation']).capitalize()} в {R.dec(d['range'], R.MILE)}, слишком близко."
+        return f"{R.contact(d['designation']).capitalize()} в {R.dec(d['range'], R.MILE, "prep")}, слишком близко."
     if why == "attack":
         return "Идём в атаку: до залпа передавать не предлагаю, запеленгуют."
     if why == "air":
@@ -194,7 +194,7 @@ RU_PHRASES = {
     "перископную глубину: станция предупреждения покажет, ушёл ли самолёт, и тогда передадим.",
     "radio.prewarn_ice": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}. Над нами лёд. "
     + (f"У штурмана полынья {d['no']}, пеленг {R.course(d['bearing'])}, около "
-       f"{R.count(d['range'], R.METER)}. Предлагаю идти туда." if d.get("no")
+       f"{R.count(d['range'], R.METER, "gen")}. Предлагаю идти туда." if d.get("no")
        else "Полыней не отмечено, нужно искать чистую воду."),
     "radio.opening_now": lambda d: f"{R.CAPTAIN}, радист. Над нами {R.ice_kind(d['kind'])}, а сеанс связи в "
     f"{d['clock']} ещё не прошёл. Предлагаю остановиться здесь.",
@@ -231,14 +231,14 @@ RU_PHRASES = {
     "radio.moscow": lambda d: d["ru"],
     "radio.moscow.silent": lambda d: f"{R.CAPTAIN}, радист. Только несущая. Москва молчит.",
     "radio.sending": lambda d: f"Есть, передаём {KIND_RU[d['kind']]} на коротких волнах, "
-    f"{R.count(d['groups'], ('группа', 'группы', 'групп'))}, около {R.count(d['seconds'], R.SECOND)}. "
+    f"{R.count(d['groups'], ('группа', 'группы', 'групп'))}, около {R.count(d['seconds'], R.SECOND, "gen")}. "
     f"Риск пеленгации {RISK_RU[d['risk']]}.",
     "radio.sent": lambda d: "Донесение передано, квитанция получена.",
     "radio.aborted": lambda d: "Передача прервана, антенна ушла под воду.",
     "radio.closing": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи закончится через "
     f"{R.count(d['minutes'], R.MINUTE_ACC)}, донесение не передано. " + _closing_why_ru(d),
     "radio.wait": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}, но "
-    f"{R.contact(d['designation'])} в {R.dec(d['range'], R.MILE)}. Предлагаю ждать на глубине.",
+    f"{R.contact(d['designation'])} в {R.dec(d['range'], R.MILE, "prep")}. Предлагаю ждать на глубине.",
     "radio.wait_attack": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}, но мы в атаке. "
     "Ждём на глубине до залпа.",
     "radio.wait_lost": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}, но "
@@ -247,18 +247,18 @@ RU_PHRASES = {
         "Атака окончена. " if d.get("attack_over") else
         f"{R.contact(d['designation']).capitalize()} не слышно {R.count(d['quiet'], R.MINUTE_ACC)}. "
         if d.get("quiet") else "Угрозы рядом больше нет. " if d.get("none") else
-        f"{R.contact(d['designation']).capitalize()} теперь в {R.dec(d['range'], R.MILE)}. ")
+        f"{R.contact(d['designation']).capitalize()} теперь в {R.dec(d['range'], R.MILE, "prep")}. ")
     + "Предлагаю подвсплыть.",
     "radio.suggest.task_report": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт курс и скорость "
     f"отряда. Есть решение: {R.contact(d['designation'])}. " + (
-        f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND)}. Риск пеленгации "
+        f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "
         f"{RISK_RU[d['risk']]}." if d["now"] else
         "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ."),
     "radio.suggest.report": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи идёт, штаб ждёт донесения. "
-    + ((f"Полное донесение около {R.count(d['seconds'], R.SECOND)}, риск пеленгации "
+    + ((f"Полное донесение около {R.count(d['seconds'], R.SECOND, "gen")}, риск пеленгации "
         f"{RISK_RU[d['risk']]}. Предлагаю короткое донесение, около "
-        f"{R.count(d['short_s'], R.SECOND)}." if d.get("short") else
-        f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND)}. Риск пеленгации "
+        f"{R.count(d['short_s'], R.SECOND, "gen")}." if d.get("short") else
+        f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "
         f"{RISK_RU[d['risk']]}.") if d["now"] else
        "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ."),
 }

@@ -143,7 +143,7 @@ def _ru_state(d: dict) -> str:
     if abs(w) < 0.3:
         txt = "Лодка удифферентована"
     else:
-        txt = f"Лодка {'тяжёлая' if w > 0 else 'лёгкая'}, около {R.dec(abs(w), R.TON)}"
+        txt = f"Лодка {'тяжёлая' if w > 0 else 'лёгкая'}, около {R.dec(abs(w), R.TON, "gen")}"
     txt += f", оценка {R.QUALITY_RU[d['quality']]}"
     if abs(d["pitch"]) >= 0.5:
         txt += f", дифферент {R.dec(abs(d['pitch']), R.DEGREE)} " + \
@@ -169,7 +169,7 @@ RU_PHRASES = {
     "trim.nothing": lambda d: f"{R.CAPTAIN}, лодка удифферентована. Откачивать нечего.",
     "trim.auto": lambda d: f"{R.CAPTAIN}, трюмный. {_ru_state(d)}. {_ru_pump(d).capitalize()}.",
     "trim.danger": lambda d: f"{R.CAPTAIN}, трюмный! Лодка {'тяжёлая' if d['weight'] > 0 else 'лёгкая'}, "
-    f"около {R.dec(abs(d['weight']), R.TON)}, рули не держат на этом ходу. "
+    f"около {R.dec(abs(d['weight']), R.TON, "gen")}, рули не держат на этом ходу. "
     f"{_ru_pump(d).capitalize()}, насосы слышно.",
     "trim.suggest.speed": lambda d: f"{R.CAPTAIN}, трюмный! Лодка {'проваливается' if d['weight'] > 0 else 'всплывает'}. "
     f"Предлагаю ход {R.count(d['speed'], R.KNOT)}, рули удержат.",

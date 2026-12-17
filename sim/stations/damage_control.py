@@ -202,10 +202,10 @@ RU_PHRASES = {
     + ("отсек затоплен." if d.get("flooded") else "сделали что могли." if d.get("as_good") else "исправно."),
     "dc.suggest.repair_planes": lambda d: f"{R.CAPTAIN}, механик. Проваливаемся, рули не держат. Предлагаю "
     "ремонтировать рули в первую очередь.",
-    "wear.bearings_warm": lambda d: f"{R.CAPTAIN}, механик. Идём полным ходом {R.count(d['minutes'], R.MINUTE)}, "
+    "wear.bearings_warm": lambda d: f"{R.CAPTAIN}, механик. Идём полным ходом {R.count(d['minutes'], R.MINUTE, "acc")}, "
     "греются подшипники.",
     "wear.bearings_ran": lambda d: "Аварийная тревога! Подшипник линии вала выплавился. Вал бьёт.",
-    "wear.cavitation": lambda d: f"{R.CAPTAIN}, механик. Винт кавитирует уже {R.count(d['minutes'], R.MINUTE)}.",
+    "wear.cavitation": lambda d: f"{R.CAPTAIN}, механик. Винт кавитирует уже {R.count(d['minutes'], R.MINUTE, "acc")}.",
     "wear.eroded": lambda d: f"{R.CAPTAIN}, механик. Винт изъеден кавитацией, шумит сильнее.",
     "wear.deep": lambda d: f"{R.CAPTAIN}, механик. Сальники текут на глубине {R.count(d['depth'], R.METER)}.",
     "wear.packing": lambda d: f"Аварийная тревога! Выбило сальник гребного вала, вода в "

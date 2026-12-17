@@ -362,7 +362,7 @@ RU_PHRASES = {
         if d.get("nuclear") else
         f"{_ru_tube(d)}: взрыв, пеленг {R.course(d['bearing'])}. Это наша торпеда!"),
     "torp.run.early": lambda d: f"{_ru_tube(d)}: взрыв, пеленг {R.course(d['bearing'])}, на "
-    f"{R.mmss(d['early_s'])} раньше расчётного. До цели не дошла.",
+    f"{R.mmss(d['early_s'], "acc")} раньше расчётного. До цели не дошла.",
     "torp.run.dud": lambda d: f"{_ru_tube(d)}: удар о корпус, пеленг {R.course(d['bearing'])}, "
     "взрыва нет. Отказ взрывателя, товарищ командир.",
     "torp.run.silent": lambda d: f"{_ru_tube(d)}: торпеда затихла"

@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Ryska tal: kasus efter prepositioner
+
+- `count`, `dec` och `mmss` tar ett kasus (`sim/russian.py`, `CASES`): genitiv efter "около", "от", "до"
+  ("около 3 миль", "около 3 и двух десятых мили", förut "около 3 мили"), prepositiv efter "в" om avstånd
+  ("в 2 милях"), ackusativ för tid som varat och efter "через"/"на" ("уже 1 минуту", "через 1 минуту
+  1 секунду"). 53 fraser i plottet, navigatören, radion, vakthavande, trimmen, maskin och torpedrummet.
+- Bandet: "осталась 1 минута" / "осталось 5 минут" (`recording._left_ru`).
+- Bara talet ändras; spelet och kalibreringen är oförändrade.
+
 ## 2026-12-17 – Buggjakten: 44 fel rättade
 
 En genomgång av hela kodbasen (en granskare per delsystem, varje fynd prövat av en andra som försökte

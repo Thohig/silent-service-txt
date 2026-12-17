@@ -136,15 +136,15 @@ def ru_solution(sol: Data) -> str:
     else:
         lo = max(0.2, sol["range_nm"] - 1.5 * sol["range_sigma"])
         hi = sol["range_nm"] + 1.5 * sol["range_sigma"]
-        rng = (f"дистанция около {R.dec(sol['range_nm'], R.MILE)}, "
-               f"где-то от {R.dec(lo, R.MILE)} до {R.dec(hi, R.MILE)}")
+        rng = (f"дистанция около {R.dec(sol['range_nm'], R.MILE, "gen")}, "
+               f"где-то от {R.dec(lo, R.MILE, "gen")} до {R.dec(hi, R.MILE, "gen")}")
     if sol["course_sigma"] > 40 or sol["speed_sigma"] > 8:
         motion = "курс и скорость пока определить не можем"
     elif q >= Quality.GOD:
         motion = f"курс {R.course(sol['course'])}, скорость {R.count(sol['speed'], R.KNOT)}"
     else:
         motion = (f"курс около {R.course(round(sol['course'] / 5) * 5)}, "
-                  f"скорость около {R.count(sol['speed'], R.KNOT)}")
+                  f"скорость около {R.count(sol['speed'], R.KNOT, "gen")}")
     return f"пеленг {R.course(sol['bearing'])}, {rng}, {motion}."
 
 

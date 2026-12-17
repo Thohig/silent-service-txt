@@ -345,7 +345,7 @@ RU_PHRASES = {
     f"{R.dec(d['co2'], ('процент', 'процента', 'процентов'))} и растёт.",
     "eng.suggest.vent_vak": lambda d: f"{R.CAPTAIN}, пульт. Задымление "
     f"{SMOKE_RU[_smoke_word(d['smoke'])]}, нужно вентилироваться. У штурмана полынья {d['no']}, "
-    f"пеленг {R.course(d['bearing'])}, около {R.count(d['range'], R.METER)}. Предлагаю идти туда.",
+    f"пеленг {R.course(d['bearing'])}, около {R.count(d['range'], R.METER, "gen")}. Предлагаю идти туда.",
     "ice.bump": _ru_bump,
     "ice.pressing": lambda d: "Рубка упёрлась в тонкий лёд. Давим, около сорока секунд.",
     "ice.broke_through": lambda d: "Проломили лёд!"

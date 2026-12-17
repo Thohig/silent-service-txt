@@ -448,12 +448,12 @@ def _ru_depth_ack(d: dict) -> str:
     if "shoal" in d:
         here = (d.get("shoal_nm") or 0.0) < 0.2
         txt += (" По карте здесь земля." if here else " По карте впереди земля.") if d["shoal"] <= 0 else \
-            f" По карте глубина {'здесь' if here else 'впереди'} около {R.count(d['shoal'], R.METER)}."
+            f" По карте глубина {'здесь' if here else 'впереди'} около {R.count(d['shoal'], R.METER, "gen")}."
     return txt
 
 
 def _ru_ahead(d: dict) -> str:
-    return "здесь" if d["dist"] < 0.15 else f"в {R.dec(d['dist'], R.MILE)} " \
+    return "здесь" if d["dist"] < 0.15 else f"в {R.dec(d['dist'], R.MILE, "prep")} " \
         + ("за кормой" if d.get("astern") else "впереди")
 
 
@@ -462,7 +462,7 @@ _NAV = f"{R.CAPTAIN}, штурман."
 
 def _ru_opening(d: dict) -> str:
     return (f"Полынья {d['no']}, пеленг {R.course(d['bearing'])}, около "
-            f"{R.count(d['range'], R.METER)}, длина {R.count(d['length'], R.METER)}, "
+            f"{R.count(d['range'], R.METER, "gen")}, длина {R.count(d['length'], R.METER)}, "
             f"{R.ice_kind(d['kind'])}.")
 
 
@@ -472,12 +472,12 @@ def _ru_ice_report(d: dict) -> str:
     if d["thickness"] < OPEN_M:
         txt = "Эхоледомер: над нами чистая вода."
     elif d["thickness"] <= 1.0:
-        txt = f"Эхоледомер: над нами молодой лёд, около {R.dec(d['thickness'], R.METER)}."
+        txt = f"Эхоледомер: над нами молодой лёд, около {R.dec(d['thickness'], R.METER, "gen")}."
     else:
-        txt = (f"Эхоледомер: над нами толстый лёд, около {R.dec(d['thickness'], R.METER)}, "
-               f"нижняя кромка около {R.dec(d['draft'], R.METER)}.")
+        txt = (f"Эхоледомер: над нами толстый лёд, около {R.dec(d['thickness'], R.METER, "gen")}, "
+               f"нижняя кромка около {R.dec(d['draft'], R.METER, "gen")}.")
     if d.get("keel"):
-        txt += f" Самый глубокий киль за десять минут около {R.count(d['keel'], R.METER)}."
+        txt += f" Самый глубокий киль за десять минут около {R.count(d['keel'], R.METER, "gen")}."
     txt += " " + _ru_opening(d["opening"]) if d.get("opening") else " Годных полыней не отмечено."
     return txt
 
@@ -504,7 +504,7 @@ RU_PHRASES = {
     "nav.bfix.flat": lambda d: "Грунт здесь слишком ровный, промеры ничего не дают. "
     "Счисление не меняем.",
     "nav.bfix.chart": lambda d: f"Промеры сходятся с картой, но карта точна только до "
-    f"{R.dec(d['accuracy'], R.MILE)}. Счисление не меняем.",
+    f"{R.dec(d['accuracy'], R.MILE, "gen")}. Счисление не меняем.",
     "nav.suggest.bfix": lambda d: f"{_NAV} Ошибка счисления {R.dec(d['sigma'], R.MILE)}, а в перископ "
     "определиться нельзя. Здесь крутой рельеф дна. Предлагаю определиться по глубинам, "
     "девять промеров.",
@@ -526,7 +526,7 @@ RU_PHRASES = {
     "nav.steer": lambda d: f"Курс {R.course(d['course'])}, дистанция {R.dec(d['range'], R.MILE)}, "
     f"ошибка {R.dec(d['sigma'], R.MILE)}.",
     "nav.suggest.task": lambda d: f"{R.CAPTAIN}, штурман. По данным штаба цель в "
-    f"{R.dec(d['range'], R.MILE)}, курс {R.course(d['course'])}. Предлагаю идти туда"
+    f"{R.dec(d['range'], R.MILE, "prep")}, курс {R.course(d['course'])}. Предлагаю идти туда"
     + (f", турбина, {R.count(d['speed'], R.KNOT)}." if d.get("speed") else "."),
     "nav.steer.none": lambda d: f"{R.CAPTAIN}, места этой точки у нас нет.",
     "nav.ice.report": _ru_ice_report,
@@ -542,12 +542,12 @@ RU_PHRASES = {
     "nav.vak.too_narrow": lambda d: (
         f"{R.CAPTAIN}, мы под молодым льдом, но над носом и кормой толстый лёд. "
         if d.get("cramped") else
-        f"{R.CAPTAIN}, мы под молодым льдом, но разводье всего около {R.count(d['length'], R.METER)}. ")
+        f"{R.CAPTAIN}, мы под молодым льдом, но разводье всего около {R.count(d['length'], R.METER, "gen")}. ")
     + f"Корпусом не проломить. Предлагаю искать дальше, ход пять узлов на {R.count(d['depth'], R.METER)}.",
     "nav.suggest.resume": lambda d: f"{_NAV} Стоим под толстым льдом. Предлагаю искать чистую "
     f"воду дальше, ход пять узлов на {R.count(d['depth'], R.METER)}.",
     "nav.vak.narrow_station": lambda d: f"{R.CAPTAIN}, над нами чистая вода, но разводье всего около "
-    f"{R.count(d['length'], R.METER)}, для всплытия узко. Предлагаю искать дальше вокруг станции, "
+    f"{R.count(d['length'], R.METER, "gen")}, для всплытия узко. Предлагаю искать дальше вокруг станции, "
     f"ход четыре узла на {R.count(d['depth'], R.METER)}.",
     "nav.vak.overshot": lambda d: "При остановке проскочили полынью. Возвращаемся.",
     "nav.vak.reposition": lambda d: "Рубка у края полыньи, над носом или кормой лёд. "
@@ -560,7 +560,7 @@ RU_PHRASES = {
     "nav.suggest.bumped": lambda d: f"{R.CAPTAIN}, на ходу задеваем лёд! Предлагаю глубину "
     f"{R.count(d['depth'], R.METER)}, немедленно.",
     "nav.station.wp": lambda d: f"Курс {R.course(d['course'])} на станцию, около "
-    f"{R.dec(d['range'], R.MILE)} по данным штаба, ошибка {R.dec(d['sigma'], R.MILE)}.",
+    f"{R.dec(d['range'], R.MILE, "gen")} по данным штаба, ошибка {R.dec(d['sigma'], R.MILE)}.",
     "nav.station.sonar": lambda d: f"Идём на станцию по пеленгу акустика, курс "
     f"{R.course(d['course'])}.",
     "nav.station.none": lambda d: f"{R.CAPTAIN}, места дрейфующей станции у нас нет. Штаб может "
@@ -569,11 +569,11 @@ RU_PHRASES = {
     f"отнести, ошибка {R.dec(d['sigma'], R.MILE)}. Предлагаю ход три узла на электромоторе, "
     "чтобы акустик послушал генератор.",
     "nav.station.circle": lambda d: f"{R.CAPTAIN}, генератор станции слышно очень громко, мы почти "
-    f"под ней. Идём расходящейся спиралью, от {R.count(d['radius'], R.METER)}, ищем чистую воду.",
+    f"под ней. Идём расходящейся спиралью, от {R.count(d['radius'], R.METER, "gen")}, ищем чистую воду.",
     "nav.suggest.station_stop": lambda d: f"{_NAV} Над нами {R.ice_kind(d['kind'])}, станция должна "
     "быть рядом. Предлагаю остановиться здесь.",
     "nav.suggest.station_go": lambda d: f"{_NAV} Место станции известно, курс "
-    f"{R.course(d['course'])}, около {R.dec(d['range'], R.MILE)}. Предлагаю идти туда.",
+    f"{R.course(d['course'])}, около {R.dec(d['range'], R.MILE, "gen")}. Предлагаю идти туда.",
     "nav.suggest.station_continue": lambda d: f"{_NAV} Счисление исправлено. Предлагаю продолжать к "
     f"станции, ход пять узлов на {R.count(d['depth'], R.METER)}.",
     "nav.course.ack": lambda d: f"Есть, курс {R.course(d['course'])}."
@@ -593,12 +593,12 @@ RU_PHRASES = {
     "nav.limit": _ru_limit,
     "nav.depth.blowing": lambda d: f"{R.CAPTAIN}, идёт аварийное продувание, всплываем. Глубину примем "
     "после всплытия.",
-    "nav.settle.ack": lambda d: f"Есть, ложимся на грунт. Глубина около {R.count(d['depth'], R.METER)}. "
+    "nav.settle.ack": lambda d: f"Есть, ложимся на грунт. Глубина около {R.count(d['depth'], R.METER, "gen")}. "
     "Ход один узел, погружаемся.",
     "nav.settle.already": lambda d: "Мы уже лежим на грунте, товарищ командир.",
     "nav.settle.lift": lambda d: "Отрываемся от грунта.",
     "nav.bfix.start": lambda d: f"Есть, определяемся по глубинам. {d['n']} промеров за "
-    f"{R.count(d['minutes'], R.MINUTE)}. Держите курс и ход, эхолот слышно.",
+    f"{R.count(d['minutes'], R.MINUTE, "acc")}. Держите курс и ход, эхолот слышно.",
     "nav.fairway": lambda d: f"Есть, идём по фарватеру, курс {R.course(d['course'])}. "
     "Держимся правой стороны.",
     "nav.fairway.leg": lambda d: f"Поворотная точка. Новый курс {R.course(d['course'])}.",
@@ -697,27 +697,27 @@ RU_PHRASES = {
         f", {R.count(d['speed'], R.KNOT)}.") if d.get("speed") else "."),
     "nav.exit.out": lambda d: f"{R.CAPTAIN}, по счислению мы вышли из района.",
     "nav.suggest.settle": lambda d: f"{R.CAPTAIN}, штурман. Мы над мелководьем, по карте около "
-    f"{R.count(d['depth'], R.METER)}. Если ляжем на грунт, наше эхо утонет в донном. "
+    f"{R.count(d['depth'], R.METER, "gen")}. Если ляжем на грунт, наше эхо утонет в донном. "
     "Предлагаю лечь на грунт.",
     "nav.suggest.test_depth": lambda d: f"{R.CAPTAIN}, мы на глубине {R.count(d['depth'], R.METER)}, "
     f"ниже рабочей глубины. Предлагаю глубину {R.count(d.get('to', 280), R.METER)}.",
-    "nav.ice.passed": lambda d: f"Эхоледомер: прошли полынью, около {R.count(d['length'], R.METER)}. "
+    "nav.ice.passed": lambda d: f"Эхоледомер: прошли полынью, около {R.count(d['length'], R.METER, "gen")}. "
     f"Записана под номером {d['no']}.",
     "nav.suggest.ice_closing": lambda d: f"{R.CAPTAIN}! Эхоледомер показывает толстый лёд, лёд "
     f"надвигается на нас. Предлагаю глубину {R.count(d['depth'], R.METER)}.",
     "nav.vak.ack": lambda d: f"Есть, идём к полынье {d['no']}, пеленг {R.course(d['bearing'])}, "
-    f"около {R.count(d['range'], R.METER)}. Ход {R.count(d['speed'], R.KNOT)}.",
+    f"около {R.count(d['range'], R.METER, "gen")}. Ход {R.count(d['speed'], R.KNOT)}.",
     "nav.vak.here": lambda d: "Мы под полыньёй. Стоп.",
     "nav.vak.measure": lambda d: "Мы под полыньёй. Малый ход, промеряем её, потом назад на середину. "
     "Задний ход сейчас остановит быстрее, но будет слышно.",
-    "nav.vak.too_short": lambda d: f"Эхоледомер: полынья кончается, всего около {R.count(d['length'], R.METER)} "
+    "nav.vak.too_short": lambda d: f"Эхоледомер: полынья кончается, всего около {R.count(d['length'], R.METER, "gen")} "
     "молодого льда, пробить не можем." + (f" Идём к полынье {d['next']}." if d["next"] else
                                          " Других полыней не отмечено, ищем дальше."),
     "nav.vak.back_ordered": lambda d: (f"Штурман. Скажу стоп посередине полыньи, около "
-                                       f"{R.count(d['range'], R.METER)} за кормой." if d["end"] else
+                                       f"{R.count(d['range'], R.METER, "gen")} за кормой." if d["end"] else
                                        "Штурман. Полынья продолжается впереди, скажу стоп, когда встанем."),
-    "nav.vak.measured": lambda d: f"Эхоледомер: полынья кончается, длина около {R.count(d['length'], R.METER)}. "
-    f"Задний ход {R.count(d['speed'], R.KNOT)}, до середины около {R.count(d['range'], R.METER)}.",
+    "nav.vak.measured": lambda d: f"Эхоледомер: полынья кончается, длина около {R.count(d['length'], R.METER, "gen")}. "
+    f"Задний ход {R.count(d['speed'], R.KNOT)}, до середины около {R.count(d['range'], R.METER, "gen")}.",
     "nav.suggest.up": lambda d: f"{R.CAPTAIN}, мы стоим под полыньёй. "
     + ("Мы у станции Северный полюс семь. Предлагаю всплыть." if d.get("station") else
        "Предлагаю перископную глубину." if d["open"] else

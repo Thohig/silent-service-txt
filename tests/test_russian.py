@@ -145,3 +145,30 @@ def test_half_knots_are_spoken_not_rounded_away():
     assert "пять десятых узла" in RU_PHRASES["nav.speed.ack"]({"speed": 0.5})
     assert "5 и пять десятых узла" in RU_PHRASES["nav.speed.done"]({"speed": 5.5})
     assert "Есть, ход 6 узлов." == RU_PHRASES["nav.speed.ack"]({"speed": 6})
+
+
+def test_numbers_after_prepositions_take_the_right_case():
+    # около, от, до: genitiv; в (avstånd): prepositiv; tid som varat och через, на: ackusativ
+    assert R.count(3, R.MILE, "gen") == "3 миль"
+    assert R.count(1, R.MILE, "gen") == "1 мили"
+    assert R.count(21, R.KNOT, "gen") == "21 узла"
+    assert R.count(40, R.SECOND, "gen") == "40 секунд"
+    assert R.count(2, R.MILE, "prep") == "2 милях"
+    assert R.count(1, R.MILE, "prep") == "1 миле"
+    assert R.count(1, R.MINUTE, "acc") == "1 минуту"
+    assert R.count(1, R.METER, "acc") == "1 метр"
+    assert R.dec(3.2, R.MILE, "gen") == "3 и двух десятых мили"
+    assert R.dec(0.1, R.MILE, "prep") == "одной десятой мили"
+    assert R.dec(1.0, R.TON, "gen") == "1 тонны"
+    assert R.mmss(61, "acc") == "1 минуту 1 секунду"
+    assert R.mmss(61) == "1 минута 1 секунда"
+
+
+def test_spoken_distances_and_times_are_declined():
+    from sim.phrases import ru_solution
+    from sim.stations.recording import _left_ru
+    sol = {"bearing": 45, "range_nm": 3.2, "range_sigma": 1.0, "course": 90, "course_sigma": 20,
+           "speed": 1, "speed_sigma": 3, "quality": 1}
+    s = ru_solution(sol)
+    assert "дистанция около 3 и двух десятых мили" in s and "скорость около 1 узла" in s, s
+    assert _left_ru(1) == "осталась 1 минута" and _left_ru(5) == "осталось 5 минут"

@@ -83,6 +83,24 @@ DEGREE = ("градус", "градуса", "градусов")
 MINUTE = ("минута", "минуты", "минут")
 MINUTE_ACC = ("минуту", "минуты", "минут")   # efter "через", "назад" och om tid som gått: "1 минуту"
 SECOND = ("секунда", "секунды", "секунд")
+SECOND_ACC = ("секунду", "секунды", "секунд")
+# Formerna i andra kasus, nycklade på nominativen: count(n, MILE, "gen") -> "около 3 миль".
+# gen efter около, от, до; prep efter в (avstånd: "в 2 милях"); acc för tid ("уже 1 минуту").
+CASES = {
+    MILE: {"gen": ("мили", "миль", "миль"), "prep": ("миле", "милях", "милях"),
+           "acc": ("милю", "мили", "миль")},
+    KNOT: {"gen": ("узла", "узлов", "узлов"), "prep": ("узле", "узлах", "узлах"), "acc": KNOT},
+    METER: {"gen": ("метра", "метров", "метров"), "prep": ("метре", "метрах", "метрах"), "acc": METER},
+    TON: {"gen": ("тонны", "тонн", "тонн"), "prep": ("тонне", "тоннах", "тоннах"),
+          "acc": ("тонну", "тонны", "тонн")},
+    MINUTE: {"gen": ("минуты", "минут", "минут"), "prep": ("минуте", "минутах", "минутах"),
+             "acc": MINUTE_ACC},
+    SECOND: {"gen": ("секунды", "секунд", "секунд"), "prep": ("секунде", "секундах", "секундах"),
+             "acc": SECOND_ACC},
+}
+# tiondelarna i ord: nominativ (TENTHS), genitiv/prepositiv och ackusativ
+TENTHS_GEN = ("", "одной", "двух", "трёх", "четырёх", "пяти", "шести", "семи", "восьми", "девяти")
+TENTHS_ACC = ("", "одну",) + TENTHS[2:]
 QUALITY_RU = {0: "плохое", 1: "неуверенное", 2: "хорошее", 3: "надёжное"}
 CLASS_RU = {
     "okänd kontakt": "неизвестный контакт",
@@ -143,18 +161,30 @@ def plural(n: int, forms: tuple[str, str, str]) -> str:
     return forms[2]
 
 
-def count(n: float, forms: tuple[str, str, str]) -> str:
+def _in_case(forms: tuple[str, str, str], case: str | None) -> tuple[str, str, str]:
+    return CASES[forms][case] if case else forms
+
+
+def count(n: float, forms: tuple[str, str, str], case: str | None = None) -> str:
+    """Heltal och substantiv; case ("gen", "prep", "acc") efter en preposition: 'около 3 миль'.
+    Talet står som siffror: rösten böjer räkneordet efter substantivet."""
     n = int(round(n))
-    return f"{n} {plural(n, forms)}"
+    return f"{n} {plural(n, _in_case(forms, case))}"
 
 
-def dec(x: float, forms: tuple[str, str, str]) -> str:
-    """Tal med en decimal i ord som rösten läser rätt: '3 и две десятых мили'."""
+def dec(x: float, forms: tuple[str, str, str], case: str | None = None) -> str:
+    """Tal med en decimal i ord som rösten läser rätt: '3 и две десятых мили'
+    ('около 3 и двух десятых мили' i genitiv). Efter bråket står substantivet alltid i genitiv singular."""
     tenths = int(round(abs(x) * 10))
     whole, t = divmod(tenths, 10)
     if t == 0:
-        return count(whole, forms)
-    frac = f"{TENTHS[t]} {'десятая' if t == 1 else 'десятых'}"
+        return count(whole, forms, case)
+    if case in ("gen", "prep"):
+        frac = f"{TENTHS_GEN[t]} {'десятой' if t == 1 else 'десятых'}"
+    elif case == "acc":
+        frac = f"{TENTHS_ACC[t]} {'десятую' if t == 1 else 'десятых'}"
+    else:
+        frac = f"{TENTHS[t]} {'десятая' if t == 1 else 'десятых'}"
     return f"{frac} {forms[1]}" if whole == 0 else f"{whole} и {frac} {forms[1]}"
 
 
@@ -163,11 +193,12 @@ def course(c: float) -> str:
     return " ".join(DIGITS[int(ch)] for ch in f"{int(round(c)) % 360:03d}")
 
 
-def mmss(s: float) -> str:
+def mmss(s: float, case: str | None = None) -> str:
+    """Minuter och sekunder; case "acc" efter через och на: 'через 1 минуту 1 секунду'."""
     s = int(round(s))
     m, s = divmod(s, 60)
-    return (f"{count(m, MINUTE)} {count(s, SECOND)}" if m and s else
-            count(m, MINUTE) if m else count(s, SECOND))
+    return (f"{count(m, MINUTE, case)} {count(s, SECOND, case)}" if m and s else
+            count(m, MINUTE, case) if m else count(s, SECOND, case))
 
 
 def contact(designation: str, genitive: bool = False) -> str:
