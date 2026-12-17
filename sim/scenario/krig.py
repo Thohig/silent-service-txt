@@ -101,7 +101,7 @@ def war_scenario(rng: random.Random, tdef: TheatreDef | None = None,
     course = rng.choice((90, 270)) if short else rng.choice((0, 90, 180, 270))
     own = OwnShip(ShipState(x=ox, y=oy, course=course, speed=5, depth=80,
                             max_depth=400))
-    world = World(own=own, env=env, rng=random.Random(rng.random()), size_nm=size,
+    world = World(boats=[own], env=env, rng=random.Random(rng.random()), size_nm=size,
                   patrol_end=limit_s, open_ended=True)
     windows = windows if windows is not None else \
         [WAR_WINDOW_FIRST_S + i * WAR_WINDOW_EVERY_S for i in range(WAR_WINDOWS)]

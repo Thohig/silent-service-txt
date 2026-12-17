@@ -148,7 +148,7 @@ def test_sonar_says_regained_for_the_same_torpedo(monkeypatch):
         done = False
         state = w.own.state
     se = {"v": 100.0}
-    monkeypatch.setattr(w, "raw_signal_excess", lambda v: se["v"])
+    monkeypatch.setattr(w, "raw_signal_excess", lambda v, boat=None: se["v"])
     monkeypatch.setattr(S, "baffle_loss", lambda *a: 0.0)
     monkeypatch.setattr(model, "_noisy_bearing", lambda world, v, s: 45.0)
     monkeypatch.setattr(model, "_received", lambda world, v: 120.0)

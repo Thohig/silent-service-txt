@@ -12,7 +12,7 @@ from sim.world import World
 def _world(**kw):
     own = OwnShip(ShipState(x=10, y=10, course=0, speed=kw.pop("speed", 5),
                             depth=kw.pop("depth", 100), max_depth=400))
-    return World(own=own, env=Environment(), rng=random.Random(1))
+    return World(boats=[own], env=Environment(), rng=random.Random(1))
 
 
 def _run(w, n):

@@ -132,7 +132,7 @@ class TrafficGenerator:
 
     def populate(self, world: World) -> None:
         """Fartyg som redan är på väg genom området när scenariot börjar."""
-        o = world.own.state
+        o = world.some_boat().state
         placed = tries = 0
         while placed < self.tdef.initial and tries < 50:
             tries += 1

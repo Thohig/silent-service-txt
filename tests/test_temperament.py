@@ -16,7 +16,7 @@ def _setup(temper, dd_xy=(10, 20), seed=1):
     own = OwnShip(ShipState(x=10, y=10, course=0, speed=3, depth=150, max_depth=400))
     dd = Vessel("DD1", "destroyer", ShipState(x=dd_xy[0], y=dd_xy[1], course=90, speed=10,
                                               turn_rate=2, accel=0.3, max_speed=32))
-    w = World(own=own, contacts=[dd], env=Environment(current_kn=0), rng=random.Random(seed))
+    w = World(boats=[own], contacts=[dd], env=Environment(current_kn=0), rng=random.Random(seed))
     ai = DestroyerAI(dd, random.Random(seed), temperament=TEMPERAMENTS[temper])
     w.ais.append(ai)
     return w, ai

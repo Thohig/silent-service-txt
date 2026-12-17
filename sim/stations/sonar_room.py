@@ -371,7 +371,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     def __init__(self, game):
         super().__init__(game)
         self._collide_hist: dict[str, list] = {}
-        self.sensor = SonarStation(self.member, game.rng_for("sonar"))
+        self.sensor = SonarStation(self.member, game.rng_for("sonar"), boat=game.boat)
         self._incoming_init()
         self._recording_init()
         self._baffles_init()
@@ -506,25 +506,25 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         world.emit(Transient("ping", o.x, o.y, o.depth, acoustics.PING_LEVEL_OWN, own.id, self.now))
         self.game.bus.publish(OwnSoundMade(self.now, "ping"))
         world.mission["own_pings"] = world.mission.get("own_pings", 0) + 1
-        noise = acoustics.power_sum(world.background_at_own(), own.self_noise())
+        noise = acoustics.power_sum(world.background_at_own(boat=self.own), own.self_noise())
         own_xy = self.game.own_position_estimate()
         rng = self.sensor.rng
         echoes = []
         for v in world.contacts:
             if v.side == "own" or v.sunk or not v.is_ship:
                 continue
-            tl = world.tl_to_own(v.state.x, v.state.y, v.depth)
+            tl = world.tl_to_own(v.state.x, v.state.y, v.depth, boat=self.own)
             se = acoustics.active_excess(acoustics.PING_LEVEL_OWN, tl, v.target_strength,
                                          noise, self.sensor.threshold(world)) + rng.gauss(0, 2)
             if se <= 0:
                 continue
-            r = world.true_range(v)
+            r = world.true_range(v, boat=self.own)
             desig = self.sensor.designate(v.id)
             if self.game.knowledge.tracks.get(desig) is None:
-                self.game.bus.publish(ContactDetected(self.now, desig, world.true_bearing(v),
+                self.game.bus.publish(ContactDetected(self.now, desig, world.true_bearing(v, boat=self.own),
                                                       "eko, okänd typ", Quality.DALIG))
             r_meas = max(0.05, r + rng.gauss(0, 0.02 * r + 0.02))
-            obs = BearingObs(self.now, norm360(world.true_bearing(v) + rng.gauss(0, 1.0)), 1.0,
+            obs = BearingObs(self.now, norm360(world.true_bearing(v, boat=self.own) + rng.gauss(0, 1.0)), 1.0,
                              own_xy[0], own_xy[1], o.course, se=se, designation=desig,
                              range_nm=r_meas, range_sigma=0.02 * r + 0.02, source="aktiv")
             self.game.bus.publish(BearingObserved(self.now, obs))
@@ -542,7 +542,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         Inte under isen (där är det isens brus, som ändras med platsen)."""
         if self.world.env.ice is not None:
             return
-        n = self.world.background_at_own()
+        n = self.world.background_at_own(boat=self.own)
         rain = self.world.env.raining()
         if rain != self._rain:                      # regnet börjar eller slutar: sonar hör smattret
             self._rain = rain

@@ -108,7 +108,7 @@ def hunted_scenario(rng: random.Random, short: bool = False) -> Scenario:
         dd1 = destroyer("DD1", rng.uniform(320, 400) % 360, rng.uniform(2.2, 3.0), 15)
         # den andra kommer från söder och spärrar den vägen ut
         dd2 = destroyer("DD2", rng.uniform(150, 210), rng.uniform(7.0, 8.5), 25)
-    world = World(own=own, contacts=[dd1, dd2], env=env, rng=random.Random(rng.random()),
+    world = World(boats=[own], contacts=[dd1, dd2], env=env, rng=random.Random(rng.random()),
                   size_nm=size, patrol_end=HUNTED_SHORT_LIMIT_S if short else 3 * 3600)
     ai1 = DestroyerAI(dd1, random.Random(rng.random()), area=size, escalate_after=3,
                       leash_nm=1.0)

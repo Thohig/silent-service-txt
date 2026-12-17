@@ -73,7 +73,7 @@ def arctic_scenario(rng: random.Random, short: bool = False) -> Scenario:
     us = EnemySub("SSN1", ShipState(x=ux, y=uy, course=bearing_to(ux, uy, sx, sy), speed=8,
                                     depth=150, turn_rate=1.5, accel=0.05, max_speed=25,
                                     max_depth=300))
-    world = World(own=own, contacts=[station, us], env=env, rng=random.Random(rng.random()),
+    world = World(boats=[own], contacts=[station, us], env=env, rng=random.Random(rng.random()),
                   patrol_end=6 * 3600)
     world.ais.append(SubmarineAI(us, random.Random(rng.random()), station))
     # i ytläge inom en och en halv sjömil kan en landstigningsgrupp gå över isen

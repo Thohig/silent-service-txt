@@ -168,6 +168,7 @@ class Game:
         self._rngs: dict[str, random.Random] = {}
         self.scenario = scenario
         self.world = scenario.world
+        self.boat = self.world.boats[0]       # den här båten (`OwnShip`): stationernas `own`
         if self.world.goal(NuclearFired) is None:   # i alla scenarier: kärnladdningen avslutar
             self.world.goals.append(NuclearFired())
         if not scenario.at_war and self.world.goal(PeaceBroken) is None:
@@ -284,7 +285,7 @@ class Game:
         try:
             return self.station(NavigationStation).position_estimate()
         except KeyError:
-            s = self.world.own.state
+            s = self.boat.state
             return s.x, s.y
 
     @property
@@ -425,7 +426,7 @@ class Game:
         if len(parts) != 1 or not isinstance(parts[0], SetDepth):
             return False
         d = parts[0].depth
-        if d <= self.world.own.state.ordered_depth:
+        if d <= self.boat.state.ordered_depth:
             return False
         return any(isinstance(o, SetDepth) and o.depth >= d
                    for o in (self.registry.parse(p) for p in split_orders(pending)))
@@ -629,7 +630,7 @@ class Game:
             "reports_sent": m.get("reports_sent", 0),
             "torpedoes": m.get("torpedoes_fired", 0),
             "nuclear": bool(m.get("nuclear_used")),
-            "hull": self.world.own.sys.hull,
+            "hull": self.boat.sys.hull,
             "session": self.logbook.report(self.now, self.knowledge),
             "radio": report_summary(self.world, list(self.scenario.radio_windows),
                                     self.scenario.radio_window_len),
@@ -699,7 +700,7 @@ class Game:
     # ------------------------------------------------------------------ djupprofil
     def _build_profile(self) -> ProfileView:
         """Djupprofilen: stationernas element ur kunskapen, längs tidsaxeln."""
-        s = self.world.own.state
+        s = self.boat.state
         view = ProfileView(self.clock_str(), self.now, self.start_clock, s.depth,
                            s.ordered_depth, s.speed, s.course, astern=s.astern)
         for st in self.stations:
@@ -710,7 +711,7 @@ class Game:
     def _build_sonar(self) -> SonarView:
         """Sonarvyns vattenfall: stationernas element ur kunskapen, bäring mot tid."""
         view = SonarView(self.clock_str(), self.now, self.start_clock,
-                         self.world.own.state.course)
+                         self.boat.state.course)
         for st in self.stations:
             view.items.extend(st.sonar_items())
         return view
@@ -734,7 +735,7 @@ class Game:
     # ------------------------------------------------------------------ status
     def status(self) -> StatusSnapshot:
         """Ögonblicksbilden: egen ubåt här, resten ur stationernas `status_fields()`."""
-        own = self.world.own
+        own = self.boat
         s, sy = own.state, own.sys
         from .acoustics import cavitation_speed
         sug = self.active_suggestion()

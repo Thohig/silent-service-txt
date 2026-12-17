@@ -46,7 +46,7 @@ def test_tide_reverses_and_is_strongest_in_the_narrows():
 def _world(sb, x, y, depth=30.0, speed=0.0, course=0.0, tide=None):
     env = Environment(current_kn=0.0, seabed=sb, tide=tide)
     own = OwnShip(ShipState(x=x, y=y, course=course, speed=speed, depth=depth, max_depth=400))
-    return World(own=own, env=env, rng=random.Random(1), size_nm=14.0)
+    return World(boats=[own], env=env, rng=random.Random(1), size_nm=14.0)
 
 
 def test_tide_carries_a_stopped_sub_up_the_channel():

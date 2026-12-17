@@ -13,7 +13,7 @@ def _world(x=7.0, y=5.0, depth=30.0, speed=0.0, course=0.0, prop="electric", see
     env = Environment(current_kn=0.0, background_noise=64.0)
     own = OwnShip(ShipState(x=x, y=y, course=course, speed=speed, depth=depth, max_depth=400))
     own.sys.propulsion = prop
-    return World(own=own, env=env, rng=random.Random(seed), size_nm=14.0)
+    return World(boats=[own], env=env, rng=random.Random(seed), size_nm=14.0)
 
 
 def _boat(w, x=7.0, y=3.0, box=(4.0, 2.0, 10.0, 6.0), seed=1):

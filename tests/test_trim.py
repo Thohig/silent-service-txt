@@ -14,7 +14,7 @@ from sim.world import World
 
 def _world(depth=40.0, speed=1.0, **env):
     own = OwnShip(ShipState(x=10, y=10, course=0, speed=speed, depth=depth, max_depth=400))
-    return World(own=own, env=Environment(**env), rng=random.Random(1))
+    return World(boats=[own], env=Environment(**env), rng=random.Random(1))
 
 
 def _run(w, n):

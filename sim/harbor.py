@@ -63,9 +63,14 @@ class HydrophoneLine:
         if world.time < self.next_t:
             return
         self.next_t = world.time + HYDROPHONE_INTERVAL
-        own = world.own
+        for own in world.boats:
+            if self._listen_to(world, own, alarm):
+                return
+
+    def _listen_to(self, world: World, own, alarm) -> bool:
+        """Hydrofonerna mot en av båtarna. True när de larmat (ett larm per lyssning)."""
         if own.sunk:
-            return
+            return False
         o = own.state
         lvl = own.radiated_level(world.env)
         noise = max(world.env.noise_at(o.x, o.y), COASTAL_NOISE_DB)
@@ -76,7 +81,7 @@ class HydrophoneLine:
             if se + self.rng.gauss(0, 2) > 0:
                 alarm(world, o.x, o.y, o.depth, HYDROPHONE_SIGMA_BASE + HYDROPHONE_SIGMA_PER_NM * r,
                       "hydrofon")
-                return
+                return True
         for tr in world.transients:
             if tr.source_id != own.id:
                 continue
@@ -87,7 +92,8 @@ class HydrophoneLine:
                 if se > 0:
                     alarm(world, tr.x, tr.y, tr.depth,
                           HYDROPHONE_SIGMA_BASE + 0.3 * HYDROPHONE_SIGMA_PER_NM * r, "hydrofon")
-                    return
+                    return True
+        return False
 
 
     @staticmethod
@@ -95,7 +101,7 @@ class HydrophoneLine:
         """Rundstrålande hydrofon: alla fartyg i närheten höjer brusgolvet, åt alla håll."""
         levels = [base]
         for v in world.contacts:
-            if not v.is_ship or v.sunk or v is world.own:
+            if not v.is_ship or v.sunk or any(v is b for b in world.boats):
                 continue
             r = distance(hx, hy, v.state.x, v.state.y)
             if r < SHIP_NOISE_NM:
@@ -112,8 +118,8 @@ class Net:
     x1: float
     gate_x: float
     open_until: int = -1
-    caught: bool = False
-    _prev: tuple[float, float] | None = None
+    caught: bool = False                     # en båt sitter fast (förlusten av den sitter i båten)
+    _prev: dict = field(default_factory=dict)   # båtens id → läget förra sekunden
 
     def gate_open(self, now: int) -> bool:
         return now < self.open_until
@@ -125,9 +131,14 @@ class Net:
             if v.kind == "merchant" and not v.sunk and v.side != "own" and \
                     distance(v.state.x, v.state.y, self.gate_x, self.y) < GATE_OPEN_NM:
                 self.open_until = now + GATE_CLOSE_S
-        own = world.own
+        for own in world.boats:
+            self._cross(world, own, alarm)
+
+    def _cross(self, world: World, own, alarm) -> None:
+        """Korsade båten nätets linje? Utanför grinden fastnar den."""
+        now = world.time
         o = own.state
-        prev, self._prev = self._prev, (o.x, o.y)
+        prev, self._prev[own.id] = self._prev.get(own.id), (o.x, o.y)
         if prev is None or own.sunk:
             return
         px, py = prev
@@ -145,7 +156,7 @@ class Net:
         # fast i nätet: tillbaka på samma sida, stopp
         side = 1 if py > self.y else -1
         o.x, o.y = cx, self.y + side * 0.005
-        self._prev = (o.x, o.y)
+        self._prev[own.id] = (o.x, o.y)
         o.halt()
         if not self.caught:
             self.caught = True
@@ -244,12 +255,12 @@ class HarborDefense:
             self.hydrophones.listen(world, self.alarm)
 
     # --- periskopet -------------------------------------------------------------------
-    def periscope_view(self, world: World, rng: random.Random) -> list[tuple[str, dict]]:
+    def periscope_view(self, world: World, rng: random.Random, boat=None) -> list[tuple[str, dict]]:
         """Det vakthavande ser av hamnskyddet: nätets bojrad och grinden."""
         net = self.net
         if net is None:
             return []
-        o = world.own.state
+        o = world._boat(boat).state
         day = world.env.daylight(world.time)
         reach = NET_SPOT_DAY_NM if day else NET_SPOT_NIGHT_NM
         # närmaste punkt på bojraden

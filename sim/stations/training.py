@@ -272,7 +272,7 @@ class TrainingOfficer(Station):
     def _partner_check(self, data: dict, tr) -> None:
         """Bevakningsfartyget meddelar kurs, fart och läge på undervattenstelefonen; vi
         jämför med plottet. Telefonen är en sensor (exercise.partner_report)."""
-        rep = partner_report(self.world, self.rng)
+        rep = partner_report(self.world, self.rng, boat=self.own)
         if rep is None or self.own.state.depth > 100:
             self.say("train.partner.none", {}, extra_delay=8)
             return
@@ -311,7 +311,7 @@ class TrainingOfficer(Station):
                 and self._fired_t >= self._torp_t
             data["fired"] = fired
             if fired:
-                rep = torpedo_report(self.world)
+                rep = torpedo_report(self.world, boat=self.own)
                 self.say("train.torpedo.result", rep or {}, extra_delay=8)
         self.say("train.step.done", data, kind="done")
         if self.i >= len(self.steps):

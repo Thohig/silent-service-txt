@@ -19,7 +19,7 @@ NM = 1852.0
 def _world(depth=100.0, speed=5.0, course=0.0):
     own = OwnShip(ShipState(x=10, y=10, course=course, speed=speed, depth=depth, max_depth=400))
     own.state.ordered_speed = speed
-    return World(own=own, env=Environment(), rng=random.Random(1))
+    return World(boats=[own], env=Environment(), rng=random.Random(1))
 
 
 def _run(w, n):

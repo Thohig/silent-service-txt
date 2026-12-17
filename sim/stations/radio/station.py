@@ -452,9 +452,9 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         from ...enemy import DestroyerAI
         w = self.world
         air = [v for v in w.contacts if v.kind == "aircraft" and not v.gone
-               and w.true_range(v) <= INTERCEPT_AIR_NM]
+               and w.true_range(v, boat=self.own) <= INTERCEPT_AIR_NM]
         ships = [ai for ai in w.ais if isinstance(ai, DestroyerAI) and not ai.vessel.sunk
-                 and w.true_range(ai.vessel) <= INTERCEPT_SHIP_NM]
+                 and w.true_range(ai.vessel, boat=self.own) <= INTERCEPT_SHIP_NM]
         hunting = any(ai.datum is not None and w.time - ai.datum.t <= INTERCEPT_HUNT_S
                       for ai in ships)
         heard = len(air) + len(ships)

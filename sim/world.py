@@ -42,7 +42,7 @@ MASK_BEAM_DEG = 4.0         # ett neutralt fartygs brus döljer andra ljud inom 
 
 @dataclass
 class World:
-    own: OwnShip
+    boats: list[OwnShip] = field(default_factory=list)      # spelarnas ubåtar (`OwnShip`), i ordning
     contacts: list[Vessel] = field(default_factory=list)
     env: Environment = field(default_factory=Environment)
     time: int = 0
@@ -62,6 +62,28 @@ class World:
     open_ended: bool = False
     _pending_t: list[Transient] = field(default_factory=list)
     _pending_e: list[Emission] = field(default_factory=list)
+
+    @property
+    def own(self) -> OwnShip:
+        """Första båten. Bara för tester och verktyg med en båt: `sim/` tar båten som argument
+        (`tests/test_boats.py` vaktar det)."""
+        return self.boats[0]
+
+    def _boat(self, boat: OwnShip | None) -> OwnShip:
+        return boat if boat is not None else self.boats[0]
+
+    def some_boat(self) -> OwnShip:
+        """Båten som det som händer kring ubåten (isljud, trafik) läggs ut runt: den enda, annars en
+        dragen ur världens ström (en båt drar inget, så att fröna inte flyttas)."""
+        return self.boats[0] if len(self.boats) == 1 else self.rng.choice(self.boats)
+
+    def boat_by_id(self, boat_id: str | None) -> OwnShip:
+        """Båten med id:t (None: den första, som för torpeder från före `owner_id`)."""
+        return next((b for b in self.boats if b.id == boat_id), self.boats[0])
+
+    def nearest_boat(self, x: float, y: float) -> OwnShip:
+        """Den båt som ligger närmast platsen (sänkta sist), för det som rör sig kring "ubåten"."""
+        return min(self.boats, key=lambda b: (b.sunk, distance(b.state.x, b.state.y, x, y)))
 
     # --- utsändningar -----------------------------------------------------
     def emit(self, tr: Transient) -> None:
@@ -90,15 +112,15 @@ class World:
         self.transients, self._pending_t = self._pending_t, []
         self.emissions, self._pending_e = self._pending_e, []
 
-        o = self.own.state
-        prev = (o.x, o.y, o.depth, o.course)
+        prevs = [(b.state.x, b.state.y, b.state.depth, b.state.course) for b in self.boats]
+        boat_ids = {b.id for b in self.boats}
         env = self.env
         if env.weather is not None:
             env.weather.step(env, self.time)    # sjögången (sim/weather.py)
         if env.showers is not None:
             env.showers.step(self.time)         # regn och dimma (sim/weather.py)
         ice = env.ice
-        for v in [self.own, *self.contacts]:
+        for v in [*self.boats, *self.contacts]:
             if v.sunk or isinstance(v, Torpedo):
                 continue
             if v.airborne:
@@ -109,12 +131,13 @@ class World:
                 v.state.x += ivx * dt
                 v.state.y += ivy * dt
                 continue
-            if v is self.own and self.own.sys.on_bottom:
+            own = v.id in boat_ids
+            if own and v.sys.on_bottom:
                 continue                    # ligger stilla på botten
             if v.kind == "moored":
                 continue                    # till ankars
             v.state.step(dt)
-            if v is self.own and ice is not None and v.state.depth <= 1.0:
+            if own and ice is not None and v.state.depth <= 1.0:
                 # i ytläge i en vak eller råk: ubåten ligger fast i isen och driver med den
                 ivx, ivy = ice.drift_velocity()
                 v.state.x += ivx * dt
@@ -123,16 +146,20 @@ class World:
             cvx, cvy = env.current_at(v.state.x, v.state.y, self.time)
             v.state.x += cvx * dt
             v.state.y += cvy * dt
-            if v.state.depth <= 0 and v is self.own:
+            if v.state.depth <= 0 and own:
                 v.state.depth = 0.0
         if self.env.ice is not None:
             self.env.ice.advance(dt)
-            ice_contact(self, prev, dt)
+            for b, prev in zip(self.boats, prevs):
+                ice_contact(self, b, prev, dt)
             ice_sounds(self)
-        bottom_contact(self, prev)
-        ship_contact(self)
+        for b, prev in zip(self.boats, prevs):
+            bottom_contact(self, b, prev)
+        for b in self.boats:
+            ship_contact(self, b)
 
-        self.own.update(self, dt)
+        for b in self.boats:
+            b.update(self, dt)
         step_weapons(self, dt)
         for sp in self.spawners:
             sp.step(self)
@@ -157,11 +184,12 @@ class World:
                 self.end("sank")
             return
         for goal in sorted(self.goals, key=lambda g: g.RANK):
-            if goal.check(self):
+            if goal.check(self, boat=self.boats[0]):
                 return
-        if self.own.surfaced:
+        lead = self.boats[0]                 # utfallet gäller världen (en båt); per båt: `Sea`
+        if lead.surfaced:
             seen = any(not ai.vessel.sunk and getattr(ai, "can_force", True) and
-                       (ai.aware() or self.true_range(ai.vessel) < 6.0) for ai in self.ais)
+                       (ai.aware() or self.true_range(ai.vessel, boat=lead) < 6.0) for ai in self.ais)
             if seen:
                 # ett ögonblick att dyka igen (utkiken ropar ut fartyget); ligger vi kvar är det slut
                 t0 = self.mission.setdefault("seen_surfaced_t", self.time)
@@ -180,8 +208,8 @@ class World:
         return next((g for g in self.goals if isinstance(g, cls)), None)
 
     # --- sanningshjälp (sensorer, vapen, sanningslogg) ----------------------
-    def _hunting_us(self, ai: Any, max_sigma: float | None = None) -> bool:
-        """En jägare som är medveten och vars datum ligger nära oss (inte ett skenmål).
+    def _hunting_us(self, ai: Any, max_sigma: float | None = None, boat: OwnShip | None = None) -> bool:
+        """En jägare som är medveten och vars datum ligger nära båten (inte ett skenmål).
         max_sigma: bara ett datum så skarpt räknas (annars räcker en grov pejling)."""
         if ai.vessel.sunk or not getattr(ai, "aware", lambda: False)():
             return False
@@ -191,25 +219,25 @@ class World:
         if max_sigma is not None and d.sigma > max_sigma:
             return False
         px, py = d.predict(self.time)
-        o = self.own.state
+        o = self._boat(boat).state
         return distance(o.x, o.y, px, py) <= max(HUNT_NEAR_NM, 3 * d.sigma)
 
-    def _outside_area(self, margin: float) -> bool:
-        o = self.own.state
+    def _outside_area(self, margin: float, boat: OwnShip | None = None) -> bool:
+        o = self._boat(boat).state
         return not (-margin <= o.x <= self.size_nm + margin
                     and -margin <= o.y <= self.size_nm + margin)
 
-    def true_range(self, v: Vessel) -> float:
-        o = self.own.state
+    def true_range(self, v: Vessel, boat: OwnShip | None = None) -> float:
+        o = self._boat(boat).state
         return distance(o.x, o.y, v.state.x, v.state.y)
 
-    def true_bearing(self, v: Vessel) -> float:
-        o = self.own.state
+    def true_bearing(self, v: Vessel, boat: OwnShip | None = None) -> float:
+        o = self._boat(boat).state
         return bearing_to(o.x, o.y, v.state.x, v.state.y)
 
-    def _in_fjord(self) -> bool:
+    def _in_fjord(self, boat: OwnShip | None = None) -> bool:
         sb = self.env.seabed
-        o = self.own.state
+        o = self._boat(boat).state
         return sb is not None and any(
             hasattr(f, "in_fjord") and bool(f.in_fjord(o.x, o.y, -NO_DIVE_MARGIN_NM))
             for f in sb.features)
@@ -230,22 +258,24 @@ class World:
         """Extra förlust (dB) när land ligger mellan källan och lyssnaren."""
         return LAND_BLOCK_DB if self.land_between(x0, y0, x1, y1) else 0.0
 
-    def in_sight(self, x: float, y: float) -> bool:
+    def in_sight(self, x: float, y: float, boat: OwnShip | None = None) -> bool:
         """Kan vi se platsen från ubåten (inget land mellan)?"""
-        o = self.own.state
+        o = self._boat(boat).state
         return not self.land_between(o.x, o.y, x, y)
 
-    def tl_to_own(self, x: float, y: float, depth: float) -> float:
-        o = self.own.state
+    def tl_to_own(self, x: float, y: float, depth: float, boat: OwnShip | None = None) -> float:
+        """Utbredningsförlusten från platsen till båtens hydrofoner."""
+        o = self._boat(boat).state
         return acoustics.transmission_loss(distance(o.x, o.y, x, y), o.depth, depth, self.env) \
             + self.land_loss(o.x, o.y, x, y)
 
-    def raw_signal_excess(self, v: Vessel) -> float:
-        """SE vid egna hydrofoner, utan operatörens tröskel – ren fysik.
+    def raw_signal_excess(self, v: Vessel, boat: OwnShip | None = None) -> float:
+        """SE vid båtens hydrofoner, utan operatörens tröskel – ren fysik.
         Ett högljutt neutralt fartyg i nästan samma bäring dränker signalen."""
-        o = self.own.state
-        tl = self.tl_to_own(v.state.x, v.state.y, v.depth)
-        noise = [self.background_at_own(), self.own.self_noise()]
+        b = self._boat(boat)
+        o = b.state
+        tl = self.tl_to_own(v.state.x, v.state.y, v.depth, boat=b)
+        noise = [self.background_at_own(boat=b), b.self_noise()]
         mask = self.masking_noise(o.x, o.y, o.depth, v.state.x, v.state.y, exclude=(v.id,))
         if mask is not None:
             noise.append(mask)
@@ -268,6 +298,6 @@ class World:
                           - acoustics.transmission_loss(r, ldepth, m.depth, self.env))
         return acoustics.power_sum(*levels) if levels else None
 
-    def background_at_own(self) -> float:
-        o = self.own.state
+    def background_at_own(self, boat: OwnShip | None = None) -> float:
+        o = self._boat(boat).state
         return self.env.noise_at(o.x, o.y)

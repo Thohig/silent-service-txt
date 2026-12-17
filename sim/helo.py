@@ -102,7 +102,8 @@ class HelicopterAI:
         return x, y
 
     def _ping(self, world: World) -> None:
-        p, own = self.vessel.state, world.own
+        p = self.vessel.state
+        own = world.nearest_boat(p.x, p.y)
         world.emit(Transient("dip_ping", p.x, p.y, DIP_DEPTH_M, DIP_PING_LEVEL, self.vessel.id, world.time))
         if own.sunk:
             return

@@ -110,7 +110,7 @@ def clyde_scenario(rng: random.Random, short: bool = False) -> Scenario:
     own = OwnShip(ShipState(x=16.8 + rng.uniform(-0.4, 0.4), y=2.6 + rng.uniform(-0.3, 0.3),
                             course=10.0, speed=6, depth=60, max_depth=400))
     patrol_end = _sim_t(CLYDE_DAWN_CLOCK, start_clock)
-    world = World(own=own, env=env, rng=random.Random(rng.random()), size_nm=CLYDE_SIZE_NM,
+    world = World(boats=[own], env=env, rng=random.Random(rng.random()), size_nm=CLYDE_SIZE_NM,
                   patrol_end=patrol_end)
 
     # Polarisbåten vid depåfartyget i Holy Loch
@@ -217,7 +217,7 @@ def _route_x(route, y: float) -> float:
 def _short(sc: Scenario, rng: random.Random, polaris: TransitAI, tide: TidalStream) -> None:
     w = sc.world
     r2 = random.Random(rng.random())
-    o = w.own.state
+    o = w.boats[0].state
     route = list(POLARIS_ROUTE)
     # vid sidan av farleden: Polarisbåten går förbi för långt bort för bandet om vi blir kvar
     y0 = 13.6 + r2.uniform(-0.4, 0.4)

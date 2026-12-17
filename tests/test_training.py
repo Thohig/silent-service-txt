@@ -50,7 +50,7 @@ def test_in_fjord_only_inside_the_mouth():
 def _world(sb, x, y, depth=0.0, speed=0.0, course=0.0):
     env = Environment(current_kn=0.0, seabed=sb)
     own = OwnShip(ShipState(x=x, y=y, course=course, speed=speed, depth=depth, max_depth=400))
-    return World(own=own, env=env, rng=random.Random(1), size_nm=16.0)
+    return World(boats=[own], env=env, rng=random.Random(1), size_nm=16.0)
 
 
 def test_land_blocks_sound_and_sight():

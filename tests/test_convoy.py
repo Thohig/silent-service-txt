@@ -18,7 +18,7 @@ SEEDS = range(1, 7)
 
 
 def _world(seed=1, base=160.0, plan=None):
-    w = World(own=OwnShip(ShipState(x=0.0, y=-30.0, course=0, speed=0, depth=150)),
+    w = World(boats=[OwnShip(ShipState(x=0.0, y=-30.0, course=0, speed=0, depth=150))],
               rng=random.Random(seed), size_nm=60.0)
     c = make_convoy(w, ConvoyDef(start=(10.0, 20.0), base_course=base, plan=plan),
                     random.Random(seed))
@@ -207,7 +207,7 @@ def test_closer_escort_with_fresh_contact_takes_over_the_hunt():
     from sim.ship import ShipState
     from sim.world import World
     own = OwnShip(ShipState(x=10, y=10, course=0, speed=3, depth=18, max_depth=400))
-    w = World(own=own, env=Environment(current_kn=0), rng=_r.Random(1))
+    w = World(boats=[own], env=Environment(current_kn=0), rng=_r.Random(1))
     c = make_convoy(w, ConvoyDef(start=(11.0, 12.0), base_course=200.0), _r.Random(2))
     e1, e2 = make_escorts(w, c, _r.Random(3))
     e1.vessel.state.x, e1.vessel.state.y = 10.0, 13.5        # långt bort, jagar

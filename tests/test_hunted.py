@@ -21,7 +21,7 @@ def _world(own_xy=(10, 10), own_depth=40, dds=((10, 11.0),), seed=1):
     vs = [Vessel(f"DD{i + 1}", "destroyer", ShipState(x=x, y=y, course=90, speed=12,
                                                       turn_rate=2, accel=0.3, max_speed=32))
           for i, (x, y) in enumerate(dds)]
-    w = World(own=own, contacts=vs, env=Environment(current_kn=0), rng=random.Random(seed))
+    w = World(boats=[own], contacts=vs, env=Environment(current_kn=0), rng=random.Random(seed))
     ais = [DestroyerAI(v, random.Random(seed + i), escalate_after=2) for i, v in enumerate(vs)]
     for a in ais:
         a.partners = [b for b in ais if b is not a]

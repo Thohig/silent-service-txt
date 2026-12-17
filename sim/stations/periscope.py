@@ -541,12 +541,12 @@ class PeriscopeWatch(Station):
         for v in world.contacts:
             if v.side == "own" or v.sunk or getattr(v, "gone", False):
                 continue
-            if not self._looked(world.true_bearing(v)):
+            if not self._looked(world.true_bearing(v, boat=self.own)):
                 continue
-            r = world.true_range(v)
+            r = world.true_range(v, boat=self.own)
             lit = lit_at_night(v, r, day, world.env.fog_vis())         # fiskelamporna på natten
-            if v.is_ship and v.depth < 10 and (r <= vis or lit) and world.in_sight(v.state.x, v.state.y):
-                if not self._spots(v.kind, r, eye, world.true_bearing(v)):
+            if v.is_ship and v.depth < 10 and (r <= vis or lit) and world.in_sight(v.state.x, v.state.y, boat=self.own):
+                if not self._spots(v.kind, r, eye, world.true_bearing(v, boat=self.own)):
                     continue
                 self._seen[v.id] = self._ship(v, r, light, eye)
             elif v.kind == "aircraft" and day and r <= vis:
@@ -555,7 +555,7 @@ class PeriscopeWatch(Station):
                 self._seen[v.id] = self._station(v, r)
         if self._views is None:
             self._views = [v for sp in world.spawners if hasattr(sp, "periscope_view")
-                           for v in sp.periscope_view(world, self.rng)]
+                           for v in sp.periscope_view(world, self.rng, boat=self.own)]
         for i, (type_, d) in enumerate(self._views):
             key = f"view{i}"
             if key in self._called or not self._looked(d.get("bearing", 0.0)):
@@ -567,7 +567,7 @@ class PeriscopeWatch(Station):
         if now - self._ice_t >= ICE_EVERY_S:
             self._ice_t = now
             self._ice = tuple(IceBearing(b, None if e is None else e * self.rng.uniform(0.85, 1.15), rd)
-                              for b, e, rd in ice_view(world))
+                              for b, e, rd in ice_view(world, boat=self.own))
         self._observe_land(vis)
         self._observe_events(eye)
 
@@ -576,7 +576,7 @@ class PeriscopeWatch(Station):
         upp ser ett plask bara på några sjömil, en vattenpelare längre. Bäring och avstånd
         bedöms med förstoringen man mäter med."""
         now, m, g = self.now, self.measure, self.rng.gauss
-        for ev in visible_events(self.world, eye, self._looked):
+        for ev in visible_events(self.world, self.own, eye, self._looked):
             b = norm360(ev.bearing + g(0, m.bearing_sigma))
             r_sig = m.range_rel * ev.range_nm + m.range_abs
             r_meas = max(0.02, ev.range_nm + g(0, r_sig))
@@ -640,7 +640,7 @@ class PeriscopeWatch(Station):
         j, fresh = self._judgement(v.id)
         full, short = SIGHTED.get(v.kind, ("ytfartyg", "fartyg"))
         day = light.phase == "dag"
-        sil = light.silhouette(world.true_bearing(v))     # siluett, eller bara lanternor
+        sil = light.silhouette(world.true_bearing(v, boat=self.own))     # siluett, eller bara lanternor
         sea = world.env.sea_state
         part = visible_part(v.kind, r, eye, wave_height_m(sea)) if sil else "ljus"
         opt = self.measure
@@ -649,7 +649,7 @@ class PeriscopeWatch(Station):
         f = sea_sigma_f(sea)                              # grov sjö: sämre bedömning
         c_sig = min(c_sig * opt.aob_f * f, 60.0)
         known = sil and light.daylight                    # klassning god ur siluetten
-        bearing = norm360(world.true_bearing(v) + j.bearing * opt.bearing_sigma)
+        bearing = norm360(world.true_bearing(v, boat=self.own) + j.bearing * opt.bearing_sigma)
         rel, ab = opt.range_rel * f, opt.range_abs * f
         r_meas = max(0.05, r + j.range_rel * (rel * r + ab))
         r_sig = rel * r_meas + ab                         # vakthavande vet bara sitt mätta avstånd
@@ -712,7 +712,7 @@ class PeriscopeWatch(Station):
     def _aircraft(self, v, r: float) -> SightedObject:
         world = self.world
         j, _ = self._judgement(v.id)
-        bearing = norm360(world.true_bearing(v) + j.bearing * 2.0)
+        bearing = norm360(world.true_bearing(v, boat=self.own) + j.bearing * 2.0)
         r_meas = max(0.2, r * (1 + 0.2 * j.range_rel))
         low = v.altitude < 150
         if v.id not in self._called:
@@ -732,7 +732,7 @@ class PeriscopeWatch(Station):
         """Stationens ljus: bäring och avstånd, och läget till navigatören."""
         world = self.world
         j, fresh = self._judgement(v.id)
-        bearing = norm360(world.true_bearing(v) + j.bearing * 1.0)
+        bearing = norm360(world.true_bearing(v, boat=self.own) + j.bearing * 1.0)
         r_sig = 0.1 * r + 0.03
         r_meas = max(0.05, r + j.range_rel * r_sig)
         if fresh:

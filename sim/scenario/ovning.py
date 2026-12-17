@@ -77,7 +77,7 @@ def training_scenario(rng: random.Random) -> Scenario:
                         TRAINING_KEEP_RIGHT_NM)[0]
     own = OwnShip(ShipState(x=sx, y=sy, course=bearing_to(sx, sy, bx, by), speed=TRAINING_KN,
                             depth=0.0, max_depth=400))
-    world = World(own=own, env=env, rng=random.Random(rng.random()), size_nm=size,
+    world = World(boats=[own], env=env, rng=random.Random(rng.random()), size_nm=size,
                   patrol_end=3 * 3600)
 
     # trafiken i fjorden: ut håller österut, in västerut (styrbord om gångriktningen)
@@ -154,12 +154,12 @@ def training_short_scenario(rng: random.Random) -> Scenario:
     w = sc.world
     r2 = random.Random(rng.random())
     a = next(k for k in sc.known_positions if k[0] == TRAINING_AREA)
-    o = w.own.state
+    o = w.boats[0].state
     o.x, o.y = a[1] + r2.uniform(-0.4, 0.4), a[2] + r2.uniform(-0.4, 0.4)
     o.depth = o.ordered_depth = 17.0
     o.speed = o.ordered_speed = 4.0
     o.course = o.ordered_course = r2.uniform(0, 360)
-    w.own.sys.bridge = "shut"
+    w.boats[0].sys.bridge = "shut"
     sc.training = TRAINING_SHORT_STEPS
     sc.warmup = Warmup(TRAINING_SHORT_WARM_S, _training_watch_pilot)
     w.patrol_end = TRAINING_SHORT_WARM_S + TRAINING_SHORT_LIMIT_S

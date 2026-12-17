@@ -237,7 +237,7 @@ class FiringMixin:
                 self.say("torp.nuclear_confirm", {"tube": o.tube, "designation": o.designation,
                                                   "course": course}, alarm=True)
                 return False
-        torp = launch_torpedo(self.world, spec, course, detonate_at)
+        torp = launch_torpedo(self.world, spec, course, detonate_at, boat=self.own)
         if spec.nuclear:
             from ..council import NuclearCouncil
             if (c := self.game.station(NuclearCouncil)) is not None:

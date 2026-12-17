@@ -26,7 +26,7 @@ class _Toward:
 
 def _world(sb, own_xy=(1.0, 1.0), size=14.0):
     own = OwnShip(ShipState(x=own_xy[0], y=own_xy[1], course=0, speed=0, depth=100, max_depth=400))
-    return World(own=own, env=Environment(current_kn=0.0, seabed=sb), rng=random.Random(1),
+    return World(boats=[own], env=Environment(current_kn=0.0, seabed=sb), rng=random.Random(1),
                  size_nm=size)
 
 

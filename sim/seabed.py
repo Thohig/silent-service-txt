@@ -675,7 +675,7 @@ def shallow_reverb(world: World, x: float, y: float) -> float:
 def bottom_clutter(world: World, vessel) -> float:
     """Ekot från en ubåt som ligger på eller strax över botten drunknar i bottenekot (dB)."""
     seabed = world.env.seabed
-    if seabed is None or vessel is not world.own:
+    if seabed is None or not any(vessel is b for b in world.boats):
         return 0.0
     st = vessel.state
     wreck = WRECK_CLUTTER_DB if wreck_near(seabed, st.x, st.y, WRECK_CLUTTER_NM) is not None else 0.0
@@ -686,9 +686,9 @@ def bottom_clutter(world: World, vessel) -> float:
     return 0.0
 
 
-def bottom_contact(world: World, prev: tuple[float, float, float]) -> None:
+def bottom_contact(world: World, own, prev: tuple[float, float, float]) -> None:
+    """Båten `own` (en av `World.boats`) mot botten efter förflyttningen."""
     seabed = world.env.seabed
-    own = world.own
     if seabed is None or own.sunk:
         return
     st, sys = own.state, own.sys

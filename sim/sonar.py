@@ -9,6 +9,8 @@ radar och aktiv sonar kan knyta sina observationer till samma kontakt.
 """
 from __future__ import annotations
 
+from typing import Any
+
 import math
 import random
 from dataclasses import dataclass, field
@@ -184,15 +186,20 @@ class SonarStation:
     _incoming_count: int = 0
     background: float = 0.0       # senast hörda bakgrundsbrus, dB
     under_ice: bool = False       # bruset kommer från isen
+    boat: Any = None              # båten vi lyssnar från (`OwnShip`); None: världens första (tester)
+
+    def me(self, world: World):
+        """Båten sonaren sitter i."""
+        return world._boat(self.boat)
 
     def threshold(self, world: World) -> float:
         """Operatörens tröskel, sämre om sonaren är skadad."""
-        return self.operator.detection_threshold() + (1.0 - world.own.sys.health["sonar"]) * 15.0
+        return self.operator.detection_threshold() + (1.0 - self.me(world).sys.health["sonar"]) * 15.0
 
     def signal_excess(self, world: World, v: Vessel, t: _Tracking) -> float:
         """SE inkl. operatörens tröskel, döda sektorn och långsam fluktuation."""
-        return world.raw_signal_excess(v) - self.threshold(world) + t.fluct \
-            - baffle_loss(world, v.state.x, v.state.y)
+        return world.raw_signal_excess(v, boat=self.me(world)) - self.threshold(world) + t.fluct \
+            - baffle_loss(world, v.state.x, v.state.y, self.me(world))
 
     def bearing_sigma(self, se: float) -> float:
         return self.operator.bearing_sigma() * (1.0 + 1.5 / (1.0 + max(se, 0.0)))
@@ -212,7 +219,7 @@ class SonarStation:
     def update(self, world: World, own_xy: tuple[float, float]) -> list[SonarEvent]:
         events: list[SonarEvent] = []
         # Bakgrundsbruset operatören hör i lurarna (havet eller isen).
-        self.background = world.background_at_own()
+        self.background = world.background_at_own(boat=self.me(world))
         self.under_ice = world.env.ice is not None
         for v in world.contacts:
             if v.side == "own":
@@ -277,9 +284,9 @@ class SonarStation:
         sig = self.bearing_sigma(se) if sigma is None else sigma
         return BearingObs(
             t=world.time,
-            bearing=norm360(world.true_bearing(v) + self.rng.gauss(0.0, sig)),
+            bearing=norm360(world.true_bearing(v, boat=self.me(world)) + self.rng.gauss(0.0, sig)),
             sigma=sig, own_x=own_xy[0], own_y=own_xy[1],
-            own_course=world.own.state.course, se=se, designation=designation, source=source)
+            own_course=self.me(world).state.course, se=se, designation=designation, source=source)
 
     def _own_torpedo(self, world: World, v: Vessel) -> list[SonarEvent]:
         """Följ en egen torped: bäring, sväng, tappad och tystnad."""
@@ -300,7 +307,7 @@ class SonarStation:
                     return [OwnTorpedo(tr.no, "silent", tr.last_bearing)]
             return []
         out: list[SonarEvent] = []
-        se = world.raw_signal_excess(v) - self.threshold(world)
+        se = world.raw_signal_excess(v, boat=self.me(world)) - self.threshold(world)
         if se > 0:
             tr.silent_for = 0
             tr.held = True
@@ -319,11 +326,10 @@ class SonarStation:
                 out.append(OwnTorpedo(tr.no, "lost", tr.last_bearing))
         return out
 
-    @staticmethod
-    def _received(world: World, v: Vessel) -> float:
+    def _received(self, world: World, v: Vessel) -> float:
         """Nivån torpedljudet når hydrofonerna med (operatören läser den ur förstärkningen,
         oberoende av vårt eget brus)."""
-        return v.radiated_level(world.env) - world.tl_to_own(v.state.x, v.state.y, v.depth)
+        return v.radiated_level(world.env) - world.tl_to_own(v.state.x, v.state.y, v.depth, boat=self.me(world))
 
     def _enemy_torpedo(self, world: World, v: Vessel) -> list[SonarEvent]:
         """En fientlig torped: hörs genast (inget att klassa), bäring tätt, tappad när den tystnat."""
@@ -333,8 +339,8 @@ class SonarStation:
         if tr.ended:
             return []
         out: list[SonarEvent] = []
-        se = -1.0 if getattr(v, "done", False) else world.raw_signal_excess(v) - self.threshold(world) \
-            - baffle_loss(world, v.state.x, v.state.y)
+        se = -1.0 if getattr(v, "done", False) else world.raw_signal_excess(v, boat=self.me(world)) - self.threshold(world) \
+            - baffle_loss(world, v.state.x, v.state.y, self.me(world))
         if se > 0:
             tr.silent_for = 0
             if not tr.held:
@@ -363,14 +369,15 @@ class SonarStation:
 
     def _transients(self, world: World, own_xy) -> list[SonarEvent]:
         out: list[SonarEvent] = []
-        noise = acoustics.power_sum(world.background_at_own(), world.own.self_noise())
+        me = self.me(world)
+        noise = acoustics.power_sum(world.background_at_own(boat=me), me.self_noise())
         dt = self.threshold(world)
-        o = world.own.state
+        o = me.state
         for tr in world.transients:
-            if tr.source_id == world.own.id:
+            if tr.source_id == me.id:
                 continue
-            rl = tr.level - world.tl_to_own(tr.x, tr.y, tr.depth)
-            se = rl - noise - dt - baffle_loss(world, tr.x, tr.y)
+            rl = tr.level - world.tl_to_own(tr.x, tr.y, tr.depth, boat=me)
+            se = rl - noise - dt - baffle_loss(world, tr.x, tr.y, me)
             if se <= 0:
                 continue
             true_b = bearing_to(o.x, o.y, tr.x, tr.y)
@@ -395,19 +402,20 @@ class SonarStation:
         return out
 
     def _noisy_bearing(self, world: World, v: Vessel, se: float) -> float:
-        return norm360(world.true_bearing(v) + self.rng.gauss(0.0, self.bearing_sigma(se)))
+        return norm360(world.true_bearing(v, boat=self.me(world)) + self.rng.gauss(0.0, self.bearing_sigma(se)))
 
     def held_designations(self) -> list[str]:
         return [t.designation for t in self._tracks.values() if t.held and t.designation]
 
 
-def baffle_loss(world: World, x: float, y: float) -> float:
+def baffle_loss(world: World, x: float, y: float, boat=None) -> float:
     """Hur mycket sämre sonar hör en källa i (x, y) för att den ligger i döda sektorn akterut (dB).
     Noll utanför sektorn och när båten inte har någon (`OwnShip.baffle_deg` 0)."""
-    half = world.own.baffle_deg
+    b = world._boat(boat)
+    half = b.baffle_deg
     if half <= 0:
         return 0.0
-    o = world.own.state
+    o = b.state
     off_stern = abs(angle_diff(bearing_to(o.x, o.y, x, y), norm360(o.course + 180.0)))
     if off_stern >= half + BAFFLE_EDGE_DEG:
         return 0.0

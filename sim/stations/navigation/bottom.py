@@ -445,7 +445,7 @@ class BottomMixin:
         """Ekolodet: en sensor. Lodar botten rakt under oss (hörs) och loggar lodningen."""
         world, s = self.world, self.ship
         world.emit(Transient("echosounder", s.x, s.y, s.depth,
-                             acoustics.ECHO_SOUNDER_LEVEL, world.own.id, self.now))
+                             acoustics.ECHO_SOUNDER_LEVEL, self.own.id, self.now))
         bottom = world.env.bottom_at(s.x, s.y)
         under = round(bottom - s.depth + self.rng.gauss(0, 2 + bottom * 0.005), -1)
         self.bottom_soundings.append(BottomSounding(self.now, s.depth + under,

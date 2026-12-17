@@ -136,6 +136,11 @@ class Theatre:
     _hunter_n: int = 0
 
     # ------------------------------------------------------------------ uppgifterna
+    @staticmethod
+    def boat(world: World):
+        """Båten staben skickar uppgifterna till: krigspatrullen har en (flera båtar: `docs/VARLDEN.md`)."""
+        return world.boats[0]
+
     @property
     def current(self) -> Task | None:
         return next((t for t in self.tasks if t.result is None), None)
@@ -144,7 +149,7 @@ class Theatre:
         """Lägg ut en uppgift nu (sanning) och ställ dess telegram i kö."""
         n = len(self.tasks) + 1
         name = f"{TASK_NAME[kind]} {n}"
-        o = world.own.state
+        o = self.boat(world).state
         rng = random.Random(self.rng.random())
         if kind == "foto":
             task = self._anchorage(world, n, name, rng, o.x, o.y)
@@ -225,7 +230,7 @@ class Theatre:
         sig = SIGMA_NM[task.kind]
         mx = sum(v.state.x for v in alive) / len(alive) + rng.gauss(0, sig)
         my = sum(v.state.y for v in alive) / len(alive) + rng.gauss(0, sig)
-        o = world.own.state
+        o = self.boat(world).state
         dist, where = distance(o.x, o.y, mx, my), _compass(bearing_to(o.x, o.y, mx, my))
         head = f"FRÅN HUVUDSTABEN. UPPGIFT {task.n}. "
         at = f"KL {self._clock(world.time)} CIRKA {round(dist)} SJÖMIL {where} OM ER"
@@ -310,15 +315,15 @@ class Theatre:
         fired = world.mission.get("torpedoes_fired", 0)
         return (done >= self.tdef.max_tasks
                 or self.tdef.torpedoes - fired <= TORPEDO_RESERVE
-                or world.own.sys.hull < HULL_RECALL
+                or self.boat(world).sys.hull < HULL_RECALL
                 or world.time >= self.tdef.recall_after_s)
 
     def _judge(self, world: World, task: Task) -> None:
         now = world.time
-        o = world.own.state
+        o = self.boat(world).state
         sunk = [v for v in task.targets if v.sunk]
         alive = [v for v in task.targets if not v.sunk]
-        hunted = any(world._hunting_us(ai) for ai in task.ais if isinstance(ai, DestroyerAI))
+        hunted = any(world._hunting_us(ai, boat=self.boat(world)) for ai in task.ais if isinstance(ai, DestroyerAI))
         if task.kind == "spaning" and task.told_t is not None:
             ids = {v.id for v in task.vessels}      # styrkan med sin eskort
             if any(c.get("id") in ids for r in world.mission.get("report_truth", [])
@@ -369,19 +374,19 @@ class Theatre:
 
     def _cleanup(self, world: World) -> None:
         """Avgjorda uppgifter långt bort och jaktgrupper som gått hem tas bort ur världen."""
-        o = world.own.state
+        o = self.boat(world).state
         for t in self.tasks:
             if t.result is None or t.removed:
                 continue
             if any(not v.sunk and distance(o.x, o.y, v.state.x, v.state.y) < REMOVE_NM
-                   for v in t.vessels) or any(world._hunting_us(ai) for ai in t.ais
+                   for v in t.vessels) or any(world._hunting_us(ai, boat=self.boat(world)) for ai in t.ais
                                               if isinstance(ai, DestroyerAI)):
                 continue
             t.removed = True
             self._remove(world, t.vessels, t.ais, t.spawners)
         for g in list(self.hunters):
             if not g.leaving and world.time >= g.until and \
-                    not any(world._hunting_us(ai) for ai in g.ais):
+                    not any(world._hunting_us(ai, boat=self.boat(world)) for ai in g.ais):
                 g.leaving = True
                 far = self.area + 30.0
                 for ai in g.ais:
@@ -408,7 +413,7 @@ class Theatre:
     def _hunt_consequences(self, world: World) -> None:
         now = world.time
         for em in world.emissions:
-            if em.kind != "hf" or em.source_id != world.own.id or (em.t, em.x) in self._seen_hf:
+            if em.kind != "hf" or em.source_id != self.boat(world).id or (em.t, em.x) in self._seen_hf:
                 continue
             self._seen_hf.add((em.t, em.x))
             if self.rng.random() >= df_probability(em.duration):

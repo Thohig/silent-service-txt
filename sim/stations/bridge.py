@@ -237,11 +237,11 @@ class BridgeWatch(Station):
                 continue
             if v.side == "own" or v.sunk or getattr(v, "gone", False):
                 continue
-            r = world.true_range(v)
-            if r <= vis and not world.in_sight(v.state.x, v.state.y):
+            r = world.true_range(v, boat=self.own)
+            if r <= vis and not world.in_sight(v.state.x, v.state.y, boat=self.own):
                 continue                        # bakom land
             lit = lit_at_night(v, r, day, world.env.fog_vis())         # fiskelamporna på natten
-            if v.is_ship and v.depth < 10 and (r <= vis or lit) and (r <= vis or world.in_sight(v.state.x, v.state.y)):
+            if v.is_ship and v.depth < 10 and (r <= vis or lit) and (r <= vis or world.in_sight(v.state.x, v.state.y, boat=self.own)):
                 if not detectable(v.kind, r, EYE_BRIDGE_M, BINOC_POWER,
                                   wave_height_m(world.env.sea_state)):
                     continue                    # under horisonten eller för litet i kikaren
@@ -252,7 +252,7 @@ class BridgeWatch(Station):
                 objects.append(self._station(v, r))
         for sp in world.spawners:
             if hasattr(sp, "periscope_view"):
-                for type_, d in sp.periscope_view(world, self.rng):
+                for type_, d in sp.periscope_view(world, self.rng, boat=self.own):
                     if obj := _view_object(type_, d):
                         objects.append(obj)
         self._events = [(until, o) for until, o in self._events if until >= now]
@@ -298,7 +298,7 @@ class BridgeWatch(Station):
         """Plask, vattenpelare och träffar (`lookout.visible_events`). Sant om något nytt syntes."""
         now = self.now
         new = False
-        for ev in visible_events(self.world, EYE_BRIDGE_M):
+        for ev in visible_events(self.world, self.own, EYE_BRIDGE_M):
             b, r_meas = self._seen_at(ev.x, ev.y, None)
             label = {"splash": "plask", "column": "vattenpelare", "hit": "explosion"}[ev.kind]
             detail = "kärnladdning" if ev.nuclear else ("övning" if ev.practice else "")
@@ -319,7 +319,7 @@ class BridgeWatch(Station):
         """Spåret efter en ångtorped (inte den eldrivna) på nära håll i dagsljus."""
         if t.spec.key == "SET-53" or getattr(t, "done", False):
             return None
-        r = self.world.true_range(t)
+        r = self.world.true_range(t, boat=self.own)
         if r > WAKE_NM:
             return None
         b, r_meas = self._seen_at(t.state.x, t.state.y, t.id)
@@ -328,7 +328,7 @@ class BridgeWatch(Station):
                              aob=angle_on_bow(b, course), course=course, seen_t=self.now)
 
     def _ice(self) -> tuple[IceBearing, ...]:
-        view = ice_view(self.world)
+        view = ice_view(self.world, boat=self.own)
         t, f = self._ice_f
         if self.now - t >= JUDGE_EVERY_S or len(f) != len(view):
             f = [self.rng.uniform(0.85, 1.15) for _ in view]
@@ -342,7 +342,7 @@ class BridgeWatch(Station):
         j, fresh = self._judgement(v.id)
         full, short = SIGHTED.get(v.kind, ("ytfartyg", "fartyg"))
         day = light.phase == "dag"
-        sil = light.silhouette(world.true_bearing(v))     # siluett, eller bara lanternor
+        sil = light.silhouette(world.true_bearing(v, boat=self.own))     # siluett, eller bara lanternor
         sea = world.env.sea_state
         part = visible_part(v.kind, r, EYE_BRIDGE_M, wave_height_m(sea)) if sil else "ljus"
         c_sig = AOB_SIGMA[part] if day or not sil else min(AOB_SIGMA["mastoppar"],
@@ -350,7 +350,7 @@ class BridgeWatch(Station):
         f = sea_sigma_f(sea)                              # grov sjö: sämre bedömning
         c_sig = min(c_sig * f, 60.0)
         known = sil and light.daylight                    # klassning god ur siluetten
-        bearing = norm360(world.true_bearing(v) + j.bearing * BEARING_SIGMA)
+        bearing = norm360(world.true_bearing(v, boat=self.own) + j.bearing * BEARING_SIGMA)
         rel, ab = BINOC_RANGE_REL * f, BINOC_RANGE_ABS * f
         r_meas = max(0.05, r * (1 + j.range_rel * rel) + j.range_abs * ab)
         r_sig = rel * r_meas + ab                         # utkiken vet bara sitt mätta avstånd
@@ -398,7 +398,7 @@ class BridgeWatch(Station):
     def _aircraft(self, v, r: float) -> SightedObject:
         world = self.world
         j, _ = self._judgement(v.id)
-        bearing = norm360(world.true_bearing(v) + j.bearing * 2.0)
+        bearing = norm360(world.true_bearing(v, boat=self.own) + j.bearing * 2.0)
         r_meas = max(0.2, r * (1 + 0.2 * j.range_rel))
         low = v.altitude < 150
         if self._call_out(v.id):
@@ -414,7 +414,7 @@ class BridgeWatch(Station):
     def _station(self, v, r: float) -> SightedObject:
         world = self.world
         j, fresh = self._judgement(v.id)
-        bearing = norm360(world.true_bearing(v) + j.bearing * BEARING_SIGMA)
+        bearing = norm360(world.true_bearing(v, boat=self.own) + j.bearing * BEARING_SIGMA)
         r_sig = 0.1 * r + 0.03
         r_meas = max(0.05, r + j.range_rel * r_sig)
         if fresh:

@@ -24,7 +24,7 @@ def _flat(thickness: float, draft: float | None = None) -> IceField:
 def _world(ice: IceField, depth=60.0, speed=0.0, course=0.0) -> World:
     own = OwnShip(ShipState(x=2.0, y=2.0, course=course, speed=speed, depth=depth, max_depth=400))
     env = Environment(profile=ArcticProfile(), ice=ice, current_kn=0.0)
-    return World(own=own, env=env, rng=random.Random(1))
+    return World(boats=[own], env=env, rng=random.Random(1))
 
 
 def _run(w, n):

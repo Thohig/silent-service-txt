@@ -220,7 +220,7 @@ def test_ice_collision_astern_hits_propeller():
     ice_mod.clearance = lambda *a, **k: next(calls)
     g.world.env.ice = object()
     try:
-        ice_contact(g.world, (st.x, st.y, st.depth, st.course))
+        ice_contact(g.world, g.world.own, (st.x, st.y, st.depth, st.course))
     finally:
         ice_mod.clearance = orig
         g.world.env.ice = None

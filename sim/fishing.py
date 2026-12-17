@@ -60,7 +60,8 @@ class Trawler(FishingAI):
 
     def _fouls(self, world: World) -> bool:
         """Går vår ubåt genom vajern eller trålen? (vajern rak från aktern ned till trålen)"""
-        own, s = world.own, self.vessel.state
+        s = self.vessel.state
+        own = world.nearest_boat(s.x, s.y)
         o = own.state
         tx, ty, td = self.trawl(world)
         dx, dy = tx - s.x, ty - s.y
@@ -79,8 +80,8 @@ class Trawler(FishingAI):
     def step(self, world: World) -> None:
         if self.vessel.sunk:
             return
-        own = world.own
         s = self.vessel.state
+        own = world.nearest_boat(s.x, s.y)
         if self.snagged_t is not None:
             # fast: fiskebåten bromsas, vi drar den; fart framåt sliter till slut vajern
             s.order_speed(0.0)

@@ -23,7 +23,7 @@ def _sub_world(range_nm, own_speed, seed):
     station = DriftStation("ST", 10, 18)
     us = EnemySub("SSN1", ShipState(x=10 + range_nm, y=10, course=0, speed=4, depth=150,
                                     max_speed=25, accel=0.05, turn_rate=1.5))
-    w = World(own=own, contacts=[station, us], env=env, rng=random.Random(seed))
+    w = World(boats=[own], contacts=[station, us], env=env, rng=random.Random(seed))
     ai = SubmarineAI(us, random.Random(seed), station)
     ai.state = "patrol"
     w.ais.append(ai)

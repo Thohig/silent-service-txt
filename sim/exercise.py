@@ -83,24 +83,24 @@ UK_RANGE_NM = 5.0           # undervattenstelefonen når så här långt
 REPORT_POS_SIGMA_NM = 0.1   # partnerns egen navigering
 
 
-def partner_report(world: World, rng: random.Random, vid: str = "SKR1") -> dict | None:
+def partner_report(world: World, rng: random.Random, vid: str = "SKR1", boat=None) -> dict | None:
     """Undervattenstelefonen (en sensor): partnern meddelar kurs, fart och läge enligt sin
     egen navigering. None om den är utom räckhåll, sänkt eller inte finns."""
     v = next((c for c in world.contacts if c.id == vid and not c.sunk), None)
-    if v is None or world.true_range(v) > UK_RANGE_NM:
+    if v is None or world.true_range(v, boat=boat) > UK_RANGE_NM:
         return None
     s = v.state
     return {"course": round(s.course / 5) * 5 % 360, "speed": round(s.speed),
             "x": s.x + rng.gauss(0, REPORT_POS_SIGMA_NM), "y": s.y + rng.gauss(0, REPORT_POS_SIGMA_NM)}
 
 
-def torpedo_report(world: World, vid: str = "SKR1") -> dict | None:
+def torpedo_report(world: World, vid: str = "SKR1", boat=None) -> dict | None:
     """Undervattenstelefonen: partnerns utkik om senaste övningstorpeden.
     hit = passerade under skrovet; miss_m = närmaste passage i meter. None om ingen
     övningstorped avfyrats eller partnern är utom räckhåll."""
     from .weapons import Torpedo
     v = next((c for c in world.contacts if c.id == vid and not c.sunk), None)
-    if v is None or world.true_range(v) > UK_RANGE_NM:
+    if v is None or world.true_range(v, boat=boat) > UK_RANGE_NM:
         return None
     runs = [c for c in world.contacts if isinstance(c, Torpedo) and c.spec.exercise]
     if not runs:

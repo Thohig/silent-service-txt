@@ -14,7 +14,7 @@ from sim.world import World
 def _world(dd_x, dd_y, own_speed=4):
     own = OwnShip(ShipState(x=10, y=10, course=0, speed=own_speed, depth=40))
     dd = Vessel("DD1", "destroyer", ShipState(x=dd_x, y=dd_y, course=90, speed=15))
-    return World(own=own, contacts=[dd])
+    return World(boats=[own], contacts=[dd])
 
 
 def _run(world, station, seconds):

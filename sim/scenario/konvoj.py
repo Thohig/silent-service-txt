@@ -59,7 +59,7 @@ def convoy_scenario(rng: random.Random, run_in_nm: tuple[float, float] = (16.0, 
                       weather=Weather(4, 6, trend=((0, 5),)))
     ox, oy = size / 2, rng.uniform(5.0, 8.0)
     own = OwnShip(ShipState(x=ox, y=oy, course=0, speed=4, depth=60, max_depth=400))
-    world = World(own=own, env=env, rng=random.Random(rng.random()), size_nm=size,
+    world = World(boats=[own], env=env, rng=random.Random(rng.random()), size_nm=size,
                   patrol_end=4 * 3600)
     # konvojen kommer från nordnordost; dess väg passerar oss på 1,5–5 nm
     base = rng.uniform(190.0, 230.0)
@@ -120,7 +120,7 @@ def _convoy_watch_pilot(game: Any, t: int) -> None:
     if t == 0:
         game.command("periskopdjup, fart 3")
     elif t % CONVOY_SHORT_LOOK_S == CONVOY_SHORT_LOOK_S // 2 \
-            and game.world.own.state.depth <= 18:
+            and game.boat.state.depth <= 18:
         game.command("periskop")
 
 
@@ -189,7 +189,7 @@ class _CounterattackWatch:
             game.world.patrol_end = game.now + COUNTER_LIMIT_S
             self._no_salvo(game)
             return True
-        own = game.world.own.state
+        own = game.boat.state
         torp = game.station(TorpedoRoom)
         if t % COUNTER_LOOK_S == 0 and own.depth <= 18:
             # en kort titt mot närmaste stora fartyg (mäts i hög förstoring), annars ett svep
@@ -247,10 +247,10 @@ class _CounterattackWatch:
         dagsljuset och följer dem tillbaka mot avfyringsplatsen."""
         from ..convoy import EscortAI
         escorts = [a for a in world.ais if isinstance(a, EscortAI) and not a.vessel.sunk]
-        if not escorts or any(world._hunting_us(a) for a in escorts):
+        if not escorts or any(world._hunting_us(a, boat=world.boats[0]) for a in escorts):
             return
-        ai = min(escorts, key=lambda a: world.true_range(a.vessel))
-        o = world.own.state
+        ai = min(escorts, key=lambda a: world.true_range(a.vessel, boat=world.boats[0]))
+        o = world.boats[0].state
         ai.start_hunt(o.x + ai.rng.gauss(0, COUNTER_WAKE_SIGMA_NM),
                       o.y + ai.rng.gauss(0, COUNTER_WAKE_SIGMA_NM), 30.0,
                       COUNTER_WAKE_SIGMA_NM, t=world.time, contact=True)

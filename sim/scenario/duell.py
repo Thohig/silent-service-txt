@@ -99,7 +99,7 @@ def duel_scenario(rng: random.Random, short: bool = False, torpedo: bool = False
                                     speed=10 if short else 6,
                                     depth=150, turn_rate=1.5, accel=0.05, max_speed=US_MAX_KN,
                                     max_depth=300), base=US_BASE_DB)
-    world = World(own=own, contacts=[island, us], env=env, rng=random.Random(rng.random()),
+    world = World(boats=[own], contacts=[island, us], env=env, rng=random.Random(rng.random()),
                   size_nm=size, patrol_end=DUEL_LIMIT_S)
     ai = SubmarineAI(us, random.Random(rng.random()), island)
     ai.roe = "attack"

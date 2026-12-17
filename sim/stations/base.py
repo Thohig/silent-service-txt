@@ -197,13 +197,13 @@ class Station:
     @property
     def own(self) -> OwnShip:
         """Egen ubåt: egna instrument och reglage."""
-        return self.game.world.own
+        return self.game.boat
 
     @property
     def masts_free(self) -> bool:
         """Kan masterna komma upp (ingen is ovanför)? Hydrauliken känner det själv."""
         from ..ice import masts_clear
-        return masts_clear(self.game.world)
+        return masts_clear(self.game.world, self.own)
 
     @property
     def area_nm(self) -> float:

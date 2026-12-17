@@ -518,7 +518,7 @@ class OwnShip(Vessel):
             s.smoke = min(1.0, s.smoke + SMOLDER_PER_H / 3600 * dt)
         if s.ventilating:
             from .ice import masts_clear
-            if st.depth > PERISCOPE_DEPTH + 1 or not masts_clear(world):
+            if st.depth > PERISCOPE_DEPTH + 1 or not masts_clear(world, self):
                 s.ventilating = False
                 self.alert("vent.stopped", smoke=s.smoke)
             else:

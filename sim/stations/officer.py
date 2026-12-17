@@ -685,8 +685,8 @@ class OfficerStation(Station):
         world, rng = self.world, self.rng
         sonar = self._sonar().sensor
         desig = sonar.designate(v.id)
-        bearing = norm360(world.true_bearing(v) + rng.gauss(0, bearing_sigma))
-        r = world.true_range(v)
+        bearing = norm360(world.true_bearing(v, boat=self.own) + rng.gauss(0, bearing_sigma))
+        r = world.true_range(v, boat=self.own)
         r_meas = max(0.05, r + rng.gauss(0, range_sigma))
         course = c_sig = speed = s_sig = None
         if velocity is not None:
@@ -731,14 +731,14 @@ class OfficerStation(Station):
         if not targets:
             self.say("off.photo.nothing", {"day": world.env.daylight(self.now)})
             return
-        r = min(world.true_range(v) for v in targets)
+        r = min(world.true_range(v, boat=self.own) for v in targets)
         q = self._photo_quality(r)
         if q is None:
             fog = world.env.fog_vis() is not None and r > world.env.visibility_nm(self.now)
             self.say("off.photo.nothing", {"day": world.env.daylight(self.now), "far": True,
                                            "fog": fog})
             return
-        n = sum(1 for v in targets if world.true_range(v) <= r + 1.0)
+        n = sum(1 for v in targets if world.true_range(v, boat=self.own) <= r + 1.0)
         world.mission["best_photo"] = max(world.mission.get("best_photo", -1), int(q))
         world.mission.setdefault("photos", []).append((self.now, int(q)))
         self.game.bus.publish(PhotoTaken(self.now, q, "ankarplatsen"))
@@ -776,7 +776,7 @@ class OfficerStation(Station):
         targets = self._photo_targets()
         if not targets:
             return
-        r = min(world.true_range(v) for v in targets)
+        r = min(world.true_range(v, boat=self.own) for v in targets)
         q = self._photo_quality(r)
         best = self.game.knowledge.best_photo
         if q is None or (best is not None and q <= best):
@@ -791,7 +791,7 @@ class OfficerStation(Station):
         for v in world.contacts:
             if v.kind != "aircraft" or v.gone or getattr(v, "helo", False):   # helikoptern har ingen radar
                 continue
-            r = world.true_range(v)
+            r = world.true_range(v, boat=self.own)
             if r > AIR_ESM_NM:
                 continue
             strength = ("mycket stark" if r < 4 else "stark" if r < 10
@@ -802,7 +802,7 @@ class OfficerStation(Station):
             close = strength in AIR_CLOSE
             if prev is None or prev[0] != strength or self.now - prev[1] > 600:
                 self._esm_last[v.id] = (strength, self.now)
-                b = norm360(world.true_bearing(v) + rng.gauss(0, 3))
+                b = norm360(world.true_bearing(v, boat=self.own) + rng.gauss(0, 3))
                 self.say("off.esm.air", {"bearing": b, "strength": strength}, kind="contact",
                          alarm=close)
             if close:
@@ -853,12 +853,12 @@ class OfficerStation(Station):
 
         if self.radar_done_t is not None and self.now >= self.radar_done_t:
             self.radar_done_t = None
-            hits = [v for v in self._surface_ships() if world.true_range(v) <= RADAR_RANGE_NM]
+            hits = [v for v in self._surface_ships() if world.true_range(v, boat=self.own) <= RADAR_RANGE_NM]
             if not hits:
                 self.say("off.radar.none")
             calls = SweepCalls(self, "radar")    # många ekon: en rad och en tabell
             for v in hits:
-                r = world.true_range(v)
+                r = world.true_range(v, boat=self.own)
                 d = self._observe(v, 1.0, 0.01 * r + 0.01, "radar", "ytfartyg (radar)")
                 calls.add("off.radar.contact", d, kind="contact", quality=Quality.SAKER)
             calls.flush(force=True)
@@ -873,12 +873,12 @@ class OfficerStation(Station):
             for v in self._surface_ships():
                 if not v.has_radar:
                     continue
-                r = world.true_range(v)
+                r = world.true_range(v, boat=self.own)
                 if r > 30:
                     continue
                 strength = ("mycket stark" if r < 4 else "stark" if r < 8
                             else "medel" if r < 15 else "svag")
-                true_b = world.true_bearing(v)
+                true_b = world.true_bearing(v, boat=self.own)
                 self._esm_last[v.id] = (strength, self.now)
                 prev = self._esm_said.get(v.id)
                 if prev is not None and prev[0] == strength and self.now - prev[1] <= ESM_REPEAT_S \

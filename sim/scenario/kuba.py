@@ -72,7 +72,7 @@ def default_scenario(rng: random.Random) -> Scenario:
                           course=100 + rng.uniform(-10, 10), speed=15 + rng.uniform(-2, 2),
                           turn_rate=2.0, accel=0.3, max_speed=32),
                 side="enemy", has_radar=True)
-    world = World(own=own, contacts=[dd], env=env, rng=random.Random(rng.random()),
+    world = World(boats=[own], contacts=[dd], env=env, rng=random.Random(rng.random()),
                   patrol_end=int(3.5 * 3600))
     world.ais.append(DestroyerAI(dd, random.Random(rng.random()), area=world.size_nm))
     traffic = TrafficGenerator(KUBA_TRAFFIC, random.Random(rng.random()))
@@ -123,7 +123,7 @@ def _kuba_watch_pilot(game: Any, t: int) -> None:
     if t == 0:
         game.command("smygmotor, fart 3")
     elif t == KUBA_SHORT_TURN_S:
-        game.command(f"kurs {int(game.world.own.state.course + 70) % 360:03d}")
+        game.command(f"kurs {int(game.boat.state.course + 70) % 360:03d}")
 
 
 def kuba_short_scenario(rng: random.Random) -> Scenario:
@@ -133,7 +133,7 @@ def kuba_short_scenario(rng: random.Random) -> Scenario:
     sc = default_scenario(rng)
     w = sc.world
     r2 = random.Random(rng.random())
-    o = w.own.state
+    o = w.boats[0].state
     dd = next(v for v in w.contacts if v.id == "DD1")
     b, r = r2.uniform(0, 360), r2.uniform(*KUBA_SHORT_DD_NM)
     dd.state.x = o.x + r * math.sin(math.radians(b))

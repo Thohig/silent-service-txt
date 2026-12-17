@@ -234,9 +234,9 @@ def ceiling(ice: IceField, x: float, y: float, course: float) -> float:
     return max((top + draft for top, draft in _iced_points(ice, x, y, course)), default=0.0)
 
 
-def ice_contact(world: World, prev: tuple[float, float, float], dt: int = 1) -> None:
+def ice_contact(world: World, own, prev: tuple[float, float, float], dt: int = 1) -> None:
+    """Båten `own` (en av `World.boats`) mot isen efter förflyttningen."""
     ice = world.env.ice
-    own = world.own
     if ice is None or own.sunk:
         return
     st, sys = own.state, own.sys
@@ -310,12 +310,12 @@ def ice_contact(world: World, prev: tuple[float, float, float], dt: int = 1) -> 
     st.ordered_depth = st.depth + BUMP_BACKOFF_M
 
 
-def masts_clear(world: World) -> bool:
-    """Kan periskop, antenn och radar komma upp i fria luften här?"""
+def masts_clear(world: World, boat=None) -> bool:
+    """Kan periskop, antenn och radar komma upp i fria luften där båten är?"""
     ice = world.env.ice
     if ice is None:
         return True
-    s = world.own.state
+    s = world._boat(boat).state
     return ice.is_open(s.x, s.y)
 
 
@@ -324,7 +324,7 @@ ICE_LOOK_NM = 0.6           # längre bort smälter isen ihop med horisonten (m�
 RIDGE_DRAFT_M = 15.0        # en köl så djup har en vall som syns över isen
 
 
-def ice_view(world: World) -> list[tuple[float, float | None, bool]]:
+def ice_view(world: World, boat=None) -> list[tuple[float, float | None, bool]]:
     """Periskopets bild av isen runt öppningen (en sensor, som masts_clear).
 
     En post per riktning: (bäring, avstånd till iskanten i nm eller None om öppet
@@ -333,7 +333,7 @@ def ice_view(world: World) -> list[tuple[float, float | None, bool]]:
     ice = world.env.ice
     if ice is None:
         return []
-    s = world.own.state
+    s = world._boat(boat).state
     out = []
     for k in range(ICE_LOOK_DIRS):
         b = k * 360.0 / ICE_LOOK_DIRS
@@ -373,7 +373,7 @@ class IceSource(Vessel):
 
 def _active_spot(world: World, rmin: float, rmax: float, tries: int = 6) -> tuple[float, float]:
     """En plats rmin–rmax nm från ubåten, helst i en aktiv skruvzon."""
-    ice, rng, o = world.env.ice, world.rng, world.own.state
+    ice, rng, o = world.env.ice, world.rng, world.some_boat().state
     best, best_a = (o.x, o.y), -1.0
     for _ in range(tries):
         b = math.radians(rng.uniform(0, 360))

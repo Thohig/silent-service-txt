@@ -138,7 +138,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
                     self.say("torp.refused", {"reason": "skenmålen är slut"})
                     return
                 self.decoys -= 1
-                launch_decoy(self.world)
+                launch_decoy(self.world, boat=self.own)
                 self.game.bus.publish(OwnSoundMade(self.now, "decoy"))
                 self.say("torp.decoy", {"left": self.decoys}, kind="ack")
 

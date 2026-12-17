@@ -59,7 +59,7 @@ US_MAX_KN = 18
 def _tail_watch_pilot(game: Any, t: int) -> None:
     """Vakten: rakt mot patrullområdet på turbinen, under skiktet."""
     if t == 0:
-        st = game.world.own.state
+        st = game.boat.state
         game.command(f"kurs {round(st.course) % 360:03d}, fart {TAIL_SPEED_KN}, "
                      f"djup {TAIL_DEPTH_M:.0f}")
 
@@ -83,7 +83,7 @@ def tail_short_scenario(rng: random.Random) -> Scenario:
                                     depth=TAIL_DEPTH_M + rng.uniform(-10, 20), turn_rate=1.5,
                                     accel=0.05, max_speed=US_MAX_KN, max_depth=300),
                   base=US_BASE_DB)
-    world = World(own=own, contacts=[us], env=env, rng=random.Random(rng.random()),
+    world = World(boats=[own], contacts=[us], env=env, rng=random.Random(rng.random()),
                   size_nm=size, patrol_end=TAIL_WARM_S + TAIL_LIMIT_S)
     # dit den går om den tappar oss (ingen station i vattnet: bara en punkt att patrullera kring)
     ai = SubmarineAI(us, random.Random(rng.random()), DriftStation("PAT", x, y))

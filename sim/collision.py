@@ -132,9 +132,8 @@ def contact(own, v) -> tuple[str, float] | None:
     return None
 
 
-def ship_contact(world: World) -> None:
-    """Egen ubåt mot alla fartyg, en gång per sekund efter rörelsen."""
-    own = world.own
+def ship_contact(world: World, own) -> None:
+    """En av båtarna (`World.boats`) mot alla fartyg, en gång per sekund efter rörelsen."""
     if own.sunk:
         return
     touching = own.sys.dmg.touching
@@ -152,11 +151,11 @@ def ship_contact(world: World) -> None:
         if v.id in touching:
             continue
         touching.add(v.id)
-        _collide(world, v, *hit)
+        _collide(world, own, v, *hit)
 
 
-def _collide(world: World, v, where: str, frac: float) -> None:
-    own, s, o = world.own, world.own.sys, world.own.state
+def _collide(world: World, own, v, where: str, frac: float) -> None:
+    s, o = own.sys, own.state
     ovx, ovy = _velocity(own)
     vvx, vvy = _velocity(v)
     rel = math.hypot(ovx - vvx, ovy - vvy)

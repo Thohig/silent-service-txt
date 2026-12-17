@@ -141,7 +141,7 @@ class AircraftAI:
     def _radar(self, world: World) -> None:
         p = self.vessel.state
         world.emit_em(Emission("radar", p.x, p.y, self.vessel.id, world.time))
-        own = world.own
+        own = world.nearest_boat(p.x, p.y)
         r = distance(p.x, p.y, own.state.x, own.state.y)
         sea = world.env.sea_state
         if own.surfaced or own.broached(world.time):
@@ -155,7 +155,7 @@ class AircraftAI:
                          own.state.y + self.rng.gauss(0, 0.1), own.state.depth, 0.15, "radar")
 
     def _listen(self, world: World) -> None:
-        own = world.own
+        own = world.nearest_boat(self.vessel.state.x, self.vessel.state.y)
         noise = world.env.noise_at(own.state.x, own.state.y)
         best = None
         for b in self.buoys:
@@ -196,7 +196,8 @@ class AircraftAI:
             self._detect(world, b.state.x, b.state.y, 100.0, 0.8, "passiv boj")
 
     def _mad(self, world: World) -> None:
-        p, own = self.vessel.state, world.own.state
+        p = self.vessel.state
+        own = world.nearest_boat(p.x, p.y).state
         horiz = distance(p.x, p.y, own.x, own.y) * NM_IN_M
         if math.hypot(horiz, self.vessel.altitude + own.depth) < MAD_RANGE_M:
             self._detect(world, own.x + self.rng.gauss(0, 0.02), own.y + self.rng.gauss(0, 0.02),

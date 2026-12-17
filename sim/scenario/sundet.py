@@ -70,7 +70,7 @@ def strait_scenario(rng: random.Random, short: bool = False, out: bool = False) 
                       current_kn=0.2, seabed=seabed, tide=tide, **_place(GUANTANAMO_PLACE))
     own = OwnShip(ShipState(x=cx + rng.uniform(-3.0, 3.0), y=1.5, course=0, speed=5, depth=100,
                             max_depth=400))
-    world = World(own=own, env=env, rng=random.Random(rng.random()), size_nm=size,
+    world = World(boats=[own], env=env, rng=random.Random(rng.random()), size_nm=size,
                   patrol_end=7 * 3600)
 
     # skyddet: nät i farledens mynning, hydrofoner en halv sjömil ut, patrullbåtens skärm längre ut

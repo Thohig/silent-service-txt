@@ -25,15 +25,15 @@ class SeenEvent:
     nuclear: bool
 
 
-def visible_events(world, eye_m: float, looked=None) -> list[SeenEvent]:
+def visible_events(world, boat, eye_m: float, looked=None) -> list[SeenEvent]:
     """Händelserna detta tick som syns från ögat (höjd över vattnet eye_m). looked(bäring)
-    begränsar till ett synfält (periskopets okular)."""
+    begränsar till ett synfält (periskopets okular). boat: båten vi ser från."""
     now = world.time
     light = world.env.light(now)
     day, vis = light.daylight, light.visibility_nm
     wave = wave_height_m(world.env.sea_state)
     torpedoes = {v.id: v for v in world.contacts if v.kind == "torpedo"}
-    own = world.own.state
+    own = boat.state
     out = []
     for tr in world.transients:
         if tr.kind not in ("splash", "explosion"):

@@ -28,7 +28,7 @@ NO_DIVE_M = 3.0             # djupare än så räknas som dykt (förbud i fjorde
 class Goal:
     RANK: ClassVar[int] = 50
 
-    def check(self, world: World) -> bool:
+    def check(self, world: World, boat=None) -> bool:
         raise NotImplementedError
 
 
@@ -40,7 +40,7 @@ class NuclearFired(Goal):
     delay_s: int = 30
     RANK: ClassVar[int] = 0
 
-    def check(self, world: World) -> bool:
+    def check(self, world: World, boat=None) -> bool:
         t = world.mission.get("nuclear_t")
         if t is None:
             return False
@@ -58,7 +58,7 @@ class PeaceBroken(Goal):
     delay_s: int = 45
     RANK: ClassVar[int] = 1
 
-    def check(self, world: World) -> bool:
+    def check(self, world: World, boat=None) -> bool:
         if not any(v.sunk for v in world.enemy_ships):
             return False
         t = world.mission.setdefault("peace_broken_t", world.time)
@@ -78,16 +78,16 @@ class StrikeGoal(Goal):
     miss_nm: float = 8.0
     RANK: ClassVar[int] = 10
 
-    def check(self, world: World) -> bool:
+    def check(self, world: World, boat=None) -> bool:
         targets = [v for v in world.contacts if v.id in self.targets]
         sunk = [v for v in targets if v.sunk]
         if sunk:
             if world.time - world.mission.get("last_sink_t", 0) >= self.clear_s and \
-                    not any(world._hunting_us(ai) for ai in world.ais):
+                    not any(world._hunting_us(ai, boat=boat) for ai in world.ais):
                 world.end(self.outcome, sunk=len(sunk))
                 return True
             return False
-        o = world.own.state
+        o = world._boat(boat).state
         alive = [v for v in targets if not v.sunk]
         if alive and all(
                 distance(o.x, o.y, v.state.x, v.state.y) > self.miss_nm
@@ -106,7 +106,7 @@ class PhotoGoal(Goal):
     outcome: str
     RANK: ClassVar[int] = 20
 
-    def check(self, world: World) -> bool:
+    def check(self, world: World, boat=None) -> bool:
         if world.mission.get("best_photo", -1) >= self.quality:
             world.end(self.outcome)
             return True
@@ -124,7 +124,7 @@ class RecordGoal(Goal):
     miss_y: float
     RANK: ClassVar[int] = 25
 
-    def check(self, world: World) -> bool:
+    def check(self, world: World, boat=None) -> bool:
         if self.target_id in world.mission.get("recorded", ()):
             if self.outcome is not None:
                 world.end(self.outcome)
@@ -148,7 +148,7 @@ class ReportGoal(Goal):
     contact_sigma_nm: float | None = None
     RANK: ClassVar[int] = 30
 
-    def check(self, world: World) -> bool:
+    def check(self, world: World, boat=None) -> bool:
         if world.time < self.t_to:
             return False
         # någon rapport i fönstret räcker: en senare rapport (medan vi väntar på att jägaren
@@ -158,7 +158,7 @@ class ReportGoal(Goal):
         if not any(self.t_from <= t <= self.t_to for t in times):
             world.end(self.miss_outcome)
             return True
-        if not any(world._hunting_us(ai, max_sigma=self.contact_sigma_nm) for ai in world.ais):
+        if not any(world._hunting_us(ai, max_sigma=self.contact_sigma_nm, boat=boat) for ai in world.ais):
             world.end(self.outcome)
             return True
         return False
@@ -172,11 +172,11 @@ class SurfaceNearGoal(Goal):
     outcome: str
     RANK: ClassVar[int] = 40
 
-    def check(self, world: World) -> bool:
-        if not world.own.surfaced:
+    def check(self, world: World, boat=None) -> bool:
+        if not world._boat(boat).surfaced:
             return False
         target = next((v for v in world.contacts if v.id == self.target_id), None)
-        if target is not None and world.true_range(target) <= self.radius_nm:
+        if target is not None and world.true_range(target, boat=boat) <= self.radius_nm:
             world.end(self.outcome)
             return True
         return False
@@ -188,7 +188,7 @@ class GroundingFails(Goal):
     outcome: str
     RANK: ClassVar[int] = 50
 
-    def check(self, world: World) -> bool:
+    def check(self, world: World, boat=None) -> bool:
         if "grounded_t" in world.mission:
             world.end(self.outcome)
             return True
@@ -201,8 +201,8 @@ class NoDiveInFjord(Goal):
     outcome: str
     RANK: ClassVar[int] = 60
 
-    def check(self, world: World) -> bool:
-        if world.own.state.depth > NO_DIVE_M and world._in_fjord():
+    def check(self, world: World, boat=None) -> bool:
+        if world._boat(boat).state.depth > NO_DIVE_M and world._in_fjord(boat=boat):
             world.end(self.outcome)
             return True
         return False
@@ -215,7 +215,7 @@ class TrainingGoal(Goal):
     done_t: int | None = None
     RANK: ClassVar[int] = 70
 
-    def check(self, world: World) -> bool:
+    def check(self, world: World, boat=None) -> bool:
         if self.done_t is not None and world.time >= self.done_t:
             world.end(self.outcome)
             return True
@@ -234,7 +234,7 @@ class EscapeGoal(Goal):
     requires_flag: str | None = None       # inte förrän ett telegram satt flaggan (t.ex. recalled)
     RANK: ClassVar[int] = 90
 
-    def check(self, world: World) -> bool:
+    def check(self, world: World, boat=None) -> bool:
         if self.requires_flag is not None and not world.mission.get(self.requires_flag):
             return False
         if self.requires_photo is not None and \
@@ -243,9 +243,9 @@ class EscapeGoal(Goal):
         if self.requires_record is not None and \
                 self.requires_record not in world.mission.get("recorded", ()):
             return False
-        out = world.own.state.y < self.y_below if self.y_below is not None \
-            else world._outside_area(self.margin_nm)
-        if not world.own.surfaced and out and not any(world._hunting_us(ai) for ai in world.ais):
+        out = world._boat(boat).state.y < self.y_below if self.y_below is not None \
+            else world._outside_area(self.margin_nm, boat=boat)
+        if not world._boat(boat).surfaced and out and not any(world._hunting_us(ai, boat=boat) for ai in world.ais):
             world.end(self.outcome)
             return True
         return False
@@ -261,8 +261,8 @@ class ShakeGoal(Goal):
     last_hunted_t: int = 0
     RANK: ClassVar[int] = 90
 
-    def check(self, world: World) -> bool:
-        if world.own.surfaced or any(world._hunting_us(ai) for ai in world.ais):
+    def check(self, world: World, boat=None) -> bool:
+        if world._boat(boat).surfaced or any(world._hunting_us(ai, boat=boat) for ai in world.ais):
             self.last_hunted_t = world.time
             return False
         if world.time - max(self.last_hunted_t, self.since_t) >= self.quiet_s:

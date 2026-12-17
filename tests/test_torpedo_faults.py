@@ -26,7 +26,7 @@ from sim.world import World
 def _world(seed, tx=10.0, ty=11.0):
     own = OwnShip(ShipState(x=10, y=10, course=0, speed=0, depth=15))
     dd = Vessel("DD1", "destroyer", ShipState(x=tx, y=ty, course=90, speed=0))
-    return World(own=own, contacts=[dd], env=Environment(current_kn=0.0), rng=random.Random(seed)), dd
+    return World(boats=[own], contacts=[dd], env=Environment(current_kn=0.0), rng=random.Random(seed)), dd
 
 
 def test_gyro_spreads_the_course_over_many_shots():
@@ -137,7 +137,7 @@ def _sub_world(depth, kind_speed=8.0):
     sub = Vessel("SS1", "submarine", ShipState(x=10, y=11, course=90, speed=kind_speed,
                                                depth=depth, max_depth=450))
     sub.state.order_depth(depth)
-    return World(own=own, contacts=[sub], env=Environment(current_kn=0.0), rng=random.Random(1)), sub
+    return World(boats=[own], contacts=[sub], env=Environment(current_kn=0.0), rng=random.Random(1)), sub
 
 
 def test_a_straight_torpedo_runs_over_a_deep_submarine(perfect_torpedoes):

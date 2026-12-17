@@ -150,7 +150,7 @@ class SubmarineAI:
 
     # --- sensorer -------------------------------------------------------------------
     def _listen(self, world: World) -> None:
-        own, now = world.own, world.time
+        own, now = world.nearest_boat(self.vessel.state.x, self.vessel.state.y), world.time
         if own.sunk:
             return
         noise = self._noise(world)
@@ -314,7 +314,7 @@ class SubmarineAI:
         if r < SHADOW_ALERT_NM:
             self.state = "trail"
             return
-        true = max(0.0, world.own.state.speed)           # skruvens varvtal, med eftersläpning
+        true = max(0.0, world.nearest_boat(s.x, s.y).state.speed)           # skruvens varvtal, med eftersläpning
         if self._our_speed is None:
             self._our_speed = true
         self._our_speed += (true - self._our_speed) / SHADOW_REACT_S

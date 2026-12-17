@@ -88,7 +88,7 @@ def _net_world(kind, side):
     env = Environment(current_kn=0.0, background_noise=64.0)
     own = OwnShip(ShipState(x=7.0, y=8.9, course=0, speed=3, depth=30.0, max_depth=400))
     own.sys.propulsion = "electric"
-    w = World(own=own, env=env, rng=random.Random(1), size_nm=14.0)
+    w = World(boats=[own], env=env, rng=random.Random(1), size_nm=14.0)
     net = Net(y=9.0, x0=6.6, x1=7.4, gate_x=7.0)
     w.spawners.append(HarborDefense(net=net))
     w.contacts.append(Vessel("X1", kind, ShipState(x=7.0, y=9.3, course=180, speed=0), side=side))

@@ -272,10 +272,9 @@ class DestroyerAI:
 
     # ------------------------------------------------------------------ sensorer
     def _passive(self, world: World, noise: float) -> None:
-        own = world.own
         if world.time >= self.next_passive:
             self.next_passive = world.time + 10
-            for tgt in [own, *[d for d in world.contacts if isinstance(d, Decoy)]]:
+            for tgt in [*world.boats, *[d for d in world.contacts if isinstance(d, Decoy)]]:
                 if tgt.sunk:
                     continue
                 se = tgt.radiated_level(world.env) - self._tl(world, tgt.state.x, tgt.state.y,
@@ -301,18 +300,22 @@ class DestroyerAI:
                 self._datum_from_bearing(world, tr.x, tr.y, 0.25 if tr.kind == "ping" else 0.3,
                                          depth_guess=max(20.0, tr.depth + self.rng.gauss(0, 40)))
 
-    def glitter_factor(self, world: World) -> float:
+    def glitter_factor(self, world: World, boat=None) -> float:
         """Utkiken ser plymen efter periskopet lättare i månglittret: på natten, när månen
         lyser nog och vi ligger åt månens håll sett från fartyget. Annars 1 (radarn)."""
         lt = world.env.light(world.time)
         if lt.daylight or lt.moon_light < MOON_SIL_LIGHT:
             return 1.0
-        s, o = self.vessel.state, world.own.state
+        s, o = self.vessel.state, world._boat(boat).state
         b = bearing_to(s.x, s.y, o.x, o.y)
         return MOON_GLITTER_F if abs(angle_diff(b, lt.moon_az)) <= MOON_SIL_DEG else 1.0
 
     def _masts(self, world: World) -> None:
-        own = world.own
+        for own in world.boats:
+            self._masts_of(world, own)
+
+    def _masts_of(self, world: World, own) -> None:
+        """Utkiken och radarn mot en av båtarna: ytläge, torn eller master."""
         if own.sunk:
             return
         r = distance(self.vessel.state.x, self.vessel.state.y, own.state.x, own.state.y)
@@ -321,7 +324,7 @@ class DestroyerAI:
             det_r = (6.0 + 4.0 * world.env.light(world.time).level) * radar_clutter_f(sea, True)
             p = 0.2                                     # dag 10, natt 6 nm i lugn sjö
         elif own.masts_up(world.time):
-            det_r, p = self.MAST_NM * radar_clutter_f(sea), self.MAST_P * self.glitter_factor(world)
+            det_r, p = self.MAST_NM * radar_clutter_f(sea), self.MAST_P * self.glitter_factor(world, own)
             if world.env.raining():
                 det_r *= RAIN_RADAR_F           # regnklotter på radarn
         else:
@@ -334,7 +337,7 @@ class DestroyerAI:
     def _emissions(self, world: World) -> None:
         s = self.vessel.state
         for em in world.emissions:
-            if em.source_id != world.own.id:
+            if not any(em.source_id == b.id for b in world.boats):
                 continue
             r = distance(s.x, s.y, em.x, em.y)
             if em.kind == "radar" and r < 25:
@@ -373,7 +376,7 @@ class DestroyerAI:
         self.next_ping = now + round(self.PING_INTERVAL[self.state] * self.temper.ping_mult) \
             + self.rng.randint(0, 3)
         echoes = []
-        for tgt in [world.own, *[d for d in world.contacts if isinstance(d, Decoy)]]:
+        for tgt in [*world.boats, *[d for d in world.contacts if isinstance(d, Decoy)]]:
             if tgt.sunk or self._in_dead_zone(tgt):
                 continue
             tl = self._tl(world, tgt.state.x, tgt.state.y, tgt.depth)

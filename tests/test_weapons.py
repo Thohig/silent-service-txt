@@ -22,7 +22,7 @@ def _world(target_course=90, target_speed=15, tx=6, ty=14):
     dd = Vessel("DD1", "destroyer", ShipState(x=tx, y=ty, course=target_course,
                                               speed=target_speed))
     env = Environment(current_kn=0.0)
-    return World(own=own, contacts=[dd], env=env, rng=random.Random(2)), dd
+    return World(boats=[own], contacts=[dd], env=env, rng=random.Random(2)), dd
 
 
 def _fire(w, dd, key, course_offset=0.0):

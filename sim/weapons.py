@@ -136,6 +136,7 @@ class Torpedo(Vessel):
         self.wire_course = course            # vår kurs vid avfyringen: giren räknas därifrån
         self.dud = False                     # stridsspetsen klickar vid träff
         self.premature_nm: float | None = None   # går av för tidigt efter så här lång gång
+        self.owner_id: str | None = None     # båten som sköt (`World.boats`); None: fiendens
 
     def radiated_level(self, env) -> float:
         return -999.0 if self.done else self.spec.source_level
@@ -146,6 +147,7 @@ class Decoy(Vessel):
         state = ShipState(x=x, y=y, course=0, speed=0.3, depth=depth)
         super().__init__(id=id, kind="decoy", state=state, side="own")
         self.expire_t = expire_t
+        self.owner_id: str | None = None     # båten som släppte det
 
     def radiated_level(self, env) -> float:
         return -999.0 if self.sunk else 135.0
@@ -166,7 +168,6 @@ def drop_charges(world: World, source: Vessel, aim_x: float, aim_y: float, aim_d
 
 def _step_charges(world: World, dt: int) -> None:
     remaining = []
-    own = world.own
     for c in world.charges:
         c.depth += SINK_RATE * dt
         if c.depth < c.target_depth:
@@ -178,30 +179,34 @@ def _step_charges(world: World, dt: int) -> None:
         world.mission["charges_exploded"] = world.mission.get("charges_exploded", 0) + 1
         if not c.practice:      # skarpa: det stabens villkorade tillstånd för T-5 talar om
             world.mission["real_charges"] = world.mission.get("real_charges", 0) + 1
-        horiz_m = distance(c.x, c.y, own.state.x, own.state.y) * NM_IN_M
-        dist_m = math.hypot(horiz_m, c.depth - own.state.depth)
-        world.mission.setdefault("charge_log", []).append((world.time, c.practice, round(dist_m)))
-        own.apply_explosion(dist_m, c.practice, world.rng, src=(c.x, c.y))
+        for own in world.boats:
+            horiz_m = distance(c.x, c.y, own.state.x, own.state.y) * NM_IN_M
+            dist_m = math.hypot(horiz_m, c.depth - own.state.depth)
+            world.mission.setdefault("charge_log", []).append((world.time, c.practice, round(dist_m)))
+            own.apply_explosion(dist_m, c.practice, world.rng, src=(c.x, c.y))
     world.charges = remaining
 
 
 # ---------------------------------------------------------------------- torpeder
 def launch_torpedo(world: World, spec: TorpedoSpec, course: float,
-                   detonate_at_nm: float | None = None) -> Torpedo:
-    o = world.own.state
+                   detonate_at_nm: float | None = None, boat=None) -> Torpedo:
+    """En torped ur båtens tub (`boat`, en av `World.boats`)."""
+    boat = world._boat(boat)
+    o = boat.state
     world.mission["torpedoes_fired"] = world.mission.get("torpedoes_fired", 0) + 1
-    world.own.sys.trim.torpedo_fired()           # fören lättare: trimmarens sak
+    boat.sys.trim.torpedo_fired()                # fören lättare: trimmarens sak
     tid = f"T{world.mission['torpedoes_fired']}"
     rng = world.rng
     course = norm360(course + rng.gauss(0.0, GYRO_SIGMA_DEG))
     t = Torpedo(tid, spec, o.x, o.y, course, world.time, detonate_at_nm)
     t.wire_course = o.course
+    t.owner_id = boat.id
     if not spec.nuclear and not spec.exercise:
         t.dud = rng.random() < DUD_P
         if rng.random() < PREMATURE_P:
             t.premature_nm = rng.uniform(ARM_DISTANCE_NM, spec.range_nm)
     world.contacts.append(t)
-    world.emit(Transient("launch", o.x, o.y, o.depth, acoustics.LAUNCH_LEVEL, world.own.id, world.time))
+    world.emit(Transient("launch", o.x, o.y, o.depth, acoustics.LAUNCH_LEVEL, boat.id, world.time))
     return t
 
 
@@ -225,8 +230,9 @@ def cut_wire(t: Torpedo) -> None:
 
 def _step_wire(world: World, t: Torpedo, dt: int) -> None:
     """Tråden mellan oss och torpeden: utspelad, sliten av farten, i propellern, eller av sig själv."""
-    own = world.own.state
-    if world.own.sunk or t.run_nm >= t.spec.wire_nm:
+    boat = world.boat_by_id(t.owner_id)
+    own = boat.state
+    if boat.sunk or t.run_nm >= t.spec.wire_nm:
         cut_wire(t)
         return
     t.overspeed_s = t.overspeed_s + dt if own.speed > WIRE_MAX_SPEED else 0
@@ -235,12 +241,14 @@ def _step_wire(world: World, t: Torpedo, dt: int) -> None:
         cut_wire(t)
 
 
-def launch_decoy(world: World) -> Decoy:
-    o = world.own.state
+def launch_decoy(world: World, boat=None) -> Decoy:
+    boat = world._boat(boat)
+    o = boat.state
     n = world.mission.get("decoys", 0) + 1
     world.mission["decoys"] = n
-    world.own.sys.trim.decoy_launched()
+    boat.sys.trim.decoy_launched()
     d = Decoy(f"D{n}", o.x, o.y, o.depth, world.time + 600)
+    d.owner_id = boat.id
     world.contacts.append(d)
     return d
 
@@ -277,8 +285,8 @@ def launch_enemy_torpedo(world: World, shooter: Vessel, spec: TorpedoSpec, cours
 
 
 def _enemy_targets(world: World, t: Torpedo) -> list[Vessel]:
-    """Det en fiendetorped kan söka mot: vi och våra skenmål (inte de den gått förbi)."""
-    out: list[Vessel] = [] if world.own.sunk else [world.own]
+    """Det en fiendetorped kan söka mot: båtarna och deras skenmål (inte de den gått förbi)."""
+    out: list[Vessel] = [b for b in world.boats if not b.sunk]
     out += [v for v in world.contacts if isinstance(v, Decoy) and not v.sunk
             and v.id not in t.ignored]
     return out
@@ -374,14 +382,15 @@ def _detonate(world: World, t: Torpedo, target: Vessel | None) -> None:
             if v.side != "own" and v.is_ship and not v.sunk and \
                     distance(ts.x, ts.y, v.state.x, v.state.y) <= t.spec.kill_radius_nm:
                 _sink(world, v)
-        r_own = distance(ts.x, ts.y, world.own.state.x, world.own.state.y)
-        if r_own < 0.6:
-            world.own.apply_explosion(10.0, False, world.rng, src=(ts.x, ts.y))
-            world.own.sys.hull = 0.0
-        elif r_own < 2.0:
-            world.own.apply_explosion(20.0, False, world.rng, src=(ts.x, ts.y))
-        else:
-            world.own.apply_explosion(400.0, False, world.rng)
+        for own in world.boats:
+            r_own = distance(ts.x, ts.y, own.state.x, own.state.y)
+            if r_own < 0.6:
+                own.apply_explosion(10.0, False, world.rng, src=(ts.x, ts.y))
+                own.sys.hull = 0.0
+            elif r_own < 2.0:
+                own.apply_explosion(20.0, False, world.rng, src=(ts.x, ts.y))
+            else:
+                own.apply_explosion(400.0, False, world.rng)
         return
     world.emit(Transient("explosion", ts.x, ts.y, ts.depth, acoustics.EXPLOSION_TORPEDO,
                          t.id, world.time))
@@ -450,17 +459,17 @@ def _step_torpedo(world: World, t: Torpedo, dt: int) -> None:
                 t.passed[v.id] = d
             t.under[v.id] = min(t.under.get(v.id, 9.9), hull_pass(p0, p1, v))
     elif t.side == "enemy":
-        own = world.own
-        if t.run_nm >= ARM_DISTANCE_NM and not own.sunk and \
-                abs(own.depth - ts.depth) <= DEPTH_HIT_M and \
-                _closest_approach(p0, p1, (own.state.x, own.state.y)) <= HIT_RADIUS_NM:
-            t.done = t.sunk = True
-            world.emit(Transient("explosion", ts.x, ts.y, ts.depth, acoustics.EXPLOSION_TORPEDO,
-                                 t.id, world.time))
-            world.mission["hit_by_torpedo"] = world.time
-            own.apply_explosion(5.0, False, world.rng, src=(ts.x, ts.y))
-            own.sys.hull -= TORPEDO_HIT_HULL          # en träff är förlusten
-            return
+        for own in world.boats:
+            if t.run_nm >= ARM_DISTANCE_NM and not own.sunk and \
+                    abs(own.depth - ts.depth) <= DEPTH_HIT_M and \
+                    _closest_approach(p0, p1, (own.state.x, own.state.y)) <= HIT_RADIUS_NM:
+                t.done = t.sunk = True
+                world.emit(Transient("explosion", ts.x, ts.y, ts.depth, acoustics.EXPLOSION_TORPEDO,
+                                     t.id, world.time))
+                world.mission["hit_by_torpedo"] = world.time
+                own.apply_explosion(5.0, False, world.rng, src=(ts.x, ts.y))
+                own.sys.hull -= TORPEDO_HIT_HULL          # en träff är förlusten
+                return
     elif t.premature_nm is not None and t.run_nm >= t.premature_nm:
         _detonate(world, t, None)                   # för tidigt: ingen i närheten
         return
