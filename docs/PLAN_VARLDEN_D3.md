@@ -52,6 +52,12 @@ Planen förutsätter följande. Säg till om något ska vara annorlunda.
    papper med blyerts, sonaren i grön fosfor, utsikten i periskopets okular, ubåten som varvets ritning, centralen
    med mätare och loggen maskinskriven. Rött ljus av sig självt på natten och vid stridslarm. A och B strukna.
    Skisserna: artefakten "K-114 klientens grafik och scenarierna".
+   **Tätt och färgerna** (2026-12-17): det täta läget är standard: rader i stället för kort, text 12–13 px med fast
+   minsta storlek (ett litet fönster får färre rader, inte mindre text), ingen glöd och inga rundade skärmar, fler
+   skalor. Spelaren väljer **ljusa eller mörka färger** (papperet ljust eller släckt, sjökortet som dag- eller
+   nattkort); valet sparas i webbläsaren. Rött ljus ligger ovanpå båda. Materialen och osäkerheten i bilden står
+   kvar. Färger, avstånd och storlekar är två uppsättningar värden som vyerna läser, aldrig siffror i en vy.
+   Skisserna: artefakten "K-114 tätt läge".
 10. **Scenarierna** (2026-12-17): alla *områden* ska in i världen, men inte alla *scenarier*. Ett scenario är en
    plats och en situation; platserna hör hemma i världen, situationerna ofta inte. Världen har en epok i taget
    (Clyde och Guantánamo bygger på fred, konvojen, krigspatrullen, duellen och svansen på krig 28 oktober), och
@@ -222,7 +228,8 @@ snabbaste sättet att få veta om världen är roligare än scenarierna.
 | 4.10–4.13 | Utsikten: bryggan och periskopet, siluetterna som ytor, ljuset, sjögången och sikten. Bilden ska visa utkikens osäkerhet (dis, oskärpa) och inte mer än utkiken vet |
 | 4.14 | Loggboken som lager, telegrammen och fjärrskrivaren |
 
-Varje vy provas med vitest mot fixturerna, och Playwright tabbar igenom alla.
+Varje vy provas med vitest mot fixturerna i ljusa och mörka färger, och Playwright tabbar igenom alla i båda. Värdena för
+färger, avstånd och storlekar (beslut 9) läggs först, före sjökortet.
 
 ### M5, världen på servern (5–6 steg)
 
