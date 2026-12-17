@@ -63,7 +63,7 @@ def _clip(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
 
 
 def ambient_targets(st, tracks: Iterable = ()) -> dict[str, Target]:
-    """Bakgrundsljudet för ett ögonblick. st: StatusSnapshot. tracks: ContactTrack."""
+    """Bakgrundsljudet för ett ögonblick. st: StatusSnapshot. tracks: HeardContact (`Game.heard_contacts`)."""
     out: dict[str, Target] = {}
     speed, depth = st.speed, st.depth
 
@@ -125,22 +125,18 @@ def ambient_targets(st, tracks: Iterable = ()) -> dict[str, Target]:
     menace = 0.0
     if st.hunted:
         menace = 0.11
-    elif any(tr.held and tr.warship and tr.observations and tr.observations[-1].se > 10
-             for tr in tracks):
+    elif any(h.warship and h.se > 10 for h in tracks):
         menace = 0.05
     if menace:
         out["dread"] = Target("dread", menace)
 
     # --- kontakter sonaren håller -------------------------------------------
     heard = []
-    for tr in tracks:
-        if not tr.held or not tr.observations:
+    for h in tracks:
+        sample = contact_sample(h.classification)
+        if sample is None or h.se <= 0:
             continue
-        sample = contact_sample(tr.classification)
-        obs = tr.observations[-1]
-        if sample is None or obs.se <= 0:
-            continue
-        heard.append((obs.se, tr.designation, sample, obs.bearing))
+        heard.append((h.se, h.designation, sample, h.bearing))
     heard.sort(reverse=True)
     for se, desig, sample, bearing in heard[:MAX_CONTACTS]:
         rel = np.radians(bearing - st.course)

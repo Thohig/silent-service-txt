@@ -33,7 +33,7 @@ from .events import (EventBus, GameEnded, Handover, OrderIssued, PositionReporte
 from .broadcasts import order_day
 from .environment import Almanac
 from .fmt import clock
-from .knowledge import Knowledge
+from .knowledge import HeardContact, Knowledge, heard_contacts
 from .logbook import Logbook
 from .orders import (HELP_COMMAND, QUIT_COMMAND, SUGGESTION_COMMANDS, TIME_COMMAND,
                      AcceptSuggestion, Quit,
@@ -41,6 +41,7 @@ from .orders import (HELP_COMMAND, QUIT_COMMAND, SUGGESTION_COMMANDS, TIME_COMMA
                      split_orders,
                      SetTimeScale, Unknown)
 from .ownship import PERISCOPE_DEPTH
+from .periscope import PeriscopePicture
 from .reports import Quality, Report, ReportQueue
 from .scenario import Scenario
 from .stations import DEFAULT_STATIONS, NavigationStation, Station
@@ -665,6 +666,26 @@ class Game:
 
     def overview(self) -> OverviewView:
         return self._view("overview", self._build_overview)
+
+    # ------------------------------------------------------------------ utsikten och ljudet
+    @property
+    def bridge_picture(self) -> PeriscopePicture | None:
+        """Senaste bilden från bryggan (utkiken), ur kunskapen."""
+        return self.knowledge.bridge
+
+    @property
+    def periscope_picture(self) -> PeriscopePicture | None:
+        """Senaste bilden i periskopet (eller bryggans, om den är nyare), ur kunskapen."""
+        return self.knowledge.periscope
+
+    @property
+    def periscope_blocked(self) -> tuple[int, str] | None:
+        """(tid, skäl) när periskopet senast inte kom upp."""
+        return self.knowledge.periscope_blocked
+
+    def heard_contacts(self) -> tuple[HeardContact, ...]:
+        """Kontakterna sonar hör nu, för bakgrundsljudet."""
+        return heard_contacts(self.knowledge.tracks.values())
 
     # ------------------------------------------------------------------ sjökort
     def _build_chart(self) -> ChartView:

@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Flerspel steg 1: snittet mellan spelet och gränssnittet
+
+Inget ändras i spel (fingeravtrycket, 2 frön × alla scenarier, är detsamma). Första steget i `docs/FLERSPEL.md`
+§5: allt gränssnittet läser går genom ett uttalat snitt, och det snittet går att köra genom JSON.
+
+- `sim/protocol.py`: `GameView`, de 21 namn `ui/` får använda (`NAMES`). `tests/test_protocol.py` läser `ui/` och
+  säger ifrån när något når förbi (världen, kunskapen, stationerna).
+- Läckorna stängda: välkomstraden läste `world.own.state` (sanningen) och tar nu `status()`; periskopet, bryggan
+  och bakgrundsljudet läste kunskapen direkt och tar nu `Game.bridge_picture`, `periscope_picture`,
+  `periscope_blocked` och `heard_contacts()` (`HeardContact` i `knowledge.py`: beteckning, klassning, bäring,
+  signalöverskott, örlogsfartyg).
+- `sim/wire.py`: dataklasser, uppräkningar, tupler och mängder som JSON och tillbaka; läser bara tillbaka klasser i
+  `sim` (ingen `pickle`). Alla vyer, bilder och händelser kommer tillbaka lika i sex scenarier.
+- `sim/remote.py`: `GameHost` (ett `Game` som svarar på frågor i JSON, samlar gränssnittets händelser mellan svaren)
+  och `RemoteGame` (samma `GameView`, vyerna hållna per version som i `Game._view`). `SubApp(game_factory=...)`
+  tar ett sådant; `local_remote_game` kör allt genom JSON i samma process. Testat: samma frö och order ger samma
+  rapporter och ögonblicksbilder lokalt och genom tråden, och sanningens id:n finns aldrig i det som skickas.
+- Att veta till nätet: Clydes sjökort är ~700 kB JSON per vy (kusten och bottnen skickas varje gång), konvoj-kort
+  ~60 kB. Det fasta i kortet ska skickas en gång när servern byggs.
+
 ## 2026-12-17 – Webbversionen: typsnittets cache och telefonvarningen
 
 - `bygg.py` sätter typsnittens kontrollsumma i sidans adresser (`fonts/k114-mono.woff2?v=…`): ett ändrat

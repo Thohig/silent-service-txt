@@ -23,6 +23,7 @@ from textual.widgets import Input
 
 from sim.events import GameEnded, ReportDelivered, TimeScaleChanged
 from sim.game import Game
+from sim.protocol import GameView
 from sim.fmt import fmt_course, kn, kn_dir
 from sim.scenario import SCENARIOS, build_scenario
 from sim.truthlog import TruthLog
@@ -111,15 +112,18 @@ class SubApp(App):
                 Binding(SOUND_KEYS, "sound", "Ljud", priority=True)]
 
     def __init__(self, seed: int | None = None, log_dir: Path | str = "logs",
-                 scenario: str | None = None, sound: bool = False):
+                 scenario: str | None = None, sound: bool = False, game_factory=Game):
         """scenario: nyckel i SCENARIOS. Utan scenario börjar spelet med huvudmenyn.
-        sound: tal och larm (macOS). Av som standard så att testerna är tysta."""
+        sound: tal och larm (macOS). Av som standard så att testerna är tysta.
+        game_factory: skapar spelet som `Game` (scenario, seed, truth_log, warm_up); gränssnittet når
+        det bara genom `GameView` (`sim/protocol.py`), så det kan vara ett `RemoteGame`."""
         super().__init__()
         self.fixed_seed = seed               # inställning: samma frö varje uppdrag (None: slumpat)
         self.seed: int | None = None         # det pågående uppdragets frö
         self.last_seed: int | None = None
         self.log_dir = Path(log_dir)
-        self.game: Game | None = None
+        self.game_factory = game_factory
+        self.game: GameView | None = None
         self.truth_log: TruthLog | None = None
         self.running = False
         # blickens sanna bäring, delad mellan bryggvyn och periskopvyn (None: inte satt)
@@ -157,7 +161,7 @@ class SubApp(App):
         self.truth_log = TruthLog(path)
         self.truth_log.write(f"# seed={self.seed} scenario={key}")
         # en kort variants uppvärmning körs i en tråd medan ordern skrivs ut (_begin)
-        self.game = Game(scenario, seed=self.seed, truth_log=self.truth_log, warm_up=False)
+        self.game = self.game_factory(scenario, seed=self.seed, truth_log=self.truth_log, warm_up=False)
 
     def gs(self) -> GameScreen:
         """Spelskärmen (även när en vy ligger ovanpå)."""
@@ -350,7 +354,7 @@ class SubApp(App):
         self.gs().query_one("#main").display = True
         log = self.main_log()
         self._log_order(log)
-        st = self.game.world.own.state
+        st = self.game.status()
         log.add_system(self.game.clock_str(),
                        f"Du har befälet. Ubåten går kurs {fmt_course(st.course)}, "
                        f"fart {kn_dir(st.speed, st.astern)} knop, djup {st.depth:.0f} meter.")
@@ -530,7 +534,7 @@ class SubApp(App):
         status = self.game.status()
         self._follow_command(status)
         if self.sound:
-            self.sound.ambient(status, self.game.knowledge.tracks.values())
+            self.sound.ambient(status, self.game.heard_contacts())
         try:
             self.gs().query_one(StatusBar).show(status)
             if now - self._gauge_t >= GAUGE_EVERY_S:

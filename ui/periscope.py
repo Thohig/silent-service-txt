@@ -95,14 +95,14 @@ class PeriscopePane:
         if game is None:
             return None
         if self._bridge_live(game):
-            return game.knowledge.bridge
-        return game.knowledge.periscope
+            return game.bridge_picture
+        return game.periscope_picture
 
     @staticmethod
     def _bridge_live(game) -> bool:
         """Kikaren utan att någon håller den: bryggans bild är den levande."""
         st = game.status()
-        return st.periscope is None and st.bridge == "manned" and game.knowledge.bridge is not None
+        return st.periscope is None and st.bridge == "manned" and game.bridge_picture is not None
 
     def _share_look(self, bearing: float | None) -> None:
         if bearing is not None and hasattr(self.app, "look_bearing"):
@@ -138,7 +138,7 @@ class PeriscopePane:
             return
         st = game.status()
         bridge_live = self._bridge_live(game)
-        pic = game.knowledge.bridge if bridge_live else game.knowledge.periscope
+        pic = game.bridge_picture if bridge_live else game.periscope_picture
         aim = st.periscope_train if st.periscope is not None else None
         age = 0 if pic is None else game.now - pic.t
         index = None if pic is None or aim is not None else self._index(pic)
@@ -151,7 +151,7 @@ class PeriscopePane:
         body.update(Text("\n").join(render_periscope(pic, w, h, index, age, game.clock_str, aim,
                                                       power)))
         note = None
-        blocked = game.knowledge.periscope_blocked
+        blocked = game.periscope_blocked
         if blocked is not None and (pic is None or blocked[0] > pic.t):
             note = f"Is ovanför kl {game.clock_str(blocked[0])[:5]}, masten kom inte upp."
         up = None if aim is None else (st.periscope, st.periscope_up_s, aim)

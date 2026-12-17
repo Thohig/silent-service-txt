@@ -130,7 +130,7 @@ märks inte. Under 60× komprimering skickar servern bara det senaste läget per
 
 Varje steg står för sig och committas för sig; inget av dem ändrar spelet för den som spelar ensam.
 
-1. **Snittet (utan nät).** Gör det `ui/` läser till ett uttalat protokoll (`GameView`), flytta läckan i
+1. **Snittet (utan nät).** *Byggt 2026-12-17: `sim/protocol.py`, `sim/wire.py`, `sim/remote.py`, `docs/ANDRINGAR.md`.* Gör det `ui/` läser till ett uttalat protokoll (`GameView`), flytta läckan i
    `ui/app.py` till `status()` och kunskapsfälten in i ögonblicksbilden. Ett test som kör gränssnittet
    (`run_test`) mot en `RemoteGame` som går genom JSON i samma process. Fingeravtrycket ska vara oförändrat.
 2. **Delad båt lokalt.** Spelservern i Python, två terminaler på samma Mac mot `localhost`; en kapten,

@@ -25,6 +25,23 @@ from .tma import HUNTER_MANEUVER_Q, BearingObs, Solution, solve
 from .zigzag import ConvoyEstimate, LegFix
 
 
+@dataclass(frozen=True)
+class HeardContact:
+    """En kontakt sonar hör just nu, som bakgrundsljudet behöver den (`Game.heard_contacts`)."""
+    designation: str
+    classification: str
+    bearing: float
+    se: float                  # signalöverskottet i senaste bäringen, dB
+    warship: bool              # klassad (minst god) som jagare eller ubåt
+
+
+def heard_contacts(tracks) -> tuple[HeardContact, ...]:
+    """De hållna kontakterna med en bäring, ur plottets spår."""
+    return tuple(HeardContact(tr.designation, tr.classification, tr.observations[-1].bearing,
+                              tr.observations[-1].se, tr.warship)
+                 for tr in tracks if tr.held and tr.observations)
+
+
 def _ship_like(tr: "ContactTrack") -> bool:
     """Ett hållet fartyg som kan gå i konvoj: inte civilt, inte en ubåt, inte isljud eller drivstationen."""
     c = tr.classification or ""

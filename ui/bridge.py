@@ -62,7 +62,7 @@ class BridgePane:
         w, h = body.size.width, body.size.height
         if w < 40 or h < 10:
             return
-        pic = game.knowledge.bridge
+        pic = game.bridge_picture
         st = game.status()
         body.update(Text("\n").join(render_bridge(
             pic, w, h, self.view_rel, game.now, st.speed, st.bridge, st.depth, self.binoculars)))

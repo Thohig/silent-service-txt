@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 
 from sim.game import Game, StatusSnapshot
-from sim.knowledge import ContactTrack
+from sim.knowledge import ContactTrack, heard_contacts
 from sim.scenario import build_scenario
 from sim.tma import BearingObs
 from ui.ambience import (BLOCK, MAX_CONTACTS, RATE, Ambience, Target, ambient_targets,
@@ -87,7 +87,7 @@ def test_held_contacts_are_panned_and_only_the_loudest_heard():
               for i in range(1, 6)]
     tracks.append(_track("S-9", "jagare, ångturbiner, två axlar", 90.0, se=50.0))
     tracks.append(_track("S-8", "jagare", 90.0, se=80.0, held=False))
-    t = ambient_targets(_st(course=0.0), tracks)
+    t = ambient_targets(_st(course=0.0), heard_contacts(tracks))
     heard = {k: v for k, v in t.items() if k.startswith("contact:")}
     assert len(heard) == MAX_CONTACTS
     assert "contact:S-9" in heard and "contact:S-8" not in heard
@@ -135,7 +135,7 @@ def test_soundboard_feeds_ambience_from_a_real_game():
         g.tick()
     st = g.status()
     assert st.under_ice and st.sea_noise > 40
-    board.ambient(st, g.knowledge.tracks.values())
+    board.ambient(st, g.heard_contacts())
     assert {"reactor", "ice"} <= set(amb._targets)
     board.toggle()
     assert not amb.enabled
@@ -158,10 +158,10 @@ def test_menace_when_hunted_or_a_warship_is_loud_in_the_sonar():
     dd = _track("S-1", "jagare, ångturbiner, två axlar", 90, se=20)
     from sim.reports import Quality
     dd.class_quality = Quality.GOD
-    near = ambient_targets(_st(), [dd])["dread"]
+    near = ambient_targets(_st(), heard_contacts([dd]))["dread"]
     assert hunted.gain > near.gain > 0
     dd.observations[-1] = BearingObs(0, 90, 1.0, 0.0, 0.0, 0.0, se=3)
-    assert "dread" not in ambient_targets(_st(), [dd])                # svag: inget hot än
+    assert "dread" not in ambient_targets(_st(), heard_contacts([dd]))                # svag: inget hot än
 
 
 def test_contact_sound_follows_a_new_classification():
