@@ -3,6 +3,47 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M1.8: e2e med två kaptener, och granskningens rättelser
+
+- **E2e** (`web/client/e2e/duell.spec.ts`, Playwright med Chromium): den riktiga servern
+  (`python -m server --alla-origin` på port 8812) och den byggda klienten. Två webbläsare med var sin
+  `localStorage`. Testet går igenom:
+  - rummet och koden, skriven med gemener;
+  - båda platserna;
+  - att klockan går;
+  - `kurs 090` till "Jest, kurs 090";
+  - `tal av`, som stannar i klienten;
+  - ja med knappen på navigatörens förslag, tills besättningen säger "Verkställer: …";
+  - en omladdad sida som tar tillbaka båten;
+  - slutet hos båda;
+  - inga fel i sidan;
+  - och, i ett eget test, att en kod som inte finns ger fel i menyn.
+
+  Tar ~11 s. `tests/valj.py` kör det när `web/client/`, `server/` eller nätet ändrats. CI har jobbet `e2e` i
+  `tester.yml`, som laddar upp spåren när något går fel.
+- **Granskningen** (tre granskare och tre prövare): 21 fynd höll vid prövningen. Rättat:
+  - **Återanslutningen:** "båten har redan en kapten" med vår egen nyckel betyder att servern ännu inte märkt att
+    den gamla förbindelsen dött (ping 20 + 20 s). Det felet räknades som slutgiltigt, och nyckeln glömdes för gott
+    efter ett wifi-byte. Nu försöker klienten igen.
+  - **Platsen glöms bara när rummet är borta**, och bara om det är just den här anslutningens plats. En fel kod i
+    "Gå med" eller en andra flik raderar inte längre ditt rum.
+  - **Platsen gäller en server:** en länk med `?server=` till en annan server får varken "Fortsätt" eller nyckeln.
+  - **Felen syns:** en ny anslutning som inte kommer in visar försöken och har en väg tillbaka till menyn, och ger
+    upp efter en minut. En annan protokollversion stänger förbindelsen och säger varför. En ogiltig adress kraschar
+    inte.
+  - **Vakt mot halvöppna förbindelser:** går rummet utan att något hörts på 20 s öppnas förbindelsen igen.
+    Order skickas först efter hälsningen.
+  - **Läget:** tillstånden heter `av`, `varning` och `fara` i spelet, men klienten letade efter engelska namn, så
+    "fienden har oss" stod utan ■ och utan rött. Namnen och panelernas ordning exporteras nu ur `sim/`.
+  - **Talet:** "tal av" eller "ljud av" mitt i en replik läste ändå resten. Kön är nu först in, först ut, och gammal
+    rutin släpps när nästa ska sägas, som `Speaker`. Kvittensen är "Есть" med rysk röst också när besättningen
+    talar svenska.
+  - **Rött ljus:** kvalitetsordens och kortens färger var fasta och blev oläsliga på rött. Nu är de variabler.
+  - **Loggen** står still när kaptenen läser bakåt och den översta raden gallras (Safari ankrar inte).
+    PageUp och PageDown bläddrar.
+  - **Fixturkontrollen** tål flyttal som skiljer i sista biten (1e-9), eftersom CI kör på Linux och fixturerna görs
+    på macOS.
+
 ## 2026-12-17 – M1.4–1.6: webbklientens huvudskärm, orderrad och meny
 
 Två kaptener kan nu mötas i övningsduellen i webbläsaren. Provat mot `python -m server --alla-origin` med två flikar:

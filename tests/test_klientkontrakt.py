@@ -51,3 +51,15 @@ def test_no_client_word_is_an_order():
     reg = Game(default_scenario(random.Random(1)), seed=1, warm_up=False).registry
     orders = [w for w in exportera.client_words() if not isinstance(reg.parse(w), Unknown)]
     assert orders == []
+
+
+def test_the_fixture_check_tolerates_the_last_bit_but_not_more():
+    """CI prövar fixturerna på Linux: ett flyttal som skiljer i sista biten får inte fälla den, en riktig skillnad ska."""
+    sys.path.insert(0, str(ROOT / "web"))
+    import json
+    import fixturer
+    push = json.dumps({"push": {"s": {"now": 1}, "views": {"x": 0.1 + 0.2}}})
+    old = json.dumps({"hello": "{}", "pushes": [push], "expected": {"y": 1.0}})
+    near = old.replace(repr(0.1 + 0.2), "0.3")
+    assert near != old and fixturer.same_fixture(old, near)
+    assert not fixturer.same_fixture(old, old.replace(repr(0.1 + 0.2), "0.31"))

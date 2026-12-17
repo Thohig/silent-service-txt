@@ -1,6 +1,6 @@
 // K-114 i webbläsaren, flerspel (M1). Startpunkten: menyn, sedan spelet över servern.
 import { inbyggdServer, serverAdress } from "./adress";
-import { Anslutning, type Forvaring, sparadPlats } from "./anslutning";
+import { Anslutning, type Forvaring, NYCKEL, sparadPlats } from "./anslutning";
 import { el } from "./dom";
 import { meny, type MenyVal } from "./meny";
 import { Spelskarm } from "./skarm";
@@ -26,16 +26,19 @@ export class Klient {
     this.m.kropp.classList.remove("rott");
     this.root.replaceChildren(meny({
       adress: this.m.adress,
-      sparad: sparadPlats(this.m.forvaring),
+      sparad: sparadPlats(this.m.forvaring, this.m.adress),
       fel,
       val: (v) => this.anslut(v),
-      glom: () => { this.m.forvaring.removeItem("k114.plats"); this.start(); },
+      glom: () => { this.m.forvaring.removeItem(NYCKEL); this.start(); },
     }));
   }
 
   private anslut(v: MenyVal): void {
     this.anslutning?.stang();
-    this.root.replaceChildren(el("p", "laddar", "Ansluter …"));
+    const status = el("p", "", "Ansluter …");
+    const avbryt = el("button", "liten", "Tillbaka till menyn");
+    avbryt.addEventListener("click", () => { this.anslutning?.stang(); this.start(); });
+    this.root.replaceChildren(el("div", "laddar", status, avbryt));
     this.skarm = null;
     const a = new Anslutning(this.m.adress!, v.oppning, {
       hello: (spel) => {
@@ -53,6 +56,7 @@ export class Klient {
       nere: (skal, igen) => {
         if (!this.skarm) {
           if (igen === null) this.start(`Det gick inte: ${skal}.`);
+          else status.textContent = `Kommer inte fram (${skal}). Försöker igen om ${igen} s …`;
           return;
         }
         this.skarm.logg.system("", igen === null ? `Förbindelsen är borta: ${skal}.` : `Förbindelsen bröts (${skal}). Försöker igen om ${igen} s …`);

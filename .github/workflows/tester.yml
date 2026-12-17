@@ -51,3 +51,37 @@ jobs:
           cache-dependency-path: web/client/package-lock.json
       - run: npm ci
       - run: npm run check
+
+  e2e:
+    # servern och den byggda klienten, två kaptener i Chromium (web/client/e2e/, M1.8)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
+        with:
+          enable-cache: true
+      - name: Installera Python och beroenden
+        run: |
+          uv python install 3.12
+          uv sync --locked
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/client/package-lock.json
+      - name: Klienten och Chromium
+        working-directory: web/client
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: E2e
+        working-directory: web/client
+        run: npm run e2e
+      - name: Spåren när det gick fel
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-spar
+          path: web/client/test-results/
+          retention-days: 7

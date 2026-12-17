@@ -40,7 +40,7 @@ function upp(oppning: Oppning = { op: "create", room: "duell-ovning" }) {
   let tid = 0;
   const a = new Anslutning("ws://x/k114", oppning, lyssnare, minne,
     (u) => { const s = new FalskSocket(u); sockets.push(s); return s as unknown as WebSocket; }, () => tid);
-  return { a, sockets, minne, logg, tick: (s: number) => { tid += s; } };
+  return { a, sockets, minne, logg, tick: (s: number) => { tid += s; }, vanta: (s: number) => { tid += s; vi.advanceTimersByTime(s * 1000); } };
 }
 
 describe("anslutningen", () => {
@@ -55,7 +55,8 @@ describe("anslutningen", () => {
     ws.tar(fixtur.hello);
     ws.tar(fixtur.pushes[0]!);
     expect(logg).toEqual(["hello", expect.stringMatching(/^push \d+$/)]);
-    expect(sparadPlats(minne)).toEqual({ code: "TEST", token: "fixturens-nyckel", room: "duell-ovning", boat: 0 });
+    expect(sparadPlats(minne, "ws://x/k114")).toEqual({ code: "TEST", token: "fixturens-nyckel", room: "duell-ovning", boat: 0, server: "ws://x/k114" });
+    expect(sparadPlats(minne, "wss://annan/k114")).toBeNull();
     expect(a.spel.redo).toBe(true);
   });
 
@@ -63,6 +64,8 @@ describe("anslutningen", () => {
     const { a, sockets, tick } = upp();
     a.oppna();
     sockets[0]!.oppnas();
+    expect(a.order("kurs 090")).toBe(false);          // ingen order före hälsningen
+    sockets[0]!.tar(fixtur.hello);
     expect(a.order("  kurs 090 ")).toBe(true);
     expect(JSON.parse(sockets[0]!.sent[1]!)).toEqual({ op: "command", a: ["kurs 090"] });
     expect(a.order("")).toBe(false);
@@ -88,15 +91,85 @@ describe("anslutningen", () => {
 
   it("ger upp och glömmer platsen när rummet är borta", () => {
     const { a, sockets, minne, logg } = upp({ op: "join", code: "TEST", token: "t" });
-    minne.setItem("k114.plats", JSON.stringify({ code: "TEST", token: "t", room: "duell-ovning", boat: 0 }));
+    minne.setItem("k114.plats", JSON.stringify({ code: "TEST", token: "t", room: "duell-ovning", boat: 0, server: "ws://x/k114" }));
     a.oppna();
     sockets[0]!.oppnas();
     sockets[0]!.tar(JSON.stringify({ error: "inget rum med den koden" }));
     sockets[0]!.close(1008, "inget rum med den koden");
     expect(logg.at(-1)).toBe("nere inget rum med den koden null");
-    expect(sparadPlats(minne)).toBeNull();
+    expect(sparadPlats(minne, "ws://x/k114")).toBeNull();
     vi.advanceTimersByTime(60_000);
     expect(sockets.length).toBe(1);
+  });
+});
+
+describe("anslutningen efter granskningen", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  const plats = { code: "TEST", token: "fixturens-nyckel", room: "duell-ovning", boat: 0, server: "ws://x/k114" };
+
+  it("båten har redan en kapten med vår nyckel: försök igen och behåll platsen", () => {
+    const { a, sockets, minne, logg } = upp({ op: "join", code: "TEST", token: "fixturens-nyckel" });
+    minne.setItem("k114.plats", JSON.stringify(plats));
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(JSON.stringify({ error: "båten har redan en kapten" }));
+    expect(logg.at(-1)).toBe("nere båten har redan en kapten 1");
+    expect(sparadPlats(minne, "ws://x/k114")).toEqual(plats);
+    vi.advanceTimersByTime(1000);
+    expect(sockets.length).toBe(2);
+  });
+
+  it("en fel kod utan nyckel glömmer inte platsen i ett annat rum", () => {
+    const { a, sockets, minne, logg } = upp({ op: "join", code: "ZZZZ" });
+    minne.setItem("k114.plats", JSON.stringify(plats));
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(JSON.stringify({ error: "inget rum med den koden" }));
+    expect(logg.at(-1)).toBe("nere inget rum med den koden null");
+    expect(sparadPlats(minne, "ws://x/k114")).toEqual(plats);
+  });
+
+  it("en annan version stänger och säger varför", () => {
+    const { a, sockets, logg } = upp();
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(JSON.stringify({ hello: { proto: 99 } }));
+    expect(sockets[0]!.readyState).toBe(3);
+    expect(logg.at(-1)).toMatch(/^nere servern har en annan version.* null$/);
+  });
+
+  it("tystnar sändningarna medan rummet går stängs förbindelsen och öppnas igen", () => {
+    const { a, sockets, logg, vanta } = upp();
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(fixtur.hello);
+    const sista = fixtur.pushes.find((p) => p.includes('"kapten"],["K-119","kapten"')) ?? fixtur.pushes.at(-1)!;
+    sockets[0]!.tar(sista);
+    vanta(10);
+    expect(sockets[0]!.readyState).toBe(1);
+    vanta(15);
+    expect(sockets[0]!.readyState).toBe(3);
+    expect(logg.at(-1)).toMatch(/^nere stängd \(4000\)|^nere ingen sändning/);
+    vanta(1);
+    expect(sockets.length).toBe(2);
+  });
+
+  it("en ny anslutning som aldrig kommer in ger upp efter en minut", () => {
+    const { a, sockets, logg, vanta } = upp({ op: "join", code: "TEST", token: "t" });
+    a.oppna();
+    for (let i = 0; i < 20 && logg.at(-1)?.endsWith("null") !== true; i++) {
+      sockets.at(-1)!.close(1006);
+      vanta(31);
+    }
+    expect(logg.at(-1)).toBe("nere förbindelsen bröts null");
+  });
+
+  it("en ogiltig adress kraschar inte", () => {
+    const logg: string[] = [];
+    const a = new Anslutning("foo", { op: "create", room: "x" }, { hello() {}, sandning() {}, nere: (s, i) => logg.push(`${s} ${i}`) },
+      { getItem: () => null, setItem() {}, removeItem() {} }, () => { throw new SyntaxError("ogiltig"); });
+    a.oppna();
+    expect(logg[0]).toMatch(/^ogiltig serveradress.* null$/);
   });
 });
 

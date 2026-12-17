@@ -39,3 +39,47 @@ describe("talets urval (ui/audio.py wanted)", () => {
     expect(t.bitar(rapport({ kind: "ack", text: "Jest, kurs 090." }))).toEqual([["sv", "Jest."]]);
   });
 });
+
+describe("talets kö (ui/audio.py Speaker)", () => {
+  class Uttal { onend: (() => void) | null = null; onerror: (() => void) | null = null; voice: unknown; lang = ""; rate = 1; constructor(public text: string) {} }
+  function upp(rost = true) {
+    (globalThis as Record<string, unknown>)["SpeechSynthesisUtterance"] = Uttal;
+    const sagt: Uttal[] = [];
+    const roster = rost ? [{ name: "Milena", lang: "ru-RU", localService: true }, { name: "Alva", lang: "sv-SE", localService: true }] : [];
+    let t = 0;
+    const talare = {
+      speak: (u: unknown) => { sagt.push(u as Uttal); },
+      cancel: () => { const u = sagt.at(-1); u?.onerror?.(); },
+      getVoices: () => roster as unknown as SpeechSynthesisVoice[],
+    };
+    const tal = new Tal(talare, "allt", () => t);
+    return { tal, sagt, tick: (s: number) => { t += s; } };
+  }
+
+  it("tal av mitt i en replik säger inte resten", () => {
+    const { tal, sagt } = upp();
+    tal.sprak = "sv";
+    tal.rapport(rapport({ text: "Tovarisjtj komandir, sonar! Ny kontakt.", rank: 2 }), status());
+    expect(sagt.map((u) => u.text)).toEqual(["Товарищ командир"]);
+    tal.tyst();
+    expect(sagt.length).toBe(1);
+  });
+
+  it("kön är först in först ut, och gammal rutin släpps när nästa ska sägas", () => {
+    const { tal, sagt, tick } = upp();
+    tal.sprak = "sv";
+    tal.rapport(rapport({ text: "Larm.", rank: 2, alarm: true, data: { designation: "a" } }), status());
+    tal.rapport(rapport({ text: "Rutin ett.", rank: 1, data: { designation: "b" } }), status());
+    tal.rapport(rapport({ text: "Förslag.", rank: 2, kind: "suggest", data: { designation: "c" } }), status());
+    tick(15);
+    sagt[0]!.onend!();
+    expect(sagt.map((u) => u.text)).toEqual(["Larm.", "Förslag."]);
+  });
+
+  it("med rysk röst säger kvittensen Есть också när besättningen talar svenska", () => {
+    const { tal } = upp();
+    tal.sprak = "sv";
+    tal.niva = "viktigt";
+    expect(tal.bitar(rapport({ kind: "ack", text: "Jest, kurs 090." }))).toEqual([["ru", "Есть."]]);
+  });
+});

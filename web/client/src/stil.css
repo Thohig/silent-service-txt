@@ -19,6 +19,9 @@
   --fosfor: #62f0a0;
   --skarm: #061409;
   --ritning: #1f3b57;
+  --q1: #9a6a00; --q2: #2d6a3a; --q3: #1d4f2a;   /* kvalitetsorden: osäker, god, säker */
+  --gra: #5a5a5a;        /* andra raden på korten */
+  --forslag: #8a6200;    /* förslaget i loggen */
   --mono: "K114 Mono", "DejaVu Sans Mono", Menlo, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -26,6 +29,7 @@ body.rott {
   --panel: #0b0605; --falt: #1a0b09; --papper: #1a0b09; --papper-gra: #140807; --blyerts: #ff8a7a;
   --blek: #8a4a42; --ljus: #ff5a4c; --dim: #b8574c; --hot: #ff5a4c; --order: #ff8a7a;
   --fosfor: #ff5a4c; --skarm: #140807; --ritning: #ff5a4c;
+  --q1: #ff8a7a; --q2: #e8a090; --q3: #ffc8b8; --gra: #b8574c; --forslag: #ffb0a0;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -65,7 +69,7 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .kontakter { display: flex; flex-direction: column; gap: 6px; }
 .kort { background: var(--papper); color: var(--blyerts); border-left: 6px solid var(--blek); border-radius: 2px; padding: 6px 12px; }
 .kort .rad1 { display: flex; justify-content: space-between; font-size: 14px; }
-.kort .rad2 { font-size: 12px; color: #5a5a5a; }
+.kort .rad2 { font-size: 12px; color: var(--gra); }
 .kort.slag-threat { border-left-color: var(--hot); }
 .kort.slag-contact { border-left-color: #b08a2e; }
 .kort.slag-civil { border-left-color: #8a8170; }
@@ -73,18 +77,18 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .kort.slag-friendly { border-left-color: #3b7fa0; }
 .kort.tappad { background: var(--papper-gra); color: var(--blek); }
 .kvalitet.q0 { color: var(--hot); font-weight: 700; }
-.kvalitet.q1 { color: #9a6a00; }
-.kvalitet.q2 { color: #2d6a3a; }
-.kvalitet.q3 { color: #1d4f2a; font-weight: 700; }
+.kvalitet.q1 { color: var(--q1); }
+.kvalitet.q2 { color: var(--q2); }
+.kvalitet.q3 { color: var(--q3); font-weight: 700; }
 .tom { color: var(--dim); margin: 0; }
 .laget { background: var(--papper); color: var(--blyerts); border-radius: 2px; padding: 8px 12px; font-size: 13px; }
 .laget h3 { font-size: 11px; color: var(--blek); margin: 6px 0 2px; letter-spacing: .04em; }
 .laget h3:first-child { margin-top: 0; }
 .lage { display: grid; grid-template-columns: 14px 110px 1fr; }
 .lage .etikett { color: var(--blek); }
-.lage.warn .text { color: #9a6a00; font-weight: 700; }
-.lage.danger .text, .lage.danger .marke { color: var(--hot); font-weight: 700; }
-.lage.off { color: var(--blek); }
+.lage.varning .text, .lage.varning .marke { color: var(--q1); font-weight: 700; }
+.lage.fara .text, .lage.fara .marke { color: var(--hot); font-weight: 700; }
+.lage.av { color: var(--blek); }
 
 .djup { background: #1f2421; border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; min-height: 0; }
 .djup .rubrik { font-size: 11px; color: var(--dim); text-align: center; margin-bottom: 6px; }
@@ -99,6 +103,8 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .stapel .bat { border-top: 3px solid var(--ljus); color: var(--ljus); font-size: 12px; font-weight: 700; }
 .stapel .bat span { top: 2px; }
 body.rott .stapel { background: #140807; }
+body.rott .stapel > div { border-top-color: var(--dim); color: var(--dim); }
+body.rott .djup { background: var(--falt); }
 
 .logg { background: var(--papper); color: var(--blyerts); border-radius: 2px; min-height: 0; display: flex; }
 .remsa { overflow-y: auto; padding: 8px 14px; flex: 1; font-size: 13px; }
@@ -108,7 +114,7 @@ body.rott .stapel { background: #140807; }
 .remsa .rad .text { flex: 1 1 24em; min-width: 0; }
 .rad.system { color: var(--blek); font-style: italic; }
 .rad.larm { color: var(--hot); font-weight: 700; }
-.rad.suggest .text { color: #8a6200; }
+.rad.suggest .text { color: var(--forslag); }
 .rad.lagmalt .text { color: var(--blek); font-style: italic; }
 .rad.kapten .vem { color: var(--ritning); }
 .rad .ru { color: var(--blek); border-bottom: 1px dotted var(--blek); }
@@ -147,7 +153,7 @@ input.order:focus { border-color: var(--order); }
 .meny .under { color: var(--dim); margin: -10px 0 8px; font-family: var(--sans); }
 .meny .kort { border-left-color: var(--ritning); padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .meny .kort h2 { color: var(--blyerts); }
-.meny .om { margin: 0; font-size: 13px; color: #5a5a5a; }
+.meny .om { margin: 0; font-size: 13px; color: var(--gra); }
 .meny .rad { gap: 8px; }
 .meny .fel { background: var(--papper); color: var(--hot); border-left: 6px solid var(--hot); padding: 10px 14px; margin: 0; }
 .meny .fot { font: 13px var(--sans); color: var(--dim); }

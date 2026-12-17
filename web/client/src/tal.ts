@@ -30,6 +30,7 @@ export class Tal {
   private talar = false;
   private aktiv: SpeechSynthesisUtterance | null = null;     // Chrome tappar onend annars
   private vakt: ReturnType<typeof setTimeout> | null = null;
+  private generation = 0;                                    // tyst() avbryter repliken som pågår
 
   constructor(private talare: Talare | null, niva?: Niva, private nu: () => number = () => performance.now() / 1000) {
     this.niva = niva ?? (ORD.talniva_standard as Niva);
@@ -68,7 +69,7 @@ export class Tal {
   bitar(r: Report): Bit[] {
     const rysk = this.sprak === "ru" && this.ryskRost;
     if (r.kind === "ack" && this.niva !== "allt") {
-      return rysk ? [["ru", ORD.kortkvittens.ru]] : this.svenska(ORD.kortkvittens.sv, rysk);
+      return rysk ? [["ru", ORD.kortkvittens.ru]] : this.svenska(ORD.kortkvittens.sv, this.ryskRost);
     }
     if (rysk && r.speech) return [["ru", r.speech]];
     const extra = (r.data as Record<string, unknown>)["read_aloud"];
@@ -92,28 +93,34 @@ export class Tal {
   }
 
   private lagg(r: Replik): void {
+    this.ko.push(r);
+    this.gallra();
+    if (!this.talar) this.nasta();
+  }
+
+  /** Håll kön kort (ui/audio.py _trim): gammal rutin släpps, larm och förslag står kvar; ordningen behålls. */
+  private gallra(): void {
     const nu = this.nu();
     this.ko = this.ko.filter((x) => x.bradskande || nu - x.t < ORD.gammal_s);
-    this.ko.push(r);
     while (this.ko.length > ORD.max_ko) {
       const i = this.ko.findIndex((x) => !x.bradskande);
       this.ko.splice(i >= 0 ? i : 0, 1);
     }
-    this.ko.sort((a, b) => Number(b.bradskande) - Number(a.bradskande));
-    if (!this.talar) this.nasta();
   }
 
   private nasta(): void {
+    this.gallra();
     const r = this.ko.shift();
     if (!r) {
       this.talar = false;
       return;
     }
     this.talar = true;
-    this.bit(r, 0);
+    this.bit(r, 0, this.generation);
   }
 
-  private bit(r: Replik, i: number): void {
+  private bit(r: Replik, i: number, gen: number): void {
+    if (gen !== this.generation) return;                     // avbruten: resten av repliken sägs inte
     const b = r.bitar[i];
     if (!b || !this.talare) {
       this.nasta();
@@ -134,8 +141,9 @@ export class Tal {
     const vidare = () => {
       if (klar) return;
       klar = true;
+      if (gen !== this.generation) return;
       if (this.vakt) clearTimeout(this.vakt);
-      this.bit(r, i + 1);
+      this.bit(r, i + 1, gen);
     };
     u.onend = vidare;
     u.onerror = vidare;
@@ -145,6 +153,7 @@ export class Tal {
   }
 
   tyst(): void {
+    this.generation++;
     this.ko = [];
     this.talar = false;
     this.aktiv = null;

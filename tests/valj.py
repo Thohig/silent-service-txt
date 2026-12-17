@@ -13,6 +13,7 @@
 | `web/client/` (webbklienten, TypeScript) | klientens typkontroll och vitest (`npm run check`; `npm ci` först om det behövs) |
 | `sim/`, `ui/`, `web/typer.py`, `web/fixturer.py`, `web/exportera.py` | klientens kontrakt görs om (typerna och fixturerna) och klientens tester körs; ändrade filer ska med i commiten |
 | `sim/` | fingeravtrycket mot utgångsläget; skiljer det sig: de långsamma spelen (`-m "slow and not ui"`) |
+| `web/client/`, `server/` eller nätet | e2e: servern och två kaptener i Chromium (`npm run e2e`, ~12 s; Playwright installeras första gången) |
 | nätet (`sim/net.py`, `remote.py`, `protocol.py`, `wire.py`, `sea.py`, `server/`) | rummets, nätets och serverns tester, `--slow` |
 | `tests/test_*.py` | de ändrade testfilerna, `--slow` |
 | `kalibrering/*.py` | testerna som läser kalibreringen (`test_orakel.py`) |
@@ -65,7 +66,7 @@ def doc_only(path: str) -> bool:
 
 
 def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
-    """Stegen: (vad, kommando), (vad, "fingeravtryck"), (vad, "klient") eller (vad, "kontrakt")."""
+    """Stegen: (vad, kommando), (vad, "fingeravtryck"), (vad, "klient"), (vad, "kontrakt") eller (vad, "e2e")."""
     code = [f for f in files if not doc_only(f)]
     if not code:
         return []
@@ -78,6 +79,8 @@ def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
         steps.append(("webbklientens kontrakt (typerna och fixturerna görs om)", "kontrakt"))
     elif any(f.startswith(CLIENT) for f in code):
         steps.append(("webbklientens tester", "klient"))
+    if any(f.startswith((CLIENT, "server/")) or f in NET for f in code):
+        steps.append(("e2e: två kaptener genom servern", "e2e"))
     if any(f.startswith("sim/") for f in code):
         steps.append(("fingeravtrycket (samma frö, samma spel?)", "fingeravtryck"))
     if any(f in NET or f.startswith("server/") for f in code):
@@ -141,6 +144,15 @@ def main() -> int:
                 continue
             print("  spelet har ändrats: de långsamma spelen körs (sedan kalibrering/kontroll.py om det var meningen)")
             cmd = [*PYTEST, "--slow", "-m", "slow and not ui"]
+        elif cmd == "e2e":
+            client = ROOT / CLIENT
+            if not (client / "node_modules").exists():
+                subprocess.run(["npm", "ci"], cwd=client, check=True)
+            subprocess.run(["npx", "playwright", "install", "chromium"], cwd=client, check=True)
+            if subprocess.run(["npm", "run", "e2e"], cwd=client).returncode != 0:
+                print(f"\nStoppade: {what} gick inte igenom (spåren i web/client/test-results/).")
+                return 1
+            continue
         elif cmd in ("klient", "kontrakt"):
             client = ROOT / CLIENT
             if cmd == "kontrakt":

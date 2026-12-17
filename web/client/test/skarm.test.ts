@@ -7,6 +7,8 @@ import { Spelskarm } from "../src/skarm";
 import { Tal } from "../src/tal";
 import { egetOrd } from "../src/orderrad";
 import { Klient } from "../src/main";
+import { Oversikt } from "../src/vyer/oversikt";
+import type { Line, OverviewView } from "../src/kontrakt";
 
 const fixtur = (namn: string) => JSON.parse(readFileSync(join(process.cwd(), "test", "fixturer", `${namn}.json`), "utf8")) as {
   hello: string; pushes: string[];
@@ -97,5 +99,20 @@ describe("menyn", () => {
     new Klient(root, { adress: null, tal: new Tal(tyst), kropp: document.body,
       forvaring: { getItem: () => null, setItem() {}, removeItem() {} } }).start();
     expect(root.textContent).toContain("Ingen server");
+  });
+});
+
+describe("översiktens läge", () => {
+  const rad = (panel: string, label: string, state: string): Line => ({ _typ: "Line", panel, label, text: label.toLowerCase(), state });
+  it("visar fara och varning med märke och klass, och panelerna i spelets ordning", () => {
+    const o = new Oversikt();
+    const ov: OverviewView = { _typ: "OverviewView", clock: "", items: [
+      rad("UPPDRAG", "Läget", "fara"), rad("PERISKOP", "Periskopet", "ok"), rad("UPPDRAG", "Samband", "varning")] };
+    o.visa(ov);
+    expect([...o.el.querySelectorAll(".laget h3")].map((h) => h.textContent)).toEqual(["Uppdrag", "Periskop"]);
+    const fara = o.el.querySelector(".lage.fara")!;
+    expect(fara.querySelector(".marke")!.textContent).toBe("■");
+    expect(o.el.querySelector(".lage.varning .marke")!.textContent).toBe("▲");
+    expect([...o.el.querySelectorAll(".lage .etikett")].map((e) => e.textContent)).toEqual(["Läget", "Samband", "Periskopet"]);
   });
 });

@@ -37,6 +37,9 @@ export class Orderrad {
   private plats = 0;
   private visat = "";
 
+  /** PageUp/PageDown: bläddra i loggen (sätts av skärmen). */
+  bladdra: (riktning: -1 | 1) => void = () => {};
+
   constructor(private skicka: (text: string) => void) {
     this.input.maxLength = MAX_ORDER;
     this.input.placeholder = "order …";
@@ -45,7 +48,7 @@ export class Orderrad {
     this.input.setAttribute("aria-label", "Order");
     this.input.addEventListener("keydown", (e) => this.tangent(e));
     this.el.append(this.forslagEl, el("div", "rad", el("span", "prompt", "›"), this.input,
-      el("span", "hjalp", "PageUp loggboken · ja/nej på förslaget")));
+      el("span", "hjalp", "PageUp/PageDown bläddrar i loggen · ja/nej på förslaget")));
     this.forslagEl.hidden = true;
   }
 
@@ -72,6 +75,9 @@ export class Orderrad {
       if (!t) return;
       this.input.value = "";
       this.sand(t);
+    } else if (e.key === "PageUp" || e.key === "PageDown") {
+      e.preventDefault();
+      this.bladdra(e.key === "PageUp" ? -1 : 1);
     } else if (e.key === "ArrowUp" && this.historik.length) {
       e.preventDefault();
       this.plats = Math.max(0, this.plats - 1);

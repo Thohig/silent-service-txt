@@ -29,6 +29,7 @@ export class Spelskarm {
 
   constructor(private anslutning: Pick<Anslutning, "order">, private tal: Tal, private kropp: Kropp) {
     this.orderrad = new Orderrad((t) => this.order(t));
+    this.orderrad.bladdra = (r) => this.logg.bladdra(r);
     this.el.append(this.huvudrad.el, el("div", "mitt", this.oversikt.el, this.djup.el), this.logg.el,
       this.platser, this.orderrad.el);
   }

@@ -42,3 +42,9 @@ def test_the_web_client_runs_its_own_tests_not_the_textual_ones():
 def test_game_changes_remake_the_client_contract():
     got = dict(plan(["sim/systems.py"]))
     assert got["webbklientens kontrakt (typerna och fixturerna görs om)"] == "kontrakt"
+
+
+def test_client_and_server_changes_run_the_e2e_test():
+    for f in ("web/client/src/skarm.ts", "server/app.py", "sim/net.py"):
+        assert ("e2e: två kaptener genom servern", "e2e") in plan([f]), f
+    assert ("e2e: två kaptener genom servern", "e2e") not in plan(["sim/sonar.py"])

@@ -6,14 +6,23 @@ export const MAX_ORDER = 200;            // net.py MAX_ORDER_CHARS: längre stä
 const TAKT_ANTAL = 30;                   // servern stänger vid 40 meddelanden på 10 s
 const TAKT_S = 10;
 const FORSOK_S = [1, 2, 4, 8, 15, 30];   // återanslutningens väntan
+const FORSTA_S = 60;                     // så länge försöker en ny anslutning innan den ger upp (servern släpper
+                                         // en död förbindelse efter ping 20 + 20 s)
+const TYST_S = 20;                       // ingen sändning så länge medan rummet går: förbindelsen är död
+const VAKT_S = 5;
 
-/** Fel som betyder att det inte är värt att försöka igen. */
+/** Felen från servern (server/app.py, server/lobby.py). Rummet finns inte: platsen dit är värdelös. */
+const RUMMET_BORTA = ["inget rum med den koden", "det finns inget sådant rum"];
+/** Ingen idé att försöka igen, men platsen kan gälla (rummet fullt för en ny, servern full …). */
 const SLUTGILTIGA = [
-  "inget rum med den koden", "rummet är stängt", "rummet är fullt", "båten har redan en kapten",
-  "det finns inget sådant rum", "servern har en annan version",
+  ...RUMMET_BORTA, "rummet är fullt", "servern är full", "för många nya rum", "okänt meddelande",
+  "felaktigt meddelande", "för många eller för långa meddelanden", "servern har en annan version",
 ];
+// "båten har redan en kapten" med vår nyckel är tillfälligt: servern har inte märkt att den gamla förbindelsen
+// dött. "för många anslutningar från samma adress" likaså.
 
-export interface Plats { code: string; token: string; room: string; boat: number }
+/** Platsen i ett rum: koden och nyckeln, på den server de gäller. */
+export interface Plats { code: string; token: string; room: string; boat: number; server: string }
 
 export interface Forvaring { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 
@@ -28,12 +37,13 @@ export interface Lyssnare {
 
 type SocketFabrik = (url: string) => WebSocket;
 
-const NYCKEL = "k114.plats";
+export const NYCKEL = "k114.plats";
 
-export function sparadPlats(f: Forvaring): Plats | null {
+/** Den sparade platsen, om den gäller servern `server` (en annan server får aldrig vår nyckel). */
+export function sparadPlats(f: Forvaring, server: string | null): Plats | null {
   try {
     const p = JSON.parse(f.getItem(NYCKEL) ?? "null") as Plats | null;
-    return p && typeof p.code === "string" && typeof p.token === "string" ? p : null;
+    return p && typeof p.code === "string" && typeof p.token === "string" && p.server === server ? p : null;
   } catch {
     return null;
   }
@@ -46,6 +56,10 @@ export class Anslutning {
   private forsok = 0;
   private stangd = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private vakt: ReturnType<typeof setInterval> | null = null;
+  private start: number | null = null;          // första försöket, tills en hälsning kommit
+  private senastHord = 0;
+  private haftHello = false;
 
   constructor(
     private url: string,
@@ -58,21 +72,35 @@ export class Anslutning {
 
   oppna(): void {
     this.stangd = false;
-    const ws = this.socket(this.url);
+    this.start ??= this.nu();
+    let ws: WebSocket;
+    try {
+      ws = this.socket(this.url);
+    } catch (err) {                          // ogiltig adress, ws:// från en https-sida …
+      this.lyssnare.nere(`ogiltig serveradress (${String(err)})`, null);
+      return;
+    }
     this.ws = ws;
     let slutSkal = "";
-    ws.onopen = () => ws.send(JSON.stringify(this.oppning));
+    ws.onopen = () => {
+      this.senastHord = this.nu();
+      ws.send(JSON.stringify(this.oppning));
+    };
     ws.onmessage = (e: MessageEvent) => {
+      if (this.ws !== ws) return;
+      this.senastHord = this.nu();
       let handelser: Handelse[];
       try {
         handelser = this.spel.ta(String(e.data));
       } catch (err) {
         slutSkal = err instanceof ServerFel ? err.message : `oläsligt meddelande: ${String(err)}`;
-        if (err instanceof ServerFel && /annan version/.test(err.message)) this.stangd = true;
+        ws.close(1000, "fel");               // onclose säger varför och bestämmer om vi försöker igen
         return;
       }
       if (this.spel.senast === "hello") {
         this.forsok = 0;
+        this.start = null;
+        this.haftHello = true;
         this.sparaPlats();
         this.lyssnare.hello(this.spel);
       } else if (this.spel.senast === "push") {
@@ -82,10 +110,15 @@ export class Anslutning {
     ws.onclose = (e: CloseEvent) => {
       if (this.ws !== ws) return;
       this.ws = null;
+      this.stoppaVakt();
+      if (this.stangd) return;
       const skal = slutSkal || e.reason || (e.code === 1006 ? "förbindelsen bröts" : `stängd (${e.code})`);
-      const slut = this.stangd || SLUTGILTIGA.some((s) => skal.startsWith(s));
-      if (slut || this.spel.hello === null && this.oppning.op === "create") {
-        if (slut && this.oppning.op === "join") this.glomPlats();
+      const borta = RUMMET_BORTA.some((s) => skal.startsWith(s));
+      const slut = SLUTGILTIGA.some((s) => skal.startsWith(s))
+        || (!this.haftHello && this.oppning.op === "create")                 // ett nytt rum: försök inte igen
+        || (this.start !== null && this.nu() - this.start > FORSTA_S);       // aldrig kommit in
+      if (slut) {
+        if (borta) this.glomPlatsOm();
         this.lyssnare.nere(skal, null);
         return;
       }
@@ -94,12 +127,26 @@ export class Anslutning {
       this.lyssnare.nere(skal, vanta);
       this.timer = setTimeout(() => this.oppna(), vanta * 1000);
     };
+    this.vakt = setInterval(() => this.vakta(ws), VAKT_S * 1000);
+  }
+
+  /** Rummet går (alla båtar har befäl) men inget har hörts: förbindelsen är halvöppen. Stäng och försök igen. */
+  private vakta(ws: WebSocket): void {
+    const l = this.spel.lage;
+    if (this.ws !== ws || ws.readyState !== 1 || !l || l.over) return;
+    if (!l.seats.every(([, p]) => p === "kapten" || p === "starpom")) return;
+    if (this.nu() - this.senastHord > TYST_S) ws.close(4000, "ingen sändning");
+  }
+
+  private stoppaVakt(): void {
+    if (this.vakt) clearInterval(this.vakt);
+    this.vakt = null;
   }
 
   /** En order till båten. Falskt: inte skickad (ingen förbindelse, tom, för lång eller för tät). */
   order(text: string): boolean {
     const t = text.trim();
-    if (!t || t.length > MAX_ORDER || !this.ws || this.ws.readyState !== 1) return false;
+    if (!t || t.length > MAX_ORDER || !this.ws || this.ws.readyState !== 1 || !this.haftHello) return false;
     const nu = this.nu();
     this.skickat = this.skickat.filter((s) => nu - s < TAKT_S);
     if (this.skickat.length >= TAKT_ANTAL) return false;
@@ -111,24 +158,29 @@ export class Anslutning {
   stang(): void {
     this.stangd = true;
     if (this.timer) clearTimeout(this.timer);
-    this.ws?.close(1000, "lämnar");
+    this.stoppaVakt();
+    const ws = this.ws;
     this.ws = null;
+    ws?.close(1000, "lämnar");
   }
 
   /** Lämna båten för gott (nästa sida börjar i menyn). */
   lamna(): void {
-    this.glomPlats();
+    this.glomPlatsOm();
     this.stang();
   }
 
   private sparaPlats(): void {
     const h = this.spel.hello!;
-    const p: Plats = { code: h.code, token: h.token, room: h.room, boat: h.boat };
+    const p: Plats = { code: h.code, token: h.token, room: h.room, boat: h.boat, server: this.url };
     this.forvaring.setItem(NYCKEL, JSON.stringify(p));
     this.oppning = { op: "join", code: h.code, token: h.token };   // återanslutningen tar samma båt
   }
 
-  private glomPlats(): void {
-    this.forvaring.removeItem(NYCKEL);
+  /** Glöm den sparade platsen, bara om det är den här anslutningens (en annan flik kan ha en annan). */
+  private glomPlatsOm(): void {
+    const p = sparadPlats(this.forvaring, this.url);
+    const token = this.oppning.op === "join" ? this.oppning.token : undefined;
+    if (p && token && p.token === token) this.forvaring.removeItem(NYCKEL);
   }
 }

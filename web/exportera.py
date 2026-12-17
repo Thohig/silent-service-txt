@@ -25,7 +25,7 @@ FORMAT_VALUES = (0.0, 0.04, 0.05, 0.06, 0.15, 0.25, 0.35, 0.45, 1.25, 2.5, 3.95,
 
 
 def data() -> dict:
-    from sim import fmt
+    from sim import fmt, overview, systems
     from sim.reports import Quality
     from sim.russian import WORDS
     from ui import app, audio, views
@@ -57,6 +57,10 @@ def data() -> dict:
         "standard_takt": audio.DEFAULT_RATE,
         "ryska": {w.latin: w.cyrillic for w in WORDS.values()},
         "kvalitet": [q.label for q in sorted(Quality)],
+        # tillstånden (sim/systems.py) som klassnamn i klienten, och lägespanelernas ordning
+        "tillstand": {"ok": systems.OK, "info": systems.INFO, "av": systems.OFF, "varning": systems.WARN,
+                      "fara": systems.DANGER},
+        "lagespaneler": list(overview.PANELS),
         "format": [[x, fmt.nm(x), fmt.kn(x), fmt.fmt_course(x)] for x in FORMAT_VALUES],
     }
 

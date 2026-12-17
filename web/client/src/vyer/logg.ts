@@ -50,8 +50,19 @@ export class Logg {
   skriv(rad: HTMLElement): void {
     const nere = this.remsa.scrollHeight - this.remsa.scrollTop - this.remsa.clientHeight < 40;
     this.remsa.append(rad);
-    while (this.remsa.childElementCount > MAX_RADER) this.remsa.firstElementChild?.remove();
-    if (nere) this.remsa.scrollTop = this.remsa.scrollHeight;     // läser kaptenen bakåt: låt bli
+    while (this.remsa.childElementCount > MAX_RADER) {
+      const forsta = this.remsa.firstElementChild as HTMLElement | null;
+      if (!forsta) break;
+      const h = forsta.offsetHeight;
+      forsta.remove();
+      if (!nere) this.remsa.scrollTop -= h;           // läser kaptenen bakåt: texten står still (Safari ankrar inte)
+    }
+    if (nere) this.remsa.scrollTop = this.remsa.scrollHeight;
+  }
+
+  /** PageUp/PageDown från orderraden: en sida bakåt eller framåt i loggen. */
+  bladdra(riktning: -1 | 1): void {
+    this.remsa.scrollTop += riktning * Math.max(40, this.remsa.clientHeight - 40);
   }
 
   rapport(klocka: string, r: Report): void {

@@ -13,6 +13,7 @@ när `sim/` ändrats.
 from __future__ import annotations
 
 import json
+import math
 import os
 import subprocess
 import sys
@@ -58,6 +59,29 @@ def render(case: tuple) -> str:
     return json.dumps(record(key, seed, seconds, every, orders), ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
+def _same(a, b) -> bool:
+    """Lika som data, med flyttal på 1e-9 när: fixturerna görs på macOS och prövas också i CI på Linux, där libm
+    och numpy kan skilja i sista biten."""
+    if isinstance(a, float) or isinstance(b, float):
+        return isinstance(a, (int, float)) and isinstance(b, (int, float)) and math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9)
+    if isinstance(a, dict):
+        return isinstance(b, dict) and a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return isinstance(b, list) and len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    return a == b
+
+
+def same_fixture(old: str, new: str) -> bool:
+    """Två fixturfiler med samma innehåll (hälsningen och sändningarna är text med JSON i)."""
+    if old == new:
+        return True
+    a, b = json.loads(old), json.loads(new)
+    for d in (a, b):
+        d["hello"] = json.loads(d["hello"])
+        d["pushes"] = [json.loads(x) for x in d["pushes"]]
+    return _same(a, b)
+
+
 def main() -> int:
     if os.environ.get("PYTHONHASHSEED") != "0":    # mängdernas ordning på tråden (`changing`) följer strängarnas hash
         env = {**os.environ, "PYTHONHASHSEED": "0"}
@@ -69,7 +93,7 @@ def main() -> int:
         path = OUT / f"{case[0]}.json"
         text = render(case)
         if check:
-            if not path.exists() or path.read_text(encoding="utf-8") != text:
+            if not path.exists() or not same_fixture(path.read_text(encoding="utf-8"), text):
                 stale.append(path.relative_to(ROOT))
         else:
             path.write_text(text, encoding="utf-8")

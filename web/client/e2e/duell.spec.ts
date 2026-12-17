@@ -1,0 +1,78 @@
+// Två kaptener möts i övningsduellen genom den riktiga servern: rummet, koden, en order med svar, ja på ett
+// förslag, en omladdad sida som tar tillbaka båten, och slutet hos båda.
+import { expect, test, type Page } from "@playwright/test";
+
+const SERVER = `ws://127.0.0.1:8812`;
+const sida = `/?server=${encodeURIComponent(SERVER)}`;
+
+async function order(p: Page, text: string): Promise<void> {
+  const rad = p.getByRole("textbox", { name: "Order" });
+  await rad.fill(text);
+  await rad.press("Enter");
+}
+
+const logg = (p: Page) => p.locator(".remsa");
+
+test("två kaptener i övningsduellen", async ({ browser }) => {
+  const a = await (await browser.newContext()).newPage();     // egna sammanhang: egen localStorage
+  const b = await (await browser.newContext()).newPage();
+  const fel: string[] = [];
+  for (const p of [a, b]) p.on("pageerror", (e) => fel.push(e.message));
+
+  await a.goto(sida);
+  await a.getByRole("button", { name: "Övningsduell" }).click();
+  await expect(logg(a)).toContainText("ÖVNINGSDUELL");
+  await expect(a.locator(".platser")).toContainText("K-119: ledig");
+  const kod = await a.evaluate(() => (JSON.parse(localStorage.getItem("k114.plats")!) as { code: string }).code);
+  expect(kod).toMatch(/^[A-Z0-9]{4,8}$/);
+
+  await b.goto(sida);
+  await b.getByRole("textbox", { name: "Rummets kod" }).fill(kod.toLowerCase());
+  await b.getByRole("button", { name: "Gå med" }).click();
+  await expect(b.locator(".platser")).toContainText("K-119: kapten");
+  await expect(a.locator(".platser")).toContainText("K-119: kapten");
+
+  // klockan går när båda har en kapten
+  await expect(a.locator(".huvudrad")).not.toContainText("09:00:00", { timeout: 10_000 });
+
+  await order(a, "kurs 090");
+  await expect(logg(a).locator(".rad.kapten").last()).toContainText("kurs 090");
+  await expect(logg(a)).toContainText(/Jest, kurs 090/, { timeout: 15_000 });
+  await expect(a.locator(".huvudrad")).toContainText("▸ 090");
+
+  // klientens egna ord går aldrig till servern
+  await order(b, "tal av");
+  await expect(logg(b).locator(".rad.system", { hasText: "inget läses upp" })).toHaveCount(1);
+
+  // navigatörens förslag om kurs mot den andra båten: ja med knappen
+  const forslag = b.locator(".forslag");
+  await expect(forslag).toBeVisible({ timeout: 30_000 });
+  const vad = (await forslag.locator(".text").textContent()) ?? "";
+  await forslag.getByRole("button", { name: /^ja/ }).click();
+  await expect(logg(b).locator(".rad.kapten").last()).toContainText("ja");
+  // servern tog emot svaret: besättningen verkställer, och förslaget är inte kvar
+  await expect(logg(b)).toContainText(`Verkställer: ${vad}`, { timeout: 15_000 });
+  await expect(forslag.filter({ hasText: vad })).toBeHidden({ timeout: 15_000 });
+
+  // en omladdad sida tar tillbaka samma båt
+  await a.reload();
+  await a.getByRole("button", { name: `Fortsätt i rum ${kod}` }).click();
+  await expect(logg(a)).toContainText("K-114, rum");
+  await order(a, "djup 120");
+  await expect(logg(a)).toContainText(/Jest, djup 120/, { timeout: 15_000 });
+
+  // slutet hos båda
+  await order(a, "avbryt uppdraget");
+  await order(a, "avbryt uppdraget bekräftat");
+  await expect(a.locator(".slut")).toContainText("avbrutit", { timeout: 20_000 });
+  await expect(b.locator(".slut")).toBeVisible({ timeout: 20_000 });
+
+  expect(fel).toEqual([]);
+});
+
+test("en kod som inte finns ger ett fel i menyn", async ({ page }) => {
+  await page.goto(sida);
+  await page.getByRole("textbox", { name: "Rummets kod" }).fill("ZZZZ");
+  await page.getByRole("button", { name: "Gå med" }).click();
+  await expect(page.locator(".meny .fel")).toContainText("Det gick inte", { timeout: 10_000 });
+});

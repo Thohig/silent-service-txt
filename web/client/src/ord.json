@@ -194,6 +194,17 @@
   "god",
   "säker"
  ],
+ "tillstand": {
+  "ok": "ok",
+  "info": "info",
+  "av": "av",
+  "varning": "varning",
+  "fara": "fara"
+ },
+ "lagespaneler": [
+  "UPPDRAG",
+  "PERISKOP"
+ ],
  "format": [
   [
    0.0,

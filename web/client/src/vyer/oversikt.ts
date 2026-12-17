@@ -3,6 +3,7 @@
 import type { ContactRow, Line, OverviewView } from "../kontrakt";
 import { el } from "../dom";
 import { kn, kurs, kvalitet, nm } from "../format";
+import ORD from "../ord.json";
 
 const SLAG = ["threat", "contact", "civil", "benign", "friendly"];
 const DRIFT_STILLA = 0.3;
@@ -14,8 +15,11 @@ export function kontakter(ov: OverviewView): ContactRow[] {
     || a.designation.localeCompare(b.designation, "sv", { numeric: true }));
 }
 
+/** Lägesraderna i panelernas ordning (OverviewView.lines: UPPDRAG, PERISKOP, okända sist). */
 export function lagesrader(ov: OverviewView): Line[] {
-  return ov.items.filter((i): i is Line => i._typ === "Line");
+  const plats = (p: string) => { const i = ORD.lagespaneler.indexOf(p); return i < 0 ? ORD.lagespaneler.length : i; };
+  return ov.items.filter((i): i is Line => i._typ === "Line")
+    .map((l, i) => [l, i] as const).sort((a, b) => plats(a[0].panel) - plats(b[0].panel) || a[1] - b[1]).map(([l]) => l);
 }
 
 /** Kortets andra rad: bäringen, driften och lösningen. */
@@ -43,7 +47,9 @@ export function kontaktKort(r: ContactRow): HTMLElement {
   return k;
 }
 
-const MARKE: Record<string, string> = { ok: "·", info: " ", off: "○", warn: "▲", danger: "■" };
+const T = ORD.tillstand;
+// ui/systems_render.py STATE_MARK; klassen är tillståndet som det står i sim/systems.py (ok, info, av, varning, fara)
+const MARKE: Record<string, string> = { [T.ok]: "·", [T.info]: " ", [T.av]: "○", [T.varning]: "▲", [T.fara]: "■" };
 
 export class Oversikt {
   readonly el = el("section", "oversikt");

@@ -20,8 +20,11 @@
     "resolveJsonModule": true
   },
   "include": [
+    "bygg.mjs",
+    "e2e",
+    "playwright.config.ts",
     "src",
     "test",
-    "bygg.mjs"
+    "vitest.config.ts"
   ]
 }
