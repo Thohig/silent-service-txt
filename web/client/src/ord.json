@@ -1,0 +1,367 @@
+{
+ "vyer": [
+  {
+   "ord": [
+    "hytt",
+    "hytten",
+    "kajuta",
+    "kajutan"
+   ],
+   "namn": null,
+   "skarm": "CabinScreen",
+   "atgard": null,
+   "tab": "starpom"
+  },
+  {
+   "ord": [
+    "lagesbild",
+    "lägesbild",
+    "lägesbilden",
+    "oversikt",
+    "oversikten",
+    "översikt",
+    "översikten"
+   ],
+   "namn": "översikt",
+   "skarm": null,
+   "atgard": "_overview_word",
+   "tab": null
+  },
+  {
+   "ord": [
+    "central",
+    "centralen",
+    "centralposten"
+   ],
+   "namn": "central",
+   "skarm": "CentralScreen",
+   "atgard": null,
+   "tab": "alltid"
+  },
+  {
+   "ord": [
+    "logg",
+    "loggbok",
+    "loggboken",
+    "loggen"
+   ],
+   "namn": "logg",
+   "skarm": null,
+   "atgard": "_log_word",
+   "tab": null
+  },
+  {
+   "ord": [
+    "karta",
+    "kort",
+    "sjokort",
+    "sjökort"
+   ],
+   "namn": "sjökort",
+   "skarm": "ChartScreen",
+   "atgard": null,
+   "tab": "alltid"
+  },
+  {
+   "ord": [
+    "hydrofon",
+    "lurarna",
+    "sonar",
+    "sonarvy",
+    "vattenfall",
+    "vattenfallet"
+   ],
+   "namn": "sonar",
+   "skarm": "SonarScreen",
+   "atgard": null,
+   "tab": "alltid"
+  },
+  {
+   "ord": [
+    "båten",
+    "djupprofil",
+    "profil",
+    "sidovy",
+    "system",
+    "systemtavla",
+    "systemtavlan",
+    "tavla",
+    "tavlan",
+    "ubåt",
+    "ubåten"
+   ],
+   "namn": "ubåt",
+   "skarm": "BoatScreen",
+   "atgard": null,
+   "tab": "alltid"
+  },
+  {
+   "ord": [
+    "bild",
+    "brygga",
+    "bryggan",
+    "bryggvy",
+    "periskopbild",
+    "periskopvy",
+    "utsikt",
+    "utsikten"
+   ],
+   "namn": "utsikt",
+   "skarm": "LookoutScreen",
+   "atgard": null,
+   "tab": "alltid"
+  },
+  {
+   "ord": [
+    "radiogram",
+    "radiogrammen",
+    "telegram",
+    "telegrammen",
+    "telegrammet"
+   ],
+   "namn": "telegram",
+   "skarm": null,
+   "atgard": "_telegrams",
+   "tab": null
+  }
+ ],
+ "ljudord": [
+  "ljud",
+  "ljud av",
+  "ljud pa",
+  "ljud på"
+ ],
+ "talord": {
+  "tal ryska": "ru",
+  "tal svenska": "sv"
+ },
+ "talnivaer": [
+  "allt",
+  "viktigt",
+  "larm",
+  "av"
+ ],
+ "talniva_rang": {
+  "allt": 0,
+  "viktigt": 1,
+  "larm": 2,
+  "av": 3
+ },
+ "talniva_standard": "viktigt",
+ "talniva_text": {
+  "allt": "allt läses upp",
+  "viktigt": "det viktiga läses upp",
+  "larm": "bara larm och förslag",
+  "av": "inget läses upp"
+ },
+ "upprepa_s": 180,
+ "komprimerad_takt": 2,
+ "snabb_takt": 8,
+ "kortkvittens": {
+  "sv": "Jest.",
+  "ru": "Есть."
+ },
+ "max_ko": 4,
+ "gammal_s": 12.0,
+ "roll_takt": {
+  "sonar": 165,
+  "navigator": 175,
+  "plot": 180,
+  "officer": 180,
+  "starpom": 170,
+  "radio": 190,
+  "torpedo": 195,
+  "engineer": 200
+ },
+ "standard_takt": 180,
+ "ryska": {
+  "Jest": "Есть",
+  "Tovarisjtj komandir": "Товарищ командир",
+  "Boevaja trevoga": "Боевая тревога",
+  "Avarijnaja trevoga": "Аварийная тревога",
+  "Torpeda vysjla": "Торпеда вышла",
+  "Torpeda": "Торпеда",
+  "Komandovanie prinjal": "Командование принял",
+  "Komandovanie sdal": "Командование сдал",
+  "Malyj nazad": "Малый назад",
+  "Srednij nazad": "Средний назад",
+  "Polnyj nazad": "Полный назад",
+  "Komandir, v tsentralnyj": "Командир, в центральный"
+ },
+ "kvalitet": [
+  "dålig",
+  "osäker",
+  "god",
+  "säker"
+ ],
+ "format": [
+  [
+   0.0,
+   "0,0",
+   "0",
+   "000"
+  ],
+  [
+   0.04,
+   "0,0",
+   "0",
+   "000"
+  ],
+  [
+   0.05,
+   "0,1",
+   "0,1",
+   "000"
+  ],
+  [
+   0.06,
+   "0,1",
+   "0,1",
+   "000"
+  ],
+  [
+   0.15,
+   "0,1",
+   "0,1",
+   "000"
+  ],
+  [
+   0.25,
+   "0,2",
+   "0,2",
+   "000"
+  ],
+  [
+   0.35,
+   "0,3",
+   "0,3",
+   "000"
+  ],
+  [
+   0.45,
+   "0,5",
+   "0,5",
+   "000"
+  ],
+  [
+   1.25,
+   "1,2",
+   "1,2",
+   "001"
+  ],
+  [
+   2.5,
+   "2,5",
+   "2,5",
+   "002"
+  ],
+  [
+   3.95,
+   "4,0",
+   "4",
+   "004"
+  ],
+  [
+   4.05,
+   "4,0",
+   "4",
+   "004"
+  ],
+  [
+   5.249999999999999,
+   "5,2",
+   "5,2",
+   "005"
+  ],
+  [
+   6.2,
+   "6,2",
+   "6,2",
+   "006"
+  ],
+  [
+   9.96,
+   "10,0",
+   "10",
+   "010"
+  ],
+  [
+   12.75,
+   "12,8",
+   "12,8",
+   "013"
+  ],
+  [
+   -0.25,
+   "-0,2",
+   "-0,2",
+   "000"
+  ],
+  [
+   359.4,
+   "359,4",
+   "359,4",
+   "359"
+  ],
+  [
+   359.5,
+   "359,5",
+   "359,5",
+   "000"
+  ],
+  [
+   359.6,
+   "359,6",
+   "359,6",
+   "000"
+  ],
+  [
+   0.5,
+   "0,5",
+   "0,5",
+   "000"
+  ],
+  [
+   1.5,
+   "1,5",
+   "1,5",
+   "002"
+  ],
+  [
+   2.5001,
+   "2,5",
+   "2,5",
+   "003"
+  ],
+  [
+   180.5,
+   "180,5",
+   "180,5",
+   "180"
+  ],
+  [
+   44.5,
+   "44,5",
+   "44,5",
+   "044"
+  ],
+  [
+   45.5,
+   "45,5",
+   "45,5",
+   "046"
+  ],
+  [
+   720.3,
+   "720,3",
+   "720,3",
+   "000"
+  ],
+  [
+   -1.0,
+   "-1,0",
+   "-1",
+   "359"
+  ]
+ ]
+}

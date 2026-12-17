@@ -3,6 +3,33 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M1.7: klientens tal, ryska och tal med komma
+
+Klienten tar orden och konstanterna ur Python och provas mot Pythons egna svar.
+
+- **`web/exportera.py` → `web/client/src/ord.json`:** innehåller
+  - vyernas ord ur vyregistret;
+  - ljud- och talorden;
+  - talnivåerna och talets takt per roll;
+  - den korta kvittensen;
+  - ordlistans ryska;
+  - kvalitetens namn;
+  - provvärden för formateringen, räknade med `sim/fmt.py`.
+- **`format.ts`:** `nm`, `kn`, `knDir`, `kurs` och `klocka`. Python avrundar exakta halvor till jämnt
+  (`round(0,25, 1)` = 0,2) men `toFixed` uppåt, så halvorna avrundas för hand. Provat mot 28 värden ur Python.
+- **`ryska.ts`:** `delar` (som `russian.segments`) och `talText` (kurser siffra för siffra, som
+  `audio.speech_text`). Python ger samma svar på testernas meningar.
+- **`tal.ts`:** webbläsarens talsyntes, med samma urval som `Speaker.wanted`:
+  - talnivå, rang och tidskomprimering;
+  - samma sak om samma kontakt högst var tredje minut;
+  - kort kvittens;
+  - Milena för ryskan, Alva för resten;
+  - en kö där larm och förslag går först och gammal rutin släpps.
+- **Vakterna:**
+  - `test_klientkontrakt.py` faller om `ord.json` inte är aktuell, och om något av klientens egna ord tolkas som
+    en order.
+  - `valj.py` gör om filen när `sim/` eller `ui/` ändras.
+
 ## 2026-12-17 – M1.3: klientens förbindelse med servern
 
 - **`anslutning.ts`:**

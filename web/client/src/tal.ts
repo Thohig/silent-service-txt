@@ -1,0 +1,153 @@
+// Besättningens tal med webbläsarens talsyntes, som ui/audio.py: rangen kommer färdig från servern
+// (Report.rank, Report.spoken), talnivån väljer, en replik i taget, larm och förslag går först.
+import type { Report, StatusSnapshot } from "./kontrakt";
+import ORD from "./ord.json";
+import { delar, talText } from "./ryska";
+
+export type Niva = "allt" | "viktigt" | "larm" | "av";
+export type Sprak = "ru" | "sv";
+type Bit = [Sprak, string];
+
+interface Replik { bitar: Bit[]; roll: string; bradskande: boolean; t: number }
+
+const RANG = ORD.talniva_rang as Record<Niva, number>;
+const TAKT = ORD.roll_takt as Record<string, number>;
+const ROSTNAMN: Record<Sprak, string> = { sv: "Alva", ru: "Milena" };
+const SPRAKKOD: Record<Sprak, string> = { sv: "sv-SE", ru: "ru-RU" };
+
+export interface Talare {
+  speak(u: SpeechSynthesisUtterance): void;
+  cancel(): void;
+  getVoices(): SpeechSynthesisVoice[];
+}
+
+export class Tal {
+  niva: Niva;
+  sprak: Sprak = "ru";
+  pa = true;
+  private sagt = new Map<string, [number, number | null]>();
+  private ko: Replik[] = [];
+  private talar = false;
+  private aktiv: SpeechSynthesisUtterance | null = null;     // Chrome tappar onend annars
+  private vakt: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(private talare: Talare | null, niva?: Niva, private nu: () => number = () => performance.now() / 1000) {
+    this.niva = niva ?? (ORD.talniva_standard as Niva);
+  }
+
+  rost(sprak: Sprak): SpeechSynthesisVoice | null {
+    const v = this.talare?.getVoices() ?? [];
+    return v.find((r) => r.name.startsWith(ROSTNAMN[sprak]))
+      ?? v.find((r) => r.lang.replace("_", "-").startsWith(SPRAKKOD[sprak]) && r.localService)
+      ?? v.find((r) => r.lang.replace("_", "-").startsWith(SPRAKKOD[sprak].slice(0, 2)))
+      ?? null;
+  }
+
+  get ryskRost(): boolean {
+    return this.rost("ru") !== null;
+  }
+
+  /** Ska repliken läsas upp (ui/audio.py Speaker.wanted)? */
+  onskad(r: Report, s: StatusSnapshot | undefined): boolean {
+    if (!r.spoken || !this.pa) return false;
+    let behov = RANG[this.niva];
+    const takt = s?.time_scale ?? 1;
+    if (takt >= ORD.snabb_takt) behov = Math.max(behov, 2);
+    else if (takt >= ORD.komprimerad_takt) behov = Math.max(behov, 1);
+    if (r.rank < behov) return false;
+    if (r.rank === 2 || this.niva === "allt") return true;
+    const t = s?.sim_time ?? 0;
+    const nyckel = `${r.role}|${r.type}|${String((r.data as Record<string, unknown>)["designation"] ?? "")}`;
+    const forra = this.sagt.get(nyckel);
+    if (forra && t - forra[0] < ORD.upprepa_s && forra[1] === r.quality) return false;
+    this.sagt.set(nyckel, [t, r.quality]);
+    return true;
+  }
+
+  /** Vad som sägs, i delar per röst. */
+  bitar(r: Report): Bit[] {
+    const rysk = this.sprak === "ru" && this.ryskRost;
+    if (r.kind === "ack" && this.niva !== "allt") {
+      return rysk ? [["ru", ORD.kortkvittens.ru]] : this.svenska(ORD.kortkvittens.sv, rysk);
+    }
+    if (rysk && r.speech) return [["ru", r.speech]];
+    const extra = (r.data as Record<string, unknown>)["read_aloud"];
+    return this.svenska(r.text + (typeof extra === "string" ? ` ${extra}` : ""), this.ryskRost);
+  }
+
+  private svenska(text: string, ryskRost: boolean): Bit[] {
+    if (!ryskRost) return [["sv", talText(text)]];
+    const d = delar(text).map(([l, t]): Bit => [l, l === "ru" ? t : talText(t)]);
+    return d.length ? d : [["sv", talText(text)]];
+  }
+
+  rapport(r: Report, s: StatusSnapshot | undefined): void {
+    if (!this.talare || !this.onskad(r, s)) return;
+    this.lagg({ bitar: this.bitar(r), roll: r.role, bradskande: r.alarm || r.kind === "suggest", t: this.nu() });
+  }
+
+  sag(text: string, sprak: Sprak = "sv"): void {
+    if (!this.talare || !this.pa || this.niva === "av") return;
+    this.lagg({ bitar: [[sprak, text]], roll: "", bradskande: true, t: this.nu() });
+  }
+
+  private lagg(r: Replik): void {
+    const nu = this.nu();
+    this.ko = this.ko.filter((x) => x.bradskande || nu - x.t < ORD.gammal_s);
+    this.ko.push(r);
+    while (this.ko.length > ORD.max_ko) {
+      const i = this.ko.findIndex((x) => !x.bradskande);
+      this.ko.splice(i >= 0 ? i : 0, 1);
+    }
+    this.ko.sort((a, b) => Number(b.bradskande) - Number(a.bradskande));
+    if (!this.talar) this.nasta();
+  }
+
+  private nasta(): void {
+    const r = this.ko.shift();
+    if (!r) {
+      this.talar = false;
+      return;
+    }
+    this.talar = true;
+    this.bit(r, 0);
+  }
+
+  private bit(r: Replik, i: number): void {
+    const b = r.bitar[i];
+    if (!b || !this.talare) {
+      this.nasta();
+      return;
+    }
+    const [sprak, text] = b;
+    const u = new SpeechSynthesisUtterance(text);
+    const rost = this.rost(sprak);
+    if (rost) u.voice = rost;
+    u.lang = SPRAKKOD[sprak];
+    u.rate = Math.min(2, Math.max(0.5, (TAKT[r.roll] ?? ORD.standard_takt) / 180));
+    let klar = false;
+    const vidare = () => {
+      if (klar) return;
+      klar = true;
+      if (this.vakt) clearTimeout(this.vakt);
+      this.bit(r, i + 1);
+    };
+    u.onend = vidare;
+    u.onerror = vidare;
+    this.aktiv = u;
+    this.vakt = setTimeout(vidare, (3 + text.length * 0.12 / u.rate) * 1000);   // onend uteblir ibland
+    this.talare.speak(u);
+  }
+
+  tyst(): void {
+    this.ko = [];
+    this.talar = false;
+    this.aktiv = null;
+    if (this.vakt) clearTimeout(this.vakt);
+    this.talare?.cancel();
+  }
+
+  get kolangd(): number {
+    return this.ko.length;
+  }
+}

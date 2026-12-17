@@ -33,3 +33,21 @@ def test_every_class_on_the_wire_has_a_type():
     for cls in ("StatusSnapshot", "ChartView", "SonarView", "OverviewView", "Report", "GameEnded", "Gauge"):
         assert f"export interface {cls} " in text
     assert "unknown[]" not in text.replace("Record<string, unknown>", ""), "en lista utan typ når klienten"
+
+
+def test_the_client_words_are_current():
+    r = _run("exportera.py")
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_no_client_word_is_an_order():
+    """Klienten tar sina egna ord (vyer, ljud, tal) innan de går till servern: inget av dem får vara en order."""
+    sys.path.insert(0, str(ROOT / "web"))
+    import exportera
+    import random
+    from sim.game import Game
+    from sim.orders import Unknown
+    from sim.scenario import default_scenario
+    reg = Game(default_scenario(random.Random(1)), seed=1, warm_up=False).registry
+    orders = [w for w in exportera.client_words() if not isinstance(reg.parse(w), Unknown)]
+    assert orders == []
