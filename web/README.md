@@ -65,7 +65,9 @@ GitHub Pages: https://thohig.github.io/silent-service-txt/
   Inställningar slår av och på (`ctrl+t` tar Chrome själv). Allt utom talet går genom mixern som vanligt (`ui.audio.WebPlayer`); talet är webbläsarens
   (`voices.WebSpeech`), utan telefon- och skotteffekt; Radio Moskva är inspelad och låter som i terminalen. Menyns
   syntes görs utan tråd och låser sidan ~1 s när menyn visas med ljudet på.
-- **Tangenter:** webbläsaren tar vissa själv (`ctrl+t` och `ctrl+w` i Chrome); `ctrl+q` och menyns
+- **Tangenter:** webbläsarna på Windows och Linux tar `ctrl+t` och `ctrl+w` innan sidan får dem. Ljudet
+  har därför också `ctrl+l`, och texterna i webben visar den (`ui/keys.py`). Under ett uppdrag frågar sidan
+  innan den stängs eller laddas om (`beforeunload` i `index.html`, `start.in_patrol`). `ctrl+q` och menyns
   Avsluta stänger spelet. Sanningsloggen skrivs i minnet och försvinner när sidan laddas om.
 - **Fart:** simuleringen går 1–2 gånger långsammare än i CPython (övning ~8 ms per tick mot ~4).
 - **Telefoner:** är terminalen mindre än 100×30 tecken, eller har enheten pekskärm utan mus, visar

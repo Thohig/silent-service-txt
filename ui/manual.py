@@ -17,13 +17,14 @@ from sim.orders import HELP_COMMAND, QUIT_COMMAND, SUGGESTION_COMMANDS, TIME_COM
 from sim.russian import WORDS
 from sim.stations import DEFAULT_STATIONS
 
+from .keys import SOUND_KEY
 from .views import manual_words
 
 # gränssnittets egna ord (vyerna ur registret i ui/views.py, ljudet i ui/app.py) och tangenter
 VIEW_WORDS = manual_words()
 SOUND_WORDS = ["ljud", "tal ryska", "tal svenska", "tal viktigt", "tal allt", "tal larm", "tal av"]
 KEYS = [("Tab", "nästa vy"), ("Esc", "tillbaka till huvudvyn"),
-        ("PageUp", "loggboken över vyn, bläddra bakåt (PageDown framåt, Esc upp)"), ("ctrl+t", "ljud av och på"),
+        ("PageUp", "loggboken över vyn, bläddra bakåt (PageDown framåt, Esc upp)"), (SOUND_KEY, "ljud av och på"),
         ("ctrl+q", "stäng programmet")]
 
 

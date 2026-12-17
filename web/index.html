@@ -316,6 +316,12 @@ async function start() {
   game = py.pyimport("start");
 
   term.onData((d) => game.feed(d));
+  // Under ett uppdrag frågar sidan innan den stängs eller laddas om: på Windows och Linux stänger
+  // ctrl+w (orderradens "radera ord") fliken innan spelet får tangenten.
+  addEventListener("beforeunload", (e) => {
+    try { if (!game.in_patrol()) return; } catch (err) { return; }
+    e.preventDefault(); e.returnValue = "";
+  });
   layout();
   let audio = null, speech = null;
   try { audio = await makeAudio(); } catch (e) { console.warn("inget ljud:", e); }

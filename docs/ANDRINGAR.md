@@ -3,6 +3,14 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Webbversionen: tangenterna
+
+- Ljudet har också `ctrl+l` (`ui/keys.py`, `SOUND_KEYS`): webbläsarna på Windows och Linux tar `ctrl+t` (ny flik)
+  innan sidan får den. Menyn, handboken och loggen visar `ctrl+l` i webben och `ctrl+t` i terminalen.
+- Under ett uppdrag frågar sidan innan den stängs eller laddas om (`beforeunload`, `web/start.py` `in_patrol`):
+  `ctrl+w` är orderradens "radera ord" men stänger fliken på Windows och Linux; `cmd+r` laddade om mitt i
+  patrullen. I huvudmenyn och när uppdraget är slut stängs sidan utan fråga.
+
 ## 2026-12-17 – Läsbar dämpad text
 
 Gäller både terminalen och webben; kontrasten mätt mot bakgrunden #0b0f0c.

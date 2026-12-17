@@ -22,7 +22,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   medan remsan skriver; slingorna är cirkulära (efterklangen viks runt). Syntesen (~2 s) i en tråd,
   `lru_cache`. `MenuMixer` (en `Ambience` med `extra`-kroken) lägger enstaka ljud ovanpå. Uppdrag valt ⇒
   `depart()`: telegrafklockan, musiken tonar bort, fjärrskrivaren låter medan ordern skrivs ut; stängs när
-  kaptenen tar befälet. `ctrl+t` och Inställningar slår av och på (`SubApp.menu_sound_sync`).
+  kaptenen tar befälet. `ctrl+t` (`ctrl+l`, som webben visar) och Inställningar slår av och på (`SubApp.menu_sound_sync`).
   Radio Moskva (`BULLETINS`, `radio_at(t)`): påhittade sändningar efter 25 s och sedan var 95:e s, allt
   mer olycksbådande (den sista upprepas); remsan visar översättningen. Ljud: ratten (`synth_tuning`),
   kortvågsbrus, musiken sänks; rösten är Milena genom `radio_voice` (smalt band, fading). Sändningarna är

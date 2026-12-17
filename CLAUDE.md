@@ -137,7 +137,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~6 min på 
   när den står i Tab-ordningen; `screen` None: bara ett ord med `word_action`, som `översikt` och `logg`).
   Registrets ordning är Tab-ordningen (central → sjökort → sonar → ubåten → utsikten); `SubApp` och handboken
   läser därifrån.
-- **Tangenter:** `Tab` växlar vy, `Esc` tillbaka, `PageUp`/`PageDown` loggboken, `ctrl+t` ljud. Undvik F-tangenter
+- **Tangenter:** `Tab` växlar vy, `Esc` tillbaka, `PageUp`/`PageDown` loggboken, `ctrl+t` ljud (också `ctrl+l`, som webben visar: `ui/keys.py`). Undvik F-tangenter
   (medietangenter på Mac) och ctrl-tangenter som orderraden (`Input`) redan använder.
 - **Ryska** (`sim/russian.py`): fasta fraser i `WORDS` (translitterering, kyrilliska, svensk
   betydelse). Skriv dem med `ru("Jest")` i fraserna; betydelsen ska framgå av svensk text bredvid,

@@ -18,8 +18,9 @@ Textual), sedan ligger det i webbläsarens cache.
   först efter en tangent eller ett klick. Ordern `ljud` (eller Inställningar i huvudmenyn) slår av och på. Besättningen talar ryska om webbläsaren har en rysk röst
   (Safari och Chrome på Mac har Milena), annars svenska; `tal svenska` och `tal ryska` byter. Allt läses inte upp: `tal viktigt` (standard),
   `tal allt`, `tal larm` och `tal av` väljer hur mycket; loggboken har alltid allt.
-- **Tangenter:** `Tab` växlar vy, `Esc` går tillbaka och `ctrl+q` avslutar. Chrome tar själv `ctrl+t`
-  och `ctrl+w`, så använd orden i stället.
+- **Tangenter:** `Tab` växlar vy, `Esc` går tillbaka, `ctrl+l` slår av och på ljudet och `ctrl+q` avslutar.
+  På Windows och Linux stänger webbläsaren fliken på `ctrl+w` (i orderraden: radera ett ord); under ett
+  uppdrag frågar sidan först.
 - **Skärm:** spelet behöver tangentbord och minst 100×30 tecken. Texten växer med fönstret (14–24 px);
   `ctrl` eller `cmd` med `+`/`-` gör den större eller mindre och `0` tar tillbaka den automatiska. På telefon nås vyerna med ord
   (`central`, `sjökort`, `sonar` … `översikt` tillbaka) eftersom tangentbordet saknar Tab och Esc.
@@ -38,7 +39,7 @@ fram mot den 28 oktober.
 
 Behövs bara om webbversionen inte fungerar för dig, till exempel utan nät eller i en webbläsare som
 inte klarar den. Den nedladdade versionen är bara provad på macOS; på Windows, använd webbversionen.
-Det som skiljer: `ctrl+t` slår också av och på ljudet, talet går genom samma
+Det som skiljer: `ctrl+t` slår också av och på ljudet (liksom `ctrl+l`), talet går genom samma
 ljudeffekter som resten (telefon, skott) och sanningsloggen sparas på disk.
 
 Du behöver [uv](https://docs.astral.sh/uv/) (`brew install uv`) och en klon av repot:

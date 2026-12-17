@@ -29,6 +29,7 @@ from sim.truthlog import TruthLog
 
 from .audio import DEFAULT_LEVEL, LEVEL_TEXT, LEVELS, SoundBoard, make_soundboard, sound_available
 from .cabin import CabinScreen
+from .keys import SOUND_KEY, SOUND_KEYS
 from .logdrawer import close_drawer, drawer_on, open_drawer, page_down, page_up
 from .menu import MenuScreen
 from .menu_audio import MenuSound
@@ -48,7 +49,6 @@ BIG_MIN = (100, 30)                    # minst så stort: loggremsan 9 rader (an
 SOUND_WORDS = {"ljud", "ljud av", "ljud på", "ljud pa"}
 SPEECH_WORDS = {"tal ryska": "ru", "tal svenska": "sv"}
 SPEECH_LEVEL_WORDS = {f"tal {lv}": lv for lv in LEVELS}      # tal allt, tal viktigt, tal larm, tal av
-SOUND_KEY = "ctrl+t"                   # t som i tal
 
 
 FRAME_S = 0.05
@@ -108,7 +108,7 @@ class SubApp(App):
                 Binding("pageup", "log_page(-1)", "Loggboken", priority=True),
                 Binding("pagedown", "log_page(1)", "Loggboken", priority=True),
                 Binding("escape", "log_close", "Loggboken upp", show=False),
-                Binding(SOUND_KEY, "sound", "Ljud", priority=True)]
+                Binding(SOUND_KEYS, "sound", "Ljud", priority=True)]
 
     def __init__(self, seed: int | None = None, log_dir: Path | str = "logs",
                  scenario: str | None = None, sound: bool = False):
@@ -371,7 +371,7 @@ class SubApp(App):
         if self._sound_note:
             log.add_system(self.game.clock_str(), self._sound_note)
         elif self.sound and self.sound.enabled:
-            log.add_system(self.game.clock_str(), "ctrl+t slår av och på ljudet.")
+            log.add_system(self.game.clock_str(), f"{SOUND_KEY} slår av och på ljudet.")
         self.running = True
         self._last = time.monotonic()
         self._pump_timer = self.set_interval(FRAME_S, self._pump)
@@ -443,7 +443,7 @@ class SubApp(App):
             self.menu_sound = None
 
     def action_sound(self, want: bool | None = None) -> None:
-        """ctrl+t eller "ljud": slå av och på tal och larm."""
+        """ctrl+t/ctrl+l eller "ljud": slå av och på tal och larm."""
         if self.game is None:                # huvudmenyn
             self.sound_wanted = not self.sound_wanted if want is None else want
             self.menu_sound_sync()

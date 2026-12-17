@@ -19,6 +19,7 @@ from textual.widgets.option_list import Option
 
 from sim.scenario import SCENARIOS, ScenarioDef
 
+from .keys import SOUND_KEY
 from .manual import ManualScreen
 from .menu_scene import scene_text
 from .menutext import (BG, DIM, HIGHLIGHT_BG, HIGHLIGHT_FG, INK, RED, RULE, RadioState, TickerState,
@@ -188,7 +189,7 @@ class MenuScreen(Screen):
                 yield Static("", id="brief")
                 yield Static("", id="scene")
         yield Static("", id="ticker")
-        yield Static("↑ ↓ välj · Enter starta eller öppna · ctrl+t ljud · ctrl+q avsluta", id="menu-keys")
+        yield Static(f"↑ ↓ välj · Enter starta eller öppna · {SOUND_KEY} ljud · ctrl+q avsluta", id="menu-keys")
 
     def on_mount(self) -> None:
         if hasattr(self.app, "menu_sound_sync"):

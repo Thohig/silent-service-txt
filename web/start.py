@@ -67,8 +67,21 @@ async def main(bridge, cols: int, rows: int, seed: int | None = None,
     ui.ambience.OUTPUT = WebOut
     from ui.voices import WebSpeech
     WebSpeech.bridge = getattr(bridge, "speech", None)
-    app = SubApp(seed=seed, scenario=scenario or None, sound=True, log_dir=LOG_DIR)
-    await app.run_async(size=(cols, rows))
+    global _app
+    app = _app = SubApp(seed=seed, scenario=scenario or None, sound=True, log_dir=LOG_DIR)
+    try:
+        await app.run_async(size=(cols, rows))
+    finally:
+        _app = None
+
+
+_app = None
+
+
+def in_patrol() -> bool:
+    """Pågår ett uppdrag? Sidan frågar då innan fliken stängs eller laddas om (`ctrl+w`, `cmd+r` …)."""
+    game = getattr(_app, "game", None)
+    return game is not None and not game.over
 
 
 def feed(data: str) -> None:
