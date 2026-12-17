@@ -211,6 +211,8 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
             self.say("torp.refused", {"reason": "båten blev inte rak, skottet är inte avlossat"})
 
     def update(self) -> None:
+        if any(self.now - r.end_t >= TRACK_KEEP_S for r in self.finished):
+            self.finished = [r for r in self.finished if self.now - r.end_t < TRACK_KEEP_S]
         self._level_watch()
         self._flush_tubes()
         for t in self.tubes:
@@ -358,10 +360,9 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         """Egna torpeder som eldledningen räknar dem: från avfyrningspunkten längs den
         inställda kursen så långt de hunnit, med minutstreck. Har en målsökande torped
         girat ritas också den hörda bäringen."""
-        self.finished = [r for r in self.finished if self.now - r.end_t < TRACK_KEEP_S]
-        items: list = []
+        items: list = []                           # vyn läser bara: `update` rensar `finished`
         x, y = self.game.own_position_estimate()
-        for r in self.finished + self.in_water:
+        for r in [r for r in self.finished if self.now - r.end_t < TRACK_KEEP_S] + self.in_water:
             done = r.end_t is not None
             faded = done and self.now - r.end_t >= TRACK_FADE_S or r.lost
             speed = TORPEDO_TYPES[r.type].speed

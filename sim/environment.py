@@ -289,6 +289,7 @@ def radar_clutter_f(beaufort: int, surfaced: bool = False) -> float:
 
 @dataclass
 class Environment:
+    SAVE_SKIP = ("_light_cache",)         # cachen (`light`) sparas inte; den fylls igen vid behov
     profile: SoundProfile = field(default_factory=Thermocline)
     bottom_depth: float = 2400.0     # m
     background_noise: float = 60.0   # dB, havsbrus

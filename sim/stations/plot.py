@@ -237,11 +237,11 @@ class PlotTeam(Station):
 
     def _pencil_items(self) -> list:
         """Nyaste först, så att deras etiketter vinner där de krockar."""
-        self.pencil = [m for m in self.pencil if self.now - m.t < PENCIL_KEEP_S]
+        marks = [m for m in self.pencil if self.now - m.t < PENCIL_KEEP_S]   # vyn läser, `update` rensar
         items: list = []
-        n = len(self.pencil)
+        n = len(marks)
         for i in range(n - 1, -1, -1):
-            m = self.pencil[i]
+            m = marks[i]
             age = self.now - m.t
             style = "pencil_new" if age < PENCIL_FRESH_S else "pencil"
             newest = i >= n - PENCIL_CLOCKS
@@ -522,6 +522,8 @@ class PlotTeam(Station):
         return d, q
 
     def update(self) -> None:
+        if self.pencil and self.now - self.pencil[0].t >= PENCIL_KEEP_S:
+            self.pencil = [m for m in self.pencil if self.now - m.t < PENCIL_KEEP_S]
         if self.now % PLOT_INTERVAL == 0:
             self._hunter_watch()
         if self.now % PLOT_INTERVAL:

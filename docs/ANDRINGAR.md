@@ -3,6 +3,42 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M2.2–M2.5: världen, båten och stationerna sparas; alla scenarier provade
+
+Resten av M2 (`docs/PLAN_VARLDEN_D3.md`). Inget ändras i spelet (fingeravtrycket är detsamma). Ett spel sparat när
+som helst, i vilket scenario som helst, också två båtar i samma hav, går vidare exakt som om det aldrig sparats.
+
+- **Världen (2.2):** fartygen, AI:erna, vädret, isen, torpederna och sjunkbomberna i vattnet och spridarna
+  (trafiken, flyget, helikoptern, B-36, krigsskådeplatsen) sparas utan egen kod. Världen når inget av båtarnas spel:
+  sanningen kan sparas för sig. Sjökortets rutnät (`functools.cached_property`) sparas aldrig; isens fält packas
+  med zlib.
+- **Båten (2.3):** kunskapen, plottets spår och lösningar och rapportkön. I sparfilen delar kunskapen inga objekt
+  med världen och har inga sanningens klasser (designprincip 3, testat).
+- **Stationerna (2.4):** en krok i `Station` (`save_state`/`load_state`, cachar i `SAVE_SKIP`); `Game` känner
+  ingen station. Navigatörens djupkurvor ritas igen ur kortet efter inläsningen (Clyde-in 5,4 MB ⇒ 0,2 MB).
+- **Alla scenarier (2.5):** varje scenario (frö 2, ja-boten, de korta efter överlämnandet) spelas utan avbrott
+  och sparas varje minut; sparfilen 1 min in, den sista med minst 5 min kvar och en mitt emellan läses in och ger
+  samma rapporter, vyer och samma tillstånd (hela sparfilen) minut för minut i 10 min eller till samma slut.
+  Övningsduellen med två båtar sparad efter 1, 10 och 25 min likaså. Därtill sparat mitt i: torped och
+  sjunkbomber i vattnet, anfall och följande, pågående fix, radion i luften, starpom med befälet.
+- **Vyerna ändrar inget tillstånd** (utan verkan i spel): plottets blyertsmärken rensas i `update` i stället för när
+  sjökortet ritas, och ljusets cache (`Environment._light_cache`) sparas inte. Annars skilde sig sparfilen efter
+  en femminutersgräns beroende på om vyerna ritats.
+- **Inläsningen kör ingen kod:** bara klasser och funktioner i `sim/` och några behållare, prövade mot sin sort
+  (`_ALLOWED`, `_FOREIGN`); prövat med elva tillverkade filer. Frysta konstanter (`TORPEDO_TYPES`, `CommandSpec`)
+  sparas som namn, också i en dict på modulnivå, så att de är samma objekt efter inläsningen.
+- **Fälten ur filen är data:** inget fält får skugga en metod, egenskap eller klass (`state.check_fields`, också i
+  `Station.load_state`), `_after_load` hämtas ur klassen; annars kunde en tillverkad fil byta en metod mot något
+  annat anropbart i `sim/`. Det som inte går att läsa tillbaka (klassmetoder, metoder utanför `sim/`, sammansatta
+  numpy-typer) vägras redan när det sparas; en cykel genom en hashad nyckel ger `StateError`. Torpedrummets
+  avslutade banor rensas i `update`, inte när sjökortet ritas (samma sak som blyertsmärkena).
+- **Det som inte går:** lambdor, lokala funktioner och `itertools`-iteratorer i det som sparas (`StateError` säger
+  vilket fält); numpy-vyer som delar minne blir egna kopior (inget i spelet har sådana).
+- **Version 2** av formen: slumpens tillstånd som base64 (3,4 kB per ström i stället för 7). Migreringen 1 ⇒ 2
+  (`MIGRATIONS`) är provad med en riktig fil i version 1 (`tests/data/state_v1.json`) och med ett helt spel.
+  Saknar en äldre fil ett fält som en dataklass fått sedan får det sitt standardvärde.
+- **Storleken** efter 10 min med ja-boten (JSON, och packad med gzip): se tabellen i planen, M2.
+
 ## 2026-12-17 – M2.1: spelet går att spara (formen)
 
 Första steget i att spara världen (`docs/PLAN_VARLDEN_D3.md`, M2). Inget ändras i spelet (fingeravtrycket är

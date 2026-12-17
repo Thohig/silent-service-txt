@@ -12,27 +12,38 @@ Värdena:
 - `None`, `bool`, `int`, `str` och ändliga `float` som de är; `inf`/`nan` som `{"$f": "inf"}`;
 - `list` som lista; `tuple`, `set`, `frozenset`, `deque` och `dict` med andra nycklar än strängar
   (eller nycklar som börjar med `$`) som `{"$t": …}`, `{"$s": …}`, `{"$fs": …}`, `{"$q": …}`, `{"$d": [[k, v], …]}`;
-  ordningen är den som gällde när det sparades (dictens och mängdens); `Counter` och `OrderedDict` som `$dc`;
+  dictens ordning är den som gällde när det sparades, mängder sorteras när det går; `Counter` och `OrderedDict` som `$dc`;
   en lista, dict eller mängd som flera objekt delar står i tabellen (`box`), så att den förblir delad;
-- klasser, uppräkningar, funktioner på modulnivå och bundna metoder som namn (`$c`, `$e`, `$fn`, `$bm`);
-- `random.Random` med hela sitt tillstånd (`getstate`), numpy-arrayer som bytes i base64 (packade med zlib när det lönar sig), numpys skalärer
+- klasser, uppräkningar (`{"$e": klass, "n": namn}`; sammansatta `Flag` med `"v"`), funktioner på modulnivå och
+  bundna metoder (`{"$bm": objektet, "f": funktionen}`, också ärvda och privata) som namn (`$c`, `$e`, `$fn`, `$bm`);
+  `namedtuple` som `$nt`, `defaultdict` som `$dd` med sin fabrik;
+- `random.Random` med hela sitt tillstånd (`getstate`; från version 2 som base64, 3,4 kB per ström), numpy-arrayer
+  som bytes i base64 (packade med zlib när det lönar sig, med sin ordning, C eller F; vyer som delar minne med en
+  annan array blir egna kopior), numpys skalärer
   med sin typ (`np.float64` blir inte `float`: talen i rapporterna ska bli desamma);
-- objekt på modulnivå i `sim/` (konstanter, `CommandSpec`) som namn (`$g`), så att identiteten består;
+- frysta dataklasser som är konstanter i `sim/` (direkt på modulnivå eller i en dict, lista eller tuple där:
+  `TORPEDO_TYPES["SET-53"]`, `CommandSpec`) som namn (`{"$g": "sim.weapons:TORPEDO_TYPES", "k": "SET-53"}`), så att
+  identiteten består;
 - övriga objekt i tabellen: `__dict__` (och `__slots__`).
 
-Krokarna en klass kan ha (allt annat sparas av sig självt, nya fält också):
+Krokarna en klass kan ha (allt annat sparas av sig självt, nya fält också; saknar en äldre sparfil ett fält
+som en dataklass fått sedan, får det sitt standardvärde):
 - `SAVE_SKIP`: fält som inte sparas (härledda, cachar, filer). Som tuple bygger `_after_load()` dem igen;
   som dict (`{"_cache": None}`) börjar fältet om med värdet;
 - `_save_state() -> dict` och `_load_state(state)`: klassens egen form (stationerna, `Station.save_state`);
 - `_after_load()`: anropas när hela grafen är inläst, i tabellens ordning.
 
-Det som läses in får bara vara klasser och funktioner i `sim/` (och ett fåtal i standardbiblioteket och
-numpy, `_ALLOWED`): en sparfil kör aldrig godtycklig kod.
+Det som läses in får bara vara klasser och funktioner i `sim/` (`_ALLOWED`) och de få behållarna utanför
+(`_FOREIGN`): namnet slås upp utan att gå genom andra moduler, det funna ska höra hemma i `sim/`, och varje
+namn prövas mot sin sort (en `$nt` ska vara en tuple, ett objekt en vanlig klass i `sim/` utan egen `__new__`,
+en bunden metod en metod i objektets klass). En sparfil kör aldrig godtycklig kod.
 """
 from __future__ import annotations
 
 import base64
 import collections
+import copy
+import dataclasses
 import enum
 import functools
 import importlib
@@ -46,13 +57,37 @@ from typing import Any, Callable
 import numpy as np
 
 FORMAT = "k114"
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 
-# moduler utanför sim/ vars klasser och funktioner får stå i en sparfil
-_ALLOWED = {"builtins", "random", "collections", "numpy", "math", "operator", "re"}
+# paket vars klasser och funktioner en sparfil får nämna (testerna lägger till sin egen modul)
+_ALLOWED = {"sim"}
+# det enda utanför dem som en sparfil får nämna: behållarna, slumpen och numpys array
+_FOREIGN = {"builtins:list", "builtins:dict", "builtins:set", "builtins:frozenset", "builtins:tuple",
+            "builtins:int", "builtins:float", "builtins:str", "builtins:bool",
+            "collections:defaultdict", "collections:deque", "collections:Counter", "collections:OrderedDict",
+            "random:Random", "numpy:ndarray"}
+
+
+def _mt_text(internal: tuple[int, ...]) -> str:
+    """Mersenne Twisterns 625 tal (624 ord och läget) som base64: 3,4 kB i filen i stället för 7."""
+    return base64.b64encode(np.array(internal, dtype="<u4").tobytes()).decode("ascii")
+
+
+def _mt_ints(text: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in np.frombuffer(base64.b64decode(text), dtype="<u4"))
+
+
+def _v1_to_v2(state: dict) -> dict:
+    """Version 1 → 2: slumpens tillstånd som base64 (`_mt_text`) i stället för en lista med 625 tal."""
+    for o in state["objects"]:
+        if isinstance(o.get("random"), list):
+            version, internal, gauss = o["random"]
+            o["random"] = {"v": version, "mt": _mt_text(tuple(internal)), "g": gauss}
+    return state
+
 
 # version N → N + 1: en funktion som skriver om dicten (`migrate`)
-MIGRATIONS: dict[int, Callable[[dict], dict]] = {}
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _v1_to_v2}
 
 
 class StateError(ValueError):
@@ -71,38 +106,78 @@ def _tag(obj: Any) -> str:
 
 
 def _allowed(mod: str) -> bool:
-    return mod == "sim" or mod.startswith("sim.") or mod.split(".")[0] in _ALLOWED
+    return mod.split(".")[0] in _ALLOWED
 
 
-def _resolve(tag: str) -> Any:
+def _resolve(tag: str, constant: bool = False) -> Any:
+    """Namnet i sparfilen, slaget upp i koden. Bara i `sim/` (och `_FOREIGN`), och aldrig genom en annan
+    modul: en sparfil ska inte kunna nå `builtins:eval` eller `sim.state:importlib`."""
     mod, _, qual = tag.partition(":")
-    if not _allowed(mod):
+    if not (_allowed(mod) or tag in _FOREIGN) or not qual:
         raise StateError(f"{tag} får inte läsas ur en sparfil")
     try:
         obj: Any = importlib.import_module(mod)
         for part in qual.split("."):
+            if isinstance(obj, types.ModuleType) and obj.__name__ != mod:
+                raise StateError(f"{tag} får inte läsas ur en sparfil (genom en annan modul)")
+            if part.startswith("__") and not part.endswith("__") and isinstance(obj, type) \
+                    and not hasattr(obj, part):
+                part = f"_{obj.__name__.lstrip('_')}{part}"      # en privat metod (`__go` ⇒ `_Cls__go`)
             obj = getattr(obj, part)
     except (ImportError, AttributeError) as e:
         raise StateError(f"{tag} finns inte (behövs en migrering?)") from e
+    if isinstance(obj, types.ModuleType):
+        raise StateError(f"{tag} är en modul")
+    home = getattr(obj, "__module__", None)
+    if constant and type(obj) in (dict, list, tuple):
+        return obj                    # behållaren med konstanterna (`_globals`): modulen är redan prövad
+    if tag not in _FOREIGN and not (isinstance(home, str) and _allowed(home)):
+        raise StateError(f"{tag} får inte läsas ur en sparfil (hör till {home})")
     return obj
 
 
-_GLOBALS: dict[int, tuple[str, Any]] = {}
+_GLOBALS: dict[int, tuple[dict, Any]] = {}
 _GLOBALS_FROM = 0        # antalet moduler när registret byggdes (en ny modul i sim/: bygg om)
 
 
-def _globals() -> dict[int, tuple[str, Any]]:
-    """Objekt på modulnivå i `sim/` (instanser av klasser, inte moduler, funktioner eller behållare)."""
+def _frozen(v: Any) -> bool:
+    params = getattr(type(v), "__dataclass_params__", None)
+    return params is not None and params.frozen and _is_instance(v)
+
+
+def _globals() -> dict[int, tuple[dict, Any]]:
+    """Konstanter på modulnivå i `sim/`: frysta dataklasser direkt i modulen (`weapons.MK37`) eller i en
+    dict, lista eller tuple där (`TORPEDO_TYPES["SET-53"]`, `CLYDE_LIGHTS[2]`). De sparas som namn
+    (`{"$g": "sim.weapons:TORPEDO_TYPES", "k": "SET-53"}`), så att en torped i vattnet och en som skjuts
+    efter inläsningen delar samma spec, som förut. Bara frysta: det som ändras sparas med sitt värde, och
+    likaså en fryst konstant djupare ned eller i en klass (lika efter inläsningen, men inte samma objekt)."""
     global _GLOBALS, _GLOBALS_FROM
     if len(sys.modules) != _GLOBALS_FROM:
         _GLOBALS, _GLOBALS_FROM = {}, len(sys.modules)
-        for name, mod in list(sys.modules.items()):
-            if mod is None or not (name == "sim" or name.startswith("sim.")):
+        for name, mod in sorted(sys.modules.items()):
+            if mod is None or not _allowed(name):
                 continue
             for attr, v in list(vars(mod).items()):
-                if _is_instance(v) and getattr(v, "__module__", None) is not None:
-                    _GLOBALS.setdefault(id(v), (f"{name}:{attr}", v))
+                if attr.startswith("__"):
+                    continue
+                if _frozen(v):
+                    _register(name, {"$g": f"{name}:{attr}"}, v)
+                elif type(v) is dict:
+                    for k, x in v.items():
+                        if type(k) in (str, int) and _frozen(x):
+                            _register(name, {"$g": f"{name}:{attr}", "k": k}, x)
+                elif type(v) in (list, tuple):
+                    for k, x in enumerate(v):
+                        if _frozen(x):
+                            _register(name, {"$g": f"{name}:{attr}", "k": k}, x)
     return _GLOBALS
+
+
+def _register(module: str, name: dict, v: Any) -> None:
+    """Konstanten under sitt namn; importeras den till flera moduler gäller den där klassen bor
+    (`sim.weapons:TORPEDO_TYPES`, inte torpedrummets import av den)."""
+    if id(v) not in _GLOBALS or module == type(v).__module__:
+        _GLOBALS[id(v)] = (name, v)
 
 
 _PLAIN = (type(None), bool, int, float, str, list, tuple, dict, set, frozenset, bytes, complex)
@@ -125,15 +200,19 @@ def _children(v: Any):
     t = type(v)
     if t in (list, tuple, set, frozenset, collections.deque):
         return v
-    if t in (dict, collections.defaultdict, *_DICTS):
+    if t is collections.defaultdict:
+        return [v.default_factory, *v.keys(), *v.values()]
+    if t in (dict, *_DICTS):
         return [*v.keys(), *v.values()]
     if isinstance(v, types.MethodType):
         return (v.__self__,)
-    if isinstance(v, (np.ndarray, random.Random)) or not _is_instance(v):
-        return ()
     if isinstance(v, tuple):              # namedtuple
         return v
-    return (v._save_state() if hasattr(v, "_save_state") else _fields(v)).values()
+    if isinstance(v, np.ndarray):
+        return v.ravel().tolist() if v.dtype == object else ()
+    if isinstance(v, random.Random) or not _is_instance(v):
+        return ()
+    return (v._save_state() if hasattr(v, "_save_state") else fields(v)).values()
 
 
 def _shared_boxes(root: Any, keep: list) -> set[int]:
@@ -156,7 +235,7 @@ def _shared_boxes(root: Any, keep: list) -> set[int]:
                 continue
             seen_objs.add(id(v))
             keep.append(v)
-        elif t is not tuple and t is not frozenset:
+        elif t is not tuple and t is not frozenset and not isinstance(v, tuple):
             continue
         stack.extend(_children(v))
     return {k for k, n in boxes.items() if n > 1}
@@ -175,7 +254,7 @@ class _Saver:
         if n is None:
             g = _globals().get(id(obj))
             if g is not None and g[1] is obj:
-                return {"$g": g[0]}
+                return dict(g[0])
             n = self.ids[id(obj)] = len(self.objs)
             self.objs.append(obj)
             self.keep.append(obj)
@@ -198,15 +277,20 @@ class _Saver:
                     **({"m": o.maxlen} if cls is collections.deque else {})}
         if isinstance(o, random.Random):
             version, internal, gauss = o.getstate()
-            return {"c": tag, "random": [version, list(internal), gauss]}
+            return {"c": tag, "random": {"v": version, "mt": _mt_text(internal), "g": gauss}}
         if isinstance(o, np.ndarray):
+            if o.dtype.names is not None or o.dtype.subdtype is not None:
+                raise StateError(f"en array med sammansatt dtype ({o.dtype}) går inte att spara")
+            # Fortran-ordningen följer med (isens fält): samma minneslayout ⇒ samma avrundning i summor
+            fortran = o.ndim > 1 and o.flags.f_contiguous and not o.flags.c_contiguous
             if o.dtype == object:
-                return {"c": tag, "dtype": "object", "shape": list(o.shape),
-                        "items": [self.enc(x) for x in o.ravel().tolist()]}
-            raw = np.ascontiguousarray(o).tobytes()
+                return {"c": tag, "dtype": "object", "shape": list(o.shape), **({"order": "F"} if fortran else {}),
+                        "items": [self.enc(x) for x in o.ravel(order="F" if fortran else "C").tolist()]}
+            raw = o.tobytes(order="F" if fortran else "C")
             packed = zlib.compress(raw, 6)
             z = len(packed) < 0.9 * len(raw)        # packat när det lönar sig (isens fält, rutnät)
             return {"c": tag, "dtype": o.dtype.str, "shape": list(o.shape), **({"z": True} if z else {}),
+                    **({"order": "F"} if fortran else {}),
                     "b64": base64.b64encode(packed if z else raw).decode("ascii")}
         if not _allowed(cls.__module__.split(":")[0]) or cls.__module__ in ("builtins", "collections") or \
                 (not hasattr(o, "__dict__") and not any("__slots__" in k.__dict__ for k in cls.__mro__[:-1])):
@@ -214,7 +298,7 @@ class _Saver:
         if hasattr(o, "_save_state"):
             state = o._save_state()
         else:
-            state = _fields(o)
+            state = fields(o)
         out = {}
         for k, v in state.items():
             try:
@@ -232,6 +316,8 @@ class _Saver:
         if t is float:
             return v if math.isfinite(v) else {"$f": repr(v)}
         if isinstance(v, enum.Enum):
+            if v.name is None or "|" in v.name or v.name not in t.__members__:
+                return {"$e": _tag(t), "v": self.enc(v.value)}    # en sammansatt Flag
             return {"$e": _tag(t), "n": v.name}
         if isinstance(v, np.generic):
             return {"$np": v.dtype.str, "v": self.enc(v.item())}
@@ -249,20 +335,25 @@ class _Saver:
         if t in _DICTS:
             return {"$dc": _tag(t), "v": [[self.enc(k), self.enc(x)] for k, x in v.items()]}
         if t is set:
-            return {"$s": [self.enc(x) for x in v]}
+            return {"$s": [self.enc(x) for x in _ordered(v)]}
         if t is frozenset:
-            return {"$fs": [self.enc(x) for x in v]}
+            return {"$fs": [self.enc(x) for x in _ordered(v)]}
         if t is collections.deque:
             return {"$q": [self.enc(x) for x in v], "m": v.maxlen}
         if isinstance(v, type):
             return {"$c": _tag(v)}
         if isinstance(v, types.MethodType):
-            return {"$bm": self.enc(v.__self__), "n": v.__func__.__name__}
-        if isinstance(v, (types.FunctionType, types.BuiltinFunctionType)):
-            if isinstance(v, types.BuiltinFunctionType) and v.__self__ is not None and \
-                    not isinstance(v.__self__, types.ModuleType):
-                raise StateError(f"{v!r} går inte att spara (metod på en inbyggd behållare): gör den till "
-                                 "en metod i klassen")
+            # funktionen med sitt fulla namn, inte bara metodens: `super().go` och privata `__go` blir rätt
+            if not isinstance(v.__func__, types.FunctionType) or isinstance(v.__self__, type):
+                raise StateError(f"{v!r} går inte att spara (inte en metod i Python på ett objekt)")
+            name = _tag(v.__func__)
+            if _resolve(name) is not v.__func__:     # går inte att läsa tillbaka (lokal klass, utanför sim/)
+                raise StateError(f"{v!r} går inte att spara ({name} hittas inte under sitt namn)")
+            return {"$bm": self.enc(v.__self__), "f": name}
+        if isinstance(v, types.BuiltinFunctionType):
+            raise StateError(f"{v!r} går inte att spara (inbyggd funktion eller metod på en inbyggd "
+                             "behållare): gör den till en metod i klassen")
+        if isinstance(v, types.FunctionType):
             return {"$fn": _tag(v)}
         if isinstance(v, tuple) and hasattr(v, "_fields"):           # namedtuple
             return {"$nt": _tag(t), "v": [self.enc(x) for x in v]}
@@ -271,7 +362,17 @@ class _Saver:
         return self.ref(v)
 
 
-def _fields(o: Any) -> dict[str, Any]:
+def _ordered(v: set | frozenset) -> list:
+    """En mängds element sorterade när de går att sortera (strängar, tal): en mängd strängar itererar i
+    en ordning som beror på dess historik och på PYTHONHASHSEED, och spelet beror aldrig på den
+    (fingeravtrycket). Sorterat blir samma läge samma fil."""
+    try:
+        return sorted(v)
+    except TypeError:
+        return list(v)
+
+
+def fields(o: Any) -> dict[str, Any]:
     """Objektets fält: `__dict__` och `__slots__`, utan klassens `SAVE_SKIP` och utan cachar
     (`functools.cached_property`, som räknas igen när de behövs: sjökortets rutnät i Clyde)."""
     skip = set()
@@ -306,25 +407,58 @@ class _Loader:
             c = self.classes[tag] = _resolve(tag)
         return c
 
+    def _of(self, tag: str, ok: Callable[[Any], bool]) -> Any:
+        """Namnet, om det är av rätt slag (en klass, en funktion …); annars StateError."""
+        c = self.cls(tag)
+        if not ok(c):
+            raise StateError(f"{tag} är inte av det slag som sparfilen säger")
+        return c
+
+    def _global(self, v: dict) -> Any:
+        """En konstant på modulnivå (`_globals`), direkt eller i en dict, lista eller tuple."""
+        mod = v["$g"].partition(":")[0]
+        if not _allowed(mod):
+            raise StateError(f"{v['$g']} får inte läsas ur en sparfil")
+        obj = self.classes.get(v["$g"])
+        if obj is None:
+            obj = self.classes[v["$g"]] = _resolve(v["$g"], constant=True)
+        if "k" in v:
+            if type(obj) not in (dict, list, tuple):
+                raise StateError(f"{v['$g']} är ingen behållare")
+            try:
+                obj = obj[v["k"]]
+            except (KeyError, IndexError, TypeError) as e:
+                raise StateError(f"{v['$g']}[{v['k']!r}] finns inte (behövs en migrering?)") from e
+        if not _frozen(obj):
+            raise StateError(f"{v['$g']} är ingen fryst konstant")
+        return obj
+
     def run(self, root_enc: Any) -> Any:
         for i, d in enumerate(self.src):          # skalen först, så att pekarna går att lösa
             cls = self.cls(d["c"])
+            kind = "random" if "random" in d else "box" if "box" in d else "array" if "dtype" in d else "obj"
+            if not isinstance(cls, type) or not _KINDS[kind](cls):
+                raise StateError(f"{d['c']} går inte att läsa som {kind}")
             if "random" in d:
                 r = cls.__new__(cls)
-                version, internal, gauss = d["random"]
-                r.setstate((version, tuple(internal), gauss))
+                rs = d["random"]
+                r.setstate((rs["v"], _mt_ints(rs["mt"]), rs["g"]))
                 self.objs[i], self.filled[i] = r, True
             elif "box" in d:
                 self.objs[i] = collections.deque(maxlen=d["m"]) if cls is collections.deque else \
                     collections.defaultdict() if cls is collections.defaultdict else cls()
             elif "dtype" in d:
                 if d["dtype"] == "object":
-                    self.objs[i] = np.empty(d["shape"], dtype=object)
+                    self.objs[i] = np.empty(d["shape"], dtype=object, order="F" if d.get("order") == "F" else "C")
                 else:
+                    dtype = np.dtype(d["dtype"])
+                    if dtype.hasobject:
+                        raise StateError("en array med objekt står som bytes")
                     buf = base64.b64decode(d["b64"])
                     if d.get("z"):
                         buf = zlib.decompress(buf)
-                    self.objs[i] = np.frombuffer(buf, dtype=np.dtype(d["dtype"])).reshape(d["shape"]).copy()
+                    order = "F" if d.get("order") == "F" else "C"
+                    self.objs[i] = np.frombuffer(buf, dtype=dtype).reshape(d["shape"], order=order).copy(order=order)
                     self.filled[i] = True
             else:
                 self.objs[i] = cls.__new__(cls)
@@ -332,9 +466,9 @@ class _Loader:
             self.fill(i)
         root = self.dec(root_enc)
         for o in self.objs:
-            hook = getattr(o, "_after_load", None)
+            hook = getattr(type(o), "_after_load", None)     # klassens, aldrig ett fält ur filen
             if hook is not None and not isinstance(o, (np.ndarray, random.Random)):
-                hook()
+                hook(o)
         return root
 
     def fill(self, i: int) -> None:
@@ -354,28 +488,48 @@ class _Loader:
             else:
                 o.extend(v)
         elif "items" in d:
-            flat = o.reshape(-1)
+            flat = o.ravel(order="F" if d.get("order") == "F" else "C")      # en vy: skrivs in i arrayen
             for k, x in enumerate(d["items"]):
                 flat[k] = self.dec(x)
         else:
+            check_fields(type(o), d["s"])
             state = {k: self.dec(v) for k, v in d["s"].items()}
-            if hasattr(o, "_load_state"):
+            if hasattr(type(o), "_load_state"):
                 o._load_state(state)
             else:
                 for k, v in state.items():
                     object.__setattr__(o, k, v)
+                _defaults(o, state)
             for k in type(o).__mro__:              # SAVE_SKIP som dict: fältet börjar om med värdet
                 skip = k.__dict__.get("SAVE_SKIP")
                 if isinstance(skip, dict):
                     for name, v in skip.items():
-                        object.__setattr__(o, name, v)
+                        object.__setattr__(o, name, copy.deepcopy(v))   # var och en sin egen
         self.filled[i] = True
         self.filling[i] = False
 
     def key(self, x: Any) -> Any:
-        """Ett värde som ska hashas (mängd, nyckel): objektet måste vara ifyllt först."""
-        if type(x) is dict and "$r" in x:
-            self.fill(x["$r"])
+        """Ett värde som ska hashas (mängd, nyckel): varje objekt det når måste vara ifyllt först, också inuti
+        en tuple och genom en fryst dataklass fält (hashen räknas ur dem)."""
+        seen: set[int] = set()
+        todo = [x]
+        while todo:
+            v = todo.pop()
+            if type(v) is list:
+                todo.extend(v)
+            elif type(v) is dict:
+                n = v.get("$r")
+                if type(n) is int and len(v) == 1:
+                    if n not in seen:
+                        seen.add(n)
+                        if self.filling[n] and type(self.objs[n]).__hash__ is not object.__hash__:
+                            raise StateError(f"{self.src[n]['c']} är nyckel i ett av sina egna fält och "
+                                             "hashas ur fälten (en cykel genom en nyckel)")
+                        self.fill(n)
+                        d = self.src[n]
+                        todo.append(d.get("s", d.get("box", d.get("items"))))
+                else:
+                    todo.extend(v.values())
         return self.dec(x)
 
     def dec(self, v: Any) -> Any:
@@ -393,18 +547,23 @@ class _Loader:
         if "$f" in v:
             return float(v["$f"])
         if "$e" in v:
-            return self.cls(v["$e"])[v["n"]]
+            cls = self._of(v["$e"], lambda c: isinstance(c, type) and issubclass(c, enum.Enum))
+            return cls(self.dec(v["v"])) if "v" in v else cls[v["n"]]
         if "$np" in v:
             return np.dtype(v["$np"]).type(self.dec(v["v"]))
         if "$d" in v:
             return {self.key(k): self.dec(x) for k, x in v["$d"]}
         if "$dd" in v:
-            dd = collections.defaultdict(self.dec(v["$dd"]))
+            factory = self.dec(v["$dd"])
+            if factory is not None and not (isinstance(factory, type) or
+                                            isinstance(factory, (types.FunctionType, types.MethodType))):
+                raise StateError("defaultdict utan en klass eller funktion som fabrik")
+            dd = collections.defaultdict(factory)
             for k, x in v["v"]:
                 dd[self.key(k)] = self.dec(x)
             return dd
         if "$dc" in v:
-            out = self.cls(v["$dc"])()
+            out = self._of(v["$dc"], lambda c: c in _DICTS)()
             for k, x in v["v"]:
                 dict.__setitem__(out, self.key(k), self.dec(x))
             return out
@@ -415,16 +574,66 @@ class _Loader:
         if "$q" in v:
             return collections.deque((self.dec(x) for x in v["$q"]), v["m"])
         if "$c" in v:
-            return self.cls(v["$c"])
+            return self._of(v["$c"], lambda c: isinstance(c, type))
         if "$g" in v:
-            return self.cls(v["$g"])
+            return self._global(v)
         if "$fn" in v:
-            return self.cls(v["$fn"])
+            return self._of(v["$fn"], lambda f: isinstance(f, types.FunctionType))
         if "$bm" in v:
-            return getattr(self.dec(v["$bm"]), v["n"])
+            owner = self.dec(v["$bm"])
+            fn = self._of(v["f"], lambda f: isinstance(f, types.FunctionType))
+            holder = owner if isinstance(owner, type) else type(owner)
+            if not any(x is fn or getattr(x, "__func__", None) is fn
+                       for k in holder.__mro__ for x in k.__dict__.values()):
+                raise StateError(f"{v['f']} är ingen metod i {holder.__qualname__}")
+            return types.MethodType(fn, owner)
         if "$nt" in v:
-            return self.cls(v["$nt"])(*(self.dec(x) for x in v["v"]))
+            cls = self._of(v["$nt"], lambda c: isinstance(c, type) and issubclass(c, tuple) and hasattr(c, "_fields"))
+            return cls(*(self.dec(x) for x in v["v"]))
         raise StateError(f"okänt värde i sparfilen: {sorted(v)}")
+
+
+def check_fields(cls: type, state: dict) -> None:
+    """Fälten ur en sparfil är data: inget av dem får skugga en metod, egenskap eller klass i klassen (då
+    kunde filen byta en metod mot något annat anropbart i `sim/` och spelet anropa det), och inget är
+    Pythons eget (`__x__`). Fält med standardvärden i klassen (dataklasser, `__slots__`) går bra."""
+    for k in state:
+        if type(k) is not str or k.startswith("__"):
+            raise StateError(f"{cls.__qualname__}: fältet {k!r} får inte läsas ur en sparfil")
+        for c in cls.__mro__:
+            if k in c.__dict__:
+                a = c.__dict__[k]
+                if callable(a) or isinstance(a, (property, classmethod, staticmethod, functools.cached_property)):
+                    raise StateError(f"{cls.__qualname__}.{k} är en metod i klassen, inget fält")
+                break
+
+
+def _sim_object(cls: type) -> bool:
+    """Ett vanligt objekt i tabellen: en klass i `sim/`, ingen metaklass, inget undantag och inget som ärver
+    en inbyggd typs `__new__` (skalet skapas med `cls.__new__(cls)`, utan argument ur filen)."""
+    if not _allowed(cls.__module__) or issubclass(cls, (type, BaseException, tuple, enum.Enum)):
+        return False
+    return all(k.__dict__.get("__new__") is None or _allowed(k.__module__) for k in cls.__mro__[:-1])
+
+
+_KINDS: dict[str, Callable[[type], bool]] = {
+    "random": lambda c: issubclass(c, random.Random),
+    "box": lambda c: c in _BOXES,
+    "array": lambda c: c is np.ndarray,
+    "obj": _sim_object,
+}
+
+
+def _defaults(o: Any, state: dict) -> None:
+    """En äldre sparfil saknar ett fält som en dataklass fått sedan: standardvärdet (en migrering behövs
+    bara för fält utan standardvärde, och i klasser som inte är dataklasser)."""
+    for f in getattr(type(o), "__dataclass_fields__", {}).values():
+        if f.name in state or f._field_type is not dataclasses._FIELD:
+            continue
+        if f.default is not dataclasses.MISSING:
+            object.__setattr__(o, f.name, f.default)
+        elif f.default_factory is not dataclasses.MISSING:
+            object.__setattr__(o, f.name, f.default_factory())
 
 
 def migrate(state: dict) -> dict:
@@ -434,6 +643,8 @@ def migrate(state: dict) -> dict:
     v = state.get("version")
     if not isinstance(v, int) or v > FORMAT_VERSION:
         raise StateError(f"sparfilens version {v} är nyare än koden ({FORMAT_VERSION})")
+    if v < FORMAT_VERSION:
+        state = copy.deepcopy(state)          # migreringarna skriver om dicten: inte den som lämnades in
     while v < FORMAT_VERSION:
         if v not in MIGRATIONS:
             raise StateError(f"ingen migrering från version {v}")
