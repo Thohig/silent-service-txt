@@ -293,6 +293,25 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Mål: sänk den (`sank`) eller skaka av den (`ShakeGoal`: ingen jägare har haft oss på 10 min räknat från
   överlämnandet, `shaken`); 25 min. Siffrorna i `kalibrering/README.md` (`kalibrering/duell.py`).
 
+- **Världspatrullen** (`karibien`, `scenario/varld.py`, `sim/area.py`, `sim/campaign.py`, M3 2026-12-17): krig 28 okt
+  1962, kvadraterna norr om Kuba (60 × 60 nm, `area.KARIBIEN`), två dygn, sedan hemkallelsen och ut i
+  undervattensläge (`goals.PatrolGoal`, per båt; tiden ute 12 h senare). Ordern säger bara patrullera.
+  **Kalendern** (`area.Calendar`, dragen en gång ur fröet): konvojer (4 fartyg, 2 eskorter, 10–12 kn) längs två
+  rutter från nordost och norr var 3–6 och 4–8 timme, landstigningsstyrkor (2 fartyg, 13–15 kn) österifrån var
+  5–9 timme, och tre fartyg till ankars vid banken i väster i 6–10 timmar med en vaktjagare, 2–5 timmar emellan.
+  Det som var på väg vid start ligger framräknat på sin rutt; båten börjar minst 12 nm från närmaste fiende.
+  **Staben** (`campaign.Assignment`, en per båt): 5 min före sambandstillfället (07.30, sedan var 90:e min) det
+  närmaste båten kan nå och inte haft (en konvoj eller styrka som går förbi inom 20 nm de närmaste 4 timmarna,
+  ankarplatsen inom 30 nm med minst 2 h kvar), som krigspatrullens telegram med stabens fel i läget och numrerat
+  per båt; har båten nyss gjort klart och inget finns: "fortsätt patrullera" (ordern blir patrull). Delar två båtar
+  uppgift säger telegrammet att en egen båt opererar i området. **Beredskapen** (`area.Readiness`, en siffra per
+  område, halveras på 6 h, högst 5): +0,5 när jägarna får oss (högst en gång i timmen), +0,5 för varje flygplan som
+  själv hittar oss, +1 för en pejlad sändning och för varje sänkt fartyg. Den styr patrullerande jagare (1, en till
+  per 1,5 steg, högst 4; i lugn lyssnar de bara, från 1,5 pingar de), flyget (i lugn var 2–4 timme, senast 4 h /
+  (1 + beredskapen)) och jaktgruppen efter en pejling (spärrtiden 60 min / (1 + 0,5 · beredskapen), 15 % närmare
+  per steg). Staben säger "ökad" (≥ 1,5), "stark" (≥ 3) och "har minskat" (hysteres 0,5), aldrig siffran.
+  Siffrorna i `kalibrering/README.md` (`kalibrering/varld.py`).
+
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i
   `docs/system/besattning.md`); jagads andra telegram villkorat (skarpa sjunkbomber); konvojen, duellen och

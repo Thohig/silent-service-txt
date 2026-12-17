@@ -182,14 +182,14 @@ KARIBIEN = AreaDef(
     air=AirDef(first_s=(60 * 60, 3 * 3600), gap_s=(2 * 3600, 4 * 3600), entry=(-14.0, 40.0)),
     routes=(
         Route("nordost", start=(58.0, 64.0), end=(10.0, -4.0), kind="anfall",
-              every_s=(5 * 3600, 9 * 3600)),
+              every_s=(3 * 3600, 6 * 3600)),
         Route("norr", start=(30.0, 64.0), end=(18.0, -4.0), kind="anfall",
-              every_s=(7 * 3600, 12 * 3600)),
+              every_s=(4 * 3600, 8 * 3600)),
         Route("öster", start=(64.0, 36.0), end=(-4.0, 10.0), kind="spaning",
-              every_s=(8 * 3600, 14 * 3600)),
+              every_s=(5 * 3600, 9 * 3600)),
     ),
     anchorages=(
-        Anchorage("banken", at=(9.0, 30.0), every_s=(4 * 3600, 8 * 3600),
+        Anchorage("banken", at=(9.0, 30.0), every_s=(2 * 3600, 5 * 3600),
                   stay_s=(6 * 3600, 10 * 3600)),
     ),
 )

@@ -173,7 +173,7 @@ Steg 1–2 är desamma som i `docs/FLERA_UBATAR.md` och lönar sig oavsett.
 2. **`Sea` och båten som argument, med en båt.** (byggt 2026-12-17) Fingeravtrycket och baslinjen oförändrade.
 3. **Spara och läsa in en värld lokalt.** `to_state`/`from_state`, testet "samma rapporter efter
    inläsning" i alla områden. Inget ändras i spelet.
-4. **Ett område som värld:** Norska havet ur `krig`, med krigsskådeplatsen som motor för allt som rör sig,
+4. **Ett område som värld** (byggt 2026-12-17 som Karibien, M3 i `PLAN_VARLDEN_D3.md`): Norska havet ur `krig`, med krigsskådeplatsen som motor för allt som rör sig,
    beredskapen och stabens order per båt. En båt, lokalt, utan nät; spelas som en lång patrull som går att
    avbryta och fortsätta.
 5. **Hytten som utloggning och vilan**, två båtar lokalt i samma område (`FLERA_UBATAR` steg 3).

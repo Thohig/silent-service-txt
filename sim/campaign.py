@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
 OUT_NM = 5.0                # det som gått så här långt ut ur området är borta
 REACH_S = 4 * 3600          # staben ger en konvoj som går förbi oss inom så här lång tid …
-REACH_CPA_NM = 15.0         # … och så här nära
+REACH_CPA_NM = 20.0         # … och så här nära
 FOTO_REACH_NM = 30.0        # ankarplatsen ges en båt inom så här långt
 CONVOY_KN = {"anfall": (10.0, 12.0), "spaning": (13.0, 15.0)}
 SHIPS = {                   # (sort, kolumn, rad); skapas nya för varje konvoj (`_ships`)
@@ -54,6 +54,7 @@ def _ships(kind: str) -> tuple[ConvoyShip, ...]:
     och då skulle sparfilen före och efter en inläsning skilja sig)."""
     return tuple(ConvoyShip(*s) for s in SHIPS[kind])
 NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen"}
+PATROL = "patrol"           # i kön: ingen ny uppgift, fortsätt patrullera (ordern blir patrull)
 
 # beredskapen (`area.Readiness`) och vad den styr
 PATROL_CHECK_S = 10 * 60    # så ofta ses patrullerna över
@@ -95,6 +96,7 @@ class Assignment:
     done: list[dict] = field(default_factory=list)
     recall_queued: bool = False
     recalled: bool = False
+    free: bool = False              # uppgiften är avgjord och ordern säger det inte än
 
 
 @dataclass
@@ -283,6 +285,7 @@ class WorldTheatre(Theatre):
         if task in a.queue:
             a.queue.remove(task)
         a.task, a.told_t = None, None
+        a.free = result != "inställd"       # säg "fortsätt patrullera" om inget nytt finns vid nästa
 
     @staticmethod
     def _withdraw(a: Assignment) -> None:
@@ -318,6 +321,10 @@ class WorldTheatre(Theatre):
                         a.task, a.told_t = t, None
                         a.given.append(t.n)
                         a.queue.append(t)
+                        a.free = False
+                    elif a.free:
+                        a.free = False
+                        a.queue.append(PATROL)
 
     # ------------------------------------------------------------------ telegrammen
     def _for(self, world: World, boat) -> tuple[Any, Assignment]:
@@ -325,6 +332,9 @@ class WorldTheatre(Theatre):
         return boat, self.assignment(boat)
 
     def _text(self, world: World, boat, a: Assignment, item: Any) -> RadioMessage | None:
+        if item == PATROL:
+            return RadioMessage(f"FRÅN HUVUDSTABEN. INGEN NY UPPGIFT. FORTSÄTT PATRULLERA "
+                                f"{self.area_name.upper()}.", {"tasks": ("patrull",)})
         if isinstance(item, Notice):
             return RadioMessage(item.text)
         if item == "recall":
@@ -346,7 +356,7 @@ class WorldTheatre(Theatre):
             if m is None:
                 continue
             out.append(m)
-            if isinstance(item, Notice):
+            if isinstance(item, Notice) or item == PATROL:
                 pass
             elif item == "recall":
                 a.recalled = True
@@ -454,6 +464,9 @@ class WorldTheatre(Theatre):
         """Så många jagare patrullerar området som beredskapen säger; de som blir över går hem."""
         want = min(PATROL_MAX, PATROL_BASE + int(level / PATROL_STEP))
         active = [g for g in self.patrols if not g.leaving]
+        for g in active:            # i lugn lyssnar de bara; pingar när de söker eller beredskapen är ökad
+            for ai in g.ais:
+                ai.quiet_patrol = level < NOTICE_AT[0]
         if len(active) < want:
             self._send_patrol(world)
         elif len(active) > want:
@@ -484,6 +497,7 @@ class WorldTheatre(Theatre):
         ai = DestroyerAI(v, random.Random(rng.random()), area=self.area, patrol_speed=PATROL_KN,
                          box=(x0, y0, x0 + side, y0 + side))
         ai.roe = "lethal"
+        ai.quiet_patrol = self.readiness.at(world.time) < NOTICE_AT[0]
         world.contacts.append(v)
         world.ais.append(ai)
         self.patrols.append(HunterGroup([v], [ai], 10**9))

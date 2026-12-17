@@ -194,18 +194,42 @@ Isen (fyra fält 400 × 400 i `float64`) är nästan allt i Arktis; två av dem 
 när området blir fast (M7). Det som återstår till M5: när servern sparar och vad en sparfil gör vid en
 driftsättning som inte går att migrera (epoken).
 
-### M3, ett område som värld, lokalt (5–6 steg) → kontrollpunkt B
+### M3, ett område som värld, lokalt (5–6 steg) → kontrollpunkt B *(byggt 2026-12-17)*
 
 `VARLDEN.md` § 11 steg 4. Spelas i Textual-verkstaden, där botarna och kalibreringen redan finns. Det är det
 snabbaste sättet att få veta om världen är roligare än scenarierna.
 
 | steg | vad |
 |---|---|
-| 3.1 | Området som klass: Norska havet ur `krig`, med kalendern och ett frö |
-| 3.2 | Krigsskådeplatsen som motor för allt som rör sig: konvojerna efter kalendern, inte för en viss båt |
-| 3.3 | Beredskapen per område: stiger när vi syns, sjunker med tiden och styr patrullerna och jaktgrupperna |
-| 3.4 | Stabens order per båt ur läget (`order_tasks`), och målen per båt och order |
-| 3.5 | Spara och fortsätta: en lång patrull som går att avbryta. Botarna och riktmärkena: hur fort beredskapen stiger med ja-boten |
+| 3.1 | *(byggt, `sim/area.py`)* Området som klass: ~~Norska havet~~ Karibien ur `krig` (krig ligger norr om Kuba, inte i Norska havet; beslutat 2026-12-17), med kalendern och ett frö |
+| 3.2 | *(byggt, `sim/campaign.py`, scenariot `karibien`)* Krigsskådeplatsen som motor för allt som rör sig: konvojerna efter kalendern, inte för en viss båt |
+| 3.3 | *(byggt, `area.Readiness`)* Beredskapen per område: stiger när vi syns, sjunker med tiden och styr patrullerna och jaktgrupperna |
+| 3.4 | *(byggt, `campaign.Assignment`, `goals.PatrolGoal`)* Stabens order per båt ur läget (`order_tasks`), och målen per båt och order |
+| 3.5 | *(byggt, `kalibrering/varld.py`, `tests/test_state.py`)* Spara och fortsätta: en lång patrull som går att avbryta. Botarna och riktmärkena: hur fort beredskapen stiger med ja-boten |
+
+**Rapporten till kontrollpunkt B (2026-12-17).** Byggt: scenariot `karibien` ("Världspatrullen norr om Kuba",
+krigsavdelningen i menyn), två dygns patrull i ett område på 60 × 60 nm där konvojer, styrkor och en ankarplats går
+efter en kalender ur fröet, staben väljer per båt vid sambandstillfällena, och fiendens beredskap minns det vi gjort
+(`docs/system/scenarier.md`, Världspatrullen). Botarna, 8 frön, 24 h (`kalibrering/README.md`, Världspatrullen):
+
+- **Tempot:** staben ger ~3 uppgifter per dygn (krig: 3 på 10 h). Första kontakten efter 1,5–3 h (median). Det är glesare än krigspatrullen, där den första konvojen står i ordern
+  och nästa läggs ut för oss: i världen går mycket förbi utom räckhåll.
+- **Beredskapen** med ja-boten: ~0,2 per timme de första tre timmarna, sedan kring 0,5 (median), över 1,5 i hälften
+  av spelen under dygnet, högst 3,5. Verktygsboten, som visar sig mer, ligger på 1–1,8 mitt på dagen. Fler patruller
+  (högst 3 av 4) och tätare flyg märks alltså i ungefär hälften av spelen, och "ökad ubåtsjaktverksamhet" kommer
+  som telegram. Utan spärren (en gång i timmen) drev den till taket på tre timmar.
+- **Farligheten:** passiv och ja-boten överlever dygnet (8 av 8); verktygsboten förloras i 3 av 8 (krig: 1 av 8 på
+  14 h). Världens patruller är det nya hotet; i lugn lyssnar de bara.
+- **Uppgifterna:** botarna missar nästan allt, i världen som i krig (anfall missad 8 av 8 i krig, 28 av 29 i världen
+  med ja och verktyg). Botarna kan inte föra ett anfall, så frågan om världen är roligare går inte att avgöra med
+  dem: den kräver att du spelar `karibien` några timmar och jämför med `krig`.
+- **Det som talar för världen:** inget i havet är lagt ut för dig, staben säger vad den ser, och fienden minns (fler
+  pingar, flyg och patruller efter en sändning eller en sänkning, och lugnare igen efter några timmar). Sparad efter
+  6 h fortsätter den lika (`varld.py spara`; testat i `tests/test_state.py` efter 6 h och med två båtar).
+- **Det som talar emot:** långa tomma stunder (tidskomprimeringen bär dem), uppgifter som går förbi utom räckhåll,
+  och sparfilen på ~2,6 MB efter 6 h (båtens kunskap gallras inte efter TMA-fönstret; en sak för M5).
+- **Inte gjort:** ingen rad "Fortsätt" i menyn (det kräver `ui/app.py`); flera båtar finns bara i testerna (inte ett
+  rum på servern); inga AI-ubåtar (B-36) i världen.
 
 **Kontrollpunkt B:** är en världspatrull roligare än scenarierna? Om inte stannar världen här, och klienten
 (M1, sedan M4 och M6) gäller ändå scenarierna och flerspelet. Inget i M0–M3 blir bortkastat.

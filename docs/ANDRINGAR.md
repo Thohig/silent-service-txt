@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.5: Den långa patrullen sparad, botarna och kontrollpunkt B
+
+- **Spara och fortsätta:** en världspatrull sparad efter sex timmar och inläst går vidare med samma rapporter, vyer och
+  sparfil (`tests/test_state.py`), likaså två båtar i samma område efter två timmar. I verkstaden:
+  `uv run python kalibrering/varld.py spara FIL timmar [frö] [bot]` (efter 6 h: 2,6 MB, samma 500 rapporter de följande
+  6 h). Ingen rad "Fortsätt" i menyn än: det kräver `ui/app.py`.
+- **Botarna** (`kalibrering/varld.py`, passiv, ja och verktyg som i `krig.py`): beredskapen per timme, uppgifterna,
+  jaktgrupperna och patrullerna. Siffrorna i `kalibrering/README.md`, rapporten i `docs/PLAN_VARLDEN_D3.md`
+  (kontrollpunkt B).
+- **Kalibrerat efter första mätningen:** patrulljagarna lyssnar bara i lugn och pingar från beredskap 1,5 (passiva
+  boten förlorad 3 av 8 ⇒ 0); tätare tidtabell (konvojer var 3–6 och 4–8 timme, styrkor var 5–9, ankarplatsen 2–5
+  timmar emellan) och räckvidden 20 nm (uppgifter 15 ⇒ 24 på 8 dygn med ja-boten); "fortsätt patrullera" när en
+  uppgift är avgjord och inget nytt finns (ordern blir patrull igen i stället för att stå kvar på anfall).
+- Kvar till M5: båtens kunskap gallras inte efter TMA-fönstret (bäringarna växer med patrullen); flera båtar som rum
+  på servern; AI-ubåtar i världen.
+
 ## 2026-12-17 – M3.4: Order och mål per båt
 
 - **Stabens order per båt** kommer ur läget (`campaign.Assignment`, sedan 3.2) och blir båtens
