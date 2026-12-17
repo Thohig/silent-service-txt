@@ -34,7 +34,7 @@ def test_the_sea_stands_still_until_every_boat_has_a_captain():
     assert room.advance(1.0) == 1 and room.games[0].now == room.games[1].now == 1
     room.release(b)
     assert room.advance(1.0) == 0                    # en kapten borta: havet väntar
-    assert a.taken and not b.taken
+    assert a.connected and not b.connected
 
 
 def test_the_room_runs_at_the_lowest_time_scale_any_captain_chose():

@@ -1,0 +1,50 @@
+"""Servern för flera båtar.
+
+    uv run python -m server [--port 8802] [--host 127.0.0.1] [--alla-origin]
+        lobbyn över websocket (`server/app.py`), som på den gemensamma servern: rum med kod, vägen /k114
+    uv run python -m server --tcp [--rum duell-ovning] [--seed N] [--port 8714]
+        ett rum över TCP på samma dator (`sim/net.py`), för utvecklingen: uv run main.py --anslut
+
+Bara `https://thohig.github.io` får öppna en websocket; `--alla-origin` släpper in alla (bara på den egna datorn).
+"""
+import argparse
+import asyncio
+import random
+
+from sim.net import DEFAULT_PORT, serve as serve_tcp
+from sim.scenario import ROOMS
+
+from .app import ORIGINS, PREFIX, run
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(prog="python -m server", description="K-114 – servern för flera båtar")
+    p.add_argument("--tcp", action="store_true", help="ett rum över TCP på samma dator (utveckling)")
+    p.add_argument("--rum", choices=list(ROOMS), default="duell-ovning", help="--tcp: rummet")
+    p.add_argument("--seed", type=int, default=None, help="--tcp: slumpfrö")
+    p.add_argument("--host", default="127.0.0.1", help="adressen att lyssna på (standard bara denna dator)")
+    p.add_argument("--port", type=int, default=None, help=f"standard 8802, med --tcp {DEFAULT_PORT}")
+    p.add_argument("--alla-origin", action="store_true", help="websocket från vilken sida som helst (utveckling)")
+    args = p.parse_args()
+    try:
+        if args.tcp:
+            seed = args.seed if args.seed is not None else random.randrange(1_000_000)
+            port = args.port or DEFAULT_PORT
+
+            def ready(port: int) -> None:
+                print(f"{ROOMS[args.rum].title}: frö {seed}.", flush=True)
+                print(f"Anslut med:  uv run main.py --anslut {args.host}:{port}   (Ctrl+C stänger)", flush=True)
+            asyncio.run(serve_tcp(args.rum, seed, args.host, port, ready=ready))
+        else:
+            port = args.port or 8802
+
+            def ready(port: int) -> None:
+                print(f"Lobbyn lyssnar: ws://{args.host}:{port}{PREFIX}, hälsan http://{args.host}:{port}{PREFIX}/halsa",
+                      flush=True)
+            asyncio.run(run(args.host, port, None if args.alla_origin else ORIGINS, ready=ready))
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

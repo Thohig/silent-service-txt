@@ -11,7 +11,7 @@
 | `pyproject.toml`, `uv.lock`, `tests/conftest.py` | alla, `--slow` |
 | `ui/`, `web/`, `main.py`, `fonster.py` | de långsamma gränssnittstesterna (`-m "slow and ui"`) |
 | `sim/` | fingeravtrycket mot utgångsläget; skiljer det sig: de långsamma spelen (`-m "slow and not ui"`) |
-| nätet (`sim/net.py`, `remote.py`, `protocol.py`, `wire.py`, `sea.py`, `server.py`) | rummets och nätets tester, `--slow` |
+| nätet (`sim/net.py`, `remote.py`, `protocol.py`, `wire.py`, `sea.py`, `server/`) | rummets, nätets och serverns tester, `--slow` |
 | `tests/test_*.py` | de ändrade testfilerna, `--slow` |
 | `kalibrering/*.py` | testerna som läser kalibreringen (`test_orakel.py`) |
 
@@ -32,8 +32,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".fingeravtryck"
-NET = {"sim/net.py", "sim/remote.py", "sim/protocol.py", "sim/wire.py", "sim/sea.py", "server.py"}
-NET_TESTS = ["tests/test_net.py", "tests/test_protocol.py", "tests/test_room.py", "tests/test_boats.py"]
+NET = {"sim/net.py", "sim/remote.py", "sim/protocol.py", "sim/wire.py", "sim/sea.py"}
+NET_TESTS = ["tests/test_net.py", "tests/test_protocol.py", "tests/test_room.py", "tests/test_boats.py",
+             "tests/test_server.py"]
 EVERYTHING = {"pyproject.toml", "uv.lock", "tests/conftest.py"}
 UI = ("ui/", "web/", "main.py", "fonster.py")
 PYTEST = ["uv", "run", "pytest", "-q"]
@@ -71,7 +72,7 @@ def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
         steps.append(("gränssnittets långsamma tester", [*PYTEST, "--slow", "-m", "slow and ui"]))
     if any(f.startswith("sim/") for f in code):
         steps.append(("fingeravtrycket (samma frö, samma spel?)", "fingeravtryck"))
-    if any(f in NET for f in code):
+    if any(f in NET or f.startswith("server/") for f in code):
         steps.append(("rummet och nätet", [*PYTEST, "--slow", *NET_TESTS]))
     tests = [f for f in code if f.startswith("tests/test_") and f.endswith(".py") and (ROOT / f).exists()]
     if tests:

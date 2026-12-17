@@ -2,7 +2,7 @@
 
 Förslag till struktur, inte byggt. Utgår från serverrepot `thohig-server-hetzner` (läst 2026-12-17:
 `README.md`, `docs/gemensam-server.md`, `caddy/`, `trafik/`) och från det som finns här: `sim/net.py`,
-`server.py`, `sim/remote.py` och rummet `duell-ovning`. **Ubåtssim** på servern är ett annat spel (repot
+`server.py` (nu `python -m server --tcp`), `sim/remote.py` och rummet `duell-ovning`. **Ubåtssim** på servern är ett annat spel (repot
 `ubatssim`, TypeScript) med port 8801 och vägen `/ubatssim*`; K-114 delar ingenting med det.
 
 ## 0. Webben är spelet, terminalen är verkstaden (beslut 2026-12-17)
@@ -14,7 +14,7 @@ avvecklas för spelarna men finns kvar för utvecklingen:
   prova en ändring, och testerna (`run_test`) och botarna behöver den. Den underhålls inte som egen produkt:
   inga funktioner som bara finns i terminalen, och det som bara finns för spelarna i terminalen (`fonster.py`,
   `ikon/bygg-app.sh`, talet med `say` på Mac) kan tas bort i ett eget steg när du vill.
-- `server.py` och `--anslut` (TCP på samma dator) blir verktyg för att prova servern lokalt och för botarna,
+- `python -m server --tcp` och `--anslut` (TCP på samma dator) blir verktyg för att prova servern lokalt och för botarna,
   inte en väg för spelare.
 - README och Spela leder bara till webben; att ladda ner och köra med `uv` beskrivs som utveckling, inte som
   reserv.
@@ -61,7 +61,7 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
   `tick()` gör ingenting hos klienten.
 - **Vyerna skickas bara när de ändrats**, och sjökortets fasta del (botten, kusten, Clydes rutnät ~0,7 MB)
   bara en gång per anslutning.
-- Det lokala `server.py --anslut` (TCP) får samma klocka, så att terminalen och webben spelar likadant.
+- Det lokala `python -m server --tcp` med `--anslut` (TCP) får samma klocka, så att terminalen och webben spelar likadant.
 
 ## 3. Rum och koder
 
@@ -71,9 +71,15 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
   Ingen öppen lista över rum till att börja med (den kräver slumpade namn och skydd mot spam).
 - **Gränser:** högst 3 förbindelser och 6 nya rum i timmen per IP-adress, högst 20 rum totalt, ett rum
   utan spelare stängs efter 10 min, ett rum stängs efter 3 timmar.
-- **Tappad anslutning:** båten väntar (havet står) i 2 min; sedan tar **starpom** befälet (säger ja till
-  besättningens förslag, som ja-boten, men skjuter inte) tills kaptenen ansluter igen med koden och sin
-  plats (en slumpad nyckel i webbläsarens `localStorage`). Två båtar där båda försvunnit: rummet stängs.
+- **Tappad anslutning:** båten väntar (havet står) i 2 min; sedan tar **starpom** befälet med spelets egen
+  överlämning (`starpom har befälet`, `stations/starpom.py`: håller orderna, beslutar inom sitt mandat, skjuter
+  aldrig, väcker kaptenen vid fara) tills kaptenen ansluter igen med koden och platsens nyckel (i hälsningen;
+  webbläsaren sparar den i `localStorage`), och då `jag har befälet`. Ingen kapten ansluten på 10 min: rummet
+  stängs.
+- *Byggt 2026-12-17:* `server/lobby.py` (koderna, gränserna, stängningen, hälsan), `server/app.py` (websocket,
+  `Origin`, `X-Forwarded-For` bara från 127.0.0.1, högst 40 meddelanden på 10 s och 4 kB per meddelande),
+  `sim/net.py` (platsens nyckel, frånvaron, starpom, `seats` i läget). Starta med `uv run python -m server`
+  (`--alla-origin` på den egna datorn); `--tcp` är den lokala TCP-servern som förut var `server.py`.
 
 ## 4. Webben
 
@@ -109,7 +115,7 @@ Varje steg committas för sig; inget av dem ändrar spelet för den som spelar e
 
 1. **Klockan på servern och push** (§ 2), lokalt över TCP *(byggt 2026-12-17, `docs/ANDRINGAR.md`)*: `RemoteGame` asynkront, vyer bara när de
    ändrats, sjökortets fasta del en gång. Tester: två klienter, tid 8, ingen fråga per tick.
-2. **Rum med kod, gränser, `Origin`, hälsa, starpom vid tappad anslutning** (§ 3), websocket i `server/`.
+2. **Rum med kod, gränser, `Origin`, hälsa, starpom vid tappad anslutning** (§ 3), websocket i `server/` *(byggt 2026-12-17)*.
 3. **Webben:** transporten i Pyodide, Flerspel i menyn (§ 4); provas mot servern på `localhost`.
 4. **Utläggningen:** `deploy/` (tjänsten, `installera.sh`, `k114-deploy`, `k114-byt`) och jobbet i Actions;
    mätningen (§ 6).

@@ -7,7 +7,7 @@ alla vyer (`remote.VIEWS`; sjökortets delar som nummer, `ChartItems`). Klienten
 (`{"op": "command", "a": [text]}`). Det första meddelandet till en ny anslutning är `{"hello": …}` (båten,
 ordern, klockans start), det andra en fullständig sändning; klienten är `remote.PushGame`.
 
-`serve` är samma rum över TCP, en JSON-rad per meddelande, för samma dator (`server.py`, `main.py --anslut`)
+`serve` är samma rum över TCP, en JSON-rad per meddelande, för samma dator (`python -m server --tcp`, `main.py --anslut`)
 och botarna: inget lösenord, ingen kryptering. Servern hos Hetzner tar samma rum över en websocket
 (`docs/SERVER.md`).
 """
@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import json
 import queue
+import secrets
 import socket
 import threading
 import time
@@ -31,16 +32,28 @@ FRAME_S = 0.05                 # rummets klocka ser efter så här ofta
 MAX_STEPS_PER_FRAME = 40       # högsta takt: 800 spelsekunder i sekunden
 MAX_ORDER_CHARS = 200          # en order är en rad, inget annat
 VIEW_GAP_S = 0.25              # vyerna högst fyra gånger i sekunden (tid 10: inte varje steg); händelserna direkt
+GRACE_S = 120.0                # en kapten borta så länge: havet väntar; sedan tar starpom befälet
+STARPOM_TAKES = "starpom har befälet"
+CAPTAIN_TAKES = "jag har befälet"
 
 
 class Seat:
-    """En båts plats i rummet: dess värd, och vad dess anslutning redan har fått."""
+    """En båts plats i rummet: dess värd, vad dess anslutning redan har fått, och vem som för befälet.
+
+    `token` är platsens nyckel: den som fick den i hälsningen kan ta tillbaka båten efter en tappad anslutning
+    (ingen annan). `claimed`: någon har haft platsen. `left_t`: när kaptenen försvann; efter `GRACE_S` tar
+    starpom befälet (spelets egen överlämning, `stations/starpom.py`) och havet går vidare."""
 
     def __init__(self, room: Room, n: int) -> None:
         self.room, self.n = room, n
         self.host = GameHost(room.games[n])
-        self.taken = False
+        self.token = secrets.token_urlsafe(12)
+        self.claimed = False
+        self.connected = False
+        self.left_t: float | None = None
+        self.starpom = False
         self._sent_v: list | None = None
+        self._sent_seats: list | None = None
         self._views_t = -1e9
         self._items = ChartItems()
 
@@ -49,12 +62,28 @@ class Seat:
         return json.dumps({"hello": {
             "proto": PROTOCOL, "boat": self.n, "name": g.scenario.boat_name, "room": self.room.key,
             "seed": self.room.seed, "boats": len(self.room.games), "secret_order": g.secret_order,
-            "start_clock": g.start_clock}})
+            "start_clock": g.start_clock, "token": self.token, "code": self.room.code}})
+
+    @property
+    def name(self) -> str:
+        return self.room.games[self.n].scenario.boat_name
+
+    @property
+    def who(self) -> str:
+        """Vem som för båten: kapten, starpom, borta (väntar på kaptenen) eller ledig (ingen har kommit)."""
+        return "kapten" if self.connected else "starpom" if self.starpom else "borta" if self.claimed else "ledig"
 
     def connect(self) -> None:
-        """En ny anslutning: allt skickas på nytt (den har inga vyer och ingen sjökortstabell)."""
-        self.taken = True
-        self._sent_v = None
+        """En ny anslutning: allt skickas på nytt (den har inga vyer och ingen sjökortstabell), och kaptenen tar
+        tillbaka befälet från starpom."""
+        self.claimed = self.connected = True
+        self.left_t = None
+        if self.starpom:
+            self.starpom = False
+            game = self.room.games[self.n]
+            if not game.over:
+                game.command(CAPTAIN_TAKES)
+        self._sent_v = self._sent_seats = None
         self._views_t = -1e9
         self._items = ChartItems()
         self.host.drain()
@@ -74,41 +103,68 @@ class Seat:
         ändrats, men högst var `min_gap` sekund; de som väntar kommer med en senare sändning."""
         v = self.host.version()
         events = self.host.drain()
+        seats = [[s.name, s.who] for s in self.room.seats]
         now = time.monotonic()
         send_views = v != self._sent_v and now - self._views_t >= min_gap
-        if not send_views and not events:
+        if not send_views and not events and seats == self._sent_seats:
             return None
+        self._sent_seats = seats
         views: dict[str, Any] = {}
         if send_views:
             views = self.host.views()
             views["chart"] = self._items.pack(views["chart"])
             self._sent_v, self._views_t = v, now
-        state = {**self.host.state(), "room_scale": self.room.scale()}
+        state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats}
         return wire.dumps({"push": {"ev": events, "s": state, "views": views}})
 
 
 class Room:
     """Havet, en plats per båt och klockan."""
 
-    def __init__(self, key: str, seed: int) -> None:
-        self.key, self.seed = key, seed
+    def __init__(self, key: str, seed: int, code: str = "") -> None:
+        self.key, self.seed, self.code = key, seed, code
         self.games = open_room(key, seed)
         self.seats = [Seat(self, n) for n in range(len(self.games))]
         self._acc = 0.0
 
-    def take(self) -> Seat | None:
-        seat = next((s for s in self.seats if not s.taken), None)
+    def take(self, token: str | None = None, any_free: bool = False) -> Seat | None:
+        """En plats åt en ny anslutning: den med nyckeln `token`, annars nästa som ingen haft. `any_free`
+        (servern på samma dator): också en plats någon lämnat. None: ingen plats (eller båten har en kapten)."""
+        if token is not None:
+            seat = next((s for s in self.seats if secrets.compare_digest(s.token, token)), None)
+            if seat is None or seat.connected:
+                return None
+        else:
+            seat = next((s for s in self.seats if not s.claimed), None)
+            if seat is None and any_free:
+                seat = next((s for s in self.seats if not s.connected), None)
         if seat is not None:
             seat.connect()
         return seat
 
-    def release(self, seat: Seat) -> None:
-        seat.taken = False
+    def release(self, seat: Seat, now: float | None = None) -> None:
+        """Anslutningen är borta. Havet väntar `GRACE_S` på kaptenen (`tend`)."""
+        seat.connected = False
+        seat.left_t = time.monotonic() if now is None else now
+
+    def tend(self, now: float | None = None) -> None:
+        """Starpom tar befälet på en båt vars kapten varit borta `GRACE_S`."""
+        now = time.monotonic() if now is None else now
+        for s in self.seats:
+            if not s.connected and not s.starpom and s.left_t is not None and now - s.left_t >= GRACE_S:
+                s.starpom = True
+                game = self.games[s.n]
+                if not game.over:
+                    game.command(STARPOM_TAKES)
+
+    @property
+    def connected(self) -> int:
+        return sum(s.connected for s in self.seats)
 
     @property
     def manned(self) -> bool:
-        """Varje båt har en kapten ansluten."""
-        return all(s.taken for s in self.seats)
+        """Varje båt har en kapten ansluten, eller starpom i en borta kaptens ställe."""
+        return all(s.connected or s.starpom for s in self.seats)
 
     @property
     def over(self) -> bool:
@@ -142,7 +198,7 @@ class Room:
 
 # ---------------------------------------------------------------------- TCP på samma dator
 async def _client(room: Room, writers: dict, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-    seat = room.take()
+    seat = room.take(any_free=True)
     if seat is None:
         writer.write((json.dumps({"error": "rummet är fullt"}) + "\n").encode())
         await writer.drain()
@@ -177,6 +233,7 @@ async def _clock(room: Room, writers: dict) -> None:
     while True:
         await asyncio.sleep(FRAME_S)
         now = time.monotonic()
+        room.tend(now)
         room.advance(now - last)
         last = now
         for seat, writer in list(writers.items()):

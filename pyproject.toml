@@ -15,11 +15,15 @@ fonster = [
     "pywebview>=6.2.1",
     "textual-serve>=1.1.3",
 ]
+server = [
+    "websockets>=17.4",
+]
 
 [dependency-groups]
 dev = [
     "pytest>=8",
     "pytest-xdist>=3.8.0",
+    "websockets>=17.4",
 ]
 
 [tool.pytest.ini_options]

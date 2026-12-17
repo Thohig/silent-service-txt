@@ -12,7 +12,7 @@ def main() -> None:
                    help="hoppa över scenarioväljaren: " + ", ".join(SCENARIOS))
     p.add_argument("--tyst", action="store_true", help="inget ljud (tal och larm)")
     p.add_argument("--anslut", metavar="VÄRD:PORT", nargs="?", const="127.0.0.1",
-                   help="spela en båt i ett rum på en server (uv run server.py)")
+                   help="spela en båt i ett rum på en server (uv run python -m server --tcp)")
     args = p.parse_args()
     if args.anslut is not None:
         from sim.net import connect

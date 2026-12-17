@@ -3,6 +3,28 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Servern steg 2: rum med kod över websocket, starpom när kaptenen är borta
+
+Andra steget i `docs/SERVER.md`. Inget syns för spelaren än (webbens meny är steg 3).
+
+- **Lobbyn** (`server/lobby.py`): ett rum startas med en kod på fyra bokstäver utan förväxlingsbara tecken
+  (`CODE_CHARS`) och hittas med den, oavsett skiftläge. Gränser per IP-adress, IPv6 per /64: 3 anslutningar,
+  6 nya rum i timmen; högst 20 rum. Ingen kapten ansluten på 10 min eller rummet 3 h gammalt: det stängs.
+  Hälsan `{"rum", "spelare", "alla_rum"}` räknar anslutna kaptener (starpom räknas inte).
+- **Websocket-servern** (`server/app.py`, `websockets` 17, extra `server` och i dev-gruppen): `/k114` och
+  `/k114/halsa`; bara `Origin` `https://thohig.github.io` (fel ger 403, hälsan svarar utan); `X-Forwarded-For`
+  bara från 127.0.0.1 (Caddy); första meddelandet `create` eller `join` (med koden, och nyckeln för att ta
+  tillbaka sin båt); sedan bara order, högst 40 på 10 s och 4 kB styck; ett felaktigt meddelande stänger bara
+  den anslutningen. En klocka för alla rum.
+- **Platserna** (`sim/net.py`): varje plats har en nyckel i hälsningen; ingen annan kan ta en båt som någon haft.
+  Borta i 2 min (`GRACE_S`): starpom tar befälet med spelets egen order och havet går vidare; tillbaka med
+  nyckeln: `jag har befälet`. Läget har `seats` (kapten, starpom, borta, ledig), och en sändning går ut när
+  det ändras.
+- **`python -m server`** ersätter `server.py`; `--tcp` är den lokala TCP-servern. `tests/valj.py` kör
+  `tests/test_server.py` när `server/` ändrats. `tests/test_server.py`: koderna, gränserna, stängningen, starpom,
+  adressen från Caddy, att `server/` aldrig importerar Textual eller `ui/`, hälsan, Origin, två kaptener med en
+  kod, fullt rum, fel kod, nyckeln, ett felaktigt meddelande.
+
 ## 2026-12-17 – Testerna efter ändringen, och webben väntar på dem
 
 - **Webben publiceras först när testerna gått igenom.** `pages.yml` startar efter `tester.yml` (`workflow_run`) för
