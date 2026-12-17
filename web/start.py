@@ -9,6 +9,7 @@ import os
 
 os.environ.setdefault("COLORTERM", "truecolor")
 os.environ.setdefault("TERM", "xterm-256color")
+os.environ.setdefault("TEXTUAL_DIM_FACTOR", "80")     # som ui/__init__.py; drivrutinen importerar Textual först
 os.environ["TEXTUAL_DRIVER"] = "pyodide_driver:PyodideDriver"   # före Textual importeras
 
 # Pyodide 0.29:s WebLoop.create_task(name=...) anropar asyncio.tasks._set_task_name, som

@@ -35,7 +35,7 @@ TALL_ROWS = 22                  # så hög vägg (rader mellan taket och lamporn
 PALETTES = {
     "normal": {
         "wall": "#3d5244", "ceiling": "#2e4034", "deck": "#33463a", "ring": "#7f9a80",
-        "needle": "bold #e8eccf", "hub": "#c8d0b0", "label": "#56705c", "console": "#24342a",
+        "needle": "bold #e8eccf", "hub": "#c8d0b0", "label": "#6f8470", "console": "#24342a",
         "crew": "#4f6655", "head": "#8a9c88", "tube": "#9aa89a", "eye": "bold #c8d0b0",
         "ladder": "#56705c", "lamp_off": "#2f4236", "smoke": "#6a6a62", "water": "bold #3f7fbf",
         "water2": "#2f5f8f",

@@ -160,7 +160,8 @@ def legend(width: int | None = None) -> Text:
     """Profilens teckenförklaring och tavlans tillstånd på andra raden, brutna efter bredden."""
     items = profile_render.legend_items()
     for state, what in ((OK, "normalt"), ("varning", "varning"), ("fara", "fara")):
-        t = Text(STATE_MARK[state], style=STATE_STYLE[state])
+        t = Text()                                # ordet ärver inte markeringens färg (röd + dim blev mörkrött)
+        t.append(STATE_MARK[state], style=STATE_STYLE[state])
         t.append(f" {what}", style="dim")
         items.append(t)
     return profile_render.pack_legend(items, width)

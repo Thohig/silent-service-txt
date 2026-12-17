@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Läsbar dämpad text
+
+Gäller både terminalen och webben; kontrasten mätt mot bakgrunden #0b0f0c.
+- Textual tonar "dim" 80 % i stället för 66 % (`TEXTUAL_DIM_FACTOR` i `ui/__init__.py` och `web/start.py`):
+  etiketterna ("Ordern", "Tiden ut", förklaringarna) 3,4 ⇒ 4,4, vanlig dämpad text 5,7 ⇒ 7,9 mot den ljusa 12.
+- Ubåtsvyns förklaring: "fara" och "varning" ärvde markeringens färg och blev mörkröd/mörkgul med "dim" ovanpå
+  (2,5); nu dämpade som de andra orden (`ui/boat_render.py`, `legend`).
+- Djupprofilens texter ("Sonar hörde:", "sonar hörde", "botten okänd", "axeln bruten", "ingen lodning") har egen
+  färg, `STYLE["note"]` #6f8470 (4,8); `STYLE["dim"]` (3,0) är kvar för tecknen (`ui/profile_render.py`).
+- Instrumentens siffror och namn #56705c ⇒ #6f8470 (3,6 ⇒ 4,8, `ui/central_render.py`, `PALETTES["normal"]`);
+  rödbelysningen är oförändrad.
+- Linjer, rutnät, kustlinjer och periskopets natt är oförändrade.
+
 ## 2026-12-17 – Webbversionen: textstorleken följer fönstret
 
 - Texten växer med fönstret så att vyerna får minst ~150×45 tecken, 14–24 px (1920×1050: 19 px, 172×47;

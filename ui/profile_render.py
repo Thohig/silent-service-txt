@@ -58,6 +58,7 @@ STYLE = {
     "own_sound": "bold white",
     "axis": "#7f9a80",
     "dim": "#4f6358",
+    "note": "#6f8470",      # dämpad text: ljusare än "dim" (kontrast 4,8 mot bakgrunden, "dim" 3,0)
 }
 # vilket ljud som vinner när två hamnar i samma kolumn
 EVENT_PRIO = {"explosion": 6, "breakup": 6, "splash": 5, "own_launch": 5, "own_blow": 5, "own_astern": 4,
@@ -69,7 +70,7 @@ LEGEND = [
     ("╎", "cable", "flytkabel"), ("⠄⠠", "layer", "språngskikt"), ("▓", "bottom", "ekolod"), ("⠒⠒", "chart_bottom", "sjökortets djup"),
     ("█", "ice_thick", "is"),
     ("≈", "ice_open", "öppet vatten"),
-    None, ("Sonar hörde:", "dim", ""), ("◦", "heard_ping", "ping"), ("↓", "heard_splash", "plask"),
+    None, ("Sonar hörde:", "note", ""), ("◦", "heard_ping", "ping"), ("↓", "heard_splash", "plask"),
     ("✱", "heard_explosion", "detonation"),
     ("⊥", "heard_buoy", "boj"), ("~", "heard_other", "telefon"),
     ("!", "own_sound", "egen ping"), ("»", "own_sound", "avfyring"), ("o", "own_sound", "skenmål"),
@@ -363,7 +364,7 @@ def _bottom_band(view: ProfileView, bottoms, chart_cols: dict[int, float], cols:
     """Botten under den brutna axeln: BAND_ROWS rader med egen skala."""
     brk = Text(" " * (MARGIN - 1) + "┊", style=STYLE["axis"])
     brk.append(("≈ " * cols)[:cols], style=STYLE["dim"])
-    brk.append(_pad(Text(" axeln bruten", style=STYLE["dim"])))
+    brk.append(_pad(Text(" axeln bruten", style=STYLE["note"])))
 
     sounded = _sounded_columns(view, bottoms, col_of, cols)
     values = list(chart_cols.values()) + [d for d, _ in sounded.values()]
@@ -371,8 +372,8 @@ def _bottom_band(view: ProfileView, bottoms, chart_cols: dict[int, float], cols:
     left = [Text(" " * (MARGIN - 1) + "│", style=STYLE["axis"]) for _ in range(BAND_ROWS)]
     right = [Text("") for _ in range(BAND_ROWS)]
     if not values:
-        g.text(max(0, cols // 2 - 14), BAND_ROWS // 2, " ekolod ger bottendjupet ", STYLE["dim"])
-        right[BAND_ROWS // 2] = Text(" botten okänd", style=STYLE["dim"])
+        g.text(max(0, cols // 2 - 14), BAND_ROWS // 2, " ekolod ger bottendjupet ", STYLE["note"])
+        right[BAND_ROWS // 2] = Text(" botten okänd", style=STYLE["note"])
         left[BAND_ROWS // 2] = Text(f"{'?':>{MARGIN - 2}} ┤", style=STYLE["axis"])
         return [brk] + [Text.assemble(left[r], g.line(r), _pad(right[r]))
                         for r in range(BAND_ROWS)]
@@ -425,7 +426,7 @@ def _events_row(view: ProfileView, cols: int, col_of) -> Text:
             prio[c] = p
             g.put(c, 0, e.symbol, STYLE.get(e.style, "white") + (" reverse" if e.near else ""))
     return Text.assemble(Text(" " * (MARGIN - 1) + "╵", style=STYLE["axis"]), g.line(0),
-                         _pad(Text(" sonar hörde", style=STYLE["dim"])))
+                         _pad(Text(" sonar hörde", style=STYLE["note"])))
 
 
 def legend_items() -> list[Text | None]:
@@ -533,7 +534,7 @@ def render_gauge(view: ProfileView) -> list[Text]:
         row(b.depth, 4, f"{fmt_m(b.depth)}", "▓▓", f"ekolod {clock(view.start_clock + b.t)[:5]}",
             STYLE["bottom" if fresh else "bottom_old"])
     else:
-        row(10**6, 4, "?", "▓▓", "ingen lodning", STYLE["dim"])
+        row(10**6, 4, "?", "▓▓", "ingen lodning", STYLE["note"])
 
     rows.sort(key=lambda x: (x[0], x[1]))
     head = Text(" DJUPMÄTARE", style="bold")
