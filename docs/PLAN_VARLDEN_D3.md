@@ -110,8 +110,8 @@ Ersätter serverns steg 3–5. Efter M1 kan två spelare möta varandra i övnin
 | 1.1 | Projektet: `web/client/` med TypeScript, esbuild och vitest; `pages.yml` bygger klienten till `dist/flerspel/` | `web/client/`, `.github/workflows/` |
 | 1.2 | Kontraktet: typerna ur dataklasserna (`web/typer.py`), fixturerna ur riktiga sändningar (`web/fixturer.py`), `wire.ts` och sjökortets och sonarens tabeller; test i CI att typerna stämmer | `web/`, `tests/test_klientkontrakt.py` |
 | 1.3 | `game.ts` och transporten över websocket: hälsningen, sändningarna, ordern, platsens nyckel i `localStorage`, återanslutning | `web/client/src/` |
-| 1.4 | Huvudskärmen: huvudraden, översikten och loggremsan | `web/client/src/views/` |
-| 1.5 | Orderraden: `<input>`, klientens egna ord (exporterade ur registren), förslaget med ja och nej, `j`/`n`, knappraden för pekskärm | `web/client/src/`, `web/exportera.py` |
+| 1.4 | Huvudskärmen: huvudraden, översikten och loggremsan, i grafiken C (beslut 9) med rött ljus | `web/client/src/views/` |
+| 1.5 | Orderraden: `<input>`, klientens egna ord (exporterade ur registren), förslaget med ja och nej, `j`/`n` | `web/client/src/`, `web/exportera.py` |
 | 1.6 | Flerspelsmenyn: starta rum, gå med med kod, platserna (kapten, starpom, borta), utfallet | `web/client/src/` |
 | 1.7 | Talet med `speechSynthesis` efter rangen (0.3), ryska och svenska | `web/client/src/` |
 | 1.8 | Playwright i `tester.yml`: servern med `--alla-origin`, två klienter, kod, order, `Jest`, utfallet | `tests/e2e/`, `.github/workflows/tester.yml` |
@@ -120,7 +120,7 @@ Ersätter serverns steg 3–5. Efter M1 kan två spelare möta varandra i övnin
 | 1.11 | Länken från huvudmenyn i Textual-versionen till `flerspel/`, och README | `ui/menu.py`, `README.md` |
 
 **Kontrollpunkt A:** flerspelet fungerar på riktigt, och vi vet hur servern och klienten beter sig: last, data,
-väntetid och telefonen. Här går det att stanna med en färdig flerspelsdel, eller gå vidare.
+väntetid. Här går det att stanna med en färdig flerspelsdel, eller gå vidare.
 
 ### M2, spara världen (4–6 steg, parallellt med M1)
 
