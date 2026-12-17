@@ -1,0 +1,73 @@
+// Spelet som klienten ser det: hälsningen, läget och vyerna ur serverns sändningar (som sim/remote.py PushGame).
+import type {
+  ChartView, GameEnded, HeardContact, OverviewView, OwnSoundMade, PeriscopePicture, ProfileView,
+  ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, TimeScaleChanged,
+} from "./kontrakt";
+import { ChartTable, type ChartPacket, SonarTable, type SonarPacket } from "./tabeller";
+import { decode, type Json } from "./wire";
+
+export const PROTOKOLL = 2;
+
+export interface Hello {
+  proto: number; boat: number; name: string; room: string; seed: number; boats: number;
+  secret_order: string; start_clock: number; token: string; code: string;
+}
+
+export type Plats = "kapten" | "starpom" | "borta" | "ledig";
+
+export interface Lage {
+  over: boolean; time_scale: number; now: number; warmup_pending: boolean;
+  room_scale: number; seats: [string, Plats][];
+}
+
+export interface Vyer {
+  status: StatusSnapshot; chart: ChartView; profile: ProfileView; sonar: SonarView; systems: SystemsView;
+  overview: OverviewView; pictures: [PeriscopePicture | null, PeriscopePicture | null, [number, string] | null];
+  heard: HeardContact[];
+}
+
+export type Handelse = ReportDelivered | SoundHeard | OwnSoundMade | TimeScaleChanged | GameEnded;
+
+export class ServerFel extends Error {}
+
+export class Spel {
+  hello: Hello | null = null;
+  lage: Lage | null = null;
+  vyer: Partial<Vyer> = {};
+  private chart = new ChartTable();
+  private sonar = new SonarTable();
+
+  /** Ett meddelande från servern; händelserna i det, i ordning. */
+  ta(text: string): Handelse[] {
+    const msg = JSON.parse(text) as { [k: string]: Json };
+    if ("error" in msg) throw new ServerFel(String(msg["error"]));
+    if ("hello" in msg) {
+      const h = msg["hello"] as unknown as Hello;
+      if (h.proto !== PROTOKOLL) throw new ServerFel("servern har en annan version av spelet: ladda om sidan");
+      this.hello = h;
+      this.chart = new ChartTable();       // en ny anslutning börjar om tabellerna
+      this.sonar = new SonarTable();
+      this.vyer = {};
+      return [];
+    }
+    if (!("push" in msg)) return [];
+    const push = msg["push"] as { ev: Json[]; s: Json; views: { [k: string]: Json } };
+    this.lage = decode(push.s) as Lage;
+    const views = push.views ?? {};
+    for (const [k, v] of Object.entries(views)) {
+      if (k === "chart") this.vyer.chart = this.chart.unpack(v as unknown as ChartPacket);
+      else if (k === "sonar") this.vyer.sonar = this.sonar.unpack(v as unknown as SonarPacket);
+      else (this.vyer as Record<string, unknown>)[k] = decode(v);
+    }
+    return push.ev.map((e) => decode(e) as Handelse);
+  }
+
+  get redo(): boolean {
+    return this.hello !== null && this.vyer.status !== undefined;
+  }
+
+  /** Klockan nu, sekunder efter midnatt (hälsningens start och rummets tid). */
+  get klocka(): number {
+    return (this.hello?.start_clock ?? 0) + (this.lage?.now ?? 0);
+  }
+}

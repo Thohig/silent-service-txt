@@ -1,0 +1,84 @@
+"""Riktiga sändningar till webbklientens tester: ett rum i samma process, inspelat som servern skickar det.
+
+    uv run python web/fixturer.py            # skriver web/client/test/fixturer/*.json
+    uv run python web/fixturer.py --kolla    # säger till (kod 1) om filerna inte stämmer med spelet
+
+Varje fil är `{"hello": rå text, "pushes": [rå text, …], "expected": {vy: wire-kodad vy}}`: hälsningen och sändningarna
+till båt 0 som servern skickar dem (`Seat.push`), och vyerna som `Game` själv ger efter den sista. Klientens
+tester (`web/client/test/`) packar upp sändningarna med sina egna tabeller och kräver samma vyer, så att
+klienten och `PushGame` aldrig går isär. Nyckeln i hälsningen är fast och skriptet kör med `PYTHONHASHSEED=0`
+(mängdernas ordning), så filerna blir desamma varje gång. `tests/test_klientkontrakt.py` vaktar att de är aktuella; `tests/valj.py` gör om dem
+när `sim/` ändrats.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+OUT = ROOT / "web" / "client" / "test" / "fixturer"
+TOKEN = "fixturens-nyckel"
+
+# (filnamn, rum, frö, sekunder, var n:e sekund en sändning, order per sekund; "slut" avbryter uppdraget sist)
+CASES = (
+    ("duell", "duell-ovning", 3, 240, 12, {1: "kurs 090", 20: "fart 10", 60: "djup 80", 90: "ja", 150: "tid 2"}),
+    ("duell-slut", "duell-ovning", 5, 60, 20, {5: "kurs 200", 40: "avbryt uppdraget bekräftat"}),
+)
+
+
+def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int, str]) -> dict:
+    from sim import wire
+    from sim.net import Room
+    room = Room(room_key, seed, code="TEST")
+    for s in room.seats:
+        s.token = TOKEN
+    seat, _ = room.take(), room.take()
+    hello = seat.hello()
+    pushes = [seat.push()]
+    for t in range(1, seconds + 1):
+        if t in orders:
+            seat.handle(json.dumps({"op": "command", "a": [orders[t]]}))
+        room.advance(1.0)
+        if t % every == 0 or t == seconds:
+            p = seat.push()
+            if p is not None:
+                pushes.append(p)
+    views = seat.host.views()
+    expected = {k: wire.encode(views[k]) for k in ("status", "chart", "sonar", "overview", "profile", "heard")}
+    return {"hello": hello, "pushes": [p for p in pushes if p is not None], "expected": expected}
+
+
+def render(case: tuple) -> str:
+    name, key, seed, seconds, every, orders = case
+    return json.dumps(record(key, seed, seconds, every, orders), ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
+def main() -> int:
+    if os.environ.get("PYTHONHASHSEED") != "0":    # mängdernas ordning på tråden (`changing`) följer strängarnas hash
+        env = {**os.environ, "PYTHONHASHSEED": "0"}
+        return subprocess.run([sys.executable, __file__, *sys.argv[1:]], env=env).returncode
+    check = "--kolla" in sys.argv
+    OUT.mkdir(parents=True, exist_ok=True)
+    stale = []
+    for case in CASES:
+        path = OUT / f"{case[0]}.json"
+        text = render(case)
+        if check:
+            if not path.exists() or path.read_text(encoding="utf-8") != text:
+                stale.append(path.relative_to(ROOT))
+        else:
+            path.write_text(text, encoding="utf-8")
+            print(f"{path.relative_to(ROOT)}  {len(text) // 1024} kB")
+    if stale:
+        print("inte aktuella: " + ", ".join(map(str, stale)) + " (kör `uv run python web/fixturer.py`)")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

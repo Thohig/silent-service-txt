@@ -3,6 +3,28 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M1.2: klientens kontrakt med spelet
+
+Klienten och spelet får inte gå isär: typerna och riktiga sändningar kommer ur Python och provas i klientens tester.
+
+- **Typerna** (`web/typer.py` → `web/client/src/kontrakt.ts`, genererad): alla dataklasser som når gränssnittet,
+  följda från vyerna och händelserna i `sim/protocol.py`. Det är 47 klasser och `Quality`. En dataklass blir ett
+  objekt med fälten och `_typ`.
+- **Hålet som hittades:** `SystemsView.items` var en lista utan typ, så systemtavlans delar (`Gauge` …) kom inte med
+  i kontraktet. Nu är fältet typat i `sim/systems.py`. Det är bara en annotering, och fingeravtrycket är oförändrat.
+- **Fixturerna** (`web/fixturer.py` → `web/client/test/fixturer/`): övningsduellen i ett rum i samma process.
+  Hälsningen och sändningarna till båt 0 sparas som servern skickar dem, med vyerna `Game` ger efter den sista.
+  Duellen spelas 240 s med order, och en kort duell slutar med `GameEnded`. Filerna har en fast nyckel och körs
+  med `PYTHONHASHSEED=0` (mängdernas ordning), så de blir lika varje gång.
+- **Klienten:**
+  - `wire.ts`: trådens märken.
+  - `tabeller.ts`: sjökortets och sonarens nummer, som `ChartTable`/`SonarTable`.
+  - `spel.ts`: hälsningen, läget, vyerna och händelserna, som `PushGame.poll`.
+  - `fixturer.test.ts` packar upp sändningarna och kräver samma vyer som spelet.
+- **Vakterna:**
+  - `tests/test_klientkontrakt.py` faller om typerna eller fixturerna inte stämmer med spelet.
+  - `tests/valj.py` gör om båda när `sim/` ändras och kör klientens tester.
+
 ## 2026-12-17 – M1.1: webbklienten som projekt
 
 Första steget i M1 (`docs/PLAN_VARLDEN_D3.md`): en tunn klient i TypeScript som ska ersätta Textual-gränssnittet

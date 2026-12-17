@@ -65,7 +65,7 @@ class Flooding:
 @dataclass
 class SystemsView:
     clock: str
-    items: list = field(default_factory=list)
+    items: list[Gauge | Compartment | TubeRack | TrimTanks | Flooding] = field(default_factory=list)
 
     def gauges(self, panel: str) -> list[Gauge]:
         return [g for g in self.items if isinstance(g, Gauge) and g.panel == panel]

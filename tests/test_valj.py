@@ -37,3 +37,8 @@ def test_the_web_client_runs_its_own_tests_not_the_textual_ones():
     got = dict(plan(["web/client/src/main.ts"]))
     assert got["webbklientens tester"] == "klient"
     assert "gränssnittets långsamma tester" not in got
+
+
+def test_game_changes_remake_the_client_contract():
+    got = dict(plan(["sim/systems.py"]))
+    assert got["webbklientens kontrakt (typerna och fixturerna görs om)"] == "kontrakt"

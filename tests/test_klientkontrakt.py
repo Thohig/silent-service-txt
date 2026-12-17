@@ -1,0 +1,35 @@
+"""Webbklientens kontrakt: typerna (`web/typer.py`) och fixturerna (`web/fixturer.py`) stämmer med spelet.
+
+Klienten (`web/client/`) packar upp fixturerna i sina egna tester och kräver samma vyer som `Game`. Här vaktas
+att det klienten provas mot är det spelet skickar i dag: en ändrad dataklass eller ett ändrat spel utan nya
+filer faller här (gör om dem med `uv run python web/typer.py` och `uv run python web/fixturer.py`; `tests/valj.py`
+gör det när `sim/` ändrats)."""
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _run(script: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(ROOT / "web" / script), "--kolla"], cwd=ROOT,
+                          capture_output=True, text=True)
+
+
+def test_the_client_types_match_the_dataclasses():
+    r = _run("typer.py")
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_the_client_fixtures_are_what_the_game_sends_today():
+    r = _run("fixturer.py")
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_every_class_on_the_wire_has_a_type():
+    sys.path.insert(0, str(ROOT / "web"))
+    import typer
+    text = typer.generate()
+    for cls in ("StatusSnapshot", "ChartView", "SonarView", "OverviewView", "Report", "GameEnded", "Gauge"):
+        assert f"export interface {cls} " in text
+    assert "unknown[]" not in text.replace("Record<string, unknown>", ""), "en lista utan typ når klienten"
