@@ -942,5 +942,105 @@
    "XI",
    "XII"
   ]
+ },
+ "central": {
+  "max_djup": 500.0,
+  "max_fart": 30.0,
+  "tau_s": 0.5,
+  "djuprod_bar": 15.0,
+  "telegraf": [
+   [
+    "STOPP",
+    0.0
+   ],
+   [
+    "SAKTA",
+    0.5
+   ],
+   [
+    "HALV",
+    6.0
+   ],
+   [
+    "FULL",
+    12.0
+   ]
+  ],
+  "telegraf_vinklar": [
+   -60.0,
+   -20.0,
+   20.0,
+   60.0
+  ],
+  "telegraf_back": -80.0,
+  "lutning_max": 10.0,
+  "libell_span": 5.0,
+  "lans_max": 60.0,
+  "julgran": [
+   "Lucka",
+   "Periskop",
+   "Radar",
+   "Antenn",
+   "Ventil",
+   "Blåsning"
+  ],
+  "telefon": [
+   [
+    "sonar",
+    "Sonar"
+   ],
+   [
+    "plot",
+    "Plott"
+   ],
+   [
+    "navigator",
+    "Navigatör"
+   ],
+   [
+    "engineer",
+    "Maskin"
+   ],
+   [
+    "torpedo",
+    "Torped"
+   ],
+   [
+    "radio",
+    "Radio"
+   ],
+   [
+    "trim",
+    "Trim"
+   ],
+   [
+    "officer",
+    "Vakthav."
+   ],
+   [
+    "starpom",
+    "Starpom"
+   ]
+  ],
+  "tala_s": 3.0,
+  "skylt": "ЦЕНТРАЛЬНЫЙ ПОСТ · centralen",
+  "starpom": "СТАРПОМ – STARPOM HAR BEFÄLET",
+  "rader": [
+   [
+    "gyro",
+    "sidror",
+    "telegraf",
+    "lutning",
+    "trim"
+   ],
+   [
+    "djup",
+    "fart",
+    "djupror",
+    "batteri",
+    "lans",
+    "klocka"
+   ]
+  ]
  }
 }

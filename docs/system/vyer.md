@@ -153,6 +153,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   julgranen (`openings`: lucka, periskop, radar, antenn, ventil rött när öppna, blåsning gult; liten bild
   lampor i rad, stor bild en tavla med namn under högra pulpeten), rött ljus på natten eller jagade (`night`, `hunted`), larmlampor,
   rök och vatten.
+  I flerspelsklienten (M4.8–4.9, `web/client/src/vyer/central.ts`, `instrument.ts`) är centralen en mätartavla med
+  mässingsskylt: mätarna i SVG (matta urtavlor, zonerna som bågar, visarna som grupper som vrids varje bildruta med
+  samma tröghet), periskopschaktet med luckan och okularets pil i mitten, snabbtelefonen och julgranen i HTML med ordet
+  bredvid lampan (öppen, blåser). `matarna()` är `build_dials` i TypeScript med stilarna som klasser, provad mätare för
+  mätare mot Python i en riktig nattlig jakt ur kuba-kort (fixturen `central-kuba.json`); gränserna, stegen, julgranen,
+  telefonen och skyltarna exporteras (`ord.json central`). Rapporterna når vyn genom kroken `Vy.rapport`, också när den
+  är stängd. Under 760 × 400 bildpunkter står avläsningarna som rader (`READOUT_WALLS`), aldrig mindre text. Inga
+  egna tangenter.
 - **Systemtavlan**: `Station.system_items()` ger element (`sim/systems.py`):
   `Gauge` (panel, etikett, text, tillstånd ok/info/av/varning/fara, ev. stapel), `Compartment`
   (nio avdelningar, maskin), `TubeRack` (torpedrum), `Flooding`. Ur egna instrument

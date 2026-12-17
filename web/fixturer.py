@@ -55,6 +55,16 @@ BOATS = (
 )
 PANEL_W = 120
 
+# Centralen (M4.8–4.9): kaptenens egna instrument i ett spel på natten där de jagar oss, med djupbyten (brant
+# lutning, rodret som bär vikten), periskopet, en gir och back. (filnamn, scenario, frö, sekunder, order per sekund,
+# sekunderna att spela in). Filen är `{"tider", "status": [wire-kodad StatusSnapshot], "matare": [mätarna som
+# build_dials ger dem med visarna utan tröghet (shown_now), stilarna som klientens klassnamn], "oppningar": julgranen}`.
+CENTRALS = (
+    ("central-kuba", "kuba-kort", 1, 720, {5: "djup 15", 200: "periskop", 260: "kurs 300", 420: "djup 120",
+                                           600: "back 3", 660: "stopp"},
+     sorted({*range(20, 721, 40), *range(200, 216, 3), 425, 445, 605, 615, 625})),
+)
+
 
 def _played(key: str, seed: int, seconds: int, each=None, yes: bool = True):
     """Ett spel där kaptenen säger ja till besättningen och markerar S-1 (`yes`; annars gör han ingenting);
@@ -131,6 +141,44 @@ def record_boat(key: str, seed: int, seconds: int) -> dict:
             "ror_rader": tube_rows}
 
 
+def _central_style(style: str, p: dict) -> str:
+    """Terminalens stil som klientens klassnamn (stil.css): standard, det beordrade, telegrafens svar, back, hot."""
+    from ui import instruments as ins
+    return {"bold": "", p["needle"]: "", p["label"]: "etikett", ins.MARKER: "order", ins.ANSWER: "svar",
+            ins.ASTERN_LAMP: "back", ins.CAVITATION: "hot", "bold #ffaf00": "varn", "bold #5fafff": "vatten",
+            ins.YELLOW: "gul", ins.REDZONE: "rod"}[style]
+
+
+def record_central(key: str, seed: int, seconds: int, orders: dict[int, str], times: list[int]) -> dict:
+    import random
+
+    from sim import wire
+    from sim.game import Game
+    from sim.scenario import build_scenario
+    from ui import central_instruments as ci
+    from ui.central_render import PALETTES
+    g = Game(build_scenario(key, random.Random(seed)), seed=seed)
+    p = PALETTES["normal"]
+    st = lambda x: _central_style(x, p)          # noqa: E731
+    status, matare, oppningar = [], [], []
+    for t in range(1, seconds + 1):
+        if t in orders:
+            g.command(orders[t])
+        g.tick()
+        if t in times:
+            s = g.status()
+            dials = ci.build_dials(s, ci.shown_now(s), p)
+            status.append(wire.encode(s))
+            matare.append({k: {"form": d.kind, "a0": d.a0, "a1": d.a1, "streck": [list(x) for x in d.ticks],
+                               "tal": [list(x) for x in d.labels], "zoner": [[a, b, st(c)] for a, b, c in d.zones],
+                               "markeringar": [[a, ch, st(c)] for a, ch, c in d.markers],
+                               "visare": [[a, n, st(c), sv] for a, n, c, sv in d.needles], "namn": d.title,
+                               "avlasning": [[x, st(c)] for x, c in d.readout]} for k, d in dials.items()})
+            lampa = {ci.RED: "oppen", ci.GREEN: "stangd", ci.AMBER: "blaser"}
+            oppningar.append([[n, lampa[c]] for n, c in ci.openings(s)])
+    return {"tider": times, "status": status, "matare": matare, "oppningar": oppningar}
+
+
 def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int, str]) -> dict:
     from sim import wire
     from sim.net import Room
@@ -157,6 +205,9 @@ def render(case: tuple) -> str:
     if case in SONARS:
         name, key, seed, seconds = case
         data = record_sonar(key, seed, seconds)
+    elif case in CENTRALS:
+        name, key, seed, seconds, orders, times = case
+        data = record_central(key, seed, seconds, orders, times)
     elif case in BOATS:
         name, key, seed, seconds = case
         data = record_boat(key, seed, seconds)
@@ -195,13 +246,13 @@ def _shape(x):
 def same_fixture(old: str, new: str) -> bool:
     """Två fixturfiler med samma innehåll (hälsningen och sändningarna är text med JSON i).
 
-    Sjökorten (`CHARTS`), sonaren och ubåten görs ur ett scenario med uppvärmning: många minuter plott i flyttal, där en skillnad i
+    Sjökorten (`CHARTS`), sonaren, ubåten och centralen görs ur ett scenario med uppvärmning: många minuter plott i flyttal, där en skillnad i
     sista biten mellan macOS och Linux växer och kan vända ett beslut (M4.3 föll så i CI). De prövas exakt på macOS,
     där de görs, och annars bara till formen: att det klienten ritar har samma nycklar och slags poster som i dag."""
     if old == new:
         return True
     a, b = json.loads(old), json.loads(new)
-    if any(k in d for k in ("chart", "sonar", "profile") for d in (a, b)):
+    if any(k in d for k in ("chart", "sonar", "profile", "matare") for d in (a, b)):
         return _same(a, b) if sys.platform == "darwin" else _shape(a) == _shape(b)
     for d in (a, b):
         d["hello"] = json.loads(d["hello"])
@@ -216,7 +267,7 @@ def main() -> int:
     check = "--kolla" in sys.argv
     OUT.mkdir(parents=True, exist_ok=True)
     stale = []
-    for case in (*CASES, *CHARTS, *SONARS, *BOATS):
+    for case in (*CASES, *CHARTS, *SONARS, *BOATS, *CENTRALS):
         path = OUT / f"{case[0]}.json"
         text = render(case)
         if check:

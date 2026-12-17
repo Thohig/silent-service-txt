@@ -3,6 +3,31 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.8–4.9: centralen i klienten
+
+- Flerspelsklientens vy Centralen (`central`, `centralen`, `centralposten`; först i Tab-ordningen, som i terminalen) är
+  en mätartavla under mässingsskylten `ЦЕНТРАЛЬНЫЙ ПОСТ · centralen` (`web/client/src/vyer/central.ts`, som
+  `ui/central.py` och `ui/central_render.py`): gyro, sidroder och telegraf på vänstra väggen, fart, djuproder och djup på
+  högra, lutning, trim, batteri, läns och klocka i raden under. Bara egna instrument och vem som talar, aldrig något om
+  andra fartyg.
+- Mätarna (`instrument.ts`, som `ui/instruments.py` och `ui/central_instruments.py`) i SVG: matta urtavlor, prov- och
+  krosszonen, kavitationszonen som flyttar med djupet, det beordrade som ◆ på ringen och ▸ i avläsningen, telegrafens
+  handtag och maskinens svar, B för back, libellen. Avläsningen är exakt; visarna vrids varje bildruta med terminalens
+  tröghet (τ 0,5 s, kursen den korta vägen) så länge vyn står framme, och loopen slutar av sig själv när den byts.
+- Periskopet hissas och okularet pekar dit periskopet ser relativt fören; tornluckan visar himlen (dag eller natt) och
+  någon på stegen när bryggan bemannas eller utryms. Julgranen med lampan och ordet (öppen, blåser), snabbtelefonen
+  med nio stationer som lyser i rollens färg i 3 s efter en rapport (ny krok `Vy.rapport`, också medan vyn är stängd).
+  Larmlamporna blinkar vid jakt och brand, röken fyller uppifrån och vattnet nerifrån i tre nivåer, starpoms skylt
+  på durken. Rött ljus som i resten av klienten; färgerna är namn i alla tre uppsättningarna (`--c-…`, `--roll-…`).
+- Ett fönster under 760 × 400 bildpunkter får avläsningarna som rader i terminalens ordning (`READOUT_WALLS`), inte
+  mindre mätare. Vyn har inga egna tangenter.
+- Ur Python i stället för avskrivet (`web/exportera.py`, `ord.json central`): skalornas gränser, tröghet, telegrafens
+  steg och vinklar, julgranen, telefonen, skyltarna och radernas ordning (`STARPOM_SIGN` är nu ett namn i
+  `ui/central_render.py`). En natt i kuba-kort (frö 1) med djupbyten, periskopet, en gir och back som fixtur
+  (`web/fixturer.py CENTRALS`, `central-kuba.json`) med varje mätare som `build_dials` ger den; `test/central.test.ts`
+  kräver samma skalor, zoner, märken, visare och avläsningar för alla 29 sändningarna, och ritar i ljusa och mörka
+  färger och rött ljus. Playwright tabbar till centralen först och byter färger med den öppen.
+
 ## 2026-12-17 – M4.6–4.7: granskningens rättelser
 
 - Nivåernas etiketter i profilen ritades med kontur: regeln för de streckade linjerna (`.profil .p-niva`) träffade

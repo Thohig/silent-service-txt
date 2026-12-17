@@ -17,9 +17,9 @@ function spela(f: Fixtur) {
   return { spel, handelser };
 }
 
-// sjokort-*.json, sonar-*.json och ubat-*.json är bara vyer (web/fixturer.py CHARTS, SONARS, BOATS), prövade i
-// test/sjokort.test.ts, test/sonar.test.ts och test/ubat.test.ts
-const ENSKILDA = ["sjokort-", "sonar-", "ubat-"];
+// sjokort-*.json, sonar-*.json, ubat-*.json och central-*.json är bara vyer (web/fixturer.py CHARTS, SONARS, BOATS,
+// CENTRALS), prövade i test/sjokort.test.ts, test/sonar.test.ts, test/ubat.test.ts och test/central.test.ts
+const ENSKILDA = ["sjokort-", "sonar-", "ubat-", "central-"];
 describe.each(readdirSync(DIR).filter((n: string) => n.endsWith(".json") && !ENSKILDA.some((e) => n.startsWith(e))))("fixturen %s", (namn: string) => {
   const f = JSON.parse(readFileSync(join(DIR, namn), "utf8")) as Fixtur;
 

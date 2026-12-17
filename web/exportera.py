@@ -4,7 +4,7 @@ ryska formlerna och provvärden för formateringen.
     uv run python web/exportera.py            # skriver web/client/src/ord.json
     uv run python web/exportera.py --kolla    # säger till (kod 1) om filen inte stämmer
 
-Klientens eget färgval (`COLOUR_WORDS`) står här, eftersom terminalen inte har det. Källorna: vyregistret (`ui/views.py`), sjökortets teckenförklaring (`ui/chart.py`), sonarens (`ui/sonar.py`,
+Klientens eget färgval (`COLOUR_WORDS`) står här, eftersom terminalen inte har det. Källorna: vyregistret (`ui/views.py`), sjökortets teckenförklaring (`ui/chart.py`), centralens instrument (`ui/central_*.py`, `ui/instruments.py`), sonarens (`ui/sonar.py`,
 `ui/sonar_render.py`, `sim/sonar_view.py`), ljud- och talorden (`ui/app.py`), talnivåerna och talets takt
 (`ui/audio.py`), ordlistan (`sim/russian.py`) och kvaliteten (`sim/reports.py`). Formateringens provvärden
 räknas med `sim/fmt.py`, så att klientens `format.ts` provas mot samma avrundning.
@@ -37,7 +37,7 @@ def data() -> dict:
     from sim.reports import Quality
     from sim.russian import WORDS
     from sim import sonar_view
-    from ui import app, audio, boat_render, chart, placards, profile_render, sonar, sonar_render, systems_render, views
+    from ui import app, audio, boat_render, central_instruments, central_render, chart, instruments, placards, profile_render, sonar, sonar_render, systems_render, views
 
     vyer = []
     for v in views.REGISTRY:
@@ -118,6 +118,26 @@ def data() -> dict:
             "marken": systems_render.STATE_MARK,
             "varst": {s: w for s, (w, _) in systems_render.WORST_TEXT.items()},
             "romerska": list(systems_render.ROMAN),
+        },
+        # centralen (ui/central.py, ui/central_render.py, ui/central_instruments.py, ui/instruments.py): skalornas
+        # gränser, visarnas tröghet, telegrafens steg, julgranen, snabbtelefonen, skyltarna och radernas ordning
+        "central": {
+            "max_djup": instruments.MAX_DEPTH_M,
+            "max_fart": instruments.MAX_SPEED_KN,
+            "tau_s": central_instruments.NEEDLE_TAU_S,
+            "djuprod_bar": central_instruments.PLANE_HOLD_DEG,
+            "telegraf": [[n, v] for n, v in instruments.TELEGRAPH],
+            "telegraf_vinklar": list(instruments.TELEGRAPH_ANGLES),
+            "telegraf_back": instruments.TELEGRAPH_ASTERN_ANGLE,
+            "lutning_max": instruments.PITCH_MAX_DEG,
+            "libell_span": instruments.PITCH_SPAN_DEG,
+            "lans_max": instruments.BILGE_MAX_T,
+            "julgran": list(central_instruments.JULGRAN),
+            "telefon": [list(x) for x in central_render.PHONE],
+            "tala_s": central_render.SPEAK_S,
+            "skylt": central_render.central_plate().strip(),
+            "starpom": central_render.STARPOM_SIGN,
+            "rader": [list(v) for v in central_instruments.READOUT_WALLS],
         },
     }
 

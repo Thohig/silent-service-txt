@@ -60,6 +60,7 @@ PHONE = (("sonar", "Sonar"), ("plot", "Plott"), ("navigator", "Navigatör"), ("e
          ("torpedo", "Torped"), ("radio", "Radio"), ("trim", "Trim"), ("officer", "Vakthav."),
          ("starpom", "Starpom"))
 PHONE_CELL = 12
+STARPOM_SIGN = "СТАРПОМ – STARPOM HAR BEFÄLET"   # på durken när starpom har befälet (kaptenen är inte här)
 
 
 @dataclass(frozen=True)
@@ -319,6 +320,6 @@ def render_central(s: StatusSnapshot, speaking: dict[str, float] | None = None,
                 ch = ("≈" if (col + phase) % 2 else "~") if top else "█"
                 c.put(r, col, ch, p["water"] if top else p["water2"])
     if s.command == "starpom":                  # kaptenen är inte här
-        sign = " СТАРПОМ – STARPOM HAR BEFÄLET " if g.w >= 40 else " СТАРПОМ "
+        sign = f" {STARPOM_SIGN} " if g.w >= 40 else " СТАРПОМ "
         c.text(g.deck, max(1, (g.w - len(sign)) // 2), sign, PLATE_STYLE)
     return c.lines()

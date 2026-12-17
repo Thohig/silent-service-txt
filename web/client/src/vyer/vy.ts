@@ -2,7 +2,9 @@
 // loggremsan, platserna och orderraden med förslaget står kvar. Vyns tangenter gäller bara när orderraden är
 // tom (EMPTY_KEYS), och bokstäver är aldrig vytangenter.
 import ORD from "../ord.json";
+import type { Report } from "../kontrakt";
 import type { Spel } from "../spel";
+import { Central } from "./central";
 import { Sjokort } from "./sjokort";
 import { Sonar } from "./sonar";
 import { Ubat } from "./ubat";
@@ -15,10 +17,13 @@ export interface Vy {
   tangent(key: string): boolean;
   /** Varje sändning medan vyn är öppen, och när den öppnas. */
   visa(spel: Spel): void;
+  /** Varje rapport som levereras, också medan vyn är stängd (centralens snabbtelefon). t: speltiden. */
+  rapport?(r: Report, t: number): void;
 }
 
 /** Klientens vyer. Varje namn finns i ui/views.py (beslut 7, test/vyer.test.ts). */
 export const VYER = new Map<string, () => Vy>([
+  ["central", () => new Central()],
   ["sjökort", () => new Sjokort()],
   ["sonar", () => new Sonar()],
   ["ubåt", () => new Ubat()],

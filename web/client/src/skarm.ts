@@ -121,6 +121,7 @@ export class Spelskarm {
   private rapport(r: Report, t: number): void {
     this.logg.rapport(klocka((this.spel?.hello?.start_clock ?? 0) + t), r);
     this.tal.rapport(r, this.spel?.vyer.status);
+    for (const v of this.vyer.values()) v.rapport?.(r, t);
   }
 
   private visaPlatser(spel: Spel): void {

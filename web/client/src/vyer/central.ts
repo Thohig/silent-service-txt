@@ -1,0 +1,281 @@
+// Centralen (M4.8–4.9, ui/central.py och ui/central_render.py): центральный пост som en mätartavla med mässingsskylt.
+// Bara egna instrument (StatusSnapshot) och vem som talar, aldrig kunskapen om andra fartyg. Gyro, sidroder och
+// telegraf på vänstra väggen, fart, djuproder och djup på högra, en rad mindre instrument under (lutning, trim,
+// batteri, läns, klocka), periskopet och tornluckan i mitten, snabbtelefonen och julgranen nederst. Visarna följer
+// instrumenten med tröghet och ritas varje bildruta medan vyn står framme; avläsningen är exakt. Ett litet fönster
+// får avläsningarna som rader, inte mindre text (beslut 9). Vyn har inga egna tangenter.
+import type { Report, StatusSnapshot } from "../kontrakt";
+import { el, svg, text } from "../dom";
+import ORD from "../ord.json";
+import type { Spel } from "../spel";
+import {
+  type Lampa, type Matare, type MatarNamn, matarna, oppningar, RADER, vinkelSkillnad, Visare, visasNu,
+} from "./instrument";
+import type { Vy } from "./vy";
+
+const C = ORD.central;
+/** Snabbtelefonens stationer (PHONE): roll och namn. */
+export const TELEFON = C.telefon as [string, string][];
+/** Så länge en station lyser efter en rapport (SPEAK_S). */
+export const TALA_S: number = C.tala_s;
+export const SKYLT: string = C.skylt;
+export const STARPOM: string = C.starpom;
+/** Så stort fönster (terminalens BIG, 100 × 22 tecken) får mätarna; mindre: avläsningarna som rader. */
+export const STOR_PX = { w: 760, h: 400 };
+/** Sekunder tills periskopet är helt uppe (terminalen hissar okularet en rad i sekunden, ~5 rader). */
+export const HISS_S = 5;
+const RESERV = { w: 1100, h: 560 };              // när sidan inte har mätt ytan (testerna)
+
+const R = 90;                                    // skalans radie i mätarens viewBox
+const RAM: Record<Matare["form"], string> = { full: "-100 -100 200 200", top: "-100 -96 200 104", right: "-8 -100 104 200" };
+/** Urtavlan bakom en halv skala. */
+const YTA: Record<"top" | "right", string> = { top: `M${-R} 0A${R} ${R} 0 0 1 ${R} 0Z`, right: `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}Z` };
+/** Talens storlek i mätarens viewBox (stil.css .urtavla .tal), för krockarna. */
+const TAL_PX = 15, TAL_ORD_PX = 12;
+const LAMPTECKEN: Record<Lampa, string> = { oppen: "●", stangd: "○", blaser: "◐" };
+const LAMPORD: Record<Lampa, string> = { oppen: "öppen", stangd: "stängd", blaser: "blåser" };
+
+const punkt = (r: number, a: number): [number, number] => {
+  const v = (a * Math.PI) / 180;
+  return [r * Math.sin(v), -r * Math.cos(v)];
+};
+
+/** En båge medurs från a0 till a1 (kompassvinklar). */
+export function bage(r: number, a0: number, a1: number): string {
+  const [x0, y0] = punkt(r, a0), [x1, y1] = punkt(r, a1);
+  const f = (n: number) => String(Math.round(n * 10) / 10);
+  return `M${f(x0)} ${f(y0)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${f(x1)} ${f(y1)}`;
+}
+
+/** Det som inte rör sig i en mätare: ritas om bara när det ändras. */
+const stillaNyckel = (m: Matare) => JSON.stringify({ ...m, visare: m.visare.map(([, l, k, s]) => [l, k, s]) });
+
+/** Mätarens skala, zoner, tal och märken i SVG; visarna som grupper som vrids. */
+export function ritaMatare(m: Matare): { bild: SVGSVGElement; visare: SVGGElement[] } {
+  const bild = svg("svg", { viewBox: RAM[m.form], role: "img", "aria-label": m.namn }, `urtavla f-${m.form}`);
+  const delar: SVGElement[] = [];
+  delar.push(m.form === "full" ? svg("circle", { r: R }, "yta") : svg("path", { d: YTA[m.form] }, "yta"));
+  if (m.a1 - m.a0 >= 360) delar.push(svg("circle", { r: R }, "ring"));
+  else delar.push(svg("path", { d: bage(R, m.a0, m.a1) }, "ring"));
+  for (const [a0, a1, k] of m.zoner) delar.push(svg("path", { d: bage(R - 4, a0, a1) }, `zon z-${k}`));
+  for (const [a, stort] of m.streck) {
+    const [x0, y0] = punkt(R - (stort ? 13 : 6), a), [x1, y1] = punkt(R, a);
+    delar.push(svg("line", { x1: x0, y1: y0, x2: x1, y2: y1 }, stort ? "streck stort" : "streck"));
+  }
+  const tagna: [number, number, number, number][] = [];   // ett tal som krockar med ett tidigare ritas inte (draw_dial)
+  for (const [a, t] of m.tal) {
+    const ord = t.length > 3;
+    const [x, y] = punkt(R - 28, a);
+    const b = t.length * (ord ? TAL_ORD_PX : TAL_PX) * 0.62 / 2 + 2, h = (ord ? TAL_ORD_PX : TAL_PX) / 2 + 1;
+    if (tagna.some(([x0, y0, x1, y1]) => x - b < x1 && x + b > x0 && y - h < y1 && y + h > y0)) continue;
+    tagna.push([x - b, y - h, x + b, y + h]);
+    delar.push(svg("text", { x, y }, ord ? "tal ord" : "tal", t));
+  }
+  for (const [a, tecken, k] of m.markeringar) {
+    const [x, y] = punkt(R - 5, a);
+    delar.push(svg("text", { x, y }, `marke m-${k || "standard"}`, tecken));
+  }
+  const visare = m.visare.map(([a, l, k, s]) => svg("g", { transform: `rotate(${a})` }, `visare v-${k || "standard"}`,
+    svg("line", { x1: 0, y1: s * R, x2: 0, y2: -l * R })));
+  bild.append(...delar, ...visare, svg("circle", { r: 4.5 }, "nav"));
+  return { bild, visare };
+}
+
+const avlasning = (m: Matare): HTMLElement[] => m.avlasning.map(([t, k]) => el("span", `a-${k || "standard"}`, t));
+
+class Instrument {
+  readonly el: HTMLElement;
+  private nyckel = "";
+  private visare: SVGGElement[] = [];
+  private las = el("div", "avlasning");
+
+  constructor(readonly namn: MatarNamn) {
+    this.el = el("div", `instrument i-${namn}`);
+  }
+
+  visa(m: Matare): void {
+    const n = stillaNyckel(m);
+    if (n !== this.nyckel) {
+      this.nyckel = n;
+      const r = ritaMatare(m);
+      this.visare = r.visare;
+      this.las.replaceChildren(el("span", "namn", m.namn), " ", ...avlasning(m));
+      this.el.replaceChildren(r.bild, this.las);
+    }
+    this.vrid(m);
+  }
+
+  vrid(m: Matare): void {
+    m.visare.forEach(([a], i) => this.visare[i]?.setAttribute("transform", `rotate(${Math.round(a * 100) / 100})`));
+  }
+}
+
+export class Central implements Vy {
+  readonly namn = "central";
+  readonly el = el("section", "central");
+  readonly instrument = new Map<MatarNamn, Instrument>();
+  readonly visare = new Visare();
+  readonly rader = el("div", "rader");
+  readonly telefon = el("div", "telefon");
+  readonly julgran = el("div", "julgran");
+  readonly periskop = svg("svg", { viewBox: "0 0 80 214", role: "img", "aria-label": "Periskopet och tornluckan" }, "schakt");
+  private schakttext = el("div", "schakttext");
+  private larm = [el("span", "larmlampa"), el("span", "larmlampa")];
+  private skylt = el("div", "durkskylt", STARPOM);
+  readonly rok = el("div", "rok");
+  readonly vatten = el("div", "vattenlager");
+  private s: StatusSnapshot | null = null;
+  /** Roll → tiden (sekunder, `nu`) för rollens senaste rapport. */
+  readonly talat = new Map<string, number>();
+  private loopar = false;
+  private observator: ResizeObserver | null = null;
+
+  /** Klockan för visarna och telefonen, sekunder. */
+  constructor(readonly nu: () => number = () => performance.now() / 1000) {
+    const i = (n: MatarNamn) => {
+      const x = new Instrument(n);
+      this.instrument.set(n, x);
+      return x.el;
+    };
+    const rum = el("div", "rum",
+      el("div", "vagg vanster", i("gyro"), el("div", "kolumn", i("sidror"), i("telegraf"))),
+      el("div", "mitten", this.periskop, this.schakttext),
+      el("div", "vagg hoger", el("div", "kolumn", i("fart"), i("djupror")), i("djup")));
+    const undre = el("div", "undre", i("lutning"), i("trim"), i("batteri"), i("lans"), i("klocka"));
+    this.telefon.append(el("span", "panelnamn", "snabbtelefonen"),
+      ...TELEFON.map(([roll, namn]) => el("span", `lampa roll-${roll}`, el("b", "", "○"), ` ${namn}`)));
+    this.skylt.hidden = true;
+    this.el.append(
+      el("div", "tak", this.larm[0], el("div", "massing", SKYLT), this.larm[1]),
+      rum, undre, this.rader,
+      el("div", "paneler", this.telefon, this.julgran),
+      this.skylt, this.rok, this.vatten);
+    if (typeof ResizeObserver !== "undefined") {
+      this.observator = new ResizeObserver(() => this.storlek());
+      this.observator.observe(this.el);
+    }
+  }
+
+  tangent(): boolean {
+    return false;
+  }
+
+  rapport(r: Report): void {
+    if (r.role) this.talat.set(r.role, this.nu());
+    if (this.s) this.lampor(this.nu());
+  }
+
+  visa(spel: Spel): void {
+    const s = spel.vyer.status;
+    if (!s) return;
+    this.s = s;
+    this.storlek();
+    this.scen(s);
+    this.ram(this.nu());
+    if (!this.loopar && typeof requestAnimationFrame === "function" && this.el.isConnected) {
+      this.loopar = true;
+      const steg = () => {
+        if (!this.el.isConnected) { this.loopar = false; return; }   // vyn byttes: loopen slutar av sig själv
+        this.ram(this.nu());
+        requestAnimationFrame(steg);
+      };
+      requestAnimationFrame(steg);
+    }
+  }
+
+  /** Litet fönster: avläsningarna som rader i stället för mätarna. */
+  get liten(): boolean {
+    return this.el.classList.contains("liten");
+  }
+
+  private storlek(): void {
+    const r = this.el.getBoundingClientRect();
+    const w = r.width || RESERV.w, h = r.height || RESERV.h;
+    this.el.classList.toggle("liten", w < STOR_PX.w || h < STOR_PX.h);
+  }
+
+  /** En bildruta: visarna med tröghet och telefonens lampor. */
+  ram(nu: number): void {
+    const s = this.s;
+    if (!s) return;
+    const m = matarna(s, this.visare.uppdatera(s, nu));
+    if (this.liten) this.visaRader(m);
+    else for (const [n, x] of this.instrument) x.visa(m[n]);
+    this.lampor(nu);
+  }
+
+  private visaRader(m: Record<MatarNamn, Matare>): void {
+    const nyckel = JSON.stringify(RADER.map((v) => v.map((n) => m[n as MatarNamn].avlasning)));
+    if (this.rader.dataset["n"] === nyckel) return;
+    this.rader.dataset["n"] = nyckel;
+    this.rader.replaceChildren(...RADER.map((vagg) => el("div", "radvagg", ...vagg.map((n) => {
+      const x = m[n as MatarNamn];
+      return el("div", "avlasning", el("span", "namn", x.namn), ...avlasning(x));
+    }))));
+  }
+
+  private lampor(nu: number): void {
+    TELEFON.forEach(([roll], i) => {
+      const lampa = this.telefon.children[i + 1] as HTMLElement;
+      const t = this.talat.get(roll);
+      const tand = t !== undefined && nu - t < TALA_S;
+      lampa.classList.toggle("tand", tand);
+      text(lampa.firstElementChild as HTMLElement, tand ? "●" : "○");
+    });
+  }
+
+  /** Det som följer sändningen: julgranen, periskopet och luckan, larmet, röken, vattnet och skylten. */
+  private scen(s: StatusSnapshot): void {
+    const o = oppningar(s);
+    const nyckel = JSON.stringify(o);
+    if (this.julgran.dataset["n"] !== nyckel) {
+      this.julgran.dataset["n"] = nyckel;
+      this.julgran.replaceChildren(el("span", "panelnamn", "julgranen"), ...o.map(([namn, l]) =>
+        el("span", `lampa l-${l}`, el("b", "", LAMPTECKEN[l]), ` ${namn}`, el("span", "lampord", ` ${LAMPORD[l]}`))));
+    }
+    this.schakt(s);
+    const larm = s.hunted ? "larm-hot" : s.fire ? "larm-brand" : null;
+    for (const l of this.larm) {
+      l.classList.toggle("larm-hot", larm === "larm-hot");
+      l.classList.toggle("larm-brand", larm === "larm-brand");
+    }
+    const rok = s.smoke > 0.02 || s.fire;
+    this.rok.hidden = !rok;
+    this.rok.classList.toggle("tat", s.smoke > 0.6);
+    this.rok.style.height = rok ? `${Math.max(4, Math.min(s.smoke, 1) * 100)}%` : "0";
+    const niva = s.flooding <= 0.5 ? 0 : s.flooding < 10 ? 1 : s.flooding < 40 ? 2 : 3;
+    this.vatten.hidden = niva === 0;
+    this.vatten.className = `vattenlager niva-${niva}`;
+    this.skylt.hidden = s.command !== "starpom";
+  }
+
+  /** Tornluckan med himlen och stegen, och periskopet: hissat efter upp-sekunderna, okularet mot bäringen relativt
+   *  fören. */
+  private schakt(s: StatusSnapshot): void {
+    const uppe = s.periscope !== null && s.periscope_optic === "periskop";
+    const rel = uppe ? Math.round(vinkelSkillnad(s.course, s.periscope_train)) : 0;
+    const andel = uppe ? Math.min(1, s.periscope_up_s / HISS_S) : 0;
+    const nyckel = JSON.stringify([s.bridge, s.night, uppe, rel, andel]);
+    if (this.periskop.dataset["n"] === nyckel) return;
+    this.periskop.dataset["n"] = nyckel;
+    const lucka = s.bridge === "shut" ? "stangd" : s.night ? "himmel-natt" : "himmel-dag";
+    const delar: SVGElement[] = [svg("rect", { x: 6, y: 2, width: 26, height: 10 }, `lucka ${lucka}`)];
+    for (const x of [11, 27]) delar.push(svg("line", { x1: x, y1: 12, x2: x, y2: 206 }, "stege"));
+    for (let y = 24; y < 206; y += 14) delar.push(svg("line", { x1: 11, y1: y, x2: 27, y2: y }, "stege"));
+    if (s.bridge === "manning" || s.bridge === "clearing") {
+      delar.push(svg("circle", { cx: 19, cy: 110, r: 5 }, `person ${s.bridge === "manning" ? "upp" : "ned"}`));
+    }
+    const golv = 206, topp = 60;
+    const oga = golv - (golv - topp) * andel;
+    delar.push(svg("rect", { x: 50, y: 2, width: 12, height: 8 }, "ror"));
+    if (uppe) {
+      delar.push(svg("rect", { x: 52, y: 10, width: 8, height: oga - 10 }, "ror"));
+      delar.push(svg("g", { transform: `translate(56 ${oga})` }, "okular",
+        svg("circle", { r: 11 }, "okularring"),
+        svg("g", { transform: `rotate(${rel})` }, "okularpil", svg("path", { d: "M0 -9L-4 -1L4 -1Z" }))));
+    }
+    delar.push(svg("rect", { x: 44, y: golv, width: 24, height: 6 }, "ror"));
+    this.periskop.replaceChildren(...delar);
+    text(this.schakttext, uppe ? "periskop uppe" : "periskop nere");
+  }
+}

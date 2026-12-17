@@ -22,6 +22,11 @@ function fixed(x: number, d: 0 | 1): string {
   return (r < 0 || Object.is(r, -0) || (x < 0 && r === 0) ? "-" : "") + s;
 }
 
+/** Utan decimaler som Pythons f"{v:.0f}": 2,5 → 2, 3,5 → 4. */
+export function heltal(v: number): string {
+  return fixed(v, 0);
+}
+
 /** En decimal med komma: 6,2 */
 export function nm(v: number): string {
   return fixed(v, 1).replace(".", ",");

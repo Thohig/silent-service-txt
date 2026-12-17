@@ -40,9 +40,26 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await expect(logg(a)).toContainText(/Jest, kurs 090/, { timeout: 15_000 });
   await expect(a.locator(".huvudrad")).toContainText("▸ 090");
 
-  // sjökortet med Tab och tillbaka; vyns tangenter bara med tom rad
+  // centralen först med Tab: mätarna, avläsningen och visarna, i båda färgerna; inga egna tangenter
   const rad = a.getByRole("textbox", { name: "Order" });
   await rad.press("Tab");
+  await expect(a.locator(".central .i-gyro svg.urtavla .visare")).toBeVisible();
+  await expect(a.locator(".central .i-gyro .avlasning")).toContainText(/GYRO \d{3}( ▸ 090)?$/);
+  await expect(a.locator(".central .i-djup .avlasning")).toContainText(" m");
+  await expect(a.locator(".central .massing")).toContainText("ЦЕНТРАЛЬНЫЙ ПОСТ");
+  await expect(a.locator(".central .julgran .lampa")).toHaveCount(6);
+  await expect(a.locator(".central .telefon .lampa")).toHaveCount(9);
+  const vagg = () => a.locator(".central").evaluate((e) => getComputedStyle(e).backgroundColor);
+  const ljusVagg = await vagg();
+  await order(a, "färger mörka");
+  await expect.poll(vagg).not.toBe(ljusVagg);
+  await expect(a.locator(".central .i-gyro svg.urtavla .visare")).toBeVisible();
+  await order(a, "färger ljusa");
+  await expect.poll(vagg).toBe(ljusVagg);
+  await expect(rad).toBeFocused();
+  // sjökortet med Tab och tillbaka; vyns tangenter bara med tom rad
+  await rad.press("Tab");
+  await expect(a.locator(".central")).toHaveCount(0);
   await expect(a.locator(".sjokort svg.kortet .s-own.marke")).toBeVisible();
   await expect(a.locator(".sjokort .kortrubrik")).toContainText("NAVIGATÖRENS SJÖKORT");
   const skala = await a.locator(".skalrad").textContent();

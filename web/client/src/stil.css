@@ -55,6 +55,16 @@
   --t-ok: #2d6a3a; --t-info: #3a4a58; --t-av: #8a8478; --t-varning: #8a6200; --t-fara: #b02a1f;
   --t-varning-bg: #f3e3b0; --t-fara-bg: #f2c8c0; --u-vatten: #3b8fd0; --u-skott-stangt: #d08a00; --u-tank: #5f8596;
 
+  /* centralen: mätartavlan, matta urtavlor på grågrön vägg, mässingsskylten; snabbtelefonens roller */
+  --c-vagg: #3d5244; --c-tak: #2e4034; --c-urtavla: #18211b; --c-ring: #7f9a80; --c-streck: #9fb4a0; --c-tal: #8fa490;
+  --c-visare: #e8eccf; --c-nav: #c8d0b0; --c-text: #e8eccf; --c-namn: #a9b8a9; --c-order: #f0c674; --c-svar: #ffaf5f;
+  --c-back: #ff8787; --c-hot: #ff5f5f; --c-varn: #ffaf00; --c-vatten: #5fafff; --c-zon-gul: #c0a040; --c-zon-rod: #c04848;
+  --c-lampa-av: #2f4236; --c-lampa-oppen: #ff5f5f; --c-lampa-stangd: #5fd75f; --c-lampa-blaser: #ffaf00;
+  --c-himmel-dag: #a8c8e8; --c-himmel-natt: #283850; --c-lucka: #56705c; --c-stege: #56705c; --c-ror: #9aa89a;
+  --c-okular: #c8d0b0; --c-rok: #6a6a62; --c-vattenlager: #3f7fbf; --c-skylt: #a08850; --c-skylt-text: #1a160c;
+  --c-larm-hot: #ff5f5f; --c-larm-brand: #ffaf00;
+  --roll-sonar: #5fd7ff; --roll-navigator: #87ff87; --roll-plot: #ff87ff; --roll-engineer: #ffaf5f; --roll-torpedo: #ff5f5f;
+  --roll-officer: #a0c0ff; --roll-radio: #d0a8ff; --roll-starpom: #f0f0b0; --roll-trim: #8fd7c6;
   --mono: "K114 Mono", "DejaVu Sans Mono", Menlo, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   /* tätt läge: fast minsta storlek, så att ett litet fönster får färre rader, inte mindre text */
@@ -100,6 +110,16 @@ body[data-farger=morka] {
   --p-ovning: #c6b03a; --p-boj: #b490ea; --p-ovrigt: #4fc8c8; --p-eget-ljud: #f0f4f8; --p-not: #7d8f9e;
   --t-ok: #7cc48a; --t-info: #c8d0d8; --t-av: #6f7f88; --t-varning: #f0c040; --t-fara: #f06a5a;
   --t-varning-bg: #3a3410; --t-fara-bg: #4a1410; --u-vatten: #4f9fe0; --u-skott-stangt: #f0b030; --u-tank: #6f97b0;
+  /* centralen i mörkt: väggen släckt, samma mätare */
+  --c-vagg: #1a231d; --c-tak: #121914; --c-urtavla: #0b100c; --c-ring: #6a8270; --c-streck: #869a88; --c-tal: #7a8e7c;
+  --c-visare: #dfe3c6; --c-nav: #b0b89a; --c-text: #dfe3c6; --c-namn: #92a094; --c-order: #f0c674; --c-svar: #f0a050;
+  --c-back: #f07a7a; --c-hot: #f05a50; --c-varn: #f0a000; --c-vatten: #56a4f0; --c-zon-gul: #a88c38; --c-zon-rod: #a83e3e;
+  --c-lampa-av: #34443a; --c-lampa-oppen: #f05a50; --c-lampa-stangd: #56c456; --c-lampa-blaser: #f0a000;
+  --c-himmel-dag: #8fb0d0; --c-himmel-natt: #1f2c40; --c-lucka: #45594a; --c-stege: #45594a; --c-ror: #84927f;
+  --c-okular: #b0b89a; --c-rok: #55554f; --c-vattenlager: #3670a8; --c-skylt: #8a7444; --c-skylt-text: #14110a;
+  --c-larm-hot: #f05a50; --c-larm-brand: #f0a000;
+  --roll-sonar: #56c4ea; --roll-navigator: #7aea7a; --roll-plot: #ea7aea; --roll-engineer: #eaa056; --roll-torpedo: #ea5656;
+  --roll-officer: #92b0ea; --roll-radio: #be9aea; --roll-starpom: #dcdca0; --roll-trim: #82c4b4;
 }
 
 /* ---- rött ljus: natt och stridslarm, ovanpå båda ---- */
@@ -132,6 +152,15 @@ body.rott {
   --p-ovning: #e8a090; --p-boj: #b8574c; --p-ovrigt: #b8574c; --p-eget-ljud: #ffc8b8; --p-not: #8a4a42;
   --t-ok: #b8574c; --t-info: #ff8a7a; --t-av: #5a2a24; --t-varning: #ff9060; --t-fara: #ff3020;
   --t-varning-bg: #2a1208; --t-fara-bg: #3a0c08; --u-vatten: #e8a090; --u-skott-stangt: #ff9060; --u-tank: #8a4a42;
+  --c-vagg: #2a0f0c; --c-tak: #1f0b09; --c-urtavla: #0b0605; --c-ring: #8a4a42; --c-streck: #b05050; --c-tal: #8a4a42;
+  --c-visare: #ffb0a0; --c-nav: #e08070; --c-text: #ffb0a0; --c-namn: #b8574c; --c-order: #ff8a7a; --c-svar: #ff9060;
+  --c-back: #ffc8b8; --c-hot: #ff3020; --c-varn: #ff9060; --c-vatten: #e8a090; --c-zon-gul: #8a4a42; --c-zon-rod: #c8382a;
+  --c-lampa-av: #3a1818; --c-lampa-oppen: #ff3020; --c-lampa-stangd: #6a2c25; --c-lampa-blaser: #ff9060;
+  --c-himmel-dag: #5a2a24; --c-himmel-natt: #1f0c0a; --c-lucka: #5a2a24; --c-stege: #5a2a24; --c-ror: #b07070;
+  --c-okular: #e09080; --c-rok: #7a5a5a; --c-vattenlager: #6f5fbf; --c-skylt: #5a2a24; --c-skylt-text: #ffb0a0;
+  --c-larm-hot: #ff3020; --c-larm-brand: #ff9060;
+  --roll-sonar: #ffc8b8; --roll-navigator: #ff8a7a; --roll-plot: #ffb0a0; --roll-engineer: #ff9060; --roll-torpedo: #ff3020;
+  --roll-officer: #e8a090; --roll-radio: #ffd0b0; --roll-starpom: #fff0e4; --roll-trim: #e08070;
 }
 
 * { box-sizing: border-box; }
@@ -499,3 +528,95 @@ svg.profil { display: block; width: 100%; height: 100%; min-height: 0; font: var
 .ubatforklaring .t-ok { color: var(--t-ok); }
 .ubatforklaring .t-varning { color: var(--t-varning); }
 .ubatforklaring .t-fara { color: var(--t-fara); }
+
+/* ---- centralen: mätartavlan; väggarna med de stora mätarna, en rad mindre under, periskopet i mitten ---- */
+.central { position: relative; display: flex; flex-direction: column; gap: var(--mellan); min-height: 0; overflow: hidden;
+  background: var(--c-vagg); color: var(--c-text); border-radius: var(--radie); padding: 0 var(--luft) var(--mellan); }
+.central .tak { display: flex; align-items: center; justify-content: space-between; background: var(--c-tak);
+  margin: 0 calc(-1 * var(--luft)); padding: 3px var(--luft); }
+.central .massing { background: var(--c-skylt); color: var(--c-skylt-text); font-weight: 700; padding: 1px 12px;
+  letter-spacing: .06em; font-size: var(--text-liten); }
+.central .larmlampa { width: 14px; height: 14px; border-radius: 50%; background: var(--c-lampa-av); }
+.central .larmlampa.larm-hot { background: var(--c-larm-hot); animation: blink 1s steps(1) infinite; }
+.central .larmlampa.larm-brand { background: var(--c-larm-brand); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { background: var(--c-lampa-av); } }
+@media (prefers-reduced-motion: reduce) { .central .larmlampa { animation: none !important; } }
+.central .rum { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1fr); gap: var(--mellan); }
+.central .vagg { display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); gap: var(--mellan); min-height: 0; }
+.central .vagg.hoger { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); }
+.central .kolumn { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: var(--mellan); min-height: 0; }
+.central .undre { flex: 0 0 22%; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--mellan); }
+.central .instrument { display: flex; flex-direction: column; align-items: center; min-height: 0; min-width: 0; }
+.central svg.urtavla { flex: 1; min-height: 0; width: 100%; display: block; font: 700 15px var(--mono); }
+.urtavla .yta { fill: var(--c-urtavla); }
+.urtavla .ring { fill: none; stroke: var(--c-ring); stroke-width: 2; }
+.urtavla .zon { fill: none; stroke-width: 7; }
+.urtavla .z-gul { stroke: var(--c-zon-gul); }
+.urtavla .z-rod { stroke: var(--c-zon-rod); }
+.urtavla .streck { stroke: var(--c-streck); stroke-width: 1.5; }
+.urtavla .streck.stort { stroke-width: 3; }
+.urtavla text { text-anchor: middle; dominant-baseline: central; }
+.urtavla .tal { fill: var(--c-tal); font-size: 15px; }
+.urtavla .tal.ord { font-size: 12px; }
+.urtavla .marke { font-size: 14px; }
+.urtavla .m-order { fill: var(--c-order); }
+.urtavla .visare line { stroke: var(--c-visare); stroke-width: 3.5; stroke-linecap: round; }
+.urtavla .v-hot line { stroke: var(--c-hot); }
+.urtavla .v-back line { stroke: var(--c-back); }
+.urtavla .v-svar line { stroke: var(--c-svar); stroke-width: 5; }
+.urtavla .v-vatten line { stroke: var(--c-vatten); }
+.urtavla .v-etikett line { stroke: var(--c-tal); stroke-width: 1.5; }
+.urtavla .nav { fill: var(--c-nav); }
+.central .avlasning { white-space: nowrap; font-weight: 700; }
+.central .avlasning .namn { color: var(--c-namn); font-weight: 400; font-size: var(--text-liten); letter-spacing: .04em; }
+.central .a-order { color: var(--c-order); }
+.central .a-hot { color: var(--c-hot); }
+.central .a-back { color: var(--c-back); }
+.central .a-varn { color: var(--c-varn); }
+.central .a-vatten { color: var(--c-vatten); }
+.central .mitten { display: flex; flex-direction: column; align-items: center; min-height: 0; }
+.central svg.schakt { flex: 1; min-height: 0; width: 100%; display: block; }
+.schakt .lucka { fill: var(--c-lucka); }
+.schakt .lucka.himmel-dag { fill: var(--c-himmel-dag); }
+.schakt .lucka.himmel-natt { fill: var(--c-himmel-natt); }
+.schakt .stege { stroke: var(--c-stege); stroke-width: 2; }
+.schakt .ror { fill: var(--c-ror); }
+.schakt .person { fill: var(--c-okular); }
+.schakt .okularring { fill: var(--c-urtavla); stroke: var(--c-okular); stroke-width: 2; }
+.schakt .okularpil path { fill: var(--c-okular); }
+.central .schakttext { font-size: var(--text-liten); color: var(--c-namn); white-space: nowrap; }
+.central .rader { display: none; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 24px; align-content: start; padding-top: var(--mellan); }
+.central .radvagg { display: flex; flex-direction: column; gap: 2px; }
+.central .rader .avlasning .namn { display: inline-block; min-width: 10ch; }
+.central.liten .rum, .central.liten .undre { display: none; }
+.central.liten .rader { display: grid; }
+.central .paneler { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; font-size: var(--text-liten); }
+.central .telefon, .central .julgran { display: flex; flex-wrap: wrap; gap: 1px 12px; align-items: baseline; }
+.central .panelnamn { color: var(--c-namn); letter-spacing: .04em; }
+.central .lampa { color: var(--c-namn); white-space: nowrap; }
+.central .lampa b { color: var(--c-lampa-av); }
+.central .lampa .lampord { display: none; }
+.central .l-oppen b { color: var(--c-lampa-oppen); }
+.central .l-oppen { color: var(--c-text); }
+.central .l-oppen .lampord { display: inline; color: var(--c-lampa-oppen); }
+.central .l-stangd b { color: var(--c-lampa-stangd); }
+.central .l-blaser b, .central .l-blaser .lampord { color: var(--c-lampa-blaser); }
+.central .l-blaser .lampord { display: inline; }
+.central .telefon .tand { color: var(--c-text); }
+.central .roll-sonar.tand b { color: var(--roll-sonar); }
+.central .roll-navigator.tand b { color: var(--roll-navigator); }
+.central .roll-plot.tand b { color: var(--roll-plot); }
+.central .roll-engineer.tand b { color: var(--roll-engineer); }
+.central .roll-torpedo.tand b { color: var(--roll-torpedo); }
+.central .roll-officer.tand b { color: var(--roll-officer); }
+.central .roll-radio.tand b { color: var(--roll-radio); }
+.central .roll-starpom.tand b { color: var(--roll-starpom); }
+.central .roll-trim.tand b { color: var(--roll-trim); }
+.central .durkskylt { align-self: center; background: var(--c-skylt); color: var(--c-skylt-text); font-weight: 700; padding: 1px 12px; }
+.central .durkskylt[hidden], .central .rok[hidden], .central .vattenlager[hidden] { display: none; }
+.central .rok { position: absolute; left: 0; right: 0; top: 0; background: var(--c-rok); opacity: .35; pointer-events: none; }
+.central .rok.tat { opacity: .6; }
+.central .vattenlager { position: absolute; left: 0; right: 0; bottom: 0; background: var(--c-vattenlager); opacity: .45; pointer-events: none; }
+.central .vattenlager.niva-1 { height: 5%; }
+.central .vattenlager.niva-2 { height: 11%; }
+.central .vattenlager.niva-3 { height: 18%; }
