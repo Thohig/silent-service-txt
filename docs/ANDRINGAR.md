@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.4–4.5: granskningens rättelser
+
+- Sonarens etiketter stannar i vattenfallet: en etikett som krockade kunde flyttas upp ovanför bildens kant och ritas
+  över bäringsskalan (konvojen, 30 min: `S-6` och `S-7`). Etiketten för ett spår överst står nu just innanför kanten,
+  och skalan och golvet är upptagna (`placeraEtiketter(…, w, h)`), som terminalens `_label` som bara skriver i
+  vattenfallets rutor.
+- Kontaktradernas tak räknas ur vattenfallet och raderna tillsammans (terminalens hela höjd), inte ur vattenfallet
+  ensamt, som krymper när raderna blir fler: antalet kunde pendla mellan 3 och 4 i varje bildruta.
+- `färger` ritar om den öppna vyn genast. Sonarens canvas läser färgerna när den ritas och behöll de gamla tills nästa
+  sändning, som aldrig kommer medan rummet står eller efter slutet.
+- I rött ljus har lösningens kvaliteter (`--s-q0`–`--s-q3`) egna nyanser, mörkare till ljusare, skilda från hotens och
+  de okända kontakternas spår; förut var god samma färg som en okänd kontakt och dålig samma som ett hot.
+- Ett test per fel (`test/sonar.test.ts`, `skarm.test.ts`, `tema.test.ts`), som fallerar på den förra koden.
+
 ## 2026-12-17 – M4.4–4.5: sonaren i klienten
 
 - Flerspelsklientens sonar ritar vattenfallet som terminalens (`web/client/src/vyer/sonar.ts`, `sonarritning.ts`, som

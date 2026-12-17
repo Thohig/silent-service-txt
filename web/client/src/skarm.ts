@@ -165,6 +165,9 @@ export class Spelskarm {
       case "farger": {
         const f = e.farger === "byt" ? (aktuella(this.kropp) === "ljusa" ? "morka" : "ljusa") : e.farger;
         sattFarger(this.kropp, f, this.lager);
+        // en canvas läser färgerna när den ritas: rita om nu, inte vid nästa sändning (som kanske aldrig kommer
+        // medan rummet står eller efter slutet). Rött ljus växlar bara i sändningen, som ritar om ändå.
+        if (this.vy && this.spel) this.vy.visa(this.spel);
         return `Färgerna: ${NAMN[f]}.`;
       }
       case "vy":

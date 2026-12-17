@@ -105,7 +105,7 @@ body.rott {
   --s-torped: #ff3020; --s-egen-torped: #e8a090; --s-ping: #b8574c; --s-plask: #ff8a7a; --s-detonation: #ff5a4c;
   --s-ovning: #e8a090; --s-boj: #b8574c; --s-ovrigt: #b8574c; --s-eget-ljud: #ffc8b8; --s-tappad: #8a4a42;
   --s-malgir: #ffb0a0; --s-egen-gir: #ff8a7a; --s-egen-gir-linje: #3a1410;
-  --s-q0: #ff5a4c; --s-q1: #ff8a7a; --s-q2: #e8a090; --s-q3: #ffc8b8;
+  --s-q0: #c8382a; --s-q1: #ff9060; --s-q2: #ffd0b0; --s-q3: #fff0e4;   /* lösningen skiljer sig från spåren */
 }
 
 * { box-sizing: border-box; }

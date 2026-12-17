@@ -10,7 +10,7 @@ import ORD from "../src/ord.json";
 import { type SonarPacket, SonarTable } from "../src/tabeller";
 import { sattFarger } from "../src/tema";
 import { decode, type Json } from "../src/wire";
-import { FONSTER_S, kontaktrad, Sonar, sorteradeRader, STANDARD, VRID_GRADER } from "../src/vyer/sonar";
+import { FONSTER_S, HUVUD_PX, kontaktrad, RAD_PX as SRAD_PX, Sonar, sorteradeRader, STANDARD, VRID_GRADER } from "../src/vyer/sonar";
 import {
   BINDA_GRADER, BINDA_S, baringsord, Fall, klockslag, Kurslogg, linjalmarke, type Prim, PRIO, placeraEtiketter, radurval,
   ritlista, STARK_SE, MEDEL_SE, styrka, tidssteg,
@@ -199,13 +199,53 @@ describe("raderna och etiketterna", () => {
 
   it("etiketterna krockar inte", () => {
     const e = Array.from({ length: 12 }, (_, i) => ({ x: 300 + (i % 3) * 4, y: 100 + i * 2, dx: 6, text: `S-${i}`, lager: 3, klass: "s-contact", vanster: false }));
-    const p = placeraEtiketter(e, 720);
+    const p = placeraEtiketter(e, 720, 400);
     expect(p.length).toBeGreaterThan(2);
     const rutor = p.map((q) => ({ x0: q.x, x1: q.x + q.text.length * TECKEN_PX, y0: q.y - RAD_PX / 2, y1: q.y + RAD_PX / 2 }));
     for (let i = 0; i < rutor.length; i++) for (let j = i + 1; j < rutor.length; j++) {
       const a = rutor[i]!, b = rutor[j]!;
       expect(a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, `${p[i]!.text} ${p[j]!.text}`).toBe(false);
     }
+  });
+});
+
+describe("granskningens fel", () => {
+  const yta = (s: Sonar, w: number, h: number) => {
+    s.skarm.getBoundingClientRect = () => ({ width: w, height: h }) as DOMRect;
+  };
+
+  it("etiketterna stannar i vattenfallet, aldrig uppe i bäringsskalan (konvojen, 30 min)", () => {
+    for (const w of [500, 700, 900]) {
+      const s = new Sonar();
+      yta(s, w, 420);
+      s.visa({ vyer: { sonar: VY } } as never);
+      const f = s.fall()!;
+      const { etiketter } = ritlista(f, true, 30);
+      const p = placeraEtiketter(etiketter, f.w, f.h);
+      expect(p.length).toBeGreaterThan(2);
+      for (const e of p) {
+        expect(e.y, `${w}: ${e.text}`).toBeGreaterThanOrEqual(RAD_PX / 2);
+        expect(e.y, `${w}: ${e.text}`).toBeLessThanOrEqual(f.h - RAD_PX / 2);
+      }
+      for (const t of s.bild.querySelectorAll(".etikett")) {
+        expect(Number(t.getAttribute("y")), `${w}: ${t.textContent}`).toBeGreaterThanOrEqual(HUVUD_PX + RAD_PX / 2);
+      }
+    }
+  });
+
+  it("antalet kontaktrader beror inte på raderna själva (vattenfallet krymper när de blir fler)", () => {
+    const RADHOJD = 16, HELA = 340;        // 4 rader ger vattenfallet 276 px (tak 3), 3 rader 292 px (tak 4)
+    const s = new Sonar();
+    const rader = () => s.rader.querySelectorAll("tr").length;
+    s.skarm.getBoundingClientRect = () => ({ width: 700, height: HELA - rader() * RADHOJD }) as DOMRect;
+    s.rader.getBoundingClientRect = () => ({ width: 700, height: rader() * RADHOJD }) as DOMRect;
+    s.visa({ vyer: { sonar: VY } } as never);
+    const forst = rader();
+    for (let i = 0; i < 4; i++) {
+      s.rita();
+      expect(rader()).toBe(forst);
+    }
+    expect(forst).toBe(Math.floor(HELA / SRAD_PX / ORD.sonar.rader_andel));
   });
 });
 

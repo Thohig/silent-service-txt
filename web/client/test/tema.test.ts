@@ -35,6 +35,16 @@ describe("färgernas värden", () => {
     expect(fargnamn(rott.namn)).toEqual(namn);
   });
 
+  it("sonarens lösning har i alla tre en egen färg per kvalitet, skild från spårens", () => {
+    for (const [namn, b] of [["ljusa", ljusa], ["mörka", morka], ["rött", rott]] as const) {
+      const q = ["--s-q0", "--s-q1", "--s-q2", "--s-q3"].map((n) => b.namn.get(n)!.toLowerCase());
+      expect(new Set(q).size, namn).toBe(4);
+      for (const spar of ["--s-hot", "--s-kontakt", "--s-civil", "--s-van"]) {
+        expect(q, `${namn} ${spar}`).not.toContain(b.namn.get(spar)!.toLowerCase());
+      }
+    }
+  });
+
   it("regexen känner igen färger och inget annat", () => {
     for (const v of ["#fff", "rgba(0,0,0,.5)", "white", "color-mix(in srgb, red, blue)", "oklch(0.5 0.1 30)"]) expect(FARG.test(v), v).toBe(true);
     for (const v of ["var(--hot)", "white-space: nowrap", "inherit", "border-collapse"]) expect(FARG.test(v), v).toBe(false);

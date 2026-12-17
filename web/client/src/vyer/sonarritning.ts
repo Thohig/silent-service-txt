@@ -4,7 +4,7 @@
 // längst ned är tunn. Färgerna är namn (--s-…) som målaren läser ur stil.css vid varje ritning.
 import type { SonarView } from "../kontrakt";
 import ORD from "../ord.json";
-import { placera } from "./kortritning";
+import { placera, RAD_PX } from "./kortritning";
 
 export const S = ORD.sonar;
 /** Spåret binds med en linje om punkterna ligger så här nära i tid och bäring (JOIN_GAP_S, JOIN_MAX_DEG). */
@@ -232,9 +232,14 @@ export function ritlista(f: Fall, visaLosning: boolean, baringssteg: number): Ri
   return { prim: ordnad, etiketter };
 }
 
-/** Etiketterna som får plats (kortritning.placera): högre lager först, aldrig över varandra. */
-export function placeraEtiketter(etiketter: Etikett[], w: number) {
-  return placera(etiketter, [], w);
+/** Etiketterna som får plats (kortritning.placera): högre lager först, aldrig över varandra och aldrig utanför
+ *  vattenfallets höjd `h` (terminalens _label skriver bara i vattenfallets rutor): ovanför är bäringsskalan.
+ *  Ett spår överst får sin etikett just innanför kanten. */
+export function placeraEtiketter(etiketter: Etikett[], w: number, h: number) {
+  const halv = RAD_PX / 2;
+  const innanfor = etiketter.map((e) => ({ ...e, y: Math.min(Math.max(e.y, halv), Math.max(halv, h - halv)) }));
+  const utanfor = [{ x0: -Infinity, y0: -Infinity, x1: Infinity, y1: 0 }, { x0: -Infinity, y0: h, x1: Infinity, y1: Infinity }];
+  return placera(innanfor, utanfor, w);
 }
 
 // ---------------------------------------------------------------------- skalorna

@@ -130,4 +130,17 @@ describe("färgerna i spelet", () => {
     const tabell = skarm.oversikt.el.querySelector("table.kontakter")!;
     expect(tabell.querySelector("thead")!.textContent).toContain("Lösning");
   });
+
+  it("färgbytet ritar om den öppna vyn genast, också när inga sändningar kommer (spelet slut)", () => {
+    const { skarm } = spela("duell-slut");
+    skarm.oppna("sonar");
+    const vy = skarm.vy!;
+    let ritad = 0;
+    const visa = vy.visa.bind(vy);
+    vy.visa = (s) => { ritad++; visa(s); };
+    skarm.order("färger mörka");
+    expect(ritad).toBe(1);
+    skarm.order("färger ljusa");
+    expect(ritad).toBe(2);
+  });
 });

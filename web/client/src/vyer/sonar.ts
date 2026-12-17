@@ -111,7 +111,7 @@ export class Sonar implements Vy {
     this.malaCanvas(f, ritning.prim);
     this.bild.setAttribute("viewBox", `0 0 ${w} ${h}`);
     this.bild.replaceChildren(...this.skalor(f, steg), ...this.marginal(f), this.etiketter(f, ritning.etiketter));
-    this.visaRader(v, h);
+    this.visaRader(v, h + this.rader.getBoundingClientRect().height);
   }
 
   private malaCanvas(f: Fall, prim: Parameters<typeof mala>[1]): void {
@@ -180,13 +180,15 @@ export class Sonar implements Vy {
 
   private etiketter(f: Fall, etiketter: Parameters<typeof placeraEtiketter>[0]): SVGElement {
     const g = svg("g", {}, "etiketter");
-    for (const e of placeraEtiketter(etiketter, f.w)) {
+    for (const e of placeraEtiketter(etiketter, f.w, f.h)) {
       g.append(svg("text", { x: VANSTER_PX + e.x, y: HUVUD_PX + e.y }, `${e.klass} etikett`, e.text));
     }
     return g;
   }
 
-  /** En rad per kontakt (ui/sonar_render.py contact_line), högst var `rader_andel`:e rad av ytan. */
+  /** En rad per kontakt (ui/sonar_render.py contact_line), högst var `rader_andel`:e rad av ytan. Ytan `h` är
+   *  vattenfallet och raderna tillsammans (terminalens hela höjd): vattenfallet krymper när raderna blir fler, och
+   *  räknades taket ur det ensamt skulle antalet rader bero på sig självt och kunna pendla. */
   private visaRader(v: SonarView, h: number): void {
     const alla = sorteradeRader(v);
     const max = Math.max(1, Math.floor(h / RAD_PX / S.rader_andel));
