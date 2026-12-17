@@ -101,7 +101,8 @@ class ContactTrack:
 
     def prune(self, t_last: int) -> int:
         """Gallra bort bäringar äldre än OBS_KEEP_S före t_last, i klumpar (när den äldsta är OBS_PRUNE_SLACK_S
-        äldre än så), men aldrig de OBS_KEEP_LAST senaste eller de OBS_KEEP_SONAR senaste sonarbäringarna.
+        äldre än så), men aldrig de OBS_KEEP_LAST senaste eller de OBS_KEEP_SONAR senaste sonarbäringarna
+        (alla, om spåret har färre).
         Sammanfattningen av det gallrade förs in i fälten ovan. Returnerar hur många som gallrades."""
         obs = self.observations
         cut = t_last - OBS_KEEP_S
@@ -115,8 +116,8 @@ class ContactTrack:
         for i in range(len(obs) - 1, -1, -1):
             if obs[i].source == "sonar":
                 n_sonar += 1
+                k = min(k, i)  # färre än OBS_KEEP_SONAR sonarbäringar: alla stannar
                 if n_sonar == OBS_KEEP_SONAR:
-                    k = min(k, i)
                     break
         if k <= 0:
             return 0

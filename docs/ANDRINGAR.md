@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.7: färre än sex sonarbäringar gallras inte
+
+Inget ändras i spel eller vyer; gallringen höll inte sitt eget löfte.
+
+- `ContactTrack.prune` skyddade de 6 senaste sonarbäringarna bara när spåret hade minst 6. Ett spår med 1–5 passiva
+  bäringar och sedan mer än en timme av pingar eller bryggbäringar tappade dem, och sonars utrop (medelvärdet av de 6
+  senaste, utan tidsgräns) fick en annan bäring och drift. Nu står den äldsta skyddade sonarbäringen kvar också när de är
+  färre än 6 (och det som kommer efter den, som förut). Test: `test_fewer_than_six_sonar_bearings_are_never_pruned`.
+
 ## 2026-12-17 – M3.7: kunskapens bäringar gallras
 
 Inget ändras i rapporterna eller vyerna (fingeravtrycket 360 min oförändrat), utom solfjädern i ett sällsynt fall.

@@ -120,6 +120,23 @@ def test_the_newest_bearings_and_sonar_bearings_are_never_pruned():
     assert len(tr2.observations) == K.OBS_KEEP_LAST
 
 
+def test_fewer_than_six_sonar_bearings_are_never_pruned():
+    """Sonars utrop tar medelvärdet av de sex senaste sonarbäringarna utan tidsgräns: har spåret färre,
+    står alla kvar, också efter mer än en timme av bryggbäringar."""
+    tr = ContactTrack("S-1", 0)
+    ref: list[BearingObs] = []
+    for t in range(0, 60, 20):
+        ref.append(BearingObs(t, 100.0, 0.5, 0.0, 0.0, 0.0, source="sonar"))
+    for t in range(60, 6001, 30):
+        ref.append(BearingObs(t, 120.0, 0.5, 0.0, 0.0, 0.0, source="bridge"))
+    ref.append(BearingObs(6030, 130.0, 0.5, 0.0, 0.0, 0.0, source="sonar"))
+    for o in ref:
+        tr.observations.append(o)
+        tr.prune(o.t)
+    sonar = [o.bearing for o in tr.observations if o.source == "sonar"][-K.OBS_KEEP_SONAR:]
+    assert sonar == [o.bearing for o in ref if o.source == "sonar"][-K.OBS_KEEP_SONAR:] == [100.0] * 3 + [130.0]
+
+
 def test_the_summary_survives_save_and_load():
     k, tr, ref = _feed()
     back = S.load(json.loads(json.dumps(S.save(k), allow_nan=False)))
