@@ -52,7 +52,8 @@ def test_order_tasks_match_the_goals(key):
         expected.add("foto")
     if w.goal(EscapeGoal) and w.goal(EscapeGoal).requires_flag is None:
         expected.add("ut")                  # krigspatrullen: utvägen först efter hemkallelsen
-    if sc.theatre is not None:              # krigsskådeplatsens första uppgift står i ordern
+    if sc.theatre is not None and not hasattr(sc.theatre, "calendar"):   # krigspatrullens första
+        # uppgift står i ordern; i världen (campaign.WorldTheatre) säger ordern bara patrull
         from sim.theatre import TASK_ORDER
         expected.update(TASK_ORDER[sc.theatre.tasks[0].kind])
     if w.goal(SurfaceNearGoal):

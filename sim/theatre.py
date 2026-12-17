@@ -216,7 +216,9 @@ class Theatre:
         c = (self.start_clock + t) % 86400
         return f"{c // 3600:02d}.{c % 3600 // 60:02d}"
 
-    def _message(self, world: World, item: Any) -> RadioMessage | None:
+    def _message(self, world: World, item: Any, boat=None, n: int | None = None) -> RadioMessage | None:
+        """Telegrammet om `item` till båten (krigspatrullen: den enda), uppgiften numrerad `n` (annars
+        uppgiftens eget nummer)."""
         if item == "recall":
             return RadioMessage(
                 f"FRÅN HUVUDSTABEN. PATRULLEN ÄR SLUT. LÄMNA {self.area_name.upper()} I "
@@ -230,9 +232,9 @@ class Theatre:
         sig = SIGMA_NM[task.kind]
         mx = sum(v.state.x for v in alive) / len(alive) + rng.gauss(0, sig)
         my = sum(v.state.y for v in alive) / len(alive) + rng.gauss(0, sig)
-        o = self.boat(world).state
+        o = (boat or self.boat(world)).state
         dist, where = distance(o.x, o.y, mx, my), _compass(bearing_to(o.x, o.y, mx, my))
-        head = f"FRÅN HUVUDSTABEN. UPPGIFT {task.n}. "
+        head = f"FRÅN HUVUDSTABEN. UPPGIFT {task.n if n is None else n}. "
         at = f"KL {self._clock(world.time)} CIRKA {round(dist)} SJÖMIL {where} OM ER"
         wp = (task.name, mx, my, sig, world.time)
         if task.kind == "foto":
@@ -255,12 +257,13 @@ class Theatre:
             "RAPPORTEN ÄR SÄND.", {"tasks": TASK_ORDER["spaning"], "report_requested": True},
             wp, motion)
 
-    def pending(self, world: World) -> list[RadioMessage]:
-        """Det staben skulle sända nu (radion frågar om det finns något, t.ex. när det stympas)."""
+    def pending(self, world: World, boat=None) -> list[RadioMessage]:
+        """Det staben skulle sända nu (radion frågar om det finns något, t.ex. när det stympas).
+        `boat`: båten vars radio frågar (krigspatrullen har en)."""
         out = [m for item in self.queue if (m := self._message(world, item)) is not None]
         return out
 
-    def deliver(self, world: World) -> list[RadioMessage]:
+    def deliver(self, world: World, boat=None) -> list[RadioMessage]:
         """Radion har tagit emot: stabens telegram nu, och kön töms."""
         out = []
         for item in self.queue:
@@ -442,12 +445,13 @@ class Theatre:
         if self.air_cue is None or t0 < self.air_cue[0]:
             self.air_cue = (t0, x, y, sigma)
 
-    def _send_hunters(self, world: World, fx: float, fy: float, sigma: float) -> None:
-        """En jaktgrupp med två jagare går mot pejlfixet och söker i en ruta kring det."""
+    def _send_hunters(self, world: World, fx: float, fy: float, sigma: float,
+                      far: tuple[float, float] = HUNT_FAR_NM) -> None:
+        """En jaktgrupp med två jagare går mot pejlfixet (från `far` nm) och söker i en ruta kring det."""
         self._hunter_n += 1
         k = self._hunter_n
         b = self.rng.uniform(0.0, 360.0)
-        r = self.rng.uniform(*HUNT_FAR_NM)
+        r = self.rng.uniform(*far)
         sx, sy = fx + r * math.sin(math.radians(b)), fy + r * math.cos(math.radians(b))
         c = bearing_to(sx, sy, fx, fy)
         h = HUNT_BOX_NM

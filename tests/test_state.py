@@ -740,3 +740,39 @@ def test_an_older_file_gets_new_dataclass_fields_with_their_defaults():
     del state["objects"][0]["s"]["b"], state["objects"][0]["s"]["c"]     # sparat innan fälten fanns
     g = st.load(state)
     assert (g.a, g.b, g.c) == (1, [], "ny")
+
+
+# ------------------------------------------------------------------ världspatrullen (M3.5)
+@pytest.mark.slow
+def test_a_long_world_patrol_saved_after_six_hours_goes_on_the_same():
+    """Världspatrullen (`karibien`) sparad efter sex timmar: kalendern, rörelserna, staben per båt och
+    beredskapen går vidare som om den aldrig avbrutits."""
+    n, size = same_forward("karibien", 3, 6 * 3600, 900)
+    assert n > 0 and size < 3_000_000
+
+
+@pytest.mark.slow
+def test_a_world_patrol_with_two_boats_is_saved_with_both():
+    from sim.scenario.varld import world_patrol_room
+    from sim.sea import Sea
+    scs = world_patrol_room(random.Random(2), boats=2)
+    sea = Sea(scs[0].world)
+    games = [Game(sc, seed=2, sea=sea) for sc in scs]
+    bots = [YesBot(g) for g in games]
+    for _ in range(2 * 3600):
+        for b in bots:
+            b.run(1)
+    text = json.dumps(games[0].to_state(), allow_nan=False)
+    sea2 = Sea.from_state(json.loads(text))
+    th2 = sea2.games[0].scenario.theatre
+    assert th2 is sea2.games[1].scenario.theatre and set(th2.assignments) == {"OWN", "OWN2"}
+    bots2 = [YesBot(g, b.due, states=True) for g, b in zip(sea2.games, bots)]
+    for b in bots:
+        b.log.clear()
+        b.states = True
+    for _ in range(600):
+        for b1, b2 in zip(bots, bots2):
+            b1.run(1)
+            b2.run(1)
+    for n, (b1, b2) in enumerate(zip(bots, bots2)):
+        _same(b1.log, b2.log, f"båt {n}")

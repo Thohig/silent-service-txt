@@ -24,7 +24,7 @@ uv run python kalibrering/sok.py lyssna --larm
 
 | Skript | Scenario | Botar |
 |---|---|---|
-| `kontroll.py` (också i Actions: `kalibrering.yml`, söndagar och för hand) | alla | passiv och ja-boten, 8 frön (16 där slumpen avgör, `FLER_FRÖN`), mot `baslinje.json` (`--spara` skriver den, med commit och utfall per frö, och visar först vad som flyttat mot den förra); listar fröna som bytt utfall och kommandot för `skillnad.py` |
+| `kontroll.py` (också i Actions: `kalibrering.yml`, söndagar och för hand) | alla utom världspatrullen (`UTAN`, mäts med `varld.py`) | passiv och ja-boten, 8 frön (16 där slumpen avgör, `FLER_FRÖN`), mot `baslinje.json` (`--spara` skriver den, med commit och utfall per frö, och visar först vad som flyttat mot den förra); listar fröna som bytt utfall och kommandot för `skillnad.py` |
 | `skillnad.py` | ett scenario, ett frö, `--mot COMMIT`, `--bot`, `--minuter`, `--sammanhang` | samma frö med arbetskopian och en äldre commit (utpackad i `logs/skillnad/`); första rapport som skiljer, med sammanhang från båda. `spela.py` spelar och skriver flödet som JSON |
 | `skytt.py` | läge (`ja`, `skjut`, `lyssna`), scenarier eller `alla`, frön, minuter | ja-boten, skyttebot (eld/salva på säkra lösningar, går förbi frågorna) och lyssnande skyttebot (avstår vid långt skott, tar anfallet, skjuter på god i skjutläget); oraklet (`orakel.py`) larmar för grund utan varning, skjutläge för djupt, tjat, låg fart kvar, säker men fel, neutral utan varning, textfel, undantag; flödet som JSON till `logs/skytt/<läge>/` |
 | `sok.py` | läge, `--typ`, `--text`, `--roll`, `--scenario`, `--antal`, `--visa`, `--larm` | söker i skytt-loggarna |
@@ -50,6 +50,8 @@ uv run python kalibrering/sok.py lyssna --larm
 | `konvoj_salva.py` | konvoj, konvoj-kort | ja + salva mot stora fartyg |
 | `konvoj_mot.py` | konvoj-mot | passiv, ja, bort |
 | `krig.py` | krig, krig-kort (första argumentet), botar, antal frön; `KRIG_VERBOSE=N` skriver de sista N rapporterna | passiv, ja, verktyg (ja på alla förslag, periskop var 4:e min, `anfall`, salva mot klassad transport/tanker ≤ 3 nm med god lösning, sedan djupt bort en kvart) |
+| `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, antal frön; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna |
+| `varld_last.py` | världspatrullen: lasten (processor, minne, sparfil) med 1–8 båtar i tid 1 och 10 |
 | `arktis.py` | arktis | ja |
 | `arktis_kort.py` | arktis-kort | passiv, ja |
 | `tma_kvalitet.py` | flera | ja; plottets lösningar mot sanningen per kvalitet |
@@ -68,6 +70,54 @@ Provkörda 2026-11-15 med ett frö var. Alla gick utan fel. `konvoj.py` och `kub
 kördes bara 45 s utan fel, eftersom de har fasta frön och tar lång tid.
 
 ## Siffrorna
+
+**Världspatrullen (2026-12-17, `karibien`, M3, `varld.py 24`, frön 1–8, 24 h speltid):**
+
+| bot | utfall efter 24 h | uppgifter givna | avgjorda | sänkta | beredskapen median 3 / 12 / 24 h (högst) | patruller högst | första kontakt (median) |
+|---|---|---|---|---|---|---|---|
+| passiv | pågår 8 | 1 | – | 0 | 0,0 / 0,0 / 0,0 (0,9) | 1 | 120 min |
+| ja | pågår 8 | 24 | a missad 14, f missad 7, s missad 2 | 0 | 0,4 / 0,5 / 0,9 (3,5) | 3 | 97 min |
+| verktyg | pågår 5, förlorad 3 | 24 | a sänkt 1, missad 14; f fotograferad 1, missad 3; s missad 4 | 1 (12 000 t) | 0,2 / 0,9 / 0,7 (3,5) | 3 | 184 min |
+
+Beredskapen med ja-boten stiger ~0,2 per timme de första tre timmarna (jägarna och flyget som får oss), ligger sedan
+kring 0,5 och når över 1,5 (stabens "ökad") i 4 av 8 spel under dygnet; med verktygsboten (som går på periskopdjup var
+5:e min och anfaller) är medianen 1–1,8 mellan timme 4 och 11. Tecknen över alla 8 spel: ja 30 sedd och 17 flyg,
+verktyg 28 sedd, 27 flyg, 2 pejlade och 1 sänkt. Den första mätningen (rutterna var 5–14 h, patrullen pingade alltid,
+räckvidden 15 nm): passiva boten förlorad 3 av 8 och ja-boten 2 av 8 (patrulljagaren hittade båten på 80 m), staben gav
+15 uppgifter på 8 dygn. Utan spärren en gång i timmen för "sedd" drev beredskapen till taket på tre timmar (ja frö 1)
+och båten sänktes.
+
+Jämfört med krigspatrullen (`krig.py`, samma frön; krig: 14 h, krig-kort: 140 min): krig passiv tiden ute 8 (alla
+uppgifter missade), ja hemma 6 och förlorad 2, verktyg hemma 7 och förlorad 1, ingen sänkt konvoj (a missad 8 av 8
+för alla botar); krig-kort verktyg 1 sänkt av 8. Botarna kan inte anfalla en konvoj (de anfaller bara med
+`anfall` när plottet satt ihop konvojen och skjuter på god lösning inom 3 nm), så sänkningarna säger inget om
+världen mot scenarierna: det gör bara en människa. Sparad efter 6 h (`varld.py spara`, frö 3, verktyg): 2,6 MB JSON,
+samma 500 rapporter de följande 6 h; mest båtens kunskap (bäringarna i plottets spår 0,9 MB, djupprofilens och
+vattenfallets märken 1 MB), som inte gallras efter TMA-fönstret.
+
+**Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
+(en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
+väggsekunden). 10 min uppvärmning, sedan 2 h speltid (frö 1); de två sista raderna 6 h (frö 2). Andel av en kärna i
+den tiden (Apple M-serie; servern är långsammare per kärna).
+
+| båtar | tid | ms per båt och spelsekund (varav vyerna) | andel av en kärna | minne (topp) | sparfil |
+|---|---|---|---|---|---|
+| 1 | 1 | 4,4 (4,0) | 0,4 % | 68 MB | 0,8 MB |
+| 2 | 1 | 5,4 (4,7) | 1,1 % | 90 MB | 2,0 MB |
+| 4 | 1 | 5,6 (5,1) | 2,2 % | 111 MB | 3,3 MB |
+| 8 | 1 | 6,9 (6,3) | 5,5 % | 165 MB | 6,9 MB |
+| 1 | 10 | 1,9 (1,6) | 1,9 % | 61 MB | 0,8 MB |
+| 2 | 10 | 2,4 (1,8) | 4,9 % | 73 MB | 2,0 MB |
+| 4 | 10 | 2,4 (2,0) | 9,4 % | 85 MB | 3,3 MB |
+| 8 | 10 | 2,9 (2,4) | 23 % | 118 MB | 6,9 MB |
+| 1 | 10, 6 h | 4,4 (3,6) | 4,4 % | 71 MB | 1,5 MB |
+| 8 | 10, 6 h | 6,8 (6,0) | 54 % | 269 MB | 13,9 MB |
+
+Simuleringen är billig och nästan oberoende av antalet båtar (0,3–0,6 ms per båt och spelsekund); vyerna är resten.
+Det som växer med patrullen är vyerna, inte havet: djupprofilen bär navigatörens djuplogg för hela patrullen
+(`depth_log`, var 10:e s, och kortdjupet; 7 ms efter 1 h, 23 ms efter 6 h per bygge) och sjökortets tabell hos
+servern (3 800 ⇒ 12 000 delar). Minnet per båt utöver den första: 8 MB i tid 10 efter 2 h, 28 MB efter 6 h. Rummen
+(`server_matning.py`, duell-ovning): 0,4–1,6 ms och 1–3 MB per båt.
 
 **Övningsduellen (2026-12-17, rummet `duell-ovning`, två båtar):** `duell_ovning.py` med två botar (ja till
 förslagen, `eld` på en lösning minst god eller osäker inom 1,5 nm), frön 1–8: 1 vunnen av K-114, 1 av K-119, 6

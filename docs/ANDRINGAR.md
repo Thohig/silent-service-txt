@@ -342,6 +342,100 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   `tests/test_deploy.py` vaktar det, och `tests/valj.py` kör testerna när `deploy/` ändrats.
 - **Kvar:** 1.10, serverrepot och hemligheterna (din SSH). På servern är inget provat än.
 
+## 2026-12-17 – M3.6: Lasten per område
+
+- `kalibrering/varld_last.py`: 1, 2, 4 och 8 båtar (ja-boten) i världspatrullen i samma värld, i tid 1 och tid 10, med
+  vyerna byggda och packade som servern gör för en spelare. Mäter processor per båt och spelsekund (havet och vyerna
+  var för sig), minne och sparfil. Tabellen i `kalibrering/README.md` och i rapporten till kontrollpunkt B
+  (`docs/PLAN_VARLDEN_D3.md`).
+- Vad det visade: havet tar 0,3–0,6 ms per båt och spelsekund, vyerna resten; 8 båtar i tid 10 är ~¼ kärna och 118 MB
+  efter 2 h men ~½ kärna och 270 MB efter 6 h, för att djupprofilen bär hela patrullens djuplogg och sjökortets tabell
+  växer. Att gallra dem är en sak före M5.
+- Världspatrullen har namn för 8 båtar (`varld.NAMES`), och ett test att 8 båtar börjar fria från fienden.
+
+## 2026-12-17 – M3.5: Den långa patrullen sparad, botarna och kontrollpunkt B
+
+- **Spara och fortsätta:** en världspatrull sparad efter sex timmar och inläst går vidare med samma rapporter, vyer och
+  sparfil (`tests/test_state.py`), likaså två båtar i samma område efter två timmar. I verkstaden:
+  `uv run python kalibrering/varld.py spara FIL timmar [frö] [bot]` (efter 6 h: 2,6 MB, samma 500 rapporter de följande
+  6 h). Ingen rad "Fortsätt" i menyn än: det kräver `ui/app.py`.
+- **Botarna** (`kalibrering/varld.py`, passiv, ja och verktyg som i `krig.py`): beredskapen per timme, uppgifterna,
+  jaktgrupperna och patrullerna. Siffrorna i `kalibrering/README.md`, rapporten i `docs/PLAN_VARLDEN_D3.md`
+  (kontrollpunkt B).
+- **Kalibrerat efter första mätningen:** patrulljagarna lyssnar bara i lugn och pingar från beredskap 1,5 (passiva
+  boten förlorad 3 av 8 ⇒ 0); tätare tidtabell (konvojer var 3–6 och 4–8 timme, styrkor var 5–9, ankarplatsen 2–5
+  timmar emellan) och räckvidden 20 nm (uppgifter 15 ⇒ 24 på 8 dygn med ja-boten); "fortsätt patrullera" när en
+  uppgift är avgjord och inget nytt finns (ordern blir patrull igen i stället för att stå kvar på anfall).
+- **Kontrollerna:** `pytest --slow` 1591 gröna; `kontroll.py` mot baslinjen oförändrad för alla gamla scenarier.
+  Världspatrullen står inte i `kontroll.py` (`UTAN`): den slutar nästan aldrig inom 15 h och mäts med `varld.py`.
+- Kvar till M5: båtens kunskap gallras inte efter TMA-fönstret (bäringarna växer med patrullen); flera båtar som rum
+  på servern; AI-ubåtar i världen.
+
+## 2026-12-17 – M3.4: Order och mål per båt
+
+- **Stabens order per båt** kommer ur läget (`campaign.Assignment`, sedan 3.2) och blir båtens
+  `Knowledge.order_tasks` genom telegrammet (`TasksOrdered`), som i krigspatrullen. Får två båtar samma konvoj
+  säger telegrammet "EN EGEN UBÅT OPERERAR I OMRÅDET", utan namn.
+- **Målet per båt** (`goals.PatrolGoal`): en båt är klar när staben kallat hem just den (`mission["recalled_boats"]`)
+  och den lämnat området i undervattensläge utan att någon har den; världen slutar när alla båtar är klara eller
+  sänkta. Uppgifterna avgörs per båt och order (`mission["war_tasks"]` med båtens id).
+- **Flera båtar** (`scenario.varld.world_patrol_room`): ett `Scenario` per båt i samma värld (K-114, K-119 …),
+  minst 15 nm isär och 12 nm från fienden vid start. Inte i menyn och inget rum på servern än (M5); provat med
+  `Sea` i `tests/test_campaign.py`: egna uppdrag och egen numrering, samma konvoj till båda, slutet per båt.
+- En båt: samma spel som i 3.3 (fingeravtrycket för `karibien` oförändrat).
+
+## 2026-12-17 – M3.3: Beredskapen per område
+
+- **Fienden minns** (`area.Readiness`, sanning, en siffra per område): stiger när jägarna får en båt (+0,5, högst en
+  gång i timmen hur många jagare det än är), när ett flygplan själv hittar en (+0,5 per plan), när nätet pejlar en
+  sändning (+1) och för varje sänkt fartyg (+1); halveras på 6 h speltid; högst 5.
+- **Det beredskapen styr** (`campaign.WorldTheatre._readiness_acts`):
+  - patrullerande jagare: 1 i lugn, en till för var 1,5 steg, högst 4. De kommer in från Kubasidan och söker var
+    sin ruta på 30 × 30 nm; de som blir över och inte har något går hem och tas bort när ingen båt är nära;
+  - flyget: i lugn var 2–4 timme (`KARIBIEN.air`), senast 4 h / (1 + beredskapen) efter förra planet;
+  - jaktgruppen efter en pejling: spärrtiden 60 min / (1 + 0,5 · beredskapen), och den startar 15 % närmare per steg
+    (högst 60 %; `Theatre._send_hunters` tar avståndet, krigspatrullen oförändrad).
+- **Besättningen får veta det** genom stabens telegram när beredskapen går över 1,5 ("ökad ubåtsjaktverksamhet") och
+  3 ("stark"), och när den sjunker igen ("har minskat"), med hysteres 0,5. Aldrig siffran; ett osänt telegram ersätts
+  av det nyare.
+- Första provet (ja-boten, 12 h, frö 1–3): beredskapen 1–3,5 efter 12 h, 1–3 patruller. Utan spärren per timme drev
+  den till taket på tre timmar (varje eskort som tappade och fick oss igen räknades) och ja-boten sänktes.
+- `tests/test_campaign.py`: halveringen, patrullerna upp och ned, telegrammen utan siffror, flyget, jaktgruppen
+  närmare.
+
+## 2026-12-17 – M3.2: Krigsskådeplatsen efter kalendern (världspatrullen)
+
+- **Nytt scenario `karibien`** (krigsavdelningen, "Världspatrullen norr om Kuba"): två dygns patrull i
+  kvadraterna norr om Kuba, 60 × 60 nm (`sim/scenario/varld.py`). Ordern säger bara patrullera; ingenting i
+  havet är lagt ut för oss. Hemkallad: ut ur området i undervattensläge, som i krigspatrullen.
+- **Motorn** (`sim/campaign.py`, `WorldTheatre`, en underklass till `Theatre`): konvojerna och styrkorna avgår
+  längs rutterna och fartygen ankrar vid banken när kalendern säger det, var båten än är. Det som var på väg när
+  området började ligger så långt fram på rutten som det hunnit. Det som lämnat området tas bort när ingen båt är
+  nära.
+- **Staben per båt** (`Assignment`): strax före sambandstillfället det närmaste båten kan nå (en konvoj som går
+  förbi inom 15 nm de närmaste 4 timmarna, ankarplatsen inom 30 nm) och inte haft; telegrammen numreras per båt.
+  Når inte telegrammet båten innan det är för sent dras uppgiften tillbaka utan ett ord. Avgörandet som i
+  krigspatrullen, per båt, i `mission["war_tasks"]` med båtens id. Hemkallelsen per båt: torpederna (räknade per
+  båt), skrovet eller två dygn.
+- **Båten börjar** minst 12 nm från närmaste fientliga fartyg.
+- `Theatre.pending`/`deliver` tar radions båt (krigspatrullen bryr sig inte); fingeravtrycket för de gamla
+  scenarierna är oförändrat. Konvojens fartyg skapas nya för varje konvoj: delade konstanter blir kopior när
+  världen sparas, och sparfilen skilde sig då före och efter en inläsning (`test_state`, alla scenarier).
+- Provat: `tests/test_campaign.py` (samma konvojer med båten i ett annat hörn, uppgift 1 till båten, det som gått
+  ut tas bort, hemkallelsen när torpederna är slut).
+
+## 2026-12-17 – M3.1: Karibien som område, med kalendern
+
+- **Havsområdet** är en egen klass (`sim/area.py`, `AreaDef`): platsen, storleken, sjögången och vädret, regnet och
+  dimman, den civila trafiken och flyget. Krigspatrullen bygger sitt hav ur `KARIBIEN_KRIG` (kvadrat 14, 30 nm);
+  fingeravtrycket är oförändrat. Planen sa Norska havet, men `krig` ligger norr om Kuba: området blev Karibien
+  (beslutat 2026-12-17).
+- **Världens område** `KARIBIEN`: kvadraterna norr om Kuba, 60 × 60 nm, med tre rutter (två för konvojer, en för
+  landstigningsstyrkor) och en ankarplats vid banken i väster.
+- **Kalendern** (`Calendar`) dras en gång ur områdets frö: avgångarna längs varje rutt och fartygen på ankarplatsen,
+  var och en med sin egen ström, så att en längre horisont bara lägger till händelser i slutet. Den sparas med
+  världen (`tests/test_area.py`).
+
 ## 2026-12-17 – M1.11: Flerspel i huvudmenyn och i README
 
 - **Huvudmenyn** har Flerspel ovanför Inställningar, med en beskrivning bredvid. Enter öppnar flerspelets sida

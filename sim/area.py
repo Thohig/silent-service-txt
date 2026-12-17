@@ -1,0 +1,197 @@
+"""Havsområdena (sanning): platsen, havet och kalendern för ett område i världen (`docs/VARLDEN.md` § 3).
+
+Ett område är det som står kvar när situationen tas bort ur ett scenario (`PLAN_VARLDEN_D3.md` beslut 11):
+platsen (latitud och longitud för solen och månen), storleken, sjögången och vädret, botten, den civila
+trafiken och flyget. Krigspatrullen (`scenario/krig.py`) bygger sitt hav ur `KARIBIEN_KRIG`; världspatrullen
+(`scenario/varld.py`) ur `KARIBIEN`, samma hav i större skala.
+
+**Kalendern** (`Calendar`) är det som rör sig i området oavsett båtarna: konvojernas och styrkornas
+avgångar längs rutterna och fartygen som ligger på ankarplatserna. Den dras en gång ur områdets frö när
+området skapas, och krigsskådeplatsen (`theatre.WorldTheatre`) lägger ut det när tiden kommer. Ingen
+händelse läggs ut för en viss båt, och ingen dras om under spelet.
+"""
+from __future__ import annotations
+
+import random
+from dataclasses import dataclass, field
+
+from .air import AirDef
+from .environment import Environment
+from .traffic import Lane, TrafficDef
+from .weather import Showers, Weather
+
+
+@dataclass(frozen=True)
+class Route:
+    """En rutt genom området (beräknade koordinater, nm): konvojerna (`anfall`) och styrkorna (`spaning`)
+    går från start mot end, med `side_nm` spridning i sidled vid start (1σ)."""
+    name: str
+    start: tuple[float, float]
+    end: tuple[float, float]
+    kind: str                                   # "anfall" (konvoj) eller "spaning" (landstigningsstyrka)
+    every_s: tuple[int, int]                    # tid mellan avgångarna (likformigt)
+    side_nm: float = 3.0
+
+
+@dataclass(frozen=True)
+class Anchorage:
+    """En ankarplats: fartyg kommer och ligger där en tid, bevakade av en jagare (`foto`)."""
+    name: str
+    at: tuple[float, float]
+    every_s: tuple[int, int]                    # tid mellan ankringarna
+    stay_s: tuple[int, int]                     # så länge de ligger där
+
+
+@dataclass(frozen=True)
+class AreaDef:
+    """Ett havsområde (sanning, fast): platsen, havet och det som går i det."""
+    key: str
+    name: str                                   # som besättningen säger det ("kvadrat 14")
+    place: tuple[float, float]                  # (latitud, longitud): solen och månen
+    size_nm: float
+    start_clock: int                            # sekunder efter midnatt när området börjar
+    date: str                                   # i ordern, "28 OKTOBER 1962"
+    sea_state: int
+    weather: tuple[int, int, int]               # (lägsta, högsta, prognosen) sjögång
+    rain_per_h: float
+    fog_per_h: float
+    traffic: TrafficDef
+    air: AirDef
+    routes: tuple[Route, ...] = ()
+    anchorages: tuple[Anchorage, ...] = ()
+
+    def environment(self) -> Environment:
+        """Havet vid start: sjögången, vädret, regnet och dimman, platsen och klockan."""
+        from .scenario.common import _place
+        lo, hi, fc = self.weather
+        return Environment(showers=Showers(rain_per_h=self.rain_per_h, fog_per_h=self.fog_per_h),
+                           clock_start=self.start_clock, sea_state=self.sea_state,
+                           **_place(self.place), weather=Weather(lo, hi, trend=((0, fc),)))
+
+    def calendar(self, rng: random.Random, horizon_s: int) -> Calendar:
+        return Calendar.draw(self, rng, horizon_s)
+
+
+@dataclass(frozen=True)
+class Event:
+    """En händelse i kalendern: vid `t` (simtid) avgår något längs en rutt eller ankrar på en plats.
+    `seed` ger händelsens egen slump (fartygens placering, farten), så att ingenting annat flyttas."""
+    t: int
+    kind: str                                   # "anfall", "spaning" eller "foto"
+    where: str                                  # rutten eller ankarplatsen
+    seed: float
+    stay_s: int = 0                             # ankarplatsen: så länge fartygen ligger där
+
+
+@dataclass
+class Calendar:
+    """Det som rör sig i området, dragit ur fröet en gång (sanning). `due(t)` ger det som börjar nu."""
+    events: list[Event] = field(default_factory=list)
+    next_i: int = 0
+
+    @staticmethod
+    def draw(adef: AreaDef, rng: random.Random, horizon_s: int) -> Calendar:
+        """Avgångarna och ankringarna till `horizon_s` (den första kan vara före start, t < 0): rutterna
+        först, sedan ankarplatserna, var och en med sin egen ström ur `rng` (en rutt till flyttar inte de
+        andras tider)."""
+        events: list[Event] = []
+        for r in adef.routes:
+            rr = random.Random(rng.random())
+            t = -rr.randint(0, r.every_s[1])        # den senaste avgången före start: kan vara på väg
+            while t < horizon_s:
+                events.append(Event(t, r.kind, r.name, rr.random()))
+                t += rr.randint(*r.every_s)
+        for a in adef.anchorages:
+            ra = random.Random(rng.random())
+            t = ra.randint(-a.stay_s[1], a.every_s[1] // 2)   # kan redan ligga där vid start
+            while t < horizon_s:
+                stay = ra.randint(*a.stay_s)
+                events.append(Event(t, "foto", a.name, ra.random(), stay_s=stay))
+                t += stay + ra.randint(*a.every_s)
+        events.sort(key=lambda e: (e.t, e.kind, e.where))
+        return Calendar(events)
+
+    def due(self, t: int) -> list[Event]:
+        """Det som börjar vid eller före `t` och inte lagts ut än (varje händelse en gång)."""
+        out = []
+        while self.next_i < len(self.events) and self.events[self.next_i].t <= t:
+            out.append(self.events[self.next_i])
+            self.next_i += 1
+        return out
+
+
+# ------------------------------------------------------------------ beredskapen
+READINESS_HALF_LIFE_S = 6 * 3600    # beredskapen halveras på så lång tid utan nya tecken
+READINESS_MAX = 5.0
+RISE = {                            # så mycket stiger den för varje tecken på oss
+    "sedd": 0.5,                    # en jagare eller eskort har oss (blir medveten)
+    "flyg": 0.5,                    # flyget har hittat oss
+    "pejlad": 1.0,                  # nätet pejlade en sändning
+    "sänkt": 1.0,                   # ett fartyg sänkt (vart och ett)
+}
+
+
+@dataclass
+class Readiness:
+    """Fiendens beredskap i ett område (sanning, `docs/VARLDEN.md` § 5): stiger när någon båt syns, pejlas
+    eller sänker något, sjunker med speltiden (halveringstid `READINESS_HALF_LIFE_S`). Krigsskådeplatsen läser
+    den (`campaign.WorldTheatre`: patrullerna, flyget, jaktgrupperna, stabens telegram). Besättningen får
+    aldrig siffran, bara det den märker och det staben säger."""
+    level: float = 0.0
+    t: int = 0                          # då `level` gällde
+    log: list[tuple[int, str, float]] = field(default_factory=list)   # (tid, varför, nivån efteråt)
+
+    def at(self, t: int) -> float:
+        """Nivån vid tiden t (efter `t`), med avklingningen sedan senast."""
+        return self.level * 0.5 ** (max(0, t - self.t) / READINESS_HALF_LIFE_S)
+
+    def rise(self, t: int, why: str, times: int = 1) -> float:
+        self.level = min(READINESS_MAX, self.at(t) + RISE[why] * times)
+        self.t = t
+        self.log.append((t, why, round(self.level, 3)))
+        return self.level
+
+
+# ------------------------------------------------------------------ Karibien, krig 28 oktober
+# Krigspatrullens kvadrat 14 (30 nm): det `scenario/krig.py` alltid haft, nu som ett område.
+# Handelssjöfarten går igenom kvadraten öster–väster även i krig; flyget kommer från Florida.
+KARIBIEN_KRIG = AreaDef(
+    key="karibien-krig", name="kvadrat 14", place=(22.5, -70.5), size_nm=30.0,
+    start_clock=6 * 3600 + 30 * 60, date="28 OKTOBER 1962",
+    sea_state=4, weather=(3, 5, 4), rain_per_h=0.2, fog_per_h=0.08,
+    traffic=TrafficDef(lanes=(
+        Lane("västgående", start=(34.0, 22.0), end=(-4.0, 16.0), per_hour=0.6),
+        Lane("östgående", start=(-4.0, 8.0), end=(34.0, 12.0), per_hour=0.6),
+    ), initial=2),
+    air=AirDef(entry=(-12.0, 26.0)),
+)
+
+# Världspatrullen: kvadraterna 12–15 norr om Kuba som ett område, 60 × 60 nm (x österut, y norrut).
+# Konvojerna och styrkorna kommer norrifrån från Atlanten och går mot Kuba (sydväst); en ankarplats vid
+# banken i väster där transporterna väntar. Avgångarna står i kalendern (dragen ur fröet).
+WORLD_SIZE_NM = 60.0
+KARIBIEN = AreaDef(
+    key="karibien", name="kvadraterna norr om Kuba", place=(22.5, -71.0), size_nm=WORLD_SIZE_NM,
+    start_clock=6 * 3600 + 30 * 60, date="28 OKTOBER 1962",
+    sea_state=4, weather=(3, 5, 4), rain_per_h=0.2, fog_per_h=0.08,
+    traffic=TrafficDef(lanes=(
+        Lane("västgående", start=(64.0, 42.0), end=(-4.0, 34.0), per_hour=0.6),
+        Lane("östgående", start=(-4.0, 18.0), end=(64.0, 24.0), per_hour=0.6),
+    ), initial=3),
+    # i lugn sällan (beredskapen kortar väntan, `campaign.AIR_GAP_S`)
+    air=AirDef(first_s=(60 * 60, 3 * 3600), gap_s=(2 * 3600, 4 * 3600), entry=(-14.0, 40.0)),
+    routes=(
+        Route("nordost", start=(58.0, 64.0), end=(10.0, -4.0), kind="anfall",
+              every_s=(3 * 3600, 6 * 3600)),
+        Route("norr", start=(30.0, 64.0), end=(18.0, -4.0), kind="anfall",
+              every_s=(4 * 3600, 8 * 3600)),
+        Route("öster", start=(64.0, 36.0), end=(-4.0, 10.0), kind="spaning",
+              every_s=(5 * 3600, 9 * 3600)),
+    ),
+    anchorages=(
+        Anchorage("banken", at=(9.0, 30.0), every_s=(2 * 3600, 5 * 3600),
+                  stay_s=(6 * 3600, 10 * 3600)),
+    ),
+)
+
+AREAS = {a.key: a for a in (KARIBIEN_KRIG, KARIBIEN)}

@@ -10,24 +10,24 @@ import random
 import textwrap
 from dataclasses import replace
 
-from ..air import AirDef, AirPatrol
-from ..environment import Environment
+from ..air import AirPatrol
+from ..area import KARIBIEN_KRIG
 from ..goals import EscapeGoal
 from ..ownship import OwnShip
 from ..seabed import kuba_seabed
 from ..ship import ShipState
 from ..theatre import Theatre, TheatreDef
-from ..traffic import Lane, TrafficDef, TrafficGenerator
+from ..traffic import TrafficGenerator
 from ..helo import HeloDef, HeloPatrol
-from ..weather import Showers, Weather
 from ..world import World
-from .common import Scenario, Warmup, _crew, _place
+from .common import Scenario, Warmup, _crew
 from .konvoj import _convoy_watch_pilot
 
-WAR_PLACE = (22.5, -70.5)           # kvadrat 14, nordost om Kuba
-WAR_AREA = "kvadrat 14"
-WAR_SIZE = 30.0
-WAR_START = 6 * 3600 + 30 * 60      # 06:30, strax efter gryningen
+AREA = KARIBIEN_KRIG                # kvadrat 14, nordost om Kuba (havet: `sim/area.py`)
+WAR_PLACE = AREA.place
+WAR_AREA = AREA.name
+WAR_SIZE = AREA.size_nm
+WAR_START = AREA.start_clock        # 06:30, strax efter gryningen
 WAR_WINDOW_FIRST_S = 60 * 60        # första sambandstillfället 07.30
 WAR_WINDOW_EVERY_S = 90 * 60        # sedan var 90:e minut
 WAR_WINDOWS = 10                    # till 21.00
@@ -47,12 +47,8 @@ WAR_SHORT_RECALL_S = WAR_SHORT_WARM_S + 59 * 60         # senast då (sänds 08.
 WAR_SHORT_LIMIT_S = WAR_SHORT_WARM_S + 140 * 60
 WAR_SHORT_PASSED_NM = 6.0                               # konvojen förbi och så långt bort: missad
 
-# handelssjöfarten går igenom kvadraten öster–väster även i krig
-WAR_TRAFFIC = TrafficDef(lanes=(
-    Lane("västgående", start=(34.0, 22.0), end=(-4.0, 16.0), per_hour=0.6),
-    Lane("östgående", start=(-4.0, 8.0), end=(34.0, 12.0), per_hour=0.6),
-), initial=2)
-WAR_AIR = AirDef(entry=(-12.0, 26.0))       # ubåtsjaktflyg från Florida
+WAR_TRAFFIC = AREA.traffic          # handelssjöfarten öster–väster även i krig
+WAR_AIR = AREA.air                  # ubåtsjaktflyg från Florida
 
 WAR_ORDER = """\
 STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
@@ -91,8 +87,7 @@ def war_scenario(rng: random.Random, tdef: TheatreDef | None = None,
     """Krigspatrullen: en konvoj i ordern, sedan uppgifter från staben tills den kallar hem oss.
     short: vi ligger nära nordkanten (den korta varianten, en kortare väg ut)."""
     tdef = tdef or TheatreDef(recall_after_s=WAR_RECALL_S)
-    env = Environment(showers=Showers(rain_per_h=0.2, fog_per_h=0.08), clock_start=WAR_START, sea_state=4, **_place(WAR_PLACE),
-                      weather=Weather(3, 5, trend=((0, 4),)))
+    env = AREA.environment()
     if short:
         ox, oy = size / 2 + rng.uniform(-3.0, 3.0), size - rng.uniform(*WAR_SHORT_EDGE_NM)
     else:

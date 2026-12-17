@@ -98,7 +98,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   för slutrapporten (`goals.report_summary`).
 - **Uppdragsmål** (`sim/goals.py`, sanning): scenariot lägger `Goal`-objekt i `World.goals`
   (`StrikeGoal`, `PhotoGoal`, `ReportGoal`, `SurfaceNearGoal`, `EscapeGoal`, `TrainingGoal`,
-  `GroundingFails`, `NoDiveInFjord`, `RecordGoal`, `ShakeGoal`, och `PeaceBroken` som `Game` lägger i scenarier utan
+  `GroundingFails`, `NoDiveInFjord`, `RecordGoal`, `ShakeGoal`, `PatrolGoal` (världspatrullen, per båt), och `PeaceBroken` som `Game` lägger i scenarier utan
   `at_war`: första sänkta fienden avslutar); `World._check_outcome` prövar dem i `RANK`-ordning, efter
   sänkt neutralt/alla fiender och före `forced`/`patrol_end`. `World.goal(cls)` hittar ett mål.
   `World.mission` håller bara det som hänt (sänkt, `best_photo`, `last_report_t`, `grounded_t`,
@@ -106,7 +106,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 - **Importgränser** vaktas av `tests/test_import_boundaries.py`: kunskapsmodulerna når aldrig
   sanningen (importer under `TYPE_CHECKING` räknas inte), `sim/` importerar aldrig Textual.
 - **Scenarier** bor i paketet `sim/scenario/`: en modul per scenario med sina korta varianter
-  (`kuba`, `arktis`, `duell`, `jagad`, `sundet`, `clyde`, `konvoj`, `krig`, `ovning`, `svansen`), det delade i `common` (`Scenario`,
+  (`kuba`, `arktis`, `duell`, `jagad`, `sundet`, `clyde`, `konvoj`, `krig`, `ovning`, `svansen`, `varld`), det delade i `common` (`Scenario`,
   `Warmup`, platserna, `_crew`, registret). De registreras i `__init__.py` (`register(ScenarioDef(...))`,
   ordningen inom menyns avdelning `section`) och väljs i gränssnittets väljare eller med `--scenario`. Scenariot bär områdesnamn
   och sluttexter; `Game` ska inte känna till enskilda scenarier. Scenarier för flera spelare (en båt var i samma
@@ -118,6 +118,12 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   (`TasksOrdered`); utvägen gäller först efter hemkallelsen (`Scenario.escape_task`, `Game.recalled`,
   `EscapeGoal.requires_flag`); `World.open_ended` håller spelet igång när allt är sänkt. Ny uppgiftstyp = ny
   gren i `Theatre` (läggs ut, telegram, avgörande); `Game` ändras inte.
+- **Världen, lokalt** (M3, `docs/PLAN_VARLDEN_D3.md`, scenariot `karibien`): havsområdet är en klass (`sim/area.py`:
+  `AreaDef` med plats, hav, trafik och flyg; `Calendar`, det som rör sig, dragen ur fröet en gång; `Readiness`,
+  fiendens beredskap). `sim/campaign.py` (`WorldTheatre`, underklass till `Theatre`) lägger ut konvojer, styrkor och
+  ankarplatsens fartyg efter kalendern, ger varje båt order för sig (`Assignment`) och låter beredskapen styra
+  patrullerna, flyget och jaktgrupperna. Flera båtar: `scenario.varld.world_patrol_room` (inte ett rum än).
+  `krig` bygger sitt hav ur `area.KARIBIEN_KRIG`.
 - **Korta varianter** (`Scenario.warmup`, `Warmup(seconds, pilot)`): `Game` kör vakten före kaptenen
   med en fast plan (`pilot(game, t)` ger order via `game.command`) innan spelaren tar befälet, så att
   plott, sonar och bestick byggs av sensorerna (aldrig inskrivet). Rapporterna syns inte: gränssnittet
@@ -127,7 +133,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   (uppvärmning + speltid). Piloten kan lämna över tidigare genom att returnera True (`seconds` är
   då ett tak). `ScenarioDef.minutes` visas i väljaren. Kort variant = egen nyckel
   (`konvoj-kort`) som bygger på det långa scenariot. Alla scenarier har en kort variant (`-kort`, `-mot`,
-  `-in`, `-ut`, `-torped`); Svansen är bara kort. Ny kort variant: provkör 8 frön med passiv bot, ja-boten och en bot med besättningens
+  `-in`, `-ut`, `-torped`); Svansen är bara kort; världspatrullen (`karibien`) har ingen, den är världen och inget uppdrag. Ny kort variant: provkör 8 frön med passiv bot, ja-boten och en bot med besättningens
   verktyg; riktmärken: första förslag eller kontakt inom 3 min, ja-boten ~2–4 av 8 (utom där följandet
   är kaptenens sak), viktiga lösningar ≥ osäker vid överlämnandet. Siffrorna i `kalibrering/README.md`.
 - **Order i alla vyer** (`ui/viewbase.py`): vyerna ärver `ViewScreen` (rapportraden, `Esc`, orderrad
@@ -197,7 +203,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 
 Systemen i detalj (läs filen för det system du ändrar, och uppdatera den där):
 - `docs/system/scenarier.md`: Civil trafik, Konvoj, Konvoj i plottet, Anfall, Övningen, Jagarkaptenerna,
-  Flyg, Helikoptern, B-36, Fiendens torpeder (med nedräkningen), Clyde, Krigspatrullen, Svansen (döda sektorn är beskriven där)
+  Flyg, Helikoptern, B-36, Fiendens torpeder (med nedräkningen), Clyde, Krigspatrullen, Världspatrullen, Svansen (döda sektorn är beskriven där)
 - `docs/system/hav.md`: Regn och dimma, Vrak, Fisket, Land skymmer, Ljuset, Molnen, Fyrarna, Firth of Clyde, Is, Havsbotten, Strömmen,
   Sjögången, Vädret
 - `docs/system/utkik.md`: Bryggan, Periskopet, Periskopbilden (båda i utsikten)

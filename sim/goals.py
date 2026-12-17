@@ -13,7 +13,7 @@ Nytt mål: en ny klass här med `RANK` och `check`, ingen ändring i `World`.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, ClassVar
 
 from .geo import distance
@@ -266,6 +266,32 @@ class EscapeGoal(Goal):
         out = world._boat(boat).state.y < self.y_below if self.y_below is not None \
             else world._outside_area(self.margin_nm, boat=boat)
         if not world._boat(boat).surfaced and out and not any(world._hunting_us(ai, boat=boat) for ai in world.ais):
+            world.end(self.outcome)
+            return True
+        return False
+
+
+@dataclass
+class PatrolGoal(Goal):
+    """Världspatrullen (`scenario/varld.py`), per båt: en båt är klar när staben kallat hem just den
+    (`mission["recalled_boats"]`, `campaign.WorldTheatre`) och den lämnat området i undervattensläge utan att
+    någon har den. Världen slutar (`outcome`) när alla båtar är klara eller sänkta; en båt som är klar före de
+    andra ligger kvar utanför kanten (hytten och vilan: M5)."""
+    margin_nm: float
+    outcome: str = "patrol_done"
+    done: list[str] = field(default_factory=list)
+    RANK: ClassVar[int] = 90
+
+    def check(self, world: World, boat=None) -> bool:
+        recalled = world.mission.get("recalled_boats", ())
+        for b in world.boats:
+            if b.id in self.done or b.sunk or b.id not in recalled:
+                continue
+            if not b.surfaced and world._outside_area(self.margin_nm, boat=b) and \
+                    not any(world._hunting_us(ai, boat=b) for ai in world.ais):
+                self.done.append(b.id)
+                world.mission.setdefault("patrol_done", []).append({"boat": b.id, "t": world.time})
+        if self.done and all(b.id in self.done or b.sunk for b in world.boats):
             world.end(self.outcome)
             return True
         return False

@@ -87,7 +87,7 @@ class ReceptionMixin:
         """Det staben sänder vid detta tillfälle: scenariots radiogram och stabens svar."""
         out = [m.text for m in self.messages[self._next_msg:upto + 1]]
         if self.theatre is not None:
-            out += [m.text for m in self.theatre.pending(self.world)]
+            out += [m.text for m in self.theatre.pending(self.world, self.own)]
         return out + self.hq.queue[:MAX_PER_WINDOW]
 
     def _say_garbled(self, text: str, why: list[str]) -> None:
@@ -108,7 +108,7 @@ class ReceptionMixin:
             msgs.append(self.messages[self._next_msg])
             self._next_msg += 1
         if self.theatre is not None:            # krigsskådeplatsens uppgifter (theatre.py)
-            msgs += self.theatre.deliver(self.world)
+            msgs += self.theatre.deliver(self.world, self.own)
         # staben skriver sina svar med det nya i telegrammen för ögonen (krig, ny uppgift,
         # hemkallelse), och svaren på det vi sänt kommer före de nya orderna
         for msg in msgs:
