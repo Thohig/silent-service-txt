@@ -1,0 +1,188 @@
+# Plan: den gemensamma världen med en egen webbklient (alternativ 1, 2026-12-17)
+
+Planen väver ihop tre spår som hittills stått i var sin utredning:
+- **klienten** (väg D3, `docs/GRAFIK_VAG_D.md`): ett gränssnitt i TypeScript, med en transport mot en worker
+  och en mot servern;
+- **servern** (`docs/SERVER.md`): steg 1–2 är byggda, utläggningen återstår;
+- **världen** (`docs/VARLDEN.md`): en bestående värld i havsområden som sparas.
+
+Det här är ett förslag till struktur och inget bygge. Inget byggs innan du sagt ja.
+
+## 1. Målet och vägen dit
+
+**Målet:** spelaren öppnar thohig.github.io och väljer *Världen*. Klienten (< 1 MB) ansluter till servern, båten
+ligger i hamnen eller där den lämnades, och staben ger order ur världens läge. Andra spelares båtar och
+AI-ubåtar finns i samma hav. *Övning* och scenarierna går i en worker i webbläsaren, utan servern.
+
+**Vägen** går genom milstolpar som var och en slutar med något som fungerar. Två kontrollpunkter står inlagda
+där det går att stanna eller byta riktning utan att något blir bortkastat:
+- **A**, efter att klienten och servern är ute;
+- **B**, efter att världen gått att spela lokalt.
+
+```
+M0 grunden ─▶ M1 tunn klient + servern ute ─▶ (A) ─┐
+                                                    ├─▶ M3 ett område som värld (lokalt) ─▶ (B) ─▶ M4 vyerna i klienten
+M2 spara världen (sim/, parallellt med M1) ─────────┘                                            │
+                                                                                                  ▼
+             M8 bytet ◀── M7 fler områden, hamnen, epoken ◀── M6 ljudet + ensamspelet ◀── M5 världen på servern
+```
+
+Sammanlagt **~55–65 steg**. Varje steg committas och provas med `tests/valj.py`, och `--slow` körs vid varje
+milstolpe. Siffrorna är uppskattningar och står som "steg".
+
+## 2. Beslut som låses före M0
+
+Planen förutsätter följande. Säg till om något ska vara annorlunda.
+
+1. **Riktningen:** den gemensamma världen och D3. Serverns steg 3 (`PushGame` i Pyodide) byggs inte och
+   ersätts av M1.
+2. **Båten sparas, men inga meriter** (`VARLDEN.md` § 8.1): skrovet, läget, skadorna, torpederna och den pågående
+   patrullens loggbok. Ingen topplista och ingen karriär. Tjänstebladet förblir avslaget.
+3. **Lokalt:** övningen och scenarierna i workern. Ingen egen värld utan nät (`VARLDEN.md` § 8.3). Reserven med
+   `uv` står kvar för utvecklingen.
+4. **Verktyg:** TypeScript, esbuild, vitest och Playwright i `web/client/`, och Node i CI.
+5. **Tid på servern:** tak 10×. Hytten och sömnen i 60× finns bara lokalt.
+6. **Textual efter bytet:** fryst som verkstad. Inga nya vyfunktioner, men det hålls körbart för botarna,
+   kalibreringen och felsökningen.
+7. **Riktlinjen gäller klienten:** inga nya vyer, ordern är text, förslag med ja och nej, och klienten visar bara
+   det `GameView` ger. Ett test vaktar att varje vy i klienten finns i `ui/views.py`.
+
+## 3. Milstolparna
+
+### M0, grunden (4 steg, inget syns för spelaren utom jämnare vyer)
+
+Det här behövs oavsett väg. Ingen ändring av spelet: fingeravtrycket ska vara oförändrat.
+
+| steg | vad | var | prov |
+|---|---|---|---|
+| 0.1 | Sonaren som tillägg: nya punkter i bäringsspåren sedan förra sändningen, hel vy bara vid ny anslutning | `sim/remote.py` (`SonarItems` som `ChartItems`), `PushGame` | konvoj-kort efter 30 min: sändningen < 20 kB; `PushGame` får samma vy som `Game` |
+| 0.2 | Sjökortets fasta data (land, botten, fyrar) som statiska filer per område, byggda i `web/bygg.py`; servern skickar bara referensen | `sim/remote.py`, `web/bygg.py`, `sim/scenario` (områdets namn) | Clyde: första sändningen < 200 kB; samma kort som förut |
+| 0.3 | Talets rang i händelsen (`speech_rank` ur `ui/audio.py` till `sim/`, ett fält i `ReportDelivered`) | `sim/phrases.py` eller `sim/reports.py`, `ui/audio.py` | samma val som förut för alla rapporttyper |
+| 0.4 | Steg 0 ur `GRAFIK_WEBB.md`: uppdatera inte det som ligger under en vy | `ui/app.py` | `FakeTerm` räknar skrivningarna i utsikten: < 10/s |
+
+### M1, en tunn klient och servern ute (10–12 steg) → kontrollpunkt A
+
+Ersätter serverns steg 3–5. Efter M1 kan två spelare möta varandra i övningsduellen på den riktiga sidan.
+
+| steg | vad | var |
+|---|---|---|
+| 1.1 | Projektet: `web/client/` med TypeScript, esbuild och vitest; `pages.yml` bygger klienten till `dist/flerspel/` | `web/client/`, `.github/workflows/` |
+| 1.2 | Kontraktet: typerna ur dataklasserna (`web/typer.py`), fixturerna ur riktiga sändningar (`web/fixturer.py`), `wire.ts` och sjökortets och sonarens tabeller; test i CI att typerna stämmer | `web/`, `tests/test_klientkontrakt.py` |
+| 1.3 | `game.ts` och transporten över websocket: hälsningen, sändningarna, ordern, platsens nyckel i `localStorage`, återanslutning | `web/client/src/` |
+| 1.4 | Huvudskärmen: huvudraden, översikten och loggremsan | `web/client/src/views/` |
+| 1.5 | Orderraden: `<input>`, klientens egna ord (exporterade ur registren), förslaget med ja och nej, `j`/`n`, knappraden för pekskärm | `web/client/src/`, `web/exportera.py` |
+| 1.6 | Flerspelsmenyn: starta rum, gå med med kod, platserna (kapten, starpom, borta), utfallet | `web/client/src/` |
+| 1.7 | Talet med `speechSynthesis` efter rangen (0.3), ryska och svenska | `web/client/src/` |
+| 1.8 | Playwright i `tester.yml`: servern med `--alla-origin`, två klienter, kod, order, `Jest`, utfallet | `tests/e2e/`, `.github/workflows/tester.yml` |
+| 1.9 | Utläggningen (`SERVER.md` § 5): `deploy/`, tjänsten, `installera.sh`, `k114-deploy` och jobbet i Actions; mätningen (§ 6) | `deploy/`, `.github/workflows/` |
+| 1.10 | Serverrepot: port 8802, `/k114*`, trafikvakten och hälsan. **Det gör du**, eller jag steg för steg på din order, eftersom det kräver din SSH och dina hemligheter | `thohig-server-hetzner` |
+| 1.11 | Länken från huvudmenyn i Textual-versionen till `flerspel/`, och README | `ui/menu.py`, `README.md` |
+
+**Kontrollpunkt A:** flerspelet fungerar på riktigt, och vi vet hur servern och klienten beter sig: last, data,
+väntetid och telefonen. Här går det att stanna med en färdig flerspelsdel, eller gå vidare.
+
+### M2, spara världen (4–6 steg, parallellt med M1)
+
+`VARLDEN.md` § 9, det svåraste och det som måste vara bra. Det rör bara `sim/` och krockar inte med M1:s filer,
+så det kan gå i en egen session samtidigt.
+
+| steg | vad |
+|---|---|
+| 2.1 | Formen: `to_state()`/`from_state()` med versionsnummer, slumpströmmarnas tillstånd och ett test som sparar mitt i ett spel och kräver **samma rapporter framåt** (som `fingeravtryck.py`) |
+| 2.2 | Världen: fartygen, AI:erna, vädret, isen, torpederna och spawnerna |
+| 2.3 | Båten: kunskapen, TMA-spåren och rapportkön |
+| 2.4 | Stationerna: navigatörens uppdrag, torpedrummet, radion och starpom |
+| 2.5 | Alla scenarier i testet, sparade vid tre tidpunkter; en migrering och ett test av den |
+
+### M3, ett område som värld, lokalt (5–6 steg) → kontrollpunkt B
+
+`VARLDEN.md` § 11 steg 4. Spelas i Textual-verkstaden, där botarna och kalibreringen redan finns. Det är det
+snabbaste sättet att få veta om världen är roligare än scenarierna.
+
+| steg | vad |
+|---|---|
+| 3.1 | Området som klass: Norska havet ur `krig`, med kalendern och ett frö |
+| 3.2 | Krigsskådeplatsen som motor för allt som rör sig: konvojerna efter kalendern, inte för en viss båt |
+| 3.3 | Beredskapen per område: stiger när vi syns, sjunker med tiden och styr patrullerna och jaktgrupperna |
+| 3.4 | Stabens order per båt ur läget (`order_tasks`), och målen per båt och order |
+| 3.5 | Spara och fortsätta: en lång patrull som går att avbryta. Botarna och riktmärkena: hur fort beredskapen stiger med ja-boten |
+
+**Kontrollpunkt B:** är en världspatrull roligare än scenarierna? Om inte stannar världen här, och klienten
+(M1, sedan M4 och M6) gäller ändå scenarierna och flerspelet. Inget i M0–M3 blir bortkastat.
+
+### M4, vyerna i klienten (10–14 steg)
+
+| steg | vad |
+|---|---|
+| 4.1–4.3 | Sjökortet: linjer, kurvor, djupkurvor, ellipserna för osäkerheten, fria etiketter, zoom och mitt med vyns tangenter, plottets blyerts |
+| 4.4–4.5 | Sonaren: bäring och tid i full upplösning, plottets lösning ovanpå, ljusstyrkan efter styrka |
+| 4.6–4.7 | Ubåten: profilen och systemtavlan |
+| 4.8–4.9 | Centralen och instrumenten |
+| 4.10–4.13 | Utsikten: bryggan och periskopet, siluetterna som ytor, ljuset, sjögången och sikten. Bilden ska visa utkikens osäkerhet (dis, oskärpa) och inte mer än utkiken vet |
+| 4.14 | Loggboken som lager, telegrammen och fjärrskrivaren |
+
+Varje vy provas med vitest mot fixturerna, och Playwright tabbar igenom alla.
+
+### M5, världen på servern (5–6 steg)
+
+| steg | vad |
+|---|---|
+| 5.1 | En process per aktivt område. Lobbyn startar området när en båt går in, och sparar och stänger det när den sista går (`VARLDEN.md` § 10) |
+| 5.2 | Spelaren och båten: en anonym nyckel i `localStorage`, ingen inloggning och inga personuppgifter |
+| 5.3 | Hytten som utloggning. Starpom har befälet i ~15 min, sedan går båten till vila och tas ur havet. Tillbaka med lägesrapporten |
+| 5.4 | Två båtar i samma område. Takten är den lägsta önskan, med taket 10× |
+| 5.5 | Sparandet på servern: var 5:e minut speltid och vid utloggning. Säkerhetskopia, och epoken avslutas vid en driftsättning som inte går att migrera |
+| 5.6 | *Världen* i klientens meny, och mätningen av lasten med flera områden |
+
+### M6, ljudet och ensamspelet i klienten (8–10 steg)
+
+| steg | vad |
+|---|---|
+| 6.1 | Slingorna och engångsljuden förrenderas i `web/bygg.py` |
+| 6.2 | `ambient_targets` och mixern i TypeScript, med Web Audio |
+| 6.3 | Menyns ljud och Radio Moskva |
+| 6.4 | Workern: Pyodide, `sim/`, ett lokalt `Room` med en båt och klockan på `setTimeout`, utan Textual |
+| 6.5 | Scenarioväljaren, uppvärmningen och ordern som skrivs ut |
+| 6.6 | Handboken och inställningarna ur exporterad JSON |
+| 6.7–6.8 | Hytten, med väckningen, telefonen och sömnen i 60× lokalt |
+
+### M7, fler områden, hamnen och epoken (7–9 steg)
+
+`VARLDEN.md` § 11 steg 6–7: Clyde och Barents först, eftersom de redan är byggda och kalibrerade. Sedan hamnen
+som en rad i menyn, och överfarten mellan områden. Till sist epoken: krisens kalender, fred, kris och krig,
+kärnladdningen som slut och en ny epok vid driftsättning.
+
+### M8, bytet (2 steg)
+
+1. Pages serverar klienten som spelet, och Textual-versionen tas bort ur webben eller flyttas till `/terminal/`.
+2. `CLAUDE.md`, `README.md`, `docs/SERVER.md` § 0 och `docs/system/vyer.md` skrivs om: klienten är spelet och
+   Textual verkstaden. `fonster.py`, `ikon/` och `say`-talet tas bort, om du vill.
+
+## 4. Hur arbetet går till
+
+- **Commit efter varje steg** och `tests/valj.py` före varje commit. `valj.py` får två nya regler:
+  `web/client/` kör vitest, och `sim/` gör om fixturerna och kör vitest.
+- **Fingeravtrycket** ska vara oförändrat genom M0, M1 och M2. M3 är första stället där spelet medvetet ändras,
+  och bara i det nya området.
+- **Parallellt:** M2 (`sim/`) och M1 (`web/client/`, `deploy/`) rör olika filer och kan gå i var sin session.
+  M4 och M3 likaså. Inget annat går parallellt.
+- **Dokumentation:** `docs/ANDRINGAR.md` för varje steg. Utredningarna (`GRAFIK_VAG_D.md`, `VARLDEN.md`,
+  `SERVER.md`) får "byggt" vid sina steg, som `SERVER.md` har nu.
+- **Mätt vid varje milstolpe:** datamängd per spelare och sekund, serverns processortid per båt, klientens
+  storlek och starttid, och bilder per sekund på en telefon.
+
+## 5. Riskerna och vad som håller dem nere
+
+| risk | motmedel |
+|---|---|
+| Klienten visar mer än besättningen vet | klienten läser bara `GameView`; testet för vyregistret; utsikten visar osäkerheten |
+| Att spara världen spricker vid varje ändring | uttalad form per klass med version, testet "samma rapporter framåt", epoken som nödutgång |
+| Två gränssnitt för länge | M1 först, och sedan M4 och M6 innan något annat i klienten |
+| Världen är inte roligare än scenarierna | kontrollpunkt B före servern och vyerna |
+| Servern räcker inte | taket 10×, en process per område, mätningen vid varje milstolpe |
+| Spelarens bild provas inte | fixturer ur Python, vitest per vy, Playwright i CI |
+
+## Det jag behöver från dig för att börja
+
+1. **Ja till planen**, eller ändringar i besluten i § 2.
+2. **Startpunkten:** M0, steg 0.1, sonaren som tillägg. M2 kan startas samtidigt i en egen session om du vill.
