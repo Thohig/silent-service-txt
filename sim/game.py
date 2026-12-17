@@ -163,6 +163,23 @@ def outcome_text(scenario: Scenario | None, outcome: str) -> str:
 
 
 class Game:
+    # härlett eller utanför spelet: byggs igen efter inläsningen (`sim/state.py`, `_after_load`)
+    SAVE_SKIP = ("registry", "_views", "truth_log")
+
+    def _after_load(self) -> None:
+        self.registry = build_registry([type(st) for st in self.stations])
+        self._views = {}
+        self.truth_log = None
+
+    def to_state(self) -> dict:
+        """Spelet som JSON-vänlig dict: hela havet, med världen och alla båtar (`Sea.to_state`)."""
+        return self.sea.to_state()
+
+    @staticmethod
+    def from_state(state: dict, number: int = 0, truth_log: TruthLog | None = None) -> Game:
+        """Båt `number`s spel ur `to_state`; de andra båtarna nås genom `game.sea.games`."""
+        return Sea.from_state(state, truth_log).games[number]
+
     def __init__(self, scenario: Scenario, seed: int | None = None,
                  truth_log: TruthLog | None = None,
                  stations: list[type[Station]] | None = None, warm_up: bool = True,

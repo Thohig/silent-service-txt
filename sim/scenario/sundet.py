@@ -1,6 +1,8 @@
 """Sundet vid Guantánamo: spaningen (sundet), in (sundet-in) och ut (sundet-ut)."""
 from __future__ import annotations
 
+from ..clyde import DepthBand
+
 import random
 from typing import Any
 
@@ -161,7 +163,7 @@ def strait_scenario(rng: random.Random, short: bool = False, out: bool = False) 
     known = [("Ankarplatsen", ax + rng.gauss(0, 0.2), ay + rng.gauss(0, 0.2), 0.4, 0),
              ("Nätet", cx + rng.gauss(0, 0.05), net_y + rng.gauss(0, 0.15), 0.2, 0)]
     add_fleet(world, seabed.base, 2, (1.0, 1.0, size - 1.0, size - 1.0),         # trålare på kustbanken
-              lambda x, y: 40 < seabed.depth_at(x, y) < 150)
+              DepthBand(seabed, 40, 150))
     return Scenario(world, _crew(), STRAIT_ORDER, start_clock,
                     radio_windows=windows, radio_messages=list(STRAIT_RADIO),
                     known_positions=known, chart_seabed=chart,

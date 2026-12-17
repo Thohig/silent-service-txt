@@ -147,12 +147,15 @@ class PlotTeam(Station):
     def attach(self, bus) -> None:
         super().attach(bus)
         bus.subscribe(SoundHeard, self._on_sound)
-        bus.subscribe(OwnSoundMade, lambda e: self._on_own(e.t, e.kind))
-        bus.subscribe(OwnActionLogged, lambda e: self._on_own(e.t, e.kind))
+        bus.subscribe(OwnSoundMade, self._on_own_event)
+        bus.subscribe(OwnActionLogged, self._on_own_event)
         bus.subscribe(ContactDetected, self._on_detected)
         bus.subscribe(ContactLost, self._on_lost)
         bus.subscribe(ReportDelivered, self._on_delivered)
         bus.subscribe(EventSighted, self._on_event_sighted)
+
+    def _on_own_event(self, e) -> None:
+        self._on_own(e.t, e.kind)
 
     def _on_detected(self, e: ContactDetected) -> None:
         """Första gången en kontakt hörs: dess beteckning vid bäringen."""

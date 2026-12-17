@@ -93,9 +93,12 @@ class TrainingOfficer(Station):
 
     def attach(self, bus) -> None:
         super().attach(bus)
-        bus.subscribe(PeriscopeSighted,
-                      lambda e: None if e.live else setattr(self, "_look_t", e.t))
+        bus.subscribe(PeriscopeSighted, self._on_periscope)
         bus.subscribe(OwnSoundMade, self._on_own_sound)
+
+    def _on_periscope(self, e: PeriscopeSighted) -> None:
+        if not e.live:
+            self._look_t = e.t
 
     def _on_own_sound(self, e: OwnSoundMade) -> None:
         if e.kind == "launch":

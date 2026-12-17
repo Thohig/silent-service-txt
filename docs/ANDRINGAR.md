@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M2.1: spelet går att spara (formen)
+
+Första steget i att spara världen (`docs/PLAN_VARLDEN_D3.md`, M2). Inget ändras i spelet (fingeravtrycket är
+detsamma); ett pågående spel går nu att spara mitt i och läsa in igen.
+
+- **Formen** (`sim/state.py`, anteckningen i planen): en JSON-dict med en tabell över objekten, klassen som namn och
+  fälten som JSON, versionsnummer och migreringar (`MIGRATIONS`). Inte `pickle`. Slumpströmmarna sparas med hela
+  sitt tillstånd, också stationernas (`rng_for`).
+- **API:** `Game.to_state()`/`Game.from_state(state)` och `Sea.to_state()`/`Sea.from_state(state)`.
+- **Det som fick ändras för det** (utan verkan i spel): bussens prenumerationer i kunskapen och stationerna är
+  metoder i stället för lambdor; rapportköns löpnummer är ett tal (`ReportQueue._seq`) och ingen
+  `itertools.count`; fiskebåtarnas vattenkrav är en klass (`clyde.DepthBand`).
+- **Prov** (`tests/test_state.py`): typerna, ordningen, delade objekt, slumpen, numpy, migreringen, och kuba frö 1
+  sparat efter 5 min ger samma rapporter, lägen och vyer de följande 5 min.
+
 ## 2026-12-17 – M0.4: det som ligger under en vy skrivs inte om
 
 Steg 0 ur `docs/GRAFIK_WEBB.md`. Vyerna blir jämnare i webbläsaren, och datorn arbetar mindre.

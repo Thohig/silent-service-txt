@@ -75,6 +75,18 @@ class TransitAI:
         s.order_speed(self.slow_speed if self.passed < self.slow_legs else self.speed)
 
 
+class DepthBand:
+    """Vatten där fiskebåtarna håller sig: djupare än `lo` (och grundare än `hi`) enligt botten. En
+    klass och ingen lambda, så att den sparas med världen (`sim/state.py`)."""
+
+    def __init__(self, seabed, lo: float, hi: float | None = None) -> None:
+        self.seabed, self.lo, self.hi = seabed, lo, hi
+
+    def __call__(self, x: float, y: float) -> bool:
+        d = self.seabed.depth_at(x, y)
+        return d > self.lo if self.hi is None else self.lo < d < self.hi
+
+
 class FishingAI:
     """En fiskebåt som trålar fram och tillbaka i sitt område (x0, y0, x1, y1)."""
     can_force = False

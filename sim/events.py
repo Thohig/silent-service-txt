@@ -315,7 +315,29 @@ E = TypeVar("E", bound=Event)
 Handler = Callable[[Any], None]
 
 
+# prenumeranter som inte hör till spelet och inte sparas med det (`sim/state.py`): fjärrspelets värd
+# kopplar på sig själv igen; gränssnittets och provskriptens funktioner sparas aldrig
+UNSAVED_MODULES = ("sim.remote", "sim.net")
+
+
+def _saved_handler(h: Handler) -> bool:
+    """Hör prenumerationen till spelet (en metod på ett objekt i `sim/`)? Bara sådana sparas."""
+    owner = getattr(h, "__self__", None)
+    mod = type(owner).__module__ if owner is not None else getattr(h, "__module__", "") or ""
+    # en funktion eller lambda i sim/ sparas också, så att sparandet säger till (den går inte att spara)
+    return mod.startswith("sim.") and mod not in UNSAVED_MODULES
+
+
 class EventBus:
+    def _save_state(self) -> dict:
+        """Spelets egna prenumerationer, i sin ordning; gränssnittets prenumererar igen efter inläsningen."""
+        return {"handlers": {t: [h for h in hs if _saved_handler(h)] for t, hs in self._handlers.items()},
+                "published": self.published}
+
+    def _load_state(self, state: dict) -> None:
+        self._handlers = defaultdict(list, state["handlers"])
+        self.published = state["published"]
+
     def __init__(self) -> None:
         self._handlers: dict[type, list[Handler]] = defaultdict(list)
         self.published = 0              # händelser hittills (Game: vyerna byggs om när det ändras)

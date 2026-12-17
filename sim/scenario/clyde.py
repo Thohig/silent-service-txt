@@ -15,7 +15,7 @@ from dataclasses import replace
 from typing import Any
 
 from ..weather import Showers
-from ..clyde import POLARIS_ROUTE, ClydeTraffic, FishingAI, TransitAI
+from ..clyde import POLARIS_ROUTE, ClydeTraffic, DepthBand, FishingAI, TransitAI
 from ..entities import Vessel
 from ..geo import bearing_to, distance
 from ..environment import Clouds, Environment, TidalStream
@@ -156,7 +156,7 @@ def clyde_scenario(rng: random.Random, short: bool = False) -> Scenario:
                     side="neutral")
         world.contacts.append(fb)
         world.ais.append(FishingAI(fb, random.Random(rng.random()), box,
-                                   lambda x, y: seabed.depth_at(x, y) > 30))
+                                   DepthBand(seabed, 30)))
 
     # handelsfartyg upp till Greenock och ned, färjan Wemyss Bay–Rothesay på kvällen
     up_via = ((17.6, 8.0), (18.6, 16.0), (19.1, 21.5), (20.0, 25.5), (22.0, 30.5))

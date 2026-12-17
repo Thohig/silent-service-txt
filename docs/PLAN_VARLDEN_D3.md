@@ -135,6 +135,43 @@ så det kan gå i en egen session samtidigt.
 | 2.4 | Stationerna: navigatörens uppdrag, torpedrummet, radion och starpom |
 | 2.5 | Alla scenarier i testet, sparade vid tre tidpunkter; en migrering och ett test av den |
 
+**Formen (2.1, 2026-12-17).** En JSON-dict som går att läsa och söka i för hand, inte `pickle`
+(`sim/state.py`):
+
+```
+{"format": "k114", "version": 1, "root": {"$r": 0},
+ "objects": [{"c": "sim.sea:Sea", "s": {"world": {"$r": 1}, "games": [{"$r": 2}], …}},
+             {"c": "random:Random", "random": [3, [625 tal], null]},
+             {"c": "numpy:ndarray", "dtype": "<f8", "shape": [400, 400], "z": true, "b64": "…"}, …]}
+```
+
+- **En tabell med objekten**, var och ett en gång, med klassen som namn (`modul:klass`) och fälten som JSON;
+  pekare är `{"$r": n}`. Delade objekt (båten i `World.boats` och i stationernas `own`, kontakterna i AI:erna)
+  förblir delade och cykler fungerar. Listor och dictar som flera objekt delar står också i tabellen.
+- **Fälten sparas av sig själva** (`__dict__`), också nya. Det klassen inte vill spara står i `SAVE_SKIP`
+  (cachar, sanningsloggen, orderregistret som byggs ur stationerna); `functools.cached_property` sparas
+  aldrig. En klass med en egen form har `_save_state`/`_load_state` (bussen: bara spelets egna
+  prenumerationer; stationerna: `Station.save_state`). Generiskt och inte en handskriven form per klass,
+  eftersom det är ~150 klasser och ett glömt fält ger ett annat spel framåt: testet "samma rapporter framåt"
+  hittar det, men bara om det händer i provet.
+- **Typerna består:** tuple, mängd, dict med talnycklar, `deque`, `Counter`, uppräkningar, numpys skalärer
+  (`np.float64` blir inte `float`), `inf`. Ordningen i dictar och mängder är densamma.
+- **Slumpen:** varje `random.Random` med hela sitt tillstånd (`getstate`), också `Game._rngs` (strömmarna ur
+  `rng_for`); numpy används bara lokalt (isens generator) och har inget tillstånd att spara.
+- **Klasser, funktioner och metoder som namn** (`$c`, `$fn`, `$bm`). Lambdor och lokala funktioner går inte
+  att spara: de blir metoder eller små klasser (bussens prenumerationer, fiskebåtarnas vatten `DepthBand`).
+  Objekt på modulnivå (`$g`) sparas som namn, så att identiteten består.
+- **Inläsningen** skapar bara klasser och funktioner i `sim/` (och några i standardbiblioteket och numpy):
+  en sparfil kör ingen godtycklig kod.
+- **Versionen:** `FORMAT_VERSION`; `MIGRATIONS[n]` skriver om dicten från version n till n + 1, en i taget.
+  En omdöpt klass eller ett omdöpt fält är en migrering på några rader. Går det inte: epoken avslutas
+  (`VARLDEN.md` § 9).
+- **Sanning och kunskap:** kunskapens del av grafen (`Knowledge`) pekar aldrig på världens objekt
+  (testas i 2.3).
+- **API:** `Game.to_state()` (hela havet: världen och alla båtar), `Game.from_state(state, number)`,
+  `Sea.to_state()`/`Sea.from_state(state)`. Gränssnittets och provskriptens prenumerationer följer inte med;
+  de prenumererar igen efter inläsningen.
+
 ### M3, ett område som värld, lokalt (5–6 steg) → kontrollpunkt B
 
 `VARLDEN.md` § 11 steg 4. Spelas i Textual-verkstaden, där botarna och kalibreringen redan finns. Det är det

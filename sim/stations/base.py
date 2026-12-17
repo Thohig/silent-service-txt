@@ -78,7 +78,10 @@ class Station:
 
     # --- koppling -----------------------------------------------------------
     def attach(self, bus: EventBus) -> None:
-        bus.subscribe(OrderIssued, lambda e: self.on_order(e.order))
+        bus.subscribe(OrderIssued, self._on_order_issued)
+
+    def _on_order_issued(self, e: OrderIssued) -> None:
+        self.on_order(e.order)
 
     # --- livscykel ----------------------------------------------------------
     def on_order(self, order: Order) -> None:
