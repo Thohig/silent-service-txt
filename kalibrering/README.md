@@ -106,18 +106,21 @@ väggsekunden; sjökortet, sonarn och djupprofilen som nummer och tillägg). 10 
 kärna). Omräknat samma dag: den första mätningen packade inte djupprofilen som servern gör utan skickade den hel
 genom `wire.dumps` (1 båt tid 1: 4,4 ms; 8 båtar tid 10 efter 6 h: 6,8 ms och 54 % av en kärna).
 
+Före ⇒ efter gallringen (M3.7: sonarns, profilens och sjökortets tabeller glömmer, kunskapens bäringar gallras;
+mätt igen samma dag, samma frö och längd):
+
 | båtar | tid | ms per båt och spelsekund (varav vyerna) | andel av en kärna | minne (topp) | sparfil |
 |---|---|---|---|---|---|
-| 1 | 1 | 1,9 (1,6) | 0,2 % | 64 MB | 0,8 MB |
-| 2 | 1 | 2,8 (2,1) | 0,6 % | 86 MB | 1,9 MB |
-| 4 | 1 | 2,6 (2,2) | 1,1 % | 109 MB | 3,0 MB |
-| 8 | 1 | 3,8 (3,1) | 3,0 % | 176 MB | 6,3 MB |
-| 1 | 10 | 1,3 (0,8) | 1,3 % | 59 MB | 0,8 MB |
-| 2 | 10 | 1,9 (1,0) | 3,8 % | 69 MB | 1,9 MB |
-| 4 | 10 | 1,6 (1,0) | 6,2 % | 82 MB | 3,0 MB |
-| 8 | 10 | 2,0 (1,3) | 16 % | 112 MB | 6,3 MB |
-| 1 | 10, 6 h | 2,4 (1,3) | 2,4 % | 80 MB | 2,3 MB |
-| 8 | 10, 6 h | 3,1 (2,0) | 25 % | 283 MB | 10,9 MB |
+| 1 | 1 | 1,9 (1,6) ⇒ 2,2 (1,8) | 0,2 % ⇒ 0,2 % | 64 ⇒ 57 MB | 0,8 ⇒ 0,8 MB |
+| 2 | 1 | 2,8 (2,1) ⇒ 3,1 (2,3) | 0,6 % ⇒ 0,6 % | 86 ⇒ 62 MB | 1,9 ⇒ 1,9 MB |
+| 4 | 1 | 2,6 (2,2) ⇒ 3,0 (2,4) | 1,1 % ⇒ 1,2 % | 109 ⇒ 70 MB | 3,0 ⇒ 3,1 MB |
+| 8 | 1 | 3,8 (3,1) ⇒ 3,2 (2,5) | 3,0 % ⇒ 2,5 % | 176 ⇒ 88 MB | 6,3 ⇒ 6,4 MB |
+| 1 | 10 | 1,3 (0,8) ⇒ 1,3 (0,9) | 1,3 % ⇒ 1,3 % | 59 ⇒ 57 MB | 0,8 ⇒ 0,8 MB |
+| 2 | 10 | 1,9 (1,0) ⇒ 1,8 (0,9) | 3,8 % ⇒ 3,5 % | 69 ⇒ 61 MB | 1,9 ⇒ 1,9 MB |
+| 4 | 10 | 1,6 (1,0) ⇒ 1,4 (0,9) | 6,2 % ⇒ 5,5 % | 82 ⇒ 68 MB | 3,0 ⇒ 3,1 MB |
+| 8 | 10 | 2,0 (1,3) ⇒ 1,7 (1,1) | 16 % ⇒ 14 % | 112 ⇒ 84 MB | 6,3 ⇒ 6,4 MB |
+| 1 | 10, 6 h | 2,4 (1,3) ⇒ 2,7 (1,4) | 2,4 % ⇒ 2,7 % | 80 ⇒ 61 MB | 2,3 ⇒ 1,5 MB |
+| 8 | 10, 6 h | 3,1 (2,0) ⇒ 2,7 (1,7) | 25 % ⇒ 22 % | 283 ⇒ 105 MB | 10,9 ⇒ 10,9 MB |
 
 Simuleringen är billig och nästan oberoende av antalet båtar (0,3–0,6 ms per båt och spelsekund); vyerna är resten.
 Det som växer med patrullen är vyerna, inte havet. Djupprofilen är det inte: navigatörens djuplogg är kapad till 3 h
@@ -131,7 +134,16 @@ delar och profilens 5 402 ⇒ 2 613, efter 12 h 749 och 2 034 (förut växte de 
 2 217), i tid 1 efter 2 h 33 703 och 7,7 MB; nu glömmer den som sonarns och skickar långa spår i block om 32 punkter:
 3 409 delar och block och 1,2 MB, och 5 093 och 1,7 MB (processen 82 ⇒ 62 MB och 66 ⇒ 57 MB; kolumnerna
 `sjokort_tabell_*` i `varld_last.py`). Sändningen 2 700–9 000 ⇒ 1 800–3 400 byte. Kunskapens bäringar
-(sparfilen) gallras nu till den senaste timmen per spår (se ovan). Minnet per båt utöver den första: 8 MB i tid 10 efter 2 h, 29 MB efter 6 h (30 MB före gallringen).
+(sparfilen) gallras nu till den senaste timmen per spår (se ovan).
+
+Efter gallringen: minnet per båt utöver den första 8 ⇒ 4 MB efter 2 h (tid 1 och 10) och 29 ⇒ 6 MB efter 6 h;
+processen börjar på 43 MB. Sjökortets tabell hos servern 1,0–1,3 MB per spelare efter 2 h med 1–8 båtar, 1,2 MB efter
+6 h. Processorn är densamma inom bruset (±15 %); det som växer från 2 h till 6 h (8 båtar i tid 10 1,7 ⇒ 2,7 ms) är
+området som fylls (41 ⇒ 75 fartyg) och fler kontakter i vyerna. Sparfilen med 8 båtar efter 6 h (10,9 MB) ändrades inte:
+med fler båtar hör var och en mindre (150–1 800 bäringar per båt), och filen är djupprofilens hörda ljud (3,9 MB, 32 000,
+fönster 3 h) och vattenfallets märken (2,0 MB, 1 h); bäringarna 2,4 ⇒ 2,1 MB. Fasta fönster, så filen följer aktiviteten,
+inte patrullens längd. Målet (`docs/PLAN_VARLDEN_D3.md`, 3.6 och M5): högst 8 båtar per område i tid ≤ 10 (~¼ kärna och
+~110 MB här efter 6 h, ~½ kärna på servern), och 8 sammanlagt på servern (256 MB, 100 %) bredvid lobbyns rum.
 Rummen (`server_matning.py`, duell-ovning): 0,4–1,6 ms och 1–3 MB per båt.
 
 **Övningsduellen (2026-12-17, rummet `duell-ovning`, två båtar):** `duell_ovning.py` med två botar (ja till

@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.7: lasten mätt igen, målet för området och servern
+
+Inget ändras i spel, bild eller nät; bara siffrorna och målet. 3.7 är därmed byggt.
+
+- `kalibrering/varld_last.py` som i M3.6 (1, 2, 4 och 8 båtar i tid 1 och 10 i 2 h, 1 och 8 båtar i tid 10 i 6 h, frö 1),
+  före ⇒ efter i `docs/PLAN_VARLDEN_D3.md` (3.6, Lasten per område) och `kalibrering/README.md`.
+- Minnet växer inte längre med patrullen: 8 båtar i tid 10 efter 6 h 283 ⇒ 105 MB, per båt utöver den första 29 ⇒ 6 MB
+  (efter 2 h 8 ⇒ 4 MB). Processorn är densamma inom bruset; det som växer från 2 h till 6 h är att området fylls
+  (41 ⇒ 75 fartyg), inte historiken.
+- Sparfilen med 8 båtar efter 6 h är kvar på 10,9 MB: med fler båtar har var och en färre bäringar, och filen är
+  djupprofilens hörda ljud (3 h) och vattenfallets märken (1 h), med fasta fönster. Med en båt 2,3 ⇒ 1,5 MB.
+- Målet: högst 8 båtar per område i tid ≤ 10 (~¼ kärna och ~110 MB på Macen efter 6 h, ~½ kärna på servern), och
+  8 sammanlagt på servern (256 MB och 100 %), ett område med 8 eller två med 4, bredvid lobbyns 20 rum. Står i planen
+  vid 3.6 och i M5.4 och M5.6.
+
 ## 2026-12-17 – M3.7: färre än sex sonarbäringar gallras inte
 
 Inget ändras i spel eller vyer; gallringen höll inte sitt eget löfte.

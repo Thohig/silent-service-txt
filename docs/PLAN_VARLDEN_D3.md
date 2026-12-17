@@ -216,7 +216,7 @@ snabbaste sättet att få veta om världen är roligare än scenarierna.
 | 3.3 | *(byggt, `area.Readiness`)* Beredskapen per område: stiger när vi syns, sjunker med tiden och styr patrullerna och jaktgrupperna |
 | 3.4 | *(byggt, `campaign.Assignment`, `goals.PatrolGoal`)* Stabens order per båt ur läget (`order_tasks`), och målen per båt och order |
 | 3.5 | *(byggt, `kalibrering/varld.py`, `tests/test_state.py`)* Spara och fortsätta: en lång patrull som går att avbryta. Botarna och riktmärkena: hur fort beredskapen stiger med ja-boten |
-| 3.6 | *(byggt, `kalibrering/varld_last.py`)* Lasten per område: 1, 2, 4 och 8 båtar (botar) i samma område, i tid 1 och tid 10; minne och processor per båt och spelsekund, som `server_matning.py` för rummen. Siffrorna i rapporten till kontrollpunkt B, för målet för hur många båtar ett område och servern ska klara |
+| 3.6 | *(byggt, `kalibrering/varld_last.py`)* Lasten per område: 1, 2, 4 och 8 båtar (botar) i samma område, i tid 1 och tid 10; minne och processor per båt och spelsekund, som `server_matning.py` för rummen. Siffrorna i rapporten till kontrollpunkt B, mätta igen efter gallringen (3.7). Målet: högst 8 båtar per område i tid ≤ 10, och 8 sammanlagt på servern (256 MB och 100 %), ett område med 8 eller två med 4, bredvid lobbyns rum |
 
 **Rapporten till kontrollpunkt B (2026-12-17).** Byggt: scenariot `karibien` ("Världspatrullen norr om Kuba",
 krigsavdelningen i menyn), två dygns patrull i ett område på 60 × 60 nm där konvojer, styrkor och en ankarplats går
@@ -239,40 +239,45 @@ efter en kalender ur fröet, staben väljer per båt vid sambandstillfällena, o
   6 h fortsätter den lika (`varld.py spara`; testat i `tests/test_state.py` efter 6 h och med två båtar).
 - **Det som talar emot:** långa tomma stunder (tidskomprimeringen bär dem), uppgifter som går förbi utom räckhåll,
   och sparfilen på ~2,6 MB efter 6 h (båtens kunskap gallrades inte efter TMA-fönstret; bäringarna gallras nu till
-  den senaste timmen, 1,5 MB, 3.7), och lasten som växer med patrullen (3.6).
+  den senaste timmen, 1,5 MB, 3.7), och lasten som växte med patrullen (3.6; efter gallringen växer minnet inte längre,
+  8 båtar efter 6 h 283 ⇒ 105 MB).
 - **Inte gjort:** ingen rad "Fortsätt" i menyn (det kräver `ui/app.py`); flera båtar finns bara i testerna (inte ett
   rum på servern); inga AI-ubåtar (B-36) i världen.
 
-**Lasten per område (3.6)**, för målet för hur många båtar ett område och servern ska klara. `kalibrering/varld_last.py`,
-1–8 båtar med ja-boten i samma värld, vyerna byggda och packade som servern gör; 2 h speltid, de två sista 6 h
-(omräknat med djupprofilen packad som servern gör, `ProfileItems`; den första mätningen skickade den hel genom
-`wire.dumps`, 8 båtar tid 10 efter 6 h var då 6,8 ms och 54 %):
+**Lasten per område (3.6, mätt igen efter gallringen i 3.7)**, för målet för hur många båtar ett område och servern
+ska klara. `kalibrering/varld_last.py`, 1–8 båtar med ja-boten i samma värld, vyerna byggda och packade som servern gör;
+2 h speltid, de två sista 6 h (frö 1). Före: M3.6 (omräknad med djupprofilen packad som servern gör, `ProfileItems`);
+efter: 3.7, med sonarns, profilens och sjökortets tabeller som glömmer och kunskapens bäringar gallrade.
 
-| båtar | tid | ms per båt och spelsekund (varav vyerna) | andel av en kärna | minne (topp) | sparfil |
+| båtar | tid | ms per båt och spelsekund (varav vyerna), före ⇒ efter | andel av en kärna | minne (topp) | sparfil |
 |---|---|---|---|---|---|
-| 1 | 1 | 1,9 (1,6) | 0,2 % | 64 MB | 0,8 MB |
-| 2 | 1 | 2,8 (2,1) | 0,6 % | 86 MB | 1,9 MB |
-| 4 | 1 | 2,6 (2,2) | 1,1 % | 109 MB | 3,0 MB |
-| 8 | 1 | 3,8 (3,1) | 3,0 % | 176 MB | 6,3 MB |
-| 1 | 10 | 1,3 (0,8) | 1,3 % | 59 MB | 0,8 MB |
-| 2 | 10 | 1,9 (1,0) | 3,8 % | 69 MB | 1,9 MB |
-| 4 | 10 | 1,6 (1,0) | 6,2 % | 82 MB | 3,0 MB |
-| 8 | 10 | 2,0 (1,3) | 16 % | 112 MB | 6,3 MB |
-| 1 | 10, 6 h | 2,4 (1,3) | 2,4 % | 80 MB | 2,3 MB |
-| 8 | 10, 6 h | 3,1 (2,0) | 25 % | 283 MB | 10,9 MB |
+| 1 | 1 | 1,9 (1,6) ⇒ 2,2 (1,8) | 0,2 % ⇒ 0,2 % | 64 ⇒ 57 MB | 0,8 ⇒ 0,8 MB |
+| 2 | 1 | 2,8 (2,1) ⇒ 3,1 (2,3) | 0,6 % ⇒ 0,6 % | 86 ⇒ 62 MB | 1,9 ⇒ 1,9 MB |
+| 4 | 1 | 2,6 (2,2) ⇒ 3,0 (2,4) | 1,1 % ⇒ 1,2 % | 109 ⇒ 70 MB | 3,0 ⇒ 3,1 MB |
+| 8 | 1 | 3,8 (3,1) ⇒ 3,2 (2,5) | 3,0 % ⇒ 2,5 % | 176 ⇒ 88 MB | 6,3 ⇒ 6,4 MB |
+| 1 | 10 | 1,3 (0,8) ⇒ 1,3 (0,9) | 1,3 % ⇒ 1,3 % | 59 ⇒ 57 MB | 0,8 ⇒ 0,8 MB |
+| 2 | 10 | 1,9 (1,0) ⇒ 1,8 (0,9) | 3,8 % ⇒ 3,5 % | 69 ⇒ 61 MB | 1,9 ⇒ 1,9 MB |
+| 4 | 10 | 1,6 (1,0) ⇒ 1,4 (0,9) | 6,2 % ⇒ 5,5 % | 82 ⇒ 68 MB | 3,0 ⇒ 3,1 MB |
+| 8 | 10 | 2,0 (1,3) ⇒ 1,7 (1,1) | 16 % ⇒ 14 % | 112 ⇒ 84 MB | 6,3 ⇒ 6,4 MB |
+| 1 | 10, 6 h | 2,4 (1,3) ⇒ 2,7 (1,4) | 2,4 % ⇒ 2,7 % | 80 ⇒ 61 MB | 2,3 ⇒ 1,5 MB |
+| 8 | 10, 6 h | 3,1 (2,0) ⇒ 2,7 (1,7) | 25 % ⇒ 22 % | 283 ⇒ 105 MB | 10,9 ⇒ 10,9 MB |
 
-- **Havet är billigt, vyerna är kostnaden.** Simuleringen tar 0,3–0,6 ms per båt och spelsekund oavsett antal båtar;
-  60–80 % av tiden är vyerna åt spelarna. Ett område med 8 båtar i tid 10 är ~⅙ kärna efter två timmar.
-- **Lasten växer med patrullen**: efter 6 h är 8 båtar i tid 10 ~¼ kärna och 280 MB. Djupprofilen var inte orsaken,
-  som den första mätningen sa (7 ⇒ 23 ms): navigatörens djuplogg är kapad till 3 h, och kostnaden var mätskriptets,
-  som skickade profilen hel i stället för som tillägg. Det som växte i profilen var sonarens hörda pingar (upp till
-  3 h) och, utan gräns, sonarns och profilens tabeller hos servern; de gallras nu (3.7). Sjökortets tabell hos servern
-  växte också (62 774 delar och 15,8 MB efter 6 h i tid 10, vyn 2 217); den glömmer nu och skickar långa spår i block
-  (3 409 delar och block, 1,2 MB; processen 82 ⇒ 62 MB). Kunskapens bäringar gallras nu till den senaste timmen per
-  spår (3.7): sparfilen efter 6 h 2,4 ⇒ 1,5 MB per båt, utan att spelet ändras.
-- **Med det rättat** är ett rimligt mål ~8 båtar per område i tid 10 på en kärna, med marginal, och servern
-  (`docs/SERVER.md`, 256 MB och 100 % i tjänsten) ett område med 8 båtar eller några färre; 20 rum med duell-ovning
-  ryms redan (§ 6). Rummens trafik per spelare (`server_matning.py`) mäts inte här.
+- **Minnet växer inte längre med patrullen.** Processen börjar på 43 MB; varje båt utöver den första lägger till ~4 MB
+  efter 2 h och ~6 MB efter 6 h (före: 8 och 29 MB). 8 båtar i tid 10 efter 6 h 283 ⇒ 105 MB. Sjökortets tabell hos
+  servern är 1,0–1,3 MB per spelare efter 2 h och 1,2 MB efter 6 h (före 7,7 och 15,8 MB för en båt).
+- **Processorn är densamma inom bruset** (±15 % mellan körningar): havet är billigt (0,4–1 ms per båt och spelsekund),
+  vyerna är 60–80 %. Det som fortfarande växer från 2 h till 6 h (8 båtar i tid 10: 1,7 ⇒ 2,7 ms) är att området fylls
+  efter kalendern (41 ⇒ 75 fartyg) och att fler kontakter står i vyerna, inte historiken.
+- **Sparfilen** är ~0,8 MB per båt efter 2 h och 1,4–1,5 MB efter 6 h. Bäringarna var hälften av den med en båt (2,3 ⇒
+  1,5 MB), men med 8 båtar hör var och en mindre och har färre bäringar (150–1 800), och filen är djupprofilens hörda ljud
+  (3,9 MB, 3 h, mest patrullernas pingar) och vattenfallets märken (2,0 MB, 1 h). Båda har fasta fönster, så filen
+  följer aktiviteten och inte patrullens längd (en båt efter 24 h: 3,1 MB). Att packa den (gzip) är M5.5:s sak.
+- **Målet.** Ett område: **högst 8 båtar, i tid ≤ 10** (taket i M5.4). Det är ~¼ kärna och ~110 MB på Macen efter 6 h;
+  på servern (Hetzners kärnor ~2,5 gånger långsammare per båt och spelsekund, `docs/SERVER.md` § 6) ~½ kärna. Servern
+  (256 MB och 100 % i tjänsten): **8 båtar sammanlagt i världen**, ett område med 8 eller två med 4 (två processer à
+  ~45 MB i botten och ~6 MB per båt, ~150 MB), bredvid lobbyns 20 övningsrum (72 MB, upp till ~½ kärna i tid 10 på
+  servern). Fler båtar kräver större `CPUQuota` eller en starkare server; det mäts på servern i M5.6. Rummens trafik per
+  spelare (`server_matning.py`) mäts inte här.
 
 **Kontrollpunkt B:** är en världspatrull roligare än scenarierna? Om inte stannar världen här, och klienten
 (M1, sedan M4 och M6) gäller ändå scenarierna och flerspelet. Inget i M0–M3 blir bortkastat.
@@ -288,7 +293,7 @@ scenarierna ska stå; det som ändras, ändras i världspatrullen.
 
 | steg | vad |
 |---|---|
-| 3.7 | Gallringen: djupprofilen, serverns sjökortstabell och kunskapens bäringar växer inte längre med patrullen; lasten mäts igen med `varld_last.py`, och målet för antalet båtar per område och för servern sätts (pågår 2026-12-17; profilen byggd: djuploggen var redan kapad till 3 h, sonar behåller ett ljud per sekund och sonarns och profilens tabeller glömmer det som fallit ur vyn; sjökortets tabell glömmer likadant och skickar långa spår i block, 61 000 ⇒ 3 400 delar efter 6 h; kunskapens bäringar gallras till den senaste timmen per spår, sparfilen efter 6 h 2,4 ⇒ 1,5 MB, spelet oförändrat) |
+| 3.7 | *(byggt 2026-12-17)* Gallringen: djupprofilen, serverns sjökortstabell och kunskapens bäringar växer inte längre med patrullen (djuploggen var redan kapad till 3 h; sonar behåller ett ljud per sekund och sonarns, profilens och sjökortets tabeller glömmer det som fallit ur vyn, sjökortets långa spår i block, 61 000 ⇒ 3 400 delar efter 6 h; kunskapens bäringar gallras till den senaste timmen per spår; spelet oförändrat). Lasten mätt igen: 8 båtar i tid 10 efter 6 h 283 ⇒ 105 MB, processorn densamma; målet 8 båtar per område och 8 sammanlagt på servern (3.6, Lasten per område) |
 | 3.8 | Staben ger bara det du hinner: uppgiften väljs ur det båten kan nå i sin fart före målet (förhåll, tid till skärning, nästa sambandstillfälle). Det som går förbi utom räckhåll blir en underrättelse i telegrammet ("konvoj 40 nm N, kurs 090, utom räckhåll för er") i stället för en missad uppgift |
 | 3.9 | Havet är aldrig tyst: fisket, handelslederna, trålarna och lotsbåtarna (finns i `sim/`) läggs ut efter kalendern och området, fiskelägen på bankerna och handel i lederna. Sonar har nästan alltid något att klassa, plottet något att räkna på och besättningen något att föreslå, och de riktiga målen gömmer sig bland dem |
 | 3.10 | Sambandstiderna som dygnets rytm: upp till antenndjup på fasta tider, telegrammen in och rapporten ut, med pejlnätets och flygets svar och beredskapen som stiger. Ett återkommande beslut med risk, och något att planera mot mellan tillfällena |
@@ -319,9 +324,9 @@ färger, avstånd och storlekar (beslut 9) läggs först, före sjökortet.
 | 5.1 | En process per aktivt område. Lobbyn startar området när en båt går in, och sparar och stänger det när den sista går (`VARLDEN.md` § 10) |
 | 5.2 | Spelaren och båten: en anonym nyckel i `localStorage`, ingen inloggning och inga personuppgifter |
 | 5.3 | Hytten, som utloggning och som svaret på dötiden. Kaptenen lägger sig och tiden går i 60× medan starpom har befälet; starpom väcker vid kontakt, telegram eller stigande beredskap. Loggar kaptenen ut har starpom befälet i ~15 min, sedan går båten till vila och tas ur havet. Tillbaka med lägesrapporten |
-| 5.4 | Två båtar i samma område. Takten är den lägsta önskan, med taket 10× |
+| 5.4 | Två båtar i samma område. Takten är den lägsta önskan, med taket 10×. Högst 8 båtar per område, och 8 sammanlagt på servern (256 MB och 100 %; 3.6, Lasten per område): lobbyn säger nej till den nionde |
 | 5.5 | Sparandet på servern: var 5:e minut speltid och vid utloggning. Säkerhetskopia, och epoken avslutas vid en driftsättning som inte går att migrera |
-| 5.6 | *Världen* i klientens meny, och mätningen av lasten med flera områden |
+| 5.6 | *Världen* i klientens meny, och mätningen av lasten med flera områden på servern, mot målet från 3.7 (8 båtar i tid 10 ~½ kärna och ~110 MB efter 6 h) |
 
 ### M6, ljudet och ensamspelet i klienten (8–10 steg)
 
