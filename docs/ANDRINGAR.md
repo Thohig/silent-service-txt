@@ -3,6 +3,31 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-18 – M3b 3.8: staben ger bara det du hinner
+
+- I världspatrullen (`karibien`) ger staben bara en uppgift som båten hinner fram till: inom 4 nm från konvojen eller
+  styrkan på dess baskurs medan den är kvar i området, i 8 kn från sambandstillfället och inom 4 timmar; ankarplatsen
+  med fartygen kvar minst en timme när båten är framme. Den som hinner först väljs (förut: den närmaste inom 20 nm i
+  sidled). Missar båten tillfället och hinner sedan inte fram dras uppgiften tillbaka utan ett ord.
+- Det som går förbi utom räckhåll blir en **underrättelse** vid samma tillfälle, en gång per rörelse: "FRÅN HUVUDSTABEN.
+  UNDERRÄTTELSE. KONVOJ … KL 10.32 CIRKA 26 SJÖMIL SYDVÄST OM ER, KURS CIRKA 190, FART 10 KNOP. UTOM RÄCKHÅLL FÖR ER."
+  Läget hamnar i plottet (`kurs mot konvoj 5` går), men det är ingen uppgift.
+- Staben vet bara det den vet: den räknar från sin bild av vårt läge (där den satte båten, sedan läget i senaste
+  rapporten vi sänt, 4 nm osäkrare per timme), aldrig från sanningen (förut läste valet båtens sanna läge). Är bilden
+  osäkrare än 5 nm säger telegrammet "OM ERT LÄGE KL 06.30" i stället för "OM ER". Rapportera läget, så ger staben det
+  ni hinner.
+- `sim/campaign.py` (`_staff_picture`, `_reach`, `_choose`, `_intel`, `Intel`, `Assignment.known`, `told_of`);
+  `Theatre._message` tar läget telegrammet räknas från (`origin`; krigspatrullen oförändrad); radion antecknar båtens id
+  och det sända läget i `report_truth` (`sending._truth_of`). `kalibrering/varld.py` räknar underrättelserna.
+  `tests/test_campaign.py` (stabens bild och inte sanningen, räckhåll framför och inte bakom konvojen, underrättelser
+  över fyra frön, tillbakadragen uppgift).
+- Mätt med botarna (8 frön, 24 h), riktmärket före ⇒ efter: ja-boten telegram 4 ⇒ 7 per dygn, luckor över 30 min
+  74 ⇒ 73 %, vägd median 83 ⇒ 70 min; verktyg 68 ⇒ 75 %, 76 ⇒ 119 min (spridningen mellan spelen: en sänkning och en
+  jakt mindre; verktygsboten missar tillfällena medan den anfaller), passiv oförändrad (ingen antenn). Uppgifter ja
+  24 ⇒ 21, verktyg 24 ⇒ 18, och 71–77 underrättelser. Målet (dötiden högst 30 % och vägd högst 20–30 min, ändrat
+  2026-12-17) är långt borta: underrättelserna kommer vid tillfällena, där det redan händer något. Krigspatrullen och de
+  andra scenarierna är oförändrade (fingeravtrycket, `kontroll.py`). Siffrorna i `kalibrering/README.md`.
+
 ## 2026-12-17 – M3b 3.14a: riktmärket för världen mätt
 
 Inget ändras i spel, bild eller nät; bara en mätning och utgångsläget för M3b.

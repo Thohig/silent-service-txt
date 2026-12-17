@@ -286,3 +286,100 @@ def test_patrols_listen_in_calm_and_ping_when_readiness_is_up():
     th.readiness.rise(g.now, "sänkt", 2)
     _run(g, 600)
     assert all(not ai.quiet_patrol for p in th.patrols if not p.leaving for ai in p.ais)
+
+
+# ------------------------------------------------------------------ 3.8: staben ger bara det du hinner
+def _intel_now(th, g):
+    """Underrättelserna staben skulle ge nu, utan att anteckna dem."""
+    a = th.assignment(g.boat)
+    told = list(a.told_of)
+    out = th._intel(g.world, g.boat, a)
+    a.told_of = told
+    return out
+
+
+def test_the_staff_chooses_from_its_picture_of_the_boat_not_the_truth():
+    """Var båten verkligen är flyttar inte stabens val; det den rapporterat gör det."""
+    g = _game(1)
+    th = g.scenario.theatre
+    _run(g, 30)
+    a = th.assignment(g.boat)
+    x0, y0 = a.known[:2]                                       # där staben satte båten
+    before = (th._choose(g.world, g.boat, a), _intel_now(th, g))
+    g.boat.state.x, g.boat.state.y = 2.0, 58.0                  # sanningen: i ett annat hörn
+    assert (th._choose(g.world, g.boat, a), _intel_now(th, g)) == before
+    assert th._staff_picture(g.world, g.boat, a)[:2] == (x0, y0)
+    # en rapport med läget (bestick, σ): staben räknar därifrån, och osäkerheten växer med tiden
+    g.world.mission.setdefault("report_truth", []).append(
+        {"t": g.now, "boat": g.boat.id, "pos": [10.0, 50.0, 0.5], "own_err_nm": 0.0, "contacts": []})
+    x, y, sig = th._staff_picture(g.world, g.boat, a)
+    assert (x, y, sig) == (10.0, 50.0, 0.5)
+    g.world.time += 3600
+    assert th._staff_picture(g.world, g.boat, a)[2] == pytest.approx(0.5 + 4.0)
+    # en annan båts rapport rör inte vår
+    g.world.mission["report_truth"].append({"t": g.now, "boat": "OWN2", "pos": [1.0, 1.0, 0.1]})
+    assert th._staff_picture(g.world, g.boat, a)[:2] == (10.0, 50.0)
+
+
+def _convoy_task(g):
+    """Den konvoj som har längst kvar i området (rutterna går söderut)."""
+    th = g.scenario.theatre
+    return max((t for t in th.tasks if t.kind != "foto" and t.result is None), key=lambda t: th._plan(t)[1])
+
+
+def test_reach_is_ahead_on_the_track_not_behind_it():
+    """En konvoj går att nå från en punkt framför den på dess bana, inte från en lika nära punkt bakom den
+    när den går fortare än båten, och inte efter att den lämnat området."""
+    import math
+    from sim.campaign import REACH_KN
+    g = _game(1)
+    th = g.scenario.theatre
+    _run(g, 30)
+    t = _convoy_task(g)
+    mx, my, course, speed = th._plan(t)
+    assert speed > REACH_KN
+    ux, uy = math.sin(math.radians(course)), math.cos(math.radians(course))
+    ahead = (mx + 10 * ux, my + 10 * uy)
+    behind = (mx - 10 * ux, my - 10 * uy)
+    assert th._reach(g.world, t, ahead, g.now) is not None
+    assert th._reach(g.world, t, behind, g.now) is None
+    # framför men så långt fram att konvojen hinner ut ur området först
+    assert th._reach(g.world, t, (mx + 200 * ux, my + 200 * uy), g.now) is None
+
+
+@pytest.mark.slow
+def test_what_passes_out_of_reach_comes_as_intelligence_once():
+    """Över flera frön: staben säger det som går förbi utom räckhåll (läge, kurs och fart, ingen uppgift), en
+    gång per rörelse, och läget hamnar i plottet."""
+    with_intel = 0
+    for seed in (1, 2, 3, 4):
+        g = _game(seed)
+        th = g.scenario.theatre
+        _run(g, 6 * 3600, yes=True)                         # ja-boten går upp till sambandstillfällena
+        a = th.assignment(g.boat)
+        intel = [m for m in _telegrams(g) if "UNDERRÄTTELSE" in m]
+        if not intel:
+            continue
+        with_intel += 1
+        assert all("UTOM RÄCKHÅLL FÖR ER" in m and "UPPGIFT" not in m for m in intel)
+        assert len(a.told_of) == len(set(a.told_of)) and not set(a.told_of) & set(a.given)
+        names = {t.name for t in th.tasks if t.n in a.told_of}
+        assert names & set(g.knowledge.waypoints)
+        assert "anfall" not in g.knowledge.order_tasks or a.given      # en underrättelse är ingen uppgift
+    assert with_intel >= 3, "staben sa sällan något om det som går förbi"
+
+
+def test_a_missed_window_withdraws_a_task_the_boat_can_no_longer_reach():
+    from sim.campaign import Intel
+    g = _game(1)
+    th = g.scenario.theatre
+    _run(g, 30)
+    a = th.assignment(g.boat)
+    t = _convoy_task(g)
+    a.queue = []
+    a.task, a.n, a.told_t, a.given = t, 1, None, [t.n]          # given, inte mottagen
+    a.known = (-200.0, -200.0, 0.0, g.now)                      # staben tror att båten är långt borta
+    a.next_at = g.now
+    th._staff(g.world)
+    assert a.task is None and a.n == 0 and t.n not in a.given
+    assert Intel(t.n) in a.queue and t.n in a.told_of

@@ -8,8 +8,12 @@ Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. 
   började läggs ut så långt fram på sin rutt som det hunnit. Det som lämnat området tas bort när ingen båt
   är nära (`Movement`, `Theatre.tasks`).
 - **Staben** ger varje båt order för sig (`Assignment`, en per båt-id), strax före båtens sambandstillfälle:
-  det närmaste som båten kan nå och inte redan haft, med stabens fel i läget som i krigspatrullen. Finns
-  inget sänds inget. Telegrammen numreras per båt.
+  det båten hinner först fram till efter tillfället (`REACH_KN`, inom `REACH_S`, med målet kvar i området) och
+  inte redan haft, med stabens fel i läget som i krigspatrullen. Staben räknar från sin bild av båtens läge
+  (`Assignment.known`: där den satte båten, sedan det båten rapporterat), aldrig från sanningen; telegrammet
+  säger "om ert läge kl …" när bilden är gammal. Det som går förbi utom räckhåll blir en underrättelse
+  (`Intel`): läget, kursen och farten, en gång per rörelse och båt, utan uppgift. Missar båten tillfället och
+  hinner inte längre fram dras uppgiften tillbaka (och blir en underrättelse). Telegrammen numreras per båt.
 - **Avgörandet** per båt och uppgift läser sanningen som i krigspatrullen (`_judge`); det skrivs i
   `mission["war_tasks"]` med båtens id.
 - **Hemkallelsen** per båt: när båtens torpeder nästan är slut, skrovet skadat eller patrullen
@@ -24,24 +28,31 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from .area import AreaDef, Calendar, Event, Readiness
-from .convoy import ConvoyDef, ConvoyShip, make_convoy, make_escorts
+from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
 from .enemy import DestroyerAI, df_probability, df_sigma
 from .entities import Vessel
 from .geo import bearing_to, distance
 from .radiogram import RadioMessage
 from .reports import Quality
 from .ship import ShipState
-from .theatre import (CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, STEP_S,
-                      TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre)
+from .theatre import (CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
+                      TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
 from .weapons import Torpedo
 
 if TYPE_CHECKING:
     from .world import World
 
 OUT_NM = 5.0                # det som gått så här långt ut ur området är borta
-REACH_S = 4 * 3600          # staben ger en konvoj som går förbi oss inom så här lång tid …
-REACH_CPA_NM = 20.0         # … och så här nära
-FOTO_REACH_NM = 30.0        # ankarplatsen ges en båt inom så här långt
+# vad staben ger (3.8): det båten hinner fram till från stabens bild av vårt läge, efter nästa sambandstillfälle
+REACH_S = 4 * 3600          # framme inom så här lång tid efter tillfället …
+REACH_KN = 8.0              # … i så här många knop (under kavitationen på 60 m) …
+REACH_NM = 4.0              # … så här nära målet (konvojen eller styrkan i området, ankarplatsen)
+FOTO_LEFT_S = 3600          # ankarplatsen: fartygen ligger kvar minst så här länge när båten är framme
+INTEL_LEFT_S = 30 * 60      # en underrättelse om det som är kvar i området minst så här länge
+STAFF_DRIFT_KN = 4.0        # stabens bild av vårt läge blir så här mycket osäkrare (nm per timme sedan rapporten)
+OWN_KNOWN_NM = 5.0          # så osäker: telegrammet räknar läget "om er", annars "om ert läge kl …"
+DESCRIBE = {"anfall": "KONVOJ MED TRUPPTRANSPORTER OCH TANKER UNDER ESKORT",
+            "spaning": "LANDSTIGNINGSSTYRKA UNDER ESKORT", "foto": "FIENTLIGA FARTYG TILL ANKARS"}
 CONVOY_KN = {"anfall": (10.0, 12.0), "spaning": (13.0, 15.0)}
 SHIPS = {                   # (sort, kolumn, rad); skapas nya för varje konvoj (`_ships`)
     "anfall": (("transport", -1, 0), ("tanker", 1, 0), ("transport", 0, 1), ("transport", 0, 2)),
@@ -83,6 +94,13 @@ class Notice:
     text: str
 
 
+@dataclass(frozen=True)
+class Intel:
+    """En underrättelse (3.8): rörelsen `n` (Task.n) går förbi utom räckhåll för båten. Texten skrivs när radion
+    tar emot den, med läget då."""
+    n: int
+
+
 @dataclass
 class Assignment:
     """Stabens order till en båt (sanning: staben här är krigsskådeplatsens, inte `headquarters.py`)."""
@@ -97,6 +115,9 @@ class Assignment:
     recall_queued: bool = False
     recalled: bool = False
     free: bool = False              # uppgiften är avgjord och ordern säger det inte än
+    # stabens bild av båtens läge (x, y, σ nm, tid): där den började, sedan det båten rapporterat
+    known: tuple[float, float, float, int] | None = None
+    told_of: list[int] = field(default_factory=list)   # rörelserna båten fått en underrättelse om (Task.n)
 
 
 @dataclass
@@ -193,35 +214,112 @@ class WorldTheatre(Theatre):
     # ------------------------------------------------------------------ staben
     def assignment(self, boat) -> Assignment:
         a = self.assignments.get(boat.id)
-        if a is None:
-            a = self.assignments[boat.id] = Assignment(boat.id)
+        if a is None:       # staben vet var den satte båten (överlämnandet), sedan bara det båten rapporterar
+            a = self.assignments[boat.id] = Assignment(boat.id, known=(boat.state.x, boat.state.y, 0.0, 0))
         return a
 
+    def _staff_picture(self, world: World, boat, a: Assignment) -> tuple[float, float, float]:
+        """Där staben tror att båten är (x, y, σ nm nu): senaste rapportens läge (bestick och dess σ, som vi
+        sände det), med `STAFF_DRIFT_KN` mer osäkerhet för varje timme sedan. Aldrig sanningen."""
+        for r in reversed(world.mission.get("report_truth", [])):
+            if r.get("boat") == boat.id and "pos" in r:
+                if a.known is None or r["t"] > a.known[3]:
+                    x, y, sig = r["pos"]
+                    a.known = (x, y, sig, r["t"])
+                break
+        x, y, sig, t = a.known if a.known is not None else (boat.state.x, boat.state.y, 0.0, 0)
+        return x, y, sig + STAFF_DRIFT_KN * max(0, world.time - t) / 3600.0
+
+    def _origin(self, world: World, boat, a: Assignment) -> tuple[float, float, str]:
+        """Varifrån telegrammet räknar läget: stabens bild av båten, "OM ER" om den är säker nog, annars med
+        tiden för det läge staben har."""
+        x, y, sig = self._staff_picture(world, boat, a)
+        if sig <= OWN_KNOWN_NM:
+            return x, y, "OM ER"
+        return x, y, f"OM ERT LÄGE KL {self._clock(a.known[3] if a.known else 0)}"
+
+    @staticmethod
+    def _plan(t: Task) -> tuple[float, float, float, float] | None:
+        """Det staben vet om en rörelse (sanning, med stabens fel först i telegrammet): målens mitt, baskurs och
+        fart (konvojens, inte sicksacken). None: inget kvar."""
+        alive = [v for v in t.targets if not v.sunk]
+        if not alive:
+            return None
+        mx = sum(v.state.x for v in alive) / len(alive)
+        my = sum(v.state.y for v in alive) / len(alive)
+        conv = next((s for s in t.spawners if isinstance(s, Convoy)), None)
+        if t.kind == "foto":
+            return mx, my, 0.0, 0.0
+        if conv is not None:
+            return mx, my, conv.base_course, conv.cdef.speed
+        course, speed = t.moving()
+        return mx, my, course, speed
+
+    def _reach(self, world: World, t: Task, origin: tuple[float, float], start: int) -> int | None:
+        """Hur länge efter `start` (sambandstillfället) båten i `origin` kan vara inom `REACH_NM` från målet i
+        `REACH_KN` (sekunder), med målet kvar i området; None: inte inom `REACH_S`. Ankarplatsen: fartygen
+        ligger kvar `FOTO_LEFT_S` när båten är framme."""
+        plan = self._plan(t)
+        if plan is None:
+            return None
+        mx, my, course, speed = plan
+        ox, oy = origin
+        if t.kind == "foto":
+            tau = max(0.0, distance(ox, oy, mx, my) - REACH_NM) / REACH_KN * 3600
+            if tau > REACH_S or start + tau + FOTO_LEFT_S > (t.t_done or 0):
+                return None
+            return int(tau)
+        ux, uy = math.sin(math.radians(course)), math.cos(math.radians(course))
+        lead = speed * (start - world.time) / 3600.0
+        for k in range(REACH_S // 60 + 1):
+            run = lead + speed * k / 60.0
+            tx, ty = mx + run * ux, my + run * uy
+            if self._inside(tx, ty, 0.0) and distance(ox, oy, tx, ty) <= REACH_KN * k / 60.0 + REACH_NM:
+                return k * 60
+        return None
+
+    def _leaving(self, world: World, t: Task, start: int) -> bool:
+        """Rörelsen är ute ur området (eller ankarplatsens fartyg har lättat) inom `INTEL_LEFT_S` efter `start`."""
+        plan = self._plan(t)
+        if plan is None:
+            return True
+        mx, my, course, speed = plan
+        if t.kind == "foto":
+            return start + INTEL_LEFT_S > (t.t_done or 0)
+        run = speed * (start + INTEL_LEFT_S - world.time) / 3600.0
+        return not self._inside(mx + run * math.sin(math.radians(course)),
+                                my + run * math.cos(math.radians(course)), 0.0)
+
+    def _window_after(self, now: int) -> int:
+        """Sambandstillfället som staben väljer inför (då får båten telegrammet och kan gå)."""
+        return next((w for w in self.windows if w >= now), now)
+
     def _choose(self, world: World, boat, a: Assignment) -> Task | None:
-        """Det närmaste båten kan nå och inte redan haft (staben läser läget, med sitt fel i telegrammet)."""
-        o = boat.state
-        best, best_d = None, math.inf
+        """Det båten hinner först fram till ur stabens bild av vårt läge, och inte redan haft (3.8)."""
+        x, y, _ = self._staff_picture(world, boat, a)
+        start = self._window_after(world.time)
+        best, best_tau = None, math.inf
         for t in self.tasks:
-            alive = [v for v in t.targets if not v.sunk]
-            if t.result is not None or t.n in a.given or not alive:
+            if t.result is not None or t.n in a.given:
                 continue
-            mx = sum(v.state.x for v in alive) / len(alive)
-            my = sum(v.state.y for v in alive) / len(alive)
-            d = distance(o.x, o.y, mx, my)
-            if t.kind == "foto":
-                if d > FOTO_REACH_NM or world.time > (t.t_done or 0) - 2 * 3600:
-                    continue
-            else:
-                course, speed = t.moving()
-                ux, uy = math.sin(math.radians(course)), math.cos(math.radians(course))
-                ahead = (o.x - mx) * ux + (o.y - my) * uy          # nm längs konvojens kurs till oss
-                if ahead < 0 or ahead / max(speed, 1.0) * 3600 > REACH_S:
-                    continue
-                if abs((o.x - mx) * uy - (o.y - my) * ux) > REACH_CPA_NM:
-                    continue
-            if d < best_d:
-                best, best_d = t, d
+            tau = self._reach(world, t, (x, y), start)
+            if tau is not None and tau < best_tau:
+                best, best_tau = t, tau
         return best
+
+    def _intel(self, world: World, boat, a: Assignment) -> list[Intel]:
+        """Det som går förbi utom räckhåll för båten och som den inte hört om: underrättelser (3.8)."""
+        x, y, _ = self._staff_picture(world, boat, a)
+        start = self._window_after(world.time)
+        out = []
+        for t in self.tasks:
+            if t.result is not None or t.n in a.given or t.n in a.told_of or t is a.task:
+                continue
+            if self._leaving(world, t, start) or self._reach(world, t, (x, y), start) is not None:
+                continue
+            a.told_of.append(t.n)
+            out.append(Intel(t.n))
+        return out
 
     def _boat_torpedoes(self, world: World) -> None:
         for c in world.contacts:
@@ -292,6 +390,8 @@ class WorldTheatre(Theatre):
         """Uppgiften har inte nått båten: staben drar tillbaka den utan ett ord (numret återanvänds)."""
         if a.task in a.queue:
             a.queue.remove(a.task)
+        if a.task.n in a.given:
+            a.given.remove(a.task.n)
         a.task, a.n = None, a.n - 1
 
     def _staff(self, world: World) -> None:
@@ -310,11 +410,17 @@ class WorldTheatre(Theatre):
                     self._withdraw(a)
                 a.queue.append("recall")
                 continue
-            if a.task is None:
-                if a.next_at is None:
-                    a.next_at = self._next_slot(now)
-                if a.next_at is not None and now >= a.next_at:
-                    a.next_at = None
+            if a.next_at is None:
+                a.next_at = self._next_slot(now)
+            if a.next_at is not None and now >= a.next_at:
+                a.next_at = None
+                if a.task is not None and a.told_t is None:
+                    # tillfället missades: hinner båten inte längre fram dras uppgiften tillbaka (och blir en
+                    # underrättelse nedan), annars sänds den igen med nytt läge
+                    x, y, _ = self._staff_picture(world, boat, a)
+                    if self._reach(world, a.task, (x, y), self._window_after(now)) is None:
+                        self._withdraw(a)
+                if a.task is None:
                     t = self._choose(world, boat, a)
                     if t is not None:
                         a.n += 1
@@ -325,6 +431,7 @@ class WorldTheatre(Theatre):
                     elif a.free:
                         a.free = False
                         a.queue.append(PATROL)
+                a.queue.extend(self._intel(world, boat, a))
 
     # ------------------------------------------------------------------ telegrammen
     def _for(self, world: World, boat) -> tuple[Any, Assignment]:
@@ -337,12 +444,37 @@ class WorldTheatre(Theatre):
                                 f"{self.area_name.upper()}.", {"tasks": ("patrull",)})
         if isinstance(item, Notice):
             return RadioMessage(item.text)
+        if isinstance(item, Intel):
+            return self._intel_message(world, boat, a, item)
         if item == "recall":
             return self._message(world, item, boat)
-        m = self._message(world, item, boat, n=a.n)
+        m = self._message(world, item, boat, n=a.n, origin=self._origin(world, boat, a))
         if m is not None and any(o.task is item for o in self.assignments.values() if o is not a):
             m = RadioMessage(m.text + " EN EGEN UBÅT OPERERAR I OMRÅDET.", m.flags, m.waypoint, m.motion)
         return m
+
+    def _intel_message(self, world: World, boat, a: Assignment, item: Intel) -> RadioMessage | None:
+        """Underrättelsen: var rörelsen är (med stabens fel, som uppgifternas telegram), kurs och fart, och att
+        den är utom räckhåll. Positionen går till plottet (`waypoint`) men ger ingen uppgift."""
+        t = next((x for x in self.tasks if x.n == item.n), None)
+        plan = self._plan(t) if t is not None and t.result is None else None
+        if plan is None:
+            return None
+        mx, my, course, speed = plan
+        rng = random.Random(f"i{t.n}:{world.time}")     # samma telegram vid samma tid
+        sig = SIGMA_NM[t.kind]
+        mx, my = mx + rng.gauss(0, sig), my + rng.gauss(0, sig)
+        ox, oy, words = self._origin(world, boat, a)
+        at = (f"KL {self._clock(world.time)} CIRKA {round(distance(ox, oy, mx, my))} SJÖMIL "
+              f"{_compass(bearing_to(ox, oy, mx, my))} {words}")
+        wp = (t.name, mx, my, sig, world.time)
+        head = f"FRÅN HUVUDSTABEN. UNDERRÄTTELSE. {DESCRIBE[t.kind]} {at}"
+        if t.kind == "foto":
+            return RadioMessage(head + ", BEVAKADE AV EN JAGARE. UTOM RÄCKHÅLL FÖR ER.", {}, wp)
+        c10 = int(round(course / 10.0) * 10) % 360
+        v1 = int(round(speed))
+        return RadioMessage(head + f", KURS CIRKA {c10:03d}, FART {v1} KNOP. UTOM RÄCKHÅLL FÖR ER.", {}, wp,
+                            (float(c10), float(v1)))
 
     def pending(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
@@ -356,7 +488,7 @@ class WorldTheatre(Theatre):
             if m is None:
                 continue
             out.append(m)
-            if isinstance(item, Notice) or item == PATROL:
+            if isinstance(item, (Notice, Intel)) or item == PATROL:
                 pass
             elif item == "recall":
                 a.recalled = True

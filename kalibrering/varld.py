@@ -239,6 +239,7 @@ def run(args):
         "seed": seed, "bot": bot, "out": (g.world.outcome or {}).get("outcome") or "pågår",
         "hours": round((g.now - cap.start) / 3600, 1),
         "tasks": [f"{x['kind'][0]}:{x['result']}" for x in a.done], "given": a.n,
+        "intel": len(getattr(a, "told_of", ())),
         "sunk": len(m.get("war_sunk", [])), "tons": sum(s["tons"] for s in m.get("war_sunk", [])),
         "df": m.get("war_df", 0), "hunts": th._hunter_n, "rises": Counter(w for _, w, _ in th.readiness.log),
         "curve": curve, "patrols": patrols, "max": max(curve, default=0.0),
@@ -283,7 +284,8 @@ def report(rows: list[dict], hours: int) -> None:
         mine = [r for r in rows if r["bot"] == b]
         print(f"\n{KEY} {b}, {len(mine)} frön, {hours} h: "
               + ", ".join(f"{k} {v}" for k, v in Counter(r["out"] for r in mine).items()))
-        print("  uppgifter givna:", sum(r["given"] for r in mine), " avgjorda:",
+        print("  uppgifter givna:", sum(r["given"] for r in mine), " underrättelser:",
+              sum(r.get("intel", 0) for r in mine), " avgjorda:",
               dict(sorted(Counter(x for r in mine for x in r["tasks"]).items())))
         print("  sänkta:", sum(r["sunk"] for r in mine), "(", sum(r["tons"] for r in mine), "ton )  pejlade:",
               sum(r["df"] for r in mine), " jaktgrupper:", sum(r["hunts"] for r in mine),

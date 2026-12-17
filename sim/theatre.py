@@ -216,9 +216,11 @@ class Theatre:
         c = (self.start_clock + t) % 86400
         return f"{c // 3600:02d}.{c % 3600 // 60:02d}"
 
-    def _message(self, world: World, item: Any, boat=None, n: int | None = None) -> RadioMessage | None:
+    def _message(self, world: World, item: Any, boat=None, n: int | None = None,
+                 origin: tuple[float, float, str] | None = None) -> RadioMessage | None:
         """Telegrammet om `item` till båten (krigspatrullen: den enda), uppgiften numrerad `n` (annars
-        uppgiftens eget nummer)."""
+        uppgiftens eget nummer). `origin`: (x, y, orden) som läget räknas från (världen: stabens bild av vårt
+        läge, `campaign.WorldTheatre._origin`); utan den båtens läge, "OM ER"."""
         if item == "recall":
             return RadioMessage(
                 f"FRÅN HUVUDSTABEN. PATRULLEN ÄR SLUT. LÄMNA {self.area_name.upper()} I "
@@ -232,10 +234,13 @@ class Theatre:
         sig = SIGMA_NM[task.kind]
         mx = sum(v.state.x for v in alive) / len(alive) + rng.gauss(0, sig)
         my = sum(v.state.y for v in alive) / len(alive) + rng.gauss(0, sig)
-        o = (boat or self.boat(world)).state
-        dist, where = distance(o.x, o.y, mx, my), _compass(bearing_to(o.x, o.y, mx, my))
+        if origin is None:
+            o = (boat or self.boat(world)).state
+            origin = (o.x, o.y, "OM ER")
+        ox, oy, words = origin
+        dist, where = distance(ox, oy, mx, my), _compass(bearing_to(ox, oy, mx, my))
         head = f"FRÅN HUVUDSTABEN. UPPGIFT {task.n if n is None else n}. "
-        at = f"KL {self._clock(world.time)} CIRKA {round(dist)} SJÖMIL {where} OM ER"
+        at = f"KL {self._clock(world.time)} CIRKA {round(dist)} SJÖMIL {where} {words}"
         wp = (task.name, mx, my, sig, world.time)
         if task.kind == "foto":
             return RadioMessage(

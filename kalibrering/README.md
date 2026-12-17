@@ -124,6 +124,26 @@ passiva boten (djupt, ingen antenn) får inga telegram alls, och frö 2 hör ing
 mellan fröna är stor (ja: vägd 47–481 min; verktyg 11–768 min, där de korta är spel som slutade med att båten
 förlorades). Det är de två måtten 3.8–3.13 ska flytta.
 
+**Målet** (ändrat 2026-12-17 efter utgångsläget): dötiden. För ja- och verktygsboten högst 30 % av speltiden i luckor
+över 30 min och väntan från ett slumpvis ögonblick (vägd median) högst 20–30 min. Den passiva boten (djupt, ingen
+antenn) redovisas men är inget mål. Medianen av luckorna är inget mål längre (den låg under 20 min redan från början).
+
+**3.8, staben ger bara det du hinner (2026-12-18, `varld.py 24`, frön 1–8, 24 h), före ⇒ efter:**
+
+| bot | luckor > 30 min | vägd median | lucka median / p90 | per dygn: kontakter / telegram / förslag | uppgifter givna (underrättelser) | utfall |
+|---|---|---|---|---|---|---|
+| passiv | 92 ⇒ 92 % | 669 ⇒ 669 min | 17 / 134 ⇒ 17 / 134 min | 8 / 0 / 14 ⇒ 8 / 0 / 14 | 1 ⇒ 2 (97, inga mottagna) | pågår 8 ⇒ 8 |
+| ja | 74 ⇒ 73 % | 83 ⇒ 70 min | 7 / 58 ⇒ 8 / 61 min | 19 / 4 / 57 ⇒ 22 / 7 / 53 | 24 ⇒ 21 (71) | pågår 8 ⇒ 7, förlorad 0 ⇒ 1 |
+| verktyg | 68 ⇒ 75 % | 76 ⇒ 119 min | 6 / 45 ⇒ 6 / 44 min | 22 / 6 / 71 ⇒ 21 / 5 / 55 | 24 ⇒ 18 (77) | förlorad 3 ⇒ 2, sänkta 1 ⇒ 0 |
+
+Telegrammen med ja-boten blev nästan dubbelt så många (underrättelserna), men de kommer vid sambandstillfällena
+tillsammans med det andra där och flyttar dötiden lite. Verktygsboten går inte upp till tillfällena medan den anfaller
+(frö 2: 7 av 8 tillfällen de första 12 timmarna missade), så underrättelserna står i kön; att den blev sämre är spridningen mellan spelen
+(en sänkning och en jakt mindre ger färre förslag, och ett förlorat spel blir ett längre). Uppgifterna missas som förut
+(ja 13 a och 5 f missade), för att botarna inte kan föra ett anfall. Staben räknar från sin bild av vårt läge, och
+botarna sänder ingen rapport: deras telegram säger "om ert läge kl 06.30" hela dygnet. Målet är långt borta; 3.9–3.13
+ska bära det.
+
 **Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
 (en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
 väggsekunden; sjökortet, sonarn och djupprofilen som nummer och tillägg). 10 min uppvärmning, sedan 2 h speltid

@@ -60,7 +60,8 @@ class SendingMixin:
         from ..sonar_room import SonarRoom
         w, own = self.world, self.own.state
         x, y, _ = r.position
-        out = {"t": self.now, "own_err_nm": distance(x, y, own.x, own.y), "contacts": []}
+        out = {"t": self.now, "own_err_nm": distance(x, y, own.x, own.y), "contacts": [],
+               "boat": self.own.id, "pos": [x, y, r.position[2]]}      # det staben fick veta om vårt läge
         sensor = next((st.sensor for st in self.game.stations if isinstance(st, SonarRoom)), None)
         for c in r.contacts:
             v = next((v for v in w.contacts if sensor is not None
