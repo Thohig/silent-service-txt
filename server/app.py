@@ -20,6 +20,7 @@ from collections import deque
 from http import HTTPStatus
 
 from websockets.asyncio.server import ServerConnection, serve as ws_serve
+from websockets.extensions.permessage_deflate import ServerPerMessageDeflateFactory
 from websockets.exceptions import ConnectionClosed
 
 from sim.net import FRAME_S, VIEW_GAP_S, Seat
@@ -153,6 +154,13 @@ class Server:
                         asyncio.ensure_future(ws.close())
 
 
+# Komprimeringen med hela fönstret (15 bitar, 32 kB). websockets standard är 12 bitar och memLevel 5, för att spara
+# minne med många anslutningar; men en sändning är ofta större än 4 kB, så den förra gick inte att återanvända, och
+# på servern blev trafiken ~9 gånger större (2,4 i stället för 0,3 kB/s per spelare i tid 1; docs/SERVER.md § 6).
+# Kostnaden är ~300 kB per anslutning, högst ~20 MB med 60 anslutningar.
+DEFLATE = ServerPerMessageDeflateFactory(server_max_window_bits=15, compress_settings={"memLevel": 8})
+
+
 async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | None = ORIGINS,
               prefix: str = PREFIX, ready=None, server: Server | None = None) -> None:
     """Kör servern tills processen avbryts. origins None: alla (bara för utveckling på den egna datorn).
@@ -160,7 +168,7 @@ async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | No
     srv = server or Server(prefix=prefix)
     async with ws_serve(srv.handler, host, port, origins=origins, process_request=srv.process_request,
                         max_size=MAX_MESSAGE, ping_interval=20, ping_timeout=20,
-                        compression="deflate") as ws_server:        # Clydes första sjökort 4,6 MB ⇒ ~210 kB
+                        compression=None, extensions=[DEFLATE]) as ws_server:   # Clydes första sjökort 4,6 MB ⇒ ~210 kB
         if ready is not None:
             ready(next(iter(ws_server.sockets)).getsockname()[1])
         clock = asyncio.ensure_future(srv.clock())

@@ -150,6 +150,25 @@ Processen börjar på ~40 MB, och varje rum lägger till 1–3 MB. Med lobbyns t
 uppskattad med deflate per anslutning. Okomprimerat är det 9 kB/s i tid 1 och 36 kB/s i tid 10, och första
 sjökortet kommer utöver det. Gränserna i lobbyn (`MAX_ROOMS` 20, 3 anslutningar per adress) behöver inte ändras.
 
+*Mätt på servern 2026-12-17* (Hetzner CX23, ett rum med två botar från Macen, 5 min per körning,
+`server_matning.py 1 <tid> 300 --mot wss://<namn>/k114 --stats "ssh … systemctl show k114 …"`; inga andra rum):
+
+| tid | tjänstens minne | processor | ms per båt och spelsekund | ut från tjänsten per spelare | ping (median, p95) | besättningens svar |
+|---|---|---|---|---|---|---|
+| 1 | 35–37 MB | 0,9 % | 4,8 | 2,4 kB/s, ~8,7 MB/h | 27 ms, 32 ms | ~3 s |
+| 10 | 36–41 MB | 3,5 % | 1,8 | 13,4 kB/s, ~48 MB/h | 27 ms, 32 ms | ~0,26 s |
+
+- **Processorn och minnet** stämmer med Macen (per båt och spelsekund ungefär det dubbla i tid 1, som väntat;
+  i tid 1 är det mest fast kostnad per sekund). 20 rum i tid 10 blir ~35–50 % av en kärna, inom `CPUQuota=100%`.
+- **Trafiken var ~9 gånger uppskattningen.** websockets komprimerar som standard med ett fönster på 12 bitar
+  (4 kB) och memLevel 5; en sändning är ofta större än 4 kB, så den förra gick inte att återanvända. Med samma
+  inställning räknade skriptet lokalt 2,3 kB/s (`kB_s_per_spelare_deflate_12`), med hela fönstret 0,3. Därför har
+  servern nu hela fönstret (`server/app.py`, `DEFLATE`, ~300 kB per anslutning), och `tests/test_server.py` vaktar
+  det. Mätas om på servern när det är utlagt. Siffran gäller trafiken till Caddy över 127.0.0.1; TLS lägger till lite.
+- **Fördröjningen:** pingen fram och tillbaka från Sverige är ~27 ms. Besättningens svar ("Jest …") kommer
+  genom rapportkön några spelsekunder efter ordern, med flit; det är spelets takt, inte nätets.
+- 15 TB i månaden räcker även med den gamla siffran till tusentals spelartimmar i tid 10; trafikvakten behöver inte ändras.
+
 ## 7. Ordning
 
 Varje steg committas för sig; inget av dem ändrar spelet för den som spelar ensam (fingeravtrycket).

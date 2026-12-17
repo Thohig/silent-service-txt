@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Mätningen på servern, och komprimeringen med hela fönstret
+
+- `kalibrering/server_matning.py --mot wss://… --stats "…"` mäter mot den riktiga servern: tjänstens minne,
+  processor och utgående trafik ur systemd, websocketens ping och tiden till svar. Högst ett rum (lobbyns
+  gränser per adress); skriptet säger ifrån om andra har rum, och hänger inte när servern säger nej.
+- Hetzner, ett rum: 35–41 MB, 0,9 % (tid 1) och 3,5 % (tid 10) av en kärna, ping ~27 ms. Men trafiken var
+  ~9 gånger uppskattningen: 2,4 kB/s per spelare i tid 1 och 13 kB/s i tid 10. Orsaken var websockets
+  standardfönster för komprimeringen, 12 bitar. Servern komprimerar nu med hela fönstret (15 bitar), som
+  lokalt ger 0,3 kB/s i tid 1. Siffrorna i `docs/SERVER.md` § 6; mätas om när det är utlagt.
+
 ## 2026-12-17 – M1.10: K-114 på servern
 
 - Flerspelets server går på den gemensamma servern bakom `/k114`. Flerspelssidan på GitHub Pages har serverns

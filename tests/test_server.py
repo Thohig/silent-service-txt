@@ -239,8 +239,10 @@ def test_every_message_is_compressed(server, stack):
     """Sjökortet går hel första gången; komprimerad är den en tjugondel (Clyde 4,6 MB ⇒ ~210 kB)."""
     addr, _ = server
     a, _ = _open(stack, addr, {"op": "create", "room": "duell-ovning"})
-    names = [type(e).__name__ for e in a._ch.ws.protocol.extensions]
-    assert names == ["PerMessageDeflate"]
+    exts = a._ch.ws.protocol.extensions
+    assert [type(e).__name__ for e in exts] == ["PerMessageDeflate"]
+    # hela fönstret: med 12 bitar (websockets standard) blev trafiken på servern ~9 gånger större
+    assert exts[0].remote_max_window_bits == 15
 
 
 @pytest.mark.slow
