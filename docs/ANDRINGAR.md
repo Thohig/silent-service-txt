@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.6: Lasten per område
+
+- `kalibrering/varld_last.py`: 1, 2, 4 och 8 båtar (ja-boten) i världspatrullen i samma värld, i tid 1 och tid 10, med
+  vyerna byggda och packade som servern gör för en spelare. Mäter processor per båt och spelsekund (havet och vyerna
+  var för sig), minne och sparfil. Tabellen i `kalibrering/README.md` och i rapporten till kontrollpunkt B
+  (`docs/PLAN_VARLDEN_D3.md`).
+- Vad det visade: havet tar 0,3–0,6 ms per båt och spelsekund, vyerna resten; 8 båtar i tid 10 är ~¼ kärna och 118 MB
+  efter 2 h men ~½ kärna och 270 MB efter 6 h, för att djupprofilen bär hela patrullens djuplogg och sjökortets tabell
+  växer. Att gallra dem är en sak före M5.
+- Världspatrullen har namn för 8 båtar (`varld.NAMES`), och ett test att 8 båtar börjar fria från fienden.
+
 ## 2026-12-17 – M3.5: Den långa patrullen sparad, botarna och kontrollpunkt B
 
 - **Spara och fortsätta:** en världspatrull sparad efter sex timmar och inläst går vidare med samma rapporter, vyer och

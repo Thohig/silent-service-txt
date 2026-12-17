@@ -76,7 +76,7 @@ def _clear_start(own: OwnShip, world: World, rng: random.Random, others: list[Ow
         st.x, st.y = rng.uniform(m, world.size_nm - m), rng.uniform(m, world.size_nm - m)
 
 
-NAMES = ("K-114", "K-119", "K-121", "K-133")
+NAMES = ("K-114", "K-119", "K-121", "K-133", "K-115", "K-42", "K-50", "K-52")
 BOAT_APART_NM = 15.0                # flera båtar: så långt isär vid start (om det går)
 
 

@@ -198,6 +198,21 @@ def _run_all(games: list[Game], seconds: int) -> None:
                 g.tick()
 
 
+@pytest.mark.slow
+def test_eight_boats_start_in_one_area_with_names_of_their_own():
+    """Lastmätningen (M3.6) kör upp till 8 båtar: alla får namn, ingen börjar nära fienden."""
+    from sim.geo import distance
+    games = _room(1, boats=8)
+    assert len({g.scenario.boat_name for g in games}) == 8
+    w = games[0].world
+    for g in games:
+        b = g.boat.state
+        enemy = min((distance(b.x, b.y, v.state.x, v.state.y) for v in w.enemy_ships), default=99)
+        assert enemy >= 10
+    _run_all(games, 600)
+    assert all(not g.over for g in games)
+
+
 def test_two_boats_in_one_area_get_their_own_orders():
     games = _room(1)
     a, b = games

@@ -206,6 +206,7 @@ snabbaste sättet att få veta om världen är roligare än scenarierna.
 | 3.3 | *(byggt, `area.Readiness`)* Beredskapen per område: stiger när vi syns, sjunker med tiden och styr patrullerna och jaktgrupperna |
 | 3.4 | *(byggt, `campaign.Assignment`, `goals.PatrolGoal`)* Stabens order per båt ur läget (`order_tasks`), och målen per båt och order |
 | 3.5 | *(byggt, `kalibrering/varld.py`, `tests/test_state.py`)* Spara och fortsätta: en lång patrull som går att avbryta. Botarna och riktmärkena: hur fort beredskapen stiger med ja-boten |
+| 3.6 | *(byggt, `kalibrering/varld_last.py`)* Lasten per område: 1, 2, 4 och 8 båtar (botar) i samma område, i tid 1 och tid 10; minne och processor per båt och spelsekund, som `server_matning.py` för rummen. Siffrorna i rapporten till kontrollpunkt B, för målet för hur många båtar ett område och servern ska klara |
 
 **Rapporten till kontrollpunkt B (2026-12-17).** Byggt: scenariot `karibien` ("Världspatrullen norr om Kuba",
 krigsavdelningen i menyn), två dygns patrull i ett område på 60 × 60 nm där konvojer, styrkor och en ankarplats går
@@ -227,9 +228,36 @@ efter en kalender ur fröet, staben väljer per båt vid sambandstillfällena, o
   pingar, flyg och patruller efter en sändning eller en sänkning, och lugnare igen efter några timmar). Sparad efter
   6 h fortsätter den lika (`varld.py spara`; testat i `tests/test_state.py` efter 6 h och med två båtar).
 - **Det som talar emot:** långa tomma stunder (tidskomprimeringen bär dem), uppgifter som går förbi utom räckhåll,
-  och sparfilen på ~2,6 MB efter 6 h (båtens kunskap gallras inte efter TMA-fönstret; en sak för M5).
+  och sparfilen på ~2,6 MB efter 6 h (båtens kunskap gallras inte efter TMA-fönstret; en sak för M5), och lasten som växer med patrullen (3.6).
 - **Inte gjort:** ingen rad "Fortsätt" i menyn (det kräver `ui/app.py`); flera båtar finns bara i testerna (inte ett
   rum på servern); inga AI-ubåtar (B-36) i världen.
+
+**Lasten per område (3.6)**, för målet för hur många båtar ett område och servern ska klara. `kalibrering/varld_last.py`,
+1–8 båtar med ja-boten i samma värld, vyerna byggda och packade som servern gör; 2 h speltid, de två sista 6 h:
+
+| båtar | tid | ms per båt och spelsekund (varav vyerna) | andel av en kärna | minne (topp) | sparfil |
+|---|---|---|---|---|---|
+| 1 | 1 | 4,4 (4,0) | 0,4 % | 68 MB | 0,8 MB |
+| 2 | 1 | 5,4 (4,7) | 1,1 % | 90 MB | 2,0 MB |
+| 4 | 1 | 5,6 (5,1) | 2,2 % | 111 MB | 3,3 MB |
+| 8 | 1 | 6,9 (6,3) | 5,5 % | 165 MB | 6,9 MB |
+| 1 | 10 | 1,9 (1,6) | 1,9 % | 61 MB | 0,8 MB |
+| 2 | 10 | 2,4 (1,8) | 4,9 % | 73 MB | 2,0 MB |
+| 4 | 10 | 2,4 (2,0) | 9,4 % | 85 MB | 3,3 MB |
+| 8 | 10 | 2,9 (2,4) | 23 % | 118 MB | 6,9 MB |
+| 1 | 10, 6 h | 4,4 (3,6) | 4,4 % | 71 MB | 1,5 MB |
+| 8 | 10, 6 h | 6,8 (6,0) | 54 % | 269 MB | 13,9 MB |
+
+- **Havet är billigt, vyerna är kostnaden.** Simuleringen tar 0,3–0,6 ms per båt och spelsekund oavsett antal båtar;
+  80–90 % av tiden är vyerna åt spelarna. Ett område med 8 båtar i tid 10 är ~¼ kärna efter två timmar.
+- **Men lasten växer med patrullen**, och det avgör målet mer än antalet båtar: efter 6 h är 8 båtar i tid 10 ~½ kärna
+  och 270 MB. Det är djupprofilen (navigatörens djuplogg för hela patrullen följer med i varje vy, 7 ⇒ 23 ms per
+  bygge från 1 h till 6 h) och sjökortets tabell hos servern (3 800 ⇒ 12 000 delar). Räknat rakt fram blir en
+  48-timmarspatrull flera kärnor och GB; med loggen gallrad till det vyn visar bör den ligga kvar nära 2 h-raderna.
+  Det är en rättelse före M5 (djuploggen och tabellen), inte en gräns i havet.
+- **Med det rättat** är ett rimligt mål ~8 båtar per område i tid 10 på en kärna, med marginal, och servern
+  (`docs/SERVER.md`, 256 MB och 100 % i tjänsten) ett område med 8 båtar eller några färre; 20 rum med duell-ovning
+  ryms redan (§ 6). Rummens trafik per spelare (`server_matning.py`) mäts inte här.
 
 **Kontrollpunkt B:** är en världspatrull roligare än scenarierna? Om inte stannar världen här, och klienten
 (M1, sedan M4 och M6) gäller ändå scenarierna och flerspelet. Inget i M0–M3 blir bortkastat.

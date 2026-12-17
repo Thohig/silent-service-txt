@@ -51,6 +51,7 @@ uv run python kalibrering/sok.py lyssna --larm
 | `konvoj_mot.py` | konvoj-mot | passiv, ja, bort |
 | `krig.py` | krig, krig-kort (första argumentet), botar, antal frön; `KRIG_VERBOSE=N` skriver de sista N rapporterna | passiv, ja, verktyg (ja på alla förslag, periskop var 4:e min, `anfall`, salva mot klassad transport/tanker ≤ 3 nm med god lösning, sedan djupt bort en kvart) |
 | `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, antal frön; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna |
+| `varld_last.py` | världspatrullen: lasten (processor, minne, sparfil) med 1–8 båtar i tid 1 och 10 |
 | `arktis.py` | arktis | ja |
 | `arktis_kort.py` | arktis-kort | passiv, ja |
 | `tma_kvalitet.py` | flera | ja; plottets lösningar mot sanningen per kvalitet |
@@ -93,6 +94,30 @@ för alla botar); krig-kort verktyg 1 sänkt av 8. Botarna kan inte anfalla en k
 världen mot scenarierna: det gör bara en människa. Sparad efter 6 h (`varld.py spara`, frö 3, verktyg): 2,6 MB JSON,
 samma 500 rapporter de följande 6 h; mest båtens kunskap (bäringarna i plottets spår 0,9 MB, djupprofilens och
 vattenfallets märken 1 MB), som inte gallras efter TMA-fönstret.
+
+**Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
+(en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
+väggsekunden). 10 min uppvärmning, sedan 2 h speltid (frö 1); de två sista raderna 6 h (frö 2). Andel av en kärna i
+den tiden (Apple M-serie; servern är långsammare per kärna).
+
+| båtar | tid | ms per båt och spelsekund (varav vyerna) | andel av en kärna | minne (topp) | sparfil |
+|---|---|---|---|---|---|
+| 1 | 1 | 4,4 (4,0) | 0,4 % | 68 MB | 0,8 MB |
+| 2 | 1 | 5,4 (4,7) | 1,1 % | 90 MB | 2,0 MB |
+| 4 | 1 | 5,6 (5,1) | 2,2 % | 111 MB | 3,3 MB |
+| 8 | 1 | 6,9 (6,3) | 5,5 % | 165 MB | 6,9 MB |
+| 1 | 10 | 1,9 (1,6) | 1,9 % | 61 MB | 0,8 MB |
+| 2 | 10 | 2,4 (1,8) | 4,9 % | 73 MB | 2,0 MB |
+| 4 | 10 | 2,4 (2,0) | 9,4 % | 85 MB | 3,3 MB |
+| 8 | 10 | 2,9 (2,4) | 23 % | 118 MB | 6,9 MB |
+| 1 | 10, 6 h | 4,4 (3,6) | 4,4 % | 71 MB | 1,5 MB |
+| 8 | 10, 6 h | 6,8 (6,0) | 54 % | 269 MB | 13,9 MB |
+
+Simuleringen är billig och nästan oberoende av antalet båtar (0,3–0,6 ms per båt och spelsekund); vyerna är resten.
+Det som växer med patrullen är vyerna, inte havet: djupprofilen bär navigatörens djuplogg för hela patrullen
+(`depth_log`, var 10:e s, och kortdjupet; 7 ms efter 1 h, 23 ms efter 6 h per bygge) och sjökortets tabell hos
+servern (3 800 ⇒ 12 000 delar). Minnet per båt utöver den första: 8 MB i tid 10 efter 2 h, 28 MB efter 6 h. Rummen
+(`server_matning.py`, duell-ovning): 0,4–1,6 ms och 1–3 MB per båt.
 
 **Övningsduellen (2026-12-17, rummet `duell-ovning`, två båtar):** `duell_ovning.py` med två botar (ja till
 förslagen, `eld` på en lösning minst god eller osäker inom 1,5 nm), frön 1–8: 1 vunnen av K-114, 1 av K-119, 6
