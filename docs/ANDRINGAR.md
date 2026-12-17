@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.10–4.13: granskningens rättelser
+
+- Sjön, glittret, regnet och vågtoppen stod still mellan sändningarna: `Spel` byter status i samma objekt, så vyn
+  märkte aldrig en ny sändning och räknade tiden 2 s före. Nu jämförs sändningens speltid (`Utsikt.mottagenTid`).
+- Mellanslaget (vrid förut) och ↓ (periskop ned) tar över en väntande vridning (`slappVrid`): den skickas inte efter,
+  och nästa ←/→ räknar från okularet i stället för det gamla målet.
+- En nedhållen tangent i okularet (↑, ↓, mellanslag, +/=/−) ger en order, inte en per repetition: orderraden ger
+  vyn `KeyboardEvent.repeat` (`Vy.tangent(key, upprepad)`); ←/→ slås ihop som förut, bryggans blick upprepas.
+- Det mulna lagret har en egen klass (`ut-molntacke`): stilmallens opacitet för `.ut-moln` tog över attributet, så
+  himlen täcktes till 85 % och månen och solen försvann. I rött ljus är en gammal bild blek men inte grå.
+- Ett test per fel (`utsikt.test.ts`, `vyer.test.ts`): samma spel med ny status, mellanslaget mot en väntande
+  vridning, repetitionerna, moln, regn och dimma ritade och månen tonad, ingen regel i stilmallen över en opacitet
+  som ritningen sätter, och filtret i rött ljus.
+
 ## 2026-12-17 – M4.10–4.13: utsikten i klienten
 
 - Flerspelsklientens vy Utsikten (`utsikt`, `brygga`, `periskopbild` …; sist i Tab-ordningen, som i terminalen) är

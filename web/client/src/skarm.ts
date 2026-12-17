@@ -41,7 +41,7 @@ export class Spelskarm {
     this.orderrad.bladdra = (r) => this.logg.bladdra(r);
     this.orderrad.nasta = () => this.nasta();
     this.orderrad.esc = () => this.vy !== null && (this.oppna(null), true);
-    this.orderrad.vytangent = (k) => this.vy?.tangent(k) ?? false;
+    this.orderrad.vytangent = (k, upprepad) => this.vy?.tangent(k, upprepad) ?? false;
     this.mitt.append(this.oversikt.el, this.djup.el);
     // orderraden har alltid fokus (ui/viewbase.py): ett klick i en vy ger det tillbaka, utom när kaptenen
     // markerar text att kopiera eller klickar på en knapp eller länk

@@ -48,7 +48,7 @@ export class Orderrad {
   /** Esc med tom rad: stäng vyn; true om något stängdes. */
   esc: () => boolean = () => false;
   /** En tangent med tom rad till den öppna vyn (EMPTY_KEYS); true om vyn tog den. */
-  vytangent: (key: string) => boolean = () => false;
+  vytangent: (key: string, upprepad: boolean) => boolean = () => false;
 
   constructor(private skicka: (text: string) => void) {
     this.input.maxLength = MAX_ORDER;
@@ -92,7 +92,7 @@ export class Orderrad {
       e.preventDefault();
       if (this.input.value) this.input.value = "";
       else this.esc();
-    } else if (!this.input.value && !e.altKey && !e.ctrlKey && !e.metaKey && this.vytangent(e.key)) {
+    } else if (!this.input.value && !e.altKey && !e.ctrlKey && !e.metaKey && this.vytangent(e.key, e.repeat)) {
       e.preventDefault();                       // vyns tangent, före historiken
     } else if (e.key === "PageUp" || e.key === "PageDown") {
       e.preventDefault();

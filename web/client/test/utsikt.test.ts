@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PeriscopePicture, SightedObject, StatusSnapshot } from "../src/kontrakt";
 import { sattFarger } from "../src/tema";
 import { decode, type Json } from "../src/wire";
+import type { Spel } from "../src/spel";
 import { hojder, siluett } from "../src/vyer/siluett";
 import {
   avstandTag, bogText, dataRad, fasText, fokus, iOkularet, INGET_SVEP, krona, nyckel, ordnade, radText, standardIndex, utanBild,
@@ -42,6 +43,21 @@ function visa(namn: string, klocka = new Klocka(), hand: string[] = []) {
   return { u, hand, klocka, b };
 }
 const tryck = (u: Utsikt, ...keys: string[]) => keys.map((k) => u.tangent(k));
+
+/** Stilmallens regler (som ubat.test.ts), för det som bara märks i webbläsaren. */
+function medStil<T>(f: (regler: CSSStyleRule[]) => T): T {
+  const s = document.createElement("style");
+  s.textContent = readFileSync(join(process.cwd(), "src/stil.css"), "utf8");
+  document.head.append(s);
+  try {
+    return f([...document.styleSheets].flatMap((ark) => [...ark.cssRules]).filter((r): r is CSSStyleRule => "selectorText" in r));
+  } finally { s.remove(); }
+}
+const svgGrupp = (delar: SVGElement[]) => {
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  g.append(...delar);
+  return g;
+};
 
 afterEach(() => { sattFarger(document.body, "ljusa"); vi.useRealTimers(); });
 
@@ -288,5 +304,120 @@ describe("tangenterna", () => {
       const kanda = new Set(pic(n).objects.map((o: SightedObject) => nyckel(o)));
       for (const k of nycklar) expect(kanda.has(k!), `${n} ${k}`).toBe(true);
     }
+  });
+});
+
+describe("granskningens rättelser", () => {
+  it("det som rör sig går med klockan också när Spel byter status på plats i samma objekt", () => {
+    const b = bild("konvoj-300");
+    const klocka = new Klocka();
+    const u = new Utsikt(() => true, klocka.nu);
+    const spel = { vyer: { status: b.st, pictures: b.pics } } as unknown as Spel;
+    u.visa(spel);
+    expect(u.tid()).toBe(b.st.sim_time);
+    klocka.t += 0.5;
+    expect(u.tid()).toBe(b.st.sim_time + 0.5);
+    spel.vyer.status = { ...b.st, sim_time: b.st.sim_time + 50 };       // som spel.ts: samma Spel, ny status
+    klocka.t = 150;
+    u.visa(spel);
+    expect(u.tid()).toBe(b.st.sim_time + 50);
+    klocka.t += 0.5;
+    expect(u.tid()).toBe(b.st.sim_time + 50.5);
+  });
+
+  it("mellanslaget och ↓ tar över en väntande vridning, och nästa ← → räknar från okularet", () => {
+    vi.useFakeTimers();
+    const { u, hand, klocka, b } = visa("konvoj-300");                  // okularet på 009, kursen 000
+    tryck(u, "ArrowRight", "ArrowRight", " ");
+    expect(hand).toEqual(["vrid periskop 015", "vrid periskop 000"]);
+    klocka.t += 1;
+    vi.advanceTimersByTime(1000);
+    expect(hand).toEqual(["vrid periskop 015", "vrid periskop 000"]);   // 020 skickades inte efter mellanslaget
+    u.visa({ vyer: { status: { ...b.st, periscope_train: 0, sim_time: b.st.sim_time + 1 }, pictures: b.pics } } as never);
+    tryck(u, "ArrowRight");
+    expect(hand.at(-1)).toBe("vrid periskop 005");
+    tryck(u, "ArrowRight", "ArrowDown");
+    klocka.t += 1;
+    vi.advanceTimersByTime(1000);
+    expect(hand.slice(3)).toEqual(["periskop ned"]);
+  });
+
+  it("en nedhållen tangent ger en order, inte en per repetition; ←/→ slås ihop som förut", () => {
+    vi.useFakeTimers();
+    const { u, hand } = visa("konvoj-300");
+    expect(u.tangent("+")).toBe(true);
+    for (let i = 0; i < 20; i++) for (const k of ["+", "=", "-", " ", "ArrowDown", "ArrowUp"]) expect(u.tangent(k, true), k).toBe(true);
+    expect(hand).toEqual(["förstoring hög"]);
+    u.tangent("ArrowRight", true);
+    expect(hand.at(-1)).toBe("vrid periskop 015");
+    const nere = visa("konvoj-180");
+    nere.u.tangent("ArrowUp");
+    nere.u.tangent("ArrowUp", true);
+    expect(nere.hand).toEqual(["periskop upp"]);
+    const brygga = visa("ovning-300");                                    // bryggans tangenter är vyns egna: upprepas
+    for (let i = 0; i < 3; i++) brygga.u.tangent("ArrowRight", true);
+    expect(brygga.u.blickRel).toBe(45);
+  });
+
+  it("molnen, regnet och dimman ritas; månen tonas efter täcket", () => {
+    const p = pic("jagad-180");
+    const rita = (q: PeriscopePicture) => svgGrupp(ritaOkular(800, 400,
+      { pic: q, mitt: q.own_course, fov: 32, valt: null, gammalBild: false, t: 0, periskop: true, etiketter: false }));
+    const mane: PeriscopePicture["moon"] = [12, p.own_course, 0.6, true];
+    const klar = rita({ ...p, moon: mane, cloud: 0, weather: null });
+    expect(klar.querySelector(".ut-moln, .ut-molntacke, .ut-regn, .ut-dimma")).toBeNull();
+    expect(klar.querySelector(".ut-mane")!.getAttribute("opacity")).toBe("1");
+    const mulet = rita({ ...p, moon: mane, cloud: 0.8, weather: "rain" });
+    expect(mulet.querySelector("path.ut-moln.natt")).not.toBeNull();
+    const tacke = mulet.querySelector(".ut-molntacke.natt")!;
+    expect(Number(tacke.getAttribute("opacity"))).toBeCloseTo(0.3, 1);
+    expect(Number(mulet.querySelector(".ut-mane")!.getAttribute("opacity"))).toBeCloseTo(0.3, 1);
+    const delar = [...mulet.querySelectorAll("*")];
+    expect(delar.indexOf(tacke)).toBeGreaterThan(delar.indexOf(mulet.querySelector(".ut-mane")!));   // månen bakom täcket
+    expect(mulet.querySelector(".ut-regn")).not.toBeNull();
+    expect(mulet.querySelector(".ut-dimma")).toBeNull();
+    const dimma = rita({ ...pic("konvoj-300"), cloud: 0.4, weather: "fog" });
+    expect(dimma.querySelector(".ut-dimma.fas-dag")).not.toBeNull();
+    expect(dimma.querySelector("path.ut-moln:not(.natt)")).not.toBeNull();
+    expect(dimma.querySelector(".ut-molntacke, .ut-regn")).toBeNull();   // täcket först vid 0,6
+  });
+
+  it("ingen regel i stilmallen tar över en opacitet som ritningen sätter som attribut", () => {
+    const bilder = [...B.keys()].map((n) => pic(n));
+    const p = pic("jagad-180");
+    bilder.push({ ...p, moon: [12, p.own_course, 0.6, true], cloud: 0.8, weather: "rain" },
+      { ...pic("konvoj-300"), cloud: 0.9, weather: "fog" });
+    medStil((regler) => {
+      const med = regler.filter((r) => /(^|;)\s*opacity/.test(r.style.cssText));
+      expect(med.some((r) => r.selectorText.includes("ut-moln"))).toBe(true);
+      let provade = 0;
+      for (const q of bilder) {
+        const g = svgGrupp(ritaOkular(800, 400, { pic: q, mitt: q.own_course, fov: 32, valt: null, gammalBild: false, t: 0, periskop: true, etiketter: false }));
+        for (const e of g.querySelectorAll("[opacity]")) {
+          provade++;
+          for (const r of med) expect(e.matches(r.selectorText), `${e.getAttribute("class")}: ${r.selectorText}`).toBe(false);
+        }
+      }
+      expect(provade).toBeGreaterThan(0);
+    });
+  });
+
+  it("i rött ljus är en gammal bild blek men inte grå", () => {
+    const { u } = visa("konvoj-420");
+    document.body.append(u.el);
+    try {
+      const scen = u.bild.querySelector(".ut-scen.gammal-bild")!;
+      // happy-dom matchar inte "body.rott .a.b" på SVG: rött ljus prövas som body.rott och resten var för sig
+      const traffar = (sel: string) => sel.startsWith("body.rott ")
+        ? document.body.classList.contains("rott") && scen.matches(sel.slice("body.rott ".length)) : scen.matches(sel);
+      const filter = (regler: CSSStyleRule[]) =>
+        regler.filter((r) => /(^|;)\s*filter/.test(r.style.cssText) && traffar(r.selectorText)).at(-1)?.style.getPropertyValue("filter");
+      medStil((regler) => {
+        expect(filter(regler)).toMatch(/grayscale/);
+        document.body.classList.add("rott");
+        expect(filter(regler)).toBe("none");
+        expect(regler.some((r) => r.selectorText === ".ut-scen.gammal-bild" && r.style.getPropertyValue("opacity") !== "")).toBe(true);
+      });
+    } finally { document.body.classList.remove("rott"); u.el.remove(); }
   });
 });

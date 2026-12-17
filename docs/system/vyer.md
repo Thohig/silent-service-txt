@@ -185,6 +185,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   gäss från 5, glittret, horisonten som gungar på bryggan och vågtoppen som sköljer över periskopet; dis vid horisonten
   efter sikten, dimma och regn efter `weather`. Osäkerheten syns: oskärpa efter avståndets och vinkelns kvalitet och
   avståndet mot sikten, dis (opacitet) mot siktens gräns, bleka föremål från ett tidigare svep, en gammal bild
-  (≥ 60 s) grå, och utanför en kort titt nedtonat. Rubriken, dataraden (kvaliteten i ord i sin färg), valet och
+  (≥ 60 s) grå (i rött ljus bara blek), och utanför en kort titt nedtonat. Rubriken, dataraden (kvaliteten i ord i sin färg), valet och
   terminalens ord är desamma (prövade mot Python i `utsikt.json`). Periskopets tangenter är kaptenens hand (order utan
-  rad i loggen, vridningen ihopslagen till högst 4/s); blicken, kikaren och valet är vyns egna.
+  rad i loggen, vridningen ihopslagen till högst 4/s, en nedhållen tangent en order; mellanslaget och ↓ tar över en
+  väntande vridning); blicken, kikaren och valet är vyns egna.

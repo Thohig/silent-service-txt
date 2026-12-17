@@ -151,7 +151,11 @@ function moln(ram: Ram, pic: PeriscopePicture): SVGElement[] {
   if (pic.cloud <= 0.02) return [];
   const klass = pic.day ? "ut-moln" : "ut-moln natt";
   const ut: SVGElement[] = [];
-  if (pic.cloud >= 0.6) ut.push(svg("rect", { x: 0, y: 0, width: ram.w, height: ram.horisont * 0.7, opacity: r1((pic.cloud - 0.4) * 0.8) }, klass));
+  // täcket har en egen klass: .ut-molns opacitet i stilmallen skulle annars ta över attributet
+  if (pic.cloud >= 0.6) {
+    ut.push(svg("rect", { x: 0, y: 0, width: ram.w, height: ram.horisont * 0.7, opacity: r1((pic.cloud - 0.4) * 0.8) },
+      pic.day ? "ut-molntacke" : "ut-molntacke natt"));
+  }
   const d: string[] = [];
   const halv = ram.w / ram.ppd / 2 + 10;
   for (let k = Math.floor((ram.mitt - halv) / 9); k <= (ram.mitt + halv) / 9; k++) {

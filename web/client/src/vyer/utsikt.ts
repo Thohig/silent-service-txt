@@ -27,6 +27,8 @@ const VRID_STEG: number = U.vrid_steg;
 export const VRID_S = 0.25;
 /** Så ofta bilden ritas om medan vyn står framme (terminalens REDRAW_S). */
 export const OMRITA_S = 0.5;
+/** Tangenterna i okularet som blir order (periskop upp och ned, förut, förstoring). */
+const HANDENS = new Set(["ArrowUp", "ArrowDown", " ", "+", "=", "-"]);
 const RESERV = { w: 1000, h: 470 };              // när sidan inte har mätt ytan (testerna)
 const REMSA_PX = 46;
 
@@ -52,6 +54,8 @@ export class Utsikt implements Vy {
   private visat: Lage | null = null;
   private spel: Spel | null = null;
   private mottagen = 0;
+  /** Sändningens speltid när `mottagen` sattes: Spel byter status på plats, så objektet säger inget. */
+  private mottagenTid: number | null = null;
   private malVrid: number | null = null;
   private skickatVrid = -Infinity;
   private vridTimer: ReturnType<typeof setTimeout> | null = null;
@@ -85,7 +89,7 @@ export class Utsikt implements Vy {
   }
 
   // --- tangenterna ------------------------------------------------------------------------
-  tangent(key: string): boolean {
+  tangent(key: string, upprepad = false): boolean {
     const st = this.status;
     const m = this.lage();
     if (m === "bridge") {
@@ -100,10 +104,15 @@ export class Utsikt implements Vy {
       this.rita();
       return true;
     }
+    // en nedhållen tangent ger en order, inte en per repetition (bara ←/→ upprepas, ihopslagna i skickaVrid)
+    if (upprepad && HANDENS.has(key) && m !== "glass") return true;
     switch (key) {
       case "ArrowLeft": case "ArrowRight": this.valj(key === "ArrowLeft" ? -1 : 1); break;
       case " ":
-        if (st && st.periscope !== null) this.handen(`vrid periskop ${kurs(Math.round(st.course) % 360)}`);
+        if (st && st.periscope !== null) {
+          this.slappVrid();
+          this.handen(`vrid periskop ${kurs(Math.round(st.course) % 360)}`);
+        }
         break;
       case "ArrowUp":
         if (m === "glass") this.okular = false;
@@ -111,7 +120,10 @@ export class Utsikt implements Vy {
         break;
       case "ArrowDown":
         if (m === "glass") return true;
-        if (st && st.periscope !== null) this.handen("periskop ned");
+        if (st && st.periscope !== null) {
+          this.slappVrid();
+          this.handen("periskop ned");
+        }
         break;
       case "+": case "=": case "-":
         if (m === "glass") return false;
@@ -125,6 +137,14 @@ export class Utsikt implements Vy {
 
   private handen(t: string): void {
     this.hand(t);
+  }
+
+  /** En annan order till periskopet tar över: en väntande vridning skickas inte, och nästa ←/→ räknar från okularet. */
+  private slappVrid(): void {
+    if (this.vridTimer !== null) clearTimeout(this.vridTimer);
+    this.vridTimer = null;
+    this.malVrid = null;
+    this.skickatVrid = this.nu();
   }
 
   private vridBlick(steg: number): void {
@@ -193,8 +213,12 @@ export class Utsikt implements Vy {
 
   // --- visningen ----------------------------------------------------------------------------
   visa(spel: Spel): void {
-    if (spel.vyer.status !== this.status) this.mottagen = this.nu();
     this.spel = spel;
+    const ny = spel.vyer.status?.sim_time ?? null;
+    if (ny !== this.mottagenTid) {
+      this.mottagenTid = ny;
+      this.mottagen = this.nu();
+    }
     const st = this.status;
     if (st && this.malVrid !== null && (st.periscope === null || Math.abs(vinkel(st.periscope_train, this.malVrid)) < 0.5)) {
       if (this.vridTimer === null) this.malVrid = null;

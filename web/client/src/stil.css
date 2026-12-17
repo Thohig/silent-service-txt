@@ -704,6 +704,8 @@ svg.horisontremsa { flex: 0 0 46px; height: 46px; width: 100%; display: block; f
 .ut-glitter.mane { stroke: var(--ut-glitter-mane); opacity: .7; }
 .ut-moln { fill: var(--ut-moln); opacity: .85; }
 .ut-moln.natt { fill: var(--ut-moln-natt); }
+.ut-molntacke { fill: var(--ut-moln); }          /* opaciteten efter täcket som attribut i ritningen */
+.ut-molntacke.natt { fill: var(--ut-moln-natt); }
 .ut-sjo { fill: var(--ut-sjo); }
 .ut-sjo.natt { fill: var(--ut-sjo-natt); }
 .ut-vag { fill: none; stroke: var(--ut-vag); stroke-width: 1.2; stroke-linecap: round; }
@@ -742,6 +744,7 @@ svg.horisontremsa { flex: 0 0 46px; height: 46px; width: 100%; display: block; f
 .ut-regn { fill: none; stroke: var(--ut-regn); stroke-width: 1; opacity: .6; }
 .ut-osett { fill: var(--ut-osett); opacity: .45; }
 .ut-scen.gammal-bild { opacity: .55; filter: grayscale(.8); }
+body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda ljuset: bara blekare */
 .ut-skoljning { fill: var(--ut-sjo); opacity: .85; }
 .ut-tub { fill: var(--ut-tub); }
 .ut-kant { fill: none; stroke: var(--ut-kant); stroke-width: 6; }

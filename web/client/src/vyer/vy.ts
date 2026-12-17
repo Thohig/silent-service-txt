@@ -14,8 +14,9 @@ export interface Vy {
   /** Namnet i ui/views.py (ord.json vyer): "sjökort". */
   readonly namn: string;
   readonly el: HTMLElement;
-  /** En tangent när orderraden är tom (KeyboardEvent.key); true om vyn tog den. */
-  tangent(key: string): boolean;
+  /** En tangent när orderraden är tom (KeyboardEvent.key); true om vyn tog den. upprepad: tangenten hålls ned
+   *  (KeyboardEvent.repeat). */
+  tangent(key: string, upprepad?: boolean): boolean;
   /** Varje sändning medan vyn är öppen, och när den öppnas. */
   visa(spel: Spel): void;
   /** Varje rapport som levereras, också medan vyn är stängd (centralens snabbtelefon). t: speltiden, nar:

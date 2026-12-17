@@ -27,8 +27,8 @@ export function spela(namn: string) {
   return { skarm, skickat, spel };
 }
 
-function tryck(skarm: Spelskarm, key: string): KeyboardEvent {
-  const e = new KeyboardEvent("keydown", { key, cancelable: true });
+function tryck(skarm: Spelskarm, key: string, repeat = false): KeyboardEvent {
+  const e = new KeyboardEvent("keydown", { key, cancelable: true, repeat });
   skarm.orderrad.input.dispatchEvent(e);
   return e;
 }
@@ -220,6 +220,8 @@ describe("vyerna i spelet", () => {
     expect(tryck(skarm, "ArrowUp").defaultPrevented).toBe(false);       // med text: historiken, ingen order
     skarm.orderrad.input.value = "";
     expect(tryck(skarm, "ArrowUp").defaultPrevented).toBe(true);
+    expect(skickat).toEqual(["periskop upp"]);
+    expect(tryck(skarm, "ArrowUp", true).defaultPrevented).toBe(true);  // nedhållen: ingen order per repetition
     expect(skickat).toEqual(["periskop upp"]);
     expect(skarm.logg.rader.length).toBe(rader);                         // kaptenens hand: ingen rad i loggen
     expect(tryck(skarm, "p").defaultPrevented).toBe(false);
