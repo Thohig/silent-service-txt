@@ -557,10 +557,14 @@ class SubApp(App):
         if self.sound:
             self.sound.ambient(status, self.game.heard_contacts())
         try:
-            self.gs().query_one(StatusBar).show(status)
+            gs = self.gs()
+            if self.screen is not gs:
+                self._gauge_t = self._overview_t = 0.0  # tillbaka på huvudskärmen: allt ritas om direkt
+                return                          # en vy ligger över: att uppdatera under den skriver om hela skärmen
+            gs.query_one(StatusBar).show(status)
             if now - self._gauge_t >= GAUGE_EVERY_S:
                 self._gauge_t = now
-                self.gs().query_one(DepthGauge).show(self.game.profile())
+                gs.query_one(DepthGauge).show(self.game.profile())
             if now - self._overview_t >= OVERVIEW_EVERY_S:
                 self._overview_t = now
                 self._show_overview()

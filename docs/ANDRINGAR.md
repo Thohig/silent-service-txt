@@ -3,6 +3,29 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M0.4: det som ligger under en vy skrivs inte om
+
+Steg 0 ur `docs/GRAFIK_WEBB.md`. Vyerna blir jämnare i webbläsaren, och datorn arbetar mindre.
+
+- **Felet:** `_pump` (`ui/app.py`) uppdaterade huvudraden på huvudskärmen var 0,05 s också när en vy låg över den,
+  och då skrev Textual om hela skärmen. Varje vy gick ut ~40 gånger i sekunden fast vyn ritar om 2–4 gånger.
+- **Rättat:**
+  - Under en vy uppdateras varken huvudraden, djupmätaren eller översikten. När huvudskärmen syns igen ritas allt
+    om direkt.
+  - `StatusBar.show` skriver inte om en rad som inte ändrats.
+- **Mätt** med drivrutinen för webben (`PyodideDriver`) och en låtsasterminal, kuba frö 3, 150×45:
+
+  | | före | efter |
+  |---|---|---|
+  | huvudskärmen | 39 skrivningar/s, 46 kB/s | 7/s, 26 kB/s |
+  | centralen | 46/s, 795 kB/s | 10/s, 166 kB/s |
+  | sjökortet | 42/s, 546 kB/s | 4/s, 46 kB/s |
+  | sonaren | 40/s, 723 kB/s | 2/s, 35 kB/s |
+  | ubåten | 39/s, 909 kB/s | 5/s, 90 kB/s |
+  | utsikten | 41/s, 316 kB/s | 2/s, 15 kB/s |
+
+- `tests/test_webb.py` räknar skrivningarna på huvudskärmen och i sjökortet (under 15/s; utan rättelsen 39).
+
 ## 2026-12-17 – M0.3: talets rang följer med rapporten
 
 - `speech_rank`, `spoken` och mängderna `ROUTINE_KINDS`, `ROUTINE_TYPES` och `NOT_ROUTINE_TYPES` har flyttat från

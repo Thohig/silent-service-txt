@@ -270,7 +270,7 @@ Motivering:
 
 ### Ordning i steg (varje steg committas för sig)
 
-0. **Omritningen** (ett steg, `ui/app.py`): uppdatera inte huvudraden, djupmätaren och översikten under en vy
+0. **Omritningen** *(byggt 2026-12-17, M0.4: vyerna 2–10 skrivningar/s i stället för ~40)* (ett steg, `ui/app.py`): uppdatera inte huvudraden, djupmätaren och översikten under en vy
    som täcker dem. Ett test räknar skrivningarna med `FakeTerm` i en vy. Det här är ett fel och kan göras oavsett
    vilken väg som väljs.
 1. **Mät i telefon** (inget bygge): den publicerade sidan på en iPhone och en Android, med bildrutor och långa

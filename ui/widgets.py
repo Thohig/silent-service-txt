@@ -65,6 +65,8 @@ def contacts_text(s: StatusSnapshot, room: int) -> Text:
 
 
 class StatusBar(Static):
+    _shown: Text | None = None
+
     def show(self, s: StatusSnapshot) -> None:
         t = Text()
 
@@ -135,6 +137,9 @@ class StatusBar(Static):
             t.append("FRÅGA " if s.question else "FÖRSLAG ", style="dim")
             t.append(s.suggestion, style="bold #f0c674")
             t.append(" (ja upprepar)" if s.question else " (ja/nej)", style="dim")
+        if t == self._shown:
+            return                      # samma rad: skriv inte om den (pumpen går 20 gånger/s)
+        self._shown = t
         self.update(t)
 
 

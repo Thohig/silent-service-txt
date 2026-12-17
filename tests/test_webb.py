@@ -83,6 +83,51 @@ def test_drivrutinen_ritar_menyn_och_tar_tangenter(tmp_path):
 
 
 @pytest.mark.slow
+def test_det_som_ligger_under_en_vy_skrivs_inte_om(tmp_path):
+    """Huvudskärmen under en vy uppdateras inte, och en oförändrad huvudrad skrivs inte om: förut gick hela
+    skärmen ut ~40 gånger i sekunden i varje vy (sjökortet ~550 kB/s), fast vyerna ritar om 2–4 gånger."""
+    from ui.app import GameScreen, SubApp
+    from ui.chart import ChartScreen
+
+    term = FakeTerm()
+    rates = {}
+
+    async def run():
+        PyodideDriver.bridge = term
+        app = SubApp(seed=3, log_dir=tmp_path, scenario="kuba")
+        app.driver_class = PyodideDriver
+        task = asyncio.create_task(app.run_async(size=(150, 45)))
+        for _ in range(100):
+            await asyncio.sleep(0.05)
+            if PyodideDriver.current is not None and app.game is not None:
+                break
+        driver = PyodideDriver.current
+        for _ in range(40):
+            if app.running:
+                break
+            driver.feed("\r")
+            await asyncio.sleep(0.5)
+        for name, cls in (("huvudskärmen", GameScreen), ("sjökortet", ChartScreen)):
+            if name == "sjökortet":
+                while not isinstance(app.screen, cls):
+                    driver.feed("\t")
+                    await asyncio.sleep(0.5)
+            assert isinstance(app.screen, cls)
+            await asyncio.sleep(1.0)
+            n = len(term.out)
+            await asyncio.sleep(3.0)
+            rates[name] = (len(term.out) - n) / 3.0
+        driver.feed("\x11")
+        try:
+            await asyncio.wait_for(task, 5)
+        except LookupError:
+            pass
+
+    asyncio.run(run())
+    assert rates["huvudskärmen"] < 15 and rates["sjökortet"] < 15, rates
+
+
+@pytest.mark.slow
 def test_uppvarmningen_i_bitar_ger_samma_spel():
     def game():
         return Game(build_scenario("ovning-kort", random.Random(5)), seed=5, warm_up=False)
