@@ -226,32 +226,68 @@ class Knowledge:
                                                      source="kortet"))
     def attach(self, bus: EventBus) -> None:
         bus.subscribe(ContactDetected, self._on_detected)
-        bus.subscribe(BearingObserved, lambda e: self.on_bearing(e.obs))
+        bus.subscribe(BearingObserved, self._on_bearing)
         bus.subscribe(ClassificationChanged, self._on_classified)
-        bus.subscribe(ContactLost, lambda e: self.on_lost(e.designation))
+        bus.subscribe(ContactLost, self._on_lost)
         bus.subscribe(ContactSunk, self._on_sunk)
-        bus.subscribe(IceSounded, lambda e: self.ice.on_sounding(e.obs))
+        bus.subscribe(IceSounded, self._on_ice_sounded)
         bus.subscribe(OpeningNotFound, self._on_opening_not_found)
         bus.subscribe(PositionReported, self._on_position)
-        bus.subscribe(TelegramReceived, self.telegrams.append)
+        bus.subscribe(TelegramReceived, self._on_telegram)
         bus.subscribe(TasksOrdered, self._on_tasks)
-        bus.subscribe(ChargeHeard, self.charges.append)
-        bus.subscribe(NuclearOrderRead,
-                      lambda e: self.nuclear_orders.append((e.t, e.nuclear, e.war, e.source)))
+        bus.subscribe(ChargeHeard, self._on_charge)
+        bus.subscribe(NuclearOrderRead, self._on_nuclear_order)
         bus.subscribe(HuntSigns, self._on_hunt)
         bus.subscribe(TorpedoInWater, self._on_torpedo)
         bus.subscribe(PhotoTaken, self._on_photo)
-        bus.subscribe(RecordingMade, lambda e: self.recorded.add(e.designation))
+        bus.subscribe(RecordingMade, self._on_recording)
         bus.subscribe(PeriscopeSighted, self._on_periscope)
         bus.subscribe(BridgeSighted, self._on_bridge)
-        bus.subscribe(ConvoyAssessed, lambda e: setattr(self, "convoy", e.estimate))
+        bus.subscribe(ConvoyAssessed, self._on_convoy)
         bus.subscribe(AirRadarHeard, self._on_air_radar)
-        bus.subscribe(InterceptHeard, lambda e: setattr(self, "intercept", e))
-        bus.subscribe(PeriscopeBlocked, lambda e: setattr(self, "periscope_blocked", (e.t, e.reason)))
-        bus.subscribe(ListeningExercise, lambda e: setattr(self, "listening", e.active))
-        bus.subscribe(TorpedoExercise, lambda e: setattr(self, "torpedo_exercise", e.active))
+        bus.subscribe(InterceptHeard, self._on_intercept)
+        bus.subscribe(PeriscopeBlocked, self._on_periscope_blocked)
+        bus.subscribe(ListeningExercise, self._on_listening)
+        bus.subscribe(TorpedoExercise, self._on_torpedo_exercise)
 
     # --- händelser ------------------------------------------------------------
+    # (metoder och inga lambdor: bussens prenumerationer sparas med världen, `sim/state.py`)
+    def _on_bearing(self, e: BearingObserved) -> None:
+        self.on_bearing(e.obs)
+
+    def _on_lost(self, e: ContactLost) -> None:
+        self.on_lost(e.designation)
+
+    def _on_ice_sounded(self, e: IceSounded) -> None:
+        self.ice.on_sounding(e.obs)
+
+    def _on_telegram(self, e: TelegramReceived) -> None:
+        self.telegrams.append(e)
+
+    def _on_charge(self, e: ChargeHeard) -> None:
+        self.charges.append(e)
+
+    def _on_nuclear_order(self, e: NuclearOrderRead) -> None:
+        self.nuclear_orders.append((e.t, e.nuclear, e.war, e.source))
+
+    def _on_recording(self, e: RecordingMade) -> None:
+        self.recorded.add(e.designation)
+
+    def _on_convoy(self, e: ConvoyAssessed) -> None:
+        self.convoy = e.estimate
+
+    def _on_intercept(self, e: InterceptHeard) -> None:
+        self.intercept = e
+
+    def _on_periscope_blocked(self, e: PeriscopeBlocked) -> None:
+        self.periscope_blocked = (e.t, e.reason)
+
+    def _on_listening(self, e: ListeningExercise) -> None:
+        self.listening = e.active
+
+    def _on_torpedo_exercise(self, e: TorpedoExercise) -> None:
+        self.torpedo_exercise = e.active
+
     def _on_tasks(self, e: TasksOrdered) -> None:
         self.order_tasks, self.order_tasks_t = frozenset(e.tasks), e.t
 

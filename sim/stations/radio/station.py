@@ -92,10 +92,16 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         super().attach(bus)
         bus.subscribe(Handover, self._on_handover)
         self.hq.attach(bus)
-        bus.subscribe(PhotoTaken, lambda e: setattr(self, "_photo_t", e.t))
+        bus.subscribe(PhotoTaken, self._on_photo)
         # sänkt är det sonar hör sjunka (brytningsljudet), inte varje detonation: en torped som gått av
         # i förtid eller på grund är ingen träff
-        bus.subscribe(ContactSunk, lambda e: setattr(self, "_hit_t", e.t))
+        bus.subscribe(ContactSunk, self._on_sunk)
+
+    def _on_photo(self, e: PhotoTaken) -> None:
+        self._photo_t = e.t
+
+    def _on_sunk(self, e: ContactSunk) -> None:
+        self._hit_t = e.t
 
     def _on_handover(self, e: Handover) -> None:
         """Förvarningar under vakten hörde kaptenen inte: ge dem igen."""

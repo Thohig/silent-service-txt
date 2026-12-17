@@ -113,6 +113,7 @@ SURFACE_THREAT_NM = 6.0     # ytläge med en fiende så nära i plottet: navigat
 class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringMixin, ExitMixin, Station):
     REACHES_WORLD = True        # ekolodet, isekolodet och dagsljuset för landmärken
     role = Role.NAVIGATOR
+    SAVE_SKIP = {"_contour_items": None}    # sjökortets djupkurvor: ritas igen ur kortet (Clyde-in ~5 MB)
     COMMANDS = [
         CommandSpec(rf"(?:kurs|k|styr)\s+{NUM}", _course, "kurs 090"),
         CommandSpec(rf"(?:gira\s+)?(babord|bb|styrbord|sb)\s+{NUM}(?:\s*(?:grader|°))?", _turn,

@@ -16,7 +16,6 @@ blir ändå korrekt formulerad.
 from __future__ import annotations
 
 import heapq
-import itertools
 from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Any, Callable, Protocol
@@ -70,7 +69,7 @@ class ReportQueue:
     händelser som ibland publiceras innan rapporten om dem är lagd)."""
     filters: list[ReportFilter | Callable[[Report], Report | None]] = field(default_factory=list)
     _heap: list[tuple[int, int, int, Report]] = field(default_factory=list)
-    _seq: itertools.count = field(default_factory=itertools.count)
+    _seq: int = 0               # nästa löpnummer (ett tal och ingen itertools.count: kön sparas, `sim/state.py`)
 
     def submit(self, report: Report) -> None:
         r: Report | None = report
@@ -97,7 +96,8 @@ class ReportQueue:
                     moved = True
             if moved:
                 heapq.heapify(self._heap)
-        heapq.heappush(self._heap, (r.t_due, r.kind == "suggest", next(self._seq), r))
+        self._seq += 1
+        heapq.heappush(self._heap, (r.t_due, r.kind == "suggest", self._seq - 1, r))
 
     def queued(self) -> list[Report]:
         """Rapporterna som väntar på leverans (bara till läsning)."""

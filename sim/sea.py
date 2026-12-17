@@ -21,6 +21,28 @@ if TYPE_CHECKING:
 
 
 class Sea:
+    SAVE_SKIP = ("truth_log",)
+
+    def _after_load(self) -> None:
+        self.truth_log = None
+
+    def to_state(self) -> dict:
+        """Havet med världen och alla båtarnas spel, som JSON-vänlig dict (`sim/state.py`)."""
+        from .state import save
+        return save(self)
+
+    @staticmethod
+    def from_state(state: dict, truth_log: TruthLog | None = None) -> Sea:
+        """Havet ur `to_state`: världen och spelen går vidare som om de aldrig sparats."""
+        from .state import StateError, load
+        sea = load(state)
+        if not isinstance(sea, Sea):
+            raise StateError("sparfilen är inte ett hav")
+        sea.truth_log = truth_log
+        for g in sea.games:
+            g.truth_log = truth_log
+        return sea
+
     def __init__(self, world: World, truth_log: TruthLog | None = None) -> None:
         self.world = world
         self.truth_log = truth_log

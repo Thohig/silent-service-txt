@@ -147,12 +147,15 @@ class PlotTeam(Station):
     def attach(self, bus) -> None:
         super().attach(bus)
         bus.subscribe(SoundHeard, self._on_sound)
-        bus.subscribe(OwnSoundMade, lambda e: self._on_own(e.t, e.kind))
-        bus.subscribe(OwnActionLogged, lambda e: self._on_own(e.t, e.kind))
+        bus.subscribe(OwnSoundMade, self._on_own_event)
+        bus.subscribe(OwnActionLogged, self._on_own_event)
         bus.subscribe(ContactDetected, self._on_detected)
         bus.subscribe(ContactLost, self._on_lost)
         bus.subscribe(ReportDelivered, self._on_delivered)
         bus.subscribe(EventSighted, self._on_event_sighted)
+
+    def _on_own_event(self, e) -> None:
+        self._on_own(e.t, e.kind)
 
     def _on_detected(self, e: ContactDetected) -> None:
         """Första gången en kontakt hörs: dess beteckning vid bäringen."""
@@ -234,11 +237,11 @@ class PlotTeam(Station):
 
     def _pencil_items(self) -> list:
         """Nyaste först, så att deras etiketter vinner där de krockar."""
-        self.pencil = [m for m in self.pencil if self.now - m.t < PENCIL_KEEP_S]
+        marks = [m for m in self.pencil if self.now - m.t < PENCIL_KEEP_S]   # vyn läser, `update` rensar
         items: list = []
-        n = len(self.pencil)
+        n = len(marks)
         for i in range(n - 1, -1, -1):
-            m = self.pencil[i]
+            m = marks[i]
             age = self.now - m.t
             style = "pencil_new" if age < PENCIL_FRESH_S else "pencil"
             newest = i >= n - PENCIL_CLOCKS
@@ -519,6 +522,8 @@ class PlotTeam(Station):
         return d, q
 
     def update(self) -> None:
+        if self.pencil and self.now - self.pencil[0].t >= PENCIL_KEEP_S:
+            self.pencil = [m for m in self.pencil if self.now - m.t < PENCIL_KEEP_S]
         if self.now % PLOT_INTERVAL == 0:
             self._hunter_watch()
         if self.now % PLOT_INTERVAL:

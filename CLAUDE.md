@@ -185,6 +185,12 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   klienten är `remote.PushGame`, som bara skickar order och läser i `poll()` (gränssnittet varje bildruta).
 - **Händelsebussen** (`events.py`) är synkron. `Knowledge` registreras före
   stationerna så att stationer alltid ser uppdaterad kunskap.
+- **Att spara** (`sim/state.py`, M2): `Game.to_state()`/`Game.from_state()` (hela havet, `Sea`) som JSON med
+  versionsnummer och migreringar (`MIGRATIONS`), inte `pickle`. Fälten sparas av sig själva; cachar står i
+  `SAVE_SKIP` (stationerna: `Station.save_state`/`load_state`). Ett nytt fält med standardvärde i en dataklass fylls i
+  av sig självt när en äldre sparfil läses; ett nytt fält i en annan klass, eller en omdöpt klass eller ett omdöpt
+  fält, kräver en migrering när världar väl sparas (M5). `tests/test_state.py`: sparat mitt i ⇒
+  samma rapporter och samma tillstånd framåt, alla scenarier.
 - **Utbyggnadskrokar:** rapportfilter (`ReportQueue.filters`, ändrar `data`) för
   trötthet/lojalitet/sabotage; `CrewMember.effective_skill()` för all
   prestationspåverkan; prenumeration på `ReportDelivered` för tal (`say`).
@@ -369,6 +375,8 @@ för in varje färdigt steg där.
   tidsskala, händelse på bussen) och är bara till läsning. Ändrar ett test en stations tillstånd
   direkt: `g.invalidate_views()` före nästa vy.
 - Döp aldrig en metod i en Textual-widget till `_render` (krockar med Textual).
+- Inga lambdor, lokala funktioner eller `itertools`-iteratorer i det som sparas (fält, bussens prenumerationer):
+  de går inte att spara (`StateError` säger vilket fält). Gör en metod eller en liten klass (`clyde.DepthBand`).
 - En vy som har egen `on_mount` ska inte anropa `super().on_mount()`: Textual kör redan
   `ViewScreen.on_mount` (går genom MRO), och då startar timers två gånger.
 - `ReportLog` tar aldrig fokus och kommandopaletten är av (`ENABLE_COMMAND_PALETTE`): orderraden ska

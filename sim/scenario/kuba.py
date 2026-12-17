@@ -1,6 +1,8 @@
 """Kvadrat 7 (kuba) och sambandsfönstret (kuba-kort); Kuba-trafiken och flyget som andra scenarier lånar."""
 from __future__ import annotations
 
+from ..clyde import DepthBand
+
 import math
 import random
 from typing import Any
@@ -97,7 +99,7 @@ def default_scenario(rng: random.Random) -> Scenario:
     # fiskebåtar på banken och en sovjetisk spaningstrålare, som jagaren skuggar en stund i taget (egen slump)
     sb = env.seabed
     fleet = add_fleet(world, sb.base, 3, (0.5, 0.5, world.size_nm - 0.5, world.size_nm - 0.5),
-                      lambda x, y: 40 < sb.depth_at(x, y) < 250, spy=True)
+                      DepthBand(sb, 40, 250), spy=True)
     world.ais[0].shadow = fleet[-1]
     # en sovjetisk ubåt (B-36) i östra delen; staben meddelar ungefär var i första radiogrammet
     boat = add_foxtrot(world, extra.random(), (12.0, 4.0, world.size_nm - 1.0, world.size_nm - 4.0))

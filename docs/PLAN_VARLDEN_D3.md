@@ -122,7 +122,7 @@ Ersätter serverns steg 3–5. Efter M1 kan två spelare möta varandra i övnin
 **Kontrollpunkt A:** flerspelet fungerar på riktigt, och vi vet hur servern och klienten beter sig: last, data,
 väntetid. Här går det att stanna med en färdig flerspelsdel, eller gå vidare.
 
-### M2, spara världen (4–6 steg, parallellt med M1)
+### M2, spara världen (4–6 steg, parallellt med M1) *(byggt 2026-12-17)*
 
 `VARLDEN.md` § 9, det svåraste och det som måste vara bra. Det rör bara `sim/` och krockar inte med M1:s filer,
 så det kan gå i en egen session samtidigt.
@@ -134,6 +134,65 @@ så det kan gå i en egen session samtidigt.
 | 2.3 | Båten: kunskapen, TMA-spåren och rapportkön |
 | 2.4 | Stationerna: navigatörens uppdrag, torpedrummet, radion och starpom |
 | 2.5 | Alla scenarier i testet, sparade vid tre tidpunkter; en migrering och ett test av den |
+
+**Formen (2.1, 2026-12-17).** En JSON-dict som går att läsa och söka i för hand, inte `pickle`
+(`sim/state.py`):
+
+```
+{"format": "k114", "version": 2, "root": {"$r": 0},
+ "objects": [{"c": "sim.sea:Sea", "s": {"world": {"$r": 1}, "games": [{"$r": 2}], …}},
+             {"c": "random:Random", "random": {"v": 3, "mt": "…base64…", "g": null}},
+             {"c": "numpy:ndarray", "dtype": "<f8", "shape": [400, 400], "z": true, "b64": "…"}, …]}
+```
+
+- **En tabell med objekten**, var och ett en gång, med klassen som namn (`modul:klass`) och fälten som JSON;
+  pekare är `{"$r": n}`. Delade objekt (båten i `World.boats` och i stationernas `own`, kontakterna i AI:erna)
+  förblir delade och cykler fungerar. Listor och dictar som flera objekt delar står också i tabellen.
+- **Fälten sparas av sig själva** (`__dict__`), också nya. Det klassen inte vill spara står i `SAVE_SKIP`
+  (cachar, sanningsloggen, orderregistret som byggs ur stationerna); `functools.cached_property` sparas
+  aldrig. En klass med en egen form har `_save_state`/`_load_state` (bussen: bara spelets egna
+  prenumerationer; stationerna: `Station.save_state`). Generiskt och inte en handskriven form per klass,
+  eftersom det är ~150 klasser och ett glömt fält ger ett annat spel framåt: testet "samma rapporter framåt"
+  hittar det, men bara om det händer i provet.
+- **Typerna består:** tuple, mängd, dict med talnycklar, `deque`, `Counter`, uppräkningar, numpys skalärer
+  (`np.float64` blir inte `float`), `inf`. Dictarnas ordning är densamma; mängder av strängar och tal sparas sorterade (spelet beror inte på deras ordning, som skiftar med `PYTHONHASHSEED`), så att samma läge blir samma fil.
+- **Slumpen:** varje `random.Random` med hela sitt tillstånd (`getstate`), också `Game._rngs` (strömmarna ur
+  `rng_for`); numpy används bara lokalt (isens generator) och har inget tillstånd att spara.
+- **Klasser, funktioner och metoder som namn** (`$c`, `$fn`, `$bm`). Lambdor och lokala funktioner går inte
+  att spara: de blir metoder eller små klasser (bussens prenumerationer, fiskebåtarnas vatten `DepthBand`).
+  Objekt på modulnivå (`$g`) sparas som namn, så att identiteten består.
+- **Inläsningen** skapar bara klasser och funktioner i `sim/` (och några i standardbiblioteket och numpy):
+  en sparfil kör ingen godtycklig kod.
+- **Versionen:** `FORMAT_VERSION`; `MIGRATIONS[n]` skriver om dicten från version n till n + 1, en i taget.
+  En omdöpt klass eller ett omdöpt fält är en migrering på några rader. Går det inte: epoken avslutas
+  (`VARLDEN.md` § 9).
+- **Sanning och kunskap:** kunskapens del av grafen (`Knowledge`) pekar aldrig på världens objekt
+  (testas i 2.3).
+- **API:** `Game.to_state()` (hela havet: världen och alla båtar), `Game.from_state(state, number)`,
+  `Sea.to_state()`/`Sea.from_state(state)`. Gränssnittets och provskriptens prenumerationer följer inte med;
+  de prenumererar igen efter inläsningen.
+
+**Byggt (2.1–2.5).** `tests/test_state.py`: varje scenario sparat vid tre tidpunkter (1 min in, den sista med minst
+5 min kvar och en mitt emellan; frö 2) och övningsduellen med två båtar (1, 10 och 25 min) ger samma rapporter, vyer
+och samma sparfil minut för minut i 10 min framåt eller till samma slut; likaså mitt i en fix, en sändning, ett
+anfall, när navigatören följer med en torped i vattnet, med sjunkbomber i vattnet och med starpom som har befälet.
+Inläsningen nämner bara klasser i `sim/` och några behållare (`_ALLOWED`, `_FOREIGN`) och kör ingen kod. Version 2
+(slumpen som base64) med migreringen från 1, provad med en riktig fil i version 1. Storleken efter 10 min med
+ja-boten (frö 1):
+
+| | JSON | gzip | objekt |
+|---|---|---|---|
+| kuba | 135 kB | 77 kB | 197 |
+| kuba-kort | 296 kB | 111 kB | 622 |
+| konvoj-kort | 627 kB | 161 kB | 1 743 |
+| krig-kort | 617 kB | 153 kB | 1 708 |
+| clyde-in | 178 kB | 82 kB | 288 |
+| arktis | 4,0 MB | 3,0 MB | 224 |
+| duell-ovning (två båtar) | 124 kB | 64 kB | 148 |
+
+Isen (fyra fält 400 × 400 i `float64`) är nästan allt i Arktis; två av dem ändras aldrig och kan dras igen ur fröet
+när området blir fast (M7). Det som återstår till M5: när servern sparar och vad en sparfil gör vid en
+driftsättning som inte går att migrera (epoken).
 
 ### M3, ett område som värld, lokalt (5–6 steg) → kontrollpunkt B
 

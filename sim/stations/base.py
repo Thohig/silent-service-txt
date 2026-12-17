@@ -76,9 +76,35 @@ class Station:
         self._suggested: dict[str, int] = {}
         self._unanswered: dict[str, int] = {}
 
+    # --- sparat (sim/state.py) ------------------------------------------------
+    # stationens cachar, som inte sparas: namnet och värdet de börjar om med efter inläsningen
+    SAVE_SKIP: ClassVar[dict[str, Any]] = {}
+
+    def save_state(self) -> dict[str, Any]:
+        """Stationens tillstånd när spelet sparas: alla fält utom `SAVE_SKIP` (de egna uppdragen,
+        förslagens spärrar, slumpströmmen, loggarna). En station vars tillstånd inte är fält, eller som
+        vill spara något i en annan form, skriver över den och `load_state`; `Game` känner ingen station."""
+        from ..state import fields
+        return fields(self)
+
+    def load_state(self, state: dict[str, Any]) -> None:
+        """Tillbaka ur `save_state` (fälten är redan inlästa objekt; inget av dem skuggar en metod)."""
+        from ..state import check_fields
+        check_fields(type(self), state)
+        self.__dict__.update(state)
+
+    def _save_state(self) -> dict[str, Any]:
+        return self.save_state()
+
+    def _load_state(self, state: dict[str, Any]) -> None:
+        self.load_state(state)
+
     # --- koppling -----------------------------------------------------------
     def attach(self, bus: EventBus) -> None:
-        bus.subscribe(OrderIssued, lambda e: self.on_order(e.order))
+        bus.subscribe(OrderIssued, self._on_order_issued)
+
+    def _on_order_issued(self, e: OrderIssued) -> None:
+        self.on_order(e.order)
 
     # --- livscykel ----------------------------------------------------------
     def on_order(self, order: Order) -> None:

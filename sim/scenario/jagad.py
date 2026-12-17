@@ -1,6 +1,8 @@
 """Jagade på bankens kant (jagad) och den korta varianten (jagad-kort)."""
 from __future__ import annotations
 
+from ..clyde import DepthBand
+
 import math
 import random
 
@@ -136,7 +138,7 @@ def hunted_scenario(rng: random.Random, short: bool = False) -> Scenario:
                   "SJUNKBOMBER I NÄRHETEN. DEN GÅR IN IGEN.\n"
                   "KAPTENEN TAR BEFÄLET.\n")
     add_fleet(world, seabed.base + 1.0, 2, (0.5, 0.5, size - 0.5, size - 0.5),     # trålare på banken
-              lambda x, y: 40 < seabed.depth_at(x, y) < 250)
+              DepthBand(seabed, 40, 250))
     sc = Scenario(world, _crew(), order, start_clock,
                   radio_windows=windows, radio_messages=list(HUNTED_RADIO),
                   chart_seabed=chart, escape_margin_nm=margin, tasks=("ut",),
