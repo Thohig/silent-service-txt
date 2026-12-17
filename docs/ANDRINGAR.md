@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.7: granskningens rättelse
+
+Inget ändras i spel eller bild (bara nätet; fingeravtrycket oförändrat).
+
+- Efter gallringen nådde serverns tabell aldrig 50 000 delar, så `reset` slog aldrig till, och en klient som inte läser
+  `pruned` (cachad webbkod från före M3.7) glömde aldrig något och växte utan gräns. `SonarItems.pack` räknar nu numren
+  (`self.next`) mot `LIMIT`: vid 50 000 nummer (~30–40 h) säger servern `reset`, båda tömmer och numren börjar om från 0
+  (`tests/test_net.py`, en gammal klient med `LIMIT` 400 håller sig under gränsen).
+
 ## 2026-12-17 – M3.7: djupprofilen gallrad
 
 Inget ändras i spel eller bild. Fingeravtrycket ändras bara för att profilvyn bär färre ljud: med ljuden i båda

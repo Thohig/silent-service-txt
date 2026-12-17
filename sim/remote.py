@@ -304,8 +304,9 @@ class SonarItems:
     Numren tas ur en räknare och återanvänds aldrig. Delar som fallit ur vyn (sonarens hörda ljud efter tre timmar,
     pingarna) glöms när tabellen blivit mer än dubbelt så stor som det vyn använder (`PRUNE_SLACK` därtill):
     `pruned` i paketet säger att bara paketets delar finns kvar, och klienten glömmer då resten. En klient som inte
-    läser `pruned` behåller allt och packar ändå upp rätt (numren återanvänds aldrig); `reset` vid `LIMIT` är kvar
-    som skydd."""
+    läser `pruned` behåller allt och packar ändå upp rätt (numren återanvänds aldrig). `reset` slår till när numren
+    nått `LIMIT` (räknaren, inte tabellen, som gallringen håller liten): då tömmer också en sådan klient sitt, och
+    numren börjar om från 0."""
     LIMIT = 50_000
     PRUNE_SLACK = 256
 
@@ -316,7 +317,7 @@ class SonarItems:
         self.keys: dict[tuple, int] = {}
 
     def pack(self, view) -> dict:
-        reset = len(self.ids) + len(view.items) > self.LIMIT
+        reset = self.next + len(view.items) > self.LIMIT
         if reset:
             self.ids, self.series, self.keys, self.next = {}, {}, {}, 0
         out, new, seen, used = [], [], set(), {}

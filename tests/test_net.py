@@ -181,21 +181,41 @@ def test_parts_that_leave_the_view_are_forgotten_on_both_sides():
     aldrig, och en klient som inte gallrar packar ändå upp rätt."""
     items, table, old = SonarItems(), SonarTable(), _OldSonarTable()
     pts = tuple((t, 90.0, 12.0) for t in range(5))
-    numbers, pruned = set(), 0
+    numbers, pruned, total = set(), 0, 0
     for now in range(0, 6000, 7):
         marks = [HeardMark(t, "ping", float(t % 360), "*", "red") for t in range(max(0, now - 700), now, 3)]
         v = _sonar(now, [("S-1", pts)], marks)
         packed = items.pack(v)
+        if packed["reset"]:                     # numren börjar om vid LIMIT
+            numbers = set()
         for i, _ in packed["new"]:
             assert i not in numbers
             numbers.add(i)
+        total += len(packed["new"])
         pruned += packed["pruned"]
         raw = wire.dumps(packed)
         assert table.unpack(wire.loads(raw)) == v
         assert old.unpack(wire.loads(raw)) == v
         assert len(items.ids) <= 2 * len(marks) + SonarItems.PRUNE_SLACK
         assert len(table.items) <= 2 * len(marks) + SonarItems.PRUNE_SLACK
-    assert pruned > 0 and len(numbers) > 1500 and len(old.items) == len(numbers)
+    assert pruned > 0 and total > 1500 and len(old.items) == len(numbers)
+
+
+def test_a_client_that_does_not_prune_is_emptied_when_the_numbers_reach_the_limit():
+    """Gallringen håller serverns tabell liten, så `reset` räknar numren: en klient som inte läser `pruned` får
+    sin rensning ändå och växer inte utan gräns."""
+    items, old = SonarItems(), _OldSonarTable()
+    items.LIMIT = 400
+    pts = tuple((t, 90.0, 12.0) for t in range(5))
+    resets = 0
+    for now in range(0, 6000, 7):
+        marks = [HeardMark(t, "ping", float(t % 360), "*", "red") for t in range(max(0, now - 700), now, 3)]
+        v = _sonar(now, [("S-1", pts)], marks)
+        packed = items.pack(v)
+        resets += packed["reset"]
+        assert old.unpack(wire.loads(wire.dumps(packed))) == v
+        assert len(old.items) <= items.LIMIT and items.next <= items.LIMIT
+    assert resets > 0
 
 
 def test_the_profile_of_a_game_comes_back_the_same_every_second():
