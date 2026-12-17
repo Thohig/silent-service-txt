@@ -3,6 +3,25 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M1.10 förberedd: serverrepot, och utläggningen säkrare efter granskningen
+
+- **Serverrepot** (`thohig-server-hetzner`, lokal commit): `/k114*` till 127.0.0.1:8802 i Caddyfile och i
+  `cloud-init.yaml`, porten i portlistan, väntan på `"alla_rum": 0` i `caddy/installera.sh`, `k114` i trafikvakten
+  och dess test, och tabellerna i `docs/gemensam-server.md`. Inget är lagt på servern.
+- **Granskningen** (tre granskare, var och en med en verifierare) hittade ett allvarligt fel i M1.9:
+  importkontrollen kör paketets kod som `k114-deploy`, i en mapp som den användaren ägde, där `k114-byt` som
+  root skrev läget och pekarna. Kod i paketet eller ett förgiftat beroende kunde då få root att skriva i
+  valfri fil. Nu skriver `k114-deploy` bara i `/opt/k114/utlagg`. Root äger `/opt/k114`, hemmet och
+  `authorized_keys`. `k114-byt` läser bara ett kontrollerat id därifrån och har härdats i systemd.
+- **Övriga fynd:** `k114-deploy` har fått ett lås, och `pages.yml` avbryter inte längre en körning (en
+  avbruten utläggning kunde lägga ut en äldre version efter en nyare). En misslyckad version prövas inte igen
+  varje minut. Actions varnar när servern väntar på rum medan sidan publiceras. Kontrollen utifrån kräver
+  K-114:s hälsa och godtar inte längre Caddys reservsvar. Dokumenten säger nu 256 MB och `"alla_rum": 0`, och
+  att `K114_SERVER` är en variabel.
+- **Provat lokalt** med riktigt uv och en riktig server: första utläggningen, oförändrat paket, ny version,
+  trasig version tillbakalagd och inte prövad igen. `tests/test_deploy.py` har fått prov för id:t, länkar och
+  läget.
+
 ## 2026-12-17 – M1.9: utläggningen av flerspelets server
 
 - **`deploy/`** följer Ubåtssims mönster (`docs/SERVER.md` § 5):

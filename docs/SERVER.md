@@ -27,15 +27,15 @@ Ur `docs/gemensam-server.md` (Gemensamma regler, Att lägga till fler spel):
 |---|---|
 | Ledig port på 127.0.0.1, skriven i portlistan först | **8802** (8800 är reserverad för närvaron, 8801 Ubåtssim) |
 | En väg i Caddy, lagd bakom spelets egen väg | **`/k114*`**: `/k114` (websocket) och `/k114/halsa` |
-| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 384 MB och 100 % till att börja med, mäts (§ 6) |
+| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 256 MB och 100 % (uppmätt, § 6) |
 | `Origin` bara `https://thohig.github.io`; `X-Forwarded-For` bara från 127.0.0.1 | i servern |
 | Gränser per IP-adress (förbindelser, nya rum per timme), IPv6 per /64 | i servern |
 | Inga konton, slumpade namn, ingen fritext mellan främlingar | båtarna heter K-114/K-119; ordern går bara till den egna båten, ingen chatt |
 | Hälsoadress som visar om någon spelar | `/k114/halsa` → `{"rum": n, "spelare": n}` (botar räknas inte) |
 | Sparar inget utan tak | sparar inget: rummen finns bara i minnet |
 | `installera.sh` som går att köra igen och inte rör Caddy eller `ufw` | `deploy/installera.sh` här |
-| Utläggningsnyckel med tvingat kommando, förra versionen tillbaka om den nya inte svarar | `k114-deploy`, `k114-byt` (som Ubåtssims: byter när `"rum":0`) |
-| Hemligheter i spelets repo | `K114_SERVER`, `K114_SSH_HOST`, `K114_SSH_KEY`, `K114_SSH_KNOWN_HOSTS` |
+| Utläggningsnyckel med tvingat kommando, förra versionen tillbaka om den nya inte svarar | `k114-deploy`, `k114-byt` (som Ubåtssims: byter när `"alla_rum": 0`) |
+| Hemligheter i spelets repo | `K114_SSH_HOST`, `K114_SSH_KEY`, `K114_SSH_KNOWN_HOSTS`; serverns namn `K114_SERVER` är en **variabel** (Settings › Secrets and variables › Actions › Variables), bara `<namn>.sslip.io` |
 
 **I serverrepot** (det enda som ändras där, av dig eller mig på din order): porten i portlistan,
 `handle /k114*` i `caddy/Caddyfile` och kopian i `cloud-init.yaml`, `k114` i `TJANSTER` (`trafik/servertrafik`,
@@ -43,7 +43,7 @@ Ur `docs/gemensam-server.md` (Gemensamma regler, Att lägga till fler spel):
 omladdning av Caddy, med `caddy/installera.sh` när ingen spelar, och kan göras långt före resten.
 
 **Python på servern:** `cloud-init.yaml` ger bara Node. K-114:s `installera.sh` lägger `uv` och en egen
-Python 3.12 med numpy under `/opt/k114` (spelets egna filer; serverns grund rörs inte). Servern behöver inte
+Python 3.12 med numpy under `/opt/k114/utlagg` (spelets egna filer; serverns grund rörs inte). Servern behöver inte
 Textual: bara `sim/` och `server/`, med `websockets` som enda nya beroende (extra `server` i `pyproject.toml`).
 
 ## 2. Klockan går på servern
@@ -98,7 +98,7 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
 - Ett jobb i `.github/workflows/pages.yml` (eller ett eget) packar `sim/`, `server/`, `pyproject.toml` och
   `uv.lock` och skickar paketet över SSH till `k114-deploy`. Det tvingade kommandot kontrollerar paketet,
   packar upp det som nästa version och kör `uv sync --frozen --extra server` där.
-- `k114-byt` byter när `/k114/halsa` visar `"rum":0`, varje minut tills dess (`k114-byt.timer`); svarar den
+- `k114-byt` byter när `/k114/halsa` visar `"alla_rum": 0`, varje minut tills dess (`k114-byt.timer`); svarar den
   nya inte inom 15 s läggs den förra tillbaka. Läget i `/opt/k114/lage`.
 - Ändras protokollet läggs servern ut före sidan; klienten skickar sin protokollversion och servern säger
   ifrån om de inte passar ("Ladda om sidan").
@@ -107,10 +107,24 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
   `k114-deploy`, `k114-byt` med timern, och `packa.py` (`sim/`, `server/`, `pyproject.toml`, `uv.lock` och
   `.python-version`; samma källor ger samma paket). `k114-deploy` tar bara vanliga filer i de mapparna, kör
   `uv sync --frozen --no-dev --extra server --no-install-project` med Python 3.12 under `/opt/k114/python` och
-  provar att servern går att importera. Versionerna ligger i `/opt/k114/versioner/<kontrollsumma>`, med pekarna
-  `aktuell`, `nasta` och `forra`. Ett oförändrat paket ger "oförändrad". Bytet väntar på `"alla_rum": 0`, alltså
+  provar att servern går att importera.
+  **Vem skriver var** (efter granskningen samma dag: importkontrollen kör paketets kod som `k114-deploy`, så det
+  som den användaren äger räknas som paketets): `k114-deploy` skriver bara i `/opt/k114/utlagg` (versionerna i
+  `versioner/<kontrollsumma>`, Python, uv:s cache och `nasta`, ett id i en vanlig fil). `/opt/k114` med pekarna
+  `aktuell` och `forra`, läget och `misslyckad` ägs av root och skrivs bara av `k114-byt`, som från `utlagg` bara
+  läser ett id som kontrolleras (12 hexadecimala tecken, ingen länk) och aldrig skriver där. Hemmet och
+  `authorized_keys` ägs av root, så att `restrict` inte kan skrivas bort. `k114-deploy` tar ett lås (`flock`), och
+  `pages.yml` avbryter inte en pågående körning, och stegen med rör körs med pipefail. En version som inte svarade
+  prövas inte igen förrän nästa utläggning (id och utläggningens nummer i `nasta`). `k114-deploy` säger själv hur
+  det gick för just sin version (utlagd, väntar eller fel) och avslutar med fel bara vid fel.
+  **Återställning** om ett paket eller ett beroende kan ha varit fientligt: koden i `utlagg` (Python, uv:s cache,
+  en kvarlämnad process) överlever nästa utläggning. Som root: `systemctl stop k114 k114-byt.timer;
+  pkill -KILL -u k114-deploy; rm -rf /opt/k114/utlagg /opt/k114/aktuell /opt/k114/forra /opt/k114/misslyckad`, kör
+  `deploy/installera.sh` igen och lägg ut på nytt (`pages` i Actions). Ett oförändrat paket ger "oförändrad". Bytet väntar på `"alla_rum": 0`, alltså
   också rum där starpom väntar på en kapten som tappat anslutningen, inte bara `"rum": 0`. Jobbet `server` i
-  `pages.yml` skickar paketet före sidan och hoppas över tills hemligheterna finns. Provat lokalt med låtsad
+  `pages.yml` skickar paketet före sidan och hoppas över tills hemligheterna finns. Väntar servern på att rum ska
+  stängas publiceras sidan ändå (en varning i Actions); har protokollet ändrats säger sidan då "servern har en annan
+  version" tills bytet. Kontrollen utifrån kräver K-114:s hälsa (`"alla_rum"`), inte bara ett svar. Provat lokalt med låtsad
   systemctl: väntan på rum, byte, oförändrat, återställning av en version som inte startar, och avvisade paket
   (`tests/test_deploy.py`). På servern är det inte provat än (1.10).
 

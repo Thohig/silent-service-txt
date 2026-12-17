@@ -5,7 +5,8 @@ Vägar (bakom Caddys `handle /k114*`):
   hälsningen) eller `{"op": "join", "code": "ACDE", "token": …}` (gå med; med platsens nyckel tillbaka till sin båt).
   Svaret är `{"hello": …}` och sedan sändningarna (`sim.net.Seat.push`); därefter skickar klienten bara order
   (`{"op": "command", "a": [text]}`). Ett nej är `{"error": "…"}`, på svenska, och anslutningen stängs.
-- `/k114/halsa`: `{"rum": …, "spelare": …, "alla_rum": …}` (`caddy/installera.sh` väntar på `"rum":0`).
+- `/k114/halsa`: `{"rum": …, "spelare": …, "alla_rum": …}` (`caddy/installera.sh` i serverrepot och `deploy/k114-byt`
+  väntar på `"alla_rum": 0`, med mellanslag som `json.dumps` skriver det: också rum där starpom väntar på en kapten).
 
 Bara `Origin` i `origins` (`https://thohig.github.io`) får öppna en websocket. Kommer anslutningen från
 127.0.0.1 (Caddy) gäller adressen i `X-Forwarded-For`, annars aldrig.

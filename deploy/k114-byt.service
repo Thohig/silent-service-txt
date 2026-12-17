@@ -4,4 +4,13 @@ After=network-online.target
 
 [Service]
 Type=oneshot
+# Bytet tar högst ~20 s; hänger det (en fifo i utlagg) ska det inte stoppa alla senare utläggningar.
+TimeoutStartSec=2min
 ExecStart=/usr/local/bin/k114-byt
+# Skriver bara pekarna och läget i /opt/k114; utlagg (k114-deploy) läses bara.
+ProtectSystem=strict
+ReadWritePaths=/opt/k114
+ReadOnlyPaths=/opt/k114/utlagg
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

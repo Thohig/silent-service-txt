@@ -1,29 +1,53 @@
 #!/bin/sh
-# Byter till den version som väntar (/opt/k114/nasta), men bara när inget rum finns: hälsan visar
-# "alla_rum": 0 (också rum där en kapten tappat anslutningen och starpom väntar på honom), eller tjänsten
-# svarar inte alls. Körs av k114-byt.timer varje minut och av k114-deploy direkt. Svarar den nya versionen
-# inte inom 15 s läggs den förra tillbaka. Läget står i /opt/k114/lage.
+# Byter till den version som väntar (id:t och utläggningens nummer i /opt/k114/utlagg/nasta), men bara när inget rum finns: hälsan visar
+# "alla_rum": 0 (också rum där starpom väntar på en kapten som tappat anslutningen), eller tjänsten svarar inte
+# alls. Körs som root av k114-byt.timer varje minut och av k114-deploy direkt. Svarar den nya versionen inte inom
+# 15 s läggs den förra tillbaka. Läget står i /opt/k114/lage.
+#
+# Allt under utlagg skrivs av k114-deploy, som kör paketets kod: skriptet läser bara därifrån (ett id som
+# kontrolleras, och att versionens mapp finns), och skriver bara i $DIR, som ägs av root (docs/SERVER.md § 5).
 # K114_DIR, K114_HALSA och K114_SYSTEMCTL är till för att prova skriptet på en egen dator.
 set -eu
 DIR="${K114_DIR:-/opt/k114}"
+U="$DIR/utlagg"
 HALSA="${K114_HALSA:-http://127.0.0.1:8802/k114/halsa}"
 SYSTEMCTL="${K114_SYSTEMCTL:-systemctl}"
-[ -L "$DIR/nasta" ] || exit 0
 
-lage() { echo "$(date -u +%Y-%m-%dT%H:%MZ) $1" > "$DIR/lage"; echo "$1"; }
+lage() {
+  printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%MZ)" "$1" > "$DIR/lage.tmp"
+  mv -f "$DIR/lage.tmp" "$DIR/lage"
+  echo "$1"
+}
+# Det som kommer utifrån (hälsan) blir en rad med vanliga tecken.
+ren() { printf '%s' "$1" | tr -c 'A-Za-z0-9 .,:;_{}"()/+=-' '?' | cut -c1-200; }
+
+# Bara en vanlig fil (ingen länk, ingen fifo).
+{ [ -f "$U/nasta" ] && [ ! -L "$U/nasta" ]; } || exit 0
+RAD=$(LAS="head -c 64"; command -v timeout > /dev/null && LAS="timeout 5 head -c 64"; $LAS "$U/nasta" | head -n 1)
+ID=${RAD%% *}
+NR=${RAD#* }
+[ -n "$ID" ] || exit 0
+case "$ID$NR" in
+  *[!0-9a-f]*) lage "fel: nasta är inget id"; exit 1 ;;
+esac
+{ [ "${#ID}" -eq 12 ] && [ "$RAD" = "$ID $NR" ] && [ "${#NR}" -ge 1 ] && [ "${#NR}" -le 20 ]; } \
+  || { lage "fel: nasta är inget id"; exit 1; }
+NY="$U/versioner/$ID"
+FORRA=$(readlink "$DIR/aktuell" 2> /dev/null || true)
+[ "$FORRA" = "$NY" ] && exit 0
+# En utläggning som inte svarade prövas inte igen varje minut; nästa utläggning (nytt nummer) prövar igen.
+[ "$(cat "$DIR/misslyckad" 2> /dev/null || true)" = "$ID $NR" ] && exit 0
+{ [ -d "$NY" ] && [ ! -L "$NY" ] && [ -x "$NY/.venv/bin/python" ]; } || { lage "fel: version $ID saknas"; exit 1; }
 
 R=$(curl -fsS -m 3 "$HALSA" 2> /dev/null || true)
 if [ -n "$R" ] && ! printf '%s' "$R" | grep -Eq '"alla_rum": ?0[,}]'; then
-  lage "väntar: det finns rum ($R)"
+  lage "väntar: $ID, det finns rum ($(ren "$R"))"
   exit 0
 fi
 
-NY=$(readlink "$DIR/nasta")
-FORRA=$(readlink "$DIR/aktuell" 2> /dev/null || true)
 GAMLA_FORRA=$(readlink "$DIR/forra" 2> /dev/null || true)
 ln -sfn "$NY" "$DIR/aktuell"
-rm -f "$DIR/nasta"
-[ -n "$FORRA" ] && [ "$FORRA" != "$NY" ] && ln -sfn "$FORRA" "$DIR/forra"
+[ -n "$FORRA" ] && ln -sfn "$FORRA" "$DIR/forra"
 $SYSTEMCTL restart k114
 
 healthy() {
@@ -37,16 +61,20 @@ healthy() {
 }
 
 if healthy; then
-  lage "utlagd: ${NY#versioner/}"
+  rm -f "$DIR/misslyckad"
+  lage "utlagd: $ID"
   exit 0
 fi
 
-if [ -n "$FORRA" ] && [ "$FORRA" != "$NY" ]; then
+echo "$ID $NR" > "$DIR/misslyckad"
+if [ -n "$FORRA" ]; then
   ln -sfn "$FORRA" "$DIR/aktuell"
-  $SYSTEMCTL restart k114
   if [ -n "$GAMLA_FORRA" ]; then ln -sfn "$GAMLA_FORRA" "$DIR/forra"; else rm -f "$DIR/forra"; fi
-  lage "fel: ${NY#versioner/} svarade inte; ${FORRA#versioner/} är tillbaka"
+  $SYSTEMCTL restart k114
+  lage "fel: $ID svarade inte; ${FORRA##*/} är tillbaka"
 else
-  lage "fel: tjänsten svarar inte"
+  rm -f "$DIR/aktuell"
+  $SYSTEMCTL stop k114 || true
+  lage "fel: $ID svarade inte, och det finns ingen förra"
 fi
 exit 1

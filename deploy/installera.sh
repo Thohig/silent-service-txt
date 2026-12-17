@@ -36,14 +36,21 @@ if ! id k114-deploy > /dev/null 2>&1; then
   useradd --system --create-home --shell /bin/sh k114-deploy
 fi
 passwd -l k114-deploy > /dev/null
-install -d -m 700 -o k114-deploy -g k114-deploy /home/k114-deploy/.ssh
+# Hemmet och nyckelfilen ägs av root: k114-deploy kör paketets kod (importkontrollen) och ska inte kunna
+# skriva bort restrict, byta ut .ssh eller lägga till en egen nyckel. uv får utlagg som hem (k114-deploy).
+chown root:root /home/k114-deploy
+chmod 755 /home/k114-deploy
+install -d -m 755 -o root -g root /home/k114-deploy/.ssh
 printf 'restrict,command="/usr/local/bin/k114-deploy" %s\n' "$KEY" > /home/k114-deploy/.ssh/authorized_keys
-chown k114-deploy:k114-deploy /home/k114-deploy/.ssh/authorized_keys
-chmod 600 /home/k114-deploy/.ssh/authorized_keys
+chown root:root /home/k114-deploy/.ssh/authorized_keys
+chmod 644 /home/k114-deploy/.ssh/authorized_keys
 
 install -m 755 k114-deploy /usr/local/bin/k114-deploy
 install -m 755 k114-byt /usr/local/bin/k114-byt
-install -d -m 755 -o k114-deploy -g k114-deploy /opt/k114 /opt/k114/bin
+# /opt/k114 (pekarna aktuell och forra, läget) och uv ägs av root. k114-deploy skriver bara i utlagg, där
+# versionerna, Python och paketen ligger: den kör paketets kod, och root skriver aldrig där (docs/SERVER.md § 5).
+install -d -m 755 -o root -g root /opt/k114 /opt/k114/bin
+install -d -m 755 -o k114-deploy -g k114-deploy /opt/k114/utlagg
 
 SUDOERS=/etc/sudoers.d/k114-deploy
 printf 'k114-deploy ALL=(root) NOPASSWD: /usr/bin/systemctl start k114-byt.service\n' > "$SUDOERS.tmp"
@@ -51,7 +58,8 @@ chmod 440 "$SUDOERS.tmp"
 visudo -cf "$SUDOERS.tmp" > /dev/null
 mv "$SUDOERS.tmp" "$SUDOERS"
 
-# 2. uv i spelets egen mapp. Python 3.12 och paketen hämtar k114-deploy med den vid första utläggningen.
+# 2. uv i spelets egen mapp. Python 3.12 och paketen hämtar k114-deploy med den vid första utläggningen,
+#    under /opt/k114/utlagg.
 if [ "$(/opt/k114/bin/uv --version 2> /dev/null | cut -d' ' -f2)" != "$UV_VERSION" ]; then
   T=$(mktemp -d)
   F="uv-$UV_ARCH-unknown-linux-gnu.tar.gz"

@@ -206,6 +206,7 @@ snabbaste sättet att få veta om världen är roligare än scenarierna.
 | 3.3 | Beredskapen per område: stiger när vi syns, sjunker med tiden och styr patrullerna och jaktgrupperna |
 | 3.4 | Stabens order per båt ur läget (`order_tasks`), och målen per båt och order |
 | 3.5 | Spara och fortsätta: en lång patrull som går att avbryta. Botarna och riktmärkena: hur fort beredskapen stiger med ja-boten |
+| 3.6 | Lasten per område: 1, 2, 4 och 8 båtar (botar) i samma område, i tid 1 och tid 10, med minne och processor per båt och spelsekund (som `kalibrering/server_matning.py`). Ur det sätts **målet för antalet samtidiga båtar per område** och på servern (beslut 2026-12-17: målet sätts efter M3, inte före) |
 
 **Kontrollpunkt B:** är en världspatrull roligare än scenarierna? Om inte stannar världen här, och klienten
 (M1, sedan M4 och M6) gäller ändå scenarierna och flerspelet. Inget i M0–M3 blir bortkastat.

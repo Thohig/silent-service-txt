@@ -18,9 +18,11 @@ permissions:
   pages: write
   id-token: write
 
+# Inte cancel-in-progress: en avbruten utläggning av servern (jobbet server) lever kvar på servern och kunde
+# lägga ut en äldre version efter en nyare. Nya körningar väntar i stället (den senaste vinner).
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   # Två jobb: paketet laddas upp i byggjobbet och publiceras i ett eget jobb. I ett och samma jobb hittade
@@ -84,19 +86,28 @@ jobs:
         run: python3 deploy/packa.py k114.tgz
       - name: Skicka
         if: steps.check.outputs.ready == 'yes'
+        shell: bash      # -eo pipefail: ett fel i k114-deploy syns genom tee
         run: |
           install -d -m 700 ~/.ssh
           printf '%s\n' "$K114_SSH_KEY" > ~/.ssh/k114
           printf '%s\n' "$K114_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/k114 ~/.ssh/known_hosts
           ssh -T -i ~/.ssh/k114 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes \
-            "k114-deploy@$K114_SSH_HOST" < k114.tgz
+            "k114-deploy@$K114_SSH_HOST" < k114.tgz | tee svar.txt
           rm -f ~/.ssh/k114
+          # Finns det rum byts servern först när de stängts; sidan publiceras ändå nu. Har protokollet
+          # ändrats säger sidan "servern har en annan version" tills dess.
+          if grep -q "väntar:" svar.txt; then
+            echo "::warning::Servern byts när rummen stängts; sidan publiceras före servern."
+          fi
       - name: Svarar utifrån
         if: steps.check.outputs.ready == 'yes' && env.K114_SERVER != ''
+        shell: bash
         run: |
-          curl -fsS -m 10 "https://$K114_SERVER/k114/halsa"
+          # Caddys sista väg svarar 200 på allt: kontrollera att det är K-114:s hälsa.
+          curl -fsS -m 10 "https://$K114_SERVER/k114/halsa" | tee halsa.txt
           echo
+          grep -q '"alla_rum"' halsa.txt
 
   deploy:
     needs: [build, server]
