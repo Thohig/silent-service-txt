@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { delar, talText } from "../src/ryska";
+import { delar, fraser, talText } from "../src/ryska";
 
 describe("ryskan i texten", () => {
   it("delar texten som sim/russian.py", () => {
@@ -8,6 +8,11 @@ describe("ryskan i texten", () => {
     expect(delar("Boevaja trevoga!")).toEqual([["ru", "Боевая тревога!"]]);
     expect(delar("Torpeda vysjla.")).toEqual([["ru", "Торпеда вышла."]]);
     expect(delar("Inget ryskt här.")).toEqual([["sv", "Inget ryskt här."]]);
+  });
+
+  it("bryter ut fraserna ur texten som den står", () => {
+    expect(fraser("Jest, kurs 090.")).toEqual([{ latin: "Jest", kyrilliska: "Есть" }, ", kurs 090."]);
+    expect(fraser("Ingen.")).toEqual(["Ingen."]);
   });
 
   it("läser kurser siffra för siffra", () => {

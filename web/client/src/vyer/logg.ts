@@ -1,0 +1,72 @@
+// Loggen som maskinskriven remsa (ui/widgets.py ReportLog): klockslaget, vem, texten och kvaliteten i
+// ord. Ryskan i texten får den kyrilliska och betydelsen som titel, aldrig ensam (beslut 9, regel 6).
+import type { Report } from "../kontrakt";
+import { el, type Barn } from "../dom";
+import { kvalitet } from "../format";
+import { fraser } from "../ryska";
+
+const MAX_RADER = 400;
+
+export function rapportRad(klocka: string, r: Report): HTMLElement {
+  const rad = el("div", `rad ${r.kind}${r.alarm ? " larm" : ""}${(r.data as Record<string, unknown>)["hushed"] ? " lagmalt" : ""}`);
+  rad.append(el("span", "tid", klocka));
+  if (r.kind === "system") {
+    rad.append(el("span", "text", r.text));
+    return rad;
+  }
+  if (r.alarm) rad.append(el("span", "marke", "▲"));
+  else if (r.kind === "suggest") rad.append(el("span", "marke", "»"));
+  rad.append(el("span", `vem roll-${r.role || "ingen"}`, `${r.speaker}:`));
+  rad.append(el("span", "text", ...textMedRyska(r.text)));
+  if (r.quality !== null) rad.append(el("span", `kvalitet q${r.quality}`, `[${kvalitet(r.quality)}]`));
+  if (r.table && r.table.length) rad.append(tabell(r.table_header, r.table));
+  return rad;
+}
+
+function textMedRyska(t: string): Barn[] {
+  return fraser(t).map((f) => {
+    if (typeof f === "string") return f;
+    const span = el("span", "ru", f.latin);
+    span.title = f.kyrilliska;
+    return span;
+  });
+}
+
+function tabell(huvud: string[] | null, rader: string[][]): HTMLElement {
+  const t = el("table", "svep");
+  if (huvud) t.append(el("tr", "", ...huvud.map((h) => el("th", "", h))));
+  for (const r of rader) t.append(el("tr", "", ...r.map((c) => el("td", "", c))));
+  return t;
+}
+
+export class Logg {
+  readonly el = el("section", "logg");
+  private remsa = el("div", "remsa");
+
+  constructor() {
+    this.el.append(this.remsa);
+  }
+
+  skriv(rad: HTMLElement): void {
+    const nere = this.remsa.scrollHeight - this.remsa.scrollTop - this.remsa.clientHeight < 40;
+    this.remsa.append(rad);
+    while (this.remsa.childElementCount > MAX_RADER) this.remsa.firstElementChild?.remove();
+    if (nere) this.remsa.scrollTop = this.remsa.scrollHeight;     // läser kaptenen bakåt: låt bli
+  }
+
+  rapport(klocka: string, r: Report): void {
+    this.skriv(rapportRad(klocka, r));
+  }
+
+  kapten(klocka: string, order: string): void {
+    this.skriv(el("div", "rad kapten", el("span", "tid", klocka), el("span", "vem", "Kapten:"), el("span", "text", order)));
+  }
+
+  system(klocka: string, t: string): void {
+    this.skriv(el("div", "rad system", el("span", "tid", klocka), el("span", "text", t)));
+  }
+
+  get rader(): string[] {
+    return [...this.remsa.children].map((c) => c.textContent ?? "");
+  }
+}

@@ -1,0 +1,93 @@
+// Orderraden (ui/viewbase.py OrderLine): ordern är text. Förslaget står ovanför med ja och nej, som
+// knappar som skickar "ja"/"nej" som vilken order som helst (beslut 9, regel 5: de skjuter aldrig).
+// Klientens egna ord (ljud, tal, vyer) tas här och når aldrig servern.
+import ORD from "./ord.json";
+import { el } from "./dom";
+import { MAX_ORDER } from "./anslutning";
+import type { Niva, Sprak } from "./tal";
+
+export type Eget =
+  | { typ: "ljud"; pa: boolean | null }
+  | { typ: "talniva"; niva: Niva }
+  | { typ: "sprak"; sprak: Sprak }
+  | { typ: "vy"; namn: string };
+
+const VYORD = new Map<string, string>();
+for (const v of ORD.vyer) for (const w of v.ord) VYORD.set(w, v.namn ?? v.ord[0]!);
+
+/** Klientens eget ord, eller null: en order till båten. */
+export function egetOrd(text: string): Eget | null {
+  const t = text.trim().toLowerCase().replace(/\s+/g, " ");
+  if (ORD.ljudord.includes(t)) return { typ: "ljud", pa: t === "ljud" ? null : t !== "ljud av" };
+  const sprak = (ORD.talord as Record<string, string>)[t];
+  if (sprak) return { typ: "sprak", sprak: sprak as Sprak };
+  if (t.startsWith("tal ") && ORD.talnivaer.includes(t.slice(4))) return { typ: "talniva", niva: t.slice(4) as Niva };
+  const vy = VYORD.get(t);
+  if (vy) return { typ: "vy", namn: vy };
+  return null;
+}
+
+export interface Forslag { text: string; fraga: boolean }
+
+export class Orderrad {
+  readonly el = el("footer", "orderrad");
+  readonly input = el("input", "order");
+  private forslagEl = el("div", "forslag");
+  private historik: string[] = [];
+  private plats = 0;
+  private visat = "";
+
+  constructor(private skicka: (text: string) => void) {
+    this.input.maxLength = MAX_ORDER;
+    this.input.placeholder = "order …";
+    this.input.autocomplete = "off";
+    this.input.spellcheck = false;
+    this.input.setAttribute("aria-label", "Order");
+    this.input.addEventListener("keydown", (e) => this.tangent(e));
+    this.el.append(this.forslagEl, el("div", "rad", el("span", "prompt", "›"), this.input,
+      el("span", "hjalp", "PageUp loggboken · ja/nej på förslaget")));
+    this.forslagEl.hidden = true;
+  }
+
+  visaForslag(f: Forslag | null): void {
+    const nyckel = f ? `${f.fraga}|${f.text}` : "";
+    if (nyckel === this.visat) return;
+    this.visat = nyckel;
+    this.forslagEl.hidden = f === null;
+    if (!f) {
+      this.forslagEl.replaceChildren();
+      return;
+    }
+    const ja = el("button", "ja", f.fraga ? "ja (upprepa)" : "ja");
+    const nej = el("button", "nej", "nej");
+    ja.addEventListener("click", () => this.sand("ja"));
+    nej.addEventListener("click", () => this.sand("nej"));
+    this.forslagEl.replaceChildren(el("span", "vad", f.fraga ? "Fråga:" : "Förslag:"), el("span", "text", f.text), ja, nej);
+  }
+
+  private tangent(e: KeyboardEvent): void {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const t = this.input.value.trim();
+      if (!t) return;
+      this.input.value = "";
+      this.sand(t);
+    } else if (e.key === "ArrowUp" && this.historik.length) {
+      e.preventDefault();
+      this.plats = Math.max(0, this.plats - 1);
+      this.input.value = this.historik[this.plats] ?? "";
+    } else if (e.key === "ArrowDown" && this.historik.length) {
+      e.preventDefault();
+      this.plats = Math.min(this.historik.length, this.plats + 1);
+      this.input.value = this.historik[this.plats] ?? "";
+    }
+  }
+
+  private sand(t: string): void {
+    if (this.historik.at(-1) !== t) this.historik.push(t);
+    if (this.historik.length > 100) this.historik.shift();
+    this.plats = this.historik.length;
+    this.skicka(t);
+    this.input.focus();
+  }
+}

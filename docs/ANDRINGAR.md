@@ -3,6 +3,37 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M1.4–1.6: webbklientens huvudskärm, orderrad och meny
+
+Två kaptener kan nu mötas i övningsduellen i webbläsaren. Provat mot `python -m server --alla-origin` med två flikar:
+rummet startades, den andra gick med med koden, navigatörens förslag besvarades med ja-knappen, och en omladdad sida
+kom tillbaka till samma båt med klockan gående.
+
+- **Huvudskärmen** (`web/client/src/skarm.ts`, `vyer/`), i grafiken C (beslut 9):
+  - mätarremsan med det beordrade i gult och maskinen och det som är fel till höger;
+  - kontakterna som kort, med kanten i kontaktens färg och kvaliteten i ord;
+  - läget (UPPDRAG, PERISKOP);
+  - djupmätaren ur djupprofilens nivåer och den senaste lodningen;
+  - loggen som remsa, där de ryska fraserna har den kyrilliska som titel;
+  - platserna i rummet.
+- **Rött ljus** (`body.rott`) när det är natt eller vi är jagade, som centralen (`ui/central_render.py`). Stridslarmet
+  kommer när de jagar oss, så det behövs ingen egen flagga.
+- **Orderraden:**
+  - ordern som text, med de senaste orderna under pil upp och ned;
+  - förslaget och frågan med ja och nej, som skickas som vanliga order;
+  - klientens egna ord (ljud, tal, vyer) stannar i klienten;
+  - vyerna som inte finns än säger det.
+- **Menyn:**
+  - starta övningsduellen eller gå med med kod;
+  - fortsätt i rummet med den sparade nyckeln, eller lämna det;
+  - fel från servern visas i menyn;
+  - slutet visas med sammanfattningen ur `GameEnded`.
+- **Testerna:** `test/skarm.test.ts` (happy-dom) spelar fixturerna genom skärmen. De hittade att talet kraschade i en
+  webbläsare utan `SpeechSynthesisUtterance`.
+- **Upptäckt i spelet, inte ändrat:** i övningsduellen säger ordern det sanna avståndet ("cirka 4 sjömil väster").
+  Stabens startplats för den andra båten har däremot σ 1,5 nm per axel, och kan hamna 0,3 nm från oss. Då föreslår
+  navigatören kurs mot en punkt nästan där vi står. Står i `docs/TODO.md`.
+
 ## 2026-12-17 – M1.7: klientens tal, ryska och tal med komma
 
 Klienten tar orden och konstanterna ur Python och provas mot Pythons egna svar.

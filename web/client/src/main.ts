@@ -1,13 +1,74 @@
-// K-114 i webbläsaren, flerspel (M1). Startpunkten: bygger sidan och ansluter.
+// K-114 i webbläsaren, flerspel (M1). Startpunkten: menyn, sedan spelet över servern.
+import { inbyggdServer, serverAdress } from "./adress";
+import { Anslutning, type Forvaring, sparadPlats } from "./anslutning";
+import { el } from "./dom";
+import { meny, type MenyVal } from "./meny";
+import { Spelskarm } from "./skarm";
+import { Tal } from "./tal";
+
 export const VERSION = "0.1.0";
 
-export function start(root: HTMLElement): void {
-  root.textContent = "";
-  const p = document.createElement("p");
-  p.className = "laddar";
-  p.textContent = `K-114 klient ${VERSION}`;
-  root.append(p);
+export interface Miljo {
+  adress: string | null;
+  forvaring: Forvaring;
+  tal: Tal;
+  socket?: (url: string) => WebSocket;
+  kropp: { classList: DOMTokenList };
 }
 
-const root = typeof document !== "undefined" ? document.getElementById("app") : null;
-if (root) start(root);
+export class Klient {
+  private anslutning: Anslutning | null = null;
+  skarm: Spelskarm | null = null;
+
+  constructor(private root: HTMLElement, private m: Miljo) {}
+
+  start(fel: string | null = null): void {
+    this.m.kropp.classList.remove("rott");
+    this.root.replaceChildren(meny({
+      adress: this.m.adress,
+      sparad: sparadPlats(this.m.forvaring),
+      fel,
+      val: (v) => this.anslut(v),
+      glom: () => { this.m.forvaring.removeItem("k114.plats"); this.start(); },
+    }));
+  }
+
+  private anslut(v: MenyVal): void {
+    this.anslutning?.stang();
+    this.root.replaceChildren(el("p", "laddar", "Ansluter …"));
+    this.skarm = null;
+    const a = new Anslutning(this.m.adress!, v.oppning, {
+      hello: (spel) => {
+        if (!this.skarm) {
+          this.skarm = new Spelskarm(a, this.m.tal, this.m.kropp);
+          const lamna = el("button", "lamna", "Lämna rummet");
+          lamna.addEventListener("click", () => { a.lamna(); this.m.tal.tyst(); this.start(); });
+          this.skarm.huvudrad.el.append(lamna);
+          this.root.replaceChildren(this.skarm.el);
+          this.skarm.orderrad.input.focus();
+        }
+        this.skarm.hello(spel);
+      },
+      sandning: (spel, h) => this.skarm?.sandning(spel, h),
+      nere: (skal, igen) => {
+        if (!this.skarm) {
+          if (igen === null) this.start(`Det gick inte: ${skal}.`);
+          return;
+        }
+        this.skarm.logg.system("", igen === null ? `Förbindelsen är borta: ${skal}.` : `Förbindelsen bröts (${skal}). Försöker igen om ${igen} s …`);
+      },
+    }, this.m.forvaring, this.m.socket);
+    this.anslutning = a;
+    a.oppna();
+  }
+}
+
+if (typeof document !== "undefined" && document.getElementById("app") && typeof window !== "undefined" && !("__vitest_worker__" in globalThis)) {
+  const klient = new Klient(document.getElementById("app")!, {
+    adress: serverAdress(window.location, inbyggdServer()),
+    forvaring: window.localStorage,
+    tal: new Tal("speechSynthesis" in window ? window.speechSynthesis : null),
+    kropp: document.body,
+  });
+  klient.start();
+}

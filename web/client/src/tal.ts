@@ -119,6 +119,11 @@ export class Tal {
       this.nasta();
       return;
     }
+    if (typeof SpeechSynthesisUtterance === "undefined") {      // webbläsaren har ingen talsyntes
+      this.ko = [];
+      this.talar = false;
+      return;
+    }
     const [sprak, text] = b;
     const u = new SpeechSynthesisUtterance(text);
     const rost = this.rost(sprak);

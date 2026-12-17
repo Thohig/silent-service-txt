@@ -13,6 +13,21 @@ const MONSTER = new RegExp(
 
 export type Del = ["sv" | "ru", string];
 
+export interface Fras { latin: string; kyrilliska: string }
+
+/** Texten som den står, med de ryska fraserna utbrutna (loggen visar den kyrilliska bredvid). */
+export function fraser(text: string): (string | Fras)[] {
+  const ut: (string | Fras)[] = [];
+  let pos = 0;
+  for (const m of text.matchAll(MONSTER)) {
+    if (m.index! > pos) ut.push(text.slice(pos, m.index));
+    ut.push({ latin: m[1]!, kyrilliska: RYSKA[m[1]!]! });
+    pos = m.index! + m[1]!.length;
+  }
+  if (pos < text.length) ut.push(text.slice(pos));
+  return ut;
+}
+
 /** Texten i svenska och ryska delar i tur och ordning; de ryska med kyrilliska. */
 export function delar(text: string): Del[] {
   const ut: Del[] = [];
