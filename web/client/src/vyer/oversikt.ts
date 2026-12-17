@@ -1,4 +1,4 @@
-// Översiktens kontakter som kort och lägesraderna (ui/overview_render.py): plottets lösningar med
+// Översiktens kontakter som tabell (tätt läge, beslut 9) och lägesraderna (ui/overview_render.py): plottets lösningar med
 // kvaliteten i ord, aldrig bara i färg (beslut 9, regel 2).
 import type { ContactRow, Line, OverviewView } from "../kontrakt";
 import { el } from "../dom";
@@ -22,29 +22,26 @@ export function lagesrader(ov: OverviewView): Line[] {
     .map((l, i) => [l, i] as const).sort((a, b) => plats(a[0].panel) - plats(b[0].panel) || a[1] - b[1]).map(([l]) => l);
 }
 
-/** Kortets andra rad: bäringen, driften och lösningen. */
-export function kontaktText(r: ContactRow): string {
-  const delar = [`bäring ${kurs(r.bearing)}`];
-  if (r.drift !== null && Math.abs(r.drift) >= DRIFT_STILLA) {
-    delar.push(`drar ${r.drift > 0 ? "höger" : "vänster"} ${nm(Math.abs(r.drift))}°/min`);
-  }
-  if (r.range_nm !== null) {
-    delar.push(`${nm(r.range_nm)} nm`);
-    if (r.course !== null && r.speed !== null) delar.push(`kurs ${kurs(r.course)}, ${kn(r.speed)} kn`);
-  } else if (r.bearing_age_s >= 60) {
-    delar.push(`bäringen ${Math.floor(r.bearing_age_s / 60)} min gammal`);
-  }
-  if (!r.held) delar.push("tappad");
-  return delar.join(" · ");
+export const KOLUMNER = ["Kontakt", "Bäring", "Drift", "Avstånd", "Kurs · fart", "Lösning"];
+
+/** Tabellens celler för en kontakt, i KOLUMNER:s ordning. */
+export function kontaktCeller(r: ContactRow): string[] {
+  const klass = r.classification.split(",")[0]!.trim();
+  let drift = "";
+  if (!r.held) drift = "tappad";
+  else if (r.drift !== null) drift = Math.abs(r.drift) < DRIFT_STILLA ? "stilla"
+    : `${r.drift > 0 ? "▸" : "◂"} ${nm(Math.abs(r.drift))}°/min`;
+  let avstand = r.range_nm !== null ? `${nm(r.range_nm)} nm` : "";
+  if (r.range_nm === null && r.bearing_age_s >= 60) avstand = `bäring ${Math.floor(r.bearing_age_s / 60)} min`;
+  const kf = r.range_nm !== null && r.course !== null && r.speed !== null ? `${kurs(r.course)} · ${kn(r.speed)} kn` : "";
+  return [`${r.designation} ${klass}`, kurs(r.bearing), drift, avstand, kf, kvalitet(r.quality)];
 }
 
-export function kontaktKort(r: ContactRow): HTMLElement {
-  const klass = r.classification.split(",")[0]!.trim();
-  const k = el("div", `kort slag-${r.kind}${r.held ? "" : " tappad"}`,
-    el("div", "rad1", el("b", "", `${r.designation} ${klass}`),
-      el("span", `kvalitet q${r.quality ?? "x"}`, kvalitet(r.quality))),
-    el("div", "rad2", kontaktText(r)));
-  return k;
+export function kontaktRad(r: ContactRow): HTMLElement {
+  const c = kontaktCeller(r);
+  const sista = c.length - 1;
+  return el("tr", `slag-${r.kind}${r.held ? "" : " tappad"}`,
+    ...c.map((t, i) => el("td", i === 0 ? "namn" : i === sista ? `kvalitet q${r.quality ?? "x"}` : "", t)));
 }
 
 const T = ORD.tillstand;
@@ -53,14 +50,16 @@ const MARKE: Record<string, string> = { [T.ok]: "·", [T.info]: " ", [T.av]: "�
 
 export class Oversikt {
   readonly el = el("section", "oversikt");
-  private kortEl = el("div", "kontakter");
+  private kortEl = el("tbody");
+  private tabell = el("table", "kontakter", el("thead", "", el("tr", "", ...KOLUMNER.map((k) => el("th", "", k)))), this.kortEl);
+  private tomEl = el("p", "tom", "inga kontakter");
   private lageEl = el("div", "laget");
   private senast = "";
 
   constructor() {
     this.el.append(
-      el("div", "spalt", el("h2", "", "Kontakter ", el("span", "ru", "цели")), this.kortEl),
-      el("div", "spalt", el("h2", "", "Läget ", el("span", "ru", "обстановка")), this.lageEl),
+      el("div", "spalt", this.tabell, this.tomEl),
+      el("div", "spalt", this.lageEl),
     );
   }
 
@@ -69,13 +68,15 @@ export class Oversikt {
     if (nyckel === this.senast) return;
     this.senast = nyckel;
     const k = kontakter(ov);
-    this.kortEl.replaceChildren(...(k.length ? k.map(kontaktKort) : [el("p", "tom", "inga kontakter")]));
+    this.kortEl.replaceChildren(...k.map(kontaktRad));
+    this.tabell.hidden = k.length === 0;
+    this.tomEl.hidden = k.length > 0;
     let panel = "";
     const rader: HTMLElement[] = [];
     for (const l of lagesrader(ov)) {
       if (l.panel !== panel) {
         panel = l.panel;
-        rader.push(el("h3", "", panel.charAt(0) + panel.slice(1).toLowerCase()));
+        rader.push(el("h3", "", panel));
       }
       rader.push(el("div", `lage ${l.state}`, el("span", "marke", MARKE[l.state] ?? " "),
         el("span", "etikett", l.label), el("span", "text", l.text)));

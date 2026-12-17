@@ -1,6 +1,7 @@
 // Flerspelsmenyn (M1.6): starta ett rum, gå med med kod, eller fortsätt i rummet du var i.
 import { el } from "./dom";
 import type { Oppning, Plats } from "./anslutning";
+import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
 
 export const RUM = [{ nyckel: "duell-ovning", namn: "Övningsduell", om: "Två ubåtar i Barents hav, en kapten i varje. Den som först skjuter en övningstorped under den andras skrov vinner." }];
 
@@ -11,7 +12,17 @@ export function stadaKod(s: string): string {
   return s.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 }
 
-export function meny(opts: { adress: string | null; sparad: Plats | null; fel: string | null; val: (v: MenyVal) => void; glom: () => void }): HTMLElement {
+/** Knappen för färgerna: ljusa eller mörka (beslut 9). I spelet gör ordet "färger" samma sak. */
+export function fargknapp(kropp: Kropp, lager: Lager | null): HTMLButtonElement {
+  const b = el("button", "liten farger");
+  const visa = () => { b.textContent = `Färger: ${NAMN[aktuella(kropp)]}`; };
+  b.addEventListener("click", () => { sattFarger(kropp, aktuella(kropp) === "ljusa" ? "morka" : "ljusa", lager); visa(); });
+  visa();
+  return b;
+}
+
+export function meny(opts: { adress: string | null; sparad: Plats | null; fel: string | null; val: (v: MenyVal) => void;
+  glom: () => void; kropp?: Kropp; lager?: Lager | null }): HTMLElement {
   const m = el("main", "meny");
   m.append(el("h1", "", "K-114 ", el("span", "ru", "К-114")), el("p", "under", "Flerspel · oktober 1962"));
   if (opts.fel) m.append(el("p", "fel", opts.fel));
@@ -49,5 +60,6 @@ export function meny(opts: { adress: string | null; sparad: Plats | null; fel: s
   m.append(skapa, el("section", "kort", el("h2", "", "Gå med i ett rum"), el("div", "rad", kod, ga),
     el("p", "om", "Koden får du av kaptenen som startade rummet.")));
   m.append(el("p", "fot", "Spela ensam: ", Object.assign(el("a", "", "K-114 i webbläsaren"), { href: "../" })));
+  if (opts.kropp) m.append(fargknapp(opts.kropp, opts.lager ?? null));
   return m;
 }

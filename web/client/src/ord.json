@@ -135,6 +135,11 @@
   "tal ryska": "ru",
   "tal svenska": "sv"
  },
+ "fargord": {
+  "färger": "byt",
+  "färger ljusa": "ljusa",
+  "färger mörka": "morka"
+ },
  "talnivaer": [
   "allt",
   "viktigt",

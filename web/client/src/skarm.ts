@@ -12,10 +12,9 @@ import { Huvudrad } from "./vyer/huvudrad";
 import { Logg } from "./vyer/logg";
 import { Oversikt } from "./vyer/oversikt";
 import ORD from "./ord.json";
+import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
 
 const NIVATEXT = ORD.talniva_text as Record<string, string>;
-
-export interface Kropp { classList: DOMTokenList }
 
 export class Spelskarm {
   readonly el = el("main", "spel");
@@ -27,7 +26,8 @@ export class Spelskarm {
   private platser = el("div", "platser");
   private slut: HTMLElement | null = null;
 
-  constructor(private anslutning: Pick<Anslutning, "order">, private tal: Tal, private kropp: Kropp) {
+  constructor(private anslutning: Pick<Anslutning, "order">, private tal: Tal, private kropp: Kropp,
+              private lager: Lager | null = null) {
     this.orderrad = new Orderrad((t) => this.order(t));
     this.orderrad.bladdra = (r) => this.logg.bladdra(r);
     this.el.append(this.huvudrad.el, el("div", "mitt", this.oversikt.el, this.djup.el), this.logg.el,
@@ -114,6 +114,11 @@ export class Spelskarm {
         this.tal.sprak = e.sprak;
         return e.sprak === "ru" ? (this.tal.ryskRost ? "Besättningen talar ryska." : "Ingen rysk röst i webbläsaren: svenska tills vidare.")
           : "Besättningen talar svenska.";
+      case "farger": {
+        const f = e.farger === "byt" ? (aktuella(this.kropp) === "ljusa" ? "morka" : "ljusa") : e.farger;
+        sattFarger(this.kropp, f, this.lager);
+        return `Färgerna: ${NAMN[f]}.`;
+      }
       case "vy":
         return e.namn === "översikt" ? "Översikten är huvudskärmen." : `${e.namn.charAt(0).toUpperCase()}${e.namn.slice(1)} finns inte i webbklienten än.`;
     }

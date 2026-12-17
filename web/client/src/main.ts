@@ -5,6 +5,7 @@ import { el } from "./dom";
 import { meny, type MenyVal } from "./meny";
 import { Spelskarm } from "./skarm";
 import { Tal } from "./tal";
+import { type Kropp, lasFarger, sattFarger } from "./tema";
 
 export const VERSION = "0.1.0";
 
@@ -13,14 +14,16 @@ export interface Miljo {
   forvaring: Forvaring;
   tal: Tal;
   socket?: (url: string) => WebSocket;
-  kropp: { classList: DOMTokenList };
+  kropp: Kropp;
 }
 
 export class Klient {
   private anslutning: Anslutning | null = null;
   skarm: Spelskarm | null = null;
 
-  constructor(private root: HTMLElement, private m: Miljo) {}
+  constructor(private root: HTMLElement, private m: Miljo) {
+    sattFarger(m.kropp, lasFarger(m.forvaring));
+  }
 
   start(fel: string | null = null): void {
     this.m.kropp.classList.remove("rott");
@@ -28,6 +31,8 @@ export class Klient {
       adress: this.m.adress,
       sparad: sparadPlats(this.m.forvaring, this.m.adress),
       fel,
+      kropp: this.m.kropp,
+      lager: this.m.forvaring,
       val: (v) => this.anslut(v),
       glom: () => { this.m.forvaring.removeItem(NYCKEL); this.start(); },
     }));
@@ -43,7 +48,7 @@ export class Klient {
     const a = new Anslutning(this.m.adress!, v.oppning, {
       hello: (spel) => {
         if (!this.skarm) {
-          this.skarm = new Spelskarm(a, this.m.tal, this.m.kropp);
+          this.skarm = new Spelskarm(a, this.m.tal, this.m.kropp, this.m.forvaring);
           const lamna = el("button", "lamna", "Lämna rummet");
           lamna.addEventListener("click", () => { a.lamna(); this.m.tal.tyst(); this.start(); });
           this.skarm.huvudrad.el.append(lamna);

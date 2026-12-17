@@ -109,10 +109,25 @@ describe("översiktens läge", () => {
     const ov: OverviewView = { _typ: "OverviewView", clock: "", items: [
       rad("UPPDRAG", "Läget", "fara"), rad("PERISKOP", "Periskopet", "ok"), rad("UPPDRAG", "Samband", "varning")] };
     o.visa(ov);
-    expect([...o.el.querySelectorAll(".laget h3")].map((h) => h.textContent)).toEqual(["Uppdrag", "Periskop"]);
+    expect([...o.el.querySelectorAll(".laget h3")].map((h) => h.textContent)).toEqual(["UPPDRAG", "PERISKOP"]);
     const fara = o.el.querySelector(".lage.fara")!;
     expect(fara.querySelector(".marke")!.textContent).toBe("■");
     expect(o.el.querySelector(".lage.varning .marke")!.textContent).toBe("▲");
     expect([...o.el.querySelectorAll(".lage .etikett")].map((e) => e.textContent)).toEqual(["Läget", "Samband", "Periskopet"]);
+  });
+});
+
+describe("färgerna i spelet", () => {
+  it("ordet färger växlar utan att gå till servern, och översikten är en tabell", () => {
+    const { skarm, skickat } = spela("duell");
+    delete document.body.dataset["farger"];
+    skarm.order("färger");
+    expect(document.body.dataset["farger"]).toBe("morka");
+    skarm.order("färger ljusa");
+    expect(document.body.dataset["farger"]).toBeUndefined();
+    expect(skickat).not.toContain("färger");
+    expect(skarm.logg.rader.some((r) => r.includes("Färgerna: mörka."))).toBe(true);
+    const tabell = skarm.oversikt.el.querySelector("table.kontakter")!;
+    expect(tabell.querySelector("thead")!.textContent).toContain("Lösning");
   });
 });

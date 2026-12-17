@@ -221,6 +221,7 @@ snabbaste sättet att få veta om världen är roligare än scenarierna.
 
 | steg | vad |
 |---|---|
+| 4.0 | Värdena för färger, avstånd och storlekar; huvudskärmen i tätt läge (byggt 2026-12-17) |
 | 4.1–4.3 | Sjökortet: linjer, kurvor, djupkurvor, ellipserna för osäkerheten, fria etiketter, zoom och mitt med vyns tangenter, plottets blyerts |
 | 4.4–4.5 | Sonaren: bäring och tid i full upplösning, plottets lösning ovanpå, ljusstyrkan efter styrka |
 | 4.6–4.7 | Ubåten: profilen och systemtavlan |

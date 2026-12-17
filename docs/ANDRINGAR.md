@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.0: färgerna och tätt läge i klienten
+
+- Flerspelsklientens färger är namn med tre uppsättningar värden i `web/client/src/stil.css`: ljusa (`:root`),
+  mörka (`body[data-farger=morka]`) och rött ljus (`body.rott`, natt och stridslarm), som ligger ovanpå båda.
+  Avstånd och storlekar är också namn, satta för det täta läget (text 13 px, mätare 18 px, mindre luft).
+- Spelaren väljer: ordet `färger` växlar, `färger ljusa` och `färger mörka` väljer (klientens egna ord,
+  `web/exportera.py` `COLOUR_WORDS`, går aldrig till servern), och menyn har en knapp. Valet sparas i
+  webbläsaren (`src/tema.ts`) och sätts när sidan laddas.
+- Huvudskärmen i tätt läge: mätarremsan på en rad utan ryskan (den står i talet och loggen), kontakterna som
+  en tabell (kontakt, bäring, drift, avstånd, kurs · fart, lösning) med slaget som en rand och det tappade blekt.
+- Vakterna (`test/tema.test.ts`): ingen färg i en vy eller utanför de tre blocken, varje uppsättning sätter
+  samma namn, och rött ljus vinner över de mörka. Tabellens celler i `test/oversikt.test.ts`.
+
 ## 2026-12-17 – Mätningen på servern, och komprimeringen med hela fönstret
 
 - `kalibrering/server_matning.py --mot wss://… --stats "…"` mäter mot den riktiga servern: tjänstens minne,

@@ -4,7 +4,7 @@ ryska formlerna och provvärden för formateringen.
     uv run python web/exportera.py            # skriver web/client/src/ord.json
     uv run python web/exportera.py --kolla    # säger till (kod 1) om filen inte stämmer
 
-Källorna: vyregistret (`ui/views.py`), ljud- och talorden (`ui/app.py`), talnivåerna och talets takt
+Klientens eget färgval (`COLOUR_WORDS`) står här, eftersom terminalen inte har det. Källorna: vyregistret (`ui/views.py`), ljud- och talorden (`ui/app.py`), talnivåerna och talets takt
 (`ui/audio.py`), ordlistan (`sim/russian.py`) och kvaliteten (`sim/reports.py`). Formateringens provvärden
 räknas med `sim/fmt.py`, så att klientens `format.ts` provas mot samma avrundning.
 `tests/test_klientkontrakt.py` vaktar att filen är aktuell och att inget klientord är en order.
@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 OUT = ROOT / "web" / "client" / "src" / "ord.json"
+
+# Klientens färgval (docs/PLAN_VARLDEN_D3.md beslut 9): bara webbklienten har det, terminalen har sina egna färger.
+COLOUR_WORDS = {"färger": "byt", "färger ljusa": "ljusa", "färger mörka": "morka"}
 
 FORMAT_VALUES = (0.0, 0.04, 0.05, 0.06, 0.15, 0.25, 0.35, 0.45, 1.25, 2.5, 3.95, 4.05, 5.249999999999999, 6.2,
                  9.96, 12.75, -0.25, 359.4, 359.5, 359.6, 0.5, 1.5, 2.5001, 180.5, 44.5, 45.5, 720.3, -1.0)
@@ -43,6 +46,7 @@ def data() -> dict:
         "vyer": vyer,
         "ljudord": sorted(app.SOUND_WORDS),
         "talord": dict(sorted(app.SPEECH_WORDS.items())),
+        "fargord": COLOUR_WORDS,
         "talnivaer": list(audio.LEVELS),
         "talniva_rang": audio.LEVEL_RANK,
         "talniva_standard": audio.DEFAULT_LEVEL,
@@ -72,7 +76,7 @@ def render() -> str:
 def client_words() -> list[str]:
     d = data()
     return [w for v in d["vyer"] for w in v["ord"]] + d["ljudord"] + list(d["talord"]) + \
-        [f"tal {lv}" for lv in d["talnivaer"]]
+        [f"tal {lv}" for lv in d["talnivaer"]] + list(d["fargord"])
 
 
 def main() -> int:
