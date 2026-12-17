@@ -6,7 +6,7 @@ import type {
 import { ChartTable, type ChartPacket, ProfileTable, type ProfilePacket, SonarTable, type SonarPacket } from "./tabeller";
 import { decode, type Json } from "./wire";
 
-export const PROTOKOLL = 4;
+export const PROTOKOLL = 5;
 
 export interface Hello {
   proto: number; boat: number; name: string; room: string; seed: number; boats: number;

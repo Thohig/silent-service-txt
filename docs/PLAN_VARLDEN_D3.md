@@ -265,8 +265,10 @@ efter en kalender ur fröet, staben väljer per båt vid sambandstillfällena, o
 - **Lasten växer med patrullen**: efter 6 h är 8 båtar i tid 10 ~¼ kärna och 280 MB. Djupprofilen var inte orsaken,
   som den första mätningen sa (7 ⇒ 23 ms): navigatörens djuplogg är kapad till 3 h, och kostnaden var mätskriptets,
   som skickade profilen hel i stället för som tillägg. Det som växte i profilen var sonarens hörda pingar (upp till
-  3 h) och, utan gräns, sonarns och profilens tabeller hos servern; de gallras nu (3.7). Det som är kvar är sjökortets
-  tabell hos servern (3 800 ⇒ 12 000 delar) och kunskapens bäringar: rättelser före M5, inte en gräns i havet.
+  3 h) och, utan gräns, sonarns och profilens tabeller hos servern; de gallras nu (3.7). Sjökortets tabell hos servern
+  växte också (62 774 delar och 15,8 MB efter 6 h i tid 10, vyn 2 217); den glömmer nu och skickar långa spår i block
+  (3 409 delar och block, 1,3 MB; processen 82 ⇒ 62 MB). Det som är kvar är kunskapens bäringar: en rättelse före M5,
+  inte en gräns i havet.
 - **Med det rättat** är ett rimligt mål ~8 båtar per område i tid 10 på en kärna, med marginal, och servern
   (`docs/SERVER.md`, 256 MB och 100 % i tjänsten) ett område med 8 båtar eller några färre; 20 rum med duell-ovning
   ryms redan (§ 6). Rummens trafik per spelare (`server_matning.py`) mäts inte här.
@@ -285,7 +287,7 @@ scenarierna ska stå; det som ändras, ändras i världspatrullen.
 
 | steg | vad |
 |---|---|
-| 3.7 | Gallringen: djupprofilen, serverns sjökortstabell och kunskapens bäringar växer inte längre med patrullen; lasten mäts igen med `varld_last.py`, och målet för antalet båtar per område och för servern sätts (pågår 2026-12-17; profilen byggd: djuploggen var redan kapad till 3 h, sonar behåller ett ljud per sekund och sonarns och profilens tabeller glömmer det som fallit ur vyn) |
+| 3.7 | Gallringen: djupprofilen, serverns sjökortstabell och kunskapens bäringar växer inte längre med patrullen; lasten mäts igen med `varld_last.py`, och målet för antalet båtar per område och för servern sätts (pågår 2026-12-17; profilen byggd: djuploggen var redan kapad till 3 h, sonar behåller ett ljud per sekund och sonarns och profilens tabeller glömmer det som fallit ur vyn; sjökortets tabell glömmer likadant och skickar långa spår i block, 61 000 ⇒ 3 400 delar efter 6 h) |
 | 3.8 | Staben ger bara det du hinner: uppgiften väljs ur det båten kan nå i sin fart före målet (förhåll, tid till skärning, nästa sambandstillfälle). Det som går förbi utom räckhåll blir en underrättelse i telegrammet ("konvoj 40 nm N, kurs 090, utom räckhåll för er") i stället för en missad uppgift |
 | 3.9 | Havet är aldrig tyst: fisket, handelslederna, trålarna och lotsbåtarna (finns i `sim/`) läggs ut efter kalendern och området, fiskelägen på bankerna och handel i lederna. Sonar har nästan alltid något att klassa, plottet något att räkna på och besättningen något att föreslå, och de riktiga målen gömmer sig bland dem |
 | 3.10 | Sambandstiderna som dygnets rytm: upp till antenndjup på fasta tider, telegrammen in och rapporten ut, med pejlnätets och flygets svar och beredskapen som stiger. Ett återkommande beslut med risk, och något att planera mot mellan tillfällena |

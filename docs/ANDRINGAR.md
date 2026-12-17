@@ -3,6 +3,30 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.7: sjökortets tabell gallrad
+
+Inget ändras i spel eller bild (bara nätet; fingeravtrycket oförändrat). Protokollet är höjt till 5 (`PROTOCOL`,
+klientens `PROTOKOLL`): en gammal sida säger "ladda om sidan".
+
+- Serverns sjökortstabell (`ChartItems`) och klientens (`ChartTable`, `tabeller.ts`) glömde aldrig en del. Allt som
+  ändras varje sekund (egen position, etiketterna, lösningarna och bestickets sista bit sedan fixen, ett nytt `Track`
+  varje sekund med upp till ~200 punkter) fick ett nytt nummer som låg kvar till `LIMIT` (200 000, ~12 h i tid 1). Nu
+  som sonarns: numren ur en räknare, och när tabellen blivit mer än dubbelt så stor som vyn (+ 256) glömmer servern
+  resten och säger `pruned`, och klienten gör likadant. `reset` räknar numren.
+- Långa spår (> 32 punkter: besticket, djupkurvorna) går som ett huvud utan punkter och block om 32 punkter, numrerade
+  efter innehållet (`blocks` i paketet, `new`-poster med tre element). Bestickets fulla block är desamma från sekund
+  till sekund, så bara det sista blocket och huvudet går. Blocken glöms med spåren. Delningen sker i nätlagret, inte i
+  `chart_items`, så `g.chart()` och fingeravtrycket är desamma.
+- Världspatrullen, en båt, tid 10 efter 6 h (`kalibrering/varld_last.py`): serverns tabell 62 774 delar och 15,8 MB ⇒
+  3 409 delar och block och 1,3 MB (vyn 2 217); processens minne 82 ⇒ 62 MB. Tid 1 efter 2 h: 33 703 och 7,7 MB ⇒
+  5 093 och 1,7 MB. Sändningen 2 700–9 000 ⇒ 1 800–3 400 byte (besticket var 55–75 %); packning och uppackning
+  oförändrade (0,5–0,6 ms och 0,1–0,2 ms).
+- Tester: `tests/test_net.py` (tabellen glömmer i kuba-kort med kursbyten och en fix, en del som kommer tillbaka skickas
+  igen, ett spår på 100 punkter med en punkt till ger ett block och ett huvud, och långsamt världspatrullen i 2 h i tid
+  1), `web/client/test/sjokort.test.ts` (fixturens paket med besticket i block, `pruned`); `web/fixturer.py`
+  `record_chart` har fått `packets`.
+- Kvar i 3.7: kunskapens bäringar (sparfilen).
+
 ## 2026-12-17 – M3.7: granskningens rättelse
 
 Inget ändras i spel eller bild (bara nätet; fingeravtrycket oförändrat).

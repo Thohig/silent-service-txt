@@ -11,7 +11,9 @@ och händelserna som gränssnittet lyssnar på (`UI_EVENTS`) samlas mellan svare
 Över nätet driver rummet klockan (`sim/net.py`) och klienten frågar aldrig: `PushGame` får efter varje steg
 det som hänt (händelserna, läget och de vyer vars version ändrats) och skickar bara order. Sjökortets delar
 skickas en gång per anslutning och sedan som nummer (`ChartItems`, `ChartTable`): spåren och lodningarna är
-nästan alla desamma från sekund till sekund (Clyde 4,3 MB per sjökort i JSON, några kB med numren). Sonarvyn
+nästan alla desamma från sekund till sekund (Clyde 4,3 MB per sjökort i JSON, några kB med numren). Långa spår går i
+block om 32 punkter, så att bestickets sista bit, som är ny varje sekund, bara skickar sitt sista block, och tabellen
+glömmer det som fallit ur vyn (en båt i världspatrullen efter 6 h: ~2 200 delar i stället för ~61 000). Sonarvyn
 skickas som tillägg (`SonarItems`, `SonarTable`): bäringsspåren växer i slutet och tappar sin början efter en
 timme, och transienterna kommer bara till (konvoj-kort efter 30 min: 268 kB hel, 15 kB per sändning, mest plottets
 lösningar, som räknas om varje sekund). Djupprofilen går på samma sätt (`ProfileItems`, `ProfileTable`): vårt djup och
@@ -27,6 +29,7 @@ from typing import Any, Callable, Iterator, Protocol
 
 from . import events as ev_mod
 from . import wire
+from .chart import Track
 from .events import EventBus
 from .fmt import clock
 from .protocol import UI_EVENTS
@@ -239,29 +242,71 @@ class RemoteGame:
 
 # ---------------------------------------------------------------------- push (servern äger klockan)
 VIEWS = ("status", "chart", "profile", "sonar", "systems", "overview", "pictures", "heard")
-PROTOCOL = 4                    # höjs när servern och sidan inte längre förstår varandra
+PROTOCOL = 5                    # höjs när servern och sidan inte längre förstår varandra
 
 
 class ChartItems:
-    """Serversidan, en per anslutning: sjökortets delar får ett nummer första gången de skickas.
-    Blir tabellen för stor börjar den om (`reset`), och klienten tömmer sin."""
+    """Serversidan, en per anslutning: sjökortets delar får ett nummer första gången de skickas, och sedan går bara
+    numren (som sträckor, `_runs`).
+
+    Ett spår med fler än `BLOCK` punkter (besticket, djupkurvorna) skickas som ett huvud utan punkter och numren på
+    sina block om `BLOCK` punkter; ett block får sitt nummer efter innehållet, i en egen följd (`blocks` i paketet).
+    Bestickets sista bit sedan fixen är ett nytt spår varje sekund, men dess fulla block är desamma: bara det sista
+    blocket och huvudet går. `new` i paketet: [nummer, del] eller [nummer, huvud, blockens sträckor].
+
+    Numren tas ur räknare och återanvänds aldrig. Delar som fallit ur vyn (egen position, etiketterna, lösningarna,
+    bestickets gamla bitar) glöms när tabellen blivit mer än dubbelt så stor som vyn (`PRUNE_SLACK` därtill), och
+    blocken som inget kvarvarande spår pekar på med dem: `pruned` i paketet säger att bara paketets delar (och deras
+    block) finns kvar, och klienten glömmer då resten, som `SonarItems`. `reset` när numren nått `LIMIT`: båda
+    tömmer och numren börjar om från 0."""
     LIMIT = 200_000
+    PRUNE_SLACK = 256
+    BLOCK = 32
 
     def __init__(self) -> None:
         self.ids: dict[Any, int] = {}
+        self.next = 0                                       # nästa nummer, aldrig ett som använts
+        self.blocks: dict[tuple, int] = {}                  # punkterna → blockets nummer
+        self.bnext = 0
+        self.track_blocks: dict[int, list[int]] = {}        # spårets nummer → blockens
 
     def pack(self, chart) -> dict:
-        reset = len(self.ids) + len(chart.items) > self.LIMIT
+        reset = self.next + len(chart.items) > self.LIMIT or self.bnext > self.LIMIT
         if reset:
-            self.ids = {}
-        ids, new = [], []
+            self.ids, self.blocks, self.track_blocks, self.next, self.bnext = {}, {}, {}, 0, 0
+        ids, new, blocks, used = [], [], [], set()
         for item in chart.items:
             i = self.ids.get(item)
             if i is None:
-                i = self.ids[item] = len(self.ids)
-                new.append([i, item])
+                i = self.ids[item] = self.next
+                self.next += 1
+                if isinstance(item, Track) and len(item.points) > self.BLOCK:
+                    b = [self._block(item.points[k:k + self.BLOCK], blocks)
+                         for k in range(0, len(item.points), self.BLOCK)]
+                    self.track_blocks[i] = b
+                    new.append([i, dataclasses.replace(item, points=()), _runs(b)])
+                else:
+                    new.append([i, item])
+            used.add(i)
             ids.append(i)
-        return {"view": dataclasses.replace(chart, items=[]), "ids": _runs(ids), "new": new, "reset": reset}
+        pruned = len(self.ids) > 2 * len(used) + self.PRUNE_SLACK
+        if pruned:
+            for item in [item for item, i in self.ids.items() if i not in used]:
+                del self.ids[item]                          # bara de gamla hashas om
+            self.track_blocks = {i: b for i, b in self.track_blocks.items() if i in used}
+            live = {j for b in self.track_blocks.values() for j in b}
+            for points in [p for p, j in self.blocks.items() if j not in live]:
+                del self.blocks[points]
+        return {"view": dataclasses.replace(chart, items=[]), "ids": _runs(ids), "new": new, "blocks": blocks,
+                "reset": reset, "pruned": pruned}
+
+    def _block(self, points: tuple, out: list) -> int:
+        j = self.blocks.get(points)
+        if j is None:
+            j = self.blocks[points] = self.bnext
+            self.bnext += 1
+            out.append([j, points])
+        return j
 
 
 def _runs(ids: list[int]) -> list[list[int]]:
@@ -276,18 +321,39 @@ def _runs(ids: list[int]) -> list[list[int]]:
 
 
 class ChartTable:
-    """Klientsidan: delarna efter nummer, och sjökortet tillbaka ur ett paket från `ChartItems`."""
+    """Klientsidan: delarna och blocken efter nummer, och sjökortet tillbaka ur ett paket från `ChartItems`."""
 
     def __init__(self) -> None:
         self.items: dict[int, Any] = {}
+        self.blocks: dict[int, tuple] = {}
+        self.track_blocks: dict[int, list[int]] = {}
 
     def unpack(self, packed: dict):
         if packed["reset"]:
-            self.items = {}
-        for i, item in packed["new"]:
-            self.items[i] = item
-        return dataclasses.replace(packed["view"], items=[self.items[i] for first, n in packed["ids"]
-                                                          for i in range(first, first + n)])
+            self.items, self.blocks, self.track_blocks = {}, {}, {}
+        for j, points in packed.get("blocks", ()):
+            self.blocks[j] = points
+        for entry in packed["new"]:
+            if len(entry) == 3:
+                i, head, runs = entry
+                b = self.track_blocks[i] = list(_expand(runs))
+                self.items[i] = dataclasses.replace(head, points=tuple(p for j in b for p in self.blocks[j]))
+            else:
+                i, item = entry
+                self.items[i] = item
+        order = list(_expand(packed["ids"]))
+        view = dataclasses.replace(packed["view"], items=[self.items[i] for i in order])
+        if packed.get("pruned"):                   # servern har glömt allt utom paketets delar och deras block
+            self.items = {i: self.items[i] for i in order}
+            self.track_blocks = {i: b for i, b in self.track_blocks.items() if i in self.items}
+            live = {j for b in self.track_blocks.values() for j in b}
+            self.blocks = {j: p for j, p in self.blocks.items() if j in live}
+        return view
+
+
+def _expand(runs) -> Iterator[int]:
+    for first, n in runs:
+        yield from range(first, first + n)
 
 
 class SonarItems:

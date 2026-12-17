@@ -1,13 +1,18 @@
 // Sjökortets, sonarens och djupprofilens delar som nummer (sim/remote.py: ChartItems/ChartTable,
 // SonarItems/SonarTable, ProfileItems/ProfileTable).
-// Servern skickar varje del en gång och sedan bara numren; tabellerna lever per anslutning (en ny websocket
-// börjar om från noll, `Seat.connect`).
+// Servern skickar varje del en gång och sedan bara numren, och glömmer det som fallit ur vyn (`pruned`); tabellerna
+// lever per anslutning (en ny websocket börjar om från noll, `Seat.connect`).
 import type { ChartView, ProfileView, SonarView } from "./kontrakt";
 import { decode, type Json } from "./wire";
 
 type Run = [number, number];
 
-export interface ChartPacket { view: Json; ids: Run[]; new: [number, Json][]; reset: boolean }
+/** `new`: [nummer, del] eller [nummer, spårets huvud utan punkter, blockens sträckor]; `blocks`: [nummer, punkterna]
+ * (sim/remote.py ChartItems: långa spår i block om 32 punkter). */
+export interface ChartPacket {
+  view: Json; ids: Run[]; new: ([number, Json] | [number, Json, Run[]])[]; blocks: [number, Json][]; reset: boolean;
+  pruned: boolean;         // servern har glömt allt utom paketets delar och deras block
+}
 export interface SeriePacket {
   view: Json; items: (Run | [number, number, number, Json, Json | null])[]; new: [number, Json][]; reset: boolean;
   pruned?: boolean;        // servern har glömt allt utom paketets delar (sim/remote.py SonarItems.PRUNE_SLACK)
@@ -19,15 +24,49 @@ function* runs(ids: Run[]): Generator<number> {
 
 export class ChartTable {
   private parts = new Map<number, unknown>();
+  private blocks = new Map<number, unknown[]>();
+  private blocksOf = new Map<number, number[]>();
 
   unpack(p: ChartPacket): ChartView {
-    if (p.reset) this.parts.clear();
-    for (const [i, item] of p.new) this.parts.set(i, decode(item));
-    const items = [...runs(p.ids)].map((i) => {
+    if (p.reset) {
+      this.parts.clear();
+      this.blocks.clear();
+      this.blocksOf.clear();
+    }
+    for (const [j, pts] of p.blocks) this.blocks.set(j, decode(pts) as unknown[]);
+    for (const entry of p.new) {
+      if (entry.length === 3) {
+        const [i, head, b] = entry;
+        const nr = [...runs(b)];
+        const points = nr.flatMap((j) => {
+          const block = this.blocks.get(j);
+          if (block === undefined) throw new Error(`sjökortet: block ${j} saknas`);
+          return block;
+        });
+        this.blocksOf.set(i, nr);
+        this.parts.set(i, { ...(decode(head) as Record<string, unknown>), points });
+      } else {
+        this.parts.set(entry[0], decode(entry[1]));
+      }
+    }
+    const order = [...runs(p.ids)];
+    const items = order.map((i) => {
       if (!this.parts.has(i)) throw new Error(`sjökortet: del ${i} saknas`);
       return this.parts.get(i);
     });
+    if (p.pruned) {
+      const keep = new Set(order);
+      for (const i of [...this.parts.keys()]) if (!keep.has(i)) this.parts.delete(i);
+      for (const i of [...this.blocksOf.keys()]) if (!keep.has(i)) this.blocksOf.delete(i);
+      const live = new Set([...this.blocksOf.values()].flat());
+      for (const j of [...this.blocks.keys()]) if (!live.has(j)) this.blocks.delete(j);
+    }
     return { ...(decode(p.view) as ChartView), items: items as ChartView["items"] };
+  }
+
+  /** Hur mycket tabellen håller (för testerna). */
+  get storlek(): { delar: number; block: number } {
+    return { delar: this.parts.size, block: this.blocks.size };
   }
 }
 

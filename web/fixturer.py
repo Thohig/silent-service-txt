@@ -32,8 +32,9 @@ CASES = (
 )
 
 # Sjökort med mer på (M4.3): ett vanligt scenario, kaptenen säger ja till besättningen och markerar S-1 (solfjädern);
-# (filnamn, scenario, frö, sekunder). Filen är `{"chart": wire-kodad ChartView}`: ritningen prövas mot riktiga
-# kurvor, kontakter, blyerts och solfjäder, packningen redan av sändningarna ovan.
+# (filnamn, scenario, frö, sekunder). Filen är `{"chart": wire-kodad ChartView, "packets": de sista sekundernas paket ur
+# en ny `ChartItems` (det första helt, besticket på 40 punkter i block)}`: ritningen prövas mot riktiga kurvor,
+# kontakter, blyerts och solfjäder, och tabellen packar upp paketen till samma kort.
 CHARTS = (
     ("sjokort-konvoj", "konvoj-kort", 1, 180),
 )
@@ -119,7 +120,13 @@ def _played(key: str, seed: int, seconds: int, each=None, yes: bool = True):
 
 def record_chart(key: str, seed: int, seconds: int) -> dict:
     from sim import wire
-    return {"chart": wire.encode(_played(key, seed, seconds).chart())}
+    from sim.remote import ChartItems
+    items, packets = ChartItems(), []
+
+    def pack(g, t):
+        if t > seconds - SONAR_PACKETS:
+            packets.append(wire.encode(items.pack(g.chart())))
+    return {"chart": wire.encode(_played(key, seed, seconds, pack).chart()), "packets": packets}
 
 
 def record_sonar(key: str, seed: int, seconds: int) -> dict:

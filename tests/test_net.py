@@ -2,6 +2,7 @@
 takten, havet står tills varje båt har en kapten, sändningarna (alla vyer när versionen ändrats, sjökortets
 delar en gång), och samma sak över TCP med två klienter, fullt rum och en båt som tas igen."""
 import asyncio
+import dataclasses
 import json
 import random
 import threading
@@ -87,6 +88,7 @@ def test_chart_parts_go_once_and_the_chart_comes_back_the_same():
 
 
 def test_a_full_table_starts_over():
+    """`reset` räknar numren (gallringen håller tabellen liten): vid `LIMIT` tömmer båda och numren börjar om."""
     g = Game(build_scenario("kuba-kort", random.Random(1)), seed=1, warm_up=False)
     for _ in range(5):
         g.tick()
@@ -97,6 +99,96 @@ def test_a_full_table_starts_over():
         g.tick()
     packed = items.pack(g.chart())
     assert packed["reset"] and table.unpack(packed) == g.chart()
+    assert items.next == len(g.chart().items)
+
+
+def test_the_chart_table_forgets_what_left_the_view():
+    """Kuba-kort i 12 min med kursbyten och en fix: varje sändning blir samma sjökort, och tabellerna (delarna och
+    blocken) håller sig nära vyn; bestickets sista bit, ny varje sekund, går som ett block och ett huvud (block om
+    4 punkter här: besticket får en punkt i minuten)."""
+    g = Game(build_scenario("kuba-kort", random.Random(1)), seed=1, warm_up=False)
+    items, table = ChartItems(), ChartTable()
+    items.BLOCK = 4
+    pruned, tracks = 0, 0
+    for s in range(720):
+        if s in (60, 300, 540):
+            g.command(f"kurs {(s * 3) % 360:03d}")
+        if s == 400:
+            g.command("fix")
+        g.tick()
+        chart = g.chart()
+        packed = items.pack(chart)
+        assert table.unpack(wire.loads(wire.dumps(packed))) == chart, s
+        pruned += packed["pruned"]
+        n = len(set(chart.items))
+        live = {j for b in items.track_blocks.values() for j in b}
+        assert len(items.ids) <= 2 * n + ChartItems.PRUNE_SLACK and len(items.blocks) == len(live)
+        assert len(table.items) <= 2 * n + ChartItems.PRUNE_SLACK
+        assert table.items.keys() == set(items.ids.values()) or not packed["pruned"]
+        if s > 10:
+            heads = [e for e in packed["new"] if len(e) == 3]
+            tracks += len(heads)
+            assert len(packed["blocks"]) <= len(heads) + 1    # bara de sista blocken
+    assert pruned > 0 and tracks > 0
+
+
+@pytest.mark.slow
+def test_the_chart_table_of_a_long_world_patrol_stays_the_size_of_the_view():
+    """Världspatrullen i 2 h i tid 1 (en sändning per spelsekund), kaptenen säger ja och byter kurs var 30:e minut:
+    tabellerna hos servern och klienten blir aldrig mer än dubbelt så stora som vyn (förut ~31 000 delar efter 2 h),
+    och bestickets block gör sändningen liten."""
+    g = Game(build_scenario("karibien", random.Random(1)), seed=1, warm_up=False)
+    items, table = ChartItems(), ChartTable()
+    due, sizes = [], []
+    g.bus.subscribe(ReportDelivered, lambda e: due.append(g.now + 20) if e.report.kind == "suggest" else None)
+    for _ in range(2 * 3600):
+        g.tick()
+        if due and g.now >= due[0]:
+            due.pop(0)
+            if g.active_suggestion():
+                g.command("ja")
+        if g.now % 1800 == 900:
+            g.command(f"kurs {(90 * (g.now // 1800)) % 360:03d}")
+        chart = g.chart()
+        raw = wire.dumps(items.pack(chart))
+        view = table.unpack(wire.loads(raw))
+        if g.now % 60 == 0:
+            assert view == chart, g.now
+        limit = 2 * len(chart.items) + ChartItems.PRUNE_SLACK
+        assert len(items.ids) <= limit and len(table.items) <= limit
+        assert len(items.blocks) == len(table.blocks) <= len(items.track_blocks) + limit // ChartItems.BLOCK
+        if g.now > 600:
+            sizes.append(len(raw))
+    assert sorted(sizes)[len(sizes) // 2] < 4_000, sorted(sizes)[len(sizes) // 2]
+
+
+def test_a_part_that_comes_back_is_sent_again():
+    from sim.chart import Mark
+    a, b, c = (Mark(float(k), 1.0, "◆", "contact", f"S-{k}") for k in (1, 2, 3))
+    chart = Game(build_scenario("kuba-kort", random.Random(1)), seed=1, warm_up=False).chart()
+    items, table = ChartItems(), ChartTable()
+    items.PRUNE_SLACK = 0                       # glömmer när tabellen är mer än dubbelt så stor som vyn
+    for parts, sent, pruned in (([a, b, c], [a, b, c], False), ([a], [], True), ([a, b, c], [b, c], False)):
+        view = dataclasses.replace(chart, items=parts)
+        packed = items.pack(view)
+        assert [item for _, item in packed["new"]] == sent and packed["pruned"] == pruned
+        assert table.unpack(wire.loads(wire.dumps(packed))) == view
+        assert len(table.items) == len(items.ids)
+
+
+def test_a_long_track_goes_in_blocks_and_only_its_last_block_again():
+    from sim.chart import Track
+    pts = tuple((float(i), float(i % 7)) for i in range(100))
+    chart = Game(build_scenario("kuba-kort", random.Random(1)), seed=1, warm_up=False).chart()
+    items, table = ChartItems(), ChartTable()
+    first = dataclasses.replace(chart, items=[Track(pts, "track")])
+    packed = items.pack(first)
+    assert len(packed["blocks"]) == 4 and table.unpack(wire.loads(wire.dumps(packed))) == first
+    longer = dataclasses.replace(chart, items=[Track(pts + ((100.0, 2.0),), "track")])
+    packed = items.pack(longer)
+    assert len(packed["new"]) == 1 and len(packed["new"][0]) == 3 and packed["new"][0][1].points == ()
+    assert [len(p) for _, p in packed["blocks"]] == [5]      # 96 punkter i tre fulla block står kvar
+    assert table.unpack(wire.loads(wire.dumps(packed))) == longer
 
 
 def _sonar(t, traces, marks=(), solution=None):

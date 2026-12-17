@@ -187,8 +187,9 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   tillbaka, `sim/remote.py` har `GameHost` och `RemoteGame` (`SubApp(game_factory=local_remote_game)`). Behöver
   gränssnittet något nytt ur spelet: lägg det i `GameView`, `NAMES` och `GameHost` (och `remote.VIEWS` om det är en vy).
   Över nätet äger rummet klockan (`sim/net.py`, `Room.advance`, lägsta takten, står tills varje båt har en kapten)
-  och skickar (`Seat.push`: händelserna direkt, vyerna högst 4/s, sjökortets delar en gång som nummer i sträckor;
-  sonarns och profilens tabeller glömmer delar som fallit ur vyn, `pruned`, och numren återanvänds aldrig);
+  och skickar (`Seat.push`: händelserna direkt, vyerna högst 4/s, sjökortets delar en gång som nummer i sträckor,
+  långa spår i block om 32 punkter; sjökortets, sonarns och profilens tabeller glömmer delar som fallit ur vyn,
+  `pruned`, och numren återanvänds aldrig);
   klienten är `remote.PushGame`, som bara skickar order och läser i `poll()` (gränssnittet varje bildruta).
 - **Händelsebussen** (`events.py`) är synkron. `Knowledge` registreras före
   stationerna så att stationer alltid ser uppdaterad kunskap.

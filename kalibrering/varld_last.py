@@ -10,7 +10,8 @@ sjökortets, sonarns och djupprofilens delar en gång som nummer, `wire.dumps`):
 
 Mäter: processortid per båt och spelsekund (efter `varm` spelminuter, som inte räknas), simuleringen och vyerna var
 för sig, vad det blir i andel av en kärna i den tiden (ms per båt och spelsekund · båtar · tid / 1000), processens
-minne (RSS) som högst och per båt, och sparfilens storlek. Trafiken till spelarna mäts inte här (det gör
+minne (RSS) som högst och per båt, sparfilens storlek och sjökortets tabell hos servern för första båten (delar och
+block mot delarna i vyn, och minnet; M3.7). Trafiken till spelarna mäts inte här (det gör
 `server_matning.py` för rummen).
 
     uv run python kalibrering/varld_last.py [båtar=1,2,4,8] [spelminuter=60] [varm=10] [frö=1] [tider=1,10]
@@ -89,6 +90,9 @@ def measure(boats: int, minutes: int, warm: int, seed: int, scale: int) -> dict:
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     to_mb = (1024 ** 2) if sys.platform == "darwin" else 1024             # byte på macOS, kB på Linux
     state = len(json.dumps(games[0].to_state(), allow_nan=False))
+    items = packs[0][0]                         # sjökortets tabell hos servern för första båten (M3.7)
+    chart_parts = len(items.ids) + len(getattr(items, "blocks", ()))
+    chart_mb = _deep(items.ids, set()) + _deep(getattr(items, "blocks", {}), set())
     w = sea.world
     ms = 1000 * cpu / max(1, boats * game_s)
     ms_views = 1000 * view_t[0] / max(1, boats * game_s)
@@ -98,8 +102,25 @@ def measure(boats: int, minutes: int, warm: int, seed: int, scale: int) -> dict:
             "spelsekunder_per_s": round(game_s / wall, 1),
             "rss_mb_topp": round(peak / to_mb), "rss_mb_start": round(rss0 / to_mb),
             "sparfil_kB": round(state / 1024), "sparfil_kB_per_båt": round(state / 1024 / boats),
+            "sjokort_tabell_delar": chart_parts, "sjokort_vyn_delar": len(games[0].chart().items),
+            "sjokort_tabell_mb": round(chart_mb / 2 ** 20, 1),
             "fartyg": len(w.contacts), "ai": len(w.ais),
             "rapporter_per_båt_och_h": round(reports[0] / boats / max(1, game_s) * 3600)}
+
+
+def _deep(o, seen: set) -> int:
+    """Minnet ett objekt håller, med det det pekar på (en gång per objekt)."""
+    if id(o) in seen:
+        return 0
+    seen.add(id(o))
+    n = sys.getsizeof(o)
+    if isinstance(o, dict):
+        n += sum(_deep(k, seen) + _deep(v, seen) for k, v in o.items())
+    elif isinstance(o, (list, tuple, set, frozenset)):
+        n += sum(_deep(x, seen) for x in o)
+    elif hasattr(o, "__dataclass_fields__"):
+        n += sum(_deep(getattr(o, f), seen) for f in o.__dataclass_fields__)
+    return n
 
 
 def main() -> int:

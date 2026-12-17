@@ -5,12 +5,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ChartView, Mark } from "../src/kontrakt";
-import { decode } from "../src/wire";
+import { type ChartPacket, ChartTable } from "../src/tabeller";
+import { decode, type Json } from "../src/wire";
 import { cirkelSyns, klass, klipp, MARKE_PX, pil, placera, ritbara, RAD_PX, TECKEN_PX } from "../src/vyer/kortritning";
 import { Ram, rutnatSteg, rutnatTal, Sjokort } from "../src/vyer/sjokort";
 import { sattFarger } from "../src/tema";
 
-const KORT = decode(JSON.parse(readFileSync(join(process.cwd(), "test/fixturer/sjokort-konvoj.json"), "utf8")).chart) as ChartView;
+const FIXTUR = JSON.parse(readFileSync(join(process.cwd(), "test/fixturer/sjokort-konvoj.json"), "utf8")) as { chart: Json; packets: Json[] };
+const KORT = decode(FIXTUR.chart) as ChartView;
 const visa = (v: ChartView, zoom = 0) => {
   const k = new Sjokort();
   for (let i = 0; i < Math.abs(zoom); i++) k.tangent(zoom > 0 ? "+" : "-");
@@ -18,6 +20,49 @@ const visa = (v: ChartView, zoom = 0) => {
   return k;
 };
 const mark = (o: Partial<Mark>): Mark => ({ _typ: "Mark", x: 0, y: 0, symbol: "◆", style: "contact", label: "", quality: null, faded: false, layer: 4, ...o });
+
+describe("tabellen (sim/remote.py ChartItems)", () => {
+  const P = FIXTUR.packets as unknown as ChartPacket[];
+
+  it("packar upp de riktiga paketen till samma kort, besticket i block", () => {
+    const t = new ChartTable();
+    let v: ChartView | null = null;
+    for (const p of P) v = t.unpack(p);
+    expect(v).toEqual(KORT);
+    expect(P[0]!.new.some((e) => e.length === 3)).toBe(true);            // besticket på 40 punkter: huvud och block
+    for (const p of P.slice(1)) expect(p.blocks.length).toBeLessThanOrEqual(2);
+  });
+
+  const spar = (punkter: [number, number][]): Json =>
+    ({ __c: "sim.chart:Track", f: { points: { __t: punkter.map((q) => ({ __t: q })) }, style: "track", layer: 1, char: "·" } }) as Json;
+  const huvud = spar([]);
+  const marke = (x: number): Json =>
+    ({ __c: "sim.chart:Mark", f: { x, y: 0, symbol: "◆", style: "contact", label: "", quality: null, faded: false, layer: 4 } }) as Json;
+  const paket = (o: Partial<ChartPacket>): ChartPacket =>
+    ({ view: { __c: "sim.chart:ChartView", f: { items: [] } } as Json, ids: [], new: [], blocks: [], reset: false, pruned: false, ...o });
+
+  it("sätter ihop ett spår ur blocken, också block som kom med ett tidigare spår", () => {
+    const t = new ChartTable();
+    const a: [number, number][] = [[0, 0], [1, 1]], b: [number, number][] = [[2, 2]], c: [number, number][] = [[3, 3]];
+    const blk = (q: [number, number][]) => ({ __t: q.map((x) => ({ __t: x })) }) as Json;
+    let v = t.unpack(paket({ blocks: [[0, blk(a)], [1, blk(b)]], new: [[0, huvud, [[0, 2]]]], ids: [[0, 1]] }));
+    expect((v.items[0] as { points: unknown }).points).toEqual([...a, ...b]);
+    v = t.unpack(paket({ blocks: [[2, blk(c)]], new: [[1, huvud, [[0, 1], [2, 1]]]], ids: [[1, 1]] }));
+    expect(v.items[0]).toEqual(decode(spar([...a, ...c])));
+  });
+
+  it("glömmer det servern glömt (pruned): delarna och blocken som inget kvarvarande spår pekar på", () => {
+    const t = new ChartTable();
+    const blk = { __t: [{ __t: [0, 0] }] } as Json;
+    t.unpack(paket({ blocks: [[0, blk]], new: [[0, huvud, [[0, 1]]], [1, marke(1)], [2, marke(2)]], ids: [[0, 3]] }));
+    expect(t.storlek).toEqual({ delar: 3, block: 1 });
+    const v = t.unpack(paket({ ids: [[1, 1]], pruned: true }));
+    expect(v.items).toEqual([decode(marke(1))]);
+    expect(t.storlek).toEqual({ delar: 1, block: 0 });
+    expect(() => t.unpack(paket({ ids: [[2, 1]] }))).toThrow(/del 2 saknas/);
+    expect(() => t.unpack(paket({ new: [[3, huvud, [[0, 1]]]], ids: [[3, 1]] }))).toThrow(/block 0 saknas/);
+  });
+});
 
 describe("kortet ur konvojen", () => {
   for (const farger of ["ljusa", "morka"] as const) {
