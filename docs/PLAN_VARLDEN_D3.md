@@ -267,7 +267,7 @@ efter en kalender ur fröet, staben väljer per båt vid sambandstillfällena, o
   som skickade profilen hel i stället för som tillägg. Det som växte i profilen var sonarens hörda pingar (upp till
   3 h) och, utan gräns, sonarns och profilens tabeller hos servern; de gallras nu (3.7). Sjökortets tabell hos servern
   växte också (62 774 delar och 15,8 MB efter 6 h i tid 10, vyn 2 217); den glömmer nu och skickar långa spår i block
-  (3 409 delar och block, 1,3 MB; processen 82 ⇒ 62 MB). Det som är kvar är kunskapens bäringar: en rättelse före M5,
+  (3 409 delar och block, 1,2 MB; processen 82 ⇒ 62 MB). Det som är kvar är kunskapens bäringar: en rättelse före M5,
   inte en gräns i havet.
 - **Med det rättat** är ett rimligt mål ~8 båtar per område i tid 10 på en kärna, med marginal, och servern
   (`docs/SERVER.md`, 256 MB och 100 % i tjänsten) ett område med 8 båtar eller några färre; 20 rum med duell-ovning

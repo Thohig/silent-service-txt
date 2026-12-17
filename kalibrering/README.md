@@ -125,7 +125,7 @@ servern och klienten glömmer delar som fallit ur vyn (`SonarItems`, `pruned`): 
 delar och profilens 5 402 ⇒ 2 613, efter 12 h 749 och 2 034 (förut växte de till `LIMIT`, 50 000, och ~10 MB per plats på
 30–40 h). Sjökortets tabell hos servern (`ChartItems`) växte likadant: 1 båt i tid 10 efter 6 h 62 774 delar och 15,8 MB (vyn
 2 217), i tid 1 efter 2 h 33 703 och 7,7 MB; nu glömmer den som sonarns och skickar långa spår i block om 32 punkter:
-3 409 delar och block och 1,3 MB, och 5 093 och 1,7 MB (processen 82 ⇒ 62 MB och 66 ⇒ 57 MB; kolumnerna
+3 409 delar och block och 1,2 MB, och 5 093 och 1,7 MB (processen 82 ⇒ 62 MB och 66 ⇒ 57 MB; kolumnerna
 `sjokort_tabell_*` i `varld_last.py`). Sändningen 2 700–9 000 ⇒ 1 800–3 400 byte. Det som fortfarande växer är
 kunskapens bäringar (sparfilen). Minnet per båt utöver den första: 8 MB i tid 10 efter 2 h, 29 MB efter 6 h (30 MB före gallringen).
 Rummen (`server_matning.py`, duell-ovning): 0,4–1,6 ms och 1–3 MB per båt.

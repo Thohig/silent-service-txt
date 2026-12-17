@@ -92,7 +92,7 @@ def measure(boats: int, minutes: int, warm: int, seed: int, scale: int) -> dict:
     state = len(json.dumps(games[0].to_state(), allow_nan=False))
     items = packs[0][0]                         # sjökortets tabell hos servern för första båten (M3.7)
     chart_parts = len(items.ids) + len(getattr(items, "blocks", ()))
-    chart_mb = _deep(items.ids, set()) + _deep(getattr(items, "blocks", {}), set())
+    chart_mb = table_bytes(items)
     w = sea.world
     ms = 1000 * cpu / max(1, boats * game_s)
     ms_views = 1000 * view_t[0] / max(1, boats * game_s)
@@ -106,6 +106,13 @@ def measure(boats: int, minutes: int, warm: int, seed: int, scale: int) -> dict:
             "sjokort_tabell_mb": round(chart_mb / 2 ** 20, 1),
             "fartyg": len(w.contacts), "ai": len(w.ais),
             "rapporter_per_båt_och_h": round(reports[0] / boats / max(1, game_s) * 3600)}
+
+
+def table_bytes(items) -> int:
+    """Minnet i sjökortets tabell hos servern: spåren och blocken delar punkterna (blocken är snitt av spårens
+    punktlistor), så de räknas med samma `seen` och en punkt bara en gång."""
+    seen: set = set()
+    return _deep(items.ids, seen) + _deep(getattr(items, "blocks", {}), seen)
 
 
 def _deep(o, seen: set) -> int:

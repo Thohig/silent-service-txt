@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.7: mätningen av sjökortets tabell
+
+Inget ändras i spel, bild eller nät; bara mätvärdet.
+
+- `kalibrering/varld_last.py` räknade tabellens minne (`sjokort_tabell_mb`) med två skilda `seen`-mängder för spåren och
+  blocken, men blocken är snitt av spårens punktlistor och pekar på samma punkter, som då räknades två gånger. Nu
+  `table_bytes` med en gemensam mängd: världspatrullen, en båt, tid 10 efter 6 h 1,3 ⇒ 1,2 MB; tid 1 efter 2 h 1,7 MB
+  som förut (delarna desamma, 3 409 och 5 093). Test: `tests/test_varld_last.py`.
+
 ## 2026-12-17 – M3.7: sjökortets tabell gallrad
 
 Inget ändras i spel eller bild (bara nätet; fingeravtrycket oförändrat). Protokollet är höjt till 5 (`PROTOCOL`,
@@ -18,7 +27,7 @@ klientens `PROTOKOLL`): en gammal sida säger "ladda om sidan".
   till sekund, så bara det sista blocket och huvudet går. Blocken glöms med spåren. Delningen sker i nätlagret, inte i
   `chart_items`, så `g.chart()` och fingeravtrycket är desamma.
 - Världspatrullen, en båt, tid 10 efter 6 h (`kalibrering/varld_last.py`): serverns tabell 62 774 delar och 15,8 MB ⇒
-  3 409 delar och block och 1,3 MB (vyn 2 217); processens minne 82 ⇒ 62 MB. Tid 1 efter 2 h: 33 703 och 7,7 MB ⇒
+  3 409 delar och block och 1,2 MB (vyn 2 217); processens minne 82 ⇒ 62 MB. Tid 1 efter 2 h: 33 703 och 7,7 MB ⇒
   5 093 och 1,7 MB. Sändningen 2 700–9 000 ⇒ 1 800–3 400 byte (besticket var 55–75 %); packning och uppackning
   oförändrade (0,5–0,6 ms och 0,1–0,2 ms).
 - Tester: `tests/test_net.py` (tabellen glömmer i kuba-kort med kursbyten och en fix, en del som kommer tillbaka skickas
