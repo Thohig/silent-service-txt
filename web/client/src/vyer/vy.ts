@@ -8,6 +8,7 @@ import { Central } from "./central";
 import { Sjokort } from "./sjokort";
 import { Sonar } from "./sonar";
 import { Ubat } from "./ubat";
+import { type Hand, Utsikt } from "./utsikt";
 
 export interface Vy {
   /** Namnet i ui/views.py (ord.json vyer): "sjökort". */
@@ -22,12 +23,14 @@ export interface Vy {
   rapport?(r: Report, t: number, nar?: number): void;
 }
 
-/** Klientens vyer. Varje namn finns i ui/views.py (beslut 7, test/vyer.test.ts). */
-export const VYER = new Map<string, () => Vy>([
+/** Klientens vyer. Varje namn finns i ui/views.py (beslut 7, test/vyer.test.ts). `hand` ger en vy order till båten
+ *  utan rad i loggen (utsiktens periskop, som `_hand` i ui/periscope.py); vyns eget läge når aldrig servern. */
+export const VYER = new Map<string, (hand?: Hand) => Vy>([
   ["central", () => new Central()],
   ["sjökort", () => new Sjokort()],
   ["sonar", () => new Sonar()],
   ["ubåt", () => new Ubat()],
+  ["utsikt", (hand) => new Utsikt(hand)],
 ]);
 
 /** Tab-ordningen: översikten och sedan registrets ordning (ui/app.py action_cycle), de vyer klienten har. */

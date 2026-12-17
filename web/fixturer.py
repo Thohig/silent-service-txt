@@ -65,6 +65,24 @@ CENTRALS = (
      sorted({*range(20, 721, 40), *range(200, 216, 3), 425, 445, 605, 615, 625})),
 )
 
+# Utsikten (M4.10–4.13): utkikens bilder i dagsljus med sjögång 5 (periskopet efter ett svep, i hålläge med hög
+# förstoring, och nere med en gammal bild), bryggan i ytläge med land, natten med lanternor och en kort titt, och sundet
+# med dåliga avstånd, nätet och land. (filnamn, [(namn, scenario, frö, order per sekund, sekunderna att spela in)]).
+# Filen är `{"bilder": [{"namn", "t", "status", "pictures" wire-kodade, "rubrik" som terminalen skriver den, "fas",
+# "ordning" (föremålen från vänster), "standard", "rader" (dataraden per föremål), "i_okularet", "fokus" (bryggan rakt
+# förut), "siluetter": [typ, vinkel på bogen, avstånd, prickar per grad, ögat, minsta mast, bredd, topp]}],
+# "utan_bild": [[luckan, djup, text]], "inget_svep": text}`.
+LOOKOUTS = (
+    ("utsikt", (
+        ("konvoj", "konvoj-kort", 1, {5: "djup 15", 120: "periskop", 200: "periskop upp", 230: "förstoring hög",
+                                       260: "vrid periskop 009", 330: "periskop ned"}, (180, 300, 420)),
+        ("ovning", "ovning-kort", 1, {5: "ytläge"}, (300,)),
+        ("jagad", "jagad-kort", 1, {5: "djup 15", 120: "periskop", 200: "periskop upp"}, (180, 240)),
+        ("sundet", "sundet-in", 1, {5: "djup 15", 120: "periskop"}, (180,)),
+    )),
+)
+SIL_DPD = (6.0, 24.0, 60.0)     # prickar per grad: bryggan, låg och hög förstoring ungefär
+
 
 def _played(key: str, seed: int, seconds: int, each=None, yes: bool = True):
     """Ett spel där kaptenen säger ja till besättningen och markerar S-1 (`yes`; annars gör han ingenting);
@@ -179,6 +197,77 @@ def record_central(key: str, seed: int, seconds: int, orders: dict[int, str], ti
     return {"tider": times, "status": status, "matare": matare, "oppningar": oppningar}
 
 
+def _lookout_case(name: str, g, t: int) -> dict:
+    """En bild som terminalens utsikt visar den (ui/lookout.py, ui/periscope.py, ui/bridge.py utan gränssnittet)."""
+    from sim import wire
+    from sim.periscope import EVENT_KINDS, EYE_BRIDGE_M, EYE_PERISCOPE_M
+    from ui import bridge_render as br, periscope_render as pr, silhouettes as sil
+    st = g.status()
+    bridge, peri, blocked = g.bridge_picture, g.periscope_picture, g.periscope_blocked
+    mode = "bridge" if st.bridge != "shut" and st.periscope is None else "periscope"
+    if mode == "bridge":
+        pic = bridge
+        head = br.header(pic, g.clock_str(), 0.0, False).plain
+        focus = br.focus_object(pic, 0.0) if pic is not None else None
+        aim, sel = None, None
+    else:
+        pic = peri
+        aim = st.periscope_train if st.periscope is not None else None
+        age = 0 if pic is None else g.now - pic.t
+        power = None if st.periscope_optic == "kikare" else (st.periscope_power if aim is not None else None)
+        note = None
+        if blocked is not None and (pic is None or blocked[0] > pic.t):
+            note = f"Is ovanför kl {g.clock_str(blocked[0])[:5]}, masten kom inte upp."
+        up = None if aim is None else (st.periscope, st.periscope_up_s, aim)
+        kikare = aim is not None and st.periscope_optic == "kikare"
+        head = pr.header(pic, g.clock_str(pic.t) if pic else "", age, note, up,
+                         "KIKARE, bryggan" if kikare else "PERISKOP", power).plain
+        focus = None
+        sel = pr.in_eyepiece(pic, aim, pr.fov_of(power or pic.power)) if pic is not None and aim is not None else None
+    objs = pr.ordered_objects(pic) if pic is not None else []
+    sils = []
+    for o in objs:
+        if o.kind in EVENT_KINDS or o.visible == "ljus":
+            continue
+        eye = EYE_BRIDGE_M if pic.eye == "brygga" else EYE_PERISCOPE_M
+        for dpd in SIL_DPD:
+            for least in (sil.MIN_MAST_DOTS, sil.MIN_MAST_DOTS_HIGH, 60):
+                s = sil.silhouette(o.kind, o.aob, o.range_nm, dpd, eye, min_mast_dots=least)
+                if s is not None:
+                    sils.append([o.kind, o.aob, o.range_nm, dpd, eye, least, s.width, s.top()])
+    return {
+        "namn": f"{name}-{t}", "t": t, "lage": mode, "status": wire.encode(st),
+        "pictures": wire.encode((bridge, peri, blocked)), "rubrik": head,
+        "fas": pr.phase_text(pic) if pic is not None else None,
+        "ordning": [pr.object_key(o) for o in objs],
+        "standard": pr.default_index(pic) if pic is not None else None,
+        "rader": {pr.object_key(o): pr.data_line(o).plain for o in objs},
+        "i_okularet": pr.object_key(sel) if sel is not None else None,
+        "fokus": pr.object_key(focus) if focus is not None else None,
+        "siluetter": sils,
+    }
+
+
+def record_lookout(cases: tuple) -> dict:
+    import random
+
+    from sim.game import Game
+    from sim.scenario import build_scenario
+    from ui import bridge_render as br, periscope_render as pr
+    out = []
+    for name, key, seed, orders, times in cases:
+        g = Game(build_scenario(key, random.Random(seed)), seed=seed)
+        for t in range(1, max(times) + 1):
+            if t in orders:
+                g.command(orders[t])
+            g.tick()
+            if t in times:
+                out.append(_lookout_case(name, g, t))
+    utan = [[b, d, br.no_picture(b, d)[1].plain.strip()] for b, d in
+            (("shut", 30.0), ("manning", 0.0), ("clearing", 0.0), ("shut", 0.0))]
+    return {"bilder": out, "utan_bild": utan, "inget_svep": pr.render_periscope(None, 80, 20, None, 0)[0].plain.strip()}
+
+
 def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int, str]) -> dict:
     from sim import wire
     from sim.net import Room
@@ -208,6 +297,9 @@ def render(case: tuple) -> str:
     elif case in CENTRALS:
         name, key, seed, seconds, orders, times = case
         data = record_central(key, seed, seconds, orders, times)
+    elif case in LOOKOUTS:
+        name, cases = case
+        data = record_lookout(cases)
     elif case in BOATS:
         name, key, seed, seconds = case
         data = record_boat(key, seed, seconds)
@@ -246,13 +338,13 @@ def _shape(x):
 def same_fixture(old: str, new: str) -> bool:
     """Två fixturfiler med samma innehåll (hälsningen och sändningarna är text med JSON i).
 
-    Sjökorten (`CHARTS`), sonaren, ubåten och centralen görs ur ett scenario med uppvärmning: många minuter plott i flyttal, där en skillnad i
+    Sjökorten (`CHARTS`), sonaren, ubåten, centralen och utsikten görs ur ett scenario med uppvärmning: många minuter plott i flyttal, där en skillnad i
     sista biten mellan macOS och Linux växer och kan vända ett beslut (M4.3 föll så i CI). De prövas exakt på macOS,
     där de görs, och annars bara till formen: att det klienten ritar har samma nycklar och slags poster som i dag."""
     if old == new:
         return True
     a, b = json.loads(old), json.loads(new)
-    if any(k in d for k in ("chart", "sonar", "profile", "matare") for d in (a, b)):
+    if any(k in d for k in ("chart", "sonar", "profile", "matare", "bilder") for d in (a, b)):
         return _same(a, b) if sys.platform == "darwin" else _shape(a) == _shape(b)
     for d in (a, b):
         d["hello"] = json.loads(d["hello"])
@@ -267,7 +359,7 @@ def main() -> int:
     check = "--kolla" in sys.argv
     OUT.mkdir(parents=True, exist_ok=True)
     stale = []
-    for case in (*CASES, *CHARTS, *SONARS, *BOATS, *CENTRALS):
+    for case in (*CASES, *CHARTS, *SONARS, *BOATS, *CENTRALS, *LOOKOUTS):
         path = OUT / f"{case[0]}.json"
         text = render(case)
         if check:

@@ -38,6 +38,8 @@ def data() -> dict:
     from sim.russian import WORDS
     from sim import sonar_view
     from ui import app, audio, boat_render, central_instruments, central_render, chart, instruments, placards, profile_render, sonar, sonar_render, systems_render, views
+    from ui import bridge_render, periscope as periscope_pane, periscope_render as pr, silhouettes
+    from sim import ice, periscope
 
     vyer = []
     for v in views.REGISTRY:
@@ -138,6 +140,38 @@ def data() -> dict:
             "skylt": central_render.central_plate().strip(),
             "starpom": central_render.STARPOM_SIGN,
             "rader": [list(v) for v in central_instruments.READOUT_WALLS],
+        },
+        # utsikten (ui/lookout.py, ui/periscope*.py, ui/bridge*.py, ui/silhouettes.py, sim/periscope.py): synfälten,
+        # stegen, ögonhöjderna, horisonten, sjögången, isen, händelserna, fartygens höjder och profiler (silhuetterna)
+        "utsikt": {
+            "fov": pr.POWER_FOV,
+            "forstoring_text": pr.POWER_TEXT,
+            "lage_text": pr.MODE_TEXT,
+            "gammal_s": pr.STALE_S,
+            "vrid_steg": periscope_pane.TURN_STEP_DEG,
+            "sektor_halv": periscope.SECTOR_HALF_DEG,
+            "oga_m": {"periskop": periscope.EYE_PERISCOPE_M, "brygga": periscope.EYE_BRIDGE_M},
+            "horisont_k": periscope.HORIZON_K,
+            "vagor_m": list(periscope.WAVE_M),
+            "sjo_period": list(pr.SEA_PERIOD_F),
+            "sjo_langd": list(pr.SEA_LENGTH_F),
+            "gass_fran": pr.WHITECAPS_FROM,
+            "is_nm": ice.ICE_LOOK_NM,
+            "handelser": list(periscope.EVENT_KINDS),
+            "inte_fartyg": sorted(pr.NOT_SHIPS),
+            "handelse_s": periscope.EVENT_S,
+            "pelare": {"m": silhouettes.COLUMN_M, "stiger_s": silhouettes.COLUMN_RISE_S, "s": silhouettes.COLUMN_S},
+            "brygga": {"fov": bridge_render.FOV_DEG, "vrid_steg": bridge_render.TURN_STEP_DEG,
+                       "fokus": bridge_render.FOCUS_DEG, "fjarran_nm": bridge_render.FAR_NM,
+                       "gung_fran": bridge_render.SWELL_FROM, "gung_period_s": bridge_render.SWELL_PERIOD_S,
+                       "rubrik_ru": placards.VIEW_RU["BRYGGAN"]},
+            "siluett": {"min_mast": silhouettes.MIN_MAST_DOTS, "min_mast_hog": silhouettes.MIN_MAST_DOTS_HIGH,
+                        "bogvag_m_per_kn": silhouettes.BOW_WAVE_M_PER_KN, "rokiga": sorted(silhouettes.SMOKY)},
+            "hojder": {k: list(v) for k, v in periscope.HEIGHTS.items()},
+            "standard_hojder": list(periscope.DEFAULT_HEIGHTS),
+            "profiler": {k: {"langd": p.length_m, "bredd": p.beam_m, "sprang": p.sheer,
+                             "delar": [[d.kind, d.u0, d.u1, d.z0, d.z1, d.w] for d in p.parts]}
+                         for k, p in silhouettes.PROFILES.items()},
         },
     }
 

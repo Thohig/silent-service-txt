@@ -93,6 +93,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   masten uppe (`StatusSnapshot.periscope`/`periscope_train`/`periscope_up_s`): okularet står mot
   periskopets bäring, ← → vrider 5° (`vrid periskop`, `Order.INSTRUMENT`: inte i loggboken), mellanslag
   förut, ↓ ned; nere: mot valt föremål (← →), ↑ `periskop upp`; natt bara lanternor, bild äldre än 60 s nedtonad.
+  Flerspelsklienten (M4.10–4.13) ritar samma bild som ytor i SVG, med osäkerheten som oskärpa och dis: se Utsikten i
+  `docs/system/vyer.md`.
   Siluetterna i braille (`ui/silhouettes.py`, SB1–SB3 2026-11-19): varje fartygstyp är en profil i meter
   (skrov med språng och lutande förstäv, överbyggnader, skorstenar, master med rår; höjderna = `HEIGHTS`, testat),
   projicerad efter vinkeln på bogen (längden × |sin|, bredden × |cos|, fören åt höger på styrbordssidan) och

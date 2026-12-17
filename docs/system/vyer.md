@@ -175,3 +175,16 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Kärnvapenrådet på tavlan: VAPEN "Kärnladdning" (säkrad / rådet samlas / nycklar 3/3, skarp N min), bara när
   T-5 finns ombord (`stations/council.py`, se `docs/system/besattning.md`). Sonaren säger om sjunkbomberna
   "troligen signalsjunkbomber, eller skarpa långt bort" när den inte kan avgöra (kvaliteten i loggen).
+- **Utsikten** (`utsikt`, `brygga`, `periskopbild`; `ui/lookout.py`, bryggan och periskopet i `docs/system/utkik.md`).
+  I flerspelsklienten (M4.10–4.13, `web/client/src/vyer/utsikt.ts`, `utsiktritning.ts`, `siluett.ts`, `utkik.ts`) är
+  utsikten SVG: okularet (periskopet låg 32°/hög 8°, kikaren 7°) som en rund lins med sikte, gradering och
+  stadimeterns streck, bryggans 120°-panorama med fördäcket eller kölvattnet, räcket och bäringsskalan, och 360°-remsan
+  under. Fartygen är ytor (`PROFILES` exporterade, samma projektion som `silhouette()`, bortskurna av horisonten och
+  vågtopparna med en klippyta), på natten bara lanternorna där de sitter; himlen efter ljusfasen med skymningens sken,
+  solen, månen med fasen, stjärnorna och molnen efter `PeriscopePicture.cloud`; sjön med kammar fasta i världen, vita
+  gäss från 5, glittret, horisonten som gungar på bryggan och vågtoppen som sköljer över periskopet; dis vid horisonten
+  efter sikten, dimma och regn efter `weather`. Osäkerheten syns: oskärpa efter avståndets och vinkelns kvalitet och
+  avståndet mot sikten, dis (opacitet) mot siktens gräns, bleka föremål från ett tidigare svep, en gammal bild
+  (≥ 60 s) grå, och utanför en kort titt nedtonat. Rubriken, dataraden (kvaliteten i ord i sin färg), valet och
+  terminalens ord är desamma (prövade mot Python i `utsikt.json`). Periskopets tangenter är kaptenens hand (order utan
+  rad i loggen, vridningen ihopslagen till högst 4/s); blicken, kikaren och valet är vyns egna.

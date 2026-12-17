@@ -65,6 +65,20 @@
   --c-larm-hot: #ff5f5f; --c-larm-brand: #ffaf00;
   --roll-sonar: #5fd7ff; --roll-navigator: #87ff87; --roll-plot: #ff87ff; --roll-engineer: #ffaf5f; --roll-torpedo: #ff5f5f;
   --roll-officer: #a0c0ff; --roll-radio: #d0a8ff; --roll-starpom: #f0f0b0; --roll-trim: #8fd7c6;
+  /* utsikten: himlen efter ljuset, sjön, land och is, fartygen, lanternorna, okularet och bryggan */
+  --ut-himmel-dag: #9fc0d8; --ut-himmel-skymning: #5a6f96; --ut-himmel-nautisk: #2c3a5c; --ut-himmel-natt: #0d1420;
+  --ut-ljus-dag: #dfe8ea; --ut-ljus-skymning: #e0a070; --ut-ljus-nautisk: #4a5a8a; --ut-ljus-natt: #1c2636;
+  --ut-glod-skymning: #e88a4a; --ut-glod-nautisk: #7a5a8a; --ut-stjarna: #c8d0e0; --ut-sol: #fff0b0; --ut-sol-lag: #ff9a40;
+  --ut-mane: #e8e8d8; --ut-mane-mork: #2a3038; --ut-glitter-sol: #ffe8a0; --ut-glitter-mane: #c8d0d8;
+  --ut-moln: #c8d0d4; --ut-moln-natt: #1a2028; --ut-sjo: #3f6f8f; --ut-sjo-natt: #0c1822; --ut-vag: #6f9ab4;
+  --ut-vag-natt: #22384a; --ut-skum: #eef4f6; --ut-horisont: #2f5a78; --ut-horisont-natt: #2a3a4a;
+  --ut-land: #6f7a4a; --ut-land-natt: #1c2218; --ut-is: #e4eef2; --ut-is-natt: #5a6a78; --ut-isvall: #ffffff;
+  --ut-fartyg: #3a4044; --ut-fartyg-annat: #5a6266; --ut-gammal: #7a8488; --ut-rok: #6a6a62; --ut-eld: #ff8c2a;
+  --ut-blixt: #fff4d0; --ut-lanterna-vit: #fffbe8; --ut-lanterna-gron: #5fff7f; --ut-lanterna-rod: #ff4a3a;
+  --ut-flyg: #2a3034; --ut-station: #ffd75f; --ut-nat: #b08a3f; --ut-dimma: #c8ccc8; --ut-regn: #8aa0b0;
+  --ut-tub: #101614; --ut-kant: #2a3430; --ut-sikte: #1f2a24; --ut-dack: #4a524c; --ut-racke: #2a302c;
+  --ut-kolvatten: #e4eef0; --ut-osett: #101614; --ut-etikett: #1f2a24; --ut-vald: #f0c674;
+  --ut-remsfalt: #1c2420; --ut-remsa: #6f9ab4; --ut-remsa-osett: #3a4842; --ut-remstext: #a9b3ad; --ut-remsmarke: #e8eccf;
   --mono: "K114 Mono", "DejaVu Sans Mono", Menlo, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   /* tätt läge: fast minsta storlek, så att ett litet fönster får färre rader, inte mindre text */
@@ -120,6 +134,20 @@ body[data-farger=morka] {
   --c-larm-hot: #f05a50; --c-larm-brand: #f0a000;
   --roll-sonar: #56c4ea; --roll-navigator: #7aea7a; --roll-plot: #ea7aea; --roll-engineer: #eaa056; --roll-torpedo: #ea5656;
   --roll-officer: #92b0ea; --roll-radio: #be9aea; --roll-starpom: #dcdca0; --roll-trim: #82c4b4;
+  /* utsikten i mörkt: samma hav, dämpat */
+  --ut-himmel-dag: #7f9ab0; --ut-himmel-skymning: #46587a; --ut-himmel-nautisk: #222e4a; --ut-himmel-natt: #080d16;
+  --ut-ljus-dag: #b8c4c8; --ut-ljus-skymning: #b8845c; --ut-ljus-nautisk: #3c4a72; --ut-ljus-natt: #141c28;
+  --ut-glod-skymning: #c0723c; --ut-glod-nautisk: #644a72; --ut-stjarna: #a8b0c0; --ut-sol: #e8d898; --ut-sol-lag: #e08438;
+  --ut-mane: #cfcfc0; --ut-mane-mork: #20262c; --ut-glitter-sol: #e0cc88; --ut-glitter-mane: #a8b0b8;
+  --ut-moln: #a0a8ac; --ut-moln-natt: #12161c; --ut-sjo: #2f5670; --ut-sjo-natt: #08121a; --ut-vag: #577c94;
+  --ut-vag-natt: #1a2c3a; --ut-skum: #d0d8da; --ut-horisont: #24465e; --ut-horisont-natt: #22303c;
+  --ut-land: #57603a; --ut-land-natt: #161a12; --ut-is: #c4ced2; --ut-is-natt: #4a5864; --ut-isvall: #e0e8ec;
+  --ut-fartyg: #262a2e; --ut-fartyg-annat: #42484c; --ut-gammal: #626a6e; --ut-rok: #55554f; --ut-eld: #f07a20;
+  --ut-blixt: #f0e4c0; --ut-lanterna-vit: #f4f0dc; --ut-lanterna-gron: #56e070; --ut-lanterna-rod: #f04434;
+  --ut-flyg: #1c2024; --ut-station: #e8c050; --ut-nat: #9a7836; --ut-dimma: #9aa09c; --ut-regn: #6a8090;
+  --ut-tub: #070a09; --ut-kant: #1c2420; --ut-sikte: #141c18; --ut-dack: #353b37; --ut-racke: #1c201e;
+  --ut-kolvatten: #c4ced0; --ut-osett: #070a09; --ut-etikett: #e8e4d4; --ut-vald: #f0c674;
+  --ut-remsfalt: #121614; --ut-remsa: #577c94; --ut-remsa-osett: #2c3632; --ut-remstext: #8f9a94; --ut-remsmarke: #dfe3c6;
 }
 
 /* ---- rött ljus: natt och stridslarm, ovanpå båda ---- */
@@ -161,6 +189,19 @@ body.rott {
   --c-larm-hot: #ff3020; --c-larm-brand: #ff9060;
   --roll-sonar: #ffc8b8; --roll-navigator: #ff8a7a; --roll-plot: #ffb0a0; --roll-engineer: #ff9060; --roll-torpedo: #ff3020;
   --roll-officer: #e8a090; --roll-radio: #ffd0b0; --roll-starpom: #fff0e4; --roll-trim: #e08070;
+  --ut-himmel-dag: #3a1410; --ut-himmel-skymning: #2a0f0c; --ut-himmel-nautisk: #1f0b09; --ut-himmel-natt: #0b0605;
+  --ut-ljus-dag: #5a2a24; --ut-ljus-skymning: #6a2c25; --ut-ljus-nautisk: #3a1410; --ut-ljus-natt: #1a0b09;
+  --ut-glod-skymning: #8a3a2a; --ut-glod-nautisk: #5a2a24; --ut-stjarna: #b8574c; --ut-sol: #ffc8b8; --ut-sol-lag: #ff9060;
+  --ut-mane: #e8a090; --ut-mane-mork: #2a100d; --ut-glitter-sol: #ffb0a0; --ut-glitter-mane: #b8574c;
+  --ut-moln: #4a1d18; --ut-moln-natt: #160908; --ut-sjo: #1f0c0a; --ut-sjo-natt: #140807; --ut-vag: #5a2a24;
+  --ut-vag-natt: #3a1410; --ut-skum: #e8a090; --ut-horisont: #8a4a42; --ut-horisont-natt: #5a2a24;
+  --ut-land: #3a1814; --ut-land-natt: #241008; --ut-is: #c87a6a; --ut-is-natt: #6a2c25; --ut-isvall: #ffb0a0;
+  --ut-fartyg: #0b0605; --ut-fartyg-annat: #2a100d; --ut-gammal: #5a2a24; --ut-rok: #4a2420; --ut-eld: #ff6a3a;
+  --ut-blixt: #fff0e4; --ut-lanterna-vit: #fff0e4; --ut-lanterna-gron: #ffc8b8; --ut-lanterna-rod: #ff3020;
+  --ut-flyg: #ff8a7a; --ut-station: #ff9060; --ut-nat: #b8574c; --ut-dimma: #3a1814; --ut-regn: #8a4a42;
+  --ut-tub: #050202; --ut-kant: #2a100d; --ut-sikte: #ff5a4c; --ut-dack: #2a0f0c; --ut-racke: #5a2a24;
+  --ut-kolvatten: #b8574c; --ut-osett: #050202; --ut-etikett: #ff8a7a; --ut-vald: #ffc8b8;
+  --ut-remsfalt: #140807; --ut-remsa: #8a4a42; --ut-remsa-osett: #3a1410; --ut-remstext: #b8574c; --ut-remsmarke: #ffb0a0;
 }
 
 * { box-sizing: border-box; }
@@ -620,3 +661,119 @@ svg.profil { display: block; width: 100%; height: 100%; min-height: 0; font: var
 .central .vattenlager.niva-1 { height: 5%; }
 .central .vattenlager.niva-2 { height: 11%; }
 .central .vattenlager.niva-3 { height: 18%; }
+
+/* ---- utsikten: bryggans panorama och okularet, remsan och dataraden ---- */
+.utsikt { display: flex; flex-direction: column; min-height: 0; background: var(--ut-tub); border-radius: var(--radie); overflow: hidden; }
+.utsiktrubrik { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 3px 10px;
+  background: var(--falt); color: var(--ljus); font-size: var(--text-liten); }
+.utsiktrubrik .rubrik { font-weight: 700; white-space: pre-wrap; }
+.utsiktrubrik .hjalp { color: var(--dim); }
+.utsikt .meddelande { margin: 0; padding: var(--luft) 10px; color: var(--dim); }
+.utsikt .meddelande[hidden] { display: none; }
+.utsikt.utan-bild svg.utsiktbild, .utsikt.utan-bild svg.horisontremsa { visibility: hidden; }
+svg.utsiktbild { flex: 1; min-height: 0; width: 100%; display: block; font: var(--text-liten) var(--mono); }
+svg.horisontremsa { flex: 0 0 46px; height: 46px; width: 100%; display: block; font: 11px var(--mono); }
+.utsikt .datarad { padding: 3px 10px; background: var(--falt); color: var(--ljus); font-size: var(--text-liten); min-height: calc(var(--text-liten) * var(--rad) + 6px); }
+.utsikt .datarad .namn { font-weight: 700; }
+.utsikt .datarad .dim { color: var(--dim); }
+.utsikt .datarad .sett { color: var(--order); }
+.utsikt .datarad .q0 { color: var(--hot); }
+.utsikt .datarad .q1 { color: var(--q1); }
+.utsikt .datarad .q2 { color: var(--q2); }
+.utsikt .datarad .q3 { color: var(--q3); }
+.utsikt text { dominant-baseline: central; text-anchor: middle; }
+.ut-himmel.fas-dag { fill: var(--ut-himmel-dag); }
+.ut-himmel.fas-skymning { fill: var(--ut-himmel-skymning); }
+.ut-himmel.fas-nautisk { fill: var(--ut-himmel-nautisk); }
+.ut-himmel.fas-natt { fill: var(--ut-himmel-natt); }
+.ut-stopp, .ut-disstopp { stop-opacity: 1; }
+.ut-stopp.tom, .ut-disstopp.tom, .ut-glodstopp.tom { stop-opacity: 0; }
+.ut-stopp.fas-dag, .ut-disstopp.fas-dag { stop-color: var(--ut-ljus-dag); }
+.ut-stopp.fas-skymning, .ut-disstopp.fas-skymning { stop-color: var(--ut-ljus-skymning); }
+.ut-stopp.fas-nautisk, .ut-disstopp.fas-nautisk { stop-color: var(--ut-ljus-nautisk); }
+.ut-stopp.fas-natt, .ut-disstopp.fas-natt { stop-color: var(--ut-ljus-natt); }
+.ut-glodstopp.fas-skymning { stop-color: var(--ut-glod-skymning); stop-opacity: .75; }
+.ut-glodstopp.fas-nautisk { stop-color: var(--ut-glod-nautisk); stop-opacity: .55; }
+.ut-stjarnor { stroke: var(--ut-stjarna); stroke-width: 1.6; stroke-linecap: round; }
+.ut-sol { fill: var(--ut-sol); }
+.ut-sol.lag { fill: var(--ut-sol-lag); }
+.ut-maneskiva { fill: var(--ut-mane-mork); }
+.ut-maneljus { fill: var(--ut-mane); }
+.ut-glitter { fill: none; stroke-width: 1.4; stroke-linecap: round; }
+.ut-glitter.sol { stroke: var(--ut-glitter-sol); }
+.ut-glitter.mane { stroke: var(--ut-glitter-mane); opacity: .7; }
+.ut-moln { fill: var(--ut-moln); opacity: .85; }
+.ut-moln.natt { fill: var(--ut-moln-natt); }
+.ut-sjo { fill: var(--ut-sjo); }
+.ut-sjo.natt { fill: var(--ut-sjo-natt); }
+.ut-vag { fill: none; stroke: var(--ut-vag); stroke-width: 1.2; stroke-linecap: round; }
+.ut-vag.natt { stroke: var(--ut-vag-natt); }
+.ut-skum { fill: none; stroke: var(--ut-skum); stroke-width: 1.8; stroke-linecap: round; }
+.ut-horisont { stroke: var(--ut-horisont); stroke-width: 1; }
+.ut-horisont.natt { stroke: var(--ut-horisont-natt); }
+.ut-land { fill: var(--ut-land); }
+.ut-land.natt { fill: var(--ut-land-natt); }
+.ut-is { fill: var(--ut-is); }
+.ut-is.natt { fill: var(--ut-is-natt); }
+.ut-isvall { fill: var(--ut-isvall); }
+.ut-is.gammal, .ut-isvall.gammal { fill: var(--ut-gammal); }
+.ut-foremal.valt .ut-del { fill: var(--ut-fartyg); }
+.ut-foremal.annat .ut-del { fill: var(--ut-fartyg-annat); }
+.ut-foremal .d-mast { fill: none; stroke-width: 1.6; }
+.ut-foremal.valt .d-mast { stroke: var(--ut-fartyg); }
+.ut-foremal.annat .d-mast { stroke: var(--ut-fartyg-annat); }
+.ut-foremal.gammal { opacity: .45; }
+.ut-foremal.gammal .ut-del { fill: var(--ut-gammal); }
+.ut-foremal.gammal .d-mast { stroke: var(--ut-gammal); }
+.ut-bogvag, .ut-pelare, .ut-sparhuvud { fill: var(--ut-skum); }
+.ut-plask, .ut-spar { fill: none; stroke: var(--ut-skum); stroke-width: 1.6; stroke-linecap: round; }
+.ut-rok { fill: var(--ut-rok); opacity: .7; }
+.ut-eld { fill: var(--ut-eld); }
+.ut-blixt { fill: var(--ut-blixt); }
+.ut-sken { opacity: .3; }
+.ut-sken.vit, .ut-lanterna.vit { fill: var(--ut-lanterna-vit); }
+.ut-sken.gron, .ut-lanterna.gron { fill: var(--ut-lanterna-gron); }
+.ut-sken.rod, .ut-lanterna.rod { fill: var(--ut-lanterna-rod); }
+.ut-flyg { fill: none; stroke: var(--ut-flyg); stroke-width: 2; stroke-linecap: round; }
+.ut-stationsljus { stroke: var(--ut-station); stroke-width: 3; stroke-linecap: round; }
+.ut-nat { stroke: var(--ut-nat); stroke-width: 4; stroke-linecap: round; }
+.ut-fjarran { fill: var(--ut-fartyg-annat); }
+.ut-dimma { fill: var(--ut-dimma); opacity: .45; }
+.ut-regn { fill: none; stroke: var(--ut-regn); stroke-width: 1; opacity: .6; }
+.ut-osett { fill: var(--ut-osett); opacity: .45; }
+.ut-scen.gammal-bild { opacity: .55; filter: grayscale(.8); }
+.ut-skoljning { fill: var(--ut-sjo); opacity: .85; }
+.ut-tub { fill: var(--ut-tub); }
+.ut-kant { fill: none; stroke: var(--ut-kant); stroke-width: 6; }
+.ut-sikte { fill: none; stroke: var(--ut-sikte); stroke-width: 1; stroke-dasharray: 3 3; }
+.ut-etiketter text { fill: var(--ut-etikett); font-size: 11px; paint-order: stroke; }
+.ut-etiketter text.vald { fill: var(--ut-vald); font-weight: 700; }
+.ut-etiketter text.gammal { fill: var(--ut-gammal); }
+.ut-dack { fill: var(--ut-dack); }
+.ut-racke { fill: none; stroke: var(--ut-racke); stroke-width: 4; }
+.ut-kolvatten { fill: none; stroke: var(--ut-kolvatten); stroke-width: 1.4; opacity: .8; }
+.ut-skalfalt { fill: var(--ut-remsfalt); }
+.ut-skala text { fill: var(--ut-remstext); font-size: 11px; }
+.ut-skala text.mitt { fill: var(--ut-remsmarke); font-weight: 700; }
+.ut-remsfalt { fill: var(--ut-remsfalt); }
+.ut-remsa { fill: none; stroke: var(--ut-remsa); stroke-width: 1.5; }
+.ut-remsa.osett, .ut-remsa.gammal { stroke: var(--ut-remsa-osett); }
+.ut-remsland { fill: var(--ut-land); }
+.ut-remsis, .ut-remsvall { fill: none; stroke: var(--ut-is); stroke-width: 1.4; }
+.ut-remsvall { stroke: var(--ut-isvall); }
+.ut-remsland.gammal, .ut-remsis.gammal, .ut-remsvall.gammal { fill: var(--ut-remsa-osett); stroke: var(--ut-remsa-osett); }
+.ut-remsstreck { stroke: var(--ut-remstext); stroke-width: 1; }
+.ut-remstal text { fill: var(--ut-remstext); }
+.ut-remstal .forut { fill: var(--ut-remsmarke); }
+.ut-klammer, .ut-fonster { fill: var(--ut-remsmarke); font-weight: 700; }
+.ut-remsmarken text { fill: var(--ut-remsmarke); font-size: 12px; }
+.ut-remsmarken .ut-remsnamn { font-size: 10px; fill: var(--ut-remstext); }
+.ut-remsmarken .ut-remsnamn.vald { fill: var(--ut-vald); font-weight: 700; }
+.ut-remsmarken .gammal { fill: var(--ut-remsa-osett); }
+.ut-remsmarken .m-gron { fill: var(--ut-lanterna-gron); }
+.ut-remsmarken .m-rod { fill: var(--ut-lanterna-rod); }
+.ut-remsmarken .m-vit { fill: var(--ut-lanterna-vit); }
+.ut-remsmarken .m-eld { fill: var(--ut-eld); }
+.ut-remsmarken .m-station { fill: var(--ut-station); }
+.ut-remsmarken .m-nat { fill: var(--ut-nat); }
+@media (prefers-reduced-motion: reduce) { .ut-regn { display: none; } }

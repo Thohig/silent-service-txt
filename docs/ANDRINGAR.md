@@ -3,6 +3,42 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.10–4.13: utsikten i klienten
+
+- Flerspelsklientens vy Utsikten (`utsikt`, `brygga`, `periskopbild` …; sist i Tab-ordningen, som i terminalen) är
+  bryggan och periskopet i en vy (`web/client/src/vyer/utsikt.ts`, som `ui/lookout.py`, `ui/periscope.py` och
+  `ui/bridge.py`): bryggans panorama när luckan är öppen och periskopet nere (↓ kikarens okular, ↑ tillbaka), annars
+  periskopets okular. Bara utkikens bild (`bridge_picture`, `periscope_picture`), aldrig världen.
+- Ritningen (`utsiktritning.ts`) i SVG: okularet som en rund lins med sikte, gradering och stadimeterns streck i hög
+  förstoring; panoramat med fördäcket eller kölvattnet, räcket och bäringsskalan; 360°-remsan med land, is, föremålen,
+  beteckningarna med avstånd, en kort titts klamrar och synfältet. Fartygen är ytor (`siluett.ts`, samma projektion
+  som `ui/silhouettes.py` med profilerna exporterade): verklig vinkelstorlek med terminalens minsta masthöjd, fören åt
+  höger när vi ser styrbordssidan, bortskurna av horisonten och vågtopparna, bogvåg och rök. På natten bara
+  lanternorna (topp, sidoljus på bogens sida, akter) med sitt sken.
+- Ljuset: himlen efter fasen (dag, skymning, nautisk, natt), skymningens sken åt solen, solen, månen med fasen
+  (tilltagande ljus till höger), stjärnorna och molnen efter täcket, glittret under sol och måne; eld och blixt på
+  natten, vattenpelaren och plasket på dagen. Sjögången: kammar fasta i världen som driver, vita gäss från Beaufort 5,
+  horisonten som gungar på bryggan från 5, vågtoppen som sköljer över periskopet (`crest_m`). Sikten: dis vid
+  horisonten efter sikten, dimma och regn efter bildens nya fält.
+- Osäkerheten syns och räknas bara ur bilden: oskärpa efter avståndets och vinkelns kvalitet och avståndet mot
+  sikten, opacitet mot siktens gräns, bleka föremål från ett tidigare svep, en bild äldre än 60 s grå, och det som
+  ligger utanför en kort titt nedtonat. Dataraden har kvaliteten i ord i sin färg. Rött ljus och båda färgvalen som
+  i resten av klienten (`--ut-…`).
+- Tangenterna bara med tom orderrad: periskopet uppe ←/→ `vrid periskop` 5° (en nedhållen pil slås ihop till högst
+  4 order i sekunden), mellanslag förut, `+`/`−` förstoring i hålläge, ↓ ned; nere ←/→ byter föremål och ↑ hissar;
+  bryggan ←/→ 15°, mellanslag förut, `+` kikaren, `−` ögat. Periskopets order är kaptenens hand som i terminalen
+  (`Vy` får `hand`, en order utan rad i loggen); blicken, kikaren och valet är vyns egna och når aldrig servern.
+- Ur Python (`web/exportera.py`, `ord.json utsikt`): synfälten, stegen, ögonhöjderna, horisonten, våghöjderna,
+  sjöns kammar, isen, händelserna, fartygens höjder och profiler. Bilder ur fyra spel som fixtur (`web/fixturer.py
+  LOOKOUTS`, `utsikt.json`: konvoj-kort i sjö 5 efter ett svep, uppe i hög förstoring och nere med en gammal bild;
+  ovning-kort på bryggan med land; jagad-kort på natten med en kort titt; sundet-in med dåliga avstånd och nätet).
+  `test/utsikt.test.ts` kräver terminalens rubrik, dataradens text, ljusfasen, ordningen, valet och siluetternas
+  bredd och höjd, ritar i ljusa och mörka färger, och prövar tangenterna, oskärpan och diset. Playwright tabbar till
+  utsikten och byter färger; ↑ ger en order utan rad i loggen.
+- Avvikelser från kartläggningen: SVG överallt (ingen canvas), en fixtur med sju bilder i stället för en per fall,
+  och ingen fixtur med dimma (inget av de prövade fröna gav dimma vid svepet; regnet och dimman prövas inte mot en
+  riktig bild).
+
 ## 2026-12-17 – Molnen och regnet i utkikens bild
 
 - `PeriscopePicture` har två nya fält med standardvärde: `cloud` (molntäcket 0–1, `Light.cloud`) och `weather`

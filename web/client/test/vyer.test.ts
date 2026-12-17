@@ -46,7 +46,7 @@ describe("vyregistret", () => {
   it("Tab-ordningen följer registret: översikten och sedan klientens vyer", () => {
     const ordning = tabOrdning();
     expect(ordning[0]).toBe("översikt");
-    expect(ordning.slice(0, 5)).toEqual(["översikt", "central", "sjökort", "sonar", "ubåt"]);
+    expect(ordning).toEqual(["översikt", "central", "sjökort", "sonar", "ubåt", "utsikt"]);
     const iRegistret = ORD.vyer.map((v) => v.namn);
     const pos = ordning.slice(1).map((n) => iRegistret.indexOf(n));
     expect(pos).toEqual([...pos].sort((a, b) => a - b));
@@ -85,6 +85,8 @@ describe("vyerna i spelet", () => {
     expect(skarm.vy?.namn).toBe("sonar");
     tryck(skarm, "Tab");
     expect(skarm.vy?.namn).toBe("ubåt");
+    tryck(skarm, "Tab");
+    expect(skarm.vy?.namn).toBe("utsikt");
     tryck(skarm, "Tab");
     expect(skarm.vy).toBeNull();
     skarm.orderrad.input.value = "kurs";
@@ -200,6 +202,28 @@ describe("vyerna i spelet", () => {
     expect(skickat).toEqual([]);
     // duellens sista sändning: kurs 090 och fart 10, i avläsningen
     expect(skarm.el.querySelector(".central .i-gyro .avlasning")!.textContent).toMatch(/^GYRO \d{3}/);
+  });
+
+  it("utsikten öppnas med sina ord; periskopets tangenter är order utan rad i loggen, bara med tom rad", () => {
+    const { skarm, skickat } = spela("duell");
+    for (const ord of ["utsikt", "brygga", "periskopbild"]) {
+      skarm.order(ord);
+      expect(skarm.vy?.namn, ord).toBe("utsikt");
+      expect(skarm.el.querySelector(".mitt .utsikt")).not.toBeNull();
+      skarm.order(ord);
+      expect(skarm.vy, ord).toBeNull();
+    }
+    skarm.order("utsikt");
+    expect(skarm.el.querySelector(".utsikt .meddelande")!.textContent).toContain("Inget periskopsvep än");
+    const rader = skarm.logg.rader.length;
+    skarm.orderrad.input.value = "fart";
+    expect(tryck(skarm, "ArrowUp").defaultPrevented).toBe(false);       // med text: historiken, ingen order
+    skarm.orderrad.input.value = "";
+    expect(tryck(skarm, "ArrowUp").defaultPrevented).toBe(true);
+    expect(skickat).toEqual(["periskop upp"]);
+    expect(skarm.logg.rader.length).toBe(rader);                         // kaptenens hand: ingen rad i loggen
+    expect(tryck(skarm, "p").defaultPrevented).toBe(false);
+    expect(skarm.orderrad.input.value).toBe("");
   });
 
   it("rapporterna når centralen också medan den är stängd", () => {

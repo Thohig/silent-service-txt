@@ -112,9 +112,26 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await order(a, "färger ljusa");
   await expect.poll(papper).toBe(ljustPapper);
   await expect(rad).toBeFocused();
+  // utsikten: på 80 m ingen bild; ↑ är kaptenens hand på periskopet, en order utan rad i loggen, och besättningen svarar
+  await rad.press("Tab");
+  await expect(a.locator(".ubat")).toHaveCount(0);
+  await expect(a.locator(".utsikt .utsiktrubrik")).toContainText("PERISKOP");
+  await expect(a.locator(".utsikt .meddelande")).toContainText("Inget periskopsvep än");
+  const kaptensrader = await logg(a).locator(".rad.kapten").count();
+  await rad.press("ArrowUp");
+  await expect(logg(a)).toContainText("måste upp på periskopdjup", { timeout: 15_000 });
+  expect(await logg(a).locator(".rad.kapten").count()).toBe(kaptensrader);
+  await expect(rad).toHaveValue("");
+  const falt = () => a.locator(".utsikt .utsiktrubrik").evaluate((e) => getComputedStyle(e).backgroundColor);
+  const ljustFalt = await falt();
+  await order(a, "färger mörka");
+  await expect.poll(falt).not.toBe(ljustFalt);
+  await order(a, "färger ljusa");
+  await expect.poll(falt).toBe(ljustFalt);
+  await expect(rad).toBeFocused();
   await rad.press("Tab");
   await expect(a.locator(".oversikt")).toBeVisible();
-  await expect(a.locator(".ubat")).toHaveCount(0);
+  await expect(a.locator(".utsikt")).toHaveCount(0);
 
   // klientens egna ord går aldrig till servern
   await order(b, "tal av");

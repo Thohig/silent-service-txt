@@ -43,7 +43,7 @@ describe("huvudskärmen över en hel duell", () => {
     const { skarm, skickat } = spela("duell");
     skarm.order("kurs 120");
     skarm.order("tal larm");
-    skarm.order("utsikten");
+    skarm.order("loggboken");
     expect(skickat).toEqual(["kurs 120"]);
     expect(skarm.logg.rader.at(-1)).toContain("finns inte i webbklienten än");
     expect(skarm.logg.rader.some((r) => r.includes("Kapten:kurs 120") || r.includes("Kapten: kurs 120") || /Kapten:\s*kurs 120/.test(r))).toBe(true);

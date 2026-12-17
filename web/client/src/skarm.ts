@@ -61,7 +61,7 @@ export class Spelskarm {
     if (namn && fabrik) {
       vy = this.vyer.get(namn) ?? null;
       if (!vy) {
-        const ny = fabrik();
+        const ny = fabrik((t) => this.hand(t));
         for (const { r, t, nar } of this.senaste.values()) ny.rapport?.(r, t, nar);
         vy = ny;
       }
@@ -143,6 +143,14 @@ export class Spelskarm {
     const egen = spel.hello?.boat ?? -1;
     this.platser.replaceChildren(...l.seats.map(([namn, plats], i) =>
       el("span", `plats ${plats}${i === egen ? " egen" : ""}`, `${namn}: ${plats === "borta" ? "kaptenen borta, starpom för" : plats}`)));
+  }
+
+  /** Kaptenens hand på periskopet (utsikten): en order utan rad i loggen; säger till bara om den inte gick fram. */
+  private hand(text: string): boolean {
+    if (this.spel?.lage?.over) return false;
+    const ok = this.anslutning.order(text);
+    if (!ok) this.logg.system(this.nu, "Ordern gick inte fram: ingen förbindelse, eller för många order i rad.");
+    return ok;
   }
 
   order(text: string): void {

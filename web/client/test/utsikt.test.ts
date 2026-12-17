@@ -1,0 +1,292 @@
+// @vitest-environment happy-dom
+// Utsikten (M4.10–4.13) mot riktiga bilder (web/fixturer.py LOOKOUTS): periskopet i konvojen i sjögång 5 (efter ett
+// svep, uppe i hög förstoring, nere med en gammal bild), bryggan i övningen med land, natten i jagad med lanternor och
+// en kort titt, och sundet med dåliga avstånd och nätet. Rubriken, dataraden, valet och siluetternas mått som terminalen
+// räknar dem; ritningen i ljusa och mörka färger; tangenterna som kaptenens hand; och att bilden aldrig visar mer än
+// utkiken vet.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PeriscopePicture, SightedObject, StatusSnapshot } from "../src/kontrakt";
+import { sattFarger } from "../src/tema";
+import { decode, type Json } from "../src/wire";
+import { hojder, siluett } from "../src/vyer/siluett";
+import {
+  avstandTag, bogText, dataRad, fasText, fokus, iOkularet, INGET_SVEP, krona, nyckel, ordnade, radText, standardIndex, utanBild,
+} from "../src/vyer/utkik";
+import { maneskara, oskarpa, ritaOkular, synlighet } from "../src/vyer/utsiktritning";
+import { Utsikt, VRID_S } from "../src/vyer/utsikt";
+
+type Bilder = [PeriscopePicture | null, PeriscopePicture | null, [number, string] | null];
+interface Bild {
+  namn: string; t: number; lage: string; status: Json; pictures: Json; rubrik: string; fas: string | null;
+  ordning: string[]; standard: number | null; rader: Record<string, string>; i_okularet: string | null; fokus: string | null;
+  siluetter: [string, number | null, number, number, number, number, number, number][];
+}
+const F = JSON.parse(readFileSync(join(process.cwd(), "test/fixturer/utsikt.json"), "utf8")) as
+  { bilder: Bild[]; utan_bild: [string, number, string][]; inget_svep: string };
+const B = new Map(F.bilder.map((b) => [b.namn, {
+  ...b, st: decode(b.status) as StatusSnapshot, pics: decode(b.pictures) as Bilder,
+}]));
+const bild = (n: string) => B.get(n)!;
+const pic = (n: string) => { const b = bild(n); return (b.lage === "bridge" ? b.pics[0] : b.pics[1])!; };
+
+const siluettHojd = (kind: string) => hojder(kind)[0];
+
+class Klocka { t = 100; nu = () => this.t; }
+
+function visa(namn: string, klocka = new Klocka(), hand: string[] = []) {
+  const b = bild(namn);
+  const u = new Utsikt((t) => { hand.push(t); return true; }, klocka.nu);
+  u.visa({ vyer: { status: b.st, pictures: b.pics } } as never);
+  return { u, hand, klocka, b };
+}
+const tryck = (u: Utsikt, ...keys: string[]) => keys.map((k) => u.tangent(k));
+
+afterEach(() => { sattFarger(document.body, "ljusa"); vi.useRealTimers(); });
+
+describe("bilden som terminalen räknar den", () => {
+  it("fixturen har det den ska pröva", () => {
+    expect([...B.keys()]).toEqual(["konvoj-180", "konvoj-300", "konvoj-420", "ovning-300", "jagad-180", "jagad-240", "sundet-180"]);
+    expect(pic("konvoj-300").sea_state).toBe(5);
+    expect(bild("konvoj-300").st.periscope).toBe("hold");
+    expect(bild("ovning-300").lage).toBe("bridge");
+    expect(pic("ovning-300").land.length).toBeGreaterThan(10);
+    expect(pic("jagad-180").objects.every((o) => o.visible === "ljus")).toBe(true);
+    expect(pic("sundet-180").objects.some((o) => o.range_quality === 0)).toBe(true);
+  });
+
+  it("ljuset, föremålens ordning, valet och dataraden", () => {
+    for (const b of B.values()) {
+      const p = pic(b.namn);
+      expect(fasText(p), b.namn).toBe(b.fas);
+      expect(ordnade(p).map(nyckel), b.namn).toEqual(b.ordning);
+      expect(standardIndex(p), b.namn).toBe(b.standard);
+      for (const o of p.objects) expect(radText(dataRad(o)), `${b.namn} ${nyckel(o)}`).toBe(b.rader[nyckel(o)]!.trim());
+      if (b.st.periscope !== null) {
+        const fov = { låg: 32, hög: 8 }[b.st.periscope_power as "låg" | "hög"];
+        expect(iOkularet(p, b.st.periscope_train, fov)?.designation ?? null, b.namn).toBe(b.i_okularet);
+      }
+      if (b.lage === "bridge") expect(fokus(p, 0) ? nyckel(fokus(p, 0)!) : null).toBe(b.fokus);
+    }
+    expect(bild("konvoj-300").i_okularet).toBe("S-4");
+    expect([bogText(3), bogText(-90.4), bogText(178), bogText(61.5)]).toEqual(["rakt förut", "babord 90°", "rakt akterut", "styrbord 62°"]);
+    expect(radText(dataRad(null))).toBe("Inget i sikte vid senaste svepet.");
+    expect(radText(dataRad(null, true))).toBe("Inget i okularet.");
+  });
+
+  it("utan bild: samma ord som terminalen", () => {
+    for (const [brygga, djup, t] of F.utan_bild) expect(utanBild(brygga, djup)).toBe(t);
+    expect(INGET_SVEP).toBe(F.inget_svep);
+  });
+
+  it("siluetterna har terminalens mått: bredd och höjd i prickar efter vinkel, avstånd, förstoring och horisont", () => {
+    let provade = 0;
+    for (const b of B.values()) {
+      for (const [kind, aob, avstand, dpd, oga, minst, bredd, topp] of b.siluetter) {
+        const s = siluett(kind, aob, avstand, dpd, { oga, minMast: minst, prick: 1 })!;
+        expect(s, kind).not.toBeNull();
+        // terminalens prickar är grova: ett skrov lägre än ~3 prickar tappar ändarna där språnget sänker däcket
+        if (s.s * (siluettHojd(kind)) < 3) continue;
+        expect(Math.abs(s.bredd - bredd), `${b.namn} ${kind} ${dpd} bredd`).toBeLessThanOrEqual(2.5 + 0.04 * bredd);
+        expect(Math.abs(s.topp - topp), `${b.namn} ${kind} ${dpd} topp`).toBeLessThanOrEqual(1.6);
+        provade++;
+      }
+    }
+    expect(provade).toBeGreaterThan(80);
+    // fören åt höger när vi ser styrbordssidan, ihoptryckt rakt förut
+    const sb = siluett("destroyer", 90, 1, 60, { oga: 1.5 })!, rakt = siluett("destroyer", 2, 1, 60, { oga: 1.5 })!;
+    expect(sb.foren).toBeGreaterThan(0);
+    expect(siluett("destroyer", -90, 1, 60, { oga: 1.5 })!.foren).toBeLessThan(0);
+    expect(rakt.bredd).toBeLessThan(sb.bredd / 4);
+    expect(siluett("okänd", 90, 1, 60, { oga: 1.5 })).toBeNull();
+  });
+
+  it("vågtoppen vid periskopet följer sjöns period", () => {
+    expect(krona(5, 0)).toBeCloseTo(-1.6);
+    expect(krona(5, 10 / 2)).toBeCloseTo(1.6);
+    expect(krona(0, 3)).toBe(0);
+  });
+});
+
+describe("utsikten", () => {
+  for (const farger of ["ljusa", "morka"] as const) {
+    it(`periskopet uppe i hög förstoring: okularet mot bäringen, siluetten som yta, rubriken som terminalens (${farger})`, () => {
+      sattFarger(document.body, farger);
+      const { u, b } = visa("konvoj-300");
+      expect(u.lage()).toBe("periscope");
+      expect(u.el.querySelector(".rubrik")!.textContent).toBe(b.rubrik);
+      expect(u.el.dataset["valt"]).toBe("S-4");
+      expect(u.el.querySelector(".datarad")!.textContent).toBe(b.rader["S-4"]!.trim());
+      const valt = u.bild.querySelector('.ut-foremal[data-nyckel="S-4"]')!;
+      expect(valt.classList.contains("valt")).toBe(true);
+      expect(valt.querySelectorAll(".ut-del.d-skrov").length).toBe(1);
+      expect(valt.querySelectorAll(".ut-del.d-mast").length).toBeGreaterThan(0);
+      // bara det som ligger i synfältet (8°)
+      const inne = pic("konvoj-300").objects.filter((o) => Math.abs(((o.bearing - 9 + 540) % 360) - 180) <= 7);
+      expect(u.bild.querySelectorAll(".ut-foremal").length).toBe(inne.length);
+      expect(u.bild.querySelector(".ut-sol, .ut-himmel.fas-dag")).not.toBeNull();
+      expect(u.bild.querySelectorAll(".ut-skum").length).toBe(1);          // vita gäss i sjö 5
+      expect(u.remsa.querySelectorAll(".ut-fonster").length).toBe(2);
+      expect(u.el.outerHTML).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/i);
+    });
+
+    it(`bryggan i ytläge: panoramat med land, fördäcket och räcket, beteckningarna (${farger})`, () => {
+      sattFarger(document.body, farger);
+      const { u, b } = visa("ovning-300");
+      expect(u.lage()).toBe("bridge");
+      expect(u.el.querySelector(".rubrik")!.textContent).toBe(b.rubrik);
+      expect(u.bild.querySelector(".ut-land")).not.toBeNull();
+      expect(u.bild.querySelector(".ut-dack")).not.toBeNull();
+      expect(u.bild.querySelector(".ut-racke")).not.toBeNull();
+      expect(u.el.querySelector(".datarad")!.textContent).toBe("Inget i sikte mitt i blicken. ← → vrider blicken.");
+      expect(u.el.outerHTML).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/i);
+    });
+
+    it(`natten: inga siluetter, bara lanternorna där de sitter (${farger})`, () => {
+      sattFarger(document.body, farger);
+      const { u, b } = visa("jagad-180");
+      expect(u.el.querySelector(".rubrik")!.textContent).toBe(b.rubrik);
+      expect(u.bild.querySelector(".ut-del")).toBeNull();
+      expect(u.bild.querySelector(".ut-himmel.fas-natt")).not.toBeNull();
+      const valt = u.bild.querySelector(".ut-foremal.valt")!;
+      expect(valt.querySelectorAll(".ut-lanterna").length).toBe(2);
+      expect(valt.querySelector(".ut-lanterna.gron")).not.toBeNull();     // S-2 visar styrbordssidan
+      expect(u.remsa.querySelector(".m-gron")).not.toBeNull();
+      expect(u.remsa.querySelector(".m-rod")).not.toBeNull();
+    });
+  }
+
+  it("masten nere: det närmaste fartyget valt, ←/→ byter lokalt; en gammal bild tonas ned", () => {
+    const { u, hand, b } = visa("konvoj-180");
+    expect(u.el.querySelector(".rubrik")!.textContent).toBe(b.rubrik);
+    expect(u.el.dataset["valt"]).toBe(b.ordning[b.standard!]);
+    expect(u.el.classList.contains("gammal-bild")).toBe(false);
+    tryck(u, "ArrowRight");
+    expect(u.el.dataset["valt"]).toBe(b.ordning[b.standard! + 1]);
+    tryck(u, "ArrowLeft", "ArrowLeft");
+    expect(u.el.dataset["valt"]).toBe(b.ordning.at(-1));               // runt
+    expect(hand).toEqual([]);
+    const gml = visa("konvoj-420");
+    expect(gml.u.el.querySelector(".rubrik")!.textContent).toBe(gml.b.rubrik);
+    expect(gml.b.rubrik).toContain("(1 min sedan)");
+    expect(gml.u.el.classList.contains("gammal-bild")).toBe(true);
+    expect(gml.u.bild.querySelector(".ut-scen.gammal-bild")).not.toBeNull();
+    expect(gml.u.bild.querySelector(".ut-foremal:not(.gammal)")).toBeNull();
+    expect(gml.u.bild.querySelector("[filter]")).toBeNull();           // ingen oskärpa på det gamla: allt är blekt
+  });
+
+  it("en kort titt: utanför sektorn tonas ned, klamrarna på remsan", () => {
+    const { u } = visa("jagad-180");
+    const p = pic("jagad-180");
+    const kort = { ...p, sector: (p.own_course + 40) % 360 };
+    const delar = ritaOkular(800, 400, { pic: kort, mitt: p.own_course, fov: 32, valt: null, gammalBild: false, t: 0, periskop: true, etiketter: false });
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.append(...delar);
+    expect(g.querySelectorAll(".ut-osett").length).toBeGreaterThan(0);
+    expect(u.remsa.querySelectorAll(".ut-klammer").length).toBe(0);
+    const titt = visa("konvoj-420");
+    expect(titt.u.remsa.querySelectorAll(".ut-klammer").length).toBe(2);
+  });
+
+  it("oskärpan och diset växer med sämre kvalitet och längre avstånd", () => {
+    const o = pic("sundet-180").objects.find((x) => x.designation === "S-4")!;
+    const samre = { ...o, range_quality: 0 as const }, langre = { ...o, range_nm: o.range_nm * 6 };
+    expect(oskarpa(samre, 10)).toBeGreaterThan(oskarpa(o, 10));
+    expect(oskarpa(langre, 10)).toBeGreaterThan(oskarpa(o, 10));
+    expect(oskarpa({ ...o, range_quality: 3, aob_quality: 3, range_nm: 0 }, 10)).toBe(0);
+    expect(synlighet(langre, 10)).toBeLessThan(synlighet(o, 10));
+    expect(synlighet(o, 1.5)).toBeLessThan(synlighet(o, 10));
+    // i bilden: patrullbåten S-1 med dåligt avstånd är oskarpare än fiskebåten S-4 med gott
+    const { u } = visa("sundet-180");
+    const blur = (k: string, uu: Utsikt) => Number(uu.bild.querySelector(`.ut-foremal[data-nyckel="${k}"]`)?.getAttribute("data-oskarpa") ?? 0);
+    expect(u.el.dataset["valt"]).toBe("S-1");
+    tryck(u, "ArrowRight", "ArrowRight");
+    expect(u.el.dataset["valt"]).toBe("S-4");
+    const s4 = blur("S-4", u);
+    tryck(u, "ArrowLeft", "ArrowLeft");
+    expect(blur("S-1", u)).toBeGreaterThan(s4);
+  });
+
+  it("månen: tilltagande ljus till höger", () => {
+    const d = maneskara(100, 100, 10, 0.3, true);
+    expect(d).toMatch(/^M100 90A10 10 0 0 1 100 110A/);
+    expect(maneskara(100, 100, 10, 0.3, false)).toMatch(/^M100 90A10 10 0 0 0 100 110A/);
+  });
+
+  it("avstånden bara för fartyg, aldrig för plask eller nät", () => {
+    const nat = pic("sundet-180").objects.find((o) => o.kind === "net")!;
+    expect(avstandTag(nat)).toBe("");
+    expect(avstandTag(pic("sundet-180").objects.find((o) => o.designation === "S-4")!)).toBe("1,1");
+  });
+});
+
+describe("tangenterna", () => {
+  it("periskopet uppe: kaptenens hand, vridningen ihopslagen, förstoringen i hålläge", () => {
+    vi.useFakeTimers();
+    const { u, hand, klocka } = visa("konvoj-300");
+    expect(tryck(u, "ArrowRight")).toEqual([true]);                     // okularet på 009: till närmaste 5° och ett steg
+    expect(hand).toEqual(["vrid periskop 015"]);
+    tryck(u, "ArrowRight", "ArrowRight");                                // inom VRID_S: slås ihop
+    expect(hand).toEqual(["vrid periskop 015"]);
+    klocka.t += VRID_S;
+    vi.advanceTimersByTime(VRID_S * 1000);
+    expect(hand).toEqual(["vrid periskop 015", "vrid periskop 025"]);
+    tryck(u, "+", "=", "-", " ", "ArrowDown", "ArrowUp");
+    expect(hand.slice(2)).toEqual(["förstoring hög", "förstoring hög", "förstoring låg", "vrid periskop 000", "periskop ned"]);
+    expect(tryck(u, "k", "Enter")).toEqual([false, false]);              // bokstäver är aldrig vytangenter
+  });
+
+  it("masten nere: ↑ hissar periskopet, förstoringen gäller inte", () => {
+    const { u, hand } = visa("konvoj-180");
+    tryck(u, "+", "ArrowDown", " ", "ArrowUp");
+    expect(hand).toEqual(["periskop upp"]);
+  });
+
+  it("bryggan: blicken och kikaren är vyns egna; ↓ okularet, ↑ tillbaka; inget når servern", () => {
+    const { u, hand, b } = visa("ovning-300");
+    tryck(u, "ArrowRight", "ArrowRight");
+    expect(u.blickRel).toBe(30);
+    expect(u.el.querySelector(".rubrik")!.textContent).toContain("blicken styrbord 30°");
+    tryck(u, " ");
+    expect(u.blickRel).toBe(0);
+    // blicken mot S-2 (bäring 009, vår kurs 275): 94° styrbord, i 15-gradssteg till 90
+    tryck(u, ...Array(6).fill("ArrowRight"));
+    expect(u.el.dataset["valt"]).toBe("S-2");
+    expect(u.el.querySelector(".datarad")!.textContent).toBe(b.rader["S-2"]!.trim());
+    tryck(u, "+");
+    expect(u.kikare).toBe(true);
+    expect(u.el.querySelector(".rubrik")!.textContent).toContain("kikare 7×");
+    expect(u.bild.querySelector(".ut-tub")).not.toBeNull();
+    tryck(u, "-", "ArrowDown");
+    expect(u.lage()).toBe("glass");
+    expect(u.el.querySelector(".rubrik")!.textContent).toMatch(/^ KIKARE, bryggan {3}bild/);
+    expect(u.el.dataset["valt"]).toBe("S-2");                            // okularet mot det bryggan tittade på
+    expect(tryck(u, "+")).toEqual([false]);
+    tryck(u, "ArrowUp");
+    expect(u.lage()).toBe("bridge");
+    expect(u.blickRel).toBeCloseTo(((9 - 275 + 360) % 360) + (pic("ovning-300").objects.find((o) => o.designation === "S-2")!.bearing - 9), 0);
+    expect(hand).toEqual([]);
+  });
+
+  it("utan bild säger vyn varför, och ritar inget", () => {
+    const b = bild("konvoj-180");
+    const u = new Utsikt(() => true, new Klocka().nu);
+    u.visa({ vyer: { status: b.st, pictures: [null, null, null] } } as never);
+    expect(u.el.querySelector(".meddelande")!.textContent).toBe(F.inget_svep);
+    expect(u.el.querySelector(".rubrik")!.textContent).toBe(" PERISKOP   inget svep än");
+    expect(u.bild.children.length).toBe(0);
+    u.visa({ vyer: { status: { ...b.st, periscope: null, bridge: "manning", depth: 0 }, pictures: [null, null, null] } } as never);
+    expect(u.lage()).toBe("bridge");
+    expect(u.el.querySelector(".meddelande")!.textContent).toBe("Tornluckan öppnas, utkikarna är på väg upp.");
+  });
+
+  it("bilden visar inte mer än utkiken vet: inga andra fält än bildens, och bara bildens beteckningar", () => {
+    for (const n of B.keys()) {
+      const { u } = visa(n);
+      const nycklar = [...u.el.querySelectorAll("[data-nyckel]")].map((e) => e.getAttribute("data-nyckel"));
+      const kanda = new Set(pic(n).objects.map((o: SightedObject) => nyckel(o)));
+      for (const k of nycklar) expect(kanda.has(k!), `${n} ${k}`).toBe(true);
+    }
+  });
+});
