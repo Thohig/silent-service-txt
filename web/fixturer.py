@@ -31,6 +31,33 @@ CASES = (
     ("duell-slut", "duell-ovning", 5, 60, 20, {5: "kurs 200", 40: "avbryt uppdraget bekräftat"}),
 )
 
+# Sjökort med mer på (M4.3): ett vanligt scenario, kaptenen säger ja till besättningen och markerar S-1 (solfjädern);
+# (filnamn, scenario, frö, sekunder). Filen är `{"chart": wire-kodad ChartView}`: ritningen prövas mot riktiga
+# kurvor, kontakter, blyerts och solfjäder, packningen redan av sändningarna ovan.
+CHARTS = (
+    ("sjokort-konvoj", "konvoj-kort", 1, 180),
+)
+
+
+def record_chart(key: str, seed: int, seconds: int) -> dict:
+    import random
+
+    from sim import wire
+    from sim.events import ReportDelivered
+    from sim.game import Game
+    from sim.scenario import build_scenario
+    g = Game(build_scenario(key, random.Random(seed)), seed=seed)
+    heard: list = []
+    g.bus.subscribe(ReportDelivered, heard.append)
+    for t in range(1, seconds + 1):
+        if heard and heard[-1].report.kind == "suggest":
+            g.command("ja")
+            heard.clear()
+        if t == 30:
+            g.command("plott S-1")
+        g.tick()
+    return {"chart": wire.encode(g.chart())}
+
 
 def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int, str]) -> dict:
     from sim import wire
@@ -55,8 +82,13 @@ def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int,
 
 
 def render(case: tuple) -> str:
-    name, key, seed, seconds, every, orders = case
-    return json.dumps(record(key, seed, seconds, every, orders), ensure_ascii=False, separators=(",", ":")) + "\n"
+    if len(case) == 4:
+        name, key, seed, seconds = case
+        data = record_chart(key, seed, seconds)
+    else:
+        name, key, seed, seconds, every, orders = case
+        data = record(key, seed, seconds, every, orders)
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
 def _same(a, b) -> bool:
@@ -76,6 +108,8 @@ def same_fixture(old: str, new: str) -> bool:
     if old == new:
         return True
     a, b = json.loads(old), json.loads(new)
+    if "chart" in a or "chart" in b:
+        return _same(a, b)
     for d in (a, b):
         d["hello"] = json.loads(d["hello"])
         d["pushes"] = [json.loads(x) for x in d["pushes"]]
@@ -89,7 +123,7 @@ def main() -> int:
     check = "--kolla" in sys.argv
     OUT.mkdir(parents=True, exist_ok=True)
     stale = []
-    for case in CASES:
+    for case in (*CASES, *CHARTS):
         path = OUT / f"{case[0]}.json"
         text = render(case)
         if check:

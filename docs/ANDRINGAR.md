@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.2: sjökortet ritat i klienten
+
+- Flerspelsklientens sjökort ritar allt som terminalens gör (`web/client/src/vyer/kortritning.ts`, som
+  `ui/chart_render.py`): lagren i ordning, besticket prickat och farleden streckad, kust och djupkurvor som linjer
+  och djupsiffrorna på dem, land som en yta, osäkerhetens ringar streckade och bleka (inte när de ryms i märket),
+  bäringslinjer och fartvektorer som börjar utanför märket, märkena med symbol och etikett, blyertsen, solfjädern
+  och torpedbanorna. Kontakternas och öppningarnas färg följer lösningens kvalitet, det bleka är blekt.
+- Etiketterna krockar inte: högre lager först, inom ett lager det nyaste; en etikett som inte får plats prövas en
+  och två rader upp och ned och stryks annars, aldrig över ett märke; vid högerkanten står den till vänster.
+  Kontakter och huvudstabens punkter utanför bilden får en pil vid kanten med etiketten.
+- Varje stil är en klass och varje färg ett namn i `stil.css` (dagkort, nattkort, rött ljus). `web/fixturer.py`
+  spelar in ett riktigt kort ur konvoj-kort (`CHARTS`, `sjokort-konvoj.json`) som `test/sjokort.test.ts` ritar i
+  ljusa och mörka färger.
+
 ## 2026-12-17 – M4.1: vyerna i klienten, och sjökortets grund
 
 - Flerspelsklienten har vyer utöver översikten (`web/client/src/vyer/vy.ts`, `VYER`, som `ui/views.py`): en vy fyller

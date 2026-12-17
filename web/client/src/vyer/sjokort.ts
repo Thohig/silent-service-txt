@@ -4,6 +4,7 @@
 import type { ChartView } from "../kontrakt";
 import { el, svg, text } from "../dom";
 import type { Spel } from "../spel";
+import { rita as ritaKortet } from "./kortritning";
 import type { Vy } from "./vy";
 
 /** Skalorna i bildpunkter per sjömil; terminalens 0,4–0,01 nm per tecken ligger mellan 20 och 750. */
@@ -139,9 +140,7 @@ export class Sjokort implements Vy {
     return ut;
   }
 
-  /** Kortets innehåll (4.2): här bara den egna båten. */
-  protected innehall(ram: Ram, v: ChartView): SVGElement[] {
-    const [x, y] = v.own;
-    return [svg("circle", { cx: ram.x(x), cy: ram.y(y), r: 4 }, "s-own")];
+  private innehall(ram: Ram, v: ChartView): SVGElement[] {
+    return ritaKortet(ram, v);
   }
 }
