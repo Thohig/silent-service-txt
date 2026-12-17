@@ -311,6 +311,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (1 + beredskapen)) och jaktgruppen efter en pejling (spärrtiden 60 min / (1 + 0,5 · beredskapen), 15 % närmare
   per steg). Staben säger "ökad" (≥ 1,5), "stark" (≥ 3) och "har minskat" (hysteres 0,5), aldrig siffran.
   Siffrorna i `kalibrering/README.md` (`kalibrering/varld.py`).
+  **Riktmärket** (M3b, `varld.py riktmärke`): luckorna mellan nya kontakter, stabens telegram och förslag som inte är
+  rutin; utgångsläget med ja-boten 74 % av speltiden i luckor över 30 min (krig 52 %), siffrorna i `kalibrering/README.md`.
 
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i

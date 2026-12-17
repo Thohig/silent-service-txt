@@ -8,15 +8,27 @@ Användning (från repots rot):
   uv run python kalibrering/varld.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8]
   uv run python kalibrering/varld.py spara FIL timmar [frö=1] [bot=ja]     # spela, spara, läs in, spela lika länge
                                                                           # till: samma rapporter som utan avbrott?
+  uv run python kalibrering/varld.py riktmärke [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien]
 
 Skriver per bot: utfallen, uppgifterna, sänkta, pejlingar, jaktgrupper, beredskapen var 3:e timme (median och
-högst över fröna), tiden till första förslaget och första kontakten, och samma per frö.
+högst över fröna), tiden till första förslaget och första kontakten, riktmärket, och samma per frö.
+
+Riktmärket (M3b, 3.14): något värt kaptenens uppmärksamhet är en ny kontakt (första rapporten som nämner en ny
+beteckning, S-n), ett telegram från staben (`radio.message`; inte Radio Moskva) eller ett förslag från besättningen
+som inte är rutin (`ROUTINE_SUGGESTIONS`: initiativen efter tystnad och skötseln efter klockan, fix, döda sektorn,
+skiktet, laddning, sambandets förvarning) och inte samma förslag (typ och order) igen, inom 30 min eller utan att
+något annat räknats sedan (besättningens tjat när kaptenen inte svarar). Händelser inom
+en minut efter föregående är samma stund. Måttet är luckorna mellan stunderna i speltid, med början och slut
+(överlämnandet och spelets slut): median, 90:e percentilen och andelen speltid i luckor över 30 min, och medianen
+vägd efter tid (luckan en slumpvis sekund ligger i: täta stunder i en strid drar inte ned den). `riktmärke`
+kör bara det, också för andra scenarier (krig som jämförelse); botarna är desamma.
 """
 import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))  # repots rot
 import json
 import random
+import re
 import statistics
 import sys
 from collections import Counter
@@ -30,6 +42,120 @@ from sim.scenario import build_scenario
 KEY = "karibien"
 JA_EFTER_S = 20
 
+# Riktmärket (M3b, 3.14), se modulens text
+MOMENT_S = 60               # händelser så här nära föregående stund är samma stund
+REPEAT_S = 30 * 60          # samma förslag (typ, order) igen inom så här lång tid räknas inte
+LONG_GAP_S = 30 * 60        # luckorna som räknas som dötid
+TELEGRAM_TYPES = frozenset({"radio.message"})       # stabens telegram (och svar); Radio Moskva är radio.moscow
+# Förslag som är skötsel och inte något i världen: vakthavandes initiativ efter tystnad (stationernas
+# idle_proposals) och det som kommer efter klockan (fix, döda sektorn, skiktet, laddningen, sambandets förvarning).
+ROUTINE_SUGGESTIONS = frozenset({
+    "nav.suggest.search", "nav.suggest.fix", "nav.suggest.fix_now", "nav.suggest.starfix", "nav.suggest.bfix",
+    "nav.suggest.test_depth", "nav.suggest.area", "off.suggest.look", "sonar.suggest.clear_baffles",
+    "sonar.baffles.clear", "sonar.baffles.speed", "sonar.suggest.layer", "sonar.suggest.slow",
+    "eng.suggest.cavitation", "torp.suggest.reload", "trim.suggest", "trim.suggest.speed",
+    "radio.prewarn_vlf", "radio.cable.fast", "radio.garbled", "radio.suggest.intercept"})
+_DESIGNATION = re.compile(r"^S-\d+$")
+
+
+def _designations(x, out: set[str]) -> set[str]:
+    """Alla beteckningar (S-n) någonstans i rapportens data (också svepens tabeller och listor)."""
+    if isinstance(x, str):
+        if _DESIGNATION.match(x):
+            out.add(x)
+    elif isinstance(x, dict):
+        for v in x.values():
+            _designations(v, out)
+    elif isinstance(x, (list, tuple, set, frozenset)):
+        for v in x:
+            _designations(v, out)
+    return out
+
+
+class Attention:
+    """Riktmärket: stunderna värda kaptenens uppmärksamhet. `feed(t, report)` med speltid från överlämnandet,
+    `known` är beteckningarna som fanns redan då (uppvärmningen)."""
+
+    def __init__(self, known=()):
+        self.seen: set[str] = set(known)
+        self.last_suggest: dict[tuple, tuple[float, int]] = {}    # (typ, order) -> (t, händelser då)
+        self.events: list[tuple[float, str]] = []         # (t, "kontakt" | "telegram" | "förslag")
+        self.moments: list[float] = []
+
+    def feed(self, t: float, r) -> None:
+        kinds = []
+        new = _designations(r.data, set()) - self.seen
+        if new:
+            self.seen |= new
+            kinds.append("kontakt")
+        if r.type in TELEGRAM_TYPES:
+            kinds.append("telegram")
+        key = None
+        if r.kind == "suggest" and r.type not in ROUTINE_SUGGESTIONS:
+            key = (r.type, r.data.get("order"))
+            last_t, n_then = self.last_suggest.get(key, (-10 ** 9, -1))
+            # upprepat: samma förslag inom 30 min, eller utan att något annat hänt sedan (tjatet utan svar)
+            if t - last_t >= REPEAT_S and len(self.events) + len(kinds) > n_then:
+                kinds.append("förslag")
+        for k in kinds:
+            self.events.append((t, k))
+        if key is not None:
+            self.last_suggest[key] = (t, len(self.events))
+        if kinds and (not self.moments or t - self.moments[-1] >= MOMENT_S):
+            self.moments.append(t)
+
+    def gaps(self, end: float) -> list[float]:
+        """Luckorna mellan stunderna, från överlämnandet (0) till spelets slut (`end`)."""
+        pts = [0.0, *[t for t in self.moments if t <= end], float(end)]
+        return [b - a for a, b in zip(pts, pts[1:]) if b > a]
+
+    def summary(self, end: float) -> dict:
+        return {"gaps": self.gaps(end), "end": float(end),
+                "counts": dict(Counter(k for _, k in self.events)), "moments": len(self.moments)}
+
+
+def percentile(xs: list[float], p: float) -> float:
+    """p-percentilen (0–100) med linjär interpolation, som numpy.percentile."""
+    s = sorted(xs)
+    if not s:
+        return float("nan")
+    i = (len(s) - 1) * p / 100
+    lo = int(i)
+    hi = min(lo + 1, len(s) - 1)
+    return s[lo] + (s[hi] - s[lo]) * (i - lo)
+
+
+def time_weighted_median(gaps: list[float]) -> float:
+    """Luckan som en slumpvis vald sekund av speltiden ligger i, i median: väger luckorna efter längden. Täta
+    stunder i en strid drar ned den vanliga medianen men inte den här."""
+    total, acc = sum(gaps), 0.0
+    for g in sorted(gaps):
+        acc += g
+        if acc >= total / 2:
+            return g
+    return float("nan")
+
+
+def attention_stats(summaries: list[dict]) -> dict:
+    """Luckorna ur flera spel ihop: median och 90:e percentilen (min), andelen speltid i luckor över 30 min,
+    medianen vägd efter tid (min), stunder per timme och händelserna per slag per dygn."""
+    gaps = [x for s in summaries for x in s["gaps"]]
+    total = sum(s["end"] for s in summaries)
+    counts = sum((Counter(s["counts"]) for s in summaries), Counter())
+    return {"median": statistics.median(gaps) / 60 if gaps else float("nan"),
+            "p90": percentile(gaps, 90) / 60, "tw": time_weighted_median(gaps) / 60,
+            "long": sum(g for g in gaps if g > LONG_GAP_S) / total if total else 0.0,
+            "per_h": sum(s["moments"] for s in summaries) / (total / 3600) if total else 0.0,
+            "per_day": {k: counts[k] / (total / 86400) for k in ("kontakt", "telegram", "förslag")} if total else {}}
+
+
+def _fmt_attention(a: dict) -> str:
+    d = a["per_day"]
+    return (f"lucka median {a['median']:.0f} min, p90 {a['p90']:.0f} min, i luckor > 30 min "
+            f"{100 * a['long']:.0f} %, vägd efter tid {a['tw']:.0f} min, {a['per_h']:.1f} stunder/h "
+            f"(per dygn: kontakter {d.get('kontakt', 0):.0f}, telegram {d.get('telegram', 0):.0f}, "
+            f"förslag {d.get('förslag', 0):.0f})")
+
 
 class Captain:
     """Botarna: passiv, ja eller verktyg (se modulens text). `feed(e)` tar rapporterna, `step(g)` varje sekund."""
@@ -38,9 +164,16 @@ class Captain:
         self.bot, self.due, self.st = bot, [], {"phase": "search", "t_fire": None}
         self.first_suggest = self.first_contact = None
         self.start = 0
+        self.attention = Attention()
+
+    def begin(self, g: Game) -> None:
+        """Överlämnandet: tiden räknas härifrån, och kontakterna från uppvärmningen är inte nya."""
+        self.start = g.now
+        self.attention = Attention(g.knowledge.tracks)
 
     def feed(self, g: Game, e) -> None:
         r = e.report
+        self.attention.feed(g.now - self.start, r)
         if r.kind == "suggest" and self.first_suggest is None:
             self.first_suggest = g.now - self.start
         if r.type == "sonar.new_contact" and self.first_contact is None:
@@ -88,7 +221,7 @@ def run(args):
     bot, seed, hours = args
     g = Game(build_scenario(KEY, random.Random(seed)), seed=seed)
     cap = Captain(bot)
-    cap.start = g.now
+    cap.begin(g)
     g.bus.subscribe(ReportDelivered, lambda e: cap.feed(g, e))
     th = g.scenario.theatre
     curve, patrols = [], []
@@ -110,8 +243,35 @@ def run(args):
         "df": m.get("war_df", 0), "hunts": th._hunter_n, "rises": Counter(w for _, w, _ in th.readiness.log),
         "curve": curve, "patrols": patrols, "max": max(curve, default=0.0),
         "first_suggest": cap.first_suggest, "first_contact": cap.first_contact,
-        "moves": len(th.tasks), "notices": th.notice,
+        "moves": len(th.tasks), "notices": th.notice, "attention": cap.attention.summary(g.now - cap.start),
     }
+
+
+def run_attention(args):
+    """Bara riktmärket, för vilket scenario som helst (krig som jämförelse)."""
+    key, bot, seed, hours = args
+    g = Game(build_scenario(key, random.Random(seed)), seed=seed)
+    cap = Captain(bot)
+    cap.begin(g)
+    g.bus.subscribe(ReportDelivered, lambda e: cap.feed(g, e))
+    for _ in range(int(hours * 3600)):
+        if g.over:
+            break
+        g.tick()
+        cap.step(g)
+    return {"seed": seed, "bot": bot, "out": (g.world.outcome or {}).get("outcome") or "pågår",
+            "hours": round((g.now - cap.start) / 3600, 1), "attention": cap.attention.summary(g.now - cap.start)}
+
+
+def report_attention(rows: list[dict], key: str, hours: float) -> None:
+    for b in dict.fromkeys(r["bot"] for r in rows):
+        mine = [r for r in rows if r["bot"] == b]
+        print(f"\n{key} {b}, {len(mine)} frön, {hours} h: "
+              + ", ".join(f"{k} {v}" for k, v in Counter(r["out"] for r in mine).items()))
+        print("  riktmärket:", _fmt_attention(attention_stats([r["attention"] for r in mine])))
+        for r in mine:
+            print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  "
+                  + _fmt_attention(attention_stats([r["attention"]])))
 
 
 def _min(s):
@@ -142,6 +302,7 @@ def report(rows: list[dict], hours: int) -> None:
               " första kontakt:", _min(statistics.median(
                   [r["first_contact"] for r in mine if r["first_contact"] is not None]) if any(
                   r["first_contact"] is not None for r in mine) else None))
+        print("  riktmärket:", _fmt_attention(attention_stats([r["attention"] for r in mine])))
         for r in mine:
             print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  uppg {r['given']} {r['tasks']}  "
                   f"sänkta {r['sunk']} pejl {r['df']} jakt {r['hunts']}  ber högst {r['max']:.1f}, "
@@ -183,6 +344,16 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "spara":
         save_and_continue(sys.argv[2], float(sys.argv[3]), int(sys.argv[4]) if len(sys.argv) > 4 else 1,
                           sys.argv[5] if len(sys.argv) > 5 else "ja")
+        sys.exit(0)
+    if len(sys.argv) > 1 and sys.argv[1] == "riktmärke":
+        a = sys.argv[2:]
+        hours = float(a[0]) if a else 24
+        bots = (a[1] if len(a) > 1 else "passiv,ja,verktyg").split(",")
+        seeds = range(1, 1 + (int(a[2]) if len(a) > 2 else 8))
+        key = a[3] if len(a) > 3 else KEY
+        with ProcessPoolExecutor() as ex:
+            rows = list(ex.map(run_attention, [(key, b, s, hours) for b in bots for s in seeds]))
+        report_attention(rows, key, hours)
         sys.exit(0)
     hours = int(sys.argv[1]) if len(sys.argv) > 1 else 24
     bots = (sys.argv[2] if len(sys.argv) > 2 else "passiv,ja,verktyg").split(",")

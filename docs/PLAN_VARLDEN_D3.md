@@ -300,7 +300,7 @@ scenarierna ska stå; det som ändras, ändras i världspatrullen.
 | 3.11 | Fienden söker: efter en sändning eller en sänkning går en jaktgrupp till den pejlade platsen och söker utåt i en växande ring, så att det märks att någon letar, och ger upp efter beredskapens tid |
 | 3.12 | Andra ubåtar i området: B-36 (`foxtrot.py`) och en amerikansk jaktubåt på egen patrull, de svåraste och mest levande kontakterna; de andra spelarnas båtar kommer i M5.4 |
 | 3.13 | Krisens kalender i området: historiska händelser på fasta dagar (karantänlinjen dras, fartyg vänder, beredskapen höjs). Epoken i M7 bygger vidare på samma kalender |
-| 3.14 | Riktmärket: något värt kaptenens uppmärksamhet (en ny kontakt, ett telegram, ett förslag från besättningen) minst var 20:e minut i median, mätt med botarna i `varld.py` före och efter 3.8–3.13; siffrorna i `kalibrering/README.md` |
+| 3.14 | *(3.14a byggt 2026-12-17: mätningen, `varld.py riktmärke`, och utgångsläget)* Riktmärket: något värt kaptenens uppmärksamhet (en ny kontakt, ett telegram, ett förslag från besättningen) minst var 20:e minut i median, mätt med botarna i `varld.py` före och efter 3.8–3.13; siffrorna i `kalibrering/README.md`. **Utgångsläget** (8 frön, karibien 24 h; krig 14 h inom parentes): lucka median passiv 17 (5), ja 7 (6), verktyg 6 (5) min; p90 134 (188), 58 (35), 45 (24) min; speltid i luckor över 30 min 92 (90), 74 (52), 68 (46) %; vägd efter tid (luckan en slumpvis sekund ligger i) 669 (290), 83 (32), 76 (25) min. Medianen av luckorna är redan under 20 min, för att stunderna kommer i klungor; det som skiljer världen från krig och som stegen ska flytta är andelen i långa luckor och den vägda medianen (mål för den: ≤ 20 min, som krig verktyg) |
 
 ### M4, vyerna i klienten (10–14 steg)
 

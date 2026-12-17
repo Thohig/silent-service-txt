@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3b 3.14a: riktmärket för världen mätt
+
+Inget ändras i spel, bild eller nät; bara en mätning och utgångsläget för M3b.
+
+- `kalibrering/varld.py riktmärke [timmar] [botar] [frön] [scenario]` (och en rad i den vanliga rapporten): stunderna
+  värda kaptenens uppmärksamhet, en ny kontakt (första rapporten som nämner en ny beteckning), ett telegram från staben
+  eller ett förslag som inte är rutin och inte samma förslag igen (`Attention`, `ROUTINE_SUGGESTIONS`). Luckorna mellan
+  stunderna: median, 90:e percentilen, andelen speltid i luckor över 30 min och medianen vägd efter tid.
+  `tests/test_varld_riktmarke.py` räknar på konstruerade rapporter; `tests/valj.py` kör det när `kalibrering/` ändras.
+- Utgångsläget, 8 frön (karibien 24 h, krig 14 h): ja-boten i världen lucka median 7 min, p90 58, 74 % av speltiden i
+  luckor över 30 min, vägd median 83 min (krig 6 min, 35, 52 %, 32 min); verktyg 6, 45, 68 %, 76 (krig 5, 24, 46 %, 25);
+  passiv 17, 134, 92 %, 669 (krig 5, 188, 90 %, 290). Medianen av luckorna är under 20 min redan nu (stunderna kommer i
+  klungor), så det som ska flytta i 3.8–3.13 är andelen i långa luckor och den vägda medianen. Siffrorna i
+  `kalibrering/README.md` (Världspatrullen) och i planen vid 3.14.
+
 ## 2026-12-17 – Rummet går med en kapten
 
 - I flerspelet stod klockan stilla tills båda båtarna hade en kapten: med en flik togs ordern emot men inget hände

@@ -99,6 +99,31 @@ vattenfallets märken 1 MB), som inte gallras efter TMA-fönstret. Bäringarna g
 `gallring_ab.py` med och utan gallring: samma rapporter och vyer i karibien frö 1 och 3 (6 h), konvoj frö 1 (4 h),
 krig frö 1 (2,5 h) och 2 (6 h), krig-kort frö 1.
 
+**Riktmärket, utgångsläget (2026-12-17, M3b 3.14a, `varld.py riktmärke`):** något värt kaptenens uppmärksamhet är
+en ny kontakt (första rapporten som nämner en ny beteckning), ett telegram från staben (`radio.message`) eller ett
+förslag som inte är rutin (initiativen efter tystnad och skötseln efter klockan, `ROUTINE_SUGGESTIONS`) och inte
+samma förslag igen (inom 30 min, eller utan att något annat räknats sedan: tjatet när ingen svarar). Händelser inom en
+minut är samma stund. Luckorna mellan stunderna i speltid, från överlämnandet till spelets slut, alla frön ihop;
+"vägd" är luckan en slumpvis sekund av speltiden ligger i (median), som täta stunder i en strid inte drar ned.
+Frön 1–8; karibien 24 h, krig 14 h (eller till hemma/förlorad) som jämförelse, samma botar.
+
+| scenario, bot | lucka median | p90 | speltid i luckor > 30 min | vägd median | stunder/h | per dygn: kontakter / telegram / förslag |
+|---|---|---|---|---|---|---|
+| karibien passiv | 17 min | 134 min | 92 % | 669 min | 0,7 | 8 / 0 / 14 |
+| karibien ja | 7 min | 58 min | 74 % | 83 min | 2,3 | 19 / 4 / 57 |
+| karibien verktyg | 6 min | 45 min | 68 % | 76 min | 2,9 | 22 / 6 / 71 |
+| krig passiv | 5 min | 188 min | 90 % | 290 min | 1,1 | 10 / 0 / 23 |
+| krig ja | 6 min | 35 min | 52 % | 32 min | 4,7 | 32 / 6 / 121 |
+| krig verktyg | 5 min | 24 min | 46 % | 25 min | 5,3 | 38 / 5 / 124 |
+
+Medianen av luckorna är redan under 20 min överallt, för att stunderna kommer i klungor (en kontakt drar med sig
+plottets, sonarns och vakthavandes förslag, en jakt ett förslag i minuten): den säger inte hur tomt det är. Det gör
+andelen speltid i långa luckor och den vägda medianen: i världspatrullen står ja-boten tre fjärdedelar av dygnet i
+luckor över en halvtimme och den typiska sekunden i en lucka på 1½ timme, mot hälften och en halvtimme i krig. Den
+passiva boten (djupt, ingen antenn) får inga telegram alls, och frö 2 hör ingenting på hela dygnet. Spridningen
+mellan fröna är stor (ja: vägd 47–481 min; verktyg 11–768 min, där de korta är spel som slutade med att båten
+förlorades). Det är de två måtten 3.8–3.13 ska flytta.
+
 **Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
 (en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
 väggsekunden; sjökortet, sonarn och djupprofilen som nummer och tillägg). 10 min uppvärmning, sedan 2 h speltid
