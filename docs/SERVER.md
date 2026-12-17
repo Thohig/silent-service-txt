@@ -1,0 +1,131 @@
+# Förslag: K-114 på den gemensamma servern hos Hetzner (2026-12-17)
+
+Förslag till struktur, inte byggt. Utgår från serverrepot `thohig-server-hetzner` (läst 2026-12-17:
+`README.md`, `docs/gemensam-server.md`, `caddy/`, `trafik/`) och från det som finns här: `sim/net.py`,
+`server.py`, `sim/remote.py` och rummet `duell-ovning`. **Ubåtssim** på servern är ett annat spel (repot
+`ubatssim`, TypeScript) med port 8801 och vägen `/ubatssim*`; K-114 delar ingenting med det.
+
+## 0. Webben är spelet, terminalen är verkstaden (beslut 2026-12-17)
+
+Användaren satsar framgent bara på webbversionen (GitHub Pages) med servern hos Hetzner. Terminalversionen
+avvecklas för spelarna men finns kvar för utvecklingen:
+
+- `ui/` är samma kod på båda ställena (Textual i Pyodide), så `uv run main.py` är det snabbaste sättet att
+  prova en ändring, och testerna (`run_test`) och botarna behöver den. Den underhålls inte som egen produkt:
+  inga funktioner som bara finns i terminalen, och det som bara finns för spelarna i terminalen (`fonster.py`,
+  `ikon/bygg-app.sh`, talet med `say` på Mac) kan tas bort i ett eget steg när du vill.
+- `server.py` och `--anslut` (TCP på samma dator) blir verktyg för att prova servern lokalt och för botarna,
+  inte en väg för spelare.
+- README och Spela leder bara till webben; att ladda ner och köra med `uv` beskrivs som utveckling, inte som
+  reserv.
+
+## 1. Vad servern kräver av ett nytt spel
+
+Ur `docs/gemensam-server.md` (Gemensamma regler, Att lägga till fler spel):
+
+| Krav | K-114 |
+|---|---|
+| Ledig port på 127.0.0.1, skriven i portlistan först | **8802** (8800 är reserverad för närvaron, 8801 Ubåtssim) |
+| En väg i Caddy, lagd bakom spelets egen väg | **`/k114*`**: `/k114` (websocket) och `/k114/halsa` |
+| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 384 MB och 100 % till att börja med, mäts (§ 6) |
+| `Origin` bara `https://thohig.github.io`; `X-Forwarded-For` bara från 127.0.0.1 | i servern |
+| Gränser per IP-adress (förbindelser, nya rum per timme), IPv6 per /64 | i servern |
+| Inga konton, slumpade namn, ingen fritext mellan främlingar | båtarna heter K-114/K-119; ordern går bara till den egna båten, ingen chatt |
+| Hälsoadress som visar om någon spelar | `/k114/halsa` → `{"rum": n, "spelare": n}` (botar räknas inte) |
+| Sparar inget utan tak | sparar inget: rummen finns bara i minnet |
+| `installera.sh` som går att köra igen och inte rör Caddy eller `ufw` | `deploy/installera.sh` här |
+| Utläggningsnyckel med tvingat kommando, förra versionen tillbaka om den nya inte svarar | `k114-deploy`, `k114-byt` (som Ubåtssims: byter när `"rum":0`) |
+| Hemligheter i spelets repo | `K114_SERVER`, `K114_SSH_HOST`, `K114_SSH_KEY`, `K114_SSH_KNOWN_HOSTS` |
+
+**I serverrepot** (det enda som ändras där, av dig eller mig på din order): porten i portlistan,
+`handle /k114*` i `caddy/Caddyfile` och kopian i `cloud-init.yaml`, `k114` i `TJANSTER` (`trafik/servertrafik`,
+`trafik/installera.sh`), hälsoadressen i `tyst()` (`caddy/installera.sh`), tabellerna. Det kräver **en**
+omladdning av Caddy, med `caddy/installera.sh` när ingen spelar, och kan göras långt före resten.
+
+**Python på servern:** `cloud-init.yaml` ger bara Node. K-114:s `installera.sh` lägger `uv` och en egen
+Python 3.12 med numpy under `/opt/k114` (spelets egna filer; serverns grund rörs inte). Servern behöver inte
+Textual: bara `sim/` och `server/`, med `websockets` som enda nya beroende (extra `server` i `pyproject.toml`).
+
+## 2. Klockan går på servern
+
+I dag driver klienten tiden: varje `tick()` är en fråga, och havet går när alla bett om nästa sekund. Över
+nätet blir det en tur och retur per spelsekund och klient, och i webbläsaren går det inte alls att vänta på
+svaret (ingen blockerande websocket i Pyodide). Därför:
+
+- **Rummet äger klockan.** En asyncio-uppgift per rum stegar havet i den lägsta takten någon kapten valt
+  (`tid 1`/`tid 8` …, `TimeScaleChanged`), och skickar efter varje steg det som hänt till varje båt:
+  händelserna (`ReportDelivered`, `SoundHeard` …) och ögonblicksbilden (`status`, version).
+- **Klienten frågar inte, den får.** `RemoteGame` får ett läge där transporten är asynkron: order och
+  vyfrågor går iväg utan att vänta, svaren och det som skickas läggs i cachen, och gränssnittet läser
+  alltid den senaste (`chart`, `sonar` … begärs när versionen ändrats, och vyn ritas om när svaret kommer).
+  `tick()` gör ingenting hos klienten.
+- **Vyerna skickas bara när de ändrats**, och sjökortets fasta del (botten, kusten, Clydes rutnät ~0,7 MB)
+  bara en gång per anslutning.
+- Det lokala `server.py --anslut` (TCP) får samma klocka, så att terminalen och webben spelar likadant.
+
+## 3. Rum och koder
+
+- **Ett rum** är ett hav (`sim.sea.open_room`) med en båt per spelare. Rummen bor i **en** process (asyncio),
+  inte en process per rum: Python med numpy är ~50 MB per process.
+- **Starta:** menyn ger en kod på fyra bokstäver (utan förväxlingsbara tecken). **Gå med:** skriv koden.
+  Ingen öppen lista över rum till att börja med (den kräver slumpade namn och skydd mot spam).
+- **Gränser:** högst 3 förbindelser och 6 nya rum i timmen per IP-adress, högst 20 rum totalt, ett rum
+  utan spelare stängs efter 10 min, ett rum stängs efter 3 timmar.
+- **Tappad anslutning:** båten väntar (havet står) i 2 min; sedan tar **starpom** befälet (säger ja till
+  besättningens förslag, som ja-boten, men skjuter inte) tills kaptenen ansluter igen med koden och sin
+  plats (en slumpad nyckel i webbläsarens `localStorage`). Två båtar där båda försvunnit: rummet stängs.
+
+## 4. Webben
+
+- Webbversionen laddar Pyodide och `ui/` som i dag; i flerspel kör den inte `sim/` själv utan `RemoteGame`
+  över en websocket i JavaScript (`web/net.js` → Python-transport), till `K114_SERVER` som byggs in av
+  Pages-workflowen.
+- **Huvudmenyn** får avdelningen **Flerspel**: "Övningsduell – starta" (koden visas medan vi väntar på den
+  andra) och "Gå med (kod)". Den syns när en server är inbyggd (webben) eller angiven (`K114_SERVER` i
+  terminalen, för utvecklingen); `main.py --anslut` finns kvar för den lokala servern.
+- **Om servern ligger nere** säger menyn det, och resten av spelet fungerar som förut.
+
+## 5. Utläggning
+
+Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
+
+- Ett jobb i `.github/workflows/pages.yml` (eller ett eget) packar `sim/`, `server/`, `pyproject.toml` och
+  `uv.lock` och skickar paketet över SSH till `k114-deploy`. Det tvingade kommandot kontrollerar paketet,
+  packar upp det som nästa version och kör `uv sync --frozen --extra server` där.
+- `k114-byt` byter när `/k114/halsa` visar `"rum":0`, varje minut tills dess (`k114-byt.timer`); svarar den
+  nya inte inom 15 s läggs den förra tillbaka. Läget i `/opt/k114/lage`.
+- Ändras protokollet läggs servern ut före sidan; klienten skickar sin protokollversion och servern säger
+  ifrån om de inte passar ("Ladda om sidan").
+
+## 6. Mätas före gränserna sätts
+
+Med botar (`kalibrering/duell_ovning.py` mot servern): minne per rum och process, processor per rum i tid 1
+och tid 8, trafik per spelare och timme. Gränserna i `k114.service` och tabellerna i serverrepot sätts efter
+det. Grov gissning: < 1 ms per båt och spelsekund, några kB/s per spelare.
+
+## 7. Ordning
+
+Varje steg committas för sig; inget av dem ändrar spelet för den som spelar ensam (fingeravtrycket).
+
+1. **Klockan på servern och push** (§ 2), lokalt över TCP: `RemoteGame` asynkront, vyer bara när de
+   ändrats, sjökortets fasta del en gång. Tester: två klienter, tid 8, ingen fråga per tick.
+2. **Rum med kod, gränser, `Origin`, hälsa, starpom vid tappad anslutning** (§ 3), websocket i `server/`.
+3. **Webben:** transporten i Pyodide, Flerspel i menyn (§ 4); provas mot servern på `localhost`.
+4. **Utläggningen:** `deploy/` (tjänsten, `installera.sh`, `k114-deploy`, `k114-byt`) och jobbet i Actions;
+   mätningen (§ 6).
+5. **Serverrepot och servern:** porten, vägen, trafikvakten, hälsan i `tyst()`; omladdningen av Caddy när
+   ingen spelar; `installera.sh` och hemligheterna. Kräver din SSH och dina hemligheter: du gör det, eller
+   jag på din uttryckliga order steg för steg.
+
+Den gemensamma, bestående världen (`docs/VARLDEN.md`) bygger på samma server och rum; det här är första
+steget dit, inte en omväg.
+
+## Beslut som behövs
+
+- Terminalversionen som verkstad (§ 0): ska `fonster.py`, `ikon/` och `say`-talet tas bort, och README
+  skrivas om nu eller när servern är ute?
+
+- Vägen `/k114*`, porten 8802 och tjänstens namn `k114`.
+- Python via `uv` under `/opt/k114` (inte i serverns `cloud-init.yaml`).
+- Klockan på servern (§ 2) i stället för att klienten driver tiden.
+- Starpom efter 2 min tappad anslutning.
