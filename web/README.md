@@ -48,7 +48,8 @@ GitHub Pages: https://thohig.github.io/silent-service-txt/
   till det spelet skriver, med brailletecknen ritade i cellen (DejaVu Sans Mono har ingen braille: webbläsaren tog
   dem ur ett annat typsnitt, och periskopet, kompassen och vattenfallet blev glesa). Görs av `typsnitt.py` ur
   DejaVus ttf-filer (`uv run --with fonttools --with brotli python web/typsnitt.py <mapp>`); filerna och licensen
-  (`fonts/LICENSE-DejaVu`) committas och kopieras av `bygg.py`. Sidan väntar på typsnittet (högst 3 s) innan
+  (`fonts/LICENSE-DejaVu`) committas och kopieras av `bygg.py`, som sätter filens kontrollsumma i sidans
+  adress (`?v=…`), så att ett ändrat typsnitt aldrig tas ur webbläsarens cache. Sidan väntar på typsnittet (högst 3 s) innan
   terminalen mäter sina celler. De kursiva saknar några symboler (★ ☎ ✠ …), som webbläsaren tar ur ett annat typsnitt.
 - Textstorleken (`fontSizeFor` i `index.html`): så stor att vyerna får minst ~150×45 tecken, 14–24 px, räknad
   om när fönstret ändras. `ctrl`/`cmd` med `+ - 0` flyttar den en pixel i taget i stället för webbläsarens zoom

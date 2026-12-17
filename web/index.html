@@ -17,6 +17,8 @@
                font-weight: bold; font-style: italic; }
   html, body { margin: 0; height: 100%; background: #0b0f0c; color: #c8d0b0; }
   #term { position: absolute; inset: 0; padding: 4px; }
+  /* Över terminalen: WebGL-renderarens canvas har eget lager och tog annars klicken (Spela ändå). */
+  #status, #warn { z-index: 10; }
   #status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
             font: 15px Menlo, "DejaVu Sans Mono", monospace; white-space: pre-line; text-align: center; }
   #status.done { display: none; }

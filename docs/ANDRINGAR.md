@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Webbversionen: typsnittets cache och telefonvarningen
+
+- `bygg.py` sätter typsnittens kontrollsumma i sidans adresser (`fonts/k114-mono.woff2?v=…`): ett ändrat
+  typsnitt hämtades annars inte förrän webbläsarens cache gått ut.
+- Telefonvarningens "Spela ändå" gick inte att klicka sedan WebGL-renderaren (dess canvas låg över);
+  varningen och laddningstexten ligger nu överst (`z-index`).
+- Prövat och bortlagt: egna fyllda tecken (2 × 4 fyllda delrutor i stället för braillens prickar, U+E000 i
+  webbens typsnitt) för periskopets fartyg. xterm klipper tecknen vid cellkanten, så det blev mörka springor
+  mellan rutorna också med överhäng, och siluetten såg ut som staplar av rutor; prickarna ser mer ut som en
+  bild i ett okular. Egna tecken i typsnittet fungerar (de visades), men inte för ytor som ska gå ihop.
+
 ## 2026-12-17 – Webbversionen: tangenterna
 
 - Ljudet har också `ctrl+l` (`ui/keys.py`, `SOUND_KEYS`): webbläsarna på Windows och Linux tar `ctrl+t` (ny flik)

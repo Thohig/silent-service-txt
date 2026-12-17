@@ -8,6 +8,7 @@ numpy, Textual och xterm.js hämtas av webbläsaren från CDN och PyPI.
 """
 from __future__ import annotations
 
+import hashlib
 import shutil
 import sys
 import zipfile
@@ -20,6 +21,17 @@ START = ("start.py", "pyodide_driver.py", "web_audio.py")
 ICON_SIZES = (32, 180)
 
 
+def _versioned(index: Path) -> str:
+    """Sidan med typsnittens kontrollsumma i adressen (`fonts/k114-mono.woff2?v=…`): ett ändrat typsnitt
+    hämtas då på nytt. Med ett gammalt typsnitt i webbläsarens cache och ny kod blev tecken som bara
+    finns i det nya (periskopets fyllda rutor) rutor med frågetecken."""
+    html = index.read_text(encoding="utf-8")
+    for font in sorted((WEB / "fonts").glob("*.woff2")):
+        digest = hashlib.sha1(font.read_bytes()).hexdigest()[:10]
+        html = html.replace(f'fonts/{font.name}"', f'fonts/{font.name}?v={digest}"')
+    return html
+
+
 def build(out: Path) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out / "k114.zip", "w", zipfile.ZIP_DEFLATED) as z:
@@ -29,7 +41,7 @@ def build(out: Path) -> Path:
                     z.write(f, f.relative_to(ROOT).as_posix())
         for name in START:
             z.write(WEB / name, name)
-    shutil.copy(WEB / "index.html", out / "index.html")
+    (out / "index.html").write_text(_versioned(WEB / "index.html"), encoding="utf-8")
     shutil.copy(ROOT / "ikon" / "k114-1024.png", out / "k114.png")
     for size in ICON_SIZES:   # Safari tar hellre en liten flikikon och en apple-touch-icon
         shutil.copy(ROOT / "ikon" / f"k114-{size}.png", out / f"k114-{size}.png")

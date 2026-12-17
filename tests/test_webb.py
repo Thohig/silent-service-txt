@@ -32,6 +32,10 @@ def test_bygget_har_spelet_och_startfilerna(tmp_path):
     html = (out / "index.html").read_text()
     for size in bygg.ICON_SIZES:   # varje ikon sidan länkar finns i bygget
         assert f'href="k114-{size}.png"' in html and (out / f"k114-{size}.png").exists()
+    fonts = sorted(p.name for p in (out / "fonts").glob("*.woff2"))
+    assert len(fonts) == 4
+    for name in fonts:             # typsnitten med kontrollsumma: ett ändrat typsnitt hämtas på nytt
+        assert f'fonts/{name}?v=' in html and f'fonts/{name}"' not in html
 
 
 class FakeTerm:
