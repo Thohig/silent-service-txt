@@ -133,7 +133,8 @@ Varje steg står för sig och committas för sig; inget av dem ändrar spelet f�
 1. **Snittet (utan nät).** *Byggt 2026-12-17: `sim/protocol.py`, `sim/wire.py`, `sim/remote.py`, `docs/ANDRINGAR.md`.* Gör det `ui/` läser till ett uttalat protokoll (`GameView`), flytta läckan i
    `ui/app.py` till `status()` och kunskapsfälten in i ögonblicksbilden. Ett test som kör gränssnittet
    (`run_test`) mot en `RemoteGame` som går genom JSON i samma process. Fingeravtrycket ska vara oförändrat.
-2. **Delad båt lokalt.** Spelservern i Python, två terminaler på samma Mac mot `localhost`; en kapten,
+2. **En båt var lokalt** *(byggt 2026-12-17 i stället för delad båt: `server.py`, `sim/net.py`, `main.py --anslut`,
+   övningsduellen).* **Delad båt lokalt.** Spelservern i Python, två terminaler på samma Mac mot `localhost`; en kapten,
    en starpom. Kaptenen styr tiden. Här syns om samarbete är roligt nog att gå vidare med.
 3. **Webbklienten och Hetzner.** `wss://` från GitHub Pages-sidan, rumskod, Caddy, systemd, driftsättning.
 4. **Flera egna båtar (eget beslut; fördjupat i `docs/FLERA_UBATAR.md`).** `World.own` → båtarna, `Match` som äger världen, mål per båt, en

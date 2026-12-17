@@ -25,7 +25,7 @@ from sim.events import GameEnded, ReportDelivered, TimeScaleChanged
 from sim.game import Game
 from sim.protocol import GameView
 from sim.fmt import fmt_course, kn, kn_dir
-from sim.scenario import SCENARIOS, build_scenario
+from sim.scenario import ROOMS, SCENARIOS, build_scenario
 from sim.truthlog import TruthLog
 
 from .audio import DEFAULT_LEVEL, LEVEL_TEXT, LEVELS, SoundBoard, make_soundboard, sound_available
@@ -88,6 +88,13 @@ class GameScreen(Screen):
         return self.has_class("big")
 
 
+def _title(key: str | None) -> str:
+    """Scenariots eller rummets titel (tom om nyckeln är okänd)."""
+    if key in SCENARIOS:
+        return SCENARIOS[key].title
+    return ROOMS[key].title if key in ROOMS else ""
+
+
 class SubApp(App):
     TITLE = "K-114"
     ENABLE_COMMAND_PALETTE = False      # ctrl+p mitt i spelet trasslade till skärmstacken
@@ -112,11 +119,14 @@ class SubApp(App):
                 Binding(SOUND_KEYS, "sound", "Ljud", priority=True)]
 
     def __init__(self, seed: int | None = None, log_dir: Path | str = "logs",
-                 scenario: str | None = None, sound: bool = False, game_factory=Game):
+                 scenario: str | None = None, sound: bool = False, game_factory=Game,
+                 remote: GameView | None = None):
         """scenario: nyckel i SCENARIOS. Utan scenario börjar spelet med huvudmenyn.
         sound: tal och larm (macOS). Av som standard så att testerna är tysta.
         game_factory: skapar spelet som `Game` (scenario, seed, truth_log, warm_up); gränssnittet når
-        det bara genom `GameView` (`sim/protocol.py`), så det kan vara ett `RemoteGame`."""
+        det bara genom `GameView` (`sim/protocol.py`), så det kan vara ett `RemoteGame`.
+        remote: ett spel på en server (`sim.net.connect`): en båt i ett rum med flera; `remote.hello`
+        har rummet och fröet."""
         super().__init__()
         self.fixed_seed = seed               # inställning: samma frö varje uppdrag (None: slumpat)
         self.seed: int | None = None         # det pågående uppdragets frö
@@ -144,8 +154,14 @@ class SubApp(App):
         self.scenario_key: str | None = None
         self._screen: GameScreen | None = None
         self._pump_timer: Timer | None = None
+        self.remote = remote
         if scenario is not None:
             self._create_game(scenario)
+        elif remote is not None:
+            hello = getattr(remote, "hello", {})
+            self.game = remote
+            self.scenario_key = hello.get("room")
+            self.seed = self.last_seed = hello.get("seed", 0)
 
     def _create_game(self, key: str) -> None:
         self.seed = self.fixed_seed if self.fixed_seed is not None else random.randrange(1_000_000)
@@ -175,7 +191,7 @@ class SubApp(App):
         return self.gs().query_one("#log", ReportLog)
 
     def on_mount(self) -> None:
-        if self.game is not None:            # --scenario: spelet skapades i __init__
+        if self.game is not None:            # --scenario eller --anslut: spelet finns redan
             self._show_game()
         else:
             self.push_screen(MenuScreen())
@@ -204,7 +220,7 @@ class SubApp(App):
         gs.query_one("#order", Input).focus()
         tt = gs.query_one(Teletype)
         tt.full_text = game.secret_order
-        title = SCENARIOS[self.scenario_key].title if self.scenario_key in SCENARIOS else ""
+        title = _title(self.scenario_key)
         tt.header = order_header(self.scenario_key or "", title, game.secret_order, self.seed)
         tt.signature = order_signature(game.secret_order)
         tt.style = f"bold {PAPER_INK}"
@@ -365,10 +381,13 @@ class SubApp(App):
         log.add_system(self.game.clock_str(), "Översikten visar allt vi vet. Tab växlar till centralen, sjökort, "
                        "sonar (vattenfallet), ubåten (djupprofil och systemtavla) och utsikten (periskopet, i ytläge "
                        "bryggan); Esc tillbaka till översikten.")
+        if self.remote is not None:
+            log.add_system(self.game.clock_str(), "Flera båtar i samma hav: tiden går när alla kaptener har "
+                           "tagit befälet, och i den lägsta takt någon av er valt.")
         log.add_system(self.game.clock_str(), "PageUp fäller ned loggboken i vilken vy som helst och bläddrar "
                        "bakåt, PageDown framåt, Esc fäller upp den.")
         key = self.scenario_key or ""
-        ru, sv = crew_announcement(key, SCENARIOS[key].title if key in SCENARIOS else "")
+        ru, sv = crew_announcement(key, _title(key))
         log.add_system(self.game.clock_str(), f"Vakthavande i högtalaren: {sv}")
         if self.sound is not None:
             self.sound.announce(ru, sv)

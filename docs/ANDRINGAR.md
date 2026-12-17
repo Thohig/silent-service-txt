@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Flerspel steg 3c: servern på samma dator
+
+Två terminaler på samma dator, var sin båt i övningsduellen:
+
+```
+uv run server.py                 # rummet duell-ovning, frö slumpat (--seed, --port 8714, --host)
+uv run main.py --anslut          # i två terminaler: första får K-114, andra K-119
+```
+
+- `sim/net.py`: `Room` (havet, en `GameHost` per båt, vilka som är tagna), `serve` (asyncio, en JSON-rad per fråga och
+  svar), `TcpTransport` och `connect("värd:port")`, ett `RemoteGame` över TCP. Tappas en anslutning blir båten ledig och
+  nästa anslutning tar den; havet väntar under tiden (låstakten). Ett tredje försök får "rummet är fullt".
+- `ui/app.py`: `SubApp(remote=…)` hoppar över menyn och visar båtens order; rummets titel ur `ROOMS`. En systemrad säger
+  att tiden går när alla kaptener tagit befälet, i den lägsta takten någon valt.
+- Bara standardbiblioteket, inget lösenord, ingen kryptering: för samma dator eller ett betrott nät. Webbläsaren
+  behöver en websocket, och den hör till servern hos Hetzner (`docs/FLERSPEL.md` §3–4).
+- `tests/test_net.py`: två båtar över nätet, låstakten genom nätet, fullt rum, båten tagen igen, gränssnittet mot servern.
+
 ## 2026-12-17 – Flerspel steg 3: övningsduellen med två båtar
 
 Två spelare i samma hav: rummet `duell-ovning` (`sim/scenario/duell_ovning.py`, i `ROOMS`, inte i menyn för en

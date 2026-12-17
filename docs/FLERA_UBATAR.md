@@ -195,13 +195,14 @@ i webbläsaren). Med flera båtar tillkommer:
 2. **`Sea` och båten som argument, med en båt.** (byggt 2026-12-17) `World.boats` med en båt, akustik och vapen med
    mottagare/avfyrare som argument, `Game` slutar äga världen. Fingeravtrycket och baslinjen oförändrade.
    Störst och tråkigast, men utan risk för spelet.
-3. **Två båtar lokalt, läge A.** Startplatser per båt, båtens namn i scenariot, utfall per båt, fienden
+3. **Två båtar lokalt** (byggt 2026-12-17 som läge B, övningsduellen `duell-ovning`, med server på samma dator:
+   `server.py`, `main.py --anslut`; läge A med fienden mot båda återstår). **Läge A.** Startplatser per båt, båtens namn i scenariot, utfall per båt, fienden
    jagar alla, tiden som lägsta önskan. Två `Game` i samma process och en bot på var sida; nya larm i
    oraklet (vådaskott, jagaren tappar båda, en båt som avslutar för den andra). Provas med `konvoj-kort`.
 4. **Staben förmedlar** rapporter och egna båtars positioner till de andra båtarna.
 5. **Servern hos Hetzner:** lobby, rum som processer, rumskod, starpom vid tappad anslutning, Caddy,
    driftsättning från GitHub Actions.
-6. **Läge B, övningsduellen**, som eget scenario med övningstorpeder.
+6. **Läge B, övningsduellen**, som eget scenario med övningstorpeder (byggt 2026-12-17, se steg 3).
 
 Steg 1–2 lönar sig även om resten inte byggs: gränssnittet och sanningslagret blir tydligare. Efter
 steg 3 syns om två båtar i samma hav är roligt utan nät; det bör avgöra om steg 5 görs.
