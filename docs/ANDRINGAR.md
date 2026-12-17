@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Webbversionen: WebGL-renderare och eget typsnitt
+
+- Sidan ritar med xterm.js WebGL-renderare (canvas som reserv, HTML-element sist) i stället för HTML-elementen:
+  ramar, linjer och block går ihop över raderna, och ritningen är snabbare (`web/index.html`, `useRenderer`;
+  `?renderare=canvas|dom`).
+- Eget typsnitt på Pages (`web/fonts/`, `web/typsnitt.py`): DejaVu Sans Mono med brailletecknen ritade i cellen.
+  Menlo har ingen braille, så periskopbilden, kompassen och vattenfallet ritades förut med små punkter ur ett
+  annat typsnitt; nu syns de som i en bra terminal, och sidan ser likadan ut på Windows och Linux.
+- Bara webbversionen ändras; terminalen och spelet är oförändrade.
+
 ## 2026-12-17 – Ryska tal: kasus efter prepositioner
 
 - `count`, `dec` och `mmss` tar ett kasus (`sim/russian.py`, `CASES`): genitiv efter "около", "от", "до"

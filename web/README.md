@@ -40,6 +40,16 @@ GitHub Pages: https://thohig.github.io/silent-service-txt/
   när `BULLETINS` ändras och committa). Apples licens för systemrösterna gäller personligt, icke-kommersiellt
   bruk; inspelningarna ligger på en offentlig sida.
 - `bygg.py`: packar `sim/`, `ui/` och startfilerna till `k114.zip` bredvid sidan och ikonerna.
+- Renderaren: xterm.js ritar med WebGL (`@xterm/addon-webgl`), annars canvas (`@xterm/addon-canvas`), annars
+  med HTML-element (`useRenderer` i `index.html`). WebGL och canvas ritar ramar och block exakt i cellen, utan glapp
+  mellan raderna, och är mycket snabbare än HTML-elementen. `?renderare=canvas` eller `?renderare=dom` väljer för
+  felsökning; `k114renderare` i konsolen säger vilken som går.
+- Typsnittet: `fonts/k114-mono*.woff2` (normal, fet, kursiv, fet kursiv; ~90 kB var), DejaVu Sans Mono 2.37 beskuret
+  till det spelet skriver, med brailletecknen ritade i cellen (DejaVu Sans Mono har ingen braille: webbläsaren tog
+  dem ur ett annat typsnitt, och periskopet, kompassen och vattenfallet blev glesa). Görs av `typsnitt.py` ur
+  DejaVus ttf-filer (`uv run --with fonttools --with brotli python web/typsnitt.py <mapp>`); filerna och licensen
+  (`fonts/LICENSE-DejaVu`) committas och kopieras av `bygg.py`. Sidan väntar på typsnittet (högst 3 s) innan
+  terminalen mäter sina celler. De kursiva saknar några symboler (★ ☎ ✠ …), som webbläsaren tar ur ett annat typsnitt.
 - Ikonerna: `k114.png` (1024 px), flikikonen `k114-32.png` och `apple-touch-icon` `k114-180.png`,
   länkade med storlek i `index.html`. Safari visade ingen ikon när bara den stora fanns. Filerna görs av
   `ikon/bygg.py` (`WEB_SIZES`) och kopieras av `bygg.py` (`ICON_SIZES`). Safari sparar ikoner länge: syns

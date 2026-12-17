@@ -9,6 +9,12 @@
 <link rel="apple-touch-icon" sizes="180x180" href="k114-180.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css">
 <style>
+  /* Eget typsnitt (web/typsnitt.py): DejaVu Sans Mono med braille ritad i cellen, likadant i alla webbläsare. */
+  @font-face { font-family: "K114 Mono"; src: url("fonts/k114-mono.woff2") format("woff2"); }
+  @font-face { font-family: "K114 Mono"; src: url("fonts/k114-mono-bold.woff2") format("woff2"); font-weight: bold; }
+  @font-face { font-family: "K114 Mono"; src: url("fonts/k114-mono-oblique.woff2") format("woff2"); font-style: italic; }
+  @font-face { font-family: "K114 Mono"; src: url("fonts/k114-mono-boldoblique.woff2") format("woff2");
+               font-weight: bold; font-style: italic; }
   html, body { margin: 0; height: 100%; background: #0b0f0c; color: #c8d0b0; }
   #term { position: absolute; inset: 0; padding: 4px; }
   #status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -45,6 +51,8 @@ laddar …</div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-webgl@0.18.0/lib/addon-webgl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-canvas@0.7.0/lib/addon-canvas.js"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js"></script>
 <script>
 const TEXTUAL = "textual==8.2.8";
@@ -208,16 +216,48 @@ function mobileWarning(term) {
   });
 }
 
+// Typsnittet måste vara laddat innan terminalen mäter sina celler, annars blir de fel storlek.
+// Laddas det inte (nätet, gammal webbläsare) tar terminalen Menlo eller nästa i listan.
+const FONT = "K114 Mono";
+async function loadFont() {
+  if (!document.fonts) return;
+  const faces = ["14px", "bold 14px", "italic 14px", "italic bold 14px"].map((s) => document.fonts.load(`${s} "${FONT}"`));
+  await Promise.race([Promise.allSettled(faces), new Promise((ok) => setTimeout(ok, 3000))]);
+}
+
+// Renderaren: WebGL, annars canvas, annars xterm.js egen med HTML-element. De två första ritar ramar
+// och block exakt i cellen (inga glapp mellan raderna) och är mycket snabbare. `?renderare=dom`
+// (eller canvas) i adressen väljer för felsökning; `k114renderare` i konsolen säger vilken som går.
+function useRenderer(term, want) {
+  const canvas = () => {
+    if (want === "dom" || !window.CanvasAddon) return "dom";
+    try { term.loadAddon(new CanvasAddon.CanvasAddon()); return "canvas"; }
+    catch (e) { console.warn("canvas gick inte:", e); return "dom"; }
+  };
+  if (want === "dom" || want === "canvas" || !window.WebglAddon) return (window.k114renderare = canvas());
+  try {
+    const gl = new WebglAddon.WebglAddon();
+    gl.onContextLoss(() => { gl.dispose(); window.k114renderare = canvas(); });
+    term.loadAddon(gl);
+    return (window.k114renderare = "webgl");
+  } catch (e) {
+    console.warn("webgl gick inte:", e);
+    return (window.k114renderare = canvas());
+  }
+}
+
 async function start() {
   const params = new URLSearchParams(location.search);
+  await loadFont();
   const term = new Terminal({
-    fontFamily: 'Menlo, "DejaVu Sans Mono", "Cascadia Mono", monospace',
+    fontFamily: `"${FONT}", Menlo, "DejaVu Sans Mono", "Cascadia Mono", monospace`,
     fontSize: 14, cursorBlink: false, allowProposedApi: true,
     theme: { background: "#0b0f0c" },
   });
   const fit = new FitAddon.FitAddon();
   term.loadAddon(fit);
   term.open(document.getElementById("term"));
+  useRenderer(term, params.get("renderare"));
   fit.fit();
   await mobileWarning(term);
   fit.fit();
