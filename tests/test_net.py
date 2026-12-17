@@ -40,6 +40,7 @@ def server():
 def test_two_boats_play_over_the_network(server):
     a, b = connect(server), connect(server)
     assert a.hello["boat"] == 0 and b.hello["boat"] == 1 and a.hello["room"] == "duell-ovning"
+    assert (a.hello["name"], b.hello["name"]) == ("K-114", "K-119")
     assert "UBÅT K-114" in a.secret_order and "UBÅT K-119" in b.secret_order
     got = []
     a.bus.subscribe(ReportDelivered, lambda e: got.append(e.report.text))

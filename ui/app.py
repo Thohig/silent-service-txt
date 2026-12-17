@@ -162,6 +162,7 @@ class SubApp(App):
             self.game = remote
             self.scenario_key = hello.get("room")
             self.seed = self.last_seed = hello.get("seed", 0)
+            self.title = hello.get("name", self.TITLE)
 
     def _create_game(self, key: str) -> None:
         self.seed = self.fixed_seed if self.fixed_seed is not None else random.randrange(1_000_000)

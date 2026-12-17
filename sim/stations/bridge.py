@@ -26,7 +26,7 @@ from ..geo import bearing_to, distance, norm360, velocity
 from ..ice import ice_view
 from ..ownship import BRIDGE_CLEAR_S
 from ..seabed import shore_ranges
-from ..periscope import (EVENT_S, sea_sigma_f, wave_height_m, sky_of, AOB_SIGMA, TWILIGHT_AOB_F, EYE_BRIDGE_M, IceBearing, Judgement, Judges, LandBearing,
+from ..periscope import (boats_in_view, EVENT_S, sea_sigma_f, wave_height_m, sky_of, AOB_SIGMA, TWILIGHT_AOB_F, EYE_BRIDGE_M, IceBearing, Judgement, Judges, LandBearing,
                          PeriscopePicture, SightedObject, angle_on_bow, aob_quality, lights,
                          detectable, range_quality, visible_part)
 from ..reports import Quality
@@ -230,7 +230,7 @@ class BridgeWatch(Station):
         light = world.env.light(now)
         day, vis = light.daylight, light.visibility_nm
         objects: list[SightedObject] = []
-        for v in world.contacts:
+        for v in [*world.contacts, *boats_in_view(world, self.own)]:
             if v.kind == "torpedo" and not v.sunk and day:
                 if (w := self._wake(v)) is not None:
                     objects.append(w)

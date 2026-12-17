@@ -122,3 +122,68 @@ def test_same_seed_same_duel():
                 g.tick()
         return [[(r.t_due, r.text) for r in rs] for rs in reports]
     assert run() == run()
+
+
+def _near(games, dx=0.6):
+    a, b = games
+    A, B = a.boat, b.boat
+    B.state.x, B.state.y = A.state.x + dx, A.state.y + 0.3
+    for g in games:                                      # samma kurs och fart: de håller avståndet
+        st = g.boat.state
+        st.course = st.ordered_course = 0.0
+        st.speed = st.ordered_speed = 4.0
+
+
+def test_the_other_boat_is_seen_surfaced_through_the_periscope_and_on_radar():
+    games, reports = _room()
+    a, b = games
+    _near(games)
+    b.command("ytläge")
+    a.command("periskopdjup")
+    _both(games, 250)
+    a.command("periskop")
+    _both(games, 30)
+    a.command("radar")
+    _both(games, 30)
+    text = " ".join(r.text for r in reports[0])
+    assert "sovjetisk atomubåt i ytläge" in text
+    assert "Radar: S-1" in text or "Radar: S-" in text
+    assert "OWN" not in text
+
+
+def test_only_the_masts_show_at_periscope_depth_and_nothing_deeper():
+    from sim.periscope import boats_in_view
+    games, reports = _room()
+    a, b = games
+    _near(games)
+    for g in games:
+        g.command("periskopdjup")
+    _both(games, 250)
+    assert boats_in_view(a.world, a.boat) == []          # på periskopdjup utan master: inget att se
+    b.command("periskop upp")
+    _both(games, 5)
+    seen = boats_in_view(a.world, a.boat)
+    assert [v.kind for v in seen] == ["sub627_masts"]
+    a.command("periskop")
+    _both(games, 30)
+    assert any("master från en ubåt" in r.text for r in reports[0])
+
+
+def test_the_other_boats_radar_sets_off_our_radar_warner():
+    games, reports = _room()
+    a, b = games
+    _near(games, 1.5)
+    for g in games:
+        g.command("periskopdjup")
+    _both(games, 250)
+    a.command("radar")
+    _both(games, 20)
+    assert any(r.text.startswith("Radarvarnare") for r in reports[1])
+
+
+def test_the_end_texts_carry_the_boats_own_number():
+    from sim.game import outcome_text
+    a, b = open_room("duell-ovning", 1)
+    b.scenario.outcome_text.pop("lost", None)              # den allmänna texten, med båtens namn
+    assert outcome_text(b.scenario, "lost").startswith("K-119 är förlorad")
+    assert outcome_text(a.scenario, "lost").startswith("K-114 är förlorad")

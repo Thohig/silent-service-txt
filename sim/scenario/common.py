@@ -38,6 +38,7 @@ class Scenario:
     # uppgift]); uppgift: ordern skickar oss dit (navigatören föreslår kurs)
     known_positions: list[tuple] = field(default_factory=list)
     area_name: str = "kvadrat 7"         # operationsområdet, som besättningen säger det
+    boat_name: str = "K-114"             # båtens nummer (sluttexterna, fönstrets titel)
     outcome_text: dict[str, str] = field(default_factory=dict)   # ersätter Game.OUTCOME_TEXT
     chart_seabed: Seabed | None = None   # det gamla sjökortets bild av botten (kunskap)
     tide_table: TidalStream | None = None   # tidvattentabellen besättningen räknar med

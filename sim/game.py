@@ -136,26 +136,30 @@ def build_registry(station_classes: list[type[Station]]) -> CommandRegistry:
 
 
 OUTCOME_TEXT = {
-    "lost": "K-114 är förlorad med hela besättningen.",
-    "forced": "K-114 har tvingats till ytan under amerikansk bevakning. Uppdraget har misslyckats, "
+    "lost": "{boat} är förlorad med hela besättningen.",
+    "forced": "{boat} har tvingats till ytan under amerikansk bevakning. Uppdraget har misslyckats, "
               "men besättningen lever.",
     "sank": "Den amerikanska jagaren är sänkt. Vad som händer nu avgörs inte längre i Kvadrat 7.",
-    "patrol_end": "Patrullen är slut. K-114 lämnar Kvadrat 7.",
-    "station_reached": "K-114 har nått målet.",
-    "neutral_sunk": "K-114 har sänkt ett civilt fartyg. Patrullen avbryts; befälhavaren kallas "
+    "patrol_end": "Patrullen är slut. {boat} lämnar Kvadrat 7.",
+    "station_reached": "{boat} har nått målet.",
+    "neutral_sunk": "{boat} har sänkt ett civilt fartyg. Patrullen avbryts; befälhavaren kallas "
                     "hem för att stå till svars.",
-    "quit": "Kaptenen har avbrutit patrullen. K-114 lämnar Kvadrat 7 i förtid.",
-    "peace_broken": "K-114 har sänkt ett amerikanskt fartyg utan order från Moskva. Vad som händer "
+    "quit": "Kaptenen har avbrutit patrullen. {boat} lämnar Kvadrat 7 i förtid.",
+    "peace_broken": "{boat} har sänkt ett amerikanskt fartyg utan order från Moskva. Vad som händer "
                     "nu avgörs inte längre till sjöss.",
-    "nuclear": "K-114 har avfyrat en kärnladdning. Eldklotet syntes på många sjömils håll. Vad som "
+    "nuclear": "{boat} har avfyrat en kärnladdning. Eldklotet syntes på många sjömils håll. Vad som "
                "händer nu avgörs inte längre till sjöss: det som skulle förhindras har börjat.",
+    "lost_other": "Den andra båten är förlorad med hela besättningen. Övningen avbryts.",
+    "quit_other": "Den andra båtens kapten har avbrutit. {boat} går hem.",
 }
 
 
 def outcome_text(scenario: Scenario | None, outcome: str) -> str:
+    """Sluttexten: scenariots egen, annars den allmänna med båtens namn (`Scenario.boat_name`)."""
     if scenario is not None and outcome in scenario.outcome_text:
         return scenario.outcome_text[outcome]
-    return OUTCOME_TEXT.get(outcome, outcome)
+    boat = scenario.boat_name if scenario is not None else "K-114"
+    return OUTCOME_TEXT.get(outcome, outcome).replace("{boat}", boat)
 
 
 class Game:

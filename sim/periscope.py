@@ -35,6 +35,8 @@ HEIGHTS: dict[str, tuple[float, float, float]] = {
     "ssbn": (1.5, 7.5, 10.0),        # Polarisbåt i ytläge: lågt däck, tornet
     "fishing": (2.0, 5.0, 10.0),
     "spytrawler": (2.5, 6.0, 18.0),  # antennerna
+    "sub627": (1.5, 7.0, 9.0),       # en annan båt (Projekt 627A) i ytläge: lågt däck, tornet
+    "sub627_masts": (0.0, 0.0, 2.5), # en annan båt på periskopdjup: bara masterna över vattnet
 }
 DEFAULT_HEIGHTS = (6.0, 14.0, 25.0)
 
@@ -55,6 +57,42 @@ class Optic:
     range_rel: float            # avståndets σ = range_rel · r + range_abs
     range_abs: float
     aob_f: float                # kursbedömningens σ gånger detta
+
+
+MAST_RADAR_NM = 2.0            # vår radar får eko från en annan båts master så här långt
+
+
+@dataclass(frozen=True)
+class BoatSighting:
+    """En annan båt i samma hav (`World.boats`) som den ser ut för ögat och radarn: i ytläge hela
+    båten (`sub627`), på periskopdjup bara masterna (`sub627_masts`); under ytan ingenting. Har
+    samma id som båten, så att sonar och optiken ger samma beteckning."""
+    id: str
+    kind: str
+    state: object
+    has_radar: bool = False            # dess radar sveper just nu (radarvarnaren)
+    side: str = "other"
+    sunk: bool = False
+    gone: bool = False
+    is_ship: bool = True
+    depth: float = 0.0                 # det som syns ligger i vattenytan
+
+
+def boats_in_view(world, boat) -> list[BoatSighting]:
+    """De andra båtarna som syns ovan ytan från `boat` (sanning: bara sensorerna frågar)."""
+    out = []
+    t = world.time - 1          # som de stod förra sekunden: den andra båtens stationer kan gå efter våra
+    for b in world.boats:
+        if b is boat or b.sunk:
+            continue
+        if b.surfaced or b.broached(t):
+            kind = "sub627"
+        elif b.masts_up(t):
+            kind = "sub627_masts"
+        else:
+            continue
+        out.append(BoatSighting(b.id, kind, b.state, has_radar=b.sys.radar_until > t))
+    return out
 
 
 LOW = Optic("låg", 1.5, SECTOR_HALF_DEG, 1.0, 0.15, 0.05, 1.5)

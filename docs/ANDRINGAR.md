@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Övningsduellen: den andra båten syns, och båtens nummer
+
+- **Periskop, brygga och radar ser den andra båten** (`sim/periscope.py`, `boats_in_view`, `BoatSighting`): i ytläge
+  som "sovjetisk atomubåt i ytläge" (`sub627`), på periskopdjup bara när den har periskop, radar eller antenn uppe
+  ("master från en ubåt på periskopdjup", `sub627_masts`, 2,5 m över vattnet); djupare ingenting. Radarn får eko från
+  masterna inom 2 nm (`MAST_RADAR_NM`). Radarvarnaren hör den andra båtens radar (`has_radar`), och vakthavande
+  föreslår då djup 60 som mot en jagare. Masterna läses som de stod förra sekunden: den andra båtens stationer går
+  efter våra i samma sekund. Periskopbilden har profiler för båda (`ui/silhouettes.py`).
+- **Båtens nummer ur scenariot** (`Scenario.boat_name`, standard K-114): de allmänna sluttexterna säger rätt båt,
+  servern skickar namnet (`hello["name"]`) och fönstrets titel blir båtens nummer.
+- Fiendens pejlnät, utkik och radar gick redan mot alla båtar (steg 2).
+- Duellbotarna (`kalibrering/duell_ovning.py`, frön 1–8): samma utfall som förut, ingen av dem hade masterna uppe nära
+  den andra. Fingeravtrycket för ensamspel oförändrat.
+
 ## 2026-12-17 – Flerspel steg 3c: servern på samma dator
 
 Två terminaler på samma dator, var sin båt i övningsduellen:

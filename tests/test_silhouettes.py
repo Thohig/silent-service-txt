@@ -17,7 +17,7 @@ def test_profiles_match_the_heights_the_lookout_uses():
         hull, sup, mast = HEIGHTS[kind]
         assert max(pt.z1 for pt in p.parts if pt.kind == "mast") == mast, kind
         blocks = [pt.z1 for pt in p.parts if pt.kind == "block"]
-        assert max(blocks) == sup, kind
+        assert max(blocks, default=0.0) == sup, kind     # bara master (ubåt på periskopdjup): ingen överbyggnad
         assert all(pt.z0 >= hull - 0.01 or pt.kind != "block" for pt in p.parts) or kind
 
 

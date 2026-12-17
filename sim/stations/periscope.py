@@ -41,7 +41,7 @@ from ..orders import DESIG, CommandSpec, Order, Unknown, desig
 from ..overview import Line
 from ..ownship import PERISCOPE_DEPTH
 from .sweep import SweepCalls
-from ..periscope import (EVENT_S, crest_m, sea_sigma_f, wave_height_m, sky_of, AOB_SIGMA, TWILIGHT_AOB_F, EYE_BRIDGE_M, EYE_PERISCOPE_M, SECTOR_HALF_DEG, IceBearing,
+from ..periscope import (boats_in_view, EVENT_S, crest_m, sea_sigma_f, wave_height_m, sky_of, AOB_SIGMA, TWILIGHT_AOB_F, EYE_BRIDGE_M, EYE_PERISCOPE_M, SECTOR_HALF_DEG, IceBearing,
                          LandBearing,
                          HIGH, LOW, OPTICS, Optic, detectable,
                          Judges, PeriscopePicture, SightedObject, angle_on_bow, aob_quality,
@@ -538,7 +538,7 @@ class PeriscopeWatch(Station):
         day, vis = light.daylight, light.visibility_nm
         eye = EYE_BRIDGE_M if self.own.surfaced else EYE_PERISCOPE_M
         self._cover()
-        for v in world.contacts:
+        for v in [*world.contacts, *boats_in_view(world, self.own)]:
             if v.side == "own" or v.sunk or getattr(v, "gone", False):
                 continue
             if not self._looked(world.true_bearing(v, boat=self.own)):

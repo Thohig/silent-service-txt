@@ -39,7 +39,8 @@ class Room:
         return free[0]
 
     def hello(self, n: int) -> dict[str, Any]:
-        return {"boat": n, "room": self.key, "seed": self.seed, "boats": len(self.games)}
+        return {"boat": n, "name": self.games[n].scenario.boat_name, "room": self.key, "seed": self.seed,
+                "boats": len(self.games)}
 
 
 async def _client(room: Room, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:

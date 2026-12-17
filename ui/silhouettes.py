@@ -112,6 +112,13 @@ PROFILES: dict[str, Profile] = {
         _mast(0.75, 2.0, 10.0),
     )),
 }
+# en annan båt i samma hav (Projekt 627A) i ytläge: lågt däck, tornet förut om mitten
+PROFILES["sub627"] = Profile(107.0, 8.0, 0.05, (
+    Part("block", 0.55, 0.68, 1.5, 7.0, 0.8),
+    _mast(0.63, 7.0, 9.0),
+))
+# samma båt på periskopdjup: bara periskopet och en mast över vattnet
+PROFILES["sub627_masts"] = Profile(6.0, 1.0, 0.0, (_mast(0.35, 0.0, 2.5), _mast(0.65, 0.0, 1.8)))
 PROFILES["moored"] = PROFILES["merchant"]
 SMOKY = {"merchant", "moored", "transport", "tanker"}     # ångare: rök ur skorstenen
 
