@@ -423,7 +423,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                 self._handled.add(i)
                 self.cable = False
                 if self._next_msg <= i and self._next_msg < len(self.messages) or \
-                        self.theatre is not None and self.theatre.pending(self.world):
+                        self.theatre is not None and self.theatre.pending(self.world, self.own):
                     self.say("radio.missed", {"next": self._next_window_clock()}, alarm=False)
 
     def _closing_warning(self, i: int, w0: int) -> None:

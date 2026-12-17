@@ -275,6 +275,15 @@ register(ScenarioDef(
     "kvadraten.",
     war_short_scenario, minutes=90, section="krig"))
 
+from .varld import world_patrol_scenario  # noqa: E402
+
+register(ScenarioDef(
+    "karibien", "Världspatrullen norr om Kuba, 28 oktober 1962",
+    "Prov av världen. Kriget har börjat. Patrullera kvadraterna norr om Kuba i två dygn. Inget är "
+    "lagt ut för er: konvojer och styrkor går genom området efter sin egen tidtabell, och staben "
+    "sänder det ni kan nå vid sambandstillfällena. Fienden minns det ni gör.",
+    world_patrol_scenario, section="krig"))
+
 from .duell_ovning import duel_drill_room  # noqa: E402
 
 register_room(RoomDef(

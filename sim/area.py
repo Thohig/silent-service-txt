@@ -91,18 +91,19 @@ class Calendar:
 
     @staticmethod
     def draw(adef: AreaDef, rng: random.Random, horizon_s: int) -> Calendar:
-        """Avgångarna och ankringarna till `horizon_s`: rutterna först, sedan ankarplatserna, var och en
-        med sin egen ström ur `rng` (en rutt till flyttar inte de andras tider)."""
+        """Avgångarna och ankringarna till `horizon_s` (den första kan vara före start, t < 0): rutterna
+        först, sedan ankarplatserna, var och en med sin egen ström ur `rng` (en rutt till flyttar inte de
+        andras tider)."""
         events: list[Event] = []
         for r in adef.routes:
             rr = random.Random(rng.random())
-            t = rr.randint(0, r.every_s[1])         # första avgången: någonstans i det första intervallet
+            t = -rr.randint(0, r.every_s[1])        # den senaste avgången före start: kan vara på väg
             while t < horizon_s:
                 events.append(Event(t, r.kind, r.name, rr.random()))
                 t += rr.randint(*r.every_s)
         for a in adef.anchorages:
             ra = random.Random(rng.random())
-            t = ra.randint(0, a.every_s[1] // 2)
+            t = ra.randint(-a.stay_s[1], a.every_s[1] // 2)   # kan redan ligga där vid start
             while t < horizon_s:
                 stay = ra.randint(*a.stay_s)
                 events.append(Event(t, "foto", a.name, ra.random(), stay_s=stay))

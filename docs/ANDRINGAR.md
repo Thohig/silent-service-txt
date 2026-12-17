@@ -3,6 +3,27 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.2: Krigsskådeplatsen efter kalendern (världspatrullen)
+
+- **Nytt scenario `karibien`** (krigsavdelningen, "Världspatrullen norr om Kuba"): två dygns patrull i
+  kvadraterna norr om Kuba, 60 × 60 nm (`sim/scenario/varld.py`). Ordern säger bara patrullera; ingenting i
+  havet är lagt ut för oss. Hemkallad: ut ur området i undervattensläge, som i krigspatrullen.
+- **Motorn** (`sim/campaign.py`, `WorldTheatre`, en underklass till `Theatre`): konvojerna och styrkorna avgår
+  längs rutterna och fartygen ankrar vid banken när kalendern säger det, var båten än är. Det som var på väg när
+  området började ligger så långt fram på rutten som det hunnit. Det som lämnat området tas bort när ingen båt är
+  nära.
+- **Staben per båt** (`Assignment`): strax före sambandstillfället det närmaste båten kan nå (en konvoj som går
+  förbi inom 15 nm de närmaste 4 timmarna, ankarplatsen inom 30 nm) och inte haft; telegrammen numreras per båt.
+  Når inte telegrammet båten innan det är för sent dras uppgiften tillbaka utan ett ord. Avgörandet som i
+  krigspatrullen, per båt, i `mission["war_tasks"]` med båtens id. Hemkallelsen per båt: torpederna (räknade per
+  båt), skrovet eller två dygn.
+- **Båten börjar** minst 12 nm från närmaste fientliga fartyg.
+- `Theatre.pending`/`deliver` tar radions båt (krigspatrullen bryr sig inte); fingeravtrycket för de gamla
+  scenarierna är oförändrat. Konvojens fartyg skapas nya för varje konvoj: delade konstanter blir kopior när
+  världen sparas, och sparfilen skilde sig då före och efter en inläsning (`test_state`, alla scenarier).
+- Provat: `tests/test_campaign.py` (samma konvojer med båten i ett annat hörn, uppgift 1 till båten, det som gått
+  ut tas bort, hemkallelsen när torpederna är slut).
+
 ## 2026-12-17 – M3.1: Karibien som område, med kalendern
 
 - **Havsområdet** är en egen klass (`sim/area.py`, `AreaDef`): platsen, storleken, sjögången och vädret, regnet och
