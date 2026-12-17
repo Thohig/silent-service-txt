@@ -3,6 +3,36 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.6–4.7: ubåten i klienten
+
+- Flerspelsklientens vy Ubåten (`ubåt`, `profil`, `system`; Tab efter sonaren) är varvets ritning
+  (`web/client/src/vyer/ubat.ts`, som `ui/boat.py` och `ui/boat_render.py`): genomskärningen överst, djupprofilen till
+  vänster och systemtavlan till höger. Smalare än 800 bildpunkter står profilen över tavlan; ger genomskärningen
+  profilen och tavlan mindre än 260 bildpunkter blir avdelningarna lampor i rubriken (`I II III …` i tillståndets färg,
+  `≈ 6 ton`). Rubriken säger djupet, det beordrade, farten, kursen och det värsta (`FARA`).
+- Profilen (`profilritning.ts`, som `ui/profile_render.py`) som SVG: nivåerna streckade efter tecknet, provdjupet som
+  varnar från 90 % och krossdjupet förbi provdjupet, vårt djup som en linje, det beordrade med pil, flytkabeln, båten.
+  Grund botten i bilden (kortets djup prickat, lodningarna som ytor, färska eller gamla, en lodning gäller till nästa);
+  djupare bryts axeln och botten får ett band med egen skala i hundratal, `?` där ingen vet och "ekolod ger
+  bottendjupet" när inget är känt. Isen per kolumn, ljudremsan under med det viktigaste ljudet per ruta och de nära
+  inverterade. `+`/`−` djupskalan, ←/→ tiden, mellanslag automatiskt, bara med tom orderrad; läget når aldrig servern.
+- Genomskärningen (`skrovritning.ts`, som `render_hull`): rundad för, avsmalnande akter med roder och propeller, tornet
+  över III, avdelningarna i tillståndets färg med nummer, namn och läge, vattnet per avdelning (annars i kölsvinet),
+  skotten gula när de är stängda, trimtankarna i I, III och IX, "~ 6 ton vatten, läcker, skotten stängda" under.
+- Tavlan (`systemtavla.ts`) i HTML: panelerna efter allvar med stridsavdelningen på ryska, märket, etiketten, stapeln
+  och texten, torpedrören (laddat, "SET-53 3:12" under laddning, tomt). Får den inte plats fälls lugna paneler efter
+  `FOLD_ORDER` till raden "allt i ordning: …" och sedan visar de oroliga bara larmen, som `render_compact_panels`;
+  i bredd två spalter. Färgerna är namn i alla tre uppsättningarna (`--r-…` ritningen, `--p-…` profilen, `--t-…`
+  tillstånden, `--u-…` vattnet, skotten, tankarna).
+- Ur Python i stället för avskrivet (`web/exportera.py`, `ord.json ubat`): skylten, skalorna, stegen, de streckade
+  nivåerna, ljudens företräde, förklaringen (och tavlans tillstånd, `boat_render.STATE_LEGEND`), panelerna med rysk
+  skylt, fällningsordningen, märkena och orden. En riktig ubåt efter sjunkbomberna ur jagad-kort (frö 2, passiv kapten,
+  28,5 min) som fixtur (`web/fixturer.py BOATS`, `ubat-jagad.json`) med vad terminalen räknar ur den
+  (`auto_time_zoom`, `auto_depth_zoom`, fällningen per höjd); `test/ubat.test.ts` provar porten mot det och ritar i
+  ljusa och mörka färger. Duellens fixturer prövar nu också systemtavlan. Playwright tabbar till ubåten och tillbaka och
+  byter färger med den öppen. `djup.ts` (djupmätaren) använder profilens hjälpare.
+- Rättat på vägen: `FARA` i rubriken var osynlig i rött ljus (texten `--ljus` på `--hot`, samma färg); nu `--falt`.
+
 ## 2026-12-17 – Djupprofilens sändning som tillägg
 
 - Djupprofilen skickades hel vid varje sändning (högst 4/s): vårt djup och sjökortets djup växer med en punkt var 10:e s

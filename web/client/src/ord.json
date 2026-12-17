@@ -707,5 +707,240 @@
     "drar höger 45°/min"
    ]
   ]
+ },
+ "ubat": {
+  "rubrik": "UBÅTEN",
+  "rubrik_ru": "ПОДВОДНАЯ ЛОДКА",
+  "djupskalor": [
+   40,
+   80,
+   150,
+   300,
+   500
+  ],
+  "tidsskalor": [
+   10,
+   30,
+   60,
+   120
+  ],
+  "botten_giltig_s": 600,
+  "band_rader": 3,
+  "provdjup": 300.0,
+  "tidssteg_min": [
+   1,
+   2,
+   5,
+   10,
+   15,
+   30,
+   60
+  ],
+  "djupsteg": [
+   5,
+   10,
+   20,
+   25,
+   50,
+   100
+  ],
+  "streckade": {
+   "─": 1,
+   "┄": 2,
+   "╌": 3
+  },
+  "ljudprio": {
+   "explosion": 6,
+   "breakup": 6,
+   "splash": 5,
+   "own_launch": 5,
+   "own_blow": 5,
+   "own_astern": 4,
+   "buoy_ping": 4,
+   "own_ping": 4,
+   "own_decoy": 4,
+   "practice": 3,
+   "buoy": 3,
+   "uwt": 2,
+   "ping": 1
+  },
+  "forklaring": [
+   [
+    "▬▶",
+    "own",
+    "vi nu"
+   ],
+   [
+    "⠤⠤",
+    "trace",
+    "vårt djup"
+   ],
+   [
+    "┆",
+    "ordered",
+    "beordrat"
+   ],
+   [
+    "╎",
+    "cable",
+    "flytkabel"
+   ],
+   [
+    "⠄⠠",
+    "layer",
+    "språngskikt"
+   ],
+   [
+    "▓",
+    "bottom",
+    "ekolod"
+   ],
+   [
+    "⠒⠒",
+    "chart_bottom",
+    "sjökortets djup"
+   ],
+   [
+    "█",
+    "ice_thick",
+    "is"
+   ],
+   [
+    "≈",
+    "ice_open",
+    "öppet vatten"
+   ],
+   null,
+   [
+    "Sonar hörde:",
+    "note",
+    ""
+   ],
+   [
+    "◦",
+    "heard_ping",
+    "ping"
+   ],
+   [
+    "↓",
+    "heard_splash",
+    "plask"
+   ],
+   [
+    "✱",
+    "heard_explosion",
+    "detonation"
+   ],
+   [
+    "⊥",
+    "heard_buoy",
+    "boj"
+   ],
+   [
+    "~",
+    "heard_other",
+    "telefon"
+   ],
+   [
+    "!",
+    "own_sound",
+    "egen ping"
+   ],
+   [
+    "»",
+    "own_sound",
+    "avfyring"
+   ],
+   [
+    "o",
+    "own_sound",
+    "skenmål"
+   ],
+   [
+    "✱",
+    "near",
+    "nära"
+   ]
+  ],
+  "tillstand_forklaring": [
+   [
+    "·",
+    "ok",
+    "normalt"
+   ],
+   [
+    "▲",
+    "varning",
+    "varning"
+   ],
+   [
+    "■",
+    "fara",
+    "fara"
+   ]
+  ],
+  "paneler": [
+   "MASKIN",
+   "TRIM",
+   "SKADOR",
+   "NAVIGATION",
+   "VAPEN",
+   "SONAR",
+   "SAMBAND"
+  ],
+  "paneler_ru": {
+   "MASKIN": "БЧ-5 · ЭНЕРГЕТИКА",
+   "TRIM": "БЧ-5 · ТРЮМНАЯ",
+   "SKADOR": "БЧ-5 · ЖИВУЧЕСТЬ",
+   "NAVIGATION": "БЧ-1 · ШТУРМАНСКАЯ",
+   "VAPEN": "БЧ-3 · ТОРПЕДЫ",
+   "SONAR": "РТС · ГИДРОАКУСТИКА",
+   "SAMBAND": "БЧ-4 · СВЯЗЬ"
+  },
+  "fallordning": [
+   "SKADOR",
+   "TRIM",
+   "SAMBAND",
+   "SONAR",
+   "MASKIN",
+   "NAVIGATION",
+   "VAPEN"
+  ],
+  "lugnt": "allt i ordning",
+  "allvar": {
+   "ok": 0,
+   "info": 0,
+   "av": 1,
+   "varning": 2,
+   "fara": 3
+  },
+  "marken": {
+   "ok": "·",
+   "info": " ",
+   "av": "○",
+   "varning": "▲",
+   "fara": "■"
+  },
+  "varst": {
+   "ok": "allt normalt",
+   "info": "allt normalt",
+   "av": "system avställda",
+   "varning": "VARNING",
+   "fara": "FARA"
+  },
+  "romerska": [
+   "I",
+   "II",
+   "III",
+   "IV",
+   "V",
+   "VI",
+   "VII",
+   "VIII",
+   "IX",
+   "X",
+   "XI",
+   "XII"
+  ]
  }
 }

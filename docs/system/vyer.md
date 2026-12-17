@@ -110,6 +110,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   finns plats för två på minst `PANEL_COL_MIN_W` (48) tecken får profilen 45 % och panelerna två spalter,
   delade vid en panelrubrik. Tidsskalan är automatisk (`auto_time_zoom`): minsta skalan vars fönster rymmer
   hela historiken, så att spåret fyller profilen även i början; ←/→ väljer själv, mellanslag tillbaka.
+  I flerspelsklienten (M4.6–4.7, `web/client/src/vyer/ubat.ts`, `profilritning.ts`, `skrovritning.ts`,
+  `systemtavla.ts`) är vyn varvets ritning: genomskärningen och profilen som SVG (linjer i stället för braille, en
+  kolumn 6 bildpunkter och terminalens 10/30/60/120 s), tavlan som HTML med märket och ordet bredvid färgen och
+  CSS-spalter. Samma val som terminalen: `auto_time_zoom`, `auto_depth_zoom` och fällningen portade och provade mot
+  Python (fixturen `ubat-jagad.json`); genomskärningen bara när profilen och tavlan ändå får 260 bildpunkter, smalare
+  än 800 bildpunkter profilen över tavlan. Skylten, skalorna, stegen, ljudens företräde, förklaringen och tavlans
+  ord exporteras ur `ui/` (`ord.json ubat`); profilen går som tillägg över nätet (`ProfileItems`).
 - **Djupprofilen**: `Station.profile_items()` ger element (`sim/profile.py`):
   fasta djup (`Level`), navigatörens djuplogg (var 10:e s), ekolodets bottenlodningar
   (bara efter `ekolod`), isekolodets lodningar och sonarrummets hörda ljud. `Game.profile()`

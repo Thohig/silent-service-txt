@@ -10,6 +10,7 @@ import { Spelskarm } from "../src/skarm";
 import { Tal } from "../src/tal";
 import { Sjokort, STANDARD, SKALOR } from "../src/vyer/sjokort";
 import { FONSTER_S, Sonar, STANDARD as SONAR_STANDARD } from "../src/vyer/sonar";
+import { Ubat } from "../src/vyer/ubat";
 import { tabOrdning, VYER } from "../src/vyer/vy";
 
 const tyst = { speak() {}, cancel() {}, getVoices: () => [] as SpeechSynthesisVoice[] };
@@ -44,7 +45,7 @@ describe("vyregistret", () => {
   it("Tab-ordningen följer registret: översikten och sedan klientens vyer", () => {
     const ordning = tabOrdning();
     expect(ordning[0]).toBe("översikt");
-    expect(ordning.slice(0, 3)).toEqual(["översikt", "sjökort", "sonar"]);
+    expect(ordning.slice(0, 4)).toEqual(["översikt", "sjökort", "sonar", "ubåt"]);
     const iRegistret = ORD.vyer.map((v) => v.namn);
     const pos = ordning.slice(1).map((n) => iRegistret.indexOf(n));
     expect(pos).toEqual([...pos].sort((a, b) => a - b));
@@ -79,6 +80,8 @@ describe("vyerna i spelet", () => {
     expect(skarm.vy?.namn).toBe("sjökort");
     tryck(skarm, "Tab");
     expect(skarm.vy?.namn).toBe("sonar");
+    tryck(skarm, "Tab");
+    expect(skarm.vy?.namn).toBe("ubåt");
     tryck(skarm, "Tab");
     expect(skarm.vy).toBeNull();
     skarm.orderrad.input.value = "kurs";
@@ -145,6 +148,32 @@ describe("vyerna i spelet", () => {
     expect(skarm.el.querySelector(".mitt .sonar canvas.vattenfall")).not.toBeNull();
     skarm.order("sonar");
     expect(skarm.vy).toBeNull();
+    expect(skickat).toEqual([]);
+  });
+
+  it("ubåten öppnas med ubåt, profil och system; tangenterna bara med tom rad; läget står kvar och når aldrig servern", () => {
+    const { skarm, skickat } = spela("duell");
+    for (const ord of ["ubåt", "profil", "systemtavlan"]) {
+      skarm.order(ord);
+      expect(skarm.vy?.namn, ord).toBe("ubåt");
+      expect(skarm.el.querySelector(".mitt .ubat svg.profil")).not.toBeNull();
+      expect(skarm.el.querySelector(".mitt .ubat .tavla .panel")).not.toBeNull();
+      skarm.order(ord);
+      expect(skarm.vy, ord).toBeNull();
+    }
+    skarm.order("ubåt");
+    const u = skarm.vy as Ubat;
+    expect(tryck(skarm, "-").defaultPrevented).toBe(true);
+    const djup = u.djupZoom;
+    expect(djup).not.toBeNull();
+    skarm.orderrad.input.value = "djup";
+    expect(tryck(skarm, "-").defaultPrevented).toBe(false);
+    expect(u.djupZoom).toBe(djup);
+    skarm.orderrad.input.value = "";
+    expect(tryck(skarm, "u").defaultPrevented).toBe(false);
+    skarm.order("ubåt");
+    skarm.order("ubåten");
+    expect((skarm.vy as Ubat).djupZoom).toBe(djup);
     expect(skickat).toEqual([]);
   });
 

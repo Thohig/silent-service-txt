@@ -33,10 +33,11 @@ FORMAT_VALUES = (0.0, 0.04, 0.05, 0.06, 0.15, 0.25, 0.35, 0.45, 1.25, 2.5, 3.95,
 
 def data() -> dict:
     from sim import fmt, overview, systems
+    from sim.ownship import TEST_DEPTH
     from sim.reports import Quality
     from sim.russian import WORDS
     from sim import sonar_view
-    from ui import app, audio, chart, sonar, sonar_render, views
+    from ui import app, audio, boat_render, chart, placards, profile_render, sonar, sonar_render, systems_render, views
 
     vyer = []
     for v in views.REGISTRY:
@@ -92,6 +93,31 @@ def data() -> dict:
             "forklaring_delning": sonar.LEGEND_SPLIT,
             "drift_stilla": sonar_view.STEADY_DEG_PER_MIN,
             "drift": [[r, sonar_view.drift_words(r)] for r in DRIFT_VALUES],
+        },
+        # vyn Ubåten (ui/boat.py, ui/boat_render.py, ui/profile_render.py, ui/systems_render.py): skylten, profilens
+        # skalor och steg, ljudens företräde, teckenförklaringen (null: ny rad), tavlans paneler och tillstånd
+        "ubat": {
+            "rubrik": boat_render.TITLE,
+            "rubrik_ru": placards.VIEW_RU[boat_render.TITLE],
+            "djupskalor": list(profile_render.DEPTH_ZOOM),
+            "tidsskalor": list(profile_render.TIME_ZOOM),
+            "botten_giltig_s": profile_render.BOTTOM_VALID_S,
+            "band_rader": profile_render.BAND_ROWS,
+            "provdjup": TEST_DEPTH,
+            "tidssteg_min": list(profile_render.TICK_MINUTES),
+            "djupsteg": list(profile_render.DEPTH_TICKS),
+            "streckade": profile_render.DOTTED_LEVELS,
+            "ljudprio": profile_render.EVENT_PRIO,
+            "forklaring": [None if x is None else list(x) for x in profile_render.LEGEND],
+            "tillstand_forklaring": [[systems_render.STATE_MARK[s], s, w] for s, w in boat_render.STATE_LEGEND],
+            "paneler": list(systems.PANELS),
+            "paneler_ru": placards.PANEL_RU,
+            "fallordning": list(systems_render.FOLD_ORDER),
+            "lugnt": systems_render.CALM_TEXT,
+            "allvar": systems.SEVERITY,
+            "marken": systems_render.STATE_MARK,
+            "varst": {s: w for s, (w, _) in systems_render.WORST_TEXT.items()},
+            "romerska": list(systems_render.ROMAN),
         },
     }
 

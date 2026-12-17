@@ -45,6 +45,12 @@ describe("färgernas värden", () => {
     }
   });
 
+  it("ubåtens FARA (text i --falt på --hot) syns i alla tre", () => {
+    for (const [namn, b] of [["ljusa", ljusa], ["mörka", morka], ["rött", rott]] as const) {
+      expect(b.namn.get("--falt"), namn).not.toBe(b.namn.get("--hot"));
+    }
+  });
+
   it("regexen känner igen färger och inget annat", () => {
     for (const v of ["#fff", "rgba(0,0,0,.5)", "white", "color-mix(in srgb, red, blue)", "oklch(0.5 0.1 30)"]) expect(FARG.test(v), v).toBe(true);
     for (const v of ["var(--hot)", "white-space: nowrap", "inherit", "border-collapse"]) expect(FARG.test(v), v).toBe(false);

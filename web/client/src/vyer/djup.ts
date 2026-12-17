@@ -1,22 +1,20 @@
 // Djupmätaren: en stapel med ytan, periskopdjupet, skiktet, provdjupet och botten ur djupprofilen
 // (ProfileView: nivåerna och den senaste lodningen), båten och det beordrade djupet.
-import type { BottomSounding, Level, ProfileView } from "../kontrakt";
+import type { ProfileView } from "../kontrakt";
 import { el } from "../dom";
+import { lodningar, nivaer, provdjup } from "./profilritning";
+
+export { nivaer };
 
 export interface Skala { topp: number; botten: number }
 
-export function nivaer(p: ProfileView): Level[] {
-  return p.items.filter((i): i is Level => i._typ === "Level");
-}
-
 export function senasteBotten(p: ProfileView): number | null {
-  const l = p.items.filter((i): i is BottomSounding => i._typ === "BottomSounding");
-  return l.length ? l.reduce((a, b) => (b.t > a.t ? b : a)).depth : null;
+  return lodningar(p).at(-1)?.depth ?? null;
 }
 
 /** Stapelns djup: ned till provdjupet, eller djupare om båten, ordern eller botten är där. */
 export function skala(p: ProfileView): Skala {
-  const prov = nivaer(p).find((l) => l.style === "test")?.depth ?? 300;
+  const prov = provdjup(p);
   const botten = senasteBotten(p);
   const djupast = Math.max(prov, p.depth, p.ordered_depth, botten !== null && botten < prov * 1.6 ? botten : 0);
   return { topp: 0, botten: Math.ceil((djupast * 1.1) / 50) * 50 };

@@ -46,9 +46,19 @@ SONARS = (
 )
 SONAR_PACKETS = 4
 
+# Ubåten (M4.6–4.7): djupprofilen och systemtavlan efter sjunkbomber, med en passiv kapten (ja-boten kommer undan och
+# får inga skador). (filnamn, scenario, frö, sekunder). Filen är `{"profile", "systems"}` wire-kodade, och vad
+# terminalen räknar ur dem: `tid` [kolumner, auto_time_zoom], `djup` [t0, auto_depth_zoom], `paneler` [höjd, öppna
+# paneler i ordning, fällda, de som bara visar larmen, klippt med "…"] ur render_compact_panels i 120 tecken, och `ror_rader`, torpedrörens rader där.
+BOATS = (
+    ("ubat-jagad", "jagad-kort", 2, 1710),
+)
+PANEL_W = 120
 
-def _played(key: str, seed: int, seconds: int, each=None):
-    """Ett spel där kaptenen säger ja till besättningen och markerar S-1; `each(g, t)` efter varje sekund."""
+
+def _played(key: str, seed: int, seconds: int, each=None, yes: bool = True):
+    """Ett spel där kaptenen säger ja till besättningen och markerar S-1 (`yes`; annars gör han ingenting);
+    `each(g, t)` efter varje sekund."""
     import random
 
     from sim.events import ReportDelivered
@@ -58,10 +68,10 @@ def _played(key: str, seed: int, seconds: int, each=None):
     heard: list = []
     g.bus.subscribe(ReportDelivered, heard.append)
     for t in range(1, seconds + 1):
-        if heard and heard[-1].report.kind == "suggest":
+        if yes and heard and heard[-1].report.kind == "suggest":
             g.command("ja")
             heard.clear()
-        if t == 30:
+        if yes and t == 30:
             g.command("plott S-1")
         g.tick()
         if each is not None:
@@ -95,6 +105,32 @@ def record_sonar(key: str, seed: int, seconds: int) -> dict:
             "rader": rows}
 
 
+def record_boat(key: str, seed: int, seconds: int) -> dict:
+    from sim import wire
+    from ui import profile_render as pr
+    from sim.systems import TubeRack
+    from ui.systems_render import CALM_TEXT, _tubes, render_compact_panels
+    g = _played(key, seed, seconds, yes=False)
+    pv, sv = g.profile(), g.systems()
+    tid = [[cols, pr.auto_time_zoom(pv, cols + pr.MARGIN + pr.RIGHT)] for cols in (10, 40, 80, 120, 200, 400, 1000)]
+    djup = [[t0, pr.auto_depth_zoom(pv, t0)] for t0 in (pv.now - 60, pv.now - 600, pv.now - 1800, 0)]
+    rack = sv.first(TubeRack)
+    tube_rows = len(_tubes(rack, PANEL_W)) if rack is not None else 0
+    full = {n: 1 + len(sv.gauges(n)) + (tube_rows if n == "VAPEN" else 0) for n in sv.panels()}
+    paneler = []
+    for h in range(1, sum(full.values()) + 3):
+        rows = [r.plain for r in render_compact_panels(sv, PANEL_W, h)]
+        calm_at = next((i for i, r in enumerate(rows) if CALM_TEXT in r), len(rows))
+        heads = [(i, r[2:].split(" ")[0]) for i, r in enumerate(rows[:calm_at]) if r.startswith("─ ")]
+        ends = [i for i, _ in heads[1:]] + [calm_at if calm_at < len(rows) else
+                                            next((i for i, r in enumerate(rows) if r.strip() == "…"), len(rows))]
+        calm = " ".join(rows[calm_at:]).split(":", 1)[-1]
+        paneler.append([h, [n for _, n in heads], [n for n in sv.panels() if n in calm.replace("·", " ").split()],
+                        [n for (i, n), e in zip(heads, ends) if e - i < full[n]], rows[-1].strip() == "…"])
+    return {"profile": wire.encode(pv), "systems": wire.encode(sv), "tid": tid, "djup": djup, "paneler": paneler,
+            "ror_rader": tube_rows}
+
+
 def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int, str]) -> dict:
     from sim import wire
     from sim.net import Room
@@ -113,7 +149,7 @@ def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int,
             if p is not None:
                 pushes.append(p)
     views = seat.host.views()
-    expected = {k: wire.encode(views[k]) for k in ("status", "chart", "sonar", "overview", "profile", "heard")}
+    expected = {k: wire.encode(views[k]) for k in ("status", "chart", "sonar", "overview", "profile", "systems", "heard")}
     return {"hello": hello, "pushes": [p for p in pushes if p is not None], "expected": expected}
 
 
@@ -121,6 +157,9 @@ def render(case: tuple) -> str:
     if case in SONARS:
         name, key, seed, seconds = case
         data = record_sonar(key, seed, seconds)
+    elif case in BOATS:
+        name, key, seed, seconds = case
+        data = record_boat(key, seed, seconds)
     elif len(case) == 4:
         name, key, seed, seconds = case
         data = record_chart(key, seed, seconds)
@@ -156,13 +195,13 @@ def _shape(x):
 def same_fixture(old: str, new: str) -> bool:
     """Två fixturfiler med samma innehåll (hälsningen och sändningarna är text med JSON i).
 
-    Sjökorten (`CHARTS`) görs ur ett scenario med uppvärmning: många minuter plott i flyttal, där en skillnad i
+    Sjökorten (`CHARTS`), sonaren och ubåten görs ur ett scenario med uppvärmning: många minuter plott i flyttal, där en skillnad i
     sista biten mellan macOS och Linux växer och kan vända ett beslut (M4.3 föll så i CI). De prövas exakt på macOS,
     där de görs, och annars bara till formen: att det klienten ritar har samma nycklar och slags poster som i dag."""
     if old == new:
         return True
     a, b = json.loads(old), json.loads(new)
-    if "chart" in a or "chart" in b or "sonar" in a or "sonar" in b:
+    if any(k in d for k in ("chart", "sonar", "profile") for d in (a, b)):
         return _same(a, b) if sys.platform == "darwin" else _shape(a) == _shape(b)
     for d in (a, b):
         d["hello"] = json.loads(d["hello"])
@@ -177,7 +216,7 @@ def main() -> int:
     check = "--kolla" in sys.argv
     OUT.mkdir(parents=True, exist_ok=True)
     stale = []
-    for case in (*CASES, *CHARTS, *SONARS):
+    for case in (*CASES, *CHARTS, *SONARS, *BOATS):
         path = OUT / f"{case[0]}.json"
         text = render(case)
         if check:

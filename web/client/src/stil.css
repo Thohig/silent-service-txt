@@ -45,6 +45,15 @@
   --s-ovning: #d8c040; --s-boj: #c6a0ff; --s-ovrigt: #4fc8c8; --s-eget-ljud: #f2f6ea; --s-tappad: #b8b4a4;
   --s-malgir: #f0ead2; --s-egen-gir: #a8ecc0; --s-egen-gir-linje: #2e4a36;
   --s-q0: #ff5a4a; --s-q1: #e8b440; --s-q2: #62f0a0; --s-q3: #c4ffd8;
+  /* ubåten: varvets ritning, djupprofilen och systemtavlan */
+  --r-papper: #eef1ee; --r-linje: #1f3b57; --r-text: #1f2f3f; --r-dim: #6a7a88; --r-rand: #c9d2d8; --r-falt: #e2e8ea;
+  --p-vatten: #e3ecf0; --p-axel: #6a7a88; --p-egen: #10283f; --p-spar: #1f5f8f; --p-ordrat: #9a6a00; --p-yta: #3b7fa0;
+  --p-periskop: #5f8a7a; --p-kabel: #8a6a3a; --p-skikt: #2f8f8f; --p-prov: #8a7a2a; --p-kross: #a04040; --p-varning: #b07800;
+  --p-fara: #c0392b; --p-botten: #7a6a4a; --p-botten-gammal: #b8ad94; --p-kortbotten: #6f7fa0; --p-is-oppet: #2f9fcf;
+  --p-is-tunn: #7aa0bf; --p-is-tjock: #8fa39a; --p-ping: #2f8f9f; --p-plask: #a07c00; --p-detonation: #c0392b;
+  --p-ovning: #8a7a20; --p-boj: #7a5abf; --p-ovrigt: #2f8f9f; --p-eget-ljud: #10283f; --p-not: #6a7a88;
+  --t-ok: #2d6a3a; --t-info: #3a4a58; --t-av: #8a8478; --t-varning: #8a6200; --t-fara: #b02a1f;
+  --t-varning-bg: #f3e3b0; --t-fara-bg: #f2c8c0; --u-vatten: #3b8fd0; --u-skott-stangt: #d08a00; --u-tank: #5f8596;
 
   --mono: "K114 Mono", "DejaVu Sans Mono", Menlo, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -82,6 +91,15 @@ body[data-farger=morka] {
   --s-ovning: #c6b03a; --s-boj: #b490ea; --s-ovrigt: #46b4b4; --s-eget-ljud: #e0e6d6; --s-tappad: #a29e90;
   --s-malgir: #e0dac2; --s-egen-gir: #92d4aa; --s-egen-gir-linje: #263e2d;
   --s-q0: #f05444; --s-q1: #d8a63a; --s-q2: #58dc92; --s-q3: #b4f0c8;
+  /* ritningen på mörkt: blåkopia */
+  --r-papper: #121c24; --r-linje: #8fb4d8; --r-text: #d0dce6; --r-dim: #7d8f9e; --r-rand: #26343f; --r-falt: #18242e;
+  --p-vatten: #0f2330; --p-axel: #7d8f9e; --p-egen: #f0f4f8; --p-spar: #8fc4e8; --p-ordrat: #f0c674; --p-yta: #6fa8c8;
+  --p-periskop: #6f9a88; --p-kabel: #c8a46a; --p-skikt: #5fbfbf; --p-prov: #c8b860; --p-kross: #d06a6a; --p-varning: #f0c040;
+  --p-fara: #f06a5a; --p-botten: #a08a6a; --p-botten-gammal: #5a5040; --p-kortbotten: #8f9fc8; --p-is-oppet: #5fd7ff;
+  --p-is-tunn: #6f97bf; --p-is-tjock: #8fa39a; --p-ping: #4fc8c8; --p-plask: #e0c23a; --p-detonation: #f04434;
+  --p-ovning: #c6b03a; --p-boj: #b490ea; --p-ovrigt: #4fc8c8; --p-eget-ljud: #f0f4f8; --p-not: #7d8f9e;
+  --t-ok: #7cc48a; --t-info: #c8d0d8; --t-av: #6f7f88; --t-varning: #f0c040; --t-fara: #f06a5a;
+  --t-varning-bg: #3a3410; --t-fara-bg: #4a1410; --u-vatten: #4f9fe0; --u-skott-stangt: #f0b030; --u-tank: #6f97b0;
 }
 
 /* ---- rött ljus: natt och stridslarm, ovanpå båda ---- */
@@ -106,6 +124,14 @@ body.rott {
   --s-ovning: #e8a090; --s-boj: #b8574c; --s-ovrigt: #b8574c; --s-eget-ljud: #ffc8b8; --s-tappad: #8a4a42;
   --s-malgir: #ffb0a0; --s-egen-gir: #ff8a7a; --s-egen-gir-linje: #3a1410;
   --s-q0: #c8382a; --s-q1: #ff9060; --s-q2: #ffd0b0; --s-q3: #fff0e4;   /* lösningen skiljer sig från spåren */
+  --r-papper: #0b0605; --r-linje: #b8574c; --r-text: #ff8a7a; --r-dim: #8a4a42; --r-rand: #2a100d; --r-falt: #140807;
+  --p-vatten: #140807; --p-axel: #8a4a42; --p-egen: #ffc8b8; --p-spar: #ff8a7a; --p-ordrat: #ffb0a0; --p-yta: #b8574c;
+  --p-periskop: #8a4a42; --p-kabel: #b8574c; --p-skikt: #b8574c; --p-prov: #e8a090; --p-kross: #ff5a4c; --p-varning: #ff9060;
+  --p-fara: #ff3020; --p-botten: #5a2a24; --p-botten-gammal: #3a1410; --p-kortbotten: #8a4a42; --p-is-oppet: #ff8a7a;
+  --p-is-tunn: #8a4a42; --p-is-tjock: #b8574c; --p-ping: #b8574c; --p-plask: #ff8a7a; --p-detonation: #ff5a4c;
+  --p-ovning: #e8a090; --p-boj: #b8574c; --p-ovrigt: #b8574c; --p-eget-ljud: #ffc8b8; --p-not: #8a4a42;
+  --t-ok: #b8574c; --t-info: #ff8a7a; --t-av: #5a2a24; --t-varning: #ff9060; --t-fara: #ff3020;
+  --t-varning-bg: #2a1208; --t-fara-bg: #3a0c08; --u-vatten: #e8a090; --u-skott-stangt: #ff9060; --u-tank: #8a4a42;
 }
 
 * { box-sizing: border-box; }
@@ -351,4 +377,125 @@ table.sonarrader { width: 100%; border-collapse: collapse; font-size: var(--text
 .sonar .kvalitet.q2 { color: var(--s-q2); }
 .sonar .kvalitet.q3 { color: var(--s-q3); }
 .sonar .forklaring { background: var(--s-skarm); border-top-color: var(--s-rutnat); color: var(--s-axel); }
-.sonarforklaring .brytning { flex-basis: 100%; height: 0; }
+.forklaring .brytning { flex-basis: 100%; height: 0; }
+
+/* ---- ubåten: varvets ritning; genomskärningen överst, profilen till vänster, tavlan till höger ---- */
+.ubat { display: flex; flex-direction: column; min-height: 0; background: var(--r-papper); color: var(--r-text);
+  border-radius: var(--radie); overflow: hidden; }
+.ubatrubrik { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 3px 10px;
+  background: var(--falt); color: var(--ljus); font-size: var(--text-liten); }
+.ubatrubrik .skalrad { color: var(--dim); }
+.ubatrubrik .ru { color: var(--dim); }
+.ubatrubrik .ordrat { color: var(--order); }
+.ubatrubrik .varst { padding: 0 4px; font-weight: 700; }
+.ubatrubrik .varst.t-varning { color: var(--order); }
+.ubatrubrik .varst.t-fara { background: var(--hot); color: var(--falt); }
+.ubatrubrik .varst.t-ok, .ubatrubrik .varst.t-info { color: var(--dim); }
+.ubatrubrik .lampa { font-weight: 700; padding: 0 2px; }
+.ubatrubrik .lampa.t-varning { color: var(--order); }
+.ubatrubrik .lampa.t-fara { background: var(--hot); color: var(--falt); }
+.ubatrubrik .vattenlampa { color: var(--fosfor); }
+.ubat .skrov { flex: none; border-bottom: 1px solid var(--r-rand); }
+.ubat .skrov[hidden] { display: none; }
+svg.skrovet { display: block; width: 100%; font: 11px var(--mono); color: var(--r-linje); }
+.skrovet text { fill: var(--r-text); dominant-baseline: central; }
+.skrovet .nr { font-weight: 700; }
+.skrovet .cell { fill: none; stroke: none; }
+.skrovet .avd.t-varning .cell { fill: var(--t-varning-bg); }
+.skrovet .avd.t-fara .cell { fill: var(--t-fara-bg); }
+.skrovet .avd.t-varning text { fill: var(--t-varning); font-weight: 700; }
+.skrovet .avd.t-fara text { fill: var(--t-fara); font-weight: 700; }
+.skrovet .avd.t-av text { fill: var(--t-av); }
+.skrovet .skrov { fill: none; stroke: var(--r-linje); stroke-width: 1.6; stroke-linejoin: round; }
+.skrovet .skott { stroke: var(--r-linje); stroke-width: 1; opacity: .7; }
+.skrovet .skott.stangt { stroke: var(--u-skott-stangt); stroke-width: 2.5; opacity: 1; }
+.skrovet .vatten { fill: var(--u-vatten); opacity: .55; }
+.skrovet .tank { fill: none; stroke: var(--u-tank); stroke-width: 1; }
+.skrovet .tank-vatten { fill: var(--u-vatten); opacity: .7; }
+.skrovet .vattentext { fill: var(--u-vatten); font-weight: 700; }
+
+.ubat .kropp { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--mellan); }
+.ubat .kropp.tva { grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); }
+.ubat.smal .kropp { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+svg.profil { display: block; width: 100%; height: 100%; min-height: 0; font: var(--text-liten) var(--mono); color: var(--r-text); }
+.profil text { fill: currentColor; dominant-baseline: central; }
+.profil .p-vatten { fill: var(--p-vatten); }
+.profil .p-axel { color: var(--p-axel); }
+.profil .p-axel line { stroke: currentColor; stroke-width: 1; }
+.profil .linje { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+.profil .prick, .profil .yta, .profil .bat { fill: currentColor; }
+.profil .p-niva { stroke: currentColor; stroke-width: 1; }
+.profil .p-crush.p-niva { stroke-width: 2; }
+.profil .p-trace { color: var(--p-spar); stroke-width: 2; }
+.profil .p-own { color: var(--p-egen); font-weight: 700; }
+.profil .p-ordered { color: var(--p-ordrat); }
+.profil .pil { font-weight: 700; }
+.profil .p-surface { color: var(--p-yta); }
+.profil .p-periscope { color: var(--p-periskop); }
+.profil .p-cable { color: var(--p-kabel); }
+.profil .p-layer { color: var(--p-skikt); }
+.profil .p-test { color: var(--p-prov); }
+.profil .p-crush { color: var(--p-kross); }
+.profil .p-test.varnar { color: var(--p-varning); font-weight: 700; }
+.profil .p-crush.varnar { color: var(--p-fara); font-weight: 700; }
+.profil .p-bottom { color: var(--p-botten); }
+.profil .p-bottom_old { color: var(--p-botten-gammal); }
+.profil .p-chart_bottom { color: var(--p-kortbotten); }
+.profil .p-chart_bottom.linje { stroke-dasharray: 1 2; }
+.profil .p-ice_open { fill: var(--p-is-oppet); color: var(--p-is-oppet); }
+.profil .p-ice_thin { fill: var(--p-is-tunn); color: var(--p-is-tunn); }
+.profil .p-ice_thick { fill: var(--p-is-tjock); color: var(--p-is-tjock); }
+.profil .p-bryt { fill: none; stroke: var(--p-axel); stroke-width: 1; }
+.profil .p-note, .profil .p-dim { color: var(--p-not); }
+.ubat .p-heard_ping { color: var(--p-ping); }
+.ubat .p-heard_splash { color: var(--p-plask); font-weight: 700; }
+.ubat .p-heard_explosion { color: var(--p-detonation); font-weight: 700; }
+.ubat .p-heard_practice { color: var(--p-ovning); }
+.ubat .p-heard_buoy { color: var(--p-boj); }
+.ubat .p-heard_other { color: var(--p-ovrigt); }
+.ubat .p-own_sound { color: var(--p-eget-ljud); font-weight: 700; }
+.profil .nara-bak { fill: currentColor; }
+.profil text.nara { fill: var(--r-papper); }
+
+.ubat .tavla { overflow: hidden; min-height: 0; padding: 2px 8px 2px 0; font-size: var(--text-liten); line-height: var(--rad); }
+.ubat.smal .tavla { padding: 2px 8px; }
+.ubat .tavla.tva { columns: 2; column-gap: 12px; }
+.tavla .panel { break-inside: avoid; }
+.tavla h3 { display: flex; gap: 8px; align-items: baseline; font: 700 var(--text-liten)/var(--rad) var(--mono);
+  color: var(--r-linje); border-bottom: 1px solid var(--r-rand); white-space: nowrap; overflow: hidden; }
+.tavla h3 .ru { font-weight: 400; color: var(--r-dim); overflow: hidden; text-overflow: clip; }
+.tavla .instr { display: grid; grid-template-columns: 1.4em 10em auto minmax(0, 1fr); align-items: center; white-space: nowrap; }
+.tavla .instr .etikett { color: var(--r-dim); overflow: hidden; }
+.tavla .instr .text { overflow: hidden; text-overflow: ellipsis; }
+.tavla .stapel { display: inline-block; width: 6em; height: .7em; margin-right: 6px; background: var(--r-rand); }
+.tavla .fyllnad { display: block; height: 100%; background: currentColor; }
+.tavla .t-ok { color: var(--t-ok); }
+.tavla .t-info { color: var(--t-info); }
+.tavla .t-av { color: var(--t-av); }
+.tavla .instr.t-varning { color: var(--t-varning); font-weight: 700; background: var(--t-varning-bg); }
+.tavla .instr.t-fara { color: var(--t-fara); font-weight: 700; background: var(--t-fara-bg); }
+.tavla .panel.t-fara h3 .namn { color: var(--t-fara); }
+.tavla .panel.t-varning h3 .namn { color: var(--t-varning); }
+.tavla .ror { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.tavla .tub { min-width: 120px; color: var(--r-text); font-weight: 700; }
+.tavla .tub .nr { color: var(--r-dim); font-weight: 400; }
+.tavla .tub.laddar { color: var(--t-varning); }
+.tavla .tub.tom { color: var(--t-av); font-weight: 400; }
+.tavla .lugnt b { color: var(--r-linje); }
+.ubat .forklaring { background: var(--r-papper); border-top-color: var(--r-rand); color: var(--r-dim); }
+.ubatforklaring .prov { vertical-align: middle; }
+.ubatforklaring .linje { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.ubatforklaring .p-own { color: var(--p-egen); }
+.ubatforklaring .p-trace { color: var(--p-spar); }
+.ubatforklaring .p-ordered { color: var(--p-ordrat); }
+.ubatforklaring .p-cable { color: var(--p-kabel); }
+.ubatforklaring .p-layer { color: var(--p-skikt); }
+.ubatforklaring .p-bottom { color: var(--p-botten); }
+.ubatforklaring .p-chart_bottom { color: var(--p-kortbotten); }
+.ubatforklaring .p-ice_thick { color: var(--p-is-tjock); }
+.ubatforklaring .p-ice_open { color: var(--p-is-oppet); }
+.ubatforklaring .p-note { color: var(--p-not); font-weight: 400; }
+.ubatforklaring .nara { background: var(--p-detonation); color: var(--r-papper); padding: 0 1px; }
+.ubatforklaring .t-ok { color: var(--t-ok); }
+.ubatforklaring .t-varning { color: var(--t-varning); }
+.ubatforklaring .t-fara { color: var(--t-fara); }

@@ -5,6 +5,7 @@ import ORD from "../ord.json";
 import type { Spel } from "../spel";
 import { Sjokort } from "./sjokort";
 import { Sonar } from "./sonar";
+import { Ubat } from "./ubat";
 
 export interface Vy {
   /** Namnet i ui/views.py (ord.json vyer): "sjökort". */
@@ -20,6 +21,7 @@ export interface Vy {
 export const VYER = new Map<string, () => Vy>([
   ["sjökort", () => new Sjokort()],
   ["sonar", () => new Sonar()],
+  ["ubåt", () => new Ubat()],
 ]);
 
 /** Tab-ordningen: översikten och sedan registrets ordning (ui/app.py action_cycle), de vyer klienten har. */

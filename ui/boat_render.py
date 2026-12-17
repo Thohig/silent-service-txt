@@ -28,6 +28,7 @@ PROFILE_SHARE_TWO = 0.45    # panelerna i två spalter: profilen får mindre
 PANEL_COL_MIN_W = 48        # en panelspalt smalare än så klipper raderna
 GAP = 2
 PROFILE_MIN_H = 8
+STATE_LEGEND = ((OK, "normalt"), ("varning", "varning"), ("fara", "fara"))     # tavlans tillstånd i förklaringen
 
 
 @dataclass(frozen=True)
@@ -159,7 +160,7 @@ def lamps(sv: SystemsView, lay: Layout | None) -> Text:
 def legend(width: int | None = None) -> Text:
     """Profilens teckenförklaring och tavlans tillstånd på andra raden, brutna efter bredden."""
     items = profile_render.legend_items()
-    for state, what in ((OK, "normalt"), ("varning", "varning"), ("fara", "fara")):
+    for state, what in STATE_LEGEND:
         t = Text()                                # ordet ärver inte markeringens färg (röd + dim blev mörkrött)
         t.append(STATE_MARK[state], style=STATE_STYLE[state])
         t.append(f" {what}", style="dim")

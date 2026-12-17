@@ -74,9 +74,30 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
     else await expect.poll(skarm).toBe(ljus);
   }
   await expect(rad).toBeFocused();
+  // ubåten: genomskärningen, profilen och tavlan; tangenterna med tom rad, i båda färgerna
+  await rad.press("Tab");
+  await expect(a.locator(".sonar")).toHaveCount(0);
+  await expect(a.locator(".ubat svg.skrovet")).toBeVisible();
+  await expect(a.locator(".ubat svg.profil .p-own.bat")).toBeVisible();
+  await expect(a.locator(".ubat svg.profil line.p-periscope")).toHaveCount(1);
+  await expect(a.locator(".ubat .tavla .panel").first()).toBeVisible();
+  await expect(a.locator(".ubat .ubatrubrik")).toContainText("UBÅTEN");
+  await rad.press("-");
+  await expect(a.locator(".ubat .skalrad")).toContainText("djup till");
+  await rad.press(" ");
+  await expect(a.locator(".ubat .skalrad")).toContainText("djup automatiskt");
+  await expect(rad).toHaveValue("");
+  const papper = () => a.locator(".ubat").evaluate((e) => getComputedStyle(e).backgroundColor);
+  const ljustPapper = await papper();
+  await order(a, "färger mörka");
+  await expect.poll(papper).not.toBe(ljustPapper);
+  await expect(a.locator(".ubat svg.profil .p-own.bat")).toBeVisible();
+  await order(a, "färger ljusa");
+  await expect.poll(papper).toBe(ljustPapper);
+  await expect(rad).toBeFocused();
   await rad.press("Tab");
   await expect(a.locator(".oversikt")).toBeVisible();
-  await expect(a.locator(".sonar")).toHaveCount(0);
+  await expect(a.locator(".ubat")).toHaveCount(0);
 
   // klientens egna ord går aldrig till servern
   await order(b, "tal av");
