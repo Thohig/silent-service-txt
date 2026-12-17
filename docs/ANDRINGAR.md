@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.6–4.7: granskningens rättelser
+
+- Nivåernas etiketter i profilen ritades med kontur: regeln för de streckade linjerna (`.profil .p-niva`) träffade
+  också namnen och talen till höger och vänster, och krossdjupets fick 2 px, kladdigt i liten mono. Konturen gäller nu
+  bara linjerna (`line.p-niva`); namnen är vanlig text i nivåns färg som i `profile_render`.
+- En lodning före fönstret ritades ändå: djupare än skalan som `▾` i vänstermarginalen ovanpå djupets tal (eller
+  utanför bilden), och en sträcka som tog slut före fönstret som en smal yta vid kanten, med sitt djup i bottenbandets
+  skala. Nu tar `ProfilRam.strackor` bara sträckor som når in i fönstret och pilen ritas bara i det, som terminalens
+  `_sounded_columns` och `g.put`.
+- Ett test per fel (`test/ubat.test.ts`), som fallerar på den förra koden.
+
 ## 2026-12-17 – M4.6–4.7: ubåten i klienten
 
 - Flerspelsklientens vy Ubåten (`ubåt`, `profil`, `system`; Tab efter sonaren) är varvets ritning

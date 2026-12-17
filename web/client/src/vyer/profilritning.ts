@@ -112,7 +112,8 @@ export class ProfilRam {
     const kand = kandBotten(p, this.t0);
     this.band = !(kand.length && Math.min(...kand) <= maxDjup);
     this.plotH = Math.max(40, this.band ? h - BRYT_PX - BAND_PX : h);
-    this.strackor = lodadeStrackor(p, this.t0);
+    // bara sträckor som når in i fönstret (_sounded_columns): en som tog slut före t0 ritas inte och räknas inte i bandet
+    this.strackor = lodadeStrackor(p, this.t0).filter((s) => this.kolumn(s.t2) < this.kolumner);
     const varden = [...kortbotten(p).filter(([t]) => t >= this.t0).map(([, d]) => d), ...this.strackor.map((s) => s.djup)];
     const rader = U.band_rader;
     this.bandLo = varden.length ? Math.floor(Math.min(...varden) / 100) * 100 : 0;
@@ -313,8 +314,8 @@ function bottenIBilden(ram: ProfilRam, hoger: Etiketter): SVGElement {
   if (sist && sist[1] <= ram.maxDjup) hoger.satt(ram.y(sist[1]), `kortet ${meter(sist[1])}`, "p-chart_bottom");
   for (const s of ram.strackor) {
     const x1 = Math.max(0, ram.x(s.t1) - KOLUMN_PX / 2), x2 = Math.min(ram.w, ram.x(s.t2) + KOLUMN_PX / 2);
-    if (s.djup > ram.maxDjup) {                    // djupare än bilden: bara en pil vid golvet
-      g.append(svg("text", { x: ram.x(s.t1), y: ram.plotH - 5, "text-anchor": "middle" }, "p-bottom_old", "▾"));
+    if (s.djup > ram.maxDjup) {                    // djupare än bilden: bara en pil vid golvet, och bara i fönstret
+      if (ram.inne(s.t1)) g.append(svg("text", { x: ram.x(s.t1), y: ram.plotH - 5, "text-anchor": "middle" }, "p-bottom_old", "▾"));
       continue;
     }
     g.append(svg("rect", { x: x1, y: ram.y(s.djup), width: Math.max(1, x2 - x1), height: ram.plotH - ram.y(s.djup) },

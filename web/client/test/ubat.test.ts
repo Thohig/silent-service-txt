@@ -182,6 +182,49 @@ describe("profilen", () => {
     expect(ljudremsa(ram).map((x) => x.symbol)).toEqual(["◦", "✱"]);
   });
 
+  it("en lodning före fönstret ritas inte: ingen pil i marginalen, ingen sträcka vid kanten, inte i bandets skala", () => {
+    // 100 kolumner à 10 s: t0 = 3600 − 990 = 2610
+    const lod = (t: number, depth: number) => ({ _typ: "BottomSounding" as const, t, depth, x: null, y: null });
+    const grunt = profil([{ _typ: "ChartBottom", points: [[2700, 60], [3600, 60]] }, lod(2560, 200), lod(2580, 70)]);
+    const ram = new ProfilRam(grunt, 600, 300, 10, 80);
+    expect(ram.t0).toBe(2610);
+    expect(ram.band).toBe(false);
+    expect(ram.strackor.map((s) => s.t1)).toEqual([2580]);
+    const g = ritaProfil(ram)[0]!;
+    expect(g.querySelector("text.p-bottom_old")).toBeNull();
+    for (const r of g.querySelectorAll("rect.p-bottom, rect.p-bottom_old")) {
+      expect(Number(r.getAttribute("x")), "sträckan i fönstret").toBeGreaterThanOrEqual(0);
+    }
+    // samma lodning djupare än skalan men inne i fönstret: pilen vid golvet
+    const inne = new ProfilRam(profil([{ _typ: "ChartBottom", points: [[2700, 60], [3600, 60]] }, lod(3000, 200)]), 600, 300, 10, 80);
+    const pil = ritaProfil(inne)[0]!.querySelector("text.p-bottom_old")!;
+    expect(Number(pil.getAttribute("x"))).toBeGreaterThanOrEqual(0);
+    // i bandet: en djup sträcka som tog slut före fönstret flyttar inte skalan
+    const djupt = profil([lod(2050, 1500), lod(2500, 400)], { now: 3600 });
+    const band = new ProfilRam(djupt, 600, 300, 10, 80);
+    expect(band.band).toBe(true);
+    expect(band.strackor.map((s) => s.djup)).toEqual([400]);
+    expect(band.bandHi).toBeLessThan(1500);
+  });
+
+  it("nivåernas kontur gäller bara linjerna, inte deras etiketter (stil.css)", () => {
+    const s = document.createElement("style");
+    s.textContent = readFileSync(join(process.cwd(), "src/stil.css"), "utf8");
+    document.head.append(s);
+    try {
+      const regler = [...document.styleSheets].flatMap((ark) => [...ark.cssRules])
+        .filter((r): r is CSSStyleRule => "selectorText" in r && /(^|;)\s*stroke/.test((r as CSSStyleRule).style.cssText));
+      expect(regler.some((r) => r.selectorText.includes("p-niva"))).toBe(true);
+      const u = visa(profil(NIVAER, { depth: 280, ordered_depth: 280 }), SV);
+      const texter = [...u.profil.querySelectorAll("text.p-niva")];
+      expect(texter.map((t) => t.textContent)).toEqual(expect.arrayContaining(["krossdjup", "450"]));
+      for (const t of texter) {
+        for (const r of regler) expect(t.matches(r.selectorText), `${t.textContent}: ${r.selectorText}`).toBe(false);
+      }
+      expect(u.profil.querySelector("line.p-crush")!.matches(regler.map((r) => r.selectorText).join(", "))).toBe(true);
+    } finally { s.remove(); }
+  });
+
   it("tidsaxeln har minuterna och klockan; en kolumn är KOLUMN_PX bildpunkter", () => {
     const ram = new ProfilRam(PV, 600, 300, 30, 80);
     expect(ram.x(PV.now)).toBe(600);
