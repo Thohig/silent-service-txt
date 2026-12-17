@@ -126,7 +126,8 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
   stängas publiceras sidan ändå (en varning i Actions); har protokollet ändrats säger sidan då "servern har en annan
   version" tills bytet. Kontrollen utifrån kräver K-114:s hälsa (`"alla_rum"`), inte bara ett svar. Provat lokalt med låtsad
   systemctl: väntan på rum, byte, oförändrat, återställning av en version som inte startar, och avvisade paket
-  (`tests/test_deploy.py`). På servern är det inte provat än (1.10).
+  (`tests/test_deploy.py`). På servern sedan 2026-12-17 (1.10): första versionen kom genom `pages`, hälsan svarar
+  utifrån, en websocket från `https://thohig.github.io` öppnas och andra `Origin` får 403.
 
 ## 6. Mätas före gränserna sätts
 

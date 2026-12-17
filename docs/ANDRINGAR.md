@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M1.10: K-114 på servern
+
+- Flerspelets server går på den gemensamma servern bakom `/k114`. Flerspelssidan på GitHub Pages har serverns
+  namn inbyggt (variabeln `K114_SERVER`), och varje push till main lägger ut servern före sidan (`pages.yml`,
+  jobbet `server`; första versionen 69a5e3132cf7).
+- Kontrollerat utifrån efteråt: hälsan `{"rum": 0, "spelare": 0, "alla_rum": 0}`, en websocket från
+  `https://thohig.github.io` öppnas, en annan `Origin` får 403, och de andra spelen svarar som förut.
+  Läget på servern står i serverrepots `docs/gemensam-server.md`.
+- Kvar är kontrollpunkt A: två kaptener på den riktiga sidan.
+
 ## 2026-12-17 – M1.10 förberedd: serverrepot, och utläggningen säkrare efter granskningen
 
 - **Serverrepot** (`thohig-server-hetzner`, lokal commit): `/k114*` till 127.0.0.1:8802 i Caddyfile och i
