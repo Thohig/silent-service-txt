@@ -27,4 +27,5 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-n auto"
 markers = ["slow: långsamt test (hela spel, statistik över frön), körs bara med --slow",
-           "weapons_hold: torpedrummets fråga om vapen i fredstid är på (annars av i testerna)"]
+           "weapons_hold: torpedrummets fråga om vapen i fredstid är på (annars av i testerna)",
+           "ui: långsamt test som rör gränssnittet (sätts av tests/conftest.py)"]

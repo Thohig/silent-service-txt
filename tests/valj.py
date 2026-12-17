@@ -1,0 +1,143 @@
+"""Testerna en ändring behöver, valda ur vilka filer den rör (`git diff`).
+
+    uv run python tests/valj.py            # ändringarna i arbetskopian mot HEAD; är den ren: senaste commiten
+    uv run python tests/valj.py --mot REF  # allt sedan REF (t.ex. origin/main före en push)
+    uv run python tests/valj.py --visa     # bara planen, kör inget
+
+| Ändringen rör | Körs |
+|---|---|
+| bara dokumentation (`*.md`, `docs/`) och arbetsflöden (`.github/`) | inget (CI testar före publiceringen) |
+| allt annat | de snabba testerna |
+| `pyproject.toml`, `uv.lock`, `tests/conftest.py` | alla, `--slow` |
+| `ui/`, `web/`, `main.py`, `fonster.py` | de långsamma gränssnittstesterna (`-m "slow and ui"`) |
+| `sim/` | fingeravtrycket mot utgångsläget; skiljer det sig: de långsamma spelen (`-m "slow and not ui"`) |
+| nätet (`sim/net.py`, `remote.py`, `protocol.py`, `wire.py`, `sea.py`, `server.py`) | rummets och nätets tester, `--slow` |
+| `tests/test_*.py` | de ändrade testfilerna, `--slow` |
+| `kalibrering/*.py` | testerna som läser kalibreringen (`test_orakel.py`) |
+
+Fingeravtrycket för utgångsläget räknas i en tillfällig arbetskopia (`git worktree`) och sparas per commit i
+`.fingeravtryck/`, så det görs en gång. Ett ändrat fingeravtryck kan vara meningen (ny kalibrering): då
+körs spelen, och `kalibrering/kontroll.py` är nästa steg. GitHub Actions kör ändå alla tester före varje
+publicering (`tester.yml`, `pages.yml`); det här är för att få veta det före commiten.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CACHE = ROOT / ".fingeravtryck"
+NET = {"sim/net.py", "sim/remote.py", "sim/protocol.py", "sim/wire.py", "sim/sea.py", "server.py"}
+NET_TESTS = ["tests/test_net.py", "tests/test_protocol.py", "tests/test_room.py", "tests/test_boats.py"]
+EVERYTHING = {"pyproject.toml", "uv.lock", "tests/conftest.py"}
+UI = ("ui/", "web/", "main.py", "fonster.py")
+PYTEST = ["uv", "run", "pytest", "-q"]
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+
+
+def changed(ref: str | None) -> tuple[list[str], str]:
+    """De ändrade filerna och utgångsläget (en commit) de jämförs med."""
+    if ref is None:
+        files = git("diff", "--name-only", "HEAD").split() + git("ls-files", "--others", "--exclude-standard").split()
+        if files:
+            return sorted(set(files)), git("rev-parse", "HEAD").strip()
+        ref = "HEAD~1"                                   # ren arbetskopia: senaste commiten
+    base = git("rev-parse", ref).strip()
+    files = git("diff", "--name-only", base).split() + git("ls-files", "--others", "--exclude-standard").split()
+    return sorted(set(files)), base
+
+
+def doc_only(path: str) -> bool:
+    return path.endswith(".md") or path.startswith(("docs/", ".github/"))
+
+
+def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
+    """Stegen: (vad, kommando) eller (vad, "fingeravtryck")."""
+    code = [f for f in files if not doc_only(f)]
+    if not code:
+        return []
+    if any(f in EVERYTHING for f in code):
+        return [("alla tester (beroenden eller testernas inställning ändrade)", [*PYTEST, "--slow"])]
+    steps: list[tuple[str, list[str] | str]] = [("de snabba testerna", PYTEST)]
+    if any(f.startswith(UI) for f in code):
+        steps.append(("gränssnittets långsamma tester", [*PYTEST, "--slow", "-m", "slow and ui"]))
+    if any(f.startswith("sim/") for f in code):
+        steps.append(("fingeravtrycket (samma frö, samma spel?)", "fingeravtryck"))
+    if any(f in NET for f in code):
+        steps.append(("rummet och nätet", [*PYTEST, "--slow", *NET_TESTS]))
+    tests = [f for f in code if f.startswith("tests/test_") and f.endswith(".py") and (ROOT / f).exists()]
+    if tests:
+        steps.append(("de ändrade testfilerna", [*PYTEST, "--slow", *tests]))
+    if any(f.startswith("kalibrering/") and f.endswith(".py") for f in code):
+        steps.append(("kalibreringens tester", [*PYTEST, "--slow", "tests/test_orakel.py"]))
+    return steps
+
+
+def base_fingerprint(base: str) -> Path:
+    """Fingeravtrycket för commiten `base`, räknat en gång i en tillfällig arbetskopia."""
+    out = CACHE / f"{base}.json"
+    if out.exists():
+        return out
+    CACHE.mkdir(exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="k114-fp-"))
+    wt = tmp / "kopia"
+    print(f"  räknar utgångslägets fingeravtryck ({base[:7]}) i en tillfällig arbetskopia …", flush=True)
+    git("worktree", "add", "--detach", str(wt), base)
+    try:
+        env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}   # kopian får sin egen miljö
+        subprocess.run(["uv", "run", "-q", "python", "kalibrering/fingeravtryck.py", "--spara", str(out)],
+                       cwd=wt, env=env, check=True, stdout=subprocess.DEVNULL)
+    finally:
+        git("worktree", "remove", "--force", str(wt))
+        shutil.rmtree(tmp, ignore_errors=True)
+    return out
+
+
+def fingerprint_same(base: str) -> bool:
+    ref = base_fingerprint(base)
+    r = subprocess.run(["uv", "run", "python", "kalibrering/fingeravtryck.py", "--jämför", str(ref)],
+                       cwd=ROOT, capture_output=True, text=True)
+    print("  " + (r.stdout.strip().splitlines() or ["?"])[-1])
+    return r.returncode == 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Kör testerna en ändring behöver.")
+    ap.add_argument("--mot", metavar="REF", help="jämför med REF i stället för HEAD (ren kopia: HEAD~1)")
+    ap.add_argument("--visa", action="store_true", help="visa planen, kör inget")
+    args = ap.parse_args()
+    files, base = changed(args.mot)
+    steps = plan(files)
+    print(f"{len(files)} ändrade filer mot {base[:7]}.")
+    if not steps:
+        print("Bara dokumentation: inga tester behövs (CI testar före publiceringen).")
+        return 0
+    for what, _ in steps:
+        print(f"  · {what}")
+    if args.visa:
+        return 0
+    for what, cmd in steps:
+        print(f"\n== {what}", flush=True)
+        if cmd == "fingeravtryck":
+            if fingerprint_same(base):
+                print("  spelet är oförändrat: de långsamma spelen behövs inte")
+                continue
+            print("  spelet har ändrats: de långsamma spelen körs (sedan kalibrering/kontroll.py om det var meningen)")
+            cmd = [*PYTEST, "--slow", "-m", "slow and not ui"]
+        if subprocess.run(cmd, cwd=ROOT).returncode != 0:
+            print(f"\nStoppade: {what} gick inte igenom.")
+            return 1
+    print("\nAllt gick igenom.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

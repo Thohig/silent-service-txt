@@ -3,17 +3,14 @@
 # Kräver en gång: Settings › Pages › Source: GitHub Actions.
 name: pages
 
-# Körs vid push till main när något som hamnar i webbversionen ändrats (sim/, ui/, web/, ikonerna), och för
-# hand (Actions › pages › Run workflow). Bara dokumentation publicerar inget.
+# Körs när testerna (tester.yml) gått igenom för en push till main, och publicerar den commit som testades:
+# en push som bryter något når aldrig webben. Bara dokumentation kör inga tester och publicerar inget. För hand
+# (Actions › pages › Run workflow) publiceras main utan att vänta på testerna.
 on:
-  push:
+  workflow_run:
+    workflows: [tester]
+    types: [completed]
     branches: [main]
-    paths:
-      - "sim/**"
-      - "ui/**"
-      - "web/**"
-      - "ikon/**"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -29,10 +26,15 @@ jobs:
   # Två jobb: paketet laddas upp i byggjobbet och publiceras i ett eget jobb. I ett och samma jobb hittade
   # deploy-pages ibland inte paketet som just laddats upp ("Found 0 artifact(s)", 2026-11-24, två gånger).
   build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Packa webbversionen
         run: python3 web/bygg.py _site
       - uses: actions/upload-pages-artifact@v5

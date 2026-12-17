@@ -20,8 +20,9 @@ uv run --extra fonster fonster.py [samma flaggor]       # i eget fönster (textu
 sh ikon/bygg-app.sh [mål]                              # bygg K-114.app (standard ~/Applications; ej installerad sedan 2026-11-21)
 uv run python web/bygg.py                               # webbversionen (Pyodide) till web/dist, se web/README.md
 uv run python web/spela_in_radio.py                     # Radio Moskva med Milena till ui/radio (efter ändrade BULLETINS)
-uv run pytest -q              # snabba tester, parallellt (~18 s på 4 kärnor); före varje commit
-uv run pytest -q --slow       # alla, även hela spel och statistik (~6 min på 4 kärnor); större steg
+uv run python tests/valj.py   # före varje commit: testerna ändringen behöver, valda ur git diff (--visa, --mot REF)
+uv run pytest -q              # snabba tester, parallellt (~18 s på 4 kärnor)
+uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 4 kärnor); större steg
 ```
 
 ## Designprinciper (får inte brytas)
@@ -166,8 +167,9 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~6 min på 
   (`ui/app.py`, `THREADS`; `Game.warm_up_steps`; `MenuSound(threaded=False)`). Ljudet: mixern till Web Audio
   (`web/web_audio.py`, `WebOut`, satt som `ui.ambience.OUTPUT`), talet med webbläsarens talsyntes
   (`voices.WebSpeech`), spelaren `audio.WebPlayer`; `ui/` känner aldrig `web/`. Publicerad på
-  https://thohig.github.io/silent-service-txt/ av sig själv vid push till main som ändrar `sim/`, `ui/`, `web/` eller
-  `ikon/` (`.github/workflows/pages.yml`; för hand `workflow_dispatch`). `web/README.md`.
+  https://thohig.github.io/silent-service-txt/ av sig själv när testerna för en push till main gått igenom
+  (`.github/workflows/pages.yml` startar efter `tester.yml`, `workflow_run`, och bygger den testade commiten; för hand
+  `workflow_dispatch`, utan att vänta på testerna). `web/README.md`.
 - **Båtarna och havet** (`sim/sea.py`, `World.boats`): `Sea` äger världen och ett `Game` per båt; `Game.boat` är
   båtens `OwnShip` och `Station.own`. `sim/` tar båten som argument (`boat=`) och går aldrig genom `world.own`
   (bara tester och verktyg; `tests/test_boats.py` vaktar). Med flera båtar är `Game.tick()` en begäran och världen
@@ -337,8 +339,12 @@ för in varje färdigt steg där.
   flera seeds, inte ett enda lyckat frö.
 - Testerna körs parallellt (pytest-xdist, `-n auto` i pyproject; `-n0` för seriellt). Ett test som
   tar mer än ~1 s (hela spel, flera frön, uppvärmning, gränssnitt) märks `@pytest.mark.slow` och körs
-  bara med `--slow` (`tests/conftest.py`). Kör `uv run pytest -q` lokalt före varje commit, och `--slow`
-  före större steg (nya system, kalibrering). GitHub Actions (`.github/workflows/tester.yml`) kör alla
+  bara med `--slow` (`tests/conftest.py`); ett långsamt test som rör gränssnittet får också markören `ui` (sätts
+  av conftest). Kör `uv run python tests/valj.py` före varje commit: de snabba testerna för all kod, de långsamma
+  gränssnittstesterna när `ui/`/`web/` ändrats, fingeravtrycket när `sim/` ändrats (mot utgångsläget, räknat en
+  gång per commit i `.fingeravtryck/`) och de långsamma spelen bara om det skiljer sig, nätets tester, de ändrade
+  testfilerna, och allt vid ändrade beroenden; bara dokumentation kör inget. `--slow` före större steg (nya
+  system, kalibrering). Webben publiceras först när CI:s tester gått igenom (`pages.yml` efter `tester.yml`). GitHub Actions (`.github/workflows/tester.yml`) kör alla
   testerna (`--slow`) vid push till main, pull request och manuellt (`workflow_dispatch`); ändringar som
   bara rör `.md` och `docs/` kör inget. `.github/workflows/kalibrering.yml` kör `kontroll.py` mot baslinjen varje
   söndag och för hand och misslyckas när något flyttat (efter en medveten ändring: `--spara` lokalt och committa). Repot är offentligt sedan 2026-11-21 (minuterna är

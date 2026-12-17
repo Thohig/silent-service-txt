@@ -5,3 +5,4 @@ logs/
 web/dist/
 .DS_Store
 .claude/
+.fingeravtryck/

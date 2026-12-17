@@ -78,8 +78,10 @@ GitHub Pages: https://thohig.github.io/silent-service-txt/
 - **Första laddningen** hämtar ~15 MB (Pyodide, numpy, Textual); sedan har webbläsaren det i cache.
 
 ## Publicering
-`.github/workflows/pages.yml` bygger och publicerar vid varje push till main som ändrar `sim/`, `ui/`, `web/` eller
-`ikon/` (sedan 2026-11-24; bara dokumentation publicerar inget), och för hand: Actions › pages › Run workflow, eller
+`.github/workflows/pages.yml` bygger och publicerar när testerna (`tester.yml`) gått igenom för en push till main,
+och bygger då den commit som testades (sedan 2026-12-17; en push som bryter något når aldrig webben, och bara
+dokumentation kör inga tester och publicerar inget). För hand, utan att vänta på testerna: Actions › pages › Run
+workflow, eller
 
     gh workflow run pages.yml --ref main
 

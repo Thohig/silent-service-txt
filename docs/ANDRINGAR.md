@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Testerna efter ändringen, och webben väntar på dem
+
+- **Webben publiceras först när testerna gått igenom.** `pages.yml` startar efter `tester.yml` (`workflow_run`) för
+  en push till main och bygger den commit som testades. Förut publicerades en push som bröt något ändå. För hand
+  (`workflow_dispatch`) publiceras main utan att vänta.
+- **`tests/valj.py`** väljer testerna ur `git diff` (arbetskopian mot HEAD, ren kopia: senaste commiten, eller
+  `--mot REF`): de snabba för all kod; gränssnittets långsamma (`-m "slow and ui"`, 35 tester) för `ui/` och `web/`;
+  fingeravtrycket för `sim/` mot utgångsläget, räknat i en tillfällig arbetskopia och sparat per commit i
+  `.fingeravtryck/` (51 s första gången, sedan 25 s), och de långsamma spelen (86 tester) bara om spelet ändrats;
+  nätets tester; de ändrade testfilerna; allt när `pyproject.toml`, `uv.lock` eller `conftest.py` ändrats; inget
+  för bara dokumentation. `--visa` visar planen.
+- **Markören `ui`** sätts av `tests/conftest.py` på långsamma tester som rör gränssnittet (`run_test`, `SubApp`,
+  något ur `ui/` eller `web/`).
+- Mätt: snabba 18 s, alla 3:40; de tyngsta är hela spel över frön (övningens ja-bot 96 s, starpom 83 s, Clydes
+  inspelning 79 s). `tests/test_valj.py` prövar reglerna.
+
 ## 2026-12-17 – Servern steg 1: rummet äger klockan, servern skickar
 
 Första steget i `docs/SERVER.md`. Över nätet frågar klienten aldrig per sekund: det går inte i webbläsaren

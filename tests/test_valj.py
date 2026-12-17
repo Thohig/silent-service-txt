@@ -1,0 +1,33 @@
+"""`tests/valj.py` väljer testerna efter vad en ändring rör."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from valj import plan  # noqa: E402
+
+
+def names(files):
+    return [w for w, _ in plan(files)]
+
+
+def test_documentation_needs_no_tests():
+    assert plan(["docs/SERVER.md", "README.md", ".github/workflows/pages.yml"]) == []
+
+
+def test_the_fast_tests_always_run_for_code():
+    assert names(["kalibrering/README.md", "sim/fmt.py"])[0] == "de snabba testerna"
+
+
+def test_interface_changes_run_the_slow_interface_tests_only():
+    steps = dict(plan(["ui/app.py"]))
+    assert steps["gränssnittets långsamma tester"][-1] == "slow and ui"
+    assert not any("fingeravtryck" in w for w in steps)
+
+
+def test_game_changes_ask_the_fingerprint_and_the_net_its_own_tests():
+    got = names(["sim/stations/sonar_room.py", "sim/net.py"])
+    assert "fingeravtrycket (samma frö, samma spel?)" in got and "rummet och nätet" in got
+
+
+def test_dependencies_or_test_settings_run_everything():
+    assert names(["uv.lock", "ui/app.py"]) == ["alla tester (beroenden eller testernas inställning ändrade)"]
