@@ -144,3 +144,26 @@ def test_twilight_glow_toward_the_sun_and_the_moon_with_its_phase():
         assert (mean_c > 19.5) == waxing                  # tilltagande: ljust till höger
         below = [r for (r, c), cell in g.dots.cells.items() if r > 8]
         assert below                                      # glittret på vattnet
+
+
+def test_picture_carries_the_clouds_and_the_rain_or_fog_the_lookout_sees():
+    """Bilden bär molntäcket och regnet eller dimman (webbklientens utsikt ritar dem), aldrig mer."""
+    from dataclasses import replace
+
+    from sim.periscope import sky_of
+    from sim.weather import Showers
+    env = _env(2.0)
+    light = replace(env.light(0), cloud=0.7)
+    assert sky_of(light)["cloud"] == 0.7 and "weather" not in sky_of(light)
+    env.showers = Showers()
+    assert sky_of(light, env)["weather"] is None
+    env.showers.kind = "fog"
+    assert sky_of(light, env)["weather"] == "fog"
+    g = Game(build_scenario("ovning-kort", random.Random(1)), seed=1)
+    g.command("djup 15")
+    for t in range(150):
+        if t == 120:
+            g.command("periskop")
+        g.tick()
+    pic = g.periscope_picture
+    assert pic is not None and 0.0 <= pic.cloud <= 1.0 and pic.weather in (None, "rain", "fog")

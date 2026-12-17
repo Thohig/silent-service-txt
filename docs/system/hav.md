@@ -38,7 +38,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`CLOUD_MOON_F`: mörkare natt, färre siluetter, kortare nattsikt). Från 0,6 (`CLOUD_STARS`) säger navigatören
   att molnen täcker himlen: ingen stjärn- eller månfix (`_star_method`, han ser uppåt i periskopet; almanackan
   vet inget om moln). Utan `clouds` klar himmel som förut. Clyde: täcke 0,75–0,95 med en uppklarning på
-  10–25 min var 1,5–3:e timme.
+  10–25 min var 1,5–3:e timme. Bilden bär täcket och regnet eller dimman just nu (`PeriscopePicture.cloud`,
+  `weather` "rain"/"fog", via `sky_of(light, env)`), det utkiken ser; webbklientens utsikt ritar dem.
 - **Fyrarna** (`seabed.Lighthouse`, `Environment.lights` = de som lyser, `Scenario.light_list` ⇒
   `Knowledge.lights` = fyrlistan; Clyde N3): med fyrlista gäller fyrarna i nattfixen (`_start_light_fix`).
   En fyr syns inom sin lysvidd om inget land ligger emellan (`light_visible`, prov var 0,1 nm, strandkanten

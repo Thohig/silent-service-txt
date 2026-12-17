@@ -273,6 +273,8 @@ export interface PeriscopePicture {
   moon: [number, number, number, boolean] | null;
   sea_state: number;
   power: string;
+  cloud: number;
+  weather: string | null;
 }
 
 /** sim.profile:ProfileNote */

@@ -769,5 +769,5 @@ class PeriscopeWatch(Station):
         self.game.bus.publish(PeriscopeSighted(now, PeriscopePicture(
             now, world.env.daylight(now), world.env.visibility_nm(now), self.own.state.course,
             "brygga" if self.own.surfaced else "periskop", tuple(objects), sector, self._ice,
-            self._land, **sky_of(world.env.light(now)), sea_state=world.env.sea_state,
+            self._land, **sky_of(world.env.light(now), world.env), sea_state=world.env.sea_state,
             power=self.measure.key if self.optic != "kikare" else "låg"), live=live))

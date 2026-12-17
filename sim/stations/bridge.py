@@ -259,7 +259,7 @@ class BridgeWatch(Station):
         objects += [o for _, o in self._events]
         self.game.bus.publish(BridgeSighted(now, PeriscopePicture(
             now, day, vis, self.own.state.course, "brygga", tuple(objects), None, self._ice(),
-            self._land(vis), **sky_of(light),
+            self._land(vis), **sky_of(light, world.env),
             sea_state=world.env.sea_state)))
 
     # --- land, händelser och torpedspår ------------------------------------------------

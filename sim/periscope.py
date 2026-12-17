@@ -305,16 +305,23 @@ class PeriscopePicture:
     moon: tuple[float, float, float, bool] | None = None
     sea_state: int = 3              # sjögången utkiken ser (Beaufort)
     power: str = "låg"              # periskopets förstoring när bilden togs (låg, hög)
+    cloud: float = 0.0              # molntäcket 0–1 som utkiken ser det (skymmer månen och stjärnorna)
+    weather: str | None = None      # "rain" eller "fog" just nu (sim/weather.py Showers.kind), annars None
 
     def ships(self) -> list[SightedObject]:
         return [o for o in self.objects if o.designation is not None]
 
 
-def sky_of(light) -> dict:
-    """Himlen ur ljuset (`environment.Light`) till bildens fält."""
-    return {"phase": light.phase, "morning": light.morning,
-            "sun": (light.sun_elev, light.sun_az),
-            "moon": (light.moon_elev, light.moon_az, light.moon_frac, light.waxing)}
+def sky_of(light, env=None) -> dict:
+    """Himlen ur ljuset (`environment.Light`) till bildens fält, med molnen; med `env` också regnet
+    eller dimman (`Environment.showers`) som utkiken ser."""
+    out = {"phase": light.phase, "morning": light.morning,
+           "sun": (light.sun_elev, light.sun_az),
+           "moon": (light.moon_elev, light.moon_az, light.moon_frac, light.waxing),
+           "cloud": light.cloud}
+    if env is not None and env.showers is not None:
+        out["weather"] = env.showers.kind
+    return out
 
 
 def in_sector(bearing: float, sector: float | None) -> bool:

@@ -3,6 +3,14 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Molnen och regnet i utkikens bild
+
+- `PeriscopePicture` har två nya fält med standardvärde: `cloud` (molntäcket 0–1, `Light.cloud`) och `weather`
+  ("rain", "fog" eller None, `Showers.kind`), fyllda av `sky_of(light, env)` i periskopet och på bryggan. Det är vad
+  utkiken ser, och webbklientens utsikt (M4.12–4.13) ritar molnen och regnet efter dem i stället för som dekor.
+  Inget i spelet ändras (fingeravtrycket lika); äldre sparfiler fylls i av sig själva. `web/typer.py` ger fälten i
+  `kontrakt.ts`. Prov i `tests/test_sky.py`.
+
 ## 2026-12-17 – M4.8–4.9: granskningens rättelser
 
 - Snabbtelefonen missade rapporter som kom innan centralen öppnats första gången: vyerna skapas först när de öppnas,
