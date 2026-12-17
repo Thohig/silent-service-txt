@@ -329,7 +329,10 @@ class WorldTheatre(Theatre):
             return RadioMessage(item.text)
         if item == "recall":
             return self._message(world, item, boat)
-        return self._message(world, item, boat, n=a.n)
+        m = self._message(world, item, boat, n=a.n)
+        if m is not None and any(o.task is item for o in self.assignments.values() if o is not a):
+            m = RadioMessage(m.text + " EN EGEN UBÅT OPERERAR I OMRÅDET.", m.flags, m.waypoint, m.motion)
+        return m
 
     def pending(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
@@ -347,6 +350,7 @@ class WorldTheatre(Theatre):
                 pass
             elif item == "recall":
                 a.recalled = True
+                world.mission.setdefault("recalled_boats", []).append(boat.id)
                 if a.task is not None:
                     self._resolve_for(world, a, "inställd")
             else:

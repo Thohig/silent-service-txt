@@ -14,7 +14,7 @@ from ..air import AirPatrol
 from ..area import KARIBIEN, AreaDef
 from ..campaign import WorldTheatre
 from ..geo import distance
-from ..goals import EscapeGoal
+from ..goals import PatrolGoal
 from ..helo import HeloDef, HeloPatrol
 from ..ownship import OwnShip
 from ..seabed import kuba_seabed
@@ -61,27 +61,55 @@ def _clock(start: int, t: int) -> str:
     return f"{c // 3600:02d}.{c % 3600 // 60:02d}"
 
 
-def _clear_start(own: OwnShip, world: World, rng: random.Random) -> None:
+def _clear_start(own: OwnShip, world: World, rng: random.Random, others: list[OwnShip] = ()) -> None:
     """Båten börjar inte mitt i något: inget fientligt fartyg inom `START_CLEAR_NM` (det som redan var på väg
-    när området började ligger var kalendern lagt det)."""
-    def nearest(x: float, y: float) -> float:
-        return min((distance(x, y, v.state.x, v.state.y) for v in world.enemy_ships), default=math.inf)
+    när området började ligger var kalendern lagt det), och helst `BOAT_APART_NM` från de andra båtarna."""
+    def ok(x: float, y: float, strict: bool) -> bool:
+        enemy = min((distance(x, y, v.state.x, v.state.y) for v in world.enemy_ships), default=math.inf)
+        boat = min((distance(x, y, b.state.x, b.state.y) for b in others), default=math.inf)
+        return enemy >= START_CLEAR_NM and (not strict or boat >= BOAT_APART_NM)
     st = own.state
     m = START_MARGIN_NM
-    for _ in range(50):
-        if nearest(st.x, st.y) >= START_CLEAR_NM:
+    for i in range(100):
+        if ok(st.x, st.y, i < 60):
             return
         st.x, st.y = rng.uniform(m, world.size_nm - m), rng.uniform(m, world.size_nm - m)
 
 
+NAMES = ("K-114", "K-119", "K-121", "K-133")
+BOAT_APART_NM = 15.0                # flera båtar: så långt isär vid start (om det går)
+
+
+def _outcomes(name: str, boat: str) -> dict[str, str]:
+    return {
+        "patrol_done": f"Staben har kallat hem {boat} och ni har lämnat {name} i undervattensläge. "
+                       "Patrullen är slut.",
+        "patrol_end": f"Tiden är ute och {boat} har inte lämnat {name}. Staben stryker båten ur sina planer.",
+        "forced": f"{boat} har tvingats till ytan av jagarna. Besättningen tas till fånga.",
+        "neutral_sunk": f"{boat} har sänkt ett neutralt fartyg. Huvudstaben kallar hem befälhavaren för att "
+                        "stå till svars.",
+        "lost": f"{boat} är förlorad norr om Kuba med hela besättningen.",
+        "quit": f"Kaptenen har avbrutit. {boat} lämnar {name}.",
+    }
+
+
 def world_patrol_scenario(rng: random.Random, adef: AreaDef = KARIBIEN) -> Scenario:
-    """Världspatrullen i området `adef`: kalendern och staben, utan något lagt ut för oss."""
+    """Världspatrullen i området `adef` med en båt: kalendern och staben, utan något lagt ut för oss."""
+    return world_patrol_room(rng, adef, boats=1)[0]
+
+
+def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int = 2) -> list[Scenario]:
+    """Världspatrullen med flera båtar i samma område (ett `Scenario` per båt, samma `World`; `sim/sea.py`).
+    Staben ger var och en sina order (`campaign.Assignment`), och patrullen slutar för var och en för sig
+    (`goals.PatrolGoal`). Inte i menyn och inte ett rum än (M5): provas i `tests/test_campaign.py`."""
     env = adef.environment()
     size = adef.size_nm
-    ox, oy = size / 2 + rng.uniform(-6.0, 6.0), size / 2 + rng.uniform(-6.0, 6.0)
-    own = OwnShip(ShipState(x=ox, y=oy, course=rng.choice((0, 90, 180, 270)), speed=5, depth=80,
-                            max_depth=400))
-    world = World(boats=[own], env=env, rng=random.Random(rng.random()), size_nm=size,
+    own = []
+    for k in range(boats):
+        ox, oy = size / 2 + rng.uniform(-6.0, 6.0), size / 2 + rng.uniform(-6.0, 6.0)
+        own.append(OwnShip(ShipState(x=ox, y=oy, course=rng.choice((0, 90, 180, 270)), speed=5, depth=80,
+                                     max_depth=400), id="OWN" if k == 0 else f"OWN{k + 1}"))
+    world = World(boats=own, env=env, rng=random.Random(rng.random()), size_nm=size,
                   patrol_end=LIMIT_S, open_ended=True)
     windows = list(range(WINDOW_FIRST_S, LIMIT_S, WINDOW_EVERY_S))
     air = AirPatrol(adef.air, random.Random(rng.random()), area=size)
@@ -89,7 +117,9 @@ def world_patrol_scenario(rng: random.Random, adef: AreaDef = KARIBIEN) -> Scena
     theatre = WorldTheatre(TheatreDef(recall_after_s=PATROL_S), random.Random(rng.random()), size,
                            adef.name, adef.start_clock, windows, air, adef=adef, calendar=calendar)
     theatre.populate(world)
-    _clear_start(own, world, random.Random(rng.random()))
+    start_rng = random.Random(rng.random())
+    for k, b in enumerate(own):
+        _clear_start(b, world, start_rng, own[:k])
     world.spawners.insert(0, theatre)               # före konvojerna (de läggs till efter)
     traffic = TrafficGenerator(adef.traffic, random.Random(rng.random()))
     traffic.populate(world)
@@ -97,27 +127,17 @@ def world_patrol_scenario(rng: random.Random, adef: AreaDef = KARIBIEN) -> Scena
     world.spawners.append(air)
     helos = HeloPatrol(HeloDef(first_s=(60 * 60, 120 * 60)), random.Random(rng.random()), area=size)
     world.spawners.append(helos)
-    world.goals.append(EscapeGoal(ESCAPE_NM, "patrol_done", requires_flag="recalled"))
+    world.goals.append(PatrolGoal(ESCAPE_NM))
     sb_rng = random.Random(rng.random())
-    env.seabed = kuba_seabed(sb_rng, (ox, oy), size)
+    env.seabed = kuba_seabed(sb_rng, (own[0].state.x, own[0].state.y), size)
     chart = env.seabed.chart_copy(sb_rng, err_nm=0.5)
     order = WORLD_ORDER.format(date=adef.date, area=adef.name.upper(),
                                first=_clock(adef.start_clock, windows[0]),
                                every=WINDOW_EVERY_S // 60)
     name = adef.name
-    return Scenario(world, _crew(), order, adef.start_clock, radio_windows=windows,
-                    chart_seabed=chart, area_name=name, tasks=("patrull",),
-                    nuclear_order="forbidden", at_war=True, escape_margin_nm=ESCAPE_NM,
-                    escape_task="ut", theatre=theatre,
-                    outcome_text={
-                        "patrol_done": f"Staben har kallat hem K-114 och ni har lämnat {name} i "
-                                       "undervattensläge. Patrullen är slut.",
-                        "patrol_end": f"Tiden är ute och K-114 har inte lämnat {name}. Staben "
-                                      "stryker båten ur sina planer.",
-                        "forced": "K-114 har tvingats till ytan av jagarna. Besättningen tas "
-                                  "till fånga.",
-                        "neutral_sunk": "K-114 har sänkt ett neutralt fartyg. Huvudstaben kallar "
-                                        "hem befälhavaren för att stå till svars.",
-                        "lost": "K-114 är förlorad norr om Kuba med hela besättningen.",
-                        "quit": f"Kaptenen har avbrutit. K-114 lämnar {name}.",
-                    })
+    return [Scenario(world, _crew(), order.replace("K-114", NAMES[k]), adef.start_clock,
+                     radio_windows=windows, chart_seabed=chart, area_name=name, boat_name=NAMES[k],
+                     tasks=("patrull",), nuclear_order="forbidden", at_war=True,
+                     escape_margin_nm=ESCAPE_NM, escape_task="ut", theatre=theatre,
+                     outcome_text=_outcomes(name, NAMES[k]))
+            for k in range(boats)]

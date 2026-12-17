@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.4: Order och mål per båt
+
+- **Stabens order per båt** kommer ur läget (`campaign.Assignment`, sedan 3.2) och blir båtens
+  `Knowledge.order_tasks` genom telegrammet (`TasksOrdered`), som i krigspatrullen. Får två båtar samma konvoj
+  säger telegrammet "EN EGEN UBÅT OPERERAR I OMRÅDET", utan namn.
+- **Målet per båt** (`goals.PatrolGoal`): en båt är klar när staben kallat hem just den (`mission["recalled_boats"]`)
+  och den lämnat området i undervattensläge utan att någon har den; världen slutar när alla båtar är klara eller
+  sänkta. Uppgifterna avgörs per båt och order (`mission["war_tasks"]` med båtens id).
+- **Flera båtar** (`scenario.varld.world_patrol_room`): ett `Scenario` per båt i samma värld (K-114, K-119 …),
+  minst 15 nm isär och 12 nm från fienden vid start. Inte i menyn och inget rum på servern än (M5); provat med
+  `Sea` i `tests/test_campaign.py`: egna uppdrag och egen numrering, samma konvoj till båda, slutet per båt.
+- En båt: samma spel som i 3.3 (fingeravtrycket för `karibien` oförändrat).
+
 ## 2026-12-17 – M3.3: Beredskapen per område
 
 - **Fienden minns** (`area.Readiness`, sanning, en siffra per område): stiger när jägarna får en båt (+0,5, högst en

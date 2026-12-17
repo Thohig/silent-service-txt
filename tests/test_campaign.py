@@ -177,3 +177,66 @@ def test_a_hunting_group_comes_from_closer_when_readiness_is_high():
     assert th.readiness.log[-1][1] == "pejlad"
     v = th.hunters[0].vessels[0]
     assert distance(o.x, o.y, v.state.x, v.state.y) < HUNT_FAR_NM[0] - 3.0
+
+
+# ------------------------------------------------------------------ order och mål per båt (3.4)
+def _room(seed: int = 1, boats: int = 2) -> list[Game]:
+    from sim.scenario.varld import world_patrol_room
+    from sim.sea import Sea
+    scs = world_patrol_room(random.Random(seed), boats=boats)
+    sea = Sea(scs[0].world)
+    return [Game(sc, seed=seed, sea=sea) for sc in scs]
+
+
+def _run_all(games: list[Game], seconds: int) -> None:
+    for _ in range(seconds):
+        for g in games:
+            if not g.over:
+                g.tick()
+
+
+def test_two_boats_in_one_area_get_their_own_orders():
+    games = _room(1)
+    a, b = games
+    th = a.scenario.theatre
+    assert th is b.scenario.theatre and a.world is b.world and a.boat is not b.boat
+    assert a.scenario.boat_name != b.scenario.boat_name
+    _run_all(games, 3 * 3600)
+    aa, ab = th.assignment(a.boat), th.assignment(b.boat)
+    assert aa is not ab and aa.boat_id == a.boat.id and ab.boat_id == b.boat.id
+    assert set(th.assignments) == {a.boat.id, b.boat.id}
+    for g in games:        # telegrammen numreras per båt
+        tasks = [m for m in _telegrams(g) if "UPPGIFT" in m]
+        assert not tasks or "UPPGIFT 1." in tasks[0]
+    assert aa.n or ab.n, "ingen av båtarna fick en uppgift på tre timmar"
+    # samma konvoj till båda: telegrammet säger att en egen båt opererar i området
+    t = next(x for x in th.tasks if x.kind != "foto")
+    aa.task, ab.task, aa.n, ab.n = t, t, 1, 1
+    text = th._text(a.world, a.boat, aa, t).text
+    assert "EN EGEN UBÅT OPERERAR I OMRÅDET" in text and "K-1" not in text
+
+
+def test_the_patrol_ends_for_each_boat_and_the_world_when_all_are_done():
+    from sim.goals import PatrolGoal
+    games = _room(2)
+    a, b = games
+    w = a.world
+    goal = w.goal(PatrolGoal)
+    _run_all(games, 30)
+    a.boat.state.x = w.size_nm + 5.0
+    assert not goal.check(w) and goal.done == []            # ute men inte hemkallad
+    w.mission["recalled_boats"] = [a.boat.id]
+    assert not goal.check(w) and goal.done == [a.boat.id] and w.outcome is None
+    w.mission["recalled_boats"].append(b.boat.id)
+    b.boat.state.y = -5.0
+    assert goal.check(w) and w.outcome["outcome"] == "patrol_done"
+
+
+def test_one_boat_ends_its_patrol_when_recalled_and_out():
+    from sim.goals import PatrolGoal
+    g = _game(1)
+    w = g.world
+    _run(g, 30)
+    w.mission["recalled_boats"] = [g.boat.id]
+    g.boat.state.x = -4.0
+    assert w.goal(PatrolGoal).check(w) and w.outcome["outcome"] == "patrol_done"
