@@ -3,10 +3,10 @@ import type {
   ChartView, GameEnded, HeardContact, OverviewView, OwnSoundMade, PeriscopePicture, ProfileView,
   ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, TimeScaleChanged,
 } from "./kontrakt";
-import { ChartTable, type ChartPacket, SonarTable, type SonarPacket } from "./tabeller";
+import { ChartTable, type ChartPacket, ProfileTable, type ProfilePacket, SonarTable, type SonarPacket } from "./tabeller";
 import { decode, type Json } from "./wire";
 
-export const PROTOKOLL = 3;
+export const PROTOKOLL = 4;
 
 export interface Hello {
   proto: number; boat: number; name: string; room: string; seed: number; boats: number;
@@ -38,6 +38,7 @@ export class Spel {
   senast: "hello" | "push" | null = null;
   private chart = new ChartTable();
   private sonar = new SonarTable();
+  private profil = new ProfileTable();
 
   /** Ett meddelande från servern; händelserna i det, i ordning. */
   ta(text: string): Handelse[] {
@@ -50,6 +51,7 @@ export class Spel {
       this.hello = h;
       this.chart = new ChartTable();       // en ny anslutning börjar om tabellerna
       this.sonar = new SonarTable();
+      this.profil = new ProfileTable();
       this.vyer = {};
       this.lage = null;
       this.senast = "hello";
@@ -63,6 +65,7 @@ export class Spel {
     for (const [k, v] of Object.entries(views)) {
       if (k === "chart") this.vyer.chart = this.chart.unpack(v as unknown as ChartPacket);
       else if (k === "sonar") this.vyer.sonar = this.sonar.unpack(v as unknown as SonarPacket);
+      else if (k === "profile") this.vyer.profile = this.profil.unpack(v as unknown as ProfilePacket);
       else (this.vyer as Record<string, unknown>)[k] = decode(v);
     }
     return push.ev.map((e) => decode(e) as Handelse);

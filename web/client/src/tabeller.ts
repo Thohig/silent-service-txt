@@ -1,13 +1,14 @@
-// Sjökortets och sonarens delar som nummer (sim/remote.py: ChartItems/ChartTable, SonarItems/SonarTable).
+// Sjökortets, sonarens och djupprofilens delar som nummer (sim/remote.py: ChartItems/ChartTable,
+// SonarItems/SonarTable, ProfileItems/ProfileTable).
 // Servern skickar varje del en gång och sedan bara numren; tabellerna lever per anslutning (en ny websocket
 // börjar om från noll, `Seat.connect`).
-import type { ChartView, SonarView } from "./kontrakt";
+import type { ChartView, ProfileView, SonarView } from "./kontrakt";
 import { decode, type Json } from "./wire";
 
 type Run = [number, number];
 
 export interface ChartPacket { view: Json; ids: Run[]; new: [number, Json][]; reset: boolean }
-export interface SonarPacket { view: Json; items: (Run | [number, number, number, Json, Json | null])[]; new: [number, Json][]; reset: boolean }
+export interface SeriePacket { view: Json; items: (Run | [number, number, number, Json, Json | null])[]; new: [number, Json][]; reset: boolean }
 
 function* runs(ids: Run[]): Generator<number> {
   for (const [first, n] of ids) for (let i = first; i < first + n; i++) yield i;
@@ -27,13 +28,19 @@ export class ChartTable {
   }
 }
 
+export type SonarPacket = SeriePacket;
+export type ProfilePacket = SeriePacket;
+
 type Series = [head: Record<string, unknown> | null, points: unknown[]];
 
-export class SonarTable {
+/** En vy som tillägg: serierna (det som har `points`) växer i slutet, resten har nummer (sim/remote.py SonarItems). */
+class SerieTabell<V extends { items: unknown[] }> {
   private parts = new Map<number, unknown>();
   private series = new Map<number, Series>();
 
-  unpack(p: SonarPacket): SonarView {
+  constructor(private namn: string) {}
+
+  unpack(p: SeriePacket): V {
     if (p.reset) {
       this.parts.clear();
       this.series.clear();
@@ -44,7 +51,7 @@ export class SonarTable {
     for (const entry of p.items) {
       if (entry.length === 2) {
         for (const i of runs([entry])) {
-          if (!this.parts.has(i)) throw new Error(`sonaren: del ${i} saknas`);
+          if (!this.parts.has(i)) throw new Error(`${this.namn}: del ${i} saknas`);
           items.push(this.parts.get(i));
         }
         continue;
@@ -52,12 +59,21 @@ export class SonarTable {
       const [k, drop, cut, add, head] = entry;
       const [oldHead, pts] = this.series.get(k) ?? [null, []];
       const h = head === null ? oldHead : (decode(head) as Record<string, unknown>);
-      if (h === null) throw new Error(`sonaren: serie ${k} utan huvud`);
+      if (h === null) throw new Error(`${this.namn}: serie ${k} utan huvud`);
       const points = pts.slice(drop, pts.length - cut).concat(decode(add) as unknown[]);
       live.set(k, [h, points]);
       items.push({ ...h, points });
     }
     this.series = live;
-    return { ...(decode(p.view) as SonarView), items: items as SonarView["items"] };
+    return { ...(decode(p.view) as V), items: items as V["items"] };
   }
+}
+
+export class SonarTable extends SerieTabell<SonarView> {
+  constructor() { super("sonaren"); }
+}
+
+/** Djupprofilen (sim/remote.py ProfileTable): vårt djup och sjökortets djup är serier. */
+export class ProfileTable extends SerieTabell<ProfileView> {
+  constructor() { super("djupprofilen"); }
 }

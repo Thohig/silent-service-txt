@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Djupprofilens sändning som tillägg
+
+- Djupprofilen skickades hel vid varje sändning (högst 4/s): vårt djup och sjökortets djup växer med en punkt var 10:e s
+  i tre timmar, ~12 kB efter 45 min i clyde-in och upp mot 50 kB efter tre timmar. Nu går den som sonaren
+  (`ProfileItems`/`ProfileTable` i `sim/remote.py`, samma packning som `SonarItems`): serierna som tillägg med punkten
+  för just nu kapad, nivåerna, lodningarna, isen och ljuden som nummer. Clyde-in efter 45 min: 275 byte per sändning.
+  `Seat.push` och `PushGame` packar och packar upp; klienten har `ProfileTable` i `tabeller.ts`. Protokollet höjt
+  till 4. Prov i `tests/test_net.py` (samma vy varje sekund, och storleken efter 45 min).
+
 ## 2026-12-17 – M4.4–4.5: granskningens rättelser
 
 - Sonarens etiketter stannar i vattenfallet: en etikett som krockade kunde flyttas upp ovanför bildens kant och ritas

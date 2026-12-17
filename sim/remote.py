@@ -14,7 +14,9 @@ skickas en gång per anslutning och sedan som nummer (`ChartItems`, `ChartTable`
 nästan alla desamma från sekund till sekund (Clyde 4,3 MB per sjökort i JSON, några kB med numren). Sonarvyn
 skickas som tillägg (`SonarItems`, `SonarTable`): bäringsspåren växer i slutet och tappar sin början efter en
 timme, och transienterna kommer bara till (konvoj-kort efter 30 min: 268 kB hel, 15 kB per sändning, mest plottets
-lösningar, som räknas om varje sekund).
+lösningar, som räknas om varje sekund). Djupprofilen går på samma sätt (`ProfileItems`, `ProfileTable`): vårt djup och
+sjökortets djup växer med en punkt var 10:e s i tre timmar (clyde-in efter 45 min: 14 kB hel, några hundra byte per
+sändning).
 """
 from __future__ import annotations
 
@@ -237,7 +239,7 @@ class RemoteGame:
 
 # ---------------------------------------------------------------------- push (servern äger klockan)
 VIEWS = ("status", "chart", "profile", "sonar", "systems", "overview", "pictures", "heard")
-PROTOCOL = 3                    # höjs när servern och sidan inte längre förstår varandra
+PROTOCOL = 4                    # höjs när servern och sidan inte längre förstår varandra
 
 
 class ChartItems:
@@ -381,6 +383,12 @@ class SonarTable:
         return dataclasses.replace(packed["view"], items=items)
 
 
+# Djupprofilen är byggd likadant: vårt djup och sjökortets djup är serier (`points`), nivåerna, lodningarna, isen och
+# ljuden får nummer. Samma packning, ett eget namn i `Seat` och `PushGame`.
+ProfileItems = SonarItems
+ProfileTable = SonarTable
+
+
 class Channel(Protocol):
     """Tråden till servern utan väntan: `send` skickar en rad, `receive` ger det som kommit sedan sist."""
 
@@ -405,6 +413,7 @@ class PushGame:
         self._views: dict[str, Any] = {}
         self._chart = ChartTable()
         self._sonar = SonarTable()
+        self._profile = ProfileTable()
 
     @property
     def ready(self) -> bool:
@@ -425,6 +434,8 @@ class PushGame:
                 views["chart"] = self._chart.unpack(views["chart"])
             if "sonar" in views:
                 views["sonar"] = self._sonar.unpack(views["sonar"])
+            if "profile" in views:
+                views["profile"] = self._profile.unpack(views["profile"])
             self._views.update(views)
             for e in push["ev"]:
                 self.bus.publish(e)

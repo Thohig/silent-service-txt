@@ -23,7 +23,7 @@ import time
 from typing import Any
 
 from . import wire
-from .remote import PROTOCOL, ChartItems, GameHost, PushGame, SonarItems
+from .remote import PROTOCOL, ChartItems, GameHost, ProfileItems, PushGame, SonarItems
 from .sea import open_room
 
 DEFAULT_PORT = 8714
@@ -57,6 +57,7 @@ class Seat:
         self._views_t = -1e9
         self._items = ChartItems()
         self._sonar = SonarItems()
+        self._profile = ProfileItems()
 
     def hello(self) -> str:
         g = self.room.games[self.n]
@@ -88,6 +89,7 @@ class Seat:
         self._views_t = -1e9
         self._items = ChartItems()
         self._sonar = SonarItems()
+        self._profile = ProfileItems()
         self.host.drain()
 
     def handle(self, line: str) -> None:
@@ -116,6 +118,7 @@ class Seat:
             views = self.host.views()
             views["chart"] = self._items.pack(views["chart"])
             views["sonar"] = self._sonar.pack(views["sonar"])
+            views["profile"] = self._profile.pack(views["profile"])
             self._sent_v, self._views_t = v, now
         state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats}
         return wire.dumps({"push": {"ev": events, "s": state, "views": views}})

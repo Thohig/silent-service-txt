@@ -14,7 +14,8 @@ from sim.events import ReportDelivered
 from sim.game import Game
 from sim.net import Room, connect, serve
 from sim.protocol import GameView
-from sim.remote import ChartItems, ChartTable, GameHost, PushGame, SonarItems, SonarTable
+from sim.remote import (ChartItems, ChartTable, GameHost, ProfileItems, ProfileTable, PushGame, SonarItems,
+                        SonarTable)
 from sim.sonar_view import BearingTrace, HeardMark, SolutionTrace, SonarView
 from sim.reports import Quality
 from sim.scenario import build_scenario
@@ -167,6 +168,31 @@ def test_a_convoy_sonar_after_half_an_hour_is_small_to_send():
         # (förut ~15 kB: punkten för just nu i kurslinjen skickade om hela serien varje gång)
 
 
+def test_the_profile_of_a_game_comes_back_the_same_every_second():
+    g = Game(build_scenario("jagad-kort", random.Random(2)), seed=2, warm_up=False)
+    items, table = ProfileItems(), ProfileTable()
+    for _ in range(240):
+        g.tick()
+        assert table.unpack(wire.loads(wire.dumps(items.pack(g.profile())))) == g.profile()
+
+
+@pytest.mark.slow
+def test_the_profile_after_three_quarters_of_an_hour_is_small_to_send():
+    """Djupprofilen växer med en punkt var 10:e s (vårt djup, sjökortets djup) i tre timmar: hel 14 kB efter 45 min i
+    clyde-in och upp mot 50 kB efter tre timmar, fyra gånger i sekunden. Tilläggen är några hundra byte."""
+    g = Game(build_scenario("clyde-in", random.Random(1)), seed=1)
+    for _ in range(2700):
+        g.tick()
+    items, table = ProfileItems(), ProfileTable()
+    first = wire.dumps(items.pack(g.profile()))
+    assert table.unpack(wire.loads(first)) == g.profile() and len(first) > 8_000
+    for _ in range(12):
+        g.tick()
+        raw = wire.dumps(items.pack(g.profile()))
+        assert table.unpack(wire.loads(raw)) == g.profile()
+        assert len(raw) < 1_000, len(raw)
+
+
 class _Loop:
     """En kanal i samma process: det som skickas samlas, det som läggs i inkorgen tas emot."""
 
@@ -190,7 +216,7 @@ def test_the_push_game_is_a_game_view_and_never_asks():
     pg.poll()
     g = room.games[0]
     assert pg.ready and pg.status() == g.status() and pg.chart() == g.chart()
-    assert pg.clock_str() == g.clock_str() and pg.overview() == g.overview()
+    assert pg.clock_str() == g.clock_str() and pg.overview() == g.overview() and pg.profile() == g.profile()
     pg.command("kurs 090")
     for _ in range(5):
         pg.tick()                                    # tick frågar ingenting
