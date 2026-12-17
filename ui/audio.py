@@ -36,6 +36,7 @@ from typing import Callable, Protocol
 import numpy as np
 
 from sim.events import EventBus, OwnSoundMade, ReportDelivered, SoundHeard
+from sim.phrases import ROUTINE_KINDS, ROUTINE_TYPES, NOT_ROUTINE_TYPES, speech_rank, spoken  # noqa: F401  (talets rang bor i sim/)
 from sim.reports import Report
 from sim.russian import ru, segments
 
@@ -117,13 +118,6 @@ LEVEL_RANK = {ALL: 0, IMPORTANT: 1, ALARMS: 2, SILENT: 3}
 DEFAULT_LEVEL = IMPORTANT
 LEVEL_TEXT = {ALL: "allt läses upp", IMPORTANT: "det viktiga läses upp", ALARMS: "bara larm och förslag",
               SILENT: "inget läses upp"}
-# Rutin (rang 0): läses bara upp med "tal allt". Allt med larm och alla förslag är rang 2.
-ROUTINE_KINDS = frozenset({"done"})
-ROUTINE_TYPES = frozenset({
-    "sonar.bearing", "sonar.regained", "sonar.regained.many", "sonar.ambient", "sonar.ping.slow",
-    "sonar.convoy.count", "off.esm.same", "off.hush.end", "trim.done", "trim.auto", "nav.current",
-    "nav.fairway.leg", "light.dawn", "light.sunrise", "light.sunrise_soon", "dc.remanned", "dc.bulkheads_open"})
-NOT_ROUTINE_TYPES = frozenset({"bridge.shut", "train.step.done"})     # "done" som ska höras
 REPEAT_S = 180                     # samma sak om samma kontakt sägs inte igen inom så här lång speltid
 COMPRESSED_SCALE = 2               # tidskomprimering: rutinen tystnar oavsett nivå
 FAST_SCALE = 8                     # ... och från så här fort: bara larm och förslag
@@ -684,24 +678,6 @@ def from_central(r: Report, status) -> bool:
             getattr(status, "captain_at", "central") != "cabin":
         return False
     return r.role not in ("starpom", "") and not r.alarm
-
-
-def speech_rank(r: Report) -> int:
-    """Hur viktig repliken är att höra: 2 larm och förslag, 1 viktigt, 0 rutin (ROUTINE_*)."""
-    if r.alarm or r.kind == "suggest":
-        return 2
-    if r.type in NOT_ROUTINE_TYPES:
-        return 1
-    if r.kind in ROUTINE_KINDS or r.type in ROUTINE_TYPES:
-        return 0
-    return 1
-
-
-def spoken(r: Report) -> bool:
-    """Bara besättningens egna repliker läses upp – inte tabeller och systemrader (en rad med en
-    tabell under, som svepet, läses upp när den säger det: `data["spoken"]`)."""
-    return bool(r.role) and r.kind != "system" and (r.table is None or bool(r.data.get("spoken"))) \
-        and bool(r.text.strip())
 
 
 _DIGIT = {"0": "noll", "1": "ett", "2": "två", "3": "tre", "4": "fyra",

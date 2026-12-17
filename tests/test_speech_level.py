@@ -190,3 +190,16 @@ def test_the_log_keeps_everything_whatever_the_speech_level(tmp_path):
             assert app.speech_level == ALARMS
 
     asyncio.run(run())
+
+
+def test_the_rank_is_filled_in_on_delivery_and_goes_over_the_net():
+    """Rangen räknas i `sim/` när rapporten levereras, så att en klient utan Python kan välja efter den."""
+    from sim import phrases, wire
+    from sim.reports import Report
+    for r, rank in ((Report(0, "Sonar", "sonar.bearing", {"designation": "S-1", "bearing": 90.0, "strength": "tydlig", "drift": 0}, role="sonar",
+                            kind="contact"), 0),
+                    (Report(0, "Sonar", "sonar.bearing", {"designation": "S-1", "bearing": 90.0, "strength": "tydlig", "drift": 0}, role="sonar",
+                            kind="contact", alarm=True), 2)):
+        phrases.render(r, str)
+        back = wire.loads(wire.dumps(r))
+        assert (back.rank, back.spoken) == (rank, True) == (speech_rank(r), spoken(r))

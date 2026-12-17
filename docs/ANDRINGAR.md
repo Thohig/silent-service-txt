@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M0.3: talets rang följer med rapporten
+
+- `speech_rank`, `spoken` och mängderna `ROUTINE_KINDS`, `ROUTINE_TYPES` och `NOT_ROUTINE_TYPES` har flyttat från
+  `ui/audio.py` till `sim/phrases.py`. `phrases.render` fyller i `Report.rank` (0 rutin, 1 viktigt, 2 larm och förslag)
+  och `Report.spoken` när rapporten levereras. De går över nätet med rapporten, så att en klient utan Python
+  väljer vad som läses upp efter talnivån utan att känna rapporttyperna.
+- `ui/audio.py` hämtar namnen därifrån; inget ändras i vad som läses upp. `tests/test_speech_level.py` prövar att
+  rangen fylls i och går över `wire`.
+
 ## 2026-12-17 – M0.2: sjökortet komprimeras, de statiska filerna väntar till M7
 
 - **Mätt:** Clydes första sjökort är 4,6 MB i JSON men ~210 kB med deflate (övningen 830 ⇒ 49 kB). Websocketen

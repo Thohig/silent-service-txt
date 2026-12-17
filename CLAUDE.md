@@ -152,8 +152,9 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   60 s efter haverilarm eller kraftig tryckvåg.
 - **Ryskt tal**: varje station registrerar `RU_PHRASES` med `phrases.register_ru()` ur samma `data`;
   `render()` fyller `Report.speech` (kyrilliskt), annars `russian.fallback()` (vem som rapporterar).
-  Vad som läses upp avgör talnivån i `ui/audio.py` (`tal viktigt` standard, `allt`, `larm`, `av`; `speech_rank`,
-  `ROUTINE_TYPES`): ny rapport som är rutin ⇒ lägg typen där; larm och förslag läses alltid.
+  Vad som läses upp avgör talnivån i `ui/audio.py` (`tal viktigt` standard, `allt`, `larm`, `av`) efter rapportens
+  rang, som `phrases.render` fyller i (`Report.rank` ur `phrases.speech_rank`, `ROUTINE_TYPES`; `Report.spoken`), så att
+  den följer med över nätet: ny rapport som är rutin ⇒ lägg typen i `sim/phrases.py`; larm och förslag läses alltid.
   Hjälp i `russian.py`: `course` (siffra för siffra), `count`/`dec`/`mmss` med rätt böjning (kasus efter preposition: `"gen"` efter около/от/до, `"prep"` efter в, `"acc"` för tid och efter через/на; `CASES`), `contact`
   (S-1 → цель 1), `CLASS_RU`. Inget latinskt i talet (testas). `SoundBoard.language` ("ru" som
   standard, `tal ryska`/`tal svenska`); utan Milena svenskt tal. Ny fras ⇒ lägg till rysk fras (testet kräver det för alla utom `phrases.NO_SPEECH`, det som aldrig

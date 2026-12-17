@@ -50,6 +50,8 @@ class Report:
     speech: str = ""                   # samma rapport på ryska, för den ryska rösten
     table: list[list[str]] | None = None
     table_header: list[str] | None = None
+    rank: int = 1                      # hur viktig repliken är att höra (`phrases.speech_rank`), 0–2
+    spoken: bool = False               # läses upp alls (`phrases.spoken`): besättningens egna repliker
 
 
 class ReportFilter(Protocol):

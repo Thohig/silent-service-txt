@@ -216,6 +216,34 @@ def _plot_rows(d: Data, clock: Callable[[int], str]) -> list[list[str]]:
     return rows
 
 
+# Talets rang (`Report.rank`): 2 larm och förslag, 1 viktigt, 0 rutin, som bara läses upp med "tal allt".
+# Gränssnittet väljer efter talnivån (`ui/audio.py`); rangen följer med rapporten över nätet.
+ROUTINE_KINDS = frozenset({"done"})
+ROUTINE_TYPES = frozenset({
+    "sonar.bearing", "sonar.regained", "sonar.regained.many", "sonar.ambient", "sonar.ping.slow",
+    "sonar.convoy.count", "off.esm.same", "off.hush.end", "trim.done", "trim.auto", "nav.current",
+    "nav.fairway.leg", "light.dawn", "light.sunrise", "light.sunrise_soon", "dc.remanned", "dc.bulkheads_open"})
+NOT_ROUTINE_TYPES = frozenset({"bridge.shut", "train.step.done"})     # "done" som ska höras
+
+
+def speech_rank(r: Report) -> int:
+    """Hur viktig repliken är att höra: 2 larm och förslag, 1 viktigt, 0 rutin (ROUTINE_*)."""
+    if r.alarm or r.kind == "suggest":
+        return 2
+    if r.type in NOT_ROUTINE_TYPES:
+        return 1
+    if r.kind in ROUTINE_KINDS or r.type in ROUTINE_TYPES:
+        return 0
+    return 1
+
+
+def spoken(r: Report) -> bool:
+    """Bara besättningens egna repliker läses upp – inte tabeller och systemrader (en rad med en
+    tabell under, som svepet, läses upp när den säger det: `data["spoken"]`)."""
+    return bool(r.role) and r.kind != "system" and (r.table is None or bool(r.data.get("spoken"))) \
+        and bool(r.text.strip())
+
+
 def render(report: Report, clock: Callable[[int], str]) -> Report:
     """Fyll i text (och tabell) från rapportens typ och data."""
     phrase = PHRASES.get(report.type)
@@ -230,4 +258,5 @@ def render(report: Report, clock: Callable[[int], str]) -> Report:
     elif report.data.get("table"):          # färdiga rader (svepet: stations/sweep.py)
         report.table = report.data["table"]
         report.table_header = report.data.get("table_header")
+    report.rank, report.spoken = speech_rank(report), spoken(report)
     return report
