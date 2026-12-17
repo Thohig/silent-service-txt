@@ -239,3 +239,46 @@ def test_scene_draws_the_boat_at_the_quay_and_the_snow_moves():
     assert [l.plain for l in render_scene(80, 10, 0.5)] == [l.plain for l in a]   # ingen slump
     assert [l.plain for l in render_scene(80, 10, 1.5)] != [l.plain for l in a]   # snön faller
     assert render_scene(MIN_COLS - 1, 10, 0.0) == []
+
+
+@pytest.mark.slow
+def test_multiplayer_opens_the_multiplayer_page(tmp_path):
+    """Flerspel i huvudmenyn öppnar flerspelets sida (webben: bredvid spelet, i samma flik)."""
+    from ui.app import SubApp
+    from ui.menu import MULTIPLAYER_ID, MULTIPLAYER_URL
+
+    opened = []
+
+    async def run():
+        app = SubApp(log_dir=tmp_path)
+        app.open_url = lambda url, new_tab=True: opened.append((url, new_tab))
+        async with app.run_test(size=(110, 36)) as pilot:
+            await pilot.pause()
+            options = app.screen.query_one("#scenarios")
+            options.highlighted = options.get_option_index(MULTIPLAYER_ID)
+            await pilot.pause()
+            assert "koden" in str(app.screen.query_one("#brief").render())
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, MenuScreen)
+        assert opened == [(MULTIPLAYER_URL, False)]
+
+    asyncio.run(run())
+
+
+def test_the_web_opens_the_multiplayer_page_beside_the_game(monkeypatch):
+    """I webben görs flerspelets adress relativ: sidan ligger i flerspel/ bredvid spelet (pages.yml)."""
+    import sys
+    import types
+    from ui.menu import MULTIPLAYER_URL
+    from pathlib import Path
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "web"))
+    from pyodide_driver import PyodideDriver
+
+    calls = []
+    window = types.SimpleNamespace(location=types.SimpleNamespace(assign=lambda u: calls.append(("assign", u))),
+                                   open=lambda *a: calls.append(("open", *a)))
+    monkeypatch.setitem(sys.modules, "js", types.SimpleNamespace(window=window))
+    PyodideDriver.open_url(None, MULTIPLAYER_URL, new_tab=False)
+    PyodideDriver.open_url(None, "https://example.org/", new_tab=True)
+    assert calls == [("assign", "flerspel/"), ("open", "https://example.org/", "_blank", "noopener")]

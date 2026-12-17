@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M1.11: Flerspel i huvudmenyn och i README
+
+- **Huvudmenyn** har Flerspel ovanför Inställningar, med en beskrivning bredvid. Enter öppnar flerspelets sida
+  (`ui/menu.py`, `MULTIPLAYER_URL`). I webben öppnas `flerspel/` bredvid spelet i samma flik, eftersom
+  `pyodide_driver.open_url` gör adressen relativ. I terminalen öppnas Pages-sidan i webbläsaren. Provat i den
+  byggda webbversionen.
+- **`web/bygg.py`** bygger med `flerspel/` när webbklienten är installerad, så att länken fungerar lokalt.
+- **README:** flerspelet under Spela, och kommandona och filerna under Utveckling och Arkitektur. I `web/README.md`
+  står hur `K114_SERVER` byggs in.
+- **Kvar i M1:** 1.9 (utläggningen) och 1.10 (serverrepot, din SSH). Tills dess säger Pages-sidan att ingen server är
+  inställd.
+
 ## 2026-12-17 – M1.8: e2e med två kaptener, och granskningens rättelser
 
 - **E2e** (`web/client/e2e/duell.spec.ts`, Playwright med Chromium): den riktiga servern

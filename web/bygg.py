@@ -3,6 +3,9 @@
     uv run python web/bygg.py [mål]          # standard web/dist
     python -m http.server -d web/dist 8000   # prova på http://localhost:8000
 
+Finns webbklienten installerad (`web/client/node_modules`, `npm ci`) byggs flerspelet till `flerspel/` också, så att
+huvudmenyns Flerspel fungerar lokalt (Pages bygger det i `pages.yml`).
+
 Mappen får `index.html`, ikonerna (1024, 32 och 180 px), typsnittet (`fonts/`, `typsnitt.py`) och `k114.zip` (sim/, ui/ och startfilerna). Pyodide,
 numpy, Textual och xterm.js hämtas av webbläsaren från CDN och PyPI.
 """
@@ -10,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -47,6 +51,10 @@ def build(out: Path) -> Path:
         shutil.copy(ROOT / "ikon" / f"k114-{size}.png", out / f"k114-{size}.png")
     shutil.copytree(WEB / "fonts", out / "fonts", dirs_exist_ok=True)
     (out / ".nojekyll").touch()
+    client = WEB / "client"
+    if (client / "node_modules").exists() and shutil.which("node"):
+        subprocess.run(["node", "bygg.mjs", str((out / "flerspel").resolve())], cwd=client, check=True,
+                       capture_output=True)
     return out
 
 

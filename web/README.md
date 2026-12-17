@@ -91,3 +91,12 @@ ibland inte paketet som just laddats upp ("Found 0 artifact(s)").
 Pages är
 påslaget (Source: GitHub Actions, 2026-11-21) och repot offentligt. Besökarna hämtar Pyodide och
 xterm.js från jsDelivr och Textual från PyPI; sidan har ingen spårning och sparar inget.
+
+### Flerspelet (`flerspel/`)
+`pages.yml` bygger också webbklienten (`web/client/`, `node bygg.mjs`) till `flerspel/` bredvid spelet. Serverns
+värd kommer från repo-variabeln `K114_SERVER` (Settings › Secrets and variables › Actions › Variables) och byggs in
+med esbuild. Den står aldrig i repot. Utan variabeln säger sidan att ingen server är inställd. `?server=wss://…` i
+adressen går före, och på localhost ansluter sidan till `ws://localhost:8802/k114`
+(`uv run python -m server --alla-origin`). Huvudmenyns Flerspel öppnar `flerspel/` i samma flik
+(`pyodide_driver.open_url`). `web/bygg.py` tar med sidan lokalt när `web/client/node_modules` finns.
+Sidan sparar platsen i rummet (koden och nyckeln, per server) i `localStorage`, och inget annat.

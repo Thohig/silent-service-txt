@@ -117,7 +117,7 @@ Ersätter serverns steg 3–5. Efter M1 kan två spelare möta varandra i övnin
 | 1.8 | *(byggt, `web/client/e2e/`)* Playwright i `tester.yml`: servern med `--alla-origin`, två klienter, kod, order, `Jest`, utfallet | `tests/e2e/`, `.github/workflows/tester.yml` |
 | 1.9 | Utläggningen (`SERVER.md` § 5): `deploy/`, tjänsten, `installera.sh`, `k114-deploy` och jobbet i Actions; mätningen (§ 6) | `deploy/`, `.github/workflows/` |
 | 1.10 | Serverrepot: port 8802, `/k114*`, trafikvakten och hälsan. **Det gör du**, eller jag steg för steg på din order, eftersom det kräver din SSH och dina hemligheter | `thohig-server-hetzner` |
-| 1.11 | Länken från huvudmenyn i Textual-versionen till `flerspel/`, och README | `ui/menu.py`, `README.md` |
+| 1.11 | *(byggt)* Länken från huvudmenyn i Textual-versionen till `flerspel/`, och README | `ui/menu.py`, `README.md` |
 
 **Kontrollpunkt A:** flerspelet fungerar på riktigt, och vi vet hur servern och klienten beter sig: last, data,
 väntetid. Här går det att stanna med en färdig flerspelsdel, eller gå vidare.

@@ -35,6 +35,16 @@ tal, slumpfrö) och en lista över alla order och ryska ord. Med ljudet på spel
 hamnen i Poljarnyj och ibland Radio Moskva; fjärrskrivaren längst ned skriver flottans meddelanden
 fram mot den 28 oktober.
 
+### Flerspel
+
+**https://thohig.github.io/silent-service-txt/flerspel/**, eller Flerspel i huvudmenyn. Två kaptener möts i
+övningsduellen, var och en i sin båt och i sin egen webbläsare. Den ena startar ett rum och ger koden till den
+andra, som skriver in den under "Gå med". Klockan går först när båda båtarna har en kapten. Ordern skrivs som
+vanligt, och förslagen har knapparna ja och nej. Om sidan laddas om eller nätet tappas kommer du tillbaka till samma
+båt, och under tiden har starpom befälet. Flerspelet har en egen sida i grafiken C (`docs/PLAN_VARLDEN_D3.md`):
+än så länge huvudskärmen med mätarna, kontakterna, läget, djupet och loggen, och sjökortet och de andra vyerna
+kommer i senare steg. Sidan behöver spelets server. Innan den är igång säger sidan att ingen server är inställd.
+
 ## Spela utan webbläsare
 
 Behövs bara om webbversionen inte fungerar för dig, till exempel utan nät eller i en webbläsare som
@@ -221,7 +231,9 @@ kurs). Felen visas bara här; staben får aldrig veta dem.
 ```bash
 uv run pytest             # snabba tester
 uv run pytest --slow      # alla tester, även hela spel
-uv run python web/bygg.py # webbversionen till web/dist
+uv run python web/bygg.py # webbversionen till web/dist (med flerspel/ om web/client är installerad)
+uv run python -m server --alla-origin   # flerspelets server på port 8802
+cd web/client && npm ci && npm run check && npm run e2e   # webbklienten: typer, tester, två kaptener i Chromium
 ```
 
 Hur webbversionen är byggd och publiceras står i `web/README.md`; arbetsreglerna i `CLAUDE.md`.
@@ -310,6 +322,10 @@ web/                 webbversionen (Pyodide + xterm.js, GitHub Pages; se web/REA
   pyodide_driver.py  Textual-drivrutin utan trådar mot terminalen i sidan
   web_audio.py       mixern till Web Audio (WebOut)
   bygg.py            packar spelet till web/dist
+  client/            flerspelets sida (TypeScript, esbuild): anslutning.ts, skarm.ts, vyer/, tal.ts; e2e/ med Playwright
+  typer.py           klientens typer ur dataklasserna (client/src/kontrakt.ts)
+  fixturer.py        riktiga sändningar ur ett rum, som klientens tester spelar upp
+  exportera.py       klientens ord, talets konstanter och formateringens provvärden (client/src/ord.json)
 ```
 
 ### Lägga till ett system

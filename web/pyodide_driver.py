@@ -36,6 +36,18 @@ class PyodideDriver(Driver):
     def is_web(self) -> bool:
         return False        # inte textual-serve: inga leveranser av filer genom protokollet
 
+    def open_url(self, url: str, new_tab: bool = True) -> None:
+        """Länkar ur spelet (flerspelet i huvudmenyn). Flerspelets sida ligger bredvid den här, så adressen görs
+        relativ: då fungerar den också på en lokal byggd sida."""
+        import js
+        from ui.menu import MULTIPLAYER_URL
+        if url == MULTIPLAYER_URL:
+            url = "flerspel/"
+        if new_tab:
+            js.window.open(url, "_blank", "noopener")
+        else:
+            js.window.location.assign(url)
+
     # ------------------------------------------------------------------ ut
     def write(self, data: str) -> None:
         if self._open:

@@ -34,6 +34,10 @@ SECTIONS = (("ovning", "ÖVNING", "lär känna båten"),
 QUIT_ID = "_avsluta"
 SETTINGS_ID = "_installningar"
 MANUAL_ID = "_ordlista"
+MULTIPLAYER_ID = "_flerspel"
+# flerspelet är en egen sida bredvid spelet (web/client/, docs/PLAN_VARLDEN_D3.md M1): webben öppnar den i samma
+# flik (web/pyodide_driver.py gör adressen relativ), terminalen i webbläsaren
+MULTIPLAYER_URL = "https://thohig.github.io/silent-service-txt/flerspel/"
 SHORT_PREFIX = "Kort variant. "
 LIST_WIDTH = 44
 LABEL_WIDTH = 26
@@ -136,6 +140,16 @@ def settings_brief(app) -> Text:
     return t
 
 
+def multiplayer_brief() -> Text:
+    t = Text()
+    t.append("FLERSPEL\n\n", style="bold")
+    t.append("Övningsduellen med två kaptener, en i varje båt, i var sin webbläsare. Den ena startar ett rum och "
+             "ger koden till den andra. Enter öppnar flerspelets sida", style=INK)
+    t.append(" (i webbläsaren, om du spelar i terminalen).\n\n", style=DIM)
+    t.append(MULTIPLAYER_URL, style=DIM)
+    return t
+
+
 class MenuScreen(Screen):
     """Huvudmenyn. selected: scenariot som markeras (det man nyss spelade)."""
 
@@ -180,7 +194,8 @@ class MenuScreen(Screen):
                 options.append(Option(section_label(section), id=f"_avd_{section}", disabled=True))
             options.append(Option(heading_label(g), id=f"_grupp_{g.key}", disabled=True))
             options += [Option(variant_label(sd), id=sd.key) for sd in g.variants]
-        options += [None, Option(Text("Inställningar", style="bold"), id=SETTINGS_ID),
+        options += [None, Option(Text("Flerspel", style="bold"), id=MULTIPLAYER_ID),
+                    Option(Text("Inställningar", style="bold"), id=SETTINGS_ID),
                     Option(Text("Order och ordlista", style="bold"), id=MANUAL_ID),
                     Option(Text("Avsluta", style="bold"), id=QUIT_ID)]
         with Horizontal(id="menu-body"):
@@ -240,6 +255,8 @@ class MenuScreen(Screen):
         elif key == MANUAL_ID:
             brief_w.update(Text("Alla order ordnade efter vem som utför dem, vyerna, tangenterna "
                                 "och besättningens ryska ord.", style="dim"))
+        elif key == MULTIPLAYER_ID:
+            brief_w.update(multiplayer_brief())
         elif key == QUIT_ID:
             brief_w.update(Text("Stäng programmet.", style="dim"))
 
@@ -266,5 +283,7 @@ class MenuScreen(Screen):
             self.app.push_screen(SettingsScreen())
         elif event.option.id == MANUAL_ID:
             self.app.push_screen(ManualScreen())
+        elif event.option.id == MULTIPLAYER_ID:
+            self.app.open_url(MULTIPLAYER_URL, new_tab=False)
         elif event.option.id in SCENARIOS:
             self.app.start_scenario(event.option.id)
