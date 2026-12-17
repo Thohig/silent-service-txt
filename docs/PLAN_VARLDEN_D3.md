@@ -52,6 +52,41 @@ Planen förutsätter följande. Säg till om något ska vara annorlunda.
    papper med blyerts, sonaren i grön fosfor, utsikten i periskopets okular, ubåten som varvets ritning, centralen
    med mätare och loggen maskinskriven. Rött ljus av sig självt på natten och vid stridslarm. A och B strukna.
    Skisserna: artefakten "K-114 klientens grafik och scenarierna".
+10. **Scenarierna** (2026-12-17): alla *områden* ska in i världen, men inte alla *scenarier*. Ett scenario är en
+   plats och en situation; platserna hör hemma i världen, situationerna ofta inte. Världen har en epok i taget
+   (Clyde och Guantánamo bygger på fred, konvojen, krigspatrullen, duellen och svansen på krig 28 oktober), och
+   dramat i jagad, svansen och duell-torped bygger på att allt händer i rätt ögonblick, vilket en levande värld
+   inte kan beställa. Uppdragen är en egen form (utan servern, 15–90 min, samma frö, kalibreringen vilar på dem)
+   och blir kvar för gott.
+    - **De korta varianterna blir Uppdrag**, och spelas ensam i webbläsaren.
+    - **Ett långt scenario tas bort först när världen spelar det bättre**: kuba (patrullen i kvadrat 7), krig
+      (krigsepoken med `Theatre` som spridare) och övningens långa variant (första patrullen från hamnen).
+      Övriga långa blir kvar under Uppdrag.
+    - **Varje slags möte ska kunna hända i världen** (bli jagad, möta en ubåt, se en konvoj), med världens egna
+      spridare och inte med scenariernas manus.
+
+    | Scenario | Området i världen | Blir |
+    |---|---|---|
+    | ovning | Övningsområdet vid Poljarnyj | uppdrag (inträdet) och området där alla börjar |
+    | kuba | Kvadrat 7, Karibien | världen; den korta som uppdrag |
+    | sundet | Guantánamo, Karibien | båda; foto finns redan som uppgift i `Theatre` |
+    | clyde | Firth of Clyde | båda |
+    | arktis | Barents och isen | båda |
+    | jagad | Karibien | bara uppdrag |
+    | konvoj | Norska havet | världen i krig och uppdrag |
+    | krig | Norska havet | världen i krig; den korta som uppdrag |
+    | duell | Under isen, Barents | bara uppdrag; i världen kan motståndaren vara en spelare |
+    | svansen | Norska havet | bara uppdrag |
+    | duell-ovning | – | rum med kod |
+11. **En motor** (2026-12-17): ett uppdrag är ett område plus en situation (startplats och tid, fiendens
+    placering, målen, ordern, uppvärmningen, sluttexterna); världen är samma område plus spridare och båtar. Byggs i
+    M7, ett område i taget: (1) flytta ut området ur scenariot, fingeravtrycket oförändrat; (2) fast kort, en
+    medveten ändring som kalibreras och sparas i baslinjen; (3) området i världen. Till dess: när ett scenario
+    ändras eller byggs skrivs havet (bevakning, trafik, fiske) och dramat (placering, mål) i skilda funktioner, som
+    `clyde.py` redan halvvägs gör (`_short`).
+12. **Sonarens brus** (bredbandsvattenfall, ny kunskap i `sim/`): efter M4, som ett eget kalibrerat steg.
+13. **Danmarkssundet** inte nu: först de fyra områden som har scenarier (Barents och Kolafjorden, Norska havet,
+    Clyde, Karibien).
 
 ## 3. Milstolparna
 
@@ -154,7 +189,8 @@ Varje vy provas med vitest mot fixturerna, och Playwright tabbar igenom alla.
 
 ### M7, fler områden, hamnen och epoken (7–9 steg)
 
-`VARLDEN.md` § 11 steg 6–7: Clyde och Barents först, eftersom de redan är byggda och kalibrerade. Områdenas
+`VARLDEN.md` § 11 steg 6–7: Clyde och Barents först, eftersom de redan är byggda och kalibrerade. Varje område
+byggs i de tre stegen i beslut 11 (flytta ut, fast kort, i världen); sedan Karibien och Norska havet. Områdenas
 fasta kort (land, djupkurvor, fyrar) blir statiska filer som Pages serverar och webbläsaren cachar (flyttat hit
 från M0.2). Sedan hamnen
 som en rad i menyn, och överfarten mellan områden. Till sist epoken: krisens kalender, fred, kris och krig,

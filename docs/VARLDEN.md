@@ -35,11 +35,13 @@ Världen är flera havsområden, var och en en egen `World` (akustik, väder, is
 
 | Område | Bygger på | Vad där finns |
 |---|---|---|
-| Barents hav / Kolafjorden | `arktis`, `ovning`, fjorden | baser, övningsområden, isen |
-| Norska havet | `krig`, `konvoj` | konvojrutter, NATO-övningar, B-36 |
+| Barents hav / Kolafjorden | `arktis`, `ovning`, `duell`, fjorden | baser, övningsområden, isen |
+| Norska havet | `krig`, `konvoj`, `svansen` | konvojrutter, NATO-övningar, B-36, skuggare |
 | Firth of Clyde | `clyde` | Polarisbåten, Holy Loch, fyrarna |
-| Karibien / Sargassohavet | `kuba`, `jagad`, `sundet` | karantänlinjen, jagargrupper |
-| Danmarkssundet / GIUK | `sundet`, `svansen` | genomfarten, skuggare |
+| Karibien / Sargassohavet | `kuba`, `jagad`, `sundet` (Guantánamo) | karantänlinjen, jagargrupper |
+| Danmarkssundet / GIUK | inget scenario än | genomfarten (senare, `PLAN_VARLDEN_D3.md` beslut 13) |
+
+Vilka scenarier som går upp i världen och vilka som blir kvar som uppdrag: `PLAN_VARLDEN_D3.md` beslut 10.
 
 - **Varför delade världar:** akustiken är lokal (båtar 500 nm isär hör aldrig varandra), varje område
   kan stå still för sig, och ett område är precis det `World` redan är. Ett område har sin egen klocka
