@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M1.1: webbklienten som projekt
+
+Första steget i M1 (`docs/PLAN_VARLDEN_D3.md`): en tunn klient i TypeScript som ska ersätta Textual-gränssnittet
+över nätet. Inget syns för spelaren än.
+
+- **Projektet:** `web/client/` med TypeScript 7, esbuild och vitest (`npm run build`, `npm run check`). Bygget
+  (`bygg.mjs`) ger `app.js`, sidan, stilen och typsnitten från `web/fonts/`, som Textual-versionen använder.
+- **Stilen** (`src/stil.css`) har grafiken C:s färger (beslut 9). Rött ljus är klassen `body.rott`.
+- **Pages** bygger klienten till `flerspel/` bredvid Textual-versionen (`pages.yml`). **CI** kör klientens
+  typkontroll och tester i ett eget jobb (`tester.yml`, `klient`).
+- **`tests/valj.py`:** ändringar i `web/client/` kör `npm run check` (och `npm ci` först om det behövs) i stället
+  för Textuals långsamma gränssnittstester.
+
 ## 2026-12-17 – M0.4: det som ligger under en vy skrivs inte om
 
 Steg 0 ur `docs/GRAFIK_WEBB.md`. Vyerna blir jämnare i webbläsaren, och datorn arbetar mindre.

@@ -1,0 +1,19 @@
+{
+  "name": "k114-klient",
+  "private": true,
+  "version": "0.1.0",
+  "description": "K-114 i webbläsaren: en tunn klient mot servern (docs/PLAN_VARLDEN_D3.md, M1)",
+  "type": "module",
+  "scripts": {
+    "build": "node bygg.mjs",
+    "watch": "node bygg.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "tsc --noEmit && vitest run"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,34 @@
+/* Grafiken C, instrumenten (docs/PLAN_VARLDEN_D3.md beslut 9): panelen grågrön, papper, fosfor, ritning.
+   Rött ljus (natt, stridslarm) sätter body.rott. */
+@font-face { font-family: "K114 Mono"; src: url("fonts/k114-mono.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "K114 Mono"; src: url("fonts/k114-mono-bold.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "K114 Mono"; src: url("fonts/k114-mono-oblique.woff2") format("woff2"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "K114 Mono"; src: url("fonts/k114-mono-boldoblique.woff2") format("woff2"); font-weight: 700; font-style: italic; }
+
+:root {
+  --panel: #5c6b63;      /* båtens grågröna */
+  --falt: #2b302d;       /* mörka fält */
+  --papper: #f3f0e4;     /* loggen, korten */
+  --papper-gra: #e6e2d4;
+  --blyerts: #2b2b2b;
+  --blek: #8a8478;
+  --ljus: #e8e4d4;       /* text på mörkt */
+  --dim: #a9b3ad;
+  --hot: #c0392b;        /* det enda som får lysa */
+  --order: #f0c674;      /* det beordrade */
+  --fosfor: #62f0a0;
+  --skarm: #061409;
+  --ritning: #1f3b57;
+  --mono: "K114 Mono", "DejaVu Sans Mono", Menlo, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+body.rott {
+  --panel: #0b0605; --falt: #1a0b09; --papper: #1a0b09; --papper-gra: #140807; --blyerts: #ff8a7a;
+  --blek: #8a4a42; --ljus: #ff5a4c; --dim: #b8574c; --hot: #ff5a4c; --order: #ff8a7a;
+  --fosfor: #ff5a4c; --skarm: #140807; --ritning: #ff5a4c;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--panel); color: var(--ljus); font: 15px/1.4 var(--mono); transition: background .6s, color .6s; }
+#app { height: 100%; }
+.laddar { padding: 2rem; color: var(--dim); }

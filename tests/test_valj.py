@@ -31,3 +31,9 @@ def test_game_changes_ask_the_fingerprint_and_the_net_its_own_tests():
 
 def test_dependencies_or_test_settings_run_everything():
     assert names(["uv.lock", "ui/app.py"]) == ["alla tester (beroenden eller testernas inställning ändrade)"]
+
+
+def test_the_web_client_runs_its_own_tests_not_the_textual_ones():
+    got = dict(plan(["web/client/src/main.ts"]))
+    assert got["webbklientens tester"] == "klient"
+    assert "gränssnittets långsamma tester" not in got

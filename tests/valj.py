@@ -9,7 +9,8 @@
 | bara dokumentation (`*.md`, `docs/`) och arbetsflöden (`.github/`) | inget (CI testar före publiceringen) |
 | allt annat | de snabba testerna |
 | `pyproject.toml`, `uv.lock`, `tests/conftest.py` | alla, `--slow` |
-| `ui/`, `web/`, `main.py`, `fonster.py` | de långsamma gränssnittstesterna (`-m "slow and ui"`) |
+| `ui/`, `web/` (utom `web/client/`), `main.py`, `fonster.py` | de långsamma gränssnittstesterna (`-m "slow and ui"`) |
+| `web/client/` (webbklienten, TypeScript) | klientens typkontroll och vitest (`npm run check`; `npm ci` först om det behövs) |
 | `sim/` | fingeravtrycket mot utgångsläget; skiljer det sig: de långsamma spelen (`-m "slow and not ui"`) |
 | nätet (`sim/net.py`, `remote.py`, `protocol.py`, `wire.py`, `sea.py`, `server/`) | rummets, nätets och serverns tester, `--slow` |
 | `tests/test_*.py` | de ändrade testfilerna, `--slow` |
@@ -37,6 +38,7 @@ NET_TESTS = ["tests/test_net.py", "tests/test_protocol.py", "tests/test_room.py"
              "tests/test_server.py"]
 EVERYTHING = {"pyproject.toml", "uv.lock", "tests/conftest.py"}
 UI = ("ui/", "web/", "main.py", "fonster.py")
+CLIENT = "web/client/"
 PYTEST = ["uv", "run", "pytest", "-q"]
 
 
@@ -61,15 +63,17 @@ def doc_only(path: str) -> bool:
 
 
 def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
-    """Stegen: (vad, kommando) eller (vad, "fingeravtryck")."""
+    """Stegen: (vad, kommando), (vad, "fingeravtryck") eller (vad, "klient")."""
     code = [f for f in files if not doc_only(f)]
     if not code:
         return []
     if any(f in EVERYTHING for f in code):
         return [("alla tester (beroenden eller testernas inställning ändrade)", [*PYTEST, "--slow"])]
     steps: list[tuple[str, list[str] | str]] = [("de snabba testerna", PYTEST)]
-    if any(f.startswith(UI) for f in code):
+    if any(f.startswith(UI) and not f.startswith(CLIENT) for f in code):
         steps.append(("gränssnittets långsamma tester", [*PYTEST, "--slow", "-m", "slow and ui"]))
+    if any(f.startswith(CLIENT) for f in code):
+        steps.append(("webbklientens tester", "klient"))
     if any(f.startswith("sim/") for f in code):
         steps.append(("fingeravtrycket (samma frö, samma spel?)", "fingeravtryck"))
     if any(f in NET or f.startswith("server/") for f in code):
@@ -133,6 +137,15 @@ def main() -> int:
                 continue
             print("  spelet har ändrats: de långsamma spelen körs (sedan kalibrering/kontroll.py om det var meningen)")
             cmd = [*PYTEST, "--slow", "-m", "slow and not ui"]
+        elif cmd == "klient":
+            client = ROOT / CLIENT
+            if not (client / "node_modules").exists():
+                subprocess.run(["npm", "ci"], cwd=client, check=True)
+            cmd = ["npm", "run", "check"]
+            if subprocess.run(cmd, cwd=client).returncode != 0:
+                print(f"\nStoppade: {what} gick inte igenom.")
+                return 1
+            continue
         if subprocess.run(cmd, cwd=ROOT).returncode != 0:
             print(f"\nStoppade: {what} gick inte igenom.")
             return 1

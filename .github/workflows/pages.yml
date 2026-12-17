@@ -37,6 +37,16 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Packa webbversionen
         run: python3 web/bygg.py _site
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/client/package-lock.json
+      - name: Bygg webbklienten till flerspel/
+        working-directory: web/client
+        run: |
+          npm ci
+          node bygg.mjs ../../_site/flerspel
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
