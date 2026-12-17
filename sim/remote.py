@@ -237,7 +237,7 @@ class RemoteGame:
 
 # ---------------------------------------------------------------------- push (servern äger klockan)
 VIEWS = ("status", "chart", "profile", "sonar", "systems", "overview", "pictures", "heard")
-PROTOCOL = 2                    # höjs när servern och sidan inte längre förstår varandra
+PROTOCOL = 3                    # höjs när servern och sidan inte längre förstår varandra
 
 
 class ChartItems:
@@ -292,10 +292,12 @@ class SonarItems:
     """Serversidan, en per anslutning: sonarvyn som det som ändrats sedan förra sändningen.
 
     Det som har punkter (bäringsspår, torpeder, plottets lösning, vår kurs) är en serie per kontakt: klienten
-    får hur många punkter i början som fallit bort och de nya i slutet, och resten av fälten bara när de ändrats.
-    Ändras punkterna på annat sätt (plottets lösning räknas om) skickas serien hel. Allt annat (transienterna,
+    får hur många punkter i början som fallit bort, hur många i slutet som kapats och de nya i slutet, och resten
+    av fälten bara när de ändrats. Kapningen är punkten för just nu (vår kurs, plottets lösning), som byts varje
+    sekund. Ändras punkterna i början (plottets lösning räknas om) skickas serien hel. Allt annat (transienterna,
     girarna, raderna) får ett nummer första gången, som sjökortets delar, och numren går som sträckor.
-    `items` i paketet: [första, antal] för numrerade delar, [serie, bort, nya, fälten eller None] för en serie."""
+    `items` i paketet: [första, antal] för numrerade delar, [serie, bort, kapa, nya, fälten eller None] för en
+    serie."""
     LIMIT = 50_000
 
     def __init__(self) -> None:
@@ -325,23 +327,30 @@ class SonarItems:
             k = self.keys.setdefault(key, len(self.keys))
             head = dataclasses.replace(item, points=())
             old_head, sent = self.series.get(key, (None, ()))
-            drop, add = _tail(sent, points)
+            drop, cut, add = _tail(sent, points)
             self.series[key] = (head, points)
-            out.append([k, drop, add, head if head != old_head else None])
+            out.append([k, drop, cut, add, head if head != old_head else None])
         for key in [k for k in self.series if k not in seen]:
             del self.series[key]
         return {"view": dataclasses.replace(view, items=[]), "items": out, "new": new, "reset": reset}
 
 
-def _tail(sent: tuple, points: tuple) -> tuple[int, tuple]:
-    """Hur många punkter i början av `sent` som fallit bort och vad som kommit till i slutet; går det inte
-    (punkterna ändrades): alla bort, alla nya."""
+def _tail(sent: tuple, points: tuple) -> tuple[int, int, tuple]:
+    """Hur många punkter i början av `sent` som fallit bort, hur många i slutet som kapats (punkten för just nu,
+    som byts) och vad som kommit till i slutet; har inget i början stått kvar: alla bort, alla nya."""
     if sent and points:
         d = bisect.bisect_left([p[0] for p in sent], points[0][0])
         kept = len(sent) - d
-        if points[:kept] == sent[d:]:
-            return d, points[kept:]
-    return len(sent), points
+        for cut in (0, 1):                      # det vanliga: bara nya, eller punkten för just nu bytt
+            n = kept - cut
+            if n > 0 and points[:n] == sent[d:d + n]:
+                return d, cut, points[n:]
+        n, top = 0, min(kept, len(points))
+        while n < top and points[n] == sent[d + n]:
+            n += 1
+        if n:
+            return d, kept - n, points[n:]
+    return len(sent), 0, points
 
 
 class SonarTable:
@@ -362,10 +371,10 @@ class SonarTable:
                 first, n = entry
                 items.extend(self.items[i] for i in range(first, first + n))
                 continue
-            k, drop, add, head = entry
+            k, drop, cut, add, head = entry
             old_head, points = self.series.get(k, (None, ()))
             head = head if head is not None else old_head
-            points = tuple(points[drop:]) + tuple(add)
+            points = tuple(points[drop:len(points) - cut]) + tuple(add)
             live[k] = (head, points)
             items.append(dataclasses.replace(head, points=points))
         self.series = live

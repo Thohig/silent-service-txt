@@ -3,6 +3,14 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Sonarens sändning: punkten för just nu kapas
+
+- Kurslinjen (navigatören) och plottets lösningar slutar med en punkt för just nu som byts varje sekund. Den fick
+  `SonarItems` att skicka om hela serien vid varje sändning, ungefär 7 av 10 kB. Nu har en serie också hur många
+  punkter i slutet som kapats: `[serie, bort, kapa, nya, huvud]` (`sim/remote.py _tail`, `SonarTable` och klientens
+  `tabeller.ts`). Konvoj-kort efter 30 min: tillägget 15 kB ⇒ 1–6 kB (det som är kvar är lösningar som räknats om).
+  Protokollet är höjt till 3 (`PROTOCOL`, klientens `PROTOKOLL`); fixturerna är gjorda om.
+
 ## 2026-12-17 – M4.3: sjökortets teckenförklaring, och Tab i webbläsaren
 
 - Under kortet står teckenförklaringen med terminalens 29 poster, varje tecken i sin stils färg. Den exporteras ur

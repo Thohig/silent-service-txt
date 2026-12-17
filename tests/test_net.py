@@ -125,6 +125,24 @@ def test_sonar_goes_as_additions_and_comes_back_the_same():
     assert sizes[1] < sizes[0] / 3                  # bara den nya punkten, lösningen och inga transienter
 
 
+def test_the_point_for_now_is_cut_not_the_whole_series_sent_again():
+    """Kurslinjen och plottets lösning slutar med en punkt för just nu som byts varje sekund: bara den kapas."""
+    items, table = SonarItems(), SonarTable()
+    pts = tuple((t, 90.0 + t / 10, 12.0) for t in range(0, 600, 10))
+    a = _sonar(600, [], solution=pts + ((600, 150.0),))
+    b = _sonar(601, [], solution=pts + ((601, 150.1),))
+    c = _sonar(611, [], solution=pts[1:] + ((610, 151.0), (611, 151.1)))
+    first = wire.dumps(items.pack(a))
+    assert table.unpack(wire.loads(first)) == a
+    for v in (b, c):
+        packed = items.pack(v)
+        [entry] = packed["items"]
+        assert entry[2] == 1 and len(entry[3]) <= 2           # kapa en, några nya
+        raw = wire.dumps(packed)
+        assert len(raw) < len(first) / 5
+        assert table.unpack(wire.loads(raw)) == v
+
+
 def test_the_sonar_of_a_game_comes_back_the_same_every_second():
     g = Game(build_scenario("kuba-kort", random.Random(2)), seed=2, warm_up=False)
     items, table = SonarItems(), SonarTable()
@@ -145,7 +163,8 @@ def test_a_convoy_sonar_after_half_an_hour_is_small_to_send():
         g.tick()
         raw = wire.dumps(items.pack(g.sonar()))
         assert table.unpack(wire.loads(raw)) == g.sonar()
-        assert len(raw) < len(first) / 10, len(raw)   # hel ~268 kB, tillägg 15 kB (högst 19): mest plottets lösningar
+        assert len(raw) < len(first) / 30, len(raw)   # hel ~268 kB, tillägg 1–6 kB: lösningar som räknats om
+        # (förut ~15 kB: punkten för just nu i kurslinjen skickade om hela serien varje gång)
 
 
 class _Loop:
