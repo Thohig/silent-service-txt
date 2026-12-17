@@ -39,6 +39,9 @@ export class Spelskarm {
    *  senare (centralen vid första öppningen) får dem, så att snabbtelefonen lyser också då. */
   private senaste = new Map<string, { r: Report; t: number; nar: number }>();
   private slut = false;
+  /** Översiktens lager medan en vy står över den (ui/app.py push_screen tar inte bort GameScreens LogDrawer):
+   *  filtret, eller null om det var uppe. */
+  private oversiktsLager: { telegram: boolean } | null = null;
 
   constructor(private anslutning: Pick<Anslutning, "order">, private tal: Tal, private kropp: Kropp,
               private lager: Lager | null = null,
@@ -66,7 +69,10 @@ export class Spelskarm {
   /** Öppna en vy ur registret, eller översikten (null). */
   oppna(namn: string | null): void {
     this.stangFjarr();
-    this.loggbok.stang();                        // lagret hör till vyn som var öppen (ui/logdrawer.py)
+    // lagret hör till skärmen (ui/logdrawer.py): översiktens ligger kvar under vyerna och är nere igen när
+    // kaptenen kommer tillbaka; en vys lager stängs med vyn
+    if (this.vy === null) this.oversiktsLager = this.loggbok.nere ? { telegram: this.loggbok.baraTelegram } : null;
+    this.loggbok.stang();
     const fabrik = namn ? VYER.get(namn) : undefined;
     let vy: Vy | null = null;
     if (namn && fabrik) {
@@ -85,7 +91,9 @@ export class Spelskarm {
     this.el.dataset["vy"] = vy ? vy.namn : "översikt";
     if (vy && this.spel) vy.visa(this.spel);
     if (!vy && this.spel) this.visaOversikt(this.spel);
-    this.logg.tillSlutet();
+    if (!vy && this.oversiktsLager) this.loggbok.oppna(this.oversiktsLager.telegram);
+    else this.logg.tillSlutet();
+    if (!vy) this.oversiktsLager = null;
   }
 
   /** Tab: nästa vy i registrets ordning, efter den sista översikten. */
@@ -254,6 +262,7 @@ export class Spelskarm {
     if (this.slut) return;
     this.slut = true;
     const h = this.spel?.hello;
+    this.stangFjarr();                           // ordern är en remsa före донесение, och tidtagaren står
     if (this.vy) this.oppna(null);
     this.logg.skriv(slutrapport(h?.room ?? "", h?.secret_order ?? "", e.summary));
     this.loggbok.oppna(false, true);

@@ -80,7 +80,7 @@
   --ut-kolvatten: #e4eef0; --ut-osett: #101614; --ut-etikett: #1f2a24; --ut-vald: #f0c674;
   --ut-remsfalt: #1c2420; --ut-remsa: #6f9ab4; --ut-remsa-osett: #3a4842; --ut-remstext: #a9b3ad; --ut-remsmarke: #e8eccf;
   /* loggboken: remsorna från fjärrskrivaren (rött fält, maskinskriven text) och stämplarna */
-  --remsa-falt: #5a1410; --remsa-rubrik: #f0e2bc; --remsa-falt-telegram: #b8281c; --remsa-rubrik-telegram: #fff4dc;
+  --remsa-falt: #5a1410; --remsa-rubrik: #f0e2bc; --remsa-under: #b09a78; --remsa-falt-telegram: #b8281c; --remsa-rubrik-telegram: #fff4dc;
   --remsa-text: #2e1f14; --stampel-tjanst: #6a6458; --stampel-hemligt: #a02418; --stampel-strangt: #d83a24;
   --stampel-sarskild: #fff4dc; --stampel-sarskild-falt: #b8281c;
   --mono: "K114 Mono", "DejaVu Sans Mono", Menlo, monospace;
@@ -152,7 +152,7 @@ body[data-farger=morka] {
   --ut-tub: #070a09; --ut-kant: #1c2420; --ut-sikte: #141c18; --ut-dack: #353b37; --ut-racke: #1c201e;
   --ut-kolvatten: #c4ced0; --ut-osett: #070a09; --ut-etikett: #e8e4d4; --ut-vald: #f0c674;
   --ut-remsfalt: #121614; --ut-remsa: #577c94; --ut-remsa-osett: #2c3632; --ut-remstext: #8f9a94; --ut-remsmarke: #dfe3c6;
-  --remsa-falt: #4a120e; --remsa-rubrik: #d8c8a0; --remsa-falt-telegram: #a82418; --remsa-rubrik-telegram: #f4e6c4;
+  --remsa-falt: #4a120e; --remsa-rubrik: #d8c8a0; --remsa-under: #8a7a5c; --remsa-falt-telegram: #a82418; --remsa-rubrik-telegram: #f4e6c4;
   --remsa-text: #d8c8a0; --stampel-tjanst: #8a7a5c; --stampel-hemligt: #d0503f; --stampel-strangt: #f06a50;
   --stampel-sarskild: #f4e6c4; --stampel-sarskild-falt: #a82418;
 }
@@ -209,7 +209,7 @@ body.rott {
   --ut-tub: #050202; --ut-kant: #2a100d; --ut-sikte: #ff5a4c; --ut-dack: #2a0f0c; --ut-racke: #5a2a24;
   --ut-kolvatten: #b8574c; --ut-osett: #050202; --ut-etikett: #ff8a7a; --ut-vald: #ffc8b8;
   --ut-remsfalt: #140807; --ut-remsa: #8a4a42; --ut-remsa-osett: #3a1410; --ut-remstext: #b8574c; --ut-remsmarke: #ffb0a0;
-  --remsa-falt: #3a1410; --remsa-rubrik: #ff8a7a; --remsa-falt-telegram: #5a1a14; --remsa-rubrik-telegram: #ffc8b8;
+  --remsa-falt: #3a1410; --remsa-rubrik: #ff8a7a; --remsa-under: #b8574c; --remsa-falt-telegram: #5a1a14; --remsa-rubrik-telegram: #ffc8b8;
   --remsa-text: #ffb0a0; --stampel-tjanst: #8a4a42; --stampel-hemligt: #ff5a4c; --stampel-strangt: #ff3020;
   --stampel-sarskild: #ffc8b8; --stampel-sarskild-falt: #5a1a14;
 }
@@ -358,7 +358,7 @@ input.order:focus { border-color: var(--order); }
 .telegramremsa { max-width: calc(var(--remsa-bredd) * 1ch); margin: 3px 0 6px; }
 .remsfalt { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2ch; padding: 0 1ch;
   background: var(--remsa-falt); color: var(--remsa-rubrik); font-weight: 700; }
-.telegramremsa.telegram .remsfalt { background: var(--remsa-falt-telegram); color: var(--remsa-rubrik-telegram); }
+.telegramremsa.telegram .remsfalt, .donesenie .remsfalt { background: var(--remsa-falt-telegram); color: var(--remsa-rubrik-telegram); }
 .remsfalt .ru { color: inherit; border: 0; }
 .remstext { white-space: pre-wrap; padding: 2px 0 2px 3ch; color: var(--remsa-text); font-weight: 700; }
 .telegramremsa.broadcast .remstext { font-style: italic; font-weight: 400; }
@@ -373,7 +373,7 @@ input.order:focus { border-color: var(--order); }
   border-radius: var(--radie); padding: 14px 18px; }
 .fjarrskrivare .papper { max-width: 64ch; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 .orderhuvud { display: flex; flex-direction: column; gap: 8px; }
-.orderhuvud .remsfalt + .remsfalt.under { margin-top: -8px; font-weight: 400; }
+.orderhuvud .remsfalt + .remsfalt.under { margin-top: -8px; font-weight: 400; color: var(--remsa-under); }
 .stampelrad { display: flex; gap: 2ch; align-items: baseline; }
 .stampelrad .sv, .fran .sv, .signatur .sv, .donesenie .sv { color: var(--blek); font-style: italic; }
 .fran .etikett, .signatur .etikett, .komu .etikett { color: var(--blek); }

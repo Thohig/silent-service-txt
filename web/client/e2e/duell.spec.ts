@@ -166,10 +166,30 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await rad.press("Tab");
   await expect(a.locator(".oversikt")).toBeVisible();
   await expect(a.locator(".utsikt")).toHaveCount(0);
-  // och på översikten: PageUp ned, PageDown förbi slutet upp
+  // och på översikten, i en logg som är längre än lagret: PageUp ned och en sida bakåt, PageDown framåt till
+  // slutet och sedan förbi det upp
+  for (let i = 0; i < 25; i++) await order(a, "tal viktigt");
   await rad.press("PageUp");
   await expect(a.locator(".spel.loggbok-nere")).toHaveCount(1);
+  const remsa = a.locator(".logg.nere .remsa");
+  const top = () => remsa.evaluate((e) => e.scrollTop);
+  await expect.poll(() => remsa.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeGreaterThan(100);
+  const slutet = await top();
+  await rad.press("PageUp");
+  await expect.poll(top).toBeLessThan(slutet - 50);
   await rad.press("PageDown");
+  await expect.poll(top).toBeGreaterThanOrEqual(slutet - 2);
+  await expect(a.locator(".spel.loggbok-nere")).toHaveCount(1);
+  await rad.press("PageDown");
+  await expect(a.locator(".spel.loggbok-nere")).toHaveCount(0);
+  // översiktens lager ligger kvar under en vy (ui/logdrawer.py): nere igen när kaptenen kommer tillbaka
+  await rad.press("PageUp");
+  await rad.press("Tab");
+  await expect(a.locator(".spel.loggbok-nere")).toHaveCount(0);
+  await rad.press("Escape");
+  await expect(a.locator(".oversikt")).toBeVisible();
+  await expect(a.locator(".spel.loggbok-nere")).toHaveCount(1);
+  await rad.press("Escape");
   await expect(a.locator(".spel.loggbok-nere")).toHaveCount(0);
 
   // klientens egna ord går aldrig till servern; den första ordern stänger fjärrskrivaren

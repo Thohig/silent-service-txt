@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.14: granskningens rättelser
+
+- Slutade spelet medan fjärrskrivaren stod uppe (utan vy öppen) låg den kvar under loggboken och tidtagaren gick;
+  först en andra Enter eller Esc stängde den, och då kom orderns remsa efter донесение och slutrapporten. Nu stänger
+  `Spelskarm.slutet` alltid fjärrskrivaren först.
+- Översiktens lager ligger kvar under en vy som i terminalen (`ui/logdrawer.py`, `on_unmount`): PageUp på översikten,
+  Tab till en vy och Esc tillbaka ger loggboken nere igen, med samma filter (`Spelskarm.oversiktsLager`).
+- донесение står i stabens ljusröda fält som `report_header` i `ui/telegram.py`, och chiffertelegrammets svenska rad
+  under ШИФРОГРАММА är dämpad (nytt namn `--remsa-under` i alla tre färgblocken).
+- Bläddringstestet gick bara igenom för att happy-dom tillåter ett negativt `scrollTop`; nu har loggen mått och ett
+  klämt `scrollTop`, och ett fall prövar en logg som ryms i lagret. Playwright bläddrar bakåt och framåt i en logg som
+  är längre än lagret och prövar översiktens lager under en vy. Ett test per fel i `test/loggbok.test.ts`.
+
 ## 2026-12-17 – M4.14: loggboken som lager, telegrammen och fjärrskrivaren
 
 - Flerspelsklientens loggbok är ett lager som i terminalen (`web/client/src/vyer/loggbok.ts`, som `ui/logdrawer.py`):
