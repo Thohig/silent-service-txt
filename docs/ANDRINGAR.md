@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.8–4.9: granskningens rättelser
+
+- Snabbtelefonen missade rapporter som kom innan centralen öppnats första gången: vyerna skapas först när de öppnas,
+  och `Spelskarm.rapport` gav bara rapporten till de vyer som fanns. Nu håller skärmen rollernas senaste rapport med
+  klockan när den kom (som `app._spoke` i `ui/app.py`) och ger dem till en vy när den skapas (`Vy.rapport(r, t, nar)`);
+  en Tab inom 3 s efter en rapport visar stationen tänd resten av tiden, som i terminalen.
+- I rött ljus hade den gula zonen (provdjupet till krossdjupet, lutningen, länsen) samma färg som ringen och skalans
+  tal och smälte ihop med ringen. `--c-zon-gul` har nu ett eget orangerött värde där.
+- Ett test per fel (`test/vyer.test.ts`: en rapport före första öppningen; `test/tema.test.ts`: zonerna skiljer sig
+  från ringen, strecken, talen och varandra i alla tre uppsättningarna), som fallerar på den förra koden.
+
 ## 2026-12-17 – M4.8–4.9: centralen i klienten
 
 - Flerspelsklientens vy Centralen (`central`, `centralen`, `centralposten`; först i Tab-ordningen, som i terminalen) är

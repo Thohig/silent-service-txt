@@ -29,10 +29,14 @@ export class Spelskarm {
   /** Den öppna vyn, eller null: översikten. Vyerna behåller sitt läge (zoom, mitt) när de stängs. */
   vy: Vy | null = null;
   private vyer = new Map<string, Vy>();
+  /** Rollens senaste rapport (speltiden t, klockan nar), som ui/app.py _spoke: en vy som skapas först
+   *  senare (centralen vid första öppningen) får dem, så att snabbtelefonen lyser också då. */
+  private senaste = new Map<string, { r: Report; t: number; nar: number }>();
   private slut: HTMLElement | null = null;
 
   constructor(private anslutning: Pick<Anslutning, "order">, private tal: Tal, private kropp: Kropp,
-              private lager: Lager | null = null) {
+              private lager: Lager | null = null,
+              private klockan: () => number = () => performance.now() / 1000) {
     this.orderrad = new Orderrad((t) => this.order(t));
     this.orderrad.bladdra = (r) => this.logg.bladdra(r);
     this.orderrad.nasta = () => this.nasta();
@@ -55,7 +59,12 @@ export class Spelskarm {
     const fabrik = namn ? VYER.get(namn) : undefined;
     let vy: Vy | null = null;
     if (namn && fabrik) {
-      vy = this.vyer.get(namn) ?? fabrik();
+      vy = this.vyer.get(namn) ?? null;
+      if (!vy) {
+        const ny = fabrik();
+        for (const { r, t, nar } of this.senaste.values()) ny.rapport?.(r, t, nar);
+        vy = ny;
+      }
       this.vyer.set(namn, vy);
     }
     this.vy = vy;
@@ -121,7 +130,9 @@ export class Spelskarm {
   private rapport(r: Report, t: number): void {
     this.logg.rapport(klocka((this.spel?.hello?.start_clock ?? 0) + t), r);
     this.tal.rapport(r, this.spel?.vyer.status);
-    for (const v of this.vyer.values()) v.rapport?.(r, t);
+    const nar = this.klockan();
+    if (r.role) this.senaste.set(r.role, { r, t, nar });
+    for (const v of this.vyer.values()) v.rapport?.(r, t, nar);
   }
 
   private visaPlatser(spel: Spel): void {

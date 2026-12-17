@@ -226,7 +226,7 @@ snabbaste sättet att få veta om världen är roligare än scenarierna.
 | 4.1–4.3 | Sjökortet: linjer, kurvor, djupkurvor, ellipserna för osäkerheten, fria etiketter, zoom och mitt med vyns tangenter, plottets blyerts (byggt 2026-12-17: vyramen, ritningen i SVG, teckenförklaringen) |
 | 4.4–4.5 | Sonaren: bäring och tid i full upplösning, plottets lösning ovanpå, ljusstyrkan efter styrka (byggt 2026-12-17: canvas med ritlista, SVG för text, kontaktraderna, teckenförklaringen; sändningen kapar punkten för just nu) |
 | 4.6–4.7 | Ubåten: profilen och systemtavlan (byggt 2026-12-17: profilen och genomskärningen i SVG, tavlan i HTML med terminalens fällning; profilen som tillägg över nätet) |
-| 4.8–4.9 | Centralen och instrumenten (byggt 2026-12-17: mätarna i SVG med visarnas tröghet, julgranen och snabbtelefonen, periskopet och luckan, raderna i ett litet fönster) |
+| 4.8–4.9 | Centralen och instrumenten (byggt 2026-12-17: mätarna i SVG med visarnas tröghet, julgranen och snabbtelefonen, periskopet och luckan, raderna i ett litet fönster; granskningens rättelser samma dag) |
 | 4.10–4.13 | Utsikten: bryggan och periskopet, siluetterna som ytor, ljuset, sjögången och sikten. Bilden ska visa utkikens osäkerhet (dis, oskärpa) och inte mer än utkiken vet |
 | 4.14 | Loggboken som lager, telegrammen och fjärrskrivaren |
 

@@ -17,8 +17,9 @@ export interface Vy {
   tangent(key: string): boolean;
   /** Varje sändning medan vyn är öppen, och när den öppnas. */
   visa(spel: Spel): void;
-  /** Varje rapport som levereras, också medan vyn är stängd (centralens snabbtelefon). t: speltiden. */
-  rapport?(r: Report, t: number): void;
+  /** Varje rapport som levereras, också medan vyn är stängd (centralens snabbtelefon). t: speltiden, nar:
+   *  klockan (sekunder, performance.now) när den levererades. En vy som skapas får rollernas senaste rapporter. */
+  rapport?(r: Report, t: number, nar?: number): void;
 }
 
 /** Klientens vyer. Varje namn finns i ui/views.py (beslut 7, test/vyer.test.ts). */

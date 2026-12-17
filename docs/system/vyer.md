@@ -159,7 +159,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   bredvid lampan (öppen, blåser). `matarna()` är `build_dials` i TypeScript med stilarna som klasser, provad mätare för
   mätare mot Python i en riktig nattlig jakt ur kuba-kort (fixturen `central-kuba.json`); gränserna, stegen, julgranen,
   telefonen och skyltarna exporteras (`ord.json central`). Rapporterna når vyn genom kroken `Vy.rapport`, också när den
-  är stängd. Under 760 × 400 bildpunkter står avläsningarna som rader (`READOUT_WALLS`), aldrig mindre text. Inga
+  är stängd; skärmen håller rollernas senaste rapport (som `app._spoke`) och ger dem till vyn när den skapas, så att
+  telefonen lyser också när centralen öppnas första gången strax efter en rapport. Zonerna har en egen färg också i
+  rött ljus (terminalen behåller där sin gula). Under 760 × 400 bildpunkter står avläsningarna som rader (`READOUT_WALLS`), aldrig mindre text. Inga
   egna tangenter.
 - **Systemtavlan**: `Station.system_items()` ger element (`sim/systems.py`):
   `Gauge` (panel, etikett, text, tillstånd ok/info/av/varning/fara, ev. stapel), `Compartment`

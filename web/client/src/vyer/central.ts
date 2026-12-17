@@ -160,8 +160,8 @@ export class Central implements Vy {
     return false;
   }
 
-  rapport(r: Report): void {
-    if (r.role) this.talat.set(r.role, this.nu());
+  rapport(r: Report, _t?: number, nar?: number): void {
+    if (r.role) this.talat.set(r.role, nar ?? this.nu());
     if (this.s) this.lampor(this.nu());
   }
 

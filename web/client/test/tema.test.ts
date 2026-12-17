@@ -51,6 +51,15 @@ describe("färgernas värden", () => {
     }
   });
 
+  it("centralens zoner skiljer sig i alla tre från ringen, skalans streck och tal och från varandra", () => {
+    for (const [namn, b] of [["ljusa", ljusa], ["mörka", morka], ["rött", rott]] as const) {
+      const f = (n: string) => b.namn.get(n)!.toLowerCase();
+      const ovriga = ["--c-ring", "--c-streck", "--c-tal", "--c-urtavla"].map(f);
+      for (const zon of ["--c-zon-gul", "--c-zon-rod"]) expect(ovriga, `${namn} ${zon}`).not.toContain(f(zon));
+      expect(f("--c-zon-gul"), namn).not.toBe(f("--c-zon-rod"));
+    }
+  });
+
   it("regexen känner igen färger och inget annat", () => {
     for (const v of ["#fff", "rgba(0,0,0,.5)", "white", "color-mix(in srgb, red, blue)", "oklch(0.5 0.1 30)"]) expect(FARG.test(v), v).toBe(true);
     for (const v of ["var(--hot)", "white-space: nowrap", "inherit", "border-collapse"]) expect(FARG.test(v), v).toBe(false);

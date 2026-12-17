@@ -218,6 +218,23 @@ describe("vyerna i spelet", () => {
     expect([...c.talat.keys()]).toEqual(["navigator"]);
   });
 
+  it("en rapport innan centralen öppnats första gången tänder snabbtelefonen när den öppnas", () => {
+    const f = JSON.parse(readFileSync(join(process.cwd(), "test", "fixturer", "duell.json"), "utf8")) as { hello: string; pushes: string[] };
+    let klocka = 100;
+    const skarm = new Spelskarm({ order: () => true }, new Tal(tyst), document.body, null, () => klocka);
+    const spel = new Spel();
+    spel.ta(f.hello);
+    skarm.hello(spel);
+    const handelser = f.pushes.flatMap((p) => spel.ta(p));
+    const r = handelser.find((h) => h._typ === "ReportDelivered" && h.report.role === "navigator")!;
+    skarm.sandning(spel, [r]);
+    klocka = 101;
+    skarm.sandning(spel, []);
+    skarm.order("central");
+    const c = skarm.vy as Central;
+    expect(c.talat.get("navigator")).toBe(100);   // när rapporten kom, inte när vyn öppnades
+  });
+
   it("ett klick i kortet ger orderraden fokus tillbaka, men inte när kaptenen markerat text", () => {
     const { skarm } = spela("duell");
     document.body.append(skarm.el);
