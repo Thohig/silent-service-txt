@@ -126,7 +126,8 @@ Ersätter serverns steg 3–5. Efter M1 kan två spelare möta varandra i övnin
 | 1.11 | *(byggt)* Länken från huvudmenyn i Textual-versionen till `flerspel/`, och README | `ui/menu.py`, `README.md` |
 
 **Kontrollpunkt A:** flerspelet fungerar på riktigt, och vi vet hur servern och klienten beter sig: last, data,
-väntetid. Här går det att stanna med en färdig flerspelsdel, eller gå vidare.
+väntetid. Här går det att stanna med en färdig flerspelsdel, eller gå vidare. *(Passerad 2026-12-17: två kaptener på den riktiga sidan
+fungerade; mätningen på servern i `docs/SERVER.md` § 6.)*
 
 ### M2, spara världen (4–6 steg, parallellt med M1) *(byggt 2026-12-17)*
 
