@@ -24,10 +24,13 @@ M0 grunden ─▶ M1 tunn klient + servern ute ─▶ (A) ─┐
                                                     ├─▶ M3 ett område som värld (lokalt) ─▶ (B) ─▶ M4 vyerna i klienten
 M2 spara världen (sim/, parallellt med M1) ─────────┘                                            │
                                                                                                   ▼
+                                                                        M3b en levande värld (lokalt)
+                                                                                                  │
+                                                                                                  ▼
              M8 bytet ◀── M7 fler områden, hamnen, epoken ◀── M6 ljudet + ensamspelet ◀── M5 världen på servern
 ```
 
-Sammanlagt **~55–65 steg**. Varje steg committas och provas med `tests/valj.py`, och `--slow` körs vid varje
+Sammanlagt **~65–75 steg**. Varje steg committas och provas med `tests/valj.py`, och `--slow` körs vid varje
 milstolpe. Siffrorna är uppskattningar och står som "steg".
 
 ## 2. Beslut som låses före M0
@@ -268,6 +271,26 @@ efter en kalender ur fröet, staben väljer per båt vid sambandstillfällena, o
 
 **Kontrollpunkt B:** är en världspatrull roligare än scenarierna? Om inte stannar världen här, och klienten
 (M1, sedan M4 och M6) gäller ändå scenarierna och flerspelet. Inget i M0–M3 blir bortkastat.
+*(Avgjord 2026-12-17: världen ska vidare, och scenarierna finns kvar bredvid den i klienten. Det som talade emot,
+långa tomma stunder och uppgifter utom räckhåll, blir M3b före M5.)*
+
+### M3b, en levande värld, lokalt (7–8 steg)
+
+Världen ska ha något värt kaptenens uppmärksamhet ofta, utan att något läggs ut för just den båten och utan slumpade
+kriser: livet kommer ur havet, staben och fienden, efter kalendern och området. Allt i `sim/` och i Textual-verkstaden,
+där botarna mäter det, så att M5 tar en värld som redan är levande till servern. Fingeravtrycket för de gamla
+scenarierna ska stå; det som ändras, ändras i världspatrullen.
+
+| steg | vad |
+|---|---|
+| 3.7 | Gallringen: navigatörens djuplogg i profilvyn, serverns sjökortstabell och kunskapens bäringar växer inte längre med patrullen; lasten mäts igen med `varld_last.py`, och målet för antalet båtar per område och för servern sätts (pågår 2026-12-17) |
+| 3.8 | Staben ger bara det du hinner: uppgiften väljs ur det båten kan nå i sin fart före målet (förhåll, tid till skärning, nästa sambandstillfälle). Det som går förbi utom räckhåll blir en underrättelse i telegrammet ("konvoj 40 nm N, kurs 090, utom räckhåll för er") i stället för en missad uppgift |
+| 3.9 | Havet är aldrig tyst: fisket, handelslederna, trålarna och lotsbåtarna (finns i `sim/`) läggs ut efter kalendern och området, fiskelägen på bankerna och handel i lederna. Sonar har nästan alltid något att klassa, plottet något att räkna på och besättningen något att föreslå, och de riktiga målen gömmer sig bland dem |
+| 3.10 | Sambandstiderna som dygnets rytm: upp till antenndjup på fasta tider, telegrammen in och rapporten ut, med pejlnätets och flygets svar och beredskapen som stiger. Ett återkommande beslut med risk, och något att planera mot mellan tillfällena |
+| 3.11 | Fienden söker: efter en sändning eller en sänkning går en jaktgrupp till den pejlade platsen och söker utåt i en växande ring, så att det märks att någon letar, och ger upp efter beredskapens tid |
+| 3.12 | Andra ubåtar i området: B-36 (`foxtrot.py`) och en amerikansk jaktubåt på egen patrull, de svåraste och mest levande kontakterna; de andra spelarnas båtar kommer i M5.4 |
+| 3.13 | Krisens kalender i området: historiska händelser på fasta dagar (karantänlinjen dras, fartyg vänder, beredskapen höjs). Epoken i M7 bygger vidare på samma kalender |
+| 3.14 | Riktmärket: något värt kaptenens uppmärksamhet (en ny kontakt, ett telegram, ett förslag från besättningen) minst var 20:e minut i median, mätt med botarna i `varld.py` före och efter 3.8–3.13; siffrorna i `kalibrering/README.md` |
 
 ### M4, vyerna i klienten (10–14 steg)
 
@@ -290,7 +313,7 @@ färger, avstånd och storlekar (beslut 9) läggs först, före sjökortet.
 |---|---|
 | 5.1 | En process per aktivt område. Lobbyn startar området när en båt går in, och sparar och stänger det när den sista går (`VARLDEN.md` § 10) |
 | 5.2 | Spelaren och båten: en anonym nyckel i `localStorage`, ingen inloggning och inga personuppgifter |
-| 5.3 | Hytten som utloggning. Starpom har befälet i ~15 min, sedan går båten till vila och tas ur havet. Tillbaka med lägesrapporten |
+| 5.3 | Hytten, som utloggning och som svaret på dötiden. Kaptenen lägger sig och tiden går i 60× medan starpom har befälet; starpom väcker vid kontakt, telegram eller stigande beredskap. Loggar kaptenen ut har starpom befälet i ~15 min, sedan går båten till vila och tas ur havet. Tillbaka med lägesrapporten |
 | 5.4 | Två båtar i samma område. Takten är den lägsta önskan, med taket 10× |
 | 5.5 | Sparandet på servern: var 5:e minut speltid och vid utloggning. Säkerhetskopia, och epoken avslutas vid en driftsättning som inte går att migrera |
 | 5.6 | *Världen* i klientens meny, och mätningen av lasten med flera områden |
@@ -305,7 +328,7 @@ färger, avstånd och storlekar (beslut 9) läggs först, före sjökortet.
 | 6.4 | Workern: Pyodide, `sim/`, ett lokalt `Room` med en båt och klockan på `setTimeout`, utan Textual |
 | 6.5 | Scenarioväljaren, uppvärmningen och ordern som skrivs ut |
 | 6.6 | Handboken och inställningarna ur exporterad JSON |
-| 6.7–6.8 | Hytten, med väckningen, telefonen och sömnen i 60× lokalt |
+| 6.7–6.8 | Hytten i scenarierna lokalt, med väckningen, telefonen och sömnen i 60× (världens hytt kommer i 5.3) |
 
 ### M7, fler områden, hamnen och epoken (7–9 steg)
 
@@ -313,7 +336,7 @@ färger, avstånd och storlekar (beslut 9) läggs först, före sjökortet.
 byggs i de tre stegen i beslut 11 (flytta ut, fast kort, i världen); sedan Karibien (världspatrullen finns från M3) och Norska havet (svansen). Områdenas
 fasta kort (land, djupkurvor, fyrar) blir statiska filer som Pages serverar och webbläsaren cachar (flyttat hit
 från M0.2). Sedan hamnen
-som en rad i menyn, och överfarten mellan områden. Till sist epoken: krisens kalender, fred, kris och krig,
+som en rad i menyn, och överfarten mellan områden. Till sist epoken: krisens kalender (som börjar i området i 3.13), fred, kris och krig,
 kärnladdningen som slut och en ny epok vid driftsättning.
 
 ### M8, bytet (2 steg)
