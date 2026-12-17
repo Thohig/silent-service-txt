@@ -214,7 +214,7 @@ def test_two_captains_meet_with_a_code_and_the_sea_runs(server, stack):
     code = hello_a["code"]
     time.sleep(0.2)
     a.poll()
-    assert a.now == 0 and ["K-119", "ledig"] in a._state["seats"]     # väntar på den andra
+    assert ["K-119", "starpom"] in a._state["seats"]                  # havet går, starpom för K-119 tills den andra kommer
     b, hello_b = _open(stack, addr, {"op": "join", "code": code.lower()})
     assert (hello_a["name"], hello_b["name"]) == ("K-114", "K-119") and hello_a["token"] != hello_b["token"]
     a.command("kurs 090")

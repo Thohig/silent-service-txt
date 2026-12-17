@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Rummet går med en kapten
+
+- I flerspelet stod klockan stilla tills båda båtarna hade en kapten: med en flik togs ordern emot men inget hände
+  (ytläge såg ut att inte fungera). Nu går havet så snart den första kaptenen tagit sin båt. Starpom för den lediga
+  båten (`starpom har befälet`, som när en kapten varit borta 2 min) tills dess kapten kommer och tar befälet
+  (`jag har befälet`). Platsraden visar "K-119: starpom".
+- Takten är den lägsta bland de anslutna kaptenerna: starpoms båt håller inte tillbaka den som spelar ensam. Är ingen
+  kapten ansluten står havet; en kapten som nyss tappat anslutningen väntas in i 2 min som förut.
+- `sim/net.py` (`Room.manned`, `_starpom_on_free_boats`, `scale`); `tests/test_net.py`, `tests/test_server.py`,
+  `web/client/e2e/duell.spec.ts`.
+
 ## 2026-12-17 – M4.14: granskningens rättelser
 
 - Slutade spelet medan fjärrskrivaren stod uppe (utan vy öppen) låg den kvar under loggboken och tidtagaren gick;
