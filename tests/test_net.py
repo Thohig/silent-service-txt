@@ -1,5 +1,5 @@
 """Rummet äger klockan (`sim/net.py`) och klienten frågar aldrig (`remote.PushGame`): klockan i den lägsta
-takten, havet står tills varje båt har en kapten, sändningarna (alla vyer när versionen ändrats, sjökortets
+takten, havet går så snart en kapten kommit (starpom för den lediga båten), sändningarna (alla vyer när versionen ändrats, sjökortets
 delar en gång), och samma sak över TCP med två klienter, fullt rum och en båt som tas igen."""
 import asyncio
 import dataclasses
@@ -29,16 +29,35 @@ def _manned(seed=1):
     return room, seats
 
 
-def test_the_sea_stands_still_until_every_boat_has_a_captain():
+def test_the_first_captain_plays_at_once_and_starpom_has_the_free_boat():
+    room = Room("duell-ovning", 1)
+    assert room.advance(5.0) == 0                    # ingen kapten: havet står
+    a = room.take()
+    assert room.advance(1.0) == 1 and room.games[0].now == room.games[1].now == 1
+    b = room.seats[1]
+    assert a.who == "kapten" and b.who == "starpom" and room.games[1].status().command == "starpom"
+    assert room.take() is b and b.who == "kapten"    # den andra kaptenen tar befälet från starpom
+    assert room.games[1].status().command == "captain"
+    assert room.take() is None                       # två båtar, två platser
+    room.release(b)
+    assert room.advance(1.0) == 0                    # en kapten nyss borta: havet väntar in den
+    assert a.connected and not b.connected
+
+
+def test_the_sea_stands_when_no_captain_is_connected():
+    room, (a, b) = _manned()
+    room.release(a, now=0.0)
+    room.release(b, now=0.0)
+    room.tend(now=1e6)                               # starpom har båda båtarna
+    assert a.who == b.who == "starpom" and room.advance(1.0) == 0
+
+
+def test_a_captain_alone_sets_the_time_scale():
     room = Room("duell-ovning", 1)
     a = room.take()
-    assert room.advance(5.0) == 0 and room.games[0].now == 0
-    b = room.take()
-    assert room.take() is None                       # två båtar, två platser
-    assert room.advance(1.0) == 1 and room.games[0].now == room.games[1].now == 1
-    room.release(b)
-    assert room.advance(1.0) == 0                    # en kapten borta: havet väntar
-    assert a.connected and not b.connected
+    room.advance(1.0)
+    room.games[0].command("tid 10")
+    assert room.scale() == 10 and room.advance(1.0) == 10     # starpoms båt håller inte tillbaka tiden
 
 
 def test_the_room_runs_at_the_lowest_time_scale_any_captain_chose():

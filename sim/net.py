@@ -1,7 +1,8 @@
 """Nätet för ett rum med flera båtar: rummet äger klockan, servern skickar, klienten frågar aldrig.
 
 `Room` håller havet (`sim.sea.open_room`), en `Seat` per båt och klockan: `advance(dt)` stegar alla båtar i den
-lägsta takt någon kapten valt (`tid 8` …), och bara när varje båt har en kapten ansluten (annars står havet).
+lägsta takt någon ansluten kapten valt (`tid 8` …), så snart en kapten är ansluten: en båt som ingen tagit än för
+starpom tills dess kapten kommer, och en kapten som tappat anslutningen väntar havet in i `GRACE_S`.
 Efter ett steg ger `Seat.push()` det som hänt för den båten: händelserna, läget och, om versionen ändrats,
 alla vyer (`remote.VIEWS`; sjökortets delar som nummer, `ChartItems`). Klienten skickar bara order
 (`{"op": "command", "a": [text]}`). Det första meddelandet till en ny anslutning är `{"hello": …}` (båten,
@@ -169,16 +170,28 @@ class Room:
 
     @property
     def manned(self) -> bool:
-        """Varje båt har en kapten ansluten, eller starpom i en borta kaptens ställe."""
-        return all(s.connected or s.starpom for s in self.seats)
+        """Havet kan gå: minst en kapten är ansluten, och varje annan båt har en kapten, starpom, eller är ledig
+        (ingen har tagit den än; starpom tar den när havet börjar gå). En kapten som nyss försvann väntas in."""
+        return self.connected > 0 and all(s.connected or s.starpom or not s.claimed for s in self.seats)
+
+    def _starpom_on_free_boats(self) -> None:
+        """Båtarna som ingen tagit förs av starpom medan den första kaptenen spelar; kaptenen som kommer tar
+        befälet (`Seat.connect`)."""
+        for s in self.seats:
+            if not s.claimed and not s.starpom:
+                s.starpom = True
+                game = self.games[s.n]
+                if not game.over:
+                    game.command(STARPOM_TAKES)
 
     @property
     def over(self) -> bool:
         return all(g.over for g in self.games)
 
     def scale(self) -> int:
-        """Takten: den lägsta någon kapten valt (larm sänker den egna båtens till 1)."""
-        live = [g.time_scale for g in self.games if not g.over]
+        """Takten: den lägsta någon ansluten kapten valt (larm sänker den egna båtens till 1). Starpoms båtar
+        räknas inte: den som spelar ensam ska kunna komprimera tiden."""
+        live = [g.time_scale for s, g in zip(self.seats, self.games) if s.connected and not g.over]
         return min(live) if live else 1
 
     def advance(self, dt: float) -> int:
@@ -186,6 +199,7 @@ class Room:
         if not self.manned or self.over:
             self._acc = 0.0
             return 0
+        self._starpom_on_free_boats()
         self._acc += dt * self.scale()
         n = 0
         while self._acc >= 1.0 and n < MAX_STEPS_PER_FRAME:

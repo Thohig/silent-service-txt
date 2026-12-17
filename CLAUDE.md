@@ -186,7 +186,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   `periscope_picture`, `periscope_blocked` och `heard_contacts()`. `sim/wire.py` gör dataklasserna till JSON och
   tillbaka, `sim/remote.py` har `GameHost` och `RemoteGame` (`SubApp(game_factory=local_remote_game)`). Behöver
   gränssnittet något nytt ur spelet: lägg det i `GameView`, `NAMES` och `GameHost` (och `remote.VIEWS` om det är en vy).
-  Över nätet äger rummet klockan (`sim/net.py`, `Room.advance`, lägsta takten, står tills varje båt har en kapten)
+  Över nätet äger rummet klockan (`sim/net.py`, `Room.advance`, lägsta takten bland anslutna kaptener, går så snart en kapten kommit; starpom för de lediga båtarna)
   och skickar (`Seat.push`: händelserna direkt, vyerna högst 4/s, sjökortets delar en gång som nummer i sträckor,
   långa spår i block om 32 punkter; sjökortets, sonarns och profilens tabeller glömmer delar som fallit ur vyn,
   `pruned`, och numren återanvänds aldrig);

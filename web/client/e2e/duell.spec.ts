@@ -33,7 +33,7 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await expect(a.locator(".fjarrskrivare")).toHaveCount(0);
   await expect(logg(a).locator(".telegramremsa.order")).toContainText("ordern, hemligt");
   await expect(logg(a)).toContainText("ÖVNINGSDUELL");
-  await expect(a.locator(".platser")).toContainText("K-119: ledig");
+  await expect(a.locator(".platser")).toContainText("K-119: starpom");     // havet går, starpom för den andra båten
   const kod = await a.evaluate(() => (JSON.parse(localStorage.getItem("k114.plats")!) as { code: string }).code);
   expect(kod).toMatch(/^[A-Z0-9]{4,8}$/);
 

@@ -39,7 +39,7 @@ fram mot den 28 oktober.
 
 **https://thohig.github.io/silent-service-txt/flerspel/**, eller Flerspel i huvudmenyn. Två kaptener möts i
 övningsduellen, var och en i sin båt och i sin egen webbläsare. Den ena startar ett rum och ger koden till den
-andra, som skriver in den under "Gå med". Klockan går först när båda båtarna har en kapten. Ordern skrivs som
+andra, som skriver in den under "Gå med". Klockan går så snart du har tagit båten: starpom för den andra tills dess kapten kommer och tar befälet. Ordern skrivs som
 vanligt, och förslagen har knapparna ja och nej. Om sidan laddas om eller nätet tappas kommer du tillbaka till samma
 båt, och under tiden har starpom befälet. Flerspelet har en egen sida i grafiken C (`docs/PLAN_VARLDEN_D3.md`):
 än så länge huvudskärmen med mätarna, kontakterna, läget, djupet och loggen, och sjökortet och de andra vyerna
