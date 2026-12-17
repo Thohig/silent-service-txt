@@ -40,6 +40,10 @@ Webbversionen provad av kaptenen 2026-11-22: fungerar bra. Byggt 2026-11-24 och 
 
 ## Utreda
 
+- Flerspelsklientens loggbok efter en omladdad sida (M4.14): bara ordern kommer tillbaka, för `hello` bär ingen
+  historik och loggen bor i sidan. Minst telegrammen (`Knowledge.telegrams`, utan våra egna rapporter) kunde gå genom
+  `GameView`; hela loggboken hör ihop med att patrullens loggbok sparas (M5).
+
 - Övningsduellen (`sim/scenario/duell_ovning.py`): ordern ger det sanna avståndet och väderstrecket till den
   andra båten. Stabens startplats (`known_positions`, σ 1,5 nm per axel) kan ändå hamna nästan på oss, sett
   2026-12-17 som "0,3 sjömil ± 1,6". Navigatören föreslår då kurs mot vår egen position. Antingen dras felet så att

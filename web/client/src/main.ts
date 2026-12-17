@@ -55,7 +55,8 @@ export class Klient {
           this.root.replaceChildren(this.skarm.el);
           this.skarm.orderrad.input.focus();
         }
-        this.skarm.hello(spel);
+        // ordern på fjärrskrivaren i ett nytt rum, inte när en sparad båt tas tillbaka
+        this.skarm.hello(spel, !(v.oppning.op === "join" && v.oppning.token));
       },
       sandning: (spel, h) => this.skarm?.sandning(spel, h),
       nere: (skal, igen) => {

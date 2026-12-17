@@ -81,6 +81,16 @@ LOOKOUTS = (
         ("sundet", "sundet-in", 1, {5: "djup 15", 120: "periskop"}, (180,)),
     )),
 )
+# Loggboken (M4.14): remsorna (stabens telegram, vår rapport, Radio Moskva) ur riktiga spel med ja-boten, ordern på
+# fjärrskrivaren och slutrapportens донесение. (filnamn, [(scenario, frö, sekunder, order per sekund)], ordrarna [(nyckel,
+# frö, båt)]). Filen är `{"remsor": [{"event" wire-kodad ReportDelivered, "klocka", "rubrik" och "text" som terminalens
+# strip_lines skriver dem}], "ordrar": [{"nyckel", "order", "fro", "huvud", "signatur", "donesenie", "remsa"}],
+# "slut": [{"summary" wire-kodad, "rader" (ui/widgets.py ending_rows)}]}`.
+LOGBOOKS = (
+    ("loggbok", (("kuba-kort", 1, 860, {}), ("ovning-kort", 1, 80, {1: "radio moskva", 40: "radio moskva"})),
+     (("duell-ovning", 3, 0), ("duell-ovning", 3, 1), ("ovning-kort", 1, 0), ("kuba-kort", 2, 0), ("sundet-in", 1, 0),
+      ("krig-kort", 1, 0), ("arktis", 1, 0))),
+)
 SIL_DPD = (6.0, 24.0, 60.0)     # prickar per grad: bryggan, låg och hög förstoring ungefär
 
 
@@ -268,6 +278,87 @@ def record_lookout(cases: tuple) -> dict:
     return {"bilder": out, "utan_bild": utan, "inget_svep": pr.render_periscope(None, 80, 20, None, 0)[0].plain.strip()}
 
 
+def _strip(number, kind: str, clock: str, text: str, note: str = "") -> tuple[str, str]:
+    """Remsans rubrik och text som terminalen skriver dem (bred nog för MAX_W)."""
+    from ui.strips import MAX_W, strip_lines
+    rows = [r.plain for r in strip_lines(number, kind, clock, text, MAX_W + 2, note)]
+    return rows[0].strip(), " ".join(r.strip() for r in rows[1:])
+
+
+# slutrapporter med det som inte händer i ett kort spel: kärnladdningen, sambandets fel, rådet och krigspatrullen
+_ENDINGS = (
+    {"nuclear": True, "hull": 0.347, "radio": {"windows": 3, "windows_reported": 2, "reports": 2, "own_err_nm": 1.26,
+                                               "contact_pos_err_nm": 0.94, "contact_course_err": 22.4,
+                                               "contacts_reported": 3},
+     "council": [{"zampolit": 1, "starpom": 0, "believed_attacked": True, "quality": "god", "real_near": 2,
+                  "signal_near": 5, "clock": "03:12"}, {"zampolit": 0, "starpom": 1, "believed_attacked": False,
+                                                        "quality": "osäker", "real_near": 0, "signal_near": 1}],
+     "war": {"tasks": [{"n": 1, "name": "Anfall konvoj", "result": "missad", "sunk": 2, "given": "04:10"},
+                       {"n": 2, "name": "Foto Narvik", "result": "inställd", "sunk": 0, "given": None},
+                       {"n": 3, "name": "Spaning Lofoten", "result": "rapporterad", "sunk": 0, "given": "07:45"}],
+             "tons": 23500, "sunk": 3, "df": 2}},
+    {"hull": 0.005, "radio": {"windows": 2, "windows_reported": 0, "reports": 0, "own_err_nm": None,
+                              "contact_pos_err_nm": None, "contact_course_err": None, "contacts_reported": 0},
+     "war": {"tasks": [], "tons": 0, "sunk": 0, "df": 0}},
+)
+
+
+def record_logbook(games: tuple, orders: tuple) -> dict:
+    import random
+
+    from sim import wire
+    from sim.events import GameEnded, ReportDelivered
+    from sim.game import Game
+    from sim.net import Room
+    from sim.scenario import ROOMS, SCENARIOS, build_scenario
+    from ui.menutext import stamp_for
+    from ui.telegram import order_header, order_signature, report_header, telegram_number
+    from ui.widgets import ending_rows
+    strips, endings = [], []
+    for key, seed, seconds, said in games:
+        g = Game(build_scenario(key, random.Random(seed)), seed=seed)
+        heard: list = []
+        g.bus.subscribe(ReportDelivered, heard.append)
+        g.bus.subscribe(GameEnded, endings.append)
+        seen = 0
+        for t in range(1, seconds + 1):
+            if t in said:
+                g.command(said[t])
+            if len(heard) > seen and heard[-1].report.kind == "suggest":
+                g.command("ja")
+            seen = len(heard)
+            g.tick()
+            for e in heard[seen:]:
+                d = e.report.data
+                if d.get("telegram") is None:
+                    continue
+                clock = g.clock_str(e.t)[:5]
+                head, body = _strip(d["telegram"], d.get("telegram_kind", "telegram"), clock, d.get("text", ""))
+                strips.append({"event": wire.encode(e), "klocka": clock, "rubrik": head, "text": body})
+        g.command("avbryt uppdraget bekräftat")
+        g.tick()
+    slut = [{"summary": wire.encode(e.summary), "rader": [list(r) for r in ending_rows(e.summary)]} for e in endings]
+    base = endings[0].summary
+    for extra in _ENDINGS:
+        s = {**base, **extra}
+        slut.append({"summary": wire.encode(s), "rader": [list(r) for r in ending_rows(s)]})
+    ordrar = []
+    for key, seed, boat in orders:
+        if key in ROOMS:
+            order, title = Room(key, seed, code="TEST").games[boat].secret_order, ROOMS[key].title
+        else:
+            order = Game(build_scenario(key, random.Random(seed)), seed=seed, warm_up=False).secret_order
+            title = SCENARIOS[key].title
+        ordrar.append({
+            "nyckel": key, "fro": seed, "order": order,
+            "huvud": order_header(key, title, order, seed).plain,
+            "signatur": order_signature(order).plain,
+            "donesenie": [t.plain for t in report_header(key, title, order)],
+            "remsa": _strip(telegram_number(seed), "order", "09:00", order, stamp_for(key, title).sv),
+        })
+    return {"remsor": strips, "ordrar": ordrar, "slut": slut}
+
+
 def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int, str]) -> dict:
     from sim import wire
     from sim.net import Room
@@ -300,6 +391,9 @@ def render(case: tuple) -> str:
     elif case in LOOKOUTS:
         name, cases = case
         data = record_lookout(cases)
+    elif case in LOGBOOKS:
+        name, games, orders = case
+        data = record_logbook(games, orders)
     elif case in BOATS:
         name, key, seed, seconds = case
         data = record_boat(key, seed, seconds)
@@ -344,7 +438,7 @@ def same_fixture(old: str, new: str) -> bool:
     if old == new:
         return True
     a, b = json.loads(old), json.loads(new)
-    if any(k in d for k in ("chart", "sonar", "profile", "matare", "bilder") for d in (a, b)):
+    if any(k in d for k in ("chart", "sonar", "profile", "matare", "bilder", "remsor") for d in (a, b)):
         return _same(a, b) if sys.platform == "darwin" else _shape(a) == _shape(b)
     for d in (a, b):
         d["hello"] = json.loads(d["hello"])
@@ -359,7 +453,7 @@ def main() -> int:
     check = "--kolla" in sys.argv
     OUT.mkdir(parents=True, exist_ok=True)
     stale = []
-    for case in (*CASES, *CHARTS, *SONARS, *BOATS, *CENTRALS, *LOOKOUTS):
+    for case in (*CASES, *CHARTS, *SONARS, *BOATS, *CENTRALS, *LOOKOUTS, *LOGBOOKS):
         path = OUT / f"{case[0]}.json"
         text = render(case)
         if check:

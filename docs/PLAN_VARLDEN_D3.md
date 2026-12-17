@@ -228,7 +228,7 @@ snabbaste sättet att få veta om världen är roligare än scenarierna.
 | 4.6–4.7 | Ubåten: profilen och systemtavlan (byggt 2026-12-17: profilen och genomskärningen i SVG, tavlan i HTML med terminalens fällning; profilen som tillägg över nätet) |
 | 4.8–4.9 | Centralen och instrumenten (byggt 2026-12-17: mätarna i SVG med visarnas tröghet, julgranen och snabbtelefonen, periskopet och luckan, raderna i ett litet fönster; granskningens rättelser samma dag) |
 | 4.10–4.13 | Utsikten: bryggan och periskopet, siluetterna som ytor, ljuset, sjögången och sikten. Bilden ska visa utkikens osäkerhet (dis, oskärpa) och inte mer än utkiken vet (byggt 2026-12-17: okularet, panoramat och remsan i SVG, siluetterna ur `PROFILES`, molnen och regnet i bilden, periskopets tangenter som kaptenens hand) |
-| 4.14 | Loggboken som lager, telegrammen och fjärrskrivaren |
+| 4.14 | Loggboken som lager, telegrammen och fjärrskrivaren (byggt 2026-12-17: lagret som samma logg i ett annat läge, remsorna ur `Report.data`, ordern på fjärrskrivaren, slutrapporten som донесение sist i loggen) |
 
 Varje vy provas med vitest mot fixturerna i ljusa och mörka färger, och Playwright tabbar igenom alla i båda. Värdena för
 färger, avstånd och storlekar (beslut 9) läggs först, före sjökortet.

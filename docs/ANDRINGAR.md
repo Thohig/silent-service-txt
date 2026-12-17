@@ -3,6 +3,38 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.14: loggboken som lager, telegrammen och fjärrskrivaren
+
+- Flerspelsklientens loggbok är ett lager som i terminalen (`web/client/src/vyer/loggbok.ts`, som `ui/logdrawer.py`):
+  PageUp i vilken vy som helst fäller ned loggen över vyns nedre 70 % ovanför orderraden (först står den sist, sedan
+  en sida bakåt), PageDown en sida framåt och upp förbi slutet, Esc med tom rad upp före vyn. Orden `logg` (av och på,
+  från telegrammen till hela loggen) och `telegram` (bara remsorna, rubriken räknar dem; utan remsor terminalens
+  "Inget mottaget än …"). Det är samma logg i ett annat läge, utanför flödet så att vyn inte ändrar storlek; en ny
+  vy fäller upp det. Loggen håller 2000 rader (`MAX_LINES`). Inget av det når servern.
+- Telegrammen syns: stabens radiogram, våra rapporter och Radio Moskva fanns redan i `Report.data` (`telegram`,
+  `telegram_kind`, `text`) men slängdes. Nu blir de remsor under radiomannens rad (`remsor.ts`, som `ui/strips.py`):
+  ryskan på rött fält till vänster, svenskan till höger, texten maskinskriven under, 96 tecken bred; stabens telegram
+  på ljusare rött, Radio Moskva kursiv, ett stympat telegram № ?.
+- Den hemliga ordern skrivs ut på fjärrskrivaren över mittfältet i ett nytt rum (`fjarrskrivare.ts`, som
+  `ui/teletype.py`): chiffertelegrammets huvud med numret ur fröet, stämpeln och staben, texten 45 tecken i sekunden med
+  markören, underskriften när den är klar. Enter gör den klar och sedan stängd; Esc, Tab, en vy eller en order stänger
+  den direkt, och ordern blir loggens första remsa ("ordern, hemligt"). Rummets klocka står inte still för den. En
+  sparad båt som tas tillbaka får remsan direkt.
+- Slutet är inte längre en egen ruta: донесение till staben som gav ordern med uppdragets stämpel, texten, orsaken,
+  raderna och patrullens förlopp sist i loggen, och lagret nere i full höjd (`ui/app.py _on_game_ended`); en öppen vy
+  stängs.
+- Ur Python: stämplarna per scenario och rum (`stamp_for`), staberna, lagrets andel och storlek, remsans bredd och
+  fjärrskrivarens takt i `ord.json loggbok` (`web/exportera.py`; `ui/logdrawer.py MAX_LINES` och `ui/teletype.py CPS`
+  är nya namn för talen som stod i koden). Slutrapportens rader är en egen funktion, `ui/widgets.py ending_rows`, som
+  terminalen använder som förut. Fixtur `loggbok.json` (`web/fixturer.py LOGBOOKS`): kuba-kort med ja-boten
+  (stabens telegram och vår rapport), ovning-kort med `radio moskva` två gånger, ordern i sju scenarier och rum, och
+  slutrapporter med kärnladdning, samband, råd och krigspatrull. `test/loggbok.test.ts` kräver terminalens remsor,
+  huvud, underskrift, донесение och rader, och prövar tangenterna, orden, filtret, slutet, fjärrskrivaren med falska
+  tidtagare och färgerna i ljusa och mörka. Playwright: fjärrskrivaren, lagret över sjökortet och utsikten i båda
+  färgerna, översikten, den omladdade sidan och slutet. Spelet är oförändrat.
+- Kvar: efter en omladdad sida finns bara ordern; loggen och telegrammen bor i klientens sida (`hello` bär ingen
+  historik), som hör till M5 (den pågående patrullens loggbok sparas).
+
 ## 2026-12-17 – M4.10–4.13: granskningens rättelser
 
 - Sjön, glittret, regnet och vågtoppen stod still mellan sändningarna: `Spel` byter status i samma objekt, så vyn

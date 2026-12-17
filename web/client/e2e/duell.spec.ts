@@ -1,5 +1,6 @@
-// Två kaptener möts i övningsduellen genom den riktiga servern: rummet, koden, en order med svar, ja på ett
-// förslag, en omladdad sida som tar tillbaka båten, och slutet hos båda.
+// Två kaptener möts i övningsduellen genom den riktiga servern: rummet, koden, ordern på fjärrskrivaren, en order
+// med svar, ja på ett förslag, vyerna och loggboken som lager, en omladdad sida som tar tillbaka båten, och slutet
+// hos båda.
 import { expect, test, type Page } from "@playwright/test";
 
 const SERVER = `ws://127.0.0.1:8812`;
@@ -21,6 +22,16 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
 
   await a.goto(sida);
   await a.getByRole("button", { name: "Övningsduell" }).click();
+  // ordern på fjärrskrivaren över mittfältet; Enter gör den klar, Enter igen och den blir loggens första remsa
+  await expect(a.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА");
+  await expect(logg(a).locator(".telegramremsa")).toHaveCount(0);
+  const forst = a.getByRole("textbox", { name: "Order" });
+  await forst.press("Enter");
+  await expect(a.locator(".fjarrskrivare .signatur")).toContainText("старшина Белов");
+  await expect(a.locator(".fjarrskrivare .text")).toContainText("ÖVNINGEN SLUTAR");
+  await forst.press("Enter");
+  await expect(a.locator(".fjarrskrivare")).toHaveCount(0);
+  await expect(logg(a).locator(".telegramremsa.order")).toContainText("ordern, hemligt");
   await expect(logg(a)).toContainText("ÖVNINGSDUELL");
   await expect(a.locator(".platser")).toContainText("K-119: ledig");
   const kod = await a.evaluate(() => (JSON.parse(localStorage.getItem("k114.plats")!) as { code: string }).code);
@@ -67,6 +78,14 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await rad.press("+");
   await expect(a.locator(".skalrad")).not.toHaveText(skala ?? "");
   await expect(rad).toHaveValue("");
+  await expect(rad).toBeFocused();
+  // loggboken som lager över kortet: PageUp ned, Esc upp före vyn
+  await rad.press("PageUp");
+  await expect(a.locator(".logg.nere .loggbok-rubrik")).toContainText("LOGGBOKEN");
+  await expect(a.locator(".sjokort svg.kortet")).toBeVisible();
+  await rad.press("Escape");
+  await expect(a.locator(".logg.nere")).toHaveCount(0);
+  await expect(a.locator(".sjokort svg.kortet")).toBeVisible();
   await expect(rad).toBeFocused();
   // sonaren: nästa Tab, vattenfallet med skalan och raden, i båda färgerna
   await rad.press("Tab");
@@ -129,12 +148,34 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await order(a, "färger ljusa");
   await expect.poll(falt).toBe(ljustFalt);
   await expect(rad).toBeFocused();
+  // loggboken i utsikten och i båda färgerna: telegrammen ensamma med ordern som remsa, logg för allt, Esc upp
+  for (const f of ["mörka", "ljusa"]) {
+    await order(a, `färger ${f}`);
+    await rad.press("PageUp");
+    await expect(a.locator(".logg.nere .loggbok-rubrik")).toContainText("telegram: bara remsor");
+    await order(a, "telegram");
+    await expect(a.locator(".logg.nere .loggbok-rubrik")).toContainText("bara telegram (1)");
+    await expect(a.locator(".logg.bara-telegram .rad.kapten").first()).toBeHidden();
+    await expect(a.locator(".logg.bara-telegram .telegramremsa.order")).toBeVisible();
+    await order(a, "logg");
+    await expect(a.locator(".logg.nere .rad.kapten").last()).toBeVisible();
+    await rad.press("Escape");
+    await expect(a.locator(".logg.nere")).toHaveCount(0);
+    await expect(a.locator(".utsikt .utsiktrubrik")).toBeVisible();
+  }
   await rad.press("Tab");
   await expect(a.locator(".oversikt")).toBeVisible();
   await expect(a.locator(".utsikt")).toHaveCount(0);
+  // och på översikten: PageUp ned, PageDown förbi slutet upp
+  await rad.press("PageUp");
+  await expect(a.locator(".spel.loggbok-nere")).toHaveCount(1);
+  await rad.press("PageDown");
+  await expect(a.locator(".spel.loggbok-nere")).toHaveCount(0);
 
-  // klientens egna ord går aldrig till servern
+  // klientens egna ord går aldrig till servern; den första ordern stänger fjärrskrivaren
+  await expect(b.locator(".fjarrskrivare")).toBeVisible();
   await order(b, "tal av");
+  await expect(b.locator(".fjarrskrivare")).toHaveCount(0);
   await expect(logg(b).locator(".rad.system", { hasText: "inget läses upp" })).toHaveCount(1);
 
   // navigatörens förslag om kurs mot den andra båten: ja med knappen
@@ -151,14 +192,18 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await a.reload();
   await a.getByRole("button", { name: `Fortsätt i rum ${kod}` }).click();
   await expect(logg(a)).toContainText("K-114, rum");
+  await expect(a.locator(".fjarrskrivare")).toHaveCount(0);           // ordern som remsa direkt, ingen utskrift
+  await expect(logg(a).locator(".telegramremsa.order")).toContainText("ÖVNINGSDUELL");
   await order(a, "djup 120");
   await expect(logg(a)).toContainText(/Jest, djup 120/, { timeout: 15_000 });
 
   // slutet hos båda
   await order(a, "avbryt uppdraget");
   await order(a, "avbryt uppdraget bekräftat");
-  await expect(a.locator(".slut")).toContainText("avbrutit", { timeout: 20_000 });
-  await expect(b.locator(".slut")).toBeVisible({ timeout: 20_000 });
+  // slutet: донесение och raderna sist i loggboken, nere i full höjd
+  await expect(a.locator(".spel.loggbok-full .slutrapport")).toContainText("avbrutit", { timeout: 20_000 });
+  await expect(a.locator(".slutrapport .donesenie")).toContainText("ДОНЕСЕНИЕ");
+  await expect(b.locator(".spel.loggbok-full .slutrapport")).toBeVisible({ timeout: 20_000 });
 
   expect(fel).toEqual([]);
 });

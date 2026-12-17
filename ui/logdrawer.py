@@ -28,6 +28,7 @@ NO_TELEGRAMS = ("Inget mottaget än. Staben sänder vid sambandstillfällena (an
 ORDER_ROWS = 3              # orderraden (med ram) under lagret
 SHARE = 0.7                 # så stor del av höjden ovanför orderraden lagret tar
 MIN_ROWS = 6
+MAX_LINES = 2000          # så många rader lagret håller
 
 
 class DrawerLog(ReportLog):
@@ -60,7 +61,7 @@ class LogDrawer(Vertical):
 
     def compose(self) -> ComposeResult:
         yield Static(id="drawer-head")
-        yield DrawerLog(id="drawer-log", wrap=True, markup=False, max_lines=2000)
+        yield DrawerLog(id="drawer-log", wrap=True, markup=False, max_lines=MAX_LINES)
 
     def on_mount(self) -> None:
         self.place()

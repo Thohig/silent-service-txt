@@ -16,6 +16,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   huvudskärmen appens binding) upp. Orderraden behåller fokus, så order går att ge med loggen nere. `logg`
   växlar, `telegram` visar bara remsorna (`DrawerLog.only_telegrams`), slutrapporten fäller ned den i full höjd.
   Ingen bokstav: orderraden tar alla (`läget`, `länsa` …). Mellanslag växlar inte filter (vyerna använder det).
+  I flerspelsklienten (M4.14, `web/client/src/vyer/loggbok.ts`, `remsor.ts`, `fjarrskrivare.ts`) är lagret samma
+  logg i ett annat läge (ingen kopia), utanför flödet över vyns nedre 70 % och i full höjd vid slutet, med samma
+  tangenter och ord; remsorna (`ui/strips.py`) står under radiomannens rad ur `Report.data`, ordern skrivs först ut på
+  fjärrskrivaren (Enter, Esc, Tab eller en order stänger, inte när en sparad båt tas tillbaka) och slutrapporten är
+  донесение och `ending_rows` sist i loggen. Stämplarna, staberna och lagrets mått ur `ord.json loggbok`.
 - **Loggen** (`ReportLog` i `ui/widgets.py`, en `RichLog`): `min_width` 20, så raderna bryts efter panelens
   bredd; `RichLog`s standard 78 klippte loggen i fönster upp till ~100 kolumner (80×24: ord saknades).
   En rapport med färdiga rader (`data["table"]`, `table_header`) får en tabell under raden; den läses upp bara

@@ -218,20 +218,7 @@ class ReportLog(RichLog):
         self.emit(Text(f"  {summary['text']}", style="bold"))
         if summary.get("cause"):
             self.emit(Text(f"  Orsak: {summary['cause']}.", style="italic"))
-        rows = [
-            ("Klockan", summary["clock"]),
-            ("Gånger jagaren hade sonarkontakt med oss", str(summary["detected"])),
-            ("Sjunkbomber som detonerade", str(summary["charges"])),
-            ("Rapporter sända till Moskva", str(summary["reports_sent"])),
-            ("Torpeder avfyrade", str(summary["torpedoes"])),
-            ("Skrovets skick", f"{summary['hull']:.0%}"),
-        ]
-        if summary.get("nuclear"):
-            rows.append(("Kärnladdning", "använd"))
-        rows += radio_rows(summary.get("radio"))
-        rows += council_rows(summary.get("council"))
-        rows += war_rows(summary.get("war"))
-        for k, v in rows:
+        for k, v in ending_rows(summary):
             line = Text("  ")
             line.append(f"{k}: ", style="dim")
             line.append(v, style="bold")
@@ -255,6 +242,24 @@ class ReportLog(RichLog):
                     self.emit(line)
         self.emit(Text("═" * 60, style="dim"))
         self.emit(Text("  Avsluta med ctrl+q.", style="dim italic"))
+
+
+def ending_rows(summary: dict) -> list[tuple[str, str]]:
+    """Slutrapportens rader under texten och orsaken (webbklienten gör samma, prövad mot fixturen)."""
+    rows = [
+        ("Klockan", summary["clock"]),
+        ("Gånger jagaren hade sonarkontakt med oss", str(summary["detected"])),
+        ("Sjunkbomber som detonerade", str(summary["charges"])),
+        ("Rapporter sända till Moskva", str(summary["reports_sent"])),
+        ("Torpeder avfyrade", str(summary["torpedoes"])),
+        ("Skrovets skick", f"{summary['hull']:.0%}"),
+    ]
+    if summary.get("nuclear"):
+        rows.append(("Kärnladdning", "använd"))
+    rows += radio_rows(summary.get("radio"))
+    rows += council_rows(summary.get("council"))
+    rows += war_rows(summary.get("war"))
+    return rows
 
 
 RESULT_WORDS = {"sänkt": "sänkt", "rapporterad": "rapporterad", "fotograferad": "fotograferad",

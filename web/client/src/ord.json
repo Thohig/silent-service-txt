@@ -1043,6 +1043,74 @@
    ]
   ]
  },
+ "loggbok": {
+  "rubrik": "LOGGBOKEN",
+  "rubrik_ru": "ВАХТЕННЫЙ ЖУРНАЛ",
+  "tomt": "Inget mottaget än. Staben sänder vid sambandstillfällena (antenndjup); Radio Moskva hörs med radio moskva.",
+  "andel": 0.7,
+  "max_rader": 2000,
+  "remsa_bredd": 96,
+  "cps": 45.0,
+  "staber": [
+   [
+    "HUVUDSTAB",
+    "ГЛАВНЫЙ ШТАБ ВМФ · МОСКВА",
+    "marinens huvudstab, Moskva"
+   ],
+   [
+    "NORRA FLOTTAN",
+    "ШТАБ СЕВЕРНОГО ФЛОТА · СЕВЕРОМОРСК",
+    "staben, Norra flottan, Severomorsk"
+   ]
+  ],
+  "standard_stab": [
+   "ГЛАВНЫЙ ШТАБ ВМФ · МОСКВА",
+   "marinens huvudstab, Moskva"
+  ],
+  "stamplar": {
+   "tjanst": [
+    "ДЛЯ СЛУЖЕБНОГО ПОЛЬЗОВАНИЯ",
+    "för tjänstebruk"
+   ],
+   "hemligt": [
+    "СЕКРЕТНО",
+    "hemligt"
+   ],
+   "strangt": [
+    "СОВЕРШЕННО СЕКРЕТНО",
+    "strängt hemligt"
+   ],
+   "sarskild": [
+    "СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ",
+    "strängt hemligt, av särskild vikt"
+   ]
+  },
+  "stampel": {
+   "arktis": "hemligt",
+   "arktis-kort": "hemligt",
+   "clyde": "hemligt",
+   "clyde-in": "hemligt",
+   "duell": "sarskild",
+   "duell-kort": "sarskild",
+   "duell-ovning": "hemligt",
+   "duell-torped": "sarskild",
+   "jagad": "sarskild",
+   "jagad-kort": "sarskild",
+   "konvoj": "sarskild",
+   "konvoj-kort": "sarskild",
+   "konvoj-mot": "sarskild",
+   "krig": "sarskild",
+   "krig-kort": "sarskild",
+   "kuba": "hemligt",
+   "kuba-kort": "hemligt",
+   "ovning": "tjanst",
+   "ovning-kort": "tjanst",
+   "sundet": "strangt",
+   "sundet-in": "strangt",
+   "sundet-ut": "strangt",
+   "svansen-kort": "sarskild"
+  }
+ },
  "utsikt": {
   "fov": {
    "låg": 32.0,

@@ -6,12 +6,14 @@ from textual.message import Message
 from textual.timer import Timer
 from textual.widgets import Static
 
+CPS = 45.0                  # tecken per sekund
+
 
 class Teletype(Static):
     class Finished(Message):
         pass
 
-    def __init__(self, text: str = "", cps: float = 45.0, **kw):
+    def __init__(self, text: str = "", cps: float = CPS, **kw):
         super().__init__("", **kw)
         self.full_text = text
         self.cps = cps

@@ -4,8 +4,11 @@ import type { Report } from "../kontrakt";
 import { el, type Barn } from "../dom";
 import { kvalitet } from "../format";
 import { fraser } from "../ryska";
+import ORD from "../ord.json";
+import { remsa } from "./remsor";
 
-const MAX_RADER = 400;
+/** Så många rader och remsor loggen håller (ui/logdrawer.py MAX_LINES). */
+export const MAX_RADER = ORD.loggbok.max_rader;
 
 export function rapportRad(klocka: string, r: Report): HTMLElement {
   const rad = el("div", `rad ${r.kind}${r.alarm ? " larm" : ""}${(r.data as Record<string, unknown>)["hushed"] ? " lagmalt" : ""}`);
@@ -41,10 +44,15 @@ function tabell(huvud: string[] | null, rader: string[][]): HTMLElement {
 
 export class Logg {
   readonly el = el("section", "logg");
+  /** Loggbokens rubrik och det tomma filtrets text: syns bara när lagret är nere (loggbok.ts). */
+  readonly rubrik = el("div", "loggbok-rubrik");
+  readonly tomt = el("div", "tomt", ORD.loggbok.tomt);
   private remsa = el("div", "remsa");
+  /** Efter varje ny rad eller remsa (loggboken räknar remsorna). */
+  andrad: () => void = () => {};
 
   constructor() {
-    this.el.append(this.remsa);
+    this.el.append(this.rubrik, this.tomt, this.remsa);
   }
 
   skriv(rad: HTMLElement): void {
@@ -58,6 +66,17 @@ export class Logg {
       if (!nere) this.remsa.scrollTop -= h;           // läser kaptenen bakåt: texten står still (Safari ankrar inte)
     }
     if (nere) this.remsa.scrollTop = this.remsa.scrollHeight;
+    this.andrad();
+  }
+
+  /** Remsorna i loggen: ordern, stabens telegram, våra rapporter och Radio Moskva. */
+  get remsor(): number {
+    return this.remsa.querySelectorAll(":scope > .telegramremsa").length;
+  }
+
+  /** Står loggen sist (PageDown förbi slutet fäller upp lagret). */
+  get vidSlutet(): boolean {
+    return this.remsa.scrollTop >= this.remsa.scrollHeight - this.remsa.clientHeight - 2;
   }
 
   /** Remsan till slutet (när loggen krymper för en vy). */
@@ -65,13 +84,19 @@ export class Logg {
     this.remsa.scrollTop = this.remsa.scrollHeight;
   }
 
-  /** PageUp/PageDown från orderraden: en sida bakåt eller framåt i loggen. */
+  /** En sida bakåt eller framåt i loggen. */
   bladdra(riktning: -1 | 1): void {
     this.remsa.scrollTop += riktning * Math.max(40, this.remsa.clientHeight - 40);
   }
 
+  /** Rapporten, och telegrammets remsa under radiomannens rad (ui/widgets.py add_report). */
   rapport(klocka: string, r: Report): void {
     this.skriv(rapportRad(klocka, r));
+    const d = r.data as Record<string, unknown>;
+    if (d["telegram"]) {
+      this.skriv(remsa(d["telegram"] as number | string, d["telegram_kind"] ?? "telegram", klocka.slice(0, 5),
+        String(d["text"] ?? "")));
+    }
   }
 
   kapten(klocka: string, order: string): void {

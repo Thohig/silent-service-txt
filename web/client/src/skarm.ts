@@ -9,7 +9,10 @@ import type { Handelse, Spel } from "./spel";
 import type { Tal } from "./tal";
 import { Djupmatare } from "./vyer/djup";
 import { Huvudrad } from "./vyer/huvudrad";
+import { Fjarrskrivare } from "./vyer/fjarrskrivare";
 import { Logg } from "./vyer/logg";
+import { Loggbok } from "./vyer/loggbok";
+import { remsa, slutrapport, stampel, telegramNummer } from "./vyer/remsor";
 import { Oversikt } from "./vyer/oversikt";
 import { tabOrdning, type Vy, VYER } from "./vyer/vy";
 import ORD from "./ord.json";
@@ -23,6 +26,9 @@ export class Spelskarm {
   readonly oversikt = new Oversikt();
   readonly djup = new Djupmatare();
   readonly logg = new Logg();
+  readonly loggbok: Loggbok;
+  /** Den hemliga ordern på fjärrskrivaren, medan den står över mittfältet. */
+  fjarr: Fjarrskrivare | null = null;
   readonly orderrad: Orderrad;
   private platser = el("div", "platser");
   private mitt = el("div", "mitt");
@@ -32,15 +38,18 @@ export class Spelskarm {
   /** Rollens senaste rapport (speltiden t, klockan nar), som ui/app.py _spoke: en vy som skapas först
    *  senare (centralen vid första öppningen) får dem, så att snabbtelefonen lyser också då. */
   private senaste = new Map<string, { r: Report; t: number; nar: number }>();
-  private slut: HTMLElement | null = null;
+  private slut = false;
 
   constructor(private anslutning: Pick<Anslutning, "order">, private tal: Tal, private kropp: Kropp,
               private lager: Lager | null = null,
               private klockan: () => number = () => performance.now() / 1000) {
     this.orderrad = new Orderrad((t) => this.order(t));
-    this.orderrad.bladdra = (r) => this.logg.bladdra(r);
+    this.loggbok = new Loggbok(this.logg, this.el);
+    this.orderrad.bladdra = (r) => { this.stangFjarr(); this.loggbok.bladdra(r); };
     this.orderrad.nasta = () => this.nasta();
-    this.orderrad.esc = () => this.vy !== null && (this.oppna(null), true);
+    this.orderrad.tom = () => { if (this.fjarr?.klar === false) this.fjarr.avsluta(); else this.stangFjarr(); };
+    // Esc: fjärrskrivaren, sedan loggboken, sedan vyn (ui/viewbase.py)
+    this.orderrad.esc = () => this.stangFjarr() || this.loggbok.stang() || (this.vy !== null && (this.oppna(null), true));
     this.orderrad.vytangent = (k, upprepad) => this.vy?.tangent(k, upprepad) ?? false;
     this.mitt.append(this.oversikt.el, this.djup.el);
     // orderraden har alltid fokus (ui/viewbase.py): ett klick i en vy ger det tillbaka, utom när kaptenen
@@ -56,6 +65,8 @@ export class Spelskarm {
 
   /** Öppna en vy ur registret, eller översikten (null). */
   oppna(namn: string | null): void {
+    this.stangFjarr();
+    this.loggbok.stang();                        // lagret hör till vyn som var öppen (ui/logdrawer.py)
     const fabrik = namn ? VYER.get(namn) : undefined;
     let vy: Vy | null = null;
     if (namn && fabrik) {
@@ -96,17 +107,42 @@ export class Spelskarm {
 
   private spel: Spel | null = null;
 
-  /** En ny anslutning (också efter ett avbrott): ordern och platsen. */
-  hello(spel: Spel): void {
+  /** En ny anslutning (också efter ett avbrott): ordern och platsen. utskrift: ordern på fjärrskrivaren först (ett
+   *  nytt rum, inte en båt som tas tillbaka), annars genast som loggens första remsa. */
+  hello(spel: Spel, utskrift = false): void {
     const forst = this.spel === null;
     this.spel = spel;
     const h = spel.hello!;
     if (forst) {
       this.logg.system(klocka(h.start_clock), `${h.name}, rum ${h.code}. Ge koden till den andra kaptenen.`);
-      for (const rad of h.secret_order.split("\n")) if (rad.trim()) this.logg.system("", rad);
+      if (utskrift) {
+        this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed);
+        this.el.append(this.fjarr.el);
+        this.fjarr.start();
+      } else {
+        this.ordern();
+      }
     } else {
       this.logg.system(this.nu, "Förbindelsen är tillbaka.");
     }
+  }
+
+  /** Stäng fjärrskrivaren, och ordern blir loggens första remsa (ui/app.py _log_order); true om den stod uppe. */
+  stangFjarr(): boolean {
+    const f = this.fjarr;
+    if (!f) return false;
+    f.stopp();
+    f.el.remove();
+    this.fjarr = null;
+    this.ordern();
+    return true;
+  }
+
+  private ordern(): void {
+    const h = this.spel?.hello;
+    if (!h) return;
+    const nar = (this.spel?.lage ? this.nu : klocka(h.start_clock)).slice(0, 5);
+    this.logg.skriv(remsa(telegramNummer(h.seed), "order", nar, h.secret_order, stampel(h.room).sv));
   }
 
   sandning(spel: Spel, handelser: Handelse[]): void {
@@ -154,6 +190,7 @@ export class Spelskarm {
   }
 
   order(text: string): void {
+    this.stangFjarr();                           // kaptenen tar befälet med sin första order
     const eget = egetOrd(text);
     this.logg.kapten(this.nu, text);
     if (eget) {
@@ -191,6 +228,14 @@ export class Spelskarm {
         return `Färgerna: ${NAMN[f]}.`;
       }
       case "vy":
+        if (e.namn === "logg") {
+          this.loggbok.vaxlaLogg();
+          return null;
+        }
+        if (e.namn === "telegram") {
+          this.loggbok.vaxlaTelegram();
+          return null;
+        }
         if (e.namn === "översikt") {
           if (!this.vy) return "Översikten är huvudskärmen.";
           this.oppna(null);
@@ -204,12 +249,13 @@ export class Spelskarm {
     }
   }
 
+  /** Slutet: донесение och slutrapporten sist i loggen, och loggboken nere i full höjd (ui/app.py _on_game_ended). */
   private slutet(e: GameEnded): void {
-    const s = e.summary as { text?: string; session?: { rows?: [string, string][] } };
-    this.logg.system(this.nu, s.text ?? "Spelet är slut.");
     if (this.slut) return;
-    const rader = (s.session?.rows ?? []).map(([a, b]) => el("tr", "", el("th", "", a), el("td", "", b)));
-    this.slut = el("div", "slut", el("h2", "", "Slutet"), el("p", "", s.text ?? ""), el("table", "", ...rader));
-    this.el.append(this.slut);
+    this.slut = true;
+    const h = this.spel?.hello;
+    if (this.vy) this.oppna(null);
+    this.logg.skriv(slutrapport(h?.room ?? "", h?.secret_order ?? "", e.summary));
+    this.loggbok.oppna(false, true);
   }
 }

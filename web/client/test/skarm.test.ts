@@ -43,7 +43,7 @@ describe("huvudskärmen över en hel duell", () => {
     const { skarm, skickat } = spela("duell");
     skarm.order("kurs 120");
     skarm.order("tal larm");
-    skarm.order("loggboken");
+    skarm.order("hytten");
     expect(skickat).toEqual(["kurs 120"]);
     expect(skarm.logg.rader.at(-1)).toContain("finns inte i webbklienten än");
     expect(skarm.logg.rader.some((r) => r.includes("Kapten:kurs 120") || r.includes("Kapten: kurs 120") || /Kapten:\s*kurs 120/.test(r))).toBe(true);
@@ -51,7 +51,8 @@ describe("huvudskärmen över en hel duell", () => {
 
   it("visar slutet och tar inga fler order", () => {
     const { skarm, skickat } = spela("duell-slut");
-    expect(skarm.el.querySelector(".slut")?.textContent).toContain("avbrutit");
+    expect(skarm.el.querySelector(".logg .slutrapport")?.textContent).toContain("avbrutit");
+    expect(skarm.loggbok.nere && skarm.loggbok.full).toBe(true);
     skarm.order("kurs 010");
     expect(skickat).toEqual([]);
   });

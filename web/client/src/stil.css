@@ -79,6 +79,10 @@
   --ut-tub: #101614; --ut-kant: #2a3430; --ut-sikte: #1f2a24; --ut-dack: #4a524c; --ut-racke: #2a302c;
   --ut-kolvatten: #e4eef0; --ut-osett: #101614; --ut-etikett: #1f2a24; --ut-vald: #f0c674;
   --ut-remsfalt: #1c2420; --ut-remsa: #6f9ab4; --ut-remsa-osett: #3a4842; --ut-remstext: #a9b3ad; --ut-remsmarke: #e8eccf;
+  /* loggboken: remsorna från fjärrskrivaren (rött fält, maskinskriven text) och stämplarna */
+  --remsa-falt: #5a1410; --remsa-rubrik: #f0e2bc; --remsa-falt-telegram: #b8281c; --remsa-rubrik-telegram: #fff4dc;
+  --remsa-text: #2e1f14; --stampel-tjanst: #6a6458; --stampel-hemligt: #a02418; --stampel-strangt: #d83a24;
+  --stampel-sarskild: #fff4dc; --stampel-sarskild-falt: #b8281c;
   --mono: "K114 Mono", "DejaVu Sans Mono", Menlo, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   /* tätt läge: fast minsta storlek, så att ett litet fönster får färre rader, inte mindre text */
@@ -148,6 +152,9 @@ body[data-farger=morka] {
   --ut-tub: #070a09; --ut-kant: #1c2420; --ut-sikte: #141c18; --ut-dack: #353b37; --ut-racke: #1c201e;
   --ut-kolvatten: #c4ced0; --ut-osett: #070a09; --ut-etikett: #e8e4d4; --ut-vald: #f0c674;
   --ut-remsfalt: #121614; --ut-remsa: #577c94; --ut-remsa-osett: #2c3632; --ut-remstext: #8f9a94; --ut-remsmarke: #dfe3c6;
+  --remsa-falt: #4a120e; --remsa-rubrik: #d8c8a0; --remsa-falt-telegram: #a82418; --remsa-rubrik-telegram: #f4e6c4;
+  --remsa-text: #d8c8a0; --stampel-tjanst: #8a7a5c; --stampel-hemligt: #d0503f; --stampel-strangt: #f06a50;
+  --stampel-sarskild: #f4e6c4; --stampel-sarskild-falt: #a82418;
 }
 
 /* ---- rött ljus: natt och stridslarm, ovanpå båda ---- */
@@ -202,6 +209,9 @@ body.rott {
   --ut-tub: #050202; --ut-kant: #2a100d; --ut-sikte: #ff5a4c; --ut-dack: #2a0f0c; --ut-racke: #5a2a24;
   --ut-kolvatten: #b8574c; --ut-osett: #050202; --ut-etikett: #ff8a7a; --ut-vald: #ffc8b8;
   --ut-remsfalt: #140807; --ut-remsa: #8a4a42; --ut-remsa-osett: #3a1410; --ut-remstext: #b8574c; --ut-remsmarke: #ffb0a0;
+  --remsa-falt: #3a1410; --remsa-rubrik: #ff8a7a; --remsa-falt-telegram: #5a1a14; --remsa-rubrik-telegram: #ffc8b8;
+  --remsa-text: #ffb0a0; --stampel-tjanst: #8a4a42; --stampel-hemligt: #ff5a4c; --stampel-strangt: #ff3020;
+  --stampel-sarskild: #ffc8b8; --stampel-sarskild-falt: #5a1a14;
 }
 
 * { box-sizing: border-box; }
@@ -324,10 +334,67 @@ input.order { flex: 1; background: var(--inmatning); color: var(--ljus); border:
 input.order:focus { border-color: var(--order); }
 .hjalp { font: var(--text-liten) var(--sans); color: var(--dim); white-space: nowrap; }
 
-.slut { position: fixed; inset: 15% 25%; background: var(--papper); color: var(--blyerts); border-radius: var(--radie);
-  padding: 20px 28px; box-shadow: 0 10px 40px var(--skugga); overflow: auto; }
-.slut h2 { color: var(--blyerts); font-size: 18px; margin-bottom: 10px; }
-.slut th { text-align: left; color: var(--blek); font-weight: 400; padding-right: 18px; }
+/* ---- loggboken som lager (ui/logdrawer.py): samma logg över vyns nedre del, ovanför orderraden ---- */
+.spel { grid-template-columns: minmax(0, 1fr); position: relative; }
+.spel > .huvudrad { grid-row: 1; }
+.spel > .mitt { grid-row: 2; }
+.spel > .logg { grid-row: 3; }
+.spel > .platser { grid-row: 4; }
+.spel > .orderrad { grid-row: 5; }
+.logg { flex-direction: column; }
+/* nere: utanför flödet (lagret ändrar inte radernas storlek), över raderna ovanför orderraden */
+.spel.loggbok-nere > .logg { position: absolute; grid-row: 1 / 5; grid-column: 1; left: 0; right: 0; bottom: 0;
+  height: calc(var(--loggbok-andel) * 100%); z-index: 3; box-shadow: 0 -6px 24px var(--skugga); }
+.spel.loggbok-nere.loggbok-full > .logg { height: 100%; }
+.loggbok-rubrik, .logg .tomt { display: none; }
+.logg.nere .loggbok-rubrik { display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 3px 10px; background: var(--falt);
+  color: var(--ljus); font-size: var(--text-liten); border-radius: var(--radie) var(--radie) 0 0; }
+.loggbok-rubrik .namn, .loggbok-rubrik .filter { font-weight: 700; }
+.loggbok-rubrik .ru, .loggbok-rubrik .dim { color: var(--dim); }
+.logg.bara-telegram .remsa > :not(.telegramremsa) { display: none; }
+.logg.bara-telegram.utan-remsor .tomt { display: block; padding: 6px 10px; color: var(--blek); font-style: italic; }
+
+/* remsorna: rubriken på rött fält, texten maskinskriven under; smalare än loggen, som papper (ui/strips.py) */
+.telegramremsa { max-width: calc(var(--remsa-bredd) * 1ch); margin: 3px 0 6px; }
+.remsfalt { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2ch; padding: 0 1ch;
+  background: var(--remsa-falt); color: var(--remsa-rubrik); font-weight: 700; }
+.telegramremsa.telegram .remsfalt { background: var(--remsa-falt-telegram); color: var(--remsa-rubrik-telegram); }
+.remsfalt .ru { color: inherit; border: 0; }
+.remstext { white-space: pre-wrap; padding: 2px 0 2px 3ch; color: var(--remsa-text); font-weight: 700; }
+.telegramremsa.broadcast .remstext { font-style: italic; font-weight: 400; }
+.stampel { padding: 0 1ch; font-weight: 700; border: 2px solid currentColor; letter-spacing: .06em; }
+.stampel.tjanst { color: var(--stampel-tjanst); font-weight: 400; }
+.stampel.hemligt { color: var(--stampel-hemligt); }
+.stampel.strangt { color: var(--stampel-strangt); }
+.stampel.sarskild { color: var(--stampel-sarskild); background: var(--stampel-sarskild-falt); border-color: var(--stampel-sarskild-falt); }
+
+/* den hemliga ordern på fjärrskrivaren, över mittfältet (ui/teletype.py) */
+.spel > .fjarrskrivare { position: absolute; grid-row: 2 / 3; grid-column: 1; inset: 0; z-index: 2; overflow: auto; background: var(--papper); color: var(--blyerts);
+  border-radius: var(--radie); padding: 14px 18px; }
+.fjarrskrivare .papper { max-width: 64ch; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.orderhuvud { display: flex; flex-direction: column; gap: 8px; }
+.orderhuvud .remsfalt + .remsfalt.under { margin-top: -8px; font-weight: 400; }
+.stampelrad { display: flex; gap: 2ch; align-items: baseline; }
+.stampelrad .sv, .fran .sv, .signatur .sv, .donesenie .sv { color: var(--blek); font-style: italic; }
+.fran .etikett, .signatur .etikett, .komu .etikett { color: var(--blek); }
+.fran .ru, .signatur .ru, .komu .ru { color: var(--remsa-text); font-weight: 700; border: 0; }
+.fjarrskrivare .text { white-space: pre-wrap; color: var(--remsa-text); font-weight: 700; min-height: 8em; }
+.markor { animation: markor 1s steps(1) infinite; }
+@keyframes markor { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .markor { animation: none; } }
+.fjarrskrivare .fot { color: var(--blek); font-style: italic; }
+
+/* slutrapporten sist i loggen: донесение till staben och raderna (ui/widgets.py add_ending) */
+.slutrapport { margin: 10px 0; max-width: calc(var(--remsa-bredd) * 1ch); display: flex; flex-direction: column; gap: 3px; }
+.slutlinje { border-top: 3px double var(--blek); margin: 4px 0; }
+.sluttext { font-weight: 700; padding-left: 2ch; }
+.slutrapport .orsak { font-style: italic; padding-left: 2ch; }
+.slutrapport table { border-collapse: collapse; margin-left: 2ch; align-self: flex-start; }
+.slutrapport th { text-align: left; color: var(--blek); font-weight: 400; padding-right: 2ch; vertical-align: top; }
+.slutrader td { font-weight: 700; }
+.slutrubrik { font-weight: 700; padding-left: 2ch; margin-top: 6px; }
+.slutrapport .handelse { display: flex; gap: 1ch; padding-left: 2ch; }
+.slutrapport .handelse .tid { color: var(--blek); }
 
 /* ---- menyn ---- */
 .meny { max-width: 620px; margin: 0 auto; padding: 40px 20px; display: flex; flex-direction: column; gap: 14px; }

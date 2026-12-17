@@ -40,6 +40,8 @@ def data() -> dict:
     from ui import app, audio, boat_render, central_instruments, central_render, chart, instruments, placards, profile_render, sonar, sonar_render, systems_render, views
     from ui import bridge_render, periscope as periscope_pane, periscope_render as pr, silhouettes
     from sim import ice, periscope
+    from sim.scenario import ROOMS, SCENARIOS
+    from ui import logdrawer, menutext, strips, telegram, teletype
 
     vyer = []
     for v in views.REGISTRY:
@@ -50,6 +52,9 @@ def data() -> dict:
             "atgard": v.word_action,
             "tab": None if v.tab is None else ("starpom" if v.screen and v.screen.__name__ == "CabinScreen" else "alltid"),
         })
+    stamps = {menutext.STAMP_TRAINING: "tjanst", menutext.STAMP_SECRET: "hemligt",
+              menutext.STAMP_TOP_SECRET: "strangt", menutext.STAMP_SPECIAL: "sarskild"}
+    titles = {**{k: d.title for k, d in SCENARIOS.items()}, **{k: d.title for k, d in ROOMS.items()}}
     return {
         "vyer": vyer,
         "ljudord": sorted(app.SOUND_WORDS),
@@ -140,6 +145,21 @@ def data() -> dict:
             "skylt": central_render.central_plate().strip(),
             "starpom": central_render.STARPOM_SIGN,
             "rader": [list(v) for v in central_instruments.READOUT_WALLS],
+        },
+        # loggboken som lager (ui/logdrawer.py), remsorna (ui/strips.py), ordern på fjärrskrivaren och slutrapportens
+        # донесение (ui/telegram.py, ui/teletype.py): stämpeln per scenario och rum (ui/menutext.py stamp_for)
+        "loggbok": {
+            "rubrik": "LOGGBOKEN",
+            "rubrik_ru": placards.VIEW_RU["LOGGBOKEN"],
+            "tomt": logdrawer.NO_TELEGRAMS,
+            "andel": logdrawer.SHARE,
+            "max_rader": logdrawer.MAX_LINES,
+            "remsa_bredd": strips.MAX_W,
+            "cps": teletype.CPS,
+            "staber": [[k, ru, sv] for k, (ru, sv) in telegram.STAFFS],
+            "standard_stab": list(telegram.DEFAULT_STAFF),
+            "stamplar": {n: [st.ru, st.sv] for st, n in stamps.items()},
+            "stampel": {k: stamps[menutext.stamp_for(k, t)] for k, t in sorted(titles.items())},
         },
         # utsikten (ui/lookout.py, ui/periscope*.py, ui/bridge*.py, ui/silhouettes.py, sim/periscope.py): synfälten,
         # stegen, ögonhöjderna, horisonten, sjögången, isen, händelserna, fartygens höjder och profiler (silhuetterna)

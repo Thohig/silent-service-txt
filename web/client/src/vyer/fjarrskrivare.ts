@@ -1,0 +1,69 @@
+// Den hemliga ordern på fjärrskrivaren (ui/teletype.py, ui/app.py _begin): telegrammets huvud, texten tecken för
+// tecken (blanktecken direkt, som rytmen på en fjärrskrivare) med markören, och underskriften när den är klar.
+// Bara bild: rummets klocka står inte still för den. Enter gör texten klar och sedan lagret stängt, Esc, Tab, en
+// order eller en vy stänger den direkt; då blir ordern loggens första remsa (skarm.ts).
+import ORD from "../ord.json";
+import { el } from "../dom";
+import { orderhuvud, signatur } from "./remsor";
+
+export interface Tidtagare {
+  setInterval(f: () => void, ms: number): unknown;
+  clearInterval(id: unknown): void;
+}
+
+const VANLIG: Tidtagare = {
+  setInterval: (f, ms) => setInterval(f, ms),
+  clearInterval: (id) => clearInterval(id as ReturnType<typeof setInterval>),
+};
+
+export class Fjarrskrivare {
+  readonly el = el("div", "fjarrskrivare");
+  private utskrift = el("span", "utskrift");
+  private markor = el("span", "markor", "█");
+  private fot = el("div", "fot");
+  private pos = 0;
+  private id: unknown = null;
+  klar = false;
+
+  constructor(nyckel: string, readonly order: string, seed: number, private tid: Tidtagare = VANLIG) {
+    this.el.append(el("div", "papper", orderhuvud(nyckel, order, seed), el("div", "text", this.utskrift, this.markor),
+      this.fot));
+  }
+
+  start(): void {
+    this.id = this.tid.setInterval(() => this.steg(), 1000 / ORD.loggbok.cps);
+  }
+
+  /** Utskrivet hittills. */
+  get text(): string {
+    return this.utskrift.textContent ?? "";
+  }
+
+  private steg(): void {
+    const t = this.order;
+    if (this.pos >= t.length) {
+      this.avsluta();
+      return;
+    }
+    this.pos += 1;
+    while (this.pos < t.length && t[this.pos] === " ") this.pos += 1;
+    this.utskrift.textContent = t.slice(0, this.pos);
+  }
+
+  /** Hela texten och underskriften (Enter medan den skriver). */
+  avsluta(): void {
+    if (this.klar) return;
+    this.klar = true;
+    this.stopp();
+    this.utskrift.textContent = this.order;
+    this.markor.remove();
+    this.fot.before(signatur(this.order));
+    this.fot.textContent = "Enter eller Esc: till översikten.";
+  }
+
+  /** Tidtagaren av (när lagret tas bort). */
+  stopp(): void {
+    if (this.id !== null) this.tid.clearInterval(this.id);
+    this.id = null;
+  }
+}
