@@ -48,8 +48,10 @@ Planen förutsätter följande. Säg till om något ska vara annorlunda.
    det `GameView` ger. Ett test vaktar att varje vy i klienten finns i `ui/views.py`.
 8. **Datorn först** (2026-12-17): klienten byggs för webbläsaren på en dator, med tangentbord. Ingen
    telefonvy och ingen layout för pekskärm.
-9. **Grafiken** (2026-12-17): A (terminalen ritad med pixlar) eller C (instrumenten: sjökort på papper, sonar i
-   fosfor, periskopets okular); B, en modern panel, är struken. Väljs före M4.
+9. **Grafiken är C, instrumenten** (2026-12-17): varje vy ser ut som instrumentet den föreställer: sjökortet på
+   papper med blyerts, sonaren i grön fosfor, utsikten i periskopets okular, ubåten som varvets ritning, centralen
+   med mätare och loggen maskinskriven. Rött ljus av sig självt på natten och vid stridslarm. A och B strukna.
+   Skisserna: artefakten "K-114 klientens grafik och scenarierna".
 
 ## 3. Milstolparna
 
