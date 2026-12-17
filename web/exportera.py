@@ -4,7 +4,8 @@ ryska formlerna och provvärden för formateringen.
     uv run python web/exportera.py            # skriver web/client/src/ord.json
     uv run python web/exportera.py --kolla    # säger till (kod 1) om filen inte stämmer
 
-Klientens eget färgval (`COLOUR_WORDS`) står här, eftersom terminalen inte har det. Källorna: vyregistret (`ui/views.py`), sjökortets teckenförklaring (`ui/chart.py`), ljud- och talorden (`ui/app.py`), talnivåerna och talets takt
+Klientens eget färgval (`COLOUR_WORDS`) står här, eftersom terminalen inte har det. Källorna: vyregistret (`ui/views.py`), sjökortets teckenförklaring (`ui/chart.py`), sonarens (`ui/sonar.py`,
+`ui/sonar_render.py`, `sim/sonar_view.py`), ljud- och talorden (`ui/app.py`), talnivåerna och talets takt
 (`ui/audio.py`), ordlistan (`sim/russian.py`) och kvaliteten (`sim/reports.py`). Formateringens provvärden
 räknas med `sim/fmt.py`, så att klientens `format.ts` provas mot samma avrundning.
 `tests/test_klientkontrakt.py` vaktar att filen är aktuell och att inget klientord är en order.
@@ -23,6 +24,9 @@ OUT = ROOT / "web" / "client" / "src" / "ord.json"
 # Klientens färgval (docs/PLAN_VARLDEN_D3.md beslut 9): bara webbklienten har det, terminalen har sina egna färger.
 COLOUR_WORDS = {"färger": "byt", "färger ljusa": "ljusa", "färger mörka": "morka"}
 
+# Bäringsdriftens provvärden (sim/sonar_view.py drift_words), grader per minut; None: okänd.
+DRIFT_VALUES = (None, 0.0, 0.29, 0.3, -0.3, 0.05, 1.25, -1.25, 2.35, 9.94, 9.95, 9.96, -9.99, 10.0, 10.5, 11.5, -12.3, 45.0)
+
 FORMAT_VALUES = (0.0, 0.04, 0.05, 0.06, 0.15, 0.25, 0.35, 0.45, 1.25, 2.5, 3.95, 4.05, 5.249999999999999, 6.2,
                  9.96, 12.75, -0.25, 359.4, 359.5, 359.6, 0.5, 1.5, 2.5001, 180.5, 44.5, 45.5, 720.3, -1.0)
 
@@ -31,7 +35,8 @@ def data() -> dict:
     from sim import fmt, overview, systems
     from sim.reports import Quality
     from sim.russian import WORDS
-    from ui import app, audio, chart, views
+    from sim import sonar_view
+    from ui import app, audio, chart, sonar, sonar_render, views
 
     vyer = []
     for v in views.REGISTRY:
@@ -68,6 +73,26 @@ def data() -> dict:
         # sjökortets teckenförklaring (ui/chart.py LEGEND): tecknet, stilen och ordet
         "teckenforklaring": [list(x) for x in chart.LEGEND],
         "format": [[x, fmt.nm(x), fmt.kn(x), fmt.fmt_course(x)] for x in FORMAT_VALUES],
+        # sonarens vattenfall (ui/sonar.py, ui/sonar_render.py): tangenternas steg, hur spåren binds och ritas,
+        # teckenförklaringen, och bäringsdriften i ord (sim/sonar_view.py drift_words) med provvärden
+        "sonar": {
+            "fonster_s": list(sonar.WINDOWS_S),
+            "standard_fonster": sonar.DEFAULT_WINDOW,
+            "vrid_grader": sonar.PAN_DEG,
+            "binda_s": sonar_render.JOIN_GAP_S,
+            "binda_grader": sonar_render.JOIN_MAX_DEG,
+            "medel_se": sonar_render.MEDIUM_SE,
+            "stark_se": sonar_render.STRONG_SE,
+            "baringssteg": list(sonar_render.BEARING_STEPS),
+            "tidssteg_s": list(sonar_render.TIME_STEPS_S),
+            "rader_andel": sonar_render.LINES_SHARE,
+            "neutrala": list(sonar_render.NEUTRAL_KINDS),
+            "tysta_marken": sorted(sonar_render.QUIET_MARKS),
+            "forklaring": [list(x) for x in sonar.LEGEND],
+            "forklaring_delning": sonar.LEGEND_SPLIT,
+            "drift_stilla": sonar_view.STEADY_DEG_PER_MIN,
+            "drift": [[r, sonar_view.drift_words(r)] for r in DRIFT_VALUES],
+        },
     }
 
 

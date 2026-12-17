@@ -9,6 +9,7 @@ import { Spel } from "../src/spel";
 import { Spelskarm } from "../src/skarm";
 import { Tal } from "../src/tal";
 import { Sjokort, STANDARD, SKALOR } from "../src/vyer/sjokort";
+import { FONSTER_S, Sonar, STANDARD as SONAR_STANDARD } from "../src/vyer/sonar";
 import { tabOrdning, VYER } from "../src/vyer/vy";
 
 const tyst = { speak() {}, cancel() {}, getVoices: () => [] as SpeechSynthesisVoice[] };
@@ -43,7 +44,7 @@ describe("vyregistret", () => {
   it("Tab-ordningen följer registret: översikten och sedan klientens vyer", () => {
     const ordning = tabOrdning();
     expect(ordning[0]).toBe("översikt");
-    expect(ordning).toContain("sjökort");
+    expect(ordning.slice(0, 3)).toEqual(["översikt", "sjökort", "sonar"]);
     const iRegistret = ORD.vyer.map((v) => v.namn);
     const pos = ordning.slice(1).map((n) => iRegistret.indexOf(n));
     expect(pos).toEqual([...pos].sort((a, b) => a - b));
@@ -76,6 +77,8 @@ describe("vyerna i spelet", () => {
     const e = tryck(skarm, "Tab");
     expect(e.defaultPrevented).toBe(true);
     expect(skarm.vy?.namn).toBe("sjökort");
+    tryck(skarm, "Tab");
+    expect(skarm.vy?.namn).toBe("sonar");
     tryck(skarm, "Tab");
     expect(skarm.vy).toBeNull();
     skarm.orderrad.input.value = "kurs";
@@ -116,6 +119,33 @@ describe("vyerna i spelet", () => {
     tryck(skarm, "Escape");
     tryck(skarm, "ArrowUp");
     expect(skarm.orderrad.input.value).toBe("kurs 090");
+  });
+
+  it("sonarens tangenter bara med tom rad, före historiken, och vyn skickar aldrig något", () => {
+    const { skarm, skickat } = spela("duell");
+    skarm.orderrad.input.value = "kurs 090";
+    skarm.orderrad.input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", cancelable: true }));
+    skickat.length = 0;
+    skarm.order("sonar");
+    const s = skarm.vy as Sonar;
+    expect(s.namn).toBe("sonar");
+    const tryck = (key: string) => {
+      const e = new KeyboardEvent("keydown", { key, cancelable: true });
+      skarm.orderrad.input.dispatchEvent(e);
+      return e;
+    };
+    expect(tryck("ArrowUp").defaultPrevented).toBe(true);
+    expect(s.visarLosning).toBe(false);
+    expect(skarm.orderrad.input.value).toBe("");      // pilen gick till vyn, inte historiken
+    skarm.orderrad.input.value = "fart";
+    expect(tryck("-").defaultPrevented).toBe(false);
+    expect(s.fonsterS).toBe(FONSTER_S[SONAR_STANDARD]);
+    skarm.orderrad.input.value = "";
+    expect(tryck("s").defaultPrevented).toBe(false);  // bokstäver är aldrig vytangenter
+    expect(skarm.el.querySelector(".mitt .sonar canvas.vattenfall")).not.toBeNull();
+    skarm.order("sonar");
+    expect(skarm.vy).toBeNull();
+    expect(skickat).toEqual([]);
   });
 
   it("ett klick i kortet ger orderraden fokus tillbaka, men inte när kaptenen markerat text", () => {

@@ -51,9 +51,32 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await expect(a.locator(".skalrad")).not.toHaveText(skala ?? "");
   await expect(rad).toHaveValue("");
   await expect(rad).toBeFocused();
+  // sonaren: nästa Tab, vattenfallet med skalan och raden, i båda färgerna
+  await rad.press("Tab");
+  await expect(a.locator(".sjokort")).toHaveCount(0);
+  await expect(a.locator(".sonar canvas.vattenfall")).toBeVisible();
+  await expect(a.locator(".sonar .sonarrubrik")).toContainText("SONARRUMMET vattenfallet");
+  await expect(a.locator(".sonar .skala text").first()).toBeVisible();
+  await rad.press("-");
+  await expect(a.locator(".sonar .sonarrubrik")).toContainText("60 min");
+  await expect(rad).toHaveValue("");
+  // skärmens färg på canvasen läses ur stil.css vid varje ritning: de mörka ger en annan än de ljusa
+  const skarm = () => a.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>("canvas.vattenfall")!;
+    return [...c.getContext("2d")!.getImageData(1, 1, 1, 1).data].join(",");
+  });
+  const ljus = await skarm();
+  for (const f of ["mörka", "ljusa"]) {
+    await order(a, `färger ${f}`);
+    await expect(logg(a).locator(".rad.system").last()).toContainText(`Färgerna: ${f}.`);
+    await expect(a.locator(".sonar canvas.vattenfall")).toBeVisible();
+    if (f === "mörka") await expect.poll(skarm).not.toBe(ljus);
+    else await expect.poll(skarm).toBe(ljus);
+  }
+  await expect(rad).toBeFocused();
   await rad.press("Tab");
   await expect(a.locator(".oversikt")).toBeVisible();
-  await expect(a.locator(".sjokort")).toHaveCount(0);
+  await expect(a.locator(".sonar")).toHaveCount(0);
 
   // klientens egna ord går aldrig till servern
   await order(b, "tal av");

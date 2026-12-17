@@ -526,5 +526,186 @@
    "-1",
    "359"
   ]
- ]
+ ],
+ "sonar": {
+  "fonster_s": [
+   600,
+   1800,
+   3600
+  ],
+  "standard_fonster": 1,
+  "vrid_grader": 30,
+  "binda_s": 30,
+  "binda_grader": 12.0,
+  "medel_se": 6.0,
+  "stark_se": 20.0,
+  "baringssteg": [
+   10,
+   15,
+   30,
+   45,
+   90
+  ],
+  "tidssteg_s": [
+   60,
+   120,
+   300,
+   600,
+   900,
+   1800,
+   3600
+  ],
+  "rader_andel": 4,
+  "neutrala": [
+   "civil",
+   "benign"
+  ],
+  "tysta_marken": [
+   "buoy_ping",
+   "ping"
+  ],
+  "forklaring": [
+   [
+    "⣿",
+    "threat",
+    "jagare/ubåt"
+   ],
+   [
+    "⣿",
+    "contact",
+    "okänd"
+   ],
+   [
+    "⣿",
+    "civil",
+    "handelsfartyg"
+   ],
+   [
+    "⣿",
+    "benign",
+    "is, drivstation"
+   ],
+   [
+    "⣿",
+    "friendly",
+    "eget"
+   ],
+   [
+    "◦",
+    "heard_ping",
+    "ping"
+   ],
+   [
+    "↓",
+    "heard_splash",
+    "plask"
+   ],
+   [
+    "✱",
+    "heard_explosion",
+    "detonation"
+   ],
+   [
+    "⊥",
+    "heard_buoy",
+    "boj"
+   ],
+   [
+    "∅",
+    "lost",
+    "tappad"
+   ],
+   [
+    "‹gir",
+    "target_turn",
+    "plottet: målet girade"
+   ],
+   [
+    "↻↺",
+    "own_turn",
+    "vi girade"
+   ],
+   [
+    "!",
+    "own_sound",
+    "egen ping"
+   ]
+  ],
+  "forklaring_delning": 5,
+  "drift_stilla": 0.3,
+  "drift": [
+   [
+    null,
+    "drift okänd"
+   ],
+   [
+    0.0,
+    "bäringen står"
+   ],
+   [
+    0.29,
+    "bäringen står"
+   ],
+   [
+    0.3,
+    "drar höger 0,3°/min"
+   ],
+   [
+    -0.3,
+    "drar vänster 0,3°/min"
+   ],
+   [
+    0.05,
+    "bäringen står"
+   ],
+   [
+    1.25,
+    "drar höger 1,2°/min"
+   ],
+   [
+    -1.25,
+    "drar vänster 1,2°/min"
+   ],
+   [
+    2.35,
+    "drar höger 2,4°/min"
+   ],
+   [
+    9.94,
+    "drar höger 9,9°/min"
+   ],
+   [
+    9.95,
+    "drar höger 9,9°/min"
+   ],
+   [
+    9.96,
+    "drar höger 10,0°/min"
+   ],
+   [
+    -9.99,
+    "drar vänster 10,0°/min"
+   ],
+   [
+    10.0,
+    "drar höger 10°/min"
+   ],
+   [
+    10.5,
+    "drar höger 10°/min"
+   ],
+   [
+    11.5,
+    "drar höger 12°/min"
+   ],
+   [
+    -12.3,
+    "drar vänster 12°/min"
+   ],
+   [
+    45.0,
+    "drar höger 45°/min"
+   ]
+  ]
+ }
 }

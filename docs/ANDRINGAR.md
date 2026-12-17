@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M4.4–4.5: sonaren i klienten
+
+- Flerspelsklientens sonar ritar vattenfallet som terminalens (`web/client/src/vyer/sonar.ts`, `sonarritning.ts`, som
+  `ui/sonar.py` och `ui/sonar_render.py`), men i full upplösning: varje bäring är en prick, bunden med en linje när
+  nästa ligger inom 30 s och 12°, ljusare och bredare ju starkare ljudet är. En sträcka över bildens kant delas i
+  två i stället för att strykas. Plottets lösning är streckad i kvalitetens färg (↑ döljer den), en fientlig torped
+  ritas över allt, neutrala och tappade är dämpade, pingarna under spåren, våra girar som en svag linje tvärs över.
+- Prickarna och linjerna ritas på en canvas ur en ritlista av rena funktioner (provas utan canvas); skalan med
+  `för/sb/akter/bb` och F eller N på linjalen, klockslagen, marginalens `↻`/`↺` och egna ljud och etiketterna
+  (`S-3`, `torped 1`, `∅`, `‹gir`, kortets regler så att de inte krockar) är SVG ovanpå. Färgerna är namn (`--s-…`,
+  grön fosfor på mörk skärm i båda färgvalen, rött ljus ovanpå) som canvasen läser ur `stil.css` vid varje ritning.
+- Under bilden en rad per kontakt (bäring, drift i ord, lösningens och klassningens kvalitet; "… och n till"), och
+  teckenförklaringen. Tangenterna som terminalens: `+`/`−` fönstret 10/30/60 min, ←/→ vrider 30°, mellanslag norr
+  eller fören i mitten, ↓ sann/relativ, ↑ lösningen; bara med tom orderrad, och läget når aldrig servern.
+- Ur Python i stället för avskrivet: teckenförklaringen, stegen och `drift_words` med provvärden (`web/exportera.py`,
+  `ord.json sonar`), och en riktig sonar ur konvoj-kort som fixtur (`web/fixturer.py SONARS`, `sonar-konvoj.json`:
+  vyn, de sista sekundernas paket, kursen vid olika tider och kontaktraderna i ord), som `test/sonar.test.ts` packar
+  upp och ritar i ljusa och mörka färger. Playwright tabbar sjökort → sonar → översikt och byter färger med sonaren
+  öppen.
+
 ## 2026-12-17 – Sonarens sändning: punkten för just nu kapas
 
 - Kurslinjen (navigatören) och plottets lösningar slutar med en punkt för just nu som byts varje sekund. Den fick

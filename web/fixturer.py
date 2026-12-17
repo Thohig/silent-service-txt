@@ -38,11 +38,19 @@ CHARTS = (
     ("sjokort-konvoj", "konvoj-kort", 1, 180),
 )
 
+# Sonarens vattenfall (M4.4–4.5), samma spel som sjökortet: bäringsspår, plottets lösningar, girar, pingar.
+# Filen är `{"sonar": wire-kodad SonarView, "packets": de sista sekundernas paket ur en ny `SonarItems` (det första
+# helt, sedan bort, kapa och nya), "kurs_vid": [t, SonarView.heading_at(t)], "rader": kontaktraderna i ord}`.
+SONARS = (
+    ("sonar-konvoj", "konvoj-kort", 1, 180),
+)
+SONAR_PACKETS = 4
 
-def record_chart(key: str, seed: int, seconds: int) -> dict:
+
+def _played(key: str, seed: int, seconds: int, each=None):
+    """Ett spel där kaptenen säger ja till besättningen och markerar S-1; `each(g, t)` efter varje sekund."""
     import random
 
-    from sim import wire
     from sim.events import ReportDelivered
     from sim.game import Game
     from sim.scenario import build_scenario
@@ -56,7 +64,35 @@ def record_chart(key: str, seed: int, seconds: int) -> dict:
         if t == 30:
             g.command("plott S-1")
         g.tick()
-    return {"chart": wire.encode(g.chart())}
+        if each is not None:
+            each(g, t)
+    return g
+
+
+def record_chart(key: str, seed: int, seconds: int) -> dict:
+    from sim import wire
+    return {"chart": wire.encode(_played(key, seed, seconds).chart())}
+
+
+def record_sonar(key: str, seed: int, seconds: int) -> dict:
+    from sim import wire
+    from sim.fmt import fmt_course
+    from sim.remote import SonarItems
+    from sim.sonar_view import drift_words
+    items, packets = SonarItems(), []
+
+    def pack(g, t):
+        if t > seconds - SONAR_PACKETS:
+            packets.append(wire.encode(items.pack(g.sonar())))
+    v = _played(key, seed, seconds, pack).sonar()
+    times = [v.now - 4000, v.now - 3600, v.now - 1234.5, v.now - 600, v.now - 7, v.now, v.now + 10]
+    times += [t for t, _ in v.heading[::40]]
+    times += [(a[0] + b[0]) / 2 for a, b in zip(v.heading, v.heading[1:]) if a[1] != b[1]][:12]    # i girarna
+    rows = [[c.designation, fmt_course(c.bearing), drift_words(c.drift) if c.held else "tappad",
+             c.solution_quality.label if c.solution_quality is not None else "ingen", c.classification,
+             c.class_quality.label] for c in v.lines]
+    return {"sonar": wire.encode(v), "packets": packets, "kurs_vid": [[t, v.heading_at(t)] for t in times],
+            "rader": rows}
 
 
 def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int, str]) -> dict:
@@ -82,7 +118,10 @@ def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int,
 
 
 def render(case: tuple) -> str:
-    if len(case) == 4:
+    if case in SONARS:
+        name, key, seed, seconds = case
+        data = record_sonar(key, seed, seconds)
+    elif len(case) == 4:
         name, key, seed, seconds = case
         data = record_chart(key, seed, seconds)
     else:
@@ -123,7 +162,7 @@ def same_fixture(old: str, new: str) -> bool:
     if old == new:
         return True
     a, b = json.loads(old), json.loads(new)
-    if "chart" in a or "chart" in b:
+    if "chart" in a or "chart" in b or "sonar" in a or "sonar" in b:
         return _same(a, b) if sys.platform == "darwin" else _shape(a) == _shape(b)
     for d in (a, b):
         d["hello"] = json.loads(d["hello"])
@@ -138,7 +177,7 @@ def main() -> int:
     check = "--kolla" in sys.argv
     OUT.mkdir(parents=True, exist_ok=True)
     stale = []
-    for case in (*CASES, *CHARTS):
+    for case in (*CASES, *CHARTS, *SONARS):
         path = OUT / f"{case[0]}.json"
         text = render(case)
         if check:

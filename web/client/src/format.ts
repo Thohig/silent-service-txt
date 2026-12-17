@@ -54,3 +54,14 @@ export const KVALITET: readonly string[] = ORD.kvalitet;
 export function kvalitet(q: number | null | undefined): string {
   return q === null || q === undefined ? "" : KVALITET[q] ?? "";
 }
+
+const STILLA: number = ORD.sonar.drift_stilla;
+
+/** Bäringsdriften i ord (sim/sonar_view.py drift_words): grader per minut, + medurs; null: okänd. */
+export function driftOrd(rate: number | null): string {
+  if (rate === null) return "drift okänd";
+  if (Math.abs(rate) < STILLA) return "bäringen står";
+  const sida = rate > 0 ? "höger" : "vänster";
+  const v = Math.abs(rate);
+  return `drar ${sida} ${v < 10 ? nm(v) : fixed(v, 0)}°/min`;
+}

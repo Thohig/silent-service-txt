@@ -38,6 +38,13 @@
   --k-egen: #1f3b57; --k-spar: #1f3b57; --k-fix: #1f3b57; --k-punkt: #6a3d8a; --k-handel: #6f6a5c;
   --k-baring: #2f7f8f; --k-solfjader: #2f7f8f; --k-blyerts: #4a4a4a; --k-blyerts-ny: #111111;
   --k-torped: #b0561f; --k-is: #5f8596; --k-vrak: #6f6a5c; --k-fyr: #b08a2e; --k-blek: #a8a294;
+  /* sonaren: grön fosfor på mörk skärm */
+  --s-skarm: #06130a; --s-rutnat: #12301c; --s-linjal: #2a5434; --s-axel: #6fb284; --s-text: #a8ecc0; --s-fora: #f2f6ea;
+  --s-tid: #6fb284; --s-hot: #ff7f5f; --s-kontakt: #e8c860; --s-civil: #a8b890; --s-ofarlig: #5f7a68; --s-van: #5fd7ff;
+  --s-torped: #ff3f5f; --s-egen-torped: #d0c8ff; --s-ping: #4fc8c8; --s-plask: #f0d040; --s-detonation: #ff4a3a;
+  --s-ovning: #d8c040; --s-boj: #c6a0ff; --s-ovrigt: #4fc8c8; --s-eget-ljud: #f2f6ea; --s-tappad: #b8b4a4;
+  --s-malgir: #f0ead2; --s-egen-gir: #a8ecc0; --s-egen-gir-linje: #2e4a36;
+  --s-q0: #ff5a4a; --s-q1: #e8b440; --s-q2: #62f0a0; --s-q3: #c4ffd8;
 
   --mono: "K114 Mono", "DejaVu Sans Mono", Menlo, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -68,6 +75,13 @@ body[data-farger=morka] {
   --k-egen: #8fb4d8; --k-spar: #8fb4d8; --k-fix: #8fb4d8; --k-punkt: #b99ad6; --k-handel: #a39d8c;
   --k-baring: #6fc0cc; --k-solfjader: #6fc0cc; --k-blyerts: #a8a294; --k-blyerts-ny: #e8e4d4;
   --k-torped: #e0915a; --k-is: #8fb4c0; --k-vrak: #8f8a7c; --k-fyr: #d9b85a; --k-blek: #5a5f5c;
+  /* sonaren: samma fosfor, skärmen släckt ett steg till */
+  --s-skarm: #020904; --s-rutnat: #0e2616; --s-linjal: #22462b; --s-axel: #5e9c71; --s-text: #92d4aa; --s-fora: #e0e6d6;
+  --s-tid: #5e9c71; --s-hot: #f07458; --s-kontakt: #d8b856; --s-civil: #96a680; --s-ofarlig: #52695a; --s-van: #56c4ea;
+  --s-torped: #f03a56; --s-egen-torped: #bcb4ea; --s-ping: #46b4b4; --s-plask: #e0c23a; --s-detonation: #f04434;
+  --s-ovning: #c6b03a; --s-boj: #b490ea; --s-ovrigt: #46b4b4; --s-eget-ljud: #e0e6d6; --s-tappad: #a29e90;
+  --s-malgir: #e0dac2; --s-egen-gir: #92d4aa; --s-egen-gir-linje: #263e2d;
+  --s-q0: #f05444; --s-q1: #d8a63a; --s-q2: #58dc92; --s-q3: #b4f0c8;
 }
 
 /* ---- rött ljus: natt och stridslarm, ovanpå båda ---- */
@@ -86,6 +100,12 @@ body.rott {
   --k-egen: #ff8a7a; --k-spar: #ff8a7a; --k-fix: #ff8a7a; --k-punkt: #e8a090; --k-handel: #8a4a42;
   --k-baring: #b8574c; --k-solfjader: #b8574c; --k-blyerts: #8a4a42; --k-blyerts-ny: #ffb0a0;
   --k-torped: #ff5a4c; --k-is: #8a4a42; --k-vrak: #8a4a42; --k-fyr: #e8a090; --k-blek: #4a1d18;
+  --s-skarm: #140807; --s-rutnat: #2a100d; --s-linjal: #5a2a24; --s-axel: #8a4a42; --s-text: #ff8a7a; --s-fora: #ffc8b8;
+  --s-tid: #8a4a42; --s-hot: #ff5a4c; --s-kontakt: #e8a090; --s-civil: #8a4a42; --s-ofarlig: #5a2a24; --s-van: #b8574c;
+  --s-torped: #ff3020; --s-egen-torped: #e8a090; --s-ping: #b8574c; --s-plask: #ff8a7a; --s-detonation: #ff5a4c;
+  --s-ovning: #e8a090; --s-boj: #b8574c; --s-ovrigt: #b8574c; --s-eget-ljud: #ffc8b8; --s-tappad: #8a4a42;
+  --s-malgir: #ffb0a0; --s-egen-gir: #ff8a7a; --s-egen-gir-linje: #3a1410;
+  --s-q0: #ff5a4c; --s-q1: #ff8a7a; --s-q2: #e8a090; --s-q3: #ffc8b8;
 }
 
 * { box-sizing: border-box; }
@@ -282,3 +302,53 @@ svg.kortet { color: var(--k-text); }
 .forklaring { display: flex; flex-wrap: wrap; gap: 1px 14px; padding: 3px 10px; background: var(--k-papper);
   border-top: 1px solid var(--k-rutnat); color: var(--k-axel); font-size: 11px; }
 .forklaring b { font-weight: 700; }
+
+/* ---- sonaren: vattenfallet på canvas, skalorna och etiketterna som SVG ovanpå ---- */
+.sonar { display: flex; flex-direction: column; min-height: 0; background: var(--s-skarm); color: var(--s-text);
+  border-radius: var(--radie); overflow: hidden; }
+.sonarrubrik { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 3px 10px;
+  background: var(--falt); color: var(--ljus); font-size: var(--text-liten); }
+.sonarrubrik .tangentrad { color: var(--dim); }
+.sonarskarm { position: relative; flex: 1; min-height: 0; }
+canvas.vattenfall { position: absolute; display: block; }
+svg.sonartext { position: absolute; inset: 0; width: 100%; height: 100%; font: var(--text-liten) var(--mono); color: var(--s-text); }
+.sonartext text { fill: currentColor; dominant-baseline: central; }
+.sonartext .linjal { stroke: currentColor; stroke-width: 1; }
+.sonartext .fora { font-weight: 700; }
+.sonartext .egen { font-size: 13px; font-weight: 700; }
+.sonartext .etikett { paint-order: stroke; stroke: var(--s-skarm); stroke-width: 3px; stroke-linejoin: round; }
+.sonar .dampad { opacity: .55; }
+.sonar .s-threat { color: var(--s-hot); }
+.sonar .s-contact { color: var(--s-kontakt); }
+.sonar .s-civil { color: var(--s-civil); }
+.sonar .s-benign { color: var(--s-ofarlig); }
+.sonar .s-friendly { color: var(--s-van); }
+.sonar .s-torpedo { color: var(--s-torped); font-weight: 700; }
+.sonar .s-own_torpedo { color: var(--s-egen-torped); }
+.sonar .s-heard_ping { color: var(--s-ping); }
+.sonar .s-heard_splash { color: var(--s-plask); }
+.sonar .s-heard_explosion { color: var(--s-detonation); }
+.sonar .s-heard_practice { color: var(--s-ovning); }
+.sonar .s-heard_buoy { color: var(--s-boj); }
+.sonar .s-heard_other { color: var(--s-ovrigt); }
+.sonar .s-own_sound { color: var(--s-eget-ljud); }
+.sonar .s-lost { color: var(--s-tappad); }
+.sonar .s-target_turn { color: var(--s-malgir); font-weight: 700; }
+.sonar .s-own_turn { color: var(--s-egen-gir); }
+.sonar .s-axis { color: var(--s-axel); }
+.sonar .s-ruler { color: var(--s-linjal); }
+.sonar .s-bow { color: var(--s-fora); }
+.sonar .s-time { color: var(--s-tid); }
+table.sonarrader { width: 100%; border-collapse: collapse; font-size: var(--text-liten); border-top: 1px solid var(--s-rutnat); }
+.sonarrader td { padding: 0 10px; white-space: nowrap; }
+.sonarrader td.namn { font-weight: 700; width: 4em; }
+.sonarrader td.klass { width: 100%; }
+.sonarrader tr.neutral, .sonarrader tr.tappad { opacity: .6; }
+.sonarrader tr.tappad td.namn { font-weight: 400; }
+.sonarrader .ingen, .sonarrader tr.fler { color: var(--s-axel); }
+.sonar .kvalitet.q0 { color: var(--s-q0); }
+.sonar .kvalitet.q1 { color: var(--s-q1); }
+.sonar .kvalitet.q2 { color: var(--s-q2); }
+.sonar .kvalitet.q3 { color: var(--s-q3); }
+.sonar .forklaring { background: var(--s-skarm); border-top-color: var(--s-rutnat); color: var(--s-axel); }
+.sonarforklaring .brytning { flex-basis: 100%; height: 0; }

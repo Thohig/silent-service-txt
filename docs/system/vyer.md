@@ -83,6 +83,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   förutsagda bäringar för benet (streckade i kvalitetens färg, på från början, ↑ döljer dem; neutrala kontakter, alltså handelsfartyg, isljud och drivstationen (`NEUTRAL_KINDS`), tonas ned: spår, lösning och kontaktrad dämpade, spåren under hotens där de korsar och hotens etiketter först, men inget döljs) och sina märkta girar (`‹gir`, högst
   var 5:e min); navigatören kursloggen (var 10:e s) och våra girar ≥ 15° (`↻`/`↺` och en svag linje). Vyn räknar
   inget själv och ger inga verktyg (designprincip 1). Tab-ordningen: sjökort → sonar → ubåten.
+  I flerspelsklienten (M4.4–4.5, `web/client/src/vyer/sonar.ts`, `sonarritning.ts`) ritas samma `SonarView` i full
+  upplösning: prickar och linjer på en canvas ur en ritlista (rena funktioner, provade utan canvas), ljusstyrka och
+  bredd efter `se`, en sträcka över bildkanten delad i två; skalorna, klockslagen, marginalens girar och ljud och
+  etiketterna (kortets regler, `placera`) som SVG ovanpå. Samma tangenter som terminalen, bara med tom orderrad;
+  färgerna är namn (`--s-…`, grön fosfor, rött ljus) som läses vid varje ritning. Teckenförklaringen, stegen och
+  `drift_words` (med provvärden) exporteras ur `ui/sonar.py`, `ui/sonar_render.py` och `sim/sonar_view.py`.
 - **Huvudraden och sjögången:** kontakterna hot först i sitt slags färg (`StatusSnapshot.contact_kinds`,
   `track_kind`), hot blinkar när vi är jagade, resten `+n`; sonarpanelen räknar (`contacts_text`).
   Sjögången `Environment.sea_state` (Beaufort; Kuba 3, konvoj 5, sundet och övningen 2, Arktis 1) syns
