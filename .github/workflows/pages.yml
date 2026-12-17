@@ -53,8 +53,53 @@ jobs:
         with:
           path: _site
 
+  # Flerspelets server till den gemensamma servern över SSH, före sidan (ett nytt protokoll behöver servern först).
+  # Nyckeln får bara köra k114-deploy där (deploy/installera.sh, docs/SERVER.md § 5), som tar emot paketet och
+  # installerar det; servern byter när inget rum finns. Hoppas över tills hemligheterna finns.
+  server:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      K114_SSH_KEY: ${{ secrets.K114_SSH_KEY }}
+      K114_SSH_KNOWN_HOSTS: ${{ secrets.K114_SSH_KNOWN_HOSTS }}
+      K114_SSH_HOST: ${{ secrets.K114_SSH_HOST }}
+      K114_SERVER: ${{ vars.K114_SERVER }}
+    steps:
+      - id: check
+        run: |
+          if [ -n "$K114_SSH_KEY" ] && [ -n "$K114_SSH_KNOWN_HOSTS" ] && [ -n "$K114_SSH_HOST" ]; then
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Hemligheterna för flerspelets server saknas; inget läggs ut."
+          fi
+      - if: steps.check.outputs.ready == 'yes'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Packa servern
+        if: steps.check.outputs.ready == 'yes'
+        run: python3 deploy/packa.py k114.tgz
+      - name: Skicka
+        if: steps.check.outputs.ready == 'yes'
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$K114_SSH_KEY" > ~/.ssh/k114
+          printf '%s\n' "$K114_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/k114 ~/.ssh/known_hosts
+          ssh -T -i ~/.ssh/k114 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            "k114-deploy@$K114_SSH_HOST" < k114.tgz
+          rm -f ~/.ssh/k114
+      - name: Svarar utifrån
+        if: steps.check.outputs.ready == 'yes' && env.K114_SERVER != ''
+        run: |
+          curl -fsS -m 10 "https://$K114_SERVER/k114/halsa"
+          echo
+
   deploy:
-    needs: build
+    needs: [build, server]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

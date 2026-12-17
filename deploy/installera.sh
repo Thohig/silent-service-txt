@@ -1,0 +1,82 @@
+#!/bin/sh
+# Ställer in servern för K-114:s flerspel. Körs en gång som root och går att köra igen:
+#
+#   sh installera.sh "<publik nyckel för utläggningen>"
+#
+# Filerna k114.service, k114-byt.service, k114-byt.timer, k114-deploy och k114-byt ska ligga i samma mapp
+# som skriptet. Servern ska redan vara uppsatt med cloud-init.yaml från serverrepot (thohig-server-hetzner),
+# där Caddy skickar /k114* till 127.0.0.1:8802. Skriptet rör inte Caddy, ufw eller de andra spelen. uv
+# (fast version, kontrollsumman nedan) och spelets egen Python ligger under /opt/k114. Själva servern
+# kommer med första utläggningen från GitHub Actions. docs/SERVER.md § 5.
+set -eu
+cd "$(dirname "$0")"
+
+UV_VERSION=0.13.15
+case "$(uname -m)" in
+  x86_64)  UV_ARCH=x86_64;  UV_SHA=0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab ;;
+  aarch64) UV_ARCH=aarch64; UV_SHA=9c7ffc5ef480251577f6388ef1c09b5d717a61df5b23bdbd03ebf63ee9102767 ;;
+  *) echo "Okänd processor: $(uname -m)." >&2; exit 1 ;;
+esac
+
+KEY="${1:-}"
+case "$KEY" in
+  ssh-ed25519\ *) ;;
+  *) echo "Ange den publika nyckeln (ssh-ed25519 …) som första argument." >&2; exit 1 ;;
+esac
+[ "$(id -u)" -eq 0 ] || { echo "Kör som root." >&2; exit 1; }
+command -v curl > /dev/null || { echo "curl saknas." >&2; exit 1; }
+for f in k114.service k114-byt.service k114-byt.timer k114-deploy k114-byt; do
+  [ -f "$f" ] || { echo "$f saknas bredvid skriptet." >&2; exit 1; }
+done
+sh -n k114-deploy
+sh -n k114-byt
+
+# 1. Användaren som lägger ut. Får bara köra k114-deploy och starta bytet.
+if ! id k114-deploy > /dev/null 2>&1; then
+  useradd --system --create-home --shell /bin/sh k114-deploy
+fi
+passwd -l k114-deploy > /dev/null
+install -d -m 700 -o k114-deploy -g k114-deploy /home/k114-deploy/.ssh
+printf 'restrict,command="/usr/local/bin/k114-deploy" %s\n' "$KEY" > /home/k114-deploy/.ssh/authorized_keys
+chown k114-deploy:k114-deploy /home/k114-deploy/.ssh/authorized_keys
+chmod 600 /home/k114-deploy/.ssh/authorized_keys
+
+install -m 755 k114-deploy /usr/local/bin/k114-deploy
+install -m 755 k114-byt /usr/local/bin/k114-byt
+install -d -m 755 -o k114-deploy -g k114-deploy /opt/k114 /opt/k114/bin
+
+SUDOERS=/etc/sudoers.d/k114-deploy
+printf 'k114-deploy ALL=(root) NOPASSWD: /usr/bin/systemctl start k114-byt.service\n' > "$SUDOERS.tmp"
+chmod 440 "$SUDOERS.tmp"
+visudo -cf "$SUDOERS.tmp" > /dev/null
+mv "$SUDOERS.tmp" "$SUDOERS"
+
+# 2. uv i spelets egen mapp. Python 3.12 och paketen hämtar k114-deploy med den vid första utläggningen.
+if [ "$(/opt/k114/bin/uv --version 2> /dev/null | cut -d' ' -f2)" != "$UV_VERSION" ]; then
+  T=$(mktemp -d)
+  F="uv-$UV_ARCH-unknown-linux-gnu.tar.gz"
+  curl -fsSL -o "$T/$F" "https://github.com/astral-sh/uv/releases/download/$UV_VERSION/$F"
+  echo "$UV_SHA  $T/$F" | sha256sum -c - > /dev/null || { echo "uv: fel kontrollsumma." >&2; rm -rf "$T"; exit 1; }
+  tar -xzf "$T/$F" -C "$T"
+  install -m 755 "$T/uv-$UV_ARCH-unknown-linux-gnu/uv" /opt/k114/bin/uv
+  rm -rf "$T"
+fi
+echo "uv $UV_VERSION i /opt/k114/bin."
+
+# 3. Tjänsten (startar först när en version finns) och bytet varje minut.
+install -m 644 k114.service /etc/systemd/system/k114.service
+install -m 644 k114-byt.service /etc/systemd/system/k114-byt.service
+install -m 644 k114-byt.timer /etc/systemd/system/k114-byt.timer
+systemctl daemon-reload
+systemctl enable k114 > /dev/null
+systemctl enable --now k114-byt.timer > /dev/null
+
+# 4. Caddy hör till serverrepot och har vägen /k114*. Kontrollera bara att den finns.
+if curl -fsS -m 3 "${CADDY_ADMIN:-http://127.0.0.1:2019}/config/" 2> /dev/null | grep -q '127.0.0.1:8802'; then
+  echo "Caddy skickar /k114 till tjänsten."
+else
+  echo "Obs: Caddy skickar inte /k114 till 127.0.0.1:8802. Lägg ut Caddyfile från serverrepot" >&2
+  echo "(caddy/installera.sh där); det här skriptet rör inte Caddy." >&2
+fi
+
+echo "Klart. Tjänsten startar vid första utläggningen."

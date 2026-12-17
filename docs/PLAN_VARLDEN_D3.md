@@ -115,7 +115,7 @@ Ersätter serverns steg 3–5. Efter M1 kan två spelare möta varandra i övnin
 | 1.6 | *(byggt)* Flerspelsmenyn: starta rum, gå med med kod, platserna (kapten, starpom, borta), utfallet | `web/client/src/` |
 | 1.7 | *(byggt)* Talet med `speechSynthesis` efter rangen (0.3), ryska och svenska | `web/client/src/` |
 | 1.8 | *(byggt, `web/client/e2e/`)* Playwright i `tester.yml`: servern med `--alla-origin`, två klienter, kod, order, `Jest`, utfallet | `tests/e2e/`, `.github/workflows/tester.yml` |
-| 1.9 | Utläggningen (`SERVER.md` § 5): `deploy/`, tjänsten, `installera.sh`, `k114-deploy` och jobbet i Actions; mätningen (§ 6) | `deploy/`, `.github/workflows/` |
+| 1.9 | *(byggt)* Utläggningen (`SERVER.md` § 5): `deploy/`, tjänsten, `installera.sh`, `k114-deploy` och jobbet i Actions; mätningen (§ 6) | `deploy/`, `.github/workflows/` |
 | 1.10 | Serverrepot: port 8802, `/k114*`, trafikvakten och hälsan. **Det gör du**, eller jag steg för steg på din order, eftersom det kräver din SSH och dina hemligheter | `thohig-server-hetzner` |
 | 1.11 | *(byggt)* Länken från huvudmenyn i Textual-versionen till `flerspel/`, och README | `ui/menu.py`, `README.md` |
 

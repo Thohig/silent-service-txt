@@ -1,0 +1,77 @@
+#!/bin/sh
+# Tvingat kommando för användaren k114-deploy (se authorized_keys). Läser ett paket (tar.gz med sim/, server/,
+# pyproject.toml, uv.lock och .python-version, deploy/packa.py) från stdin, kontrollerar det, installerar beroendena med uv
+# och lägger det som nästa version. Rummen sparas inte på servern, så servern byts bara när inget rum finns:
+# k114-byt gör det direkt om inget finns nu, annars varje minut tills dess.
+# K114_DIR, K114_UV och K114_BYT är till för att prova skriptet på en egen dator.
+set -eu
+DIR="${K114_DIR:-/opt/k114}"
+UV="${K114_UV:-$DIR/bin/uv}"
+BYT="${K114_BYT:-sudo -n /usr/bin/systemctl start k114-byt.service}"
+MAX=20000000
+NEW="$DIR/inkommande.tgz"
+
+hash12() { if command -v sha256sum > /dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -c1-12; }
+fel() { rm -f "$NEW"; [ -n "${TMP:-}" ] && rm -rf "$TMP"; echo "fel: $1" >&2; exit 1; }
+
+umask 022
+head -c "$((MAX + 1))" > "$NEW"
+SIZE=$(wc -c < "$NEW" | tr -d ' ')
+{ [ "$SIZE" -gt 0 ] && [ "$SIZE" -le "$MAX" ]; } || fel "paketet är tomt eller större än $MAX byte"
+
+# Bara vanliga filer och mappar, och bara spelets egna: ingen absolut väg, inget .., inga länkar.
+tar -tzf "$NEW" > "$DIR/inkommande.lista" 2> /dev/null || fel "inget tar.gz"
+while IFS= read -r p; do
+  case "$p" in
+    /*|*..*) fel "otillåten väg: $p" ;;
+    pyproject.toml|uv.lock|.python-version|sim/|server/|sim/*|server/*) ;;
+    *) fel "otillåten fil: $p" ;;
+  esac
+done < "$DIR/inkommande.lista"
+rm -f "$DIR/inkommande.lista"
+tar -tvzf "$NEW" | cut -c1 | grep -qv '[-d]' && fel "paketet har länkar eller specialfiler"
+for f in pyproject.toml uv.lock .python-version server/__main__.py sim/net.py; do
+  tar -tzf "$NEW" | grep -qx "$f" || fel "$f saknas i paketet"
+done
+
+ID=$(hash12 "$NEW")
+cur=$(readlink "$DIR/aktuell" 2> /dev/null || true)
+if [ "$cur" = "versioner/$ID" ]; then
+  rm -f "$NEW" "$DIR/nasta"
+  echo "oförändrad ($ID), ingen omstart"
+  exit 0
+fi
+
+mkdir -p "$DIR/versioner"
+TMP="$DIR/versioner/$ID.ny"
+rm -rf "$TMP"
+mkdir "$TMP"
+tar -xzf "$NEW" -C "$TMP" --no-same-owner || fel "paketet gick inte att packa upp"
+rm -f "$NEW"
+# Python (versionen i .python-version) och paketen under /opt/k114 (spelets egna filer, serverns grund rörs inte). Servern behöver inte
+# Textual eller ljudet, men låsfilen gäller hela projektet; --no-install-project: spelet körs ur mappen.
+( cd "$TMP" && UV_PYTHON_INSTALL_DIR="$DIR/python" UV_CACHE_DIR="$DIR/cache" UV_PYTHON_PREFERENCE=only-managed \
+    "$UV" sync --frozen --no-dev --extra server --no-install-project --compile-bytecode --quiet ) \
+  || fel "uv sync misslyckades"
+( cd "$TMP" && .venv/bin/python -c "import server.app, sim.net" ) || fel "servern går inte att importera"
+rm -rf "$DIR/versioner/$ID"
+mv "$TMP" "$DIR/versioner/$ID"
+TMP=
+
+# En äldre version som väntar ersätts av den här.
+ln -sfn "versioner/$ID" "$DIR/nasta"
+echo "mottagen: $ID"
+
+# Behåll den som går, den förra och den som väntar.
+keep="$(readlink "$DIR/aktuell" 2> /dev/null || true) $(readlink "$DIR/forra" 2> /dev/null || true) versioner/$ID"
+for v in "$DIR"/versioner/*; do
+  [ -d "$v" ] || continue
+  case " $keep " in *" versioner/$(basename "$v") "*) ;; *) rm -rf "$v" ;; esac
+done
+
+# Bytet skriver i journalen; läget visar utläggningen (Actions) hur det gick.
+if ! $BYT; then
+  cat "$DIR/lage" >&2 2> /dev/null || true
+  exit 1
+fi
+cat "$DIR/lage" 2> /dev/null || true

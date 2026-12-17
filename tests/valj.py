@@ -15,6 +15,7 @@
 | `sim/` | fingeravtrycket mot utgångsläget; skiljer det sig: de långsamma spelen (`-m "slow and not ui"`) |
 | `web/client/`, `server/` eller nätet | e2e: servern och två kaptener i Chromium (`npm run e2e`, ~12 s; Playwright installeras första gången) |
 | nätet (`sim/net.py`, `remote.py`, `protocol.py`, `wire.py`, `sea.py`, `server/`) | rummets, nätets och serverns tester, `--slow` |
+| `deploy/` (utläggningen av servern) | utläggningens tester (`test_deploy.py`), `--slow` |
 | `tests/test_*.py` | de ändrade testfilerna, `--slow` |
 | `kalibrering/*.py` | testerna som läser kalibreringen (`test_orakel.py`) |
 
@@ -85,6 +86,8 @@ def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
         steps.append(("fingeravtrycket (samma frö, samma spel?)", "fingeravtryck"))
     if any(f in NET or f.startswith("server/") for f in code):
         steps.append(("rummet och nätet", [*PYTEST, "--slow", *NET_TESTS]))
+    if any(f.startswith("deploy/") for f in code):
+        steps.append(("utläggningen av servern", [*PYTEST, "--slow", "tests/test_deploy.py"]))
     tests = [f for f in code if f.startswith("tests/test_") and f.endswith(".py") and (ROOT / f).exists()]
     if tests:
         steps.append(("de ändrade testfilerna", [*PYTEST, "--slow", *tests]))

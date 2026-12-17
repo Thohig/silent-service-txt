@@ -1,0 +1,37 @@
+[Unit]
+Description=K-114, flerspelets server (docs/SERVER.md)
+After=network-online.target
+Wants=network-online.target
+# Versionen kommer med utläggningen (k114-deploy) och byts av k114-byt när ingen spelar.
+ConditionPathExists=/opt/k114/aktuell/.venv/bin/python
+
+[Service]
+WorkingDirectory=/opt/k114/aktuell
+# Bara 127.0.0.1: Caddy skickar /k114* hit, och servern godtar websocket bara från https://thohig.github.io.
+ExecStart=/opt/k114/aktuell/.venv/bin/python -m server --host 127.0.0.1 --port 8802
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=2
+# Rummen sparas inte på servern än (M5): en omstart stänger dem.
+TimeoutStopSec=10
+DynamicUser=yes
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Uppmätt 72 MB med 20 rum (gränsen i lobbyn) i tid 10 (kalibrering/server_matning.py, docs/SERVER.md § 6).
+MemoryMax=256M
+# Högst en av serverns två processorer, så att de andra spelen alltid får plats
+# (docs/gemensam-server.md i serverrepot).
+CPUQuota=100%
+# Räknar tjänstens trafik åt trafikvakten i serverrepot.
+IPAccounting=yes
+
+[Install]
+WantedBy=multi-user.target

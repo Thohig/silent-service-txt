@@ -102,12 +102,38 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
   nya inte inom 15 s läggs den förra tillbaka. Läget i `/opt/k114/lage`.
 - Ändras protokollet läggs servern ut före sidan; klienten skickar sin protokollversion och servern säger
   ifrån om de inte passar ("Ladda om sidan").
+- *Byggt 2026-12-17 (M1.9):* `deploy/` med `installera.sh` (användaren `k114-deploy` med tvingat kommando, sudo
+  bara för `systemctl start k114-byt.service`, uv 0.13.15 med kontrollsumma i `/opt/k114/bin`), `k114.service`,
+  `k114-deploy`, `k114-byt` med timern, och `packa.py` (`sim/`, `server/`, `pyproject.toml`, `uv.lock` och
+  `.python-version`; samma källor ger samma paket). `k114-deploy` tar bara vanliga filer i de mapparna, kör
+  `uv sync --frozen --no-dev --extra server --no-install-project` med Python 3.12 under `/opt/k114/python` och
+  provar att servern går att importera. Versionerna ligger i `/opt/k114/versioner/<kontrollsumma>`, med pekarna
+  `aktuell`, `nasta` och `forra`. Ett oförändrat paket ger "oförändrad". Bytet väntar på `"alla_rum": 0`, alltså
+  också rum där starpom väntar på en kapten som tappat anslutningen, inte bara `"rum": 0`. Jobbet `server` i
+  `pages.yml` skickar paketet före sidan och hoppas över tills hemligheterna finns. Provat lokalt med låtsad
+  systemctl: väntan på rum, byte, oförändrat, återställning av en version som inte startar, och avvisade paket
+  (`tests/test_deploy.py`). På servern är det inte provat än (1.10).
 
 ## 6. Mätas före gränserna sätts
 
 Med botar (`kalibrering/duell_ovning.py` mot servern): minne per rum och process, processor per rum i tid 1
 och tid 8, trafik per spelare och timme. Gränserna i `k114.service` och tabellerna i serverrepot sätts efter
 det. Grov gissning: < 1 ms per båt och spelsekund, några kB/s per spelare.
+
+*Uppmätt 2026-12-17* med `kalibrering/server_matning.py` (botar i övningsduellen, två per rum, 60 s per körning,
+på en Mac med Apple-processor; Hetzners kärnor är troligen långsammare, räkna med det dubbla):
+
+| rum | tid | minne (topp) | processor | ms per båt och spelsekund | trafik per spelare (deflate) |
+|---|---|---|---|---|---|
+| 4 | 1 | ~50 MB | 1 % | 1,6 | 0,3 kB/s, ~1 MB/h |
+| 4 | 10 | 54 MB | 5 % | 0,7 | 1,0 kB/s, ~3,4 MB/h |
+| 20 | 1 | 57 MB | 6 % | 1,5 | 0,3 kB/s, ~1 MB/h |
+| 20 | 10 | 72 MB | 17–26 % | 0,4–0,7 | 0,95 kB/s, ~3,3 MB/h |
+
+Processen börjar på ~40 MB, och varje rum lägger till 1–3 MB. Med lobbyns tak på 20 rum räcker `MemoryMax=256M`
+(som Ubåtssims) med god marginal, och `CPUQuota=100%` lämnar gott om plats för de andra spelen. Trafiken är
+uppskattad med deflate per anslutning. Okomprimerat är det 9 kB/s i tid 1 och 36 kB/s i tid 10, och första
+sjökortet kommer utöver det. Gränserna i lobbyn (`MAX_ROOMS` 20, 3 anslutningar per adress) behöver inte ändras.
 
 ## 7. Ordning
 

@@ -1,0 +1,52 @@
+#!/bin/sh
+# Byter till den version som väntar (/opt/k114/nasta), men bara när inget rum finns: hälsan visar
+# "alla_rum": 0 (också rum där en kapten tappat anslutningen och starpom väntar på honom), eller tjänsten
+# svarar inte alls. Körs av k114-byt.timer varje minut och av k114-deploy direkt. Svarar den nya versionen
+# inte inom 15 s läggs den förra tillbaka. Läget står i /opt/k114/lage.
+# K114_DIR, K114_HALSA och K114_SYSTEMCTL är till för att prova skriptet på en egen dator.
+set -eu
+DIR="${K114_DIR:-/opt/k114}"
+HALSA="${K114_HALSA:-http://127.0.0.1:8802/k114/halsa}"
+SYSTEMCTL="${K114_SYSTEMCTL:-systemctl}"
+[ -L "$DIR/nasta" ] || exit 0
+
+lage() { echo "$(date -u +%Y-%m-%dT%H:%MZ) $1" > "$DIR/lage"; echo "$1"; }
+
+R=$(curl -fsS -m 3 "$HALSA" 2> /dev/null || true)
+if [ -n "$R" ] && ! printf '%s' "$R" | grep -Eq '"alla_rum": ?0[,}]'; then
+  lage "väntar: det finns rum ($R)"
+  exit 0
+fi
+
+NY=$(readlink "$DIR/nasta")
+FORRA=$(readlink "$DIR/aktuell" 2> /dev/null || true)
+GAMLA_FORRA=$(readlink "$DIR/forra" 2> /dev/null || true)
+ln -sfn "$NY" "$DIR/aktuell"
+rm -f "$DIR/nasta"
+[ -n "$FORRA" ] && [ "$FORRA" != "$NY" ] && ln -sfn "$FORRA" "$DIR/forra"
+$SYSTEMCTL restart k114
+
+healthy() {
+  i=0
+  while [ "$i" -lt 15 ]; do
+    sleep 1
+    if curl -fsS -m 2 "$HALSA" > /dev/null 2>&1; then return 0; fi
+    i=$((i + 1))
+  done
+  return 1
+}
+
+if healthy; then
+  lage "utlagd: ${NY#versioner/}"
+  exit 0
+fi
+
+if [ -n "$FORRA" ] && [ "$FORRA" != "$NY" ]; then
+  ln -sfn "$FORRA" "$DIR/aktuell"
+  $SYSTEMCTL restart k114
+  if [ -n "$GAMLA_FORRA" ]; then ln -sfn "$GAMLA_FORRA" "$DIR/forra"; else rm -f "$DIR/forra"; fi
+  lage "fel: ${NY#versioner/} svarade inte; ${FORRA#versioner/} är tillbaka"
+else
+  lage "fel: tjänsten svarar inte"
+fi
+exit 1

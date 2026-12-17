@@ -48,3 +48,8 @@ def test_client_and_server_changes_run_the_e2e_test():
     for f in ("web/client/src/skarm.ts", "server/app.py", "sim/net.py"):
         assert ("e2e: två kaptener genom servern", "e2e") in plan([f]), f
     assert ("e2e: två kaptener genom servern", "e2e") not in plan(["sim/sonar.py"])
+
+
+def test_deploy_changes_run_the_deploy_tests():
+    assert "utläggningen av servern" in names(["deploy/k114-byt"])
+    assert "utläggningen av servern" not in names(["server/app.py"])

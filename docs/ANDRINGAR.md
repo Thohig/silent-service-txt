@@ -3,6 +3,25 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M1.9: utläggningen av flerspelets server
+
+- **`deploy/`** följer Ubåtssims mönster (`docs/SERVER.md` § 5):
+  - `installera.sh` (en gång som root): användaren `k114-deploy` med tvingat kommando och uv 0.13.15 med
+    kontrollsumma under `/opt/k114/bin`. Tjänsten och bytet installeras, och Caddy rörs inte.
+  - `k114.service`: `DynamicUser`, skydden, `MemoryMax=256M`, `CPUQuota=100%` och `IPAccounting`.
+  - `k114-deploy`: tar ett paket från stdin, godtar bara `sim/`, `server/`, `pyproject.toml`, `uv.lock` och
+    `.python-version`, installerar med uv (Python 3.12) och provar importen.
+  - `k114-byt` med timern: byter när `"alla_rum": 0`, och lägger tillbaka den förra versionen om den nya inte svarar
+    inom 15 s.
+  - `packa.py`: samma källor ger samma paket.
+- **`pages.yml`** har jobbet `server`, som skickar paketet över SSH före sidan. Det hoppas över tills hemligheterna
+  `K114_SSH_HOST`, `K114_SSH_KEY` och `K114_SSH_KNOWN_HOSTS` finns.
+- **Mätningen** (`kalibrering/server_matning.py`, § 6): 20 rum i tid 10 tar 72 MB och 17–26 % av en kärna. Trafiken
+  är ~1 MB/h per spelare i tid 1 och ~3,3 MB/h i tid 10 (deflate).
+- **Provat lokalt** med låtsad systemctl: väntan på rum, byte, oförändrat paket, återställning och avvisade paket.
+  `tests/test_deploy.py` vaktar det, och `tests/valj.py` kör testerna när `deploy/` ändrats.
+- **Kvar:** 1.10, serverrepot och hemligheterna (din SSH). På servern är inget provat än.
+
 ## 2026-12-17 – M1.11: Flerspel i huvudmenyn och i README
 
 - **Huvudmenyn** har Flerspel ovanför Inställningar, med en beskrivning bredvid. Enter öppnar flerspelets sida
