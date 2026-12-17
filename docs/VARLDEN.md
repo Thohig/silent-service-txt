@@ -168,7 +168,7 @@ Kapacitet som förut: en liten Hetzner-server räcker för ett tiotal aktiva omr
 Steg 1–2 är desamma som i `docs/FLERA_UBATAR.md` och lönar sig oavsett.
 
 1. **Gränssnittets protokoll** (byggt 2026-12-17) (`RemoteGame`, läckan i `ui/app.py`).
-2. **`Sea` och båten som argument, med en båt.** Fingeravtrycket och baslinjen oförändrade.
+2. **`Sea` och båten som argument, med en båt.** (byggt 2026-12-17) Fingeravtrycket och baslinjen oförändrade.
 3. **Spara och läsa in en värld lokalt.** `to_state`/`from_state`, testet "samma rapporter efter
    inläsning" i alla områden. Inget ändras i spelet.
 4. **Ett område som värld:** Norska havet ur `krig`, med krigsskådeplatsen som motor för allt som rör sig,

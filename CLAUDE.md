@@ -165,6 +165,10 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~6 min på 
   (`voices.WebSpeech`), spelaren `audio.WebPlayer`; `ui/` känner aldrig `web/`. Publicerad på
   https://thohig.github.io/silent-service-txt/ av sig själv vid push till main som ändrar `sim/`, `ui/`, `web/` eller
   `ikon/` (`.github/workflows/pages.yml`; för hand `workflow_dispatch`). `web/README.md`.
+- **Båtarna och havet** (`sim/sea.py`, `World.boats`): `Sea` äger världen och ett `Game` per båt; `Game.boat` är
+  båtens `OwnShip` och `Station.own`. `sim/` tar båten som argument (`boat=`) och går aldrig genom `world.own`
+  (bara tester och verktyg; `tests/test_boats.py` vaktar). Med flera båtar är `Game.tick()` en begäran och världen
+  går när alla bett om nästa sekund (`Sea.request`).
 - **Snittet mot gränssnittet** (`sim/protocol.py`, `GameView`): `ui/` når spelet bara genom de namnen
   (`tests/test_protocol.py` läser `ui/` och vaktar det); kunskapen når gränssnittet genom `Game.bridge_picture`,
   `periscope_picture`, `periscope_blocked` och `heard_contacts()`. `sim/wire.py` gör dataklasserna till JSON och

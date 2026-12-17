@@ -3,6 +3,27 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – Flerspel steg 2: båtarna i världen och havet
+
+Inget ändras i spel (fingeravtrycket, alla scenarier, är detsamma). Steg 2 i `docs/FLERA_UBATAR.md` §11.
+
+- `World.boats` (spelarnas `OwnShip`, i ordning) ersätter fältet `own`. `World.own` finns kvar som egenskap
+  (första båten) för tester och verktyg; `tests/test_boats.py` läser `sim/` med `ast` och säger ifrån om
+  något där går genom `world.own` eller anropar en båtrelativ hjälpare utan båt.
+- Världens hjälpare (`true_range`, `true_bearing`, `in_sight`, `tl_to_own`, `raw_signal_excess`,
+  `background_at_own`, `_hunting_us`, `_outside_area`, `_in_fjord`), `masts_clear`, `ice_view`, `baffle_loss`,
+  målen (`Goal.check`), vapnen (`launch_torpedo`, `launch_decoy`, torpedens `owner_id`) och sonaren
+  (`SonarStation.boat`) tar båten som argument. Rörelsen, isen, botten, kollisionerna, sjunkbomberna,
+  kärnladdningen och fiendens torpeder räknar för alla båtar; jagarens lyssnande, master, pejling och pingar
+  prövas mot alla. Flyg, helikopter, fiske och Arktis räknar mot närmaste båt (`World.nearest_boat`), isljud
+  och trafik läggs ut kring en båt (`World.some_boat`, drar ur slumpen bara med flera båtar).
+  Krigsskådeplatsen tjänar den första båten (`Theatre.boat`).
+- `sim/sea.py`: `Sea` äger världen och ett `Game` per båt. Ett tick: världen ett steg, sanningsloggen, sedan
+  varje båts stationer (`Game._after_world`). `Game.tick()` är båtens begäran (`Sea.request`): med flera båtar går
+  världen först när alla bett om nästa sekund, så rummets takt blir den lägsta någon önskat. `Game(scenario)`
+  skapar ett eget hav med en båt; `Game(scenario, sea=sea)` tar nästa båt. Båt 2 och senare har egna
+  slumpströmmar (`b2:sonar` …), båt 1 samma som förut. Uppvärmning bara med en båt.
+
 ## 2026-12-17 – Flerspel steg 1: snittet mellan spelet och gränssnittet
 
 Inget ändras i spel (fingeravtrycket, 2 frön × alla scenarier, är detsamma). Första steget i `docs/FLERSPEL.md`

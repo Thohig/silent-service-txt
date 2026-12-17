@@ -44,6 +44,7 @@ from .ownship import PERISCOPE_DEPTH
 from .periscope import PeriscopePicture
 from .reports import Quality, Report, ReportQueue
 from .scenario import Scenario
+from .sea import Sea
 from .stations import DEFAULT_STATIONS, NavigationStation, Station
 from .goals import NuclearFired, PeaceBroken, council_summary, report_summary
 from .theatre import task_summary
@@ -160,7 +161,10 @@ def outcome_text(scenario: Scenario | None, outcome: str) -> str:
 class Game:
     def __init__(self, scenario: Scenario, seed: int | None = None,
                  truth_log: TruthLog | None = None,
-                 stations: list[type[Station]] | None = None, warm_up: bool = True):
+                 stations: list[type[Station]] | None = None, warm_up: bool = True,
+                 sea: Sea | None = None):
+        """sea: havet med fler båtar (`sim/sea.py`); spelet tar nästa båt i `World.boats`. Utan: ett
+        eget hav med scenariots första båt."""
         self.rng = random.Random(seed)
         # en egen slumpström per station och användning (rng_for), så att en ny dragning i en
         # station inte flyttar allt annat; samma frö ⇒ samma strömmar
@@ -168,15 +172,21 @@ class Game:
         self._rngs: dict[str, random.Random] = {}
         self.scenario = scenario
         self.world = scenario.world
-        self.boat = self.world.boats[0]       # den här båten (`OwnShip`): stationernas `own`
+        self.sea = sea if sea is not None else Sea(self.world, truth_log)
+        if self.sea.world is not self.world:
+            raise ValueError("scenariot hör till ett annat hav")
+        self.number = self.sea.join(self)      # båtens nummer i `World.boats`
+        self.boat = self.world.boats[self.number]   # den här båten (`OwnShip`): stationernas `own`
+        if self.number > 0 and scenario.warmup is not None:
+            raise ValueError("uppvärmning finns bara med en båt")
         if self.world.goal(NuclearFired) is None:   # i alla scenarier: kärnladdningen avslutar
             self.world.goals.append(NuclearFired())
         if not scenario.at_war and self.world.goal(PeaceBroken) is None:
             self.world.goals.append(PeaceBroken())   # fredstid: första sänkta fienden avslutar
         env = self.world.env
-        if env.weather is not None:          # vädret: egen slumpström (sim/weather.py)
+        if self.number == 0 and env.weather is not None:   # vädret: egen slumpström (sim/weather.py)
             env.weather.rng = self.rng_for("weather")
-        if env.showers is not None:          # regn och dimma: likaså
+        if self.number == 0 and env.showers is not None:   # regn och dimma: likaså
             env.showers.rng = self.rng_for("showers")
         if env.date is None:                 # datumet ur orderns DATUM-rad (solen och månen)
             day = order_day(scenario.secret_order or "")
@@ -326,7 +336,8 @@ class Game:
         """Slumpströmmen för `name` (t.ex. "navigation", "delay:sonar"): densamma varje gång,
         oberoende av de andra strömmarna och av PYTHONHASHSEED (strängfrö går via sha512)."""
         if name not in self._rngs:
-            self._rngs[name] = random.Random(f"{self._rng_base}:{name}")
+            key = name if self.number == 0 else f"b{self.number}:{name}"   # båt 2 … egna strömmar
+            self._rngs[name] = random.Random(f"{self._rng_base}:{key}")
         return self._rngs[name]
 
     # ------------------------------------------------------------------ rapporter
@@ -587,13 +598,15 @@ class Game:
 
     # ------------------------------------------------------------------ tick
     def tick(self) -> list[Report]:
+        """Nästa sekund. Med flera båtar en begäran: världen går när alla bett om den (`Sea.request`),
+        och svaret är båtens rapporter sedan förra gången."""
         if self.over:
             return []
-        self._version += 1
-        self.world.tick(1)
-        if self.truth_log:
-            self.truth_log.tick(self.world)
+        return self.sea.request(self.number)
 
+    def _after_world(self) -> list[Report]:
+        """Båtens del av en sekund, efter att världen gått ett steg (`Sea.step`)."""
+        self._version += 1
         for st in self.stations:
             st.update()
         self._drop_vetoed()

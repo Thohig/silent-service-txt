@@ -192,7 +192,7 @@ i webbläsaren). Med flera båtar tillkommer:
 
 1. **Gränssnittets protokoll** (byggt 2026-12-17) (steg 1 i `FLERSPEL.md`): `RemoteGame`, läckan i `ui/app.py`. Behövs
    oavsett.
-2. **`Sea` och båten som argument, med en båt.** `World.boats` med en båt, akustik och vapen med
+2. **`Sea` och båten som argument, med en båt.** (byggt 2026-12-17) `World.boats` med en båt, akustik och vapen med
    mottagare/avfyrare som argument, `Game` slutar äga världen. Fingeravtrycket och baslinjen oförändrade.
    Störst och tråkigast, men utan risk för spelet.
 3. **Två båtar lokalt, läge A.** Startplatser per båt, båtens namn i scenariot, utfall per båt, fienden

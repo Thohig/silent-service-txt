@@ -1,0 +1,61 @@
+"""Havet: världen och båtarnas spel. `Sea` äger `World` och ett `Game` per båt (`World.boats`).
+
+Ett tick: världen ett steg (som förut), sanningsloggen, sedan varje båts stationer, rapportkö och
+förslag i båtarnas ordning (`Game._after_world`). Med en båt är `Sea` bara ett skal: `Game(scenario)`
+skapar det själv och spelet är detsamma som förut (fingeravtrycket).
+
+Med flera båtar går tiden i lås: ett `Game.tick()` är båtens begäran om nästa sekund, och världen går
+ett steg först när alla båtar bett om det. Rummets takt blir då den lägsta någon önskat (tidskomprimeringen
+är varje båts egen önskan), och ett larm som sänker en båts takt till 1× håller alla där. Uppvärmning
+(`Scenario.warmup`) finns bara med en båt.
+"""
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .game import Game
+    from .reports import Report
+    from .truthlog import TruthLog
+    from .world import World
+
+
+class Sea:
+    def __init__(self, world: World, truth_log: TruthLog | None = None) -> None:
+        self.world = world
+        self.truth_log = truth_log
+        self.games: list[Game] = []
+        self._wanted: dict[int, int] = {}            # båtens nummer → begärda sekunder
+        self._delivered: dict[int, list[Report]] = {}
+
+    def join(self, game: Game) -> int:
+        """Ett spel för nästa båt i `World.boats`; dess nummer (index i båtarna)."""
+        n = len(self.games)
+        if n >= len(self.world.boats):
+            raise ValueError("ingen båt kvar i världen")
+        self.games.append(game)
+        self._wanted[n] = 0
+        self._delivered[n] = []
+        return n
+
+    def request(self, n: int) -> list[Report]:
+        """Båt n vill ha nästa sekund. Världen går när alla bett om det; svaret är rapporterna båten
+        fått sedan förra begäran (tomt om världen väntar på någon annan)."""
+        self._wanted[n] += 1
+        while all(w > 0 for w in self._wanted.values()) and len(self.games) == len(self.world.boats):
+            self.step()
+        out, self._delivered[n] = self._delivered[n], []
+        return out
+
+    def step(self) -> None:
+        """En sekund för världen och alla båtar."""
+        for k in self._wanted:
+            self._wanted[k] = max(0, self._wanted[k] - 1)
+        if all(g.over for g in self.games):
+            return
+        self.world.tick(1)
+        if self.truth_log:
+            self.truth_log.tick(self.world)
+        for n, g in enumerate(self.games):
+            if not g.over:
+                self._delivered[n] += g._after_world()
