@@ -52,6 +52,7 @@ uv run python kalibrering/sok.py lyssna --larm
 | `krig.py` | krig, krig-kort (första argumentet), botar, antal frön; `KRIG_VERBOSE=N` skriver de sista N rapporterna | passiv, ja, verktyg (ja på alla förslag, periskop var 4:e min, `anfall`, salva mot klassad transport/tanker ≤ 3 nm med god lösning, sedan djupt bort en kvart) |
 | `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, antal frön; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna |
 | `varld_last.py` | världspatrullen: lasten (processor, minne, sparfil) med 1–8 båtar i tid 1 och 10 |
+| `gallring_ab.py` | scenario (karibien), frö, spelminuter | ja-boten med och utan gallrade bäringar (`ContactTrack.prune`): samma rapporter och vyer |
 | `arktis.py` | arktis | ja |
 | `arktis_kort.py` | arktis-kort | passiv, ja |
 | `tma_kvalitet.py` | flera | ja; plottets lösningar mot sanningen per kvalitet |
@@ -93,7 +94,10 @@ för alla botar); krig-kort verktyg 1 sänkt av 8. Botarna kan inte anfalla en k
 `anfall` när plottet satt ihop konvojen och skjuter på god lösning inom 3 nm), så sänkningarna säger inget om
 världen mot scenarierna: det gör bara en människa. Sparad efter 6 h (`varld.py spara`, frö 3, verktyg): 2,6 MB JSON,
 samma 500 rapporter de följande 6 h; mest båtens kunskap (bäringarna i plottets spår 0,9 MB, djupprofilens och
-vattenfallets märken 1 MB), som inte gallras efter TMA-fönstret.
+vattenfallets märken 1 MB), som inte gallras efter TMA-fönstret. Bäringarna gallras nu till den senaste timmen per spår
+(2026-12-17, `ContactTrack.prune`): frö 1, ja, 6 h 4 157 ⇒ 1 832 bäringar och 2 380 ⇒ 1 516 kB, 24 h 9 910 ⇒ 2 696 och 6 056 ⇒ 3 102 kB.
+`gallring_ab.py` med och utan gallring: samma rapporter och vyer i karibien frö 1 och 3 (6 h), konvoj frö 1 (4 h),
+krig frö 1 (2,5 h) och 2 (6 h), krig-kort frö 1.
 
 **Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
 (en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
@@ -126,8 +130,8 @@ delar och profilens 5 402 ⇒ 2 613, efter 12 h 749 och 2 034 (förut växte de 
 30–40 h). Sjökortets tabell hos servern (`ChartItems`) växte likadant: 1 båt i tid 10 efter 6 h 62 774 delar och 15,8 MB (vyn
 2 217), i tid 1 efter 2 h 33 703 och 7,7 MB; nu glömmer den som sonarns och skickar långa spår i block om 32 punkter:
 3 409 delar och block och 1,2 MB, och 5 093 och 1,7 MB (processen 82 ⇒ 62 MB och 66 ⇒ 57 MB; kolumnerna
-`sjokort_tabell_*` i `varld_last.py`). Sändningen 2 700–9 000 ⇒ 1 800–3 400 byte. Det som fortfarande växer är
-kunskapens bäringar (sparfilen). Minnet per båt utöver den första: 8 MB i tid 10 efter 2 h, 29 MB efter 6 h (30 MB före gallringen).
+`sjokort_tabell_*` i `varld_last.py`). Sändningen 2 700–9 000 ⇒ 1 800–3 400 byte. Kunskapens bäringar
+(sparfilen) gallras nu till den senaste timmen per spår (se ovan). Minnet per båt utöver den första: 8 MB i tid 10 efter 2 h, 29 MB efter 6 h (30 MB före gallringen).
 Rummen (`server_matning.py`, duell-ovning): 0,4–1,6 ms och 1–3 MB per båt.
 
 **Övningsduellen (2026-12-17, rummet `duell-ovning`, två båtar):** `duell_ovning.py` med två botar (ja till

@@ -65,6 +65,74 @@ class ContactTrack:
     sunk_t: int | None = None                          # när sonar hörde den sjunka
     ref_sol: Solution | None = None    # lösningen hoppet jämförs med (högst var JUMP_DT_S)
     jump_t: int = -10**9               # senast lösningen hoppade mer än JUMP_SIGMA
+    # Det bortgallrade (Knowledge.on_bearing, OBS_KEEP_S): det de som läser hela historiken behöver. Ett spår som
+    # inte gallrats (och äldre sparfiler, som har hela listan) har standardvärdena.
+    pruned_n: int = 0                  # så många bäringar har gallrats bort
+    pruned_ping_t: int | None = None   # senaste gallrade bäringen från en ping
+    pruned_look_t: int | None = None   # senaste gallrade periskoptitten med kurs
+    own_course0: float | None = None   # egen kurs vid spårets första bäring, när den gallrats
+    pruned_own_turned: bool = False    # har vi girat mer än OWN_TURN_DEG från den bland de gallrade
+
+    def n_bearings(self) -> int:
+        """Alla bäringar spåret fått, också de gallrade."""
+        return self.pruned_n + len(self.observations)
+
+    def last_ping_t(self) -> int | None:
+        """När senaste bäringen från en ping togs, också bland de gallrade; None om ingen."""
+        for o in reversed(self.observations):
+            if o.source == "ping":
+                return o.t
+        return self.pruned_ping_t
+
+    def last_look_t(self) -> int | None:
+        """Senaste periskoptitten med kurs (målets vinkel på bogen), också bland de gallrade; None om ingen."""
+        for o in reversed(self.observations):
+            if o.course_obs is not None:
+                return o.t
+        return self.pruned_look_t
+
+    def own_turned(self) -> bool:
+        """Har vi girat mer än OWN_TURN_DEG från kursen vid spårets första bäring (`tma.own_maneuvered` över
+        hela historiken)?"""
+        if self.own_course0 is None:
+            return tma.own_maneuvered(self.observations, OWN_TURN_DEG)
+        return self.pruned_own_turned or any(
+            abs(angle_diff(o.own_course, self.own_course0)) > OWN_TURN_DEG for o in self.observations)
+
+    def prune(self, t_last: int) -> int:
+        """Gallra bort bäringar äldre än OBS_KEEP_S före t_last, i klumpar (när den äldsta är OBS_PRUNE_SLACK_S
+        äldre än så), men aldrig de OBS_KEEP_LAST senaste eller de OBS_KEEP_SONAR senaste sonarbäringarna.
+        Sammanfattningen av det gallrade förs in i fälten ovan. Returnerar hur många som gallrades."""
+        obs = self.observations
+        cut = t_last - OBS_KEEP_S
+        if not obs or obs[0].t >= cut - OBS_PRUNE_SLACK_S:
+            return 0
+        k = 0
+        while k < len(obs) and obs[k].t < cut:
+            k += 1
+        k = min(k, len(obs) - OBS_KEEP_LAST)
+        n_sonar = 0
+        for i in range(len(obs) - 1, -1, -1):
+            if obs[i].source == "sonar":
+                n_sonar += 1
+                if n_sonar == OBS_KEEP_SONAR:
+                    k = min(k, i)
+                    break
+        if k <= 0:
+            return 0
+        gone = obs[:k]
+        if self.own_course0 is None:
+            self.own_course0 = gone[0].own_course
+        for o in gone:
+            if o.source == "ping":
+                self.pruned_ping_t = o.t
+            if o.course_obs is not None:
+                self.pruned_look_t = o.t
+            if not self.pruned_own_turned and abs(angle_diff(o.own_course, self.own_course0)) > OWN_TURN_DEG:
+                self.pruned_own_turned = True
+        self.pruned_n += k
+        del obs[:k]
+        return k
 
     @property
     def civil(self) -> bool:
@@ -104,6 +172,16 @@ class ContactTrack:
     def last_bearing(self) -> float | None:
         return self.observations[-1].bearing if self.observations else None
 
+
+# Kunskapens bäringar gallras (ContactTrack.prune): ett spår behåller den senaste timmen, räknat från sin senaste
+# bäring. Alla som läser bäringarna läser ett fönster på högst så långt bakåt (tests/test_knowledge_prune.py vaktar
+# fönstren), eller sammanfattningen av det gallrade. Utan gallring växte sparfilen med patrullen: 6 h i världspatrullen
+# 2,4 MB per båt, 61 % bäringar (M3, kontrollpunkt B).
+OBS_KEEP_S = 3600
+OBS_PRUNE_SLACK_S = 600        # gallra i klumpar: när den äldsta är så mycket äldre än timmen
+OBS_KEEP_LAST = 15             # de senaste bäringarna gallras aldrig (plottets tabell, plot.TABLE_ROWS)
+OBS_KEEP_SONAR = 6             # inte heller de senaste sonarbäringarna (sonar_room.SMOOTH_OBS, utan tidsgräns)
+OWN_TURN_DEG = 20.0            # egen gir som tma.own_maneuvered räknar
 
 HUNTED_WINDOW_S = 300          # så länge efter senaste tecknet räknar vi med att de har oss
 TORPEDO_ALARM_S = 60           # så länge efter senaste bäringen på en fientlig torped
@@ -401,6 +479,7 @@ class Knowledge:
         tr = self.tracks.get(obs.designation)
         if tr is not None:
             tr.observations.append(obs)
+            tr.prune(obs.t)
         return tr
 
     # --- frågor ---------------------------------------------------------------
@@ -464,8 +543,7 @@ class Knowledge:
         q = HUNTER_MANEUVER_Q if self.hunting(tr, t_now) else \
             tma.ZIGZAG_MANEUVER_Q if self.zigzags(tr) or submerged_submarine(tr.classification) or \
             self.grouped(tr, t_now) else PATROL_MANEUVER_Q if tr.friendly else \
-            PINGER_MANEUVER_Q if any(
-                o.source == "ping" and o.t >= tr.tma_from_t for o in tr.observations) else None
+            PINGER_MANEUVER_Q if (p := tr.last_ping_t()) is not None and p >= tr.tma_from_t else None
         sol = solve(obs, t_now=t_now, own_now=own_now, maneuver_q=q)
         if sol is not None:
             sol = self._settled(tr, sol, obs, t_now)

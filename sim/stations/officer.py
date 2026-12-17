@@ -627,8 +627,8 @@ class OfficerStation(Station):
         if not near:
             return False
         r, tr = min(near, key=lambda n: n[0])
-        looks = [o.t for o in tr.observations if o.course_obs is not None]
-        age = self.now - looks[-1] if looks else None
+        look_t = tr.last_look_t()
+        age = self.now - look_t if look_t is not None else None
         if age is None or age >= FIRE_LOOK_S:
             d = tr.designation
             data = {"designation": d, "range": r, "age": age}

@@ -12,7 +12,7 @@ from ..events import (ContactDetected, ContactLost, ConvoyAssessed, EventSighted
 from ..crew import Role
 from ..fmt import count, fmt_course, minutes
 from ..geo import angle_diff, norm360
-from ..knowledge import ContactTrack
+from ..knowledge import OBS_KEEP_S, ContactTrack
 from ..orders import DESIG, AskContact, CommandSpec, Order, desig
 from ..overview import ContactRow
 from ..reports import Quality
@@ -34,6 +34,7 @@ SUGGEST_COOLDOWN = 420
 LEG_GAP_S = 300                 # ett benförslag (för vilken kontakt som helst) högst så här ofta
 SUGGEST_MIN_LEG_S = 300         # rak kurs så här länge innan nytt förslag
 TABLE_ROWS = 15
+NEXT_LEG_WINDOW_S = 1800          # nästa ben speglar vår gir inom så här lång tid (_suggest_course)
 BEARING_LINE_NM = 12.0          # bäringslinjer på kortet
 VECTOR_S = 360                  # fartvektor på kortet: sex minuters gång
 FADE_S = 300                    # äldre bäringar ritas bleka
@@ -304,7 +305,7 @@ class PlotTeam(Station):
             return
         need = None
         if sol.quality == Quality.DALIG:
-            need = "time" if own_maneuvered(tr.observations) else "turn"
+            need = "time" if tr.own_turned() else "turn"
         self.say("plot.solution",
                  {"designation": tr.designation, "solution": solution_data(sol), "need": need},
                  kind="solution", quality=sol.quality)
@@ -324,7 +325,7 @@ class PlotTeam(Station):
             rows.append({"t": o.t, "bearing": o.bearing, "own_course": o.own_course,
                          "predicted": pred})
         self.say("plot.table",
-                 {"designation": tr.designation, "n": len(tr.observations), "rows": rows,
+                 {"designation": tr.designation, "n": tr.n_bearings(), "rows": rows,
                   "solution": solution_data(sol) if sol else None},
                  kind="plot", quality=sol.quality if sol else Quality.DALIG)
 
@@ -454,7 +455,7 @@ class PlotTeam(Station):
         if tr is None or (not tr.held and tr.observations and
                           self.now - tr.observations[-1].t > FORGET_S):
             return []
-        obs = [o for o in tr.observations if o.t >= tr.tma_from_t]
+        obs = self._recent_leg(tr)
         if len(obs) < 2:
             return []
         step = max(1, math.ceil(len(obs) / FAN_LINES))
@@ -739,10 +740,19 @@ class PlotTeam(Station):
         obs = [o for o in tr.observations if o.t >= tr.tma_from_t]
         return maneuver_statistic(obs) > MANEUVER_SPLIT
 
+    @staticmethod
+    def _recent_leg(tr: ContactTrack) -> list[BearingObs]:
+        """Bäringarna på nuvarande ben, men högst kunskapens timme (OBS_KEEP_S) före den senaste: så långt bakåt
+        finns de alltid, hur gallringen än råkat falla (`ContactTrack.prune`)."""
+        if not tr.observations:
+            return []
+        start = max(tr.tma_from_t, tr.observations[-1].t - OBS_KEEP_S)
+        return [o for o in tr.observations if o.t >= start]
+
     def _look_turn(self, tr: ContactTrack) -> BearingObs | None:
         """Visar en ny periskoptitt en annan kurs än lösningen före titten? Då har målet
         girat sedan förra titten. Returnerar titten, annars None."""
-        obs = [o for o in tr.observations if o.t >= tr.tma_from_t]
+        obs = self._recent_leg(tr)
         looks = [o for o in obs if o.course_obs is not None
                  and o.t > self._look_checked.get(tr.designation, -10**9)]
         if not looks:
@@ -793,7 +803,7 @@ class PlotTeam(Station):
         """Nästa ben. Navigatören säger om kortet har land åt det hållet; då giren åt andra
         hållet, och går ingen av dem föreslår plottet inget."""
         own_course = self.own.state.course
-        window = [o for o in tr.observations if o.t >= self.now - 1800]
+        window = [o for o in tr.observations if o.t >= self.now - NEXT_LEG_WINDOW_S]
         turn = None
         if sol.own_maneuvered and window:
             # sicksack: spegla förra giren så att nästa ben korsar tillbaka

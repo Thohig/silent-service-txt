@@ -3,6 +3,35 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.7: kunskapens bäringar gallras
+
+Inget ändras i rapporterna eller vyerna (fingeravtrycket 360 min oförändrat), utom solfjädern i ett sällsynt fall.
+
+- Plottets spår (`ContactTrack.observations`) behöll varje bäring hela patrullen; i världspatrullen var de 61 % av
+  sparfilen efter 6 h. Nu gallras ett spår till den senaste timmen före sin senaste bäring (`ContactTrack.prune`, anropad i
+  `Knowledge.on_bearing`; `OBS_KEEP_S` 3 600, i klumpar var ~10:e min, `OBS_PRUNE_SLACK_S`), men aldrig de 15 senaste
+  (plottets tabell) eller de 6 senaste sonarbäringarna (sonar ropar ut medelvärdet utan tidsgräns). Tappade spår får inga
+  nya bäringar och behåller sin sista timme.
+- Allt som läser bäringarna läser högst en timme bakåt (TMA-fönstret 30 min, vattenfallet 1 h, driften 3 min …;
+  `tests/test_knowledge_prune.py` vaktar konstanterna), utom fyra som läste hela historiken. De läser nu en
+  sammanfattning av det gallrade i spåret (`pruned_n`, `pruned_ping_t`, `pruned_look_t`, `own_course0`,
+  `pruned_own_turned`; `n_bearings()`, `last_ping_t()`, `last_look_t()`, `own_turned()`): pingarnas q i
+  `Knowledge.resolve` (har spåret pingat sedan `tma_from_t`; ingen ping är `None`, inte −10⁹, som alltid hade varit
+  ≥ ett ogirat spårs `tma_from_t`), `plot.solution` (`need`: har vi girat sedan första bäringen), `plot.table`
+  ("582 bäringar") och vakthavandes titt före skottet (`age`). Standardvärdena är "inget gallrat", så äldre sparfiler
+  läses som förut utan migrering.
+- Den medvetna ändringen: solfjädern på sjökortet och periskoptittens girprov (`PlotTeam._recent_leg`) tar benet sedan
+  `tma_from_t` men högst timmen före den senaste bäringen, så att de inte beror på när gallringen råkade falla. Det
+  märks bara när plottet inte märkt någon gir på över en timme (solfjädern drar då sina 10 linjer över den senaste
+  timmen; lösningen själv använder 30 min) eller vid en titt efter mer än en timmes tystnad.
+- Världspatrullen, en båt, ja-boten, frö 1: efter 6 h 4 157 ⇒ 1 832 bäringar och sparfilen 2 380 ⇒ 1 516 kB; efter 24 h
+  9 910 ⇒ 2 696 bäringar och 6 056 ⇒ 3 102 kB. Resten av filen styrs av aktiviteten: djupprofilens hörda ljud
+  (3 h), vattenfallets märken (1 h) och slumpströmmarna.
+- `kalibrering/gallring_ab.py` kör samma frö med och utan gallring (`OBS_KEEP_S` 10⁹) och jämför rapporterna och vyerna
+  (status, sjökort, profil, sonar, systemtavla, översikt var 5:e min): samma i karibien frö 1 och 3 (6 h; 2 325 och 563
+  gallrade), konvoj frö 1 (4 h; 948), krig frö 1 (2,5 h) och 2 (6 h), krig-kort frö 1. Långsamt test:
+  `tests/test_knowledge_prune_game.py` (krig, 2,5 h).
+
 ## 2026-12-17 – M3.7: mätningen av sjökortets tabell
 
 Inget ändras i spel, bild eller nät; bara mätvärdet.

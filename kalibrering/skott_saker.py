@@ -126,7 +126,7 @@ def shoot(args):
     old = tr.solution
     sol = g.knowledge.resolve(desig, g.now, g.own_position_estimate())
     if sol is None:
-        obs_all = len(tr.observations); obs_new = sum(o.t >= tr.tma_from_t for o in tr.observations)
+        obs_all = tr.n_bearings(); obs_new = sum(o.t >= tr.tma_from_t for o in tr.observations)
         return {"err": "resolve None", "key": key, "seed": seed, "t": t_fire, "desig": desig,
                 "old_t": old.t if old else None, "old_q": old.quality.label if old else None,
                 "tma_from_t": tr.tma_from_t, "obs_all": obs_all, "obs_new": obs_new, "now": g.now}
