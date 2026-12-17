@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-17 – M3.1: Karibien som område, med kalendern
+
+- **Havsområdet** är en egen klass (`sim/area.py`, `AreaDef`): platsen, storleken, sjögången och vädret, regnet och
+  dimman, den civila trafiken och flyget. Krigspatrullen bygger sitt hav ur `KARIBIEN_KRIG` (kvadrat 14, 30 nm);
+  fingeravtrycket är oförändrat. Planen sa Norska havet, men `krig` ligger norr om Kuba: området blev Karibien
+  (beslutat 2026-12-17).
+- **Världens område** `KARIBIEN`: kvadraterna norr om Kuba, 60 × 60 nm, med tre rutter (två för konvojer, en för
+  landstigningsstyrkor) och en ankarplats vid banken i väster.
+- **Kalendern** (`Calendar`) dras en gång ur områdets frö: avgångarna längs varje rutt och fartygen på ankarplatsen,
+  var och en med sin egen ström, så att en längre horisont bara lägger till händelser i slutet. Den sparas med
+  världen (`tests/test_area.py`).
+
 ## 2026-12-17 – M1.11: Flerspel i huvudmenyn och i README
 
 - **Huvudmenyn** har Flerspel ovanför Inställningar, med en beskrivning bredvid. Enter öppnar flerspelets sida
