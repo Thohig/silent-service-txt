@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-18 – Testerna i CI i tre delar
+
+- CI:s `pytest --slow` stoppades vid 30 min med 94 % klart (pushen c690464): M3b:s långa spel i världspatrullen
+  (`test_campaign.py`, `test_world_sea.py`, var och ett 45–130 s) har gjort sviten ~13 min längre. Lokalt (10 kärnor)
+  8,5 min, 1683 tester.
+- `--shard I/N` i `tests/conftest.py`: testet hör till en del efter crc32 av namnet (stabilt mellan datorer, inte
+  `hash`), delarna är tillsammans alla testerna, var och ett en gång (564/552/567 av 1683). `tester.yml` kör
+  `--slow` i tre jobb (`matrix.del`, `fail-fast: false`, 30 min var). `pages.yml` väntar som förut på hela körningen.
+
 ## 2026-12-18 – Mätningen i GitHub Actions rättad efter granskningen
 
 - Ingen ändring i spelet. `kalibrering/matning_ci.py`: mätningens commit blir offentlig, men tog med alla ospårade

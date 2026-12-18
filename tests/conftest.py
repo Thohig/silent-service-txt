@@ -5,6 +5,7 @@ gränssnitt) körs bara med `--slow`. Ett långsamt test som rör gränssnittet 
 import ast
 import inspect
 import re
+import zlib
 
 import pytest
 
@@ -47,6 +48,36 @@ def _touches_ui(item) -> bool:
 
 def pytest_addoption(parser):
     parser.addoption("--slow", action="store_true", help="kör även de långsamma testerna")
+    parser.addoption("--shard", default=None, metavar="I/N",
+                     help="kör bara del I av N (1 ≤ I ≤ N), vald efter testets namn; CI delar --slow på flera jobb")
+
+
+def _shard(config) -> tuple[int, int] | None:
+    value = config.getoption("--shard")
+    if not value:
+        return None
+    try:
+        i, n = (int(x) for x in value.split("/"))
+    except ValueError:
+        raise pytest.UsageError(f"--shard {value}: skriv I/N, t.ex. 2/3") from None
+    if not 1 <= i <= n:
+        raise pytest.UsageError(f"--shard {value}: I ska vara 1–N")
+    return i, n
+
+
+def _deselect_other_shards(config, items) -> None:
+    """`--shard I/N`: varje test hör till en del efter crc32 av namnet (stabilt mellan körningar och datorer, till
+    skillnad från `hash`); delarna tillsammans är alla testerna, var och ett en gång."""
+    shard = _shard(config)
+    if shard is None:
+        return
+    i, n = shard
+    keep, drop = [], []
+    for item in items:
+        (keep if zlib.crc32(item.nodeid.encode()) % n == i - 1 else drop).append(item)
+    if drop:
+        config.hook.pytest_deselected(items=drop)
+        items[:] = keep
 
 
 @pytest.hookimpl(tryfirst=True)          # före `-m`, som väljer efter markörerna
@@ -54,6 +85,7 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if "slow" in item.keywords and _touches_ui(item):
             item.add_marker(pytest.mark.ui)
+    _deselect_other_shards(config, items)
     if config.getoption("--slow"):
         return
     skip = pytest.mark.skip(reason="långsamt test, kör med --slow")
