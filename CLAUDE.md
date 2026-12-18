@@ -370,8 +370,11 @@ för in varje färdigt steg där.
   argument gör en commit av arbetsträdet som det är (också ocommittat; grenen, indexet och stashen rörs inte), pushar
   den till en gren `matning/<namn>` (`.github/workflows/matning.yml`, ett frö per jobb, `varld.py ihop` slår ihop till
   samma rapport som lokalt), väntar, skriver rapporten (sparad i `.matning/`) och tar bort grenen. Grenarna
-  `matning/*` får pushas för det; aldrig main. Fingeravtrycket, `kontroll.py` och testerna stannar lokalt: Linux och
-  Mac skiljer sig i sista decimalen, så jämför mätningar gjorda på samma ställe.
+  `matning/*` får pushas för det; aldrig main. Commiten blir offentlig: av ospårade filer kommer bara spelets slag i spelets
+  kataloger med (`sim/`, `ui/`, `tests/`, `kalibrering/`, `server/`, `web/`; `.py`, `.json`, `.md` …), aldrig sådant som liknar en hemlighet (`.env`, nycklar; `.gitignore` har dem) eller
+  inbäddade repon (`matning_ci.split_untracked`). Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
+  `matning.yml` kör bara mätningen (testerna och `kontroll.py` har sina egna flöden, fingeravtrycket körs lokalt):
+  Linux och Mac skiljer sig i sista decimalen, så jämför mätningar gjorda på samma ställe.
 - Buggjakt efter en ändring (`kalibrering/README.md`, Buggjakt): `kontroll.py` säger vad som flyttat och vilka
   frön; `skillnad.py scenario frö --mot <commit>` visar första rapporten som skiljer (sparar timmar av spårande);
   `skytt.py ja|skjut|lyssna alla` kör botarna med oraklet (larm mot sanningen: grund utan varning, tjat, låg

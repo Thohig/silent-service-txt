@@ -39,7 +39,13 @@ sammanfattning. Skriptet väntar på körningen, skriver rapporten, sparar den i
 rådatan `alla.json`), tar bort grenen på GitHub (också när något gått fel) och säger hur lång tid det tog; felkod när
 körningen misslyckades (ett frö som inte gick: sammanslagningen säger vilket). Bara grenarna `matning/*` pushas av
 skriptet, aldrig main. Linux och Mac skiljer sig i sista decimalen, så samma frö kan bli ett annat spel i Actions än
-lokalt: jämför före och efter mätta på samma ställe. Fingeravtrycket, `kontroll.py` och testerna stannar lokalt.
+lokalt: jämför före och efter mätta på samma ställe. `matning.yml` kör bara mätningen: testerna och `kontroll.py`
+har sina egna flöden i Actions (`tester.yml`, `kalibrering.yml`), fingeravtrycket körs lokalt (`tests/valj.py`).
+Commiten blir offentlig (den går att nå med sin SHA också när grenen är borta): av ospårade filer kommer bara
+spelets slag i spelets kataloger med (`sim/`, `ui/`, `tests/`, `kalibrering/`, `server/`, `web/`; `.py`, `.json`, `.md`, `.yml`, `.toml`, `.txt`, `.ts`, `.wav`), aldrig något som liknar en hemlighet
+(`.env`, nycklar, `secret`, `token` …) eller ett inbäddat git-repo; skriptet säger vilka som lämnats utanför (`git add`
+en fil för att ta med den). `gh` prövas före pushen, och Ctrl-C, SIGTERM och SIGHUP (terminalen stängd) stoppar
+körningen i Actions och tar bort grenen.
 
 **Provat i Actions (2026-12-18, commit 1232335, `matning_ci.py riktmärke 24 ja,verktyg 1-16`):** rapporten från
 Linux är **tecken för tecken densamma** som från Macen (`varld.py riktmärke 24 ja,verktyg 16`, samma commit), också

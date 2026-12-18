@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-18 – Mätningen i GitHub Actions rättad efter granskningen
+
+- Ingen ändring i spelet. `kalibrering/matning_ci.py`: mätningens commit blir offentlig, men tog med alla ospårade
+  filer som inte var ignorerade (en `.env` med serverns adress hade kommit med, och ett inbäddat git-repo som gitlink).
+  Nu kommer av ospårade filer bara spelets slag i spelets kataloger med (`UNTRACKED_DIRS`: `sim/`,
+  `ui/`, `tests/`, `kalibrering/`, `server/`, `web/`; `UNTRACKED_SUFFIXES`; `deploy/` och roten aldrig), aldrig något som liknar en hemlighet eller
+  ett inbäddat repo (`split_untracked`); skriptet säger vilka som lämnats utanför. `.gitignore` har `.env` och nycklar.
+- SIGTERM och SIGHUP (terminalen stängd, kill) avslutade python utan `finally`: grenen `matning/*` blev kvar och
+  körningen gick vidare i Actions. Nu stoppar de som Ctrl-C (`STOP_SIGNALS`), och en stängd terminal stoppar inte
+  städningen (`say`).
+- `gh` som inte var inloggat eller inte svarade gav 5 min tyst väntan och sedan en körning som ingen stoppade. Nu prövas
+  `gh` före pushen (`check_gh`), `find_run` slutar efter tre fel i rad med felet, och varje fel efter pushen stoppar
+  körningen, inte bara grenen.
+- Dokumentationen sa att testerna och `kontroll.py` "stannar lokalt", fast de körs i `tester.yml` och
+  `kalibrering.yml`; menat var att `matning.yml` bara kör mätningen. Tester: `tests/test_varld_matning.py`.
+
 ## 2026-12-18 – Mätningen i GitHub Actions provad
 
 - Ingen ändring i spelet. `matning_ci.py riktmärke 24 ja,verktyg 1-16` körd i Actions: rapporten är tecken för tecken

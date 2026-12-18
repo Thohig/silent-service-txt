@@ -8,3 +8,8 @@ web/dist/
 .fingeravtryck/
 .matning/
 .matning.json
+# hemligheter (servern, nycklar) kommer aldrig in i det offentliga repot
+.env
+.env.*
+*.pem
+*.key

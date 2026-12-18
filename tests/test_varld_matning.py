@@ -113,3 +113,144 @@ def test_ctrl_c_only_once():
         handler(2, None)
     handler(2, None)
     handler(2, None)
+
+
+def test_snapshot_leaves_out_secrets_and_strange_files():
+    """Mätningens commit blir offentlig: ospårade filer bara av spelets slag, aldrig något som liknar en hemlighet
+    eller ett inbäddat git-repo (granskningen 2026-12-18: en ospårad `.env` kom med)."""
+    import matning_ci
+    take, leave = matning_ci.split_untracked([
+        "sim/ny.py", "kalibrering/data.json", "tests/test_x.py", "ui/radio/a.ts", "server/rum.py", "web/a.json",
+        "docs/x.md", "anteckning.md", "config.json", "deploy/k114.py", "server/.env", "server/secrets.json",
+        "web/id_ed25519", "sim/nyckel.pem", "server/server.key", "kalibrering/gh_token.txt", "server/credentials.json",
+        ".env", ".env.local", "sim/inbaddat/", "inbaddat/", "sim/bild.png", "sim/anteckningar", "sim/x.sqlite"])
+    assert take == ["sim/ny.py", "kalibrering/data.json", "tests/test_x.py", "ui/radio/a.ts", "server/rum.py",
+                    "web/a.json"]
+    assert "config.json" in leave and "server/.env" in leave and "sim/inbaddat/" in leave
+
+
+def test_snapshot_in_a_clone(tmp_path, monkeypatch):
+    """I en klon: ändrade spårade och nya `.py` kommer med, `.env` och ett inbäddat repo inte; HEAD och indexet orörda."""
+    import subprocess
+
+    import matning_ci
+    for k in ("GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"):
+        monkeypatch.setenv(k, "prov")                    # CI har ingen git-identitet
+    for k in ("GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
+        monkeypatch.setenv(k, "prov@example.invalid")
+    root = Path(matning_ci.ROOT)
+    clone = tmp_path / "klon"
+    subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{root}", str(clone)], check=True)
+    (clone / ".env").write_text("SERVER=hemligt\n")
+    (clone / "kalibrering" / "ny_fil.py").write_text("x = 1\n")
+    (clone / "README.md").write_text("ändrad\n")
+    (clone / "anteckning.md").write_text("server på 192.0.2.1\n")     # ospårat utanför spelets kataloger
+    sub = clone / "sim" / "inbaddat"
+    sub.mkdir()
+    subprocess.run(["git", "init", "-q", str(sub)], check=True)
+    (sub / "f.py").write_text("y = 2\n")
+    subprocess.run(["git", "-C", str(sub), "add", "f.py"], check=True)
+    subprocess.run(["git", "-C", str(sub), "-c", "user.name=a", "-c", "user.email=a@b", "commit", "-qm", "m"],
+                   check=True)
+    head = subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+    monkeypatch.setattr(matning_ci, "ROOT", clone)
+    sha = matning_ci.snapshot({"timmar": 1}, "prov")
+    files = subprocess.run(["git", "-C", str(clone), "ls-tree", "-r", "--name-only", sha],
+                           capture_output=True, text=True).stdout.split()
+    assert "kalibrering/ny_fil.py" in files and ".matning.json" in files
+    assert ".env" not in files and "anteckning.md" not in files
+    assert not any(f.startswith("sim/inbaddat") for f in files)
+    shown = subprocess.run(["git", "-C", str(clone), "show", f"{sha}:README.md"], capture_output=True, text=True)
+    assert shown.stdout == "ändrad\n"
+    assert subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], capture_output=True,
+                          text=True).stdout == head
+    assert subprocess.run(["git", "-C", str(clone), "diff", "--cached", "--name-only"], capture_output=True,
+                          text=True).stdout == ""
+
+
+def test_gh_errors_end_the_wait(monkeypatch):
+    """`gh` som inte svarar (utloggat, API:t nere): find_run slutar med felet, inte efter 5 min tystnad, och
+    check_gh stoppar före pushen."""
+    import subprocess
+
+    import matning_ci
+    calls = []
+
+    def broken(*args, check=True):
+        calls.append(args)
+        return subprocess.CompletedProcess(["gh", *args], 1, "", "not logged in")
+    monkeypatch.setattr(matning_ci, "gh", broken)
+    with pytest.raises(SystemExit, match="not logged in"):
+        matning_ci.find_run("matning/x", "abc", wait_s=60, poll_s=0)
+    assert len(calls) == 3
+    with pytest.raises(SystemExit, match="gh auth login"):
+        matning_ci.check_gh()
+
+
+class _FakeRun:
+    """`measure` utan GitHub: pushen, körningen och städningen antecknas."""
+
+    def __init__(self, monkeypatch, matning_ci, during_watch):
+        import subprocess
+        self.log = []
+        real_run = subprocess.run
+
+        def git(*args, env=None, input=None):
+            self.log.append(("git", *args))
+            return "abc1234"
+
+        def gh(*args, check=True):
+            self.log.append(("gh", *args))
+            return subprocess.CompletedProcess(["gh", *args], 0, "[]", "")
+
+        def run(cmd, *a, **kw):
+            if cmd[:2] == ["git", "push"]:
+                self.log.append(tuple(cmd))
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            return real_run(cmd, *a, **kw)
+
+        monkeypatch.setattr(matning_ci, "git", git)
+        monkeypatch.setattr(matning_ci, "gh", gh)
+        monkeypatch.setattr(matning_ci, "check_gh", lambda: None)
+        monkeypatch.setattr(matning_ci, "snapshot", lambda config, message: "abc1234def")
+        monkeypatch.setattr(matning_ci, "find_run", lambda *a, **kw: {"databaseId": 42, "url": "u"})
+        monkeypatch.setattr(matning_ci, "watch", during_watch)
+        monkeypatch.setattr(matning_ci.subprocess, "run", run)
+
+    def cancelled(self):
+        return ("gh", "run", "cancel", "42") in self.log
+
+    def deleted(self):
+        return any(c[:2] == ("git", "push") and "--delete" in c for c in self.log)
+
+
+@pytest.mark.parametrize("sig", [s for s in ("SIGTERM", "SIGHUP", "SIGINT") if hasattr(__import__("signal"), s)])
+def test_signal_stops_the_run_and_removes_the_branch(monkeypatch, sig):
+    """SIGTERM och SIGHUP (terminalen stängd, kill) som Ctrl-C: körningen stoppas och grenen tas bort. Förut avslutade
+    de python utan `finally`, och grenen blev kvar."""
+    import os
+    import signal
+    import time
+
+    import matning_ci
+    before = {s: signal.getsignal(s) for s in matning_ci.STOP_SIGNALS}
+
+    def watch(run_id):
+        os.kill(os.getpid(), getattr(signal, sig))
+        time.sleep(5)                                   # signalen kommer före
+        return 0
+    fake = _FakeRun(monkeypatch, matning_ci, watch)
+    assert matning_ci.measure(["timmar=1", "botar=ja", "frön=1", "namn=prov"]) == 130
+    assert fake.cancelled() and fake.deleted()
+    assert {s: signal.getsignal(s) for s in matning_ci.STOP_SIGNALS} == before
+
+
+def test_error_after_push_stops_the_run(monkeypatch):
+    """Ett fel efter pushen (gh som slutar svara medan vi väntar): körningen stoppas också, inte bara grenen bort."""
+    import matning_ci
+
+    def watch(run_id):
+        raise SystemExit("gh run watch: API:t svarar inte")
+    fake = _FakeRun(monkeypatch, matning_ci, watch)
+    assert matning_ci.measure(["timmar=1", "botar=ja", "frön=1", "namn=prov"]) == 1
+    assert fake.cancelled() and fake.deleted()
