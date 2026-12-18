@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-18 – M3b 3.8 rättad: en uppgift som inte nått båten avgörs inte mot sanningen
+
+- I världspatrullen kunde staben förlora ett helt sambandstillfälle: en uppgift som ännu inte sänts drogs tillbaka när
+  konvojen passerat båtens **sanna** läge, men staben valde ur **sin bild** av läget, där konvojen gick att nå, och
+  valde samma uppgift igen var 10:e s tills det var en minut kvar. Då låg ingenting i kön när fönstret öppnade:
+  varken uppgift, "fortsätt patrullera" eller underrättelse (frö 3 och 4 med ja-boten, två till tre tillfällen per
+  dygn). Nu står uppgiften kvar till tillfället; om båten hinner fram avgör staben ur sin bild när tillfället
+  kommer (som förut), och det som avgörs mot sanningen är bara det som nått båten. Innan dess dras den tillbaka bara
+  när allt i den är sänkt eller den lämnat området. Staben räknar nu verkligen aldrig från sanningen innan
+  telegrammet nått båten.
+- `sim/campaign.py` (`WorldTheatre._judge_for`). `tests/test_campaign.py` (uppgiften står kvar över fem prov inom
+  förberedelsen och sista minuten, och avgörs mot sanningen först när den tagits emot).
+- Mätt (`varld.py 24`, 8 frön), före ⇒ efter: ja-boten uppgifter 21 ⇒ 24, underrättelser 71 ⇒ 60, luckor över 30
+  min 73 ⇒ 71 %, vägd median 70 ⇒ 68 min, 2,3 ⇒ 2,5 stunder/h; verktyg uppgifter 18 ⇒ 21, 75 ⇒ 73 %, 119 ⇒ 99 min
+  (spridningen: ett förlorat spel till); passiv oförändrad i riktmärket (uppgifter 2 ⇒ 7, ingen mottagen). Inga
+  slingor kvar (frö 3: sju tillbakadragningar på dygnet, en per missat tillfälle, mot 24 i rad förut). De gamla
+  scenarierna oförändrade (fingeravtrycket, `kontroll.py`).
+
 ## 2026-12-18 – M3b 3.8: staben ger bara det du hinner
 
 - I världspatrullen (`karibien`) ger staben bara en uppgift som båten hinner fram till: inom 4 nm från konvojen eller

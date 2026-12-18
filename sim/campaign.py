@@ -341,6 +341,13 @@ class WorldTheatre(Theatre):
         if task.result == "borta":
             self._resolve_for(world, a, "sänkt" if sunk else "missad")
             return
+        if a.told_t is None:
+            # inte mottagen: bara det som är avgjort för alla (allt sänkt) drar tillbaka den här. Om båten hinner
+            # fram avgör staben ur sin bild vid tillfället (`_staff`), aldrig ur sanningen: annars valdes samma
+            # uppgift om och drogs tillbaka var 10:e s tills tillfället gick förlorat
+            if not alive:
+                self._withdraw(a)
+            return
         hunted = any(world._hunting_us(ai, boat=boat) for ai in task.ais if isinstance(ai, DestroyerAI))
         if task.kind == "spaning" and a.told_t is not None:
             ids = {v.id for v in task.vessels}

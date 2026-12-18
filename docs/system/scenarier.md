@@ -311,8 +311,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   "OM ER" (positionen i plottet är densamma). **Underrättelserna** (`campaign.Intel`): det som går förbi utom
   räckhåll och är kvar i området minst 30 min till säger staben en gång per rörelse och båt vid samma tillfälle
   ("UNDERRÄTTELSE. KONVOJ … KURS CIRKA 210, FART 11 KNOP. UTOM RÄCKHÅLL FÖR ER."), med läget i plottet men utan
-  uppgift (`kurs mot konvoj 5` går). Missar båten tillfället och hinner sedan inte fram dras uppgiften tillbaka utan
-  ett ord och blir en underrättelse. Delar två båtar
+  uppgift (`kurs mot konvoj 5` går). Missar båten tillfället och hinner sedan inte fram (ur stabens bild) dras
+  uppgiften tillbaka utan ett ord och blir en underrättelse. En uppgift som inte nått båten avgörs aldrig mot
+  sanningen (att konvojen gått förbi båtens sanna läge): den står kvar till tillfället och dras annars tillbaka bara
+  när allt i den är sänkt eller den lämnat området. Delar två båtar
   uppgift säger telegrammet att en egen båt opererar i området. **Beredskapen** (`area.Readiness`, en siffra per
   område, halveras på 6 h, högst 5): +0,5 när jägarna får oss (högst en gång i timmen), +0,5 för varje flygplan som
   själv hittar oss, +1 för en pejlad sändning och för varje sänkt fartyg. Den styr patrullerande jagare (1, en till
@@ -322,7 +324,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Siffrorna i `kalibrering/README.md` (`kalibrering/varld.py`).
   **Riktmärket** (M3b, `varld.py riktmärke`): luckorna mellan nya kontakter, stabens telegram och förslag som inte är
   rutin; målet är dötiden (ja och verktyg högst 30 % av speltiden i luckor över 30 min, vägd median högst 20–30 min).
-  Utgångsläget med ja-boten 74 % (krig 52 %), efter 3.8 73 %; siffrorna i `kalibrering/README.md`.
+  Utgångsläget med ja-boten 74 % (krig 52 %), efter 3.8 73 % (rättad 71 %); siffrorna i `kalibrering/README.md`.
 
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i

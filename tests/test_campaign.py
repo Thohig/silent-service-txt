@@ -383,3 +383,32 @@ def test_a_missed_window_withdraws_a_task_the_boat_can_no_longer_reach():
     th._staff(g.world)
     assert a.task is None and a.n == 0 and t.n not in a.given
     assert Intel(t.n) in a.queue and t.n in a.told_of
+
+
+def test_a_task_not_yet_received_is_not_withdrawn_from_the_truth_before_the_window():
+    """Staben räknar från sin bild: har konvojen gått förbi båtens sanna läge men inte det staben tror, står
+    uppgiften kvar till tillfället (inte vald om och dragen tillbaka var 10:e s, så att inget sändes)."""
+    import math
+    g = _game(1)
+    th = g.scenario.theatre
+    _run(g, 30)
+    a = th.assignment(g.boat)
+    t = _convoy_task(g)
+    mx, my, course, _ = th._plan(t)
+    ux, uy = math.sin(math.radians(course)), math.cos(math.radians(course))
+    a.queue, a.task, a.n, a.told_t, a.given = [], None, 0, None, []
+    a.known = (mx + 10 * ux, my + 10 * uy, 0.0, g.now)          # staben: båten ligger framför konvojen
+    assert th._reach(g.world, t, a.known[:2], th._window_after(g.now)) is not None
+    g.boat.state.x, g.boat.state.y = mx - 40 * ux, my - 40 * uy  # sanningen: långt bakom den
+    th.tasks = [t]
+    for _ in range(5):                                           # inom förberedelsen: staben prövar var 10:e s
+        a.next_at = g.now
+        th._staff(g.world)
+        assert a.task is t and a.told_t is None and a.n == 1 and a.given == [t.n]
+        assert a.queue.count(t) == 1
+    a.next_at = g.now + 3600                                     # sista minuten före tillfället: inget nytt val
+    th._staff(g.world)
+    assert a.task is t and t in a.queue                          # står kvar och sänds när fönstret öppnar
+    a.told_t = g.now                                             # mottagen: nu avgörs den mot sanningen
+    th._judge_for(g.world, g.boat, a)
+    assert a.task is None and a.done[-1]["result"] == "missad"

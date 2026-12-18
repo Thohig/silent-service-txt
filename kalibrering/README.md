@@ -144,6 +144,19 @@ tillsammans med det andra där och flyttar dötiden lite. Verktygsboten går int
 botarna sänder ingen rapport: deras telegram säger "om ert läge kl 06.30" hela dygnet. Målet är långt borta; 3.9–3.13
 ska bära det.
 
+**3.8 rättad (2026-12-18): en uppgift som inte nått båten avgörs inte mot sanningen** (`varld.py 24`, frön 1–8, 24 h),
+före ⇒ efter:
+
+| bot | luckor > 30 min | vägd median | lucka median / p90 | per dygn: kontakter / telegram / förslag | uppgifter givna (underrättelser) | utfall |
+|---|---|---|---|---|---|---|
+| passiv | 92 ⇒ 92 % | 669 ⇒ 669 min | 17 / 134 ⇒ 17 / 134 min | 8 / 0 / 14 ⇒ 8 / 0 / 14 | 2 ⇒ 7 (97 ⇒ 97, inga mottagna) | pågår 8 ⇒ 8 |
+| ja | 73 ⇒ 71 % | 70 ⇒ 68 min | 8 / 61 ⇒ 7 / 55 min | 22 / 7 / 53 ⇒ 20 / 7 / 61 | 21 ⇒ 24 (71 ⇒ 60) | pågår 7 ⇒ 6, förlorad 1 ⇒ 2 |
+| verktyg | 75 ⇒ 73 % | 119 ⇒ 99 min | 6 / 44 ⇒ 6 / 43 min | 21 / 5 / 55 ⇒ 22 / 5 / 60 | 18 ⇒ 21 (77 ⇒ 73) | pågår 6 ⇒ 5, förlorad 2 ⇒ 3 |
+
+Förut valde staben om och drog tillbaka samma uppgift var 10:e s inom förberedelsen (konvojen förbi båtens sanna
+läge, inte stabens bild) och sände sedan ingenting vid tillfället. Nu blir fler uppgifter givna och färre
+underrättelser; dötiden flyttar sig lite, inom spridningen. Målet är kvar långt borta.
+
 **Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
 (en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
 väggsekunden; sjökortet, sonarn och djupprofilen som nummer och tillägg). 10 min uppvärmning, sedan 2 h speltid
