@@ -181,6 +181,29 @@ Lasten (`varld_last.py 8 120 10 1 10` och `8 360`, 8 båtar i tid 10, frö 1), f
 6 h 1,99 (1,20) ⇒ 2,43 (1,23) ms, 16 ⇒ 20 %, 69 ⇒ 74 fartyg (förut växte de med handelsfartygen
 som aldrig togs bort, nu med fiskebåtarna och fler leder), minne 123 ⇒ 111 MB, sparfil 12,1 ⇒ 13,3 MB. Havet kostar dubbelt (0,5 ⇒ 1,0 ms), vyerna desamma; målet 8 båtar per område i tid 10 håller.
 
+**3.9 rättad (2026-12-18): fiskebåtarna hemma ligger förtöjda** (`varld.py 24`, frön 1–8, 24 h; `riktmärke` 16 frön),
+före ⇒ efter. Förut styrde en fiskebåt som kommit hem mot hamnen i 7–9 kn tills ingen båt var inom 15 nm: de som kom
+hem samlades i samma punkt och körde i cirklar där, och flottan växte för varje ny resa medan en båt patrullerade nära
+kustbankens hamn (6 nm söder om kanten; båten fast på (30, 6) i 48 h: frö 1 8 ⇒ 25, frö 2 15 ⇒ 23 fiskebåtar). Nu
+saktar de in inom 1 nm, ligger förtöjda och stilla, och fler än två vid samma hamn ⇒ den som kom först går in
+(`PORT_MAX`); samma prov 7–19 och 9–18, upp och ned med dygnet, högst två förtöjda per hamn.
+
+| bot | luckor > 30 min | vägd median | lucka median / p90 | per dygn: kontakter / telegram / förslag | utfall |
+|---|---|---|---|---|---|
+| passiv | 93 ⇒ 94 % | 975 ⇒ 975 min | 13 / 98 ⇒ 13 / 97 min | 9 / 0 / 15 ⇒ 9 / 0 / 14 | pågår 8 ⇒ 8 |
+| ja | 73 ⇒ 73 % | 90 ⇒ 88 min | 7 / 61 ⇒ 6 / 52 min | 22 / 6 / 56 ⇒ 21 / 7 / 59 | förlorad 2 ⇒ 3 |
+| verktyg | 60 ⇒ 69 % | 42 ⇒ 78 min | 6 / 32 ⇒ 7 / 44 min | 34 / 9 / 73 ⇒ 26 / 7 / 57 | förlorad 3 ⇒ 2 |
+| ja, 16 frön | 72 ⇒ 73 % | 80 ⇒ 80 min | 7 / 55 ⇒ 6 / 53 min | 24 / 8 / 62 ⇒ 22 / 7 / 61 | förlorad 3 ⇒ 4 |
+| verktyg, 16 frön | 63 ⇒ 68 % | 55 ⇒ 74 min | 6 / 33 ⇒ 6 / 42 min | 34 / 9 / 70 ⇒ 29 / 7 / 63 | förlorad 7 ⇒ 6 |
+
+En del av vad 3.9 gav verktygsboten var felet: fiskebåtar som cirklade vid hamnen och nya som kom dit, sedda i
+periskopet som nya kontakter (34 ⇒ 29 per dygn, 16 frön). Det som är kvar av 3.9 för verktygsboten mot före 3.9:
+luckor över 30 min 72 ⇒ 68 %, vägd 86 ⇒ 74 min, kontakter 21 ⇒ 29. Ett spel mindre förlorat (frö 7 lever hela dygnet
+i stället för 7 h) drar också åt det tommare hållet. Ja-boten är oförändrad. Lasten efter ett helt dygn (`varld_last.py 8 1440 10 1 10`, 8 båtar
+i tid 10, frö 1; förut mätt bara 2 och 6 h): 4,05 ms per båt och spelsekund (vyerna 2,43), 32 % av en kärna, minne
+178 MB, sparfil 25 MB, 124 fartyg (59 AI); inom målet (256 MB, 100 %), men fartygen och vyerna växer över dygnet
+(6 h: 74 fartyg, vyerna 1,23 ms) och bör följas.
+
 **Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
 (en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
 väggsekunden; sjökortet, sonarn och djupprofilen som nummer och tillägg). 10 min uppvärmning, sedan 2 h speltid

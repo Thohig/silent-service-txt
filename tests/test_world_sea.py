@@ -8,7 +8,7 @@ import pytest
 from sim import state as st
 from sim.area import KARIBIEN, KARIBIEN_KRIG, Calendar, Event, Ground
 from sim.entities import Vessel
-from sim.fishing import Fisherman, FishingFleet
+from sim.fishing import PORT_MAX, Fisherman, FishingFleet
 from sim.geo import distance
 from sim.scenario import build_scenario
 from sim.ship import ShipState
@@ -65,8 +65,56 @@ def test_a_fisherman_goes_out_trawls_on_its_ground_goes_home_and_is_removed_far_
             inside += 10 - 1 <= v.state.x <= 14 + 1 and 10 - 1 <= v.state.y <= 14 + 1
         if v not in w.contacts:
             break
-    assert phases == {"out", "fishing", "home"} and inside > 3600
+    assert phases == {"out", "fishing", "home", "port"} and inside > 3600
     assert v not in w.contacts and ai not in w.ais and not fleet.boats
+
+
+def test_fishermen_home_near_a_boat_lie_still_and_the_first_home_goes_in():
+    """Hemma nära en båt: fiskebåten ligger förtöjd och stilla (styr inte runt i hamnen), och fler än `PORT_MAX`
+    vid samma hamn ⇒ den som kom först tas bort, så att flottan inte växer medan båten ligger kvar."""
+    sc = build_scenario("karibien", random.Random(1))
+    w = sc.world
+    w.contacts = [v for v in w.contacts if v.side == "own"]
+    w.ais, w.spawners = [], []
+    boat = w.boats[0]
+    boat.state.x, boat.state.y, boat.state.speed = 0.0, 5.0, 0.0       # 5 nm från hamnen
+    boat.state.order_speed(0)
+    ground = Ground("prov", box=(0.0, 8.0, 1.0, 9.0), home=(0.0, 0.0))
+    fleet = FishingFleet()
+    for i in range(PORT_MAX + 2):
+        fleet.sail(w, Event(w.time - 3 * 3600 + 600 * i, "fiske", "prov", 0.1 * (i + 1), stay_s=2 * 3600), ground)
+    first = fleet.boats[0]
+    for _ in range(3 * 3600):
+        boat.state.x, boat.state.y = 0.0, 5.0
+        w.tick()
+        fleet.step(w)
+    assert len(fleet.boats) == PORT_MAX and first not in fleet.boats and first.vessel not in w.contacts
+    for ai in fleet.boats:
+        s = ai.vessel.state
+        assert ai.phase == "port" and s.speed == 0.0 and distance(s.x, s.y, 0, 0) < 1.0
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("seed", (1, 2))
+def test_the_fleet_does_not_grow_while_a_boat_lies_off_the_fishing_port(seed):
+    """Båten ligger kvar i kanalen, 12 nm från kustbankens hamn, i 48 h: flottan går upp och ned med dygnet men
+    växer inte (förut 8 ⇒ 25 och 15 ⇒ 23), och högst `PORT_MAX` ligger förtöjda vid en hamn, stilla."""
+    sc = build_scenario("karibien", random.Random(seed))
+    w = sc.world
+    b = w.boats[0]
+    b.state.order_speed(0)
+    sizes = []
+    for _ in range(48):
+        for _ in range(3600):
+            b.state.x, b.state.y, b.state.speed = 30.0, 6.0, 0.0
+            w.tick()
+        sizes.append(len(sc.theatre.fleet.boats))
+        port = [a for a in sc.theatre.fleet.boats if a.phase == "port"]
+        homes = {a.home for a in port}
+        assert all(sum(a.home == h for a in port) <= PORT_MAX for h in homes)
+        assert all(a.vessel.state.speed == 0.0 for a in port if a.moor is not None)
+        assert sum(a.moor is None for a in port) <= 1            # högst en som saktar in just nu
+    assert max(sizes) <= 21 and max(sizes[24:]) <= max(sizes[:24]) + 5, (seed, sizes)   # förut 25, växande
 
 
 def test_a_fisherman_already_out_at_start_lies_on_its_ground():

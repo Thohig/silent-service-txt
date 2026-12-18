@@ -141,6 +141,8 @@ def lit_at_night(v: Vessel, r: float, day: bool, fog: float | None) -> bool:
 # ------------------------------------------------------------------ fiskelägena i världen (3.9)
 TRANSIT_KN = (7.0, 9.0)         # fiskebåten på väg ut och hem
 GONE_FAR_NM = 15.0              # hemma: tas bort först så här långt från alla båtar
+PORT_NM = 1.0                   # så nära hemmahamnen ligger fiskebåten förtöjd (stilla)
+PORT_MAX = 2                    # högst så många förtöjda per hamn; den som kom först går in i hamnen
 
 
 class OpenWater:
@@ -161,8 +163,10 @@ class Fisherman(Trawler):
         self.home = home
         self.until = until
         self.transit_kn = transit_kn
-        self.phase = "out"              # "out", "fishing", "home"
+        self.phase = "out"              # "out", "fishing", "home", "port" (förtöjd hemma, stilla)
         self.goal: tuple[float, float] | None = None
+        self.port_t: int | None = None  # när den förtöjde hemma
+        self.moor: tuple[float, float] | None = None    # där den ligger förtöjd (strömmen flyttar den inte)
 
     def _steam(self, world: World, x: float, y: float) -> None:
         s = self.vessel.state
@@ -186,6 +190,16 @@ class Fisherman(Trawler):
             else:
                 self._steam(world, *self.goal)
                 return
+        if self.phase == "home" and distance(s.x, s.y, *self.home) < PORT_NM:
+            self.phase, self.port_t = "port", world.time
+        if self.phase == "port":            # hemma: saktar in och ligger förtöjd tills den tas bort
+            s.order_speed(0.0)
+            if self.moor is None and s.speed < 0.3:
+                self.moor = (s.x, s.y)
+            if self.moor is not None:
+                s.x, s.y = self.moor
+                s.speed = 0.0
+            return
         if self.phase == "home":
             self._steam(world, *self.home)
             return
@@ -194,7 +208,8 @@ class Fisherman(Trawler):
 
 class FishingFleet:
     """Fiskebåtarna i ett område (3.9, sanning): kalendern (`area.Calendar`, händelserna "fiske") skickar ut en båt
-    i taget till sitt fiskeläge (`area.Ground`); hemma igen, utanför området och långt från båtarna, tas den bort."""
+    i taget till sitt fiskeläge (`area.Ground`); hemma igen ligger den förtöjd, stilla, och tas bort när den är långt
+    från båtarna eller när fler än `PORT_MAX` ligger vid samma hamn (den som kom först går in)."""
 
     def __init__(self) -> None:
         self.n = 0
@@ -243,18 +258,28 @@ class FishingFleet:
         return now < ev.t + ev.stay_s + far / TRANSIT_KN[0] * 3600.0
 
     def step(self, world: World) -> None:
-        """Båtarna som kommit hem och är långt från alla båtar tas bort."""
+        """Båtarna som kommit hem och är långt från alla båtar tas bort, och de som kom först till en hamn där
+        fler än `PORT_MAX` ligger: annars växer flottan utan gräns medan en båt patrullerar nära hamnen."""
+        moored: dict[tuple[float, float], list[Fisherman]] = {}
         for ai in list(self.boats):
             v, s = ai.vessel, ai.vessel.state
             if v.sunk:                  # vraket ligger kvar (det som sänkts räknas i slutrapporten)
                 self.boats.remove(ai)
                 continue
-            if not (ai.phase == "home" and distance(s.x, s.y, *ai.home) < 1.0):
+            if ai.phase != "port":
                 continue
             if any(distance(s.x, s.y, b.state.x, b.state.y) < GONE_FAR_NM for b in world.boats):
+                moored.setdefault(ai.home, []).append(ai)
                 continue
-            self.boats.remove(ai)
-            if ai in world.ais:
-                world.ais.remove(ai)
-            if v in world.contacts:
-                world.contacts.remove(v)
+            self._remove(world, ai)
+        for there in moored.values():
+            there.sort(key=lambda a: (a.port_t, a.vessel.id))
+            for ai in there[:-PORT_MAX]:
+                self._remove(world, ai)
+
+    def _remove(self, world: World, ai: Fisherman) -> None:
+        self.boats.remove(ai)
+        if ai in world.ais:
+            world.ais.remove(ai)
+        if ai.vessel in world.contacts:
+            world.contacts.remove(ai.vessel)

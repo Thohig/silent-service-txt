@@ -327,8 +327,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   längs Kuba (3–5, och 1–3 om dagen) går ut kl 17 och hem kl 06 (±1,5 h), bahamiska dagbåtar på bankkanten i nordost
   (2–4, och 0–1 om natten) tvärtom, och 1–2 nattfiskare och 1–2 dagbåtar på mittgrundet mitt i området; antalen
   dras per dygn. De går ut i 7–9 kn från hemmahamnen (vid eller utanför
-  kanten), trålar på läget med trålen ute (vajern och trålen som i Fisket, `docs/system/hav.md`) och går hem; hemma
-  och minst 15 nm från båtarna tas de bort. Det som var ute vid start ligger där resan hunnit. **Handeln**
+  kanten), trålar på läget med trålen ute (vajern och trålen som i Fisket, `docs/system/hav.md`) och går hem; inom 1 nm
+  från hamnen saktar de in och ligger förtöjda, stilla (`Fisherman.moor`, strömmen flyttar dem inte), och tas bort
+  när de är minst 15 nm från båtarna. Ligger fler än två förtöjda vid samma hamn går den som kom först in
+  (`fishing.PORT_MAX`): annars växte flottan utan gräns medan en båt patrullerade nära hamnen (kustbankens och
+  mittgrundets hamn ligger 6 nm söder om kanten, nära Gamla Bahamakanalen), och båtarna körde i cirklar kring hamnen. Det som var ute vid start ligger där resan hunnit. **Handeln**
   (`area.KARIBIEN.traffic`): lederna öster–väster (0,6 fartyg i timmen var), Gamla Bahamakanalen längs Kuba (0,3
   var), Floridaleden mot Windwardpassagen (0,25 var) och fraktfartygen mot Kuba från nordost (0,25, hälften
   sovjetiska: de stoppar när en jagare kommer inom 3 nm och vänder hem), 7 på väg vid start. Fartyg 5 nm utanför

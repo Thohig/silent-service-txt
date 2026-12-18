@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-18 – M3b 3.9 rättad: fiskebåtarna hemma ligger förtöjda
+
+- En fiskebåt som kommit hem styrde förut mot hamnen i 7–9 kn tills ingen båt var inom 15 nm. Alla som kom hem samlades
+  i samma punkt och körde i cirklar där, och för varje ny resa kom en båt till: en båt som patrullerade Gamla
+  Bahamakanalen eller kustbanken (hamnen 6 nm söder om kanten) höll kvar dem utan gräns (fast på (30, 6) i 48 h: 8 ⇒ 25
+  fiskebåtar). Nu saktar den in inom 1 nm från hamnen och ligger förtöjd, stilla (strömmen flyttar den inte); ligger
+  fler än två vid samma hamn går den som kom först in. Flottan går upp och ned med dygnet (7–19) och växer inte.
+- `sim/fishing.py` (`Fisherman`: fasen "port", `port_t`, `moor`; `FishingFleet.step`, `PORT_MAX`). Bara
+  världspatrullen; de gamla scenarierna oförändrade (fingeravtrycket, `kontroll.py`). `tests/test_world_sea.py`: hemma
+  nära en båt ligger de stilla och den första går in; båten fast i kanalen 48 h, två frön, flottan växer inte.
+- Mätt (`varld.py 24`, 8 frön; `riktmärke` 16 frön), före ⇒ efter: ja-boten oförändrad (16 frön 72 ⇒ 73 %, 80 ⇒ 80
+  min). Verktygsboten 63 ⇒ 68 %, vägd 55 ⇒ 74 min, kontakter 34 ⇒ 29 per dygn: en del av vad 3.9 gav den var de
+  cirklande fiskebåtarna vid hamnen. Mot före 3.9 är det 72 ⇒ 68 %, 86 ⇒ 74 min. Lasten efter ett helt dygn (8 båtar i tid 10; förut mätt bara 2 och 6 h): 4,05 ms
+  per båt och spelsekund, 32 % av en kärna, 178 MB, 124 fartyg; inom målet (256 MB, 100 %), men fartygen växer över
+  dygnet (74 efter 6 h).
+
 ## 2026-12-18 – M3b 3.9: havet är aldrig tyst
 
 - I världspatrullen (`karibien`) går fisket och handeln efter kalendern och området. **Fiskelägena**: kubanska
