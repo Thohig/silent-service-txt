@@ -20,6 +20,7 @@ uv run --extra fonster fonster.py [samma flaggor]       # i eget fönster (textu
 sh ikon/bygg-app.sh [mål]                              # bygg K-114.app (standard ~/Applications; ej installerad sedan 2026-11-21)
 uv run python web/bygg.py                               # webbversionen (Pyodide) till web/dist, se web/README.md
 uv run python web/spela_in_radio.py                     # Radio Moskva med Milena till ui/radio (efter ändrade BULLETINS)
+uv run python kalibrering/matning_ci.py [riktmärke] [timmar] [botar] [frön]  # varld.py i GitHub Actions, ett frö per jobb
 uv run python tests/valj.py   # före varje commit: testerna ändringen behöver, valda ur git diff (--visa, --mot REF)
 uv run pytest -q              # snabba tester, parallellt (~18 s på 4 kärnor)
 uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 4 kärnor); större steg
@@ -365,6 +366,12 @@ för in varje färdigt steg där.
   söndag och för hand och misslyckas när något flyttat (efter en medveten ändring: `--spara` lokalt och committa). Repot är offentligt sedan 2026-11-21 (minuterna är
   gratis). `setup-uv` har inga flyttande huvudtaggar: exakt version (`@v10.3.3`); övriga actions på huvudversion. Scenariotestet hoppar över de korta
   varianternas uppvärmning utan `--slow`.
+- Världspatrullens mätning (`kalibrering/varld.py`) kan köras i GitHub Actions: `kalibrering/matning_ci.py` med samma
+  argument gör en commit av arbetsträdet som det är (också ocommittat; grenen, indexet och stashen rörs inte), pushar
+  den till en gren `matning/<namn>` (`.github/workflows/matning.yml`, ett frö per jobb, `varld.py ihop` slår ihop till
+  samma rapport som lokalt), väntar, skriver rapporten (sparad i `.matning/`) och tar bort grenen. Grenarna
+  `matning/*` får pushas för det; aldrig main. Fingeravtrycket, `kontroll.py` och testerna stannar lokalt: Linux och
+  Mac skiljer sig i sista decimalen, så jämför mätningar gjorda på samma ställe.
 - Buggjakt efter en ändring (`kalibrering/README.md`, Buggjakt): `kontroll.py` säger vad som flyttat och vilka
   frön; `skillnad.py scenario frö --mot <commit>` visar första rapporten som skiljer (sparar timmar av spårande);
   `skytt.py ja|skjut|lyssna alla` kör botarna med oraklet (larm mot sanningen: grund utan varning, tjat, låg

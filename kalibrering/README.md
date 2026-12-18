@@ -22,6 +22,25 @@ PYTHONHASHSEED=0 uv run python kalibrering/skytt.py lyssna alla 0-7 180
 uv run python kalibrering/sok.py lyssna --larm
 ```
 
+**Mätningen i GitHub Actions (2026-12-18).** Världspatrullens mätning (`varld.py`, båda lägena) kan köras med ett
+frö per jobb i stället för lokalt (16 frön på några minuter i stället för 15–25):
+
+```bash
+uv run python kalibrering/matning_ci.py riktmärke 24 passiv,ja,verktyg 16      # samma argument som varld.py
+uv run python kalibrering/matning_ci.py 24 ja 1-8 namn=fiskare
+```
+
+Skriptet gör en commit av arbetsträdet som det är (också ocommittat och nya filer, inte ignorerade; grenen, indexet
+och stashen rörs inte), lägger argumenten i `.matning.json` och pushar den till `matning/<namn>` (namnet ur `namn=`,
+annars tid och kort sha). `.github/workflows/matning.yml` startar av den pushen: planen gör matrisen ur filen, ett
+jobb per frö kör `varld.py … frö=N --ut` (botarna parallellt på runnerns 4 kärnor), och sammanslagningen
+(`varld.py ihop`) skriver samma rapport som en körning i en process, som artefakten `rapport` och i jobbets
+sammanfattning. Skriptet väntar på körningen, skriver rapporten, sparar den i `.matning/<namn>/` (`rapport.txt`,
+rådatan `alla.json`), tar bort grenen på GitHub (också när något gått fel) och säger hur lång tid det tog; felkod när
+körningen misslyckades (ett frö som inte gick: sammanslagningen säger vilket). Bara grenarna `matning/*` pushas av
+skriptet, aldrig main. Linux och Mac skiljer sig i sista decimalen, så samma frö kan bli ett annat spel i Actions än
+lokalt: jämför före och efter mätta på samma ställe. Fingeravtrycket, `kontroll.py` och testerna stannar lokalt.
+
 | Skript | Scenario | Botar |
 |---|---|---|
 | `kontroll.py` (också i Actions: `kalibrering.yml`, söndagar och för hand) | alla utom världspatrullen (`UTAN`, mäts med `varld.py`) | passiv och ja-boten, 8 frön (16 där slumpen avgör, `FLER_FRÖN`), mot `baslinje.json` (`--spara` skriver den, med commit och utfall per frö, och visar först vad som flyttat mot den förra); listar fröna som bytt utfall och kommandot för `skillnad.py` |
@@ -50,7 +69,8 @@ uv run python kalibrering/sok.py lyssna --larm
 | `konvoj_salva.py` | konvoj, konvoj-kort | ja + salva mot stora fartyg |
 | `konvoj_mot.py` | konvoj-mot | passiv, ja, bort |
 | `krig.py` | krig, krig-kort (första argumentet), botar, antal frön; `KRIG_VERBOSE=N` skriver de sista N rapporterna | passiv, ja, verktyg (ja på alla förslag, periskop var 4:e min, `anfall`, salva mot klassad transport/tanker ≤ 3 nm med god lösning, sedan djupt bort en kvart) |
-| `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, antal frön; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna |
+| `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, frön (antal, `3,7,9`, `1-16`, `frö=3`); `riktmärke` också andra scenarier; `--ut FIL` rådatan som JSON, `ihop FIL…` slår ihop till samma rapport; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna |
+| `matning_ci.py` | samma argument som `varld.py` och `namn=`; mäter arbetsträdet som det är i GitHub Actions (`matning.yml`), ett frö per jobb | rapporten som `varld.py` lokalt, sparad i `.matning/<namn>/` |
 | `varld_last.py` | världspatrullen: lasten (processor, minne, sparfil) med 1–8 båtar i tid 1 och 10 |
 | `gallring_ab.py` | scenario (karibien), frö, spelminuter | ja-boten med och utan gallrade bäringar (`ContactTrack.prune`): samma rapporter och vyer |
 | `arktis.py` | arktis | ja |

@@ -9,6 +9,13 @@ Användning (från repots rot):
   uv run python kalibrering/varld.py spara FIL timmar [frö=1] [bot=ja]     # spela, spara, läs in, spela lika länge
                                                                           # till: samma rapporter som utan avbrott?
   uv run python kalibrering/varld.py riktmärke [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien]
+  uv run python kalibrering/varld.py [riktmärke] ... --ut FIL.json          # rådatan också som JSON
+  uv run python kalibrering/varld.py ihop FIL.json ... [frön=1-16] [botar=…]  # slå ihop: samma rapport som en körning
+
+Argumenten kan också ges med namn i vilken ordning som helst: `timmar=6 botar=ja frön=1-16 scenario=krig`. Fröna: ett
+tal N är 1–N som förut, `3,7,9` en lista, `1-16` ett intervall, `frö=3` bara frö 3. `ihop` läser filerna från `--ut`
+(t.ex. ett frö per jobb i GitHub Actions, `matning_ci.py`) och skriver exakt samma rapport som om allt körts i en
+process; med `frön=`/`botar=` säger den på stderr vilka frön som saknas och slutar med felkod.
 
 Skriver per bot: utfallen, uppgifterna, sänkta, pejlingar, jaktgrupper, beredskapen var 3:e timme (median och
 högst över fröna), tiden till första förslaget och första kontakten, riktmärket, och samma per frö.
@@ -342,25 +349,173 @@ def save_and_continue(path: str, hours: float, seed: int, bot: str) -> None:
           f"utfall {g.world.outcome} / {g2.world.outcome}")
 
 
-if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "spara":
-        save_and_continue(sys.argv[2], float(sys.argv[3]), int(sys.argv[4]) if len(sys.argv) > 4 else 1,
-                          sys.argv[5] if len(sys.argv) > 5 else "ja")
-        sys.exit(0)
-    if len(sys.argv) > 1 and sys.argv[1] == "riktmärke":
-        a = sys.argv[2:]
-        hours = float(a[0]) if a else 24
-        bots = (a[1] if len(a) > 1 else "passiv,ja,verktyg").split(",")
-        seeds = range(1, 1 + (int(a[2]) if len(a) > 2 else 8))
-        key = a[3] if len(a) > 3 else KEY
+FORMAT = 1                   # rådatans version (--ut, ihop)
+
+
+def parse_seeds(spec: str, single: bool = False) -> list[int]:
+    """Fröna: `8` är 1–8 (som förut), `3,7,9` en lista och `1-16` ett intervall (också blandat: `1-4,9`).
+    `single` (`frö=3`): ett tal är just det fröet."""
+    if single or "," in spec or "-" in spec:
+        out: set[int] = set()
+        for part in spec.split(","):
+            a, _, b = part.partition("-")
+            out.update(range(int(a), int(b or a) + 1))
+        return sorted(out)
+    return list(range(1, 1 + int(spec)))
+
+
+def parse_args(argv: list[str]) -> dict:
+    """Argumenten: läget först (`riktmärke`, `ihop`), sedan som förut på sina platser (timmar botar frön
+    [scenario]) eller med namn (`timmar=`, `botar=`, `frön=`, `frö=`, `scenario=`), och `--ut FIL`.
+    I `ihop` är de positionella argumenten filerna."""
+    a = list(argv)
+    mode = "varld"
+    if a and a[0] in ("riktmärke", "ihop"):
+        mode = a.pop(0)
+    out, named, pos = None, {}, []
+    while a:
+        x = a.pop(0)
+        if x == "--ut":
+            out = a.pop(0)
+        elif x.startswith("--ut="):
+            out = x[len("--ut="):]
+        elif "=" in x and x.split("=", 1)[0] in ("timmar", "botar", "frön", "frö", "scenario"):
+            k, v = x.split("=", 1)
+            named[k] = v
+        else:
+            pos.append(x)
+    files = pos if mode == "ihop" else []
+    if mode == "ihop":
+        pos = []
+    names = ["timmar", "botar", "frön", "scenario"] if mode == "riktmärke" else ["timmar", "botar", "frön"]
+    if len(pos) > len(names):
+        raise SystemExit(f"för många argument: {pos[len(names):]}")
+    for k, v in zip(names, pos):
+        named.setdefault(k, v)
+    hours = float(named.get("timmar", 24))
+    if mode != "riktmärke" and hours.is_integer():
+        hours = int(hours)                     # som förut: "24 h" i rapporten, riktmärket "24.0 h"
+    if "frö" in named:
+        seeds = parse_seeds(named["frö"], single=True)
+    else:
+        seeds = parse_seeds(named.get("frön", "8"))
+    key = named.get("scenario", KEY)
+    if mode == "varld" and key != KEY:
+        raise SystemExit(f"standardläget mäter bara {KEY}; andra scenarier med riktmärke")
+    return {"mode": mode, "hours": hours, "bots": named.get("botar", "passiv,ja,verktyg").split(","),
+            "seeds": seeds, "key": key, "out": out, "files": files,
+            "given": {k for k in named if k != "frö"} | ({"frön"} if "frö" in named else set())}
+
+
+def _normal(rows: list[dict]) -> list[dict]:
+    """Raderna som de blir genom JSON (listor, inte tupler; `rises` en Counter igen), så att en körning och en
+    sammanslagning skriver samma rapport."""
+    rows = json.loads(json.dumps(rows))
+    for r in rows:
+        if "rises" in r:
+            r["rises"] = Counter(r["rises"])
+    return rows
+
+
+def measure(args: dict, parallel: bool = True) -> list[dict]:
+    """Spelen: alla botar mot alla frön (parallellt i processer)."""
+    if args["mode"] == "riktmärke":
+        fn, jobs = run_attention, [(args["key"], b, s, args["hours"]) for b in args["bots"] for s in args["seeds"]]
+    else:
+        fn, jobs = run, [(b, s, args["hours"]) for b in args["bots"] for s in args["seeds"]]
+    if parallel and len(jobs) > 1:
         with ProcessPoolExecutor() as ex:
-            rows = list(ex.map(run_attention, [(key, b, s, hours) for b in bots for s in seeds]))
+            return list(ex.map(fn, jobs))
+    return [fn(j) for j in jobs]
+
+
+def print_report(mode: str, rows: list[dict], key: str, hours) -> None:
+    if mode == "riktmärke":
         report_attention(rows, key, hours)
-        sys.exit(0)
-    hours = int(sys.argv[1]) if len(sys.argv) > 1 else 24
-    bots = (sys.argv[2] if len(sys.argv) > 2 else "passiv,ja,verktyg").split(",")
-    seeds = range(1, 1 + (int(sys.argv[3]) if len(sys.argv) > 3 else 8))
-    jobs = [(b, s, hours) for b in bots for s in seeds]
-    with ProcessPoolExecutor() as ex:
-        rows = list(ex.map(run, jobs))
-    report(rows, hours)
+    else:
+        report(rows, hours)
+
+
+def save_rows(path: str, args: dict, rows: list[dict]) -> None:
+    data = {"format": FORMAT, "mode": args["mode"], "hours": args["hours"], "key": args["key"],
+            "bots": args["bots"], "seeds": args["seeds"], "rows": rows}
+    _Path(path).parent.mkdir(parents=True, exist_ok=True)
+    _Path(path).write_text(json.dumps(data, ensure_ascii=False))
+
+
+def merge(files: list[str], expect: dict | None = None) -> tuple[dict, list[dict], list[str]]:
+    """Rådatan ur flera körningar (`--ut`) ihop, i samma ordning som en körning (botarna i sin ordning, fröna
+    stigande). `expect` (botar, frön, timmar, scenario ur argumenten) säger vad som borde finnas: det som saknas
+    kommer tillbaka som text (`saknas`), till exempel ett frö vars jobb misslyckades."""
+    if not files and expect is None:
+        raise SystemExit("ihop: inga filer")
+    metas, rows = [], {}
+    for f in files:
+        d = json.loads(_Path(f).read_text())
+        if d.get("format") != FORMAT:
+            raise SystemExit(f"{f}: okänt format {d.get('format')}")
+        metas.append(d)
+        for r in d["rows"]:
+            k = (r["bot"], r["seed"])
+            if k in rows:
+                raise SystemExit(f"{f}: {r['bot']} frö {r['seed']} finns redan i en annan fil")
+            rows[k] = r
+    meta = dict(metas[0]) if metas else {"mode": None, "hours": None, "key": None, "bots": [], "seeds": []}
+    for d in metas[1:]:
+        for k in ("mode", "hours", "key"):
+            if d[k] != meta[k]:
+                raise SystemExit(f"filerna skiljer sig: {k} {meta[k]!r} och {d[k]!r}")
+    bots = list(dict.fromkeys(b for d in metas for b in d["bots"]))
+    missing: list[str] = []
+    if expect is not None:
+        if metas:
+            for k, name in (("hours", "timmar"), ("key", "scenario"), ("mode", "läge")):
+                if k in expect and expect[k] != meta[k]:
+                    raise SystemExit(f"filerna har {name} {meta[k]!r}, argumenten {expect[k]!r}")
+        bots = list(expect.get("bots") or bots)
+        for s in expect.get("seeds") or []:
+            gone = [b for b in bots if (b, s) not in rows]
+            if gone:
+                missing.append(f"frö {s} ({', '.join(gone)})" if len(gone) < len(bots) else f"frö {s}")
+    order = {b: i for i, b in enumerate(bots)}
+    merged = sorted((r for r in rows.values() if r["bot"] in order), key=lambda r: (order[r["bot"]], r["seed"]))
+    meta["bots"] = bots
+    meta["seeds"] = sorted({r["seed"] for r in merged})
+    return meta, _normal(merged), missing
+
+
+def main(argv: list[str], parallel: bool = True) -> int:
+    if argv and argv[0] == "spara":
+        save_and_continue(argv[1], float(argv[2]), int(argv[3]) if len(argv) > 3 else 1,
+                          argv[4] if len(argv) > 4 else "ja")
+        return 0
+    args = parse_args(argv)
+    if args["mode"] == "ihop":
+        g = args["given"]
+        expect = {}
+        if "botar" in g:
+            expect["bots"] = args["bots"]
+        if "frön" in g:
+            expect["seeds"] = args["seeds"]
+        if "timmar" in g:
+            expect["hours"] = args["hours"]
+        if "scenario" in g:
+            expect["key"] = args["key"]
+        meta, rows, missing = merge(args["files"], expect if expect else None)
+        if rows:
+            if args["out"]:
+                save_rows(args["out"], meta, rows)
+            print_report(meta["mode"], rows, meta["key"], meta["hours"])
+        if missing:
+            print("\nsaknas: " + ", ".join(missing), file=sys.stderr)
+            return 1
+        return 0 if rows else 1
+    rows = _normal(measure(args, parallel))
+    if args["out"]:
+        save_rows(args["out"], args, rows)
+    print_report(args["mode"], rows, args["key"], args["hours"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -3,6 +3,25 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-18 – Världspatrullens mätning i GitHub Actions
+
+- Ingen ändring i spelet. Botarnas mätning i världspatrullen (`kalibrering/varld.py`, standardläget och riktmärket)
+  kan köras i GitHub Actions med ett frö per jobb, så att 16 frön tar några minuter i stället för 15–25 lokalt.
+  `uv run python kalibrering/matning_ci.py` med samma argument som `varld.py` (och `namn=`) mäter arbetsträdet som
+  det är, också ocommittat: en commit gjord med en tillfällig indexfil på HEAD (grenen, indexet och stashen rörs
+  inte), med argumenten i `.matning.json`, pushad till `matning/<namn>`; skriptet väntar på körningen, hämtar
+  artefakten `rapport`, skriver rapporten och sparar den i `.matning/<namn>/`, tar bort grenen och säger hur lång tid
+  det tog.
+- `.github/workflows/matning.yml` (push till `matning/**`; `tester.yml` kör bara main och PR): planen gör matrisen ur
+  `.matning.json` (`matning_ci.py plan`, bara standardbiblioteket, prövar argumenten), ett jobb per frö (botarna
+  parallellt, `fail-fast: false`, tidsgräns efter speltiden), sist sammanslagningen som laddar upp rapporten och
+  skriver den i sammanfattningen; saknas ett frö säger den vilket och misslyckas.
+- `varld.py`: fröna som lista eller intervall (`3,7,9`, `1-16`, `frö=3`; ett tal är som förut 1–N), argumenten
+  också med namn (`timmar=`, `botar=`, `frön=`, `scenario=`), `--ut FIL` skriver radernas rådata som JSON och
+  `ihop FIL…` slår ihop dem till exakt samma rapport som en körning i en process. `tests/test_varld_matning.py`:
+  uppdelat och ihopslaget ger samma rapporttext (påhittade rader, båda lägena; riktiga spel en halvtimme med
+  `--slow`), ett saknat frö nämns, planens prövning. Inte provkört i Actions än.
+
 ## 2026-12-18 – M3b 3.9 rättad: fiskebåtarna hemma ligger förtöjda
 
 - En fiskebåt som kommit hem styrde förut mot hamnen i 7–9 kn tills ingen båt var inom 15 nm. Alla som kom hem samlades

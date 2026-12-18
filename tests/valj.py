@@ -17,7 +17,7 @@
 | nätet (`sim/net.py`, `remote.py`, `protocol.py`, `wire.py`, `sea.py`, `server/`) | rummets, nätets och serverns tester, `--slow` |
 | `deploy/` (utläggningen av servern) | utläggningens tester (`test_deploy.py`), `--slow` |
 | `tests/test_*.py` | de ändrade testfilerna, `--slow` |
-| `kalibrering/*.py` | testerna som läser kalibreringen (`test_orakel.py`, `test_varld_last.py`, `test_varld_riktmarke.py`) |
+| `kalibrering/*.py` | testerna som läser kalibreringen (`test_orakel.py`, `test_varld_last.py`, `test_varld_riktmarke.py`, `test_varld_matning.py`) |
 
 Fingeravtrycket för utgångsläget räknas i en tillfällig arbetskopia (`git worktree`) och sparas per commit i
 `.fingeravtryck/`, så det görs en gång. Ett ändrat fingeravtryck kan vara meningen (ny kalibrering): då
@@ -93,7 +93,8 @@ def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
         steps.append(("de ändrade testfilerna", [*PYTEST, "--slow", *tests]))
     if any(f.startswith("kalibrering/") and f.endswith(".py") for f in code):
         steps.append(("kalibreringens tester", [*PYTEST, "--slow", "tests/test_orakel.py",
-                                                    "tests/test_varld_last.py", "tests/test_varld_riktmarke.py"]))
+                                                    "tests/test_varld_last.py", "tests/test_varld_riktmarke.py",
+                                                    "tests/test_varld_matning.py"]))
     return steps
 
 
