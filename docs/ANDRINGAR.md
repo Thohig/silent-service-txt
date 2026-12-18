@@ -18,6 +18,8 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   körningen, inte bara grenen.
 - Dokumentationen sa att testerna och `kontroll.py` "stannar lokalt", fast de körs i `tester.yml` och
   `kalibrering.yml`; menat var att `matning.yml` bara kör mätningen. Tester: `tests/test_varld_matning.py`.
+- Provat i Actions (commit 7e86733): `riktmärke timmar=1 botar=ja frön=1-2` gick igenom på 1 min 20 s med rapport, och
+  SIGTERM mitt i en körning stoppade den (`cancelled`) och tog bort grenen; inga `matning/*` kvar på GitHub.
 
 ## 2026-12-18 – Mätningen i GitHub Actions provad
 
