@@ -322,6 +322,19 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (1 + beredskapen)) och jaktgruppen efter en pejling (spärrtiden 60 min / (1 + 0,5 · beredskapen), 15 % närmare
   per steg). Staben säger "ökad" (≥ 1,5), "stark" (≥ 3) och "har minskat" (hysteres 0,5), aldrig siffran.
   Siffrorna i `kalibrering/README.md` (`kalibrering/varld.py`).
+  **Havet är aldrig tyst** (M3b 3.9): **fiskelägena** (`area.Ground`, i kalendern som resor, `fishing.FishingFleet`,
+  `fishing.Fisherman`): kubanska nattfiskare med lampor på västra banken (2–4 båtar, och 1–2 om dagen) och kustbanken
+  längs Kuba (3–5, och 1–3 om dagen) går ut kl 17 och hem kl 06 (±1,5 h), bahamiska dagbåtar på bankkanten i nordost
+  (2–4, och 0–1 om natten) tvärtom, och 1–2 nattfiskare och 1–2 dagbåtar på mittgrundet mitt i området; antalen
+  dras per dygn. De går ut i 7–9 kn från hemmahamnen (vid eller utanför
+  kanten), trålar på läget med trålen ute (vajern och trålen som i Fisket, `docs/system/hav.md`) och går hem; hemma
+  och minst 15 nm från båtarna tas de bort. Det som var ute vid start ligger där resan hunnit. **Handeln**
+  (`area.KARIBIEN.traffic`): lederna öster–väster (0,6 fartyg i timmen var), Gamla Bahamakanalen längs Kuba (0,3
+  var), Floridaleden mot Windwardpassagen (0,25 var) och fraktfartygen mot Kuba från nordost (0,25, hälften
+  sovjetiska: de stoppar när en jagare kommer inom 3 nm och vänder hem), 7 på väg vid start. Fartyg 5 nm utanför
+  området och 15 nm från alla båtar tas bort (`TrafficDef.remove_out_nm`; scenarierna har kvar sina). Sonar har
+  nästan alltid något att klassa och plottet något att räkna på, och konvojerna, styrkorna och ankarplatsens
+  vaktjagare gömmer sig bland dem; en sänkt fiskebåt eller ett handelsfartyg är ett neutralt fartyg.
   **Riktmärket** (M3b, `varld.py riktmärke`): luckorna mellan nya kontakter, stabens telegram och förslag som inte är
   rutin; målet är dötiden (ja och verktyg högst 30 % av speltiden i luckor över 30 min, vägd median högst 20–30 min).
   Utgångsläget med ja-boten 74 % (krig 52 %), efter 3.8 73 % (rättad 71 %); siffrorna i `kalibrering/README.md`.

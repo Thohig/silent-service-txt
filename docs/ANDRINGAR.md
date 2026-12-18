@@ -3,6 +3,32 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-18 – M3b 3.9: havet är aldrig tyst
+
+- I världspatrullen (`karibien`) går fisket och handeln efter kalendern och området. **Fiskelägena**: kubanska
+  nattfiskare med lampor på västra banken, kustbanken längs Kuba och mittgrundet går ut på kvällen (kl 17 ±1,5 h)
+  och hem på morgonen, bahamiska dagbåtar på bankkanten i nordost tvärtom, och några dagbåtar på de kubanska lägena;
+  antalen dras per dygn. Båtarna går ut från hemmahamnen i 7–9 kn, trålar på läget med trålen ute (vajern som i
+  Fisket: går vi in i den fastnar vi och fiskaren ropar på radion) och går hem. **Handeln**: sju leder i stället för
+  två, med Gamla Bahamakanalen längs Kuba, Floridaleden mot Windwardpassagen och fraktfartygen mot Kuba från nordost
+  (hälften sovjetiska, som stoppar för jagarna och vänder hem). Det som gått ut ur området och är långt från båtarna
+  tas bort (förut gick handelsfartygen rakt fram för evigt). 10–20 handelsfartyg och 5–10 fiskebåtar dygnet runt;
+  konvojerna och ankarplatsens vaktjagare gömmer sig bland dem, och en sänkt fiskebåt är ett neutralt fartyg.
+- `sim/area.py` (`Ground`, `AreaDef.grounds`, kalenderns händelser "fiske", dragna sist ur kalenderns ström så att
+  rutterna och ankarplatsen står kvar), `sim/fishing.py` (`Fisherman`, `FishingFleet`, `OpenWater`),
+  `sim/campaign.py` (`WorldTheatre.fleet`), `sim/traffic.py` (`TrafficDef.remove_out_nm`; None i scenarierna, som
+  är oförändrade). `tests/test_world_sea.py`: kalendern (fiskelägena flyttar inget annat, nattbåtarna ute kl 02 och
+  inte kl 12), en fiskebåts resa ut, på läget och hem, den som var ute vid start, handelsfartygen som tas bort, att
+  havet aldrig är tomt varje timme under ett dygn i fyra frön och inte fylls, och att flottan sparas.
+- Mätt (`varld.py 24`, 8 frön, och `riktmärke` med 16 frön), före ⇒ efter: verktygsboten (periskopet var 5:e min)
+  ser det nya havet: kontakter 21 ⇒ 34 per dygn, luckor över 30 min 72 ⇒ 63 %, vägd median 86 ⇒ 55 min (8 frön 73 ⇒
+  60 %, 99 ⇒ 42 min). Ja-boten nästan inte: kontakter 20 ⇒ 24, 69 ⇒ 72 %, 63 ⇒ 80 min (8 frön 71 ⇒ 73 %, 68 ⇒ 90
+  min; spridningen). I sjögång 4 hörs ett handelsfartyg bara 2–3 nm från oss på 80 m och en trålande fiskebåt
+  0,5 nm, och ja-boten ligger djupt; det civila havet syns när båten kommer upp, vilket sambandstiderna (3.10) ska
+  ge. Passiva boten oförändrad (93 %). Lasten, 8 båtar i tid 10 (2 h): 1,25 ⇒ 1,78 ms per båt och spelsekund, 10 ⇒
+  14 % av en kärna, 41 ⇒ 55 fartyg; efter 6 h 16 ⇒ 20 %, 69 ⇒ 74 fartyg, minne 123 ⇒ 111 MB. Målet 8 båtar per område håller. De gamla scenarierna oförändrade
+  (fingeravtrycket, `kontroll.py`).
+
 ## 2026-12-18 – M3b 3.8 rättad: en uppgift som inte nått båten avgörs inte mot sanningen
 
 - I världspatrullen kunde staben förlora ett helt sambandstillfälle: en uppgift som ännu inte sänts drogs tillbaka när

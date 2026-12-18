@@ -202,5 +202,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`trawl.caught`): framdrivningen −0,15, farten ned, fiskaren ropar på radion (jagare inom 12 nm får ett läge,
   σ 0,5 nm); 30 s fart framåt sliter vajern (`trawl.free`), och
   fiskebåten har ingen trål ute på 20 min (`TRAWL_REPLACE_S`). Sonar säger när en fiskebåt trålar (`sonar.trawling`).
+  I världspatrullen (M3b 3.9) går fiskebåtarna efter kalendern till fiskelägena (`area.Ground`, `Fisherman`,
+  `FishingFleet`): ut från hemmahamnen, trålar på läget (trålen ute bara där) och hem; se Världspatrullen i
+  `docs/system/scenarier.md`.
   Fiskelamporna syns 6 nm på natten (inte i dimma; periskopet och bryggan). Fiskebåtar räknas inte som hot
   (`ContactTrack.benign`); spaningstrålaren är vänlig för plottet men torpedrummet varnar för den.

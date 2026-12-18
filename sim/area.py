@@ -6,7 +6,8 @@ trafiken och flyget. Krigspatrullen (`scenario/krig.py`) bygger sitt hav ur `KAR
 (`scenario/varld.py`) ur `KARIBIEN`, samma hav i större skala.
 
 **Kalendern** (`Calendar`) är det som rör sig i området oavsett båtarna: konvojernas och styrkornas
-avgångar längs rutterna och fartygen som ligger på ankarplatserna. Den dras en gång ur områdets frö när
+avgångar längs rutterna, fartygen som ligger på ankarplatserna och fiskebåtarnas resor till fiskelägena
+(`Ground`, 3.9: nattfiskare ut på kvällen och hem på morgonen, dagbåtar tvärtom). Den dras en gång ur områdets frö när
 området skapas, och krigsskådeplatsen (`theatre.WorldTheatre`) lägger ut det när tiden kommer. Ingen
 händelse läggs ut för en viss båt, och ingen dras om under spelet.
 """
@@ -18,6 +19,8 @@ from dataclasses import dataclass, field
 from .air import AirDef
 from .environment import Environment
 from .traffic import Lane, TrafficDef
+
+OUT_OF_AREA_NM = 5.0        # handelsfartyg och fiskebåtar så här långt utanför området (och långt från båtarna) är borta
 from .weather import Showers, Weather
 
 
@@ -43,6 +46,24 @@ class Anchorage:
 
 
 @dataclass(frozen=True)
+class Ground:
+    """Ett fiskeläge (3.9): fiskebåtarna går ut från `home` (vid eller utanför kanten), trålar i rutan `box`
+    (x0, y0, x1, y1) och går hem igen. `night` båtar fiskar natten med lampor (ut `night_out`, hem `night_home`,
+    klockslag i sekunder efter midnatt, ±`jitter_s`), `day` båtar dagen (`day_out`, `day_home`). Antalen är
+    (lägst, högst) och dras per dygn."""
+    name: str
+    box: tuple[float, float, float, float]
+    home: tuple[float, float]
+    night: tuple[int, int] = (0, 0)
+    day: tuple[int, int] = (0, 0)
+    night_out: int = 17 * 3600
+    night_home: int = 6 * 3600
+    day_out: int = 6 * 3600
+    day_home: int = 17 * 3600
+    jitter_s: int = 90 * 60
+
+
+@dataclass(frozen=True)
 class AreaDef:
     """Ett havsområde (sanning, fast): platsen, havet och det som går i det."""
     key: str
@@ -59,6 +80,7 @@ class AreaDef:
     air: AirDef
     routes: tuple[Route, ...] = ()
     anchorages: tuple[Anchorage, ...] = ()
+    grounds: tuple[Ground, ...] = ()
 
     def environment(self) -> Environment:
         """Havet vid start: sjögången, vädret, regnet och dimman, platsen och klockan."""
@@ -77,10 +99,10 @@ class Event:
     """En händelse i kalendern: vid `t` (simtid) avgår något längs en rutt eller ankrar på en plats.
     `seed` ger händelsens egen slump (fartygens placering, farten), så att ingenting annat flyttas."""
     t: int
-    kind: str                                   # "anfall", "spaning" eller "foto"
-    where: str                                  # rutten eller ankarplatsen
+    kind: str                                   # "anfall", "spaning", "foto" eller "fiske"
+    where: str                                  # rutten, ankarplatsen eller fiskeläget
     seed: float
-    stay_s: int = 0                             # ankarplatsen: så länge fartygen ligger där
+    stay_s: int = 0                             # ankarplatsen: så länge fartygen ligger där; fiskeläget: ute
 
 
 @dataclass
@@ -92,8 +114,8 @@ class Calendar:
     @staticmethod
     def draw(adef: AreaDef, rng: random.Random, horizon_s: int) -> Calendar:
         """Avgångarna och ankringarna till `horizon_s` (den första kan vara före start, t < 0): rutterna
-        först, sedan ankarplatserna, var och en med sin egen ström ur `rng` (en rutt till flyttar inte de
-        andras tider)."""
+        först, sedan ankarplatserna och sist fiskelägena, var och en med sin egen ström ur `rng` (en rutt
+        till flyttar inte de andras tider, och fiskelägena flyttar ingenting annat)."""
         events: list[Event] = []
         for r in adef.routes:
             rr = random.Random(rng.random())
@@ -108,6 +130,20 @@ class Calendar:
                 stay = ra.randint(*a.stay_s)
                 events.append(Event(t, "foto", a.name, ra.random(), stay_s=stay))
                 t += stay + ra.randint(*a.every_s)
+        start = adef.start_clock
+        for g in adef.grounds:
+            rg = random.Random(rng.random())
+            # varje dygn från dygnet före start: båtarna som gick ut i går kväll kan vara ute än
+            for day in range(-1, horizon_s // 86400 + 2):
+                midnight = day * 86400 - start             # simtid för dygnets midnatt
+                for n, out, home in ((g.night, g.night_out, g.night_home + 86400),
+                                     (g.day, g.day_out, g.day_home)):
+                    for _ in range(rg.randint(*n)):
+                        t_out = midnight + out + rg.randint(-g.jitter_s, g.jitter_s)
+                        t_home = midnight + home + rg.randint(-g.jitter_s, g.jitter_s)
+                        seed = rg.random()
+                        if t_home > 0 and t_out < horizon_s and t_home > t_out:
+                            events.append(Event(t_out, "fiske", g.name, seed, stay_s=t_home - t_out))
         events.sort(key=lambda e: (e.t, e.kind, e.where))
         return Calendar(events)
 
@@ -174,10 +210,17 @@ KARIBIEN = AreaDef(
     key="karibien", name="kvadraterna norr om Kuba", place=(22.5, -71.0), size_nm=WORLD_SIZE_NM,
     start_clock=6 * 3600 + 30 * 60, date="28 OKTOBER 1962",
     sea_state=4, weather=(3, 5, 4), rain_per_h=0.2, fog_per_h=0.08,
+    # handeln (3.9): lederna genom området öster–väster, Gamla Bahamakanalen längs Kuba, leden från Florida mot
+    # Windwardpassagen och fraktfartygen mot Kuba (en del sovjetiska, som stoppar för jagarna och vänder)
     traffic=TrafficDef(lanes=(
         Lane("västgående", start=(64.0, 42.0), end=(-4.0, 34.0), per_hour=0.6),
         Lane("östgående", start=(-4.0, 18.0), end=(64.0, 24.0), per_hour=0.6),
-    ), initial=3),
+        Lane("kanalen västgående", start=(64.0, 8.0), end=(-4.0, 5.0), per_hour=0.3),
+        Lane("kanalen östgående", start=(-4.0, 2.0), end=(64.0, 4.0), per_hour=0.3),
+        Lane("Floridaleden söderut", start=(-4.0, 58.0), end=(64.0, 12.0), per_hour=0.25),
+        Lane("Floridaleden norrut", start=(64.0, 16.0), end=(-4.0, 62.0), per_hour=0.25),
+        Lane("mot Kuba", start=(64.0, 64.0), end=(24.0, -4.0), per_hour=0.25, soviet=0.5, speed=(9.0, 12.0)),
+    ), initial=7, remove_out_nm=OUT_OF_AREA_NM),
     # i lugn sällan (beredskapen kortar väntan, `campaign.AIR_GAP_S`)
     air=AirDef(first_s=(60 * 60, 3 * 3600), gap_s=(2 * 3600, 4 * 3600), entry=(-14.0, 40.0)),
     routes=(
@@ -191,6 +234,14 @@ KARIBIEN = AreaDef(
     anchorages=(
         Anchorage("banken", at=(9.0, 30.0), every_s=(2 * 3600, 5 * 3600),
                   stay_s=(6 * 3600, 10 * 3600)),
+    ),
+    # fiskelägena (3.9): kubanska nattfiskare med lampor på västra banken och kustbanken, bahamiska dagbåtar på
+    # bankkanten i nordost; några dagbåtar på de kubanska lägena också, och ett par båtar på grundet mitt i området
+    grounds=(
+        Ground("västra banken", box=(3.0, 18.0, 16.0, 42.0), home=(-6.0, 30.0), night=(2, 4), day=(1, 2)),
+        Ground("kustbanken", box=(14.0, 3.0, 46.0, 13.0), home=(30.0, -6.0), night=(3, 5), day=(1, 3)),
+        Ground("bankkanten", box=(38.0, 44.0, 58.0, 58.0), home=(66.0, 56.0), night=(0, 1), day=(2, 4)),
+        Ground("mittgrundet", box=(22.0, 24.0, 38.0, 36.0), home=(30.0, -6.0), night=(1, 2), day=(1, 2)),
     ),
 )
 

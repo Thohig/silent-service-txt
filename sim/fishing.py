@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from .clyde import FishingAI
 from .entities import Transient, Vessel
-from .geo import distance
+from .geo import bearing_to, distance
 from .ship import ShipState
 
 if TYPE_CHECKING:
@@ -136,3 +136,125 @@ def add_fleet(world: World, seed: float, n: int, box: tuple[float, float, float,
 def lit_at_night(v: Vessel, r: float, day: bool, fog: float | None) -> bool:
     """Syns fartyget på sina lampor (fiskelampor på natten, inte i dimma)?"""
     return v.kind in ("fishing", "spytrawler") and not day and fog is None and r <= LIGHTS_NM
+
+
+# ------------------------------------------------------------------ fiskelägena i världen (3.9)
+TRANSIT_KN = (7.0, 9.0)         # fiskebåten på väg ut och hem
+GONE_FAR_NM = 15.0              # hemma: tas bort först så här långt från alla båtar
+
+
+class OpenWater:
+    """Fiskelägena i världen ligger på djupt vatten (trålen går på `TRAWL_DEPTH_M`, eller nära botten där den är
+    grundare): överallt i rutan duger. En klass och ingen lambda, så att den sparas med världen."""
+
+    def __call__(self, x: float, y: float) -> bool:
+        return True
+
+
+class Fisherman(Trawler):
+    """En fiskebåt på resa (3.9): från hemmahamnen ut till fiskeläget, trålar där till hemtiden och går hem.
+    Trålen är i vattnet bara på fiskeläget."""
+
+    def __init__(self, vessel: Vessel, rng: random.Random, box, home: tuple[float, float], until: int,
+                 transit_kn: float):
+        super().__init__(vessel, rng, box, OpenWater())
+        self.home = home
+        self.until = until
+        self.transit_kn = transit_kn
+        self.phase = "out"              # "out", "fishing", "home"
+        self.goal: tuple[float, float] | None = None
+
+    def _steam(self, world: World, x: float, y: float) -> None:
+        s = self.vessel.state
+        if world.time % 30 == 0 or s.ordered_speed != self.transit_kn:
+            s.order_course(bearing_to(s.x, s.y, x, y))
+            s.order_speed(self.transit_kn)
+
+    def step(self, world: World) -> None:
+        v, s = self.vessel, self.vessel.state
+        if v.sunk:
+            return
+        if self.phase == "fishing" and world.time >= self.until and self.snagged_t is None:
+            self.phase = "home"
+        if self.phase == "out":
+            if self.goal is None:
+                x0, y0, x1, y1 = self.box
+                self.goal = (self.rng.uniform(x0, x1), self.rng.uniform(y0, y1))
+            if distance(s.x, s.y, *self.goal) < 0.5 or world.time >= self.until:
+                self.phase = "fishing" if world.time < self.until else "home"
+                self.target = None
+            else:
+                self._steam(world, *self.goal)
+                return
+        if self.phase == "home":
+            self._steam(world, *self.home)
+            return
+        super().step(world)
+
+
+class FishingFleet:
+    """Fiskebåtarna i ett område (3.9, sanning): kalendern (`area.Calendar`, händelserna "fiske") skickar ut en båt
+    i taget till sitt fiskeläge (`area.Ground`); hemma igen, utanför området och långt från båtarna, tas den bort."""
+
+    def __init__(self) -> None:
+        self.n = 0
+        self.boats: list[Fisherman] = []
+
+    def sail(self, world: World, ev, ground) -> Vessel | None:
+        """Lägg ut händelsens båt: på väg ut, på fiskeläget eller på väg hem efter hur långt resan hunnit."""
+        rng = random.Random(ev.seed)
+        now = world.time
+        until = ev.t + ev.stay_s
+        if until <= now and not self._still_out(ev, ground, now):
+            return None
+        hx, hy = ground.home
+        x0, y0, x1, y1 = ground.box
+        gx, gy = rng.uniform(x0, x1), rng.uniform(y0, y1)
+        transit = rng.uniform(*TRANSIT_KN)
+        out_s = distance(hx, hy, gx, gy) / transit * 3600.0
+        ai_rng = random.Random(rng.random())
+        self.n += 1
+        if now - ev.t < out_s:                          # på väg ut
+            f = max(0.0, (now - ev.t) / out_s)
+            x, y, phase = hx + (gx - hx) * f, hy + (gy - hy) * f, "out"
+        elif now < until:                               # på fiskeläget
+            x, y, phase = gx, gy, "fishing"
+        else:                                           # på väg hem
+            f = min(1.0, (now - until) / out_s)
+            x, y, phase = gx + (hx - gx) * f, gy + (hy - gy) * f, "home"
+        v = Vessel(f"FB{self.n}", "fishing",
+                   ShipState(x=x, y=y, course=rng.uniform(0, 360), speed=3.5 if phase == "fishing" else transit,
+                             turn_rate=3.0, accel=0.2, max_speed=10),
+                   side="neutral")
+        ai = Fisherman(v, ai_rng, ground.box, ground.home, until, transit)
+        ai.phase, ai.goal = phase, (gx, gy)
+        world.contacts.append(v)
+        world.ais.append(ai)
+        self.boats.append(ai)
+        return v
+
+    @staticmethod
+    def _still_out(ev, ground, now: int) -> bool:
+        """Hemtiden är passerad men båten kan vara på väg hem än (resan hem högst så lång som en resa ut i
+        lägsta fart från rutans bortre hörn)."""
+        hx, hy = ground.home
+        x0, y0, x1, y1 = ground.box
+        far = max(distance(hx, hy, x, y) for x in (x0, x1) for y in (y0, y1))
+        return now < ev.t + ev.stay_s + far / TRANSIT_KN[0] * 3600.0
+
+    def step(self, world: World) -> None:
+        """Båtarna som kommit hem och är långt från alla båtar tas bort."""
+        for ai in list(self.boats):
+            v, s = ai.vessel, ai.vessel.state
+            if v.sunk:                  # vraket ligger kvar (det som sänkts räknas i slutrapporten)
+                self.boats.remove(ai)
+                continue
+            if not (ai.phase == "home" and distance(s.x, s.y, *ai.home) < 1.0):
+                continue
+            if any(distance(s.x, s.y, b.state.x, b.state.y) < GONE_FAR_NM for b in world.boats):
+                continue
+            self.boats.remove(ai)
+            if ai in world.ais:
+                world.ais.remove(ai)
+            if v in world.contacts:
+                world.contacts.remove(v)

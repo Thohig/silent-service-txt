@@ -157,6 +157,30 @@ Förut valde staben om och drog tillbaka samma uppgift var 10:e s inom förbered
 läge, inte stabens bild) och sände sedan ingenting vid tillfället. Nu blir fler uppgifter givna och färre
 underrättelser; dötiden flyttar sig lite, inom spridningen. Målet är kvar långt borta.
 
+**3.9, havet är aldrig tyst (2026-12-18, `varld.py 24`, frön 1–8, 24 h; frön 1–16 med `riktmärke`), före ⇒ efter:**
+
+| bot | luckor > 30 min | vägd median | lucka median / p90 | per dygn: kontakter / telegram / förslag | utfall |
+|---|---|---|---|---|---|
+| passiv | 92 ⇒ 93 % | 669 ⇒ 975 min | 17 / 134 ⇒ 13 / 98 min | 8 / 0 / 14 ⇒ 9 / 0 / 15 | pågår 8 ⇒ 8 |
+| ja | 71 ⇒ 73 % | 68 ⇒ 90 min | 7 / 55 ⇒ 7 / 61 min | 20 / 7 / 61 ⇒ 22 / 6 / 56 | pågår 6 ⇒ 6, förlorad 2 ⇒ 2 |
+| verktyg | 73 ⇒ 60 % | 99 ⇒ 42 min | 6 / 43 ⇒ 6 / 32 min | 22 / 5 / 60 ⇒ 34 / 9 / 73 | pågår 5 ⇒ 5, förlorad 3 ⇒ 3 |
+| ja, 16 frön | 69 ⇒ 72 % | 63 ⇒ 80 min | 7 / 49 ⇒ 7 / 55 min | 20 / 8 / 65 ⇒ 24 / 8 / 62 | förlorad 4 ⇒ 3 |
+| verktyg, 16 frön | 72 ⇒ 63 % | 86 ⇒ 55 min | 6 / 44 ⇒ 6 / 33 min | 21 / 7 / 66 ⇒ 34 / 9 / 70 | förlorad 6 ⇒ 7 |
+
+Fiskelägena (fyra, efter kalendern) och sju leder ger 10–20 handelsfartyg och 5–10 fiskebåtar i området dygnet runt
+(förut 3–7 handelsfartyg som aldrig togs bort, och inga fiskebåtar). Verktygsboten, som går på periskopdjup var 5:e
+min och tittar, ser dem: nya kontakter 21 ⇒ 34 per dygn, dötiden 72 ⇒ 63 % och vägd 86 ⇒ 55 min (16 frön). Ja-boten
+märker nästan ingenting (kontakter 20 ⇒ 24): i sjögång 4 hörs ett handelsfartyg i 12 kn bara ~2–3 nm från oss på 80 m
+och ~3,5 nm på periskopdjup, en trålande fiskebåt ~0,5 nm (havsbruset, kalibreringen orörd), och ja-boten ligger
+djupt, ofta i 13 kn efter en jakt. Att ja blev sämre är spridningen (en mätning med tre fiskelägen i stället för fyra, utan mittgrundet, gav ja
+60 % och 48 min, verktyg 70 % och 71 min). Det civila havet syns alltså först när båten kommer upp: sambandstiderna (3.10)
+tar upp henne på fasta tider, och då ska det finnas något där. Målet (30 %, 20–30 min) är kvar långt borta för ja-boten.
+
+Lasten (`varld_last.py 8 120 10 1 10` och `8 360`, 8 båtar i tid 10, frö 1), före ⇒ efter: 2 h 1,25 (vyerna 0,74) ⇒ 1,78
+(0,77) ms per båt och spelsekund, 10 ⇒ 14 % av en kärna, 41 ⇒ 55 fartyg, minne 85 ⇒ 83 MB, sparfil 6,4 ⇒ 7,6 MB;
+6 h 1,99 (1,20) ⇒ 2,43 (1,23) ms, 16 ⇒ 20 %, 69 ⇒ 74 fartyg (förut växte de med handelsfartygen
+som aldrig togs bort, nu med fiskebåtarna och fler leder), minne 123 ⇒ 111 MB, sparfil 12,1 ⇒ 13,3 MB. Havet kostar dubbelt (0,5 ⇒ 1,0 ms), vyerna desamma; målet 8 båtar per område i tid 10 håller.
+
 **Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
 (en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
 väggsekunden; sjökortet, sonarn och djupprofilen som nummer och tillägg). 10 min uppvärmning, sedan 2 h speltid

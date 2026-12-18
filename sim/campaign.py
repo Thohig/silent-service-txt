@@ -19,6 +19,8 @@ Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. 
 - **Hemkallelsen** per båt: när båtens torpeder nästan är slut, skrovet skadat eller patrullen
   (`TheatreDef.recall_after_s`) är slut.
 - **Följderna** (jaktgrupp efter pejling, flyg efter sänkning) gäller alla båtar.
+- **Fiskebåtarna** (3.9): kalenderns fiskeresor (händelserna "fiske", `area.Ground`) lägger `fishing.FishingFleet` ut;
+  de är inga rörelser för staben och tas bort när de kommit hem långt från båtarna.
 """
 from __future__ import annotations
 
@@ -31,6 +33,7 @@ from .area import AreaDef, Calendar, Event, Readiness
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
 from .enemy import DestroyerAI, df_probability, df_sigma
 from .entities import Vessel
+from .fishing import FishingFleet
 from .geo import bearing_to, distance
 from .radiogram import RadioMessage
 from .reports import Quality
@@ -134,6 +137,7 @@ class WorldTheatre(Theatre):
     _patrol_n: int = 0
     _seen_t: int = -10**9
     _sunk_n: int = 0
+    fleet: FishingFleet = field(default_factory=FishingFleet)     # fiskebåtarna efter kalendern (3.9)
 
     # ------------------------------------------------------------------ rörelserna
     def populate(self, world: World) -> None:
@@ -142,7 +146,9 @@ class WorldTheatre(Theatre):
 
     def _spawn_due(self, world: World) -> None:
         for ev in self.calendar.due(world.time):
-            if ev.kind == "foto":
+            if ev.kind == "fiske":
+                self.fleet.sail(world, ev, next(g for g in self.adef.grounds if g.name == ev.where))
+            elif ev.kind == "foto":
                 a = next(a for a in self.adef.anchorages if a.name == ev.where)
                 if ev.t + ev.stay_s > world.time:
                     self._anchor(world, ev, a.at)
@@ -521,6 +527,7 @@ class WorldTheatre(Theatre):
         self._seen(world)
         self._readiness_acts(world)
         self._cleanup(world)
+        self.fleet.step(world)
 
     def _near_any(self, world: World, vessels: list, ais: list) -> bool:
         for b in world.boats:

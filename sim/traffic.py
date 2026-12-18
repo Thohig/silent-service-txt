@@ -30,6 +30,8 @@ STOP_S = (15 * 60, 35 * 60) # så länge det ligger stilla innan det vänder hem
 FOGHORN_EVERY_S = 120       # en lång signal i dimma högst varannan minut
 FOGHORN_LEVEL = 150.0       # dB i vattnet (luren låter genom skrovet och ytan)
 MIN_START_RANGE_NM = 3.0    # lägg inte ut fartyg ovanpå ubåten från start
+GONE_FAR_NM = 15.0          # ett fartyg utanför området tas bort först så här långt från alla båtar
+GONE_CHECK_S = 60
 
 
 @dataclass(frozen=True)
@@ -50,6 +52,9 @@ class TrafficDef:
     lanes: tuple[Lane, ...]
     initial: int = 2             # fartyg på väg genom området när scenariot börjar
     width_nm: float = 1.5        # ledens bredd (spridning i sidled, 1σ)
+    # fartyg så här långt utanför området och minst `GONE_FAR_NM` från varje båt tas bort (världen, 3.9: annars
+    # går de rakt fram för evigt och fyller havet); None: de går kvar (scenarierna, som de alltid gjort)
+    remove_out_nm: float | None = None
 
 
 class MerchantAI:
@@ -155,6 +160,21 @@ class TrafficGenerator:
             if world.time >= self.next_t[i]:
                 self._spawn(world, lane, 0.0)
                 self.next_t[i] = world.time + max(60, self._gap(lane))
+        if self.tdef.remove_out_nm is not None and world.time % GONE_CHECK_S == 0:
+            self._remove_gone(world)
+
+    def _remove_gone(self, world: World) -> None:
+        """Handelsfartyg som lämnat området (`remove_out_nm` utanför kanten) och är långt från alla båtar."""
+        m, size = self.tdef.remove_out_nm, world.size_nm
+        for ai in [a for a in world.ais if isinstance(a, MerchantAI)]:
+            s = ai.vessel.state
+            if -m <= s.x <= size + m and -m <= s.y <= size + m:
+                continue
+            if any(distance(s.x, s.y, b.state.x, b.state.y) < GONE_FAR_NM for b in world.boats):
+                continue
+            world.ais.remove(ai)
+            if ai.vessel in world.contacts:
+                world.contacts.remove(ai.vessel)
 
     def _spawn(self, world: World, lane: Lane, f: float) -> Vessel:
         """Ett nytt fartyg andelen f in längs leden."""
