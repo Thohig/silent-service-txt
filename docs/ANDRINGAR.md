@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-18 – Mätningen i GitHub Actions provad
+
+- Ingen ändring i spelet. `matning_ci.py riktmärke 24 ja,verktyg 1-16` körd i Actions: rapporten är tecken för tecken
+  densamma som Macens (`varld.py riktmärke 24 ja,verktyg 16`, commit 1232335), också per frö (ja 73 %, 80 min;
+  verktyg 68 %, 74 min). Tiden 14 min 32 s mot 30 min 32 s lokalt; det längsta fröet avgör. Siffrorna i
+  `kalibrering/README.md` (Mätningen i GitHub Actions).
+- Provat också: ett ocommittat arbetsträd (en ny ospårad fil kom med i commiten; HEAD, indexet och stashen orörda),
+  ett frö som misslyckas (sammanslagningen säger vilket, felkod 1) och Ctrl-C. Rättat: Ctrl-C når python två gånger
+  (terminalen och `uv run`, som skickar den vidare), och den andra avbröt `gh run cancel`, så körningen fortsatte i
+  Actions. Nu gäller bara den första (`matning_ci.FirstInterrupt`), och en körning som inte hunnit synas när Ctrl-C
+  kom letas upp och stoppas. Grenen `matning/*` togs bort i alla fallen.
+
 ## 2026-12-18 – Världspatrullens mätning i GitHub Actions
 
 - Ingen ändring i spelet. Botarnas mätning i världspatrullen (`kalibrering/varld.py`, standardläget och riktmärket)
@@ -20,7 +32,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   också med namn (`timmar=`, `botar=`, `frön=`, `scenario=`), `--ut FIL` skriver radernas rådata som JSON och
   `ihop FIL…` slår ihop dem till exakt samma rapport som en körning i en process. `tests/test_varld_matning.py`:
   uppdelat och ihopslaget ger samma rapporttext (påhittade rader, båda lägena; riktiga spel en halvtimme med
-  `--slow`), ett saknat frö nämns, planens prövning. Inte provkört i Actions än.
+  `--slow`), ett saknat frö nämns, planens prövning.
 
 ## 2026-12-18 – M3b 3.9 rättad: fiskebåtarna hemma ligger förtöjda
 

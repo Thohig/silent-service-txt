@@ -23,7 +23,7 @@ uv run python kalibrering/sok.py lyssna --larm
 ```
 
 **Mätningen i GitHub Actions (2026-12-18).** Världspatrullens mätning (`varld.py`, båda lägena) kan köras med ett
-frö per jobb i stället för lokalt (16 frön på några minuter i stället för 15–25):
+frö per jobb i stället för lokalt (riktmärket med två botar och 16 frön: 15 min i stället för 30 på Macen; det längsta fröet avgör):
 
 ```bash
 uv run python kalibrering/matning_ci.py riktmärke 24 passiv,ja,verktyg 16      # samma argument som varld.py
@@ -40,6 +40,17 @@ rådatan `alla.json`), tar bort grenen på GitHub (också när något gått fel)
 körningen misslyckades (ett frö som inte gick: sammanslagningen säger vilket). Bara grenarna `matning/*` pushas av
 skriptet, aldrig main. Linux och Mac skiljer sig i sista decimalen, så samma frö kan bli ett annat spel i Actions än
 lokalt: jämför före och efter mätta på samma ställe. Fingeravtrycket, `kontroll.py` och testerna stannar lokalt.
+
+**Provat i Actions (2026-12-18, commit 1232335, `matning_ci.py riktmärke 24 ja,verktyg 1-16`):** rapporten från
+Linux är **tecken för tecken densamma** som från Macen (`varld.py riktmärke 24 ja,verktyg 16`, samma commit), också
+per frö: ja 73 % i luckor > 30 min, vägd median 80 min, lucka median 6 / p90 53 min, pågår 12, förlorad 4; verktyg
+68 %, 74 min, 6 / 42 min, pågår 10, förlorad 6 (som 3.9 rättad ovan). Skillnaden i sista decimalen har inte gett ett
+annat spel här, men det är inget löfte: jämför ändå före och efter på samma ställe. Tiden: **14 min 32 s** i Actions
+(start till rapport; planen 5 s, fröna 3–14 min, det längsta, frö 7, avgör; sammanslagningen 12 s; omkring 1 min är
+push, kö, installation och hämtning) mot **30 min 32 s** lokalt på Macen (10 kärnor, 32 spel) – ungefär hälften.
+Ett litet prov (0,1 h, ett frö) tar en minut. Felvägarna provade: ett frö som kastar ⇒ `saknas: frö 2`, felkod 1,
+rapporten för resten; Ctrl-C ⇒ körningen stoppas (`cancelled`), felkod 130; grenen borta på GitHub i alla fallen,
+och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och stashen var orörda.
 
 | Skript | Scenario | Botar |
 |---|---|---|

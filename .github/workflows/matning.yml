@@ -1,5 +1,5 @@
 # Botarnas mätning i världspatrullen (`kalibrering/varld.py`) i GitHub Actions: ett frö per jobb, så att 16 frön tar
-# några minuter i stället för 15–25 lokalt. Startas av en push till en gren `matning/…`, som
+# omkring 15 min i stället för 30 lokalt (riktmärket, två botar; det längsta fröet avgör). Startas av en push till en gren `matning/…`, som
 # `kalibrering/matning_ci.py` gör av arbetsträdet som det är (också ocommittat) och tar bort efteråt.
 # Mätningens argument står i `.matning.json` i den commiten (läge, timmar, botar, frön, scenario).
 # Jobben: planen (matrisen ur filen), ett jobb per frö (botarna parallellt, runnern har 4 kärnor), och sist

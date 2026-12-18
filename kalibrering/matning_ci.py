@@ -21,6 +21,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -122,6 +123,19 @@ def failed_jobs(run_id: int) -> list[str]:
             if j.get("conclusion") not in ("success", "skipped", None)]
 
 
+class FirstInterrupt:
+    """Ctrl-C bara en gång: terminalen skickar SIGINT både till `uv run` och till python, och uv skickar den vidare,
+    så python får två. Den andra fick avbryta `gh run cancel` (körningen fortsatte i Actions)."""
+
+    def __init__(self) -> None:
+        self.hit = False
+
+    def __call__(self, signum, frame) -> None:
+        if not self.hit:
+            self.hit = True
+            raise KeyboardInterrupt
+
+
 def to_config(argv: list[str]) -> tuple[dict, str | None]:
     """Argumenten som `varld.py` (läge, timmar, botar, frön, scenario) till `.matning.json`, och namnet."""
     sys.path.insert(0, str(ROOT / "kalibrering"))
@@ -158,6 +172,7 @@ def measure(argv: list[str]) -> int:
     run_id = None
     status = 1
     pushed = False
+    signal.signal(signal.SIGINT, FirstInterrupt())
     try:
         git("push", "--quiet", "origin", f"{sha}:refs/heads/{branch}")
         pushed = True
@@ -185,6 +200,11 @@ def measure(argv: list[str]) -> int:
                 print(missing.read_text().strip(), file=sys.stderr)
             print(f"\n  sparad i {out.relative_to(ROOT)}/ (rapport.txt, alla.json)", file=sys.stderr)
     except KeyboardInterrupt:
+        if run_id is None and pushed:              # avbruten innan körningen syntes: den kan ha startat ändå
+            try:
+                run_id = find_run(branch, sha, wait_s=30)["databaseId"]
+            except SystemExit:
+                pass
         if run_id is not None:
             gh("run", "cancel", str(run_id), check=False)
             print("  avbruten: körningen stoppad", file=sys.stderr)

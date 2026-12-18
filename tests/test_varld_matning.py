@@ -102,3 +102,14 @@ def test_plan_for_actions():
                 {"läge": "riktmärke", "scenario": "a b"}, {"timmar": "24"}):
         with pytest.raises(SystemExit):
             matning_ci.plan(bad)
+
+
+def test_ctrl_c_only_once():
+    """Ctrl-C når python två gånger (terminalen och `uv run`); den andra får inte avbryta städningen (`gh run cancel`,
+    grenen bort), som i provet i Actions 2026-12-18."""
+    import matning_ci
+    handler = matning_ci.FirstInterrupt()
+    with pytest.raises(KeyboardInterrupt):
+        handler(2, None)
+    handler(2, None)
+    handler(2, None)
