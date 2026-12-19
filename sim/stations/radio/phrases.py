@@ -85,6 +85,23 @@ def _closing_why_ru(d: dict) -> str:
     return "Мы на перископной глубине, можно передавать."
 
 
+def _after_sv(d: dict) -> str:
+    """Vad som kom efter förra sändningen (förvarningen vid sambandstiden, 3.10)."""
+    if d.get("after") == "air":
+        return f" Efter förra sändningen hördes flygradar nära efter {minutes(d['after_min'])}."
+    if d.get("after") == "hunt":
+        return f" Efter förra sändningen hade jagarna oss efter {minutes(d['after_min'])}."
+    return ""
+
+
+def _after_ru(d: dict) -> str:
+    if d.get("after") == "air":
+        return f" После прошлой передачи через {R.count(d['after_min'], R.MINUTE_ACC)} рядом был самолёт."
+    if d.get("after") == "hunt":
+        return f" После прошлой передачи через {R.count(d['after_min'], R.MINUTE_ACC)} нас обнаружили эсминцы."
+    return ""
+
+
 def _why_garbled(why: list[str]) -> str:
     words = [WHY_GARBLED[w] for w in why]
     return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " och " + words[-1]
@@ -92,9 +109,13 @@ def _why_garbled(why: list[str]) -> str:
 
 
 PHRASES = {
-    "radio.prewarn": lambda d: f"Kapten, radio. Sambandstillfälle kl {d['clock']}. " + (
-        f"Rapporten ska sändas, så vi behöver periskopdjup, {PERISCOPE_DEPTH:.0f} meter eller grundare."
-        if d.get("send") else f"Vi behöver antenndjup, {ANTENNA_DEPTH:.0f} meter eller grundare."),
+    "radio.prewarn": lambda d: (
+        f"Kapten, radio. Sambandstid kl {d['clock']}: staben väntar vår lägesrapport. Vi behöver periskopdjup, "
+        f"{PERISCOPE_DEPTH:.0f} meter eller grundare, och en kort rapport, bara läget." + _after_sv(d)
+        if d.get("report") else
+        f"Kapten, radio. Sambandstillfälle kl {d['clock']}. " + (
+            f"Rapporten ska sändas, så vi behöver periskopdjup, {PERISCOPE_DEPTH:.0f} meter eller grundare."
+            if d.get("send") else f"Vi behöver antenndjup, {ANTENNA_DEPTH:.0f} meter eller grundare.")),
     "radio.prewarn_vlf": lambda d: f"Kapten, radio. Sambandstillfälle kl {d['clock']}. Vi kan ta emot "
     f"på långvåg med flytkabeln, högst {VLF_DEPTH:.0f} meter och högst {VLF_SPEED:.0f} knop; det tar "
     f"cirka {VLF_RECEIVE_S // 60} minuter." + (
@@ -135,14 +156,21 @@ PHRASES = {
     "radio.ice": lambda d: "Kapten, radio. Antennen och flytkabeln kommer inte upp genom isen, vi får "
     "ingen mottagning. "
     "Vi behöver öppet vatten ovanför.",
-    "radio.suggest.report": lambda d: "Kapten, radio. Sambandstillfället är öppet och huvudstaben "
-    "väntar på vår rapport. " + (
-        (f"Hela rapporten tar cirka {d['seconds']} sekunder och risken att de pejlar oss är "
-         f"{d['risk']}. Föreslår en kort rapport, cirka {d['short_s']} sekunder."
-         if d.get("short") else
-         f"Föreslår att vi sänder nu. Det tar cirka {d['seconds']} sekunder, och risken att de "
-         f"pejlar oss är {d['risk']}.") if d["now"] else
-        "Vi måste upp på periskopdjup för att sända. Föreslår periskopdjup."),
+    "radio.suggest.report": lambda d: (
+        f"Kapten, radio. Sambandstiden är öppen och staben väntar vår lägesrapport. Föreslår en kort rapport, "
+        f"bara läget, cirka {d['short_s']} sekunder; risken att de pejlar oss är {d['risk']}."
+        if d.get("position") and d["now"] else
+        "Kapten, radio. Sambandstillfället är öppet och huvudstaben väntar på vår rapport. " + (
+            (f"Hela rapporten tar cirka {d['seconds']} sekunder och risken att de pejlar oss är "
+             f"{d['risk']}. Föreslår en kort rapport, cirka {d['short_s']} sekunder."
+             if d.get("short") else
+             f"Föreslår att vi sänder nu. Det tar cirka {d['seconds']} sekunder, och risken att de "
+             f"pejlar oss är {d['risk']}.") if d["now"] else
+            "Vi måste upp på periskopdjup för att sända. Föreslår periskopdjup.")),
+    "radio.suggest.look": lambda d: "Kapten, radio. Vi är på periskopdjup för lägesrapporten. Föreslår en "
+    "rundblick i periskopet innan vi sänder: flyg eller fartyg nära ser vi först.",
+    "radio.suggest.leave": lambda d: "Kapten, radio. Rapporten är sänd. Pejlade de oss söker flyget och jagarna "
+    f"här först. Föreslår att vi lämnar platsen under skiktet: djup {d['depth']}, fart {d['speed']}.",
     "radio.suggest.task_report": lambda d: f"Kapten, radio. Staben vill ha kurs och fart på "
     f"styrkan, och plottet har en lösning på {d['designation']}. " + (
         f"Föreslår att vi sänder rapporten nu. Det tar cirka {d['seconds']} sekunder, och risken "
@@ -206,6 +234,8 @@ RU_PHRASES = {
         else "Сеансов связи больше не запланировано. ")
     + f"Принято радиограмм: {d['received']}.",
     "radio.prewarn": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}. " + (
+        "Штаб ждёт донесения о месте. Нужна перископная глубина и короткое донесение." + _after_ru(d)
+        if d.get("report") else
         f"Донесение передаём, нужна перископная глубина, {R.count(PERISCOPE_DEPTH, R.METER)} или меньше."
         if d.get("send") else f"Нужна глубина под антенну, {R.count(ANTENNA_DEPTH, R.METER)} или меньше."),
     "radio.prewarn_vlf": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}. Примем на "
@@ -249,17 +279,24 @@ RU_PHRASES = {
         if d.get("quiet") else "Угрозы рядом больше нет. " if d.get("none") else
         f"{R.contact(d['designation']).capitalize()} теперь в {R.dec(d['range'], R.MILE, "prep")}. ")
     + "Предлагаю подвсплыть.",
+    "radio.suggest.look": lambda d: f"{R.CAPTAIN}, радист. Мы на перископной глубине для донесения. Предлагаю "
+    "осмотреться в перископ перед передачей.",
+    "radio.suggest.leave": lambda d: f"{R.CAPTAIN}, радист. Донесение передано. Если нас запеленговали, искать "
+    f"будут здесь. Предлагаю уйти с места под слой скачка: глубина {R.count(d['depth'], R.METER)}, ход "
+    f"{R.count(d['speed'], R.KNOT)}.",
     "radio.suggest.task_report": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт курс и скорость "
     f"отряда. Есть решение: {R.contact(d['designation'])}. " + (
         f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "
         f"{RISK_RU[d['risk']]}." if d["now"] else
         "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ."),
-    "radio.suggest.report": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи идёт, штаб ждёт донесения. "
-    + ((f"Полное донесение около {R.count(d['seconds'], R.SECOND, "gen")}, риск пеленгации "
-        f"{RISK_RU[d['risk']]}. Предлагаю короткое донесение, около "
-        f"{R.count(d['short_s'], R.SECOND, "gen")}." if d.get("short") else
-        f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "
-        f"{RISK_RU[d['risk']]}.") if d["now"] else
-       "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ."),
+    "radio.suggest.report": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи идёт, штаб ждёт донесения. " + (
+        f"Предлагаю короткое донесение о месте, около {R.count(d['short_s'], R.SECOND, "gen")}. Риск пеленгации "
+        f"{RISK_RU[d['risk']]}." if d.get("position") and d["now"] else
+        (f"Полное донесение около {R.count(d['seconds'], R.SECOND, "gen")}, риск пеленгации "
+         f"{RISK_RU[d['risk']]}. Предлагаю короткое донесение, около "
+         f"{R.count(d['short_s'], R.SECOND, "gen")}." if d.get("short") else
+         f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "
+         f"{RISK_RU[d['risk']]}.") if d["now"] else
+        "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ."),
 }
 phrases.register_ru(RU_PHRASES)

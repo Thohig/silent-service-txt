@@ -17,17 +17,19 @@ tal N är 1–N som förut, `3,7,9` en lista, `1-16` ett intervall, `frö=3` bar
 (t.ex. ett frö per jobb i GitHub Actions, `matning_ci.py`) och skriver exakt samma rapport som om allt körts i en
 process; med `frön=`/`botar=` säger den på stderr vilka frön som saknas och slutar med felkod.
 
-Skriver per bot: utfallen, uppgifterna, sänkta, pejlingar, jaktgrupper, beredskapen var 3:e timme (median och
-högst över fröna), tiden till första förslaget och första kontakten, riktmärket, och samma per frö.
+Skriver per bot: utfallen, uppgifterna, sänkta, rapporterna, pejlingar, flyget vid sambandstiderna (3.10),
+jaktgrupper, beredskapen var 3:e timme (median och högst över fröna), tiden till första förslaget och första
+kontakten, riktmärket, och samma per frö.
 
 Riktmärket (M3b, 3.14): något värt kaptenens uppmärksamhet är en ny kontakt (första rapporten som nämner en ny
 beteckning, S-n), ett telegram från staben (`radio.message`; inte Radio Moskva) eller ett förslag från besättningen
 som inte är rutin (`ROUTINE_SUGGESTIONS`: initiativen efter tystnad och skötseln efter klockan, fix, döda sektorn,
-skiktet, laddning, sambandets förvarning) och inte samma förslag (typ och order) igen, inom 30 min eller utan att
+skiktet, laddning, sambandets förvarning på långvåg, rundblicken före lägesrapporten) och inte samma förslag (typ och order) igen, inom 30 min eller utan att
 något annat räknats sedan (besättningens tjat när kaptenen inte svarar). Händelser inom
 en minut efter föregående är samma stund. Måttet är luckorna mellan stunderna i speltid, med början och slut
 (överlämnandet och spelets slut): median, 90:e percentilen och andelen speltid i luckor över 30 min, och medianen
-vägd efter tid (luckan en slumpvis sekund ligger i: täta stunder i en strid drar inte ned den). `riktmärke`
+vägd efter tid (luckan en slumpvis sekund ligger i: täta stunder i en strid drar inte ned den); inom parentes den
+del av speltiden i långa luckor då fienden hade oss (`Knowledge.hunted`, jakten som inte ger något nytt). `riktmärke`
 kör bara det, också för andra scenarier (krig som jämförelse); botarna är desamma.
 """
 import sys as _sys
@@ -61,7 +63,7 @@ ROUTINE_SUGGESTIONS = frozenset({
     "nav.suggest.test_depth", "nav.suggest.area", "off.suggest.look", "sonar.suggest.clear_baffles",
     "sonar.baffles.clear", "sonar.baffles.speed", "sonar.suggest.layer", "sonar.suggest.slow",
     "eng.suggest.cavitation", "torp.suggest.reload", "trim.suggest", "trim.suggest.speed",
-    "radio.prewarn_vlf", "radio.cable.fast", "radio.garbled", "radio.suggest.intercept"})
+    "radio.prewarn_vlf", "radio.cable.fast", "radio.garbled", "radio.suggest.intercept", "radio.suggest.look"})
 _DESIGNATION = re.compile(r"^S-\d+$")
 
 
@@ -88,6 +90,7 @@ class Attention:
         self.last_suggest: dict[tuple, tuple[float, int]] = {}    # (typ, order) -> (t, händelser då)
         self.events: list[tuple[float, str]] = []         # (t, "kontakt" | "telegram" | "förslag")
         self.moments: list[float] = []
+        self.hunted: list[float] = []         # minuterna (t) då kunskapen säger att fienden har oss (`Captain.step`)
 
     def feed(self, t: float, r) -> None:
         kinds = []
@@ -116,8 +119,14 @@ class Attention:
         pts = [0.0, *[t for t in self.moments if t <= end], float(end)]
         return [b - a for a, b in zip(pts, pts[1:]) if b > a]
 
+    def hunted_in_long_gaps(self, end: float) -> float:
+        """Speltiden (s) i luckor över 30 min då fienden hade oss (jakten som inte ger något nytt att räkna)."""
+        pts = [0.0, *[t for t in self.moments if t <= end], float(end)]
+        long = [(a, b) for a, b in zip(pts, pts[1:]) if b - a > LONG_GAP_S]
+        return 60.0 * sum(1 for t in self.hunted if any(a <= t < b for a, b in long))
+
     def summary(self, end: float) -> dict:
-        return {"gaps": self.gaps(end), "end": float(end),
+        return {"gaps": self.gaps(end), "end": float(end), "hunted_long": self.hunted_in_long_gaps(end),
                 "counts": dict(Counter(k for _, k in self.events)), "moments": len(self.moments)}
 
 
@@ -152,6 +161,7 @@ def attention_stats(summaries: list[dict]) -> dict:
     return {"median": statistics.median(gaps) / 60 if gaps else float("nan"),
             "p90": percentile(gaps, 90) / 60, "tw": time_weighted_median(gaps) / 60,
             "long": sum(g for g in gaps if g > LONG_GAP_S) / total if total else 0.0,
+            "long_hunted": sum(s.get("hunted_long", 0.0) for s in summaries) / total if total else 0.0,
             "per_h": sum(s["moments"] for s in summaries) / (total / 3600) if total else 0.0,
             "per_day": {k: counts[k] / (total / 86400) for k in ("kontakt", "telegram", "förslag")} if total else {}}
 
@@ -159,7 +169,8 @@ def attention_stats(summaries: list[dict]) -> dict:
 def _fmt_attention(a: dict) -> str:
     d = a["per_day"]
     return (f"lucka median {a['median']:.0f} min, p90 {a['p90']:.0f} min, i luckor > 30 min "
-            f"{100 * a['long']:.0f} %, vägd efter tid {a['tw']:.0f} min, {a['per_h']:.1f} stunder/h "
+            f"{100 * a['long']:.0f} % (jagade {100 * a.get('long_hunted', 0.0):.0f} %), vägd efter tid {a['tw']:.0f} min, "
+            f"{a['per_h']:.1f} stunder/h "
             f"(per dygn: kontakter {d.get('kontakt', 0):.0f}, telegram {d.get('telegram', 0):.0f}, "
             f"förslag {d.get('förslag', 0):.0f})")
 
@@ -189,6 +200,8 @@ class Captain:
             self.due.append(g.now + JA_EFTER_S)
 
     def step(self, g: Game) -> None:
+        if (g.now - self.start) % 60 == 0 and g.knowledge.hunted(g.now):
+            self.attention.hunted.append(g.now - self.start)
         if self.due and g.now >= self.due[0]:
             self.due.pop(0)
             if g.active_suggestion():
@@ -248,7 +261,8 @@ def run(args):
         "tasks": [f"{x['kind'][0]}:{x['result']}" for x in a.done], "given": a.n,
         "intel": len(getattr(a, "told_of", ())),
         "sunk": len(m.get("war_sunk", [])), "tons": sum(s["tons"] for s in m.get("war_sunk", [])),
-        "df": m.get("war_df", 0), "hunts": th._hunter_n, "rises": Counter(w for _, w, _ in th.readiness.log),
+        "df": m.get("war_df", 0), "hunts": th._hunter_n, "reports": m.get("reports_sent", 0),
+        "rhythm_air": m.get("war_rhythm_air", 0), "rises": Counter(w for _, w, _ in th.readiness.log),
         "curve": curve, "patrols": patrols, "max": max(curve, default=0.0),
         "first_suggest": cap.first_suggest, "first_contact": cap.first_contact,
         "moves": len(th.tasks), "notices": th.notice, "attention": cap.attention.summary(g.now - cap.start),
@@ -295,7 +309,9 @@ def report(rows: list[dict], hours: int) -> None:
               sum(r.get("intel", 0) for r in mine), " avgjorda:",
               dict(sorted(Counter(x for r in mine for x in r["tasks"]).items())))
         print("  sänkta:", sum(r["sunk"] for r in mine), "(", sum(r["tons"] for r in mine), "ton )  pejlade:",
-              sum(r["df"] for r in mine), " jaktgrupper:", sum(r["hunts"] for r in mine),
+              sum(r["df"] for r in mine), " rapporter:", sum(r.get("reports", 0) for r in mine),
+              " flyg vid sambandstiden:", sum(r.get("rhythm_air", 0) for r in mine),
+              " jaktgrupper:", sum(r["hunts"] for r in mine),
               " tecken:", dict(sum((r["rises"] for r in mine), Counter())))
         print("  beredskapen (median / högst över fröna) per timme:")
         n = max(len(r["curve"]) for r in mine)
@@ -314,7 +330,7 @@ def report(rows: list[dict], hours: int) -> None:
         print("  riktmärket:", _fmt_attention(attention_stats([r["attention"] for r in mine])))
         for r in mine:
             print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  uppg {r['given']} {r['tasks']}  "
-                  f"sänkta {r['sunk']} pejl {r['df']} jakt {r['hunts']}  ber högst {r['max']:.1f}, "
+                  f"sänkta {r['sunk']} rapp {r.get('reports', 0)} pejl {r['df']} jakt {r['hunts']}  ber högst {r['max']:.1f}, "
                   f"patruller högst {max(r['patrols'], default=0)}  förslag {_min(r['first_suggest'])} min, "
                   f"kontakt {_min(r['first_contact'])} min")
 

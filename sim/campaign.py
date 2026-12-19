@@ -19,6 +19,9 @@ Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. 
 - **Hemkallelsen** per båt: när båtens torpeder nästan är slut, skrovet skadat eller patrullen
   (`TheatreDef.recall_after_s`) är slut.
 - **Följderna** (jaktgrupp efter pejling, flyg efter sänkning) gäller alla båtar.
+- **Sambandstiderna** (3.10): ordern väntar en lägesrapport vid `report_windows`. Pejlas båten vid sambandstiderna
+  (två gånger i rad, `RHYTHM_N`) lär sig fienden rytmen: flyget kommer till den senaste pejlplatsen strax före nästa
+  sambandstid (`RHYTHM_LEAD_S`), och staben varnar en gång. En sambandstid utan pejling glömmer en (`Rhythm`).
 - **Fiskebåtarna** (3.9): kalenderns fiskeresor (händelserna "fiske", `area.Ground`) lägger `fishing.FishingFleet` ut;
   de är inga rörelser för staben och tas bort när de kommit hem långt från båtarna.
 """
@@ -83,6 +86,12 @@ HUNT_FASTER = 0.5           # jaktgruppens spärrtid delas med 1 + detta · bere
 HUNT_CLOSER = 0.15          # … och den kommer så mycket närmare per steg (högst 60 %)
 NOTICE_AT = (1.5, 3.0)      # stabens telegram: ökad, stark (hysteres `NOTICE_HYST`)
 NOTICE_HYST = 0.5
+RHYTHM_N = 2                # pejlade vid så många sambandstider i rad: fienden väntar på oss vid nästa
+RHYTHM_LEAD_S = 15 * 60     # flyget sätts in så långt före sambandstiden …
+RHYTHM_SIGMA_NM = 6.0       # … och söker kring den senaste pejlplatsen så vitt
+RHYTHM_SPAN_S = (10 * 60, 30 * 60)   # en pejling så långt före och efter sambandstiden räknas till den
+RHYTHM_TEXT = ("FRÅN HUVUDSTABEN. FIENDENS FLYG SÖKER I {area} VID ERA SAMBANDSTIDER. "
+               "SÄND LÄGESRAPPORTEN VID ETT TIDIGARE TILLFÄLLE.")
 NOTICES = (
     "FRÅN HUVUDSTABEN. UBÅTSJAKTVERKSAMHETEN I {area} HAR MINSKAT.",
     "FRÅN HUVUDSTABEN. ÖKAD UBÅTSJAKTVERKSAMHET I {area}: FLYG OCH JAGARE SÖKER EFTER UBÅTAR.",
@@ -95,6 +104,23 @@ NOTICES = (
 class Notice:
     """Ett telegram från staben utan uppgift (beredskapen): bara text."""
     text: str
+
+
+@dataclass(frozen=True)
+class StaffWarning:
+    """Stabens varning till en båt (3.10, fienden har lärt sig sambandstiderna): bara text, och den byter inte
+    beredskapens telegram (`Notice`) i kön."""
+    text: str
+
+
+@dataclass
+class Rhythm:
+    """Det fienden vet om en båts sambandstider (sanning, 3.10): pejlingar vid sambandstiderna i rad och var den
+    senaste var. `n` ≥ `RHYTHM_N`: flyget väntar på båten vid nästa."""
+    n: int = 0
+    heard: list[int] = field(default_factory=list)      # pejlade sändningar (tid), sedan förra sambandstiden
+    datum: tuple[float, float] | None = None
+    warned: bool = False
 
 
 @dataclass(frozen=True)
@@ -138,6 +164,9 @@ class WorldTheatre(Theatre):
     _seen_t: int = -10**9
     _sunk_n: int = 0
     fleet: FishingFleet = field(default_factory=FishingFleet)     # fiskebåtarna efter kalendern (3.9)
+    report_windows: tuple[int, ...] = ()        # sambandstiderna med lägesrapport (3.10)
+    rhythm: dict[str, Rhythm] = field(default_factory=dict)       # båtens id → det fienden vet om tiderna
+    _rhythm_i: int = 0                          # nästa sambandstid som inte prövats
 
     # ------------------------------------------------------------------ rörelserna
     def populate(self, world: World) -> None:
@@ -455,7 +484,7 @@ class WorldTheatre(Theatre):
         if item == PATROL:
             return RadioMessage(f"FRÅN HUVUDSTABEN. INGEN NY UPPGIFT. FORTSÄTT PATRULLERA "
                                 f"{self.area_name.upper()}.", {"tasks": ("patrull",)})
-        if isinstance(item, Notice):
+        if isinstance(item, (Notice, StaffWarning)):
             return RadioMessage(item.text)
         if isinstance(item, Intel):
             return self._intel_message(world, boat, a, item)
@@ -501,7 +530,7 @@ class WorldTheatre(Theatre):
             if m is None:
                 continue
             out.append(m)
-            if isinstance(item, (Notice, Intel)) or item == PATROL:
+            if isinstance(item, (Notice, StaffWarning, Intel)) or item == PATROL:
                 pass
             elif item == "recall":
                 a.recalled = True
@@ -526,6 +555,7 @@ class WorldTheatre(Theatre):
         self._sinkings(world)
         self._seen(world)
         self._readiness_acts(world)
+        self._rhythm_acts(world)
         self._cleanup(world)
         self.fleet.step(world)
 
@@ -606,6 +636,39 @@ class WorldTheatre(Theatre):
                 a = self.assignment(b)
                 a.queue = [i for i in a.queue if not isinstance(i, Notice)] + [Notice(text)]
 
+    def _rhythm_acts(self, world: World) -> None:
+        """Sambandstiderna (3.10): efter varje sambandstid prövas om båten pejlades vid den (en till i rad, annars en
+        mindre); strax före nästa sätts flyget in mot den senaste pejlplatsen för en båt fienden lärt känna."""
+        now = world.time
+        lo, hi = RHYTHM_SPAN_S
+        while self._rhythm_i < len(self.report_windows) and now >= self.report_windows[self._rhythm_i] + hi:
+            w = self.report_windows[self._rhythm_i]
+            self._rhythm_i += 1
+            for boat in world.boats:
+                r = self.rhythm.setdefault(boat.id, Rhythm())
+                if any(w - lo <= t <= w + hi for t in r.heard):
+                    r.n += 1
+                else:
+                    r.n = max(0, r.n - 1)
+                r.heard = [t for t in r.heard if t > w + hi]
+                if r.n < RHYTHM_N:
+                    r.warned = False
+                elif not r.warned and not boat.sunk:
+                    r.warned = True
+                    self.assignment(boat).queue.append(StaffWarning(RHYTHM_TEXT.format(area=self.area_name.upper())))
+        if self._rhythm_i >= len(self.report_windows) or self.air is None:
+            return
+        w = self.report_windows[self._rhythm_i]
+        if not 0 <= now - (w - RHYTHM_LEAD_S) < STEP_S:      # en gång, i steget då det är dags
+            return
+        for boat in world.boats:
+            r = self.rhythm.get(boat.id)
+            if r is not None and r.n >= RHYTHM_N and r.datum is not None and not boat.sunk:
+                if self.air_cue is None or now < self.air_cue[0]:
+                    self.air_cue = (now, *r.datum, RHYTHM_SIGMA_NM)
+                world.mission["war_rhythm_air"] = world.mission.get("war_rhythm_air", 0) + 1
+                break
+
     def _patrol(self, world: World, level: float) -> None:
         """Så många jagare patrullerar området som beredskapen säger; de som blir över går hem."""
         want = min(PATROL_MAX, PATROL_BASE + int(level / PATROL_STEP))
@@ -662,6 +725,10 @@ class WorldTheatre(Theatre):
             sigma = df_sigma(em.duration)
             fx, fy = em.x + self.rng.gauss(0, sigma), em.y + self.rng.gauss(0, sigma)
             world.mission["war_df"] = world.mission.get("war_df", 0) + 1
+            if self.report_windows:
+                r = self.rhythm.setdefault(em.source_id, Rhythm())
+                r.heard.append(em.t)
+                r.datum = (fx, fy)
             level = self.readiness.at(now)              # före pejlingen: så redo var de
             self.readiness.rise(now, "pejlad")
             self._cue_air(world, fx, fy, sigma + 0.5)

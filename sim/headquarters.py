@@ -33,6 +33,7 @@ class Headquarters:
     received: list[SentReport] = field(default_factory=list)
     queue: list[str] = field(default_factory=list)
     silent_windows: int = 0         # sambandstillfällen i rad utan väntad rapport
+    missed_reports: int = 0         # sambandstider i rad utan lägesrapport (`schedule_missed`)
     _asked_convoy: bool = False
     _warned: set[str] = field(default_factory=set)
 
@@ -68,10 +69,11 @@ class Headquarters:
             return                  # staben fick inget, även om fienden kan ha pejlat
         r: SentReport = e.report
         self.received.append(r)
-        self.silent_windows = 0
+        self.silent_windows = self.missed_reports = 0
         # rapporten har kommit: påminnelserna i kön stämmer inte längre, och en förfrågan i ett
         # telegram är besvarad (ordern som kräver rapport vid varje tillfälle står kvar)
-        self.queue = [q for q in self.queue if q not in SILENCE]
+        self.queue = [q for q in self.queue if q not in SILENCE and not q.startswith(
+            ("FRÅN HUVUDSTABEN. LÄGESRAPPORTEN", "FRÅN HUVUDSTABEN. INGEN LÄGESRAPPORT"))]
         self.expects_report = self.standing
         self.queue.append(f"FRÅN HUVUDSTABEN. ER RAPPORT NR {r.number} MOTTAGEN.")
         if self.recalled:
@@ -99,6 +101,21 @@ class Headquarters:
             return
         self.queue.append(SILENCE[min(self.silent_windows, len(SILENCE) - 1)])
         self.silent_windows += 1
+
+    def schedule_missed(self, clock: str, since: str | None) -> None:
+        """En sambandstid i ordern (lägesrapporten, `Scenario.report_windows`, 3.10) gick utan rapport: staben
+        frågar vid nästa tillfälle, andra gången i rad om vi är oskadda. Hemkallade väntar inte på någon."""
+        if self.recalled:
+            return
+        if self.missed_reports == 0:
+            text = f"FRÅN HUVUDSTABEN. LÄGESRAPPORTEN KL {clock} SAKNAS. RAPPORTERA LÄGE VID NÄSTA SAMBANDSTID."
+        else:
+            text = ("FRÅN HUVUDSTABEN. INGEN LÄGESRAPPORT " + (f"SEDAN KL {since}" if since else "FRÅN ER")
+                    + ". BEKRÄFTA ATT NI ÄR OSKADDA.")
+        self.queue = [q for q in self.queue if not q.startswith(("FRÅN HUVUDSTABEN. LÄGESRAPPORTEN",
+                                                                 "FRÅN HUVUDSTABEN. INGEN LÄGESRAPPORT"))]
+        self.queue.append(text)
+        self.missed_reports += 1
 
     def outgoing(self) -> list[str]:
         """Stabens telegram till detta sambandstillfälle (tas ur kön)."""

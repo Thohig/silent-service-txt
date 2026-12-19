@@ -28,6 +28,7 @@ PATROL_S = 48 * 3600                # två dygn: sedan kallar staben hem oss
 LIMIT_S = PATROL_S + 12 * 3600      # tiden är ute (har vi inte gått hem)
 WINDOW_FIRST_S = 60 * 60            # första sambandstillfället 07.30
 WINDOW_EVERY_S = 90 * 60
+REPORT_EVERY = 4                    # var fjärde är en sambandstid med lägesrapport (var 6:e timme, 3.10)
 ESCAPE_NM = 2.0
 START_CLEAR_NM = 12.0               # inget fientligt fartyg närmare vid start
 START_MARGIN_NM = 10.0              # och så långt innanför kanten
@@ -45,6 +46,9 @@ DATUM: {date}
    GENOM OMRÅDET MOT KUBA.
 3. UPPGIFTER SÄNDS VID SAMBANDSTILLFÄLLENA,
    FÖRSTA KL {first}, SEDAN VAR {every}:E MINUT.
+   LÄGESRAPPORT (KORT RAPPORT) KL
+   {reports},
+   ELLER VID ETT TILLFÄLLE FÖRE.
 4. KÄRNVAPEN FÅR INTE ANVÄNDAS.
    NEUTRAL SJÖFART FÅR INTE ANGRIPAS.
 5. NÄR STABEN KALLAR HEM ER: LÄMNA
@@ -74,6 +78,12 @@ def _clear_start(own: OwnShip, world: World, rng: random.Random, others: list[Ow
         if ok(st.x, st.y, i < 60):
             return
         st.x, st.y = rng.uniform(m, world.size_nm - m), rng.uniform(m, world.size_nm - m)
+
+
+def _report_clocks(start: int, reports: tuple[int, ...]) -> str:
+    """Sambandstidernas klockslag i ordern, ett dygns tider i tidsordning ("01.30, 07.30, 13.30 OCH 19.30")."""
+    clocks = sorted({_clock(start, t) for t in reports})
+    return ", ".join(clocks[:-1]) + " OCH " + clocks[-1] if len(clocks) > 1 else clocks[0]
 
 
 NAMES = ("K-114", "K-119", "K-121", "K-133", "K-115", "K-42", "K-50", "K-52")
@@ -112,10 +122,12 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     world = World(boats=own, env=env, rng=random.Random(rng.random()), size_nm=size,
                   patrol_end=LIMIT_S, open_ended=True)
     windows = list(range(WINDOW_FIRST_S, LIMIT_S, WINDOW_EVERY_S))
+    reports = tuple(windows[::REPORT_EVERY])
     air = AirPatrol(adef.air, random.Random(rng.random()), area=size)
     calendar = adef.calendar(random.Random(rng.random()), LIMIT_S)
     theatre = WorldTheatre(TheatreDef(recall_after_s=PATROL_S), random.Random(rng.random()), size,
-                           adef.name, adef.start_clock, windows, air, adef=adef, calendar=calendar)
+                           adef.name, adef.start_clock, windows, air, adef=adef, calendar=calendar,
+                           report_windows=reports)
     theatre.populate(world)
     start_rng = random.Random(rng.random())
     for k, b in enumerate(own):
@@ -133,10 +145,10 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     chart = env.seabed.chart_copy(sb_rng, err_nm=0.5)
     order = WORLD_ORDER.format(date=adef.date, area=adef.name.upper(),
                                first=_clock(adef.start_clock, windows[0]),
-                               every=WINDOW_EVERY_S // 60)
+                               every=WINDOW_EVERY_S // 60, reports=_report_clocks(adef.start_clock, reports))
     name = adef.name
     return [Scenario(world, _crew(), order.replace("K-114", NAMES[k]), adef.start_clock,
-                     radio_windows=windows, chart_seabed=chart, area_name=name, boat_name=NAMES[k],
+                     radio_windows=windows, report_windows=reports, chart_seabed=chart, area_name=name, boat_name=NAMES[k],
                      tasks=("patrull",), nuclear_order="forbidden", at_war=True,
                      escape_margin_nm=ESCAPE_NM, escape_task="ut", theatre=theatre,
                      outcome_text=_outcomes(name, NAMES[k]))

@@ -26,7 +26,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Förvarningen `radio.prewarn_vlf` föreslår `djup 40` och/eller `fart 3` (det som behövs, `_up_order`) i
   stället för antenndjup; går vi beordrat fortare än 5 kn (följer, anfaller) föreslås antenndjup, eftersom
   masten tar emot i vilken fart som helst; kräver ordern en rapport (`report_required`) föreslås
-  periskopdjup, eftersom rapporten ska sändas (`radio.prewarn` med `send`; antenndjup gav bara mottagningen, 2026-11-25). `up_depth()` säger hur grunt radion behöver oss (30 eller 50 m); sonar föreslår inte
+  periskopdjup, eftersom rapporten ska sändas (`radio.prewarn` med `send`; antenndjup gav bara mottagningen, 2026-11-25).
+  Sambandstiderna (`Scenario.report_windows`, världspatrullen, M3b 3.10): bara de tillfällena väntar en lägesrapport,
+  och en rapport sedan förra sambandstiden räcker (`RadioStation._report_due`, `_report_pending`); då gäller allt ovan om
+  rapporten (periskopdjup, rundblicken först, `radio.suggest.look`, `_look_first`; sedan `radio.suggest.report` med
+  `position`: den korta rapporten, `radio.closing`), förvarningen försöks igen om ett veto (2 min efter en order nedåt)
+  stoppade den, och den
+  säger vad som kom efter förra sändningen (`after`), en sänd rapport ⇒ förslaget att lämna platsen
+  (`radio.suggest.leave`, `LEAVE_DEPTH`, `LEAVE_KN`), och missad sambandstid ⇒ `Headquarters.schedule_missed`. `up_depth()` säger hur grunt radion behöver oss (30 eller 50 m); sonar föreslår inte
   skiktet och starpom säger nej till djupare under tiden. Långvågens kvalitet (`_vlf_quality`, fasta
   regler): mörker, fart ≤ 3 kn och djup ≤ 40 m ger var sitt plus, två ⇒ hel; annars stympad: remsan
   med nummer "?" och oläsbara grupper (`garble`, 45 % ░, `rng_for("radio")`), `radio.garbled` en gång per

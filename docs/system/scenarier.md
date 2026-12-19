@@ -338,9 +338,29 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   området och 15 nm från alla båtar tas bort (`TrafficDef.remove_out_nm`; scenarierna har kvar sina). Sonar har
   nästan alltid något att klassa och plottet något att räkna på, och konvojerna, styrkorna och ankarplatsens
   vaktjagare gömmer sig bland dem; en sänkt fiskebåt eller ett handelsfartyg är ett neutralt fartyg.
+  **Sambandstiderna** (M3b 3.10, `Scenario.report_windows`, `campaign.Rhythm`): var fjärde sambandstillfälle, var 6:e
+  timme (01.30, 07.30, 13.30 och 19.30, i ordern), väntar staben en lägesrapport (kort rapport, ~22 s); en rapport vid
+  ett tillfälle efter förra sambandstiden räcker. De andra tillfällena tas emot på långvåg som förut. Radiomannen
+  föreslår periskopdjup 10 min före ("staben väntar vår lägesrapport", och vad som kom efter förra sändningen: flygradar
+  nära eller jagarna efter n minuter, ur kunskapen inom en timme, `RadioStation._watch_answer`), på periskopdjup först en
+  rundblick i periskopet (`radio.suggest.look`, flyg och fartyg nära ser vi före sändningen; utan titt kommer
+  sändningsförslaget ändå efter 2 min, `LOOK_WAIT_S`), sedan den korta rapporten med pejlrisken; han väntar på djupet för hot som vid alla tillfällen (`radio.wait`, jagade, anfall).
+  När rapporten gått föreslår han att lämna platsen under skiktet (`radio.suggest.leave`, djup 100, fart 8 på turbinen,
+  4 på smygmotorn): pejlade de oss söker flyget och jagarna där först.
+  Översikten säger "nästa 09:00, om 1 h; lägesrapport 13:30". Går sambandstiden utan rapport frågar staben vid nästa
+  tillfälle ("LÄGESRAPPORTEN KL 07.30 SAKNAS"), andra gången i rad "INGEN LÄGESRAPPORT SEDAN KL … BEKRÄFTA ATT NI ÄR
+  OSKADDA" (`Headquarters.schedule_missed`; inte hemkallade). Rapporten ger staben en färsk bild av vårt läge (uppgifterna
+  "OM ER" och räknade därifrån), men den pejlas oftast (22 s: 80 %, `enemy.df_probability`): beredskapen +1, flyget till
+  pejlplatsen, jaktgruppen. **Fienden lär sig rytmen**: pejlas båten vid två sambandstider i rad (±10/30 min,
+  `RHYTHM_N`, `RHYTHM_SPAN_S`) sätts flyget in mot den senaste pejlplatsen (σ 6 nm) 15 min före nästa, och staben varnar
+  en gång ("FIENDENS FLYG SÖKER … VID ERA SAMBANDSTIDER. SÄND LÄGESRAPPORTEN VID ETT TIDIGARE TILLFÄLLE."); en
+  sambandstid utan pejling glömmer en. Det är ett återkommande beslut: sända och synas, eller tiga och låta stabens
+  bild åldras, och när.
   **Riktmärket** (M3b, `varld.py riktmärke`): luckorna mellan nya kontakter, stabens telegram och förslag som inte är
   rutin; målet är dötiden (ja och verktyg högst 30 % av speltiden i luckor över 30 min, vägd median högst 20–30 min).
-  Utgångsläget med ja-boten 74 % (krig 52 %), efter 3.8 73 % (rättad 71 %); siffrorna i `kalibrering/README.md`.
+  Utgångsläget med ja-boten 74 % (krig 52 %), efter 3.8 73 % (rättad 71 %); efter 3.10 i Actions (16 frön) ja
+  73 ⇒ 75 %, 80 ⇒ 80 min, verktyg 68 ⇒ 72 %, 74 ⇒ 127 min, och 60–65 % av speltiden i långa luckor medan fienden har
+  oss; siffrorna i `kalibrering/README.md`.
 
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i

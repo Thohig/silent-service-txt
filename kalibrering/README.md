@@ -241,6 +241,27 @@ i tid 10, frö 1; förut mätt bara 2 och 6 h): 4,05 ms per båt och spelsekund 
 178 MB, sparfil 25 MB, 124 fartyg (59 AI); inom målet (256 MB, 100 %), men fartygen och vyerna växer över dygnet
 (6 h: 74 fartyg, vyerna 1,23 ms) och bör följas.
 
+**3.10, sambandstiderna (2026-12-19, i GitHub Actions: `matning_ci.py riktmärke 24 ja,verktyg 1-16`), före (commit
+1232335, ovan) ⇒ efter.** Staben väntar en lägesrapport var 6:e timme; radiomannen förvarnar, föreslår rundblick,
+den korta rapporten (22 s, pejlas i 80 %) och att lämna platsen; fienden som pejlat oss vid två sambandstider i rad
+skickar flyget dit före nästa. Inom parentes den del av speltiden i långa luckor då fienden hade oss (`jagade`, ny).
+
+| bot | luckor > 30 min | vägd median | lucka median / p90 | per dygn: kontakter / telegram / förslag | utfall |
+|---|---|---|---|---|---|
+| ja, 8 frön (utan rundblick) | 73 ⇒ 75 % (65) | 88 ⇒ 96 min | 6 / 52 ⇒ 7 / 59 min | 21 / 7 / 59 ⇒ 24 / 7 / 58 | förlorad 3 ⇒ 5 |
+| ja, 8 frön | 73 ⇒ 69 % (53) | 88 ⇒ 67 min | 6 / 52 ⇒ 6 / 49 min | 21 / 7 / 59 ⇒ 26 / 10 / 74 | förlorad 3 ⇒ 5 |
+| verktyg, 8 frön | 69 ⇒ 72 % (65) | 78 ⇒ 105 min | 7 / 44 ⇒ 7 / 42 min | 26 / 7 / 57 ⇒ 28 / 9 / 52 | förlorad 2 ⇒ 3 |
+| ja, 16 frön | 73 ⇒ 75 % (60) | 80 ⇒ 80 min | 6 / 53 ⇒ 7 / 61 min | 22 / 7 / 61 ⇒ 22 / 7 / 60 | förlorad 4 ⇒ 7 |
+| verktyg, 16 frön | 68 ⇒ 72 % (65) | 74 ⇒ 127 min | 6 / 42 ⇒ 6 / 40 min | 29 / 7 / 63 ⇒ 27 / 8 / 59 | förlorad 6 ⇒ 8 |
+
+Ja-boten sänder nu (förut ingen rapport alls): frön 1–8 lokalt (`varld.py 24 ja 8`, samma som i Actions) 12 rapporter,
+10 pejlade, 10 jaktgrupper, flyget vid sambandstiden en gång (fienden lärde sig rytmen i ett spel). Dötiden flyttar
+inte: 60–65 % av speltiden ligger i långa luckor medan fienden har oss (pingar och jakttecken inom 5 min,
+`Knowledge.hunted`), och en jakt ger inga nya kontakter eller förslag som räknas. Rundblicken före rapporten gav ja-boten
+fler kontakter på 8 frön (24 ⇒ 26 per dygn, 75 ⇒ 69 %), men över 16 frön är det inom spridningen; verktygsboten tittar
+redan var 4:e min. Fler förlorade spel är rapporternas pris (botarna sänder vid varje sambandstid och går i 4–8 kn
+därifrån). Målet (30 %, 20–30 min) är kvar långt borta: det som står i vägen är jakten, som 3.11 tar upp.
+
 **Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
 (en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
 väggsekunden; sjökortet, sonarn och djupprofilen som nummer och tillägg). 10 min uppvärmning, sedan 2 h speltid

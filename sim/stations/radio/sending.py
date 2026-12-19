@@ -9,7 +9,8 @@ from ...geo import angle_diff, distance
 from ...reports import Quality
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
 from .common import (
-    AIR_LEFT_S, AIR_QUIET_S, LOST_RECENT_S, POOR_NEAR_F, RADIO_SAFE_NM, REPORT_SUGGEST_S, RISK_LONG_S, RISK_MID_NM,
+    AIR_LEFT_S, AIR_QUIET_S, LOOK_WAIT_S, LOST_RECENT_S, POOR_NEAR_F, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
+    RISK_LONG_S, RISK_MID_NM,
     RISK_MID_S, RISK_NEAR_NM, VLF_DEPTH,
 )
 
@@ -159,7 +160,7 @@ class SendingMixin:
         en lösning på ett fartyg som kommit efter uppgiften, föreslå att sända rapporten (inte
         medan fienden har oss), först periskopdjup om vi är djupt."""
         k = self.game.knowledge
-        if self.report_required or "rapport" not in k.order_tasks or self.tx_done_t is not None \
+        if self.report_required or self._report_pending() or "rapport" not in k.order_tasks or self.tx_done_t is not None \
                 or self._reported_t >= k.order_tasks_t:
             return
         if k.hunted(self.now) or self._threat_near() is not None or k.air_close_now() or self._attacking():
@@ -186,23 +187,52 @@ class SendingMixin:
                          {"now": False, "designation": best[0]}, order="periskopdjup",
                          cooldown=REPORT_SUGGEST_S, quality=best[1])
 
-    def _report_advice(self, w0: int) -> None:
+    def _look_first(self, i: int, w0: int) -> bool:
+        """Vid sambandstiden (3.10): en rundblick i periskopet före sändningen (flyg eller fartyg nära ser vi först).
+        Sant så länge vi väntar på den: periskopet är uppe, eller förslaget är yngre än `LOOK_WAIT_S`."""
+        from ..periscope import PeriscopeWatch
+        try:
+            p = self.game.station(PeriscopeWatch)
+        except KeyError:
+            return False
+        if self.own.bridge_open:
+            return False
+        if p.mode is not None:
+            return True                         # titten pågår: sändningen efter den
+        if p.last_look_t >= w0 - PREWARN_S:
+            return False                        # vi har tittat sedan förvarningen
+        asked = self._look_asked.get(i)
+        if asked is None:
+            self._look_asked[i] = self.now
+            self.suggest(f"report_look{i}", "radio.suggest.look", {}, order="periskop", cooldown=LOOK_WAIT_S)
+            return True
+        return self.now - asked < LOOK_WAIT_S
+
+    def _report_advice(self, i: int, w0: int) -> None:
         """Ordern kräver en rapport: föreslå periskopdjup och sedan sändningen, men inte
-        medan fienden har oss (sändningen pejlas)."""
-        if not self.report_required or self._reported_t >= w0 or self.tx_done_t is not None:
+        medan fienden har oss (sändningen pejlas). Vid sambandstiderna (`report_windows`, 3.10) vill staben bara ha
+        läget: den korta rapporten."""
+        if not self._report_due(i) or self.tx_done_t is not None:
             return
+        position_only = not self.report_required
         if self.game.knowledge.hunted(self.now) or self._threat_near() is not None or self._attacking():
             return
         st, k = self.own.state, self.game.knowledge
         air_recent = k.air_close_t is not None and self.now - k.air_close_t < AIR_QUIET_S
         if st.depth <= PERISCOPE_DEPTH + 0.5:
+            if position_only and self._look_first(i, w0):
+                return
             if not k.air_close_now():           # flyget nära: vakthavande föreslår djup 60
                 full, short = self.draft("full"), self.draft("short")
                 risk, q = self.risk(full.duration_s)
                 use_short = risk == "stor" and self.risk(short.duration_s)[0] != "stor"
+                if position_only:
+                    use_short = True
+                    risk, q = self.risk(short.duration_s)
                 self.suggest("report_send", "radio.suggest.report",
                              {"now": True, "seconds": full.duration_s, "risk": risk,
-                              "short": use_short, "short_s": short.duration_s},
+                              "short": use_short, "short_s": short.duration_s,
+                              **({"position": True} if position_only else {})},
                              order="sänd kort rapport" if use_short else "sänd rapport",
                              cooldown=REPORT_SUGGEST_S, quality=q)
         elif st.depth > ANTENNA_DEPTH + 0.5 and k.air_close_t is not None and k.air_close_t >= w0 \

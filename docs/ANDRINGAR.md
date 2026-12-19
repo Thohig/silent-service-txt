@@ -3,6 +3,34 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M3b 3.10: sambandstiderna som dygnets rytm
+
+- I världspatrullen väntar staben en lägesrapport var 6:e timme (var fjärde sambandstillfälle: 01.30, 07.30, 13.30 och
+  19.30, i ordern), eller en vid något tillfälle efter förra sambandstiden. De andra tillfällena tas emot på långvåg som
+  förut. Radiomannen förvarnar 10 min före ("staben väntar vår lägesrapport", och vad som kom efter förra sändningen:
+  flygradar nära eller jagarna efter n minuter), föreslår på periskopdjup först en rundblick i periskopet och sedan den
+  korta rapporten med pejlrisken, och när den gått att lämna platsen under skiktet (djup 100, fart 8 eller 4 på
+  smygmotorn). Han väntar på djupet för hot som vid alla tillfällen. Översikten: "nästa 09:00, om 1 h; lägesrapport 13:30".
+- Går sambandstiden utan rapport frågar staben vid nästa tillfälle ("LÄGESRAPPORTEN KL 07.30 SAKNAS"), andra gången
+  "BEKRÄFTA ATT NI ÄR OSKADDA". En rapport ger staben en färsk bild av vårt läge, men den kortaste (22 s) pejlas i 80 %
+  av fallen: beredskapen stiger, flyget och jaktgruppen kommer. Pejlas båten vid två sambandstider i rad lär sig
+  fienden rytmen: flyget söker kring den senaste pejlplatsen 15 min före nästa, och staben varnar en gång ("SÄND
+  LÄGESRAPPORTEN VID ETT TIDIGARE TILLFÄLLE"); en sambandstid utan pejling glömmer en.
+- Var det bor: `Scenario.report_windows` (`sim/scenario/common.py`, satt i `scenario/varld.py`, `REPORT_EVERY`);
+  radion `RadioStation._report_due`, `_report_pending`, `_report_data`, `_watch_answer`, `SendingMixin._look_first`,
+  fraserna `radio.prewarn` (`report`, `after`), `radio.suggest.report` (`position`), `radio.suggest.look`,
+  `radio.suggest.leave`; `Headquarters.schedule_missed`; fiendens minne `campaign.Rhythm`, `WorldTheatre._rhythm_acts`
+  (`RHYTHM_*`), stabens varning `StaffWarning`. En förvarning som ett veto stoppade (2 min efter en order nedåt) prövas
+  igen vid sambandstiderna; förut kom den först med vakthavandes initiativ 10 min senare. De gamla scenarierna har inga
+  sambandstider: fingeravtrycket oförändrat, `kontroll.py` som baslinjen. Tester: `tests/test_sambandstider.py`.
+- `varld.py`: rapporterna och flyget vid sambandstiden i rapporten, och i riktmärket den del av de långa luckorna då
+  fienden hade oss (`jagade`); rundblicken före rapporten räknas som rutin, som långvågens förvarning.
+- Riktmärket i Actions (16 frön, 24 h), före ⇒ efter: ja i luckor > 30 min 73 ⇒ 75 %, vägd 80 ⇒ 80 min; verktyg 68 ⇒
+  72 %, 74 ⇒ 127 min; förlorade ja 4 ⇒ 7, verktyg 6 ⇒ 8. Steget flyttar inte dötiden: rapporterna pejlas (ja, frön 1–8:
+  12 rapporter, 10 pejlade, 10 jaktgrupper), och 60–65 % av speltiden ligger i långa luckor medan fienden har oss
+  (jakten ger inga nya kontakter eller förslag). Det som är kvar är jakten (3.11). Med frön 1–8 gav rundblicken
+  ja 75 ⇒ 69 % och 96 ⇒ 67 min (kontakter 24 ⇒ 26 per dygn); över 16 frön är det inom spridningen.
+
 ## 2026-12-18 – Testerna i CI i tre delar
 
 - CI:s `pytest --slow` stoppades vid 30 min med 94 % klart (pushen c690464): M3b:s långa spel i världspatrullen

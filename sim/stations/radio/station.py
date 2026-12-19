@@ -19,7 +19,7 @@ from ..base import Proposal, Station
 from ..navigation import NavigationStation
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
-    CLOSING_WARN_S, Intercept, LISTEN_S, ListenBroadcast, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, SendReport,
+    ANSWER_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, SendReport,
     VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH,
 )
 from .reception import ReceptionMixin
@@ -69,6 +69,11 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         self._waiting: set[int] = set()       # fönster där vi väntar på djupet på grund av ett hot
         # ordern kräver en rapport under sambandstillfället (kuba-kort)
         self.report_required = bool(sc and sc.report_required)
+        # sambandstiderna då ordern väntar en lägesrapport (världspatrullen, 3.10): en rapport sedan förra
+        # sambandstiden räcker
+        self.report_windows: tuple[int, ...] = tuple(getattr(sc, "report_windows", ()) or ()) if sc else ()
+        self._look_asked: dict[int, int] = {}   # sambandstid (index) → när rundblicken föreslogs
+        self._answer: tuple[int, str, int] | None = None    # (rapportens nummer, "air"/"hunt", s efter): svaret
         self.hq = Headquarters(expects_report=self.report_required, standing=self.report_required,
                                at_war=bool(getattr(sc, "at_war", False)))   # vet bara vad vi sänt
         self._closed: set[int] = set()
@@ -207,8 +212,9 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         if nxt is None:
             return []
         mins = (nxt - self.now) // 60
-        return [Line("UPPDRAG", "Samband", f"nästa {self.game.clock_str(nxt)[:5]}, om {duration(mins)}",
-                     "info")]
+        rep = self._report_clock() if self.report_windows else None
+        return [Line("UPPDRAG", "Samband", f"nästa {self.game.clock_str(nxt)[:5]}, om {duration(mins)}"
+                     + (f"; lägesrapport {rep}" if rep else ""), "info")]
 
     def system_items(self) -> list:
         items: list = []
@@ -222,7 +228,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
             elif self.cable:
                 left = max(1, round((VLF_RECEIVE_S - self._vlf) / 60))
                 what = f"långvåg, kabeln ute, {left} min kvar"
-            elif self.report_required:
+            elif self.report_required or self._report_due(i):
                 what = f"antenndjup ≤ {ANTENNA_DEPTH:.0f} m"
             else:
                 what = f"kabeln: ≤ {VLF_DEPTH:.0f} m och ≤ {VLF_SPEED:.0f} kn"
@@ -240,7 +246,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
     def profile_items(self) -> list:
         """Flytkabelns djup medan ett sambandstillfälle väntar, och kabeln när den är ute."""
         items: list = []
-        if self.window_pending() is not None and not self.report_required:
+        if self.window_pending() is not None and not self.report_required and not self._report_pending():
             items.append(Level(VLF_DEPTH, "flytkabel", "cable", "┄"))
         if self.cable:
             items.append(Cable())
@@ -257,6 +263,8 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         if self.report_required and (self.window_pending() is not None or any(
                 w0 <= self.now < w0 + self.window_len and self._reported_t < w0 for w0 in self.windows)):
             return ANTENNA_DEPTH
+        if self._report_pending():
+            return ANTENNA_DEPTH
         if self.window_pending() is not None:
             return VLF_DEPTH
         return None
@@ -267,7 +275,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         för att ta emot, och kaptenen fick "vi måste upp på periskopdjup för att sända" mitt i fönstret,
         kuba-kort frö 7), annars långvågen med flytkabeln."""
         st = self.own.state
-        if self.report_required:
+        if self.report_required or self._report_pending():
             return ("periskopdjup" if st.ordered_depth > PERISCOPE_DEPTH else None), {"up": True, "send": True}
         if st.ordered_speed > VLF_SPEED:        # vi går fort (följer, anfaller): masten i stället
             return ("antenndjup" if st.ordered_depth > ANTENNA_DEPTH else None), {"up": True, "mast": True}
@@ -311,11 +319,66 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                         self._threat_lost() is not None or self.game.knowledge.hunted(self.now):
                     return []           # vi väntar på djupet för ett hot (radio.wait): ingen påminnelse
                 return [Proposal(3, f"idle_window{i}", self._prewarn_type(), up,
-                                 {**d, **how, "what": up}, cooldown=900)]
+                                 {**d, **how, "what": up, **self._report_data(i)}, cooldown=900)]
         return []
 
     def _prewarn_type(self) -> str:
-        return "radio.prewarn" if self.report_required else "radio.prewarn_vlf"
+        return "radio.prewarn" if self.report_required or self._report_pending() else "radio.prewarn_vlf"
+
+    # --- sambandstiderna (3.10) ---------------------------------------------------------
+    def _report_from(self, i: int) -> int:
+        """Sedan när en rapport räknas för sambandstiden i: när den förra sambandstiden stängde."""
+        prev = [w for w in self.report_windows if w < self.windows[i]]
+        return prev[-1] + self.window_len if prev else 0
+
+    def _report_due(self, i: int) -> bool:
+        """Ordern väntar en rapport vid tillfälle i, och den är inte sänd: vid varje tillfälle (`report_required`),
+        eller vid sambandstiderna (`report_windows`) om ingen rapport gått sedan förra (inte hemkallade)."""
+        w0 = self.windows[i]
+        if self.report_required:
+            return self._reported_t < w0
+        return w0 in self.report_windows and not self.hq.recalled and self._reported_t < self._report_from(i)
+
+    def _report_pending(self) -> bool:
+        """En sambandstid som snart börjar eller pågår och väntar en rapport som inte är sänd."""
+        if not self.report_windows:
+            return False
+        for i, w0 in enumerate(self.windows):
+            if w0 - PREWARN_S <= self.now < w0 + self.window_len and self._report_due(i):
+                return True
+        return False
+
+    def _report_clock(self) -> str | None:
+        """Nästa sambandstid med lägesrapport som inte är avklarad (klockslaget), för översikten."""
+        for i, w0 in enumerate(self.windows):
+            if w0 + self.window_len > self.now and w0 in self.report_windows and self._report_due(i):
+                return self.game.clock_str(w0)[:5]
+        return None
+
+    def _report_data(self, i: int) -> dict:
+        """Förvarningens tillägg vid en sambandstid (inte när varje tillfälle kräver rapport): lägesrapporten
+        väntas, och vad som kom efter förra sändningen."""
+        if self.report_required or self.windows[i] not in self.report_windows or not self._report_due(i):
+            return {}
+        return {"report": True, **self._after_last()}
+
+    def _after_last(self) -> dict:
+        """Vad som kom efter förra sändningen (ur kunskapen: radarvarnaren, jakttecknen), för förvarningen."""
+        if self._answer is None or not self.sent or self._answer[0] != self.sent[-1].number:
+            return {}
+        return {"after": self._answer[1], "after_min": max(1, round(self._answer[2] / 60))}
+
+    def _watch_answer(self) -> None:
+        """Flyget eller jagarna inom en timme efter en sändning: det radiomannen minns till nästa gång."""
+        if not self.sent or self._answer is not None and self._answer[0] == self.sent[-1].number:
+            return
+        r, k = self.sent[-1], self.game.knowledge
+        if self.now - r.t > ANSWER_S:
+            return
+        if k.air_close_t is not None and r.t < k.air_close_t:
+            self._answer = (r.number, "air", k.air_close_t - r.t)
+        elif k.hunt_t > r.t:
+            self._answer = (r.number, "hunt", k.hunt_t - r.t)
 
     def update(self) -> None:
         if not self._orders_read:            # ordern läst vid start: vad den säger om kärnladdningen
@@ -371,14 +434,27 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                                         "telegram_kind": "outgoing", "text": report_text(r)})
                 self.game.bus.publish(ReportTransmitted(self.now, r))
                 self.game.bus.publish(OwnActionLogged(self.now, "report"))
+                if self.report_windows:
+                    # sambandstiderna (3.10): pejlades vi söker de här först, så lämna platsen under skiktet
+                    kn = LEAVE_KN if self.own.sys.propulsion == "turbine" else 4
+                    self.suggest("leave", "radio.suggest.leave", {"depth": LEAVE_DEPTH, "speed": kn},
+                                 order=f"djup {LEAVE_DEPTH}, fart {kn}", cooldown=0)
 
         if self.now % 30 == 0:
             self._task_report_advice()
+        if self.report_windows:
+            self._watch_answer()
         for i, w0 in enumerate(self.windows):
             if w0 <= self.now < w0 + self.window_len:
-                self._report_advice(w0)
+                self._report_advice(i, w0)
                 self._closing_warning(i, w0)
             if self.now >= w0 + self.window_len and i not in self._closed:
+                if not self.report_required and self._report_due(i):
+                    # sambandstiden gick utan lägesrapport: staben frågar efter den vid nästa tillfälle
+                    since = self.sent[-1].t if self.sent else None
+                    self.hq.schedule_missed(self.game.clock_str(w0)[:5].replace(":", "."),
+                                            self.game.clock_str(since)[:5].replace(":", ".") if since is not None
+                                            else None)
                 self._closed.add(i)
                 self.hq.window_closed(reported=self._reported_t >= w0)
             if i in self._handled:
@@ -407,10 +483,14 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                     self._waiting.add(i)
                     self._lost_wait[i] = lost[0]
                 elif up[0] is not None:
-                    self.suggest(f"window{i}", self._prewarn_type(), {**d, **up[1], "what": up[0]},
-                                 order=up[0], cooldown=0)
+                    rep = self._report_data(i)
+                    if not self.suggest(f"window{i}", self._prewarn_type(), {**d, **up[1], "what": up[0], **rep},
+                                        order=up[0], cooldown=0) and rep and self.now < w0 + self.window_len:
+                        # sambandstiden (3.10): förslaget fick inte ges nu (kaptenen beordrade just oss ned,
+                        # `DOWN_ORDER_HOLD_S`): försök igen, annars kom det först med vakthavandes initiativ
+                        self._prewarned.discard(i)
                 else:
-                    self.say(self._prewarn_type(), d)
+                    self.say(self._prewarn_type(), {**d, **self._report_data(i)})
             if i in self._waiting and self._up_order()[0] is not None and self.now % 30 == 0:
                 self._clear_advice(i, w0)
             if w0 <= self.now < w0 + self.window_len:
@@ -431,8 +511,8 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         sänt (kuba-kort: radion teg medan jagaren hade oss, och spelet tog slut på en missad rapport
         utan att kaptenen hört ett ord om det)."""
         left = w0 + self.window_len - self.now
-        if not self.report_required or i in self._closing_said or left > min(CLOSING_WARN_S, self.window_len // 2) \
-                or self._reported_t >= w0 or self.tx_done_t is not None:
+        if not self._report_due(i) or i in self._closing_said or left > min(CLOSING_WARN_S, self.window_len // 2) \
+                or self.tx_done_t is not None:
             return
         self._closing_said.add(i)
         k, st = self.game.knowledge, self.own.state

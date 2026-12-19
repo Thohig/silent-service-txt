@@ -50,6 +50,9 @@ class Scenario:
     escape_y_below: float | None = None  # ute = söder om denna linje (i stället för kvadratens kant)
     warmup: Warmup | None = None         # kort variant: vakten före kaptenen (se Warmup)
     report_required: bool = False        # ordern kräver en rapport vid sambandstillfället
+    # sambandstiderna (simtid, bland `radio_windows`) då ordern väntar en lägesrapport, eller en vid ett
+    # tillfälle före (världspatrullen, M3b 3.10); `report_required` gäller alla tillfällen
+    report_windows: tuple[int, ...] = ()
     # farleden ut enligt sjökortet (beräknade koordinater, i gångriktningen) och vart den leder
     fairway: list[tuple[float, float]] = field(default_factory=list)
     fairway_to: str | None = None
