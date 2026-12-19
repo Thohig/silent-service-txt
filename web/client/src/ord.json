@@ -1,4 +1,1359 @@
 {
+ "meny": {
+  "farger": {
+   "bg": "#120b09",
+   "ink": "#d8c8a0",
+   "dim": "#8a7a5c",
+   "rod": "#b8281c",
+   "rod_mork": "#5a1410",
+   "highlight_bg": "#4a1a12",
+   "highlight_fg": "#f4e6c4",
+   "rule": "#6a2a20",
+   "ticker_bg": "#1e1510"
+  },
+  "sidhuvud": {
+   "ru": [
+    "СОВЕРШЕННО СЕКРЕТНО · ЭКЗ. № 2",
+    "★ ВМФ СССР · СЕВЕРНЫЙ ФЛОТ"
+   ],
+   "sv": [
+    "Strängt hemligt, exemplar nr 2",
+    "Sovjetunionens örlogsflotta, Norra flottan"
+   ],
+   "bat": [
+    "К-114",
+    "Projekt 627A · 4:e eskadern · Poljarnyj"
+   ]
+  },
+  "beredskap": {
+   "ru": "БОЕВАЯ ГОТОВНОСТЬ",
+   "sv": "stridsberedskap",
+   "nivaer": [
+    [
+     "ПОСТОЯННАЯ",
+     "ständig",
+     false
+    ],
+    [
+     "ПОВЫШЕННАЯ",
+     "höjd",
+     false
+    ],
+    [
+     "ВОЕННАЯ ОПАСНОСТЬ",
+     "krigsfara",
+     true
+    ],
+    [
+     "ПОЛНАЯ",
+     "full",
+     true
+    ]
+   ]
+  },
+  "fjarrskrivare": {
+   "skylt": "ТЕЛЕТАЙП",
+   "avsandare": "СЕВФЛОТ",
+   "cps": 24.0,
+   "hall_s": 6.0,
+   "varv_s": 147.975,
+   "meddelanden": [
+    [
+     "01.10 04:00",
+     0,
+     "69:E UBÅTSBRIGADEN HAR LÄMNAT SAJDA-GUBAN. KURS VÄST. TYSTNADSPLIKT GÄLLER ALL PERSONAL.",
+     10.866666666666665
+    ],
+    [
+     "08.10 09:30",
+     0,
+     "K-114 KLAR EFTER VARVSTIDEN. ÖVNINGAR I KOLAFJORDEN ENLIGT PLAN.",
+     9.866666666666665
+    ],
+    [
+     "14.10 18:15",
+     0,
+     "AMERIKANSKT SPANINGSPLAN U-2 ÖVER VÄSTRA KUBA. HÖG HÖJD, EJ BEKÄMPAT.",
+     10.075
+    ],
+    [
+     "20.10 22:40",
+     0,
+     "ÖKAD AMERIKANSK FLYG- OCH FARTYGSRÖRELSE I KARIBISKA HAVET. LANDSTIGNINGSFÖRBAND I FLORIDA.",
+     10.991666666666665
+    ],
+    [
+     "22.10 23:00",
+     0,
+     "WASHINGTON: PRESIDENTEN HAR TALAT I RADIO. KARANTÄN KRING KUBA. FARTYG SKA STOPPAS OCH VISITERAS.",
+     11.241666666666667
+    ],
+    [
+     "23.10 06:40",
+     1,
+     "FÖRSVARSMINISTERN: VÄPNADE STYRKOR I HÖJD STRIDSBEREDSKAP. PERMISSIONER INDRAGNA. AVLÖSNINGAR INSTÄLLDA.",
+     11.533333333333331
+    ],
+    [
+     "24.10 17:00",
+     1,
+     "KARANTÄNEN I KRAFT. AMERIKANSKA JAGARE PÅ LINJEN 500 NM FRÅN KUBA. VÅRA TRANSPORTER HAR STOPPAT ELLER VÄNT.",
+     11.658333333333331
+    ],
+    [
+     "25.10 21:10",
+     1,
+     "FN:S SÄKERHETSRÅD SAMMANTRÄDER. AMERIKANERNA VISAR BILDER AV RAKETBASERNA.",
+     10.283333333333333
+    ],
+    [
+     "26.10 03:20",
+     2,
+     "JAGARE OCH FLYG JAGAR UBÅTAR I SARGASSOHAVET. SJUNKBOMBER FÄLLS SOM SIGNAL ATT GÅ TILL YTAN.",
+     11.033333333333333
+    ],
+    [
+     "27.10 12:05",
+     2,
+     "LUFTVÄRNET PÅ KUBA HAR SKJUTIT NED ETT AMERIKANSKT SPANINGSPLAN. FLYGAREN OMKOMMEN.",
+     10.658333333333333
+    ],
+    [
+     "27.10 21:50",
+     2,
+     "UBÅT I SARGASSOHAVET TVINGAD TILL YTAN. INGEN FÖRBINDELSE MED FLOTTANS STAB.",
+     10.366666666666665
+    ],
+    [
+     "28.10 02:30",
+     2,
+     "STRATEGISKT FLYG I LUFTEN DYGNET RUNT. ALLA FARTYG: VAR BEREDDA PÅ ORDER OM VAPENBRUK.",
+     10.783333333333333
+    ],
+    [
+     "28.10 05:12",
+     3,
+     "KRIG. FULL STRIDSBEREDSKAP. OPERATIONSPLAN 2 TRÄDER I KRAFT. BEKRÄFTA MOTTAGANDET.",
+     18.616666666666667
+    ]
+   ]
+  },
+  "radio": {
+   "skylt": "РАДИО",
+   "avsandare": "ГОВОРИТ МОСКВА",
+   "ratten": "… brus, visslingar …",
+   "forsta_s": 25.0,
+   "var_s": 95.0,
+   "ratt_s": 2.5,
+   "sandningar": [
+    [
+     "Говорит Москва. Передаём сообщение ТАСС. Правительство Соединённых Штатов объявило морскую блокаду Кубы.",
+     "Här är Moskva. Ett meddelande från TASS: USA:s regering har utlyst sjöblockad mot Kuba.",
+     12.5
+    ],
+    [
+     "Говорит Москва. Советское правительство заявляет: блокада — это акт пиратства.",
+     "Här är Moskva. Sovjetregeringen förklarar: blockaden är sjöröveri.",
+     10.5
+    ],
+    [
+     "Говорит Москва. Американские корабли останавливают суда в открытом море.",
+     "Här är Moskva. Amerikanska örlogsfartyg stoppar fartyg på öppet hav.",
+     10.038461538461538
+    ],
+    [
+     "Говорит Москва. Над Кубой сбит американский самолёт-разведчик.",
+     "Här är Moskva. Ett amerikanskt spaningsplan har skjutits ned över Kuba.",
+     9.26923076923077
+    ],
+    [
+     "Говорит Москва. Вооружённые силы Советского Союза приведены в полную боевую готовность.",
+     "Här är Moskva. Sovjetunionens väpnade styrkor har satts i full stridsberedskap.",
+     11.192307692307693
+    ],
+    [
+     "Внимание. Говорит Москва. Слушайте важное правительственное сообщение.",
+     "Uppmärksamhet. Här är Moskva. Lyssna på ett viktigt meddelande från regeringen …",
+     9.884615384615385
+    ]
+   ]
+  },
+  "avdelningar": [
+   [
+    "ovning",
+    "ÖVNING",
+    "lär känna båten"
+   ],
+   [
+    "kris",
+    "KRISEN",
+    "fred, förbli oupptäckt"
+   ],
+   [
+    "krig",
+    "KRIGET",
+    "vapen fria"
+   ]
+  ],
+  "uppdrag": [
+   {
+    "nyckel": "ovning",
+    "rubrik": "Övning",
+    "datum": "oktober 1962",
+    "avdelning": "ovning",
+    "varianter": [
+     {
+      "nyckel": "ovning",
+      "titel": "Övning – ut från Poljarnyj, oktober 1962",
+      "etikett": "ut från Poljarnyj",
+      "langd": "lång",
+      "stampel": "tjanst",
+      "beskrivning": [
+       [
+        " ДЛЯ СЛУЖЕБНОГО ПОЛЬЗОВАНИЯ ",
+        "#8a7a5c"
+       ],
+       [
+        "\nför tjänstebruk",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Övning – ut från Poljarnyj, oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Hela uppdraget · flera timmar · Övning: lär känna båten\n\n",
+        "dim"
+       ],
+       [
+        "Övning för att lära känna båten. Gå ut genom Kolafjorden i ytläge, möt trafiken, dyk utanför mynningen och gå igenom övningsprogrammet: periskop, fix, provdjup, smygmotor och lyssning mot ett eget bevakningsfartyg.",
+        ""
+       ],
+       [
+        "\n\nAndra varianter: i övningsområdet\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     },
+     {
+      "nyckel": "ovning-kort",
+      "titel": "Övning – i övningsområdet, oktober 1962",
+      "etikett": "i övningsområdet",
+      "langd": "~40 min",
+      "stampel": "tjanst",
+      "beskrivning": [
+       [
+        " ДЛЯ СЛУЖЕБНОГО ПОЛЬЗОВАНИЯ ",
+        "#8a7a5c"
+       ],
+       [
+        "\nför tjänstebruk",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Övning – i övningsområdet, oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~40 min · Övning: lär känna båten\n\n",
+        "dim"
+       ],
+       [
+        "K-114 ligger redan på periskopdjup i övningsområdet. Gå igenom resten av programmet: djup 100, provdjup, smygmotor, lyssning, övningstorped och uppstigning.",
+        ""
+       ],
+       [
+        "\n\nUppdraget i sin helhet\n",
+        "bold dim"
+       ],
+       [
+        "Övning för att lära känna båten. Gå ut genom Kolafjorden i ytläge, möt trafiken, dyk utanför mynningen och gå igenom övningsprogrammet: periskop, fix, provdjup, smygmotor och lyssning mot ett eget bevakningsfartyg.",
+        "dim italic"
+       ],
+       [
+        "\n\nAndra varianter: ut från Poljarnyj\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nyckel": "kuba",
+    "rubrik": "Kvadrat 7",
+    "datum": "oktober 1962",
+    "avdelning": "kris",
+    "varianter": [
+     {
+      "nyckel": "kuba",
+      "titel": "Kvadrat 7, oktober 1962",
+      "etikett": "hela uppdraget",
+      "langd": "lång",
+      "stampel": "hemligt",
+      "beskrivning": [
+       [
+        " СЕКРЕТНО ",
+        "bold #b8281c"
+       ],
+       [
+        "\nhemligt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Kvadrat 7, oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Hela uppdraget · flera timmar · Krisen: fred, förbli oupptäckt\n\n",
+        "dim"
+       ],
+       [
+        "Kubakrisen. Förbli oupptäckt för en amerikansk jagare i karantänlinjen.",
+        ""
+       ],
+       [
+        "\n\nAndra varianter: sambandsfönstret\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     },
+     {
+      "nyckel": "kuba-kort",
+      "titel": "Kvadrat 7 – sambandsfönstret, oktober 1962",
+      "etikett": "sambandsfönstret",
+      "langd": "~25 min",
+      "stampel": "hemligt",
+      "beskrivning": [
+       [
+        " СЕКРЕТНО ",
+        "bold #b8281c"
+       ],
+       [
+        "\nhemligt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Kvadrat 7 – sambandsfönstret, oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~25 min · Krisen: fred, förbli oupptäckt\n\n",
+        "dim"
+       ],
+       [
+        "En amerikansk jagare patrullerar några sjömil bort. Sambandstillfället öppnar om fem minuter: sänd rapporten och se till att ingen har er när det stänger.",
+        ""
+       ],
+       [
+        "\n\nUppdraget i sin helhet\n",
+        "bold dim"
+       ],
+       [
+        "Kubakrisen. Förbli oupptäckt för en amerikansk jagare i karantänlinjen.",
+        "dim italic"
+       ],
+       [
+        "\n\nAndra varianter: hela uppdraget\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nyckel": "arktis",
+    "rubrik": "Under packisen",
+    "datum": "oktober 1962",
+    "avdelning": "kris",
+    "varianter": [
+     {
+      "nyckel": "arktis",
+      "titel": "Under packisen, oktober 1962",
+      "etikett": "hela uppdraget",
+      "langd": "lång",
+      "stampel": "hemligt",
+      "beskrivning": [
+       [
+        " СЕКРЕТНО ",
+        "bold #b8281c"
+       ],
+       [
+        "\nhemligt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Under packisen, oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Hela uppdraget · flera timmar · Krisen: fred, förbli oupptäckt\n\n",
+        "dim"
+       ],
+       [
+        "Polarnatt vid 85° nord. Drivstationen Nord-7 har tystnat. Ta er dit under isen, hitta öppet vatten och gå upp. En amerikansk ubåt är på väg mot samma plats.",
+        ""
+       ],
+       [
+        "\n\nAndra varianter: sista milen\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     },
+     {
+      "nyckel": "arktis-kort",
+      "titel": "Under packisen – sista milen, oktober 1962",
+      "etikett": "sista milen",
+      "langd": "~25 min",
+      "stampel": "hemligt",
+      "beskrivning": [
+       [
+        " СЕКРЕТНО ",
+        "bold #b8281c"
+       ],
+       [
+        "\nhemligt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Under packisen – sista milen, oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~25 min · Krisen: fred, förbli oupptäckt\n\n",
+        "dim"
+       ],
+       [
+        "Vakten har gått mot Nord-7 under isen i tjugo minuter. Stationen ligger några sjömil fram, en amerikansk ubåt är på väg dit och isen ovanför är tjock.",
+        ""
+       ],
+       [
+        "\n\nUppdraget i sin helhet\n",
+        "bold dim"
+       ],
+       [
+        "Polarnatt vid 85° nord. Drivstationen Nord-7 har tystnat. Ta er dit under isen, hitta öppet vatten och gå upp. En amerikansk ubåt är på väg mot samma plats.",
+        "dim italic"
+       ],
+       [
+        "\n\nAndra varianter: hela uppdraget\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nyckel": "jagad",
+    "rubrik": "Jagade",
+    "datum": "natten till 27 oktober 1962",
+    "avdelning": "kris",
+    "varianter": [
+     {
+      "nyckel": "jagad",
+      "titel": "Jagade, natten till 27 oktober 1962",
+      "etikett": "hela uppdraget",
+      "langd": "lång",
+      "stampel": "sarskild",
+      "beskrivning": [
+       [
+        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
+        "bold #f4e6c4 on #b8281c"
+       ],
+       [
+        "\nsträngt hemligt, av särskild vikt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Jagade, natten till 27 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Hela uppdraget · flera timmar · Krisen: fred, förbli oupptäckt\n\n",
+        "dim"
+       ],
+       [
+        "En amerikansk jagare har just fått kontakt och en till är på väg. Bryt kontakten och ta er ut ur kvadrat 7 innan sjunkbomberna blir skarpa.",
+        ""
+       ],
+       [
+        "\n\nAndra varianter: skarpt\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     },
+     {
+      "nyckel": "jagad-kort",
+      "titel": "Jagade – skarpt, natten till 27 oktober 1962",
+      "etikett": "skarpt",
+      "langd": "~25 min",
+      "stampel": "sarskild",
+      "beskrivning": [
+       [
+        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
+        "bold #f4e6c4 on #b8281c"
+       ],
+       [
+        "\nsträngt hemligt, av särskild vikt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Jagade – skarpt, natten till 27 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~25 min · Krisen: fred, förbli oupptäckt\n\n",
+        "dim"
+       ],
+       [
+        "Jagaren fäller redan skarpa sjunkbomber och går in igen på en och en halv sjömil. Kvadraten är liten, men den andra jagaren spärrar den kortaste vägen ut.",
+        ""
+       ],
+       [
+        "\n\nUppdraget i sin helhet\n",
+        "bold dim"
+       ],
+       [
+        "En amerikansk jagare har just fått kontakt och en till är på väg. Bryt kontakten och ta er ut ur kvadrat 7 innan sjunkbomberna blir skarpa.",
+        "dim italic"
+       ],
+       [
+        "\n\nAndra varianter: hela uppdraget\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nyckel": "sundet",
+    "rubrik": "Guantánamo",
+    "datum": "25 oktober 1962",
+    "avdelning": "kris",
+    "varianter": [
+     {
+      "nyckel": "sundet",
+      "titel": "Guantánamo, 25 oktober 1962",
+      "etikett": "hela uppdraget",
+      "langd": "lång",
+      "stampel": "strangt",
+      "beskrivning": [
+       [
+        " СОВЕРШЕННО СЕКРЕТНО ",
+        "bold #e03a26"
+       ],
+       [
+        "\nsträngt hemligt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Guantánamo, 25 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Hela uppdraget · flera timmar · Krisen: fred, förbli oupptäckt\n\n",
+        "dim"
+       ],
+       [
+        "Smyg in mot den amerikanska flottbasen genom ett grunt inlopp med nät, hydrofoner och patrullbåt. Fotografera ankarplatsen i dagsljus och ta er ut igen.",
+        ""
+       ],
+       [
+        "\n\nAndra varianter: grinden, ut med filmen\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     },
+     {
+      "nyckel": "sundet-in",
+      "titel": "Guantánamo – grinden, 25 oktober 1962",
+      "etikett": "grinden",
+      "langd": "~25 min",
+      "stampel": "strangt",
+      "beskrivning": [
+       [
+        " СОВЕРШЕННО СЕКРЕТНО ",
+        "bold #e03a26"
+       ],
+       [
+        "\nsträngt hemligt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Guantánamo – grinden, 25 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~25 min · Krisen: fred, förbli oupptäckt\n\n",
+        "dim"
+       ],
+       [
+        "Ni ligger i väntläget utanför nätet och ett fartyg är på väg in mot grinden. Ta er in bakom det och fotografera ankarplatsen.",
+        ""
+       ],
+       [
+        "\n\nUppdraget i sin helhet\n",
+        "bold dim"
+       ],
+       [
+        "Smyg in mot den amerikanska flottbasen genom ett grunt inlopp med nät, hydrofoner och patrullbåt. Fotografera ankarplatsen i dagsljus och ta er ut igen.",
+        "dim italic"
+       ],
+       [
+        "\n\nAndra varianter: hela uppdraget, ut med filmen\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     },
+     {
+      "nyckel": "sundet-ut",
+      "titel": "Guantánamo – ut med filmen, 25 oktober 1962",
+      "etikett": "ut med filmen",
+      "langd": "~20 min",
+      "stampel": "strangt",
+      "beskrivning": [
+       [
+        " СОВЕРШЕННО СЕКРЕТНО ",
+        "bold #e03a26"
+       ],
+       [
+        "\nsträngt hemligt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Guantánamo – ut med filmen, 25 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~20 min · Krisen: fred, förbli oupptäckt\n\n",
+        "dim"
+       ],
+       [
+        "Bilderna av ankarplatsen är tagna och ni ligger innanför nätet. Ett fartyg är på väg ut mot grinden. Ta er ut förbi patrullbåten med filmen.",
+        ""
+       ],
+       [
+        "\n\nUppdraget i sin helhet\n",
+        "bold dim"
+       ],
+       [
+        "Smyg in mot den amerikanska flottbasen genom ett grunt inlopp med nät, hydrofoner och patrullbåt. Fotografera ankarplatsen i dagsljus och ta er ut igen.",
+        "dim italic"
+       ],
+       [
+        "\n\nAndra varianter: hela uppdraget, grinden\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nyckel": "clyde",
+    "rubrik": "«Клайд»",
+    "datum": "20 oktober 1962",
+    "avdelning": "kris",
+    "varianter": [
+     {
+      "nyckel": "clyde",
+      "titel": "«Клайд» – Firth of Clyde, 20 oktober 1962",
+      "etikett": "Firth of Clyde",
+      "langd": "lång",
+      "stampel": "hemligt",
+      "beskrivning": [
+       [
+        " СЕКРЕТНО ",
+        "bold #b8281c"
+       ],
+       [
+        "\nhemligt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "«Клайд» – Firth of Clyde, 20 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Hela uppdraget · flera timmar · Krisen: fred, förbli oupptäckt\n\n",
+        "dim"
+       ],
+       [
+        "In i Firth of Clyde i undervattensläge förbi Pladda och Arran mot Cumbraeöarna. Spela in en amerikansk Polarisubåt som går ut från Holy Loch, och kom ut söder om Pladda före gryningen. Tidvatten, moln och fyrar som bara syns ibland: navigeringen är motståndet.",
+        ""
+       ],
+       [
+        "\n\nAndra varianter: inspelningen\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     },
+     {
+      "nyckel": "clyde-in",
+      "titel": "«Клайд» – inspelningen, 20 oktober 1962",
+      "etikett": "inspelningen",
+      "langd": "~40 min",
+      "stampel": "hemligt",
+      "beskrivning": [
+       [
+        " СЕКРЕТНО ",
+        "bold #b8281c"
+       ],
+       [
+        "\nhemligt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "«Клайд» – inspelningen, 20 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~40 min · Krisen: fred, förbli oupptäckt\n\n",
+        "dim"
+       ],
+       [
+        "Ni ligger söder om Little Cumbrae utan fix sedan Pladda och tidvattnet vänder. Polarisbåten är på väg ned genom firthen: kom nära nog för tio minuter gott ljud på bandet.",
+        ""
+       ],
+       [
+        "\n\nUppdraget i sin helhet\n",
+        "bold dim"
+       ],
+       [
+        "In i Firth of Clyde i undervattensläge förbi Pladda och Arran mot Cumbraeöarna. Spela in en amerikansk Polarisubåt som går ut från Holy Loch, och kom ut söder om Pladda före gryningen. Tidvatten, moln och fyrar som bara syns ibland: navigeringen är motståndet.",
+        "dim italic"
+       ],
+       [
+        "\n\nAndra varianter: Firth of Clyde\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nyckel": "duell",
+    "rubrik": "Duellen under isen",
+    "datum": "28 oktober 1962",
+    "avdelning": "krig",
+    "varianter": [
+     {
+      "nyckel": "duell",
+      "titel": "Duellen under isen, 28 oktober 1962",
+      "etikett": "hela uppdraget",
+      "langd": "lång",
+      "stampel": "sarskild",
+      "beskrivning": [
+       [
+        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
+        "bold #f4e6c4 on #b8281c"
+       ],
+       [
+        "\nsträngt hemligt, av särskild vikt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Duellen under isen, 28 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Hela uppdraget · flera timmar · Kriget: vapen fria\n\n",
+        "dim"
+       ],
+       [
+        "Kriget har börjat. En amerikansk atomubåt skyddar isön T-3 i Nord-3 och har order att sänka sovjetiska ubåtar. Sänk den, eller ta er ut ur Nord-3 utan att den har er.",
+        ""
+       ],
+       [
+        "\n\nAndra varianter: kontakt, torpeden i vattnet\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     },
+     {
+      "nyckel": "duell-kort",
+      "titel": "Duellen under isen – kontakt, 28 oktober 1962",
+      "etikett": "kontakt",
+      "langd": "~40 min",
+      "stampel": "sarskild",
+      "beskrivning": [
+       [
+        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
+        "bold #f4e6c4 on #b8281c"
+       ],
+       [
+        "\nsträngt hemligt, av särskild vikt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Duellen under isen – kontakt, 28 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~40 min · Kriget: vapen fria\n\n",
+        "dim"
+       ],
+       [
+        "Den amerikanska ubåten har pejlat er och är ett par sjömil bort. Den kommer att skjuta: gå undan, sänk den eller ta er ut ur Nord-3.",
+        ""
+       ],
+       [
+        "\n\nUppdraget i sin helhet\n",
+        "bold dim"
+       ],
+       [
+        "Kriget har börjat. En amerikansk atomubåt skyddar isön T-3 i Nord-3 och har order att sänka sovjetiska ubåtar. Sänk den, eller ta er ut ur Nord-3 utan att den har er.",
+        "dim italic"
+       ],
+       [
+        "\n\nAndra varianter: hela uppdraget, torpeden i vattnet\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     },
+     {
+      "nyckel": "duell-torped",
+      "titel": "Duellen under isen – torpeden i vattnet, 28 oktober 1962",
+      "etikett": "torpeden i vattnet",
+      "langd": "~15 min",
+      "stampel": "sarskild",
+      "beskrivning": [
+       [
+        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
+        "bold #f4e6c4 on #b8281c"
+       ],
+       [
+        "\nsträngt hemligt, av särskild vikt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Duellen under isen – torpeden i vattnet, 28 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~15 min · Kriget: vapen fria\n\n",
+        "dim"
+       ],
+       [
+        "Den amerikanska ubåten har sin lösning klar och öppnar torpedrören just som ni tar befälet. Kom undan torpeden, sänk sedan ubåten eller ta er ut ur Nord-3.",
+        ""
+       ],
+       [
+        "\n\nUppdraget i sin helhet\n",
+        "bold dim"
+       ],
+       [
+        "Kriget har börjat. En amerikansk atomubåt skyddar isön T-3 i Nord-3 och har order att sänka sovjetiska ubåtar. Sänk den, eller ta er ut ur Nord-3 utan att den har er.",
+        "dim italic"
+       ],
+       [
+        "\n\nAndra varianter: hela uppdraget, kontakt\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nyckel": "svansen",
+    "rubrik": "Svansen",
+    "datum": "28 oktober 1962",
+    "avdelning": "krig",
+    "varianter": [
+     {
+      "nyckel": "svansen-kort",
+      "titel": "Svansen – i kölvattnet, 28 oktober 1962",
+      "etikett": "i kölvattnet",
+      "langd": "~20 min",
+      "stampel": "sarskild",
+      "beskrivning": [
+       [
+        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
+        "bold #f4e6c4 on #b8281c"
+       ],
+       [
+        "\nsträngt hemligt, av särskild vikt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Svansen – i kölvattnet, 28 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~20 min · Kriget: vapen fria\n\n",
+        "dim"
+       ],
+       [
+        "Krig, natt i Norska havet. Ni går mot patrullområdet i 10 knop och vakten hörde något akterut, där sonar är döv. En amerikansk ubåt skuggar er och skjuter när den har sin lösning: hitta den, sänk den eller skaka av den.",
+        ""
+       ],
+       [
+        "\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nyckel": "konvoj",
+    "rubrik": "Konvojen",
+    "datum": "28 oktober 1962",
+    "avdelning": "krig",
+    "varianter": [
+     {
+      "nyckel": "konvoj",
+      "titel": "Konvojen, 28 oktober 1962",
+      "etikett": "hela uppdraget",
+      "langd": "lång",
+      "stampel": "sarskild",
+      "beskrivning": [
+       [
+        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
+        "bold #f4e6c4 on #b8281c"
+       ],
+       [
+        "\nsträngt hemligt, av särskild vikt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Konvojen, 28 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Hela uppdraget · flera timmar · Kriget: vapen fria\n\n",
+        "dim"
+       ],
+       [
+        "Kriget har börjat. En eskorterad konvoj med trupper till Kuba sicksackar genom kvadrat 12. Kom i skjutläge, sänk minst ett fartyg och bryt kontakten.",
+        ""
+       ],
+       [
+        "\n\nAndra varianter: skjutläge, motanfallet\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     },
+     {
+      "nyckel": "konvoj-kort",
+      "titel": "Konvojen – skjutläge, 28 oktober 1962",
+      "etikett": "skjutläge",
+      "langd": "~30 min",
+      "stampel": "sarskild",
+      "beskrivning": [
+       [
+        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
+        "bold #f4e6c4 on #b8281c"
+       ],
+       [
+        "\nsträngt hemligt, av särskild vikt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Konvojen – skjutläge, 28 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~30 min · Kriget: vapen fria\n\n",
+        "dim"
+       ],
+       [
+        "Vakten har följt konvojen i en halvtimme och plottet har den. Ni tar befälet med målen några sjömil bort: kom i skjutläge, sänk och bryt kontakten.",
+        ""
+       ],
+       [
+        "\n\nUppdraget i sin helhet\n",
+        "bold dim"
+       ],
+       [
+        "Kriget har börjat. En eskorterad konvoj med trupper till Kuba sicksackar genom kvadrat 12. Kom i skjutläge, sänk minst ett fartyg och bryt kontakten.",
+        "dim italic"
+       ],
+       [
+        "\n\nAndra varianter: hela uppdraget, motanfallet\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     },
+     {
+      "nyckel": "konvoj-mot",
+      "titel": "Konvojen – motanfallet, 28 oktober 1962",
+      "etikett": "motanfallet",
+      "langd": "~20 min",
+      "stampel": "sarskild",
+      "beskrivning": [
+       [
+        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
+        "bold #f4e6c4 on #b8281c"
+       ],
+       [
+        "\nsträngt hemligt, av särskild vikt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Konvojen – motanfallet, 28 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~20 min · Kriget: vapen fria\n\n",
+        "dim"
+       ],
+       [
+        "Vakten har skjutit en salva mot konvojen och torpederna är framme om en knapp minut. Eskorten vänder redan mot er: bryt kontakten.",
+        ""
+       ],
+       [
+        "\n\nUppdraget i sin helhet\n",
+        "bold dim"
+       ],
+       [
+        "Kriget har börjat. En eskorterad konvoj med trupper till Kuba sicksackar genom kvadrat 12. Kom i skjutläge, sänk minst ett fartyg och bryt kontakten.",
+        "dim italic"
+       ],
+       [
+        "\n\nAndra varianter: hela uppdraget, skjutläge\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nyckel": "krig",
+    "rubrik": "Krigspatrullen",
+    "datum": "28 oktober 1962",
+    "avdelning": "krig",
+    "varianter": [
+     {
+      "nyckel": "krig",
+      "titel": "Krigspatrullen, 28 oktober 1962",
+      "etikett": "hela uppdraget",
+      "langd": "lång",
+      "stampel": "sarskild",
+      "beskrivning": [
+       [
+        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
+        "bold #f4e6c4 on #b8281c"
+       ],
+       [
+        "\nsträngt hemligt, av särskild vikt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Krigspatrullen, 28 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Hela uppdraget · flera timmar · Kriget: vapen fria\n\n",
+        "dim"
+       ],
+       [
+        "Kriget har börjat. Patrullera kvadrat 14 norr om Kuba tills staben kallar hem er. Uppgifterna kommer vid sambandstillfällena: konvojer att anfalla, styrkor att rapportera, ankarplatser att fotografera. Pejlas en sändning kommer jaktgrupper och flyg.",
+        ""
+       ],
+       [
+        "\n\nAndra varianter: första konvojen\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     },
+     {
+      "nyckel": "krig-kort",
+      "titel": "Krigspatrullen – första konvojen, 28 oktober 1962",
+      "etikett": "första konvojen",
+      "langd": "~90 min",
+      "stampel": "sarskild",
+      "beskrivning": [
+       [
+        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
+        "bold #f4e6c4 on #b8281c"
+       ],
+       [
+        "\nsträngt hemligt, av särskild vikt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Krigspatrullen – första konvojen, 28 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Kort variant · ~90 min · Kriget: vapen fria\n\n",
+        "dim"
+       ],
+       [
+        "Vakten har följt den första konvojen i en halvtimme och plottet har den. Anfall, bryt kontakten och ta emot stabens hemkallelse vid nästa sambandstillfälle; gå sedan ut ur kvadraten.",
+        ""
+       ],
+       [
+        "\n\nUppdraget i sin helhet\n",
+        "bold dim"
+       ],
+       [
+        "Kriget har börjat. Patrullera kvadrat 14 norr om Kuba tills staben kallar hem er. Uppgifterna kommer vid sambandstillfällena: konvojer att anfalla, styrkor att rapportera, ankarplatser att fotografera. Pejlas en sändning kommer jaktgrupper och flyg.",
+        "dim italic"
+       ],
+       [
+        "\n\nAndra varianter: hela uppdraget\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nyckel": "karibien",
+    "rubrik": "Världspatrullen norr om Kuba",
+    "datum": "28 oktober 1962",
+    "avdelning": "krig",
+    "varianter": [
+     {
+      "nyckel": "karibien",
+      "titel": "Världspatrullen norr om Kuba, 28 oktober 1962",
+      "etikett": "hela uppdraget",
+      "langd": "lång",
+      "stampel": "sarskild",
+      "beskrivning": [
+       [
+        " СОВ. СЕКРЕТНО · ОСОБОЙ ВАЖНОСТИ ",
+        "bold #f4e6c4 on #b8281c"
+       ],
+       [
+        "\nsträngt hemligt, av särskild vikt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Världspatrullen norr om Kuba, 28 oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Hela uppdraget · flera timmar · Kriget: vapen fria\n\n",
+        "dim"
+       ],
+       [
+        "Prov av världen. Kriget har börjat. Patrullera kvadraterna norr om Kuba i två dygn. Inget är lagt ut för er: konvojer och styrkor går genom området efter sin egen tidtabell, och staben sänder det ni kan nå vid sambandstillfällena. Fienden minns det ni gör.",
+        ""
+       ],
+       [
+        "\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "rum": [
+   {
+    "nyckel": "duell-ovning",
+    "titel": "Övningsduellen, Barents hav, oktober 1962",
+    "om": "Två spelare. K-114 och K-119 söker varandra i övningsområdet med övningstorpeder; den första torpeden under den andras skrov avgör.",
+    "minuter": 50
+   }
+  ],
+  "lista_bredd": 44,
+  "etikett_bredd": 26,
+  "ruta_s": 0.1,
+  "blink_s": 0.6,
+  "bild": {
+   "rader": 10,
+   "min_hojd": 34,
+   "min_kol": 30,
+   "min_rader": 6,
+   "text": " К-114 · Poljarnyj · natt ",
+   "farger": {
+    "star": "#8a8470",
+    "hill": "#4a4438",
+    "sea": "#2c4050",
+    "hull": "#5a534c",
+    "hull_top": "#8a8278",
+    "pier": "#5a5248",
+    "snow": "#d8d0c0",
+    "lamp": "#e8c060"
+   }
+  }
+ },
  "vyer": [
   {
    "ord": [

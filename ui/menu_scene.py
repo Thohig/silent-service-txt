@@ -25,6 +25,7 @@ SNOW = "#d8d0c0"
 LAMP = "#e8c060"
 
 MIN_COLS, MIN_ROWS = 30, 6
+CAPTION = " К-114 · Poljarnyj · natt "
 
 
 def _hash(i: int, salt: int = 0) -> float:
@@ -119,8 +120,7 @@ def render_scene(cols: int, rows: int, t: float) -> list[Text]:
     canvas.put(int(mast_top / 4), int(sail_c) // 2, "•" if int(t / 0.8) % 2 else "·", f"bold {RED}")
     star_row = int((water - freeboard - sail_h / 2) / 4)
     canvas.put(star_row, int(sail_c - sail_w * 0.1) // 2, "★", f"bold {RED}")
-    caption = " К-114 · Poljarnyj · natt "
-    canvas.text(rows - 1, cols - len(caption) - 1, caption, f"italic {DIM}")
+    canvas.text(rows - 1, cols - len(CAPTION) - 1, CAPTION, f"italic {DIM}")
     return canvas.lines()
 
 
