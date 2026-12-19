@@ -1,8 +1,8 @@
-# Utredning: ny grafik med terminalens drag, om C inte håller (2026-12-19)
+# Utredning: spår A som reserv, om C inte håller (2026-12-19)
 
 Kaptenen bad om en reserv om grafiken C (instrumenten, beslut 9 i `PLAN_VARLDEN_D3.md`) inte blir bra: inte de
-gamla tecknen rakt av, utan **ny och bättre grafik som ändå känns som en terminal**. A i skisserna 2026-12-17 var
-"terminalen ritad med pixlar"; det här är något mellan A och C.
+gamla tecknen rakt av, utan **ny och bättre grafik som ändå känns som en terminal**. Det är spår A i skisserna 2026-12-17,
+"terminalen ritad med pixlar", så som kaptenen uppfattade det. Det är en reservplan, inget som byggs nu.
 
 ## Läget
 
@@ -15,7 +15,7 @@ gamla tecknen rakt av, utan **ny och bättre grafik som ändå känns som en ter
   data som klienten får. Provat 2026-12-19: åtta av elva laddas utan Textual; sjökortet, sonaren och översikten hämtar
   bara `QUALITY_STYLE` ur `ui/widgets.py`.
 
-## Förslaget: C:s innehåll, terminalens drag
+## Spår A: C:s innehåll, terminalens drag
 
 **Det som behålls ur C:** det C valdes för. Osäkerheten syns som form (ellipsen runt lösningen, siluetten som blir
 skarpare med bedömningen), sonarens spår rör sig jämnt, kurvorna har sina siffror och banan sina tider, hotet och
