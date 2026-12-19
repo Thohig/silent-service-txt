@@ -404,6 +404,49 @@ def record_menu() -> dict:
     return {"remsa": remsa, "radio": radio, "bild": bild}
 
 
+# Bakgrundsljudet (M6.2): `ui.ambience.ambient_targets` för en rad lägen, så att klientens `ljud/mal.ts` prövas mot
+# samma mål. Filen är `{"fall": [{"status": fälten som läses, "heard": kontaktspåren, "mal": {nyckel: [ljud, styrka,
+# pan, takt]}}]}`.
+SOUNDS = (("ljudmal",),)
+SOUND_BASE = {"speed": 6.0, "depth": 80.0, "reactor": "online", "propulsion": "turbine", "cavitating": False,
+              "changing": [], "hull": 1.0, "leak_rate": 0.0, "flooding": 0.0, "pumps": None, "repairing": None,
+              "under_ice": False, "sea_noise": 55.0, "fire": False, "smoke": 0.0, "ventilating": False,
+              "hunted": False, "hushed": False, "over": False, "course": 90.0, "command": "captain",
+              "captain_at": "central"}
+SOUND_CASES = (
+    {}, {"speed": 0.0, "depth": 0.5}, {"speed": 24.0, "cavitating": True}, {"propulsion": "electric", "speed": 3.0},
+    {"reactor": "starting", "propulsion": "electric", "speed": 0.2}, {"reactor": "off", "speed": 0.0},
+    {"depth": 290.0, "changing": ["depth"]}, {"depth": 320.0, "hull": 0.6}, {"leak_rate": 0.8, "flooding": 4.0},
+    {"flooding": 12.0, "pumps": "bilge"}, {"pumps": "trim", "repairing": "loud"}, {"repairing": "quiet", "hushed": True},
+    {"under_ice": True, "sea_noise": 66.0}, {"fire": True, "smoke": 0.6}, {"smoke": 0.5, "ventilating": True},
+    {"hunted": True, "speed": 4.0}, {"over": True}, {"command": "starpom", "captain_at": "cabin", "speed": 12.0},
+    {"command": "starpom", "captain_at": "central"},
+)
+SOUND_HEARD = (
+    (),
+    (("S-1", "jagare, tvåskruv", 135.0, 12.0, True), ("S-2", "handelsfartyg", 300.0, 35.0, False),
+     ("S-3", "ubåt i undervattensläge", 10.0, 5.0, True), ("S-4", "okänd", 200.0, 3.0, False),
+     ("S-5", "isljud", 0.0, 20.0, False), ("S-6", "dieselgenerator", 45.0, 0.0, False)),
+    (("S-7", "maskinbuller", 270.0, 8.0, False), ("S-8", "tankfartyg", 90.0, 8.0, False)),
+)
+
+
+def record_sound_targets() -> dict:
+    from types import SimpleNamespace
+    from ui.ambience import ambient_targets
+    fall = []
+    for i, change in enumerate(SOUND_CASES):
+        status = {**SOUND_BASE, **change}
+        heard = [dict(zip(("designation", "classification", "bearing", "se", "warship"), h))
+                 for h in SOUND_HEARD[i % len(SOUND_HEARD)]]
+        st = SimpleNamespace(**status)
+        st.changing = set(status["changing"])
+        targets = ambient_targets(st, [SimpleNamespace(**h) for h in heard])
+        fall.append({"status": status, "heard": heard,
+                     "mal": {k: [t.sample, t.gain, t.pan, t.rate] for k, t in sorted(targets.items())}})
+    return {"fall": fall}
+
+
 def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int, str]) -> dict:
     from sim import wire
     from sim.net import Room
@@ -429,6 +472,8 @@ def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int,
 def render(case: tuple) -> str:
     if case in MENUS:
         data = record_menu()
+    elif case in SOUNDS:
+        data = record_sound_targets()
     elif case in SONARS:
         name, key, seed, seconds = case
         data = record_sonar(key, seed, seconds)
@@ -500,7 +545,7 @@ def main() -> int:
     check = "--kolla" in sys.argv
     OUT.mkdir(parents=True, exist_ok=True)
     stale = []
-    for case in (*CASES, *CHARTS, *SONARS, *BOATS, *CENTRALS, *LOOKOUTS, *LOGBOOKS, *MENUS):
+    for case in (*CASES, *CHARTS, *SONARS, *BOATS, *CENTRALS, *LOOKOUTS, *LOGBOOKS, *MENUS, *SOUNDS):
         path = OUT / f"{case[0]}.json"
         text = render(case)
         if check:

@@ -6,6 +6,7 @@
 // Uppdragen körs ännu inte i klienten (6.4–6.5): Enter öppnar dem i Textual-versionen i webbläsaren.
 import { el } from "./dom";
 import type { Oppning, Plats } from "./anslutning";
+import type { Menyljud } from "./ljud/menyljud";
 import { bild, type Ruta } from "./menybild";
 import { MENY, meddelande, radioVid, remsaVid, sandning, stilCss } from "./menytext";
 import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
@@ -34,6 +35,7 @@ export interface MenyOpts {
   kropp?: Kropp;
   lager?: Lager | null;
   tid?: Tidtagare;
+  ljud?: Menyljud | null;               // musiken, hamnen, fjärrskrivaren och radion (6.3)
 }
 
 /** Koden som spelaren skriver: versaler, bara bokstäver och siffror. */
@@ -256,6 +258,7 @@ export class Startmeny {
     const remsa = remsaVid(t);
     const radio = radioVid(t);
     const lit = Math.floor(t / MENY.blink_s) % 2 === 0;
+    this.o.ljud?.ruta(remsa.skriver && !remsa.tom, radio?.nummer ?? null);
     const m = meddelande(remsa);
     const B = MENY.beredskap;
     const [ru, sv, blink] = B.nivaer[m.niva] as [string, string, boolean];

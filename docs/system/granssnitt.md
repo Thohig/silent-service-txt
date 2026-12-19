@@ -45,7 +45,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Webbklienten (`web/client/src/meny.ts`, 6.3) har samma meny ur `ord.json` (`meny`, `web/exportera.py`): sidhuvudet,
   beredskapen, uppdragen med `brief()` som [text, stil], stämplarna, remsan och radion (`menytext.ts`) och bilden
   (`menybild.ts`, samma räkning som `render_scene`, provad mot `test/fixturer/meny.json`), och flerspelet som en
-  avdelning (fortsätt, ett rum per `ROOMS`, gå med med kod). Ljudet kommer med 6.1–6.2. Ändras menyns texter:
+  avdelning (fortsätt, ett rum per `ROOMS`, gå med med kod). Ljudet (`src/ljud/menyljud.ts`, `MenuSound`) är
+  detsamma, förrenderat (`web/ljud.py`): musiken, hamnen, fjärrskrivaren, Radio Moskva och avfärden; ett uppdrag öppnas
+  när telegrafklockan ringt (`AVFARD_S`), i ett rum stängs menyns ljud när ordern stängs. Ändras menyns texter:
   `uv run python web/exportera.py`; ändras remsans tider eller bilden: `web/fixturer.py` (`MENUS`).
   `avbryt uppdraget`/`avsluta` ⇒ vakthavande frågar (`off.confirm_quit`, förslag `avbryt uppdraget
   bekräftat`), `ja` ⇒ utfallet `quit`.
@@ -74,6 +76,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   inte vid tyst gång eller jakt (`SoundBoard._ship_bell`). Vid överlämnandet läser vakthavande ett utrop i
   högtalaren (`crew_announcement` i `ui/telegram.py`: övning, operation eller krig efter stämpeln;
   `SoundBoard.announce`, ryska med Milena annars svenska; översättningen i loggen).
+- **Ljudet i webbklienten** (`web/client/src/ljud/`, M6.2): samma ljud förrenderade (`web/ljud.py`, MP3 i
+  `flerspel/ljud/`) och samma regler i TypeScript: `mal.ts` (`ambient_targets`, provad mot `ljudmal.json`),
+  `mixer.ts` (`Ambience` med Web Audio: slingorna loopar exakt slingan inne i det vikta, glidningen med
+  `setTargetAtTime`, tanh sist), `ljudbord.ts` (`SoundBoard` utom talet; talet är `tal.ts` och väntar på larmet).
+  Tabellerna (larm per typ, hydrofonen, volymerna) ur `ord.json` (`ljud`). Ändras `ambient_targets`: ändra `mal.ts`
+  och kör `web/fixturer.py`. `ljud`/`ctrl+t`/`ctrl+l` slår av och på allt; `k114ljud` i konsolen för felsökning.
 - **Ljudet ombord och skadekontrollen** (`ui/ambience.py`, `ambient_targets`, 2026-11-25): statusraden bär
   `pumps` (bilge/trim), `leak_rate`, `repairing` (loud/quiet) och `hushed`. En läcka sprutar (`flooding`, efter
   inflödet), vatten utan läcka droppar och skvalpar i kölsvinet (`drip`), pumparna dunkar (`pumps`, länspumpen

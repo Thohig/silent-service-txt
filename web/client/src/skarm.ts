@@ -5,6 +5,7 @@ import type { Anslutning } from "./anslutning";
 import { el } from "./dom";
 import { klocka } from "./format";
 import { egetOrd, Orderrad } from "./orderrad";
+import type { Ljudbord } from "./ljud/ljudbord";
 import type { Handelse, Spel } from "./spel";
 import type { Tal } from "./tal";
 import { Djupmatare } from "./vyer/djup";
@@ -42,6 +43,12 @@ export class Spelskarm {
   /** Översiktens lager medan en vy står över den (ui/app.py push_screen tar inte bort GameScreens LogDrawer):
    *  filtret, eller null om det var uppe. */
   private oversiktsLager: { telegram: boolean } | null = null;
+  /** Spelets ljud utom talet (M6.2), null utan Web Audio. */
+  ljudbord: Ljudbord | null = null;
+  /** Fjärrskrivarens ljud i menyns mixer (6.3): ordern skrivs, är skriven, är stängd (kaptenen har befälet). */
+  fjarrljud: ((l: "skriver" | "klar" | "stangd") => void) | null = null;
+  /** `ljud` och ctrl+t: allt ljud av eller på (Klient); utan: bara talet. Returnerar det nya läget. */
+  ljudet: ((pa: boolean | null) => boolean) | null = null;
 
   constructor(private anslutning: Pick<Anslutning, "order">, private tal: Tal, private kropp: Kropp,
               private lager: Lager | null = null,
@@ -125,10 +132,13 @@ export class Spelskarm {
       this.logg.system(klocka(h.start_clock), `${h.name}, rum ${h.code}. Ge koden till den andra kaptenen.`);
       if (utskrift) {
         this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed);
+        this.fjarr.vidKlar = () => this.fjarrljud?.("klar");
         this.el.append(this.fjarr.el);
         this.fjarr.start();
+        this.fjarrljud?.("skriver");
       } else {
         this.ordern();
+        this.fjarrljud?.("stangd");
       }
     } else {
       this.logg.system(this.nu, "Förbindelsen är tillbaka.");
@@ -142,6 +152,7 @@ export class Spelskarm {
     f.stopp();
     f.el.remove();
     this.fjarr = null;
+    this.fjarrljud?.("stangd");
     this.ordern();
     return true;
   }
@@ -165,14 +176,18 @@ export class Spelskarm {
     if (this.vy) this.vy.visa(spel);
     else this.visaOversikt(spel);
     if (spel.lage) this.visaPlatser(spel);
+    this.ljudbord?.lage(v.status, v.heard ?? []);
     for (const e of handelser) {
       if (e._typ === "ReportDelivered") this.rapport(e.report, e.t);
       else if (e._typ === "GameEnded") this.slutet(e);
+      else if (e._typ === "SoundHeard") this.ljudbord?.hort(e);
+      else if (e._typ === "OwnSoundMade") this.ljudbord?.eget(e);
     }
   }
 
   private rapport(r: Report, t: number): void {
     this.logg.rapport(klocka((this.spel?.hello?.start_clock ?? 0) + t), r);
+    this.ljudbord?.rapport(r);                   // larmet först: talet väntar på det
     this.tal.rapport(r, this.spel?.vyer.status);
     const nar = this.klockan();
     if (r.role) this.senaste.set(r.role, { r, t, nar });
@@ -213,12 +228,26 @@ export class Spelskarm {
     if (!this.anslutning.order(text)) this.logg.system(this.nu, "Ordern gick inte fram: ingen förbindelse, eller för många order i rad.");
   }
 
+  /** ctrl+t och ctrl+l: som ordet `ljud`, svaret i loggen. */
+  ljudtangent(): void {
+    this.logg.system(this.nu, this.vaxlaLjud());
+  }
+
+  /** Allt ljud av eller på (`ljud`, ctrl+t); svaret till loggen. */
+  vaxlaLjud(pa: boolean | null = null): string {
+    let nu: boolean;
+    if (this.ljudet) nu = this.ljudet(pa);
+    else {
+      nu = this.tal.pa = pa ?? !this.tal.pa;
+      if (!nu) this.tal.tyst();
+    }
+    return nu ? "Ljudet på." : "Ljudet av.";
+  }
+
   private egen(e: NonNullable<ReturnType<typeof egetOrd>>): string | null {
     switch (e.typ) {
       case "ljud":
-        this.tal.pa = e.pa ?? !this.tal.pa;
-        if (!this.tal.pa) this.tal.tyst();
-        return this.tal.pa ? "Ljudet på." : "Ljudet av.";
+        return this.vaxlaLjud(e.pa);
       case "talniva":
         this.tal.niva = e.niva;
         if (e.niva === "av") this.tal.tyst();

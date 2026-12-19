@@ -34,6 +34,10 @@ TELEPRINTER_S = 4.0
 GAIN = {"music": 0.55, "harbor": 0.4, "teleprinter": 0.14, "static": 0.12}
 MUSIC_UNDER_RADIO = 0.25    # musiken sänks medan radion talar
 RADIO_RATE_WPM = 150
+TELEGRAPH_GAIN = 0.8        # telegrafklockan vid avfärd
+TUNING_GAIN = 0.7           # ratten när radion vrids in
+RADIO_GAIN = 0.9            # rösten ur högtalaren
+OFF_AIR_S = 0.8             # bruset står kvar så länge efter rösten
 
 
 def midi(m: float) -> float:
@@ -392,7 +396,7 @@ def synth_oneshots() -> dict[str, np.ndarray]:
 class MenuMixer(Ambience):
     """Slingorna och enstaka ljud ovanpå (klockan, radion); allt finns i Ambience."""
 
-    def __init__(self, samples: dict[str, np.ndarray] | None = None, volume: float = 0.8):
+    def __init__(self, samples: dict[str, np.ndarray] | None = None, volume: float = _ambience.MIX_VOLUME):
         super().__init__(samples=samples or {}, volume=volume)
 
 
@@ -467,7 +471,7 @@ class MenuSound:
         t0 = time.monotonic()
         self.ready.wait(10)
         self.on_air = True
-        self.play("tuning", 0.7)
+        self.play("tuning", TUNING_GAIN)
         self._targets()
         speech = self.voice(text)
         length = 2.5
@@ -480,17 +484,17 @@ class MenuSound:
             if not self.threaded:
                 # utan tråd kan vi inte vänta: rösten börjar efter inställningen i ljudet självt
                 voice = np.concatenate([np.zeros(int(RATE * RADIO_TUNE_S)), voice])
-            self.mixer.oneshot(voice, 0.9)
+            self.mixer.oneshot(voice, RADIO_GAIN)
             length = len(voice) / RATE
         if self.threaded:
-            sleep(length + 0.8)
+            sleep(length + OFF_AIR_S)
             self._off_air()
             return
         # Utan tråd (webbläsaren): händelseslingan avslutar sändningen när rösten tystnat, så
         # att bruset hörs och musiken står sänkt under tiden. Utan slinga (tester) genast.
         try:
             import asyncio
-            asyncio.get_running_loop().call_later(length + 0.8, self._off_air)
+            asyncio.get_running_loop().call_later(length + OFF_AIR_S, self._off_air)
         except RuntimeError:
             self._off_air()
 
@@ -503,7 +507,7 @@ class MenuSound:
         """Ett uppdrag är valt: telegrafen ringer, musiken och hamnen tonar bort."""
         self.departing = True
         self.on_air = False
-        self.play("telegraph", 0.8)
+        self.play("telegraph", TELEGRAPH_GAIN)
         self._targets()
 
     def close(self) -> None:

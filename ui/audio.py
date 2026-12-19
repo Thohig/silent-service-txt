@@ -110,6 +110,9 @@ OWN_SOUND = {"ping": "own_ping", "launch": "launch", "decoy": "decoy", "blow": "
 MIN_VOLUME = 0.2                   # svagaste hörbara transient
 PAN_STEPS = 9                      # stereolägen från vänster till höger
 SAME_SOUND_S = 0.3                 # samma ljud tätare än så spelas en gång (tidskomprimering)
+LONG_CUES = ("general", "klaxon", "fire", "revun")   # talet väntar 70 % av dem (andra larm: hälften)
+BELL_VOLUME = 0.6                  # skeppsklockans glas
+SOUND_VOLUME = 0.6                 # larmen och hydrofonljuden (spelarnas volym)
 
 # Talnivån ("tal allt", "tal viktigt", "tal larm", "tal av"): vad som läses upp. Loggen har allt.
 ALL, IMPORTANT, ALARMS, SILENT = "allt", "viktigt", "larm", "av"
@@ -167,7 +170,7 @@ class MacPlayer:
     MAX_SOUNDS = 6                 # samtidiga ljud
 
     def __init__(self, cache_dir: Path | None = None, voice: str = VOICE,
-                 volume: float = 0.6):
+                 volume: float = SOUND_VOLUME):
         self.cache_dir = cache_dir or Path(tempfile.gettempdir()) / "k114-ljud"
         self.voice = voice
         self.volume = volume
@@ -225,7 +228,7 @@ class MixPlayer:
     effects = True                 # SoundBoard: kan spela repliker med effekt
 
     def __init__(self, mixer: Ambience, synth: voices.Voices | None = None, voice: str = VOICE,
-                 volume: float = 0.6, speech_gain: float = 1.0):
+                 volume: float = SOUND_VOLUME, speech_gain: float = 1.0):
         import queue
         self.mixer = mixer
         self.synth = synth or voices.backend()
@@ -298,7 +301,7 @@ class WebPlayer:
     MAX_SOUNDS = 6
 
     def __init__(self, mixer: Ambience, synth: voices.Voices | None = None, voice: str = VOICE,
-                 volume: float = 0.6):
+                 volume: float = SOUND_VOLUME):
         self.mixer = mixer
         self.synth = synth or voices.backend()
         self.voice = voice
@@ -399,7 +402,7 @@ class SoundBoard:
             return
         self._half_hour = half
         if self.enabled and status.propulsion != "electric" and not status.hunted:
-            self.player.play(f"bells{bells_for(status.clock)}", 0.0, 0.6)
+            self.player.play(f"bells{bells_for(status.clock)}", 0.0, BELL_VOLUME)
 
     def announce(self, ru: str, sv: str) -> None:
         """Högtalarutrop till besättningen (vakthavande): ryska med den ryska rösten, annars svenska."""
@@ -443,7 +446,7 @@ class SoundBoard:
         if cue:
             length = self.player.play(cue)
             # Talet börjar när larmet nästan har klingat av.
-            delay = length * 0.7 if cue in ("general", "klaxon", "fire", "revun") else length * 0.5
+            delay = length * 0.7 if cue in LONG_CUES else length * 0.5
             self._cue_until = max(self._cue_until, self._now + delay)
         if not self.speech or not spoken(r) or not self.wanted(r):
             return

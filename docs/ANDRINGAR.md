@@ -27,6 +27,49 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   10 ⇒ 12 (andra frön; ja och verktyg ihop 20 ⇒ 20). Målet (30 %, 20–30 min) är kvar långt borta. Det som når kaptenen är telegrammen och jagarna som pingar på B-36 i fjärran. Fingeravtrycket skiljer bara i
   karibien. Tester: `tests/test_subpatrol.py`.
 
+## 2026-12-19 – M6.3: startmenyns ljud i webbklienten
+
+- Webbklientens startmeny låter som Textual-versionens (`web/client/src/ljud/menyljud.ts`, `MenuSound`): musiken och
+  hamnen, fjärrskrivaren medan remsan skriver, och Radio Moskva när sändningen börjar (ratten och kortvågsbruset,
+  musiken sänks till en fjärdedel, rösten ur inspelningen efter inställningen på ljudklockan, bruset 0,8 s efter).
+  En sändning utan inspelning är bara brus, som i Textual-versionen utan Milena.
+- Avfärden: ett uppdrag eller ett rum valt ⇒ telegrafklockan och musiken och hamnen tonar bort. Ett uppdrag öppnas i
+  Textual-versionen när klockan ringt (högst 1,5 s, `AVFARD_S`, tills 6.5); i ett rum skriver fjärrskrivaren ordern
+  med ljud, och menyns ljud stängs när kaptenen tar befälet (`Spelskarm.fjarrljud`). Tillbaka i menyn börjar musiken om.
+- Provat i webbläsaren: musiken och hamnen, Radio Moskva efter 25 s, avfärden till ett rum med fjärrskrivaren
+  ovanpå båtens ljud, och menyns mixer stängd när ordern stängs.
+
+## 2026-12-19 – M6.2: webbklienten låter som Textual-versionen
+
+- Webbklienten (`web/client/src/ljud/`) spelar de förrenderade ljuden (6.1) med Web Audio. `mal.ts` är
+  `ambient_targets` rakt av (reaktorn, turbinen, flödet, kavitationen, knaket, läckan, pumparna, isen, branden,
+  luften, besättningen, svävet när de jagar oss och de tre starkaste kontakterna i sina bäringar; dämpat i hytten),
+  och vitest kräver samma mål som Python ger i 19 lägen (`web/fixturer.py` `SOUNDS` ⇒ `ljudmal.json`).
+- `mixer.ts` är `Ambience`: varje slinga en `AudioBufferSourceNode` som loopar exakt slingan inne i det vikta,
+  volym, panorering och takt glider med `setTargetAtTime` (0,8 s, huvudvolymen 0,4 s), ett lager som byter ljud tonar
+  över, enstaka ljud har märken och ett tak, och allt går genom tanh. Nivån i webbläsaren mätt mot Pythons mixer:
+  menyn 0,05–0,10 RMS mot 0,06–0,12.
+- `ljudbord.ts` är `SoundBoard` utom talet: larmet till rapporten (talet väntar 70 % av ett långt larm, annars hälften:
+  `Tal.vanta`), hydrofonljuden panorerade efter relativ bäring och starka efter signalöverskottet, de egna ljuden och
+  skeppsklockans glas. I hytten hörs centralen inte (`franCentralen`, också i talet). Filerna hämtas när de behövs;
+  utan filer (e2e) är det tyst utan fel. `ljud`, `ctrl+t` och `ctrl+l` slår av och på allt ljud.
+- Provat i webbläsaren mot servern: båtens slingor efter fart och kavitation, egen ping, förslagets signal, ljudet av
+  och på. Felsökning: `k114ljud` i konsolen (`niva()`, mixrarnas `lagerNu`).
+
+## 2026-12-19 – M6.1: webbklientens ljud förrenderat
+
+- Webbklienten (`web/client/`) har ingen Python, så ljudet görs till filer när sidan byggs: `web/ljud.py` (anropas av
+  `web/bygg.py`) syntetiserar båtens 25 slingor, larmen och klockorna, hydrofonljuden, menyns musik, hamn, fjärrskrivare,
+  telegrafklocka och ratt med samma funktioner som Textual-versionen (`ui/ambience.py`, `ui/audio.py`,
+  `ui/menu_audio.py`), och Radio Moskvas inspelningar genom kortvågsmottagaren (`radio_voice`). 66 ljud, MP3 ~2 MB
+  (som wav 15 MB), i `flerspel/ljud/` med `ljud.json`.
+- MP3 har avkodarens fördröjning i början: varje slinga får 0,25 s av sig själv vikt runt i båda ändar, och klienten
+  loopar exakt slingans längd därinne. Ljudet är periodiskt, så det blir ingen skarv var fönstret än hamnar.
+- Tabellerna som klienten behöver (larm per rapporttyp, hydrofonljuden, volymerna, menyns nivåer) exporteras till
+  `ord.json` (`exportera.py`, `ljud`); konstanterna som stod som tal i koden (`LONG_CUES`, `BELL_VOLUME`,
+  `SOUND_VOLUME`, `MIX_VOLUME`, menyns `TELEGRAPH_GAIN` …) har fått namn. Inget hörs annorlunda.
+- Pages kör nu `bygg.py` med `uv` (numpy och `soundfile`, ny i dev-gruppen). `tests/test_webbljud.py`.
+
 ## 2026-12-19 – M3b 3.11 rättad: patrullbåten som svänger ut har oss fortfarande
 
 - Sonar släppte en jakt efter tre svaga pingar i rad. Det stämmer för jagaren (230 dB, svag bortom ~8 nm) men inte för

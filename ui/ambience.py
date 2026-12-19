@@ -31,6 +31,7 @@ LOOP_S = 6.0
 MAX_CONTACTS = 3                   # så många kontakter hörs samtidigt
 CONTACT_FULL_SE = 30.0             # signalöverskott som ger full kontaktvolym
 SMOOTH_S = 0.8                     # volym- och panoreringsändringar glider så länge
+MIX_VOLUME = 0.8                   # mixerns huvudvolym
 
 
 @dataclass(frozen=True)
@@ -184,7 +185,7 @@ class _Layer:
 class Ambience:
     """Mixar slingor till stereo. set_targets() från spelet, render() från ljudtråden."""
 
-    def __init__(self, samples: dict[str, np.ndarray] | None = None, volume: float = 0.8):
+    def __init__(self, samples: dict[str, np.ndarray] | None = None, volume: float = MIX_VOLUME):
         self.samples = samples if samples is not None else synth_ambience()
         self.volume = volume
         self.enabled = True

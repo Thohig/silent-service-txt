@@ -24,6 +24,8 @@ export class Fjarrskrivare {
   private pos = 0;
   private id: unknown = null;
   klar = false;
+  /** När texten är utskriven (fjärrskrivarens ljud tystnar). */
+  vidKlar: (() => void) | null = null;
 
   constructor(nyckel: string, readonly order: string, seed: number, private tid: Tidtagare = VANLIG) {
     this.el.append(el("div", "papper", orderhuvud(nyckel, order, seed), el("div", "text", this.utskrift, this.markor),
@@ -55,6 +57,7 @@ export class Fjarrskrivare {
     if (this.klar) return;
     this.klar = true;
     this.stopp();
+    this.vidKlar?.();
     this.utskrift.textContent = this.order;
     this.markor.remove();
     this.fot.before(signatur(this.order));

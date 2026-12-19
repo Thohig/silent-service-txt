@@ -39,7 +39,15 @@ GitHub Pages: https://thohig.github.io/silent-service-txt/
 - `spela_in_radio.py`: spelar in Radio Moskvas sändningar med Milena till `ui/radio/` (på en Mac; kör om
   när `BULLETINS` ändras och committa). Apples licens för systemrösterna gäller personligt, icke-kommersiellt
   bruk; inspelningarna ligger på en offentlig sida.
-- `bygg.py`: packar `sim/`, `ui/` och startfilerna till `k114.zip` bredvid sidan och ikonerna.
+- `bygg.py`: packar `sim/`, `ui/` och startfilerna till `k114.zip` bredvid sidan och ikonerna, och förrenderar
+  webbklientens ljud till `flerspel/ljud/` (`ljud.py`; därför kör Pages den med `uv`, numpy och `soundfile`).
+- `ljud.py` (M6.1): webbklientens ljud som filer, ur samma syntes som Textual-versionen (`ui/ambience.py`,
+  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (~2 MB i allt, som wav
+  15 MB) i mapparna `ombord/`, `larm/`, `hydrofon/`, `meny/` och `radio/`, och `ljud.json` (fil, slinga eller inte,
+  längd i rutor, kontrollsumma). En slinga får 0,25 s av sig själv vikt runt i båda ändar, så att MP3-avkodarens
+  fördröjning inte ger en skarv: klienten loopar exakt `rutor` rutor därinne. Klientens egna bygge (`bygg.mjs`) har
+  inga ljud; `uv run python web/ljud.py` lägger dem i `web/client/dist/ljud`. Tabellerna (vilket larm till vilken
+  rapport, volymerna) exporteras till `ord.json` (`exportera.py`, `ljud`). `tests/test_webbljud.py`.
 - Renderaren: xterm.js ritar med WebGL (`@xterm/addon-webgl`), annars canvas (`@xterm/addon-canvas`), annars
   med HTML-element (`useRenderer` i `index.html`). WebGL och canvas ritar ramar och block exakt i cellen, utan glapp
   mellan raderna, och är mycket snabbare än HTML-elementen. `?renderare=canvas` eller `?renderare=dom` väljer för

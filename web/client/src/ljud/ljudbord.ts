@@ -1,0 +1,124 @@
+// Spelets ljud utom talet (M6.2), som ui/audio.py SoundBoard med WebPlayer: bakgrundsljudet ur läget och kontaktspåren,
+// larmet till en rapport (och talet väntar tills det nästan klingat av), det sonaren hör panorerat efter relativ
+// bäring och starkt efter signalöverskottet, de egna ljuden och skeppsklockans glas. Inget ljud säger mer än
+// besättningen vet: allt kommer ur det servern skickar (GameView), inte ur världen.
+import type { HeardContact, OwnSoundMade, Report, SoundHeard, StatusSnapshot } from "../kontrakt";
+import ORD from "../ord.json";
+import { bakgrund, type Mal } from "./mal";
+import type { Mixer } from "./mixer";
+
+const L = ORD.ljud;
+const LARM = L.larm_per_typ as Record<string, string>;
+const HYDROFON = L.hydrofon as unknown as Record<string, [string, number]>;
+const EGNA = L.egna as Record<string, string>;
+const LANGA = new Set(L.langa_larm);
+
+/** Talet som väntar på larmet (Tal.vanta). */
+export interface Talkon { vanta(sekunder: number): void }
+
+/** Kaptenen är i hytten och rapporten är centralens: den står i loggboken men hörs inte (audio.from_central; i
+ *  webbläsaren finns ingen dämpad röst genom skottet). */
+export function franCentralen(r: Report, s: StatusSnapshot | undefined): boolean {
+  if (!s || s.command !== "starpom" || s.captain_at !== "cabin") return false;
+  return r.role !== "starpom" && r.role !== "" && !r.alarm;
+}
+
+/** Larmet till en rapport (audio.cue_for), eller null. */
+export function larmFor(r: Report): string | null {
+  if (r.type in LARM) return LARM[r.type]!;
+  if (r.alarm) return "attention";
+  if (r.kind === "suggest" && (r.data as Record<string, unknown>)["order"]) return "suggest";
+  return null;
+}
+
+/** Hur många glas klockan slår vid en halvtimme (audio.bells_for). */
+export function glas(klocka: number): number {
+  return Math.floor(klocka / 1800) % 8 || 8;
+}
+
+export function volymAv(se: number, fullSe: number): number {
+  return L.minsta_volym + (1 - L.minsta_volym) * Math.max(0, Math.min(1, se / fullSe));
+}
+
+export class Ljudbord {
+  private halvtimme: number | null = null;
+  private status: StatusSnapshot | undefined;
+  private senast = new Map<string, number>();
+  /** Larmens styrka: spelarens volym genom mixerns huvudvolym (WebPlayer.volume). */
+  private readonly styrka: number;
+
+  constructor(readonly mixer: Mixer, private tal: Talkon | null, private nu: () => number = () => mixer.bank.ctx.currentTime) {
+    this.styrka = L.ljudvolym / Math.max(0.05, mixer.volym);
+  }
+
+  get pa(): boolean {
+    return this.mixer.pa;
+  }
+
+  /** Läget och kontaktspåren ur en sändning (SoundBoard.ambient). */
+  lage(s: StatusSnapshot | undefined, sparen: readonly HeardContact[] = []): void {
+    this.status = s;
+    if (!s || s.over) {
+      this.mixer.satt({});
+      return;
+    }
+    this.klocka(s);
+    const mal: Record<string, Mal> = {};
+    for (const [k, m] of Object.entries(bakgrund(s, sparen))) mal[k] = { ...m, ljud: `ombord/${m.ljud}` };
+    this.mixer.satt(mal);
+  }
+
+  /** Vid varje hel och halv timme slår klockan glasen, utom vid tyst gång och jakt. */
+  private klocka(s: StatusSnapshot): void {
+    const halv = Math.floor(s.clock / 1800);
+    if (this.halvtimme === null || halv === this.halvtimme) {
+      this.halvtimme = halv;
+      return;
+    }
+    this.halvtimme = halv;
+    if (this.pa && s.propulsion !== "electric" && !s.hunted) this.spela(`bells${glas(s.clock)}`, 0, L.klocka_volym);
+  }
+
+  private spela(larm: string, pan: number, volym: number, mapp = "larm"): number {
+    return this.mixer.spela(`${mapp}/${larm}`, this.styrka * volym, pan, "cue", L.max_ljud);
+  }
+
+  /** Samma ljud tätare än SAME_SOUND_S spelas en gång (tidskomprimering). */
+  private enGang(ljud: string, pan: number, volym: number): void {
+    const nu = this.nu();
+    if (nu - (this.senast.get(ljud) ?? -1e9) < L.samma_ljud_s) return;
+    this.senast.set(ljud, nu);
+    this.spela(ljud, pan, volym, "hydrofon");
+  }
+
+  /** En rapport: larmet, och talet väntar på det. False: rapporten ska inte höras alls (hytten). */
+  rapport(r: Report): boolean {
+    if (franCentralen(r, this.status)) return false;
+    if (!this.pa) return true;
+    const larm = larmFor(r);
+    if (larm) {
+      const langd = this.spela(larm, 0, 1);
+      const vanta = langd * (LANGA.has(larm) ? 0.7 : 0.5);
+      this.tal?.vanta(vanta);
+    }
+    return true;
+  }
+
+  /** Det sonaren hör, panorerat efter den relativa bäringen. */
+  hort(e: SoundHeard): void {
+    if (!this.pa || !(e.kind in HYDROFON)) return;
+    let [ljud, full] = HYDROFON[e.kind]!;
+    if (e.kind === "explosion" && e.se > L.karnladdning_se) ljud = "nuclear";
+    const rel = this.status ? e.bearing - this.status.course : 0;
+    this.enGang(ljud, Math.sin(rel * Math.PI / 180), volymAv(e.se, full));
+  }
+
+  /** Egna ljud: ping, avfyring, skenmål, nödblåsning. */
+  eget(e: OwnSoundMade): void {
+    if (this.pa && e.kind in EGNA) this.enGang(EGNA[e.kind]!, 0, 1);
+  }
+
+  stang(): void {
+    this.mixer.stang();
+  }
+}

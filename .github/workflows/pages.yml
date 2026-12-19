@@ -37,8 +37,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - name: Packa webbversionen
-        run: python3 web/bygg.py _site
+      - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
+        with:
+          enable-cache: true
+      - name: Packa webbversionen och förrendera klientens ljud (web/ljud.py)
+        run: |
+          uv python install 3.12
+          uv run --locked python web/bygg.py _site
       - uses: actions/setup-node@v7
         with:
           node-version: 24

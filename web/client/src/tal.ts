@@ -2,6 +2,7 @@
 // (Report.rank, Report.spoken), talnivån väljer, en replik i taget, larm och förslag går först.
 import type { Report, StatusSnapshot } from "./kontrakt";
 import ORD from "./ord.json";
+import { franCentralen } from "./ljud/ljudbord";
 import { delar, talText } from "./ryska";
 
 export type Niva = "allt" | "viktigt" | "larm" | "av";
@@ -31,6 +32,8 @@ export class Tal {
   private aktiv: SpeechSynthesisUtterance | null = null;     // Chrome tappar onend annars
   private vakt: ReturnType<typeof setTimeout> | null = null;
   private generation = 0;                                    // tyst() avbryter repliken som pågår
+  private inteFore = 0;                                      // larmet klingar: nästa replik väntar (SoundBoard._cue_until)
+  private vantar: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private talare: Talare | null, niva?: Niva, private nu: () => number = () => performance.now() / 1000) {
     this.niva = niva ?? (ORD.talniva_standard as Niva);
@@ -82,8 +85,13 @@ export class Tal {
     return d.length ? d : [["sv", talText(text)]];
   }
 
+  /** Nästa replik börjar tidigast om så många sekunder (larmet som just gick nästan avklingat). */
+  vanta(sekunder: number): void {
+    this.inteFore = Math.max(this.inteFore, this.nu() + sekunder);
+  }
+
   rapport(r: Report, s: StatusSnapshot | undefined): void {
-    if (!this.talare || !this.onskad(r, s)) return;
+    if (!this.talare || franCentralen(r, s) || !this.onskad(r, s)) return;
     this.lagg({ bitar: this.bitar(r), roll: r.role, bradskande: r.alarm || r.kind === "suggest", t: this.nu() });
   }
 
@@ -110,6 +118,12 @@ export class Tal {
 
   private nasta(): void {
     this.gallra();
+    const vanta = this.inteFore - this.nu();
+    if (vanta > 0 && this.ko.length) {
+      this.talar = true;
+      if (!this.vantar) this.vantar = setTimeout(() => { this.vantar = null; this.nasta(); }, vanta * 1000);
+      return;
+    }
     const r = this.ko.shift();
     if (!r) {
       this.talar = false;
@@ -158,6 +172,8 @@ export class Tal {
     this.talar = false;
     this.aktiv = null;
     if (this.vakt) clearTimeout(this.vakt);
+    if (this.vantar) clearTimeout(this.vantar);
+    this.vantar = null;
     this.talare?.cancel();
   }
 
