@@ -24,6 +24,26 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - Ljudet väntar på 6.1–6.2 (förrenderade slingor och mixern i TypeScript): musiken, hamnen, fjärrskrivaren,
   telegrafklockan vid avfärd och Radio Moskvas inspelade röst (`ui/radio/`). Remsan visar redan radions text.
 
+## 2026-12-19 – M3b 3.11: fienden söker
+
+- I världspatrullen går en jaktgrupp efter en pejlad sändning eller en sänkning till fiendens bild av platsen
+  (pejlfixet med dess fel, eller där fartyget sjönk; aldrig vårt sanna läge), söker först kring punkten och sedan utåt
+  i en ring som växer med 4 kn, de två jagarna åt var sitt håll i 15 kn med långsam pingtakt: sonar hör någon som
+  söker utan att jaga oss, och ringen kommer och går förbi. Får en jagare kontakt och tappar den börjar ringen om
+  där; en ny pejling medan gruppen söker flyttar sökningen dit. De ger upp efter beredskapens tid (90 min + 60 min per
+  steg, högst 6 h; förut alltid 3 h i en ruta kring fixet). En sänkning ger nu också jaktgruppen (förut bara flyget).
+  `campaign.WorldTheatre._search`, `_sinkings`, `enemy.RingSearch`, `DestroyerAI.search`; krigspatrullen som förut.
+- Sonar: en pingare som jagade oss ger jakttecken bara för starka pingar, och efter tre svaga i rad är dess jakt över
+  (`HUNT_FAR_PINGS`). Förut höll en eskort 10–20 nm bort som pingade var 16–19 s båten "jagad" i timmar, och radion
+  väntade och ingen föreslog masterna. Alla scenarier: fingeravtrycket skiljer bara i sundet-in, `kontroll.py` som
+  baslinjen.
+- Den jagade tiden är mest en jagare i anfall i 15 kn som följer en ubåt i 13–15 kn på djupet strax utanför dödzonen
+  utan att komma ikapp. `DestroyerAI.overtake_kn` (12 kn fortare efter 20 min utan att fälla) bryter det, men då gick
+  15 av 16 spel förlorade (botarna gör inget åt jagaren); den är av, `campaign.OVERTAKE_KN = None`, ett beslut.
+- Riktmärket i Actions (16 frön, 24 h), 3.10 rättad ⇒ 3.11: ja i luckor > 30 min 78 ⇒ 69 % (jagade 67 ⇒ 54 %), vägd
+  124 ⇒ 66 min, förlorade 4 ⇒ 9; verktyg 72 ⇒ 70 %, 127 ⇒ 85 min, förlorade 8 ⇒ 10. Tester:
+  `tests/test_fienden_soker.py`, `tests/test_ping_distance.py`.
+
 ## 2026-12-19 – M3b 3.10 rättad: periskopet uppe och spaningens rapport
 
 - Håller kaptenen periskopet uppe (`periskop upp`, pilarna i periskopvyn) vid sambandstiden föreslår radiomannen nu

@@ -104,3 +104,15 @@ def test_a_far_pinger_switching_rate_is_reported_once():
         g.tick()
     assert len(_of(reports, "sonar.ping.fast_far")) == 1
     assert not _of(reports, "sonar.ping.slow") and not hunts
+
+
+def test_a_hunter_whose_pings_grow_weak_no_longer_has_us():
+    """En jagare som jagade oss och drar bort (svaga pingar i en takt som aldrig blir långsam): efter
+    `HUNT_FAR_PINGS` svaga i rad är jakten över (förut höll den oss jagade så länge den pingade, M3b 3.11)."""
+    from sim.stations.sonar_room import HUNT_FAR_PINGS
+    for seed in SEEDS:
+        g, sonar, reports, hunts = _game(seed)
+        _pings(g, sonar, [PING_NEAR_RL + 10] * 6 + [PING_NEAR_RL - 15] * (HUNT_FAR_PINGS + 6), gap=12)
+        last_near = 100 + 12 * 5
+        assert hunts and max(h.t for h in hunts) <= last_near, seed
+        assert not g.knowledge.hunted(last_near + 12 * (HUNT_FAR_PINGS + 6) + 300), seed

@@ -87,6 +87,36 @@ SHARED_SIGMA_NM = 0.4       # ett fix från en annan jagare, med navigationsfel 
 
 MOON_GLITTER_F = 1.5        # plymen i månglittret: så mycket lättare att se
 
+# Sökningen i en växande ring (M3b 3.11, `RingSearch`): bara jagare som fått en (världspatrullens jaktgrupper)
+RING_LEAD_NM = 1.5          # jagaren styr mot en punkt så långt fram längs ringen
+RING_LOST_R0_NM = 1.0       # en tappad kontakt: ringen börjar om kring den med den här radien
+OVERTAKE_AFTER_S = 20 * 60  # `overtake_kn`: först när jagaren hållit ubåten så länge utan att komma åt att fälla
+
+
+@dataclass
+class RingSearch:
+    """En jaktgrupps sökning kring en punkt (sanning, M3b 3.11): ringen börjar på `r0` vid `t0` och växer med den
+    fart fienden tror att ubåten kan ha gått undan (`grow_kn`), högst `r_max`. Jagaren går runt den åt sitt håll
+    (`turn`, +1 medurs) med långsam pingtakt (patrull), så att den hörs utan att jaga. Tappar den en kontakt börjar
+    ringen om kring den (`restart`)."""
+    x: float
+    y: float
+    t0: int
+    r0: float
+    grow_kn: float = 4.0
+    turn: int = 1
+    r_max: float = 20.0
+
+    def radius(self, now: int) -> float:
+        return min(self.r_max, self.r0 + self.grow_kn * max(0, now - self.t0) / 3600.0)
+
+    def box(self, now: int) -> tuple[float, float, float, float]:
+        r = self.radius(now) + 1.0
+        return (self.x - r, self.y - r, self.x + r, self.y + r)
+
+    def restart(self, x: float, y: float, now: int, r0: float = RING_LOST_R0_NM) -> None:
+        self.x, self.y, self.t0, self.r0 = x, y, now, r0
+
 
 @dataclass(frozen=True)
 class Temperament:
@@ -144,6 +174,10 @@ class DestroyerAI:
     MAST_P = 0.03           # sannolikhet per sekund att de upptäcks inom det
 
     DRAW_TEMPERAMENT = True     # hamnens patrullbåtar är alla lika (sundets kalibrering)
+    # Världspatrullen (M3b 3.11) sätter dessa på sina jagare; scenarierna har dem inte (klassvärden, äldre sparfiler):
+    search: RingSearch | None = None    # jaktgruppens ring kring pejlplatsen eller sänkningen
+    overtake_kn: float | None = None    # i anfall minst så här mycket fortare än datumets fart (annars SPEED_ATTACK)
+    held_t: int | None = None           # sedan dess har den haft ubåten utan att fälla (med `overtake_kn`)
     # Ramning: med skarpa insatsregler och en färsk, skarp fix på en ubåt i ytläge eller med tornet över ytan
     # går jagaren rakt på den i full fart med förhåll i stället för att fälla. (Med 25 m rammade eskorten i
     # konvoj-mot ubåten på periskopdjup efter salvan i stället för att fälla: överlämnandet ändrades.)
@@ -461,6 +495,30 @@ class DestroyerAI:
         self.ram_t = now
         return True
 
+    def _attack_speed(self, now: int) -> float:
+        """Farten in mot datumet: SPEED_ATTACK, eller med `overtake_kn` fortare än ubåten när jagaren hållit den
+        `OVERTAKE_AFTER_S` utan att fälla (annars kom en jagare i 15 kn aldrig ikapp en ubåt i 13–15 kn på djupet och
+        följde den i timmar, M3b 3.11)."""
+        if self.overtake_kn is None or self.datum is None:
+            return self.SPEED_ATTACK
+        if self.held_t is None:
+            self.held_t = now
+        if now - self.held_t < OVERTAKE_AFTER_S:
+            return self.SPEED_ATTACK
+        v = math.hypot(self.datum.vx, self.datum.vy) + self.overtake_kn
+        return min(self.vessel.state.max_speed, max(self.SPEED_ATTACK, v))
+
+    def _ring(self, now: int) -> None:
+        """Sök utåt i jaktgruppens ring: mot en punkt `RING_LEAD_NM` fram längs ringen åt sitt håll."""
+        rs, s = self.search, self.vessel.state
+        self.box = rs.box(now)
+        r = rs.radius(now)
+        b = bearing_to(rs.x, rs.y, s.x, s.y) if distance(rs.x, rs.y, s.x, s.y) > 0.05 else 0.0
+        tb = math.radians(b + rs.turn * min(60.0, math.degrees(RING_LEAD_NM / max(r, 0.5))))
+        tx, ty = rs.x + r * math.sin(tb), rs.y + r * math.cos(tb)
+        s.order_speed(self.SPEED_SEARCH + self.temper.search_add + 3.0)
+        s.order_course(bearing_to(s.x, s.y, tx, ty))
+
     def _decide(self, world: World) -> None:
         now, s = world.time, self.vessel.state
         if now < self.evade_until:
@@ -472,8 +530,12 @@ class DestroyerAI:
             self.datum = None               # utanför vår sektor: släpp jakten
             self.state = "patrol"
         if self.datum is not None and now - self.datum.t > DATUM_TIMEOUT * self.temper.timeout_mult:
+            if self.search is not None and self.last_contact_t > self.search.t0:
+                self.search.restart(*self.datum.predict(now), now)      # tappad: ringen om kring den
             self.datum = None
             self.state = "patrol"
+        if self.datum is None and self.held_t is not None:
+            self.held_t = None
 
         fresh = now - self.last_contact_t <= 40
         if self.state == "patrol" and self.datum is not None:
@@ -505,7 +567,7 @@ class DestroyerAI:
                 self.state = "prosecute"
                 return
             px, py = self.datum.predict(now)
-            s.order_speed(self.SPEED_ATTACK)
+            s.order_speed(self._attack_speed(now))
             s.order_course(bearing_to(s.x, s.y, px, py))
             if self.roe == "signal" and now >= self.next_uwt:
                 self.next_uwt = now + UWT_INTERVAL
@@ -516,6 +578,8 @@ class DestroyerAI:
                              n=self.CHARGES[0] if practice else self.CHARGES[1],
                              practice=practice)
                 self.attacks += 1
+                if self.held_t is not None:
+                    self.held_t = None
                 if practice and self.escalate_after is not None \
                         and self.attacks >= self.escalate_after:
                     self.roe = "lethal"
@@ -523,6 +587,9 @@ class DestroyerAI:
                 self.opening_until = now + 90
             return
 
+        if self.search is not None:
+            self._ring(now)
+            return
         # patrull (en stund i taget: skugga den sovjetiska spaningstrålaren, fishing.py)
         sh = self.shadow
         if sh is not None and not sh.sunk and now % SHADOW_PERIOD_S >= SHADOW_PERIOD_S - SHADOW_ON_S:

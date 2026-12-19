@@ -321,6 +321,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     fortfarande" efter första gången, ny omgång efter 30 min tystnad); "pingarna är mycket starka" per
     pingare på samma sätt (`CLOSE_*`); skenmål högst var `DECOY_SUGGEST_S` (20 min), med antalet kvar när
     två eller färre återstår.
+  - *Jakten över när pingarna blir svaga* (M3b 3.11): en pingare som jagade oss ger jakttecken (`HuntSigns`) bara för
+    starka pingar (≥ `PING_NEAR_RL`), och efter `HUNT_FAR_PINGS` (3) svaga i rad är dess jakt över. Förut räckte
+    det att takten aldrig blev långsam: en eskort som pingade var 16–19 s 10–20 nm bort höll båten "jagad" i
+    timmar (radion väntade, inga master, ingen smygmotor). I världspatrullen 60–80 % av speltiden i långa luckor
+    i vissa frön; i de andra scenarierna skiljer fingeravtrycket bara i sundet-in.
   - *Samma pingare:* starka pingar (≥ `PING_NEAR_RL`) får flytta sig `PING_DRIFT_NEAR_DEG_PER_S` (1,5°/s),
     högst `PING_SAME_MAX_NEAR_DEG` (60°), och räknas ändå som samma pingare (en patrullbåt som passerar).
   - *Sjunkna kontakter:* brytningsljud från en känd kontakt ⇒ `ContactSunk`; `Knowledge` sätter

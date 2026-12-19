@@ -34,14 +34,14 @@ from typing import TYPE_CHECKING, Any
 
 from .area import AreaDef, Calendar, Event, Readiness
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
-from .enemy import DestroyerAI, df_probability, df_sigma
+from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
 from .entities import Vessel
 from .fishing import FishingFleet
 from .geo import bearing_to, distance
 from .radiogram import RadioMessage
 from .reports import Quality
 from .ship import ShipState
-from .theatre import (CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
+from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
 from .weapons import Torpedo
 
@@ -84,6 +84,16 @@ PATROL_KN = 15.0
 AIR_GAP_S = 4 * 3600        # flyget kommer senast så här länge efter förra, delat med 1 + beredskapen
 HUNT_FASTER = 0.5           # jaktgruppens spärrtid delas med 1 + detta · beredskapen …
 HUNT_CLOSER = 0.15          # … och den kommer så mycket närmare per steg (högst 60 %)
+# Fienden söker (M3b 3.11): jaktgruppen efter en pejling eller en sänkning söker i en växande ring kring platsen
+SEARCH_BASE_S = 90 * 60     # så länge den söker (från att den sänts) i lugn …
+SEARCH_PER_LEVEL_S = 60 * 60    # … och så mycket längre per steg i beredskapen
+SEARCH_MAX_S = 6 * 3600
+SEARCH_GROW_KN = 4.0        # ringen växer som en ubåt som smyger undan
+# Områdets jagare kan gå in så mycket fortare än ubåten när de hållit den länge utan att fälla
+# (`DestroyerAI.overtake_kn`, `enemy.OVERTAKE_AFTER_S`; 12 kn räcker från dödzonen kring en djup ubåt, 0,4 nm på
+# 280 m, till fällningen inom de 90 s utan kontakt). Av (None): med 12 kn gick 7–8 av 8 spel förlorade för båda
+# botarna (3.11, `kalibrering/README.md`); ett beslut för användaren.
+OVERTAKE_KN: float | None = None
 NOTICE_AT = (1.5, 3.0)      # stabens telegram: ökad, stark (hysteres `NOTICE_HYST`)
 NOTICE_HYST = 0.5
 RHYTHM_N = 2                # pejlade vid så många sambandstider i rad: fienden väntar på oss vid nästa
@@ -167,6 +177,7 @@ class WorldTheatre(Theatre):
     report_windows: tuple[int, ...] = ()        # sambandstiderna med lägesrapport (3.10)
     rhythm: dict[str, Rhythm] = field(default_factory=dict)       # båtens id → det fienden vet om tiderna
     _rhythm_i: int = 0                          # nästa sambandstid som inte prövats
+    _sunk_search: list = field(default_factory=list)    # sänkningar (x, y) som jaktgruppen ska söka kring (3.11)
 
     # ------------------------------------------------------------------ rörelserna
     def populate(self, world: World) -> None:
@@ -200,7 +211,8 @@ class WorldTheatre(Theatre):
         before = (len(world.contacts), len(world.ais), len(world.spawners))
         convoy = make_convoy(world, ConvoyDef(start=(cx, cy), base_course=base, speed=speed,
                                               ships=_ships(ev.kind)), rng, prefix=f"U{n}K")
-        make_escorts(world, convoy, rng, prefix=f"U{n}E")
+        for ai in make_escorts(world, convoy, rng, prefix=f"U{n}E"):
+            ai.overtake_kn = OVERTAKE_KN
         self.tasks.append(Task(n, ev.kind, f"{NAME[ev.kind]} {n}", world.time, list(convoy.vessels),
                                world.contacts[before[0]:], world.ais[before[1]:],
                                world.spawners[before[2]:]))
@@ -224,6 +236,7 @@ class WorldTheatre(Theatre):
                             leash_nm=4.0, box=(ax - h, ay - h, ax + h, ay + h))
         guard.roe = "lethal"
         guard.quiet_patrol = True
+        guard.overtake_kn = OVERTAKE_KN
         world.contacts.append(g)
         world.ais.append(guard)
         task = Task(n, "foto", f"{NAME['foto']} {n}", world.time, targets, targets + [g], [guard], [])
@@ -554,6 +567,9 @@ class WorldTheatre(Theatre):
         self._staff(world)
         self._sinkings(world)
         self._seen(world)
+        for x, y in self._sunk_search:      # efter `_seen`: beredskapen har stigit för sänkningen
+            self._search(world, x, y, AIR_SINK_SIGMA_NM)
+        self._sunk_search = []
         self._readiness_acts(world)
         self._rhythm_acts(world)
         self._cleanup(world)
@@ -584,7 +600,7 @@ class WorldTheatre(Theatre):
                 far = self.area + 30.0
                 for ai in g.ais:
                     ai.box = (far, far, far + 1, far + 1)
-                    ai.datum, ai.state = None, "patrol"
+                    ai.datum, ai.state, ai.search = None, "patrol", None
             if g.leaving and not self._near_any(world, g.vessels, []):
                 self.hunters.remove(g)
                 self._remove(world, g.vessels, g.ais, [])
@@ -707,6 +723,7 @@ class WorldTheatre(Theatre):
                          box=(x0, y0, x0 + side, y0 + side))
         ai.roe = "lethal"
         ai.quiet_patrol = self.readiness.at(world.time) < NOTICE_AT[0]
+        ai.overtake_kn = OVERTAKE_KN
         world.contacts.append(v)
         world.ais.append(ai)
         self.patrols.append(HunterGroup([v], [ai], 10**9))
@@ -732,12 +749,47 @@ class WorldTheatre(Theatre):
             level = self.readiness.at(now)              # före pejlingen: så redo var de
             self.readiness.rise(now, "pejlad")
             self._cue_air(world, fx, fy, sigma + 0.5)
-            gap = HUNT_GAP_S / (1.0 + HUNT_FASTER * level)
-            if now - self.last_hunt_t >= gap and not any(not g.leaving for g in self.hunters):
-                self.last_hunt_t = now
-                k = max(0.4, 1.0 - HUNT_CLOSER * level)
-                self._send_hunters(world, fx, fy, sigma, far=(HUNT_FAR_NM[0] * k, HUNT_FAR_NM[1] * k))
+            self._search(world, fx, fy, sigma, level)
         self._air_follow(world)
+
+    def _sinkings(self, world: World) -> None:
+        """Som krigspatrullens, och jaktgruppen till platsen (3.11; efter beredskapen, i steget)."""
+        before = set(self._sunk_seen)
+        super()._sinkings(world)
+        for v in world.contacts:
+            if v.id in self._sunk_seen and v.id not in before:
+                self._sunk_search.append((v.state.x, v.state.y))
+
+    def _search(self, world: World, fx: float, fy: float, sigma: float, level: float | None = None) -> None:
+        """Fienden söker (3.11) kring sin bild av platsen (pejlfixet eller sänkningen, inte vårt sanna läge): söker en
+        jaktgrupp redan flyttar den sökningen hit och söker längre; annars kommer en ny (spärrtiden och avståndet
+        efter beredskapen `level` före tecknet) och söker i en växande ring, åt var sitt håll, tills beredskapens tid
+        gått (`SEARCH_BASE_S` + `SEARCH_PER_LEVEL_S` per steg, efter tecknet)."""
+        now = world.time
+        if level is None:
+            level = self.readiness.at(now)
+        until = now + int(min(SEARCH_MAX_S, SEARCH_BASE_S + SEARCH_PER_LEVEL_S * self.readiness.at(now)))
+        active = [g for g in self.hunters if not g.leaving]
+        if active:
+            g = active[-1]
+            g.until = max(g.until, until)
+            for ai in g.ais:
+                if ai.search is not None:
+                    ai.search.restart(fx, fy, now, sigma + 1.0)
+                if ai.datum is None and not ai.vessel.sunk:
+                    ai.start_hunt(fx, fy, 50.0, sigma + 1.0, t=now)
+            world.mission["war_search_moved"] = world.mission.get("war_search_moved", 0) + 1
+            return
+        if now - self.last_hunt_t < HUNT_GAP_S / (1.0 + HUNT_FASTER * level):
+            return
+        self.last_hunt_t = now
+        k = max(0.4, 1.0 - HUNT_CLOSER * level)
+        self._send_hunters(world, fx, fy, sigma, far=(HUNT_FAR_NM[0] * k, HUNT_FAR_NM[1] * k))
+        g = self.hunters[-1]
+        g.until = until
+        for i, ai in enumerate(g.ais):
+            ai.search = RingSearch(fx, fy, now, sigma + 1.0, grow_kn=SEARCH_GROW_KN, turn=1 if i % 2 == 0 else -1)
+            ai.overtake_kn = OVERTAKE_KN
 
     def _air_follow(self, world: World) -> None:
         from .enemy import Datum

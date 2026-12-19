@@ -358,11 +358,24 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   en gång ("FIENDENS FLYG SÖKER … VID ERA SAMBANDSTIDER. SÄND LÄGESRAPPORTEN VID ETT TIDIGARE TILLFÄLLE."); en
   sambandstid utan pejling glömmer en. Det är ett återkommande beslut: sända och synas, eller tiga och låta stabens
   bild åldras, och när.
+  **Fienden söker** (M3b 3.11, `campaign.WorldTheatre._search`, `enemy.RingSearch`): efter en pejlad sändning eller en
+  sänkning går en jaktgrupp (två jagare; spärrtiden och avståndet efter beredskapen som förut) till fiendens bild av
+  platsen, pejlfixet med dess fel eller där fartyget sjönk, aldrig vårt sanna läge. Där söker de först kring punkten
+  (15 min, som förut) och sedan utåt i en ring som växer med 4 kn (en ubåt som smyger undan, högst 20 nm), åt var sitt
+  håll i 15 kn med långsam pingtakt: sonar hör någon som söker utan att jaga oss, och ringen går förbi. Får en jagare
+  kontakt och tappar den börjar dess ring om kring den platsen. En ny pejling medan gruppen söker flyttar sökningen
+  dit. De ger upp efter beredskapens tid: 90 min + 60 min per steg i beredskapen (efter tecknet), högst 6 h, sedan går
+  de hem (förut 3 h i en ruta 10 × 10 nm kring fixet). Krigspatrullen och de andra scenarierna har sina jaktgrupper
+  som förut. **Jagaren som inte kommer ikapp:** en jagare i anfall går in i 15 kn (`SPEED_ATTACK`) och följer en ubåt i
+  13–15 kn på 280 m i timmar strax utanför dödzonen (0,4 nm) utan att fälla; det är mest av den tid botarna är jagade.
+  `DestroyerAI.overtake_kn` (efter `OVERTAKE_AFTER_S`, 20 min utan att fälla, 12 kn fortare än ubåten) bryter det men
+  är av (`campaign.OVERTAKE_KN = None`): med den gick 7–8 av 8 spel förlorade (`kalibrering/README.md`, 3.11).
   **Riktmärket** (M3b, `varld.py riktmärke`): luckorna mellan nya kontakter, stabens telegram och förslag som inte är
   rutin; målet är dötiden (ja och verktyg högst 30 % av speltiden i luckor över 30 min, vägd median högst 20–30 min).
   Utgångsläget med ja-boten 74 % (krig 52 %), efter 3.8 73 % (rättad 71 %); efter 3.10 i Actions (16 frön) ja
   73 ⇒ 75 %, 80 ⇒ 80 min, verktyg 68 ⇒ 72 %, 74 ⇒ 127 min, och 60–65 % av speltiden i långa luckor medan fienden har
-  oss; siffrorna i `kalibrering/README.md`.
+  oss; efter 3.11 (16 frön) ja 78 ⇒ 69 %, 124 ⇒ 66 min, verktyg 72 ⇒ 70 %, 127 ⇒ 85 min; siffrorna i
+  `kalibrering/README.md`.
 
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i

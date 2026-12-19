@@ -77,6 +77,7 @@ PING_DOUBLE_DB = 2.0        # nytt datum, på samma nivå och bäring: två ping
 # på 230 dB når hit på ~8 nm (~5,5 nm genom skiktet). Svagare pingar i snabb takt jagar något
 # långt bort: sonar säger det, men inget stridslarm (HuntSigns) och inget förslag om att undvika.
 PING_NEAR_RL = 142.0
+HUNT_FAR_PINGS = 3          # så många svaga pingar i rad från en pingare som jagade oss: jakten är över
 PING_LAYER_DB = 7.0         # operatörens tumregel för vad skiktet tar av en ping
 PING_FAR_REPORT_S = 900     # en avlägsen jakt från samma pingare rapporteras inte oftare
 ICE_REPORT_S = 1800          # knakande is rapporteras inte oftare
@@ -937,7 +938,13 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                     self.say("sonar.ping.fast", d, kind="contact", alarm=True)
                     self._evasive_depth(cause="ping")
             if p["hunting"]:
-                bus.publish(HuntSigns(self.now, "ping"))
+                # svaga pingar i jakten: pingaren är långt bort (> ~8 nm) och har inte oss; efter några i rad är
+                # jakten över (förut höll en eskort som pingade var 16–19 s kvar oss "jagade" i timmar, M3b 3.11)
+                p["far_n"] = 0 if near else p.get("far_n", 0) + 1
+                if p["far_n"] >= HUNT_FAR_PINGS:
+                    p["hunting"] = p["fast"] = False
+                elif near:
+                    bus.publish(HuntSigns(self.now, "ping"))
             if ev.se > 75 and self.now - p["close_t"] > p.get("close_gap", CLOSE_FIRST_S):
                 # glesare för varje gång under samma jakt (2,5 h med samma rad var 5:e min förut)
                 p["close_gap"] = CLOSE_FIRST_S if self.now - p["close_t"] > CLOSE_RESET_S \

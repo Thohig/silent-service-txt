@@ -268,6 +268,32 @@ föreslås vid sambandstiden när spaningen har en lösning). Ja: luckor > 30 mi
 80 ⇒ 124 min, per dygn kontakter / telegram / förslag 22 / 7 / 60 ⇒ 21 / 6 / 51, förlorad 7 ⇒ 4 (frön 1, 8, 10 klarar
 nu dygnet, och den längre speltiden är mest jakt). Verktyg oförändrad: 72 % (65), 127 min, förlorad 8.
 
+**3.11, fienden söker (2026-12-19, i Actions: `matning_ci.py riktmärke 24 ja,verktyg`), 3.10 rättad (`3-10-ratt`) ⇒
+3.11.** Jaktgruppen efter en pejling eller en sänkning söker i en växande ring kring fiendens bild av platsen och ger
+upp efter beredskapens tid; sonar släpper en jakt när pingarna blivit svaga (tre i rad). Fyra mätningar på 8 frön och
+slutmätningen på 16; inom parentes den del av speltiden i långa luckor då fienden hade oss.
+
+| variant | bot | luckor > 30 min | vägd median | förlorade |
+|---|---|---|---|---|
+| ringen, jagaren in 12 kn fortare efter 20 min (8 frön, `3-11-b`) | ja / verktyg | 54 (38) / 56 (48) % | 37 / 38 min | 7 / 8 av 8 |
+| samma, efter 45 min (`3-11-d`) | ja / verktyg | 66 (51) / 70 (64) % | 60 / 74 min | 7 / 4 av 8 |
+| ringen, jagaren som förut (`3-11-c`) | ja / verktyg | 76 (65) / 77 (71) % | 109 / 116 min | 3 / 3 av 8 |
+| **ringen, jagaren som förut, 16 frön (`3-11-slut`)** | ja | 78 (67) ⇒ **69 (54) %** | 124 ⇒ **66 min** | 4 ⇒ 9 |
+| | verktyg | 72 (65) ⇒ **70 (64) %** | 127 ⇒ **85 min** | 8 ⇒ 10 |
+
+Slutmätningen, lucka median / p90 och per dygn kontakter / telegram / förslag: ja 7 / 61 ⇒ 6 / 43 min, 21 / 6 / 51 ⇒
+23 / 10 / 72; verktyg 6 / 40 ⇒ 6 / 42 min, 27 / 8 / 59 ⇒ 26 / 7 / 65 (`3-11-a`, en första variant med jagaren in
+12 kn fortare genast: ja 66 %, 65 min, verktyg 55 %, 36 min, 15 av 16 förlorade). Det som håller båten jagad är sällan
+jaktgruppen: lokalt (frön 3, 4, 9, 12 h, `ja`) var 250–350 av 720 min en patrulljagare i anfall som följde båten i
+15 kn på 0,3–0,5 nm medan ja-boten gick 13–15 kn på 260–280 m, strax utanför dödzonen (0,4 nm) och aldrig ikapp, och
+upp till 300 min (frö 5) en eskort 10–20 nm bort som pingade var 16–19 s och som sonar räknade som att den hade oss
+(det är det som rättats). Att låta jagaren gå in fortare (`DestroyerAI.overtake_kn`) bryter låsningen men dödar
+botarna, som inte gör något åt den; den är av (`campaign.OVERTAKE_KN = None`). Fler förlorade också utan den (4 ⇒ 9
+för ja): båten som inte längre tror sig jagad går upp och sänder, och ringen hittar den; på 8 frön var det 3 mot 3.
+Målet (30 %, 20–30 min) är kvar: ja-boten närmar sig (66 min), och det som står i vägen är fortfarande jakten som
+inte ger något nytt att räkna. De gamla scenarierna: fingeravtrycket skiljer bara i sundet-in (sonars ändring),
+`kontroll.py` som baslinjen.
+
 **Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
 (en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
 väggsekunden; sjökortet, sonarn och djupprofilen som nummer och tillägg). 10 min uppvärmning, sedan 2 h speltid
