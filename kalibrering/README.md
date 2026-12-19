@@ -343,6 +343,35 @@ Målet (30 %, 20–30 min) är kvar: ja-boten närmar sig (66 min), och det som 
 inte ger något nytt att räkna. De gamla scenarierna: fingeravtrycket skiljer bara i sundet-in (sonars ändring),
 `kontroll.py` som baslinjen.
 
+**3.13, krisens kalender (2026-12-19, i Actions: `matning_ci.py riktmärke 24 ja,verktyg 1-16`).** Före: 3.12 rättad
+med rättningen av världens avgångar (`3-13-fore`, commit 8ba1eee: en ny avgång föll bort i 15 % av fallen när
+sidledsspridningen la starten utanför området; `3-12-ratt` ⇒ `3-13-fore` ja 64 ⇒ 62 %, 56 ⇒ 51 min, verktyg 64 ⇒ 63 %,
+52 ⇒ 50 min). Efter: krisens kalender (`area.Crisis`: blockadlinjen med två jagare, fartygen vänder, beredskapen höjs,
+huvudstyrkan, linjen flyttas) och den sovjetiska leden mot Kuba (0,5 fartyg i timmen tills ordern). Raden "krisen" i
+`varld.py`: händelserna, fraktfartygen som vände på order, linjens jagare som sonar gett en beteckning och krisens
+telegram som radion tagit emot.
+
+| variant | bot | luckor > 30 min | vägd median | förlorade |
+|---|---|---|---|---|
+| beredskapen höjs till 1,5 (8 frön, `3-13-a`; före: `3-13-fore` frön 1–8) | ja / verktyg | 71 ⇒ 62 / 63 ⇒ 80 % | 75 ⇒ 49 / 53 ⇒ 135 min | 3 ⇒ 5 / 5 ⇒ 3 av 8 |
+| beredskapen höjs till 1,0 (8 frön, `3-13-b`) | ja / verktyg | 61 / 80 % | 48 / 135 min | 5 / 3 av 8 |
+| till 1,0, 16 frön (`3-13-slut-b`) | ja / verktyg | 64 (48) / 73 (67) % | 52 / 103 min | 11 / 8 |
+| **till 1,5, 16 frön (`3-13-slut`)** | ja | 62 (44) ⇒ **64 (48) %** | 51 ⇒ **53 min** | 8 ⇒ 12 |
+| | verktyg | 63 (50) ⇒ **72 (66) %** | 50 ⇒ **89 min** | 11 ⇒ 8 |
+
+Slutmätningen, lucka median / p90 och per dygn kontakter / telegram / förslag: ja 7 / 37 ⇒ 7 / 45 min, 30 / 13 / 84 ⇒
+29 / 15 / 80; verktyg 6 / 34 ⇒ 6 / 52 min, 33 / 14 / 82 ⇒ 27 / 10 / 57. Krisen över 16 spel per bot: 46 och 53
+händelser, 18 och 26 fraktfartyg vände på Moskvas order, sonar gav linjens jagare en beteckning 12 och 16 gånger, och
+radion tog emot 21 och 14 av krisens telegram (botarna missar sambandstillfällena under jakt). Dötiden flyttade sig inte
+mot målet: krisens telegram är 1–2 per dygn och kommer vid sambandstillfällena med det andra, och det som står i vägen
+är jakten (jagade 48 % och 66 % av speltiden). Golvet i beredskapen avgör inte det (1,0 och 1,5 ger samma inom
+spridningen; på frön 1–8 tecken för tecken samma för verktyg): det är områdets patrulljagare (`PD`) som jagar i
+timmar, lokalt verktyg frö 11 1 379 av 1 440 min jagad, mest av patrullerna, några timmar av linjens jagare. Fler
+överlevande spel för verktyg (5 ⇒ 8) ger fler långa jakter, för ja tvärtom; spridningen mellan fröna är större än
+skillnaden. Golvet 1,5 är kvar, för att höjningen ska märkas (en andra patrull som pingar, stabens "ökad"). De gamla
+scenarierna: fingeravtrycket skiljer bara i karibien (krigspatrullen har ingen kris; Radio Moskva följer dagen bara
+efter midnatt), `kontroll.py` som baslinjen (karibien undantagen).
+
 **Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
 (en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
 väggsekunden; sjökortet, sonarn och djupprofilen som nummer och tillägg). 10 min uppvärmning, sedan 2 h speltid

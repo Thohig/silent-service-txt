@@ -82,6 +82,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         self._attack_wait: set[int] = set()    # fönster där vi väntar på djupet för anfallet
         self._lost_wait: dict[int, str] = {}   # fönster där vi väntar på djupet efter en tappad jagare   # fönstren där radion sagt att det stänger utan rapport
         self.broadcasts = broadcasts_for(order_day(sc.secret_order) if sc else None)
+        self._broadcast_day = order_day(sc.secret_order) if sc else None    # dagen `broadcasts` gäller (3.13)
         self._broadcast_n = 0
         self._listen_until: int | None = None   # radiomannen letar upp Moskva
         self.received = 0                       # mottagningsnummer ombord

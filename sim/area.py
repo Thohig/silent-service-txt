@@ -10,6 +10,11 @@ avgångar längs rutterna, fartygen som ligger på ankarplatserna och fiskebåta
 (`Ground`, 3.9: nattfiskare ut på kvällen och hem på morgonen, dagbåtar tvärtom). Den dras en gång ur områdets frö när
 området skapas, och krigsskådeplatsen (`theatre.WorldTheatre`) lägger ut det när tiden kommer. Ingen
 händelse läggs ut för en viss båt, och ingen dras om under spelet.
+
+**Krisens kalender** (`Crisis`, 3.13) är det som händer på fasta dagar och klockslag i oktober 1962, i spelets
+historia (kriget från den 28): blockadlinjen dras genom området och flyttas, Moskva beordrar fartygen att vända,
+beredskapen höjs, huvudstyrkan går mot Kuba. Den står i områdets definition, inte i fröet; bara händelsernas egen slump
+(fartygens placering) dras, ur en egen ström sist i kalendern. Epoken i M7 bygger vidare på samma kalender.
 """
 from __future__ import annotations
 
@@ -77,6 +82,29 @@ class SubPatrol:
 
 
 @dataclass(frozen=True)
+class Crisis:
+    """En händelse i krisens kalender (3.13): på dagen `day` i oktober 1962, klockan `clock` (sekunder efter midnatt,
+    områdets tid). `kind`:
+    - "linje": blockadlinjen dras (eller flyttas) längs `line` (x0, y0, x1, y1); jagarna på linjen stoppar fartygen
+      mot Kuba (`traffic.MerchantAI`), och staben säger var den går;
+    - "vänd": Moskva beordrar de sovjetiska fraktfartygen mot Kuba att vända; inga nya går in;
+    - "beredskap": fiendens beredskap höjs till minst `level` (`Readiness.floor`) och sjunker inte under den igen;
+    - "styrka": en styrka avgår längs rutten `route` (som en avgång i kalendern, `kind` "spaning")."""
+    name: str
+    day: int
+    clock: int
+    kind: str
+    line: tuple[float, float, float, float] | None = None
+    route: str = ""
+    level: float = 0.0
+
+
+def date_day(date: str) -> int:
+    """Dagen i månaden ur områdets datum ("28 OKTOBER 1962" ⇒ 28)."""
+    return int(date.split()[0])
+
+
+@dataclass(frozen=True)
 class AreaDef:
     """Ett havsområde (sanning, fast): platsen, havet och det som går i det."""
     key: str
@@ -95,6 +123,11 @@ class AreaDef:
     anchorages: tuple[Anchorage, ...] = ()
     grounds: tuple[Ground, ...] = ()
     subs: tuple[SubPatrol, ...] = ()
+    crisis: tuple[Crisis, ...] = ()
+
+    def crisis_t(self, c: Crisis) -> int:
+        """Simtiden för en händelse i krisens kalender (0 = när området börjar)."""
+        return (c.day - date_day(self.date)) * 86400 + c.clock - self.start_clock
 
     def environment(self) -> Environment:
         """Havet vid start: sjögången, vädret, regnet och dimman, platsen och klockan."""
@@ -113,8 +146,9 @@ class Event:
     """En händelse i kalendern: vid `t` (simtid) avgår något längs en rutt eller ankrar på en plats.
     `seed` ger händelsens egen slump (fartygens placering, farten), så att ingenting annat flyttas."""
     t: int
-    kind: str                                   # "anfall", "spaning", "foto", "fiske" eller "ubåt"
-    where: str                                  # rutten, ankarplatsen, fiskeläget eller ubåtens patrull
+    kind: str                                   # "anfall", "spaning", "foto", "fiske", "ubåt" eller "kris"
+    where: str                                  # rutten, ankarplatsen, fiskeläget, ubåtens patrull eller krisens
+                                                # händelse (`Crisis.name`)
     seed: float
     stay_s: int = 0                             # ankarplatsen: så länge fartygen ligger där; fiskeläget: ute;
                                                 # ubåten: i området
@@ -169,6 +203,12 @@ class Calendar:
                 else:
                     rs.random()
                 t += stay + rs.randint(*sp.every_s)
+        if adef.crisis:       # krisens kalender (3.13): fasta tider; egen ström sist, så att inget annat flyttas
+            rc = random.Random(rng.random())
+            for c in adef.crisis:
+                t = adef.crisis_t(c)
+                if t < horizon_s:
+                    events.append(Event(t, "kris", c.name, rc.random()))
         events.sort(key=lambda e: (e.t, e.kind, e.where))
         return Calendar(events)
 
@@ -200,16 +240,24 @@ class Readiness:
     aldrig siffran, bara det den märker och det staben säger."""
     level: float = 0.0
     t: int = 0                          # då `level` gällde
+    floor: float = 0.0                  # krisens kalender (3.13): nivån sjunker aldrig under den här
     log: list[tuple[int, str, float]] = field(default_factory=list)   # (tid, varför, nivån efteråt)
 
     def at(self, t: int) -> float:
         """Nivån vid tiden t (efter `t`), med avklingningen sedan senast."""
-        return self.level * 0.5 ** (max(0, t - self.t) / READINESS_HALF_LIFE_S)
+        return max(self.floor, self.level * 0.5 ** (max(0, t - self.t) / READINESS_HALF_LIFE_S))
 
     def rise(self, t: int, why: str, times: int = 1) -> float:
         self.level = min(READINESS_MAX, self.at(t) + RISE[why] * times)
         self.t = t
         self.log.append((t, why, round(self.level, 3)))
+        return self.level
+
+    def raise_floor(self, t: int, floor: float) -> float:
+        """Krisens kalender (3.13): beredskapen höjs till minst `floor` och sjunker inte under den igen."""
+        self.floor = max(self.floor, floor)
+        self.level, self.t = min(READINESS_MAX, max(self.floor, self.at(t))), t
+        self.log.append((t, "kris", round(self.level, 3)))
         return self.level
 
 
@@ -245,7 +293,11 @@ KARIBIEN = AreaDef(
         Lane("Floridaleden söderut", start=(-4.0, 58.0), end=(64.0, 12.0), per_hour=0.25),
         Lane("Floridaleden norrut", start=(64.0, 16.0), end=(-4.0, 62.0), per_hour=0.25),
         Lane("mot Kuba", start=(64.0, 64.0), end=(24.0, -4.0), per_hour=0.25, soviet=0.5, speed=(9.0, 12.0)),
-    ), initial=7, remove_out_nm=OUT_OF_AREA_NM),
+        # de sovjetiska fraktfartygen mot Kuba (3.13): tills Moskva beordrar dem att vända (krisens kalender) och
+        # stoppar vid blockadlinjen; efter ordern går inga fler
+        Lane("sovjetiska mot Kuba", start=(64.0, 56.0), end=(14.0, -4.0), per_hour=0.5, soviet=1.0,
+             speed=(9.0, 12.0)),
+    ), initial=8, remove_out_nm=OUT_OF_AREA_NM),
     # i lugn sällan (beredskapen kortar väntan, `campaign.AIR_GAP_S`)
     air=AirDef(first_s=(60 * 60, 3 * 3600), gap_s=(2 * 3600, 4 * 3600), entry=(-14.0, 40.0)),
     routes=(
@@ -275,6 +327,17 @@ KARIBIEN = AreaDef(
                   every_s=(2 * 3600, 6 * 3600), stay_s=(12 * 3600, 20 * 3600)),
         SubPatrol("jaktubåten", "ssn", box=(8.0, 28.0, 50.0, 56.0), entry=(30.0, 66.0),
                   every_s=(2 * 3600, 6 * 3600), stay_s=(10 * 3600, 16 * 3600)),
+    ),
+    # krisens kalender (3.13), spelets historia: kriget har börjat på morgonen den 28. Karantänen blir blockad, och
+    # linjen dras tvärs över leden mot Kuba i norra delen; Moskva beordrar fraktfartygen att vända (som den 24 oktober
+    # 1962); fiendens beredskap höjs (DEFCON 2 var satt den 24, nu i krig); huvudstyrkan för landstigningen går mot
+    # Kuba natten till den 29; linjen dras närmare Kuba den 29
+    crisis=(
+        Crisis("blockadlinjen", 28, 8 * 3600, "linje", line=(24.0, 46.0, 60.0, 46.0)),
+        Crisis("fartygen vänder", 28, 12 * 3600, "vänd"),
+        Crisis("beredskapen", 28, 18 * 3600, "beredskap", level=1.5),
+        Crisis("huvudstyrkan", 29, 30 * 60, "styrka", route="norr"),
+        Crisis("linjen flyttas", 29, 12 * 3600, "linje", line=(20.0, 22.0, 60.0, 22.0)),
     ),
 )
 

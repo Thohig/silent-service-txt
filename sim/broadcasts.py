@@ -1,7 +1,8 @@
 """Radio Moskva ombord: vad radiomannen hör på kortvåg, efter datumet i ordern.
 
 Bara stämning, aldrig information om läget: sändningarna följer kalendern i oktober 1962.
-Den 28 oktober följer spelets historia (kriget har börjat) och Moskva sänder inget.
+Den 28 oktober följer spelets historia (kriget har börjat) och Moskva sänder inget; från den 29 sänder Moskva igen
+(världspatrullen går över midnatt, och radiomannen hör dagens sändningar, `broadcasts_for` med dagen nu).
 Ryskan är det rösten läser; svenskan står i loggen.
 """
 from __future__ import annotations
@@ -35,6 +36,14 @@ BROADCASTS = [
     Broadcast(27, "Внимание. Говорит Москва. Слушайте важное правительственное сообщение.",
               "Uppmärksamhet. Här är Moskva. Lyssna på ett viktigt meddelande från regeringen …"),
     Broadcast(28, "", "Bara bärvåg. Moskva sänder ingenting."),
+    Broadcast(29, "Говорит Москва. Заявление Советского правительства: агрессия против Кубы встретит решительный отпор.",
+              "Här är Moskva. Sovjetregeringen förklarar: angreppet på Kuba ska mötas med beslutsamt motstånd."),
+    Broadcast(29, "Говорит Москва. Советские суда возвращаются в родные порты.",
+              "Här är Moskva. De sovjetiska fartygen återvänder till sina hemmahamnar."),
+    Broadcast(30, "Говорит Москва. Трудящиеся всего мира протестуют против войны в Карибском море.",
+              "Här är Moskva. Arbetare i hela världen protesterar mot kriget i Karibiska havet."),
+    Broadcast(30, "Говорит Москва. Передаём музыку.",
+              "Här är Moskva. Vi sänder musik."),
 ]
 
 
@@ -42,6 +51,11 @@ def order_day(order: str) -> int | None:
     """Dagen i oktober ur orderns DATUM-rad ("DATUM: 24 OKTOBER 1962" ⇒ 24)."""
     m = re.search(r"DATUM:\s*(\d+)\s+OKTOBER", order.upper())
     return int(m.group(1)) if m else None
+
+
+def day_now(order: int | None, start_clock: int, now: int) -> int | None:
+    """Dagen i oktober nu: orderns dag och de midnätter som gått sedan start."""
+    return None if order is None else order + (start_clock + now) // 86400
 
 
 def broadcasts_for(day: int | None) -> list[Broadcast]:

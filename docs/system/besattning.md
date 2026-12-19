@@ -11,9 +11,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`ui/strips.py`, `TelegramStrip`, bryts efter loggens bredd, högst `MAX_W`). Ordern är loggens första
   remsa (`SubApp._log_order`, kind "order"). `telegram` fäller ned loggboken (lagret, `ui/logdrawer.py`)
   med bara remsorna; `logg` växlar till hela loggen. Radio Moskva (`sim/broadcasts.py`): `radio moskva` på antenndjup
-  (masten fri, radion hel) ⇒ efter `LISTEN_S` (20 s) säger radiomannen en sändning för orderns datum
-  (`order_day` ur `DATUM:`-raden, `broadcasts_for`); bara stämning, aldrig information. Den 28 okt bara
-  bärvåg. Ljudet `shortwave` (menyns ratt och brus) före rösten.
+  (masten fri, radion hel) ⇒ efter `LISTEN_S` (20 s) säger radiomannen en sändning för dagen nu (orderns datum,
+  `order_day` ur `DATUM:`-raden, och midnätterna sedan start, `day_now`, `broadcasts_for`; 3.13); bara stämning,
+  aldrig information. Den 28 okt bara bärvåg; från den 29 sänder Moskva igen (regeringens förklaring om angreppet på
+  Kuba, fartygen som återvänder hem; världspatrullen går över midnatt). Ljudet `shortwave` (menyns ratt och brus) före rösten.
   `radio` (`RadioStatus`, `_status_data`): ett sambandstillfälle som pågår och inte är avklarat ("pågår,
   från 09:00 till 09:20"), annars nästa som inte börjat, och hur många telegram som kommit (rätt böjt).
 - **Sambandstillfällena och långvågen** (L1–L4, 2026-11-19; `stations/radio/`): staben sänder vid

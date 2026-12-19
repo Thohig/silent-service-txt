@@ -3,6 +3,31 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M3b 3.13: krisens kalender i världspatrullen
+
+- Världspatrullen följer nu krisens dagar i spelets historia (kriget från morgonen den 28), samma i alla frön och aldrig
+  för en båt. 28 okt 08.00: karantänen blir blockad, och **blockadlinjen** dras tvärs över lederna mot Kuba i norra
+  delen; två jagare kommer in från norr och patrullerar var sin halva (pingar, skarpa regler, släpper en jakt 6 nm
+  från linjen), och fraktfartygen mot Kuba stoppar vid dem och vänder. 12.00: Moskva beordrar de sovjetiska
+  fraktfartygen att **vända** (som den 24 oktober 1962): de som är på väg girar hem, och inga fler går in. 18.00:
+  **beredskapen** höjs till minst 1,5 och sjunker inte under det (en andra patrull som pingar, flyget oftare,
+  jaktgrupperna fortare). 29 okt 00.30: **huvudstyrkan** för landstigningen går längs rutten norr (staben ger den som
+  uppgift eller underrättelse som de andra). 12.00: linjen **flyttas** närmare Kuba, och samma jagare går dit. Staben
+  telegraferar varje händelse till alla båtar (linjens ändar räknade från stabens bild av vårt läge, linjen i plottet),
+  och Radio Moskva sänder igen från den 29 (regeringens förklaring, fartygen som återvänder).
+- Var det bor: `area.Crisis` och `AreaDef.crisis` (händelserna "kris" i `Calendar`, en egen ström sist så att inget
+  annat flyttas), `Readiness.floor`/`raise_floor`, `campaign.WorldTheatre._crisis`, `_draw_line`, `pickets`,
+  `CrisisNews`, `CRISIS_TEXT`, `traffic.turn_soviet` och `TrafficGenerator.soviet_turned`, en sovjetisk led mot Kuba
+  (0,5 fartyg i timmen) i `area.KARIBIEN`, `broadcasts.day_now` (radion hör dagens sändningar). Krigspatrullen
+  (`KARIBIEN_KRIG`) har ingen kris. `varld.py` har en rad "krisen". Tester: `tests/test_crisis.py`.
+- Riktmärket i Actions (16 frön, 24 h; före: med rättningen av avgångarna, `3-13-fore` ⇒ `3-13-slut`): ja i luckor
+  > 30 min 62 ⇒ 64 %, vägd 51 ⇒ 53 min, förlorade 8 ⇒ 12; verktyg 63 ⇒ 72 %, 50 ⇒ 89 min, förlorade 11 ⇒ 8. 18 och 26
+  fraktfartyg vände på order, sonar hörde linjens jagare 12 och 16 gånger, radion tog emot 21 och 14 av krisens
+  telegram. Dötiden flyttade sig inte mot målet: krisen ger 1–2 telegram per dygn vid sambandstillfällena, och jakten
+  (48 och 66 % av speltiden, mest av områdets patrulljagare) står i vägen som efter 3.11; golvet 1,0 i stället för 1,5
+  gav samma (`3-13-slut-b`). Fingeravtrycket skiljer bara i karibien, `kontroll.py` som baslinjen. Sparprovet efter
+  6 h tar frö 4 (frö 3 förloras nu före 6 h) och B-36-provet tiden då B-36 hålls nere i det nya havet.
+
 ## 2026-12-19 – M3b: världens nya avgångar faller inte bort
 
 - En konvoj eller styrka som avgick längs en rutt i världspatrullen föll tyst bort när sidledsspridningen
@@ -10,7 +35,8 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   200 avgångar på 16 frön och ett dygn, mest på rutterna norr och nordost. Nu prövas bara det som var på väg när området
   började och redan hunnit mer än 1 nm (`campaign.DEPART_RUN_NM`, `WorldTheatre._depart`); en ny avgång går alltid.
   Hittat när krisens kalender (3.13) skulle skicka huvudstyrkan. Bara karibien: fingeravtrycket oförändrat.
-  Test: `tests/test_campaign.py` (200 avgångar). Riktmärket står vid 3.13.
+  Test: `tests/test_campaign.py` (200 avgångar). Riktmärket i Actions (16 frön, `3-12-ratt` ⇒ `3-13-fore`): ja i
+  luckor > 30 min 64 ⇒ 62 %, vägd 56 ⇒ 51 min; verktyg 64 ⇒ 63 %, 52 ⇒ 50 min.
 
 ## 2026-12-19 – M3b 3.12 rättad: jagaren som håller B-36 har inte oss
 

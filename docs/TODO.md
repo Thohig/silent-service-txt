@@ -45,6 +45,9 @@ Webbversionen provad av kaptenen 2026-11-22: fungerar bra. Byggt 2026-11-24 och 
   Utred om det är botarna som flyr dåligt (ja-boten säger ja till allt) eller jakten som är för hård, och mät om
   riktmärket ska räkna en lång jakt som dötid. Siffrorna i `.matning/3-11-ratt` och `kalibrering/README.md`.
   Efter 3.12 (`.matning/3-12-slut2`): ja 8, verktyg 12 av 16 (andra frön); jaktubåten sköt aldrig.
+  Efter 3.13 (`.matning/3-13-slut`): ja 12, verktyg 8 av 16; jakten är 48 och 66 % av speltiden, mest av områdets
+  patrulljagare (`PD`, flera samtidigt; lokalt verktyg frö 11 jagad 1 379 av 1 440 min), några timmar av
+  blockadlinjens jagare. Det är det som står mellan riktmärket och målet (30 %, 20–30 min).
 
 - B-36 som hålls nere i världspatrullen (M3b 3.12): i två spel av 32 hölls den nere 7 gånger på ett dygn, och staben
   säger det varje gång. Pröva för hand om telegrammen blir tjat (en gång per nedhållning, eller bara den första på

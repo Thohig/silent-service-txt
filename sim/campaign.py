@@ -24,6 +24,10 @@ Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. 
   sambandstid (`RHYTHM_LEAD_S`), och staben varnar en gång. En sambandstid utan pejling glömmer en (`Rhythm`).
 - **Fiskebåtarna** (3.9): kalenderns fiskeresor (händelserna "fiske", `area.Ground`) lägger `fishing.FishingFleet` ut;
   de är inga rörelser för staben och tas bort när de kommit hem långt från båtarna.
+- **Krisens kalender** (3.13): kalenderns kris-händelser (`area.Crisis`) på fasta dagar: blockadlinjen dras och
+  flyttas (jagare på linjen, `pickets`, som stoppar fraktfartygen mot Kuba), fartygen vänder (`traffic.turn_soviet`),
+  beredskapen höjs (`Readiness.floor`), huvudstyrkan går (en avgång som de andra). Staben säger det till alla båtar
+  (`CrisisNews`), räknat från sin bild av båtens läge.
 - **Ubåtarna** (3.12): kalenderns ubåtspatruller (händelserna "ubåt", `area.SubPatrol`) lägger `subpatrol.SubFleet`
   ut: B-36, som staben meddelar alla båtar när den gått in (`FriendlySub`), och en amerikansk jaktubåt som följer
   och dokumenterar och skjuter bara med skäl: i krig när vi sänkt något i området (fria vapen mot ubåtar,
@@ -36,7 +40,7 @@ import random
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from .area import AreaDef, Calendar, Event, Readiness
+from .area import AreaDef, Calendar, Crisis, Event, Readiness
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
 from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
 from .entities import Vessel
@@ -46,6 +50,7 @@ from .radiogram import RadioMessage
 from .reports import Quality
 from .ship import ShipState
 from .subpatrol import HeldNews, SubFleet
+from .traffic import turn_soviet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
 from .weapons import Torpedo
@@ -114,6 +119,23 @@ RHYTHM_SIGMA_NM = 6.0       # … och söker kring den senaste pejlplatsen så v
 RHYTHM_SPAN_S = (10 * 60, 30 * 60)   # en pejling så långt före och efter sambandstiden räknas till den
 RHYTHM_TEXT = ("FRÅN HUVUDSTABEN. FIENDENS FLYG SÖKER I {area} VID ERA SAMBANDSTIDER. "
                "SÄND LÄGESRAPPORTEN VID ETT TIDIGARE TILLFÄLLE.")
+# krisens kalender (3.13): jagarna på blockadlinjen och stabens telegram
+PICKET_PER_NM = 1 / 18.0    # en jagare per så här lång bit av linjen (minst en)
+PICKET_HALF_NM = 2.0        # varje jagare patrullerar en ruta så här långt på var sida om linjen
+PICKET_KN = 12.0
+PICKET_LEASH_NM = 6.0       # och släpper en jakt så här långt från sin ruta
+CRISIS_TEXT = {
+    "linje": ("FRÅN HUVUDSTABEN. USA HAR GJORT KARANTÄNEN TILL BLOCKAD. BLOCKADLINJEN GÅR FRÅN {a} TILL {b}. "
+              "JAGARE BEVAKAR LINJEN OCH STOPPAR ALLA FARTYG MOT KUBA."),
+    "linje2": ("FRÅN HUVUDSTABEN. BLOCKADLINJEN HAR DRAGITS NÄRMARE KUBA. DEN GÅR NU FRÅN {a} TILL {b}. "
+               "JAGARNA HAR GÅTT TILL DEN NYA LINJEN."),
+    "vänd": ("FRÅN HUVUDSTABEN. MOSKVA HAR BEORDRAT ALLA SOVJETISKA HANDELSFARTYG PÅ VÄG MOT KUBA ATT VÄNDA. "
+             "FARTYG SOM VÄNDER HEM I {area} ÄR EGNA."),
+    "beredskap": ("FRÅN HUVUDSTABEN. FIENDENS STRIDSKRAFTER ÄR I HÖGSTA BEREDSKAP. FLER JAGARE OCH FLYG I {area} "
+                  "FRÅN I KVÄLL, OCH JAKTGRUPPERNA KOMMER FORTARE EFTER EN PEJLING."),
+    "styrka": ("FRÅN HUVUDSTABEN. HUVUDSTYRKAN FÖR LANDSTIGNINGEN PÅ KUBA HAR LÄMNAT SINA HAMNAR. "
+               "DEN VÄNTAS GÅ GENOM {area} I NATT."),
+}
 NOTICES = (
     "FRÅN HUVUDSTABEN. UBÅTSJAKTVERKSAMHETEN I {area} HAR MINSKAT.",
     "FRÅN HUVUDSTABEN. ÖKAD UBÅTSJAKTVERKSAMHET I {area}: FLYG OCH JAGARE SÖKER EFTER UBÅTAR.",
@@ -150,6 +172,15 @@ class FriendlySub:
     """B-36 har gått in i området (3.12): staben säger var den patrullerar (rutans mitt, med rutans storlek som
     osäkerhet) och hur länge. Texten skrivs när radion tar emot den; ingen text om den inte är kvar."""
     vessel_id: str
+
+
+@dataclass(frozen=True)
+class CrisisNews:
+    """Stabens telegram om en händelse i krisens kalender (3.13). `line` för blockadlinjen (ändarna räknas från stabens
+    bild av vårt läge när radion tar emot telegrammet); `moved`: linjen har flyttats."""
+    kind: str
+    line: tuple[float, float, float, float] | None = None
+    moved: bool = False
 
 
 @dataclass(frozen=True)
@@ -201,6 +232,9 @@ class WorldTheatre(Theatre):
     subs: SubFleet = field(default_factory=SubFleet)    # ubåtarna efter kalendern (3.12)
     at_war: bool = False                        # scenariots `at_war` (varld.py sätter båda); fred: jaktubåten skjuter
                                                 # bara om den hört oss skjuta
+    pickets: list[HunterGroup] = field(default_factory=list)    # jagarna på blockadlinjen (3.13)
+    line: tuple[float, float, float, float] | None = None       # blockadlinjen nu
+    crisis_log: list[tuple[int, str]] = field(default_factory=list)   # krisens händelser som skett (tid, namn)
 
     # ------------------------------------------------------------------ rörelserna
     def populate(self, world: World) -> None:
@@ -211,6 +245,8 @@ class WorldTheatre(Theatre):
         for ev in self.calendar.due(world.time):
             if ev.kind == "fiske":
                 self.fleet.sail(world, ev, next(g for g in self.adef.grounds if g.name == ev.where))
+            elif ev.kind == "kris":
+                self._crisis(world, ev, next(c for c in self.adef.crisis if c.name == ev.where))
             elif ev.kind == "ubåt":
                 sp = next(p for p in self.adef.subs if p.name == ev.where)
                 self.subs.enter(world, ev, sp)
@@ -268,6 +304,80 @@ class WorldTheatre(Theatre):
         task = Task(n, "foto", f"{NAME['foto']} {n}", world.time, targets, targets + [g], [guard], [])
         task.t_done = ev.t + ev.stay_s          # då lättar de (rörelsen är slut)
         self.tasks.append(task)
+
+    # ------------------------------------------------------------------ krisens kalender
+    def _crisis(self, world: World, ev: Event, c: Crisis) -> None:
+        """En händelse i krisens kalender (3.13): havet ändras, och staben säger det till alla båtar."""
+        self.crisis_log.append((world.time, c.name))
+        world.mission.setdefault("crisis", []).append(c.name)
+        news: CrisisNews | None = None
+        if c.kind == "linje":
+            moved = self.line is not None
+            self._draw_line(world, c.line, ev.seed)
+            news = CrisisNews("linje", c.line, moved)
+        elif c.kind == "vänd":
+            world.mission["crisis_turned"] = world.mission.get("crisis_turned", 0) + turn_soviet(world)
+            news = CrisisNews("vänd")
+        elif c.kind == "beredskap":
+            level = self.readiness.raise_floor(world.time, c.level)
+            state = self.notice     # stabens telegram om beredskapen: det här säger det, ingen `Notice` till
+            while state + 1 < len(NOTICES) and level >= NOTICE_AT[state]:
+                state += 1
+            self.notice = state
+            news = CrisisNews("beredskap")
+        elif c.kind == "styrka":
+            r = next(r for r in self.adef.routes if r.name == c.route)
+            self._depart(world, Event(ev.t, "spaning", r.name, ev.seed), r)
+            news = CrisisNews("styrka")
+        for b in world.boats:
+            if news is not None and not b.sunk:
+                self.assignment(b).queue.append(news)
+
+    def _draw_line(self, world: World, line: tuple[float, float, float, float], seed: float) -> None:
+        """Blockadlinjen dras (eller flyttas): en jagare per `1/PICKET_PER_NM` nm, var och en i sin ruta längs linjen.
+        De som redan bevakar en linje går till sin bit av den nya; de som saknas kommer in från norr."""
+        self.line = line
+        rng = random.Random(seed)
+        x0, y0, x1, y1 = line
+        length = distance(x0, y0, x1, y1)
+        n = max(1, round(length * PICKET_PER_NM))
+        h = PICKET_HALF_NM
+        for i in range(n):
+            ax, ay = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n
+            bx, by = x0 + (x1 - x0) * (i + 1) / n, y0 + (y1 - y0) * (i + 1) / n
+            box = (min(ax, bx) - h, min(ay, by) - h, max(ax, bx) + h, max(ay, by) + h)
+            if i < len(self.pickets):
+                for ai in self.pickets[i].ais:
+                    ai.box = box
+                    if ai.datum is None:
+                        ai.state = "patrol"
+                continue
+            cx, cy = (ax + bx) / 2, (ay + by) / 2
+            sx = cx + rng.uniform(-3.0, 3.0)
+            v = Vessel(f"BL{len(self.pickets) + 1}", "destroyer",
+                       ShipState(x=sx, y=self.area + 3.0, course=bearing_to(sx, self.area + 3.0, cx, cy),
+                                 speed=PICKET_KN, turn_rate=2.0, accel=0.3, max_speed=32),
+                       side="enemy", has_radar=True)
+            ai = DestroyerAI(v, random.Random(rng.random()), area=self.area, patrol_speed=PICKET_KN,
+                             leash_nm=PICKET_LEASH_NM, box=box)
+            ai.roe = "lethal"
+            ai.overtake_kn = OVERTAKE_KN
+            world.contacts.append(v)
+            world.ais.append(ai)
+            self.pickets.append(HunterGroup([v], [ai], 10**9))
+
+    def _crisis_message(self, world: World, boat, a: Assignment, item: CrisisNews) -> RadioMessage:
+        area = self.area_name.upper()
+        if item.kind != "linje":
+            return RadioMessage(CRISIS_TEXT[item.kind].format(area=area))
+        ox, oy, words = self._origin(world, boat, a)
+        x0, y0, x1, y1 = item.line
+
+        def at(x: float, y: float) -> str:
+            return f"CIRKA {round(distance(ox, oy, x, y))} SJÖMIL {_compass(bearing_to(ox, oy, x, y))}"
+        text = CRISIS_TEXT["linje2" if item.moved else "linje"].format(a=at(x0, y0), b=f"{at(x1, y1)} {words}")
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+        return RadioMessage(text, {}, ("blockadlinjen", mx, my, distance(x0, y0, x1, y1) / 2, world.time))
 
     def _inside(self, x: float, y: float, margin: float) -> bool:
         return -margin <= x <= self.area + margin and -margin <= y <= self.area + margin
@@ -533,6 +643,8 @@ class WorldTheatre(Theatre):
             return RadioMessage(item.text)
         if isinstance(item, FriendlySub):
             return self._friendly_message(world, boat, a, item)
+        if isinstance(item, CrisisNews):
+            return self._crisis_message(world, boat, a, item)
         if isinstance(item, HeldNews):
             ox, oy, words = self._origin(world, boat, a)
             at = f"CIRKA {round(distance(ox, oy, item.x, item.y))} SJÖMIL {_compass(bearing_to(ox, oy, item.x, item.y))} {words}"
@@ -595,7 +707,7 @@ class WorldTheatre(Theatre):
             if m is None:
                 continue
             out.append(m)
-            if isinstance(item, (Notice, StaffWarning, Intel, FriendlySub, HeldNews)) or item == PATROL:
+            if isinstance(item, (Notice, StaffWarning, Intel, FriendlySub, HeldNews, CrisisNews)) or item == PATROL:
                 pass
             elif item == "recall":
                 a.recalled = True

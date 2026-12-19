@@ -125,12 +125,30 @@ class MerchantAI:
                 s.order_course(bearing_to(s.x, s.y, tx, ty))
 
 
+def turn_soviet(world: World) -> int:
+    """Moskva beordrar de sovjetiska fraktfartygen mot Kuba att vända (krisens kalender, 3.13): de som är på väg
+    vänder hem (de som ligger stilla för en jagare gör det ändå), och generatorn skickar inga nya. Antalet som vände."""
+    n = 0
+    for s in world.spawners:
+        if isinstance(s, TrafficGenerator):
+            s.soviet_turned = True
+    for ai in world.ais:
+        if isinstance(ai, MerchantAI) and ai.soviet and ai.state == "transit" and not ai.vessel.sunk:
+            ai.state = "homeward"
+            ai.target = ai.home
+            ai.via = []
+            ai.vessel.state.order_course(bearing_to(ai.vessel.state.x, ai.vessel.state.y, *ai.home))
+            n += 1
+    return n
+
+
 class TrafficGenerator:
     def __init__(self, tdef: TrafficDef, rng: random.Random):
         self.tdef = tdef
         self.rng = rng
         self.count = 0
         self.next_t = [self._gap(lane) for lane in tdef.lanes]
+        self.soviet_turned = False   # Moskva har beordrat fartygen att vända (krisens kalender, 3.13): inga nya
 
     def _gap(self, lane: Lane) -> int:
         return int(self.rng.expovariate(lane.per_hour) * 3600) if lane.per_hour > 0 else 10**9
@@ -157,6 +175,8 @@ class TrafficGenerator:
 
     def step(self, world: World) -> None:
         for i, lane in enumerate(self.tdef.lanes):
+            if self.soviet_turned and lane.soviet >= 1.0:
+                continue                # en sovjetisk led efter Moskvas order (3.13): inga fler går mot Kuba
             if world.time >= self.next_t[i]:
                 self._spawn(world, lane, 0.0)
                 self.next_t[i] = world.time + max(60, self._gap(lane))
@@ -191,7 +211,7 @@ class TrafficGenerator:
                    ShipState(x=x, y=y, course=bearing_to(x, y, tx, ty), speed=speed,
                              turn_rate=0.5, accel=0.03, max_speed=16),
                    side="neutral")
-        soviet = rng.random() < lane.soviet
+        soviet = rng.random() < lane.soviet and not self.soviet_turned
         world.contacts.append(v)
         world.ais.append(MerchantAI(v, random.Random(rng.random()), (tx, ty),
                                     (x0 + nx * off, y0 + ny * off), soviet, speed,

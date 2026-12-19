@@ -21,8 +21,9 @@ def test_the_grounds_add_fishing_trips_and_move_nothing_else_in_the_calendar():
     bare = dataclasses.replace(KARIBIEN, grounds=(), subs=())
     for seed in range(6):
         cal = KARIBIEN.calendar(random.Random(seed), 2 * DAY)
-        other = [e for e in cal.events if e.kind not in ("fiske", "ubåt")]     # ubåtarna (3.12) drar efter fiskelägena
-        assert other == bare.calendar(random.Random(seed), 2 * DAY).events
+        # ubåtarna (3.12) och krisen (3.13) drar efter fiskelägena
+        other = [e for e in cal.events if e.kind not in ("fiske", "ubåt", "kris")]
+        assert other == [e for e in bare.calendar(random.Random(seed), 2 * DAY).events if e.kind != "kris"]
         trips = [e for e in cal.events if e.kind == "fiske"]
         for g in KARIBIEN.grounds:
             mine = [e for e in trips if e.where == g.name]

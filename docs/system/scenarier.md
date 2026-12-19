@@ -334,7 +334,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   mittgrundets hamn ligger 6 nm söder om kanten, nära Gamla Bahamakanalen), och båtarna körde i cirklar kring hamnen. Det som var ute vid start ligger där resan hunnit. **Handeln**
   (`area.KARIBIEN.traffic`): lederna öster–väster (0,6 fartyg i timmen var), Gamla Bahamakanalen längs Kuba (0,3
   var), Floridaleden mot Windwardpassagen (0,25 var) och fraktfartygen mot Kuba från nordost (0,25, hälften
-  sovjetiska: de stoppar när en jagare kommer inom 3 nm och vänder hem), 7 på väg vid start. Fartyg 5 nm utanför
+  sovjetiska: de stoppar när en jagare kommer inom 3 nm och vänder hem) och de sovjetiska fraktfartygen mot Kuba från
+  nordost (0,5, alla sovjetiska, tills Moskva beordrar dem att vända, 3.13), 8 på väg vid start. Fartyg 5 nm utanför
   området och 15 nm från alla båtar tas bort (`TrafficDef.remove_out_nm`; scenarierna har kvar sina). Sonar har
   nästan alltid något att klassa och plottet något att räkna på, och konvojerna, styrkorna och ankarplatsens
   vaktjagare gömmer sig bland dem; en sänkt fiskebåt eller ett handelsfartyg är ett neutralt fartyg.
@@ -391,6 +392,21 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   periskopdjup, på batteriet aldrig, jaktubåten i 5 kn ~0,6 nm och i 12 kn ~2 nm). Sänks B-36 är det ett neutralt
   fartyg. Båten börjar där den började utan dem (jaktubåten räknas inte bland fienderna som starten håller 12 nm från,
   `varld._clear_start`).
+  **Krisens kalender** (M3b 3.13, `area.Crisis`, händelserna "kris" i kalendern, `WorldTheatre._crisis`): det som
+  händer på fasta dagar och klockslag i spelets historia (kriget från morgonen den 28), i alla frön lika, aldrig för en
+  båt. 28 okt 08.00 **blockadlinjen**: karantänen blir blockad, och linjen dras tvärs över lederna mot Kuba i norra delen
+  (y 46 nm, x 24–60); två jagare kommer in från norr och patrullerar var sin halva (`pickets`, rutor 2 nm på var sida
+  om linjen, 12 kn, pingar, skarpa regler, släpper en jakt 6 nm från rutan); fraktfartygen mot Kuba stoppar vid dem
+  och vänder. 12.00 **fartygen vänder**: Moskva beordrar de sovjetiska fraktfartygen mot Kuba att vända
+  (`traffic.turn_soviet`): de som är på väg girar hem, och den sovjetiska leden skickar inga fler (som den 24 oktober
+  1962). 18.00 **beredskapen** höjs till minst 1,5 och sjunker inte under det (`Readiness.floor`): två patruller som
+  pingar, flyget oftare, jaktgrupperna fortare (stabens "ökad" sägs av krisens telegram). 29 okt 00.30
+  **huvudstyrkan** för landstigningen avgår längs rutten norr (en styrka som de andra, som staben ger eller berättar om).
+  12.00 **linjen flyttas** närmare Kuba (y 22 nm): samma jagare går till den nya linjen. Staben telegraferar varje
+  händelse till alla båtar (`CrisisNews`, `CRISIS_TEXT`; linjens ändar räknade från stabens bild av vårt läge, och
+  linjen i plottet). Radio Moskva sänder igen från den 29 (`sim/broadcasts.py`). Krigspatrullen (`KARIBIEN_KRIG`) har
+  ingen kris. En ny avgång längs en rutt går alltid (förut föll 15 % bort när sidledsspridningen la starten strax
+  utanför området, `DEPART_RUN_NM`).
   **Riktmärket** (M3b, `varld.py riktmärke`): luckorna mellan nya kontakter, stabens telegram och förslag som inte är
   rutin; målet är dötiden (ja och verktyg högst 30 % av speltiden i luckor över 30 min, vägd median högst 20–30 min).
   Utgångsläget med ja-boten 74 % (krig 52 %), efter 3.8 73 % (rättad 71 %); efter 3.10 i Actions (16 frön) ja
@@ -398,7 +414,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   oss; efter 3.11 (16 frön) ja 78 ⇒ 69 %, 124 ⇒ 66 min, verktyg 72 ⇒ 70 %, 127 ⇒ 85 min, rättad (sonar släpper inte
   en jakt som varit säkert nära efter tre svaga pingar) ja 67 %, 54 min, verktyg 69 %, 73 min; efter 3.12 (andra
   ubåtar) ja 61 %, 50 min, verktyg 64 %, 52 min, rättad (jagaren som håller B-36 har inte oss) ja 64 %, 56 min,
-  verktyg som förut; siffrorna i `kalibrering/README.md`.
+  verktyg som förut; avgångarna rättade ja 62 %, 51 min, verktyg 63 %, 50 min; efter 3.13 (krisens kalender) ja
+  64 %, 53 min, verktyg 72 %, 89 min (jakten är kvar som det som står i vägen); siffrorna i `kalibrering/README.md`.
 
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i

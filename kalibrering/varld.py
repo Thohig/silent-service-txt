@@ -250,6 +250,27 @@ def subs_summary(g: Game) -> dict:
             "broke": m.get("us_sub_broke_off", 0), "fired": m.get("us_fired", 0), "held": m.get("b36_held", 0)}
 
 
+def crisis_summary(g: Game) -> dict:
+    """Krisens kalender (3.13): händelserna som skett, fraktfartygen som vände på Moskvas order, jagarna på
+    blockadlinjen som sonar gett en beteckning (ur sanningen: fartygens id), och krisens telegram som radion tagit emot."""
+    from sim.stations.radio.station import RadioStation
+    from sim.stations.sonar_room import SonarRoom
+    m = g.world.mission
+    tracks = g.station(SonarRoom).sensor._tracks
+    keys = ("BLOCKADLINJEN", "ATT VÄNDA", "HÖGSTA BEREDSKAP", "HUVUDSTYRKAN")
+    return {"events": len(m.get("crisis", [])), "turned": m.get("crisis_turned", 0),
+            "line": sum(1 for vid, t in tracks.items() if t.designation and vid.startswith("BL")),
+            "told": sum(1 for t in g.station(RadioStation).delivered if any(k in t for k in keys))}
+
+
+def _fmt_crisis(rows: list[dict]) -> str:
+    s = Counter()
+    for r in rows:
+        s.update(r.get("crisis", {}))
+    return (f"krisen: händelser {s['events']}, vände på order {s['turned']}, linjens jagare hörda {s['line']}, "
+            f"krisens telegram mottagna {s['told']}")
+
+
 def _fmt_subs(rows: list[dict]) -> str:
     s = Counter()
     for r in rows:
@@ -287,7 +308,7 @@ def run(args):
         "curve": curve, "patrols": patrols, "max": max(curve, default=0.0),
         "first_suggest": cap.first_suggest, "first_contact": cap.first_contact,
         "moves": len(th.tasks), "notices": th.notice, "attention": cap.attention.summary(g.now - cap.start),
-        "subs": subs_summary(g),
+        "subs": subs_summary(g), "crisis": crisis_summary(g),
     }
 
 
@@ -305,7 +326,7 @@ def run_attention(args):
         cap.step(g)
     return {"seed": seed, "bot": bot, "out": (g.world.outcome or {}).get("outcome") or "pågår",
             "hours": round((g.now - cap.start) / 3600, 1), "attention": cap.attention.summary(g.now - cap.start),
-            "subs": subs_summary(g)}
+            "subs": subs_summary(g), "crisis": crisis_summary(g)}
 
 
 def report_attention(rows: list[dict], key: str, hours: float) -> None:
@@ -315,6 +336,7 @@ def report_attention(rows: list[dict], key: str, hours: float) -> None:
               + ", ".join(f"{k} {v}" for k, v in Counter(r["out"] for r in mine).items()))
         print("  riktmärket:", _fmt_attention(attention_stats([r["attention"] for r in mine])))
         print("  " + _fmt_subs(mine))
+        print("  " + _fmt_crisis(mine))
         for r in mine:
             print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  "
                   + _fmt_attention(attention_stats([r["attention"]])))
@@ -353,6 +375,7 @@ def report(rows: list[dict], hours: int) -> None:
                   r["first_contact"] is not None for r in mine) else None))
         print("  riktmärket:", _fmt_attention(attention_stats([r["attention"] for r in mine])))
         print("  " + _fmt_subs(mine))
+        print("  " + _fmt_crisis(mine))
         for r in mine:
             print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  uppg {r['given']} {r['tasks']}  "
                   f"sänkta {r['sunk']} rapp {r.get('reports', 0)} pejl {r['df']} jakt {r['hunts']}  ber högst {r['max']:.1f}, "

@@ -45,7 +45,8 @@ def test_the_submarines_move_nothing_else_in_the_calendar():
     bare = dataclasses.replace(KARIBIEN, subs=())
     for seed in range(4):
         cal = KARIBIEN.calendar(random.Random(seed), 48 * 3600)
-        assert [e for e in cal.events if e.kind != "ubåt"] == bare.calendar(random.Random(seed), 48 * 3600).events
+        assert [e for e in cal.events if e.kind not in ("ubåt", "kris")] == \
+               [e for e in bare.calendar(random.Random(seed), 48 * 3600).events if e.kind != "kris"]
 
 
 def test_the_submarines_follow_the_calendar_not_the_boat():
@@ -282,4 +283,4 @@ def test_b36_is_held_down_now_and_then():
 @pytest.mark.slow
 def test_a_world_saved_while_b36_is_held_down_goes_on_the_same():
     from tests.test_state import same_forward
-    same_forward("karibien", 7, 11000, 600, when=lambda g: bool(g.scenario.theatre.subs.holds))
+    same_forward("karibien", 7, 13000, 600, when=lambda g: bool(g.scenario.theatre.subs.holds))
