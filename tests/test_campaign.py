@@ -59,6 +59,23 @@ def test_the_boat_does_not_start_next_to_the_enemy():
                    for v in sc.world.enemy_ships if v.kind != "submarine"), f"frö {seed}"   # jaktubåten (3.12)
 
 
+def test_every_departure_in_the_calendar_sails_however_wide_its_start():
+    """En ny avgång går alltid, också när sidledsspridningen lägger starten utanför `OUT_NM` (förut föll den bort);
+    bara det som var på väg när området började och redan gått ut är borta."""
+    from sim.area import KARIBIEN, Event
+    g = _game(1)
+    th, w = g.scenario.theatre, g.world
+    for seed in range(200):
+        r = KARIBIEN.routes[seed % len(KARIBIEN.routes)]
+        n = len(th.tasks)
+        th._depart(w, Event(w.time, r.kind, r.name, random.Random(seed).random()), r)
+        assert len(th.tasks) == n + 1, f"avgång {seed} på {r.name}"
+    r = KARIBIEN.routes[0]
+    n = len(th.tasks)
+    th._depart(w, Event(w.time - 12 * 3600, r.kind, r.name, 0.5), r)      # för länge sedan: förbi och ute
+    assert len(th.tasks) == n
+
+
 def test_what_moves_follows_the_calendar_not_the_boat():
     """Samma frö med båten i ett annat hörn: samma konvojer, samma tider och samma startlägen."""
     a, b = _game(2), _game(2)

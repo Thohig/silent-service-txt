@@ -54,6 +54,9 @@ if TYPE_CHECKING:
     from .world import World
 
 OUT_NM = 5.0                # det som gått så här långt ut ur området är borta
+DEPART_RUN_NM = 1.0         # en avgång som hunnit längre än så (på väg när området började) prövas mot `OUT_NM`;
+                            # en ny går alltid (förut föll en ny avgång bort när sidledsspridningen la starten
+                            # strax utanför `OUT_NM`: 29 av 200 på 16 frön och ett dygn)
 # vad staben ger (3.8): det båten hinner fram till från stabens bild av vårt läge, efter nästa sambandstillfälle
 REACH_S = 4 * 3600          # framme inom så här lång tid efter tillfället …
 REACH_KN = 8.0              # … i så här många knop (under kavitationen på 60 m) …
@@ -228,8 +231,8 @@ class WorldTheatre(Theatre):
         run = speed * max(0, world.time - ev.t) / 3600.0      # så långt den hunnit
         cx = route.start[0] + side * uy + run * ux
         cy = route.start[1] - side * ux + run * uy
-        if not self._inside(cx, cy, OUT_NM):
-            return                                           # redan förbi och ute
+        if run > DEPART_RUN_NM and not self._inside(cx, cy, OUT_NM):
+            return                                           # redan förbi och ute (en ny avgång går alltid)
         n = len(self.tasks) + 1
         before = (len(world.contacts), len(world.ais), len(world.spawners))
         convoy = make_convoy(world, ConvoyDef(start=(cx, cy), base_course=base, speed=speed,

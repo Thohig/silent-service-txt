@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M3b: världens nya avgångar faller inte bort
+
+- En konvoj eller styrka som avgick längs en rutt i världspatrullen föll tyst bort när sidledsspridningen
+  (`Route.side_nm`) la startpunkten strax utanför området plus `OUT_NM` (rutterna börjar 4 nm utanför kanten): 29 av
+  200 avgångar på 16 frön och ett dygn, mest på rutterna norr och nordost. Nu prövas bara det som var på väg när området
+  började och redan hunnit mer än 1 nm (`campaign.DEPART_RUN_NM`, `WorldTheatre._depart`); en ny avgång går alltid.
+  Hittat när krisens kalender (3.13) skulle skicka huvudstyrkan. Bara karibien: fingeravtrycket oförändrat.
+  Test: `tests/test_campaign.py` (200 avgångar). Riktmärket står vid 3.13.
+
 ## 2026-12-19 – M3b 3.12 rättad: jagaren som håller B-36 har inte oss
 
 - Gick en båt nära B-36 medan en jagare höll den nere (till exempel för att identifiera eller följa den) räknades
