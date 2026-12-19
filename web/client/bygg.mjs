@@ -1,4 +1,5 @@
-// Bygg klienten: src/main.ts → app.js, plus sidan, stilen och typsnitten (web/fonts, samma som
+// Bygg klienten: src/main.ts → app.js, src/worker.ts → worker.js (ensamspelet; Pythons paket py/k114-sim.zip
+// gör web/sim_paket.py), plus sidan, stilen och typsnitten (web/fonts, samma som
 // Textual-versionen). `node bygg.mjs [mål] [--watch]`; standardmålet är dist/. Pages lägger den under
 // flerspel/ (.github/workflows/pages.yml).
 import { build, context } from "esbuild";
@@ -30,9 +31,10 @@ const options = {
   // serverns värd (GitHub-variabeln K114_SERVER i pages.yml); tom: bara ?server= och localhost
   define: { __K114_SERVER__: JSON.stringify(process.env.K114_SERVER ?? "") },
 };
+// ensamspelets worker (M6.4): ett klassiskt skript (importScripts för Pyodide), inte en modul
+const worker = { ...options, entryPoints: [join(here, "src", "worker.ts")], format: "iife", outfile: join(out, "worker.js") };
 if (watch) {
-  const ctx = await context(options);
-  await ctx.watch();
+  for (const o of [options, worker]) await (await context(o)).watch();
 } else {
-  await build(options);
+  await Promise.all([build(options), build(worker)]);
 }

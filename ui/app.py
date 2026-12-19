@@ -55,6 +55,18 @@ SPEECH_LEVEL_WORDS = {f"tal {lv}": lv for lv in LEVELS}      # tal allt, tal vik
 FRAME_S = 0.05
 THREADS = sys.platform != "emscripten"   # webbläsaren (Pyodide) har inga trådar
 OVER_PLACEHOLDER = "Uppdraget är slut – Enter: tillbaka till huvudmenyn"
+# fjärrskrivarens fot medan ordern skrivs ut, och raderna när kaptenen tar befälet (_start; webbklienten får dem
+# ur web/exportera.py)
+FOOTER_READY = "Tryck Enter för att ta befälet."
+FOOTER_WAIT = "Vakthavande gör klart vakten …"
+COMMAND_TAKEN = "Du har befälet. Ubåten går kurs {course}, fart {speed} knop, djup {depth} meter."
+HELP_LINE = "Skriv hjälp för en lista över order. Besättningens förslag godkänns med ja, avslås med nej."
+RUSSIAN_LINE = "Besättningen talar ryska, loggen är på svenska. tal svenska byter språk."
+VIEWS_LINE = ("Översikten visar allt vi vet. Tab växlar till centralen, sjökort, sonar (vattenfallet), ubåten "
+              "(djupprofil och systemtavla) och utsikten (periskopet, i ytläge bryggan); Esc tillbaka till översikten.")
+ROOM_LINE = "Flera båtar i samma hav: tiden går när alla kaptener har tagit befälet, och i den lägsta takt någon av er valt."
+LOGBOOK_LINE = "PageUp fäller ned loggboken i vilken vy som helst och bläddrar bakåt, PageDown framåt, Esc fäller upp den."
+ANNOUNCE_LINE = "Vakthavande i högtalaren: {text}"
 
 
 class GameScreen(Screen):
@@ -265,8 +277,7 @@ class SubApp(App):
 
     def _show_footer(self) -> None:
         self.gs().query_one(Teletype).set_footer(
-            "Tryck Enter för att ta befälet." if self._game_ready
-            else "Vakthavande gör klart vakten …")
+            FOOTER_READY if self._game_ready else FOOTER_WAIT)
 
     def on_teletype_finished(self, _: Teletype.Finished) -> None:
         if self.menu_sound is not None:
@@ -372,24 +383,18 @@ class SubApp(App):
         log = self.main_log()
         self._log_order(log)
         st = self.game.status()
-        log.add_system(self.game.clock_str(),
-                       f"Du har befälet. Ubåten går kurs {fmt_course(st.course)}, "
-                       f"fart {kn_dir(st.speed, st.astern)} knop, djup {st.depth:.0f} meter.")
-        log.add_system(self.game.clock_str(), "Skriv hjälp för en lista över order. Besättningens förslag godkänns med ja, avslås med nej.")
+        log.add_system(self.game.clock_str(), COMMAND_TAKEN.format(
+            course=fmt_course(st.course), speed=kn_dir(st.speed, st.astern), depth=f"{st.depth:.0f}"))
+        log.add_system(self.game.clock_str(), HELP_LINE)
         if self.sound is not None and self.sound.enabled and self.sound.speaks_russian:
-            log.add_system(self.game.clock_str(), "Besättningen talar ryska, loggen är på svenska. "
-                           "tal svenska byter språk.")
-        log.add_system(self.game.clock_str(), "Översikten visar allt vi vet. Tab växlar till centralen, sjökort, "
-                       "sonar (vattenfallet), ubåten (djupprofil och systemtavla) och utsikten (periskopet, i ytläge "
-                       "bryggan); Esc tillbaka till översikten.")
+            log.add_system(self.game.clock_str(), RUSSIAN_LINE)
+        log.add_system(self.game.clock_str(), VIEWS_LINE)
         if self.remote is not None:
-            log.add_system(self.game.clock_str(), "Flera båtar i samma hav: tiden går när alla kaptener har "
-                           "tagit befälet, och i den lägsta takt någon av er valt.")
-        log.add_system(self.game.clock_str(), "PageUp fäller ned loggboken i vilken vy som helst och bläddrar "
-                       "bakåt, PageDown framåt, Esc fäller upp den.")
+            log.add_system(self.game.clock_str(), ROOM_LINE)
+        log.add_system(self.game.clock_str(), LOGBOOK_LINE)
         key = self.scenario_key or ""
         ru, sv = crew_announcement(key, _title(key))
-        log.add_system(self.game.clock_str(), f"Vakthavande i högtalaren: {sv}")
+        log.add_system(self.game.clock_str(), ANNOUNCE_LINE.format(text=sv))
         if self.sound is not None:
             self.sound.announce(ru, sv)
         if self._sound_note:

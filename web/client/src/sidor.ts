@@ -1,0 +1,210 @@
+// Menyns sidor (6.6): Inställningar (ui/settings.py) och Order och ordlista (ui/manual.py), med texterna ur
+// exportera.py. De står i menyns mitt; sidhuvudet, fjärrskrivarremsan, musiken och radion går vidare (ui/menu.py:
+// "Inställningar eller ordlistan ovanpå").
+import { el } from "./dom";
+import { type Installning, tolkaFro } from "./installning";
+import ORD from "./ord.json";
+import type { Niva } from "./tal";
+
+const H = ORD.handbok;
+const I = ORD.installningar;
+
+/** En sida i menyn. tangent: "stang" tillbaka till listan, true tagen, false inte. */
+export interface Sida {
+  readonly el: HTMLElement;
+  readonly tangentRad: string;
+  tangent(e: KeyboardEvent): "stang" | boolean;
+  fokus(): void;
+}
+
+function rutnat(rader: [string, string][]): HTMLElement {
+  const t = el("div", "rutnat");
+  for (const [a, b] of rader) t.append(el("b", "", a), el("span", "", b));
+  return t;
+}
+
+/** Order och ordlista: orderna per roll, vyerna och ljudet, tangenterna och de ryska orden. */
+export class Handbok implements Sida {
+  readonly el = el("div", "sida handbok");
+  readonly tangentRad = H.tangenter_rad;
+
+  constructor() {
+    this.el.tabIndex = -1;
+    const ord = el("div", "ordlista");
+    for (const [latin, kyr, betyder] of H.ord as [string, string, string][]) {
+      ord.append(el("b", "", latin), el("span", "dim", kyr), el("span", "", betyder));
+    }
+    const [vyer, vyord] = H.vyer as [string, string[]];
+    const [ljud, ljudord] = H.ljud as [string, string[]];
+    this.el.append(
+      el("h2", "", H.rubrik),
+      el("h3", "", H.order_rubrik), el("p", "dim", H.order_inledning),
+      rutnat((H.order as [string, string[]][]).map(([h, o]) => [h, o.join(" · ")])),
+      el("h3", "", H.vyer_rubrik),
+      rutnat([[vyer, vyord.join(" · ")], [ljud, ljudord.join(" · ")], ...(H.tangenter as [string, string][])]),
+      el("h3", "", H.ord_rubrik), el("p", "dim", H.ord_inledning), ord,
+    );
+  }
+
+  tangent(e: KeyboardEvent): "stang" | boolean {
+    const steg = { ArrowDown: 40, ArrowUp: -40, PageDown: 400, PageUp: -400 }[e.key];
+    if (steg !== undefined) {
+      this.el.scrollBy?.({ top: steg });
+      return true;
+    }
+    if (e.key === "Home") this.el.scrollTop = 0;
+    else if (e.key === "End") this.el.scrollTop = this.el.scrollHeight;
+    else if (e.key === "Escape" || e.key === "Enter") return "stang";
+    else return false;
+    return true;
+  }
+
+  fokus(): void {
+    this.el.focus();
+  }
+}
+
+export interface InstallningOpts {
+  varde: Installning;
+  /** Ett ändrat värde (Klient sparar det och gör det gällande). */
+  andra: (i: Installning) => void;
+  /** Fröet i det senaste uppdraget, om något spelats. */
+  senastFro: number | null;
+  /** Webbläsaren har en rysk röst. */
+  ryskRost: boolean;
+}
+
+type Rad = "ljud" | "tal" | "niva" | "fro" | "tillbaka";
+const RADER: Rad[] = ["ljud", "tal", "niva", "fro", "tillbaka"];
+
+/** Inställningarna: raderna till vänster, hjälpen till höger; Enter ändrar, fröet skrivs i en ruta. */
+export class Installningar implements Sida {
+  readonly el = el("div", "sida installningar");
+  readonly tangentRad = I.tangenter_rad;
+  private lista = el("div", "lista");
+  private hjalp = el("div", "beskrivning");
+  readonly fro = el("input", "fro");
+  private vald = 0;
+  private v: Installning;
+
+  constructor(private o: InstallningOpts) {
+    this.v = { ...o.varde };
+    this.el.tabIndex = -1;
+    this.fro.placeholder = I.fro_plats;
+    this.fro.inputMode = "numeric";
+    this.fro.autocomplete = "off";
+    this.fro.hidden = true;
+    this.fro.setAttribute("aria-label", I.namn.fro);
+    this.fro.addEventListener("keydown", (e) => this.froTangent(e));
+    this.lista.setAttribute("role", "listbox");
+    this.el.append(el("div", "vanster", el("h2", "", I.rubrik), this.lista, this.fro), this.hjalp);
+    this.rita();
+  }
+
+  get varde(): Installning {
+    return { ...this.v };
+  }
+
+  private vardeText(r: Rad): string {
+    const v = this.v;
+    switch (r) {
+      case "ljud": return v.ljud ? I.pa : I.av;
+      case "tal": return v.sprak === "ru" ? I.ryska : I.svenska;
+      case "niva": return v.niva;
+      case "fro": return v.fro === null ? I.slumpat : String(v.fro);
+      default: return "";
+    }
+  }
+
+  private rita(): void {
+    this.lista.replaceChildren(...RADER.map((r, i) => {
+      const n = r === "tillbaka"
+        ? el("div", "val fet", el("span", "etikett", I.tillbaka))
+        : el("div", "val", el("b", "namn", (I.namn as Record<string, string>)[r]!), el("span", "", this.vardeText(r)));
+      if (i === this.vald) n.classList.add("markerad");
+      n.setAttribute("role", "option");
+      n.dataset["id"] = r;
+      n.addEventListener("click", () => { this.vald = i; this.rita(); });
+      n.addEventListener("dblclick", () => { this.vald = i; this.valj(); });
+      return n;
+    }));
+    const r = RADER[this.vald]!;
+    const delar: Node[] = [];
+    const text = (I.hjalp as Record<string, string>)[r]!.replace("{level}", cap((I.uppl_text as Record<string, string>)[this.v.niva] ?? ""));
+    delar.push(el("p", r === "tillbaka" ? "dim" : "", text));
+    if (r === "tal" && !this.o.ryskRost) delar.push(el("p", "dim", "Ingen rysk röst i webbläsaren: besättningen talar svenska."));
+    if (r === "fro" && this.o.senastFro !== null) delar.push(el("p", "dim", I.senaste_fro.replace("{seed}", String(this.o.senastFro))));
+    this.hjalp.replaceChildren(...delar);
+  }
+
+  /** Enter på raden: växla, eller öppna fröets ruta. Returnerar "stang" för Tillbaka. */
+  valj(): "stang" | true {
+    const r = RADER[this.vald]!;
+    if (r === "tillbaka") return "stang";
+    if (r === "fro") {
+      this.fro.hidden = false;
+      this.fro.value = this.v.fro === null ? "" : String(this.v.fro);
+      this.fro.focus();
+      return true;
+    }
+    if (r === "ljud") this.v.ljud = !this.v.ljud;
+    else if (r === "tal") this.v.sprak = this.v.sprak === "ru" ? "sv" : "ru";
+    else if (r === "niva") {
+      const ordning = I.uppl_ordning as Niva[];
+      this.v.niva = ordning[(ordning.indexOf(this.v.niva) + 1) % ordning.length]!;
+    }
+    this.o.andra(this.varde);
+    this.rita();
+    return true;
+  }
+
+  private froTangent(e: KeyboardEvent): void {
+    e.stopPropagation();
+    if (e.key === "Escape") {
+      this.stangFro();
+    } else if (e.key === "Enter") {
+      const f = tolkaFro(this.fro.value);
+      if (f === undefined) {
+        this.fro.value = "";
+        this.fro.placeholder = I.fro_fel;
+        return;
+      }
+      this.v.fro = f;
+      this.o.andra(this.varde);
+      this.stangFro();
+      this.rita();
+    } else return;
+    e.preventDefault();
+  }
+
+  private stangFro(): void {
+    this.fro.hidden = true;
+    this.fro.placeholder = I.fro_plats;
+    this.el.focus();
+  }
+
+  tangent(e: KeyboardEvent): "stang" | boolean {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      this.vald = Math.max(0, Math.min(RADER.length - 1, this.vald + (e.key === "ArrowDown" ? 1 : -1)));
+      this.rita();
+      return true;
+    }
+    if (e.key === "Enter") return this.valj();
+    if (e.key === "Escape") return "stang";
+    return false;
+  }
+
+  /** Markera raden ("ljud", "fro" …). */
+  markera(r: Rad): void {
+    this.vald = RADER.indexOf(r);
+    this.rita();
+  }
+
+  fokus(): void {
+    this.el.focus();
+  }
+}
+
+function cap(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

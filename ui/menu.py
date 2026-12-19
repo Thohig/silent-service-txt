@@ -131,8 +131,12 @@ def brief(sd: ScenarioDef, group: MissionGroup | None) -> Text:
     return t
 
 
+SETTINGS_BRIEF = "Ljud, talets språk och slumpfrö."
+MANUAL_BRIEF = "Alla order ordnade efter vem som utför dem, vyerna, tangenterna och besättningens ryska ord."
+
+
 def settings_brief(app) -> Text:
-    t = Text("Ljud, talets språk och slumpfrö.\n\n", style="dim")
+    t = Text(SETTINGS_BRIEF + "\n\n", style="dim")
     t.append(f"Ljud      {'på' if getattr(app, 'sound_wanted', False) else 'av'}\n")
     t.append(f"Tal       {'svenska' if getattr(app, 'language', None) == 'sv' else 'ryska'}\n")
     seed = getattr(app, "fixed_seed", None)
@@ -253,8 +257,7 @@ class MenuScreen(Screen):
         elif key == SETTINGS_ID:
             brief_w.update(settings_brief(self.app))
         elif key == MANUAL_ID:
-            brief_w.update(Text("Alla order ordnade efter vem som utför dem, vyerna, tangenterna "
-                                "och besättningens ryska ord.", style="dim"))
+            brief_w.update(Text(MANUAL_BRIEF, style="dim"))
         elif key == MULTIPLAYER_ID:
             brief_w.update(multiplayer_brief())
         elif key == QUIT_ID:

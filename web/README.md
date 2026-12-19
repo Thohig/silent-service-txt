@@ -108,3 +108,15 @@ adressen går före, och på localhost ansluter sidan till `ws://localhost:8802/
 (`uv run python -m server --alla-origin`). Huvudmenyns Flerspel öppnar `flerspel/` i samma flik
 (`pyodide_driver.open_url`). `web/bygg.py` tar med sidan lokalt när `web/client/node_modules` finns.
 Sidan sparar platsen i rummet (koden och nyckeln, per server) i `localStorage`, och inget annat.
+
+### Ensamspelet i klienten (`flerspel/`, M6.4)
+Ett uppdrag går utan servern, i en Web Worker (`web/client/src/worker.ts`, byggd till `worker.js`): Pyodide (samma
+version som `index.html`) och numpy från jsDelivr, och `py/k114-sim.zip` bredvid sidan, med `sim/` och `worker.py`
+(`sim_paket.py`; `bygg.py` lägger den i `flerspel/py/`). Inget Textual, ingen `rich` och inget `ui/`
+(`tests/test_webbworker.py`). `worker.py` (`Ensam`) kör ett rum med en båt (`sim.net.Room.scenario`) med samma plats och
+samma sändningar som servern, och rummets klocka (`sim.net.Clock`, som servern kör i asyncio) på `setTimeout`.
+Klienten (`ensam.ts`, `LokalAnslutning`) tar emot samma meddelanden som över websocketen, så skärmen är densamma.
+Menyns uppdrag startar där (6.5): ordern skrivs ut medan vakten går, och klockan börjar när kaptenen tar befälet.
+`?scenario=kuba` (och `?seed=N`) i klientens adress startar ett uppdrag direkt. Lokalt, efter `node bygg.mjs`:
+
+    uv run python web/sim_paket.py web/client/dist

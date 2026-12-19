@@ -26,6 +26,8 @@ export class Fjarrskrivare {
   klar = false;
   /** När texten är utskriven (fjärrskrivarens ljud tystnar). */
   vidKlar: (() => void) | null = null;
+  /** Foten när texten är utskriven (ui/app.py _show_footer): vakten görs klar, eller befälet kan tas. */
+  private fotText: string = ORD.befal.fot_klar;
 
   constructor(nyckel: string, readonly order: string, seed: number, private tid: Tidtagare = VANLIG) {
     this.el.append(el("div", "papper", orderhuvud(nyckel, order, seed), el("div", "text", this.utskrift, this.markor),
@@ -61,7 +63,13 @@ export class Fjarrskrivare {
     this.utskrift.textContent = this.order;
     this.markor.remove();
     this.fot.before(signatur(this.order));
-    this.fot.textContent = "Enter eller Esc: till översikten.";
+    this.fot.textContent = this.fotText;
+  }
+
+  /** Foten under ordern: "Vakthavande gör klart vakten …" medan workern kör vakten, sedan "Tryck Enter …". */
+  satFot(text: string): void {
+    this.fotText = text;
+    if (this.klar) this.fot.textContent = text;
   }
 
   /** Tidtagaren av (när lagret tas bort). */

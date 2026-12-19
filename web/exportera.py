@@ -119,6 +119,51 @@ def sound() -> dict:
     }
 
 
+def manual() -> dict:
+    """Order och ordlista (ui/manual.py): orderna per roll ur stationernas `COMMANDS`, vyernas och ljudets ord,
+    tangenterna (ljudet med ctrl+l, som Textual-versionen i webben visar) och besättningens ryska ord."""
+    from sim.russian import WORDS
+    from ui import manual as m, menu
+    return {
+        "rubrik": m.TITLE, "tangenter_rad": m.KEYS_LINE, "i_menyn": menu.MANUAL_BRIEF,
+        "order_rubrik": m.ORDERS, "order_inledning": m.ORDERS_INTRO,
+        "order": [[h, helps] for h, helps in m.order_sections()],
+        "vyer_rubrik": m.VIEWS_SOUND, "vyer": [m.VIEWS, m.VIEW_WORDS], "ljud": [m.SOUND, m.SOUND_WORDS],
+        "tangenter": [list(k) for k in m.keys("ctrl+l")],
+        "ord_rubrik": m.WORDS_HEADING, "ord_inledning": m.WORDS_INTRO,
+        "ord": [[w.latin, w.cyrillic, w.meaning] for w in WORDS.values()],
+    }
+
+
+def settings() -> dict:
+    """Inställningarna (ui/settings.py): raderna, värdena, hjälptexterna (platshållarna `{key}` … fyller klienten i)
+    och uppläsningens ordning i menyn."""
+    from ui import audio, menu, settings as st
+    return {
+        "rubrik": st.TITLE, "i_menyn": menu.SETTINGS_BRIEF, "namn": st.NAMES, "tillbaka": st.BACK_LABEL, "tangenter_rad": st.KEYS_LINE,
+        "pa": st.ON, "av": st.OFF, "ryska": st.RUSSIAN, "svenska": st.SWEDISH, "slumpat": st.RANDOM,
+        "hjalp": {st.SOUND: st.SOUND_HELP.format(key="ctrl+l"), st.SPEECH: st.SPEECH_HELP, st.LEVEL: st.LEVEL_HELP,
+                  st.SEED: st.SEED_HELP, st.BACK: st.BACK_HELP},
+        "senaste_fro": st.SEED_LAST, "fro_plats": st.SEED_PLACEHOLDER, "fro_fel": st.SEED_BAD,
+        "uppl_ordning": list(st.LEVEL_CYCLE), "uppl_text": audio.LEVEL_TEXT,
+    }
+
+
+def command_taken() -> dict:
+    """Fjärrskrivarens fot och raderna när kaptenen tar befälet (ui/app.py _show_footer, _start), med vakthavandes
+    utrop i högtalaren per scenario och rum (ui/telegram.py crew_announcement): [ryska, svenska]. Platshållarna är
+    Pythons (`{course}` …): klienten fyller i dem."""
+    from sim.scenario import ROOMS, SCENARIOS
+    from ui import app, telegram
+    titles = {**{k: d.title for k, d in SCENARIOS.items()}, **{k: d.title for k, d in ROOMS.items()}}
+    return {
+        "fot_klar": app.FOOTER_READY, "fot_vanta": app.FOOTER_WAIT, "inledning": app.COMMAND_TAKEN,
+        "hjalp": app.HELP_LINE, "ryska": app.RUSSIAN_LINE, "vyer": app.VIEWS_LINE, "rum": app.ROOM_LINE,
+        "loggbok": app.LOGBOOK_LINE, "utrop": app.ANNOUNCE_LINE, "slut": app.OVER_PLACEHOLDER,
+        "utrop_text": {k: list(telegram.crew_announcement(k, t)) for k, t in sorted(titles.items())},
+    }
+
+
 def data() -> dict:
     from sim import fmt, overview, profile, systems
     from sim.ownship import TEST_DEPTH
@@ -145,6 +190,9 @@ def data() -> dict:
     titles = {**{k: d.title for k, d in SCENARIOS.items()}, **{k: d.title for k, d in ROOMS.items()}}
     return {
         "meny": menu(),
+        "befal": command_taken(),
+        "handbok": manual(),
+        "installningar": settings(),
         "ljud": sound(),
         "vyer": vyer,
         "ljudord": sorted(app.SOUND_WORDS),

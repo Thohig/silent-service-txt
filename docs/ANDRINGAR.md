@@ -20,6 +20,46 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   frön 13 och 14 skiljer (13 förlorad, 14 inte: spridningen). Verktyg oförändrat (64 %, 52 min, förlorade 12). Fingeravtrycket
   oförändrat, `kontroll.py` som baslinjen. Tester: `tests/test_subpatrol.py` (ett per fel).
 
+## 2026-12-19 – M6.6: inställningarna och handboken i webbklientens meny
+
+- Menyn har raderna Inställningar och Order och ordlista, som i Textual-versionen. De öppnas i menyns mitt
+  (`web/client/src/sidor.ts`); sidhuvudet, fjärrskrivarremsan, musiken och radion går vidare, och Esc går tillbaka.
+- Inställningarna: ljud, talets språk, uppläsningen och slumpfröt, med Textual-versionens hjälptexter. De sparas i
+  `localStorage` (`installning.ts`, `k114.installningar`) och gäller från början; fröet används av nästa uppdrag
+  (`?seed=` i adressen går före), och hjälpen säger det senaste uppdragets frö.
+- Order och ordlista: orderna per roll ur stationernas `COMMANDS`, vyernas och ljudets ord, tangenterna (ljudet med
+  ctrl+l) och besättningens ryska ord.
+- Texterna är konstanter i `ui/settings.py`, `ui/manual.py` och `ui/menu.py` och exporteras till `ord.json`
+  (`handbok`, `installningar`); ingen synlig ändring i Textual utom att ljudets hjälp visar ctrl+l i webben (`ui/keys.py`).
+- Efter slutet går Enter på en tom orderrad tillbaka till menyn, som i Textual ("Uppdraget är slut – Enter: tillbaka
+  till huvudmenyn", `ui/app.py` `OVER_PLACEHOLDER`), och inget obesvarat förslag står kvar.
+- Tester: `web/client/test/sidor.test.ts`, `web/client/e2e/ensam.spec.ts` (ett uppdrag ur menyn i workern till
+  slutrapporten, och sidorna).
+
+## 2026-12-19 – M6.5: menyns uppdrag i workern
+
+- Menyns uppdrag öppnas inte längre i Textual-versionen (`../?scenario=…`): telegrafklockan ringer och uppdraget går
+  ensamt i workern (`Klient.ensam`, 6.4). Ordern skrivs ut på fjärrskrivaren medan vakthavande gör vakten före
+  kaptenen; foten säger "Vakthavande gör klart vakten …" och sedan "Tryck Enter för att ta befälet." som i Textual.
+  Klockan börjar när kaptenen tar befälet (Enter, Esc eller den första ordern).
+- När kaptenen tar befälet skriver loggen "Du har befälet …", hjälpen och vakthavandes utrop i högtalaren, som läses
+  upp (`ui/app.py` `_start`; också i flerspelet, med raden om flera båtar). Texterna är konstanter i `ui/app.py` och
+  exporteras till `ord.json` (`befal`, med utropet per scenario ur `ui/telegram.py`); ingen synlig ändring i Textual.
+- Ensam visas ingen rumskod och inga platser. "Till menyn" och sidan själv (`beforeunload`) frågar under ett uppdrag.
+- Tester: `web/client/test/skarm.test.ts` (foten, befälet, menyn till workern och tillbaka).
+
+## 2026-12-19 – M6.4: ensamspelet i en worker i webbklienten
+
+- Ett uppdrag kan köras i webbklienten utan servern: `?scenario=ovning-kort` i `flerspel/` laddar Pyodide, numpy och
+  `sim/` i en Web Worker (`web/client/src/worker.ts`, `ensam.ts`; `web/worker.py`, `web/sim_paket.py` ⇒
+  `py/k114-sim.zip`, ~0,6 MB), utan Textual, `rich` och `ui/`. Workern kör ett rum med en båt (`sim.net.Room.scenario`)
+  och skickar samma meddelanden som servern, så skärmen, vyerna och ljudet är desamma; vakten före kaptenen
+  (`Game.warm_up_steps`) går i bitar medan ordern skrivs ut, och klockan börjar när kaptenen tar befälet.
+- Rummets klocka är `sim.net.Clock`, utlyft ur `server/app.py` och `net._clock`: servern och TCP-servern kör den i
+  asyncio, workern på `setTimeout`. `Room.step` är tillsynen och havet för ett rum ensamt. Ingen ändring i spelet.
+- Tester: `tests/test_webbworker.py` (hälsningen, vakten, befälet, ett uppdrag till slutet, inga ui-moduler, paketet
+  bara `sim/`), `web/client/test/ensam.test.ts`.
+
 ## 2026-12-19 – M3b 3.12: andra ubåtar i området
 
 - I världspatrullen är B-36 och en amerikansk jaktubåt i området större delen av tiden, efter kalendern (händelserna

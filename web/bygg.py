@@ -54,7 +54,9 @@ def build(out: Path) -> Path:
     (out / ".nojekyll").touch()
     sys.path.insert(0, str(WEB))
     import ljud
+    import sim_paket
     ljud.build(out / "flerspel" / "ljud")
+    sim_paket.build(out / "flerspel")          # ensamspelets worker (M6.4): flerspel/py/k114-sim.zip
     client = WEB / "client"
     if (client / "node_modules").exists() and shutil.which("node"):
         subprocess.run(["node", "bygg.mjs", str((out / "flerspel").resolve())], cwd=client, check=True,
