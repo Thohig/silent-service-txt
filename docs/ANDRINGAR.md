@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M6.4: ensamspelet i en worker i webbklienten
+
+- Ett uppdrag kan köras i webbklienten utan servern: `?scenario=ovning-kort` i `flerspel/` laddar Pyodide, numpy och
+  `sim/` i en Web Worker (`web/client/src/worker.ts`, `ensam.ts`; `web/worker.py`, `web/sim_paket.py` ⇒
+  `py/k114-sim.zip`, ~0,6 MB), utan Textual, `rich` och `ui/`. Workern kör ett rum med en båt (`sim.net.Room.scenario`)
+  och skickar samma meddelanden som servern, så skärmen, vyerna och ljudet är desamma; vakten före kaptenen
+  (`Game.warm_up_steps`) går i bitar medan ordern skrivs ut, och klockan börjar när kaptenen tar befälet.
+- Rummets klocka är `sim.net.Clock`, utlyft ur `server/app.py` och `net._clock`: servern och TCP-servern kör den i
+  asyncio, workern på `setTimeout`. `Room.step` är tillsynen och havet för ett rum ensamt. Ingen ändring i spelet.
+- Tester: `tests/test_webbworker.py` (hälsningen, vakten, befälet, ett uppdrag till slutet, inga ui-moduler, paketet
+  bara `sim/`), `web/client/test/ensam.test.ts`.
+
 ## 2026-12-19 – M3b 3.12: andra ubåtar i området
 
 - I världspatrullen är B-36 och en amerikansk jaktubåt i området större delen av tiden, efter kalendern (händelserna

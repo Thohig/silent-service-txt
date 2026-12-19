@@ -23,7 +23,7 @@ from websockets.asyncio.server import ServerConnection, serve as ws_serve
 from websockets.extensions.permessage_deflate import ServerPerMessageDeflateFactory
 from websockets.exceptions import ConnectionClosed
 
-from sim.net import FRAME_S, VIEW_GAP_S, Seat
+from sim.net import Clock, Seat
 
 from .lobby import Lobby, LobbyError
 
@@ -140,18 +140,16 @@ class Server:
             e.room.advance(dt)
 
     async def clock(self) -> None:
-        last = time.monotonic()
-        while True:
-            await asyncio.sleep(FRAME_S)
-            now = time.monotonic()
-            self.step(now - last, now)
-            last = now
-            for seat, ws in list(self.conns.items()):
-                if out := seat.push(VIEW_GAP_S):
-                    try:
-                        await self._send(ws, out)
-                    except (ConnectionClosed, asyncio.TimeoutError):
-                        asyncio.ensure_future(ws.close())
+        """Klockan (`sim.net.Clock`, delad med workern i webbläsaren) för alla rum, och sändningarna."""
+        async def send(seat: Seat, out: str) -> None:
+            ws = self.conns.get(seat)
+            if ws is None:
+                return
+            try:
+                await self._send(ws, out)
+            except (ConnectionClosed, asyncio.TimeoutError):
+                asyncio.ensure_future(ws.close())
+        await Clock(self.step, self.conns.keys).run(send)
 
 
 # Komprimeringen med hela fönstret (15 bitar, 32 kB). websockets standard är 12 bitar och memLevel 5, för att spara

@@ -129,7 +129,7 @@ export class Spelskarm {
     this.spel = spel;
     const h = spel.hello!;
     if (forst) {
-      this.logg.system(klocka(h.start_clock), `${h.name}, rum ${h.code}. Ge koden till den andra kaptenen.`);
+      if (h.code) this.logg.system(klocka(h.start_clock), `${h.name}, rum ${h.code}. Ge koden till den andra kaptenen.`);
       if (utskrift) {
         this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed);
         this.fjarr.vidKlar = () => this.fjarrljud?.("klar");
@@ -196,6 +196,7 @@ export class Spelskarm {
 
   private visaPlatser(spel: Spel): void {
     const l = spel.lage!;
+    if (l.seats.length < 2) return;            // ensam (workern): ingen annan båt att visa
     const nyckel = JSON.stringify([l.seats, l.room_scale]);
     if (this.platser.dataset["n"] === nyckel) return;
     this.platser.dataset["n"] = nyckel;

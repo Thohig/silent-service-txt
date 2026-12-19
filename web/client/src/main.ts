@@ -1,12 +1,14 @@
-// K-114 i webbläsaren, flerspel (M1). Startpunkten: menyn, sedan spelet över servern.
+// K-114 i webbläsaren (M1, M6). Startpunkten: menyn, sedan spelet över servern (flerspel) eller i en worker (ensam).
 import { inbyggdServer, serverAdress } from "./adress";
-import { Anslutning, type Forvaring, NYCKEL, sparadPlats } from "./anslutning";
+import { Anslutning, type Forvaring, type Lyssnare, NYCKEL, sparadPlats } from "./anslutning";
 import { el } from "./dom";
+import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
 import { Menyljud } from "./ljud/menyljud";
 import { type MenyVal, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
+import type { Spel } from "./spel";
 import { Tal } from "./tal";
 import { type Kropp, lasFarger, sattFarger } from "./tema";
 
@@ -18,15 +20,21 @@ export interface Miljo {
   tal: Tal;
   socket?: (url: string) => WebSocket;
   kropp: Kropp;
-  uppdrag?: (nyckel: string) => void;   // ett uppdrag i menyn: Textual-versionen i webbläsaren tills 6.5
+  uppdrag?: (nyckel: string) => void;   // ett uppdrag i menyn utan worker: Textual-versionen i webbläsaren
   ljud?: Ljud | null;                   // Web Audio (M6.2–6.3); utan: bara talet
+  worker?: () => WorkerLik;             // ensamspelets worker (M6.4, worker.js); utan: uppdragen öppnas i `uppdrag`
+  bas?: string;                         // sidans adress: workern hämtar py/k114-sim.zip relativt den
+  seed?: () => number | null;           // uppdragets frö ur adressen (?seed=N); null: slumpat
 }
 
-/** Så länge telegrafklockan får ringa innan ett uppdrag öppnas i Textual-versionen (s). */
+/** Transporten under ett spel: servern (Anslutning) eller workern (LokalAnslutning). */
+type Transport = Pick<Anslutning, "order" | "stang" | "lamna" | "spel">;
+
+/** Så länge telegrafklockan får ringa innan ett uppdrag öppnas (s). */
 export const AVFARD_S = 1.5;
 
 export class Klient {
-  private anslutning: Anslutning | null = null;
+  private anslutning: Transport | null = null;
   skarm: Spelskarm | null = null;
   menyn: Startmeny | null = null;
   menyljud: Menyljud | null = null;
@@ -90,38 +98,40 @@ export class Klient {
     else oppna();
   }
 
-  private anslut(v: MenyVal): void {
-    this.menyn?.stopp();
-    this.menyn = null;
-    this.menyljud?.avfarden();
-    this.anslutning?.stang();
-    const status = el("p", "", "Ansluter …");
+  /** "Ansluter …"/"Laddar …" med en knapp tillbaka till menyn; texten att ändra. */
+  private vanta(text: string): HTMLElement {
+    const status = el("p", "", text);
     const avbryt = el("button", "liten", "Tillbaka till menyn");
-    avbryt.addEventListener("click", () => { this.anslutning?.stang(); this.start(); });
+    avbryt.addEventListener("click", () => { this.anslutning?.stang(); this.anslutning = null; this.start(); });
     this.root.replaceChildren(el("div", "laddar", status, avbryt));
     this.skarm = null;
-    const a = new Anslutning(this.m.adress!, v.oppning, {
-      hello: (spel) => {
-        if (!this.skarm) {
-          this.skarm = new Spelskarm(a, this.m.tal, this.m.kropp, this.m.forvaring);
-          this.skarm.ljudet = (pa) => this.ljudet(pa);
-          this.stangSpeletsLjud();
-          if (this.m.ljud) this.ljudbord = this.skarm.ljudbord = new Ljudbord(this.m.ljud.mixer(), this.m.tal);
-          this.skarm.fjarrljud = (l) => {
-            if (l === "stangd") {
-              this.menyljud?.stang();
-              this.menyljud = null;
-            } else this.menyljud?.skriver(l === "skriver");
-          };
-          const lamna = el("button", "lamna", "Lämna rummet");
-          lamna.addEventListener("click", () => { a.lamna(); this.m.tal.tyst(); this.start(); });
-          this.skarm.huvudrad.el.append(lamna);
-          this.root.replaceChildren(this.skarm.el);
-          this.skarm.orderrad.input.focus();
-        }
-        // ordern på fjärrskrivaren i ett nytt rum, inte när en sparad båt tas tillbaka
-        this.skarm.hello(spel, !(v.oppning.op === "join" && v.oppning.token));
-      },
+    return status;
+  }
+
+  /** Spelskärmen för en transport, första gången hälsningen kommer. */
+  private visaSkarm(a: Transport, lamnaText: string, lamna: () => void): Spelskarm {
+    const skarm = new Spelskarm(a, this.m.tal, this.m.kropp, this.m.forvaring);
+    this.skarm = skarm;
+    skarm.ljudet = (pa) => this.ljudet(pa);
+    this.stangSpeletsLjud();
+    if (this.m.ljud) this.ljudbord = skarm.ljudbord = new Ljudbord(this.m.ljud.mixer(), this.m.tal);
+    skarm.fjarrljud = (l) => {
+      if (l === "stangd") {
+        this.menyljud?.stang();
+        this.menyljud = null;
+      } else this.menyljud?.skriver(l === "skriver");
+    };
+    const knapp = el("button", "lamna", lamnaText);
+    knapp.addEventListener("click", lamna);
+    skarm.huvudrad.el.append(knapp);
+    this.root.replaceChildren(skarm.el);
+    skarm.orderrad.input.focus();
+    return skarm;
+  }
+
+  private lyssnare(status: HTMLElement, forst: (spel: Spel) => void): Lyssnare {
+    return {
+      hello: forst,
       sandning: (spel, h) => this.skarm?.sandning(spel, h),
       nere: (skal, igen) => {
         if (!this.skarm) {
@@ -131,7 +141,39 @@ export class Klient {
         }
         this.skarm.logg.system("", igen === null ? `Förbindelsen är borta: ${skal}.` : `Förbindelsen bröts (${skal}). Försöker igen om ${igen} s …`);
       },
-    }, this.m.forvaring, this.m.socket);
+    };
+  }
+
+  private anslut(v: MenyVal): void {
+    this.menyn?.stopp();
+    this.menyn = null;
+    this.menyljud?.avfarden();
+    this.anslutning?.stang();
+    const status = this.vanta("Ansluter …");
+    const a = new Anslutning(this.m.adress!, v.oppning, this.lyssnare(status, (spel) => {
+      this.skarm ??= this.visaSkarm(a, "Lämna rummet", () => { a.lamna(); this.m.tal.tyst(); this.start(); });
+      // ordern på fjärrskrivaren i ett nytt rum, inte när en sparad båt tas tillbaka
+      this.skarm.hello(spel, !(v.oppning.op === "join" && v.oppning.token));
+    }), this.m.forvaring, this.m.socket);
+    this.anslutning = a;
+    a.oppna();
+  }
+
+  /** Ett uppdrag ur menyn, ensam i workern (M6.4): Pyodide laddas, ordern skrivs ut medan vakten går. */
+  ensam(nyckel: string): void {
+    this.menyn?.stopp();
+    this.menyn = null;
+    this.anslutning?.stang();
+    const status = this.vanta("Laddar …");
+    const lyss = this.lyssnare(status, (spel) => {
+      this.skarm ??= this.visaSkarm(a, "Till menyn", () => { a.stang(); this.anslutning = null; this.m.tal.tyst(); this.start(); });
+      this.skarm.hello(spel, true);
+    });
+    const a: LokalAnslutning = new LokalAnslutning(nyckel, this.m.seed?.() ?? null, {
+      ...lyss,
+      laddar: (t) => { status.textContent = `Laddar: ${t}`; },
+      varm: () => {},
+    }, this.m.bas ?? "", this.m.worker!);
     this.anslutning = a;
     a.oppna();
   }
@@ -145,6 +187,15 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
     ljud: Ljud.skapa(window, new URL("ljud/", window.location.href).href),
     kropp: document.body,
     uppdrag: (nyckel) => window.location.assign(new URL(`../?scenario=${encodeURIComponent(nyckel)}`, window.location.href)),
+    worker: () => new Worker(new URL("worker.js", window.location.href)) as unknown as WorkerLik,
+    bas: window.location.href,
+    seed: () => {
+      const s = new URLSearchParams(window.location.search).get("seed");
+      return s && /^\d+$/.test(s) ? Number(s) : null;
+    },
   });
-  klient.start();
+  // ?scenario=kuba: uppdraget direkt, ensam i workern (som --scenario i Textual-versionen)
+  const scenario = new URLSearchParams(window.location.search).get("scenario");
+  if (scenario) klient.ensam(scenario);
+  else klient.start();
 }

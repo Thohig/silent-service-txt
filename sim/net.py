@@ -21,7 +21,7 @@ import secrets
 import socket
 import threading
 import time
-from typing import Any
+from typing import Any, Callable, Iterable
 
 from . import wire
 from .remote import PROTOCOL, ChartItems, GameHost, ProfileItems, PushGame, SonarItems
@@ -128,11 +128,24 @@ class Seat:
 class Room:
     """Havet, en plats per båt och klockan."""
 
-    def __init__(self, key: str, seed: int, code: str = "") -> None:
+    def __init__(self, key: str, seed: int, code: str = "", games: list | None = None) -> None:
+        """games: båtarnas spel, redan skapade (`scenario`); utan: rummet `key` ur `ROOMS` (`open_room`)."""
         self.key, self.seed, self.code = key, seed, code
-        self.games = open_room(key, seed)
+        self.games = games if games is not None else open_room(key, seed)
         self.seats = [Seat(self, n) for n in range(len(self.games))]
         self._acc = 0.0
+
+    @classmethod
+    def scenario(cls, key: str, seed: int, truth_log=None) -> Room:
+        """Ett rum med ett scenario ur menyn (`SCENARIOS`) och en båt: ensamspelet i webbläsarens worker. Vakten före
+        kaptenen (`Scenario.warmup`) körs inte här: den som öppnar rummet kör `Game.warm_up_steps` innan en kapten
+        tar platsen (`take` tömmer vaktens händelser)."""
+        import random
+
+        from .game import Game
+        from .scenario import build_scenario
+        game = Game(build_scenario(key, random.Random(seed)), seed=seed, truth_log=truth_log, warm_up=False)
+        return cls(key, seed, games=[game])
 
     def take(self, token: str | None = None, any_free: bool = False) -> Seat | None:
         """En plats åt en ny anslutning: den med nyckeln `token`, annars nästa som ingen haft. `any_free`
@@ -184,6 +197,11 @@ class Room:
                 if not game.over:
                     game.command(STARPOM_TAKES)
 
+    def step(self, dt: float, now: float | None = None) -> int:
+        """Ett rum ensamt i en `Clock`: starpoms tillsyn, sedan havet."""
+        self.tend(now)
+        return self.advance(dt)
+
     @property
     def over(self) -> bool:
         return all(g.over for g in self.games)
@@ -214,6 +232,33 @@ class Room:
                 break
         self._acc = min(self._acc, 2.0)
         return n
+
+
+class Clock:
+    """Rummens klocka: verklig tid till steg och sändningar. Servern (`server/app.py`) och TCP-servern (`serve`) kör
+    den i asyncio var `FRAME_S`, webbläsarens worker (`web/worker.py`) på `setTimeout`.
+
+    `step(dt, now)` stegar rummen (tillsyn och `Room.advance`), `seats()` är platserna som har en anslutning."""
+
+    def __init__(self, step: Callable[[float, float], None], seats: Callable[[], Iterable[Seat]],
+                 now: float | None = None) -> None:
+        self.step, self.seats = step, seats
+        self.last = time.monotonic() if now is None else now
+
+    def frame(self, now: float | None = None) -> list[tuple[Seat, str]]:
+        """En titt: stega med tiden sedan förra, och ge det som ska sändas till varje plats (vyerna högst var
+        `VIEW_GAP_S`)."""
+        now = time.monotonic() if now is None else now
+        self.step(now - self.last, now)
+        self.last = now
+        return [(seat, out) for seat in list(self.seats()) if (out := seat.push(VIEW_GAP_S))]
+
+    async def run(self, send) -> None:
+        """Gå tills uppgiften avbryts; `send(seat, text)` är en korutin."""
+        while True:
+            await asyncio.sleep(FRAME_S)
+            for seat, out in self.frame():
+                await send(seat, out)
 
 
 # ---------------------------------------------------------------------- TCP på samma dator
@@ -249,20 +294,16 @@ async def _client(room: Room, writers: dict, reader: asyncio.StreamReader, write
 
 
 async def _clock(room: Room, writers: dict) -> None:
-    last = time.monotonic()
-    while True:
-        await asyncio.sleep(FRAME_S)
-        now = time.monotonic()
-        room.tend(now)
-        room.advance(now - last)
-        last = now
-        for seat, writer in list(writers.items()):
-            if out := seat.push(VIEW_GAP_S):
-                try:
-                    writer.write(out.encode() + b"\n")
-                    await writer.drain()
-                except ConnectionError:
-                    pass
+    async def send(seat: Seat, out: str) -> None:
+        writer = writers.get(seat)
+        if writer is None:
+            return
+        try:
+            writer.write(out.encode() + b"\n")
+            await writer.drain()
+        except ConnectionError:
+            pass
+    await Clock(room.step, writers.keys).run(send)
 
 
 async def serve(key: str, seed: int, host: str = "127.0.0.1", port: int = DEFAULT_PORT,
