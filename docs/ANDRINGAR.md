@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M3b 3.14: riktmärket efter M3b
+
+- Ingen ändring i spelet: slutmätningen av M3b (3.8–3.13) mot utgångsläget, och rapporten i planen
+  (`docs/PLAN_VARLDEN_D3.md`, under M3b). I Actions, frön 1–8, karibien 24 h och krig 14 h som referens
+  (`3-14-botar`, `3-14-krig`), lasten lokalt (`varld_last.py`, 1–8 båtar i tid 10, 2 och 6 h).
+- Riktmärket, utgångsläget ⇒ efter: ja i luckor > 30 min 74 ⇒ 62 %, vägd median 83 ⇒ 49 min, telegram 4 ⇒ 14 per
+  dygn; verktyg 68 ⇒ 80 %, 76 ⇒ 135 min; passiv 92 ⇒ 94 %, 669 ⇒ 340 min; krig som förut (ja 50 %, 30 min, verktyg
+  48 %, 27 min). **Målet (högst 30 % och 20–30 min) är inte nått.** Nästan all dötid är jakt (ja 47 av 62 %, verktyg
+  76 av 80 %; utanför jakten 15 och 4 %): beredskapen stiger till "stark" och stannar (median > 3 från 10–12 h, förut
+  0,5–0,9), och patrulljagarna följer båten i timmar. Natten 00–06 är tommast (ja 70–90 %, verktyg 93–97 %). Ja-boten
+  förloras i 5 av 8 (förut 0), verktyg 3 som förut.
+- Lasten, 8 båtar i tid 10 efter 6 h: 22 ⇒ 29 % av en kärna, 105 ⇒ 120 MB, sparfilen 10,9 ⇒ 17,5 MB, fartygen 75 ⇒ 99;
+  över målet från 3.7 (~¼ kärna, ~110 MB) men inom servern; mäts på servern i M5.6.
+- Förslag, inte byggt (väntar på beslut): om jakten räknas som dötid; att jakten går att undkomma och tar slut
+  (patrulljagaren ger upp, beredskapen sjunker mot golvet); en bot som undviker för mätningen; stabens sändningar på
+  fasta tider också på natten. Siffrorna i `kalibrering/README.md` (3.14).
+
 ## 2026-12-19 – M3b 3.13: krisens kalender i världspatrullen
 
 - Världspatrullen följer nu krisens dagar i spelets historia (kriget från morgonen den 28), samma i alla frön och aldrig

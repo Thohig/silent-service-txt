@@ -415,7 +415,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   en jakt som varit säkert nära efter tre svaga pingar) ja 67 %, 54 min, verktyg 69 %, 73 min; efter 3.12 (andra
   ubåtar) ja 61 %, 50 min, verktyg 64 %, 52 min, rättad (jagaren som håller B-36 har inte oss) ja 64 %, 56 min,
   verktyg som förut; avgångarna rättade ja 62 %, 51 min, verktyg 63 %, 50 min; efter 3.13 (krisens kalender) ja
-  64 %, 53 min, verktyg 72 %, 89 min (jakten är kvar som det som står i vägen); siffrorna i `kalibrering/README.md`.
+  64 %, 53 min, verktyg 72 %, 89 min (jakten är kvar som det som står i vägen); slutmätningen efter M3b (3.14, 8 frön
+  mot utgångsläget) ja 74 ⇒ 62 %, 83 ⇒ 49 min, verktyg 68 ⇒ 80 %, 76 ⇒ 135 min, målet inte nått (jakten är 47 och 76
+  procentenheter av dötiden, natten tommast); siffrorna i `kalibrering/README.md`.
 
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i

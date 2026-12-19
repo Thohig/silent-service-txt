@@ -163,7 +163,9 @@ förlorades). Det är de två måtten 3.8–3.13 ska flytta.
 
 **Målet** (ändrat 2026-12-17 efter utgångsläget): dötiden. För ja- och verktygsboten högst 30 % av speltiden i luckor
 över 30 min och väntan från ett slumpvis ögonblick (vägd median) högst 20–30 min. Den passiva boten (djupt, ingen
-antenn) redovisas men är inget mål. Medianen av luckorna är inget mål längre (den låg under 20 min redan från början).
+antenn) redovisas men är inget mål. Medianen av luckorna är inget mål längre (den låg under 20 min redan från början). Efter
+3.8–3.13 (3.14, nedan): ja 62 % och 49 min, verktyg 80 % och 135 min; målet är inte nått, och det som står i vägen
+är jakten.
 
 **3.8, staben ger bara det du hinner (2026-12-18, `varld.py 24`, frön 1–8, 24 h), före ⇒ efter:**
 
@@ -371,6 +373,83 @@ timmar, lokalt verktyg frö 11 1 379 av 1 440 min jagad, mest av patrullerna, n�
 skillnaden. Golvet 1,5 är kvar, för att höjningen ska märkas (en andra patrull som pingar, stabens "ökad"). De gamla
 scenarierna: fingeravtrycket skiljer bara i karibien (krigspatrullen har ingen kris; Radio Moskva följer dagen bara
 efter midnatt), `kontroll.py` som baslinjen (karibien undantagen).
+
+**3.14, riktmärket efter M3b (2026-12-19–20, i Actions: `matning_ci.py 24 passiv,ja,verktyg 8 namn=3-14-botar` och
+`matning_ci.py riktmärke 14 passiv,ja,verktyg 8 scenario=krig namn=3-14-krig`, commit 589c9fc).** Utgångsläget
+(3.14a, 2026-12-17, på Macen) ⇒ efter 3.8–3.13, frön 1–8, karibien 24 h och krig 14 h (eller till hemma/förlorad);
+inom parentes den del av speltiden i långa luckor då fienden hade oss (utgångsläget mätte det inte). Frön 1–8 för ja
+och verktyg är tecken för tecken samma som i 3.13:s slutmätning (`3-13-slut`, 16 frön).
+
+| scenario, bot | lucka median | p90 | speltid i luckor > 30 min | vägd median | stunder/h | per dygn: kontakter / telegram / förslag |
+|---|---|---|---|---|---|---|
+| karibien passiv | 17 ⇒ 18 min | 134 ⇒ 262 min | 92 ⇒ 94 % (2) | 669 ⇒ 340 min | 0,7 ⇒ 0,7 | 8 / 0 / 14 ⇒ 8 / 0 / 14 |
+| karibien ja | 7 ⇒ 6 min | 58 ⇒ 39 min | 74 ⇒ **62 %** (47) | 83 ⇒ **49 min** | 2,3 ⇒ 3,6 | 19 / 4 / 57 ⇒ 27 / 14 / 88 |
+| karibien verktyg | 6 ⇒ 7 min | 45 ⇒ 77 min | 68 ⇒ **80 %** (76) | 76 ⇒ **135 min** | 2,9 ⇒ 2,1 | 22 / 6 / 71 ⇒ 23 / 6 / 44 |
+| krig passiv | 5 ⇒ 5 min | 188 ⇒ 188 min | 90 ⇒ 90 % (2) | 290 ⇒ 290 min | 1,1 ⇒ 1,1 | 10 / 0 / 23 ⇒ 10 / 0 / 23 |
+| krig ja | 6 ⇒ 6 min | 35 ⇒ 34 min | 52 ⇒ 50 % (11) | 32 ⇒ 30 min | 4,7 ⇒ 4,9 | 32 / 6 / 121 ⇒ 33 / 6 / 127 |
+| krig verktyg | 5 ⇒ 6 min | 24 ⇒ 27 min | 46 ⇒ 48 % (10) | 25 ⇒ 27 min | 5,3 ⇒ 5,0 | 38 / 5 / 124 ⇒ 36 / 5 / 117 |
+
+Botarna i karibien (`varld.py 24`), utgångsläget (M3, ovan) ⇒ efter:
+
+| bot | utfall efter 24 h | uppgifter givna (underrättelser) | sänkta | rapporter (pejlade) | beredskapen median 3 / 12 / 24 h (högst) | första kontakt (median) |
+|---|---|---|---|---|---|---|
+| passiv | pågår 8 ⇒ 8 | 1 ⇒ 7 (106, inga mottagna) | 0 ⇒ 0 | 0 ⇒ 0 | 0,0 / 0,0 / 0,0 (0,9) ⇒ 0,0 / 1,5 / 1,5 (1,9; krisens golv från 18.00) | 120 ⇒ 101 min |
+| ja | pågår 8 ⇒ pågår 3, förlorad 5 | 24 ⇒ 18 (51) | 0 ⇒ 0 | 0 ⇒ 8 (6) | 0,4 / 0,5 / 0,9 (3,5) ⇒ 1,3 / 2,8 / 3,3 (4,2) | 97 ⇒ 73 min |
+| verktyg | pågår 5, förlorad 3 ⇒ samma | 24 ⇒ 13 (79) | 1 ⇒ 0 | 0 ⇒ 8 (6) | ~1–1,8 mitt på dygnet ⇒ 2,0 / 3,8 / 3,8 (4,5) | 184 ⇒ 75 min |
+
+Krig (samma frön): ja hemma 6, förlorad 2 som förut; verktyg hemma 7, förlorad 1 ⇒ hemma 8. Krigspatrullen delar
+området och sonar med världen men har ingen kris och inga sambandstider; skillnaden (inom 2 procentenheter och 3 min)
+är utgångslägets Mac mot Linux i Actions och det delade som ändrats, orsaken inte utredd längre; `kontroll.py` (krig-kort
+16 frön) som baslinjen.
+
+**Målet är inte nått.** Ja-boten har gått från 74 % och 83 min till 62 % och 49 min (dubbelt så många telegram, fler
+kontakter och förslag), verktygsboten har gått bakåt till 80 % och 135 min; målet är högst 30 % och 20–30 min. Det som
+är tomt:
+- **Jakten.** Av de långa luckorna är nästan allt tid då fienden har oss: ja 47 av 62 %, verktyg 76 av 80 %. Utanför
+  jakten ligger 15 (ja) och 4 (verktyg) procentenheter av speltiden i långa luckor. Per frö är verktyg jagad 64–84 %
+  av speltiden i 6 av 8 spel (frö 3 förlorades efter 2,7 h utan jakt), ja 16–79 %. Det är områdets patrulljagare, som
+  efter 3.11 följer båten i timmar utan att komma ikapp och utan att något nytt hörs, och beredskapen som stiger och
+  stannar: median över 3 ("stark") från 10–12 h med båda botarna, mot 0,5–0,9 i utgångsläget. Den stiger av
+  rapporterna (var 6:e timme, 6 av 8 pejlade), sedd i periskopet (verktyg 81 gånger, flyg 58) och krisens golv, och
+  med den fler patruller som pingar.
+- **Natten.** Andelen i långa luckor per klocktimme (start 06.30): ja 00–06 70–90 %, verktyg 93–97 %; dagen 06–09
+  44–52 % (överlämnandet, första sambandstiden, krisens händelser 08.00 och 12.00), ja 12–15 38 %. De längsta luckorna
+  (ja 376 min frö 7 från 21.40; verktyg 346 min frö 7 från 15.40, 332 min frö 1 från 12.30, 318 min frö 5 från 01.10) är
+  jakter efter middag och på natten.
+- **Den passiva boten** (ingen mål): 94 %, vägd 340 min (669 förut, fisket och lederna hörs), men nästan ingen jakt
+  (2 %); den ligger djupt utan antenn och får inga telegram alls, och frö 2 och 6 hör inget på 17 h.
+
+Förslag (inte byggt, väntar på beslut):
+1. **Riktmärket och jakten.** Räknas jakten som dötid? Botarna gör inget under den, men en spelare har något att göra
+   (undanmanövrer, skiktet, smygmotorn). Antingen räknas jakttecknen (en nära ping, ett jakttecken) som stunder, eller
+   mäts dötiden utanför jakten: då är ja 15 % och verktyg 4 % av speltiden i långa luckor (den vägda medianen utanför
+   jakten mäts inte än; en rad i `varld.py`).
+2. **Jakten ska gå att undkomma och ta slut.** Patrulljagaren som följer i anfall (3.11: 15 kn på 0,3–0,5 nm i timmar)
+   ger upp efter en tid utan att komma närmare eller utan säker kontakt, som jaktgruppens ring (90 min + 60 per steg);
+   och beredskapen sjunker mot golvet efter några lugna timmar som i M3 (nu stannar den kring 3,5 hela andra halvan).
+3. **En bot som undviker** (mätverktyg, inte spel): går under skiktet på smygmotorn när de har oss och svarar på
+   besättningens undanmanöver, så att mätningen visar om jakten går att undkomma; ja- och verktygsboten gör det inte.
+4. **Natten.** Staben sänder på fasta tider (långvågens schema, samma för alla båtar) också mellan lägesrapporterna, och
+   nattfisket (ut kl 17) syns i lederna där båten är; mätt efter 1–3.
+
+Lasten (`varld_last.py 1,2,4,8 120 10 1 10`, `1,8 360` och `2,4 360`, tid 10, frö 1), 3.7 ⇒ 3.14:
+
+| båtar | tid | ms per båt och spelsekund (varav vyerna) | andel av en kärna | minne (topp) | sparfil | fartyg |
+|---|---|---|---|---|---|---|
+| 1 | 10, 2 h | 1,3 (0,9) ⇒ 1,3 (0,6) | 1,3 % ⇒ 1,3 % | 57 ⇒ 58 MB | 0,8 ⇒ 0,9 MB | 50 |
+| 2 | 10, 2 h | 1,8 (0,9) ⇒ 2,2 (0,9) | 3,5 % ⇒ 4,4 % | 61 ⇒ 64 MB | 1,9 ⇒ 3,1 MB | 58 |
+| 4 | 10, 2 h | 1,4 (0,9) ⇒ 1,9 (0,9) | 5,5 % ⇒ 7,7 % | 68 ⇒ 72 MB | 3,1 ⇒ 4,8 MB | 68 |
+| 8 | 10, 2 h | 1,7 (1,1) ⇒ 1,9 (1,0) | 14 % ⇒ 15 % | 84 ⇒ 92 MB | 6,4 ⇒ 10,1 MB | 41 ⇒ 70 |
+| 1 | 10, 6 h | 2,7 (1,4) ⇒ 2,6 (1,3) | 2,7 % ⇒ 2,6 % | 61 ⇒ 62 MB | 1,5 ⇒ 2,0 MB | 68 |
+| 2 | 10, 6 h | – ⇒ 3,6 (1,8) | – ⇒ 7,2 % | – ⇒ 73 MB | – ⇒ 5,6 MB | 75 |
+| 4 | 10, 6 h | – ⇒ 2,8 (1,5) | – ⇒ 11 % | – ⇒ 89 MB | – ⇒ 8,7 MB | 88 |
+| 8 | 10, 6 h | 2,7 (1,7) ⇒ 3,6 (2,0) | 22 % ⇒ 29 % | 105 ⇒ 120 MB | 10,9 ⇒ 17,5 MB | 75 ⇒ 99 |
+
+Havet har fler fartyg (fisket, lederna, krisens linje, ubåtarna, jaktgrupperna: 8 båtar efter 6 h 75 ⇒ 99), och
+simuleringen kostar mer (8 båtar efter 6 h 1,0 ⇒ 1,6 ms per båt och spelsekund); vyerna är desamma. 8 båtar i tid 10
+efter 6 h är ~30 % av en kärna och 120 MB på Macen (målet från 3.7: ~¼ kärna och ~110 MB), på servern ~¾ kärna
+(2,5 gånger långsammare). Det håller inom 256 MB och 100 %, men marginalen till lobbyns rum är mindre; efter 24 h (3.9:
+32 %, 178 MB) bör det mätas på servern i M5.6. Sparfilen växer med havet (8 båtar 10,9 ⇒ 17,5 MB efter 6 h).
 
 **Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
 (en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
