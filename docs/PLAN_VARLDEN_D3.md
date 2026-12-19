@@ -349,6 +349,12 @@ från M0.2). Sedan hamnen
 som en rad i menyn, och överfarten mellan områden. Till sist epoken: krisens kalender (som börjar i området i 3.13), fred, kris och krig,
 kärnladdningen som slut och en ny epok vid driftsättning.
 
+### M7b, engelskan (6 steg, beslutat 2026-12-19)
+
+Engelska som standard när webbläsaren inte är svensk, norsk eller dansk; ryskan i spelet står kvar. Steg E1–E6 i
+`docs/ENGELSKA.md`: språket i renderingen och klientens val, orderna, fraserna, scenarierna och telegrammen, menyn och
+handboken, README.
+
 ### M8, bytet (2 steg)
 
 1. Pages serverar klienten som spelet, och Textual-versionen tas bort ur webben eller flyttas till `/terminal/`.

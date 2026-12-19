@@ -1,7 +1,7 @@
-# Förslag: engelska som standard när webbläsaren inte är svensk, ryskan kvar (2026-12-19)
+# Engelska som standard när webbläsaren inte är svensk, ryskan kvar (2026-12-19)
 
 Kaptenens fråga: spelet på engelska för den som inte har webbläsaren på svenska, men ryskan i spelet ska vara kvar.
-Inte beställt, inte byggt. Det bryter mot regeln i CLAUDE.md "allt spelaren ser är svenska", som då ändras till
+**Beslutat 2026-12-19:** byggs efter M7, före M8, i stegen E1–E6 nedan. Inte byggt än. Det bryter mot regeln i CLAUDE.md "allt spelaren ser är svenska", som då ändras till
 "allt spelaren ser finns på svenska och engelska".
 
 ## Vad som avgör språket
@@ -65,8 +65,8 @@ Efter M7, före M8 (bytet), som en egen milstolpe. M5 och M7 lägger till många
 överfarten, områdena), och översätts de efteråt görs det en gång. E1 och E2 kan ändå göras tidigt om engelska
 spelare ska kunna prova flerspelet innan dess: då syns svenska där översättningen saknas.
 
-## Beslut som behövs
+## Besluten (2026-12-19)
 
-1. Ska engelska bli standard för alla utom svenska (och norska/danska) webbläsare?
-2. När: efter M7 (rekommenderat) eller E1–E2 tidigare?
-3. Ska regeln i CLAUDE.md ändras till "svenska och engelska", och ska Textual-versionen förbli svensk?
+1. Engelska blir standard för alla utom svenska, norska och danska webbläsare.
+2. Efter M7, före M8 (bytet).
+3. Regeln i CLAUDE.md ändras till svenska och engelska i E1; Textual-versionen förblir svensk.
