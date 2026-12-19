@@ -1,0 +1,72 @@
+# Förslag: engelska som standard när webbläsaren inte är svensk, ryskan kvar (2026-12-19)
+
+Kaptenens fråga: spelet på engelska för den som inte har webbläsaren på svenska, men ryskan i spelet ska vara kvar.
+Inte beställt, inte byggt. Det bryter mot regeln i CLAUDE.md "allt spelaren ser är svenska", som då ändras till
+"allt spelaren ser finns på svenska och engelska".
+
+## Vad som avgör språket
+
+- **Klienten väljer:** `navigator.languages` börjar med `sv` (eller `nb`, `da`, som läser svenska bra) ⇒ svenska,
+  annars engelska. En rad i startmenyn och i Inställningar byter, och valet sparas i `localStorage` som färgerna.
+- **Spelet räknar på samma sätt på båda språken.** Bara texten skiljer; inget i `sim/` får bero på språket utom
+  textmallarna och talens format.
+- **Textual-versionen** (verkstaden) förblir svensk, med en flagga `--lang en` för att prova.
+
+## Det som är kvar på ryska
+
+- Besättningens fasta ryska fraser (`sim/russian.py`, `ru("Jest")`) i texten, med betydelsen bredvid på spelarens
+  språk i stället för svenska: `WORDS` får en engelsk betydelse som fjärde fält.
+- Talet: ryskan läses av Milena (och webbläsarens ryska röst) som i dag. Det som i dag läses på svenska (Alva)
+  läses på engelska.
+- Radio Moskva (inspelad rysk röst) och sidhuvudets ryska; översättningen under på spelarens språk.
+- Stämplarna (СЕКРЕТНО …), beredskapen (ПОСТОЯННАЯ …), К-114 och ordlistan i handboken.
+
+## Hur det byggs
+
+Rapporterna är redan `type` + `data` och blir text först vid leverans (`phrases.render`). Det gör det billigt:
+
+1. **Språket i renderingen:** `phrases.register(…, lang="en")` och `render(report, clock, lang)`. Över nätet renderas
+   rapporten per plats (`Seat`), så två kaptener på samma båt kan ha olika språk. `fmt` får språket: decimalpunkt
+   på engelska, decimalkomma på svenska; kurserna tresiffriga på båda.
+2. **Orderna på båda språken samtidigt:** `CommandSpec` får engelska mönster bredvid de svenska (`course 090`,
+   `depth 60`, `speed 5`, `yes`/`no`, `y`/`n` …), så att orderraden förstår båda oavsett inställning. Inga order
+   byter namn; "Menade ni …?" svarar på spelarens språk.
+3. **Exporten:** `web/exportera.py` skriver `ord.json` med en del per språk (menyn, handboken, inställningarna,
+   remsan, radions översättningar, ljudets texter); klienten läser den som valts.
+4. **Testerna:** som för ryskan i dag: varje fras, order, scenariotext och menytext måste finnas på engelska (utom
+   `NO_SPEECH` och det som är ryskt), och engelsk text får inte innehålla å, ä, ö eller kända svenska ord.
+   Fingeravtrycket räknas på svenska och ska vara oförändrat (rapporternas data är densamma).
+
+## Mängden
+
+Ungefär: 485 fraser (och 479 ryska som står kvar), ~90 order med hjälptexter, 14 scenarier med order, beskrivningar
+och sluttexter, stabens telegram och slutrapporten (`goals`, `theatre`, `headquarters`), handboken, menyn,
+fjärrskrivarens ~30 meddelanden och Radio Moskvas översättningar, och klientens egna texter. Översättningen görs
+med fraserna som förlaga, en station i taget, och läses igenom för ton: militär rapportstil 1962, inte modern
+engelska.
+
+## Steg och kostnad
+
+| steg | vad | ungefär |
+|---|---|---|
+| E1 | språket i `render`, `fmt`, `Seat`, `ord.json` per språk, klientens val och menyraden; engelska = svenska tills vidare, testerna listar det som saknas | 1 steg |
+| E2 | orderna på engelska bredvid de svenska, "Menade ni" på spelarens språk | 1 steg |
+| E3 | fraserna, station för station | 2–3 steg |
+| E4 | scenarierna, telegrammen, slutrapporten | 1–2 steg |
+| E5 | menyn, handboken, remsan, radion, klientens texter; talet på engelska (webbläsarens röst) | 1 steg |
+| E6 | README och Spela på engelska, med länk till den svenska | 1 steg |
+
+Ungefär 7–9 steg, 15–25 timmar. Varaktig kostnad: varje ny fras skrivs på tre språk (svenska, engelska, ryska),
+och testerna håller ordning på det.
+
+## Rekommendation
+
+Efter M7, före M8 (bytet), som en egen milstolpe. M5 och M7 lägger till många nya texter (hytten, hamnen,
+överfarten, områdena), och översätts de efteråt görs det en gång. E1 och E2 kan ändå göras tidigt om engelska
+spelare ska kunna prova flerspelet innan dess: då syns svenska där översättningen saknas.
+
+## Beslut som behövs
+
+1. Ska engelska bli standard för alla utom svenska (och norska/danska) webbläsare?
+2. När: efter M7 (rekommenderat) eller E1–E2 tidigare?
+3. Ska regeln i CLAUDE.md ändras till "svenska och engelska", och ska Textual-versionen förbli svensk?
