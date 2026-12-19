@@ -82,4 +82,19 @@ describe("talets kö (ui/audio.py Speaker)", () => {
     tal.niva = "viktigt";
     expect(tal.bitar(rapport({ kind: "ack", text: "Jest, kurs 090." }))).toEqual([["ru", "Есть."]]);
   });
+
+  it("väntar på larmet som just gick (SoundBoard._cue_until), och centralen hörs inte i hytten", async () => {
+    const { tal, sagt, tick } = upp();
+    tal.sprak = "sv";
+    tal.vanta(0.02);
+    tal.rapport(rapport({ text: "Torped!", rank: 2, alarm: true }), status());
+    expect(sagt).toHaveLength(0);
+    tick(0.05);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(sagt.map((u) => u.text)).toEqual(["Torped!"]);
+    const hytt = status({ command: "starpom", captain_at: "cabin" } as Partial<StatusSnapshot>);
+    sagt[0]!.onend!();
+    tal.rapport(rapport({ text: "Bäring 090.", rank: 2 }), hytt);
+    expect(sagt).toHaveLength(1);
+  });
 });

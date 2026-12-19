@@ -20,8 +20,8 @@ function spela(f: Fixtur) {
 // sjokort-*.json, sonar-*.json, ubat-*.json, central-*.json, utsikt.json och loggbok.json är bara vyer och händelser
 // (web/fixturer.py CHARTS, SONARS, BOATS, CENTRALS, LOOKOUTS, LOGBOOKS), prövade i test/sjokort.test.ts,
 // test/sonar.test.ts, test/ubat.test.ts, test/central.test.ts, test/utsikt.test.ts och test/loggbok.test.ts; meny.json
-// (MENUS) i test/menytext.test.ts
-const ENSKILDA = ["sjokort-", "sonar-", "ubat-", "central-", "utsikt", "loggbok", "meny"];
+// (MENUS) i test/menytext.test.ts, ljudmal.json (SOUNDS) i test/ljud.test.ts
+const ENSKILDA = ["sjokort-", "sonar-", "ubat-", "central-", "utsikt", "loggbok", "meny", "ljudmal"];
 describe.each(readdirSync(DIR).filter((n: string) => n.endsWith(".json") && !ENSKILDA.some((e) => n.startsWith(e))))("fixturen %s", (namn: string) => {
   const f = JSON.parse(readFileSync(join(DIR, namn), "utf8")) as Fixtur;
 

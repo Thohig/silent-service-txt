@@ -2,6 +2,8 @@
 import { inbyggdServer, serverAdress } from "./adress";
 import { Anslutning, type Forvaring, NYCKEL, sparadPlats } from "./anslutning";
 import { el } from "./dom";
+import { Ljud } from "./ljud/ljud";
+import { Ljudbord } from "./ljud/ljudbord";
 import { type MenyVal, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
 import { Tal } from "./tal";
@@ -16,20 +18,44 @@ export interface Miljo {
   socket?: (url: string) => WebSocket;
   kropp: Kropp;
   uppdrag?: (nyckel: string) => void;   // ett uppdrag i menyn: Textual-versionen i webbläsaren tills 6.5
+  ljud?: Ljud | null;                   // Web Audio (M6.2–6.3); utan: bara talet
 }
 
 export class Klient {
   private anslutning: Anslutning | null = null;
   skarm: Spelskarm | null = null;
   menyn: Startmeny | null = null;
+  ljudbord: Ljudbord | null = null;
 
   constructor(private root: HTMLElement, private m: Miljo) {
     sattFarger(m.kropp, lasFarger(m.forvaring));
+    // ctrl+t (ctrl+l, som Textual-versionen i webben visar) slår av och på allt ljud, i menyn och i spelet
+    root.ownerDocument.addEventListener("keydown", (e) => {
+      if (!e.ctrlKey || e.altKey || e.metaKey || (e.key !== "t" && e.key !== "l")) return;
+      e.preventDefault();
+      if (this.skarm) this.skarm.ljudtangent();
+      else this.ljudet(null);
+    }, true);
+  }
+
+  /** Allt ljud av eller på (pa null: växla); talet följer med. Returnerar det nya läget. */
+  ljudet(pa: boolean | null): boolean {
+    const nu = pa ?? !this.m.tal.pa;
+    this.m.tal.pa = nu;
+    if (!nu) this.m.tal.tyst();
+    if (this.m.ljud) this.m.ljud.pa = nu;
+    return nu;
+  }
+
+  private stangSpeletsLjud(): void {
+    this.ljudbord?.stang();
+    this.ljudbord = null;
   }
 
   start(fel: string | null = null): void {
     this.m.kropp.classList.remove("rott");
     this.menyn?.stopp();
+    this.stangSpeletsLjud();
     this.menyn = new Startmeny({
       adress: this.m.adress,
       sparad: sparadPlats(this.m.forvaring, this.m.adress),
@@ -57,6 +83,9 @@ export class Klient {
       hello: (spel) => {
         if (!this.skarm) {
           this.skarm = new Spelskarm(a, this.m.tal, this.m.kropp, this.m.forvaring);
+          this.skarm.ljudet = (pa) => this.ljudet(pa);
+          this.stangSpeletsLjud();
+          if (this.m.ljud) this.ljudbord = this.skarm.ljudbord = new Ljudbord(this.m.ljud.mixer(), this.m.tal);
           const lamna = el("button", "lamna", "Lämna rummet");
           lamna.addEventListener("click", () => { a.lamna(); this.m.tal.tyst(); this.start(); });
           this.skarm.huvudrad.el.append(lamna);
@@ -86,6 +115,7 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
     adress: serverAdress(window.location, inbyggdServer()),
     forvaring: window.localStorage,
     tal: new Tal("speechSynthesis" in window ? window.speechSynthesis : null),
+    ljud: Ljud.skapa(window, new URL("ljud/", window.location.href).href),
     kropp: document.body,
     uppdrag: (nyckel) => window.location.assign(new URL(`../?scenario=${encodeURIComponent(nyckel)}`, window.location.href)),
   });

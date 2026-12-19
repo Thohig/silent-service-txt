@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M6.2: webbklienten låter som Textual-versionen
+
+- Webbklienten (`web/client/src/ljud/`) spelar de förrenderade ljuden (6.1) med Web Audio. `mal.ts` är
+  `ambient_targets` rakt av (reaktorn, turbinen, flödet, kavitationen, knaket, läckan, pumparna, isen, branden,
+  luften, besättningen, svävet när de jagar oss och de tre starkaste kontakterna i sina bäringar; dämpat i hytten),
+  och vitest kräver samma mål som Python ger i 19 lägen (`web/fixturer.py` `SOUNDS` ⇒ `ljudmal.json`).
+- `mixer.ts` är `Ambience`: varje slinga en `AudioBufferSourceNode` som loopar exakt slingan inne i det vikta,
+  volym, panorering och takt glider med `setTargetAtTime` (0,8 s, huvudvolymen 0,4 s), ett lager som byter ljud tonar
+  över, enstaka ljud har märken och ett tak, och allt går genom tanh. Nivån i webbläsaren mätt mot Pythons mixer:
+  menyn 0,05–0,10 RMS mot 0,06–0,12.
+- `ljudbord.ts` är `SoundBoard` utom talet: larmet till rapporten (talet väntar 70 % av ett långt larm, annars hälften:
+  `Tal.vanta`), hydrofonljuden panorerade efter relativ bäring och starka efter signalöverskottet, de egna ljuden och
+  skeppsklockans glas. I hytten hörs centralen inte (`franCentralen`, också i talet). Filerna hämtas när de behövs;
+  utan filer (e2e) är det tyst utan fel. `ljud`, `ctrl+t` och `ctrl+l` slår av och på allt ljud.
+- Provat i webbläsaren mot servern: båtens slingor efter fart och kavitation, egen ping, förslagets signal, ljudet av
+  och på. Felsökning: `k114ljud` i konsolen (`niva()`, mixrarnas `lagerNu`).
+
 ## 2026-12-19 – M6.1: webbklientens ljud förrenderat
 
 - Webbklienten (`web/client/`) har ingen Python, så ljudet görs till filer när sidan byggs: `web/ljud.py` (anropas av
