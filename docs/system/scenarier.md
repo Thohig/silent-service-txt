@@ -344,7 +344,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   föreslår periskopdjup 10 min före ("staben väntar vår lägesrapport", och vad som kom efter förra sändningen: flygradar
   nära eller jagarna efter n minuter, ur kunskapen inom en timme, `RadioStation._watch_answer`), på periskopdjup först en
   rundblick i periskopet (`radio.suggest.look`, flyg och fartyg nära ser vi före sändningen; utan titt kommer
-  sändningsförslaget ändå efter 2 min, `LOOK_WAIT_S`), sedan den korta rapporten med pejlrisken; han väntar på djupet för hot som vid alla tillfällen (`radio.wait`, jagade, anfall).
+  sändningsförslaget ändå efter 2 min, `LOOK_WAIT_S`; ett periskop som kaptenen håller uppe räknas som titten), sedan den korta rapporten med pejlrisken; han väntar på djupet för hot som vid alla tillfällen (`radio.wait`, jagade, anfall).
+  Har staben gett en spaningsuppgift och plottet en lösning föreslår han i stället hela rapporten (`radio.suggest.task_report`),
+  som också är lägesrapporten; den korta bär inga kontakter och räknas inte som spaningens rapport (`_task_reported_t`).
   När rapporten gått föreslår han att lämna platsen under skiktet (`radio.suggest.leave`, djup 100, fart 8 på turbinen,
   4 på smygmotorn): pejlade de oss söker flyget och jagarna där först.
   Översikten säger "nästa 09:00, om 1 h; lägesrapport 13:30". Går sambandstiden utan rapport frågar staben vid nästa

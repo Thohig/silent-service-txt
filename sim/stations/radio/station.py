@@ -66,6 +66,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         self._photo_t: int | None = None          # det som hänt sedan förra rapporten
         self._hit_t: int | None = None
         self._reported_t = -10**9
+        self._task_reported_t = -10**9          # senaste rapport med kontakter (spaningsuppgiften), inte den korta
         self._waiting: set[int] = set()       # fönster där vi väntar på djupet på grund av ett hot
         # ordern kräver en rapport under sambandstillfället (kuba-kort)
         self.report_required = bool(sc and sc.report_required)
@@ -429,6 +430,8 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                 w.mission.setdefault("reports", []).append(r)
                 w.mission.setdefault("report_truth", []).append(self._truth_of(r))
                 self._reported_t = self.now
+                if r.kind != "short":
+                    self._task_reported_t = self.now
                 self.sent.append(r)
                 self.say("radio.sent", {"contacts": len(r.contacts), "telegram": r.number,
                                         "telegram_kind": "outgoing", "text": report_text(r)})

@@ -240,3 +240,82 @@ def test_the_prewarn_is_tried_again_when_the_captain_just_ordered_us_down():
     _until(g, w0 - PREWARN_S + 150)
     pre = [r for r in log if r.type == "radio.prewarn"]
     assert pre and pre[0].data.get("order") == "periskopdjup"
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("seed", [1, 2])
+def test_the_report_is_suggested_while_the_captain_holds_the_periscope_up(seed):
+    """Granskningen av 3.10: med periskopet uppe ("periskop upp", pilarna i periskopvyn) väntade radion på titten
+    hela sambandstiden och föreslog aldrig rapporten. Kaptenen som håller periskopet har tittat."""
+    from sim.stations.periscope import PeriscopeWatch
+    from sim.stations.radio.common import LOOK_WAIT_S
+    g = _game(seed)
+    log = _log(g)
+    w0 = g.scenario.radio_windows[0]
+    _until(g, w0 - 60)
+    g.command("periskopdjup, fart 4")
+    _until(g, w0 + 60)
+    g.command("periskop upp")
+    _until(g, w0 + 60 + LOOK_WAIT_S)
+    assert g.station(PeriscopeWatch).mode == "hold"
+    assert any(r.type == "radio.suggest.report" and r.data.get("position") and r.t_due > w0 + 60 for r in log)
+
+
+def _task_track(g: Game, designation: str = "S-50"):
+    from sim.reports import Quality
+    from sim.tma import Solution
+    tr = g.knowledge.on_detection(designation, g.now + 1)
+    tr.solution = Solution(t=g.now + 1, t_ref=g.now + 1, state=(1.0, 1.0, 0.0, -14.0), x=1.0,
+                           y=1.0, course=200.0, speed=14.0, range_nm=6.0, bearing=10.0,
+                           range_sigma=0.6, course_sigma=10.0, speed_sigma=1.0,
+                           quality=Quality.GOD, n_obs=20, span_s=600, own_maneuvered=True,
+                           rms_residual=0.5)
+    return tr
+
+
+def test_a_short_position_report_does_not_answer_the_reconnaissance_task():
+    """Granskningen av 3.10: den korta lägesrapporten (inga kontakter) räknades som spaningens rapport, och
+    radion föreslog den aldrig mer: uppgiften blev missad."""
+    from sim.events import TasksOrdered
+    g = _game(1)
+    log = _log(g)
+    radio = g.station(RadioStation)
+    g.bus.publish(TasksOrdered(g.now, ("rapport",)))
+    assert "rapport" in g.knowledge.order_tasks
+    o = g.boat.state
+    o.depth = o.ordered_depth = 15.0
+    g.command("sänd kort rapport")
+    _until(g, g.now + 120)
+    assert radio.sent and radio.sent[-1].kind == "short"
+    _task_track(g)
+    _until(g, g.now + 120)
+    sug = [r for r in log if r.type == "radio.suggest.task_report"]
+    assert sug and sug[-1].data["order"] == "sänd rapport"
+
+
+@pytest.mark.slow
+def test_the_task_report_is_suggested_instead_of_the_short_one_at_a_report_time():
+    """Spaningen har en lösning när sambandstiden öppnar: radion föreslår hela rapporten (den gäller också som
+    lägesrapport), inte den korta."""
+    from sim.events import TasksOrdered
+    from sim.stations.radio.common import LOOK_WAIT_S
+    g = _game(1)
+    log = _log(g)
+    radio = g.station(RadioStation)
+    w0 = g.scenario.radio_windows[0]
+    _until(g, w0 - 3 * 60)
+    g.bus.publish(TasksOrdered(g.now, ("rapport",)))
+    g.command("periskopdjup, fart 4")
+    _until(g, w0)
+    _task_track(g)
+    g.command("periskop upp")
+    _until(g, w0 + LOOK_WAIT_S + 60)
+    in_window = [r for r in log if r.t_due >= w0 and r.type in ("radio.suggest.report", "radio.suggest.task_report")]
+    assert in_window and in_window[0].type == "radio.suggest.task_report", [r.type for r in in_window]
+    assert in_window[0].data["order"] == "sänd rapport"
+    assert not any(r.type == "radio.suggest.report" and r.data.get("order") == "sänd kort rapport"
+                   for r in in_window)
+    g.command("sänd rapport")
+    _until(g, g.now + 120)
+    assert radio.sent and radio.sent[-1].kind == "full"
+    assert not radio._report_due(0)          # den gällde som lägesrapport

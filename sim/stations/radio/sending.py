@@ -155,16 +155,14 @@ class SendingMixin:
             return
         self.suggest(f"clear{i}", "radio.clear", {**d, "what": up}, order=up, cooldown=0)
 
-    def _task_report_advice(self) -> None:
-        """Staben har gett en spaningsuppgift (`rapport` i ordern, krigspatrullen): när plottet har
-        en lösning på ett fartyg som kommit efter uppgiften, föreslå att sända rapporten (inte
-        medan fienden har oss), först periskopdjup om vi är djupt."""
+    def _task_target(self) -> tuple[str, Quality] | None:
+        """Spaningsuppgiftens fartyg som rapporten kan säga något om (beteckning, lösningens kvalitet), eller None:
+        staben vill ha rapporten och ingen rapport med kontakter har gått sedan uppgiften. Den korta lägesrapporten
+        vid sambandstiderna (3.10) bär inga kontakter och räknas inte (`_task_reported_t`)."""
         k = self.game.knowledge
-        if self.report_required or self._report_pending() or "rapport" not in k.order_tasks or self.tx_done_t is not None \
-                or self._reported_t >= k.order_tasks_t:
-            return
-        if k.hunted(self.now) or self._threat_near() is not None or k.air_close_now() or self._attacking():
-            return
+        if self.report_required or "rapport" not in k.order_tasks or self.tx_done_t is not None \
+                or self._task_reported_t >= k.order_tasks_t:
+            return None
         best = None
         for tr in k.tracks.values():
             sol = tr.solution
@@ -173,9 +171,24 @@ class SendingMixin:
                 continue
             if best is None or sol.quality > best[1]:
                 best = (tr.designation, sol.quality)
+        return best
+
+    def _task_report_advice(self) -> None:
+        """Staben har gett en spaningsuppgift (`rapport` i ordern, krigspatrullen och världspatrullen): när plottet
+        har en lösning på ett fartyg som kommit efter uppgiften, föreslå att sända rapporten (inte medan fienden har
+        oss), först periskopdjup om vi är djupt. Under en sambandstid gäller den också som lägesrapport, och då
+        föreslås den i stället för den korta (efter rundblicken, `_report_advice`)."""
+        k = self.game.knowledge
+        if k.hunted(self.now) or self._threat_near() is not None or k.air_close_now() or self._attacking():
+            return
+        best = self._task_target()
         if best is None:
             return
+        i = next((i for i, w0 in enumerate(self.windows) if w0 <= self.now < w0 + self.window_len
+                  and self._report_due(i)), None) if self._report_pending() else None
         st = self.own.state
+        if i is not None and st.depth <= PERISCOPE_DEPTH + 0.5 and self._look_first(i, self.windows[i]):
+            return
         if st.depth <= PERISCOPE_DEPTH + 0.5:
             full = self.draft("full")
             risk, q = self.risk(full.duration_s)
@@ -189,7 +202,8 @@ class SendingMixin:
 
     def _look_first(self, i: int, w0: int) -> bool:
         """Vid sambandstiden (3.10): en rundblick i periskopet före sändningen (flyg eller fartyg nära ser vi först).
-        Sant så länge vi väntar på den: periskopet är uppe, eller förslaget är yngre än `LOOK_WAIT_S`."""
+        Sant så länge vi väntar på den: ett svep eller en titt pågår, eller förslaget är yngre än `LOOK_WAIT_S`.
+        Kaptenen som håller periskopet uppe har redan tittat."""
         from ..periscope import PeriscopeWatch
         try:
             p = self.game.station(PeriscopeWatch)
@@ -197,10 +211,10 @@ class SendingMixin:
             return False
         if self.own.bridge_open:
             return False
+        if p.mode == "hold" or p.last_look_t >= w0 - PREWARN_S:
+            return False                        # periskopet hålls uppe, eller vi har tittat sedan förvarningen
         if p.mode is not None:
-            return True                         # titten pågår: sändningen efter den
-        if p.last_look_t >= w0 - PREWARN_S:
-            return False                        # vi har tittat sedan förvarningen
+            return True                         # svepet eller titten pågår: sändningen efter den
         asked = self._look_asked.get(i)
         if asked is None:
             self._look_asked[i] = self.now
@@ -222,6 +236,8 @@ class SendingMixin:
         if st.depth <= PERISCOPE_DEPTH + 0.5:
             if position_only and self._look_first(i, w0):
                 return
+            if position_only and self._task_target() is not None:
+                return                          # spaningens rapport gäller som lägesrapport (`_task_report_advice`)
             if not k.air_close_now():           # flyget nära: vakthavande föreslår djup 60
                 full, short = self.draft("full"), self.draft("short")
                 risk, q = self.risk(full.duration_s)

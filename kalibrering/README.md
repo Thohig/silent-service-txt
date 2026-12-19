@@ -262,6 +262,12 @@ fler kontakter på 8 frön (24 ⇒ 26 per dygn, 75 ⇒ 69 %), men över 16 frön
 redan var 4:e min. Fler förlorade spel är rapporternas pris (botarna sänder vid varje sambandstid och går i 4–8 kn
 därifrån). Målet (30 %, 20–30 min) är kvar långt borta: det som står i vägen är jakten, som 3.11 tar upp.
 
+**3.10 rättad (2026-12-19, i Actions: `matning_ci.py riktmärke 24 ja,verktyg 1-16 namn=3-10-ratt`), 3.10 ⇒ rättat.**
+Periskopet uppe räknas som rundblicken, och den korta lägesrapporten släcker inte spaningens rapport (hela rapporten
+föreslås vid sambandstiden när spaningen har en lösning). Ja: luckor > 30 min 75 ⇒ 78 % (jagade 60 ⇒ 67 %), vägd
+80 ⇒ 124 min, per dygn kontakter / telegram / förslag 22 / 7 / 60 ⇒ 21 / 6 / 51, förlorad 7 ⇒ 4 (frön 1, 8, 10 klarar
+nu dygnet, och den längre speltiden är mest jakt). Verktyg oförändrad: 72 % (65), 127 min, förlorad 8.
+
 **Lasten per område (2026-12-17, M3.6, `varld_last.py`):** 1, 2, 4 och 8 båtar i världspatrullen i samma värld
 (en process, ett `Game` per båt, ja-boten), med vyerna byggda och packade som servern gör (`net.Seat.push`, högst 4 i
 väggsekunden; sjökortet, sonarn och djupprofilen som nummer och tillägg). 10 min uppvärmning, sedan 2 h speltid

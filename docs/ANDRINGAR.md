@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M3b 3.10 rättad: periskopet uppe och spaningens rapport
+
+- Håller kaptenen periskopet uppe (`periskop upp`, pilarna i periskopvyn) vid sambandstiden föreslår radiomannen nu
+  rapporten: periskopet uppe räknas som rundblicken. Förut väntade han på titten hela sambandstiden och sa bara att
+  fönstret stängde (`SendingMixin._look_first`).
+- Den korta lägesrapporten bär inga kontakter och räknas inte längre som spaningens rapport: förut slutade radion
+  föreslå spaningsrapporten efter en kort rapport, och uppgiften blev missad. Har staben gett en spaningsuppgift och
+  plottet en lösning när sambandstiden öppnar föreslår radion hela rapporten (efter rundblicken), som också är
+  lägesrapporten, i stället för den korta (`RadioStation._task_reported_t`, `SendingMixin._task_target`). Krigspatrullen
+  har inga sambandstider: `kontroll.py` som baslinjen, fingeravtrycket oförändrat. Tester: `tests/test_sambandstider.py`.
+- Riktmärket i Actions (16 frön, 24 h), 3.10 ⇒ rättat: ja i luckor > 30 min 75 ⇒ 78 % (jagade 60 ⇒ 67 %), vägd 80 ⇒
+  124 min, förlorade 7 ⇒ 4 (frön 1, 8 och 10 klarar dygnet och blir jagade längre); verktygsboten oförändrad (72 %,
+  127 min, förlorade 8), den håller inte periskopet och får sällan spaning med en lösning vid sambandstiden.
+
 ## 2026-12-19 – M3b 3.10: sambandstiderna som dygnets rytm
 
 - I världspatrullen väntar staben en lägesrapport var 6:e timme (var fjärde sambandstillfälle: 01.30, 07.30, 13.30 och
