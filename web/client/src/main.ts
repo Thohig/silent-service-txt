@@ -25,7 +25,11 @@ export interface Miljo {
   worker?: () => WorkerLik;             // ensamspelets worker (M6.4, worker.js); utan: uppdragen öppnas i `uppdrag`
   bas?: string;                         // sidans adress: workern hämtar py/k114-sim.zip relativt den
   seed?: () => number | null;           // uppdragets frö ur adressen (?seed=N); null: slumpat
+  fraga?: (text: string) => boolean;    // en fråga med ja/nej (window.confirm); utan: ja
 }
+
+/** Frågan innan ett pågående uppdrag lämnas (det går inte att fortsätta). */
+export const LAMNA = "Lämna uppdraget? Det går inte att fortsätta det sedan.";
 
 /** Transporten under ett spel: servern (Anslutning) eller workern (LokalAnslutning). */
 type Transport = Pick<Anslutning, "order" | "stang" | "lamna" | "spel">;
@@ -60,6 +64,12 @@ export class Klient {
     return nu;
   }
 
+  /** Ett uppdrag går ensam i workern (sidan frågar innan den stängs). */
+  get iUppdrag(): boolean {
+    const a = this.anslutning;
+    return a instanceof LokalAnslutning && a.harBefalet && !a.spel.lage?.over;
+  }
+
   private stangSpeletsLjud(): void {
     this.ljudbord?.stang();
     this.ljudbord = null;
@@ -89,11 +99,11 @@ export class Klient {
     this.menyn.start();
   }
 
-  /** Ett uppdrag: telegrafklockan, sedan Textual-versionen (tills 6.5). */
+  /** Ett uppdrag: telegrafklockan, sedan ensam i workern (6.5; utan worker Textual-versionen). */
   private uppdrag(nyckel: string): void {
     const ring = this.menyljud?.avfarden() ?? 0;
     this.menyn?.stopp();
-    const oppna = () => this.m.uppdrag?.(nyckel);
+    const oppna = () => (this.m.worker ? this.ensam(nyckel) : this.m.uppdrag?.(nyckel));
     if (ring > 0 && this.m.ljud?.pa) setTimeout(oppna, Math.min(ring, AVFARD_S) * 1000);
     else oppna();
   }
@@ -166,13 +176,23 @@ export class Klient {
     this.anslutning?.stang();
     const status = this.vanta("Laddar …");
     const lyss = this.lyssnare(status, (spel) => {
-      this.skarm ??= this.visaSkarm(a, "Till menyn", () => { a.stang(); this.anslutning = null; this.m.tal.tyst(); this.start(); });
-      this.skarm.hello(spel, true);
+      if (!this.skarm) {
+        const skarm = this.visaSkarm(a, "Till menyn", () => {
+          if (!a.spel.lage?.over && a.harBefalet && !(this.m.fraga?.(LAMNA) ?? true)) return;
+          a.stang();
+          this.anslutning = null;
+          this.m.tal.tyst();
+          this.start();
+        });
+        skarm.befal = () => a.befal();
+        skarm.vakten(!a.varm);
+      }
+      this.skarm!.hello(spel, true);
     });
     const a: LokalAnslutning = new LokalAnslutning(nyckel, this.m.seed?.() ?? null, {
       ...lyss,
       laddar: (t) => { status.textContent = `Laddar: ${t}`; },
-      varm: () => {},
+      varm: () => this.skarm?.vakten(false),
     }, this.m.bas ?? "", this.m.worker!);
     this.anslutning = a;
     a.oppna();
@@ -189,10 +209,17 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
     uppdrag: (nyckel) => window.location.assign(new URL(`../?scenario=${encodeURIComponent(nyckel)}`, window.location.href)),
     worker: () => new Worker(new URL("worker.js", window.location.href)) as unknown as WorkerLik,
     bas: window.location.href,
+    fraga: (t) => window.confirm(t),
     seed: () => {
       const s = new URLSearchParams(window.location.search).get("seed");
       return s && /^\d+$/.test(s) ? Number(s) : null;
     },
+  });
+  // under ett uppdrag frågar sidan innan den stängs eller laddas om (som Textual-versionen, web/index.html)
+  window.addEventListener("beforeunload", (e) => {
+    if (!klient.iUppdrag) return;
+    e.preventDefault();
+    e.returnValue = "";
   });
   // ?scenario=kuba: uppdraget direkt, ensam i workern (som --scenario i Textual-versionen)
   const scenario = new URLSearchParams(window.location.search).get("scenario");

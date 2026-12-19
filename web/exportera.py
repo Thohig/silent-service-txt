@@ -119,6 +119,21 @@ def sound() -> dict:
     }
 
 
+def command_taken() -> dict:
+    """Fjärrskrivarens fot och raderna när kaptenen tar befälet (ui/app.py _show_footer, _start), med vakthavandes
+    utrop i högtalaren per scenario och rum (ui/telegram.py crew_announcement): [ryska, svenska]. Platshållarna är
+    Pythons (`{course}` …): klienten fyller i dem."""
+    from sim.scenario import ROOMS, SCENARIOS
+    from ui import app, telegram
+    titles = {**{k: d.title for k, d in SCENARIOS.items()}, **{k: d.title for k, d in ROOMS.items()}}
+    return {
+        "fot_klar": app.FOOTER_READY, "fot_vanta": app.FOOTER_WAIT, "inledning": app.COMMAND_TAKEN,
+        "hjalp": app.HELP_LINE, "ryska": app.RUSSIAN_LINE, "vyer": app.VIEWS_LINE, "rum": app.ROOM_LINE,
+        "loggbok": app.LOGBOOK_LINE, "utrop": app.ANNOUNCE_LINE,
+        "utrop_text": {k: list(telegram.crew_announcement(k, t)) for k, t in sorted(titles.items())},
+    }
+
+
 def data() -> dict:
     from sim import fmt, overview, profile, systems
     from sim.ownship import TEST_DEPTH
@@ -145,6 +160,7 @@ def data() -> dict:
     titles = {**{k: d.title for k, d in SCENARIOS.items()}, **{k: d.title for k, d in ROOMS.items()}}
     return {
         "meny": menu(),
+        "befal": command_taken(),
         "ljud": sound(),
         "vyer": vyer,
         "ljudord": sorted(app.SOUND_WORDS),

@@ -3,7 +3,7 @@
 // uppdragen i avdelningar till vänster, beskrivningen med stämpeln till höger och К-114 vid kaj under den, och
 // fjärrskrivaren som skriver kalendern 1–28 oktober tills Radio Moskva bryter in. Flerspelet är en avdelning i samma
 // lista: fortsätt i ditt rum, starta ett rum (ett per rum i ROOMS) och gå med med kod. Texterna kommer ur ord.json.
-// Uppdragen körs ännu inte i klienten (6.4–6.5): Enter öppnar dem i Textual-versionen i webbläsaren.
+// Uppdragen körs ensamma i en worker (6.4–6.5, main.ts Klient.ensam); utan worker i Textual-versionen.
 import { el } from "./dom";
 import type { Oppning, Plats } from "./anslutning";
 import type { Menyljud } from "./ljud/menyljud";
@@ -31,7 +31,7 @@ export interface MenyOpts {
   fel: string | null;
   val: (v: MenyVal) => void;
   glom: () => void;
-  uppdrag?: (nyckel: string) => void;   // ett uppdrag valt (Textual-versionen tills 6.5)
+  uppdrag?: (nyckel: string) => void;   // ett uppdrag valt (Klient: ensam i workern)
   kropp?: Kropp;
   lager?: Lager | null;
   tid?: Tidtagare;

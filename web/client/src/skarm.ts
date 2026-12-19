@@ -3,7 +3,7 @@
 import type { GameEnded, Report } from "./kontrakt";
 import type { Anslutning } from "./anslutning";
 import { el } from "./dom";
-import { klocka } from "./format";
+import { heltal, klocka, knDir, kurs } from "./format";
 import { egetOrd, Orderrad } from "./orderrad";
 import type { Ljudbord } from "./ljud/ljudbord";
 import type { Handelse, Spel } from "./spel";
@@ -20,6 +20,7 @@ import ORD from "./ord.json";
 import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
 
 const NIVATEXT = ORD.talniva_text as Record<string, string>;
+const BEFAL = ORD.befal;
 
 export class Spelskarm {
   readonly el = el("main", "spel");
@@ -47,6 +48,12 @@ export class Spelskarm {
   ljudbord: Ljudbord | null = null;
   /** Fjärrskrivarens ljud i menyns mixer (6.3): ordern skrivs, är skriven, är stängd (kaptenen har befälet). */
   fjarrljud: ((l: "skriver" | "klar" | "stangd") => void) | null = null;
+  /** Kaptenen tar befälet (fjärrskrivaren stängs): ensamspelets klocka börjar (LokalAnslutning.befal). */
+  befal: (() => void) | null = null;
+  /** Vakten före kaptenen är inte klar än (ensamspelet): fjärrskrivarens fot säger det. */
+  private vaktGar = false;
+  /** Raderna när kaptenen tagit befälet skrivs med nästa läge (ui/app.py _start): efter fjärrskrivaren. */
+  private skrivBefal = false;
   /** `ljud` och ctrl+t: allt ljud av eller på (Klient); utan: bara talet. Returnerar det nya läget. */
   ljudet: ((pa: boolean | null) => boolean) | null = null;
 
@@ -133,6 +140,7 @@ export class Spelskarm {
       if (utskrift) {
         this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed);
         this.fjarr.vidKlar = () => this.fjarrljud?.("klar");
+        if (this.vaktGar) this.fjarr.satFot(BEFAL.fot_vanta);
         this.el.append(this.fjarr.el);
         this.fjarr.start();
         this.fjarrljud?.("skriver");
@@ -145,7 +153,8 @@ export class Spelskarm {
     }
   }
 
-  /** Stäng fjärrskrivaren, och ordern blir loggens första remsa (ui/app.py _log_order); true om den stod uppe. */
+  /** Stäng fjärrskrivaren, och ordern blir loggens första remsa (ui/app.py _log_order); true om den stod uppe.
+   *  Kaptenen har då befälet: raderna om det kommer med nästa läge. */
   stangFjarr(): boolean {
     const f = this.fjarr;
     if (!f) return false;
@@ -154,7 +163,39 @@ export class Spelskarm {
     this.fjarr = null;
     this.fjarrljud?.("stangd");
     this.ordern();
+    this.skrivBefal = true;
+    this.befal?.();
+    if (this.spel?.vyer.status) this.befalet(this.spel);
     return true;
+  }
+
+  /** Vakten före kaptenen går (true) eller är klar: fjärrskrivarens fot. */
+  vakten(gar: boolean): void {
+    this.vaktGar = gar;
+    this.fjarr?.satFot(gar ? BEFAL.fot_vanta : BEFAL.fot_klar);
+  }
+
+  /** "Du har befälet …", hjälpen och vakthavandes utrop i högtalaren (ui/app.py _start), när läget finns. */
+  private befalet(spel: Spel): void {
+    const s = spel.vyer.status;
+    if (!this.skrivBefal || !s) return;
+    this.skrivBefal = false;
+    const h = spel.hello!;
+    const nu = this.nu;
+    this.logg.system(nu, BEFAL.inledning.replace("{course}", kurs(s.course)).replace("{speed}", knDir(s.speed, s.astern))
+      .replace("{depth}", heltal(s.depth)));
+    this.logg.system(nu, BEFAL.hjalp);
+    const ryska = this.tal.pa && this.tal.sprak === "ru" && this.tal.ryskRost;
+    if (ryska) this.logg.system(nu, BEFAL.ryska);
+    this.logg.system(nu, BEFAL.vyer);
+    if (h.boats > 1) this.logg.system(nu, BEFAL.rum);
+    this.logg.system(nu, BEFAL.loggbok);
+    const utrop = (BEFAL.utrop_text as Record<string, string[]>)[h.room];
+    if (utrop) {
+      const [ru, sv] = utrop as [string, string];
+      this.logg.system(nu, BEFAL.utrop.replace("{text}", sv));
+      this.tal.sag(ryska ? ru : sv, ryska ? "ru" : "sv");
+    }
   }
 
   private ordern(): void {
@@ -167,6 +208,7 @@ export class Spelskarm {
   sandning(spel: Spel, handelser: Handelse[]): void {
     this.spel = spel;
     const v = spel.vyer;
+    this.befalet(spel);
     if (v.status) {
       this.huvudrad.visa(v.status);
       const s = v.status;

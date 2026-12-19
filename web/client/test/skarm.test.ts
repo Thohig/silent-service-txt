@@ -96,6 +96,45 @@ describe("menyn", () => {
     k.menyn!.stopp();
   });
 
+  it("ett uppdrag i menyn går ensam i workern: laddningen, ordern, vakten, befälet och lämna", () => {
+    const root = document.createElement("div");
+    const fatt: unknown[] = [];
+    let stoppad = false;
+    const w = {
+      onmessage: null as ((e: MessageEvent) => void) | null, onerror: null,
+      postMessage(m: unknown) { fatt.push(m); }, terminate() { stoppad = true; },
+    };
+    const svar = (data: unknown) => w.onmessage?.({ data } as MessageEvent);
+    let fragat = 0;
+    const k = new Klient(root, { adress: null, tal: new Tal(tyst), kropp: document.body,
+      forvaring: { getItem: () => null, setItem() {}, removeItem() {} },
+      worker: () => w as never, bas: "http://x/flerspel/", seed: () => 9, fraga: () => { fragat++; return false; } });
+    k.start();
+    k.menyn!.markeraId("ovning-kort");
+    k.menyn!.el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(fatt[0]).toEqual({ op: "start", scenario: "ovning-kort", seed: 9, bas: "http://x/flerspel/" });
+    svar({ typ: "laddar", text: "laddar numpy …" });
+    expect(root.textContent).toContain("Laddar: laddar numpy");
+    const f = fixtur("duell");
+    svar({ typ: "msg", data: f.hello });
+    const skarm = k.skarm!;
+    expect(skarm.fjarr).not.toBeNull();
+    skarm.fjarr!.avsluta();
+    expect(skarm.fjarr!.el.textContent).toContain("Vakthavande gör klart vakten");
+    svar({ typ: "varm" });
+    expect(skarm.fjarr!.el.textContent).toContain("Tryck Enter");
+    skarm.stangFjarr();
+    expect(fatt.at(-1)).toEqual({ op: "befal" });
+    svar({ typ: "msg", data: f.pushes[0] });
+    expect(k.iUppdrag).toBe(true);
+    const lamna = root.querySelector("button.lamna") as HTMLButtonElement;
+    expect(lamna.textContent).toBe("Till menyn");
+    lamna.click();                                  // frågan: nej
+    expect(fragat).toBe(1);
+    expect(stoppad).toBe(false);
+    k.menyn?.stopp();
+  });
+
   it("säger till när ingen server är inställd", () => {
     const root = document.createElement("div");
     const k = new Klient(root, { adress: null, tal: new Tal(tyst), kropp: document.body,
@@ -147,5 +186,33 @@ describe("färgerna i spelet", () => {
     expect(ritad).toBe(1);
     skarm.order("färger ljusa");
     expect(ritad).toBe(2);
+  });
+});
+
+describe("befälet efter fjärrskrivaren (ensamspelet, 6.5)", () => {
+  it("foten väntar på vakten, och kaptenen som tar befälet får raderna och utropet", () => {
+    const f = fixtur("duell");
+    const skarm = new Spelskarm({ order: () => true }, new Tal(tyst), document.body);
+    let befal = 0;
+    skarm.befal = () => { befal++; };
+    skarm.vakten(true);
+    const spel = new Spel();
+    spel.ta(f.hello);
+    skarm.hello(spel, true);
+    skarm.fjarr!.avsluta();
+    expect(skarm.fjarr!.el.textContent).toContain("Vakthavande gör klart vakten");
+    skarm.vakten(false);
+    expect(skarm.fjarr!.el.textContent).toContain("Tryck Enter för att ta befälet.");
+    expect(skarm.stangFjarr()).toBe(true);
+    expect(befal).toBe(1);
+    expect(skarm.logg.rader.some((r) => r.includes("Du har befälet"))).toBe(false);   // väntar på läget
+    skarm.sandning(spel, spel.ta(f.pushes[0]!));
+    const rader = skarm.logg.rader;
+    const s = spel.vyer.status!;
+    expect(rader.some((r) => r.includes("Du har befälet. Ubåten går kurs") && r.includes(`djup ${Math.round(s.depth)} meter`))).toBe(true);
+    expect(rader.some((r) => r.includes("Flera båtar i samma hav"))).toBe(true);        // duellen: två båtar
+    expect(rader.some((r) => r.includes("Vakthavande i högtalaren:"))).toBe(true);
+    skarm.sandning(spel, spel.ta(f.pushes[1]!));
+    expect(skarm.logg.rader.filter((r) => r.includes("Du har befälet"))).toHaveLength(1);
   });
 });

@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M6.5: menyns uppdrag i workern
+
+- Menyns uppdrag öppnas inte längre i Textual-versionen (`../?scenario=…`): telegrafklockan ringer och uppdraget går
+  ensamt i workern (`Klient.ensam`, 6.4). Ordern skrivs ut på fjärrskrivaren medan vakthavande gör vakten före
+  kaptenen; foten säger "Vakthavande gör klart vakten …" och sedan "Tryck Enter för att ta befälet." som i Textual.
+  Klockan börjar när kaptenen tar befälet (Enter, Esc eller den första ordern).
+- När kaptenen tar befälet skriver loggen "Du har befälet …", hjälpen och vakthavandes utrop i högtalaren, som läses
+  upp (`ui/app.py` `_start`; också i flerspelet, med raden om flera båtar). Texterna är konstanter i `ui/app.py` och
+  exporteras till `ord.json` (`befal`, med utropet per scenario ur `ui/telegram.py`); ingen synlig ändring i Textual.
+- Ensam visas ingen rumskod och inga platser. "Till menyn" och sidan själv (`beforeunload`) frågar under ett uppdrag.
+- Tester: `web/client/test/skarm.test.ts` (foten, befälet, menyn till workern och tillbaka).
+
 ## 2026-12-19 – M6.4: ensamspelet i en worker i webbklienten
 
 - Ett uppdrag kan köras i webbklienten utan servern: `?scenario=ovning-kort` i `flerspel/` laddar Pyodide, numpy och

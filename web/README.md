@@ -116,6 +116,7 @@ version som `index.html`) och numpy från jsDelivr, och `py/k114-sim.zip` bredvi
 (`tests/test_webbworker.py`). `worker.py` (`Ensam`) kör ett rum med en båt (`sim.net.Room.scenario`) med samma plats och
 samma sändningar som servern, och rummets klocka (`sim.net.Clock`, som servern kör i asyncio) på `setTimeout`.
 Klienten (`ensam.ts`, `LokalAnslutning`) tar emot samma meddelanden som över websocketen, så skärmen är densamma.
+Menyns uppdrag startar där (6.5): ordern skrivs ut medan vakten går, och klockan börjar när kaptenen tar befälet.
 `?scenario=kuba` (och `?seed=N`) i klientens adress startar ett uppdrag direkt. Lokalt, efter `node bygg.mjs`:
 
     uv run python web/sim_paket.py web/client/dist
