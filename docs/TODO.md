@@ -44,6 +44,11 @@ Webbversionen provad av kaptenen 2026-11-22: fungerar bra. Byggt 2026-11-24 och 
   slutmätningen 3.14): ja- och verktygsboten förlorar 10 av 16 på 24 h (3.10: 4 och 8), mest i jaktgruppernas sökande.
   Utred om det är botarna som flyr dåligt (ja-boten säger ja till allt) eller jakten som är för hård, och mät om
   riktmärket ska räkna en lång jakt som dötid. Siffrorna i `.matning/3-11-ratt` och `kalibrering/README.md`.
+  Efter 3.12 (`.matning/3-12-slut2`): ja 8, verktyg 12 av 16 (andra frön); jaktubåten sköt aldrig.
+
+- B-36 som hålls nere i världspatrullen (M3b 3.12): i två spel av 32 hölls den nere 7 gånger på ett dygn, och staben
+  säger det varje gång. Pröva för hand om telegrammen blir tjat (en gång per nedhållning, eller bara den första på
+  några timmar) och om B-36 borde gå ifrån platsen där den hölls innan den snorklar igen.
 
 - Flerspelsklientens loggbok efter en omladdad sida (M4.14): bara ordern kommer tillbaka, för `hello` bär ingen
   historik och loggen bor i sidan. Minst telegrammen (`Knowledge.telegrams`, utan våra egna rapporter) kunde gå genom

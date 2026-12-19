@@ -56,7 +56,7 @@ def test_the_boat_does_not_start_next_to_the_enemy():
         sc = build_scenario("karibien", random.Random(seed))
         o = sc.world.boats[0].state
         assert all(distance(o.x, o.y, v.state.x, v.state.y) >= START_CLEAR_NM
-                   for v in sc.world.enemy_ships), f"frö {seed}"
+                   for v in sc.world.enemy_ships if v.kind != "submarine"), f"frö {seed}"   # jaktubåten (3.12)
 
 
 def test_what_moves_follows_the_calendar_not_the_boat():
@@ -207,7 +207,8 @@ def test_eight_boats_start_in_one_area_with_names_of_their_own():
     w = games[0].world
     for g in games:
         b = g.boat.state
-        enemy = min((distance(b.x, b.y, v.state.x, v.state.y) for v in w.enemy_ships), default=99)
+        enemy = min((distance(b.x, b.y, v.state.x, v.state.y) for v in w.enemy_ships if v.kind != "submarine"),
+                    default=99)                         # jaktubåten (3.12) räknas inte i starten
         assert enemy >= 10
     _run_all(games, 600)
     assert all(not g.over for g in games)
@@ -261,11 +262,12 @@ def test_one_boat_ends_its_patrol_when_recalled_and_out():
 
 
 def test_after_a_decided_task_with_nothing_new_the_order_is_patrol_again():
-    from sim.campaign import PATROL
+    from sim.campaign import PATROL, FriendlySub
     g = _game(1)
     th = g.scenario.theatre
     _run(g, 30)
     a = th.assignment(g.boat)
+    a.queue = [i for i in a.queue if not isinstance(i, FriendlySub)]     # B-36 i området (3.12): ett eget telegram
     t = th.tasks[0]
     a.task, a.n, a.told_t = t, 1, g.now
     th._resolve_for(g.world, a, "missad")

@@ -3,6 +3,30 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M3b 3.12: andra ubåtar i området
+
+- I världspatrullen är B-36 och en amerikansk jaktubåt i området större delen av tiden, efter kalendern (händelserna
+  "ubåt", `area.SubPatrol`; B-36 12–20 h i östra delen, jaktubåten 10–16 h i den norra, 2–6 h emellan, en åt gången
+  var), aldrig lagda ut för en båt. `sim/subpatrol.py` (`SubFleet`, `PatrolSSN`, `HoldDown`), `sim/foxtrot.py` (in och
+  ut ur området, hålls nere), `sim/campaign.py` (stabens telegram, insatsreglerna), `sim/arctic.py` (patrullen bruten
+  ur `SubmarineAI.step`, oförändrad i Arktis och Svansen).
+- B-36 snorklar in från kanten och ut igen och smyger på batteriet i sin ruta. Staben meddelar alla båtar när den gått
+  in ("B-36 (PROJEKT 641) PATRULLERAR … SKJUT EJ PÅ OIDENTIFIERADE UBÅTAR", rutans mitt i plottet). Ser en
+  patrullerande jagare (8 nm) eller flyget (15 nm) snorkeln går en jagare dit och håller den nere med övningsladdningar
+  och signalen att gå upp i 90 min, som B-59 och B-36 i oktober 1962; staben säger det vid nästa tillfälle. Får jagaren
+  en av våra båtar släpper den B-36 och jagar oss skarpt.
+- Jaktubåten (Skipjack, tystare än vi, bättre sonar) patrullerar i 5 kn, följer och dokumenterar oss högst 90 min när
+  den hört oss och bryter sedan; att den har oss höjer beredskapen. Den skjuter bara med skäl: i krig när vi sänkt ett
+  fartyg i området, och alltid när den hört oss skjuta. Med stark beredskap som skäl sänkte den 2 av 16 botar med ett
+  skott utan att sonar någonsin haft den (beredskapen stiger av pejlingar och jakter, som inte är angrepp), så det togs
+  bort. Sonar och plottet klassar båda som i duellen; de hörs nästan aldrig (sonar gav dem en beteckning 4 gånger på
+  32 spel), och så ska det vara. Båten börjar där den började före 3.12: jaktubåten räknas inte bland fienderna som
+  starten håller 12 nm från (`scenario/varld._clear_start`; med den flyttades starten i frö 2 in bland jagarna).
+- Riktmärket i Actions (16 frön, 24 h), 3.11 rättad ⇒ 3.12: ja i luckor > 30 min 67 ⇒ 61 % (jagade 46 ⇒ 41 %), vägd
+  54 ⇒ 50 min, telegram per dygn 10 ⇒ 15, förlorade 10 ⇒ 8; verktyg 69 ⇒ 64 % (62 ⇒ 55 %), 73 ⇒ 52 min, förlorade
+  10 ⇒ 12 (andra frön; ja och verktyg ihop 20 ⇒ 20). Målet (30 %, 20–30 min) är kvar långt borta. Det som når kaptenen är telegrammen och jagarna som pingar på B-36 i fjärran. Fingeravtrycket skiljer bara i
+  karibien. Tester: `tests/test_subpatrol.py`.
+
 ## 2026-12-19 – M3b 3.11 rättad: patrullbåten som svänger ut har oss fortfarande
 
 - Sonar släppte en jakt efter tre svaga pingar i rad. Det stämmer för jagaren (230 dB, svag bortom ~8 nm) men inte för

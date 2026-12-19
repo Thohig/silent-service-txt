@@ -299,6 +299,35 @@ flesta slutade på pingar strax under gränsen (134–135 dB). Patrullbåten i s
 15 min med pingar på 124 dB under skiktet medan den sökte; med 3 och 15 min skilde fingeravtrycket där, med 30 min är
 det som före 3.11 i alla scenarier.
 
+**3.12, andra ubåtar i området (2026-12-19, i Actions: `matning_ci.py riktmärke 24 ja,verktyg`), 3.11 rättad
+(`3-11-ratt`) ⇒ 3.12.** B-36 och den amerikanska jaktubåten efter kalendern, B-36 som hålls nere av patrullerande
+jagare (`sim/subpatrol.py`). Raden "ubåtar" i `varld.py`: hur många som gått in, hur många sonar gett en beteckning,
+jaktubåtens följningar, brott och skott, B-36 nerhållen.
+
+| variant | bot | luckor > 30 min | vägd median | förlorade |
+|---|---|---|---|---|
+| jaktubåten skjuter i krig vid stark beredskap (8 frön, `3-12-a`; före: `3-11-ratt` på samma frön) | ja / verktyg | 68 ⇒ 71 / 73 ⇒ 68 % | 57 ⇒ 81 / 103 ⇒ 68 min | 3 ⇒ 4 / 4 ⇒ 6 av 8 |
+| skjuter i krig först när vi sänkt något (8 frön, `3-12-b`) | ja / verktyg | 72 / 69 % | 80 / 78 min | 3 / 5 av 8 |
+| samma, 16 frön (`3-12-slut`; jaktubåten räknades i starten) | ja / verktyg | 62 (43) / 66 (57) % | 51 / 56 min | 8 / 11 |
+| **samma, starten som före 3.12, 16 frön (`3-12-slut2`)** | ja | 67 (46) ⇒ **61 (41) %** | 54 ⇒ **50 min** | 10 ⇒ 8 |
+| | verktyg | 69 (62) ⇒ **64 (55) %** | 73 ⇒ **52 min** | 10 ⇒ 12 |
+
+Slutmätningen, lucka median / p90 och per dygn kontakter / telegram / förslag: ja 6 / 44 ⇒ 6 / 40 min, 25 / 10 / 79 ⇒
+29 / 15 / 83; verktyg 6 / 38 ⇒ 6 / 34 min, 28 / 8 / 71 ⇒ 32 / 12 / 82. Ubåtarna över 16 spel per bot: 54 och 49 gick
+in, sonar gav B-36 en beteckning 1 och 1 gång och jaktubåten 2 och 0 gånger; jaktubåten följde ja-boten 9 gånger
+(verktyg 5) och bröt 7 (5); B-36 hölls nere 25 och 12 gånger (0–7 per spel). Starten: `_clear_start` håller båten
+12 nm från fiendens fartyg, och jaktubåten räknades bland dem, så båten började på ett annat ställe i några frön (frö 2
+in bland jagarna: `test_sambandstider` föll); nu räknas den inte, och starten är som före 3.12 (det som skiljer i
+början är sonarns slump, som drar för varje kontakt i världen). Det som når kaptenen är mest stabens
+telegram (B-36 har gått in, B-36 hålls nere: telegrammen 10 ⇒ 14 per dygn för ja) och jagarna som pingar på B-36 i
+fjärran; ubåtarna själva hörs nästan aldrig (sjögång 4: B-36 som snorklar ~2 nm på 80 m, ~3,5 nm på periskopdjup,
+jaktubåten i 5 kn ~0,6 nm, i 12 kn ~2 nm), och så ska det vara. I den första varianten sköt jaktubåten när beredskapen
+var stark (stabens "stark", ≥ 3) och sänkte ja frö 8 och verktyg frö 4 med ett skott vardera efter 19,5 h, utan att
+sonar någonsin haft den: beredskapen stiger av pejlingar och jakter, som inte är något angrepp, så nu skjuter den i
+krig först när vi sänkt ett fartyg i området (och alltid när den hört oss skjuta). Botarna sänker sällan något, och i
+slutmätningen sköt den aldrig. Förlusterna i övrigt är spridningen (samma frön förlorade av samma skäl som efter
+3.11, `docs/TODO.md`; förlorade ja + verktyg 20 ⇒ 20, andra frön). Fingeravtrycket skiljer bara i karibien; `kontroll.py` som baslinjen (karibien undantagen).
+
 | bot | luckor > 30 min | vägd median | lucka median / p90 | per dygn kontakter / telegram / förslag | förlorade |
 |---|---|---|---|---|---|
 | ja | 69 (54) ⇒ **67 (46) %** | 66 ⇒ **54 min** | 6 / 43 ⇒ 6 / 44 min | 23 / 10 / 72 ⇒ 25 / 10 / 79 | 9 ⇒ 10 |

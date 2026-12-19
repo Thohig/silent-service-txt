@@ -5,6 +5,11 @@ snorklar med dieslarna en stund (`SNORT_S`, `SNORT_DEPTH_M`): då hörs den lån
 den är (scenariot lägger det i ett radiogram), och sonar klassar den först som en ubåt med diesel, som lika
 gärna kan vara amerikansk; säkert klassad känner sonarmannen igen sin egen klass (sovjetisk, Projekt 641), och
 då är den vänlig för plottet. Sänker vi den är det ett neutralt fartyg (det avslutar patrullen).
+
+I världen (M3b 3.12, `subpatrol.SubFleet`) kommer den in i området och går därifrån efter kalendern: utanför sin
+ruta snorklar den i `TRANSIT_KN` mot rutan (`transit_kn`), och efter `until` går den ut ur området till `exit` på
+samma sätt. Hålls den nere av en jagare (`hide_until`) ligger den djupt och snorklar inte. I Kuba (`add_foxtrot`) är
+det av och den ligger i sin ruta hela tiden.
 """
 from __future__ import annotations
 
@@ -29,6 +34,8 @@ LEG_NM = (2.0, 4.0)
 BATTERY_DB = 106.0              # på batteriet: tyst
 SNORT_DB = 140.0                # dieslarna och snorkeln: hörs långt
 DB_PER_KN = 1.2
+HIDE_DEPTH_M = 150.0            # hålls nere: så djupt
+TRANSIT_KN = 7.0                # in i och ut ur området (världen): snorklar på dieslarna
 
 
 class Foxtrot(Vessel):
@@ -61,6 +68,11 @@ class FoxtrotAI:
         self.target: tuple[float, float] | None = None
         self.next_snort = now + rng.randint(*SNORT_EVERY_S) // 2
         self.snort_until = -1
+        # världen (3.12): in i rutan och ut ur området efter kalendern; None (Kuba): i rutan hela tiden
+        self.transit_kn: float | None = None
+        self.until: int | None = None
+        self.exit: tuple[float, float] | None = None
+        self.hide_until: int | None = None      # hålls nere (världen, `subpatrol.HoldDown`): djupt, ingen snorkling
 
     def aware(self) -> bool:
         return False
@@ -73,9 +85,42 @@ class FoxtrotAI:
         return (min(max(s.x + d * math.sin(math.radians(b)), x0), x1),
                 min(max(s.y + d * math.cos(math.radians(b)), y0), y1))
 
+    def leaving(self, now: int) -> bool:
+        return self.until is not None and now >= self.until
+
+    def _transit(self, now: int) -> tuple[float, float] | None:
+        """Dit den snorklar (världen): ut ur området efter `until`, annars mot rutan när den är utanför."""
+        if self.transit_kn is None:
+            return None
+        if self.leaving(now):
+            return self.exit
+        s = self.vessel.state
+        x0, y0, x1, y1 = self.box
+        if x0 <= s.x <= x1 and y0 <= s.y <= y1:
+            return None
+        return (x0 + x1) / 2, (y0 + y1) / 2
+
     def step(self, world: World) -> None:
         v, s, now = self.vessel, self.vessel.state, world.time
         if v.sunk:
+            return
+        if self.hide_until is not None and now < self.hide_until:
+            v.snorting = False
+            s.order_depth(HIDE_DEPTH_M)
+            s.order_speed(CREEP_KN)
+            if self.target is None or distance(s.x, s.y, *self.target) < 0.2:
+                self.target = self._leg()
+            s.order_course(bearing_to(s.x, s.y, *self.target))
+            self.next_snort = max(self.next_snort, self.hide_until)
+            return
+        goal = self._transit(now)
+        if goal is not None:
+            v.snorting = True
+            s.order_depth(SNORT_DEPTH_M)
+            s.order_speed(self.transit_kn)
+            s.order_course(bearing_to(s.x, s.y, *goal))
+            self.target = None
+            self.snort_until = now          # i rutan: slutar snorkla och går ned (nästa snorkling efter klockan)
             return
         if not v.snorting and now >= self.next_snort:
             v.snorting = True

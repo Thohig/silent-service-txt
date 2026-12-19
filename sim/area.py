@@ -64,6 +64,19 @@ class Ground:
 
 
 @dataclass(frozen=True)
+class SubPatrol:
+    """En ubåt som patrullerar i området efter kalendern (3.12): kommer in från `entry` (utanför kanten), patrullerar
+    rutan `box` (x0, y0, x1, y1) i `stay_s` från att den gått in och går sedan ut samma väg. `kind` är "foxtrot"
+    (B-36, sovjetisk) eller "ssn" (amerikansk jaktubåt); en åt gången per patrull, `every_s` mellan dem."""
+    name: str
+    kind: str
+    box: tuple[float, float, float, float]
+    entry: tuple[float, float]
+    every_s: tuple[int, int]
+    stay_s: tuple[int, int]
+
+
+@dataclass(frozen=True)
 class AreaDef:
     """Ett havsområde (sanning, fast): platsen, havet och det som går i det."""
     key: str
@@ -81,6 +94,7 @@ class AreaDef:
     routes: tuple[Route, ...] = ()
     anchorages: tuple[Anchorage, ...] = ()
     grounds: tuple[Ground, ...] = ()
+    subs: tuple[SubPatrol, ...] = ()
 
     def environment(self) -> Environment:
         """Havet vid start: sjögången, vädret, regnet och dimman, platsen och klockan."""
@@ -99,10 +113,11 @@ class Event:
     """En händelse i kalendern: vid `t` (simtid) avgår något längs en rutt eller ankrar på en plats.
     `seed` ger händelsens egen slump (fartygens placering, farten), så att ingenting annat flyttas."""
     t: int
-    kind: str                                   # "anfall", "spaning", "foto" eller "fiske"
-    where: str                                  # rutten, ankarplatsen eller fiskeläget
+    kind: str                                   # "anfall", "spaning", "foto", "fiske" eller "ubåt"
+    where: str                                  # rutten, ankarplatsen, fiskeläget eller ubåtens patrull
     seed: float
-    stay_s: int = 0                             # ankarplatsen: så länge fartygen ligger där; fiskeläget: ute
+    stay_s: int = 0                             # ankarplatsen: så länge fartygen ligger där; fiskeläget: ute;
+                                                # ubåten: i området
 
 
 @dataclass
@@ -114,8 +129,8 @@ class Calendar:
     @staticmethod
     def draw(adef: AreaDef, rng: random.Random, horizon_s: int) -> Calendar:
         """Avgångarna och ankringarna till `horizon_s` (den första kan vara före start, t < 0): rutterna
-        först, sedan ankarplatserna och sist fiskelägena, var och en med sin egen ström ur `rng` (en rutt
-        till flyttar inte de andras tider, och fiskelägena flyttar ingenting annat)."""
+        först, sedan ankarplatserna, fiskelägena och sist ubåtarna, var och en med sin egen ström ur `rng` (en rutt
+        till flyttar inte de andras tider, och fiskelägena och ubåtarna flyttar ingenting annat)."""
         events: list[Event] = []
         for r in adef.routes:
             rr = random.Random(rng.random())
@@ -144,6 +159,16 @@ class Calendar:
                         seed = rg.random()
                         if t_home > 0 and t_out < horizon_s and t_home > t_out:
                             events.append(Event(t_out, "fiske", g.name, seed, stay_s=t_home - t_out))
+        for sp in adef.subs:
+            rs = random.Random(rng.random())
+            t = rs.randint(-sp.stay_s[1], sp.every_s[1] // 2)    # kan redan vara i området vid start
+            while t < horizon_s:
+                stay = rs.randint(*sp.stay_s)
+                if t + stay > 0:
+                    events.append(Event(t, "ubåt", sp.name, rs.random(), stay_s=stay))
+                else:
+                    rs.random()
+                t += stay + rs.randint(*sp.every_s)
         events.sort(key=lambda e: (e.t, e.kind, e.where))
         return Calendar(events)
 
@@ -242,6 +267,14 @@ KARIBIEN = AreaDef(
         Ground("kustbanken", box=(14.0, 3.0, 46.0, 13.0), home=(30.0, -6.0), night=(3, 5), day=(1, 3)),
         Ground("bankkanten", box=(38.0, 44.0, 58.0, 58.0), home=(66.0, 56.0), night=(0, 1), day=(2, 4)),
         Ground("mittgrundet", box=(22.0, 24.0, 38.0, 36.0), home=(30.0, -6.0), night=(1, 2), day=(1, 2)),
+    ),
+    # ubåtarna (3.12): B-36 i östra delen, som i oktober 1962, och en amerikansk jaktubåt i den norra, där konvojerna
+    # och styrkorna kommer in från Atlanten. Båda är i området större delen av tiden, med uppehåll mellan patrullerna
+    subs=(
+        SubPatrol("B-36", "foxtrot", box=(34.0, 12.0, 56.0, 40.0), entry=(66.0, 26.0),
+                  every_s=(2 * 3600, 6 * 3600), stay_s=(12 * 3600, 20 * 3600)),
+        SubPatrol("jaktubåten", "ssn", box=(8.0, 28.0, 50.0, 56.0), entry=(30.0, 66.0),
+                  every_s=(2 * 3600, 6 * 3600), stay_s=(10 * 3600, 16 * 3600)),
     ),
 )
 

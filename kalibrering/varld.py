@@ -19,7 +19,8 @@ process; med `frön=`/`botar=` säger den på stderr vilka frön som saknas och 
 
 Skriver per bot: utfallen, uppgifterna, sänkta, rapporterna, pejlingar, flyget vid sambandstiderna (3.10),
 jaktgrupper, beredskapen var 3:e timme (median och högst över fröna), tiden till första förslaget och första
-kontakten, riktmärket, och samma per frö.
+kontakten, riktmärket, ubåtarna i området (3.12: hur många som gått in, hur många sonar gett en beteckning, jaktubåtens
+följningar, brott och skott, B-36 nerhållen), och samma per frö.
 
 Riktmärket (M3b, 3.14): något värt kaptenens uppmärksamhet är en ny kontakt (första rapporten som nämner en ny
 beteckning, S-n), ett telegram från staben (`radio.message`; inte Radio Moskva) eller ett förslag från besättningen
@@ -237,6 +238,26 @@ class Captain:
                     break
 
 
+def subs_summary(g: Game) -> dict:
+    """Ubåtarna i området (3.12): hur många gånger någon gått in, hur många sonar fått en beteckning på (B-36 och
+    jaktubåten, ur sanningen: fartygens id), och jaktubåtens följningar, brott och skott."""
+    from sim.stations.sonar_room import SonarRoom
+    m = g.world.mission
+    tracks = g.station(SonarRoom).sensor._tracks
+    heard = [vid for vid, t in tracks.items() if t.designation and vid.startswith(("B36-", "SSN-"))]
+    return {"in": len(m.get("world_subs", [])), "b36": sum(v.startswith("B36-") for v in heard),
+            "ssn": sum(v.startswith("SSN-") for v in heard), "trail": m.get("us_sub_contact", 0),
+            "broke": m.get("us_sub_broke_off", 0), "fired": m.get("us_fired", 0), "held": m.get("b36_held", 0)}
+
+
+def _fmt_subs(rows: list[dict]) -> str:
+    s = Counter()
+    for r in rows:
+        s.update(r.get("subs", {}))
+    return (f"ubåtar: inne {s['in']}, hörda B-36 {s['b36']} / jaktubåten {s['ssn']}, jaktubåten följde {s['trail']} "
+            f"(bröt {s['broke']}), sköt {s['fired']}; B-36 nerhållen {s['held']}")
+
+
 def run(args):
     bot, seed, hours = args
     g = Game(build_scenario(KEY, random.Random(seed)), seed=seed)
@@ -266,6 +287,7 @@ def run(args):
         "curve": curve, "patrols": patrols, "max": max(curve, default=0.0),
         "first_suggest": cap.first_suggest, "first_contact": cap.first_contact,
         "moves": len(th.tasks), "notices": th.notice, "attention": cap.attention.summary(g.now - cap.start),
+        "subs": subs_summary(g),
     }
 
 
@@ -282,7 +304,8 @@ def run_attention(args):
         g.tick()
         cap.step(g)
     return {"seed": seed, "bot": bot, "out": (g.world.outcome or {}).get("outcome") or "pågår",
-            "hours": round((g.now - cap.start) / 3600, 1), "attention": cap.attention.summary(g.now - cap.start)}
+            "hours": round((g.now - cap.start) / 3600, 1), "attention": cap.attention.summary(g.now - cap.start),
+            "subs": subs_summary(g)}
 
 
 def report_attention(rows: list[dict], key: str, hours: float) -> None:
@@ -291,6 +314,7 @@ def report_attention(rows: list[dict], key: str, hours: float) -> None:
         print(f"\n{key} {b}, {len(mine)} frön, {hours} h: "
               + ", ".join(f"{k} {v}" for k, v in Counter(r["out"] for r in mine).items()))
         print("  riktmärket:", _fmt_attention(attention_stats([r["attention"] for r in mine])))
+        print("  " + _fmt_subs(mine))
         for r in mine:
             print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  "
                   + _fmt_attention(attention_stats([r["attention"]])))
@@ -328,6 +352,7 @@ def report(rows: list[dict], hours: int) -> None:
                   [r["first_contact"] for r in mine if r["first_contact"] is not None]) if any(
                   r["first_contact"] is not None for r in mine) else None))
         print("  riktmärket:", _fmt_attention(attention_stats([r["attention"] for r in mine])))
+        print("  " + _fmt_subs(mine))
         for r in mine:
             print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  uppg {r['given']} {r['tasks']}  "
                   f"sänkta {r['sunk']} rapp {r.get('reports', 0)} pejl {r['df']} jakt {r['hunts']}  ber högst {r['max']:.1f}, "

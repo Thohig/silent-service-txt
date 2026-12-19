@@ -24,6 +24,10 @@ Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. 
   sambandstid (`RHYTHM_LEAD_S`), och staben varnar en gång. En sambandstid utan pejling glömmer en (`Rhythm`).
 - **Fiskebåtarna** (3.9): kalenderns fiskeresor (händelserna "fiske", `area.Ground`) lägger `fishing.FishingFleet` ut;
   de är inga rörelser för staben och tas bort när de kommit hem långt från båtarna.
+- **Ubåtarna** (3.12): kalenderns ubåtspatruller (händelserna "ubåt", `area.SubPatrol`) lägger `subpatrol.SubFleet`
+  ut: B-36, som staben meddelar alla båtar när den gått in (`FriendlySub`), och en amerikansk jaktubåt som följer
+  och dokumenterar och skjuter bara med skäl: i krig när vi sänkt något i området (fria vapen mot ubåtar,
+  `_ssn_weapons_free`) eller när den hört oss skjuta. De är inga rörelser för staben.
 """
 from __future__ import annotations
 
@@ -41,6 +45,7 @@ from .geo import bearing_to, distance
 from .radiogram import RadioMessage
 from .reports import Quality
 from .ship import ShipState
+from .subpatrol import HeldNews, SubFleet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
 from .weapons import Torpedo
@@ -96,6 +101,10 @@ SEARCH_GROW_KN = 4.0        # ringen växer som en ubåt som smyger undan
 OVERTAKE_KN: float | None = None
 NOTICE_AT = (1.5, 3.0)      # stabens telegram: ökad, stark (hysteres `NOTICE_HYST`)
 NOTICE_HYST = 0.5
+HELD_TEXT = ("FRÅN HUVUDSTABEN. B-36 RAPPORTERAR KL {clock}: HÅLLS NERE AV JAGARE {at}. "
+             "FIENDEN SIGNALERAR MED ÖVNINGSLADDNINGAR ATT UBÅTEN SKA GÅ UPP.")
+FRIENDLY_TEXT = ("FRÅN HUVUDSTABEN. B-36 (PROJEKT 641) PATRULLERAR {at} DE NÄRMASTE {hours} TIMMARNA. "
+                 "SKJUT EJ PÅ OIDENTIFIERADE UBÅTAR.")
 RHYTHM_N = 2                # pejlade vid så många sambandstider i rad: fienden väntar på oss vid nästa
 RHYTHM_LEAD_S = 15 * 60     # flyget sätts in så långt före sambandstiden …
 RHYTHM_SIGMA_NM = 6.0       # … och söker kring den senaste pejlplatsen så vitt
@@ -134,6 +143,13 @@ class Rhythm:
 
 
 @dataclass(frozen=True)
+class FriendlySub:
+    """B-36 har gått in i området (3.12): staben säger var den patrullerar (rutans mitt, med rutans storlek som
+    osäkerhet) och hur länge. Texten skrivs när radion tar emot den; ingen text om den inte är kvar."""
+    vessel_id: str
+
+
+@dataclass(frozen=True)
 class Intel:
     """En underrättelse (3.8): rörelsen `n` (Task.n) går förbi utom räckhåll för båten. Texten skrivs när radion
     tar emot den, med läget då."""
@@ -157,6 +173,7 @@ class Assignment:
     # stabens bild av båtens läge (x, y, σ nm, tid): där den började, sedan det båten rapporterat
     known: tuple[float, float, float, int] | None = None
     told_of: list[int] = field(default_factory=list)   # rörelserna båten fått en underrättelse om (Task.n)
+    subs_told: list[str] = field(default_factory=list) # B-36 som staben meddelat båten (fartygets id, 3.12)
 
 
 @dataclass
@@ -178,6 +195,8 @@ class WorldTheatre(Theatre):
     rhythm: dict[str, Rhythm] = field(default_factory=dict)       # båtens id → det fienden vet om tiderna
     _rhythm_i: int = 0                          # nästa sambandstid som inte prövats
     _sunk_search: list = field(default_factory=list)    # sänkningar (x, y) som jaktgruppen ska söka kring (3.11)
+    subs: SubFleet = field(default_factory=SubFleet)    # ubåtarna efter kalendern (3.12)
+    at_war: bool = True                         # fred: jaktubåten skjuter bara om den hört oss skjuta
 
     # ------------------------------------------------------------------ rörelserna
     def populate(self, world: World) -> None:
@@ -188,6 +207,9 @@ class WorldTheatre(Theatre):
         for ev in self.calendar.due(world.time):
             if ev.kind == "fiske":
                 self.fleet.sail(world, ev, next(g for g in self.adef.grounds if g.name == ev.where))
+            elif ev.kind == "ubåt":
+                sp = next(p for p in self.adef.subs if p.name == ev.where)
+                self.subs.enter(world, ev, sp)
             elif ev.kind == "foto":
                 a = next(a for a in self.adef.anchorages if a.name == ev.where)
                 if ev.t + ev.stay_s > world.time:
@@ -451,12 +473,18 @@ class WorldTheatre(Theatre):
 
     def _staff(self, world: World) -> None:
         now = world.time
+        news, self.subs.news = self.subs.news, []
         for boat in world.boats:
             if boat.sunk:
                 continue
             a = self.assignment(boat)
             if a.task is not None:
                 self._judge_for(world, boat, a)
+            for ai in self.subs.friendly():         # B-36 har gått in i området: staben meddelar alla båtar
+                if ai.vessel.id not in a.subs_told and not ai.leaving(now):
+                    a.subs_told.append(ai.vessel.id)
+                    a.queue.append(FriendlySub(ai.vessel.id))
+            a.queue.extend(news)                    # och när den hållits nere
             if a.recall_queued:
                 continue
             if self._recall_due_for(world, boat):
@@ -499,6 +527,12 @@ class WorldTheatre(Theatre):
                                 f"{self.area_name.upper()}.", {"tasks": ("patrull",)})
         if isinstance(item, (Notice, StaffWarning)):
             return RadioMessage(item.text)
+        if isinstance(item, FriendlySub):
+            return self._friendly_message(world, boat, a, item)
+        if isinstance(item, HeldNews):
+            ox, oy, words = self._origin(world, boat, a)
+            at = f"CIRKA {round(distance(ox, oy, item.x, item.y))} SJÖMIL {_compass(bearing_to(ox, oy, item.x, item.y))} {words}"
+            return RadioMessage(HELD_TEXT.format(clock=self._clock(item.t), at=at), {}, ("B-36", item.x, item.y, 2.0, item.t))
         if isinstance(item, Intel):
             return self._intel_message(world, boat, a, item)
         if item == "recall":
@@ -531,6 +565,20 @@ class WorldTheatre(Theatre):
         return RadioMessage(head + f", KURS CIRKA {c10:03d}, FART {v1} KNOP. UTOM RÄCKHÅLL FÖR ER.", {}, wp,
                             (float(c10), float(v1)))
 
+    def _friendly_message(self, world: World, boat, a: Assignment, item: FriendlySub) -> RadioMessage | None:
+        """B-36 (3.12): rutan den patrullerar, räknad från stabens bild av vårt läge, och timmarna den har kvar.
+        Positionen går till plottet (`waypoint`) med rutans storlek som osäkerhet."""
+        ai = next((x for x in self.subs.friendly() if x.vessel.id == item.vessel_id), None)
+        if ai is None or ai.leaving(world.time):
+            return None
+        x0, y0, x1, y1 = ai.box
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        sig = max(x1 - x0, y1 - y0) / 4
+        ox, oy, words = self._origin(world, boat, a)
+        at = f"CIRKA {round(distance(ox, oy, cx, cy))} SJÖMIL {_compass(bearing_to(ox, oy, cx, cy))} {words}"
+        hours = max(1, round((ai.until - world.time) / 3600))
+        return RadioMessage(FRIENDLY_TEXT.format(at=at, hours=hours), {}, ("B-36", cx, cy, sig, world.time))
+
     def pending(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
         return [m for item in a.queue if (m := self._text(world, boat, a, item)) is not None]
@@ -543,7 +591,7 @@ class WorldTheatre(Theatre):
             if m is None:
                 continue
             out.append(m)
-            if isinstance(item, (Notice, StaffWarning, Intel)) or item == PATROL:
+            if isinstance(item, (Notice, StaffWarning, Intel, FriendlySub, HeldNews)) or item == PATROL:
                 pass
             elif item == "recall":
                 a.recalled = True
@@ -574,6 +622,20 @@ class WorldTheatre(Theatre):
         self._rhythm_acts(world)
         self._cleanup(world)
         self.fleet.step(world)
+        self.subs.step(world, attack=self._ssn_weapons_free(),
+                       destroyers=[ai for ai in world.ais if isinstance(ai, DestroyerAI) and ai.search is None
+                                   and ai not in self._leaving_ais()],
+                       aircraft=self.air.current if self.air is not None else None)
+
+    def _ssn_weapons_free(self) -> bool:
+        """Jaktubåten skjuter utan att själv ha hört oss skjuta (3.12): i krig, när vi sänkt ett fartyg i området (efter
+        en sänkning är det fria vapen mot ubåtar). Stark beredskap räcker inte: med den sköt den 2 av 16 botar i sank
+        på 24 h utan att någon hört den, på pejlingar och jakter som inte är något angrepp."""
+        return self.at_war and bool(self._sunk_seen)
+
+    def _leaving_ais(self) -> list:
+        """Jagarna som går hem (patruller och jaktgrupper som är klara): de håller ingen B-36 nere."""
+        return [ai for g in (*self.patrols, *self.hunters) if g.leaving for ai in g.ais]
 
     def _near_any(self, world: World, vessels: list, ais: list) -> bool:
         for b in world.boats:

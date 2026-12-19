@@ -67,9 +67,11 @@ def _clock(start: int, t: int) -> str:
 
 def _clear_start(own: OwnShip, world: World, rng: random.Random, others: list[OwnShip] = ()) -> None:
     """Båten börjar inte mitt i något: inget fientligt fartyg inom `START_CLEAR_NM` (det som redan var på väg
-    när området började ligger var kalendern lagt det), och helst `BOAT_APART_NM` från de andra båtarna."""
+    när området började ligger var kalendern lagt det), och helst `BOAT_APART_NM` från de andra båtarna. Jaktubåten
+    (3.12) räknas inte: den tysta ubåten i närheten är inget båten börjar mitt i, och starten är densamma som utan den."""
     def ok(x: float, y: float, strict: bool) -> bool:
-        enemy = min((distance(x, y, v.state.x, v.state.y) for v in world.enemy_ships), default=math.inf)
+        enemy = min((distance(x, y, v.state.x, v.state.y) for v in world.enemy_ships if v.kind != "submarine"),
+                    default=math.inf)
         boat = min((distance(x, y, b.state.x, b.state.y) for b in others), default=math.inf)
         return enemy >= START_CLEAR_NM and (not strict or boat >= BOAT_APART_NM)
     st = own.state

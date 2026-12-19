@@ -209,7 +209,6 @@ class SubmarineAI:
         if self.datum is not None and now - self.datum.t > forget:
             self.datum = None
             self.state = "patrol"
-        st = self.station.state
         if self.state == "shadow" and self.datum is not None:
             self._shadow(world, now)
             if self.state == "shadow":
@@ -231,6 +230,12 @@ class SubmarineAI:
                 s.order_course(norm360(b + 60))      # håll avståndet, gå på sidan
                 s.order_speed(5)
             return
+        self._patrol(world, now)
+
+    def _patrol(self, world: World, now: int) -> None:
+        """Utan kontakt: mot stationen (transit), sedan runt den, långsamt och tyst. Patrullubåten i världen
+        (`subpatrol.PatrolSSN`) patrullerar en ruta i stället."""
+        s, st = self.vessel.state, self.station.state
         r = distance(s.x, s.y, st.x, st.y)
         if self.state == "transit" and r < 1.5:
             self.state = "patrol"

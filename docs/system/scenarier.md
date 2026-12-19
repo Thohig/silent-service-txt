@@ -370,13 +370,31 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   13–15 kn på 280 m i timmar strax utanför dödzonen (0,4 nm) utan att fälla; det är mest av den tid botarna är jagade.
   `DestroyerAI.overtake_kn` (efter `OVERTAKE_AFTER_S`, 20 min utan att fälla, 12 kn fortare än ubåten) bryter det men
   är av (`campaign.OVERTAKE_KN = None`): med den gick 7–8 av 8 spel förlorade (`kalibrering/README.md`, 3.11).
+  **Andra ubåtar** (M3b 3.12, `sim/subpatrol.py`, `area.SubPatrol`, händelserna "ubåt" i kalendern): B-36 och en
+  amerikansk jaktubåt är i området större delen av tiden, en åt gången var, efter kalendern (B-36 12–20 h i östra
+  delen, jaktubåten 10–16 h i den norra där konvojerna kommer in, 2–6 h emellan), aldrig lagda ut för en båt. B-36
+  (`foxtrot.FoxtrotAI`) snorklar in från kanten i 7 kn och ut igen, smyger på batteriet i sin ruta och snorklar var
+  80–120:e min; staben meddelar alla båtar när den gått in ("B-36 (PROJEKT 641) PATRULLERAR … SKJUT EJ PÅ
+  OIDENTIFIERADE UBÅTAR", rutans mitt i plottet). Snorklar den inom 8 nm från en patrullerande jagare eller 15 nm från
+  flyget kan radarn se snorkeln: jagaren går dit, pingar och fäller övningsladdningar med signalen att gå upp (som
+  B-59 och B-36 i oktober 1962) i 90 min, B-36 ligger djupt och snorklar inte på 2 h, och staben säger det vid nästa
+  tillfälle ("B-36 RAPPORTERAR … HÅLLS NERE AV JAGARE"); får jagaren en av våra båtar släpper den B-36 och jagar oss
+  skarpt. Jaktubåten (`subpatrol.PatrolSSN`, Skipjack: 125 + 1,5·fart dB, bättre sonar än vår) patrullerar sin ruta
+  i 5 kn; hör den oss följer den på 2 nm och dokumenterar högst 90 min, bryter och lyssnar inte efter oss på en
+  timme; att den har oss höjer beredskapen som när en jagare har oss. Den skjuter bara med skäl: i krig när vi sänkt
+  ett fartyg i området (fria vapen mot ubåtar, `WorldTheatre._ssn_weapons_free`) och alltid när den hört oss skjuta;
+  stark beredskap räcker inte (med den sänkte den 2 av 16 botar utan att någon hört den). Sonar och plottet klassar
+  dem som i duellen; de är de svåraste kontakterna (i sjögång 4 hörs B-36 som snorklar ~2 nm på 80 m och ~3,5 nm på
+  periskopdjup, på batteriet aldrig, jaktubåten i 5 kn ~0,6 nm och i 12 kn ~2 nm). Sänks B-36 är det ett neutralt
+  fartyg. Båten börjar där den började utan dem (jaktubåten räknas inte bland fienderna som starten håller 12 nm från,
+  `varld._clear_start`).
   **Riktmärket** (M3b, `varld.py riktmärke`): luckorna mellan nya kontakter, stabens telegram och förslag som inte är
   rutin; målet är dötiden (ja och verktyg högst 30 % av speltiden i luckor över 30 min, vägd median högst 20–30 min).
   Utgångsläget med ja-boten 74 % (krig 52 %), efter 3.8 73 % (rättad 71 %); efter 3.10 i Actions (16 frön) ja
   73 ⇒ 75 %, 80 ⇒ 80 min, verktyg 68 ⇒ 72 %, 74 ⇒ 127 min, och 60–65 % av speltiden i långa luckor medan fienden har
   oss; efter 3.11 (16 frön) ja 78 ⇒ 69 %, 124 ⇒ 66 min, verktyg 72 ⇒ 70 %, 127 ⇒ 85 min, rättad (sonar släpper inte
-  en jakt som varit säkert nära efter tre svaga pingar) ja 67 %, 54 min, verktyg 69 %, 73 min; siffrorna i
-  `kalibrering/README.md`.
+  en jakt som varit säkert nära efter tre svaga pingar) ja 67 %, 54 min, verktyg 69 %, 73 min; efter 3.12 (andra
+  ubåtar) ja 61 %, 50 min, verktyg 64 %, 52 min; siffrorna i `kalibrering/README.md`.
 
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i

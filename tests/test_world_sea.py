@@ -18,10 +18,10 @@ DAY = 24 * 3600
 
 
 def test_the_grounds_add_fishing_trips_and_move_nothing_else_in_the_calendar():
-    bare = dataclasses.replace(KARIBIEN, grounds=())
+    bare = dataclasses.replace(KARIBIEN, grounds=(), subs=())
     for seed in range(6):
         cal = KARIBIEN.calendar(random.Random(seed), 2 * DAY)
-        other = [e for e in cal.events if e.kind != "fiske"]
+        other = [e for e in cal.events if e.kind not in ("fiske", "ubåt")]     # ubåtarna (3.12) drar efter fiskelägena
         assert other == bare.calendar(random.Random(seed), 2 * DAY).events
         trips = [e for e in cal.events if e.kind == "fiske"]
         for g in KARIBIEN.grounds:
@@ -32,7 +32,7 @@ def test_the_grounds_add_fishing_trips_and_move_nothing_else_in_the_calendar():
 def test_night_boats_are_out_at_night_and_day_boats_by_day():
     """Ett fiskeläge med bara nattbåtar: ute kl 02 varje natt, inte kl 12 (start kl 06.30, klockan ur kalendern)."""
     g = Ground("prov", box=(0, 0, 1, 1), home=(0, -5), night=(2, 2), jitter_s=1800)
-    area = dataclasses.replace(KARIBIEN, routes=(), anchorages=(), grounds=(g,))
+    area = dataclasses.replace(KARIBIEN, routes=(), anchorages=(), grounds=(g,), subs=())
     cal = area.calendar(random.Random(1), 3 * DAY)
     start = area.start_clock
 
