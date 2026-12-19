@@ -77,7 +77,15 @@ PING_DOUBLE_DB = 2.0        # nytt datum, på samma nivå och bäring: två ping
 # på 230 dB når hit på ~8 nm (~5,5 nm genom skiktet). Svagare pingar i snabb takt jagar något
 # långt bort: sonar säger det, men inget stridslarm (HuntSigns) och inget förslag om att undvika.
 PING_NEAR_RL = 142.0
-HUNT_FAR_PINGS = 3          # så många svaga pingar i rad från en pingare som jagade oss: jakten är över
+# Svaga pingar (under PING_NEAR_RL) i en jakt: är pingaren långt bort har den inte oss längre. Styrkan ensam säger
+# inte det: hamnens patrullbåt (196 dB) är lika svag på 0,3 nm som jagaren på 8 nm, och den svänger ut ur sitt anfall
+# i minuter. Operatören går därför på hur jakten började: kom pingarna aldrig säkert nära (`_ping_near`, ett skikt
+# över gränsen) är jakten över efter HUNT_FAR_PINGS svaga i rad (en avlägsen eskort på gränsen höll oss förut
+# "jagade" i timmar, M3b 3.11, och de svaga ger inga jakttecken); har de varit säkert nära är de svaga pingarna
+# jakttecken som förut, och jakten är över först efter HUNT_FAR_SURE_S utan en enda nära ping (sundet-in frö 0: tre
+# svaga pingar i rad släppte jakten mitt i patrullbåtens anfall på 0,3 nm).
+HUNT_FAR_PINGS = 3
+HUNT_FAR_SURE_S = 1800
 PING_LAYER_DB = 7.0         # operatörens tumregel för vad skiktet tar av en ping
 PING_FAR_REPORT_S = 900     # en avlägsen jakt från samma pingare rapporteras inte oftare
 ICE_REPORT_S = 1800          # knakande is rapporteras inte oftare
@@ -934,16 +942,22 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                     p["fast"] = p["hunting"] = False
                 if p["fast"] and near and not p["hunting"]:
                     # snabb takt och starka pingar: de har troligen kontakt med oss
-                    p["hunting"] = True
+                    p["hunting"], p["hunt_t"] = True, self.now
                     self.say("sonar.ping.fast", d, kind="contact", alarm=True)
                     self._evasive_depth(cause="ping")
             if p["hunting"]:
-                # svaga pingar i jakten: pingaren är långt bort (> ~8 nm) och har inte oss; efter några i rad är
-                # jakten över (förut höll en eskort som pingade var 16–19 s kvar oss "jagade" i timmar, M3b 3.11)
-                p["far_n"] = 0 if near else p.get("far_n", 0) + 1
-                if p["far_n"] >= HUNT_FAR_PINGS:
+                # svaga pingar i jakten (HUNT_FAR_PINGS, HUNT_FAR_SURE_S ovan)
+                if near:
+                    p["far_n"], p["near_t"] = 0, self.now
+                    if sure:
+                        p["sure_t"] = self.now
+                else:
+                    p["far_n"] = p.get("far_n", 0) + 1
+                sure_hunt = p.get("sure_t", -1) >= p.get("hunt_t", 0)
+                if p["far_n"] >= HUNT_FAR_PINGS and (
+                        not sure_hunt or self.now - p.get("near_t", self.now) >= HUNT_FAR_SURE_S):
                     p["hunting"] = p["fast"] = False
-                elif near:
+                elif near or sure_hunt:
                     bus.publish(HuntSigns(self.now, "ping"))
             if ev.se > 75 and self.now - p["close_t"] > p.get("close_gap", CLOSE_FIRST_S):
                 # glesare för varje gång under samma jakt (2,5 h med samma rad var 5:e min förut)

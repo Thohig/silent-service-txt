@@ -374,7 +374,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   rutin; målet är dötiden (ja och verktyg högst 30 % av speltiden i luckor över 30 min, vägd median högst 20–30 min).
   Utgångsläget med ja-boten 74 % (krig 52 %), efter 3.8 73 % (rättad 71 %); efter 3.10 i Actions (16 frön) ja
   73 ⇒ 75 %, 80 ⇒ 80 min, verktyg 68 ⇒ 72 %, 74 ⇒ 127 min, och 60–65 % av speltiden i långa luckor medan fienden har
-  oss; efter 3.11 (16 frön) ja 78 ⇒ 69 %, 124 ⇒ 66 min, verktyg 72 ⇒ 70 %, 127 ⇒ 85 min; siffrorna i
+  oss; efter 3.11 (16 frön) ja 78 ⇒ 69 %, 124 ⇒ 66 min, verktyg 72 ⇒ 70 %, 127 ⇒ 85 min, rättad (sonar släpper inte
+  en jakt som varit säkert nära efter tre svaga pingar) ja 67 %, 54 min, verktyg 69 %, 73 min; siffrorna i
   `kalibrering/README.md`.
 
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och

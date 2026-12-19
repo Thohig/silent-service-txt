@@ -290,6 +290,19 @@ upp till 300 min (frö 5) en eskort 10–20 nm bort som pingade var 16–19 s oc
 (det är det som rättats). Att låta jagaren gå in fortare (`DestroyerAI.overtake_kn`) bryter låsningen men dödar
 botarna, som inte gör något åt den; den är av (`campaign.OVERTAKE_KN = None`). Fler förlorade också utan den (4 ⇒ 9
 för ja): båten som inte längre tror sig jagad går upp och sänder, och ringen hittar den; på 8 frön var det 3 mot 3.
+
+**3.11 rättad (2026-12-19, i Actions, `3-11-slut` ⇒ `3-11-ratt`, 16 frön).** Sonar släpper en jakt efter tre svaga
+pingar i rad bara om pingarna aldrig varit säkert nära (ett skikt över gränsen); annars är de svaga pingarna jakttecken
+och jakten är över efter 30 min utan en nära ping (`HUNT_FAR_SURE_S`). Lokalt (frön 1–8, 12 h, ja, med 3.11) slutade
+32 jakter på regeln; hälften började på gränsen (135–137 dB mottaget), resten hade varit närmare (140–164 dB), och de
+flesta slutade på pingar strax under gränsen (134–135 dB). Patrullbåten i sundet-in (frö 0) gick 0,5–1 nm bort i över
+15 min med pingar på 124 dB under skiktet medan den sökte; med 3 och 15 min skilde fingeravtrycket där, med 30 min är
+det som före 3.11 i alla scenarier.
+
+| bot | luckor > 30 min | vägd median | lucka median / p90 | per dygn kontakter / telegram / förslag | förlorade |
+|---|---|---|---|---|---|
+| ja | 69 (54) ⇒ **67 (46) %** | 66 ⇒ **54 min** | 6 / 43 ⇒ 6 / 44 min | 23 / 10 / 72 ⇒ 25 / 10 / 79 | 9 ⇒ 10 |
+| verktyg | 70 (64) ⇒ **69 (62) %** | 85 ⇒ **73 min** | 6 / 42 ⇒ 6 / 38 min | 26 / 7 / 65 ⇒ 28 / 8 / 71 | 10 ⇒ 10 |
 Målet (30 %, 20–30 min) är kvar: ja-boten närmar sig (66 min), och det som står i vägen är fortfarande jakten som
 inte ger något nytt att räkna. De gamla scenarierna: fingeravtrycket skiljer bara i sundet-in (sonars ändring),
 `kontroll.py` som baslinjen.

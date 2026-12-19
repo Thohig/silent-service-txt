@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M3b 3.11 rättad: patrullbåten som svänger ut har oss fortfarande
+
+- Sonar släppte en jakt efter tre svaga pingar i rad. Det stämmer för jagaren (230 dB, svag bortom ~8 nm) men inte för
+  hamnens patrullbåt (196 dB), som hörs lika svagt på 0,3 nm: i sundet-in (frö 0) släppte sonar jakten mitt i
+  patrullbåtens anfall, jakttecknen uteblev i en minut, och när pingarna blev starka igen kom ett nytt stridslarm och ett
+  nytt förslag om djupbyte; resten av spelet skilde sig. Nu går operatören på hur jakten började: kom pingarna aldrig
+  säkert nära (ett skikt över gränsen, `_ping_near`) är jakten över efter tre svaga i rad som i 3.11 (eskorten på
+  gränsen i världspatrullen); har de varit säkert nära är de svaga pingarna jakttecken som förut, och jakten är över
+  först efter 30 min utan en nära ping (`HUNT_FAR_SURE_S`; med 3 min släpptes patrullbåten igen i sundet-in, som går
+  0,5–1 nm bort i över 15 min). `sim/stations/sonar_room.py`.
+- Fingeravtrycket är nu detsamma som före 3.11 i alla scenarier (också sundet-in), `kontroll.py` som baslinjen.
+- Riktmärket i Actions (16 frön, 24 h), 3.11 ⇒ rättat: ja i luckor > 30 min 69 ⇒ 67 % (jagade 54 ⇒ 46 %), vägd 66 ⇒
+  54 min, förlorade 9 ⇒ 10; verktyg 70 ⇒ 69 % (64 ⇒ 62 %), 85 ⇒ 73 min, förlorade 10 ⇒ 10. Tester:
+  `tests/test_ping_distance.py` (patrullbåten på 0,3 nm förblir jagad; jagaren som varit nära släpps efter 30 min).
+
 ## 2026-12-19 – Startmenyn i webbklienten (6.3, utom ljudet)
 
 - Webbklienten (`web/client/`) öppnar nu med Textual-versionens huvudmeny i stället för den enkla flerspelsmenyn:
