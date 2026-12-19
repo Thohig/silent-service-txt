@@ -334,7 +334,7 @@ färger, avstånd och storlekar (beslut 9) läggs först, före sjökortet.
 |---|---|
 | 6.1 | Slingorna och engångsljuden förrenderas i `web/bygg.py` |
 | 6.2 | `ambient_targets` och mixern i TypeScript, med Web Audio |
-| 6.3 | Menyns ljud och Radio Moskva |
+| 6.3 | Startmenyn som i Textual-versionen (`ui/menu.py`, `menutext.py`, `menu_scene.py`, `menu_audio.py`; `docs/system/granssnitt.md`, Huvudmenyn), återskapad i klienten (beställt 2026-12-19: "mycket stämningsfull"): sidhuvudet som hemlig handling på rött fält, stämpeln per uppdrag efter datumet, fjärrskrivarremsan med kalendern 1–28 okt, stridsberedskapen som blinkar, К-114 vid kaj i braille, färgerna ockra och flaggrött; ljudet (musiken, hamnen, fjärrskrivaren, telegrafklockan vid avfärd) och Radio Moskva med de inspelade sändningarna i `ui/radio/`. Texterna exporteras ur Python (som `ord.json`), inte skrivna två gånger. Flerspelets rum och *Världen* (5.6) blir rader i samma meny |
 | 6.4 | Workern: Pyodide, `sim/`, ett lokalt `Room` med en båt och klockan på `setTimeout`, utan Textual |
 | 6.5 | Scenarioväljaren, uppvärmningen och ordern som skrivs ut |
 | 6.6 | Handboken och inställningarna ur exporterad JSON |
