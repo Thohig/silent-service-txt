@@ -45,7 +45,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Webbklienten (`web/client/src/meny.ts`, 6.3) har samma meny ur `ord.json` (`meny`, `web/exportera.py`): sidhuvudet,
   beredskapen, uppdragen med `brief()` som [text, stil], stämplarna, remsan och radion (`menytext.ts`) och bilden
   (`menybild.ts`, samma räkning som `render_scene`, provad mot `test/fixturer/meny.json`), och flerspelet som en
-  avdelning (fortsätt, ett rum per `ROOMS`, gå med med kod). Ljudet kommer med 6.1–6.2. Ändras menyns texter:
+  avdelning (fortsätt, ett rum per `ROOMS`, gå med med kod). Ljudet (`src/ljud/menyljud.ts`, `MenuSound`) är
+  detsamma, förrenderat (`web/ljud.py`): musiken, hamnen, fjärrskrivaren, Radio Moskva och avfärden; ett uppdrag öppnas
+  när telegrafklockan ringt (`AVFARD_S`), i ett rum stängs menyns ljud när ordern stängs. Ändras menyns texter:
   `uv run python web/exportera.py`; ändras remsans tider eller bilden: `web/fixturer.py` (`MENUS`).
   `avbryt uppdraget`/`avsluta` ⇒ vakthavande frågar (`off.confirm_quit`, förslag `avbryt uppdraget
   bekräftat`), `ja` ⇒ utfallet `quit`.

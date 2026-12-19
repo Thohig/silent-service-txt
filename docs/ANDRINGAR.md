@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M6.3: startmenyns ljud i webbklienten
+
+- Webbklientens startmeny låter som Textual-versionens (`web/client/src/ljud/menyljud.ts`, `MenuSound`): musiken och
+  hamnen, fjärrskrivaren medan remsan skriver, och Radio Moskva när sändningen börjar (ratten och kortvågsbruset,
+  musiken sänks till en fjärdedel, rösten ur inspelningen efter inställningen på ljudklockan, bruset 0,8 s efter).
+  En sändning utan inspelning är bara brus, som i Textual-versionen utan Milena.
+- Avfärden: ett uppdrag eller ett rum valt ⇒ telegrafklockan och musiken och hamnen tonar bort. Ett uppdrag öppnas i
+  Textual-versionen när klockan ringt (högst 1,5 s, `AVFARD_S`, tills 6.5); i ett rum skriver fjärrskrivaren ordern
+  med ljud, och menyns ljud stängs när kaptenen tar befälet (`Spelskarm.fjarrljud`). Tillbaka i menyn börjar musiken om.
+- Provat i webbläsaren: musiken och hamnen, Radio Moskva efter 25 s, avfärden till ett rum med fjärrskrivaren
+  ovanpå båtens ljud, och menyns mixer stängd när ordern stängs.
+
 ## 2026-12-19 – M6.2: webbklienten låter som Textual-versionen
 
 - Webbklienten (`web/client/src/ljud/`) spelar de förrenderade ljuden (6.1) med Web Audio. `mal.ts` är

@@ -4,6 +4,7 @@ import { Anslutning, type Forvaring, NYCKEL, sparadPlats } from "./anslutning";
 import { el } from "./dom";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
+import { Menyljud } from "./ljud/menyljud";
 import { type MenyVal, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
 import { Tal } from "./tal";
@@ -21,10 +22,14 @@ export interface Miljo {
   ljud?: Ljud | null;                   // Web Audio (M6.2–6.3); utan: bara talet
 }
 
+/** Så länge telegrafklockan får ringa innan ett uppdrag öppnas i Textual-versionen (s). */
+export const AVFARD_S = 1.5;
+
 export class Klient {
   private anslutning: Anslutning | null = null;
   skarm: Spelskarm | null = null;
   menyn: Startmeny | null = null;
+  menyljud: Menyljud | null = null;
   ljudbord: Ljudbord | null = null;
 
   constructor(private root: HTMLElement, private m: Miljo) {
@@ -56,6 +61,11 @@ export class Klient {
     this.m.kropp.classList.remove("rott");
     this.menyn?.stopp();
     this.stangSpeletsLjud();
+    if (this.menyljud?.avfard) {                 // tillbaka från en avfärd: musiken börjar om
+      this.menyljud.stang();
+      this.menyljud = null;
+    }
+    if (!this.menyljud && this.m.ljud) this.menyljud = new Menyljud(this.m.ljud.mixer());
     this.menyn = new Startmeny({
       adress: this.m.adress,
       sparad: sparadPlats(this.m.forvaring, this.m.adress),
@@ -64,15 +74,26 @@ export class Klient {
       lager: this.m.forvaring,
       val: (v) => this.anslut(v),
       glom: () => { this.m.forvaring.removeItem(NYCKEL); this.start(); },
-      uppdrag: (nyckel) => this.m.uppdrag?.(nyckel),
+      uppdrag: (nyckel) => this.uppdrag(nyckel),
+      ljud: this.menyljud,
     });
     this.root.replaceChildren(this.menyn.el);
     this.menyn.start();
   }
 
+  /** Ett uppdrag: telegrafklockan, sedan Textual-versionen (tills 6.5). */
+  private uppdrag(nyckel: string): void {
+    const ring = this.menyljud?.avfarden() ?? 0;
+    this.menyn?.stopp();
+    const oppna = () => this.m.uppdrag?.(nyckel);
+    if (ring > 0 && this.m.ljud?.pa) setTimeout(oppna, Math.min(ring, AVFARD_S) * 1000);
+    else oppna();
+  }
+
   private anslut(v: MenyVal): void {
     this.menyn?.stopp();
     this.menyn = null;
+    this.menyljud?.avfarden();
     this.anslutning?.stang();
     const status = el("p", "", "Ansluter …");
     const avbryt = el("button", "liten", "Tillbaka till menyn");
@@ -86,6 +107,12 @@ export class Klient {
           this.skarm.ljudet = (pa) => this.ljudet(pa);
           this.stangSpeletsLjud();
           if (this.m.ljud) this.ljudbord = this.skarm.ljudbord = new Ljudbord(this.m.ljud.mixer(), this.m.tal);
+          this.skarm.fjarrljud = (l) => {
+            if (l === "stangd") {
+              this.menyljud?.stang();
+              this.menyljud = null;
+            } else this.menyljud?.skriver(l === "skriver");
+          };
           const lamna = el("button", "lamna", "Lämna rummet");
           lamna.addEventListener("click", () => { a.lamna(); this.m.tal.tyst(); this.start(); });
           this.skarm.huvudrad.el.append(lamna);

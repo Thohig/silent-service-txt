@@ -170,3 +170,62 @@ describe("ljudbordet (SoundBoard)", () => {
     expect(b.mixer.lagerNu).toEqual({});
   });
 });
+
+describe("menyns ljud (MenuSound)", () => {
+  const MENY = {
+    "meny/music": { slinga: true }, "meny/harbor": { slinga: true }, "meny/teleprinter": { slinga: true },
+    "meny/static": { slinga: true }, "meny/telegraph": { langd: 2.2 }, "meny/tuning": { langd: 2.5 },
+    ...Object.fromEntries((ORD.meny.radio.inspelningar.filter((x) => x) as string[]).map((x) => [`radio/${x}`, { langd: 6 }])),
+  };
+  async function meny() {
+    const f = fejkljud(MENY);
+    const tider: [() => void, number][] = [];
+    const klocka = { setTimeout: (g: () => void, ms: number) => tider.push([g, ms]), clearTimeout: () => {} };
+    const { Menyljud } = await import("../src/ljud/menyljud");
+    const m = new Menyljud(f.ljud.mixer(), klocka);
+    await vanta();
+    m.ruta(false, null);
+    return { ...f, m, tider };
+  }
+
+  it("musiken och hamnen; fjärrskrivaren medan remsan skriver", async () => {
+    const { m } = await meny();
+    expect(Object.keys(m.mixer.lagerNu).sort()).toEqual(["harbor", "music"]);
+    m.ruta(true, null);
+    expect(m.mixer.lagerNu["teleprinter"]).toBe("meny/teleprinter");
+    m.ruta(true, 0);                                         // radion bryter in: skrivaren tystnar
+    expect(m.mixer.lagerNu["teleprinter"]).toBeUndefined();
+  });
+
+  it("Radio Moskva: ratten, bruset, rösten efter inställningen och sedan tyst", async () => {
+    const { m, ctx, tider } = await meny();
+    m.ruta(false, 0);
+    expect(m.sander).toBe(true);
+    expect(m.mixer.lagerNu["static"]).toBe("meny/static");
+    expect(ctx.spelar("meny/tuning")).toHaveLength(1);
+    const forsta = ORD.meny.radio.inspelningar[0];
+    if (forsta) {
+      const rost = ctx.spelar(`radio/${forsta}`)[0]!;
+      expect(rost.startad![0]).toBeCloseTo(ORD.meny.radio.ratt_s);
+      expect(tider[0]![1]).toBeCloseTo((ORD.meny.radio.ratt_s + 6 + ORD.ljud.meny.efter_s) * 1000);
+    }
+    m.ruta(false, 0);                                        // samma sändning: inte igen
+    expect(ctx.spelar("meny/tuning")).toHaveLength(1);
+    tider[0]![0]();
+    expect(m.sander).toBe(false);
+    expect(m.mixer.lagerNu["static"]).toBeUndefined();
+  });
+
+  it("avfärden: telegrafklockan, musiken tonar bort, fjärrskrivaren skriver ordern", async () => {
+    const { m, ctx } = await meny();
+    expect(m.avfarden()).toBe(2.2);
+    expect(ctx.spelar("meny/telegraph")).toHaveLength(1);
+    expect(m.mixer.lagerNu).toEqual({});
+    m.ruta(true, null);                                      // menyns remsa hörs inte längre
+    expect(m.mixer.lagerNu).toEqual({});
+    m.skriver(true);
+    expect(m.mixer.lagerNu).toEqual({ teleprinter: "meny/teleprinter" });
+    m.stang();
+    expect(m.stangd).toBe(true);
+  });
+});
