@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M6.1: webbklientens ljud förrenderat
+
+- Webbklienten (`web/client/`) har ingen Python, så ljudet görs till filer när sidan byggs: `web/ljud.py` (anropas av
+  `web/bygg.py`) syntetiserar båtens 25 slingor, larmen och klockorna, hydrofonljuden, menyns musik, hamn, fjärrskrivare,
+  telegrafklocka och ratt med samma funktioner som Textual-versionen (`ui/ambience.py`, `ui/audio.py`,
+  `ui/menu_audio.py`), och Radio Moskvas inspelningar genom kortvågsmottagaren (`radio_voice`). 66 ljud, MP3 ~2 MB
+  (som wav 15 MB), i `flerspel/ljud/` med `ljud.json`.
+- MP3 har avkodarens fördröjning i början: varje slinga får 0,25 s av sig själv vikt runt i båda ändar, och klienten
+  loopar exakt slingans längd därinne. Ljudet är periodiskt, så det blir ingen skarv var fönstret än hamnar.
+- Tabellerna som klienten behöver (larm per rapporttyp, hydrofonljuden, volymerna, menyns nivåer) exporteras till
+  `ord.json` (`exportera.py`, `ljud`); konstanterna som stod som tal i koden (`LONG_CUES`, `BELL_VOLUME`,
+  `SOUND_VOLUME`, `MIX_VOLUME`, menyns `TELEGRAPH_GAIN` …) har fått namn. Inget hörs annorlunda.
+- Pages kör nu `bygg.py` med `uv` (numpy och `soundfile`, ny i dev-gruppen). `tests/test_webbljud.py`.
+
 ## 2026-12-19 – M3b 3.11 rättad: patrullbåten som svänger ut har oss fortfarande
 
 - Sonar släppte en jakt efter tre svaga pingar i rad. Det stämmer för jagaren (230 dB, svag bortom ~8 nm) men inte för

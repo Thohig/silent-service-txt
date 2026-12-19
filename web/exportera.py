@@ -50,7 +50,7 @@ def runs(text) -> list[list[str]]:
 def menu() -> dict:
     """Huvudmenyn (ui/menu.py, ui/menutext.py, ui/menu_scene.py): färgerna, sidhuvudet, beredskapen, fjärrskrivaren och
     Radio Moskva med sina tider, uppdragen i avdelningar med beskrivningen som Textual skriver den, rummen och bilden."""
-    from ui import menu as m, menu_scene as sc, menutext as mt
+    from ui import menu as m, menu_audio as ma, menu_scene as sc, menutext as mt
     from sim.scenario import ROOMS
     stamps = {mt.STAMP_TRAINING: "tjanst", mt.STAMP_SECRET: "hemligt", mt.STAMP_TOP_SECRET: "strangt",
               mt.STAMP_SPECIAL: "sarskild"}
@@ -79,7 +79,10 @@ def menu() -> dict:
                                           for i, d in enumerate(mt.DISPATCHES)]},
         "radio": {"skylt": mt.RADIO[0], "avsandare": mt.RADIO[1], "ratten": mt.RADIO[2], "forsta_s": mt.RADIO_FIRST_S,
                   "var_s": mt.RADIO_EVERY_S, "ratt_s": mt.RADIO_TUNE_S,
-                  "sandningar": [[b.ru, b.sv, mt.radio_show_s(b)] for b in mt.BULLETINS]},
+                  "sandningar": [[b.ru, b.sv, mt.radio_show_s(b)] for b in mt.BULLETINS],
+                  # inspelningen per sändning (`web/ljud.py` radio/<namn>); null: ingen, bara brus
+                  "inspelningar": [ma.recording_path(b.ru).stem if ma.recording_path(b.ru).is_file() else None
+                                   for b in mt.BULLETINS]},
         "avdelningar": [list(x) for x in m.SECTIONS],
         "uppdrag": groups,
         "rum": [{"nyckel": r.key, "titel": r.title, "om": r.summary, "minuter": r.minutes} for r in ROOMS.values()],
@@ -88,6 +91,31 @@ def menu() -> dict:
                  "text": sc.CAPTION, "farger": {"star": sc.STAR, "hill": sc.HILL, "sea": sc.SEA, "hull": sc.HULL,
                                                 "hull_top": sc.HULL_TOP, "pier": sc.PIER, "snow": sc.SNOW,
                                                 "lamp": sc.LAMP}},
+    }
+
+
+def sound() -> dict:
+    """Ljudets tabeller (ui/audio.py, ui/ambience.py, ui/menu_audio.py) för klientens mixer (6.2–6.3); ljuden själva
+    förrenderas av `web/ljud.py`. Bakgrundsljudets regler (`ambient_targets`) är kod i klienten, provad mot
+    fixturen `ljudmal.json` (`web/fixturer.py`)."""
+    from ui import ambience, audio, menu_audio
+    from ui.audio import WebPlayer
+    return {
+        "mixervolym": ambience.MIX_VOLUME,
+        "glid_s": ambience.SMOOTH_S,
+        "ljudvolym": audio.SOUND_VOLUME,
+        "max_ljud": WebPlayer.MAX_SOUNDS,
+        "larm_per_typ": audio.CUE_BY_TYPE,
+        "langa_larm": list(audio.LONG_CUES),
+        "hydrofon": {k: list(v) for k, v in audio.TRANSIENT_SOUND.items()},
+        "karnladdning_se": audio.NUCLEAR_SE,
+        "egna": audio.OWN_SOUND,
+        "minsta_volym": audio.MIN_VOLUME,
+        "samma_ljud_s": audio.SAME_SOUND_S,
+        "klocka_volym": audio.BELL_VOLUME,
+        "meny": {"volym": menu_audio.GAIN, "under_radio": menu_audio.MUSIC_UNDER_RADIO,
+                 "telegraf": menu_audio.TELEGRAPH_GAIN, "ratt": menu_audio.TUNING_GAIN, "rost": menu_audio.RADIO_GAIN,
+                 "efter_s": menu_audio.OFF_AIR_S},
     }
 
 
@@ -117,6 +145,7 @@ def data() -> dict:
     titles = {**{k: d.title for k, d in SCENARIOS.items()}, **{k: d.title for k, d in ROOMS.items()}}
     return {
         "meny": menu(),
+        "ljud": sound(),
         "vyer": vyer,
         "ljudord": sorted(app.SOUND_WORDS),
         "talord": dict(sorted(app.SPEECH_WORDS.items())),

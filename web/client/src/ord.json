@@ -176,6 +176,14 @@
      "Uppmärksamhet. Här är Moskva. Lyssna på ett viktigt meddelande från regeringen …",
      9.884615384615385
     ]
+   ],
+   "inspelningar": [
+    "786afaa6fd8b",
+    "8fea204e83c6",
+    "7ccdefe1f55a",
+    "b25d8aa7cafb",
+    "a66f6e02ff07",
+    "d509aa0e6df3"
    ]
   },
   "avdelningar": [
@@ -1352,6 +1360,99 @@
     "snow": "#d8d0c0",
     "lamp": "#e8c060"
    }
+  }
+ },
+ "ljud": {
+  "mixervolym": 0.8,
+  "glid_s": 0.8,
+  "ljudvolym": 0.6,
+  "max_ljud": 6,
+  "larm_per_typ": {
+   "off.battle_stations": "revun",
+   "sonar.ping.first": "general",
+   "sonar.ping.fast": "general",
+   "sonar.splash": "general",
+   "sonar.nuclear": "general",
+   "sonar.torpedo": "general",
+   "sonar.doors": "attention",
+   "eng.blow": "klaxon",
+   "reactor.scram": "klaxon",
+   "damage": "klaxon",
+   "ice.collision": "klaxon",
+   "surfaced": "klaxon",
+   "fire": "fire",
+   "xo.ring": "phone",
+   "xo.orderly": "knock",
+   "xo.danger": "attention",
+   "radio.moscow": "shortwave",
+   "radio.moscow.silent": "shortwave"
+  },
+  "langa_larm": [
+   "general",
+   "klaxon",
+   "fire",
+   "revun"
+  ],
+  "hydrofon": {
+   "ping": [
+    "ping",
+    60.0
+   ],
+   "buoy_ping": [
+    "buoy_ping",
+    40.0
+   ],
+   "buoy": [
+    "splash",
+    30.0
+   ],
+   "splash": [
+    "splash",
+    40.0
+   ],
+   "explosion": [
+    "explosion",
+    120.0
+   ],
+   "breakup": [
+    "breakup",
+    40.0
+   ],
+   "uwt": [
+    "uwt",
+    30.0
+   ],
+   "ice": [
+    "ice",
+    25.0
+   ],
+   "launch": [
+    "launch",
+    30.0
+   ]
+  },
+  "karnladdning_se": 160.0,
+  "egna": {
+   "ping": "own_ping",
+   "launch": "launch",
+   "decoy": "decoy",
+   "blow": "blow"
+  },
+  "minsta_volym": 0.2,
+  "samma_ljud_s": 0.3,
+  "klocka_volym": 0.6,
+  "meny": {
+   "volym": {
+    "music": 0.55,
+    "harbor": 0.4,
+    "teleprinter": 0.14,
+    "static": 0.12
+   },
+   "under_radio": 0.25,
+   "telegraf": 0.8,
+   "ratt": 0.7,
+   "rost": 0.9,
+   "efter_s": 0.8
   }
  },
  "vyer": [

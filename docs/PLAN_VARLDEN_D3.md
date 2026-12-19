@@ -332,7 +332,7 @@ färger, avstånd och storlekar (beslut 9) läggs först, före sjökortet.
 
 | steg | vad |
 |---|---|
-| 6.1 | Slingorna och engångsljuden förrenderas i `web/bygg.py` |
+| 6.1 | *(byggt 2026-12-19, `web/ljud.py`)* Slingorna och engångsljuden förrenderas i `web/bygg.py`: MP3 ur samma syntes som Textual-versionen, ~2 MB, med slingorna vikta runt i ändarna så att avkodarens fördröjning inte ger skarv; Pages kör bygget med `uv` |
 | 6.2 | `ambient_targets` och mixern i TypeScript, med Web Audio |
 | 6.3 | *(byggt 2026-12-19 utom ljudet: bilden, remsan, texterna och flerspelets rader i `web/client/src/meny.ts`; musiken, hamnen, fjärrskrivarens ljud, telegrafklockan och Radio Moskvas röst väntar på 6.1–6.2)* Startmenyn som i Textual-versionen (`ui/menu.py`, `menutext.py`, `menu_scene.py`, `menu_audio.py`; `docs/system/granssnitt.md`, Huvudmenyn), återskapad i klienten (beställt 2026-12-19: "mycket stämningsfull"): sidhuvudet som hemlig handling på rött fält, stämpeln per uppdrag efter datumet, fjärrskrivarremsan med kalendern 1–28 okt, stridsberedskapen som blinkar, К-114 vid kaj i braille, färgerna ockra och flaggrött; ljudet (musiken, hamnen, fjärrskrivaren, telegrafklockan vid avfärd) och Radio Moskva med de inspelade sändningarna i `ui/radio/`. Texterna exporteras ur Python (som `ord.json`), inte skrivna två gånger. Flerspelets rum och *Världen* (5.6) blir rader i samma meny |
 | 6.4 | Workern: Pyodide, `sim/`, ett lokalt `Room` med en båt och klockan på `setTimeout`, utan Textual |

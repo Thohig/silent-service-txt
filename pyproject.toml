@@ -23,6 +23,7 @@ server = [
 dev = [
     "pytest>=8",
     "pytest-xdist>=3.8.0",
+    "soundfile>=0.13",
     "websockets>=17.4",
 ]
 
