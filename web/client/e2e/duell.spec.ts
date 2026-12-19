@@ -21,7 +21,7 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   for (const p of [a, b]) p.on("pageerror", (e) => fel.push(e.message));
 
   await a.goto(sida);
-  await a.getByRole("button", { name: "Övningsduell" }).click();
+  await a.getByRole("option", { name: "Övningsduellen – nytt rum" }).dblclick();
   // ordern på fjärrskrivaren över mittfältet; Enter gör den klar, Enter igen och den blir loggens första remsa
   await expect(a.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА");
   await expect(logg(a).locator(".telegramremsa")).toHaveCount(0);
@@ -38,6 +38,7 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   expect(kod).toMatch(/^[A-Z0-9]{4,8}$/);
 
   await b.goto(sida);
+  await b.getByRole("option", { name: "Gå med i ett rum" }).click();
   await b.getByRole("textbox", { name: "Rummets kod" }).fill(kod.toLowerCase());
   await b.getByRole("button", { name: "Gå med" }).click();
   await expect(b.locator(".platser")).toContainText("K-119: kapten");
@@ -210,7 +211,7 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
 
   // en omladdad sida tar tillbaka samma båt
   await a.reload();
-  await a.getByRole("button", { name: `Fortsätt i rum ${kod}` }).click();
+  await a.getByRole("option", { name: `Fortsätt i rum ${kod}` }).dblclick();
   await expect(logg(a)).toContainText("K-114, rum");
   await expect(a.locator(".fjarrskrivare")).toHaveCount(0);           // ordern som remsa direkt, ingen utskrift
   await expect(logg(a).locator(".telegramremsa.order")).toContainText("ÖVNINGSDUELL");
@@ -230,6 +231,7 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
 
 test("en kod som inte finns ger ett fel i menyn", async ({ page }) => {
   await page.goto(sida);
+  await page.getByRole("option", { name: "Gå med i ett rum" }).click();
   await page.getByRole("textbox", { name: "Rummets kod" }).fill("ZZZZ");
   await page.getByRole("button", { name: "Gå med" }).click();
   await expect(page.locator(".meny .fel")).toContainText("Det gick inte", { timeout: 10_000 });

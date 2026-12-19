@@ -396,19 +396,61 @@ input.order:focus { border-color: var(--order); }
 .slutrapport .handelse { display: flex; gap: 1ch; padding-left: 2ch; }
 .slutrapport .handelse .tid { color: var(--blek); }
 
-/* ---- menyn ---- */
-.meny { max-width: 620px; margin: 0 auto; padding: 40px 20px; display: flex; flex-direction: column; gap: 14px; }
-.meny h1 { font-size: 32px; color: var(--ljus); }
-.meny .under { color: var(--dim); margin: -8px 0 6px; font-family: var(--sans); }
-.meny .kort { background: var(--papper); color: var(--blyerts); border-left: 4px solid var(--ritning); border-radius: var(--radie);
-  padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.meny .kort h2 { color: var(--blyerts); }
-.meny .om { margin: 0; color: var(--gra); }
-.meny .rad { gap: 8px; }
-.meny .fel { background: var(--papper); color: var(--hot); border-left: 4px solid var(--hot); padding: 8px 12px; margin: 0; }
-.meny .fot { font: var(--text) var(--sans); color: var(--dim); margin: 0; }
-.meny .fot a { color: var(--ljus); }
-.meny button.farger { align-self: flex-start; }
+/* ---- huvudmenyn (6.3, ui/menu.py): en stämplad mapp, ockra papper och flaggrött; färgerna (--m-*) sätter meny.ts
+   ur ord.json (ui/menutext.py), samma i ljusa och mörka färger ---- */
+.startmeny { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: var(--m-bg);
+  color: var(--m-ink); font: 15px/1.35 var(--mono); outline: none; overflow: hidden; }
+.startmeny .dim { color: var(--m-dim); }
+.startmeny .sidhuvud { flex: none; }
+.startmeny .hemlig { background: var(--m-rod-mork); padding: 2px 1ch; }
+.startmeny .hemlig .rad { display: flex; justify-content: space-between; gap: 2ch; white-space: nowrap; }
+.startmeny .hemlig .ru { font-weight: 700; color: var(--m-ink); }
+.startmeny .hemlig .sv { color: var(--m-dim); }
+.startmeny .batrad { display: flex; justify-content: space-between; gap: 2ch; padding: 1.35em 1ch 0; white-space: nowrap; }
+.startmeny .bat b { color: var(--m-highlight-fg); }
+.startmeny .beredskap .niva { font-weight: 700; color: var(--m-ink); }
+.startmeny .beredskap .niva1 { color: var(--m-rod); }
+.startmeny .beredskap .niva2, .startmeny .beredskap .niva3 { color: var(--m-highlight-fg); background: var(--m-rod); }
+.startmeny .beredskap .niva.slackt { color: var(--m-rod-mork); background: none; }
+.startmeny .beredskap .oversatt { font-style: italic; color: var(--m-dim); }
+.startmeny .fel { margin: 8px 2ch 0; padding: 4px 1ch; background: var(--m-highlight-bg); color: var(--m-highlight-fg);
+  border-left: 3px solid var(--m-rod); }
+.startmeny .kropp { flex: 1; min-height: 0; display: flex; padding: 1.35em 2ch 0; }
+.startmeny .lista { width: var(--m-lista); flex: none; overflow-y: auto; scrollbar-width: thin;
+  scrollbar-color: var(--m-rule) var(--m-bg); }
+.startmeny .lista > div { white-space: pre; overflow: hidden; }
+.startmeny .avdelning { display: flex; color: var(--m-rod); font-weight: 700; }
+.startmeny .avdelning .streck { flex: 1; border-bottom: 1px solid var(--m-rule); margin: 0 1ch .68em 0; }
+.startmeny .val { display: flex; cursor: pointer; padding-left: 2ch; }
+.startmeny .val .etikett { width: var(--m-etikett); overflow: hidden; text-overflow: ellipsis; }
+.startmeny .val .langd { width: 9ch; text-align: right; color: var(--m-dim); }
+.startmeny .val.fet { font-weight: 700; padding-left: 0; }
+.startmeny .val:hover { outline: 1px dashed var(--m-rule); outline-offset: -1px; }
+.startmeny .val.markerad { background: var(--m-highlight-bg); color: var(--m-highlight-fg); }
+.startmeny .val.markerad .langd { color: var(--m-highlight-fg); }
+.startmeny .hoger { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.startmeny .beskrivning { flex: 1; min-height: 0; overflow-y: auto; padding: 0 2ch 0 3ch; border-left: 1px dashed var(--m-rule);
+  white-space: pre-wrap; max-width: 80ch; }
+.startmeny .beskrivning p { margin: .6em 0; white-space: normal; }
+.startmeny .beskrivning .fel { margin: 0; }
+.startmeny .beskrivning .rad { display: flex; gap: 1ch; margin: .6em 0; }
+.startmeny .beskrivning button.liten { color: var(--m-dim); border-color: var(--m-rule); }
+.startmeny .beskrivning button.stor { background: var(--m-rod); border-color: var(--m-rod); color: var(--m-highlight-fg); }
+.startmeny .bild { flex: none; margin: 0; padding: 0 0 0 3ch; border-left: 1px dashed var(--m-rule); font: inherit;
+  line-height: 1.2; overflow: hidden; white-space: pre; }
+@media (max-height: 620px) { .startmeny .bild { display: none; } }
+.startmeny .remsa { flex: none; display: flex; margin: 1.35em 2ch 0; background: var(--m-ticker-bg); white-space: pre; overflow: hidden; }
+.startmeny .remsa .skylt { font-weight: 700; color: var(--m-highlight-fg); background: var(--m-rod-mork); }
+.startmeny .remsa .avsandare { color: var(--m-dim); flex: none; }
+.startmeny .remsa.niva2 .avsandare, .startmeny .remsa.niva3 .avsandare { color: var(--m-rod); font-weight: 700; }
+.startmeny .remsa .rulla { flex: 1; min-width: 0; display: flex; justify-content: flex-end; overflow: hidden; }
+.startmeny .remsa .rulla .text { flex: none; min-width: 100%; }
+.startmeny .remsa.niva3 .text { font-weight: 700; }
+.startmeny .remsa.radio .skylt { background: var(--m-rod); }
+.startmeny .remsa.radio .avsandare { color: var(--m-rod); font-weight: 700; }
+.startmeny .remsa.radio .ratten { font-style: italic; color: var(--m-dim); }
+.startmeny .remsa.radio .text { font-style: italic; overflow: hidden; text-overflow: ellipsis; }
+.startmeny .tangenter { flex: none; padding: 0 2ch 4px; color: var(--m-dim); }
 input.kod { font: 700 20px var(--mono); letter-spacing: .2em; width: 9em; padding: 6px 10px; text-transform: uppercase;
   border: 1px solid var(--blek); border-radius: var(--radie); background: var(--falt-kod); color: var(--blyerts); }
 button.stor { font-size: 15px; padding: 8px 14px; }

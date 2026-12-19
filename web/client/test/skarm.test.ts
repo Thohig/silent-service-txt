@@ -93,13 +93,17 @@ describe("menyn", () => {
     expect(root.textContent).toContain("Gå med");
     k.start("rummet är fullt");
     expect(root.textContent).toContain("rummet är fullt");
+    k.menyn!.stopp();
   });
 
   it("säger till när ingen server är inställd", () => {
     const root = document.createElement("div");
-    new Klient(root, { adress: null, tal: new Tal(tyst), kropp: document.body,
-      forvaring: { getItem: () => null, setItem() {}, removeItem() {} } }).start();
+    const k = new Klient(root, { adress: null, tal: new Tal(tyst), kropp: document.body,
+      forvaring: { getItem: () => null, setItem() {}, removeItem() {} } });
+    k.start();
+    k.menyn!.markeraId("_ga_med");
     expect(root.textContent).toContain("Ingen server");
+    k.menyn!.stopp();
   });
 });
 

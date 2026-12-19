@@ -2,7 +2,7 @@
 import { inbyggdServer, serverAdress } from "./adress";
 import { Anslutning, type Forvaring, NYCKEL, sparadPlats } from "./anslutning";
 import { el } from "./dom";
-import { meny, type MenyVal } from "./meny";
+import { type MenyVal, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
 import { Tal } from "./tal";
 import { type Kropp, lasFarger, sattFarger } from "./tema";
@@ -15,11 +15,13 @@ export interface Miljo {
   tal: Tal;
   socket?: (url: string) => WebSocket;
   kropp: Kropp;
+  uppdrag?: (nyckel: string) => void;   // ett uppdrag i menyn: Textual-versionen i webbläsaren tills 6.5
 }
 
 export class Klient {
   private anslutning: Anslutning | null = null;
   skarm: Spelskarm | null = null;
+  menyn: Startmeny | null = null;
 
   constructor(private root: HTMLElement, private m: Miljo) {
     sattFarger(m.kropp, lasFarger(m.forvaring));
@@ -27,7 +29,8 @@ export class Klient {
 
   start(fel: string | null = null): void {
     this.m.kropp.classList.remove("rott");
-    this.root.replaceChildren(meny({
+    this.menyn?.stopp();
+    this.menyn = new Startmeny({
       adress: this.m.adress,
       sparad: sparadPlats(this.m.forvaring, this.m.adress),
       fel,
@@ -35,10 +38,15 @@ export class Klient {
       lager: this.m.forvaring,
       val: (v) => this.anslut(v),
       glom: () => { this.m.forvaring.removeItem(NYCKEL); this.start(); },
-    }));
+      uppdrag: (nyckel) => this.m.uppdrag?.(nyckel),
+    });
+    this.root.replaceChildren(this.menyn.el);
+    this.menyn.start();
   }
 
   private anslut(v: MenyVal): void {
+    this.menyn?.stopp();
+    this.menyn = null;
     this.anslutning?.stang();
     const status = el("p", "", "Ansluter …");
     const avbryt = el("button", "liten", "Tillbaka till menyn");
@@ -79,6 +87,7 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
     forvaring: window.localStorage,
     tal: new Tal("speechSynthesis" in window ? window.speechSynthesis : null),
     kropp: document.body,
+    uppdrag: (nyckel) => window.location.assign(new URL(`../?scenario=${encodeURIComponent(nyckel)}`, window.location.href)),
   });
   klient.start();
 }

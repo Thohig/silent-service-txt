@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { egetOrd } from "../src/orderrad";
-import { fargknapp } from "../src/meny";
+import { Startmeny } from "../src/meny";
 import { aktuella, FARGER_NYCKEL, lasFarger, sattFarger } from "../src/tema";
 
 const SRC = join(process.cwd(), "src");
@@ -130,16 +130,18 @@ describe("spelarens val", () => {
     expect(egetOrd("färg 090")).toBeNull();
   });
 
-  it("knappen i menyn växlar och säger vad som gäller", () => {
+  it("raden i menyn växlar och säger vad som gäller", () => {
     const lager = new Minne();
     sattFarger(document.body, "ljusa");
-    const b = fargknapp(document.body, lager);
-    expect(b.textContent).toBe("Färger: ljusa");
-    b.click();
+    const m = new Startmeny({ adress: null, sparad: null, fel: null, val() {}, glom() {}, kropp: document.body, lager });
+    const rad = () => m.el.querySelector<HTMLElement>('[data-id="_farger"]')!;
+    expect(rad().textContent).toContain("Färger i spelet: ljusa");
+    m.markeraId("_farger");
+    m.tangent(new KeyboardEvent("keydown", { key: "Enter" }));
     expect(aktuella(document.body)).toBe("morka");
-    expect(b.textContent).toBe("Färger: mörka");
+    expect(rad().textContent).toContain("Färger i spelet: mörka");
     expect(lager.getItem(FARGER_NYCKEL)).toBe("morka");
-    b.click();
+    rad().dispatchEvent(new MouseEvent("dblclick"));
     expect(aktuella(document.body)).toBe("ljusa");
   });
 });
