@@ -5,6 +5,8 @@
 // lista: fortsätt i ditt rum, starta ett rum (ett per rum i ROOMS) och gå med med kod. Texterna kommer ur ord.json.
 // Uppdragen körs ensamma i en worker (6.4–6.5, main.ts Klient.ensam); utan worker i Textual-versionen.
 import { el } from "./dom";
+import ORD from "./ord.json";
+import type { Sida } from "./sidor";
 import type { Oppning, Plats } from "./anslutning";
 import type { Menyljud } from "./ljud/menyljud";
 import { bild, type Ruta } from "./menybild";
@@ -36,6 +38,7 @@ export interface MenyOpts {
   lager?: Lager | null;
   tid?: Tidtagare;
   ljud?: Menyljud | null;               // musiken, hamnen, fjärrskrivaren och radion (6.3)
+  sidor?: { installningar: () => Sida; handbok: () => Sida };   // 6.6: Inställningar, Order och ordlista
 }
 
 /** Koden som spelaren skriver: versaler, bara bokstäver och siffror. */
@@ -50,6 +53,8 @@ type Rad =
   | { typ: "val"; id: string; etikett: string; langd?: string; fet?: boolean; beskrivning: () => Node[]; valj: () => void };
 
 type Variant = (typeof MENY.uppdrag)[number]["varianter"][number];
+
+const TANGENTER = "↑ ↓ välj · Enter starta eller öppna · dubbelklick öppnar";
 
 /** [text, stil]-följder (exportera.py runs) som spann med CSS. */
 export function spann(runs: string[][]): Node[] {
@@ -89,6 +94,10 @@ export class Startmeny {
   private tid: Tidtagare;
   private tecken = 0;   // ett brailletecknets bredd i px
   readonly kod = el("input", "kod");
+  private kropp = el("div", "kropp");
+  private tangenter = el("div", "tangenter", TANGENTER);
+  /** Sidan som står i menyns mitt (Inställningar, Order och ordlista), eller null: listan. */
+  sida: Sida | null = null;
 
   constructor(private o: MenyOpts) {
     this.tid = o.tid ?? VANLIG;
@@ -164,9 +173,19 @@ export class Startmeny {
       ? [el("b", "", "Gå med i ett rum"), el("p", "", "Koden får du av kaptenen som startade rummet."), el("div", "rad", this.kod, gaKnapp),
         el("p", "dim", "Skriv koden och tryck Enter.")]
       : ingenServer(), valj: gaMed });
+    if (this.o.sidor) {
+      const sidor = this.o.sidor;
+      this.rader.push({ typ: "tom" },
+        { typ: "val", id: "_installningar", etikett: ORD.installningar.rubrik, fet: true,
+          beskrivning: () => [el("p", "dim", ORD.installningar.i_menyn)],
+          valj: () => this.oppnaSida(sidor.installningar()) },
+        { typ: "val", id: "_handbok", etikett: ORD.handbok.rubrik, fet: true,
+          beskrivning: () => [el("p", "dim", ORD.handbok.i_menyn)],
+          valj: () => this.oppnaSida(sidor.handbok()) });
+    }
     if (this.o.kropp) {
       const kropp = this.o.kropp;
-      this.rader.push({ typ: "tom" }, { typ: "val", id: "_farger", etikett: `Färger i spelet: ${NAMN[aktuella(kropp)]}`, fet: true,
+      this.rader.push(...(this.o.sidor ? [] : [{ typ: "tom" } as Rad]), { typ: "val", id: "_farger", etikett: `Färger i spelet: ${NAMN[aktuella(kropp)]}`, fet: true,
         beskrivning: () => [el("p", "dim", "Spelets vyer i ljusa eller mörka färger. Enter växlar; ordet färger gör samma sak i spelet.")],
         valj: () => {
           sattFarger(kropp, aktuella(kropp) === "ljusa" ? "morka" : "ljusa", this.o.lager ?? null);
@@ -193,9 +212,8 @@ export class Startmeny {
     }
     this.lista.setAttribute("role", "listbox");
     this.lista.append(...this.noder);
-    const tangenter = el("div", "tangenter", "↑ ↓ välj · Enter starta eller öppna · dubbelklick öppnar");
-    this.el.append(this.sidhuvud(), el("div", "kropp", this.lista, el("div", "hoger", this.beskrivning, this.bilden)),
-      this.remsa, tangenter);
+    this.kropp.append(this.lista, el("div", "hoger", this.beskrivning, this.bilden));
+    this.el.append(this.sidhuvud(), this.kropp, this.remsa, this.tangenter);
 
     const forst = this.o.fel ? "_ga_med" : this.o.sparad && server ? "_fortsatt" : null;
     const i = forst ? this.rader.findIndex((r) => r.typ === "val" && r.id === forst) : -1;
@@ -232,7 +250,33 @@ export class Startmeny {
     }
   }
 
+  /** En sida i menyns mitt; Esc (eller Tillbaka) stänger den. */
+  oppnaSida(sida: Sida): void {
+    this.sida = sida;
+    this.kropp.classList.add("med-sida");
+    this.kropp.replaceChildren(sida.el);
+    this.tangenter.textContent = sida.tangentRad;
+    sida.fokus();
+  }
+
+  stangSida(): void {
+    if (!this.sida) return;
+    this.sida = null;
+    this.kropp.classList.remove("med-sida");
+    this.kropp.replaceChildren(this.lista, this.beskrivning.parentElement!);
+    this.tangenter.textContent = TANGENTER;
+    const id = this.markerad;
+    if (id) this.markeraId(id);                // listans text kan ha ändrats, och fokus tillbaka
+    this.el.focus();
+  }
+
   tangent(e: KeyboardEvent): void {
+    if (this.sida) {
+      const svar = this.sida.tangent(e);
+      if (svar === "stang") this.stangSida();
+      if (svar) e.preventDefault();
+      return;
+    }
     if (e.key === "ArrowDown") this.steg(1);
     else if (e.key === "ArrowUp") this.steg(-1);
     else if (e.key === "Home") this.markera(this.rader.findIndex((r) => r.typ === "val"));

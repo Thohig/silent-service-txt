@@ -216,3 +216,19 @@ describe("befälet efter fjärrskrivaren (ensamspelet, 6.5)", () => {
     expect(skarm.logg.rader.filter((r) => r.includes("Du har befälet"))).toHaveLength(1);
   });
 });
+
+describe("efter slutet", () => {
+  it("går Enter på en tom rad tillbaka till menyn, som i Textual", () => {
+    const f = fixtur("duell-slut");
+    const skarm = new Spelskarm({ order: () => true }, new Tal(tyst), document.body);
+    let tillbaka = 0;
+    skarm.efterSlut = () => { tillbaka++; };
+    const spel = new Spel();
+    spel.ta(f.hello);
+    skarm.hello(spel);
+    for (const p of f.pushes) skarm.sandning(spel, spel.ta(p));
+    expect(skarm.orderrad.input.placeholder).toContain("Uppdraget är slut");
+    skarm.orderrad.input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(tillbaka).toBe(1);
+  });
+});

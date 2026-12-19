@@ -451,6 +451,22 @@ input.order:focus { border-color: var(--order); }
 .startmeny .remsa.radio .ratten { font-style: italic; color: var(--m-dim); }
 .startmeny .remsa.radio .text { font-style: italic; overflow: hidden; text-overflow: ellipsis; }
 .startmeny .tangenter { flex: none; padding: 0 2ch 4px; color: var(--m-dim); }
+/* menyns sidor (6.6, sidor.ts): Inställningar och Order och ordlista i menyns mitt */
+.startmeny .kropp.med-sida { display: block; }
+.startmeny .sida { height: 100%; box-sizing: border-box; outline: none; }
+.startmeny .sida h2 { font-size: inherit; margin: 0 0 1em; color: var(--m-highlight-fg); }
+.startmeny .sida h3 { font-size: inherit; margin: 1.4em 0 .4em; }
+.startmeny .sida p { margin: .4em 0; max-width: 90ch; }
+.startmeny .handbok { overflow-y: auto; padding-right: 2ch; scrollbar-width: thin; scrollbar-color: var(--m-rule) var(--m-bg); }
+.startmeny .handbok .rutnat { display: grid; grid-template-columns: 13ch minmax(0, 90ch); gap: .2em 2ch; }
+.startmeny .handbok .ordlista { display: grid; grid-template-columns: max-content max-content minmax(0, 60ch); gap: .1em 2ch; }
+.startmeny .installningar { display: flex; }
+.startmeny .installningar .vanster { width: 40ch; flex: none; }
+.startmeny .installningar .val { padding-left: 0; }
+.startmeny .installningar .val .namn { width: 12ch; flex: none; }
+.startmeny .installningar input.fro { margin-top: 1em; font: inherit; width: 24ch; padding: 4px 1ch;
+  border: 1px solid var(--m-rule); background: var(--m-bg); color: var(--m-ink); }
+.startmeny .installningar input.fro:focus { border-color: var(--m-rod); outline: none; }
 input.kod { font: 700 20px var(--mono); letter-spacing: .2em; width: 9em; padding: 6px 10px; text-transform: uppercase;
   border: 1px solid var(--blek); border-radius: var(--radie); background: var(--falt-kod); color: var(--blyerts); }
 button.stor { font-size: 15px; padding: 8px 14px; }

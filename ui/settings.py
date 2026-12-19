@@ -12,10 +12,27 @@ from textual.widgets.option_list import Option
 
 from . import voices
 from .audio import ALARMS, ALL, DEFAULT_LEVEL, IMPORTANT, LEVEL_TEXT, RU_VOICE, SILENT, sound_available
+from .keys import SOUND_KEY
 
 SOUND, SPEECH, LEVEL, SEED, BACK = "ljud", "tal", "niva", "fro", "tillbaka"
 LEVEL_CYCLE = (IMPORTANT, ALARMS, SILENT, ALL)        # uppläsningen i menyn, standard först
 NAME_WIDTH = 12
+# texterna (webbklienten får dem ur web/exportera.py)
+TITLE = "Inställningar"
+NAMES = {SOUND: "Ljud", SPEECH: "Tal", LEVEL: "Uppläsning", SEED: "Slumpfrö"}
+ON, OFF, RUSSIAN, SWEDISH, RANDOM = "på", "av", "ryska", "svenska", "slumpat"
+BACK_LABEL = "Tillbaka"
+KEYS_LINE = "↑ ↓ välj · Enter ändra · Esc tillbaka"
+SOUND_HELP = "Tal, larm, hydrofonljud och bakgrundsljud. Går också att slå av och på under spelet med {key}."
+SPEECH_HELP = "Besättningen kan tala ryska eller svenska. Loggen är alltid på svenska. Under spelet: tal ryska, tal svenska."
+LEVEL_HELP = ("{level}. Viktigt: larm, förslag, kontakter och svar; kvittenserna bara \"Jest\" och samma sak om samma "
+              "kontakt högst var 3:e minut. Allt: varje replik. Larm: bara larm och förslag. Loggen har alltid allt. "
+              "Under spelet: tal viktigt, tal allt, tal larm, tal av.")
+SEED_HELP = "Samma frö ger samma läge: fiendens start, väder, botten och besättningens slump. Tomt ger ett nytt läge varje gång."
+SEED_LAST = "Senaste uppdraget hade frö {seed}."
+SEED_PLACEHOLDER = "frö, tomt = slumpat"
+SEED_BAD = "bara siffror, tomt = slumpat"
+BACK_HELP = "Tillbaka till huvudmenyn."
 
 
 def _row(name: str, value: str) -> Text:
@@ -50,13 +67,13 @@ class SettingsScreen(Screen):
         self.ru_voice = self.sound_available and voices.backend().voice("ru") is not None
 
     def compose(self) -> ComposeResult:
-        yield Static(Text("Inställningar", style="bold"), id="settings-title")
+        yield Static(Text(TITLE, style="bold"), id="settings-title")
         with Horizontal(id="settings-body"):
             with Vertical(id="settings-left"):
                 yield OptionList(*self._options(), id="settings-list")
-                yield Input(placeholder="frö, tomt = slumpat", id="seed-input")
+                yield Input(placeholder=SEED_PLACEHOLDER, id="seed-input")
             yield Static("", id="settings-help")
-        yield Static("↑ ↓ välj · Enter ändra · Esc tillbaka", id="settings-keys")
+        yield Static(KEYS_LINE, id="settings-keys")
 
     def on_mount(self) -> None:
         self.query_one("#seed-input").display = False
@@ -68,16 +85,16 @@ class SettingsScreen(Screen):
     # --- värden -----------------------------------------------------------------
     def _options(self) -> list[Option | None]:
         app = self.app
-        sound = "på" if app.sound_wanted else "av"
+        sound = ON if app.sound_wanted else OFF
         if not self.sound_available:
             sound += " (kräver macOS)"
-        speech = "ryska" if app.language in (None, "ru") else "svenska"
-        seed = "slumpat" if app.fixed_seed is None else str(app.fixed_seed)
+        speech = RUSSIAN if app.language in (None, "ru") else SWEDISH
+        seed = RANDOM if app.fixed_seed is None else str(app.fixed_seed)
         level = getattr(app, "speech_level", DEFAULT_LEVEL)
-        return [Option(_row("Ljud", sound), id=SOUND), Option(_row("Tal", speech), id=SPEECH),
-                Option(_row("Uppläsning", level), id=LEVEL),
-                Option(_row("Slumpfrö", seed), id=SEED), None,
-                Option(Text("Tillbaka", style="bold"), id=BACK)]
+        return [Option(_row(NAMES[SOUND], sound), id=SOUND), Option(_row(NAMES[SPEECH], speech), id=SPEECH),
+                Option(_row(NAMES[LEVEL], level), id=LEVEL),
+                Option(_row(NAMES[SEED], seed), id=SEED), None,
+                Option(Text(BACK_LABEL, style="bold"), id=BACK)]
 
     def _refresh(self) -> None:
         lst = self.query_one("#settings-list", OptionList)
@@ -89,30 +106,24 @@ class SettingsScreen(Screen):
     def _help(self, key: str | None) -> None:
         app = self.app
         if key == SOUND:
-            t = Text("Tal, larm, hydrofonljud och bakgrundsljud. Går också att slå av och på "
-                     "under spelet med ctrl+t.")
+            t = Text(SOUND_HELP.format(key=SOUND_KEY))
             if not self.sound_available:
                 t.append("\n\nLjudet kräver macOS (say och afplay).", style="dim")
         elif key == SPEECH:
-            t = Text("Besättningen kan tala ryska eller svenska. Loggen är alltid på svenska. "
-                     "Under spelet: tal ryska, tal svenska.")
+            t = Text(SPEECH_HELP)
             if not self.ru_voice:
                 t.append(f"\n\nRösten {RU_VOICE} saknas, så besättningen talar svenska. Lägg "
                          "till den under Systeminställningar › Hjälpmedel › Talat innehåll › "
                          "Systemröst.", style="dim")
         elif key == LEVEL:
             level = getattr(app, "speech_level", DEFAULT_LEVEL)
-            t = Text(f"{LEVEL_TEXT[level].capitalize()}. Viktigt: larm, förslag, kontakter och "
-                     "svar; kvittenserna bara \"Jest\" och samma sak om samma kontakt högst var 3:e "
-                     "minut. Allt: varje replik. Larm: bara larm och förslag. Loggen har alltid allt. "
-                     "Under spelet: tal viktigt, tal allt, tal larm, tal av.")
+            t = Text(LEVEL_HELP.format(level=LEVEL_TEXT[level].capitalize()))
         elif key == SEED:
-            t = Text("Samma frö ger samma läge: fiendens start, väder, botten och besättningens "
-                     "slump. Tomt ger ett nytt läge varje gång.")
+            t = Text(SEED_HELP)
             if app.last_seed is not None:
-                t.append(f"\n\nSenaste uppdraget hade frö {app.last_seed}.", style="dim")
+                t.append("\n\n" + SEED_LAST.format(seed=app.last_seed), style="dim")
         else:
-            t = Text("Tillbaka till huvudmenyn.", style="dim")
+            t = Text(BACK_HELP, style="dim")
         self.query_one("#settings-help", Static).update(t)
 
     # --- händelser ----------------------------------------------------------------
@@ -150,7 +161,7 @@ class SettingsScreen(Screen):
         text = event.value.strip()
         if text and not text.isdigit():
             event.input.value = ""
-            event.input.placeholder = "bara siffror, tomt = slumpat"
+            event.input.placeholder = SEED_BAD
             return
         self.app.fixed_seed = int(text) if text else None
         self._close_input()
@@ -159,7 +170,7 @@ class SettingsScreen(Screen):
     def _close_input(self) -> None:
         inp = self.query_one("#seed-input", Input)
         inp.display = False
-        inp.placeholder = "frö, tomt = slumpat"
+        inp.placeholder = SEED_PLACEHOLDER
         self.query_one("#settings-list").focus()
 
     def action_back(self) -> None:

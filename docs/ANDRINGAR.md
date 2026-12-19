@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M6.6: inställningarna och handboken i webbklientens meny
+
+- Menyn har raderna Inställningar och Order och ordlista, som i Textual-versionen. De öppnas i menyns mitt
+  (`web/client/src/sidor.ts`); sidhuvudet, fjärrskrivarremsan, musiken och radion går vidare, och Esc går tillbaka.
+- Inställningarna: ljud, talets språk, uppläsningen och slumpfröt, med Textual-versionens hjälptexter. De sparas i
+  `localStorage` (`installning.ts`, `k114.installningar`) och gäller från början; fröet används av nästa uppdrag
+  (`?seed=` i adressen går före), och hjälpen säger det senaste uppdragets frö.
+- Order och ordlista: orderna per roll ur stationernas `COMMANDS`, vyernas och ljudets ord, tangenterna (ljudet med
+  ctrl+l) och besättningens ryska ord.
+- Texterna är konstanter i `ui/settings.py`, `ui/manual.py` och `ui/menu.py` och exporteras till `ord.json`
+  (`handbok`, `installningar`); ingen synlig ändring i Textual utom att ljudets hjälp visar ctrl+l i webben (`ui/keys.py`).
+- Efter slutet går Enter på en tom orderrad tillbaka till menyn, som i Textual ("Uppdraget är slut – Enter: tillbaka
+  till huvudmenyn", `ui/app.py` `OVER_PLACEHOLDER`), och inget obesvarat förslag står kvar.
+- Tester: `web/client/test/sidor.test.ts`, `web/client/e2e/ensam.spec.ts` (ett uppdrag ur menyn i workern till
+  slutrapporten, och sidorna).
+
 ## 2026-12-19 – M6.5: menyns uppdrag i workern
 
 - Menyns uppdrag öppnas inte längre i Textual-versionen (`../?scenario=…`): telegrafklockan ringer och uppdraget går

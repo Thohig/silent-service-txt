@@ -3,6 +3,8 @@ import { inbyggdServer, serverAdress } from "./adress";
 import { Anslutning, type Forvaring, type Lyssnare, NYCKEL, sparadPlats } from "./anslutning";
 import { el } from "./dom";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
+import { type Installning, lasInstallning, sparaInstallning } from "./installning";
+import { Handbok, Installningar } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
 import { Menyljud } from "./ljud/menyljud";
@@ -24,7 +26,7 @@ export interface Miljo {
   ljud?: Ljud | null;                   // Web Audio (M6.2–6.3); utan: bara talet
   worker?: () => WorkerLik;             // ensamspelets worker (M6.4, worker.js); utan: uppdragen öppnas i `uppdrag`
   bas?: string;                         // sidans adress: workern hämtar py/k114-sim.zip relativt den
-  seed?: () => number | null;           // uppdragets frö ur adressen (?seed=N); null: slumpat
+  seed?: () => number | null;           // uppdragets frö ur adressen (?seed=N); null: inställningen
   fraga?: (text: string) => boolean;    // en fråga med ja/nej (window.confirm); utan: ja
 }
 
@@ -43,9 +45,15 @@ export class Klient {
   menyn: Startmeny | null = null;
   menyljud: Menyljud | null = null;
   ljudbord: Ljudbord | null = null;
+  /** Inställningarna (6.6), sparade i localStorage. */
+  installning: Installning;
+  /** Det senaste uppdragets frö (inställningarnas hjälp). */
+  senastFro: number | null = null;
 
   constructor(private root: HTMLElement, private m: Miljo) {
     sattFarger(m.kropp, lasFarger(m.forvaring));
+    this.installning = lasInstallning(m.forvaring);
+    this.gallande(this.installning);
     // ctrl+t (ctrl+l, som Textual-versionen i webben visar) slår av och på allt ljud, i menyn och i spelet
     root.ownerDocument.addEventListener("keydown", (e) => {
       if (!e.ctrlKey || e.altKey || e.metaKey || (e.key !== "t" && e.key !== "l")) return;
@@ -62,6 +70,20 @@ export class Klient {
     if (!nu) this.m.tal.tyst();
     if (this.m.ljud) this.m.ljud.pa = nu;
     return nu;
+  }
+
+  /** Inställningarna gäller: ljudet, talets språk och uppläsningen (fröet läses när ett uppdrag startar). */
+  private gallande(i: Installning): void {
+    this.ljudet(i.ljud);
+    this.m.tal.sprak = i.sprak;
+    this.m.tal.niva = i.niva;
+  }
+
+  /** En ändrad inställning: spara och gör den gällande. */
+  andraInstallning(i: Installning): void {
+    this.installning = i;
+    sparaInstallning(this.m.forvaring, i);
+    this.gallande(i);
   }
 
   /** Ett uppdrag går ensam i workern (sidan frågar innan den stängs). */
@@ -94,6 +116,11 @@ export class Klient {
       glom: () => { this.m.forvaring.removeItem(NYCKEL); this.start(); },
       uppdrag: (nyckel) => this.uppdrag(nyckel),
       ljud: this.menyljud,
+      sidor: {
+        installningar: () => new Installningar({ varde: this.installning, andra: (i) => this.andraInstallning(i),
+          senastFro: this.senastFro, ryskRost: this.m.tal.ryskRost }),
+        handbok: () => new Handbok(),
+      },
     });
     this.root.replaceChildren(this.menyn.el);
     this.menyn.start();
@@ -161,7 +188,11 @@ export class Klient {
     this.anslutning?.stang();
     const status = this.vanta("Ansluter …");
     const a = new Anslutning(this.m.adress!, v.oppning, this.lyssnare(status, (spel) => {
-      this.skarm ??= this.visaSkarm(a, "Lämna rummet", () => { a.lamna(); this.m.tal.tyst(); this.start(); });
+      if (!this.skarm) {
+        const lamna = () => { a.lamna(); this.m.tal.tyst(); this.start(); };
+        this.skarm = this.visaSkarm(a, "Lämna rummet", lamna);
+        this.skarm.efterSlut = lamna;
+      }
       // ordern på fjärrskrivaren i ett nytt rum, inte när en sparad båt tas tillbaka
       this.skarm.hello(spel, !(v.oppning.op === "join" && v.oppning.token));
     }), this.m.forvaring, this.m.socket);
@@ -177,19 +208,24 @@ export class Klient {
     const status = this.vanta("Laddar …");
     const lyss = this.lyssnare(status, (spel) => {
       if (!this.skarm) {
-        const skarm = this.visaSkarm(a, "Till menyn", () => {
-          if (!a.spel.lage?.over && a.harBefalet && !(this.m.fraga?.(LAMNA) ?? true)) return;
+        const tillMenyn = () => {
           a.stang();
           this.anslutning = null;
           this.m.tal.tyst();
           this.start();
+        };
+        const skarm = this.visaSkarm(a, "Till menyn", () => {
+          if (!a.spel.lage?.over && a.harBefalet && !(this.m.fraga?.(LAMNA) ?? true)) return;
+          tillMenyn();
         });
+        skarm.efterSlut = tillMenyn;
         skarm.befal = () => a.befal();
         skarm.vakten(!a.varm);
       }
       this.skarm!.hello(spel, true);
+      this.senastFro = spel.hello?.seed ?? null;
     });
-    const a: LokalAnslutning = new LokalAnslutning(nyckel, this.m.seed?.() ?? null, {
+    const a: LokalAnslutning = new LokalAnslutning(nyckel, this.m.seed?.() ?? this.installning.fro, {
       ...lyss,
       laddar: (t) => { status.textContent = `Laddar: ${t}`; },
       varm: () => this.skarm?.vakten(false),

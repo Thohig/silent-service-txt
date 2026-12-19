@@ -48,6 +48,8 @@ export class Spelskarm {
   ljudbord: Ljudbord | null = null;
   /** Fjärrskrivarens ljud i menyns mixer (6.3): ordern skrivs, är skriven, är stängd (kaptenen har befälet). */
   fjarrljud: ((l: "skriver" | "klar" | "stangd") => void) | null = null;
+  /** Efter slutet: Enter på en tom rad går tillbaka till menyn (ui/app.py OVER_PLACEHOLDER). */
+  efterSlut: (() => void) | null = null;
   /** Kaptenen tar befälet (fjärrskrivaren stängs): ensamspelets klocka börjar (LokalAnslutning.befal). */
   befal: (() => void) | null = null;
   /** Vakten före kaptenen är inte klar än (ensamspelet): fjärrskrivarens fot säger det. */
@@ -212,7 +214,8 @@ export class Spelskarm {
     if (v.status) {
       this.huvudrad.visa(v.status);
       const s = v.status;
-      this.orderrad.visaForslag(s.suggestion ? { text: s.suggestion, fraga: s.question } : null);
+      // efter slutet står inget förslag kvar (ingen kan längre svara på det)
+      this.orderrad.visaForslag(s.suggestion && !spel.lage?.over ? { text: s.suggestion, fraga: s.question } : null);
       this.kropp.classList.toggle("rott", s.night || s.hunted);
     }
     if (this.vy) this.vy.visa(spel);
@@ -338,5 +341,10 @@ export class Spelskarm {
     if (this.vy) this.oppna(null);
     this.logg.skriv(slutrapport(h?.room ?? "", h?.secret_order ?? "", e.summary));
     this.loggbok.oppna(false, true);
+    if (this.efterSlut) {
+      const tillbaka = this.efterSlut;
+      this.orderrad.input.placeholder = BEFAL.slut;
+      this.orderrad.tom = () => tillbaka();
+    }
   }
 }
