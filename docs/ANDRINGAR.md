@@ -3,6 +3,27 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – Startmenyn i webbklienten (6.3, utom ljudet)
+
+- Webbklienten (`web/client/`) öppnar nu med Textual-versionens huvudmeny i stället för den enkla flerspelsmenyn:
+  sidhuvudet som hemlig handling på rött fält med ryska och svensk översättning, К-114 och stridsberedskapen (krigsfara
+  och full blinkar), uppdragen i avdelningarna ÖVNING, KRISEN och KRIGET med varianter och längd, beskrivningen med
+  stämpeln efter datumet, К-114 vid kaj i braille (stjärnor, fjällen, kranen, lampan, snön), fjärrskrivarremsan med
+  kalendern 1–28 oktober och Radio Moskva som bryter in efter 25 s och sedan var 95:e s. Färgerna är menyns egna,
+  ockra och flaggrött, i både ljusa och mörka färger. ↑ ↓ och Enter, klick markerar och dubbelklick öppnar.
+- Flerspelet är en avdelning i samma lista: "Fortsätt i rum X", en rad per rum i `ROOMS` ("Övningsduellen – nytt rum")
+  och "Gå med i ett rum" med kodfältet i beskrivningen; färgvalet för spelet är en rad. Utan server säger beskrivningen
+  det, och resten av menyn fungerar. Uppdragen körs inte i klienten än (6.4–6.5): Enter öppnar dem i Textual-versionen
+  i webbläsaren (`../?scenario=…`).
+- Inget är skrivet två gånger: `web/exportera.py` lägger menyns texter, tider, uppdrag (beskrivningen som `brief()`
+  skriver den, som [text, stil]), rum och färger i `ord.json` (`meny`). Sidhuvudets, remsans och radions texter och
+  remsans bakgrund är nu konstanter i `ui/menutext.py`, bildtexten i `ui/menu_scene.py`; Textual-menyn ser ut som förut.
+  `menytext.ts` (remsan, radion, richs stilar som CSS) och `menybild.ts` (bilden, samma räkning som `render_scene`)
+  provas mot `test/fixturer/meny.json` (`web/fixturer.py MENUS`): samma tecken i remsan, samma tider för radion, och
+  bilden ruta för ruta (≥ 99,5 %, Math.sin och libm kan skilja i sista biten).
+- Ljudet väntar på 6.1–6.2 (förrenderade slingor och mixern i TypeScript): musiken, hamnen, fjärrskrivaren,
+  telegrafklockan vid avfärd och Radio Moskvas inspelade röst (`ui/radio/`). Remsan visar redan radions text.
+
 ## 2026-12-19 – M3b 3.10 rättad: periskopet uppe och spaningens rapport
 
 - Håller kaptenen periskopet uppe (`periskop upp`, pilarna i periskopvyn) vid sambandstiden föreslår radiomannen nu

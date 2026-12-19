@@ -19,31 +19,38 @@ RED_DARK = "#5a1410"
 HIGHLIGHT_BG = "#4a1a12"
 HIGHLIGHT_FG = "#f4e6c4"
 RULE = "#6a2a20"
+TICKER_BG = "#1e1510"       # fjärrskrivarens remsa
 
 STAR = "★"
 
 
+# sidhuvudets rader: (ryska till vänster, ryska till höger), översättningen under, båten och dess rad
+HEADER_RU = ("СОВЕРШЕННО СЕКРЕТНО · ЭКЗ. № 2", f"{STAR} ВМФ СССР · СЕВЕРНЫЙ ФЛОТ")
+HEADER_SV = ("Strängt hemligt, exemplar nr 2", "Sovjetunionens örlogsflotta, Norra flottan")
+BOAT = ("К-114", "Projekt 627A · 4:e eskadern · Poljarnyj")
+
+
 def header(width: int = 100, level: int = 0, lit: bool = True) -> Text:
     """Två rader: sekretessen och flottan på ett rött fält, sedan båten och beredskapen."""
-    left = " СОВЕРШЕННО СЕКРЕТНО · ЭКЗ. № 2"
-    right = f"{STAR} ВМФ СССР · СЕВЕРНЫЙ ФЛОТ "
+    left = f" {HEADER_RU[0]}"
+    right = f"{HEADER_RU[1]} "
     gap = max(2, width - len(left) - len(right))
     t = Text()
     t.append(left + " " * gap + right, style=f"bold {INK} on {RED_DARK}")
     t.append("\n")
-    sv_left = " Strängt hemligt, exemplar nr 2"
-    note = "Sovjetunionens örlogsflotta, Norra flottan "
+    sv_left = f" {HEADER_SV[0]}"
+    note = f"{HEADER_SV[1]} "
     t.append(sv_left + " " * max(2, width - len(sv_left) - len(note)) + note,
              style=f"{DIM} on {RED_DARK}")
     t.append("\n\n")
     boat = Text()
-    boat.append(" К-114", style=f"bold {HIGHLIGHT_FG}")
-    boat.append("   Projekt 627A · 4:e eskadern · Poljarnyj", style=DIM)
+    boat.append(f" {BOAT[0]}", style=f"bold {HIGHLIGHT_FG}")
+    boat.append(f"   {BOAT[1]}", style=DIM)
     ready = readiness_text(level, lit)
     if len(boat.plain) + len(ready.plain) + 2 > width:      # smalt: översättningen bort först
         ready = readiness_text(level, lit, translate=False)
     if len(boat.plain) + len(ready.plain) + 2 > width:
-        boat = Text(" К-114", style=f"bold {HIGHLIGHT_FG}")
+        boat = Text(f" {BOAT[0]}", style=f"bold {HIGHLIGHT_FG}")
     t.append_text(boat)
     t.append(" " * max(2, width - len(boat.plain) - len(ready.plain)))
     t.append_text(ready)
@@ -98,6 +105,7 @@ class Readiness:
     blink: bool = False
 
 
+READINESS_RU, READINESS_SV = "БОЕВАЯ ГОТОВНОСТЬ", "stridsberedskap"
 READINESS = [
     Readiness("ПОСТОЯННАЯ", "ständig"),
     Readiness("ПОВЫШЕННАЯ", "höjd"),
@@ -110,12 +118,12 @@ def readiness_text(level: int, lit: bool = True, translate: bool = True) -> Text
     """"БОЕВАЯ ГОТОВНОСТЬ · ПОВЫШЕННАЯ" och översättningen. lit: blinkningens läge."""
     r = READINESS[level]
     t = Text()
-    t.append("БОЕВАЯ ГОТОВНОСТЬ · ", style=DIM)
+    t.append(f"{READINESS_RU} · ", style=DIM)
     hot = (f"bold {HIGHLIGHT_FG} on {RED}" if level >= 2 else f"bold {RED}" if level == 1
            else f"bold {INK}")
     t.append(f" {r.ru} ", style=hot if (lit or not r.blink) else f"bold {RED_DARK}")
     if translate:
-        t.append(f"  stridsberedskap: {r.sv} ", style=f"italic {DIM}")
+        t.append(f"  {READINESS_SV}: {r.sv} ", style=f"italic {DIM}")
     return t
 
 
@@ -157,6 +165,7 @@ DISPATCHES = [
              "BEKRÄFTA MOTTAGANDET."),
 ]
 
+TELETYPE = ("ТЕЛЕТАЙП", "СЕВФЛОТ")        # remsans skylt och avsändaren
 TICKER_CPS = 24.0           # tecken i sekunden, som en fjärrskrivare
 TICKER_HOLD_S = 6.0         # meddelandet står kvar så länge
 TICKER_GAP_S = 1.2          # tom remsa mellan meddelandena
@@ -204,11 +213,11 @@ def ticker_at(t: float) -> TickerState:
 def ticker_text(state: TickerState, width: int, cursor: bool = True) -> Text:
     """En rad remsa: avsändaren, datum och tid, sedan texten. Långa meddelanden rullar."""
     t = Text(no_wrap=True, overflow="crop")
-    t.append(" ТЕЛЕТАЙП ", style=f"bold {HIGHLIGHT_FG} on {RED_DARK}")
+    t.append(f" {TELETYPE[0]} ", style=f"bold {HIGHLIGHT_FG} on {RED_DARK}")
     if state.blank:
         return t
     d = state.dispatch
-    t.append(f" СЕВФЛОТ {d.stamp} ", style=f"bold {RED}" if d.level >= 2 else DIM)
+    t.append(f" {TELETYPE[1]} {d.stamp} ", style=f"bold {RED}" if d.level >= 2 else DIM)
     room = max(10, width - len(t.plain) - 2)
     body = d.text[: state.chars]
     if len(body) > room:                              # rulla: det senaste syns
@@ -245,6 +254,7 @@ BULLETINS = [
              "Uppmärksamhet. Här är Moskva. Lyssna på ett viktigt meddelande från regeringen …"),
 ]
 
+RADIO = ("РАДИО", "ГОВОРИТ МОСКВА", "… brus, visslingar …")   # skylten, avsändaren, under ratten
 RADIO_FIRST_S = 25.0        # första sändningen efter så lång tid i menyn
 RADIO_EVERY_S = 95.0        # sedan med det här mellanrummet
 RADIO_TUNE_S = 2.5          # brus och visslingar innan rösten kommer
@@ -278,10 +288,10 @@ def radio_at(t: float) -> RadioState | None:
 def radio_text(r: RadioState, width: int) -> Text:
     """Remsan under en sändning: först bara brus, sedan översättningen."""
     t = Text(no_wrap=True, overflow="crop")
-    t.append(" РАДИО ", style=f"bold {HIGHLIGHT_FG} on {RED}")
-    t.append(" ГОВОРИТ МОСКВА ", style=f"bold {RED}")
+    t.append(f" {RADIO[0]} ", style=f"bold {HIGHLIGHT_FG} on {RED}")
+    t.append(f" {RADIO[1]} ", style=f"bold {RED}")
     if r.since < RADIO_TUNE_S:
-        t.append("… brus, visslingar …", style=f"italic {DIM}")
+        t.append(RADIO[2], style=f"italic {DIM}")
         return t
     body = r.bulletin.sv
     room = max(10, width - len(t.plain) - 1)

@@ -366,6 +366,44 @@ def record_logbook(games: tuple, orders: tuple) -> dict:
     return {"remsor": strips, "ordrar": ordrar, "slut": slut}
 
 
+# Huvudmenyn (6.3): fjärrskrivaren och Radio Moskva vid tider i menyn, och bilden av К-114 vid kaj (`render_scene`) i
+# några storlekar och tider. Filen är `{"remsa": [[t, meddelandet, tecken, skriver, tom]], "radio": [[t, sändningen
+# eller null, sekunder sedan den började]], "bild": [{"kol", "rader", "t", "rutor": [[tecknen, [[stil, antal] …]] per rad]}]}`.
+MENUS = (("meny",),)
+MENU_SCENES = ((60, 10, 0.0), (60, 10, 7.3), (44, 8, 123.45), (90, 12, 1000.1))
+
+
+def record_menu() -> dict:
+    from ui.menu_scene import render_scene
+    from ui.menutext import TICKER_CYCLE_S, radio_at, ticker_at
+    remsa = []
+    for i in range(400):
+        t = round(i * 0.73, 2)
+        s = ticker_at(t)
+        remsa.append([t, s.index, s.chars, s.typing, s.blank])
+    remsa.append([round(TICKER_CYCLE_S + 3.1, 2), *list(vars(ticker_at(TICKER_CYCLE_S + 3.1)).values())])
+    radio = []
+    for i in range(300):
+        t = round(i * 1.37, 2)
+        r = radio_at(t)
+        radio.append([t, None if r is None else r.number, None if r is None else round(r.since, 6)])
+    bild = []
+    for cols, rows, t in MENU_SCENES:
+        rutor = []
+        for line in render_scene(cols, rows, t):
+            styles: list[list] = []
+            for span in line.spans:
+                n = span.end - span.start
+                st = str(span.style)
+                if styles and styles[-1][0] == st:
+                    styles[-1][1] += n
+                else:
+                    styles.append([st, n])
+            rutor.append([line.plain, styles])
+        bild.append({"kol": cols, "rader": rows, "t": t, "rutor": rutor})
+    return {"remsa": remsa, "radio": radio, "bild": bild}
+
+
 def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int, str]) -> dict:
     from sim import wire
     from sim.net import Room
@@ -389,7 +427,9 @@ def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int,
 
 
 def render(case: tuple) -> str:
-    if case in SONARS:
+    if case in MENUS:
+        data = record_menu()
+    elif case in SONARS:
         name, key, seed, seconds = case
         data = record_sonar(key, seed, seconds)
     elif case in CENTRALS:
@@ -445,7 +485,7 @@ def same_fixture(old: str, new: str) -> bool:
     if old == new:
         return True
     a, b = json.loads(old), json.loads(new)
-    if any(k in d for k in ("chart", "sonar", "profile", "matare", "bilder", "remsor") for d in (a, b)):
+    if any(k in d for k in ("chart", "sonar", "profile", "matare", "bilder", "remsor", "bild") for d in (a, b)):
         return _same(a, b) if sys.platform == "darwin" else _shape(a) == _shape(b)
     for d in (a, b):
         d["hello"] = json.loads(d["hello"])
@@ -460,7 +500,7 @@ def main() -> int:
     check = "--kolla" in sys.argv
     OUT.mkdir(parents=True, exist_ok=True)
     stale = []
-    for case in (*CASES, *CHARTS, *SONARS, *BOATS, *CENTRALS, *LOOKOUTS, *LOGBOOKS):
+    for case in (*CASES, *CHARTS, *SONARS, *BOATS, *CENTRALS, *LOOKOUTS, *LOGBOOKS, *MENUS):
         path = OUT / f"{case[0]}.json"
         text = render(case)
         if check:

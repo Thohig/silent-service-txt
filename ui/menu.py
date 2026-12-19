@@ -22,7 +22,7 @@ from sim.scenario import SCENARIOS, ScenarioDef
 from .keys import SOUND_KEY
 from .manual import ManualScreen
 from .menu_scene import scene_text
-from .menutext import (BG, DIM, HIGHLIGHT_BG, HIGHLIGHT_FG, INK, RED, RULE, RadioState, TickerState,
+from .menutext import (BG, DIM, HIGHLIGHT_BG, HIGHLIGHT_FG, INK, RED, RULE, TICKER_BG, RadioState, TickerState,
                        header, radio_at, radio_text, stamp_for, stamp_text, ticker_at,
                        ticker_text)
 from .settings import SettingsScreen
@@ -168,7 +168,7 @@ class MenuScreen(Screen):
                              border-left: vkey {RULE}; }}
     MenuScreen #brief      {{ width: 1fr; height: 1fr; padding: 0 2 0 3; color: {INK};
                              background: {BG}; border-left: vkey {RULE}; }}
-    MenuScreen #ticker     {{ height: 1; margin: 1 2 0 2; background: #1e1510; color: {INK}; }}
+    MenuScreen #ticker     {{ height: 1; margin: 1 2 0 2; background: {TICKER_BG}; color: {INK}; }}
     MenuScreen #menu-keys  {{ height: 1; padding: 0 2; color: {DIM}; background: {BG}; }}
     """
 

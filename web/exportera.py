@@ -8,6 +8,7 @@ Klientens eget färgval (`COLOUR_WORDS`) står här, eftersom terminalen inte ha
 `ui/sonar_render.py`, `sim/sonar_view.py`), ljud- och talorden (`ui/app.py`), talnivåerna och talets takt
 (`ui/audio.py`), ordlistan (`sim/russian.py`) och kvaliteten (`sim/reports.py`). Formateringens provvärden
 räknas med `sim/fmt.py`, så att klientens `format.ts` provas mot samma avrundning.
+Huvudmenyn (6.3) tar sina texter, tider och uppdrag ur `ui/menu*.py`.
 `tests/test_klientkontrakt.py` vaktar att filen är aktuell och att inget klientord är en order.
 """
 from __future__ import annotations
@@ -29,6 +30,65 @@ DRIFT_VALUES = (None, 0.0, 0.29, 0.3, -0.3, 0.05, 1.25, -1.25, 2.35, 9.94, 9.95,
 
 FORMAT_VALUES = (0.0, 0.04, 0.05, 0.06, 0.15, 0.25, 0.35, 0.45, 1.25, 2.5, 3.95, 4.05, 5.249999999999999, 6.2,
                  9.96, 12.75, -0.25, 359.4, 359.5, 359.6, 0.5, 1.5, 2.5001, 180.5, 44.5, 45.5, 720.3, -1.0)
+
+
+def runs(text) -> list[list[str]]:
+    """Rich-text som [text, stil] i följd, stilen som rich skriver den ("bold #d8c8a0 on #5a1410"; tom: ingen)."""
+    import io
+    from rich.console import Console
+    console = Console(file=io.StringIO(), width=10_000, color_system="truecolor")
+    out: list[list[str]] = []
+    for seg in text.render(console, end=""):
+        style = "" if seg.style is None or not str(seg.style) or str(seg.style) == "none" else str(seg.style)
+        if out and out[-1][1] == style:
+            out[-1][0] += seg.text
+        elif seg.text:
+            out.append([seg.text, style])
+    return out
+
+
+def menu() -> dict:
+    """Huvudmenyn (ui/menu.py, ui/menutext.py, ui/menu_scene.py): färgerna, sidhuvudet, beredskapen, fjärrskrivaren och
+    Radio Moskva med sina tider, uppdragen i avdelningar med beskrivningen som Textual skriver den, rummen och bilden."""
+    from ui import menu as m, menu_scene as sc, menutext as mt
+    from sim.scenario import ROOMS
+    stamps = {mt.STAMP_TRAINING: "tjanst", mt.STAMP_SECRET: "hemligt", mt.STAMP_TOP_SECRET: "strangt",
+              mt.STAMP_SPECIAL: "sarskild"}
+    groups = []
+    for g in m.mission_groups():
+        groups.append({
+            "nyckel": g.key, "rubrik": g.heading, "datum": g.date, "avdelning": g.section,
+            "varianter": [{
+                "nyckel": sd.key, "titel": sd.title,
+                "etikett": m.split_title(sd.title)[1] or "hela uppdraget",
+                "langd": f"~{sd.minutes} min" if sd.minutes else "lång",
+                "stampel": stamps[mt.stamp_for(sd.key, sd.title)],
+                "beskrivning": runs(m.brief(sd, g)),
+            } for sd in g.variants],
+        })
+    return {
+        "farger": {"bg": mt.BG, "ink": mt.INK, "dim": mt.DIM, "rod": mt.RED, "rod_mork": mt.RED_DARK,
+                   "highlight_bg": mt.HIGHLIGHT_BG, "highlight_fg": mt.HIGHLIGHT_FG, "rule": mt.RULE,
+                   "ticker_bg": mt.TICKER_BG},
+        "sidhuvud": {"ru": list(mt.HEADER_RU), "sv": list(mt.HEADER_SV), "bat": list(mt.BOAT)},
+        "beredskap": {"ru": mt.READINESS_RU, "sv": mt.READINESS_SV,
+                      "nivaer": [[r.ru, r.sv, r.blink] for r in mt.READINESS]},
+        "fjarrskrivare": {"skylt": mt.TELETYPE[0], "avsandare": mt.TELETYPE[1], "cps": mt.TICKER_CPS,
+                          "hall_s": mt.TICKER_HOLD_S, "varv_s": mt.TICKER_CYCLE_S,
+                          "meddelanden": [[d.stamp, d.level, d.text, mt.dispatch_duration(i)]
+                                          for i, d in enumerate(mt.DISPATCHES)]},
+        "radio": {"skylt": mt.RADIO[0], "avsandare": mt.RADIO[1], "ratten": mt.RADIO[2], "forsta_s": mt.RADIO_FIRST_S,
+                  "var_s": mt.RADIO_EVERY_S, "ratt_s": mt.RADIO_TUNE_S,
+                  "sandningar": [[b.ru, b.sv, mt.radio_show_s(b)] for b in mt.BULLETINS]},
+        "avdelningar": [list(x) for x in m.SECTIONS],
+        "uppdrag": groups,
+        "rum": [{"nyckel": r.key, "titel": r.title, "om": r.summary, "minuter": r.minutes} for r in ROOMS.values()],
+        "lista_bredd": m.LIST_WIDTH, "etikett_bredd": m.LABEL_WIDTH, "ruta_s": m.FRAME_S, "blink_s": m.BLINK_S,
+        "bild": {"rader": m.SCENE_ROWS, "min_hojd": m.SCENE_MIN_HEIGHT, "min_kol": sc.MIN_COLS, "min_rader": sc.MIN_ROWS,
+                 "text": sc.CAPTION, "farger": {"star": sc.STAR, "hill": sc.HILL, "sea": sc.SEA, "hull": sc.HULL,
+                                                "hull_top": sc.HULL_TOP, "pier": sc.PIER, "snow": sc.SNOW,
+                                                "lamp": sc.LAMP}},
+    }
 
 
 def data() -> dict:
@@ -56,6 +116,7 @@ def data() -> dict:
               menutext.STAMP_TOP_SECRET: "strangt", menutext.STAMP_SPECIAL: "sarskild"}
     titles = {**{k: d.title for k, d in SCENARIOS.items()}, **{k: d.title for k, d in ROOMS.items()}}
     return {
+        "meny": menu(),
         "vyer": vyer,
         "ljudord": sorted(app.SOUND_WORDS),
         "talord": dict(sorted(app.SPEECH_WORDS.items())),
