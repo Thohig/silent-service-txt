@@ -40,6 +40,11 @@ Webbversionen provad av kaptenen 2026-11-22: fungerar bra. Byggt 2026-11-24 och 
 
 ## Utreda
 
+- Förlusterna i världspatrullen efter M3b 3.11 (2026-12-19, kaptenen sa kör på; tas efter 3.13, före eller efter
+  slutmätningen 3.14): ja- och verktygsboten förlorar 10 av 16 på 24 h (3.10: 4 och 8), mest i jaktgruppernas sökande.
+  Utred om det är botarna som flyr dåligt (ja-boten säger ja till allt) eller jakten som är för hård, och mät om
+  riktmärket ska räkna en lång jakt som dötid. Siffrorna i `.matning/3-11-ratt` och `kalibrering/README.md`.
+
 - Flerspelsklientens loggbok efter en omladdad sida (M4.14): bara ordern kommer tillbaka, för `hello` bär ingen
   historik och loggen bor i sidan. Minst telegrammen (`Knowledge.telegrams`, utan våra egna rapporter) kunde gå genom
   `GameView`; hela loggboken hör ihop med att patrullens loggbok sparas (M5).
