@@ -323,7 +323,7 @@ färger, avstånd och storlekar (beslut 9) läggs först, före sjökortet.
 |---|---|
 | 5.1 | En process per aktivt område. Lobbyn startar området när en båt går in, och sparar och stänger det när den sista går (`VARLDEN.md` § 10) |
 | 5.2 | Spelaren och båten: en anonym nyckel i `localStorage`, ingen inloggning och inga personuppgifter |
-| 5.3 | Hytten, som utloggning och som svaret på dötiden. Kaptenen lägger sig och tiden går i 60× medan starpom har befälet; starpom väcker vid kontakt, telegram eller stigande beredskap. Loggar kaptenen ut har starpom befälet i ~15 min, sedan går båten till vila och tas ur havet. Tillbaka med lägesrapporten |
+| 5.3 | Hytten, som utloggning och som svaret på dötiden. Kaptenen lägger sig och tiden går i 60× medan starpom har befälet; starpom väcker vid kontakt, telegram eller stigande beredskap. Loggar kaptenen ut har starpom befälet i ~15 min, sedan går båten till vila och tas ur havet. Tillbaka med lägesrapporten. *Tillägg 2026-12-19 (idé, `docs/IDEER.md`):* mässen som ett andra läge i hytten, inte en ny vy: kaptenen spelar kort (durak) med matroserna medan tiden går fort, och telefonen, sonar och larmet avbryter. Kräver att avslaget "besättningsfigurer" luckras upp för mässen |
 | 5.4 | Två båtar i samma område. Takten är den lägsta önskan, med taket 10×. Högst 8 båtar per område, och 8 sammanlagt på servern (256 MB och 100 %; 3.6, Lasten per område): lobbyn säger nej till den nionde |
 | 5.5 | Sparandet på servern: var 5:e minut speltid och vid utloggning. Säkerhetskopia, och epoken avslutas vid en driftsättning som inte går att migrera |
 | 5.6 | *Världen* i klientens meny, och mätningen av lasten med flera områden på servern, mot målet från 3.7 (8 båtar i tid 10 ~½ kärna och ~110 MB efter 6 h) |
