@@ -112,8 +112,8 @@ def split_untracked(paths: list[str]) -> tuple[list[str], list[str]]:
     return take, leave
 
 
-def snapshot(config: dict, message: str) -> str:
-    """En commit av arbetsträdet som det är, med `.matning.json`, på HEAD. Grenen, indexet och stashen rörs inte.
+def snapshot(config: dict | None, message: str, workflow: str = WORKFLOW) -> str:
+    """En commit av arbetsträdet som det är, med `.matning.json` (om `config` ges), på HEAD. Grenen, indexet och stashen rörs inte.
     Ospårade filer bara efter `split_untracked`; de som lämnas utanför nämns."""
     with tempfile.TemporaryDirectory() as tmp:
         index = Path(tmp) / "index"
@@ -131,32 +131,34 @@ def snapshot(config: dict, message: str) -> str:
             say(f"  nya filer med: {', '.join(take)}")
         if leave:
             say(f"  ospårat, inte med (git add för att ta med): {', '.join(leave)}")
-        blob = git("hash-object", "-w", "--stdin", input=json.dumps(config, ensure_ascii=False, indent=1) + "\n")
-        git("update-index", "--add", "--cacheinfo", f"100644,{blob},{CONFIG}", env=env)
+        if config is not None:
+            blob = git("hash-object", "-w", "--stdin", input=json.dumps(config, ensure_ascii=False, indent=1) + "\n")
+            git("update-index", "--add", "--cacheinfo", f"100644,{blob},{CONFIG}", env=env)
         tree = git("write-tree", env=env)
-    if subprocess.run(["git", "cat-file", "-e", f"{tree}:{WORKFLOW}"], cwd=ROOT).returncode:
-        raise SystemExit(f"{WORKFLOW} finns inte i arbetsträdet")
+    if subprocess.run(["git", "cat-file", "-e", f"{tree}:{workflow}"], cwd=ROOT).returncode:
+        raise SystemExit(f"{workflow} finns inte i arbetsträdet")
     return git("commit-tree", tree, "-p", "HEAD", "-m", message)
 
 
-def check_gh() -> None:
+def check_gh(workflow: str = "matning.yml") -> None:
     """Före pushen: `gh` finns, är inloggat och når flödet. Annars blev körningen kvar i Actions utan någon som hämtar
     eller stoppar den."""
     try:
-        r = gh("run", "list", "--workflow", "matning.yml", "--limit", "1", "--json", "databaseId", check=False)
+        r = gh("run", "list", "--workflow", workflow, "--limit", "1", "--json", "databaseId", check=False)
     except FileNotFoundError:
         raise SystemExit("gh finns inte (brew install gh, gh auth login)") from None
     if r.returncode:
-        raise SystemExit(f"gh når inte matning.yml (gh auth login?): {r.stderr.strip()}")
+        raise SystemExit(f"gh når inte {workflow} (gh auth login?): {r.stderr.strip()}")
 
 
-def find_run(branch: str, sha: str, wait_s: int = 300, poll_s: float = 5, max_errors: int = 3) -> dict:
+def find_run(branch: str, sha: str, wait_s: int = 300, poll_s: float = 5, max_errors: int = 3,
+             workflow: str = "matning.yml") -> dict:
     """Körningen för just den commiten (den syns efter några sekunder). Svarar `gh` med fel flera gånger i rad
     slutar den med felet i stället för att vänta tyst."""
     end = time.monotonic() + wait_s
     errors = 0
     while time.monotonic() < end:
-        r = gh("run", "list", "--workflow", "matning.yml", "--branch", branch, "--limit", "20",
+        r = gh("run", "list", "--workflow", workflow, "--branch", branch, "--limit", "20",
                "--json", "databaseId,headSha,url", check=False)
         if r.returncode == 0:
             errors = 0
@@ -168,7 +170,7 @@ def find_run(branch: str, sha: str, wait_s: int = 300, poll_s: float = 5, max_er
             if errors >= max_errors:
                 raise SystemExit(f"gh run list: {r.stderr.strip()}")
         time.sleep(poll_s)
-    raise SystemExit(f"ingen körning av matning.yml för {sha[:9]} på {branch} efter {wait_s} s")
+    raise SystemExit(f"ingen körning av {workflow} för {sha[:9]} på {branch} efter {wait_s} s")
 
 
 def watch(run_id: int) -> int:

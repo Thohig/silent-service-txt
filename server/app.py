@@ -92,6 +92,20 @@ class Server:
         except LobbyError as e:
             await ws.close(1008, str(e)[:120])
             return
+        released = False
+
+        def release() -> None:
+            # Före felmeddelandet: klienten ser felet och kan ansluta igen innan stängningen här är klar
+            # (i Actions räknades en avvisad anslutning ännu när testet öppnade nästa, "för många anslutningar").
+            nonlocal released
+            if released:
+                return
+            released = True
+            if seat is not None:
+                self.conns.pop(seat, None)
+                seat.room.release(seat)
+            self.lobby.disconnect(ip)
+
         try:
             seat = await self._seat_for(ws, ip)
             self.conns[seat] = ws
@@ -110,16 +124,15 @@ class Server:
                 if out := seat.push():              # "Jest …" direkt
                     await self._send(ws, out)
         except LobbyError as e:
+            release()
             await self._error(ws, str(e))
         except (ValueError, KeyError, IndexError, TypeError):
+            release()
             await self._error(ws, "felaktigt meddelande")
         except (ConnectionClosed, asyncio.TimeoutError):
             pass
         finally:
-            if seat is not None:
-                self.conns.pop(seat, None)
-                seat.room.release(seat)
-            self.lobby.disconnect(ip)
+            release()
 
     async def _error(self, ws: ServerConnection, text: str) -> None:
         try:

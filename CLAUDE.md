@@ -375,6 +375,13 @@ för in varje färdigt steg där.
   inbäddade repon (`matning_ci.split_untracked`). Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
   `matning.yml` kör bara mätningen (testerna och `kontroll.py` har sina egna flöden, fingeravtrycket körs lokalt):
   Linux och Mac skiljer sig i sista decimalen, så jämför mätningar gjorda på samma ställe.
+- **Testerna i Actions så mycket som möjligt** (beslutat 2026-12-19): `uv run python tests/ci.py [namn=…]` gör en
+  commit av arbetsträdet på samma sätt, pushar den till `test/<namn>`, startar `tester.yml` på grenen
+  (`workflow_dispatch`: alla tester med `--slow`, klienten och e2e), väntar, skriver de jobb som föll och tar bort
+  grenen. `test/*` får pushas för det; Pages publicerar bara efter main. Lokalt körs bara det som måste köras på
+  Macen: fingeravtrycket (`kalibrering/fingeravtryck.py` eller `tests/valj.py`, som också kör de snabba testerna)
+  och `kontroll.py`; de långsamma testerna och klientens tester går i Actions. Före commit: fingeravtrycket lokalt och
+  `tests/ci.py` gröna.
 - Buggjakt efter en ändring (`kalibrering/README.md`, Buggjakt): `kontroll.py` säger vad som flyttat och vilka
   frön; `skillnad.py scenario frö --mot <commit>` visar första rapporten som skiljer (sparar timmar av spårande);
   `skytt.py ja|skjut|lyssna alla` kör botarna med oraklet (larm mot sanningen: grund utan varning, tjat, låg
