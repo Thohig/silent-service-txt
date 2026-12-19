@@ -42,6 +42,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   ur fröet, uppdragets stämpel, avsändaren ur orderns `FRÅN:`-rad via `staff_of`) och `order_signature` under
   texten när den är utskriven (`Teletype.header`/`signature`/`style`, ockra papper). Slutrapporten börjar med
   `report_header` (ДОНЕСЕНИЕ till samma stab, stämpeln; `ReportLog.add_ending(summary, header=...)`).
+  Webbklienten (`web/client/src/meny.ts`, 6.3) har samma meny ur `ord.json` (`meny`, `web/exportera.py`): sidhuvudet,
+  beredskapen, uppdragen med `brief()` som [text, stil], stämplarna, remsan och radion (`menytext.ts`) och bilden
+  (`menybild.ts`, samma räkning som `render_scene`, provad mot `test/fixturer/meny.json`), och flerspelet som en
+  avdelning (fortsätt, ett rum per `ROOMS`, gå med med kod). Ljudet kommer med 6.1–6.2. Ändras menyns texter:
+  `uv run python web/exportera.py`; ändras remsans tider eller bilden: `web/fixturer.py` (`MENUS`).
   `avbryt uppdraget`/`avsluta` ⇒ vakthavande frågar (`off.confirm_quit`, förslag `avbryt uppdraget
   bekräftat`), `ja` ⇒ utfallet `quit`.
 - **Ljud** (`ui/audio.py`): `SoundBoard` lyssnar bara på bussen – `ReportDelivered` ger tal (`spoken`: inte
