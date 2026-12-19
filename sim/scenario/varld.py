@@ -30,6 +30,7 @@ WINDOW_FIRST_S = 60 * 60            # första sambandstillfället 07.30
 WINDOW_EVERY_S = 90 * 60
 REPORT_EVERY = 4                    # var fjärde är en sambandstid med lägesrapport (var 6:e timme, 3.10)
 ESCAPE_NM = 2.0
+AT_WAR = True                       # ordern säger krig; samma värde till scenariot och skådeplatsen (jaktubåten)
 START_CLEAR_NM = 12.0               # inget fientligt fartyg närmare vid start
 START_MARGIN_NM = 10.0              # och så långt innanför kanten
 
@@ -129,7 +130,7 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     calendar = adef.calendar(random.Random(rng.random()), LIMIT_S)
     theatre = WorldTheatre(TheatreDef(recall_after_s=PATROL_S), random.Random(rng.random()), size,
                            adef.name, adef.start_clock, windows, air, adef=adef, calendar=calendar,
-                           report_windows=reports)
+                           report_windows=reports, at_war=AT_WAR)
     theatre.populate(world)
     start_rng = random.Random(rng.random())
     for k, b in enumerate(own):
@@ -151,7 +152,7 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     name = adef.name
     return [Scenario(world, _crew(), order.replace("K-114", NAMES[k]), adef.start_clock,
                      radio_windows=windows, report_windows=reports, chart_seabed=chart, area_name=name, boat_name=NAMES[k],
-                     tasks=("patrull",), nuclear_order="forbidden", at_war=True,
+                     tasks=("patrull",), nuclear_order="forbidden", at_war=AT_WAR,
                      escape_margin_nm=ESCAPE_NM, escape_task="ut", theatre=theatre,
                      outcome_text=_outcomes(name, NAMES[k]))
             for k in range(boats)]

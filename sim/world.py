@@ -216,6 +216,8 @@ class World:
         d = getattr(ai, "datum", None)
         if d is None:
             return True
+        if d == getattr(ai, "held_datum", None):
+            return False            # jagaren håller B-36 nere (subpatrol.py), den har inte oss
         if max_sigma is not None and d.sigma > max_sigma:
             return False
         px, py = d.predict(self.time)

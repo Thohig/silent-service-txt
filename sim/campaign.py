@@ -196,7 +196,8 @@ class WorldTheatre(Theatre):
     _rhythm_i: int = 0                          # nästa sambandstid som inte prövats
     _sunk_search: list = field(default_factory=list)    # sänkningar (x, y) som jaktgruppen ska söka kring (3.11)
     subs: SubFleet = field(default_factory=SubFleet)    # ubåtarna efter kalendern (3.12)
-    at_war: bool = True                         # fred: jaktubåten skjuter bara om den hört oss skjuta
+    at_war: bool = False                        # scenariots `at_war` (varld.py sätter båda); fred: jaktubåten skjuter
+                                                # bara om den hört oss skjuta
 
     # ------------------------------------------------------------------ rörelserna
     def populate(self, world: World) -> None:

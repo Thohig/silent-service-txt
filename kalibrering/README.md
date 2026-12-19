@@ -328,6 +328,13 @@ krig först när vi sänkt ett fartyg i området (och alltid när den hört oss 
 slutmätningen sköt den aldrig. Förlusterna i övrigt är spridningen (samma frön förlorade av samma skäl som efter
 3.11, `docs/TODO.md`; förlorade ja + verktyg 20 ⇒ 20, andra frön). Fingeravtrycket skiljer bara i karibien; `kontroll.py` som baslinjen (karibien undantagen).
 
+**3.12 rättad (2026-12-19, i Actions, `3-12-slut2` ⇒ `3-12-ratt`, 16 frön).** Jagaren som håller B-36 nere har inte
+oss på datumet på B-36 (`DestroyerAI.held_datum`, `World._hunting_us`; förut släpptes nedhållningen med skarpa regler
+och beredskapen steg när en båt var inom 3 nm från B-36), och staben får veta nedhållningen efter 10 min
+(`HELD_NEWS_S`). Ja: i luckor > 30 min 61 (41) ⇒ 64 (45) %, vägd 50 ⇒ 56 min, telegram per dygn 15 ⇒ 13, förlorade
+8 ⇒ 8, B-36 nerhållen 25 ⇒ 19; bara frön 13 och 14 skiljer (13 förlorad, 14 inte). Verktyg oförändrat (64 (55) %,
+52 min, förlorade 12, nerhållen 12). Fingeravtrycket oförändrat; `kontroll.py` som baslinjen.
+
 | bot | luckor > 30 min | vägd median | lucka median / p90 | per dygn kontakter / telegram / förslag | förlorade |
 |---|---|---|---|---|---|
 | ja | 69 (54) ⇒ **67 (46) %** | 66 ⇒ **54 min** | 6 / 43 ⇒ 6 / 44 min | 23 / 10 / 72 ⇒ 25 / 10 / 79 | 9 ⇒ 10 |

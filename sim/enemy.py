@@ -203,6 +203,7 @@ class DestroyerAI:
         self.state = "patrol"
         self.roe = "signal"
         self.datum: Datum | None = None
+        self.held_datum: Datum | None = None     # datumet den fått på B-36 som hålls nere (subpatrol.py): inte vi
         self.fixes: list[tuple[int, float, float]] = []
         self.next_ping = rng.randint(0, 30)
         self.last_contact_t = -10**9

@@ -20,8 +20,10 @@ efter avståndet), och flyget inom `AIR_RADAR_NM` leder dit den närmaste lediga
 får kontakt nära (`HOLD_CONTACT_NM`) och fäller övningsladdningar med undervattenstelefonens signal att gå upp
 (insatsreglerna "signal" medan den håller B-36, `HoldDown`; skarpa igen när den släpper). B-36 går djupt och
 snorklar inte förrän jagaren släppt (`HOLD_S`, sedan `HIDE_AFTER_S`). Laddningarna skadar bara våra båtar (som
-alla laddningar, `weapons._step_charges`): det är pingarna, signalerna och detonationerna i fjärran vi hör. Får
-jagaren en av våra båtar släpper den B-36 och jagar oss med skarpa regler. Staben säger det vid nästa tillfälle
+alla laddningar, `weapons._step_charges`): det är pingarna, signalerna och detonationerna i fjärran vi hör. Datumet
+på B-36 är jagarens `held_datum`: med det har den inte oss (`World._hunting_us`), hur nära B-36 vi än är, och
+beredskapen stiger inte av det. Får jagaren själv en av våra båtar (ett eget datum: pingar, utkik, pejling) släpper
+den B-36 och jagar oss med skarpa regler. Staben säger det vid nästa tillfälle när jagaren hållit B-36 `HELD_NEWS_S`
 (`news`, `HeldNews`, telegrammet `campaign.HELD_TEXT`).
 
 Sonar och plottet klassar dem som i duellen (`submarine`, `foxtrot`; ubåt i undervattensläge, q = 30 i TMA).
@@ -63,16 +65,21 @@ HIDE_AFTER_S = 30 * 60          # … och B-36 ligger djupt och snorklar inte s�
 HOLD_CONTACT_NM = 1.5           # pingarna når B-36 på djupet så här långt (kontakt med sannolikheten nedan)
 HOLD_CONTACT_P = 0.5
 HOLD_FIX_SIGMA_NM = 1.0         # radarfixet på snorkeln (jagaren går dit)
+HELD_NEWS_S = 10 * 60           # staben får veta det när jagaren hållit B-36 så länge (inte en som släpps genast)
 
 
 @dataclass
 class HoldDown:
-    """En jagare som håller B-36 nere: dess insatsregler före (återställs när den släpper) och till när."""
+    """En jagare som håller B-36 nere: dess insatsregler före (återställs när den släpper) och till när; sedan när,
+    var B-36 snorklade, och om staben fått veta det."""
     b36: FoxtrotAI
     dd: DestroyerAI
     roe: str
     until: int
     fix: tuple[float, float]
+    t0: int = 0
+    at: tuple[float, float] = (0.0, 0.0)
+    told: bool = False
 
 
 @dataclass(frozen=True)
@@ -227,10 +234,11 @@ class SubFleet:
         now = world.time
         for h in list(self.holds):
             dd, b = h.dd, h.b36
+            # jagaren har själv fått en av våra båtar: datumet på B-36 (`held_datum`) räknas inte (`_hunting_us`)
             ours = any(world._hunting_us(dd, boat=boat) for boat in world.boats)
             if dd.vessel.sunk or b.vessel.sunk or now >= h.until or ours:
                 self.holds.remove(h)
-                dd.roe = h.roe
+                dd.roe, dd.held_datum = h.roe, None
                 if not ours and not dd.vessel.sunk:
                     dd.datum, dd.state = None, "patrol"
                 continue
@@ -239,10 +247,16 @@ class SubFleet:
                 if b.rng.random() < HOLD_CONTACT_P:         # pingarna når B-36
                     dd.datum = Datum(bs.x + b.rng.gauss(0, 0.03), bs.y + b.rng.gauss(0, 0.03),
                                      max(15.0, bs.depth + b.rng.gauss(0, 30)), 0.08, now)
+                    dd.held_datum = dd.datum
                     dd.last_contact_t = now
             elif dd.datum is None or distance(ds.x, ds.y, *h.fix) > HOLD_CONTACT_NM:
                 dd.datum = Datum(*h.fix, 50.0, HOLD_FIX_SIGMA_NM, now)     # på väg till radarfixet
+                dd.held_datum = dd.datum
                 dd.state = "prosecute"
+            if not h.told and now - h.t0 >= HELD_NEWS_S:
+                h.told = True
+                self.news.append(HeldNews(b.vessel.id, *h.at, h.t0))
+                world.mission["b36_held"] = world.mission.get("b36_held", 0) + 1
         held = {id(h.b36) for h in self.holds}
         busy = {id(h.dd) for h in self.holds}
         for b in self.friendly():
@@ -271,13 +285,12 @@ class SubFleet:
                 continue
             dd = spotter
             fix = (bs.x + b.rng.gauss(0, 0.3), bs.y + b.rng.gauss(0, 0.3))
-            self.holds.append(HoldDown(b, dd, dd.roe, now + HOLD_S, fix))
+            self.holds.append(HoldDown(b, dd, dd.roe, now + HOLD_S, fix, now, (bs.x, bs.y)))
             busy.add(id(dd))
             dd.roe = "signal"
             dd.start_hunt(*fix, 50.0, HOLD_FIX_SIGMA_NM, t=now)
+            dd.held_datum = dd.datum
             b.hide_until = now + HOLD_S + HIDE_AFTER_S
-            self.news.append(HeldNews(b.vessel.id, bs.x, bs.y, now))
-            world.mission["b36_held"] = world.mission.get("b36_held", 0) + 1
 
     def friendly(self) -> list[Any]:
         """B-36 i området (för stabens telegram)."""

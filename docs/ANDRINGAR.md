@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-19 – M3b 3.12 rättad: jagaren som håller B-36 har inte oss
+
+- Gick en båt nära B-36 medan en jagare höll den nere (till exempel för att identifiera eller följa den) räknades
+  jagarens datum på B-36 (σ 1 nm, alltså 3 nm) som att den hade oss: nedhållningen släpptes genast med skarpa
+  insatsregler på B-36:s plats, beredskapen steg ("sedd") fast jagaren aldrig hört eller pingat oss, och staben
+  telegraferade "HÅLLS NERE AV JAGARE" för en nedhållning som varat 10 s. Nu är datumet på B-36 jagarens
+  `held_datum` (`sim/enemy.py`), och `World._hunting_us` räknar inte det (`sim/world.py`): bara när jagaren själv
+  får en av våra båtar (pingar, utkik, pejling, ett eget datum) släpper den B-36 och jagar oss där vi är. Staben får
+  veta nedhållningen först när den hållit 10 min (`subpatrol.HELD_NEWS_S`; `b36_held` räknas då).
+- Skådeplatsens `at_war` (jaktubåtens fria vapen efter en sänkning) sätts ur scenariot (`varld.AT_WAR`, samma till
+  `Scenario` och `WorldTheatre`); standardvärdet är fred, så en fredsvärld byggd utan det låter inte jaktubåten skjuta.
+  I dag är karibien i krig, så spelet ändras inte av det.
+- Riktmärket i Actions (16 frön, 24 h, `3-12-slut2` ⇒ `3-12-ratt`): ja i luckor > 30 min 61 ⇒ 64 % (jagade 41 ⇒ 45 %),
+  vägd 50 ⇒ 56 min, telegram per dygn 15 ⇒ 13, förlorade 8 ⇒ 8, B-36 nerhållen 25 ⇒ 19 (de korta räknas inte); bara
+  frön 13 och 14 skiljer (13 förlorad, 14 inte: spridningen). Verktyg oförändrat (64 %, 52 min, förlorade 12). Fingeravtrycket
+  oförändrat, `kontroll.py` som baslinjen. Tester: `tests/test_subpatrol.py` (ett per fel).
+
 ## 2026-12-19 – M3b 3.12: andra ubåtar i området
 
 - I världspatrullen är B-36 och en amerikansk jaktubåt i området större delen av tiden, efter kalendern (händelserna
