@@ -6,8 +6,11 @@ Förslag till M8 i `docs/PLAN_VARLDEN_D3.md`, inte byggt. Bytet betyder att vär
 vara sant innan, en rekommendation och stegen.
 
 **Beslutat 2026-12-20: väg A, snittet.** Klienten tar `/` och den gamla webben tas bort i samma utläggning, utan
-`/terminal/`. Stegen i § 6 är skrivna om för A. Besluten 3–6 (ordningen, `fonster.py`, `say`-talet, README) är
-öppna; beslut 2 (väntetiden) föll bort med A.
+`/terminal/`. Stegen i § 6 är skrivna om för A. Beslut 2 (väntetiden) föll bort med A.
+
+**Beslutat 2026-12-20: bytet före M7.** M8 görs efter M6 (6.7–6.8) och 5.6, före M7 och M7b. Engelskan är därför inget
+villkor för bytet (punkt 9 i § 4 struken), och E6 skrivs i README efter bytet. Besluten 4–6 (`fonster.py`,
+`say`-talet, README) är öppna.
 
 ## 1. Läget i dag
 
@@ -111,8 +114,8 @@ Som A och B i planen: en punkt där det går att stanna. Allt utom det sista mä
    meddelande i menyn och inget fel.
 8. **Storleken och starttiden**, mätta och nedskrivna: klienten utan workern (målet < 1 MB), tiden tills menyn syns
    och spelar, och tiden till första uppdraget (Pyodide och numpy i workern, ~10 MB första gången).
-9. **Engelskan** (M7b, E1–E5) enligt beslutet 2026-12-19, "efter M7, före M8". E6, README, görs i bytet (8.3). Det är
-   den enda punkten jag föreslår att stryka som villkor (§ 5).
+9. ~~**Engelskan** (M7b, E1–E5)~~: struken som villkor 2026-12-20, när bytet flyttades före M7. Engelskan kommer i
+   klienten efter bytet och syns då direkt på startsidan.
 
 `kontroll.py` och fingeravtrycket berörs inte: bytet ändrar inget i `sim/`.
 
@@ -124,11 +127,10 @@ en `git revert` och en körning av `pages` tar tillbaka den gamla sidan på ~10 
 
 - Klienten har redan allt för uppdragen (M4, 6.1–6.6). Det som skiljer är mest det som bara finns i klienten, så
   varje vecka med den gamla på `/` är en vecka då spelarna möter ett sämre spel.
-- **Ordningen (öppen):** överväg att göra bytet efter M6 (6.7–6.8) och 5.6, före M7 och M7b, i stället för sist.
+- **Ordningen (beslutad 2026-12-20: före M7):** bytet efter M6 (6.7–6.8) och 5.6, före M7 och M7b, i stället för sist.
   Klienten är det enda som får något nytt efter M4, och engelskan och M7:s områden finns bara i klienten. De kräver
   alltså inte att bytet väntar, och båda landar då direkt på startsidan. Det bryter mot beslutet att engelskan kommer
-  före M8 (`docs/ENGELSKA.md`, beslut 2), så det är ditt beslut. Med den ordningen kommer E6 efter bytet och skrivs i
-  README då.
+  före M8 (`docs/ENGELSKA.md`, beslut 2), som skrivs om i 8.4. E6 kommer efter bytet och skrivs i README då.
 
 ## 6. Stegen (A)
 
@@ -140,7 +142,7 @@ tillsammans (samma push till main), så att det aldrig finns en sida som pekar p
 | 8.1 | Kontrollpunkt C mätbar: ett Playwright-prov per uppdrag i workern (punkt 1), i tre webbläsare (2), utan server (6); listan över det spelaren hade (3); storleken och starttiden (8) i `web/README.md` | `web/client/e2e/`, `playwright.config.ts`, `tester.yml`, `web/README.md` | proven gröna i Actions; listan utan luckor eller med luckorna som egna steg | 1–2 steg, 4–6 h |
 | 8.2 | Klienten på `/`: `bygg.py` och `pages.yml` bygger klienten till roten och inte längre den gamla webben; `flerspel/` vidarekopplar till `../` med frågan och `#`; klientens titel "K-114"; varningen på telefon i klienten; Textual-menyns Flerspel (`ui/menu.py` `MULTIPLAYER_URL`) leder till startsidan | `web/bygg.py`, `web/client/bygg.mjs`, `.github/workflows/pages.yml`, `web/client/src/`, `web/client/index.html`, `ui/menu.py` | `_site/` lokalt: `/` och `/flerspel/?scenario=kuba` hamnar rätt, ingen `k114.zip`; `k114.spelare` kvar efter flytten (Playwright) | 1 steg, 3–4 h |
 | 8.3 | Den gamla webbens kod bort: `web/index.html`, `start.py`, `pyodide_driver.py`, `web_audio.py`, `typsnitt.py`, `fonts/`, `tests/test_webb.py`; Pyodide-vägarna i `ui/` (`THREADS`, `WebPlayer`, `WebSpeech`, `ambience.OUTPUT`, `MenuSound(threaded=False)`) och deras tester; `valj.py`:s regler för `web/` | `web/`, `ui/`, `tests/`, `tests/valj.py` | `--slow` i Actions; `uv run main.py` och botarna som förut; `web/ljud.py` och `spela_in_radio.py` går | 1–2 steg, 3–5 h |
-| 8.4 | Dokumentationen: README och Spela (klienten, Världen och Flerspel i menyn, "Utveckling" i stället för "Spela utan webbläsare"; E6 på engelska om den inte redan finns), `web/README.md`, `CLAUDE.md` (Språk, Kommandon, Webbversionen), `docs/SERVER.md` § 0 och § 4, `docs/system/vyer.md` och `granssnitt.md`, planens M8 | dokumenten | — | 1 steg, 3–4 h |
+| 8.4 | Dokumentationen: README och Spela (klienten, Världen och Flerspel i menyn, "Utveckling" i stället för "Spela utan webbläsare"; utan E6, som kommer efter bytet), `web/README.md`, `CLAUDE.md` (Språk, Kommandon, Webbversionen), `docs/SERVER.md` § 0 och § 4, `docs/system/vyer.md` och `granssnitt.md`, planens M8 och ordningen (M8 före M7 i bilden och i § 3), `docs/ENGELSKA.md` beslut 2 (efter bytet, inte före) | dokumenten | — | 1 steg, 3–4 h |
 | 8.5 | Verkstaden städad: `fonster.py`, `ikon/bygg-app.sh`, `ikon/webb/`, `ikon/K-114.icns`, extran `fonster` och `uv.lock`; `say`-talet efter beslutet; `docs/TODO.md`:s handprov i terminalen och i den gamla webben strukna | rot, `ikon/`, `pyproject.toml`, `ui/voices.py`, `docs/TODO.md` | `valj.py`; `spela_in_radio.py` går | ½–1 steg, 1–2 h |
 | 8.6 | Mätt efter bytet (planens § 4, vid varje milstolpe): klientens storlek och starttid på Pages, serverns last och trafik en vecka efter (hälsan, `IPAccounting`) | `docs/SERVER.md` § 6, `docs/ANDRINGAR.md` | — | ½ steg, 1–2 h |
 
@@ -160,8 +162,8 @@ tillsammans (samma push till main), så att det aldrig finns en sida som pekar p
 
 1. **Sättet:** *beslutat 2026-12-20:* A, snittet.
 2. ~~Väntetiden för `/terminal/`~~: föll bort med A.
-3. **Ordningen** (öppen): bytet efter M6 och 5.6, före M7 och M7b (rekommenderas), eller sist som planen och
-   `ENGELSKA.md` säger nu.
+3. **Ordningen:** *beslutat 2026-12-20:* bytet efter M6 och 5.6, före M7 och M7b. Planen och `ENGELSKA.md` skrivs
+   om i 8.4.
 4. **`fonster.py`, `ikon/bygg-app.sh` och K-114.app** (öppen): bort (rekommenderas) eller kvar i verkstaden.
 5. **`say`-talet i Textual** (öppen): kvar som det är (rekommenderas: lite kod, och `MacSay.render` behövs ändå för
    Radio Moskvas inspelningar), eller av som standard i verkstaden.
