@@ -6,6 +6,7 @@ import type { HeardContact, OwnSoundMade, Report, SoundHeard, StatusSnapshot } f
 import ORD from "../ord.json";
 import { bakgrund, type Mal } from "./mal";
 import type { Mixer } from "./mixer";
+import { type Pinglage, Pinggles, PINGSLAG } from "./pingar";
 
 const L = ORD.ljud;
 const LARM = L.larm_per_typ as Record<string, string>;
@@ -61,6 +62,8 @@ export class Ljudbord {
   private halvtimme: number | null = null;
   private status: StatusSnapshot | undefined;
   private senast = new Map<string, number>();
+  /** Vilka pingar som hörs (`ljud ping …`, pingar.ts). */
+  private pingar = new Pinggles();
   /** Larmens styrka: spelarens volym genom mixerns huvudvolym (WebPlayer.volume). */
   private readonly styrka: number;
 
@@ -70,6 +73,15 @@ export class Ljudbord {
 
   get pa(): boolean {
     return this.mixer.pa;
+  }
+
+  /** Pingarna: alla, de viktiga (standard) eller inga. */
+  get pinglage(): Pinglage {
+    return this.pingar.lage;
+  }
+
+  set pinglage(l: Pinglage) {
+    this.pingar.lage = l;
   }
 
   /** Läget och kontaktspåren ur en sändning (SoundBoard.ambient). */
@@ -110,6 +122,7 @@ export class Ljudbord {
 
   /** En rapport: larmet, och talet väntar på det. False: rapporten ska inte höras alls (hytten). */
   rapport(r: Report): boolean {
+    this.pingar.rapport(r, this.nu());
     if (franCentralen(r, this.status)) return false;
     if (!this.pa) return true;
     const larm = larmFor(r);
@@ -124,6 +137,7 @@ export class Ljudbord {
   /** Det sonaren hör, panorerat efter den relativa bäringen. */
   hort(e: SoundHeard): void {
     if (!this.pa || !(e.kind in HYDROFON)) return;
+    if (PINGSLAG.has(e.kind) && !this.pingar.spela(e, this.nu())) return;
     let [ljud, full] = HYDROFON[e.kind]!;
     if (e.kind === "explosion" && e.se > L.karnladdning_se) ljud = "nuclear";
     const rel = this.status ? e.bearing - this.status.course : 0;

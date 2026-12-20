@@ -7,6 +7,7 @@ import { type Installning, lasInstallning, sparaInstallning } from "./installnin
 import { Handbok, Installningar } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
+import type { Pinglage } from "./ljud/pingar";
 import { Menyljud } from "./ljud/menyljud";
 import { type MenyVal, type Omradena, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
@@ -92,6 +93,7 @@ export class Klient {
     this.ljudet(i.ljud);
     this.m.tal.sprak = i.sprak;
     this.m.tal.niva = i.niva;
+    if (this.ljudbord) this.ljudbord.pinglage = i.ping;
   }
 
   /** En ändrad inställning: spara och gör den gällande. */
@@ -99,6 +101,14 @@ export class Klient {
     this.installning = i;
     sparaInstallning(this.m.forvaring, i);
     this.gallande(i);
+  }
+
+  /** `ljud ping …` under spelet: bara pingarna sparas; ljudet och talet som ändrats under spelet (ctrl+t, `tal …`)
+   *  står kvar som de är (andraInstallning skulle göra de sparade gällande igen). */
+  pinglage(ping: Pinglage): void {
+    this.installning = { ...this.installning, ping };
+    sparaInstallning(this.m.forvaring, this.installning);
+    if (this.ljudbord) this.ljudbord.pinglage = ping;
   }
 
   get harServer(): boolean {
@@ -177,7 +187,11 @@ export class Klient {
     this.skarm = skarm;
     skarm.ljudet = (pa) => this.ljudet(pa);
     this.stangSpeletsLjud();
-    if (this.m.ljud) this.ljudbord = skarm.ljudbord = new Ljudbord(this.m.ljud.mixer(), this.m.tal);
+    if (this.m.ljud) {
+      this.ljudbord = skarm.ljudbord = new Ljudbord(this.m.ljud.mixer(), this.m.tal);
+      this.ljudbord.pinglage = this.installning.ping;
+    }
+    skarm.pinglage = (ping) => this.pinglage(ping);
     skarm.fjarrljud = (l) => {
       if (l === "stangd") {
         this.menyljud?.stang();

@@ -1,14 +1,16 @@
 // Orderraden (ui/viewbase.py OrderLine): ordern är text. Förslaget står ovanför med ja och nej, som
 // knappar som skickar "ja"/"nej" som vilken order som helst (beslut 9, regel 5: de skjuter aldrig).
-// Klientens egna ord (ljud, tal, vyer, färger, sjökortets färger) tas här och når aldrig servern.
+// Klientens egna ord (ljud, pingarna, tal, vyer, färger, sjökortets färger) tas här och når aldrig servern.
 import ORD from "./ord.json";
 import { el } from "./dom";
 import { MAX_ORDER } from "./anslutning";
+import { type Pinglage, PINGORD } from "./ljud/pingar";
 import type { Niva, Sprak } from "./tal";
 import { type Farger, fargord, kortord } from "./tema";
 
 export type Eget =
   | { typ: "ljud"; pa: boolean | null }
+  | { typ: "ping"; lage: Pinglage | null }
   | { typ: "talniva"; niva: Niva }
   | { typ: "sprak"; sprak: Sprak }
   | { typ: "vy"; namn: string }
@@ -22,6 +24,9 @@ for (const v of ORD.vyer) for (const w of v.ord) VYORD.set(w, v.namn ?? v.ord[0]
 export function egetOrd(text: string): Eget | null {
   const t = text.trim().toLowerCase().replace(/\s+/g, " ");
   if (ORD.ljudord.includes(t)) return { typ: "ljud", pa: t === "ljud" ? null : t !== "ljud av" };
+  if (t === "ljud ping") return { typ: "ping", lage: null };
+  const ping = PINGORD[t];
+  if (ping) return { typ: "ping", lage: ping };
   const sprak = (ORD.talord as Record<string, string>)[t];
   if (sprak) return { typ: "sprak", sprak: sprak as Sprak };
   if (t.startsWith("tal ") && ORD.talnivaer.includes(t.slice(4))) return { typ: "talniva", niva: t.slice(4) as Niva };

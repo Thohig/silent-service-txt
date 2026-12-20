@@ -23,7 +23,11 @@ describe("inställningarna", () => {
     m.setItem(INSTALLNING_NYCKEL, "{inte json");
     expect(lasInstallning(m)).toEqual(standard());
     m.setItem(INSTALLNING_NYCKEL, JSON.stringify({ ljud: false, sprak: "sv", niva: "larm", fro: 42 }));
-    expect(lasInstallning(m)).toEqual({ ljud: false, sprak: "sv", niva: "larm", fro: 42 });
+    expect(lasInstallning(m)).toEqual({ ljud: false, sprak: "sv", niva: "larm", ping: "viktiga", fro: 42 });
+    m.setItem(INSTALLNING_NYCKEL, JSON.stringify({ ping: "av" }));
+    expect(lasInstallning(m).ping).toBe("av");
+    m.setItem(INSTALLNING_NYCKEL, JSON.stringify({ ping: "ibland" }));
+    expect(lasInstallning(m).ping).toBe("viktiga");
     m.setItem(INSTALLNING_NYCKEL, JSON.stringify({ niva: "högt", fro: -3 }));
     expect(lasInstallning(m)).toEqual(standard());
   });
@@ -49,6 +53,11 @@ describe("inställningarna", () => {
     s.tangent(tangent("Enter"));                                     // uppläsningen: nästa efter standard
     expect(s.varde.niva).toBe(ORD.installningar.uppl_ordning[1]);
     s.tangent(tangent("ArrowDown"));
+    expect(s.el.textContent).toContain("ljud ping alla");            // pingarna: viktiga, alla, av
+    expect(s.varde.ping).toBe("viktiga");
+    s.tangent(tangent("Enter"));
+    expect(s.varde.ping).toBe("alla");
+    s.tangent(tangent("ArrowDown"));
     expect(s.el.textContent).toContain("frö 123");
     s.tangent(tangent("Enter"));
     expect(s.fro.hidden).toBe(false);
@@ -59,7 +68,7 @@ describe("inställningarna", () => {
     s.fro.dispatchEvent(tangent("Enter"));
     expect(s.varde.fro).toBe(77);
     expect(s.fro.hidden).toBe(true);
-    expect(andrat).toHaveLength(4);
+    expect(andrat).toHaveLength(5);
     s.tangent(tangent("ArrowDown"));
     expect(s.tangent(tangent("Enter"))).toBe("stang");
     s.el.remove();
@@ -74,6 +83,7 @@ describe("order och ordlista", () => {
     for (const [roll] of ORD.handbok.order) expect(t).toContain(roll as string);
     expect(t).toContain("ctrl+l");
     expect(t).toContain("Jest");
+    expect(t).toContain("ljud ping viktiga");
     expect(h.tangent(tangent("Escape"))).toBe("stang");
   });
 });
