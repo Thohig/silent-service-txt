@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  Anslutning, type Forvaring, iOmradet, type Lyssnare, MAX_ORDER, type Oppning, sparadPlats, spelarNyckel,
+  Anslutning, type Forvaring, iOmradet, type Lyssnare, MAX_ORDER, nySpelarNyckel, type Oppning, sparadPlats, spelarNyckel,
 } from "../src/anslutning";
 import { serverAdress } from "../src/adress";
 
@@ -192,26 +192,63 @@ describe("spelaren i världen (M5.2)", () => {
     return JSON.stringify({ hello: { ...h.hello, code: "", token: "", area: "karibien", player, new_boat: ny } });
   };
 
-  it("sparar spelarens nyckel ur hälsningen och går in med den igen", () => {
-    const { a, sockets, minne } = upp({ op: "enter", area: "karibien" });
+  it("skapar och sparar nyckeln innan den går in, och går in med den igen", () => {
+    // granskningen av 5.2: servern ger aldrig båten till en nyckel som webbläsaren inte har sparat
+    const minne = new Minne();
+    const oppning = iOmradet(minne, "ws://x/k114", "karibien", () => "spelarens-nyckel-123456");
+    expect(oppning).toEqual({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+    expect(spelarNyckel(minne, "ws://x/k114")).toBe("spelarens-nyckel-123456");   // sparad före första enter
+    expect(iOmradet(minne, "ws://x/k114", "karibien", () => "en-annan-nyckel-000000")).toEqual(oppning);
+    const { a, sockets, minne: m2 } = upp(oppning!);
     a.oppna();
     sockets[0]!.oppnas();
-    expect(JSON.parse(sockets[0]!.sent[0]!)).toEqual({ op: "enter", area: "karibien" });
-    sockets[0]!.tar(halsning("spelarens-nyckel-123456", true));
-    expect(spelarNyckel(minne, "ws://x/k114")).toBe("spelarens-nyckel-123456");
-    expect(spelarNyckel(minne, "wss://annan/k114")).toBeNull();            // en annan server får den aldrig
-    expect(sparadPlats(minne, "ws://x/k114")).toBeNull();                  // ingen rumsplats
-    expect(iOmradet(minne, "ws://x/k114", "karibien")).toEqual({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
-    expect(iOmradet(minne, "wss://annan/k114", "karibien")).toEqual({ op: "enter", area: "karibien" });
-    sockets[0]!.close(1006);
+    expect(JSON.parse(sockets[0]!.sent[0]!)).toEqual(oppning);
+    sockets[0]!.close(1006);                                                  // fliken stängs före hälsningen …
     vi.advanceTimersByTime(1000);
     sockets[1]!.oppnas();
-    expect(JSON.parse(sockets[1]!.sent[0]!)).toEqual({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+    expect(JSON.parse(sockets[1]!.sent[0]!)).toEqual(oppning);                // … nyckeln är densamma
+    sockets[1]!.tar(halsning("spelarens-nyckel-123456", true));
+    expect(sparadPlats(m2, "ws://x/k114")).toBeNull();                       // ingen rumsplats
+  });
+
+  it("en webbläsare som inte sparar nyckeln går inte in", () => {
+    const trasig: Forvaring = { getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); }, removeItem: () => {} };
+    expect(iOmradet(trasig, "ws://x/k114", "karibien")).toBeNull();
+    const glomsk: Forvaring = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+    expect(iOmradet(glomsk, "ws://x/k114", "karibien")).toBeNull();
+    expect(iOmradet(new Minne(), null, "karibien")).toBeNull();
+  });
+
+  it("en nyckel per server: en annan server skriver aldrig över den förra", () => {
+    const minne = new Minne();
+    const a = iOmradet(minne, "wss://a/k114", "karibien", () => "nyckel-for-server-a-0001")!;
+    const b = iOmradet(minne, "ws://localhost:8802/k114", "karibien", () => "nyckel-for-server-b-0002")!;
+    expect(a).toEqual({ op: "enter", area: "karibien", player: "nyckel-for-server-a-0001" });
+    expect(b).toEqual({ op: "enter", area: "karibien", player: "nyckel-for-server-b-0002" });
+    expect(spelarNyckel(minne, "wss://a/k114")).toBe("nyckel-for-server-a-0001");   // tillbaka på A: samma båt
+    expect(iOmradet(minne, "wss://a/k114", "karibien")).toEqual(a);
+    expect(spelarNyckel(minne, "wss://annan/k114")).toBeNull();            // en annan server får aldrig vår nyckel
+  });
+
+  it("läser 5.2:s enda nyckel och behåller den när en ny server tillkommer", () => {
+    const minne = new Minne();
+    minne.setItem("k114.spelare", JSON.stringify({ player: "gammal-nyckel-1234567", server: "wss://a/k114" }));
+    expect(spelarNyckel(minne, "wss://a/k114")).toBe("gammal-nyckel-1234567");
+    iOmradet(minne, "ws://b/k114", "karibien", () => "ny-nyckel-for-b-123456");
+    expect(spelarNyckel(minne, "wss://a/k114")).toBe("gammal-nyckel-1234567");
+    expect(spelarNyckel(minne, "ws://b/k114")).toBe("ny-nyckel-for-b-123456");
+  });
+
+  it("nyckeln är 128 slumpade bitar i den form servern godtar", () => {
+    const k = nySpelarNyckel();
+    expect(k).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(nySpelarNyckel()).not.toBe(k);
+    expect(nySpelarNyckel((b) => b.fill(255))).toBe("_____________________w");
   });
 
   it("behåller nyckeln när spelaren lämnar och när området är fullt", () => {
     const { a, sockets, minne, logg } = upp({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
-    minne.setItem("k114.spelare", JSON.stringify({ player: "spelarens-nyckel-123456", server: "ws://x/k114" }));
+    minne.setItem("k114.spelare", JSON.stringify({ "ws://x/k114": "spelarens-nyckel-123456" }));
     a.oppna();
     sockets[0]!.oppnas();
     sockets[0]!.tar(JSON.stringify({ error: "området är fullt" }));

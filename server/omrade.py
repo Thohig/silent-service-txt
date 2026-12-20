@@ -41,7 +41,7 @@ from typing import Any, Awaitable, Callable
 from sim.net import Clock, Room, Seat
 from sim.sea import Sea
 
-from .spelare import new_key, owner, valid_key
+from .spelare import NO_KEY, owner, valid_key
 
 FORMAT = "k114-omrade"
 VERSION = 2                     # 2 (M5.2): båten hör till spelarens nyckel (`owner`), inte till platsens
@@ -128,10 +128,13 @@ class Area:
 
     # ------------------------------------------------------------------ anslutningarna
     def enter(self, c: int, player: str | None = None) -> list[tuple[int, str, str]]:
-        """En spelare går in med sin nyckel (`spelare.py`; utan, eller en som inte ser ut som en nyckel: en ny i
-        hälsningen). Båten som hör till nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan
-        nyckel får en båt som har en ägare."""
-        key = valid_key(player) or new_key()
+        """En spelare går in med sin nyckel (`spelare.py`), som klienten skapat och sparat innan. Båten som hör till
+        nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan nyckel får en båt som har en ägare.
+        Utan nyckel (eller en som inte ser ut som en) går ingen in: servern skapar aldrig nyckeln själv, för en båt
+        som gavs till en nyckel som aldrig nådde webbläsaren vore borta för gott."""
+        key = valid_key(player)
+        if key is None:
+            return [(c, "e", NO_KEY)]
         h = owner(key)
         n = next((i for i, o in enumerate(self.owners) if o is not None and secrets.compare_digest(o, h)), None)
         if n is None:
@@ -156,7 +159,7 @@ class Area:
         msg = json.loads(seat.hello())
         msg["hello"]["area"] = self.key
         msg["hello"]["seed"] = self.public                  # fröet bygger havets sanning: aldrig till klienten
-        msg["hello"]["player"] = key                        # spelarens nyckel, som klienten sparar
+        msg["hello"]["player"] = key                        # spelarens nyckel, samma som klienten gick in med
         msg["hello"]["token"] = ""                          # platsens nyckel gäller inte: båten hör till spelaren
         msg["hello"]["new_boat"] = new                      # båten blev spelarens nu (klienten skriver ut ordern)
         return json.dumps(msg)

@@ -188,7 +188,12 @@ export class Klient {
   /** Världens område över servern (M5; menyns rad kommer i 5.6, tills dess `?omrade=karibien`): båten som hör till
    * spelarens nyckel, eller en ny. */
   varlden(area: string): void {
-    this.anslut({ oppning: iOmradet(this.m.forvaring, this.m.adress, area) });
+    const oppning = iOmradet(this.m.forvaring, this.m.adress, area);
+    if (!oppning) {           // utan sparad nyckel skulle båten höra till en nyckel som ingen har
+      this.vanta("Webbläsaren sparar inte spelarens nyckel (localStorage är avstängt): världen går inte att spela utan den.");
+      return;
+    }
+    this.anslut({ oppning });
   }
 
   private anslut(v: MenyVal): void {

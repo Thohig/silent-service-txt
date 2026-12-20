@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M5.2 rättat efter granskningen
+
+- Servern skapar aldrig spelarens nyckel längre: klienten skapar den själv (128 slumpade bitar, `crypto.getRandomValues`,
+  `nySpelarNyckel`) och sparar den i `localStorage` innan den första gången går in (`iOmradet`), och skickar den alltid.
+  Förut gav servern båten till en nyckel den just skapat och sparade ägaren innan klienten hade sparat nyckeln: en
+  gammal cachad sida (annan version), en flik som stängdes innan hälsningen kom, eller vilken klient som helst som
+  skickade `enter` en gång band båten för gott till en nyckel som ingen hade, och med en båt per område var området
+  fullt för alla, också för spelaren själv. Nu svarar servern "ingen spelarnyckel: ladda om sidan" (`spelare.NO_KEY`,
+  i lobbyn innan någon process startas och i `Area.enter`), och en webbläsare som inte sparar nyckeln går inte in.
+- En nyckel per server (`k114.spelare` är `{server: nyckel}`): att gå in i världen på en annan server (`?server=…`, en
+  lokal server) skrev förut över den förra serverns nyckel, och båten där kom ingen åt. 5.2:s enda nyckel
+  (`{player, server}`) läses som förut och behålls.
+- Kvar (TODO): en båt kan fortfarande tas av en klient som skickar en giltig nyckel och aldrig kommer tillbaka; hur
+  länge en båt hör till en nyckel som inte kommer tillbaka (`seen`) är fortfarande öppet.
+- Tester: `tests/test_omraden.py` (utan nyckel får ingen en båt och området står öppet; lobbyn säger nej utan
+  nyckel), `web/client/test/anslutning.test.ts` (nyckeln sparas före första `enter` och är densamma efter en bruten
+  förbindelse, en webbläsare som inte sparar går inte in, en nyckel per server, 5.2:s format, nyckelns form).
+
 ## 2026-12-20 – M5.2: spelaren och båten
 
 - I världen hör båten till spelarens nyckel: en anonym nyckel (128 slumpade bitar) som servern ger i hälsningen första

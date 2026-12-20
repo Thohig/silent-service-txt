@@ -95,11 +95,12 @@ läsa hoppas över. Hälsningens `seed` är aldrig havets frö (det bygger kalen
 för telegrammet. Processerna räknas in i
 tjänstens `MemoryMax` och `CPUQuota`: ~63 MB per område på Macen (en timme spelad), mäts på servern i 5.6.
 
-**Spelaren och båten** (M5.2, `server/spelare.py`): ingen inloggning. Servern ger en anonym nyckel (128 slumpade bitar)
-i hälsningen (`"player"`) första gången, webbläsaren sparar den i `localStorage` (`k114.spelare`, bara för den
-servern) och går in med den. Båten hör till nyckeln: samma båt tillbaka, och ingen annan nyckel får den; en spelare
-utan båt får en båt som ingen äger, annars "området är fullt". Sparfilen har bara nyckelns SHA-256 och när båten
-senast hade sin kapten, inga adresser eller namn. Något som inte ser ut som en nyckel ger en ny.
+**Spelaren och båten** (M5.2, `server/spelare.py`): ingen inloggning. Webbläsaren skapar en anonym nyckel (128
+slumpade bitar), sparar den i `localStorage` (`k114.spelare`, en per server) innan den första gången går in, och går
+alltid in med den (`"player"`). Servern skapar aldrig nyckeln: utan en (eller med något som inte ser ut som en) svarar
+den "ingen spelarnyckel: ladda om sidan". Båten hör till nyckeln: samma båt tillbaka, och ingen annan nyckel får den;
+en spelare utan båt får en båt som ingen äger, annars "området är fullt". Sparfilen har bara nyckelns SHA-256 och när
+båten senast hade sin kapten, inga adresser eller namn.
 
 ## 4. Webben
 

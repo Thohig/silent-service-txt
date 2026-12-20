@@ -19,7 +19,7 @@ const RUMMET_BORTA = ["inget rum med den koden", "det finns inget sådant rum"];
 const SLUTGILTIGA = [
   ...RUMMET_BORTA, "rummet är fullt", "servern är full", "för många nya rum", "okänt meddelande",
   "felaktigt meddelande", "för många eller för långa meddelanden", "servern har en annan version",
-  "området är fullt", "det finns inget sådant område",
+  "området är fullt", "det finns inget sådant område", "ingen spelarnyckel",
 ];
 // "båten har redan en kapten" med vår nyckel är tillfälligt: servern har inte märkt att den gamla förbindelsen
 // dött. "för många anslutningar från samma adress" och "området stängdes" (områdets process) likaså.
@@ -42,23 +42,55 @@ export interface Lyssnare {
 type SocketFabrik = (url: string) => WebSocket;
 
 export const NYCKEL = "k114.plats";
-/** Spelarens nyckel i världen: `{player, server}`. Bara en per server, och den glöms aldrig av klienten själv. */
+/** Spelarens nycklar i världen, en per server: `{server: player}`. Klienten skapar nyckeln själv och sparar den innan
+ * den första gången går in (`iOmradet`), så att servern aldrig ger båten till en nyckel som webbläsaren inte har. En
+ * annan server skriver aldrig över den förras, och klienten glömmer dem aldrig själv. */
 export const SPELARE = "k114.spelare";
+const NYCKEL_BYTES = 16;                 // server/spelare.py KEY_BYTES: 128 bitar, 22 tecken base64url
 
-/** Spelarens nyckel för servern `server`, om den finns (en annan server får aldrig vår nyckel). */
-export function spelarNyckel(f: Forvaring, server: string | null): string | null {
+function spelarNycklar(f: Forvaring): Record<string, string> {
   try {
-    const p = JSON.parse(f.getItem(SPELARE) ?? "null") as { player?: unknown; server?: unknown } | null;
-    return p && typeof p.player === "string" && p.server === server ? p.player : null;
+    const p = JSON.parse(f.getItem(SPELARE) ?? "null") as Record<string, unknown> | null;
+    if (!p || typeof p !== "object" || Array.isArray(p)) return {};
+    // 5.2 sparade en enda: `{player, server}`
+    if (typeof p["player"] === "string" && typeof p["server"] === "string") return { [p["server"]]: p["player"] };
+    const ut: Record<string, string> = {};
+    for (const [k, v] of Object.entries(p)) if (typeof v === "string") ut[k] = v;
+    return ut;
   } catch {
-    return null;
+    return {};
   }
 }
 
-/** Att gå in i världens område `area` med spelarens sparade nyckel (utan: servern ger en ny i hälsningen). */
-export function iOmradet(f: Forvaring, server: string | null, area: string): Oppning {
-  const player = spelarNyckel(f, server);
-  return player ? { op: "enter", area, player } : { op: "enter", area };
+/** Spelarens nyckel för servern `server`, om den finns (en annan server får aldrig vår nyckel). */
+export function spelarNyckel(f: Forvaring, server: string | null): string | null {
+  if (server === null) return null;
+  const n = spelarNycklar(f);
+  return Object.prototype.hasOwnProperty.call(n, server) ? n[server]! : null;
+}
+
+/** En ny nyckel: 128 slumpade bitar som base64url (samma form som server/spelare.py `valid_key` godtar). */
+export function nySpelarNyckel(slump: (b: Uint8Array<ArrayBuffer>) => void = (b) => { crypto.getRandomValues(b); }): string {
+  const b = new Uint8Array(NYCKEL_BYTES);
+  slump(b);
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Att gå in i världens område `area` med spelarens nyckel för servern. Har spelaren ingen skapas en och sparas
+ * först; null om webbläsaren inte sparar den (då går spelaren inte in: båten skulle höra till en nyckel som ingen har). */
+export function iOmradet(f: Forvaring, server: string | null, area: string, ny: () => string = nySpelarNyckel): Oppning | null {
+  if (server === null) return null;
+  let player = spelarNyckel(f, server);
+  if (!player) {
+    player = ny();
+    try {
+      f.setItem(SPELARE, JSON.stringify({ ...spelarNycklar(f), [server]: player }));
+    } catch {
+      return null;
+    }
+    if (spelarNyckel(f, server) !== player) return null;
+  }
+  return { op: "enter", area, player };
 }
 
 /** Den sparade platsen, om den gäller servern `server` (en annan server får aldrig vår nyckel). */
@@ -194,12 +226,7 @@ export class Anslutning {
 
   private sparaPlats(): void {
     const h = this.spel.hello!;
-    if (this.oppning.op === "enter") {
-      if (!h.player) return;
-      this.forvaring.setItem(SPELARE, JSON.stringify({ player: h.player, server: this.url }));
-      this.oppning = { op: "enter", area: this.oppning.area, player: h.player };   // återanslutningen: samma båt
-      return;
-    }
+    if (this.oppning.op === "enter") return;      // spelarens nyckel sparades innan vi gick in (`iOmradet`)
     const p: Plats = { code: h.code, token: h.token, room: h.room, boat: h.boat, server: this.url };
     this.forvaring.setItem(NYCKEL, JSON.stringify(p));
     this.oppning = { op: "join", code: h.code, token: h.token };   // återanslutningen tar samma båt
