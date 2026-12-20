@@ -364,6 +364,45 @@ def _straight_fit(obs: list[BearingObs], t_ref: int) -> tuple[_Problem, np.ndarr
     return p, best[0].copy()
 
 
+# Lösningen på samma bäringar med samma manöverbrus räknas ofta om utan att något kommit till (plottet var
+# 30:e s på en kontakt som inte hörs just nu, eldledningen): allt utom framräkningen till nu beror bara på
+# bäringarna och bruset. De senaste sparas, som den raka lösningen ovan.
+_FIT_KEEP = 64
+_fit_cache: dict[tuple, tuple[tuple, tuple]] = {}
+
+
+def _fit(obs: list[BearingObs], t_ref: int, maneuver_q: float):
+    """Tillståndet vid t_ref, kovariansen och anpassningen (rms i grader, normaliserad chi²)."""
+    key = (t_ref, len(obs), id(obs[0]), id(obs[-1]), maneuver_q)
+    hit = _fit_cache.get(key)
+    if hit is not None and all(a is b for a, b in zip(hit[0], obs)):
+        return hit[1]
+    p, s = _straight_fit(obs, t_ref)
+    p_fit = p
+    if maneuver_q > 0:
+        # vikterna beror på avstånden: räkna om dem ur lösningen och lös igen
+        for _ in range(2):
+            p = _Problem(obs, t_ref, maneuver_q, s)
+            s, _ = _levenberg_marquardt(p, s)
+
+    H, _ = p.normal_equations(s)
+    try:
+        P = np.linalg.inv(H)
+    except np.linalg.LinAlgError:
+        P = np.linalg.pinv(H)
+
+    # anpassningen mäts utan manöverbruset: den ska visa när målet girat
+    e, _ = p_fit.residuals_and_jacobian(s)
+    eb = e[: p_fit.n_b]
+    rms = math.degrees(math.sqrt(float(np.mean(eb * eb))))
+    fit = float(np.mean(p_fit.w * e * e))
+    out = (s, P, rms, fit)
+    if len(_fit_cache) >= _FIT_KEEP:
+        del _fit_cache[next(iter(_fit_cache))]
+    _fit_cache[key] = (tuple(obs), out)
+    return out
+
+
 def solve(observations: Sequence[BearingObs], t_now: int | None = None,
           own_now: tuple[float, float] | None = None,
           maneuver_q: float | None = None) -> Solution | None:
@@ -382,20 +421,7 @@ def solve(observations: Sequence[BearingObs], t_now: int | None = None,
     t_now = t_ref if t_now is None else t_now
     own_now = (last.own_x, last.own_y) if own_now is None else own_now
 
-    p, s = _straight_fit(obs, t_ref)
-    p_fit = p
-    if maneuver_q > 0:
-        # vikterna beror på avstånden: räkna om dem ur lösningen och lös igen
-        for _ in range(2):
-            p = _Problem(obs, t_ref, maneuver_q, s)
-            s, _ = _levenberg_marquardt(p, s)
-
-    H, _ = p.normal_equations(s)
-    try:
-        P = np.linalg.inv(H)
-    except np.linalg.LinAlgError:
-        P = np.linalg.pinv(H)
-
+    s, P, rms, fit = _fit(obs, t_ref, maneuver_q)
     x, y, vx, vy = (float(v) for v in s)
     tau_n = (t_now - t_ref) / 3600.0
     tx, ty = x + vx * tau_n, y + vy * tau_n
@@ -431,11 +457,6 @@ def solve(observations: Sequence[BearingObs], t_now: int | None = None,
         recent_p = lag / (lag + ZIGZAG_LEG_S)
         course_sigma = min(math.hypot(course_sigma, ZIGZAG_TURN_DEG * math.sqrt(recent_p)), 180.0)
 
-    # anpassningen mäts utan manöverbruset: den ska visa när målet girat
-    e, _ = p_fit.residuals_and_jacobian(s)
-    eb = e[: p_fit.n_b]
-    rms = math.degrees(math.sqrt(float(np.mean(eb * eb))))
-    fit = float(np.mean(p_fit.w * e * e))
     span = obs[-1].t - obs[0].t
     rel = range_sigma / max(rng, 1e-6)
 
