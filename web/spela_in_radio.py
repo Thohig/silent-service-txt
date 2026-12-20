@@ -2,8 +2,8 @@
 
     uv run python web/spela_in_radio.py
 
-Webbläsarens talsyntes går förbi mixern, så rösten kan inte gå genom radion där; inspelningen
-kan (`ui.menu_audio.recorded`). Kör om när `BULLETINS` (`ui/menutext.py`) ändras:
+Webbklienten har ingen talsyntes som kan gå genom radion; den spelar inspelningarna (`web/ljud.py`,
+`ui.menu_audio.recorded`), och terminalen gör det också utan Milena. Kör om när `BULLETINS` (`ui/menutext.py`) ändras:
 `tests/test_menu_audio.py` säger till när en sändning saknar inspelning. Gamla inspelningar
 som ingen sändning använder tas bort.
 """

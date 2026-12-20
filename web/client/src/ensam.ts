@@ -5,7 +5,7 @@ import type { Lyssnare } from "./anslutning";
 import { MAX_ORDER } from "./anslutning";
 import { ServerFel, Spel } from "./spel";
 
-/** Pyodide i workern, samma version som Textual-versionen (web/index.html). */
+/** Pyodide i workern. */
 export const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
 
 /** Till workern. `bas`: sidans adress, som `py/k114-sim.zip` hämtas relativt. `command` är serverns meddelande. */

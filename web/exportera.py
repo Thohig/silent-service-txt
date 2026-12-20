@@ -105,12 +105,11 @@ def sound() -> dict:
     förrenderas av `web/ljud.py`. Bakgrundsljudets regler (`ambient_targets`) är kod i klienten, provad mot
     fixturen `ljudmal.json` (`web/fixturer.py`)."""
     from ui import ambience, audio, menu_audio
-    from ui.audio import WebPlayer
     return {
         "mixervolym": ambience.MIX_VOLUME,
         "glid_s": ambience.SMOOTH_S,
         "ljudvolym": audio.SOUND_VOLUME,
-        "max_ljud": WebPlayer.MAX_SOUNDS,
+        "max_ljud": audio.MixPlayer.MAX_SOUNDS,
         "larm_per_typ": audio.CUE_BY_TYPE,
         "langa_larm": list(audio.LONG_CUES),
         "hydrofon": {k: list(v) for k, v in audio.TRANSIENT_SOUND.items()},
@@ -127,15 +126,16 @@ def sound() -> dict:
 
 def manual() -> dict:
     """Order och ordlista (ui/manual.py): orderna per roll ur stationernas `COMMANDS`, vyernas och ljudets ord,
-    tangenterna (ljudet med ctrl+l, som Textual-versionen i webben visar) och besättningens ryska ord."""
+    tangenterna (ljudet med ctrl+l, `ui.keys.CLIENT_SOUND_KEY`) och besättningens ryska ord."""
     from sim.russian import WORDS
     from ui import manual as m, menu
+    from ui.keys import CLIENT_SOUND_KEY
     return {
         "rubrik": m.TITLE, "tangenter_rad": m.KEYS_LINE, "i_menyn": menu.MANUAL_BRIEF,
         "order_rubrik": m.ORDERS, "order_inledning": m.ORDERS_INTRO,
         "order": [[h, helps] for h, helps in m.order_sections()],
         "vyer_rubrik": m.VIEWS_SOUND, "vyer": [m.VIEWS, m.VIEW_WORDS], "ljud": [m.SOUND, m.SOUND_WORDS],
-        "tangenter": [list(k) for k in m.keys("ctrl+l")],
+        "tangenter": [list(k) for k in m.keys(CLIENT_SOUND_KEY)],
         "ord_rubrik": m.WORDS_HEADING, "ord_inledning": m.WORDS_INTRO,
         "ord": [[w.latin, w.cyrillic, w.meaning] for w in WORDS.values()],
     }
@@ -145,10 +145,11 @@ def settings() -> dict:
     """Inställningarna (ui/settings.py): raderna, värdena, hjälptexterna (platshållarna `{key}` … fyller klienten i)
     och uppläsningens ordning i menyn."""
     from ui import audio, menu, settings as st
+    from ui.keys import CLIENT_SOUND_KEY
     return {
         "rubrik": st.TITLE, "i_menyn": menu.SETTINGS_BRIEF, "namn": st.NAMES, "tillbaka": st.BACK_LABEL, "tangenter_rad": st.KEYS_LINE,
         "pa": st.ON, "av": st.OFF, "ryska": st.RUSSIAN, "svenska": st.SWEDISH, "slumpat": st.RANDOM,
-        "hjalp": {st.SOUND: st.SOUND_HELP.format(key="ctrl+l"), st.SPEECH: st.SPEECH_HELP, st.LEVEL: st.LEVEL_HELP,
+        "hjalp": {st.SOUND: st.SOUND_HELP.format(key=CLIENT_SOUND_KEY), st.SPEECH: st.SPEECH_HELP, st.LEVEL: st.LEVEL_HELP,
                   st.SEED: st.SEED_HELP, st.BACK: st.BACK_HELP},
         "senaste_fro": st.SEED_LAST, "fro_plats": st.SEED_PLACEHOLDER, "fro_fel": st.SEED_BAD,
         "uppl_ordning": list(st.LEVEL_CYCLE), "uppl_text": audio.LEVEL_TEXT,

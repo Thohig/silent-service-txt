@@ -351,7 +351,7 @@ def read_wav(path: Path) -> np.ndarray:
 
 
 # Radio Moskvas sändningar inspelade med Milena (`web/spela_in_radio.py`), så att rösten finns
-# också där talsyntesen inte kan göra ljud av den: i webbläsaren (talet går förbi mixern) och
+# också där talsyntesen inte kan göra ljud av den: i webbklienten (`web/ljud.py` tar med dem) och
 # utan Milena. Filnamnet är textens kontrollsumma: en ändrad sändning spelar aldrig en gammal
 # inspelning. 11 025 Hz räcker, radion släpper bara igenom 350–2800 Hz.
 RECORDINGS = Path(__file__).resolve().parent / "radio"
@@ -400,29 +400,31 @@ class MenuMixer(Ambience):
         super().__init__(samples=samples or {}, volume=volume)
 
 
+def in_thread(fn, *args) -> None:
+    """MenuSounds standard: syntesen och sändningen i en egen tråd, så att menyn aldrig väntar."""
+    threading.Thread(target=fn, args=args, daemon=True).start()
+
+
 class MenuSound:
     """Menyns ljud. Syntesen tar några sekunder och görs i en tråd; till dess är det tyst.
 
-    out_factory: ljudströmmen (`ambience.output`), utbytbar i tester.
-    threaded: False i webbläsaren (inga trådar): syntesen (~1 s) görs direkt, och radion
-    spelar inställningen utan att vänta på rösten.
+    out_factory: ljudströmmen (`ambience.AmbientOut`), utbytbar i tester.
+    run, sleep: hur arbetet startas och väntar (en tråd och `time.sleep`); testerna kör det direkt.
     """
 
-    def __init__(self, out_factory=None, threaded: bool = True, voice=speak_to_samples):
+    def __init__(self, out_factory=None, voice=speak_to_samples, run=in_thread, sleep=time.sleep):
         self.mixer = MenuMixer()
-        self.out = (out_factory or _ambience.output)(self.mixer)
+        self.out = (out_factory or _ambience.AmbientOut)(self.mixer)
         self.voice = voice                           # text -> ljud eller None
-        self.threaded = threaded
+        self.run = run
+        self.sleep = sleep
         self.typing = False
         self.departing = False
         self.on_air = False                          # radion sänder
         self.radio_count = 0
         self.oneshots: dict[str, np.ndarray] = {}
         self.ready = threading.Event()
-        if threaded:
-            threading.Thread(target=self._load, daemon=True).start()
-        else:
-            self._load()
+        run(self._load)
 
     @property
     def error(self) -> str | None:
@@ -462,12 +464,9 @@ class MenuSound:
         if self.departing or self.out is None or self.on_air:
             return
         self.radio_count += 1
-        if self.threaded:
-            threading.Thread(target=self._broadcast, args=(text,), daemon=True).start()
-        else:
-            self._broadcast(text, sleep=lambda _s: None)
+        self.run(self._broadcast, text)
 
-    def _broadcast(self, text: str, sleep=time.sleep) -> None:
+    def _broadcast(self, text: str) -> None:
         t0 = time.monotonic()
         self.ready.wait(10)
         self.on_air = True
@@ -476,27 +475,15 @@ class MenuSound:
         speech = self.voice(text)
         length = 2.5
         if speech is not None and len(speech):
-            sleep(max(0.0, t0 + RADIO_TUNE_S - time.monotonic()))
+            self.sleep(max(0.0, t0 + RADIO_TUNE_S - time.monotonic()))
             if self.out is None or self.departing:
                 self.on_air = False
                 return
             voice = radio_voice(speech, seed=self.radio_count)
-            if not self.threaded:
-                # utan tråd kan vi inte vänta: rösten börjar efter inställningen i ljudet självt
-                voice = np.concatenate([np.zeros(int(RATE * RADIO_TUNE_S)), voice])
             self.mixer.oneshot(voice, RADIO_GAIN)
             length = len(voice) / RATE
-        if self.threaded:
-            sleep(length + OFF_AIR_S)
-            self._off_air()
-            return
-        # Utan tråd (webbläsaren): händelseslingan avslutar sändningen när rösten tystnat, så
-        # att bruset hörs och musiken står sänkt under tiden. Utan slinga (tester) genast.
-        try:
-            import asyncio
-            asyncio.get_running_loop().call_later(length + OFF_AIR_S, self._off_air)
-        except RuntimeError:
-            self._off_air()
+        self.sleep(length + OFF_AIR_S)
+        self._off_air()
 
     def _off_air(self) -> None:
         self.on_air = False

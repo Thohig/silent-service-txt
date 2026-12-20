@@ -9,7 +9,8 @@
 | bara dokumentation (`*.md`, `docs/`) och arbetsflöden (`.github/`) | inget (CI testar före publiceringen) |
 | allt annat | de snabba testerna |
 | `pyproject.toml`, `uv.lock`, `tests/conftest.py` | alla, `--slow` |
-| `ui/`, `web/` (utom `web/client/`), `main.py`, `fonster.py` | de långsamma gränssnittstesterna (`-m "slow and ui"`) |
+| `ui/`, `main.py`, `fonster.py` | de långsamma gränssnittstesterna (`-m "slow and ui"`) |
+| `web/*.py` (workern, bygget, ljudet, radion; inte kontraktet) | deras tester, `--slow` (`WEB_TESTS`) |
 | `web/client/` (webbklienten, TypeScript) | klientens typkontroll och vitest (`npm run check`; `npm ci` först om det behövs) |
 | `sim/`, `ui/`, `web/typer.py`, `web/fixturer.py`, `web/exportera.py` | klientens kontrakt görs om (typerna och fixturerna) och klientens tester körs; ändrade filer ska med i commiten |
 | `sim/` | fingeravtrycket mot utgångsläget; skiljer det sig: de långsamma spelen (`-m "slow and not ui"`) |
@@ -40,9 +41,18 @@ NET = {"sim/net.py", "sim/remote.py", "sim/protocol.py", "sim/wire.py", "sim/sea
 NET_TESTS = ["tests/test_net.py", "tests/test_protocol.py", "tests/test_room.py", "tests/test_boats.py",
              "tests/test_server.py"]
 EVERYTHING = {"pyproject.toml", "uv.lock", "tests/conftest.py"}
-UI = ("ui/", "web/", "main.py", "fonster.py")
+UI = ("ui/", "main.py", "fonster.py")
 CLIENT = "web/client/"
 CONTRACT = {"web/typer.py", "web/fixturer.py", "web/exportera.py"}
+# Pythonfilerna i web/ utanför kontraktet och deras tester (den gamla webben, Textual i Pyodide, är borta sedan M8.3)
+WEB_TESTS = {
+    "web/worker.py": ["tests/test_webbworker.py"],
+    "web/sim_paket.py": ["tests/test_webbworker.py", "tests/test_bygg.py"],
+    "web/bygg.py": ["tests/test_bygg.py"],
+    "web/ljud.py": ["tests/test_webbljud.py", "tests/test_bygg.py"],
+    "web/spela_in_radio.py": ["tests/test_menu_audio.py"],
+    "web/typsnitt.py": ["tests/test_bygg.py"],
+}
 PYTEST = ["uv", "run", "pytest", "-q"]
 
 
@@ -74,8 +84,11 @@ def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
     if any(f in EVERYTHING for f in code):
         return [("alla tester (beroenden eller testernas inställning ändrade)", [*PYTEST, "--slow"])]
     steps: list[tuple[str, list[str] | str]] = [("de snabba testerna", PYTEST)]
-    if any(f.startswith(UI) and not f.startswith(CLIENT) and f not in CONTRACT for f in code):
+    if any(f.startswith(UI) for f in code):
         steps.append(("gränssnittets långsamma tester", [*PYTEST, "--slow", "-m", "slow and ui"]))
+    web = sorted({t for f in code for t in WEB_TESTS.get(f, ())})
+    if web:
+        steps.append(("webbens Python (workern, bygget, ljudet)", [*PYTEST, "--slow", *web]))
     if any(f.startswith(("sim/", "ui/")) and not f.startswith(CLIENT) or f in CONTRACT for f in code):
         steps.append(("webbklientens kontrakt (typerna och fixturerna görs om)", "kontrakt"))
     elif any(f.startswith(CLIENT) for f in code):

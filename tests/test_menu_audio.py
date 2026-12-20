@@ -18,6 +18,13 @@ class FakeOut:
         self.closed = True
 
 
+def _now(fn, *args):
+    fn(*args)
+
+
+DIRECT = {"run": _now, "sleep": lambda _s: None}     # utan tråd och utan att vänta: testet ser allt genast
+
+
 @pytest.fixture
 def tiny_samples(monkeypatch):
     """Snabba slingor i stället för den riktiga syntesen."""
@@ -62,7 +69,7 @@ def test_mixer_plays_a_oneshot_over_the_loops_and_then_drops_it():
 
 
 def test_menu_sound_targets_follow_typing_and_departure(tiny_samples):
-    snd = MenuSound(out_factory=FakeOut, threaded=False)
+    snd = MenuSound(out_factory=FakeOut, **DIRECT)
     targets = snd.mixer._targets
     assert set(targets) == {"music", "harbor"} and targets["music"].gain == GAIN["music"]
     snd.set_typing(True)
@@ -131,14 +138,14 @@ def test_broadcast_tunes_in_speaks_and_goes_quiet(tiny_samples):
         spoken.append(text)
         return np.full(RATE // 2, 0.3)
 
-    snd = MenuSound(out_factory=FakeOut, threaded=False, voice=voice)
+    snd = MenuSound(out_factory=FakeOut, **DIRECT, voice=voice)
     snd.radio("Говорит Москва.")
     assert spoken == ["Говорит Москва."]
     assert snd.mixer.busy and len(snd.mixer._shots) == 2                # ratten och rösten
     assert not snd.on_air and "static" not in snd.mixer._targets        # klart: bruset borta
     assert snd.mixer._targets["music"].gain == GAIN["music"]
     # utan rysk röst: bara brus
-    quiet = MenuSound(out_factory=FakeOut, threaded=False, voice=lambda _t: None)
+    quiet = MenuSound(out_factory=FakeOut, **DIRECT, voice=lambda _t: None)
     quiet.radio("Говорит Москва.")
     assert len(quiet.mixer._shots) == 1
     # inte efter avfärden
@@ -148,7 +155,7 @@ def test_broadcast_tunes_in_speaks_and_goes_quiet(tiny_samples):
 
 
 def test_music_ducks_and_static_plays_while_on_air(tiny_samples):
-    snd = MenuSound(out_factory=FakeOut, threaded=False, voice=lambda _t: None)
+    snd = MenuSound(out_factory=FakeOut, **DIRECT, voice=lambda _t: None)
     snd.on_air = True
     snd._targets()
     assert "static" in snd.mixer._targets
@@ -168,7 +175,7 @@ def test_one_shot_ending_while_another_plays_keeps_the_sound_going():
 
 
 def test_every_bulletin_has_a_recording():
-    """Webbläsaren har bara inspelningarna (`web/spela_in_radio.py`): kör om skriptet när en
+    """Webbklienten har bara inspelningarna (`web/spela_in_radio.py`, `web/ljud.py`): kör om skriptet när en
     sändning ändrats."""
     from ui.menutext import BULLETINS
     for b in BULLETINS:
@@ -179,19 +186,3 @@ def test_every_bulletin_has_a_recording():
     assert {p.name for p in menu_audio.RECORDINGS.glob("*.wav")} == names   # inga gamla kvar
     assert menu_audio.recorded("Говорит Ленинград.") is None
     assert menu_audio.speak_to_samples(BULLETINS[0].ru) is not None        # också utan Milena
-
-
-@pytest.mark.slow
-def test_broadcast_without_a_thread_stays_on_air_until_the_voice_ends(tiny_samples):
-    # Webbläsaren: ingen tråd som väntar. Rösten börjar efter inställningen (tystnad först) och
-    # händelseslingan avslutar sändningen, så att bruset hörs och musiken står sänkt under tiden.
-    async def run():
-        snd = MenuSound(out_factory=FakeOut, threaded=False, voice=lambda _t: np.full(RATE // 10, 0.3))
-        snd.radio("Говорит Москва.")
-        voice = snd.mixer._shots[-1][0]
-        assert np.all(voice[:int(RATE * menu_audio.RADIO_TUNE_S)] == 0)
-        assert snd.on_air and "static" in snd.mixer._targets
-        await asyncio.sleep(len(voice) / RATE + 1.0)
-        assert not snd.on_air and "static" not in snd.mixer._targets
-
-    asyncio.run(run())

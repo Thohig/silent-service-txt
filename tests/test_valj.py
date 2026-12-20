@@ -53,3 +53,12 @@ def test_client_and_server_changes_run_the_e2e_test():
 def test_deploy_changes_run_the_deploy_tests():
     assert "utläggningen av servern" in names(["deploy/k114-byt"])
     assert "utläggningen av servern" not in names(["server/app.py"])
+
+
+def test_the_web_python_runs_its_own_tests_not_the_textual_ones():
+    """Den gamla webben (Textual i Pyodide) är borta (M8.3): web/*.py ger sina egna tester, inte gränssnittets."""
+    got = dict(plan(["web/worker.py", "web/ljud.py"]))
+    assert "gränssnittets långsamma tester" not in got
+    cmd = got["webbens Python (workern, bygget, ljudet)"]
+    assert "--slow" in cmd and {"tests/test_webbworker.py", "tests/test_webbljud.py", "tests/test_bygg.py"} <= set(cmd)
+    assert "webbens Python (workern, bygget, ljudet)" not in dict(plan(["web/exportera.py"]))

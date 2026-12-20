@@ -1,4 +1,4 @@
-"""Typsnittet i webbversionen: DejaVu Sans Mono, beskuret, med egna brailletecken, som woff2.
+"""Typsnittet i webbklienten: DejaVu Sans Mono, beskuret, med egna brailletecken, som woff2.
 
     uv run --with fonttools --with brotli python web/typsnitt.py <mapp med DejaVu-ttf>
 
@@ -6,8 +6,8 @@ DejaVu 2.37 (https://github.com/dejavu-fonts/dejavu-fonts/releases, dejavu-fonts
 kyrilliska, ramtecken och block men ingen braille i Mono. Utan braille tog webbläsaren tecknen ur ett
 annat typsnitt, med små punkter som inte låg i cellen: periskopbilden, kompassen och vattenfallet blev
 glesa. Här ritas de 256 brailletecknen i cellen (två kolumner, fyra rader, jämnt fördelade över hela
-radhöjden), så att bilderna går ihop över cellgränserna. Utfilerna (`web/fonts/`) committas; kör om bara
-när tecknen eller punkterna ska ändras.
+radhöjden), så att bilderna går ihop över cellgränserna. Utfilerna (`web/client/fonts/`, klientens `stil.css`)
+committas; kör om bara när tecknen eller punkterna ska ändras.
 """
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
 
-OUT = Path(__file__).resolve().parent / "fonts"
-VARIANTS = {   # DejaVu-fil → utfil (index.html: @font-face med vikt och stil)
+OUT = Path(__file__).resolve().parent / "client" / "fonts"
+VARIANTS = {   # DejaVu-fil → utfil (client/src/stil.css: @font-face med vikt och stil)
     "DejaVuSansMono.ttf": "k114-mono.woff2",
     "DejaVuSansMono-Bold.ttf": "k114-mono-bold.woff2",
     "DejaVuSansMono-Oblique.ttf": "k114-mono-oblique.woff2",

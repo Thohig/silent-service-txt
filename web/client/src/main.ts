@@ -69,7 +69,7 @@ export class Klient {
     sattKort(m.kropp, lasKort(m.forvaring));
     this.installning = lasInstallning(m.forvaring);
     this.gallande(this.installning);
-    // ctrl+t (ctrl+l, som Textual-versionen i webben visar) slår av och på allt ljud, i menyn och i spelet
+    // ctrl+t (ctrl+l, som texterna visar: ui/keys.py CLIENT_SOUND_KEY) slår av och på allt ljud, i menyn och i spelet
     root.ownerDocument.addEventListener("keydown", (e) => {
       if (!e.ctrlKey || e.altKey || e.metaKey || (e.key !== "t" && e.key !== "l")) return;
       e.preventDefault();

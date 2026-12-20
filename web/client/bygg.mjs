@@ -1,5 +1,5 @@
 // Bygg klienten: src/main.ts → app.js, src/worker.ts → worker.js (ensamspelet; Pythons paket py/k114-sim.zip
-// gör web/sim_paket.py), plus sidan, stilen, typsnitten (web/fonts, samma som Textual-versionen), ikonerna
+// gör web/sim_paket.py), plus sidan, stilen, typsnitten (fonts/, web/typsnitt.py), ikonerna
 // (ikon/) och flerspelets gamla adress (flerspel/index.html, vidare till ../ med frågan och #). `node bygg.mjs
 // [mål] [--watch]`; standardmålet är dist/. Pages lägger den i roten, startsidan (M8.2, .github/workflows/pages.yml).
 import { build, context } from "esbuild";
@@ -18,8 +18,8 @@ copyFileSync(join(here, "src", "stil.css"), join(out, "stil.css"));
 for (const size of [32, 180]) copyFileSync(join(here, "..", "..", "ikon", `k114-${size}.png`), join(out, `k114-${size}.png`));
 mkdirSync(join(out, "flerspel"), { recursive: true });
 copyFileSync(join(here, "flerspel.html"), join(out, "flerspel", "index.html"));
-for (const f of readdirSync(join(here, "..", "fonts"))) {
-  if (f.endsWith(".woff2") || f.startsWith("LICENSE")) copyFileSync(join(here, "..", "fonts", f), join(out, "fonts", f));
+for (const f of readdirSync(join(here, "fonts"))) {
+  if (f.endsWith(".woff2") || f.startsWith("LICENSE")) copyFileSync(join(here, "fonts", f), join(out, "fonts", f));
 }
 
 const options = {

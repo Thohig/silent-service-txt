@@ -16,6 +16,25 @@ import sim_paket  # noqa: E402
 from worker import FRAME_S, Ensam  # noqa: E402
 
 
+@pytest.mark.slow
+def test_the_watch_in_steps_gives_the_same_game():
+    """`Game.warm_up_steps`, som workern går vakten med (en bit per anrop), ger samma spel som `warm_up` i ett svep."""
+    import random
+
+    from sim.game import Game
+    from sim.scenario import build_scenario
+
+    def game():
+        return Game(build_scenario("ovning-kort", random.Random(5)), seed=5, warm_up=False)
+
+    a, b = game(), game()
+    a.warm_up()
+    steps = list(b.warm_up_steps(every=30))
+    assert len(steps) > 1 and not b.warmup_pending
+    assert a.now == b.now
+    assert a.status() == b.status()
+
+
 def _push(text: str) -> dict:
     return json.loads(text)["push"]
 

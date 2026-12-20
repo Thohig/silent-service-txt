@@ -271,21 +271,3 @@ def test_multiplayer_leads_to_the_start_page():
     from ui.menu import MULTIPLAYER_URL, multiplayer_brief
     assert MULTIPLAYER_URL == "https://thohig.github.io/silent-service-txt/"
     assert MULTIPLAYER_URL in multiplayer_brief().plain and "startsidan" in multiplayer_brief().plain
-
-
-def test_the_web_opens_the_multiplayer_page_beside_the_game(monkeypatch):
-    """I webben görs flerspelets adress relativ: sidan ligger i flerspel/ bredvid spelet (pages.yml)."""
-    import sys
-    import types
-    from ui.menu import MULTIPLAYER_URL
-    from pathlib import Path
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "web"))
-    from pyodide_driver import PyodideDriver
-
-    calls = []
-    window = types.SimpleNamespace(location=types.SimpleNamespace(assign=lambda u: calls.append(("assign", u))),
-                                   open=lambda *a: calls.append(("open", *a)))
-    monkeypatch.setitem(sys.modules, "js", types.SimpleNamespace(window=window))
-    PyodideDriver.open_url(None, MULTIPLAYER_URL, new_tab=False)
-    PyodideDriver.open_url(None, "https://example.org/", new_tab=True)
-    assert calls == [("assign", "flerspel/"), ("open", "https://example.org/", "_blank", "noopener")]

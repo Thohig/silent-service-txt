@@ -27,10 +27,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   mer olycksbådande (den sista upprepas); remsan visar översättningen. Ljud: ratten (`synth_tuning`),
   kortvågsbrus, musiken sänks; rösten är Milena genom `radio_voice` (smalt band, fading). Sändningarna är
   inspelade i `ui/radio/` (`web/spela_in_radio.py`, 11 025 Hz, filnamnet är textens kontrollsumma), så
-  rösten hörs också i webbläsaren och utan Milena; en text utan inspelning renderas med talsyntesen
+  rösten hörs också i webbklienten (`web/ljud.py`) och utan Milena; en text utan inspelning renderas med talsyntesen
   (`voices.backend().render`), och utan Milena är det bara brus. Ändras `BULLETINS`: kör skriptet på en Mac
-  och committa (`test_every_bulletin_has_a_recording` säger till). Utan tråd (webben) väntar rösten in
-  ratten med tystnad först, och händelseslingan avslutar sändningen (`MenuSound._off_air`). Bilden (`ui/menu_scene.py`, `render_scene(cols, rows, t)`): К-114 vid kaj i
+  och committa (`test_every_bulletin_has_a_recording` säger till). Syntesen och sändningen går i en tråd
+  (`MenuSound(run=…, sleep=…)`; testerna kör dem direkt; vägen utan tråd för Pyodide är borta sedan M8.3). Bilden (`ui/menu_scene.py`, `render_scene(cols, rows, t)`): К-114 vid kaj i
   braille under beskrivningen (10 rader, bara när fönstret är ≥ 34 rader): stjärnor, fjällen, kajen med kran
   och lampa, ubåten med röd stjärna och lanterna, glitter på vattnet, snö i vinden; ingen slump (`_hash`). Flödet: menyn → spelet (`GameScreen` i `ui/app.py`, vyerna ovanpå) →
   huvudmenyn. `SubApp` håller spelet, ljudet och inställningarna (ljud, talets språk, uppläsning) över uppdragen;
@@ -69,9 +69,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   hydrofonljud panorerade efter relativ bäring (`TRANSIENT_SOUND`); `OwnSoundMade` ger egna
   ljud (ping, avfyring, skenmål, nödblåsning). Syntetiserade wav. Av som standard i `SubApp`.
   Spelaren (`make_soundboard`): `MixPlayer` när ljudströmmen går och talsyntesen finns i processen
-  (`voices.MacSynth`), annars `MacPlayer` (`say`/`afplay`); i webbläsaren `WebPlayer` (ljuden i mixern, talet
-  direkt med `voices.WebSpeech`, utan effekter; utgången `ambience.output()`, där `web/start.py` sätter
-  `web_audio.WebOut`). `sound_available()` säger om ljud finns (macOS eller webbläsaren). `MixPlayer` lägger allt i mixern som enstaka ljud
+  (`voices.MacSynth`), annars `MacPlayer` (`say`/`afplay`). Webbläsarens väg (`WebPlayer`, `voices.WebSpeech`,
+  `ambience.OUTPUT`) togs bort med den gamla webben i M8.3; i webbläsaren spelar klienten, se nedan.
+  `sound_available()` säger om ljud finns (macOS). `MixPlayer` lägger allt i mixern som enstaka ljud
   (`Ambience.oneshot`, märkt `("tal", n)` för repliken): talet renderas i en egen tråd (30–70 ms till ljud,
   rösterna värms vid start) och kan få effekt (`speech_effect`): `phone` för stationerna utanför centralen
   (`REMOTE_ROLES`: sonar, torped, maskin, radio) och starpom i hyttens telefon, `muffled` för centralen hörd
@@ -79,8 +79,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   rapportfilter: lågt, det skarpa bortfiltrerat, förstärkning 0,5; i loggboken kursivt grått; larm ropas ändå).
   Bakgrundsljud (`ui/ambience.py`): `ambient_targets(status, tracks)` ur `StatusSnapshot`
   (inkl. `sea_noise`, `fire`, `smoke`, `ventilating`) och hållna kontaktspår; `Ambience`
-  mixar sömlösa slingor i en sounddevice-ström (i webbläsaren `web/web_audio.py`: kön fylls 0,25 s fram från
-  händelseslingan och en AudioWorklet spelar den). Kontaktljudet följer klassificeringen.
+  mixar sömlösa slingor i en sounddevice-ström (`AmbientOut`). Kontaktljudet följer klassificeringen.
   Centralen: `aircon` (alltid med reaktorn, svagare vid tyst gång), `crew` (mummel bakom skotten; tyst vid
   smygmotor eller jagade), `dread` (lågt sväv: jagade 0,11, hållen klassad örlogskontakt med se > 10 0,05).
   Skeppsklockan slår glasen (`bells_for`, 1–8 per fyratimmarsvakt) vid varje halvtimme på spelklockan,

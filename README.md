@@ -316,13 +316,11 @@ ui/                  Textual
   silhouettes.py     fartygens siluetter i braille (profiler i meter, vinkelstorlek), vattenpelaren
   bridge.py          bryggans panorama i utsikten (utkikens bild, varannan sekund)
   bridge_render.py   himmel, sjö, fördäck och kölvatten, föremålen med periskopets siluetter
-web/                 webbversionen (Pyodide + xterm.js, GitHub Pages; se web/README.md)
-  index.html         sidan: terminalen, Pyodide, ljudets AudioWorklet och talsyntesen
-  start.py           startar SubApp i webbläsaren; kopplar sidans ljud och tal
-  pyodide_driver.py  Textual-drivrutin utan trådar mot terminalen i sidan
-  web_audio.py       mixern till Web Audio (WebOut)
-  bygg.py            packar spelet till web/dist
-  client/            flerspelets sida (TypeScript, esbuild): anslutning.ts, skarm.ts, vyer/, tal.ts; e2e/ med Playwright
+web/                 webbklienten och dess verktyg (GitHub Pages; se web/README.md)
+  bygg.py            bygger startsidan till web/dist: klienten, ljudet, ensamspelets paket
+  client/            webbklienten (TypeScript, esbuild): anslutning.ts, skarm.ts, vyer/, tal.ts, fonts/; e2e/ med Playwright
+  worker.py          ensamspelet i klientens Web Worker (Pyodide), sim_paket.py packar det
+  ljud.py            klientens ljud förrenderade; spela_in_radio.py Radio Moskva; typsnitt.py typsnittet
   typer.py           klientens typer ur dataklasserna (client/src/kontrakt.ts)
   fixturer.py        riktiga sändningar ur ett rum, som klientens tester spelar upp
   exportera.py       klientens ord, talets konstanter och formateringens provvärden (client/src/ord.json)

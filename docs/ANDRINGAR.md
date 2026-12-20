@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M8.3: den gamla webbens kod bort
+
+- **Borta:** `web/index.html` (xterm.js och Pyodide), `web/start.py`, `web/pyodide_driver.py`, `web/web_audio.py` och
+  `tests/test_webb.py`. Startsidan är klienten sedan 8.2, så inget av det byggdes eller publicerades längre. Spelet
+  ändras inte (inget i `sim/`); i terminalen är allt som förut.
+- **Pyodide-vägarna i `ui/` bort:** `THREADS` och `_run_warmup_steps` i `ui/app.py` (vakten går alltid i en tråd),
+  `audio.WebPlayer`, `_web_soundboard` och `NO_WEB_SOUND`, `voices.WebSpeech` (`backend()` väljer bara `MacSynth`/`MacSay`),
+  `ambience.output()`/`OUTPUT` (menyn tar `AmbientOut`) och `keys.WEB`. `MenuSound(threaded=False)` blev
+  `MenuSound(run=…, sleep=…)`: en tråd och `time.sleep` som standard, och testerna kör syntesen och sändningen direkt.
+  Provet av sändningen utan tråd, av `WebSpeech` och av drivrutinens `open_url` gick med vägarna.
+- **Kvar, för klientens skull:** `Game.warm_up_steps` (workern går vakten med den; provet flyttat till
+  `tests/test_webbworker.py`), typsnittet och `web/typsnitt.py`. Typsnittet flyttade till klienten, `web/client/fonts/`
+  (`bygg.mjs` kopierar därifrån): planen sade att `fonts/` och `typsnitt.py` skulle bort, men klientens `stil.css`
+  använder samma filer. `ord.json` tar ljudets tak ur `MixPlayer.MAX_SOUNDS` (samma 6 som `WebPlayer`) och ljudtangenten
+  ur `keys.CLIENT_SOUND_KEY` (`ctrl+l`), så kontraktet är oförändrat.
+- **`tests/valj.py`:** `web/` ger inte längre gränssnittets långsamma tester (de var för Textual i Pyodide). Pythonfilerna i
+  `web/` utanför kontraktet ger sina egna tester (`WEB_TESTS`: workern, bygget, ljudet, radion, typsnittet).
+- Dokumentationen i `web/README.md` (filerna), `README.md` (katalogen) och `docs/system/granssnitt.md` (ljudet);
+  resten skrivs om i 8.4.
+
 ## 2026-12-20 – M8.2 rättat: varningen täcker inte orderraden, bygget till Pages provas i Actions
 
 - **Varningen på telefon står i flödet** (`web/client/src/stil.css`): `body` är en kolumn, `#app` tar det som blir kvar
