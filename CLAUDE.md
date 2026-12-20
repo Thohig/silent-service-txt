@@ -18,7 +18,7 @@ uv run main.py [--seed N] [--scenario kuba] [--tyst]   # spela (utan --scenario:
 uv run python -m server [--tcp]; uv run main.py --anslut   # lobbyn (websocket, /k114; världens områden en process var, server/omrade.py) eller ett rum över TCP (sim/net.py)
 uv run --extra fonster fonster.py [samma flaggor]       # i eget fönster (textual-serve + pywebview, Dockikon)
 sh ikon/bygg-app.sh [mål]                              # bygg K-114.app (standard ~/Applications; ej installerad sedan 2026-11-21)
-uv run python web/bygg.py                               # webbversionen (Pyodide) till web/dist, se web/README.md
+uv run python web/bygg.py                               # webbklienten, ljudet och ensamspelets paket till web/dist, se web/README.md
 uv run python web/spela_in_radio.py                     # Radio Moskva med Milena till ui/radio (efter ändrade BULLETINS)
 uv run python kalibrering/matning_ci.py [riktmärke] [timmar] [botar] [frön]  # varld.py i GitHub Actions, ett frö per jobb
 uv run python tests/valj.py   # före varje commit: testerna ändringen behöver, valda ur git diff (--visa, --mot REF)
@@ -167,14 +167,16 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   standard, `tal ryska`/`tal svenska`); utan Milena svenskt tal. Ny fras ⇒ lägg till rysk fras (testet kräver det för alla utom `phrases.NO_SPEECH`, det som aldrig
   läses upp: systemrader och tabeller). Svensk fritext i `data` (t.ex. `reason`) läses inte på ryska:
   lägg en nyckel bredvid (`why`) eller säg det allmänt ("Выполнить не могу").
-  Talsyntesen bor bara i `ui/voices.py` (`backend()`, `MacSay`: röst per språk, `start`, `render`;
-  `WebSpeech` i webbläsaren, bara `start`); `say`
-  utanför den filen fångas av `tests/test_voices.py`.
-- **Webbversionen** (`web/`, GitHub Pages): samma `sim/` och `ui/` i Pyodide med en egen Textual-drivrutin
-  (`web/pyodide_driver.py`) och xterm.js. Inga trådar där: det som körs i en tråd behöver en väg utan
-  (`ui/app.py`, `THREADS`; `Game.warm_up_steps`; `MenuSound(threaded=False)`). Ljudet: mixern till Web Audio
-  (`web/web_audio.py`, `WebOut`, satt som `ui.ambience.OUTPUT`), talet med webbläsarens talsyntes
-  (`voices.WebSpeech`), spelaren `audio.WebPlayer`; `ui/` känner aldrig `web/`. Publicerad på
+  Talsyntesen i terminalen bor bara i `ui/voices.py` (`backend()`, `MacSay`: röst per språk, `start`, `render`); `say`
+  utanför den filen fångas av `tests/test_voices.py`. Webbklienten talar med webbläsarens talsyntes (`web/client/src/tal.ts`).
+- **Webbversionen** (`web/`, GitHub Pages; sedan bytet M8, `docs/BYTET.md`) är webbklienten `web/client/` (TypeScript,
+  esbuild): menyn, Världen och Flerspel mot servern, och uppdragen i en Web Worker (`src/worker.ts`, `ensam.ts`) som kör
+  `sim/` i Pyodide (`web/worker.py`, `Ensam`: ett rum med en båt, uppvärmningen i steg med `Game.warm_up_steps`, inga
+  trådar; `web/sim_paket.py` packar `py/k114-sim.zip`, utan Textual och `ui/`). Samma sändningar som servern, så
+  skärmen är densamma. Kontraktet görs av `web/typer.py`, `fixturer.py` och `exportera.py`; ljudet förrenderas av
+  `web/ljud.py` och spelas med Web Audio (`src/ljud/`); typsnittet ligger i `web/client/fonts/` (`web/typsnitt.py`) och
+  kopieras av `client/bygg.mjs`. Textual i Pyodide (xterm.js) togs bort i 8.3: `ui/` är bara terminalen och känner
+  aldrig `web/`. Publicerad på
   https://thohig.github.io/silent-service-txt/ av sig själv när testerna för en push till main gått igenom
   (`.github/workflows/pages.yml` startar efter `tester.yml`, `workflow_run`, och bygger den testade commiten; för hand
   `workflow_dispatch`, utan att vänta på testerna). `web/README.md`.

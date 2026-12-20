@@ -11,6 +11,7 @@
 | `pyproject.toml`, `uv.lock`, `tests/conftest.py` | alla, `--slow` |
 | `ui/`, `main.py`, `fonster.py` | de långsamma gränssnittstesterna (`-m "slow and ui"`) |
 | `web/*.py` (workern, bygget, ljudet, radion; inte kontraktet) | deras tester, `--slow` (`WEB_TESTS`) |
+| `web/client/fonts/`, `bygg.mjs`, `index.html`, `flerspel.html` (det klientens bygge kopierar) | byggets tester (`test_bygg.py`), `--slow` |
 | `web/client/` (webbklienten, TypeScript) | klientens typkontroll och vitest (`npm run check`; `npm ci` först om det behövs) |
 | `sim/`, `ui/`, `web/typer.py`, `web/fixturer.py`, `web/exportera.py` | klientens kontrakt görs om (typerna och fixturerna) och klientens tester körs; ändrade filer ska med i commiten |
 | `sim/` | fingeravtrycket mot utgångsläget; skiljer det sig: de långsamma spelen (`-m "slow and not ui"`) |
@@ -53,6 +54,8 @@ WEB_TESTS = {
     "web/spela_in_radio.py": ["tests/test_menu_audio.py"],
     "web/typsnitt.py": ["tests/test_bygg.py"],
 }
+# Det klientens bygge (web/client/bygg.mjs) kopierar till sidan: tests/test_bygg.py ser att det kommer med
+CLIENT_BUILD = ("web/client/fonts/", "web/client/bygg.mjs", "web/client/index.html", "web/client/flerspel.html")
 PYTEST = ["uv", "run", "pytest", "-q"]
 
 
@@ -86,7 +89,8 @@ def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
     steps: list[tuple[str, list[str] | str]] = [("de snabba testerna", PYTEST)]
     if any(f.startswith(UI) for f in code):
         steps.append(("gränssnittets långsamma tester", [*PYTEST, "--slow", "-m", "slow and ui"]))
-    web = sorted({t for f in code for t in WEB_TESTS.get(f, ())})
+    web = sorted({t for f in code for t in WEB_TESTS.get(f, ())}
+                 | ({"tests/test_bygg.py"} if any(f.startswith(CLIENT_BUILD) for f in code) else set()))
     if web:
         steps.append(("webbens Python (workern, bygget, ljudet)", [*PYTEST, "--slow", *web]))
     if any(f.startswith(("sim/", "ui/")) and not f.startswith(CLIENT) or f in CONTRACT for f in code):

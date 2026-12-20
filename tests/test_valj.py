@@ -62,3 +62,11 @@ def test_the_web_python_runs_its_own_tests_not_the_textual_ones():
     cmd = got["webbens Python (workern, bygget, ljudet)"]
     assert "--slow" in cmd and {"tests/test_webbworker.py", "tests/test_webbljud.py", "tests/test_bygg.py"} <= set(cmd)
     assert "webbens Python (workern, bygget, ljudet)" not in dict(plan(["web/exportera.py"]))
+
+
+def test_the_client_build_files_run_the_build_test():
+    """Typsnitten ligger i web/client/fonts/ sedan 8.3: ett borttaget woff2 ska märkas lokalt, inte först i Actions."""
+    for f in ("web/client/fonts/k114-mono.woff2", "web/client/bygg.mjs"):
+        got = dict(plan([f]))
+        assert "tests/test_bygg.py" in got["webbens Python (workern, bygget, ljudet)"], f
+    assert "webbens Python (workern, bygget, ljudet)" not in names(["web/client/src/main.ts"])

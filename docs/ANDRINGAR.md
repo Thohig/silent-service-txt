@@ -24,6 +24,15 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Småsaker:** radion läser klockan en gång per varv över sambandstillfällena, trålaren räknar bottnen under trålen
   bara när ubåten är nära.
 - **Skulle ändra spelet** (inte gjort): kölens punkter i ett numpy-anrop (sista biten skiljer), färre startavstånd i TMA.
+## 2026-12-20 – M8.3 rättat: arbetsreglerna om webben, byggets test för typsnitten
+
+- **`CLAUDE.md`** beskrev ännu den borttagna webben som gällande (Textual i Pyodide, `THREADS`, `MenuSound(threaded=False)`,
+  `WebOut`, `WebPlayer`, `WebSpeech`). Webbversionens punkt beskriver nu klienten (`web/client/`, workern `web/worker.py`
+  med `Game.warm_up_steps`, kontraktet, ljudet, typsnittet i `web/client/fonts/`); `README.md` nämner inte heller
+  `WebPlayer` och `WebSpeech`. `tests/test_gamla_webben_borta.py` vaktar att namnen är borta ur båda och ur koden.
+- **`tests/valj.py`:** det klientens bygge kopierar (`web/client/fonts/`, `bygg.mjs`, `index.html`, `flerspel.html`)
+  ger byggets test (`tests/test_bygg.py`) lokalt, så att ett borttaget typsnitt märks före Actions (`CLIENT_BUILD`).
+
 ## 2026-12-20 – M8.3: den gamla webbens kod bort
 
 - **Borta:** `web/index.html` (xterm.js och Pyodide), `web/start.py`, `web/pyodide_driver.py`, `web/web_audio.py` och

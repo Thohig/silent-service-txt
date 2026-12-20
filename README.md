@@ -293,8 +293,8 @@ sim/                 ren Python, ingen Textual
     torpedo_room/    torpedrum, laddning och torpederna i vattnet; eldledningen i firing.py
 ui/                  Textual
   views.py           vyregistret: vyerna, orden som öppnar dem och Tab-ordningen
-  audio.py           tal (talnivån: vad som läses upp), larm och hydrofonljud genom mixern (MixPlayer; reserv say/afplay; WebPlayer i webben)
-  voices.py          rösterna: språk -> röst, uppläsning och rendering (macOS say; WebSpeech i webben)
+  audio.py           tal (talnivån: vad som läses upp), larm och hydrofonljud genom mixern (MixPlayer; reserv say/afplay)
+  voices.py          rösterna: språk -> röst, uppläsning och rendering (macOS say)
   ambience.py        bakgrundsljud: mixer och slingor (sounddevice; output() väljer utgången)
   central.py         centralen i helskärm (Tab eller "central")
   central_render.py  centralen som bild (rummet, periskopet, snabbtelefonen; bara egna instrument)
