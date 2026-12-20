@@ -36,7 +36,7 @@ describe("huvudskärmen över en hel duell", () => {
     expect(rader.some((r) => r.includes("ÖVNINGSDUELL"))).toBe(true);
     expect(rader.some((r) => /Jest|Есть/.test(r) && r.includes("090"))).toBe(true);
     expect(skarm.oversikt.el.textContent).toContain("Ordern");
-    expect(skarm.djup.el.textContent).toContain(`${Math.round(spel.vyer.profile!.depth)} m`);
+    expect(skarm.djup.el.textContent).toContain(`▶ ${Math.round(spel.vyer.profile!.depth)}`);
   });
 
   it("skickar order men håller klientens egna ord för sig", () => {
@@ -221,8 +221,9 @@ describe("översiktens läge", () => {
     const o = new Oversikt();
     const ov: OverviewView = { _typ: "OverviewView", clock: "", items: [
       rad("UPPDRAG", "Läget", "fara"), rad("PERISKOP", "Periskopet", "ok"), rad("UPPDRAG", "Samband", "varning")] };
-    o.visa(ov);
-    expect([...o.el.querySelectorAll(".laget h3")].map((h) => h.textContent)).toEqual(["UPPDRAG", "PERISKOP"]);
+    o.visaKontakter(ov);
+    expect([...o.el.querySelectorAll(".laget h3 .namn")].map((h) => h.textContent)).toEqual(["UPPDRAG", "PERISKOP"]);
+    expect([...o.el.querySelectorAll(".laget h3 .ru")].map((h) => h.textContent)).toEqual(["ЗАДАЧА", "ПЕРИСКОП"]);
     const fara = o.el.querySelector(".lage.fara")!;
     expect(fara.querySelector(".marke")!.textContent).toBe("■");
     expect(o.el.querySelector(".lage.varning .marke")!.textContent).toBe("▲");
@@ -242,6 +243,33 @@ describe("färgerna i spelet", () => {
     expect(skarm.logg.rader.some((r) => r.includes("Färgerna: mörka."))).toBe(true);
     const tabell = skarm.oversikt.el.querySelector("table.kontakter")!;
     expect(tabell.querySelector("thead")!.textContent).toContain("Lösning");
+  });
+
+  it("sjökortets färger för sig: orden och tangenten * i sjökortet, utan att gå till servern", () => {
+    const { skarm, skickat } = spela("duell");
+    document.body.dataset["farger"] = "morka";
+    delete document.body.dataset["kort"];
+    skarm.order("sjökort ljust");
+    expect(document.body.dataset["kort"]).toBe("ljusa");
+    expect(document.body.dataset["farger"]).toBe("morka");
+    expect(skarm.logg.rader.some((r) => r.includes("Sjökortet: ljust."))).toBe(true);
+    skarm.order("sjökort färger");                   // det andra är spelets: kortet följer spelet igen
+    expect(document.body.dataset["kort"]).toBeUndefined();
+    expect(skarm.logg.rader.some((r) => r.includes("Sjökortet: som spelet (mörka)."))).toBe(true);
+    skarm.order("sjökort mörkt");
+    expect(document.body.dataset["kort"]).toBe("morka");
+    expect(skickat.filter((t) => t.startsWith("sjökort"))).toEqual([]);
+    // tangenten gäller i sjökortet och bara där
+    delete document.body.dataset["kort"];
+    expect(skarm.orderrad.vytangent("*", false)).toBe(false);
+    skarm.oppna("sjökort");
+    expect(skarm.orderrad.vytangent("*", false)).toBe(true);
+    expect(document.body.dataset["kort"]).toBe("ljusa");
+    expect(skarm.orderrad.vytangent("*", false)).toBe(true);
+    expect(document.body.dataset["kort"]).toBeUndefined();
+    skarm.oppna("sonar");
+    expect(skarm.orderrad.vytangent("*", false)).toBe(false);
+    delete document.body.dataset["farger"];
   });
 
   it("färgbytet ritar om den öppna vyn genast, också när inga sändningar kommer (spelet slut)", () => {

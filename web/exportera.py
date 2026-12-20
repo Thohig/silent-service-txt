@@ -24,6 +24,8 @@ OUT = ROOT / "web" / "client" / "src" / "ord.json"
 
 # Klientens färgval (docs/PLAN_VARLDEN_D3.md beslut 9): bara webbklienten har det, terminalen har sina egna färger.
 COLOUR_WORDS = {"färger": "byt", "färger ljusa": "ljusa", "färger mörka": "morka"}
+# Sjökortets färger för sig (2026-12-20): ljust eller mörkt kort oberoende av resten; byt: det andra.
+CHART_COLOUR_WORDS = {"sjökort färger": "byt", "sjökort ljust": "ljusa", "sjökort mörkt": "morka"}
 
 # Bäringsdriftens provvärden (sim/sonar_view.py drift_words), grader per minut; None: okänd.
 DRIFT_VALUES = (None, 0.0, 0.29, 0.3, -0.3, 0.05, 1.25, -1.25, 2.35, 9.94, 9.95, 9.96, -9.99, 10.0, 10.5, 11.5, -12.3, 45.0)
@@ -180,7 +182,7 @@ def data() -> dict:
     from sim.reports import Quality
     from sim.russian import WORDS
     from sim import sonar_view
-    from ui import app, audio, boat_render, central_instruments, central_render, chart, instruments, placards, profile_render, sonar, sonar_render, systems_render, views
+    from ui import app, audio, boat_render, overview_render, central_instruments, central_render, chart, instruments, placards, profile_render, sonar, sonar_render, systems_render, views
     from ui import bridge_render, periscope as periscope_pane, periscope_render as pr, silhouettes
     from sim import ice, periscope
     from sim.scenario import ROOMS, SCENARIOS
@@ -211,6 +213,7 @@ def data() -> dict:
         "ljudord": sorted(app.SOUND_WORDS),
         "talord": dict(sorted(app.SPEECH_WORDS.items())),
         "fargord": COLOUR_WORDS,
+        "kortord": CHART_COLOUR_WORDS,
         "talnivaer": list(audio.LEVELS),
         "talniva_rang": audio.LEVEL_RANK,
         "talniva_standard": audio.DEFAULT_LEVEL,
@@ -232,6 +235,9 @@ def data() -> dict:
         "tillstand": {"ok": systems.OK, "info": systems.INFO, "av": systems.OFF, "varning": systems.WARN,
                       "fara": systems.DANGER},
         "lagespaneler": list(overview.PANELS),
+        "oversikt": {"paneler_ru": overview_render.PANEL_RU,
+                     "kort_min_nm": overview_render.CHART_MIN_NM,
+                     "sonar_fonster_s": overview_render.SONAR_WINDOW_S},
         # sjökortets teckenförklaring (ui/chart.py LEGEND): tecknet, stilen och ordet
         "teckenforklaring": [list(x) for x in chart.LEGEND],
         "format": [[x, fmt.nm(x), fmt.kn(x), fmt.fmt_course(x)] for x in FORMAT_VALUES],
@@ -368,7 +374,7 @@ def render() -> str:
 def client_words() -> list[str]:
     d = data()
     return [w for v in d["vyer"] for w in v["ord"]] + d["ljudord"] + list(d["talord"]) + \
-        [f"tal {lv}" for lv in d["talnivaer"]] + list(d["fargord"])
+        [f"tal {lv}" for lv in d["talnivaer"]] + list(d["fargord"]) + list(d["kortord"])
 
 
 def main() -> int:

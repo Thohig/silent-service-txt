@@ -2008,6 +2008,11 @@
   "färger ljusa": "ljusa",
   "färger mörka": "morka"
  },
+ "kortord": {
+  "sjökort färger": "byt",
+  "sjökort ljust": "ljusa",
+  "sjökort mörkt": "morka"
+ },
  "talnivaer": [
   "allt",
   "viktigt",
@@ -2089,6 +2094,19 @@
   "UPPDRAG",
   "PERISKOP"
  ],
+ "oversikt": {
+  "paneler_ru": {
+   "KONTAKTER": "ЦЕЛИ",
+   "UPPDRAG": "ЗАДАЧА",
+   "PERISKOP": "ПЕРИСКОП",
+   "SJÖKORT": "КАРТА",
+   "VATTENFALL": "ГАК",
+   "DJUP": "ГЛУБИНА",
+   "SYSTEM": "БЧ"
+  },
+  "kort_min_nm": 3.0,
+  "sonar_fonster_s": 600
+ },
  "teckenforklaring": [
   [
    "@",

@@ -36,7 +36,7 @@ export class Sonar implements Vy {
   readonly canvas = el("canvas", "vattenfall");
   readonly bild = svg("svg", { role: "img", "aria-label": "Sonarens vattenfall" }, "sonartext");
   readonly rader = el("table", "sonarrader");
-  private fonster = STANDARD;
+  private fonster: number;
   private vrid = 0;                              // från norr (sann) eller fören (relativ)
   private relativ = false;
   private losning = true;                        // plottets lösning syns från början; ↑ döljer den
@@ -44,7 +44,10 @@ export class Sonar implements Vy {
   private kurs: Kurslogg | null = null;
   private observator: ResizeObserver | null = null;
 
-  constructor() {
+  /** fonster: index i FONSTER_S; raderAndel: högst en kontaktrad per så många rader av ytan (översikten har sitt
+   *  vattenfall på tio minuter och fler rader, som terminalens). */
+  constructor(fonster = STANDARD, private raderAndel: number = S.rader_andel) {
+    this.fonster = fonster;
     this.canvas.setAttribute("aria-hidden", "true");
     this.skarm.append(this.canvas, this.bild);
     this.el.append(el("header", "sonarrubrik", this.rubrik, this.tangentrad), this.skarm, this.rader, sonarforklaring());
@@ -191,7 +194,7 @@ export class Sonar implements Vy {
    *  räknades taket ur det ensamt skulle antalet rader bero på sig självt och kunna pendla. */
   private visaRader(v: SonarView, h: number): void {
     const alla = sorteradeRader(v);
-    const max = Math.max(1, Math.floor(h / RAD_PX / S.rader_andel));
+    const max = Math.max(1, Math.floor(h / RAD_PX / this.raderAndel));
     const { visas, fler } = radurval(alla, max);
     const tr = visas.map(kontaktrad);
     if (fler) tr.push(el("tr", "fler", el("td", "", `… och ${fler} till`)));
