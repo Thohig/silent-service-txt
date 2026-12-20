@@ -16,7 +16,7 @@ import { Loggbok } from "./vyer/loggbok";
 import { remsa, slutrapport, stampel, telegramNummer } from "./vyer/remsor";
 import { Oversikt } from "./vyer/oversikt";
 import { PANELVYER, tabOrdning, type Vy, VYER } from "./vyer/vy";
-import { PANELRUBRIK, VYRAD } from "./vyer/vyord";
+import { LOGGRAD, PANELRUBRIK, VYRAD } from "./vyer/vyord";
 import ORD from "./ord.json";
 import { aktuella, bytKort, type Kortfarger, KORT_TANGENT, KORTNAMN, type Kropp, type Lager, NAMN, sattFarger, sattKort } from "./tema";
 
@@ -48,9 +48,6 @@ export class Spelskarm {
    *  senare (centralen vid första öppningen) får dem, så att snabbtelefonen lyser också då. */
   private senaste = new Map<string, { r: Report; t: number; nar: number }>();
   private slut = false;
-  /** Översiktens lager medan en vy står över den (ui/app.py push_screen tar inte bort GameScreens LogDrawer):
-   *  filtret, eller null om det var uppe. */
-  private oversiktsLager: { telegram: boolean } | null = null;
   /** Spelets ljud utom talet (M6.2), null utan Web Audio. */
   ljudbord: Ljudbord | null = null;
   /** Fjärrskrivarens ljud i menyns mixer (6.3): ordern skrivs, är skriven, är stängd (kaptenen har befälet). */
@@ -78,9 +75,10 @@ export class Spelskarm {
       if (this.fjarr?.klar === false) this.fjarr.avsluta();
       else if (!this.stangFjarr()) this.vy?.tangent("Enter");
     };
-    // Esc: fjärrskrivaren, sedan loggboken, sedan vyn (ui/viewbase.py)
+    // Esc: fjärrskrivaren, sedan loggboken (tillbaka till vyn under den), sedan vyn (ui/viewbase.py)
     this.orderrad.esc = () => this.stangFjarr() || this.loggbok.stang() || (this.vy !== null && (this.oppna(null), true));
     this.orderrad.vytangent = (k, upprepad) => {
+      if (this.loggbok.nere) return false;       // boken står över vyn: vyns tangenter vilar
       if (k === KORT_TANGENT && this.vy?.namn === "sjökort") {   // sjökortets färger för sig
         this.logg.system(this.nu, this.kortfarger("byt"));
         return true;
@@ -103,12 +101,9 @@ export class Spelskarm {
     this.el.append(batremsa, this.huvudrad.el, this.mitt, this.logg.el, this.djup.el, this.platser, this.orderrad.el);
   }
 
-  /** Öppna en vy ur registret, eller översikten (null). */
+  /** Öppna en vy ur registret, en förstorad panel eller översikten (null). Loggboken stängs. */
   oppna(namn: string | null): void {
     this.stangFjarr();
-    // lagret hör till skärmen (ui/logdrawer.py): översiktens ligger kvar under vyerna och är nere igen när
-    // kaptenen kommer tillbaka; en vys lager stängs med vyn
-    if (this.vy === null) this.oversiktsLager = this.loggbok.nere ? { telegram: this.loggbok.baraTelegram } : null;
     this.loggbok.stang();
     const fabrik = namn ? (VYER.get(namn) ?? PANELVYER.get(namn)) : undefined;
     let vy: Vy | null = null;
@@ -133,14 +128,13 @@ export class Spelskarm {
     this.el.dataset["vy"] = vy ? vy.namn : "översikt";
     if (vy && this.spel) vy.visa(this.spel);
     if (!vy && this.spel) this.visaOversikt(this.spel);
-    if (!vy && this.oversiktsLager) this.loggbok.oppna(this.oversiktsLager.telegram);
-    else this.logg.tillSlutet();
-    if (!vy) this.oversiktsLager = null;
+    this.logg.tillSlutet();
   }
 
   /** Tab: nästa panel i översikten förstorad, efter den sista översikten (Ö5). Från utsikten och hytten tillbaka
-   *  till översikten: Tab går aldrig till en annan vy. */
+   *  till översikten: Tab går aldrig till en annan vy. Står loggboken öppen stängs den först. */
   nasta(): void {
+    this.loggbok.stang();
     const ordning = tabOrdning();
     const i = ordning.indexOf(this.vy?.namn ?? "översikt");
     const n = i < 0 ? "översikt" : ordning[(i + 1) % ordning.length]!;
@@ -235,7 +229,7 @@ export class Spelskarm {
     if (ryska) this.logg.system(nu, BEFAL.ryska);
     this.logg.system(nu, VYRAD);
     if (h.boats > 1) this.logg.system(nu, BEFAL.rum);
-    this.logg.system(nu, BEFAL.loggbok);
+    this.logg.system(nu, LOGGRAD);
     const utrop = (BEFAL.utrop_text as Record<string, string[]>)[h.room];
     if (utrop) {
       const [ru, sv] = utrop as [string, string];

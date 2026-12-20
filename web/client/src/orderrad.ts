@@ -65,7 +65,7 @@ export class Orderrad {
     this.input.setAttribute("aria-label", "Order");
     this.input.addEventListener("keydown", (e) => this.tangent(e));
     this.el.append(this.forslagEl, el("div", "rad", el("span", "prompt", "›"), this.input,
-      el("span", "hjalp", "Tab panelerna · PageUp loggboken, Esc upp · ja/nej på förslaget")));
+      el("span", "hjalp", "Tab panelerna · logg loggboken · ja/nej på förslaget")));
     this.forslagEl.hidden = true;
   }
 

@@ -489,7 +489,8 @@ input.order { flex: 1; background: var(--inmatning); color: var(--ljus); border:
 input.order:focus { border-color: var(--order); }
 .hjalp { font: var(--text-liten) var(--sans); color: var(--dim); white-space: nowrap; }
 
-/* ---- loggboken som lager (ui/logdrawer.py): samma logg över vyns nedre del, ovanför orderraden ---- */
+/* ---- loggboken (Ö6): kaptenens bok som en egen vy över mittfältet, samma logg som remsan; huvudraden och orderraden
+   står kvar, vyn under är dold och kommer tillbaka med Esc ---- */
 .spel { grid-template-columns: minmax(0, 1fr) 220px; position: relative; }
 .spel > * { grid-column: 1 / -1; }
 .spel > .logg { grid-column: 1; }
@@ -502,10 +503,8 @@ input.order:focus { border-color: var(--order); }
 .spel > .platser { grid-row: 4; }
 .spel > .orderrad { grid-row: 5; }
 .logg { flex-direction: column; }
-/* nere: utanför flödet (lagret ändrar inte radernas storlek), över raderna ovanför orderraden */
-.spel.loggbok-nere > .logg { position: absolute; grid-row: 1 / 5; grid-column: 1 / -1; left: 0; right: 0; bottom: 0;
-  height: calc(var(--loggbok-andel) * 100%); z-index: 3; box-shadow: 0 -6px 24px var(--skugga); }
-.spel.loggbok-nere.loggbok-full > .logg { height: 100%; }
+.spel.loggbok-nere > .mitt, .spel.loggbok-nere > .djup { display: none; }
+.spel.loggbok-nere > .logg { grid-row: 2 / 4; grid-column: 1 / -1; }
 .loggbok-rubrik, .logg .tomt { display: none; }
 .logg.nere .loggbok-rubrik { display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 3px 10px; background: var(--falt);
   color: var(--ljus); font-size: var(--text-liten); border-radius: var(--radie) var(--radie) 0 0; }

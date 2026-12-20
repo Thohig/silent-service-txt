@@ -94,7 +94,7 @@ describe("remsorna som terminalen skriver dem", () => {
   });
 });
 
-describe("loggboken som lager", () => {
+describe("loggboken som vy (Ö6)", () => {
   /** Loggens remsa med mått som i en webbläsare (happy-dom har ingen layout): höjd och synlig höjd, och
    *  scrollTop klämt mellan 0 och slutet. */
   function matt(skarm: Spelskarm, hojd: number, synlig: number): HTMLElement {
@@ -107,94 +107,83 @@ describe("loggboken som lager", () => {
     return r;
   }
 
-  it("PageUp fäller ned och bläddrar, PageDown förbi slutet fäller upp; inget når servern", () => {
+  it("ordet logg öppnar boken över mittfältet, PageUp och PageDown bläddrar, inget når servern", () => {
     const { skarm, skickat, pushar } = duell();
     pushar();
     const remsa = matt(skarm, 1000, 300);
-    expect(skarm.loggbok.nere).toBe(false);
-    expect(tryck(skarm, "PageUp").defaultPrevented).toBe(true);
+    skarm.order("logg");
     expect(skarm.loggbok.nere).toBe(true);
     expect(remsa.scrollTop).toBe(700);            // först står den sist
     expect(skarm.el.classList.contains("loggbok-nere")).toBe(true);
-    expect(skarm.el.classList.contains("loggbok-full")).toBe(false);
     expect(skarm.logg.rubrik.textContent).toContain(`${ORD.loggbok.rubrik} · ${ORD.loggbok.rubrik_ru}`);
     expect(skarm.logg.rubrik.textContent).toContain("telegram: bara remsor");
-    tryck(skarm, "PageUp");                       // en sida bakåt
-    expect(skarm.loggbok.nere).toBe(true);
+    expect(skarm.logg.rubrik.textContent).toContain("Esc tillbaka");
+    expect(tryck(skarm, "PageUp").defaultPrevented).toBe(true);   // en sida bakåt
     expect(remsa.scrollTop).toBe(440);
     expect(skarm.logg.vidSlutet).toBe(false);
     tryck(skarm, "PageDown");                     // en sida framåt: tillbaka till slutet
-    expect(skarm.loggbok.nere).toBe(true);
     expect(remsa.scrollTop).toBe(700);
-    tryck(skarm, "PageDown");                     // förbi slutet
-    expect(skarm.loggbok.nere).toBe(false);
-    expect(skarm.el.classList.contains("loggbok-nere")).toBe(false);
-    tryck(skarm, "PageDown");
-    expect(skarm.loggbok.nere).toBe(false);
+    tryck(skarm, "PageDown");                     // förbi slutet: boken står kvar (en vy, inget lager)
+    expect(skarm.loggbok.nere).toBe(true);
     // bokstäver och mellanslag är orderradens
     for (const k of ["l", "t", " "]) tryck(skarm, k);
+    expect(skarm.loggbok.nere).toBe(true);
+    skarm.order("logg");                          // ordet igen stänger
     expect(skarm.loggbok.nere).toBe(false);
     expect(skickat).toEqual([]);
   });
 
-  it("en logg som ryms i lagret: PageUp står kvar vid slutet och första PageDown fäller upp", () => {
+  it("PageUp och PageDown i andra vyer bläddrar i remsan och öppnar ingen bok", () => {
     const { skarm, pushar } = duell();
     pushar();
-    const remsa = matt(skarm, 300, 300);
+    const remsa = matt(skarm, 1000, 300);
+    skarm.logg.tillSlutet();
     tryck(skarm, "PageUp");
-    tryck(skarm, "PageUp");
-    expect(remsa.scrollTop).toBe(0);
-    expect(skarm.loggbok.nere).toBe(true);
+    expect(skarm.loggbok.nere).toBe(false);
+    expect(remsa.scrollTop).toBe(440);
+    skarm.order("sjökort");
     tryck(skarm, "PageDown");
     expect(skarm.loggbok.nere).toBe(false);
-  });
-
-  it("översiktens lager ligger kvar under en vy och är nere igen tillbaka (ui/logdrawer.py)", () => {
-    const { skarm, pushar } = duell();
-    pushar();
-    skarm.order("telegram");                      // på översikten, bara remsorna
-    tryck(skarm, "Tab");
-    expect(skarm.vy?.namn).toBe("instrument");
-    expect(skarm.loggbok.nere).toBe(false);
-    tryck(skarm, "PageUp");                       // vyns eget lager, Esc upp, Esc till översikten
-    tryck(skarm, "Escape");
-    expect(skarm.loggbok.nere).toBe(false);
-    expect(skarm.vy?.namn).toBe("instrument");
-    tryck(skarm, "Escape");
-    expect(skarm.vy).toBeNull();
-    expect(skarm.loggbok.nere && skarm.loggbok.baraTelegram).toBe(true);
-    tryck(skarm, "Escape");                       // och upp
-    expect(skarm.loggbok.nere).toBe(false);
-    // uppe på översikten: uppe också tillbaka
-    skarm.order("sjökort");
-    tryck(skarm, "PageUp");
-    tryck(skarm, "Escape");
-    tryck(skarm, "Escape");
-    expect(skarm.vy).toBeNull();
-    expect(skarm.loggbok.nere).toBe(false);
-  });
-
-  it("Esc fäller upp lagret före vyn; Tab tar vyn utan lagret", () => {
-    const { skarm, pushar } = duell();
-    pushar();
-    skarm.order("sjökort");
-    tryck(skarm, "PageUp");
-    expect(skarm.loggbok.nere).toBe(true);
-    tryck(skarm, "Escape");
-    expect(skarm.loggbok.nere).toBe(false);
     expect(skarm.vy?.namn).toBe("sjökort");
-    tryck(skarm, "Escape");
-    expect(skarm.vy).toBeNull();
-    tryck(skarm, "PageUp");
-    tryck(skarm, "Tab");
-    expect(skarm.vy?.namn).toBe("instrument");
-    expect(skarm.loggbok.nere).toBe(false);
-    // med text i raden tömmer Esc raden och lagret står kvar
-    tryck(skarm, "PageUp");
+  });
+
+  it("Esc går tillbaka till den vy kaptenen kom från; den står kvar under boken och vilar", () => {
+    const { skarm, pushar } = duell();
+    pushar();
+    for (const fran of [null, "sjökort", "utsikt", "sonar"]) {
+      skarm.oppna(fran);
+      skarm.order("telegram");
+      expect(skarm.loggbok.nere && skarm.loggbok.baraTelegram, String(fran)).toBe(true);
+      expect(skarm.vy?.namn ?? null).toBe(fran);
+      tryck(skarm, "Escape");
+      expect(skarm.loggbok.nere).toBe(false);
+      expect(skarm.vy?.namn ?? null, String(fran)).toBe(fran);
+    }
+    // sjökortets tangenter vilar medan boken står över det
+    skarm.oppna("sjökort");
+    const kort = skarm.vy as unknown as { pxPerNm: number };
+    const forut = kort.pxPerNm;
+    skarm.order("logg");
+    tryck(skarm, "+");
+    expect(kort.pxPerNm).toBe(forut);
+    // med text i raden tömmer Esc raden och boken står kvar
     skarm.orderrad.input.value = "kurs";
     tryck(skarm, "Escape");
     expect(skarm.orderrad.input.value).toBe("");
     expect(skarm.loggbok.nere).toBe(true);
+  });
+
+  it("boken står inte i Tab-ordningen: Tab stänger den och förstorar nästa panel; en vys ord stänger den", () => {
+    const { skarm, pushar } = duell();
+    pushar();
+    skarm.order("logg");
+    tryck(skarm, "Tab");
+    expect(skarm.loggbok.nere).toBe(false);
+    expect(skarm.vy?.namn).toBe("instrument");
+    skarm.order("logg");
+    skarm.order("utsikt");
+    expect(skarm.loggbok.nere).toBe(false);
+    expect(skarm.vy?.namn).toBe("utsikt");
   });
 
   it("orden logg och telegram växlar lagret och filtret, med det tomma filtrets text", () => {

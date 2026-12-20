@@ -315,3 +315,27 @@ describe("vyerna i spelet", () => {
     expect((skarm.vy as Sjokort).pxPerNm).toBe(SKALOR[STANDARD + 1]);
   });
 });
+
+describe("hjälpen om vyerna (Ö5, Ö6)", () => {
+  it("handboken och befälets rader säger att översikten är centralen, Tab förstorar och logg öppnar loggboken", async () => {
+    const { Handbok } = await import("../src/sidor");
+    const { LOGGRAD, VYRAD } = await import("../src/vyer/vyord");
+    const t = new Handbok().el.textContent ?? "";
+    expect(t).toContain("förstora nästa panel i översikten");
+    expect(t).toContain("central (översikten) · instrument");
+    expect(t).toContain("ordet logg öppnar loggboken");
+    expect(t).not.toContain("nästa vy");
+    expect(VYRAD).toContain("Översikten är centralen");
+    expect(LOGGRAD).toContain("logg");
+  });
+
+  it("piltangenterna är fria i översikten: inget tar dem med tom rad", () => {
+    const { skarm, skickat } = spela("duell");
+    for (const k of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) {
+      skarm.orderrad.input.value = "";
+      tryck(skarm, k);
+      expect(skarm.vy, k).toBeNull();
+    }
+    expect(skickat).toEqual([]);
+  });
+});

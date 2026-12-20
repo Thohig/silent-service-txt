@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Ö6: loggboken är en egen vy
+
+- **I spel:** loggboken är kaptenens bok, en egen vy över hela mittfältet i stället för ett lager över den öppna vyn:
+  samma rapporter, telegram, systemrader och tabeller som förut, med huvudraden och orderraden kvar. `logg` öppnar och
+  stänger den från vilken vy som helst, `telegram` visar bara remsorna, och Esc går tillbaka till den vy kaptenen kom
+  från. Den står inte i Tab-ordningen (Tab stänger den och förstorar nästa panel). PageUp och PageDown bläddrar i den,
+  och i loggremsan när den är stängd; de öppnar inget lager längre. Loggremsan under översikten står kvar, och
+  slutrapporten öppnar boken som förut. Hjälpen, handboken och orderradens rad säger det.
+- **Var:** `web/client/src/vyer/loggbok.ts`, `skarm.ts` (inget lager per skärm längre; vyns tangenter vilar medan boken
+  står), `vyord.ts` (`LOGGRAD`, handbokens rader), `orderrad.ts`, `stil.css`. Prov i `test/loggbok.test.ts`,
+  `e2e/duell.spec.ts`, `e2e/start.spec.ts`. `docs/system/vyer.md` (Loggboken).
+
 ## 2026-12-20 – Ö5: översikten är centralen, panelerna förstoras
 
 - **I spel:** Tab förstorar översiktens paneler i tur och ordning – instrumenten (mätartavlan), sjökortet, sonar och

@@ -9,20 +9,24 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`SubApp._overview_word`). Översikten är ingen vy i Tab-ordningen (sedan 2026-11-25; förut var den det i små
   fönster, där loggen var huvudskärm). `ReportLog.emit` sparar raderna (`entries`) och speglar dem till
   loggboken när den är nere (`mirror`); skriv aldrig loggrader med `write`.
-- **Loggboken som lager** (`ui/logdrawer.py`, `LogDrawer`, 2026-11-25; förut vyn `LogScreen`): PageUp i vilken vy
+- **Loggboken** (i terminalen ett lager, `ui/logdrawer.py`, `LogDrawer`, 2026-11-25; förut vyn `LogScreen`; i
+  webbklienten en egen vy sedan Ö6, se nedan): i terminalen fäller PageUp i vilken vy
   som helst (också huvudskärmen, inte hytten) fäller ned hela loggen över vyns nedre 70 % ovanför orderraden
   (`overlay: screen`, `place()` efter höjden; Textuals `position: absolute` ensam tog plats i layouten). Den står
   sist; PageUp en sida bakåt, PageDown framåt och förbi slutet upp, `Esc` (tom orderrad: `OrderLine`, på
   huvudskärmen appens binding) upp. Orderraden behåller fokus, så order går att ge med loggen nere. `logg`
   växlar, `telegram` visar bara remsorna (`DrawerLog.only_telegrams`), slutrapporten fäller ned den i full höjd.
   Ingen bokstav: orderraden tar alla (`läget`, `länsa` …). Mellanslag växlar inte filter (vyerna använder det).
-  I flerspelsklienten (M4.14, `web/client/src/vyer/loggbok.ts`, `remsor.ts`, `fjarrskrivare.ts`) är lagret samma
-  logg i ett annat läge (ingen kopia), utanför flödet över vyns nedre 70 % och i full höjd vid slutet, med samma
-  tangenter och ord; remsorna (`ui/strips.py`) står under radiomannens rad ur `Report.data`, ordern skrivs först ut på
-  fjärrskrivaren (Enter, Esc, Tab eller en order stänger, inte när en sparad båt tas tillbaka) och slutrapporten är
-  донесение och `ending_rows` sist i loggen (fjärrskrivaren stängs först, så att ordern blir en remsa före). Som i
-  terminalen hör lagret till skärmen: översiktens ligger kvar under en vy och är nere igen när kaptenen kommer tillbaka,
-  en vys eget lager stängs med vyn. Stämplarna, staberna och lagrets mått ur `ord.json loggbok`.
+  I webbklienten (M4.14, `web/client/src/vyer/loggbok.ts`, `remsor.ts`, `fjarrskrivare.ts`; Ö6, kaptenens beslut
+  2026-12-20) är loggboken kaptenens bok, en egen vy över hela mittfältet: samma logg som remsan under översikten i ett
+  annat läge (ingen kopia), med huvudraden och orderraden kvar så att order går att ge medan kaptenen läser. `logg`
+  öppnar och stänger den från vilken vy som helst, `telegram` visar bara remsorna; Esc går tillbaka till den vy kaptenen
+  kom från, som står kvar dold under boken och vars tangenter vilar så länge. Den står inte i Tab-ordningen: Tab stänger
+  den och förstorar nästa panel, och en vys ord stänger den. PageUp och PageDown bläddrar i boken, och i remsan när
+  boken är stängd; de öppnar och stänger den aldrig. Hjulet rullar. Remsorna (`ui/strips.py`) står under radiomannens
+  rad ur `Report.data`, ordern skrivs först ut på fjärrskrivaren (Enter, Esc, Tab eller en order stänger, inte när en
+  sparad båt tas tillbaka) och slutrapporten är донесение och `ending_rows` sist i loggen, med boken öppen
+  (fjärrskrivaren stängs först, så att ordern blir en remsa före). Stämplarna och staberna ur `ord.json loggbok`.
 - **Loggen** (`ReportLog` i `ui/widgets.py`, en `RichLog`): `min_width` 20, så raderna bryts efter panelens
   bredd; `RichLog`s standard 78 klippte loggen i fönster upp till ~100 kolumner (80×24: ord saknades).
   En rapport med färdiga rader (`data["table"]`, `table_header`) får en tabell under raden; den läses upp bara
