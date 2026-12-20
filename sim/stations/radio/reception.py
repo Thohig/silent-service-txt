@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ...broadcasts import broadcasts_for, day_now, order_day
 from ...headquarters import MAX_PER_WINDOW
-from ...events import (NuclearOrderRead, PositionReported, TasksOrdered,
+from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported, TasksOrdered,
                       TelegramReceived)
 from ...ownship import ANTENNA_DEPTH
 from .common import (
@@ -142,6 +142,8 @@ class ReceptionMixin:
             self.hq.request_report()
         elif "tasks" in msg.flags:          # en ny uppgift utan rapport: staben väntar inte på någon
             self.hq.cancel_report_request()
+        if msg.friend is not None:         # en annan av våra båtar (7.0): före läget, som då hör till den
+            self.game.bus.publish(FriendlyBoatReported(self.now, *msg.friend))
         if msg.waypoint is not None:
             name, x, y, sigma, t_pos = msg.waypoint
             self.game.bus.publish(PositionReported(self.now, name, x, y, sigma, t_pos,

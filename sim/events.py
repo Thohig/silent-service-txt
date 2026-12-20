@@ -316,6 +316,14 @@ class PositionReported(Event):
 
 
 @dataclass(frozen=True)
+class FriendlyBoatReported(Event):
+    """Staben meddelar en annan av våra båtar i området (7.0, `campaign.WorldTheatre`): `present` när den gått in,
+    annars att den lämnat området. Läget kommer som en vanlig position (`PositionReported`) med båtens namn."""
+    name: str
+    present: bool = True
+
+
+@dataclass(frozen=True)
 class TasksOrdered(Event):
     """Ett telegram byter det ordern kräver (`Knowledge.order_tasks`): krigspatrullens uppgifter."""
     tasks: tuple[str, ...]

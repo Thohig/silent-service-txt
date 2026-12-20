@@ -46,6 +46,7 @@ from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
 from .entities import Vessel
 from .fishing import FishingFleet
 from .geo import bearing_to, distance
+from .ownship import boat_name
 from .radiogram import RadioMessage
 from .reports import Quality
 from .ship import ShipState
@@ -119,6 +120,10 @@ HELD_TEXT = ("FRÅN HUVUDSTABEN. B-36 RAPPORTERAR KL {clock}: HÅLLS NERE AV JAG
              "FIENDEN SIGNALERAR MED ÖVNINGSLADDNINGAR ATT UBÅTEN SKA GÅ UPP.")
 FRIENDLY_TEXT = ("FRÅN HUVUDSTABEN. B-36 (PROJEKT 641) PATRULLERAR {at} DE NÄRMASTE {hours} TIMMARNA. "
                  "SKJUT EJ PÅ OIDENTIFIERADE UBÅTAR.")
+# de andra spelarnas båtar (7.0): staben meddelar var och en när en annan av våra båtar gått in och när den lämnat
+FRIEND_BOAT_TEXT = ("FRÅN HUVUDSTABEN. {name} (PROJEKT 627) HAR GÅTT IN I {area} OCH PATRULLERAR {at}. "
+                    "SKJUT EJ PÅ OIDENTIFIERADE UBÅTAR.")
+FRIEND_BOAT_GONE = "FRÅN HUVUDSTABEN. {name} HAR LÄMNAT {area}."
 RHYTHM_N = 2                # pejlade vid så många sambandstider i rad: fienden väntar på oss vid nästa
 RHYTHM_LEAD_S = 15 * 60     # flyget sätts in så långt före sambandstiden …
 RHYTHM_SIGMA_NM = 6.0       # … och söker kring den senaste pejlplatsen så vitt
@@ -181,6 +186,14 @@ class FriendlySub:
 
 
 @dataclass(frozen=True)
+class FriendlyBoat:
+    """En annan spelares båt (7.0): `present` när den gått in i området (staben säger var den patrullerar, ur sin
+    egen bild av båten, `_staff_picture`, aldrig dess faktiska läge), annars att den lämnat området."""
+    boat_id: str
+    present: bool = True
+
+
+@dataclass(frozen=True)
 class CrisisNews:
     """Stabens telegram om en händelse i krisens kalender (3.13). `line` för blockadlinjen (ändarna räknas från stabens
     bild av vårt läge när radion tar emot telegrammet); `moved`: linjen har flyttats."""
@@ -214,6 +227,7 @@ class Assignment:
     known: tuple[float, float, float, int] | None = None
     told_of: list[int] = field(default_factory=list)   # rörelserna båten fått en underrättelse om (Task.n)
     subs_told: list[str] = field(default_factory=list) # B-36 som staben meddelat båten (fartygets id, 3.12)
+    boats_told: list[str] = field(default_factory=list)  # de andra spelarnas båtar staben meddelat (båtens id, 7.0)
 
 
 @dataclass
@@ -241,6 +255,7 @@ class WorldTheatre(Theatre):
     pickets: list[HunterGroup] = field(default_factory=list)    # jagarna på blockadlinjen (3.13)
     line: tuple[float, float, float, float] | None = None       # blockadlinjen nu
     crisis_log: list[tuple[int, str]] = field(default_factory=list)   # krisens händelser som skett (tid, namn)
+    entered: list[str] = field(default_factory=list)    # båtarna som varit i havet (id; de lediga har inte det, 7.0)
 
     # ------------------------------------------------------------------ rörelserna
     def populate(self, world: World) -> None:
@@ -541,6 +556,7 @@ class WorldTheatre(Theatre):
         line = [i for i in a.queue if isinstance(i, CrisisNews) and i.kind == "linje"][-1:]
         a.queue = line
         a.subs_told = []
+        a.boats_told = []
         a.next_at = None
         a.known = (boat.state.x, boat.state.y, 0.0, world.time)
 
@@ -615,6 +631,7 @@ class WorldTheatre(Theatre):
     def _staff(self, world: World) -> None:
         now = world.time
         news, self.subs.news = self.subs.news, []
+        friends = self._friend_boats(world)
         for boat in world.all_boats:
             if boat.sunk:
                 continue
@@ -622,6 +639,8 @@ class WorldTheatre(Theatre):
             resting = any(boat is r for r in world.resting)     # vilar: bara meddelandena, inget avgörs
             if a.task is not None and not resting:
                 self._judge_for(world, boat, a)
+            if friends or a.boats_told:
+                self._tell_boats(boat, a, friends)
             for ai in self.subs.friendly():         # B-36 har gått in i området: staben meddelar alla båtar
                 if ai.vessel.id not in a.subs_told and not ai.leaving(now):
                     a.subs_told.append(ai.vessel.id)
@@ -658,6 +677,32 @@ class WorldTheatre(Theatre):
                         a.queue.append(PATROL)
                 a.queue.extend(self._intel(world, boat, a))
 
+    def _friend_boats(self, world: World) -> list[str]:
+        """De spelarbåtar som är i området (7.0): har varit i havet (`entered`; en ledig båt som ingen tagit är inte
+        där), inte sänkta och inte slutade. En vilande båt patrullerar för staben som förut."""
+        for b in world.boats:
+            if b.id not in self.entered:
+                self.entered.append(b.id)
+        if len(self.entered) < 2:
+            return []
+        return [b.id for b in world.all_boats if b.id in self.entered and not b.sunk
+                and b.id not in world.boat_outcomes and world.outcome is None]
+
+    @staticmethod
+    def _tell_boats(boat, a: Assignment, friends: list[str]) -> None:
+        """Staben meddelar båten de andra spelarbåtarna som gått in eller lämnat området (7.0). En båt som lämnat
+        innan telegrammet om den nått fram stryks ur kön utan ett ord."""
+        for bid in friends:
+            if bid != boat.id and bid not in a.boats_told:
+                a.boats_told.append(bid)
+                a.queue.append(FriendlyBoat(bid))
+        for bid in [b for b in a.boats_told if b not in friends]:
+            a.boats_told.remove(bid)
+            if FriendlyBoat(bid) in a.queue:
+                a.queue.remove(FriendlyBoat(bid))
+            else:
+                a.queue.append(FriendlyBoat(bid, present=False))
+
     # ------------------------------------------------------------------ telegrammen
     def _for(self, world: World, boat) -> tuple[Any, Assignment]:
         boat = boat if boat is not None else world.boats[0]
@@ -671,6 +716,8 @@ class WorldTheatre(Theatre):
             return RadioMessage(item.text)
         if isinstance(item, FriendlySub):
             return self._friendly_message(world, boat, a, item)
+        if isinstance(item, FriendlyBoat):
+            return self._friend_boat_message(world, boat, a, item)
         if isinstance(item, CrisisNews):
             return self._crisis_message(world, boat, a, item)
         if isinstance(item, HeldNews):
@@ -723,6 +770,21 @@ class WorldTheatre(Theatre):
         hours = max(1, round((ai.until - world.time) / 3600))
         return RadioMessage(FRIENDLY_TEXT.format(at=at, hours=hours), {}, ("B-36", cx, cy, sig, world.time))
 
+    def _friend_boat_message(self, world: World, boat, a: Assignment, item: FriendlyBoat) -> RadioMessage | None:
+        """En annan spelares båt (7.0): var staben tror att den patrullerar (dess senaste rapport eller där staben
+        satte den, med osäkerheten som växer), räknat från stabens bild av vårt läge; eller att den lämnat."""
+        name, area = boat_name(item.boat_id), self.area_name.upper()
+        if not item.present:
+            return RadioMessage(FRIEND_BOAT_GONE.format(name=name, area=area), friend=(name, False))
+        other = next((b for b in world.all_boats if b.id == item.boat_id), None)
+        if other is None:
+            return None
+        x, y, sig = self._staff_picture(world, other, self.assignment(other))
+        ox, oy, words = self._origin(world, boat, a)
+        at = f"CIRKA {round(distance(ox, oy, x, y))} SJÖMIL {_compass(bearing_to(ox, oy, x, y))} {words}"
+        return RadioMessage(FRIEND_BOAT_TEXT.format(name=name, area=area, at=at), {},
+                            (name, x, y, max(sig, 1.0), world.time), friend=(name, True))
+
     def pending(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
         return [m for item in a.queue if (m := self._text(world, boat, a, item)) is not None]
@@ -735,7 +797,8 @@ class WorldTheatre(Theatre):
             if m is None:
                 continue
             out.append(m)
-            if isinstance(item, (Notice, StaffWarning, Intel, FriendlySub, HeldNews, CrisisNews)) or item == PATROL:
+            if isinstance(item, (Notice, StaffWarning, Intel, FriendlySub, FriendlyBoat, HeldNews, CrisisNews)) \
+                    or item == PATROL:
                 pass
             elif item == "recall":
                 a.recalled = True

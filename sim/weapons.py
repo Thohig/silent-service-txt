@@ -402,10 +402,26 @@ def _detonate(world: World, t: Torpedo, target: Vessel | None) -> None:
         return
     world.emit(Transient("explosion", ts.x, ts.y, ts.depth, acoustics.EXPLOSION_TORPEDO,
                          t.id, world.time))
-    if target is not None:
+    if target is not None and any(target is b for b in world.boats):
+        _hit_boat(world, t, target)                 # en annan spelares båt (7.0)
+    elif target is not None:
         if t.owner_id is not None:
             world.mission.setdefault("sunk_by", {})[target.id] = t.owner_id    # vems torped (världens områden)
         _sink(world, target)
+
+
+def _hit_boat(world: World, t: Torpedo, boat) -> None:
+    """En egen torped i en annan spelares båt (7.0): som fiendens träff är det förlusten. Skrovet brister och
+    `OwnShip.update` avslutar den båtens spel (`World.end("lost", cause="torpederad", boat=…)`, `boats_torpedoed`);
+    skyttens patrull slutar för sig (`goals.OwnBoatSunk`). Förut sänkte `_sink` båten utan utfall: besättningen
+    rapporterade vidare i en båt som låg stilla."""
+    ts = t.state
+    world.mission.setdefault("boats_torpedoed", {}).setdefault(boat.id, [t.owner_id, world.time])
+    world.tally("own_boats_sunk", t.owner_id)      # skyttens slutrapport: en egen båt, inte en fiende
+    boat.apply_explosion(5.0, False, world.rng, src=(ts.x, ts.y))
+    boat.sys.hull = min(boat.sys.hull, 0.0)
+    world.emit(Transient("breakup", boat.state.x, boat.state.y, 20.0, acoustics.BREAKUP_LEVEL,
+                         boat.id, world.time))
 
 
 def _dud(world: World, t: Torpedo, target: Vessel) -> None:

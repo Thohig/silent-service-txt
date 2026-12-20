@@ -10,7 +10,7 @@ import math
 from dataclasses import dataclass, field, replace
 
 from .events import (AirRadarHeard, BearingObserved, ChargeHeard, InterceptHeard, BridgeSighted, ClassificationChanged, ContactDetected,
-                     ConvoyAssessed, ContactLost, ContactSunk, EventBus, HuntSigns, IceSounded, OpeningNotFound,
+                     ConvoyAssessed, ContactLost, ContactSunk, EventBus, FriendlyBoatReported, HuntSigns, IceSounded, OpeningNotFound,
                      PeriscopeBlocked, PeriscopeSighted, PhotoTaken, PositionReported, RecordingMade,
                      ListeningExercise, NuclearOrderRead, TasksOrdered, TelegramReceived, TorpedoExercise,
                      TorpedoInWater)
@@ -294,6 +294,8 @@ class Knowledge:
     # vad ordern och telegrammen säger om kärnladdningen och kriget: (tid, nuclear, war, källa)
     nuclear_orders: list[tuple[int, str | None, bool | None, str]] = field(default_factory=list)
     charges: list[ChargeHeard] = field(default_factory=list)   # sjunkbomberna som besättningen bedömt dem
+    # de andra av våra båtar som staben meddelat i området (7.0): namnen; läget är positionen med samma namn
+    friendly_boats: list[str] = field(default_factory=list)
 
 
     def __post_init__(self) -> None:
@@ -314,6 +316,7 @@ class Knowledge:
         bus.subscribe(PositionReported, self._on_position)
         bus.subscribe(TelegramReceived, self._on_telegram)
         bus.subscribe(TasksOrdered, self._on_tasks)
+        bus.subscribe(FriendlyBoatReported, self._on_friendly_boat)
         bus.subscribe(ChargeHeard, self._on_charge)
         bus.subscribe(NuclearOrderRead, self._on_nuclear_order)
         bus.subscribe(HuntSigns, self._on_hunt)
@@ -366,6 +369,40 @@ class Knowledge:
 
     def _on_torpedo_exercise(self, e: TorpedoExercise) -> None:
         self.torpedo_exercise = e.active
+
+    def _on_friendly_boat(self, e: FriendlyBoatReported) -> None:
+        """Staben meddelar en annan av våra båtar (7.0): in i området, eller ut (då glöms läget)."""
+        if e.present:
+            if e.name not in self.friendly_boats:
+                self.friendly_boats.append(e.name)
+        else:
+            if e.name in self.friendly_boats:
+                self.friendly_boats.remove(e.name)
+            self.waypoints.pop(e.name, None)
+
+    def friendly_boat_near(self, now: int, radius_nm: float, point: tuple[float, float] | None = None,
+                           ray: tuple[float, float, float] | None = None) -> str | None:
+        """En av våra båtar som staben meddelat (7.0, torpedrummets fråga) med sitt meddelade läge inom `radius_nm`
+        (och lägets σ, högst lika mycket till) från platsen `point`, eller från bäringslinjen `ray` (x, y, bäring)
+        när plottet bara har en bäring. Annars None."""
+        for name in self.friendly_boats:
+            wp = self.waypoints.get(name)
+            if wp is None:
+                continue
+            wx, wy = wp.at(now)
+            reach = radius_nm + min(wp.sigma(now), radius_nm)
+            if point is not None:
+                d = math.hypot(wx - point[0], wy - point[1])
+            elif ray is not None:
+                ox, oy, b = ray
+                ux, uy = math.sin(math.radians(b)), math.cos(math.radians(b))
+                along = (wx - ox) * ux + (wy - oy) * uy
+                d = abs((wx - ox) * uy - (wy - oy) * ux) if along > 0 else math.hypot(wx - ox, wy - oy)
+            else:
+                continue
+            if d <= reach:
+                return name
+        return None
 
     def _on_tasks(self, e: TasksOrdered) -> None:
         self.order_tasks, self.order_tasks_t = frozenset(e.tasks), e.t

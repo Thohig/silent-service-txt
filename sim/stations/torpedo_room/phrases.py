@@ -147,6 +147,8 @@ PHRASES = {
     "torp.weapons_hold": lambda d: "Kapten, torpedrummet. Ordern tillåter inte vapen nu: det är inte "
     "krig och vi angrips inte med skarpa vapen. Ett skott kan starta kriget. Svara ja om vi "
     "ska skjuta.",
+    "torp.own_boat": lambda d: f"Kapten, torpedrummet. Staben har {d['name']} i området, nära "
+    f"{d['designation']}. Ska vi skjuta ändå? Svara ja om vi ska skjuta.",
     "torp.leg_warning": lambda d: f"Kapten, torpedrummet. Varning: "
     + (f"{d['designation']} jagar och girar hela tiden, och en {d['type']} är framme om "
        f"{_mmss(d['run_s'])}. Den hinner gira." if d.get("kind") == "hunting" else
@@ -318,6 +320,8 @@ RU_PHRASES = {
     "стреляем одной.",
     "torp.weapons_hold": lambda d: f"{R.CAPTAIN}, минёр. Приказ не разрешает оружие: войны нет, "
     "и нас не атакуют боевым оружием. Повторите приказ, если стреляем.",
+    "torp.own_boat": lambda d: f"{R.CAPTAIN}, минёр. По данным штаба, рядом с целью наша лодка. "
+    "Повторите приказ, если стреляем.",
     "torp.neutral": lambda d: f"{R.CAPTAIN}, торпедный отсек. Внимание: "
     + ("рядом с целью другие суда, головка самонаведения может взять не ту цель." if d.get("homing")
        else ("торговое судно" if len(d["ships"]) == 1 else "торговые суда") + " рядом с курсом торпед.")

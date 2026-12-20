@@ -110,6 +110,7 @@ export function slutrader(s: Sammanfattning): Rad[] {
     ["Skrovets skick", procent(Number(s["hull"]))],
   ];
   if (s["nuclear"]) rader.push(["Kärnladdning", "använd"]);
+  if (s["own_sunk"]) rader.push(["Egna ubåtar sänkta", String(s["own_sunk"])]);
   const r = s["radio"] as Record<string, number | null> | null | undefined;
   if (r && r["windows"]) {
     rader.push(["Sambandstillfällen med rapport", `${r["windows_reported"]} av ${r["windows"]}`]);

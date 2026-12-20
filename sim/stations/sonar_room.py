@@ -972,7 +972,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                 bus.publish(HuntSigns(self.now, "splash"))
                 self._evasive_depth(cooldown=60, cause="charges")
         elif ev.kind == "explosion":
-            if ev.se > 160:
+            if ev.se > 160 and ev.nuclear:     # en vanlig torped i vårt eget skrov är ingen kärnladdning (7.0)
                 if self._dedupe("nuclear", 60):
                     self.say("sonar.nuclear", d, kind="contact", alarm=True)
             elif ev.own_weapon:

@@ -296,7 +296,7 @@ def _strip(number, kind: str, clock: str, text: str, note: str = "") -> tuple[st
 
 # slutrapporter med det som inte händer i ett kort spel: kärnladdningen, sambandets fel, rådet och krigspatrullen
 _ENDINGS = (
-    {"nuclear": True, "hull": 0.347, "radio": {"windows": 3, "windows_reported": 2, "reports": 2, "own_err_nm": 1.26,
+    {"nuclear": True, "own_sunk": 1, "hull": 0.347, "radio": {"windows": 3, "windows_reported": 2, "reports": 2, "own_err_nm": 1.26,
                                                "contact_pos_err_nm": 0.94, "contact_course_err": 22.4,
                                                "contacts_reported": 3},
      "council": [{"zampolit": 1, "starpom": 0, "believed_attacked": True, "quality": "god", "real_near": 2,

@@ -25,11 +25,13 @@ def _go(room, orakel, seconds: int) -> None:
 
 
 @pytest.mark.slow
-def test_rule_1_catches_a_boat_sunk_by_another_boats_torpedo():
-    """Det kända felet (köat som 7.0): en egen torped går mot de andra båtarna (`weapons._targets`) och sänker dem med
-    `_sink`, som bara sätter `sunk`; ingen `World.end(…, boat=)`, så båtens spel går vidare utan utfall. Träffen byggs
-    som i ett huvudlöst prov: B en sjömil rakt förut från A, båda på 10 m (den raka torpeden går på 5 m), en 53-61 ur
-    A:s tub rakt mot den, utan blindgångare och förtidsdetonation."""
+def test_a_boat_sunk_by_another_boats_torpedo_ends_without_alarms():
+    """Det kända felet (rättat i 7.0): en egen torped går mot de andra båtarna (`weapons._targets`) och sänkte dem med
+    `_sink`, som bara satte `sunk`; ingen `World.end(…, boat=)`, så båtens spel gick vidare utan utfall (regel 1) och dess
+    besättning rapporterade vidare (regel 2). Nu är träffen den båtens förlust och skyttens hemkallelse
+    (`weapons._hit_boat`, `goals.OwnBoatSunk`), och oraklet larmar inte. Träffen byggs som i ett huvudlöst prov: B en
+    sjömil rakt förut från A, båda på 10 m (den raka torpeden går på 5 m), en 53-61 ur A:s tub rakt mot den, utan
+    blindgångare och förtidsdetonation."""
     room, orakel = _room()
     ga, gb = room.games
     a, b = ga.boat, gb.boat
@@ -44,10 +46,9 @@ def test_rule_1_catches_a_boat_sunk_by_another_boats_torpedo():
     t.state.course = 0.0
     t.state.order_course(0.0)
     _go(room, orakel, 200)
-    assert b.sunk and not gb.over                     # felet som det är i dag
-    kinds = {x["typ"] for x in orakel.larm if x["båt"] == b.id}
-    assert "sänkt_utan_utfall" in kinds
-    assert "rapport_efter_slut" in kinds              # den sänkta båtens besättning rapporterar vidare
+    assert b.sunk and gb.over and gb.outcome_key() == "lost"
+    assert ga.over and ga.outcome_key() == "own_boat_sunk"
+    assert not orakel.larm, orakel.larm
 
 
 @pytest.mark.slow

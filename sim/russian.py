@@ -137,6 +137,7 @@ CLASS_RU = {
     "ytfartyg, diesel, trolig fiskebåt": "надводная цель, дизель, вероятно рыболовное судно",
     "fiskebåt, diesel, en axel": "рыболовное судно, дизель, одновальное",
     "trolig ubåt, diesel": "вероятно подводная лодка, дизель",
+    "ubåt, atomdriven, sovjetisk (Projekt 627)": "атомная подводная лодка, советская (проект 627)",
     "ubåt, diesel-elektrisk, tre axlar, sovjetisk (Projekt 641)": "подводная лодка, дизель-электрическая, "
     "трёхвальная, советская (проект 641)",
     "ytfartyg, diesel, trolig trålare": "надводная цель, дизель, вероятно траулер",

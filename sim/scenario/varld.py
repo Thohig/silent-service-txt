@@ -14,9 +14,9 @@ from ..air import AirPatrol
 from ..area import KARIBIEN, AreaDef
 from ..campaign import WorldTheatre
 from ..geo import distance
-from ..goals import PatrolGoal
+from ..goals import OwnBoatSunk, PatrolGoal
 from ..helo import HeloDef, HeloPatrol
-from ..ownship import OwnShip
+from ..ownship import BOAT_NAMES, OwnShip
 from ..seabed import kuba_seabed
 from ..ship import ShipState
 from ..theatre import TheatreDef
@@ -91,7 +91,7 @@ def _report_clocks(start: int, reports: tuple[int, ...]) -> str:
     return ", ".join(clocks[:-1]) + " OCH " + clocks[-1] if len(clocks) > 1 else clocks[0]
 
 
-NAMES = ("K-114", "K-119", "K-121", "K-133", "K-115", "K-42", "K-50", "K-52")
+NAMES = BOAT_NAMES
 BOAT_APART_NM = 15.0                # flera båtar: så långt isär vid start (om det går)
 
 
@@ -105,6 +105,8 @@ def _outcomes(name: str, boat: str) -> dict[str, str]:
                         "stå till svars.",
         "lost": f"{boat} är förlorad norr om Kuba med hela besättningen.",
         "quit": f"Kaptenen har avbrutit. {boat} lämnar {name}.",
+        "own_boat_sunk": f"{boat} har sänkt en egen ubåt. Staben har kallat hem {boat} till Poljarnyj; "
+                         "befälhavaren ska stå till svars.",
     }
 
 
@@ -147,6 +149,8 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     helos = HeloPatrol(HeloDef(first_s=(60 * 60, 120 * 60)), random.Random(rng.random()), area=size)
     world.spawners.append(helos)
     world.goals.append(PatrolGoal(ESCAPE_NM))
+    if separate:
+        world.goals.append(OwnBoatSunk())          # skytten som sänkt en annan spelares båt kallas hem (7.0)
     sb_rng = random.Random(rng.random())
     env.seabed = kuba_seabed(sb_rng, (own[0].state.x, own[0].state.y), size)
     chart = env.seabed.chart_copy(sb_rng, err_nm=0.5)

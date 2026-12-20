@@ -135,6 +135,18 @@ def heave_depth_f(depth: float) -> float:
     return 1.0 if depth <= PERISCOPE_DEPTH else math.exp(-(depth - PERISCOPE_DEPTH) / HEAVE_DECAY_M)
 
 
+# Båtarnas namn i världens områden (`scenario.varld`, 7.0): båten OWN är K-114, OWN2 K-119 och så vidare; en ny båt på
+# samma plats (`varld.renewed_boat`, OWN2-2) har samma namn. Staben och slutrapporten säger namnet, aldrig id:t.
+BOAT_NAMES = ("K-114", "K-119", "K-121", "K-133", "K-115", "K-42", "K-50", "K-52")
+
+
+def boat_name(boat_id: str) -> str:
+    """Båtens namn ur id:t (`BOAT_NAMES`): "OWN" ⇒ K-114, "OWN3" och "OWN3-2" ⇒ K-121."""
+    base = boat_id.split("-")[0]
+    k = int(base[3:]) - 1 if base[3:].isdigit() else 0
+    return BOAT_NAMES[k] if 0 <= k < len(BOAT_NAMES) else boat_id
+
+
 class OwnShip(Vessel):
     def __init__(self, state, id: str = "OWN"):
         super().__init__(id=id, kind="submarine", state=state, side="own")
@@ -616,6 +628,7 @@ class OwnShip(Vessel):
             self.sunk = True
             cause = ("krossad på djupet" if st.depth >= self.crush_depth()
                      else "rammad" if s.hull <= 0 and now - s.dmg.last_collision_t <= 10
+                     else "torpederad" if s.hull <= 0 and self.id in world.mission.get("boats_torpedoed", {})
                      else "skrovet brast" if s.hull <= 0 else "vattenfylld")
             world.end("lost", cause=cause, boat=self.id)
         elif s.smoke >= 1.0:

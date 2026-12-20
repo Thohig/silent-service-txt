@@ -154,6 +154,8 @@ OUTCOME_TEXT = {
                "händer nu avgörs inte längre till sjöss: det som skulle förhindras har börjat.",
     "lost_other": "Den andra båten är förlorad med hela besättningen. Övningen avbryts.",
     "quit_other": "Den andra båtens kapten har avbrutit. {boat} går hem.",
+    "own_boat_sunk": "{boat} har sänkt en egen ubåt. Staben har kallat hem {boat} till Poljarnyj; befälhavaren "
+                     "ska stå till svars.",
 }
 
 
@@ -706,6 +708,8 @@ class Game:
             "council": council_summary(self.world, boat=boat),
             "war": task_summary(self.world, boat=boat),
         }
+        if c.get("own_boats_sunk"):         # en annan spelares båt sänkt med vår torped (7.0)
+            summary["own_sunk"] = c["own_boats_sunk"]
         self.log(f"SLUT {summary}")
         self.bus.publish(GameEnded(self.now, key, summary))
         self.sea.retire()       # varje båt för sig (`World.separate`): båten ur havet, de andra går vidare

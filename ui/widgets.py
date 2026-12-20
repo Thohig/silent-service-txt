@@ -256,6 +256,8 @@ def ending_rows(summary: dict) -> list[tuple[str, str]]:
     ]
     if summary.get("nuclear"):
         rows.append(("Kärnladdning", "använd"))
+    if summary.get("own_sunk"):
+        rows.append(("Egna ubåtar sänkta", str(summary["own_sunk"])))
     rows += radio_rows(summary.get("radio"))
     rows += council_rows(summary.get("council"))
     rows += war_rows(summary.get("war"))

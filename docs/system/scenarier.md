@@ -406,6 +406,31 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   periskopdjup, på batteriet aldrig, jaktubåten i 5 kn ~0,6 nm och i 12 kn ~2 nm). Sänks B-36 är det ett neutralt
   fartyg. Båten börjar där den började utan dem (jaktubåten räknas inte bland fienderna som starten håller 12 nm från,
   `varld._clear_start`).
+  **Spelarnas båtar känner igen varandra** (7.0, 2026-12-20; flera båtar i samma område, `World.separate`): staben
+  meddelar varje båt när en annan av våra båtar gått in i området (en ledig båt som ingen tagit räknas inte,
+  `WorldTheatre.entered`) och när den lämnat det (slutat, sänkt eller ersatt): "K-119 (PROJEKT 627) HAR GÅTT IN I
+  KVADRATERNA NORR OM KUBA OCH PATRULLERAR CIRKA 19 SJÖMIL ÖSTER OM ER. SKJUT EJ PÅ OIDENTIFIERADE UBÅTAR." och "K-119
+  HAR LÄMNAT …" (`campaign.FriendlyBoat`, `FRIEND_BOAT_TEXT`). Läget är stabens bild av den båten (där den satte den,
+  sedan dess senaste rapport, 4 nm osäkrare per timme; `_staff_picture`), aldrig dess faktiska läge; det går till plottet
+  som en position med båtens namn, och kunskapen håller namnen (`Knowledge.friendly_boats`, `FriendlyBoatReported`;
+  läget glöms när den lämnat). Lämnar båten innan telegrammet nått fram stryks det utan ett ord. Namnen följer platsen
+  (`ownship.boat_name`: OWN är K-114, OWN2 K-119 …). **Sonar** klassar en annan spelares båt som en ubåt ("möjlig
+  undervattenskontakt", "trolig ubåt") och känner igen den först i sista steget: "ubåt, atomdriven, sovjetisk (Projekt
+  627)" (`sonar._CLASS_STAGES["sub627"]`), och då är den vänlig i plottet som B-36 (inget hot, inga förslag om undanmanöver
+  eller anfall). Jaktubåten klassas som förut. **Torpedrummet** frågar en gång (`confirm_once`) före ett skarpt skott mot
+  en ubåt (eller okänd kontakt) som inte är klassad som sovjetisk när staben meddelat en av våra båtar inom 10 nm
+  (`OWN_BOAT_NM`, och lägets σ, högst lika mycket till) från plottets lösning, eller från bäringslinjen utan lösning:
+  "Kapten, torpedrummet. Staben har K-119 i området, nära S-4. Ska vi skjuta ändå?"; upprepad order skjuter, aldrig
+  som förslag. **Starpom** säger i lägesrapporten (och när han lämnar tillbaka befälet) hur många av våra andra båtar
+  staben meddelat ("Staben har två andra av våra båtar i området."), ingenting utan dem; ingen räknare på skärmen.
+  **En egen torped i en annan spelares båt** (`weapons._hit_boat`) är den båtens förlust som fiendens träff: skrovet
+  brister, `OwnShip.update` avslutar dess spel (`lost`, orsak "torpederad", med slutrapporten) och båten tas ur havet;
+  skyttens patrull slutar för sig 45 s senare (`goals.OwnBoatSunk`, utfallet `own_boat_sunk`: "K-114 har sänkt en egen
+  ubåt. Staben har kallat hem K-114 till Poljarnyj; befälhavaren ska stå till svars.", orsak "K-119 sänkt av egen
+  torped", raden "Egna ubåtar sänkta" i slutrapporten, inte bland fienderna). De andra båtarna går vidare. Förut satte
+  träffen bara `sunk`: den sänkta båtens besättning rapporterade och föreslog vidare utan slut (världsoraklets regel 1
+  och 2). En vanlig detonation mot det egna skrovet är heller ingen kärnladdning längre för sonar (`TransientHeard.nuclear`
+  ur källnivån; förut räckte signalöverskottet > 160 dB).
   **Krisens kalender** (M3b 3.13, `area.Crisis`, händelserna "kris" i kalendern, `WorldTheatre._crisis`): det som
   händer på fasta dagar och klockslag i spelets historia (kriget från morgonen den 28), i alla frön lika, aldrig för en
   båt. 28 okt 08.00 **blockadlinjen**: karantänen blir blockad, och linjen dras tvärs över lederna mot Kuba i norra delen

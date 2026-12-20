@@ -34,7 +34,7 @@ from .. import russian as R
 from ..broadcasts import order_day
 from ..crew import Role
 from ..events import BY_ROOM, Boarded, OrderIssued, Relocated, ReportDelivered
-from ..fmt import clock, fmt_course, kn, minutes, nm
+from ..fmt import clock, count, fmt_course, kn, minutes, nm
 from ..geo import bearing_to
 from ..ownship import ANTENNA_DEPTH
 from ..orders import (REST_SCALE, AcceptSuggestion, CommandSpec, DeclineSuggestion, Order,
@@ -276,8 +276,23 @@ def _decisions(d: dict) -> str:
     return "Sedan förra samtalet: " + "; ".join(f"{c} {o}" for c, o in ds) + "."
 
 
+def _friends(d: dict) -> list[str]:
+    """De andra av våra båtar som staben meddelat i området (7.0, kunskapen): en mening, ingenting utan dem."""
+    n = d.get("friendly_boats", 0)
+    return [f"Staben har {count(n, 'annan av våra båtar', 'andra av våra båtar', neuter=False)} i området."] \
+        if n else []
+
+
+BOATS_RU = ("лодка", "лодки", "лодок")
+
+
+def _friends_ru(d: dict) -> str:
+    n = d.get("friendly_boats", 0)
+    return f" По данным штаба, в районе ещё {R.count(n, BOATS_RU)} из наших." if n else ""
+
+
 def _report(d: dict) -> str:
-    out = [f"Kapten, starpom. Vi går {_standing(d)}."] + situation(d)
+    out = [f"Kapten, starpom. Vi går {_standing(d)}."] + situation(d) + _friends(d)
     out.append(_decisions(d))
     if d.get("reasons"):
         out.append(_reasons(d))
@@ -292,7 +307,7 @@ def _handback(d: dict) -> str:
                    "undan från andra fartyg; besticket är fört dit.")
     if d.get("reasons"):
         out.append(_reasons(d))
-    out += situation(d)
+    out += situation(d) + _friends(d)
     out.append(_decisions(d))
     return " ".join(out)
 
@@ -331,8 +346,8 @@ RU_PHRASES = {
     "xo.time_refused": lambda d: f"{XO} Так быстро только когда вахту несу я.",
     "xo.accept": lambda d: "Добро. Исполнять.",
     "xo.decline": lambda d: "Нет. Отставить.",
-    "xo.report": lambda d: f"{XO} Докладываю обстановку.",
-    "xo.handback": lambda d: f"{XO} Командование сдал.",
+    "xo.report": lambda d: f"{XO} Докладываю обстановку." + _friends_ru(d),
+    "xo.handback": lambda d: f"{XO} Командование сдал." + _friends_ru(d),
     "xo.ring": lambda d: "",
     "xo.call": lambda d: f"{XO} Прошу вашего решения.",
     "xo.orderly": lambda d: "Товарищ командир, старпом просит позвонить в центральный.",
@@ -463,6 +478,8 @@ class FirstOfficer(MessMixin, Station):
         st = self.own.state
         d.update(depth=st.ordered_depth, course=st.ordered_course,
                  speed=round(st.ordered_speed, 1))
+        if n := len(self.game.knowledge.friendly_boats):     # bara det staben sagt (7.0)
+            d["friendly_boats"] = n
         return d
 
     def _mark_seen(self) -> None:

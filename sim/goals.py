@@ -68,6 +68,23 @@ class PeaceBroken(Goal):
 
 
 @dataclass
+class OwnBoatSunk(Goal):
+    """En båt har torpederat en annan spelares båt (7.0, världens områden med `World.separate`): skyttens patrull
+    slutar för sig (`own_boat_sunk`, återkallad till Poljarnyj) efter brytningsljuden; den träffade båtens förlust
+    avgör `OwnShip.update` (`weapons._hit_boat`). Världen och de andra båtarna går vidare."""
+    outcome: str = "own_boat_sunk"
+    delay_s: int = 45
+    RANK: ClassVar[int] = 2
+
+    def check(self, world: World, boat=None) -> bool:
+        from .ownship import boat_name
+        for victim, (shooter, t) in world.mission.get("boats_torpedoed", {}).items():
+            if world.time - t >= self.delay_s and shooter not in world.boat_outcomes:
+                world.end(self.outcome, boat=shooter, cause=f"{boat_name(victim)} sänkt av egen torped")
+        return False
+
+
+@dataclass
 class StrikeGoal(Goal):
     """Anfall: sänkt minst ett mål och ingen jägare har oss `clear_s` efter senaste
     sänkningen; eller alla mål har passerat och ligger `miss_nm` bort utan att något sänkts."""

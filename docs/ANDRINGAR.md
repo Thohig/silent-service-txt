@@ -3,6 +3,29 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – 7.0: spelarnas båtar känner igen varandra, och sänkt slutar som förlust
+
+- **I spel (världen med flera båtar):** staben meddelar när en annan av våra båtar gått in i området och var den
+  patrullerar enligt stabens egen bild ("K-119 (PROJEKT 627) HAR GÅTT IN … OCH PATRULLERAR CIRKA 19 SJÖMIL ÖSTER OM
+  ER. SKJUT EJ PÅ OIDENTIFIERADE UBÅTAR."), och när den lämnat; läget kommer i plottet med båtens namn. Sonar klassar en
+  annan spelares båt som en ubåt och känner igen den i sista steget, "ubåt, atomdriven, sovjetisk (Projekt 627)": då
+  är den vänlig som B-36. Torpedrummet frågar en gång före ett skarpt skott mot en ubåt som inte är klassad som
+  sovjetisk när staben har en av våra båtar inom 10 nm ("Staben har K-119 i området … Ska vi skjuta ändå?"). Starpoms
+  lägesrapport nämner hur många andra båtar staben meddelat. Sänker en båt en annan spelares båt är det den båtens
+  förlust (orsak "torpederad", slutrapporten, båten ur havet) och skyttens hemkallelse till Poljarnyj
+  (`own_boat_sunk`, "Egna ubåtar sänkta" i slutrapporten); de andra går vidare.
+- **Felet:** en egen torped i en annan spelares båt gick genom `weapons._sink`, som bara satte `sunk`. Båtens spel
+  slutade aldrig: besättningen rapporterade och föreslog vidare i en båt som låg stilla, ingen slutrapport, inget utfall
+  (världsoraklets regel 1 och 2, `tests/test_varldsorakel.py` visar nu att larmen inte kommer). Den sänkta båtens sonar
+  sade också "Enorm detonation" för torpeden i det egna skrovet: kärnladdningen känns nu igen på källnivån
+  (`TransientHeard.nuclear`), inte på signalöverskottet.
+- **Var det bor:** `campaign.FriendlyBoat`, `WorldTheatre._friend_boats`/`_tell_boats`/`_friend_boat_message`,
+  `radiogram.RadioMessage.friend`, `events.FriendlyBoatReported`, `Knowledge.friendly_boats`/`friendly_boat_near`,
+  `sonar._CLASS_STAGES["sub627"]`, `torpedo_room.firing._own_boat_near` (`torp.own_boat`), `starpom._friends`,
+  `weapons._hit_boat`, `goals.OwnBoatSunk`, `ownship.boat_name`; `docs/system/scenarier.md` (Världspatrullen).
+- **Provat:** `tests/test_spelarbatar.py` (två och tre båtar, `world_patrol_room`), `tests/test_varldsorakel.py`.
+  Scenarierna med en båt är oförändrade (fingeravtrycket); `kontroll.py` mot baslinjen.
+
 ## 2026-12-20 – V3 rättat: ett område som stängs med kaptener ombord, och uppspelningens markering
 
 - **I spel:** stängdes ett område medan kaptener spelade (lobbyn stängdes eller driftsattes, processen fick SIGTERM

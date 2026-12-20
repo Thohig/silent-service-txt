@@ -11,7 +11,7 @@ from ...sonar_view import bearing_drift
 from ...war import assess
 from ...weapons import ARM_DISTANCE_NM, TORPEDO_TYPES, launch_torpedo
 from .common import (
-    ASPECT_MAX_SIGMA, ASPECT_MIN_KN, CONFIRM_S, HUNTING_RUN_S, LONG_RUN_S, LOST_CONE_DEG, LOST_LANE_S,
+    ASPECT_MAX_SIGMA, ASPECT_MIN_KN, CONFIRM_S, OWN_BOAT_NM, HUNTING_RUN_S, LONG_RUN_S, LOST_CONE_DEG, LOST_LANE_S,
     NARROW_DEG, FireSalvo, FireTube,
     MAX_LAUNCH_DEPTH, MAX_LAUNCH_PITCH, MAX_LAUNCH_SPEED, NEUTRAL_CONE_DEG, NEUTRAL_LANE_NM, NEUTRAL_STEP_S, N_TUBES,
     RIVAL_NM, Running, SALVO_GAP_MAX_NM, SALVO_GAP_NM, SEEKER_LANE_NM,
@@ -101,6 +101,8 @@ class FiringMixin:
                 self.say("torp.refused", {"reason": why})
                 return
         if self._weapons_hold(first_type):
+            return
+        if self._own_boat_near(o.designation, first_type):
             return
         if aim and tr is not None and self._long_shot(tr, aim[1], first_type):
             return
@@ -196,6 +198,8 @@ class FiringMixin:
         tube = self._tube(o.tube)
         spec = TORPEDO_TYPES[tube.load]
         if not o.in_salvo and self._weapons_hold(tube.load):
+            return False
+        if not o.in_salvo and o.designation and self._own_boat_near(o.designation, tube.load):
             return False
         quality = None
         run_s = None
@@ -336,6 +340,32 @@ class FiringMixin:
         res = approach(ex, ey, sol.x + vx * dt, sol.y + vy * dt, vx, vy, speed,
                        ATTACK_OFFSET_NM, ATTACK_LEAD_H)
         return res is not None and res[1] <= ATTACK_MAX_H
+
+    def _own_boat_near(self, designation: str, type_key: str) -> bool:
+        """En ubåt som inte är klassad som sovjetisk, och staben har meddelat en av våra båtar inom `OWN_BOAT_NM`
+        från plottets lösning (eller bäringslinje): torpedrummet frågar en gång (`confirm_once`, 7.0); upprepad order
+        inom en minut skjuter. Aldrig ett förslag (designprincip 5). Övningstorpeden frågas inte."""
+        spec = TORPEDO_TYPES[type_key]
+        k = self.game.knowledge
+        tr = k.track(designation)
+        if spec.exercise or tr is None or tr.friendly or not k.friendly_boats:
+            return False
+        c = tr.classification
+        if not ("ubåt" in c or "undervattens" in c or tr.class_quality < Quality.OSAKER):
+            return False                # ett ytfartyg är ingen av våra båtar
+        sol = tr.solution
+        if sol is not None and sol.quality >= Quality.OSAKER:
+            dt = (self.now - sol.t) / 3600.0
+            name = k.friendly_boat_near(self.now, OWN_BOAT_NM, point=(sol.x + sol.state[2] * dt,
+                                                                      sol.y + sol.state[3] * dt))
+        elif tr.last_bearing is not None:
+            ex, ey = self.game.own_position_estimate()
+            name = k.friendly_boat_near(self.now, OWN_BOAT_NM, ray=(ex, ey, tr.last_bearing))
+        else:
+            name = None
+        if name is None:
+            return False
+        return self.confirm_once(f"own_boat{designation}", "torp.own_boat", {"name": name, "designation": designation})
 
     def _weapons_hold(self, type_key: str) -> bool:
         """Fredstid: ordern tillåter inte vapen nu (den säger inte krig och vi angrips inte med

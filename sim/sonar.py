@@ -59,6 +59,9 @@ _CLASS_STAGES = {
              "Polarisubåt i ytläge, atomdriven, en axel"],
     "fishing": ["okänd kontakt", "ytfartyg, litet", "ytfartyg, diesel, trolig fiskebåt",
                 "fiskebåt, diesel, en axel"],
+    # en annan spelares båt (7.0): som en ubåt i dag, och i sista steget känner sonarmannen igen sin egen klass
+    "sub627": ["okänd kontakt", "möjlig undervattenskontakt", "trolig ubåt",
+               "ubåt, atomdriven, sovjetisk (Projekt 627)"],
     "foxtrot": ["okänd kontakt", "möjlig undervattenskontakt", "trolig ubåt, diesel",
                 "ubåt, diesel-elektrisk, tre axlar, sovjetisk (Projekt 641)"],
     "spytrawler": ["okänd kontakt", "ytfartyg, litet", "ytfartyg, diesel, trolig trålare",
@@ -92,6 +95,7 @@ class TransientHeard:
     designation: str | None   # om källan är en känd kontakt
     rl: float = 0.0           # mottagen nivå (dB): vad hydrofonen mätte, utan källans storlek
     own_weapon: bool = False  # ljudet kom från en egen torped
+    nuclear: bool = False     # en kärnladdning (källnivån): ingen vanlig detonation, hur nära den än är
 
 
 @dataclass
@@ -234,6 +238,7 @@ class SonarStation:
             if v.kind == "torpedo":
                 events += self._enemy_torpedo(world, v)
                 continue
+            kind = "sub627" if other else v.kind        # de andra båtarna har sina egna klassningssteg (7.0)
             t = self._tracks.setdefault(v.id, _Tracking())
             t.fluct = 0.95 * t.fluct + self.rng.gauss(0.0, 0.5)
             se = self.signal_excess(world, v, t, heard)
@@ -257,7 +262,7 @@ class SonarStation:
                     events.append(Detection(
                         designation=t.designation,
                         bearing=self._noisy_bearing(world, v, se),
-                        classification=_CLASS_STAGES.get(v.kind, ["okänd kontakt"])[t.class_stage],
+                        classification=_CLASS_STAGES.get(kind, ["okänd kontakt"])[t.class_stage],
                         quality=Quality(t.class_stage),
                     ))
                 continue
@@ -269,7 +274,7 @@ class SonarStation:
 
             if audible:
                 t.listening += se * self.operator.effective_skill()
-                stages = _CLASS_STAGES.get(v.kind, ["okänd kontakt"])
+                stages = _CLASS_STAGES.get(kind, ["okänd kontakt"])
                 new_stage = max(i for i, th in enumerate(_CLASS_THRESHOLDS[: len(stages)])
                                 if t.listening >= th)
                 if new_stage > t.class_stage:
@@ -397,7 +402,8 @@ class SonarStation:
                                       heard_b, se))
             out.append(TransientHeard(tr.kind, heard_b, se,
                                       desig if track and track.held else None, rl,
-                                      own_weapon=own_t is not None))
+                                      own_weapon=own_t is not None,
+                                      nuclear=tr.kind == "explosion" and tr.level >= acoustics.EXPLOSION_NUCLEAR))
             # en ping ger en skarp bäring på en känd kontakt
             if tr.kind == "ping" and track is not None and track.held and desig:
                 src = next((v for v in world.contacts if v.id == tr.source_id), None)

@@ -403,6 +403,13 @@ från M0.2). Sedan hamnen
 som en rad i menyn, och överfarten mellan områden. Till sist epoken: krisens kalender (som börjar i området i 3.13), fred, kris och krig,
 kärnladdningen som slut och en ny epok vid driftsättning.
 
+**7.0** *(byggt 2026-12-20, `campaign.FriendlyBoat`, `goals.OwnBoatSunk`, `weapons._hit_boat`, `tests/test_spelarbatar.py`)*
+Spelarnas båtar känner igen varandra: staben meddelar var de andra båtarna patrullerar (ur stabens bild) och när de
+lämnat, sonar känner igen dem i sista klassningssteget (Projekt 627, vänlig), torpedrummet frågar en gång före ett skott
+nära en meddelad båt, och starpoms lägesrapport säger hur många staben meddelat. Felrättningen: en egen torped i en
+annan spelares båt är den båtens förlust (`lost`, "torpederad") och skyttens hemkallelse (`own_boat_sunk`). "Byter
+område" väntar på fler områden (M7).
+
 ### M9, scenarierna i världen (6 steg, beslutat 2026-12-20, efter M7 och före engelskan)
 
 Scenarierna blir stabens uppdrag i den levande världen, var och en i sitt område (Karibien: Kvadrat 7, Guantánamo,
