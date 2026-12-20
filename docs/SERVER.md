@@ -140,8 +140,9 @@ världen börjar om, gå in igen". En kapten som är borta i flera epoker får v
 också epokens nummer (`epoch`).
 
 **Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`):
-per område epoken, om världen börjar om när nästa kapten går in (`borjar_om`: `havet` eller `driftsattning`), havets
-tid och datum och kaptenerna inne, och kaptenerna i alla områdena mot `MAX_WORLD_BOATS`. Lobbyn öppnar inget område
+per område epoken, om världen börjar om (`borjar_om`: `havet` eller `driftsattning`; ett hav som är slut med kaptener
+inne börjar om först för en kapten utan båt där eller när den siste gått), havets tid, dygn (`dygn`, `dygn_av`,
+räknade som datumet) och datum och kaptenerna inne, och kaptenerna i alla områdena mot `MAX_WORLD_BOATS`. Lobbyn öppnar inget område
 för det: processen skriver läget bredvid sparfilen (`omraden/<nyckel>.lage.json`) när området öppnas och varje gång
 det sparas. Inga spelare och inga nycklar; läsbar från `origins` (CORS, `Access-Control-Allow-Origin`). Klienten
 minns epoken där spelaren senast gick in (`k114.epoker` i `localStorage`) och säger i menyn om den världen har slutat.

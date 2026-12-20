@@ -20,13 +20,13 @@ class Minne implements Forvaring {
 const S = "ws://x/k114";
 const lage = (o: Partial<Omradena["omraden"][number]> = {}, kaptener = 0): Omradena => ({
   omraden: [{ nyckel: "karibien", kaptener: 0, platser: 8, epok: 3, borjar_om: null, havet_s: 90000,
-    havet_slut_s: 7 * 86400, datum: "29 oktober", ...o }], kaptener, max: 8,
+    havet_slut_s: 7 * 86400, datum: "29 oktober", dygn: 2, dygn_av: 8, ...o }], kaptener, max: 8,
 });
 
 describe("världens rader i beskrivningen", () => {
   it("säger epoken, havets dygn och kaptenerna inne", () => {
     expect(omradesRader("karibien", lage({ kaptener: 2 }, 2), null)).toEqual([
-      "Epok 3. Havet är inne på dygn 2 av 7, 29 oktober.", "2 kaptener i havet just nu.",
+      "Epok 3. Havet är inne på dygn 2 av 8, 29 oktober.", "2 kaptener i havet just nu.",
       "Ni får en ledig båt när ni går in."]);
     expect(omradesRader("karibien", undefined, null)).toEqual(["Frågar servern om läget …"]);
     expect(omradesRader("karibien", null, 3)[0]).toContain("Servern svarar inte");
@@ -39,6 +39,35 @@ describe("världens rader i beskrivningen", () => {
     expect(omradesRader("karibien", lage({ borjar_om: "driftsattning" }), null)[0]).toContain("Staben har kallat hem alla båtar");
     expect(omradesRader("karibien", lage(), 2).at(-1)).toBe("Er båt var i epok 2, som har slutat: ni får en ny båt.");
     expect(omradesRader("karibien", lage(), 3).at(-1)).toContain("Ni har varit här förut");
+  });
+
+  it("ett hav som är slut med kaptener kvar: den som har en båt där ser slutet, världen börjar om för andra", () => {
+    const kvar = lage({ borjar_om: "havet", kaptener: 1 }, 1);
+    const egen = omradesRader("karibien", kvar, 3);
+    expect(egen[0]).toBe("Havets tid är slut i epok 3. En kapten är kvar och ser slutet: världen börjar om när en kapten "
+      + "utan båt där går in, eller när den siste har gått.");
+    expect(egen.at(-1)).toBe("Er båt var i epok 3: ni ser slutet när ni går in, och får en ny båt när den siste kaptenen har gått.");
+    expect(egen.join(" ")).not.toContain("ni får en ny båt.");          // granskningen: han fick den gamla båten
+    expect(omradesRader("karibien", kvar, 2).at(-1)).toBe("Er båt var i epok 2, som har slutat: ni får en ny båt.");
+    expect(omradesRader("karibien", kvar, null).at(-1)).toBe("Ni får en ny båt i en ny värld när ni går in.");
+    expect(omradesRader("karibien", kvar, null, true).at(-1)).toContain("Hade ni en båt i epok 3 ser ni slutet");
+  });
+
+  it("dygnet är serverns, räknat som datumet: klienten räknar inget ur havets sekunder", () => {
+    // 00.30 den 29 oktober, 18 h efter starten 06.30: dygn 2 som datumet, inte dygn 1 ur havet_s / 86400
+    expect(omradesRader("karibien", lage({ havet_s: 63000, dygn: 2, dygn_av: 8, datum: "29 oktober" }), null)[0])
+      .toBe("Epok 3. Havet är inne på dygn 2 av 8, 29 oktober.");
+    expect(omradesRader("karibien", lage({ havet_s: 63000, dygn: undefined, dygn_av: undefined }), null)[0])
+      .toBe("Epok 3. Havet är inne på 29 oktober.");
+  });
+
+  it("en spelare med nyckel men utan sparad epok (in före 5.6, eller ett läge utan epok) får inget löfte om en ledig båt", () => {
+    const neutral = "Har ni en båt här väntar den där ni lämnade den, om den inte har slutat; annars får ni en ledig båt.";
+    expect(omradesRader("karibien", lage(), null, true).at(-1)).toBe(neutral);
+    expect(omradesRader("karibien", lage({ epok: null }), null, true).at(-1)).toBe(neutral);
+    expect(omradesRader("karibien", lage(), null, false).at(-1)).toBe("Ni får en ledig båt när ni går in.");
+    expect(omradesRader("karibien", lage({ borjar_om: "driftsattning" }), null, true).at(-1))
+      .toBe("Hade ni en båt där har den slutat: ni får en ny båt i den nya världen.");
   });
 
   it("en ny värld, ett fullt område och en full värld", () => {
@@ -66,10 +95,19 @@ describe("världen i menyn", () => {
     m.markeraId("_omrade_karibien");
     expect(m.el.textContent).toContain("Frågar servern");
     await Promise.resolve(); await Promise.resolve();
-    expect(m.el.textContent).toContain("Epok 3. Havet är inne på dygn 2 av 7, 29 oktober.");
+    expect(m.el.textContent).toContain("Epok 3. Havet är inne på dygn 2 av 8, 29 oktober.");
     expect(m.el.textContent).toContain("Ni har varit här förut");
     m.tangent(new KeyboardEvent("keydown", { key: "Enter" }));
     expect(ga).toHaveBeenCalledWith("karibien");
+  });
+
+  it("en spelare med nyckel men utan sparad epok får den neutrala raden i menyn", async () => {
+    const m = new Startmeny({ adress: S, sparad: null, fel: null, val() {}, glom() {},
+      varlden: { lage: () => Promise.resolve(lage()), epok: () => null, nyckel: () => true, ga: vi.fn() } });
+    m.markeraId("_omrade_karibien");
+    await Promise.resolve(); await Promise.resolve();
+    expect(m.el.textContent).toContain("Har ni en båt här väntar den");
+    expect(m.el.textContent).not.toContain("Ni får en ledig båt när ni går in.");
   });
 
   it("utan server säger raden det och går inte in", () => {

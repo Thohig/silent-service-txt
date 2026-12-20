@@ -32,8 +32,10 @@ const VANLIG: Tidtagare = {
 export interface OmradesLage {
   nyckel: string; kaptener: number; platser: number;
   epok: number | null;                                  // null: en sparfil från före 5.6, utan läge
-  borjar_om: "havet" | "driftsattning" | null;          // världen börjar om när nästa kapten går in
+  borjar_om: "havet" | "driftsattning" | null;          // världen börjar om (med kaptener inne i ett hav som är slut:
+                                                        // för en kapten utan båt där, eller när den siste gått)
   ny?: boolean; datum?: string; havet_s?: number; havet_slut_s?: number | null;
+  dygn?: number; dygn_av?: number | null;               // havets dygn som servern räknat dem, efter datumet
 }
 export interface Omradena { omraden: OmradesLage[]; kaptener: number; max: number }
 
@@ -41,29 +43,37 @@ export interface Omradena { omraden: OmradesLage[]; kaptener: number; max: numbe
 export interface Varlden {
   lage: () => Promise<Omradena | null>;
   epok: (area: string) => number | null;
+  nyckel?: () => boolean;                               // spelaren har en nyckel för servern (kanske en båt i världen)
   ga: (area: string) => void;
 }
 
-const DYGN_S = 86400;
-
-/** Beskrivningens rader om området: läget och epoken, kaptenerna, spelarens förra värld. `alla` undefined: frågar. */
-export function omradesRader(nyckel: string, alla: Omradena | null | undefined, egen: number | null): string[] {
+/** Beskrivningens rader om området: läget och epoken, kaptenerna, spelarens förra värld. `alla` undefined: frågar.
+ * `egen`: epoken där spelaren senast gick in (`k114.epoker`, sedan 5.6); `nyckel`: spelaren har en nyckel för servern,
+ * och kan ha en båt där fast epoken inte är sparad (gick in före 5.6, eller ett läge utan epok). Allt som räknas
+ * (epoken, dygnet, datumet) kommer färdigt ur servern. */
+export function omradesRader(nyckel: string, alla: Omradena | null | undefined, egen: number | null,
+  harNyckel = false): string[] {
   if (alla === undefined) return ["Frågar servern om läget …"];
   const o = alla?.omraden.find((x) => x.nyckel === nyckel);
   if (!alla || !o) return ["Servern svarar inte just nu. Enter försöker ändå."];
   const ut: string[] = [];
-  let nasta: number | null = o.epok;
+  // ett hav som är slut med kaptener inne (server/omrade.py `Area.enter`): den som har en båt där ser slutet, och
+  // världen börjar om först för en kapten utan båt där eller när den siste har gått
+  const kvar = o.borjar_om === "havet" && o.kaptener > 0;
+  const nyVarld = !!o.ny || (o.borjar_om !== null && !kvar);   // alla som går in får en båt i en ny värld
   if (o.ny) ut.push(`En ny värld (epok ${o.epok}): ingen har varit här än. Havet börjar den ${o.datum ?? "28 oktober"}.`);
   else if (o.epok === null) ut.push("Världen är igång. Epoken syns när ni har gått in.");
-  else if (o.borjar_om) {
-    nasta = o.epok + 1;
+  else if (kvar) {
+    ut.push(`Havets tid är slut i epok ${o.epok}. ${o.kaptener === 1 ? "En kapten är" : `${o.kaptener} kaptener är`} kvar `
+      + "och ser slutet: världen börjar om när en kapten utan båt där går in, eller när den siste har gått.");
+  } else if (o.borjar_om) {
     ut.push(o.borjar_om === "havet"
       ? `Havets tid är slut i epok ${o.epok}. Världen börjar om när nästa kapten går in.`
       : `Staben har kallat hem alla båtar efter en ändring av spelet: epok ${o.epok} är slut, och världen börjar om när nästa kapten går in.`);
   } else {
-    const dygn = Math.floor((o.havet_s ?? 0) / DYGN_S) + 1;
-    const av = o.havet_slut_s ? ` av ${Math.round(o.havet_slut_s / DYGN_S)}` : "";
-    ut.push(`Epok ${o.epok}. Havet är inne på dygn ${dygn}${av}${o.datum ? `, ${o.datum}` : ""}.`);
+    const dygn = o.dygn ? ` Havet är inne på dygn ${o.dygn}${o.dygn_av ? ` av ${o.dygn_av}` : ""}${o.datum ? `, ${o.datum}` : ""}.`
+      : o.datum ? ` Havet är inne på ${o.datum}.` : "";
+    ut.push(`Epok ${o.epok}.${dygn}`);
   }
   if (!o.borjar_om) {
     if (o.kaptener >= o.platser) ut.push(`Området är fullt just nu: alla ${o.platser} båtar har sin kapten.`);
@@ -71,10 +81,26 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
     else ut.push(o.kaptener === 0 ? "Ingen kapten i havet just nu." : o.kaptener === 1 ? "En kapten i havet just nu."
       : `${o.kaptener} kaptener i havet just nu.`);
   }
-  if (egen !== null && nasta !== null && egen < nasta) ut.push(`Er båt var i epok ${egen}, som har slutat: ni får en ny båt.`);
-  else if (egen !== null && egen === nasta) ut.push("Ni har varit här förut: er båt väntar där ni lämnade den, om den inte har slutat.");
-  else ut.push("Ni får en ledig båt när ni går in.");
+  ut.push(spelarensRad(o, egen, harNyckel, kvar, nyVarld));
   return ut;
+}
+
+function spelarensRad(o: OmradesLage, egen: number | null, harNyckel: boolean, kvar: boolean, nyVarld: boolean): string {
+  const slutat = (e: number) => `Er båt var i epok ${e}, som har slutat: ni får en ny båt.`;
+  if (egen !== null && o.epok !== null && egen < o.epok) return slutat(egen);
+  if (nyVarld) {
+    if (egen !== null && o.epok !== null && !o.ny) return slutat(egen);
+    return harNyckel && !o.ny ? "Hade ni en båt där har den slutat: ni får en ny båt i den nya världen."
+      : "Ni får en ledig båt när ni går in.";
+  }
+  if (kvar) {
+    if (egen !== null) return `Er båt var i epok ${egen}: ni ser slutet när ni går in, och får en ny båt när den siste kaptenen har gått.`;
+    return harNyckel ? `Hade ni en båt i epok ${o.epok} ser ni slutet när ni går in, tills den siste kaptenen har gått; annars får ni en ny båt.`
+      : "Ni får en ny båt i en ny värld när ni går in.";
+  }
+  if (egen !== null && o.epok !== null) return "Ni har varit här förut: er båt väntar där ni lämnade den, om den inte har slutat.";
+  if (egen !== null || harNyckel) return "Har ni en båt här väntar den där ni lämnade den, om den inte har slutat; annars får ni en ledig båt.";
+  return "Ni får en ledig båt när ni går in.";
 }
 
 export interface MenyOpts {
@@ -219,7 +245,7 @@ export class Startmeny {
       for (const a of MENY.omraden) {
         this.rader.push({ typ: "val", id: `_omrade_${a.nyckel}`, etikett: a.etikett, langd: "öppen",
           beskrivning: () => server ? [el("b", "", a.titel), el("p", "", a.om),
-            ...omradesRader(a.nyckel, this.lage, varlden.epok(a.nyckel)).map((t) => el("p", "dim", t)),
+            ...omradesRader(a.nyckel, this.lage, varlden.epok(a.nyckel), varlden.nyckel?.() ?? false).map((t) => el("p", "dim", t)),
             el("p", "dim", "Enter går in i världen.")] : ingenServer(),
           valj: () => { if (server) varlden.ga(a.nyckel); } });
       }

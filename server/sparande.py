@@ -81,13 +81,17 @@ def write_parts(path: Path, parts: Iterable[str]) -> int:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, "wb") as f:
-        with gzip.GzipFile(fileobj=f, mode="wb", compresslevel=LEVEL, mtime=0) as z:
-            for part in parts:
-                z.write(part.encode())
-        f.flush()
-        os.fsync(f.fileno())
-        n = f.tell()
+    try:
+        with open(tmp, "wb") as f:
+            with gzip.GzipFile(fileobj=f, mode="wb", compresslevel=LEVEL, mtime=0) as z:
+                for part in parts:
+                    z.write(part.encode())
+            f.flush()
+            os.fsync(f.fileno())
+            n = f.tell()
+    except BaseException:       # havet gick inte att koda halvvägs (StateError): ingen halv .tmp kvar bredvid filen
+        tmp.unlink(missing_ok=True)
+        raise
     os.replace(tmp, path)
     return n
 

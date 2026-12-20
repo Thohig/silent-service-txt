@@ -1,6 +1,6 @@
 // K-114 i webbläsaren (M1, M6). Startpunkten: menyn, sedan spelet över servern (flerspel) eller i en worker (ensam).
 import { inbyggdServer, omradenAdress, serverAdress } from "./adress";
-import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, sparadEpok, sparadPlats } from "./anslutning";
+import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, sparadEpok, sparadPlats, spelarNyckel } from "./anslutning";
 import { el } from "./dom";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
@@ -137,6 +137,7 @@ export class Klient {
       ...(this.m.hamta && this.m.adress ? { varlden: {
         lage: () => hamtaLage(this.m.hamta!, this.m.adress!),
         epok: (area: string) => sparadEpok(this.m.forvaring, this.m.adress, area),
+        nyckel: () => spelarNyckel(this.m.forvaring, this.m.adress) !== null,
         ga: (area: string) => this.varlden(area),
       } } : {}),
       ljud: this.menyljud,

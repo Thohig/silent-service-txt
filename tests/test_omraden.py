@@ -431,6 +431,21 @@ def test_the_menu_sees_the_epoch_and_the_seas_date_from_the_summary_beside_the_s
     assert (_status(tmp_path)["epok"], _status(tmp_path)["borjar_om"]) == (2, None)
 
 
+def test_the_menus_day_is_counted_like_its_date(tmp_path):
+    from server.omrade import sea_date, sea_day
+    # Karibien börjar 06.30 den 28 oktober: 18 h senare (00.30) är det den 29, dygn 2, inte dygn 1 ur sekunderna
+    assert (sea_date("karibien", 63000), sea_day("karibien", 63000)) == ("29 oktober", 2)
+    assert (sea_date("karibien", 0), sea_day("karibien", 0)) == ("28 oktober", 1)
+    for t in range(0, 7 * 86400, 1800):                     # dygnet byter samma halvtimme som datumet, hela veckan
+        assert int(sea_date("karibien", t).split()[0]) - 27 == sea_day("karibien", t) - (sea_day("karibien", t) > 4) * 31
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=4, now=0.0)
+    a.room.games[0].world.time = 63000
+    a.save()
+    r = _status(tmp_path)
+    assert (r["datum"], r["dygn"], r["dygn_av"]) == ("29 oktober", 2, 8)   # 28 oktober 06.30 till 4 november 06.30
+
+
 def test_the_menu_says_a_deployment_that_cannot_be_migrated_starts_the_world_over(tmp_path, monkeypatch):
     import server.omrade as O
     path = area_path(tmp_path, "karibien")

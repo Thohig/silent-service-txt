@@ -51,7 +51,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   sparfilen): epoken och havets dygn och datum, att världen börjar om när nästa kapten går in (havets tid slut, eller
   en driftsättning som inte gick att migrera), kaptenerna inne och ett fullt område eller en full värld; och ur
   webbläsaren (`k114.epoker`, epoken per server och område från senaste hälsningen) om spelarens förra värld har
-  slutat. Enter går in (`Klient.varlden`); ett nej markerar raden igen. Svarar servern inte säger raden det, och Enter
+  slutat. Dygnet räknar servern som datumet (`sea_day`, efter klockan, inte ur havets sekunder); klienten visar bara.
+  Är havet slut med kaptener kvar säger raden att de som har en båt där ser slutet och att världen börjar om först för en
+  kapten utan båt där eller när den siste gått (`Area.enter`). Har spelaren en nyckel men ingen sparad epok (in före
+  5.6, eller ett läge utan epok) lovar raden ingen ledig båt: har han en båt väntar den. Enter går in (`Klient.varlden`); ett nej markerar raden igen. Svarar servern inte säger raden det, och Enter
   försöker ändå. Ljudet (`src/ljud/menyljud.ts`, `MenuSound`) är
   detsamma, förrenderat (`web/ljud.py`): musiken, hamnen, fjärrskrivaren, Radio Moskva och avfärden; ett uppdrag öppnas
   när telegrafklockan ringt (`AVFARD_S`), i ett rum stängs menyns ljud när ordern stängs. Ändras menyns texter:

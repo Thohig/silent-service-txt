@@ -3,11 +3,27 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M5.6 rättat efter granskningen
+
+- **Menyn lovade en ny båt i ett hav som är slut medan kaptener är kvar** (`web/client/src/meny.ts` `omradesRader`):
+  med `borjar_om: "havet"` sade menyn att världen börjar om och "ni får en ny båt", men så länge en kapten är inne
+  får den som har en båt i havet sin gamla båt och ser slutet (`Area._boat_for`); världen börjar om först för en kapten
+  utan båt där, eller när den siste gått och området öppnas igen. Nu säger raden det, med kaptenerna kvar (`kaptener`).
+- **Dygnet och datumet hörde inte ihop** (`server/omrade.py` `sea_day`, `Areas.status` `dygn`, `dygn_av`): klienten
+  räknade dygnet ur havets sekunder, datumet räknas efter klockan (start 06.30), så de sista 6,5 timmarna varje dygn
+  stod t.ex. "dygn 1, 29 oktober". Nu räknar servern dygnet som datumet och klienten visar bara; veckan i Karibien är
+  8 datum (28 oktober 06.30 till 4 november 06.30), "dygn 2 av 8".
+- **En spelare från före 5.6 fick "ni får en ledig båt"** (`omradesRader`, `Varlden.nyckel`, `main.ts`): epoken i
+  menyn kommer ur `k114.epoker`, som skrivs först vid ett inträde efter 5.6. Har spelaren en nyckel för servern men
+  ingen sparad epok (eller läget saknar epok) säger raden nu att hans båt väntar om han har en, annars en ledig.
+- **Ingen halv `.tmp` kvar** (`server/sparande.py` `write_parts`): gick havet inte att koda halvvägs (`StateError`)
+  låg den halvskrivna filen kvar bredvid sparfilen; nu tas den bort och felet går vidare. Huvudfilen var aldrig i fara.
+
 ## 2026-12-20 – M5.6: världen i menyn, och lasten med flera områden
 
 - **Världen i menyn** (`web/client/src/meny.ts`, `main.ts`; texterna i `server/omrade.py` `AREA_MENU`, `ord.json`
   `meny.omraden`): "Världen – norr om Kuba" står först i flerspelet. Beskrivningen säger vad världen är och läget, som
-  menyn frågar servern om när den visas: epoken, havets dygn och datum ("Epok 1. Havet är inne på dygn 2 av 7, 29
+  menyn frågar servern om när den visas: epoken, havets dygn och datum ("Epok 1. Havet är inne på dygn 2 av 8, 29
   oktober."), om världen börjar om när nästa kapten går in (havets tid slut, eller en driftsättning som inte gick att
   migrera), kaptenerna inne just nu och ett fullt område eller en full värld. Webbläsaren minns epoken där spelaren
   senast gick in (`k114.epoker`, ur hälsningen), så menyn säger före inträdet om spelarens förra värld har slutat;

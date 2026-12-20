@@ -47,6 +47,21 @@ def test_the_file_is_packed_and_written_whole(tmp_path):
         sparande.read(plain)
 
 
+def test_a_sea_that_fails_halfway_through_encoding_leaves_no_temporary_file(tmp_path):
+    from sim.state import StateError
+    path = tmp_path / "omraden" / "x.json.gz"
+    sparande.write_parts(path, ['{"a": ', "1}"])
+    before = path.read_bytes()
+
+    def parts():
+        yield '{"a": ' + "x" * 100_000                      # en bit hinner skrivas innan fältet som inte går att spara
+        raise StateError("fältet går inte att spara")
+    with pytest.raises(StateError):
+        sparande.write_parts(path, parts())
+    assert sorted(p.name for p in path.parent.iterdir()) == ["x.json.gz"]   # ingen halv .tmp kvar
+    assert path.read_bytes() == before                      # och den gamla filen står kvar
+
+
 def test_backups_are_spaced_and_the_newest_are_kept(tmp_path, clock):
     path = area_path(tmp_path, "karibien")
     store = sparande.Store(path, "karibien")

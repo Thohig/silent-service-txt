@@ -110,8 +110,15 @@ def sea_date(key: str, sea_s: int) -> str:
     a = AREAS[area_def_key(key)]
     day, month, year = a.date.split()
     start = datetime.date(int(year), MONTHS.index(month.lower()) + 1, int(day))
-    d = start + datetime.timedelta(days=int((a.start_clock + sea_s) // 86400))
+    d = start + datetime.timedelta(days=sea_day(key, sea_s) - 1)
     return f"{d.day} {MONTHS[d.month - 1]}"
+
+
+def sea_day(key: str, sea_s: int) -> int:
+    """Havets dygn efter `sea_s` spelsekunder, 1 den första dagen: räknat som `sea_date`, efter klockan (dygnet
+    byter vid midnatt, inte 24 h efter starten 06.30), så att dygnet och datumet i menyn alltid hör ihop."""
+    from sim.area import AREAS
+    return int((AREAS[area_def_key(key)].start_clock + sea_s) // 86400) + 1
 
 
 class AreaFull(Exception):
@@ -717,9 +724,10 @@ class Areas:
 
     def status(self) -> dict[str, Any]:
         """Områdena som menyn visar dem innan man går in (planens 5.6, `/k114/omraden`): per område epoken, om världen
-        börjar om när nästa spelare går in (`"havet"`, `"driftsattning"`), havets tid och datum och kaptenerna inne
-        nu; och kaptenerna i alla områdena mot taket. Ur läget bredvid sparfilen (`Area.summary`), utan att öppna
-        området. Inga spelare och inga nycklar."""
+        börjar om (`"havet"`, `"driftsattning"`), havets tid, dygn (`dygn`, `dygn_av`, räknade som datumet) och datum,
+        och kaptenerna inne nu; och kaptenerna i alla områdena mot taket. Ett hav som är slut med kaptener inne börjar
+        om först för en kapten utan båt där eller när den siste gått: den som har en båt i det ser slutet (menyn säger
+        det). Ur läget bredvid sparfilen (`Area.summary`), utan att öppna området. Inga spelare och inga nycklar."""
         out = []
         for key in world_areas():
             store = sparande.Store(area_path(self.root, key), key)
@@ -731,8 +739,10 @@ class Areas:
                 restart = ("driftsattning" if not isinstance(s.get("code_epoch"), int) or s["code_epoch"] < EPOCH
                            else "havet" if s.get("over") else None)
                 sea_s = s.get("sea_s") if isinstance(s.get("sea_s"), int) else 0
-                row |= {"epok": s["epoch"], "borjar_om": restart, "havet_s": sea_s,
-                        "havet_slut_s": s.get("sea_end_s"), "datum": sea_date(key, sea_s)}
+                end = s.get("sea_end_s") if isinstance(s.get("sea_end_s"), int) else None
+                row |= {"epok": s["epoch"], "borjar_om": restart, "havet_s": sea_s, "havet_slut_s": end,
+                        "datum": sea_date(key, sea_s), "dygn": sea_day(key, sea_s),
+                        "dygn_av": sea_day(key, end - 1) if end else None}
             elif store.candidates():                # en fil från före 5.6, utan läge: epoken syns när någon gått in
                 row |= {"epok": None, "borjar_om": None}
             else:                                   # ingen har varit här (eller filen är borta): en ny värld
