@@ -125,11 +125,16 @@ test("det spelaren hade i den gamla webben", async ({ page }) => {
   await expect(logg).toContainText("Besättningen talar svenska.");
   await order("tal ryska");
   await expect(logg.locator(".rad.system").last()).toContainText(/Besättningen talar ryska\.|Ingen rysk röst/);
-  // loggboken: PageUp ned, PageDown förbi slutet upp; telegram bara remsorna, logg allt, igen upp
+  // loggboken: logg öppnar, PageUp och PageDown bläddrar utan att stänga, logg igen stänger; telegram bara remsorna,
+  // logg allt, igen stänger
   const lagret = page.locator(".spel section.logg");
-  await rad.press("PageUp");
+  await order("logg");
   await expect(lagret).toHaveClass(/\bnere\b/);
-  for (let i = 0; i < 20 && /\bnere\b/.test((await lagret.getAttribute("class")) ?? ""); i++) await rad.press("PageDown");
+  await rad.press("PageUp");
+  await rad.press("PageDown");
+  await rad.press("PageDown");
+  await expect(lagret).toHaveClass(/\bnere\b/);
+  await order("logg");
   await expect(lagret).not.toHaveClass(/\bnere\b/);
   await order("telegram");
   await expect(lagret).toHaveClass(/bara-telegram/);

@@ -12,7 +12,7 @@ import { Central } from "../src/vyer/central";
 import { Sjokort, STANDARD, SKALOR } from "../src/vyer/sjokort";
 import { FONSTER_S, Sonar, STANDARD as SONAR_STANDARD } from "../src/vyer/sonar";
 import { Ubat } from "../src/vyer/ubat";
-import { tabOrdning, VYER } from "../src/vyer/vy";
+import { PANELVYER, tabOrdning, VYER } from "../src/vyer/vy";
 
 const tyst = { speak() {}, cancel() {}, getVoices: () => [] as SpeechSynthesisVoice[] };
 
@@ -43,13 +43,10 @@ describe("vyregistret", () => {
     }
   });
 
-  it("Tab-ordningen följer registret: översikten och sedan klientens vyer", () => {
-    const ordning = tabOrdning();
-    expect(ordning[0]).toBe("översikt");
-    expect(ordning).toEqual(["översikt", "central", "sjökort", "sonar", "ubåt", "utsikt"]);
-    const iRegistret = ORD.vyer.map((v) => v.namn);
-    const pos = ordning.slice(1).map((n) => iRegistret.indexOf(n));
-    expect(pos).toEqual([...pos].sort((a, b) => a - b));
+  it("Tab-ordningen: översikten och de förstorade panelerna, inga andra vyer (Ö5)", () => {
+    expect(tabOrdning()).toEqual(["översikt", "instrument", "sjökort", "sonar", "ubåt"]);
+    for (const namn of PANELVYER.keys()) expect(PANELVYER.get(namn)!().namn).toBe(namn);
+    for (const namn of VYER.keys()) expect(tabOrdning()).not.toContain(namn);
   });
 });
 
@@ -74,11 +71,13 @@ describe("vyerna i spelet", () => {
     expect(skarm.logg.rader.some((r) => r.includes("finns inte"))).toBe(false);
   });
 
-  it("Tab går runt, också med text i raden; Esc stänger med tom rad och tömmer annars", () => {
+  it("Tab förstorar panelerna i tur och ordning, också med text i raden; Esc tillbaka med tom rad och tömmer annars", () => {
     const { skarm } = spela("duell");
     const e = tryck(skarm, "Tab");
     expect(e.defaultPrevented).toBe(true);
-    expect(skarm.vy?.namn).toBe("central");
+    expect(skarm.vy?.namn).toBe("instrument");
+    expect(skarm.el.classList.contains("forstorad")).toBe(true);
+    expect(skarm.el.querySelector(".mitt .forstoring .forstoringsrubrik")!.textContent).toContain("INSTRUMENTEN");
     tryck(skarm, "Tab");
     expect(skarm.vy?.namn).toBe("sjökort");
     tryck(skarm, "Tab");
@@ -86,17 +85,39 @@ describe("vyerna i spelet", () => {
     tryck(skarm, "Tab");
     expect(skarm.vy?.namn).toBe("ubåt");
     tryck(skarm, "Tab");
-    expect(skarm.vy?.namn).toBe("utsikt");
-    tryck(skarm, "Tab");
     expect(skarm.vy).toBeNull();
+    expect(skarm.el.classList.contains("forstorad")).toBe(false);
     skarm.orderrad.input.value = "kurs";
     tryck(skarm, "Tab");
-    expect(skarm.vy?.namn).toBe("central");
+    expect(skarm.vy?.namn).toBe("instrument");
     expect(skarm.orderrad.input.value).toBe("kurs");
     tryck(skarm, "Escape");
     expect(skarm.orderrad.input.value).toBe("");
-    expect(skarm.vy?.namn).toBe("central");
+    expect(skarm.vy?.namn).toBe("instrument");
     tryck(skarm, "Escape");
+    expect(skarm.vy).toBeNull();
+  });
+
+  it("Tab från utsikten och hytten går till översikten, aldrig till en annan vy", () => {
+    const { skarm } = spela("duell");
+    skarm.order("utsikt");
+    tryck(skarm, "Tab");
+    expect(skarm.vy).toBeNull();
+  });
+
+  it("ett klick på en panel förstorar den; kontakterna förstorar inget", () => {
+    const { skarm } = spela("duell");
+    const klick = (panel: string) => skarm.oversikt.el.querySelector(`[data-panel=${panel}] h3`)!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    for (const [panel, namn] of [["INSTRUMENTEN", "instrument"], ["SJÖKORT", "sjökort"], ["VATTENFALL", "sonar"], ["DJUP", "ubåt"]]) {
+      klick(panel!);
+      expect(skarm.vy?.namn, panel).toBe(namn);
+      skarm.oppna(null);
+    }
+    skarm.oversikt.el.querySelector("[data-panel=SYSTEM] .panel")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(skarm.vy?.namn).toBe("ubåt");
+    skarm.oppna(null);
+    klick("KONTAKTER");
     expect(skarm.vy).toBeNull();
   });
 
@@ -182,23 +203,31 @@ describe("vyerna i spelet", () => {
     expect(skickat).toEqual([]);
   });
 
-  it("central öppnar och stänger, Tab börjar där, vyn har inga tangenter och skickar aldrig något", () => {
+  it("central är översikten; instrument förstorar mätartavlan, som har inga tangenter och skickar aldrig något", () => {
     const { skarm, skickat } = spela("duell");
     for (const ord of ["central", "centralen", "centralposten"]) {
+      skarm.order("sonar");
       skarm.order(ord);
-      expect(skarm.vy?.namn, ord).toBe("central");
+      expect(skarm.vy, ord).toBeNull();
+      skarm.order(ord);
+      expect(skarm.vy, ord).toBeNull();
+      expect(skarm.logg.rader.at(-1), ord).toContain("Översikten är centralen.");
+    }
+    for (const ord of ["instrument", "instrumenten"]) {
+      skarm.order(ord);
+      expect(skarm.vy?.namn, ord).toBe("instrument");
       expect(skarm.el.querySelector(".mitt .central .i-gyro svg.urtavla")).not.toBeNull();
       skarm.order(ord);
       expect(skarm.vy, ord).toBeNull();
     }
     skarm.orderrad.input.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", cancelable: true }));
-    expect(skarm.vy?.namn).toBe("central");
+    expect(skarm.vy?.namn).toBe("instrument");
     for (const key of ["+", "-", "ArrowUp", " "]) {
       const e = new KeyboardEvent("keydown", { key, cancelable: true });
       expect(skarm.vy!.tangent(key), key).toBe(false);
       skarm.orderrad.input.dispatchEvent(e);
     }
-    expect(skarm.vy?.namn).toBe("central");
+    expect(skarm.vy?.namn).toBe("instrument");
     expect(skickat).toEqual([]);
     // duellens sista sändning: kurs 090 och fart 10, i avläsningen
     expect(skarm.el.querySelector(".central .i-gyro .avlasning")!.textContent).toMatch(/^GYRO \d{3}/);
@@ -230,9 +259,9 @@ describe("vyerna i spelet", () => {
 
   it("rapporterna når centralen också medan den är stängd", () => {
     const { skarm } = spela("duell");
-    skarm.order("central");
+    skarm.order("instrument");
     const c = skarm.vy as Central;
-    skarm.order("central");
+    skarm.order("instrument");
     expect(skarm.vy).toBeNull();
     const f = JSON.parse(readFileSync(join(process.cwd(), "test", "fixturer", "duell.json"), "utf8")) as { hello: string; pushes: string[] };
     const spel = new Spel();
@@ -256,7 +285,7 @@ describe("vyerna i spelet", () => {
     skarm.sandning(spel, [r]);
     klocka = 101;
     skarm.sandning(spel, []);
-    skarm.order("central");
+    skarm.order("instrument");
     const c = skarm.vy as Central;
     expect(c.talat.get("navigator")).toBe(100);   // när rapporten kom, inte när vyn öppnades
   });
@@ -284,5 +313,29 @@ describe("vyerna i spelet", () => {
     skarm.order("sjökort");
     skarm.order("sjökort");
     expect((skarm.vy as Sjokort).pxPerNm).toBe(SKALOR[STANDARD + 1]);
+  });
+});
+
+describe("hjälpen om vyerna (Ö5, Ö6)", () => {
+  it("handboken och befälets rader säger att översikten är centralen, Tab förstorar och logg öppnar loggboken", async () => {
+    const { Handbok } = await import("../src/sidor");
+    const { LOGGRAD, VYRAD } = await import("../src/vyer/vyord");
+    const t = new Handbok().el.textContent ?? "";
+    expect(t).toContain("förstora nästa panel i översikten");
+    expect(t).toContain("central (översikten) · instrument");
+    expect(t).toContain("ordet logg öppnar loggboken");
+    expect(t).not.toContain("nästa vy");
+    expect(VYRAD).toContain("Översikten är centralen");
+    expect(LOGGRAD).toContain("logg");
+  });
+
+  it("piltangenterna är fria i översikten: inget tar dem med tom rad", () => {
+    const { skarm, skickat } = spela("duell");
+    for (const k of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) {
+      skarm.orderrad.input.value = "";
+      tryck(skarm, k);
+      expect(skarm.vy, k).toBeNull();
+    }
+    expect(skickat).toEqual([]);
   });
 });

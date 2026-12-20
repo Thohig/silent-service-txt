@@ -3,7 +3,7 @@
 // sekunden), skalorna, klockslagen och etiketterna som SVG ovanpå. Allt är kunskap (sim/sonar_view.py); vyn
 // räknar inget själv. Fönstret, vridningen, relativ bäring och lösningen är vyns egna och når aldrig servern.
 import type { ContactLine, SonarView } from "../kontrakt";
-import { el, svg, text } from "../dom";
+import { dpr, el, svg, text, vidUpplosning } from "../dom";
 import { driftOrd, kurs, KVALITET } from "../format";
 import type { Spel } from "../spel";
 import { farg } from "../tema";
@@ -24,6 +24,10 @@ export const HUVUD_PX = 28;
 export const BARING_MIN_PX = 56;
 export const TID_MIN_PX = 56;
 export const RAD_PX = 18;                        // en kontaktrad
+/** Namnraden över bäringsskalan (översikten, Ö3): kontakternas namn ovanför sina streck. */
+export const NAMN_PX = 16;
+/** Döda sektorn akterut, halva bredden i grader (sim/ownship.py BAFFLE_DEG; inte i kontraktet än). */
+export const DODA_SEKTORN_GRADER = 30;
 const RESERV = { w: 900, h: 420 };               // när sidan inte har mätt ytan (testerna)
 const NEUTRALA = new Set<string>(S.neutrala);
 
@@ -43,6 +47,13 @@ export class Sonar implements Vy {
   private vy: SonarView | null = null;
   private kurs: Kurslogg | null = null;
   private observator: ResizeObserver | null = null;
+  /** Kontakternas namn i en rad ovanför bäringsskalan (översiktens vattenfall). */
+  namnrad = false;
+  /** Döda sektorn akterut skuggad, efter vår kurs över tiden. */
+  dodaSektorn = true;
+
+  /** Skalans och namnradens höjd ovanför vattenfallet. */
+  get huvud(): number { return HUVUD_PX + (this.namnrad ? NAMN_PX : 0); }
 
   /** fonster: index i FONSTER_S; raderAndel: högst en kontaktrad per så många rader av ytan (översikten har sitt
    *  vattenfall på tio minuter och fler rader, som terminalens). */
@@ -55,6 +66,7 @@ export class Sonar implements Vy {
       this.observator = new ResizeObserver(() => this.rita());
       this.observator.observe(this.skarm);
     }
+    vidUpplosning(() => { if (this.el.isConnected) this.rita(); });
   }
 
   get fonsterS(): number { return FONSTER_S[this.fonster]!; }
@@ -97,7 +109,7 @@ export class Sonar implements Vy {
     if (!v) return null;
     const { w, h } = this.yta();
     this.kurs ??= new Kurslogg(v);
-    return new Fall(v, Math.max(40, w - VANSTER_PX - HOGER_PX), Math.max(20, h - HUVUD_PX), this.fonsterS, this.vrid,
+    return new Fall(v, Math.max(40, w - VANSTER_PX - HOGER_PX), Math.max(20, h - this.huvud), this.fonsterS, this.vrid,
       this.relativ, this.kurs);
   }
 
@@ -113,18 +125,19 @@ export class Sonar implements Vy {
     const ritning = ritlista(f, this.losning, steg);
     this.malaCanvas(f, ritning.prim);
     this.bild.setAttribute("viewBox", `0 0 ${w} ${h}`);
-    this.bild.replaceChildren(...this.skalor(f, steg), ...this.marginal(f), this.etiketter(f, ritning.etiketter));
+    this.bild.replaceChildren(...(this.dodaSektorn ? [this.skugga(f)] : []), ...this.skalor(f, steg),
+      ...(this.namnrad ? [this.namnen(f)] : []), ...this.marginal(f), this.etiketter(f, ritning.etiketter));
     this.visaRader(v, h + this.rader.getBoundingClientRect().height);
   }
 
   private malaCanvas(f: Fall, prim: Parameters<typeof mala>[1]): void {
     const c = this.canvas;
-    const dpr = typeof devicePixelRatio === "number" && devicePixelRatio > 0 ? devicePixelRatio : 1;
+    const skala = dpr();
     c.style.left = `${VANSTER_PX}px`;
-    c.style.top = `${HUVUD_PX}px`;
+    c.style.top = `${this.huvud}px`;
     c.style.width = `${f.w}px`;
     c.style.height = `${f.h}px`;
-    const bw = Math.round(f.w * dpr), bh = Math.round(f.h * dpr);
+    const bw = Math.round(f.w * skala), bh = Math.round(f.h * skala);
     if (c.width !== bw) c.width = bw;
     if (c.height !== bh) c.height = bh;
     let ctx: CanvasRenderingContext2D | null = null;
@@ -132,7 +145,7 @@ export class Sonar implements Vy {
       ctx = c.getContext("2d");
     } catch { /* happy-dom: ingen canvas; ritlistan provas för sig */ }
     if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(skala, 0, 0, skala, 0, 0);
     ctx.globalAlpha = 1;
     ctx.fillStyle = farg("--s-skarm", this.el);
     ctx.fillRect(0, 0, f.w, f.h);
@@ -143,25 +156,60 @@ export class Sonar implements Vy {
   /** Bäringsskalan och linjalen överst, klockslagen till höger. */
   private skalor(f: Fall, steg: number): SVGElement[] {
     const ut: SVGElement[] = [];
-    const ly = HUVUD_PX - 6;
+    const ly = this.huvud - 6;
     ut.push(svg("line", { x1: VANSTER_PX, x2: VANSTER_PX + f.w, y1: ly, y2: ly }, "s-ruler linjal"));
     const tal = svg("g", {}, "s-axis skala");
     for (let b = 0; b < 360; b += steg) {
       const x = VANSTER_PX + f.x(b);
       ut.push(svg("line", { x1: x, x2: x, y1: ly - 3, y2: ly + 3 }, "s-ruler linjal"));
-      tal.append(svg("text", { x, y: 9, "text-anchor": "middle" }, "", baringsord(b, f.relativ)));
+      tal.append(svg("text", { x, y: 9 + this.huvud - HUVUD_PX, "text-anchor": "middle" }, "", baringsord(b, f.relativ)));
     }
     ut.push(tal);
     const m = linjalmarke(f);
     ut.push(svg("text", { x: VANSTER_PX + m.x, y: ly, "text-anchor": "middle" }, "s-bow fora", m.tecken));
     const tid = svg("g", {}, "s-time tider");
     const x = VANSTER_PX + f.w + 3;
-    tid.append(svg("text", { x, y: HUVUD_PX + 6 }, "", "◂ nu"));
+    tid.append(svg("text", { x, y: this.huvud + 6 }, "", "◂ nu"));
     for (const [y, klocka] of klockslag(f, tidssteg(f.fonsterS, f.h, TID_MIN_PX), TID_MIN_PX / 3)) {
-      tid.append(svg("text", { x, y: HUVUD_PX + y }, "", `─${klocka}`));
+      tid.append(svg("text", { x, y: this.huvud + y }, "", `─${klocka}`));
     }
     ut.push(tid);
     return ut;
+  }
+
+  /** Döda sektorn: akterut ±DODA_SEKTORN_GRADER efter vår kurs vid varje tid (relativt: alltid 180), i band om
+   *  några bildpunkter; över bildens kant delas bandet i två. */
+  private skugga(f: Fall): SVGElement {
+    const g = svg("g", {}, "doda-sektorn");
+    const BAND_PX = 6;
+    const bredd = 2 * DODA_SEKTORN_GRADER * f.pxPerGrad;
+    for (let y = 0; y < f.h; y += BAND_PX) {
+      const t = f.vy.now - ((y + BAND_PX / 2) / f.h) * f.fonsterS;
+      const akter = f.relativ ? 180 : (f.kurs.vid(t) + 180) % 360;
+      const x0 = f.x(akter) - bredd / 2;
+      const h = Math.min(BAND_PX, f.h - y);
+      const delar: [number, number][] = x0 < 0 ? [[0, x0 + bredd], [f.w + x0, -x0]]
+        : x0 + bredd > f.w ? [[x0, f.w - x0], [0, x0 + bredd - f.w]] : [[x0, bredd]];
+      for (const [x, w] of delar) {
+        if (w > 0) g.append(svg("rect", { x: VANSTER_PX + x, y: this.huvud + y, width: w, height: h }, "skugga"));
+      }
+    }
+    return g;
+  }
+
+  /** Kontakternas namn ovanför strecken: de hållna vid sin bäring nu, hot först; ett namn som krockar med ett
+   *  tidigare står inte. */
+  private namnen(f: Fall): SVGElement {
+    const g = svg("g", {}, "namnrad");
+    const tagna: [number, number][] = [];
+    for (const c of sorteradeRader(f.vy).filter((c) => c.held)) {
+      const x = VANSTER_PX + f.x(f.baring(f.vy.now, c.bearing));
+      const b = c.designation.length * 7.4 / 2 + 3;
+      if (tagna.some(([a, z]) => x - b < z && x + b > a)) continue;
+      tagna.push([x - b, x + b]);
+      g.append(svg("text", { x, y: 8, "text-anchor": "middle" }, `s-${c.kind} etikett namn`, c.designation));
+    }
+    return g;
   }
 
   /** Våra egna ljud och girar i vänstermarginalen. */
@@ -173,9 +221,9 @@ export class Sonar implements Vy {
       if (y === null) continue;
       if (it._typ === "OwnTurn") {
         const pil = vinkel(it.course_to, it.course_from) > 0 ? "↻" : "↺";
-        ut.push(svg("text", { x: 15, y: HUVUD_PX + y, "text-anchor": "middle" }, "s-own_turn egen", pil));
+        ut.push(svg("text", { x: 15, y: this.huvud + y, "text-anchor": "middle" }, "s-own_turn egen", pil));
       } else {
-        ut.push(svg("text", { x: 5, y: HUVUD_PX + y, "text-anchor": "middle" }, "s-own_sound egen", [...it.symbol][0] ?? "!"));
+        ut.push(svg("text", { x: 5, y: this.huvud + y, "text-anchor": "middle" }, "s-own_sound egen", [...it.symbol][0] ?? "!"));
       }
     }
     return ut;
@@ -184,7 +232,7 @@ export class Sonar implements Vy {
   private etiketter(f: Fall, etiketter: Parameters<typeof placeraEtiketter>[0]): SVGElement {
     const g = svg("g", {}, "etiketter");
     for (const e of placeraEtiketter(etiketter, f.w, f.h)) {
-      g.append(svg("text", { x: VANSTER_PX + e.x, y: HUVUD_PX + e.y }, `${e.klass} etikett`, e.text));
+      g.append(svg("text", { x: VANSTER_PX + e.x, y: this.huvud + e.y }, `${e.klass} etikett`, e.text));
     }
     return g;
   }
@@ -232,5 +280,6 @@ export function sonarforklaring(): HTMLElement {
     if (i === S.forklaring_delning) f.append(el("span", "post styrka", "bredare spår = starkare ljud"), el("span", "brytning"));
     f.append(el("span", "post", el("b", `s-${stil}`, tecken), ` ${ord}`));
   });
+  f.append(el("span", "post", el("b", "skuggprov", "▒"), " döda sektorn akterut"));
   return f;
 }

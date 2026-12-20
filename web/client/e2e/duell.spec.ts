@@ -1,5 +1,5 @@
 // Två kaptener möts i övningsduellen genom den riktiga servern: rummet, koden, ordern på fjärrskrivaren, en order
-// med svar, ja på ett förslag, vyerna och loggboken som lager, en omladdad sida som tar tillbaka båten, och slutet
+// med svar, ja på ett förslag, vyerna och loggboken, en omladdad sida som tar tillbaka båten, och slutet
 // hos båda.
 import { expect, test, type Page } from "@playwright/test";
 
@@ -55,7 +55,8 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   // de mörka färgerna är standard: provet börjar i de ljusa
   await order(a, "färger ljusa");
   await expect(logg(a).locator(".rad.system").last()).toContainText("Färgerna: ljusa.");
-  // centralen först med Tab: mätarna, avläsningen och visarna, i båda färgerna; inga egna tangenter
+  // instrumenten först med Tab, förstorade till mätartavlan: mätarna, avläsningen och visarna, i båda färgerna; inga
+  // egna tangenter
   const rad = a.getByRole("textbox", { name: "Order" });
   await rad.press("Tab");
   await expect(a.locator(".central .i-gyro svg.urtavla .visare")).toBeVisible();
@@ -94,10 +95,10 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await expect(a.locator(".skalrad")).not.toHaveText(skala ?? "");
   await expect(rad).toHaveValue("");
   await expect(rad).toBeFocused();
-  // loggboken som lager över kortet: PageUp ned, Esc upp före vyn
-  await rad.press("PageUp");
+  // loggboken över kortet: logg öppnar den som en vy (kortet dolt under), Esc tillbaka till kortet
+  await order(a, "logg");
   await expect(a.locator(".logg.nere .loggbok-rubrik")).toContainText("LOGGBOKEN");
-  await expect(a.locator(".sjokort svg.kortet")).toBeVisible();
+  await expect(a.locator(".sjokort svg.kortet")).toBeHidden();
   await rad.press("Escape");
   await expect(a.locator(".logg.nere")).toHaveCount(0);
   await expect(a.locator(".sjokort svg.kortet")).toBeVisible();
@@ -146,8 +147,13 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await order(a, "färger ljusa");
   await expect.poll(papper).toBe(ljustPapper);
   await expect(rad).toBeFocused();
-  // utsikten: på 80 m ingen bild; ↑ är kaptenens hand på periskopet, en order utan rad i loggen, och besättningen svarar
+  // Tab efter ubåten: tillbaka till översikten (utsikten står inte i Tab-ordningen)
   await rad.press("Tab");
+  await expect(a.locator(".oversikt")).toBeVisible();
+  await expect(a.locator(".spel.forstorad")).toHaveCount(0);
+  // utsikten med sitt ord: på 80 m ingen bild; ↑ är kaptenens hand på periskopet, en order utan rad i loggen, och
+  // besättningen svarar
+  await order(a, "utsikt");
   await expect(a.locator(".ubat")).toHaveCount(0);
   await expect(a.locator(".utsikt .utsiktrubrik")).toContainText("PERISKOP");
   await expect(a.locator(".utsikt .meddelande")).toContainText("Inget periskopsvep än");
@@ -163,10 +169,10 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await order(a, "färger ljusa");
   await expect.poll(falt).toBe(ljustFalt);
   await expect(rad).toBeFocused();
-  // loggboken i utsikten och i båda färgerna: telegrammen ensamma med ordern som remsa, logg för allt, Esc upp
+  // loggboken från utsikten och i båda färgerna: telegrammen ensamma med ordern som remsa, logg för allt, Esc tillbaka
   for (const f of ["mörka", "ljusa"]) {
     await order(a, `färger ${f}`);
-    await rad.press("PageUp");
+    await order(a, "logg");
     await expect(a.locator(".logg.nere .loggbok-rubrik")).toContainText("telegram: bara remsor");
     await order(a, "telegram");
     await expect(a.locator(".logg.nere .loggbok-rubrik")).toContainText("bara telegram (1)");
@@ -181,11 +187,12 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await rad.press("Tab");
   await expect(a.locator(".oversikt")).toBeVisible();
   await expect(a.locator(".utsikt")).toHaveCount(0);
-  // och på översikten, i en logg som är längre än lagret: PageUp ned och en sida bakåt, PageDown framåt till
-  // slutet och sedan förbi det upp
+  // och på översikten, i en logg som är längre än rutan: logg öppnar, PageUp en sida bakåt, PageDown framåt till
+  // slutet och förbi det utan att stänga; Esc tillbaka
   for (let i = 0; i < 25; i++) await order(a, "tal viktigt");
-  await rad.press("PageUp");
+  await order(a, "logg");
   await expect(a.locator(".spel.loggbok-nere")).toHaveCount(1);
+  await expect(a.locator(".oversikt")).toBeHidden();
   const remsa = a.locator(".logg.nere .remsa");
   const top = () => remsa.evaluate((e) => e.scrollTop);
   await expect.poll(() => remsa.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeGreaterThan(100);
@@ -194,18 +201,18 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await expect.poll(top).toBeLessThan(slutet - 50);
   await rad.press("PageDown");
   await expect.poll(top).toBeGreaterThanOrEqual(slutet - 2);
-  await expect(a.locator(".spel.loggbok-nere")).toHaveCount(1);
   await rad.press("PageDown");
+  await expect(a.locator(".spel.loggbok-nere")).toHaveCount(1);
+  await rad.press("Escape");
   await expect(a.locator(".spel.loggbok-nere")).toHaveCount(0);
-  // översiktens lager ligger kvar under en vy (ui/logdrawer.py): nere igen när kaptenen kommer tillbaka
-  await rad.press("PageUp");
+  await expect(a.locator(".oversikt")).toBeVisible();
+  // boken står inte i Tab-ordningen: Tab stänger den och förstorar instrumenten, Esc tillbaka till översikten
+  await order(a, "logg");
   await rad.press("Tab");
   await expect(a.locator(".spel.loggbok-nere")).toHaveCount(0);
+  await expect(a.locator(".central .i-gyro svg.urtavla")).toBeVisible();
   await rad.press("Escape");
   await expect(a.locator(".oversikt")).toBeVisible();
-  await expect(a.locator(".spel.loggbok-nere")).toHaveCount(1);
-  await rad.press("Escape");
-  await expect(a.locator(".spel.loggbok-nere")).toHaveCount(0);
 
   // klientens egna ord går aldrig till servern; den första ordern stänger fjärrskrivaren
   await expect(b.locator(".fjarrskrivare")).toBeVisible();

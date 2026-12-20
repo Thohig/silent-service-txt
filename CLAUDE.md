@@ -218,7 +218,7 @@ Systemen i detalj (läs filen för det system du ändrar, och uppdatera den där
 - `docs/system/besattning.md`: Skadekontrollen (läckor, avdelningar, länspumpar, reparation, belastning), Radion och telegrammen, Rapporten till staben, Huvudstaben,
   Slutrapportens samband, Radiospaning, Kärnvapenrådet, Starpom, Mässen och kortspelet, Hytten som utloggning och vilan, Trim och flytkraft, Lutningen (stampvinkeln), Back i maskin,
   Trimmaren, Besättningen under jakt, Fråga en gång
-- `docs/system/vyer.md`: Huvudskärmen, Loggboken som lager, Loggen, Översikten, Sjökortet, Sonarvyn, Huvudraden och sjögången, Ubåten, Djupprofilen, Centralen, Hytten i webbklienten, Systemtavlan
+- `docs/system/vyer.md`: Huvudskärmen, Loggboken, Loggen, Översikten, Sjökortet, Sonarvyn, Huvudraden och sjögången, Ubåten, Djupprofilen, Centralen, Hytten i webbklienten, Systemtavlan
 - `docs/system/granssnitt.md`: Huvudmenyn, Ljud
 
 Avslagna förslag (föreslå inte igen): tal på Linux (piper/espeak-ng), animering på sjökortet, bilder i

@@ -132,3 +132,96 @@ describe("översikten som den gamla", () => {
     expect(r.at(-1)!.klass).toBe("p-bottom");
   });
 });
+
+describe("högre upplösning och det stora rutnätet (Ö1)", () => {
+  it("stort rutnät från STOR_PX, annars spalterna som förut", async () => {
+    const { STOR_PX } = await import("../src/vyer/oversikt");
+    const o = new Oversikt();
+    expect(o.storlek(STOR_PX)).toBe(true);
+    expect(o.el.classList.contains("stor")).toBe(true);
+    expect(o.storlek(STOR_PX - 1)).toBe(false);
+    expect(o.stor).toBe(false);
+  });
+
+  it("vattenfallets canvas ritas i skärmens upplösning", () => {
+    const forut = globalThis.devicePixelRatio;
+    Object.defineProperty(globalThis, "devicePixelRatio", { value: 2, configurable: true });
+    try {
+      const { skarm } = duell();
+      const s = skarm.oversikt.sonar;
+      const f = s.fall()!;
+      expect(s.canvas.width).toBe(Math.round(f.w * 2));
+      expect(s.canvas.style.width).toBe(`${f.w}px`);
+    } finally {
+      Object.defineProperty(globalThis, "devicePixelRatio", { value: forut, configurable: true });
+    }
+  });
+});
+
+describe("sonar i översikten (Ö3)", () => {
+  it("klassningen bortom första ledet och hur säker den är, i det stora rutnätet", async () => {
+    const { klassning } = await import("../src/vyer/oversikt");
+    expect(klassning(k({ classification: "ytfartyg, tvåskruv, trolig jagare", class_quality: 2 }))).toBe("tvåskruv, trolig jagare · god");
+    expect(klassning(k({ classification: "okänd", class_quality: 0 }))).toBe("dålig");
+    const r = kontaktRad(k({}));
+    expect(r.querySelector("td.namn .klassrad")!.textContent).toBe("snabb · god");
+  });
+
+  it("stort: vattenfallet har namnraden; litet: inte", () => {
+    const { skarm, spel } = duell();
+    const o = skarm.oversikt;
+    o.storlek(1600);
+    o.visa(spel);
+    o.sonar.rita();
+    expect(o.sonar.namnrad).toBe(true);
+    expect(o.sonar.bild.querySelector(".namnrad")).not.toBeNull();
+    expect(o.sonar.bild.querySelector(".doda-sektorn")).not.toBeNull();
+    o.storlek(1200);
+    o.sonar.rita();
+    expect(o.sonar.bild.querySelector(".namnrad")).toBeNull();
+  });
+});
+
+describe("ubåten i översikten (Ö4)", () => {
+  const g = (panel: string, label: string, state: string) => ({ _typ: "Gauge", panel, label, text: `${label} text`, state, level: null });
+  const sv = (...items: unknown[]) => ({ _typ: "SystemsView", clock: "", items }) as never;
+
+  it("systemkolumnen: bara varning och fara, det värsta först, och sambandet alltid", async () => {
+    const { avvikelser, NORMALA } = await import("../src/vyer/systemtavla");
+    const lugn = avvikelser(sv(g("MASKIN", "Reaktor", "ok"), g("SAMBAND", "Nästa", "info")));
+    expect(lugn.map((e) => e.textContent)).toEqual([`· ${NORMALA}`, expect.stringContaining("SAMBAND")]);
+    const orolig = avvikelser(sv(g("MASKIN", "Reaktor", "ok"), g("MASKIN", "Lager", "varning"), g("TRIM", "Trim", "fara"),
+      g("SONAR", "Kontakter", "info"), { _typ: "Compartment", no: 3, name: "centralen", state: "fara", note: "vatten 4 t", water: 4 }));
+    expect(orolig.map((e) => e.dataset["panel"] ?? e.className)).toEqual(["TRIM", "MASKIN", "panel avdelningar"]);
+    expect(orolig[1]!.textContent).toContain("Lager");
+    expect(orolig[1]!.textContent).not.toContain("Reaktor");
+    expect(orolig[2]!.textContent).toContain("3 centralen");
+    expect(orolig.some((e) => e.textContent?.includes(NORMALA))).toBe(false);
+  });
+
+  it("stort: tavlan som smal kolumn och djupet till krossdjupet; litet: som förut", () => {
+    const { skarm, spel } = duell();
+    const o = skarm.oversikt;
+    o.storlek(1600);
+    o.visa(spel);
+    expect(o.tavla.el.classList.contains("smal")).toBe(true);
+    expect(o.djup.helt).toBe(true);
+    const tal = [...o.djup.bild.querySelectorAll("text")].map((t) => t.textContent ?? "");
+    o.storlek(1000);
+    expect(o.tavla.el.classList.contains("smal")).toBe(false);
+    expect(o.djup.helt).toBe(false);
+    expect(tal.length).toBeGreaterThan(0);
+  });
+
+  it("djupskalan i det stora rutnätet når krossdjupet utom över en grundare känd botten", async () => {
+    const { heltDjup } = await import("../src/vyer/oversikt");
+    const { DJUPSKALOR } = await import("../src/vyer/profilritning");
+    const p = (botten: number | null) => ({ _typ: "ProfileView", clock: "", now: 100, start_clock: 0, depth: 20, ordered_depth: 20,
+      speed: 5, course: 0, astern: false, items: [
+        { _typ: "Level", depth: 300, label: "provdjup", style: "test", char: "╌" },
+        { _typ: "Level", depth: 450, label: "krossdjup", style: "crush", char: "━" },
+        ...(botten ? [{ _typ: "BottomSounding", t: 90, depth: botten, x: null, y: null }] : [])] }) as unknown as ProfileView;
+    expect(DJUPSKALOR[heltDjup(p(null), 0)]).toBeGreaterThanOrEqual(450 * 1.05);
+    expect(DJUPSKALOR[heltDjup(p(60), 0)]).toBeLessThan(450);
+  });
+});

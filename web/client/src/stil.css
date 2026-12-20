@@ -317,7 +317,7 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .oversikt .djupremsa { border-radius: var(--radie); }
 .oversikt .djupremsa svg.profil { height: 100%; }
 .oversikt .hoger > [data-panel=KONTAKTER] { flex: none; max-height: 34%; }
-.kontaktruta { overflow-y: auto; }
+.kontaktruta { overflow: auto; }
 .oversikt .mittrad { flex: none; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: start; }
 .repeater { display: flex; flex-direction: column; align-items: center; }
 .repeater svg.urtavla { width: 140px; height: 140px; display: block; font: 700 15px var(--mono); }
@@ -329,6 +329,72 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .oversikt .hoger > [data-panel=SYSTEM] { flex: 1; }
 .oversikt .tavla { overflow: hidden; min-height: 0; font-size: var(--text-liten); line-height: var(--rad); background: var(--r-papper);
   color: var(--r-text); border-radius: var(--radie); padding: 2px 8px; }
+/* högre upplösning (Ö1): tunna linjer i kortet och profilen, kanterna utan utjämningens suddighet där det går */
+.oversikt svg { shape-rendering: geometricPrecision; text-rendering: geometricPrecision; }
+.oversikt .kortet .linje, .oversikt .profil .linje { stroke-width: 1; }
+.oversikt .kortet .k-ram { stroke-width: 1; }
+.oversikt .profil .p-trace { stroke-width: 1.5; }
+.oversikt .sjokort .s-coast { stroke-width: 1.2; }
+.oversikt .sjokort .s-contour { stroke-width: .7; }
+/* stort fönster (Ö1, STOR_PX): spalterna löses upp och panelerna står i ett rutnät, vattenfallet över hela bredden,
+   sjökortet, kontakterna, djupprofilen och systemen bredvid varandra under det */
+.oversikt.stor { grid-template-columns: minmax(0, 33fr) minmax(0, 40fr) minmax(0, 24fr) minmax(210px, 15fr);
+  grid-template-rows: auto minmax(150px, 24fr) minmax(0, 76fr) auto;
+  grid-template-areas: "band band band band" "fall fall fall fall" "kort kont djup sys" "kort mitt djup sys"; }
+.oversikt.stor .spalt { display: contents; }
+.oversikt.stor [data-panel=SJÖKORT] { grid-area: kort; }
+.oversikt.stor [data-panel=VATTENFALL] { grid-area: fall; }
+.oversikt.stor [data-panel=DJUP] { grid-area: djup; }
+.oversikt.stor [data-panel=KONTAKTER] { grid-area: kont; max-height: none; }
+.oversikt.stor .mittrad { grid-area: mitt; }
+.oversikt.stor [data-panel=SYSTEM] { grid-area: sys; }
+.oversikt.stor .sonar .sonarrader { display: none; }      /* kontakttabellen bär klassningen */
+/* sonar i översikten (Ö3): klassningen i kontakttabellen bara i det stora rutnätet */
+.kontakter .klassrad { display: none; font-weight: 400; color: var(--blek); white-space: normal; max-width: 24ch; }
+.oversikt.stor .kontakter .klassrad { display: block; }
+/* förstoringen (Ö5): ett klick på en panel förstorar den; den förstorade fyller översiktens yta under sin rubrik */
+.oversikt .ovpanel:is([data-panel=INSTRUMENTEN], [data-panel=SJÖKORT], [data-panel=VATTENFALL], [data-panel=DJUP], [data-panel=SYSTEM]) { cursor: zoom-in; }
+.forstoring { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.forstoring > :not(h3) { flex: 1; min-height: 0; }
+.forstoringsrubrik .ru { color: var(--dim); font-weight: 400; }
+/* ubåten i översikten (Ö4): systemtavlan som en smal kolumn med bara det som avviker, sambandet alltid */
+.oversikt .ovtavla.smal { overflow-y: auto; }
+.ovtavla .normala { margin: 2px 0 var(--mellan); }
+/* instrumenten i översikten (Ö2): bandet överst; mätarna i stort fönster, siffrorna i ett mindre */
+.oversikt { grid-template-rows: auto minmax(0, 1fr); }
+.oversikt > .bandpanel { grid-column: 1 / -1; }
+.oversikt.stor > .bandpanel { grid-area: band; }
+.instrumentband { background: var(--c-vagg); color: var(--c-text); border-radius: var(--radie); padding: 3px var(--luft);
+  font-size: var(--text-liten); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bandmatare { display: none; }
+.instrumentband.stor .bandmatare { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 2px var(--mellan); }
+.instrumentband.stor .bandsiffror { display: none; }
+.bandmatare .instrument { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.bandmatare svg.urtavla { height: 72px; width: 100%; display: block; }
+.bandmatare .urtavla .tal { display: none; }   /* i den lilla skalan blev talen mindre än texten: avläsningen är exakt */
+.bandmatare .urtavla .marke { font-size: 24px; }
+.instrumentband .avlasning { white-space: nowrap; font-weight: 700; font-size: var(--text); overflow: hidden; max-width: 100%; }
+.instrumentband .avlasning .namn { color: var(--c-namn); font-weight: 400; font-size: var(--text-liten); letter-spacing: .04em; }
+.bandsiffror { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.instrumentband .a-order { color: var(--c-order); }
+.instrumentband .a-hot { color: var(--c-hot); }
+.instrumentband .a-back { color: var(--c-back); }
+.instrumentband .a-varn { color: var(--c-varn); }
+.instrumentband .a-vatten { color: var(--c-vatten); }
+.bandrad { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; }
+.bandjulgran, .bandlampor { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; }
+.instrumentband .panelnamn { color: var(--c-namn); letter-spacing: .04em; }
+.instrumentband .lampa { color: var(--c-namn); white-space: nowrap; }
+.instrumentband .lampa b { color: var(--c-lampa-av); }
+.instrumentband .lampord { display: none; }
+.instrumentband .l-oppen { color: var(--c-text); }
+.instrumentband .l-oppen b, .instrumentband .l-oppen .lampord { color: var(--c-lampa-oppen); }
+.instrumentband .l-stangd b { color: var(--c-lampa-stangd); }
+.instrumentband .l-blaser b, .instrumentband .l-blaser .lampord { color: var(--c-lampa-blaser); }
+.instrumentband .l-oppen .lampord, .instrumentband .l-blaser .lampord, .instrumentband .lampord.synlig { display: inline; }
+.instrumentband .telefonlampa.tand { color: var(--c-text); }
+.instrumentband .telefonlampa.tand b, .instrumentband .telefonlampa .talar { color: var(--c-order); }
+.instrumentband .telefonlampa:not(.tand) .talar { color: var(--c-namn); }
 
 /* kontakterna: en tabell, en rad per kontakt; slaget som en rand i första cellen */
 table.kontakter { width: 100%; border-collapse: collapse; background: var(--papper); color: var(--blyerts); }
@@ -423,7 +489,8 @@ input.order { flex: 1; background: var(--inmatning); color: var(--ljus); border:
 input.order:focus { border-color: var(--order); }
 .hjalp { font: var(--text-liten) var(--sans); color: var(--dim); white-space: nowrap; }
 
-/* ---- loggboken som lager (ui/logdrawer.py): samma logg över vyns nedre del, ovanför orderraden ---- */
+/* ---- loggboken (Ö6): kaptenens bok som en egen vy över mittfältet, samma logg som remsan; huvudraden och orderraden
+   står kvar, vyn under är dold och kommer tillbaka med Esc ---- */
 .spel { grid-template-columns: minmax(0, 1fr) 220px; position: relative; }
 .spel > * { grid-column: 1 / -1; }
 .spel > .logg { grid-column: 1; }
@@ -436,10 +503,15 @@ input.order:focus { border-color: var(--order); }
 .spel > .platser { grid-row: 4; }
 .spel > .orderrad { grid-row: 5; }
 .logg { flex-direction: column; }
-/* nere: utanför flödet (lagret ändrar inte radernas storlek), över raderna ovanför orderraden */
-.spel.loggbok-nere > .logg { position: absolute; grid-row: 1 / 5; grid-column: 1 / -1; left: 0; right: 0; bottom: 0;
-  height: calc(var(--loggbok-andel) * 100%); z-index: 3; box-shadow: 0 -6px 24px var(--skugga); }
-.spel.loggbok-nere.loggbok-full > .logg { height: 100%; }
+.spel.loggbok-nere > .mitt, .spel.loggbok-nere > .djup { display: none; }
+/* remsan under översikten och vyerna: den översta raden som bara syns till hälften bleknar bort, så att den inte ser ut
+   att ligga under panelerna ovanför (masken läser bara täckningen, inte färgen) */
+.spel:not(.loggbok-nere) > .logg .remsa { -webkit-mask-image: linear-gradient(to bottom, transparent, var(--falt) 18px);
+  mask-image: linear-gradient(to bottom, transparent, var(--falt) 18px); }
+/* en tydlig kant mellan panelerna och remsan: panelerna slutar ovanför den */
+.spel:not(.loggbok-nere) > .logg { border-top: 2px solid var(--inmatning-kant); }
+.oversikt .minikort, .oversikt .djupremsa { box-shadow: inset 0 0 0 1px var(--inmatning-kant); }
+.spel.loggbok-nere > .logg { grid-row: 2 / 4; grid-column: 1 / -1; }
 .loggbok-rubrik, .logg .tomt { display: none; }
 .logg.nere .loggbok-rubrik { display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 3px 10px; background: var(--falt);
   color: var(--ljus); font-size: var(--text-liten); border-radius: var(--radie) var(--radie) 0 0; }
@@ -631,6 +703,8 @@ svg.sonartext { position: absolute; inset: 0; width: 100%; height: 100%; font: v
 .sonartext .linjal { stroke: currentColor; stroke-width: 1; }
 .sonartext .fora { font-weight: 700; }
 .sonartext .egen { font-size: 13px; font-weight: 700; }
+.doda-sektorn .skugga { fill: var(--s-linjal); opacity: .35; }
+.sonartext .namnrad .namn { font-weight: 700; }
 .sonartext .etikett { paint-order: stroke; stroke: var(--s-skarm); stroke-width: 3px; stroke-linejoin: round; }
 .sonar .dampad { opacity: .55; }
 .sonar .s-threat { color: var(--s-hot); }

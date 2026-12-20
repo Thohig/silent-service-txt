@@ -3,6 +3,81 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Ö rättat: djuprodren i instrumenten, kanten mot loggremsan
+
+- **I spel:** djuprodrens mätare i instrumentbandet är mätartavlans högra halvcirkel vriden till en övre (upp till
+  vänster, ned till höger), så att den är lika stor som de andra halva mätarna i stället för en smal båge; libellen står
+  inte i bandets avläsning (lutningen har sin egen). Loggremsan under översikten och vyerna har en kant överst och dess
+  översta, halvt synliga rad bleknar bort, så att panelerna tydligt slutar ovanför den; sjökortet och djupprofilen i
+  översikten har en tunn ram.
+- **Var:** `web/client/src/vyer/instrumentband.ts` (`liggande`), `stil.css`. Prov i `test/instrumentband.test.ts`.
+
+## 2026-12-20 – Ö6: loggboken är en egen vy
+
+- **I spel:** loggboken är kaptenens bok, en egen vy över hela mittfältet i stället för ett lager över den öppna vyn:
+  samma rapporter, telegram, systemrader och tabeller som förut, med huvudraden och orderraden kvar. `logg` öppnar och
+  stänger den från vilken vy som helst, `telegram` visar bara remsorna, och Esc går tillbaka till den vy kaptenen kom
+  från. Den står inte i Tab-ordningen (Tab stänger den och förstorar nästa panel). PageUp och PageDown bläddrar i den,
+  och i loggremsan när den är stängd; de öppnar inget lager längre. Loggremsan under översikten står kvar, och
+  slutrapporten öppnar boken som förut. Hjälpen, handboken och orderradens rad säger det.
+- **Var:** `web/client/src/vyer/loggbok.ts`, `skarm.ts` (inget lager per skärm längre; vyns tangenter vilar medan boken
+  står), `vyord.ts` (`LOGGRAD`, handbokens rader), `orderrad.ts`, `stil.css`. Prov i `test/loggbok.test.ts`,
+  `e2e/duell.spec.ts`, `e2e/start.spec.ts`. `docs/system/vyer.md` (Loggboken).
+
+## 2026-12-20 – Ö5: översikten är centralen, panelerna förstoras
+
+- **I spel:** Tab förstorar översiktens paneler i tur och ordning – instrumenten (mätartavlan), sjökortet, sonar och
+  ubåten – och går tillbaka till översikten efter den sista; den förstorade fyller översiktens yta med allt som vyn
+  visade förut, med sina tangenter. Esc tillbaka, ett klick på en panel förstorar den, och orden `instrument`,
+  `sjökort`, `sonar` och `ubåt` växlar sin panel. `central` är översikten. Utsikten och hytten har ingen plats i
+  Tab-ordningen längre: de nås med sina ord. Loggens rad om vyerna, handboken och orderradens hjälp säger det nya.
+- **Var:** `web/client/src/vyer/vy.ts` (`PANELVYER`, `tabOrdning`), `vyord.ts` (orden, rubrikerna, texterna),
+  `skarm.ts` (`oppna` med rubriken `forstoring`, `nasta`, orden), `oversikt.ts` (klicket), `central.ts` (namnet
+  `instrument`), `orderrad.ts`, `sidor.ts`, `stil.css`, och en dold plats för båtremsan (R1) överst. Prov i
+  `test/vyer.test.ts`, `test/hytt.test.ts`, `test/loggbok.test.ts`. `docs/system/vyer.md` (Översikten).
+
+## 2026-12-20 – Ö4: ubåten i översikten
+
+- **I spel:** i det stora rutnätet går djupprofilen ned till krossdjupet (provdjupet och krossdjupet syns med skiktet,
+  botten, isen, spåret och det beordrade djupet), utom över en känd botten som är grundare. Systemtavlan är en smal
+  kolumn bredvid som bara visar det som inte är normalt, panel för panel i gult och rött med det värsta först och de
+  avdelningar som larmar, annars "alla system normala"; radions samband (SAMBAND) står alltid där. Ett mindre
+  fönster har tavlan som förut.
+- **Var:** `web/client/src/vyer/systemtavla.ts` (`avvikelser`, `NORMALA`, `ALLTID`), `oversikt.ts` (`Tavla.smal`,
+  `Djupremsa.helt`, `heltDjup`), `stil.css`. Prov i `test/oversikt.test.ts`.
+
+## 2026-12-20 – Ö3: sonar i översikten
+
+- **I spel:** i det stora rutnätet går vattenfallet över hela bredden (000–360) under instrumenten, ungefär en
+  femtedel av höjden, med de hållna kontakternas namn i en rad ovanför strecken (hot först; ett namn som krockar står
+  inte), döda sektorn akterut skuggad efter vår kurs över tiden och sonars ljud markerade som i sonarvyn.
+  Kontakttabellen har sonars klassning bortom första ledet och hur säker den är på en rad under namnet
+  ("tvåskruv, trolig jagare · god"). Sonarvyn skuggar också döda sektorn, med en post i teckenförklaringen.
+- **Var:** `web/client/src/vyer/sonar.ts` (`namnrad`, `dodaSektorn`, `huvud`, `DODA_SEKTORN_GRADER`),
+  `oversikt.ts` (`klassning`, raden `klassrad`), `stil.css`. Döda sektorns bredd (±30°, `OwnShip.baffle_deg`) står
+  inte i kontraktet än och är en konstant i klienten. Prov i `test/sonar.test.ts` och `test/oversikt.test.ts`.
+
+## 2026-12-20 – Ö2: instrumenten i översikten
+
+- **I spel:** översikten har centralens instrument överst (panelen INSTRUMENTEN): gyrot, djupet, farten, telegrafen,
+  sidrodret, djuprodren, lutningen, trimmen, batteriet, länsen och klockan i liten skala med samma ritning och samma
+  visare med tröghet som mätartavlan, det beordrade som gul markering; julgranen som en remsa under, och periskopet,
+  tornluckan och snabbtelefonen som lampor med den station som talar ("talar: sonar"). Skalornas tal ritas inte i den
+  lilla skalan (de hade blivit mindre än texten): avläsningen under varje mätare är exakt. Ett fönster smalare än
+  1400 bildpunkter får instrumenten som en rad siffror.
+- **Var:** `web/client/src/vyer/instrumentband.ts` (`Instrumentband`, `BANDET`, `talar`), `central.ts` (`Instrument`
+  och lamporna exporterade), `oversikt.ts` (`band`, `rapport`), `skarm.ts` (rapporterna till översikten), `stil.css`.
+  Prov i `web/client/test/instrumentband.test.ts`.
+
+## 2026-12-20 – Ö1: översikten i högre upplösning och ett stort rutnät
+
+- **I spel:** i ett stort fönster (från 1400 bildpunkter i bredd, `STOR_PX`) står vattenfallet över hela bredden och
+  sjökortet, kontakterna, djupprofilen och systemtavlan bredvid varandra under det; ett mindre fönster har spalterna
+  som förut. Kortets och profilens linjer är tunnare, och vattenfallets canvas ritas om när upplösningen byts
+  (fönstret flyttas till en annan skärm).
+- **Var:** `web/client/src/vyer/oversikt.ts` (`Oversikt.storlek`, klassen `stor`; spalterna blir `display: contents`
+  och panelerna får rutnätets ytor i `stil.css`), `dom.ts` (`dpr`, `vidUpplosning`), `vyer/sonar.ts`. Prov i
+  `web/client/test/oversikt.test.ts`.
 ## 2026-12-20 – V4 rättat: bildjämförelsen följer spelet, kuba-kort i rött ljus, stegningen köas
 
 - **`tests/valj.py`** kör bildjämförelsen också när `sim/` (med nätet), `web/sim_paket.py` eller det klientens bygge

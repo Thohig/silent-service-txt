@@ -32,8 +32,8 @@ const RAM: Record<Matare["form"], string> = { full: "-100 -100 200 200", top: "-
 const YTA: Record<"top" | "right", string> = { top: `M${-R} 0A${R} ${R} 0 0 1 ${R} 0Z`, right: `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}Z` };
 /** Talens storlek i mätarens viewBox (stil.css .urtavla .tal), för krockarna. */
 const TAL_PX = 15, TAL_ORD_PX = 12;
-const LAMPTECKEN: Record<Lampa, string> = { oppen: "●", stangd: "○", blaser: "◐" };
-const LAMPORD: Record<Lampa, string> = { oppen: "öppen", stangd: "stängd", blaser: "blåser" };
+export const LAMPTECKEN: Record<Lampa, string> = { oppen: "●", stangd: "○", blaser: "◐" };
+export const LAMPORD: Record<Lampa, string> = { oppen: "öppen", stangd: "stängd", blaser: "blåser" };
 
 const punkt = (r: number, a: number): [number, number] => {
   const v = (a * Math.PI) / 180;
@@ -81,9 +81,11 @@ export function ritaMatare(m: Matare): { bild: SVGSVGElement; visare: SVGGElemen
   return { bild, visare };
 }
 
-const avlasning = (m: Matare): HTMLElement[] => m.avlasning.map(([t, k]) => el("span", `a-${k || "standard"}`, t));
+export const avlasning = (m: Matare): HTMLElement[] => m.avlasning.map(([t, k]) => el("span", `a-${k || "standard"}`, t));
 
-class Instrument {
+/** En mätare med sin avläsning: ritas om när skalan ändras, visarna vrids varje bildruta (också i översiktens
+ *  instrumentband). */
+export class Instrument {
   readonly el: HTMLElement;
   private nyckel = "";
   private visare: SVGGElement[] = [];
@@ -111,7 +113,8 @@ class Instrument {
 }
 
 export class Central implements Vy {
-  readonly namn = "central";
+  /** Den förstorade panelen INSTRUMENTEN i översikten (Ö5): mätartavlan. */
+  readonly namn = "instrument";
   readonly el = el("section", "central");
   readonly instrument = new Map<MatarNamn, Instrument>();
   readonly visare = new Visare();

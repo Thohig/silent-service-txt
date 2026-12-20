@@ -3,18 +3,20 @@
 // egna ritare i mindre storlek. Höger spalt: kontakttabellen (plottets lösningar med kvaliteten i ord, aldrig bara i
 // färg: beslut 9, regel 2), gyrot med bäringsrepeatern bredvid lägesraderna (UPPDRAG, PERISKOP) och systemtavlans
 // paneler, oroliga först. Panelerna följer fönstret (ResizeObserver); allt är kunskap ur GameView, inget räknas här.
-import type { ChartView, ContactRow, Line, OverviewView, ProfileView, SystemsView } from "../kontrakt";
+import type { ChartView, ContactRow, Line, OverviewView, ProfileView, Report, SystemsView } from "../kontrakt";
 import { el, svg } from "../dom";
 import { kn, kurs, kvalitet, nm } from "../format";
 import ORD from "../ord.json";
 import type { Spel } from "../spel";
 import { ritaMatare } from "./central";
 import { type Klass, repeater } from "./instrument";
-import { autoDjup, autoTid, DJUPSKALOR, HOGER_PX, KOLUMN_PX, LJUD_PX, ProfilRam, ritaProfil, TID_PX, TIDSSKALOR,
+import { autoDjup, autoTid, DJUPSKALOR, kandBotten, nivaer, HOGER_PX, KOLUMN_PX, LJUD_PX, ProfilRam, ritaProfil, TID_PX, TIDSSKALOR,
   VANSTER_PX } from "./profilritning";
 import { Ram, ritaHela, SKALOR } from "./sjokort";
 import { FONSTER_S, Sonar } from "./sonar";
-import { falla, rorRaderFor, ritaTavla } from "./systemtavla";
+import { Instrumentband } from "./instrumentband";
+import { KLICKPANEL } from "./vyord";
+import { avvikelser, falla, rorRaderFor, ritaTavla } from "./systemtavla";
 
 const SLAG = ["threat", "contact", "civil", "benign", "friendly"];
 const DRIFT_STILLA = 0.3;
@@ -35,6 +37,13 @@ export function lagesrader(ov: OverviewView): Line[] {
 
 export const KOLUMNER = ["Kontakt", "Bäring", "Drift", "Avstånd", "Kurs · fart", "Lösning"];
 
+/** Sonars klassning bortom första ledet och hur säker den är: "tvåskruv, trolig jagare · god" (Ö3). */
+export function klassning(r: ContactRow): string {
+  const resten = r.classification.split(",").slice(1).map((d) => d.trim()).filter(Boolean).join(", ");
+  const q = kvalitet(r.class_quality);
+  return [resten, q].filter(Boolean).join(" · ");
+}
+
 /** Tabellens celler för en kontakt, i KOLUMNER:s ordning. */
 export function kontaktCeller(r: ContactRow): string[] {
   const klass = r.classification.split(",")[0]!.trim();
@@ -52,7 +61,9 @@ export function kontaktRad(r: ContactRow): HTMLElement {
   const c = kontaktCeller(r);
   const sista = c.length - 1;
   return el("tr", `slag-${r.kind}${r.held ? "" : " tappad"}`,
-    ...c.map((t, i) => el("td", i === 0 ? "namn" : i === sista ? `kvalitet q${r.quality ?? "x"}` : "", t)));
+    ...c.map((t, i) => el("td", i === 0 ? "namn" : i === sista ? `kvalitet q${r.quality ?? "x"}` : "", t,
+      // sonars klassning på en rad under namnet, i det stora rutnätet (Ö3)
+      i === 0 ? el("div", "klassrad", klassning(r)) : null)));
 }
 
 const T = ORD.tillstand;
@@ -60,7 +71,8 @@ const T = ORD.tillstand;
 const MARKE: Record<string, string> = { [T.ok]: "·", [T.info]: " ", [T.av]: "○", [T.varning]: "▲", [T.fara]: "■" };
 
 const O = ORD.oversikt;
-const PANEL_RU = O.paneler_ru as Record<string, string>;
+/** Rubrikernas ryska; INSTRUMENTEN (Ö2) finns bara i klienten. */
+const PANEL_RU: Record<string, string> = { INSTRUMENTEN: "ПРИБОРЫ", ...(O.paneler_ru as Record<string, string>) };
 /** Kortet visar minst så här långt åt varje håll (CHART_MIN_NM), och plottets lösningar med 15 % marginal. */
 export const KORT_MIN_NM: number = O.kort_min_nm;
 /** Vattenfallets fönster: tio minuter (SONAR_WINDOW_S). */
@@ -70,6 +82,9 @@ export const SONAR_RADER_ANDEL = 2;
 /** Panelerna i den ordning de står, vänster spalt först. */
 export const PANELER = ["SJÖKORT", "VATTENFALL", "DJUP", "KONTAKTER", "SYSTEM"] as const;
 const RESERV = { w: 600, h: 300 };               // när sidan inte har mätt ytan (testerna)
+/** Så brett (bildpunkter) får översikten sitt stora rutnät: vattenfallet över hela bredden och panelerna i fyra
+ *  spalter (Ö1). Smalare: spalterna som förut, och ett litet fönster får rader, aldrig mindre text. */
+export const STOR_PX = 1400;
 const RESERV_RAD_PX = 16;
 
 /** Panelens rubrik: "─ KONTAKTER ЦЕЛИ ─────" (heading). */
@@ -135,6 +150,9 @@ export class Djupremsa {
   readonly el = el("div", "ubat djupremsa");
   readonly bild = svg("svg", { role: "img", "aria-label": "Djupprofilen" }, "profil");
   private p: ProfileView | null = null;
+  /** Stort rutnät (Ö4): djupet ned till krossdjupet, så att provdjupet och krossdjupet syns, utom när en känd botten
+   *  är grundare (då räcker skalan till den). */
+  helt = false;
 
   constructor() {
     this.el.append(this.bild);
@@ -155,10 +173,20 @@ export class Djupremsa {
     const w = Math.max(10 * KOLUMN_PX, pw - VANSTER_PX - HOGER_PX), h = Math.max(30, ph - TID_PX - LJUD_PX);
     const kolumner = Math.max(10, Math.floor(w / KOLUMN_PX));
     const spc = TIDSSKALOR[autoTid(p, kolumner)]!;
-    const ram = new ProfilRam(p, w, h, spc, DJUPSKALOR[autoDjup(p, p.now - (kolumner - 1) * spc)]!);
+    const t0 = p.now - (kolumner - 1) * spc;
+    const ram = new ProfilRam(p, w, h, spc, DJUPSKALOR[this.helt ? heltDjup(p, t0) : autoDjup(p, t0)]!);
     this.bild.setAttribute("viewBox", `0 0 ${pw} ${ph}`);
     this.bild.replaceChildren(...ritaProfil(ram));
   }
+}
+
+/** Djupskalan i det stora rutnätet: minst till krossdjupet (+5 %), om ingen känd botten är grundare än det. */
+export function heltDjup(p: ProfileView, t0: number): number {
+  const auto = autoDjup(p, t0);
+  const kross = nivaer(p).find((l) => l.style === "crush")?.depth;
+  if (kross === undefined || kandBotten(p, t0).some((d) => d < kross)) return auto;
+  const i = DJUPSKALOR.findIndex((z) => z >= kross * 1.05);
+  return Math.max(auto, i < 0 ? DJUPSKALOR.length - 1 : i);
 }
 
 /** Kontaktens slag som klass på repeatern: hot rött, okänd kontakt gult, det civila och vänliga som skalans tal. */
@@ -174,6 +202,8 @@ export function repeaterKontakter(ov: OverviewView): [number, string, Klass][] {
 export class Tavla {
   readonly el = el("div", "tavla ovtavla");
   private sv: SystemsView | null = null;
+  /** Stort rutnät: en smal kolumn med bara det som avviker (Ö4). */
+  smal = false;
 
   constructor() {
     iakttaStorlek(this.el, () => this.rita());
@@ -188,6 +218,11 @@ export class Tavla {
   rita(): void {
     const sv = this.sv;
     if (!sv) return;
+    this.el.classList.toggle("smal", this.smal);
+    if (this.smal) {
+      this.el.replaceChildren(...avvikelser(sv));
+      return;
+    }
     const r = this.el.getBoundingClientRect();
     const radPx = parseFloat(getComputedStyle(this.el).lineHeight) || RESERV_RAD_PX;
     const rader = Math.max(3, Math.floor(Math.max(0, (r.height || RESERV.h) - 4) / radPx));
@@ -206,11 +241,25 @@ export class Oversikt {
   readonly djup = new Djupremsa();
   readonly gyro = el("div", "repeater");
   readonly tavla = new Tavla();
+  /** Ett klick på en panel förstorar den (Ö5); sätts av skärmen. */
+  forstora: (namn: string) => void = () => {};
+  /** Centralens mätare överst (Ö2). */
+  readonly band = new Instrumentband();
   private senast = "";
   private gyroNyckel = "";
 
   constructor() {
+    iakttaStorlek(this.el, () => this.storlek(this.el.getBoundingClientRect().width));
+    this.el.addEventListener("click", (e) => {
+      if (typeof getSelection === "function" && getSelection()?.toString()) return;   // kaptenen markerar text
+      const p = (e.target as Element | null)?.closest<HTMLElement>(".ovpanel");
+      const namn = p ? KLICKPANEL[p.dataset["panel"] ?? ""] : undefined;
+      if (namn) this.forstora(namn);
+    });
+    const band = panel("INSTRUMENTEN", this.band.el);
+    band.classList.add("bandpanel");
     this.el.append(
+      band,
       el("div", "spalt vanster",
         panel("SJÖKORT", this.kort.el),
         panel("VATTENFALL", this.sonar.el),
@@ -222,9 +271,43 @@ export class Oversikt {
     );
   }
 
+  /** Stort rutnät från STOR_PX; true om det är stort. */
+  storlek(w: number): boolean {
+    const stor = w >= STOR_PX;
+    this.el.classList.toggle("stor", stor);
+    if (this.band.stor !== stor && this.spel) {
+      this.band.stor = stor;
+      this.band.visa(this.spel);
+    }
+    this.band.stor = stor;
+    this.sonar.namnrad = stor;
+    if (this.tavla.smal !== stor) {
+      this.tavla.smal = stor;
+      this.tavla.rita();
+    }
+    if (this.djup.helt !== stor) {
+      this.djup.helt = stor;
+      this.djup.rita();
+    }
+    return stor;
+  }
+
+  get stor(): boolean {
+    return this.el.classList.contains("stor");
+  }
+
   /** Alla panelerna ur spelets vyer; de som inte kommit än står tomma. */
+  /** Varje rapport som levereras: snabbtelefonen i bandet. */
+  rapport(r: Report, nar?: number): void {
+    this.band.rapport(r, nar);
+  }
+
+  private spel: Spel | null = null;
+
   visa(spel: Spel): void {
+    this.spel = spel;
     const v = spel.vyer;
+    if (v.status) this.band.visa(spel);
     if (v.overview) this.visaKontakter(v.overview);
     if (v.chart) this.kort.visa(v.chart, v.overview ?? null);
     if (v.sonar) this.sonar.visa(spel);
