@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Anslutning, type Forvaring, type Lyssnare, MAX_ORDER, type Oppning, sparadPlats } from "../src/anslutning";
+import {
+  Anslutning, type Forvaring, iOmradet, type Lyssnare, MAX_ORDER, type Oppning, sparadPlats, spelarNyckel,
+} from "../src/anslutning";
 import { serverAdress } from "../src/adress";
 
 const fixtur = JSON.parse(readFileSync(fileURLToPath(new URL("./fixturer/duell.json", import.meta.url)), "utf8")) as {
@@ -180,5 +182,49 @@ describe("adressen", () => {
     expect(serverAdress({ search: "", hostname: "localhost", protocol: "http:" }, "k.se")).toBe("ws://localhost:8802/k114");
     expect(serverAdress({ search: "", hostname: "thohig.github.io", protocol: "https:" }, "k.se")).toBe("wss://k.se/k114");
     expect(serverAdress({ search: "", hostname: "thohig.github.io", protocol: "https:" }, "")).toBeNull();
+  });
+});
+
+describe("spelaren i världen (M5.2)", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  const halsning = (player: string, ny: boolean) => {
+    const h = JSON.parse(fixtur.hello) as { hello: Record<string, unknown> };
+    return JSON.stringify({ hello: { ...h.hello, code: "", token: "", area: "karibien", player, new_boat: ny } });
+  };
+
+  it("sparar spelarens nyckel ur hälsningen och går in med den igen", () => {
+    const { a, sockets, minne } = upp({ op: "enter", area: "karibien" });
+    a.oppna();
+    sockets[0]!.oppnas();
+    expect(JSON.parse(sockets[0]!.sent[0]!)).toEqual({ op: "enter", area: "karibien" });
+    sockets[0]!.tar(halsning("spelarens-nyckel-123456", true));
+    expect(spelarNyckel(minne, "ws://x/k114")).toBe("spelarens-nyckel-123456");
+    expect(spelarNyckel(minne, "wss://annan/k114")).toBeNull();            // en annan server får den aldrig
+    expect(sparadPlats(minne, "ws://x/k114")).toBeNull();                  // ingen rumsplats
+    expect(iOmradet(minne, "ws://x/k114", "karibien")).toEqual({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+    expect(iOmradet(minne, "wss://annan/k114", "karibien")).toEqual({ op: "enter", area: "karibien" });
+    sockets[0]!.close(1006);
+    vi.advanceTimersByTime(1000);
+    sockets[1]!.oppnas();
+    expect(JSON.parse(sockets[1]!.sent[0]!)).toEqual({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+  });
+
+  it("behåller nyckeln när spelaren lämnar och när området är fullt", () => {
+    const { a, sockets, minne, logg } = upp({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+    minne.setItem("k114.spelare", JSON.stringify({ player: "spelarens-nyckel-123456", server: "ws://x/k114" }));
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(JSON.stringify({ error: "området är fullt" }));
+    expect(logg.at(-1)).toBe("nere området är fullt null");               // ingen idé att försöka igen
+    a.lamna();
+    expect(spelarNyckel(minne, "ws://x/k114")).toBe("spelarens-nyckel-123456");
+  });
+
+  it("båten har redan en kapten eller områdets process stängdes: försök igen", () => {
+    const { a, sockets, logg } = upp({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(JSON.stringify({ error: "området stängdes" }));
+    expect(logg.at(-1)).toBe("nere området stängdes 1");
   });
 });

@@ -83,7 +83,7 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
 
 ### Världens områden (M5.1, 2026-12-20)
 
-Världen (`docs/VARLDEN.md` § 10) har ingen kod: `{"op": "enter", "area": "karibien", "token": …}` går in i området.
+Världen (`docs/VARLDEN.md` § 10) har ingen kod: `{"op": "enter", "area": "karibien", "player": …}` går in i området.
 Lobbyn startar en process per område (`server/omrade.py`, `python -m server.omrade NYCKEL FIL FRÖ`) när den första
 båten går in, och ber den spara och stänga när den sista gått; ett område utan båtar är bara en fil i
 `$STATE_DIRECTORY/omraden/` (`StateDirectory=k114`). Lobbyn och processen talar över processens stdin (en JSON-rad per
@@ -94,6 +94,12 @@ senaste. Ett meddelande som inte går att läsa stänger bara den anslutningen, 
 läsa hoppas över. Hälsningens `seed` är aldrig havets frö (det bygger kalendern och konvojerna) utan ett eget nummer
 för telegrammet. Processerna räknas in i
 tjänstens `MemoryMax` och `CPUQuota`: ~63 MB per område på Macen (en timme spelad), mäts på servern i 5.6.
+
+**Spelaren och båten** (M5.2, `server/spelare.py`): ingen inloggning. Servern ger en anonym nyckel (128 slumpade bitar)
+i hälsningen (`"player"`) första gången, webbläsaren sparar den i `localStorage` (`k114.spelare`, bara för den
+servern) och går in med den. Båten hör till nyckeln: samma båt tillbaka, och ingen annan nyckel får den; en spelare
+utan båt får en båt som ingen äger, annars "området är fullt". Sparfilen har bara nyckelns SHA-256 och när båten
+senast hade sin kapten, inga adresser eller namn. Något som inte ser ut som en nyckel ger en ny.
 
 ## 4. Webben
 

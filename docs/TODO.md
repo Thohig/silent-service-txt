@@ -63,6 +63,10 @@ Webbversionen provad av kaptenen 2026-11-22: fungerar bra. Byggt 2026-11-24 och 
   avslaget tjänsteblad), finns en egen värld lokalt som reserv, och ska steg 3–4 där (spara världen, Norska
   havet som värld för en båt) provas före nätet?
 
+- Världens båt och nyckeln (M5.2, 2026-12-20): båten hör till spelarens nyckel för gott, och med en båt per område
+  (till 5.4) stänger en spelare som aldrig kommer tillbaka (eller tömt webbläsaren) området för alla andra tills
+  patrullen slutar. Hur länge ska en båt höra till en nyckel som inte kommer tillbaka (sparfilen har `seen`)? Och ska
+  nyckeln gå att flytta till en annan webbläsare (visa den och klistra in), eller räcker det att den följer webbläsaren?
 - Helikopterns Mk 44 (`HeloDef.torpedo`) är av: med den förlorade ja-boten 6 av 8 i krig. Ska den på med en
   mildare regel (t.ex. två eko i rad, eller bara i krig-kort)?
 - Snorkel: K-114 har ingen i spelet. Hade den riktiga 627A en (för dieselgeneratorerna)? I så fall kan det bli

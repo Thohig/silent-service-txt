@@ -1,6 +1,6 @@
 // K-114 i webbläsaren (M1, M6). Startpunkten: menyn, sedan spelet över servern (flerspel) eller i en worker (ensam).
 import { inbyggdServer, serverAdress } from "./adress";
-import { Anslutning, type Forvaring, type Lyssnare, NYCKEL, sparadPlats } from "./anslutning";
+import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, sparadPlats } from "./anslutning";
 import { el } from "./dom";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
@@ -84,6 +84,10 @@ export class Klient {
     this.installning = i;
     sparaInstallning(this.m.forvaring, i);
     this.gallande(i);
+  }
+
+  get harServer(): boolean {
+    return this.m.adress !== null;
   }
 
   /** Ett uppdrag går ensam i workern (sidan frågar innan den stängs). */
@@ -181,6 +185,12 @@ export class Klient {
     };
   }
 
+  /** Världens område över servern (M5; menyns rad kommer i 5.6, tills dess `?omrade=karibien`): båten som hör till
+   * spelarens nyckel, eller en ny. */
+  varlden(area: string): void {
+    this.anslut({ oppning: iOmradet(this.m.forvaring, this.m.adress, area) });
+  }
+
   private anslut(v: MenyVal): void {
     this.menyn?.stopp();
     this.menyn = null;
@@ -190,11 +200,12 @@ export class Klient {
     const a = new Anslutning(this.m.adress!, v.oppning, this.lyssnare(status, (spel) => {
       if (!this.skarm) {
         const lamna = () => { a.lamna(); this.m.tal.tyst(); this.start(); };
-        this.skarm = this.visaSkarm(a, "Lämna rummet", lamna);
+        this.skarm = this.visaSkarm(a, v.oppning.op === "enter" ? "Till menyn" : "Lämna rummet", lamna);
         this.skarm.efterSlut = lamna;
       }
-      // ordern på fjärrskrivaren i ett nytt rum, inte när en sparad båt tas tillbaka
-      this.skarm.hello(spel, !(v.oppning.op === "join" && v.oppning.token));
+      // ordern på fjärrskrivaren i ett nytt rum och för en ny båt i världen, inte när en sparad båt tas tillbaka
+      const ny = v.oppning.op === "enter" ? spel.hello?.new_boat === true : !(v.oppning.op === "join" && v.oppning.token);
+      this.skarm.hello(spel, ny);
     }), this.m.forvaring, this.m.socket);
     this.anslutning = a;
     a.oppna();
@@ -258,7 +269,11 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
     e.returnValue = "";
   });
   // ?scenario=kuba: uppdraget direkt, ensam i workern (som --scenario i Textual-versionen)
-  const scenario = new URLSearchParams(window.location.search).get("scenario");
+  // ?omrade=karibien: världens område över servern (utvecklingen, tills menyns rad i 5.6)
+  const sok = new URLSearchParams(window.location.search);
+  const scenario = sok.get("scenario");
+  const omrade = sok.get("omrade");
   if (scenario) klient.ensam(scenario);
+  else if (omrade && klient.harServer) klient.varlden(omrade);
   else klient.start();
 }

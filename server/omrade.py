@@ -8,10 +8,12 @@ och den gamla filen står kvar som `<nyckel>.slut.json`.
 
 Delarna:
 - `Area`: området i en process, utan nät och utan processer (testerna kör den direkt): rummet (`sim.net.Room`) med
-  båtarna, anslutningarna som nummer, klockan (`sim.net.Clock`) och sparandet. Platsernas nycklar sparas med havet,
-  så att en kapten med nyckeln får tillbaka sin båt också efter att området stängts.
+  båtarna, anslutningarna som nummer, klockan (`sim.net.Clock`) och sparandet. Båten hör till spelarens nyckel
+  (`server/spelare.py`, M5.2): den sparas med havet som nyckelns SHA-256, så att spelaren får tillbaka sin båt också
+  efter att området stängts, och ingen annan nyckel får den. Platsens egen nyckel (`Seat.token`, rummens) går aldrig
+  till klienten här.
 - `main` (`python -m server.omrade NYCKEL FIL FRÖ`): processen. Order på stdin, en JSON-rad per meddelande
-  (`enter`, `msg`, `leave`, `close`); svaren på stdout som ramar (`frame`): en rubrik `"<anslutning> <sort> <längd>\\n"`
+  (`enter` med `player`, `msg`, `leave`, `close`); svaren på stdout som ramar (`frame`): en rubrik `"<anslutning> <sort> <längd>\\n"`
   och sedan texten, sorterna `o` (skicka till anslutningen), `e` (fel: stäng anslutningen) och `x` (sparat, stänger).
   Allt annat som skrivs till stdout går till stderr. Tar stdin slut (lobbyn borta) eller kommer SIGTERM/SIGINT:
   spara och sluta. Området sparas också när en kapten går och var 5:e spelminut (`SAVE_EVERY_GAME_S`), så att en
@@ -19,7 +21,7 @@ Delarna:
   klockan sparas området och processen slutar.
 - `AreaProcess` och `Areas`: lobbyns sida, en process per område.
 
-Ingen spelare syns i filen: bara havet, båtarna och platsernas nycklar (`docs/FLERSPEL.md` § 4). Fröet går aldrig
+Ingen spelare syns i filen: bara havet, båtarna och ägarnas nycklar som SHA-256 (`docs/FLERSPEL.md` § 4). Fröet går aldrig
 till klienten: det bygger havets sanning (kalendern, konvojerna, botten). Hälsningens `seed` är ett eget nummer
 (`Area.public`, telegrammets nummer).
 """
@@ -39,8 +41,10 @@ from typing import Any, Awaitable, Callable
 from sim.net import Clock, Room, Seat
 from sim.sea import Sea
 
+from .spelare import new_key, owner, valid_key
+
 FORMAT = "k114-omrade"
-VERSION = 1
+VERSION = 2                     # 2 (M5.2): båten hör till spelarens nyckel (`owner`), inte till platsens
 CLOSE_TIMEOUT_S = 20.0          # så länge väntar lobbyn på att ett område sparat och stängt
 START_TIMEOUT_S = 30.0
 SAVE_EVERY_GAME_S = 300.0       # området sparas under spelet var 5:e spelminut (en process kan dö utan att hinna spara)
@@ -80,6 +84,8 @@ class Area:
             raise KeyError(f"okänt område {key!r}")
         self.key, self.path = key, Path(path)
         self.conns: dict[int, Seat] = {}
+        self.owners: list[str | None] = []          # per båt: ägarens nyckel som SHA-256 (`spelare.owner`), eller None
+        self.seen: list[float | None] = []          # per båt: när den senast hade sin kapten (verklig tid)
         # hälsningens nummer (telegrammets): aldrig fröet, som bygger hela havet (kalendern, konvojerna, botten)
         self.public = secrets.randbelow(1_000_000)
         self.room = self._open(seed)
@@ -90,9 +96,7 @@ class Area:
     def _open(self, seed: int) -> Room:
         if self.path.exists():
             try:
-                state = json.loads(self.path.read_text())
-                if state.get("format") != FORMAT or state.get("version") != VERSION:
-                    raise ValueError("sparfilen är inget område i den här versionen")
+                state = migrate(json.loads(self.path.read_text()))
                 sea = Sea.from_state(state["sea"])
             except (ValueError, KeyError, TypeError) as e:
                 # en fil som inte går att läsa (en driftsättning som inte gick att migrera, M5.5): ett nytt hav,
@@ -103,7 +107,11 @@ class Area:
             if not all(g.over for g in sea.games):
                 room = Room(self.key, state["seed"], games=sea.games)
                 for seat, s in zip(room.seats, state["seats"]):
-                    seat.token, seat.claimed, seat.starpom = s["token"], s["claimed"], s["starpom"]
+                    seat.claimed, seat.starpom = s["claimed"], s["starpom"]
+                seats = state["seats"][:len(room.seats)]
+                pad = [None] * (len(room.seats) - len(seats))        # fler båtar än filen kände
+                self.owners = [s["owner"] for s in seats] + pad
+                self.seen = [s["seen"] for s in seats] + pad
                 self.public = state.get("public", self.public)
                 return room
             os.replace(self.path, self.path.with_suffix(".slut.json"))      # patrullen är slut: ett nytt hav
@@ -113,31 +121,44 @@ class Area:
         from sim.game import Game
         scenarios = build_area(self.key, random.Random(seed))
         sea = Sea(scenarios[0].world)
-        return Room(self.key, seed, games=[Game(sc, seed=seed, sea=sea) for sc in scenarios])
+        room = Room(self.key, seed, games=[Game(sc, seed=seed, sea=sea) for sc in scenarios])
+        self.owners = [None] * len(room.seats)
+        self.seen = [None] * len(room.seats)
+        return room
 
     # ------------------------------------------------------------------ anslutningarna
-    def enter(self, c: int, token: str | None = None) -> list[tuple[int, str, str]]:
-        """En anslutning går in: båten med nyckeln, annars en båt utan kapten (vem som äger en båt avgörs i M5.2)."""
-        if token and not any(s.token == token for s in self.room.seats):
-            token = None                                    # en nyckel till ett hav som börjat om
-        unclaimed = any(not s.claimed for s in self.room.seats)
-        seat = self.room.take(token=token) if token else self.room.take(any_free=True)
-        if seat is None:
-            return [(c, "e", "båten har redan en kapten" if token else "området är fullt")]
-        if not token and not unclaimed:
-            # en båt som en annan kapten lämnat: en ny nyckel, så att den nya kaptenen aldrig får den förres
-            # (vem som äger en båt avgörs i M5.2)
-            seat.token = secrets.token_urlsafe(12)
+    def enter(self, c: int, player: str | None = None) -> list[tuple[int, str, str]]:
+        """En spelare går in med sin nyckel (`spelare.py`; utan, eller en som inte ser ut som en nyckel: en ny i
+        hälsningen). Båten som hör till nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan
+        nyckel får en båt som har en ägare."""
+        key = valid_key(player) or new_key()
+        h = owner(key)
+        n = next((i for i, o in enumerate(self.owners) if o is not None and secrets.compare_digest(o, h)), None)
+        if n is None:
+            # nyckeln har ingen båt här (ny spelare, eller ett hav som börjat om sedan patrullen slutade)
+            n = next((i for i, o in enumerate(self.owners) if o is None), None)
+            if n is None:
+                return [(c, "e", "området är fullt")]
+        seat = self.room.seats[n]
+        if seat.connected:
+            return [(c, "e", "båten har redan en kapten")]
+        self.room.take(token=seat.token)
+        new = self.owners[n] is None
+        self.owners[n] = h
+        self.seen[n] = time.time()
         self.conns[c] = seat
-        out = [(c, "o", self._hello(seat))]
+        out = [(c, "o", self._hello(seat, key, new))]
         if first := seat.push():
             out.append((c, "o", first))
         return out
 
-    def _hello(self, seat: Seat) -> str:
+    def _hello(self, seat: Seat, key: str, new: bool) -> str:
         msg = json.loads(seat.hello())
         msg["hello"]["area"] = self.key
         msg["hello"]["seed"] = self.public                  # fröet bygger havets sanning: aldrig till klienten
+        msg["hello"]["player"] = key                        # spelarens nyckel, som klienten sparar
+        msg["hello"]["token"] = ""                          # platsens nyckel gäller inte: båten hör till spelaren
+        msg["hello"]["new_boat"] = new                      # båten blev spelarens nu (klienten skriver ut ordern)
         return json.dumps(msg)
 
     def message(self, c: int, text: str) -> list[tuple[int, str, str]]:
@@ -156,6 +177,7 @@ class Area:
         seat = self.conns.pop(c, None)
         if seat is not None and seat not in self.conns.values():
             self.room.release(seat)
+            self.seen[seat.n] = time.time()
 
     @property
     def empty(self) -> bool:
@@ -176,7 +198,8 @@ class Area:
     def to_state(self) -> dict:
         return {"format": FORMAT, "version": VERSION, "key": self.key, "seed": self.room.seed,
                 "saved": time.time(), "public": self.public,
-                "seats": [{"token": s.token, "claimed": s.claimed, "starpom": s.starpom} for s in self.room.seats],
+                "seats": [{"owner": o, "seen": t, "claimed": s.claimed, "starpom": s.starpom}
+                          for s, o, t in zip(self.room.seats, self.owners, self.seen)],
                 "sea": self.room.games[0].sea.to_state()}
 
     def save(self) -> None:
@@ -186,6 +209,22 @@ class Area:
         tmp.write_text(json.dumps(self.to_state(), separators=(",", ":")))
         os.replace(tmp, self.path)
         self._saved_game_t, self._saved_real_t = self.room.games[0].now, time.monotonic()
+
+
+def migrate(state: dict) -> dict:
+    """En sparfil i en äldre version till den här; ValueError om den inte går (området börjar då om).
+
+    1 ⇒ 2 (M5.2): platsens nyckel (`token`, som klienten fick i hälsningen) blir båtens ägare, så att samma sträng
+    som spelarens nyckel tar tillbaka båten; en plats som ingen tagit har ingen ägare."""
+    if state.get("format") != FORMAT:
+        raise ValueError("sparfilen är inget område")
+    if state.get("version") == 1:
+        state["seats"] = [{"owner": owner(s["token"]) if s["claimed"] else None, "seen": None,
+                           "claimed": s["claimed"], "starpom": s["starpom"]} for s in state["seats"]]
+        state["version"] = 2
+    if state.get("version") != VERSION:
+        raise ValueError("sparfilen är inget område i den här versionen")
+    return state
 
 
 # ---------------------------------------------------------------------- ramarna mellan processerna
@@ -236,7 +275,7 @@ async def _serve(area: Area, out) -> None:
                     msg = json.loads(line)
                     op = msg.get("op")
                     if op == "enter":
-                        emit(area.enter(int(msg["c"]), msg.get("token")))
+                        emit(area.enter(int(msg["c"]), msg.get("player")))
                     elif op == "msg":
                         emit(area.message(int(msg["c"]), str(msg["text"])))
                     elif op == "leave":
@@ -325,9 +364,9 @@ class AreaProcess:
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    def enter(self, c: int, token: str | None) -> None:
+    def enter(self, c: int, player: str | None) -> None:
         self.conns.add(c)
-        self._send({"op": "enter", "c": c, "token": token})
+        self._send({"op": "enter", "c": c, "player": player})
 
     def message(self, c: int, text: str) -> None:
         self._send({"op": "msg", "c": c, "text": text})
@@ -367,7 +406,7 @@ class Areas:
         self.open: dict[str, AreaProcess] = {}
         self._lock = asyncio.Lock()
 
-    async def enter(self, key: str, c: int, token: str | None) -> AreaProcess:
+    async def enter(self, key: str, c: int, player: str | None) -> AreaProcess:
         if key not in WORLD_AREAS:
             raise KeyError(key)
         async with self._lock:
@@ -379,7 +418,7 @@ class Areas:
                 p = AreaProcess(key, area_path(self.root, key), self.rng.randrange(1_000_000), self.deliver)
                 await p.start()
                 self.open[key] = p
-            p.enter(c, token)
+            p.enter(c, player)
             return p
 
     async def leave(self, p: AreaProcess, c: int) -> None:

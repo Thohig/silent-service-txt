@@ -5,8 +5,9 @@ Vägar (bakom Caddys `handle /k114*`):
   hälsningen) eller `{"op": "join", "code": "ACDE", "token": …}` (gå med; med platsens nyckel tillbaka till sin båt).
   Svaret är `{"hello": …}` och sedan sändningarna (`sim.net.Seat.push`); därefter skickar klienten bara order
   (`{"op": "command", "a": [text]}`). Ett nej är `{"error": "…"}`, på svenska, och anslutningen stängs.
-  Världens områden: `{"op": "enter", "area": "karibien", "token": …}` går in i området (`server/omrade.py`, en process
-  per område som startas här och sparas och stängs när den sista båten gått); hälsningen har då `"area"` och ingen kod.
+  Världens områden: `{"op": "enter", "area": "karibien", "player": …}` går in i området (`server/omrade.py`, en process
+  per område som startas här och sparas och stängs när den sista båten gått); hälsningen har då `"area"`, ingen kod och
+  spelarens nyckel i `"player"` (`server/spelare.py`, M5.2: ny om klienten inte hade någon; båten hör till den).
 - `/k114/halsa`: `{"rum": …, "spelare": …, "alla_rum": …, "omraden": …, "i_omraden": …}` (`caddy/installera.sh` i
   serverrepot och `deploy/k114-byt` väntar på `"alla_rum": 0`, med mellanslag som `json.dumps` skriver det: också rum
   där starpom väntar på en kapten, och öppna områden).
@@ -32,6 +33,7 @@ from websockets.exceptions import ConnectionClosed
 from sim.net import Clock, Seat
 
 from .omrade import WORLD_AREAS, AreaProcess, Areas, data_dir
+from .spelare import valid_key
 from .lobby import Lobby, LobbyError
 
 PREFIX = "/k114"
@@ -166,12 +168,12 @@ class Server:
         key = str(first.get("area", ""))
         if key not in WORLD_AREAS:
             raise LobbyError("det finns inget sådant område")
-        token = first.get("token")
+        player = valid_key(first.get("player"))          # något annat än en nyckel: en ny i hälsningen
         c = next(self._ids)
         self.area_conns[c] = ws
         area: AreaProcess | None = None
         try:
-            area = await self.areas.enter(key, c, str(token) if token else None)
+            area = await self.areas.enter(key, c, player)
             recent: deque[float] = deque()
             async for msg in ws:
                 self._limit(recent, msg)

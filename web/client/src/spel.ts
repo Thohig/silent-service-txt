@@ -11,6 +11,8 @@ export const PROTOKOLL = 5;
 export interface Hello {
   proto: number; boat: number; name: string; room: string; seed: number; boats: number;
   secret_order: string; start_clock: number; token: string; code: string;
+  /** Världens område (M5): området, spelarens nyckel (server/spelare.py) och om båten blev spelarens nu. */
+  area?: string; player?: string; new_boat?: boolean;
 }
 
 export type Plats = "kapten" | "starpom" | "borta" | "ledig";

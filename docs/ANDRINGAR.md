@@ -3,6 +3,27 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M5.2: spelaren och båten
+
+- I världen hör båten till spelarens nyckel: en anonym nyckel (128 slumpade bitar) som servern ger i hälsningen första
+  gången (`"player"`) och webbläsaren sparar i `localStorage` (`k114.spelare`, per server). Ingen inloggning, inget namn,
+  ingen adress. Den som kommer tillbaka med nyckeln får samma båt, också efter att området stängts och öppnats igen;
+  ingen annan nyckel får den, och en ny spelare utan båt får en båt som ingen äger eller "området är fullt". Med en båt
+  per område (till 5.4) betyder det att den första spelaren har båten tills patrullen slutar: en sänkt eller hemkallad
+  båt ger ett nytt hav, och samma nyckel får då en ny båt (`VARLDEN.md` § 8.1).
+- Servern sparar aldrig nyckeln, bara dess SHA-256 (`owner`) och när båten senast hade sin kapten (`seen`), i områdets
+  sparfil (version 2; en fil från 5.1 migreras, och platsens gamla nyckel blir ägarens). Platsens egen nyckel
+  (`Seat.token`, rummens) går aldrig till klienten i världen (`token` är tom), och hälsningen säger om båten blev
+  spelarens nu (`new_boat`: ordern skrivs då ut på fjärrskrivaren).
+- Var det bor: `server/spelare.py` (nyckeln, formen, SHA-256), `server/omrade.py` (`Area.enter`, `owners`, `seen`,
+  `migrate`), `server/app.py` (`{"op": "enter", "area": …, "player": …}`; något som inte ser ut som en nyckel ger en ny),
+  `web/client/src/anslutning.ts` (`spelarNyckel`, `iOmradet`, `SPELARE`; nyckeln glöms aldrig av klienten, inte heller
+  när spelaren lämnar), `main.ts` (`?omrade=karibien` går in i området direkt, för utvecklingen tills menyns rad i 5.6).
+- Provat lokalt: servern med en tom datamapp och klienten mot den; nyckeln sparades, en omladdad sida kom tillbaka till
+  samma båt med samma order, och ett område sparat i 5.1 med en båt som en annan nyckel hade sa "området är fullt".
+- Tester: `tests/test_omraden.py` (båten hör till nyckeln och ingen annan, en ny båt i ett nytt hav, en nyckel som
+  inte är en nyckel, migreringen från 5.1, lobbyn säger nej till en annan spelare), `web/client/test/anslutning.test.ts`.
+
 ## 2026-12-20 – M5.1 rättat efter granskningen
 
 - Ett meddelande från klienten som är giltig JSON men inget objekt (`[]`, `5`, `"x"`) dödade områdets orderläsning
