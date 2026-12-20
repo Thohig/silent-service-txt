@@ -11,6 +11,7 @@ Ett tick:
 """
 from __future__ import annotations
 
+import bisect
 import random
 from dataclasses import dataclass, field
 from typing import Any, TypeVar
@@ -337,18 +338,28 @@ class World:
             + self.land_loss(o.x, o.y, x, y)
 
     def raw_signal_excess(self, v: Vessel, boat: OwnShip | None = None,
-                          maskers: list[tuple[Vessel, float]] | None = None) -> float:
+                          heard: Hydrophones | None = None) -> float:
         """SE vid båtens hydrofoner, utan operatörens tröskel – ren fysik.
-        Ett högljutt neutralt fartyg i nästan samma bäring dränker signalen. maskers: `maskers()` från båtens
-        läge, räknad en gång för många kontakter i samma ögonblick (sonarens svep)."""
+        Ett högljutt neutralt fartyg i nästan samma bäring dränker signalen. heard: `hydrophones(båten)`, det
+        som är detsamma för alla kontakter i samma ögonblick, räknat en gång för sonarens svep."""
         b = self._boat(boat)
         o = b.state
         tl = self.tl_to_own(v.state.x, v.state.y, v.depth, boat=b)
-        noise = [self.background_at_own(boat=b), b.self_noise()]
-        mask = self.masking_noise(o.x, o.y, o.depth, v.state.x, v.state.y, exclude=(v.id,), maskers=maskers)
+        if heard is None:
+            noise = [self.background_at_own(boat=b), b.self_noise()]
+        else:
+            noise = [heard.background, heard.self_noise]
+        mask = self.masking_noise(o.x, o.y, o.depth, v.state.x, v.state.y, exclude=(v.id,),
+                                  maskers=heard.maskers if heard is not None else None)
         if mask is not None:
             noise.append(mask)
         return v.radiated_level(self.env) - tl - acoustics.power_sum(*noise)
+
+    def hydrophones(self, boat: OwnShip) -> Hydrophones:
+        """Det som är detsamma för alla kontakter båten lyssnar på i det här ögonblicket (`raw_signal_excess`)."""
+        o = boat.state
+        return Hydrophones(self.background_at_own(boat=boat), boat.self_noise(),
+                           Maskers(self.maskers(o.x, o.y)))
 
     def maskers(self, lx: float, ly: float,
                 sides: tuple[str, ...] = ("neutral",)) -> list[tuple[Vessel, float]]:
@@ -360,13 +371,14 @@ class World:
     def masking_noise(self, lx: float, ly: float, ldepth: float, tx: float, ty: float,
                       exclude: tuple[str, ...] = (),
                       sides: tuple[str, ...] = ("neutral",),
-                      maskers: list[tuple[Vessel, float]] | None = None) -> float | None:
+                      maskers: Maskers | None = None) -> float | None:
         """Brus från fartyg (normalt neutrala handelsfartyg) som ligger nästan i samma
-        bäring som målet, sett från lyssnaren. None om inget fartyg skymmer. maskers: `maskers(lx, ly, sides)`
-        om den redan är räknad (samma lyssnare, samma ögonblick)."""
+        bäring som målet, sett från lyssnaren. None om inget fartyg skymmer. maskers: `Maskers` för samma
+        lyssnare i samma ögonblick, om de redan är räknade."""
         b = bearing_to(lx, ly, tx, ty)
         levels = []
-        for m, bm in (self.maskers(lx, ly, sides) if maskers is None else maskers):
+        near = self.maskers(lx, ly, sides) if maskers is None else maskers.near(b)
+        for m, bm in near:
             if m.id in exclude or abs(angle_diff(bm, b)) > MASK_BEAM_DEG:
                 continue
             r = distance(lx, ly, m.state.x, m.state.y)
@@ -377,3 +389,41 @@ class World:
     def background_at_own(self, boat: OwnShip | None = None) -> float:
         o = self._boat(boat).state
         return self.env.noise_at(o.x, o.y)
+
+
+class Maskers:
+    """`World.maskers` för en lyssnare, ordnade efter bäring: `near` ger de fartyg som kan ligga inom
+    MASK_BEAM_DEG från en bäring (med en marginal; `masking_noise` prövar dem exakt som förut), i kontakternas
+    ordning, så att bruset summeras i samma ordning."""
+    MARGIN_DEG = 1e-3
+
+    def __init__(self, items: list[tuple[Vessel, float]]) -> None:
+        self.items = items
+        self.order = sorted(range(len(items)), key=self._bearing)
+        self.bearings = [items[k][1] for k in self.order]
+
+    def _bearing(self, k: int) -> float:
+        return self.items[k][1]
+
+    def near(self, b: float) -> list[tuple[Vessel, float]]:
+        w = MASK_BEAM_DEG + self.MARGIN_DEG
+        lo, hi = b - w, b + w
+        if lo < 0.0:
+            spans = ((lo + 360.0, 360.0), (0.0, hi))
+        elif hi >= 360.0:
+            spans = ((lo, 360.0), (0.0, hi - 360.0))
+        else:
+            spans = ((lo, hi),)
+        idx: list[int] = []
+        for a, z in spans:
+            idx.extend(self.order[bisect.bisect_left(self.bearings, a):bisect.bisect_right(self.bearings, z)])
+        idx.sort()
+        return [self.items[k] for k in idx]
+
+
+@dataclass
+class Hydrophones:
+    """Båtens hydrofoner i ett ögonblick: bakgrundsbruset, eget brus och det som kan dölja (`World.hydrophones`)."""
+    background: float
+    self_noise: float
+    maskers: Maskers

@@ -196,10 +196,10 @@ class SonarStation:
         """Operatörens tröskel, sämre om sonaren är skadad."""
         return self.operator.detection_threshold() + (1.0 - self.me(world).sys.health["sonar"]) * 15.0
 
-    def signal_excess(self, world: World, v: Vessel, t: _Tracking, maskers=None) -> float:
-        """SE inkl. operatörens tröskel, döda sektorn och långsam fluktuation. maskers: `World.maskers` från
-        båtens läge, en gång per svep."""
-        return world.raw_signal_excess(v, boat=self.me(world), maskers=maskers) - self.threshold(world) + t.fluct \
+    def signal_excess(self, world: World, v: Vessel, t: _Tracking, heard=None) -> float:
+        """SE inkl. operatörens tröskel, döda sektorn och långsam fluktuation. heard: `World.hydrophones`,
+        en gång per svep."""
+        return world.raw_signal_excess(v, boat=self.me(world), heard=heard) - self.threshold(world) + t.fluct \
             - baffle_loss(world, v.state.x, v.state.y, self.me(world))
 
     def bearing_sigma(self, se: float) -> float:
@@ -224,7 +224,7 @@ class SonarStation:
         self.under_ice = world.env.ice is not None
         me = self.me(world)
         others = [b for b in world.boats if b is not me]   # de andra båtarna: ubåtar som alla andra
-        maskers = world.maskers(me.state.x, me.state.y)     # det som kan dölja, en gång för hela svepet
+        heard = world.hydrophones(me)                       # bruset och det som kan dölja, en gång för svepet
         for v in [*world.contacts, *others]:
             other = any(v is b for b in others)
             if v.side == "own" and not other and (v.kind != "torpedo" or v.owner_id in (None, me.id)):
@@ -236,7 +236,7 @@ class SonarStation:
                 continue
             t = self._tracks.setdefault(v.id, _Tracking())
             t.fluct = 0.95 * t.fluct + self.rng.gauss(0.0, 0.5)
-            se = self.signal_excess(world, v, t, maskers)
+            se = self.signal_excess(world, v, t, heard)
             audible = se > 0.0
 
             if audible:
