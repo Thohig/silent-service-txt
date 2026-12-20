@@ -20,6 +20,10 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   `hjälp` och frågan innan sidan stängs. Luckan: varningen på telefon, som redan är en del av 8.2. Klienten utan
   workern är 0,65 MB; menyn syns på 0,1–0,3 s och första uppdragets order på 2,5–4,2 s lokalt (Pyodide och numpy 8,1 MB).
 - Spelet (`sim/`) och klientens kod är oförändrade.
+- **Rättat efter granskningen:** proven hade inte gått i Actions före commiten. Nu gröna i alla tre webbläsarna
+  (Chromium 11,7 min, Firefox 12,0, WebKit 12,1, under 40 min-gränsen; Firefox för första gången). `?seed=` provas nu
+  också: efter `ovning-kort` visar Inställningarna "Senaste uppdraget hade frö 5" (fröet ur workerns `hello`) medan
+  fröets inställning är slumpad, så att en trasig läsning av adressen i `main.ts` faller.
 
 ## 2026-12-20 – Världsoraklet: larm mot sanningen med flera båtar
 

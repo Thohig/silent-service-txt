@@ -386,7 +386,8 @@ handboken, README.
 ### M8, bytet (2 steg)
 
 Stegen 8.1–8.6 står i `docs/BYTET.md` § 6 (väg A, beslutat 2026-12-20). **8.1 byggt 2026-12-20:** kontrollpunkt C mätbar
-(Playwright per uppdrag i tre webbläsare, startsidan utan server, listan och storleken i `web/README.md`).
+(Playwright per uppdrag i tre webbläsare, startsidan utan server, listan och storleken i `web/README.md`), **mätt i
+Actions 2026-12-20** i Chromium, Firefox och WebKit (körning 50634281253, alla gröna, ~12 min per webbläsare).
 
 1. Pages serverar klienten som spelet, och Textual-versionen tas bort ur webben eller flyttas till `/terminal/`.
 2. `CLAUDE.md`, `README.md`, `docs/SERVER.md` § 0 och `docs/system/vyer.md` skrivs om: klienten är spelet och

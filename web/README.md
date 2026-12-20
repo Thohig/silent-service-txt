@@ -141,7 +141,7 @@ gamla webben") om inget annat står.
 
 | i den gamla webben | i klienten | provat |
 |---|---|---|
-| `?scenario=` och `?seed=` | `main.ts` (`klient.ensam`, `seed`) | `uppdrag.spec.ts`, alla uppdrag |
+| `?scenario=` och `?seed=` | `main.ts` (`klient.ensam`, `seed`) | `uppdrag.spec.ts`: `?scenario=` alla uppdrag; `?seed=` i `ovning-kort` (Inställningarna efteråt: "Senaste uppdraget hade frö 5", fröets inställning slumpad) |
 | ljudet: `ljud`, `ljud av/på`, `ctrl+t`/`ctrl+l` | `Klient` (tangenten), `Spelskarm.vaxlaLjud` | `ljud av`, `ctrl+l` |
 | talet: `tal viktigt\|allt\|larm\|av` | `orderrad.ts` (`talniva`), `tal.ts` | `tal allt` |
 | talet: `tal ryska\|svenska` | `orderrad.ts` (`sprak`); utan rysk röst svenska | båda |

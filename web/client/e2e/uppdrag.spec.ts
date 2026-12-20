@@ -1,9 +1,9 @@
 // Kontrollpunkt C, punkt 1 (docs/BYTET.md § 4, steg 8.1): varje uppdrag i menyn går i workern, utan servern.
 // Ordern skrivs ut medan vakten går, uppvärmningen går klart, kaptenen tar befälet, och spelet går 5 spelminuter i
 // tid 10 med några order och ett ja, utan fel på sidan. Ett kort uppdrag (övningen) går till slutet med
-// slutrapporten och Enter tillbaka till menyn. Servern pekar på en port där ingen lyssnar (punkt 6): uppdragen
-// frågar aldrig servern. I alla tre webbläsarna (playwright.config.ts, projekten) i Actions; märkta @uppdrag, så att
-// tests/valj.py kan låta bli dem lokalt.
+// slutrapporten och Enter tillbaka till menyn, där inställningarna visar att fröet ur adressen (?seed=) gällde.
+// Servern pekar på en port där ingen lyssnar (punkt 6): uppdragen frågar aldrig servern. I alla tre webbläsarna
+// (playwright.config.ts, projekten) i Actions; märkta @uppdrag, så att tests/valj.py kan låta bli dem lokalt.
 import { expect, type Page, test } from "@playwright/test";
 import ORD from "../src/ord.json" with { type: "json" };
 import { DOD_SERVER, felPaSidan } from "./hjalp";
@@ -95,5 +95,12 @@ test("ett kort uppdrag till slutet: slutrapporten och Enter till menyn", { tag: 
   await expect(rad).toHaveAttribute("placeholder", /Uppdraget är slut/);
   await rad.press("Enter");                       // tillbaka till menyn
   await expect(page.getByRole("option", { name: ORD.meny.uppdrag[0]!.varianter[0]!.etikett })).toBeVisible();
+  // fröet ur adressen (?seed=) nådde spelet: inställningarna visar det senaste uppdragets frö (hello.seed ur workern),
+  // och fröets inställning är fortfarande slumpad (fröet kom inte därifrån)
+  await page.getByRole("option", { name: "Inställningar" }).dblclick();
+  const froRad = page.locator(".installningar [data-id=fro]");
+  await froRad.click();
+  await expect(froRad).toContainText("slump");
+  await expect(page.locator(".installningar .beskrivning")).toContainText(`Senaste uppdraget hade frö ${FRO}.`);
   expect(fel).toEqual([]);
 });
