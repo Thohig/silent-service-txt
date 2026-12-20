@@ -192,3 +192,20 @@ def test_the_cabin_in_every_scenario_ends_in_a_call_a_handback_or_sleep(key):
     asleep = st.command == "starpom" and st.captain_at == "cabin" and e.game.time_scale == 60
     assert ring or handback or asleep or e.over, (key, st.command, st.captain_at, st.phone, e.game.time_scale)
     assert not (st.captain_at == "cabin" and e.game.time_scale == 1 and st.phone != "ring"), key
+
+
+def test_still_the_clock_waits_for_step():
+    """Stilla (bildjämförelsen, `?stilla`): klockan går bara när provet stegar, och samma frö ger samma sändning."""
+    def run():
+        e = Ensam("kuba-kort", 5, True)
+        assert e.still
+        first = e.befal()
+        now = e.game.now
+        assert e.frame(e.clock.last + 5.0) == [] and e.game.now == now   # klockan går inte av sig själv
+        out = e.step(20)
+        assert e.game.now == now + 20
+        return first, out
+
+    a, b = run(), run()
+    strip = lambda o: [json.loads(x)["push"]["views"] for x in o]  # noqa: E731
+    assert strip(a[0]) == strip(b[0]) and strip(a[1]) == strip(b[1])

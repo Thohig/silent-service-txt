@@ -20,8 +20,10 @@
     "resolveJsonModule": true
   },
   "include": [
+    "bilder",
     "bygg.mjs",
     "e2e",
+    "playwright.bilder.config.ts",
     "playwright.config.ts",
     "src",
     "test",

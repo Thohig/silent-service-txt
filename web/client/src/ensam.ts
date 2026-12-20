@@ -8,10 +8,13 @@ import { ServerFel, Spel } from "./spel";
 /** Pyodide i workern. */
 export const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
 
-/** Till workern. `bas`: sidans adress, som `py/k114-sim.zip` hämtas relativt. `command` är serverns meddelande. */
+/** Till workern. `bas`: sidans adress, som `py/k114-sim.zip` hämtas relativt. `command` är serverns meddelande.
+ *  `stilla` (bildjämförelsen, web/client/bilder/): klockan går bara med `stega` (spelsekunder), så att samma frö ger
+ *  samma bild. */
 export type TillWorker =
-  | { op: "start"; scenario: string; seed: number | null; bas: string }
+  | { op: "start"; scenario: string; seed: number | null; bas: string; stilla?: boolean }
   | { op: "befal" }
+  | { op: "stega"; s: number }
   | { op: "command"; rad: string };
 
 /** Från workern: förloppet medan den laddar, ett meddelande som serverns, vakten klar, eller ett fel. */
@@ -49,6 +52,7 @@ export class LokalAnslutning {
     private lyssnare: EnsamLyssnare,
     private bas: string,
     private fabrik: () => WorkerLik,
+    private stilla = false,
   ) {}
 
   oppna(): void {
@@ -56,7 +60,8 @@ export class LokalAnslutning {
     this.worker = w;
     w.onmessage = (e) => this.ta(e.data);
     w.onerror = (e) => this.fel(`workern stannade (${e.message || "okänt fel"})`);
-    w.postMessage({ op: "start", scenario: this.scenario, seed: this.seed, bas: this.bas });
+    w.postMessage({ op: "start", scenario: this.scenario, seed: this.seed, bas: this.bas,
+      ...(this.stilla ? { stilla: true } : {}) });
   }
 
   private ta(m: FranWorker): void {
@@ -110,6 +115,14 @@ export class LokalAnslutning {
     if (!t || t.length > MAX_ORDER || !this.worker || !this.haftHello) return false;
     this.befalet = true;
     this.worker.postMessage({ op: "command", rad: JSON.stringify({ op: "command", a: [t] }) });
+    return true;
+  }
+
+  /** Stilla: `s` spelsekunder (tar befälet om kaptenen inte har det). Falskt: inte stilla eller inget spel. */
+  stega(s: number): boolean {
+    if (!this.stilla || !this.worker || !this.haftHello || !(s > 0)) return false;
+    this.befalet = true;
+    this.worker.postMessage({ op: "stega", s: Math.floor(s) });
     return true;
   }
 

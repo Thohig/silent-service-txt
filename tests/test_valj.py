@@ -70,3 +70,12 @@ def test_the_client_build_files_run_the_build_test():
         got = dict(plan([f]))
         assert "tests/test_bygg.py" in got["webbens Python (workern, bygget, ljudet)"], f
     assert "webbens Python (workern, bygget, ljudet)" not in names(["web/client/src/main.ts"])
+
+
+def test_the_client_looks_run_the_image_comparison():
+    """Bildjämförelsen (steg V4) för det som syns i klienten och workern, inte för servern eller spelet."""
+    for f in ("web/client/src/stil.css", "web/client/bilder/bilder.spec.ts", "web/worker.py"):
+        assert "bildjämförelsen av klienten" in names([f]), f
+    for f in ("server/app.py", "sim/fmt.py", "web/client/e2e/duell.spec.ts"):
+        assert "bildjämförelsen av klienten" not in names([f]), f
+

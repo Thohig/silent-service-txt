@@ -14,6 +14,11 @@ on:
       - "**.md"
       - "docs/**"
   workflow_dispatch:
+    inputs:
+      bilder:
+        description: "Bildjämförelsen av klienten (web/client/bilder/, mot referenserna för Linux)"
+        type: boolean
+        default: false
 
 concurrency:
   group: tester-${{ github.ref }}
@@ -102,4 +107,43 @@ jobs:
         with:
           name: e2e-spar-${{ matrix.webblasare }}
           path: web/client/test-results/
+          retention-days: 7
+
+  # Bildjämförelsen av klienten (steg V4, web/client/bilder/): bara när den begärs (tests/ci.py bilder=1). Typsnitten
+  # ritas olika på macOS och Linux, så referenserna står per plattform; de som saknas för Linux skrivs (missing) och
+  # följer med rapporten, så att de kan läggas i repot (web/README.md).
+  bilder:
+    if: github.event_name == 'workflow_dispatch' && inputs.bilder
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
+        with:
+          enable-cache: true
+      - name: Installera Python och beroenden
+        run: |
+          uv python install 3.12
+          uv sync --locked
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/client/package-lock.json
+      - name: Klienten och Chromium
+        working-directory: web/client
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Bildjämförelsen
+        working-directory: web/client
+        run: npm run bilder -- --update-snapshots=missing
+      - name: Rapporten och bilderna
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bilder
+          path: |
+            web/client/bilder-rapport/
+            web/client/bilder/referens/linux/
           retention-days: 7

@@ -17,6 +17,7 @@
 | `sim/` | fingeravtrycket mot utgångsläget; skiljer det sig: de långsamma spelen (`-m "slow and not ui"`) |
 | `web/client/`, `server/` eller nätet | e2e: servern och två kaptener i Chromium (`npm run e2e`, ~12 s; Playwright installeras första gången) |
 | nätet (`sim/net.py`, `remote.py`, `protocol.py`, `wire.py`, `sea.py`, `server/`) | rummets, nätets och serverns tester, `--slow` |
+| klientens utseende (`web/client/src/`, `fonts/`, `bilder/`, `web/worker.py`) | bildjämförelsen mot referenserna för plattformen (`npm run bilder`, ~20 s; steg V4) |
 | `deploy/` (utläggningen av servern) | utläggningens tester (`test_deploy.py`), `--slow` |
 | `tests/test_*.py` | de ändrade testfilerna, `--slow` |
 | `kalibrering/*.py` | testerna som läser kalibreringen (`test_orakel.py`, `test_varld_last.py`, `test_varld_riktmarke.py`, `test_varld_matning.py`) |
@@ -56,6 +57,9 @@ WEB_TESTS = {
 }
 # Det klientens bygge (web/client/bygg.mjs) kopierar till sidan: tests/test_bygg.py ser att det kommer med
 CLIENT_BUILD = ("web/client/fonts/", "web/client/bygg.mjs", "web/client/index.html", "web/client/flerspel.html")
+# Det som syns i klientens bilder (bildjämförelsen, web/client/bilder/, steg V4)
+LOOKS = ("web/client/src/", "web/client/fonts/", "web/client/bilder/", "web/client/playwright.bilder.config.ts",
+         "web/worker.py")
 PYTEST = ["uv", "run", "pytest", "-q"]
 
 
@@ -99,6 +103,8 @@ def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
         steps.append(("webbklientens tester", "klient"))
     if any(f.startswith((CLIENT, "server/")) or f in NET for f in code):
         steps.append(("e2e: två kaptener genom servern", "e2e"))   # och startsidan, ensamspelet
+    if any(f.startswith(LOOKS) for f in code):
+        steps.append(("bildjämförelsen av klienten", "bilder"))
     if any(f.startswith("sim/") for f in code):
         steps.append(("fingeravtrycket (samma frö, samma spel?)", "fingeravtryck"))
     if any(f in NET or f.startswith("server/") for f in code):
@@ -176,6 +182,21 @@ def main() -> int:
             if subprocess.run(["npm", "run", "e2e", "--", "--project=chromium", "--grep-invert", "@uppdrag"],
                               cwd=client).returncode != 0:
                 print(f"\nStoppade: {what} gick inte igenom (spåren i web/client/test-results/).")
+                return 1
+            continue
+        elif cmd == "bilder":
+            client = ROOT / CLIENT
+            platform = {"darwin": "darwin", "linux": "linux", "win32": "win32"}.get(sys.platform, sys.platform)
+            if not any((client / "bilder" / "referens" / platform).glob("*.png")):
+                print(f"  inga referensbilder för {platform}: hoppar över (npm run bilder:uppdatera i web/client gör dem)")
+                continue
+            if not (client / "node_modules").exists():
+                subprocess.run(["npm", "ci"], cwd=client, check=True)
+            subprocess.run(["npx", "playwright", "install", "chromium"], cwd=client, check=True)
+            if subprocess.run(["npm", "run", "bilder"], cwd=client).returncode != 0:
+                print(f"\nStoppade: bilderna har flyttat. Före, efter och skillnad: npx playwright show-report "
+                      f"bilder-rapport (i web/client). Var det meningen: npm run bilder:uppdatera, och ta med "
+                      f"web/client/bilder/referens/ i commiten.")
                 return 1
             continue
         elif cmd in ("klient", "kontrakt"):

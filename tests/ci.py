@@ -1,12 +1,15 @@
 """Testerna i GitHub Actions i stället för på Macen (beslutat 2026-12-19: "så mycket som möjligt").
 
-    uv run python tests/ci.py [namn=…]
+    uv run python tests/ci.py [namn=…] [bilder=1]
 
 Gör en commit av arbetsträdet som det är (som `kalibrering/matning_ci.py`: grenen, indexet och stashen rörs inte;
 av ospårade filer bara spelets slag i spelets kataloger), pushar den till en gren `test/<namn>`, startar
 `tester.yml` på den (`workflow_dispatch`: alla tester med `--slow` i tre delar, klienten och e2e), väntar, skriver
 vilka jobb som föll och slutet av deras logg, och tar bort grenen. Pages publicerar bara efter tester på main, så
 en `test/*`-gren når aldrig webben. Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
+
+`bilder=1`: också bildjämförelsen av klienten (jobbet `bilder`, web/client/bilder/, steg V4), mot referenserna för
+Linux; rapporten och de bilder som saknades i repot hämtas till `web/client/bilder-ci/`.
 
 Fingeravtrycket körs inte här: Linux och Mac skiljer i sista decimalen, så det jämförs lokalt
 (`tests/valj.py` eller `kalibrering/fingeravtryck.py`). Svarar 0 när allt gick igenom.
@@ -45,14 +48,36 @@ def conclusion(run_id: int, tries: int = 90, poll_s: float = 20) -> str:
     return ""
 
 
+BILDER_CI = ROOT / "web" / "client" / "bilder-ci"
+
+
+def fetch_images(run_id: int) -> None:
+    """Bildjämförelsens rapport och bilder ur körningen till `web/client/bilder-ci/` (gitignorerad)."""
+    import shutil
+    shutil.rmtree(BILDER_CI, ignore_errors=True)
+    r = m.gh("run", "download", str(run_id), "-n", "bilder", "-D", str(BILDER_CI), check=False)
+    if r.returncode:
+        m.say(f"  bildjämförelsens rapport kunde inte hämtas: {r.stderr.strip()}")
+        return
+    m.say(f"  bildjämförelsen: rapporten {BILDER_CI / 'bilder-rapport' / 'index.html'}"
+          f" (npx playwright show-report bilder-ci/bilder-rapport i web/client)")
+    new = sorted((BILDER_CI / "bilder" / "referens" / "linux").glob("*.png"))
+    if new:
+        m.say(f"  {len(new)} bilder för Linux i {BILDER_CI / 'bilder' / 'referens' / 'linux'}: de som saknas i repot"
+              " kopieras till web/client/bilder/referens/linux/")
+
+
 def run(argv: list[str]) -> int:
     t0 = time.monotonic()
     name = None
+    bilder = False
     for x in argv:
         if x.startswith("namn="):
             name = x[len("namn="):]
+        elif x in ("bilder=1", "bilder=ja"):
+            bilder = True
         else:
-            raise SystemExit(f"okänt argument {x!r} (bara namn=…)")
+            raise SystemExit(f"okänt argument {x!r} (bara namn=… och bilder=1)")
     if name is not None and not m.NAME.match(name):
         raise SystemExit(f"namn {name!r}: bokstäver, siffror, . _ -")
     m.check_gh(WORKFLOW)
@@ -69,7 +94,7 @@ def run(argv: list[str]) -> int:
     try:
         m.git("push", "--quiet", "origin", f"{sha}:refs/heads/{branch}")
         pushed = True
-        r = m.gh("workflow", "run", WORKFLOW, "--ref", branch, check=False)
+        r = m.gh("workflow", "run", WORKFLOW, "--ref", branch, *(["-f", "bilder=true"] if bilder else []), check=False)
         if r.returncode:
             raise SystemExit(f"gh workflow run: {r.stderr.strip()}")
         found = m.find_run(branch, sha, workflow=WORKFLOW)
@@ -80,6 +105,8 @@ def run(argv: list[str]) -> int:
             # `gh run watch` svarar fel också när GitHub ger 502 medan jobben går (2026-12-20: körningen var grön,
             # skriptet sa misslyckat). Fråga efter körningens eget utfall, och vänta ut den om den inte är klar.
             status = 0 if conclusion(run_id) == "success" else 1
+        if bilder:
+            fetch_images(run_id)
         if status:
             for j in m.failed_jobs(run_id):
                 m.say(f"  misslyckat: {j}")

@@ -387,6 +387,9 @@ för in varje färdigt steg där.
   Macen: fingeravtrycket (`kalibrering/fingeravtryck.py` eller `tests/valj.py`, som också kör de snabba testerna)
   och `kontroll.py`; de långsamma testerna och klientens tester går i Actions. Före commit: fingeravtrycket lokalt och
   `tests/ci.py` gröna.
+- Bildjämförelsen av klienten (`web/client/bilder/`, `web/README.md`): `npm run bilder` i `web/client` (också `tests/valj.py`
+  när klientens utseende ändrats) jämför menyn och varje vy med referensbilderna och skriver en rapport med före, efter
+  och skillnad; efter en medveten ändring `npm run bilder:uppdatera` och referenserna med i commiten.
 - Buggjakt efter en ändring (`kalibrering/README.md`, Buggjakt): `kontroll.py` säger vad som flyttat och vilka
   frön; `skillnad.py scenario frö --mot <commit>` visar första rapporten som skiljer (sparar timmar av spårande);
   `skytt.py ja|skjut|lyssna alla` kör botarna med oraklet (larm mot sanningen: grund utan varning, tjat, låg

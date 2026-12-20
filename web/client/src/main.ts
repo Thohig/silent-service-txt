@@ -29,6 +29,7 @@ export interface Miljo {
   seed?: () => number | null;           // uppdragets frö ur adressen (?seed=N); null: inställningen
   fraga?: (text: string) => boolean;    // en fråga med ja/nej (window.confirm); utan: ja
   hamta?: (url: string) => Promise<unknown>;   // JSON över http (fetch): världens läge i menyn (5.6); utan: inget läge
+  stilla?: boolean;                     // ?stilla: uppdragets klocka går bara med stega() (bildjämförelsen, bilder/)
 }
 
 /** Hur länge menyn väntar på världens läge (s). */
@@ -241,6 +242,11 @@ export class Klient {
   }
 
   /** Ett uppdrag ur menyn, ensam i workern (M6.4): Pyodide laddas, ordern skrivs ut medan vakten går. */
+  /** Stilla (?stilla): uppdraget `s` spelsekunder framåt. Falskt: inget stilla uppdrag. */
+  stega(s: number): boolean {
+    return this.anslutning instanceof LokalAnslutning && this.anslutning.stega(s);
+  }
+
   ensam(nyckel: string): void {
     this.menyn?.stopp();
     this.menyn = null;
@@ -269,7 +275,7 @@ export class Klient {
       ...lyss,
       laddar: (t) => { status.textContent = `Laddar: ${t}`; },
       varm: () => this.skarm?.vakten(false),
-    }, this.m.bas ?? "", this.m.worker!);
+    }, this.m.bas ?? "", this.m.worker!, this.m.stilla ?? false);
     this.anslutning = a;
     a.oppna();
   }
@@ -290,7 +296,12 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
       const s = new URLSearchParams(window.location.search).get("seed");
       return s && /^\d+$/.test(s) ? Number(s) : null;
     },
+    stilla: new URLSearchParams(window.location.search).has("stilla"),
   });
+  // bildjämförelsen (web/client/bilder/): provet stegar det stilla uppdraget
+  if (new URLSearchParams(window.location.search).has("stilla")) {
+    (window as unknown as { k114Stega: (s: number) => boolean }).k114Stega = (s) => klient.stega(s);
+  }
   // under ett uppdrag frågar sidan innan den stängs eller laddas om (som Textual-versionen, web/index.html)
   window.addEventListener("beforeunload", (e) => {
     if (!klient.iUppdrag) return;

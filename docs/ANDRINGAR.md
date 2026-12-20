@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – V4: bildjämförelsen av klienten
+
+- **Vad det är:** ett verktyg för felsökning, inget i spelet. `npm run bilder` i `web/client` tar skärmbilder av menyn
+  och varje vy (översikt, central, sjökort i båda färgerna, sonar, ubåten, utsikten, loggboken, hytten, mässen) i
+  `kuba-kort`, `konvoj-kort` (med ett periskopsvep) och `ovning-kort` i ytläge (bryggan), i mörka och ljusa färger,
+  1600×1000, och jämför dem med referensbilderna i `web/client/bilder/referens/darwin/` (46 bilder, 7 MB). Det som
+  flyttat syns i Playwrights rapport med före, efter och skillnad (`npx playwright show-report bilder-rapport`);
+  `npm run bilder:uppdatera` skriver om referenserna efter en medveten ändring.
+- **Samma bild varje gång:** uppdraget går stilla i workern (`?stilla`): spelets klocka står efter befälet och går bara
+  när provet stegar (`window.k114Stega`, `LokalAnslutning.stega`, `Ensam.step` i `web/worker.py`; `Ensam.frame` stegar
+  inte), och sidans klocka är Playwrights (`page.clock`), så att menyns stjärnor, lamporna och visarnas tröghet ritas
+  likadant. Tre körningar efter varandra gav samma bilder; en huvudrad som flyttats 40 bildpunkter gav ~1900 punkter
+  skillnad i varje bild (toleransen 600).
+- **Var det bor:** `web/client/bilder/bilder.spec.ts`, `playwright.bilder.config.ts`, `web/worker.py` (`still`,
+  `step`), `ensam.ts`, `worker.ts`, `main.ts`; `tests/valj.py` kör jämförelsen när klientens utseende ändrats;
+  `tests/ci.py bilder=1` kör jobbet `bilder` i `tester.yml` (bara när det begärs: referenserna för Linux saknas än,
+  jobbet skriver dem och de hämtas till `web/client/bilder-ci/`). `sim/` är orört (fingeravtrycket).
+
 ## 2026-12-20 – 7.0 rättat: skott mot en båt klassad som vår, och kärnladdningen mot en annan spelares båt
 
 - **I spel:** torpedrummet frågar nu en gång före ett skarpt skott mot en ubåt som sonar klassat som sovjetisk (en

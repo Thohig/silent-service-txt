@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "tsc --noEmit && vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "bilder": "playwright test -c playwright.bilder.config.ts",
+    "bilder:uppdatera": "playwright test -c playwright.bilder.config.ts --update-snapshots=changed"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

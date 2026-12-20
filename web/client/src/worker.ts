@@ -14,12 +14,13 @@ interface Ensam {
   befal(): PyProxy;
   frame(): PyProxy;
   command(rad: string): PyProxy;
+  step(s: number): PyProxy;
 }
 interface Pyodide {
   loadPackage(p: string | string[]): Promise<void>;
   unpackArchive(b: ArrayBuffer, format: string, o: { extractDir: string }): void;
   runPython(code: string): unknown;
-  pyimport(name: string): { Ensam: (key: string, seed?: number) => Ensam; FRAME_S: number };
+  pyimport(name: string): { Ensam: (key: string, seed?: number, still?: boolean) => Ensam; FRAME_S: number };
 }
 interface WorkerScope {
   postMessage(m: FranWorker): void;
@@ -36,6 +37,8 @@ let frameMs = 50;
 let varm = false;
 let befalVantar = false;
 let klockan = false;
+/** Bildjämförelsen: klockan går bara med `stega` (web/worker.py, `Ensam.step`). */
+let stilla = false;
 /** Order som kom medan vakten gjordes klar: de går när kaptenen har befälet. */
 const ko: string[] = [];
 
@@ -82,7 +85,8 @@ async function start(m: Extract<TillWorker, { op: "start" }>): Promise<void> {
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide/k114')");
   const mod = py.pyimport("worker");
   frameMs = mod.FRAME_S * 1000;
-  ensam = mod.Ensam(m.scenario, m.seed ?? undefined);   // null blir jsnull i Pyodide, undefined None
+  stilla = m.stilla === true;
+  ensam = mod.Ensam(m.scenario, m.seed ?? undefined, stilla);   // null blir jsnull i Pyodide, undefined None
   post({ typ: "msg", data: ensam.hello() });
   vakten();
 }
@@ -112,7 +116,7 @@ function befal(): void {
   skicka(ut);
   klockan = true;
   for (const rad of ko.splice(0)) order(rad);
-  setTimeout(tick, frameMs);
+  if (!stilla) setTimeout(tick, frameMs);
 }
 
 function order(rad: string): void {
@@ -137,7 +141,13 @@ scope.onmessage = (e) => {
       post({ typ: "fel", text: `det gick inte att starta spelet: ${sista(err)}` });
     });
   } else if (m.op === "befal") befal();
-  else if (m.op === "command" && ensam) {
+  else if (m.op === "stega" && ensam && stilla) {
+    if (!klockan) befal();
+    if (klockan) {
+      const ut = vakt(() => lista(ensam!.step(m.s)));
+      if (ut) skicka(ut);
+    }
+  } else if (m.op === "command" && ensam) {
     if (!klockan) befal();                // första ordern tar befälet (efter vakten)
     if (klockan) order(m.rad);
     else ko.push(m.rad);

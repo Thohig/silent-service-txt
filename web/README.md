@@ -93,6 +93,30 @@ Menyns uppdrag startar där (6.5): ordern skrivs ut medan vakten går, och klock
 
     uv run python web/sim_paket.py web/client/dist
 
+### Bildjämförelsen (V4, verktyg för felsökning)
+
+Skärmbilder av menyn och varje vy, jämförda med referensbilderna i `web/client/bilder/referens/<plattform>/`
+(`bilder/bilder.spec.ts`, `playwright.bilder.config.ts`, bara Chromium, 1600×1000): menyn, och översikten, centralen,
+sjökortet (i spelets färger och i de andra, `sjökort ljust/mörkt`), sonar, ubåten, utsikten, loggboken, hytten och
+mässen i `kuba-kort` (på djupet, jagaren) och `konvoj-kort` (periskopet ger ett svep), och översikten och bryggan i
+`ovning-kort` i ytläge; allt i mörka och ljusa färger, ~20 s. Uppdragen går i workern med frö 5 och **stilla**
+(`?stilla` i adressen): spelets klocka står efter befälet och går bara när provet stegar (`window.k114Stega(n)`,
+`Ensam.step` i `web/worker.py`), och sidans klocka är Playwrights (`page.clock`), så att det som blinkar och visarnas
+tröghet ritas likadant varje gång. Toleransen (600 bildpunkter per bild) släpper igenom en siffra som skiljer men
+inte en vy som flyttat eller bytt färg. Servern behövs inte (den pekar på en död port, som i `start.spec.ts`).
+
+    cd web/client
+    npm run bilder                         # jämför; alla bilder jämförs också efter en som flyttat
+    npx playwright show-report bilder-rapport   # rapporten: före, efter och skillnaden per bild som flyttat
+    npm run bilder:uppdatera               # efter en medveten ändring: skriver om de bilder som flyttat
+
+Typsnitten ritas olika på macOS och Linux, så referenserna står per plattform; i repot finns de för macOS (`darwin`).
+`tests/valj.py` kör jämförelsen när klientens utseende ändrats (`web/client/src/`, `fonts/`, `bilder/`,
+`web/worker.py`) och det finns referenser för plattformen. I Actions bara när den begärs:
+`uv run python tests/ci.py bilder=1` kör jobbet `bilder` i `tester.yml` mot referenserna för Linux; de som saknas
+skrivs, och rapporten och bilderna hämtas till `web/client/bilder-ci/` (läggs de i `bilder/referens/linux/` jämförs
+Linux också).
+
 ### Kontrollpunkt C (8.1, `docs/BYTET.md` § 4)
 Det som ska vara sant innan klienten tar startsidan (M8, bytet), mätt med Playwright i `web/client/e2e/` och i
 `tester.yml` (jobbet `e2e`, ett jobb per webbläsare: Chromium, Firefox och WebKit; `npm run e2e -- --project=webkit`).

@@ -367,6 +367,11 @@ lägesbyggaren (`kalibrering/lage.py`) och **V3** *(byggt 2026-12-20, granskat o
 `Room.note`)*, att spela upp en spelares värld lokalt ur områdets sparfil: kaptenens `fel <text>` antecknas i filen
 (med en kopia av läget i `omraden/fel/`), och verktyget spelar upp rummets journal från filens tid eller från en
 markering, med rapporterna per båt, sanningsloggen och oraklet.
+**V4** *(byggt 2026-12-20, `web/client/bilder/`, `playwright.bilder.config.ts`, `?stilla`)*, bildjämförelsen av
+klienten: menyn och varje vy (översikt, central, sjökort i båda färgerna, sonar, ubåten, utsikten, loggboken, hytten,
+mässen) i kuba-kort, konvoj-kort (periskopet) och övningen i ytläge (bryggan), med fast frö i workern, i mörka och ljusa
+färger, 1600×1000, mot referensbilderna per plattform; rapporten med före, efter och skillnad (`npm run bilder`,
+`npm run bilder:uppdatera`; `tests/valj.py` när klientens utseende ändrats, `tests/ci.py bilder=1` i Actions).
 
 ### M6, ljudet och ensamspelet i klienten (8–10 steg)
 

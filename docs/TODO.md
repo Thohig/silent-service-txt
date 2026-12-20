@@ -14,6 +14,11 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   din SSH: du gör det, eller jag på din uttryckliga order. Klientens storlek och starttid på Pages mättes om samtidigt
   med `cd web/client && node mat_pages.mjs`.
 
+- **Bildjämförelsens referenser för Linux** (V4, 2026-12-20): `uv run python tests/ci.py bilder=1` kör jobbet `bilder`
+  i Actions, som skriver de bilder som saknas; titta på dem i `web/client/bilder-ci/` och lägg dem i
+  `web/client/bilder/referens/linux/`. Går de att jämföra stabilt där (två körningar gröna) kan jobbet gå vid varje
+  push (villkoret `inputs.bilder` i `tester.yml` bort; ~2 min med installationen).
+
 ## Prova för hand (klienten)
 
 Handproven i terminalen och i den gamla webben (Textual i Pyodide) är strukna i M8.5: klienten är spelet, och Textual

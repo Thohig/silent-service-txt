@@ -17,7 +17,7 @@ class FalskWorker implements WorkerLik {
   svarar(m: FranWorker) { this.onmessage?.({ data: m } as MessageEvent<FranWorker>); }
 }
 
-function upp() {
+function upp(stilla = false) {
   const w = new FalskWorker();
   const logg: string[] = [];
   const lyss: EnsamLyssnare = {
@@ -27,7 +27,7 @@ function upp() {
     laddar: (t) => logg.push(`laddar ${t}`),
     varm: () => logg.push("varm"),
   };
-  const a = new LokalAnslutning("kuba-kort", 7, lyss, "http://x/flerspel/", () => w);
+  const a = new LokalAnslutning("kuba-kort", 7, lyss, "http://x/flerspel/", () => w, stilla);
   return { a, w, logg };
 }
 
@@ -66,5 +66,20 @@ describe("ensamspelet i workern", () => {
     expect(w.stoppad).toBe(true);
     w.svarar({ typ: "msg", data: fixtur.hello });          // efter stoppet: inget
     expect(logg).toHaveLength(1);
+  });
+
+  it("stilla (bildjämförelsen): workern får det, och stega går bara då", () => {
+    const { a, w } = upp(true);
+    a.oppna();
+    expect(w.fatt[0]).toMatchObject({ op: "start", stilla: true });
+    expect(a.stega(30)).toBe(false);                   // ingen hälsning än
+    w.svarar({ typ: "msg", data: fixtur.hello });
+    expect(a.stega(30.7)).toBe(true);
+    expect(w.fatt.at(-1)).toEqual({ op: "stega", s: 30 });
+    expect(a.harBefalet).toBe(true);
+    const vanlig = upp();
+    vanlig.a.oppna();
+    vanlig.w.svarar({ typ: "msg", data: fixtur.hello });
+    expect(vanlig.a.stega(30)).toBe(false);
   });
 });
