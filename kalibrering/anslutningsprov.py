@@ -213,6 +213,12 @@ class Watch:
         for e in self.seats:
             e.exempt = True
 
+    def lift(self) -> None:
+        """Området är öppnat igen och alla botar tillbaka: undantaget gällde bara överlämnandet då. Platser som ingen
+        kommer tillbaka till (en lämnad nyckel, en bot som fick nej) prövas mot reglerna igen."""
+        for e in self.seats:
+            e.exempt = False
+
     def tick(self, game: int, real: float, observed: bool) -> None:
         """Det som ska ha hänt: starpom efter `GRACE_S`, vilan efter `REST_AFTER_S`, en bruten anslutning märkt.
         observed: någon bot är ansluten och ser platserna (annars vet provet inget nytt)."""
@@ -256,6 +262,7 @@ class Bot:
         self.closing = False                # provet stänger anslutningen själv: inget fel
         self.last_ja = self.last_scale = 0.0
         self.turn_at: int | None = None
+        self.renewed_from: int | None = None    # platsen vars båt slutat: nyckeln fick en ny båt vid senaste in
 
     @property
     def connected(self) -> bool:
@@ -302,18 +309,14 @@ class Bot:
         h = msg["hello"]
         first = json.loads(await asyncio.wait_for(ws.recv(), 30))
         st = (first.get("push") or {}).get("s") or {}
+        was_over = self.over
         self.n, self.name = int(h["boat"]), str(h["name"])
         self.now = int(st.get("now", 0))
         prov.larm.now = max(prov.larm.now, self.now)
         prov.larm.start_clock = int(h.get("start_clock", 0))
-        mine = (old_n, old_name)
+        self.renewed_from = None
         if expect == "samma" and old_n is not None:
-            same = self.n == old_n and self.name == old_name and not h.get("new_boat")
-            ended = prov.watch.who(old_n) == "slut" or prov.watch.name(old_n) not in (None, old_name)
-            if not same and not ended:
-                prov.larm.flag("fel_båt", old_name, f"samma nyckel fick {self.name} (plats {self.n}, ny "
-                               f"{h.get('new_boat')}) i stället för {old_name} (plats {old_n})", key=f"{mine}")
-            prov.larm.note(self.name, "RUM", f"in igen ({'samma båt' if same else 'ny båt efter slut'})")
+            self._judge_return(h, st, old_n, old_name, was_over)
         else:
             others = {b.n for b in prov.bots if b is not self and b.n is not None} | prov.abandoned
             if self.n in others or not h.get("new_boat"):
@@ -330,6 +333,24 @@ class Bot:
         await self.send(f"tid {prov.scale}")
         self.reader = asyncio.ensure_future(self._read(ws))
         return h
+
+    def _judge_return(self, h: dict, st: dict, old_n: int, old_name: str | None, was_over: bool) -> bool:
+        """Samma nyckel igen: samma båt, eller en ny när den gamla slutat. Att den slutat syns i botens egen bild
+        (`over`), i provets platser eller i den första sändningen efter hälsningen (platsen slut eller en ny båt på
+        den, `Room.renew`): när alla gått ser ingen bot platserna, och provets bild är den från före stängningen."""
+        prov = self.prov
+        same = self.n == old_n and self.name == old_name and not h.get("new_boat")
+        fresh = st.get("seats") if isinstance(st.get("seats"), list) else []
+        now_seat = fresh[old_n] if old_n < len(fresh) else None
+        ended = (was_over or prov.watch.who(old_n) == "slut" or prov.watch.name(old_n) not in (None, old_name)
+                 or now_seat is not None and (now_seat[1] == "slut" or now_seat[0] != old_name))
+        if not same and not ended:
+            prov.larm.flag("fel_båt", old_name, f"samma nyckel fick {self.name} (plats {self.n}, ny "
+                           f"{h.get('new_boat')}) i stället för {old_name} (plats {old_n})", key=f"{(old_n, old_name)}")
+        if not same and ended:
+            self.renewed_from = old_n
+        prov.larm.note(self.name, "RUM", f"in igen ({'samma båt' if same else 'ny båt efter slut'})")
+        return same
 
     async def leave(self, clean: bool) -> None:
         """Anslutningen bort: stängd (utloggning) eller bruten utan stängning (nätet)."""
@@ -427,6 +448,14 @@ class Bot:
             await self.send(f"kurs {(90 * (self.now // TURN_GAME_S) + 45 * self.i) % 360:03d}")
 
 
+def names_differ(before: list, after: list, renewed: int | None) -> bool:
+    """Båtarna efter öppnandet mot dem före stängningen; platsen `renewed` (den förstes båt hade slutat och fick
+    en ny båt, `Room.renew`) räknas inte."""
+    if len(after) != len(before):
+        return True
+    return any(a != b for n, (a, b) in enumerate(zip(before, after)) if n != renewed)
+
+
 def get_json(url: str) -> dict:
     with urllib.request.urlopen(url, timeout=10) as r:
         return json.loads(r.read())
@@ -451,6 +480,7 @@ class Prov:
         self.mem_last = 0.0
         self.reopened = 0
         self.long_started = 0
+        self.plan_i = 0                         # stegen ur FIRST_PLAN som valts (inte slut, alla går eller in igen)
 
     @property
     def game(self) -> int:
@@ -532,9 +562,9 @@ class Prov:
         connected = sum(b.connected for b in self.bots)
         if connected < 3 or not idle:           # minst två kvar som ser platserna
             return None
-        planned = sum(self.done.values()) + len([t for t in self.tasks if not t.done()])
-        if planned < len(FIRST_PLAN):
-            kind = FIRST_PLAN[planned]
+        if self.plan_i < len(FIRST_PLAN):
+            kind = FIRST_PLAN[self.plan_i]
+            self.plan_i += 1
         else:
             kind = self.rng.choices(KINDS, weights=(3, 2, 2, 1))[0]
         if kind == "ny nyckel" and self.keys >= 8:       # alla båtar har en ägare: ingen ny nyckel får en
@@ -545,6 +575,8 @@ class Prov:
 
     async def all_leave(self, reopen: bool) -> None:
         """Alla går: området ska sparas och stängas; öppnas likadant när de kommer tillbaka (regel 5)."""
+        await self.settle()
+        await self.handle_over()                # båtar som slutat får sin nya båt före stängningen
         await self.settle()
         self.larm.note(None, "RUM", "alla går")
         self.watch.exempt_all()
@@ -572,20 +604,32 @@ class Prov:
             return
         await asyncio.sleep(2)
         first = True
-        for b in self.bots:
-            await b.enter("samma")
-            if first:
-                first = False
-                if b.now != row.get("havet_s"):
-                    self.larm.flag("öppnas_annorlunda", None, f"havet öppnades i {b.now} s, sparat i "
-                                   f"{row.get('havet_s')} s")
-                if [e.name for e in self.watch.seats] != names:
-                    self.larm.flag("öppnas_annorlunda", None, f"båtarna {names} ⇒ "
-                                   f"{[e.name for e in self.watch.seats]}")
-                again = next(r for r in get_json(self.http + "/omraden")["omraden"] if r["nyckel"] == "karibien")
-                if again.get("epok") != row.get("epok"):
-                    self.larm.flag("öppnas_annorlunda", None, f"epok {row.get('epok')} ⇒ {again.get('epok')}")
+        try:
+            for b in self.bots:
+                await b.enter("samma")
+                if first:
+                    first = False
+                    if b.now != row.get("havet_s"):
+                        self.larm.flag("öppnas_annorlunda", None, f"havet öppnades i {b.now} s, sparat i "
+                                       f"{row.get('havet_s')} s")
+                    after = [e.name for e in self.watch.seats]
+                    if names_differ(names, after, b.renewed_from):
+                        self.larm.flag("öppnas_annorlunda", None, f"båtarna {names} ⇒ {after}")
+                    again = next(r for r in get_json(self.http + "/omraden")["omraden"] if r["nyckel"] == "karibien")
+                    if again.get("epok") != row.get("epok"):
+                        self.larm.flag("öppnas_annorlunda", None, f"epok {row.get('epok')} ⇒ {again.get('epok')}")
+        finally:
+            self.watch.lift()
         self.reopened += 1
+
+    async def handle_over(self) -> None:
+        """Båtar som slutat: ut och in igen, en ny båt (som i loppet)."""
+        for b in self.bots:
+            if b.over and b.connected and not b.busy:
+                b.busy = True
+                await b.leave(clean=True)
+                self.spawn(self.reenter(b, "ny_efter_slut"))
+                self.done["slut"] += 1
 
     async def settle(self) -> None:
         """Vänta tills stegen som pågår är klara."""
@@ -625,12 +669,7 @@ class Prov:
                     middle = None
                     await self.all_leave(reopen=True)
                     continue
-                for b in self.bots:             # en båt som slutat: ut och in igen, en ny båt
-                    if b.over and b.connected and not b.busy:
-                        b.busy = True
-                        await b.leave(clean=True)
-                        self.spawn(self.reenter(b, "ny_efter_slut"))
-                        self.done["slut"] += 1
+                await self.handle_over()        # en båt som slutat: ut och in igen, en ny båt
                 pick = self.choose()
                 if pick is not None:
                     bot, kind = pick

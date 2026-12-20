@@ -6,7 +6,7 @@ import pytest
 
 from types import SimpleNamespace
 
-from kalibrering.anslutningsprov import Bot, Larm, Watch, parse, run, server_lines
+from kalibrering.anslutningsprov import FIRST_PLAN, Bot, Larm, Prov, Watch, names_differ, parse, run, server_lines
 
 GRACE, REST = 120.0, 900
 
@@ -99,6 +99,56 @@ def test_a_captain_back_from_starpom_gets_the_situation_report():
     bot.handback_by = 900                # starpom hade redan lämnat befälet (ett larm kallade kaptenen)
     bot._push({"s": {"now": 720}, "ev": [_report("xo.captain_has")]})
     assert _kinds(larm) == ["ingen_lägesrapport", "utan_befäl"]
+
+
+def test_a_key_whose_boat_ended_while_all_were_gone_gets_a_new_boat_without_alarm():
+    """Båten slutade strax innan alla gick: provets bild har den gamla platsen som kapten (ingen såg något efter),
+    men nyckeln får rätteligen en ledig båt, eller platsen förnyad under nytt namn när ingen är ledig."""
+    larm = Larm()
+    prov = SimpleNamespace(larm=larm, watch=Watch(larm, GRACE, REST), scale=10)
+    prov.watch.see([["K-114", "kapten"], ["K-119", "kapten"], ["K-120", "ledig"]], 0, 0.0)
+    bot = Bot(prov, 0)
+    bot.n, bot.name = 2, "K-120"        # en ledig båt; botens egen bild såg slutet
+    bot._judge_return({"new_boat": True}, {"seats": [["K-114", "starpom"]]}, 0, "K-114", True)
+    assert larm.items == [] and bot.renewed_from == 0
+    bot.n, bot.name = 0, "K-131"        # ingen ledig båt: platsen förnyad (`Room.renew`), syns i första sändningen
+    bot._judge_return({"new_boat": True}, {"seats": [["K-131", "kapten"]]}, 0, "K-114", False)
+    assert larm.items == [] and bot.renewed_from == 0
+    assert not names_differ(["K-114", "K-119"], ["K-131", "K-119"], 0)
+    assert names_differ(["K-114", "K-119"], ["K-114", "K-140"], 0)
+    bot.n, bot.name = 2, "K-120"        # båten gick och ändå en annan: fel
+    bot._judge_return({"new_boat": True}, {"seats": [["K-114", "starpom"]]}, 0, "K-114", False)
+    assert _kinds(larm) == ["fel_båt"]
+
+
+def test_seats_nobody_comes_back_to_are_checked_again_after_the_reopening():
+    w, larm = _watch()
+    w.see([["A", "kapten"], ["B", "kapten"]], 0, 0.0)
+    w.see([["A", "starpom"], ["B", "kapten"]], 0, 1.0)   # A: en lämnad nyckel, starpom för båten
+    w.exempt_all()                      # alla går
+    w.tick(REST + 600, 100.0, True)
+    assert larm.items == []
+    w.lift()                            # öppnat igen och botarna tillbaka; A vilar aldrig
+    w.tick(REST + 600, 200.0, True)
+    assert _kinds(larm) == ["vila_uteblir"]
+
+
+class _Running:
+    def done(self):
+        return False
+
+
+def test_the_first_plan_is_done_in_order_whatever_else_happens(tmp_path):
+    prov = Prov("ws://x", "http://x", 0, tmp_path, 4, 1.0, 10, 1, 1.0, 1000.0, 1.0, 6.0, 60)
+    for b in prov.bots:
+        b.ws = object()
+    kinds = []
+    for _ in FIRST_PLAN:
+        prov.done["slut"] += 1          # en båt som slutat och kommit in igen, och alla går: inga steg ur planen
+        prov.done["alla går"] += 1
+        prov.tasks.add(_Running())      # in igen efter slut
+        kinds.append(prov.choose()[1])
+    assert tuple(kinds) == FIRST_PLAN
 
 
 def test_the_server_log_skips_only_what_is_known_and_harmless(tmp_path):

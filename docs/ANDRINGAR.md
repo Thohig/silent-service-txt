@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – V6 rättat: anslutningsprovet larmar inte falskt och prövar alla platser
+
+- **I spel:** inget (`sim/` och `server/` oförändrade); granskningens tre fel i `kalibrering/anslutningsprov.py`.
+- **Båten slutade när alla gick:** båtar som slutat får sin nya båt före stängningen (`Prov.handle_over`, sedan
+  `settle`), och "samma nyckel igen" godtar en ny båt när den gamla slutat enligt botens egen bild (`over`) eller den
+  första sändningen efter hälsningen (platsen `slut` eller förnyad under nytt namn), inte bara provets bild från före
+  stängningen (`Bot._judge_return`). Jämförelsen av båtarna vid öppnandet räknar inte en sådan plats
+  (`names_differ`). Förut kunde det ge `fel_båt` och, med 8 botar, `öppnas_annorlunda`.
+- **Undantaget efter "alla går"** hävs för alla platser när området öppnats och botarna är tillbaka (`Watch.lift`):
+  en plats som ingen kommer tillbaka till (en lämnad nyckel) prövas åter mot `utan_befäl`, `kapten_kvar` och
+  `vila_uteblir`; förut var reglerna av för den resten av loppet.
+- **Första planen** räknar bara sina egna steg (`Prov.plan_i`): förut räknades slut, alla går och in igen med, så
+  ett steg ur planen (t.ex. ny nyckel) kunde hoppas över och det långsamma testet hängde på tiden.
+- **Provat:** tre nya tester i `tests/test_anslutningsprov.py`, ett per fel.
+
 ## 2026-12-20 – Bildjämförelsens referenser efter den nya översikten (V4), också för Linux
 
 - **I spel:** inget; verktyget för felsökning av klientens utseende (`npm run bilder`) jämför åter mot bilder av den
