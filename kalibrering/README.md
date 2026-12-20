@@ -121,6 +121,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, frön (antal, `3,7,9`, `1-16`, `frö=3`); `riktmärke` också andra scenarier; `--ut FIL` rådatan som JSON, `ihop FIL…` slår ihop till samma rapport; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`), undvik (mätningen av jakten: under skiktet på smygmotorn när de har oss); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna, jakterna ur sanningen (undan, förlorad, pågår) |
 | `matning_ci.py` | samma argument som `varld.py` och `namn=`; mäter arbetsträdet som det är i GitHub Actions (`matning.yml`), ett frö per jobb | rapporten som `varld.py` lokalt, sparad i `.matning/<namn>/` |
 | `varld_last.py` | världspatrullen: lasten (processor, minne, sparfil) med 1–8 båtar i tid 1 och 10 |
+| `profil.py` | `--scenario KEY` eller `--varld N`, `--minuter`, `--frö`, `--vyer`, `--spara`, `--utan-cprofile`, `--json` | ja-boten med vyerna packade som servern och sparandet; ms per spelsekund och båt för varje del (egen tid) och cProfile (under Profilering) |
 | `omraden_last.py` | båtar per område (`8`, `4,4`), timmar, tid, varm, vägg_min | lasten genom en lokalt startad server: en bot per båt genom lobbyn, minnet och processorn per områdesprocess och lobbyn (5.6) |
 | `gallring_ab.py` | scenario (karibien), frö, spelminuter | ja-boten med och utan gallrade bäringar (`ContactTrack.prune`): samma rapporter och vyer |
 | `arktis.py` | arktis | ja |
@@ -179,6 +180,65 @@ bara genom det som finns (fartygens tillstånd, `World.contacts`/`ais`, `Game.co
 
 Provat 2026-12-20: två båtar på 2 nm i 80 m och 5 kn i Karibien hör inte varandra på 20 min (plotten tomma); på
 0,5 nm med B1 i 12 kn hör B2 den (S-1, ubåt, atomdriven, säker klassning efter 2 min).
+
+## Profilering
+
+`profil.py` (2026-12-20) mäter var simuleringens tid går. Det kör ett scenario, eller världspatrullen med N båtar i
+samma hav (`world_patrol_room` och `Sea`, som `tests/test_campaign.py`), med ja-boten och ett fast frö; vyerna byggs
+och packas som servern skickar dem (`GameHost.views`, `ChartItems`/`SonarItems`, `wire.dumps`) var 2,5:e spelsekund
+(fyra i väggsekunden i tid 10) och spelet sparas var 5:e spelminut. Mätningen sker utifrån: verktyget omsluter
+metoder och funktioner (världens tick och delarna i det, varje AI och spawner per klass, varje stations `update`,
+kunskapens händelser, TMA, vyerna, paketen, sparandet) och räknar egen tid, så att delarna summerar till hela tiden.
+Sedan samma spel en gång till under cProfile, med de 25 dyraste funktionerna kumulativt och eget.
+
+```bash
+uv run python kalibrering/profil.py --scenario konvoj-kort            # hela scenariot (högst 4 h)
+uv run python kalibrering/profil.py --varld 8 --minuter 120 --utan-cprofile --json ut.json
+```
+
+**Före och efter snabbningarna** (Macen, ms per spelsekund och båt, frö 1, före = main 16009b8, efter = grenen;
+körda efter varandra med annan last på datorn, så jämför paren och inte siffrorna mellan dagar; utfallen desamma):
+
+| Mätning | Före | Efter | Gånger | Dyraste delen före → efter |
+|---|---|---|---|---|
+| kuba-kort, hela (2700 s med uppvärmningen) | 1,40 | 0,86 | 1,6× | TMA 0,76 → 0,36; trålarna 0,073 → 0,007 |
+| konvoj-kort, hela (4800 s) | 2,62 | 1,47 | 1,8× | TMA 1,71 → 0,70; paketen 0,27 → 0,17 |
+| krig-kort, hela (10 500 s) | 1,98 | 1,03 | 1,9× | TMA 0,94 → 0,24; paketen 0,41 → 0,22 |
+| karibien × 8 båtar, 2 h | 2,97 | 1,91 | 1,6× | paketen 1,10 → 0,65; sonarens svep 0,90 → 0,42; TMA 0,21 → 0,09 |
+
+Med 8 båtar i tid 10 är det 8 · 10 · 1,91 ms ≈ 15 % av en kärna på Macen (förut 24 %). Under hög last på datorn
+(andra flöden, belastning ~25) blev alla siffrorna 5–7 gånger större men fördelningen densamma.
+
+Vad tiden gick till före (andel): i scenarierna TMA 46–65 % (plottets Levenberg–Marquardt från sju startavstånd,
+brytpunktstestet), paketen och JSON 5–17 %, sonarens svep 4–6 %. I världen med 8 båtar paketen 36 %, sonarens svep
+31 % (`masking_noise` gick igenom alla fartyg för varje kontakt, och varje båt lyssnar på alla), TMA 6 %, sparandet 4 %.
+
+Snabbningarna (varje en commit; samma rapporter: fingeravtrycket 120 min × 3 frön mot main, världen med 8 båtar
+60 min med egen hash av rapporter och vyer, `tests/valj.py` före varje commit, `kontroll.py` mot baslinjen):
+
+| Ändring | Var | Vinst |
+|---|---|---|
+| LM räknar residualerna en gång per punkt, jakobianen och normalekvationerna bara där steget godtas | `tma.py` `_levenberg_marquardt` | TMA ~1,9× (300 slumpade problem, bit för bit samma) |
+| Den raka lösningen sparas för brytpunktstestet på samma bäringar (16 senaste, nycklade på bäringsobjekten) | `tma._straight_fit` | ytterligare ~1,5× på samma problem; 27 % träffar i konvoj-kort |
+| Lösningen på oförändrade bäringar räknas inte om (64 senaste; bara framräkningen till nu görs) | `tma._fit` | krig-kort 43 % av lösningarna, konvoj-kort 17 %, kuba-kort 11 % |
+| Sonarens svep: bakgrundsbruset, eget brus och fartygen som kan dölja en gång per svep, ordnade efter bäring | `World.hydrophones`, `Maskers`, `SonarStation.update` | sonarens svep i världen 0,90 → 0,42 |
+| Paketen slår upp delarna efter objektet (id) först, efter värdet bara för nya objekt | `remote._ById`, `ChartItems.pack`, `SonarItems.pack` | ~1,6–1,8× på paketen (tecken för tecken samma) |
+| Tråden: exakta grundtyper först, fälten och namnet per klass en gång | `wire.encode` | ~1,6× på JSON-kodningen |
+| Radion läser klockan en gång per varv över sambandstillfällena | `RadioStation.window_pending`, `update` | radion i världen ~0,06 → 0,03 |
+| Trålaren räknar bottnen under trålen bara när ubåten är nära vajern | `fishing.Trawler._fouls` | trålarna 10× (kuba-kort 0,073 → 0,007) |
+
+Provat och **skulle ändra spelet** (inte gjort):
+
+- Kölens tre punkter i ett numpy-anrop (`seabed.keel_clearance`, botten 3–5 % av tiden): numpys vektoriserade
+  `tanh`/`exp`/`sin` skiljer i sista biten från samma funktion på en skalär, 11 punkter av 207 000 i alla scenariers
+  bottnar. Vinsten högst ~3 %.
+- Färre startavstånd i TMA (tre i stället för sju, eller ett från förra lösningen): solve ~1,7–2,1× snabbare på
+  200 slumpade problem, utan synlig skillnad i kvalitet eller avstånd där, men lösningarna blir andra i sista biten
+  och därmed spelet; TMA är fortfarande 25–45 % av tiden i scenarierna.
+
+Det som är kvar: i scenarierna TMA (själva LM-räkningen) och paketen; i världen paketen (sonarvyns och profilens
+~1300 + 2100 delar per båt och sändning), sonarens svep (spritt på många små funktioner: tröskeln, döda sektorn,
+utbredningen per kontakt), sparandet (~7 %) och jagarnas AI.
 
 ## Siffrorna
 

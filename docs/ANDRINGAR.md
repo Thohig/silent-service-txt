@@ -3,6 +3,28 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Profilering och snabbare simulering
+
+- **Spelet är detsamma, bara snabbare:** samma frö ger samma rapporter, vyer och sparfiler som förut (fingeravtrycket
+  120 min × 3 frön mot main, världen med 8 båtar, `kontroll.py` som baslinjen). Scenarierna går 1,6–1,9× fortare
+  (krig-kort 1,98 → 1,03 ms per spelsekund), världen med 8 båtar 1,6× (2,97 → 1,91 ms per båt och spelsekund, ~15 %
+  av en kärna i tid 10 på Macen), så att mätningar, botar och tester går fortare och servern får plats för fler båtar.
+- **Verktyget** `kalibrering/profil.py` (`--scenario KEY` eller `--varld N`): ms per spelsekund och båt för varje del
+  (världens tick, AI:erna, stationerna, kunskapen och TMA, vyerna, paketen, sparandet), mätt utifrån utan ändringar i
+  `sim/`, och cProfile med de dyraste funktionerna. Siffrorna och listan över snabbningarna i `kalibrering/README.md`
+  under Profilering.
+- **TMA** (`sim/tma.py`, var 46–65 % av tiden i scenarierna): Levenberg–Marquardt räknar inte jakobianen i
+  försökspunkterna eller om normalekvationerna efter ett avslaget steg; den raka lösningen sparas för brytpunktstestet
+  på samma bäringar (`_straight_fit`), och lösningen på oförändrade bäringar räknas inte om (`_fit`). Cacharna ligger i
+  modulen, nycklade på bäringsobjekten, och sparas inte med spelet.
+- **Sonarens svep** (`World.hydrophones`, `Maskers`): bruset och fartygen som kan dölja räknas en gång per svep och
+  ordnas efter bäring, i stället för alla fartyg för varje kontakt.
+- **Paketen till spelarna** (`sim/remote.py` `_ById`, `sim/wire.py`): vyernas delar slås upp efter objektet först,
+  och JSON-kodningen tar de vanliga typerna först.
+- **Småsaker:** radion läser klockan en gång per varv över sambandstillfällena, trålaren räknar bottnen under trålen
+  bara när ubåten är nära.
+- **Skulle ändra spelet** (inte gjort): kölens punkter i ett numpy-anrop (sista biten skiljer), färre startavstånd i TMA.
+
 ## 2026-12-20 – M8.2: klienten på startsidan (bytet)
 
 - **Startsidan är klienten.** `web/bygg.py` bygger inte längre den gamla webben (Textual i Pyodide, `k114.zip`,
