@@ -5,18 +5,20 @@ Förslag till struktur, inte byggt. Utgår från serverrepot `thohig-server-hetz
 `server.py` (nu `python -m server --tcp`), `sim/remote.py` och rummet `duell-ovning`. **Ubåtssim** på servern är ett annat spel (repot
 `ubatssim`, TypeScript) med port 8801 och vägen `/ubatssim*`; K-114 delar ingenting med det.
 
-## 0. Webben är spelet, terminalen är verkstaden (beslut 2026-12-17)
+## 0. Webben är spelet, terminalen är verkstaden (beslut 2026-12-17, byggt med bytet M8 2026-12-20)
 
-Användaren satsar framgent bara på webbversionen (GitHub Pages) med servern hos Hetzner. Terminalversionen
-avvecklas för spelarna men finns kvar för utvecklingen:
+Användaren satsar framgent bara på webben (GitHub Pages) med servern hos Hetzner. Terminalversionen
+avvecklas för spelarna men finns kvar för utvecklingen. *Byggt i M8* (`docs/BYTET.md`, väg A): klienten
+(`web/client/`) är startsidan och spelet, Textual i Pyodide är borta från webben (8.3), och README och Spela leder
+bara till klienten (8.4).
 
-- `ui/` är samma kod på båda ställena (Textual i Pyodide), så `uv run main.py` är det snabbaste sättet att
-  prova en ändring, och testerna (`run_test`) och botarna behöver den. Den underhålls inte som egen produkt:
-  inga funktioner som bara finns i terminalen, och det som bara finns för spelarna i terminalen (`fonster.py`,
-  `ikon/bygg-app.sh`, talet med `say` på Mac) kan tas bort i ett eget steg när du vill.
-- `python -m server --tcp` och `--anslut` (TCP på samma dator) blir verktyg för att prova servern lokalt och för botarna,
+- `ui/` (Textual) är verkstaden: `uv run main.py` är det snabbaste sättet att prova en ändring i `sim/`, och
+  testerna (`run_test`) och botarna behöver den. Den underhålls inte som egen produkt och är fryst (planens
+  beslut 6): inga funktioner som bara finns i terminalen. `fonster.py` och `ikon/bygg-app.sh` tas bort i 8.5;
+  talet med `say` står kvar (BYTET beslut 5), eftersom Radio Moskvas inspelningar görs med det.
+- `python -m server --tcp` och `--anslut` (TCP på samma dator) är verktyg för att prova servern lokalt och för botarna,
   inte en väg för spelare.
-- README och Spela leder bara till webben; att ladda ner och köra med `uv` beskrivs som utveckling, inte som
+- README och Spela leder bara till webben; att ladda ner och köra med `uv` står under "Utveckling", inte som
   reserv.
 
 ## 1. Vad servern kräver av ett nytt spel
@@ -147,15 +149,20 @@ för det: processen skriver läget bredvid sparfilen (`omraden/<nyckel>.lage.jso
 det sparas. Inga spelare och inga nycklar; läsbar från `origins` (CORS, `Access-Control-Allow-Origin`). Klienten
 minns epoken där spelaren senast gick in (`k114.epoker` i `localStorage`) och säger i menyn om den världen har slutat.
 
-## 4. Webben
+## 4. Webben *(byggt som klienten, M1 och M8; Pyodide-transporten byggdes aldrig)*
 
-- Webbversionen laddar Pyodide och `ui/` som i dag; i flerspel kör den inte `sim/` själv utan `RemoteGame`
-  över en websocket i JavaScript (`web/net.js` → Python-transport), till `K114_SERVER` som byggs in av
-  Pages-workflowen.
-- **Huvudmenyn** får avdelningen **Flerspel**: "Övningsduell – starta" (koden visas medan vi väntar på den
-  andra) och "Gå med (kod)". Den syns när en server är inbyggd (webben) eller angiven (`K114_SERVER` i
-  terminalen, för utvecklingen); `main.py --anslut` finns kvar för den lokala servern.
-- **Om servern ligger nere** säger menyn det, och resten av spelet fungerar som förut.
+Förslaget här var att låta den gamla webben (Textual i Pyodide) köra `RemoteGame` över en websocket i JavaScript.
+Det byggdes aldrig: planen (`docs/PLAN_VARLDEN_D3.md`, beslut 1) ersatte det med en egen klient i TypeScript.
+
+- **Klienten** (`web/client/`, M1 och M4) talar direkt med servern över en websocket (`anslutning.ts`) till
+  `K114_SERVER`, som byggs in av Pages-workflowen (`adress.ts`; `?server=` i adressen går före, och på localhost
+  `ws://localhost:8802/k114`). Samma skärm går mot workern för uppdragen (`ensam.ts`, M6.4). Sedan bytet (M8.2) är den
+  startsidan; `flerspel/` skickar vidare dit.
+- **Huvudmenyn** har avdelningen **FLERSPEL**: *Världen* (en rad per område, med läget ur `/k114/omraden`, 5.6),
+  "Övningsduellen – nytt rum" (koden visas medan vi väntar på den andra), "Fortsätt i rum …" och "Gå med i ett rum".
+  I verkstaden finns `main.py --anslut` för den lokala servern.
+- **Om servern ligger nere** säger menyn det, och uppdragen går som vanligt i webbläsaren (BYTET § 4 punkt 6, provat
+  i `e2e/start.spec.ts`).
 
 ## 5. Utläggning
 
@@ -242,7 +249,8 @@ Varje steg committas för sig; inget av dem ändrar spelet för den som spelar e
 1. **Klockan på servern och push** (§ 2), lokalt över TCP *(byggt 2026-12-17, `docs/ANDRINGAR.md`)*: `RemoteGame` asynkront, vyer bara när de
    ändrats, sjökortets fasta del en gång. Tester: två klienter, tid 8, ingen fråga per tick.
 2. **Rum med kod, gränser, `Origin`, hälsa, starpom vid tappad anslutning** (§ 3), websocket i `server/` *(byggt 2026-12-17)*.
-3. **Webben:** transporten i Pyodide, Flerspel i menyn (§ 4); provas mot servern på `localhost`.
+3. **Webben:** transporten i Pyodide, Flerspel i menyn (§ 4); provas mot servern på `localhost`. *Ersatt av klienten
+   (planens M1), aldrig byggt i Pyodide.*
 4. **Utläggningen:** `deploy/` (tjänsten, `installera.sh`, `k114-deploy`, `k114-byt`) och jobbet i Actions;
    mätningen (§ 6).
 5. **Serverrepot och servern:** porten, vägen, trafikvakten, hälsan i `tyst()`; omladdningen av Caddy när
@@ -254,8 +262,9 @@ steget dit, inte en omväg.
 
 ## Beslut som behövs
 
-- Terminalversionen som verkstad (§ 0): ska `fonster.py`, `ikon/` och `say`-talet tas bort, och README
-  skrivas om nu eller när servern är ute?
+- ~~Terminalversionen som verkstad (§ 0): ska `fonster.py`, `ikon/` och `say`-talet tas bort, och README
+  skrivas om nu eller när servern är ute?~~ *Beslutat 2026-12-20* (`docs/BYTET.md`, besluten 4–6): `fonster.py` och
+  `ikon/bygg-app.sh` bort (8.5), `say` kvar, README omskriven i bytet (8.4).
 
 - Vägen `/k114*`, porten 8802 och tjänstens namn `k114`.
 - Python via `uv` under `/opt/k114` (inte i serverns `cloud-init.yaml`).

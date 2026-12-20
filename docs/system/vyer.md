@@ -3,6 +3,13 @@
 Flyttat ur CLAUDE.md (2026-11-18). Arbetsreglerna står kvar där; här är hur systemen
 fungerar och deras siffror. Uppdatera här när systemet ändras.
 
+**Klienten och verkstaden** (sedan bytet M8, 2026-12-20, `docs/BYTET.md`): spelarna ser vyerna i klienten
+(`web/client/src/vyer/`, på startsidan och lika mot workern och servern). Textual-vyerna i `ui/` är verkstaden och
+förlagan: klienten ritar samma `GameView` (`sim/protocol.py`) och provas mot fixturer ur Python, och varje vy i
+klienten finns i `ui/views.py` (planens beslut 7). Verkstaden är fryst (beslut 6): ett nytt drag i en vy byggs i
+klienten, och Textual får det bara om testerna eller botarna behöver det. Punkterna nedan beskriver förlagan i `ui/`
+först och klienten under "I klienten".
+
 - **Huvudskärmen** (`GameScreen` i `ui/app.py`, 2026-11-24): statusraden, översikten (`OverviewPanel` i
   `ui/widgets.py`, ritad varannan halvsekund medan den syns) och under den loggremsan med djupmätaren bredvid,
   9 rader från 100 × 30 (`BIG_MIN`, klassen `big`), annars 7. `Esc` och `översikt` går tillbaka hit
@@ -16,7 +23,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   huvudskärmen appens binding) upp. Orderraden behåller fokus, så order går att ge med loggen nere. `logg`
   växlar, `telegram` visar bara remsorna (`DrawerLog.only_telegrams`), slutrapporten fäller ned den i full höjd.
   Ingen bokstav: orderraden tar alla (`läget`, `länsa` …). Mellanslag växlar inte filter (vyerna använder det).
-  I flerspelsklienten (M4.14, `web/client/src/vyer/loggbok.ts`, `remsor.ts`, `fjarrskrivare.ts`) är lagret samma
+  I klienten (M4.14, `web/client/src/vyer/loggbok.ts`, `remsor.ts`, `fjarrskrivare.ts`) är lagret samma
   logg i ett annat läge (ingen kopia), utanför flödet över vyns nedre 70 % och i full höjd vid slutet, med samma
   tangenter och ord; remsorna (`ui/strips.py`) står under radiomannens rad ur `Report.data`, ordern skrivs först ut på
   fjärrskrivaren (Enter, Esc, Tab eller en order stänger, inte när en sparad båt tas tillbaka) och slutrapporten är
@@ -47,7 +54,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   periskopet PERISKOP (gradring, svep/titt/håller, förstoring; förr på centralens golv). Smal kontakttabell (under
   60 tecken, `COMPACT_W`): klassningen kortas först, lösningen kort, kvaliteten och tappad (∅) alltid med, i linje. Nytt system
   syns här genom att ge `Line` ur sin kunskap.
-  I webbklienten (2026-12-20, `web/client/src/vyer/oversikt.ts`) samma paneler och disposition med vyernas egna ritare:
+  I klienten (2026-12-20, `web/client/src/vyer/oversikt.ts`) samma paneler och disposition med vyernas egna ritare:
   vänster spalt (55 %) SJÖKORT (`Minikort`: `sjokort.ritaHela` i skalan `kortSkala`, den största av sjökortets som rymmer
   lösningarna på de hållna kontakterna och minst `CHART_MIN_NM` åt sidorna och halvvägs upp och ned), VATTENFALL (en
   `Sonar` med 10 min, `SONAR_WINDOW_S`, rubriken och förklaringen dolda, kontaktraderna upp till halva panelen) och
@@ -85,7 +92,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `OBS_KEEP_S`, `PlotTeam._recent_leg`),
   högst `FAN_LINES` (10), dragna från `own_x`/`own_y` där vi trodde att vi var; med en lösning ≥ osäker så
   långa som 1,4 × avståndet då. Nästan parallella linjer visar varför avståndet är osäkert. Nytt system ritar sig självt.
-  I flerspelsklienten (M4.1–4.3) ritas samma element som SVG (`web/client/src/vyer/sjokort.ts`, `kortritning.ts`):
+  I klienten (M4.1–4.3) ritas samma element som SVG (`web/client/src/vyer/sjokort.ts`, `kortritning.ts`):
   linjer i stället för braille, land som en yta, ringarna dolda när de ryms i märket (7 bildpunkter), etiketterna efter
   samma regler (upp och ned en och två rader, aldrig över ett märke) och pilar vid kanten för kontakter och huvudstabens
   punkter. Zoom i 13 steg (8–750 bildpunkter per sjömil), pilarna flyttar, mellanslag följer båten. Stilen är en klass
@@ -107,7 +114,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   förutsagda bäringar för benet (streckade i kvalitetens färg, på från början, ↑ döljer dem; neutrala kontakter, alltså handelsfartyg, isljud och drivstationen (`NEUTRAL_KINDS`), tonas ned: spår, lösning och kontaktrad dämpade, spåren under hotens där de korsar och hotens etiketter först, men inget döljs) och sina märkta girar (`‹gir`, högst
   var 5:e min); navigatören kursloggen (var 10:e s) och våra girar ≥ 15° (`↻`/`↺` och en svag linje). Vyn räknar
   inget själv och ger inga verktyg (designprincip 1). Tab-ordningen: sjökort → sonar → ubåten.
-  I flerspelsklienten (M4.4–4.5, `web/client/src/vyer/sonar.ts`, `sonarritning.ts`) ritas samma `SonarView` i full
+  I klienten (M4.4–4.5, `web/client/src/vyer/sonar.ts`, `sonarritning.ts`) ritas samma `SonarView` i full
   upplösning: prickar och linjer på en canvas ur en ritlista (rena funktioner, provade utan canvas), ljusstyrka och
   bredd efter `se`, en sträcka över bildkanten delad i två; skalorna, klockslagen, marginalens girar och ljud och
   etiketterna (kortets regler, `placera`) som SVG ovanpå. Samma tangenter som terminalen, bara med tom orderrad;
@@ -137,7 +144,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   finns plats för två på minst `PANEL_COL_MIN_W` (48) tecken får profilen 45 % och panelerna två spalter,
   delade vid en panelrubrik. Tidsskalan är automatisk (`auto_time_zoom`): minsta skalan vars fönster rymmer
   hela historiken, så att spåret fyller profilen även i början; ←/→ väljer själv, mellanslag tillbaka.
-  I flerspelsklienten (M4.6–4.7, `web/client/src/vyer/ubat.ts`, `profilritning.ts`, `skrovritning.ts`,
+  I klienten (M4.6–4.7, `web/client/src/vyer/ubat.ts`, `profilritning.ts`, `skrovritning.ts`,
   `systemtavla.ts`) är vyn varvets ritning: genomskärningen och profilen som SVG (linjer i stället för braille, en
   kolumn 6 bildpunkter och terminalens 10/30/60/120 s), tavlan som HTML med märket och ordet bredvid färgen och
   CSS-spalter. Samma val som terminalen: `auto_time_zoom`, `auto_depth_zoom` och fällningen portade och provade mot
@@ -182,7 +189,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   julgranen (`openings`: lucka, periskop, radar, antenn, ventil rött när öppna, blåsning gult; liten bild
   lampor i rad, stor bild en tavla med namn under högra pulpeten), rött ljus på natten eller jagade (`night`, `hunted`), larmlampor,
   rök och vatten.
-  I flerspelsklienten (M4.8–4.9, `web/client/src/vyer/central.ts`, `instrument.ts`) är centralen en mätartavla med
+  I klienten (M4.8–4.9, `web/client/src/vyer/central.ts`, `instrument.ts`) är centralen en mätartavla med
   mässingsskylt: mätarna i SVG (matta urtavlor, zonerna som bågar, visarna som grupper som vrids varje bildruta med
   samma tröghet), periskopschaktet med luckan och okularets pil i mitten, snabbtelefonen och julgranen i HTML med ordet
   bredvid lampan (öppen, blåser). `matarna()` är `build_dials` i TypeScript med stilarna som klasser, provad mätare för
@@ -221,7 +228,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   T-5 finns ombord (`stations/council.py`, se `docs/system/besattning.md`). Sonaren säger om sjunkbomberna
   "troligen signalsjunkbomber, eller skarpa långt bort" när den inte kan avgöra (kvaliteten i loggen).
 - **Utsikten** (`utsikt`, `brygga`, `periskopbild`; `ui/lookout.py`, bryggan och periskopet i `docs/system/utkik.md`).
-  I flerspelsklienten (M4.10–4.13, `web/client/src/vyer/utsikt.ts`, `utsiktritning.ts`, `siluett.ts`, `utkik.ts`) är
+  I klienten (M4.10–4.13, `web/client/src/vyer/utsikt.ts`, `utsiktritning.ts`, `siluett.ts`, `utkik.ts`) är
   utsikten SVG: okularet (periskopet låg 32°/hög 8°, kikaren 7°) som en rund lins med sikte, gradering och
   stadimeterns streck, bryggans 120°-panorama med fördäcket eller kölvattnet, räcket och bäringsskalan, och 360°-remsan
   under. Fartygen är ytor (`PROFILES` exporterade, samma projektion som `silhouette()`, bortskurna av horisonten och

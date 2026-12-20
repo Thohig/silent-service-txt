@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M8.4: dokumentationen efter bytet
+
+- **I spel:** inget ändras. Det spelarna läser beskriver nu klienten på startsidan: README:s Spela (webbläsarna,
+  ~9 MB första uppdraget, `ctrl+l`, varningsraden på telefon och webbläsarens förstoring i stället för textstorleken,
+  `karibien` bland `?scenario=`), menyns FLERSPEL med **Världen** (ett eget avsnitt: åtta kaptener, båten minns av
+  webbläsaren utan inloggning, patrullen två dygn, havet sju dygn) och övningsduellen som rader i menyn, inte en egen
+  sida. "Spela utan webbläsare" är borta: `uv` står under **Utveckling** med klienten, servern och verkstaden (Textual,
+  fryst), utan `fonster.py` (bort i 8.5). Ljudraden och "Övrigt" utan `ctrl+q` och Alva, periskopets fartyg som
+  siluetter.
+- **Arbetsreglerna och utredningarna:** `CLAUDE.md` (inledningen, Språk: README leder bara till klienten och `uv` är
+  ingen reserv; Kommandon: `main.py` som verkstaden, klientens och startsidans kommandon, `fonster.py` och
+  `bygg-app.sh` märkta för 8.5; Webbversionen: verkstaden fryst), `web/README.md` (inledningen, kommandona för
+  klienten och servern lokalt; "skrivs om i 8.4" borta), `docs/SERVER.md` § 0 (byggt med bytet) och § 4 (byggt som
+  klienten; Pyodide-transporten byggdes aldrig, också i § 7; beslutet om verkstaden avgjort), `docs/system/vyer.md`
+  och `granssnitt.md` (klienten är spelet och Textual förlagan och verkstaden; "flerspelsklienten" heter klienten),
+  planens bild och § 3 (M8 före M7, M8:s sex steg i en tabell) och `docs/ENGELSKA.md` beslut 2 (efter M7 och efter
+  bytet; E6 skrivs i den nya README).
+- **Prov:** `tests/test_gamla_webben_borta.py` vaktar att Spela inte har `uv`, `fonster` eller `/flerspel/`, och att
+  Världen, Flerspel och Utveckling finns.
+
 ## 2026-12-20 – Profilering och snabbare simulering
 
 - **Spelet är detsamma, bara snabbare:** samma frö ger samma rapporter, vyer och sparfiler som förut (fingeravtrycket

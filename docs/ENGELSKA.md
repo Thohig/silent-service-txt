@@ -1,7 +1,7 @@
 # Engelska som standard när webbläsaren inte är svensk, ryskan kvar (2026-12-19)
 
 Kaptenens fråga: spelet på engelska för den som inte har webbläsaren på svenska, men ryskan i spelet ska vara kvar.
-**Beslutat 2026-12-19:** byggs efter M7, före M8, i stegen E1–E6 nedan. Inte byggt än. Det bryter mot regeln i CLAUDE.md "allt spelaren ser är svenska", som då ändras till
+**Beslutat 2026-12-19:** byggs efter M7, i stegen E1–E6 nedan; *ändrat 2026-12-20:* efter bytet (M8), som flyttades före M7 (`docs/BYTET.md`, beslut 3), så att engelskan syns direkt på startsidan. Inte byggt än. Det bryter mot regeln i CLAUDE.md "allt spelaren ser är svenska", som då ändras till
 "allt spelaren ser finns på svenska och engelska".
 
 **Ordlistan:** `docs/ENGELSKA_ORDLISTA.md` (2026-12-20) är facit för orderna, besättningens titlar, termerna och tonen. Följ den i E1–E6; fyra krockar (`status`, `trim`, `report`, `sound`) avgörs i E2.
@@ -63,12 +63,14 @@ och testerna håller ordning på det.
 
 ## Rekommendation
 
-Efter M7, före M8 (bytet), som en egen milstolpe. M5 och M7 lägger till många nya texter (hytten, hamnen,
+Efter M7, före M8 (bytet), som en egen milstolpe (rekommendationen 2026-12-19; bytet gjordes sedan före M7, se besluten). M5 och M7 lägger till många nya texter (hytten, hamnen,
 överfarten, områdena), och översätts de efteråt görs det en gång. E1 och E2 kan ändå göras tidigt om engelska
 spelare ska kunna prova flerspelet innan dess: då syns svenska där översättningen saknas.
 
 ## Besluten (2026-12-19)
 
 1. Engelska blir standard för alla utom svenska, norska och danska webbläsare.
-2. Efter M7, före M8 (bytet).
+2. ~~Efter M7, före M8 (bytet).~~ *Ändrat 2026-12-20:* efter M7 och efter bytet. Bytet (M8) görs efter M6 och 5.6, före M7
+   och M7b (`docs/BYTET.md`, beslut 3), så engelskan är inget villkor för bytet och kommer i klienten på startsidan.
+   E6 (README och Spela på engelska) skrivs efter bytet, i den README som bytet gav (8.4).
 3. Regeln i CLAUDE.md ändras till svenska och engelska i E1; Textual-versionen förblir svensk.

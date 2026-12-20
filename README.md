@@ -10,62 +10,50 @@ Vad som ändrats och när: `docs/ANDRINGAR.md`.
 
 **https://thohig.github.io/silent-service-txt/**
 
-Spelet körs direkt i webbläsaren, utan installation: Safari eller Chrome på en dator, oavsett om
-den kör macOS, Windows eller Linux. Första gången hämtar sidan ungefär 15 MB (Python, numpy och
-Textual), sedan ligger det i webbläsarens cache.
+Spelet körs direkt i webbläsaren, utan installation, på en dator med tangentbord: Chrome, Edge, Safari eller Firefox,
+oavsett om datorn kör macOS, Windows eller Linux. Sidan med menyn är mindre än 1 MB. Första uppdraget hämtar ungefär
+9 MB till (Python och numpy, som spelet räknar med i webbläsaren), sedan ligger det i webbläsarens cache.
 
 - **Ljud:** på från början: musik, bakgrundsljud och besättningens tal. Webbläsaren släpper fram ljudet
   först efter en tangent eller ett klick. Ordern `ljud` (eller Inställningar i huvudmenyn) slår av och på. Besättningen talar ryska om webbläsaren har en rysk röst
   (Safari och Chrome på Mac har Milena), annars svenska; `tal svenska` och `tal ryska` byter. Allt läses inte upp: `tal viktigt` (standard),
   `tal allt`, `tal larm` och `tal av` väljer hur mycket; loggboken har alltid allt.
-- **Tangenter:** `Tab` växlar vy, `Esc` går tillbaka, `ctrl+l` slår av och på ljudet och `ctrl+q` avslutar.
-  På Windows och Linux stänger webbläsaren fliken på `ctrl+w` (i orderraden: radera ett ord); under ett
-  uppdrag frågar sidan först.
-- **Skärm:** spelet behöver tangentbord och minst 100×30 tecken. Texten växer med fönstret (14–24 px);
-  `ctrl` eller `cmd` med `+`/`-` gör den större eller mindre och `0` tar tillbaka den automatiska. På telefon nås vyerna med ord
-  (`central`, `sjökort`, `sonar` … `översikt` tillbaka) eftersom tangentbordet saknar Tab och Esc.
+- **Tangenter:** `Tab` växlar vy, `Esc` går tillbaka och `ctrl+l` slår av och på ljudet. Under ett uppdrag frågar
+  sidan innan fliken stängs.
+- **Skärm:** spelet är byggt för en dator. Texten följer webbläsarens förstoring (`ctrl` eller `cmd` med `+`/`-`/`0`). I ett
+  litet fönster eller på en telefon säger en rad längst ned det; spelet går ändå, och vyerna nås med ord
+  (`central`, `sjökort`, `sonar` … `översikt` tillbaka) eftersom telefonens tangentbord saknar Tab och Esc.
 - **Direkt till ett scenario:** lägg till `?scenario=kuba-kort` i adressen, och `&seed=4` för ett
   reproducerbart frö. Scenarierna: kuba, kuba-kort, jagad, jagad-kort, sundet, sundet-in, sundet-ut,
   clyde, clyde-in, konvoj, konvoj-kort, konvoj-mot, arktis, arktis-kort, duell, duell-kort, duell-torped,
-  svansen-kort, krig, krig-kort, ovning, ovning-kort. Utan `scenario` börjar spelet i huvudmenyn.
+  svansen-kort, krig, krig-kort, ovning, ovning-kort, karibien. Utan `scenario` börjar spelet i huvudmenyn.
 
 Huvudmenyn delar uppdragen i tre avdelningar: ÖVNING, KRISEN (fred: förbli oupptäckt) och KRIGET
-(vapen fria). När ett uppdrag är slut tar Enter dig tillbaka till huvudmenyn. Där finns också inställningar (ljud,
-tal, slumpfrö) och en lista över alla order och ryska ord. Med ljudet på spelar menyn egen musik,
-hamnen i Poljarnyj och ibland Radio Moskva; fjärrskrivaren längst ned skriver flottans meddelanden
+(vapen fria). Uppdragen går i webbläsaren och behöver ingen server. När ett uppdrag är slut tar Enter dig tillbaka
+till huvudmenyn. Under dem står FLERSPEL (Världen och övningsduellen, se nedan), och sist inställningar (ljud, tal,
+uppläsning, slumpfrö), en lista över alla order och ryska ord och färgerna (ljusa eller mörka). Med ljudet på spelar
+menyn egen musik, hamnen i Poljarnyj och ibland Radio Moskva; fjärrskrivaren längst ned skriver flottans meddelanden
 fram mot den 28 oktober.
+
+### Världen
+
+**Världen – norr om Kuba**, först under FLERSPEL i menyn: ett hav som går vidare också när du inte är ombord. Upp
+till åtta kaptener, en båt var, i samma hav; konvojer, styrkor och fiendens jakt går efter sin egen tidtabell, och
+staben ger order ur läget. Patrullen är två dygn från det du går in. Menyn visar havets dygn och datum, hur många
+kaptener som är inne och om världen är full. Ingen inloggning: webbläsaren minns din båt (en slumpad nyckel, inga
+personuppgifter), och kommer du tillbaka ligger båten där du lämnade den. Loggar du ut tar starpom befälet en stund,
+sedan väntar båten utanför havet. Med andra kaptener i havet går tiden högst i tid 10; ensam går sömnen och mässen
+fortare. Havet går sju dygn från den 28 oktober och börjar sedan om, och menyn säger det.
 
 ### Flerspel
 
-**https://thohig.github.io/silent-service-txt/flerspel/**, eller Flerspel i huvudmenyn. Två kaptener möts i
-övningsduellen, var och en i sin båt och i sin egen webbläsare. Den ena startar ett rum och ger koden till den
-andra, som skriver in den under "Gå med". Klockan går så snart du har tagit båten: starpom för den andra tills dess kapten kommer och tar befälet. Ordern skrivs som
-vanligt, och förslagen har knapparna ja och nej. Om sidan laddas om eller nätet tappas kommer du tillbaka till samma
-båt, och under tiden har starpom befälet. Flerspelet har en egen sida i grafiken C (`docs/PLAN_VARLDEN_D3.md`):
-än så länge huvudskärmen med mätarna, kontakterna, läget, djupet och loggen, och sjökortet och de andra vyerna
-kommer i senare steg. Sidan behöver spelets server. Innan den är igång säger sidan att ingen server är inställd.
+Övningsduellen: två kaptener möts, var och en i sin båt och i sin egen webbläsare. Den ena väljer "Övningsduellen –
+nytt rum" och ger koden till den andra, som skriver in den under "Gå med i ett rum". Klockan går så snart du har tagit
+båten: starpom för den andra tills dess kapten kommer och tar befälet. Ordern skrivs som vanligt, och förslagen har
+knapparna ja och nej. Om sidan laddas om eller nätet tappas kommer du tillbaka till samma båt ("Fortsätt i rum …"), och
+under tiden har starpom befälet.
 
-## Spela utan webbläsare
-
-Behövs bara om webbversionen inte fungerar för dig, till exempel utan nät eller i en webbläsare som
-inte klarar den. Den nedladdade versionen är bara provad på macOS; på Windows, använd webbversionen.
-Det som skiljer: `ctrl+t` slår också av och på ljudet (liksom `ctrl+l`), talet går genom samma
-ljudeffekter som resten (telefon, skott) och sanningsloggen sparas på disk.
-
-Du behöver [uv](https://docs.astral.sh/uv/) (`brew install uv`) och en klon av repot:
-
-```bash
-git clone https://github.com/Thohig/silent-service-txt.git
-cd silent-service-txt
-uv run main.py                     # huvudmenyn, slumpat frö
-uv run main.py --scenario kuba     # hoppa över huvudmenyn (samma scenarier som ovan)
-uv run main.py --seed 4            # reproducerbart scenario
-uv run main.py --tyst              # utan ljud
-uv run --extra fonster fonster.py  # i eget fönster med ubåtsikonen i Docken (macOS)
-```
-
-Stäng programmet med `ctrl+q`. I eget fönster (`fonster.py`, samma flaggor som `main.py`) körs spelet i en webbterminal (textual-serve) i ett pywebview-fönster; `⌘Q` eller spelets eget slut stänger fönstret, och appen `K-114.app` startar det som en enda ikon i Docken. `sh ikon/bygg-app.sh [mål]` bygger den (standard `~/Applications`), ikonen ligger i `ikon/`. Sanningen (exakta positioner och TMA-lösningar) loggas
-till `logs/truth-*.log`; i webbläsaren hålls den bara i minnet och försvinner när sidan laddas om.
+Världen och flerspelet behöver spelets server. Svarar den inte säger menyn det, och uppdragen går som vanligt.
 
 ## Order
 
@@ -131,13 +119,13 @@ De gamla ordformerna (`läge S-1`, `plot S-1`, `skjutlösning S-1`, `stjärnfix`
 | Vakthavande | `läget` (djup, kurs, fart, kontakter och besticket) · `periskop` (svep runt i låg förstoring, 15 s) · `periskop S-3` eller `periskop 047` (kort titt: söker ±16° i låg och mäter i hög förstoring med stadimetern); att hissa, fälla, vrida och byta förstoring görs med tangenterna i periskopbilden · i ytläge med folk på bryggan tittar vakthavande med kikaren i stället, utan mast och fartgräns · `radar` (periskopdjup; radarvarnaren är automatisk) · `foto` (periskopfoto av ankarplatsen) |
 | Radio | `sänd rapport` (allt besättningen vet; periskopdjup, kan pejlas) · `sänd kort rapport` (eget läge och det som hänt, kortast) · `avlyssna` (amerikansk trafik en minut, antenndjup) · `radio moskva` · `radio` |
 | Torped | `torped` (tuberna och torpederna i vattnet) · `eld S-1` (torpedrummet väljer tub: målsökande före raka, aldrig kärnladdningen) · `salva S-1` (raka torpeder i solfjäder efter lösningens osäkerhet) · `eld tub 1 kurs 045` · `ladda tub 7 SET-53` · `kapa tråden` (trådstyrd torped: målsökaren tar över) · `skenmål` · `kärnvapenråd` |
-| Ljud | `ljud` (av och på; nedladdat också `ctrl+t`): besättningen talar (svenska rösten Alva, de ryska fraserna med Milena om den finns), larmen går det sonaren hör spelas i stereo (babord till vänster) och båten låter: reaktor, turbin, skrov, is, brand och kontakternas propellrar |
+| Ljud | `ljud` (av och på; också `ctrl+l`): besättningen talar med webbläsarens röster (de ryska fraserna med en rysk röst, Milena på Mac, om den finns), larmen går det sonaren hör spelas i stereo (babord till vänster) och båten låter: reaktor, turbin, skrov, is, brand och kontakternas propellrar |
 | Vyer | Huvudskärmen är översikten med loggremsan under. `PageUp` fäller ned hela loggboken över den vy som är öppen (PageUp bläddrar bakåt, PageDown framåt och upp igen, `Esc` upp; order går att ge under tiden), och `logg` gör detsamma. `Tab` växlar central → sjökort → sonar → ubåten → utsikten → översikten (utsikten är periskopbilden under ytan och bryggans panorama när folk står på bryggan); `Esc` eller `översikt` går tillbaka till översikten (allt kaptenen vet på en skärm: sjökortet, vattenfallet, djupprofilen, kontakterna med plottets lösningar och bäringsdriften, uppdraget med nästa samband och systemtavlan). Orden `central` (centralen på hela skärmen: gyro, roder, telegraf, djup, fart, klocka och på en hög skärm lutning, trim, batteri och läns), `sjökort`, `sonar` (eller `vattenfall`), `ubåt` (eller `profil`, `system`), `utsikt` (eller `periskopbild`, `brygga`) öppnar en vy direkt; `telegram` fäller ned loggboken med bara telegrammen (ordern, stabens radiogram och Radio Moskva, som också står som remsor i loggen), och `logg` växlar till hela loggen. Order kan ges i alla vyer: varje vy har en orderrad, som också visar ett väntande förslag (`ja`/`nej`). Vyns tangenter (pilar, `+`/`-`, mellanslag, `Esc`) styr vyn när orderraden är tom; har den text redigerar de texten och `Esc` tömmer den. I utsikten under ytan hissar ↑ periskopet och ↓ fäller det; medan det är uppe vrider ← → okularet 5°, mellanslag vänder det förut och `+`/`-` byter förstoring när det hålls uppe, när det är nere byter ← → föremål i okularet, och med bryggan bemannad visar utsikten bryggans panorama: ← → vrider blicken 15°, mellanslag tittar rakt förut igen, `+` visar kikaren (7×, 7°) och `-` ögat, ↓ byter till kikarens okular mot det panoramat tittar på (← → byter föremål, ↑ tillbaka); i sonarvyn (vattenfallet: bäring mot tid, bara det sonarrummet hört) vrider ← → 30°, `+`/`-` byter tidsfönster (10, 30, 60 min), ↓ växlar sann och relativ bäring, ↑ döljer eller visar plottets lösning (på från början) och mellanslag sätter norr (eller fören) i mitten; neutrala kontakter (handelsfartyg, isljud) är nedtonade men syns; i ubåtsvyn byter `+`/`-` djupskala och ← → tidsskala, som annars väljs så att historiken fyller profilen, och mellanslag går tillbaka till automatiskt |
 | Centralen | Huvudvyn i stora fönster: instrumenten på väggarna (gyro, sidroder, telegraf, djup, fart, klocka, djuproder). Plottets kontakter står som nummer på gyrots ring (bäringsrepeatern, hot i rött). Julgranen under högra pulpeten visar lucka, periskop, radar, antenn och ventil (rött öppet) och blåsning (gult). När periskopet är uppe vrids okularet dit det ser, och bäringen och förstoringen står under det |
 | Sjökort | Navigatörens sjökort i helskärm; `+`/`-` zoomar, pilarna flyttar, mellanslag centrerar |
 | Ubåten | Djupprofilen och systemtavlan i en vy: genomskärningen överst, profilen till vänster och panelerna till höger (i smala fönster under profilen). Panelerna med varning och fara står först; lugna paneler samlas på en rad när det är trångt. Tavlan: ubåtens system: genomskärning av de nio avdelningarna (brand, rök, skador, reaktorns läge, vatten i kölsvinet), maskin (reaktor, framdrivning, batteri, tryckluft, skrov, vatten, koldioxid, rök), skador och reparationer per komponent, navigation, torpedtuberna med laddning, sonar och samband. Allt ur besättningens egna instrument; ▲ varning, ■ fara |
 | ↳ djupprofilen | Visar ubåten från sidan över tid: vårt djup, beordrat djup, ytan, periskopdjup, språngskiktet, prov- och krossdjup, isen ovanför, botten där ekolodet lodat och det sonar hört; `+`/`-` djupskala, pilarna tidsskala, mellanslag automatisk skala. Djupmätaren till höger om loggen visar samma sak i kort form |
-| Övrigt | `hjälp` · `avbryt uppdraget` (vakthavande frågar, `ja` avbryter med slutrapport) · `ctrl+q` stänger programmet |
+| Övrigt | `hjälp` · `avbryt uppdraget` (vakthavande frågar, `ja` avbryter med slutrapport) |
 
 Flera order kan ges på en rad, åtskilda med komma, semikolon eller "och":
 `kurs 090, fart 5; djup 100`. De verkställs i tur och ordning. Ett komma
@@ -165,7 +153,7 @@ en del säger de vilken, och resten verkställs ändå. Ett värde utanför det 
 | Jagarna | Jagarkaptenerna jagar olika: metodiskt, envist (saktare och längre) eller ivrigt (fort, hör sämre, ger upp tidigare). Efter tio minuters jakt säger plottet hur tätt jagaren pingar, och efter 25 minuter att han inte ger upp. |
 | Passiv och aktiv sonar | Passiv ger bäringar; aktiv ger avstånd men avslöjar oss. |
 | Jagarens pingar | Pingarna hörs mycket längre än jagaren får eko från oss. Sonar bedömer avståndet på styrkan: tät pingtakt med starka pingar betyder att jagaren troligen har oss (stridslarm, förslag om nytt djup); tät takt med svaga pingar betyder att den jagar något långt bort, och då blir det inget larm. |
-| Periskop, radar, radarvarnare | Avstånd och kurs på periskopdjup, med risk att synas. Ser periskopet, radarn, bryggan eller den aktiva sonarn fyra fartyg eller fler i samma svep blir det en rad (hur många, det närmaste och örlogsfartygen), som läses upp, och en tabell med alla under den i loggen. Radarvarnaren ropar ut en radar igen bara när styrkan ändrats, den flyttat sig eller efter en halvtimme; känner den igen alla när vi kommer upp säger den det med en rad. Periskopet ser också kusten i de riktningar det tittat, och vakthavande ropar ut land i sikte. Plask, vattenpelare från sjunkbomber och explosioner syns i okularet om de når över horisonten (ögat sitter bara 1,5 m över vattnet: ett plask syns några sjömil, en pelare ett tiotal); vakthavande ropar ut pelare och träffar, och plottet skriver ett blyertsmärke där det syntes. Fartygen ritas i braille efter sin verkliga vinkelstorlek (men aldrig mindre än att de syns), vända efter vinkeln på bogen och skurna av horisonten och vågorna; bogvågen visar farten och ångarna ryker. I grov sjö sköljs periskopet över en del av tiden. |
+| Periskop, radar, radarvarnare | Avstånd och kurs på periskopdjup, med risk att synas. Ser periskopet, radarn, bryggan eller den aktiva sonarn fyra fartyg eller fler i samma svep blir det en rad (hur många, det närmaste och örlogsfartygen), som läses upp, och en tabell med alla under den i loggen. Radarvarnaren ropar ut en radar igen bara när styrkan ändrats, den flyttat sig eller efter en halvtimme; känner den igen alla när vi kommer upp säger den det med en rad. Periskopet ser också kusten i de riktningar det tittat, och vakthavande ropar ut land i sikte. Plask, vattenpelare från sjunkbomber och explosioner syns i okularet om de når över horisonten (ögat sitter bara 1,5 m över vattnet: ett plask syns några sjömil, en pelare ett tiotal); vakthavande ropar ut pelare och träffar, och plottet skriver ett blyertsmärke där det syntes. Fartygen ritas som siluetter efter sin verkliga vinkelstorlek (men aldrig mindre än att de syns), vända efter vinkeln på bogen och skurna av horisonten och vågorna; bogvågen visar farten och ångarna ryker. I grov sjö sköljs periskopet över en del av tiden. |
 | Bryggan | I ytläge öppnas tornluckan och utkikarna går upp (20 s). De ropar ut fartyg, flyg och ljus med bäring och ett grovt avstånd bedömt med ögat, och plottet får en observation per fartyg och minut. Före dykning måste bryggan utrymmas och luckan stängas, cirka 20 sekunder. Från bryggan syns också land, plask och vattenpelare från sjunkbomber, explosioner och spåret efter en ångtorped. Utkiken säger till när sjön ökar eller mojnar. Vyn `brygga` visar utsikten. |
 | Navigering | Besticket driver med ström och loggfel; fix kräver periskopet. Moln stänger stjärnfixen; där det finns fyrlista (Clyde) ger natten fix bara på fyrar som syns. Ur skillnaden mellan besticket och fixarna räknar navigatören ut strömmen och lägger in den i besticket (`ström`). |
 | Lotsen | Andra fartyg går inte på land: jagare, patrullbåtar och handelsfartyg girar undan grunt vatten och stränder. Vår egen båt styrs av besättningen och kan gå på grund. |
@@ -228,15 +216,36 @@ kurs). Felen visas bara här; staben får aldrig veta dem.
 
 ## Utveckling
 
+Spelarna spelar i webbläsaren. Det här är för den som ändrar i spelet. Hur klienten är byggd och publiceras står i
+`web/README.md`, servern i `docs/SERVER.md` och arbetsreglerna i `CLAUDE.md`.
+
+Du behöver [uv](https://docs.astral.sh/uv/) (`brew install uv`), för klienten också Node, och en klon av repot:
+
 ```bash
+git clone https://github.com/Thohig/silent-service-txt.git
+cd silent-service-txt
 uv run pytest             # snabba tester
 uv run pytest --slow      # alla tester, även hela spel
-uv run python web/bygg.py # webbversionen till web/dist (med flerspel/ om web/client är installerad)
-uv run python -m server --alla-origin   # flerspelets server på port 8802
-cd web/client && npm ci && npm run check && npm run e2e   # webbklienten: typer, tester, två kaptener i Chromium
+uv run python web/bygg.py # startsidan till web/dist: klienten (om web/client är installerad), ljudet, ensamspelets paket
+uv run python -m server --alla-origin   # serverns lobby, rummen och världens områden på port 8802
+cd web/client && npm ci && npm run check && npm run e2e   # klienten: typer, vitest och Playwright
 ```
 
-Hur webbversionen är byggd och publiceras står i `web/README.md`; arbetsreglerna i `CLAUDE.md`.
+**Verkstaden** är terminalversionen i Textual (`ui/`). Den är det snabbaste sättet att prova en ändring i `sim/`, och
+testerna och botarna använder den, men den är fryst sedan bytet till klienten (`docs/BYTET.md`): Världen och det som
+kommer efter finns bara i klienten. Den är bara provad på macOS.
+
+```bash
+uv run main.py                     # huvudmenyn, slumpat frö
+uv run main.py --scenario kuba     # hoppa över huvudmenyn (samma scenarier som ovan)
+uv run main.py --seed 4            # reproducerbart scenario
+uv run main.py --tyst              # utan ljud
+uv run python -m server --tcp; uv run main.py --anslut   # ett rum över TCP på samma dator
+```
+
+Stäng med `ctrl+q`. I terminalen slår också `ctrl+t` av och på ljudet, talet (`say` på Mac) går genom samma
+ljudeffekter som resten (telefon, skott) och sanningen (exakta positioner och TMA-lösningar) loggas till
+`logs/truth-*.log`.
 
 ## Arkitektur
 
@@ -291,7 +300,7 @@ sim/                 ren Python, ingen Textual
     radio/           sambandstillfällen, långvåg (reception.py), rapporter och pejlrisk (sending.py), radiospaning
     plot.py          plottlaget
     torpedo_room/    torpedrum, laddning och torpederna i vattnet; eldledningen i firing.py
-ui/                  Textual
+ui/                  Textual: verkstaden i terminalen (uv run main.py), fryst sedan bytet
   views.py           vyregistret: vyerna, orden som öppnar dem och Tab-ordningen
   audio.py           tal (talnivån: vad som läses upp), larm och hydrofonljud genom mixern (MixPlayer; reserv say/afplay)
   voices.py          rösterna: språk -> röst, uppläsning och rendering (macOS say)
@@ -353,6 +362,6 @@ registreras före stationerna, så en station ser alltid uppdaterad kunskap.
 - **Trötthet, lojalitet, sabotage:** rapportfilter i `ReportQueue.filters`
   ändrar `report.data` före formulering. Skicklighet går via
   `CrewMember.effective_skill()`.
-- **Tal (macOS `say`):** prenumerera på `ReportDelivered`.
+- **Tal:** prenumerera på `ReportDelivered` (klienten: `web/client/src/tal.ts`; verkstaden: macOS `say`).
 - **Berättelselager, politisk officer:** prenumerera på händelser och
   skicka egna rapporter.

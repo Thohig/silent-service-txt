@@ -133,7 +133,7 @@ en `git revert` och en körning av `pages` tar tillbaka den gamla sidan på ~10 
 - **Ordningen (beslutad 2026-12-20: före M7):** bytet efter M6 (6.7–6.8) och 5.6, före M7 och M7b, i stället för sist.
   Klienten är det enda som får något nytt efter M4, och engelskan och M7:s områden finns bara i klienten. De kräver
   alltså inte att bytet väntar, och båda landar då direkt på startsidan. Det bryter mot beslutet att engelskan kommer
-  före M8 (`docs/ENGELSKA.md`, beslut 2), som skrivs om i 8.4. E6 kommer efter bytet och skrivs i README då.
+  före M8 (`docs/ENGELSKA.md`, beslut 2), som skrevs om i 8.4. E6 kommer efter bytet och skrivs i README då.
 
 ## 6. Stegen (A)
 
@@ -145,7 +145,7 @@ tillsammans (samma push till main), så att det aldrig finns en sida som pekar p
 | 8.1 *(byggt 2026-12-20, gröna i Actions i tre webbläsare)* | Kontrollpunkt C mätbar: ett Playwright-prov per uppdrag i workern (punkt 1), i tre webbläsare (2), utan server (6); listan över det spelaren hade (3); storleken och starttiden (8) i `web/README.md` | `web/client/e2e/`, `playwright.config.ts`, `tester.yml`, `web/README.md` | proven gröna i Actions; listan utan luckor eller med luckorna som egna steg | 1–2 steg, 4–6 h |
 | 8.2 *(byggt 2026-12-20, inte utlagt: läggs ut med 8.3)* | Klienten på `/`: `bygg.py` och `pages.yml` bygger klienten till roten och inte längre den gamla webben; `flerspel/` vidarekopplar till `../` med frågan och `#`; klientens titel "K-114"; varningen på telefon i klienten; Textual-menyns Flerspel (`ui/menu.py` `MULTIPLAYER_URL`) leder till startsidan | `web/bygg.py`, `web/client/bygg.mjs`, `.github/workflows/pages.yml`, `web/client/src/`, `web/client/index.html`, `ui/menu.py` | `_site/` lokalt: `/` och `/flerspel/?scenario=kuba` hamnar rätt, ingen `k114.zip`; `k114.spelare` kvar efter flytten (Playwright) | 1 steg, 3–4 h |
 | 8.3 *(byggt 2026-12-20, inte utlagt; `fonts/` och `typsnitt.py` blev kvar, typsnittet i `web/client/fonts/`, eftersom klienten använder det)* | Den gamla webbens kod bort: `web/index.html`, `start.py`, `pyodide_driver.py`, `web_audio.py`, `typsnitt.py`, `fonts/`, `tests/test_webb.py`; Pyodide-vägarna i `ui/` (`THREADS`, `WebPlayer`, `WebSpeech`, `ambience.OUTPUT`, `MenuSound(threaded=False)`) och deras tester; `valj.py`:s regler för `web/` | `web/`, `ui/`, `tests/`, `tests/valj.py` | `--slow` i Actions; `uv run main.py` och botarna som förut; `web/ljud.py` och `spela_in_radio.py` går | 1–2 steg, 3–5 h |
-| 8.4 | Dokumentationen: README och Spela (klienten, Världen och Flerspel i menyn, "Utveckling" i stället för "Spela utan webbläsare"; utan E6, som kommer efter bytet), `web/README.md`, `CLAUDE.md` (Språk, Kommandon, Webbversionen), `docs/SERVER.md` § 0 och § 4, `docs/system/vyer.md` och `granssnitt.md`, planens M8 och ordningen (M8 före M7 i bilden och i § 3), `docs/ENGELSKA.md` beslut 2 (efter bytet, inte före) | dokumenten | — | 1 steg, 3–4 h |
+| 8.4 *(byggt 2026-12-20)* | Dokumentationen: README och Spela (klienten, Världen och Flerspel i menyn, "Utveckling" i stället för "Spela utan webbläsare"; utan E6, som kommer efter bytet), `web/README.md`, `CLAUDE.md` (Språk, Kommandon, Webbversionen), `docs/SERVER.md` § 0 och § 4, `docs/system/vyer.md` och `granssnitt.md`, planens M8 och ordningen (M8 före M7 i bilden och i § 3), `docs/ENGELSKA.md` beslut 2 (efter bytet, inte före) | dokumenten | — | 1 steg, 3–4 h |
 | 8.5 | Verkstaden städad: `fonster.py`, `ikon/bygg-app.sh`, `ikon/webb/`, `ikon/K-114.icns`, extran `fonster` och `uv.lock`; `say`-talet orört (beslut 5); `docs/TODO.md`:s handprov i terminalen och i den gamla webben strukna | rot, `ikon/`, `pyproject.toml`, `uv.lock`, `docs/TODO.md` | `valj.py`; `spela_in_radio.py` går | ½–1 steg, 1–2 h |
 | 8.6 | Mätt efter bytet (planens § 4, vid varje milstolpe): klientens storlek och starttid på Pages, serverns last och trafik en vecka efter (hälsan, `IPAccounting`) | `docs/SERVER.md` § 6, `docs/ANDRINGAR.md` | — | ½ steg, 1–2 h |
 
@@ -166,7 +166,7 @@ tillsammans (samma push till main), så att det aldrig finns en sida som pekar p
 1. **Sättet:** *beslutat 2026-12-20:* A, snittet.
 2. ~~Väntetiden för `/terminal/`~~: föll bort med A.
 3. **Ordningen:** *beslutat 2026-12-20:* bytet efter M6 och 5.6, före M7 och M7b. Planen och `ENGELSKA.md` skrivs
-   om i 8.4.
+   om i 8.4 (gjort).
 4. **`fonster.py`, `ikon/bygg-app.sh` och K-114.app:** *beslutat 2026-12-20:* bort (8.5).
 5. **`say`-talet i Textual:** *beslutat 2026-12-20:* kvar som det är (lite kod, och `MacSay.render` behövs ändå för
    Radio Moskvas inspelningar).

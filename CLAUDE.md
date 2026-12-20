@@ -1,7 +1,8 @@
 # K-114 – arbetsregler för Claude
 
 Textbaserad ubåtssimulator i realtid: sovjetisk atomubåt (Projekt 627A-liknande),
-oktober 1962. Python 3.12, Textual, numpy, uv. Användaren kör macOS (Apple Silicon).
+oktober 1962. Python 3.12, numpy, uv; spelarnas klient i TypeScript (`web/client/`, i webbläsaren), Textual som
+verkstad i terminalen (`ui/`). Användaren kör macOS (Apple Silicon).
 Översikt, order och system finns i README.md – läs den först.
 
 ## Språk
@@ -9,16 +10,19 @@ oktober 1962. Python 3.12, Textual, numpy, uv. Användaren kör macOS (Apple Sil
 - Allt spelaren ser är svenska: fraser, order, rapporter. Kod, identifierare och
   kommentarer får vara svenska eller engelska, men följ omgivande fil.
 - Decimaltal i spelet med komma (`fmt.nm`, `fmt.kn`), kurser tresiffriga (`fmt_course`).
-- Spelarens dokumentation (README, Spela) leder till webbversionen på GitHub Pages; att ladda ner
-  och köra med `uv` är reserven när webben inte fungerar. Håll det så när README ändras.
+- Spelarens dokumentation (README, Spela) leder bara till klienten på GitHub Pages (sedan bytet M8, `docs/BYTET.md`).
+  Att ladda ner och köra med `uv` står under "Utveckling" och är ingen reserv för spelare: Textual-versionen är
+  verkstaden och saknar världen. Håll det så när README ändras.
 
 ## Kommandon
 ```bash
-uv run main.py [--seed N] [--scenario kuba] [--tyst]   # spela (utan --scenario: huvudmenyn)
+uv run main.py [--seed N] [--scenario kuba] [--tyst]   # verkstaden: Textual i terminalen (utan --scenario: huvudmenyn)
 uv run python -m server [--tcp]; uv run main.py --anslut   # lobbyn (websocket, /k114; världens områden en process var, server/omrade.py) eller ett rum över TCP (sim/net.py)
-uv run --extra fonster fonster.py [samma flaggor]       # i eget fönster (textual-serve + pywebview, Dockikon)
-sh ikon/bygg-app.sh [mål]                              # bygg K-114.app (standard ~/Applications; ej installerad sedan 2026-11-21)
-uv run python web/bygg.py                               # webbklienten, ljudet och ensamspelets paket till web/dist, se web/README.md
+uv run --extra fonster fonster.py [samma flaggor]       # i eget fönster (textual-serve + pywebview; tas bort i M8.5)
+sh ikon/bygg-app.sh [mål]                              # bygg K-114.app (ej installerad sedan 2026-11-21; tas bort i M8.5)
+uv run python web/bygg.py                               # spelet: klienten, ljudet och ensamspelets paket till web/dist, se web/README.md
+python3 -m http.server -d web/dist 8000                 # prova startsidan på localhost (servern: python -m server --alla-origin)
+cd web/client && npm run check && npm run e2e           # klienten: typer och vitest, Playwright (CI kör dem, tests/ci.py)
 uv run python web/spela_in_radio.py                     # Radio Moskva med Milena till ui/radio (efter ändrade BULLETINS)
 uv run python kalibrering/matning_ci.py [riktmärke] [timmar] [botar] [frön]  # varld.py i GitHub Actions, ett frö per jobb
 uv run python tests/valj.py   # före varje commit: testerna ändringen behöver, valda ur git diff (--visa, --mot REF)
@@ -175,8 +179,9 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   trådar; `web/sim_paket.py` packar `py/k114-sim.zip`, utan Textual och `ui/`). Samma sändningar som servern, så
   skärmen är densamma. Kontraktet görs av `web/typer.py`, `fixturer.py` och `exportera.py`; ljudet förrenderas av
   `web/ljud.py` och spelas med Web Audio (`src/ljud/`); typsnittet ligger i `web/client/fonts/` (`web/typsnitt.py`) och
-  kopieras av `client/bygg.mjs`. Textual i Pyodide (xterm.js) togs bort i 8.3: `ui/` är bara terminalen och känner
-  aldrig `web/`. Publicerad på
+  kopieras av `client/bygg.mjs`. Textual i Pyodide (xterm.js) togs bort i 8.3: `ui/` är bara terminalen, verkstaden,
+  och känner aldrig `web/`. Verkstaden är fryst (planens beslut 6): inga nya vyfunktioner där, men den ska gå att köra
+  och dess tester står kvar; det nya för spelarna byggs i klienten. Publicerad på
   https://thohig.github.io/silent-service-txt/ av sig själv när testerna för en push till main gått igenom
   (`.github/workflows/pages.yml` startar efter `tester.yml`, `workflow_run`, och bygger den testade commiten; för hand
   `workflow_dispatch`, utan att vänta på testerna). `web/README.md`.

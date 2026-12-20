@@ -27,8 +27,14 @@ M2 spara världen (sim/, parallellt med M1) ─────────┘      
                                                                         M3b en levande värld (lokalt)
                                                                                                   │
                                                                                                   ▼
-             M8 bytet ◀── M7 fler områden, hamnen, epoken ◀── M6 ljudet + ensamspelet ◀── M5 världen på servern
+                                    M8 bytet ◀── M6 ljudet + ensamspelet ◀── M5 världen på servern
+                                       │
+                                       ▼
+                                    M7 fler områden, hamnen, epoken ─▶ M7b engelskan
 ```
+
+*Ordningen ändrad 2026-12-20* (`docs/BYTET.md`, beslut 3): bytet (M8) efter M6 och 5.6, före M7 och M7b, så att
+områdena och engelskan landar direkt på startsidan. Förut stod M8 sist.
 
 Sammanlagt **~65–75 steg**. Varje steg committas och provas med `tests/valj.py`, och `--slow` körs vid varje
 milstolpe. Siffrorna är uppskattningar och står som "steg".
@@ -368,6 +374,20 @@ färger, avstånd och storlekar (beslut 9) läggs först, före sjökortet.
 | 6.6 | *(byggt 2026-12-19, `web/client/src/sidor.ts`, `installning.ts`)* Handboken och inställningarna ur exporterad JSON (`ord.json` `handbok`, `installningar`; texterna som konstanter i `ui/manual.py`, `ui/settings.py`, `ui/menu.py`): menyns rader Inställningar (ljud, tal, uppläsning, slumpfrö, sparade i `localStorage`) och Order och ordlista, som sidor i menyns mitt medan musiken och remsan går vidare. `hjälp` i spelet är `sim/`:s svar som förut |
 | 6.7–6.8 | *(byggt 2026-12-20, `web/client/src/tal.ts`, `ljud/ljudbord.ts` `talEffekt`, `tests/test_webbworker.py`, e2e `ensam.spec.ts`)* Hytten i scenarierna lokalt, med väckningen, telefonen och sömnen i 60× (världens hytt kommer i 5.3; vyn `hytt` och mässen finns sedan 5.3 i klienten och går i workern som mot servern: kvar är att prova scenarierna och hyttens ljud, `ambience.muffled`, telefonen och knackningen). Byggt: allt fanns utom rösten; provat i alla scenarier i workern (CPython, `test_webbworker.py` ett fall per scenario: ringer, lämnar tillbaka befälet eller sover kvar; rättat efter granskningen: ett larmförslag starpom själv verkställer tänder lampan och sänker inte tiden) och i Chromium med Pyodide: 57× i sömnen, ringer, Enter svarar, `jag har befälet` stänger hytten. Rösten följer `audio.speech_effect` som volym (telefonen 0,9, tystnaden 0,5); centralen genom skottet hörs inte, som förut) |
 
+### M8, bytet (6 steg, före M7: beslutat 2026-12-20)
+
+Stegen 8.1–8.6 står i `docs/BYTET.md` § 6 (väg A, snittet, beslutat 2026-12-20): klienten tar startsidan och den
+gamla webben (Textual i Pyodide) tas bort i samma utläggning.
+
+| steg | vad |
+|---|---|
+| 8.1 | *(byggt 2026-12-20, mätt i Actions i Chromium, Firefox och WebKit, körning 50634281253, ~12 min per webbläsare)* Kontrollpunkt C mätbar: Playwright per uppdrag i workern i tre webbläsare, startsidan utan server, listan över det spelaren hade och storleken i `web/README.md` |
+| 8.2 | *(byggt 2026-12-20; granskningen rättad samma dag: varningen i flödet under orderraden, bygget till Pages provat i e2e-jobbet)* Klienten på startsidan: `bygg.py` och `pages.yml` bygger den till roten, `flerspel/` skickar vidare, titeln "K-114", varningen på telefon, Textual-menyns Flerspel till startsidan. Läggs ut tillsammans med 8.3 |
+| 8.3 | *(byggt 2026-12-20)* Den gamla webbens kod bort (sidan, `start.py`, drivrutinen, `web_audio.py`, `tests/test_webb.py`) och Pyodide-vägarna i `ui/`; typsnittet flyttat till `web/client/fonts/` |
+| 8.4 | *(byggt 2026-12-20)* Dokumentationen: README och Spela (klienten, Världen och Flerspel i menyn, "Utveckling" i stället för "Spela utan webbläsare"), `web/README.md`, `CLAUDE.md`, `docs/SERVER.md` § 0 och § 4, `docs/system/vyer.md` och `granssnitt.md`, den här planens ordning och `docs/ENGELSKA.md` beslut 2. E6 (README på engelska) kommer efter bytet |
+| 8.5 | Verkstaden städad: `fonster.py`, `ikon/bygg-app.sh`, `ikon/webb/`, `ikon/K-114.icns`, extran `fonster`; `say`-talet orört |
+| 8.6 | Mätt efter bytet: klientens storlek och starttid på Pages, serverns last och trafik en vecka efter |
+
 ### M7, fler områden, hamnen och epoken (7–9 steg)
 
 `VARLDEN.md` § 11 steg 6–7: Clyde och Barents först, eftersom de redan är byggda och kalibrerade. Varje område
@@ -382,20 +402,6 @@ kärnladdningen som slut och en ny epok vid driftsättning.
 Engelska som standard när webbläsaren inte är svensk, norsk eller dansk; ryskan i spelet står kvar. Steg E1–E6 i
 `docs/ENGELSKA.md`: språket i renderingen och klientens val, orderna, fraserna, scenarierna och telegrammen, menyn och
 handboken, README.
-
-### M8, bytet (2 steg)
-
-Stegen 8.1–8.6 står i `docs/BYTET.md` § 6 (väg A, beslutat 2026-12-20). **8.1 byggt 2026-12-20:** kontrollpunkt C mätbar
-(Playwright per uppdrag i tre webbläsare, startsidan utan server, listan och storleken i `web/README.md`), **mätt i
-Actions 2026-12-20** i Chromium, Firefox och WebKit (körning 50634281253, alla gröna, ~12 min per webbläsare). **8.2 byggt
-2026-12-20:** klienten på startsidan (`bygg.py` och `pages.yml` bygger den till roten, `flerspel/` skickar vidare,
-titeln "K-114", varningen på telefon, Textual-menyns Flerspel till startsidan); granskningen rättad samma dag (varningen i flödet under orderraden, bygget
-till Pages provat i e2e-jobbet); läggs ut tillsammans med 8.3. **8.3 byggt 2026-12-20:** den gamla webbens kod bort (sidan, `start.py`, drivrutinen,
-`web_audio.py`, `tests/test_webb.py`) och Pyodide-vägarna i `ui/`; typsnittet flyttat till `web/client/fonts/`; inte utlagt.
-
-1. Pages serverar klienten som spelet, och Textual-versionen tas bort ur webben eller flyttas till `/terminal/`.
-2. `CLAUDE.md`, `README.md`, `docs/SERVER.md` § 0 och `docs/system/vyer.md` skrivs om: klienten är spelet och
-   Textual verkstaden. `fonster.py`, `ikon/` och `say`-talet tas bort, om du vill.
 
 ## 4. Hur arbetet går till
 

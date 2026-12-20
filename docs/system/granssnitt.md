@@ -3,6 +3,12 @@
 Flyttat ur CLAUDE.md (2026-11-18). Arbetsreglerna står kvar där; här är hur systemen
 fungerar och deras siffror. Uppdatera här när systemet ändras.
 
+**Klienten och verkstaden** (sedan bytet M8, 2026-12-20, `docs/BYTET.md`): spelarnas meny och ljud är klientens
+(`web/client/src/meny.ts`, `src/ljud/`, `tal.ts`), på startsidan. Textual-menyn (`ui/menu.py`) och ljudet i `ui/` är
+verkstaden och förlagan: menyns texter exporteras därifrån till `ord.json` (`web/exportera.py`), och klientens ljud
+förrenderas ur samma syntes (`web/ljud.py`). Ändras menyn eller ljudet för spelarna: ändra förlagan om texten eller
+syntesen bor där, och klienten annars; Textual-versionen får inga nya funktioner (planens beslut 6).
+
 - **Huvudmenyn** (`ui/menu.py`, `MenuScreen`): uppdragen grupperade (`mission_groups`: kort variants nyckel
   = lång nyckel + "-x", titeln "Rubrik – variant, datum", det långa först; ett uppdrag kan vara bara kort) i
   avdelningar (`SECTIONS`, `ScenarioDef.section`): ÖVNING, KRISEN (fred, förbli oupptäckt), KRIGET (vapen fria),

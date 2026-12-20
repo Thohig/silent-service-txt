@@ -1,15 +1,21 @@
 # K-114 i webbläsaren
 
-Så är webbversionen byggd och publicerad. För att spela behövs bara sidan:
+Så är spelet i webbläsaren byggt och publicerat. För att spela behövs bara sidan:
 https://thohig.github.io/silent-service-txt/ (se README.md, Spela).
 
-Startsidan är webbklienten (`web/client/`, TypeScript, sedan bytet M8.2, `docs/BYTET.md`): menyn, uppdragen i en Web
-Worker med Pyodide (avsnittet "Ensamspelet i klienten") och Världen och Flerspel mot servern. Den gamla webben, Textual
-i Pyodide med xterm.js, togs bort i 8.3 (sidan, `start.py`, drivrutinen, ljudutgången och Pyodide-vägarna i `ui/`);
-`ui/` är nu bara terminalen, verkstaden. Texten här skrivs om i 8.4.
+Startsidan är klienten (`web/client/`, TypeScript och esbuild, sedan bytet M8, `docs/BYTET.md`): menyn, uppdragen i en
+Web Worker med Pyodide (avsnittet "Ensamspelet i klienten") och Världen och Flerspel mot servern (`server/`,
+`docs/SERVER.md`). Samma skärm mot workern och mot servern: båda skickar samma meddelanden (`sim/net.py`). Textual i
+Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/` är nu bara verkstaden i terminalen.
 
     uv run python web/bygg.py                  # bygger web/dist (klienten när web/client/node_modules finns)
     python3 -m http.server -d web/dist 8000    # prova på http://localhost:8000
+    uv run python -m server --alla-origin      # servern på port 8802, som sidan på localhost ansluter till
+
+    cd web/client && npm ci                    # en gång
+    npm run check                              # typerna och vitest
+    npm run e2e                                # Playwright: alla webbläsare (-- --project=chromium för en)
+    npm run watch                              # bygger om klienten till web/client/dist vid varje ändring
 
 `?seed=N` och `?scenario=kuba` i adressen motsvarar `--seed` och `--scenario`.
 
