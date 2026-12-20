@@ -54,6 +54,13 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Beslut som väntar på kaptenen
 
+- **Spelarnas text i områdets sparfil** (V3, 2026-12-20): journalen (`Room.journal`, högst 50 000 rader) håller varje
+  order som kaptenen skrev, ordagrant (upp till 200 tecken, också text som inte är en order), och `fel` sparar
+  kaptenens text. Det står i huvudfilen, kopiorna, `fel/` och epokens arkiv, knutet till båten och genom ägaren till
+  nyckelns SHA-256. Får spelarnas egen text sparas på servern, och hur länge? Vägar: godkänn (och skriv det i
+  `docs/FLERSPEL.md` § 4 och `docs/SERVER.md`), eller begränsa: bara order som går att tolka i journalen, `fel`-texten
+  kortad eller utan, journalen bort ur arkiverade epoker. Uppspelningen behöver orderna som de skrevs (en order som
+  inte förstods ger också en rapport).
 - Flerspel via en Hetzner-server (`docs/FLERSPEL.md`): vilken väg, delad båt eller båt mot båt, och ska
   steg 1 (gränssnittets protokoll, utan nät) göras ändå? Flera ubåtar i samma hav (`docs/FLERA_UBATAR.md`):
   läge A (samma hav, egna order) eller B (övningsduell) först, och tiden som rummets lägsta önskan?

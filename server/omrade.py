@@ -29,7 +29,9 @@ takten) och kaptenernas markeringar (`fel <text>`, `Room.note`), som sparas med 
 genast och lägger en kopia i `omraden/fel/` (`sparande.Store.mark_copy`). `kalibrering/spela_upp.py` öppnar filen och
 spelar upp havet som servern spelade det.
 
-Ingen spelare syns i filen: bara havet, båtarna och ägarnas nycklar som SHA-256 (`docs/FLERSPEL.md` § 4). Fröet går aldrig
+Inga namn eller adresser i filen: havet, båtarna och ägarnas nycklar som SHA-256 (`docs/FLERSPEL.md` § 4). Men sedan V3
+står kaptenernas egen text där: orderna som de skrevs (journalen) och `fel`-texten, också i kopiorna och arkivet; om
+det får vara så är ett beslut som väntar (`docs/TODO.md`, Beslut). Fröet går aldrig
 till klienten: det bygger havets sanning (kalendern, konvojerna, botten). Hälsningens `seed` är ett eget nummer
 (`Area.public`, telegrammets nummer).
 """
@@ -194,6 +196,8 @@ class Area:
         self.seen: list[float | None] = []          # per båt: när den senast hade sin kapten (verklig tid)
         # hälsningens nummer (telegrammets): aldrig fröet, som bygger hela havet (kalendern, konvojerna, botten)
         self.public = secrets.randbelow(1_000_000)
+        # kaptenerna som var ombord när filen sparades (området stängdes medan de spelade): `_captains_gone`
+        self._gone: list[Seat] = []
         self.room = self._open(seed)
         self.clock = Clock(self.room.step, self.conns.values, now=now)
         self._saved_game_t = self.room.games[0].now
@@ -257,6 +261,7 @@ class Area:
         self.epoch, self.former, self.why = state["epoch"], dict(state["former"]), state["why"]
         room.journal, room.journal_seq = list(state["journal"]), state["journal_seq"]
         room.marks = list(state["marks"])
+        self._gone = [s for s in room.seats if s.claimed and not s.starpom]
         self.store.backup(sparande.BACKUP_OPEN_GAP_S)        # filen som lästes, innan den skrivs om
         return room
 
@@ -430,12 +435,29 @@ class Area:
             if self.empty and not seat.starpom:
                 seat.hand_over()
 
+    def _captains_gone(self) -> None:
+        """Kaptenerna som var ombord när filen sparades och inte kommit tillbaka när havet ska gå är borta (området
+        stängdes medan de spelade: lobbyn stängdes eller driftsattes, processen fick SIGTERM eller dödades): som om de
+        gått när området stängdes (`leave` för den siste) tar starpom befälet. Förut stod deras platser som tagna utan
+        starpom och utan `left_t`, och havet stod still tills alla som varit ombord kommit tillbaka (`Room.manned`).
+        Det sker först här, när havet ska gå, så att den som kommer tillbaka direkt har kvar befälet, och i journalen
+        (`ut`, `starpom`) så att uppspelningen (`kalibrering/spela_upp.py`) gör detsamma."""
+        room = self.room
+        for seat in self._gone:
+            if seat.room is room and seat.claimed and not seat.starpom and not seat.connected:
+                room.release(seat)
+                if not room.games[seat.n].over and not seat.resting:
+                    seat.hand_over()
+        self._gone = []
+
     @property
     def empty(self) -> bool:
         return not self.conns
 
     def frame(self, now: float | None = None) -> list[tuple[int, str, str]]:
         """Ett steg av klockan och sändningarna."""
+        if self._gone:
+            self._captains_gone()
         by_seat = {id(s): c for c, s in self.conns.items()}
         return [(by_seat[id(seat)], "o", out) for seat, out in self.clock.frame(now) if id(seat) in by_seat]
 

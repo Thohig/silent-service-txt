@@ -25,7 +25,8 @@ Utskrift:
   --spara FIL                läget efteråt (ett område, som servern kan läsa)
 
 Vid varje markering under uppspelningen skrivs den ut med båtens läge mot det som antecknades: "följer sparfilen" eller
-hur långt ifrån (uppspelningen har gått isär från servern: ett fel i journalen eller i spelets determinism).
+hur långt ifrån (uppspelningen har gått isär från servern: ett fel i journalen eller i spelets determinism). Börjar
+uppspelningen i markeringens egen kopia (`--fel N` utan `--fore`) prövas markeringen mot startfilens läge genast.
 
 Hämta filen från servern (agenterna når aldrig servern; kommandot står i `kalibrering/README.md`, Spela upp).
 
@@ -315,6 +316,8 @@ def plan(path: Path, mark: int | None = None, before_s: int = 0) -> tuple[AreaFi
     newest = max(files, key=lambda f: f.seq)
     if mark is None:
         return given, newest, None
+    if mark == 0:
+        raise UppError("markeringarna räknas från 1 (-1 den senaste)")
     marks = newest.state["marks"]
     if not marks:
         raise UppError("filen har inga markeringar (`--lista`)")
@@ -397,6 +400,9 @@ def main(argv: list[str] | None = None, out=print) -> Replay | None:
     if a.orakel:
         from varldsorakel import WorldOrakel
         rp.orakel = WorldOrakel(room)
+    if m is not None and not any(r[3] == "fel" and r[1] == m["t"] and r[2] == m["boat"] and r[4] == m["text"]
+                                 for r in journal):
+        rp.mark(m["boat"], m["t"], m["text"])   # markeringen står redan i startfilen (dess kopia): båten mot den nu
     t0 = w.time
     end = newest.sea_s                  # journalens fil sparades där
     if m is not None and a.efter:

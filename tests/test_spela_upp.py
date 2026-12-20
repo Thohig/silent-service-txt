@@ -110,6 +110,35 @@ def test_marks_are_capped_and_only_areas_keep_them(tmp_path):
     assert room.marks is None and room.journal is None and room.seats[0].noted == 0
 
 
+def test_mark_zero_is_an_error_not_the_last_mark(tmp_path):
+    """`--fel 0` gav den sista markeringen (`marks[-1]`); de räknas från 1 i `--lista` (V3-granskningen)."""
+    up = _tool()
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=5, now=0.0)
+    a.enter(1, KEY)
+    a.room.note(0, "första")
+    a.room.note(0, "andra")
+    a.save()
+    with pytest.raises(up.UppError, match="från 1"):
+        up.plan(path, 0)
+    assert up.plan(path, 1)[2]["text"] == "första" and up.plan(path, -1)[2]["text"] == "andra"
+
+
+def test_the_mark_is_checked_when_the_replay_starts_in_its_own_copy(tmp_path):
+    """`--fel N` utan `--fore` börjar i markeringens kopia, där raden `fel` redan står: markeringen prövas mot
+    startläget genast (förut prövades den aldrig, V3-granskningen)."""
+    up = _tool()
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=5, now=0.0)
+    a.enter(1, KEY)
+    a.message(1, _cmd("tid 10"))
+    _Clock().run(a, 30)
+    a.message(1, _cmd("fel här"))
+    lines: list[str] = []
+    up.main([str(path), "--fel", "1", "--tyst"], out=lines.append)
+    assert sum("FEL «här» — följer sparfilen" in ln for ln in lines) == 1, lines
+
+
 def test_an_area_saved_before_the_journal_is_migrated(tmp_path):
     path = area_path(tmp_path, "karibien")
     a = Area("karibien", path, seed=5, now=0.0)

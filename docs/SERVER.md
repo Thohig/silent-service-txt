@@ -105,8 +105,9 @@ på servern i steget efter 5.6.
 slumpade bitar), sparar den i `localStorage` (`k114.spelare`, en per server) innan den första gången går in, och går
 alltid in med den (`"player"`). Servern skapar aldrig nyckeln: utan en (eller med något som inte ser ut som en) svarar
 den "ingen spelarnyckel: ladda om sidan". Båten hör till nyckeln: samma båt tillbaka, och ingen annan nyckel får den;
-en spelare utan båt får en båt som ingen äger, annars "området är fullt". Sparfilen har bara nyckelns SHA-256 och när
-båten senast hade sin kapten, inga adresser eller namn.
+en spelare utan båt får en båt som ingen äger, annars "området är fullt". Sparfilen har nyckelns SHA-256 och när
+båten senast hade sin kapten, inga adresser eller namn; sedan V3 också rummets journal med kaptenens order som de
+skrevs och `fel`-texten (ett beslut väntar: `docs/TODO.md`).
 
 **Flera båtar i ett område** (M5.4, `server/omrade.py`, `sim/net.py`): ett område har 8 båtar (`BOATS`). De som ingen
 haft väntar i vila utanför havet (`Sea.rest`) och kostar inget; den som går in tar en, och dess patrull börjar då

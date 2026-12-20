@@ -90,6 +90,26 @@ def test_the_saved_area_runs_on_as_if_it_never_stopped(tmp_path):
         [(v.id, v.state.x, v.state.y) for v in ga.world.contacts]
 
 
+def test_an_area_closed_while_captains_play_goes_on_when_one_comes_back(tmp_path):
+    """Området stängs med två kaptener ombord (lobbyn stängs eller driftsätts: sparas utan `leave`). Kommer bara den ene
+    tillbaka tar starpom den andres båt och havet går; förut stod det still tills båda kommit (V3-granskningen)."""
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=5, now=0.0)
+    a.enter(1, KEY)
+    a.enter(2, "spelarens-nyckel-abcdefghij")
+    _run(a, 50)
+    a.save()                                                                # `close`: ingen `leave` före
+    b = Area("karibien", path, seed=5, now=0.0)
+    b.enter(1, KEY)
+    t0 = b.room.games[0].now
+    _run(b, 100)
+    assert b.room.games[0].now - t0 >= 100 and b.room.manned
+    back, gone = b.room.seats[0], b.room.seats[1]
+    assert back.connected and not back.starpom                              # den som kom tillbaka har befälet
+    assert gone.claimed and gone.starpom and not gone.connected
+    assert [r[2:4] for r in b.room.journal if r[0] > a.room.journal_seq][:3] == [[0, "in"], [1, "ut"], [1, "starpom"]]
+
+
 def test_a_finished_patrol_starts_a_new_sea(tmp_path):
     path = area_path(tmp_path, "karibien")
     a = Area("karibien", path, seed=4, now=0.0)

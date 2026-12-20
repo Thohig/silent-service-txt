@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – V3 rättat: ett område som stängs med kaptener ombord, och uppspelningens markering
+
+- **I spel:** stängdes ett område medan kaptener spelade (lobbyn stängdes eller driftsattes, processen fick SIGTERM
+  eller dödades) stod deras platser som tagna utan starpom när området öppnades igen, och havet stod still tills alla
+  som varit ombord kommit tillbaka. Nu tar starpom de båtarna när havet ska gå (`Area._captains_gone`, första
+  `frame`), som om kaptenerna gått när området stängdes; den som kommer tillbaka direkt har kvar befälet. I journalen
+  (`ut`, `starpom`), så att uppspelningen gör detsamma. Felet fanns före V3.
+- **Verktyget:** `spela_upp.py --fel 0` säger att markeringarna räknas från 1 (gav förut den sista), och börjar
+  uppspelningen i markeringens egen kopia (`--fel N` utan `--fore`) prövas markeringen mot startläget genast (förut
+  aldrig).
+- **Beslut som väntar:** spelarnas egen text (orderna som de skrevs, `fel`-texten) står i områdets sparfil, kopiorna
+  och arkivet (`docs/TODO.md`, Beslut); filens docstring och `docs/SERVER.md` säger det nu.
+- **Provat:** `tests/test_omraden.py` (stängt med två kaptener, en kommer tillbaka, havet går) och
+  `tests/test_spela_upp.py` (`--fel 0`, markeringen i sin egen kopia). Spelet (`sim/`) är oförändrat.
+
 ## 2026-12-20 – V3: spela upp en spelares värld (`kalibrering/spela_upp.py`, `fel`)
 
 - **I spel:** i världen kan kaptenen skriva `fel <kort text>` (också bara `fel`) där något verkar fel. Loggen svarar
