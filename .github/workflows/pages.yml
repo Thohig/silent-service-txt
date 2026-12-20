@@ -1,5 +1,6 @@
-# Webbversionen (web/) till GitHub Pages: spelet körs i webbläsaren med Pyodide och xterm.js.
-# Bygget är bara att packa filer (ingen Python-installation behövs utöver den som finns).
+# Webbklienten (web/client/) till GitHub Pages som startsidan (M8.2, docs/BYTET.md): menyn och vyerna i TypeScript,
+# uppdragen i en worker med Pyodide (py/k114-sim.zip), världen och flerspelet över servern. flerspel/ skickar vidare
+# till startsidan.
 # Kräver en gång: Settings › Pages › Source: GitHub Actions.
 name: pages
 
@@ -40,7 +41,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
         with:
           enable-cache: true
-      - name: Packa webbversionen och förrendera klientens ljud (web/ljud.py)
+      - name: Förrendera klientens ljud (web/ljud.py) och packa ensamspelets sim/ (web/sim_paket.py)
         run: |
           uv python install 3.12
           uv run --locked python web/bygg.py _site
@@ -49,13 +50,13 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/client/package-lock.json
-      - name: Bygg webbklienten till flerspel/
+      - name: Bygg webbklienten till startsidan
         working-directory: web/client
         env:
           K114_SERVER: ${{ vars.K114_SERVER }}   # serverns värd (Settings › Variables), aldrig i repot
         run: |
           npm ci
-          node bygg.mjs ../../_site/flerspel
+          node bygg.mjs ../../_site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

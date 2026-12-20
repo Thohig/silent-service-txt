@@ -35,9 +35,9 @@ QUIT_ID = "_avsluta"
 SETTINGS_ID = "_installningar"
 MANUAL_ID = "_ordlista"
 MULTIPLAYER_ID = "_flerspel"
-# flerspelet är en egen sida bredvid spelet (web/client/, docs/PLAN_VARLDEN_D3.md M1): webben öppnar den i samma
-# flik (web/pyodide_driver.py gör adressen relativ), terminalen i webbläsaren
-MULTIPLAYER_URL = "https://thohig.github.io/silent-service-txt/flerspel/"
+# flerspelet finns i webbklienten på startsidan (web/client/, M8.2, docs/BYTET.md): terminalen öppnar den i
+# webbläsaren, där Världen och Flerspel står i menyn
+MULTIPLAYER_URL = "https://thohig.github.io/silent-service-txt/"
 SHORT_PREFIX = "Kort variant. "
 LIST_WIDTH = 44
 LABEL_WIDTH = 26
@@ -148,7 +148,8 @@ def multiplayer_brief() -> Text:
     t = Text()
     t.append("FLERSPEL\n\n", style="bold")
     t.append("Övningsduellen med två kaptener, en i varje båt, i var sin webbläsare. Den ena startar ett rum och "
-             "ger koden till den andra. Enter öppnar flerspelets sida", style=INK)
+             "ger koden till den andra. Flerspelet och världen finns i K-114 i webbläsaren: Enter öppnar startsidan",
+             style=INK)
     t.append(" (i webbläsaren, om du spelar i terminalen).\n\n", style=DIM)
     t.append(MULTIPLAYER_URL, style=DIM)
     return t

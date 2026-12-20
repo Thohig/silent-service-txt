@@ -3,6 +3,10 @@
 Så är webbversionen byggd och publicerad. För att spela behövs bara sidan:
 https://thohig.github.io/silent-service-txt/ (se README.md, Spela).
 
+**Sedan bytet (M8.2, `docs/BYTET.md`) är startsidan webbklienten** (`web/client/`, avsnittet "Klienten på
+startsidan" nedan). Textual i Pyodide, som det mesta här beskriver, byggs och publiceras inte längre; koden tas bort i
+8.3 och texten skrivs om i 8.4.
+
 Spelet körs i webbläsaren med [Pyodide](https://pyodide.org) (CPython i WebAssembly) och
 [xterm.js](https://xtermjs.org). Det är samma `sim/` och `ui/` som i terminalen; nytt är bara
 drivrutinen som ritar och läser tangenter, ljudutgången och talet. Sidan är statisk och ligger på
@@ -39,8 +43,9 @@ GitHub Pages: https://thohig.github.io/silent-service-txt/
 - `spela_in_radio.py`: spelar in Radio Moskvas sändningar med Milena till `ui/radio/` (på en Mac; kör om
   när `BULLETINS` ändras och committa). Apples licens för systemrösterna gäller personligt, icke-kommersiellt
   bruk; inspelningarna ligger på en offentlig sida.
-- `bygg.py`: packar `sim/`, `ui/` och startfilerna till `k114.zip` bredvid sidan och ikonerna, och förrenderar
-  webbklientens ljud till `flerspel/ljud/` (`ljud.py`; därför kör Pages den med `uv`, numpy och `soundfile`).
+- `bygg.py` (sedan 8.2): förrenderar webbklientens ljud till `ljud/` (`ljud.py`; därför kör Pages den med `uv`,
+  numpy och `soundfile`), packar ensamspelets `py/k114-sim.zip` (`sim_paket.py`) och bygger klienten till roten när
+  `web/client/node_modules` finns. Inget `k114.zip`, ingen `index.html` för Pyodide (`tests/test_bygg.py`).
 - `ljud.py` (M6.1): webbklientens ljud som filer, ur samma syntes som Textual-versionen (`ui/ambience.py`,
   `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (~2 MB i allt, som wav
   15 MB) i mapparna `ombord/`, `larm/`, `hydrofon/`, `meny/` och `radio/`, och `ljud.json` (fil, slinga eller inte,
@@ -100,19 +105,31 @@ Pages är
 påslaget (Source: GitHub Actions, 2026-11-21) och repot offentligt. Besökarna hämtar Pyodide och
 xterm.js från jsDelivr och Textual från PyPI; sidan har ingen spårning och sparar inget.
 
-### Flerspelet (`flerspel/`)
-`pages.yml` bygger också webbklienten (`web/client/`, `node bygg.mjs`) till `flerspel/` bredvid spelet. Serverns
+### Klienten på startsidan (M8.2)
+`pages.yml` bygger webbklienten (`web/client/`, `node bygg.mjs ../../_site`) till roten: sidan med titeln "K-114",
+`app.js`, `worker.js`, stilen, typsnitten och ikonerna (`k114-32.png`, `k114-180.png`). `flerspel/`, där klienten låg
+före bytet, är en liten sida (`web/client/flerspel.html`) som skickar vidare till `../` med frågan och `#`
+(`location.replace`; Pages har inga omdirigeringar på servern), så att gamla länkar och bokmärken och
+Textual-menyns Flerspel (`ui/menu.py` `MULTIPLAYER_URL`, nu startsidan) fortsätter att fungera. Det sparade i
+`localStorage` (`k114.spelare`, `k114.plats`, `k114.installningar`, `k114.farger`) gäller hela
+`thohig.github.io` och följer med. `e2e/flytt.spec.ts` provar flytten i alla tre webbläsarna. Serverns
 värd kommer från repo-variabeln `K114_SERVER` (Settings › Secrets and variables › Actions › Variables) och byggs in
 med esbuild. Den står aldrig i repot. Utan variabeln säger sidan att ingen server är inställd. `?server=wss://…` i
 adressen går före, och på localhost ansluter sidan till `ws://localhost:8802/k114`
-(`uv run python -m server --alla-origin`). Huvudmenyns Flerspel öppnar `flerspel/` i samma flik
-(`pyodide_driver.open_url`). `web/bygg.py` tar med sidan lokalt när `web/client/node_modules` finns.
-Sidan sparar platsen i rummet (koden och nyckeln, per server) i `localStorage`, och inget annat.
+(`uv run python -m server --alla-origin`). `web/bygg.py` tar med klienten lokalt när `web/client/node_modules` finns.
+Sidan sparar platsen i rummet och spelarens nyckel i världen (per server), inställningarna och färgerna i
+`localStorage`, och inget annat.
 
-### Ensamspelet i klienten (`flerspel/`, M6.4)
+**Telefoner** (`telefon.ts`, planens beslut 8: ett meddelande, ingen layout): är fönstret mindre än 800×500 px eller har
+enheten pekskärm utan mus står en rad längst ned: spelet är byggt för en dator med tangentbord, vrid telefonen om den
+står upp, och vyerna nås med ord eftersom telefonens tangentbord saknar Tab och Esc. Menyn och uppdragen går under
+raden. Stäng sparar valet (`k114.spelaAndå`, samma nyckel som den gamla webbens "Spela ändå", som alltså också räknas).
+
+### Ensamspelet i klienten (M6.4)
+
 Ett uppdrag går utan servern, i en Web Worker (`web/client/src/worker.ts`, byggd till `worker.js`): Pyodide (samma
 version som `index.html`) och numpy från jsDelivr, och `py/k114-sim.zip` bredvid sidan, med `sim/` och `worker.py`
-(`sim_paket.py`; `bygg.py` lägger den i `flerspel/py/`). Inget Textual, ingen `rich` och inget `ui/`
+(`sim_paket.py`; `bygg.py` lägger den i `py/`). Inget Textual, ingen `rich` och inget `ui/`
 (`tests/test_webbworker.py`). `worker.py` (`Ensam`) kör ett rum med en båt (`sim.net.Room.scenario`) med samma plats och
 samma sändningar som servern, och rummets klocka (`sim.net.Clock`, som servern kör i asyncio) på `setTimeout`.
 Klienten (`ensam.ts`, `LokalAnslutning`) tar emot samma meddelanden som över websocketen, så skärmen är densamma.
@@ -151,7 +168,7 @@ gamla webben") om inget annat står.
 | ordlistan och orderna i menyn | menyns "Order och ordlista" (6.6, `sidor.ts`) | `ensam.spec.ts` |
 | inställningarna (ljud, tal, nivå, frö) | menyns Inställningar (6.6) | `ensam.spec.ts` |
 | frågan innan sidan stängs under ett uppdrag | `beforeunload` i `main.ts` (`Klient.iUppdrag`) | sidan stängs med `runBeforeUnload` |
-| varningen på telefon (`mobileWarning`) | **saknas: steg 8.2** (ett meddelande, ingen layout; planens beslut 8) | — |
+| varningen på telefon (`mobileWarning`) | `telefon.ts` (8.2): en rad längst ned, ingen spärr (planens beslut 8) | `e2e/flytt.spec.ts`, `test/telefon.test.ts` |
 | Radio Moskva och menyns ljud | `ljud/menyljud.ts` (6.3) | `test/ljud.test.ts` (vitest) |
 
 Avsiktligt borta: talets telefon- och skotteffekt (fanns inte heller i den gamla webben; `say` i Textual har dem),

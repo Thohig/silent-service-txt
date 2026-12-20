@@ -1,11 +1,10 @@
-"""Webbversionen (`web/`): bygget, drivrutinen för Pyodide och uppvärmningen i bitar.
+"""Den gamla webbversionen (`web/`): drivrutinen för Pyodide och uppvärmningen i bitar (bygget: `test_bygg.py`).
 
 Drivrutinen provas här i vanlig CPython med en låtsasterminal; i webbläsaren är `bridge`
 xterm.js. Själva Pyodide provas för hand (`web/README.md`)."""
 import asyncio
 import random
 import sys
-import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -17,25 +16,9 @@ from sim.scenario import build_scenario
 WEB = Path(__file__).resolve().parent.parent / "web"
 sys.path.insert(0, str(WEB))
 
-import bygg  # noqa: E402
 import web_audio  # noqa: E402
 from pyodide_driver import PyodideDriver  # noqa: E402
 from ui.ambience import BLOCK, RATE, Ambience  # noqa: E402
-
-
-def test_bygget_har_spelet_och_startfilerna(tmp_path):
-    out = bygg.build(tmp_path / "dist")
-    names = set(zipfile.ZipFile(out / "k114.zip").namelist())
-    assert {"start.py", "pyodide_driver.py", "web_audio.py", "sim/game.py", "ui/app.py"} <= names
-    assert not any("__pycache__" in n or n.endswith(".pyc") for n in names)
-    assert (out / "index.html").exists() and (out / "k114.png").exists()
-    html = (out / "index.html").read_text()
-    for size in bygg.ICON_SIZES:   # varje ikon sidan länkar finns i bygget
-        assert f'href="k114-{size}.png"' in html and (out / f"k114-{size}.png").exists()
-    fonts = sorted(p.name for p in (out / "fonts").glob("*.woff2"))
-    assert len(fonts) == 4
-    for name in fonts:             # typsnitten med kontrollsumma: ett ändrat typsnitt hämtas på nytt
-        assert f'fonts/{name}?v=' in html and f'fonts/{name}"' not in html
 
 
 class FakeTerm:

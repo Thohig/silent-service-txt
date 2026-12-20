@@ -387,7 +387,9 @@ handboken, README.
 
 Stegen 8.1–8.6 står i `docs/BYTET.md` § 6 (väg A, beslutat 2026-12-20). **8.1 byggt 2026-12-20:** kontrollpunkt C mätbar
 (Playwright per uppdrag i tre webbläsare, startsidan utan server, listan och storleken i `web/README.md`), **mätt i
-Actions 2026-12-20** i Chromium, Firefox och WebKit (körning 50634281253, alla gröna, ~12 min per webbläsare).
+Actions 2026-12-20** i Chromium, Firefox och WebKit (körning 50634281253, alla gröna, ~12 min per webbläsare). **8.2 byggt
+2026-12-20:** klienten på startsidan (`bygg.py` och `pages.yml` bygger den till roten, `flerspel/` skickar vidare,
+titeln "K-114", varningen på telefon, Textual-menyns Flerspel till startsidan); läggs ut tillsammans med 8.3.
 
 1. Pages serverar klienten som spelet, och Textual-versionen tas bort ur webben eller flyttas till `/terminal/`.
 2. `CLAUDE.md`, `README.md`, `docs/SERVER.md` § 0 och `docs/system/vyer.md` skrivs om: klienten är spelet och

@@ -5,7 +5,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /** Proven som går i alla tre webbläsarna: allt som bara behöver klienten och workern. */
-const ALLA_TRE = /(uppdrag|start|ensam)\.spec\.ts$/;
+const ALLA_TRE = /(uppdrag|start|ensam|flytt)\.spec\.ts$/;
 
 export const SERVER_PORT = 8812;
 export const KLIENT_PORT = 8813;

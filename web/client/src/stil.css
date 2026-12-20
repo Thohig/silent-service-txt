@@ -260,6 +260,11 @@ body { background: var(--panel); color: var(--ljus); font: var(--text)/var(--rad
 @media (prefers-reduced-motion: reduce) { body { transition: none; } }
 #app { height: 100%; }
 .laddar { padding: 2rem; color: var(--dim); }
+/* varningen på telefon (telefon.ts, 8.2): en rad längst ned ovanpå allt, ingen spärr och ingen egen layout */
+.telefonvarning { position: fixed; left: 0; right: 0; bottom: 0; z-index: 100; display: flex; gap: var(--mellan);
+  align-items: center; padding: 8px 12px; background: var(--falt); color: var(--ljus); border-top: 1px solid var(--dim);
+  font-size: var(--text-liten); }
+.telefonvarning p { margin: 0; flex: 1; }
 
 /* ---- knappar, rubriker ---- */
 button { font: 600 var(--text)/1 var(--sans); border-radius: var(--radie); cursor: pointer; padding: 6px 12px;

@@ -12,6 +12,7 @@ import { type MenyVal, type Omradena, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
 import type { Spel } from "./spel";
 import { Tal } from "./tal";
+import { fonstret, telefonvarning } from "./telefon";
 import { type Kropp, lasFarger, lasKort, sattFarger, sattKort } from "./tema";
 
 export const VERSION = "0.1.0";
@@ -22,9 +23,8 @@ export interface Miljo {
   tal: Tal;
   socket?: (url: string) => WebSocket;
   kropp: Kropp;
-  uppdrag?: (nyckel: string) => void;   // ett uppdrag i menyn utan worker: Textual-versionen i webbläsaren
   ljud?: Ljud | null;                   // Web Audio (M6.2–6.3); utan: bara talet
-  worker?: () => WorkerLik;             // ensamspelets worker (M6.4, worker.js); utan: uppdragen öppnas i `uppdrag`
+  worker?: () => WorkerLik;             // ensamspelets worker (M6.4, worker.js); utan: uppdragen öppnas inte
   bas?: string;                         // sidans adress: workern hämtar py/k114-sim.zip relativt den
   seed?: () => number | null;           // uppdragets frö ur adressen (?seed=N); null: inställningen
   fraga?: (text: string) => boolean;    // en fråga med ja/nej (window.confirm); utan: ja
@@ -152,11 +152,11 @@ export class Klient {
     this.menyn.start();
   }
 
-  /** Ett uppdrag: telegrafklockan, sedan ensam i workern (6.5; utan worker Textual-versionen). */
+  /** Ett uppdrag: telegrafklockan, sedan ensam i workern (6.5). */
   private uppdrag(nyckel: string): void {
     const ring = this.menyljud?.avfarden() ?? 0;
     this.menyn?.stopp();
-    const oppna = () => (this.m.worker ? this.ensam(nyckel) : this.m.uppdrag?.(nyckel));
+    const oppna = () => { if (this.m.worker) this.ensam(nyckel); };
     if (ring > 0 && this.m.ljud?.pa) setTimeout(oppna, Math.min(ring, AVFARD_S) * 1000);
     else oppna();
   }
@@ -282,7 +282,6 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
     tal: new Tal("speechSynthesis" in window ? window.speechSynthesis : null),
     ljud: Ljud.skapa(window, new URL("ljud/", window.location.href).href),
     kropp: document.body,
-    uppdrag: (nyckel) => window.location.assign(new URL(`../?scenario=${encodeURIComponent(nyckel)}`, window.location.href)),
     worker: () => new Worker(new URL("worker.js", window.location.href)) as unknown as WorkerLik,
     bas: window.location.href,
     fraga: (t) => window.confirm(t),
@@ -300,6 +299,9 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
   });
   // ?scenario=kuba: uppdraget direkt, ensam i workern (som --scenario i Textual-versionen)
   // ?omrade=karibien: världens område över servern direkt (menyns rad Världen, 5.6)
+  // på telefon (eller i ett litet fönster) en rad om att spelet är för dator, tills spelaren stänger den (8.2)
+  const varning = telefonvarning(fonstret(window), window.localStorage);
+  if (varning) document.body.append(varning);
   const sok = new URLSearchParams(window.location.search);
   const scenario = sok.get("scenario");
   const omrade = sok.get("omrade");

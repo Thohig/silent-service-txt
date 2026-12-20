@@ -42,7 +42,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   ur fröet, uppdragets stämpel, avsändaren ur orderns `FRÅN:`-rad via `staff_of`) och `order_signature` under
   texten när den är utskriven (`Teletype.header`/`signature`/`style`, ockra papper). Slutrapporten börjar med
   `report_header` (ДОНЕСЕНИЕ till samma stab, stämpeln; `ReportLog.add_ending(summary, header=...)`).
-  Webbklienten (`web/client/src/meny.ts`, 6.3) har samma meny ur `ord.json` (`meny`, `web/exportera.py`): sidhuvudet,
+  Webbklienten (`web/client/src/meny.ts`, 6.3; startsidan sedan M8.2, `flerspel/` skickar vidare dit, och på telefon
+  en rad om att spelet är för dator, `telefon.ts`) har samma meny ur `ord.json` (`meny`, `web/exportera.py`): sidhuvudet,
   beredskapen, uppdragen med `brief()` som [text, stil], stämplarna, remsan och radion (`menytext.ts`) och bilden
   (`menybild.ts`, samma räkning som `render_scene`, provad mot `test/fixturer/meny.json`), och flerspelet som en
   avdelning (världens områden, fortsätt, ett rum per `ROOMS`, gå med med kod). *Världen* (5.6) är en rad per
@@ -87,7 +88,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   högtalaren (`crew_announcement` i `ui/telegram.py`: övning, operation eller krig efter stämpeln;
   `SoundBoard.announce`, ryska med Milena annars svenska; översättningen i loggen).
 - **Ljudet i webbklienten** (`web/client/src/ljud/`, M6.2): samma ljud förrenderade (`web/ljud.py`, MP3 i
-  `flerspel/ljud/`) och samma regler i TypeScript: `mal.ts` (`ambient_targets`, provad mot `ljudmal.json`),
+  `ljud/` bredvid sidan) och samma regler i TypeScript: `mal.ts` (`ambient_targets`, provad mot `ljudmal.json`),
   `mixer.ts` (`Ambience` med Web Audio: slingorna loopar exakt slingan inne i det vikta, glidningen med
   `setTargetAtTime`, tanh sist), `ljudbord.ts` (`SoundBoard` utom talet; talet är `tal.ts` och väntar på larmet).
   Tabellerna (larm per typ, hydrofonen, volymerna) ur `ord.json` (`ljud`). Ändras `ambient_targets`: ändra `mal.ts`

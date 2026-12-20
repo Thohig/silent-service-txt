@@ -3,6 +3,29 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M8.2: klienten på startsidan (bytet)
+
+- **Startsidan är klienten.** `web/bygg.py` bygger inte längre den gamla webben (Textual i Pyodide, `k114.zip`,
+  `index.html` med xterm.js): den förrenderar klientens ljud till `ljud/`, packar `py/k114-sim.zip` och bygger klienten
+  till roten när `web/client/node_modules` finns. `pages.yml` bygger klienten till `_site/` i stället för
+  `_site/flerspel/`. Sidans titel är "K-114", och ikonerna (`k114-32.png`, `k114-180.png`) kopieras av `bygg.mjs`.
+- **`flerspel/` skickar vidare** till `../` med frågan och `#` (`web/client/flerspel.html`, `location.replace`; Pages har
+  inga omdirigeringar på servern). `/flerspel/?scenario=kuba` startar alltså uppdraget på startsidan. Det sparade i
+  webbläsaren (`k114.spelare`, `k114.plats`, `k114.installningar`) gäller hela adressen och följer med.
+- **Varningen på telefon** (`web/client/src/telefon.ts`, planens beslut 8): ett fönster mindre än 800×500 px eller
+  pekskärm utan mus ger en rad längst ned (för dator, vrid telefonen om den står upp, vyerna nås med ord eftersom Tab och
+  Esc saknas). Ingen spärr: menyn och uppdragen går under raden. Stäng sparar valet under den gamla webbens nyckel för
+  "Spela ändå" (`k114.spelaAndå`), så att den som redan valt får slippa. Knappen tar aldrig fokus från orderraden.
+- **Textual-menyns Flerspel** (`ui/menu.py` `MULTIPLAYER_URL`) leder till startsidan, där Världen och Flerspel står i
+  menyn. Klientens väg för uppdrag utan worker (`Miljo.uppdrag`, till Textual-versionen på `../?scenario=`) är borta:
+  på startsidan hade den lett utanför sidan.
+- **Prov:** `e2e/flytt.spec.ts` i alla tre webbläsarna (startsidan med titeln och ikonerna och utan `k114.zip`,
+  `flerspel/` vidare med frågan och `#` till ett uppdrag, `k114.spelare` och inställningarna kvar efter flytten, raden
+  på telefon), `test/telefon.test.ts` (vitest) och `tests/test_bygg.py` (bygget, `_site/` med klienten). Provat för hand
+  med `_site/` under `/silent-service-txt/` som på Pages: `/` och `/flerspel/?scenario=kuba` hamnar rätt.
+- Inte utlagt: 8.2 och 8.3 läggs ut tillsammans, så att ingen sida pekar på kod som tagits bort. Spelet (`sim/`) är
+  oförändrat.
+
 ## 2026-12-20 – M8.1: kontrollpunkt C mätbar (bytet)
 
 - **Varje uppdrag provas i workern** (`web/client/e2e/uppdrag.spec.ts`): ett Playwright-prov per nyckel i menyns

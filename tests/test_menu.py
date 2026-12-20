@@ -243,7 +243,7 @@ def test_scene_draws_the_boat_at_the_quay_and_the_snow_moves():
 
 @pytest.mark.slow
 def test_multiplayer_opens_the_multiplayer_page(tmp_path):
-    """Flerspel i huvudmenyn öppnar flerspelets sida (webben: bredvid spelet, i samma flik)."""
+    """Flerspel i huvudmenyn öppnar webbklienten på startsidan (M8.2), där Världen och Flerspel står i menyn."""
     from ui.app import SubApp
     from ui.menu import MULTIPLAYER_ID, MULTIPLAYER_URL
 
@@ -264,6 +264,13 @@ def test_multiplayer_opens_the_multiplayer_page(tmp_path):
         assert opened == [(MULTIPLAYER_URL, False)]
 
     asyncio.run(run())
+
+
+def test_multiplayer_leads_to_the_start_page():
+    """Sedan bytet (M8.2) är klienten startsidan; flerspel/ skickar bara vidare dit."""
+    from ui.menu import MULTIPLAYER_URL, multiplayer_brief
+    assert MULTIPLAYER_URL == "https://thohig.github.io/silent-service-txt/"
+    assert MULTIPLAYER_URL in multiplayer_brief().plain and "startsidan" in multiplayer_brief().plain
 
 
 def test_the_web_opens_the_multiplayer_page_beside_the_game(monkeypatch):
