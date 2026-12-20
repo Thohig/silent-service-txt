@@ -1,0 +1,165 @@
+# Förslag: M8, bytet (2026-12-20)
+
+Förslag till M8 i `docs/PLAN_VARLDEN_D3.md`, inte byggt. Bytet betyder att världen och den nya webbklienten
+(`web/client/`) blir det spelarna möter, och att Textual-versionen bara är verkstad (planens beslut 6,
+`docs/SERVER.md` § 0). I planen står M8 som två steg. Här står vad som byts, tre sätt att göra det, vad som måste
+vara sant innan, en rekommendation och stegen.
+
+## 1. Läget i dag
+
+| adress | vad | byggs av |
+|---|---|---|
+| `thohig.github.io/silent-service-txt/` | **den gamla webben**: Textual i Pyodide med xterm.js (`web/index.html`, `start.py`, `pyodide_driver.py`, `web_audio.py`, `fonts/`, `k114.zip` med `sim/` och `ui/`). Ungefär 15 MB vid första laddningen. Alla uppdrag, huvudmenyn och Flerspel i menyn, som öppnar `flerspel/` | `web/bygg.py _site` |
+| `…/flerspel/` | **den nya klienten** (TypeScript, grafiken C): menyn som i Textual (6.3), uppdragen ensamma i en worker (6.4–6.5, `py/k114-sim.zip`), handboken och inställningarna (6.6), ljudet (`ljud/`, 6.1–6.2), alla vyer (M4), hytten och mässen (5.3), övningsduellen och världen över servern (M1, M5) | `node bygg.mjs ../../_site/flerspel` i `pages.yml` |
+| `/k114` på Hetzner | lobbyn, övningsrummen och världens områden (`server/`, `server/omrade.py`) | jobbet `server` i `pages.yml` |
+
+Båda sidorna byggs i samma körning av `pages.yml` efter `tester.yml`. README och Spela leder till `/`, Flerspel till
+`/flerspel/`. Textual-versionens huvudmeny länkar till flerspelet (`ui/menu.py` `MULTIPLAYER_URL`,
+`pyodide_driver.open_url` med `flerspel/`).
+
+Allt nytt sedan M4 (hytten, mässen, världen och snart engelskan) finns bara i klienten. Den som öppnar `/` får alltså
+en äldre version av spelet, och skillnaden växer med varje milstolpe.
+
+## 2. Vad som byts
+
+| del | efter bytet |
+|---|---|
+| **Startsidan** (`/`) | klienten. `pages.yml` bygger den till `_site/` i stället för `_site/flerspel/`, och sidans titel blir "K-114". `?scenario=…&seed=…` fungerar redan i klienten (6.4), så gamla bokmärken till ett uppdrag fortsätter att fungera |
+| **`/flerspel/`** | en liten sida som vidarekopplar till `../` och tar med frågan och `#` (`location.replace`; Pages har inga omdirigeringar på servern). Den ligger kvar för gott, eftersom den är billig och länkar finns i README-historiken, i gamla bokmärken och i Textual-versionens meny |
+| **Sparat i webbläsaren** | inget behöver flyttas. `localStorage` gäller hela `thohig.github.io`, inte en sökväg, så `k114.spelare` (båten i världen), `k114.plats` (rummet), `k114.installningar` och `k114.farger` följer med från `/flerspel/` till `/`. Den gamla webben sparar bara textstorleken och "spela ändå" på telefon, och de behövs inte längre |
+| **Den gamla webben** | bort, eller en tid på `/terminal/` (§ 3). Försvinner den helt går `web/index.html`, `start.py`, `pyodide_driver.py`, `web_audio.py`, `typsnitt.py`, `fonts/`, `k114.zip` i `bygg.py` och `tests/test_webb.py` bort, och i `ui/` vägarna som bara finns för Pyodide: `THREADS` i `ui/app.py`, `MenuSound(threaded=False)`, `audio.WebPlayer`, `voices.WebSpeech` och `ui.ambience.OUTPUT`. `Game.warm_up_steps` blir kvar, eftersom workern använder den |
+| **README och Spela** | leder till klienten. "Spela utan webbläsare" blir "Utveckling": Textual-versionen saknar hytten, mässen, världen och engelskan och är ingen reserv för spelare (`SERVER.md` § 0). Flerspel är inte längre en egen sida utan rader i menyn. Engelska README med länk till den svenska (E6) skrivs samtidigt, så att README bara skrivs om en gång |
+| **`web/README.md`** | om klienten, workern, ljudfilerna och publiceringen. Pyodide-terminalen, typsnittet och renderaren försvinner därifrån |
+| **`CLAUDE.md` och `docs/`** | "Språk" (dokumentationen leder till webben; `uv` som reserv), "Webbversionen" (Pyodide-drivrutinen, inga trådar), kommandona och `docs/system/vyer.md` och `granssnitt.md` skrivs om: klienten är spelet och Textual verkstaden. `docs/SERVER.md` § 0 och § 4 (Pyodide-transporten byggdes aldrig) blir "byggt" eller stryks |
+| **`fonster.py` och K-114.app** | bort: `fonster.py`, `ikon/bygg-app.sh`, `ikon/webb/app_index.html`, `ikon/K-114.icns` och extran `fonster` i `pyproject.toml` (pywebview, textual-serve) med `uv.lock`. Appen är inte installerad sedan 2026-11-21. `ikon/bygg.py` och PNG-filerna står kvar, eftersom webbens ikoner görs av dem |
+| **`say`-talet** | `ui/voices.py` `MacSay` står kvar: `web/spela_in_radio.py` spelar in Radio Moskva med Milena genom `MacSay.render`, och inspelningarna blir klientens ljud (`web/ljud.py`). Det levande talet i Textual kan stå kvar (lite kod, provat) eller vara av som standard i verkstaden. Det är ett beslut (§ 6) |
+
+**Vad som blir kvar för verkstaden:** `uv run main.py` med huvudmenyn och alla scenarier, `--scenario`, `--seed`
+och `--tyst`, för att snabbt prova en ändring i `sim/`; `run_test` och `save_screenshot` i testerna; botarna och
+kalibreringen (`kalibrering/`, som inte behöver `ui/`); `python -m server --tcp` och `main.py --anslut`; syntesen av
+ljudet i `ui/ambience.py`, `ui/audio.py` och `ui/menu_audio.py`, eftersom `web/ljud.py` gör klientens MP3-filer ur
+den; och texterna i `ui/manual.py`, `ui/settings.py` och `ui/menu.py`, som exporteras till `ord.json`. Verkstaden är
+fryst (beslut 6): inga nya vyfunktioner, men den ska gå att köra och testerna står kvar.
+
+## 3. Tre sätt
+
+### A. Snittet
+
+Klienten tar `/` och den gamla webben tas bort i samma utläggning.
+
+- **Kostnad:** lägst, 3–4 steg och ~10–14 h. `tests/test_webb.py` och Pyodide-vägarna i `ui/` går bort direkt, så
+  CI blir kortare och `ui/` enklare.
+- **Risk:** spelaren har inget att falla tillbaka på om klienten inte fungerar i en webbläsare vi inte provat
+  (Firefox, Chrome på Windows, en äldre Safari) eller om något saknas som bara den gamla hade. Att gå tillbaka är
+  en `git revert` och en körning av `pages` (~10 min), så felet blir kort, men vi märker det bara om någon säger till.
+
+### B. Den nya på `/`, den gamla på `/terminal/` en tid (rekommenderas)
+
+Klienten tar `/`. Den gamla webben flyttas oförändrad till `/terminal/`, med en rad överst ("Den gamla
+terminalversionen, tas bort <datum>. Spelet finns på K-114:s startsida") och en rad längst ned i klientens meny
+("Terminalversionen"). Efter en bestämd tid tas den bort och `/terminal/` vidarekopplar till `/`.
+
+- **Kostnad:** 5–6 steg och ~12–20 h, och väntetiden. Den gamla sidan byggs i `pages.yml` en tid till, och
+  `tests/test_webb.py` får gå tills den tas bort. Det kostar lite, eftersom `ui/` redan är fryst. Den gamla sidans
+  sökvägar är relativa (`k114.zip`, `fonts/`) och flyttar med. Länken till flerspelet i den (`flerspel/`) blir `../`.
+- **Risk:** låg för spelarna. Två versioner för spelarna en tid, men med ett slutdatum, så att den gamla inte blir
+  kvar av sig själv. Den gamla har inte världen och inte engelskan, och raden överst säger det.
+
+### C. Terminalen kvar på `/terminal/` för gott
+
+Som B, men utan slutdatum: den gamla webben blir en del av sidan.
+
+- **Kostnad:** varaktig. Pyodide (0.29 med lappen för `WebLoop.create_task`), den fasta Textual-versionen, xterm.js och
+  typsnittet ska hållas igång; varje ändring i `ui/` ska fungera i Pyodide; CI kör `test_webb.py` för alltid.
+- **Risk:** spelare hamnar i en version som saknar det nya och bara finns på svenska. Det går emot beslut 6 (fryst
+  verkstad, ingen egen produkt) och mot beslutet 2026-12-17 att bara webben med servern gäller framåt. Avråds.
+
+| | steg | tid | spelarnas risk | varaktig kostnad |
+|---|---|---|---|---|
+| A, snittet | 3–4 | ~10–14 h | inget att falla tillbaka på (rättas med revert) | ingen |
+| **B, en tid på `/terminal/`** | 5–6 | ~12–20 h + väntan | låg | ingen efter slutdatumet |
+| C, för gott | 4–5 | ~10–15 h | låg, men en äldre version blir kvar | Pyodide, Textual och CI för alltid |
+
+## 4. Kontrollpunkt C: det som måste vara sant innan
+
+Som A och B i planen: en punkt där det går att stanna. Allt utom det sista mäts med prov och inte med hand.
+
+1. **Alla uppdrag spelbara i klienten.** Varje nyckel i menyns uppdrag (`ord.json`, samma som `ScenarioDef`) startar
+   i workern, uppvärmningen går klart, kaptenen tar befälet och spelet går 5 spelminuter i tid 10 med några order
+   och ett `ja`, utan fel i konsolen. Det ska vara ett Playwright-prov per uppdrag (`web/client/e2e/`) i `tester.yml`.
+   Ett kort uppdrag (`ovning-kort`) körs till slutet med slutrapporten och Enter tillbaka till menyn.
+2. **Webbläsarna.** Samma prov i Chromium, WebKit och Firefox (Playwrights tre). I dag körs bara Chromium. Pyodide i en
+   worker i Safari är den punkt där det är mest troligt att något skiljer.
+3. **Det spelaren hade i den gamla webben finns i klienten.** En lista i `web/README.md`: `?scenario=` och `?seed=`,
+   `ctrl+l` och `ljud`, talet med `tal viktigt|allt|larm|av` och `tal ryska|svenska`, loggboken med PageUp och
+   PageDown, `telegram`, `hjälp`, ordlistan, inställningarna, frågan innan sidan stängs under ett uppdrag, och
+   varningen på telefon (i dag bara i den gamla, `mobileWarning`: klienten behöver en egen, enligt beslut 8 ett
+   meddelande och ingen layout). Det som avsiktligt saknas står också där: talets telefon- och skotteffekt fanns inte
+   heller i den gamla webben, och sanningsloggen finns bara i verkstaden.
+4. **Ljudet** (M6): 6.1–6.3 är byggda; hyttens ljud, telefonen och knackningen (6.7–6.8) ska vara klara.
+5. **Handboken** (6.6): order och ordlista, inställningarna, och hjälptexterna som beskriver klienten och inte
+   terminalen (`ui/keys.py` och texterna om `ctrl+t` och Tab).
+6. **Startsidan klarar sig utan servern.** Med servern nere säger Världen och Flerspel det, och uppdragen går som
+   vanligt. Det ska finnas ett prov för det (Playwright utan server). Startsidan får aldrig hänga på Hetzner.
+7. **Lasten på servern** (5.6): världen mätt på servern med flera områden mot målet i planens 3.7 och 3.14 (8 båtar,
+   tid 10, efter 6 h ~½–¾ kärna och ~120 MB inom 256 MB och 100 %). Bytet flyttar inga uppdrag till servern (de går i
+   webbläsaren), men fler hittar Världen när den står på startsidan. "Världen är full, försök senare" ska vara ett
+   meddelande i menyn och inget fel.
+8. **Storleken och starttiden**, mätta och nedskrivna: klienten utan workern (målet < 1 MB), tiden tills menyn syns
+   och spelar, och tiden till första uppdraget (Pyodide och numpy i workern, ~10 MB första gången).
+9. **Engelskan** (M7b, E1–E5) enligt beslutet 2026-12-19, "efter M7, före M8". E6, README, görs i bytet (8.3). Det är
+   den enda punkten jag föreslår att stryka som villkor (§ 5).
+
+`kontroll.py` och fingeravtrycket berörs inte: bytet ändrar inget i `sim/`.
+
+## 5. Rekommendationen
+
+**B**, med fyra veckor på `/terminal/` och ett eget steg som tar bort den.
+
+- Klienten har redan allt för uppdragen (M4, 6.1–6.6). Det som skiljer är mest det som bara finns i klienten, så
+  varje vecka med den gamla på `/` är en vecka då spelarna möter ett sämre spel.
+- `/terminal/` kostar ett steg och några veckor till av ett test som redan går, och den ger något att falla
+  tillbaka på i webbläsare vi inte provat. Slutdatumet gör att den inte blir C av sig själv.
+- **Ordningen:** överväg att göra bytet efter M6 (6.7–6.8) och 5.6, före M7 och M7b, i stället för sist. Klienten är
+  det enda som får något nytt efter M4, och engelskan och M7:s områden finns bara i klienten. De kräver alltså inte
+  att bytet väntar, och båda landar då direkt på startsidan. Det bryter mot beslutet att engelskan kommer före M8
+  (`docs/ENGELSKA.md`, beslut 2), så det är ditt beslut. Med den ordningen kommer E6 efter bytet och skrivs i README
+  då.
+
+## 6. Stegen (B)
+
+Varje steg committas för sig med `tests/valj.py` och `tests/ci.py`. Inget av dem ändrar `sim/`.
+
+| steg | vad | var | prov | ungefär |
+|---|---|---|---|---|
+| 8.1 | Kontrollpunkt C mätbar: ett Playwright-prov per uppdrag i workern (punkt 1), i tre webbläsare (2), utan server (6); listan över det spelaren hade (3); storleken och starttiden (8) i `web/README.md` | `web/client/e2e/`, `playwright.config.ts`, `tester.yml`, `web/README.md` | proven gröna i Actions; listan utan luckor eller med luckorna som egna steg | 1–2 steg, 4–6 h |
+| 8.2 | Klienten på `/`: `bygg.py` och `pages.yml` bygger klienten till roten, den gamla till `terminal/` med raden överst; `flerspel/` vidarekopplar med frågan; klientens titel och menyraden "Terminalversionen"; varningen på telefon i klienten; Textual-menyns länk och `open_url` till `../` | `web/bygg.py`, `web/client/bygg.mjs`, `.github/workflows/pages.yml`, `web/client/src/`, `ui/menu.py`, `web/pyodide_driver.py` | `_site/` lokalt: `/`, `/terminal/`, `/flerspel/?scenario=kuba` hamnar rätt; `k114.spelare` kvar efter flytten (Playwright) | 1 steg, 3–4 h |
+| 8.3 | Dokumentationen: README och Spela (klienten, Världen och Flerspel i menyn, "Utveckling" i stället för "Spela utan webbläsare"; E6 på engelska om den inte redan finns), `web/README.md`, `CLAUDE.md` (Språk, Kommandon, Webbversionen), `docs/SERVER.md` § 0 och § 4, `docs/system/vyer.md` och `granssnitt.md`, planens M8 | dokumenten | — | 1 steg, 3–4 h |
+| 8.4 | Verkstaden städad: `fonster.py`, `ikon/bygg-app.sh`, `ikon/webb/`, `ikon/K-114.icns`, extran `fonster` och `uv.lock`; `say`-talet efter beslutet; `docs/TODO.md`:s handprov i terminalen strukna | rot, `ikon/`, `pyproject.toml`, `ui/voices.py` | `valj.py`; `spela_in_radio.py` går | ½–1 steg, 1–2 h |
+| 8.5 | *(efter fyra veckor)* Den gamla webben bort: `web/index.html`, `start.py`, `pyodide_driver.py`, `web_audio.py`, `typsnitt.py`, `fonts/`, `k114.zip` i `bygg.py`, `tests/test_webb.py`; Pyodide-vägarna i `ui/` (`THREADS`, `WebPlayer`, `WebSpeech`, `ambience.OUTPUT`, `MenuSound(threaded=False)`) och deras tester; `/terminal/` vidarekopplar till `/`; `valj.py`:s regler för `web/` | `web/`, `ui/`, `tests/`, `tests/valj.py` | `--slow` i Actions; `uv run main.py` och botarna som förut | 1–2 steg, 3–5 h |
+| 8.6 | Mätt efter bytet (planens § 4, vid varje milstolpe): klientens storlek och starttid på Pages, serverns last och trafik en vecka efter (hälsan, `IPAccounting`), och vad som hänt med `/terminal/` (Pages statistik finns inte; hälsan räknar bara servern) | `docs/SERVER.md` § 6, `docs/ANDRINGAR.md` | — | ½ steg, 1–2 h |
+
+**Sammanlagt ~5–7 steg, 15–23 h**, och fyra veckors väntan före 8.5. Med A slås 8.2 och 8.5 ihop och raden och
+väntan försvinner (3–4 steg, ~10–14 h).
+
+## 7. Riskerna
+
+| risk | motmedel |
+|---|---|
+| Klienten fungerar inte i en webbläsare | tre webbläsare i Playwright (8.1), `/terminal/` i fyra veckor, revert och `pages` på ~10 min |
+| Gamla länkar slutar fungera | `flerspel/` vidarekopplar för gott med frågan; `?scenario=` och `?seed=` fungerar i klienten; `/terminal/` vidarekopplar efter 8.5 |
+| Världen eller flerspelet ligger nere och startsidan verkar trasig | uppdragen kräver ingen server (punkt 6, med ett prov) |
+| Fler i världen än servern klarar | 5.6 före bytet, taket 8 båtar och ett vänligt nej i menyn; större `CPUQuota` eller server är ett beslut efter 8.6 |
+| `/terminal/` blir kvar av sig själv | slutdatumet står på sidan och 8.5 är ett eget steg i planen |
+| Verkstaden ruttnar när Pyodide-vägarna går bort | `run_test`-proven och botarna i CI står kvar; `uv run main.py` är det snabbaste sättet att prova `sim/` |
+
+## Beslut du behöver ta
+
+1. **Sättet:** B med `/terminal/` en tid (rekommenderas), A snittet, eller C för gott.
+2. **Väntetiden** för `/terminal/` med B: fyra veckor (rekommenderas), eller till ett datum du väljer.
+3. **Ordningen:** bytet efter M6 och 5.6, före M7 och M7b (rekommenderas), eller sist som planen och
+   `ENGELSKA.md` säger nu.
+4. **`fonster.py`, `ikon/bygg-app.sh` och K-114.app** bort (rekommenderas) eller kvar i verkstaden.
+5. **`say`-talet i Textual:** kvar som det är (rekommenderas: lite kod, och `MacSay.render` behövs ändå för Radio Moskvas
+   inspelningar), eller av som standard i verkstaden.
+6. **README:** "Spela utan webbläsare" blir "Utveckling" (rekommenderas), utan att `uv` erbjuds som reserv för spelare.
