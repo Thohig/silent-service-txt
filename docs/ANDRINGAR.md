@@ -3,6 +3,10 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20: Svaga pingar hörs inte under 65 dB
+
+Kaptenens beslut: gränsen för svaga pingar i webbklientens ljud höjs från 10 till 65 dB signalöverskott (`SVAG_SE`, `web/client/src/ljud/pingar.ts`). Pingarna mättes till 52–115 dB i spelet, så 10 dB tystade nästan inget; med 65 hörs patrullerande jagare på 10–15 nm inte alls, medan pingar efter sonars rapport (ökad takt, mycket starka) och starka pingar hörs som förut. Spelet är oförändrat.
+
 ## 2026-12-20 – Pingarna glesare i webbklienten
 
 - **I spel:** hydrofonen spelar inte längre varje ping. Med `ljud ping viktiga` (standard) hörs varje pingare högst var

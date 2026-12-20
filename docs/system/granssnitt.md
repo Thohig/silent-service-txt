@@ -101,7 +101,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
 - **Pingarna i webbklienten** (`web/client/src/ljud/pingar.ts`, `Pinggles`, 2026-12-20): alla pingar behöver inte
   höras (i tid 10 pingade en patrulljagare var 3:e sekund i högtalarna). Bara ljudet ändras: loggen, vattenfallet och
   spelet är desamma. `ljud ping viktiga` (standard): varje pingande källa (`ping` och bojarnas `buoy_ping`) högst var
-  4:e sekund i verklig tid (`GLES_S`, ljudklockan); svaga under 10 dB signalöverskott (`SVAG_SE`) inte alls; starka från
+  4:e sekund i verklig tid (`GLES_S`, ljudklockan); svaga under 65 dB signalöverskott (`SVAG_SE`, kaptenen 2026-12-20: patrulljagare långt bort hörs inte) inte alls; starka från
   75 dB (`STARK_SE`, sonarrummets gräns för "mycket starka pingar", `sonar.ping.close`; mottagen nivå skickas inte, och
   med bruset i båten, ~70 dB, ligger `PING_NEAR_RL` 142 dB nära samma gräns) alltid men högst en per sekund
   (`TATAST_S`); efter `sonar.ping.first`, `.fast` eller `.close` varje ping från den källan i 60 s (`FONSTER_S`, högst

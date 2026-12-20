@@ -13,7 +13,7 @@ import FIX from "./fixturer/ljudmal.json";
 import { fejkljud, vanta } from "./ljudfejk";
 
 const ping = (andrat: Partial<SoundHeard> = {}): SoundHeard => ({
-  _typ: "SoundHeard", t: 0, kind: "ping", bearing: 90, designation: null, practice: false, detail: "", se: 40, ...andrat,
+  _typ: "SoundHeard", t: 0, kind: "ping", bearing: 90, designation: null, practice: false, detail: "", se: 70, ...andrat,
 });
 const rapport = (type: string, data: Record<string, unknown>) => ({
   _typ: "Report", type, role: "sonar", kind: "contact", alarm: true, data, text: "",
@@ -131,7 +131,7 @@ describe("ljudbordet spelar pingarna efter läget", () => {
     for (let t = 0; t < 20; t += 2) {
       ctx.currentTime = t;
       b.hort(ping({ designation: "S-1" }));
-      b.hort(ping({ kind: "buoy_ping", bearing: 300, se: 30 }));
+      b.hort(ping({ kind: "buoy_ping", bearing: 300, se: 70 }));
       b.hort(ping({ kind: "explosion", se: 60 }));
       for (const k of ctx.kallor) k.slut();                     // klingat av: mixerns tak (max_ljud) räknar inte dem
     }

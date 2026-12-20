@@ -39,8 +39,9 @@ export const PINGSLAG = new Set(["ping", "buoy_ping"]);
 export const GLES_S = 4;
 /** Starka pingar och pingar efter en rapport: högst så tätt (s). */
 export const TATAST_S = 1;
-/** Svagare än så (signalöverskott, dB) hörs inte. Pingarna går långt: en patrulljagare på 10–15 nm hörs med 60–70 dB. */
-export const SVAG_SE = 10;
+/** Svagare än så (signalöverskott, dB) hörs inte (kaptenen 2026-12-20: 10 ⇒ 65). Pingarna går långt: en patrulljagare
+ *  på 10–15 nm hörs med 60–70 dB, och de flesta av dem ska inte höras; mätt i spelet 52–115 dB. */
+export const SVAG_SE = 65;
 /** Så starkt (dB) spelas alltid (högst TATAST_S): sonarrummets gräns för "mycket starka pingar" (sonar.ping.close,
  *  `ev.se > 75`). Mottagen nivå (PING_NEAR_RL, 142 dB) skickas inte; med bruset i båten (~70 dB) är det nästan samma
  *  gräns, och pingar så starka är de som jagar oss. */
