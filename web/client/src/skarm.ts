@@ -266,6 +266,7 @@ export class Spelskarm {
     const nar = this.klockan();
     if (r.role) this.senaste.set(r.role, { r, t, nar });
     for (const v of this.vyer.values()) v.rapport?.(r, t, nar);
+    this.oversikt.rapport(r, nar);
   }
 
   private visaPlatser(spel: Spel): void {

@@ -3,7 +3,7 @@
 // egna ritare i mindre storlek. Höger spalt: kontakttabellen (plottets lösningar med kvaliteten i ord, aldrig bara i
 // färg: beslut 9, regel 2), gyrot med bäringsrepeatern bredvid lägesraderna (UPPDRAG, PERISKOP) och systemtavlans
 // paneler, oroliga först. Panelerna följer fönstret (ResizeObserver); allt är kunskap ur GameView, inget räknas här.
-import type { ChartView, ContactRow, Line, OverviewView, ProfileView, SystemsView } from "../kontrakt";
+import type { ChartView, ContactRow, Line, OverviewView, ProfileView, Report, SystemsView } from "../kontrakt";
 import { el, svg } from "../dom";
 import { kn, kurs, kvalitet, nm } from "../format";
 import ORD from "../ord.json";
@@ -14,6 +14,7 @@ import { autoDjup, autoTid, DJUPSKALOR, HOGER_PX, KOLUMN_PX, LJUD_PX, ProfilRam,
   VANSTER_PX } from "./profilritning";
 import { Ram, ritaHela, SKALOR } from "./sjokort";
 import { FONSTER_S, Sonar } from "./sonar";
+import { Instrumentband } from "./instrumentband";
 import { falla, rorRaderFor, ritaTavla } from "./systemtavla";
 
 const SLAG = ["threat", "contact", "civil", "benign", "friendly"];
@@ -60,7 +61,8 @@ const T = ORD.tillstand;
 const MARKE: Record<string, string> = { [T.ok]: "·", [T.info]: " ", [T.av]: "○", [T.varning]: "▲", [T.fara]: "■" };
 
 const O = ORD.oversikt;
-const PANEL_RU = O.paneler_ru as Record<string, string>;
+/** Rubrikernas ryska; INSTRUMENTEN (Ö2) finns bara i klienten. */
+const PANEL_RU: Record<string, string> = { INSTRUMENTEN: "ПРИБОРЫ", ...(O.paneler_ru as Record<string, string>) };
 /** Kortet visar minst så här långt åt varje håll (CHART_MIN_NM), och plottets lösningar med 15 % marginal. */
 export const KORT_MIN_NM: number = O.kort_min_nm;
 /** Vattenfallets fönster: tio minuter (SONAR_WINDOW_S). */
@@ -209,12 +211,17 @@ export class Oversikt {
   readonly djup = new Djupremsa();
   readonly gyro = el("div", "repeater");
   readonly tavla = new Tavla();
+  /** Centralens mätare överst (Ö2). */
+  readonly band = new Instrumentband();
   private senast = "";
   private gyroNyckel = "";
 
   constructor() {
     iakttaStorlek(this.el, () => this.storlek(this.el.getBoundingClientRect().width));
+    const band = panel("INSTRUMENTEN", this.band.el);
+    band.classList.add("bandpanel");
     this.el.append(
+      band,
       el("div", "spalt vanster",
         panel("SJÖKORT", this.kort.el),
         panel("VATTENFALL", this.sonar.el),
@@ -230,6 +237,11 @@ export class Oversikt {
   storlek(w: number): boolean {
     const stor = w >= STOR_PX;
     this.el.classList.toggle("stor", stor);
+    if (this.band.stor !== stor && this.spel) {
+      this.band.stor = stor;
+      this.band.visa(this.spel);
+    }
+    this.band.stor = stor;
     return stor;
   }
 
@@ -238,8 +250,17 @@ export class Oversikt {
   }
 
   /** Alla panelerna ur spelets vyer; de som inte kommit än står tomma. */
+  /** Varje rapport som levereras: snabbtelefonen i bandet. */
+  rapport(r: Report, nar?: number): void {
+    this.band.rapport(r, nar);
+  }
+
+  private spel: Spel | null = null;
+
   visa(spel: Spel): void {
+    this.spel = spel;
     const v = spel.vyer;
+    if (v.status) this.band.visa(spel);
     if (v.overview) this.visaKontakter(v.overview);
     if (v.chart) this.kort.visa(v.chart, v.overview ?? null);
     if (v.sonar) this.sonar.visa(spel);

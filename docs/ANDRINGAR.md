@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Ö2: instrumenten i översikten
+
+- **I spel:** översikten har centralens instrument överst (panelen INSTRUMENTEN): gyrot, djupet, farten, telegrafen,
+  sidrodret, djuprodren, lutningen, trimmen, batteriet, länsen och klockan i liten skala med samma ritning och samma
+  visare med tröghet som mätartavlan, det beordrade som gul markering; julgranen som en remsa under, och periskopet,
+  tornluckan och snabbtelefonen som lampor med den station som talar ("talar: sonar"). Skalornas tal ritas inte i den
+  lilla skalan (de hade blivit mindre än texten): avläsningen under varje mätare är exakt. Ett fönster smalare än
+  1400 bildpunkter får instrumenten som en rad siffror.
+- **Var:** `web/client/src/vyer/instrumentband.ts` (`Instrumentband`, `BANDET`, `talar`), `central.ts` (`Instrument`
+  och lamporna exporterade), `oversikt.ts` (`band`, `rapport`), `skarm.ts` (rapporterna till översikten), `stil.css`.
+  Prov i `web/client/test/instrumentband.test.ts`.
+
 ## 2026-12-20 – Ö1: översikten i högre upplösning och ett stort rutnät
 
 - **I spel:** i ett stort fönster (från 1400 bildpunkter i bredd, `STOR_PX`) står vattenfallet över hela bredden och
