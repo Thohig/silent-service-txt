@@ -20,8 +20,21 @@ import numpy as np
 ALLOWED_PREFIX = "sim."
 
 
+_PLAIN = frozenset((float, int, str, bool, type(None)))     # exakt de här typerna går som de är
+
+
 def encode(o: Any) -> Any:
     """Ett objekt som JSON-värde (dict, list, str, tal, bool, None)."""
+    t = type(o)
+    if t in _PLAIN:
+        return o                    # det vanliga först (talen i spåren); underklasser går vägen nedan
+    if t is tuple:
+        return {"__t": [v if type(v) in _PLAIN else encode(v) for v in o]}
+    if t is list:
+        return [v if type(v) in _PLAIN else encode(v) for v in o]
+    names = _FIELDS.get(t)
+    if names is not None:
+        return {"__c": _name(t), "f": {n: encode(getattr(o, n)) for n in names}}
     if o is None or isinstance(o, (bool, str)):
         return o
     if isinstance(o, Enum):
@@ -41,9 +54,13 @@ def encode(o: Any) -> Any:
             return {k: encode(v) for k, v in o.items()}
         return {"__d": [[encode(k), encode(v)] for k, v in o.items()]}
     if dataclasses.is_dataclass(o) and not isinstance(o, type):
-        return {"__c": _name(type(o)),
-                "f": {f.name: encode(getattr(o, f.name)) for f in dataclasses.fields(o)}}
+        names = _FIELDS[t] = tuple(f.name for f in dataclasses.fields(o))
+        return {"__c": _name(t), "f": {n: encode(getattr(o, n)) for n in names}}
     raise TypeError(f"kan inte skickas: {type(o).__qualname__}")
+
+
+# dataklassernas fält per klass, när klassen skickats en gång (`dataclasses.fields` är dyr att fråga varje gång)
+_FIELDS: dict[type, tuple[str, ...]] = {}
 
 
 def decode(v: Any) -> Any:
@@ -85,7 +102,13 @@ def loads(s: str) -> Any:
 
 
 def _name(cls: type) -> str:
-    return f"{cls.__module__}:{cls.__qualname__}"
+    n = _NAMES.get(cls)
+    if n is None:
+        n = _NAMES[cls] = f"{cls.__module__}:{cls.__qualname__}"
+    return n
+
+
+_NAMES: dict[type, str] = {}
 
 
 def _resolve(name: str) -> Any:
