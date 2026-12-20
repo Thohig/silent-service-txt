@@ -48,11 +48,14 @@ class Trawler(FishingAI):
         self._pull_s = 0
         self.trawl_out_t = 0            # trålen i vattnet från denna tid (efter en sliten vajer)
 
-    def trawl(self, world: World) -> tuple[float, float, float]:
-        """Trålens läge (x, y) och djup."""
+    def _trawl_xy(self) -> tuple[float, float]:
         s = self.vessel.state
         c = math.radians(s.course)
-        x, y = s.x - TRAWL_ASTERN_NM * math.sin(c), s.y - TRAWL_ASTERN_NM * math.cos(c)
+        return s.x - TRAWL_ASTERN_NM * math.sin(c), s.y - TRAWL_ASTERN_NM * math.cos(c)
+
+    def trawl(self, world: World) -> tuple[float, float, float]:
+        """Trålens läge (x, y) och djup."""
+        x, y = self._trawl_xy()
         depth = TRAWL_DEPTH_M
         if world.env.seabed is not None:
             depth = min(depth, world.env.seabed.depth_at(x, y) - 5.0)
@@ -63,13 +66,14 @@ class Trawler(FishingAI):
         s = self.vessel.state
         own = world.nearest_boat(s.x, s.y)
         o = own.state
-        tx, ty, td = self.trawl(world)
+        tx, ty = self._trawl_xy()           # djupet (bottnen under trålen) behövs bara när vi är nära
         dx, dy = tx - s.x, ty - s.y
         L2 = dx * dx + dy * dy
         f = max(0.0, min(1.0, ((o.x - s.x) * dx + (o.y - s.y) * dy) / L2)) if L2 > 0 else 0.0
         px, py = s.x + f * dx, s.y + f * dy
         if distance(o.x, o.y, px, py) * 1852.0 > TRAWL_HALF_WIDTH_M + 50.0:   # vår halva längd
             return False
+        td = self.trawl(world)[2]
         wire_depth = f * td                         # vajern sjunker längs vägen ned till trålen
         keel = max(o.depth, 7.0)
         top = keel - 13.0                           # tornets topp
