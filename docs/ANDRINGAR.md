@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Avdelningarnas ljud (förrenderade, inte inkopplade)
+
+- **Vad det betyder i spel:** inget än. Ljuden till rummen i båten som karta (torpedrummet, kojerna och mässen,
+  radiohytten, maskinrummet, tornet och det gemensamma) finns förrenderade och kan spelas med namn, så att rummen
+  (R1–R6) kan använda dem utan att röra ljudets byggsteg.
+- **Var det bor:** `web/ljud.py` (`synth_avdelning`, `synth_avdelning1`, mappen `avdelning/`; `--namn` skriver
+  `web/client/test/fixturer/ljudnamn.json`), `web/client/src/ljud/avdelning.ts` (`AVDELNINGSLJUD`, `rummetsLjud`,
+  `avdelningsmal`, `spelaAvdelningsljud`, `forladda`), provet `web/client/test/avdelningsljud.test.ts`. 19 nya ljud
+  (11 slingor och 8 engångsljud) och 12 gamla under nya namn; listan i
+  `docs/system/granssnitt.md` (Avdelningarnas ljud).
+- **Storleken:** ljudet i `dist` växer ~0,63 MB (2,16 ⇒ 2,80 MB); klienten hämtar ett ljud först när det spelas.
 ## 2026-12-20: Svaga pingar hörs inte under 65 dB
 
 Kaptenens beslut: gränsen för svaga pingar i webbklientens ljud höjs från 10 till 65 dB signalöverskott (`SVAG_SE`, `web/client/src/ljud/pingar.ts`). Pingarna mättes till 52–115 dB i spelet, så 10 dB tystade nästan inget; med 65 hörs patrullerande jagare på 10–15 nm inte alls, medan pingar efter sonars rapport (ökad takt, mycket starka) och starka pingar hörs som förut. Spelet är oförändrat.

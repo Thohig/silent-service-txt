@@ -119,6 +119,20 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   inte genom mixern, så telefonen (starpom i hytten, stationerna utanför centralen) och tystnaden i båten blir en lägre
   röst (`ord.json` `tal_effekt` ur `audio.EFFECT_GAIN`: 0,9 och 0,5), och centralen genom skottet hörs inte alls
   (`franCentralen`): en dämpad talsyntes skulle ändå säga orden, och hytten ska inte veta mer än en hytt.
+- **Avdelningarnas ljud** (2026-12-20, till båten som karta, rummen R1–R6): förrenderade av `web/ljud.py` i
+  `avdelning/` (`synth_avdelning`: slingor på 6 s med `ambience`s byggstenar; `synth_avdelning1`: engångsljud) och
+  kända med namn i klienten (`src/ljud/avdelning.ts`, `AVDELNINGSLJUD`: filen, slinga eller inte, rummen;
+  `rummetsLjud`, `avdelningsmal` ⇒ `Mixer.satt`, `spelaAvdelningsljud`, `forladda`). Inte inkopplade i någon vy: rummen
+  väljer själva vad som hörs. Nya: torpedrummets bakgrund (hydraulik, droppar), kättingen och vinschen (4 s), bakluckan
+  (1,6 s), skottet inifrån (3,2 s), trådtrumman; turbinen nära i tre farter att blanda (`turbin_lag`/`halv`/`full`),
+  ånga och värme; morse som tas emot (en femsiffergrupp, takten med lagrets `takt`) och sändarens sidoton med relä;
+  vinden och sjön vid luckan, vattnet som rinner av (6 s), kondensdroppar; mässens sorl utan ord, korten som blandas
+  (1,9 s) och läggs (1,6 s), muggen som glider (1,2 s); sjunkbomben inifrån (`dan`, 3,8 s). Gamla under nya namn:
+  smygmotorn (`ombord/electric`), reaktorpumparna (`reactor`), läckan (`flooding`), reparationen (`repair`,
+  `repair_quiet`), länspumpen (`pumps`), sjön (`waves`), skrovknak och stön (`creak`, `groan`), ventilationen
+  (`aircon`), kortvågsbruset (`meny/static`) och ratten (`larm/shortwave`). ~0,63 MB till (2,16 ⇒ 2,80 MB), hämtat
+  först när ett rum ber om det. Klientens prov (`test/avdelningsljud.test.ts`) läser namnen ur
+  `test/fixturer/ljudnamn.json`: ändras ljuden, kör `uv run python web/ljud.py --namn` och committa.
 - **Ljudet ombord och skadekontrollen** (`ui/ambience.py`, `ambient_targets`, 2026-11-25): statusraden bär
   `pumps` (bilge/trim), `leak_rate`, `repairing` (loud/quiet) och `hushed`. En läcka sprutar (`flooding`, efter
   inflödet), vatten utan läcka droppar och skvalpar i kölsvinet (`drip`), pumparna dunkar (`pumps`, länspumpen
