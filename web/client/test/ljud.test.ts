@@ -158,9 +158,9 @@ describe("ljudbordet (SoundBoard)", () => {
   it("hydrofonen panorerar efter relativ bäring; kärnladdningen över 160 dB", async () => {
     const { b, ctx } = await bord();
     b.lage(status({ course: 90 }));
-    b.hort({ _typ: "SoundHeard", t: 0, kind: "ping", bearing: 0, designation: null, practice: false, detail: "", se: 30 });
+    b.hort({ _typ: "SoundHeard", t: 0, kind: "ping", bearing: 0, designation: null, practice: false, detail: "", se: 70 });
     expect(ctx.spelar("hydrofon/ping")).toHaveLength(1);
-    b.hort({ _typ: "SoundHeard", t: 0, kind: "ping", bearing: 0, designation: null, practice: false, detail: "", se: 30 });
+    b.hort({ _typ: "SoundHeard", t: 0, kind: "ping", bearing: 0, designation: null, practice: false, detail: "", se: 70 });
     expect(ctx.spelar("hydrofon/ping")).toHaveLength(1);    // samma ljud tätare än 0,3 s: en gång
     b.hort({ _typ: "SoundHeard", t: 0, kind: "explosion", bearing: 0, designation: null, practice: false, detail: "", se: 170 });
     expect(ctx.spelar("hydrofon/nuclear")).toHaveLength(1);
