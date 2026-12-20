@@ -81,7 +81,7 @@ def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
     elif any(f.startswith(CLIENT) for f in code):
         steps.append(("webbklientens tester", "klient"))
     if any(f.startswith((CLIENT, "server/")) or f in NET for f in code):
-        steps.append(("e2e: två kaptener genom servern", "e2e"))
+        steps.append(("e2e: två kaptener genom servern", "e2e"))   # och startsidan, ensamspelet
     if any(f.startswith("sim/") for f in code):
         steps.append(("fingeravtrycket (samma frö, samma spel?)", "fingeravtryck"))
     if any(f in NET or f.startswith("server/") for f in code):
@@ -154,7 +154,10 @@ def main() -> int:
             if not (client / "node_modules").exists():
                 subprocess.run(["npm", "ci"], cwd=client, check=True)
             subprocess.run(["npx", "playwright", "install", "chromium"], cwd=client, check=True)
-            if subprocess.run(["npm", "run", "e2e"], cwd=client).returncode != 0:
+            # lokalt bara Chromium och utan proven per uppdrag (@uppdrag, ~20 min): de och Firefox och WebKit går i
+            # Actions (tester.yml, kontrollpunkt C i docs/BYTET.md)
+            if subprocess.run(["npm", "run", "e2e", "--", "--project=chromium", "--grep-invert", "@uppdrag"],
+                              cwd=client).returncode != 0:
                 print(f"\nStoppade: {what} gick inte igenom (spåren i web/client/test-results/).")
                 return 1
             continue

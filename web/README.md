@@ -120,3 +120,56 @@ Menyns uppdrag startar där (6.5): ordern skrivs ut medan vakten går, och klock
 `?scenario=kuba` (och `?seed=N`) i klientens adress startar ett uppdrag direkt. Lokalt, efter `node bygg.mjs`:
 
     uv run python web/sim_paket.py web/client/dist
+
+### Kontrollpunkt C (8.1, `docs/BYTET.md` § 4)
+Det som ska vara sant innan klienten tar startsidan (M8, bytet), mätt med Playwright i `web/client/e2e/` och i
+`tester.yml` (jobbet `e2e`, ett jobb per webbläsare: Chromium, Firefox och WebKit; `npm run e2e -- --project=webkit`).
+Servern och rummen (`duell.spec.ts`, `varlden.spec.ts`) provas bara i Chromium, resten i alla tre.
+
+- **Varje uppdrag i workern** (punkt 1, `uppdrag.spec.ts`, märkta `@uppdrag`): ett prov per nyckel i menyns uppdrag
+  (`ord.json`, samma som `ScenarioDef`), också `karibien`. `?scenario=…&seed=5`, ordern på fjärrskrivaren, vakten klar,
+  befälet, sedan 5 spelminuter i tid 10 med `kurs`, `fart`, `ja` och `läget`, utan fel på sidan eller i konsolen
+  (`e2e/hjalp.ts`). `ovning-kort` går till slutet (40 spelminuter), med slutrapporten och Enter till menyn. Proven går
+  tre åt gången i Actions; lokalt hoppar `tests/valj.py` över dem (`--grep-invert @uppdrag`, ~20 min i en webbläsare).
+- **Utan servern** (punkt 6, `start.spec.ts`): servern pekar på en port där ingen lyssnar (`DOD_SERVER`; inte en av
+  webbläsarnas spärrade portar). Menyn syns direkt, Världen säger "Servern svarar inte just nu", Världen och ett nytt
+  rum säger "Kommer inte fram"/"Det gick inte" och går tillbaka till menyn, och ett uppdrag går som vanligt. Alla proven
+  per uppdrag går också mot den döda servern.
+
+**Det spelaren hade i den gamla webben** (punkt 3). Allt i listan provas i `start.spec.ts` ("det spelaren hade i den
+gamla webben") om inget annat står.
+
+| i den gamla webben | i klienten | provat |
+|---|---|---|
+| `?scenario=` och `?seed=` | `main.ts` (`klient.ensam`, `seed`) | `uppdrag.spec.ts`, alla uppdrag |
+| ljudet: `ljud`, `ljud av/på`, `ctrl+t`/`ctrl+l` | `Klient` (tangenten), `Spelskarm.vaxlaLjud` | `ljud av`, `ctrl+l` |
+| talet: `tal viktigt\|allt\|larm\|av` | `orderrad.ts` (`talniva`), `tal.ts` | `tal allt` |
+| talet: `tal ryska\|svenska` | `orderrad.ts` (`sprak`); utan rysk röst svenska | båda |
+| loggboken: PageUp ned och bakåt, PageDown framåt och upp förbi slutet, `logg` | `vyer/loggbok.ts` | alla |
+| `telegram`: bara remsorna | `vyer/loggbok.ts` | `telegram`, `logg` |
+| `hjälp`: orderna och ordlistan | `system.help` ur spelet (samma som i Textual) | `hjälp` |
+| ordlistan och orderna i menyn | menyns "Order och ordlista" (6.6, `sidor.ts`) | `ensam.spec.ts` |
+| inställningarna (ljud, tal, nivå, frö) | menyns Inställningar (6.6) | `ensam.spec.ts` |
+| frågan innan sidan stängs under ett uppdrag | `beforeunload` i `main.ts` (`Klient.iUppdrag`) | sidan stängs med `runBeforeUnload` |
+| varningen på telefon (`mobileWarning`) | **saknas: steg 8.2** (ett meddelande, ingen layout; planens beslut 8) | — |
+| Radio Moskva och menyns ljud | `ljud/menyljud.ts` (6.3) | `test/ljud.test.ts` (vitest) |
+
+Avsiktligt borta: talets telefon- och skotteffekt (fanns inte heller i den gamla webben; `say` i Textual har dem),
+sanningsloggen (bara i verkstaden), textstorleken med `ctrl`/`cmd` `+ - 0` (klienten är HTML och följer webbläsarens
+zoom), renderaren (`?renderare=`, bara för xterm.js), "Spela ändå" på telefon (8.2 ger ett meddelande, ingen spärr),
+och `ctrl+q`/menyns Avsluta (en flik stängs med webbläsaren).
+
+**Storleken och starttiden** (punkt 8, provet "storleken och starttiden" i `start.spec.ts`, som skriver siffrorna).
+Mätt 2026-12-20 lokalt (Mac, M-serien; klienten från `python3 -m http.server` utan komprimering, Pyodide från jsDelivr,
+ny webbläsarprofil utan cache). Siffrorna på Pages mäts i 8.6.
+
+| | Chromium | WebKit |
+|---|---|---|
+| klienten utan workern (sidan, `app.js`, `stil.css`, de fyra typsnitten), på disk | 0,65 MB | 0,65 MB |
+| hämtat från sidan till första uppdragets order (de typsnitt som används, `worker.js`) | 0,59 MB | 0,59 MB |
+| menyn syns | 0,3 s | 0,1 s |
+| första uppdragets order på fjärrskrivaren (Pyodide och numpy 8,1 MB, `k114-sim.zip` 0,6 MB) | 4,2 s | 2,5 s |
+| befälet, uppdrag utan uppvärmning / de korta (`uppdrag.spec.ts`) | 4–5 s / 4–17 s | 4–6 s / 4–23 s |
+
+Målet < 1 MB för klienten utan workern håller provet (`expect`). Firefox gick inte att starta lokalt (Playwrights
+Firefox på den här Macen: "Could not find profile folder"); den mäts i Actions.

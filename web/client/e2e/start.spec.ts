@@ -1,0 +1,147 @@
+// Kontrollpunkt C (docs/BYTET.md § 4, steg 8.1): startsidan utan servern (punkt 6), det spelaren hade i den gamla
+// webben (punkt 3, listan i web/README.md) och storleken och starttiden (punkt 8). I alla tre webbläsarna.
+import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, type Page, test } from "@playwright/test";
+import ORD from "../src/ord.json" with { type: "json" };
+import { DOD_SERVER, felPaSidan } from "./hjalp";
+
+const DIST = fileURLToPath(new URL("../dist-e2e/", import.meta.url));
+const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
+const FORSTA = ORD.meny.uppdrag[0]!.varianter[0]!;
+
+/** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten). */
+function klientensStorlek(): { byte: number; filer: string[] } {
+  const filer: string[] = [];
+  const ga = (dir: string, rel: string) => {
+    for (const f of readdirSync(dir)) {
+      const p = join(dir, f);
+      if (statSync(p).isDirectory()) {
+        if (f !== "py" && f !== "ljud") ga(p, `${rel}${f}/`);
+      } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE")) filer.push(`${rel}${f}`);
+    }
+  };
+  ga(DIST, "");
+  return { byte: filer.reduce((s, f) => s + statSync(join(DIST, f)).size, 0), filer };
+}
+
+/** Byte som hämtats under provet, efter var de kom ifrån. */
+function hamtat(page: Page): Map<string, number> {
+  const per = new Map<string, number>();
+  page.context().on("requestfinished", async (r) => {
+    const url = new URL(r.url());
+    const vad = url.hostname.includes("jsdelivr") ? "pyodide" : url.pathname.endsWith(".zip") ? "sim" : "klienten";
+    const n = (await r.sizes().catch(() => null))?.responseBodySize ?? 0;
+    per.set(vad, (per.get(vad) ?? 0) + n);
+  });
+  return per;
+}
+
+/** Väntar sidan på servern ("Kommer inte fram … försöker igen"): tillbaka till menyn. Står menyn redan med felet: inget. */
+async function tillMenyn(page: Page): Promise<void> {
+  const knapp = page.getByRole("button", { name: "Tillbaka till menyn" });
+  if (await knapp.isVisible()) await knapp.click();
+  await expect(page.getByRole("option", { name: FORSTA.etikett })).toBeVisible();
+}
+
+const mb = (n: number) => `${(n / 1e6).toFixed(2)} MB`;
+
+test("storleken och starttiden", async ({ page }, info) => {
+  test.setTimeout(240_000);
+  const fel = felPaSidan(page);
+  const { byte, filer } = klientensStorlek();
+  console.log(`${info.project.name} klienten utan workern: ${mb(byte)} (${filer.join(", ")})`);
+  expect(byte, "klienten utan workern under 1 MB (BYTET.md § 4, punkt 8)").toBeLessThan(1e6);
+  const per = hamtat(page);
+  const start = Date.now();
+  await page.goto(`/?${NERE}`);
+  const rad = page.getByRole("option", { name: FORSTA.etikett });
+  await expect(rad).toBeVisible();
+  const meny = (Date.now() - start) / 1000;
+  await rad.dblclick();
+  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
+  const uppdrag = (Date.now() - start) / 1000;
+  const rapport = `menyn efter ${meny.toFixed(1)} s, första uppdragets order efter ${uppdrag.toFixed(1)} s; hämtat: `
+    + [...per].map(([k, v]) => `${k} ${mb(v)}`).join(", ");
+  console.log(`${info.project.name}: ${rapport}`);
+  info.annotations.push({ type: "starttiden", description: rapport });
+  expect(meny, "menyn syns på några sekunder").toBeLessThan(10);
+  expect(fel).toEqual([]);
+});
+
+test("startsidan när servern ligger nere: uppdragen går, Världen och Flerspel säger det", async ({ page }) => {
+  test.setTimeout(240_000);
+  const fel = felPaSidan(page);
+  const start = Date.now();
+  await page.goto(`/?${NERE}`);
+  await expect(page.getByRole("option", { name: FORSTA.etikett })).toBeVisible();
+  expect((Date.now() - start) / 1000, "menyn väntar inte på servern").toBeLessThan(10);
+  // Världen: läget kommer inte, och menyn säger det
+  const varlden = page.getByRole("option", { name: /^Världen/ }).first();
+  await varlden.click();
+  await expect(page.locator(".beskrivning")).toContainText("Servern svarar inte just nu", { timeout: 20_000 });
+  const nere = page.getByText(/Kommer inte fram|Det gick inte/);
+  await varlden.dblclick();
+  await expect(nere).toBeVisible({ timeout: 30_000 });
+  await tillMenyn(page);
+  // Flerspel: ett nytt rum går inte heller, och sidan säger det
+  const rum = page.getByRole("option", { name: /nytt rum$/ }).first();
+  await rum.dblclick();
+  await expect(nere).toBeVisible({ timeout: 30_000 });
+  await tillMenyn(page);
+  // ett uppdrag går som vanligt
+  await page.getByRole("option", { name: FORSTA.etikett }).dblclick();
+  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
+  expect(fel).toEqual([]);
+});
+
+// Punkt 3: det spelaren hade i den gamla webben (web/README.md, Kontrollpunkt C). ?scenario= och ?seed=, ordlistan
+// och inställningarna provas i uppdrag.spec.ts och ensam.spec.ts.
+test("det spelaren hade i den gamla webben", async ({ page }) => {
+  test.setTimeout(240_000);
+  const fel = felPaSidan(page);
+  await page.goto(`/?scenario=kuba-kort&seed=3&${NERE}`);
+  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
+  const rad = page.getByRole("textbox", { name: "Order" });
+  await rad.press("Enter");
+  await expect(page.locator(".fjarrskrivare")).toContainText("Tryck Enter för att ta befälet.", { timeout: 300_000 });
+  await rad.press("Enter");
+  const logg = page.locator(".spel section.logg");
+  await expect(logg).toContainText("Du har befälet.", { timeout: 20_000 });
+  const order = async (text: string) => { await rad.fill(text); await rad.press("Enter"); };
+  // hjälp: orderna och ordlistan
+  await order("hjälp");
+  await expect(logg).toContainText("tid 1|2|5|10", { timeout: 20_000 });
+  // ljudet: ordet och ctrl+l (ctrl+t tar webbläsaren på Windows och Linux)
+  await order("ljud av");
+  await expect(logg).toContainText("Ljudet av.");
+  await rad.press("Control+l");
+  await expect(logg.locator(".rad.system").last()).toContainText("Ljudet på.");
+  // talet: nivån och språket
+  await order("tal allt");
+  await expect(logg).toContainText("Talet:");
+  await order("tal svenska");
+  await expect(logg).toContainText("Besättningen talar svenska.");
+  await order("tal ryska");
+  await expect(logg.locator(".rad.system").last()).toContainText(/Besättningen talar ryska\.|Ingen rysk röst/);
+  // loggboken: PageUp ned, PageDown förbi slutet upp; telegram bara remsorna, logg allt, igen upp
+  const lagret = page.locator(".spel section.logg");
+  await rad.press("PageUp");
+  await expect(lagret).toHaveClass(/\bnere\b/);
+  for (let i = 0; i < 20 && /\bnere\b/.test((await lagret.getAttribute("class")) ?? ""); i++) await rad.press("PageDown");
+  await expect(lagret).not.toHaveClass(/\bnere\b/);
+  await order("telegram");
+  await expect(lagret).toHaveClass(/bara-telegram/);
+  await order("logg");
+  await expect(lagret).toHaveClass(/\bnere\b/);
+  await expect(lagret).not.toHaveClass(/bara-telegram/);
+  await order("logg");
+  await expect(lagret).not.toHaveClass(/\bnere\b/);
+  // frågan innan sidan stängs under ett uppdrag
+  let fragan = "";
+  page.on("dialog", async (d) => { fragan = d.type(); await d.dismiss(); });
+  await page.close({ runBeforeUnload: true });
+  await expect.poll(() => fragan, { timeout: 10_000 }).toBe("beforeunload");
+  expect(fel).toEqual([]);
+});

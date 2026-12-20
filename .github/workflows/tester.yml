@@ -59,9 +59,14 @@ jobs:
       - run: npm run check
 
   e2e:
-    # servern och den byggda klienten, två kaptener i Chromium (web/client/e2e/, M1.8)
+    # servern och den byggda klienten (web/client/e2e/, M1.8): två kaptener i Chromium; och kontrollpunkt C (8.1,
+    # docs/BYTET.md § 4): varje uppdrag i workern och startsidan utan servern, i alla tre webbläsarna, ett jobb var
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        webblasare: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
@@ -76,18 +81,18 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/client/package-lock.json
-      - name: Klienten och Chromium
+      - name: Klienten och ${{ matrix.webblasare }}
         working-directory: web/client
         run: |
           npm ci
-          npx playwright install --with-deps chromium
-      - name: E2e
+          npx playwright install --with-deps ${{ matrix.webblasare }}
+      - name: E2e i ${{ matrix.webblasare }}
         working-directory: web/client
-        run: npm run e2e
+        run: npm run e2e -- --project=${{ matrix.webblasare }}
       - name: Spåren när det gick fel
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-spar
+          name: e2e-spar-${{ matrix.webblasare }}
           path: web/client/test-results/
           retention-days: 7

@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M8.1: kontrollpunkt C mätbar (bytet)
+
+- **Varje uppdrag provas i workern** (`web/client/e2e/uppdrag.spec.ts`): ett Playwright-prov per nyckel i menyns
+  uppdrag (23, också `karibien`): ordern på fjärrskrivaren, vakten klar, befälet, 5 spelminuter i tid 10 med några
+  order och ett `ja`, utan fel på sidan eller i konsolen. `ovning-kort` går till slutet med slutrapporten och Enter
+  till menyn. Lokalt gick alla i Chromium och WebKit (35–56 s per uppdrag, övningen till slutet 6 min).
+- **Tre webbläsare:** `playwright.config.ts` har projekten chromium, firefox och webkit; uppdragen, startsidan och
+  ensamspelet går i alla tre, servern och rummen bara i Chromium. `tester.yml` kör `e2e` som ett jobb per webbläsare
+  (tre prov åt gången). `tests/valj.py` kör lokalt bara Chromium och hoppar över `@uppdrag`.
+- **Startsidan utan server** (`e2e/start.spec.ts`): servern på en port där ingen lyssnar. Menyn syns direkt, Världen
+  och ett nytt rum säger att servern inte svarar, och ett uppdrag går. WebKit spärrar port 9 innan den försöker, så
+  provets döda server är 8819.
+- **Listan** över det spelaren hade i den gamla webben och **storleken och starttiden** står i `web/README.md`
+  (Kontrollpunkt C), med provet "det spelaren hade i den gamla webben" för ljudet, talet, loggboken, telegrammen,
+  `hjälp` och frågan innan sidan stängs. Luckan: varningen på telefon, som redan är en del av 8.2. Klienten utan
+  workern är 0,65 MB; menyn syns på 0,1–0,3 s och första uppdragets order på 2,5–4,2 s lokalt (Pyodide och numpy 8,1 MB).
+- Spelet (`sim/`) och klientens kod är oförändrade.
+
 ## 2026-12-20 – Världsoraklet: larm mot sanningen med flera båtar
 
 - **Ett orakel för världen** (`kalibrering/varldsorakel.py`): 2–8 båtar i karibien genom rummet (`sim/net.py`) som
