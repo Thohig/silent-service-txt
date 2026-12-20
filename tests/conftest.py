@@ -94,6 +94,55 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(skip)
 
 
+class _SilentStream:
+    """`sounddevice.OutputStream` utan högtalare: tar emot strömmen och spelar ingenting."""
+
+    def __init__(self, *args, **kwargs):
+        self.active = False
+
+    def start(self):
+        self.active = True
+
+    def stop(self):
+        self.active = False
+
+    def close(self):
+        self.active = False
+
+
+def _silence() -> None:
+    """Testerna spelar inget ljud (menymusiken, rösterna, ljuden): `afplay` och `say` (utom `say -o`, som
+    skriver en fil) byts mot tysta skript först i PATH, och sounddevices ström mot en tyst. `K114_LJUD=1`
+    låter ljudet vara."""
+    import os
+    import shutil
+    import tempfile
+    if os.environ.get("K114_LJUD") == "1":
+        return
+    try:
+        import sounddevice
+        sounddevice.OutputStream = _SilentStream
+    except Exception:                                   # noqa: BLE001 – utan sounddevice är det redan tyst
+        pass
+    if os.environ.get("K114_TYST_PATH"):                # arbetarna (xdist) ärver PATH med skripten
+        return
+    d = tempfile.mkdtemp(prefix="k114-tyst-")
+    real_say = shutil.which("say")
+    with open(os.path.join(d, "afplay"), "w") as f:
+        f.write("#!/bin/sh\nexit 0\n")
+    with open(os.path.join(d, "say"), "w") as f:
+        f.write("#!/bin/sh\nfor a in \"$@\"; do case \"$a\" in -o|-o*|--output-file*) "
+                + (f'exec "{real_say}" "$@";; ' if real_say else "exit 1;; ") + "esac; done\nexit 0\n")
+    for name in ("afplay", "say"):
+        os.chmod(os.path.join(d, name), 0o755)
+    os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
+    os.environ["K114_TYST_PATH"] = d
+
+
+def pytest_configure(config):
+    _silence()
+
+
 @pytest.fixture(autouse=True)
 def weapons_free(request, monkeypatch):
     """Torpedrummets fråga om vapen i fredstid (`FiringMixin._weapons_hold`) är av i testerna, som
