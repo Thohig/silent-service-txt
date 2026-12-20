@@ -1,0 +1,224 @@
+"""Världens områden på servern (`server/omrade.py`, M5.1): ett område öppnas ur sin sparfil eller ett frö, båtarna går
+in och ut, och när den sista gått sparas det och stängs; nästa gång går världen vidare där den stod. Över nätet:
+lobbyn startar en process per område och stänger den när den sista båten gått."""
+import asyncio
+import contextlib
+import json
+import threading
+import time
+import urllib.request
+
+import pytest
+from websockets.sync.client import connect as ws_connect
+
+from server.app import Server, run
+from server.omrade import FORMAT, Area, area_path, frame, read_frame
+from sim.remote import PushGame
+
+ORIGIN = "https://thohig.github.io"
+
+
+def _cmd(text):
+    return json.dumps({"op": "command", "a": [text]})
+
+
+def _run(area, game_s, start=0.0):
+    """Klockan tills området gått `game_s` spelsekunder (i tid 10); verklig tid tillbaka."""
+    g = area.room.games[0]
+    end, now = g.now + game_s, start
+    while g.now < end:
+        now += 2.0
+        area.frame(now)
+    return now
+
+
+def test_an_area_is_saved_and_goes_on_where_it_stood(tmp_path):
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=7, now=0.0)
+    out = a.enter(1)
+    hello = json.loads(out[0][2])["hello"]
+    assert out[0][:2] == (1, "o") and hello["area"] == "karibien" and hello["code"] == ""
+    assert len(out) == 2 and json.loads(out[1][2])["push"]["views"]          # hälsningen och hela läget
+    a.message(1, _cmd("kurs 090"))
+    a.message(1, _cmd("tid 10"))
+    _run(a, 120)
+    g = a.room.games[0]
+    t, pos = g.now, (g.boat.state.x, g.boat.state.y)
+    a.leave(1)
+    assert a.empty and a.frame(1e6) == []                                    # ingen kapten: världen står still
+    assert g.now == t
+    a.save()
+    state = json.loads(path.read_text())
+    assert state["format"] == FORMAT and state["seed"] == 7 and state["seats"][0]["token"] == hello["token"]
+    assert not path.with_suffix(".tmp").exists()
+
+    b = Area("karibien", path, seed=99, now=0.0)                             # fröet gäller bara ett nytt hav
+    h = b.room.games[0]
+    assert b.room.seed == 7 and h.now == t and (h.boat.state.x, h.boat.state.y) == pos
+    assert h.status().ordered_course == 90
+    out = b.enter(5, token=hello["token"])                                   # nyckeln tar tillbaka båten
+    assert json.loads(out[0][2])["hello"]["token"] == hello["token"]
+    assert b.enter(6, token=hello["token"])[0][1:] == ("e", "båten har redan en kapten")
+    assert b.enter(7)[0][1:] == ("e", "området är fullt")
+
+
+def test_the_saved_area_runs_on_as_if_it_never_stopped(tmp_path):
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=3, now=0.0)
+    a.enter(1)
+    a.message(1, _cmd("tid 10"))
+    _run(a, 60)
+    a.save()
+    b = Area("karibien", path, seed=3, now=0.0)
+    ga, gb = a.room.games[0], b.room.games[0]
+    ra, rb = [], []
+    for _ in range(600):
+        ra += ga.tick()
+        rb += gb.tick()
+    assert gb.now == ga.now and [(r.t_due, r.type, r.data) for r in rb] == [(r.t_due, r.type, r.data) for r in ra]
+    assert [(v.id, v.state.x, v.state.y) for v in gb.world.contacts] == \
+        [(v.id, v.state.x, v.state.y) for v in ga.world.contacts]
+
+
+def test_a_finished_patrol_starts_a_new_sea(tmp_path):
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=4, now=0.0)
+    a.enter(1)
+    a.message(1, _cmd("avbryt patrullen bekräftat"))
+    assert a.room.over
+    a.leave(1)
+    a.save()
+    b = Area("karibien", path, seed=11, now=0.0)
+    assert b.room.seed == 11 and not b.room.over and b.room.games[0].now == 0
+    assert path.with_suffix(".slut.json").exists() and not path.exists()
+
+
+def test_an_unreadable_save_starts_a_new_sea_and_an_old_key_takes_a_free_boat(tmp_path):
+    path = area_path(tmp_path, "karibien")
+    path.parent.mkdir(parents=True)
+    path.write_text('{"format": "k114-omrade", "version": 999}')
+    a = Area("karibien", path, seed=2, now=0.0)
+    assert a.room.seed == 2 and path.with_suffix(".olasbar.json").exists()
+    out = a.enter(1, token="nyckel-till-ett-gammalt-hav")
+    assert out[0][1] == "o" and json.loads(out[0][2])["hello"]["token"] != "nyckel-till-ett-gammalt-hav"
+
+
+def test_a_bad_message_is_an_error_for_that_connection_only(tmp_path):
+    a = Area("karibien", area_path(tmp_path, "karibien"), seed=1, now=0.0)
+    a.enter(1)
+    assert a.message(1, '{"op": "tick"}') == [(1, "e", "felaktigt meddelande")]
+    assert a.message(2, _cmd("kurs 010")) == []                               # ingen sådan anslutning
+
+
+def test_frames_carry_any_text():
+    async def go():
+        r = asyncio.StreamReader()
+        r.feed_data(frame(3, "o", "Jest – курс 090\n{}") + frame(-1, "x", ""))
+        r.feed_eof()
+        return [await read_frame(r), await read_frame(r), await read_frame(r)]
+    assert asyncio.run(go()) == [(3, "o", "Jest – курс 090\n{}"), (-1, "x", ""), None]
+
+
+# ---------------------------------------------------------------------- över nätet, med processerna
+@pytest.fixture
+def lobby(tmp_path):
+    box = {}
+    ready = threading.Event()
+    srv = Server(data=tmp_path)
+
+    def go():
+        loop = asyncio.new_event_loop()
+        box["loop"] = loop
+
+        def up(port):
+            box["port"] = port
+            ready.set()
+        try:
+            loop.run_until_complete(run("127.0.0.1", 0, [ORIGIN], ready=up, server=srv))
+        except asyncio.CancelledError:
+            pass
+
+    th = threading.Thread(target=go, daemon=True)
+    th.start()
+    assert ready.wait(10)
+    yield f"127.0.0.1:{box['port']}", srv, tmp_path
+    loop = box["loop"]
+    loop.call_soon_threadsafe(lambda: [t.cancel() for t in asyncio.all_tasks(loop)])
+    th.join(15)
+
+
+class _Ch:
+    def __init__(self, ws):
+        self.ws = ws
+
+    def send(self, text):
+        self.ws.send(text)
+
+    def receive(self):
+        out = []
+        while True:
+            try:
+                out.append(self.ws.recv(timeout=0.01))
+            except TimeoutError:
+                return out
+
+
+def _enter(stack, addr, token=None):
+    ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+    ws.send(json.dumps({"op": "enter", "area": "karibien", **({"token": token} if token else {})}))
+    msg = json.loads(ws.recv(timeout=30))
+    if "error" in msg:
+        return None, msg["error"]
+    game = PushGame(msg["hello"], _Ch(ws))
+    end = time.monotonic() + 10
+    while not game.ready and time.monotonic() < end:
+        game.poll()
+    return game, msg["hello"]
+
+
+def _until(cond, games=(), timeout=20.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        for g in games:
+            g.poll()
+        if cond():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def _health(addr):
+    with urllib.request.urlopen(f"http://{addr}/k114/halsa", timeout=5) as r:
+        return json.loads(r.read())
+
+
+@pytest.mark.slow
+def test_the_lobby_starts_an_area_process_and_closes_it_when_the_last_boat_goes(lobby):
+    addr, srv, root = lobby
+    stack = contextlib.ExitStack()
+    game, hello = _enter(stack, addr)
+    assert game is not None and hello["area"] == "karibien" and game.ready
+    h = _health(addr)
+    assert (h["omraden"], h["i_omraden"], h["alla_rum"]) == (1, 1, 1)
+    pid = srv.areas.open["karibien"].proc.pid
+    game.command("kurs 135")
+    game.command("tid 10")
+    assert _until(lambda: game.status().ordered_course == 135 and game.now >= 60, [game])
+    t = game.now
+    game._ch.ws.close()
+    assert _until(lambda: _health(addr)["omraden"] == 0)                     # sparat och stängt
+    assert area_path(root, "karibien").exists()
+    again, hello2 = _enter(stack, addr, token=hello["token"])
+    assert again is not None and srv.areas.open["karibien"].proc.pid != pid   # en ny process, samma hav
+    assert hello2["seed"] == hello["seed"] and again.status().ordered_course == 135 and again.now >= t
+    again._ch.ws.close()
+    assert _until(lambda: _health(addr)["omraden"] == 0)
+    stack.close()
+
+
+@pytest.mark.slow
+def test_an_unknown_area_is_refused(lobby):
+    addr, _, _ = lobby
+    with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5) as ws:
+        ws.send(json.dumps({"op": "enter", "area": "atlantis"}))
+        assert json.loads(ws.recv(timeout=5)) == {"error": "det finns inget sådant område"}

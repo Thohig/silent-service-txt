@@ -81,6 +81,16 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
   `sim/net.py` (platsens nyckel, frånvaron, starpom, `seats` i läget). Starta med `uv run python -m server`
   (`--alla-origin` på den egna datorn); `--tcp` är den lokala TCP-servern som förut var `server.py`.
 
+### Världens områden (M5.1, 2026-12-20)
+
+Världen (`docs/VARLDEN.md` § 10) har ingen kod: `{"op": "enter", "area": "karibien", "token": …}` går in i området.
+Lobbyn startar en process per område (`server/omrade.py`, `python -m server.omrade NYCKEL FIL FRÖ`) när den första
+båten går in, och ber den spara och stänga när den sista gått; ett område utan båtar är bara en fil i
+`$STATE_DIRECTORY/omraden/` (`StateDirectory=k114`). Lobbyn och processen talar över processens stdin (en JSON-rad per
+order: `enter`, `msg`, `leave`, `close`) och stdout (ramar: `"<anslutning> <sort> <längd>\n"` och texten). Processen
+sparar också vid SIGTERM (systemd skickar det till hela tjänsten) och när lobbyn försvinner. Processerna räknas in i
+tjänstens `MemoryMax` och `CPUQuota`: ~63 MB per område på Macen (en timme spelad), mäts på servern i 5.6.
+
 ## 4. Webben
 
 - Webbversionen laddar Pyodide och `ui/` som i dag; i flerspel kör den inte `sim/` själv utan `RemoteGame`

@@ -195,7 +195,7 @@ def _until(cond, games, timeout=10.0):
 def test_health_answers_without_origin(server):
     addr, _ = server
     with urllib.request.urlopen(f"http://{addr}/k114/halsa", timeout=5) as r:
-        assert json.loads(r.read()) == {"rum": 0, "spelare": 0, "alla_rum": 0}
+        assert json.loads(r.read()) == {"rum": 0, "spelare": 0, "alla_rum": 0, "omraden": 0, "i_omraden": 0}
     with pytest.raises(urllib.error.HTTPError):
         urllib.request.urlopen(f"http://{addr}/annat", timeout=5)
 

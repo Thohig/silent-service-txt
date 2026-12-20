@@ -5,8 +5,11 @@ Vägar (bakom Caddys `handle /k114*`):
   hälsningen) eller `{"op": "join", "code": "ACDE", "token": …}` (gå med; med platsens nyckel tillbaka till sin båt).
   Svaret är `{"hello": …}` och sedan sändningarna (`sim.net.Seat.push`); därefter skickar klienten bara order
   (`{"op": "command", "a": [text]}`). Ett nej är `{"error": "…"}`, på svenska, och anslutningen stängs.
-- `/k114/halsa`: `{"rum": …, "spelare": …, "alla_rum": …}` (`caddy/installera.sh` i serverrepot och `deploy/k114-byt`
-  väntar på `"alla_rum": 0`, med mellanslag som `json.dumps` skriver det: också rum där starpom väntar på en kapten).
+  Världens områden: `{"op": "enter", "area": "karibien", "token": …}` går in i området (`server/omrade.py`, en process
+  per område som startas här och sparas och stängs när den sista båten gått); hälsningen har då `"area"` och ingen kod.
+- `/k114/halsa`: `{"rum": …, "spelare": …, "alla_rum": …, "omraden": …, "i_omraden": …}` (`caddy/installera.sh` i
+  serverrepot och `deploy/k114-byt` väntar på `"alla_rum": 0`, med mellanslag som `json.dumps` skriver det: också rum
+  där starpom väntar på en kapten, och öppna områden).
 
 Bara `Origin` i `origins` (`https://thohig.github.io`) får öppna en websocket. Kommer anslutningen från
 127.0.0.1 (Caddy) gäller adressen i `X-Forwarded-For`, annars aldrig.
@@ -14,10 +17,13 @@ Bara `Origin` i `origins` (`https://thohig.github.io`) får öppna en websocket.
 from __future__ import annotations
 
 import asyncio
+import itertools
 import json
+import signal
 import time
 from collections import deque
 from http import HTTPStatus
+from pathlib import Path
 
 from websockets.asyncio.server import ServerConnection, serve as ws_serve
 from websockets.extensions.permessage_deflate import ServerPerMessageDeflateFactory
@@ -25,6 +31,7 @@ from websockets.exceptions import ConnectionClosed
 
 from sim.net import Clock, Seat
 
+from .omrade import WORLD_AREAS, AreaProcess, Areas, data_dir
 from .lobby import Lobby, LobbyError
 
 PREFIX = "/k114"
@@ -48,15 +55,25 @@ def client_ip(ws: ServerConnection) -> str:
 class Server:
     """Lobbyn och anslutningarna: en klocka för alla rum, en uppgift per anslutning."""
 
-    def __init__(self, lobby: Lobby | None = None, prefix: str = PREFIX) -> None:
+    def __init__(self, lobby: Lobby | None = None, prefix: str = PREFIX, data: Path | None = None) -> None:
+        """data: mappen där världens områden sparas (`area.data_dir()` som standard)."""
         self.lobby = lobby or Lobby()
         self.prefix = prefix
         self.conns: dict[Seat, ServerConnection] = {}
+        self.areas = Areas(data if data is not None else data_dir(), self._deliver)
+        self.area_conns: dict[int, ServerConnection] = {}
+        self._ids = itertools.count(1)
+
+    def health(self) -> dict:
+        """Rummen (`Lobby.health`) och områdena; `alla_rum` räknar också öppna områden (bytet väntar på dem)."""
+        h = {**self.lobby.health(), **self.areas.health()}
+        h["alla_rum"] += h["omraden"]
+        return h
 
     # ------------------------------------------------------------------ http: hälsan, fel väg
     def process_request(self, connection, request):
         if request.path == self.prefix + "/halsa":
-            r = connection.respond(HTTPStatus.OK, json.dumps(self.lobby.health()) + "\n")
+            r = connection.respond(HTTPStatus.OK, json.dumps(self.health()) + "\n")
             r.headers["Content-Type"] = "application/json"
             return r
         if request.path != self.prefix:
@@ -67,9 +84,8 @@ class Server:
     async def _send(self, ws: ServerConnection, text: str) -> None:
         await asyncio.wait_for(ws.send(text), SEND_TIMEOUT_S)
 
-    async def _seat_for(self, ws: ServerConnection, ip: str) -> Seat:
-        first = json.loads(await asyncio.wait_for(ws.recv(), HELLO_TIMEOUT_S))
-        op = first.get("op") if isinstance(first, dict) else None
+    def _seat_for(self, first: dict, ip: str) -> Seat:
+        op = first.get("op")
         if op == "create":
             room = self.lobby.create(str(first.get("room", "duell-ovning")), ip)
             seat = room.take()
@@ -107,19 +123,20 @@ class Server:
             self.lobby.disconnect(ip)
 
         try:
-            seat = await self._seat_for(ws, ip)
+            first = json.loads(await asyncio.wait_for(ws.recv(), HELLO_TIMEOUT_S))
+            if not isinstance(first, dict):
+                raise LobbyError("okänt meddelande")
+            if first.get("op") == "enter":
+                await self._in_area(ws, first)
+                return
+            seat = self._seat_for(first, ip)
             self.conns[seat] = ws
             await self._send(ws, seat.hello())
-            if first := seat.push():
-                await self._send(ws, first)
+            if out := seat.push():
+                await self._send(ws, out)
             recent: deque[float] = deque()
             async for msg in ws:
-                now = time.monotonic()
-                recent.append(now)
-                while recent and now - recent[0] > 10:
-                    recent.popleft()
-                if len(recent) > MESSAGES_PER_10_S or len(msg) > MAX_MESSAGE:
-                    raise LobbyError("för många eller för långa meddelanden")
+                self._limit(recent, msg)
                 seat.handle(msg if isinstance(msg, str) else msg.decode())
                 if out := seat.push():              # "Jest …" direkt
                     await self._send(ws, out)
@@ -133,6 +150,48 @@ class Server:
             pass
         finally:
             release()
+
+    @staticmethod
+    def _limit(recent: deque, msg) -> None:
+        now = time.monotonic()
+        recent.append(now)
+        while recent and now - recent[0] > 10:
+            recent.popleft()
+        if len(recent) > MESSAGES_PER_10_S or len(msg) > MAX_MESSAGE:
+            raise LobbyError("för många eller för långa meddelanden")
+
+    # ------------------------------------------------------------------ världens områden
+    async def _in_area(self, ws: ServerConnection, first: dict) -> None:
+        """En båt i ett område: orderna går till områdets process, och det den skickar kommer genom `_deliver`."""
+        key = str(first.get("area", ""))
+        if key not in WORLD_AREAS:
+            raise LobbyError("det finns inget sådant område")
+        token = first.get("token")
+        c = next(self._ids)
+        self.area_conns[c] = ws
+        area: AreaProcess | None = None
+        try:
+            area = await self.areas.enter(key, c, str(token) if token else None)
+            recent: deque[float] = deque()
+            async for msg in ws:
+                self._limit(recent, msg)
+                area.message(c, msg if isinstance(msg, str) else msg.decode())
+        finally:
+            self.area_conns.pop(c, None)
+            if area is not None:
+                await self.areas.leave(area, c)
+
+    async def _deliver(self, c: int, kind: str, text: str) -> None:
+        ws = self.area_conns.get(c)
+        if ws is None:
+            return
+        if kind == "e":
+            await self._error(ws, text)
+            return
+        try:
+            await self._send(ws, text)
+        except (ConnectionClosed, asyncio.TimeoutError):
+            asyncio.ensure_future(ws.close())
 
     async def _error(self, ws: ServerConnection, text: str) -> None:
         try:
@@ -172,18 +231,29 @@ class Server:
 DEFLATE = ServerPerMessageDeflateFactory(server_max_window_bits=15, compress_settings={"memLevel": 8})
 
 
+def _stop(stop: asyncio.Future) -> None:
+    if not stop.done():
+        stop.set_result(None)
+
+
 async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | None = ORIGINS,
-              prefix: str = PREFIX, ready=None, server: Server | None = None) -> None:
+              prefix: str = PREFIX, ready=None, server: Server | None = None, data: Path | None = None) -> None:
     """Kör servern tills processen avbryts. origins None: alla (bara för utveckling på den egna datorn).
     ready(port) anropas när den lyssnar."""
-    srv = server or Server(prefix=prefix)
+    srv = server or Server(prefix=prefix, data=data)
     async with ws_serve(srv.handler, host, port, origins=origins, process_request=srv.process_request,
                         max_size=MAX_MESSAGE, ping_interval=20, ping_timeout=20,
                         compression=None, extensions=[DEFLATE]) as ws_server:   # Clydes första sjökort 4,6 MB ⇒ ~210 kB
         if ready is not None:
             ready(next(iter(ws_server.sockets)).getsockname()[1])
         clock = asyncio.ensure_future(srv.clock())
+        stop: asyncio.Future = asyncio.get_running_loop().create_future()
         try:
-            await asyncio.Future()
+            asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, _stop, stop)   # systemctl stop
+        except (ValueError, RuntimeError, NotImplementedError):
+            pass                                    # inte i huvudtråden (testerna)
+        try:
+            await stop
         finally:
             clock.cancel()
+            await srv.areas.close_all()             # områdena sparas innan servern går

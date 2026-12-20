@@ -12,7 +12,9 @@ ExecStart=/opt/k114/aktuell/.venv/bin/python -m server --host 127.0.0.1 --port 8
 Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 Restart=always
 RestartSec=2
-# Rummen sparas inte på servern än (M5): en omstart stänger dem.
+# Rummen sparas inte på servern: en omstart stänger dem. Världens områden (en process per område, server/omrade.py)
+# sparas i StateDirectory när den sista båten gått och när tjänsten stoppas (SIGTERM till hela tjänsten).
+StateDirectory=k114
 TimeoutStopSec=10
 DynamicUser=yes
 UMask=0077

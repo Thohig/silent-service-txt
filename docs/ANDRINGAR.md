@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M5.1: en process per aktivt område
+
+- På servern: världens område (världspatrullen norr om Kuba, en båt) går att gå in i från lobbyn med
+  `{"op": "enter", "area": "karibien"}` (med platsens nyckel, `token`, tillbaka till sin båt). Lobbyn startar en
+  process per område (`python -m server.omrade`) när den första båten går in, skickar orderna dit och sändningarna
+  tillbaka, och ber den spara och stänga när den sista gått. Ett område utan båtar har ingen process, bara en sparfil
+  (`<data>/omraden/karibien.json`: havet ur `Sea.to_state`, fröet och platsernas nycklar, inga personuppgifter); nästa
+  båt går vidare där världen stod. En patrull som slutat (alla båtar sänkta, hemkallade eller avbrutna) står kvar som
+  `karibien.slut.json`, och området börjar om med ett nytt frö. Hälsan har `omraden` och `i_omraden`, och `alla_rum`
+  räknar öppna områden (bytet av version väntar på dem).
+- Var det bor: `server/omrade.py` (`Area`: rummet, anslutningarna, klockan och sparfilen i en process, utan nät;
+  processens ramar på stdout; `AreaProcess` och `Areas` på lobbyns sida), `server/app.py` (`_in_area`, `_deliver`,
+  hälsan, SIGTERM), `--data` i `python -m server` (standard `$STATE_DIRECTORY` på servern, annars
+  `~/.local/state/k114`), `StateDirectory=k114` i `deploy/k114.service`. Processen sparar också vid SIGTERM/SIGINT och
+  när lobbyn dör (stdin tar slut). Tester: `tests/test_omraden.py` (sparat och inläst går vidare med samma rapporter,
+  slutad patrull, ramarna; lobbyn med riktiga processer i `--slow`).
+- Mätt på Macen: ett område öppnas på 0,3 s, processen är ~63 MB efter en spelad timme, sparfilen ~0,7 MB och 40 ms att
+  skriva. Inget i `sim/` ändrat: fingeravtrycket och `kontroll.py` oförändrade. Klienten har ingen väg in än (*Världen*
+  i menyn är 5.6), och vem som äger en båt avgörs i 5.2: utan nyckel tar en ny kapten båten om ingen har den.
+
 ## 2026-12-20 – Förlusterna i världspatrullen: jakten går att undkomma
 
 - Kaptenens beslut 2026-12-19: "att vara jagad är inte dötid, och det ska vara möjligt att undkomma". Utrett med

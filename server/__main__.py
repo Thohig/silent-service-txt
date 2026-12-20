@@ -1,7 +1,9 @@
 """Servern för flera båtar.
 
-    uv run python -m server [--port 8802] [--host 127.0.0.1] [--alla-origin]
-        lobbyn över websocket (`server/app.py`), som på den gemensamma servern: rum med kod, vägen /k114
+    uv run python -m server [--port 8802] [--host 127.0.0.1] [--alla-origin] [--data MAPP]
+        lobbyn över websocket (`server/app.py`), som på den gemensamma servern: rum med kod, vägen /k114, och
+        världens områden (`server/omrade.py`), en process per område, sparade i MAPP/omraden
+        (standard `$STATE_DIRECTORY` på servern, annars ~/.local/state/k114)
     uv run python -m server --tcp [--rum duell-ovning] [--seed N] [--port 8714]
         ett rum över TCP på samma dator (`sim/net.py`), för utvecklingen: uv run main.py --anslut
 
@@ -10,6 +12,7 @@ Bara `https://thohig.github.io` får öppna en websocket; `--alla-origin` släpp
 import argparse
 import asyncio
 import random
+from pathlib import Path
 
 from sim.net import DEFAULT_PORT, serve as serve_tcp
 from sim.scenario import ROOMS
@@ -24,6 +27,7 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=None, help="--tcp: slumpfrö")
     p.add_argument("--host", default="127.0.0.1", help="adressen att lyssna på (standard bara denna dator)")
     p.add_argument("--port", type=int, default=None, help=f"standard 8802, med --tcp {DEFAULT_PORT}")
+    p.add_argument("--data", type=Path, default=None, help="mappen där världens områden sparas")
     p.add_argument("--alla-origin", action="store_true", help="websocket från vilken sida som helst (utveckling)")
     args = p.parse_args()
     try:
@@ -41,7 +45,7 @@ def main() -> None:
             def ready(port: int) -> None:
                 print(f"Lobbyn lyssnar: ws://{args.host}:{port}{PREFIX}, hälsan http://{args.host}:{port}{PREFIX}/halsa",
                       flush=True)
-            asyncio.run(run(args.host, port, None if args.alla_origin else ORIGINS, ready=ready))
+            asyncio.run(run(args.host, port, None if args.alla_origin else ORIGINS, ready=ready, data=args.data))
     except KeyboardInterrupt:
         pass
 

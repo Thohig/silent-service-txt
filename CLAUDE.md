@@ -15,7 +15,7 @@ oktober 1962. Python 3.12, Textual, numpy, uv. Användaren kör macOS (Apple Sil
 ## Kommandon
 ```bash
 uv run main.py [--seed N] [--scenario kuba] [--tyst]   # spela (utan --scenario: huvudmenyn)
-uv run python -m server [--tcp]; uv run main.py --anslut   # lobbyn (websocket, /k114) eller ett rum över TCP (sim/net.py)
+uv run python -m server [--tcp]; uv run main.py --anslut   # lobbyn (websocket, /k114; världens områden en process var, server/omrade.py) eller ett rum över TCP (sim/net.py)
 uv run --extra fonster fonster.py [samma flaggor]       # i eget fönster (textual-serve + pywebview, Dockikon)
 sh ikon/bygg-app.sh [mål]                              # bygg K-114.app (standard ~/Applications; ej installerad sedan 2026-11-21)
 uv run python web/bygg.py                               # webbversionen (Pyodide) till web/dist, se web/README.md

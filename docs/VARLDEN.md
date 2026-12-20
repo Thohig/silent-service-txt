@@ -159,7 +159,8 @@ Det svåraste, och det som måste göras först och göras bra.
 Som i `docs/FLERA_UBATAR.md` §9, med två skillnader:
 
 - **En process per aktivt område** i stället för per rum. Ett område utan båtar har ingen process, bara
-  en sparfil. Lobbyprocessen startar området när en båt går in och sparar och stänger det när den sista går.
+  en sparfil. Lobbyprocessen startar området när en båt går in och sparar och stänger det när den sista går. *(byggt
+  2026-12-20, `server/omrade.py`)*
 - **Ingen rumskod** för den gemensamma världen; den är en. (Rumskoden kan finnas kvar för en egen värld
   med vänner, avsnitt 8.3.)
 
