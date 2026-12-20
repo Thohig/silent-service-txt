@@ -221,47 +221,68 @@ class _Problem:
         grad = np.array([dx / r2, dy / r2, 0.0, 0.0])   # d log r / ds
         return e, grad
 
-    def residuals_and_jacobian(self, s: np.ndarray):
+    def residuals(self, s: np.ndarray):
+        """Residualerna, och det jakobianen räknas ur (`jacobian`): ett försökssteg i LM behöver bara
+        residualerna, och ett avslaget steg aldrig jakobianen."""
         x, y, vx, vy = s
         dx = x + vx * self.tau - self.ox
         dy = y + vy * self.tau - self.oy
         r2 = np.maximum(dx * dx + dy * dy, 1e-4)
         pred = np.arctan2(dx, dy)
         e = (self.meas - pred + np.pi) % (2 * np.pi) - np.pi
+        r = None
+        if len(self.r_idx):
+            r = np.sqrt(r2[self.r_idx])
+            er = self.r_meas - r
+            e = np.concatenate([e, er])
+        # kurs och fart ur periskopet: rak kurs, så samma hastighet hela tiden
+        if len(self.c_meas):
+            ec = (self.c_meas - math.atan2(vx, vy) + np.pi) % (2 * np.pi) - np.pi
+            e = np.concatenate([e, ec])
+        if len(self.s_meas):
+            es = self.s_meas - math.hypot(vx, vy)
+            e = np.concatenate([e, es])
+        return e, (dx, dy, r2, r)
+
+    def jacobian(self, s: np.ndarray, parts) -> np.ndarray:
+        """Jakobianen i samma ordning som residualerna, ur `residuals` delar."""
+        x, y, vx, vy = s
+        dx, dy, r2, r = parts
         db_dx = dy / r2
         db_dy = -dx / r2
-        J = np.column_stack([db_dx, db_dy, db_dx * self.tau, db_dy * self.tau])
+        J = np.empty((self.n_b, 4))
+        J[:, 0] = db_dx
+        J[:, 1] = db_dy
+        J[:, 2] = db_dx * self.tau
+        J[:, 3] = db_dy * self.tau
         if len(self.r_idx):
             i = self.r_idx
-            r = np.sqrt(r2[i])
-            er = self.r_meas - r
             ux, uy = dx[i] / r, dy[i] / r
             Jr = np.column_stack([ux, uy, ux * self.tau[i], uy * self.tau[i]])
-            e = np.concatenate([e, er])
             J = np.vstack([J, Jr])
-        # kurs och fart ur periskopet: rak kurs, så samma hastighet hela tiden
         sp2 = max(vx * vx + vy * vy, 1.0)
         sp = math.sqrt(sp2)
         if len(self.c_meas):
-            ec = (self.c_meas - math.atan2(vx, vy) + np.pi) % (2 * np.pi) - np.pi
-            Jc = np.tile([0.0, 0.0, vy / sp2, -vx / sp2], (len(ec), 1))
-            e = np.concatenate([e, ec])
+            Jc = np.tile([0.0, 0.0, vy / sp2, -vx / sp2], (len(self.c_meas), 1))
             J = np.vstack([J, Jc])
         if len(self.s_meas):
-            es = self.s_meas - math.hypot(vx, vy)
-            Js = np.tile([0.0, 0.0, vx / sp, vy / sp], (len(es), 1))
-            e = np.concatenate([e, es])
+            Js = np.tile([0.0, 0.0, vx / sp, vy / sp], (len(self.s_meas), 1))
             J = np.vstack([J, Js])
-        return e, J
+        return J
 
-    def cost(self, s: np.ndarray) -> float:
-        e, _ = self.residuals_and_jacobian(s)
+    def residuals_and_jacobian(self, s: np.ndarray):
+        e, parts = self.residuals(s)
+        return e, self.jacobian(s, parts)
+
+    def cost_of(self, e: np.ndarray, s: np.ndarray) -> float:
         er, _ = self._range_prior(s)
         return float(np.sum(self.w * e * e) + self.prior_w * (s[2] ** 2 + s[3] ** 2)
                      + self.range_w * er * er)
 
-    def normal_equations(self, s: np.ndarray):
-        e, J = self.residuals_and_jacobian(s)
+    def cost(self, s: np.ndarray) -> float:
+        return self.cost_of(self.residuals(s)[0], s)
+
+    def normal_from(self, e: np.ndarray, J: np.ndarray, s: np.ndarray):
         JW = J.T * self.w
         H = JW @ J
         g = JW @ e
@@ -274,13 +295,23 @@ class _Problem:
         g += self.range_w * er * gr
         return H, g
 
+    def normal_equations(self, s: np.ndarray):
+        e, J = self.residuals_and_jacobian(s)
+        return self.normal_from(e, J, s)
+
 
 def _levenberg_marquardt(p: _Problem, s0: np.ndarray, iters: int = 60):
+    """Residualerna räknas en gång per punkt, jakobianen och normalekvationerna bara i en godtagen punkt
+    (ett avslaget steg prövar om med samma H och g): samma räkning som förut, utan dubbelarbetet."""
     s = s0.copy()
-    c = p.cost(s)
+    e, parts = p.residuals(s)
+    c = p.cost_of(e, s)
     lam = 1e-3
+    Hg = None
     for _ in range(iters):
-        H, g = p.normal_equations(s)
+        if Hg is None:
+            Hg = p.normal_from(e, p.jacobian(s, parts), s)
+        H, g = Hg
         A = H + lam * np.diag(np.maximum(np.diag(H), 1e-9))
         try:
             delta = np.linalg.solve(A, g)
@@ -288,10 +319,11 @@ def _levenberg_marquardt(p: _Problem, s0: np.ndarray, iters: int = 60):
             lam *= 10
             continue
         s_new = s + delta
-        c_new = p.cost(s_new)
+        e_new, parts_new = p.residuals(s_new)
+        c_new = p.cost_of(e_new, s_new)
         if c_new < c:
             improvement = c - c_new
-            s, c = s_new, c_new
+            s, c, e, parts, Hg = s_new, c_new, e_new, parts_new, None
             lam = max(lam / 3, 1e-9)
             if improvement < 1e-9 * max(c, 1.0) and np.linalg.norm(delta) < 1e-7:
                 break
