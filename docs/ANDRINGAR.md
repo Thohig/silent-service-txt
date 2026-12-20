@@ -3,6 +3,28 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M5.3 rättat efter granskningen
+
+- **Besticket följer med ur vilan** (`sim/sea.py`, `sim/events.py` `Relocated`, `stations/navigation/station.py`): flyttade
+  `Sea.wake` båten till en säker plats sa den det inte till någon, och besticket stod kvar där båten låg (4 nm fel i
+  provet, kvar efter 10 min). Nu är flytten starpoms gång dit: navigatörens bestick följer med, osäkrare som för gången i
+  5 kn (σ + 0,1 nm per sjömil), och starpom säger i lägesrapporten hur långt och i vilken kurs han flyttat båten.
+- **Vilande båtar räknas** (`World.all_boats`; `goals.py`, `campaign.py`): världspatrullen slutade för hela området när
+  båtarna som var kvar i havet var klara, medan en båt som inte kallats hem vilade. Nu räknar `PatrolGoal` och duellens
+  utfall de vilande, och stabens telegram och beredskapens meddelanden ställs i kö också åt dem (inget avgörs eller ges
+  medan de vilar).
+- **Tyst överlämning vid utloggningen** (`sim/net.py`, `Seat.hand_over`, `events.BY_ROOM`): starpoms «Jag har befälet,
+  kapten» kom i samma ögonblick som lägesrapporten när kaptenen kom tillbaka, vid varje återanslutning, och ordern
+  räknades som kaptenens. Nu ger rummet ordern (`by=BY_ROOM`): ingen kvittens och ingen inmatning.
+- **Mässen i rummets takt** (`stations/mess.py`, `Game.real_scale`, `Room.advance`): motspelarna räknade med båtens egen
+  takt (60×) när rummet gick i den andra kaptenens 1×, och ett kort tog 2 minuter. Nu räknar de verkliga sekunder i den
+  takt havet faktiskt går.
+- **Platsen `vila` i klienten** (`spel.ts`, `skarm.ts`, `stil.css`; orden ur `net.SEAT_WORDS` via ord.json): «kaptenen
+  borta, båten vilar» i stället för den råa strängen.
+- Fingeravtrycket är detsamma (alla scenarier, mot b346f33): inget av det rör en båt utan rum. Tester: tre nya i
+  `tests/test_vila.py` (och xo.took i den gamla om utloggningen ensam), mässens takt mätt i 60×, 1× och i ett rum med två båtar (`tests/test_massen.py`), platsraden
+  (`skarm.test.ts`).
+
 ## 2026-12-20 – M5.3: hytten i världen och mässen
 
 - **Hytten i webbklienten** (`web/client/src/vyer/hytt.ts`, förlagan `ui/cabin.py`): när starpom tar befälet öppnas

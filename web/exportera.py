@@ -149,6 +149,12 @@ def settings() -> dict:
     }
 
 
+def seat_words() -> dict:
+    """Platsraden (sim/net.py `Seat.who`): orden som klienten skriver ut i stället för platsens namn."""
+    from sim import net
+    return dict(net.SEAT_WORDS)
+
+
 def command_taken() -> dict:
     """Fjärrskrivarens fot och raderna när kaptenen tar befälet (ui/app.py _show_footer, _start), med vakthavandes
     utrop i högtalaren per scenario och rum (ui/telegram.py crew_announcement): [ryska, svenska]. Platshållarna är
@@ -193,6 +199,7 @@ def data() -> dict:
     return {
         "meny": menu(),
         "befal": command_taken(),
+        "platser": seat_words(),
         "handbok": manual(),
         "installningar": settings(),
         "ljud": sound(),

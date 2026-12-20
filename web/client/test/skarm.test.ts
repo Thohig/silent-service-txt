@@ -68,6 +68,25 @@ describe("huvudskärmen över en hel duell", () => {
   });
 });
 
+describe("platsraden (flera båtar)", () => {
+  it("förklarar en båt som vilar och en vars kapten är borta", () => {
+    const f = fixtur("hytt");
+    const skarm = new Spelskarm({ order: () => true }, new Tal(tyst), document.body);
+    const spel = new Spel();
+    spel.ta(f.hello);
+    skarm.hello(spel);
+    for (const p of f.pushes) skarm.sandning(spel, spel.ta(p));
+    const sista = JSON.parse(f.pushes[f.pushes.length - 1]!) as { push: { ev: unknown[]; s: Record<string, unknown> } };
+    for (const [plats, text] of [["vila", "K-119: kaptenen borta, båten vilar"], ["borta", "K-119: kaptenen borta, starpom för"]]) {
+      const push = { push: { ev: [], s: { ...sista.push.s, seats: [["K-114", "kapten"], ["K-119", plats]] }, views: {} } };
+      skarm.sandning(spel, spel.ta(JSON.stringify(push)));
+      const rad = skarm.el.querySelectorAll(".platser .plats");
+      expect(rad[1]!.textContent).toBe(text);
+      expect(rad[1]!.classList.contains(plats!)).toBe(true);
+    }
+  });
+});
+
 describe("klientens egna ord", () => {
   it("känner igen ljud, tal och vyer", () => {
     expect(egetOrd("Tal ryska")).toEqual({ typ: "sprak", sprak: "ru" });

@@ -1472,6 +1472,10 @@
    ]
   }
  },
+ "platser": {
+  "borta": "kaptenen borta, starpom för",
+  "vila": "kaptenen borta, båten vilar"
+ },
  "handbok": {
   "rubrik": "Order och ordlista",
   "tangenter_rad": "↑ ↓ bläddra · Esc tillbaka",

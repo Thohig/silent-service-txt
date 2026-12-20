@@ -182,7 +182,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `lämna mässen` (till hytten); `sov` går till kojen. Ett kort som inte går säger en systemrad (`mess.refused`, aldrig
   uppläst, `phrases.NO_SPEECH`), och given slutar med `mess.result`. Motspelarna lägger efter fasta regler
   (`Durak.move`: lägsta kortet som duger, trumf helst inte, tar hellre upp än slår med kung eller ess i trumf medan
-  leken räcker) med `PACE_REAL_S` = 2 verkliga sekunder emellan (speltiden gånger tidskomprimeringen), och bara medan
+  leken räcker) med `PACE_REAL_S` = 2 verkliga sekunder emellan (`cards_wait_s`, räknat i den takt havet faktiskt
+  går, `Game.real_scale`: i ett rum rummets takt, den lägsta bland kaptenerna, som `Room.advance` sätter i
+  `Game.room_scale`; i mässen medan en annan kapten spelar i 1× alltså 2 spelsekunder), och bara medan
   kaptenen sitter vid bordet och telefonen är tyst. Slumpen är blandningen och vem som börjar när ingen har trumf, ur
   kortspelets egen ström (`rng_for("mässen")`), aldrig världens. Avbrotten: allt som väcker i hytten, och mer: i mässen
   sänker också det som bara tänder lampan (en ny kontakt, sonar) tiden till 1× (`_wake`, `keeps_time_scale` gäller bara
@@ -201,8 +203,15 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (låstakten räknar den inte, `Room.scale` inte heller); platsen heter då `vila`. Kaptenen som kommer tillbaka
   (`Seat.connect`) läggs in där båten låg (`Sea.wake`), eller på närmaste säkra plats om ett fientligt fartyg eller
   en annan båt är närmare än 4 nm (`RETURN_CLEAR_NM`; ringar om en sjömil ut till 20, 16 bäringar, vatten 20 m djupare
-  än båten går), och starpom lämnar över med lägesrapporten (`xo.handback`). Kunskapen som blivit gammal får sämre
-  kvalitet av sig själv. Tester: `tests/test_vila.py`.
+  än båten går), och starpom lämnar över med lägesrapporten (`xo.handback`). Flytten är starpoms gång dit: båtens spel
+  får `Relocated` (dx, dy), navigatörens bestick följer med (felet som förut) och blir osäkrare som för gången i 5 kn
+  (`RELOCATE_KN`: σ + 0,1 nm per flyttad sjömil, nytt spår på kortet), och lägesrapporten säger hur långt och i vilken
+  kurs. Rummets överlämning när kaptenen loggat ut ges med `by=BY_ROOM`: tyst (ingen `xo.took` som ligger kvar till
+  återkomsten) och ingen inmatning (`last_command_t`). Målen och staben räknar båtarna med de vilande
+  (`World.all_boats`): världspatrullen slutar inte medan en båt som inte kallats hem vilar, duellens utfall gäller båda,
+  och stabens telegram och beredskapens meddelanden väntar på den som vilar (inga uppgifter avgörs eller ges medan den
+  vilar). Kunskapen som blivit gammal får sämre kvalitet av sig själv. Platsraden i klienten säger «kaptenen borta,
+  båten vilar» (`net.SEAT_WORDS`, ord.json). Tester: `tests/test_vila.py`.
 - **Trim och flytkraft** (`sim/trim.py`, sanning; `TrimState` i `own.sys.trim`): båten är trimmad för
   startdjupet (`TrimState.start`). Vikten ändras av djupet (skrovet trycks ihop, `COMPRESS_T_PER_100M` 1 t),
   språngskiktet (under det bär kallare vatten `LAYER_LIFT_T` 3 t, över `LAYER_BAND_M`), smältvatten under isen

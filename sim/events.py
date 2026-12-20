@@ -38,7 +38,10 @@ class Tick(Event):
 class OrderIssued(Event):
     text: str
     order: Any
-    by: str = "captain"           # vem som gav ordern: captain eller starpom
+    by: str = "captain"           # vem som gav ordern: captain, starpom eller rummet (BY_ROOM)
+
+
+BY_ROOM = "rummet"      # rummet ger ordern när kaptenen loggat ut (`sim/net.py`, `Seat.hand_over`): ingen kvittens
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,14 @@ class ReportDelivered(Event):
 class Handover(Event):
     """Uppvärmningen är slut: kaptenen tar befälet efter warm_s sekunders vakt."""
     warm_s: int
+
+
+@dataclass(frozen=True)
+class Relocated(Event):
+    """Båten kom tillbaka ur vilan på en annan plats (`Sea.wake`): starpom har fört den `dx`, `dy` sjömil undan
+    medan kaptenen var borta. Egna instrument (logg och gyro) vet det: besticket följer med, osäkrare."""
+    dx: float
+    dy: float
 
 
 @dataclass(frozen=True)

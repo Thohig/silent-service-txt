@@ -6,12 +6,13 @@ kunskapen, varnar för kölar och tjock is, och kan på order ("vak") styra
 ubåten tillbaka till en loggad öppning och stoppa under den."""
 from __future__ import annotations
 
+import math
 import re
 
 from ... import acoustics
 from ...chart import LAYER_CONTOUR, LAYER_ICE, LAYER_OWN, LAYER_TRACK, Mark, Note, Ray, Ring, Track
 from ...crew import Role
-from ...events import OwnSoundMade, PositionReported
+from ...events import OwnSoundMade, PositionReported, Relocated
 from ...fmt import clock, fmt_course, kn, nm
 from ...geo import angle_diff, bearing_to, distance, norm360, velocity
 from ...ice import SAIL_TOP_M
@@ -36,6 +37,7 @@ from .common import (
     DEPTH_LOG_INTERVAL_S,
     DIVE_ORDER,
     DR_GROWTH_NM_PER_H,
+    RELOCATE_KN,
     DR_LABEL_S,
     DR_TICK_S,
     DR_TRACK_INTERVAL_S,
@@ -161,6 +163,17 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     def attach(self, bus) -> None:
         super().attach(bus)
         bus.subscribe(PositionReported, self._on_task_position)
+        bus.subscribe(Relocated, self._on_relocated)
+
+    def _on_relocated(self, e: Relocated) -> None:
+        """Starpom förde båten undan medan kaptenen var borta (`Sea.wake`): besticket följer med som om vi gått dit
+        i `RELOCATE_KN`, och osäkerheten växer som för den gången (nytt spår på kortet från den nya platsen)."""
+        moved = math.hypot(e.dx, e.dy)
+        self.dr_track[-1].append((self.est_x, self.est_y))
+        self.est_x += e.dx
+        self.est_y += e.dy
+        self.dr_track.append([(self.est_x, self.est_y)])
+        self.fix_sigma += DR_GROWTH_NM_PER_H * moved / RELOCATE_KN
 
     def _on_task_position(self, e: PositionReported) -> None:
         """Staben ger en ny uppgift med en position (krigspatrullen): föreslå kurs dit."""

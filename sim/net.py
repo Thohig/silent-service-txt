@@ -24,6 +24,7 @@ import time
 from typing import Any, Callable, Iterable
 
 from . import wire
+from .events import BY_ROOM
 from .remote import PROTOCOL, ChartItems, GameHost, ProfileItems, PushGame, SonarItems
 from .sea import open_room
 
@@ -35,6 +36,8 @@ MAX_ORDER_CHARS = 200          # en order är en rad, inget annat
 VIEW_GAP_S = 0.25              # vyerna högst fyra gånger i sekunden (tid 10: inte varje steg); händelserna direkt
 GRACE_S = 120.0                # en kapten borta så länge: havet väntar; sedan tar starpom befälet
 REST_AFTER_S = 900             # starpom har haft befälet så här länge (speltid) medan andra spelar: båten vilar
+# platsraden i klienten (`Seat.who`, web/exportera.py): det som behöver förklaras; kapten, starpom och ledig står som de är
+SEAT_WORDS = {"borta": "kaptenen borta, starpom för", "vila": "kaptenen borta, båten vilar"}
 STARPOM_TAKES = "starpom har befälet"
 CAPTAIN_TAKES = "jag har befälet"
 
@@ -94,7 +97,7 @@ class Seat:
         game = self.room.games[self.n]
         self.starpom_t = game.now
         if not game.over and game.status().command != "starpom":
-            game.command(STARPOM_TAKES)
+            game.command(STARPOM_TAKES, by=BY_ROOM)     # tyst: kaptenen är inte där och hör det inte
 
     def connect(self) -> None:
         """En ny anslutning: allt skickas på nytt (den har inga vyer och ingen sjökortstabell), och kaptenen tar
@@ -250,6 +253,7 @@ class Room:
             before = self.scale()
             for s, g in zip(self.seats, self.games):
                 if not g.over and not s.resting:
+                    g.room_scale = before   # takten havet går i (mässens motspelare räknar verklig tid med den)
                     g.tick()            # låstakten: havet går när alla bett om sekunden (`Sea.request`)
             self._acc -= 1.0
             n += 1

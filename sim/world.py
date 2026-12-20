@@ -71,6 +71,12 @@ class World:
         (`tests/test_boats.py` vaktar det)."""
         return self.boats[0]
 
+    @property
+    def all_boats(self) -> list[OwnShip]:
+        """Alla båtarna, också de som vilar (`Sea.rest`): för det som gäller båten och inte havet (målen, stabens
+        order). Det som hörs, syns och rör sig går över `boats`."""
+        return [*self.boats, *self.resting]
+
     def _boat(self, boat: OwnShip | None) -> OwnShip:
         return boat if boat is not None else self.boats[0]
 

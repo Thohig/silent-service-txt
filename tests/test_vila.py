@@ -3,10 +3,16 @@ står still; spelar andra för starpom båten i `REST_AFTER_S`, sedan vilar den 
 kaptenen kommer tillbaka, där den låg eller på närmaste säkra plats, och starpom ger lägesrapporten."""
 import json
 
-from sim.events import ReportDelivered
+import random
+
+from sim.events import BY_ROOM, OrderIssued, ReportDelivered
+from sim.game import Game
 from sim.geo import distance
+from sim.goals import PatrolGoal
 from sim.net import GRACE_S, REST_AFTER_S, Room
+from sim.scenario.varld import world_patrol_room
 from sim.sea import RETURN_CLEAR_NM, Sea
+from sim.stations.navigation import NavigationStation
 
 from server.omrade import Area, area_path
 
@@ -79,6 +85,46 @@ def test_a_boat_coming_back_next_to_another_is_moved_to_the_nearest_safe_place()
     assert distance(x, y, *pos) <= RETURN_CLEAR_NM + 1.5        # den närmaste, inte vilken som helst
 
 
+def test_the_dead_reckoning_follows_the_boat_moved_out_of_the_rest_and_starpom_says_so():
+    """Flytten är starpoms gång dit: besticket följer med (felet som förut), osäkrare, och lägesrapporten säger det."""
+    room = Room("duell-ovning", 4)
+    a, b = room.take(), room.take()
+    ga, gb = room.games
+    nav = gb.station(NavigationStation)
+    heard = []
+    gb.bus.subscribe(ReportDelivered, lambda e: heard.append(e.report))
+    _away(room, b)
+    _until_rest(room, b)
+    ga.boat.state.x, ga.boat.state.y = gb.boat.state.x + 0.5, gb.boat.state.y
+    err0 = distance(*gb.own_position_estimate(), gb.boat.state.x, gb.boat.state.y)
+    sigma0, pos = nav.uncertainty(), (gb.boat.state.x, gb.boat.state.y)
+    room.take(token=b.token)
+    moved = distance(*pos, gb.boat.state.x, gb.boat.state.y)
+    assert moved >= RETURN_CLEAR_NM - 0.6
+    err1 = distance(*gb.own_position_estimate(), gb.boat.state.x, gb.boat.state.y)
+    assert abs(err1 - err0) < 0.01                             # felet är detsamma: besticket följde med
+    assert nav.uncertainty() > sigma0 + 0.05 * moved            # … och σ växte för gången
+    for _ in range(30):
+        room.step(1.0, now=GRACE_S + 3)
+    back = [r for r in heard if r.type == "xo.handback"]
+    assert back and "flyttat båten" in back[0].text
+
+
+def test_a_patrol_does_not_end_while_a_boat_that_is_not_recalled_rests():
+    scs = world_patrol_room(random.Random(2), boats=2)
+    sea = Sea(scs[0].world)
+    games = [Game(sc, seed=2, sea=sea) for sc in scs]
+    w = sea.world
+    goal = w.goal(PatrolGoal)
+    sea.rest(1)
+    w.mission["recalled_boats"] = [games[0].boat.id]
+    games[0].boat.state.x = w.size_nm + 5.0                 # A kallad hem och utanför kanten, i undervattensläge
+    assert not goal.check(w) and w.outcome is None and goal.done == [games[0].boat.id]
+    w.mission["recalled_boats"].append(games[1].boat.id)
+    games[1].boat.sunk = True                                # den som vilar är klar (sänkt): då slutar patrullen
+    assert goal.check(w) and w.outcome["outcome"] == "patrol_done"
+
+
 def test_a_resting_boat_is_saved_with_the_sea():
     room = Room("duell-ovning", 4)
     a, b = room.take(), room.take()
@@ -116,6 +162,35 @@ def test_alone_in_the_area_starpom_takes_the_command_at_once_and_the_sea_stands(
                 if isinstance(e, dict) and "report" in json.dumps(e):
                     types.append(json.dumps(e))
     assert any("xo.handback" in x for x in types) and out
+    assert not any("xo.took" in x for x in types)            # överlämningen vid utloggningen hördes inte
+
+
+def test_logging_out_alone_hands_over_silently_and_only_the_handback_is_heard_on_return(tmp_path):
+    path = area_path(tmp_path, "karibien")
+    area = Area("karibien", path, seed=7, now=0.0)
+    area.enter(1, KEY)
+    g = area.room.games[0]
+    now = 0.0
+    for _ in range(20):
+        now += 0.5
+        area.frame(now)
+    last = g.last_command_t
+    issued = []
+    g.bus.subscribe(OrderIssued, lambda e: issued.append(e.by))
+    area.leave(1)
+    assert issued == [BY_ROOM] and g.status().command == "starpom"
+    assert g.last_command_t == last                          # rummets överlämning är ingen order från kaptenen
+    area.save()
+    back = Area("karibien", path, seed=7, now=0.0)
+    h = back.room.games[0]
+    heard = []
+    h.bus.subscribe(ReportDelivered, lambda e: heard.append(e.report.type))
+    back.enter(2, KEY)
+    now = 0.0
+    for _ in range(60):
+        now += 0.5
+        back.frame(now)
+    assert "xo.handback" in heard and "xo.took" not in heard
 
 
 def test_a_captain_who_already_handed_over_leaves_starpom_in_command_without_a_second_handover(tmp_path):

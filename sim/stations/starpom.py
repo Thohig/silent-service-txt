@@ -24,6 +24,7 @@ där han har befälet direkt.
 """
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -32,8 +33,9 @@ from .. import phrases
 from .. import russian as R
 from ..broadcasts import order_day
 from ..crew import Role
-from ..events import OrderIssued, ReportDelivered
+from ..events import BY_ROOM, OrderIssued, Relocated, ReportDelivered
 from ..fmt import clock, fmt_course, kn, minutes, nm
+from ..geo import bearing_to
 from ..ownship import ANTENNA_DEPTH
 from ..orders import (REST_SCALE, AcceptSuggestion, CommandSpec, DeclineSuggestion, Order,
                       SetTimeScale, Unknown, split_orders)
@@ -285,6 +287,9 @@ def _report(d: dict) -> str:
 
 def _handback(d: dict) -> str:
     out = [f"Kapten, starpom. {ru('Komandovanie sdal')}, ni har befälet. Vi går {_standing(d)}."]
+    if d.get("moved_nm"):
+        out.append(f"Jag har flyttat båten {nm(d['moved_nm'])} sjömil i kurs {fmt_course(d['moved_course'])}, "
+                   "undan från andra fartyg; besticket är fört dit.")
     if d.get("reasons"):
         out.append(_reasons(d))
     out += situation(d)
@@ -343,6 +348,11 @@ phrases.register_ru(RU_PHRASES)
 
 class FirstOfficer(MessMixin, Station):
     role = Role.XO
+    # båten kom tillbaka ur vilan på en annan plats (sjömil, kurs dit), till lägesrapporten; klassens värde:
+    # en sparfil från före flytten
+    moved: tuple[float, float] | None = None
+    # vem som gav den senaste ordern (OrderIssued.by): rummet lämnar över tyst när kaptenen loggat ut
+    _issued_by: str = "captain"
     COMMANDS = [
         CommandSpec(r"(?:starpom (?:har|tar|övertar|overtar) befälet|starpom (?:har|tar) befalet|"
                     r"(?:överlämna|overlamna|lämna över|lamna over|ge) befälet(?: till starpom)?|"
@@ -387,6 +397,15 @@ class FirstOfficer(MessMixin, Station):
         super().attach(bus)
         bus.subscribe(ReportDelivered, self._on_report)
         bus.subscribe(OrderIssued, self._on_issued)
+        bus.subscribe(Relocated, self._on_relocated)
+
+    def _on_order_issued(self, e: OrderIssued) -> None:
+        self._issued_by = e.by              # on_order ser vem som gav ordern
+        super()._on_order_issued(e)
+
+    def _on_relocated(self, e: Relocated) -> None:
+        """Båten kom tillbaka ur vilan på en annan plats (`Sea.wake`): starpom säger det i lägesrapporten."""
+        self.moved = (math.hypot(e.dx, e.dy), bearing_to(0.0, 0.0, e.dx, e.dy))
 
     def _on_issued(self, e: OrderIssued) -> None:
         """Kaptenens order per telefon: starpom ändrar dem inte själv på ett förslag."""
@@ -466,7 +485,8 @@ class FirstOfficer(MessMixin, Station):
                     self.say("xo.already")
                     return
                 self._take_command()
-                self.say("xo.took", self._situation(), kind="ack", extra_delay=-1)
+                if self._issued_by != BY_ROOM:      # kaptenen har loggat ut: ingen hör kvittensen
+                    self.say("xo.took", self._situation(), kind="ack", extra_delay=-1)
             case TakeBack():
                 if not self.in_command:
                     self.say("xo.captain_has")
@@ -757,6 +777,9 @@ class FirstOfficer(MessMixin, Station):
         d = self._situation()
         d["decisions"] = list(self.decisions)
         d["reasons"] = ([first] if first else []) + list(self.pending)
+        if self.moved is not None:
+            d["moved_nm"], d["moved_course"] = self.moved
+            self.moved = None
         self.in_command = False
         self.captain_at = "central"
         self.sleeping = False

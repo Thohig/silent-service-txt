@@ -267,7 +267,7 @@ export class Spelskarm {
     this.platser.dataset["n"] = nyckel;
     const egen = spel.hello?.boat ?? -1;
     this.platser.replaceChildren(...l.seats.map(([namn, plats], i) =>
-      el("span", `plats ${plats}${i === egen ? " egen" : ""}`, `${namn}: ${plats === "borta" ? "kaptenen borta, starpom för" : plats}`)));
+      el("span", `plats ${plats}${i === egen ? " egen" : ""}`, `${namn}: ${(ORD.platser as Record<string, string>)[plats] ?? plats}`)));
   }
 
   /** Kaptenens hand på periskopet (utsikten): en order utan rad i loggen; säger till bara om den inte gick fram. */

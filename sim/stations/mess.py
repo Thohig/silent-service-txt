@@ -9,7 +9,8 @@ ligger kvar på bordet. `spela vidare` sätter tiden fort igen.
 
 Orderna: `lägg 3` (lägg ut eller lägg på kort nummer 3 på handen), `slå 3` (slå det som ligger med kort 3), `ta upp`,
 `klar` (inget mer att lägga på), `ny giv`, `spela vidare`, `lämna mässen` (till hytten). Motspelarna är bara kort på
-bordet: de lägger med `PACE_REAL_S` sekunders mellanrum i verklig tid (speltiden gånger tidskomprimeringen), och
+bordet: de lägger med `PACE_REAL_S` sekunders mellanrum i verklig tid (i den takt havet faktiskt går: rummets, som är
+den lägsta bland kaptenerna, `Game.real_scale`), och
 bara medan kaptenen sitter vid bordet. Inga figurer, inga namn och inget prat, bara korten och systemrader när
 något inte går.
 """
@@ -113,7 +114,7 @@ class MessMixin:
     cards: Durak | None = None
     cards_played: int = 0
     cards_lost: int = 0
-    cards_next_t: int = 0
+    cards_wait_s: float = 0.0     # verkliga sekunder kvar tills motspelaren på tur lägger
 
     def _mess_order(self, order: Order) -> bool:
         """Mässens order; True om ordern var en av dem."""
@@ -126,7 +127,7 @@ class MessMixin:
                 if self.cards is None or self.cards.over:
                     self._deal()
                 self.game.set_time_scale(MESS_SCALE, "mässen")
-                self.cards_next_t = self.now + self._pace()
+                self.cards_wait_s = PACE_REAL_S
                 self.say("xo.mess", kind="ack")
             case LeaveMess():
                 if self.captain_at != "mess":
@@ -158,7 +159,7 @@ class MessMixin:
 
     def _deal(self) -> None:
         self.cards = Durak.deal(self.game.rng_for(RNG))
-        self.cards_next_t = self.now + self._pace()
+        self.cards_wait_s = PACE_REAL_S
 
     def _card_order(self, order: Order) -> None:
         g = self.cards
@@ -200,12 +201,9 @@ class MessMixin:
             return
         else:
             g.pass_(CAPTAIN)
-        self.cards_next_t = self.now + self._pace()
+        self.cards_wait_s = PACE_REAL_S
         self._after_move()
 
-    def _pace(self) -> int:
-        """Motspelarnas mellanrum i speltid: `PACE_REAL_S` verkliga sekunder i den takt tiden går."""
-        return max(1, PACE_REAL_S * self.game.time_scale)
 
     def _after_move(self) -> None:
         g = self.cards
@@ -218,11 +216,14 @@ class MessMixin:
     def _mess_update(self) -> None:
         """Motspelarna lägger när de står på tur, medan kaptenen sitter vid bordet och telefonen är tyst."""
         g = self.cards
-        if self.captain_at != "mess" or g is None or g.over or g.actor == CAPTAIN or \
-                self.ring_t is not None or self.now < self.cards_next_t:
+        if self.captain_at != "mess" or g is None or g.over:
+            return
+        # en spelsekund är 1/takten verkliga sekunder, i den takt havet faktiskt går (rummets, `Game.real_scale`)
+        self.cards_wait_s -= 1.0 / max(1, self.game.real_scale())
+        if g.actor == CAPTAIN or self.ring_t is not None or self.cards_wait_s > 1e-9:
             return
         g.move(g.actor)
-        self.cards_next_t = self.now + self._pace()
+        self.cards_wait_s = PACE_REAL_S
         self._after_move()
 
     def _mess_fields(self) -> dict:

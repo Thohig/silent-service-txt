@@ -223,7 +223,7 @@ class DuelGoal(Goal):
                 if b.id != t.owner_id and t.under.get(b.id, 9.9) <= 1.0:
                     world.end("duel", winner=t.owner_id,
                               per_boat={x.id: "duel_won" if x.id == t.owner_id else "duel_lost"
-                                        for x in world.boats})
+                                        for x in world.all_boats})
                     return True
         return False
 
@@ -275,8 +275,8 @@ class EscapeGoal(Goal):
 class PatrolGoal(Goal):
     """Världspatrullen (`scenario/varld.py`), per båt: en båt är klar när staben kallat hem just den
     (`mission["recalled_boats"]`, `campaign.WorldTheatre`) och den lämnat området i undervattensläge utan att
-    någon har den. Världen slutar (`outcome`) när alla båtar är klara eller sänkta; en båt som är klar före de
-    andra ligger kvar utanför kanten (hytten och vilan: M5)."""
+    någon har den. Världen slutar (`outcome`) när alla båtar är klara eller sänkta, också de som vilar
+    (`World.all_boats`); en båt som är klar före de andra ligger kvar utanför kanten (hytten och vilan: M5)."""
     margin_nm: float
     outcome: str = "patrol_done"
     done: list[str] = field(default_factory=list)
@@ -291,7 +291,7 @@ class PatrolGoal(Goal):
                     not any(world._hunting_us(ai, boat=b) for ai in world.ais):
                 self.done.append(b.id)
                 world.mission.setdefault("patrol_done", []).append({"boat": b.id, "t": world.time})
-        if self.done and all(b.id in self.done or b.sunk for b in world.boats):
+        if self.done and all(b.id in self.done or b.sunk for b in world.all_boats):   # också de som vilar
             world.end(self.outcome)
             return True
         return False

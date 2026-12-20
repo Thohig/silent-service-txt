@@ -29,7 +29,7 @@ from .overview import OverviewView
 from .systems import SystemsView
 from .crew import CrewMember, Role
 from .durak import CardTable
-from .events import (EventBus, GameEnded, Handover, OrderIssued, PositionReported,
+from .events import (BY_ROOM, EventBus, GameEnded, Handover, OrderIssued, PositionReported,
                      ReportDelivered, Tick, TimeScaleChanged)
 from .broadcasts import order_day
 from .environment import Almanac
@@ -167,7 +167,10 @@ def outcome_text(scenario: Scenario | None, outcome: str) -> str:
 
 class Game:
     # härlett eller utanför spelet: byggs igen efter inläsningen (`sim/state.py`, `_after_load`)
-    SAVE_SKIP = ("registry", "_views", "truth_log")
+    SAVE_SKIP = ("registry", "_views", "truth_log", "room_scale")
+    # takten havet faktiskt går i, satt av rummet (`sim/net.py`, `Room.advance`: den lägsta bland kaptenerna);
+    # None utan rum (terminalen): båtens egen `time_scale`
+    room_scale: int | None = None
 
     def _after_load(self) -> None:
         self.registry = build_registry([type(st) for st in self.stations])
@@ -479,6 +482,10 @@ class Game:
         if self.truth_log:
             self.truth_log.note(self.now, text)
 
+    def real_scale(self) -> int:
+        """Spelsekunder per verklig sekund: rummets takt om spelet går i ett rum, annars den egna."""
+        return self.room_scale or self.time_scale
+
     def set_time_scale(self, scale: int, reason: str = "") -> None:
         if scale != self.time_scale:
             self._version += 1
@@ -540,7 +547,8 @@ class Game:
     def command(self, text: str, by: str = "captain") -> None:
         """Kaptenens inmatning. Flera order kan ges på en rad, åtskilda med
         komma, semikolon eller "och"; de verkställs i tur och ordning.
-        by="starpom": ordern ges av den som har befälet i kaptenens ställe."""
+        by="starpom": ordern ges av den som har befälet i kaptenens ställe; by=BY_ROOM: rummet lämnar över
+        när kaptenen loggat ut (ingen inmatning, ingen kvittens)."""
         parts = split_orders(text)
         try:
             if len(parts) <= 1:
@@ -555,7 +563,8 @@ class Game:
         self._version += 1
         if self.over:
             return
-        self.last_command_t = self.now
+        if by != BY_ROOM:                   # rummets överlämning när kaptenen loggat ut är ingen inmatning
+            self.last_command_t = self.now
         self._order_text = text
         order = self.registry.parse(text)
         for st in self.stations:

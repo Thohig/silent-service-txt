@@ -335,7 +335,7 @@ class WorldTheatre(Theatre):
             r = next(r for r in self.adef.routes if r.name == c.route)
             self._depart(world, Event(ev.t, "spaning", r.name, ev.seed), r)
             news = CrisisNews("styrka")
-        for b in world.boats:
+        for b in world.all_boats:                   # också de som vilar: telegrammet väntar på dem
             if news is not None and not b.sunk:
                 self.assignment(b).queue.append(news)
 
@@ -595,18 +595,19 @@ class WorldTheatre(Theatre):
     def _staff(self, world: World) -> None:
         now = world.time
         news, self.subs.news = self.subs.news, []
-        for boat in world.boats:
+        for boat in world.all_boats:
             if boat.sunk:
                 continue
             a = self.assignment(boat)
-            if a.task is not None:
+            resting = any(boat is r for r in world.resting)     # vilar: bara meddelandena, inget avgörs
+            if a.task is not None and not resting:
                 self._judge_for(world, boat, a)
             for ai in self.subs.friendly():         # B-36 har gått in i området: staben meddelar alla båtar
                 if ai.vessel.id not in a.subs_told and not ai.leaving(now):
                     a.subs_told.append(ai.vessel.id)
                     a.queue.append(FriendlySub(ai.vessel.id))
             a.queue.extend(news)                    # och när den hållits nere
-            if a.recall_queued:
+            if resting or a.recall_queued:
                 continue
             if self._recall_due_for(world, boat):
                 a.recall_queued = True
@@ -851,7 +852,7 @@ class WorldTheatre(Theatre):
         if state != self.notice:
             self.notice = state
             text = NOTICES[state].format(area=self.area_name.upper())
-            for b in world.boats:
+            for b in world.all_boats:
                 if b.sunk:
                     continue
                 a = self.assignment(b)

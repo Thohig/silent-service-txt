@@ -12,7 +12,8 @@ ett steg först när alla båtar bett om det. Rummets takt blir då den lägsta 
 En båt kan vila (`rest`, `docs/VARLDEN.md` § 7): kaptenen har loggat ut medan andra spelar och starpom har haft
 befälet en stund (`sim/net.py`, `REST_AFTER_S`). Båten tas då ur havet (`World.resting`): den hörs inte, syns inte,
 går inte att sänka och väntar ingen på; dess spel står still. `wake` lägger tillbaka den där den låg, eller på
-närmaste säkra plats om ett fientligt fartyg eller en annan båt är inom `RETURN_CLEAR_NM`.
+närmaste säkra plats om ett fientligt fartyg eller en annan båt är inom `RETURN_CLEAR_NM`. Flytten är starpoms gång
+dit: båtens spel får `Relocated`, och navigatörens bestick följer med (osäkrare), starpom säger det i lägesrapporten.
 """
 from __future__ import annotations
 
@@ -123,7 +124,11 @@ class Sea:
         self.resting = tuple(k for k in self.resting if k != n)
         place = self.safe_place(boat)
         if place is not None:
+            from .events import Relocated
+            dx, dy = place[0] - boat.state.x, place[1] - boat.state.y
             boat.state.x, boat.state.y = place
+            game = self.games[n]
+            game.bus.publish(Relocated(game.now, dx, dy))     # starpom förde den dit: besticket följer med
         # båtarnas ordning i världen är spelens
         at = sum(1 for k in range(n) if k not in self.resting)
         self.world.boats.insert(at, boat)

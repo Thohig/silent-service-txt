@@ -10,6 +10,7 @@ FIX_TIME_S = 120
 IDLE_FIX_SIGMA_NM = 0.5     # vid tystnad: föreslå fix redan vid denna osäkerhet
 SEARCH_LEG_S = 1800         # utan kontakt: nytt sökben efter så här lång rak kurs
 DR_GROWTH_NM_PER_H = 0.5
+RELOCATE_KN = 5.0           # starpoms gång undan ur vilan (Sea.wake): besticket osäkrare som för den tiden
 DR_TICK_S = 600             # tidsstreck på besticket var 10:e minut på klockan
 DR_LABEL_S = 1800           # klockslag vid strecket varje halvtimme
 SOUNDER_INTERVAL_S = 5      # isekolodet lodar så här ofta

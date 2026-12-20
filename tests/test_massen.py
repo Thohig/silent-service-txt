@@ -8,6 +8,7 @@ import pytest
 from sim.durak import CARDS, CAPTAIN, Durak, beats, name, rank, suit
 from sim.events import ReportDelivered
 from sim.game import Game
+from sim.net import Room
 from sim.scenario import build_scenario
 from sim.stations import FirstOfficer
 from sim.stations.mess import MESS_SCALE, PACE_REAL_S
@@ -114,9 +115,29 @@ def test_the_captain_goes_to_the_mess_and_starpom_has_the_command_while_time_run
     assert g.status().cards is not None and _xo(g).cards_played == 0
 
 
+def _snap(xo):
+    c = xo.cards
+    return (tuple(map(tuple, c.table)), tuple(len(h) for h in c.hands), len(c.deck), c.actor, c.phase)
+
+
+def _gaps(step, g, ticks):
+    """Spelsekunderna mellan motspelarnas drag (kaptenen lägger inget)."""
+    xo = _xo(g)
+    last, t_last, out = _snap(xo), g.now, []
+    for _ in range(ticks):
+        step()
+        s = _snap(xo)
+        if s != last:
+            out.append(g.now - t_last)
+            t_last, last = g.now, s
+    return out
+
+
 def test_the_others_play_at_a_pace_in_real_time_and_wait_for_the_captain():
-    g, _ = _game(2)
+    g, _ = _game(1)
     g.command("mässen")
+    gaps = _gaps(g.tick, g, PACE_REAL_S * MESS_SCALE + 5)
+    assert g.time_scale == MESS_SCALE and gaps == [PACE_REAL_S * MESS_SCALE]     # 2 s i verklig tid, i 60×
     xo = _xo(g)
     for _ in range(3000):
         g.tick()
@@ -127,7 +148,23 @@ def test_the_others_play_at_a_pace_in_real_time_and_wait_for_the_captain():
     for _ in range(600):
         g.tick()
     assert [list(p) for p in xo.cards.table] == table         # motspelarna väntar på kaptenen
-    assert PACE_REAL_S * MESS_SCALE >= 60
+    g2, _ = _game(3)
+    g2.command("mässen")
+    g2.command("tid 1")
+    gaps = _gaps(g2.tick, g2, 200)
+    assert len(gaps) >= 2 and all(x == PACE_REAL_S for x in gaps)               # i 1× lika många spelsekunder
+
+
+def test_in_a_room_the_others_play_at_the_pace_the_sea_goes_not_the_captains_wish():
+    """Rummet går i den lägsta takten bland kaptenerna (`Room.scale`): i mässen på en båt medan den andra kaptenen
+    spelar i 1× lägger motspelarna ändå med `PACE_REAL_S` verkliga sekunders mellanrum."""
+    room = Room("duell-ovning", 4)
+    room.take(), room.take()
+    ga, gb = room.games
+    ga.command("mässen")
+    assert ga.time_scale == MESS_SCALE and gb.time_scale == 1 and room.scale() == 1
+    gaps = _gaps(lambda: room.step(1.0, now=0.0), ga, 60)
+    assert len(gaps) >= 2 and all(x == PACE_REAL_S for x in gaps)
 
 
 def test_a_whole_deal_at_the_table_ends_with_a_result_line():
@@ -235,7 +272,7 @@ def test_the_mess_is_saved_with_the_game():
 def test_a_starpom_saved_before_the_mess_has_no_cards():
     g, _ = _game(10)
     st = g.station(FirstOfficer).save_state()
-    for k in ("cards", "cards_played", "cards_lost", "cards_next_t"):
+    for k in ("cards", "cards_played", "cards_lost", "cards_wait_s"):
         st.pop(k, None)
     xo = FirstOfficer.__new__(FirstOfficer)
     xo.load_state(st)
