@@ -386,7 +386,7 @@ gamla webben (Textual i Pyodide) tas bort i samma utläggning.
 | 8.3 | *(byggt 2026-12-20)* Den gamla webbens kod bort (sidan, `start.py`, drivrutinen, `web_audio.py`, `tests/test_webb.py`) och Pyodide-vägarna i `ui/`; typsnittet flyttat till `web/client/fonts/` |
 | 8.4 | *(byggt 2026-12-20)* Dokumentationen: README och Spela (klienten, Världen och Flerspel i menyn, "Utveckling" i stället för "Spela utan webbläsare"), `web/README.md`, `CLAUDE.md`, `docs/SERVER.md` § 0 och § 4, `docs/system/vyer.md` och `granssnitt.md`, den här planens ordning och `docs/ENGELSKA.md` beslut 2. E6 (README på engelska) kommer efter bytet |
 | 8.5 | *(byggt 2026-12-20)* Verkstaden städad: `fonster.py`, `ikon/bygg-app.sh`, `ikon/webb/`, `ikon/K-114.icns`, extran `fonster` (pywebview, textual-serve) och `uv.lock`; `ikon/bygg.py` gör bara webbens png-filer; `say`-talet orört; `docs/TODO.md`:s handprov i terminalen och i den gamla webben strukna |
-| 8.6 | Mätt efter bytet: klientens storlek och starttid på Pages, serverns last och trafik en vecka efter |
+| 8.6 | *(klienten mätt 2026-12-20: 0,36 MB och 0,1–0,2 s till menyn, ~4,5 s till första uppdraget, `web/client/mat_pages.mjs`; serverns last och trafik en vecka efter står i `docs/TODO.md`, 2026-12-27)* Mätt efter bytet: klientens storlek och starttid på Pages, serverns last och trafik en vecka efter |
 
 ### M7, fler områden, hamnen och epoken (7–9 steg)
 

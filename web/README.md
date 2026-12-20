@@ -133,7 +133,7 @@ och `ctrl+q`/menyns Avsluta (en flik stängs med webbläsaren).
 
 **Storleken och starttiden** (punkt 8, provet "storleken och starttiden" i `start.spec.ts`, som skriver siffrorna).
 Mätt 2026-12-20 lokalt (Mac, M-serien; klienten från `python3 -m http.server` utan komprimering, Pyodide från jsDelivr,
-ny webbläsarprofil utan cache). Siffrorna på Pages mäts i 8.6.
+ny webbläsarprofil utan cache). Siffrorna på Pages står under tabellen (8.6).
 
 | | Chromium | WebKit |
 |---|---|---|
@@ -145,3 +145,20 @@ ny webbläsarprofil utan cache). Siffrorna på Pages mäts i 8.6.
 
 Målet < 1 MB för klienten utan workern håller provet (`expect`). Firefox gick inte att starta lokalt (Playwrights
 Firefox på den här Macen: "Could not find profile folder"); den mäts i Actions.
+
+**På Pages** (8.6, `node mat_pages.mjs [adress] [--webblasare chromium,webkit] [--varv 3]` i `web/client/`). Mätt
+2026-12-20 mot startsidan (utlagd från `a4b6ac4`), från Sverige över fast bredband, tre kalla varv (ny profil) och ett
+varmt (omladdat i samma profil) per webbläsare; byten räknade som de går över nätet (Pages och jsDelivr komprimerar).
+Skriptet ger klienten en server som ligger nere (`?server=`, som e2e), så att det aldrig rör spelservern.
+
+| | Chromium | WebKit |
+|---|---|---|
+| klienten till menyn (sidan, `app.js`, `stil.css`, typsnitten), över nätet | 0,36 MB | 0,36 MB |
+| menyns ljud (`ljud/meny/`, Radio Moskva), hämtas efter att menyn syns | 0,95 MB | 0,95 MB |
+| menyn syns, kall (median av tre) | 0,1 s | 0,2 s |
+| till första uppdragets order: Pyodide och numpy / `k114-sim.zip` | 8,1 / 0,6 MB | 8,1 / 0,6 MB |
+| första uppdragets order på fjärrskrivaren, kall (median) / varm | 4,5 s / 3,9 s | 4,5 s / 3,9 s |
+
+Varm laddning i Chromium hämtar ingenting (allt ur cachen); WebKit hämtade Pyodide igen i den huvudlösa profilen.
+Den gamla webben hämtade ~15 MB innan något syntes. Siffrorna gäller en snabb förbindelse: med 20 Mbit/s tar de 9 MB
+till första uppdraget ~4 s till. Firefox går inte att starta lokalt (se ovan) och är inte mätt mot Pages.

@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M8.6: mätt efter bytet (klienten på Pages)
+
+- **I spel:** inget ändras. Klienten på startsidan (utlagd från `a4b6ac4`) mätt mot Pages med det nya
+  `web/client/mat_pages.mjs` (Playwright, kalla varv i ny profil och ett varmt; byten som de går över nätet; klienten
+  får en server som ligger nere, så att mätningen aldrig rör spelservern). Chromium och WebKit: **0,36 MB** till menyn,
+  som syns efter **0,1–0,2 s**; menyns ljud (0,95 MB) hämtas efter att den syns; första uppdraget hämtar Pyodide och
+  numpy (8,1 MB) och `k114-sim.zip` (0,6 MB) och står på fjärrskrivaren efter **~4,5 s** kall och ~3,9 s varm. Den
+  gamla webben hämtade ~15 MB innan något syntes. Lokalt (8.1, okomprimerat) var klienten 0,65 MB; Pages komprimerar.
+- **Kvar:** serverns last och trafik en vecka efter bytet (hälsan, `IPAccounting`) går inte att mäta än och står i
+  `docs/TODO.md` under Köra om, den 27 december; det kräver SSH till servern. Firefox startar inte lokalt och är inte
+  mätt mot Pages (den går i Actions mot den lokala klienten, 8.1).
+- **Var:** `web/README.md` ("På Pages"), `docs/SERVER.md` § 6 ("Mätt efter bytet"), planen och `docs/BYTET.md`
+  markerade.
+
 ## 2026-12-20 – M8.5: verkstaden städad
 
 - **I spel:** inget ändras (inget i `sim/`, `ui/` eller klienten). Spelet i eget fönster är borta: `fonster.py`

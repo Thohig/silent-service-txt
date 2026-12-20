@@ -242,6 +242,19 @@ sjökortet kommer utöver det. Gränserna i lobbyn (`MAX_ROOMS` 20, 3 anslutning
   genom rapportkön några spelsekunder efter ordern, med flit; det är spelets takt, inte nätets.
 - 15 TB i månaden räcker även med den gamla siffran till tusentals spelartimmar i tid 10; trafikvakten behöver inte ändras.
 
+*Mätt efter bytet 2026-12-20* (M8.6, `docs/BYTET.md` § 6): **klienten på Pages** med `web/client/mat_pages.mjs`
+(siffrorna i `web/README.md`, "På Pages"). Startsidan hämtar 0,36 MB till menyn, som syns efter 0,1–0,2 s; menyns ljud
+(0,95 MB) kommer efteråt. Första uppdraget hämtar Pyodide och numpy (8,1 MB, jsDelivr) och `k114-sim.zip` (0,6 MB) och
+står på fjärrskrivaren efter ~4,5 s kall och ~3,9 s varm, i Chromium och WebKit. Ingenting av det går genom servern:
+bytet flyttar inga uppdrag dit.
+
+**Serverns last och trafik en vecka efter bytet** kan inte mätas förrän veckan gått: en punkt i `docs/TODO.md` (Köra om,
+2026-12-27). Det som ska läsas på servern: `systemctl show k114 -p CPUUsageNSec,MemoryPeak,MemoryCurrent,
+IPIngressBytes,IPEgressBytes,ActiveEnterTimestamp` (räknarna börjar om när tjänsten startas om, så per dygn sedan
+`ActiveEnterTimestamp`), `/k114/halsa` och `/k114/omraden` några gånger om dagen, och journalens rader om fulla
+områden och tappade anslutningar. Jämförs med tabellerna ovan och med målet för världen (planens 3.7 och 3.14: 8 båtar,
+~½–¾ kärna och ~120 MB inom 256 MB och 100 %); större `CPUQuota` eller server är ett beslut efter det (`BYTET.md` § 7).
+
 ## 7. Ordning
 
 Varje steg committas för sig; inget av dem ändrar spelet för den som spelar ensam (fingeravtrycket).
