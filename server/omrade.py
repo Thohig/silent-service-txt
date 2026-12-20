@@ -54,7 +54,7 @@ import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Iterator
 
-from sim.net import SHARED_SCALE_CAP, Clock, Room, Seat
+from sim.net import IDLE_LEAVE_S, SHARED_SCALE_CAP, Clock, Room, Seat
 from sim.sea import Sea
 from sim.state import EPOCH
 
@@ -97,6 +97,8 @@ AREA_FULL = "området är fullt"
 WORLD_FULL = "världen är full, försök senare"
 SEA_OVER = "havets tid är slut: världen börjar om, gå in igen"     # kaptenerna som såg slutet när världen började om
 RESTARTING = "området startas om: gå in igen om en stund"          # `k114-admin starta-om` (klienten försöker igen)
+# planens A3: en kapten som inte rört något på `IDLE_LEAVE_S` (klienten försöker inte igen: `web/client/src/anslutning.ts`)
+IDLE_LEFT = f"ingen order och ingen tangent på {int(IDLE_LEAVE_S // 60)} minuter: starpom har befälet, och båten väntar på er"
 
 # det som kan gå fel i en sparfil som går att läsa men har fel form (en bugg i det som skrev den)
 SHAPE_ERRORS = (ValueError, KeyError, TypeError, AttributeError)
@@ -209,6 +211,9 @@ class Area:
         self.public = secrets.randbelow(1_000_000)
         # kaptenerna som var ombord när filen sparades (området stängdes medan de spelade): `_captains_gone`
         self._gone: list[Seat] = []
+        # planens A3: ägarna (SHA-256) till båtar som kallats hem för att ha sänkt en egen båt (`Watch`), till lobbyn
+        # i nästa `frame` (ramen `h`): lobbyn låter dem vänta på en ny båt, och spärrar den som gjort det två gånger
+        self.recalled: list[str] = []
         self.room = self._open(seed)
         self.clock = Clock(self.room.step, self.conns.values, now=now)
         self._saved_game_t = self.room.games[0].now
@@ -444,6 +449,28 @@ class Area:
         out = seat.push()                                   # "Jest …" direkt
         return [(c, "o", out)] if out else []
 
+    def touch(self, c: int) -> None:
+        """Klientens närvaro (`sim.net.PRESENCE_OP`, planens A3): kaptenen på anslutning c rörde något."""
+        seat = self.conns.get(c)
+        if seat is not None:
+            seat.touch()
+
+    def _idle(self) -> list[tuple[int, str, str]]:
+        """Kaptenerna som inte rört något på `IDLE_LEAVE_S` (planens A3) lämnar befälet åt starpom genast, samma väg
+        som en utloggning utan väntan (`leave`), och anslutningen stängs med `IDLE_LEFT`. Båten är kvar hans."""
+        out = []
+        for c, seat in list(self.conns.items()):
+            if seat.untouched_s >= IDLE_LEAVE_S:
+                out.append((c, "e", IDLE_LEFT))
+                self.leave(c, grace=False, why="overksam")
+        return out
+
+    def recall_own(self, n: int | None) -> None:
+        """Båten på plats n har kallats hem för att ha sänkt en egen båt (`goals.OwnBoatSunk`, `Watch`): ägaren till
+        lobbyn (planens A3)."""
+        if n is not None and n < len(self.owners) and self.owners[n]:
+            self.recalled.append(self.owners[n])
+
     def _marked(self) -> None:
         """En kapten skrev `fel`: området sparas genast, och en kopia läggs i `omraden/fel/` (läget när det skrevs).
         Högst var `MARK_SAVE_GAP_S` sekund: en kapten som skriver `fel` om och om igen ska inte hålla området i sparandet."""
@@ -518,6 +545,10 @@ class Area:
         by_seat = {id(s): c for c, s in self.conns.items()}
         out = [(by_seat[id(seat)], "o", out) for seat, out in self.clock.frame(now) if id(seat) in by_seat]
         self.watch.poll()                           # händelseloggen: skott, sänkningar, hemkallelser, krisen
+        out += self._idle()
+        for h in self.recalled:                     # till lobbyn, inte till en anslutning
+            out.append((-1, "h", json.dumps({"spelare": h})))
+        self.recalled = []
         return out
 
     def save_due(self, real: float | None = None) -> bool:
@@ -680,6 +711,8 @@ async def _serve(area: Area, out) -> None:
                         emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr")))
                     elif op == "msg":
                         emit(area.message(int(msg["c"]), str(msg["text"])))
+                    elif op == "touch":
+                        area.touch(int(msg["c"]))
                     elif op == "leave":
                         area.leave(int(msg["c"]), bool(msg.get("grace", True)), msg.get("why"))
                         save()                      # kaptenen gick: det han gjort är sparat
@@ -729,8 +762,11 @@ Send = Callable[[int, str, str], Awaitable[None]]
 class AreaProcess:
     """Ett områdes process sedd från lobbyn: order in, ramar ut till `deliver(anslutning, sort, text)`."""
 
-    def __init__(self, key: str, path: Path, seed: int, deliver: Send) -> None:
+    def __init__(self, key: str, path: Path, seed: int, deliver: Send,
+                 recalled: Callable[[str], None] | None = None) -> None:
+        """recalled(ägaren): en båt i området har kallats hem för att ha sänkt en egen båt (planens A3)."""
         self.key, self.path, self.seed, self.deliver = key, path, seed, deliver
+        self.recalled = recalled
         self.conns: set[int] = set()
         self.proc: asyncio.subprocess.Process | None = None
         self.closing = False
@@ -755,6 +791,13 @@ class AreaProcess:
                     fut = self._asks.pop(c, None)
                     if fut is not None and not fut.done():
                         fut.set_result(json.loads(text))
+                elif kind == "h":
+                    h = json.loads(text).get("spelare")
+                    if self.recalled is not None and isinstance(h, str):
+                        try:
+                            self.recalled(h)
+                        except Exception as e:      # lobbyn går vidare; raden står i områdets logg
+                            print(f"{self.key}: hemkallelsen: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
                 elif c >= 0 and c in self.conns:
                     await self.deliver(c, kind, text)
         except (asyncio.IncompleteReadError, ValueError):
@@ -801,6 +844,10 @@ class AreaProcess:
     def message(self, c: int, text: str) -> None:
         self._send({"op": "msg", "c": c, "text": text})
 
+    def touch(self, c: int) -> None:
+        """Klientens närvaro (planens A3)."""
+        self._send({"op": "touch", "c": c})
+
     def leave(self, c: int, grace: bool = True, why: str | None = None) -> bool:
         """Anslutningen är borta; True om den var den sista (lobbyn stänger då området). grace, why: `Area.leave`."""
         if c not in self.conns:
@@ -830,9 +877,11 @@ class Areas:
     """Lobbyns områden: högst en process per område, startad när en båt går in och stängd när den sista gått, och
     högst `BOATS` kaptener per område och `MAX_WORLD_BOATS` i alla."""
 
-    def __init__(self, root: Path, deliver: Send, rng: random.Random | None = None) -> None:
+    def __init__(self, root: Path, deliver: Send, rng: random.Random | None = None,
+                 recalled: Callable[[str], None] | None = None) -> None:
         self.root = Path(root)
         self.deliver = deliver
+        self.recalled = recalled
         self.rng = rng or random.Random()
         self.open: dict[str, AreaProcess] = {}
         self._lock = asyncio.Lock()
@@ -856,7 +905,8 @@ class Areas:
                 await p.close()                     # ett område som håller på att stänga sparas färdigt först
                 p = None
             if p is None:
-                p = AreaProcess(key, area_path(self.root, key), self.rng.randrange(1_000_000), self.deliver)
+                p = AreaProcess(key, area_path(self.root, key), self.rng.randrange(1_000_000), self.deliver,
+                                self.recalled)
                 await p.start()
                 self.open[key] = p
             p.enter(c, player, addr)

@@ -398,6 +398,14 @@ eller en adress med utgångstid i `sparrar.json`, som överlever en omstart; ver
 unix-socket i tillståndet (aldrig över nätet) och listar båtarna, sparkar ut (båten till starpom), spärrar och häver,
 startar om ett område från en säkerhetskopia och visar loggen. Provat lokalt (`tests/test_admin.py`), aldrig mot
 servern; hur det körs över ssh står i `docs/SERVER.md`.
+**A3** *(byggt 2026-12-21, `server/hemkallade.py`, `sim/net.py` `Room.scale`, `server/omrade.py` `Area._idle`,
+`tests/test_mot_sabotage.py`)*, mekaniken mot sabotage i spelet (kaptenens beslut 2026-12-20): den som kallats hem för att
+ha sänkt en egen båt (7.0) väntar 30 min i verklig tid innan han går in igen (en ny båt), och andra gången på ett dygn
+spärras spelarnyckeln ett dygn i spärrlistan, med beskedet i menyn; en kapten utan order på 5 min räknas inte i havets
+takt, och ingen ensam håller havet under tid 5 i mer än 10 min när de andra vill högre; en kapten som inte rört något
+(order, `fel` eller klientens närvaro vid en tangent eller ett klick) på 20 min lämnar befälet åt starpom som vid en
+utloggning, och platsen blir ledig. Krisen som inte tippar på ett skott är en regel för 7.8 (nedan): världen är i krig
+från början i dag. Fingeravtrycket orört (bara rummet och servern).
 
 ### M6, ljudet och ensamspelet i klienten (8–10 steg)
 
@@ -433,6 +441,13 @@ fasta kort (land, djupkurvor, fyrar) blir statiska filer som Pages serverar och 
 från M0.2). Sedan hamnen
 som en rad i menyn, och överfarten mellan områden. Till sist epoken: krisens kalender (som börjar i området i 3.13), fred, kris och krig,
 kärnladdningen som slut och en ny epok vid driftsättning.
+
+**7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
+eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller
+en avslöjad båt nära Kuba och sedan ett skott) eller flera båtar (händelser från minst två spelare) innan krig kommer
+tidigare för alla. Den som skjuter skarpt i fred mot stabens order kallas hem (som `own_boat_sunk`: patrullen slutar för
+den båten, världen går vidare), och räknas som hemkallelse i A3:s väntan och spärr (`server/hemkallade.py`). Slutrapporten
+och serverns händelselogg (A2, `kris` med båtarna och spelarnas hash) säger vem som tippade krisen.
 
 **7.0** *(byggt 2026-12-20, `campaign.FriendlyBoat`, `goals.OwnBoatSunk`, `weapons._hit_boat`, `tests/test_spelarbatar.py`; granskningen rättad samma dag: `torp.own_class`, kärnladdningen i `weapons._boat_torpedoed`)*
 Spelarnas båtar känner igen varandra: staben meddelar var de andra båtarna patrullerar (ur stabens bild) och när de

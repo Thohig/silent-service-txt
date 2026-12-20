@@ -24,7 +24,13 @@ const SLUTGILTIGA = [
   "området är fullt", "det finns inget sådant område", "ingen spelarnyckel",
   // k114-admin (server/app.py, planens A2): en spärr, och en spelare som servern tagit ur spelet
   "spärrad från servern", "servern tog er ur spelet",
+  // planens A3: hemkallad efter en sänkt egen båt (server/app.py recalled_text), och en kapten som inte rört något på
+  // 20 minuter (server/omrade.py IDLE_LEFT): båten väntar, men klienten går inte in igen av sig själv
+  "hemkallad till Poljarnyj", "ingen order och ingen tangent",
 ];
+/** Närvaron (planens A3, sim/net.py PRESENCE_OP): högst så här ofta, i världen, när kaptenen rör en tangent eller
+ * musen utan att ge en order. Servern lämnar befälet åt starpom efter 20 minuter utan någotdera. */
+export const NARVARO_S = 60;
 // "båten har redan en kapten" med vår nyckel är tillfälligt: servern har inte märkt att den gamla förbindelsen
 // dött. "för många anslutningar från samma adress" och "området stängdes" (områdets process) likaså.
 
@@ -149,6 +155,7 @@ export class Anslutning {
   private start: number | null = null;          // första försöket, tills en hälsning kommit
   private senastHord = 0;
   private haftHello = false;
+  private senastSkickad = -Infinity;            // en order eller närvaron
 
   constructor(
     private url: string,
@@ -242,6 +249,22 @@ export class Anslutning {
     if (this.hink < 1) return false;
     this.hink -= 1;
     this.ws.send(JSON.stringify({ op: "command", a: [t] }));
+    this.senastSkickad = nu;
+    return true;
+  }
+
+  /** Kaptenen rörde en tangent eller musen (planens A3): i världen högst var `NARVARO_S`, och inte strax efter en
+   * order (den räknas också). Falskt: inget skickat. */
+  narvaro(): boolean {
+    if (this.oppning.op !== "enter" || !this.ws || this.ws.readyState !== 1 || !this.haftHello) return false;
+    const nu = this.nu();
+    if (nu - this.senastSkickad < NARVARO_S) return false;
+    this.hink = Math.min(TAKT_FOLJD, this.hink + Math.max(0, nu - this.hinkT) * TAKT_PER_S);
+    this.hinkT = nu;
+    if (this.hink < 1) return false;
+    this.hink -= 1;
+    this.ws.send(JSON.stringify({ op: "narvaro" }));
+    this.senastSkickad = nu;
     return true;
   }
 

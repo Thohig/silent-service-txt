@@ -39,6 +39,8 @@ class _Clock:
         end = g.now + game_s
         while g.now < end:
             self.now += 2.0
+            for c in list(area.conns):
+                area.touch(c)                    # kaptenerna är vid skärmen (planens A3: annars starpom efter 20 min)
             area.frame(self.now)
 
 

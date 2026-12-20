@@ -80,6 +80,8 @@ RETRY_FOR_S = 60.0                      # … och lika länge (FORSTA_S)
 TRANSIENT = ("båten har redan en kapten", "området stängdes", "för många anslutningar")
 SCALE_AGAIN_S = 3.0                     # ett larm satte takten till 1: be om den igen efter så många sekunder
 JA_S = 20.0
+PRESENCE_S = 60.0                       # närvaron när båten slutat (klientens NARVARO_S)
+PRESENCE_OP = "narvaro"                 # sim/net.py PRESENCE_OP
 TURN_GAME_S = 1800
 EARLY_TOL_S = 3.0                       # starpom före GRACE_S − så här: för tidigt
 LATE_TOL_S = 10.0                       # utan befäl efter GRACE_S + så här
@@ -279,6 +281,14 @@ class Bot:
             except Exception:
                 pass
 
+    async def presence(self) -> None:
+        """Klientens närvaro (planens A3, `sim.net.PRESENCE_OP`): en kapten som ser slutet rör en tangent ibland."""
+        if self.ws is not None:
+            try:
+                await self.ws.send(json.dumps({"op": PRESENCE_OP}))
+            except Exception:
+                pass
+
     async def enter(self, expect: str) -> dict:
         """Gå in med nyckeln; som klienten igen vid ett tillfälligt nej. expect: "ny" (första gången, ny nyckel, efter
         slut) eller "samma" (samma båt som förut). Hälsningen prövas mot regel 1."""
@@ -431,10 +441,14 @@ class Bot:
             prov.spawn(prov.reenter(self, "samma"))
 
     async def _play(self) -> None:
-        """Som en spelare: tiden, ja var 20:e s och en ny kurs var 30:e spelminut."""
-        if self.over:
-            return
+        """Som en spelare: tiden, ja var 20:e s och en ny kurs var 30:e spelminut; en båt som slutat bara närvaron
+        var `PRESENCE_S` (servern lämnar annars befälet åt starpom efter 20 min, planens A3)."""
         t = time.monotonic()
+        if self.over:
+            if t - self.last_ja >= PRESENCE_S:
+                self.last_ja = t
+                await self.presence()
+            return
         if self.scale_now != self.prov.scale and t - self.last_scale >= SCALE_AGAIN_S:
             self.last_scale = t
             await self.send(f"tid {self.prov.scale}")

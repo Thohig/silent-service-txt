@@ -216,6 +216,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   båten vilar» (`net.SEAT_WORDS`, ord.json). Tester: `tests/test_vila.py`. Genom servern med botar som tappar
   anslutningen, loggar ut och byter nyckel: `kalibrering/anslutningsprov.py` (V6). Känt fel (`docs/TODO.md`): ett larm
   på nivån fara får starpom att lämna befälet åt en kapten som loggat ut.
+  Sedan A3 (2026-12-21, mot sabotage) räknas också den som inte rör något som utloggad: en kapten i ett område som varken
+  gett en order, skrivit `fel` eller rört en tangent eller musen (klientens närvaro, `{"op": "narvaro"}` högst en gång i
+  minuten) på 20 minuter i verklig tid lämnar befälet åt starpom genast, utan `GRACE_S` (`Area._idle`, `IDLE_LEAVE_S`),
+  och klienten säger «ingen order och ingen tangent på 20 minuter: starpom har befälet, och båten väntar på er» och går
+  inte in igen av sig själv. Båten är kvar hans. En kapten utan order på 5 min räknas inte när havets takt bestäms
+  (`Room.scale`, `IDLE_SCALE_S`), och ingen ensam håller havet under tid 5 i mer än 10 min när de andra vill högre
+  (`Seat.lifted`, `HOLD_MAX_S`; också en jagad kapten i tid 1): `docs/SERVER.md`, Mot sabotage i spelet.
 - **Trim och flytkraft** (`sim/trim.py`, sanning; `TrimState` i `own.sys.trim`): båten är trimmad för
   startdjupet (`TrimState.start`). Vikten ändras av djupet (skrovet trycks ihop, `COMPRESS_T_PER_100M` 1 t),
   språngskiktet (under det bär kallare vatten `LAYER_LIFT_T` 3 t, över `LAYER_BAND_M`), smältvatten under isen

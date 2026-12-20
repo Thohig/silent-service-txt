@@ -70,13 +70,18 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Beslut som väntar på kaptenen
 
-- **Missbruk som gränserna per adress inte stoppar** (A1, 2026-12-20, `docs/SERVER.md` § 3): (1) många adresser (ett
+- **Missbruk som gränserna per adress inte stoppar** (A1, 2026-12-20, `docs/SERVER.md` § 3): många adresser (ett
   botnät, eller en spelare som byter nät) kan ta områdets 8 båtar, som hör till nycklarna så länge de lever (en adress
-  eller ett IPv6-nät /48 själv bara 3 under en vecka, sedan granskningen av A1) (punkten om världens båt och nyckeln nedan); (2) takten är den lägsta önskan bland
-  kaptenerna, så en kapten som ber om tid 1 (eller aldrig ber om något) och står kvar håller havet i tid 1 för alla.
-  Vägar för (2): en kapten som inte gett en order på en stund räknas inte i takten, eller starpom tar en båt vars
-  kapten varit tyst länge; för (1) att en levande båt blir ledig när nyckeln inte kommit tillbaka på en tid, eller en
-  inloggning (personuppgifter: ett beslut).
+  eller ett IPv6-nät /48 själv bara 3 under en vecka, sedan granskningen av A1) (punkten om världens båt och nyckeln
+  nedan). Vägar: att en levande båt blir ledig när nyckeln inte kommit tillbaka på en tid, eller en inloggning
+  (personuppgifter: ett beslut). Takten som en kapten höll i tid 1 för alla är löst i A3 (2026-12-21).
+- **Mot sabotage i spelet** (A3, 2026-12-21, `docs/SERVER.md` § 3): (1) det spelarna ser på ett nytt sätt: «hemkallad
+  till Poljarnyj … tidigast … (UTC)», «spärrad … : två egna båtar sänkta på ett dygn» och «ingen order och ingen tangent
+  på 20 minuter …», i UTC som A2:s spärr: lokal tid i klienten i stället? (2) Takten: när en kapten lyfts till tid 5
+  (eller inte räknas för att han inte gett order) säger inget honom varför havet går fortare än han bett om; en rad i
+  loggen eller i platsraden? (3) En kapten som sover i hytten (starpom har befälet) och inte rör något på 20 min tas
+  också till menyn, och väcks då inte av telefonen; ska den som sover undantas? (Han håller inte takten: han räknas
+  inte efter 5 min utan order.) (4) `hemkallade.json` håller ägarens hela SHA-256 i ett dygn, som områdets sparfil.
 
 - **Händelseloggen och spärrarna** (A2, 2026-12-20, `docs/SERVER.md` § 3): (1) loggen knyter spelarnyckelns hash till
   adressens hash, och raderna står kvar tills rotationen tar dem (2 MB per fil, fem gamla, ingen tidsgräns): räcker

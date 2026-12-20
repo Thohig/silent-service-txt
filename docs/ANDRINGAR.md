@@ -3,6 +3,32 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – A3: mekaniken mot sabotage i spelet
+
+- **I spel:** inget för den som spelar ett uppdrag eller är ensam i havet (fingeravtrycket oförändrat; bara rummet i
+  `sim/net.py` och servern ändrades). I världen med flera kaptener:
+  - **Hemkallad för en sänkt egen båt** (7.0): den som sänkt en annan spelares båt kallas hem som förut och får sedan
+    vänta 30 min i verklig tid innan han går in igen och får en ny båt; andra gången på ett dygn spärras hans
+    spelarnyckel ett dygn. Menyn säger det: «hemkallad till Poljarnyj efter att ha sänkt en egen båt: en ny båt i
+    världen tidigast …» och «spärrad från servern till …: två egna båtar sänkta på ett dygn». Områdets process ser
+    utfallet (`handelser.Watch`, raden `hemkallad` med `skal` `egen_bat`) och säger till lobbyn (ramen `h`); lobbyn för
+    in det i `hemkallade.json` (`server/hemkallade.py`) och spärrar i spärrlistan (`sparr` med `auto` i loggen).
+  - **Takten:** en kapten som inte gett en order på 5 min räknas inte när havets takt bestäms, och ingen ensam håller
+    havet under tid 5 i mer än 10 min när de andra vill högre (han räknas sedan som tid 5, raden `lyft` i journalen).
+    Räknat i rummets verkliga tid (`Room.real_s`, summan av klockans steg), inte i speltid. Förut höll en kapten som
+    bad om tid 1, eller aldrig bad om något, havet i tid 1 för alla.
+  - **Borta i 20 minuter:** en kapten som inte rört något (order, `fel`, eller en tangent eller ett klick: klienten
+    skickar `{"op": "narvaro"}` högst en gång i minuten i världen) lämnar befälet åt starpom genast, som vid en
+    utloggning utan väntan, och klienten säger det och går inte in igen av sig själv. Båten väntar på honom.
+  - **Krisen** som inte tippar på ett skott, och hemkallelsen för den som skjuter skarpt i fred, är en regel för 7.8
+    (planen): världen är i krig från början i dag.
+- **Var:** `sim/net.py` (`Room._captains`, `_judge`, `scale`, `Seat.order_real`, `touch_real`, `touch`, `is_presence`),
+  `server/omrade.py` (`Area._idle`, `touch`, `recall_own`, ramen `h`), `server/handelser.py` (`Watch`),
+  `server/hemkallade.py`, `server/app.py` (`_recalled`, `_presence`, `recalled_text`, `banned_text`),
+  `web/client/src/anslutning.ts` (`narvaro`, de slutgiltiga felen), `main.ts`, `kalibrering/spela_upp.py` (raden
+  `lyft`) och `anslutningsprov.py` (botarna som ser slutet skickar närvaron). Tester: `tests/test_mot_sabotage.py`,
+  `web/client/test/anslutning.test.ts`. `docs/SERVER.md`, Mot sabotage i spelet.
+
 ## 2026-12-21 – A2 rättat: varje `fel` i loggen, starta om går tillbaka, inga filer under en lobby utan socket
 
 Granskningen av A2 hittade tre fel; ett test för vart och ett (`tests/test_admin.py`). Spelet är orört.

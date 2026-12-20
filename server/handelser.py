@@ -9,10 +9,12 @@ och gamla rader försvinner av sig själva (~`MAX_BYTES` · (`KEEP` + 1) per fil
 En rad: `{"tid": "2026-12-20T14:03:05Z", "slag": …, "omrade": …, "hav": <havets tid i s>, …}`, och efter slaget:
 - i området (`Watch`, `Area` i `server/omrade.py`): `in` och `ut` (kaptenen; `ut` med `sparkad` eller `vantan`),
   `skott` (en skarp torped ur en båt, `karnladdning`), `sankt` (ett fartyg sänkt av en båts torped, eller av annat),
-  `bat_sankt` (en båt sänkt, `av` om en annan båts torped gjorde det), `hemkallad`, `kris` (ett steg i krisens
+  `bat_sankt` (en båt sänkt, `av` om en annan båts torped gjorde det), `hemkallad` (av staben, eller `skal`
+  `egen_bat`: skytten som sänkt en annan spelares båt, planens A3), `kris` (ett steg i krisens
   kalender), `fel` (en kaptens markering: numret, aldrig texten) och `epok` (världen började om);
-- i lobbyn (`server/app.py`): `sparr` och `sparr_hav` (spärrlistan, `server/sparrar.py`), `nekad` (en spärrad
-  försökte komma in; högst en rad per timme och spärr), `sparkad` och `starta_om` (`k114-admin`).
+- i lobbyn (`server/app.py`): `sparr` och `sparr_hav` (spärrlistan, `server/sparrar.py`; `auto` när servern själv
+  spärrat, planens A3), `nekad` (en spärrad eller en hemkallad som väntar försökte komma in; högst en rad per timme
+  och spärr), `sparkad` och `starta_om` (`k114-admin`).
 
 Personerna står bara som `spelare` (spelarnyckelns SHA-256, `spelare.owner`, de första `PREFIX` tecknen) och `adress`
 (adressens saltade hash, `granser.Guard.address`, de första `PREFIX` tecknen): aldrig nyckeln, adressen, ett namn eller
@@ -159,6 +161,7 @@ class Watch:
         self._recalled = len(m.get("recalled_boats", ()))
         self._crisis = len(m.get("crisis", ()))
         self._boats_sunk = {b.id for b in world.all_boats if b.sunk}
+        self._own = {b for b, o in world.boat_outcomes.items() if o.get("outcome") == "own_boat_sunk"}
 
     def _seat(self, boat_id: str | None) -> int | None:
         return next((i for i, g in enumerate(self.room.games) if g.boat.id == boat_id), None)
@@ -212,6 +215,12 @@ class Watch:
         for bid in recalled[self._recalled:]:
             log.write("hemkallad", omrade=self.area.key, hav=hav, id=bid, **self._who(self._seat(bid)))
         self._recalled = len(recalled)
+        for bid, o in list(world.boat_outcomes.items()):
+            if o.get("outcome") == "own_boat_sunk" and bid not in self._own:      # skytten kallas hem (7.0, A3)
+                self._own.add(bid)
+                n = self._seat(bid)
+                log.write("hemkallad", omrade=self.area.key, hav=hav, id=bid, skal="egen_bat", **self._who(n))
+                self.area.recall_own(n)
         crisis = m.get("crisis", [])
         for name in crisis[self._crisis:]:
             log.write("kris", omrade=self.area.key, hav=hav, steg=name)

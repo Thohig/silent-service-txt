@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  Anslutning, type Forvaring, iOmradet, type Lyssnare, MAX_ORDER, nySpelarNyckel, type Oppning, sparadPlats, spelarNyckel,
-  TAKT_FOLJD, TAKT_PER_S,
+  Anslutning, type Forvaring, iOmradet, type Lyssnare, MAX_ORDER, NARVARO_S, nySpelarNyckel, type Oppning, sparadPlats,
+  spelarNyckel, TAKT_FOLJD, TAKT_PER_S,
 } from "../src/anslutning";
 import { serverAdress } from "../src/adress";
 
@@ -308,5 +308,43 @@ describe("spelaren i världen (M5.2)", () => {
     sockets[0]!.oppnas();
     sockets[0]!.tar(JSON.stringify({ error: "området stängdes" }));
     expect(logg.at(-1)).toBe("nere området stängdes 1");
+  });
+
+  it("hemkallad efter en sänkt egen båt, eller borta i 20 minuter: försöker inte igen (planens A3)", () => {
+    for (const fel of ["hemkallad till Poljarnyj efter att ha sänkt en egen båt: en ny båt i världen tidigast den 21 december kl. 14.35 (UTC). Två gånger på ett dygn spärrar er från servern ett dygn",
+                       "ingen order och ingen tangent på 20 minuter: starpom har befälet, och båten väntar på er"]) {
+      const { a, sockets, minne, logg } = upp({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+      minne.setItem("k114.spelare", JSON.stringify({ "ws://x/k114": "spelarens-nyckel-123456" }));
+      a.oppna();
+      sockets[0]!.oppnas();
+      sockets[0]!.tar(JSON.stringify({ error: fel }));
+      expect(logg.at(-1)).toBe(`nere ${fel} null`);
+      expect(spelarNyckel(minne, "ws://x/k114")).toBe("spelarens-nyckel-123456");
+    }
+  });
+
+  it("närvaron går bara i världen, högst en gång i minuten och inte strax efter en order (planens A3)", () => {
+    const { a, sockets, tick } = upp({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+    a.oppna();
+    sockets[0]!.oppnas();
+    expect(a.narvaro()).toBe(false);                                         // inte före hälsningen
+    sockets[0]!.tar(halsning("spelarens-nyckel-123456", false));
+    const narvaro = () => sockets[0]!.sent.filter((s) => JSON.parse(s).op === "narvaro").length;
+    expect(a.narvaro()).toBe(true);
+    expect(JSON.parse(sockets[0]!.sent.at(-1)!)).toEqual({ op: "narvaro" });
+    tick(NARVARO_S - 1);
+    expect(a.narvaro()).toBe(false);
+    tick(1);
+    expect(a.order("kurs 090")).toBe(true);
+    tick(NARVARO_S - 1);
+    expect(a.narvaro()).toBe(false);                                         // ordern räknas som närvaro
+    tick(1);
+    expect(a.narvaro()).toBe(true);
+    expect(narvaro()).toBe(2);
+    const rum = upp();                                                       // ett rum: ingen närvaro
+    rum.a.oppna();
+    rum.sockets[0]!.oppnas();
+    rum.sockets[0]!.tar(fixtur.hello);
+    expect(rum.a.narvaro()).toBe(false);
   });
 });

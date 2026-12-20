@@ -42,11 +42,12 @@ from websockets.asyncio.server import ServerConnection, serve as ws_serve
 from websockets.extensions.permessage_deflate import ServerPerMessageDeflateFactory
 from websockets.exceptions import ConnectionClosed
 
-from sim.net import Clock, Seat, mark_text, order_text
+from sim.net import Clock, Seat, is_presence, mark_text, order_text
 
 from . import granser, handelser
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
+from .hemkallade import BAN_REASON, BAN_S, TWICE, Recalls
 from .omrade import MONTHS, AreaFull, AreaProcess, Areas, data_dir, world_areas
 from .sparande import hold_lobby_lock
 from .sparrar import Ban, BanError, Bans, normalize
@@ -65,10 +66,22 @@ KICKED = "servern tog er ur spelet: starpom har befälet"     # `k114-admin spar
 NOTED_EVERY_S = 3600.0         # en rad `nekad` i händelseloggen per spärr och timme
 
 
+def _when(unix: float) -> str:
+    t = time.gmtime(unix)
+    return f"den {t.tm_mday} {MONTHS[t.tm_mon - 1]} kl. {t.tm_hour:02d}.{t.tm_min:02d} (UTC)"
+
+
 def banned_text(ban: Ban) -> str:
-    """Spelarens nej när en spärr gäller (klienten försöker inte igen: `spärrad`)."""
-    t = time.gmtime(ban.till)
-    return f"spärrad från servern till den {t.tm_mday} {MONTHS[t.tm_mon - 1]} kl. {t.tm_hour:02d}.{t.tm_min:02d} (UTC)"
+    """Spelarens nej när en spärr gäller (klienten försöker inte igen: `spärrad`). Skälet bara när servern själv
+    spärrat (planens A3): det administratören skriver är hans."""
+    why = f": {BAN_REASON}" if ban.skal == BAN_REASON else ""
+    return f"spärrad från servern till {_when(ban.till)}{why}"
+
+
+def recalled_text(until: float) -> str:
+    """Nejet åt en spelare som kallats hem för att ha sänkt en egen båt (planens A3; klienten försöker inte igen)."""
+    return (f"hemkallad till Poljarnyj efter att ha sänkt en egen båt: en ny båt i världen tidigast {_when(until)}. "
+            "Två gånger på ett dygn spärrar er från servern ett dygn")
 
 
 def client_ip(ws: ServerConnection) -> str:
@@ -96,7 +109,7 @@ class Server:
         self.origins = origins
         self.conns: dict[Seat, ServerConnection] = {}
         root = data if data is not None else data_dir()
-        self.areas = Areas(root, self._deliver)
+        self.areas = Areas(root, self._deliver, recalled=self._recalled)
         self.area_conns: dict[int, ServerConnection] = {}
         self._ids = itertools.count(1)
         if salt is None:
@@ -109,6 +122,8 @@ class Server:
         self.admin_socket = (Path(admin_socket) if admin_socket is not None
                              else self.root / ADMIN_SOCKET if persisted else None)
         self.bans = Bans(self.root)                 # spärrlistan (planens A2): överlever en omstart
+        self.recalls = Recalls(self.root)           # hemkallade för en sänkt egen båt (planens A3): också
+        self._area_closed: set[int] = set()         # anslutningarna i områdena som området självt stängt (A3)
         self.events = EventLog(self.root, handelser.LOBBY)
         self.who: dict[ServerConnection, dict] = {}  # anslutningarna: adressens hash, och i världen ägaren och området
         self._kicked: set[int] = set()              # anslutningarna i områdena som `k114-admin sparka` tog ut
@@ -176,7 +191,7 @@ class Server:
             await ws.close(1008, str(e)[:120])
             return
         if (ban := self.bans.match("adress", ip)) is not None:
-            self._refused(ban, ip)
+            self._refused(ban.slag, ban.hash, ip)
             await self._error(ws, banned_text(ban))
             return
         try:
@@ -219,6 +234,9 @@ class Server:
                 await self._send(ws, out)
             bucket = self.guard.orders()
             async for msg in ws:
+                if self._presence(bucket, msg):
+                    seat.touch()
+                    continue
                 self._limit(bucket, msg)
                 seat.handle(msg)
                 if out := seat.push():              # "Jest …" direkt
@@ -237,6 +255,14 @@ class Server:
             await self._error(ws, "felaktigt meddelande")
         finally:
             release()
+
+    def _presence(self, bucket: granser.Bucket, msg) -> bool:
+        """Klientens närvaro (`sim.net.is_presence`, planens A3): ur samma hink som orderna."""
+        if not is_presence(msg):
+            return False
+        if not bucket.take(time.monotonic()):
+            raise LobbyError(TOO_FAST)
+        return True
 
     def _limit(self, bucket: granser.Bucket, msg) -> str:
         """Ordern i meddelandet (`sim.net.order_text`), eller LobbyError/ValueError: anslutningen stängs. Hinken först,
@@ -259,8 +285,11 @@ class Server:
         if player is None:
             raise LobbyError(NO_KEY)
         if (ban := self.bans.match("spelare", owner(player))) is not None:
-            self._refused(ban, addr, owner(player), key)
+            self._refused(ban.slag, ban.hash, addr, owner(player), key)
             raise LobbyError(banned_text(ban))
+        if (until := self.recalls.wait_until(owner(player))) is not None:
+            self._refused("hemkallad", short(owner(player)) or "", addr, owner(player), key)
+            raise LobbyError(recalled_text(until))
         self.guard.player(addr, owner(player), net)
         self.guard.boat_in(addr)
         c = next(self._ids)
@@ -276,6 +305,9 @@ class Server:
                 raise LobbyError(str(e)) from None
             bucket = self.guard.orders()
             async for msg in ws:
+                if self._presence(bucket, msg):
+                    area.touch(c)
+                    continue
                 text = self._limit(bucket, msg)
                 if mark_text(text) is not None and not self.guard.mark(addr):
                     continue                            # för många `fel` från adressen: går inte till området
@@ -287,6 +319,9 @@ class Server:
                 if c in self._kicked:                   # `k114-admin sparka`: starpom tar befälet genast
                     self._kicked.discard(c)
                     await self.areas.leave(area, c, False, "sparkad")
+                elif c in self._area_closed:            # området stängde den (A3: ingen tangent på 20 min): ingen väntan
+                    self._area_closed.discard(c)
+                    await self.areas.leave(area, c, False)
                 else:
                     await self.areas.leave(area, c, self._grace(area, c, player, time.monotonic() - since))
 
@@ -301,6 +336,7 @@ class Server:
         if ws is None:
             return
         if kind == "e":
+            self._area_closed.add(c)
             await self._error(ws, text)
             return
         try:
@@ -316,17 +352,26 @@ class Server:
             pass
 
     # ------------------------------------------------------------------ spärrarna och k114-admin (planens A2)
-    def _refused(self, ban: Ban, addr: str, player: str | None = None, area: str | None = None) -> None:
-        """En rad `nekad` i händelseloggen: högst en per spärr och `NOTED_EVERY_S`."""
+    def _recalled(self, h: str) -> None:
+        """Områdets process: ägaren `h` (SHA-256) har kallats hem för att ha sänkt en egen båt (planens A3). Han väntar
+        på en ny båt (`Recalls.wait_until`); andra gången på ett dygn spärras nyckeln ett dygn. Är han kvar i området
+        ser han slutet: spärren gäller nästa gång han går in."""
+        n = self.recalls.add(h)
+        if n >= TWICE:
+            ban = self.bans.add("spelare", short(h) or h, BAN_S, BAN_REASON)     # som i loggen: hashens början
+            self.events.write("sparr", sparr=ban.slag, vem=ban.hash, till=handelser.stamp(ban.till), skal=ban.skal,
+                              auto=True)
+
+    def _refused(self, slag: str, h: str, addr: str, player: str | None = None, area: str | None = None) -> None:
+        """En rad `nekad` i händelseloggen: högst en per spärr (eller hemkallelse) och `NOTED_EVERY_S`."""
         now = time.monotonic()
-        k = (ban.slag, ban.hash)
+        k = (slag, h)
         if now - self._noted.get(k, -NOTED_EVERY_S) < NOTED_EVERY_S:
             return
         self._noted[k] = now
         for old in [o for o, t in self._noted.items() if now - t >= NOTED_EVERY_S]:
             del self._noted[old]
-        self.events.write("nekad", omrade=area, sparr=ban.slag, vem=ban.hash, adress=short(addr),
-                          spelare=short(player))
+        self.events.write("nekad", omrade=area, sparr=slag, vem=h, adress=short(addr), spelare=short(player))
 
     def _matching(self, prefix: str, slag: str | None = None) -> list[ServerConnection]:
         """Anslutningarna vars spelare (nyckelns SHA-256) eller adress (hashen) börjar som `prefix`."""

@@ -50,6 +50,12 @@ MARK_WORD = "fel"
 MARK_REPLY = "Antecknat."
 MARKS_KEPT = 100               # markeringarna i ett område (de äldsta går först)
 JOURNAL_KEPT = 50_000          # rummets journal (`Room.journal`): det som ändrar havet utanför spelets egna steg
+# Mot den som håller havet för de andra (planens A3, kaptenens beslut 2026-12-20), i verklig tid (`Room.real_s`):
+IDLE_SCALE_S = 300.0           # en kapten utan order så länge räknas inte när takten bestäms (`Room.scale`)
+HOLD_FLOOR = 5                 # ingen enskild håller havet under tid 5 …
+HOLD_MAX_S = 600.0             # … i mer än 10 min när de andra kaptenerna vill högre (`Seat.lifted`)
+IDLE_LEAVE_S = 1200.0          # en kapten som inte rört något så länge lämnar befälet åt starpom (`server/omrade.py`)
+PRESENCE_OP = "narvaro"        # klientens tecken på att kaptenen är vid skärmen (en tangent, ett klick): ingen order
 
 
 def order_text(line: str | bytes) -> str:
@@ -75,6 +81,23 @@ def order_text(line: str | bytes) -> str:
     return a[0]
 
 
+def is_presence(line: str | bytes) -> bool:
+    """Meddelandet är klientens närvaro (`{"op": "narvaro"}`, högst en i minuten): kaptenen har rört något utan att ge
+    en order (planens A3). Inget annat i meddelandet läses."""
+    if isinstance(line, (bytes, bytearray)):
+        try:
+            line = bytes(line).decode()
+        except UnicodeDecodeError:
+            return False
+    if len(line) > 64:
+        return False
+    try:
+        msg = json.loads(line)
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(msg, dict) and msg.get("op") == PRESENCE_OP
+
+
 def mark_text(order: str) -> str | None:
     """Texten i `fel <text>` (tom med bara `fel`), eller None: ingen markering."""
     t = order.strip()
@@ -89,7 +112,12 @@ class Seat:
     (ingen annan). `claimed`: någon har haft platsen. `left_t`: när kaptenen försvann; efter `GRACE_S` tar
     starpom befälet (spelets egen överlämning, `stations/starpom.py`) och havet går vidare. Har starpom haft befälet
     `REST_AFTER_S` spelsekunder (`starpom_t`) medan andra spelar går båten till vila (`Sea.rest`, `docs/VARLDEN.md`
-    § 7): den tas ur havet tills kaptenen kommer tillbaka, och han får då lägesrapporten av starpom."""
+    § 7): den tas ur havet tills kaptenen kommer tillbaka, och han får då lägesrapporten av starpom.
+
+    Planens A3, i rummets verkliga tid (`Room.real_s`): `order_real` är när kaptenen senast gav en order (eller kom in),
+    `touch_real` när han senast rörde något (en order, `fel` eller klientens närvaro, `touch`). `hold_since` och
+    `lifted`: kaptenen håller ensam havet under `HOLD_FLOOR` medan de andra vill högre, och har gjort det i
+    `HOLD_MAX_S` (`Room._judge`)."""
 
     def __init__(self, room: Room, n: int) -> None:
         self.room, self.n = room, n
@@ -107,6 +135,9 @@ class Seat:
         self._sonar = SonarItems()
         self._profile = ProfileItems()
         self.noted = 0                      # markeringar sedan förra sändningen (`MARK_REPLY` i nästa)
+        self.order_real = self.touch_real = room.real_s
+        self.hold_since: float | None = None
+        self.lifted = False
 
     def hello(self) -> str:
         g = self.room.games[self.n]
@@ -152,6 +183,8 @@ class Seat:
         fresh = not self.claimed
         self.claimed = self.connected = True
         self.left_t = None
+        self.order_real = self.touch_real = self.room.real_s
+        self.hold_since, self.lifted = None, False
         game = self.room.games[self.n]
         if self.resting and not game.over:
             game.sea.wake(self.n, fresh=fresh)      # en ledig båt i ett område går in nu (M5.4)
@@ -171,12 +204,24 @@ class Seat:
         """Ett meddelande från klienten. Bara order: klockan och vyerna är rummets."""
         text = order_text(line)
         note = mark_text(text)
+        self.touch_real = self.room.real_s
+        if note is None or self.room.marks is None:     # en order till båten (inte en markering)
+            self.order_real = self.room.real_s
         if note is not None and self.room.marks is not None:
             self.room.note(self.n, note)
             self.noted += 1
             return
         self.room.record(self.n, "order", text)
         self.host.game.command(text)
+
+    def touch(self) -> None:
+        """Klientens närvaro (`PRESENCE_OP`): kaptenen är vid skärmen, men har inte gett någon order."""
+        self.touch_real = self.room.real_s
+
+    @property
+    def untouched_s(self) -> float:
+        """Verkliga sekunder sedan kaptenen senast rörde något."""
+        return self.room.real_s - self.touch_real
 
     def push(self, min_gap: float = 0.0) -> str | None:
         """Det som hänt sedan förra sändningen, eller None om inget hänt. Vyerna följer med när versionen
@@ -213,6 +258,9 @@ class Room:
         self.key, self.seed, self.code = key, seed, code
         self.shared_cap = shared_cap
         self.games = games if games is not None else open_room(key, seed)
+        # verkliga sekunder som rummets klocka gått (summan av `advance`:s dt): kaptenernas order och närvaro räknas
+        # i den (planens A3), inte i speltid, som går tio gånger fortare för den ene än för den andre
+        self.real_s = 0.0
         self.seats = [Seat(self, n) for n in range(len(self.games))]
         self._acc = 0.0
         # Världens områden (`server/omrade.py`) slår på dem; andra rum sparas inte och har dem inte (None).
@@ -336,11 +384,41 @@ class Room:
         """Båtarna i havet: inte slut och inte i vila (de som kostar att stega)."""
         return sum(1 for s, g in zip(self.seats, self.games) if not g.over and not s.resting)
 
+    def _captains(self) -> list[tuple[Seat, Any]]:
+        """Kaptenerna som räknas när takten bestäms: de anslutna med en båt i havet, och av dem bara de som gett en
+        order de senaste `IDLE_SCALE_S` (planens A3); har ingen det, alla."""
+        live = [(s, g) for s, g in zip(self.seats, self.games) if s.connected and not g.over and not s.resting]
+        fresh = [(s, g) for s, g in live if self.real_s - s.order_real < IDLE_SCALE_S]
+        return fresh or live
+
+    def _judge(self) -> None:
+        """Vem håller ensam havet under `HOLD_FLOOR` medan de andra vill högre? Efter `HOLD_MAX_S` räknas han som
+        `HOLD_FLOOR` (`Seat.lifted`) tills han själv vill högre eller ingen annan gör det (planens A3). Ett larm i hans
+        båt (takten 1) räknas som hans önskan: en jagad kapten håller havet i tid 1 högst 10 min för de andra."""
+        counted = self._captains()
+        ids = {id(s) for s, _ in counted}
+        for s in self.seats:
+            if id(s) not in ids:
+                s.hold_since, s.lifted = None, False
+        for s, g in counted:
+            others = [o.time_scale for t, o in counted if t is not s]
+            if g.time_scale < HOLD_FLOOR and others and min(others) > g.time_scale:
+                if s.hold_since is None:
+                    s.hold_since = self.real_s
+                lifted = self.real_s - s.hold_since >= HOLD_MAX_S
+                if lifted and not s.lifted:
+                    self.record(s.n, "lyft", HOLD_FLOOR)
+                s.lifted = lifted
+            else:
+                s.hold_since, s.lifted = None, False
+
     def scale(self) -> int:
         """Takten: den lägsta någon ansluten kapten valt (larm sänker den egna båtens till 1). Starpoms båtar
         räknas inte: den som spelar ensam ska kunna komprimera tiden. Med `shared_cap` och mer än en båt i havet
-        (också starpoms) högst så mycket: sömnen och mässen i 60× bara för den som är ensam i havet."""
-        live = [g.time_scale for s, g in zip(self.seats, self.games) if s.connected and not g.over and not s.resting]
+        (också starpoms) högst så mycket: sömnen och mässen i 60× bara för den som är ensam i havet.
+        Planens A3: en kapten utan order på `IDLE_SCALE_S` räknas inte (`_captains`), och den som ensam hållit havet
+        under `HOLD_FLOOR` i `HOLD_MAX_S` räknas som `HOLD_FLOOR` (`_judge`)."""
+        live = [max(g.time_scale, HOLD_FLOOR) if s.lifted else g.time_scale for s, g in self._captains()]
         scale = min(live) if live else 1
         if self.shared_cap is not None and self.in_sea > 1:
             scale = min(scale, self.shared_cap)
@@ -348,6 +426,8 @@ class Room:
 
     def advance(self, dt: float) -> int:
         """Så här många verkliga sekunder har gått: stega havet; antalet spelsekunder."""
+        self.real_s += max(0.0, dt)
+        self._judge()
         if not self.manned or self.over:
             self._acc = 0.0
             return 0

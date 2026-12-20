@@ -33,6 +33,8 @@ def _run(area, game_s, start=0.0):
     end, now = g.now + game_s, start
     while g.now < end:
         now += 2.0
+        for c in list(area.conns):
+            area.touch(c)                        # kaptenerna är vid skärmen (planens A3: annars starpom efter 20 min)
         area.frame(now)
     return now
 

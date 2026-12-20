@@ -246,6 +246,10 @@ export class Klient {
         const lamna = () => { a.lamna(); this.m.tal.tyst(); this.start(); };
         this.skarm = this.visaSkarm(a, v.oppning.op === "enter" ? "Till menyn" : "Lämna rummet", lamna);
         this.skarm.efterSlut = lamna;
+        // planens A3: en tangent eller ett klick är närvaro i världen (servern lämnar befälet åt starpom efter 20 min utan)
+        const narvaro = () => { if (this.anslutning === a) a.narvaro(); };
+        this.skarm.el.addEventListener("keydown", narvaro);
+        this.skarm.el.addEventListener("pointerdown", narvaro);
       }
       // ordern på fjärrskrivaren i ett nytt rum och för en ny båt i världen, inte när en sparad båt tas tillbaka
       const ny = v.oppning.op === "enter" ? spel.hello?.new_boat === true : !(v.oppning.op === "join" && v.oppning.token);

@@ -180,6 +180,10 @@ class Replay:
         if kind == "takt":
             self.scale = int(value)
             return
+        if kind == "lyft":                  # planens A3: kaptenen höll havet för länge (takten står i nästa `takt`)
+            if not self.quiet and (self.only is None or n in self.only):
+                self.out(f"{self.prefix(n)} RUM lyft till tid {value}")
+            return
         seat: Seat = room.seats[n]
         game = room.games[n]
         if kind == "order":

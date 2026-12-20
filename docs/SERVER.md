@@ -194,9 +194,9 @@ Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-1
   märker något, en gräns saknas, områdets process byts, en adress står i klartext eller ett sant id (`OWN2`, `PD1`,
   `SSN-1` …) går till en klient. Mätverktygen som kör många botar från 127.0.0.1 lyfter gränserna i sin egen server
   (`granser.lift()`); `server_matning.py --mot` mot den riktiga servern har dem kvar (10 anslutningar i minuten).
-- **Det gränserna inte stoppar:** många adresser (ett botnät, eller flera nät) kan ta områdets 8 båtar, och en kapten som ber om tid 1
-  håller havet i tid 1 för alla (takten är den lägsta önskan). Båda är beslut som väntar (`docs/TODO.md`); den som
-  sköter servern kan se det i händelseloggen och spärra (A2, nedan).
+- **Det gränserna inte stoppar:** många adresser (ett botnät, eller flera nät) kan ta områdets 8 båtar; det är ett beslut
+  som väntar (`docs/TODO.md`), och den som sköter servern kan se det i händelseloggen och spärra (A2, nedan). Att en
+  kapten som ber om tid 1 håller havet för alla tar A3 hand om (nedan).
 
 ### Händelseloggen, spärrlistan och `k114-admin` (A2, 2026-12-20)
 
@@ -253,6 +253,41 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
 - **Proven:** `tests/test_admin.py` (loggen och rotationen, vad den skriver och aldrig skriver, sanningens händelser,
   spärrarna efter en omstart, verktyget utan server, och mot en lokalt startad server: sparka, spärra, nekad, häv och
   starta om från en kopia).
+
+### Mot sabotage i spelet (A3, 2026-12-21)
+
+Kaptenens beslut 2026-12-20: det spelet självt gör mot en spelare som medvetet saboterar för andra, utan att någon
+behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, adressen bara som saltad hash.
+
+- **Hemkallad för en sänkt egen båt** (7.0, `goals.OwnBoatSunk`): områdets process ser utfallet `own_boat_sunk` efter
+  steget (`handelser.Watch`, raden `hemkallad` med `skal` `egen_bat`) och säger till lobbyn med en ram (`-1 h
+  {"spelare": <ägarens SHA-256>}`, `Area.recall_own`). Lobbyn för in det i `$STATE_DIRECTORY/hemkallade.json` (0600,
+  `server/hemkallade.py`, överlever en omstart, hemkallelser äldre än ett dygn faller bort) och låter spelaren vänta
+  30 min i verklig tid (`WAIT_S`) innan han går in i ett område igen, alltså innan en ny båt: «hemkallad till Poljarnyj
+  efter att ha sänkt en egen båt: en ny båt i världen tidigast den 21 december kl. 14.35 (UTC). Två gånger på ett dygn
+  spärrar er från servern ett dygn» (raden `nekad` med `sparr` `hemkallad` i loggen). Andra gången på ett dygn spärras
+  nyckeln ett dygn i spärrlistan (A2; `sparr` med `auto` i loggen), och den spärrade ser skälet: «spärrad från servern
+  till … (UTC): två egna båtar sänkta på ett dygn» (skälet bara när servern själv spärrat). Klienten visar beskedet i
+  menyn och försöker inte igen. Den som är kvar i området när han kallas hem ser slutet som förut.
+- **Takten** (`sim/net.py`, `Room.scale`, i rummets verkliga tid `Room.real_s`): en kapten som inte gett någon order på
+  5 min (`IDLE_SCALE_S`; `fel` och närvaron räknas inte) räknas inte när havets takt bestäms; har ingen gett en order
+  räknas alla, som förut. Och ingen enskild håller havet under tid 5 (`HOLD_FLOOR`) i mer än 10 min (`HOLD_MAX_S`) när
+  de andra kaptenerna vill högre: sedan räknas han som tid 5 (`Seat.lifted`, raden `lyft` i rummets journal) tills han
+  själv vill 5 eller mer eller ingen annan vill högre. Hans båt går då i havets takt; ett larm i hans båt sänker den
+  inte längre under 5. Två kaptener tillsammans kan hålla havet, och den som är ensam i havet styr takten som förut.
+- **Borta i 20 minuter** (`server/omrade.py`, `Area._idle`, `IDLE_LEAVE_S`): en kapten som inte rört något på 20 min i
+  verklig tid (ingen order, inget `fel` och ingen närvaro: klienten skickar `{"op": "narvaro"}` när kaptenen rör en
+  tangent eller musen, högst en gång i minuten och bara i världen; lobbyn tar den ur samma hink som orderna och
+  skickar den till området som `touch`) lämnar befälet åt starpom genast, samma väg som en utloggning utan väntan
+  (`Area.leave`, raden `ut` med `skal` `overksam`), och anslutningen stängs: «ingen order och ingen tangent på 20
+  minuter: starpom har befälet, och båten väntar på er». Platsen blir ledig, båten är kvar hans, och han får den
+  tillbaka när han går in igen.
+- **Krisen tippar inte på ett enda skott** (epoken, 7.8, inte byggd): regeln står i planen vid 7.8. I dag är världen i
+  krig från början (`scenario/varld.py`, `AT_WAR`), så det finns inget fredsskott att kalla hem för.
+- **Proven:** `tests/test_mot_sabotage.py` (takten utan order, lyftet efter 10 min, journalen, ensam som förut, närvaron
+  som inget annat än närvaro; borta i 20 min till starpom och samma båt tillbaka; hemkallelsen från området till lobbyn
+  en gång, väntan och spärren andra gången, beskedet, klientens slutgiltiga fel; över nätet mot en lokalt startad
+  server: närvaron stänger inget och den hemkallade får beskedet), och klientens `test/anslutning.test.ts`.
 
 ## 4. Webben *(byggt som klienten, M1 och M8; Pyodide-transporten byggdes aldrig)*
 
