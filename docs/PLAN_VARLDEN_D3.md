@@ -407,7 +407,8 @@ kärnladdningen som slut och en ny epok vid driftsättning.
 
 Scenarierna blir stabens uppdrag i den levande världen, var och en i sitt område (Karibien: Kvadrat 7, Guantánamo,
 konvojen, Jagade; Clyde: inspelningen; Barents: packisen; Norska havet: Duellen, Svansen). Världen läggs aldrig undan
-och inget område spärras. Scenarierna i webbläsaren står kvar som i dag, utan server (övning och kalibrering).
+och inget område spärras. Scenarierna parkeras (kaptenen 2026-12-20): de tas bort ur startmenyn i 7.6, som bara visar världen,
+men står kvar i koden för kalibreringen, fingeravtrycket, testerna, terminalens verkstad och adressen `?scenario=…`.
 
 - **Upplägget i världen:** scenariots styrkor (konvoj, jagare, Polarisbåten, is, jaktubåten) läggs ut runt båten med
   scenariernas byggare, i världens tid och väder; resten av världen går vidare. Ett uppdrag som kräver natt ges när
