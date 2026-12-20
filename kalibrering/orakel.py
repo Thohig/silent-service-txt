@@ -77,6 +77,14 @@ class Orakel:
                 return v
         return None
 
+    def _grounded(self) -> bool:
+        """Båten har gått på grund (med en båt: världens `grounded_t`; `varldsorakel.py` frågar båten själv)."""
+        return "grounded_t" in self.g.world.mission
+
+    def _mine(self, v) -> bool:
+        """Det sänkta fartyget räknas för den här båten (med en båt: alla)."""
+        return True
+
     # --- rapporterna ---------------------------------------------------------------
     def _on(self, e) -> None:
         r, g = e.report, self.g
@@ -122,7 +130,7 @@ class Orakel:
         v = self._truth(designation)
         if tr is None or tr.solution is None or v is None:
             return
-        sol, o = tr.solution, g.world.own.state
+        sol, o = tr.solution, g.boat.state
         r = distance(o.x, o.y, v.state.x, v.state.y)
         rel = abs(sol.range_nm - r) / max(r, 0.05)
         crs = abs(angle_diff(sol.course, v.state.course)) if v.state.speed > 3 else 0.0
@@ -134,8 +142,8 @@ class Orakel:
     # --- varje tick ----------------------------------------------------------------
     def tick(self) -> None:
         g = self.g
-        w, o = g.world, g.world.own.state
-        if not self.grounded and "grounded_t" in w.mission:
+        w, o = g.world, g.boat.state
+        if not self.grounded and self._grounded():
             self.grounded = True
             if g.now - self.last_nav_warn > WARN_S:
                 self.flag("grund_utan_varning", f"på grund i {o.speed:.1f} kn på {o.depth:.0f} m, "
@@ -148,7 +156,8 @@ class Orakel:
                     not g.knowledge.hunted(g.now):
                 self.flag("skjutläge_för_djupt", f"i skjutläget på {o.ordered_depth:.0f} m beordrat djup")
         for v in w.contacts:
-            if v.sunk and v.side == "neutral" and getattr(v, "is_ship", False) and v.id not in self.sunk_seen:
+            if v.sunk and v.side == "neutral" and getattr(v, "is_ship", False) and v.id not in self.sunk_seen \
+                    and self._mine(v):
                 self.sunk_seen.add(v.id)
                 if g.now - self.neutral_warn_t > NEUTRAL_WARN_S:
                     self.flag("neutral_utan_varning", f"neutralt {v.kind} sänkt utan varning")
@@ -157,7 +166,7 @@ class Orakel:
         from sim.stations.navigation import NavigationStation
         nav = g.station(NavigationStation)
         busy = g.knowledge.hunted(g.now) or nav.steer is not None or nav.vak is not None or \
-            g.world.own.sys.propulsion == "electric" or o.depth < 1
+            g.boat.sys.propulsion == "electric" or o.depth < 1
         if 0 < o.ordered_speed <= SLOW_KN and not busy and \
                 (self.slow_since is not None or g.now - self.slow_suggested_t <= 180):
             # bara en låg fart som besättningen föreslog (i Kuba går vi 3 kn från start)

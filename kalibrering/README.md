@@ -22,6 +22,37 @@ PYTHONHASHSEED=0 uv run python kalibrering/skytt.py lyssna alla 0-7 180
 uv run python kalibrering/sok.py lyssna --larm
 ```
 
+**Världsoraklet (2026-12-20).** Skytten och oraklet spelar en båt; världen med flera båtar (`karibien`, `Sea`, ett
+`Game` per båt) har sitt eget orakel, `varldsorakel.py`. Det kör 2–8 båtar genom rummet (`sim/net.py`, `Room`) som
+servern gör: en bot per båt (`bot=blandat` ger båtarna passiv, ja, verktyg, undvik och skjut i tur och ordning), och
+med `vila=1` loggar kaptenerna ut och in efter en plan ur fröet (ute 20 min–3 h, inne 1–4 h, alltid minst en kvar):
+starpom tar befälet efter `GRACE_S`, båten vilar efter `REST_AFTER_S` och vaknar när kaptenen kommer tillbaka. En båt
+som slutat ersätts efter 20 min (`renewed_boat`, `Sea.renew`, `Room.renew`, som `server/omrade.py`). Efter varje
+sekund prövas reglerna (larmets typ i parentes): 1 en sänkt båt utan utfall eller vars spel går (`sänkt_utan_utfall`,
+och omvänt `utfall_utan_slut`); 2 rapporter från en båt som är slut eller sänkt (`rapport_efter_slut`); 3 en vilande
+båt som rör sig, hörs (ljud eller utsändning), pejlas av en annan båts sonar, skadas, är torpedens mål, eller står
+både i vilan och havet (`vilande_*`); 4 en båt i havet utan kapten och starpom, vars tid gått ut utan att den slutat,
+eller som slutat men ligger kvar i havet (`utan_befäl`, `tid_ute`, `slutad_i_havet`); 5 havets tid ute utan att
+världen slutat (`havet_slut`); 6 sanningens id i en rapports text eller data, och en sonar som hör sin egen båt
+(`sanningsid`, `hör_sig_själv`); 7 `orakel.py` per båt (grundstötningen är båtens egen, `hull_stop`, och bara det
+neutrala fartyg båtens egen torped sänkt räknas). Loggarna har samma form som skyttens, med `båt` på varje rad och
+rummets händelser som `RUM`: `sok.py varld-blandat --larm`. `tests/test_varldsorakel.py` visar att regel 1 fångar det
+kända felet (en egen torped sänker en annan båt med `_sink` utan utfall, köat som 7.0).
+
+```bash
+PYTHONHASHSEED=0 uv run python kalibrering/varldsorakel.py båtar=4 timmar=12 frön=1-4 bot=blandat
+uv run python kalibrering/sok.py varld-blandat --larm
+```
+
+Första körningen (2026-12-20, 4 båtar, 12 h, frön 1–4, `blandat` 23 min och `skjut` 20 min med 4 processer var):
+kaptenerna gick ut 9–11 gånger per frö, båtarna vilade och vaknade 7–9 gånger, 1–3 båtar per frö förlorades (`lost`)
+och ersattes, en gick hem (`patrol_done`). Regel 1–6 larmade inte (ingen båt sänkte en annan: skjut-boten fick ingen
+säker lösning på 12 h och sköt aldrig; det kända felet visas av testet). Ur `orakel.py`: `tjatar` 32 + 18 (mest sonars
+`djup 120/160/200` mot sjunkbomberna och radions `sänd kort rapport` fyra gånger på 12–20 min), `låg_fart_kvar` 3
+(fart 4 kvar i 84–138 min, frö 2 och 4), `säker_men_fel` 1 (frö 3, OWN3 17:08: jagaren S-17 säker på 9,4 nm kurs
+137, sant 6,4 nm kurs 231). Ett larm `vilande_hörs` var falskt (reparationsslaget sekunden båten förlorades och togs ur
+havet) och är borta: ljud räknas från vilans första sekund.
+
 **Mätningen i GitHub Actions (2026-12-18).** Världspatrullens mätning (`varld.py`, båda lägena) kan köras med ett
 frö per jobb i stället för lokalt (riktmärket med två botar och 16 frön: 15 min i stället för 30 på Macen; det längsta fröet avgör):
 
@@ -64,6 +95,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `skillnad.py` | ett scenario, ett frö, `--mot COMMIT`, `--bot`, `--minuter`, `--sammanhang` | samma frö med arbetskopian och en äldre commit (utpackad i `logs/skillnad/`); första rapport som skiljer, med sammanhang från båda. `spela.py` spelar och skriver flödet som JSON |
 | `skytt.py` | läge (`ja`, `skjut`, `lyssna`), scenarier eller `alla`, frön, minuter | ja-boten, skyttebot (eld/salva på säkra lösningar, går förbi frågorna) och lyssnande skyttebot (avstår vid långt skott, tar anfallet, skjuter på god i skjutläget); oraklet (`orakel.py`) larmar för grund utan varning, skjutläge för djupt, tjat, låg fart kvar, säker men fel, neutral utan varning, textfel, undantag; flödet som JSON till `logs/skytt/<läge>/` |
 | `sok.py` | läge, `--typ`, `--text`, `--roll`, `--scenario`, `--antal`, `--visa`, `--larm` | söker i skytt-loggarna |
+| `varldsorakel.py` | karibien med flera båtar genom rummet (`sim/net.py`): `båtar=4 timmar=12 frön=1-4 bot=ja vila=1` | en bot per båt (passiv, ja, verktyg, undvik ur `varld.py`, skjut som skyttens, eller blandat), kaptener som går och kommer (starpom, vila, väckning) och båtar som slutar och ersätts; larm per regel (sänkt utan utfall, rapport efter slutet, vilande som hörs/rör sig/pejlas, båt utan befäl, tid ute, havet slut, sanningens id, `orakel.py` per båt); loggarna till `logs/skytt/varld-<bot>/` (`sok.py varld-ja --larm`) |
 | `talniva.py` | kommaseparerade, frön, `--typer` | ja-boten med ett `SoundBoard` per talnivå: tecken och repliker per timme som läses upp, larm och förslag för sig; `--typer` listar det som läses mest på nivån viktigt (finjustera `ROUTINE_TYPES` i `ui/audio.py`) |
 | `fingeravtryck.py` | alla | ja-boten, hash av rapporter, läge och vyer: samma frö ⇒ samma spel (omstruktureringar) |
 | `ja_bot.py` | alla (kommaseparerade) | ja-boten, parallellt |
