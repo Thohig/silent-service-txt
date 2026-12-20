@@ -139,3 +139,37 @@ def test_the_cabin_in_a_scenario_sleeps_in_60x_until_the_phone_rings():
         now += 1.0
         outs += e.frame(now)
     assert e.game.status().command == "captain" and e.game.status().captain_at == "central"
+
+
+def _scenario_keys() -> list[str]:
+    from sim.scenario import SCENARIOS
+    return list(SCENARIOS)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("key", _scenario_keys())
+def test_the_cabin_in_every_scenario_ends_in_a_call_a_handback_or_sleep(key):
+    """Granskningen av M6.7–6.8: hytten i varje uppdrag i workern (frö 3). Sömnen i 60× slutar i ett av tre
+    lägen: telefonen ringer, starpom lämnar tillbaka befälet (fara: kaptenen i centralen), eller
+    sömnen står kvar i 60× (lampan får lysa). Aldrig 1× i hytten utan att telefonen ringer (konvoj-kort och
+    konvoj-mot gick ned till 1× när starpom själv verkställde vakthavandes larmförslag)."""
+    e = Ensam(key, 3)
+    e.befal()
+    now = e.clock.last
+    _command(e, "starpom har befälet")
+    _command(e, "sov")
+    assert e.game.time_scale == 60, key
+    real = 0.0
+    while e.game.time_scale == 60 and real < 120 and not e.over:
+        now += FRAME_S
+        real += FRAME_S
+        e.frame(now)
+    for _ in range(3):                            # telefonen ringer i nästa steg
+        now += 1.0
+        e.frame(now)
+    st = e.game.status()
+    ring = st.command == "starpom" and st.captain_at == "cabin" and st.phone == "ring"
+    handback = st.command == "captain" and st.captain_at == "central"
+    asleep = st.command == "starpom" and st.captain_at == "cabin" and e.game.time_scale == 60
+    assert ring or handback or asleep or e.over, (key, st.command, st.captain_at, st.phone, e.game.time_scale)
+    assert not (st.captain_at == "cabin" and e.game.time_scale == 1 and st.phone != "ring"), key

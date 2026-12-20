@@ -614,3 +614,28 @@ def test_orders_before_the_handover_are_not_phone_orders():
     g.say(Role.SONAR, "order.declined", {"order": "djup 150", "made_t": g.now}, kind="suggest")
     _run(g, 12)
     assert g.world.own.state.ordered_depth == 150
+
+
+def test_an_alarm_suggestion_starpom_carries_out_keeps_the_sleep_and_lights_the_lamp():
+    """Granskningen av M6.7–6.8: vakthavandes larmförslag (radarn mycket stark, djup 60) som starpom själv
+    verkställer sänkte tiden till 1× genom Game, utan samtal eller lampa: kaptenen sov kvar i 1× utan att veta
+    varför. Nu står sömnens takt kvar och lampan säger att något hänt; beslutet står i lägesrapporten."""
+    g, reports = _game()
+    g.command("starpom har befälet")
+    _run(g, 60)                                   # jagarens första ping: telefonen
+    g.command("svara")
+    g.command("sov")
+    _run(g, 5)
+    scale = g.time_scale
+    assert scale > 1
+    g.say(Role.OFFICER, "off.suggest.down", {"reason": "Radarn är mycket stark.", "why": "esm", "depth": 60,
+                                              "order": "djup 60", "made_t": g.now}, kind="suggest", alarm=True)
+    _run(g, 12)
+    assert any(r.type == "xo.accept" for r in reports)
+    assert g.world.own.state.ordered_depth == 60
+    st = g.status()
+    assert g.time_scale == scale and st.sleeping and st.phone == "lamp", (g.time_scale, st.phone)
+    g.command("ring centralen")
+    _run(g, 8)
+    rep = [r for r in reports if r.type == "xo.report"][-1]
+    assert "djup 60" in rep.text and "Radarn är mycket stark" in rep.text

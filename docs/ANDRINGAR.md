@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M6.7–6.8 rättat efter granskningen
+
+- **Kaptenen sov kvar i 1× utan att veta varför** (`sim/stations/starpom.py` `keeps_time_scale`, `on_suggestion`): ett
+  larmförslag som starpom själv verkställde inom mandatet (konvoj-kort frö 3: vakthavandes "Radarn är mycket stark.
+  Föreslår djup 60") sänkte tiden till 1× genom `Game`, men starpom väckte inte: ingen telefon, ingen lampa. Nu står
+  sömnens takt kvar, lampan tänds (skälet `alarm`, larmets text) och beslutet står i lägesrapporten; fara och frågor
+  väcker som förut. Felet fanns före 6.7–6.8 och gäller Textual också. Det förra steget sade fel: i konvoj-kort och
+  konvoj-mot väckte starpom inte genast, tiden gick bara ned. Med rättelsen (frö 3): kuba, kuba-kort, duell, svansen-kort,
+  jagad, jagad-kort, sundet*, clyde*, konvoj, ovning*, krig* och karibien ringer; arktis, arktis-kort, duell-kort,
+  duell-torped, konvoj-kort och konvoj-mot lämnar tillbaka befälet (fara, kaptenen i centralen). Test:
+  `test_starpom.py` (larmförslaget håller sömnen och tänder lampan).
+- **Hytten prövas i alla scenarier** (`tests/test_webbworker.py`, långsamt, ett fall per scenario): sömnen i 60× slutar
+  i att telefonen ringer, att befälet lämnas tillbaka eller att sömnen står kvar, aldrig 1× i hytten utan att det ringer
+  (föll i konvoj-kort och konvoj-mot före rättelsen).
+- Spelet med kaptenen i centralen är oförändrat (fingeravtrycket).
+
 ## 2026-12-20 – M6.7–6.8: hytten i scenarierna
 
 - **Det mesta fanns:** hytten i klienten (5.3) går i workern som mot servern, `sov` ger 60× (`starpom.SLEEP_SCALE`)
@@ -11,6 +27,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Provat i alla scenarier** i workern (`web/worker.py`, CPython): `starpom har befälet`, `sov`, 60× tills starpom
   ringer (kuba frö 3 efter ~34 min speltid, kuba-kort efter 5–13 min). I duell-torped, jagad, konvoj-kort och
   konvoj-mot går tiden inte upp (torpeden i vattnet, jagade, konvojen nära): starpom väcker genast, som i Textual.
+  (Rättat efter granskningen, ovan: i konvoj-kort och konvoj-mot gick tiden ned till 1× utan att han väckte.)
   Test: `tests/test_webbworker.py` (sömnen i 60× med en titt var `FRAME_S`, ringer, `svara`, `jag har befälet`).
 - **I Chromium med Pyodide** (e2e `ensam.spec.ts`, kuba-kort frö 5): hytten öppnas, `sov` ger 60× i huvudraden,
   712 spelsekunder på 12,4 s (57×) tills telefonen ringer, Enter svarar och `jag har befälet` stänger hytten.

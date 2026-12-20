@@ -370,6 +370,11 @@ class FirstOfficer(MessMixin, Station):
         *mess.COMMANDS,
     ]
 
+    # larmförslaget starpom just verkställt själv (typ, order, sekund): Game frågar keeps_time_scale samma
+    # sekund, efter on_suggestion. Sparas inte; gäller bara den sekunden.
+    _decided: tuple[str, str, int] | None = None
+    SAVE_SKIP = {"_decided": None}
+
     def __init__(self, game):
         super().__init__(game)
         self.in_command = False
@@ -553,9 +558,14 @@ class FirstOfficer(MessMixin, Station):
 
     def keeps_time_scale(self, report) -> bool:
         """Med befälet: larm som bara tänder lampan (eller som han själv bevakar) väcker inte
-        kaptenen och sänker inte tiden. Frågor och fara sänker han själv (_wake)."""
-        return self.in_command and self.captain_at == "cabin" and \
-            alarm_level(report.type) in ("info", None)
+        kaptenen och sänker inte tiden. Frågor och fara sänker han själv (_wake). Ett larmförslag
+        han själv verkställt inom sitt mandat sänker inte heller tiden: det tände lampan (on_suggestion)."""
+        if not (self.in_command and self.captain_at == "cabin"):
+            return False
+        if report.kind == "suggest" and \
+                self._decided == (report.type, report.data.get("order"), self.now):
+            return True
+        return alarm_level(report.type) in ("info", None)
 
     def _answer(self) -> None:
         """Kaptenen svarar: starpom säger varför han ringde."""
@@ -644,6 +654,11 @@ class FirstOfficer(MessMixin, Station):
                      kind="ack", extra_delay=-1)
             self.game.log(f"STARPOM beslutar: {order!r}")
             self.game.command(order, by="starpom")
+            if report.alarm:
+                # larmet är hanterat: tiden står kvar (keeps_time_scale) och lampan säger att något hänt
+                self._decided = (report.type, order, self.now)
+                if not any(p.get("type") == report.type for p in self.pending):
+                    self._wake("info", {"kind": "alarm", "type": report.type, "text": report.text})
             if report.type.startswith("radio.prewarn") and \
                     "rapport" in self.game.knowledge.order_tasks:
                 self._wake("question", {"kind": "window", "clock": report.data.get("clock", "")})

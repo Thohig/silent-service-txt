@@ -146,7 +146,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   skälen (`_arrive(first=…)`; förut kom ett senare plottlarm först).
   En väckningstid som passerat innan överlämnandet släpps vid överlämnandet.
   `tid 30`/`60` bara med starpom i befäl; `sov` ⇒ 60×, och larm som bara tänder lampan (info/None i
-  `ALARM_LEVELS`) sänker inte tiden (`keeps_time_scale`); frågor och fara sänker han själv i `_wake`. Status: `StatusSnapshot.command`, `captain_at` (central/cabin),
+  `ALARM_LEVELS`) sänker inte tiden (`keeps_time_scale`); frågor och fara sänker han själv i `_wake`. Ett larmförslag
+  han själv verkställer inom mandatet (vakthavandes `djup 60` när radarn är mycket stark) sänker inte heller tiden: det
+  tänder lampan (skälet `alarm`) och står bland besluten i lägesrapporten (`_decided`, 2026-12-20). Status: `StatusSnapshot.command`, `captain_at` (central/cabin),
   `phone`, `sleeping` (via `Station.status_fields`). Vyn `hytt` (`ui/cabin.py`, `ui/cabin_render.py`: från 64 × 18 sedd från kudden i perspektiv,
   dörren längst bort till höger, `_Room`; på skottet rivkalendern för orderns dag
   (`StatusSnapshot.order_day` via starpom, nästa blad vid midnatt), fotot av hans första ubåt, diplomet,
