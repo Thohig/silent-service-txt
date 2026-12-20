@@ -86,6 +86,13 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps ${{ matrix.webblasare }}
+      # bygget till Pages (web/bygg.py: klienten i roten, ljud/, py/, flerspel/): pytest-jobben har ingen node och
+      # hoppar över provet, här faller det i stället (tests/test_bygg.py); en gång räcker
+      - name: Bygget till Pages
+        if: matrix.webblasare == 'chromium'
+        env:
+          K114_KLIENT_KRAVS: "1"
+        run: uv run pytest -q --slow -n0 tests/test_bygg.py
       - name: E2e i ${{ matrix.webblasare }}
         working-directory: web/client
         run: npm run e2e -- --project=${{ matrix.webblasare }}

@@ -1,6 +1,7 @@
 """Bygget till Pages (`web/bygg.py`, M8.2): startsidan är webbklienten, inte längre Textual i Pyodide."""
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 import zipfile
@@ -13,6 +14,9 @@ sys.path.insert(0, str(WEB))
 
 import bygg  # noqa: E402
 import ljud  # noqa: E402
+
+KRAV = "K114_KLIENT_KRAVS"
+TESTER_YML = WEB.parent / ".github" / "workflows" / "tester.yml"
 
 
 def test_bygget_har_ensamspelet_och_inte_den_gamla_webben(tmp_path, monkeypatch):
@@ -28,6 +32,9 @@ def test_bygget_har_ensamspelet_och_inte_den_gamla_webben(tmp_path, monkeypatch)
 def test_klienten_ar_startsidan_och_flerspel_skickar_vidare(tmp_path):
     client = WEB / "client"
     if not (client / "node_modules").exists() or not shutil.which("node"):
+        # e2e-jobbet i tester.yml har node och sätter K114_KLIENT_KRAVS: där faller provet i stället för att hoppas över
+        if os.environ.get(KRAV):
+            pytest.fail("webbklienten är inte installerad (npm ci i web/client), men K114_KLIENT_KRAVS är satt")
         pytest.skip("webbklienten är inte installerad (npm ci i web/client)")
     out = bygg.build(tmp_path / "_site")
     html = (out / "index.html").read_text(encoding="utf-8")
@@ -40,3 +47,14 @@ def test_klienten_ar_startsidan_och_flerspel_skickar_vidare(tmp_path):
     flytt = (out / "flerspel" / "index.html").read_text(encoding="utf-8")
     assert 'location.replace(new URL("../" + location.search + location.hash' in flytt
     assert not (out / "k114.zip").exists() and not (out / "start.py").exists()
+
+
+def test_pages_bygget_provas_i_actions():
+    """Pytest-jobben har ingen node, så bygget till Pages provas i e2e-jobbet (som har den), med kravet satt."""
+    text = TESTER_YML.read_text(encoding="utf-8")
+    e2e = text[text.index("\n  e2e:"):]
+    npm = e2e.index("npm ci")
+    steg = e2e.index("pytest -q --slow -n0 tests/test_bygg.py")
+    assert steg > npm, "e2e-jobbet kör tests/test_bygg.py efter npm ci"
+    rad = e2e[:steg].rsplit("- name:", 1)[1] + e2e[steg:].split("\n      - ", 1)[0]
+    assert "--slow" in rad and f"{KRAV}: \"1\"" in rad, rad

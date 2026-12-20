@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M8.2 rättat: varningen täcker inte orderraden, bygget till Pages provas i Actions
+
+- **Varningen på telefon står i flödet** (`web/client/src/stil.css`): `body` är en kolumn, `#app` tar det som blir kvar
+  och raden står under den. Förut låg den fast över sidans nedersta rad, och i ett uppdrag är det orderraden: på
+  telefon (390×844) och i fönster under 800×500 px syntes varken det kaptenen skrev eller väntande förslag förrän han
+  tryckt Stäng. Prov: `e2e/flytt.spec.ts` (på telefon, `kuba-kort`: hela `.orderrad` ovanför raden och det som syns
+  mitt i den är orderraden; föll med den gamla CSS:en, 836 mot ≤ 714).
+- **Bygget till Pages provas i Actions.** `tests/test_bygg.py` (klienten i roten, ikonerna, `fonts/`, `flerspel/`, ingen
+  `k114.zip`) hoppade över sig själv utan node, och pytest-jobben har ingen: provet kördes aldrig. Nu kör e2e-jobbet
+  (Chromium, efter `npm ci`) `tests/test_bygg.py` med `K114_KLIENT_KRAVS=1`, och då faller provet i stället för att
+  hoppas över. `test_pages_bygget_provas_i_actions` vaktar steget i `tester.yml`.
+
 ## 2026-12-20 – M8.2: klienten på startsidan (bytet)
 
 - **Startsidan är klienten.** `web/bygg.py` bygger inte längre den gamla webben (Textual i Pyodide, `k114.zip`,
