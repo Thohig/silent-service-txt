@@ -23,3 +23,18 @@ export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attr: Record<s
   for (const b of barn) if (b !== null && b !== undefined && b !== false) e.append(b);
   return e;
 }
+
+/** Skärmens bildpunkter per CSS-bildpunkt (Retina 2): en canvas ritas i den upplösningen (Ö1). */
+export function dpr(): number {
+  return typeof devicePixelRatio === "number" && devicePixelRatio > 0 ? devicePixelRatio : 1;
+}
+
+/** Kör `rita` när upplösningen byts (fönstret flyttas till en annan skärm, sidan zoomas). */
+export function vidUpplosning(rita: () => void): void {
+  if (typeof matchMedia !== "function") return;
+  const lyssna = () => {
+    const m = matchMedia(`(resolution: ${dpr()}dppx)`);
+    m.addEventListener?.("change", () => { rita(); lyssna(); }, { once: true });
+  };
+  lyssna();
+}

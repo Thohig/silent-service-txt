@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Ö1: översikten i högre upplösning och ett stort rutnät
+
+- **I spel:** i ett stort fönster (från 1400 bildpunkter i bredd, `STOR_PX`) står vattenfallet över hela bredden och
+  sjökortet, kontakterna, djupprofilen och systemtavlan bredvid varandra under det; ett mindre fönster har spalterna
+  som förut. Kortets och profilens linjer är tunnare, och vattenfallets canvas ritas om när upplösningen byts
+  (fönstret flyttas till en annan skärm).
+- **Var:** `web/client/src/vyer/oversikt.ts` (`Oversikt.storlek`, klassen `stor`; spalterna blir `display: contents`
+  och panelerna får rutnätets ytor i `stil.css`), `dom.ts` (`dpr`, `vidUpplosning`), `vyer/sonar.ts`. Prov i
+  `web/client/test/oversikt.test.ts`.
+
 ## 2026-12-20 – Profilering och snabbare simulering
 
 - **Spelet är detsamma, bara snabbare:** samma frö ger samma rapporter, vyer och sparfiler som förut (fingeravtrycket

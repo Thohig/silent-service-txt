@@ -70,6 +70,9 @@ export const SONAR_RADER_ANDEL = 2;
 /** Panelerna i den ordning de står, vänster spalt först. */
 export const PANELER = ["SJÖKORT", "VATTENFALL", "DJUP", "KONTAKTER", "SYSTEM"] as const;
 const RESERV = { w: 600, h: 300 };               // när sidan inte har mätt ytan (testerna)
+/** Så brett (bildpunkter) får översikten sitt stora rutnät: vattenfallet över hela bredden och panelerna i fyra
+ *  spalter (Ö1). Smalare: spalterna som förut, och ett litet fönster får rader, aldrig mindre text. */
+export const STOR_PX = 1400;
 const RESERV_RAD_PX = 16;
 
 /** Panelens rubrik: "─ KONTAKTER ЦЕЛИ ─────" (heading). */
@@ -210,6 +213,7 @@ export class Oversikt {
   private gyroNyckel = "";
 
   constructor() {
+    iakttaStorlek(this.el, () => this.storlek(this.el.getBoundingClientRect().width));
     this.el.append(
       el("div", "spalt vanster",
         panel("SJÖKORT", this.kort.el),
@@ -220,6 +224,17 @@ export class Oversikt {
         el("div", "mittrad", this.gyro, this.lageEl),
         panel("SYSTEM", this.tavla.el)),
     );
+  }
+
+  /** Stort rutnät från STOR_PX; true om det är stort. */
+  storlek(w: number): boolean {
+    const stor = w >= STOR_PX;
+    this.el.classList.toggle("stor", stor);
+    return stor;
+  }
+
+  get stor(): boolean {
+    return this.el.classList.contains("stor");
   }
 
   /** Alla panelerna ur spelets vyer; de som inte kommit än står tomma. */

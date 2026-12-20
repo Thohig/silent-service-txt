@@ -3,7 +3,7 @@
 // sekunden), skalorna, klockslagen och etiketterna som SVG ovanpå. Allt är kunskap (sim/sonar_view.py); vyn
 // räknar inget själv. Fönstret, vridningen, relativ bäring och lösningen är vyns egna och når aldrig servern.
 import type { ContactLine, SonarView } from "../kontrakt";
-import { el, svg, text } from "../dom";
+import { dpr, el, svg, text, vidUpplosning } from "../dom";
 import { driftOrd, kurs, KVALITET } from "../format";
 import type { Spel } from "../spel";
 import { farg } from "../tema";
@@ -55,6 +55,7 @@ export class Sonar implements Vy {
       this.observator = new ResizeObserver(() => this.rita());
       this.observator.observe(this.skarm);
     }
+    vidUpplosning(() => { if (this.el.isConnected) this.rita(); });
   }
 
   get fonsterS(): number { return FONSTER_S[this.fonster]!; }
@@ -119,12 +120,12 @@ export class Sonar implements Vy {
 
   private malaCanvas(f: Fall, prim: Parameters<typeof mala>[1]): void {
     const c = this.canvas;
-    const dpr = typeof devicePixelRatio === "number" && devicePixelRatio > 0 ? devicePixelRatio : 1;
+    const skala = dpr();
     c.style.left = `${VANSTER_PX}px`;
     c.style.top = `${HUVUD_PX}px`;
     c.style.width = `${f.w}px`;
     c.style.height = `${f.h}px`;
-    const bw = Math.round(f.w * dpr), bh = Math.round(f.h * dpr);
+    const bw = Math.round(f.w * skala), bh = Math.round(f.h * skala);
     if (c.width !== bw) c.width = bw;
     if (c.height !== bh) c.height = bh;
     let ctx: CanvasRenderingContext2D | null = null;
@@ -132,7 +133,7 @@ export class Sonar implements Vy {
       ctx = c.getContext("2d");
     } catch { /* happy-dom: ingen canvas; ritlistan provas för sig */ }
     if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(skala, 0, 0, skala, 0, 0);
     ctx.globalAlpha = 1;
     ctx.fillStyle = farg("--s-skarm", this.el);
     ctx.fillRect(0, 0, f.w, f.h);

@@ -132,3 +132,28 @@ describe("översikten som den gamla", () => {
     expect(r.at(-1)!.klass).toBe("p-bottom");
   });
 });
+
+describe("högre upplösning och det stora rutnätet (Ö1)", () => {
+  it("stort rutnät från STOR_PX, annars spalterna som förut", async () => {
+    const { STOR_PX } = await import("../src/vyer/oversikt");
+    const o = new Oversikt();
+    expect(o.storlek(STOR_PX)).toBe(true);
+    expect(o.el.classList.contains("stor")).toBe(true);
+    expect(o.storlek(STOR_PX - 1)).toBe(false);
+    expect(o.stor).toBe(false);
+  });
+
+  it("vattenfallets canvas ritas i skärmens upplösning", () => {
+    const forut = globalThis.devicePixelRatio;
+    Object.defineProperty(globalThis, "devicePixelRatio", { value: 2, configurable: true });
+    try {
+      const { skarm } = duell();
+      const s = skarm.oversikt.sonar;
+      const f = s.fall()!;
+      expect(s.canvas.width).toBe(Math.round(f.w * 2));
+      expect(s.canvas.style.width).toBe(`${f.w}px`);
+    } finally {
+      Object.defineProperty(globalThis, "devicePixelRatio", { value: forut, configurable: true });
+    }
+  });
+});

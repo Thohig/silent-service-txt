@@ -317,7 +317,7 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .oversikt .djupremsa { border-radius: var(--radie); }
 .oversikt .djupremsa svg.profil { height: 100%; }
 .oversikt .hoger > [data-panel=KONTAKTER] { flex: none; max-height: 34%; }
-.kontaktruta { overflow-y: auto; }
+.kontaktruta { overflow: auto; }
 .oversikt .mittrad { flex: none; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: start; }
 .repeater { display: flex; flex-direction: column; align-items: center; }
 .repeater svg.urtavla { width: 140px; height: 140px; display: block; font: 700 15px var(--mono); }
@@ -329,6 +329,26 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .oversikt .hoger > [data-panel=SYSTEM] { flex: 1; }
 .oversikt .tavla { overflow: hidden; min-height: 0; font-size: var(--text-liten); line-height: var(--rad); background: var(--r-papper);
   color: var(--r-text); border-radius: var(--radie); padding: 2px 8px; }
+/* högre upplösning (Ö1): tunna linjer i kortet och profilen, kanterna utan utjämningens suddighet där det går */
+.oversikt svg { shape-rendering: geometricPrecision; text-rendering: geometricPrecision; }
+.oversikt .kortet .linje, .oversikt .profil .linje { stroke-width: 1; }
+.oversikt .kortet .k-ram { stroke-width: 1; }
+.oversikt .profil .p-trace { stroke-width: 1.5; }
+.oversikt .sjokort .s-coast { stroke-width: 1.2; }
+.oversikt .sjokort .s-contour { stroke-width: .7; }
+/* stort fönster (Ö1, STOR_PX): spalterna löses upp och panelerna står i ett rutnät, vattenfallet över hela bredden,
+   sjökortet, kontakterna, djupprofilen och systemen bredvid varandra under det */
+.oversikt.stor { grid-template-columns: minmax(0, 33fr) minmax(0, 40fr) minmax(0, 24fr) minmax(210px, 15fr);
+  grid-template-rows: auto minmax(90px, 22fr) minmax(0, 78fr) auto;
+  grid-template-areas: "band band band band" "fall fall fall fall" "kort kont djup sys" "kort mitt djup sys"; }
+.oversikt.stor .spalt { display: contents; }
+.oversikt.stor [data-panel=SJÖKORT] { grid-area: kort; }
+.oversikt.stor [data-panel=VATTENFALL] { grid-area: fall; }
+.oversikt.stor [data-panel=DJUP] { grid-area: djup; }
+.oversikt.stor [data-panel=KONTAKTER] { grid-area: kont; max-height: none; }
+.oversikt.stor .mittrad { grid-area: mitt; }
+.oversikt.stor [data-panel=SYSTEM] { grid-area: sys; }
+.oversikt.stor .sonar .sonarrader { display: none; }      /* kontakttabellen bär klassningen och vad sonar hör */
 
 /* kontakterna: en tabell, en rad per kontakt; slaget som en rand i första cellen */
 table.kontakter { width: 100%; border-collapse: collapse; background: var(--papper); color: var(--blyerts); }
