@@ -1,6 +1,7 @@
 """Sök i skyttebotarnas JSON-loggar (logs/skytt/<läge>/*.jsonl, skrivna av skytt.py).
 
-Varje rad är en rapport: t, klocka, typ, roll, slag, data, text, egen (x, y, djup, kurs, fart);
+Varje rad är en rapport: t, klocka, typ, roll, slag, data, text, egen (x, y, djup, kurs, fart), i världsoraklets
+loggar (`varldsorakel.py`, läget varld-<bot>) också båt och rummets händelser som typ "RUM";
 "KAPTEN" är botens order; sista raden är utfallet, skotten och larmen.
 
 Användning (från repots rot):
@@ -39,7 +40,8 @@ def main() -> int:
             last = json.loads(f.read_text().splitlines()[-1])
             for l in last.get("larm", []):
                 c[l["typ"]] += 1
-                print(f"{f.stem:16} {l['klocka']} {l['typ']}: {l['text'][:150]}")
+                boat = f" {l['båt']}" if l.get("båt") else ""      # världsoraklet: vilken båt
+                print(f"{f.stem:16} {l['klocka']}{boat} {l['typ']}: {l['text'][:150]}")
         print(dict(c))
         return 0
     rt, rx = (re.compile(typ) if typ else None), (re.compile(text) if text else None)

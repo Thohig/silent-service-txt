@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Världsoraklet: larm mot sanningen med flera båtar
+
+- **Ett orakel för världen** (`kalibrering/varldsorakel.py`): 2–8 båtar i karibien genom rummet (`sim/net.py`) som
+  servern kör dem, en bot per båt (passiv, ja, verktyg, undvik ur `varld.py`, skjut som skyttens, eller blandat),
+  kaptener som loggar ut och in (starpom, vila, väckning) och båtar som slutar och ersätts (`Sea.renew`). Efter varje
+  sekund prövas reglerna: sänkt båt utan utfall, rapporter efter slutet, vilande båt som rör sig, hörs, pejlas eller
+  skadas, båt i havet utan befäl, tiden ute utan slut, havet slut utan att världen slutat, sanningens id i rapporterna,
+  sonar som hör sin egen båt, och `orakel.py` per båt. Loggarna som skyttens (`sok.py varld-<bot> --larm`).
+- **`orakel.py`** går genom `g.boat` i stället för `world.own`, och grundstötningen och det sänkta neutrala fartyget är
+  krokar (`_grounded`, `_mine`) som världsoraklet gör till båtens egna. Skytten är oförändrad.
+- **Det kända felet fångas** (`tests/test_varldsorakel.py`): en egen torped som sänker en annan båt (`weapons._sink`)
+  sätter bara `sunk`, utan utfall; båtens spel går vidare och dess besättning rapporterar (bl.a. `sonar.nuclear`, "Enorm
+  detonation", för en vanlig torped). Rättas i 7.0.
+- **Körningen** (4 båtar, 12 h, frön 1–4, blandat och skjut): inget larm i regel 1–6; ur `orakel.py` tjat (sonars
+  djupändring mot sjunkbomberna, radions kortrapport), låg fart kvar 3 gånger och en säker men fel lösning (siffrorna i
+  `kalibrering/README.md`, Buggjakt). Skjut-boten fick ingen säker lösning på 12 h och sköt aldrig.
+- Spelet (`sim/`) är oförändrat.
 ## 2026-12-20 – Lägesbyggaren (`kalibrering/lage.py`)
 
 - **En felsökningsfråga på en rad** i stället för ett nytt skript: läget ur ett scenario och frö (`--scenario`,
