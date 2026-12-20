@@ -156,6 +156,13 @@ def settings() -> dict:
     }
 
 
+def mark_word() -> dict:
+    """Felsökningens ord (sim/net.py `MARK_WORD`, planens V3): det går till servern som en order, och rummet svarar
+    med `noted` i sändningen; klienten skriver svaret."""
+    from sim import net
+    return {"ord": net.MARK_WORD, "svar": net.MARK_REPLY}
+
+
 def seat_words() -> dict:
     """Platsraden (sim/net.py `Seat.who`): orden som klienten skriver ut i stället för platsens namn."""
     from sim import net
@@ -207,6 +214,7 @@ def data() -> dict:
         "meny": menu(),
         "befal": command_taken(),
         "platser": seat_words(),
+        "fel": mark_word(),
         "handbok": manual(),
         "installningar": settings(),
         "ljud": sound(),

@@ -1485,6 +1485,10 @@
   "vila": "kaptenen borta, båten vilar",
   "slut": "patrullen slut"
  },
+ "fel": {
+  "ord": "fel",
+  "svar": "Antecknat."
+ },
  "handbok": {
   "rubrik": "Order och ordlista",
   "tangenter_rad": "↑ ↓ bläddra · Esc tillbaka",

@@ -15,6 +15,9 @@ Ett område (`server/omrade.py`) sparas var 5:e spelminut, när en kapten går o
   `omraden/arkiv/<nyckel>-epok<n>-<tid>/` (`end_epoch`), och de `ARCHIVED_EPOCHS` senaste epokerna behålls. Varför
   världen börjar om avgör området: havets tid är slut, eller en driftsättning som inte går att migrera.
 
+- **Markeringarna** (planens V3): när en kapten skriver `fel` sparas området genast och en kopia läggs i
+  `omraden/fel/<nyckel>-<tid>.json.gz` (`mark_copy`): läget när det skrevs, som `kalibrering/spela_upp.py` kan börja
+  från. De `MARK_COPIES` senaste behålls, och de följer med epoken till arkivet.
 - **Läget** (planens 5.6) står bredvid i `omraden/<nyckel>.lage.json`, några rader opackad JSON: epoken, havets tid och
   om havet är slut (`Store.write_summary`). Lobbyn läser den när menyn frågar (`/k114/omraden`) utan att öppna området.
 
@@ -38,6 +41,7 @@ LEVEL = 6                           # gzip: nivå 1 ger 7 % större fil, 9 dubbl
 BACKUPS = 12                        # säkerhetskopior per område
 BACKUP_EVERY_S = 3600.0             # verklig tid mellan två kopior när området sparas
 BACKUP_OPEN_GAP_S = 600.0           # en kopia när området öppnas, om den senaste är äldre än så
+MARK_COPIES = 20                    # kopior vid markeringarna (`fel`) per område
 ARCHIVED_EPOCHS = 3                 # avslutade epoker per område som står kvar i arkivet
 
 _GZIP = b"\x1f\x8b"
@@ -119,6 +123,7 @@ class Store:
         self.dir = self.path.parent
         self.copies = self.dir / "kopior"
         self.archive = self.dir / "arkiv"
+        self.marked_dir = self.dir / "fel"
 
     def now(self) -> float:
         return self.clock() if self.clock is not None else _now()
@@ -139,6 +144,29 @@ class Store:
         found = [(t, p) for p in self.copies.iterdir()
                  if (m := _BACKUP.fullmatch(p.name)) and m["key"] == self.key and (t := _when(p.name)) is not None]
         return [p for _, p in sorted(found, reverse=True)]
+
+    def marked(self) -> list[Path]:
+        """Kopiorna vid markeringarna (`mark_copy`), nyast först."""
+        if not self.marked_dir.is_dir():
+            return []
+        found = [(t, p) for p in self.marked_dir.iterdir()
+                 if (m := _BACKUP.fullmatch(p.name)) and m["key"] == self.key and (t := _when(p.name)) is not None]
+        return [p for _, p in sorted(found, reverse=True)]
+
+    def mark_copy(self) -> Path | None:
+        """En kopia av huvudfilen som den är nu (en kapten skrev `fel` och området sparades nyss); de `MARK_COPIES`
+        senaste behålls. En riktig kopia: huvudfilen skrivs om."""
+        src = next(iter(self.files()), None)
+        if src is None or src.suffix == ".json":
+            return None
+        self.marked_dir.mkdir(parents=True, exist_ok=True)
+        dst = self.marked_dir / f"{self.key}-{_stamp(self.now())}{SUFFIX}"
+        if dst.exists():
+            return None
+        shutil.copy2(src, dst)
+        for p in self.marked()[MARK_COPIES:]:
+            p.unlink(missing_ok=True)
+        return dst
 
     @property
     def summary_path(self) -> Path:
@@ -225,8 +253,13 @@ class Store:
         dst.mkdir(parents=True)
         for p in moving:
             os.replace(p, dst / p.name)
-        if self.copies.is_dir() and not any(self.copies.iterdir()):
-            self.copies.rmdir()
+        if marked := self.marked():                 # markeringarnas kopior hör till epoken
+            (dst / "fel").mkdir()
+            for p in marked:
+                os.replace(p, dst / "fel" / p.name)
+        for d in (self.copies, self.marked_dir):
+            if d.is_dir() and not any(d.iterdir()):
+                d.rmdir()
         dirs = sorted((int(m["n"]), p.name, p) for p in self.archive.iterdir()
                       if p.is_dir() and (m := _EPOCH.fullmatch(p.name)) and m["key"] == self.key)
         for _, _, p in dirs[:-ARCHIVED_EPOCHS]:

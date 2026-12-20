@@ -141,6 +141,15 @@ en kapten sitter kvar och ser slutet börjar världen om när en ny spelare vill
 världen börjar om, gå in igen". En kapten som är borta i flera epoker får veta det för sin egen. Hälsningen bär
 också epokens nummer (`epoch`).
 
+**Felsökningen** (planens V3, `kalibrering/spela_upp.py`): rummet för en journal över det som ändrar havet utöver
+spelens egna steg (kaptenernas order, kaptenen in och ut, starpom, vilan, nya båtar, havets takt; `Room.journal`, de
+50 000 senaste raderna), och den sparas med området (filens version 5). En kapten som skriver `fel <kort text>` får
+"Antecknat." (`noted` i sändningen); rummet antecknar tiden, båten, texten och var båten låg (`Room.note`, de 100
+senaste), området sparas genast (högst var 30:e sekund, `MARK_SAVE_GAP_S`) och en kopia läggs i `omraden/fel/` (de 20
+senaste, följer med epoken till arkivet).
+Inga spelare och inga nycklar i markeringen, bara kaptenens egen text (högst 200 tecken). `spela_upp.py` spelar upp
+filen med journalen som servern spelade den; kommandot som hämtar filerna står i `kalibrering/README.md`.
+
 **Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`):
 per område epoken, om världen börjar om (`borjar_om`: `havet` eller `driftsattning`; ett hav som är slut med kaptener
 inne börjar om först för en kapten utan båt där eller när den siste gått), havets tid, dygn (`dygn`, `dygn_av`,

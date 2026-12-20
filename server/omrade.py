@@ -24,6 +24,11 @@ Delarna:
   klockan sparas området och processen slutar.
 - `AreaProcess` och `Areas`: lobbyns sida, en process per område.
 
+Felsökningen (planens V3): rummet för en journal (`Room.journal`: order, kaptenen in och ut, starpom, vilan, nya båtar,
+takten) och kaptenernas markeringar (`fel <text>`, `Room.note`), som sparas med området. En markering sparar området
+genast och lägger en kopia i `omraden/fel/` (`sparande.Store.mark_copy`). `kalibrering/spela_upp.py` öppnar filen och
+spelar upp havet som servern spelade det.
+
 Ingen spelare syns i filen: bara havet, båtarna och ägarnas nycklar som SHA-256 (`docs/FLERSPEL.md` § 4). Fröet går aldrig
 till klienten: det bygger havets sanning (kalendern, konvojerna, botten). Hälsningens `seed` är ett eget nummer
 (`Area.public`, telegrammets nummer).
@@ -49,12 +54,14 @@ from . import sparande
 from .spelare import NO_KEY, owner, valid_key
 
 FORMAT = "k114-omrade"
-VERSION = 4                     # 2 (M5.2): båten hör till spelarens nyckel (`owner`), inte till platsens; 3 (M5.5): epoken;
-                                # 4 (M5.5 rättat): skälet per tidigare ägare (`former`)
+VERSION = 5                     # 2 (M5.2): båten hör till spelarens nyckel (`owner`), inte till platsens; 3 (M5.5): epoken;
+                                # 4 (M5.5 rättat): skälet per tidigare ägare (`former`); 5 (V3): rummets journal och
+                                # kaptenernas markeringar (`fel`), för `kalibrering/spela_upp.py`
 CLOSE_TIMEOUT_S = 20.0          # så länge väntar lobbyn på att ett område sparat och stängt
 START_TIMEOUT_S = 30.0
 SAVE_EVERY_GAME_S = 300.0       # området sparas under spelet var 5:e spelminut (en process kan dö utan att hinna spara)
 SAVE_MIN_REAL_S = 30.0          # … men högst var 30:e verklig sekund (i hög tidskomprimering)
+MARK_SAVE_GAP_S = 30.0          # en markering (`fel`) sparar genast, men högst var 30:e verklig sekund: fler går med nästa
 
 
 # ---------------------------------------------------------------------- områdena
@@ -143,6 +150,20 @@ def area_path(root: Path, key: str) -> Path:
     return sparande.area_file(root, key)
 
 
+def renew_boat(room: Room, n: int):
+    """Plats n i rummet får en ny båt i samma hav efter en som slutat (`Sea.renew`, `Room.renew`), dragen ur rummets frö,
+    platsen och världens tid: servern (`Area._renew`) och uppspelningen (`kalibrering/spela_upp.py`) får samma båt."""
+    from sim.scenario.varld import renewed_boat
+    old = room.games[n]
+    sea, t = old.sea, old.world.time
+    boat, sc = renewed_boat(old.scenario, random.Random(f"{room.seed}:{n}:{t}"), n)
+    seed = random.Random(f"{room.seed}:{n}:{t}:spel").randrange(1 << 31)
+    game = sea.renew(n, boat, _GameMaker(sc, seed, sea))
+    room.renew(n, game)
+    game.log(f"NY BÅT: {boat.id} på plats {n} efter {old.boat.id}")
+    return game
+
+
 class _GameMaker:
     """Spelet åt en ny båt (`Sea.renew`)."""
 
@@ -177,6 +198,7 @@ class Area:
         self.clock = Clock(self.room.step, self.conns.values, now=now)
         self._saved_game_t = self.room.games[0].now
         self._saved_real_t = time.monotonic()
+        self._mark_saved_t = -1e9
         self._write_summary()
 
     def _open(self, seed: int) -> Room:
@@ -233,6 +255,8 @@ class Area:
         self.seen = [s["seen"] for s in seats] + pad
         self.public = state.get("public", self.public)
         self.epoch, self.former, self.why = state["epoch"], dict(state["former"]), state["why"]
+        room.journal, room.journal_seq = list(state["journal"]), state["journal_seq"]
+        room.marks = list(state["marks"])
         self.store.backup(sparande.BACKUP_OPEN_GAP_S)        # filen som lästes, innan den skrivs om
         return room
 
@@ -286,6 +310,7 @@ class Area:
                     shared_cap=SHARED_SCALE_CAP)
         for n in range(len(room.games)):
             sea.rest(n)         # ingen har tagit båtarna: de väntar utanför havet och kostar inget (`Seat.connect`)
+        room.journal, room.marks = [], []
         self.owners = [None] * len(room.seats)
         self.seen = [None] * len(room.seats)
         return room
@@ -343,22 +368,15 @@ class Area:
         ledig båt i samma hav (`Sea.renew`). Ett område har `BOATS` båtar i havet samtidigt, inte under havets
         livstid: förut stängde sju båtar som slutat och en frånvarande ägare området för gott. Nyckelns egen båt
         först, annars den som slutat längst sedan."""
-        from sim.scenario.varld import renewed_boat
         done = [i for i, g in enumerate(self.room.games)
                 if g.over and not self.room.seats[i].connected and i in g.sea.resting]
         if not done:
             return None
         own = [i for i in done if i in mine]
         n = own[-1] if own else min(done, key=lambda i: self.seen[i] or 0.0)
-        old = self.room.games[n]
-        sea, t = old.sea, old.world.time
-        boat, sc = renewed_boat(old.scenario, random.Random(f"{self.room.seed}:{n}:{t}"), n)
-        seed = random.Random(f"{self.room.seed}:{n}:{t}:spel").randrange(1 << 31)
-        game = sea.renew(n, boat, _GameMaker(sc, seed, sea))
-        self.room.renew(n, game)
+        renew_boat(self.room, n)
         self.owners[n] = None
         self.seen[n] = None
-        game.log(f"NY BÅT: {boat.id} på plats {n} efter {old.boat.id}")
         return n
 
     def _hello(self, seat: Seat, key: str, new: bool, ended: str | None = None) -> str:
@@ -377,13 +395,29 @@ class Area:
         seat = self.conns.get(c)
         if seat is None:
             return []
+        marks = len(self.room.marks or ())
         try:
             seat.handle(text)
         except Exception as e:                              # vad som helst från klienten stänger bara den
             print(f"{self.key}: anslutning {c}: {type(e).__name__}: {e}", file=sys.stderr)
             return [(c, "e", "felaktigt meddelande")]
+        if self.room.marks is not None and (len(self.room.marks) != marks or seat.noted):
+            self._marked()
         out = seat.push()                                   # "Jest …" direkt
         return [(c, "o", out)] if out else []
+
+    def _marked(self) -> None:
+        """En kapten skrev `fel`: området sparas genast, och en kopia läggs i `omraden/fel/` (läget när det skrevs).
+        Högst var `MARK_SAVE_GAP_S` sekund: en kapten som skriver `fel` om och om igen ska inte hålla området i sparandet."""
+        real = time.monotonic()
+        if real - self._mark_saved_t < MARK_SAVE_GAP_S:
+            return
+        self._mark_saved_t = real
+        try:
+            self.save()
+            self.store.mark_copy()
+        except Exception as e:                              # spelet går vidare; markeringen står i nästa sparning
+            print(f"{self.key}: kunde inte spara markeringen: {type(e).__name__}: {e}", file=sys.stderr)
 
     def leave(self, c: int) -> None:
         """Kaptenen går (loggar ut = går till hytten, `docs/VARLDEN.md` § 7). Är han den siste i området tar starpom
@@ -413,8 +447,10 @@ class Area:
 
     # ------------------------------------------------------------------ sparfilen
     def _head(self) -> dict:
+        room = self.room
         return {"format": FORMAT, "version": VERSION, "key": self.key, "seed": self.room.seed,
-                "saved": time.time(), "public": self.public,
+                "saved": time.time(), "public": self.public, "sea_s": room.games[0].world.time,
+                "journal": room.journal or [], "journal_seq": room.journal_seq, "marks": room.marks or [],
                 "epoch": self.epoch, "code_epoch": EPOCH, "former": self.former, "why": self.why,
                 "seats": [{"owner": o, "seen": t, "claimed": s.claimed, "starpom": s.starpom, "starpom_t": s.starpom_t}
                           for s, o, t in zip(self.room.seats, self.owners, self.seen)]}
@@ -459,6 +495,7 @@ def migrate(state: dict) -> dict:
     som spelarens nyckel tar tillbaka båten; en plats som ingen tagit har ingen ägare.
     2 ⇒ 3 (M5.5): världens epok i området (den första), kodens epok när filen skrevs, och ingen tidigare epok.
     3 ⇒ 4 (M5.5 rättat): de tidigare ägarna med skälet var för sig (`former`, förut en lista och ett skäl).
+    4 ⇒ 5 (V3): rummets journal (tom: den börjar nu) och markeringarna.
 
     Formen prövas också (`_check`): en fil som går att läsa men har fel form ger ValueError, inte ett KeyError
     längre fram, så att området läser nästa kopia i stället för att inte gå att öppna."""
@@ -473,6 +510,8 @@ def migrate(state: dict) -> dict:
             state.update(epoch=1, code_epoch=1, former={}, why=None, version=4)
         if state.get("version") == 3:
             state.update(former={o: state.get("why") or "driftsattning" for o in state["former"]}, version=4)
+        if state.get("version") == 4:
+            state.update(journal=[], journal_seq=0, marks=[], version=5)
     except (KeyError, TypeError, AttributeError) as e:
         raise ValueError(f"sparfilen har fel form ({type(e).__name__}: {e})") from None
     if state.get("version") != VERSION:
@@ -485,7 +524,7 @@ def _check(state: dict) -> None:
     """ValueError om områdets fält inte har den form som `Area` läser (havet prövas av `Sea.from_state`)."""
     def bad(what: str) -> ValueError:
         return ValueError(f"sparfilen har fel form: {what}")
-    for k in ("seed", "epoch", "code_epoch"):
+    for k in ("seed", "epoch", "code_epoch", "journal_seq"):
         if not isinstance(state.get(k), int) or isinstance(state.get(k), bool):
             raise bad(k)
     if not isinstance(state.get("sea"), dict):
@@ -495,6 +534,11 @@ def _check(state: dict) -> None:
         raise bad("former")
     if state.get("why") is not None and not isinstance(state["why"], str):
         raise bad("why")
+    if not isinstance(state.get("journal"), list) or not all(isinstance(r, list) and len(r) == 5
+                                                               for r in state["journal"]):
+        raise bad("journal")
+    if not isinstance(state.get("marks"), list) or not all(isinstance(m, dict) for m in state["marks"]):
+        raise bad("marks")
     seats = state.get("seats")
     if not isinstance(seats, list):
         raise bad("seats")

@@ -134,6 +134,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `skott_saker.py` | scenarier, frön (1-16 eller 1,4,7), minuter, typer (53-61, SET-53, salva), max skott per spel | ja-boten; vid varje säker lösning (högst var 5:e min per kontakt) spelas fröet om och kaptenen skjuter; lösningens fel, siktfelet och utfallet. `PYTHONHASHSEED=0` |
 | `provspel.py` | scenarier (kommaseparerade), timmar, frö | provspelskaptenen: ja, rutinorder, vyer, periskop, eld på god lösning ≤ 3 nm; hela rapportflödet till `logs/provspel/` att läsa |
 | `kaos.py` | scenarier, frön (kommaseparerade), minuter | kaosboten: slumpade, udda och felaktiga order (också `länsa`, `läns stopp`, `reparera …`), ja/nej/jest på förslagen, vyer varje minut; letar undantag, oifyllda fält, punktdecimaler, kurser utan tre siffror, NaN, sanningens id:n; flödet till `logs/kaos/` |
+| `spela_upp.py` | ett områdes sparfil från servern (huvudfilen, en kopia), `--fel N`, `--fore`, `--efter`, `--kor` | ingen bot: spelar upp rummets journal (kaptenernas order, in och ut, starpom, vila, nya båtar, takten) som servern; rapporterna per båt, sanningsloggen, världsoraklet; se Spela upp en spelares värld nedan |
 | `lage.py` | ett scenario och frö (`--batar N` i världen), en sparfil eller ett områdes fil från servern; ändringar med `-a` eller en JSON-fil | ingen bot (`--ja` ja-boten): ställer upp ett läge, kör det och skriver rapporterna per båt, sanningen mellan enheter, plottet mot sanningen, översikten och sjökortet; se Lägesbyggaren nedan |
 
 Provspel 2026-11-25: `kaos.py` alla 22 scenarier, frön 101–102, 90 min (inga anmärkningar; loggarna lästa för
@@ -180,6 +181,52 @@ bara genom det som finns (fartygens tillstånd, `World.contacts`/`ais`, `Game.co
 
 Provat 2026-12-20: två båtar på 2 nm i 80 m och 5 kn i Karibien hör inte varandra på 20 min (plotten tomma); på
 0,5 nm med B1 i 12 kn hör B2 den (S-1, ubåt, atomdriven, säker klassning efter 2 min).
+
+## Spela upp en spelares värld
+
+`spela_upp.py` (planens V3, 2026-12-20) öppnar ett områdes sparfil från servern och spelar upp havet huvudlöst som
+servern spelade det. Servern sparar området med rummets journal (`sim.net.Room.journal`: kaptenernas order, kaptenen
+in och ut, starpom, vilan, nya båtar och havets takt, med världens tid och ett löpnummer; de 50 000 senaste raderna).
+Skriver en kapten `fel <kort text>` i orderraden antecknar rummet tiden, båten, texten och var båten låg
+(`Room.note`, markeringen; de 100 senaste), området sparas genast och en kopia läggs i `omraden/fel/` (de 20 senaste).
+Spelaren får "Antecknat." och inget mer. Bara världens områden antecknar: i uppdragen (workern) och lobbyns rum är
+`fel` en order som besättningen inte förstår.
+
+Verktyget bygger rummet som servern gör när området öppnas (`Area._resume`), med kaptenerna som var ombord när filen
+sparades, och spelar journalen sekund för sekund: en sekund går bara när en kapten är ombord, som på servern. Med
+`--fel N` börjar det från den nyaste fil bredvid (huvudfilen, `kopior/`, `fel/`) som sparats senast `--fore` före
+markeringen, och journalen tas ur den nyaste filen. Vid varje markering skrivs båtens läge mot det antecknade, och vid
+den nyaste filens tid alla båtar mot den filen ("uppspelningen följer servern", annars hur långt ifrån). Rapporterna
+per båt (`--bara`, `--tyst`), kaptenens order (`KAPTEN`) och rummets händelser (`RUM in`, `ut`, `starpom`, `vila`,
+`ny`), sanningsloggen (`--sanning`), världsoraklets regler (`--orakel`, `varldsorakel.py`), plottet mot sanningen och
+översikten (`--plott`, `--oversikt`, som lägesbyggaren). Med `--kor` går havet vidare efter journalen utan kaptener.
+
+```bash
+uv run python kalibrering/spela_upp.py karibien.json.gz --lista          # havets tid, båtarna, journalen, markeringarna
+uv run python kalibrering/spela_upp.py karibien.json.gz --fel -1 --fore 10m --efter 5m --orakel --sanning
+uv run python kalibrering/spela_upp.py kopior/karibien-20261220-120000-000.json.gz --bara B2 --plott B2
+```
+
+Lägesbyggaren öppnar samma filer när man vill ändra läget (`lage.py --sparfil karibien.json.gz -a "vakna alla" …`).
+
+**Hämta filerna från servern** (för hand; agenterna når aldrig servern). Tjänsten har `DynamicUser=yes` och
+`StateDirectory=k114`, så filerna står i `/var/lib/k114/omraden/` (en länk till `/var/lib/private/k114`) och läses
+med sudo:
+
+```bash
+mkdir -p ~/k114-fel && ssh hetzner 'sudo tar -C /var/lib/k114 -czf - omraden/karibien.json.gz omraden/fel omraden/kopior' \
+    | tar -C ~/k114-fel -xzf -
+uv run python kalibrering/spela_upp.py ~/k114-fel/omraden/karibien.json.gz --lista
+```
+
+Prova lokalt utan servern: starta lobbyn (`uv run python -m server`), gå in i Världen i klienten, skriv `fel …`, och
+läs filen ur `~/.local/state/k114/omraden/` (eller `$STATE_DIRECTORY`). Testerna (`tests/test_spela_upp.py`) gör ett
+område med `server/omrade.py` direkt.
+
+Gränserna: journalen har de 50 000 senaste raderna, så en fil som sparats före journalens första rad går inte att
+spela vidare ur (verktyget säger det), och en fil från före V3 har ingen journal (den börjar när området öppnas med
+den nya koden). Uppspelningen förutsätter att spelet är deterministiskt ur sparfilen (`tests/test_state.py`); går den
+isär säger jämförelsen det.
 
 ## Profilering
 

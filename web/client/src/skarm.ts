@@ -251,6 +251,7 @@ export class Spelskarm {
     else this.visaOversikt(spel);
     if (spel.lage) this.visaPlatser(spel);
     this.ljudbord?.lage(v.status, v.heard ?? []);
+    if (spel.antecknat) this.logg.system(this.nu, ORD.fel.svar);   // `fel …`: rummet har antecknat det (V3)
     for (const e of handelser) {
       if (e._typ === "ReportDelivered") this.rapport(e.report, e.t);
       else if (e._typ === "GameEnded") this.slutet(e);

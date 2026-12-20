@@ -3,6 +3,31 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – V3: spela upp en spelares värld (`kalibrering/spela_upp.py`, `fel`)
+
+- **I spel:** i världen kan kaptenen skriva `fel <kort text>` (också bara `fel`) där något verkar fel. Loggen svarar
+  "Antecknat." och inget mer; besättningen hör det inte. I uppdragen och lobbyns rum (som inte sparas) är `fel` en
+  order som besättningen inte förstår, som förut.
+- **Servern:** rummet (`sim/net.py`, `Room.journal`) för en journal över det som ändrar havet utöver spelens egna steg:
+  kaptenens order (`Seat.handle`), kaptenen in och ut (`Seat.connect`, `Room.release`), starpom (`Seat.hand_over`),
+  vilan (`Room.tend`), en ny båt (`Room.renew`) och havets takt (`Room.advance`), med världens tid och ett löpnummer.
+  Markeringen (`Room.note`): tiden, båten, texten och var båten låg. Bara världens områden slår på dem
+  (`server/omrade.py`, filens version 5 med migrering från 4); området sparas genast vid en markering och en kopia
+  läggs i `omraden/fel/` (`sparande.Store.mark_copy`, de 20 senaste, följer med epoken till arkivet). Nya båtar görs
+  av `omrade.renew_boat`, som servern och uppspelningen delar.
+- **Verktyget:** `kalibrering/spela_upp.py` öppnar ett områdes fil (huvudfilen, en kopia), listar markeringarna
+  (`--lista`) och spelar upp journalen från filens tid eller från en markering (`--fel N --fore 10m --efter 5m`, från
+  den nyaste fil bredvid som sparats före), med rapporterna per båt, sanningsloggen och världsoraklet. Det jämför
+  båtarna med det antecknade och med den nyaste filen. Kommandot som hämtar filerna från servern (ssh, sudo tar) står i
+  `kalibrering/README.md`; det är inte kört.
+- **Klienten:** `fel` går till servern som en order; `noted` i sändningen ger svaret i loggen (`ord.json` `fel`,
+  `web/exportera.py`).
+- **Provat:** `tests/test_spela_upp.py`: markeringen sparas genast med sin kopia, ett vanligt ord blir ingen markering,
+  rummen utan sparfil antecknar inte, migreringen från version 4, och uppspelningen ur kopian vid markeringen ger samma
+  rapporter per båt som servern (två kaptener, order, utloggning, starpom, vila, en båt som slutar och ersätts) och
+  båtarna där den sista filen säger; ur en tidigare kopia når den markeringen där den antecknades.
+- Spelet (`sim/`) är oförändrat utom journalen och markeringen i rummet (fingeravtrycket).
+
 ## 2026-12-20 – M8.6: mätt efter bytet (klienten på Pages)
 
 - **I spel:** inget ändras. Klienten på startsidan (utlagd från `a4b6ac4`) mätt mot Pages med det nya

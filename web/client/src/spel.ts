@@ -49,6 +49,8 @@ export class Spel {
   vyer: Partial<Vyer> = {};
   /** Vad det senaste meddelandet var. */
   senast: "hello" | "push" | null = null;
+  /** Kaptenens `fel` som rummet antecknat i den senaste sändningen (sim/net.py `Seat.noted`, planens V3). */
+  antecknat = 0;
   private chart = new ChartTable();
   private sonar = new SonarTable();
   private profil = new ProfileTable();
@@ -57,6 +59,7 @@ export class Spel {
   ta(text: string): Handelse[] {
     const msg = JSON.parse(text) as { [k: string]: Json };
     this.senast = null;
+    this.antecknat = 0;
     if ("error" in msg) throw new ServerFel(String(msg["error"]));
     if ("hello" in msg) {
       const h = msg["hello"] as unknown as Hello;
@@ -71,7 +74,8 @@ export class Spel {
       return [];
     }
     if (!("push" in msg)) return [];
-    const push = msg["push"] as { ev: Json[]; s: Json; views: { [k: string]: Json } };
+    const push = msg["push"] as { ev: Json[]; s: Json; views: { [k: string]: Json }; noted?: number };
+    this.antecknat = push.noted ?? 0;
     this.lage = decode(push.s) as Lage;
     this.senast = "push";
     const views = push.views ?? {};

@@ -117,6 +117,26 @@ describe("ett område med flera båtar (M5.4)", () => {
     expect(rader({ epoch: 2 }).some((r) => r.includes("världen har börjat om"))).toBe(false);
   });
 
+  it("`fel …` går till servern som en order, och svaret kommer när rummet antecknat det (V3)", () => {
+    const f = fixtur("hytt");
+    const skickat: string[] = [];
+    const skarm = new Spelskarm({ order: (t: string) => { skickat.push(t); return true; } }, new Tal(tyst), document.body);
+    const spel = new Spel();
+    spel.ta(f.hello);
+    skarm.hello(spel);
+    for (const p of f.pushes) skarm.sandning(spel, spel.ta(p));
+    expect(egetOrd("fel sonar hör inget")).toBeNull();
+    skarm.order("fel sonar hör inget");
+    expect(skickat).toEqual(["fel sonar hör inget"]);
+    const antal = () => skarm.logg.rader.filter((r) => r.includes("Antecknat.")).length;
+    expect(antal()).toBe(0);
+    const sista = JSON.parse(f.pushes[f.pushes.length - 1]!) as { push: { s: Record<string, unknown> } };
+    skarm.sandning(spel, spel.ta(JSON.stringify({ push: { ev: [], s: sista.push.s, views: {}, noted: 1 } })));
+    expect(antal()).toBe(1);
+    skarm.sandning(spel, spel.ta(JSON.stringify({ push: { ev: [], s: sista.push.s, views: {} } })));
+    expect(antal()).toBe(1);
+  });
+
   it("visar inte de lediga båtarna, och ingen rad när kaptenen är ensam", () => {
     const { skarm, skicka } = iOmradet();
     const ledig = ["K-1", "ledig"];

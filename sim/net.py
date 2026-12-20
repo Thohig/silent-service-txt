@@ -43,6 +43,20 @@ SEAT_WORDS = {"borta": "kaptenen borta, starpom för", "vila": "kaptenen borta, 
               "slut": "patrullen slut"}
 STARPOM_TAKES = "starpom har befälet"
 CAPTAIN_TAKES = "jag har befälet"
+# Felsökningen (planens V3): kaptenen skriver `fel <kort text>` där något verkar fel, och rummet antecknar tiden, båten
+# och texten (`Room.note`, bara i världens områden, som sparas: `server/omrade.py`). Svaret säger inget mer än att det
+# är antecknat. Ordet och svaret går till klienten genom `web/exportera.py` (ord.json `fel`).
+MARK_WORD = "fel"
+MARK_REPLY = "Antecknat."
+MARKS_KEPT = 100               # markeringarna i ett område (de äldsta går först)
+JOURNAL_KEPT = 50_000          # rummets journal (`Room.journal`): det som ändrar havet utanför spelets egna steg
+
+
+def mark_text(order: str) -> str | None:
+    """Texten i `fel <text>` (tom med bara `fel`), eller None: ingen markering."""
+    t = order.strip()
+    word, _, rest = t.partition(" ")
+    return rest.strip() if word.lower() == MARK_WORD else None
 
 
 class Seat:
@@ -69,6 +83,7 @@ class Seat:
         self._items = ChartItems()
         self._sonar = SonarItems()
         self._profile = ProfileItems()
+        self.noted = 0                      # markeringar sedan förra sändningen (`MARK_REPLY` i nästa)
 
     def hello(self) -> str:
         g = self.room.games[self.n]
@@ -99,6 +114,7 @@ class Seat:
     def hand_over(self) -> None:
         """Starpom tar befälet (kaptenen har gått, eller ingen har kommit); hade kaptenen redan lämnat över (han
         sover, eller är i mässen) behåller starpom det, och kaptenen får det tillbaka när han kommer."""
+        self.room.record(self.n, "starpom")
         self.starpom = True
         game = self.room.games[self.n]
         self.starpom_t = game.now
@@ -109,6 +125,7 @@ class Seat:
         """En ny anslutning: allt skickas på nytt (den har inga vyer och ingen sjökortstabell), och kaptenen tar
         tillbaka befälet från starpom. En båt som vilat läggs tillbaka i havet först (`Sea.wake`); starpoms
         överlämning är lägesrapporten (`xo.handback`)."""
+        self.room.record(self.n, "in")
         fresh = not self.claimed
         self.claimed = self.connected = True
         self.left_t = None
@@ -137,6 +154,12 @@ class Seat:
         text = wire.decode(msg.get("a", []))[0]
         if not isinstance(text, str) or len(text) > MAX_ORDER_CHARS:
             raise ValueError("ordern är för lång")
+        note = mark_text(text)
+        if note is not None and self.room.marks is not None:
+            self.room.note(self.n, note)
+            self.noted += 1
+            return
+        self.room.record(self.n, "order", text)
         self.host.game.command(text)
 
     def push(self, min_gap: float = 0.0) -> str | None:
@@ -147,7 +170,7 @@ class Seat:
         seats = [[s.name, s.who] for s in self.room.seats]
         now = time.monotonic()
         send_views = v != self._sent_v and now - self._views_t >= min_gap
-        if not send_views and not events and seats == self._sent_seats:
+        if not send_views and not events and seats == self._sent_seats and not self.noted:
             return None
         self._sent_seats = seats
         views: dict[str, Any] = {}
@@ -158,7 +181,10 @@ class Seat:
             views["profile"] = self._profile.pack(views["profile"])
             self._sent_v, self._views_t = v, now
         state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats}
-        return wire.dumps({"push": {"ev": events, "s": state, "views": views}})
+        push: dict[str, Any] = {"ev": events, "s": state, "views": views}
+        if self.noted:
+            push["noted"], self.noted = self.noted, 0
+        return wire.dumps({"push": push})
 
 
 class Room:
@@ -173,6 +199,14 @@ class Room:
         self.games = games if games is not None else open_room(key, seed)
         self.seats = [Seat(self, n) for n in range(len(self.games))]
         self._acc = 0.0
+        # Världens områden (`server/omrade.py`) slår på dem; andra rum sparas inte och har dem inte (None).
+        # `journal`: allt som ändrar havet utöver spelens egna steg, i ordning, med världens tid: kaptenens order,
+        # kaptenen in och ut, starpom, vilan, en ny båt och havets takt. `kalibrering/spela_upp.py` spelar upp ett
+        # område ur en sparfil med den, som servern spelade det. `marks`: kaptenernas `fel` (`note`).
+        self.journal: list[list] | None = None
+        self.journal_seq = 0
+        self.marks: list[dict] | None = None
+        self._scale_said: int | None = None
 
     @classmethod
     def scenario(cls, key: str, seed: int, truth_log=None) -> Room:
@@ -186,10 +220,34 @@ class Room:
         game = Game(build_scenario(key, random.Random(seed)), seed=seed, truth_log=truth_log, warm_up=False)
         return cls(key, seed, games=[game])
 
+    def record(self, n: int, kind: str, value: Any = None) -> None:
+        """En rad i journalen (om rummet för en): [löpnummer, världens tid, plats (-1: rummet), slag, värde].
+        Löpnumret (`journal_seq`, det senaste) räknas genom hela havet: en sparfil vet vilka rader den redan har med."""
+        if self.journal is None:
+            return
+        self.journal_seq += 1
+        self.journal.append([self.journal_seq, self.games[0].world.time, n, kind, value])
+        if len(self.journal) > JOURNAL_KEPT:
+            del self.journal[:len(self.journal) - JOURNAL_KEPT]
+
+    def note(self, n: int, text: str) -> dict:
+        """Kaptenen på plats n skrev `fel <text>`: tiden, båten och texten (och var båten låg, för den som spelar upp
+        området: följer uppspelningen sparfilen?). Säger inget till spelet."""
+        g = self.games[n]
+        b = g.boat.state
+        mark = {"t": g.world.time, "boat": n, "id": g.boat.id, "clock": g.clock_str(), "text": text,
+                "pos": [round(b.x, 6), round(b.y, 6), round(b.depth, 2)]}
+        assert self.marks is not None
+        self.marks.append(mark)
+        del self.marks[:-MARKS_KEPT]
+        self.record(n, "fel", text)
+        return mark
+
     def renew(self, n: int, game) -> Seat:
         """Plats n har ett nytt spel (en ny båt efter en som slutat, `Sea.renew`): en ny plats som ingen haft."""
         if self.seats[n].connected:
             raise ValueError("platsen har en kapten")
+        self.record(n, "ny")
         self.games[n] = game
         self.seats[n] = Seat(self, n)
         return self.seats[n]
@@ -211,6 +269,7 @@ class Room:
 
     def release(self, seat: Seat, now: float | None = None) -> None:
         """Anslutningen är borta. Havet väntar `GRACE_S` på kaptenen (`tend`)."""
+        self.record(seat.n, "ut")
         seat.connected = False
         seat.left_t = time.monotonic() if now is None else now
 
@@ -224,6 +283,7 @@ class Room:
             game = self.games[s.n]
             if s.starpom and s.claimed and not s.connected and not s.resting and not game.over and \
                     s.starpom_t is not None and game.now - s.starpom_t >= REST_AFTER_S:
+                self.record(s.n, "vila")
                 game.sea.rest(s.n)
                 game.log("VILA: båten tas ur havet tills kaptenen kommer tillbaka")
 
@@ -280,6 +340,9 @@ class Room:
         n = 0
         while self._acc >= 1.0 and n < MAX_STEPS_PER_FRAME:
             before = self.scale()
+            if before != self._scale_said:
+                self.record(-1, "takt", before)
+                self._scale_said = before
             for s, g in zip(self.seats, self.games):
                 if not g.over and not s.resting:
                     g.room_scale = before   # takten havet går i (mässens motspelare räknar verklig tid med den)
