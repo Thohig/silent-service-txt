@@ -22,6 +22,8 @@ const SLUTGILTIGA = [
   ...RUMMET_BORTA, "rummet är fullt", "servern är full", "för många nya rum", "okänt meddelande",
   "felaktigt meddelande", "för många eller för långa meddelanden", "servern har en annan version",
   "området är fullt", "det finns inget sådant område", "ingen spelarnyckel",
+  // k114-admin (server/app.py, planens A2): en spärr, och en spelare som servern tagit ur spelet
+  "spärrad från servern", "servern tog er ur spelet",
 ];
 // "båten har redan en kapten" med vår nyckel är tillfälligt: servern har inte märkt att den gamla förbindelsen
 // dött. "för många anslutningar från samma adress" och "området stängdes" (områdets process) likaså.

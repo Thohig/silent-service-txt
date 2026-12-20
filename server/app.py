@@ -20,10 +20,15 @@ Bara `Origin` i `origins` (`https://thohig.github.io`) får öppna en websocket.
 (`server/granser.py`, planens A1) och räknas, sparas och loggas aldrig i klartext; gränserna mot missbruk (order per
 sekund, meddelandets storlek och form, anslutningar per minut, nya spelarnycklar och `fel` per timme, två båtar per
 adress) står där.
+
+Planens A2: spärrlistan (`server/sparrar.py`, prövad för adressen vid varje anslutning och för spelaren i världen),
+lobbyns rader i händelseloggen (`server/handelser.py`, `logg/lobby.jsonl`) och `k114-admin` (`server/admin.py`), som
+talar med lobbyn genom en unix-socket i datamappen (`admin.sock`, `Server.admin_op`), aldrig över nätet.
 """
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import itertools
 import json
 import os
@@ -39,9 +44,11 @@ from websockets.exceptions import ConnectionClosed
 
 from sim.net import Clock, Seat, mark_text, order_text
 
-from . import granser
+from . import granser, handelser
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
-from .omrade import AreaFull, AreaProcess, Areas, data_dir, world_areas
+from .handelser import EventLog, short
+from .omrade import MONTHS, AreaFull, AreaProcess, Areas, data_dir, world_areas
+from .sparrar import Ban, BanError, Bans, normalize
 from .spelare import NO_KEY, owner, valid_key
 from .lobby import Lobby, LobbyError
 
@@ -51,6 +58,16 @@ HELLO_TIMEOUT_S = 30           # så länge får en ny anslutning vara tyst inna
 STATUS_CACHE_S = 1.0           # `/k114/omraden` läser filerna högst en gång i sekunden (och när någon gått in eller ut)
 SEND_TIMEOUT_S = 2.0           # en klient som inte tar emot stoppar inte de andra rummen
 LOCAL = ("127.0.0.1", "::1")
+ADMIN_SOCKET = "admin.sock"    # `k114-admin` (server/admin.py) talar med lobbyn här, i datamappen, aldrig över nätet
+ADMIN_MAX = 1 << 16
+KICKED = "servern tog er ur spelet: starpom har befälet"     # `k114-admin sparka` (klienten försöker inte igen)
+NOTED_EVERY_S = 3600.0         # en rad `nekad` i händelseloggen per spärr och timme
+
+
+def banned_text(ban: Ban) -> str:
+    """Spelarens nej när en spärr gäller (klienten försöker inte igen: `spärrad`)."""
+    t = time.gmtime(ban.till)
+    return f"spärrad från servern till den {t.tm_mday} {MONTHS[t.tm_mon - 1]} kl. {t.tm_hour:02d}.{t.tm_min:02d} (UTC)"
 
 
 def client_ip(ws: ServerConnection) -> str:
@@ -66,10 +83,13 @@ class Server:
     """Lobbyn och anslutningarna: en klocka för alla rum, en uppgift per anslutning."""
 
     def __init__(self, lobby: Lobby | None = None, prefix: str = PREFIX, data: Path | None = None,
-                 origins: list[str] | None = ORIGINS, salt: bytes | None = None) -> None:
+                 origins: list[str] | None = ORIGINS, salt: bytes | None = None,
+                 admin_socket: Path | None = None) -> None:
         """data: mappen där världens områden sparas (`area.data_dir()` som standard). origins: sidorna som får läsa
         områdenas läge (`/k114/omraden`) och öppna en websocket; None: alla (utvecklingen). salt: adressernas salt
-        (`granser.load_salt`: i `data`, eller på servern i `STATE_DIRECTORY`; annars ett för processens livstid)."""
+        (`granser.load_salt`: i `data`, eller på servern i `STATE_DIRECTORY`; annars ett för processens livstid).
+        admin_socket: var `k114-admin` når lobbyn (standard `<data>/admin.sock` när `data` är given eller på servern,
+        `STATE_DIRECTORY`; annars ingen); `run` öppnar den."""
         self.lobby = lobby or Lobby()
         self.prefix = prefix
         self.origins = origins
@@ -82,6 +102,16 @@ class Server:
             persisted = data is not None or os.environ.get("STATE_DIRECTORY")
             salt = load_salt(root) if persisted else os.urandom(granser.SALT_BYTES)
         self.guard = Guard(salt)
+        self.root = Path(root)
+        persisted = data is not None or bool(os.environ.get("STATE_DIRECTORY"))
+        # k114-admin bara där servern har sitt tillstånd (inte i provens server utan datamapp: den vore i ens hem)
+        self.admin_socket = (Path(admin_socket) if admin_socket is not None
+                             else self.root / ADMIN_SOCKET if persisted else None)
+        self.bans = Bans(self.root)                 # spärrlistan (planens A2): överlever en omstart
+        self.events = EventLog(self.root, handelser.LOBBY)
+        self.who: dict[ServerConnection, dict] = {}  # anslutningarna: adressens hash, och i världen ägaren och området
+        self._kicked: set[int] = set()              # anslutningarna i områdena som `k114-admin sparka` tog ut
+        self._noted: dict[tuple[str, str], float] = {}
         self._status: tuple[float, tuple, str] | None = None
 
     def health(self) -> dict:
@@ -141,10 +171,19 @@ class Server:
         seat: Seat | None = None
         try:
             self.guard.connection(ip)
+        except LobbyError as e:
+            await ws.close(1008, str(e)[:120])
+            return
+        if (ban := self.bans.match("adress", ip)) is not None:
+            self._refused(ban, ip)
+            await self._error(ws, banned_text(ban))
+            return
+        try:
             self.lobby.connect(ip)
         except LobbyError as e:
             await ws.close(1008, str(e)[:120])
             return
+        self.who[ws] = {"adress": ip}
         released = False
 
         def release() -> None:
@@ -158,6 +197,7 @@ class Server:
                 self.conns.pop(seat, None)
                 seat.room.release(seat)
             self.lobby.disconnect(ip)
+            self.who.pop(ws, None)
 
         try:
             raw = await asyncio.wait_for(ws.recv(), HELLO_TIMEOUT_S)
@@ -172,6 +212,7 @@ class Server:
                 return
             seat = self._seat_for(first, ip)
             self.conns[seat] = ws
+            self.who[ws]["rum"] = seat.room.code
             await self._send(ws, seat.hello())
             if out := seat.push():
                 await self._send(ws, out)
@@ -216,15 +257,20 @@ class Server:
         player = valid_key(first.get("player"))          # klienten skapar och sparar nyckeln innan den går in
         if player is None:
             raise LobbyError(NO_KEY)
+        if (ban := self.bans.match("spelare", owner(player))) is not None:
+            self._refused(ban, addr, owner(player), key)
+            raise LobbyError(banned_text(ban))
         self.guard.player(addr, owner(player), net)
         self.guard.boat_in(addr)
         c = next(self._ids)
         self.area_conns[c] = ws
+        if ws in self.who:
+            self.who[ws].update(spelare=owner(player), omrade=key, c=c)
         area: AreaProcess | None = None
         since = time.monotonic()
         try:
             try:
-                area = await self.areas.enter(key, c, player)
+                area = await self.areas.enter(key, c, player, addr)
             except AreaFull as e:                       # den nionde båten (M5.4)
                 raise LobbyError(str(e)) from None
             bucket = self.guard.orders()
@@ -237,7 +283,11 @@ class Server:
             self.guard.boat_out(addr)
             self.area_conns.pop(c, None)
             if area is not None:
-                await self.areas.leave(area, c, self._grace(area, c, player, time.monotonic() - since))
+                if c in self._kicked:                   # `k114-admin sparka`: starpom tar befälet genast
+                    self._kicked.discard(c)
+                    await self.areas.leave(area, c, False, "sparkad")
+                else:
+                    await self.areas.leave(area, c, self._grace(area, c, player, time.monotonic() - since))
 
     def _grace(self, area: AreaProcess, c: int, player: str, connected_s: float) -> bool:
         """Ska havet vänta på kaptenen vars anslutning `c` just bröts (`Guard.grace`)? Frågan ställs bara när väntan
@@ -263,6 +313,116 @@ class Server:
             await ws.close(1008, text[:120])
         except (ConnectionClosed, asyncio.TimeoutError):
             pass
+
+    # ------------------------------------------------------------------ spärrarna och k114-admin (planens A2)
+    def _refused(self, ban: Ban, addr: str, player: str | None = None, area: str | None = None) -> None:
+        """En rad `nekad` i händelseloggen: högst en per spärr och `NOTED_EVERY_S`."""
+        now = time.monotonic()
+        k = (ban.slag, ban.hash)
+        if now - self._noted.get(k, -NOTED_EVERY_S) < NOTED_EVERY_S:
+            return
+        self._noted[k] = now
+        for old in [o for o, t in self._noted.items() if now - t >= NOTED_EVERY_S]:
+            del self._noted[old]
+        self.events.write("nekad", omrade=area, sparr=ban.slag, vem=ban.hash, adress=short(addr),
+                          spelare=short(player))
+
+    def _matching(self, prefix: str, slag: str | None = None) -> list[ServerConnection]:
+        """Anslutningarna vars spelare (nyckelns SHA-256) eller adress (hashen) börjar som `prefix`."""
+        out = []
+        for ws, w in self.who.items():
+            hits = [k for k in ("spelare", "adress") if (slag is None or slag == k)
+                    and isinstance(w.get(k), str) and w[k].startswith(prefix)]
+            if hits:
+                out.append(ws)
+        return out
+
+    def kick(self, prefix: str, slag: str | None = None, why: str = "sparkad") -> int:
+        """Ta ut anslutningarna (`_matching`): i ett område tar starpom befälet genast (`Area.leave` utan väntan),
+        i ett rum som när kaptenen går. Klienten får `KICKED` och försöker inte igen; hur många."""
+        prefix = normalize(prefix)
+        found = self._matching(prefix, slag)
+        for ws in found:
+            w = self.who.get(ws, {})
+            if "c" in w:
+                self._kicked.add(w["c"])
+            self.events.write("sparkad", omrade=w.get("omrade"), rum=w.get("rum"), skal=why,
+                              spelare=short(w.get("spelare")), adress=short(w.get("adress")))
+            asyncio.ensure_future(self._error(ws, KICKED))
+        return len(found)
+
+    async def admin_op(self, req: dict) -> dict:
+        """En begäran från `k114-admin` (`server/admin.py`); svaret."""
+        op = req.get("op")
+        try:
+            if op == "batar":
+                areas = {}
+                for key, p in list(self.areas.open.items()):
+                    areas[key] = await p.ask("batar")
+                rooms = [{"kod": code, "rum": e.room.key, "kaptener": e.room.connected}
+                         for code, e in self.lobby.rooms.items()]
+                return {"ok": True, "omraden": areas, "rum": rooms}
+            if op == "sparka":
+                return {"ok": True, "sparkade": self.kick(str(req.get("vem", "")), req.get("slag"))}
+            if op == "sparra":
+                slag = str(req.get("slag", ""))
+                ban = self.bans.add(slag, str(req.get("vem", "")), float(req.get("s", 0)), str(req.get("skal", "")))
+                self.events.write("sparr", sparr=ban.slag, vem=ban.hash, till=handelser.stamp(ban.till), skal=ban.skal or None)
+                n = self.kick(ban.hash, ban.slag, "sparrad")
+                return {"ok": True, "sparr": ban.__dict__, "sparkade": n}
+            if op == "hav":
+                gone = self.bans.lift(str(req.get("vem", "")), req.get("slag"))
+                for b in gone:
+                    self.events.write("sparr_hav", sparr=b.slag, vem=b.hash)
+                return {"ok": True, "havda": [b.__dict__ for b in gone]}
+            if op == "sparrar":
+                return {"ok": True, "sparrar": [b.__dict__ for b in self.bans.active()]}
+            if op == "starta_om":
+                key = str(req.get("omrade", ""))
+                kopia = req.get("kopia")
+                r = await self.areas.restart(key, str(kopia) if kopia else None)
+                self.events.write("starta_om", omrade=key, kopia=r["kopia"], kaptener=r["kaptener"])
+                return {"ok": True, **r}
+        except (BanError, ValueError, TypeError) as e:
+            return {"fel": str(e)}
+        return {"fel": f"okänd begäran {op!r}"}
+
+    async def admin_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        """En anslutning på `admin_socket`: en JSON-rad in, en ut."""
+        try:
+            line = await asyncio.wait_for(reader.readline(), 10)
+            try:
+                req = json.loads(line)
+                out = await self.admin_op(req) if isinstance(req, dict) else {"fel": "okänd begäran"}
+            except ValueError:
+                out = {"fel": "okänd begäran"}
+            writer.write((json.dumps(out, ensure_ascii=False) + "\n").encode())
+            await writer.drain()
+        except (asyncio.TimeoutError, ConnectionError, asyncio.LimitOverrunError):
+            pass
+        except Exception as e:                      # ett fel i verktyget stoppar aldrig servern
+            print(f"k114-admin: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
+        finally:
+            writer.close()
+
+    async def open_admin(self):
+        """Lyssna på `admin_socket` (bara tjänstens användare: 0600); None om det inte går (servern går ändå)."""
+        path = self.admin_socket
+        if path is None:
+            return None
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.unlink(missing_ok=True)
+            old = os.umask(0o177)
+            try:
+                srv = await asyncio.start_unix_server(self.admin_client, path=str(path), limit=ADMIN_MAX)
+            finally:
+                os.umask(old)
+            os.chmod(path, 0o600)
+            return srv
+        except (OSError, NotImplementedError) as e:
+            print(f"k114-admin: ingen socket ({type(e).__name__}: {e})", file=sys.stderr, flush=True)
+            return None
 
     # ------------------------------------------------------------------ klockan
     def step(self, dt: float, now: float | None = None) -> None:
@@ -309,6 +469,7 @@ async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | No
     async with ws_serve(srv.handler, host, port, origins=origins, process_request=srv.process_request,
                         max_size=MAX_MESSAGE, ping_interval=20, ping_timeout=20,
                         compression=None, extensions=[DEFLATE]) as ws_server:   # Clydes första sjökort 4,6 MB ⇒ ~210 kB
+        admin = await srv.open_admin()             # k114-admin, innan servern säger att den lyssnar
         if ready is not None:
             ready(next(iter(ws_server.sockets)).getsockname()[1])
         clock = asyncio.ensure_future(srv.clock())
@@ -321,4 +482,8 @@ async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | No
             await stop
         finally:
             clock.cancel()
+            if admin is not None:
+                admin.close()
+                with contextlib.suppress(OSError):
+                    srv.admin_socket.unlink()
             await srv.areas.close_all()             # områdena sparas innan servern går

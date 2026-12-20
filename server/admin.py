@@ -1,0 +1,306 @@
+"""`k114-admin`: serverns administratörsverktyg (planens A2, mot missbruk), ett underkommando per sak.
+
+Körs på servern som tjänstens användare, med `deploy/k114-admin` (`sudo k114-admin …`, `docs/SERVER.md` § 7), och
+lokalt med `uv run python -m server.admin [--data MAPP] …`. Det talar med lobbyn (`server/app.py`) genom en unix-socket i
+datamappen (`<datamapp>/admin.sock`, rättigheterna 0600), aldrig över nätet; loggen, kopiorna och de stängda
+områdena läser det direkt ur datamappen.
+
+    k114-admin batar                          båtarna per område: plats, id, läge, ägare och adress (hashernas början)
+    k114-admin logg [-n 50] [--omrade K] [--slag S] [--vem HASH] [--json]
+                                              händelseloggens senaste rader (`server/handelser.py`)
+    k114-admin sparka HASH                    ta ut en spelare eller adress: båten till starpom
+    k114-admin sparra spelare|adress HASH TID [--skal TEXT]
+                                              spärra till en tid (30m, 12h, 7d, 2w); den som är inne tas ut
+    k114-admin hav HASH                       häv spärren
+    k114-admin sparrar                        spärrarna som gäller
+    k114-admin kopior OMRADE                  områdets säkerhetskopior (och kopiorna vid `fel`), nyast först
+    k114-admin starta-om OMRADE [KOPIA]       starta om området från en kopia (utan: den nyaste)
+
+HASH är början av en hash som i loggen (minst 12 tecken): en spelare (spelarnyckelns SHA-256) eller en adress (den
+saltade hashen). En spelarnyckel som någon själv lämnat (22 tecken, `k114.spelare` i webbläsaren) går också för en
+spelare: verktyget gör om den till hashen och skriver den aldrig.
+Går servern inte (ingen socket) gör `sparra`, `hav` och `starta-om` ändringen i filerna, och `batar` läser bara filerna.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import socket
+import sys
+import time
+from pathlib import Path
+
+from . import handelser, sparande, sparrar
+from .omrade import area_path, data_dir, migrate, world_areas
+from .spelare import owner, valid_key
+
+TIMEOUT_S = 30.0
+
+
+class NoServer(Exception):
+    """Ingen lobby lyssnar på socketen."""
+
+
+def ask(sock: Path, req: dict, timeout: float = TIMEOUT_S) -> dict:
+    """En begäran till lobbyn; svaret. NoServer om ingen lyssnar."""
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(timeout)
+    try:
+        try:
+            s.connect(str(sock))
+        except (FileNotFoundError, ConnectionRefusedError) as e:
+            raise NoServer(str(e)) from None
+        s.sendall((json.dumps(req) + "\n").encode())
+        buf = b""
+        while not buf.endswith(b"\n"):
+            chunk = s.recv(65536)
+            if not chunk:
+                break
+            buf += chunk
+    finally:
+        s.close()
+    return json.loads(buf or b"{}")
+
+
+def who_hash(text: str) -> str:
+    """HASH ur kommandoraden: hashens början, eller en spelarnyckel gjord om till sin hash."""
+    t = text.strip()
+    try:
+        return sparrar.normalize(t)
+    except sparrar.BanError:
+        if (key := valid_key(t)) is not None:
+            return owner(key)
+        raise
+
+
+def _out(rows: list[str]) -> None:
+    for r in rows:
+        print(r)
+
+
+def _boat_line(b: dict) -> str:
+    return (f"  {b.get('bat', '?'):>2}  {str(b.get('id', '')):<8} {str(b.get('lage', '')):<8} "
+            f"spelare {b.get('spelare') or '-':<16}  adress {b.get('adress') or '-':<16}  sedd {b.get('sedd') or '-'}")
+
+
+def closed_boats(root: Path, key: str) -> list[dict] | None:
+    """Båtarna i ett stängt område ur dess sparfil (ägaren och när den senast hade sin kapten); None utan fil."""
+    store = sparande.Store(area_path(root, key), key)
+    for path in store.candidates():
+        try:
+            state = migrate(sparande.read(path))
+        except (*sparande.READ_ERRORS, ValueError, KeyError, TypeError):
+            continue
+        out = []
+        for n, s in enumerate(state["seats"]):
+            lage = "starpom" if s.get("starpom") else "tagen" if s.get("claimed") else "ledig"
+            out.append({"bat": n, "id": "", "lage": lage, "spelare": handelser.short(s.get("owner")),
+                        "sedd": handelser.stamp(s["seen"]) if s.get("seen") else None})
+        return out
+    return None
+
+
+def cmd_batar(args) -> int:
+    try:
+        r = ask(args.socket, {"op": "batar"})
+    except NoServer:
+        r = {"ok": True, "omraden": {}, "rum": [], "stangd": True}
+        print("Servern går inte: bara sparfilerna.")
+    if "fel" in r:
+        print(r["fel"], file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(r, ensure_ascii=False, indent=1))
+        return 0
+    for key in world_areas():
+        live = r["omraden"].get(key)
+        if live is not None:
+            print(f"{key} (öppet, {sum(1 for b in live if b.get('anslutning') is not None)} kaptener inne)")
+            _out([_boat_line(b) for b in live])
+        elif key in r["omraden"]:
+            print(f"{key} (öppet, svarar inte)")
+        else:
+            boats = closed_boats(args.data, key)
+            if boats is None:
+                print(f"{key} (ingen sparfil)")
+            else:
+                print(f"{key} (stängt, ur sparfilen)")
+                _out([_boat_line(b) for b in boats])
+    for room in r.get("rum", []):
+        print(f"rum {room['kod']} {room['rum']}: {room['kaptener']} kaptener")
+    return 0
+
+
+def _row_text(row: dict) -> str:
+    rest = " ".join(f"{k}={v}" for k, v in row.items() if k not in ("tid", "slag", "omrade"))
+    return f"{row.get('tid', '?')}  {row.get('omrade') or handelser.LOBBY:<10} {row.get('slag', '?'):<10} {rest}"
+
+
+def cmd_logg(args) -> int:
+    who = who_hash(args.vem)[:handelser.PREFIX] if args.vem else None
+    rows = handelser.recent(args.data, args.n, area=args.omrade, slag=args.slag, who=who)
+    for row in rows:
+        print(json.dumps(row, ensure_ascii=False) if args.json else _row_text(row))
+    if not rows and not args.json:
+        print("Inga händelser.")
+    return 0
+
+
+def _reply(r: dict) -> int:
+    if "fel" in r:
+        print(r["fel"], file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_sparka(args) -> int:
+    try:
+        r = ask(args.socket, {"op": "sparka", "vem": who_hash(args.vem)})
+    except NoServer:
+        print("Servern går inte: ingen är inne.", file=sys.stderr)
+        return 1
+    if _reply(r):
+        return 1
+    print(f"{r['sparkade']} anslutningar tagna ur spelet.")
+    return 0
+
+
+def _ban_line(b: dict) -> str:
+    till = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(b["till"]))
+    return f"{b['slag']:<8} {b['hash']}  till {till}" + (f"  ({b['skal']})" if b.get("skal") else "")
+
+
+def cmd_sparra(args) -> int:
+    h = who_hash(args.vem)
+    s = sparrar.parse_duration(args.tid)
+    try:
+        r = ask(args.socket, {"op": "sparra", "slag": args.slag, "vem": h, "s": s, "skal": args.skal or ""})
+    except NoServer:
+        ban = sparrar.Bans(args.data).add(args.slag, h, s, args.skal or "")
+        handelser.EventLog(args.data, "admin").write("sparr", sparr=ban.slag, vem=ban.hash,
+                                                     till=handelser.stamp(ban.till), skal=ban.skal or None)
+        r = {"ok": True, "sparr": ban.__dict__, "sparkade": 0}
+        print("Servern går inte: spärren står i filen och gäller när den startar.")
+    if _reply(r):
+        return 1
+    print("Spärrad: " + _ban_line(r["sparr"]) + (f"; {r['sparkade']} anslutningar tagna ur spelet" if r["sparkade"] else ""))
+    return 0
+
+
+def cmd_hav(args) -> int:
+    h = who_hash(args.vem)
+    try:
+        r = ask(args.socket, {"op": "hav", "vem": h})
+    except NoServer:
+        gone = sparrar.Bans(args.data).lift(h)
+        for b in gone:
+            handelser.EventLog(args.data, "admin").write("sparr_hav", sparr=b.slag, vem=b.hash)
+        r = {"ok": True, "havda": [b.__dict__ for b in gone]}
+    if _reply(r):
+        return 1
+    if not r["havda"]:
+        print("Ingen spärr för den hashen.")
+        return 1
+    _out(["Hävd: " + _ban_line(b) for b in r["havda"]])
+    return 0
+
+
+def cmd_sparrar(args) -> int:
+    try:
+        r = ask(args.socket, {"op": "sparrar"})
+    except NoServer:
+        r = {"ok": True, "sparrar": [b.__dict__ for b in sparrar.Bans(args.data).active()]}
+    if _reply(r):
+        return 1
+    _out([_ban_line(b) for b in r["sparrar"]] or ["Inga spärrar."])
+    return 0
+
+
+def cmd_kopior(args) -> int:
+    if args.omrade not in world_areas():
+        print("det finns inget sådant område", file=sys.stderr)
+        return 1
+    store = sparande.Store(area_path(args.data, args.omrade), args.omrade)
+    rows = [f"{p.name}  kopia" for p in store.backups()] + [f"{p.name}  vid fel" for p in store.marked()]
+    _out(rows or ["Inga kopior."])
+    return 0
+
+
+def cmd_starta_om(args) -> int:
+    try:
+        r = ask(args.socket, {"op": "starta_om", "omrade": args.omrade, "kopia": args.kopia}, timeout=60.0)
+    except NoServer:
+        import asyncio
+        from .omrade import Areas
+
+        async def nothing(*_):
+            pass
+
+        async def go():
+            return await Areas(args.data, nothing).restart(args.omrade, args.kopia)
+        try:
+            r = {"ok": True, **asyncio.run(go())}
+        except ValueError as e:
+            r = {"fel": str(e)}
+        if "ok" in r:
+            handelser.EventLog(args.data, "admin").write("starta_om", omrade=args.omrade, kopia=r["kopia"], kaptener=0)
+    if _reply(r):
+        return 1
+    print(f"{r['omrade']} startar om från {r['kopia']} när nästa båt går in"
+          + (f"; {r['kaptener']} kaptener ute" if r["kaptener"] else "")
+          + (f"; huvudfilen i arkivet ({', '.join(r['arkiverad'])})" if r["arkiverad"] else "") + ".")
+    return 0
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="k114-admin", description="K-114 – serverns administratörsverktyg")
+    p.add_argument("--data", type=Path, default=None, help="datamappen (standard: $STATE_DIRECTORY, annars ~/.local/state/k114)")
+    p.add_argument("--socket", type=Path, default=None, help="lobbyns socket (standard: <data>/admin.sock)")
+    sub = p.add_subparsers(dest="cmd", required=True, metavar="KOMMANDO")
+    s = sub.add_parser("batar", help="båtarna per område")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(go=cmd_batar)
+    s = sub.add_parser("logg", help="händelseloggens senaste rader")
+    s.add_argument("-n", type=int, default=50)
+    s.add_argument("--omrade")
+    s.add_argument("--slag")
+    s.add_argument("--vem", help="en spelares eller adress hash (början)")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(go=cmd_logg)
+    s = sub.add_parser("sparka", help="ta ut en spelare eller adress (båten till starpom)")
+    s.add_argument("vem")
+    s.set_defaults(go=cmd_sparka)
+    s = sub.add_parser("sparra", help="spärra en spelare eller adress till en tid")
+    s.add_argument("slag", choices=sparrar.KINDS)
+    s.add_argument("vem")
+    s.add_argument("tid", help="30m, 12h, 7d, 2w")
+    s.add_argument("--skal", default="")
+    s.set_defaults(go=cmd_sparra)
+    s = sub.add_parser("hav", help="häv en spärr")
+    s.add_argument("vem")
+    s.set_defaults(go=cmd_hav)
+    s = sub.add_parser("sparrar", help="spärrarna som gäller")
+    s.set_defaults(go=cmd_sparrar)
+    s = sub.add_parser("kopior", help="områdets säkerhetskopior")
+    s.add_argument("omrade")
+    s.set_defaults(go=cmd_kopior)
+    s = sub.add_parser("starta-om", help="starta om ett område från en säkerhetskopia")
+    s.add_argument("omrade")
+    s.add_argument("kopia", nargs="?")
+    s.set_defaults(go=cmd_starta_om)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    args.data = Path(args.data) if args.data is not None else data_dir()
+    args.socket = Path(args.socket) if args.socket is not None else args.data / "admin.sock"
+    try:
+        return args.go(args)
+    except sparrar.BanError as e:
+        print(e, file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

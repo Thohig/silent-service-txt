@@ -18,8 +18,20 @@ import packa  # noqa: E402
 
 
 def test_the_scripts_are_valid_sh():
-    for name in ("installera.sh", "k114-deploy", "k114-byt"):
+    for name in ("installera.sh", "k114-deploy", "k114-byt", "k114-admin"):
         subprocess.run(["sh", "-n", str(DEPLOY / name)], check=True)
+
+
+def test_the_admin_tool_runs_as_the_services_user_in_its_state_directory():
+    """k114-admin (planens A2) får tjänstens dynamiska användare (tjänsten heter k114 och har ingen egen User=) och
+    samma StateDirectory, så att det når lobbyns admin.sock och loggen; installera.sh lägger det i /usr/local/bin."""
+    service = (DEPLOY / "k114.service").read_text()
+    tool = (DEPLOY / "k114-admin").read_text()
+    assert "DynamicUser=yes" in service and "StateDirectory=k114" in service and "\nUser=" not in service
+    for prop in ("DynamicUser=yes", "User=k114", "StateDirectory=k114", "UMask=0077"):
+        assert f"-p {prop}" in tool
+    assert "-m server.admin" in tool and "systemd-run" in tool and "id -u" in tool
+    assert "install -m 755 k114-admin /usr/local/bin/k114-admin" in (DEPLOY / "installera.sh").read_text()
 
 
 def test_the_package_is_the_server_only_and_the_same_every_time(tmp_path):

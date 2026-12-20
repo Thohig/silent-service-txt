@@ -1,0 +1,16 @@
+#!/bin/sh
+# k114-admin: serverns administratörsverktyg (server/admin.py, docs/SERVER.md § 7), som tjänstens användare.
+# Körs av root (sudo k114-admin …). Tjänsten har DynamicUser=yes: verktyget får samma användare (User=k114, som
+# tjänsten heter) och samma StateDirectory, och talar med lobbyn genom admin.sock där, aldrig över nätet.
+#
+#   sudo k114-admin batar | logg [-n 50] [--vem HASH] | sparka HASH | sparra spelare|adress HASH 7d [--skal TEXT]
+#   sudo k114-admin hav HASH | sparrar | kopior karibien | starta-om karibien [KOPIA]
+set -eu
+[ "$(id -u)" -eq 0 ] || { echo "Kör som root: sudo k114-admin $*" >&2; exit 1; }
+[ -x /opt/k114/aktuell/.venv/bin/python ] || { echo "Ingen version utlagd (/opt/k114/aktuell)." >&2; exit 1; }
+exec systemd-run --quiet --pipe --wait --collect \
+  -p DynamicUser=yes -p User=k114 -p StateDirectory=k114 -p UMask=0077 \
+  -p WorkingDirectory=/opt/k114/aktuell -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes \
+  -p NoNewPrivileges=yes -p RestrictAddressFamilies=AF_UNIX \
+  -E PYTHONDONTWRITEBYTECODE=1 \
+  /opt/k114/aktuell/.venv/bin/python -m server.admin "$@"

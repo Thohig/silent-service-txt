@@ -15,6 +15,8 @@ RestartSec=2
 # Rummen sparas inte på servern: en omstart stänger dem. Världens områden (en process per område, server/omrade.py)
 # sparas i StateDirectory när den sista båten gått och när tjänsten stoppas (SIGTERM till hela tjänsten), med
 # säkerhetskopior i omraden/kopior och gamla epoker i omraden/arkiv (server/sparande.py).
+# Där står också händelseloggen (logg/), spärrlistan (sparrar.json), saltet och admin.sock, som k114-admin
+# (deploy/k114-admin, samma användare och StateDirectory) talar med lobbyn genom (docs/SERVER.md, A2).
 StateDirectory=k114
 TimeoutStopSec=10
 DynamicUser=yes

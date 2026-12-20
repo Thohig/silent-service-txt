@@ -29,6 +29,11 @@ takten) och kaptenernas markeringar (`fel <text>`, `Room.note`), som sparas med 
 genast och lägger en kopia i `omraden/fel/` (`sparande.Store.mark_copy`). `kalibrering/spela_upp.py` öppnar filen och
 spelar upp havet som servern spelade det.
 
+Händelseloggen (planens A2, `server/handelser.py`): processen skriver `<datamapp>/logg/<område>.jsonl`: kaptenerna in
+och ut (med spelarnyckelns och adressens hash, som lobbyn skickar med `enter`), `fel`, epoken, och det `Watch` läser ur
+sanningen efter varje steg (skarpa skott, sänkningar, hemkallelser, krisen). `k114-admin batar` frågar processen
+(`AreaProcess.ask`, svaret som ram av sorten `a`), och `starta-om` byter huvudfilen mot en kopia (`Areas.restart`).
+
 Inga namn eller adresser i filen: havet, båtarna och ägarnas nycklar som SHA-256 (`docs/FLERSPEL.md` § 4). Men sedan V3
 står kaptenernas egen text där: orderna som de skrevs (journalen) och `fel`-texten, också i kopiorna och arkivet; om
 det får vara så är ett beslut som väntar (`docs/TODO.md`, Beslut). Fröet går aldrig
@@ -42,6 +47,7 @@ import json
 import os
 import random
 import secrets
+import shutil
 import signal
 import sys
 import time
@@ -52,7 +58,8 @@ from sim.net import SHARED_SCALE_CAP, Clock, Room, Seat
 from sim.sea import Sea
 from sim.state import EPOCH
 
-from . import sparande
+from . import handelser, sparande
+from .handelser import EventLog, Watch, short
 from .spelare import NO_KEY, owner, valid_key
 
 FORMAT = "k114-omrade"
@@ -89,6 +96,7 @@ MAX_WORLD_BOATS = 8
 AREA_FULL = "området är fullt"
 WORLD_FULL = "världen är full, försök senare"
 SEA_OVER = "havets tid är slut: världen börjar om, gå in igen"     # kaptenerna som såg slutet när världen började om
+RESTARTING = "området startas om: gå in igen om en stund"          # `k114-admin starta-om` (klienten försöker igen)
 
 # det som kan gå fel i en sparfil som går att läsa men har fel form (en bugg i det som skrev den)
 SHAPE_ERRORS = (ValueError, KeyError, TypeError, AttributeError)
@@ -192,6 +200,9 @@ class Area:
         self.former: dict[str, str] = {}
         self.why: str | None = None                 # varför den senaste epoken slutade
         self.conns: dict[int, Seat] = {}
+        self.addrs: dict[int, str | None] = {}       # anslutningens adress som saltad hash (lobbyn, `Guard.address`)
+        # händelseloggen (planens A2, `server/handelser.py`): `<datamapp>/logg/<område>.jsonl`, bredvid `omraden/`
+        self.events = EventLog(self.path.parent.parent, key)
         self.owners: list[str | None] = []          # per båt: ägarens nyckel som SHA-256 (`spelare.owner`), eller None
         self.seen: list[float | None] = []          # per båt: när den senast hade sin kapten (verklig tid)
         # hälsningens nummer (telegrammets): aldrig fröet, som bygger hela havet (kalendern, konvojerna, botten)
@@ -204,6 +215,11 @@ class Area:
         self._saved_real_t = time.monotonic()
         self._mark_saved_t = -1e9
         self._write_summary()
+        self.watch = Watch(self)
+
+    def addr_of(self, n: int) -> str | None:
+        """Adressen (hashen) till kaptenen som är inne på båt n, eller None."""
+        return next((self.addrs.get(c) for c, s in self.conns.items() if s.n == n), None)
 
     def _open(self, seed: int) -> Room:
         """Området ur sparfilen, eller ur den senaste säkerhetskopia som går att läsa; annars börjar en ny epok
@@ -286,6 +302,7 @@ class Area:
         print(f"{self.key}: epok {epoch} slut ({why}){f', arkiverad i {where}' if where else ''}", file=sys.stderr)
         room = self._build(seed)
         self.epoch, self.former, self.why = epoch + 1, former, why
+        self.events.write("epok", omrade=self.key, epok=self.epoch, skal=why)
         return room
 
     def _sea_over(self) -> bool:
@@ -298,7 +315,10 @@ class Area:
         arkiveras, kaptenerna som ser slutet får `SEA_OVER` (och `epoch_end` när de kommer tillbaka), och ett nytt
         hav byggs ur ett frö som följer av det gamla."""
         out = [(c, "e", SEA_OVER) for c in self.conns]
+        for c, seat in self.conns.items():
+            self._log_out(c, seat, "epok")
         self.conns.clear()
+        self.addrs.clear()
         self.save()
         seed = random.Random(f"{self.room.seed}:epok{self.epoch}").randrange(1_000_000)
         self.room = self._end_epoch(seed, self.epoch, self.former, self.owners, "havet")
@@ -321,11 +341,12 @@ class Area:
         return room
 
     # ------------------------------------------------------------------ anslutningarna
-    def enter(self, c: int, player: str | None = None) -> list[tuple[int, str, str]]:
+    def enter(self, c: int, player: str | None = None, addr: str | None = None) -> list[tuple[int, str, str]]:
         """En spelare går in med sin nyckel (`spelare.py`), som klienten skapat och sparat innan. Båten som hör till
         nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan nyckel får en båt som har en ägare.
         Utan nyckel (eller en som inte ser ut som en) går ingen in: servern skapar aldrig nyckeln själv, för en båt
-        som gavs till en nyckel som aldrig nådde webbläsaren vore borta för gott."""
+        som gavs till en nyckel som aldrig nådde webbläsaren vore borta för gott. addr: adressens saltade hash
+        (lobbyn), bara för händelseloggen."""
         key = valid_key(player)
         if key is None:
             return [(c, "e", NO_KEY)]
@@ -345,6 +366,10 @@ class Area:
         self.owners[n] = h
         self.seen[n] = time.time()
         self.conns[c] = seat
+        self.addrs[c] = addr
+        g = self.room.games[n]
+        self.events.write("in", omrade=self.key, hav=int(g.world.time), bat=n, id=g.boat.id, spelare=short(h),
+                          adress=short(addr), ny=True if new else None)
         ended = self.former.pop(h, None)
         out.append((c, "o", self._hello(seat, key, new, ended)))
         if first := seat.push():
@@ -407,6 +432,11 @@ class Area:
             print(f"{self.key}: anslutning {c}: {type(e).__name__}: {e}", file=sys.stderr)
             return [(c, "e", "felaktigt meddelande")]
         if self.room.marks is not None and (len(self.room.marks) != marks or seat.noted):
+            if len(self.room.marks) != marks:
+                m = self.room.marks[-1]
+                self.events.write("fel", omrade=self.key, hav=int(m.get("t", 0)), bat=seat.n, id=m.get("id"),
+                                  nr=self.room.journal_seq, spelare=short(self.owners[seat.n]),
+                                  adress=short(self.addrs.get(c)))
             self._marked()
         out = seat.push()                                   # "Jest …" direkt
         return [(c, "o", out)] if out else []
@@ -424,19 +454,40 @@ class Area:
         except Exception as e:                              # spelet går vidare; markeringen står i nästa sparning
             print(f"{self.key}: kunde inte spara markeringen: {type(e).__name__}: {e}", file=sys.stderr)
 
-    def leave(self, c: int, grace: bool = True) -> None:
+    def leave(self, c: int, grace: bool = True, why: str | None = None) -> None:
         """Kaptenen går (loggar ut = går till hytten, `docs/VARLDEN.md` § 7). Är han den siste i området tar starpom
         befälet genast och havet står still tills någon kommer (lobbyn sparar och stänger); spelar andra väntar havet
         `GRACE_S` på honom, sedan för starpom båten och efter `REST_AFTER_S` vilar den (`sim/net.py`).
         grace False: havet väntar inte, starpom tar befälet genast. Lobbyn säger det när anslutningen var kort eller
         adressen nyss fått vänta (`server/granser.py`, `Guard.grace`, planens A1): en spelare som går in och ut ska
-        inte kunna hålla havet för de andra."""
+        inte kunna hålla havet för de andra. why: varför, för händelseloggen ("sparkad": `k114-admin sparka`)."""
         seat = self.conns.pop(c, None)
+        if seat is not None:
+            self._log_out(c, seat, why, grace=grace)
+        self.addrs.pop(c, None)
         if seat is not None and seat not in self.conns.values():
             self.room.release(seat)
             self.seen[seat.n] = time.time()
             if (self.empty or not grace) and not seat.starpom:
                 seat.hand_over()
+
+    def _log_out(self, c: int, seat: Seat, why: str | None, grace: bool = True) -> None:
+        g = self.room.games[seat.n]
+        self.events.write("ut", omrade=self.key, hav=int(g.world.time), bat=seat.n, id=g.boat.id,
+                          spelare=short(self.owners[seat.n]), adress=short(self.addrs.get(c)), skal=why,
+                          vantan=False if not grace else None)
+
+    def boats(self) -> list[dict]:
+        """Båtarna för `k114-admin batar`: platsen, båtens id, vem som för den (`Seat.who`), ägaren och adressen
+        (hasharnas början), och när den senast hade sin kapten."""
+        out = []
+        for n, seat in enumerate(self.room.seats):
+            g = self.room.games[n]
+            out.append({"bat": n, "id": g.boat.id, "lage": seat.who, "slut": bool(g.over) or None,
+                        "spelare": short(self.owners[n]), "adress": short(self.addr_of(n)),
+                        "sedd": handelser.stamp(self.seen[n]) if self.seen[n] else None,
+                        "anslutning": next((c for c, s in self.conns.items() if s.n == n), None)})
+        return out
 
     def _captains_gone(self) -> None:
         """Kaptenerna som var ombord när filen sparades och inte kommit tillbaka när havet ska gå är borta (området
@@ -462,7 +513,9 @@ class Area:
         if self._gone:
             self._captains_gone()
         by_seat = {id(s): c for c, s in self.conns.items()}
-        return [(by_seat[id(seat)], "o", out) for seat, out in self.clock.frame(now) if id(seat) in by_seat]
+        out = [(by_seat[id(seat)], "o", out) for seat, out in self.clock.frame(now) if id(seat) in by_seat]
+        self.watch.poll()                           # händelseloggen: skott, sänkningar, hemkallelser, krisen
+        return out
 
     def save_due(self, real: float | None = None) -> bool:
         """Dags att spara under spelet: `SAVE_EVERY_GAME_S` spelsekunder och `SAVE_MIN_REAL_S` sekunder sedan sist."""
@@ -621,12 +674,14 @@ async def _serve(area: Area, out) -> None:
                     msg = json.loads(line)
                     op = msg.get("op")
                     if op == "enter":
-                        emit(area.enter(int(msg["c"]), msg.get("player")))
+                        emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr")))
                     elif op == "msg":
                         emit(area.message(int(msg["c"]), str(msg["text"])))
                     elif op == "leave":
-                        area.leave(int(msg["c"]), bool(msg.get("grace", True)))
+                        area.leave(int(msg["c"]), bool(msg.get("grace", True)), msg.get("why"))
                         save()                      # kaptenen gick: det han gjort är sparat
+                    elif op == "batar":                # k114-admin: svaret går till frågan (q < 0)
+                        emit([(int(msg["q"]), "a", json.dumps(area.boats(), ensure_ascii=False))])
                     elif op == "close":
                         break
                 except Exception as e:              # en rad som inte går att läsa: nästa
@@ -678,6 +733,8 @@ class AreaProcess:
         self.closing = False
         self.done = asyncio.Event()
         self._reader: asyncio.Task | None = None
+        self._asks: dict[int, asyncio.Future] = {}   # `ask`: frågorna (nummer < -1) som väntar på svar
+        self._ask_ids = 1
 
     async def start(self) -> None:
         self.proc = await asyncio.create_subprocess_exec(
@@ -691,12 +748,20 @@ class AreaProcess:
         try:
             while (f := await read_frame(self.proc.stdout)) is not None:
                 c, kind, text = f
-                if c >= 0 and c in self.conns:
+                if kind == "a":
+                    fut = self._asks.pop(c, None)
+                    if fut is not None and not fut.done():
+                        fut.set_result(json.loads(text))
+                elif c >= 0 and c in self.conns:
                     await self.deliver(c, kind, text)
         except (asyncio.IncompleteReadError, ValueError):
             pass
         finally:
             await self.proc.wait()
+            for fut in self._asks.values():
+                if not fut.done():
+                    fut.set_result(None)
+            self._asks.clear()
             for c in list(self.conns):              # processen dog: anslutningarna får veta det
                 await self.deliver(c, "e", "området stängdes")
             self.conns.clear()
@@ -710,19 +775,35 @@ class AreaProcess:
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    def enter(self, c: int, player: str | None) -> None:
+    def enter(self, c: int, player: str | None, addr: str | None = None) -> None:
+        """addr: adressens saltade hash (`Guard.address`), för händelseloggen."""
         self.conns.add(c)
-        self._send({"op": "enter", "c": c, "player": player})
+        self._send({"op": "enter", "c": c, "player": player, "addr": addr})
+
+    async def ask(self, op: str, timeout: float = 10.0):
+        """En fråga till områdets process (`k114-admin`, "batar"); svaret, eller None om processen inte svarar."""
+        if self.done.is_set() or self.proc is None:
+            return None
+        self._ask_ids += 1
+        q = -self._ask_ids
+        fut = asyncio.get_running_loop().create_future()
+        self._asks[q] = fut
+        self._send({"op": op, "q": q})
+        try:
+            return await asyncio.wait_for(fut, timeout)
+        except asyncio.TimeoutError:
+            self._asks.pop(q, None)
+            return None
 
     def message(self, c: int, text: str) -> None:
         self._send({"op": "msg", "c": c, "text": text})
 
-    def leave(self, c: int, grace: bool = True) -> bool:
-        """Anslutningen är borta; True om den var den sista (lobbyn stänger då området). grace: `Area.leave`."""
+    def leave(self, c: int, grace: bool = True, why: str | None = None) -> bool:
+        """Anslutningen är borta; True om den var den sista (lobbyn stänger då området). grace, why: `Area.leave`."""
         if c not in self.conns:
             return False
         self.conns.discard(c)
-        self._send({"op": "leave", "c": c, "grace": grace})
+        self._send({"op": "leave", "c": c, "grace": grace, "why": why})
         return not self.conns
 
     async def close(self) -> None:
@@ -757,7 +838,7 @@ class Areas:
         """Kaptenerna i alla områdena (anslutningarna)."""
         return sum(len(p.conns) for p in self.open.values() if not p.done.is_set())
 
-    async def enter(self, key: str, c: int, player: str | None) -> AreaProcess:
+    async def enter(self, key: str, c: int, player: str | None, addr: str | None = None) -> AreaProcess:
         """AreaFull: området har `BOATS` kaptener eller världen `MAX_WORLD_BOATS` (den nionde får nej)."""
         if key not in world_areas():
             raise KeyError(key)
@@ -775,16 +856,50 @@ class Areas:
                 p = AreaProcess(key, area_path(self.root, key), self.rng.randrange(1_000_000), self.deliver)
                 await p.start()
                 self.open[key] = p
-            p.enter(c, player)
+            p.enter(c, player, addr)
             return p
 
-    async def leave(self, p: AreaProcess, c: int, grace: bool = True) -> None:
-        if p.leave(c, grace):
+    async def leave(self, p: AreaProcess, c: int, grace: bool = True, why: str | None = None) -> None:
+        if p.leave(c, grace, why):
             async with self._lock:
                 if not p.conns and not p.closing:
                     await p.close()
                     if self.open.get(p.key) is p:
                         del self.open[p.key]
+
+    async def restart(self, key: str, copy: str | None = None) -> dict[str, Any]:
+        """Starta om området från en säkerhetskopia (`k114-admin starta-om`, planens A2): kaptenerna inne får
+        `RESTARTING` (klienten går in igen av sig själv), området sparas och stängs, huvudfilen läggs i arkivet
+        (`ersatt`) och kopian (`copy`: namnet i `omraden/kopior/` eller `omraden/fel/`; None: den nyaste kopian) blir
+        huvudfil. Nästa båt som går in öppnar den (`Area._open`). ValueError: inget sådant område eller ingen sådan kopia."""
+        if key not in world_areas():
+            raise ValueError("det finns inget sådant område")
+        store = sparande.Store(area_path(self.root, key), key)
+        async with self._lock:
+            p = self.open.get(key)
+            kicked = 0
+            if p is not None:
+                for c in list(p.conns):
+                    kicked += 1
+                    await self.deliver(c, "e", RESTARTING)
+                await p.close()
+                if self.open.get(key) is p:
+                    del self.open[key]
+            copies = store.backups() + store.marked()
+            if copy is None:
+                src = next(iter(store.backups()), None)
+                if src is None:
+                    raise ValueError("området har ingen säkerhetskopia")
+            else:
+                src = next((c for c in copies if c.name == copy), None)
+                if src is None:
+                    raise ValueError(f"ingen kopia {copy!r} (k114-admin kopior {key})")
+            aside = [str(store.set_aside(f, "ersatt").name) for f in store.files()]
+            tmp = store.path.with_name(store.path.name + ".tmp")
+            shutil.copy2(src, tmp)
+            os.replace(tmp, store.path)
+            store.summary_path.unlink(missing_ok=True)     # läget hör till den gamla filen: menyn ser det när någon gått in
+        return {"omrade": key, "kopia": src.name, "arkiverad": aside, "kaptener": kicked}
 
     async def close_all(self) -> None:
         for p in list(self.open.values()):

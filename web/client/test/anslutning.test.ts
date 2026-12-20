@@ -281,6 +281,27 @@ describe("spelaren i världen (M5.2)", () => {
     expect(spelarNyckel(minne, "ws://x/k114")).toBe("spelarens-nyckel-123456");
   });
 
+  it("en spärr eller en spelare som servern tagit ur spelet försöker inte igen, och nyckeln står kvar", () => {
+    for (const fel of ["spärrad från servern till den 21 december kl. 14.05 (UTC)",
+                       "servern tog er ur spelet: starpom har befälet"]) {
+      const { a, sockets, minne, logg } = upp({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+      minne.setItem("k114.spelare", JSON.stringify({ "ws://x/k114": "spelarens-nyckel-123456" }));
+      a.oppna();
+      sockets[0]!.oppnas();
+      sockets[0]!.tar(JSON.stringify({ error: fel }));
+      expect(logg.at(-1)).toBe(`nere ${fel} null`);
+      expect(spelarNyckel(minne, "ws://x/k114")).toBe("spelarens-nyckel-123456");
+    }
+  });
+
+  it("området startas om: försök igen", () => {
+    const { a, sockets, logg } = upp({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(JSON.stringify({ error: "området startas om: gå in igen om en stund" }));
+    expect(logg.at(-1)).toBe("nere området startas om: gå in igen om en stund 1");
+  });
+
   it("båten har redan en kapten eller områdets process stängdes: försök igen", () => {
     const { a, sockets, logg } = upp({ op: "enter", area: "karibien", player: "spelarens-nyckel-123456" });
     a.oppna();

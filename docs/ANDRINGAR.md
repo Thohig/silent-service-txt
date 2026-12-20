@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – A2: händelseloggen, spärrlistan och k114-admin
+
+- **I spel:** inget för den som spelar ensam eller som vanligt (fingeravtrycket oförändrat, `sim/` orört). På servern
+  kan den som sköter den se vad som hänt i världen och hålla ute en spelare som medvetet saboterar för andra.
+- **Händelseloggen** (`server/handelser.py`): `<datamapp>/logg/<område>.jsonl` och `logg/lobby.jsonl`, en JSON-rad per
+  händelse, roterad vid 2 MB med fem gamla filer. Områdets process skriver in och ut, `fel` (numret, aldrig texten) och
+  epoken, och läser efter varje steg ur sanningen det som hänt: skarpa skott, sänkningar (vems torped), båtar sänkta (av
+  vem), hemkallelser och krisens steg (`Watch`, som inte ändrar spelet). Lobbyn skriver spärrarna, `nekad`, `sparkad`
+  och `starta_om`. Personerna som de 16 första tecknen av spelarnyckelns SHA-256 och adressens saltade hash.
+- **Spärrlistan** (`server/sparrar.py`, `<datamapp>/sparrar.json`, 0600): en spelare eller en adress (hashens början)
+  med utgångstid och skäl, kvar efter en omstart; lobbyn prövar adressen vid varje anslutning och spelaren när den går in
+  i ett område. Den spärrade får "spärrad från servern till …", och klienten försöker inte igen (`anslutning.ts`).
+- **`k114-admin`** (`server/admin.py`, `deploy/k114-admin`, installerat av `installera.sh`): `batar`, `logg`, `sparka`,
+  `sparra`, `hav`, `sparrar`, `kopior`, `starta-om`. Det talar med lobbyn genom `<datamapp>/admin.sock` (unix-socket,
+  0600), aldrig över nätet, och körs på servern som tjänstens dynamiska användare med `systemd-run`. Sparkad: starpom tar
+  befälet genast; starta om: området sparas och stängs, huvudfilen går till arkivet och kopian blir huvudfil.
+- **Proven:** `tests/test_admin.py`, lokalt, också mot en lokalt startad server. Inget är kört mot den riktiga servern.
+
 ## 2026-12-20 – A1 rättat: båtarna per adress, väntan per nyckel, klientens takt
 
 Granskningen av A1 hittade tre fel; ett test för vart och ett (`tests/test_granser.py`, `web/client/test/anslutning.test.ts`).

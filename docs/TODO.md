@@ -78,6 +78,14 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   kapten varit tyst länge; för (1) att en levande båt blir ledig när nyckeln inte kommit tillbaka på en tid, eller en
   inloggning (personuppgifter: ett beslut).
 
+- **Händelseloggen och spärrarna** (A2, 2026-12-20, `docs/SERVER.md` § 3): (1) loggen knyter spelarnyckelns hash till
+  adressens hash, och raderna står kvar tills rotationen tar dem (2 MB per fil, fem gamla, ingen tidsgräns): räcker
+  det, eller ska raderna gallras efter en tid (t.ex. 30 dygn) och det skrivas i `docs/FLERSPEL.md` § 4? (2) Det
+  spelarna ser på ett nytt sätt: "spärrad från servern till den … (UTC)" och "servern tog er ur spelet: starpom har
+  befälet"; ska skälet visas för den spärrade? (3) `sparka` håller ingen ute (en omladdad sida går in igen): ska den
+  ge en kort spärr av sig själv? (4) `deploy/k114-admin` (systemd-run med tjänstens dynamiska användare) är inte provat
+  på servern: provas vid nästa utläggning, och `installera.sh` måste köras igen för att lägga det i `/usr/local/bin`.
+
 - **Spelarnas text i områdets sparfil** (V3, 2026-12-20): journalen (`Room.journal`, högst 50 000 rader) håller varje
   order som kaptenen skrev, ordagrant (upp till 200 tecken, också text som inte är en order), och `fel` sparar
   kaptenens text. Det står i huvudfilen, kopiorna, `fel/` och epokens arkiv, knutet till båten och genom ägaren till

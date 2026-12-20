@@ -195,7 +195,63 @@ Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-1
   `SSN-1` …) går till en klient. Mätverktygen som kör många botar från 127.0.0.1 lyfter gränserna i sin egen server
   (`granser.lift()`); `server_matning.py --mot` mot den riktiga servern har dem kvar (10 anslutningar i minuten).
 - **Det gränserna inte stoppar:** många adresser (ett botnät, eller flera nät) kan ta områdets 8 båtar, och en kapten som ber om tid 1
-  håller havet i tid 1 för alla (takten är den lägsta önskan). Båda är beslut som väntar (`docs/TODO.md`).
+  håller havet i tid 1 för alla (takten är den lägsta önskan). Båda är beslut som väntar (`docs/TODO.md`); den som
+  sköter servern kan se det i händelseloggen och spärra (A2, nedan).
+
+### Händelseloggen, spärrlistan och `k114-admin` (A2, 2026-12-20)
+
+Mot en spelare som medvetet saboterar för andra (kaptenens beslut 2026-12-20): det som gränserna (A1) inte stoppar ska
+den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt; adressen aldrig i klartext.
+
+- **Händelseloggen** (`server/handelser.py`): en fil per område och en för lobbyn, `$STATE_DIRECTORY/logg/<område>.jsonl`
+  och `logg/lobby.jsonl`, en JSON-rad per händelse med tiden (UTC) och havets tid. Varje fil har en skrivare (områdets
+  process, eller lobbyn) och roteras vid 2 MB (`<namn>.1.jsonl` … `.5.jsonl`, den äldsta faller bort): högst ~12 MB per
+  fil, och gamla rader försvinner av sig själva. I området: `in` och `ut` (med `sparkad` eller `vantan`), `skott` (en
+  skarp torped ur en båt, inte övningstorpeder), `sankt` (vems torped), `bat_sankt` (av vem), `hemkallad`, `kris` (ett
+  steg i krisens kalender), `fel` (markeringens nummer, aldrig texten) och `epok`. Skotten, sänkningarna, hemkallelserna
+  och krisen läser områdets process ur sanningen efter varje steg (`Watch`): det ändrar inte spelet (ingen dragning,
+  ingen prenumeration, inget som sparas). I lobbyn: `sparr`, `sparr_hav`, `nekad` (en spärrad försökte komma in, högst
+  en rad per spärr och timme), `sparkad` och `starta_om`. Personerna står som `spelare` (spelarnyckelns SHA-256) och
+  `adress` (adressens saltade hash), de 16 första tecknen: aldrig nyckeln eller adressen själv.
+- **Spärrlistan** (`server/sparrar.py`) i `$STATE_DIRECTORY/sparrar.json` (0600), som överlever en omstart: en spelare
+  (nyckelns hash) eller en adress (den saltade hashen, IPv4-adressen eller IPv6-nätet /64), som hashens början (minst 12
+  tecken), med utgångstid och ett skäl. Lobbyn prövar adressen när en anslutning kommer (före rummen och världen) och
+  spelaren när den går in i ett område. Den spärrade får "spärrad från servern till den 21 december kl. 14.05 (UTC)",
+  och klienten försöker inte igen. Byts saltet (`$STATE_DIRECTORY/salt`) gäller adressernas spärrar inte längre.
+- **`k114-admin`** (`server/admin.py`, `deploy/k114-admin`): ett underkommando per sak. Det talar med lobbyn genom en
+  unix-socket i tillståndet, `$STATE_DIRECTORY/admin.sock` (0600, bara tjänstens användare), aldrig över nätet; loggen,
+  kopiorna och stängda områden läser det direkt ur mappen. Går servern inte gör `sparra`, `hav` och `starta-om`
+  ändringen i filerna (den gäller när servern startar).
+
+  | kommando | vad |
+  |---|---|
+  | `batar [--json]` | båtarna per område: plats, båtens id, läget (kapten, starpom, borta, vila, ledig, slut), ägaren och adressen (hasharnas början), när den senast hade sin kapten; rummen med kod |
+  | `logg [-n 50] [--omrade K] [--slag S] [--vem HASH] [--json]` | loggens senaste händelser, i tidsordning |
+  | `sparka HASH` | ta ut spelaren eller adressen: i ett område tar starpom befälet genast (ingen väntan), och klienten försöker inte igen (men en omladdad sida går in: spärra för att hålla någon ute) |
+  | `sparra spelare\|adress HASH TID [--skal TEXT]` | spärra till en tid (`30m`, `12h`, `7d`, `2w`); den som är inne tas ut |
+  | `hav HASH` | häv spärren |
+  | `sparrar` | spärrarna som gäller |
+  | `kopior OMRADE` | områdets säkerhetskopior och kopiorna vid `fel`, nyast först |
+  | `starta-om OMRADE [KOPIA]` | starta om området från en kopia (utan: den nyaste): kaptenerna inne får "området startas om" (klienten går in igen av sig själv), området sparas och stängs, huvudfilen går till arkivet (`karibien-ersatt-<tid>`) och kopian blir huvudfil |
+
+  HASH är hashens början som i loggen. En spelare som själv lämnat sin nyckel (`k114.spelare` i webbläsaren) kan anges
+  med den: verktyget gör om den till hashen och skriver den aldrig.
+
+  **På servern** (som root, `sudo`; verktyget kör som tjänstens dynamiska användare med `systemd-run`, `User=k114` och samma
+  `StateDirectory`, så att det når socketen och filerna; `installera.sh` lägger det i `/usr/local/bin`):
+
+  ```bash
+  ssh <administratören>@<servern> sudo k114-admin batar
+  ssh <administratören>@<servern> sudo k114-admin logg -n 100 --slag skott
+  ssh <administratören>@<servern> sudo k114-admin sparra spelare 3fa2c1d09e8b7a65 7d --skal "sänker andras båtar vid hamnen"
+  ssh <administratören>@<servern> sudo k114-admin starta-om karibien karibien-20261220-140305-120.json.gz
+  ```
+
+  **Lokalt** mot en server med datamapp: `uv run python -m server --data /tmp/k114` och sedan
+  `uv run python -m server.admin --data /tmp/k114 batar` (utan `--data` öppnar lobbyn ingen socket: den vore i ens hem).
+- **Proven:** `tests/test_admin.py` (loggen och rotationen, vad den skriver och aldrig skriver, sanningens händelser,
+  spärrarna efter en omstart, verktyget utan server, och mot en lokalt startad server: sparka, spärra, nekad, häv och
+  starta om från en kopia).
 
 ## 4. Webben *(byggt som klienten, M1 och M8; Pyodide-transporten byggdes aldrig)*
 

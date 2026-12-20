@@ -21,7 +21,8 @@ Ett område (`server/omrade.py`) sparas var 5:e spelminut, när en kapten går o
 - **Läget** (planens 5.6) står bredvid i `omraden/<nyckel>.lage.json`, några rader opackad JSON: epoken, havets tid och
   om havet är slut (`Store.write_summary`). Lobbyn läser den när menyn frågar (`/k114/omraden`) utan att öppna området.
 
-Att lägga tillbaka en kopia för hand (servern stoppad eller området stängt): kopiera den till `omraden/<nyckel>.json.gz`.
+Att lägga tillbaka en kopia: `k114-admin starta-om <nyckel> [kopia]` (`server/admin.py`, `omrade.Areas.restart`; för hand med
+servern stoppad: kopiera den till `omraden/<nyckel>.json.gz`).
 """
 from __future__ import annotations
 

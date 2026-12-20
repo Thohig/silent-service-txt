@@ -1,0 +1,218 @@
+"""Händelseloggen på servern (planens A2, mot missbruk): vad som hänt i världens områden och i lobbyn, för den som
+sköter servern (`k114-admin logg`, `server/admin.py`).
+
+En fil per område och en för lobbyn, `<datamapp>/logg/<område>.jsonl` och `logg/lobby.jsonl`: en JSON-rad per
+händelse, och varje fil har bara en skrivare (områdets process, eller lobbyn). Filen roteras när den är större än
+`MAX_BYTES` (`<namn>.1.jsonl` … `<namn>.<KEEP>.jsonl`, den äldsta faller bort), så att loggen aldrig växer utan gräns
+och gamla rader försvinner av sig själva (~`MAX_BYTES` · (`KEEP` + 1) per fil).
+
+En rad: `{"tid": "2026-12-20T14:03:05Z", "slag": …, "omrade": …, "hav": <havets tid i s>, …}`, och efter slaget:
+- i området (`Watch`, `Area` i `server/omrade.py`): `in` och `ut` (kaptenen; `ut` med `sparkad` eller `vantan`),
+  `skott` (en skarp torped ur en båt, `karnladdning`), `sankt` (ett fartyg sänkt av en båts torped, eller av annat),
+  `bat_sankt` (en båt sänkt, `av` om en annan båts torped gjorde det), `hemkallad`, `kris` (ett steg i krisens
+  kalender), `fel` (en kaptens markering: numret, aldrig texten) och `epok` (världen började om);
+- i lobbyn (`server/app.py`): `sparr` och `sparr_hav` (spärrlistan, `server/sparrar.py`), `nekad` (en spärrad
+  försökte komma in; högst en rad per timme och spärr), `sparkad` och `starta_om` (`k114-admin`).
+
+Personerna står bara som `spelare` (spelarnyckelns SHA-256, `spelare.owner`, de första `PREFIX` tecknen) och `adress`
+(adressens saltade hash, `granser.Guard.address`, de första `PREFIX` tecknen): aldrig nyckeln, adressen, ett namn eller
+vad någon skrivit. Båten står som platsen (`bat`) och båtens id i sanningen (`id`): loggen är serverns, inte spelarnas.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any, Iterable, Iterator
+
+MAX_BYTES = 2_000_000
+KEEP = 5
+PREFIX = 16                     # tecken av hasharna i loggen: nog för att skilja spelare och adresser åt
+LOBBY = "lobby"
+SUFFIX = ".jsonl"
+
+
+def log_dir(root: Path) -> Path:
+    return Path(root) / "logg"
+
+
+def short(h: str | None) -> str | None:
+    """Hashens början som loggen och verktyget visar den."""
+    return h[:PREFIX] if h else None
+
+
+def stamp(t: float | None = None) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() if t is None else t))
+
+
+class EventLog:
+    """En fil i loggen med en skrivare. Ett fel när den skrivs stoppar aldrig spelet (en rad i stderr)."""
+
+    def __init__(self, root: Path, name: str, max_bytes: int | None = None, keep: int | None = None) -> None:
+        self.dir = log_dir(root)
+        self.name = name
+        self.path = self.dir / f"{name}{SUFFIX}"
+        self.max_bytes = MAX_BYTES if max_bytes is None else max_bytes
+        self.keep = KEEP if keep is None else keep
+        self._warned = False
+
+    def rotated(self, i: int) -> Path:
+        return self.dir / f"{self.name}.{i}{SUFFIX}"
+
+    def write(self, slag: str, **fields: Any) -> dict:
+        row = {"tid": stamp(), "slag": slag, **{k: v for k, v in fields.items() if v is not None}}
+        line = json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n"
+        try:
+            self.dir.mkdir(parents=True, exist_ok=True)
+            try:
+                size = self.path.stat().st_size
+            except FileNotFoundError:
+                size = 0
+            if size and size + len(line) > self.max_bytes:
+                self._rotate()
+            fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            with os.fdopen(fd, "a", encoding="utf-8") as f:
+                f.write(line)
+        except OSError as e:
+            if not self._warned:
+                self._warned = True
+                print(f"händelseloggen {self.path.name}: {type(e).__name__}: {e}", file=sys.stderr)
+        return row
+
+    def _rotate(self) -> None:
+        self.rotated(self.keep).unlink(missing_ok=True)
+        for i in range(self.keep - 1, 0, -1):
+            if self.rotated(i).exists():
+                os.replace(self.rotated(i), self.rotated(i + 1))
+        os.replace(self.path, self.rotated(1))
+
+
+def files(root: Path, name: str | None = None) -> list[Path]:
+    """Loggens filer (alla, eller en loggs), äldst först inom varje logg."""
+    d = log_dir(root)
+    if not d.is_dir():
+        return []
+    out = []
+    names = sorted({p.name.split(".")[0] for p in d.iterdir() if p.name.endswith(SUFFIX)})
+    for n in names if name is None else [name]:
+        rot = sorted((int(p.name.split(".")[1]), p) for p in d.glob(f"{n}.*{SUFFIX}")
+                     if p.name.split(".")[1].isdigit())
+        out += [p for _, p in reversed(rot)]
+        if (d / f"{n}{SUFFIX}").exists():
+            out.append(d / f"{n}{SUFFIX}")
+    return out
+
+
+def read(paths: Iterable[Path]) -> Iterator[dict]:
+    for p in paths:
+        try:
+            with open(p, encoding="utf-8") as f:
+                for line in f:
+                    try:
+                        row = json.loads(line)
+                    except ValueError:
+                        continue                    # en halv rad (disken full): nästa
+                    if isinstance(row, dict):
+                        yield row
+        except OSError:
+            continue
+
+
+def recent(root: Path, n: int = 50, area: str | None = None, slag: str | None = None,
+           who: str | None = None) -> list[dict]:
+    """De `n` senaste händelserna i tidsordning, i alla filerna eller ett områdes (`area`; lobbyns rader om området
+    också), av ett slag, eller om en spelare eller adress (`who`: hashens början, som i loggen)."""
+    rows = []
+    for row in read(files(root)):
+        if area is not None and row.get("omrade") != area:
+            continue
+        if slag is not None and row.get("slag") != slag:
+            continue
+        if who is not None and not any(isinstance(row.get(k), str) and (row[k].startswith(who) or who.startswith(row[k]))
+                                       for k in ("spelare", "adress", "vem")):
+            continue
+        rows.append(row)
+    rows.sort(key=lambda r: str(r.get("tid", "")))           # stabil: inom samma sekund i filens ordning
+    return rows[-n:] if n > 0 else rows
+
+
+# ---------------------------------------------------------------------- vad som hänt i havet
+class Watch:
+    """Läser sanningen i ett områdes hav efter varje steg och skriver det som hänt sedan förra gången: skarpa skott,
+    sänkningar, båtar sänkta, hemkallelser och krisens steg. Serverns sak: inget går till spelarna, och spelet ändras
+    inte (ingen dragning, ingen prenumeration på bussen, inget som sparas). Det som redan hänt när området öppnas
+    skrivs inte."""
+
+    def __init__(self, area) -> None:
+        self.area = area
+        self.room = None
+        self._reset()
+
+    def _reset(self) -> None:
+        self.room = self.area.room
+        world = self.room.games[0].world
+        m = world.mission
+        self._fired = int(m.get("torpedoes_fired", 0))
+        self._sunk = len(m.get("sunk", ()))
+        self._recalled = len(m.get("recalled_boats", ()))
+        self._crisis = len(m.get("crisis", ()))
+        self._boats_sunk = {b.id for b in world.all_boats if b.sunk}
+
+    def _seat(self, boat_id: str | None) -> int | None:
+        return next((i for i, g in enumerate(self.room.games) if g.boat.id == boat_id), None)
+
+    def _who(self, n: int | None) -> dict:
+        """Platsens ägare och, om kaptenen är inne, hans adress."""
+        if n is None:
+            return {}
+        return {"bat": n, "spelare": short(self.area.owners[n] if n < len(self.area.owners) else None),
+                "adress": short(self.area.addr_of(n))}
+
+    def poll(self) -> None:
+        if self.room is not self.area.room or self.area.room.games[0].world is not self.room.games[0].world:
+            self._reset()                           # världen började om (en ny epok)
+            return
+        world = self.room.games[0].world
+        m = world.mission
+        log = self.area.events
+        hav = int(world.time)
+        fired = int(m.get("torpedoes_fired", 0))
+        if fired > self._fired:
+            from sim.weapons import Torpedo
+            new = {f"T{i}" for i in range(self._fired + 1, fired + 1)}
+            for t in world.contacts:
+                if isinstance(t, Torpedo) and t.id in new and t.owner_id is not None and not t.spec.exercise:
+                    log.write("skott", omrade=self.area.key, hav=hav, id=t.owner_id, torped=t.spec.key,
+                              karnladdning=True if t.spec.nuclear else None, **self._who(self._seat(t.owner_id)))
+            self._fired = fired
+        sunk = m.get("sunk", [])
+        if len(sunk) > self._sunk:
+            by = m.get("sunk_by", {})
+            kinds = {v.id: v for v in world.contacts}
+            neutral = {v.id for v in world.neutral_ships}
+            for vid in sunk[self._sunk:]:
+                v = kinds.get(vid)
+                shooter = by.get(vid)
+                log.write("sankt", omrade=self.area.key, hav=hav, fartyg=vid, typ=getattr(v, "kind", None),
+                          neutralt=True if vid in neutral else None, av=shooter, **self._who(self._seat(shooter)))
+        self._sunk = len(sunk)
+        for b in world.all_boats:
+            if b.sunk and b.id not in self._boats_sunk:
+                self._boats_sunk.add(b.id)
+                hit = m.get("boats_torpedoed", {}).get(b.id)
+                shooter = hit[0] if hit else None
+                extra = {}
+                if shooter is not None:
+                    s = self._who(self._seat(shooter))
+                    extra = {"av": shooter, "av_spelare": s.get("spelare"), "av_adress": s.get("adress")}
+                log.write("bat_sankt", omrade=self.area.key, hav=hav, id=b.id, **self._who(self._seat(b.id)), **extra)
+        recalled = m.get("recalled_boats", [])
+        for bid in recalled[self._recalled:]:
+            log.write("hemkallad", omrade=self.area.key, hav=hav, id=bid, **self._who(self._seat(bid)))
+        self._recalled = len(recalled)
+        crisis = m.get("crisis", [])
+        for name in crisis[self._crisis:]:
+            log.write("kris", omrade=self.area.key, hav=hav, steg=name)
+        self._crisis = len(crisis)

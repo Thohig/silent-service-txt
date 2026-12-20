@@ -390,6 +390,14 @@ trafiken. Öppet: ett botnät kan ta områdets båtar, och tid 1 från en kapten
 *Rättat efter granskningen samma dag:* en adress (eller ett IPv6-nät /48) räknar högst 3 nycklar, alltså båtar, i
 världen under en vecka (förut tog den alla 8 på 2 h 40 min med tre nya nycklar i timmen); väntan räknas per nyckel och
 bara när den ges; klientens taktgräns (15 i en följd, 5/s) är strängare än serverns hink.
+**A2** *(byggt 2026-12-20, `server/handelser.py`, `server/sparrar.py`, `server/admin.py`, `deploy/k114-admin`)*,
+händelseloggen, spärrlistan och `k114-admin` mot missbruk: en logg per område och en för lobbyn (JSON-rader i
+tillståndet, roterade vid 2 MB, fem kvar) med in och ut, skarpa skott, sänkningar, hemkallelser, krisens steg, spärrar
+och `fel`, med spelarnyckelns och adressens hash (aldrig nyckeln, adressen eller texten); spärrlistan för en spelare
+eller en adress med utgångstid i `sparrar.json`, som överlever en omstart; verktyget talar med lobbyn genom en
+unix-socket i tillståndet (aldrig över nätet) och listar båtarna, sparkar ut (båten till starpom), spärrar och häver,
+startar om ett område från en säkerhetskopia och visar loggen. Provat lokalt (`tests/test_admin.py`), aldrig mot
+servern; hur det körs över ssh står i `docs/SERVER.md`.
 
 ### M6, ljudet och ensamspelet i klienten (8–10 steg)
 
