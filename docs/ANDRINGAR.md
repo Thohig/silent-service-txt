@@ -3,6 +3,41 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M5.6: världen i menyn, och lasten med flera områden
+
+- **Världen i menyn** (`web/client/src/meny.ts`, `main.ts`; texterna i `server/omrade.py` `AREA_MENU`, `ord.json`
+  `meny.omraden`): "Världen – norr om Kuba" står först i flerspelet. Beskrivningen säger vad världen är och läget, som
+  menyn frågar servern om när den visas: epoken, havets dygn och datum ("Epok 1. Havet är inne på dygn 2 av 7, 29
+  oktober."), om världen börjar om när nästa kapten går in (havets tid slut, eller en driftsättning som inte gick att
+  migrera), kaptenerna inne just nu och ett fullt område eller en full värld. Webbläsaren minns epoken där spelaren
+  senast gick in (`k114.epoker`, ur hälsningen), så menyn säger före inträdet om spelarens förra värld har slutat;
+  förut fick han veta det först i loggen efteråt (5.5). Enter går in; ett nej ("området är fullt") ger menyn tillbaka
+  med raden markerad. `?omrade=karibien` finns kvar.
+- **Läget ur servern** (`GET /k114/omraden`, `server/app.py`, `Areas.status`): lobbyn öppnar inget område för det.
+  Områdets process skriver läget bredvid sparfilen (`omraden/<nyckel>.lage.json`: epoken, kodens epok, havets tid och
+  slut, om havet är slut) när området öppnas och varje gång det sparas (`Area.summary`). Inga spelare och inga nycklar;
+  läsbart från `origins` med CORS.
+- **Sparandet tog halva minnet** (`sim/state.py` `save_text`, `Sea.state_text`, `server/sparande.py` `write_parts`,
+  `Area.state_parts`): området byggde hela havet som en dict och sedan som text var 5:e spelminut, med 8 båtar efter 6 h
+  ~140 MB Python-objekt (sparfilen 17 MB som JSON), och minnet gick inte tillbaka. Nu kodas havet ett objekt i taget
+  och packas medan det skrivs; filen är densamma (provat: samma JSON). Spelet är oförändrat (fingeravtrycket).
+- **Lasten med flera områden** (`kalibrering/omraden_last.py`, ny): servern startad lokalt med en tillfällig datamapp,
+  en bot per båt genom lobbyn i tid 10 (ja var 20:e s, kurs var 30:e spelminut, tiden igen 3 s efter ett larm), 6 h,
+  minnet och processorn per process med `ps`. Flera områden är mätningens kopior av Karibien (`karibien_prov1` …,
+  `K114_PROVOMRADEN`, bara i mätningens server). På Macen, före ⇒ efter sparandet i bitar:
+
+  | båtar | områdets minne (topp) | områdets processor | allt (lobbyn och områdena) |
+  |---|---|---|---|
+  | 8 i ett område | 222 (242) ⇒ 151 (151) MB | 36 ⇒ 33 % av en kärna, 5,0 ⇒ 4,8 ms per båt och spelsekund | 251 ⇒ 193 MB, 37 ⇒ 34 % |
+  | 4 + 4 i två | 153 + 133 (153, 145) ⇒ 95 + 102 (96, 103) MB | 18 + 14 ⇒ 16 + 18 % | 333 ⇒ 246 MB, 32 ⇒ 35 % |
+
+  Lobbyn 29–49 MB och under 1 %. **Målet från 3.7** (8 båtar i tid 10 ~¼ kärna och ~110 MB här efter 6 h) **är inte
+  nått**: ~⅓ kärna och 151 MB (havet i processen, `varld_last.py`, 29 % och 120 MB; servern lägger till sändningarna
+  och ramarna). Det ryms i 256 MB och 100 % (på servern ~2,5 gånger långsammare per kärna: ~0,85 kärna), men två
+  områden med 4 tar mer än ett med 8 (varje process börjar på ~60 MB). Kvar: att **öppna** ett område med 8 båtar efter
+  6 h tar ~215 MB på Macen (hela filen läses som en dict, ~140 MB, innan havet byggs), och med lobbyn är det över 256 MB.
+  Mäts på servern i nästa steg (`docs/TODO.md`).
+
 ## 2026-12-20 – M5.5 rättat efter granskningen
 
 - **En sparfil med fel form öppnar kopian** (`server/omrade.py` `migrate`, `_check`, `SHAPE_ERRORS`): en fil som går

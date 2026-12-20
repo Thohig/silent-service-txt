@@ -39,7 +39,7 @@ import signal
 import sys
 import time
 from pathlib import Path
-from typing import Any, Awaitable, Callable
+from typing import Any, Awaitable, Callable, Iterator
 
 from sim.net import SHARED_SCALE_CAP, Clock, Room, Seat
 from sim.sea import Sea
@@ -61,6 +61,20 @@ SAVE_MIN_REAL_S = 30.0          # … men högst var 30:e verklig sekund (i hög
 # Världens områden (`sim.area.AREAS`) som går att gå in i, med högst `BOATS` båtar var (M5.4), och högst
 # `MAX_WORLD_BOATS` kaptener i alla områdena tillsammans (servern: 256 MB och en kärna, planens 3.6 och 3.7).
 WORLD_AREAS = ("karibien",)
+# Områdena i klientens meny (planens 5.6, `web/exportera.py` ⇒ `ord.json` `meny.omraden`): raden och beskrivningen.
+# Epoken, havets datum och kaptenerna inne frågar menyn servern om (`Areas.status`, `/k114/omraden`).
+AREA_MENU = {
+    "karibien": ("Världen – norr om Kuba", "Världen: kvadraterna norr om Kuba, oktober 1962",
+                 "Ett hav som går vidare också när ni inte är ombord. Upp till åtta kaptener, en båt var: konvojer, "
+                 "styrkor och fiendens jakt går efter sin egen tidtabell, och fienden minns det ni gör. Patrullen är "
+                 "två dygn från det ni går in. Loggar ni ut tar starpom befälet, och båten väntar på er. Havet går "
+                 "sju dygn från den 28 oktober och börjar sedan om."),
+}
+# Mätningen av lasten med flera områden (planens 5.6, `kalibrering/omraden_last.py`): så många kopior av Karibien
+# (`karibien_prov1` …, samma hav ur ett eget frö) går också att gå in i när miljövariabeln är satt. Bara för mätningen
+# på den egna datorn; servern sätter den aldrig.
+PROV_ENV = "K114_PROVOMRADEN"
+PROV_PREFIX = "karibien_prov"
 BOATS = 8
 MAX_WORLD_BOATS = 8
 AREA_FULL = "området är fullt"
@@ -71,6 +85,35 @@ SEA_OVER = "havets tid är slut: världen börjar om, gå in igen"     # kaptene
 SHAPE_ERRORS = (ValueError, KeyError, TypeError, AttributeError)
 
 
+def world_areas() -> tuple[str, ...]:
+    """Områdena som går att gå in i: `WORLD_AREAS`, och mätningens kopior om `PROV_ENV` är satt."""
+    try:
+        n = max(0, min(8, int(os.environ.get(PROV_ENV) or 0)))
+    except ValueError:
+        n = 0
+    return WORLD_AREAS + tuple(f"{PROV_PREFIX}{i}" for i in range(1, n + 1))
+
+
+def area_def_key(key: str) -> str:
+    """Havsområdet (`sim.area.AREAS`) bakom ett område: mätningens kopior är Karibien."""
+    return "karibien" if key.startswith(PROV_PREFIX) else key
+
+
+MONTHS = ("januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober",
+          "november", "december")
+
+
+def sea_date(key: str, sea_s: int) -> str:
+    """Havets datum efter `sea_s` spelsekunder ("29 oktober"), ur områdets startdag och klocka (`sim.area.AreaDef`)."""
+    import datetime
+    from sim.area import AREAS
+    a = AREAS[area_def_key(key)]
+    day, month, year = a.date.split()
+    start = datetime.date(int(year), MONTHS.index(month.lower()) + 1, int(day))
+    d = start + datetime.timedelta(days=int((a.start_clock + sea_s) // 86400))
+    return f"{d.day} {MONTHS[d.month - 1]}"
+
+
 class AreaFull(Exception):
     """Lobbyns nej: området eller världen har så många båtar som servern bär."""
 
@@ -79,7 +122,7 @@ def build_area(key: str, rng: random.Random) -> list:
     """Områdets scenarier, ett per båt i samma värld: världspatrullen (`sim/scenario/varld.py`)."""
     from sim.area import AREAS
     from sim.scenario.varld import world_patrol_room
-    return world_patrol_room(rng, AREAS[key], boats=BOATS)
+    return world_patrol_room(rng, AREAS[area_def_key(key)], boats=BOATS)
 
 
 def data_dir() -> Path:
@@ -109,7 +152,7 @@ class Area:
     """Ett område: rummet med båtarna, anslutningarna (nummer från lobbyn) och sparfilen."""
 
     def __init__(self, key: str, path: Path, seed: int, now: float | None = None) -> None:
-        if key not in WORLD_AREAS:
+        if key not in world_areas():
             raise KeyError(f"okänt område {key!r}")
         self.key, self.path = key, Path(path)
         self.store = sparande.Store(self.path, key)
@@ -127,6 +170,7 @@ class Area:
         self.clock = Clock(self.room.step, self.conns.values, now=now)
         self._saved_game_t = self.room.games[0].now
         self._saved_real_t = time.monotonic()
+        self._write_summary()
 
     def _open(self, seed: int) -> Room:
         """Området ur sparfilen, eller ur den senaste säkerhetskopia som går att läsa; annars börjar en ny epok
@@ -224,6 +268,7 @@ class Area:
         self.room = self._end_epoch(seed, self.epoch, self.former, self.owners, "havet")
         self.clock = Clock(self.room.step, self.conns.values, now=self.clock.last)
         self._saved_game_t = self.room.games[0].now
+        self._write_summary()
         return out
 
     def _build(self, seed: int) -> Room:
@@ -360,19 +405,44 @@ class Area:
                 and real - self._saved_real_t >= SAVE_MIN_REAL_S)
 
     # ------------------------------------------------------------------ sparfilen
-    def to_state(self) -> dict:
+    def _head(self) -> dict:
         return {"format": FORMAT, "version": VERSION, "key": self.key, "seed": self.room.seed,
                 "saved": time.time(), "public": self.public,
                 "epoch": self.epoch, "code_epoch": EPOCH, "former": self.former, "why": self.why,
                 "seats": [{"owner": o, "seen": t, "claimed": s.claimed, "starpom": s.starpom, "starpom_t": s.starpom_t}
-                          for s, o, t in zip(self.room.seats, self.owners, self.seen)],
-                "sea": self.room.games[0].sea.to_state()}
+                          for s, o, t in zip(self.room.seats, self.owners, self.seen)]}
+
+    def to_state(self) -> dict:
+        return {**self._head(), "sea": self.room.games[0].sea.to_state()}
+
+    def state_parts(self) -> Iterator[str]:
+        """`to_state` som JSON-text i bitar (samma fil): havet kodas ett objekt i taget (`Sea.state_text`). Som dict
+        stod hela havet i minnet var gång området sparades, och det var hälften av processens minne (planens 5.6:
+        8 båtar efter 6 h 242 MB, varav ~120 MB sparandet)."""
+        head = json.dumps(self._head(), separators=(",", ":"))
+        yield head[:-1] + ',"sea":'
+        yield from self.room.games[0].sea.state_text()
+        yield "}"
 
     def save(self) -> None:
         """Hela området till filen, packat och atomärt (en halv fil blir aldrig kvar), med säkerhetskopior
-        (`server/sparande.py`)."""
-        self.store.save(self.to_state())
+        (`server/sparande.py`), och läget bredvid."""
+        self.store.save(self.state_parts())
         self._saved_game_t, self._saved_real_t = self.room.games[0].now, time.monotonic()
+        self._write_summary()
+
+    def summary(self) -> dict:
+        """Läget som menyn visar innan man går in (planens 5.6): epoken, kodens epok, havets tid och slut, och om
+        havet är slut (världen börjar då om när nästa spelare utan båt går in). Inga spelare."""
+        world = self.room.games[0].world
+        return {"epoch": self.epoch, "code_epoch": EPOCH, "sea_s": int(world.time), "sea_end_s": world.sea_end,
+                "over": self._sea_over()}
+
+    def _write_summary(self) -> None:
+        try:
+            self.store.write_summary(self.summary())
+        except OSError as e:                                # menyn klarar sig utan läget
+            print(f"{self.key}: kunde inte skriva läget: {e}", file=sys.stderr)
 
 
 def migrate(state: dict) -> dict:
@@ -613,7 +683,7 @@ class Areas:
 
     async def enter(self, key: str, c: int, player: str | None) -> AreaProcess:
         """AreaFull: området har `BOATS` kaptener eller världen `MAX_WORLD_BOATS` (den nionde får nej)."""
-        if key not in WORLD_AREAS:
+        if key not in world_areas():
             raise KeyError(key)
         async with self._lock:
             p = self.open.get(key)
@@ -644,6 +714,32 @@ class Areas:
         for p in list(self.open.values()):
             await p.close()
         self.open.clear()
+
+    def status(self) -> dict[str, Any]:
+        """Områdena som menyn visar dem innan man går in (planens 5.6, `/k114/omraden`): per område epoken, om världen
+        börjar om när nästa spelare går in (`"havet"`, `"driftsattning"`), havets tid och datum och kaptenerna inne
+        nu; och kaptenerna i alla områdena mot taket. Ur läget bredvid sparfilen (`Area.summary`), utan att öppna
+        området. Inga spelare och inga nycklar."""
+        out = []
+        for key in world_areas():
+            store = sparande.Store(area_path(self.root, key), key)
+            p = self.open.get(key)
+            inne = len(p.conns) if p is not None and not p.done.is_set() else 0
+            row: dict[str, Any] = {"nyckel": key, "kaptener": inne, "platser": BOATS}
+            s = store.read_summary()
+            if s is not None and isinstance(s.get("epoch"), int):
+                restart = ("driftsattning" if not isinstance(s.get("code_epoch"), int) or s["code_epoch"] < EPOCH
+                           else "havet" if s.get("over") else None)
+                sea_s = s.get("sea_s") if isinstance(s.get("sea_s"), int) else 0
+                row |= {"epok": s["epoch"], "borjar_om": restart, "havet_s": sea_s,
+                        "havet_slut_s": s.get("sea_end_s"), "datum": sea_date(key, sea_s)}
+            elif store.candidates():                # en fil från före 5.6, utan läge: epoken syns när någon gått in
+                row |= {"epok": None, "borjar_om": None}
+            else:                                   # ingen har varit här (eller filen är borta): en ny värld
+                row |= {"epok": max(store.epochs(), default=0) + 1, "borjar_om": None, "ny": True,
+                        "datum": sea_date(key, 0)}
+            out.append(row)
+        return {"omraden": out, "kaptener": self.boats(), "max": MAX_WORLD_BOATS}
 
     def health(self) -> dict[str, Any]:
         live = [p for p in self.open.values() if not p.done.is_set()]

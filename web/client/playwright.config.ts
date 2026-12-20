@@ -14,7 +14,8 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${KLIENT_PORT}`, trace: "retain-on-failure" },
   webServer: [
     {
-      command: `uv run python -m server --alla-origin --port ${SERVER_PORT}`,
+      // världens områden sparas i en tillfällig mapp, aldrig i utvecklarens (~/.local/state/k114)
+      command: `uv run python -m server --alla-origin --port ${SERVER_PORT} --data "$(mktemp -d)"`,
       cwd: "../..",
       url: `http://127.0.0.1:${SERVER_PORT}/k114/halsa`,
       reuseExistingServer: false,

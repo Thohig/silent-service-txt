@@ -93,7 +93,11 @@ sparar också vid SIGTERM (systemd skickar det till hela tjänsten), när lobbyn
 senaste. Ett meddelande som inte går att läsa stänger bara den anslutningen, och en rad från lobbyn som inte går att
 läsa hoppas över. Hälsningens `seed` är aldrig havets frö (det bygger kalendern och konvojerna) utan ett eget nummer
 för telegrammet. Processerna räknas in i
-tjänstens `MemoryMax` och `CPUQuota`: ~63 MB per område på Macen (en timme spelad), mäts på servern i 5.6.
+tjänstens `MemoryMax` och `CPUQuota`. På Macen (5.6, `kalibrering/omraden_last.py`, servern startad lokalt, tid 10,
+6 h): ett område med 8 båtar 151 MB och ~⅓ kärna, två med 4 var 95 och 102 MB och lika mycket processor, lobbyn 29–49
+MB; att öppna ett område med 8 båtar efter 6 h tar ~215 MB (hela filen läses innan havet byggs). Området sparas i bitar
+(`Area.state_parts`, ett objekt i taget, packat medan det skrivs): som dict tog sparandet halva processens minne. Mäts
+på servern i steget efter 5.6.
 
 **Spelaren och båten** (M5.2, `server/spelare.py`): ingen inloggning. Webbläsaren skapar en anonym nyckel (128
 slumpade bitar), sparar den i `localStorage` (`k114.spelare`, en per server) innan den första gången går in, och går
@@ -133,7 +137,14 @@ senaste epokerna står kvar), och en kapten som hade en båt i den gamla världe
 (`epoch_end`: `driftsattning` eller `havet`; klientens logg: "Staben har kallat hem alla båtar …"). Är havets tid slut medan
 en kapten sitter kvar och ser slutet börjar världen om när en ny spelare vill in: kaptenen får "havets tid är slut:
 världen börjar om, gå in igen". En kapten som är borta i flera epoker får veta det för sin egen. Hälsningen bär
-också epokens nummer (`epoch`). Utan att menyn säger det före inträdet än (5.6).
+också epokens nummer (`epoch`).
+
+**Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`):
+per område epoken, om världen börjar om när nästa kapten går in (`borjar_om`: `havet` eller `driftsattning`), havets
+tid och datum och kaptenerna inne, och kaptenerna i alla områdena mot `MAX_WORLD_BOATS`. Lobbyn öppnar inget område
+för det: processen skriver läget bredvid sparfilen (`omraden/<nyckel>.lage.json`) när området öppnas och varje gång
+det sparas. Inga spelare och inga nycklar; läsbar från `origins` (CORS, `Access-Control-Allow-Origin`). Klienten
+minns epoken där spelaren senast gick in (`k114.epoker` i `localStorage`) och säger i menyn om den världen har slutat.
 
 ## 4. Webben
 

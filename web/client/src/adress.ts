@@ -17,3 +17,8 @@ export function serverAdress(loc: { search: string; hostname: string; protocol: 
 export function inbyggdServer(): string {
   return typeof __K114_SERVER__ === "string" ? __K114_SERVER__ : "";
 }
+
+/** Världens områden som menyn visar dem (`/k114/omraden`, server/app.py, 5.6): http(s) på samma värd som websocketen. */
+export function omradenAdress(ws: string): string {
+  return ws.replace(/^ws(s?):\/\//, "http$1://").replace(/\/$/, "") + "/omraden";
+}

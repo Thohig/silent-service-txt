@@ -15,6 +15,9 @@ Ett område (`server/omrade.py`) sparas var 5:e spelminut, när en kapten går o
   `omraden/arkiv/<nyckel>-epok<n>-<tid>/` (`end_epoch`), och de `ARCHIVED_EPOCHS` senaste epokerna behålls. Varför
   världen börjar om avgör området: havets tid är slut, eller en driftsättning som inte går att migrera.
 
+- **Läget** (planens 5.6) står bredvid i `omraden/<nyckel>.lage.json`, några rader opackad JSON: epoken, havets tid och
+  om havet är slut (`Store.write_summary`). Lobbyn läser den när menyn frågar (`/k114/omraden`) utan att öppna området.
+
 Att lägga tillbaka en kopia för hand (servern stoppad eller området stängt): kopiera den till `omraden/<nyckel>.json.gz`.
 """
 from __future__ import annotations
@@ -28,7 +31,7 @@ import shutil
 import time
 import zlib
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 SUFFIX = ".json.gz"
 LEVEL = 6                           # gzip: nivå 1 ger 7 % större fil, 9 dubbla tiden; skillnaderna är små
@@ -70,6 +73,23 @@ def write(path: Path, state: Any) -> int:
         os.fsync(f.fileno())
     os.replace(tmp, path)
     return len(data)
+
+
+def write_parts(path: Path, parts: Iterable[str]) -> int:
+    """Som `write`, med JSON-texten i bitar (`Sea.state_text`): packad medan den skrivs, så att hela havet aldrig står
+    i minnet som dict eller som text (8 båtar efter 6 h: ~240 ⇒ ~120 MB i områdets process); filens storlek."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "wb") as f:
+        with gzip.GzipFile(fileobj=f, mode="wb", compresslevel=LEVEL, mtime=0) as z:
+            for part in parts:
+                z.write(part.encode())
+        f.flush()
+        os.fsync(f.fileno())
+        n = f.tell()
+    os.replace(tmp, path)
+    return n
 
 
 def _now() -> float:
@@ -116,13 +136,34 @@ class Store:
                  if (m := _BACKUP.fullmatch(p.name)) and m["key"] == self.key and (t := _when(p.name)) is not None]
         return [p for _, p in sorted(found, reverse=True)]
 
+    @property
+    def summary_path(self) -> Path:
+        """Läget som menyn visar (epoken, havets tid), bredvid filen."""
+        return self.dir / f"{self.key}.lage.json"
+
+    def write_summary(self, summary: dict) -> None:
+        """Läget, atomärt (utan fsync: det skrivs om varje gång området sparas, och lobbyn klarar sig utan det)."""
+        self.dir.mkdir(parents=True, exist_ok=True)
+        tmp = self.summary_path.with_name(self.summary_path.name + ".tmp")
+        tmp.write_text(json.dumps(summary, separators=(",", ":")))
+        os.replace(tmp, self.summary_path)
+
+    def read_summary(self) -> dict | None:
+        """Läget, eller None om det inte finns eller inte går att läsa."""
+        try:
+            s = json.loads(self.summary_path.read_text())
+        except READ_ERRORS:
+            return None
+        return s if isinstance(s, dict) else None
+
     def candidates(self) -> list[Path]:
         """Det området kan öppnas ur, i ordning: huvudfilen och sedan kopiorna, nyast först."""
         return self.files() + self.backups()
 
     def save(self, state: Any) -> int:
-        """Spara, och ta en kopia om den senaste är äldre än `BACKUP_EVERY_S`; filens storlek."""
-        n = write(self.path, state)
+        """Spara, och ta en kopia om den senaste är äldre än `BACKUP_EVERY_S`; filens storlek. `state` är en dict, eller
+        JSON-texten i bitar (`write_parts`)."""
+        n = write(self.path, state) if isinstance(state, dict) else write_parts(self.path, state)
         if self.legacy.exists():
             self.legacy.unlink()                    # den packade har tagit över
         self.backup(BACKUP_EVERY_S, link=False)

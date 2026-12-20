@@ -1340,6 +1340,14 @@
     "minuter": 50
    }
   ],
+  "omraden": [
+   {
+    "nyckel": "karibien",
+    "etikett": "Världen – norr om Kuba",
+    "titel": "Världen: kvadraterna norr om Kuba, oktober 1962",
+    "om": "Ett hav som går vidare också när ni inte är ombord. Upp till åtta kaptener, en båt var: konvojer, styrkor och fiendens jakt går efter sin egen tidtabell, och fienden minns det ni gör. Patrullen är två dygn från det ni går in. Loggar ni ut tar starpom befälet, och båten väntar på er. Havet går sju dygn från den 28 oktober och börjar sedan om."
+   }
+  ],
   "lista_bredd": 44,
   "etikett_bredd": 26,
   "ruta_s": 0.1,

@@ -9,6 +9,8 @@ Vägar (bakom Caddys `handle /k114*`):
   per område som startas här och sparas och stängs när den sista båten gått); hälsningen har då `"area"`, ingen kod och
   spelarens nyckel i `"player"` (`server/spelare.py`, M5.2: klienten skapar den och sparar den innan den går in; utan
   nyckel svarar servern `NO_KEY` och skapar ingen, så att ingen båt hör till en nyckel som webbläsaren inte har).
+- `/k114/omraden`: världens områden som menyn visar dem innan man går in (`Areas.status`, planens 5.6): epoken, om
+  världen börjar om, havets datum och kaptenerna inne; läsbar från `origins` (CORS). Inga spelare.
 - `/k114/halsa`: `{"rum": …, "spelare": …, "alla_rum": …, "omraden": …, "i_omraden": …}` (`caddy/installera.sh` i
   serverrepot och `deploy/k114-byt` väntar på `"alla_rum": 0`, med mellanslag som `json.dumps` skriver det: också rum
   där starpom väntar på en kapten, och öppna områden).
@@ -33,7 +35,7 @@ from websockets.exceptions import ConnectionClosed
 
 from sim.net import Clock, Seat
 
-from .omrade import WORLD_AREAS, AreaFull, AreaProcess, Areas, data_dir
+from .omrade import AreaFull, AreaProcess, Areas, data_dir, world_areas
 from .spelare import NO_KEY, valid_key
 from .lobby import Lobby, LobbyError
 
@@ -58,10 +60,13 @@ def client_ip(ws: ServerConnection) -> str:
 class Server:
     """Lobbyn och anslutningarna: en klocka för alla rum, en uppgift per anslutning."""
 
-    def __init__(self, lobby: Lobby | None = None, prefix: str = PREFIX, data: Path | None = None) -> None:
-        """data: mappen där världens områden sparas (`area.data_dir()` som standard)."""
+    def __init__(self, lobby: Lobby | None = None, prefix: str = PREFIX, data: Path | None = None,
+                 origins: list[str] | None = ORIGINS) -> None:
+        """data: mappen där världens områden sparas (`area.data_dir()` som standard). origins: sidorna som får läsa
+        områdenas läge (`/k114/omraden`) och öppna en websocket; None: alla (utvecklingen)."""
         self.lobby = lobby or Lobby()
         self.prefix = prefix
+        self.origins = origins
         self.conns: dict[Seat, ServerConnection] = {}
         self.areas = Areas(data if data is not None else data_dir(), self._deliver)
         self.area_conns: dict[int, ServerConnection] = {}
@@ -78,6 +83,17 @@ class Server:
         if request.path == self.prefix + "/halsa":
             r = connection.respond(HTTPStatus.OK, json.dumps(self.health()) + "\n")
             r.headers["Content-Type"] = "application/json"
+            return r
+        if request.path == self.prefix + "/omraden":
+            r = connection.respond(HTTPStatus.OK, json.dumps(self.areas.status(), ensure_ascii=False) + "\n")
+            r.headers["Content-Type"] = "application/json; charset=utf-8"
+            r.headers["Cache-Control"] = "no-store"
+            origin = request.headers.get("Origin")
+            if self.origins is None:
+                r.headers["Access-Control-Allow-Origin"] = "*"
+            elif origin in self.origins:
+                r.headers["Access-Control-Allow-Origin"] = origin
+                r.headers["Vary"] = "Origin"
             return r
         if request.path != self.prefix:
             return connection.respond(HTTPStatus.NOT_FOUND, "Inte här.\n")
@@ -167,7 +183,7 @@ class Server:
     async def _in_area(self, ws: ServerConnection, first: dict) -> None:
         """En båt i ett område: orderna går till områdets process, och det den skickar kommer genom `_deliver`."""
         key = str(first.get("area", ""))
-        if key not in WORLD_AREAS:
+        if key not in world_areas():
             raise LobbyError("det finns inget sådant område")
         player = valid_key(first.get("player"))          # klienten skapar och sparar nyckeln innan den går in
         if player is None:
@@ -248,7 +264,7 @@ async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | No
               prefix: str = PREFIX, ready=None, server: Server | None = None, data: Path | None = None) -> None:
     """Kör servern tills processen avbryts. origins None: alla (bara för utveckling på den egna datorn).
     ready(port) anropas när den lyssnar."""
-    srv = server or Server(prefix=prefix, data=data)
+    srv = server or Server(prefix=prefix, data=data, origins=origins)
     async with ws_serve(srv.handler, host, port, origins=origins, process_request=srv.process_request,
                         max_size=MAX_MESSAGE, ping_interval=20, ping_timeout=20,
                         compression=None, extensions=[DEFLATE]) as ws_server:   # Clydes första sjökort 4,6 MB ⇒ ~210 kB

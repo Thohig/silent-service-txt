@@ -1,6 +1,6 @@
 // K-114 i webbläsaren (M1, M6). Startpunkten: menyn, sedan spelet över servern (flerspel) eller i en worker (ensam).
-import { inbyggdServer, serverAdress } from "./adress";
-import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, sparadPlats } from "./anslutning";
+import { inbyggdServer, omradenAdress, serverAdress } from "./adress";
+import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, sparadEpok, sparadPlats } from "./anslutning";
 import { el } from "./dom";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
@@ -8,7 +8,7 @@ import { Handbok, Installningar } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
 import { Menyljud } from "./ljud/menyljud";
-import { type MenyVal, Startmeny } from "./meny";
+import { type MenyVal, type Omradena, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
 import type { Spel } from "./spel";
 import { Tal } from "./tal";
@@ -28,6 +28,18 @@ export interface Miljo {
   bas?: string;                         // sidans adress: workern hämtar py/k114-sim.zip relativt den
   seed?: () => number | null;           // uppdragets frö ur adressen (?seed=N); null: inställningen
   fraga?: (text: string) => boolean;    // en fråga med ja/nej (window.confirm); utan: ja
+  hamta?: (url: string) => Promise<unknown>;   // JSON över http (fetch): världens läge i menyn (5.6); utan: inget läge
+}
+
+/** Hur länge menyn väntar på världens läge (s). */
+const LAGE_S = 8;
+
+/** Världens läge ur servern (`/k114/omraden`), eller null om den inte svarar eller svaret inte ser ut som ett. */
+export async function hamtaLage(hamta: (url: string) => Promise<unknown>, adress: string): Promise<Omradena | null> {
+  const svar = await Promise.race([hamta(omradenAdress(adress)),
+    new Promise((r) => setTimeout(() => r(null), LAGE_S * 1000))]).catch(() => null);
+  const o = svar as Omradena | null;
+  return o && Array.isArray(o.omraden) && typeof o.kaptener === "number" && typeof o.max === "number" ? o : null;
 }
 
 /** Frågan innan ett pågående uppdrag lämnas (det går inte att fortsätta). */
@@ -49,6 +61,8 @@ export class Klient {
   installning: Installning;
   /** Det senaste uppdragets frö (inställningarnas hjälp). */
   senastFro: number | null = null;
+  /** Menyns rad som öppnade den senaste förbindelsen (efter ett fel markeras den igen). */
+  private valdRad: string | null = null;
 
   constructor(private root: HTMLElement, private m: Miljo) {
     sattFarger(m.kropp, lasFarger(m.forvaring));
@@ -114,11 +128,17 @@ export class Klient {
       adress: this.m.adress,
       sparad: sparadPlats(this.m.forvaring, this.m.adress),
       fel,
+      forst: fel ? this.valdRad : null,
       kropp: this.m.kropp,
       lager: this.m.forvaring,
       val: (v) => this.anslut(v),
       glom: () => { this.m.forvaring.removeItem(NYCKEL); this.start(); },
       uppdrag: (nyckel) => this.uppdrag(nyckel),
+      ...(this.m.hamta && this.m.adress ? { varlden: {
+        lage: () => hamtaLage(this.m.hamta!, this.m.adress!),
+        epok: (area: string) => sparadEpok(this.m.forvaring, this.m.adress, area),
+        ga: (area: string) => this.varlden(area),
+      } } : {}),
       ljud: this.menyljud,
       sidor: {
         installningar: () => new Installningar({ varde: this.installning, andra: (i) => this.andraInstallning(i),
@@ -185,9 +205,10 @@ export class Klient {
     };
   }
 
-  /** Världens område över servern (M5; menyns rad kommer i 5.6, tills dess `?omrade=karibien`): båten som hör till
+  /** Världens område över servern (M5, menyns rad sedan 5.6; också `?omrade=karibien`): båten som hör till
    * spelarens nyckel, eller en ny. */
   varlden(area: string): void {
+    this.valdRad = `_omrade_${area}`;
     const oppning = iOmradet(this.m.forvaring, this.m.adress, area);
     if (!oppning) {           // utan sparad nyckel skulle båten höra till en nyckel som ingen har
       this.vanta("Webbläsaren sparar inte spelarens nyckel (localStorage är avstängt): världen går inte att spela utan den.");
@@ -197,6 +218,7 @@ export class Klient {
   }
 
   private anslut(v: MenyVal): void {
+    if (v.oppning.op !== "enter") this.valdRad = null;
     this.menyn?.stopp();
     this.menyn = null;
     this.menyljud?.avfarden();
@@ -262,6 +284,7 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
     worker: () => new Worker(new URL("worker.js", window.location.href)) as unknown as WorkerLik,
     bas: window.location.href,
     fraga: (t) => window.confirm(t),
+    hamta: (url) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
     seed: () => {
       const s = new URLSearchParams(window.location.search).get("seed");
       return s && /^\d+$/.test(s) ? Number(s) : null;
@@ -274,7 +297,7 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
     e.returnValue = "";
   });
   // ?scenario=kuba: uppdraget direkt, ensam i workern (som --scenario i Textual-versionen)
-  // ?omrade=karibien: världens område över servern (utvecklingen, tills menyns rad i 5.6)
+  // ?omrade=karibien: världens område över servern direkt (menyns rad Världen, 5.6)
   const sok = new URLSearchParams(window.location.search);
   const scenario = sok.get("scenario");
   const omrade = sok.get("omrade");

@@ -80,9 +80,19 @@ Webbversionen provad av kaptenen 2026-11-22: fungerar bra. Byggt 2026-11-24 och 
   epoken (M7)? En båt som slutat ersätts av en ny med samma namn (K-119 igen): rätt, eller nya namn?
 - Epoken och sparandet (M5.5, 2026-12-20): när havets tid är slut börjar världen nu om som en ny epok (samma som vid
   en driftsättning som inte går att migrera), och den gamla kaptenen får en rad i loggen ("Staben har kallat hem alla
-  båtar …" eller "Havets tid är slut …") vid nästa inträde, i stället för att menyn säger det före (5.6). Texterna och
+  båtar …" eller "Havets tid är slut …") vid nästa inträde, och menyn säger det före (5.6). Texterna och
   att havets slut räknas som epok är valda utan beslut. Kopiorna: 12, högst en i timmen, och 3 arkiverade epoker per
   område (~0,7 MB per fil med 8 båtar efter en timme): rätt, eller fler/färre? Ingen kopia lämnar servern.
+- Världen i menyn (M5.6, 2026-12-20): raden "Världen – norr om Kuba" först i flerspelet, med en beskrivning och
+  läget ur servern (epoken, havets dygn och datum, att världen börjar om, kaptenerna inne just nu, fullt), och om
+  spelarens förra värld har slutat (webbläsaren minns epoken). Texterna är valda utan beslut, och antalet kaptener inne
+  syns nu före inträdet (i spelet syntes det redan på platsraden): rätt, eller ska menyn inte säga hur många som spelar?
+- Lasten på servern (M5.6, 2026-12-20, mätt på Macen): ett område med 8 båtar efter 6 h är 151 MB och ~⅓ kärna (målet
+  ~110 MB och ~¼), två med 4 är 197 MB, och med lobbyn 193 och 246 MB av tjänstens 256. Att **öppna** ett område med 8
+  båtar efter 6 h tar ~215 MB (`json.loads` av hela filen, ~140 MB, innan havet byggs; minnet går inte tillbaka), med
+  lobbyn över 256 MB. Mät på servern (Linux kan lämna tillbaka det), och bestäm: större `MemoryMax`, färre båtar per
+  område eller sammanlagt, eller en inläsning i bitar (`sim/state.py` `_Loader` läser `src` också efter att objektet är
+  fyllt, `key`, så det är inte gjort i en handvändning).
 - Helikopterns Mk 44 (`HeloDef.torpedo`) är av: med den förlorade ja-boten 6 av 8 i krig. Ska den på med en
   mildare regel (t.ex. två eko i rad, eller bara i krig-kort)?
 - Snorkel: K-114 har ingen i spelet. Hade den riktiga 627A en (för dieselgeneratorerna)? I så fall kan det bli

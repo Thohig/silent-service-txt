@@ -58,7 +58,8 @@ def test_an_area_is_saved_and_goes_on_where_it_stood(tmp_path):
     state = sparande.read(path)
     assert state["format"] == FORMAT and state["seed"] == 7 and state["seats"][0]["owner"] == owner(hello["player"])
     assert hello["player"] not in json.dumps(state)                        # nyckeln själv sparas aldrig
-    assert [p.name for p in path.parent.iterdir() if p.is_file()] == [path.name]      # ingen tillfällig fil kvar
+    assert sorted(p.name for p in path.parent.iterdir() if p.is_file()) == \
+        sorted([path.name, "karibien.lage.json"])                           # ingen tillfällig fil kvar, och läget (5.6)
 
     b = Area("karibien", path, seed=99, now=0.0)                             # fröet gäller bara ett nytt hav
     h = b.room.games[0]
@@ -394,3 +395,98 @@ def test_an_unknown_area_is_refused(lobby):
     with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5) as ws:
         ws.send(json.dumps({"op": "enter", "area": "atlantis"}))
         assert json.loads(ws.recv(timeout=5)) == {"error": "det finns inget sådant område"}
+
+
+# ---------------------------------------------------------------------- menyns läge (5.6)
+def _status(root, key="karibien"):
+    from server.omrade import Areas
+
+    async def nothing(*_):
+        pass
+    return next(r for r in Areas(root, nothing).status()["omraden"] if r["nyckel"] == key)
+
+
+def test_the_menu_sees_a_new_world_before_anyone_has_been_there(tmp_path):
+    r = _status(tmp_path)
+    assert r == {"nyckel": "karibien", "kaptener": 0, "platser": BOATS, "epok": 1, "borjar_om": None, "ny": True,
+                 "datum": "28 oktober"}
+
+
+def test_the_menu_sees_the_epoch_and_the_seas_date_from_the_summary_beside_the_save(tmp_path):
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=4, now=0.0)
+    a.enter(1, KEY)
+    _run(a, 600)
+    a.leave(1)
+    a.save()
+    r = _status(tmp_path)
+    assert (r["epok"], r["borjar_om"], r["kaptener"], r["datum"]) == (1, None, 0, "28 oktober")
+    assert r["havet_s"] >= 600 and r["havet_slut_s"] == 7 * 24 * 3600
+    assert "ny" not in r and KEY not in json.dumps(r) and owner(KEY) not in json.dumps(r)   # inga spelare
+    a.room.games[0].world.end("patrol_end")                                 # havets tid är slut
+    a.save()
+    assert _status(tmp_path)["borjar_om"] == "havet"
+    b = Area("karibien", path, seed=5, now=0.0)                             # nästa som öppnar: en ny epok
+    assert b.epoch == 2
+    assert (_status(tmp_path)["epok"], _status(tmp_path)["borjar_om"]) == (2, None)
+
+
+def test_the_menu_says_a_deployment_that_cannot_be_migrated_starts_the_world_over(tmp_path, monkeypatch):
+    import server.omrade as O
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=4, now=0.0)
+    a.save()
+    monkeypatch.setattr(O, "EPOCH", O.EPOCH + 1)                            # koden efter driftsättningen
+    assert _status(tmp_path)["borjar_om"] == "driftsattning"
+
+
+def test_a_save_from_before_the_summary_shows_no_epoch(tmp_path):
+    path = area_path(tmp_path, "karibien")
+    Area("karibien", path, seed=4, now=0.0).save()
+    (path.parent / "karibien.lage.json").unlink()
+    r = _status(tmp_path)
+    assert r["epok"] is None and r["borjar_om"] is None and "ny" not in r
+
+
+def test_the_measurements_copies_of_the_caribbean_exist_only_with_the_variable(monkeypatch):
+    from server.omrade import PROV_ENV, world_areas
+    monkeypatch.delenv(PROV_ENV, raising=False)
+    assert world_areas() == ("karibien",)
+    monkeypatch.setenv(PROV_ENV, "2")
+    assert world_areas() == ("karibien", "karibien_prov1", "karibien_prov2")
+
+
+@pytest.mark.slow
+def test_the_lobby_tells_the_menu_about_the_areas_to_its_own_pages_only(lobby):
+    addr, _, _ = lobby
+
+    def get(origin):
+        req = urllib.request.Request(f"http://{addr}/k114/omraden", headers={"Origin": origin})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return json.loads(r.read()), r.headers.get("Access-Control-Allow-Origin")
+    body, allow = get(ORIGIN)
+    assert allow == ORIGIN and body["max"] == 8 and body["kaptener"] == 0
+    assert [r["nyckel"] for r in body["omraden"]] == ["karibien"]
+    assert get("https://annan.example")[1] is None
+    stack = contextlib.ExitStack()
+    game, _ = _enter(stack, addr)
+    assert game is not None
+    body, _ = get(ORIGIN)
+    assert body["kaptener"] == 1 and body["omraden"][0]["kaptener"] == 1 and body["omraden"][0]["epok"] == 1
+    stack.close()
+
+
+def test_the_area_is_written_piece_by_piece_as_the_same_json(tmp_path):
+    # 5.6: havet kodas ett objekt i taget när området sparas (hela dicten var halva processens minne)
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=4, now=0.0)
+    a.enter(1, KEY)
+    _run(a, 300)
+    sea = a.room.games[0].sea
+    assert "".join(sea.state_text()) == json.dumps(sea.to_state(), separators=(",", ":"))
+    a.save()
+    saved, now = sparande.read(path), a.to_state()
+    saved.pop("saved"), now.pop("saved")
+    assert saved == json.loads(json.dumps(now))
+    b = Area("karibien", path, seed=9, now=0.0)                             # och går att öppna
+    assert b.room.games[0].now == a.room.games[0].now and b.epoch == a.epoch

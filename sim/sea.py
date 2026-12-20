@@ -49,6 +49,11 @@ class Sea:
         from .state import save
         return save(self)
 
+    def state_text(self):
+        """`to_state` som JSON-text i bitar, utan hela dicten i minnet (`sim.state.save_text`; servern sparar så)."""
+        from .state import save_text
+        return save_text(self)
+
     @staticmethod
     def from_state(state: dict, truth_log: TruthLog | None = None) -> Sea:
         """Havet ur `to_state`: världen och spelen går vidare som om de aldrig sparats."""

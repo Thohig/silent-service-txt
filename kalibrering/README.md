@@ -89,6 +89,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, frön (antal, `3,7,9`, `1-16`, `frö=3`); `riktmärke` också andra scenarier; `--ut FIL` rådatan som JSON, `ihop FIL…` slår ihop till samma rapport; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`), undvik (mätningen av jakten: under skiktet på smygmotorn när de har oss); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna, jakterna ur sanningen (undan, förlorad, pågår) |
 | `matning_ci.py` | samma argument som `varld.py` och `namn=`; mäter arbetsträdet som det är i GitHub Actions (`matning.yml`), ett frö per jobb | rapporten som `varld.py` lokalt, sparad i `.matning/<namn>/` |
 | `varld_last.py` | världspatrullen: lasten (processor, minne, sparfil) med 1–8 båtar i tid 1 och 10 |
+| `omraden_last.py` | båtar per område (`8`, `4,4`), timmar, tid, varm, vägg_min | lasten genom en lokalt startad server: en bot per båt genom lobbyn, minnet och processorn per områdesprocess och lobbyn (5.6) |
 | `gallring_ab.py` | scenario (karibien), frö, spelminuter | ja-boten med och utan gallrade bäringar (`ContactTrack.prune`): samma rapporter och vyer |
 | `arktis.py` | arktis | ja |
 | `arktis_kort.py` | arktis-kort | passiv, ja |
@@ -535,6 +536,22 @@ fönster 3 h) och vattenfallets märken (2,0 MB, 1 h); bäringarna 2,4 ⇒ 2,1 M
 inte patrullens längd. Målet (`docs/PLAN_VARLDEN_D3.md`, 3.6 och M5): högst 8 båtar per område i tid ≤ 10 (~¼ kärna och
 ~110 MB här efter 6 h, ~½ kärna på servern), och 8 sammanlagt på servern (256 MB, 100 %) bredvid lobbyns rum.
 Rummen (`server_matning.py`, duell-ovning): 0,4–1,6 ms och 1–3 MB per båt.
+
+**Lasten med flera områden på servern (2026-12-20, M5.6, `omraden_last.py`):** servern startad lokalt (tillfällig
+datamapp), en bot per båt genom lobbyn (`enter`), tid 10 (igen 3 s efter ett larm: takten är den lägsta bland
+kaptenerna, och med 10 s gick havet i ~4× när jagarna pingade), `ja` var 20:e s, kurs var 30:e spelminut; 6 h, processorn
+efter 10 spelminuter. Före ⇒ efter att sparandet kodar havet ett objekt i taget (`Area.state_parts`; förut hela havet som
+dict var 5:e spelminut, ~140 MB efter 6 h med 8 båtar, och minnet gick inte tillbaka):
+
+| båtar | områdets minne slut (topp) | områdets processor, ms per båt och spelsekund | lobbyn | allt |
+|---|---|---|---|---|
+| 8 | 222 (242) ⇒ 151 (151) MB | 36 ⇒ 33 %, 5,0 ⇒ 4,8 | 29 ⇒ 41 MB, < 1 % | 251 ⇒ 193 MB, 37 ⇒ 34 % |
+| 4 + 4 | 153 + 133 (153, 145) ⇒ 95 + 102 (96, 103) MB | 18 + 14 ⇒ 16 + 18 %, 4,7 och 3,9 ⇒ 4,1 och 4,9 | 47 ⇒ 49 MB | 333 ⇒ 246 MB, 32 ⇒ 35 % |
+
+Genom servern kostar en båt mer än i processen (`varld_last.py` 8 båtar 6 h: 3,6 ms, 29 %, 120 MB): sändningarna till
+varje spelare och ramarna till lobbyn. Målet från 3.7 (~¼ kärna och ~110 MB här) är inte nått, men det ryms i 256 MB och
+100 %. Att öppna ett område med 8 båtar efter 6 h (sparfilen 17 MB som JSON, 2 MB packad) tar ~215 MB: `json.loads` ger
+~140 MB, sedan havet. Siffrorna gäller Macen; servern mäts i steget efter 5.6.
 
 **Övningsduellen (2026-12-17, rummet `duell-ovning`, två båtar):** `duell_ovning.py` med två botar (ja till
 förslagen, `eld` på en lösning minst god eller osäker inom 1,5 nm), frön 1–8: 1 vunnen av K-114, 1 av K-119, 6

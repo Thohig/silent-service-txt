@@ -45,7 +45,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Webbklienten (`web/client/src/meny.ts`, 6.3) har samma meny ur `ord.json` (`meny`, `web/exportera.py`): sidhuvudet,
   beredskapen, uppdragen med `brief()` som [text, stil], stämplarna, remsan och radion (`menytext.ts`) och bilden
   (`menybild.ts`, samma räkning som `render_scene`, provad mot `test/fixturer/meny.json`), och flerspelet som en
-  avdelning (fortsätt, ett rum per `ROOMS`, gå med med kod). Ljudet (`src/ljud/menyljud.ts`, `MenuSound`) är
+  avdelning (världens områden, fortsätt, ett rum per `ROOMS`, gå med med kod). *Världen* (5.6) är en rad per
+  område (`server/omrade.py` `AREA_MENU`, `ord.json` `meny.omraden`) först i flerspelet: beskrivningen och läget som
+  menyn frågar servern om när den visas (`/k114/omraden`, `Areas.status`, ur `omraden/<nyckel>.lage.json` bredvid
+  sparfilen): epoken och havets dygn och datum, att världen börjar om när nästa kapten går in (havets tid slut, eller
+  en driftsättning som inte gick att migrera), kaptenerna inne och ett fullt område eller en full värld; och ur
+  webbläsaren (`k114.epoker`, epoken per server och område från senaste hälsningen) om spelarens förra värld har
+  slutat. Enter går in (`Klient.varlden`); ett nej markerar raden igen. Svarar servern inte säger raden det, och Enter
+  försöker ändå. Ljudet (`src/ljud/menyljud.ts`, `MenuSound`) är
   detsamma, förrenderat (`web/ljud.py`): musiken, hamnen, fjärrskrivaren, Radio Moskva och avfärden; ett uppdrag öppnas
   när telegrafklockan ringt (`AVFARD_S`), i ett rum stängs menyns ljud när ordern stängs. Ändras menyns texter:
   `uv run python web/exportera.py`; ändras remsans tider eller bilden: `web/fixturer.py` (`MENUS`).

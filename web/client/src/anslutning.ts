@@ -93,6 +93,36 @@ export function iOmradet(f: Forvaring, server: string | null, area: string, ny: 
   return { op: "enter", area, player };
 }
 
+/** Epoken i världens områden där spelaren senast gick in, per server och område (`{server: {område: epok}}`, 5.6):
+ * menyn säger innan spelaren går in om den världen har slutat. Bara epokens nummer, inget om båten. */
+export const EPOKER = "k114.epoker";
+
+function epoker(f: Forvaring): Record<string, Record<string, number>> {
+  try {
+    const p = JSON.parse(f.getItem(EPOKER) ?? "null") as unknown;
+    return p && typeof p === "object" && !Array.isArray(p) ? p as Record<string, Record<string, number>> : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Epoken där spelaren senast var i området `area` på servern, eller null. */
+export function sparadEpok(f: Forvaring, server: string | null, area: string): number | null {
+  if (server === null) return null;
+  const e = epoker(f)[server]?.[area];
+  return typeof e === "number" && Number.isInteger(e) ? e : null;
+}
+
+export function sparaEpok(f: Forvaring, server: string, area: string, epok: number): void {
+  const alla = epoker(f);
+  const per = alla[server] && typeof alla[server] === "object" ? alla[server] : {};
+  try {
+    f.setItem(EPOKER, JSON.stringify({ ...alla, [server]: { ...per, [area]: epok } }));
+  } catch {
+    // utan förvaring säger menyn bara inget om den förra världen
+  }
+}
+
 /** Den sparade platsen, om den gäller servern `server` (en annan server får aldrig vår nyckel). */
 export function sparadPlats(f: Forvaring, server: string | null): Plats | null {
   try {
@@ -226,7 +256,10 @@ export class Anslutning {
 
   private sparaPlats(): void {
     const h = this.spel.hello!;
-    if (this.oppning.op === "enter") return;      // spelarens nyckel sparades innan vi gick in (`iOmradet`)
+    if (this.oppning.op === "enter") {           // spelarens nyckel sparades innan vi gick in (`iOmradet`)
+      if (h.area && typeof h.epoch === "number") sparaEpok(this.forvaring, this.url, h.area, h.epoch);
+      return;
+    }
     const p: Plats = { code: h.code, token: h.token, room: h.room, boat: h.boat, server: this.url };
     this.forvaring.setItem(NYCKEL, JSON.stringify(p));
     this.oppning = { op: "join", code: h.code, token: h.token };   // återanslutningen tar samma båt

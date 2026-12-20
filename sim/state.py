@@ -47,12 +47,13 @@ import dataclasses
 import enum
 import functools
 import importlib
+import json
 import math
 import random
 import sys
 import types
 import zlib
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 import numpy as np
 
@@ -273,6 +274,20 @@ class _Saver:
             i += 1
         return {"format": FORMAT, "version": FORMAT_VERSION, "root": root_enc, "objects": self.out}
 
+    def text(self, root: Any) -> Iterator[str]:
+        """Samma JSON som `json.dumps(run(root), separators=(",", ":"))`, i bitar: ett objekt i taget kodas och
+        släpps, så att hela tabellen aldrig står i minnet som Python-objekt (8 båtar efter 6 h: ~140 MB)."""
+        dumps = json.JSONEncoder(separators=(",", ":")).encode
+        self.shared = _shared_boxes(root, self.keep)
+        root_enc = self.enc(root)
+        yield (f'{{"format":{dumps(FORMAT)},"version":{dumps(FORMAT_VERSION)},"root":{dumps(root_enc)},'
+               f'"objects":[')
+        i = 0
+        while i < len(self.objs):
+            yield ("," if i else "") + dumps(self.obj(self.objs[i]))
+            i += 1
+        yield "]}"
+
     def obj(self, o: Any) -> dict:
         cls = type(o)
         tag = _tag(cls)
@@ -394,6 +409,12 @@ def fields(o: Any) -> dict[str, Any]:
 def save(root: Any) -> dict:
     """Grafen som når från `root`, som en JSON-vänlig dict."""
     return _Saver().run(root)
+
+
+def save_text(root: Any) -> Iterator[str]:
+    """`save(root)` som JSON-text i bitar (`json.dumps(save(root), separators=(",", ":"))` lagt ihop), utan att hela
+    dicten byggs: för stora hav på servern (`server/sparande.py` `write_parts`)."""
+    return _Saver().text(root)
 
 
 # ------------------------------------------------------------------ läsa in
