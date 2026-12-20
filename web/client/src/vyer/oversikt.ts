@@ -10,12 +10,12 @@ import ORD from "../ord.json";
 import type { Spel } from "../spel";
 import { ritaMatare } from "./central";
 import { type Klass, repeater } from "./instrument";
-import { autoDjup, autoTid, DJUPSKALOR, HOGER_PX, KOLUMN_PX, LJUD_PX, ProfilRam, ritaProfil, TID_PX, TIDSSKALOR,
+import { autoDjup, autoTid, DJUPSKALOR, kandBotten, nivaer, HOGER_PX, KOLUMN_PX, LJUD_PX, ProfilRam, ritaProfil, TID_PX, TIDSSKALOR,
   VANSTER_PX } from "./profilritning";
 import { Ram, ritaHela, SKALOR } from "./sjokort";
 import { FONSTER_S, Sonar } from "./sonar";
 import { Instrumentband } from "./instrumentband";
-import { falla, rorRaderFor, ritaTavla } from "./systemtavla";
+import { avvikelser, falla, rorRaderFor, ritaTavla } from "./systemtavla";
 
 const SLAG = ["threat", "contact", "civil", "benign", "friendly"];
 const DRIFT_STILLA = 0.3;
@@ -149,6 +149,9 @@ export class Djupremsa {
   readonly el = el("div", "ubat djupremsa");
   readonly bild = svg("svg", { role: "img", "aria-label": "Djupprofilen" }, "profil");
   private p: ProfileView | null = null;
+  /** Stort rutnät (Ö4): djupet ned till krossdjupet, så att provdjupet och krossdjupet syns, utom när en känd botten
+   *  är grundare (då räcker skalan till den). */
+  helt = false;
 
   constructor() {
     this.el.append(this.bild);
@@ -169,10 +172,20 @@ export class Djupremsa {
     const w = Math.max(10 * KOLUMN_PX, pw - VANSTER_PX - HOGER_PX), h = Math.max(30, ph - TID_PX - LJUD_PX);
     const kolumner = Math.max(10, Math.floor(w / KOLUMN_PX));
     const spc = TIDSSKALOR[autoTid(p, kolumner)]!;
-    const ram = new ProfilRam(p, w, h, spc, DJUPSKALOR[autoDjup(p, p.now - (kolumner - 1) * spc)]!);
+    const t0 = p.now - (kolumner - 1) * spc;
+    const ram = new ProfilRam(p, w, h, spc, DJUPSKALOR[this.helt ? heltDjup(p, t0) : autoDjup(p, t0)]!);
     this.bild.setAttribute("viewBox", `0 0 ${pw} ${ph}`);
     this.bild.replaceChildren(...ritaProfil(ram));
   }
+}
+
+/** Djupskalan i det stora rutnätet: minst till krossdjupet (+5 %), om ingen känd botten är grundare än det. */
+export function heltDjup(p: ProfileView, t0: number): number {
+  const auto = autoDjup(p, t0);
+  const kross = nivaer(p).find((l) => l.style === "crush")?.depth;
+  if (kross === undefined || kandBotten(p, t0).some((d) => d < kross)) return auto;
+  const i = DJUPSKALOR.findIndex((z) => z >= kross * 1.05);
+  return Math.max(auto, i < 0 ? DJUPSKALOR.length - 1 : i);
 }
 
 /** Kontaktens slag som klass på repeatern: hot rött, okänd kontakt gult, det civila och vänliga som skalans tal. */
@@ -188,6 +201,8 @@ export function repeaterKontakter(ov: OverviewView): [number, string, Klass][] {
 export class Tavla {
   readonly el = el("div", "tavla ovtavla");
   private sv: SystemsView | null = null;
+  /** Stort rutnät: en smal kolumn med bara det som avviker (Ö4). */
+  smal = false;
 
   constructor() {
     iakttaStorlek(this.el, () => this.rita());
@@ -202,6 +217,11 @@ export class Tavla {
   rita(): void {
     const sv = this.sv;
     if (!sv) return;
+    this.el.classList.toggle("smal", this.smal);
+    if (this.smal) {
+      this.el.replaceChildren(...avvikelser(sv));
+      return;
+    }
     const r = this.el.getBoundingClientRect();
     const radPx = parseFloat(getComputedStyle(this.el).lineHeight) || RESERV_RAD_PX;
     const rader = Math.max(3, Math.floor(Math.max(0, (r.height || RESERV.h) - 4) / radPx));
@@ -252,6 +272,14 @@ export class Oversikt {
     }
     this.band.stor = stor;
     this.sonar.namnrad = stor;
+    if (this.tavla.smal !== stor) {
+      this.tavla.smal = stor;
+      this.tavla.rita();
+    }
+    if (this.djup.helt !== stor) {
+      this.djup.helt = stor;
+      this.djup.rita();
+    }
     return stor;
   }
 

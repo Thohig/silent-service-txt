@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Ö4: ubåten i översikten
+
+- **I spel:** i det stora rutnätet går djupprofilen ned till krossdjupet (provdjupet och krossdjupet syns med skiktet,
+  botten, isen, spåret och det beordrade djupet), utom över en känd botten som är grundare. Systemtavlan är en smal
+  kolumn bredvid som bara visar det som inte är normalt, panel för panel i gult och rött med det värsta först och de
+  avdelningar som larmar, annars "alla system normala"; radions samband (SAMBAND) står alltid där. Ett mindre
+  fönster har tavlan som förut.
+- **Var:** `web/client/src/vyer/systemtavla.ts` (`avvikelser`, `NORMALA`, `ALLTID`), `oversikt.ts` (`Tavla.smal`,
+  `Djupremsa.helt`, `heltDjup`), `stil.css`. Prov i `test/oversikt.test.ts`.
+
 ## 2026-12-20 – Ö3: sonar i översikten
 
 - **I spel:** i det stora rutnätet går vattenfallet över hela bredden (000–360) under instrumenten, ungefär en

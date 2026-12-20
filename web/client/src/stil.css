@@ -348,11 +348,14 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .oversikt.stor [data-panel=KONTAKTER] { grid-area: kont; max-height: none; }
 .oversikt.stor .mittrad { grid-area: mitt; }
 .oversikt.stor [data-panel=SYSTEM] { grid-area: sys; }
-.oversikt.stor .sonar .sonarrader { display: none; }
+.oversikt.stor .sonar .sonarrader { display: none; }      /* kontakttabellen bär klassningen */
 /* sonar i översikten (Ö3): klassningen i kontakttabellen bara i det stora rutnätet */
 .kontakter .klassrad { display: none; font-weight: 400; color: var(--blek); white-space: normal; max-width: 24ch; }
-.oversikt.stor .kontakter .klassrad { display: block; }      /* kontakttabellen bär klassningen och vad sonar hör */
-/* centralen i översikten (Ö2): instrumentbandet överst; mätarna i stort fönster, siffrorna i ett mindre */
+.oversikt.stor .kontakter .klassrad { display: block; }
+/* ubåten i översikten (Ö4): systemtavlan som en smal kolumn med bara det som avviker, sambandet alltid */
+.oversikt .ovtavla.smal { overflow-y: auto; }
+.ovtavla .normala { margin: 2px 0 var(--mellan); }
+/* instrumenten i översikten (Ö2): bandet överst; mätarna i stort fönster, siffrorna i ett mindre */
 .oversikt { grid-template-rows: auto minmax(0, 1fr); }
 .oversikt > .bandpanel { grid-column: 1 / -1; }
 .oversikt.stor > .bandpanel { grid-area: band; }

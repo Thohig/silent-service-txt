@@ -2,7 +2,7 @@
 // först och fullt. Får allt inte plats fälls lugna paneler efter FOLD_ORDER till raden "allt i ordning: …", och
 // sedan visar de oroliga bara sina larm. Text är text: panelerna är HTML, tillståndet en klass (t-varning) med
 // märket och ordet bredvid färgen. Torpedrören överst på VAPEN.
-import type { Gauge, SystemsView, TubeRack } from "../kontrakt";
+import type { Compartment, Gauge, SystemsView, TubeRack } from "../kontrakt";
 import ORD from "../ord.json";
 import { el } from "../dom";
 
@@ -132,5 +132,28 @@ export function ritaTavla(sv: SystemsView, f: Fallning): HTMLElement[] {
     f.fallda.forEach((n, i) => rad.append(i ? " · " : "", el("b", "", n)));
     ut.push(rad);
   }
+  return ut;
+}
+
+/** Raden när inget avviker (översiktens smala kolumn, Ö4). */
+export const NORMALA = "alla system normala";
+/** Sambandet står alltid i den smala kolumnen: radions öppna tillfällen. */
+export const ALLTID = "SAMBAND";
+
+/** Systemtavlan som en smal kolumn (översiktens stora rutnät, Ö4): bara det som inte är normalt, i varning och fara,
+ *  panel för panel med det värsta först, och avdelningarna som larmar; annars raden NORMALA. Sambandet alltid. */
+export function avvikelser(sv: SystemsView): HTMLElement[] {
+  const ut: HTMLElement[] = [];
+  const namn = paneler(sv).filter((n) => n !== ALLTID).map((n, i) => [n, i] as const)
+    .sort((a, b) => allvar(panelTillstand(sv, b[0])) - allvar(panelTillstand(sv, a[0])) || a[1] - b[1]).map(([n]) => n);
+  for (const n of namn) if (allvar(panelTillstand(sv, n)) >= VARNING) ut.push(panel(sv, n, true));
+  const avd = sv.items.filter((i): i is Compartment => i._typ === "Compartment" && allvar(i.state) >= VARNING);
+  if (avd.length) {
+    ut.push(el("section", "panel avdelningar", el("h3", "", el("span", "namn", "AVDELNINGAR")),
+      ...avd.map((a) => el("div", `instr t-${a.state}`, el("span", "marke", MARKEN[a.state] ?? " "),
+        el("span", "etikett", `${a.no} ${a.name}`), el("span", "text", a.note)))));
+  }
+  if (!ut.length) ut.push(el("div", "lugnt t-ok normala", el("span", "marke", MARKEN["ok"] ?? "·"), ` ${NORMALA}`));
+  if (paneler(sv).includes(ALLTID)) ut.push(panel(sv, ALLTID));
   return ut;
 }

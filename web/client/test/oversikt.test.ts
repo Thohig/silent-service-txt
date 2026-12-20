@@ -181,3 +181,47 @@ describe("sonar i översikten (Ö3)", () => {
     expect(o.sonar.bild.querySelector(".namnrad")).toBeNull();
   });
 });
+
+describe("ubåten i översikten (Ö4)", () => {
+  const g = (panel: string, label: string, state: string) => ({ _typ: "Gauge", panel, label, text: `${label} text`, state, level: null });
+  const sv = (...items: unknown[]) => ({ _typ: "SystemsView", clock: "", items }) as never;
+
+  it("systemkolumnen: bara varning och fara, det värsta först, och sambandet alltid", async () => {
+    const { avvikelser, NORMALA } = await import("../src/vyer/systemtavla");
+    const lugn = avvikelser(sv(g("MASKIN", "Reaktor", "ok"), g("SAMBAND", "Nästa", "info")));
+    expect(lugn.map((e) => e.textContent)).toEqual([`· ${NORMALA}`, expect.stringContaining("SAMBAND")]);
+    const orolig = avvikelser(sv(g("MASKIN", "Reaktor", "ok"), g("MASKIN", "Lager", "varning"), g("TRIM", "Trim", "fara"),
+      g("SONAR", "Kontakter", "info"), { _typ: "Compartment", no: 3, name: "centralen", state: "fara", note: "vatten 4 t", water: 4 }));
+    expect(orolig.map((e) => e.dataset["panel"] ?? e.className)).toEqual(["TRIM", "MASKIN", "panel avdelningar"]);
+    expect(orolig[1]!.textContent).toContain("Lager");
+    expect(orolig[1]!.textContent).not.toContain("Reaktor");
+    expect(orolig[2]!.textContent).toContain("3 centralen");
+    expect(orolig.some((e) => e.textContent?.includes(NORMALA))).toBe(false);
+  });
+
+  it("stort: tavlan som smal kolumn och djupet till krossdjupet; litet: som förut", () => {
+    const { skarm, spel } = duell();
+    const o = skarm.oversikt;
+    o.storlek(1600);
+    o.visa(spel);
+    expect(o.tavla.el.classList.contains("smal")).toBe(true);
+    expect(o.djup.helt).toBe(true);
+    const tal = [...o.djup.bild.querySelectorAll("text")].map((t) => t.textContent ?? "");
+    o.storlek(1000);
+    expect(o.tavla.el.classList.contains("smal")).toBe(false);
+    expect(o.djup.helt).toBe(false);
+    expect(tal.length).toBeGreaterThan(0);
+  });
+
+  it("djupskalan i det stora rutnätet når krossdjupet utom över en grundare känd botten", async () => {
+    const { heltDjup } = await import("../src/vyer/oversikt");
+    const { DJUPSKALOR } = await import("../src/vyer/profilritning");
+    const p = (botten: number | null) => ({ _typ: "ProfileView", clock: "", now: 100, start_clock: 0, depth: 20, ordered_depth: 20,
+      speed: 5, course: 0, astern: false, items: [
+        { _typ: "Level", depth: 300, label: "provdjup", style: "test", char: "╌" },
+        { _typ: "Level", depth: 450, label: "krossdjup", style: "crush", char: "━" },
+        ...(botten ? [{ _typ: "BottomSounding", t: 90, depth: botten, x: null, y: null }] : [])] }) as unknown as ProfileView;
+    expect(DJUPSKALOR[heltDjup(p(null), 0)]).toBeGreaterThanOrEqual(450 * 1.05);
+    expect(DJUPSKALOR[heltDjup(p(60), 0)]).toBeLessThan(450);
+  });
+});
