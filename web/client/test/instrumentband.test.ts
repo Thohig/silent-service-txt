@@ -74,3 +74,19 @@ describe("instrumenten i översikten", () => {
     expect(b.lamporEl.textContent).toMatch(/tornluckan (öppen|stängd)/);
   });
 });
+
+describe("djuprodren i bandet", () => {
+  it("vrids från höger halvcirkel till övre, utan libellen", async () => {
+    const { liggande } = await import("../src/vyer/instrumentband");
+    const { matarna, visasNu } = await import("../src/vyer/instrument");
+    const { spel } = duell();
+    const s = spel.vyer.status!;
+    const m = matarna(s, visasNu(s));
+    const d = liggande(m.djupror);
+    expect(d.form).toBe("top");
+    expect([d.a0, d.a1]).toEqual([-80, 80]);
+    expect(d.visare[0]![0]).toBeCloseTo(m.djupror.visare[0]![0] - 90);
+    expect(d.avlasning).toEqual(m.djupror.avlasning.slice(0, 1));
+    expect(liggande(m.gyro)).toBe(m.gyro);
+  });
+});

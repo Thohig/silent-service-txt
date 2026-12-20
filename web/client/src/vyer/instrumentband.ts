@@ -24,7 +24,23 @@ export function talar(talat: Map<string, number>, nu: number): string | null {
 
 /** Bandets siffror (litet fönster): mätarens namn och avläsning, i BANDET:s ordning. */
 export function siffror(m: Record<MatarNamn, Matare>): [string, [string, string][]][] {
-  return BANDET.map((n) => [m[n].namn, m[n].avlasning]);
+  return BANDET.map((n) => [m[n].namn, liggande(m[n]).avlasning]);
+}
+
+/** Djuprodren i bandet: mätartavlans högra halvcirkel vriden till en övre (upp till vänster, ned till höger), så att den
+ *  får bandets höjd som de andra halva mätarna; libellen står inte i avläsningen (lutningen har sin egen mätare). */
+export function liggande(m: Matare): Matare {
+  if (m.form !== "right") return m;
+  const v = (a: number) => a - 90;
+  return {
+    ...m, form: "top", a0: v(m.a0), a1: v(m.a1),
+    streck: m.streck.map(([a, s]) => [v(a), s]),
+    tal: m.tal.map(([a, t]) => [v(a), t]),
+    zoner: m.zoner.map(([a0, a1, k]) => [v(a0), v(a1), k]),
+    markeringar: m.markeringar.map(([a, t, k]) => [v(a), t, k]),
+    visare: m.visare.map(([a, l, k, s]) => [v(a), l, k, s]),
+    avlasning: m.avlasning.slice(0, 1),
+  };
 }
 
 export class Instrumentband {
@@ -83,7 +99,7 @@ export class Instrumentband {
     const s = this.s;
     if (!s) return;
     const m = matarna(s, this.visare.uppdatera(s, nu));
-    if (this.stor) for (const [n, x] of this.instrument) x.visa(m[n]);
+    if (this.stor) for (const [n, x] of this.instrument) x.visa(liggande(m[n]));
     else this.visaSiffror(m);
     this.lampor(s, nu);
   }
@@ -93,7 +109,7 @@ export class Instrumentband {
     if (this.siffrorEl.dataset["n"] === nyckel) return;
     this.siffrorEl.dataset["n"] = nyckel;
     this.siffrorEl.replaceChildren(...BANDET.map((n) =>
-      el("span", "avlasning", el("span", "namn", m[n].namn), " ", ...avlasning(m[n]))));
+      el("span", "avlasning", el("span", "namn", m[n].namn), " ", ...avlasning(liggande(m[n])))));
   }
 
   /** Julgranen som en remsa: skrovets öppningar, rött öppet, grönt stängt, blåsningen gul. */

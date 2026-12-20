@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Ö rättat: djuprodren i instrumenten, kanten mot loggremsan
+
+- **I spel:** djuprodrens mätare i instrumentbandet är mätartavlans högra halvcirkel vriden till en övre (upp till
+  vänster, ned till höger), så att den är lika stor som de andra halva mätarna i stället för en smal båge; libellen står
+  inte i bandets avläsning (lutningen har sin egen). Loggremsan under översikten och vyerna har en kant överst och dess
+  översta, halvt synliga rad bleknar bort, så att panelerna tydligt slutar ovanför den; sjökortet och djupprofilen i
+  översikten har en tunn ram.
+- **Var:** `web/client/src/vyer/instrumentband.ts` (`liggande`), `stil.css`. Prov i `test/instrumentband.test.ts`.
+
 ## 2026-12-20 – Ö6: loggboken är en egen vy
 
 - **I spel:** loggboken är kaptenens bok, en egen vy över hela mittfältet i stället för ett lager över den öppna vyn:
