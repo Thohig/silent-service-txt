@@ -60,6 +60,8 @@ class World:
     spawners: list[Any] = field(default_factory=list)
     # ett spel utan slut när alla fiender är sänkta (krigspatrullen: staben sänder nya uppgifter)
     open_ended: bool = False
+    # båtar som vilar (kaptenen loggade ut medan andra spelade, `Sea.rest`): utanför havet, i sin ordning
+    resting: list[OwnShip] = field(default_factory=list)
     _pending_t: list[Transient] = field(default_factory=list)
     _pending_e: list[Emission] = field(default_factory=list)
 

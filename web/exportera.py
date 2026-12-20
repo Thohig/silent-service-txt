@@ -175,6 +175,8 @@ def data() -> dict:
     from sim import ice, periscope
     from sim.scenario import ROOMS, SCENARIOS
     from ui import logdrawer, menutext, strips, telegram, teletype
+    from ui import cabin, cabin_render
+    from sim import durak
 
     vyer = []
     for v in views.REGISTRY:
@@ -283,6 +285,17 @@ def data() -> dict:
             "skylt": central_render.central_plate().strip(),
             "starpom": central_render.STARPOM_SIGN,
             "rader": [list(v) for v in central_instruments.READOUT_WALLS],
+        },
+        # hytten och mässen (ui/cabin.py, ui/cabin_render.py, sim/durak.py): skyltarna, rubrikerna, raderna om telefonen
+        # och beslutet, och vems tur det är vid kortbordet
+        "hytt": {
+            "skylt": f"{cabin_render.CABIN_RU} · kaptenens hytt",
+            "skylt_massen": f"{cabin_render.MESS_RU} · mässen",
+            "rubrik": cabin.CABIN_TITLE, "order": cabin.CABIN_HINT,
+            "rubrik_massen": cabin.MESS_TITLE, "order_massen": cabin.MESS_HINT,
+            "ringer": cabin_render.CALL_RING, "lampan": cabin_render.CALL_LAMP, "beslut": cabin_render.DECISION_WAITS,
+            "tur": cabin_render.TURNS, "utfall": cabin_render.OUTCOMES, "langsamt": cabin_render.MESS_SLOW,
+            "roda": [s for s in durak.SUITS if s in "♥♦"],
         },
         # loggboken som lager (ui/logdrawer.py), remsorna (ui/strips.py), ordern på fjärrskrivaren och slutrapportens
         # донесение (ui/telegram.py, ui/teletype.py): stämpeln per scenario och rum (ui/menutext.py stamp_for)

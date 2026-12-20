@@ -69,6 +69,10 @@ Webbversionen provad av kaptenen 2026-11-22: fungerar bra. Byggt 2026-11-24 och 
   en gång och aldrig kommer tillbaka tar fortfarande båten). Hur länge ska en båt höra till en nyckel som inte kommer
   tillbaka (sparfilen har `seen`), också en som aldrig hade sin kapten mer än ett ögonblick? Och ska
   nyckeln gå att flytta till en annan webbläsare (visa den och klistra in), eller räcker det att den följer webbläsaren?
+- Tiden i världens hytt (M5.3, 2026-12-20): planens beslut 5 säger "tak 10×, hytten och sömnen i 60× bara lokalt",
+  men `VARLDEN.md` § 2 och 5.3 säger 1–60× med en ombord. Byggt: ensam i området går sömnen och mässen i 60× också på
+  servern (havet väntar ändå på den enda båten); taket 10× med flera båtar hör till 5.4. Gäller det, eller ska servern
+  ha 10× också för den som är ensam?
 - Helikopterns Mk 44 (`HeloDef.torpedo`) är av: med den förlorade ja-boten 6 av 8 i krig. Ska den på med en
   mildare regel (t.ex. två eko i rad, eller bara i krig-kort)?
 - Snorkel: K-114 har ingen i spelet. Hade den riktiga 627A en (för dieselgeneratorerna)? I så fall kan det bli

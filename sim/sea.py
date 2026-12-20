@@ -8,10 +8,18 @@ Med flera båtar går tiden i lås: ett `Game.tick()` är båtens begäran om n�
 ett steg först när alla båtar bett om det. Rummets takt blir då den lägsta någon önskat (tidskomprimeringen
 är varje båts egen önskan), och ett larm som sänker en båts takt till 1× håller alla där. Uppvärmning
 (`Scenario.warmup`) finns bara med en båt.
+
+En båt kan vila (`rest`, `docs/VARLDEN.md` § 7): kaptenen har loggat ut medan andra spelar och starpom har haft
+befälet en stund (`sim/net.py`, `REST_AFTER_S`). Båten tas då ur havet (`World.resting`): den hörs inte, syns inte,
+går inte att sänka och väntar ingen på; dess spel står still. `wake` lägger tillbaka den där den låg, eller på
+närmaste säkra plats om ett fientligt fartyg eller en annan båt är inom `RETURN_CLEAR_NM`.
 """
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
+
+from .geo import distance
 
 if TYPE_CHECKING:
     from .game import Game
@@ -20,8 +28,15 @@ if TYPE_CHECKING:
     from .world import World
 
 
+RETURN_CLEAR_NM = 4.0       # tillbaka ur vilan: inget fientligt fartyg och ingen annan båt närmare än så här
+RETURN_SEARCH_NM = 20       # … annars närmaste säkra plats inom så här långt, i ringar om en sjömil
+RETURN_BEARINGS = 16
+RETURN_KEEL_M = 20.0        # … där vattnet är så här mycket djupare än båten går
+
+
 class Sea:
     SAVE_SKIP = ("truth_log",)
+    resting: tuple[int, ...] = ()       # båtarna som vilar (nummer); klassens värde: ett hav sparat före vilan
 
     def _after_load(self) -> None:
         self.truth_log = None
@@ -70,9 +85,9 @@ class Sea:
         return out
 
     def _ready(self) -> bool:
-        """Alla båtar har ett spel och har bett om nästa sekund (en båt som slutat väntar ingen på)."""
-        return len(self.games) == len(self.world.boats) and \
-            all(w > 0 or self.games[k].over for k, w in self._wanted.items()) and \
+        """Alla båtar har ett spel och har bett om nästa sekund (en båt som slutat eller vilar väntar ingen på)."""
+        return len(self.games) == len(self.world.boats) + len(self.world.resting) and \
+            all(w > 0 or self.games[k].over or k in self.resting for k, w in self._wanted.items()) and \
             not all(g.over for g in self.games)
 
     def step(self) -> None:
@@ -85,8 +100,56 @@ class Sea:
         if self.truth_log:
             self.truth_log.tick(self.world)
         for n, g in enumerate(self.games):
-            if not g.over:
+            if not g.over and n not in self.resting:
                 self._delivered[n] += g._after_world()
+
+    # ------------------------------------------------------------------ vilan
+    def rest(self, n: int) -> None:
+        """Båt n vilar: ur havet, och världen väntar inte på den."""
+        if n in self.resting:
+            return
+        boat = self.games[n].boat
+        self.world.boats.remove(boat)
+        self.world.resting.append(boat)
+        self.resting = tuple(sorted({*self.resting, n}))
+        self._wanted[n] = 0
+
+    def wake(self, n: int) -> None:
+        """Båt n tillbaka i havet, där den låg om det är säkert, annars på närmaste säkra plats."""
+        if n not in self.resting:
+            return
+        boat = self.games[n].boat
+        self.world.resting.remove(boat)
+        self.resting = tuple(k for k in self.resting if k != n)
+        place = self.safe_place(boat)
+        if place is not None:
+            boat.state.x, boat.state.y = place
+        # båtarnas ordning i världen är spelens
+        at = sum(1 for k in range(n) if k not in self.resting)
+        self.world.boats.insert(at, boat)
+
+    def _clear(self, boat, x: float, y: float) -> bool:
+        w = self.world
+        if any(distance(x, y, v.state.x, v.state.y) < RETURN_CLEAR_NM for v in w.enemy_ships if not v.sunk):
+            return False
+        if any(b is not boat and not b.sunk and distance(x, y, b.state.x, b.state.y) < RETURN_CLEAR_NM
+               for b in w.boats):
+            return False
+        sb = w.env.seabed
+        return sb is None or sb.depth_at(x, y) >= boat.state.depth + RETURN_KEEL_M
+
+    def safe_place(self, boat) -> tuple[float, float] | None:
+        """Den närmaste säkra platsen (None: där båten ligger går bra, eller ingen finns inom sökningen)."""
+        x0, y0 = boat.state.x, boat.state.y
+        if self._clear(boat, x0, y0):
+            return None
+        for r in range(1, RETURN_SEARCH_NM + 1):
+            for i in range(RETURN_BEARINGS):
+                a = math.radians(i * 360 / RETURN_BEARINGS)
+                x, y = x0 + r * math.sin(a), y0 + r * math.cos(a)
+                if self._clear(boat, x, y):
+                    return x, y
+        return None
 
 
 def open_room(key: str, seed: int, truth_log: TruthLog | None = None) -> list[Game]:

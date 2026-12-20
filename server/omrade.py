@@ -108,6 +108,8 @@ class Area:
                 room = Room(self.key, state["seed"], games=sea.games)
                 for seat, s in zip(room.seats, state["seats"]):
                     seat.claimed, seat.starpom = s["claimed"], s["starpom"]
+                    if seat.starpom:        # vilan räknas från när starpom tog befälet (en äldre fil: nu)
+                        seat.starpom_t = s.get("starpom_t", room.games[seat.n].now)
                 seats = state["seats"][:len(room.seats)]
                 pad = [None] * (len(room.seats) - len(seats))        # fler båtar än filen kände
                 self.owners = [s["owner"] for s in seats] + pad
@@ -177,10 +179,15 @@ class Area:
         return [(c, "o", out)] if out else []
 
     def leave(self, c: int) -> None:
+        """Kaptenen går (loggar ut = går till hytten, `docs/VARLDEN.md` § 7). Är han den siste i området tar starpom
+        befälet genast och havet står still tills någon kommer (lobbyn sparar och stänger); spelar andra väntar havet
+        `GRACE_S` på honom, sedan för starpom båten och efter `REST_AFTER_S` vilar den (`sim/net.py`)."""
         seat = self.conns.pop(c, None)
         if seat is not None and seat not in self.conns.values():
             self.room.release(seat)
             self.seen[seat.n] = time.time()
+            if self.empty and not seat.starpom:
+                seat.hand_over()
 
     @property
     def empty(self) -> bool:
@@ -201,7 +208,7 @@ class Area:
     def to_state(self) -> dict:
         return {"format": FORMAT, "version": VERSION, "key": self.key, "seed": self.room.seed,
                 "saved": time.time(), "public": self.public,
-                "seats": [{"owner": o, "seen": t, "claimed": s.claimed, "starpom": s.starpom}
+                "seats": [{"owner": o, "seen": t, "claimed": s.claimed, "starpom": s.starpom, "starpom_t": s.starpom_t}
                           for s, o, t in zip(self.room.seats, self.owners, self.seen)],
                 "sea": self.room.games[0].sea.to_state()}
 

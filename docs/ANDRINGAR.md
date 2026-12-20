@@ -3,6 +3,39 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M5.3: hytten i världen och mässen
+
+- **Hytten i webbklienten** (`web/client/src/vyer/hytt.ts`, förlagan `ui/cabin.py`): när starpom tar befälet öppnas
+  hytten av sig själv, och den stängs när kaptenen har befälet igen; i Tab-ordningen bara då. En scen i SVG i trä och
+  lampsken: «Каштан» med lampan (släckt, lyser, blinkar när det ringer), almanackan med orderns dag, skeppsklockan,
+  repeatrarna för kurs och djup, dörren med ljuset under, skrivbordet med nattlampan och kojen (zzZ när kaptenen sover).
+  Under den starpoms stående order och raden om telefonen eller beslutet, ERT BESLUT som en lapp med stationens egna
+  ord, och Enter på en tom rad svarar. Samma vy i workern (scenarierna) och mot servern. Ordet `hytt` står i handboken.
+- **Utloggningen är hytten** (`docs/VARLDEN.md` § 7; `sim/net.py`, `sim/sea.py`, `server/omrade.py`): går den siste
+  kaptenen i ett område tar starpom befälet genast och havet står still; den som kommer tillbaka får befälet av
+  starpom med lägesrapporten (`xo.handback`). Hade kaptenen redan lämnat över (sover, mässen) behåller starpom det
+  tills han kommer. Spelar andra i området för starpom båten efter 2 min, och efter 15 spelminuter (`REST_AFTER_S`) går
+  den till vila: ur havet (`Sea.rest`, `World.resting`), där den inte hörs, syns, kan sänkas eller håller tillbaka
+  takten, och tillbaka där den låg (`Sea.wake`) eller på närmaste säkra plats om en fiende eller en annan båt är
+  närmare än 4 nm. Med en båt per område (till 5.4) gäller vilan rummen med flera båtar.
+- **Mässen** (`sim/durak.py`, `sim/stations/mess.py`; beslutat 2026-12-19): hyttens andra läge, ingen ny vy.
+  `mässen` ⇒ starpom har befälet och tiden går i 60×; kaptenen spelar podkidnoj durak mot två platser som bara är
+  kortens baksidor på bordet (inga figurer, inga namn, inget prat; regeln mot besättningsfigurer står kvar).
+  `lägg 3`, `slå 3`, `ta upp`, `klar`, `ny giv`, `spela vidare`, `lämna mässen`. Motspelarna lägger efter fasta regler
+  med 2 verkliga sekunders mellanrum, bara medan kaptenen sitter vid bordet. Det som väcker i hytten avbryter, och i
+  mässen också sonar och lampan (1×); ringer telefonen spelas inga kort förrän kaptenen svarat, och larmet tar honom
+  till centralen med korten kvar på bordet. Slumpen ur kortspelets egen ström (`rng_for("mässen")`). I klienten är
+  mässen duken med motspelarnas baksidor, leken med trumfen, omgångens par och kaptenens hand numrerad med det som
+  går upplyft, och ovanför mässens skott med lamporna, samovaren, klockan och telefonen; i Textual samma bord i tecken.
+- **Väckningen** fanns (`stations/starpom.py`): kontakt, konvoj, telegram, larm. Stigande beredskap når besättningen
+  som stabens telegram (`campaign.NOTICES`), och telegram ringer.
+- **Fingeravtrycket är detsamma** (alla scenarier, 2 frön, mot a76f9f3): ingen bot spelar kort, och
+  `StatusSnapshot.cards` står utanför `repr` (fingeravtrycket hashar ögonblicksbildens repr). `kontroll.py` behövdes
+  inte: spelet är oförändrat.
+- Tester: `tests/test_massen.py` (reglerna och att varje giv slutar i 43 frön utan att ett kort försvinner, orderna,
+  avbrotten, slumpströmmen, sparandet), `tests/test_vila.py` (vilan, tillbaka där den låg och till en säker plats,
+  sparad med havet, ensam i området), `web/client/test/hytt.test.ts` mot den nya fixturen `hytt`.
+
 ## 2026-12-20 – M5.2 rättat efter granskningen
 
 - Servern skapar aldrig spelarens nyckel längre: klienten skapar den själv (128 slumpade bitar, `crypto.getRandomValues`,

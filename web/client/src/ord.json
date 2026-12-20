@@ -1573,7 +1573,15 @@
      "lägesrapport",
      "svara",
      "sov",
-     "väck mig 04:30"
+     "väck mig 04:30",
+     "mässen",
+     "lämna mässen",
+     "lägg 3",
+     "slå 3",
+     "ta upp",
+     "klar",
+     "ny giv",
+     "spela vidare"
     ]
    ],
    [
@@ -1608,6 +1616,7 @@
   "vyer": [
    "Vyer",
    [
+    "hytt",
     "översikt",
     "central",
     "logg",
@@ -1853,7 +1862,7 @@
     "kajuta",
     "kajutan"
    ],
-   "namn": null,
+   "namn": "hytt",
    "skarm": "CabinScreen",
    "atgard": null,
    "tab": "starpom"
@@ -2887,6 +2896,34 @@
     "lans",
     "klocka"
    ]
+  ]
+ },
+ "hytt": {
+  "skylt": "КАЮТА КОМАНДИРА · kaptenens hytt",
+  "skylt_massen": "КАЮТ-КОМПАНИЯ · mässen",
+  "rubrik": "KAPTENENS HYTT",
+  "order": "lägesrapport · svara · sov · mässen · jag har befälet · Esc centralen",
+  "rubrik_massen": "MÄSSEN",
+  "order_massen": "lägg 3 · slå 3 · ta upp · klar · ny giv · spela vidare · lämna mässen · jag har befälet",
+  "ringer": "Snabbtelefonen från centralen – Enter svarar",
+  "lampan": "Lampan på snabbtelefonen lyser – lägesrapport ringer centralen",
+  "beslut": "Starpom väntar på ert beslut.",
+  "tur": {
+   "anfall": "Ni anfaller: lägg ett kort (lägg 3).",
+   "lägg på": "Ni kan lägga på samma valör (lägg 3), eller klar.",
+   "försvar": "Ni försvarar: slå med ett kort (slå 3), eller ta upp.",
+   "vänta": "De andra lägger.",
+   "slut": "Given är slut: ny giv."
+  },
+  "utfall": {
+   "durak": "Ni är durak.",
+   "oavgjort": "Ingen blev durak.",
+   "ut": "Ni gick ut."
+  },
+  "langsamt": "tiden går i 1× (spela vidare)",
+  "roda": [
+   "♥",
+   "♦"
   ]
  },
  "loggbok": {

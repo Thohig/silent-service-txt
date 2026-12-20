@@ -5,6 +5,7 @@ import ORD from "../ord.json";
 import type { Report } from "../kontrakt";
 import type { Spel } from "../spel";
 import { Central } from "./central";
+import { Hytt } from "./hytt";
 import { Sjokort } from "./sjokort";
 import { Sonar } from "./sonar";
 import { Ubat } from "./ubat";
@@ -25,8 +26,10 @@ export interface Vy {
 }
 
 /** Klientens vyer. Varje namn finns i ui/views.py (beslut 7, test/vyer.test.ts). `hand` ger en vy order till båten
- *  utan rad i loggen (utsiktens periskop, som `_hand` i ui/periscope.py); vyns eget läge når aldrig servern. */
-export const VYER = new Map<string, (hand?: Hand) => Vy>([
+ *  utan rad i loggen (utsiktens periskop, som `_hand` i ui/periscope.py), `order` en order som kaptenen säger den (med
+ *  rad i loggen: hyttens Enter svarar i telefonen); vyns eget läge når aldrig servern. */
+export const VYER = new Map<string, (hand?: Hand, order?: (text: string) => void) => Vy>([
+  ["hytt", (_hand, order) => new Hytt(() => order?.("svara"))],
   ["central", () => new Central()],
   ["sjökort", () => new Sjokort()],
   ["sonar", () => new Sonar()],
@@ -34,7 +37,9 @@ export const VYER = new Map<string, (hand?: Hand) => Vy>([
   ["utsikt", (hand) => new Utsikt(hand)],
 ]);
 
-/** Tab-ordningen: översikten och sedan registrets ordning (ui/app.py action_cycle), de vyer klienten har. */
-export function tabOrdning(): string[] {
-  return ["översikt", ...ORD.vyer.filter((v) => v.tab === "alltid" && v.namn && VYER.has(v.namn)).map((v) => v.namn!)];
+/** Tab-ordningen: översikten och sedan registrets ordning (ui/app.py action_cycle), de vyer klienten har. Hytten
+ *  bara när starpom har befälet (ui/views.py tab_order). */
+export function tabOrdning(starpom = false): string[] {
+  return ["översikt", ...ORD.vyer.filter((v) => (v.tab === "alltid" || (starpom && v.tab === "starpom")) && v.namn &&
+    VYER.has(v.namn)).map((v) => v.namn!)];
 }

@@ -18,7 +18,7 @@ Ett tick:
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Callable, TypeVar
 
 from . import phrases, russian
@@ -28,6 +28,7 @@ from .sonar_view import SonarView
 from .overview import OverviewView
 from .systems import SystemsView
 from .crew import CrewMember, Role
+from .durak import CardTable
 from .events import (EventBus, GameEnded, Handover, OrderIssued, PositionReported,
                      ReportDelivered, Tick, TimeScaleChanged)
 from .broadcasts import order_day
@@ -109,7 +110,7 @@ class StatusSnapshot:
     contact_kinds: tuple[str, ...] = ()   # slaget per hållen kontakt (sonar_view.KINDS)
     contact_bearings: tuple[float | None, ...] = ()   # plottets senaste bäring per hållen kontakt
     command: str = "captain"        # vem som har befälet: captain eller starpom
-    captain_at: str = "central"     # var kaptenen är: central eller cabin (hytten)
+    captain_at: str = "central"     # var kaptenen är: central, cabin (hytten) eller mess (mässen, kortspelet)
     phone: str | None = None        # snabbtelefonen i hytten: lamp eller ring
     sleeping: bool = False          # kaptenen sover (snabbspolat tills han väcks)
     order_day: int | None = None    # orderns dag i oktober 1962 (almanackan i hytten)
@@ -125,6 +126,8 @@ class StatusSnapshot:
     leak_rate: float = 0.0          # läckorna, ton per minut (skadekontrollen)
     repairing: str | None = None    # "loud" (slag) eller "quiet" (tyst arbete) medan något lagas
     hushed: bool = False            # tystnad i båten (vakthavande): fläktarna stoppade
+    # mässen: kortbordet som kaptenen ser det (`sim/durak.py`), annars None; utanför repr, som fingeravtrycket hashar
+    cards: CardTable | None = field(default=None, repr=False)
 
 
 def build_registry(station_classes: list[type[Station]]) -> CommandRegistry:

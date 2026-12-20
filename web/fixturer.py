@@ -29,6 +29,8 @@ TOKEN = "fixturens-nyckel"
 CASES = (
     ("duell", "duell-ovning", 3, 240, 12, {1: "kurs 090", 20: "fart 10", 60: "djup 80", 90: "ja", 150: "tid 2"}),
     ("duell-slut", "duell-ovning", 5, 60, 20, {5: "kurs 200", 40: "avbryt uppdraget bekräftat"}),
+    # hytten och mässen (5.3): kaptenen lämnar över, ringer centralen och går till kortbordet
+    ("hytt", "duell-ovning", 2, 120, 10, {5: "starpom har befälet", 30: "lägesrapport", 60: "mässen"}),
 )
 
 # Sjökort med mer på (M4.3): ett vanligt scenario, kaptenen säger ja till besättningen och markerar S-1 (solfjädern);

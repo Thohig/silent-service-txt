@@ -44,7 +44,7 @@ def _words(*w: str) -> frozenset[str]:
 
 # Tab-ordningen: (hytten) → central → sjökort → sonar → ubåten → utsikten (bryggan eller periskopet).
 REGISTRY: tuple[ViewDef, ...] = (
-    ViewDef(CabinScreen, _words("hytt", "hytten", "kajuta", "kajutan"),
+    ViewDef(CabinScreen, _words("hytt", "hytten", "kajuta", "kajutan"), "hytt",
             tab=lambda c: c.command == "starpom"),
     # översikten är huvudskärmen: ordet stänger den vy som är öppen
     ViewDef(None, _words("översikt", "översikten", "oversikt", "oversikten", "lägesbild",

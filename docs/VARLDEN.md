@@ -101,6 +101,8 @@ Det här är vad en bestående värld ger som scenarierna inte kan:
 
 ## 7. Att gå ut ur världen: hytten
 
+*Byggt i planens 5.3 (2026-12-20): `docs/system/besattning.md`, Hytten som utloggning och vilan.*
+
 - **Logga ut = gå till hytten.** Starpom tar befälet (`FirstOfficer.in_command`) med försiktiga stående
   order: håll djupet, undvik, inget skott.
 - **Är man ensam i området** står världen still direkt, och båten ligger kvar där den var.

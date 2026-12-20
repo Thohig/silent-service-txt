@@ -27,6 +27,23 @@ export interface Cable {
   _typ: "Cable";
 }
 
+/** sim.durak:CardTable */
+export interface CardTable {
+  _typ: "CardTable";
+  hand: string[];
+  playable: boolean[];
+  table: string[][];
+  trump: string;
+  deck: number;
+  others: number[];
+  attacker: number;
+  defender: number;
+  turn: string;
+  durak: number | null;
+  played: number;
+  lost: number;
+}
+
 /** sim.profile:ChartBottom */
 export interface ChartBottom {
   _typ: "ChartBottom";
@@ -463,6 +480,7 @@ export interface StatusSnapshot {
   leak_rate: number;
   repairing: string | null;
   hushed: boolean;
+  cards: CardTable | null;
 }
 
 /** sim.systems:SystemsView */
@@ -526,6 +544,7 @@ export const KLASSER: Record<string, string> = {
   "sim.sonar_view:BearingTrace": "BearingTrace",
   "sim.profile:BottomSounding": "BottomSounding",
   "sim.profile:Cable": "Cable",
+  "sim.durak:CardTable": "CardTable",
   "sim.profile:ChartBottom": "ChartBottom",
   "sim.chart:ChartView": "ChartView",
   "sim.systems:Compartment": "Compartment",

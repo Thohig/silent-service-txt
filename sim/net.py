@@ -34,6 +34,7 @@ MAX_STEPS_PER_FRAME = 40       # högsta takt: 800 spelsekunder i sekunden
 MAX_ORDER_CHARS = 200          # en order är en rad, inget annat
 VIEW_GAP_S = 0.25              # vyerna högst fyra gånger i sekunden (tid 10: inte varje steg); händelserna direkt
 GRACE_S = 120.0                # en kapten borta så länge: havet väntar; sedan tar starpom befälet
+REST_AFTER_S = 900             # starpom har haft befälet så här länge (speltid) medan andra spelar: båten vilar
 STARPOM_TAKES = "starpom har befälet"
 CAPTAIN_TAKES = "jag har befälet"
 
@@ -43,7 +44,9 @@ class Seat:
 
     `token` är platsens nyckel: den som fick den i hälsningen kan ta tillbaka båten efter en tappad anslutning
     (ingen annan). `claimed`: någon har haft platsen. `left_t`: när kaptenen försvann; efter `GRACE_S` tar
-    starpom befälet (spelets egen överlämning, `stations/starpom.py`) och havet går vidare."""
+    starpom befälet (spelets egen överlämning, `stations/starpom.py`) och havet går vidare. Har starpom haft befälet
+    `REST_AFTER_S` spelsekunder (`starpom_t`) medan andra spelar går båten till vila (`Sea.rest`, `docs/VARLDEN.md`
+    § 7): den tas ur havet tills kaptenen kommer tillbaka, och han får då lägesrapporten av starpom."""
 
     def __init__(self, room: Room, n: int) -> None:
         self.room, self.n = room, n
@@ -53,6 +56,7 @@ class Seat:
         self.connected = False
         self.left_t: float | None = None
         self.starpom = False
+        self.starpom_t: int | None = None   # speltiden när starpom tog befälet (båten som kaptenen lämnat)
         self._sent_v: list | None = None
         self._sent_seats: list | None = None
         self._views_t = -1e9
@@ -72,18 +76,38 @@ class Seat:
         return self.room.games[self.n].scenario.boat_name
 
     @property
+    def resting(self) -> bool:
+        """Båten vilar: ur havet (`Sea.rest`)."""
+        return self.n in self.room.games[self.n].sea.resting
+
+    @property
     def who(self) -> str:
-        """Vem som för båten: kapten, starpom, borta (väntar på kaptenen) eller ledig (ingen har kommit)."""
-        return "kapten" if self.connected else "starpom" if self.starpom else "borta" if self.claimed else "ledig"
+        """Vem som för båten: kapten, vila (ur havet), starpom, borta (väntar på kaptenen) eller ledig (ingen har
+        kommit)."""
+        return "kapten" if self.connected else "vila" if self.resting else "starpom" if self.starpom else \
+            "borta" if self.claimed else "ledig"
+
+    def hand_over(self) -> None:
+        """Starpom tar befälet (kaptenen har gått, eller ingen har kommit); hade kaptenen redan lämnat över (han
+        sover, eller är i mässen) behåller starpom det, och kaptenen får det tillbaka när han kommer."""
+        self.starpom = True
+        game = self.room.games[self.n]
+        self.starpom_t = game.now
+        if not game.over and game.status().command != "starpom":
+            game.command(STARPOM_TAKES)
 
     def connect(self) -> None:
         """En ny anslutning: allt skickas på nytt (den har inga vyer och ingen sjökortstabell), och kaptenen tar
-        tillbaka befälet från starpom."""
+        tillbaka befälet från starpom. En båt som vilat läggs tillbaka i havet först (`Sea.wake`); starpoms
+        överlämning är lägesrapporten (`xo.handback`)."""
         self.claimed = self.connected = True
         self.left_t = None
+        game = self.room.games[self.n]
+        if self.resting:
+            game.sea.wake(self.n)
         if self.starpom:
             self.starpom = False
-            game = self.room.games[self.n]
+            self.starpom_t = None
             if not game.over:
                 game.command(CAPTAIN_TAKES)
         self._sent_v = self._sent_seats = None
@@ -170,14 +194,17 @@ class Room:
         seat.left_t = time.monotonic() if now is None else now
 
     def tend(self, now: float | None = None) -> None:
-        """Starpom tar befälet på en båt vars kapten varit borta `GRACE_S`."""
+        """Starpom tar befälet på en båt vars kapten varit borta `GRACE_S`; har han haft det `REST_AFTER_S`
+        spelsekunder medan havet gått vilar båten."""
         now = time.monotonic() if now is None else now
         for s in self.seats:
             if not s.connected and not s.starpom and s.left_t is not None and now - s.left_t >= GRACE_S:
-                s.starpom = True
-                game = self.games[s.n]
-                if not game.over:
-                    game.command(STARPOM_TAKES)
+                s.hand_over()
+            game = self.games[s.n]
+            if s.starpom and s.claimed and not s.connected and not s.resting and not game.over and \
+                    s.starpom_t is not None and game.now - s.starpom_t >= REST_AFTER_S:
+                game.sea.rest(s.n)
+                game.log("VILA: båten tas ur havet tills kaptenen kommer tillbaka")
 
     @property
     def connected(self) -> int:
@@ -194,10 +221,7 @@ class Room:
         befälet (`Seat.connect`)."""
         for s in self.seats:
             if not s.claimed and not s.starpom:
-                s.starpom = True
-                game = self.games[s.n]
-                if not game.over:
-                    game.command(STARPOM_TAKES)
+                s.hand_over()
 
     def step(self, dt: float, now: float | None = None) -> int:
         """Ett rum ensamt i en `Clock`: starpoms tillsyn, sedan havet."""
@@ -211,7 +235,7 @@ class Room:
     def scale(self) -> int:
         """Takten: den lägsta någon ansluten kapten valt (larm sänker den egna båtens till 1). Starpoms båtar
         räknas inte: den som spelar ensam ska kunna komprimera tiden."""
-        live = [g.time_scale for s, g in zip(self.seats, self.games) if s.connected and not g.over]
+        live = [g.time_scale for s, g in zip(self.seats, self.games) if s.connected and not g.over and not s.resting]
         return min(live) if live else 1
 
     def advance(self, dt: float) -> int:
@@ -224,8 +248,8 @@ class Room:
         n = 0
         while self._acc >= 1.0 and n < MAX_STEPS_PER_FRAME:
             before = self.scale()
-            for g in self.games:
-                if not g.over:
+            for s, g in zip(self.seats, self.games):
+                if not g.over and not s.resting:
                     g.tick()            # låstakten: havet går när alla bett om sekunden (`Sea.request`)
             self._acc -= 1.0
             n += 1

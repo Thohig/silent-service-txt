@@ -65,6 +65,12 @@
   --c-larm-hot: #ff5f5f; --c-larm-brand: #ffaf00;
   --roll-sonar: #5fd7ff; --roll-navigator: #87ff87; --roll-plot: #ff87ff; --roll-engineer: #ffaf5f; --roll-torpedo: #ff5f5f;
   --roll-officer: #a0c0ff; --roll-radio: #d0a8ff; --roll-starpom: #f0f0b0; --roll-trim: #8fd7c6;
+  /* hytten och mässen: trä, mässing och lampsken; kortbordets duk */
+  --h-vagg: #3a3024; --h-golv: #2a2219; --h-ror: #6a5e4a; --h-tra: #8a6a40; --h-tra-mork: #5e4a2e; --h-papper: #e8dcb8;
+  --h-text: #e8dcb8; --h-dim: #a09070; --h-lada: #4a4a40; --h-lampa-av: #3a3020; --h-lampa-pa: #ffaf00;
+  --h-lampa-ring: #ff5f5f; --h-sken: #f0c060; --h-dorr: #4a3a24; --h-ljus: #e0a040; --h-filt: #5a6a8a; --h-kudde: #c8c0a8;
+  --h-duk: #1e3a26; --h-duk-kant: #5e4a2e; --h-kort: #f4eedc; --h-kort-text: #1a160c; --h-kort-rod: #a02020;
+  --h-baksida: #7a2a2a; --h-spelbar: #f0c674; --h-tur: #f0d070; --h-plat: #a08850; --h-plat-text: #1a160c;
   /* utsikten: himlen efter ljuset, sjön, land och is, fartygen, lanternorna, okularet och bryggan */
   --ut-himmel-dag: #9fc0d8; --ut-himmel-skymning: #5a6f96; --ut-himmel-nautisk: #2c3a5c; --ut-himmel-natt: #0d1420;
   --ut-ljus-dag: #dfe8ea; --ut-ljus-skymning: #e0a070; --ut-ljus-nautisk: #4a5a8a; --ut-ljus-natt: #1c2636;
@@ -138,6 +144,12 @@ body[data-farger=morka] {
   --c-larm-hot: #f05a50; --c-larm-brand: #f0a000;
   --roll-sonar: #56c4ea; --roll-navigator: #7aea7a; --roll-plot: #ea7aea; --roll-engineer: #eaa056; --roll-torpedo: #ea5656;
   --roll-officer: #92b0ea; --roll-radio: #be9aea; --roll-starpom: #dcdca0; --roll-trim: #82c4b4;
+  /* hytten i mörkt: släckt, lampan och duken kvar */
+  --h-vagg: #1e1913; --h-golv: #15110c; --h-ror: #4a4234; --h-tra: #6a5232; --h-tra-mork: #3e3220; --h-papper: #c8bc98;
+  --h-text: #d8cca8; --h-dim: #8a7c60; --h-lada: #34342c; --h-lampa-av: #2a2418; --h-lampa-pa: #f0a000;
+  --h-lampa-ring: #f05a50; --h-sken: #c09840; --h-dorr: #2e2416; --h-ljus: #c08a30; --h-filt: #46526e; --h-kudde: #a8a088;
+  --h-duk: #13261a; --h-duk-kant: #3e3220; --h-kort: #d8d2c0; --h-kort-text: #14110a; --h-kort-rod: #8a1c1c;
+  --h-baksida: #5a1e1e; --h-spelbar: #f0c674; --h-tur: #e0c060; --h-plat: #8a7444; --h-plat-text: #14110a;
   /* utsikten i mörkt: samma hav, dämpat */
   --ut-himmel-dag: #7f9ab0; --ut-himmel-skymning: #46587a; --ut-himmel-nautisk: #222e4a; --ut-himmel-natt: #080d16;
   --ut-ljus-dag: #b8c4c8; --ut-ljus-skymning: #b8845c; --ut-ljus-nautisk: #3c4a72; --ut-ljus-natt: #141c28;
@@ -196,6 +208,11 @@ body.rott {
   --c-larm-hot: #ff3020; --c-larm-brand: #ff9060;
   --roll-sonar: #ffc8b8; --roll-navigator: #ff8a7a; --roll-plot: #ffb0a0; --roll-engineer: #ff9060; --roll-torpedo: #ff3020;
   --roll-officer: #e8a090; --roll-radio: #ffd0b0; --roll-starpom: #fff0e4; --roll-trim: #e08070;
+  --h-vagg: #1f0b09; --h-golv: #140706; --h-ror: #5a2a24; --h-tra: #6a2c25; --h-tra-mork: #3a1410; --h-papper: #e8a090;
+  --h-text: #ffb0a0; --h-dim: #b8574c; --h-lada: #3a1818; --h-lampa-av: #2a0f0c; --h-lampa-pa: #ff9060;
+  --h-lampa-ring: #ff3020; --h-sken: #b05050; --h-dorr: #2a0f0c; --h-ljus: #e07a3a; --h-filt: #5a2a24; --h-kudde: #8a4a42;
+  --h-duk: #1a0806; --h-duk-kant: #3a1410; --h-kort: #e8a090; --h-kort-text: #1a0806; --h-kort-rod: #6a0c08;
+  --h-baksida: #5a1e1a; --h-spelbar: #ff8a7a; --h-tur: #ffc8b8; --h-plat: #5a2a24; --h-plat-text: #ffb0a0;
   --ut-himmel-dag: #3a1410; --ut-himmel-skymning: #2a0f0c; --ut-himmel-nautisk: #1f0b09; --ut-himmel-natt: #0b0605;
   --ut-ljus-dag: #5a2a24; --ut-ljus-skymning: #6a2c25; --ut-ljus-nautisk: #3a1410; --ut-ljus-natt: #1a0b09;
   --ut-glod-skymning: #8a3a2a; --ut-glod-nautisk: #5a2a24; --ut-stjarna: #b8574c; --ut-sol: #ffc8b8; --ut-sol-lag: #ff9060;
@@ -905,3 +922,113 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .ut-remsmarken .m-station { fill: var(--ut-station); }
 .ut-remsmarken .m-nat { fill: var(--ut-nat); }
 @media (prefers-reduced-motion: reduce) { .ut-regn { display: none; } }
+
+/* ---- hytten och mässen (5.3): hytten i trä och lampsken, mässen som kortbordets duk med korten ---- */
+.hytt { position: relative; display: flex; flex-direction: column; gap: var(--mellan); min-height: 0; overflow: hidden;
+  background: var(--h-vagg); color: var(--h-text); border-radius: var(--radie); padding: 0 var(--luft) var(--mellan); }
+.hytt [hidden] { display: none !important; }
+.hytt .tak { display: flex; justify-content: center; background: var(--h-golv); margin: 0 calc(-1 * var(--luft)); padding: 3px var(--luft); }
+.hytt .massing { background: var(--h-plat); color: var(--h-plat-text); font-weight: 700; padding: 1px 12px;
+  letter-spacing: .06em; font-size: var(--text-liten); }
+.hytt .hyttrubrik { font-size: var(--text-liten); color: var(--h-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hytt .hyttrubrik b { color: var(--h-text); letter-spacing: .06em; }
+.hytt svg.hyttscen { flex: 1; min-height: 0; width: 100%; display: block; font: 700 9px var(--mono); }
+.hytt svg.massvagg { flex: 0 0 auto; width: 100%; max-height: 90px; display: block; font: 700 6px var(--mono); }
+.massvagg .vagg { fill: var(--h-vagg); }
+.massvagg .rorstrak { stroke: var(--h-ror); stroke-width: 3; }
+.massvagg text { text-anchor: middle; dominant-baseline: central; fill: var(--h-dim); }
+.massvagg .lampsken { fill: var(--h-sken); opacity: .18; }
+.massvagg .lampskarm, .massvagg .samovar { fill: var(--h-sken); }
+.massvagg .skiva { fill: var(--h-tra); }
+.massvagg .glas { fill: var(--h-papper); opacity: .7; }
+.massvagg .urtavla { fill: var(--h-papper); stroke: var(--h-tra); stroke-width: 2; }
+.massvagg .klocka line { stroke: var(--h-kort-text); stroke-linecap: round; stroke-width: 1.5; }
+.massvagg .lada { fill: var(--h-lada); stroke: var(--h-ror); }
+.massvagg .galler { fill: var(--h-golv); }
+.massvagg .lampa { fill: var(--h-lampa-av); }
+.massvagg .lampa.l-pa { fill: var(--h-lampa-pa); }
+.massvagg .lampa.l-ring { fill: var(--h-lampa-ring); animation: hytt-ring .5s steps(1) infinite; }
+.hyttscen .vagg { fill: var(--h-vagg); }
+.hyttscen .golv { fill: var(--h-golv); }
+.hyttscen .rorstrak { stroke: var(--h-ror); stroke-width: 3; }
+.hyttscen text { text-anchor: middle; dominant-baseline: central; fill: var(--h-text); }
+.hyttscen .lada { fill: var(--h-lada); stroke: var(--h-ror); }
+.hyttscen .etikett { font-size: 8px; fill: var(--h-dim); }
+.hyttscen .galler { fill: var(--h-golv); }
+.hyttscen .lampa { fill: var(--h-lampa-av); }
+.hyttscen .lampa.l-pa { fill: var(--h-lampa-pa); }
+.hyttscen .lampa.l-ring { fill: var(--h-lampa-ring); animation: hytt-ring .5s steps(1) infinite; }
+@keyframes hytt-ring { 50% { fill: var(--h-lampa-av); } }
+@media (prefers-reduced-motion: reduce) { .hyttscen .lampa.l-ring, .massvagg .lampa.l-ring { animation: none; } .hytt .samtal.ringer .plat { animation: none; } }
+.hyttscen .almanacka .blad { fill: var(--h-papper); }
+.hyttscen .almanacka .manad { fill: var(--h-kort-rod); }
+.hyttscen .almanacka .manadstext { fill: var(--h-papper); font-size: 8px; }
+.hyttscen .almanacka .dag { fill: var(--h-kort-text); font-size: 18px; }
+.hyttscen .klocka .urtavla { fill: var(--h-papper); stroke: var(--h-tra); stroke-width: 3; }
+.hyttscen .klocka line { stroke: var(--h-kort-text); stroke-linecap: round; }
+.hyttscen .timvisare { stroke-width: 3; }
+.hyttscen .minutvisare { stroke-width: 1.5; }
+.hyttscen .klocka .nav { fill: var(--h-kort-text); }
+.hyttscen .repeater { fill: var(--h-golv); stroke: var(--h-ror); }
+.hyttscen .repetikett { text-anchor: start; font-size: 7px; fill: var(--h-dim); }
+.hyttscen .repvarde { text-anchor: end; font-size: 11px; fill: var(--h-sken); }
+.hyttscen .dorr .blad { fill: var(--h-dorr); stroke: var(--h-tra-mork); }
+.hyttscen .dorr .handtag { fill: var(--h-tra); }
+.hyttscen .dorr .springa { fill: var(--h-golv); }
+.hyttscen .dorr.d-steg .springa, .hyttscen .dorr.d-glant .springa { fill: var(--h-ljus); }
+.hyttscen .dorr .ljuskil { fill: var(--h-ljus); opacity: .6; }
+.hyttscen .lampsken { fill: var(--h-sken); opacity: .18; }
+.hyttscen .lampsken.natt { opacity: .3; }
+.hyttscen .lampskarm { fill: var(--h-sken); }
+.hyttscen .lampfot { stroke: var(--h-tra); stroke-width: 2; }
+.hyttscen .rulle { fill: var(--h-papper); }
+.hyttscen .skiva, .hyttscen .ben { fill: var(--h-tra); }
+.hyttscen .koj .ram { fill: var(--h-golv); stroke: var(--h-tra); stroke-width: 3; }
+.hyttscen .koj .kudde { fill: var(--h-kudde); }
+.hyttscen .koj .filt { fill: var(--h-filt); }
+.hyttscen .zzz { fill: var(--h-dim); font-size: 12px; text-anchor: start; }
+.hytt .hyttfot { font-size: var(--text-liten); color: var(--h-dim); white-space: nowrap; overflow: hidden; }
+.hytt .hyttfot b { color: var(--h-text); }
+.hytt .durkskylt { background: var(--h-plat); color: var(--h-plat-text); font-weight: 700; padding: 0 6px; }
+.hytt .samtal { min-height: 1.4em; font-size: var(--text); }
+.hytt .samtal .plat { background: var(--h-plat); color: var(--h-plat-text); font-weight: 700; padding: 0 6px; }
+.hytt .samtal.ringer { color: var(--h-lampa-pa); font-weight: 700; }
+.hytt .samtal.ringer .plat { background: var(--h-lampa-pa); animation: hytt-plat 1s steps(1) infinite; }
+@keyframes hytt-plat { 50% { background: var(--h-golv); color: var(--h-lampa-pa); } }
+.hytt .samtal.lampan { color: var(--h-dim); }
+.hytt .samtal .ja { color: var(--t-ok); }
+.hytt .samtal .nej { color: var(--hot); }
+.hytt .lapp { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 60ch;
+  background: var(--h-golv); border: 1px solid var(--h-sken); padding: var(--luft) calc(2 * var(--luft)); }
+.hytt .lapp .lapprubrik { background: var(--h-sken); color: var(--h-plat-text); font-weight: 700; display: inline-block; padding: 0 6px; }
+.hytt .lapp .vem { font-weight: 700; margin-top: var(--mellan); }
+.hytt .lapp .citat { font-style: italic; color: var(--h-dim); }
+.hytt .lapp .vantar { color: var(--h-dim); margin-top: var(--mellan); }
+/* mässen: duken, motspelarnas baksidor, omgångens par, leken med trumfen och kaptenens numrerade hand */
+.hytt .bord { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--luft); background: var(--h-duk);
+  border: 6px solid var(--h-duk-kant); border-radius: 18px; padding: var(--luft) calc(2 * var(--luft)); overflow: hidden; }
+.hytt .motspelarna { display: flex; justify-content: space-between; gap: var(--luft); }
+.hytt .motspelare, .hytt .egen { display: flex; align-items: center; gap: var(--mellan); min-height: 3.2em; }
+.hytt .marke { color: var(--h-tur); width: 1ch; }
+.hytt .kortrad { display: flex; }
+.hytt .kortrad .kort + .kort { margin-left: -18px; }
+.hytt .kort { display: inline-flex; align-items: center; justify-content: center; width: 2.6em; height: 3.6em;
+  border-radius: 4px; background: var(--h-kort); color: var(--h-kort-text); font: 700 var(--text) var(--mono);
+  border: 1px solid var(--h-duk-kant); }
+.hytt .kort.rod { color: var(--h-kort-rod); }
+.hytt .kort.baksida { background: var(--h-baksida); background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--h-duk-kant) 3px 4px); }
+.hytt .duken { flex: 1; display: flex; align-items: center; gap: calc(3 * var(--luft)); min-height: 0; }
+.hytt .leken { position: relative; display: flex; align-items: center; gap: 2px; }
+.hytt .leken .trumf { transform: rotate(90deg); margin-left: -10px; }
+.hytt .leken .antal { color: var(--h-dim); margin-left: var(--mellan); }
+.hytt .trumffarg { color: var(--h-tur); font-size: 1.6em; }
+.hytt .omgangen { display: flex; flex-wrap: wrap; gap: var(--luft); }
+.hytt .par { position: relative; width: 3.4em; height: 4.4em; }
+.hytt .par .forsvar { position: absolute; left: .8em; top: .8em; }
+.hytt .handen { display: flex; flex-wrap: wrap; gap: var(--mellan); }
+.hytt .handkort { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.hytt .handkort .nummer { color: var(--h-dim); font-size: var(--text-liten); }
+.hytt .handkort.spelbar .nummer { color: var(--h-spelbar); }
+.hytt .handkort.spelbar .kort { border: 2px solid var(--h-spelbar); transform: translateY(-4px); }
+.hytt .tur { color: var(--h-tur); font-weight: 700; }
+.hytt .givar { color: var(--h-dim); font-size: var(--text-liten); }

@@ -19,10 +19,7 @@ Inga just nu (döda sektorn i alla scenarier byggd 2026-11-23).
 Mot dötiden i världen (spånat 2026-12-19). Inga slumpade kriser: allt kommer ur klockan, slitaget, vädret,
 området och fienden, och hörs som besättningens rapporter och förslag.
 
-- **Mässen och kortspelet** (beslutat 2026-12-19, byggs i planens 5.3): ett andra läge i hytten (`ui/cabin.py`),
-  ingen ny vy. Kaptenen spelar kort (durak) medan tiden går fort; telefonen, sonar och larmet avbryter, och
-  kaptenen lägger korten och går till centralen. **Regeln mot besättningsfigurer står kvar:** bara korten och
-  mässen syns (bordet, korten, mässens inredning), inga matroser som figurer, inga namn, inget prat.
+- **Mässen och kortspelet**: byggd i planens 5.3 (2026-12-20, `sim/durak.py`, `sim/stations/mess.py`; `docs/system/besattning.md`).
 - **Skiktet över dygnet:** solen värmer ytan, språngskiktet stiger på eftermiddagen och sjunker på natten;
   sonar föreslår att mäta skiktet ("djup 80") och rapporterar var det står.
 - **Torpedernas laddning:** de elektriska torpederna laddas och kontrolleras med jämna mellanrum; torpedrummet

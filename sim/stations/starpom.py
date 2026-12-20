@@ -40,6 +40,8 @@ from ..orders import (REST_SCALE, AcceptSuggestion, CommandSpec, DeclineSuggesti
 from ..reports import Quality
 from ..russian import ru
 from .base import Station
+from . import mess
+from .mess import MessMixin
 from .engineering import EngineReport, SetPropulsion, Ventilate
 from .navigation import (AttackApproach, BottomFix, EchoSounder, FollowFairway, GoToOpening, GoToStation,
                          GoToWait, IceReport, NavigationStation, ReportPosition, SetCourse,
@@ -310,6 +312,8 @@ PHRASES = {
     "xo.phone.silent": lambda d: "Kapten, starpom. Ingen har ringt, läget är oförändrat.",
     "xo.sleep": lambda d: "Uppfattat, kapten. Sov gott, jag väcker er.",
     "xo.wake_at": lambda d: f"Uppfattat, kapten. Jag väcker er klockan {d['clock']}.",
+    "xo.mess": lambda d: "Uppfattat, kapten. Jag har befälet; jag ringer mässen om något händer.",
+    "xo.mess_left": lambda d: "Uppfattat, kapten.",
 }
 phrases.register(PHRASES)
 
@@ -331,11 +335,13 @@ RU_PHRASES = {
     "xo.phone.silent": lambda d: f"{XO} Всё спокойно.",
     "xo.sleep": lambda d: "Есть. Отдыхайте, разбужу.",
     "xo.wake_at": lambda d: "Есть, разбужу.",
+    "xo.mess": lambda d: "Есть. Если что, позвоню в кают-компанию.",
+    "xo.mess_left": lambda d: "Есть.",
 }
 phrases.register_ru(RU_PHRASES)
 
 
-class FirstOfficer(Station):
+class FirstOfficer(MessMixin, Station):
     role = Role.XO
     COMMANDS = [
         CommandSpec(r"(?:starpom (?:har|tar|övertar|overtar) befälet|starpom (?:har|tar) befalet|"
@@ -351,6 +357,7 @@ class FirstOfficer(Station):
         CommandSpec(r"(?:sov|sova|vila|gå och lägg dig|ga och lagg dig)", lambda m: Sleep(), "sov"),
         CommandSpec(r"väck mig (?:vid |klockan |kl\.? )?(\d{1,2})(?:[:.](\d{2}))?",
                     _wake_at, "väck mig 04:30"),
+        *mess.COMMANDS,
     ]
 
     def __init__(self, game):
@@ -394,7 +401,8 @@ class FirstOfficer(Station):
                 "phone": "ring" if self.ring_t is not None else "lamp" if self.lamp else None,
                 "sleeping": self.sleeping, "order_day": self.order_day, "door": self._door(),
                 "decision": self._decision(),
-                "decision_why": suggestion_why(self.asking.get("why")) if self._decision() else None}
+                "decision_why": suggestion_why(self.asking.get("why")) if self._decision() else None,
+                **self._mess_fields()}
 
     def _decision(self) -> str | None:
         """Förslaget som väntar på kaptenens ja eller nej sedan han svarat i telefonen."""
@@ -450,21 +458,14 @@ class FirstOfficer(Station):
         return False
 
     def on_order(self, order: Order) -> None:
+        if self._mess_order(order):
+            return
         match order:
             case HandOver():
                 if self.in_command:
                     self.say("xo.already")
                     return
-                self.in_command = True
-                self.captain_at = "cabin"
-                self.phone_orders = {}
-                self.decisions = []
-                self.pending = []
-                self.asking = None
-                self.lamp = False
-                if self.wake_at is not None and self.wake_at <= self.now:
-                    self.wake_at = None         # en väckningstid som redan passerat gäller inte
-                self._mark_seen()
+                self._take_command()
                 self.say("xo.took", self._situation(), kind="ack", extra_delay=-1)
             case TakeBack():
                 if not self.in_command:
@@ -501,6 +502,7 @@ class FirstOfficer(Station):
                     self.say("xo.not_in_command")
                     return
                 self.sleeping = True
+                self.captain_at = "cabin"       # från mässen till kojen
                 self.say("xo.sleep", kind="ack")
                 self.game.set_time_scale(SLEEP_SCALE, "sömn")
             case WakeAt(clock_s=c):
@@ -510,6 +512,19 @@ class FirstOfficer(Station):
                     t += 86400
                 self.wake_at = t
                 self.say("xo.wake_at", {"clock": clock(c)[:5]}, kind="ack")
+
+    def _take_command(self) -> None:
+        """Starpom tar befälet och kaptenen går till hytten."""
+        self.in_command = True
+        self.captain_at = "cabin"
+        self.phone_orders = {}
+        self.decisions = []
+        self.pending = []
+        self.asking = None
+        self.lamp = False
+        if self.wake_at is not None and self.wake_at <= self.now:
+            self.wake_at = None         # en väckningstid som redan passerat gäller inte
+        self._mark_seen()
 
     def keeps_time_scale(self, report) -> bool:
         """Med befälet: larm som bara tänder lampan (eller som han själv bevakar) väcker inte
@@ -639,6 +654,8 @@ class FirstOfficer(Station):
         self.game.log(f"STARPOM väcker ({level}): {reason}")
         if level == "info":
             self.lamp = True
+            if self.captain_at == "mess":   # i mässen avbryter också sonar kortspelet
+                self.game.set_time_scale(1, "mässen")
             return
         self.sleeping = False
         self.game.set_time_scale(1, "starpom")
@@ -732,6 +749,7 @@ class FirstOfficer(Station):
             self.say("xo.orderly", d, kind="system", extra_delay=-1)
         if self.now % WATCH_S == 0:
             self._watch()
+        self._mess_update()
 
     def _arrive(self, first: dict | None = None) -> None:
         """Kaptenen är i centralen: befälet tillbaka och lägesrapport. first: larmet som kallade

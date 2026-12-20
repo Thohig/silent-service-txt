@@ -173,6 +173,20 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   telefonen lyser också när centralen öppnas första gången strax efter en rapport. Zonerna har en egen färg också i
   rött ljus (terminalen behåller där sin gula). Under 760 × 400 bildpunkter står avläsningarna som rader (`READOUT_WALLS`), aldrig mindre text. Inga
   egna tangenter.
+- **Hytten i webbklienten** (5.3, 2026-12-20; `web/client/src/vyer/hytt.ts`, förlagan `ui/cabin.py` och
+  `ui/cabin_render.py`): öppnas av sig själv när starpom tar befälet och stängs när kaptenen har det igen
+  (`Spelskarm.befalsskifte`, som `_follow_command`), och står i Tab-ordningen bara då (`tabOrdning(starpom)`; ordet
+  `hytt` står nu i handboken). Hytten som en scen i SVG: rörstråken, «Каштан» med lampan (släckt, lyser, blinkar när det
+  ringer), almanackan med orderns dag, skeppsklockan, repeatrarna för kurs och djup, dörren med ljuset under (steg,
+  på glänt med en ljuskil), skrivbordet med nattlampan och kojen (filten uppe när kaptenen ligger, zzZ när han sover).
+  Under den raden med starpoms stående order, och raden om telefonen eller beslutet; ERT BESLUT som en lapp mitt i
+  bilden med stationens egna ord. Enter på en tom rad svarar när det ringer (`svara`, med rad i loggen). I mässen
+  (`captain_at` mess) i stället kortbordet: duken, motspelarnas baksidor (◆ anfaller, ◇ försvarar), leken med
+  trumfkortet tvärs under och antalet, omgångens par (försvaret förskjutet över anfallet), kaptenens hand numrerad
+  (det som går att lägga eller slå med upplyft med kant), vems tur det är och givarna. Färgerna `--h-*` i alla tre
+  uppsättningarna; texterna ur `ord.json` `hytt` (`ui/cabin.py` `CABIN_TITLE`/`MESS_HINT`, `ui/cabin_render.py`
+  `TURNS`/`OUTCOMES`/`CALL_RING` …). Textual-hyttens mässen är samma bord i tecken (`cabin_render._mess`). Tester:
+  `web/client/test/hytt.test.ts` mot fixturen `hytt` (kaptenen lämnar över, ringer och går till mässen).
 - **Systemtavlan**: `Station.system_items()` ger element (`sim/systems.py`):
   `Gauge` (panel, etikett, text, tillstånd ok/info/av/varning/fara, ev. stapel), `Compartment`
   (nio avdelningar, maskin), `TubeRack` (torpedrum), `Flooding`. Ur egna instrument

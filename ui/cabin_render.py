@@ -33,6 +33,10 @@ from .placards import PLATE_STYLE
 
 MIN_W, MIN_H = 40, 14
 CABIN_RU = "КАЮТА КОМАНДИРА"
+# texterna (webbklienten får dem ur web/exportera.py)
+CALL_RING = "Snabbtelefonen från centralen – Enter svarar"
+CALL_LAMP = "Lampan på snabbtelefonen lyser – lägesrapport ringer centralen"
+DECISION_WAITS = "Starpom väntar på ert beslut."
 
 BG = "on #15110c"
 WALL = "#4a3e2e on #15110c"
@@ -144,7 +148,7 @@ def call_line(s: StatusSnapshot, now: float) -> Text:
     if s.phone == "ring":
         bright = int(now * 2) % 2 == 0
         t.append(" ☎ RINGER ", style="bold #15110c on #e0b030" if bright else "bold #e0b030 on #3a2a10")
-        t.append("  Snabbtelefonen från centralen – Enter svarar", style="bold #e0c070")
+        t.append(f"  {CALL_RING}", style="bold #e0c070")
     elif s.decision:
         t.append(" ERT BESLUT ", style=PLATE_STYLE)
         t.append(f"  {s.decision}. ", style="bold #e0e0a0")
@@ -153,7 +157,7 @@ def call_line(s: StatusSnapshot, now: float) -> Text:
         t.append("nej", style="bold #e0a0a0")
         t.append(" avslår", style="#a09070")
     elif s.phone == "lamp":
-        t.append("  Lampan på snabbtelefonen lyser – lägesrapport ringer centralen", style="#c0a060")
+        t.append(f"  {CALL_LAMP}", style="#c0a060")
     return t
 
 
@@ -861,17 +865,94 @@ def _decision_card(c: Canvas, s: StatusSnapshot, t: float) -> None:
         body = [(f"{who} föreslår: {what}", CARD_WHO)]
         if s.decision_why:
             body.append((f"»{s.decision_why}«", CARD_QUOTE))
-        body.append(("Starpom väntar på ert beslut.", CARD_DIM))
+        body.append((DECISION_WAITS, CARD_DIM))
         _card(c, "ERT BESLUT", body,
               [("Skriv ", CARD_DIM), (" ja ", CARD_YES), (" verkställer · ", CARD_DIM),
                (" nej ", CARD_NO), (" avslår, sedan Enter", CARD_DIM)])
 
 
+# --- mässen: kortbordet (kaptenen spelar durak, `sim/durak.py`) -------------------------------------
+MESS_RU = "КАЮТ-КОМПАНИЯ"
+FELT = "on #1e2a1e"
+CARD_FACE = "#15110c on #e8e0c8"
+CARD_RED = "#a02020 on #e8e0c8"
+CARD_BACK = "#6a2a2a on #3a1a1a"
+CARD_OK = "bold #15110c on #f0e6c8"
+TABLE_TEXT = "#c8c0a0 on #1e2a1e"
+TURN_TEXT = "bold #f0d070 on #1e2a1e"
+TURNS = {"anfall": "Ni anfaller: lägg ett kort (lägg 3).",
+         "lägg på": "Ni kan lägga på samma valör (lägg 3), eller klar.",
+         "försvar": "Ni försvarar: slå med ett kort (slå 3), eller ta upp.",
+         "vänta": "De andra lägger.", "slut": "Given är slut: ny giv."}
+OUTCOMES = {"durak": "Ni är durak.", "oavgjort": "Ingen blev durak.", "ut": "Ni gick ut."}
+MESS_SLOW = "tiden går i 1× (spela vidare)"
+
+
+def _card_text(name: str) -> tuple[str, str]:
+    return f"{name:>3} ", CARD_RED if name[-1] in "♥♦" else CARD_FACE
+
+
+def turn_text(cards) -> str:
+    """Raden om vems tur det är (också webbklientens, `ord.json`)."""
+    if cards.turn == "slut":
+        who = OUTCOMES["durak" if cards.durak == 0 else "oavgjort" if cards.durak == -1 else "ut"]
+        return f"{who} {TURNS['slut']}"
+    return TURNS[cards.turn]
+
+
+def _mess(c: Canvas, s: StatusSnapshot, t: float) -> None:
+    """Mässen: bordet med motspelarnas baksidor, omgångens par, leken med trumfen och kaptenens hand, numrerad."""
+    cards = s.cards
+    w, h = c.w, c.h
+    for r in range(2, h - 1):
+        c.text(r, 1, " " * (w - 2), FELT)
+    c.text(1, 1, "─" * (w - 2), WOOD_DARK)
+    c.text(h - 1, 1, "─" * (w - 2), WOOD_DARK)
+    if cards is None:
+        return
+    for i, n in enumerate(cards.others):        # motspelarna: plats 1 till vänster, plats 2 till höger, bara korten
+        col = 3 if i == 0 else w // 2 + 3
+        mark = "◆" if cards.attacker == i + 1 else "◇" if cards.defender == i + 1 else " "
+        c.text(3, col, mark + " ", TABLE_TEXT)
+        c.text(3, col + 2, "▒▒ " * min(n, 10), CARD_BACK)
+    c.text(6, 3, f"leken {cards.deck:2d} ", TABLE_TEXT)
+    face, style = _card_text(cards.trump)
+    c.text(7, 3, "trumf ", TABLE_TEXT)
+    c.text(7, 9, face, style)
+    col = 18
+    for pair in cards.table:
+        for k, name in enumerate(pair):
+            face, style = _card_text(name)
+            c.text(6 + k, col, face, style)
+        col += 6
+    row = max(10, h - 5)
+    mark = "◆ ni anfaller" if cards.attacker == 0 else "◇ ni försvarar" if cards.defender == 0 else ""
+    c.text(row - 1, 3, mark, TABLE_TEXT)
+    col = 3
+    for i, (name, ok) in enumerate(zip(cards.hand, cards.playable)):
+        face, style = _card_text(name)
+        c.text(row, col, f"{i + 1:>3} ", TURN_TEXT if ok else TABLE_TEXT)
+        c.text(row + 1, col, face, CARD_OK if ok else style)
+        col += 5
+        if col > w - 6:
+            break
+    c.text(row + 2, 3, turn_text(cards), TURN_TEXT)
+    c.text(row + 3, 3, f"givar {cards.played} · durak {cards.lost}"
+                       + ("" if s.time_scale > 1 else f" · {MESS_SLOW}"), TABLE_TEXT)
+
+
 def render_cabin(s: StatusSnapshot, t: float, width: int, height: int,
                  chart=None) -> list[Text]:
-    """chart: navigatörens kort (`Game.chart()`, kunskap) för kortet på väggen; utan det inget kort."""
+    """chart: navigatörens kort (`Game.chart()`, kunskap) för kortet på väggen; utan det inget kort. I mässen
+    (`captain_at` mess) kortbordet i stället för hytten."""
     w, h = max(MIN_W, width), max(MIN_H, height)
     c = Canvas(w, h, BG)
+    if s.captain_at == "mess":
+        _mess(c, s, t)
+        s_ = f" {MESS_RU} · mässen "
+        c.text(0, max(0, (w - len(s_)) // 2), s_, PLATE_STYLE)
+        _decision_card(c, s, t)
+        return c.lines()[:height]
     if w >= ROOM_MIN_W and h >= ROOM_MIN_H:
         _room(c, s, t, chart)
     else:

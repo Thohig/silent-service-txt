@@ -186,7 +186,7 @@ RU_PLOT: dict[str, Phrase] = {
 # rysk fras. Allt annat ska ha en (tests/test_russian.py).
 NO_SPEECH = frozenset({"system.help", "system.text", "order.executing", "order.suggestion_repeat",
                        "order.suggestion_dropped",
-                       "plot.table"})
+                       "plot.table", "mess.refused", "mess.result"})
 
 
 def register(phrases: dict[str, Phrase]) -> None:

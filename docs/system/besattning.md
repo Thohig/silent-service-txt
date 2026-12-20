@@ -173,6 +173,36 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   när starpom ber om hans beslut): kuba-kort rapporten i 5 (ja-boten 4; förut 0, ingen sände), med `salva`
   (kaptenen skjuter bara i centralen) konvoj 3 sänkt och 1 neutral (vaken salvakapten 3), konvoj-kort 1 (1);
   utan starpoms rop före skjutläget och vid stort fartyg < 3,5 nm var konvoj 0. Nej i 5 av 40 körningar (1–4 st).
+- **Mässen och kortspelet** (5.3, 2026-12-20; `stations/mess.py`, `MessMixin` i `FirstOfficer`, reglerna i
+  `sim/durak.py`): hyttens andra läge, ingen ny vy. `mässen` (också `spela kort`): starpom tar befälet om han inte
+  redan har det (`_take_command`, samma som `starpom har befälet`), `captain_at` blir `mess` och tiden går i 60×
+  (`MESS_SCALE`, som sömnen). Kaptenen spelar podkidnoj durak med 36 kort mot två platser som bara är kort på bordet:
+  inga figurer, inga namn, inget prat (regeln mot besättningsfigurer står kvar). Orderna: `lägg 3` (lägg ut eller lägg
+  på kort nummer 3 på handen), `slå 3`, `ta upp`, `klar` (inget mer att lägga på), `ny giv`, `spela vidare` (60× igen),
+  `lämna mässen` (till hytten); `sov` går till kojen. Ett kort som inte går säger en systemrad (`mess.refused`, aldrig
+  uppläst, `phrases.NO_SPEECH`), och given slutar med `mess.result`. Motspelarna lägger efter fasta regler
+  (`Durak.move`: lägsta kortet som duger, trumf helst inte, tar hellre upp än slår med kung eller ess i trumf medan
+  leken räcker) med `PACE_REAL_S` = 2 verkliga sekunder emellan (speltiden gånger tidskomprimeringen), och bara medan
+  kaptenen sitter vid bordet och telefonen är tyst. Slumpen är blandningen och vem som börjar när ingen har trumf, ur
+  kortspelets egen ström (`rng_for("mässen")`), aldrig världens. Avbrotten: allt som väcker i hytten, och mer: i mässen
+  sänker också det som bara tänder lampan (en ny kontakt, sonar) tiden till 1× (`_wake`, `keeps_time_scale` gäller bara
+  hytten); telefonen hänger i mässen, och ringer den spelas inga kort förrän kaptenen svarat (ingen ordonnans knackar:
+  telefonen är där); fara tar honom till centralen och korten ligger kvar till nästa gång. Status:
+  `StatusSnapshot.cards` (`CardTable`: handen, vilka kort som går, bordets par, trumfkortet, leken, motspelarnas antal,
+  vems tur, utfallet, givarna; utanför `repr` så att fingeravtrycket är detsamma), bara i mässen. Kortspelet sparas med
+  starpom (`Durak` är vanliga tal och listor; en sparfil från före mässen har klassens standardvärden). Tester:
+  `tests/test_massen.py` (reglerna, att en giv alltid tar slut i 43 frön, orderna, avbrotten, slumpströmmen, sparandet).
+- **Hytten som utloggning och vilan** (5.3, 2026-12-20; `sim/net.py`, `sim/sea.py`, `server/omrade.py`; `docs/VARLDEN.md`
+  § 7): att logga ut är att gå till hytten. Ensam i området tar starpom befälet genast (`Area.leave`, `Seat.hand_over`;
+  hade kaptenen redan lämnat över behåller starpom det) och havet står still tills någon kommer; lobbyn sparar och
+  stänger området. Spelar andra väntar havet `GRACE_S` (120 s) på kaptenen, sedan för starpom båten, och har han haft
+  befälet `REST_AFTER_S` (900 spelsekunder, `Seat.starpom_t`, sparat med området) går båten till vila (`Sea.rest`):
+  den tas ur `World.boats` till `World.resting`, hörs inte, syns inte, går inte att sänka och väntar ingen på
+  (låstakten räknar den inte, `Room.scale` inte heller); platsen heter då `vila`. Kaptenen som kommer tillbaka
+  (`Seat.connect`) läggs in där båten låg (`Sea.wake`), eller på närmaste säkra plats om ett fientligt fartyg eller
+  en annan båt är närmare än 4 nm (`RETURN_CLEAR_NM`; ringar om en sjömil ut till 20, 16 bäringar, vatten 20 m djupare
+  än båten går), och starpom lämnar över med lägesrapporten (`xo.handback`). Kunskapen som blivit gammal får sämre
+  kvalitet av sig själv. Tester: `tests/test_vila.py`.
 - **Trim och flytkraft** (`sim/trim.py`, sanning; `TrimState` i `own.sys.trim`): båten är trimmad för
   startdjupet (`TrimState.start`). Vikten ändras av djupet (skrovet trycks ihop, `COMPRESS_T_PER_100M` 1 t),
   språngskiktet (under det bär kallare vatten `LAYER_LIFT_T` 3 t, över `LAYER_BAND_M`), smältvatten under isen

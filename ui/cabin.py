@@ -1,4 +1,4 @@
-"""Vyn Hytten ("hytt"): kaptenens hytt medan starpom har befälet.
+"""Vyn Hytten ("hytt"): kaptenens hytt medan starpom har befälet, och mässen (kortbordet) som hyttens andra läge.
 
 Visas av sig själv när kaptenen lämnar över och stängs när han är framme i centralen.
 Härifrån syns inga kontakter: rapportraden visar bara starpom och telefonen. Enter på
@@ -21,6 +21,9 @@ from .placards import view_title
 from .viewbase import ViewScreen
 
 REDRAW_S = 0.25
+# rubriken och orderna (webbklienten får dem ur web/exportera.py)
+CABIN_TITLE, CABIN_HINT = "KAPTENENS HYTT", "lägesrapport · svara · sov · mässen · jag har befälet · Esc centralen"
+MESS_TITLE, MESS_HINT = "MÄSSEN", "lägg 3 · slå 3 · ta upp · klar · ny giv · spela vidare · lämna mässen · jag har befälet"
 SEEN_ROLES = {"starpom", ""}    # rapporter som når hytten: starpom, telefonen, ordonnansen
 
 
@@ -73,7 +76,9 @@ class CabinScreen(ViewScreen):
             return
         s = game.status()
         body.update(Text("\n").join(render_cabin(s, time.monotonic(), w, h, game.chart())))
-        head.update(view_title("KAPTENENS HYTT", "   lägesrapport · svara · sov · "
-                                                 "jag har befälet · Esc centralen"))
+        if s.captain_at == "mess":
+            head.update(view_title(MESS_TITLE, f"   {MESS_HINT}"))
+        else:
+            head.update(view_title(CABIN_TITLE, f"   {CABIN_HINT}"))
         foot.update(footer(s))
         call.update(call_line(s, time.monotonic()))

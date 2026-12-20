@@ -66,7 +66,11 @@ export class Spelskarm {
     this.loggbok = new Loggbok(this.logg, this.el);
     this.orderrad.bladdra = (r) => { this.stangFjarr(); this.loggbok.bladdra(r); };
     this.orderrad.nasta = () => this.nasta();
-    this.orderrad.tom = () => { if (this.fjarr?.klar === false) this.fjarr.avsluta(); else this.stangFjarr(); };
+    // Enter på en tom rad: fjärrskrivaren, annars vyns (hyttens telefon)
+    this.orderrad.tom = () => {
+      if (this.fjarr?.klar === false) this.fjarr.avsluta();
+      else if (!this.stangFjarr()) this.vy?.tangent("Enter");
+    };
     // Esc: fjärrskrivaren, sedan loggboken, sedan vyn (ui/viewbase.py)
     this.orderrad.esc = () => this.stangFjarr() || this.loggbok.stang() || (this.vy !== null && (this.oppna(null), true));
     this.orderrad.vytangent = (k, upprepad) => this.vy?.tangent(k, upprepad) ?? false;
@@ -94,7 +98,7 @@ export class Spelskarm {
     if (namn && fabrik) {
       vy = this.vyer.get(namn) ?? null;
       if (!vy) {
-        const ny = fabrik((t) => this.hand(t));
+        const ny = fabrik((t) => this.hand(t), (t) => this.order(t));
         for (const { r, t, nar } of this.senaste.values()) ny.rapport?.(r, t, nar);
         vy = ny;
       }
@@ -114,10 +118,25 @@ export class Spelskarm {
 
   /** Tab: nästa vy i registrets ordning, efter den sista översikten. */
   nasta(): void {
-    const ordning = tabOrdning();
+    const ordning = tabOrdning(this.spel?.vyer.status?.command === "starpom");
     const i = ordning.indexOf(this.vy?.namn ?? "översikt");
     const n = ordning[(i + 1) % ordning.length]!;
     this.oppna(n === "översikt" ? null : n);
+  }
+
+  /** Vem som har befälet senast: hytten öppnas när starpom tar det och stängs när kaptenen är i centralen
+   *  (ui/app.py _follow_command). */
+  private befal_: string | null = null;
+
+  private befalsskifte(s: { command: string }): void {
+    if (s.command === this.befal_) return;
+    const forst = this.befal_ === null;
+    this.befal_ = s.command;
+    if (s.command === "starpom") {
+      if (this.vy?.namn !== "hytt") this.oppna("hytt");
+    } else if (!forst && this.vy?.namn === "hytt") {
+      this.oppna(null);
+    }
   }
 
   private visaOversikt(spel: Spel): void {
@@ -217,6 +236,7 @@ export class Spelskarm {
       // efter slutet står inget förslag kvar (ingen kan längre svara på det)
       this.orderrad.visaForslag(s.suggestion && !spel.lage?.over ? { text: s.suggestion, fraga: s.question } : null);
       this.kropp.classList.toggle("rott", s.night || s.hunted);
+      if (!this.fjarr) this.befalsskifte(s);
     }
     if (this.vy) this.vy.visa(spel);
     else this.visaOversikt(spel);
