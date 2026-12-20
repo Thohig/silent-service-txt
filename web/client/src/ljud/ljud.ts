@@ -10,6 +10,8 @@ export class Ljud {
   private lyssnare = new Set<(pa: boolean) => void>();
   private ut: AudioNode | null = null;
   private matare: AnalyserNode | null = null;
+  /** Tyst mot högtalarna (en webbläsare som styrs av ett prov, `navigator.webdriver`): allt annat som vanligt. */
+  tyst = false;
 
   constructor(readonly ctx: AudioContext, bas: string, hamta?: (url: string) => Promise<ArrayBuffer>) {
     this.bank = new Ljudbank(ctx, bas, hamta);
@@ -19,7 +21,12 @@ export class Ljud {
   private utgang(): AudioNode {
     if (!this.ut) {
       const g = this.ctx.createGain();
-      g.connect(this.ctx.destination);
+      if (this.tyst) {                  // automatiserade prov: mätaren får ljudet, högtalarna inget
+        const noll = this.ctx.createGain();
+        noll.gain.value = 0;
+        g.connect(noll);
+        noll.connect(this.ctx.destination);
+      } else g.connect(this.ctx.destination);
       if (typeof this.ctx.createAnalyser === "function") {
         this.matare = this.ctx.createAnalyser();
         this.matare.fftSize = 2048;
@@ -49,6 +56,7 @@ export class Ljud {
       return null;
     }
     const ljud = new Ljud(ctx, bas);
+    ljud.tyst = fonster.navigator?.webdriver === true;
     const vack = () => {
       if (ctx.state !== "running") void ctx.resume().catch(() => {});
     };

@@ -279,7 +279,7 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
   const klient = new Klient(document.getElementById("app")!, {
     adress: serverAdress(window.location, inbyggdServer()),
     forvaring: window.localStorage,
-    tal: new Tal("speechSynthesis" in window ? window.speechSynthesis : null),
+    tal: new Tal("speechSynthesis" in window && !navigator.webdriver ? window.speechSynthesis : null),   // prov talar inte
     ljud: Ljud.skapa(window, new URL("ljud/", window.location.href).href),
     kropp: document.body,
     worker: () => new Worker(new URL("worker.js", window.location.href)) as unknown as WorkerLik,
