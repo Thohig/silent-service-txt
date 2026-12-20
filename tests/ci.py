@@ -13,6 +13,7 @@ Fingeravtrycket körs inte här: Linux och Mac skiljer i sista decimalen, så de
 """
 from __future__ import annotations
 
+import json
 import signal
 import subprocess
 import sys
@@ -30,6 +31,18 @@ WORKFLOW = "tester.yml"
 def failed_log(run_id: int, lines: int = 60) -> str:
     r = m.gh("run", "view", str(run_id), "--log-failed", check=False)
     return "\n".join((r.stdout or "").splitlines()[-lines:])
+
+
+def conclusion(run_id: int, tries: int = 90, poll_s: float = 20) -> str:
+    """Körningens utfall ur GitHub, med omförsök: väntar medan den går och tål tillfälliga fel (502)."""
+    for _ in range(tries):
+        r = m.gh("run", "view", str(run_id), "--json", "status,conclusion", check=False)
+        if r.returncode == 0:
+            d = json.loads(r.stdout)
+            if d.get("status") == "completed":
+                return d.get("conclusion") or ""
+        time.sleep(poll_s)
+    return ""
 
 
 def run(argv: list[str]) -> int:
@@ -63,6 +76,10 @@ def run(argv: list[str]) -> int:
         run_id = found["databaseId"]
         m.say(f"  körningen {found['url']}")
         status = 0 if m.watch(run_id) == 0 else 1
+        if status:
+            # `gh run watch` svarar fel också när GitHub ger 502 medan jobben går (2026-12-20: körningen var grön,
+            # skriptet sa misslyckat). Fråga efter körningens eget utfall, och vänta ut den om den inte är klar.
+            status = 0 if conclusion(run_id) == "success" else 1
         if status:
             for j in m.failed_jobs(run_id):
                 m.say(f"  misslyckat: {j}")
