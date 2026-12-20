@@ -336,29 +336,38 @@ class World:
         return acoustics.transmission_loss(distance(o.x, o.y, x, y), o.depth, depth, self.env) \
             + self.land_loss(o.x, o.y, x, y)
 
-    def raw_signal_excess(self, v: Vessel, boat: OwnShip | None = None) -> float:
+    def raw_signal_excess(self, v: Vessel, boat: OwnShip | None = None,
+                          maskers: list[tuple[Vessel, float]] | None = None) -> float:
         """SE vid båtens hydrofoner, utan operatörens tröskel – ren fysik.
-        Ett högljutt neutralt fartyg i nästan samma bäring dränker signalen."""
+        Ett högljutt neutralt fartyg i nästan samma bäring dränker signalen. maskers: `maskers()` från båtens
+        läge, räknad en gång för många kontakter i samma ögonblick (sonarens svep)."""
         b = self._boat(boat)
         o = b.state
         tl = self.tl_to_own(v.state.x, v.state.y, v.depth, boat=b)
         noise = [self.background_at_own(boat=b), b.self_noise()]
-        mask = self.masking_noise(o.x, o.y, o.depth, v.state.x, v.state.y, exclude=(v.id,))
+        mask = self.masking_noise(o.x, o.y, o.depth, v.state.x, v.state.y, exclude=(v.id,), maskers=maskers)
         if mask is not None:
             noise.append(mask)
         return v.radiated_level(self.env) - tl - acoustics.power_sum(*noise)
 
+    def maskers(self, lx: float, ly: float,
+                sides: tuple[str, ...] = ("neutral",)) -> list[tuple[Vessel, float]]:
+        """Fartygen som kan dölja andra ljud för en lyssnare i (lx, ly), med sin bäring därifrån, i
+        kontakternas ordning (`masking_noise`)."""
+        return [(m, bearing_to(lx, ly, m.state.x, m.state.y)) for m in self.contacts
+                if m.side in sides and m.is_ship and not m.sunk]
+
     def masking_noise(self, lx: float, ly: float, ldepth: float, tx: float, ty: float,
                       exclude: tuple[str, ...] = (),
-                      sides: tuple[str, ...] = ("neutral",)) -> float | None:
+                      sides: tuple[str, ...] = ("neutral",),
+                      maskers: list[tuple[Vessel, float]] | None = None) -> float | None:
         """Brus från fartyg (normalt neutrala handelsfartyg) som ligger nästan i samma
-        bäring som målet, sett från lyssnaren. None om inget fartyg skymmer."""
+        bäring som målet, sett från lyssnaren. None om inget fartyg skymmer. maskers: `maskers(lx, ly, sides)`
+        om den redan är räknad (samma lyssnare, samma ögonblick)."""
         b = bearing_to(lx, ly, tx, ty)
         levels = []
-        for m in self.contacts:
-            if m.side not in sides or not m.is_ship or m.sunk or m.id in exclude:
-                continue
-            if abs(angle_diff(bearing_to(lx, ly, m.state.x, m.state.y), b)) > MASK_BEAM_DEG:
+        for m, bm in (self.maskers(lx, ly, sides) if maskers is None else maskers):
+            if m.id in exclude or abs(angle_diff(bm, b)) > MASK_BEAM_DEG:
                 continue
             r = distance(lx, ly, m.state.x, m.state.y)
             levels.append(m.radiated_level(self.env)
