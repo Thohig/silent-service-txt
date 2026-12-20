@@ -18,8 +18,6 @@ verkstad i terminalen (`ui/`). Användaren kör macOS (Apple Silicon).
 ```bash
 uv run main.py [--seed N] [--scenario kuba] [--tyst]   # verkstaden: Textual i terminalen (utan --scenario: huvudmenyn)
 uv run python -m server [--tcp]; uv run main.py --anslut   # lobbyn (websocket, /k114; världens områden en process var, server/omrade.py) eller ett rum över TCP (sim/net.py)
-uv run --extra fonster fonster.py [samma flaggor]       # i eget fönster (textual-serve + pywebview; tas bort i M8.5)
-sh ikon/bygg-app.sh [mål]                              # bygg K-114.app (ej installerad sedan 2026-11-21; tas bort i M8.5)
 uv run python web/bygg.py                               # spelet: klienten, ljudet och ensamspelets paket till web/dist, se web/README.md
 python3 -m http.server -d web/dist 8000                 # prova startsidan på localhost (servern: python -m server --alla-origin)
 cd web/client && npm run check && npm run e2e           # klienten: typer och vitest, Playwright (CI kör dem, tests/ci.py)

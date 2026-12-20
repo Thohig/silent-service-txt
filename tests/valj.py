@@ -9,7 +9,7 @@
 | bara dokumentation (`*.md`, `docs/`) och arbetsflöden (`.github/`) | inget (CI testar före publiceringen) |
 | allt annat | de snabba testerna |
 | `pyproject.toml`, `uv.lock`, `tests/conftest.py` | alla, `--slow` |
-| `ui/`, `main.py`, `fonster.py` | de långsamma gränssnittstesterna (`-m "slow and ui"`) |
+| `ui/`, `main.py` | de långsamma gränssnittstesterna (`-m "slow and ui"`) |
 | `web/*.py` (workern, bygget, ljudet, radion; inte kontraktet) | deras tester, `--slow` (`WEB_TESTS`) |
 | `web/client/fonts/`, `bygg.mjs`, `index.html`, `flerspel.html` (det klientens bygge kopierar) | byggets tester (`test_bygg.py`), `--slow` |
 | `web/client/` (webbklienten, TypeScript) | klientens typkontroll och vitest (`npm run check`; `npm ci` först om det behövs) |
@@ -42,7 +42,7 @@ NET = {"sim/net.py", "sim/remote.py", "sim/protocol.py", "sim/wire.py", "sim/sea
 NET_TESTS = ["tests/test_net.py", "tests/test_protocol.py", "tests/test_room.py", "tests/test_boats.py",
              "tests/test_server.py"]
 EVERYTHING = {"pyproject.toml", "uv.lock", "tests/conftest.py"}
-UI = ("ui/", "main.py", "fonster.py")
+UI = ("ui/", "main.py")
 CLIENT = "web/client/"
 CONTRACT = {"web/typer.py", "web/fixturer.py", "web/exportera.py"}
 # Pythonfilerna i web/ utanför kontraktet och deras tester (den gamla webben, Textual i Pyodide, är borta sedan M8.3)

@@ -25,7 +25,7 @@ till ordning. Inget ska byggas innan kaptenen sagt ja till en väg.
   (jagaren, helikoptern, B-36, torpederna, målen, kollisionerna …). `Game` äger sin `World`.
 - **Tiden är gemensam.** Tidskomprimeringen (`TIME_SCALES` 1–60) och kaptenens sömn i hytten
   (snabbspolat tills han väcks) gäller hela världen. Det fungerar bara så länge en människa bestämmer.
-- **Två fönster finns redan:** `fonster.py` kör spelet genom `textual-serve` (spelet i en process per
+- **Två fönster fanns (2026-12-16; båda borta efter bytet M8, den gamla webben i 8.3 och `fonster.py` i 8.5):** `fonster.py` kör spelet genom `textual-serve` (spelet i en process per
   anslutning, skärmen strömmas till en webbterminal) och webbversionen kör `sim/` + `ui/` i
   webbläsaren med Pyodide. Ljud och tal i webbversionen spelas i webbläsaren (`web_audio.py`,
   `WebSpeech`); i `fonster.py` spelas de av spelprocessen.

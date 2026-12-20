@@ -14,7 +14,7 @@ bara till klienten (8.4).
 
 - `ui/` (Textual) är verkstaden: `uv run main.py` är det snabbaste sättet att prova en ändring i `sim/`, och
   testerna (`run_test`) och botarna behöver den. Den underhålls inte som egen produkt och är fryst (planens
-  beslut 6): inga funktioner som bara finns i terminalen. `fonster.py` och `ikon/bygg-app.sh` tas bort i 8.5;
+  beslut 6): inga funktioner som bara finns i terminalen. `fonster.py` och `ikon/bygg-app.sh` är borta sedan 8.5;
   talet med `say` står kvar (BYTET beslut 5), eftersom Radio Moskvas inspelningar görs med det.
 - `python -m server --tcp` och `--anslut` (TCP på samma dator) är verktyg för att prova servern lokalt och för botarna,
   inte en väg för spelare.

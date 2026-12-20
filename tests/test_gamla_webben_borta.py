@@ -31,3 +31,16 @@ def test_readme_leads_players_to_the_client_only():
     assert "### Världen" in play and "### Flerspel" in play
     assert "/flerspel/" not in play            # flerspelet är rader i menyn, inte en egen sida
     assert "## Utveckling" in text
+
+
+def test_the_workshop_window_is_gone():
+    """Verkstaden städad (M8.5, docs/BYTET.md beslut 4): fönstret och appen är borta, och inget beskriver dem som
+    gällande; `ikon/bygg.py` och png-filerna står kvar för webbens ikoner, och `say`-talet står kvar (beslut 5)."""
+    for gone in ("fonster.py", "ikon/bygg-app.sh", "ikon/webb", "ikon/K-114.icns", "tests/test_fonster.py"):
+        assert not (ROOT / gone).exists(), gone
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "fonster" not in pyproject and "pywebview" not in pyproject and "textual-serve" not in pyproject
+    assert "pywebview" not in (ROOT / "uv.lock").read_text(encoding="utf-8")
+    assert "fonster" not in (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    assert all((ROOT / "ikon" / f"k114-{s}.png").exists() for s in (32, 180, 256))
+    assert "class MacSay" in (ROOT / "ui" / "voices.py").read_text(encoding="utf-8")

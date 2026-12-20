@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M8.5: verkstaden städad
+
+- **I spel:** inget ändras (inget i `sim/`, `ui/` eller klienten). Spelet i eget fönster är borta: `fonster.py`
+  (textual-serve och pywebview), `ikon/bygg-app.sh` (K-114.app, inte installerad sedan 2026-11-21),
+  `ikon/webb/app_index.html` (fönstrets sida), `ikon/K-114.icns` och `tests/test_fonster.py`. Extran `fonster` i
+  `pyproject.toml` är borta och `uv.lock` gjord om utan pywebview, textual-serve och deras beroenden (aiohttp, jinja2,
+  qtpy, pythonnet …). Verkstaden är `uv run main.py` i terminalen (`docs/BYTET.md`, beslut 4).
+- **Kvar:** `ikon/bygg.py` gör bara webbens png-filer (inte längre `.icns`), som klienten kopierar. `say`-talet i
+  Textual står kvar som det är (beslut 5): `web/spela_in_radio.py` spelar in Radio Moskva med Milena genom
+  `MacSay.render`, provat efter städningen.
+- **Dokumenten:** `CLAUDE.md`:s Kommandon utan `fonster.py` och `bygg-app.sh`; `tests/valj.py` räknar inte längre
+  `fonster.py` till gränssnittet; `docs/TODO.md`:s handprov i terminalen och i den gamla webben strukna (loggboken i
+  Terminal, 80 × 24, centralen som text, huvudskärmens remsa), frågorna om spelet står kvar som handprov i klienten;
+  `docs/SERVER.md` § 0, `docs/FLERSPEL.md` (de två fönstren är historia), planen och `docs/BYTET.md` markerade.
+- **Prov:** `tests/test_gamla_webben_borta.py` vaktar att filerna och extran är borta, att png-filerna och `MacSay`
+  står kvar.
+
 ## 2026-12-20 – M8.4: dokumentationen efter bytet
 
 - **I spel:** inget ändras. Det spelarna läser beskriver nu klienten på startsidan: README:s Spela (webbläsarna,
