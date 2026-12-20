@@ -443,6 +443,8 @@ class DestroyerAI:
             tgt = max(echoes, key=lambda e: e[1])[0]
         if now - self.last_contact_t > 120:
             world.mission["enemy_contacts"] = world.mission.get("enemy_contacts", 0) + 1
+            if any(b is tgt for b in world.boats):
+                world.tally("enemy_contacts", tgt.id)       # slutrapporten per båt (`World.separate`)
         self.last_contact_t = now
         self._set_datum(world, tgt.state.x + self.rng.gauss(0, 0.03),
                         tgt.state.y + self.rng.gauss(0, 0.03),

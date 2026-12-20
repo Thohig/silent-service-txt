@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from .world import World
 
 SINK_RATE = 3.5              # m/s för sjunkbomber
+CHARGE_NEAR_NM = 3.0         # slutrapporten per båt (`World.separate`): sjunkbomberna så här nära båten räknas som dess
 ARM_DISTANCE_NM = 0.25       # torpeden armeras efter denna sträcka
 HIT_RADIUS_NM = 0.03         # ~55 m: fiendens målsökande torped mot oss
 # Skrovet som träffyta för våra torpeder: en ellips med halva längden och halva bredden (meter), plus
@@ -181,6 +182,8 @@ def _step_charges(world: World, dt: int) -> None:
             world.mission["real_charges"] = world.mission.get("real_charges", 0) + 1
         for own in world.boats:
             horiz_m = distance(c.x, c.y, own.state.x, own.state.y) * NM_IN_M
+            if horiz_m <= CHARGE_NEAR_NM * NM_IN_M:
+                world.tally("charges_exploded", own.id)     # slutrapporten per båt: de som föll nära den
             dist_m = math.hypot(horiz_m, c.depth - own.state.depth)
             world.mission.setdefault("charge_log", []).append((world.time, c.practice, round(dist_m)))
             own.apply_explosion(dist_m, c.practice, world.rng, src=(c.x, c.y))
@@ -194,6 +197,7 @@ def launch_torpedo(world: World, spec: TorpedoSpec, course: float,
     boat = world._boat(boat)
     o = boat.state
     world.mission["torpedoes_fired"] = world.mission.get("torpedoes_fired", 0) + 1
+    world.tally("torpedoes_fired", boat.id)      # slutrapporten per båt (`World.separate`)
     boat.sys.trim.torpedo_fired()                # fören lättare: trimmarens sak
     tid = f"T{world.mission['torpedoes_fired']}"
     rng = world.rng

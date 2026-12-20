@@ -3,6 +3,30 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M5.4 rättat efter granskningen
+
+- **Ett område låser sig inte** (`server/omrade.py` `Area._renew`, `Sea.renew`, `Room.renew`, `varld.renewed_boat`):
+  en båt som slutat låg i vila för gott, så sju båtar som slutat och en frånvarande ägare gav "området är fullt" för
+  alla andra, och havet stod still eftersom ingen kapten med levande båt fanns. Nu ersätts en båt som slutat (och vars
+  kapten inte ser slutet) av en ny, ledig båt med samma namn, en ny besättning och ett eget id när någon behöver en:
+  nyckelns egen båt först, annars den som slutat längst sedan. 8 båtar i havet samtidigt, inte 8 under havets livstid.
+- **Slutrapporten är båtens** (`World.tally`, `mission["by_boat"]`; `Game._end`, `goals.report_summary`,
+  `council_summary`, `theatre.task_summary` med `boat`): med flera båtar räknades torpederna, rapporterna, jagarens
+  kontakter, sjunkbomberna, sambandstiderna, kärnvapenrådet och krigsuppgifterna för hela havet, så en båt som gått in
+  sent fick de andras. Nu räknas allt per båt: torpederna båten skjutit, rapporterna den sänt, kontakterna på den,
+  sjunkbomberna inom 3 nm (`CHARGE_NEAR_NM`), sambandstiderna från inträdet, dess råd, uppgifter, sänkningar
+  (`war_sunk` med `boat`) och pejlingar. Med en båt som förut.
+- **Patrullen räknas från inträdet** (`World.boarded_t`, `World.boat_patrol_end`, `World.sea_end`,
+  `WorldTheatre._recall_at`, `WorldTheatre.boarded`, `Station.patrol_end`): staben kallade hem efter 48 h världstid och
+  havet slutade vid 60 h för alla, också för den som gick in efter 40 h, och telegram som samlats medan båten låg ledig
+  kom timmar gamla. Nu kallar staben hem 48 h efter inträdet och båtens tid är ute 60 h efter det ("Tiden ut" i
+  översikten och starpoms varning följer); havet har en egen tid, 7 dygn (`varld.SEA_S`, kalendern och sambandstiderna
+  dras så långt), och nära den kommer hemkallelsen så långt före som patrullen annars har. Vid inträdet töms stabens kö
+  utom blockadlinjens senaste läge, B-36 meddelas på nytt och staben vet var den satte båten. Med en båt som förut.
+- Fingeravtrycket är detsamma (`separate`, `sea_end` och den längre kalendern bara med fler än en båt). Tester i
+  `tests/test_flera_batar.py`: området som inte låser sig (också efter sparandet), slutrapporten per båt, patrullen
+  från inträdet.
+
 ## 2026-12-20 – M5.4: flera båtar i samma område
 
 - **Åtta båtar per område** (`server/omrade.py`, `BOATS`): ett område byggs med 8 båtar. De som ingen haft väntar i

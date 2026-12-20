@@ -186,6 +186,14 @@ class Room:
         game = Game(build_scenario(key, random.Random(seed)), seed=seed, truth_log=truth_log, warm_up=False)
         return cls(key, seed, games=[game])
 
+    def renew(self, n: int, game) -> Seat:
+        """Plats n har ett nytt spel (en ny båt efter en som slutat, `Sea.renew`): en ny plats som ingen haft."""
+        if self.seats[n].connected:
+            raise ValueError("platsen har en kapten")
+        self.games[n] = game
+        self.seats[n] = Seat(self, n)
+        return self.seats[n]
+
     def take(self, token: str | None = None, any_free: bool = False) -> Seat | None:
         """En plats åt en ny anslutning: den med nyckeln `token`, annars nästa som ingen haft. `any_free`
         (servern på samma dator): också en plats någon lämnat. None: ingen plats (eller båten har en kapten)."""

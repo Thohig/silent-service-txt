@@ -203,7 +203,7 @@ class Game:
         if self.sea.world is not self.world:
             raise ValueError("scenariot hör till ett annat hav")
         self.number = self.sea.join(self)      # båtens nummer i `World.boats`
-        self.boat = self.world.boats[self.number]   # den här båten (`OwnShip`): stationernas `own`
+        self.boat = self.sea.boat_for(self.number)  # den här båten (`OwnShip`): stationernas `own`
         if self.number > 0 and scenario.warmup is not None:
             raise ValueError("uppvärmning finns bara med en båt")
         if self.world.goal(NuclearFired) is None:   # i alla scenarier: kärnladdningen avslutar
@@ -211,9 +211,10 @@ class Game:
         if not scenario.at_war and self.world.goal(PeaceBroken) is None:
             self.world.goals.append(PeaceBroken())   # fredstid: första sänkta fienden avslutar
         env = self.world.env
-        if self.number == 0 and env.weather is not None:   # vädret: egen slumpström (sim/weather.py)
+        first = self.number == 0 and not self.sea.renewing     # en ny båt på plats 0 (`Sea.renew`) rör inte vädret
+        if first and env.weather is not None:   # vädret: egen slumpström (sim/weather.py)
             env.weather.rng = self.rng_for("weather")
-        if self.number == 0 and env.showers is not None:   # regn och dimma: likaså
+        if first and env.showers is not None:   # regn och dimma: likaså
             env.showers.rng = self.rng_for("showers")
         if env.date is None:                 # datumet ur orderns DATUM-rad (solen och månen)
             day = order_day(scenario.secret_order or "")
@@ -684,22 +685,26 @@ class Game:
         o = self.world.boat_outcome(self.boat.id) or {}
         m = self.world.mission
         key = self.outcome_key()
+        # varje båt för sig (`World.separate`, M5.4): räknarna är båtens egna (`World.tally`), inte havets
+        own = self.world.separate
+        c = m.get("by_boat", {}).get(self.boat.id, {}) if own else m
+        boat = self.boat.id if own else None
         summary = {
             "outcome": key,
             "text": outcome_text(self.scenario, key),
             "cause": o.get("cause"),
             "clock": self.clock_str(),
-            "detected": m.get("enemy_contacts", 0),
-            "charges": m.get("charges_exploded", 0),
-            "reports_sent": m.get("reports_sent", 0),
-            "torpedoes": m.get("torpedoes_fired", 0),
+            "detected": c.get("enemy_contacts", 0),
+            "charges": c.get("charges_exploded", 0),
+            "reports_sent": c.get("reports_sent", 0),
+            "torpedoes": c.get("torpedoes_fired", 0),
             "nuclear": bool(m.get("nuclear_used")),
             "hull": self.boat.sys.hull,
             "session": self.logbook.report(self.now, self.knowledge),
             "radio": report_summary(self.world, list(self.scenario.radio_windows),
-                                    self.scenario.radio_window_len),
-            "council": council_summary(self.world),
-            "war": task_summary(self.world),
+                                    self.scenario.radio_window_len, boat=boat),
+            "council": council_summary(self.world, boat=boat),
+            "war": task_summary(self.world, boat=boat),
         }
         self.log(f"SLUT {summary}")
         self.bus.publish(GameEnded(self.now, key, summary))

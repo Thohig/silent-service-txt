@@ -83,6 +83,17 @@ def area_path(root: Path, key: str) -> Path:
     return root / "omraden" / f"{key}.json"
 
 
+class _GameMaker:
+    """Spelet åt en ny båt (`Sea.renew`)."""
+
+    def __init__(self, scenario, seed: int, sea: Sea) -> None:
+        self.scenario, self.seed, self.sea = scenario, seed, sea
+
+    def __call__(self):
+        from sim.game import Game
+        return Game(self.scenario, seed=self.seed, sea=self.sea)
+
+
 # ---------------------------------------------------------------------- området i en process
 class Area:
     """Ett område: rummet med båtarna, anslutningarna (nummer från lobbyn) och sparfilen."""
@@ -181,9 +192,34 @@ class Area:
         free = None
         if self.room.games[0].world.outcome is None:        # världen går: en båt som ingen haft
             free = next((i for i, o in enumerate(self.owners) if o is None and not self.room.games[i].over), None)
+            if free is None:
+                free = self._renew(mine)
         if free is not None:
             return free
         return mine[-1] if mine else None
+
+    def _renew(self, mine: list[int]) -> int | None:
+        """Ingen båt är ledig: en båt som slutat (och inte har sin kapten kvar, som ser slutet) ersätts av en ny,
+        ledig båt i samma hav (`Sea.renew`). Ett område har `BOATS` båtar i havet samtidigt, inte under havets
+        livstid: förut stängde sju båtar som slutat och en frånvarande ägare området för gott. Nyckelns egen båt
+        först, annars den som slutat längst sedan."""
+        from sim.scenario.varld import renewed_boat
+        done = [i for i, g in enumerate(self.room.games)
+                if g.over and not self.room.seats[i].connected and i in g.sea.resting]
+        if not done:
+            return None
+        own = [i for i in done if i in mine]
+        n = own[-1] if own else min(done, key=lambda i: self.seen[i] or 0.0)
+        old = self.room.games[n]
+        sea, t = old.sea, old.world.time
+        boat, sc = renewed_boat(old.scenario, random.Random(f"{self.room.seed}:{n}:{t}"), n)
+        seed = random.Random(f"{self.room.seed}:{n}:{t}:spel").randrange(1 << 31)
+        game = sea.renew(n, boat, _GameMaker(sc, seed, sea))
+        self.room.renew(n, game)
+        self.owners[n] = None
+        self.seen[n] = None
+        game.log(f"NY BÅT: {boat.id} på plats {n} efter {old.boat.id}")
+        return n
 
     def _hello(self, seat: Seat, key: str, new: bool) -> str:
         msg = json.loads(seat.hello())

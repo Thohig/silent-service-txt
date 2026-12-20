@@ -436,9 +436,15 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   än en båt (`world_patrol_room(boats > 1)`) slutar varje båt för sig: sänkt, avbruten (`avbryt patrullen`), tvingad
   upp, civilt fartyg sänkt med båtens egen torped (`mission["sunk_by"]`) eller hemma (`PatrolGoal`) står i
   `World.boat_outcomes`, båtens spel slutar och båten tas ur havet medan de andra går vidare. Världen slutar när alla
-  båtar är klara, vid tiden (`patrol_end`) eller av sådant som gäller alla (kärnladdningen). En båt som ingen haft kan
+  båtar är klara, vid havets tid (`sea_end`) eller av sådant som gäller alla (kärnladdningen). En båt som ingen haft kan
   vänta i vila och gå in senare (`Sea.wake(fresh=True)` ⇒ `Boarded`): sambandstiderna som gått räknas inte som missade,
-  besticket räknas från inträdet och tystnaden från nu. Med en båt (menyns `karibien`, alla scenarier) som förut.
+  besticket räknas från inträdet och tystnaden från nu. Patrullen räknas från inträdet (`mission["boarded_t"]`): staben
+  kallar hem 48 h efter det och båtens tid är ute 60 h efter det (`World.boat_patrol_end`), högst till havets egen tid,
+  7 dygn (`World.sea_end`, `varld.SEA_S`), då havet slutar för alla; stabens kö töms vid inträdet utom blockadlinjens
+  läge (`WorldTheatre.boarded`). Slutrapporten är båtens egen (`World.tally`, `mission["by_boat"]`: torpeder, rapporter,
+  kontakter, sjunkbomber inom 3 nm, sambandstider från inträdet, råd, uppgifter). En båt som slutat kan ersättas av en
+  ny på samma plats (`Sea.renew`, `varld.renewed_boat`: samma namn, ny besättning, eget id). Med en båt (menyns
+  `karibien`, alla scenarier) som förut.
 
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i

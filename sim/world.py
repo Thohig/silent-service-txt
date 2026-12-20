@@ -66,6 +66,9 @@ class World:
     # patrullen, en båt tvingad på ytan eller hemma avslutar bara den båten (`boat_outcomes`); världen går vidare
     separate: bool = False
     boat_outcomes: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # havets egen sluttid (`separate`): `patrol_end` är då patrullens längd för varje båt räknat från dess inträde
+    # (`mission["boarded_t"]`, `Sea.wake`), högst till `sea_end`, då havet slutar för alla
+    sea_end: int | None = None
     _pending_t: list[Transient] = field(default_factory=list)
     _pending_e: list[Emission] = field(default_factory=list)
 
@@ -113,6 +116,23 @@ class World:
             self.boat_outcomes.setdefault(boat, {"outcome": outcome, "t": self.time, **data})
             return
         self.outcome = {"outcome": outcome, "t": self.time, **data}
+
+    def boarded_t(self, boat_id: str) -> int:
+        """När båten gick in i havet (en ledig båt i ett område, `Sea.wake`); 0 för de som började med havet."""
+        return self.mission.get("boarded_t", {}).get(boat_id, 0)
+
+    def boat_patrol_end(self, boat_id: str) -> int | None:
+        """Båtens tidsgräns: `patrol_end` räknat från inträdet, högst havets egen sluttid (`sea_end`)."""
+        if self.patrol_end is None:
+            return None
+        end = self.boarded_t(boat_id) + self.patrol_end
+        return min(end, self.sea_end) if self.sea_end is not None else end
+
+    def tally(self, key: str, boat_id: str | None, n: int = 1) -> None:
+        """Slutrapportens räknare per båt (`separate`, `mission["by_boat"]`): varje båt får sin egen slutrapport."""
+        if self.separate and boat_id is not None:
+            d = self.mission.setdefault("by_boat", {}).setdefault(boat_id, {})
+            d[key] = d.get(key, 0) + n
 
     def boat_outcome(self, boat_id: str) -> dict[str, Any] | None:
         """Båtens utfall: dess eget (`separate`), annars världens."""
@@ -220,7 +240,13 @@ class World:
             for b in list(self.boats):
                 if b.id not in self.boat_outcomes:
                     self._forced(b, f"seen_surfaced_t:{b.id}")
-        elif self._forced(self.boats[0], "seen_surfaced_t"):     # utfallet gäller världen (en båt)
+                end = self.boat_patrol_end(b.id)
+                if b.id not in self.boat_outcomes and end is not None and self.time >= end:
+                    self.end("patrol_end", boat=b.id)      # båtens tid är ute, räknat från dess inträde
+            if self.sea_end is not None and self.time >= self.sea_end:
+                self.end("patrol_end")                     # havets tid är ute: för alla
+            return
+        if self._forced(self.boats[0], "seen_surfaced_t"):     # utfallet gäller världen (en båt)
             return
         if self.patrol_end is not None and self.time >= self.patrol_end:
             self.end("patrol_end")

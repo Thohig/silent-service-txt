@@ -197,6 +197,121 @@ def test_a_sea_saved_for_fewer_boats_starts_over(tmp_path, monkeypatch):
     assert len(b.room.games) == BOATS and b.room.seed == 6 and path.with_suffix(".farre.json").exists()
 
 
+
+def test_boats_that_ended_are_renewed_so_an_area_never_locks(tmp_path):
+    """Granskningen av 5.4: sju båtar som slutat och en frånvarande ägare stängde området för gott. Nu har ett område
+    8 båtar i havet samtidigt: en båt som slutat ersätts av en ny, ledig båt när någon behöver en."""
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=7, now=0.0)
+    first = new_key()
+    a.enter(1, first)
+    a.leave(1)                                       # båt 0 lever, starpom för den, ägaren borta
+    quitters = []
+    for c in range(2, 2 + BOATS - 1):
+        k = new_key()
+        quitters.append(k)
+        a.enter(c, k)
+        a.message(c, _cmd("avbryt patrullen bekräftat"))
+        a.leave(c)
+    assert [g.over for g in a.room.games] == [False] + [True] * (BOATS - 1)
+    old_ids = {g.boat.id for g in a.room.games}
+    out = a.enter(50, new_key())
+    hello = json.loads(out[0][2])["hello"]
+    n = hello["boat"]
+    g = a.room.games[n]
+    assert hello["new_boat"] and not g.over and g.boat.id not in old_ids and g.boat in g.world.boats
+    assert a.room.seats[n].who == "kapten" and a.room.in_sea == 2
+    assert a.room.games[n] is g.sea.games[n]
+    now = _run(a, 30)
+    assert not g.over and a.room.advance(5.0) > 0    # havet går med den nya kaptenen
+    # en av dem som slutat kommer tillbaka: den gamla båten är borta, han får en ny
+    back = json.loads(a.enter(60, quitters[0])[0][2])["hello"]
+    assert back["new_boat"] and not a.room.games[back["boat"]].over
+    a.leave(50)
+    a.leave(60)
+    a.save()
+    b = Area("karibien", path, seed=8, now=0.0)       # samma hav efter sparandet
+    assert b.room.seed == 7
+    assert json.loads(b.enter(70, new_key())[0][2])["hello"]["new_boat"]
+    assert json.loads(b.enter(71, first)[0][2])["hello"]["boat"] == 0                # ägaren får sin båt
+
+
+def test_each_boat_gets_its_own_end_summary():
+    """Granskningen av 5.4: slutrapporten räknades på hela havet. B går in sent och avbryter: inget av A:s."""
+    from sim.events import GameEnded
+    from sim.weapons import TORPEDO_TYPES, launch_torpedo
+    scs = world_patrol_room(random.Random(3), boats=2)
+    sea = Sea(scs[0].world)
+    ga, gb = [Game(sc, seed=3, sea=sea) for sc in scs]
+    w = sea.world
+    sea.rest(1)
+    for _ in range(3):
+        launch_torpedo(w, TORPEDO_TYPES["53-61"], 0.0, boat=ga.boat)
+    w.tally("reports_sent", ga.boat.id)
+    w.mission.setdefault("report_truth", []).append(
+        {"t": 4000, "own_err_nm": 0.5, "contacts": [], "boat": ga.boat.id, "pos": [1.0, 1.0, 0.5]})
+    w.mission.setdefault("war_tasks", []).append({"n": 1, "kind": "anfall", "boat": ga.boat.id, "result": "sänkt",
+                                                  "sunk": 2, "tons": 15000})
+    w.mission.setdefault("councils", []).append({"t": 100, "boat": ga.boat.id})
+    w.time = 10 * 3600
+    sea.wake(1, fresh=True)
+    ended = {}
+    ga.bus.subscribe(GameEnded, lambda e: ended.setdefault("a", e.summary))
+    gb.bus.subscribe(GameEnded, lambda e: ended.setdefault("b", e.summary))
+    for _ in range(600):
+        ga.tick()
+        gb.tick()
+    gb.command("avbryt patrullen bekräftat")
+    ga.tick()
+    b = ended["b"]
+    assert (b["torpedoes"], b["reports_sent"], b["radio"]["reports"]) == (0, 0, 0)
+    assert b["war"]["tasks"] == [] and b["council"] == []
+    assert b["radio"]["windows"] <= 1                # bara sambandstiden sedan inträdet (0 eller den som pågår)
+    ga.command("avbryt patrullen bekräftat")
+    ga.tick()
+    a = ended["a"]
+    assert (a["torpedoes"], a["reports_sent"], a["radio"]["reports"]) == (3, 1, 1)
+    assert [t["n"] for t in a["war"]["tasks"]] == [1] and len(a["council"]) == 1
+    assert a["radio"]["windows"] == len([w0 for w0 in scs[0].radio_windows if w0 <= ga.now])
+
+
+def test_a_late_boat_is_recalled_and_timed_out_from_when_it_enters():
+    """Granskningen av 5.4: staben kallade hem efter 48 h världstid och havet slutade vid 60 h för alla. Nu räknas
+    patrullen från båtens inträde, högst till havets egen tid, och det staben samlat medan båten låg ledig är borta."""
+    from sim.campaign import CrisisNews
+    from sim.scenario.varld import LIMIT_S, PATROL_S, SEA_S
+    from sim.subpatrol import HeldNews
+    scs = world_patrol_room(random.Random(3), boats=2)
+    sea = Sea(scs[0].world)
+    ga, gb = [Game(sc, seed=3, sea=sea) for sc in scs]
+    w, th = sea.world, scs[0].theatre
+    sea.rest(1)
+    q = th.assignment(gb.boat).queue
+    q += [HeldNews("B36", 1.0, 1.0, 100), CrisisNews("beredskap"), CrisisNews("linje", (1, 2, 3, 4)),
+          CrisisNews("linje", (5, 6, 7, 8))]
+    late = 50 * 3600
+    w.time = late
+    sea.wake(1, fresh=True)
+    assert th.assignment(gb.boat).queue == [CrisisNews("linje", (5, 6, 7, 8))]       # bara linjens läge nu
+    assert th._recall_due_for(w, ga.boat) and not th._recall_due_for(w, gb.boat)
+    assert th._recall_at(w, gb.boat) == late + PATROL_S
+    assert w.boat_patrol_end(gb.boat.id) == late + LIMIT_S
+    from sim.stations.radio import RadioStation
+    assert gb.station(RadioStation).patrol_end == late + LIMIT_S
+    assert w.boat_patrol_end(ga.boat.id) == LIMIT_S
+    w.time = LIMIT_S - 1
+    ga.tick()
+    gb.tick()
+    assert ga.over and ga.outcome_key() == "patrol_end" and not gb.over and w.outcome is None
+    # nära havets slut: hemkallelsen kommer så långt före som patrullen annars har, och havet slutar för alla
+    sea.world.mission["boarded_t"][gb.boat.id] = SEA_S - 13 * 3600
+    assert th._recall_at(w, gb.boat) == SEA_S - (LIMIT_S - PATROL_S)
+    assert w.boat_patrol_end(gb.boat.id) == SEA_S
+    w.time = SEA_S - 1
+    gb.tick()
+    assert gb.over and w.outcome is not None and w.outcome["outcome"] == "patrol_end"
+
+
 # ---------------------------------------------------------------------- över nätet, med processen
 from tests.test_omraden import _enter, _health, _until, lobby  # noqa: E402,F401  (fixturen)
 

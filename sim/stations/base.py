@@ -238,8 +238,8 @@ class Station:
 
     @property
     def patrol_end(self) -> int | None:
-        """Tidsgränsen i simtid (står i ordern)."""
-        return self.game.world.patrol_end
+        """Tidsgränsen i simtid (står i ordern): båtens, räknat från dess inträde i ett område (`World.boat_patrol_end`)."""
+        return self.game.world.boat_patrol_end(self.own.id)
 
     @property
     def world(self) -> World:

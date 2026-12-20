@@ -18,12 +18,13 @@ dit: båtens spel får `Relocated`, och navigatörens bestick följer med (osäk
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 
 from .geo import distance
 
 if TYPE_CHECKING:
     from .game import Game
+    from .ownship import OwnShip
     from .reports import Report
     from .truthlog import TruthLog
     from .world import World
@@ -36,8 +37,9 @@ RETURN_KEEL_M = 20.0        # … där vattnet är så här mycket djupare än b
 
 
 class Sea:
-    SAVE_SKIP = ("truth_log",)
+    SAVE_SKIP = ("truth_log", "_renew")
     resting: tuple[int, ...] = ()       # båtarna som vilar (nummer); klassens värde: ett hav sparat före vilan
+    _renew: tuple[int, OwnShip] | None = None     # medan `renew` skapar spelet för en ny båt på en plats
 
     def _after_load(self) -> None:
         self.truth_log = None
@@ -67,7 +69,11 @@ class Sea:
         self._delivered: dict[int, list[Report]] = {}
 
     def join(self, game: Game) -> int:
-        """Ett spel för nästa båt i `World.boats`; dess nummer (index i båtarna)."""
+        """Ett spel för nästa båt i `World.boats`; dess nummer (index i båtarna). Under `renew`: platsen som förnyas."""
+        if self._renew is not None:
+            n = self._renew[0]
+            self.games[n] = game
+            return n
         n = len(self.games)
         if n >= len(self.world.boats):
             raise ValueError("ingen båt kvar i världen")
@@ -147,7 +153,42 @@ class Sea:
         if fresh:
             from .events import Boarded
             game = self.games[n]
+            self.world.mission.setdefault("boarded_t", {})[boat.id] = self.world.time     # patrullen räknas härifrån
+            for sp in self.world.spawners:
+                if hasattr(sp, "boarded"):          # staben (`campaign.WorldTheatre`): det samlade är gammalt
+                    sp.boarded(self.world, boat)
             game.bus.publish(Boarded(game.now))
+
+    def renew(self, n: int, boat: OwnShip, make: Callable[[], Game]) -> Game:
+        """Båt n är slut (`retire`): en ny, ledig båt `boat` på dess plats, som väntar i vila tills någon tar den
+        (M5.4, rättat: ett område har 8 båtar i havet samtidigt, inte 8 under havets livstid). `make` skapar dess spel
+        (`Game(…, sea=self)`), som tar platsen n. Den gamla båten och dess spel är borta; dess utfall står kvar i
+        `World.boat_outcomes` under sitt id, så den nya båten behöver ett eget."""
+        old = self.games[n]
+        if not old.over or n not in self.resting:
+            raise ValueError("bara en båt som är slut kan ersättas")
+        if any(b.id == boat.id for b in self.world.all_boats) or boat.id in self.world.boat_outcomes:
+            raise ValueError(f"båten {boat.id} finns redan")
+        i = next(i for i, b in enumerate(self.world.resting) if b is old.boat)
+        self.world.resting[i] = boat
+        self._renew = (n, boat)
+        try:
+            game = make()
+        finally:
+            self._renew = None
+        self._wanted[n] = 0
+        self._delivered[n] = []
+        return game
+
+    def boat_for(self, n: int) -> OwnShip:
+        """Båten åt spelet som tar plats n (`Game.__init__`)."""
+        if self._renew is not None and self._renew[0] == n:
+            return self._renew[1]
+        return self.world.boats[n]
+
+    @property
+    def renewing(self) -> bool:
+        return self._renew is not None
 
     def _clear(self, boat, x: float, y: float) -> bool:
         w = self.world

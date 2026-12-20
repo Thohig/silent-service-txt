@@ -522,7 +522,27 @@ class WorldTheatre(Theatre):
     def _recall_due_for(self, world: World, boat) -> bool:
         fired = len(self._torpedoes.get(boat.id, ()))
         return (self.tdef.torpedoes - fired <= TORPEDO_RESERVE or boat.sys.hull < HULL_RECALL
-                or world.time >= self.tdef.recall_after_s)
+                or world.time >= self._recall_at(world, boat))
+
+    def _recall_at(self, world: World, boat) -> int:
+        """När staben kallar hem båten: `recall_after_s` efter båtens inträde (M5.4; 0 för de som började med havet),
+        och så långt före båtens tidsgräns som patrullen annars har (havets sluttid, `World.boat_patrol_end`)."""
+        at = world.boarded_t(boat.id) + self.tdef.recall_after_s
+        end = world.boat_patrol_end(boat.id)
+        if end is not None and world.patrol_end is not None:
+            at = min(at, end - (world.patrol_end - self.tdef.recall_after_s))
+        return at
+
+    def boarded(self, world: World, boat) -> None:
+        """En båt som ingen haft går in i området nu (`Sea.wake`, M5.4): det staben samlat åt den medan den låg ledig
+        är gammalt. Kön töms (utom blockadlinjens senaste läge, som gäller), B-36 meddelas på nytt om den är kvar, och
+        staben vet var den satte båten."""
+        a = self.assignment(boat)
+        line = [i for i in a.queue if isinstance(i, CrisisNews) and i.kind == "linje"][-1:]
+        a.queue = line
+        a.subs_told = []
+        a.next_at = None
+        a.known = (boat.state.x, boat.state.y, 0.0, world.time)
 
     def _judge_for(self, world: World, boat, a: Assignment) -> None:
         """Krigspatrullens avgörande (`Theatre._judge`) för båtens uppgift."""
@@ -949,6 +969,7 @@ class WorldTheatre(Theatre):
             sigma = df_sigma(em.duration)
             fx, fy = em.x + self.rng.gauss(0, sigma), em.y + self.rng.gauss(0, sigma)
             world.mission["war_df"] = world.mission.get("war_df", 0) + 1
+            world.tally("war_df", em.source_id)         # slutrapporten per båt (M5.4)
             if self.report_windows:
                 r = self.rhythm.setdefault(em.source_id, Rhythm())
                 r.heard.append(em.t)

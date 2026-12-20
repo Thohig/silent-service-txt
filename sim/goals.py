@@ -320,14 +320,21 @@ class ShakeGoal(Goal):
         return False
 
 
-def report_summary(world: World, windows: list[int], window_len: int) -> dict:
+def report_summary(world: World, windows: list[int], window_len: int, boat: str | None = None) -> dict:
     """Radions del i slutrapporten (sanning): sambandstillfällen med rapport och hur väl det vi
-    rapporterade stämde (`mission["report_truth"]`, antecknat av radion när den sände)."""
-    reports = world.mission.get("reports", [])
-    times = [r.t for r in reports]
-    passed = [w0 for w0 in windows if w0 <= world.time]
-    with_report = sum(1 for w0 in passed if any(w0 <= t <= w0 + window_len for t in times))
+    rapporterade stämde (`mission["report_truth"]`, antecknat av radion när den sände). `boat`: bara den båtens
+    rapporter och sambandstider från dess inträde (varje båt för sig, M5.4)."""
     truth = world.mission.get("report_truth", [])
+    if boat is None:
+        times = [r.t for r in world.mission.get("reports", [])]
+        since = None
+    else:
+        truth = [t for t in truth if t.get("boat") == boat]
+        times = [t["t"] for t in truth]
+        since = world.boarded_t(boat)
+    reports = times
+    passed = [w0 for w0 in windows if w0 <= world.time and (since is None or w0 + window_len > since)]
+    with_report = sum(1 for w0 in passed if any(w0 <= t <= w0 + window_len for t in times))
     own = [t["own_err_nm"] for t in truth]
     contacts = [c for t in truth for c in t["contacts"]]
     return {
@@ -347,8 +354,8 @@ COUNCIL_TRUTH_S = 30 * 60      # sjunkbomberna så långt tillbaka jämförs med
 COUNCIL_NEAR_M = 600           # och så nära oss
 
 
-def council_summary(world: World) -> list[dict]:
+def council_summary(world: World, boat: str | None = None) -> list[dict]:
     """Kärnvapenrådet i slutrapporten (sanning): varje råd med vad zampoliten och starpom sa,
     det de trodde (skarpt angrepp eller inte) och vad sjunkbomberna nära oss verkligen var
-    (`mission["councils"]`, antecknat av torpedrummet när rådet hölls)."""
-    return list(world.mission.get("councils", []))
+    (`mission["councils"]`, antecknat av torpedrummet när rådet hölls). `boat`: bara den båtens råd."""
+    return [c for c in world.mission.get("councils", []) if boat is None or c.get("boat") == boat]

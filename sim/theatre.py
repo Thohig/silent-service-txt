@@ -376,7 +376,8 @@ class Theatre:
             if v.sunk and v.side == "enemy" and v.is_ship and v.id not in self._sunk_seen:
                 self._sunk_seen.add(v.id)
                 world.mission.setdefault("war_sunk", []).append(
-                    {"kind": v.kind, "tons": TONNAGE.get(v.kind, 5000), "t": world.time})
+                    {"kind": v.kind, "tons": TONNAGE.get(v.kind, 5000), "t": world.time,
+                     "boat": world.mission.get("sunk_by", {}).get(v.id)})     # vems torped (slutrapporten per båt)
                 if self.tdef.hunt:
                     self._cue_air(world, v.state.x, v.state.y, AIR_SINK_SIGMA_NM)
 
@@ -482,11 +483,16 @@ class Theatre:
         self.hunters.append(HunterGroup(vessels, ais, world.time + HUNT_LIFE_S))
 
 
-def task_summary(world: World) -> dict | None:
-    """Krigspatrullen i slutrapporten (sanning): uppgifterna och det sänkta tonnaget."""
+def task_summary(world: World, boat: str | None = None) -> dict | None:
+    """Krigspatrullen i slutrapporten (sanning): uppgifterna och det sänkta tonnaget. `boat`: bara den båtens
+    uppgifter, sänkningar och pejlingar (varje båt för sig, M5.4)."""
     tasks = world.mission.get("war_tasks")
     if tasks is None and "war_sunk" not in world.mission:
         return None
     sunk = world.mission.get("war_sunk", [])
-    return {"tasks": list(tasks or []), "sunk": len(sunk), "tons": sum(s["tons"] for s in sunk),
-            "df": world.mission.get("war_df", 0)}
+    df = world.mission.get("war_df", 0)
+    if boat is not None:
+        tasks = [t for t in tasks or [] if t.get("boat") == boat]
+        sunk = [s for s in sunk if s.get("boat") == boat]
+        df = world.mission.get("by_boat", {}).get(boat, {}).get("war_df", 0)
+    return {"tasks": list(tasks or []), "sunk": len(sunk), "tons": sum(s["tons"] for s in sunk), "df": df}

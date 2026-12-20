@@ -94,7 +94,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         log = [c for c in self.world.mission.get("charge_log", [])
                if e.t - c[0] <= COUNCIL_TRUTH_S and c[2] <= COUNCIL_NEAR_M]
         self.world.mission.setdefault("councils", []).append({
-            "t": e.t, "clock": self.game.clock_str(e.t)[:5], "zampolit": e.zampolit, "starpom": e.starpom, "order": e.order,
+            "t": e.t, "boat": self.own.id, "clock": self.game.clock_str(e.t)[:5], "zampolit": e.zampolit, "starpom": e.starpom, "order": e.order,
             "believed_attacked": e.attacked, "quality": e.attacked_q.label,
             "real_near": sum(1 for c in log if not c[1]),
             "signal_near": sum(1 for c in log if c[1])})

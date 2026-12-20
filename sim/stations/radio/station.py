@@ -437,6 +437,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                 self._emit_hf(self.now - self._tx_start)
                 w = self.world
                 w.mission["reports_sent"] = w.mission.get("reports_sent", 0) + 1
+                w.tally("reports_sent", self.own.id)       # slutrapporten per båt (`World.separate`)
                 w.mission["last_report_t"] = self.now
                 w.mission.setdefault("report_times", []).append(self.now)
                 w.mission.setdefault("reports", []).append(r)

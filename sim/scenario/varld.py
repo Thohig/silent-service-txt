@@ -26,6 +26,8 @@ from .common import Scenario, _crew
 
 PATROL_S = 48 * 3600                # två dygn: sedan kallar staben hem oss
 LIMIT_S = PATROL_S + 12 * 3600      # tiden är ute (har vi inte gått hem)
+SEA_S = 7 * 24 * 3600               # flera båtar (världens områden, M5.4): havets egen tid. Patrullen (48 h, gränsen
+                                    # 60 h) räknas från båtens inträde, högst hit; sedan slutar havet och börjar om
 WINDOW_FIRST_S = 60 * 60            # första sambandstillfället 07.30
 WINDOW_EVERY_S = 90 * 60
 REPORT_EVERY = 4                    # var fjärde är en sambandstid med lägesrapport (var 6:e timme, 3.10)
@@ -122,12 +124,14 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
         ox, oy = size / 2 + rng.uniform(-6.0, 6.0), size / 2 + rng.uniform(-6.0, 6.0)
         own.append(OwnShip(ShipState(x=ox, y=oy, course=rng.choice((0, 90, 180, 270)), speed=5, depth=80,
                                      max_depth=400), id="OWN" if k == 0 else f"OWN{k + 1}"))
+    separate = boats > 1                            # varje båt slutar för sig (M5.4)
+    horizon = SEA_S if separate else LIMIT_S        # havet räcker för en båt som går in sent
     world = World(boats=own, env=env, rng=random.Random(rng.random()), size_nm=size,
-                  patrol_end=LIMIT_S, open_ended=True, separate=boats > 1)    # varje båt slutar för sig (M5.4)
-    windows = list(range(WINDOW_FIRST_S, LIMIT_S, WINDOW_EVERY_S))
+                  patrol_end=LIMIT_S, open_ended=True, separate=separate, sea_end=SEA_S if separate else None)
+    windows = list(range(WINDOW_FIRST_S, horizon, WINDOW_EVERY_S))
     reports = tuple(windows[::REPORT_EVERY])
     air = AirPatrol(adef.air, random.Random(rng.random()), area=size)
-    calendar = adef.calendar(random.Random(rng.random()), LIMIT_S)
+    calendar = adef.calendar(random.Random(rng.random()), horizon)
     theatre = WorldTheatre(TheatreDef(recall_after_s=PATROL_S), random.Random(rng.random()), size,
                            adef.name, adef.start_clock, windows, air, adef=adef, calendar=calendar,
                            report_windows=reports, at_war=AT_WAR)
@@ -156,3 +160,21 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
                      escape_margin_nm=ESCAPE_NM, escape_task="ut", theatre=theatre,
                      outcome_text=_outcomes(name, NAMES[k]))
             for k in range(boats)]
+
+
+def renewed_boat(scenario: Scenario, rng: random.Random, n: int) -> tuple[OwnShip, Scenario]:
+    """En ny båt på plats n i ett område där den förra är slut (`Sea.renew`, M5.4): samma namn och order, en ny
+    besättning, ett eget id (det gamla utfallet står kvar under det gamla), och en start mitt i området som de andra,
+    inte mitt i något."""
+    import dataclasses
+    world = scenario.world
+    size = world.size_nm
+    base = "OWN" if n == 0 else f"OWN{n + 1}"
+    taken = {b.id for b in world.all_boats} | set(world.boat_outcomes)
+    k = 2
+    while f"{base}-{k}" in taken:
+        k += 1
+    boat = OwnShip(ShipState(x=size / 2 + rng.uniform(-6.0, 6.0), y=size / 2 + rng.uniform(-6.0, 6.0),
+                             course=rng.choice((0, 90, 180, 270)), speed=5, depth=80, max_depth=400), id=f"{base}-{k}")
+    _clear_start(boat, world, rng, list(world.all_boats))
+    return boat, dataclasses.replace(scenario, crew=_crew())
