@@ -403,6 +403,35 @@ från M0.2). Sedan hamnen
 som en rad i menyn, och överfarten mellan områden. Till sist epoken: krisens kalender (som börjar i området i 3.13), fred, kris och krig,
 kärnladdningen som slut och en ny epok vid driftsättning.
 
+### M9, scenarierna i världen (6 steg, beslutat 2026-12-20, efter M7 och före engelskan)
+
+Scenarierna blir stabens uppdrag i den levande världen, var och en i sitt område (Karibien: Kvadrat 7, Guantánamo,
+konvojen, Jagade; Clyde: inspelningen; Barents: packisen; Norska havet: Duellen, Svansen). Världen läggs aldrig undan
+och inget område spärras. Scenarierna i webbläsaren står kvar som i dag, utan server (övning och kalibrering).
+
+- **Upplägget i världen:** scenariots styrkor (konvoj, jagare, Polarisbåten, is, jaktubåten) läggs ut runt båten med
+  scenariernas byggare, i världens tid och väder; resten av världen går vidare. Ett uppdrag som kräver natt ges när
+  tiden passar.
+- **Fördelningen:** ensam i ett område kan kaptenen begära ett av områdets uppdrag (menyn eller radion); med fler
+  kaptener ger staben uppdragen, ett i taget per båt och aldrig samma mål åt två. Den som kommer in gör det vid kanten,
+  långt från det som pågår, med en order som passar läget (spaning, foto, bevakning, följ och rapportera), aldrig någon
+  annans mål. Uppdrag för två (Duellen) bara när två kaptener är i området, båda på en gång.
+- **Följderna** är världens: sänkt är sänkt, beredskapen stiger för alla, epoken kan tippa. Ingen återställning.
+- **Takten (kaptenen 2026-12-20): ingen ska gå i timmar utan att något händer.** Staben lägger uppdragen inom räckhåll
+  (styrkorna högst ~1 timmes gång bort i patrullfart), en båt utan kontakt och utan uppdrag i 30 speltidsminuter får
+  en ny order eller trafik som kommer mot den, och överfarter och transporter kortas i väggtid. Mätt med världens
+  riktmärke: tiden mellan händelser (kontakt, order, förslag, larm) i väggtid i tid 10, median högst ~5 min och
+  95:e percentilen högst ~15 min, för båtar med och utan uppdrag.
+
+| Steg | Innehåll | Tid |
+|---|---|---|
+| 9.1 | Scenariots upplägg i världen runt en båt, med tester (fingeravtrycket för scenarierna orört) | 3–4 h |
+| 9.2 | Begäran när man är ensam, stabens fördelning, ordern för den som kommer in, takten och dess mätning | 3–4 h |
+| 9.3 | Karibiens uppdrag: Kvadrat 7, Guantánamo, konvojen, Jagade | 3–5 h |
+| 9.4 | Clydes uppdrag: inspelningen, fixen vid fyrarna | 2–3 h |
+| 9.5 | Barents uppdrag: packisen, provturen | 2–3 h |
+| 9.6 | Norska havets uppdrag: Duellen (två kaptener), Svansen | 2–4 h |
+
 ### M7b, engelskan (6 steg, beslutat 2026-12-19)
 
 Engelska som standard när webbläsaren inte är svensk, norsk eller dansk; ryskan i spelet står kvar. Steg E1–E6 i
