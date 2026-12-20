@@ -6,12 +6,17 @@
 // (`page.clock.runFor`), så att det som blinkar och rör sig (menyns stjärnor, visarnas tröghet) ritas likadant.
 // Servern pekar på en port där ingen lyssnar: menyns rad för världen säger att den inte svarar, samma varje gång.
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { fileURLToPath } from "node:url";
 import { DOD_SERVER } from "../e2e/hjalp";
 
 const FRO = 5;
 /** Spelsekunder efter befälet innan bilderna: lägesrapporten och de första rapporterna har kommit. */
 const STEG_S = 60;
 const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
+/** Det som tas ur bilderna: snabbtelefonens lampa i översiktens instrumentband (Ö2) lyser för den som rapporterat inom
+ *  TALA_S på sidans klocka, men rapporten kommer när workern levererar den (verklig tid), ibland före och ibland efter
+ *  klockans lugn. Utan den skilde översikten ~1 000 bildpunkter var tredje körning. */
+const DOLJ = fileURLToPath(new URL("dolj.css", import.meta.url));
 /** Sidans klocka: en fast tidpunkt, och hur länge den får gå innan en bild (visarna har stannat). */
 const T0 = new Date("2026-10-27T22:00:00Z");
 const LUGN_MS = 3000;
@@ -42,7 +47,8 @@ const harText = (l: Locator, t: string) => async () => ((await l.textContent().c
 async function bild(page: Page, namn: string): Promise<void> {
   await page.clock.runFor(LUGN_MS);
   await page.evaluate(() => document.fonts.ready);
-  await expect.soft(page).toHaveScreenshot(`${namn}.png`);   // alla bilder jämförs, också efter en som flyttat
+  // alla bilder jämförs, också efter en som flyttat; DOLJ tar snabbtelefonens lampa i översikten ur bilden
+  await expect.soft(page).toHaveScreenshot(`${namn}.png`, { stylePath: DOLJ });
 }
 
 async function order(page: Page, text: string): Promise<void> {
@@ -91,8 +97,8 @@ for (const f of FARGER) {
 
 /** Alla vyer i ett uppdrag (efter `fore`, det som gör läget: en order och några spelsekunder). */
 async function allaVyer(page: Page, n: (v: string) => string, f: Farger): Promise<void> {
-  await bild(page, n("oversikt"));
-  await vy(page, "central", n("central"), "central");
+  await bild(page, n("oversikt"));          // översikten är centralen (Ö1–Ö6)
+  await vy(page, "instrument", n("instrument"), "instrument");   // instrumentpanelen förstorad
   await vy(page, "sjökort", n("sjokort"), "sjökort");
   // sjökortet i de andra färgerna (sjökort ljust/mörkt), sedan spelets igen
   await order(page, f === "morka" ? "sjökort ljust" : "sjökort mörkt");

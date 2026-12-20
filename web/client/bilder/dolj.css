@@ -1,0 +1,5 @@
+/* Bildjämförelsen (bilder.spec.ts): det som tas ur bilderna för att det beror på loppet mellan workern och sidans
+   klocka. Snabbtelefonens lampa i översiktens instrumentband (Ö2) lyser för den som rapporterat inom TALA_S, men
+   rapporten kommer när workern levererar den, i verklig tid. display: none, så att raden inte flyttar sig efter
+   lampans text heller. */
+.bandlampor .telefonlampa { display: none !important; }

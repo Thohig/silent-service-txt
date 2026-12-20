@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Bildjämförelsens referenser efter den nya översikten (V4), också för Linux
+
+- **I spel:** inget; verktyget för felsökning av klientens utseende (`npm run bilder`) jämför åter mot bilder av den
+  nya översikten (centralen med instrumentbandet, vattenfallet över hela bredden, loggboken som egen vy).
+- **Var:** `web/client/bilder/referens/darwin/` och nya `referens/linux/`, 36 bilder var. I `bilder/bilder.spec.ts`
+  är bilden `*-central` bytt mot `*-instrument` (den förstorade instrumentpanelen): ordet central öppnar nu
+  översikten, så provet föll och bilden hade blivit översikten en gång till. Snabbtelefonens lampa i instrumentbandet
+  tas ur bilderna (`bilder/dolj.css`, `stylePath`, `display: none`): den lyser för den som rapporterat inom `TALA_S` på
+  sidans klocka, men rapporten kommer när workern levererar den, i verklig tid, och översikten skilde 1 000–1 200
+  bildpunkter ungefär var tredje körning (lampraden flyttade sig efter textens bredd, så en mask räckte inte).
+- **Provat:** på Macen 10 jämförelser av 10 gröna efter ändringen. Referenserna för Linux skrevs av jobbet `bilder` i
+  Actions (`tests/ci.py bilder=1`, `--update-snapshots=missing`) och jämfördes sedan där: två körningar
+  gröna, 7 prov av 7 (`test/bilder-linux-1` och `-2`, körningarna 50672296849 och 50673864591; alla jobb gröna).
+
 ## 2026-12-20 – V6: anslutningsprovet mot en lokal server
 
 - **Vad det är:** ett verktyg för felsökning, inget i spelet (`sim/` och `server/` oförändrade, fingeravtrycket

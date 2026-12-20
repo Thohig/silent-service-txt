@@ -6,7 +6,6 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 
 ## Köra om
 
-- **Bildjämförelsens referenser efter den nya översikten** (2026-12-20): V4:s referensbilder (`web/client/bilder/referens/`) togs före mergen av Ö1–Ö6 (översikten är centralen, loggboken som egen vy) och pingarna. Ta nya referenser på Macen (`cd web/client && npm run bilder -- --update-snapshots`) och för Linux i Actions (`tests/ci.py bilder=1`), och committa dem.
 - **Serverns last och trafik en vecka efter bytet** (M8.6, *den 27 december 2026 eller senare*; bytet lades ut
   2026-12-20): på servern `systemctl show k114 -p CPUUsageNSec,MemoryPeak,MemoryCurrent,IPIngressBytes,IPEgressBytes,
   ActiveEnterTimestamp` (`IPAccounting`; räknarna börjar om vid omstart, så räkna per dygn sedan starten), `/k114/halsa`
@@ -15,10 +14,11 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   din SSH: du gör det, eller jag på din uttryckliga order. Klientens storlek och starttid på Pages mättes om samtidigt
   med `cd web/client && node mat_pages.mjs`.
 
-- **Bildjämförelsens referenser för Linux** (V4, 2026-12-20): `uv run python tests/ci.py bilder=1` kör jobbet `bilder`
-  i Actions, som skriver de bilder som saknas; titta på dem i `web/client/bilder-ci/` och lägg dem i
-  `web/client/bilder/referens/linux/`. Går de att jämföra stabilt där (två körningar gröna) kan jobbet gå vid varje
-  push (villkoret `inputs.bilder` i `tester.yml` bort; ~2 min med installationen).
+- **Bildjämförelsen vid varje push** (V4, 2026-12-20): referenserna för Linux står i
+  `web/client/bilder/referens/linux/`, och jämförelsen gick igenom i två körningar i Actions (`tests/ci.py bilder=1`).
+  Jobbet `bilder` kan nu gå vid varje push (villkoret `inputs.bilder` i `tester.yml` bort; ~1–2 min med installationen).
+  Samtidigt i `web/README.md` (Bildjämförelsen): listan säger centralen, som nu är instrumentpanelen (`*-instrument`),
+  och att referenserna bara finns för macOS; snabbtelefonens lampa tas ur bilderna (`bilder/dolj.css`).
 
 ## Prova för hand (klienten)
 
