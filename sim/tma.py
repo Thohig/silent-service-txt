@@ -334,6 +334,36 @@ def _levenberg_marquardt(p: _Problem, s0: np.ndarray, iters: int = 60):
     return s, c
 
 
+# Den raka lösningen (utan manöverbrus, från alla startavstånd) på samma bäringar räknas två gånger i rad: först i
+# plottets lösning och sedan i brytpunktstestet (`maneuver_statistic`). De senaste sparas här, nycklade på
+# bäringarna själva (samma objekt, i samma ordning): samma indata ger exakt samma lösning. Bara en cache, inget
+# i spelets tillstånd (inget sparas).
+_STRAIGHT_KEEP = 16
+_straight_cache: dict[tuple, tuple[tuple, "_Problem", np.ndarray]] = {}
+
+
+def _straight_fit(obs: list[BearingObs], t_ref: int) -> tuple[_Problem, np.ndarray]:
+    """Minsta-kvadratlösningen med rak kurs utan manöverbrus, bästa av alla startavstånd längs senaste bäringen."""
+    key = (t_ref, len(obs), id(obs[0]), id(obs[-1]))
+    hit = _straight_cache.get(key)
+    if hit is not None and all(a is b for a, b in zip(hit[0], obs)):
+        return hit[1], hit[2].copy()
+    last = obs[-1]
+    p = _Problem(obs, t_ref)
+    b = math.radians(last.bearing)
+    best: tuple[np.ndarray, float] | None = None
+    for r0 in _START_RANGES_NM:
+        s0 = np.array([last.own_x + r0 * math.sin(b), last.own_y + r0 * math.cos(b), 0.0, 0.0])
+        s, c = _levenberg_marquardt(p, s0)
+        if best is None or c < best[1]:
+            best = (s, c)
+    assert best is not None
+    if len(_straight_cache) >= _STRAIGHT_KEEP:
+        del _straight_cache[next(iter(_straight_cache))]
+    _straight_cache[key] = (tuple(obs), p, best[0])
+    return p, best[0].copy()
+
+
 def solve(observations: Sequence[BearingObs], t_now: int | None = None,
           own_now: tuple[float, float] | None = None,
           maneuver_q: float | None = None) -> Solution | None:
@@ -352,16 +382,7 @@ def solve(observations: Sequence[BearingObs], t_now: int | None = None,
     t_now = t_ref if t_now is None else t_now
     own_now = (last.own_x, last.own_y) if own_now is None else own_now
 
-    p = _Problem(obs, t_ref)
-    b = math.radians(last.bearing)
-    best: tuple[np.ndarray, float] | None = None
-    for r0 in _START_RANGES_NM:
-        s0 = np.array([last.own_x + r0 * math.sin(b), last.own_y + r0 * math.cos(b), 0.0, 0.0])
-        s, c = _levenberg_marquardt(p, s0)
-        if best is None or c < best[1]:
-            best = (s, c)
-    assert best is not None
-    s, _ = best
+    p, s = _straight_fit(obs, t_ref)
     p_fit = p
     if maneuver_q > 0:
         # vikterna beror på avstånden: räkna om dem ur lösningen och lös igen
