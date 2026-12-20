@@ -14,6 +14,7 @@ import pytest
 from websockets.sync.client import connect as ws_connect
 
 from server.app import Server, run
+from server import sparande
 from server.omrade import BOATS, FORMAT, SAVE_EVERY_GAME_S, SAVE_MIN_REAL_S, Area, area_path, frame, read_frame
 from server.spelare import NO_KEY, new_key, owner, valid_key
 from sim.remote import PushGame
@@ -54,10 +55,10 @@ def test_an_area_is_saved_and_goes_on_where_it_stood(tmp_path):
     assert a.empty and a.frame(1e6) == []                                    # ingen kapten: världen står still
     assert g.now == t
     a.save()
-    state = json.loads(path.read_text())
+    state = sparande.read(path)
     assert state["format"] == FORMAT and state["seed"] == 7 and state["seats"][0]["owner"] == owner(hello["player"])
-    assert hello["player"] not in path.read_text()                         # nyckeln själv sparas aldrig
-    assert not path.with_suffix(".tmp").exists()
+    assert hello["player"] not in json.dumps(state)                        # nyckeln själv sparas aldrig
+    assert [p.name for p in path.parent.iterdir() if p.is_file()] == [path.name]      # ingen tillfällig fil kvar
 
     b = Area("karibien", path, seed=99, now=0.0)                             # fröet gäller bara ett nytt hav
     h = b.room.games[0]
@@ -97,7 +98,8 @@ def test_a_finished_patrol_starts_a_new_sea(tmp_path):
     a.save()
     b = Area("karibien", path, seed=11, now=0.0)
     assert b.room.seed == 11 and not b.room.over and b.room.games[0].now == 0
-    assert path.with_suffix(".slut.json").exists() and not path.exists()
+    assert not path.exists() and b.epoch == 2 and b.why == "havet"
+    assert [p.name for p in (path.parent / "arkiv").iterdir()][0].startswith("karibien-epok1-")
 
 
 def test_an_unreadable_save_starts_a_new_sea_and_an_old_key_takes_a_free_boat(tmp_path):
@@ -105,7 +107,7 @@ def test_an_unreadable_save_starts_a_new_sea_and_an_old_key_takes_a_free_boat(tm
     path.parent.mkdir(parents=True)
     path.write_text('{"format": "k114-omrade", "version": 999}')
     a = Area("karibien", path, seed=2, now=0.0)
-    assert a.room.seed == 2 and path.with_suffix(".olasbar.json").exists()
+    assert a.room.seed == 2 and not path.exists() and a.epoch == 2 and a.why == "driftsattning"
     out = a.enter(1, player="nyckel-till-ett-gammalt-hav")                  # samma nyckel, en ny båt
     assert out[0][1] == "o" and json.loads(out[0][2])["hello"]["player"] == "nyckel-till-ett-gammalt-hav"
 
@@ -176,8 +178,7 @@ def test_an_area_saved_before_the_players_key_is_migrated(tmp_path):
     state = a.to_state()                                                    # som 5.1 sparade: platsens nyckel
     state["version"] = 1
     state["seats"] = [{"token": "platsens-gamla-nyckel", "claimed": True, "starpom": False}]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(state))
+    sparande.write(path, state)
     b = Area("karibien", path, seed=5, now=0.0)
     assert b.owners[0] == owner("platsens-gamla-nyckel") and b.room.seats[0].claimed
     assert json.loads(b.enter(2, new_key())[0][2])["hello"]["boat"] == 1     # inte den gamla nyckelns båt

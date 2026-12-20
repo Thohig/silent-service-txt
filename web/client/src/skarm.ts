@@ -6,7 +6,7 @@ import { el } from "./dom";
 import { heltal, klocka, knDir, kurs } from "./format";
 import { egetOrd, Orderrad } from "./orderrad";
 import type { Ljudbord } from "./ljud/ljudbord";
-import type { Handelse, Spel } from "./spel";
+import { epokSlut, type Handelse, type Spel } from "./spel";
 import type { Tal } from "./tal";
 import { Djupmatare } from "./vyer/djup";
 import { Huvudrad } from "./vyer/huvudrad";
@@ -158,6 +158,8 @@ export class Spelskarm {
     const h = spel.hello!;
     if (forst) {
       if (h.code) this.logg.system(klocka(h.start_clock), `${h.name}, rum ${h.code}. Ge koden till den andra kaptenen.`);
+      const slut = epokSlut(h);
+      if (slut) this.logg.system(klocka(h.start_clock), slut);
       if (utskrift) {
         this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed);
         this.fjarr.vidKlar = () => this.fjarrljud?.("klar");

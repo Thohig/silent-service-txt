@@ -194,7 +194,8 @@ def test_a_sea_saved_for_fewer_boats_starts_over(tmp_path, monkeypatch):
     a.save()
     monkeypatch.setattr(omrade, "BOATS", BOATS)
     b = Area("karibien", path, seed=6, now=0.0)
-    assert len(b.room.games) == BOATS and b.room.seed == 6 and path.with_suffix(".farre.json").exists()
+    assert len(b.room.games) == BOATS and b.room.seed == 6 and not path.exists()
+    assert b.epoch == 2 and b.why == "driftsattning" and (path.parent / "arkiv").is_dir()
 
 
 

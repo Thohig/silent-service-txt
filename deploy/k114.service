@@ -13,7 +13,8 @@ Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 Restart=always
 RestartSec=2
 # Rummen sparas inte på servern: en omstart stänger dem. Världens områden (en process per område, server/omrade.py)
-# sparas i StateDirectory när den sista båten gått och när tjänsten stoppas (SIGTERM till hela tjänsten).
+# sparas i StateDirectory när den sista båten gått och när tjänsten stoppas (SIGTERM till hela tjänsten), med
+# säkerhetskopior i omraden/kopior och gamla epoker i omraden/arkiv (server/sparande.py).
 StateDirectory=k114
 TimeoutStopSec=10
 DynamicUser=yes

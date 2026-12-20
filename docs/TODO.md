@@ -78,6 +78,11 @@ Webbversionen provad av kaptenen 2026-11-22: fungerar bra. Byggt 2026-11-24 och 
   börjar om; den som går in nära slutet får en kortare patrull (hemkallelsen 12 h före havets slut), och sluttexten är
   `patrol_end` som för båtens egen tid. Är 7 dygn rätt, ska en båt få gå in så nära slutet, och ska havets slut vara
   epoken (M7)? En båt som slutat ersätts av en ny med samma namn (K-119 igen): rätt, eller nya namn?
+- Epoken och sparandet (M5.5, 2026-12-20): när havets tid är slut börjar världen nu om som en ny epok (samma som vid
+  en driftsättning som inte går att migrera), och den gamla kaptenen får en rad i loggen ("Staben har kallat hem alla
+  båtar …" eller "Havets tid är slut …") vid nästa inträde, i stället för att menyn säger det före (5.6). Texterna och
+  att havets slut räknas som epok är valda utan beslut. Kopiorna: 12, högst en i timmen, och 3 arkiverade epoker per
+  område (~0,7 MB per fil med 8 båtar efter en timme): rätt, eller fler/färre? Ingen kopia lämnar servern.
 - Helikopterns Mk 44 (`HeloDef.torpedo`) är av: med den förlorade ja-boten 6 av 8 i krig. Ska den på med en
   mildare regel (t.ex. två eko i rad, eller bara i krig-kort)?
 - Snorkel: K-114 har ingen i spelet. Hade den riktiga 627A en (för dieselgeneratorerna)? I så fall kan det bli

@@ -114,7 +114,23 @@ under havets livstid. Patrullen räknas från båtens inträde (hemkallelsen eft
 slutrapporten är båtens egen. Havet har en egen tid, 7 dygn (`varld.SEA_S`), och börjar om när världen slutar (den
 tiden, eller alla båtar klara). Lobbyn säger nej till den nionde: "området är fullt" vid 8 kaptener i
 området, "världen är full, försök senare" vid 8 i alla områdena tillsammans (`MAX_WORLD_BOATS`; 256 MB och en kärna,
-planens 3.7). En sparfil med färre båtar (före 5.4) börjar om och står kvar som `<nyckel>.farre.json`.
+planens 3.7). En sparfil med färre båtar (före 5.4) börjar om (en ny epok, nedan).
+
+**Sparandet och epoken** (M5.5, `server/sparande.py`): filen är `omraden/<nyckel>.json.gz`, JSON packad med gzip (8
+båtar efter en timme 3,6 ⇒ 0,7 MB och 0,03 s), skriven till en tillfällig fil och flyttad på plats. Den sparas var 5:e
+spelminut (högst var 30:e sekund), när en kapten går (utloggningen), när den sista gått och vid SIGTERM.
+Säkerhetskopior i `omraden/kopior/<nyckel>-<UTC-tid>.json.gz`: en när området öppnas (om den senaste är äldre än 10
+min) och sedan högst en i timmen när det sparas, som hårda länkar; de 12 senaste behålls (`BACKUPS`). Går huvudfilen
+inte att läsa öppnas området ur den senaste kopia som går, och den trasiga filen läggs i `omraden/arkiv/`. En kopia
+läggs tillbaka för hand med området stängt (ingen båt inne): kopiera den till `omraden/<nyckel>.json.gz`.
+Världen börjar om, en ny **epok** (`docs/VARLDEN.md` § 6 och § 9; `Area._new_epoch`), när havets tid är slut eller
+alla båtar slutat, och vid en driftsättning som inte går att migrera: filens epok är äldre än kodens (`sim.state.EPOCH`,
+som höjs när en ändring i `sim/` inte går att migrera med `MIGRATIONS`), eller varken filen eller någon kopia går att
+läsa med den nya koden. Det märks när området öppnas första gången efter driftsättningen (k114-byt byter version bara
+när inget rum eller område är öppet). Filen och kopiorna flyttas till `omraden/arkiv/<nyckel>-epok<n>-<tid>/` (de 3
+senaste epokerna står kvar), och en kapten som hade en båt i den gamla världen får en gång veta det i hälsningen
+(`epoch_end`: `driftsattning` eller `havet`; klientens logg: "Staben har kallat hem alla båtar …"). Hälsningen bär
+också epokens nummer (`epoch`). Utan att menyn säger det före inträdet än (5.6).
 
 ## 4. Webben
 

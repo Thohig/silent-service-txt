@@ -102,6 +102,21 @@ describe("ett område med flera båtar (M5.4)", () => {
     return { skarm, skicka, status: sista.push.s };
   }
 
+  it("säger en gång att världen börjat om när spelarens förra båt var i en epok som slutat (M5.5)", () => {
+    const f = fixtur("hytt");
+    const hello = JSON.parse(f.hello) as { hello: Record<string, unknown> };
+    const rader = (extra: Record<string, unknown>) => {
+      const skarm = new Spelskarm({ order: () => true }, new Tal(tyst), document.body);
+      const spel = new Spel();
+      spel.ta(JSON.stringify({ hello: { ...hello.hello, area: "karibien", boat: 0, ...extra } }));
+      skarm.hello(spel);
+      return skarm.logg.rader;
+    };
+    expect(rader({ epoch: 3, epoch_end: "driftsattning" }).some((r) => r.includes("Staben har kallat hem alla båtar") && r.includes("epok 3"))).toBe(true);
+    expect(rader({ epoch: 2, epoch_end: "havet" }).some((r) => r.includes("Havets tid är slut"))).toBe(true);
+    expect(rader({ epoch: 2 }).some((r) => r.includes("världen har börjat om"))).toBe(false);
+  });
+
   it("visar inte de lediga båtarna, och ingen rad när kaptenen är ensam", () => {
     const { skarm, skicka } = iOmradet();
     const ledig = ["K-1", "ledig"];

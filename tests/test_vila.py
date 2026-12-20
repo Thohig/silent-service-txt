@@ -14,6 +14,7 @@ from sim.scenario.varld import world_patrol_room
 from sim.sea import RETURN_CLEAR_NM, Sea
 from sim.stations.navigation import NavigationStation
 
+from server import sparande
 from server.omrade import Area, area_path
 
 KEY = "spelarens-nyckel-0123456789"
@@ -146,7 +147,7 @@ def test_alone_in_the_area_starpom_takes_the_command_at_once_and_the_sea_stands(
     t = g.now
     assert g.status().command == "starpom" and area.frame(1e6) == [] and g.now == t
     area.save()
-    seat = json.loads(path.read_text())["seats"][0]
+    seat = sparande.read(path)["seats"][0]
     assert seat["starpom"] and seat["starpom_t"] == t
 
     back = Area("karibien", path, seed=7, now=0.0)

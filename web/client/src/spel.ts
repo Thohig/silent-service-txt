@@ -13,6 +13,17 @@ export interface Hello {
   secret_order: string; start_clock: number; token: string; code: string;
   /** Världens område (M5): området, spelarens nyckel (server/spelare.py) och om båten blev spelarens nu. */
   area?: string; player?: string; new_boat?: boolean;
+  /** Världens epok i området, och varför den förra slutade om spelarens båt var i den (M5.5, server/omrade.py). */
+  epoch?: number; epoch_end?: "havet" | "driftsattning";
+}
+
+/** Raden i loggen när spelarens förra värld har slutat sedan sist (M5.5). */
+export function epokSlut(h: Hello): string | null {
+  if (!h.epoch_end) return null;
+  const ny = h.epoch ? ` (epok ${h.epoch})` : "";
+  return h.epoch_end === "havet"
+    ? `Havets tid är slut: världen har börjat om${ny}, och er förra båt är hemkallad.`
+    : `Staben har kallat hem alla båtar: världen har börjat om${ny} efter en ändring som inte gick att föra över.`;
 }
 
 export type Plats = "kapten" | "starpom" | "borta" | "vila" | "ledig" | "slut";

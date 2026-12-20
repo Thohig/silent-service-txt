@@ -58,6 +58,10 @@ import numpy as np
 
 FORMAT = "k114"
 FORMAT_VERSION = 2
+# Världens epok (planens M5.5, `server/omrade.py`): höj den när en ändring i `sim/` inte går att migrera (en ny klass
+# med fält som en äldre sparfil saknar och som inte är en dataklass, ett system som byggts om). Världarna som sparats
+# med en lägre epok slutar när de öppnas efter driftsättningen ("staben kallar hem alla båtar") och börjar om.
+EPOCH = 1
 
 # paket vars klasser och funktioner en sparfil får nämna (testerna lägger till sin egen modul)
 _ALLOWED = {"sim"}

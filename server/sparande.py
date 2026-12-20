@@ -1,0 +1,184 @@
+"""Områdets sparfil på servern (planens M5.5): packad, atomär, med säkerhetskopior och epoker.
+
+Ett område (`server/omrade.py`) sparas var 5:e spelminut, när en kapten går och när processen stänger. Här bor hur:
+
+- **Filen** är `<datamapp>/omraden/<nyckel>.json.gz`: JSON packad med gzip (~5 gånger mindre: 8 båtar efter en timme
+  3,6 ⇒ 0,7 MB, 0,03 s), skriven till en tillfällig fil och flyttad på plats (`os.replace`), så att en halv fil
+  aldrig blir kvar. En opackad `<nyckel>.json` från 5.1–5.4 läses också (`read` känner igen gzip på de första byten).
+- **Säkerhetskopiorna** står i `omraden/kopior/<nyckel>-<tid>.json.gz` (tiden i UTC). En när området öppnas, om den
+  senaste är äldre än `BACKUP_OPEN_GAP_S` (filen som lästes, som hård länk: den kostar inget förrän filen skrivs om),
+  och sedan högst en per `BACKUP_EVERY_S` när det sparas. De `BACKUPS` senaste behålls. Går huvudfilen inte att läsa
+  (en trasig disk, en bugg i det som skrev den) läser området den senaste kopia som går (`candidates`).
+- **Epoken** (`docs/VARLDEN.md` § 6 och § 9): när världen börjar om flyttas filen och kopiorna till
+  `omraden/arkiv/<nyckel>-epok<n>-<tid>/` (`end_epoch`), och de `ARCHIVED_EPOCHS` senaste epokerna behålls. Varför
+  världen börjar om avgör området: havets tid är slut, eller en driftsättning som inte går att migrera.
+
+Att lägga tillbaka en kopia för hand (servern stoppad eller området stängt): kopiera den till `omraden/<nyckel>.json.gz`.
+"""
+from __future__ import annotations
+
+import calendar
+import gzip
+import json
+import os
+import re
+import shutil
+import time
+import zlib
+from pathlib import Path
+from typing import Any, Callable
+
+SUFFIX = ".json.gz"
+LEVEL = 6                           # gzip: nivå 1 ger 7 % större fil, 9 dubbla tiden; skillnaderna är små
+BACKUPS = 12                        # säkerhetskopior per område
+BACKUP_EVERY_S = 3600.0             # verklig tid mellan två kopior när området sparas
+BACKUP_OPEN_GAP_S = 600.0           # en kopia när området öppnas, om den senaste är äldre än så
+ARCHIVED_EPOCHS = 3                 # avslutade epoker per område som står kvar i arkivet
+
+_GZIP = b"\x1f\x8b"
+_STAMP = "%Y%m%d-%H%M%S"
+_BACKUP = re.compile(r"(?P<key>[a-z0-9_]+)-(?P<t>\d{8}-\d{6})-(?P<ms>\d{3})\.json\.gz")
+_EPOCH = re.compile(r"(?P<key>[a-z0-9_]+)-epok(?P<n>\d+)-(?P<t>\d{8}-\d{6}-\d{3})")
+
+# det som kan gå fel när en fil läses: den saknas, är trasig, är ingen gzip eller ingen JSON
+READ_ERRORS = (OSError, EOFError, zlib.error, UnicodeDecodeError, ValueError)
+
+
+def area_file(root: Path, key: str) -> Path:
+    return Path(root) / "omraden" / f"{key}{SUFFIX}"
+
+
+def read(path: Path) -> Any:
+    """Filens JSON, packad eller inte; `READ_ERRORS` om den inte går att läsa."""
+    data = Path(path).read_bytes()
+    if data[:2] == _GZIP:
+        data = gzip.decompress(data)
+    return json.loads(data)
+
+
+def write(path: Path, state: Any) -> int:
+    """Skriv packat och atomärt; filens storlek."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = gzip.compress(json.dumps(state, separators=(",", ":")).encode(), compresslevel=LEVEL, mtime=0)
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+    return len(data)
+
+
+def _now() -> float:
+    return time.time()
+
+
+def _stamp(t: float) -> str:
+    return time.strftime(_STAMP, time.gmtime(t)) + f"-{int(t * 1000) % 1000:03d}"
+
+
+def _when(name: str) -> float | None:
+    m = _BACKUP.fullmatch(name)
+    if m is None:
+        return None
+    return calendar.timegm(time.strptime(m["t"], _STAMP)) + int(m["ms"]) / 1000
+
+
+class Store:
+    """Ett områdes fil, kopior och arkiv. `clock`: verklig tid (annars `_now`, som testerna byter)."""
+
+    def __init__(self, path: Path, key: str, clock: Callable[[], float] | None = None) -> None:
+        self.path, self.key, self.clock = Path(path), key, clock
+        self.dir = self.path.parent
+        self.copies = self.dir / "kopior"
+        self.archive = self.dir / "arkiv"
+
+    def now(self) -> float:
+        return self.clock() if self.clock is not None else _now()
+
+    @property
+    def legacy(self) -> Path:
+        """Den opackade filen från 5.1–5.4."""
+        return self.dir / f"{self.key}.json"
+
+    def files(self) -> list[Path]:
+        """Huvudfilen (och en opackad från före 5.5) som finns."""
+        return [p for p in (self.path, self.legacy) if p.exists()]
+
+    def backups(self) -> list[Path]:
+        """Kopiorna, nyast först."""
+        if not self.copies.is_dir():
+            return []
+        found = [(t, p) for p in self.copies.iterdir()
+                 if (m := _BACKUP.fullmatch(p.name)) and m["key"] == self.key and (t := _when(p.name)) is not None]
+        return [p for _, p in sorted(found, reverse=True)]
+
+    def candidates(self) -> list[Path]:
+        """Det området kan öppnas ur, i ordning: huvudfilen och sedan kopiorna, nyast först."""
+        return self.files() + self.backups()
+
+    def save(self, state: Any) -> int:
+        """Spara, och ta en kopia om den senaste är äldre än `BACKUP_EVERY_S`; filens storlek."""
+        n = write(self.path, state)
+        if self.legacy.exists():
+            self.legacy.unlink()                    # den packade har tagit över
+        self.backup(BACKUP_EVERY_S)
+        return n
+
+    def backup(self, gap_s: float) -> Path | None:
+        """En kopia av huvudfilen om den senaste är äldre än `gap_s` (en hård länk: filen skrivs alltid om med en
+        ny, så kopian står kvar som den var); de `BACKUPS` senaste behålls."""
+        src = next(iter(self.files()), None)
+        if src is None:
+            return None
+        now = self.now()
+        old = self.backups()
+        if old and now - (_when(old[0].name) or 0.0) < gap_s:
+            return None
+        self.copies.mkdir(parents=True, exist_ok=True)
+        dst = self.copies / f"{self.key}-{_stamp(now)}{SUFFIX}"
+        if dst.exists():
+            return None
+        if src.suffix == ".json":                   # en opackad fil från före 5.5: packad i kopian
+            write(dst, read(src))
+        else:
+            try:
+                os.link(src, dst)
+            except OSError:
+                shutil.copy2(src, dst)
+        for p in self.backups()[BACKUPS:]:
+            p.unlink(missing_ok=True)
+        return dst
+
+    def set_aside(self, path: Path, why: str) -> Path:
+        """En fil som inte gick att läsa, flyttad till arkivet (för felsökningen); vart."""
+        self.archive.mkdir(parents=True, exist_ok=True)
+        dst = self.archive / f"{self.key}-{why}-{_stamp(self.now())}{''.join(path.suffixes)}"
+        os.replace(path, dst)
+        return dst
+
+    def epochs(self) -> list[int]:
+        """De avslutade epokernas nummer i arkivet."""
+        if not self.archive.is_dir():
+            return []
+        return sorted(int(m["n"]) for p in self.archive.iterdir()
+                      if p.is_dir() and (m := _EPOCH.fullmatch(p.name)) and m["key"] == self.key)
+
+    def end_epoch(self, epoch: int) -> Path | None:
+        """Epoken `epoch` är slut: filen och kopiorna till arkivet (`<nyckel>-epok<n>-<tid>/`); de
+        `ARCHIVED_EPOCHS` senaste epokerna står kvar. Var de står, eller None om det inte fanns något."""
+        moving = self.files() + self.backups()
+        if not moving:
+            return None
+        dst = self.archive / f"{self.key}-epok{epoch}-{_stamp(self.now())}"
+        dst.mkdir(parents=True)
+        for p in moving:
+            os.replace(p, dst / p.name)
+        if self.copies.is_dir() and not any(self.copies.iterdir()):
+            self.copies.rmdir()
+        dirs = sorted((int(m["n"]), p.name, p) for p in self.archive.iterdir()
+                      if p.is_dir() and (m := _EPOCH.fullmatch(p.name)) and m["key"] == self.key)
+        for _, _, p in dirs[:-ARCHIVED_EPOCHS]:
+            shutil.rmtree(p, ignore_errors=True)
+        return dst

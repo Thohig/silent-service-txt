@@ -1,10 +1,13 @@
 """Världens områden på servern: en process per aktivt område (`docs/VARLDEN.md` § 10, planens M5.1).
 
-Ett område utan båtar har ingen process, bara en sparfil (`<datamapp>/omraden/<nyckel>.json`). Lobbyn
-(`server/app.py`) startar områdets process när en båt går in (`{"op": "enter", "area": "karibien"}`), och ber den
-spara och stänga när den sista går. Processen läser sparfilen om den finns (`Sea.from_state`, `sim/state.py`), annars
-bygger den området ur ett frö; ett område där alla båtar slutat (sänkta, hemkallade) börjar om med ett nytt frö,
-och den gamla filen står kvar som `<nyckel>.slut.json`.
+Ett område utan båtar har ingen process, bara en sparfil (`<datamapp>/omraden/<nyckel>.json.gz`, `server/sparande.py`
+med säkerhetskopiorna och arkivet, M5.5). Lobbyn (`server/app.py`) startar områdets process när en båt går in
+(`{"op": "enter", "area": "karibien"}`), och ber den spara och stänga när den sista går. Processen läser sparfilen om
+den finns (`Sea.from_state`, `sim/state.py`), eller den senaste säkerhetskopia som går att läsa, annars bygger den
+området ur ett frö. Världen börjar om (en ny epok, `Area._new_epoch`) när havets tid är slut eller alla båtar slutat,
+och vid en driftsättning som inte går att migrera: filens epok är äldre än kodens (`sim.state.EPOCH`), eller ingen fil
+går att läsa. Den gamla världen står kvar i arkivet, och kaptenerna som hade en båt där får veta det i hälsningen
+(`epoch_end`).
 
 Delarna:
 - `Area`: området i en process, utan nät och utan processer (testerna kör den direkt): rummet (`sim.net.Room`) med
@@ -40,11 +43,13 @@ from typing import Any, Awaitable, Callable
 
 from sim.net import SHARED_SCALE_CAP, Clock, Room, Seat
 from sim.sea import Sea
+from sim.state import EPOCH
 
+from . import sparande
 from .spelare import NO_KEY, owner, valid_key
 
 FORMAT = "k114-omrade"
-VERSION = 2                     # 2 (M5.2): båten hör till spelarens nyckel (`owner`), inte till platsens
+VERSION = 3                     # 2 (M5.2): båten hör till spelarens nyckel (`owner`), inte till platsens; 3 (M5.5): epoken
 CLOSE_TIMEOUT_S = 20.0          # så länge väntar lobbyn på att ett område sparat och stängt
 START_TIMEOUT_S = 30.0
 SAVE_EVERY_GAME_S = 300.0       # området sparas under spelet var 5:e spelminut (en process kan dö utan att hinna spara)
@@ -80,7 +85,7 @@ def data_dir() -> Path:
 
 
 def area_path(root: Path, key: str) -> Path:
-    return root / "omraden" / f"{key}.json"
+    return sparande.area_file(root, key)
 
 
 class _GameMaker:
@@ -102,6 +107,10 @@ class Area:
         if key not in WORLD_AREAS:
             raise KeyError(f"okänt område {key!r}")
         self.key, self.path = key, Path(path)
+        self.store = sparande.Store(self.path, key)
+        self.epoch = 1                              # världens epok i området: räknas upp varje gång världen börjar om
+        self.former: list[str] = []                 # ägarna (SHA-256) i den förra epoken som inte fått veta att den slutat
+        self.why: str | None = None                 # varför den förra epoken slutade ("havet", "driftsattning")
         self.conns: dict[int, Seat] = {}
         self.owners: list[str | None] = []          # per båt: ägarens nyckel som SHA-256 (`spelare.owner`), eller None
         self.seen: list[float | None] = []          # per båt: när den senast hade sin kapten (verklig tid)
@@ -113,35 +122,77 @@ class Area:
         self._saved_real_t = time.monotonic()
 
     def _open(self, seed: int) -> Room:
-        if self.path.exists():
+        """Området ur sparfilen, eller ur den senaste säkerhetskopia som går att läsa; annars börjar en ny epok
+        (`_new_epoch`): havets tid är slut, epoken i filen är äldre än kodens (`sim.state.EPOCH`), eller ingen fil
+        går att läsa eller migrera efter en driftsättning."""
+        store = self.store
+        first: dict | None = None                   # huvudfilens område, också om havet inte gick att läsa
+        tried = False
+        for path in store.candidates():
+            tried = True
             try:
-                state = migrate(json.loads(self.path.read_text()))
+                raw = sparande.read(path)
+            except sparande.READ_ERRORS as e:
+                print(f"{path}: {type(e).__name__}: {e}", file=sys.stderr)
+                continue
+            if first is None and isinstance(raw, dict):
+                first = raw
+            try:
+                state = migrate(raw)
+            except ValueError as e:
+                print(f"{path}: {e}", file=sys.stderr)
+                continue
+            if state["code_epoch"] < EPOCH:         # en ändring som inte går att migrera: kopiorna är äldre än så
+                return self._new_epoch(seed, state, "driftsattning")
+            try:
                 sea = Sea.from_state(state["sea"])
-            except (ValueError, KeyError, TypeError) as e:
-                # en fil som inte går att läsa (en driftsättning som inte gick att migrera, M5.5): ett nytt hav,
-                # och den gamla står kvar bredvid
-                print(f"{self.path}: {type(e).__name__}: {e}; området börjar om", file=sys.stderr)
-                os.replace(self.path, self.path.with_suffix(".olasbar.json"))
-                return self._build(seed)
-            if len(sea.games) < BOATS:
-                # ett hav byggt för färre båtar (före M5.4) får inga fler: det börjar om, och den gamla står kvar
-                print(f"{self.path}: {len(sea.games)} båtar, inte {BOATS}; området börjar om", file=sys.stderr)
-                os.replace(self.path, self.path.with_suffix(".farre.json"))
-                return self._build(seed)
-            if sea.world.outcome is None and not all(g.over for g in sea.games):
-                room = Room(self.key, state["seed"], games=sea.games, shared_cap=SHARED_SCALE_CAP)
-                for seat, s in zip(room.seats, state["seats"]):
-                    seat.claimed, seat.starpom = s["claimed"], s["starpom"]
-                    if seat.starpom:        # vilan räknas från när starpom tog befälet (en äldre fil: nu)
-                        seat.starpom_t = s.get("starpom_t", room.games[seat.n].now)
-                seats = state["seats"][:len(room.seats)]
-                pad = [None] * (len(room.seats) - len(seats))        # fler båtar än filen kände
-                self.owners = [s["owner"] for s in seats] + pad
-                self.seen = [s["seen"] for s in seats] + pad
-                self.public = state.get("public", self.public)
-                return room
-            os.replace(self.path, self.path.with_suffix(".slut.json"))      # patrullen är slut: ett nytt hav
-        return self._build(seed)
+            except Exception as e:                  # en klass eller ett fält som koden inte längre känner
+                print(f"{path}: {type(e).__name__}: {e}", file=sys.stderr)
+                continue
+            if len(sea.games) < BOATS:              # ett hav byggt för färre båtar (före M5.4) får inga fler
+                return self._new_epoch(seed, state, "driftsattning")
+            if sea.world.outcome is not None or all(g.over for g in sea.games):
+                return self._new_epoch(seed, state, "havet")       # havets tid är slut, eller alla båtar klara
+            if path not in store.files():
+                for bad in store.files():           # huvudfilen gick inte att läsa: den står kvar i arkivet
+                    print(f"{bad}: läst ur kopian {path.name} i stället", file=sys.stderr)
+                    store.set_aside(bad, "olasbar")
+            return self._resume(state, sea)
+        if not tried:                               # ett område som aldrig funnits (eller vars fil tagits bort)
+            self.epoch = max(store.epochs(), default=0) + 1
+            return self._build(seed)
+        return self._new_epoch(seed, first, "driftsattning")
+
+    def _resume(self, state: dict, sea: Sea) -> Room:
+        room = Room(self.key, state["seed"], games=sea.games, shared_cap=SHARED_SCALE_CAP)
+        for seat, s in zip(room.seats, state["seats"]):
+            seat.claimed, seat.starpom = s["claimed"], s["starpom"]
+            if seat.starpom:        # vilan räknas från när starpom tog befälet (en äldre fil: nu)
+                seat.starpom_t = s.get("starpom_t", room.games[seat.n].now)
+        seats = state["seats"][:len(room.seats)]
+        pad = [None] * (len(room.seats) - len(seats))        # fler båtar än filen kände
+        self.owners = [s["owner"] for s in seats] + pad
+        self.seen = [s["seen"] for s in seats] + pad
+        self.public = state.get("public", self.public)
+        self.epoch, self.former, self.why = state["epoch"], list(state["former"]), state["why"]
+        self.store.backup(sparande.BACKUP_OPEN_GAP_S)        # filen som lästes, innan den skrivs om
+        return room
+
+    def _new_epoch(self, seed: int, old: dict | None, why: str) -> Room:
+        """Världen börjar om (`docs/VARLDEN.md` § 6 och § 9): havets tid är slut ("havet"), eller en driftsättning
+        som inte går att migrera ("driftsattning": staben kallar hem alla båtar). Filen och kopiorna går till arkivet,
+        och kaptenerna som hade en båt i den gamla världen får veta det när de kommer tillbaka (`former`)."""
+        try:
+            prev = migrate(old) if old is not None else None
+        except ValueError:
+            prev = None
+        epoch = max([prev["epoch"] if prev else 0] + self.store.epochs()) or 1
+        former = sorted({s["owner"] for s in prev["seats"] if s.get("owner")}) if prev else []
+        where = self.store.end_epoch(epoch)
+        print(f"{self.key}: epok {epoch} slut ({why}){f', arkiverad i {where}' if where else ''}", file=sys.stderr)
+        room = self._build(seed)
+        self.epoch, self.former, self.why = epoch + 1, former, why
+        return room
 
     def _build(self, seed: int) -> Room:
         from sim.game import Game
@@ -176,7 +227,10 @@ class Area:
         self.owners[n] = h
         self.seen[n] = time.time()
         self.conns[c] = seat
-        out = [(c, "o", self._hello(seat, key, new))]
+        told = h in self.former
+        if told:
+            self.former.remove(h)
+        out = [(c, "o", self._hello(seat, key, new, self.why if told else None))]
         if first := seat.push():
             out.append((c, "o", first))
         return out
@@ -221,13 +275,16 @@ class Area:
         game.log(f"NY BÅT: {boat.id} på plats {n} efter {old.boat.id}")
         return n
 
-    def _hello(self, seat: Seat, key: str, new: bool) -> str:
+    def _hello(self, seat: Seat, key: str, new: bool, ended: str | None = None) -> str:
         msg = json.loads(seat.hello())
         msg["hello"]["area"] = self.key
         msg["hello"]["seed"] = self.public                  # fröet bygger havets sanning: aldrig till klienten
         msg["hello"]["player"] = key                        # spelarens nyckel, samma som klienten gick in med
         msg["hello"]["token"] = ""                          # platsens nyckel gäller inte: båten hör till spelaren
         msg["hello"]["new_boat"] = new                      # båten blev spelarens nu (klienten skriver ut ordern)
+        msg["hello"]["epoch"] = self.epoch
+        if ended:                                           # spelarens båt var i en värld som slutat sedan sist
+            msg["hello"]["epoch_end"] = ended
         return json.dumps(msg)
 
     def message(self, c: int, text: str) -> list[tuple[int, str, str]]:
@@ -272,16 +329,15 @@ class Area:
     def to_state(self) -> dict:
         return {"format": FORMAT, "version": VERSION, "key": self.key, "seed": self.room.seed,
                 "saved": time.time(), "public": self.public,
+                "epoch": self.epoch, "code_epoch": EPOCH, "former": self.former, "why": self.why,
                 "seats": [{"owner": o, "seen": t, "claimed": s.claimed, "starpom": s.starpom, "starpom_t": s.starpom_t}
                           for s, o, t in zip(self.room.seats, self.owners, self.seen)],
                 "sea": self.room.games[0].sea.to_state()}
 
     def save(self) -> None:
-        """Hela området till filen, atomärt (en halv fil blir aldrig kvar)."""
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.to_state(), separators=(",", ":")))
-        os.replace(tmp, self.path)
+        """Hela området till filen, packat och atomärt (en halv fil blir aldrig kvar), med säkerhetskopior
+        (`server/sparande.py`)."""
+        self.store.save(self.to_state())
         self._saved_game_t, self._saved_real_t = self.room.games[0].now, time.monotonic()
 
 
@@ -289,13 +345,16 @@ def migrate(state: dict) -> dict:
     """En sparfil i en äldre version till den här; ValueError om den inte går (området börjar då om).
 
     1 ⇒ 2 (M5.2): platsens nyckel (`token`, som klienten fick i hälsningen) blir båtens ägare, så att samma sträng
-    som spelarens nyckel tar tillbaka båten; en plats som ingen tagit har ingen ägare."""
-    if state.get("format") != FORMAT:
+    som spelarens nyckel tar tillbaka båten; en plats som ingen tagit har ingen ägare.
+    2 ⇒ 3 (M5.5): världens epok i området (den första), kodens epok när filen skrevs, och ingen tidigare epok."""
+    if not isinstance(state, dict) or state.get("format") != FORMAT:
         raise ValueError("sparfilen är inget område")
     if state.get("version") == 1:
         state["seats"] = [{"owner": owner(s["token"]) if s["claimed"] else None, "seen": None,
                            "claimed": s["claimed"], "starpom": s["starpom"]} for s in state["seats"]]
         state["version"] = 2
+    if state.get("version") == 2:
+        state.update(epoch=1, code_epoch=1, former=[], why=None, version=3)
     if state.get("version") != VERSION:
         raise ValueError("sparfilen är inget område i den här versionen")
     return state

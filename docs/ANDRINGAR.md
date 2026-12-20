@@ -3,6 +3,31 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M5.5: sparandet på servern och epoken
+
+- **Packad sparfil** (`server/sparande.py`): världens område sparas som `omraden/<nyckel>.json.gz` (gzip nivå 6, med
+  `fsync` och `os.replace`). 8 båtar efter en timme: 3,6 ⇒ 0,7 MB, 0,03 s att packa; `to_state` tar 0,17 s. När det
+  sparas är som förut: var 5:e spelminut (högst var 30:e sekund), när en kapten går, när den sista gått och vid SIGTERM.
+  En opackad `<nyckel>.json` från 5.1–5.4 läses och ersätts av den packade.
+- **Säkerhetskopior** (`Store.backup`): i `omraden/kopior/`, en när området öppnas (om den senaste är äldre än 10 min)
+  och högst en i timmen när det sparas, som hårda länkar (de kostar inget förrän filen skrivs om); de 12 senaste
+  behålls. Går huvudfilen inte att läsa (en halv fil, en trasig disk) öppnas området ur den senaste kopia som går, och
+  den trasiga läggs i arkivet.
+- **Epoken** (`Area._new_epoch`, `sim.state.EPOCH`): ett område har ett epoknummer. Världen börjar om när havets tid
+  är slut eller alla båtar slutat (förut `.slut.json`) och vid en driftsättning som inte går att migrera: filens epok
+  är äldre än kodens `EPOCH` (höjs för hand när en ändring i `sim/` inte går att migrera), havet byggt för färre båtar,
+  eller varken filen eller någon kopia går att läsa med den nya koden (förut `.olasbar.json` och `.farre.json`). Filen
+  och kopiorna läggs i `omraden/arkiv/<nyckel>-epok<n>-<tid>/` (3 epoker kvar). Kaptenerna som hade en båt i den gamla
+  världen (ägarnas SHA-256 i `former`) får en gång `epoch_end` i hälsningen, och klientens logg säger "Staben har
+  kallat hem alla båtar: världen har börjat om (epok 2) …" eller "Havets tid är slut …". Områdets fil version 3
+  (migreringen från 2: epok 1).
+- Provat lokalt: lobbyn med en egen datamapp, en båt i tid 10 i 40 s (sparad under spelet med en kopia), sedan en fil
+  med lägre epok: nästa inträde fick `epoch_end: driftsattning`, epok 2, och den gamla världen med kopian låg i arkivet.
+- Spelet är oförändrat (fingeravtrycket; `sim/` fick bara konstanten `EPOCH`). Tester: `tests/test_sparande.py`
+  (filen, kopiorna, en opackad fil, en trasig fil ur kopian, epoken vid driftsättning och en gång till kaptenen, ett hav
+  som koden inte kan läsa, arkivet), `test_omraden.py`/`test_flera_batar.py`/`test_vila.py` efter den packade filen,
+  `skarm.test.ts` (raden i loggen).
+
 ## 2026-12-20 – M5.4 rättat efter granskningen
 
 - **Ett område låser sig inte** (`server/omrade.py` `Area._renew`, `Sea.renew`, `Room.renew`, `varld.renewed_boat`):
