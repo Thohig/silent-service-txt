@@ -304,11 +304,14 @@ class ChartItems:
         ids, new, blocks, used = [], [], [], set()
         by_id = self.by_id
         by_id.trim(len(self.ids) + self.PRUNE_SLACK)
+        known = by_id.map                               # `_ById.number` utan anropet: sjökortets ~1700 delar
         for item in chart.items:
-            i = by_id.number(item)
-            if i is None and (i := self.ids.get(item)) is not None:
+            hit = known.get(id(item))
+            if hit is not None and hit[0] is item:
+                i = hit[1]
+            elif (i := self.ids.get(item)) is not None:
                 by_id.put(item, i)
-            elif i is None:
+            else:
                 i = self.ids[item] = self.next
                 self.next += 1
                 if isinstance(item, Track) and len(item.points) > self.BLOCK:
