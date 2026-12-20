@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Lägesbyggaren (`kalibrering/lage.py`)
+
+- **En felsökningsfråga på en rad** i stället för ett nytt skript: läget ur ett scenario och frö (`--scenario`,
+  `--seed`, världen med `--batar N` som `world_patrol_room` + `Sea`, rummen), ur en sparfil (`Game.to_state`) eller ur
+  ett områdes fil från servern (`omraden/<nyckel>.json.gz`, läst med `server.omrade.migrate`, sparad tillbaka som område).
+- **Ändringar** med `-a` eller en JSON-fil (`--fil`): placera en båt eller kontakt relativt en annan (`B2 = 2 nm 000
+  från B1, djup 120`), nya kontakter med scenariernas AI (`+jagare DD9 = … jakt B1`; handel, fiske, foxtrot, ubåt),
+  order genom besättningen (`5m B1 > kurs 180`), `bort`/`rensa`, `sjö`, `klocka`, `vakna`. Uppvärmningen körs först
+  (`--utan-uppvarmning` hoppar över den).
+- **Utskrift:** rapporterna per båt med klocka och tid sedan start, sanningen mellan valda enheter (`--par`, `--var`),
+  plottet mot sanningen (`--plott`), översikten och sjökortet i text, `--spara`, `--sanning`, ja-boten (`--ja`).
+  Exemplen i `kalibrering/README.md` under Lägesbyggaren. Tester: `tests/test_lage.py`.
+- **Vad det visade direkt:** två båtar på 2 nm (80 m, 5 kn) i Karibien hör inte varandra på 20 min; på 0,5 nm med den
+  ena i 12 kn klassar den andra den som atomdriven ubåt efter 2 min.
+- Spelet (`sim/`) är oförändrat (fingeravtrycket).
+
 ## 2026-12-20 – M6.7–6.8: hytten i scenarierna
 
 - **Det mesta fanns:** hytten i klienten (5.3) går i workern som mot servern, `sov` ger 60× (`starpom.SLEEP_SCALE`)

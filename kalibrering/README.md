@@ -101,12 +101,52 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `skott_saker.py` | scenarier, frön (1-16 eller 1,4,7), minuter, typer (53-61, SET-53, salva), max skott per spel | ja-boten; vid varje säker lösning (högst var 5:e min per kontakt) spelas fröet om och kaptenen skjuter; lösningens fel, siktfelet och utfallet. `PYTHONHASHSEED=0` |
 | `provspel.py` | scenarier (kommaseparerade), timmar, frö | provspelskaptenen: ja, rutinorder, vyer, periskop, eld på god lösning ≤ 3 nm; hela rapportflödet till `logs/provspel/` att läsa |
 | `kaos.py` | scenarier, frön (kommaseparerade), minuter | kaosboten: slumpade, udda och felaktiga order (också `länsa`, `läns stopp`, `reparera …`), ja/nej/jest på förslagen, vyer varje minut; letar undantag, oifyllda fält, punktdecimaler, kurser utan tre siffror, NaN, sanningens id:n; flödet till `logs/kaos/` |
+| `lage.py` | ett scenario och frö (`--batar N` i världen), en sparfil eller ett områdes fil från servern; ändringar med `-a` eller en JSON-fil | ingen bot (`--ja` ja-boten): ställer upp ett läge, kör det och skriver rapporterna per båt, sanningen mellan enheter, plottet mot sanningen, översikten och sjökortet; se Lägesbyggaren nedan |
 
 Provspel 2026-11-25: `kaos.py` alla 22 scenarier, frön 101–102, 90 min (inga anmärkningar; loggarna lästa för
 hand gav nödblåsningen under is och sonar mot land i Clyde), `skytt.py lyssna alla 101-102 150` (inga larm).
 
 Provkörda 2026-11-15 med ett frö var. Alla gick utan fel. `konvoj.py` och `kuba_jakt.py`
 kördes bara 45 s utan fel, eftersom de har fasta frön och tar lång tid.
+
+## Lägesbyggaren
+
+`lage.py` (2026-12-20) gör en felsökningsfråga till en rad i stället för ett nytt skript: bygg läget (scenario och
+frö, världen med flera båtar, eller en sparfil), ändra det, kör framåt och skriv det man frågar om. Hela
+beskrivningen står överst i filen (`uv run python kalibrering/lage.py -h` för argumenten). Båtarna heter `B1`, `B2` …,
+kontakterna sanningens id (`DD1`, `H3`; nya får det id man ger dem).
+
+```bash
+# två spelarbåtar 2 nm från varandra i Karibien i 20 min: vad hör de av varandra?
+uv run python kalibrering/lage.py --scenario karibien --batar 2 -a "B2 = 2 nm 000 från B1" --kor 20m \
+    --par B1-B2 --var 5m --plott alla
+# en jagare som pingar på 3 nm i konvoj-kort med vår båt på 120 m
+uv run python kalibrering/lage.py --scenario konvoj-kort --seed 5 -a "B1 = djup 120" \
+    -a "+jagare DD9 = 3 nm 045 från B1, mot B1, fart 12, jakt B1" --kor 10m --par B1-DD9 --var 5m --plott B1 --oversikt B1
+# öppna en sparfil och kör 10 min framåt (ett områdes fil från servern: -a "vakna alla", båtarna vilar där)
+uv run python kalibrering/lage.py --sparfil läge.json --kor 10m --ja --sjokort B1 --spara läge2.json.gz
+```
+
+Ändringarna (`-a`, i tur och ordning efter uppvärmningen; med en tid först, `5m B1 > kurs 180`, under körningen):
+
+| Ändring | Vad |
+|---|---|
+| `B2 = 2 nm 000 från B1, djup 120, kurs 090, fart 5` | placera en båt eller kontakt i sanningen (`R nm [i] BBB från ENHET`, `x X y Y`, `mot ENHET`); en egen båts bestick följer med (`Relocated`, som ur vilan) |
+| `+jagare DD9 = 3 nm 045 från B1, mot B1, fart 12, jakt B1, skarp` | ny kontakt med scenariernas AI: `jagare` (`DestroyerAI`; `jakt` har oss, `skarp`, `tyst`), `handel`, `fiske` (`MerchantAI`), `foxtrot` (`FoxtrotAI`), `ubåt` (`PatrolSSN`); `passiv` utan AI |
+| `B1 > kurs 180` | order genom besättningen (`Game.command`), också `ja` |
+| `bort H3`, `rensa` | ta bort en kontakt eller alla (spawnarna lägger ut nya) |
+| `sjö 5`, `klocka 22:30`, `vakna B3` / `vakna alla` | sjögången (fast), klockan vid start (bara scenario), väck vilande båtar |
+
+Utskriften: rapporterna per båt (`B2 06:31:52 +01:52 Sonar (Volkov): …`; `--bara B1`, `--tyst`), `--par B1-B2`
+sanningen (avstånd, bäring, kurs, fart, djup) vid start och slut och var `--var`, `--plott B1` plottet med sanningen
+bredvid (beteckningen paras med sanningen genom sonarens `designation_of`), `--oversikt B1` och `--sjokort B1` i text i
+slutet, `--spara FIL` (`.json`, `.json.gz`; ett områdes fil sparas som område, så att servern kan läsa den) och
+`--sanning [FIL]` sanningsloggen. `--fil läge.json` tar allt som JSON (`{"scenario": …, "andringar": [...], "kor":
+"20m", "par": ["B1-B2"]}`); raden går före filen. Verktyget läser sanningen och kunskapen som botarna, och ändrar spelet
+bara genom det som finns (fartygens tillstånd, `World.contacts`/`ais`, `Game.command`, `Sea.wake`).
+
+Provat 2026-12-20: två båtar på 2 nm i 80 m och 5 kn i Karibien hör inte varandra på 20 min (plotten tomma); på
+0,5 nm med B1 i 12 kn hör B2 den (S-1, ubåt, atomdriven, säker klassning efter 2 min).
 
 ## Siffrorna
 
