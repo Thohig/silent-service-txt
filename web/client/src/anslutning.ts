@@ -4,8 +4,10 @@
 import { ServerFel, Spel, type Handelse } from "./spel";
 
 export const MAX_ORDER = 200;            // net.py MAX_ORDER_CHARS: längre stänger förbindelsen
-const TAKT_ANTAL = 30;                   // servern stänger vid 40 meddelanden på 10 s
-const TAKT_S = 10;
+// Serverns hink (server/granser.py ORDER_BURST 20 i en följd, ORDERS_PER_S 10 i sekunden) stänger förbindelsen när
+// den är tom (TOO_FAST): klientens egen hink är strängare, så att klienten aldrig själv blir avstängd.
+export const TAKT_FOLJD = 15;
+export const TAKT_PER_S = 5;
 const FORSOK_S = [1, 2, 4, 8, 15, 30];   // återanslutningens väntan
 const FORSTA_S = 60;                     // så länge försöker en ny anslutning innan den ger upp (servern släpper
                                          // en död förbindelse efter ping 20 + 20 s)
@@ -136,7 +138,8 @@ export function sparadPlats(f: Forvaring, server: string | null): Plats | null {
 export class Anslutning {
   readonly spel = new Spel();
   private ws: WebSocket | null = null;
-  private skickat: number[] = [];
+  private hink = TAKT_FOLJD;               // orderna som får gå i en följd just nu
+  private hinkT = -Infinity;
   private forsok = 0;
   private stangd = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -232,9 +235,10 @@ export class Anslutning {
     const t = text.trim();
     if (!t || t.length > MAX_ORDER || !this.ws || this.ws.readyState !== 1 || !this.haftHello) return false;
     const nu = this.nu();
-    this.skickat = this.skickat.filter((s) => nu - s < TAKT_S);
-    if (this.skickat.length >= TAKT_ANTAL) return false;
-    this.skickat.push(nu);
+    this.hink = Math.min(TAKT_FOLJD, this.hink + Math.max(0, nu - this.hinkT) * TAKT_PER_S);
+    this.hinkT = nu;
+    if (this.hink < 1) return false;
+    this.hink -= 1;
     this.ws.send(JSON.stringify({ op: "command", a: [t] }));
     return true;
   }

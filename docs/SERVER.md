@@ -80,7 +80,7 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
   stängs.
 - *Byggt 2026-12-17:* `server/lobby.py` (koderna, gränserna, stängningen, hälsan), `server/app.py` (websocket,
   `Origin`, `X-Forwarded-For` bara från 127.0.0.1, högst 40 meddelanden på 10 s och 4 kB per meddelande; sedan A1
-  gränserna nedan),
+  gränserna nedan, och klientens egen hink, 15 i en följd och 5 i sekunden, är strängare än serverns),
   `sim/net.py` (platsens nyckel, frånvaron, starpom, `seats` i läget). Starta med `uv run python -m server`
   (`--alla-origin` på den egna datorn); `--tcp` är den lokala TCP-servern som förut var `server.py`.
 
@@ -177,9 +177,16 @@ Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-1
   av lobbyn innan det går till processen: inget trasigt når den. En tyst ny anslutning stängs efter 30 s.
 - **Per adress:** 10 nya anslutningar i minuten och 3 samtidigt (lobbyn sedan förut), 3 nya spelarnycklar i timmen
   (en ny nyckel tar en ledig båt för gott, 8 i området), 5 `fel` i timmen (fler går inte till området, som annars
-  fylldes av dem: 100 markeringar och 20 kopior), högst 2 båtar samtidigt i världen.
+  fylldes av dem: 100 markeringar och 20 kopior), högst 2 anslutningar till världen samtidigt.
+- **Per nät** (IPv4-adressen eller IPv6-nätet /48, som ett hem ofta har helt; `granser.net_key`): högst 3 olika
+  spelarnycklar, alltså båtar i världen, som gått in de senaste 7 dygnen (`KEYS_PER_NET`, `KEY_MEMORY_S`, havets tid);
+  en nyckel som räknas går alltid in igen, en fjärde får "för många båtar i världen från samma adress". Förut kunde en
+  adress som gick in och ut med en ny nyckel tre gånger i timmen ta alla 8 båtarna på 2 h 40 min, och en /48 hade
+  65 536 adresser à /64 (granskningen av A1). Räknaren finns i minnet: en omstart av lobbyn glömmer den.
 - **Väntan på en försvunnen kapten** (`GRACE_S`, 120 s, då havet står för alla): bara när anslutningen varat minst
-  60 s och adressen inte fått havet att vänta de senaste 10 min; annars tar starpom befälet genast. Utan det höll en
+  60 s och spelarens nyckel inte fått havet att vänta de senaste 10 min; annars tar starpom befälet genast. Väntan räknas
+  per nyckel (två spelare bakom samma adress har var sin) och bara när den ges, alltså när andra är kvar i området: den
+  siste lämnar ändå båten åt starpom, så en vanlig utloggning tar ingen väntan (`Server._grace`). Utan det höll en
   spelare som gick in och ut havet stilla.
 - **`/k114/omraden`** läser filerna högst en gång i sekunden (och när någon gått in eller ut).
 - **Fuzzprovet** (`kalibrering/fuzzprov.py`, `kalibrering/README.md`): servern startad lokalt med gränserna, två ärliga
@@ -187,7 +194,7 @@ Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-1
   märker något, en gräns saknas, områdets process byts, en adress står i klartext eller ett sant id (`OWN2`, `PD1`,
   `SSN-1` …) går till en klient. Mätverktygen som kör många botar från 127.0.0.1 lyfter gränserna i sin egen server
   (`granser.lift()`); `server_matning.py --mot` mot den riktiga servern har dem kvar (10 anslutningar i minuten).
-- **Det gränserna inte stoppar:** många adresser (ett botnät) kan ta områdets 8 båtar, och en kapten som ber om tid 1
+- **Det gränserna inte stoppar:** många adresser (ett botnät, eller flera nät) kan ta områdets 8 båtar, och en kapten som ber om tid 1
   håller havet i tid 1 för alla (takten är den lägsta önskan). Båda är beslut som väntar (`docs/TODO.md`).
 
 ## 4. Webben *(byggt som klienten, M1 och M8; Pyodide-transporten byggdes aldrig)*

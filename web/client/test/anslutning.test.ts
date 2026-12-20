@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Anslutning, type Forvaring, iOmradet, type Lyssnare, MAX_ORDER, nySpelarNyckel, type Oppning, sparadPlats, spelarNyckel,
+  TAKT_FOLJD, TAKT_PER_S,
 } from "../src/anslutning";
 import { serverAdress } from "../src/adress";
 
@@ -74,9 +75,32 @@ describe("anslutningen", () => {
     expect(a.order("x".repeat(MAX_ORDER + 1))).toBe(false);
     let ok = 0;
     for (let i = 0; i < 50; i++) if (a.order("fart 5")) ok++;
-    expect(ok).toBeLessThan(40);
+    expect(ok).toBe(TAKT_FOLJD - 1);                   // den första ordern ovan tog en
+    tick(1);
+    ok = 0;
+    for (let i = 0; i < 50; i++) if (a.order("fart 5")) ok++;
+    expect(ok).toBe(TAKT_PER_S);
     tick(11);
     expect(a.order("fart 5")).toBe(true);
+  });
+
+  it("tömmer aldrig serverns hink (server/granser.py: 20 i en följd, 10 i sekunden)", () => {
+    const { a, sockets, tick } = upp();
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(fixtur.hello);
+    let server = 20;
+    let slump = 7;
+    for (let i = 0; i < 2000; i++) {
+      slump = (slump * 1103515245 + 12345) % 2147483648;
+      const dt = (slump % 5 === 0) ? (slump % 1000) / 1000 : 0.001 * (slump % 7);
+      tick(dt);
+      server = Math.min(20, server + dt * 10);
+      if (a.order("fart 5")) {
+        expect(server).toBeGreaterThanOrEqual(1);
+        server -= 1;
+      }
+    }
   });
 
   it("ansluter igen med kod och nyckel när förbindelsen bryts", () => {

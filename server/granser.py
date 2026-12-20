@@ -7,20 +7,26 @@ i minnet så länge de räknas, och de nycklar en adress gått in med bara som n
 En rad i serverns logg om en gräns (`Guard.refused`) har hashens 12 första tecken, högst en gång i timmen per adress
 och gräns.
 
-Gränserna (per adress är IPv4-adressen eller IPv6-nätet /64, `lobby.ip_key`):
+Gränserna (per adress är IPv4-adressen eller IPv6-nätet /64, `lobby.ip_key`; per nät IPv4-adressen eller IPv6-nätet
+/48, `net_key`, som ett hem ofta har helt):
 - **anslutningar:** högst `CONNECTIONS_PER_MIN` nya i minuten per adress (också de som får nej), och samtidigt
   `lobby.MAX_CONNECTIONS_PER_IP`;
 - **order:** en hink per anslutning, `ORDERS_PER_S` i sekunden och högst `ORDER_BURST` i en följd (per adress
   följer det av de tre anslutningarna); en anslutning som tömt hinken stängs;
 - **meddelandet:** högst `MAX_MESSAGE` byte (websockets stänger större med 1009), och bara en order som
   `sim.net.order_text` godtar; allt annat stänger anslutningen i lobbyn och når aldrig områdets process;
-- **spelarnycklar:** högst `NEW_KEYS_PER_HOUR` olika nycklar i timmen per adress (en ny nyckel är en ny båt);
+- **spelarnycklar:** högst `NEW_KEYS_PER_HOUR` olika nycklar i timmen per adress, och högst `KEYS_PER_NET` olika
+  nycklar per nät som gått in de senaste `KEY_MEMORY_S` (en ny nyckel tar en ledig båt, och båten blir nyckelns tills
+  patrullen är slut eller havet börjar om, `omrade.Area._boat_for`: utan det tog en adress som gick in och ut med en
+  ny nyckel tre i timmen alla åtta båtarna i området på några timmar, och en /48 kom förbi gränsen per /64 direkt);
 - **`fel`:** högst `MARKS_PER_HOUR` markeringar i timmen per adress; fler går inte vidare till området (de tar
   annars de 100 platserna i filen och sparningarna);
-- **båtar:** högst `BOATS_PER_ADDRESS` båtar samtidigt i världen per adress (två spelare i samma hem går);
+- **båtar:** högst `BOATS_PER_ADDRESS` anslutningar till världens områden samtidigt per adress (två spelare i samma
+  hem går); båtarna i världen per adress begränsas av `KEYS_PER_NET`;
 - **väntan:** havet väntar `sim.net.GRACE_S` på en kapten som försvunnit (en tappad anslutning) bara om anslutningen
-  varat minst `GRACE_MIN_CONNECTED_S` och adressen inte fått havet att vänta de senaste `GRACE_EVERY_S`; annars tar
-  starpom befälet genast (`Guard.grace`, `Area.leave`). Utan det höll en spelare som gick in och ut havet stilla för
+  varat minst `GRACE_MIN_CONNECTED_S` och spelarens nyckel inte fått havet att vänta de senaste `GRACE_EVERY_S`;
+  annars tar starpom befälet genast (`Guard.grace`, `Area.leave`). Väntan räknas per nyckel (två spelare i ett hem
+  har var sin) och bara när den ges: är kaptenen den siste i området tar starpom befälet ändå, och då frågas inte. Utan det höll en spelare som gick in och ut havet stilla för
   alla (fuzzprovet: 2 spelsekunder på en minut).
 
 `lift()` tar bort gränserna för provens egen server på den egna datorn (alla botar kommer från 127.0.0.1).
@@ -29,6 +35,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import os
 import secrets
 import sys
@@ -44,6 +51,8 @@ ORDERS_PER_S = 10.0
 ORDER_BURST = 20
 CONNECTIONS_PER_MIN = 10           # klienten försöker igen efter 1, 2, 4, 8, 15 och 30 s: sex på en minut
 NEW_KEYS_PER_HOUR = 3            # en ny nyckel tar en ledig båt för gott (8 i området): två i ett hem och en till
+KEYS_PER_NET = 3                   # olika nycklar (båtar) per nät som räknas samtidigt: två i ett hem och en till
+KEY_MEMORY_S = 7 * 24 * 3600.0     # så länge räknas en nyckel efter att den senast gick in (havets tid, `varld.SEA_S`)
 MARKS_PER_HOUR = 5
 BOATS_PER_ADDRESS = 2
 GRACE_MIN_CONNECTED_S = 60.0       # verkliga sekunder: kortare anslutningar väntas inte in
@@ -57,16 +66,30 @@ TOO_FAST = "för många meddelanden"
 TOO_MANY_CONNECTIONS = "för många anslutningar från samma adress, försök om en stund"
 TOO_MANY_KEYS = "för många nya spelare från samma adress, försök senare"
 TOO_MANY_BOATS = "högst två båtar från samma adress"
+TOO_MANY_OWNED = "för många båtar i världen från samma adress"
 
 
 def lift() -> None:
     """Inga gränser per adress (provens server på den egna datorn: alla botar från 127.0.0.1)."""
     global ORDERS_PER_S, ORDER_BURST, CONNECTIONS_PER_MIN, NEW_KEYS_PER_HOUR, MARKS_PER_HOUR, BOATS_PER_ADDRESS
-    global GRACE_MIN_CONNECTED_S, GRACE_EVERY_S
+    global GRACE_MIN_CONNECTED_S, GRACE_EVERY_S, KEYS_PER_NET
     big = 10 ** 6
     ORDERS_PER_S = ORDER_BURST = CONNECTIONS_PER_MIN = NEW_KEYS_PER_HOUR = MARKS_PER_HOUR = BOATS_PER_ADDRESS = big
+    KEYS_PER_NET = big
     GRACE_MIN_CONNECTED_S = GRACE_EVERY_S = 0.0
     _lobby.MAX_CONNECTIONS_PER_IP = _lobby.MAX_NEW_ROOMS_PER_IP_HOUR = big
+
+
+def net_key(ip: str) -> str:
+    """Nätet som räknar nycklarna: IPv4-adressen (som `ip_key`), eller IPv6-nätet /48 (ett hem har ofta /48 eller /56,
+    och var /64 i det vore annars en egen adress)."""
+    try:
+        a = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if a.version == 6 and a.ipv4_mapped is None:
+        return str(ipaddress.ip_network(f"{a}/48", strict=False))
+    return ip_key(ip)
 
 
 def load_salt(root: Path) -> bytes:
@@ -123,15 +146,20 @@ class Guard:
         self.clock = clock
         self._conns: dict[str, deque] = {}           # (tid,) per adress, den senaste minuten
         self._keys: dict[str, deque] = {}            # (tid, nyckelns SHA-256) per adress, den senaste timmen
+        self._owned: dict[str, dict[str, float]] = {}  # nät ⇒ nyckelns SHA-256 ⇒ när den senast gick in
         self._marks: dict[str, deque] = {}           # (tid,) per adress, den senaste timmen
         self._boats: dict[str, int] = {}
-        self._graced: dict[str, float] = {}           # när adressen senast fick havet att vänta
+        self._graced: dict[str, float] = {}           # när nyckeln (SHA-256) senast fick havet att vänta
         self._logged: dict[tuple[str, str], float] = {}
         self._tended = 0.0
 
     def address(self, ip: str) -> str:
         """Adressens saltade hash: det enda om adressen som räknas, och aldrig adressen själv."""
         return hmac.new(self._salt, ip_key(ip).encode(), hashlib.sha256).hexdigest()[:HASH_CHARS]
+
+    def network(self, ip: str) -> str:
+        """Nätets saltade hash (`net_key`): för IPv4 samma som `address`."""
+        return hmac.new(self._salt, net_key(ip).encode(), hashlib.sha256).hexdigest()[:HASH_CHARS]
 
     def refused(self, addr: str, why: str) -> None:
         """En rad i serverns logg om en gräns, med hashens början: högst en gång i timmen per adress och gräns."""
@@ -154,16 +182,26 @@ class Guard:
         """Hinken för en anslutnings order."""
         return Bucket(ORDERS_PER_S, ORDER_BURST, self.clock())
 
-    def player(self, addr: str, key_hash: str) -> None:
-        """En spelarnyckel går in från adressen (LobbyError: för många olika den senaste timmen)."""
+    def player(self, addr: str, key_hash: str, net: str | None = None) -> None:
+        """En spelarnyckel går in från adressen och nätet (`network`; utan: adressen). LobbyError: för många olika den
+        senaste timmen från adressen, eller nätet har redan `KEYS_PER_NET` nycklar som gått in de senaste
+        `KEY_MEMORY_S`. En nyckel som räknas går alltid in igen."""
         now = self.clock()
+        net = addr if net is None else net
+        owned = self._owned.setdefault(net, {})
+        for h in [h for h, t in owned.items() if now - t >= KEY_MEMORY_S]:
+            del owned[h]
+        known = next((h for h in owned if hmac.compare_digest(h, key_hash)), None)
         d = _recent(self._keys.setdefault(addr, deque()), now, 3600.0)
-        if any(hmac.compare_digest(h, key_hash) for _, h in d):
-            return
-        if len(d) >= NEW_KEYS_PER_HOUR:
-            self.refused(addr, "spelarnycklar")
-            raise LobbyError(TOO_MANY_KEYS)
-        d.append((now, key_hash))
+        if known is None and not any(hmac.compare_digest(h, key_hash) for _, h in d):
+            if len(d) >= NEW_KEYS_PER_HOUR:
+                self.refused(addr, "spelarnycklar")
+                raise LobbyError(TOO_MANY_KEYS)
+            if len(owned) >= KEYS_PER_NET:
+                self.refused(net, "båtar i världen")
+                raise LobbyError(TOO_MANY_OWNED)
+            d.append((now, key_hash))
+        owned[known or key_hash] = now
 
     def boat_in(self, addr: str) -> None:
         """En båt till från adressen (LobbyError: den har redan `BOATS_PER_ADDRESS`); `boat_out` när den går."""
@@ -180,15 +218,16 @@ class Guard:
         else:
             self._boats.pop(addr, None)
 
-    def grace(self, addr: str, connected_s: float) -> bool:
-        """Ska havet vänta på kaptenen vars anslutning just bröts (efter `connected_s` sekunder)?"""
+    def grace(self, key_hash: str, connected_s: float) -> bool:
+        """Ska havet vänta på kaptenen med nyckeln (SHA-256) vars anslutning just bröts efter `connected_s` sekunder?
+        Fråga bara när väntan ges (andra är kvar i området): ett ja räknas som använt."""
         if connected_s < GRACE_MIN_CONNECTED_S:
             return False
         now = self.clock()
-        last = self._graced.get(addr)
+        last = self._graced.get(key_hash)
         if last is not None and now - last < GRACE_EVERY_S:
             return False
-        self._graced[addr] = now
+        self._graced[key_hash] = now
         return True
 
     def mark(self, addr: str) -> bool:
@@ -214,7 +253,13 @@ class Guard:
             del self._logged[k]
         for k in [k for k, t in self._graced.items() if now - t >= GRACE_EVERY_S]:
             del self._graced[k]
+        for net, owned in list(self._owned.items()):
+            for h in [h for h, t in owned.items() if now - t >= KEY_MEMORY_S]:
+                del owned[h]
+            if not owned:
+                del self._owned[net]
 
     def size(self) -> int:
         """Adresserna som räknas (testerna: minnet växer inte utan gräns)."""
-        return len(self._conns) + len(self._keys) + len(self._marks) + len(self._boats) + len(self._logged) + len(self._graced)
+        return (len(self._conns) + len(self._keys) + len(self._marks) + len(self._boats) + len(self._logged) + len(self._graced)
+                + len(self._owned))

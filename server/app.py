@@ -135,7 +135,9 @@ class Server:
         return seat
 
     async def handler(self, ws: ServerConnection) -> None:
-        ip = self.guard.address(client_ip(ws))      # bara hashen: adressen själv räknas och sparas aldrig
+        real_ip = client_ip(ws)
+        ip = self.guard.address(real_ip)            # bara hashen: adressen själv räknas och sparas aldrig
+        net = self.guard.network(real_ip)
         seat: Seat | None = None
         try:
             self.guard.connection(ip)
@@ -166,7 +168,7 @@ class Server:
             if not isinstance(first, dict):
                 raise LobbyError("okänt meddelande")
             if first.get("op") == "enter":
-                await self._in_area(ws, first, ip)
+                await self._in_area(ws, first, ip, net)
                 return
             seat = self._seat_for(first, ip)
             self.conns[seat] = ws
@@ -204,9 +206,9 @@ class Server:
         return order_text(msg)
 
     # ------------------------------------------------------------------ världens områden
-    async def _in_area(self, ws: ServerConnection, first: dict, addr: str) -> None:
+    async def _in_area(self, ws: ServerConnection, first: dict, addr: str, net: str | None = None) -> None:
         """En båt i ett område: orderna går till områdets process, och det den skickar kommer genom `_deliver`.
-        addr: adressens hash (`Guard.address`). Till processen går bara order som lobbyn läst (`_limit`), skrivna om
+        addr: adressens hash (`Guard.address`), net nätets (`Guard.network`, nycklarna per nät). Till processen går bara order som lobbyn läst (`_limit`), skrivna om
         av lobbyn: ett trasigt meddelande stänger anslutningen här och når aldrig området."""
         key = str(first.get("area", ""))
         if key not in world_areas():
@@ -214,7 +216,7 @@ class Server:
         player = valid_key(first.get("player"))          # klienten skapar och sparar nyckeln innan den går in
         if player is None:
             raise LobbyError(NO_KEY)
-        self.guard.player(addr, owner(player))
+        self.guard.player(addr, owner(player), net)
         self.guard.boat_in(addr)
         c = next(self._ids)
         self.area_conns[c] = ws
@@ -235,7 +237,13 @@ class Server:
             self.guard.boat_out(addr)
             self.area_conns.pop(c, None)
             if area is not None:
-                await self.areas.leave(area, c, self.guard.grace(addr, time.monotonic() - since))
+                await self.areas.leave(area, c, self._grace(area, c, player, time.monotonic() - since))
+
+    def _grace(self, area: AreaProcess, c: int, player: str, connected_s: float) -> bool:
+        """Ska havet vänta på kaptenen vars anslutning `c` just bröts (`Guard.grace`)? Frågan ställs bara när väntan
+        ges, alltså när andra är kvar i området (annars tar starpom befälet ändå, `Area.leave`), och per nyckel:
+        två spelare i ett hem har var sin väntan, och en utloggning med området tomt tar ingen."""
+        return bool(area.conns - {c}) and self.guard.grace(owner(player), connected_s)
 
     async def _deliver(self, c: int, kind: str, text: str) -> None:
         ws = self.area_conns.get(c)

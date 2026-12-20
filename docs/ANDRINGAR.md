@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – A1 rättat: båtarna per adress, väntan per nyckel, klientens takt
+
+Granskningen av A1 hittade tre fel; ett test för vart och ett (`tests/test_granser.py`, `web/client/test/anslutning.test.ts`).
+- **En adress tog alla båtarna:** 3 nya nycklar i timmen, och varje nyckel fick en båt för gott; "2 båtar per adress"
+  räknade bara samtidiga anslutningar. En adress som gick in och ut med en ny nyckel ägde alla 8 båtarna i karibien
+  efter 2 h 40 min, och nästa spelare fick "området är fullt". Nu räknar lobbyn per nät (IPv4-adressen eller IPv6-nätet
+  /48, `granser.net_key`, `Guard.network`) högst 3 nycklar som gått in de senaste 7 dygnen (`KEYS_PER_NET`,
+  `KEY_MEMORY_S`); den fjärde får "för många båtar i världen från samma adress", de egna går alltid in igen.
+- **Väntan per adress och också när den inte behövdes:** `Guard.grace` förbrukade adressens väntan vid varje avslut,
+  också för den siste i området (där starpom tar befälet ändå) och vid en vanlig utloggning, och två spelare i ett hem
+  delade den. Nu räknas den per nyckel och frågas bara när andra är kvar i området (`Server._grace`).
+- **Klientens takt:** 30 order på 10 s, medan serverns hink stänger efter 20 i en följd. Klienten har nu en egen hink,
+  15 i en följd och 5 i sekunden (`anslutning.ts` `TAKT_FOLJD`, `TAKT_PER_S`), och tömmer aldrig serverns.
+
 ## 2026-12-20 – A1: gränser mot missbruk på servern, och fuzzprovet
 
 - **I spel:** inget för den som spelar ensam eller som vanligt (fingeravtrycket oförändrat). På servern: en spelare som

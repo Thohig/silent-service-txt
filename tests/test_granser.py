@@ -13,8 +13,9 @@ from websockets.sync.client import connect as ws_connect
 
 from server import granser
 from server.app import Server, run
-from server.granser import (BOATS_PER_ADDRESS, CONNECTIONS_PER_MIN, MARKS_PER_HOUR, NEW_KEYS_PER_HOUR, ORDER_BURST,
-                            TOO_FAST, TOO_MANY_BOATS, TOO_MANY_KEYS, Bucket, Guard, load_salt)
+from server.granser import (BOATS_PER_ADDRESS, CONNECTIONS_PER_MIN, KEY_MEMORY_S, KEYS_PER_NET, MARKS_PER_HOUR,
+                            NEW_KEYS_PER_HOUR, ORDER_BURST, TOO_FAST, TOO_MANY_BOATS, TOO_MANY_KEYS, TOO_MANY_OWNED,
+                            Bucket, Guard, load_salt)
 from server.lobby import LobbyError
 from server.omrade import Area, area_path
 from server.spelare import new_key, owner
@@ -83,7 +84,8 @@ def test_connections_per_minute_per_address():
     g.connection("x")
 
 
-def test_new_player_keys_per_hour_per_address_but_the_same_key_again_always():
+def test_new_player_keys_per_hour_per_address_but_the_same_key_again_always(monkeypatch):
+    monkeypatch.setattr(granser, "KEYS_PER_NET", 100)                    # bara timmens gräns här
     g, clock = _guard()
     keys = [owner(new_key()) for _ in range(NEW_KEYS_PER_HOUR + 1)]
     for k in keys[:-1]:
@@ -93,6 +95,48 @@ def test_new_player_keys_per_hour_per_address_but_the_same_key_again_always():
         g.player("x", keys[-1])
     clock.t += 3601
     g.player("x", keys[-1])
+
+
+def test_an_address_cannot_take_every_boat_in_the_area_by_going_in_and_out_with_new_keys():
+    # granskningen av A1: tre nya nycklar i timmen, och varje nyckel fick en båt för gott; på 2 h 40 min hade
+    # adressen alla 8 båtarna i karibien. Nu räknar nätet de nycklar som gått in de senaste KEY_MEMORY_S.
+    g, clock = _guard()
+    keys = []
+    for _ in range(10):
+        k = owner(new_key())
+        try:
+            g.player("x", k)
+            keys.append(k)
+        except LobbyError as e:
+            assert str(e) in (TOO_MANY_KEYS, TOO_MANY_OWNED)
+        clock.t += 3601
+    assert len(keys) == KEYS_PER_NET < 8
+    for k in keys:
+        g.player("x", k)                                                 # de egna går alltid in igen
+    with pytest.raises(LobbyError, match=TOO_MANY_OWNED):
+        g.player("x", owner(new_key()))
+    g.player("y", owner(new_key()))                                      # en annan adress
+    clock.t += KEY_MEMORY_S
+    g.tend()
+    g.player("x", owner(new_key()))                                      # glömda efter en vecka utan att gå in
+
+
+def test_an_ipv6_net_counts_its_keys_per_48_not_per_64():
+    g, clock = _guard()
+    a64 = [g.address(f"2001:db8:0:{i:x}::1") for i in range(8)]
+    assert len(set(a64)) == 8                                            # var /64 är en egen adress
+    nets = {g.network(f"2001:db8:0:{i:x}::1") for i in range(8)}
+    assert len(nets) == 1 and g.network("2001:db8:1::1") not in nets     # men samma /48
+    assert g.network("203.0.113.7") == g.address("203.0.113.7")          # IPv4: adressen
+    net = nets.pop()
+    got = 0
+    for a in a64:
+        try:
+            g.player(a, owner(new_key()), net)
+            got += 1
+        except LobbyError as e:
+            assert str(e) == TOO_MANY_OWNED
+    assert got == KEYS_PER_NET
 
 
 def test_two_boats_at_a_time_per_address():
@@ -112,6 +156,26 @@ def test_marks_per_hour_per_address():
     assert g.mark("x")
 
 
+def test_the_wait_is_per_key_and_only_used_when_others_are_left_in_the_area(tmp_path):
+    # granskningen av A1: väntan räknades per adress och förbrukades också när den inte behövdes (den siste i
+    # området, en vanlig utloggning). Två spelare i ett hem: A går, B tappar förbindelsen strax efter.
+    srv = Server(data=tmp_path, salt=b"s" * 32)
+
+    class P:
+        def __init__(self, *conns):
+            self.conns = set(conns)
+    a, b, c = new_key(), new_key(), new_key()
+    assert not srv._grace(P(1), 1, a, 1200.0)                            # A var ensam: ingen väntan behövs
+    assert srv._grace(P(1, 2), 1, a, 1200.0)                             # A går medan B spelar: havet väntar
+    assert srv._grace(P(2, 3), 2, b, 1200.0)                             # B tappar förbindelsen: väntar ändå
+    assert not srv._grace(P(1, 3), 1, a, 1200.0)                         # A igen inom tio minuter: ingen
+    assert srv._grace(P(3, 4), 3, c, 1200.0)
+    # A ensam ut och in igen, sedan tappad medan andra spelar: väntan fanns kvar
+    srv2 = Server(data=tmp_path, salt=b"s" * 32)
+    assert not srv2._grace(P(1), 1, a, 1200.0)
+    assert srv2._grace(P(5, 6), 5, a, 1200.0)
+
+
 def test_the_sea_waits_for_a_lost_captain_only_after_a_real_session_and_once_in_ten_minutes():
     g, clock = _guard()
     assert not g.grace("x", 5.0)                                         # in och ut: ingen väntan
@@ -129,7 +193,7 @@ def test_the_counters_are_forgotten():
         g.player(f"a{i}", owner(new_key()))
         g.mark(f"a{i}")
     assert g.size() >= 150
-    clock.t += 3700
+    clock.t += KEY_MEMORY_S + 100
     g.tend()
     assert g.size() == 0
 

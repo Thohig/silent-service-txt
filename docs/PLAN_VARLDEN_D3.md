@@ -387,6 +387,9 @@ spelarnycklar och 5 `fel` i timmen och 2 båtar samtidigt per adress, och havet 
 efter minst 60 s ombord och en gång i 10 min per adress (fuzzprovet: korta besök höll annars havet stilla). Fuzzprovet
 mot en lokalt startad server: inga larm, alla angrepp stoppade, de ärliga kaptenerna märkte inget, ingen sanning i
 trafiken. Öppet: ett botnät kan ta områdets båtar, och tid 1 från en kapten håller havet (`docs/TODO.md`).
+*Rättat efter granskningen samma dag:* en adress (eller ett IPv6-nät /48) räknar högst 3 nycklar, alltså båtar, i
+världen under en vecka (förut tog den alla 8 på 2 h 40 min med tre nya nycklar i timmen); väntan räknas per nyckel och
+bara när den ges; klientens taktgräns (15 i en följd, 5/s) är strängare än serverns hink.
 
 ### M6, ljudet och ensamspelet i klienten (8–10 steg)
 
