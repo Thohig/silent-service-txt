@@ -3,7 +3,9 @@
 Ett rum startas med en kod på fyra bokstäver (utan tecken som går att förväxla) och hittas med den; det finns
 ingen öppen lista. Gränser per IP-adress (IPv6 per /64): anslutningar samtidigt och nya rum per timme, och
 högst ett visst antal rum totalt. Ett rum där ingen kapten varit ansluten på `EMPTY_CLOSE_S` stängs, och
-alla rum efter `MAX_AGE_S`. Inget sparas på disk; IP-adresserna finns bara i minnet så länge de räknas.
+alla rum efter `MAX_AGE_S`. Inget sparas på disk. Lobbyn får aldrig adressen själv, bara dess saltade hash
+(`server/granser.py`, `Guard.address`; `ip_key` görs på adressen innan den hashas), och den finns bara i minnet så
+länge den räknas.
 """
 from __future__ import annotations
 

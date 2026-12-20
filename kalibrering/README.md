@@ -88,6 +88,27 @@ uv run python kalibrering/anslutningsprov.py botar=6 timmar=2 paus=90 vägg_min=
 uv run python kalibrering/sok.py anslutning --larm
 ```
 
+**Fuzzprovet (2026-12-20, A1, `fuzzprov.py`).** Gränserna mot missbruk (`server/granser.py`, `docs/SERVER.md` § 3)
+prövade genom en lokalt startad server, med gränserna kvar: alla kommer från 127.0.0.1 och servern tar adressen ur
+`X-Forwarded-For` (som bakom Caddy), så kaptenerna och angriparna får egna adresser ur dokumentationens nät. Två ärliga
+kaptener går in i Karibien, ber om tid 10 och ger en order var 5:e sekund. Samtidigt: 14 trasiga meddelanden efter
+inträdet (ingen JSON, inget objekt, okänd op, ingen text, `wire`-objekt, för djup JSON, ogiltig UTF-8, för lång order,
+över 4 KiB) och 10 som första meddelande, en flod med 2 000 order, `fel` 15 gånger, en tredje båt från samma adress,
+nya nycklar från samma adress (sist, eftersom varje ny nyckel tar en båt), 15 anslutningar på en gång som sedan är
+tysta, och 160 trasiga anslutningar från 40 adresser. Larmen: `kapten_märkte` (fel, en lucka över 5 s, havet gick
+mindre än en halv spelsekund per sekund), `gräns_saknas`, `områdets_process` (ny pid), `server`, `serverlogg` (en rad som inte är
+`gräns: …`), `adress_i_klartext` (i loggen eller i någon fil i datamappen, också de packade), `sanning` (ett id ur
+sparfilens hav i trafiken till någon klient), `minne`, `undantag`. `tests/test_granser.py` kör det i 45 s.
+
+| lopp | stoppade | kaptenerna | minnet (topp) | sanna id:n mot trafiken | larm |
+|---|---|---|---|---|---|
+| före väntan per adress, 60 s | alla | havet gick 2 s på ~1 min | 152 MB | 48 mot 8 MB | `kapten_märkte` 4 |
+| 150 s, frö 1 | alla (4 gränsrader i loggen) | 1 494 spelsekunder, längsta lucka 1,2 s | 160 MB | 50 mot 18 MB | inga |
+
+```bash
+uv run python kalibrering/fuzzprov.py sekunder=150
+```
+
 **Mätningen i GitHub Actions (2026-12-18).** Världspatrullens mätning (`varld.py`, båda lägena) kan köras med ett
 frö per jobb i stället för lokalt (riktmärket med två botar och 16 frön: 15 min i stället för 30 på Macen; det längsta fröet avgör):
 
@@ -158,6 +179,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `varld_last.py` | världspatrullen: lasten (processor, minne, sparfil) med 1–8 båtar i tid 1 och 10 |
 | `profil.py` | `--scenario KEY` eller `--varld N`, `--minuter`, `--frö`, `--vyer`, `--spara`, `--utan-cprofile`, `--json` | ja-boten med vyerna packade som servern och sparandet; ms per spelsekund och båt för varje del (egen tid) och cProfile (under Profilering) |
 | `omraden_last.py` | båtar per område (`8`, `4,4`), timmar, tid, varm, vägg_min | lasten genom en lokalt startad server: en bot per båt genom lobbyn, minnet och processorn per områdesprocess och lobbyn (5.6) |
+| `fuzzprov.py` | `sekunder=150 minne=256 frö=1` | servern lokalt med gränserna mot missbruk: två ärliga kaptener och angripare med trasiga, överfulla och snabba meddelanden och många anslutningar; larm om kaptenerna märker något, en gräns saknas, en adress står i klartext eller ett sant id går till en klient (A1), utfallet i `logs/skytt/fuzz/` |
 | `anslutningsprov.py` | `botar=6 timmar=2 tid=10 frö=1 paus=60 minne=256 vägg_min=120`, `grace=`/`vila=` kortar `GRACE_S`/`REST_AFTER_S` | botar genom en lokalt startad server som tappar anslutningen, loggar ut, byter nyckel och går alla; larm när rummets regler för kaptenerna bryts (V6), loggen till `logs/skytt/anslutning/` (`sok.py anslutning --larm`) |
 | `gallring_ab.py` | scenario (karibien), frö, spelminuter | ja-boten med och utan gallrade bäringar (`ContactTrack.prune`): samma rapporter och vyer |
 | `arktis.py` | arktis | ja |

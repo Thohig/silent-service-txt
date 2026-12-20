@@ -701,8 +701,8 @@ def server_lines(path: Path) -> list[str]:
 
 START = """import asyncio, sys
 from pathlib import Path
-import server.lobby as L
-L.MAX_CONNECTIONS_PER_IP = L.MAX_NEW_ROOMS_PER_IP_HOUR = 10 ** 6
+import server.granser as G
+G.lift()                            # alla botar kommer från 127.0.0.1
 import server.omrade as O
 if {short!r}:
     ROOT = {root!r}

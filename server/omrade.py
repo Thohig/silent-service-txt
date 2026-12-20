@@ -424,15 +424,18 @@ class Area:
         except Exception as e:                              # spelet går vidare; markeringen står i nästa sparning
             print(f"{self.key}: kunde inte spara markeringen: {type(e).__name__}: {e}", file=sys.stderr)
 
-    def leave(self, c: int) -> None:
+    def leave(self, c: int, grace: bool = True) -> None:
         """Kaptenen går (loggar ut = går till hytten, `docs/VARLDEN.md` § 7). Är han den siste i området tar starpom
         befälet genast och havet står still tills någon kommer (lobbyn sparar och stänger); spelar andra väntar havet
-        `GRACE_S` på honom, sedan för starpom båten och efter `REST_AFTER_S` vilar den (`sim/net.py`)."""
+        `GRACE_S` på honom, sedan för starpom båten och efter `REST_AFTER_S` vilar den (`sim/net.py`).
+        grace False: havet väntar inte, starpom tar befälet genast. Lobbyn säger det när anslutningen var kort eller
+        adressen nyss fått vänta (`server/granser.py`, `Guard.grace`, planens A1): en spelare som går in och ut ska
+        inte kunna hålla havet för de andra."""
         seat = self.conns.pop(c, None)
         if seat is not None and seat not in self.conns.values():
             self.room.release(seat)
             self.seen[seat.n] = time.time()
-            if self.empty and not seat.starpom:
+            if (self.empty or not grace) and not seat.starpom:
                 seat.hand_over()
 
     def _captains_gone(self) -> None:
@@ -622,7 +625,7 @@ async def _serve(area: Area, out) -> None:
                     elif op == "msg":
                         emit(area.message(int(msg["c"]), str(msg["text"])))
                     elif op == "leave":
-                        area.leave(int(msg["c"]))
+                        area.leave(int(msg["c"]), bool(msg.get("grace", True)))
                         save()                      # kaptenen gick: det han gjort är sparat
                     elif op == "close":
                         break
@@ -714,12 +717,12 @@ class AreaProcess:
     def message(self, c: int, text: str) -> None:
         self._send({"op": "msg", "c": c, "text": text})
 
-    def leave(self, c: int) -> bool:
-        """Anslutningen är borta; True om den var den sista (lobbyn stänger då området)."""
+    def leave(self, c: int, grace: bool = True) -> bool:
+        """Anslutningen är borta; True om den var den sista (lobbyn stänger då området). grace: `Area.leave`."""
         if c not in self.conns:
             return False
         self.conns.discard(c)
-        self._send({"op": "leave", "c": c})
+        self._send({"op": "leave", "c": c, "grace": grace})
         return not self.conns
 
     async def close(self) -> None:
@@ -775,8 +778,8 @@ class Areas:
             p.enter(c, player)
             return p
 
-    async def leave(self, p: AreaProcess, c: int) -> None:
-        if p.leave(c):
+    async def leave(self, p: AreaProcess, c: int, grace: bool = True) -> None:
+        if p.leave(c, grace):
             async with self._lock:
                 if not p.conns and not p.closing:
                     await p.close()

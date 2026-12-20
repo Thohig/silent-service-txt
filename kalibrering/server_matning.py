@@ -270,8 +270,8 @@ def main() -> int:
         return remote(rooms, scale, seconds, url, stats_cmd)
     port = free_port()
     # Botarna kommer alla från 127.0.0.1: gränserna per adress lyfts bara i mätningens egen serverprocess.
-    start = ("import asyncio, server.lobby as L\n"
-             "L.MAX_CONNECTIONS_PER_IP = L.MAX_NEW_ROOMS_PER_IP_HOUR = 10 ** 6\n"
+    start = ("import asyncio, server.granser as G\n"
+             "G.lift()\n"
              "from server.app import run\n"
              f"asyncio.run(run('127.0.0.1', {port}, ready=lambda p: print('lyssnar', flush=True)))\n")
     proc = subprocess.Popen([sys.executable, "-c", start], cwd=ROOT,

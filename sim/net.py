@@ -52,6 +52,29 @@ MARKS_KEPT = 100               # markeringarna i ett område (de äldsta går f�
 JOURNAL_KEPT = 50_000          # rummets journal (`Room.journal`): det som ändrar havet utanför spelets egna steg
 
 
+def order_text(line: str | bytes) -> str:
+    """Ordern i ett meddelande från klienten (`{"op": "command", "a": [text]}`), eller ValueError. Bara vanlig JSON
+    med en rad text: aldrig `wire.decode` (en klient ska inte kunna be servern bygga objekt), och ett meddelande som är
+    för djupt för tolken (RecursionError) är bara felaktigt. Lobbyn prövar varje meddelande så innan det går till ett
+    område (`server/app.py`, planens A1), och platsen igen (`Seat.handle`)."""
+    if isinstance(line, (bytes, bytearray)):
+        line = bytes(line).decode()                      # UnicodeDecodeError är ett ValueError
+    try:
+        msg = json.loads(line)
+    except RecursionError:
+        raise ValueError("meddelandet är för djupt") from None
+    if not isinstance(msg, dict):
+        raise ValueError("meddelandet är inget objekt")
+    if msg.get("op") != "command":
+        raise ValueError(f"okänt meddelande: {str(msg.get('op'))[:40]!r}")
+    a = msg.get("a")
+    if not isinstance(a, list) or not a or not isinstance(a[0], str):
+        raise ValueError("ordern är ingen text")
+    if len(a[0]) > MAX_ORDER_CHARS:
+        raise ValueError("ordern är för lång")
+    return a[0]
+
+
 def mark_text(order: str) -> str | None:
     """Texten i `fel <text>` (tom med bara `fel`), eller None: ingen markering."""
     t = order.strip()
@@ -146,14 +169,7 @@ class Seat:
 
     def handle(self, line: str) -> None:
         """Ett meddelande från klienten. Bara order: klockan och vyerna är rummets."""
-        msg = json.loads(line)
-        if not isinstance(msg, dict):
-            raise ValueError("meddelandet är inget objekt")
-        if msg.get("op") != "command":
-            raise ValueError(f"okänt meddelande: {msg.get('op')!r}")
-        text = wire.decode(msg.get("a", []))[0]
-        if not isinstance(text, str) or len(text) > MAX_ORDER_CHARS:
-            raise ValueError("ordern är för lång")
+        text = order_text(line)
         note = mark_text(text)
         if note is not None and self.room.marks is not None:
             self.room.note(self.n, note)

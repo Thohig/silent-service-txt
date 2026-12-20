@@ -16,16 +16,20 @@ Vägar (bakom Caddys `handle /k114*`):
   där starpom väntar på en kapten, och öppna områden).
 
 Bara `Origin` i `origins` (`https://thohig.github.io`) får öppna en websocket. Kommer anslutningen från
-127.0.0.1 (Caddy) gäller adressen i `X-Forwarded-For`, annars aldrig.
+127.0.0.1 (Caddy) gäller adressen i `X-Forwarded-For`, annars aldrig. Adressen görs genast om till en saltad hash
+(`server/granser.py`, planens A1) och räknas, sparas och loggas aldrig i klartext; gränserna mot missbruk (order per
+sekund, meddelandets storlek och form, anslutningar per minut, nya spelarnycklar och `fel` per timme, två båtar per
+adress) står där.
 """
 from __future__ import annotations
 
 import asyncio
 import itertools
 import json
+import os
 import signal
+import sys
 import time
-from collections import deque
 from http import HTTPStatus
 from pathlib import Path
 
@@ -33,17 +37,18 @@ from websockets.asyncio.server import ServerConnection, serve as ws_serve
 from websockets.extensions.permessage_deflate import ServerPerMessageDeflateFactory
 from websockets.exceptions import ConnectionClosed
 
-from sim.net import Clock, Seat
+from sim.net import Clock, Seat, mark_text, order_text
 
+from . import granser
+from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .omrade import AreaFull, AreaProcess, Areas, data_dir, world_areas
-from .spelare import NO_KEY, valid_key
+from .spelare import NO_KEY, owner, valid_key
 from .lobby import Lobby, LobbyError
 
 PREFIX = "/k114"
 ORIGINS = ["https://thohig.github.io"]
 HELLO_TIMEOUT_S = 30           # så länge får en ny anslutning vara tyst innan den säger vad den vill
-MAX_MESSAGE = 4096             # en order är en rad
-MESSAGES_PER_10_S = 40         # fler än så från en anslutning: den stängs
+STATUS_CACHE_S = 1.0           # `/k114/omraden` läser filerna högst en gång i sekunden (och när någon gått in eller ut)
 SEND_TIMEOUT_S = 2.0           # en klient som inte tar emot stoppar inte de andra rummen
 LOCAL = ("127.0.0.1", "::1")
 
@@ -61,16 +66,23 @@ class Server:
     """Lobbyn och anslutningarna: en klocka för alla rum, en uppgift per anslutning."""
 
     def __init__(self, lobby: Lobby | None = None, prefix: str = PREFIX, data: Path | None = None,
-                 origins: list[str] | None = ORIGINS) -> None:
+                 origins: list[str] | None = ORIGINS, salt: bytes | None = None) -> None:
         """data: mappen där världens områden sparas (`area.data_dir()` som standard). origins: sidorna som får läsa
-        områdenas läge (`/k114/omraden`) och öppna en websocket; None: alla (utvecklingen)."""
+        områdenas läge (`/k114/omraden`) och öppna en websocket; None: alla (utvecklingen). salt: adressernas salt
+        (`granser.load_salt`: i `data`, eller på servern i `STATE_DIRECTORY`; annars ett för processens livstid)."""
         self.lobby = lobby or Lobby()
         self.prefix = prefix
         self.origins = origins
         self.conns: dict[Seat, ServerConnection] = {}
-        self.areas = Areas(data if data is not None else data_dir(), self._deliver)
+        root = data if data is not None else data_dir()
+        self.areas = Areas(root, self._deliver)
         self.area_conns: dict[int, ServerConnection] = {}
         self._ids = itertools.count(1)
+        if salt is None:
+            persisted = data is not None or os.environ.get("STATE_DIRECTORY")
+            salt = load_salt(root) if persisted else os.urandom(granser.SALT_BYTES)
+        self.guard = Guard(salt)
+        self._status: tuple[float, tuple, str] | None = None
 
     def health(self) -> dict:
         """Rummen (`Lobby.health`) och områdena; `alla_rum` räknar också öppna områden (bytet väntar på dem)."""
@@ -85,7 +97,10 @@ class Server:
             r.headers["Content-Type"] = "application/json"
             return r
         if request.path == self.prefix + "/omraden":
-            r = connection.respond(HTTPStatus.OK, json.dumps(self.areas.status(), ensure_ascii=False) + "\n")
+            now, inne = time.monotonic(), (self.areas.boats(), tuple(sorted(self.areas.open)))
+            if self._status is None or now - self._status[0] >= STATUS_CACHE_S or self._status[1] != inne:
+                self._status = (now, inne, json.dumps(self.areas.status(), ensure_ascii=False) + "\n")
+            r = connection.respond(HTTPStatus.OK, self._status[2])
             r.headers["Content-Type"] = "application/json; charset=utf-8"
             r.headers["Cache-Control"] = "no-store"
             origin = request.headers.get("Origin")
@@ -120,9 +135,10 @@ class Server:
         return seat
 
     async def handler(self, ws: ServerConnection) -> None:
-        ip = client_ip(ws)
+        ip = self.guard.address(client_ip(ws))      # bara hashen: adressen själv räknas och sparas aldrig
         seat: Seat | None = None
         try:
+            self.guard.connection(ip)
             self.lobby.connect(ip)
         except LobbyError as e:
             await ws.close(1008, str(e)[:120])
@@ -142,21 +158,25 @@ class Server:
             self.lobby.disconnect(ip)
 
         try:
-            first = json.loads(await asyncio.wait_for(ws.recv(), HELLO_TIMEOUT_S))
+            raw = await asyncio.wait_for(ws.recv(), HELLO_TIMEOUT_S)
+            try:
+                first = json.loads(raw)
+            except RecursionError:
+                raise ValueError("för djupt") from None
             if not isinstance(first, dict):
                 raise LobbyError("okänt meddelande")
             if first.get("op") == "enter":
-                await self._in_area(ws, first)
+                await self._in_area(ws, first, ip)
                 return
             seat = self._seat_for(first, ip)
             self.conns[seat] = ws
             await self._send(ws, seat.hello())
             if out := seat.push():
                 await self._send(ws, out)
-            recent: deque[float] = deque()
+            bucket = self.guard.orders()
             async for msg in ws:
-                self._limit(recent, msg)
-                seat.handle(msg if isinstance(msg, str) else msg.decode())
+                self._limit(bucket, msg)
+                seat.handle(msg)
                 if out := seat.push():              # "Jest …" direkt
                     await self._send(ws, out)
         except LobbyError as e:
@@ -167,43 +187,55 @@ class Server:
             await self._error(ws, "felaktigt meddelande")
         except (ConnectionClosed, asyncio.TimeoutError):
             pass
+        except Exception as e:                      # ett fel i servern: syns i loggen, stänger bara den anslutningen
+            print(f"anslutning: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
+            release()
+            await self._error(ws, "felaktigt meddelande")
         finally:
             release()
 
-    @staticmethod
-    def _limit(recent: deque, msg) -> None:
-        now = time.monotonic()
-        recent.append(now)
-        while recent and now - recent[0] > 10:
-            recent.popleft()
-        if len(recent) > MESSAGES_PER_10_S or len(msg) > MAX_MESSAGE:
-            raise LobbyError("för många eller för långa meddelanden")
+    def _limit(self, bucket: granser.Bucket, msg) -> str:
+        """Ordern i meddelandet (`sim.net.order_text`), eller LobbyError/ValueError: anslutningen stängs. Hinken först,
+        så att en ström av skräp kostar lika lite som en ström av order."""
+        if not bucket.take(time.monotonic()):
+            raise LobbyError(TOO_FAST)
+        if len(msg) > MAX_MESSAGE:
+            raise ValueError("för långt")
+        return order_text(msg)
 
     # ------------------------------------------------------------------ världens områden
-    async def _in_area(self, ws: ServerConnection, first: dict) -> None:
-        """En båt i ett område: orderna går till områdets process, och det den skickar kommer genom `_deliver`."""
+    async def _in_area(self, ws: ServerConnection, first: dict, addr: str) -> None:
+        """En båt i ett område: orderna går till områdets process, och det den skickar kommer genom `_deliver`.
+        addr: adressens hash (`Guard.address`). Till processen går bara order som lobbyn läst (`_limit`), skrivna om
+        av lobbyn: ett trasigt meddelande stänger anslutningen här och når aldrig området."""
         key = str(first.get("area", ""))
         if key not in world_areas():
             raise LobbyError("det finns inget sådant område")
         player = valid_key(first.get("player"))          # klienten skapar och sparar nyckeln innan den går in
         if player is None:
             raise LobbyError(NO_KEY)
+        self.guard.player(addr, owner(player))
+        self.guard.boat_in(addr)
         c = next(self._ids)
         self.area_conns[c] = ws
         area: AreaProcess | None = None
+        since = time.monotonic()
         try:
             try:
                 area = await self.areas.enter(key, c, player)
             except AreaFull as e:                       # den nionde båten (M5.4)
                 raise LobbyError(str(e)) from None
-            recent: deque[float] = deque()
+            bucket = self.guard.orders()
             async for msg in ws:
-                self._limit(recent, msg)
-                area.message(c, msg if isinstance(msg, str) else msg.decode())
+                text = self._limit(bucket, msg)
+                if mark_text(text) is not None and not self.guard.mark(addr):
+                    continue                            # för många `fel` från adressen: går inte till området
+                area.message(c, json.dumps({"op": "command", "a": [text]}, ensure_ascii=False))
         finally:
+            self.guard.boat_out(addr)
             self.area_conns.pop(c, None)
             if area is not None:
-                await self.areas.leave(area, c)
+                await self.areas.leave(area, c, self.guard.grace(addr, time.monotonic() - since))
 
     async def _deliver(self, c: int, kind: str, text: str) -> None:
         ws = self.area_conns.get(c)
@@ -228,6 +260,7 @@ class Server:
     def step(self, dt: float, now: float | None = None) -> None:
         """Lobbyns tillsyn och alla rummens klocka (utan nätet: testerna)."""
         closed = self.lobby.tend(now)
+        self.guard.tend()
         if closed:
             for seat, ws in list(self.conns.items()):
                 if seat.room.code in closed:

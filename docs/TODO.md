@@ -70,6 +70,14 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Beslut som väntar på kaptenen
 
+- **Missbruk som gränserna per adress inte stoppar** (A1, 2026-12-20, `docs/SERVER.md` § 3): (1) många adresser (ett
+  botnät, eller en spelare som byter nät) kan med 3 nya nycklar i timmen per adress ta områdets 8 båtar, som hör till
+  nycklarna så länge de lever (punkten om världens båt och nyckeln nedan); (2) takten är den lägsta önskan bland
+  kaptenerna, så en kapten som ber om tid 1 (eller aldrig ber om något) och står kvar håller havet i tid 1 för alla.
+  Vägar för (2): en kapten som inte gett en order på en stund räknas inte i takten, eller starpom tar en båt vars
+  kapten varit tyst länge; för (1) att en levande båt blir ledig när nyckeln inte kommit tillbaka på en tid, eller en
+  inloggning (personuppgifter: ett beslut).
+
 - **Spelarnas text i områdets sparfil** (V3, 2026-12-20): journalen (`Room.journal`, högst 50 000 rader) håller varje
   order som kaptenen skrev, ordagrant (upp till 200 tecken, också text som inte är en order), och `fel` sparar
   kaptenens text. Det står i huvudfilen, kopiorna, `fel/` och epokens arkiv, knutet till båten och genom ägaren till

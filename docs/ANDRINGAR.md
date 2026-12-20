@@ -3,6 +3,40 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – A1: gränser mot missbruk på servern, och fuzzprovet
+
+- **I spel:** inget för den som spelar ensam eller som vanligt (fingeravtrycket oförändrat). På servern: en spelare som
+  medvetet saboterar för andra stoppas av gränser per anslutning och per adress, och en kapten som går in och ut
+  håller inte längre havet stilla för de andra.
+- **Adressen:** görs genast i lobbyn om till en saltad hash (HMAC-SHA256, `server/granser.py`, `Guard.address`);
+  saltet ligger i serverns tillstånd (`<datamapp>/salt`, 0600, skapat första gången, aldrig i repot). Lobbyns räknare
+  (`server/lobby.py`) och de nya räknar bara hashen, i minnet; inget om adressen sparas, och en rad i loggen om en
+  gräns har hashens 12 första tecken (högst en gång i timmen per adress och gräns). Inga namn och ingen chatt.
+- **Gränserna** (`server/granser.py`): order 10/s med en hink på 20 per anslutning (förut 40 på 10 s), meddelandet
+  högst 4 KiB och bara en order (`sim.net.order_text`: vanlig JSON med en rad text; trasigt, för djupt, ogiltig UTF-8
+  stänger anslutningen i lobbyn och når aldrig områdets process, som bara får orderna omskrivna av lobbyn), 10 nya
+  anslutningar i minuten per adress (och som förut 3 samtidigt), 3 nya spelarnycklar i timmen per adress (en ny nyckel
+  tar en ledig båt för gott), 5 `fel` i timmen per adress (fler går inte till området), högst 2 båtar samtidigt per
+  adress. `/k114/omraden` läser filerna högst en gång i sekunden (och när någon gått in eller ut).
+- **`wire.decode` på klientens meddelande är borta:** `Seat.handle` läste ordern med `wire.decode`, så en klient kunde
+  få rummet att importera en modul i `sim` och bygga en dataklass ur den (`{"__c": "sim.world:World", …}`) innan ordern
+  avvisades. Nu läses bara en text.
+- **Väntan på en försvunnen kapten:** havet väntar `GRACE_S` (120 s) bara när anslutningen varat minst 60 s och
+  adressen inte fått havet att vänta de senaste 10 min (`Guard.grace`); annars tar starpom befälet genast
+  (`Area.leave(grace=False)`). Fuzzprovet hittade det: angriparnas korta besök höll havet på 2 spelsekunder på en
+  minut för de ärliga kaptenerna.
+- **Fuzzprovet** (`kalibrering/fuzzprov.py`, på V6): servern lokalt med de riktiga gränserna, adresserna genom
+  `X-Forwarded-For`; två ärliga kaptener i tid 10 med en order var 5:e sekund, och samtidigt 14 trasiga meddelanden
+  efter inträdet och 10 som första meddelande, en flod (2 000 order), `fel` om och om igen, en tredje båt, nya nycklar,
+  15 anslutningar på en gång och tysta, och 160 trasiga anslutningar från 40 adresser. Larm om en kapten märker något
+  (fel, lucka över 5 s, havet stod), en gräns saknas, områdets process byter pid, servern dör, en loggrad som inte är
+  en gräns, en adress i klartext i loggen eller datamappen, ett sant id (`OWN2`, `PD1`, `SSN-1` …, ur sparfilen) i
+  trafiken till någon klient, minnet över 256 MB. 150 s: inga larm, alla angrepp stoppade, 1 494 spelsekunder för
+  kaptenerna, längsta lucka 1,2 s, minnet som högst 160 MB, 50 sanna id:n prövade mot 18 MB trafik.
+- **Provat:** `tests/test_granser.py` (hashen och saltet, hinken, varje gräns, väntan, meddelandets form, ett område
+  utan väntan; över nätet trasigt, flod och en tredje båt; fuzzprovet i 45 s). Mätverktygen (`anslutningsprov.py`,
+  `omraden_last.py`, `server_matning.py`) lyfter gränserna i sin egen server med `granser.lift()`.
+
 ## 2026-12-20 – V6 rättat: anslutningsprovet larmar inte falskt och prövar alla platser
 
 - **I spel:** inget (`sim/` och `server/` oförändrade); granskningens tre fel i `kalibrering/anslutningsprov.py`.

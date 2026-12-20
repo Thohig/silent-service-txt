@@ -379,6 +379,14 @@ larm i oraklets form när en regel bryts (samma båt, starpom efter `GRACE_S`, v
 lägesrapporten, ingen båt utan befäl, området, serverns logg, minnet). Loppen (6 botar 2 h, 8 botar 1 h): serverns logg
 tom, minnet högst 211 MB, och ett fel i `sim/`: starpom lämnar befälet åt en utloggad kapten när ett larm kallar honom
 (`docs/TODO.md`).
+**A1** *(byggt 2026-12-20, `server/granser.py`, `kalibrering/fuzzprov.py`)*, gränserna på servern mot en spelare som
+medvetet saboterar för andra (kaptenens beslut 2026-12-20): adressen bara som saltad hash (saltet i serverns tillstånd),
+order 10/s med en hink per anslutning, 4 KiB och bara en order per meddelande (trasigt stänger anslutningen i lobbyn
+och når aldrig områdets process; `wire.decode` på klientens meddelande borta), 10 anslutningar i minuten, 3 nya
+spelarnycklar och 5 `fel` i timmen och 2 båtar samtidigt per adress, och havet väntar på en försvunnen kapten bara
+efter minst 60 s ombord och en gång i 10 min per adress (fuzzprovet: korta besök höll annars havet stilla). Fuzzprovet
+mot en lokalt startad server: inga larm, alla angrepp stoppade, de ärliga kaptenerna märkte inget, ingen sanning i
+trafiken. Öppet: ett botnät kan ta områdets båtar, och tid 1 från en kapten håller havet (`docs/TODO.md`).
 
 ### M6, ljudet och ensamspelet i klienten (8–10 steg)
 

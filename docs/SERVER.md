@@ -79,7 +79,8 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
   webbläsaren sparar den i `localStorage`), och då `jag har befälet`. Ingen kapten ansluten på 10 min: rummet
   stängs.
 - *Byggt 2026-12-17:* `server/lobby.py` (koderna, gränserna, stängningen, hälsan), `server/app.py` (websocket,
-  `Origin`, `X-Forwarded-For` bara från 127.0.0.1, högst 40 meddelanden på 10 s och 4 kB per meddelande),
+  `Origin`, `X-Forwarded-For` bara från 127.0.0.1, högst 40 meddelanden på 10 s och 4 kB per meddelande; sedan A1
+  gränserna nedan),
   `sim/net.py` (platsens nyckel, frånvaron, starpom, `seats` i läget). Starta med `uv run python -m server`
   (`--alla-origin` på den egna datorn); `--tcp` är den lokala TCP-servern som förut var `server.py`.
 
@@ -158,6 +159,36 @@ räknade som datumet) och datum och kaptenerna inne, och kaptenerna i alla områ
 för det: processen skriver läget bredvid sparfilen (`omraden/<nyckel>.lage.json`) när området öppnas och varje gång
 det sparas. Inga spelare och inga nycklar; läsbar från `origins` (CORS, `Access-Control-Allow-Origin`). Klienten
 minns epoken där spelaren senast gick in (`k114.epoker` i `localStorage`) och säger i menyn om den världen har slutat.
+
+### Gränserna mot missbruk (A1, 2026-12-20)
+
+Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-12-20). Allt i `server/granser.py`
+(`Guard`), frågat av lobbyn (`server/app.py`) före varje anslutning, spelare, båt, order och markering.
+
+- **Adressen** sparas och loggas aldrig i klartext. Lobbyn gör den genast till en saltad hash (HMAC-SHA256 av
+  IPv4-adressen eller IPv6-nätet /64); saltet är 32 slumpade byte i `$STATE_DIRECTORY/salt` (0600, skapat första
+  gången, aldrig i repot; på den egna datorn utan `--data` ett salt per process). Räknarna finns bara i minnet och
+  glöms när de inte räknas längre. En gräns som slår till ger en rad i journalen, `gräns: <hashens 12 första tecken>
+  <anslutningar|spelarnycklar|båtar|fel>`, högst en gång i timmen per adress och gräns. Inga namn och ingen chatt.
+- **Per anslutning:** order 10 i sekunden med en hink på 20; meddelandet högst 4 KiB (websockets stänger större), och
+  bara en order (`sim.net.order_text`: JSON-objektet `{"op": "command", "a": [text]}` med högst 200 tecken; aldrig
+  `wire.decode`). Allt annat (ingen JSON, för djup JSON, ogiltig UTF-8, en annan form) stänger anslutningen med
+  "felaktigt meddelande", en tömd hink med "för många meddelanden". Ett meddelande till ett område läses och skrivs om
+  av lobbyn innan det går till processen: inget trasigt når den. En tyst ny anslutning stängs efter 30 s.
+- **Per adress:** 10 nya anslutningar i minuten och 3 samtidigt (lobbyn sedan förut), 3 nya spelarnycklar i timmen
+  (en ny nyckel tar en ledig båt för gott, 8 i området), 5 `fel` i timmen (fler går inte till området, som annars
+  fylldes av dem: 100 markeringar och 20 kopior), högst 2 båtar samtidigt i världen.
+- **Väntan på en försvunnen kapten** (`GRACE_S`, 120 s, då havet står för alla): bara när anslutningen varat minst
+  60 s och adressen inte fått havet att vänta de senaste 10 min; annars tar starpom befälet genast. Utan det höll en
+  spelare som gick in och ut havet stilla.
+- **`/k114/omraden`** läser filerna högst en gång i sekunden (och när någon gått in eller ut).
+- **Fuzzprovet** (`kalibrering/fuzzprov.py`, `kalibrering/README.md`): servern startad lokalt med gränserna, två ärliga
+  kaptener och angripare med trasiga, överfulla och snabba meddelanden och många anslutningar; larm om kaptenerna
+  märker något, en gräns saknas, områdets process byts, en adress står i klartext eller ett sant id (`OWN2`, `PD1`,
+  `SSN-1` …) går till en klient. Mätverktygen som kör många botar från 127.0.0.1 lyfter gränserna i sin egen server
+  (`granser.lift()`); `server_matning.py --mot` mot den riktiga servern har dem kvar (10 anslutningar i minuten).
+- **Det gränserna inte stoppar:** många adresser (ett botnät) kan ta områdets 8 båtar, och en kapten som ber om tid 1
+  håller havet i tid 1 för alla (takten är den lägsta önskan). Båda är beslut som väntar (`docs/TODO.md`).
 
 ## 4. Webben *(byggt som klienten, M1 och M8; Pyodide-transporten byggdes aldrig)*
 

@@ -209,8 +209,8 @@ def main() -> int:
     wall = float(args[4]) if len(args) > 4 else 90.0
     port = free_port()
     data = tempfile.mkdtemp(prefix="k114-omraden-")
-    start = ("import asyncio, server.lobby as L\n"
-             "L.MAX_CONNECTIONS_PER_IP = L.MAX_NEW_ROOMS_PER_IP_HOUR = 10 ** 6\n"
+    start = ("import asyncio, server.granser as G\n"
+             "G.lift()\n"
              "from pathlib import Path\n"
              "from server.app import run\n"
              f"asyncio.run(run('127.0.0.1', {port}, ready=lambda p: print('lyssnar', flush=True), data=Path({data!r})))\n")
