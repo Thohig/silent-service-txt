@@ -44,6 +44,16 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Utreda
 
+- **Starpom lämnar befälet åt en utloggad kapten** (V6, 2026-12-20, `kalibrering/anslutningsprov.py`): när rummet låtit
+  starpom ta befälet för en kapten som loggat ut (`Seat.hand_over`, `by=BY_ROOM`) och ett larm på nivån fara kommer
+  (`starpom.alarm_level`, alla larm som inte står i `ALARM_LEVELS`: pingar nära, sjunkbomber …), kallar starpom
+  kaptenen i högtalaren och lämnar över (`StarpomStation._wake` ⇒ `_arrive`, med `xo.handback` till ingen). Rummet
+  tror att starpom för båten (`Seat.starpom`, platsen säger "starpom"), men båten har ingen som svarar på förslagen förrän
+  vilan; kaptenen som kommer tillbaka får "Kapten, ni har befälet" (`xo.captain_has`) i stället för lägesrapporten.
+  Provet med 6 botar i 2 h: 1–2 av ~18 återkomster från starpom eller vilan. Förslag: stationen vet att kaptenen loggat ut
+  (överlämningen `BY_ROOM`) och väcker då inte (lampan och besluten inom mandatet som i sömnen), eller väcker bara en
+  kapten som är ombord. Rör `sim/` (inte fingeravtrycket, bara rummen): kaptenens beslut.
+
 - B-36 som hålls nere i världspatrullen (M3b 3.12): i två spel av 32 hölls den nere 7 gånger på ett dygn, och staben
   säger det varje gång. Pröva för hand om telegrammen blir tjat (en gång per nedhållning, eller bara den första på
   några timmar) och om B-36 borde gå ifrån platsen där den hölls innan den snorklar igen.

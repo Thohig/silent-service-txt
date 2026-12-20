@@ -372,6 +372,13 @@ klienten: menyn och varje vy (översikt, central, sjökort i båda färgerna, so
 mässen) i kuba-kort, konvoj-kort (periskopet) och övningen i ytläge (bryggan), med fast frö i workern, i mörka och ljusa
 färger (kuba-kort bara i mörka: rött ljus), 1600×1000, mot referensbilderna per plattform; rapporten med före, efter och skillnad (`npm run bilder`,
 `npm run bilder:uppdatera`; `tests/valj.py` när klientens utseende eller spelet ändrats, `tests/ci.py bilder=1` i Actions).
+**V6** *(byggt 2026-12-20, `kalibrering/anslutningsprov.py`)*, anslutningsprovet mot en lokalt startad server: 4–8
+botar i Karibien över websocketen som tappar anslutningen (kortare och längre än `GRACE_S`, också till vilan), loggar
+ut, går in igen med samma och med en ny nyckel, och går alla (området sparas, stängs och öppnas likadant), i tid 10;
+larm i oraklets form när en regel bryts (samma båt, starpom efter `GRACE_S`, vilan efter `REST_AFTER_S`,
+lägesrapporten, ingen båt utan befäl, området, serverns logg, minnet). Loppen (6 botar 2 h, 8 botar 1 h): serverns logg
+tom, minnet högst 211 MB, och ett fel i `sim/`: starpom lämnar befälet åt en utloggad kapten när ett larm kallar honom
+(`docs/TODO.md`).
 
 ### M6, ljudet och ensamspelet i klienten (8–10 steg)
 

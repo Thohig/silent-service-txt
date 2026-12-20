@@ -213,7 +213,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`World.all_boats`): världspatrullen slutar inte medan en båt som inte kallats hem vilar, duellens utfall gäller båda,
   och stabens telegram och beredskapens meddelanden väntar på den som vilar (inga uppgifter avgörs eller ges medan den
   vilar). Kunskapen som blivit gammal får sämre kvalitet av sig själv. Platsraden i klienten säger «kaptenen borta,
-  båten vilar» (`net.SEAT_WORDS`, ord.json). Tester: `tests/test_vila.py`.
+  båten vilar» (`net.SEAT_WORDS`, ord.json). Tester: `tests/test_vila.py`. Genom servern med botar som tappar
+  anslutningen, loggar ut och byter nyckel: `kalibrering/anslutningsprov.py` (V6). Känt fel (`docs/TODO.md`): ett larm
+  på nivån fara får starpom att lämna befälet åt en kapten som loggat ut.
 - **Trim och flytkraft** (`sim/trim.py`, sanning; `TrimState` i `own.sys.trim`): båten är trimmad för
   startdjupet (`TrimState.start`). Vikten ändras av djupet (skrovet trycks ihop, `COMPRESS_T_PER_100M` 1 t),
   språngskiktet (under det bär kallare vatten `LAYER_LIFT_T` 3 t, över `LAYER_BAND_M`), smältvatten under isen

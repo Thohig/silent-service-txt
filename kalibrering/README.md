@@ -53,6 +53,41 @@ säker lösning på 12 h och sköt aldrig; det kända felet visas av testet). Ur
 137, sant 6,4 nm kurs 231). Ett larm `vilande_hörs` var falskt (reparationsslaget sekunden båten förlorades och togs ur
 havet) och är borta: ljud räknas från vilans första sekund.
 
+**Anslutningsprovet (2026-12-20, V6, `anslutningsprov.py`).** Oraklen spelar havet i processen; det här provet går
+genom servern som spelarna gör. Servern startas lokalt (tillfällig datamapp, lobbyns gränser per adress lyfta), och
+4–8 botar går in i Karibien över websocketen, ber om tid 10 (igen efter ett larm), säger `ja` och girar som i
+`omraden_last.py`. Var `paus` sekund (×0,5–1,5) gör en av dem något med anslutningen, efter en plan ur fröet (det
+första loppet gör allt en gång): bryter den utan att stänga och kommer tillbaka före `GRACE_S` (var fjärde genast),
+efter `GRACE_S` (den första tills båten vilar, den andra medan starpom har befälet, sedan hälften var), loggar ut och
+in, eller går in med en ny nyckel; mitt i och sist går alla, och området ska stängas, ha sparfilen och öppnas med samma
+tid i havet, samma båtar och samma epok. Som klienten försöker en bot igen vid "båten har redan en kapten" i upp till
+60 s. Reglerna prövas på platsraden (`seats`) i varje sändning, hälsningen och rapporterna: samma båt med samma nyckel
+(`fel_båt`), en ny nyckel får en ledig båt (`ny_nyckel_fel`), starpom inte före `GRACE_S` (`starpom_för_tidigt`, utom
+för den siste) och ingen båt utan kapten och starpom efter (`utan_befäl`, också "Kapten, ni har befälet" i stället för
+lägesrapporten), en bruten anslutning märks inom 15 s (`kapten_kvar`), vilan `REST_AFTER_S` (−30/+60 s) efter starpom
+(`vila_för_tidigt`, `vila_sent`, `vila_uteblir`), lägesrapporten inom 180 spelsekunder (`ingen_lägesrapport`),
+området (`stängs_inte`, `inte_sparad`, `öppnas_annorlunda`), serverns logg (`serverlogg`, varje rad utom en epok som
+slutar), fel till botarna (`serverfel`, `avvisad`) och minnet för lobbyn och områdena (`minne`, ur `ps`; macOS
+packar minnet i en process som står still, så värdet är lägre än på servern). `tests/test_anslutningsprov.py` prövar
+reglerna utan nät och ett lopp med 4 botar, `grace=6 vila=60`, 0,15 h (~2,5 min).
+
+Loppen (spelets `GRACE_S` 120 s och `REST_AFTER_S` 900 s, tid 10; serverns logg tom och ingen bot fick nej i alla):
+
+| lopp | i havet | vägg | avbrott: kort, långt (till vilan), utloggning, ny nyckel | alla går | platserna | minnet (topp) | larm |
+|---|---|---|---|---|---|---|---|
+| 6 botar, frö 1 | 2,2 h | 55 min | 10, 12 (3), 11, 2 | 3 (öppnat 2) | 42 kapten ⇒ borta, 21 ⇒ starpom, 5 ⇒ vila | 211 MB | `utan_befäl` 1 |
+| 8 botar, frö 2 | 1,3 h | 24 min | 3, 4 (1), 4, 0 (alla 8 båtar har en ägare) | 3 (öppnat 2) | 23, 14, 1 | 147 MB | inga |
+
+Larmet är ett riktigt fel i `sim/`: ett larm på nivån fara får starpom att lämna befälet åt en kapten som loggat ut, och
+kaptenen får "Kapten, ni har befälet" i stället för lägesrapporten (`docs/TODO.md`, Utreda). Ett lopp före den sista
+versionen av provet (6 botar, frö 1, 50 min) såg samma fel två gånger av ~19 återkomster. Den högsta minnestoppen kom
+när området öppnades igen efter 1 h (hela filen läses innan havet byggs, `docs/SERVER.md`).
+
+```bash
+uv run python kalibrering/anslutningsprov.py botar=6 timmar=2 paus=90 vägg_min=200
+uv run python kalibrering/sok.py anslutning --larm
+```
+
 **Mätningen i GitHub Actions (2026-12-18).** Världspatrullens mätning (`varld.py`, båda lägena) kan köras med ett
 frö per jobb i stället för lokalt (riktmärket med två botar och 16 frön: 15 min i stället för 30 på Macen; det längsta fröet avgör):
 
@@ -123,6 +158,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `varld_last.py` | världspatrullen: lasten (processor, minne, sparfil) med 1–8 båtar i tid 1 och 10 |
 | `profil.py` | `--scenario KEY` eller `--varld N`, `--minuter`, `--frö`, `--vyer`, `--spara`, `--utan-cprofile`, `--json` | ja-boten med vyerna packade som servern och sparandet; ms per spelsekund och båt för varje del (egen tid) och cProfile (under Profilering) |
 | `omraden_last.py` | båtar per område (`8`, `4,4`), timmar, tid, varm, vägg_min | lasten genom en lokalt startad server: en bot per båt genom lobbyn, minnet och processorn per områdesprocess och lobbyn (5.6) |
+| `anslutningsprov.py` | `botar=6 timmar=2 tid=10 frö=1 paus=60 minne=256 vägg_min=120`, `grace=`/`vila=` kortar `GRACE_S`/`REST_AFTER_S` | botar genom en lokalt startad server som tappar anslutningen, loggar ut, byter nyckel och går alla; larm när rummets regler för kaptenerna bryts (V6), loggen till `logs/skytt/anslutning/` (`sok.py anslutning --larm`) |
 | `gallring_ab.py` | scenario (karibien), frö, spelminuter | ja-boten med och utan gallrade bäringar (`ContactTrack.prune`): samma rapporter och vyer |
 | `arktis.py` | arktis | ja |
 | `arktis_kort.py` | arktis-kort | passiv, ja |

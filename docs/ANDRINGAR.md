@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – V6: anslutningsprovet mot en lokal server
+
+- **Vad det är:** ett verktyg för felsökning, inget i spelet (`sim/` och `server/` oförändrade, fingeravtrycket
+  detsamma). `kalibrering/anslutningsprov.py` startar servern lokalt och låter 4–8 botar spela i Karibien över
+  websocketen som spelare gör med anslutningen: den bryts kortare och längre än `GRACE_S` (också tills båten vilar),
+  de loggar ut och in, går in med en ny spelarnyckel, och alla går mitt i och sist. Larmen har världsoraklets form
+  (typ, båt, tid, klocka, text, sammanhang) och loggen skyttens (`sok.py anslutning --larm`).
+- **Reglerna:** samma båt tillbaka med samma nyckel och en ledig båt med en ny; starpom tar befälet efter `GRACE_S`,
+  inte före, och ingen båt står utan kapten och starpom; båten vilar `REST_AFTER_S` spelsekunder efter starpom och
+  vaknar med lägesrapporten; området stängs när den siste gått, har sparfilen och öppnas med samma tid, båtar och epok;
+  inga okända rader i serverns logg, inga fel till botarna, minnet under taket (256 MB). Kortade `GRACE_S` och
+  `REST_AFTER_S` (`grace=`, `vila=`) gäller bara provets egen server (områdets process startas genom provet).
+- **Loppen** (spelets tider, tid 10): 6 botar 2,2 h (55 min) och 8 botar 1,3 h (24 min): 55 avbrott och utloggningar,
+  2 nya nycklar, området stängt och öppnat två gånger per lopp, minnet som högst 211 MB (när området öppnades igen),
+  serverns logg tom, ingen bot fick nej. De fann ett fel i `sim/`, inte rättat (steget rör inte spelet, `docs/TODO.md`):
+  ett larm på nivån fara får starpom att lämna befälet åt en kapten som loggat ut, så att båten går utan befäl tills
+  vilan och kaptenen får "Kapten, ni har befälet" i stället för lägesrapporten (1 av ~18 återkomster, 2 av ~19 i ett
+  tidigare lopp).
+- **Provat:** `tests/test_anslutningsprov.py` (reglerna utan nät; ett lopp med 4 botar och kortade tider, slow).
+
 ## 2026-12-20 – Avdelningarnas ljud (förrenderade, inte inkopplade)
 
 - **Vad det betyder i spel:** inget än. Ljuden till rummen i båten som karta (torpedrummet, kojerna och mässen,
