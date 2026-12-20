@@ -38,6 +38,7 @@
   --k-egen: #1f3b57; --k-spar: #1f3b57; --k-fix: #1f3b57; --k-punkt: #6a3d8a; --k-handel: #6f6a5c;
   --k-baring: #2f7f8f; --k-solfjader: #2f7f8f; --k-blyerts: #4a4a4a; --k-blyerts-ny: #111111;
   --k-torped: #b0561f; --k-is: #5f8596; --k-vrak: #6f6a5c; --k-fyr: #b08a2e; --k-blek: #a8a294;
+  --k-hot: #c0392b; --k-q1: #9a6a00; --k-q2: #2d6a3a; --k-q3: #1d4f2a;   /* kontakterna och kvaliteten på kortet */
   /* sonaren: grön fosfor på mörk skärm */
   --s-skarm: #06130a; --s-rutnat: #12301c; --s-linjal: #2a5434; --s-axel: #6fb284; --s-text: #a8ecc0; --s-fora: #f2f6ea;
   --s-tid: #6fb284; --s-hot: #ff7f5f; --s-kontakt: #e8c860; --s-civil: #a8b890; --s-ofarlig: #5f7a68; --s-van: #5fd7ff;
@@ -118,6 +119,7 @@ body[data-farger=morka] {
   --k-egen: #8fb4d8; --k-spar: #8fb4d8; --k-fix: #8fb4d8; --k-punkt: #b99ad6; --k-handel: #a39d8c;
   --k-baring: #6fc0cc; --k-solfjader: #6fc0cc; --k-blyerts: #a8a294; --k-blyerts-ny: #e8e4d4;
   --k-torped: #e0915a; --k-is: #8fb4c0; --k-vrak: #8f8a7c; --k-fyr: #d9b85a; --k-blek: #5a5f5c;
+  --k-hot: #e8705f; --k-q1: #d9a54a; --k-q2: #7cc48a; --k-q3: #a8e0b4;
   /* sonaren: samma fosfor, skärmen släckt ett steg till */
   --s-skarm: #020904; --s-rutnat: #0e2616; --s-linjal: #22462b; --s-axel: #5e9c71; --s-text: #92d4aa; --s-fora: #e0e6d6;
   --s-tid: #5e9c71; --s-hot: #f07458; --s-kontakt: #d8b856; --s-civil: #96a680; --s-ofarlig: #52695a; --s-van: #56c4ea;
@@ -185,6 +187,7 @@ body.rott {
   --k-egen: #ff8a7a; --k-spar: #ff8a7a; --k-fix: #ff8a7a; --k-punkt: #e8a090; --k-handel: #8a4a42;
   --k-baring: #b8574c; --k-solfjader: #b8574c; --k-blyerts: #8a4a42; --k-blyerts-ny: #ffb0a0;
   --k-torped: #ff5a4c; --k-is: #8a4a42; --k-vrak: #8a4a42; --k-fyr: #e8a090; --k-blek: #4a1d18;
+  --k-hot: #ff5a4c; --k-q1: #ff8a7a; --k-q2: #e8a090; --k-q3: #ffc8b8;
   --s-skarm: #140807; --s-rutnat: #2a100d; --s-linjal: #5a2a24; --s-axel: #8a4a42; --s-text: #ff8a7a; --s-fora: #ffc8b8;
   --s-tid: #8a4a42; --s-hot: #ff5a4c; --s-kontakt: #e8a090; --s-civil: #8a4a42; --s-ofarlig: #5a2a24; --s-van: #b8574c;
   --s-torped: #ff3020; --s-egen-torped: #e8a090; --s-ping: #b8574c; --s-plask: #ff8a7a; --s-detonation: #ff5a4c;
@@ -231,6 +234,25 @@ body.rott {
   --stampel-sarskild: #ffc8b8; --stampel-sarskild-falt: #5a1a14;
 }
 
+/* ---- sjökortets färger för sig (spelarens val, "sjökort ljust/mörkt"): samma värden som spelets kort; utan val
+   följer kortet spelets färger, och rött ljus ligger ovanpå (därför :not(.rott)) ---- */
+body[data-kort=ljusa]:not(.rott) .kortfarg {
+  --k-papper: #f4f1e6; --k-rutnat: #ddd7c4; --k-ram: #8a8478; --k-axel: #8a8478; --k-text: #2b2b2b;
+  --k-land: #e4d8b6; --k-kust: #8a6a3a; --k-kurva: #7da3b5; --k-farled: #6d7a9a; --k-lod: #5f8596; --k-egen: #1f3b57;
+  --k-spar: #1f3b57; --k-fix: #1f3b57; --k-punkt: #6a3d8a; --k-handel: #6f6a5c; --k-baring: #2f7f8f;
+  --k-solfjader: #2f7f8f; --k-blyerts: #4a4a4a; --k-blyerts-ny: #111111; --k-torped: #b0561f; --k-is: #5f8596;
+  --k-vrak: #6f6a5c; --k-fyr: #b08a2e; --k-blek: #a8a294; --k-hot: #c0392b; --k-q1: #9a6a00; --k-q2: #2d6a3a;
+  --k-q3: #1d4f2a;
+}
+body[data-kort=morka]:not(.rott) .kortfarg {
+  --k-papper: #1a1f23; --k-rutnat: #283036; --k-ram: #5a646b; --k-axel: #7d878e; --k-text: #c9c4b6;
+  --k-land: #2c2820; --k-kust: #a8743f; --k-kurva: #6f9fae; --k-farled: #8f98c0; --k-lod: #6f9fae; --k-egen: #8fb4d8;
+  --k-spar: #8fb4d8; --k-fix: #8fb4d8; --k-punkt: #b99ad6; --k-handel: #a39d8c; --k-baring: #6fc0cc;
+  --k-solfjader: #6fc0cc; --k-blyerts: #a8a294; --k-blyerts-ny: #e8e4d4; --k-torped: #e0915a; --k-is: #8fb4c0;
+  --k-vrak: #8f8a7c; --k-fyr: #d9b85a; --k-blek: #5a5f5c; --k-hot: #e8705f; --k-q1: #d9a54a; --k-q2: #7cc48a;
+  --k-q3: #a8e0b4;
+}
+
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--panel); color: var(--ljus); font: var(--text)/var(--rad) var(--mono);
@@ -251,7 +273,7 @@ h2 .ru, h1 .ru { color: var(--dim); font-weight: 400; }
 .ru { color: var(--blek); }
 
 /* ---- huvudskärmen ---- */
-.spel { display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(140px, 40%) auto auto; height: 100%;
+.spel { display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(110px, 21%) auto auto; height: 100%;
   gap: var(--mellan); padding: var(--luft); }
 .huvudrad { display: flex; align-items: center; gap: 16px; background: var(--falt); border-radius: var(--radie); padding: 5px 12px; }
 .matare { display: flex; gap: 26px; flex: 1; flex-wrap: wrap; }
@@ -267,9 +289,39 @@ h2 .ru, h1 .ru { color: var(--dim); font-weight: 400; }
 .flagga.hot { color: var(--hot); font-weight: 700; }
 button.lamna { background: none; border-color: var(--dim); color: var(--dim); font-size: var(--text-liten); padding: 4px 9px; }
 
-.mitt { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: var(--mellan); min-height: 0; }
-.oversikt { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: var(--mellan); min-height: 0; overflow: auto; }
-.spalt { min-width: 0; }
+.mitt { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+
+/* översikten som terminalens (ui/overview_render.py): vänster spalt sjökortet, vattenfallet och djupet, höger
+   kontakterna, gyrot bredvid uppdraget och systemtavlan; panelerna följer fönstret */
+.oversikt { display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); gap: var(--mellan) 14px; min-height: 0; height: 100%; }
+.spalt { min-width: 0; min-height: 0; }
+.oversikt .vanster { display: grid; grid-template-rows: minmax(0, 46fr) minmax(0, 34fr) minmax(0, 20fr); gap: var(--mellan); }
+.oversikt .hoger { display: flex; flex-direction: column; gap: var(--mellan); }
+.ovpanel { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.ovpanel > :not(h3) { flex: 1; min-height: 0; }
+.ovrubrik { display: flex; align-items: baseline; gap: 8px; font: 700 var(--text-liten)/var(--rad) var(--mono); color: var(--ljus);
+  letter-spacing: .04em; white-space: nowrap; overflow: hidden; margin-bottom: 2px; }
+.ovrubrik::before { content: "─"; color: var(--inmatning-kant); }
+.ovrubrik::after { content: ""; flex: 1; border-bottom: 1px solid var(--inmatning-kant); align-self: center; }
+.ovrubrik .ru { color: var(--q1); }
+.oversikt .minikort { border-radius: var(--radie); }
+.oversikt .minikort svg.kortet { height: 100%; }
+.oversikt .sonar .sonarrubrik, .oversikt .sonar .forklaring { display: none; }
+.oversikt .djupremsa { border-radius: var(--radie); }
+.oversikt .djupremsa svg.profil { height: 100%; }
+.oversikt .hoger > [data-panel=KONTAKTER] { flex: none; max-height: 34%; }
+.kontaktruta { overflow-y: auto; }
+.oversikt .mittrad { flex: none; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: start; }
+.repeater { display: flex; flex-direction: column; align-items: center; }
+.repeater svg.urtavla { width: 140px; height: 140px; display: block; font: 700 15px var(--mono); }
+.repeater .avlasning { font-weight: 700; color: var(--c-text); }
+.repeater .avlasning .namn { color: var(--c-namn); font-weight: 400; font-size: var(--text-liten); }
+.urtavla .m-hot { fill: var(--c-hot); font-weight: 700; }
+.urtavla .m-varn { fill: var(--c-varn); font-weight: 700; }
+.urtavla .m-etikett { fill: var(--c-tal); }
+.oversikt .hoger > [data-panel=SYSTEM] { flex: 1; }
+.oversikt .tavla { overflow: hidden; min-height: 0; font-size: var(--text-liten); line-height: var(--rad); background: var(--r-papper);
+  color: var(--r-text); border-radius: var(--radie); padding: 2px 8px; }
 
 /* kontakterna: en tabell, en rad per kontakt; slaget som en rand i första cellen */
 table.kontakter { width: 100%; border-collapse: collapse; background: var(--papper); color: var(--blyerts); }
@@ -301,18 +353,29 @@ table.kontakter { width: 100%; border-collapse: collapse; background: var(--papp
 .lage.fara .text, .lage.fara .marke { color: var(--hot); font-weight: 700; }
 .lage.av { color: var(--blek); }
 
-.djup { background: var(--matare); border-radius: var(--radie); padding: 6px 8px; display: flex; flex-direction: column; min-height: 0; }
-.djup .rubrik { font-size: var(--text-liten); color: var(--dim); text-align: center; margin-bottom: 4px; }
-.stapel { position: relative; flex: 1; background: linear-gradient(var(--vatten-topp), var(--vatten) 40%, var(--vatten-djup)); border-radius: var(--radie); }
-.stapel > div { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--skikt); font-size: var(--text-liten); color: var(--skikt-text); }
-.stapel > div span { position: absolute; right: 2px; top: -14px; white-space: nowrap; }
-.stapel .niva.test { border-top-color: var(--order); }
-.stapel .niva.crush { border-top: 2px solid var(--hot); }
-.stapel .botten { border-top: 3px solid var(--botten); bottom: 0; background: var(--botten); color: var(--ljus); }
-.stapel .botten span { top: 2px; }
-.stapel .ordrat { border-top: 1px solid var(--order); color: var(--order); }
-.stapel .bat { border-top: 3px solid var(--ljus); color: var(--ljus); font-size: var(--text-liten); font-weight: 700; }
-.stapel .bat span { top: 2px; }
+/* djupmätaren bredvid loggen (render_gauge): en rad per djup, i profilens färger */
+.djup { background: var(--r-papper); color: var(--r-text); border-radius: var(--radie); padding: 4px 8px; min-height: 0; overflow: hidden;
+  font-size: var(--text-liten); line-height: var(--rad); }
+.djup .rubrik { font-weight: 700; color: var(--r-linje); margin-bottom: 2px; white-space: nowrap; }
+.djup .rubrik .ru { font-weight: 400; color: var(--r-dim); }
+.matarrad { display: grid; grid-template-columns: 6.5ch 3ch minmax(0, 1fr); gap: 0 1ch; white-space: nowrap; }
+.matarrad .varde { text-align: right; }
+.matarrad .vad { overflow: hidden; text-overflow: ellipsis; }
+.matarrad.p-niva { color: var(--r-dim); }
+.djup .p-surface { color: var(--p-yta); }
+.djup .p-periscope .marke { color: var(--p-periskop); }
+.djup .p-layer .marke { color: var(--p-skikt); }
+.djup .p-test .marke { color: var(--p-prov); }
+.djup .p-crush .marke { color: var(--p-kross); }
+.djup .p-test.varnar { color: var(--p-varning); font-weight: 700; }
+.djup .p-crush.varnar { color: var(--p-fara); font-weight: 700; }
+.djup .p-own { color: var(--p-egen); font-weight: 700; }
+.djup .p-own.ordrat .vad { color: var(--p-ordrat); }
+.djup .p-chart_bottom { color: var(--p-kortbotten); }
+.djup .p-bottom { color: var(--p-botten); }
+.djup .p-bottom_old, .djup .p-note { color: var(--p-not); }
+.djup .p-ice_open { color: var(--p-is-oppet); }
+.djup .p-ice_thick { color: var(--p-is-tjock); }
 
 .logg { background: var(--papper); color: var(--blyerts); border-radius: var(--radie); min-height: 0; display: flex; }
 .remsa { overflow-y: auto; padding: 4px 10px; flex: 1; }
@@ -354,7 +417,12 @@ input.order:focus { border-color: var(--order); }
 .hjalp { font: var(--text-liten) var(--sans); color: var(--dim); white-space: nowrap; }
 
 /* ---- loggboken som lager (ui/logdrawer.py): samma logg över vyns nedre del, ovanför orderraden ---- */
-.spel { grid-template-columns: minmax(0, 1fr); position: relative; }
+.spel { grid-template-columns: minmax(0, 1fr) 220px; position: relative; }
+.spel > * { grid-column: 1 / -1; }
+.spel > .logg { grid-column: 1; }
+.spel > .djup { grid-row: 3; grid-column: 2; }
+.spel > .djup[hidden] { display: none; }
+.spel.i-vy > .logg { grid-column: 1 / -1; }
 .spel > .huvudrad { grid-row: 1; }
 .spel > .mitt { grid-row: 2; }
 .spel > .logg { grid-row: 3; }
@@ -362,7 +430,7 @@ input.order:focus { border-color: var(--order); }
 .spel > .orderrad { grid-row: 5; }
 .logg { flex-direction: column; }
 /* nere: utanför flödet (lagret ändrar inte radernas storlek), över raderna ovanför orderraden */
-.spel.loggbok-nere > .logg { position: absolute; grid-row: 1 / 5; grid-column: 1; left: 0; right: 0; bottom: 0;
+.spel.loggbok-nere > .logg { position: absolute; grid-row: 1 / 5; grid-column: 1 / -1; left: 0; right: 0; bottom: 0;
   height: calc(var(--loggbok-andel) * 100%); z-index: 3; box-shadow: 0 -6px 24px var(--skugga); }
 .spel.loggbok-nere.loggbok-full > .logg { height: 100%; }
 .loggbok-rubrik, .logg .tomt { display: none; }
@@ -388,7 +456,7 @@ input.order:focus { border-color: var(--order); }
 .stampel.sarskild { color: var(--stampel-sarskild); background: var(--stampel-sarskild-falt); border-color: var(--stampel-sarskild-falt); }
 
 /* den hemliga ordern på fjärrskrivaren, över mittfältet (ui/teletype.py) */
-.spel > .fjarrskrivare { position: absolute; grid-row: 2 / 3; grid-column: 1; inset: 0; z-index: 2; overflow: auto; background: var(--papper); color: var(--blyerts);
+.spel > .fjarrskrivare { position: absolute; grid-row: 2 / 3; grid-column: 1 / -1; inset: 0; z-index: 2; overflow: auto; background: var(--papper); color: var(--blyerts);
   border-radius: var(--radie); padding: 14px 18px; }
 .fjarrskrivare .papper { max-width: 64ch; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 .orderhuvud { display: flex; flex-direction: column; gap: 8px; }
@@ -522,7 +590,7 @@ svg.kortet { flex: 1; min-height: 0; width: 100%; display: block; font: var(--te
 .sjokort .s-waypoint { color: var(--k-punkt); }
 .sjokort .s-light { color: var(--k-fyr); }
 .sjokort .s-wreck { color: var(--k-vrak); }
-.sjokort .s-contact, .sjokort .s-contact_vector { color: var(--hot); }
+.sjokort .s-contact, .sjokort .s-contact_vector { color: var(--k-hot); }
 .sjokort .s-bearing { color: var(--k-baring); }
 .sjokort .s-fan { color: var(--k-solfjader); }
 .sjokort .s-merchant, .sjokort .s-merchant_vector { color: var(--k-handel); }
@@ -534,10 +602,10 @@ svg.kortet { flex: 1; min-height: 0; width: 100%; display: block; font: var(--te
 .sjokort .s-fairway { color: var(--k-farled); }
 .sjokort .s-sounding { color: var(--k-lod); }
 /* kvaliteten på kontakternas lösning (som översikten): dålig, osäker, god, säker */
-.sjokort .q0 { color: var(--hot); }
-.sjokort .q1 { color: var(--q1); }
-.sjokort .q2 { color: var(--q2); }
-.sjokort .q3 { color: var(--q3); }
+.sjokort .q0 { color: var(--k-hot); }
+.sjokort .q1 { color: var(--k-q1); }
+.sjokort .q2 { color: var(--k-q2); }
+.sjokort .q3 { color: var(--k-q3); }
 svg.kortet { color: var(--k-text); }
 .forklaring { display: flex; flex-wrap: wrap; gap: 1px 14px; padding: 3px 10px; background: var(--k-papper);
   border-top: 1px solid var(--k-rutnat); color: var(--k-axel); font-size: 11px; }

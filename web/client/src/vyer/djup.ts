@@ -1,23 +1,50 @@
-// Djupmätaren: en stapel med ytan, periskopdjupet, skiktet, provdjupet och botten ur djupprofilen
-// (ProfileView: nivåerna och den senaste lodningen), båten och det beordrade djupet.
+// Djupmätaren bredvid loggen (ui/profile_render.py render_gauge): de fasta djupen, vårt djup och det beordrade, isen,
+// sjökortets och ekolodets botten, i djupordning, ur djupprofilen (ProfileView). Klasserna är profilens (p-*).
 import type { ProfileView } from "../kontrakt";
 import { el } from "../dom";
-import { lodningar, nivaer, provdjup } from "./profilritning";
+import { klocka, nm } from "../format";
+import { BOTTEN_GILTIG_S, isen, kortbotten, lodningar, meter, nivaer, nivaklass } from "./profilritning";
 
 export { nivaer };
 
-export interface Skala { topp: number; botten: number }
+/** Nivåernas korta namn i mätaren. */
+const KORT: Record<string, string> = { periskopdjup: "periskop", "språngskikt": "skikt", provdjup: "prov", krossdjup: "kross" };
+/** Isen räknas som färsk så här länge (sekunder). */
+export const IS_FARSK_S = 30;
 
 export function senasteBotten(p: ProfileView): number | null {
   return lodningar(p).at(-1)?.depth ?? null;
 }
 
-/** Stapelns djup: ned till provdjupet, eller djupare om båten, ordern eller botten är där. */
-export function skala(p: ProfileView): Skala {
-  const prov = provdjup(p);
-  const botten = senasteBotten(p);
-  const djupast = Math.max(prov, p.depth, p.ordered_depth, botten !== null && botten < prov * 1.6 ? botten : 0);
-  return { topp: 0, botten: Math.ceil((djupast * 1.1) / 50) * 50 };
+export interface Matarrad { djup: number; ordning: number; varde: string; marke: string; vad: string; klass: string }
+
+/** Mätarens rader i djupordning (inom samma djup: ytan och isen, nivåerna, vi, kortet, ekolodet). */
+export function matarrader(p: ProfileView): Matarrad[] {
+  const r: Matarrad[] = [];
+  for (const l of nivaer(p)) {
+    if (l.style === "surface") continue;
+    r.push({ djup: l.depth, ordning: 1, varde: meter(l.depth), marke: l.char.repeat(2), vad: KORT[l.label] ?? l.label, klass: nivaklass(p, l) });
+  }
+  const is = isen(p).filter((s) => p.now - s.t <= IS_FARSK_S).at(-1);
+  if (!is) r.push({ djup: 0, ordning: 0, varde: "yta", marke: "≈≈", vad: "", klass: "p-surface" });
+  else if (is.open) r.push({ djup: 0, ordning: 0, varde: "yta", marke: "≈≈", vad: "öppet vatten", klass: "p-ice_open" });
+  else {
+    r.push({ djup: 0, ordning: 0, varde: "yta", marke: is.usable ? "▀▀" : "██", vad: `is ${nm(is.thickness)} m`, klass: "p-ice_thick" });
+    r.push({ djup: is.draft, ordning: 0, varde: meter(is.draft), marke: "▀▀", vad: "isens undersida", klass: "p-ice_thick" });
+  }
+  const ordrat = Math.abs(p.ordered_depth - p.depth) >= 1;
+  r.push({ djup: p.depth, ordning: 2, varde: `▶ ${meter(p.depth)}`, marke: "◆◆",
+    vad: ordrat ? `${p.ordered_depth > p.depth ? "↓" : "↑"}${meter(p.ordered_depth)}` : "vi", klass: ordrat ? "p-own ordrat" : "p-own" });
+  const kort = kortbotten(p).at(-1);
+  if (kort) r.push({ djup: kort[1], ordning: 3, varde: `~${meter(kort[1])}`, marke: "~~", vad: "kortet", klass: "p-chart_bottom" });
+  const b = lodningar(p).at(-1);
+  if (b) {
+    r.push({ djup: b.depth, ordning: 4, varde: meter(b.depth), marke: "▓▓", vad: `ekolod ${klocka(p.start_clock + b.t).slice(0, 5)}`,
+      klass: p.now - b.t < BOTTEN_GILTIG_S ? "p-bottom" : "p-bottom_old" });
+  } else {
+    r.push({ djup: Infinity, ordning: 4, varde: "?", marke: "▓▓", vad: "ingen lodning", klass: "p-note" });
+  }
+  return r.sort((a, b) => a.djup - b.djup || a.ordning - b.ordning);
 }
 
 export class Djupmatare {
@@ -25,32 +52,12 @@ export class Djupmatare {
   private senast = "";
 
   visa(p: ProfileView): void {
-    const s = skala(p);
-    const y = (d: number) => `${Math.min(100, Math.max(0, (d / s.botten) * 100)).toFixed(2)}%`;
-    const botten = senasteBotten(p);
-    const nyckel = JSON.stringify([Math.round(p.depth), Math.round(p.ordered_depth), botten, s, nivaer(p)]);
+    const rader = matarrader(p);
+    const nyckel = JSON.stringify(rader);
     if (nyckel === this.senast) return;
     this.senast = nyckel;
-    const delar: HTMLElement[] = [];
-    for (const l of nivaer(p)) {
-      if (l.depth <= 0 || l.depth > s.botten) continue;
-      const n = el("div", `niva ${l.style}`, el("span", "", l.label));
-      n.style.top = y(l.depth);
-      delar.push(n);
-    }
-    if (botten !== null && botten <= s.botten) {
-      const b = el("div", "botten", el("span", "", `botten ${Math.round(botten)}`));
-      b.style.top = y(botten);
-      delar.push(b);
-    }
-    if (Math.abs(p.ordered_depth - p.depth) >= 1) {
-      const o = el("div", "ordrat", el("span", "", `▸ ${Math.round(p.ordered_depth)} m`));
-      o.style.top = y(p.ordered_depth);
-      delar.push(o);
-    }
-    const b = el("div", "bat", el("span", "", `${Math.round(p.depth)} m`));
-    b.style.top = y(p.depth);
-    delar.push(b);
-    this.el.replaceChildren(el("div", "rubrik", "DJUP"), el("div", "stapel", ...delar));
+    this.el.replaceChildren(el("div", "rubrik", "DJUPMÄTARE", el("span", "ru", " ГЛУБИНОМЕР")),
+      ...rader.map((r) => el("div", `matarrad ${r.klass}`, el("span", "varde", r.varde), el("span", "marke", r.marke),
+        el("span", "vad", r.vad))));
   }
 }

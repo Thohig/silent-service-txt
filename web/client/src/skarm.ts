@@ -1,4 +1,4 @@
-// Huvudskärmen (M1.4): mätarremsan, översikten, djupmätaren, loggen och orderraden. Rött ljus när det
+// Huvudskärmen (M1.4): mätarremsan, översikten, loggen med djupmätaren bredvid och orderraden. Rött ljus när det
 // är natt eller vi är jagade, som centralen (ui/central_render.py).
 import type { GameEnded, Report } from "./kontrakt";
 import type { Anslutning } from "./anslutning";
@@ -17,7 +17,7 @@ import { remsa, slutrapport, stampel, telegramNummer } from "./vyer/remsor";
 import { Oversikt } from "./vyer/oversikt";
 import { tabOrdning, type Vy, VYER } from "./vyer/vy";
 import ORD from "./ord.json";
-import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
+import { aktuella, bytKort, type Kortfarger, KORT_TANGENT, KORTNAMN, type Kropp, type Lager, NAMN, sattFarger, sattKort } from "./tema";
 
 const NIVATEXT = ORD.talniva_text as Record<string, string>;
 const BEFAL = ORD.befal;
@@ -33,7 +33,7 @@ export class Spelskarm {
   fjarr: Fjarrskrivare | null = null;
   readonly orderrad: Orderrad;
   private platser = el("div", "platser");
-  private mitt = el("div", "mitt");
+  readonly mitt = el("div", "mitt");
   /** Den öppna vyn, eller null: översikten. Vyerna behåller sitt läge (zoom, mitt) när de stängs. */
   vy: Vy | null = null;
   private vyer = new Map<string, Vy>();
@@ -73,8 +73,14 @@ export class Spelskarm {
     };
     // Esc: fjärrskrivaren, sedan loggboken, sedan vyn (ui/viewbase.py)
     this.orderrad.esc = () => this.stangFjarr() || this.loggbok.stang() || (this.vy !== null && (this.oppna(null), true));
-    this.orderrad.vytangent = (k, upprepad) => this.vy?.tangent(k, upprepad) ?? false;
-    this.mitt.append(this.oversikt.el, this.djup.el);
+    this.orderrad.vytangent = (k, upprepad) => {
+      if (k === KORT_TANGENT && this.vy?.namn === "sjökort") {   // sjökortets färger för sig
+        this.logg.system(this.nu, this.kortfarger("byt"));
+        return true;
+      }
+      return this.vy?.tangent(k, upprepad) ?? false;
+    };
+    this.mitt.append(this.oversikt.el);
     // orderraden har alltid fokus (ui/viewbase.py): ett klick i en vy ger det tillbaka, utom när kaptenen
     // markerar text att kopiera eller klickar på en knapp eller länk
     this.el.addEventListener("click", (e) => {
@@ -83,7 +89,7 @@ export class Spelskarm {
       if (typeof getSelection === "function" && getSelection()?.toString()) return;
       this.orderrad.input.focus();
     });
-    this.el.append(this.huvudrad.el, this.mitt, this.logg.el, this.platser, this.orderrad.el);
+    this.el.append(this.huvudrad.el, this.mitt, this.logg.el, this.djup.el, this.platser, this.orderrad.el);
   }
 
   /** Öppna en vy ur registret, eller översikten (null). */
@@ -107,7 +113,8 @@ export class Spelskarm {
     this.vy = vy;
     this.el.classList.toggle("i-vy", vy !== null);
     if (vy) this.mitt.replaceChildren(vy.el);
-    else this.mitt.replaceChildren(this.oversikt.el, this.djup.el);
+    else this.mitt.replaceChildren(this.oversikt.el);
+    this.djup.el.hidden = vy !== null;            // djupmätaren står bredvid loggen under översikten
     this.el.dataset["vy"] = vy ? vy.namn : "översikt";
     if (vy && this.spel) vy.visa(this.spel);
     if (!vy && this.spel) this.visaOversikt(this.spel);
@@ -140,7 +147,7 @@ export class Spelskarm {
   }
 
   private visaOversikt(spel: Spel): void {
-    if (spel.vyer.overview) this.oversikt.visa(spel.vyer.overview);
+    this.oversikt.visa(spel);
     if (spel.vyer.profile) this.djup.visa(spel.vyer.profile);
   }
 
@@ -339,6 +346,8 @@ export class Spelskarm {
         if (this.vy && this.spel) this.vy.visa(this.spel);
         return `Färgerna: ${NAMN[f]}.`;
       }
+      case "kort":
+        return this.kortfarger(e.farger);
       case "vy":
         if (e.namn === "logg") {
           this.loggbok.vaxlaLogg();
@@ -359,6 +368,13 @@ export class Spelskarm {
         }
         return `${e.namn.charAt(0).toUpperCase()}${e.namn.slice(1)} finns inte i webbklienten än.`;
     }
+  }
+
+  /** Sjökortets färger för sig (sjökortsvyn och översiktens kort): SVG med färgernas namn, så att CSS byter dem. */
+  private kortfarger(f: Kortfarger | "byt"): string {
+    const k = f === "byt" ? bytKort(this.kropp) : f;
+    sattKort(this.kropp, k, this.lager);
+    return `Sjökortet: ${KORTNAMN[k]}${k === "spelet" ? ` (${NAMN[aktuella(this.kropp)]})` : ""}.`;
   }
 
   /** Slutet: донесение och slutrapporten sist i loggen, och loggboken nere i full höjd (ui/app.py _on_game_ended). */

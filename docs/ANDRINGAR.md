@@ -3,6 +3,29 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Webbklientens översikt som terminalens, mörka färger som standard, sjökortets färger för sig
+
+Kaptenen jämförde skärmbilder av Textual-grafiken och klienten: översikten var för gles (bara kontakttabellen,
+uppdraget och en djupstapel; loggen tog resten).
+
+- **Översikten som den gamla** (`web/client/src/vyer/oversikt.ts`, `skarm.ts`, `stil.css`): samma paneler och ungefär
+  samma disposition som `ui/overview_render.py`, ritade med klientens egna ritare. Vänster spalt SJÖKORT (kortet kring
+  vårt beräknade läge i den skala som rymmer lösningarna, minst 3 nm), VATTENFALL (10 min med kontakternas rader) och
+  DJUP (profilen senaste timmen); höger spalt KONTAKTER, gyrot med bäringsrepeatern bredvid UPPDRAG/PERISKOP och
+  systemtavlans paneler (TRIM, SONAR, VAPEN …, de lugna på raden "allt i ordning"). Rubrikerna med ryskan exporteras ur
+  `PANEL_RU` (`web/exportera.py`, `ord.json` `oversikt`). Loggen tar en femtedel av höjden (förut 40 %), och
+  DJUPMÄTARE står bredvid den som terminalens: en rad per djup i djupordning (`vyer/djup.ts`, `render_gauge`), inte
+  längre en stapel. Panelerna följer fönstret.
+- **De mörka färgerna är standard** (`tema.ts` `STANDARD`, `index.html`): en ny spelare får mörk bakgrund med ljus och
+  färgad text, som terminalen. Ett sparat val (`k114.farger`) gäller som förut; ordet `färger` och knappen står kvar.
+- **Sjökortet ljust eller mörkt för sig** (`tema.ts` `sattKort`/`bytKort`, `orderrad.ts`, `skarm.ts`): orden
+  `sjökort ljust`, `sjökort mörkt` och `sjökort färger` (växla), och `*` i sjökortsvyn; sparat (`k114.sjokort`). Utan val
+  följer kortet spelets färger. Gäller sjökortsvyn och översiktens kort; rött ljus ligger ovanpå. Värdena står i två
+  block i `stil.css` som testet håller lika med spelets dag- och nattkort (`test/tema.test.ts`).
+- Tester: `test/oversikt.test.ts` (panelerna, ritarna, skalan, repeatern, djupmätaren), `test/tema.test.ts` (standarden,
+  kortets val, växlingen, CSS-blocken och rött ljus), `test/skarm.test.ts` (orden och tangenten), e2e (`*` i sjökortet).
+  Inget i `sim/` ändrat; ingen ny data behövdes.
+
 ## 2026-12-20 – M5.6: världen i menyn, och lasten med flera områden
 
 - **Världen i menyn** (`web/client/src/meny.ts`, `main.ts`; texterna i `server/omrade.py` `AREA_MENU`, `ord.json`

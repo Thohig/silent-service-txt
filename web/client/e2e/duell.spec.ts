@@ -52,6 +52,9 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await expect(logg(a)).toContainText(/Jest, kurs 090/, { timeout: 15_000 });
   await expect(a.locator(".huvudrad")).toContainText("▸ 090");
 
+  // de mörka färgerna är standard: provet börjar i de ljusa
+  await order(a, "färger ljusa");
+  await expect(logg(a).locator(".rad.system").last()).toContainText("Färgerna: ljusa.");
   // centralen först med Tab: mätarna, avläsningen och visarna, i båda färgerna; inga egna tangenter
   const rad = a.getByRole("textbox", { name: "Order" });
   await rad.press("Tab");
@@ -74,6 +77,17 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await expect(a.locator(".central")).toHaveCount(0);
   await expect(a.locator(".sjokort svg.kortet .s-own.marke")).toBeVisible();
   await expect(a.locator(".sjokort .kortrubrik")).toContainText("NAVIGATÖRENS SJÖKORT");
+  // kortets färger för sig: * växlar till mörkt och tillbaka till spelets ljusa, resten av skärmen står kvar
+  const kortpapper = () => a.locator(".sjokort").evaluate((e) => getComputedStyle(e).backgroundColor);
+  const ljustKort = await kortpapper();
+  const huvudrad = await a.locator(".huvudrad").evaluate((e) => getComputedStyle(e).backgroundColor);
+  await rad.press("*");
+  await expect.poll(kortpapper).not.toBe(ljustKort);
+  await expect(logg(a).locator(".rad.system").last()).toContainText("Sjökortet: mörkt.");
+  expect(await a.locator(".huvudrad").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(huvudrad);
+  await rad.press("*");
+  await expect.poll(kortpapper).toBe(ljustKort);
+  await expect(logg(a).locator(".rad.system").last()).toContainText("Sjökortet: som spelet (ljusa).");
   const skala = await a.locator(".skalrad").textContent();
   await rad.press("+");
   await rad.press("+");

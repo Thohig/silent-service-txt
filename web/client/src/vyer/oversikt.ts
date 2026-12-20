@@ -1,9 +1,20 @@
-// Översiktens kontakter som tabell (tätt läge, beslut 9) och lägesraderna (ui/overview_render.py): plottets lösningar med
-// kvaliteten i ord, aldrig bara i färg (beslut 9, regel 2).
-import type { ContactRow, Line, OverviewView } from "../kontrakt";
-import { el } from "../dom";
+// Översikten (обстановка, ui/overview_render.py): allt kaptenen vet just nu på en skärm, som terminalens. Vänster spalt:
+// sjökortet kring vårt beräknade läge, vattenfallet med kontakternas rader och djupet senaste timmen, ritade av vyernas
+// egna ritare i mindre storlek. Höger spalt: kontakttabellen (plottets lösningar med kvaliteten i ord, aldrig bara i
+// färg: beslut 9, regel 2), gyrot med bäringsrepeatern bredvid lägesraderna (UPPDRAG, PERISKOP) och systemtavlans
+// paneler, oroliga först. Panelerna följer fönstret (ResizeObserver); allt är kunskap ur GameView, inget räknas här.
+import type { ChartView, ContactRow, Line, OverviewView, ProfileView, SystemsView } from "../kontrakt";
+import { el, svg } from "../dom";
 import { kn, kurs, kvalitet, nm } from "../format";
 import ORD from "../ord.json";
+import type { Spel } from "../spel";
+import { ritaMatare } from "./central";
+import { type Klass, repeater } from "./instrument";
+import { autoDjup, autoTid, DJUPSKALOR, HOGER_PX, KOLUMN_PX, LJUD_PX, ProfilRam, ritaProfil, TID_PX, TIDSSKALOR,
+  VANSTER_PX } from "./profilritning";
+import { Ram, ritaHela, SKALOR } from "./sjokort";
+import { FONSTER_S, Sonar } from "./sonar";
+import { falla, rorRaderFor, ritaTavla } from "./systemtavla";
 
 const SLAG = ["threat", "contact", "civil", "benign", "friendly"];
 const DRIFT_STILLA = 0.3;
@@ -48,22 +59,190 @@ const T = ORD.tillstand;
 // ui/systems_render.py STATE_MARK; klassen är tillståndet som det står i sim/systems.py (ok, info, av, varning, fara)
 const MARKE: Record<string, string> = { [T.ok]: "·", [T.info]: " ", [T.av]: "○", [T.varning]: "▲", [T.fara]: "■" };
 
+const O = ORD.oversikt;
+const PANEL_RU = O.paneler_ru as Record<string, string>;
+/** Kortet visar minst så här långt åt varje håll (CHART_MIN_NM), och plottets lösningar med 15 % marginal. */
+export const KORT_MIN_NM: number = O.kort_min_nm;
+/** Vattenfallets fönster: tio minuter (SONAR_WINDOW_S). */
+export const SONAR_FONSTER = Math.max(0, FONSTER_S.indexOf(O.sonar_fonster_s));
+/** Vattenfallets kontaktrader får upp till hälften av panelen (sonarvyn en fjärdedel). */
+export const SONAR_RADER_ANDEL = 2;
+/** Panelerna i den ordning de står, vänster spalt först. */
+export const PANELER = ["SJÖKORT", "VATTENFALL", "DJUP", "KONTAKTER", "SYSTEM"] as const;
+const RESERV = { w: 600, h: 300 };               // när sidan inte har mätt ytan (testerna)
+const RESERV_RAD_PX = 16;
+
+/** Panelens rubrik: "─ KONTAKTER ЦЕЛИ ─────" (heading). */
+export function rubrik(namn: string): HTMLElement {
+  const ru = PANEL_RU[namn];
+  return el("h3", "ovrubrik", el("span", "namn", namn), ru ? el("span", "ru", ru) : null);
+}
+
+/** En panel med rubriken; systemtavlans paneler har sina egna rubriker (TRIM БЧ-5 …). */
+function panel(namn: string, ...barn: HTMLElement[]): HTMLElement {
+  const p = el("section", "ovpanel", namn === "SYSTEM" ? null : rubrik(namn), ...barn);
+  p.dataset["panel"] = namn;
+  return p;
+}
+
+/** En ruta som ritar om sig när den får en ny storlek, och bara när den står på sidan. */
+function iakttaStorlek(e: Element, rita: () => void): void {
+  if (typeof ResizeObserver === "undefined") return;
+  new ResizeObserver(() => { if (e.isConnected) rita(); }).observe(e);
+}
+
+/** Kortets skala (bildpunkter per sjömil): den största där kortet rymmer plottets lösningar på de hållna kontakterna,
+ *  och minst KORT_MIN_NM, åt sidorna och halvvägs upp och ned (chart_scale). */
+export function kortSkala(ov: OverviewView | null, w: number, h: number): number {
+  const rader = ov ? kontakter(ov) : [];
+  const nar = Math.max(KORT_MIN_NM, ...rader.filter((r) => r.held && r.range_nm).map((r) => r.range_nm!)) * 1.15;
+  const ryms = Math.min(w / 2, h) / nar;
+  return [...SKALOR].reverse().find((s) => s <= ryms) ?? SKALOR[0]!;
+}
+
+/** Sjökortet i översikten: navigatörens kort kring vårt beräknade läge, utan zoom och tangenter. */
+export class Minikort {
+  readonly el = el("div", "sjokort minikort kortfarg");
+  readonly bild = svg("svg", { role: "img", "aria-label": "Sjökortet" }, "kortet");
+  private v: ChartView | null = null;
+  private ov: OverviewView | null = null;
+
+  constructor() {
+    this.el.append(this.bild);
+    iakttaStorlek(this.el, () => this.rita());
+  }
+
+  visa(v: ChartView, ov: OverviewView | null): void {
+    if (v === this.v && ov === this.ov) return;
+    this.v = v;
+    this.ov = ov;
+    this.rita();
+  }
+
+  rita(): void {
+    const v = this.v;
+    if (!v) return;
+    const r = this.bild.getBoundingClientRect();
+    const w = r.width || RESERV.w, h = r.height || RESERV.h;
+    const ram = new Ram(kortSkala(this.ov, w, h), v.own[0], v.own[1], w, h);
+    this.bild.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    this.bild.replaceChildren(...ritaHela(ram, v));
+  }
+}
+
+/** Djupet senaste timmen (render_profile i översiktens storlek): profilen med automatisk tid och djup. */
+export class Djupremsa {
+  readonly el = el("div", "ubat djupremsa");
+  readonly bild = svg("svg", { role: "img", "aria-label": "Djupprofilen" }, "profil");
+  private p: ProfileView | null = null;
+
+  constructor() {
+    this.el.append(this.bild);
+    iakttaStorlek(this.el, () => this.rita());
+  }
+
+  visa(p: ProfileView): void {
+    if (p === this.p) return;
+    this.p = p;
+    this.rita();
+  }
+
+  rita(): void {
+    const p = this.p;
+    if (!p) return;
+    const r = this.bild.getBoundingClientRect();
+    const pw = r.width || RESERV.w, ph = r.height || RESERV.h / 2;
+    const w = Math.max(10 * KOLUMN_PX, pw - VANSTER_PX - HOGER_PX), h = Math.max(30, ph - TID_PX - LJUD_PX);
+    const kolumner = Math.max(10, Math.floor(w / KOLUMN_PX));
+    const spc = TIDSSKALOR[autoTid(p, kolumner)]!;
+    const ram = new ProfilRam(p, w, h, spc, DJUPSKALOR[autoDjup(p, p.now - (kolumner - 1) * spc)]!);
+    this.bild.setAttribute("viewBox", `0 0 ${pw} ${ph}`);
+    this.bild.replaceChildren(...ritaProfil(ram));
+  }
+}
+
+/** Kontaktens slag som klass på repeatern: hot rött, okänd kontakt gult, det civila och vänliga som skalans tal. */
+const REPEATER_KLASS: Record<string, Klass> = { threat: "hot", contact: "varn" };
+
+/** Bäringsrepeatern: plottets hållna kontakter (numret vid bäringen), hot överst. */
+export function repeaterKontakter(ov: OverviewView): [number, string, Klass][] {
+  return kontakter(ov).filter((r) => r.held).reverse()
+    .map((r) => [r.bearing, r.designation.split("-").at(-1)!, REPEATER_KLASS[r.kind] ?? "etikett"]);
+}
+
+/** Systemtavlans paneler i den höjd rutan har, oroliga först (render_compact_panels). */
+export class Tavla {
+  readonly el = el("div", "tavla ovtavla");
+  private sv: SystemsView | null = null;
+
+  constructor() {
+    iakttaStorlek(this.el, () => this.rita());
+  }
+
+  visa(sv: SystemsView): void {
+    if (sv === this.sv) return;
+    this.sv = sv;
+    this.rita();
+  }
+
+  rita(): void {
+    const sv = this.sv;
+    if (!sv) return;
+    const r = this.el.getBoundingClientRect();
+    const radPx = parseFloat(getComputedStyle(this.el).lineHeight) || RESERV_RAD_PX;
+    const rader = Math.max(3, Math.floor(Math.max(0, (r.height || RESERV.h) - 4) / radPx));
+    this.el.replaceChildren(...ritaTavla(sv, falla(sv, rader, rorRaderFor(sv, r.width || RESERV.w))));
+  }
+}
+
 export class Oversikt {
   readonly el = el("section", "oversikt");
   private kortEl = el("tbody");
   private tabell = el("table", "kontakter", el("thead", "", el("tr", "", ...KOLUMNER.map((k) => el("th", "", k)))), this.kortEl);
   private tomEl = el("p", "tom", "inga kontakter");
   private lageEl = el("div", "laget");
+  readonly kort = new Minikort();
+  readonly sonar = new Sonar(SONAR_FONSTER, SONAR_RADER_ANDEL);
+  readonly djup = new Djupremsa();
+  readonly gyro = el("div", "repeater");
+  readonly tavla = new Tavla();
   private senast = "";
+  private gyroNyckel = "";
 
   constructor() {
     this.el.append(
-      el("div", "spalt", this.tabell, this.tomEl),
-      el("div", "spalt", this.lageEl),
+      el("div", "spalt vanster",
+        panel("SJÖKORT", this.kort.el),
+        panel("VATTENFALL", this.sonar.el),
+        panel("DJUP", this.djup.el)),
+      el("div", "spalt hoger",
+        panel("KONTAKTER", el("div", "kontaktruta", this.tabell, this.tomEl)),
+        el("div", "mittrad", this.gyro, this.lageEl),
+        panel("SYSTEM", this.tavla.el)),
     );
   }
 
-  visa(ov: OverviewView): void {
+  /** Alla panelerna ur spelets vyer; de som inte kommit än står tomma. */
+  visa(spel: Spel): void {
+    const v = spel.vyer;
+    if (v.overview) this.visaKontakter(v.overview);
+    if (v.chart) this.kort.visa(v.chart, v.overview ?? null);
+    if (v.sonar) this.sonar.visa(spel);
+    if (v.profile) this.djup.visa(v.profile);
+    if (v.systems) this.tavla.visa(v.systems);
+    if (v.overview && v.status) this.visaGyro(v.status.course, v.overview);
+  }
+
+  private visaGyro(course: number, ov: OverviewView): void {
+    const m = repeater(course, repeaterKontakter(ov));
+    const nyckel = JSON.stringify(m);
+    if (nyckel === this.gyroNyckel) return;
+    this.gyroNyckel = nyckel;
+    this.gyro.replaceChildren(ritaMatare(m).bild, el("div", "avlasning", el("span", "namn", "GYRO"), ` ${kurs(course)}`));
+  }
+
+  /** Kontakttabellen och lägesraderna (UPPDRAG, PERISKOP …) panel för panel. */
+  visaKontakter(ov: OverviewView): void {
     const nyckel = JSON.stringify(ov.items);
     if (nyckel === this.senast) return;
     this.senast = nyckel;
@@ -71,12 +250,12 @@ export class Oversikt {
     this.kortEl.replaceChildren(...k.map(kontaktRad));
     this.tabell.hidden = k.length === 0;
     this.tomEl.hidden = k.length > 0;
-    let panel = "";
+    let panelnamn = "";
     const rader: HTMLElement[] = [];
     for (const l of lagesrader(ov)) {
-      if (l.panel !== panel) {
-        panel = l.panel;
-        rader.push(el("h3", "", panel));
+      if (l.panel !== panelnamn) {
+        panelnamn = l.panel;
+        rader.push(rubrik(panelnamn));
       }
       rader.push(el("div", `lage ${l.state}`, el("span", "marke", MARKE[l.state] ?? " "),
         el("span", "etikett", l.label), el("span", "text", l.text)));

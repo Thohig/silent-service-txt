@@ -47,6 +47,17 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   periskopet PERISKOP (gradring, svep/titt/håller, förstoring; förr på centralens golv). Smal kontakttabell (under
   60 tecken, `COMPACT_W`): klassningen kortas först, lösningen kort, kvaliteten och tappad (∅) alltid med, i linje. Nytt system
   syns här genom att ge `Line` ur sin kunskap.
+  I webbklienten (2026-12-20, `web/client/src/vyer/oversikt.ts`) samma paneler och disposition med vyernas egna ritare:
+  vänster spalt (55 %) SJÖKORT (`Minikort`: `sjokort.ritaHela` i skalan `kortSkala`, den största av sjökortets som rymmer
+  lösningarna på de hållna kontakterna och minst `CHART_MIN_NM` åt sidorna och halvvägs upp och ned), VATTENFALL (en
+  `Sonar` med 10 min, `SONAR_WINDOW_S`, rubriken och förklaringen dolda, kontaktraderna upp till halva panelen) och
+  DJUP (`Djupremsa`: `ritaProfil` med automatisk tid och djup); höger spalt KONTAKTER (tabellen), gyrot med
+  bäringsrepeatern (`instrument.repeater`, de hållna kontakternas nummer vid bäringen i slagets klass) bredvid
+  lägesraderna, och systemtavlans paneler (`falla`/`ritaTavla` i den höjd rutan har). Rubrikerna med ryskan
+  (`PANEL_RU`) och skalans konstanter exporteras ur `ui/overview_render.py` (`ord.json` `oversikt`). Djupmätaren står
+  bredvid loggen som terminalens (`vyer/djup.ts`, `render_gauge`: fasta djupen, vi och det beordrade, isen, kortets och
+  ekolodets botten i djupordning) och är borta medan en vy är öppen. Panelerna ritar om sig när fönstret ändrar storlek
+  (`ResizeObserver`). De mörka färgerna är standard för en ny spelare (sparat val gäller, `färger`).
 - **Sjökortet**: `Station.chart_items()` ger ritelement (`sim/chart.py`) ur
   kunskapen i beräknade koordinater; `Game.chart()` samlar, `ui/chart_render.py`
   rastrerar (en rad = två kolumner i höjd). Blyertsmärken (`PlotTeam.pencil`, ur `SoundHeard`, och ur `EventSighted` när bryggan eller periskopet
@@ -80,6 +91,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   punkter. Zoom i 13 steg (8–750 bildpunkter per sjömil), pilarna flyttar, mellanslag följer båten. Stilen är en klass
   och färgen ett namn i `stil.css` (dagkort, nattkort, rött ljus); teckenförklaringen exporteras ur `ui/chart.py LEGEND`.
   Sedan 2026-11-25 också kortets vrak (Ш, "vrak") och blyertsmärkena h (reparation) och X (kollision).
+  Kortets färger för sig (2026-12-20): `sjökort ljust`, `sjökort mörkt` och `sjökort färger` (växla) på orderraden,
+  `*` i sjökortsvyn (tom orderrad), sparat i `localStorage` (`k114.sjokort`). Utan val följer kortet spelets färger;
+  växlingen ger det andra än kortet visar, och är det spelets färger följer kortet spelet igen. Det gäller
+  sjökortsvyn och översiktens kort (klassen `kortfarg`, `body[data-kort]` i `stil.css` med samma värden som spelets
+  dag- och nattkort; rött ljus ligger ovanpå). Kontakterna och kvaliteten på kortet har egna namn (`--k-hot`, `--k-q1…3`).
 - **Sonarvyn** (`sonar`, `vattenfall`; `sim/sonar_view.py`, `ui/sonar_render.py`, `ui/sonar.py`): vattenfallet,
   bäring vågrätt (sann, eller relativt fören ur navigatörens kurslogg) och tid lodrätt, nyast överst, 10/30/60 min.
   `Station.sonar_items()` ⇒ `Game.sonar()` (`SonarView`), bara kunskap: sonarrummet ger bäringsspår ur

@@ -12,7 +12,7 @@ import { type MenyVal, type Omradena, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
 import type { Spel } from "./spel";
 import { Tal } from "./tal";
-import { type Kropp, lasFarger, sattFarger } from "./tema";
+import { type Kropp, lasFarger, lasKort, sattFarger, sattKort } from "./tema";
 
 export const VERSION = "0.1.0";
 
@@ -66,6 +66,7 @@ export class Klient {
 
   constructor(private root: HTMLElement, private m: Miljo) {
     sattFarger(m.kropp, lasFarger(m.forvaring));
+    sattKort(m.kropp, lasKort(m.forvaring));
     this.installning = lasInstallning(m.forvaring);
     this.gallande(this.installning);
     // ctrl+t (ctrl+l, som Textual-versionen i webben visar) slår av och på allt ljud, i menyn och i spelet

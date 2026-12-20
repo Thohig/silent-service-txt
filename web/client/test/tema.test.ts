@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { egetOrd } from "../src/orderrad";
 import { Startmeny } from "../src/meny";
-import { aktuella, FARGER_NYCKEL, lasFarger, sattFarger } from "../src/tema";
+import { aktuella, bytKort, FARGER_NYCKEL, KORT_NYCKEL, kortetVisar, kortval, lasFarger, lasKort, sattFarger, sattKort,
+  STANDARD } from "../src/tema";
 
 const SRC = join(process.cwd(), "src");
 const CSS = readFileSync(join(SRC, "stil.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -83,9 +84,17 @@ describe("färgernas värden", () => {
     } finally { s.remove(); sattFarger(document.body, "ljusa"); }
   });
 
-  it("ingen regel utanför de tre blocken skriver en färg själv", () => {
+  it("sjökortets egna färger är spelets kortfärger, ljusa och mörka, och inget annat", () => {
+    const k = (m: Map<string, string>) => new Map([...m].filter(([n]) => n.startsWith("--k-")));
+    expect(k(ljusa.namn).size).toBeGreaterThan(20);
+    expect(block("body[data-kort=ljusa]:not(.rott) .kortfarg").namn).toEqual(k(ljusa.namn));
+    expect(block("body[data-kort=morka]:not(.rott) .kortfarg").namn).toEqual(k(morka.namn));
+  });
+
+  it("ingen regel utanför de fem blocken skriver en färg själv", () => {
     let resten = CSS;
-    for (const v of [":root", "body[data-farger=morka]", "body.rott"]) {
+    for (const v of [":root", "body[data-farger=morka]", "body.rott", "body[data-kort=ljusa]:not(.rott) .kortfarg",
+      "body[data-kort=morka]:not(.rott) .kortfarg"]) {
       const i = resten.indexOf(`${v} {`);
       resten = resten.slice(0, i) + resten.slice(resten.indexOf("}", i) + 1);
     }
@@ -109,10 +118,13 @@ class Minne {
 }
 
 describe("spelarens val", () => {
-  it("de ljusa är standard; valet sparas och läses", () => {
+  it("de mörka är standard (2026-12-20); valet sparas och läses, också ett sparat ljust", () => {
     const lager = new Minne();
+    expect(STANDARD).toBe("morka");
+    expect(lasFarger(lager)).toBe("morka");
+    expect(lasFarger(null)).toBe("morka");
+    lager.setItem(FARGER_NYCKEL, "ljusa");
     expect(lasFarger(lager)).toBe("ljusa");
-    expect(lasFarger(null)).toBe("ljusa");
     sattFarger(document.body, "morka", lager);
     expect(document.body.dataset["farger"]).toBe("morka");
     expect(lager.getItem(FARGER_NYCKEL)).toBe("morka");
@@ -120,7 +132,7 @@ describe("spelarens val", () => {
     sattFarger(document.body, "ljusa", lager);
     expect(document.body.dataset["farger"]).toBeUndefined();
     lager.setItem(FARGER_NYCKEL, "lila");
-    expect(lasFarger(lager)).toBe("ljusa");
+    expect(lasFarger(lager)).toBe("morka");
   });
 
   it("orden färger, färger ljusa och färger mörka är klientens egna", () => {
@@ -146,17 +158,103 @@ describe("spelarens val", () => {
   });
 });
 
+describe("sjökortets färger för sig", () => {
+  it("orden sjökort färger, sjökort ljust och sjökort mörkt är klientens egna", () => {
+    expect(egetOrd("sjökort färger")).toEqual({ typ: "kort", farger: "byt" });
+    expect(egetOrd("Sjökort  ljust")).toEqual({ typ: "kort", farger: "ljusa" });
+    expect(egetOrd("sjökort mörkt")).toEqual({ typ: "kort", farger: "morka" });
+    expect(egetOrd("sjökort")).toEqual({ typ: "vy", namn: "sjökort" });
+  });
+
+  it("utan val följer kortet spelets färger; ett eget val står kvar när spelets byts, och sparas", () => {
+    const lager = new Minne();
+    expect(lasKort(lager)).toBe("spelet");
+    sattFarger(document.body, "morka");
+    sattKort(document.body, "spelet");
+    expect(kortetVisar(document.body)).toBe("morka");
+    sattKort(document.body, "ljusa", lager);
+    expect(document.body.dataset["kort"]).toBe("ljusa");
+    expect(lager.getItem(KORT_NYCKEL)).toBe("ljusa");
+    expect(lasKort(lager)).toBe("ljusa");
+    sattFarger(document.body, "ljusa");
+    sattFarger(document.body, "morka");
+    expect(kortetVisar(document.body)).toBe("ljusa");
+    sattKort(document.body, "spelet", lager);
+    expect(document.body.dataset["kort"]).toBeUndefined();
+    expect(lasKort(lager)).toBe("spelet");
+    lager.setItem(KORT_NYCKEL, "lila");
+    expect(lasKort(lager)).toBe("spelet");
+    sattFarger(document.body, "ljusa");
+  });
+
+  it("växlingen ger det andra, och tillbaka till spelets färger", () => {
+    sattFarger(document.body, "morka");
+    sattKort(document.body, "spelet");
+    expect(bytKort(document.body)).toBe("ljusa");
+    sattKort(document.body, "ljusa");
+    expect(bytKort(document.body)).toBe("spelet");
+    sattKort(document.body, "spelet");
+    sattFarger(document.body, "ljusa");
+    expect(bytKort(document.body)).toBe("morka");
+    expect(kortval(document.body)).toBe("spelet");
+  });
+
+  it("kortets färger byts i CSS utan att spelets gör det, och rött ljus ligger ovanpå", () => {
+    const s = document.createElement("style");
+    s.textContent = readFileSync(join(SRC, "stil.css"), "utf8");
+    document.head.append(s);
+    const kort = document.createElement("section");
+    kort.className = "sjokort kortfarg";
+    document.body.append(kort);
+    const ljusa = block(":root").namn, morka = block("body[data-farger=morka]").namn, rott = block("body.rott").namn;
+    const v = (e: Element, n: string) => getComputedStyle(e).getPropertyValue(n).trim()
+      || getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    try {
+      sattFarger(document.body, "morka");
+      sattKort(document.body, "ljusa");
+      expect(v(kort, "--k-papper")).toBe(ljusa.get("--k-papper"));
+      expect(v(document.body, "--papper")).toBe(morka.get("--papper"));
+      sattFarger(document.body, "ljusa");
+      sattKort(document.body, "morka");
+      expect(v(kort, "--k-papper")).toBe(morka.get("--k-papper"));
+      // rött ljus: kortets block gäller inte, och kortet ärver kroppens röda (happy-dom ärver inte egna värden: läs dem
+      // där de sätts)
+      document.body.classList.add("rott");
+      expect(getComputedStyle(kort).getPropertyValue("--k-papper").trim()).not.toBe(morka.get("--k-papper"));
+      expect(v(document.body, "--k-papper")).toBe(rott.get("--k-papper"));
+    } finally {
+      document.body.classList.remove("rott");
+      kort.remove(); s.remove(); sattKort(document.body, "spelet"); sattFarger(document.body, "ljusa");
+    }
+  });
+});
+
 describe("vid start", () => {
   it("klienten sätter det sparade valet innan menyn visas", async () => {
     const { Klient } = await import("../src/main");
     const { Tal } = await import("../src/tal");
     const lager = new Minne();
-    lager.setItem(FARGER_NYCKEL, "morka");
-    delete document.body.dataset["farger"];
+    lager.setItem(FARGER_NYCKEL, "ljusa");
+    lager.setItem(KORT_NYCKEL, "morka");
+    document.body.dataset["farger"] = "morka";
     const tyst = { speak() {}, cancel() {}, getVoices: () => [] };
     new Klient(document.createElement("div"), { adress: null, tal: new Tal(tyst as never), kropp: document.body,
       forvaring: lager } as never);
+    expect(aktuella(document.body)).toBe("ljusa");
+    expect(kortval(document.body)).toBe("morka");
+    sattKort(document.body, "spelet");
+    sattFarger(document.body, "ljusa");
+  });
+
+  it("en ny spelare får de mörka färgerna och kortet som spelet", async () => {
+    const { Klient } = await import("../src/main");
+    const { Tal } = await import("../src/tal");
+    delete document.body.dataset["farger"];
+    const tyst = { speak() {}, cancel() {}, getVoices: () => [] };
+    new Klient(document.createElement("div"), { adress: null, tal: new Tal(tyst as never), kropp: document.body,
+      forvaring: new Minne() } as never);
     expect(aktuella(document.body)).toBe("morka");
+    expect(kortval(document.body)).toBe("spelet");
     sattFarger(document.body, "ljusa");
   });
 });

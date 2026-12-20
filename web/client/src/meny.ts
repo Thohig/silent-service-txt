@@ -261,7 +261,7 @@ export class Startmeny {
     if (this.o.kropp) {
       const kropp = this.o.kropp;
       this.rader.push(...(this.o.sidor ? [] : [{ typ: "tom" } as Rad]), { typ: "val", id: "_farger", etikett: `Färger i spelet: ${NAMN[aktuella(kropp)]}`, fet: true,
-        beskrivning: () => [el("p", "dim", "Spelets vyer i ljusa eller mörka färger. Enter växlar; ordet färger gör samma sak i spelet.")],
+        beskrivning: () => [el("p", "dim", "Spelets vyer i ljusa eller mörka färger. Enter växlar; ordet färger gör samma sak i spelet. Sjökortet kan ha egna: sjökort ljust, sjökort mörkt, eller * i sjökortet.")],
         valj: () => {
           sattFarger(kropp, aktuella(kropp) === "ljusa" ? "morka" : "ljusa", this.o.lager ?? null);
           const namn = `Färger i spelet: ${NAMN[aktuella(kropp)]}`;

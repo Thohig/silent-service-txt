@@ -44,7 +44,7 @@ export class Ram {
 
 export class Sjokort implements Vy {
   readonly namn = "sjökort";
-  readonly el = el("section", "sjokort");
+  readonly el = el("section", "sjokort kortfarg");
   private rubrik = el("div", "rubrik");
   private skalrad = el("div", "skalrad");
   readonly bild = svg("svg", { role: "img", "aria-label": "Sjökortet" }, "kortet");
@@ -112,35 +112,35 @@ export class Sjokort implements Vy {
     const steg = rutnatSteg(ram.s);
     const noter = v.items.filter((i) => i._typ === "Note").map((n) => n.text);
     text(this.rubrik, ["NAVIGATÖRENS SJÖKORT", v.area_name, v.clock.slice(0, 5), ...noter].join(" · "));
-    text(this.skalrad, `rutnät ${rutnatTal(steg)} nm · N↑${this.folj ? "" : " · ej centrerat"} · + − zoom · pilarna flyttar · mellanslag centrerar · Esc tillbaka`);
-    const [linjer, kant, tal] = this.rutnat(ram, v.size_nm, steg);
-    // land är en ogenomskinlig yta: rutnätets tal sist, så att de syns ovanpå
-    this.bild.replaceChildren(svg("rect", { x: 0, y: 0, width: ram.w, height: ram.h }, "k-papper"), linjer, kant,
-      ...this.innehall(ram, v), tal);
+    text(this.skalrad, `rutnät ${rutnatTal(steg)} nm · N↑${this.folj ? "" : " · ej centrerat"} · + − zoom · pilarna flyttar · mellanslag centrerar · * ljust/mörkt · Esc tillbaka`);
+    this.bild.replaceChildren(...ritaHela(ram, v, steg));
   }
+}
 
-  /** Rutnätet inne i kvadraten, kvadratens gräns och koordinaterna vid kanterna (öst överst, nord till vänster). */
-  private rutnat(ram: Ram, size: number, steg: number): [SVGElement, SVGElement, SVGElement] {
-    const [x0, y0, x1, y1] = ram.granser;
-    const linjer = svg("g", {}, "k-rutnat");
-    const tal = svg("g", {}, "k-axel");
-    const fran = (a: number) => Math.max(0, Math.ceil(a / steg) * steg);
-    for (let x = fran(x0); x <= Math.min(size, x1) + 1e-9; x += steg) {
-      const px = ram.x(x);
-      linjer.append(svg("line", { x1: px, x2: px, y1: Math.max(0, ram.y(size)), y2: Math.min(ram.h, ram.y(0)) }));
-      tal.append(svg("text", { x: px + 3, y: 12 }, "", rutnatTal(x)));
-    }
-    for (let y = fran(y0); y <= Math.min(size, y1) + 1e-9; y += steg) {
-      const py = ram.y(y);
-      linjer.append(svg("line", { x1: Math.max(0, ram.x(0)), x2: Math.min(ram.w, ram.x(size)), y1: py, y2: py }));
-      tal.append(svg("text", { x: 3, y: py - 3 }, "", rutnatTal(y)));
-    }
-    return [linjer, svg("rect", { x: ram.x(0), y: ram.y(size), width: size * ram.s, height: size * ram.s }, "k-ram"), tal];
-  }
+/** Hela kortet i ramen: papperet, rutnätet, kvadratens gräns, innehållet och koordinaterna (också översiktens kort).
+ *  Land är en ogenomskinlig yta: rutnätets tal sist, så att de syns ovanpå. */
+export function ritaHela(ram: Ram, v: ChartView, steg = rutnatSteg(ram.s)): SVGElement[] {
+  const [linjer, kant, tal] = rutnat(ram, v.size_nm, steg);
+  return [svg("rect", { x: 0, y: 0, width: ram.w, height: ram.h }, "k-papper"), linjer, kant, ...ritaKortet(ram, v), tal];
+}
 
-  private innehall(ram: Ram, v: ChartView): SVGElement[] {
-    return ritaKortet(ram, v);
+/** Rutnätet inne i kvadraten, kvadratens gräns och koordinaterna vid kanterna (öst överst, nord till vänster). */
+function rutnat(ram: Ram, size: number, steg: number): [SVGElement, SVGElement, SVGElement] {
+  const [x0, y0, x1, y1] = ram.granser;
+  const linjer = svg("g", {}, "k-rutnat");
+  const tal = svg("g", {}, "k-axel");
+  const fran = (a: number) => Math.max(0, Math.ceil(a / steg) * steg);
+  for (let x = fran(x0); x <= Math.min(size, x1) + 1e-9; x += steg) {
+    const px = ram.x(x);
+    linjer.append(svg("line", { x1: px, x2: px, y1: Math.max(0, ram.y(size)), y2: Math.min(ram.h, ram.y(0)) }));
+    tal.append(svg("text", { x: px + 3, y: 12 }, "", rutnatTal(x)));
   }
+  for (let y = fran(y0); y <= Math.min(size, y1) + 1e-9; y += steg) {
+    const py = ram.y(y);
+    linjer.append(svg("line", { x1: Math.max(0, ram.x(0)), x2: Math.min(ram.w, ram.x(size)), y1: py, y2: py }));
+    tal.append(svg("text", { x: 3, y: py - 3 }, "", rutnatTal(y)));
+  }
+  return [linjer, svg("rect", { x: ram.x(0), y: ram.y(size), width: size * ram.s, height: size * ram.s }, "k-ram"), tal];
 }
 
 /** Teckenförklaringen (ui/chart.py LEGEND, exporterad till ord.json): tecknet i kortets färg och ordet. */
