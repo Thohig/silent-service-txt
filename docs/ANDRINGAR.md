@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – 7.0 rättat: skott mot en båt klassad som vår, och kärnladdningen mot en annan spelares båt
+
+- **I spel:** torpedrummet frågar nu en gång före ett skarpt skott mot en ubåt som sonar klassat som sovjetisk (en
+  annan spelares båt eller B-36), också utan stabens telegram: "Kapten, torpedrummet. S-4 är klassad som en av våra:
+  ubåt, atomdriven, sovjetisk (Projekt 627). Ska vi skjuta ändå?"; upprepad order skjuter, aldrig som förslag,
+  övningstorpeden frågas inte. Förut var den säkrast identifierade egna båten den minst skyddade: `tr.friendly` hoppade
+  över både stabsfrågan och `torp.confirm` (den är ett krigsfartyg), och i världen finns ingen fredsspärr, så `eld S-x`
+  gick genast. En kärnladdning som sänker en annan spelares båt inom 0,6 nm räknas nu som en träff: offrets orsak är
+  "torpederad" (förut "skrovet brast") och skyttens slutrapport har "Egna ubåtar sänkta"; utfallet är kärnladdningens.
+- **Var det bor:** `torpedo_room.firing._own_boat_near` (`torp.own_class`, svensk och rysk fras),
+  `weapons._boat_torpedoed` (ur `_hit_boat` och kärnladdningens gren i `_detonate`); `docs/system/scenarier.md`.
+- **Provat:** `tests/test_spelarbatar.py` (`eld S-7` mot en klassad 627: frågan och ingen torped; kärnladdningen mot
+  K-119). Scenarierna med en båt oförändrade (fingeravtrycket).
+
 ## 2026-12-20 – 7.0: spelarnas båtar känner igen varandra, och sänkt slutar som förlust
 
 - **I spel (världen med flera båtar):** staben meddelar när en annan av våra båtar gått in i området och var den

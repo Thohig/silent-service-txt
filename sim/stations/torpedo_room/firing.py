@@ -344,13 +344,21 @@ class FiringMixin:
     def _own_boat_near(self, designation: str, type_key: str) -> bool:
         """En ubåt som inte är klassad som sovjetisk, och staben har meddelat en av våra båtar inom `OWN_BOAT_NM`
         från plottets lösning (eller bäringslinje): torpedrummet frågar en gång (`confirm_once`, 7.0); upprepad order
-        inom en minut skjuter. Aldrig ett förslag (designprincip 5). Övningstorpeden frågas inte."""
+        inom en minut skjuter. Aldrig ett förslag (designprincip 5). Övningstorpeden frågas inte.
+        En ubåt som sonar klassat som sovjetisk är en av våra, med eller utan stabens telegram: samma fråga
+        (`torp.own_class`; förut gick skottet utan någon fråga alls, den säkrast kända egna båten var den minst
+        skyddade)."""
         spec = TORPEDO_TYPES[type_key]
         k = self.game.knowledge
         tr = k.track(designation)
-        if spec.exercise or tr is None or tr.friendly or not k.friendly_boats:
+        if spec.exercise or tr is None:
             return False
         c = tr.classification
+        if "sovjetisk" in c and ("ubåt" in c or "undervattens" in c):
+            return self.confirm_once(f"own_boat{designation}", "torp.own_class",
+                                     {"designation": designation, "classification": c})
+        if tr.friendly or not k.friendly_boats:
+            return False
         if not ("ubåt" in c or "undervattens" in c or tr.class_quality < Quality.OSAKER):
             return False                # ett ytfartyg är ingen av våra båtar
         sol = tr.solution

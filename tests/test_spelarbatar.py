@@ -18,7 +18,7 @@ from sim.stations.sonar_room import SonarRoom
 from sim.stations.starpom import FirstOfficer
 from sim.theatre import STEP_S
 from sim.tma import BearingObs
-from sim.weapons import TORPEDO_TYPES, launch_torpedo
+from sim.weapons import TORPEDO_TYPES, Torpedo, launch_torpedo
 from sim.world import SINK_ENDING_DELAY
 
 
@@ -132,8 +132,6 @@ def test_the_torpedo_room_asks_once_before_a_shot_near_a_boat_the_staff_reported
     assert not torp._own_boat_near("S-9", "övning")              # övningstorpeden frågas inte
     _target(g, "S-8", "trolig ubåt", 270.0)                       # bäringen åt andra hållet
     assert not torp._own_boat_near("S-8", "53-61")
-    _target(g, "S-7", "ubåt, atomdriven, sovjetisk (Projekt 627)", 90.0)
-    assert not torp._own_boat_near("S-7", "53-61")              # klassad som vår: ingen fråga, och ingen eld heller
     _target(g, "S-6", "ytfartyg, tvåskruv, trolig jagare", 90.0)
     assert not torp._own_boat_near("S-6", "53-61")
     k.friendly_boats.clear()
@@ -148,6 +146,36 @@ def test_the_torpedo_room_asks_once_before_a_shot_near_a_boat_the_staff_reported
     assert len(said) == 1 and "Staben har K-119 i området" in said[0].text and said[0].kind != "suggest"
     assert g.world.mission.get("torpedoes_fired", 0) == fired
     assert said[0].speech and not any(ch.isascii() and ch.isalpha() for ch in said[0].speech)
+
+
+def test_the_torpedo_room_asks_once_before_a_shot_at_a_boat_sonar_classified_as_ours():
+    """Granskningen av 7.0: en ubåt klassad som sovjetisk gick att skjuta utan någon fråga alls (`tr.friendly`
+    hoppade över både `_own_boat_near` och `torp.confirm`). Nu frågar torpedrummet en gång, också utan stabens
+    telegram, och aldrig som ett förslag; övningstorpeden frågas inte."""
+    from sim.stations.torpedo_room import TorpedoRoom
+    g = Game(build_scenario("karibien", random.Random(2)), seed=2, warm_up=False)
+    heard = _heard(g)
+    assert not g.knowledge.friendly_boats
+    torp = g.station(TorpedoRoom)
+    _target(g, "S-7", "ubåt, atomdriven, sovjetisk (Projekt 627)", 90.0)
+    _target(g, "S-5", "ubåt, diesel-elektrisk, tre axlar, sovjetisk (Projekt 641)", 90.0)
+    tr = g.knowledge.track("S-7")
+    ex, ey = g.own_position_estimate()
+    for i, b in enumerate((85.0, 87.0, 89.0)):                  # bäringar nog för en lösning: skottet går annars inte
+        tr.observations.insert(0, BearingObs(g.now - 300 * (3 - i), b, 2.0, ex, ey - 0.5 * (3 - i),
+                                             g.boat.state.course, 10.0, "S-7"))
+    assert g.knowledge.resolve("S-7", g.now, (ex, ey)) is not None
+    assert not torp._own_boat_near("S-7", "övning")
+    fired = g.world.mission.get("torpedoes_fired", 0)
+    g.command("eld S-7")
+    for _ in range(10):
+        g.tick()
+    said = [e.report for e in heard if e.report.type == "torp.own_class"]
+    assert len(said) == 1 and "S-7 är klassad som en av våra" in said[0].text and said[0].kind != "suggest"
+    assert said[0].speech and not any(ch.isascii() and ch.isalpha() for ch in said[0].speech)
+    assert g.world.mission.get("torpedoes_fired", 0) == fired
+    assert not any(isinstance(v, Torpedo) for v in g.world.contacts)
+    assert torp._own_boat_near("S-5", "53-61")                     # B-36 likaså
 
 
 # ---------------------------------------------------------------------- sonar
@@ -234,3 +262,31 @@ def test_a_torpedo_hit_on_another_players_boat_is_that_boats_loss_and_the_shoote
     assert b.id not in w.mission.get("sunk", [])
     from ui.widgets import ending_rows
     assert ("Egna ubåtar sänkta", "1") in ending_rows(shot.summary)
+
+
+def test_a_nuclear_torpedo_that_sinks_another_players_boat_is_also_the_shooters_recall():
+    """Granskningen av 7.0: kärnladdningens grupp i `_detonate` satte skrovet till noll utan `boats_torpedoed`: offret
+    fick "skrovet brast" och skyttens slutrapport räknade ingen egen båt. Nu som en vanlig träff (`_boat_torpedoed`)."""
+    from sim import weapons
+    ga, gb = games = _room(2)
+    w = ga.world
+    a, b = ga.boat, gb.boat
+    b.state.x, b.state.y = a.state.x, a.state.y + 4.0       # skytten långt utanför 2 nm
+    for boat in (a, b):
+        boat.state.depth = 60.0
+        boat.state.order_depth(60)
+    t = launch_torpedo(w, TORPEDO_TYPES["T-5"], 0.0, boat=a)
+    t.state.x, t.state.y = b.state.x, b.state.y + 0.3
+    ends: dict = {}
+    for g in games:
+        g.bus.subscribe(GameEnded, lambda e, g=g: ends.setdefault(g.boat.id, e))
+    weapons._detonate(w, t, None)
+    assert w.mission["boats_torpedoed"][b.id][0] == a.id
+    assert a.id not in w.mission["boats_torpedoed"]
+    for _ in range(200):
+        _tick(games, 1)
+        if ga.over:
+            break
+    assert ends[b.id].outcome == "lost" and ends[b.id].summary["cause"] == "torpederad"
+    shot = ends[a.id]           # kärnladdningen avgör skyttens utfall (`NuclearFired`, RANK 0), men båten räknas
+    assert shot.outcome == "nuclear" and shot.summary["own_sunk"] == 1

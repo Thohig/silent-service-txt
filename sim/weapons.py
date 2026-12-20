@@ -393,6 +393,8 @@ def _detonate(world: World, t: Torpedo, target: Vessel | None) -> None:
         for own in world.boats:
             r_own = distance(ts.x, ts.y, own.state.x, own.state.y)
             if r_own < 0.6:
+                if own.id != t.owner_id and t.owner_id is not None and not own.sunk and own.sys.hull > 0:
+                    _boat_torpedoed(world, t, own)  # en annan spelares båt: förlusten och skyttens hemkallelse
                 own.apply_explosion(10.0, False, world.rng, src=(ts.x, ts.y))
                 own.sys.hull = 0.0
             elif r_own < 2.0:
@@ -416,12 +418,20 @@ def _hit_boat(world: World, t: Torpedo, boat) -> None:
     skyttens patrull slutar för sig (`goals.OwnBoatSunk`). Förut sänkte `_sink` båten utan utfall: besättningen
     rapporterade vidare i en båt som låg stilla."""
     ts = t.state
-    world.mission.setdefault("boats_torpedoed", {}).setdefault(boat.id, [t.owner_id, world.time])
-    world.tally("own_boats_sunk", t.owner_id)      # skyttens slutrapport: en egen båt, inte en fiende
+    _boat_torpedoed(world, t, boat)
     boat.apply_explosion(5.0, False, world.rng, src=(ts.x, ts.y))
     boat.sys.hull = min(boat.sys.hull, 0.0)
     world.emit(Transient("breakup", boat.state.x, boat.state.y, 20.0, acoustics.BREAKUP_LEVEL,
                          boat.id, world.time))
+
+
+def _boat_torpedoed(world: World, t: Torpedo, boat) -> None:
+    """Skrivs in när en egen torped sänker en annan spelares båt (`_hit_boat`, och kärnladdningens grupp inom
+    0,6 nm i `_detonate`): offrets orsak "torpederad" (`OwnShip.update`) och skyttens hemkallelse (`OwnBoatSunk`)."""
+    if boat.id in world.mission.get("boats_torpedoed", {}):
+        return
+    world.mission.setdefault("boats_torpedoed", {})[boat.id] = [t.owner_id, world.time]
+    world.tally("own_boats_sunk", t.owner_id)      # skyttens slutrapport: en egen båt, inte en fiende
 
 
 def _dud(world: World, t: Torpedo, target: Vessel) -> None:

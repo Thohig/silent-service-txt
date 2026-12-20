@@ -421,13 +421,17 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   en ubåt (eller okänd kontakt) som inte är klassad som sovjetisk när staben meddelat en av våra båtar inom 10 nm
   (`OWN_BOAT_NM`, och lägets σ, högst lika mycket till) från plottets lösning, eller från bäringslinjen utan lösning:
   "Kapten, torpedrummet. Staben har K-119 i området, nära S-4. Ska vi skjuta ändå?"; upprepad order skjuter, aldrig
-  som förslag. **Starpom** säger i lägesrapporten (och när han lämnar tillbaka befälet) hur många av våra andra båtar
+  som förslag. En ubåt som sonar klassat som sovjetisk (en annan spelares båt, B-36) frågas likadant, med eller utan
+  stabens telegram: "S-4 är klassad som en av våra: … Ska vi skjuta ändå?" (`torp.own_class`; granskningen av 7.0:
+  förut gick skottet mot den utan någon fråga alls). **Starpom** säger i lägesrapporten (och när han lämnar tillbaka befälet) hur många av våra andra båtar
   staben meddelat ("Staben har två andra av våra båtar i området."), ingenting utan dem; ingen räknare på skärmen.
   **En egen torped i en annan spelares båt** (`weapons._hit_boat`) är den båtens förlust som fiendens träff: skrovet
   brister, `OwnShip.update` avslutar dess spel (`lost`, orsak "torpederad", med slutrapporten) och båten tas ur havet;
   skyttens patrull slutar för sig 45 s senare (`goals.OwnBoatSunk`, utfallet `own_boat_sunk`: "K-114 har sänkt en egen
   ubåt. Staben har kallat hem K-114 till Poljarnyj; befälhavaren ska stå till svars.", orsak "K-119 sänkt av egen
-  torped", raden "Egna ubåtar sänkta" i slutrapporten, inte bland fienderna). De andra båtarna går vidare. Förut satte
+  torped", raden "Egna ubåtar sänkta" i slutrapporten, inte bland fienderna). En kärnladdning som sänker en annan
+  spelares båt inom 0,6 nm räknas likadant (`weapons._boat_torpedoed`: offret "torpederad", "Egna ubåtar sänkta" hos
+  skytten), men kärnladdningens eget slut (`NuclearFired`) är skyttens utfall. De andra båtarna går vidare. Förut satte
   träffen bara `sunk`: den sänkta båtens besättning rapporterade och föreslog vidare utan slut (världsoraklets regel 1
   och 2). En vanlig detonation mot det egna skrovet är heller ingen kärnladdning längre för sonar (`TransientHeard.nuclear`
   ur källnivån; förut räckte signalöverskottet > 160 dB).

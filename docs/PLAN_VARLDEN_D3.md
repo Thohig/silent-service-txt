@@ -403,7 +403,7 @@ från M0.2). Sedan hamnen
 som en rad i menyn, och överfarten mellan områden. Till sist epoken: krisens kalender (som börjar i området i 3.13), fred, kris och krig,
 kärnladdningen som slut och en ny epok vid driftsättning.
 
-**7.0** *(byggt 2026-12-20, `campaign.FriendlyBoat`, `goals.OwnBoatSunk`, `weapons._hit_boat`, `tests/test_spelarbatar.py`)*
+**7.0** *(byggt 2026-12-20, `campaign.FriendlyBoat`, `goals.OwnBoatSunk`, `weapons._hit_boat`, `tests/test_spelarbatar.py`; granskningen rättad samma dag: `torp.own_class`, kärnladdningen i `weapons._boat_torpedoed`)*
 Spelarnas båtar känner igen varandra: staben meddelar var de andra båtarna patrullerar (ur stabens bild) och när de
 lämnat, sonar känner igen dem i sista klassningssteget (Projekt 627, vänlig), torpedrummet frågar en gång före ett skott
 nära en meddelad båt, och starpoms lägesrapport säger hur många staben meddelat. Felrättningen: en egen torped i en
