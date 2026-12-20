@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – V4 rättat: bildjämförelsen följer spelet, kuba-kort i rött ljus, stegningen köas
+
+- **`tests/valj.py`** kör bildjämförelsen också när `sim/` (med nätet), `web/sim_paket.py` eller det klientens bygge
+  kopierar (`index.html`, `bygg.mjs`, typsnitten) ändrats: rapporterna, plottet och sjökortet syns i bilderna, så en
+  medveten spelförändring gjorde förut referenserna inaktuella i tysthet (`test_valj.py`).
+- **kuba-kort** går på natten i rött ljus (`body.rott`), som är detsamma i båda färgsättningarna: 6 av 10 ljusa bilder
+  var byte för byte de mörka. Uppdraget prövas nu bara i mörka (`Fall.farger`), de ljusa referenserna är borta (36
+  bilder kvar), och `test/bilder.test.ts` ser att ingen ljus referens är lik den mörka.
+- **Stegningen under vakten** (`k114Stega` innan vakten i ett kort uppdrag är klar) kastades: workern tog befälet när
+  vakten blev klar men stegade aldrig. Befälet och det som väntar på det bor nu i `web/client/src/befalet.ts`
+  (`Befalet`, utan Pyodide): order och stegningar köas i ordning och görs när befälet tagits (`test/befalet.test.ts`).
+- `Klient.ensam` har sin doc-kommentar igen; `test/kallkod.test.ts` ser att ingen doc-kommentar står lös ovanför en annan.
+
 ## 2026-12-20 – V4: bildjämförelsen av klienten
 
 - **Vad det är:** ett verktyg för felsökning, inget i spelet. `npm run bilder` i `web/client` tar skärmbilder av menyn

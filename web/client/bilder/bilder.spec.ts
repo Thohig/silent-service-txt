@@ -1,4 +1,5 @@
-// Bildjämförelsen (steg V4): menyn och varje vy i några uppdrag, i mörka och ljusa färger (playwright.bilder.config.ts).
+// Bildjämförelsen (steg V4): menyn och varje vy i några uppdrag, i mörka och ljusa färger (playwright.bilder.config.ts);
+// kuba-kort går på natten, och det röda ljuset (body.rott, skarm.ts) är detsamma i båda: det prövas bara i mörka.
 // Uppdraget går i workern med fast frö och stilla (?stilla): spelets klocka står efter befälet och går bara när provet
 // stegar (window.k114Stega, web/worker.py `Ensam.step`), så att samma frö ger samma läge. Sidans klocka (Date,
 // performance.now, timers, requestAnimationFrame) är Playwrights och står också: den går bara när provet låter den
@@ -121,12 +122,15 @@ interface Fall {
   fore?: (page: Page) => Promise<void>;
   /** Bilderna; utan: alla vyer. */
   bilder?: (page: Page, n: (v: string) => string, f: Farger) => Promise<void>;
+  /** Färgsättningarna; utan: båda. */
+  farger?: Farger[];
 }
 
-/** Uppdragen: kuba-kort (på djupet, jagaren i plottet och vattenfallet), konvoj-kort (på periskopdjup, ett svep i
+/** Uppdragen: kuba-kort (på djupet i natten, jagaren i plottet och vattenfallet; rött ljus, som är detsamma i mörka och
+ *  ljusa färger, så bara mörka), konvoj-kort (på periskopdjup, ett svep i
  *  periskopet) och övningen i ytläge (bryggan i utsikten). */
 const FALL: Fall[] = [
-  { nyckel: "kuba-kort" },
+  { nyckel: "kuba-kort", farger: ["morka"] },
   {
     nyckel: "konvoj-kort",
     fore: async (page) => { await order(page, "periskop"); await stega(page, 30); },
@@ -142,7 +146,7 @@ const FALL: Fall[] = [
 ];
 
 for (const fall of FALL) {
-  for (const f of FARGER) {
+  for (const f of fall.farger ?? FARGER) {
     test(`${fall.nyckel}, ${f}`, async ({ page }) => {
       await forbered(page, f);
       await uppdrag(page, fall.nyckel);

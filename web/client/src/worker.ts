@@ -1,6 +1,7 @@
 // Ensamspelets Web Worker (M6.4): Pyodide, numpy och `sim/` (py/k114-sim.zip, web/sim_paket.py), utan Textual och
 // utan `ui/`. Ett rum med en båt (web/worker.py, `sim.net.Room.scenario`) och rummets klocka (`sim.net.Clock`) på
 // setTimeout. Meddelandena ut är serverns (ensam.ts).
+import { Befalet } from "./befalet";
 import { type FranWorker, PYODIDE, type TillWorker } from "./ensam";
 
 interface PyProxy {
@@ -34,13 +35,8 @@ const post = (m: FranWorker) => scope.postMessage(m);
 
 let ensam: Ensam | null = null;
 let frameMs = 50;
-let varm = false;
-let befalVantar = false;
-let klockan = false;
 /** Bildjämförelsen: klockan går bara med `stega` (web/worker.py, `Ensam.step`). */
 let stilla = false;
-/** Order som kom medan vakten gjordes klar: de går när kaptenen har befälet. */
-const ko: string[] = [];
 
 /** Pythons lista med strängar till JS, och proxyn bort. */
 function lista(p: PyProxy): string[] {
@@ -64,7 +60,7 @@ function vakt<T>(f: () => T): T | undefined {
   try {
     return f();
   } catch (err) {
-    klockan = false;
+    befalet.stopp();
     ensam = null;
     console.error(err);
     post({ typ: "fel", text: `spelet stannade: ${sista(err)}` });
@@ -100,33 +96,24 @@ function vakten(): void {
     setTimeout(vakten, 0);
     return;
   }
-  varm = true;
   post({ typ: "varm" });
-  if (befalVantar) befal();
+  befalet.vaktenKlar();
 }
 
-function befal(): void {
-  if (!ensam || klockan) return;
-  if (!varm) {
-    befalVantar = true;
-    return;
-  }
-  const ut = vakt(() => lista(ensam!.befal()));
-  if (!ut) return;
-  skicka(ut);
-  klockan = true;
-  for (const rad of ko.splice(0)) order(rad);
-  if (!stilla) setTimeout(tick, frameMs);
-}
-
-function order(rad: string): void {
-  const ut = vakt(() => lista(ensam!.command(rad)));
-  if (ut) skicka(ut);
-}
+/** Befälet, och order och stegningar som kommer under vakten (befalet.ts). */
+const befalet = new Befalet({
+  befal: () => (ensam ? vakt(() => lista(ensam!.befal())) : undefined),
+  order: (rad) => (ensam ? vakt(() => lista(ensam!.command(rad))) : undefined),
+  stega: (s) => (ensam ? vakt(() => lista(ensam!.step(s))) : undefined),
+  skicka,
+  klockanGar: () => {
+    if (!stilla) setTimeout(tick, frameMs);
+  },
+});
 
 /** Rummets klocka (sim.net.Clock) på setTimeout. */
 function tick(): void {
-  if (!ensam || !klockan) return;
+  if (!ensam || !befalet.klockan) return;
   const ut = vakt(() => lista(ensam!.frame()));
   if (!ut) return;
   skicka(ut);
@@ -140,16 +127,8 @@ scope.onmessage = (e) => {
       console.error(err);
       post({ typ: "fel", text: `det gick inte att starta spelet: ${sista(err)}` });
     });
-  } else if (m.op === "befal") befal();
-  else if (m.op === "stega" && ensam && stilla) {
-    if (!klockan) befal();
-    if (klockan) {
-      const ut = vakt(() => lista(ensam!.step(m.s)));
-      if (ut) skicka(ut);
-    }
-  } else if (m.op === "command" && ensam) {
-    if (!klockan) befal();                // första ordern tar befälet (efter vakten)
-    if (klockan) order(m.rad);
-    else ko.push(m.rad);
-  }
+  } else if (m.op === "befal") {
+    if (ensam) befalet.befal();
+  } else if (m.op === "stega" && ensam && stilla) befalet.begar({ op: "stega", s: m.s });   // köas under vakten
+  else if (m.op === "command" && ensam) befalet.begar({ op: "command", rad: m.rad });       // första ordern tar befälet
 };

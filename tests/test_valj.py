@@ -73,9 +73,12 @@ def test_the_client_build_files_run_the_build_test():
 
 
 def test_the_client_looks_run_the_image_comparison():
-    """Bildjämförelsen (steg V4) för det som syns i klienten och workern, inte för servern eller spelet."""
-    for f in ("web/client/src/stil.css", "web/client/bilder/bilder.spec.ts", "web/worker.py"):
+    """Bildjämförelsen (steg V4) för det som syns i klienten: klienten och dess bygge, workern och spelet i den (sim/,
+    också nätet: rapporterna, plottet och sjökortet syns i bilderna), inte för servern eller klientens andra prov."""
+    for f in ("web/client/src/stil.css", "web/client/bilder/bilder.spec.ts", "web/worker.py", "web/sim_paket.py",
+              "sim/fmt.py", "sim/phrases.py", "sim/net.py", "sim/scenario/kuba.py", "web/client/index.html",
+              "web/client/bygg.mjs", "web/client/fonts/x.woff2"):
         assert "bildjämförelsen av klienten" in names([f]), f
-    for f in ("server/app.py", "sim/fmt.py", "web/client/e2e/duell.spec.ts"):
+    for f in ("server/app.py", "web/client/e2e/duell.spec.ts", "tests/test_net.py", "deploy/k114-deploy"):
         assert "bildjämförelsen av klienten" not in names([f]), f
 

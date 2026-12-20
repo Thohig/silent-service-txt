@@ -241,12 +241,12 @@ export class Klient {
     a.oppna();
   }
 
-  /** Ett uppdrag ur menyn, ensam i workern (M6.4): Pyodide laddas, ordern skrivs ut medan vakten går. */
   /** Stilla (?stilla): uppdraget `s` spelsekunder framåt. Falskt: inget stilla uppdrag. */
   stega(s: number): boolean {
     return this.anslutning instanceof LokalAnslutning && this.anslutning.stega(s);
   }
 
+  /** Ett uppdrag ur menyn, ensam i workern (M6.4): Pyodide laddas, ordern skrivs ut medan vakten går. */
   ensam(nyckel: string): void {
     this.menyn?.stopp();
     this.menyn = null;

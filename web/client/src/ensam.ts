@@ -118,7 +118,8 @@ export class LokalAnslutning {
     return true;
   }
 
-  /** Stilla: `s` spelsekunder (tar befälet om kaptenen inte har det). Falskt: inte stilla eller inget spel. */
+  /** Stilla: `s` spelsekunder (tar befälet om kaptenen inte har det; under vakten köas de i workern, befalet.ts).
+   *  Falskt: inte stilla eller inget spel. */
   stega(s: number): boolean {
     if (!this.stilla || !this.worker || !this.haftHello || !(s > 0)) return false;
     this.befalet = true;

@@ -99,7 +99,10 @@ Skärmbilder av menyn och varje vy, jämförda med referensbilderna i `web/clien
 (`bilder/bilder.spec.ts`, `playwright.bilder.config.ts`, bara Chromium, 1600×1000): menyn, och översikten, centralen,
 sjökortet (i spelets färger och i de andra, `sjökort ljust/mörkt`), sonar, ubåten, utsikten, loggboken, hytten och
 mässen i `kuba-kort` (på djupet, jagaren) och `konvoj-kort` (periskopet ger ett svep), och översikten och bryggan i
-`ovning-kort` i ytläge; allt i mörka och ljusa färger, ~20 s. Uppdragen går i workern med frö 5 och **stilla**
+`ovning-kort` i ytläge; i mörka och ljusa färger, utom `kuba-kort`, som går på natten i rött ljus (`body.rott`), samma
+i båda färgsättningarna: det prövas bara i mörka (`test/bilder.test.ts` ser att ingen ljus referens är lik den mörka), ~20 s.
+Bildjämförelsen körs av `tests/valj.py` när klientens utseende, bygget, nätet eller `sim/` ändrats (rapporterna,
+plottet och sjökortet syns i bilderna). Uppdragen går i workern med frö 5 och **stilla**
 (`?stilla` i adressen): spelets klocka står efter befälet och går bara när provet stegar (`window.k114Stega(n)`,
 `Ensam.step` i `web/worker.py`), och sidans klocka är Playwrights (`page.clock`), så att det som blinkar och visarnas
 tröghet ritas likadant varje gång. Toleransen (600 bildpunkter per bild) släpper igenom en siffra som skiljer men

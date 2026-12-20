@@ -17,7 +17,7 @@
 | `sim/` | fingeravtrycket mot utgångsläget; skiljer det sig: de långsamma spelen (`-m "slow and not ui"`) |
 | `web/client/`, `server/` eller nätet | e2e: servern och två kaptener i Chromium (`npm run e2e`, ~12 s; Playwright installeras första gången) |
 | nätet (`sim/net.py`, `remote.py`, `protocol.py`, `wire.py`, `sea.py`, `server/`) | rummets, nätets och serverns tester, `--slow` |
-| klientens utseende (`web/client/src/`, `fonts/`, `bilder/`, `web/worker.py`) | bildjämförelsen mot referenserna för plattformen (`npm run bilder`, ~20 s; steg V4) |
+| klientens utseende (`web/client/src/`, `bilder/`, det bygget kopierar, `web/worker.py`, `sim_paket.py`) och spelet (`sim/`, med nätet) | bildjämförelsen mot referenserna för plattformen (`npm run bilder`, ~20 s; steg V4) |
 | `deploy/` (utläggningen av servern) | utläggningens tester (`test_deploy.py`), `--slow` |
 | `tests/test_*.py` | de ändrade testfilerna, `--slow` |
 | `kalibrering/*.py` | testerna som läser kalibreringen (`test_orakel.py`, `test_varld_last.py`, `test_varld_riktmarke.py`, `test_varld_matning.py`) |
@@ -57,9 +57,10 @@ WEB_TESTS = {
 }
 # Det klientens bygge (web/client/bygg.mjs) kopierar till sidan: tests/test_bygg.py ser att det kommer med
 CLIENT_BUILD = ("web/client/fonts/", "web/client/bygg.mjs", "web/client/index.html", "web/client/flerspel.html")
-# Det som syns i klientens bilder (bildjämförelsen, web/client/bilder/, steg V4)
-LOOKS = ("web/client/src/", "web/client/fonts/", "web/client/bilder/", "web/client/playwright.bilder.config.ts",
-         "web/worker.py")
+# Det som syns i klientens bilder (bildjämförelsen, web/client/bilder/, steg V4): klienten och dess bygge, workern och
+# spelet i den (rapporterna, plottet och sjökortet i bilderna; sim/ med nätet, Seat.push formar vyerna)
+LOOKS = ("web/client/src/", "web/client/bilder/", "web/client/playwright.bilder.config.ts", "web/worker.py",
+         "web/sim_paket.py", "sim/", *CLIENT_BUILD)
 PYTEST = ["uv", "run", "pytest", "-q"]
 
 
