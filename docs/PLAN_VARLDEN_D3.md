@@ -319,11 +319,16 @@ fienden, samma för alla båtar; de gamla scenarierna har fingeravtrycket kvar o
   åt en jakt.
 - **Lasten** (8 båtar, tid 10, 6 h): 22 ⇒ 29 % av en kärna och 105 ⇒ 120 MB (fartygen 75 ⇒ 99); inom servern (256 MB,
   100 %) men över målet från 3.7 (~¼ kärna, ~110 MB), ~¾ kärna på servern. Mäts där i M5.6.
-- **Förslag, inte byggt:** (1) beslut om jakten är dötid: räkna jakttecknen som stunder, eller mät dötiden utanför jakten
-  (15 och 4 % av speltiden, andelen under målet); (2) jakten ska gå att undkomma och ta slut: patrulljagaren i anfall ger upp efter en tid
-  utan att komma närmare, och beredskapen sjunker mot golvet efter lugna timmar; (3) en bot som undviker (under skiktet
-  på smygmotorn), så att mätningen visar om det går; (4) natten: stabens sändningar på fasta tider också mellan
-  lägesrapporterna.
+- **Förslagen, beslutade och byggda 2026-12-20** (kaptenen: "att vara jagad är inte dötid, och det ska vara möjligt att
+  undkomma"; `docs/ANDRINGAR.md`, förlusterna): (1) riktmärket räknar inte tiden som jagad i luckorna, den jagade tiden
+  står på en egen rad; (2) områdets jagare bryter en jakt de inte kommer någon vart med (30 min utan att komma in och
+  fälla, eller sex skarpa fällningar) och går hem, och beredskapen sjunker fortare efter 3 lugna timmar (och maskin
+  föreslår omstart igen efter ett andra snabbstopp); (3) mätboten
+  `undvik` (under skiktet på smygmotorn): den förloras oftast, för att jagaren med kontakt fäller på en långsam båt, så
+  besättningens råd (djupt och fort) står kvar; (4) natten behövdes inte för målet och är inte byggd. I Actions (16 frön,
+  24 h) före ⇒ efter: ja förlorad 12 ⇒ 3, jakterna undan 59 ⇒ 97 %, i luckor > 30 min 25 % och vägd 21 min (med jakten i
+  luckorna 64 ⇒ 44 %, 53 ⇒ 25 min); verktyg förlorad 8 ⇒ 1, undan 67 ⇒ 99 %, 17 % och 14 min (72 ⇒ 36 %, 89 ⇒ 19 min).
+  **Målet (30 %, 20–30 min) är nått** för båda.
 
 ### M4, vyerna i klienten (10–14 steg)
 

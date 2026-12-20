@@ -86,7 +86,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `konvoj_salva.py` | konvoj, konvoj-kort | ja + salva mot stora fartyg |
 | `konvoj_mot.py` | konvoj-mot | passiv, ja, bort |
 | `krig.py` | krig, krig-kort (första argumentet), botar, antal frön; `KRIG_VERBOSE=N` skriver de sista N rapporterna | passiv, ja, verktyg (ja på alla förslag, periskop var 4:e min, `anfall`, salva mot klassad transport/tanker ≤ 3 nm med god lösning, sedan djupt bort en kvart) |
-| `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, frön (antal, `3,7,9`, `1-16`, `frö=3`); `riktmärke` också andra scenarier; `--ut FIL` rådatan som JSON, `ihop FIL…` slår ihop till samma rapport; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna |
+| `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, frön (antal, `3,7,9`, `1-16`, `frö=3`); `riktmärke` också andra scenarier; `--ut FIL` rådatan som JSON, `ihop FIL…` slår ihop till samma rapport; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`), undvik (mätningen av jakten: under skiktet på smygmotorn när de har oss); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna, jakterna ur sanningen (undan, förlorad, pågår) |
 | `matning_ci.py` | samma argument som `varld.py` och `namn=`; mäter arbetsträdet som det är i GitHub Actions (`matning.yml`), ett frö per jobb | rapporten som `varld.py` lokalt, sparad i `.matning/<namn>/` |
 | `varld_last.py` | världspatrullen: lasten (processor, minne, sparfil) med 1–8 båtar i tid 1 och 10 |
 | `gallring_ab.py` | scenario (karibien), frö, spelminuter | ja-boten med och utan gallrade bäringar (`ContactTrack.prune`): samma rapporter och vyer |
@@ -165,7 +165,10 @@ förlorades). Det är de två måtten 3.8–3.13 ska flytta.
 över 30 min och väntan från ett slumpvis ögonblick (vägd median) högst 20–30 min. Den passiva boten (djupt, ingen
 antenn) redovisas men är inget mål. Medianen av luckorna är inget mål längre (den låg under 20 min redan från början). Efter
 3.8–3.13 (3.14, nedan): ja 62 % och 49 min, verktyg 80 % och 135 min; målet är inte nått, och det som står i vägen
-är jakten.
+är jakten. **Ändrat 2026-12-19** (kaptenen: "att vara jagad är inte dötid"): tiden då fienden har oss
+(`Knowledge.hunted`, minut för minut) räknas inte i luckorna, en jakt bryter en lucka som en stund, och den jagade tiden
+står på en egen rad (andelen av speltiden) med riktmärket som det var före som jämförelse. Med det och jakten som går
+att undkomma (2026-12-20, nedan) är målet nått: ja 25 % och 21 min, verktyg 17 % och 14 min (16 frön, Actions).
 
 **3.8, staben ger bara det du hinner (2026-12-18, `varld.py 24`, frön 1–8, 24 h), före ⇒ efter:**
 
@@ -431,6 +434,41 @@ Förslag (inte byggt, väntar på beslut):
    besättningens undanmanöver, så att mätningen visar om jakten går att undkomma; ja- och verktygsboten gör det inte.
 4. **Natten.** Staben sänder på fasta tider (långvågens schema, samma för alla båtar) också mellan lägesrapporterna, och
    nattfisket (ut kl 17) syns i lederna där båten är; mätt efter 1–3.
+
+**Förlusterna: jakten går att undkomma (2026-12-20, i Actions: `matning_ci.py 24 ja,verktyg,undvik 1-16`, före
+`forlust-fore` på 921b2f5 med det nya riktmärket, efter `forlust-efter2`).** Utredningen (sanningen och botarnas
+rapporter, `varld.py` och ett skript i scratchpad med jakterna per jagare och fällningarna): nästan varje förlust var en
+områdets patrulljagare (`PD`, någon gång blockadlinjens `BL`) som haft båten i timmar (ja frö 4: PD1 950 min, varav 747 i
+anfall) och fällt var 4:e min när den kom ikapp, tills skrovet brast; en träff som stoppade reaktorn eller
+framdrivningen gjorde båten långsam och då gick det fort. Besättningens råd var inte felet: maskin föreslår djupt och
+fort, sonar byter djup mot laddningarna, radion väntar med att sända nära ett hot och föreslår att lämna platsen efteråt.
+Mätboten `undvik` (ja-boten som går under skiktet på smygmotorn i 3 kn när de har oss och säger nej till turbinen)
+förlorades i alla 16 spel: en långsam båt under en jagare med kontakt blir bombad tills den brister. Jakten var för hård.
+Rättat i jagarna (bara områdets, `campaign.GIVE_UP_S`, `PATTERNS`, `PICKET_REST_S`): 30 min med båten (från första
+anfallet) utan att komma in och fälla, eller sex skarpa fällningar, och jagaren bryter och går hem med sin grupp
+(blockadlinjens tillbaka till sin plats, en timme); beredskapen sjunker fortare efter 3 lugna timmar (halveringstiden 90
+min, `area.READINESS_QUIET_S`). Och ett fel hos maskin, i alla scenarier: snabbstoppade reaktorn igen under uppstarten
+föreslogs aldrig omstart igen (ordern `starta reaktorn` stod kvar som bestående; ja frö 10 smög på batteriet i 6 h tills
+en eskort hittade den), nu gäller ordern bara medan reaktorn startar eller är i drift
+(`EngineeringStation.order_in_force`). En mellanmätning (`forlust-efter`, utan maskins rättelse och med tiden räknad från
+jaktens början, så att en jaktgrupp som sökte kring en pejling gav upp efter 30 min): ja förlorad 4, verktyg 3, undvik 12.
+Jakterna räknas ur sanningen: tiden då någon jagare har båten (`World._hunting_us`) med uppehåll under 15 min ihop, bara
+de där någon kom i anfall. Före ⇒ efter:
+
+| bot | förlorade av 16 | jakter med anfall: undan av avgjorda | undan efter (median) | jagade av speltiden | i luckor > 30 min (utan jakten) | vägd median (utan jakten) | med jakten i luckorna | beredskapen median 3 / 12 / 24 h |
+|---|---|---|---|---|---|---|---|---|
+| ja | 12 ⇒ **3** | 17 av 29 (59 %) ⇒ 87 av 90 (**97 %**) | 20 ⇒ 48 min | 66 ⇒ 36 % | 15 ⇒ **25 %** | 24 ⇒ **21 min** | 64 ⇒ 44 %, 53 ⇒ 25 min | 1,3 / 2,5 / 3,4 ⇒ 1,3 / 1,8 / 2,9 |
+| verktyg | 8 ⇒ **1** | 16 av 24 (67 %) ⇒ 103 av 104 (**99 %**) | 29 ⇒ 56 min | 83 ⇒ 45 % | 5 ⇒ **17 %** | 16 ⇒ **14 min** | 72 ⇒ 36 %, 89 ⇒ 19 min | 2,0 / 3,2 / 3,8 ⇒ 2,0 / 1,6 / 2,3 |
+| undvik | 16 ⇒ 13 | 8 av 24 (33 %) ⇒ 30 av 43 (70 %) | 11 ⇒ 48 min | 50 ⇒ 50 % | 19 ⇒ 18 % | 19 ⇒ 18 min | 32 ⇒ 36 %, 16 ⇒ 17 min | 0,9 / 1,5 / – ⇒ 1,2 / 1,9 / – |
+
+Den längsta jakten 1 379 ⇒ 216 (ja) och 197 min (verktyg). Botarna lever längre och gör mer: per dygn telegram ja 15 ⇒
+33, verktyg 10 ⇒ 33, förslag 80 ⇒ 131 och 57 ⇒ 145, uppgifter givna 34 ⇒ 83 och 35 ⇒ 82, pejlade 15 ⇒ 33 och 17 ⇒ 41
+(fler sambandstider levda). Fler jakter (fler spel lever, och en patrull som gått hem ersätts av en ny som inte vet var
+båten är), men korta. Målet för dötiden (högst 30 %, 20–30 min) är nått för båda botarna, utan nattens sändningar
+(förslag 4 i 3.14, inte byggt). De förluster som är kvar (ja 3, verktyg 1) är jakter där båten var långsam (på
+batteriet efter skador, eller på smygmotorn när en eskort eller blockadlinjens jagare kom) och flera fällde; undvik-botens
+13 är misstaget att smyga med jagaren på sig. De gamla
+scenarierna: fingeravtrycket oförändrat (jagarna i scenarierna har inga gränser), `kontroll.py` som baslinjen.
 
 Lasten (`varld_last.py 1,2,4,8 120 10 1 10`, `1,8 360` och `2,4 360`, tid 10, frö 1), 3.7 ⇒ 3.14:
 

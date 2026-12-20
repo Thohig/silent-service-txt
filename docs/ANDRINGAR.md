@@ -3,6 +3,35 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Förlusterna i världspatrullen: jakten går att undkomma
+
+- Kaptenens beslut 2026-12-19: "att vara jagad är inte dötid, och det ska vara möjligt att undkomma". Utrett med
+  sanningen och botarnas rapporter: båtarna gick förlorade för att områdets patrulljagare (någon gång blockadlinjens)
+  höll dem i timmar och fällde var 4:e min när de kom ikapp, tills skrovet brast. Besättningens råd (djupt och fort,
+  djupbyte mot laddningarna, vänta med att sända nära ett hot, lämna platsen efter sändningen) var inte felet: en ny
+  mätbot som i stället smyger under skiktet i 3 kn förlorades i alla 16 spel. Jakten var för hård.
+- I spel: områdets jagare (patrullerna, jaktgrupperna, blockadlinjens) bryter en jakt de inte kommer någon vart med,
+  30 min med båten utan att komma in och fälla eller sex skarpa fällningar, och går hem med sin grupp; en patrull
+  ersätts senare av en ny som inte vet var båten är, blockadlinjens jagare går tillbaka till sin plats och jagar igen
+  efter en timme. Beredskapen sjunker fortare efter 3 lugna timmar (halveringstiden 90 min i stället för 6 h), mot
+  krisens golv. Scenariernas jagare är som förut (`DestroyerAI.give_up_s`, `patterns`, `gave_up_t`; tiden räknas från
+  första anfallet, inte medan en jaktgrupp söker kring en pejling;
+  `campaign.GIVE_UP_S`, `PATTERNS`, `PICKET_REST_S`, `WorldTheatre._broken_off`; `area.READINESS_QUIET_S`,
+  `READINESS_QUIET_HALF_LIFE_S`). Tester: `tests/test_jakten_bryts.py`, beredskapen i `tests/test_campaign.py`.
+- Maskin, i alla scenarier: snabbstoppade reaktorn igen under uppstarten föreslogs aldrig omstart igen, för ordern
+  `starta reaktorn` stod kvar som bestående (en båt smög på batteriet i 6 h tills en eskort hittade den). Nu gäller
+  ordern bara medan reaktorn startar eller är i drift (`EngineeringStation.order_in_force`;
+  `tests/test_suggestion_withdrawn.py`). Fingeravtrycket och `kontroll.py` oförändrade.
+- Riktmärket (`kalibrering/varld.py`): tiden som jagad räknas inte i luckorna (en jakt bryter en lucka), den jagade
+  tiden står på en egen rad med riktmärket som förut som jämförelse; jakterna ur sanningen (undan, förlorad, pågår);
+  mätboten `undvik` (också i `matning_ci.py`, inte bland standardbotarna).
+- I Actions (16 frön, 24 h), före ⇒ efter: ja förlorad 12 ⇒ 3, jakterna undan 59 ⇒ 97 %, i luckor > 30 min 25 %,
+  vägd 21 min (med jakten i luckorna 64 ⇒ 44 %, 53 ⇒ 25 min), jagad 66 ⇒ 36 % av tiden; verktyg förlorad 8 ⇒ 1, undan
+  67 ⇒ 99 %, 17 %, 14 min (72 ⇒ 36 %, 89 ⇒ 19 min), jagad 83 ⇒ 45 %; undvik förlorad 16 ⇒ 13. Beredskapen median vid
+  24 h 3,4 ⇒ 2,9 (ja) och 3,8 ⇒ 2,3 (verktyg). **Målet för dötiden (30 %, 20–30 min) är nått.** Nattens sändningar
+  behövdes inte och är inte byggda. Fingeravtrycket oförändrat, `kontroll.py` som baslinjen. Siffrorna i
+  `kalibrering/README.md` (Förlusterna).
+
 ## 2026-12-20 – M3b 3.14: riktmärket efter M3b
 
 - Ingen ändring i spelet: slutmätningen av M3b (3.8–3.13) mot utgångsläget, och rapporten i planen

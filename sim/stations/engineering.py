@@ -671,6 +671,14 @@ class EngineeringStation(Station):
         safe = max(3.0, int(acoustics.cavitation_speed(min(st.depth, st.ordered_depth))))
         return f"fart {safe}", {"speed": safe}
 
+    def order_in_force(self, order: Order) -> bool | None:
+        """`starta reaktorn` gäller inte längre när reaktorn snabbstoppat igen efter ordern (förlusterna i
+        världspatrullen, 2026-12-20: ett andra snabbstopp under uppstarten, och maskin föreslog aldrig omstart igen,
+        för ordern stod kvar; båten smög på batteriet i 6 h tills en eskort hittade den)."""
+        if isinstance(order, ReactorOrder) and order.action == "start":
+            return self.own.sys.reactor in ("starting", "online")
+        return None
+
     def vetoes(self, order: str) -> bool:
         """Smygmotor föreslås inte när de har oss: maskin uppdateras före sonar, och förslaget som
         gjordes samma sekund som jakten började kom efter 'de har troligen kontakt med oss' (jagad

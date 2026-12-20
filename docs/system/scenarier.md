@@ -316,7 +316,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   sanningen (att konvojen gått förbi båtens sanna läge): den står kvar till tillfället och dras annars tillbaka bara
   när allt i den är sänkt eller den lämnat området. Delar två båtar
   uppgift säger telegrammet att en egen båt opererar i området. **Beredskapen** (`area.Readiness`, en siffra per
-  område, halveras på 6 h, högst 5): +0,5 när jägarna får oss (högst en gång i timmen), +0,5 för varje flygplan som
+  område, halveras på 6 h, efter 3 lugna timmar på 90 min, högst 5): +0,5 när jägarna får oss (högst en gång i timmen), +0,5 för varje flygplan som
   själv hittar oss, +1 för en pejlad sändning och för varje sänkt fartyg. Den styr patrullerande jagare (1, en till
   per 1,5 steg, högst 4; i lugn lyssnar de bara, från 1,5 pingar de), flyget (i lugn var 2–4 timme, senast 4 h /
   (1 + beredskapen)) och jaktgruppen efter en pejling (spärrtiden 60 min / (1 + 0,5 · beredskapen), 15 % närmare
@@ -371,6 +371,20 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   13–15 kn på 280 m i timmar strax utanför dödzonen (0,4 nm) utan att fälla; det är mest av den tid botarna är jagade.
   `DestroyerAI.overtake_kn` (efter `OVERTAKE_AFTER_S`, 20 min utan att fälla, 12 kn fortare än ubåten) bryter det men
   är av (`campaign.OVERTAKE_KN = None`): med den gick 7–8 av 8 spel förlorade (`kalibrering/README.md`, 3.11).
+  **Jakten går att undkomma** (2026-12-20, kaptenen: "att vara jagad är inte dötid, och det ska vara möjligt att
+  undkomma"): områdets jagare, patrullerna, jaktgrupperna och blockadlinjens, bryter en jakt de inte kommer någon vart
+  med (`DestroyerAI.give_up_s`, `patterns`, `gave_up_t`): har jagaren haft båten 30 min (`campaign.GIVE_UP_S`) utan att
+  komma in och fälla (räknat från första anfallet, då den fick kontakt, eller senaste fällningen; en jaktgrupp som
+  söker kring en pejling har inte båten), eller fällt sina sex skarpa (`PATTERNS`,
+  9 bomber var), tar den inga nya datum och går hem med sin grupp (`WorldTheatre._broken_off`); en patrull ersätts
+  när beredskapen vill, från söder och utan att veta var vi är. Blockadlinjens jagare går tillbaka till sin plats och
+  tar upp jakter igen efter en timme med fyllt förråd (`PICKET_REST_S`). Förut följde en patrull båten i 15 kn i
+  timmar och fällde var 4:e min när den kom ikapp, tills skrovet brast: ja-boten förlorades i 5 av 8 spel, nästan
+  alltid så. Besättningens råd under jakt är de gamla: maskin föreslår djupt och fort (sprint), sonar byter djup
+  mot laddningarna. Att i stället smyga under skiktet i 3 kn med jagaren på sig är ett misstag: jagaren har den på
+  aktiv sonar och fäller tätt (mätboten `undvik` i `varld.py`, 16 frön: förlorad 13, ja-boten 3, verktyg 1; förut 16,
+  12 och 8). **Beredskapen** sjunker fortare efter 3 lugna timmar (halveringstiden
+  90 min i stället för 6 h, `area.READINESS_QUIET_S`), mot krisens golv. Scenariernas jagare har inga sådana gränser.
   **Andra ubåtar** (M3b 3.12, `sim/subpatrol.py`, `area.SubPatrol`, händelserna "ubåt" i kalendern): B-36 och en
   amerikansk jaktubåt är i området större delen av tiden, en åt gången var, efter kalendern (B-36 12–20 h i östra
   delen, jaktubåten 10–16 h i den norra där konvojerna kommer in, 2–6 h emellan), aldrig lagda ut för en båt. B-36

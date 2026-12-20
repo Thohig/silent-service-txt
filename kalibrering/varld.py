@@ -2,7 +2,8 @@
 
 Botarna är krigspatrullens (`krig.py`): ja svarar ja på förslagen 20 s efter; verktyg svarar också ja och gör det
 kaptenen gör själv (periskop var 4:e min, `anfall` på konvojen i ordern, salva mot klassad transport/tanker ≤ 3 nm
-med god lösning, sedan djupt bort en kvart).
+med god lösning, sedan djupt bort en kvart). Undvik (2026-12-20, mätningen av jakten) är ja-boten som när fienden har
+oss går under skiktet på smygmotorn i 3 kn och säger nej till att springa på turbinen.
 
 Användning (från repots rot):
   uv run python kalibrering/varld.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8]
@@ -32,6 +33,11 @@ en minut efter föregående är samma stund. Måttet är luckorna mellan stunder
 vägd efter tid (luckan en slumpvis sekund ligger i: täta stunder i en strid drar inte ned den); inom parentes den
 del av speltiden i långa luckor då fienden hade oss (`Knowledge.hunted`, jakten som inte ger något nytt). `riktmärke`
 kör bara det, också för andra scenarier (krig som jämförelse); botarna är desamma.
+
+Kaptenens beslut 2026-12-19, "att vara jagad är inte dötid": tiden då fienden har oss (`Knowledge.hunted`, minut för
+minut) räknas inte i luckorna; en jakt bryter en lucka som en stund. Den jagade tiden står på en egen rad (andelen av
+speltiden), med riktmärket som det var före beslutet (jakten i luckorna) som jämförelse. Jakterna ur sanningen
+(`Hunts`): hur många som slutar med att båten kommer undan, går förlorad eller pågår vid tidens slut.
 """
 import sys as _sys
 from pathlib import Path as _Path
@@ -115,19 +121,46 @@ class Attention:
         if kinds and (not self.moments or t - self.moments[-1] >= MOMENT_S):
             self.moments.append(t)
 
-    def gaps(self, end: float) -> list[float]:
-        """Luckorna mellan stunderna, från överlämnandet (0) till spelets slut (`end`)."""
+    def gaps_all(self, end: float) -> list[float]:
+        """Luckorna mellan stunderna, från överlämnandet (0) till spelets slut (`end`), med jakten i (som före
+        kaptenens beslut 2026-12-19)."""
         pts = [0.0, *[t for t in self.moments if t <= end], float(end)]
         return [b - a for a, b in zip(pts, pts[1:]) if b > a]
 
-    def hunted_in_long_gaps(self, end: float) -> float:
-        """Speltiden (s) i luckor över 30 min då fienden hade oss (jakten som inte ger något nytt att räkna)."""
-        pts = [0.0, *[t for t in self.moments if t <= end], float(end)]
-        long = [(a, b) for a, b in zip(pts, pts[1:]) if b - a > LONG_GAP_S]
-        return 60.0 * sum(1 for t in self.hunted if any(a <= t < b for a, b in long))
+    def _hunted_spans(self, end: float) -> list[tuple[float, float]]:
+        """Minuterna då fienden hade oss, ihopslagna till sträckor [a, b) inom spelet."""
+        out: list[list[float]] = []
+        for t in sorted(self.hunted):
+            a, b = float(t), min(float(end), t + 60.0)
+            if a >= end:
+                break
+            if out and a <= out[-1][1]:
+                out[-1][1] = max(out[-1][1], b)
+            else:
+                out.append([a, b])
+        return [(a, b) for a, b in out]
+
+    def gaps(self, end: float) -> list[float]:
+        """Luckorna: tiden utan stunder och utan jakt (kaptenens beslut 2026-12-19: att vara jagad är inte
+        dötid). En stund eller en jakt bryter luckan; tiden som jagad räknas inte i någon lucka."""
+        busy = [(t, t) for t in self.moments if t <= end] + self._hunted_spans(end)
+        busy.sort()
+        out, at = [], 0.0
+        for a, b in busy:
+            if a > at:
+                out.append(a - at)
+            at = max(at, b)
+        if end > at:
+            out.append(float(end) - at)
+        return out
+
+    def hunted_s(self, end: float) -> float:
+        """Speltiden (s) då fienden hade oss."""
+        return sum(b - a for a, b in self._hunted_spans(end))
 
     def summary(self, end: float) -> dict:
-        return {"gaps": self.gaps(end), "end": float(end), "hunted_long": self.hunted_in_long_gaps(end),
+        return {"gaps": self.gaps(end), "gaps_all": self.gaps_all(end), "end": float(end),
+                "hunted": self.hunted_s(end),
                 "counts": dict(Counter(k for _, k in self.events)), "moments": len(self.moments)}
 
 
@@ -157,12 +190,15 @@ def attention_stats(summaries: list[dict]) -> dict:
     """Luckorna ur flera spel ihop: median och 90:e percentilen (min), andelen speltid i luckor över 30 min,
     medianen vägd efter tid (min), stunder per timme och händelserna per slag per dygn."""
     gaps = [x for s in summaries for x in s["gaps"]]
+    gaps_all = [x for s in summaries for x in s.get("gaps_all", s["gaps"])]
     total = sum(s["end"] for s in summaries)
     counts = sum((Counter(s["counts"]) for s in summaries), Counter())
     return {"median": statistics.median(gaps) / 60 if gaps else float("nan"),
             "p90": percentile(gaps, 90) / 60, "tw": time_weighted_median(gaps) / 60,
             "long": sum(g for g in gaps if g > LONG_GAP_S) / total if total else 0.0,
-            "long_hunted": sum(s.get("hunted_long", 0.0) for s in summaries) / total if total else 0.0,
+            "hunted": sum(s.get("hunted", 0.0) for s in summaries) / total if total else 0.0,
+            "long_all": sum(g for g in gaps_all if g > LONG_GAP_S) / total if total else 0.0,
+            "tw_all": time_weighted_median(gaps_all) / 60 if gaps_all else float("nan"),
             "per_h": sum(s["moments"] for s in summaries) / (total / 3600) if total else 0.0,
             "per_day": {k: counts[k] / (total / 86400) for k in ("kontakt", "telegram", "förslag")} if total else {}}
 
@@ -170,10 +206,85 @@ def attention_stats(summaries: list[dict]) -> dict:
 def _fmt_attention(a: dict) -> str:
     d = a["per_day"]
     return (f"lucka median {a['median']:.0f} min, p90 {a['p90']:.0f} min, i luckor > 30 min "
-            f"{100 * a['long']:.0f} % (jagade {100 * a.get('long_hunted', 0.0):.0f} %), vägd efter tid {a['tw']:.0f} min, "
+            f"{100 * a['long']:.0f} %, vägd efter tid {a['tw']:.0f} min, "
             f"{a['per_h']:.1f} stunder/h "
             f"(per dygn: kontakter {d.get('kontakt', 0):.0f}, telegram {d.get('telegram', 0):.0f}, "
             f"förslag {d.get('förslag', 0):.0f})")
+
+
+def _fmt_hunted(a: dict) -> str:
+    """Den jagade tiden, som en egen rad (den räknas inte i luckorna), och riktmärket som det var före beslutet."""
+    return (f"jagade {100 * a.get('hunted', 0.0):.0f} % av speltiden; med jakten i luckorna: "
+            f"i luckor > 30 min {100 * a.get('long_all', 0.0):.0f} %, vägd {a.get('tw_all', float('nan')):.0f} min")
+
+
+HUNT_JOIN_S = 15 * 60       # jakter med kortare uppehåll än så är samma jakt
+HUNT_SAMPLE_S = 10
+
+
+class Hunts:
+    """Jakterna ur sanningen (mätningen, inte spelet): en jakt är tiden då någon jagare (inte flyget) har båten
+    (`World._hunting_us`), med uppehåll under 15 min ihop. Den räknas bara om någon av dem kom i anfall (hade färsk
+    kontakt och gick in för att fälla). Slutet: `undan` (ingen har oss på 15 min och båten lever), `förlorad`
+    (spelet slutade med båten förlorad under jakten) eller `pågår` (tiden tog slut)."""
+
+    def __init__(self):
+        self.cur: list | None = None        # [start, senast, anfall]
+        self.done: list[tuple[float, float, str]] = []    # (start, längd, slut), bara jakter med anfall
+
+    def step(self, t: float, has: bool, attack: bool) -> None:
+        c = self.cur
+        if c is not None and t - c[1] > HUNT_JOIN_S:
+            self._close("undan")
+            c = None
+        if has:
+            if c is None:
+                self.cur = [t, t, attack]
+            else:
+                c[1], c[2] = t, c[2] or attack
+
+    def _close(self, how: str) -> None:
+        a, b, attack = self.cur
+        self.cur = None
+        if attack:
+            self.done.append((a, b - a, how))
+
+    def finish(self, t: float, lost: bool) -> list[tuple[float, float, str]]:
+        if self.cur is not None:
+            if t - self.cur[1] > HUNT_JOIN_S:
+                self._close("undan")
+            else:
+                self.cur[1] = t
+                self._close("förlorad" if lost else "pågår")
+        return self.done
+
+
+def hunt_sample(g: Game) -> tuple[bool, bool]:
+    """(har oss, i anfall): någon jagare som har båten, och om någon av dem anfaller."""
+    from sim.enemy import DestroyerAI
+    w, has, attack = g.world, False, False
+    for ai in w.ais:
+        if isinstance(ai, DestroyerAI) and w._hunting_us(ai, boat=g.boat):
+            has = True
+            attack = attack or ai.state == "attack"
+    return has, attack
+
+
+def hunt_stats(rows: list[dict]) -> dict:
+    eps = [e for r in rows for e in r.get("chases", [])]
+    how = Counter(e[2] for e in eps)
+    away = [e[1] / 60 for e in eps if e[2] == "undan"]
+    return {"n": len(eps), "undan": how["undan"], "förlorad": how["förlorad"], "pågår": how["pågår"],
+            "median_undan": statistics.median(away) if away else float("nan"),
+            "längst": max((e[1] / 60 for e in eps), default=0.0)}
+
+
+def _fmt_hunts(rows: list[dict]) -> str:
+    h = hunt_stats(rows)
+    ended = h["undan"] + h["förlorad"]
+    share = f"{100 * h['undan'] / ended:.0f} %" if ended else "–"
+    return (f"jakter med anfall: {h['n']}, undan {h['undan']} ({share} av de avgjorda), förlorad {h['förlorad']}, "
+            f"pågår {h['pågår']}; undan efter median {h['median_undan']:.0f} min, längsta {h['längst']:.0f} min")
 
 
 class Captain:
@@ -197,7 +308,7 @@ class Captain:
             self.first_suggest = g.now - self.start
         if r.type == "sonar.new_contact" and self.first_contact is None:
             self.first_contact = g.now - self.start
-        if self.bot in ("ja", "verktyg") and r.kind == "suggest" and r.data.get("order"):
+        if self.bot in ("ja", "verktyg", "undvik") and r.kind == "suggest" and r.data.get("order"):
             self.due.append(g.now + JA_EFTER_S)
 
     def step(self, g: Game) -> None:
@@ -205,8 +316,14 @@ class Captain:
             self.attention.hunted.append(g.now - self.start)
         if self.due and g.now >= self.due[0]:
             self.due.pop(0)
-            if g.active_suggestion():
+            sug = g.active_suggestion()
+            if sug and self.bot == "undvik" and g.knowledge.hunted(g.now) and "turbin" in sug[0]:
+                g.command("nej")            # undviker: smyger, springer inte
+            elif sug:
                 g.command("ja")
+        if self.bot == "undvik":
+            self._evade(g)
+            return
         if self.bot != "verktyg":
             return
         from sim.stations.navigation import NavigationStation
@@ -236,6 +353,26 @@ class Captain:
                     g.command(f"salva {tr.designation}")
                     st["phase"], st["t_fire"] = "escape", t
                     break
+
+
+    def _evade(self, g: Game) -> None:
+        """Undvik-boten (mätningen, 2026-12-20): som ja-boten, men när fienden har oss går den under skiktet på
+        smygmotorn i 3 kn (en gång när jakten börjar, och igen om turbinen eller farten kommit tillbaka) och säger
+        nej till att springa på turbinen; sonars undanmanövrer i djup tar den."""
+        k, o, s = g.knowledge, g.boat.state, g.boat.sys
+        hunted = k.hunted(g.now)
+        if not hunted:
+            self.st["evading"] = False
+            return
+        if g.now % 30:
+            return
+        if not self.st.get("evading"):
+            self.st["evading"] = True
+            layer = g.world.env.layer_depth          # sonar mäter skiktet (badytermografen)
+            depth = max(150, round((layer or 90) + 60, -1))
+            g.command(f"smygmotor, fart 3, djup {depth}")
+        elif g.boat.power and (s.propulsion == "turbine" or o.ordered_speed > 4):
+            g.command("smygmotor, fart 3")
 
 
 def subs_summary(g: Game) -> dict:
@@ -287,15 +424,19 @@ def run(args):
     g.bus.subscribe(ReportDelivered, lambda e: cap.feed(g, e))
     th = g.scenario.theatre
     curve, patrols = [], []
+    hunts = Hunts()
     for _ in range(int(hours * 3600)):
         if g.over:
             break
         g.tick()
         cap.step(g)
+        if (g.now - cap.start) % HUNT_SAMPLE_S == 0:
+            hunts.step(g.now - cap.start, *hunt_sample(g))
         if (g.now - cap.start) % 3600 == 0:
             curve.append(round(th.readiness.at(g.now), 2))
             patrols.append(len([p for p in th.patrols if not p.leaving]))
     m = g.world.mission
+    lost = (g.world.outcome or {}).get("outcome") == "lost"
     a = th.assignment(g.boat)
     return {
         "seed": seed, "bot": bot, "out": (g.world.outcome or {}).get("outcome") or "pågår",
@@ -309,6 +450,7 @@ def run(args):
         "first_suggest": cap.first_suggest, "first_contact": cap.first_contact,
         "moves": len(th.tasks), "notices": th.notice, "attention": cap.attention.summary(g.now - cap.start),
         "subs": subs_summary(g), "crisis": crisis_summary(g),
+        "chases": hunts.finish(g.now - cap.start, lost),
     }
 
 
@@ -319,14 +461,18 @@ def run_attention(args):
     cap = Captain(bot)
     cap.begin(g)
     g.bus.subscribe(ReportDelivered, lambda e: cap.feed(g, e))
+    hunts = Hunts()
     for _ in range(int(hours * 3600)):
         if g.over:
             break
         g.tick()
         cap.step(g)
+        if (g.now - cap.start) % HUNT_SAMPLE_S == 0:
+            hunts.step(g.now - cap.start, *hunt_sample(g))
+    lost = (g.world.outcome or {}).get("outcome") == "lost"
     return {"seed": seed, "bot": bot, "out": (g.world.outcome or {}).get("outcome") or "pågår",
             "hours": round((g.now - cap.start) / 3600, 1), "attention": cap.attention.summary(g.now - cap.start),
-            "subs": subs_summary(g), "crisis": crisis_summary(g)}
+            "subs": subs_summary(g), "crisis": crisis_summary(g), "chases": hunts.finish(g.now - cap.start, lost)}
 
 
 def report_attention(rows: list[dict], key: str, hours: float) -> None:
@@ -334,12 +480,16 @@ def report_attention(rows: list[dict], key: str, hours: float) -> None:
         mine = [r for r in rows if r["bot"] == b]
         print(f"\n{key} {b}, {len(mine)} frön, {hours} h: "
               + ", ".join(f"{k} {v}" for k, v in Counter(r["out"] for r in mine).items()))
-        print("  riktmärket:", _fmt_attention(attention_stats([r["attention"] for r in mine])))
+        att = attention_stats([r["attention"] for r in mine])
+        print("  riktmärket:", _fmt_attention(att))
+        print("  " + _fmt_hunted(att))
+        print("  " + _fmt_hunts(mine))
         print("  " + _fmt_subs(mine))
         print("  " + _fmt_crisis(mine))
         for r in mine:
-            print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  "
-                  + _fmt_attention(attention_stats([r["attention"]])))
+            one = attention_stats([r["attention"]])
+            print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  " + _fmt_attention(one)
+                  + f"; jagade {100 * one['hunted']:.0f} %")
 
 
 def _min(s):
@@ -373,11 +523,17 @@ def report(rows: list[dict], hours: int) -> None:
               " första kontakt:", _min(statistics.median(
                   [r["first_contact"] for r in mine if r["first_contact"] is not None]) if any(
                   r["first_contact"] is not None for r in mine) else None))
-        print("  riktmärket:", _fmt_attention(attention_stats([r["attention"] for r in mine])))
+        att = attention_stats([r["attention"] for r in mine])
+        print("  riktmärket:", _fmt_attention(att))
+        print("  " + _fmt_hunted(att))
+        print("  " + _fmt_hunts(mine))
         print("  " + _fmt_subs(mine))
         print("  " + _fmt_crisis(mine))
         for r in mine:
-            print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  uppg {r['given']} {r['tasks']}  "
+            h = Counter(e[2] for e in r.get("chases", []))
+            print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  jakter undan {h['undan']} / "
+                  f"förlorad {h['förlorad']} / pågår {h['pågår']}, jagade "
+                  f"{100 * attention_stats([r['attention']])['hunted']:.0f} %  uppg {r['given']} {r['tasks']}  "
                   f"sänkta {r['sunk']} rapp {r.get('reports', 0)} pejl {r['df']} jakt {r['hunts']}  ber högst {r['max']:.1f}, "
                   f"patruller högst {max(r['patrols'], default=0)}  förslag {_min(r['first_suggest'])} min, "
                   f"kontakt {_min(r['first_contact'])} min")

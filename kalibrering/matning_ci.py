@@ -37,7 +37,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ".matning.json"
 WORKFLOW = ".github/workflows/matning.yml"
-BOTS = ("passiv", "ja", "verktyg")
+BOTS = ("passiv", "ja", "verktyg", "undvik")      # undvik: mätningen av jakten (2026-12-20), inte standard
+DEFAULT_BOTS = ("passiv", "ja", "verktyg")
 MAX_SEEDS = 64
 NAME = re.compile(r"^[A-Za-z0-9._-]{1,60}$")
 # nya ospårade filer som kommer med i mätningens (offentliga) commit: bara i spelets kataloger och av spelets slag
@@ -62,7 +63,7 @@ def plan(config: dict) -> dict[str, str]:
     hours = config.get("timmar", 24)
     if not isinstance(hours, (int, float)) or not 0 < hours <= 96:
         raise SystemExit(f"timmar {hours!r}: 0–96")
-    bots = config.get("botar", list(BOTS))
+    bots = config.get("botar", list(DEFAULT_BOTS))
     if not bots or any(b not in BOTS for b in bots):
         raise SystemExit(f"botar {bots!r}: bland {', '.join(BOTS)}")
     seeds = config.get("frön", list(range(1, 9)))

@@ -129,12 +129,17 @@ def test_the_boat_is_recalled_when_its_torpedoes_are_nearly_out():
 
 # ------------------------------------------------------------------ beredskapen (3.3)
 def test_readiness_rises_with_signs_of_us_and_halves_with_time():
-    from sim.area import READINESS_HALF_LIFE_S, READINESS_MAX, RISE, Readiness
+    from sim.area import (READINESS_HALF_LIFE_S, READINESS_MAX, READINESS_QUIET_HALF_LIFE_S, READINESS_QUIET_S, RISE,
+                          Readiness)
     r = Readiness()
     assert r.at(0) == 0.0
     r.rise(100, "pejlad")
     assert r.at(100) == RISE["pejlad"]
-    assert abs(r.at(100 + READINESS_HALF_LIFE_S) - RISE["pejlad"] / 2) < 1e-9
+    assert abs(r.at(100 + READINESS_QUIET_S) - RISE["pejlad"] * 0.5 ** (READINESS_QUIET_S / READINESS_HALF_LIFE_S)) < 1e-9
+    # efter de lugna timmarna fortare (2026-12-20): halveras på READINESS_QUIET_HALF_LIFE_S
+    q = r.at(100 + READINESS_QUIET_S)
+    assert abs(r.at(100 + READINESS_QUIET_S + READINESS_QUIET_HALF_LIFE_S) - q / 2) < 1e-9
+    assert r.at(100 + 12 * 3600) < 0.05
     r.rise(200, "sänkt", 10)
     assert r.at(200) == READINESS_MAX and [w for _, w, _ in r.log] == ["pejlad", "sänkt"]
 

@@ -34,3 +34,20 @@ def test_suggestion_without_turbine_stands_after_a_scram():
     g.tick()
     assert g.active_suggestion() is not None
     assert not any(r.type == "order.suggestion_dropped" for r in seen)
+
+
+def test_restart_is_suggested_again_after_a_second_scram():
+    """Förlusterna i världspatrullen (2026-12-20): ett nytt snabbstopp under uppstarten, och ordern `starta reaktorn`
+    stod kvar som bestående, så maskin föreslog aldrig omstart igen (båten smög på batteriet i 6 h)."""
+    g, seen = _game()
+    g.world.own.scram("tryckvåg")
+    g.command("starta reaktorn")
+    assert g.world.own.sys.reactor == "starting"
+    for _ in range(5):
+        g.tick()
+    assert g.suggestion_redundant("starta reaktorn", g.now)       # uppstarten pågår: ordern gäller
+    g.world.own.scram("tryckvåg")
+    assert not g.suggestion_redundant("starta reaktorn", g.now)
+    for _ in range(30):
+        g.tick()
+    assert any(r.type == "eng.suggest.restart" and r.t_due >= g.now - 30 for r in seen)

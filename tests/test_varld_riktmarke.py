@@ -6,7 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
 
-from varld import Attention, attention_stats, percentile, time_weighted_median  # noqa: E402
+from varld import Attention, Hunts, attention_stats, hunt_stats, percentile, time_weighted_median  # noqa: E402
 
 from sim.reports import Report  # noqa: E402
 
@@ -96,3 +96,31 @@ def test_percentile_and_time_weighted_median():
     gaps = [60.0] * 10 + [3000.0]
     assert percentile(gaps, 50) == 60
     assert time_weighted_median(gaps) == 3000
+
+
+def test_hunted_time_is_not_dead_time():
+    """Kaptenens beslut 2026-12-19: tiden då fienden har oss räknas inte i luckorna, och en jakt bryter en lucka."""
+    a = Attention()
+    a.feed(600, rep("radio.message"))
+    a.hunted = [t for t in range(1800, 5400, 60)]          # jagade 30–90 min
+    assert a.gaps(7200) == [600, 1200, 1800]                # 0–10, 10–30, 90–120 min
+    assert a.gaps_all(7200) == [600, 6600]                  # som förut: jakten i luckan
+    s = attention_stats([a.summary(7200)])
+    assert s["hunted"] == pytest.approx(0.5)
+    assert s["long"] == 0.0 and s["long_all"] == pytest.approx(6600 / 7200)
+
+
+def test_hunts_from_the_truth_end_away_lost_or_running():
+    h = Hunts()
+    for t in range(0, 600, 10):                            # 10 min med anfall, sedan lugnt
+        h.step(t, True, t > 100)
+    for t in range(600, 2000, 10):
+        h.step(t, False, False)
+    for t in range(2000, 2300, 10):                        # har oss utan att någon anfaller: räknas inte
+        h.step(t, True, False)
+    for t in range(3500, 4000, 10):
+        h.step(t, True, True)
+    done = h.finish(4000, lost=True)
+    assert [e[2] for e in done] == ["undan", "förlorad"]
+    s = hunt_stats([{"chases": done}])
+    assert s["n"] == 2 and s["undan"] == 1 and s["förlorad"] == 1

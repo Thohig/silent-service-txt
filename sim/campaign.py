@@ -107,6 +107,12 @@ SEARCH_GROW_KN = 4.0        # ringen växer som en ubåt som smyger undan
 # 280 m, till fällningen inom de 90 s utan kontakt). Av (None): med 12 kn gick 7–8 av 8 spel förlorade för båda
 # botarna (3.11, `kalibrering/README.md`); ett beslut för användaren.
 OVERTAKE_KN: float | None = None
+# Jakten går att undkomma (förlusterna, 2026-12-20; kaptenen: "det ska vara möjligt att undkomma"): områdets jagare
+# (patrullerna och jaktgrupperna) bryter en jakt de inte kommer någon vart med och går hem (`DestroyerAI.give_up_s`,
+# `patterns`). Förut följde en patrull båten i 15 kn i timmar och fällde var 4:e min när den kom ikapp, tills skrovet brast.
+GIVE_UP_S = 30 * 60         # så länge en jagare har båten utan att komma in och fälla
+PATTERNS = 6                # fällningar med skarpa i förrådet (9 bomber var)
+PICKET_REST_S = 60 * 60     # en jagare på blockadlinjen som brutit går tillbaka till sin plats och fyller förrådet
 NOTICE_AT = (1.5, 3.0)      # stabens telegram: ökad, stark (hysteres `NOTICE_HYST`)
 NOTICE_HYST = 0.5
 HELD_TEXT = ("FRÅN HUVUDSTABEN. B-36 RAPPORTERAR KL {clock}: HÅLLS NERE AV JAGARE {at}. "
@@ -362,6 +368,7 @@ class WorldTheatre(Theatre):
                              leash_nm=PICKET_LEASH_NM, box=box)
             ai.roe = "lethal"
             ai.overtake_kn = OVERTAKE_KN
+            ai.give_up_s, ai.patterns = GIVE_UP_S, PATTERNS
             world.contacts.append(v)
             world.ais.append(ai)
             self.pickets.append(HunterGroup([v], [ai], 10**9))
@@ -736,6 +743,7 @@ class WorldTheatre(Theatre):
         self._sunk_search = []
         self._readiness_acts(world)
         self._rhythm_acts(world)
+        self._broken_off(world)
         self._cleanup(world)
         self.fleet.step(world)
         self.subs.step(world, attack=self._ssn_weapons_free(),
@@ -761,6 +769,25 @@ class WorldTheatre(Theatre):
             if any(world._hunting_us(ai, boat=b) for ai in ais if isinstance(ai, DestroyerAI)):
                 return True
         return False
+
+    def _broken_off(self, world: World) -> None:
+        """En jagare som brutit en jakt (`DestroyerAI.gave_up_t`: inte kommit in på länge, eller fällt sitt förråd)
+        går hem med sin grupp, patrull eller jaktgrupp; patrullen ersätts när beredskapen vill (`_patrol`). Blockadlinjens
+        jagare går tillbaka till sin plats på linjen och tar upp jakter igen efter `PICKET_REST_S`."""
+        far = self.area + 30.0
+        for g in self.pickets:          # linjen: tillbaka till sin plats, efter en timme med fyllt förråd
+            for ai in g.ais:
+                if ai.gave_up_t is not None and world.time - ai.gave_up_t >= PICKET_REST_S:
+                    ai.gave_up_t, ai.patterns = None, PATTERNS
+        for g in (*self.patrols, *self.hunters):
+            if g.leaving or not any(ai.gave_up_t is not None for ai in g.ais):
+                continue
+            g.leaving = True
+            for ai in g.ais:
+                ai.box = (far, far, far + 1, far + 1)
+                ai.datum, ai.state, ai.search = None, "patrol", None
+                if ai.gave_up_t is None:
+                    ai.gave_up_t = world.time
 
     def _cleanup(self, world: World) -> None:
         held = {id(a.task) for a in self.assignments.values() if a.task is not None}
@@ -902,6 +929,7 @@ class WorldTheatre(Theatre):
         ai.roe = "lethal"
         ai.quiet_patrol = self.readiness.at(world.time) < NOTICE_AT[0]
         ai.overtake_kn = OVERTAKE_KN
+        ai.give_up_s, ai.patterns = GIVE_UP_S, PATTERNS
         world.contacts.append(v)
         world.ais.append(ai)
         self.patrols.append(HunterGroup([v], [ai], 10**9))
@@ -968,6 +996,7 @@ class WorldTheatre(Theatre):
         for i, ai in enumerate(g.ais):
             ai.search = RingSearch(fx, fy, now, sigma + 1.0, grow_kn=SEARCH_GROW_KN, turn=1 if i % 2 == 0 else -1)
             ai.overtake_kn = OVERTAKE_KN
+            ai.give_up_s, ai.patterns = GIVE_UP_S, PATTERNS
 
     def _air_follow(self, world: World) -> None:
         from .enemy import Datum

@@ -178,6 +178,13 @@ class DestroyerAI:
     search: RingSearch | None = None    # jaktgruppens ring kring pejlplatsen eller sänkningen
     overtake_kn: float | None = None    # i anfall minst så här mycket fortare än datumets fart (annars SPEED_ATTACK)
     held_t: int | None = None           # sedan dess har den haft ubåten utan att fälla (med `overtake_kn`)
+    # Världspatrullen (förlusterna, 2026-12-20): jagaren ger upp en jakt den inte kommer någon vart med. `give_up_s`:
+    # så länge den haft ubåten (prosecute eller attack) utan att komma in och fälla; `patterns`: fällningar med
+    # skarpa kvar (förrådet). Då bryter den (`gave_up_t`), tar inga nya datum och går hem (krigsskådeplatsen).
+    give_up_s: int | None = None
+    patterns: int | None = None
+    hunt_t: int | None = None           # jakten (eller senaste fällningen) började då
+    gave_up_t: int | None = None
     # Ramning: med skarpa insatsregler och en färsk, skarp fix på en ubåt i ytläge eller med tornet över ytan
     # går jagaren rakt på den i full fart med förhåll i stället för att fälla. (Med 25 m rammade eskorten i
     # konvoj-mot ubåten på periskopdjup efter salvan i stället för att fälla: överlämnandet ändrades.)
@@ -224,6 +231,8 @@ class DestroyerAI:
     def start_hunt(self, x: float, y: float, depth: float, sigma: float, t: int = 0,
                    contact: bool = False) -> None:
         """Börja spelet mitt i jakten: datum på ubåten, ev. med färsk kontakt."""
+        if self.gave_up_t is not None:
+            return                  # har brutit och går hem
         self.datum = Datum(x, y, depth, sigma, t)
         self.state = "prosecute"
         if contact:
@@ -266,6 +275,8 @@ class DestroyerAI:
     def _set_datum(self, world: World, x: float, y: float, depth: float, sigma: float,
                    fix: bool = False) -> None:
         now = world.time
+        if self.gave_up_t is not None:
+            return                  # har brutit och går hem
         if self._outside_leash(x, y):
             return                  # utanför vår sektor: följ inte efter
         if self.datum is not None and not fix and sigma > self.datum.sigma \
@@ -288,7 +299,7 @@ class DestroyerAI:
 
     def _shared_datum(self, now: int, d: Datum) -> None:
         """En annan jagare i gruppen meddelar sitt fix över radio."""
-        if self.vessel.sunk or self._outside_leash(d.x, d.y):
+        if self.vessel.sunk or self.gave_up_t is not None or self._outside_leash(d.x, d.y):
             return
         sigma = d.sigma + SHARED_SIGMA_NM
         mine = self.datum
@@ -520,6 +531,29 @@ class DestroyerAI:
         s.order_speed(self.SPEED_SEARCH + self.temper.search_add + 3.0)
         s.order_course(bearing_to(s.x, s.y, tx, ty))
 
+    def _giving_up(self, world: World) -> bool:
+        """`give_up_s`/`patterns` (världspatrullen): har jagaren haft ubåten så länge utan att komma in och fälla, eller
+        fällt sina skarpa, bryter den jakten. Tiden räknas från första anfallet (färsk kontakt; en jaktgrupp som söker
+        kring en pejling har inte båten) så länge den har ett datum. True när den bryter nu."""
+        if self.give_up_s is None and self.patterns is None:
+            return False
+        now = world.time
+        if self.datum is None or self.state not in ("prosecute", "attack"):
+            self.hunt_t = None
+            return False
+        if self.hunt_t is None:
+            if self.state != "attack":
+                return False        # söker på en pejling eller ett gammalt datum: har inte båten än
+            self.hunt_t = now
+        spent = self.patterns is not None and self.patterns <= 0 and now >= self.opening_until
+        if not spent and (self.give_up_s is None or now - self.hunt_t < self.give_up_s):
+            return False
+        self.gave_up_t = now
+        self.datum, self.state, self.held_t, self.hunt_t = None, "patrol", None, None
+        key = "enemy_spent" if spent else "enemy_gave_up"
+        world.mission[key] = world.mission.get(key, 0) + 1
+        return True
+
     def _decide(self, world: World) -> None:
         now, s = world.time, self.vessel.state
         if now < self.evade_until:
@@ -537,6 +571,8 @@ class DestroyerAI:
             self.state = "patrol"
         if self.datum is None and self.held_t is not None:
             self.held_t = None
+        if self._giving_up(world):
+            return
 
         fresh = now - self.last_contact_t <= 40
         if self.state == "patrol" and self.datum is not None:
@@ -581,6 +617,10 @@ class DestroyerAI:
                 self.attacks += 1
                 if self.held_t is not None:
                     self.held_t = None
+                if self.hunt_t is not None:
+                    self.hunt_t = now               # kom in och fällde: jakten går framåt
+                if self.patterns is not None and not practice:
+                    self.patterns -= 1
                 if practice and self.escalate_after is not None \
                         and self.attacks >= self.escalate_after:
                     self.roe = "lethal"

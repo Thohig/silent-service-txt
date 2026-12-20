@@ -222,7 +222,9 @@ class Calendar:
 
 
 # ------------------------------------------------------------------ beredskapen
-READINESS_HALF_LIFE_S = 6 * 3600    # beredskapen halveras på så lång tid utan nya tecken
+READINESS_HALF_LIFE_S = 6 * 3600    # beredskapen halveras på så lång tid utan nya tecken …
+READINESS_QUIET_S = 3 * 3600        # … och efter så många lugna timmar fortare, mot golvet (2026-12-20: förut stannade
+READINESS_QUIET_HALF_LIFE_S = 90 * 60   # den kring 3,5 hela andra halvan av dygnet)
 READINESS_MAX = 5.0
 RISE = {                            # så mycket stiger den för varje tecken på oss
     "sedd": 0.5,                    # en jagare eller eskort har oss (blir medveten)
@@ -244,8 +246,11 @@ class Readiness:
     log: list[tuple[int, str, float]] = field(default_factory=list)   # (tid, varför, nivån efteråt)
 
     def at(self, t: int) -> float:
-        """Nivån vid tiden t (efter `t`), med avklingningen sedan senast."""
-        return max(self.floor, self.level * 0.5 ** (max(0, t - self.t) / READINESS_HALF_LIFE_S))
+        """Nivån vid tiden t (efter `t`), med avklingningen sedan senast: halveringstiden `READINESS_HALF_LIFE_S` de
+        första `READINESS_QUIET_S`, sedan `READINESS_QUIET_HALF_LIFE_S` (fienden slappnar av efter lugna timmar)."""
+        dt = max(0, t - self.t)
+        slow, fast = min(dt, READINESS_QUIET_S), max(0, dt - READINESS_QUIET_S)
+        return max(self.floor, self.level * 0.5 ** (slow / READINESS_HALF_LIFE_S + fast / READINESS_QUIET_HALF_LIFE_S))
 
     def rise(self, t: int, why: str, times: int = 1) -> float:
         self.level = min(READINESS_MAX, self.at(t) + RISE[why] * times)

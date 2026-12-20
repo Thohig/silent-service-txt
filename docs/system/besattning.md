@@ -398,7 +398,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     station nu säger nej till dras tillbaka med systemraden "Förslaget gäller inte längre" (`Game._drop_vetoed`).
     Maskin säger nej till `turbin` när reaktorn inte är i drift (jagad frö 61: lätta från botten med turbinen,
     snabbstopp 10 s senare, och ja gav "turbinen kan inte köras"). Maskins sprint går aldrig fortare än turbinen
-    orkar med skadorna (`OwnShip.turbine_max_speed`; krig-kort frö 20: fart 11, högsta 9,8). Navigatören föreslår
+    orkar med skadorna (`OwnShip.turbine_max_speed`; krig-kort frö 20: fart 11, högsta 9,8). Snabbstoppar reaktorn
+    igen under uppstarten gäller kaptenens `starta reaktorn` inte längre, och maskin föreslår omstart igen
+    (`EngineeringStation.order_in_force`, 2026-12-20; förut stod ordern kvar och en båt i världspatrullen smög på
+    batteriet i 6 h). Navigatören föreslår
     ingen bottenfix på väg ned mot botten eller under 2 kn (den nekas ändå). Samma anmärkningar som förra
     inspektionen inom `INSPECT_SAME_S` (15 min): "Avdelningarna inspekterade, inget nytt" (jagad frö 3: samma
     långa rad sex gånger på 20 min).
