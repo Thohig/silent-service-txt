@@ -54,9 +54,9 @@ describe("hytten", () => {
     expect(v.massvagg.querySelector(".kashtan .lampa")).not.toBeNull();  // telefonen hänger i mässen också
   });
 
-  it("står i Tab-ordningen bara när starpom har befälet", () => {
+  it("står aldrig i Tab-ordningen: den nås med sitt ord (Ö5)", () => {
     expect(tabOrdning()).not.toContain("hytt");
-    expect(tabOrdning(true)).toEqual(["översikt", "hytt", "central", "sjökort", "sonar", "ubåt", "utsikt"]);
+    expect(tabOrdning()).toEqual(["översikt", "instrument", "sjökort", "sonar", "ubåt"]);
   });
 
   it("stängs när kaptenen har befälet igen", () => {

@@ -352,6 +352,11 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 /* sonar i översikten (Ö3): klassningen i kontakttabellen bara i det stora rutnätet */
 .kontakter .klassrad { display: none; font-weight: 400; color: var(--blek); white-space: normal; max-width: 24ch; }
 .oversikt.stor .kontakter .klassrad { display: block; }
+/* förstoringen (Ö5): ett klick på en panel förstorar den; den förstorade fyller översiktens yta under sin rubrik */
+.oversikt .ovpanel:is([data-panel=INSTRUMENTEN], [data-panel=SJÖKORT], [data-panel=VATTENFALL], [data-panel=DJUP], [data-panel=SYSTEM]) { cursor: zoom-in; }
+.forstoring { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.forstoring > :not(h3) { flex: 1; min-height: 0; }
+.forstoringsrubrik .ru { color: var(--dim); font-weight: 400; }
 /* ubåten i översikten (Ö4): systemtavlan som en smal kolumn med bara det som avviker, sambandet alltid */
 .oversikt .ovtavla.smal { overflow-y: auto; }
 .ovtavla .normala { margin: 2px 0 var(--mellan); }

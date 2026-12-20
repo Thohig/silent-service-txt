@@ -113,7 +113,8 @@ export class Instrument {
 }
 
 export class Central implements Vy {
-  readonly namn = "central";
+  /** Den förstorade panelen INSTRUMENTEN i översikten (Ö5): mätartavlan. */
+  readonly namn = "instrument";
   readonly el = el("section", "central");
   readonly instrument = new Map<MatarNamn, Instrument>();
   readonly visare = new Visare();

@@ -15,12 +15,19 @@ import { Logg } from "./vyer/logg";
 import { Loggbok } from "./vyer/loggbok";
 import { remsa, slutrapport, stampel, telegramNummer } from "./vyer/remsor";
 import { Oversikt } from "./vyer/oversikt";
-import { tabOrdning, type Vy, VYER } from "./vyer/vy";
+import { PANELVYER, tabOrdning, type Vy, VYER } from "./vyer/vy";
+import { PANELRUBRIK, VYRAD } from "./vyer/vyord";
 import ORD from "./ord.json";
 import { aktuella, bytKort, type Kortfarger, KORT_TANGENT, KORTNAMN, type Kropp, type Lager, NAMN, sattFarger, sattKort } from "./tema";
 
 const NIVATEXT = ORD.talniva_text as Record<string, string>;
 const BEFAL = ORD.befal;
+
+/** Rubriken över en förstorad panel: namnet och vägen tillbaka. */
+function forstoringsrubrik(namn: string): HTMLElement {
+  return el("h3", "ovrubrik forstoringsrubrik", el("span", "namn", PANELRUBRIK[namn] ?? namn.toUpperCase()),
+    el("span", "ru", "förstorad · Tab nästa panel · Esc översikten"));
+}
 
 export class Spelskarm {
   readonly el = el("main", "spel");
@@ -81,6 +88,7 @@ export class Spelskarm {
       return this.vy?.tangent(k, upprepad) ?? false;
     };
     this.mitt.append(this.oversikt.el);
+    this.oversikt.forstora = (namn) => this.oppna(namn);
     // orderraden har alltid fokus (ui/viewbase.py): ett klick i en vy ger det tillbaka, utom när kaptenen
     // markerar text att kopiera eller klickar på en knapp eller länk
     this.el.addEventListener("click", (e) => {
@@ -89,7 +97,10 @@ export class Spelskarm {
       if (typeof getSelection === "function" && getSelection()?.toString()) return;
       this.orderrad.input.focus();
     });
-    this.el.append(this.huvudrad.el, this.mitt, this.logg.el, this.djup.el, this.platser, this.orderrad.el);
+    // en tom plats överst för båtremsan (R1, byggs senare): dold, så att den inte tar någon rad än
+    const batremsa = el("nav", "batremsa");
+    batremsa.hidden = true;
+    this.el.append(batremsa, this.huvudrad.el, this.mitt, this.logg.el, this.djup.el, this.platser, this.orderrad.el);
   }
 
   /** Öppna en vy ur registret, eller översikten (null). */
@@ -99,7 +110,7 @@ export class Spelskarm {
     // kaptenen kommer tillbaka; en vys lager stängs med vyn
     if (this.vy === null) this.oversiktsLager = this.loggbok.nere ? { telegram: this.loggbok.baraTelegram } : null;
     this.loggbok.stang();
-    const fabrik = namn ? VYER.get(namn) : undefined;
+    const fabrik = namn ? (VYER.get(namn) ?? PANELVYER.get(namn)) : undefined;
     let vy: Vy | null = null;
     if (namn && fabrik) {
       vy = this.vyer.get(namn) ?? null;
@@ -111,8 +122,12 @@ export class Spelskarm {
       this.vyer.set(namn, vy);
     }
     this.vy = vy;
+    const panel = vy !== null && PANELVYER.has(vy.namn);
     this.el.classList.toggle("i-vy", vy !== null);
-    if (vy) this.mitt.replaceChildren(vy.el);
+    this.el.classList.toggle("forstorad", panel);
+    // en förstorad panel fyller översiktens yta med allt som vyn visar, under panelens rubrik (Ö5)
+    if (vy && panel) this.mitt.replaceChildren(el("section", "forstoring", forstoringsrubrik(vy.namn), vy.el));
+    else if (vy) this.mitt.replaceChildren(vy.el);
     else this.mitt.replaceChildren(this.oversikt.el);
     this.djup.el.hidden = vy !== null;            // djupmätaren står bredvid loggen under översikten
     this.el.dataset["vy"] = vy ? vy.namn : "översikt";
@@ -123,11 +138,12 @@ export class Spelskarm {
     if (!vy) this.oversiktsLager = null;
   }
 
-  /** Tab: nästa vy i registrets ordning, efter den sista översikten. */
+  /** Tab: nästa panel i översikten förstorad, efter den sista översikten (Ö5). Från utsikten och hytten tillbaka
+   *  till översikten: Tab går aldrig till en annan vy. */
   nasta(): void {
-    const ordning = tabOrdning(this.spel?.vyer.status?.command === "starpom");
+    const ordning = tabOrdning();
     const i = ordning.indexOf(this.vy?.namn ?? "översikt");
-    const n = ordning[(i + 1) % ordning.length]!;
+    const n = i < 0 ? "översikt" : ordning[(i + 1) % ordning.length]!;
     this.oppna(n === "översikt" ? null : n);
   }
 
@@ -217,7 +233,7 @@ export class Spelskarm {
     this.logg.system(nu, BEFAL.hjalp);
     const ryska = this.tal.pa && this.tal.sprak === "ru" && this.tal.ryskRost;
     if (ryska) this.logg.system(nu, BEFAL.ryska);
-    this.logg.system(nu, BEFAL.vyer);
+    this.logg.system(nu, VYRAD);
     if (h.boats > 1) this.logg.system(nu, BEFAL.rum);
     this.logg.system(nu, BEFAL.loggbok);
     const utrop = (BEFAL.utrop_text as Record<string, string[]>)[h.room];
@@ -358,12 +374,12 @@ export class Spelskarm {
           this.loggbok.vaxlaTelegram();
           return null;
         }
-        if (e.namn === "översikt") {
-          if (!this.vy) return "Översikten är huvudskärmen.";
+        if (e.namn === "översikt" || e.namn === "central") {   // översikten är centralen (Ö5)
+          if (!this.vy) return "Översikten är centralen.";
           this.oppna(null);
           return null;
         }
-        if (VYER.has(e.namn)) {                  // vyns ord växlar den (ui/app.py _toggle_view)
+        if (VYER.has(e.namn) || PANELVYER.has(e.namn)) {   // vyns och panelens ord växlar den (ui/app.py _toggle_view)
           this.oppna(this.vy?.namn === e.namn ? null : e.namn);
           return null;
         }

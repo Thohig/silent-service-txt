@@ -58,6 +58,28 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   bredvid loggen som terminalens (`vyer/djup.ts`, `render_gauge`: fasta djupen, vi och det beordrade, isen, kortets och
   ekolodets botten i djupordning) och är borta medan en vy är öppen. Panelerna ritar om sig när fönstret ändrar storlek
   (`ResizeObserver`). De mörka färgerna är standard för en ny spelare (sparat val gäller, `färger`).
+  **Översikten är centralen** (Ö1–Ö5, kaptenens beslut 2026-12-20; bara webbklienten, verkstaden i terminalen är som
+  förut): kaptenen står i centralen och ser allt på en skärm. Från 1400 bildpunkter i bredd (`STOR_PX`, klassen `stor`)
+  löses spalterna upp i ett rutnät: INSTRUMENTEN överst (`vyer/instrumentband.ts`: mätartavlans elva mätare i liten
+  skala med samma ritning och visare med tröghet, `central.ts` `Instrument`, det beordrade som gul markering; skalornas
+  tal ritas inte där eftersom de skulle bli mindre än texten, avläsningen under är exakt; julgranen som en remsa,
+  periskopet, tornluckan och snabbtelefonen med "talar: <station>" som lampor), VATTENFALL över hela bredden (000–360,
+  ungefär en femtedel av höjden, kontakternas namn i en rad ovanför strecken, `Sonar.namnrad`, döda sektorn akterut
+  skuggad efter vår kurs, `Sonar.dodaSektorn`, ±30° som `OwnShip.baffle_deg`, en konstant i klienten eftersom den inte
+  står i kontraktet), och under det SJÖKORT, KONTAKTER (sonars klassning bortom första ledet och kvaliteten på en rad
+  under namnet, `klassning`) med repeatern och lägesraderna, DJUP till krossdjupet (`heltDjup`, utom över en känd
+  botten som är grundare) och SYSTEM som en smal kolumn med bara det som avviker och sambandet alltid
+  (`systemtavla.avvikelser`, annars "alla system normala"). Ett mindre fönster har spalterna som förut och instrumenten
+  som en rad siffror. Canvas ritas i skärmens upplösning (`dom.dpr`, om igen när den byts), kortets och profilens linjer
+  är tunnare. **Förstoringen** (Ö5, `vyer/vy.ts` `PANELVYER`, `vyord.ts`): Tab förstorar panelerna i tur och ordning
+  (översikten → instrumenten → sjökortet → sonar → ubåten → översikten) och aldrig till en annan vy; den förstorade
+  fyller översiktens yta med allt som vyn visar (mätartavlan, sjökortet, sonarvyn, ubåtsvyn, med sina tangenter) under
+  rubriken "förstorad · Tab nästa panel · Esc översikten"; Esc tillbaka. Ett klick på en panel förstorar den
+  (INSTRUMENTEN, SJÖKORT, VATTENFALL, DJUP och SYSTEM; kontakterna inget), och orden `instrument` (klientens), `sjökort`,
+  `sonar` och `ubåt` växlar den. `central`, `centralen` och `centralposten` är översikten. Utsikten (`utsikt`, `brygga`)
+  och hytten (`hytt`) är egna skärmar utan plats i Tab-ordningen. Loggens rad när kaptenen tar befälet och handbokens
+  rader om vyerna och tangenterna står i `vyord.ts` (terminalens `befal.vyer` och `handbok` gäller verkstaden). Överst
+  på skärmen står en dold plats för båtremsan (`nav.batremsa`, R1).
 - **Sjökortet**: `Station.chart_items()` ger ritelement (`sim/chart.py`) ur
   kunskapen i beräknade koordinater; `Game.chart()` samlar, `ui/chart_render.py`
   rastrerar (en rad = två kolumner i höjd). Blyertsmärken (`PlotTeam.pencil`, ur `SoundHeard`, och ur `EventSighted` när bryggan eller periskopet

@@ -154,12 +154,12 @@ describe("loggboken som lager", () => {
     pushar();
     skarm.order("telegram");                      // på översikten, bara remsorna
     tryck(skarm, "Tab");
-    expect(skarm.vy?.namn).toBe("central");
+    expect(skarm.vy?.namn).toBe("instrument");
     expect(skarm.loggbok.nere).toBe(false);
     tryck(skarm, "PageUp");                       // vyns eget lager, Esc upp, Esc till översikten
     tryck(skarm, "Escape");
     expect(skarm.loggbok.nere).toBe(false);
-    expect(skarm.vy?.namn).toBe("central");
+    expect(skarm.vy?.namn).toBe("instrument");
     tryck(skarm, "Escape");
     expect(skarm.vy).toBeNull();
     expect(skarm.loggbok.nere && skarm.loggbok.baraTelegram).toBe(true);
@@ -187,7 +187,7 @@ describe("loggboken som lager", () => {
     expect(skarm.vy).toBeNull();
     tryck(skarm, "PageUp");
     tryck(skarm, "Tab");
-    expect(skarm.vy?.namn).toBe("central");
+    expect(skarm.vy?.namn).toBe("instrument");
     expect(skarm.loggbok.nere).toBe(false);
     // med text i raden tömmer Esc raden och lagret står kvar
     tryck(skarm, "PageUp");
@@ -349,7 +349,7 @@ describe("fjärrskrivaren", () => {
       else tryck(skarm, satt);
       expect(skarm.fjarr, satt).toBeNull();
       expect(skarm.logg.remsor, satt).toBe(1);
-      expect(skarm.vy?.namn ?? null, satt).toBe(satt === "Tab" ? "central" : null);
+      expect(skarm.vy?.namn ?? null, satt).toBe(satt === "Tab" ? "instrument" : null);
       expect(skickat, satt).toEqual(satt === "order" ? ["kurs 090"] : []);
       expect(vi.getTimerCount(), satt).toBe(0);
     }

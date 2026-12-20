@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Ö5: översikten är centralen, panelerna förstoras
+
+- **I spel:** Tab förstorar översiktens paneler i tur och ordning – instrumenten (mätartavlan), sjökortet, sonar och
+  ubåten – och går tillbaka till översikten efter den sista; den förstorade fyller översiktens yta med allt som vyn
+  visade förut, med sina tangenter. Esc tillbaka, ett klick på en panel förstorar den, och orden `instrument`,
+  `sjökort`, `sonar` och `ubåt` växlar sin panel. `central` är översikten. Utsikten och hytten har ingen plats i
+  Tab-ordningen längre: de nås med sina ord. Loggens rad om vyerna, handboken och orderradens hjälp säger det nya.
+- **Var:** `web/client/src/vyer/vy.ts` (`PANELVYER`, `tabOrdning`), `vyord.ts` (orden, rubrikerna, texterna),
+  `skarm.ts` (`oppna` med rubriken `forstoring`, `nasta`, orden), `oversikt.ts` (klicket), `central.ts` (namnet
+  `instrument`), `orderrad.ts`, `sidor.ts`, `stil.css`, och en dold plats för båtremsan (R1) överst. Prov i
+  `test/vyer.test.ts`, `test/hytt.test.ts`, `test/loggbok.test.ts`. `docs/system/vyer.md` (Översikten).
+
 ## 2026-12-20 – Ö4: ubåten i översikten
 
 - **I spel:** i det stora rutnätet går djupprofilen ned till krossdjupet (provdjupet och krossdjupet syns med skiktet,

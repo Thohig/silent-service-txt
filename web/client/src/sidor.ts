@@ -5,6 +5,7 @@ import { el } from "./dom";
 import { type Installning, tolkaFro } from "./installning";
 import ORD from "./ord.json";
 import type { Niva } from "./tal";
+import { HANDBOK_TANGENTER, HANDBOK_VYER } from "./vyer/vyord";
 
 const H = ORD.handbok;
 const I = ORD.installningar;
@@ -34,14 +35,15 @@ export class Handbok implements Sida {
     for (const [latin, kyr, betyder] of H.ord as [string, string, string][]) {
       ord.append(el("b", "", latin), el("span", "dim", kyr), el("span", "", betyder));
     }
-    const [vyer, vyord] = H.vyer as [string, string[]];
+    const [vyer, vyord] = HANDBOK_VYER;
     const [ljud, ljudord] = H.ljud as [string, string[]];
     this.el.append(
       el("h2", "", H.rubrik),
       el("h3", "", H.order_rubrik), el("p", "dim", H.order_inledning),
       rutnat((H.order as [string, string[]][]).map(([h, o]) => [h, o.join(" · ")])),
       el("h3", "", H.vyer_rubrik),
-      rutnat([[vyer, vyord.join(" · ")], [ljud, ljudord.join(" · ")], ...(H.tangenter as [string, string][])]),
+      rutnat([[vyer, vyord], [ljud, ljudord.join(" · ")],
+        ...(H.tangenter as [string, string][]).map(([k, t]): [string, string] => [k, HANDBOK_TANGENTER[k] ?? t])]),
       el("h3", "", H.ord_rubrik), el("p", "dim", H.ord_inledning), ord,
     );
   }

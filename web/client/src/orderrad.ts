@@ -6,6 +6,7 @@ import { el } from "./dom";
 import { MAX_ORDER } from "./anslutning";
 import type { Niva, Sprak } from "./tal";
 import { type Farger, fargord, kortord } from "./tema";
+import { PANELORD } from "./vyer/vyord";
 
 export type Eget =
   | { typ: "ljud"; pa: boolean | null }
@@ -17,6 +18,7 @@ export type Eget =
 
 const VYORD = new Map<string, string>();
 for (const v of ORD.vyer) for (const w of v.ord) VYORD.set(w, v.namn ?? v.ord[0]!);
+for (const [w, n] of Object.entries(PANELORD)) VYORD.set(w, n);
 
 /** Klientens eget ord, eller null: en order till båten. */
 export function egetOrd(text: string): Eget | null {
@@ -63,7 +65,7 @@ export class Orderrad {
     this.input.setAttribute("aria-label", "Order");
     this.input.addEventListener("keydown", (e) => this.tangent(e));
     this.el.append(this.forslagEl, el("div", "rad", el("span", "prompt", "›"), this.input,
-      el("span", "hjalp", "Tab vyerna · PageUp loggboken, Esc upp · ja/nej på förslaget")));
+      el("span", "hjalp", "Tab panelerna · PageUp loggboken, Esc upp · ja/nej på förslaget")));
     this.forslagEl.hidden = true;
   }
 

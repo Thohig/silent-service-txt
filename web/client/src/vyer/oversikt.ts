@@ -15,6 +15,7 @@ import { autoDjup, autoTid, DJUPSKALOR, kandBotten, nivaer, HOGER_PX, KOLUMN_PX,
 import { Ram, ritaHela, SKALOR } from "./sjokort";
 import { FONSTER_S, Sonar } from "./sonar";
 import { Instrumentband } from "./instrumentband";
+import { KLICKPANEL } from "./vyord";
 import { avvikelser, falla, rorRaderFor, ritaTavla } from "./systemtavla";
 
 const SLAG = ["threat", "contact", "civil", "benign", "friendly"];
@@ -240,6 +241,8 @@ export class Oversikt {
   readonly djup = new Djupremsa();
   readonly gyro = el("div", "repeater");
   readonly tavla = new Tavla();
+  /** Ett klick på en panel förstorar den (Ö5); sätts av skärmen. */
+  forstora: (namn: string) => void = () => {};
   /** Centralens mätare överst (Ö2). */
   readonly band = new Instrumentband();
   private senast = "";
@@ -247,6 +250,12 @@ export class Oversikt {
 
   constructor() {
     iakttaStorlek(this.el, () => this.storlek(this.el.getBoundingClientRect().width));
+    this.el.addEventListener("click", (e) => {
+      if (typeof getSelection === "function" && getSelection()?.toString()) return;   // kaptenen markerar text
+      const p = (e.target as Element | null)?.closest<HTMLElement>(".ovpanel");
+      const namn = p ? KLICKPANEL[p.dataset["panel"] ?? ""] : undefined;
+      if (namn) this.forstora(namn);
+    });
     const band = panel("INSTRUMENTEN", this.band.el);
     band.classList.add("bandpanel");
     this.el.append(
