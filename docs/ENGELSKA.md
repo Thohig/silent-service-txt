@@ -4,6 +4,8 @@ Kaptenens fråga: spelet på engelska för den som inte har webbläsaren på sve
 **Beslutat 2026-12-19:** byggs efter M7, före M8, i stegen E1–E6 nedan. Inte byggt än. Det bryter mot regeln i CLAUDE.md "allt spelaren ser är svenska", som då ändras till
 "allt spelaren ser finns på svenska och engelska".
 
+**Ordlistan:** `docs/ENGELSKA_ORDLISTA.md` (2026-12-20) är facit för orderna, besättningens titlar, termerna och tonen. Följ den i E1–E6; fyra krockar (`status`, `trim`, `report`, `sound`) avgörs i E2.
+
 ## Vad som avgör språket
 
 - **Klienten väljer:** `navigator.languages` börjar med `sv` (eller `nb`, `da`, som läser svenska bra) ⇒ svenska,
