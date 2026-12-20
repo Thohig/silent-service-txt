@@ -303,8 +303,9 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
 
     def window_pending(self) -> int | None:
         """Ett sambandstillfälle som snart börjar eller pågår och inte är avklarat."""
+        now, handled, length = self.now, self._handled, self.window_len    # många tillfällen i världen: en gång
         for i, w0 in enumerate(self.windows):
-            if i not in self._handled and w0 - PREWARN_S <= self.now < w0 + self.window_len:
+            if w0 - PREWARN_S <= now < w0 + length and i not in handled:
                 return i
         return None
 
@@ -460,11 +461,12 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
             self._task_report_advice()
         if self.report_windows:
             self._watch_answer()
+        now = self.now
         for i, w0 in enumerate(self.windows):
-            if w0 <= self.now < w0 + self.window_len:
+            if w0 <= now < w0 + self.window_len:
                 self._report_advice(i, w0)
                 self._closing_warning(i, w0)
-            if self.now >= w0 + self.window_len and i not in self._closed:
+            if now >= w0 + self.window_len and i not in self._closed:
                 if not self.report_required and self._report_due(i):
                     # sambandstiden gick utan lägesrapport: staben frågar efter den vid nästa tillfälle
                     since = self.sent[-1].t if self.sent else None
@@ -475,7 +477,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                 self.hq.window_closed(reported=self._reported_t >= w0)
             if i in self._handled:
                 continue
-            if self.now >= w0 - PREWARN_S and i not in self._prewarned:
+            if now >= w0 - PREWARN_S and i not in self._prewarned:
                 self._prewarned.add(i)
                 d = {"clock": self.game.clock_str(w0)[:5]}
                 ice, opening = self._ice_route()

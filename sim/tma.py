@@ -221,47 +221,68 @@ class _Problem:
         grad = np.array([dx / r2, dy / r2, 0.0, 0.0])   # d log r / ds
         return e, grad
 
-    def residuals_and_jacobian(self, s: np.ndarray):
+    def residuals(self, s: np.ndarray):
+        """Residualerna, och det jakobianen räknas ur (`jacobian`): ett försökssteg i LM behöver bara
+        residualerna, och ett avslaget steg aldrig jakobianen."""
         x, y, vx, vy = s
         dx = x + vx * self.tau - self.ox
         dy = y + vy * self.tau - self.oy
         r2 = np.maximum(dx * dx + dy * dy, 1e-4)
         pred = np.arctan2(dx, dy)
         e = (self.meas - pred + np.pi) % (2 * np.pi) - np.pi
+        r = None
+        if len(self.r_idx):
+            r = np.sqrt(r2[self.r_idx])
+            er = self.r_meas - r
+            e = np.concatenate([e, er])
+        # kurs och fart ur periskopet: rak kurs, så samma hastighet hela tiden
+        if len(self.c_meas):
+            ec = (self.c_meas - math.atan2(vx, vy) + np.pi) % (2 * np.pi) - np.pi
+            e = np.concatenate([e, ec])
+        if len(self.s_meas):
+            es = self.s_meas - math.hypot(vx, vy)
+            e = np.concatenate([e, es])
+        return e, (dx, dy, r2, r)
+
+    def jacobian(self, s: np.ndarray, parts) -> np.ndarray:
+        """Jakobianen i samma ordning som residualerna, ur `residuals` delar."""
+        x, y, vx, vy = s
+        dx, dy, r2, r = parts
         db_dx = dy / r2
         db_dy = -dx / r2
-        J = np.column_stack([db_dx, db_dy, db_dx * self.tau, db_dy * self.tau])
+        J = np.empty((self.n_b, 4))
+        J[:, 0] = db_dx
+        J[:, 1] = db_dy
+        J[:, 2] = db_dx * self.tau
+        J[:, 3] = db_dy * self.tau
         if len(self.r_idx):
             i = self.r_idx
-            r = np.sqrt(r2[i])
-            er = self.r_meas - r
             ux, uy = dx[i] / r, dy[i] / r
             Jr = np.column_stack([ux, uy, ux * self.tau[i], uy * self.tau[i]])
-            e = np.concatenate([e, er])
             J = np.vstack([J, Jr])
-        # kurs och fart ur periskopet: rak kurs, så samma hastighet hela tiden
         sp2 = max(vx * vx + vy * vy, 1.0)
         sp = math.sqrt(sp2)
         if len(self.c_meas):
-            ec = (self.c_meas - math.atan2(vx, vy) + np.pi) % (2 * np.pi) - np.pi
-            Jc = np.tile([0.0, 0.0, vy / sp2, -vx / sp2], (len(ec), 1))
-            e = np.concatenate([e, ec])
+            Jc = np.tile([0.0, 0.0, vy / sp2, -vx / sp2], (len(self.c_meas), 1))
             J = np.vstack([J, Jc])
         if len(self.s_meas):
-            es = self.s_meas - math.hypot(vx, vy)
-            Js = np.tile([0.0, 0.0, vx / sp, vy / sp], (len(es), 1))
-            e = np.concatenate([e, es])
+            Js = np.tile([0.0, 0.0, vx / sp, vy / sp], (len(self.s_meas), 1))
             J = np.vstack([J, Js])
-        return e, J
+        return J
 
-    def cost(self, s: np.ndarray) -> float:
-        e, _ = self.residuals_and_jacobian(s)
+    def residuals_and_jacobian(self, s: np.ndarray):
+        e, parts = self.residuals(s)
+        return e, self.jacobian(s, parts)
+
+    def cost_of(self, e: np.ndarray, s: np.ndarray) -> float:
         er, _ = self._range_prior(s)
         return float(np.sum(self.w * e * e) + self.prior_w * (s[2] ** 2 + s[3] ** 2)
                      + self.range_w * er * er)
 
-    def normal_equations(self, s: np.ndarray):
-        e, J = self.residuals_and_jacobian(s)
+    def cost(self, s: np.ndarray) -> float:
+        return self.cost_of(self.residuals(s)[0], s)
+
+    def normal_from(self, e: np.ndarray, J: np.ndarray, s: np.ndarray):
         JW = J.T * self.w
         H = JW @ J
         g = JW @ e
@@ -274,13 +295,23 @@ class _Problem:
         g += self.range_w * er * gr
         return H, g
 
+    def normal_equations(self, s: np.ndarray):
+        e, J = self.residuals_and_jacobian(s)
+        return self.normal_from(e, J, s)
+
 
 def _levenberg_marquardt(p: _Problem, s0: np.ndarray, iters: int = 60):
+    """Residualerna räknas en gång per punkt, jakobianen och normalekvationerna bara i en godtagen punkt
+    (ett avslaget steg prövar om med samma H och g): samma räkning som förut, utan dubbelarbetet."""
     s = s0.copy()
-    c = p.cost(s)
+    e, parts = p.residuals(s)
+    c = p.cost_of(e, s)
     lam = 1e-3
+    Hg = None
     for _ in range(iters):
-        H, g = p.normal_equations(s)
+        if Hg is None:
+            Hg = p.normal_from(e, p.jacobian(s, parts), s)
+        H, g = Hg
         A = H + lam * np.diag(np.maximum(np.diag(H), 1e-9))
         try:
             delta = np.linalg.solve(A, g)
@@ -288,10 +319,11 @@ def _levenberg_marquardt(p: _Problem, s0: np.ndarray, iters: int = 60):
             lam *= 10
             continue
         s_new = s + delta
-        c_new = p.cost(s_new)
+        e_new, parts_new = p.residuals(s_new)
+        c_new = p.cost_of(e_new, s_new)
         if c_new < c:
             improvement = c - c_new
-            s, c = s_new, c_new
+            s, c, e, parts, Hg = s_new, c_new, e_new, parts_new, None
             lam = max(lam / 3, 1e-9)
             if improvement < 1e-9 * max(c, 1.0) and np.linalg.norm(delta) < 1e-7:
                 break
@@ -300,6 +332,75 @@ def _levenberg_marquardt(p: _Problem, s0: np.ndarray, iters: int = 60):
             if lam > 1e10:
                 break
     return s, c
+
+
+# Den raka lösningen (utan manöverbrus, från alla startavstånd) på samma bäringar räknas två gånger i rad: först i
+# plottets lösning och sedan i brytpunktstestet (`maneuver_statistic`). De senaste sparas här, nycklade på
+# bäringarna själva (samma objekt, i samma ordning): samma indata ger exakt samma lösning. Bara en cache, inget
+# i spelets tillstånd (inget sparas).
+_STRAIGHT_KEEP = 16
+_straight_cache: dict[tuple, tuple[tuple, "_Problem", np.ndarray]] = {}
+
+
+def _straight_fit(obs: list[BearingObs], t_ref: int) -> tuple[_Problem, np.ndarray]:
+    """Minsta-kvadratlösningen med rak kurs utan manöverbrus, bästa av alla startavstånd längs senaste bäringen."""
+    key = (t_ref, len(obs), id(obs[0]), id(obs[-1]))
+    hit = _straight_cache.get(key)
+    if hit is not None and all(a is b for a, b in zip(hit[0], obs)):
+        return hit[1], hit[2].copy()
+    last = obs[-1]
+    p = _Problem(obs, t_ref)
+    b = math.radians(last.bearing)
+    best: tuple[np.ndarray, float] | None = None
+    for r0 in _START_RANGES_NM:
+        s0 = np.array([last.own_x + r0 * math.sin(b), last.own_y + r0 * math.cos(b), 0.0, 0.0])
+        s, c = _levenberg_marquardt(p, s0)
+        if best is None or c < best[1]:
+            best = (s, c)
+    assert best is not None
+    if len(_straight_cache) >= _STRAIGHT_KEEP:
+        del _straight_cache[next(iter(_straight_cache))]
+    _straight_cache[key] = (tuple(obs), p, best[0])
+    return p, best[0].copy()
+
+
+# Lösningen på samma bäringar med samma manöverbrus räknas ofta om utan att något kommit till (plottet var
+# 30:e s på en kontakt som inte hörs just nu, eldledningen): allt utom framräkningen till nu beror bara på
+# bäringarna och bruset. De senaste sparas, som den raka lösningen ovan.
+_FIT_KEEP = 64
+_fit_cache: dict[tuple, tuple[tuple, tuple]] = {}
+
+
+def _fit(obs: list[BearingObs], t_ref: int, maneuver_q: float):
+    """Tillståndet vid t_ref, kovariansen och anpassningen (rms i grader, normaliserad chi²)."""
+    key = (t_ref, len(obs), id(obs[0]), id(obs[-1]), maneuver_q)
+    hit = _fit_cache.get(key)
+    if hit is not None and all(a is b for a, b in zip(hit[0], obs)):
+        return hit[1]
+    p, s = _straight_fit(obs, t_ref)
+    p_fit = p
+    if maneuver_q > 0:
+        # vikterna beror på avstånden: räkna om dem ur lösningen och lös igen
+        for _ in range(2):
+            p = _Problem(obs, t_ref, maneuver_q, s)
+            s, _ = _levenberg_marquardt(p, s)
+
+    H, _ = p.normal_equations(s)
+    try:
+        P = np.linalg.inv(H)
+    except np.linalg.LinAlgError:
+        P = np.linalg.pinv(H)
+
+    # anpassningen mäts utan manöverbruset: den ska visa när målet girat
+    e, _ = p_fit.residuals_and_jacobian(s)
+    eb = e[: p_fit.n_b]
+    rms = math.degrees(math.sqrt(float(np.mean(eb * eb))))
+    fit = float(np.mean(p_fit.w * e * e))
+    out = (s, P, rms, fit)
+    if len(_fit_cache) >= _FIT_KEEP:
+        del _fit_cache[next(iter(_fit_cache))]
+    _fit_cache[key] = (tuple(obs), out)
+    return out
 
 
 def solve(observations: Sequence[BearingObs], t_now: int | None = None,
@@ -320,29 +421,7 @@ def solve(observations: Sequence[BearingObs], t_now: int | None = None,
     t_now = t_ref if t_now is None else t_now
     own_now = (last.own_x, last.own_y) if own_now is None else own_now
 
-    p = _Problem(obs, t_ref)
-    b = math.radians(last.bearing)
-    best: tuple[np.ndarray, float] | None = None
-    for r0 in _START_RANGES_NM:
-        s0 = np.array([last.own_x + r0 * math.sin(b), last.own_y + r0 * math.cos(b), 0.0, 0.0])
-        s, c = _levenberg_marquardt(p, s0)
-        if best is None or c < best[1]:
-            best = (s, c)
-    assert best is not None
-    s, _ = best
-    p_fit = p
-    if maneuver_q > 0:
-        # vikterna beror på avstånden: räkna om dem ur lösningen och lös igen
-        for _ in range(2):
-            p = _Problem(obs, t_ref, maneuver_q, s)
-            s, _ = _levenberg_marquardt(p, s)
-
-    H, _ = p.normal_equations(s)
-    try:
-        P = np.linalg.inv(H)
-    except np.linalg.LinAlgError:
-        P = np.linalg.pinv(H)
-
+    s, P, rms, fit = _fit(obs, t_ref, maneuver_q)
     x, y, vx, vy = (float(v) for v in s)
     tau_n = (t_now - t_ref) / 3600.0
     tx, ty = x + vx * tau_n, y + vy * tau_n
@@ -378,11 +457,6 @@ def solve(observations: Sequence[BearingObs], t_now: int | None = None,
         recent_p = lag / (lag + ZIGZAG_LEG_S)
         course_sigma = min(math.hypot(course_sigma, ZIGZAG_TURN_DEG * math.sqrt(recent_p)), 180.0)
 
-    # anpassningen mäts utan manöverbruset: den ska visa när målet girat
-    e, _ = p_fit.residuals_and_jacobian(s)
-    eb = e[: p_fit.n_b]
-    rms = math.degrees(math.sqrt(float(np.mean(eb * eb))))
-    fit = float(np.mean(p_fit.w * e * e))
     span = obs[-1].t - obs[0].t
     rel = range_sigma / max(rng, 1e-6)
 

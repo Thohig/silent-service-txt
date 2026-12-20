@@ -245,6 +245,31 @@ VIEWS = ("status", "chart", "profile", "sonar", "systems", "overview", "pictures
 PROTOCOL = 5                    # höjs när servern och sidan inte längre förstår varandra
 
 
+class _ById:
+    """Numren efter objektet självt (id), framför tabellen efter värdet: vyernas delar är oftast samma objekt
+    från sändning till sändning (stationerna bygger om dem bara när de ändrats), och värdets hash räknas om
+    varje gång (sjökortets spår med alla sina punkter). Bara en genväg: ett objekt som inte finns här slås upp
+    efter värdet som förut, så numren blir desamma. Töms när tabellen glömmer delar (`pruned`, `reset`), och
+    när den vuxit sig större än tabellen (nya objekt med samma värde)."""
+
+    def __init__(self) -> None:
+        self.map: dict[int, tuple[Any, int]] = {}
+
+    def number(self, item) -> int | None:
+        hit = self.map.get(id(item))
+        return hit[1] if hit is not None and hit[0] is item else None
+
+    def put(self, item, i: int) -> None:
+        self.map[id(item)] = (item, i)       # objektet hålls kvar: dess id kan inte återanvändas medan det står här
+
+    def trim(self, limit: int) -> None:
+        if len(self.map) > 2 * limit:
+            self.map.clear()
+
+    def clear(self) -> None:
+        self.map.clear()
+
+
 class ChartItems:
     """Serversidan, en per anslutning: sjökortets delar får ett nummer första gången de skickas, och sedan går bara
     numren (som sträckor, `_runs`).
@@ -269,15 +294,24 @@ class ChartItems:
         self.blocks: dict[tuple, int] = {}                  # punkterna → blockets nummer
         self.bnext = 0
         self.track_blocks: dict[int, list[int]] = {}        # spårets nummer → blockens
+        self.by_id = _ById()
 
     def pack(self, chart) -> dict:
         reset = self.next + len(chart.items) > self.LIMIT or self.bnext > self.LIMIT
         if reset:
             self.ids, self.blocks, self.track_blocks, self.next, self.bnext = {}, {}, {}, 0, 0
+            self.by_id.clear()
         ids, new, blocks, used = [], [], [], set()
+        by_id = self.by_id
+        by_id.trim(len(self.ids) + self.PRUNE_SLACK)
+        known = by_id.map                               # `_ById.number` utan anropet: sjökortets ~1700 delar
         for item in chart.items:
-            i = self.ids.get(item)
-            if i is None:
+            hit = known.get(id(item))
+            if hit is not None and hit[0] is item:
+                i = hit[1]
+            elif (i := self.ids.get(item)) is not None:
+                by_id.put(item, i)
+            else:
                 i = self.ids[item] = self.next
                 self.next += 1
                 if isinstance(item, Track) and len(item.points) > self.BLOCK:
@@ -287,10 +321,12 @@ class ChartItems:
                     new.append([i, dataclasses.replace(item, points=()), _runs(b)])
                 else:
                     new.append([i, item])
+                by_id.put(item, i)
             used.add(i)
             ids.append(i)
         pruned = len(self.ids) > 2 * len(used) + self.PRUNE_SLACK
         if pruned:
+            by_id.clear()
             for item in [item for item, i in self.ids.items() if i not in used]:
                 del self.ids[item]                          # bara de gamla hashas om
             self.track_blocks = {i: b for i, b in self.track_blocks.items() if i in used}
@@ -381,13 +417,27 @@ class SonarItems:
         self.next = 0                                          # nästa nummer, aldrig ett som använts
         self.series: dict[tuple, tuple[Any, tuple]] = {}      # nyckel → (fälten utan punkter, punkterna)
         self.keys: dict[tuple, int] = {}
+        self.by_id = _ById()
 
     def pack(self, view) -> dict:
         reset = self.next + len(view.items) > self.LIMIT
         if reset:
             self.ids, self.series, self.keys, self.next = {}, {}, {}, 0
+            self.by_id.clear()
         out, new, seen, used = [], [], set(), {}
+        by_id = self.by_id
+        by_id.trim(len(self.ids) + self.PRUNE_SLACK)
+        known = by_id.map                       # bara delar utan punkter står där (en serie prövas alltid)
         for item in view.items:
+            hit = known.get(id(item))
+            if hit is not None and hit[0] is item:
+                i = hit[1]
+                used.setdefault(i, item)                # numret efter värdet: samma delar som en tabell efter värdet
+                if out and len(out[-1]) == 2 and out[-1][0] + out[-1][1] == i:
+                    out[-1][1] += 1
+                else:
+                    out.append([i, 1])
+                continue
             points = getattr(item, "points", None)
             key = (type(item).__name__, getattr(item, "designation", None), getattr(item, "label", None))
             if points is None or key in seen:
@@ -396,7 +446,9 @@ class SonarItems:
                     i = self.ids[item] = self.next
                     self.next += 1
                     new.append([i, item])
-                used[item] = i
+                if points is None:
+                    by_id.put(item, i)
+                used.setdefault(i, item)
                 if out and len(out[-1]) == 2 and out[-1][0] + out[-1][1] == i:
                     out[-1][1] += 1                     # numren som sträckor [första, antal]
                 else:
@@ -413,7 +465,8 @@ class SonarItems:
             del self.series[key]
         pruned = len(self.ids) > 2 * len(used) + self.PRUNE_SLACK
         if pruned:
-            self.ids = used
+            self.ids = {item: i for i, item in used.items()}
+            by_id.clear()
         return {"view": dataclasses.replace(view, items=[]), "items": out, "new": new, "reset": reset,
                 "pruned": pruned}
 
