@@ -96,6 +96,8 @@ class Seat:
     def handle(self, line: str) -> None:
         """Ett meddelande från klienten. Bara order: klockan och vyerna är rummets."""
         msg = json.loads(line)
+        if not isinstance(msg, dict):
+            raise ValueError("meddelandet är inget objekt")
         if msg.get("op") != "command":
             raise ValueError(f"okänt meddelande: {msg.get('op')!r}")
         text = wire.decode(msg.get("a", []))[0]

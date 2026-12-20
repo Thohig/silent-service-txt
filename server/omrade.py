@@ -14,10 +14,14 @@ Delarna:
   (`enter`, `msg`, `leave`, `close`); svaren på stdout som ramar (`frame`): en rubrik `"<anslutning> <sort> <längd>\\n"`
   och sedan texten, sorterna `o` (skicka till anslutningen), `e` (fel: stäng anslutningen) och `x` (sparat, stänger).
   Allt annat som skrivs till stdout går till stderr. Tar stdin slut (lobbyn borta) eller kommer SIGTERM/SIGINT:
-  spara och sluta.
+  spara och sluta. Området sparas också när en kapten går och var 5:e spelminut (`SAVE_EVERY_GAME_S`), så att en
+  process som dödas (minnet, systemd) bara förlorar det senaste. En rad som inte går att läsa hoppas över; faller
+  klockan sparas området och processen slutar.
 - `AreaProcess` och `Areas`: lobbyns sida, en process per område.
 
-Ingen spelare syns i filen: bara havet, båtarna och platsernas nycklar (`docs/FLERSPEL.md` § 4).
+Ingen spelare syns i filen: bara havet, båtarna och platsernas nycklar (`docs/FLERSPEL.md` § 4). Fröet går aldrig
+till klienten: det bygger havets sanning (kalendern, konvojerna, botten). Hälsningens `seed` är ett eget nummer
+(`Area.public`, telegrammets nummer).
 """
 from __future__ import annotations
 
@@ -25,6 +29,7 @@ import asyncio
 import json
 import os
 import random
+import secrets
 import signal
 import sys
 import time
@@ -38,6 +43,8 @@ FORMAT = "k114-omrade"
 VERSION = 1
 CLOSE_TIMEOUT_S = 20.0          # så länge väntar lobbyn på att ett område sparat och stängt
 START_TIMEOUT_S = 30.0
+SAVE_EVERY_GAME_S = 300.0       # området sparas under spelet var 5:e spelminut (en process kan dö utan att hinna spara)
+SAVE_MIN_REAL_S = 30.0          # … men högst var 30:e verklig sekund (i hög tidskomprimering)
 
 
 # ---------------------------------------------------------------------- områdena
@@ -73,8 +80,12 @@ class Area:
             raise KeyError(f"okänt område {key!r}")
         self.key, self.path = key, Path(path)
         self.conns: dict[int, Seat] = {}
+        # hälsningens nummer (telegrammets): aldrig fröet, som bygger hela havet (kalendern, konvojerna, botten)
+        self.public = secrets.randbelow(1_000_000)
         self.room = self._open(seed)
         self.clock = Clock(self.room.step, self.conns.values, now=now)
+        self._saved_game_t = self.room.games[0].now
+        self._saved_real_t = time.monotonic()
 
     def _open(self, seed: int) -> Room:
         if self.path.exists():
@@ -93,6 +104,7 @@ class Area:
                 room = Room(self.key, state["seed"], games=sea.games)
                 for seat, s in zip(room.seats, state["seats"]):
                     seat.token, seat.claimed, seat.starpom = s["token"], s["claimed"], s["starpom"]
+                self.public = state.get("public", self.public)
                 return room
             os.replace(self.path, self.path.with_suffix(".slut.json"))      # patrullen är slut: ett nytt hav
         return self._build(seed)
@@ -108,9 +120,14 @@ class Area:
         """En anslutning går in: båten med nyckeln, annars en båt utan kapten (vem som äger en båt avgörs i M5.2)."""
         if token and not any(s.token == token for s in self.room.seats):
             token = None                                    # en nyckel till ett hav som börjat om
+        unclaimed = any(not s.claimed for s in self.room.seats)
         seat = self.room.take(token=token) if token else self.room.take(any_free=True)
         if seat is None:
             return [(c, "e", "båten har redan en kapten" if token else "området är fullt")]
+        if not token and not unclaimed:
+            # en båt som en annan kapten lämnat: en ny nyckel, så att den nya kaptenen aldrig får den förres
+            # (vem som äger en båt avgörs i M5.2)
+            seat.token = secrets.token_urlsafe(12)
         self.conns[c] = seat
         out = [(c, "o", self._hello(seat))]
         if first := seat.push():
@@ -120,6 +137,7 @@ class Area:
     def _hello(self, seat: Seat) -> str:
         msg = json.loads(seat.hello())
         msg["hello"]["area"] = self.key
+        msg["hello"]["seed"] = self.public                  # fröet bygger havets sanning: aldrig till klienten
         return json.dumps(msg)
 
     def message(self, c: int, text: str) -> list[tuple[int, str, str]]:
@@ -128,7 +146,8 @@ class Area:
             return []
         try:
             seat.handle(text)
-        except (ValueError, KeyError, IndexError, TypeError):
+        except Exception as e:                              # vad som helst från klienten stänger bara den
+            print(f"{self.key}: anslutning {c}: {type(e).__name__}: {e}", file=sys.stderr)
             return [(c, "e", "felaktigt meddelande")]
         out = seat.push()                                   # "Jest …" direkt
         return [(c, "o", out)] if out else []
@@ -147,10 +166,16 @@ class Area:
         by_seat = {id(s): c for c, s in self.conns.items()}
         return [(by_seat[id(seat)], "o", out) for seat, out in self.clock.frame(now) if id(seat) in by_seat]
 
+    def save_due(self, real: float | None = None) -> bool:
+        """Dags att spara under spelet: `SAVE_EVERY_GAME_S` spelsekunder och `SAVE_MIN_REAL_S` sekunder sedan sist."""
+        real = time.monotonic() if real is None else real
+        return (self.room.games[0].now - self._saved_game_t >= SAVE_EVERY_GAME_S
+                and real - self._saved_real_t >= SAVE_MIN_REAL_S)
+
     # ------------------------------------------------------------------ sparfilen
     def to_state(self) -> dict:
         return {"format": FORMAT, "version": VERSION, "key": self.key, "seed": self.room.seed,
-                "saved": time.time(),
+                "saved": time.time(), "public": self.public,
                 "seats": [{"token": s.token, "claimed": s.claimed, "starpom": s.starpom} for s in self.room.seats],
                 "sea": self.room.games[0].sea.to_state()}
 
@@ -160,6 +185,7 @@ class Area:
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.to_state(), separators=(",", ":")))
         os.replace(tmp, self.path)
+        self._saved_game_t, self._saved_real_t = self.room.games[0].now, time.monotonic()
 
 
 # ---------------------------------------------------------------------- ramarna mellan processerna
@@ -197,30 +223,50 @@ async def _serve(area: Area, out) -> None:
     reader = asyncio.StreamReader(limit=1 << 20)
     await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
 
+    def save() -> None:
+        try:
+            area.save()
+        except Exception as e:                      # en fil som inte gick att skriva: spelet går vidare
+            print(f"{area.key}: kunde inte spara: {type(e).__name__}: {e}", file=sys.stderr)
+
     async def orders() -> None:
-        while line := await reader.readline():
-            msg = json.loads(line)
-            op = msg.get("op")
-            if op == "enter":
-                emit(area.enter(int(msg["c"]), msg.get("token")))
-            elif op == "msg":
-                emit(area.message(int(msg["c"]), str(msg["text"])))
-            elif op == "leave":
-                area.leave(int(msg["c"]))
-            elif op == "close":
-                break
-        stop.set()                                  # stäng, eller lobbyn är borta
+        try:
+            while line := await reader.readline():
+                try:
+                    msg = json.loads(line)
+                    op = msg.get("op")
+                    if op == "enter":
+                        emit(area.enter(int(msg["c"]), msg.get("token")))
+                    elif op == "msg":
+                        emit(area.message(int(msg["c"]), str(msg["text"])))
+                    elif op == "leave":
+                        area.leave(int(msg["c"]))
+                        save()                      # kaptenen gick: det han gjort är sparat
+                    elif op == "close":
+                        break
+                except Exception as e:              # en rad som inte går att läsa: nästa
+                    print(f"{area.key}: order {line[:200]!r}: {type(e).__name__}: {e}", file=sys.stderr)
+        finally:
+            stop.set()                              # stäng, eller lobbyn är borta: alltid sparat
 
     async def clock() -> None:
-        while True:
-            await asyncio.sleep(0.05)
-            emit(area.frame())
+        try:
+            while True:
+                await asyncio.sleep(0.05)
+                emit(area.frame())
+                if area.save_due():
+                    save()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:                      # klockan föll: spara det som är och stäng
+            print(f"{area.key}: klockan: {type(e).__name__}: {e}", file=sys.stderr)
+            stop.set()
 
     tasks = [asyncio.ensure_future(orders()), asyncio.ensure_future(clock())]
     await stop.wait()
     for t in tasks:
         t.cancel()
-    area.save()
+    save()
     emit([(-1, "x", "")])
 
 

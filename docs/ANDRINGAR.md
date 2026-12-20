@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M5.1 rättat efter granskningen
+
+- Ett meddelande från klienten som är giltig JSON men inget objekt (`[]`, `5`, `"x"`) dödade områdets orderläsning
+  tyst: processen läste inget mer, sparade aldrig och dödades efter 20 s, och allt sedan området öppnades var borta.
+  Nu är det fel för den anslutningen bara (`Seat.handle` kräver ett objekt, `Area.message` fångar allt), en rad från
+  lobbyn som inte går att läsa hoppas över, och orderläsningen sätter alltid stoppet (`finally`), så att området
+  sparas när det stängs. Faller klockan sparas området och processen slutar.
+- Området sparas också under spelet: när en kapten går och var 5:e spelminut, högst var 30:e verklig sekund
+  (`SAVE_EVERY_GAME_S`, `SAVE_MIN_REAL_S`; 33 ms att skriva). En process som dödas (minnet, systemd) förlorar bara det
+  senaste.
+- En ny kapten utan nyckel som tar en båt som en annan kapten lämnat får en ny nyckel, aldrig den förres (den förre
+  stängdes annars ute och den nye behöll nyckeln för gott). Vem som äger en båt är fortfarande 5.2.
+- Hälsningens `seed` i ett område är ett eget nummer (`Area.public`, sparat med havet, telegrammets nummer i klienten),
+  aldrig fröet: fröet bygger hela havets sanning (kalendern, konvojerna, B-36, botten), och en klient som läst det
+  kunde räkna fram var konvojerna kommer.
+- Tester: `tests/test_omraden.py` (meddelanden som inte är objekt, ny nyckel, hälsningens nummer, sparandet under
+  spelet, och processen med skräprader som sparar när en kapten går och när den stängs), `tests/test_net.py`.
+
 ## 2026-12-20 – M5.1: en process per aktivt område
 
 - På servern: världens område (världspatrullen norr om Kuba, en båt) går att gå in i från lobbyn med

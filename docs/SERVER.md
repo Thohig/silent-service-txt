@@ -88,7 +88,11 @@ Lobbyn startar en process per område (`server/omrade.py`, `python -m server.omr
 båten går in, och ber den spara och stänga när den sista gått; ett område utan båtar är bara en fil i
 `$STATE_DIRECTORY/omraden/` (`StateDirectory=k114`). Lobbyn och processen talar över processens stdin (en JSON-rad per
 order: `enter`, `msg`, `leave`, `close`) och stdout (ramar: `"<anslutning> <sort> <längd>\n"` och texten). Processen
-sparar också vid SIGTERM (systemd skickar det till hela tjänsten) och när lobbyn försvinner. Processerna räknas in i
+sparar också vid SIGTERM (systemd skickar det till hela tjänsten), när lobbyn försvinner, när en kapten går och var
+5:e spelminut (högst var 30:e sekund), så att en process som dödas (`MemoryMax`, `TimeoutStopSec`) bara förlorar det
+senaste. Ett meddelande som inte går att läsa stänger bara den anslutningen, och en rad från lobbyn som inte går att
+läsa hoppas över. Hälsningens `seed` är aldrig havets frö (det bygger kalendern och konvojerna) utan ett eget nummer
+för telegrammet. Processerna räknas in i
 tjänstens `MemoryMax` och `CPUQuota`: ~63 MB per område på Macen (en timme spelad), mäts på servern i 5.6.
 
 ## 4. Webben

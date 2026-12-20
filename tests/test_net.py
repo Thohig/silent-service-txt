@@ -86,7 +86,8 @@ def test_orders_are_the_only_thing_a_client_may_send():
     room, (a, _) = _manned()
     a.handle('{"op": "command", "a": ["kurs 090"]}')
     assert room.games[0].status().ordered_course == 90
-    for bad in ('{"op": "tick"}', '{"op": "warm_up"}', '{"op": "command", "a": ["' + "x" * 300 + '"]}'):
+    for bad in ('{"op": "tick"}', '{"op": "warm_up"}', '{"op": "command", "a": ["' + "x" * 300 + '"]}',
+                "[]", "5", '"x"', "null"):
         with pytest.raises(ValueError):
             a.handle(bad)
 

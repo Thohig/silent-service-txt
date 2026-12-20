@@ -4,6 +4,8 @@ lobbyn startar en process per område och stänger den när den sista båten gå
 import asyncio
 import contextlib
 import json
+import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -12,7 +14,7 @@ import pytest
 from websockets.sync.client import connect as ws_connect
 
 from server.app import Server, run
-from server.omrade import FORMAT, Area, area_path, frame, read_frame
+from server.omrade import FORMAT, SAVE_EVERY_GAME_S, SAVE_MIN_REAL_S, Area, area_path, frame, read_frame
 from sim.remote import PushGame
 
 ORIGIN = "https://thohig.github.io"
@@ -108,6 +110,115 @@ def test_a_bad_message_is_an_error_for_that_connection_only(tmp_path):
     a.enter(1)
     assert a.message(1, '{"op": "tick"}') == [(1, "e", "felaktigt meddelande")]
     assert a.message(2, _cmd("kurs 010")) == []                               # ingen sådan anslutning
+
+
+def test_a_message_that_is_no_object_is_an_error_for_that_connection_only(tmp_path):
+    a = Area("karibien", area_path(tmp_path, "karibien"), seed=1, now=0.0)
+    a.enter(1)
+    for text in ("[]", "5", '"x"', "null", '{"op": "command", "a": 5}'):
+        assert a.message(1, text) == [(1, "e", "felaktigt meddelande")]
+    a.message(1, _cmd("kurs 010"))
+    assert a.room.games[0].status().ordered_course == 10                     # området går vidare
+
+
+def test_a_boat_left_by_its_captain_gets_a_new_key_for_the_next(tmp_path):
+    a = Area("karibien", area_path(tmp_path, "karibien"), seed=1, now=0.0)
+    old = json.loads(a.enter(1)[0][2])["hello"]["token"]
+    a.leave(1)
+    new = json.loads(a.enter(2)[0][2])["hello"]["token"]                    # utan nyckel: båten, aldrig den förres nyckel
+    assert new != old and a.room.seats[0].token == new
+    assert a.enter(3, token=old)[0][1] == "e"
+    a.leave(2)
+    assert json.loads(a.enter(4, token=new)[0][2])["hello"]["token"] == new  # den nya nyckeln tar tillbaka båten
+
+
+def test_the_hello_never_carries_the_seed_of_the_sea(tmp_path):
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=7, now=0.0)
+    hello = json.loads(a.enter(1)[0][2])["hello"]
+    assert hello["seed"] == a.public and a.public != 7                       # telegrammets nummer, inte fröet
+    a.leave(1)
+    a.save()
+    b = Area("karibien", path, seed=7, now=0.0)
+    assert json.loads(b.enter(1)[0][2])["hello"]["seed"] == a.public         # samma nummer när havet går vidare
+
+
+def test_the_area_is_saved_during_play(tmp_path):
+    a = Area("karibien", area_path(tmp_path, "karibien"), seed=1, now=0.0)
+    a.enter(1)
+    a.message(1, _cmd("tid 10"))
+    real = time.monotonic()
+    assert not a.save_due(real + SAVE_MIN_REAL_S + 1)
+    _run(a, SAVE_EVERY_GAME_S)
+    assert not a.save_due(real + SAVE_MIN_REAL_S / 2) and a.save_due(time.monotonic() + SAVE_MIN_REAL_S + 1)
+    a.save()
+    assert not a.save_due(time.monotonic() + SAVE_MIN_REAL_S + 1)
+
+
+class _AreaProc:
+    """Områdets process med en tråd som läser ramarna (annars fylls röret och processen står)."""
+
+    def __init__(self, path):
+        import queue
+        self.proc = subprocess.Popen([sys.executable, "-m", "server.omrade", "karibien", str(path), "5"],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.frames = queue.Queue()
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        out = self.proc.stdout
+        while head := out.readline():
+            c, kind, n = head.decode().split()
+            self.frames.put((int(c), kind, out.read(int(n)).decode()))
+        self.frames.put(None)
+
+    def send(self, msg):
+        self.proc.stdin.write(((msg if isinstance(msg, str) else json.dumps(msg)) + "\n").encode())
+        self.proc.stdin.flush()
+
+    def until(self, cond, timeout=60.0):
+        """Nästa ram som uppfyller `cond`, eller None om processen slutat."""
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            f = self.frames.get(timeout=end - time.monotonic())
+            if f is None or cond(f):
+                return f
+        return None
+
+
+def _wait_file(path, timeout=30.0):
+    end = time.monotonic() + timeout
+    while not path.exists() and time.monotonic() < end:
+        time.sleep(0.05)
+    return path.exists()
+
+
+@pytest.mark.slow
+def test_the_area_process_survives_bad_lines_and_saves_when_a_captain_leaves(tmp_path):
+    path = area_path(tmp_path, "karibien")
+    p = _AreaProc(path)
+    try:
+        p.send({"op": "enter", "c": 1})
+        assert p.until(lambda f: f[0] == 1)[1] == "o"
+        p.send({"op": "msg", "c": 1, "text": "[]"})                          # klientens skräp: bara den anslutningen
+        assert p.until(lambda f: f[1] == "e") == (1, "e", "felaktigt meddelande")
+        p.send({"op": "leave", "c": 1})                                      # lobbyn stänger den anslutningen
+        assert _wait_file(path)                                              # kaptenen gick: sparat
+        path.unlink()
+        p.send("inte json")                                                  # en rad som inte går att läsa
+        p.send({"op": "enter"})
+        p.send({"op": "enter", "c": 2})                                      # processen läser vidare
+        assert p.until(lambda f: f[0] == 2)[1] == "o"
+        p.send({"op": "leave", "c": 2})
+        assert _wait_file(path)
+        path.unlink()
+        p.send({"op": "close"})
+        p.proc.stdin.close()
+        assert p.until(lambda f: f[1] == "x") == (-1, "x", "")
+        assert p.proc.wait(15) == 0 and path.exists()                        # sparat när det stängdes
+    finally:
+        if p.proc.poll() is None:
+            p.proc.kill()
 
 
 def test_frames_carry_any_text():
