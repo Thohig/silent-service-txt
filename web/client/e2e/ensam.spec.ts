@@ -40,3 +40,47 @@ test("inställningarna och handboken i menyn", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator(".handbok")).toHaveCount(0);
 });
+
+// M6.7–6.8: hytten i ett uppdrag i workern. Starpom tar befälet och hytten öppnas, kaptenen sover och tiden går i 60× i
+// Pyodide tills starpom ringer; Enter svarar, och "jag har befälet" stänger hytten.
+test("hytten i ett uppdrag: sömnen i 60× tills telefonen ringer", async ({ page }) => {
+  test.setTimeout(240_000);
+  const fel: string[] = [];
+  page.on("pageerror", (e) => fel.push(e.message));
+  await page.goto("/?seed=5");
+  await page.getByRole("option", { name: "sambandsfönstret" }).dblclick();
+  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
+  const rad = page.getByRole("textbox", { name: "Order" });
+  await rad.press("Enter");
+  await expect(page.locator(".fjarrskrivare")).toContainText("Tryck Enter för att ta befälet.", { timeout: 60_000 });
+  await rad.press("Enter");
+  const vy = page.locator("[data-vy]");
+  const hytt = page.locator("section.hytt");
+  await rad.fill("starpom har befälet");
+  await rad.press("Enter");
+  await expect(vy).toHaveAttribute("data-vy", "hytt", { timeout: 20_000 });
+  await expect(hytt).toContainText("KAPTENENS HYTT");
+  const tid = async (): Promise<number> => {
+    const t = (await page.locator(".huvudrad .falt", { hasText: "TID" }).locator(".varde").textContent()) ?? "";
+    const [h, m, s] = t.split(":").map(Number);
+    return h! * 3600 + m! * 60 + s!;
+  };
+  await rad.fill("sov");
+  await rad.press("Enter");
+  await expect(page.locator(".huvudrad")).toContainText("60×", { timeout: 20_000 });
+  const fran = await tid();
+  const start = Date.now();
+  await expect(hytt.locator(".samtal.ringer")).toBeVisible({ timeout: 120_000 });
+  const verklig = (Date.now() - start) / 1000;
+  const spel = (await tid()) - fran;
+  console.log(`hytten i workern: ${spel} spelsekunder på ${verklig.toFixed(1)} s, ${(spel / verklig).toFixed(0)}×`);
+  expect(spel).toBeGreaterThan(200);
+  expect(spel / verklig).toBeGreaterThan(20);     // Pyodide hinner (60× i en snabb webbläsare)
+  await expect(page.locator(".huvudrad")).toContainText("1×");
+  await rad.press("Enter");                       // svara i telefonen
+  await expect(hytt.locator(".samtal.ringer")).toHaveCount(0, { timeout: 20_000 });
+  await rad.fill("jag har befälet");
+  await rad.press("Enter");
+  await expect(vy).toHaveAttribute("data-vy", "översikt", { timeout: 20_000 });
+  expect(fel).toEqual([]);
+});

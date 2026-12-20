@@ -2,17 +2,18 @@
 // (Report.rank, Report.spoken), talnivån väljer, en replik i taget, larm och förslag går först.
 import type { Report, StatusSnapshot } from "./kontrakt";
 import ORD from "./ord.json";
-import { franCentralen } from "./ljud/ljudbord";
+import { franCentralen, talEffekt } from "./ljud/ljudbord";
 import { delar, talText } from "./ryska";
 
 export type Niva = "allt" | "viktigt" | "larm" | "av";
 export type Sprak = "ru" | "sv";
 type Bit = [Sprak, string];
 
-interface Replik { bitar: Bit[]; roll: string; bradskande: boolean; t: number }
+interface Replik { bitar: Bit[]; roll: string; bradskande: boolean; t: number; styrka: number }
 
 const RANG = ORD.talniva_rang as Record<Niva, number>;
 const TAKT = ORD.roll_takt as Record<string, number>;
+const EFFEKT = ORD.tal_effekt as Record<string, number>;
 const ROSTNAMN: Record<Sprak, string> = { sv: "Alva", ru: "Milena" };
 const SPRAKKOD: Record<Sprak, string> = { sv: "sv-SE", ru: "ru-RU" };
 
@@ -92,12 +93,14 @@ export class Tal {
 
   rapport(r: Report, s: StatusSnapshot | undefined): void {
     if (!this.talare || franCentralen(r, s) || !this.onskad(r, s)) return;
-    this.lagg({ bitar: this.bitar(r), roll: r.role, bradskande: r.alarm || r.kind === "suggest", t: this.nu() });
+    const effekt = talEffekt(r, s);
+    this.lagg({ bitar: this.bitar(r), roll: r.role, bradskande: r.alarm || r.kind === "suggest", t: this.nu(),
+      styrka: effekt ? EFFEKT[effekt] ?? 1 : 1 });
   }
 
   sag(text: string, sprak: Sprak = "sv"): void {
     if (!this.talare || !this.pa || this.niva === "av") return;
-    this.lagg({ bitar: [[sprak, text]], roll: "", bradskande: true, t: this.nu() });
+    this.lagg({ bitar: [[sprak, text]], roll: "", bradskande: true, t: this.nu(), styrka: 1 });
   }
 
   private lagg(r: Replik): void {
@@ -151,6 +154,7 @@ export class Tal {
     if (rost) u.voice = rost;
     u.lang = SPRAKKOD[sprak];
     u.rate = Math.min(2, Math.max(0.5, (TAKT[r.roll] ?? ORD.standard_takt) / 180));
+    u.volume = r.styrka;                                       // telefonen och tystnaden (talEffekt)
     let klar = false;
     const vidare = () => {
       if (klar) return;

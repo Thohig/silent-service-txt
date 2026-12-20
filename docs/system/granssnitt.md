@@ -92,6 +92,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `setTargetAtTime`, tanh sist), `ljudbord.ts` (`SoundBoard` utom talet; talet är `tal.ts` och väntar på larmet).
   Tabellerna (larm per typ, hydrofonen, volymerna) ur `ord.json` (`ljud`). Ändras `ambient_targets`: ändra `mal.ts`
   och kör `web/fixturer.py`. `ljud`/`ctrl+t`/`ctrl+l` slår av och på allt; `k114ljud` i konsolen för felsökning.
+- **Hyttens ljud i webbklienten** (M6.7–6.8, 2026-12-20): båten dämpad genom skottet (`mal.ts` `dampat`, som
+  `ambience.muffled`), snabbtelefonen och ordonnansens knackning som larmen till `xo.ring` och `xo.orderly`
+  (`ljud.larm_per_typ`). Rösten där kaptenen är (`ljudbord.ts` `talEffekt`, som `audio.speech_effect`): talsyntesen går
+  inte genom mixern, så telefonen (starpom i hytten, stationerna utanför centralen) och tystnaden i båten blir en lägre
+  röst (`ord.json` `tal_effekt` ur `audio.EFFECT_GAIN`: 0,9 och 0,5), och centralen genom skottet hörs inte alls
+  (`franCentralen`): en dämpad talsyntes skulle ändå säga orden, och hytten ska inte veta mer än en hytt.
 - **Ljudet ombord och skadekontrollen** (`ui/ambience.py`, `ambient_targets`, 2026-11-25): statusraden bär
   `pumps` (bilge/trim), `leak_rate`, `repairing` (loud/quiet) och `hushed`. En läcka sprutar (`flooding`, efter
   inflödet), vatten utan läcka droppar och skvalpar i kölsvinet (`drip`), pumparna dunkar (`pumps`, länspumpen

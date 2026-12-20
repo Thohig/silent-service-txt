@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "web"))
 
 import sim_paket  # noqa: E402
-from worker import Ensam  # noqa: E402
+from worker import FRAME_S, Ensam  # noqa: E402
 
 
 def _push(text: str) -> dict:
@@ -91,3 +91,51 @@ def test_a_mission_runs_to_its_end_in_the_worker():
         for out in e.frame(t):
             ended = ended or any(ev["__c"].endswith("GameEnded") for ev in _push(out)["ev"])
     assert ended and e.over
+
+
+def _command(e: Ensam, line: str) -> list[str]:
+    return e.command(json.dumps({"op": "command", "a": [line]}))
+
+
+def _reports(outs: list[str]) -> list[dict]:
+    return [ev["f"]["report"]["f"] for o in outs for ev in _push(o)["ev"] if ev["__c"].endswith("ReportDelivered")]
+
+
+def test_the_cabin_in_a_scenario_sleeps_in_60x_until_the_phone_rings():
+    """M6.7–6.8: hytten i ensamspelet. Starpom tar befälet, kaptenen sover och tiden går i 60× i workerns klocka (en
+    titt var FRAME_S), tills starpom ringer; då 1× igen, och kaptenen svarar i telefonen."""
+    e = Ensam("kuba", 3)
+    e.befal()
+    now = e.clock.last
+    outs = _command(e, "starpom har befälet")
+    outs += _command(e, "sov")
+    assert e.game.time_scale == 60
+    start, real, rang, seen = e.game.now, 0.0, [], set()
+    while e.game.time_scale == 60 and real < 120:
+        now += FRAME_S
+        real += FRAME_S
+        for o in e.frame(now):
+            p = _push(o)
+            st = p.get("views", {}).get("status")
+            if st:
+                seen.add((st["f"]["command"], st["f"]["captain_at"]))
+            rang += [r["type"] for r in _reports([o]) if r["type"].startswith("xo.")]
+    game_s = e.game.now - start
+    for _ in range(3):                            # telefonen ringer i nästa steg, i 1×
+        now += 1.0
+        rang += [r["type"] for r in _reports(e.frame(now)) if r["type"].startswith("xo.")]
+    assert {"xo.took", "xo.sleep", "xo.ring"} <= set(rang), rang
+    assert e.game.time_scale == 1, "starpom ringer och tiden går ned till 1×"
+    assert game_s / real > 55, f"{game_s} spelsekunder på {real:.1f} s"
+    assert seen == {("starpom", "cabin")}         # hytten i klienten: starpom har befälet, kaptenen i hytten
+    assert e.game.status().phone == "ring"
+    outs = _command(e, "svara")
+    for _ in range(3):
+        now += 1.0
+        outs += e.frame(now)
+    assert "xo.call" in {r["type"] for r in _reports(outs)} and e.game.status().phone != "ring"   # starpom i luren
+    outs = _command(e, "jag har befälet")
+    for _ in range(3):
+        now += 1.0
+        outs += e.frame(now)
+    assert e.game.status().command == "captain" and e.game.status().captain_at == "central"

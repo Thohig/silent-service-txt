@@ -190,6 +190,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   uppsättningarna; texterna ur `ord.json` `hytt` (`ui/cabin.py` `CABIN_TITLE`/`MESS_HINT`, `ui/cabin_render.py`
   `TURNS`/`OUTCOMES`/`CALL_RING` …). Textual-hyttens mässen är samma bord i tecken (`cabin_render._mess`). Tester:
   `web/client/test/hytt.test.ts` mot fixturen `hytt` (kaptenen lämnar över, ringer och går till mässen).
+  I scenarierna (M6.7–6.8): samma hytt i workern (`web/worker.py`), sömnen i 60× på workerns klocka (57× i Chromium
+  med Pyodide, e2e `ensam.spec.ts`), väckningen, telefonen och Enter som svarar; ljudet i `docs/system/granssnitt.md`.
 - **Systemtavlan**: `Station.system_items()` ger element (`sim/systems.py`):
   `Gauge` (panel, etikett, text, tillstånd ok/info/av/varning/fara, ev. stapel), `Compartment`
   (nio avdelningar, maskin), `TubeRack` (torpedrum), `Flooding`. Ur egna instrument

@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M6.7–6.8: hytten i scenarierna
+
+- **Det mesta fanns:** hytten i klienten (5.3) går i workern som mot servern, `sov` ger 60× (`starpom.SLEEP_SCALE`)
+  och `Room.scenario` har inget tak med en båt. Båtens ljud dämpas i hytten (`mal.ts` `dampat`, som `ambience.muffled`,
+  provat mot `ljudmal.json`), och telefonen och knackningen är larmen till `xo.ring` och `xo.orderly`.
+- **Provat i alla scenarier** i workern (`web/worker.py`, CPython): `starpom har befälet`, `sov`, 60× tills starpom
+  ringer (kuba frö 3 efter ~34 min speltid, kuba-kort efter 5–13 min). I duell-torped, jagad, konvoj-kort och
+  konvoj-mot går tiden inte upp (torpeden i vattnet, jagade, konvojen nära): starpom väcker genast, som i Textual.
+  Test: `tests/test_webbworker.py` (sömnen i 60× med en titt var `FRAME_S`, ringer, `svara`, `jag har befälet`).
+- **I Chromium med Pyodide** (e2e `ensam.spec.ts`, kuba-kort frö 5): hytten öppnas, `sov` ger 60× i huvudraden,
+  712 spelsekunder på 12,4 s (57×) tills telefonen ringer, Enter svarar och `jag har befälet` stänger hytten.
+- **Rösten där kaptenen är** (`ljudbord.ts` `talEffekt`, `tal.ts`, som `audio.speech_effect`): starpom i telefonen i
+  hytten och stationerna utanför centralen i högtalartelefonen läses med volymen 0,9, viskningen i tystnad i båten
+  0,5 (`ord.json` `tal_effekt`, `fjarr_roller` ur `audio.EFFECT_GAIN`, `REMOTE_ROLES`). Talsyntesen går inte genom
+  mixern, så det finns inget band eller filter; centralen genom skottet hörs inte alls, som förut (`franCentralen`):
+  en lägre röst skulle ändå säga orden. Tester: `tal.test.ts`, `ljud.test.ts` (telefonen och knackningen i hytten).
+- Spelet (`sim/`) är oförändrat.
+
 ## 2026-12-20 – M5.6 rättat efter granskningen
 
 - **Menyn lovade en ny båt i ett hav som är slut medan kaptener är kvar** (`web/client/src/meny.ts` `omradesRader`):

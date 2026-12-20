@@ -41,7 +41,7 @@ describe("talets urval (ui/audio.py wanted)", () => {
 });
 
 describe("talets kö (ui/audio.py Speaker)", () => {
-  class Uttal { onend: (() => void) | null = null; onerror: (() => void) | null = null; voice: unknown; lang = ""; rate = 1; constructor(public text: string) {} }
+  class Uttal { onend: (() => void) | null = null; onerror: (() => void) | null = null; voice: unknown; lang = ""; rate = 1; volume = 1; constructor(public text: string) {} }
   function upp(rost = true) {
     (globalThis as Record<string, unknown>)["SpeechSynthesisUtterance"] = Uttal;
     const sagt: Uttal[] = [];
@@ -96,5 +96,22 @@ describe("talets kö (ui/audio.py Speaker)", () => {
     sagt[0]!.onend!();
     tal.rapport(rapport({ text: "Bäring 090.", rank: 2 }), hytt);
     expect(sagt).toHaveLength(1);
+  });
+
+  it("starpom i telefonen och stationerna utanför i högtalartelefonen lägre, tystnaden viskad (speech_effect)", () => {
+    const { tal, sagt } = upp();
+    tal.sprak = "sv";
+    const hytt = status({ command: "starpom", captain_at: "cabin" } as Partial<StatusSnapshot>);
+    tal.rapport(rapport({ role: "starpom", type: "xo.report", text: "Starpom här.", rank: 2 }), hytt);
+    expect(sagt.map((u) => [u.text, u.volume])).toEqual([["Starpom här.", 0.9]]);
+    sagt[0]!.onend!();
+    tal.rapport(rapport({ text: "Sonar.", rank: 2 }), status());                         // sonar: utanför centralen
+    sagt[1]!.onend!();
+    tal.rapport(rapport({ role: "officer", text: "Tyst i båten.", rank: 2, data: { hushed: true } }), status());
+    sagt[2]!.onend!();
+    tal.rapport(rapport({ role: "officer", text: "Vakthavande.", rank: 2 }), status());
+    tal.rapport(rapport({ text: "Torped!", rank: 2, alarm: true }), hytt);                 // larmet: rakt ut, också i hytten
+    sagt[3]!.onend!();
+    expect(sagt.map((u) => u.volume)).toEqual([0.9, 0.9, 0.5, 1, 1]);
   });
 });

@@ -221,6 +221,9 @@ def data() -> dict:
         "kortkvittens": {"sv": audio.SHORT_ACK, "ru": audio.SHORT_ACK_RU},
         "max_ko": audio.MAX_QUEUE,
         "gammal_s": audio.STALE_S,
+        # rösten där kaptenen är (audio.speech_effect): telefonen och tystnaden som volym; det dämpade hörs inte
+        "tal_effekt": audio.EFFECT_GAIN,
+        "fjarr_roller": list(audio.REMOTE_ROLES),
         "roll_takt": audio.ROLE_RATE,
         "standard_takt": audio.DEFAULT_RATE,
         "ryska": {w.latin: w.cyrillic for w in WORDS.values()},

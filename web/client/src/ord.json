@@ -2036,6 +2036,17 @@
  },
  "max_ko": 4,
  "gammal_s": 12.0,
+ "tal_effekt": {
+  "phone": 0.9,
+  "muffled": 0.35,
+  "hushed": 0.5
+ },
+ "fjarr_roller": [
+  "sonar",
+  "torpedo",
+  "engineer",
+  "radio"
+ ],
  "roll_takt": {
   "sonar": 165,
   "navigator": 175,

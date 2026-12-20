@@ -23,6 +23,23 @@ export function franCentralen(r: Report, s: StatusSnapshot | undefined): boolean
   return r.role !== "starpom" && r.role !== "" && !r.alarm;
 }
 
+export type TalEffekt = "phone" | "muffled" | "hushed";
+const FJARR = new Set(ORD.fjarr_roller);
+
+/** Hur repliken låter där kaptenen är (audio.speech_effect): i hytten starpom i telefonen och centralen dämpad
+ *  genom skottet, i centralen stationerna utanför i högtalartelefonen, och viskat i tystnaden. Webbläsarens talsyntes
+ *  går inte genom mixern: telefonen och tystnaden blir en lägre röst (`ORD.tal_effekt`), och det dämpade hörs inte
+ *  alls (`franCentralen`), eftersom en lägre röst ändå skulle säga orden. */
+export function talEffekt(r: Report, s: StatusSnapshot | undefined): TalEffekt | null {
+  if (!s || r.alarm) return null;
+  if (s.command === "starpom" && s.captain_at === "cabin") {
+    if (r.role === "starpom") return "phone";
+    return franCentralen(r, s) ? "muffled" : null;
+  }
+  if ((r.data as Record<string, unknown>)["hushed"]) return "hushed";
+  return FJARR.has(r.role) ? "phone" : null;
+}
+
 /** Larmet till en rapport (audio.cue_for), eller null. */
 export function larmFor(r: Report): string | null {
   if (r.type in LARM) return LARM[r.type]!;

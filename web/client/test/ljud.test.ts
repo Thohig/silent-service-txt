@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import FIX from "./fixturer/ljudmal.json";
 import type { HeardContact, Report, StatusSnapshot } from "../src/kontrakt";
 import { bakgrund, kontaktljud } from "../src/ljud/mal";
-import { franCentralen, glas, larmFor, Ljudbord, volymAv } from "../src/ljud/ljudbord";
+import { franCentralen, glas, larmFor, Ljudbord, talEffekt, volymAv } from "../src/ljud/ljudbord";
 import ORD from "../src/ord.json";
 import { fejkljud, vanta } from "./ljudfejk";
 
@@ -108,7 +108,7 @@ describe("ljudbordet (SoundBoard)", () => {
   const ALLT = {
     "larm/general": { langd: 4 }, "larm/attention": { langd: 1 }, "larm/suggest": { langd: 0.5 },
     "larm/bells3": { langd: 2 }, "hydrofon/ping": {}, "hydrofon/nuclear": {}, "hydrofon/explosion": {},
-    "hydrofon/own_ping": {}, "ombord/reactor": { slinga: true },
+    "hydrofon/own_ping": {}, "ombord/reactor": { slinga: true }, "larm/phone": { langd: 2 }, "larm/knock": { langd: 1 },
   };
   async function bord() {
     const f = fejkljud(ALLT);
@@ -137,6 +137,22 @@ describe("ljudbordet (SoundBoard)", () => {
     expect(franCentralen(rapport({ role: "starpom" }), hytt)).toBe(false);
     expect(franCentralen(rapport({ alarm: true }), hytt)).toBe(false);
     expect(franCentralen(rapport(), status())).toBe(false);
+    expect(talEffekt(rapport(), hytt)).toBe("muffled");
+    expect(talEffekt(rapport({ role: "starpom" }), hytt)).toBe("phone");
+    expect(talEffekt(rapport({ role: "starpom", alarm: true }), hytt)).toBeNull();
+    expect(talEffekt(rapport({ role: "engineer" }), status())).toBe("phone");
+    expect(talEffekt(rapport({ role: "officer", data: { hushed: true } }), status())).toBe("hushed");
+    expect(talEffekt(rapport({ role: "officer" }), status())).toBeNull();
+  });
+
+  it("i hytten ringer telefonen och ordonnansen knackar", async () => {
+    const { b, ctx } = await bord();
+    b.lage(status({ command: "starpom", captain_at: "cabin" }));
+    b.rapport(rapport({ role: "starpom", type: "xo.ring", kind: "system" }));
+    b.rapport(rapport({ role: "starpom", type: "xo.orderly", kind: "system" }));
+    b.rapport(rapport({ role: "sonar", type: "sonar.contact" }));           // centralen hörs inte, och inget larm
+    expect(ctx.spelar("larm/phone")).toHaveLength(1);
+    expect(ctx.spelar("larm/knock")).toHaveLength(1);
   });
 
   it("hydrofonen panorerar efter relativ bäring; kärnladdningen över 160 dB", async () => {
