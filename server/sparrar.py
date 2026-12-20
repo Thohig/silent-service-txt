@@ -58,16 +58,19 @@ class Bans:
         self.bans: list[Ban] = []
         self.load()
 
-    def load(self) -> None:
-        """Listan ur filen; en fil som inte går att läsa ger en tom lista (och en rad i stderr)."""
+    def load(self, keep: bool = False) -> None:
+        """Listan ur filen; en fil som inte går att läsa ger en tom lista (och en rad i stderr). `keep`: före en ändring
+        (filen kan ha ändrats av `k114-admin` utan lobby): en fil som inte går att läsa behåller listan i minnet."""
         try:
             raw = json.loads(self.path.read_text())
         except FileNotFoundError:
-            self.bans = []
+            if not keep:
+                self.bans = []
             return
         except (OSError, ValueError) as e:
-            print(f"{self.path}: {type(e).__name__}: {e}: inga spärrar", file=sys.stderr)
-            self.bans = []
+            if not keep:
+                print(f"{self.path}: {type(e).__name__}: {e}: inga spärrar", file=sys.stderr)
+                self.bans = []
             return
         out = []
         for r in raw.get("sparrar", []) if isinstance(raw, dict) else []:
@@ -101,6 +104,7 @@ class Bans:
         if not seconds > 0:
             raise BanError("spärrens tid måste vara längre än noll")
         h = normalize(h)
+        self.load(keep=True)                        # det som står i filen nu: skriv aldrig över en annans spärr
         now = self.clock()
         self.bans = [b for b in self.bans if now < b.till and not (b.slag == slag and b.hash == h)]
         ban = Ban(slag, h, now + float(seconds), now, str(reason)[:MAX_REASON])
@@ -111,6 +115,7 @@ class Bans:
     def lift(self, h: str, slag: str | None = None) -> list[Ban]:
         """Häv spärrarna vars hash börjar som `h` (eller som `h` börjar som); de som hävdes."""
         h = normalize(h)
+        self.load(keep=True)
         now = self.clock()
         gone = [b for b in self.bans if (slag is None or b.slag == slag) and (b.hash.startswith(h) or h.startswith(b.hash))]
         self.bans = [b for b in self.bans if b not in gone and now < b.till]

@@ -221,7 +221,8 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
 - **`k114-admin`** (`server/admin.py`, `deploy/k114-admin`): ett underkommando per sak. Det talar med lobbyn genom en
   unix-socket i tillståndet, `$STATE_DIRECTORY/admin.sock` (0600, bara tjänstens användare), aldrig över nätet; loggen,
   kopiorna och stängda områden läser det direkt ur mappen. Går servern inte gör `sparra`, `hav` och `starta-om`
-  ändringen i filerna (den gäller när servern startar).
+  ändringen i filerna (den gäller när servern startar). Lobbyn håller ett lås i mappen (`lobby.lock`, `flock`) så länge
+  den går: svarar den inte på socketen men håller låset säger verktyget nej i stället för att ändra filerna under den.
 
   | kommando | vad |
   |---|---|
@@ -232,7 +233,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   | `hav HASH` | häv spärren |
   | `sparrar` | spärrarna som gäller |
   | `kopior OMRADE` | områdets säkerhetskopior och kopiorna vid `fel`, nyast först |
-  | `starta-om OMRADE [KOPIA]` | starta om området från en kopia (utan: den nyaste): kaptenerna inne får "området startas om" (klienten går in igen av sig själv), området sparas och stängs, huvudfilen går till arkivet (`karibien-ersatt-<tid>`) och kopian blir huvudfil |
+  | `starta-om OMRADE [KOPIA]` | starta om området från en kopia (utan: den nyaste som inte är samma hav som huvudfilen efter stängningen; att spara tar en kopia varje timme, och den vore samma hav): kaptenerna inne får "området startas om" (klienten går in igen av sig själv), området sparas och stängs, huvudfilen går till arkivet (`karibien-ersatt-<tid>`) och kopian blir huvudfil |
 
   HASH är hashens början som i loggen. En spelare som själv lämnat sin nyckel (`k114.spelare` i webbläsaren) kan anges
   med den: verktyget gör om den till hashen och skriver den aldrig.

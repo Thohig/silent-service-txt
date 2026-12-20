@@ -425,14 +425,17 @@ class Area:
         seat = self.conns.get(c)
         if seat is None:
             return []
-        marks = len(self.room.marks or ())
+        # den senaste markeringen före ordern: en ny syns på att den sista är en annan (inte på längden, som står
+        # still när rummet har sina `MARKS_KEPT`)
+        last = self.room.marks[-1] if self.room.marks else None
         try:
             seat.handle(text)
         except Exception as e:                              # vad som helst från klienten stänger bara den
             print(f"{self.key}: anslutning {c}: {type(e).__name__}: {e}", file=sys.stderr)
             return [(c, "e", "felaktigt meddelande")]
-        if self.room.marks is not None and (len(self.room.marks) != marks or seat.noted):
-            if len(self.room.marks) != marks:
+        new = bool(self.room.marks) and self.room.marks[-1] is not last
+        if self.room.marks is not None and (new or seat.noted):
+            if new:
                 m = self.room.marks[-1]
                 self.events.write("fel", omrade=self.key, hav=int(m.get("t", 0)), bat=seat.n, id=m.get("id"),
                                   nr=self.room.journal_seq, spelare=short(self.owners[seat.n]),
@@ -870,7 +873,8 @@ class Areas:
     async def restart(self, key: str, copy: str | None = None) -> dict[str, Any]:
         """Starta om området från en säkerhetskopia (`k114-admin starta-om`, planens A2): kaptenerna inne får
         `RESTARTING` (klienten går in igen av sig själv), området sparas och stängs, huvudfilen läggs i arkivet
-        (`ersatt`) och kopian (`copy`: namnet i `omraden/kopior/` eller `omraden/fel/`; None: den nyaste kopian) blir
+        (`ersatt`) och kopian (`copy`: namnet i `omraden/kopior/` eller `omraden/fel/`; None: den nyaste kopian som inte är samma som
+        huvudfilen efter stängningen, `Store.older_backup`: sparandet tar ofta en kopia, och den vore samma hav) blir
         huvudfil. Nästa båt som går in öppnar den (`Area._open`). ValueError: inget sådant område eller ingen sådan kopia."""
         if key not in world_areas():
             raise ValueError("det finns inget sådant område")
@@ -887,9 +891,9 @@ class Areas:
                     del self.open[key]
             copies = store.backups() + store.marked()
             if copy is None:
-                src = next(iter(store.backups()), None)
+                src = store.older_backup()
                 if src is None:
-                    raise ValueError("området har ingen säkerhetskopia")
+                    raise ValueError("området har ingen säkerhetskopia som är äldre än huvudfilen")
             else:
                 src = next((c for c in copies if c.name == copy), None)
                 if src is None:

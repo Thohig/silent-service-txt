@@ -74,6 +74,20 @@ def test_an_area_logs_who_comes_and_goes_and_never_the_key_or_the_address(tmp_pa
     assert key not in text and owner(key) not in text and ADDR not in text and "går fel" not in text
 
 
+def test_every_mark_is_logged_also_when_the_area_keeps_only_its_latest(tmp_path, monkeypatch):
+    """Granskningen av A2: raden `fel` skrevs bara när antalet markeringar ändrades, och det står still när rummet har
+    sina `MARKS_KEPT` (de äldsta går först)."""
+    import sim.net
+    monkeypatch.setattr(sim.net, "MARKS_KEPT", 2)
+    a = Area("karibien", area_path(tmp_path, "karibien"), seed=3, now=0.0)
+    a.enter(1, new_key(), ADDR)
+    for i in range(5):
+        a.message(1, _cmd(f"fel nummer {i}"))
+    a.message(1, _cmd("tid 1"))                                                     # ingen markering: ingen rad
+    assert len(a.room.marks) == 2
+    assert sum(r["slag"] == "fel" for r in _rows(tmp_path)) == 5
+
+
 def test_the_watch_logs_live_shots_sinkings_recalls_and_the_crisis(tmp_path):
     from sim.weapons import TORPEDO_TYPES, _sink, launch_torpedo
     a = Area("karibien", area_path(tmp_path, "karibien"), seed=3, now=0.0)
@@ -226,6 +240,26 @@ def test_an_area_starts_over_from_a_backup_and_the_old_file_goes_to_the_archive(
         asyncio.run(Areas(tmp_path, nothing).restart("atlantis"))
 
 
+def test_a_restart_without_a_copy_goes_back_to_an_older_sea(tmp_path, monkeypatch):
+    """Granskningen av A2: att spara tar en kopia om den senaste är äldre än en timme, så den nyaste kopian var ofta
+    samma hav som huvudfilen, och `starta-om` utan kopia startade om utan att gå tillbaka."""
+    t_copy = _two_saves(tmp_path, monkeypatch)
+    store = sparande.Store(area_path(tmp_path, "karibien"), "karibien")
+    assert store.backups()[0].read_bytes() == store.path.read_bytes()            # den nyaste kopian är huvudfilen
+    now = sparande.read(store.path)["sea_s"]
+
+    async def nothing(*_):
+        pass
+    r = asyncio.run(Areas(tmp_path, nothing).restart("karibien"))
+    assert r["kopia"] == store.backups()[1].name
+    assert sparande.read(store.path)["sea_s"] == int(t_copy) < now
+    for p in store.backups()[1:]:                                                   # bara samma hav kvar: nej
+        p.unlink()
+    shutil.copy2(store.backups()[0], store.path)
+    with pytest.raises(ValueError, match="äldre än huvudfilen"):
+        asyncio.run(Areas(tmp_path, nothing).restart("karibien"))
+
+
 # ---------------------------------------------------------------------- verktyget utan server
 def _admin(tmp_path, *argv, capsys):
     nowhere = Path(tempfile.mkdtemp(prefix="k114a", dir="/tmp"))            # en kort väg (macOS: 104 tecken)
@@ -252,6 +286,36 @@ def test_the_tool_bans_in_the_file_when_the_server_is_down(tmp_path, capsys):
     code, _, err = _admin(tmp_path, "sparra", "adress", "203.0.113.7", "1h", capsys=capsys)
     assert code == 2 and "ingen hash" in err
     assert _admin(tmp_path, "sparka", ADDR, capsys=capsys)[0] == 1
+
+
+def test_the_tool_changes_no_files_under_a_lobby_without_a_socket(tmp_path, monkeypatch, capsys):
+    """Granskningen av A2: utan socket trodde verktyget att servern inte gick och ändrade filerna under en lobby som går
+    (utan `--data`, eller när socketen inte gick att öppna); lobbyn skrev sedan över spärren med sin lista."""
+    _two_saves(tmp_path, monkeypatch)
+    main = sparande.Store(area_path(tmp_path, "karibien"), "karibien").path.read_bytes()
+    lock = sparande.hold_lobby_lock(tmp_path)
+    assert lock is not None and sparande.lobby_running(tmp_path)
+    try:
+        for argv in (("sparra", "spelare", ADDR, "1h"), ("hav", ADDR), ("starta-om", "karibien")):
+            code, out, err = _admin(tmp_path, *argv, capsys=capsys)
+            assert code == 1 and "Lobbyn går" in err and "Servern går inte" not in out, argv
+        assert not (tmp_path / "sparrar.json").exists()
+        assert sparande.Store(area_path(tmp_path, "karibien"), "karibien").path.read_bytes() == main
+        assert _admin(tmp_path, "sparrar", capsys=capsys)[0] == 0                  # läsa går
+    finally:
+        lock.close()
+    assert not sparande.lobby_running(tmp_path)
+    assert _admin(tmp_path, "sparra", "spelare", ADDR, "1h", capsys=capsys)[0] == 0
+
+
+def test_the_lobby_keeps_a_ban_written_beside_it(tmp_path):
+    """En spärr i filen som lobbyn inte har i minnet skrivs inte över när lobbyn själv spärrar eller häver."""
+    mine = Bans(tmp_path)
+    Bans(tmp_path).add("spelare", "aa" * 8, 3600)                                   # verktyget, vid sidan av
+    mine.add("adress", "bb" * 8, 3600)
+    assert Bans(tmp_path).match("spelare", "aa" * 32) is not None
+    mine.lift("bb" * 8)
+    assert Bans(tmp_path).match("spelare", "aa" * 32) is not None and mine.match("spelare", "aa" * 32) is not None
 
 
 def test_the_tool_lists_the_boats_and_copies_of_a_closed_area(tmp_path, monkeypatch, capsys):

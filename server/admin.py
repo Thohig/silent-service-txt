@@ -14,12 +14,14 @@ områdena läser det direkt ur datamappen.
     k114-admin hav HASH                       häv spärren
     k114-admin sparrar                        spärrarna som gäller
     k114-admin kopior OMRADE                  områdets säkerhetskopior (och kopiorna vid `fel`), nyast först
-    k114-admin starta-om OMRADE [KOPIA]       starta om området från en kopia (utan: den nyaste)
+    k114-admin starta-om OMRADE [KOPIA]       starta om området från en kopia (utan: den nyaste som inte är samma
+                                              hav som huvudfilen)
 
 HASH är början av en hash som i loggen (minst 12 tecken): en spelare (spelarnyckelns SHA-256) eller en adress (den
 saltade hashen). En spelarnyckel som någon själv lämnat (22 tecken, `k114.spelare` i webbläsaren) går också för en
 spelare: verktyget gör om den till hashen och skriver den aldrig.
-Går servern inte (ingen socket) gör `sparra`, `hav` och `starta-om` ändringen i filerna, och `batar` läser bara filerna.
+Går servern inte (ingen socket) gör `sparra`, `hav` och `starta-om` ändringen i filerna, och `batar` läser bara filerna;
+men aldrig medan en lobby håller sitt lås i datamappen (`sparande.lobby_running`: den går utan socket), då säger det nej.
 """
 from __future__ import annotations
 
@@ -60,6 +62,19 @@ def ask(sock: Path, req: dict, timeout: float = TIMEOUT_S) -> dict:
     finally:
         s.close()
     return json.loads(buf or b"{}")
+
+
+class Running(Exception):
+    """Lobbyn går (håller låset i datamappen) men svarar inte på socketen: filerna får inte ändras under den."""
+
+
+def files_free(root: Path) -> None:
+    """Får verktyget ändra filerna själv? Running om en lobby går i datamappen utan socket (`--data` saknades när den
+    startade, eller socketen gick inte att öppna): den har spärrarna i minnet och skriver över filen, och ett öppet
+    område skriver över huvudfilen."""
+    if sparande.lobby_running(root):
+        raise Running(f"Lobbyn går i {root} men svarar inte på {root / 'admin.sock'} (se dess stderr): "
+                      "ändrar inga filer under den. Starta om lobbyn med --data, eller stoppa den först.")
 
 
 def who_hash(text: str) -> str:
@@ -176,6 +191,7 @@ def cmd_sparra(args) -> int:
     try:
         r = ask(args.socket, {"op": "sparra", "slag": args.slag, "vem": h, "s": s, "skal": args.skal or ""})
     except NoServer:
+        files_free(args.data)
         ban = sparrar.Bans(args.data).add(args.slag, h, s, args.skal or "")
         handelser.EventLog(args.data, "admin").write("sparr", sparr=ban.slag, vem=ban.hash,
                                                      till=handelser.stamp(ban.till), skal=ban.skal or None)
@@ -192,6 +208,7 @@ def cmd_hav(args) -> int:
     try:
         r = ask(args.socket, {"op": "hav", "vem": h})
     except NoServer:
+        files_free(args.data)
         gone = sparrar.Bans(args.data).lift(h)
         for b in gone:
             handelser.EventLog(args.data, "admin").write("sparr_hav", sparr=b.slag, vem=b.hash)
@@ -230,6 +247,7 @@ def cmd_starta_om(args) -> int:
     try:
         r = ask(args.socket, {"op": "starta_om", "omrade": args.omrade, "kopia": args.kopia}, timeout=60.0)
     except NoServer:
+        files_free(args.data)
         import asyncio
         from .omrade import Areas
 
@@ -300,6 +318,9 @@ def main(argv: list[str] | None = None) -> int:
     except sparrar.BanError as e:
         print(e, file=sys.stderr)
         return 2
+    except Running as e:
+        print(e, file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

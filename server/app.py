@@ -48,6 +48,7 @@ from . import granser, handelser
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
 from .omrade import MONTHS, AreaFull, AreaProcess, Areas, data_dir, world_areas
+from .sparande import hold_lobby_lock
 from .sparrar import Ban, BanError, Bans, normalize
 from .spelare import NO_KEY, owner, valid_key
 from .lobby import Lobby, LobbyError
@@ -469,6 +470,9 @@ async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | No
     async with ws_serve(srv.handler, host, port, origins=origins, process_request=srv.process_request,
                         max_size=MAX_MESSAGE, ping_interval=20, ping_timeout=20,
                         compression=None, extensions=[DEFLATE]) as ws_server:   # Clydes första sjökort 4,6 MB ⇒ ~210 kB
+        lock = hold_lobby_lock(srv.root)           # k114-admin ändrar inga filer under en lobby som går (också utan socket)
+        if lock is None:
+            print(f"k114-admin: inget lås i {srv.root}", file=sys.stderr, flush=True)
         admin = await srv.open_admin()             # k114-admin, innan servern säger att den lyssnar
         if ready is not None:
             ready(next(iter(ws_server.sockets)).getsockname()[1])
@@ -487,3 +491,5 @@ async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | No
                 with contextlib.suppress(OSError):
                     srv.admin_socket.unlink()
             await srv.areas.close_all()             # områdena sparas innan servern går
+            if lock is not None:
+                lock.close()

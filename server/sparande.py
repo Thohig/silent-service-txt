@@ -27,6 +27,7 @@ servern stoppad: kopiera den till `omraden/<nyckel>.json.gz`).
 from __future__ import annotations
 
 import calendar
+import fcntl
 import gzip
 import json
 import os
@@ -189,6 +190,23 @@ class Store:
             return None
         return s if isinstance(s, dict) else None
 
+    def older_backup(self) -> Path | None:
+        """Den nyaste kopian som inte är huvudfilen som den står (`k114-admin starta-om` utan kopia): att spara tar en
+        kopia om den senaste är äldre än `BACKUP_EVERY_S`, och den nyaste kopian är då ofta samma hav som huvudfilen.
+        Utan huvudfil (eller om den inte går att läsa) den nyaste kopian."""
+        main = next(iter(self.files()), None)
+        try:
+            now = main.read_bytes() if main is not None else None
+        except OSError:
+            now = None
+        for p in self.backups():
+            try:
+                if now is None or p.read_bytes() != now:
+                    return p
+            except OSError:
+                continue
+        return None
+
     def candidates(self) -> list[Path]:
         """Det området kan öppnas ur, i ordning: huvudfilen och sedan kopiorna, nyast först."""
         return self.files() + self.backups()
@@ -266,3 +284,43 @@ class Store:
         for _, _, p in dirs[:-ARCHIVED_EPOCHS]:
             shutil.rmtree(p, ignore_errors=True)
         return dst
+
+
+# ---------------------------------------------------------------------- lobbyns lås
+LOCK = "lobby.lock"
+
+
+def hold_lobby_lock(root: Path):
+    """Lobbyn håller ett lås (`flock`) i datamappen så länge den går, med eller utan `admin.sock`: `k114-admin` ändrar
+    aldrig filerna (spärrarna, huvudfilen) under en lobby som går. Filen som håller låset (stängs när lobbyn går,
+    också om processen dör); None om det inte gick (lobbyn går ändå)."""
+    try:
+        Path(root).mkdir(parents=True, exist_ok=True)
+        f = open(Path(root) / LOCK, "a+")
+    except OSError:
+        return None
+    try:
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        return None
+    f.seek(0)
+    f.truncate()
+    f.write(f"{os.getpid()}\n")
+    f.flush()
+    return f
+
+
+def lobby_running(root: Path) -> bool:
+    """Går en lobby i datamappen (håller den låset)?"""
+    try:
+        f = open(Path(root) / LOCK)
+    except OSError:
+        return False
+    try:
+        fcntl.flock(f.fileno(), fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except OSError:
+        return True
+    finally:
+        f.close()
+    return False

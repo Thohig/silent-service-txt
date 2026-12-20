@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – A2 rättat: varje `fel` i loggen, starta om går tillbaka, inga filer under en lobby utan socket
+
+Granskningen av A2 hittade tre fel; ett test för vart och ett (`tests/test_admin.py`). Spelet är orört.
+- **`fel` slutade loggas:** raden skrevs bara när antalet markeringar ändrades, och det står still när området har sina
+  100 (`MARKS_KEPT`, de äldsta går). Nu syns en ny markering på att den sista är en annan (`AreaProcess.message`).
+- **`starta-om` utan kopia gick inte tillbaka:** att spara (också när området stängs inför omstarten) tar en kopia om
+  den senaste är äldre än en timme, så den nyaste kopian var ofta samma hav som huvudfilen; kaptenerna togs ut och
+  samma hav lästes in. Nu tas den nyaste kopian som inte är huvudfilen (`Store.older_backup`), och finns ingen säger
+  verktyget det.
+- **Verktyget ändrade filerna under en lobby som gick:** utan socket (lobbyn utan `--data`, eller socketen gick inte att
+  öppna) trodde det att servern inte gick, skrev spärren i `sparrar.json` (som lobbyn skrev över med sin lista nästa
+  gång) och bytte huvudfilen under ett öppet område. Nu håller lobbyn ett lås i datamappen (`lobby.lock`,
+  `sparande.hold_lobby_lock`) och verktyget säger nej när det är taget; och spärrlistan läser filen före varje ändring,
+  så att en spärr bredvid lobbyn aldrig skrivs över.
+
 ## 2026-12-20 – A2: händelseloggen, spärrlistan och k114-admin
 
 - **I spel:** inget för den som spelar ensam eller som vanligt (fingeravtrycket oförändrat, `sim/` orört). På servern
