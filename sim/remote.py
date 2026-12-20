@@ -427,15 +427,18 @@ class SonarItems:
         out, new, seen, used = [], [], set(), {}
         by_id = self.by_id
         by_id.trim(len(self.ids) + self.PRUNE_SLACK)
+        known = by_id.map                       # bara delar utan punkter står där (en serie prövas alltid)
         for item in view.items:
-            points = getattr(item, "points", None)
-            if points is None and (i := by_id.number(item)) is not None:
+            hit = known.get(id(item))
+            if hit is not None and hit[0] is item:
+                i = hit[1]
                 used.setdefault(i, item)                # numret efter värdet: samma delar som en tabell efter värdet
                 if out and len(out[-1]) == 2 and out[-1][0] + out[-1][1] == i:
                     out[-1][1] += 1
                 else:
                     out.append([i, 1])
                 continue
+            points = getattr(item, "points", None)
             key = (type(item).__name__, getattr(item, "designation", None), getattr(item, "label", None))
             if points is None or key in seen:
                 i = self.ids.get(item)
@@ -443,7 +446,8 @@ class SonarItems:
                     i = self.ids[item] = self.next
                     self.next += 1
                     new.append([i, item])
-                by_id.put(item, i)
+                if points is None:
+                    by_id.put(item, i)
                 used.setdefault(i, item)
                 if out and len(out[-1]) == 2 and out[-1][0] + out[-1][1] == i:
                     out[-1][1] += 1                     # numren som sträckor [första, antal]
