@@ -296,7 +296,6 @@ export class Oversikt {
     return this.el.classList.contains("stor");
   }
 
-  /** Alla panelerna ur spelets vyer; de som inte kommit än står tomma. */
   /** Varje rapport som levereras: snabbtelefonen i bandet. */
   rapport(r: Report, nar?: number): void {
     this.band.rapport(r, nar);
@@ -304,6 +303,7 @@ export class Oversikt {
 
   private spel: Spel | null = null;
 
+  /** Alla panelerna ur spelets vyer; de som inte kommit än står tomma. */
   visa(spel: Spel): void {
     this.spel = spel;
     const v = spel.vyer;

@@ -98,6 +98,21 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   `setTargetAtTime`, tanh sist), `ljudbord.ts` (`SoundBoard` utom talet; talet är `tal.ts` och väntar på larmet).
   Tabellerna (larm per typ, hydrofonen, volymerna) ur `ord.json` (`ljud`). Ändras `ambient_targets`: ändra `mal.ts`
   och kör `web/fixturer.py`. `ljud`/`ctrl+t`/`ctrl+l` slår av och på allt; `k114ljud` i konsolen för felsökning.
+- **Pingarna i webbklienten** (`web/client/src/ljud/pingar.ts`, `Pinggles`, 2026-12-20): alla pingar behöver inte
+  höras (i tid 10 pingade en patrulljagare var 3:e sekund i högtalarna). Bara ljudet ändras: loggen, vattenfallet och
+  spelet är desamma. `ljud ping viktiga` (standard): varje pingande källa (`ping` och bojarnas `buoy_ping`) högst var
+  4:e sekund i verklig tid (`GLES_S`, ljudklockan); svaga under 10 dB signalöverskott (`SVAG_SE`) inte alls; starka från
+  75 dB (`STARK_SE`, sonarrummets gräns för "mycket starka pingar", `sonar.ping.close`; mottagen nivå skickas inte, och
+  med bruset i båten, ~70 dB, ligger `PING_NEAR_RL` 142 dB nära samma gräns) alltid men högst en per sekund
+  (`TATAST_S`); efter `sonar.ping.first`, `.fast` eller `.close` varje ping från den källan i 60 s (`FONSTER_S`, högst
+  en per sekund). Källan är beteckningen i `SoundHeard` (en känd kontakt, `S-1`), annars en okänd pingare i samma
+  bäring inom 10° (`SAMMA_GRADER`, glömd efter 120 s); en rapport utan beteckning knyts till den okända i sin bäring,
+  annars gäller fönstret alla källor. Pingar som hoppas över flyttar inte gränsen. `ljud ping alla` spelar varje ping
+  (som förut), `ljud ping av` ingen, `ljud ping` säger vad som gäller. Orden är bara klientens (`PINGORD`, inte i
+  `ord.json`), svaret står i loggen ("Pingarna: …"), valet sparas i inställningarna (`installning.ts`, `ping`; raden
+  Pingar i menyns inställningar) och orden står i Order och ordlista. Mätt (`jagad-kort`, `kuba`, `konvoj-kort`):
+  pingarna hörs med 52–115 dB, så gränsen 10 dB tystar sällan; glesningen gör jobbet, och jagarna som jagar oss
+  (≥ 75 dB, efter rapporterna) hörs tätt.
 - **Hyttens ljud i webbklienten** (M6.7–6.8, 2026-12-20): båten dämpad genom skottet (`mal.ts` `dampat`, som
   `ambience.muffled`), snabbtelefonen och ordonnansens knackning som larmen till `xo.ring` och `xo.orderly`
   (`ljud.larm_per_typ`). Rösten där kaptenen är (`ljudbord.ts` `talEffekt`, som `audio.speech_effect`): talsyntesen går

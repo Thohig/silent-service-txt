@@ -3,6 +3,7 @@
 // "Inställningar eller ordlistan ovanpå").
 import { el } from "./dom";
 import { type Installning, tolkaFro } from "./installning";
+import { PINGHJALP, PINGLAGEN, PINGORD } from "./ljud/pingar";
 import ORD from "./ord.json";
 import type { Niva } from "./tal";
 import { HANDBOK_TANGENTER, HANDBOK_VYER } from "./vyer/vyord";
@@ -42,7 +43,7 @@ export class Handbok implements Sida {
       el("h3", "", H.order_rubrik), el("p", "dim", H.order_inledning),
       rutnat((H.order as [string, string[]][]).map(([h, o]) => [h, o.join(" · ")])),
       el("h3", "", H.vyer_rubrik),
-      rutnat([[vyer, vyord], [ljud, ljudord.join(" · ")],
+      rutnat([[vyer, vyord], [ljud, [...ljudord, ...Object.keys(PINGORD)].join(" · ")],
         ...(H.tangenter as [string, string][]).map(([k, t]): [string, string] => [k, HANDBOK_TANGENTER[k] ?? t])]),
       el("h3", "", H.ord_rubrik), el("p", "dim", H.ord_inledning), ord,
     );
@@ -76,8 +77,11 @@ export interface InstallningOpts {
   ryskRost: boolean;
 }
 
-type Rad = "ljud" | "tal" | "niva" | "fro" | "tillbaka";
-const RADER: Rad[] = ["ljud", "tal", "niva", "fro", "tillbaka"];
+type Rad = "ljud" | "tal" | "niva" | "ping" | "fro" | "tillbaka";
+const RADER: Rad[] = ["ljud", "tal", "niva", "ping", "fro", "tillbaka"];
+/** Klientens egna rader (pingarna finns bara i webbklienten, inte i exportens texter). */
+const EGNA_NAMN: Record<string, string> = { ping: "Pingar" };
+const EGEN_HJALP: Record<string, string> = { ping: PINGHJALP };
 
 /** Inställningarna: raderna till vänster, hjälpen till höger; Enter ändrar, fröet skrivs i en ruta. */
 export class Installningar implements Sida {
@@ -113,6 +117,7 @@ export class Installningar implements Sida {
       case "ljud": return v.ljud ? I.pa : I.av;
       case "tal": return v.sprak === "ru" ? I.ryska : I.svenska;
       case "niva": return v.niva;
+      case "ping": return v.ping;
       case "fro": return v.fro === null ? I.slumpat : String(v.fro);
       default: return "";
     }
@@ -122,7 +127,7 @@ export class Installningar implements Sida {
     this.lista.replaceChildren(...RADER.map((r, i) => {
       const n = r === "tillbaka"
         ? el("div", "val fet", el("span", "etikett", I.tillbaka))
-        : el("div", "val", el("b", "namn", (I.namn as Record<string, string>)[r]!), el("span", "", this.vardeText(r)));
+        : el("div", "val", el("b", "namn", EGNA_NAMN[r] ?? (I.namn as Record<string, string>)[r]!), el("span", "", this.vardeText(r)));
       if (i === this.vald) n.classList.add("markerad");
       n.setAttribute("role", "option");
       n.dataset["id"] = r;
@@ -132,7 +137,7 @@ export class Installningar implements Sida {
     }));
     const r = RADER[this.vald]!;
     const delar: Node[] = [];
-    const text = (I.hjalp as Record<string, string>)[r]!.replace("{level}", cap((I.uppl_text as Record<string, string>)[this.v.niva] ?? ""));
+    const text = (EGEN_HJALP[r] ?? (I.hjalp as Record<string, string>)[r]!).replace("{level}", cap((I.uppl_text as Record<string, string>)[this.v.niva] ?? ""));
     delar.push(el("p", r === "tillbaka" ? "dim" : "", text));
     if (r === "tal" && !this.o.ryskRost) delar.push(el("p", "dim", "Ingen rysk röst i webbläsaren: besättningen talar svenska."));
     if (r === "fro" && this.o.senastFro !== null) delar.push(el("p", "dim", I.senaste_fro.replace("{seed}", String(this.o.senastFro))));
@@ -154,7 +159,7 @@ export class Installningar implements Sida {
     else if (r === "niva") {
       const ordning = I.uppl_ordning as Niva[];
       this.v.niva = ordning[(ordning.indexOf(this.v.niva) + 1) % ordning.length]!;
-    }
+    } else if (r === "ping") this.v.ping = PINGLAGEN[(PINGLAGEN.indexOf(this.v.ping) + 1) % PINGLAGEN.length]!;
     this.o.andra(this.varde);
     this.rita();
     return true;

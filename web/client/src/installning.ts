@@ -2,16 +2,18 @@
 // de tills programmet stängs; här sparas de i localStorage, som färgerna (tema.ts).
 import type { Forvaring } from "./anslutning";
 import ORD from "./ord.json";
+import { type Pinglage, PINGLAGE_STANDARD, PINGLAGEN } from "./ljud/pingar";
 import type { Niva, Sprak } from "./tal";
 
-export interface Installning { ljud: boolean; sprak: Sprak; niva: Niva; fro: number | null }
+/** ping: vilka pingar hydrofonen spelar (bara webbklienten, ljud/pingar.ts). */
+export interface Installning { ljud: boolean; sprak: Sprak; niva: Niva; ping: Pinglage; fro: number | null }
 
 export const INSTALLNING_NYCKEL = "k114.installningar";
 
 const NIVAER = ORD.talnivaer as Niva[];
 
 export function standard(): Installning {
-  return { ljud: true, sprak: "ru", niva: ORD.talniva_standard as Niva, fro: null };
+  return { ljud: true, sprak: "ru", niva: ORD.talniva_standard as Niva, ping: PINGLAGE_STANDARD, fro: null };
 }
 
 export function lasInstallning(f: Pick<Forvaring, "getItem"> | null): Installning {
@@ -23,6 +25,7 @@ export function lasInstallning(f: Pick<Forvaring, "getItem"> | null): Installnin
       ljud: typeof v.ljud === "boolean" ? v.ljud : s.ljud,
       sprak: v.sprak === "sv" || v.sprak === "ru" ? v.sprak : s.sprak,
       niva: NIVAER.includes(v.niva as Niva) ? v.niva as Niva : s.niva,
+      ping: PINGLAGEN.includes(v.ping as Pinglage) ? v.ping as Pinglage : s.ping,
       fro: typeof v.fro === "number" && Number.isInteger(v.fro) && v.fro >= 0 ? v.fro : null,
     };
   } catch {

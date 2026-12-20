@@ -6,6 +6,7 @@ import { el } from "./dom";
 import { heltal, klocka, knDir, kurs } from "./format";
 import { egetOrd, Orderrad } from "./orderrad";
 import type { Ljudbord } from "./ljud/ljudbord";
+import { type Pinglage, PINGTEXT } from "./ljud/pingar";
 import { epokSlut, type Handelse, type Spel } from "./spel";
 import type { Tal } from "./tal";
 import { Djupmatare } from "./vyer/djup";
@@ -62,6 +63,8 @@ export class Spelskarm {
   private skrivBefal = false;
   /** `ljud` och ctrl+t: allt ljud av eller på (Klient); utan: bara talet. Returnerar det nya läget. */
   ljudet: ((pa: boolean | null) => boolean) | null = null;
+  /** `ljud ping …`: vilka pingar som hörs (Klient sparar valet); utan: bara ljudbordet, inget sparas. */
+  pinglage: ((l: Pinglage) => void) | null = null;
 
   constructor(private anslutning: Pick<Anslutning, "order">, private tal: Tal, private kropp: Kropp,
               private lager: Lager | null = null,
@@ -342,6 +345,15 @@ export class Spelskarm {
     switch (e.typ) {
       case "ljud":
         return this.vaxlaLjud(e.pa);
+      case "ping": {
+        const l = e.lage ?? this.ljudbord?.pinglage ?? null;
+        if (!l) return "Inget ljud i webbläsaren.";
+        if (e.lage) {
+          if (this.pinglage) this.pinglage(e.lage);
+          else if (this.ljudbord) this.ljudbord.pinglage = e.lage;
+        }
+        return `Pingarna: ${PINGTEXT[l]}.`;
+      }
       case "talniva":
         this.tal.niva = e.niva;
         if (e.niva === "av") this.tal.tyst();

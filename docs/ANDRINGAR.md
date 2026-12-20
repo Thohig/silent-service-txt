@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Pingarna glesare i webbklienten
+
+- **I spel:** hydrofonen spelar inte längre varje ping. Med `ljud ping viktiga` (standard) hörs varje pingare högst var
+  4:e sekund i verklig tid (i tid 10 var en patrulljagare ett ping var 3:e sekund), svaga pingar under 10 dB inte
+  alls, mycket starka (≥ 75 dB) och alla från en pingare i 60 s efter att sonar rapporterat den (ny pingare, snabb takt,
+  mycket starka pingar) högst en per sekund. `ljud ping alla` som förut, `ljud ping av` inga. Loggen, vattenfallet och
+  spelet är oförändrade; valet sparas i inställningarna (raden Pingar) och står i Order och ordlista.
+- **Var det bor:** `web/client/src/ljud/pingar.ts` (`Pinggles`), `ljudbord.ts` (`hort`, `rapport`, `pinglage`),
+  `orderrad.ts`, `skarm.ts`, `main.ts` (`Klient.pinglage`), `installning.ts`, `sidor.ts`; `docs/system/granssnitt.md`.
+- **Provat:** `web/client/test/pingar.test.ts` (falsk ljudklocka: glesningen, källorna, svaga och starka, fönstret,
+  orden och det sparade), `sidor.test.ts`. Pingarnas signalöverskott mätt i `jagad-kort`, `kuba` och `konvoj-kort`:
+  52–115 dB, sällan under gränsen; glesningen gör det mesta.
 ## 2026-12-20 – Ö rättat: djuprodren i instrumenten, kanten mot loggremsan
 
 - **I spel:** djuprodrens mätare i instrumentbandet är mätartavlans högra halvcirkel vriden till en övre (upp till
