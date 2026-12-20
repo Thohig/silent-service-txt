@@ -123,7 +123,7 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
         own.append(OwnShip(ShipState(x=ox, y=oy, course=rng.choice((0, 90, 180, 270)), speed=5, depth=80,
                                      max_depth=400), id="OWN" if k == 0 else f"OWN{k + 1}"))
     world = World(boats=own, env=env, rng=random.Random(rng.random()), size_nm=size,
-                  patrol_end=LIMIT_S, open_ended=True)
+                  patrol_end=LIMIT_S, open_ended=True, separate=boats > 1)    # varje båt slutar för sig (M5.4)
     windows = list(range(WINDOW_FIRST_S, LIMIT_S, WINDOW_EVERY_S))
     reports = tuple(windows[::REPORT_EVERY])
     air = AirPatrol(adef.air, random.Random(rng.random()), area=size)

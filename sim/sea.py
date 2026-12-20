@@ -97,12 +97,23 @@ class Sea:
             self._wanted[k] = max(0, self._wanted[k] - 1)
         if all(g.over for g in self.games):
             return
+        self.retire()
         self.world.tick(1)
         if self.truth_log:
             self.truth_log.tick(self.world)
         for n, g in enumerate(self.games):
             if not g.over and n not in self.resting:
                 self._delivered[n] += g._after_world()
+        self.retire()
+
+    def retire(self) -> None:
+        """Varje båt för sig (`World.separate`, M5.4): en båt vars patrull är slut (sänkt, hemma, avbruten) tas ur
+        havet medan världen går vidare för de andra; den vilar för gott (`rest`)."""
+        if not self.world.separate or self.world.outcome is not None:
+            return
+        for n, g in enumerate(self.games):
+            if g.over and n not in self.resting:
+                self.rest(n)
 
     # ------------------------------------------------------------------ vilan
     def rest(self, n: int) -> None:
@@ -115,9 +126,10 @@ class Sea:
         self.resting = tuple(sorted({*self.resting, n}))
         self._wanted[n] = 0
 
-    def wake(self, n: int) -> None:
-        """Båt n tillbaka i havet, där den låg om det är säkert, annars på närmaste säkra plats."""
-        if n not in self.resting:
+    def wake(self, n: int, fresh: bool = False) -> None:
+        """Båt n tillbaka i havet, där den låg om det är säkert, annars på närmaste säkra plats. `fresh`: en båt som
+        ingen haft (ett område med lediga båtar, M5.4) går in nu: dess spel får `Boarded`."""
+        if n not in self.resting or self.games[n].over:
             return
         boat = self.games[n].boat
         self.world.resting.remove(boat)
@@ -132,6 +144,10 @@ class Sea:
         # båtarnas ordning i världen är spelens
         at = sum(1 for k in range(n) if k not in self.resting)
         self.world.boats.insert(at, boat)
+        if fresh:
+            from .events import Boarded
+            game = self.games[n]
+            game.bus.publish(Boarded(game.now))
 
     def _clear(self, boat, x: float, y: float) -> bool:
         w = self.world

@@ -87,6 +87,41 @@ describe("platsraden (flera båtar)", () => {
   });
 });
 
+describe("ett område med flera båtar (M5.4)", () => {
+  function iOmradet() {
+    const f = fixtur("hytt");
+    const skarm = new Spelskarm({ order: () => true }, new Tal(tyst), document.body);
+    const spel = new Spel();
+    const hello = JSON.parse(f.hello) as { hello: Record<string, unknown> };
+    spel.ta(JSON.stringify({ hello: { ...hello.hello, area: "karibien", boat: 0 } }));
+    skarm.hello(spel);
+    for (const p of f.pushes) skarm.sandning(spel, spel.ta(p));
+    const sista = JSON.parse(f.pushes[f.pushes.length - 1]!) as { push: { ev: unknown[]; s: Record<string, unknown> } };
+    const skicka = (s: Record<string, unknown>) =>
+      skarm.sandning(spel, spel.ta(JSON.stringify({ push: { ev: [], s: { ...sista.push.s, ...s }, views: {} } })));
+    return { skarm, skicka, status: sista.push.s };
+  }
+
+  it("visar inte de lediga båtarna, och ingen rad när kaptenen är ensam", () => {
+    const { skarm, skicka } = iOmradet();
+    const ledig = ["K-1", "ledig"];
+    skicka({ seats: [["K-114", "kapten"], ledig, ledig, ledig, ledig, ledig, ledig, ledig] });
+    expect(skarm.el.querySelectorAll(".platser .plats").length).toBe(0);
+    skicka({ seats: [["K-114", "kapten"], ["K-119", "kapten"], ["K-120", "slut"], ledig, ledig, ledig, ledig, ledig] });
+    const rad = [...skarm.el.querySelectorAll(".platser .plats")].map((x) => x.textContent);
+    expect(rad).toEqual(["K-114: kapten", "K-119: kapten", "K-120: patrullen slut"]);
+  });
+
+  it("huvudraden visar havets takt och kaptenens önskan när de skiljer sig", () => {
+    const { skarm, skicka, status } = iOmradet();
+    const s = status as { time_scale: number };
+    skicka({ room_scale: s.time_scale });
+    expect(skarm.huvudrad.innehall).not.toContain("▸ " + `${s.time_scale}×`);
+    skarm.huvudrad.visa({ ...(skarm as unknown as { spel: Spel }).spel.vyer.status!, time_scale: 60 }, 10);
+    expect(skarm.huvudrad.innehall).toContain("10× ▸ 60×");
+  });
+});
+
 describe("klientens egna ord", () => {
   it("känner igen ljud, tal och vyer", () => {
     expect(egetOrd("Tal ryska")).toEqual({ typ: "sprak", sprak: "ru" });

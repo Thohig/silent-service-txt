@@ -3,6 +3,34 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M5.4: flera båtar i samma område
+
+- **Åtta båtar per område** (`server/omrade.py`, `BOATS`): ett område byggs med 8 båtar. De som ingen haft väntar i
+  vila utanför havet (`Sea.rest`) och kostar inget att stega; den som går in tar en (`Seat.connect` ⇒ `Sea.wake`).
+  En båt som går in i ett område som redan gått börjar sin patrull då (`events.Boarded`): sambandstiderna som gått
+  räknas inte som missade, besticket räknas från inträdet och vakthavandes tystnad från nu. Platsen heter `ledig` tills
+  någon tagit den, och klientens platsrad visar inte de lediga i ett område.
+- **Takten** (`sim/net.py`, `Room.shared_cap`, `SHARED_SCALE_CAP` = 10): den lägsta önskan bland kaptenerna som förut,
+  och högst 10× när mer än en båt är i havet (också starpoms båtar, som kostar lika mycket). Ensam i havet går sömnen
+  och mässen i 60× som i 5.3. Samma tak gäller lobbyns övningsrum (beslut 5: tid 10 på servern); på samma dator (TCP,
+  workern) inget tak. Klientens huvudrad visar havets takt och kaptenens önskan efter pilen när de skiljer sig
+  (`TAKT 10× ▸ 60×`, `VARLDEN.md` § 2).
+- **Varje båt slutar för sig** (`World.separate`, `World.boat_outcomes`, `Sea.retire`; världspatrullen med fler än en
+  båt): sänkt, `avbryt patrullen`, tvingad upp, ett civilt fartyg sänkt med båtens egen torped (`mission["sunk_by"]`)
+  eller hemkallad och ute (`PatrolGoal`) slutar bara den båten; den tas ur havet och de andra går vidare. Förut slutade
+  hela havet för alla när en båt sjönk. Spelarens nyckel får då en ny ledig båt i samma hav (platsen `slut`); havet
+  börjar om först när världen slutar (tiden, eller alla båtar klara).
+- **Lobbyn säger nej till den nionde** (`Areas.enter`, `AreaFull`): "området är fullt" vid 8 kaptener i området,
+  "världen är full, försök senare" vid 8 i alla områdena tillsammans (`MAX_WORLD_BOATS`; 256 MB och en kärna, planens
+  3.7). En sparfil från före 5.4 (en båt) börjar om och står kvar som `<nyckel>.farre.json`.
+- Provat lokalt: två kaptener i samma områdesprocess över lobbyn (websocket), samma klocka och den lägsta takten. Med
+  åtta båtar är processen 50 MB direkt efter bygget; en båt i havet i tid 10 som förut, två båtar ~2,4 gånger så mycket
+  processor per spelsekund (sparfilen 1,2 MB efter en timme med två båtar).
+- Fingeravtrycket är detsamma (alla scenarier): `separate` finns bara med fler än en båt, `Boarded` bara när en ledig
+  båt går in. Tester: `tests/test_flera_batar.py` (åtta båtar, den nionde, taket, övningsrummen, båten som kommer sent,
+  varje båt för sig, det civila fartyget, lobbyns nej, en gammal sparfil, två kaptener över nätet), `test_omraden.py`
+  efter åtta båtar, `skarm.test.ts` (platsraden i ett område, takten i huvudraden).
+
 ## 2026-12-20 – M5.3 rättat efter granskningen
 
 - **Besticket följer med ur vilan** (`sim/sea.py`, `sim/events.py` `Relocated`, `stations/navigation/station.py`): flyttade

@@ -399,6 +399,8 @@ def _detonate(world: World, t: Torpedo, target: Vessel | None) -> None:
     world.emit(Transient("explosion", ts.x, ts.y, ts.depth, acoustics.EXPLOSION_TORPEDO,
                          t.id, world.time))
     if target is not None:
+        if t.owner_id is not None:
+            world.mission.setdefault("sunk_by", {})[target.id] = t.owner_id    # vems torped (världens områden)
         _sink(world, target)
 
 

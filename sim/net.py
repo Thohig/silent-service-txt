@@ -36,8 +36,11 @@ MAX_ORDER_CHARS = 200          # en order är en rad, inget annat
 VIEW_GAP_S = 0.25              # vyerna högst fyra gånger i sekunden (tid 10: inte varje steg); händelserna direkt
 GRACE_S = 120.0                # en kapten borta så länge: havet väntar; sedan tar starpom befälet
 REST_AFTER_S = 900             # starpom har haft befälet så här länge (speltid) medan andra spelar: båten vilar
+SHARED_SCALE_CAP = 10          # takten på servern när flera båtar är i havet (planens beslut 5, M5.4): sömnen och
+                               # mässen i 30× och 60× bara för den som är ensam i havet
 # platsraden i klienten (`Seat.who`, web/exportera.py): det som behöver förklaras; kapten, starpom och ledig står som de är
-SEAT_WORDS = {"borta": "kaptenen borta, starpom för", "vila": "kaptenen borta, båten vilar"}
+SEAT_WORDS = {"borta": "kaptenen borta, starpom för", "vila": "kaptenen borta, båten vilar",
+              "slut": "patrullen slut"}
 STARPOM_TAKES = "starpom har befälet"
 CAPTAIN_TAKES = "jag har befälet"
 
@@ -85,10 +88,13 @@ class Seat:
 
     @property
     def who(self) -> str:
-        """Vem som för båten: kapten, vila (ur havet), starpom, borta (väntar på kaptenen) eller ledig (ingen har
-        kommit)."""
-        return "kapten" if self.connected else "vila" if self.resting else "starpom" if self.starpom else \
-            "borta" if self.claimed else "ledig"
+        """Vem som för båten: kapten, vila (ur havet), starpom, borta (väntar på kaptenen), ledig (ingen har
+        kommit) eller slut (patrullen är slut och båten ur havet, `Sea.retire`)."""
+        if self.connected:
+            return "kapten"
+        if self.resting:                    # en ledig båt i ett område väntar i vila tills någon tar den (M5.4)
+            return "slut" if self.room.games[self.n].over else "vila" if self.claimed else "ledig"
+        return "starpom" if self.starpom else "borta" if self.claimed else "ledig"
 
     def hand_over(self) -> None:
         """Starpom tar befälet (kaptenen har gått, eller ingen har kommit); hade kaptenen redan lämnat över (han
@@ -103,11 +109,12 @@ class Seat:
         """En ny anslutning: allt skickas på nytt (den har inga vyer och ingen sjökortstabell), och kaptenen tar
         tillbaka befälet från starpom. En båt som vilat läggs tillbaka i havet först (`Sea.wake`); starpoms
         överlämning är lägesrapporten (`xo.handback`)."""
+        fresh = not self.claimed
         self.claimed = self.connected = True
         self.left_t = None
         game = self.room.games[self.n]
-        if self.resting:
-            game.sea.wake(self.n)
+        if self.resting and not game.over:
+            game.sea.wake(self.n, fresh=fresh)      # en ledig båt i ett område går in nu (M5.4)
         if self.starpom:
             self.starpom = False
             self.starpom_t = None
@@ -157,9 +164,12 @@ class Seat:
 class Room:
     """Havet, en plats per båt och klockan."""
 
-    def __init__(self, key: str, seed: int, code: str = "", games: list | None = None) -> None:
-        """games: båtarnas spel, redan skapade (`scenario`); utan: rummet `key` ur `ROOMS` (`open_room`)."""
+    def __init__(self, key: str, seed: int, code: str = "", games: list | None = None,
+                 shared_cap: int | None = None) -> None:
+        """games: båtarnas spel, redan skapade (`scenario`); utan: rummet `key` ur `ROOMS` (`open_room`).
+        shared_cap: takten högst så här när mer än en båt är i havet (servern: `SHARED_SCALE_CAP`)."""
         self.key, self.seed, self.code = key, seed, code
+        self.shared_cap = shared_cap
         self.games = games if games is not None else open_room(key, seed)
         self.seats = [Seat(self, n) for n in range(len(self.games))]
         self._acc = 0.0
@@ -216,14 +226,16 @@ class Room:
     @property
     def manned(self) -> bool:
         """Havet kan gå: minst en kapten är ansluten, och varje annan båt har en kapten, starpom, eller är ledig
-        (ingen har tagit den än; starpom tar den när havet börjar gå). En kapten som nyss försvann väntas in."""
-        return self.connected > 0 and all(s.connected or s.starpom or not s.claimed for s in self.seats)
+        (ingen har tagit den än; starpom tar den när havet börjar gå) eller är slut. En kapten som nyss försvann väntas
+        in."""
+        return self.connected > 0 and all(s.connected or s.starpom or not s.claimed or self.games[s.n].over
+                                          for s in self.seats)
 
     def _starpom_on_free_boats(self) -> None:
         """Båtarna som ingen tagit förs av starpom medan den första kaptenen spelar; kaptenen som kommer tar
         befälet (`Seat.connect`)."""
         for s in self.seats:
-            if not s.claimed and not s.starpom:
+            if not s.claimed and not s.starpom and not s.resting:     # en ledig båt i vila väntar utanför havet
                 s.hand_over()
 
     def step(self, dt: float, now: float | None = None) -> int:
@@ -235,11 +247,20 @@ class Room:
     def over(self) -> bool:
         return all(g.over for g in self.games)
 
+    @property
+    def in_sea(self) -> int:
+        """Båtarna i havet: inte slut och inte i vila (de som kostar att stega)."""
+        return sum(1 for s, g in zip(self.seats, self.games) if not g.over and not s.resting)
+
     def scale(self) -> int:
         """Takten: den lägsta någon ansluten kapten valt (larm sänker den egna båtens till 1). Starpoms båtar
-        räknas inte: den som spelar ensam ska kunna komprimera tiden."""
+        räknas inte: den som spelar ensam ska kunna komprimera tiden. Med `shared_cap` och mer än en båt i havet
+        (också starpoms) högst så mycket: sömnen och mässen i 60× bara för den som är ensam i havet."""
         live = [g.time_scale for s, g in zip(self.seats, self.games) if s.connected and not g.over and not s.resting]
-        return min(live) if live else 1
+        scale = min(live) if live else 1
+        if self.shared_cap is not None and self.in_sea > 1:
+            scale = min(scale, self.shared_cap)
+        return scale
 
     def advance(self, dt: float) -> int:
         """Så här många verkliga sekunder har gått: stega havet; antalet spelsekunder."""

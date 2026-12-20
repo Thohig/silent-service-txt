@@ -15,7 +15,7 @@ export interface Hello {
   area?: string; player?: string; new_boat?: boolean;
 }
 
-export type Plats = "kapten" | "starpom" | "borta" | "vila" | "ledig";
+export type Plats = "kapten" | "starpom" | "borta" | "vila" | "ledig" | "slut";
 
 export interface Lage {
   over: boolean; time_scale: number; now: number; warmup_pending: boolean;

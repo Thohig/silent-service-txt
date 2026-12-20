@@ -63,16 +63,20 @@ Webbversionen provad av kaptenen 2026-11-22: fungerar bra. Byggt 2026-11-24 och 
   avslaget tjänsteblad), finns en egen värld lokalt som reserv, och ska steg 3–4 där (spara världen, Norska
   havet som värld för en båt) provas före nätet?
 
-- Världens båt och nyckeln (M5.2, 2026-12-20): båten hör till spelarens nyckel för gott, och med en båt per område
-  (till 5.4) stänger en spelare som aldrig kommer tillbaka (eller tömt webbläsaren) området för alla andra tills
-  patrullen slutar (sedan rättelsen bara en nyckel som webbläsaren sparat, men en klient som skickar en giltig nyckel
+- Världens båt och nyckeln (M5.2, 2026-12-20): båten hör till spelarens nyckel för gott, och med 8 båtar per område
+  (5.4) stänger 8 spelare som aldrig kommer tillbaka (eller tömt webbläsaren) området för alla andra tills
+  världen slutar (sedan rättelsen bara en nyckel som webbläsaren sparat, men en klient som skickar en giltig nyckel
   en gång och aldrig kommer tillbaka tar fortfarande båten). Hur länge ska en båt höra till en nyckel som inte kommer
   tillbaka (sparfilen har `seen`), också en som aldrig hade sin kapten mer än ett ögonblick? Och ska
   nyckeln gå att flytta till en annan webbläsare (visa den och klistra in), eller räcker det att den följer webbläsaren?
 - Tiden i världens hytt (M5.3, 2026-12-20): planens beslut 5 säger "tak 10×, hytten och sömnen i 60× bara lokalt",
   men `VARLDEN.md` § 2 och 5.3 säger 1–60× med en ombord. Byggt: ensam i området går sömnen och mässen i 60× också på
-  servern (havet väntar ändå på den enda båten); taket 10× med flera båtar hör till 5.4. Gäller det, eller ska servern
-  ha 10× också för den som är ensam?
+  servern (havet väntar ändå på den enda båten); sedan 5.4 högst 10× med mer än en båt i havet. Gäller det, eller ska
+  servern ha 10× också för den som är ensam?
+- Den som kommer sent till ett område (M5.4, 2026-12-20): staben kallar hem varje båt efter 48 h världstid
+  (`TheatreDef.recall_after_s`) och havet slutar vid 60 h (`patrol_end`), också för en båt som gick in efter 40 h. Ska
+  patrullens längd räknas från båtens inträde, och vad händer med havet efter 60 h när andra fortfarande spelar
+  (epoken, M7)?
 - Helikopterns Mk 44 (`HeloDef.torpedo`) är av: med den förlorade ja-boten 6 av 8 i krig. Ska den på med en
   mildare regel (t.ex. två eko i rad, eller bara i krig-kort)?
 - Snorkel: K-114 har ingen i spelet. Hade den riktiga 627A en (för dieselgeneratorerna)? I så fall kan det bli

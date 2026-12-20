@@ -97,6 +97,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   etiketterna (kortets regler, `placera`) som SVG ovanpå. Samma tangenter som terminalen, bara med tom orderrad;
   färgerna är namn (`--s-…`, grön fosfor, rött ljus) som läses vid varje ritning. Teckenförklaringen, stegen och
   `drift_words` (med provvärden) exporteras ur `ui/sonar.py`, `ui/sonar_render.py` och `sim/sonar_view.py`.
+- **Takten i huvudraden** (klienten, M5.4): i ett rum eller område med flera båtar står havets takt (den lägsta önskan,
+  på servern högst 10× med mer än en båt i havet) och kaptenens egen önskan efter pilen när de skiljer sig
+  (`TAKT 10× ▸ 60×`). Platsraden visar båtarna och vem som för dem; i ett område inte de lediga.
 - **Huvudraden och sjögången:** kontakterna hot först i sitt slags färg (`StatusSnapshot.contact_kinds`,
   `track_kind`), hot blinkar när vi är jagade, resten `+n`; sonarpanelen räknar (`contacts_text`).
   Sjögången `Environment.sea_state` (Beaufort; Kuba 3, konvoj 5, sundet och övningen 2, Arktis 1) syns

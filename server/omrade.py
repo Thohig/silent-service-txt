@@ -38,7 +38,7 @@ import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
-from sim.net import Clock, Room, Seat
+from sim.net import SHARED_SCALE_CAP, Clock, Room, Seat
 from sim.sea import Sea
 
 from .spelare import NO_KEY, owner, valid_key
@@ -52,9 +52,17 @@ SAVE_MIN_REAL_S = 30.0          # … men högst var 30:e verklig sekund (i hög
 
 
 # ---------------------------------------------------------------------- områdena
-# Världens områden (`sim.area.AREAS`) som går att gå in i. En båt per område tills två båtar delar området (M5.4).
+# Världens områden (`sim.area.AREAS`) som går att gå in i, med högst `BOATS` båtar var (M5.4), och högst
+# `MAX_WORLD_BOATS` kaptener i alla områdena tillsammans (servern: 256 MB och en kärna, planens 3.6 och 3.7).
 WORLD_AREAS = ("karibien",)
-BOATS = 1
+BOATS = 8
+MAX_WORLD_BOATS = 8
+AREA_FULL = "området är fullt"
+WORLD_FULL = "världen är full, försök senare"
+
+
+class AreaFull(Exception):
+    """Lobbyns nej: området eller världen har så många båtar som servern bär."""
 
 
 def build_area(key: str, rng: random.Random) -> list:
@@ -104,8 +112,13 @@ class Area:
                 print(f"{self.path}: {type(e).__name__}: {e}; området börjar om", file=sys.stderr)
                 os.replace(self.path, self.path.with_suffix(".olasbar.json"))
                 return self._build(seed)
-            if not all(g.over for g in sea.games):
-                room = Room(self.key, state["seed"], games=sea.games)
+            if len(sea.games) < BOATS:
+                # ett hav byggt för färre båtar (före M5.4) får inga fler: det börjar om, och den gamla står kvar
+                print(f"{self.path}: {len(sea.games)} båtar, inte {BOATS}; området börjar om", file=sys.stderr)
+                os.replace(self.path, self.path.with_suffix(".farre.json"))
+                return self._build(seed)
+            if sea.world.outcome is None and not all(g.over for g in sea.games):
+                room = Room(self.key, state["seed"], games=sea.games, shared_cap=SHARED_SCALE_CAP)
                 for seat, s in zip(room.seats, state["seats"]):
                     seat.claimed, seat.starpom = s["claimed"], s["starpom"]
                     if seat.starpom:        # vilan räknas från när starpom tog befälet (en äldre fil: nu)
@@ -123,7 +136,10 @@ class Area:
         from sim.game import Game
         scenarios = build_area(self.key, random.Random(seed))
         sea = Sea(scenarios[0].world)
-        room = Room(self.key, seed, games=[Game(sc, seed=seed, sea=sea) for sc in scenarios])
+        room = Room(self.key, seed, games=[Game(sc, seed=seed, sea=sea) for sc in scenarios],
+                    shared_cap=SHARED_SCALE_CAP)
+        for n in range(len(room.games)):
+            sea.rest(n)         # ingen har tagit båtarna: de väntar utanför havet och kostar inget (`Seat.connect`)
         self.owners = [None] * len(room.seats)
         self.seen = [None] * len(room.seats)
         return room
@@ -138,12 +154,9 @@ class Area:
         if key is None:
             return [(c, "e", NO_KEY)]
         h = owner(key)
-        n = next((i for i, o in enumerate(self.owners) if o is not None and secrets.compare_digest(o, h)), None)
+        n = self._boat_for(h)
         if n is None:
-            # nyckeln har ingen båt här (ny spelare, eller ett hav som börjat om sedan patrullen slutade)
-            n = next((i for i, o in enumerate(self.owners) if o is None), None)
-            if n is None:
-                return [(c, "e", "området är fullt")]
+            return [(c, "e", AREA_FULL)]
         seat = self.room.seats[n]
         if seat.connected:
             return [(c, "e", "båten har redan en kapten")]
@@ -156,6 +169,21 @@ class Area:
         if first := seat.push():
             out.append((c, "o", first))
         return out
+
+    def _boat_for(self, h: str) -> int | None:
+        """Båten åt nyckeln med SHA-256 `h`: dess båt som är kvar i havet; annars (ny spelare, båten sänkt eller
+        patrullen slut, ett hav som börjat om) en ledig båt, som ingen ägt; annars dess båt som är slut (kaptenen
+        ser slutet); None: området är fullt."""
+        mine = [i for i, o in enumerate(self.owners) if o is not None and secrets.compare_digest(o, h)]
+        live = [i for i in mine if not self.room.games[i].over]
+        if live:
+            return live[0]
+        free = None
+        if self.room.games[0].world.outcome is None:        # världen går: en båt som ingen haft
+            free = next((i for i, o in enumerate(self.owners) if o is None and not self.room.games[i].over), None)
+        if free is not None:
+            return free
+        return mine[-1] if mine else None
 
     def _hello(self, seat: Seat, key: str, new: bool) -> str:
         msg = json.loads(seat.hello())
@@ -407,7 +435,8 @@ class AreaProcess:
 
 
 class Areas:
-    """Lobbyns områden: högst en process per område, startad när en båt går in och stängd när den sista gått."""
+    """Lobbyns områden: högst en process per område, startad när en båt går in och stängd när den sista gått, och
+    högst `BOATS` kaptener per område och `MAX_WORLD_BOATS` i alla."""
 
     def __init__(self, root: Path, deliver: Send, rng: random.Random | None = None) -> None:
         self.root = Path(root)
@@ -416,10 +445,20 @@ class Areas:
         self.open: dict[str, AreaProcess] = {}
         self._lock = asyncio.Lock()
 
+    def boats(self) -> int:
+        """Kaptenerna i alla områdena (anslutningarna)."""
+        return sum(len(p.conns) for p in self.open.values() if not p.done.is_set())
+
     async def enter(self, key: str, c: int, player: str | None) -> AreaProcess:
+        """AreaFull: området har `BOATS` kaptener eller världen `MAX_WORLD_BOATS` (den nionde får nej)."""
         if key not in WORLD_AREAS:
             raise KeyError(key)
         async with self._lock:
+            p = self.open.get(key)
+            if p is not None and not p.closing and not p.done.is_set() and len(p.conns) >= BOATS:
+                raise AreaFull(AREA_FULL)
+            if self.boats() >= MAX_WORLD_BOATS:
+                raise AreaFull(WORLD_FULL)
             p = self.open.get(key)
             if p is not None and (p.closing or p.done.is_set()):
                 await p.close()                     # ett område som håller på att stänga sparas färdigt först

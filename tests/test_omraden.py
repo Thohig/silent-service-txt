@@ -14,7 +14,7 @@ import pytest
 from websockets.sync.client import connect as ws_connect
 
 from server.app import Server, run
-from server.omrade import FORMAT, SAVE_EVERY_GAME_S, SAVE_MIN_REAL_S, Area, area_path, frame, read_frame
+from server.omrade import BOATS, FORMAT, SAVE_EVERY_GAME_S, SAVE_MIN_REAL_S, Area, area_path, frame, read_frame
 from server.spelare import NO_KEY, new_key, owner, valid_key
 from sim.remote import PushGame
 
@@ -66,7 +66,8 @@ def test_an_area_is_saved_and_goes_on_where_it_stood(tmp_path):
     out = b.enter(5, player=hello["player"])                                 # nyckeln tar tillbaka båten
     assert json.loads(out[0][2])["hello"]["player"] == hello["player"] and not json.loads(out[0][2])["hello"]["new_boat"]
     assert b.enter(6, player=hello["player"])[0][1:] == ("e", "båten har redan en kapten")
-    assert b.enter(7, new_key())[0][1:] == ("e", "området är fullt")
+    other = json.loads(b.enter(7, new_key())[0][2])["hello"]                # en annan spelare: en båt av sina egna
+    assert other["boat"] == 1 and other["new_boat"]
 
 
 def test_the_saved_area_runs_on_as_if_it_never_stopped(tmp_path):
@@ -91,8 +92,7 @@ def test_a_finished_patrol_starts_a_new_sea(tmp_path):
     path = area_path(tmp_path, "karibien")
     a = Area("karibien", path, seed=4, now=0.0)
     a.enter(1, KEY)
-    a.message(1, _cmd("avbryt patrullen bekräftat"))
-    assert a.room.over
+    a.room.games[0].world.end("patrol_end")                                 # världens patrull är slut (tiden)
     a.leave(1)
     a.save()
     b = Area("karibien", path, seed=11, now=0.0)
@@ -110,17 +110,21 @@ def test_an_unreadable_save_starts_a_new_sea_and_an_old_key_takes_a_free_boat(tm
     assert out[0][1] == "o" and json.loads(out[0][2])["hello"]["player"] == "nyckel-till-ett-gammalt-hav"
 
 
-def test_a_sunk_or_finished_boat_gives_the_same_key_a_new_boat_in_the_new_sea(tmp_path):
+def test_a_sunk_or_finished_boat_gives_the_same_key_a_new_boat_in_the_same_sea(tmp_path):
+    """Varje båt slutar för sig (M5.4): kaptenen som avbrutit patrullen får en ny båt i samma hav, och den gamla
+    är ur havet."""
     path = area_path(tmp_path, "karibien")
     a = Area("karibien", path, seed=4, now=0.0)
     key = json.loads(a.enter(1, KEY)[0][2])["hello"]["player"]
     a.message(1, _cmd("avbryt patrullen bekräftat"))
+    assert a.room.games[0].over and not a.room.over and a.room.games[0].world.outcome is None
     a.leave(1)
     a.save()
     b = Area("karibien", path, seed=12, now=0.0)
-    assert b.owners == [None]
-    out = b.enter(1, player=key)
-    assert out[0][1] == "o" and b.owners == [owner(key)] and not b.room.over
+    assert b.room.seed == 4 and b.owners[0] == owner(key) and b.room.seats[0].who == "slut"
+    hello = json.loads(b.enter(1, player=key)[0][2])["hello"]
+    assert hello["boat"] == 1 and hello["new_boat"] and b.owners[:2] == [owner(key), owner(key)]
+    assert not b.room.games[1].over and b.room.in_sea == 1
 
 
 def test_a_bad_message_is_an_error_for_that_connection_only(tmp_path):
@@ -144,8 +148,8 @@ def test_the_boat_belongs_to_the_players_key_and_to_no_other(tmp_path):
     key = json.loads(a.enter(1, KEY)[0][2])["hello"]["player"]
     a.message(1, _cmd("kurs 200"))
     a.leave(1)
-    assert a.enter(2, new_key())[0][1:] == ("e", "området är fullt")        # en ny spelare får inte den förres båt
-    assert a.enter(3, player="en-annan-spelares-nyckel")[0][1:] == ("e", "området är fullt")
+    assert json.loads(a.enter(2, new_key())[0][2])["hello"]["boat"] == 1      # en ny spelare får inte den förres båt
+    assert json.loads(a.enter(3, player="en-annan-spelares-nyckel")[0][2])["hello"]["boat"] == 2
     assert a.seen[0] is not None
     out = a.enter(4, player=key)                                             # ägaren får tillbaka den
     assert out[0][1] == "o" and a.room.games[0].status().ordered_course == 200
@@ -160,8 +164,8 @@ def test_without_a_key_nobody_gets_a_boat_and_the_area_stays_open(tmp_path):
         assert valid_key(bad) is None
         assert a.enter(1, bad) == [(1, "e", NO_KEY)]
         a.leave(1)
-    assert a.owners == [None] and a.empty
-    assert a.enter(2, KEY)[0][1] == "o" and a.owners == [owner(KEY)]
+    assert a.owners == [None] * BOATS and a.empty
+    assert a.enter(2, KEY)[0][1] == "o" and a.owners[0] == owner(KEY)
 
 
 def test_an_area_saved_before_the_players_key_is_migrated(tmp_path):
@@ -175,8 +179,8 @@ def test_an_area_saved_before_the_players_key_is_migrated(tmp_path):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(state))
     b = Area("karibien", path, seed=5, now=0.0)
-    assert b.owners == [owner("platsens-gamla-nyckel")] and b.room.seats[0].claimed
-    assert b.enter(2, new_key())[0][1:] == ("e", "området är fullt")
+    assert b.owners[0] == owner("platsens-gamla-nyckel") and b.room.seats[0].claimed
+    assert json.loads(b.enter(2, new_key())[0][2])["hello"]["boat"] == 1     # inte den gamla nyckelns båt
     assert b.enter(3, player="platsens-gamla-nyckel")[0][1] == "o"          # den gamla nyckeln tar tillbaka båten
 
 
@@ -370,7 +374,10 @@ def test_the_lobby_starts_an_area_process_and_closes_it_when_the_last_boat_goes(
     game._ch.ws.close()
     assert _until(lambda: _health(addr)["omraden"] == 0)                     # sparat och stängt
     assert area_path(root, "karibien").exists()
-    assert _enter(stack, addr, new_key()) == (None, "området är fullt")      # en annan spelare: båten är inte hans
+    other, h_other = _enter(stack, addr, new_key())                          # en annan spelare: en båt av sina egna
+    assert other is not None and h_other["boat"] != hello["boat"] and h_other["new_boat"]
+    other._ch.ws.close()
+    assert _until(lambda: _health(addr)["omraden"] == 0)
     assert _enter(stack, addr, None) == (None, NO_KEY)                     # utan nyckel: ingen båt, ingen process
     again, hello2 = _enter(stack, addr, player=hello["player"])
     assert again is not None and srv.areas.open["karibien"].proc.pid != pid   # en ny process, samma hav

@@ -276,7 +276,8 @@ class PatrolGoal(Goal):
     """Världspatrullen (`scenario/varld.py`), per båt: en båt är klar när staben kallat hem just den
     (`mission["recalled_boats"]`, `campaign.WorldTheatre`) och den lämnat området i undervattensläge utan att
     någon har den. Världen slutar (`outcome`) när alla båtar är klara eller sänkta, också de som vilar
-    (`World.all_boats`); en båt som är klar före de andra ligger kvar utanför kanten (hytten och vilan: M5)."""
+    (`World.all_boats`); en båt som är klar före de andra ligger kvar utanför kanten, eller (`World.separate`, världens
+    områden, M5.4) slutar och tas ur havet (`Sea.retire`)."""
     margin_nm: float
     outcome: str = "patrol_done"
     done: list[str] = field(default_factory=list)
@@ -291,6 +292,8 @@ class PatrolGoal(Goal):
                     not any(world._hunting_us(ai, boat=b) for ai in world.ais):
                 self.done.append(b.id)
                 world.mission.setdefault("patrol_done", []).append({"boat": b.id, "t": world.time})
+                if world.separate:          # varje båt för sig (M5.4): den här är hemma, de andra går vidare
+                    world.end(self.outcome, boat=b.id)
         if self.done and all(b.id in self.done or b.sunk for b in world.all_boats):   # också de som vilar
             world.end(self.outcome)
             return True

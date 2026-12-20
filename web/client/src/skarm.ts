@@ -231,7 +231,7 @@ export class Spelskarm {
     const v = spel.vyer;
     this.befalet(spel);
     if (v.status) {
-      this.huvudrad.visa(v.status);
+      this.huvudrad.visa(v.status, this.spel?.lage?.room_scale);
       const s = v.status;
       // efter slutet står inget förslag kvar (ingen kan längre svara på det)
       this.orderrad.visaForslag(s.suggestion && !spel.lage?.over ? { text: s.suggestion, fraga: s.question } : null);
@@ -261,12 +261,19 @@ export class Spelskarm {
 
   private visaPlatser(spel: Spel): void {
     const l = spel.lage!;
-    if (l.seats.length < 2) return;            // ensam (workern): ingen annan båt att visa
-    const nyckel = JSON.stringify([l.seats, l.room_scale]);
+    const egen = spel.hello?.boat ?? -1;
+    // i ett område (M5.4) står de lediga båtarna inte på raden: bara de som någon haft
+    const visas = l.seats.map((s, i) => [s, i] as const)
+      .filter(([[, plats], i]) => !spel.hello?.area || plats !== "ledig" || i === egen);
+    if (visas.length < 2) {                      // ensam (workern, eller ensam i området): ingen annan båt att visa
+      if (this.platser.dataset["n"]) this.platser.replaceChildren();
+      this.platser.dataset["n"] = "";
+      return;
+    }
+    const nyckel = JSON.stringify([visas, l.room_scale]);
     if (this.platser.dataset["n"] === nyckel) return;
     this.platser.dataset["n"] = nyckel;
-    const egen = spel.hello?.boat ?? -1;
-    this.platser.replaceChildren(...l.seats.map(([namn, plats], i) =>
+    this.platser.replaceChildren(...visas.map(([[namn, plats], i]) =>
       el("span", `plats ${plats}${i === egen ? " egen" : ""}`, `${namn}: ${(ORD.platser as Record<string, string>)[plats] ?? plats}`)));
   }
 

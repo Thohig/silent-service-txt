@@ -14,7 +14,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 
-from sim.net import Room
+from sim.net import SHARED_SCALE_CAP, Room
 from sim.scenario import ROOMS
 
 CODE_CHARS = "ACDEFHJKLMNPRTUVWXY"      # inte B/8, G/6, I/1, O/0, Q, S/5, Z/2
@@ -94,7 +94,7 @@ class Lobby:
             raise LobbyError("för många nya rum från samma adress, försök om en stund")
         made.append(now)
         code = self._code()
-        room = Room(key, self.rng.randrange(1_000_000), code=code)
+        room = Room(key, self.rng.randrange(1_000_000), code=code, shared_cap=SHARED_SCALE_CAP)   # tid ≤ 10 på servern
         self.rooms[code] = Entry(room, now, now)
         return room
 

@@ -26,7 +26,8 @@ utredningarna om flera båtar (`Sea`, båten som argument, servern) gäller ofö
 - **En ombord: som i dag.** Tidskomprimeringen (1–60×) och sömnen i hytten fungerar, eftersom bara en
   människa bestämmer takten.
 - **Flera ombord i samma område:** rummets lägsta önskan och larm sänker till 1× för alla
-  (`docs/FLERA_UBATAR.md` §7). `tid` blir en önskan; huvudraden visar båda.
+  (`docs/FLERA_UBATAR.md` §7). `tid` blir en önskan; huvudraden visar båda (havets takt, och önskan efter pilen).
+  På servern högst 10× när mer än en båt är i havet (M5.4).
 - **Flera ombord i olika områden:** se avsnitt 3. Områden utan båtar står still, var för sig.
 
 ## 3. Områdena

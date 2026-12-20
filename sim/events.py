@@ -64,6 +64,12 @@ class Relocated(Event):
 
 
 @dataclass(frozen=True)
+class Boarded(Event):
+    """En båt som ingen haft går in i havet (`Sea.wake` med `fresh`, M5.4): området har gått utan den, och dess
+    patrull börjar nu. Det som hänt före (sambandstider, besticket sedan avgången) gäller inte båten."""
+
+
+@dataclass(frozen=True)
 class TimeScaleChanged(Event):
     scale: int
     reason: str = ""

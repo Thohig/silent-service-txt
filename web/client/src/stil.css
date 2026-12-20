@@ -336,6 +336,7 @@ table.kontakter { width: 100%; border-collapse: collapse; background: var(--papp
 .plats.borta { color: var(--order); }
 .plats.vila { color: var(--order); opacity: .7; font-style: italic; }
 .plats.ledig { opacity: .7; }
+.plats.slut { opacity: .5; }
 
 .orderrad { background: var(--falt); border-radius: var(--radie); padding: 6px 10px; display: flex; flex-direction: column; gap: var(--mellan); }
 .forslag { display: flex; align-items: center; gap: 10px; background: var(--papper); color: var(--blyerts);

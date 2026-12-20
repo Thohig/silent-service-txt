@@ -33,7 +33,7 @@ from .. import phrases
 from .. import russian as R
 from ..broadcasts import order_day
 from ..crew import Role
-from ..events import BY_ROOM, OrderIssued, Relocated, ReportDelivered
+from ..events import BY_ROOM, Boarded, OrderIssued, Relocated, ReportDelivered
 from ..fmt import clock, fmt_course, kn, minutes, nm
 from ..geo import bearing_to
 from ..ownship import ANTENNA_DEPTH
@@ -398,6 +398,7 @@ class FirstOfficer(MessMixin, Station):
         bus.subscribe(ReportDelivered, self._on_report)
         bus.subscribe(OrderIssued, self._on_issued)
         bus.subscribe(Relocated, self._on_relocated)
+        bus.subscribe(Boarded, self._on_boarded)
 
     def _on_order_issued(self, e: OrderIssued) -> None:
         self._issued_by = e.by              # on_order ser vem som gav ordern
@@ -406,6 +407,10 @@ class FirstOfficer(MessMixin, Station):
     def _on_relocated(self, e: Relocated) -> None:
         """Båten kom tillbaka ur vilan på en annan plats (`Sea.wake`): starpom säger det i lägesrapporten."""
         self.moved = (math.hypot(e.dx, e.dy), bearing_to(0.0, 0.0, e.dx, e.dy))
+
+    def _on_boarded(self, e: Boarded) -> None:
+        """En ny båt går in i området (M5.4): den flyttades till sin plats av staben, inte av starpom."""
+        self.moved = None
 
     def _on_issued(self, e: OrderIssued) -> None:
         """Kaptenens order per telefon: starpom ändrar dem inte själv på ett förslag."""

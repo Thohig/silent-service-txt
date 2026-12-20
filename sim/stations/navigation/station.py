@@ -12,7 +12,7 @@ import re
 from ... import acoustics
 from ...chart import LAYER_CONTOUR, LAYER_ICE, LAYER_OWN, LAYER_TRACK, Mark, Note, Ray, Ring, Track
 from ...crew import Role
-from ...events import OwnSoundMade, PositionReported, Relocated
+from ...events import Boarded, OwnSoundMade, PositionReported, Relocated
 from ...fmt import clock, fmt_course, kn, nm
 from ...geo import angle_diff, bearing_to, distance, norm360, velocity
 from ...ice import SAIL_TOP_M
@@ -164,6 +164,15 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         super().attach(bus)
         bus.subscribe(PositionReported, self._on_task_position)
         bus.subscribe(Relocated, self._on_relocated)
+        bus.subscribe(Boarded, self._on_boarded)
+
+    def _on_boarded(self, e: Boarded) -> None:
+        """Båten går in i området nu (M5.4): staben gav oss läget vid inträdet, besticket räknas därifrån."""
+        sc = getattr(self.game, "scenario", None)
+        self.fix_sigma = sc.start_fix_sigma if sc is not None and sc.start_fix_sigma is not None \
+            else PERISCOPE_FIX_SIGMA
+        self.last_fix_t = e.t
+        self._tide_fix_t, self._tide_sigma = e.t, 0.0
 
     def _on_relocated(self, e: Relocated) -> None:
         """Starpom förde båten undan medan kaptenen var borta (`Sea.wake`): besticket följer med som om vi gått dit

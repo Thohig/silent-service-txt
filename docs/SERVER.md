@@ -102,6 +102,17 @@ den "ingen spelarnyckel: ladda om sidan". Båten hör till nyckeln: samma båt t
 en spelare utan båt får en båt som ingen äger, annars "området är fullt". Sparfilen har bara nyckelns SHA-256 och när
 båten senast hade sin kapten, inga adresser eller namn.
 
+**Flera båtar i ett område** (M5.4, `server/omrade.py`, `sim/net.py`): ett område har 8 båtar (`BOATS`). De som ingen
+haft väntar i vila utanför havet (`Sea.rest`) och kostar inget; den som går in tar en, och dess patrull börjar då
+(`events.Boarded`: inga missade sambandstider, besticket från inträdet). Takten är den lägsta önskan bland kaptenerna,
+och med mer än en båt i havet högst 10× (`SHARED_SCALE_CAP`, beslut 5; ensam i havet går sömnen och mässen i 60× som i
+5.3). Samma tak gäller lobbyns övningsrum. Varje båt slutar för sig (`World.separate`): en sänkt båt, en kapten som
+avbryter, en båt som tvingats upp eller sänkt ett civilt fartyg, eller en båt som gått hem är slut och tas ur havet
+(`Sea.retire`, platsen `slut`), och spelarens nyckel får en ny ledig båt i samma hav. Havet börjar om först när världen
+slutar (tiden, eller alla båtar klara). Lobbyn säger nej till den nionde: "området är fullt" vid 8 kaptener i
+området, "världen är full, försök senare" vid 8 i alla områdena tillsammans (`MAX_WORLD_BOATS`; 256 MB och en kärna,
+planens 3.7). En sparfil med färre båtar (före 5.4) börjar om och står kvar som `<nyckel>.farre.json`.
+
 ## 4. Webben
 
 - Webbversionen laddar Pyodide och `ui/` som i dag; i flerspel kör den inte `sim/` själv utan `RemoteGame`

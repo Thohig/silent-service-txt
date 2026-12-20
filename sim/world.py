@@ -62,6 +62,10 @@ class World:
     open_ended: bool = False
     # båtar som vilar (kaptenen loggade ut medan andra spelade, `Sea.rest`): utanför havet, i sin ordning
     resting: list[OwnShip] = field(default_factory=list)
+    # varje båt slutar för sig (världens områden med flera båtar, M5.4): en sänkt båt, en kapten som avbryter
+    # patrullen, en båt tvingad på ytan eller hemma avslutar bara den båten (`boat_outcomes`); världen går vidare
+    separate: bool = False
+    boat_outcomes: dict[str, dict[str, Any]] = field(default_factory=dict)
     _pending_t: list[Transient] = field(default_factory=list)
     _pending_e: list[Emission] = field(default_factory=list)
 
@@ -101,8 +105,18 @@ class World:
         self._pending_e.append(em)
 
     def end(self, outcome: str, **data: Any) -> None:
-        if self.outcome is None:
-            self.outcome = {"outcome": outcome, "t": self.time, **data}
+        """Utfallet. Med `separate` och en båt (`boat=`) gäller det bara den båten (`boat_outcomes`)."""
+        if self.outcome is not None:
+            return
+        boat = data.get("boat")
+        if self.separate and boat is not None:
+            self.boat_outcomes.setdefault(boat, {"outcome": outcome, "t": self.time, **data})
+            return
+        self.outcome = {"outcome": outcome, "t": self.time, **data}
+
+    def boat_outcome(self, boat_id: str) -> dict[str, Any] | None:
+        """Båtens utfall: dess eget (`separate`), annars världens."""
+        return self.boat_outcomes.get(boat_id) or self.outcome
 
     @property
     def enemy_ships(self) -> list[Vessel]:
@@ -180,7 +194,15 @@ class World:
     def _check_outcome(self) -> None:
         if self.outcome is not None:
             return
-        if any(v.sunk for v in self.neutral_ships):
+        neutral_sunk = [v for v in self.neutral_ships if v.sunk]
+        by = self.mission.get("sunk_by", {})
+        if neutral_sunk and self.separate and all(by.get(v.id) for v in neutral_sunk):
+            # världens områden (M5.4): patrullen avbryts för båten vars torped sänkte det civila fartyget
+            for v in neutral_sunk:
+                t0 = self.mission.setdefault("neutral_sunk_ts", {}).setdefault(v.id, self.time)
+                if self.time - t0 >= SINK_ENDING_DELAY:
+                    self.end("neutral_sunk", boat=by[v.id])
+        elif neutral_sunk:
             self.mission.setdefault("neutral_sunk_t", self.time)
             if self.time - self.mission["neutral_sunk_t"] >= SINK_ENDING_DELAY:
                 self.end("neutral_sunk")
@@ -194,22 +216,31 @@ class World:
         for goal in sorted(self.goals, key=lambda g: g.RANK):
             if goal.check(self, boat=self.boats[0]):
                 return
-        lead = self.boats[0]                 # utfallet gäller världen (en båt); per båt: `Sea`
+        if self.separate:                    # varje båt för sig (M5.4)
+            for b in list(self.boats):
+                if b.id not in self.boat_outcomes:
+                    self._forced(b, f"seen_surfaced_t:{b.id}")
+        elif self._forced(self.boats[0], "seen_surfaced_t"):     # utfallet gäller världen (en båt)
+            return
+        if self.patrol_end is not None and self.time >= self.patrol_end:
+            self.end("patrol_end")
+
+    def _forced(self, lead: OwnShip, key: str) -> bool:
+        """Båten i ytläge och sedd: ett ögonblick att dyka igen (utkiken ropar ut fartyget); ligger vi kvar är
+        det slut (`forced`)."""
         if lead.surfaced:
             seen = any(not ai.vessel.sunk and getattr(ai, "can_force", True) and
                        (ai.aware() or self.true_range(ai.vessel, boat=lead) < 6.0) for ai in self.ais)
             if seen:
-                # ett ögonblick att dyka igen (utkiken ropar ut fartyget); ligger vi kvar är det slut
-                t0 = self.mission.setdefault("seen_surfaced_t", self.time)
+                t0 = self.mission.setdefault(key, self.time)
                 if self.time - t0 >= SURFACE_GRACE_S:
-                    self.end("forced")
-                    return
+                    self.end("forced", **({"boat": lead.id} if self.separate else {}))
+                    return True
             else:
-                self.mission.pop("seen_surfaced_t", None)
+                self.mission.pop(key, None)
         else:
-            self.mission.pop("seen_surfaced_t", None)
-        if self.patrol_end is not None and self.time >= self.patrol_end:
-            self.end("patrol_end")
+            self.mission.pop(key, None)
+        return False
 
     def goal(self, cls: type[G]) -> G | None:
         """Scenariots första mål av en viss sort (t.ex. övningsledaren som bockar av)."""

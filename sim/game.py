@@ -29,7 +29,7 @@ from .overview import OverviewView
 from .systems import SystemsView
 from .crew import CrewMember, Role
 from .durak import CardTable
-from .events import (BY_ROOM, EventBus, GameEnded, Handover, OrderIssued, PositionReported,
+from .events import (BY_ROOM, Boarded, EventBus, GameEnded, Handover, OrderIssued, PositionReported,
                      ReportDelivered, Tick, TimeScaleChanged)
 from .broadcasts import order_day
 from .environment import Almanac
@@ -257,6 +257,7 @@ class Game:
         for st in self.stations:
             st.attach(self.bus)
         self.registry = build_registry(station_classes)
+        self.bus.subscribe(Boarded, self._on_boarded)
         for name, x, y, sigma, t, *rest in scenario.known_positions:   # (…[, (kurs, fart), uppgift])
             self.bus.publish(PositionReported(0, name, x, y, sigma, t, "order",
                                               motion=rest[0] if rest else None,
@@ -272,6 +273,10 @@ class Game:
             self.logbook.attach(self.bus)
         elif warm_up:
             self.warm_up()
+
+    def _on_boarded(self, e: Boarded) -> None:
+        """Båten går in i ett område som gått utan den (M5.4): tystnaden och förslagen räknas från nu."""
+        self.last_command_t = self.last_suggestion_t = e.t
 
     def warm_up(self) -> None:
         """Kör vakten före kaptenen (Scenario.warmup) och lämna över befälet.
@@ -661,14 +666,14 @@ class Game:
                 self.set_time_scale(1, "larm")
         self.bus.publish(Tick(self.now))
 
-        if self.world.outcome is not None:
+        if self.world.boat_outcome(self.boat.id) is not None:
             self._end()
         return delivered
 
     def outcome_key(self) -> str:
         """Utfallet för den här båten: världens, eller båtens egen del av det (`per_boat`); gäller
         utfallet en annan båt (`boat`) blir nyckeln `…_other` (t.ex. `lost_other`)."""
-        o = self.world.outcome or {}
+        o = self.world.boat_outcome(self.boat.id) or {}
         key = o.get("per_boat", {}).get(self.boat.id, o.get("outcome", ""))
         if o.get("boat") not in (None, self.boat.id):
             key = f"{key}_other"
@@ -676,7 +681,7 @@ class Game:
 
     def _end(self) -> None:
         self.over = True
-        o = self.world.outcome
+        o = self.world.boat_outcome(self.boat.id) or {}
         m = self.world.mission
         key = self.outcome_key()
         summary = {
@@ -698,6 +703,7 @@ class Game:
         }
         self.log(f"SLUT {summary}")
         self.bus.publish(GameEnded(self.now, key, summary))
+        self.sea.retire()       # varje båt för sig (`World.separate`): båten ur havet, de andra går vidare
 
     # ------------------------------------------------------------------ vyerna
     def _view(self, name: str, build: Callable[[], V]) -> V:

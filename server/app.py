@@ -33,7 +33,7 @@ from websockets.exceptions import ConnectionClosed
 
 from sim.net import Clock, Seat
 
-from .omrade import WORLD_AREAS, AreaProcess, Areas, data_dir
+from .omrade import WORLD_AREAS, AreaFull, AreaProcess, Areas, data_dir
 from .spelare import NO_KEY, valid_key
 from .lobby import Lobby, LobbyError
 
@@ -176,7 +176,10 @@ class Server:
         self.area_conns[c] = ws
         area: AreaProcess | None = None
         try:
-            area = await self.areas.enter(key, c, player)
+            try:
+                area = await self.areas.enter(key, c, player)
+            except AreaFull as e:                       # den nionde båten (M5.4)
+                raise LobbyError(str(e)) from None
             recent: deque[float] = deque()
             async for msg in ws:
                 self._limit(recent, msg)

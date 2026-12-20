@@ -432,6 +432,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   64 %, 53 min, verktyg 72 %, 89 min (jakten är kvar som det som står i vägen); slutmätningen efter M3b (3.14, 8 frön
   mot utgångsläget) ja 74 ⇒ 62 %, 83 ⇒ 49 min, verktyg 68 ⇒ 80 %, 76 ⇒ 135 min, målet inte nått (jakten är 47 och 76
   procentenheter av dötiden, natten tommast); siffrorna i `kalibrering/README.md`.
+  *Flera båtar i området* (M5.4, `World.separate`, `Sea.retire`, `events.Boarded`; servern i `docs/SERVER.md`): med fler
+  än en båt (`world_patrol_room(boats > 1)`) slutar varje båt för sig: sänkt, avbruten (`avbryt patrullen`), tvingad
+  upp, civilt fartyg sänkt med båtens egen torped (`mission["sunk_by"]`) eller hemma (`PatrolGoal`) står i
+  `World.boat_outcomes`, båtens spel slutar och båten tas ur havet medan de andra går vidare. Världen slutar när alla
+  båtar är klara, vid tiden (`patrol_end`) eller av sådant som gäller alla (kärnladdningen). En båt som ingen haft kan
+  vänta i vila och gå in senare (`Sea.wake(fresh=True)` ⇒ `Boarded`): sambandstiderna som gått räknas inte som missade,
+  besticket räknas från inträdet och tystnaden från nu. Med en båt (menyns `karibien`, alla scenarier) som förut.
 
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i

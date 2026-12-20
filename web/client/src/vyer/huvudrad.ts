@@ -30,7 +30,9 @@ export function flaggor(s: StatusSnapshot): Flagga[] {
 
 export interface Matare { etikett: string; ru: string; varde: string; mal: string | null }
 
-export function matare(s: StatusSnapshot): Matare[] {
+/** rum: takten havet går i (rummets, den lägsta önskan med taket, M5.4); skiljer den sig från kaptenens önskan står
+ *  havets takt och önskan efter pilen. */
+export function matare(s: StatusSnapshot, rum?: number): Matare[] {
   const fart = (s.astern && s.speed > 0 ? "back " : "") + nm(s.speed);
   return [
     { etikett: "DJUP", ru: "глубина", varde: `${Math.round(s.depth)} m`,
@@ -39,7 +41,9 @@ export function matare(s: StatusSnapshot): Matare[] {
     { etikett: "FART", ru: "ход", varde: `${fart} kn`,
       mal: s.changing.includes("speed") ? `${knDir(s.ordered_speed, s.ordered_astern)} kn` : null },
     { etikett: "TID", ru: "", varde: klocka(s.clock), mal: null },
-    { etikett: "TAKT", ru: "", varde: `${s.time_scale}×`, mal: null },
+    rum !== undefined && rum !== s.time_scale
+      ? { etikett: "TAKT", ru: "", varde: `${rum}×`, mal: `${s.time_scale}×` }
+      : { etikett: "TAKT", ru: "", varde: `${s.time_scale}×`, mal: null },
   ];
 }
 
@@ -53,15 +57,15 @@ export class Huvudrad {
     this.el.append(this.falt, this.hoger);
   }
 
-  visa(s: StatusSnapshot): void {
-    const m = matare(s);
+  visa(s: StatusSnapshot, rum?: number): void {
+    const m = matare(s, rum);
     const f = flaggor(s);
     const nyckel = JSON.stringify([m, f]);
     if (nyckel === this.senast) return;           // samma: rör inte sidan
     this.senast = nyckel;
     this.falt.replaceChildren(...m.map((x) => el("div", "falt",
       el("span", "etikett", x.etikett, x.ru ? el("span", "ru", ` · ${x.ru}`) : null),
-      el("span", "varde" + (x.etikett === "TAKT" && s.time_scale > 1 ? " hot" : ""), x.varde),
+      el("span", "varde" + (x.etikett === "TAKT" && (rum ?? s.time_scale) > 1 ? " hot" : ""), x.varde),
       x.mal ? el("span", "mal", ` ▸ ${x.mal}`) : null)));
     this.hoger.replaceChildren(...f.map((x) => el("span", `flagga ${x.ton}`, x.text)));
   }

@@ -6,7 +6,7 @@ from ...crew import Role
 from ...broadcasts import broadcasts_for, order_day
 from ...dispatch import SentReport, report_text
 from ...headquarters import Headquarters
-from ...events import (ContactSunk, Handover, InterceptHeard, NuclearOrderRead, OwnActionLogged, PhotoTaken, ReportTransmitted)
+from ...events import (Boarded, ContactSunk, Handover, InterceptHeard, NuclearOrderRead, OwnActionLogged, PhotoTaken, ReportTransmitted)
 from ...icemap import thickness_words
 from ...fmt import duration
 from ...orders import DESIG, CommandSpec, Order, desig
@@ -98,6 +98,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
     def attach(self, bus) -> None:
         super().attach(bus)
         bus.subscribe(Handover, self._on_handover)
+        bus.subscribe(Boarded, self._on_boarded)
         self.hq.attach(bus)
         bus.subscribe(PhotoTaken, self._on_photo)
         # sänkt är det sonar hör sjunka (brytningsljudet), inte varje detonation: en torped som gått av
@@ -109,6 +110,16 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
 
     def _on_sunk(self, e: ContactSunk) -> None:
         self._hit_t = e.t
+
+    def _on_boarded(self, e: Boarded) -> None:
+        """Båten går in i området nu (M5.4): sambandstiderna som redan gått var inte våra (inget missat, ingen
+        rapport som saknas)."""
+        for i, w0 in enumerate(self.windows):
+            if w0 + self.window_len <= e.t:
+                self._handled.add(i)
+                self._closed.add(i)
+                self._prewarned.add(i)
+                self._opened.add(i)
 
     def _on_handover(self, e: Handover) -> None:
         """Förvarningar under vakten hörde kaptenen inte: ge dem igen."""
