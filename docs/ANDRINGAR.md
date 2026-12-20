@@ -3,6 +3,35 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – M5.5 rättat efter granskningen
+
+- **En sparfil med fel form öppnar kopian** (`server/omrade.py` `migrate`, `_check`, `SHAPE_ERRORS`): en fil som går
+  att läsa men saknar ett fält (`token` i version 1, `code_epoch`, platser som inte är platser) gav KeyError eller
+  TypeError ur `Area.__init__`, så området gick inte att öppna alls och varje inträde fick "området stängdes", fast
+  kopiorna var hela. Nu prövas formen i migreringen och en sådan fil är som en trasig: nästa kopia, annars en ny epok.
+- **Den nyaste kopian är inte huvudfilen** (`Store.save`, `Store.backup(link=False)`): kopian när det sparas var en hård
+  länk till filen som nyss skrevs, samma fil på disken, så en skada på huvudfilen skadade också den nyaste kopian
+  (och testet av en halv fil skrev genom länken och prövade aldrig en halv fil). Nu en riktig kopia (0,7 MB i timmen);
+  kopian när området öppnas är fortfarande en länk till filen som lästes, som skrivs om med en ny vid nästa sparande.
+- **Kaptenen som är borta i två epoker får veta det** (`Area.former` är nu ägare ⇒ skäl, områdets fil version 4 med
+  migreringen från 3): förut byggdes listan bara av den slutande epokens båtar och skälet skrevs över, så en kapten från
+  epok 1 som inte kom tillbaka före epok 2:s slut fick aldrig `epoch_end`. Var och en får sitt eget skäl.
+- **Världen börjar om medan någon ser slutet** (`Area._restart`, `SEA_OVER`): epoken slutade bara när områdets process
+  startade, så så länge en kapten satt kvar efter att havets tid tagit slut fick varje ny spelare "området är fullt".
+  Nu börjar världen om när en spelare utan båt vill in i ett hav som är slut: den gamla världen sparas och arkiveras,
+  kaptenerna som såg slutet får "havets tid är slut: världen börjar om, gå in igen" (och `epoch_end` när de kommer
+  tillbaka), och det nya havet byggs ur ett frö som följer av det gamla. En kapten med en båt i den gamla världen ser
+  fortfarande slutet när han går in.
+- **Havet står inte still när den sista båten i det slutar** (`sim/sea.py` `Sea._ready`): världen gick när alla båtar
+  bett om sekunden och "inte alla slutat", men lediga båtar i vila har inte slutat. När den enda båten i havet slutade
+  (havets tid slut, eller båtens egen patrull) medan de lediga vilade steg världen utan slut i `Sea.request`, och
+  områdets process stod still med 100 % processor. Hittat när testet för världen som börjar om körde havet till slutet.
+  Nu går världen bara när någon båt är kvar i havet (inte slutat och inte i vila).
+- Spelet är oförändrat (fingeravtrycket; i `sim/` bara villkoret i `Sea._ready`, som är detsamma när ingen båt vilar).
+  Tester i `tests/test_sparande.py`: fel form med en hel kopia (tre fall) och utan, version 3, en kapten borta i två
+  epoker, världen som börjar om med en kapten kvar (havet kört till slutet), havet som stannar när den sista båten i
+  det slutar, ingen kopia samma fil som huvudfilen, och den halva filen på riktigt.
+
 ## 2026-12-20 – M5.5: sparandet på servern och epoken
 
 - **Packad sparfil** (`server/sparande.py`): världens område sparas som `omraden/<nyckel>.json.gz` (gzip nivå 6, med

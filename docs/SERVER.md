@@ -120,7 +120,8 @@ planens 3.7). En sparfil med färre båtar (före 5.4) börjar om (en ny epok, n
 båtar efter en timme 3,6 ⇒ 0,7 MB och 0,03 s), skriven till en tillfällig fil och flyttad på plats. Den sparas var 5:e
 spelminut (högst var 30:e sekund), när en kapten går (utloggningen), när den sista gått och vid SIGTERM.
 Säkerhetskopior i `omraden/kopior/<nyckel>-<UTC-tid>.json.gz`: en när området öppnas (om den senaste är äldre än 10
-min) och sedan högst en i timmen när det sparas, som hårda länkar; de 12 senaste behålls (`BACKUPS`). Går huvudfilen
+min, en hård länk till filen som lästes) och sedan högst en i timmen när det sparas (en riktig kopia, inte
+samma fil på disken som huvudfilen); de 12 senaste behålls (`BACKUPS`). En fil med fel form räknas som trasig. Går huvudfilen
 inte att läsa öppnas området ur den senaste kopia som går, och den trasiga filen läggs i `omraden/arkiv/`. En kopia
 läggs tillbaka för hand med området stängt (ingen båt inne): kopiera den till `omraden/<nyckel>.json.gz`.
 Världen börjar om, en ny **epok** (`docs/VARLDEN.md` § 6 och § 9; `Area._new_epoch`), när havets tid är slut eller
@@ -129,7 +130,9 @@ som höjs när en ändring i `sim/` inte går att migrera med `MIGRATIONS`), ell
 läsa med den nya koden. Det märks när området öppnas första gången efter driftsättningen (k114-byt byter version bara
 när inget rum eller område är öppet). Filen och kopiorna flyttas till `omraden/arkiv/<nyckel>-epok<n>-<tid>/` (de 3
 senaste epokerna står kvar), och en kapten som hade en båt i den gamla världen får en gång veta det i hälsningen
-(`epoch_end`: `driftsattning` eller `havet`; klientens logg: "Staben har kallat hem alla båtar …"). Hälsningen bär
+(`epoch_end`: `driftsattning` eller `havet`; klientens logg: "Staben har kallat hem alla båtar …"). Är havets tid slut medan
+en kapten sitter kvar och ser slutet börjar världen om när en ny spelare vill in: kaptenen får "havets tid är slut:
+världen börjar om, gå in igen". En kapten som är borta i flera epoker får veta det för sin egen. Hälsningen bär
 också epokens nummer (`epoch`). Utan att menyn säger det före inträdet än (5.6).
 
 ## 4. Webben

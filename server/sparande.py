@@ -7,8 +7,10 @@ Ett område (`server/omrade.py`) sparas var 5:e spelminut, när en kapten går o
   aldrig blir kvar. En opackad `<nyckel>.json` från 5.1–5.4 läses också (`read` känner igen gzip på de första byten).
 - **Säkerhetskopiorna** står i `omraden/kopior/<nyckel>-<tid>.json.gz` (tiden i UTC). En när området öppnas, om den
   senaste är äldre än `BACKUP_OPEN_GAP_S` (filen som lästes, som hård länk: den kostar inget förrän filen skrivs om),
-  och sedan högst en per `BACKUP_EVERY_S` när det sparas. De `BACKUPS` senaste behålls. Går huvudfilen inte att läsa
-  (en trasig disk, en bugg i det som skrev den) läser området den senaste kopia som går (`candidates`).
+  och sedan högst en per `BACKUP_EVERY_S` när det sparas, som en riktig kopia: en hård länk till filen som nyss skrevs
+  vore samma fil på disken, och en skada på huvudfilen skadade då också den nyaste kopian. De `BACKUPS` senaste
+  behålls. Går huvudfilen inte att läsa (en trasig disk, en bugg i det som skrev den) läser området den senaste kopia
+  som går (`candidates`).
 - **Epoken** (`docs/VARLDEN.md` § 6 och § 9): när världen börjar om flyttas filen och kopiorna till
   `omraden/arkiv/<nyckel>-epok<n>-<tid>/` (`end_epoch`), och de `ARCHIVED_EPOCHS` senaste epokerna behålls. Varför
   världen börjar om avgör området: havets tid är slut, eller en driftsättning som inte går att migrera.
@@ -123,12 +125,13 @@ class Store:
         n = write(self.path, state)
         if self.legacy.exists():
             self.legacy.unlink()                    # den packade har tagit över
-        self.backup(BACKUP_EVERY_S)
+        self.backup(BACKUP_EVERY_S, link=False)
         return n
 
-    def backup(self, gap_s: float) -> Path | None:
-        """En kopia av huvudfilen om den senaste är äldre än `gap_s` (en hård länk: filen skrivs alltid om med en
-        ny, så kopian står kvar som den var); de `BACKUPS` senaste behålls."""
+    def backup(self, gap_s: float, link: bool = True) -> Path | None:
+        """En kopia av huvudfilen om den senaste är äldre än `gap_s`; de `BACKUPS` senaste behålls. `link`: en hård
+        länk (filen skrivs alltid om med en ny, så kopian står kvar som den var), annars en riktig kopia (efter att
+        filen skrivits: annars vore den nyaste kopian samma fil på disken som huvudfilen)."""
         src = next(iter(self.files()), None)
         if src is None:
             return None
@@ -142,6 +145,8 @@ class Store:
             return None
         if src.suffix == ".json":                   # en opackad fil från före 5.5: packad i kopian
             write(dst, read(src))
+        elif not link:
+            shutil.copy2(src, dst)
         else:
             try:
                 os.link(src, dst)

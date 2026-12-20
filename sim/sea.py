@@ -92,10 +92,12 @@ class Sea:
         return out
 
     def _ready(self) -> bool:
-        """Alla båtar har ett spel och har bett om nästa sekund (en båt som slutat eller vilar väntar ingen på)."""
+        """Alla båtar har ett spel och har bett om nästa sekund (en båt som slutat eller vilar väntar ingen på), och
+        någon båt är kvar i havet: förut gick världen utan slut när den sista båten i havet slutade medan de andra
+        vilade (havets tid slut i ett område med lediga båtar), och områdets process stod still."""
         return len(self.games) == len(self.world.boats) + len(self.world.resting) and \
             all(w > 0 or self.games[k].over or k in self.resting for k, w in self._wanted.items()) and \
-            not all(g.over for g in self.games)
+            any(not g.over and k not in self.resting for k, g in enumerate(self.games))
 
     def step(self) -> None:
         """En sekund för världen och alla båtar."""

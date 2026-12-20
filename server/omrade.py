@@ -49,7 +49,8 @@ from . import sparande
 from .spelare import NO_KEY, owner, valid_key
 
 FORMAT = "k114-omrade"
-VERSION = 3                     # 2 (M5.2): båten hör till spelarens nyckel (`owner`), inte till platsens; 3 (M5.5): epoken
+VERSION = 4                     # 2 (M5.2): båten hör till spelarens nyckel (`owner`), inte till platsens; 3 (M5.5): epoken;
+                                # 4 (M5.5 rättat): skälet per tidigare ägare (`former`)
 CLOSE_TIMEOUT_S = 20.0          # så länge väntar lobbyn på att ett område sparat och stängt
 START_TIMEOUT_S = 30.0
 SAVE_EVERY_GAME_S = 300.0       # området sparas under spelet var 5:e spelminut (en process kan dö utan att hinna spara)
@@ -64,6 +65,10 @@ BOATS = 8
 MAX_WORLD_BOATS = 8
 AREA_FULL = "området är fullt"
 WORLD_FULL = "världen är full, försök senare"
+SEA_OVER = "havets tid är slut: världen börjar om, gå in igen"     # kaptenerna som såg slutet när världen började om
+
+# det som kan gå fel i en sparfil som går att läsa men har fel form (en bugg i det som skrev den)
+SHAPE_ERRORS = (ValueError, KeyError, TypeError, AttributeError)
 
 
 class AreaFull(Exception):
@@ -109,8 +114,10 @@ class Area:
         self.key, self.path = key, Path(path)
         self.store = sparande.Store(self.path, key)
         self.epoch = 1                              # världens epok i området: räknas upp varje gång världen börjar om
-        self.former: list[str] = []                 # ägarna (SHA-256) i den förra epoken som inte fått veta att den slutat
-        self.why: str | None = None                 # varför den förra epoken slutade ("havet", "driftsattning")
+        # ägarna (SHA-256) i tidigare epoker som inte fått veta att deras värld slutat, med skälet ("havet",
+        # "driftsattning"): en kapten som är borta under två epoker får veta det när han kommer tillbaka
+        self.former: dict[str, str] = {}
+        self.why: str | None = None                 # varför den senaste epoken slutade
         self.conns: dict[int, Seat] = {}
         self.owners: list[str | None] = []          # per båt: ägarens nyckel som SHA-256 (`spelare.owner`), eller None
         self.seen: list[float | None] = []          # per båt: när den senast hade sin kapten (verklig tid)
@@ -138,9 +145,9 @@ class Area:
             if first is None and isinstance(raw, dict):
                 first = raw
             try:
-                state = migrate(raw)
-            except ValueError as e:
-                print(f"{path}: {e}", file=sys.stderr)
+                state = migrate(raw)                # också formen: en fil med fel form är som en trasig
+            except SHAPE_ERRORS as e:
+                print(f"{path}: {type(e).__name__}: {e}", file=sys.stderr)
                 continue
             if state["code_epoch"] < EPOCH:         # en ändring som inte går att migrera: kopiorna är äldre än så
                 return self._new_epoch(seed, state, "driftsattning")
@@ -174,7 +181,7 @@ class Area:
         self.owners = [s["owner"] for s in seats] + pad
         self.seen = [s["seen"] for s in seats] + pad
         self.public = state.get("public", self.public)
-        self.epoch, self.former, self.why = state["epoch"], list(state["former"]), state["why"]
+        self.epoch, self.former, self.why = state["epoch"], dict(state["former"]), state["why"]
         self.store.backup(sparande.BACKUP_OPEN_GAP_S)        # filen som lästes, innan den skrivs om
         return room
 
@@ -184,15 +191,40 @@ class Area:
         och kaptenerna som hade en båt i den gamla världen får veta det när de kommer tillbaka (`former`)."""
         try:
             prev = migrate(old) if old is not None else None
-        except ValueError:
+        except SHAPE_ERRORS:
             prev = None
         epoch = max([prev["epoch"] if prev else 0] + self.store.epochs()) or 1
-        former = sorted({s["owner"] for s in prev["seats"] if s.get("owner")}) if prev else []
+        former = dict(prev["former"]) if prev else {}       # de som inte fått veta att en äldre epok slutat
+        owners = [s["owner"] for s in prev["seats"]] if prev else []
+        return self._end_epoch(seed, epoch, former, owners, why)
+
+    def _end_epoch(self, seed: int, epoch: int, former: dict[str, str], owners: list[str | None],
+                   why: str) -> Room:
+        """Epoken `epoch` är slut: arkivet, och kaptenerna (`owners`) får veta det med skälet."""
+        former = {**former, **{o: why for o in owners if o}}
         where = self.store.end_epoch(epoch)
         print(f"{self.key}: epok {epoch} slut ({why}){f', arkiverad i {where}' if where else ''}", file=sys.stderr)
         room = self._build(seed)
         self.epoch, self.former, self.why = epoch + 1, former, why
         return room
+
+    def _sea_over(self) -> bool:
+        """Havets tid är slut, eller alla båtar har slutat: världen börjar om (som när området öppnas)."""
+        return self.room.games[0].world.outcome is not None or all(g.over for g in self.room.games)
+
+    def _restart(self) -> list[tuple[int, str, str]]:
+        """Världen börjar om medan området är öppet: havets tid är slut och en spelare utan båt vill in (förut
+        fick han "området är fullt" tills den siste kaptenen som såg slutet gått). Den gamla världen sparas och
+        arkiveras, kaptenerna som ser slutet får `SEA_OVER` (och `epoch_end` när de kommer tillbaka), och ett nytt
+        hav byggs ur ett frö som följer av det gamla."""
+        out = [(c, "e", SEA_OVER) for c in self.conns]
+        self.conns.clear()
+        self.save()
+        seed = random.Random(f"{self.room.seed}:epok{self.epoch}").randrange(1_000_000)
+        self.room = self._end_epoch(seed, self.epoch, self.former, self.owners, "havet")
+        self.clock = Clock(self.room.step, self.conns.values, now=self.clock.last)
+        self._saved_game_t = self.room.games[0].now
+        return out
 
     def _build(self, seed: int) -> Room:
         from sim.game import Game
@@ -217,8 +249,12 @@ class Area:
             return [(c, "e", NO_KEY)]
         h = owner(key)
         n = self._boat_for(h)
+        out: list[tuple[int, str, str]] = []
+        if n is None and self._sea_over():
+            out = self._restart()
+            n = self._boat_for(h)
         if n is None:
-            return [(c, "e", AREA_FULL)]
+            return out + [(c, "e", AREA_FULL)]
         seat = self.room.seats[n]
         if seat.connected:
             return [(c, "e", "båten har redan en kapten")]
@@ -227,10 +263,8 @@ class Area:
         self.owners[n] = h
         self.seen[n] = time.time()
         self.conns[c] = seat
-        told = h in self.former
-        if told:
-            self.former.remove(h)
-        out = [(c, "o", self._hello(seat, key, new, self.why if told else None))]
+        ended = self.former.pop(h, None)
+        out.append((c, "o", self._hello(seat, key, new, ended)))
         if first := seat.push():
             out.append((c, "o", first))
         return out
@@ -346,18 +380,51 @@ def migrate(state: dict) -> dict:
 
     1 ⇒ 2 (M5.2): platsens nyckel (`token`, som klienten fick i hälsningen) blir båtens ägare, så att samma sträng
     som spelarens nyckel tar tillbaka båten; en plats som ingen tagit har ingen ägare.
-    2 ⇒ 3 (M5.5): världens epok i området (den första), kodens epok när filen skrevs, och ingen tidigare epok."""
+    2 ⇒ 3 (M5.5): världens epok i området (den första), kodens epok när filen skrevs, och ingen tidigare epok.
+    3 ⇒ 4 (M5.5 rättat): de tidigare ägarna med skälet var för sig (`former`, förut en lista och ett skäl).
+
+    Formen prövas också (`_check`): en fil som går att läsa men har fel form ger ValueError, inte ett KeyError
+    längre fram, så att området läser nästa kopia i stället för att inte gå att öppna."""
     if not isinstance(state, dict) or state.get("format") != FORMAT:
         raise ValueError("sparfilen är inget område")
-    if state.get("version") == 1:
-        state["seats"] = [{"owner": owner(s["token"]) if s["claimed"] else None, "seen": None,
-                           "claimed": s["claimed"], "starpom": s["starpom"]} for s in state["seats"]]
-        state["version"] = 2
-    if state.get("version") == 2:
-        state.update(epoch=1, code_epoch=1, former=[], why=None, version=3)
+    try:
+        if state.get("version") == 1:
+            state["seats"] = [{"owner": owner(s["token"]) if s["claimed"] else None, "seen": None,
+                               "claimed": s["claimed"], "starpom": s["starpom"]} for s in state["seats"]]
+            state["version"] = 2
+        if state.get("version") == 2:
+            state.update(epoch=1, code_epoch=1, former={}, why=None, version=4)
+        if state.get("version") == 3:
+            state.update(former={o: state.get("why") or "driftsattning" for o in state["former"]}, version=4)
+    except (KeyError, TypeError, AttributeError) as e:
+        raise ValueError(f"sparfilen har fel form ({type(e).__name__}: {e})") from None
     if state.get("version") != VERSION:
         raise ValueError("sparfilen är inget område i den här versionen")
+    _check(state)
     return state
+
+
+def _check(state: dict) -> None:
+    """ValueError om områdets fält inte har den form som `Area` läser (havet prövas av `Sea.from_state`)."""
+    def bad(what: str) -> ValueError:
+        return ValueError(f"sparfilen har fel form: {what}")
+    for k in ("seed", "epoch", "code_epoch"):
+        if not isinstance(state.get(k), int) or isinstance(state.get(k), bool):
+            raise bad(k)
+    if not isinstance(state.get("sea"), dict):
+        raise bad("sea")
+    former = state.get("former")
+    if not isinstance(former, dict) or not all(isinstance(o, str) and isinstance(w, str) for o, w in former.items()):
+        raise bad("former")
+    if state.get("why") is not None and not isinstance(state["why"], str):
+        raise bad("why")
+    seats = state.get("seats")
+    if not isinstance(seats, list):
+        raise bad("seats")
+    for s in seats:
+        if (not isinstance(s, dict) or not all(k in s for k in ("owner", "seen", "claimed", "starpom"))
+                or not (s["owner"] is None or isinstance(s["owner"], str))):
+            raise bad("seats")
 
 
 # ---------------------------------------------------------------------- ramarna mellan processerna
