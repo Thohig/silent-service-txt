@@ -339,7 +339,7 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 /* stort fönster (Ö1, STOR_PX): spalterna löses upp och panelerna står i ett rutnät, vattenfallet över hela bredden,
    sjökortet, kontakterna, djupprofilen och systemen bredvid varandra under det */
 .oversikt.stor { grid-template-columns: minmax(0, 33fr) minmax(0, 40fr) minmax(0, 24fr) minmax(210px, 15fr);
-  grid-template-rows: auto minmax(90px, 22fr) minmax(0, 78fr) auto;
+  grid-template-rows: auto minmax(150px, 24fr) minmax(0, 76fr) auto;
   grid-template-areas: "band band band band" "fall fall fall fall" "kort kont djup sys" "kort mitt djup sys"; }
 .oversikt.stor .spalt { display: contents; }
 .oversikt.stor [data-panel=SJÖKORT] { grid-area: kort; }
@@ -348,7 +348,10 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .oversikt.stor [data-panel=KONTAKTER] { grid-area: kont; max-height: none; }
 .oversikt.stor .mittrad { grid-area: mitt; }
 .oversikt.stor [data-panel=SYSTEM] { grid-area: sys; }
-.oversikt.stor .sonar .sonarrader { display: none; }      /* kontakttabellen bär klassningen och vad sonar hör */
+.oversikt.stor .sonar .sonarrader { display: none; }
+/* sonar i översikten (Ö3): klassningen i kontakttabellen bara i det stora rutnätet */
+.kontakter .klassrad { display: none; font-weight: 400; color: var(--blek); white-space: normal; max-width: 24ch; }
+.oversikt.stor .kontakter .klassrad { display: block; }      /* kontakttabellen bär klassningen och vad sonar hör */
 /* centralen i översikten (Ö2): instrumentbandet överst; mätarna i stort fönster, siffrorna i ett mindre */
 .oversikt { grid-template-rows: auto minmax(0, 1fr); }
 .oversikt > .bandpanel { grid-column: 1 / -1; }
@@ -686,6 +689,8 @@ svg.sonartext { position: absolute; inset: 0; width: 100%; height: 100%; font: v
 .sonartext .linjal { stroke: currentColor; stroke-width: 1; }
 .sonartext .fora { font-weight: 700; }
 .sonartext .egen { font-size: 13px; font-weight: 700; }
+.doda-sektorn .skugga { fill: var(--s-linjal); opacity: .35; }
+.sonartext .namnrad .namn { font-weight: 700; }
 .sonartext .etikett { paint-order: stroke; stroke: var(--s-skarm); stroke-width: 3px; stroke-linejoin: round; }
 .sonar .dampad { opacity: .55; }
 .sonar .s-threat { color: var(--s-hot); }

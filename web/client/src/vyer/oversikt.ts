@@ -36,6 +36,13 @@ export function lagesrader(ov: OverviewView): Line[] {
 
 export const KOLUMNER = ["Kontakt", "Bäring", "Drift", "Avstånd", "Kurs · fart", "Lösning"];
 
+/** Sonars klassning bortom första ledet och hur säker den är: "tvåskruv, trolig jagare · god" (Ö3). */
+export function klassning(r: ContactRow): string {
+  const resten = r.classification.split(",").slice(1).map((d) => d.trim()).filter(Boolean).join(", ");
+  const q = kvalitet(r.class_quality);
+  return [resten, q].filter(Boolean).join(" · ");
+}
+
 /** Tabellens celler för en kontakt, i KOLUMNER:s ordning. */
 export function kontaktCeller(r: ContactRow): string[] {
   const klass = r.classification.split(",")[0]!.trim();
@@ -53,7 +60,9 @@ export function kontaktRad(r: ContactRow): HTMLElement {
   const c = kontaktCeller(r);
   const sista = c.length - 1;
   return el("tr", `slag-${r.kind}${r.held ? "" : " tappad"}`,
-    ...c.map((t, i) => el("td", i === 0 ? "namn" : i === sista ? `kvalitet q${r.quality ?? "x"}` : "", t)));
+    ...c.map((t, i) => el("td", i === 0 ? "namn" : i === sista ? `kvalitet q${r.quality ?? "x"}` : "", t,
+      // sonars klassning på en rad under namnet, i det stora rutnätet (Ö3)
+      i === 0 ? el("div", "klassrad", klassning(r)) : null)));
 }
 
 const T = ORD.tillstand;
@@ -242,6 +251,7 @@ export class Oversikt {
       this.band.visa(this.spel);
     }
     this.band.stor = stor;
+    this.sonar.namnrad = stor;
     return stor;
   }
 

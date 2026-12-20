@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-20 – Ö3: sonar i översikten
+
+- **I spel:** i det stora rutnätet går vattenfallet över hela bredden (000–360) under instrumenten, ungefär en
+  femtedel av höjden, med de hållna kontakternas namn i en rad ovanför strecken (hot först; ett namn som krockar står
+  inte), döda sektorn akterut skuggad efter vår kurs över tiden och sonars ljud markerade som i sonarvyn.
+  Kontakttabellen har sonars klassning bortom första ledet och hur säker den är på en rad under namnet
+  ("tvåskruv, trolig jagare · god"). Sonarvyn skuggar också döda sektorn, med en post i teckenförklaringen.
+- **Var:** `web/client/src/vyer/sonar.ts` (`namnrad`, `dodaSektorn`, `huvud`, `DODA_SEKTORN_GRADER`),
+  `oversikt.ts` (`klassning`, raden `klassrad`), `stil.css`. Döda sektorns bredd (±30°, `OwnShip.baffle_deg`) står
+  inte i kontraktet än och är en konstant i klienten. Prov i `test/sonar.test.ts` och `test/oversikt.test.ts`.
+
 ## 2026-12-20 – Ö2: instrumenten i översikten
 
 - **I spel:** översikten har centralens instrument överst (panelen INSTRUMENTEN): gyrot, djupet, farten, telegrafen,

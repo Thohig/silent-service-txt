@@ -288,7 +288,8 @@ describe("vattenfallet ur konvojen", () => {
   it("teckenförklaringen är terminalens", () => {
     const poster = [...visa(VY).el.querySelectorAll(".sonarforklaring .post")].map((p) => p.textContent);
     expect(poster).toContain("bredare spår = starkare ljud");
-    expect(poster.length).toBe(ORD.sonar.forklaring.length + 1);
+    expect(poster.length).toBe(ORD.sonar.forklaring.length + 2);      // + styrkan och döda sektorn (klientens)
+    expect(poster.at(-1)).toBe("▒ döda sektorn akterut");
     expect(poster).toContain("‹gir plottet: målet girade");
   });
 });
@@ -316,5 +317,47 @@ describe("tangenterna", () => {
     expect(s.visarLosning).toBe(false);
     expect(s.el.querySelector(".sonarrubrik")!.textContent).not.toContain("plottets lösning");
     expect(s.tangent("k")).toBe(false);
+  });
+});
+
+describe("vattenfallet i översikten (Ö3)", () => {
+  const cl = (o: Partial<import("../src/kontrakt").ContactLine>) => ({ _typ: "ContactLine", designation: "S-1",
+    classification: "jagare", class_quality: 2, bearing: 90, drift: null, solution_quality: null, kind: "threat", held: true,
+    ...o }) as import("../src/kontrakt").ContactLine;
+
+  it("döda sektorn skuggas akterut efter vår kurs, och kan stängas av", () => {
+    const v = tom([], { course: 90 });
+    const s = visa(v);
+    const f = s.fall()!;
+    const rutor = [...s.bild.querySelectorAll(".doda-sektorn .skugga")];
+    expect(rutor.length).toBeGreaterThan(0);
+    const forsta = rutor[0]!;
+    const mitt = Number(forsta.getAttribute("x")) + Number(forsta.getAttribute("width")) / 2 - 22;   // VANSTER_PX
+    expect(Math.abs(mitt - f.x(270))).toBeLessThan(1.5);
+    expect(Number(forsta.getAttribute("width"))).toBeCloseTo(60 * f.pxPerGrad, 0);
+    const av = new Sonar();
+    av.dodaSektorn = false;
+    av.visa({ vyer: { sonar: v } } as never);
+    expect(av.bild.querySelector(".doda-sektorn")).toBeNull();
+  });
+
+  it("namnraden: de hållna kontakternas namn ovanför sina streck, de tappade inte", () => {
+    const s = new Sonar();
+    s.namnrad = true;
+    s.visa({ vyer: { sonar: tom([cl({}), cl({ designation: "S-2", bearing: 270, kind: "civil" }),
+      cl({ designation: "S-3", held: false, bearing: 200 })]) } } as never);
+    const namn = [...s.bild.querySelectorAll(".namnrad text")];
+    expect(namn.map((t) => t.textContent)).toEqual(["S-1", "S-2"]);
+    const f = s.fall()!;
+    expect(Number(namn[0]!.getAttribute("x"))).toBeCloseTo(22 + f.x(90), 0);
+    expect(s.huvud).toBe(HUVUD_PX + 16);
+    expect(Number(namn[0]!.getAttribute("y"))).toBeLessThan(s.huvud - 6);   // ovanför linjalen
+  });
+
+  it("två namn som krockar: det första (hotet) står", () => {
+    const s = new Sonar();
+    s.namnrad = true;
+    s.visa({ vyer: { sonar: tom([cl({ designation: "S-10", bearing: 90 }), cl({ designation: "S-11", bearing: 90.5, kind: "civil" })]) } } as never);
+    expect([...s.bild.querySelectorAll(".namnrad text")].map((t) => t.textContent)).toEqual(["S-10"]);
   });
 });

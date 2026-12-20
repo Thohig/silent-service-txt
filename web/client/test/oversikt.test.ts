@@ -157,3 +157,27 @@ describe("högre upplösning och det stora rutnätet (Ö1)", () => {
     }
   });
 });
+
+describe("sonar i översikten (Ö3)", () => {
+  it("klassningen bortom första ledet och hur säker den är, i det stora rutnätet", async () => {
+    const { klassning } = await import("../src/vyer/oversikt");
+    expect(klassning(k({ classification: "ytfartyg, tvåskruv, trolig jagare", class_quality: 2 }))).toBe("tvåskruv, trolig jagare · god");
+    expect(klassning(k({ classification: "okänd", class_quality: 0 }))).toBe("dålig");
+    const r = kontaktRad(k({}));
+    expect(r.querySelector("td.namn .klassrad")!.textContent).toBe("snabb · god");
+  });
+
+  it("stort: vattenfallet har namnraden; litet: inte", () => {
+    const { skarm, spel } = duell();
+    const o = skarm.oversikt;
+    o.storlek(1600);
+    o.visa(spel);
+    o.sonar.rita();
+    expect(o.sonar.namnrad).toBe(true);
+    expect(o.sonar.bild.querySelector(".namnrad")).not.toBeNull();
+    expect(o.sonar.bild.querySelector(".doda-sektorn")).not.toBeNull();
+    o.storlek(1200);
+    o.sonar.rita();
+    expect(o.sonar.bild.querySelector(".namnrad")).toBeNull();
+  });
+});
