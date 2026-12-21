@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.1 (2): Clydes fasta kort
+
+- **I spel:** Firth of Clyde har samma botten, land, vrak och sjökort i varje spel (clyde, clyde-in och världen):
+  dragna ur områdets eget frö (`AreaDef.chart_seed` 1962), inte spelets. Förut varierade djupen ±8 % och kortets små fel
+  med fröet. Tidvattnet, molnen, bevakningen, fisket och trafiken dras som förut ur spelets frö. Ett fast kort är det
+  som gör områdenas kort till statiska filer (M7) möjliga.
+- **Var:** `area.AreaDef.chart_seed` och `make_seabed` (byggs en gång per process och delas: botten är oföränderlig);
+  scenariot drar fortfarande sitt tal för botten, så att resten av fröet inte flyttas. `tests/test_area.py` (samma
+  botten och kort i alla frön och båda varianterna, tidvattnet och molnen olika).
+- **Mätt** (`kontroll.py --bara clyde,clyde-in`, frön 0–15): clyde passiv på grund 16 som förut (142 min); ja klar
+  3 ⇒ 2, missad inspelning 12 ⇒ 14, tiden ute 1 ⇒ 0; clyde-in passiv tiden ute 16 som förut; ja inspelad 12 ⇒ 14.
+  "Som förra baslinjen" (inom bruset); baslinjen sparad för de två. `kalibrering/clyde.py` (frön 1–16): clyde-in ja
+  inspelad 12 ⇒ 14, verktyg 13 ⇒ 15, besticksfel vid slutet i medel 0,80 ⇒ 0,77 nm; clyde ja klar 3 ⇒ 2, verktyg 4 ⇒ 2,
+  besticksfel ja 0,16 ⇒ 0,22 nm (högst 0,36 ⇒ 0,53), verktyg 0,19 ⇒ 0,20. Övriga scenarier oförändrade (fingeravtrycket).
+
 ## 2026-12-21 – 7.1 (1): Firth of Clyde som område
 
 - **I spel:** inget. Clydes hav är ett område (`area.CLYDE`, beslut 11 steg 1): platsen och klockan, havsbruset,

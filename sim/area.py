@@ -199,6 +199,9 @@ class TrawlDef:
                                        DepthBand(seabed, self.min_depth_m)))
 
 
+_FIXED_SEABEDS: dict[str, tuple] = {}         # områdets nyckel → (definitionen, botten, kortet): de fasta korten
+
+
 def date_day(date: str) -> int:
     """Dagen i månaden ur områdets datum ("28 OKTOBER 1962" ⇒ 28)."""
     return int(date.split()[0])
@@ -231,6 +234,7 @@ class AreaDef:
     background_noise: float | None = None
     current_kn: float | None = None
     seabed: str = ""
+    chart_seed: int | None = None               # fast kort (7.1): botten och kortet ur det här fröet, inte spelets
     chart_err_nm: float = 0.5
     chart_miss_p: float = 0.25
     lights: tuple[Lighthouse, ...] = ()
@@ -263,7 +267,19 @@ class AreaDef:
                            sea_state=self.sea_state, **_place(self.place, utc_offset_h=self.utc_offset_h), **kw)
 
     def make_seabed(self, rng: random.Random) -> tuple[Seabed, Seabed]:
-        """Botten och sjökortet (kortets fel `chart_err_nm`, berg som saknas `chart_miss_p`), ur samma ström."""
+        """Botten och sjökortet (kortets fel `chart_err_nm`, berg som saknas `chart_miss_p`), ur samma ström. Med
+        `chart_seed` (fast kort, 7.1) dras båda ur den i stället för fröet: samma land, djup och kort i varje spel och i
+        världen, byggda en gång per process (`rng` används inte, men den som anropar drar den ändå, så att resten av
+        fröet inte flyttas)."""
+        if self.chart_seed is not None:
+            got = _FIXED_SEABEDS.get(self.key)
+            if got is None or got[0] != self:
+                got = (self, *self._draw_seabed(random.Random(self.chart_seed)))
+                _FIXED_SEABEDS[self.key] = got
+            return got[1], got[2]
+        return self._draw_seabed(rng)
+
+    def _draw_seabed(self, rng: random.Random) -> tuple[Seabed, Seabed]:
         from .seabed import AREA_SEABEDS
         seabed = AREA_SEABEDS[self.seabed](rng)
         return seabed, seabed.chart_copy(rng, err_nm=self.chart_err_nm, miss_p=self.chart_miss_p)
@@ -507,7 +523,7 @@ CLYDE = AreaDef(
     ), initial=1, width_nm=0.1),
     air=None,
     utc_offset_h=1.0, background_noise=64.0, current_kn=0.0,
-    seabed="clyde", chart_err_nm=0.1, chart_miss_p=0.0, lights=CLYDE_LIGHTS,
+    seabed="clyde", chart_seed=1962, chart_err_nm=0.1, chart_miss_p=0.0, lights=CLYDE_LIGHTS,
     tide=TideDef(flood_set=355.0, peak_kn=(1.0, 1.4)),          # floden sätter uppför firthen
     clouds=CloudDef(cover=(0.75, 0.95), first_s=(20 * 60, 90 * 60), break_s=(10 * 60, 25 * 60),
                     gap_s=(80 * 60, 180 * 60)),

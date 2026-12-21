@@ -448,7 +448,8 @@ som en rad i menyn, och överfarten mellan områden. Till sist epoken: krisens k
 kärnladdningen som slut och en ny epok vid driftsättning.
 
 **7.1, Clyde som område** *(byggt 2026-12-21, i beslut 11:s tre steg)*: (1) havet ur scenariot till `area.CLYDE`,
-fingeravtrycket oförändrat.
+fingeravtrycket oförändrat; (2) fast kort (`AreaDef.chart_seed`): clyde ja klar 3 ⇒ 2, clyde-in ja inspelad 12 ⇒ 14 av 16,
+inom bruset, baslinjen sparad för de två.
 
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller

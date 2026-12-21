@@ -53,8 +53,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   södra ände går ut ur kortet. Öarna är ellipser med brant strand (8 m + 400 m/nm). Kortet (40 × 40 nm,
   Pladda i (14; 4)): Arran som ellips, Arrandjupet ~150 m, västra rännan mellan Bute och Great Cumbrae
   ~3,5 nm och 60–80 m, Largs-rännan öster om ön under 1 nm och 30–45 m, sedan ~3 nm brett förbi Toward
-  och Dunoon, Holy Loch en grund vik (10–28 m) västerut. Djupen ±8 % med fröet. Sjökortet (`chart_copy`,
-  0,1 nm) är det noggranna brittiska kortet: stränder och öar flyttade ~0,1 nm, djupen ±5 %.
+  och Dunoon, Holy Loch en grund vik (10–28 m) västerut. Sjökortet (`chart_copy`, 0,1 nm) är det noggranna
+  brittiska kortet: stränder och öar flyttade ~0,1 nm, djupen ±5 %. Fast kort sedan 7.1 (2): botten och kortet dras ur
+  områdets eget frö (`AreaDef.chart_seed`, 1962), inte spelets, och är desamma i varje spel och i världen (byggda en
+  gång per process); förut varierade djupen ±8 % och kortets fel med fröet.
 - **Firth of Clyde som område** (`area.CLYDE`, 7.1): havet står i områdets definition, inte i scenariot: platsen och
   klockan (UTC+1), havsbruset 64 dB, ingen ström utom tidvattnet (`TideDef`: floden mot 355°, 1,0–1,4 kn), molnen
   (`CloudDef`), botten och kortet (`seabed: "clyde"`, `AREA_SEABEDS`, kortets fel 0,1 nm), fyrarna, den fasta

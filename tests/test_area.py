@@ -36,6 +36,21 @@ def test_clyde_builds_its_sea_from_the_area():
     assert build_scenario("clyde", random.Random(2)).world.env.clock_start == CLYDE.start_clock
 
 
+def test_clyde_has_a_fixed_chart_the_same_in_every_game():
+    """7.1 (2): botten, land och sjökortet är desamma i varje frö och variant (statiska filer per område), medan
+    tidvattnet och molnen fortfarande dras ur fröet."""
+    from sim.scenario import build_scenario
+    from sim.seabed import contours
+    scs = [build_scenario(k, random.Random(s)) for k in ("clyde", "clyde-in") for s in (0, 1, 5)]
+    first = scs[0]
+    for sc in scs[1:]:
+        assert sc.world.env.seabed == first.world.env.seabed and sc.chart_seabed == first.chart_seabed
+    lines = [contours(sc.chart_seabed, 10, 0, 30, 35, (20, 50, 100)) for sc in scs[:2]]
+    assert lines[0] == lines[1]
+    assert len({sc.world.env.tide.peak_kn for sc in scs}) > 1 and len({sc.world.env.clouds.cover for sc in scs}) > 1
+    assert first.chart_seabed != first.world.env.seabed       # kortet är det brittiska kortet, med sina små fel
+
+
 def test_the_same_seed_gives_the_same_calendar_and_another_seed_another():
     a = KARIBIEN.calendar(random.Random(3), 3 * DAY)
     b = KARIBIEN.calendar(random.Random(3), 3 * DAY)

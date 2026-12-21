@@ -1010,6 +1010,13 @@ kuba, krig, konvoj, sundet), inga undantag. `tma_kvalitet.py` övning/kuba/konvo
   `MAX_H` 10 h (clyde); hela kontrollen ~9 min på 4 kärnor.
 - Prestanda: Firth-bottnen analytiskt 7 ms/tick, i rutnät 0,05 nm 2 ms (fel < 1 m för 99 % av punkterna).
 
+**Clydes fasta kort (2026-12-21, 7.1 (2), `area.CLYDE.chart_seed`):** botten och sjökortet samma i alla frön.
+- `kontroll.py --bara clyde,clyde-in` (frön 0–15), före ⇒ efter: clyde passiv på grund 16 ⇒ 16 (142 min); ja klar
+  3 ⇒ 2, missad 12 ⇒ 14, tiden ute 1 ⇒ 0; clyde-in passiv tiden ute 16 ⇒ 16; ja inspelad 12 ⇒ 14, tiden ute 4 ⇒ 2.
+  Som förra baslinjen; sparad för de två scenarierna.
+- `clyde.py` (frön 1–16): clyde-in ja inspelad 12 ⇒ 14, verktyg 13 ⇒ 15, besticksfel 0,80 ⇒ 0,77 nm i medel; clyde ja
+  klar 3 ⇒ 2, verktyg 4 ⇒ 2, besticksfel ja 0,16 ⇒ 0,22 nm (högst 0,36 ⇒ 0,53), verktyg 0,19 ⇒ 0,20.
+
 **Kärnvapenrådet (2026-11-19, KV1–KV8, `rad.py`, 8 frön):**
 - `kuba`: patrol_end 8; 23 råd, zampoliten ja 3, starpom ja 0, inga nycklar. De tre ja var signalladdningar
   som sonaren tog för skarpa med god kvalitet (plottets avstånd till jagaren var fel), alltså B-59-läget:

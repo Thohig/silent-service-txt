@@ -873,7 +873,7 @@ def clyde_seabed(rng: random.Random) -> Seabed:
     """Firth of Clyde från Pladda till Holy Loch (stiliserad): breda farvattnet mellan Arran och
     Ayrshire (Arrandjupet ~150 m), förträngningen vid Cumbraeöarna (västra rännan ~3,5 nm,
     Largs-rännan under 1 nm), sedan 3 nm brett förbi Toward och Dunoon, Holy Loch en grund vik
-    västerut. Djupen varierar lite med fröet."""
+    västerut. Djupen varierar lite med `rng`; området har ett fast kort (`area.CLYDE.chart_seed`, 7.1)."""
     v = lambda d: d * rng.uniform(0.92, 1.08)          # noqa: E731
     main = (((16.0, -8.0), (17.0, 4.0), (18.5, 10.6), (18.3, 16.6), (20.0, 21.6), (20.1, 25.8),
              (22.3, 31.2), (23.6, 34.0)),
