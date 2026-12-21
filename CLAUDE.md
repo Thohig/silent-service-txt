@@ -394,7 +394,8 @@ för in varje färdigt steg där.
 - **Testerna i Actions så mycket som möjligt** (beslutat 2026-12-19): `uv run python tests/ci.py [namn=…] [alla=1]` gör en
   commit av arbetsträdet på samma sätt, pushar den till `test/<namn>`, startar `tester.yml` på grenen
   (`workflow_dispatch`: alla tester med `--slow`, klienten och e2e; proven per uppdrag i workern, `@uppdrag`, bara i
-  Chromium, i alla tre webbläsarna med `alla=1` som vid push till main, på natten och inför en utläggning), väntar, skriver de jobb som föll och tar bort
+  Chromium, där de delas på två jobb med `--shard`, i alla tre webbläsarna med `alla=1` som vid push till main, på
+  natten och inför en utläggning), väntar, skriver de jobb som föll och tar bort
   grenen. `test/*` får pushas för det; Pages publicerar bara efter main. Lokalt körs bara det som måste köras på
   Macen: fingeravtrycket (`kalibrering/fingeravtryck.py` eller `tests/valj.py`, som också kör de snabba testerna)
   och `kontroll.py`; de långsamma testerna och klientens tester går i Actions. Före commit: fingeravtrycket lokalt och

@@ -20,8 +20,15 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   och 2–7 s efter (andra körningen: träff i cachen för både paketen och Python). pytest-jobbens spridning är
   testerna själva (delen och löparen), inte installationen. Andra körningen föll på ett tidsberoende servertest
   (`test_omraden.py::test_the_lobby_starts_an_area_process_and_closes_it_when_the_last_boat_goes`, går igenom lokalt).
-- **Kvar:** väggtiden går ned först om uppdragen i Chromium delas på flera jobb (`--shard` i Playwright) eller blir
-  färre (steg 7.6).
+- **Chromium i två jobb** (samma dag): `e2e (chromium 1/2)` kör allt utom `@uppdrag` och första halvan av dem,
+  `e2e (chromium 2/2)` andra halvan (Playwrights `--shard`; `uppdrag.spec.ts` går parallellt, så de delas ett och ett,
+  12 och 12). Bygget till Pages går i del 1. Väggtiden: VÄGGTID.
+- **Testet som föll:** `test_omraden.py::test_the_lobby_starts_an_area_process_and_closes_it_when_the_last_boat_goes`
+  väntade på 60 spelsekunder i tid 10 inom 20 s. Lobbyn drar havets frö ur slumpen, och i ~4 % av haven (5 av 120
+  lokalt) hör sonar en pingande jagare under den första minuten: den nya kontakten och maskins förslag om smygmotorn
+  sätter takten till 1, och 60 s hanns inte. Inget fel i servern; testet väntar nu på 15 spelsekunder (30 s), som
+  hinns också i takt 1. 60 gånger med `-n 4` bredvid nätets och områdenas tester: alla gick igenom.
+- **Kvar:** uppdragen blir färre i steg 7.6.
 
 ## 2026-12-21 – T1: plottet snabbare, varmstart
 

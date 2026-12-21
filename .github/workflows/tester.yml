@@ -76,13 +76,20 @@ jobs:
 
   e2e:
     # servern och den byggda klienten (web/client/e2e/, M1.8): två kaptener i Chromium; och kontrollpunkt C (8.1,
-    # docs/BYTET.md § 4): varje uppdrag i workern och startsidan utan servern, i alla tre webbläsarna, ett jobb var
+    # docs/BYTET.md § 4): varje uppdrag i workern och startsidan utan servern, i alla tre webbläsarna, ett jobb var.
+    # Chromium i två jobb (2026-12-21, väggtiden ~12 ⇒ ~7 min): del 1 allt utom @uppdrag och första halvan av dem
+    # (Playwrights --shard, proven i uppdrag.spec.ts delas ett och ett), del 2 andra halvan.
+    name: e2e (${{ matrix.webblasare }}${{ matrix.webblasare == 'chromium' && format(' {0}/2', matrix.del) || '' }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        webblasare: [chromium, firefox, webkit]
+        include:
+          - { webblasare: chromium, del: 1 }
+          - { webblasare: chromium, del: 2 }
+          - { webblasare: firefox, del: 1 }
+          - { webblasare: webkit, del: 1 }
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
@@ -107,7 +114,7 @@ jobs:
       # bygget till Pages (web/bygg.py: klienten i roten, ljud/, py/, flerspel/): pytest-jobben har ingen node och
       # hoppar över provet, här faller det i stället (tests/test_bygg.py); en gång räcker
       - name: Bygget till Pages
-        if: matrix.webblasare == 'chromium'
+        if: matrix.webblasare == 'chromium' && matrix.del == 1
         env:
           K114_KLIENT_KRAVS: "1"
         run: uv run pytest -q --slow -n0 tests/test_bygg.py
@@ -117,7 +124,12 @@ jobs:
         env:
           E2E_UPPDRAG: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.alla)) && 'alla' || 'chromium' }}
         run: |
-          if [ "${{ matrix.webblasare }}" != chromium ] && [ "$E2E_UPPDRAG" != alla ]; then
+          if [ "${{ matrix.webblasare }}" = chromium ]; then
+            if [ "${{ matrix.del }}" = 1 ]; then
+              npm run e2e -- --project=chromium --grep-invert @uppdrag
+            fi
+            npm run e2e -- --project=chromium --grep @uppdrag --shard=${{ matrix.del }}/2
+          elif [ "$E2E_UPPDRAG" != alla ]; then
             echo "::notice::Proven per uppdrag (@uppdrag) bara i Chromium den här gången (alla tre: tests/ci.py alla=1)"
             npm run e2e -- --project=${{ matrix.webblasare }} --grep-invert @uppdrag
           else
@@ -127,7 +139,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-spar-${{ matrix.webblasare }}
+          name: e2e-spar-${{ matrix.webblasare }}-${{ matrix.del }}
           path: web/client/test-results/
           retention-days: 7
 

@@ -393,7 +393,10 @@ def test_the_lobby_starts_an_area_process_and_closes_it_when_the_last_boat_goes(
     pid = srv.areas.open["karibien"].proc.pid
     game.command("kurs 135")
     game.command("tid 10")
-    assert _until(lambda: game.status().ordered_course == 135 and game.now >= 60, [game])
+    # Inte 60 s: i karibien har ~4 % av haven en pingande jagare nära starten, och den nya kontakten och förslaget om
+    # smygmotorn sätter takten till 1 (60 spelsekunder tog då > 20 s, föll i Actions 2026-12-21). 15 s räcker för att
+    # visa att havet sparas med tiden och kursen, och hinns också i takt 1.
+    assert _until(lambda: game.status().ordered_course == 135 and game.now >= 15, [game], timeout=30.0)
     t = game.now
     game._ch.ws.close()
     assert _until(lambda: _health(addr)["omraden"] == 0)                     # sparat och stängt
