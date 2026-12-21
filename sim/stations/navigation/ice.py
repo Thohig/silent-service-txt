@@ -394,9 +394,17 @@ class IceMixin:
         r = distance(self.est_x, self.est_y, wp.x, wp.y)
         return "wp", c, r, {"sigma": wp.sigma(self.now)}
 
+    def station_task(self) -> bool:
+        """Är drivstationen vårt mål: ordern kräver den (Arktis, uppgiften "station"), eller kaptenen har beordrat
+        `drivstationen` och vi styr dit. I världen (7.2 (3), Barents) är Nord-7 bara en plats på kortet: då föreslår
+        navigatören varken att gå dit eller att stoppa och gå upp vid den."""
+        return "station" in self.game.knowledge.order_tasks or isinstance(self.steer, StationSteer)
+
     def near_station(self) -> bool:
         if self.goal == "circle":
             return True
+        if not self.station_task():
+            return False
         k = self.game.knowledge
         tr = k.station_track()
         if tr is not None and tr.held and tr.observations and tr.observations[-1].se > 6:
@@ -515,7 +523,7 @@ class IceMixin:
                          {"kind": thickness_words(latest.thickness), "sigma": sigma},
                          order="vak", cooldown=600)
         wp = self.game.knowledge.waypoints.get(STATION_NAME)
-        if wp is not None and self.steer is None and self.vak is None and \
+        if wp is not None and self.steer is None and self.vak is None and self.station_task() and \
                 self.ship.depth > PERISCOPE_DEPTH + 1:
             aim = self.station_aim()
             if aim is not None and aim[0] == "wp" and aim[2] > 2 * STATION_ARRIVE_NM:

@@ -458,7 +458,9 @@ signalladdningar, mätt med `varld.py` i Actions (`kalibrering/README.md`).
 (2) fast kort (`AreaDef.chart_seed`): ovning passiv på grund median 18 ⇒ 16 min, ja klar 122 ⇒ 124 min, Arktis och
 duellerna oförändrade, baslinjen sparad för de sju; (3) packisen i världen (`barents-varld`, i fred, inte i menyn eller
 på servern än): drivstationerna driver med isen, jaktubåten i kalendern, och under isen styr beredskapen jaktubåtarna
-i stället för jagare och flyg; mätt med `varld.py` i Actions (`kalibrering/README.md`). Kolafjorden i världen väntar på
+i stället för jagare och flyg; mätt med `varld.py` i Actions (`kalibrering/README.md`). Granskningens fynd rättade
+(2026-12-21): T-3 är en främmande isstation för sonar, navigatören föreslår Nord-7 bara när den är målet, och
+stationerna läggs ut igen när de driver ut ur ett hav som lever en vecka. Kolafjorden i världen väntar på
 hamnen och rundturen vid kajen (7.6).
 
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott

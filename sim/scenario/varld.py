@@ -11,7 +11,7 @@ import math
 import random
 
 from ..air import AirPatrol
-from ..arctic import DriftStation
+from ..arctic import IceCamps
 from ..area import KARIBIEN, AreaDef
 from ..campaign import WorldTheatre
 from ..geo import distance
@@ -257,8 +257,10 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
         for tr in adef.trawls:
             tr.populate(world, rng, env.seabed, first=n)
             n += tr.n
-        for sid, sx, sy in adef.stations:          # drivstationerna på isen (7.2)
-            world.contacts.append(DriftStation(sid, sx, sy))
+        if adef.stations:                           # stationerna på isen (7.2)
+            camps = IceCamps(adef.stations, size)
+            camps.populate(world)
+            world.spawners.append(camps)
     if adef.lane_until:
         traffic = adef.make_traffic(random.Random(rng.random()), world=True)
     else:
@@ -278,7 +280,7 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
         env.seabed = kuba_seabed(sb_rng, (own[0].state.x, own[0].state.y), size)
         chart = env.seabed.chart_copy(sb_rng, err_nm=0.5)
     tide_table = tide.table_copy(random.Random(rng.random())) if tide is not None else None
-    known = [(name, x, y, 0.1, 0) for name, x, y in adef.places]
+    known = [(name, x, y, 0.1, 0) for name, x, y in adef.places] + _camp_positions(world)
     order = WORLD_ORDERS.get(adef.key, WORLD_ORDER).format(
         date=adef.date, area=adef.name.upper(), first=_clock(adef.start_clock, windows[0]),
         every=WINDOW_EVERY_S // 60, reports=_report_clocks(adef.start_clock, reports))
@@ -305,6 +307,15 @@ def _start_state(adef: AreaDef, rng: random.Random) -> ShipState:
     return ShipState(x=x, y=y, course=course, speed=5, depth=80, max_depth=400)
 
 
+def _camp_positions(world: World) -> list[tuple]:
+    """Stationerna på isen i ordern (7.2 (3)): där de ligger när båten går in. Isen driver dem vidare, och osäkerheten
+    växer som för Arktis drivstation (`Knowledge.Waypoint`, `WAYPOINT_DRIFT_KN`)."""
+    camps = next((sp for sp in world.spawners if isinstance(sp, IceCamps)), None)
+    if camps is None:
+        return []
+    return [(name, x, y, 0.1, world.time) for name, x, y in camps.positions(world)]
+
+
 def renewed_boat(scenario: Scenario, rng: random.Random, n: int) -> tuple[OwnShip, Scenario]:
     """En ny båt på plats n i ett område där den förra är slut (`Sea.renew`, M5.4): samma namn och order, en ny
     besättning, ett eget id (det gamla utfallet står kvar under det gamla), och en start mitt i området som de andra,
@@ -319,4 +330,8 @@ def renewed_boat(scenario: Scenario, rng: random.Random, n: int) -> tuple[OwnShi
     adef = scenario.theatre.adef if scenario.theatre is not None and scenario.theatre.adef is not None else KARIBIEN
     boat = OwnShip(_start_state(adef, rng), id=f"{base}-{k}")
     _clear_start(boat, world, rng, list(world.all_boats), adef.start_box)
-    return boat, dataclasses.replace(scenario, crew=_crew())
+    known = scenario.known_positions
+    if any(isinstance(sp, IceCamps) for sp in world.spawners):     # stationerna har drivit sedan havet började (7.2)
+        names = {c.name for c in adef.stations}
+        known = [k for k in known if k[0] not in names] + _camp_positions(world)
+    return boat, dataclasses.replace(scenario, crew=_crew(), known_positions=known)

@@ -3,6 +3,27 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.2 (3), rättat: T-3 är inte Nord-7, och Nord-7 är inget mål i världen
+
+- **I spel (`barents-varld`):** Sonar klassar den amerikanska isön T-3 som "dieselgenerator, främmande isstation", inte
+  som drivstationen. Förut tog navigatören den för Nord-7: "kurs mot drivstationen" styrde mot T-3, och nära den sa han
+  "Vi är vid Nord-7. Föreslår ytläge." Navigatören föreslår inte längre att gå till Nord-7 i världen (förut efter 5 s
+  och sedan var 15:e minut, och ja-boten drog båten dit), och inte stopp eller ytläge vid den, om inte kaptenen själv
+  beordrat `drivstationen`. Arktis och duellerna är oförändrade (fingeravtrycket).
+- **Ett hav som lever en vecka** (flera båtar, `SEA_S`): stationerna driver 0,25 kn (inte en halv sjömil i timmen,
+  som kommentaren sa) och är ute ur området efter ~72 h. En station som drivit ut läggs ut igen där den började, och en
+  båt som går in senare får dem i ordern där de ligger då.
+- **Var:** `arctic.ForeignStation` (`Vessel.sonar_kind`, `sonar._CLASS_STAGES["foreign_station"]`, ryskan i
+  `russian.CLASS_RU`; `Knowledge.benign` räknar "isstation"), `arctic.IceCamps` (spawnern), `area.IceCamp`
+  (`AreaDef.stations`), `scenario/varld.py` (`_camp_positions`, `renewed_boat`), `navigation/ice.py`
+  (`station_task`: `near_station` och `station_go`). Testerna i `tests/test_barents_varld.py`, ett per fel; det
+  långsamma testet prövar nu att båten inte fastnat (tid mot isen, rörelse sista timmen) i stället för avståndet till
+  en station, och driften prövas i världen, inte ur konstanterna.
+- **Mätt** i Actions (`varld.py scenario=barents-varld`, 24 h, frön 1–8): alla 8 patrullerar med alla tre botarna.
+  Ja-boten får sitt första förslag efter 10 min (förut "gå till Nord-7" efter 5 s). Jaktubåten följde den 15 gånger
+  (förut 2: båten drogs mot Nord-7 i väster, utanför jaktubåtens ruta), sköt aldrig; beredskapen högst 1,9 (1,5), 63 %
+  av tiden i luckor över 30 min (68 %). `kontroll.py` som baslinjen.
+
 ## 2026-12-21 – 7.2 (3): Barents i världen, packisen i Nord-3
 
 - **I spel:** Packisen i Nord-3 är världens tredje område, `barents-varld`, **i fred** den 24 oktober. Det finns

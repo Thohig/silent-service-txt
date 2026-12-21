@@ -1109,6 +1109,17 @@ och Nord-3:s botten och sjökort är desamma i alla frön (duellens korta hav, 1
   12 h i frö 3, tills skrovet brast.
 - passiv: 8 patrullerar. Jaktubåten följde 4 och bröt 4; beredskapen högst 0,9.
 
+**Barents i världen, rättat (2026-12-21, granskningen av 7.2 (3): T-3 en främmande isstation, inga förslag om Nord-7
+i världen, stationerna läggs ut igen; Actions, 24 h, frön 1–8):**
+- ja: 8 patrullerar. Första förslaget efter 10 min (förut "gå till Nord-7" efter 5 s, och sedan var 15:e min). 15
+  pejlingar (17 rapporter) och lika många sökningar, ingen jakt med anfall. Jaktubåten hörd 14 gånger, följde 15 (bröt
+  5), sköt 0 (förut följde 2: båten drogs mot Nord-7 i väster, utanför jaktubåtens ruta). Beredskapen högst 1,9. Lucka
+  i median 6 min, p90 46 min, 63 % av tiden i luckor över 30 min.
+- verktyg: 8 patrullerar. 15 pejlingar och sökningar; jaktubåten följde 9 (bröt 2), sköt 0. Lucka i median 6 min,
+  55 % i luckor över 30 min.
+- passiv: 8 patrullerar. Jaktubåten följde 4 och bröt 4; beredskapen högst 0,9 (som förut).
+- `kontroll.py`: som baslinjen.
+
 **Kärnvapenrådet (2026-11-19, KV1–KV8, `rad.py`, 8 frön):**
 - `kuba`: patrol_end 8; 23 råd, zampoliten ja 3, starpom ja 0, inga nycklar. De tre ja var signalladdningar
   som sonaren tog för skarpa med god kvalitet (plottets avstånd till jagaren var fel), alltså B-59-läget:

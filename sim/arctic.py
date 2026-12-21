@@ -82,6 +82,60 @@ class DriftStation(Vessel):
         return STATION_LEVEL
 
 
+class ForeignStation(DriftStation):
+    """En främmande station på isen (världens T-3, 7.2): sonar klassar den som en främmande isstation, aldrig som
+    vår drivstation, så att navigatören inte styr mot den under namnet Nord-7."""
+    sonar_kind = "foreign_station"
+
+
+class IceCamps:
+    """Stationerna på isen i världen (7.2 (3), `area.IceCamp`): de driver med isen, och i ett hav som lever längre än
+    en patrull (flera båtar, `scenario.varld.SEA_S`) driver de ut ur området. Då läggs en ny station ut där den förra
+    började (en ny flak uppströms i norr; sonar hör den som en ny kontakt), så att ordern och kortet för en båt som
+    går in senare (`positions`) pekar på något."""
+
+    def __init__(self, camps, size_nm: float):
+        # (namnet, sanningens id, x, y vid start, främmande, nummer): bara enkla värden, de sparas
+        self.camps = [[c.name, c.id, c.x, c.y, c.foreign, 1] for c in camps]
+        self.size_nm = size_nm
+
+    def populate(self, world) -> None:
+        for c in self.camps:
+            world.contacts.append(self._make(c))
+
+    @staticmethod
+    def _make(c) -> DriftStation:
+        name, sid, x, y, foreign, n = c
+        cls = ForeignStation if foreign else DriftStation
+        return cls(sid if n == 1 else f"{sid}-{n}", x, y)
+
+    def _vessel(self, world, c):
+        vid = c[1] if c[5] == 1 else f"{c[1]}-{c[5]}"
+        return next((v for v in world.contacts if v.id == vid), None)
+
+    def positions(self, world) -> list[tuple[str, float, float]]:
+        """Var stationerna ligger nu (namnet, x, y): ordern för en båt som går in."""
+        out = []
+        for c in self.camps:
+            v = self._vessel(world, c)
+            if v is not None:
+                out.append((c[0], v.state.x, v.state.y))
+        return out
+
+    def step(self, world) -> None:
+        size = self.size_nm
+        for c in self.camps:
+            v = self._vessel(world, c)
+            if v is None:
+                continue
+            x, y = v.state.x, v.state.y
+            if 0.0 <= x <= size and 0.0 <= y <= size:
+                continue
+            world.contacts.remove(v)
+            c[5] += 1
+            world.contacts.append(self._make(c))
+
+
 class EnemySub(Vessel):
     def __init__(self, id: str, state: ShipState, base: float = US_SUB_BASE):
         super().__init__(id=id, kind="submarine", state=state, side="enemy")

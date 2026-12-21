@@ -81,6 +81,18 @@ class Ground:
 
 
 @dataclass(frozen=True)
+class IceCamp:
+    """En station på isen i världen (7.2 (3)): sanningens id, namnet på kortet och i ordern, läget vid start, och om
+    den är främmande (`arctic.ForeignStation`: sonar tar den aldrig för vår drivstation). Den driver med isen
+    (`arctic.DriftStation`); driver den ut ur området läggs en ny station ut där den började (`arctic.IceCamps`)."""
+    id: str
+    name: str
+    x: float
+    y: float
+    foreign: bool = False
+
+
+@dataclass(frozen=True)
 class SubPatrol:
     """En ubåt som patrullerar i området efter kalendern (3.12): kommer in från `entry` (utanför kanten), patrullerar
     rutan `box` (x0, y0, x1, y1) i `stay_s` från att den gått in och går sedan ut samma väg. `kind` är "foxtrot"
@@ -335,8 +347,9 @@ class AreaDef:
     night_visibility_nm: float | None = None
     ice: IceDef | None = None
     fairway: FairwayDef | None = None
-    # drivstationerna på isen i världen (7.2 (3)): (id, x, y) vid start; de driver med isen (`arctic.DriftStation`)
-    stations: tuple[tuple[str, float, float], ...] = ()
+    # stationerna på isen i världen (7.2 (3)): läget vid start; de driver med isen (`arctic.IceCamps`) och står i ordern
+    # där de ligger när båten går in (`scenario/varld.py`)
+    stations: tuple[IceCamp, ...] = ()
 
     def crisis_t(self, c: Crisis) -> int:
         """Simtiden för en händelse i krisens kalender (0 = när området börjar)."""
@@ -691,8 +704,9 @@ KOLA = AreaDef(
 # `scenario/duell.py` alltid haft, nu som ett område (7.2). Polarnatt; isen driver mot sydväst, ljudet går i isens profil
 # (`ArcticProfile`, inget språngskikt). Inga fartyg på ytan och inget flyg.
 # I världen (7.2 (3), `barents-varld`): fred. Den sovjetiska drivstationen Nord-7 och den amerikanska isön T-3 driver
-# med isen genom området (en halv sjömil i timmen åt sydväst: med dem uppströms i norr är de kvar i området i över två
-# dygn); en amerikansk jaktubåt patrullerar kring T-3 efter kalendern, och efter en pejling eller en sänkning leder
+# med isen genom området (en kvarts sjömil i timmen mot 200°: med dem uppströms i norr är de kvar i området i tre
+# dygn, längre än en patrull; i ett hav med flera båtar läggs en ny station ut där den började när den drivit ut,
+# `arctic.IceCamps`); en amerikansk jaktubåt patrullerar kring T-3 efter kalendern, och efter en pejling eller en sänkning leder
 # fienden den dit (`campaign.WorldTheatre._sub_search`): under isen finns inga jagare och inget flyg. Båtarna går in
 # under iskanten i söder, kurs nord.
 NORD3 = AreaDef(
@@ -707,8 +721,7 @@ NORD3 = AreaDef(
     at_war=False, helos=False,
     subs=(SubPatrol("jaktubåten", "ssn", box=(8.0, 6.0, 18.0, 17.0), entry=(14.0, 26.0),
                     every_s=(2 * 3600, 6 * 3600), stay_s=(10 * 3600, 16 * 3600)),),
-    stations=(("NORD7", 7.0, 17.0), ("T3", 15.0, 18.0)),
-    places=(("Nord-7", 7.0, 17.0), ("T-3", 15.0, 18.0)),
+    stations=(IceCamp("NORD7", "Nord-7", 7.0, 17.0), IceCamp("T3", "T-3", 15.0, 18.0, foreign=True)),
     start_box=(6.0, 1.0, 14.0, 4.0), start_course=20.0,
 )
 

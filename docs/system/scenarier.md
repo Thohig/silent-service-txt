@@ -521,7 +521,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `campaign.WorldTheatre`): packisen i Nord-3 som världens tredje område, **i fred** (24 oktober). Inte i menyn och inte på
   servern än. Havet är Nord-3:s: det fasta kortet, packisen som driver mot 200° i 0,25 kn, isens ljudprofil och
   polarnatten. Drivstationerna Nord-7 (sovjetisk) och T-3 (den amerikanska isön) driver med isen (`AreaDef.stations`,
-  `arctic.DriftStation`). De börjar uppströms i norr och är kvar i området patrullens 60 timmar. Båten börjar under
+  `area.IceCamp`, `arctic.IceCamps`). De börjar uppströms i norr och är kvar i området patrullens 60 timmar (Nord-7 i
+  ~72 h); i ett hav med flera båtar (en vecka, `SEA_S`) läggs en station som drivit ut ut igen där den började, och en
+  båt som går in senare får dem i ordern där de ligger då (`varld.renewed_boat`). T-3 är en `arctic.ForeignStation`:
+  sonar klassar den som "dieselgenerator, främmande isstation", aldrig som drivstationen, så navigatören tar den aldrig
+  för Nord-7. Nord-7 är en plats på kortet, inget mål: navigatören föreslår inte att gå dit och inte ytläge vid den,
+  om inte kaptenen beordrat `drivstationen` (`NavigationStation.station_task`; Arktis har uppgiften "station"). Båten börjar under
   iskanten i söder, kurs 020 (`start_box`). Ordern säger: spana under isen, oupptäckt, och sänd bara från vakar och
   råkar.
   **Kalendern:** en amerikansk jaktubåt (`area.SubPatrol` "ssn", `subpatrol.PatrolSSN`) patrullerar kring T-3, 10–16 h

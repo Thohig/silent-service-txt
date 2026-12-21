@@ -146,6 +146,8 @@ CLASS_RU = {
     "maskinbuller, stillaliggande": "шум механизмов, без хода",
     "dieselgenerator, trolig drivstation": "дизель-генератор, вероятно дрейфующая станция",
     "dieselgenerator, drivstation på isen": "дизель-генератор, дрейфующая станция на льду",
+    "dieselgenerator, trolig isstation": "дизель-генератор, вероятно станция на льду",
+    "dieselgenerator, främmande isstation": "дизель-генератор, иностранная станция на льду",
     "bredbandigt brus, ingen tydlig maskin": "широкополосный шум, механизмов не слышно",
     "trolig isskruvning": "вероятно торошение льда",
     "isljud, ingen maskin": "шум льда, механизмов нет",

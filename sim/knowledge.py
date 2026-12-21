@@ -46,7 +46,7 @@ def _ship_like(tr: "ContactTrack") -> bool:
     """Ett hållet fartyg som kan gå i konvoj: inte civilt, inte en ubåt, inte isljud eller drivstationen."""
     c = tr.classification or ""
     return tr.held and tr.sunk_t is None and not tr.civil and not submerged_submarine(c) and \
-        not any(w in c for w in ("isljud", "isskruvning", "drivstation", "ubåt", "torped", "bevakningsfartyg"))
+        not any(w in c for w in ("isljud", "isskruvning", "drivstation", "isstation", "ubåt", "torped", "bevakningsfartyg"))
 
 
 @dataclass
@@ -152,7 +152,7 @@ class ContactTrack:
         som hot, och vakthavande föreslog att vänta på mörkret för den)."""
         c = self.classification
         return self.class_quality >= Quality.GOD and \
-            ("isljud" in c or "isskruvning" in c or "drivstation" in c or "fiskebåt" in c or self.civil)
+            ("isljud" in c or "isskruvning" in c or "drivstation" in c or "isstation" in c or "fiskebåt" in c or self.civil)
 
     @property
     def friendly(self) -> bool:

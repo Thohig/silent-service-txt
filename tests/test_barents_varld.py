@@ -116,14 +116,106 @@ def test_the_staff_speaks_of_submarines_under_the_ice():
 
 
 def test_the_stations_drift_with_the_ice_and_stay_in_the_area_for_the_patrol():
-    """Nord-7 och T-3 ligger uppströms: med isens drift (0,25 kn mot 200°) är de kvar i området patrullens 60 timmar."""
+    """Nord-7 och T-3 ligger uppströms: med isens drift (0,25 kn mot 200°) är de kvar i området patrullens 60 timmar.
+    I världen driver de med isen (förut prövades bara konstanterna: utan `drifts_with_ice` gick testet ändå igenom)."""
     import math
     from sim.scenario.varld import LIMIT_S
     ice = NORD3.ice
     run = ice.drift_kn * LIMIT_S / 3600.0
-    for _sid, x, y in NORD3.stations:
-        ex, ey = x + run * math.sin(math.radians(ice.drift_set)), y + run * math.cos(math.radians(ice.drift_set))
+    for c in NORD3.stations:
+        ex, ey = c.x + run * math.sin(math.radians(ice.drift_set)), c.y + run * math.cos(math.radians(ice.drift_set))
         assert 0.0 < ex < NORD3.size_nm and 0.0 < ey < NORD3.size_nm
+    g = _game(8)
+    w = g.world
+    start = {v.id: (v.state.x, v.state.y) for v in w.contacts if isinstance(v, DriftStation)}
+    assert start == {c.id: (c.x, c.y) for c in NORD3.stations}
+    for _ in range(600):
+        g.tick()
+    vx, vy = w.env.ice.drift_velocity()
+    for v in w.contacts:
+        if isinstance(v, DriftStation):
+            x0, y0 = start[v.id]
+            assert v.state.x == pytest.approx(x0 + vx * 600, abs=1e-6)
+            assert v.state.y == pytest.approx(y0 + vy * 600, abs=1e-6)
+            assert distance(x0, y0, v.state.x, v.state.y) == pytest.approx(ice.drift_kn * 600 / 3600, rel=1e-6)
+
+
+def test_a_station_that_drifts_out_of_a_long_sea_is_laid_out_again_and_new_boats_are_told_where():
+    """Med flera båtar lever havet en vecka (`SEA_S`), längre än stationerna är kvar i området (Nord-7 efter ~72 h): en
+    station som drivit ut läggs ut igen där den började, och ordern för en båt som går in senare säger var de ligger
+    nu, inte där de låg när havet började."""
+    from sim.arctic import ForeignStation, IceCamps
+    from sim.scenario.varld import renewed_boat
+    rooms = world_patrol_room(random.Random(3), NORD3, boats=2)
+    w = rooms[0].world
+    camps = next(sp for sp in w.spawners if isinstance(sp, IceCamps))
+    w.time = 80 * 3600
+    nord7 = next(v for v in w.contacts if v.id == "NORD7")
+    t3 = next(v for v in w.contacts if v.id == "T3")
+    assert isinstance(t3, ForeignStation) and not isinstance(nord7, ForeignStation)
+    nord7.state.x, nord7.state.y = 0.5, -0.1        # utdriven
+    t3.state.x, t3.state.y = 9.0, 3.0               # på väg ut
+    camps.step(w)
+    ids = sorted(v.id for v in w.contacts if isinstance(v, DriftStation))
+    assert ids == ["NORD7-2", "T3"]
+    new = next(v for v in w.contacts if v.id == "NORD7-2")
+    assert (new.state.x, new.state.y) == (7.0, 17.0) and not isinstance(new, ForeignStation)
+    _boat, sc = renewed_boat(rooms[0], random.Random(4), 0)
+    known = {k[0]: k[1:] for k in sc.known_positions}
+    assert known["Nord-7"] == (7.0, 17.0, 0.1, w.time) and known["T-3"] == (9.0, 3.0, 0.1, w.time)
+    assert len(sc.known_positions) == 2
+
+
+def test_the_navigator_never_takes_the_american_t3_for_nord7():
+    """Nära T-3 klassar sonar den som en främmande isstation, inte som drivstationen: navigatören styr mot Nord-7 på
+    huvudstabens läge och säger aldrig att vi är vid Nord-7 (förut: "Styr på sonarbäringen mot Nord-7 (S-1)", mot
+    T-3)."""
+    from sim.events import ReportDelivered
+    from sim.geo import bearing_to
+    from sim.stations.navigation import NavigationStation
+    g = _game(1)
+    w = g.world
+    nav = g.station(NavigationStation)
+    t3 = next(v for v in w.contacts if v.id == "T3")
+    o = g.boat.state
+    o.x, o.y, o.course = t3.state.x, t3.state.y - 1.5, 0.0
+    o.depth = o.ordered_depth = 100.0
+    nav.est_x, nav.est_y = o.x, o.y
+    texts: list[str] = []
+    g.bus.subscribe(ReportDelivered, lambda e: texts.append(e.report.text))
+    g.command("fart 4")
+    for _ in range(600):
+        g.tick()
+    k = g.knowledge
+    assert any("isstation" in tr.classification for tr in k.tracks.values())
+    assert k.station_track() is None and not nav.near_station()
+    g.command("drivstationen")
+    g.tick()
+    wp = k.waypoints["Nord-7"]
+    to_wp = bearing_to(nav.est_x, nav.est_y, wp.x, wp.y)
+    to_t3 = bearing_to(o.x, o.y, t3.state.x, t3.state.y)
+    assert abs((o.ordered_course - to_wp + 180) % 360 - 180) < 2
+    assert abs((o.ordered_course - to_t3 + 180) % 360 - 180) > 45
+    assert not any("sonarbäringen mot Nord-7" in t or "Vi är vid Nord-7" in t for t in texts)
+
+
+def test_in_the_world_the_navigator_does_not_propose_going_to_the_drift_station():
+    """Nord-7 är en plats på kortet i världen, inget mål: navigatören föreslår inte att gå dit (förut efter 5 s och
+    sedan var 15:e minut, och ja-boten drog båten dit). Beordrar kaptenen drivstationen gäller den som i Arktis."""
+    from sim.events import ReportDelivered
+    from sim.stations.navigation import NavigationStation
+    from sim.stations.navigation.tasks import Station as StationSteer
+    g = _game(1)
+    nav = g.station(NavigationStation)
+    types: list[str] = []
+    g.bus.subscribe(ReportDelivered, lambda e: types.append(e.report.type))
+    for _ in range(300):
+        g.tick()
+    assert "nav.suggest.station_go" not in types and not nav.station_task()
+    g.command("drivstationen")
+    assert isinstance(nav.steer, StationSteer) and nav.station_task()
+    arktis = Game(build_scenario("arktis", random.Random(1)), seed=1)
+    assert arktis.station(NavigationStation).station_task()
 
 
 def test_the_barents_world_saves_and_loads_to_the_same_game():
@@ -158,20 +250,30 @@ def test_hours_under_the_ice_bring_the_hunter_submarine_and_no_one_is_caught_in_
     for seed in (1, 2):
         g = _game(seed)
         due: list[int] = []
+        types: list[str] = []
         g.bus.subscribe(ReportDelivered, lambda e, g=g, due=due: e.report.kind == "suggest" and due.append(g.now + 20))
+        g.bus.subscribe(ReportDelivered, lambda e, types=types: types.append(e.report.type))
+        touching, hour_ago = 0, None
         for _ in range(6 * 3600):
             if g.over:
                 break
             g.tick()
+            touching += g.boat.sys.ice_contact
+            if g.now == 5 * 3600:
+                hour_ago = (g.boat.state.x, g.boat.state.y)
             if due and g.now >= due[0]:
                 due.pop(0)
                 if g.active_suggestion():
                     g.command("ja")
         assert g.world.mission.get("world_subs"), f"frö {seed}"
         assert not g.over or g.world.outcome.get("outcome") != "lost", f"frö {seed}"
+        # inte fast i isen: båten har inte legat mot isen länge och har rört sig den sista timmen (förut prövades
+        # avståndet till en station < 25 nm, alltid sant i ett hav på 20 × 20 nm; frön 1–3: 0–39 s mot isen, 1,3–3,6 nm
+        # i timmen)
+        assert touching < 600, f"frö {seed}: {touching} s mot isen"
         o = g.boat.state
-        assert min(distance(o.x, o.y, v.state.x, v.state.y) for v in g.world.contacts
-                   if isinstance(v, DriftStation)) < 25.0
+        assert g.over or distance(*hour_ago, o.x, o.y) > 1.0, f"frö {seed}"
+        assert "nav.suggest.station_go" not in types, f"frö {seed}"
 
 
 def test_the_way_out_under_the_ice_goes_below_the_keels():

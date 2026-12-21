@@ -68,6 +68,10 @@ _CLASS_STAGES = {
                    "trålare, diesel, en axel, dieselgeneratorer"],
     "station": ["okänd kontakt", "maskinbuller, stillaliggande", "dieselgenerator, trolig drivstation",
                 "dieselgenerator, drivstation på isen"],
+    # en främmande station på isen (världens T-3, 7.2): generatorn låter inte som våra, och navigatören tar den aldrig
+    # för Nord-7 (`Knowledge.station_track`)
+    "foreign_station": ["okänd kontakt", "maskinbuller, stillaliggande", "dieselgenerator, trolig isstation",
+                        "dieselgenerator, främmande isstation"],
     "ice": ["okänd kontakt", "bredbandigt brus, ingen tydlig maskin", "trolig isskruvning",
             "isljud, ingen maskin"],
 }
@@ -238,7 +242,8 @@ class SonarStation:
             if v.kind == "torpedo":
                 events += self._enemy_torpedo(world, v)
                 continue
-            kind = "sub627" if other else v.kind        # de andra båtarna har sina egna klassningssteg (7.0)
+            # de andra båtarna har sina egna klassningssteg (7.0), och den främmande isstationen (7.2)
+            kind = "sub627" if other else (v.sonar_kind or v.kind)
             t = self._tracks.setdefault(v.id, _Tracking())
             t.fluct = 0.95 * t.fluct + self.rng.gauss(0.0, 0.5)
             se = self.signal_excess(world, v, t, heard)

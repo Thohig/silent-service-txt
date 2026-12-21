@@ -17,6 +17,7 @@ class Vessel:
     has_radar: bool = False
     drifts_with_ice = False      # klassattribut: står på isen och driver med den
     airborne = False             # klassattribut: flyger (ingen ström, inget ljud i vattnet)
+    sonar_kind = None            # klassattribut: sonarns klassningssteg (`sonar._CLASS_STAGES`) om inte `kind`s
 
     @property
     def depth(self) -> float:
