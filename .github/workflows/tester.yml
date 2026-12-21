@@ -1,6 +1,8 @@
-# Alla tester (även --slow: hela spel, statistik över frön) vid push till main, pull request och när
+# Alla tester (även --slow: hela spel, statistik över frön) vid push till main, pull request, varje natt och när
 # de startas för hand. Ändringar som bara rör dokumentation kör inget. Webbversionen publiceras först när
 # testerna för en push till main gått igenom (pages.yml, workflow_run): namnet "tester" används där.
+# Proven per uppdrag i workern (@uppdrag, web/client/e2e/uppdrag.spec.ts, ~11 min per webbläsare) går i alla tre
+# webbläsarna vid push till main, på natten och när de begärs (tests/ci.py alla=1); annars bara i Chromium.
 name: tester
 
 on:
@@ -13,20 +15,28 @@ on:
     paths-ignore:
       - "**.md"
       - "docs/**"
+  schedule:
+    - cron: "0 3 * * *"     # 03.00 UTC, på main: uppdragen i alla tre webbläsarna
   workflow_dispatch:
     inputs:
+      alla:
+        description: "Proven per uppdrag (@uppdrag) i alla tre webbläsarna, inte bara Chromium (tests/ci.py alla=1)"
+        type: boolean
+        default: false
       bilder:
         description: "Bildjämförelsen av klienten (web/client/bilder/, mot referenserna för Linux)"
         type: boolean
         default: false
 
+# per händelse: nattens körning på main får aldrig avbryta en push till main (pages.yml väntar på den)
 concurrency:
-  group: tester-${{ github.ref }}
+  group: tester-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   # --slow i tre delar (tests/conftest.py, --shard: efter testets namn), så att ett jobb håller sig långt under
-  # tidsgränsen när de långa spelen blir fler (2026-12-18: i ett jobb 30 min och avbrutet vid 94 %).
+  # tidsgränsen när de långa spelen blir fler (2026-12-18: i ett jobb 30 min och avbrutet vid 94 %). Fyra delar
+  # provades 2026-12-21: 6,1–8,6 min mot 7,3–8,8, så de långa testerna själva sätter tiden; tillbaka till tre.
   pytest:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -39,6 +49,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
         with:
           enable-cache: true
+          cache-dependency-glob: uv.lock   # uv:s cache (hjulen) efter låsfilen
+          cache-python: true               # och uv:s Python 3.12, så att den inte hämtas varje gång
       - name: Installera Python och beroenden
         run: |
           uv python install 3.12
@@ -65,18 +77,28 @@ jobs:
 
   e2e:
     # servern och den byggda klienten (web/client/e2e/, M1.8): två kaptener i Chromium; och kontrollpunkt C (8.1,
-    # docs/BYTET.md § 4): varje uppdrag i workern och startsidan utan servern, i alla tre webbläsarna, ett jobb var
+    # docs/BYTET.md § 4): varje uppdrag i workern och startsidan utan servern, i alla tre webbläsarna, ett jobb var.
+    # Chromium i två jobb (2026-12-21, väggtiden ~12 ⇒ ~7 min): del 1 första halvan av @uppdrag (Playwrights --shard,
+    # proven i uppdrag.spec.ts delas ett och ett; det längsta, ~6 min, står först och hamnar här), del 2 andra halvan
+    # och allt utom @uppdrag.
+    name: e2e (${{ matrix.webblasare }}${{ matrix.webblasare == 'chromium' && format(' {0}/2', matrix.del) || '' }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        webblasare: [chromium, firefox, webkit]
+        include:
+          - { webblasare: chromium, del: 1 }
+          - { webblasare: chromium, del: 2 }
+          - { webblasare: firefox, del: 1 }
+          - { webblasare: webkit, del: 1 }
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
         with:
           enable-cache: true
+          cache-dependency-glob: uv.lock   # uv:s cache (hjulen) efter låsfilen
+          cache-python: true               # och uv:s Python 3.12, så att den inte hämtas varje gång
       - name: Installera Python och beroenden
         run: |
           uv python install 3.12
@@ -94,18 +116,32 @@ jobs:
       # bygget till Pages (web/bygg.py: klienten i roten, ljud/, py/, flerspel/): pytest-jobben har ingen node och
       # hoppar över provet, här faller det i stället (tests/test_bygg.py); en gång räcker
       - name: Bygget till Pages
-        if: matrix.webblasare == 'chromium'
+        if: matrix.webblasare == 'chromium' && matrix.del == 1
         env:
           K114_KLIENT_KRAVS: "1"
         run: uv run pytest -q --slow -n0 tests/test_bygg.py
+      # @uppdrag i Firefox och WebKit bara vid push till main, på natten och med alla=1 (huvudkommentaren)
       - name: E2e i ${{ matrix.webblasare }}
         working-directory: web/client
-        run: npm run e2e -- --project=${{ matrix.webblasare }}
+        env:
+          E2E_UPPDRAG: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.alla)) && 'alla' || 'chromium' }}
+        run: |
+          if [ "${{ matrix.webblasare }}" = chromium ]; then
+            if [ "${{ matrix.del }}" = 2 ]; then
+              npm run e2e -- --project=chromium --grep-invert @uppdrag
+            fi
+            npm run e2e -- --project=chromium --grep @uppdrag --shard=${{ matrix.del }}/2
+          elif [ "$E2E_UPPDRAG" != alla ]; then
+            echo "::notice::Proven per uppdrag (@uppdrag) bara i Chromium den här gången (alla tre: tests/ci.py alla=1)"
+            npm run e2e -- --project=${{ matrix.webblasare }} --grep-invert @uppdrag
+          else
+            npm run e2e -- --project=${{ matrix.webblasare }}
+          fi
       - name: Spåren när det gick fel
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-spar-${{ matrix.webblasare }}
+          name: e2e-spar-${{ matrix.webblasare }}-${{ matrix.del }}
           path: web/client/test-results/
           retention-days: 7
 
@@ -121,6 +157,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
         with:
           enable-cache: true
+          cache-dependency-glob: uv.lock   # uv:s cache (hjulen) efter låsfilen
+          cache-python: true               # och uv:s Python 3.12, så att den inte hämtas varje gång
       - name: Installera Python och beroenden
         run: |
           uv python install 3.12

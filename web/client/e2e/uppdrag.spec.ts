@@ -62,19 +62,8 @@ async function spela(page: Page, sekunder: number): Promise<{ ja: boolean }> {
   return { ja };
 }
 
-for (const nyckel of UPPDRAG) {
-  test(`uppdraget ${nyckel} i workern`, { tag: "@uppdrag" }, async ({ page }, info) => {
-    test.setTimeout(600_000);
-    const fel = felPaSidan(page);
-    const tider = await taBefalet(page, nyckel);
-    const { ja } = await spela(page, SPELTID_S);
-    info.annotations.push({ type: "tider", description: `${nyckel}: ordern ${tider.order.toFixed(1)} s, befälet ${tider.befal.toFixed(1)} s, ja ${ja ? "på ett förslag" : "utan förslag"}` });
-    console.log(`${info.project.name} ${nyckel}: ordern efter ${tider.order.toFixed(1)} s, befälet efter ${tider.befal.toFixed(1)} s, ${ja ? "ja på ett förslag" : "inget förslag"}`);
-    await expect(page.locator(".logg .slutrapport")).toHaveCount(0);
-    expect(fel).toEqual([]);
-  });
-}
-
+// Först: det längsta provet (~6 min) börjar medan de andra går i de övriga workerna, i stället för ensamt sist;
+// med --shard 1/2 (tester.yml, Chromium i två jobb) hamnar det i första halvan.
 test("ett kort uppdrag till slutet: slutrapporten och Enter till menyn", { tag: "@uppdrag" }, async ({ page }) => {
   test.setTimeout(900_000);
   const fel = felPaSidan(page);
@@ -104,3 +93,16 @@ test("ett kort uppdrag till slutet: slutrapporten och Enter till menyn", { tag: 
   await expect(page.locator(".installningar .beskrivning")).toContainText(`Senaste uppdraget hade frö ${FRO}.`);
   expect(fel).toEqual([]);
 });
+
+for (const nyckel of UPPDRAG) {
+  test(`uppdraget ${nyckel} i workern`, { tag: "@uppdrag" }, async ({ page }, info) => {
+    test.setTimeout(600_000);
+    const fel = felPaSidan(page);
+    const tider = await taBefalet(page, nyckel);
+    const { ja } = await spela(page, SPELTID_S);
+    info.annotations.push({ type: "tider", description: `${nyckel}: ordern ${tider.order.toFixed(1)} s, befälet ${tider.befal.toFixed(1)} s, ja ${ja ? "på ett förslag" : "utan förslag"}` });
+    console.log(`${info.project.name} ${nyckel}: ordern efter ${tider.order.toFixed(1)} s, befälet efter ${tider.befal.toFixed(1)} s, ${ja ? "ja på ett förslag" : "inget förslag"}`);
+    await expect(page.locator(".logg .slutrapport")).toHaveCount(0);
+    expect(fel).toEqual([]);
+  });
+}

@@ -381,7 +381,8 @@ för in varje färdigt steg där.
   gång per commit i `.fingeravtryck/`) och de långsamma spelen bara om det skiljer sig, nätets tester, de ändrade
   testfilerna, och allt vid ändrade beroenden; bara dokumentation kör inget. `--slow` före större steg (nya
   system, kalibrering). Webben publiceras först när CI:s tester gått igenom (`pages.yml` efter `tester.yml`). GitHub Actions (`.github/workflows/tester.yml`) kör alla
-  testerna (`--slow`, i tre jobb med `--shard I/3`, `tests/conftest.py`) vid push till main, pull request och manuellt (`workflow_dispatch`); ändringar som
+  testerna (`--slow`, i tre jobb med `--shard I/3`, `tests/conftest.py`) vid push till main, pull request, varje natt (03.00 UTC, main) och manuellt (`workflow_dispatch`); uv:s cache och
+  Python cachas (`setup-uv`: `cache-dependency-glob: uv.lock`, `cache-python`); ändringar som
   bara rör `.md` och `docs/` kör inget. `.github/workflows/kalibrering.yml` kör `kontroll.py` mot baslinjen varje
   söndag och för hand och misslyckas när något flyttat (efter en medveten ändring: `--spara` lokalt och committa). Repot är offentligt sedan 2026-11-21 (minuterna är
   gratis). `setup-uv` har inga flyttande huvudtaggar: exakt version (`@v10.3.3`); övriga actions på huvudversion. Scenariotestet hoppar över de korta
@@ -395,9 +396,11 @@ för in varje färdigt steg där.
   inbäddade repon (`matning_ci.split_untracked`). Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
   `matning.yml` kör bara mätningen (testerna och `kontroll.py` har sina egna flöden, fingeravtrycket körs lokalt):
   Linux och Mac skiljer sig i sista decimalen, så jämför mätningar gjorda på samma ställe.
-- **Testerna i Actions så mycket som möjligt** (beslutat 2026-12-19): `uv run python tests/ci.py [namn=…]` gör en
+- **Testerna i Actions så mycket som möjligt** (beslutat 2026-12-19): `uv run python tests/ci.py [namn=…] [alla=1]` gör en
   commit av arbetsträdet på samma sätt, pushar den till `test/<namn>`, startar `tester.yml` på grenen
-  (`workflow_dispatch`: alla tester med `--slow`, klienten och e2e), väntar, skriver de jobb som föll och tar bort
+  (`workflow_dispatch`: alla tester med `--slow`, klienten och e2e; proven per uppdrag i workern, `@uppdrag`, bara i
+  Chromium, där de delas på två jobb med `--shard`, i alla tre webbläsarna med `alla=1` som vid push till main, på
+  natten och inför en utläggning), väntar, skriver de jobb som föll och tar bort
   grenen. `test/*` får pushas för det; Pages publicerar bara efter main. Lokalt körs bara det som måste köras på
   Macen: fingeravtrycket (`kalibrering/fingeravtryck.py` eller `tests/valj.py`, som också kör de snabba testerna)
   och `kontroll.py`; de långsamma testerna och klientens tester går i Actions. Före commit: fingeravtrycket lokalt och

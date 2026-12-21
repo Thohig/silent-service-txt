@@ -210,6 +210,37 @@ Hytten och loggboken nås som förut med sina ord.
 - **Tester:** `tests/test_gamla_webben_borta.py` läser den svenska README ur `README.sv.md` och prövar den engelska
   (Pages-länken, inget `uv run` före Development, bilderna och licensen); `tests/test_bygg.py` och e2e
   (`flytt.spec.ts`) prövar att förhandsbilden finns i bygget.
+## 2026-12-21 – Testerna i Actions: uppdragen i en webbläsare utanför main
+
+- **I spel:** inget. Proven per uppdrag i workern (`@uppdrag`, `web/client/e2e/uppdrag.spec.ts`, 24 uppdrag) går i
+  Firefox och WebKit bara vid push till main, i en ny nattlig körning (03.00 UTC, main) och när de begärs
+  (`tests/ci.py alla=1`, inför en utläggning); vid `tests/ci.py` och pull request bara i Chromium. Resten av e2e går som
+  förut i alla tre. Pages väntar som förut på testerna för en push till main, som alltid kör alla tre.
+- **Var:** `.github/workflows/tester.yml` (`schedule`, indata `alla`, `E2E_UPPDRAG` i e2e-steget, `--grep-invert
+  @uppdrag` i Firefox/WebKit; `concurrency` per händelse, så att natten aldrig avbryter en push till main som
+  `pages.yml` väntar på; `setup-uv` med `cache-dependency-glob: uv.lock` och `cache-python`), `tests/ci.py` (`alla=1`).
+- **Mätt** (jobbens tid, min): före (push till main och en `ci.py`) e2e chromium 11,4/11,8, firefox 11,8/11,6, webkit
+  11,6/12,0, pytest 5,6–11,1. Efter (två `ci.py namn=snabbare`) firefox 1,2/1,3, webkit 1,5/20,2 (andra gången tog
+  installationen av WebKits paket 19 min, löparens nät), chromium 11,9/11,6, pytest 5,0–8,1 och 7,5–9,5. Ungefär
+  21 löparminuter mindre per körning; väggtiden är som förut ~12 min, eftersom Chromium med uppdragen sätter den.
+  Cachen gav inget mätbart: uv:s cache var redan på (`enable-cache`), och uv, Python och `uv sync` tog 2–5 s före
+  och 2–7 s efter (andra körningen: träff i cachen för både paketen och Python). pytest-jobbens spridning är
+  testerna själva (delen och löparen), inte installationen. Andra körningen föll på ett tidsberoende servertest
+  (`test_omraden.py::test_the_lobby_starts_an_area_process_and_closes_it_when_the_last_boat_goes`, går igenom lokalt).
+- **Chromium i två jobb** (samma dag): `e2e (chromium 1/2)` kör första halvan av `@uppdrag`,
+  `e2e (chromium 2/2)` andra halvan och allt utom `@uppdrag` (Playwrights `--shard`; `uppdrag.spec.ts` går parallellt,
+  så de delas ett och ett, 12 och 12). Bygget till Pages går i del 1. Det längsta provet (övningen till slutrapporten,
+  ~6 min) står nu först i filen: sist gick det ensamt efter de andra (första försöket: del 2 8,7 min, del 1 3,6). Efter:
+  chromium 1/2 6,9 min (provet 6,2), 2/2 4,5, firefox 1,1, webkit 1,4. Körningen (`ci.py`) 12 min 26 s ⇒ 8 min 59 s;
+  nu sätter pytest-jobben väggtiden (7–9 min). Fyra delar i pytest provades (6,1–8,6 min mot 7,3–8,8, fler
+  löparminuter): de långa testerna själva sätter tiden, så tre delar som förut. Nästa steg där är att dela upp de
+  längsta testerna.
+- **Testet som föll:** `test_omraden.py::test_the_lobby_starts_an_area_process_and_closes_it_when_the_last_boat_goes`
+  väntade på 60 spelsekunder i tid 10 inom 20 s. Lobbyn drar havets frö ur slumpen, och i ~4 % av haven (5 av 120
+  lokalt) hör sonar en pingande jagare under den första minuten: den nya kontakten och maskins förslag om smygmotorn
+  sätter takten till 1, och 60 s hanns inte. Inget fel i servern; testet väntar nu på 15 spelsekunder (30 s), som
+  hinns också i takt 1. 60 gånger med `-n 4` bredvid nätets och områdenas tester: alla gick igenom.
+- **Kvar:** uppdragen blir färre i steg 7.6.
 
 ## 2026-12-21 – T1: plottet snabbare, varmstart
 
