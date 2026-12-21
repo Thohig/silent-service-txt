@@ -125,7 +125,7 @@ def test_the_cabin_in_a_scenario_sleeps_in_60x_until_the_phone_rings():
     titt var FRAME_S), tills starpom ringer; då 1× igen, och kaptenen svarar i telefonen."""
     e = Ensam("kuba", 3)
     e.befal()
-    now = e.clock.last
+    now = e.clock.last = 1000.0                   # en fast klocka: datorns ger ibland ett steg strax under 1 s
     outs = _command(e, "starpom har befälet")
     outs += _command(e, "sov")
     assert e.game.time_scale == 60
@@ -174,7 +174,7 @@ def test_the_cabin_in_every_scenario_ends_in_a_call_a_handback_or_sleep(key):
     konvoj-mot gick ned till 1× när starpom själv verkställde vakthavandes larmförslag)."""
     e = Ensam(key, 3)
     e.befal()
-    now = e.clock.last
+    now = e.clock.last = 1000.0                   # en fast klocka: datorns ger ibland ett steg strax under 1 s
     _command(e, "starpom har befälet")
     _command(e, "sov")
     assert e.game.time_scale == 60, key
