@@ -36,7 +36,7 @@ concurrency:
 jobs:
   # --slow i sex delar, delade efter testernas uppmätta tid (tests/tider.json, --shard i tests/conftest.py; förnyas med
   # tests/tider.py ur artefakterna tider-*), i varje del de längsta först, ett i taget till arbetarna (--maxschedchunk 1).
-  # Löparna är olika snabba (samma del 5–11 min): sex delar och inget test över ~2,5 min håller också en halvsnabb under
+  # Löparna är olika snabba (samma del 5–11 min): sex delar och inget test över ~4 min håller också en långsam under
   # 10 min. Fler delar: bara listan `del` (tests/test_tider.py ser att varje test körs en gång).
   pytest:
     runs-on: ubuntu-latest
