@@ -42,7 +42,20 @@ def test_unknown_tests_get_a_default_and_runs_are_averaged():
     assert tider.seconds("a", True, {"a": 3.0}) == 3.0
     assert tider.seconds("b", True, {"a": 3.0}) == tider.DEFAULT_SLOW_S
     assert tider.seconds("b", False, {}) == tider.DEFAULT_FAST_S
-    assert tider.merge([{"a": 1.0, "borta": 2.0}, {"a": 3.0, "ny": 4.0}]) == {"a": 2.0, "ny": 4.0}
+    assert tider.merge([[{"a": 1.0, "borta": 1.0}], [{"a": 1.0, "ny": 1.5}]]) == {"a": 1.0, "ny": 1.5}
+
+
+def test_a_slow_runner_does_not_make_its_tests_look_long():
+    """Tre körningar med testerna olika delade, löparna olika snabba: proportionerna mellan testerna blir de rätta."""
+    true = {f"t{k}": 5.0 + 3.0 * k for k in range(40)}
+    rng, runs = random.Random(2), []
+    for _ in range(3):
+        names = sorted(true)
+        rng.shuffle(names)
+        runs.append([{k: true[k] * v for k in names[i::4]} for i, v in enumerate((0.7, 1.0, 1.2, 1.7))])
+    got = tider.merge(runs)
+    ratio = [got[k] / true[k] for k in true]
+    assert max(ratio) / min(ratio) < 1.05
 
 
 def _collected(*args: str) -> list[str]:

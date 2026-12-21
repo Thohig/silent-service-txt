@@ -4,13 +4,14 @@
 
 `tests/tider.json` har sekunderna per test som de mättes på löparna: alla långsamma tester och de snabba som tar
 minst en halv sekund. Varje pytest-jobb i `tester.yml` skriver sina tider (`--tider FIL`) som en artefakt
-(`tider-<del>`); kommandot hämtar dem, tar medelvärdet om flera körningar anges (bättre: löparna är olika snabba, upp
-till 1,5 gånger) och skriver filen. Den behöver inte vara färsk för att allt ska köras: ett test som saknas räknas med ett standardvärde, och ett som tagits bort gör inget.
+(`tider-<del>`); kommandot hämtar dem, räknar bort löparnas olika fart (0,7–1,7 gånger), tar medelvärdet om flera
+körningar anges (bättre) och skriver filen. Den behöver inte vara färsk för att allt ska köras: ett test som saknas räknas med ett standardvärde, och ett som tagits bort gör inget.
 Förnya den när delarna drar isär, eller när långa tester kommit till.
 """
 from __future__ import annotations
 
 import json
+import statistics
 import sys
 import tempfile
 from collections.abc import Iterable
@@ -61,13 +62,28 @@ def write(path: Path, times: dict[str, float]) -> None:
                     encoding="utf-8")
 
 
-def merge(runs: list[dict[str, float]]) -> dict[str, float]:
-    """Medelvärdet per test över körningarna där det fanns med; testerna är den sista körningens (borttagna faller bort)."""
-    return {k: sum(r[k] for r in runs if k in r) / sum(k in r for r in runs) for k in runs[-1]}
+def merge(runs: list[list[dict[str, float]]]) -> dict[str, float]:
+    """Medelvärdet per test över körningarna (var och en en lista med delarnas tider) där det fanns med; testerna är den
+    sista körningens (borttagna faller bort). Varje del delas först med sin löpares fart: medianen av dess tider mot
+    medelvärdena, några varv tills det satt sig. Utan det ser testerna på en långsam löpare långa ut."""
+    parts = [p for run in runs for p in run]
+    speed = [1.0] * len(parts)
+    names = {k for p in parts for k in p}
+    for _ in range(10):
+        seen: dict[str, list[float]] = {k: [] for k in names}
+        for p, v in zip(parts, speed):
+            for k, s in p.items():
+                seen[k].append(s / v)
+        mean = {k: statistics.fmean(x) for k, x in seen.items()}
+        speed = [statistics.median([s / mean[k] for k, s in p.items() if mean[k] >= FIRST_S] or [1.0])
+                 for p in parts]
+        scale = statistics.fmean(speed)
+        speed = [v / scale for v in speed]
+    return {k: mean[k] for p in runs[-1] for k in p}
 
 
-def fetch(run_id: str) -> dict[str, float]:
-    """En körnings tider ur alla dess delar (artefakterna `tider-*`)."""
+def fetch(run_id: str) -> list[dict[str, float]]:
+    """En körnings tider, del för del (artefakterna `tider-*`)."""
     import matning_ci as m
     jobs = json.loads(m.gh("run", "view", run_id, "--json", "jobs").stdout)["jobs"]
     n = sum(j["name"].startswith("pytest") for j in jobs)
@@ -76,10 +92,7 @@ def fetch(run_id: str) -> dict[str, float]:
         files = sorted(Path(d).rglob("*.json"))
         if r.returncode or len(files) != n:
             raise SystemExit(f"körningen {run_id}: {len(files)} av {n} delars tider {r.stderr.strip()}")
-        out: dict[str, float] = {}
-        for f in files:
-            out |= {str(k): float(v) for k, v in json.loads(f.read_text(encoding="utf-8")).items()}
-    return out
+        return [{str(k): float(v) for k, v in json.loads(f.read_text(encoding="utf-8")).items()} for f in files]
 
 
 def main(argv: list[str]) -> int:
