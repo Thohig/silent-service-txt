@@ -359,12 +359,17 @@ registreras före stationerna, så en station ser alltid uppdaterad kunskap.
 
 ### Utbyggnadspunkter
 
-- **Trötthet, lojalitet, sabotage:** rapportfilter i `ReportQueue.filters`
-  ändrar `report.data` före formulering. Skicklighet går via
-  `CrewMember.effective_skill()`.
-- **Tal:** prenumerera på `ReportDelivered` (klienten: `web/client/src/tal.ts`; verkstaden: macOS `say`).
-- **Berättelselager, politisk officer:** prenumerera på händelser och
-  skicka egna rapporter.
+Ställen där spelet kan byggas ut utan att `Game` eller kärnan ändras:
+
+- **Ett nytt system:** en ny station i `DEFAULT_STATIONS` (se ovan).
+- **Rapporternas innehåll:** rapportfilter i `ReportQueue.filters` ändrar en rapports `data` innan den formuleras,
+  och besättningens skicklighet går genom `CrewMember.effective_skill()`.
+- **Något som ska reagera på rapporterna:** prenumerera på `ReportDelivered` på händelsebussen. Rapporten bär
+  `type`, `data`, sin rang (`rank`, `spoken`) och den ryska repliken (`speech`).
+- **Talet:** i spelet läser webbklienten upp rapporterna med webbläsarens talsyntes (`web/client/src/tal.ts`, efter
+  talnivån); i verkstaden i terminalen gör `ui/voices.py` det med macOS `say`.
+- **Stabens order och telegram:** en ny uppgiftstyp är en ny gren i `sim/theatre.py`; världens havsområden är klasser i
+  `sim/area.py` och `sim/campaign.py`.
 
 ## Om spelet
 

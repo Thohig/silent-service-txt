@@ -209,9 +209,10 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   av sig självt när en äldre sparfil läses; ett nytt fält i en annan klass, eller en omdöpt klass eller ett omdöpt
   fält, kräver en migrering när världar väl sparas (M5). `tests/test_state.py`: sparat mitt i ⇒
   samma rapporter och samma tillstånd framåt, alla scenarier.
-- **Utbyggnadskrokar:** rapportfilter (`ReportQueue.filters`, ändrar `data`) för
-  trötthet/lojalitet/sabotage; `CrewMember.effective_skill()` för all
-  prestationspåverkan; prenumeration på `ReportDelivered` för tal (`say`).
+- **Utbyggnadskrokar:** rapportfilter (`ReportQueue.filters`, ändrar `data`); `CrewMember.effective_skill()` för all
+  prestationspåverkan; prenumeration på `ReportDelivered` för det som ska reagera på rapporterna (talet: klienten
+  läser upp i `web/client/src/tal.ts`, verkstaden med `say` i `ui/voices.py`). Trötthet, lojalitet och besättningen som
+  människor är avslagna (se nedan).
 
 Systemen i detalj (läs filen för det system du ändrar, och uppdatera den där):
 - `docs/system/scenarier.md`: Civil trafik, Konvoj, Konvoj i plottet, Anfall, Övningen, Jagarkaptenerna,
