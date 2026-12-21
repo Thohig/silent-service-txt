@@ -32,7 +32,7 @@ Ur `docs/gemensam-server.md` (Gemensamma regler, Att lägga till fler spel):
 | Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 256 MB och 100 % (uppmätt, § 6) |
 | `Origin` bara `https://thohig.github.io`; `X-Forwarded-For` bara från 127.0.0.1 | i servern |
 | Gränser per IP-adress (förbindelser, nya rum per timme), IPv6 per /64 | i servern |
-| Inga konton, slumpade namn, ingen fritext mellan främlingar | båtarna heter K-114/K-119; ordern går bara till den egna båten, ingen chatt |
+| Inga konton, slumpade namn, ingen fritext mellan främlingar | båtarna heter K-114/K-119 i övningsduellen och B-59, B-130, B-4 … i världen; ordern går bara till den egna båten, ingen chatt |
 | Hälsoadress som visar om någon spelar | `/k114/halsa` → `{"rum": n, "spelare": n}` (botar räknas inte) |
 | Sparar inget utan tak | sparar inget: rummen finns bara i minnet |
 | `installera.sh` som går att köra igen och inte rör Caddy eller `ufw` | `deploy/installera.sh` här |
