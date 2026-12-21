@@ -90,3 +90,37 @@ def test_the_patrol_sends_helicopters_without_torpedoes():
     assert not H.HeloDef().torpedo
     sc = build_scenario("krig", random.Random(1))
     assert all(not sp.hdef.torpedo for sp in sc.world.spawners if isinstance(sp, H.HeloPatrol))
+
+
+def test_only_the_first_dip_and_a_moved_or_closer_one_is_an_alarm():
+    """Handprovet 2026-12-20 (kuba, krig): 7–10 larm per helikopter med samma långa mening. Nu hela förklaringen och
+    larm vid första doppet, sedan en kort rad; larm igen när den flyttat > 15° eller kommit närmare."""
+    from sim.sonar import TransientHeard
+    from sim.stations.sonar_room import DIP_FRESH_S, DIP_REPORT_S, SonarRoom
+    g, reports = _game()
+    son = g.station(SonarRoom)
+
+    def dip(bearing, near=False):
+        son._ping_near = lambda rl: (near, True)
+        n = len(reports)
+        son._on_sound(TransientHeard("dip_ping", bearing, 20.0, None, rl=130.0))
+        for _ in range(30):
+            g.tick()
+            if any(r.type == "sonar.dip" for r in reports[n:]):
+                break
+        return next(r for r in reports[n:] if r.type == "sonar.dip")
+
+    first = dip(100.0)
+    assert first.alarm and "helikopter" in first.text
+    g.world.time += DIP_REPORT_S
+    again = dip(108.0)                                  # samma punkt ungefär: kort rad, ingen larm
+    assert not again.alarm and again.text.startswith("Helikoptern doppar igen") and len(again.text) < 60
+    assert again.rank == 0 and first.rank == 2                # den korta raden är rutin för talet
+    g.world.time += DIP_REPORT_S
+    assert dip(130.0).alarm                             # flyttat 22°
+    g.world.time += DIP_REPORT_S
+    assert dip(133.0, near=True).alarm                  # mycket starka nu
+    g.world.time += DIP_REPORT_S
+    assert not dip(136.0, near=True).alarm
+    g.world.time += DIP_FRESH_S + 1
+    assert "helikopter" in dip(136.0).text              # länge sedan: hela meningen igen

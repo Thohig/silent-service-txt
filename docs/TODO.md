@@ -28,19 +28,20 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 - ~~Bandet i Clyde (2026-11-26)~~ Besvarat huvudlöst 2026-12-20 och rättat i H1 (2): "hinner inte ikapp" är rätt mot
   sanningen (Polarisbåten har redan passerat tvärs), förföljelsen efter den och fixen under bandet är borta. Väntläget
   vid farleden i hela Clyde (6 av 8 spel hörde aldrig Polarisbåten) hör till Clydes uppdrag i världen, planens 9.4.
-- Torpedlarmet (2026-11-26): en torped som tystnar tidigt håller larmet i upp till 12 min ("håll farten"); blir det
-  för länge i 28 knop när den faktiskt är borta?
+- ~~Torpedlarmet (2026-11-26): för länge i 28 knop?~~ Besvarat huvudlöst 2026-12-20: lagom, Mk 37 går nästan alltid
+  hela gångtiden (11,6 min), 1,8 % av larmtiden utan torped i vattnet; ingen ändring.
 - ~~Radion i kuba-kort och konvoj-kort (2026-11-25)~~ Besvarat huvudlöst 2026-12-20 och rättat i H1 (3): lagom i
   konvoj-kort, för försiktig i kuba-kort när bara en dålig lösning höll oss nere; stängningen är då ett förslag.
 - Talnivån: låter "Есть" som kvittens rätt (går inte att pröva huvudlöst)? Mängden är besvarad huvudlöst 2026-12-20
   och glesad i H1 (4): 60–125 repliker/h på `tal viktigt`, mest plottet; manövern larm bara för hot, mellanstegen rutin.
-- Stampvinkeln i spel: lutningen vid djupbyte, "Brant vinkel" och slammer under jakt.
+- ~~Stampvinkeln i spel~~ Besvarat huvudlöst 2026-12-20: ~2 slammer per jakt, lutningen ~13° (19–22° jagade) som
+  kalibrerat; jagaren hör slammret 1 av 233 gånger. Nivåerna oförändrade, CLAUDE.md säger det ärligt (H1 (7)).
 - ~~Skadekontrollen (2026-11-25): för mycket larm i följd?~~ Ja, besvarat huvudlöst 2026-12-20 och rättat i H1 (1) och
   (5): länsningen med hysteres, skadorna ur ett mönster en replik, provdjupet en gång efteråt.
 - Ljudet ombord: läckan, droppet, pumparna, reparationens slag och den tysta filningen; lagom starka i klientens mixer?
-- Livet i världen: regn (sonars smatter), dimma (periskopet, bryggan, mistlurarna), vraket (fix med ekolodet,
-  gömma sig bredvid), trålen (`trawl.caught`), helikoptern (`sonar.dip`), B-36 i kuba. Kollisionen på
-  periskopdjup och jagarens ramning.
+- Livet i världen: B-36 i kuba (boten går aldrig österut; prova med lägesbyggaren `+foxtrot`), trålens fångst
+  (`trawl.caught`, 0 gånger med botarna), kollisionen på periskopdjup och jagarens ramning. Regn, dimma och vrak är
+  besvarade huvudlöst 2026-12-20 (glesa och lagom); helikopterns dopp tjatade och är rättat i H1 (6).
 
 ## Utreda
 

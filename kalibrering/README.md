@@ -370,6 +370,10 @@ passiva boten, `docs/ANDRINGAR.md`).** `kontroll.py` före ⇒ efter, mot baslin
 - Skadekontrollen (ett mönster sjunkbomber en replik, provdjupet efteråt): som efter radion. `skytt.py nej|ja
   jagad,jagad-kort 0-7 240` (16 spel): nej-boten `damage` 132 ⇒ 87 + 30 `damage.more`, `dc.test_depth` 105 ⇒ 80; ja-boten
   15 ⇒ 10 + 2, 12 ⇒ 9; utfallen oförändrade.
+- Helikopterns dopp (larm bara första gången och vid ändring, annars en kort rutinrad): som efter radion. Kuba 0–7 (ja):
+  56 dopp, alla larm ⇒ 9 larm och 47 korta; världen (`varldsorakel.py båtar=3 timmar=6 frön=1-3 bot=ja`): 98 larm ⇒ 17
+  och 74 korta. Stampvinkeln: ingen ändring av nivåerna (1 av 233 slammer hörs av en lyssnande jagare).
+- Baslinjen är inte sparad här: T1 sparar den efter H1 (kuba-kort ja rapporterad 3 ⇒ 5 är den enda flyttningen).
 
 **Världspatrullen (2026-12-17, `karibien`, M3, `varld.py 24`, frön 1–8, 24 h speltid):**
 

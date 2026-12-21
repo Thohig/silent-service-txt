@@ -36,6 +36,8 @@ from .sweep import SweepCalls
 
 BEARING_REPORT_DELTA = 5.0
 DIP_REPORT_S = 300         # doppingsonaren: en rad per ny doppunkt (bäringen i 30°-steg), högst så ofta
+DIP_NEW_DEG = 15.0         # ... och larm bara första doppet, när den flyttat så här mycket i bäring eller kommit närmare
+DIP_FRESH_S = 900          # ... eller när den inte hörts på så länge (en ny helikopter, eller samma igen)
 FOGHORN_REPORT_S = 900     # mistluren från samma fartyg (eller bäring) sägs högst så ofta
 CLASS_BATCH_S = 5          # klassningar samlas på en rad tills ingen ny kommit på så länge …
 CLASS_BATCH_MAX_S = 20     # … högst så länge
@@ -237,7 +239,9 @@ PHRASES = {
     "Skott som ger vika. Ett fartyg sjunker, kapten.",
     "sonar.buoy": lambda d: f"Kapten, sonar. Små plask i bäring {fmt_course(d['bearing'])}, "
     "inget motorljud. Troligen sonobojar från ett flygplan. De lyssnar efter oss.",
-    "sonar.dip": lambda d: f"{ru('Tovarisjtj komandir')}, sonar! Korta ljusa pingar i bäring "
+    "sonar.dip": lambda d: f"Helikoptern doppar igen, bäring {fmt_course(d['bearing'])}"
+    + (", mycket starka." if d.get("near") else ".") if d.get("again") else
+    f"{ru('Tovarisjtj komandir')}, sonar! Korta ljusa pingar i bäring "
     f"{fmt_course(d['bearing'])}, från en fast punkt" + (", mycket starka" if d.get("near") else "")
     + ". Inget motorljud: doppingsonar från en helikopter. Den flyttar sig mellan doppen.",
     "sonar.buoy_ping": lambda d: f"Kapten, sonar! Korta ljusa pingar i bäring "
@@ -347,7 +351,9 @@ RU_PHRASES = {
     f"{_ru_src(d)}. Переборки не выдерживают. Судно тонет, товарищ командир.",
     "sonar.buoy": lambda d: f"{R.CAPTAIN}, акустик. Слабые всплески, пеленг "
     f"{R.course(d['bearing'])}, шума винтов нет. Видимо, самолёт ставит буи. Нас слушают.",
-    "sonar.dip": lambda d: f"{R.CAPTAIN}, акустик! Короткие высокие посылки, пеленг {R.course(d['bearing'])}, "
+    "sonar.dip": lambda d: f"Вертолёт снова опустил станцию, пеленг {R.course(d['bearing'])}"
+    + (", очень сильно." if d.get("near") else ".") if d.get("again") else
+    f"{R.CAPTAIN}, акустик! Короткие высокие посылки, пеленг {R.course(d['bearing'])}, "
     "из одной точки. Шума винтов нет: опускаемая станция вертолёта.",
     "sonar.buoy_ping": lambda d: f"{R.CAPTAIN}, акустик! Короткие высокие посылки, пеленг "
     f"{R.course(d['bearing'])}, из неподвижной точки. Активный буй.",
@@ -373,6 +379,8 @@ phrases.register_ru(RU_PHRASES)
 class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     REACHES_WORLD = True        # hydrofonerna och aktiv sonar (sensor)
     role = Role.SONAR
+    # helikopterns senaste dopp som sagts: (tid, bäring, mycket starka); klassvärde för äldre sparfiler
+    _dip_last: tuple[int, float, bool] | None = None
     COMMANDS = [
         CommandSpec(r"aktiv sonar|pinga|ping|aktiv", lambda m: ActivePing(), "aktiv sonar"),
     ]
@@ -997,7 +1005,17 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             # doppingsonaren: en fast punkt nära oss som flyttar sig mellan doppen (en rad per ny punkt)
             if self._dedupe(f"dip{round(ev.bearing / 30)}", DIP_REPORT_S):
                 near, _ = self._ping_near(ev.rl)
-                self.say("sonar.dip", {**d, "near": near}, kind="contact", alarm=True)
+                # hela förklaringen och larm vid första doppet, larm igen när den flyttat > DIP_NEW_DEG eller kommit
+                # närmare (mycket starka); annars en kort rad (handprovet 2026-12-20: 7–10 larm per helikopter med
+                # samma långa mening, var 6:e min i 45–60 min)
+                last = self._dip_last
+                first = last is None or self.now - last[0] > DIP_FRESH_S
+                moved = not first and abs(angle_diff(ev.bearing, last[1])) > DIP_NEW_DEG
+                closer = not first and near and not last[2]
+                alarm = first or moved or closer
+                self.say("sonar.dip", {**d, "near": near, **({} if first else {"again": True}),
+                                       **({} if alarm else {"routine": True})}, kind="contact", alarm=alarm)
+                self._dip_last = (self.now, ev.bearing, near)
                 self._evasive_depth(cause="ping")
             if ev.rl >= PING_NEAR_RL:
                 bus.publish(HuntSigns(self.now, "ping"))

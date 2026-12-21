@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – H1 (6) och (7): helikopterns dopp, stampvinkelns slammer
+
+- **I spel:** sonar säger helikopterns dopp (`sonar.dip`) med hela förklaringen och som larm bara vid första doppet
+  (eller efter 15 min utan dopp, `DIP_FRESH_S`), och som larm igen när den flyttat > 15° i bäring (`DIP_NEW_DEG`) eller
+  blivit mycket stark; annars en kort rad, "Helikoptern doppar igen, bäring …", som är rutin för talet
+  (`data["routine"]`). Rysk fras för den korta raden. Gäller scenarierna och världen.
+- **Varför:** handprovet 2026-12-20: 7–10 larm per helikopter med samma långa mening, var ~6:e min i 45–60 min.
+- **Mätt:** kuba 0–7 (`skytt.py ja`): 56 dopp, alla larm ⇒ 9 larm och 47 korta; världen (`varldsorakel.py båtar=3
+  timmar=6 frön=1-3 bot=ja`): 98 larm ⇒ 17 larm och 74 korta; utfallen oförändrade. `tests/test_helo.py`.
+- **Stampvinkeln (7):** CLAUDE.md (Kalibrering) och `docs/system/besattning.md` säger nu ärligt att slammret "som jagare
+  pejlar" i praktiken nästan aldrig hörs: jagaren som har oss anfaller i full fart och är döv av sitt eget brus
+  (handprovet: 1 av 233 slammer med en lyssnande jagare hördes, median −20 dB på 1,4 nm, skrovknaket 0 av 1134).
+  Nivåerna är oförändrade: stämning, inte en risk.
+
 ## 2026-12-21 – H1 (5): skadekontrollen – ett mönster sjunkbomber, en replik
 
 - **I spel:** skadorna ur samma mönster sjunkbomber sägs som en replik: den första genast (`damage`, haverilarmet),

@@ -152,7 +152,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   hovrar, firar ned sonaren (60 s), pingar var 15:e s i 3 min från 45 m (212 dB, `Transient("dip_ping")`) och hissar.
   Ett eko ger bäring och avstånd (σ 5 % av avståndet, minst 0,05 nm) till jagarna som en fix; nästa doppunkt då 1 nm
   mot läget. Den kan fälla en Mk 44 (30 kn, 3 nm) med skarpa regler (`HeloDef.torpedo`), men det är av överallt: i jagad
-  sänkte den oss (frö 102), i krig förlorade ja-boten 6 av 8 (förut 1), 2,5 min från doppet till träffen. Sonar: `sonar.dip` (en rad per ny punkt), undanmanöver; periskopet: "Helikopter, hovrar";
+  sänkte den oss (frö 102), i krig förlorade ja-boten 6 av 8 (förut 1), 2,5 min från doppet till träffen. Sonar: `sonar.dip` (en rad per ny punkt; larm med hela förklaringen bara vid första doppet, när den flyttat > 15° i
+  bäring, `DIP_NEW_DEG`, eller blivit mycket stark, och efter 15 min utan dopp, `DIP_FRESH_S`; annars en kort rad som är rutin för talet,
+  "Helikoptern doppar igen, bäring …", handprovet 2026-12-20: 7–10 larm per helikopter), undanmanöver; periskopet: "Helikopter, hovrar";
   radarvarnaren hör den inte.
 - **B-36** (`sim/foxtrot.py`, kuba lång; 2026-11-25): en sovjetisk Foxtrot (Projekt 641) i östra delen. Smyger på
   batteriet på 100 m i 3 kn (106 dB) och snorklar var 80–120:e min i 30–50 min på 10 m i 6 kn (140 dB). Första
