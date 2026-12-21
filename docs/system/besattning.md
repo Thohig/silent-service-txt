@@ -255,7 +255,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   periskopdjupet med fienden nära slamrade det (konvoj-mot frö 0: salvan kom aldrig iväg). Över 15° (`CLATTER_DEG`)
   far lösa föremål i durken: maskin säger det och varför (`hull.clatter`: den branta vinkeln, eller trimmens lutning
   från 2°), det hörs i vattnet (`Transient("clatter")`,
-  135 dB, `CLATTER_LEVEL`; jagare pejlar det som knaket) och blyertsen och sonarvyn får märket ≡; igen först när
+  135 dB, `CLATTER_LEVEL`; jagare pejlar det som knaket, men i praktiken nästan aldrig: jagaren som har oss anfaller
+  i full fart och är döv av sitt eget brus, handprovet 2026-12-20: 1 av 233 slammer med en lyssnande jagare hördes,
+  median −20 dB på 1,4 nm, skrovknaket 0 av 1134) och blyertsen och sonarvyn får märket ≡; igen först när
   båten varit nästan rak (< 5°). Torpedrummet skjuter inte med mer än 7° lutning (`MAX_LAUNCH_PITCH`): en skottorder
   (eld, salva, eld mot) medan båten lutar väntar (`torp.wait_level`, "Vi skjuter när den är rak") och verkställs när
   lutningen är inom gränsen, högst 2 min (`LEVEL_WAIT_S`, sedan `torp.refused`); en ny skottorder ersätter den. Lutningen syns på centralens lutningsmätare och libell, panelen TRIM (varning från

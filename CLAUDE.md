@@ -297,7 +297,11 @@ för in varje färdigt steg där.
   (en skottorder i lutning väntar tills båten är rak, högst 2 min, `LEVEL_WAIT_S`). Målsökande torped: varning för
   kontakter utan lösning inom 10° från kursen eller vars bäring drar in över den under gångtiden (`_bearing_crosses`).
 - Stampvinkeln (`docs/system/besattning.md`, Lutningen): rodrens del av djupändringen mot farten, ~13° i 12 kn;
-  brant vinkel (jagade, torped i vattnet) 1,4× fortare djupbyte, ~19°; över 15° slammer 135 dB som jagare pejlar.
+  brant vinkel (jagade, torped i vattnet) 1,4× fortare djupbyte, ~19°; över 15° slammer 135 dB som en lyssnande
+  jagare kan pejla, men i praktiken nästan aldrig gör: jagaren som har oss anfaller i full fart och är döv av sitt
+  eget brus (handprovet 2026-12-20: 1 av 233 slammer med en lyssnande jagare hördes, median −20 dB på 1,4 nm;
+  skrovknaket 0 av 1134; +10 dB hade gett 19 av 233, alla av jagare som redan anföll). Stämning, inte en risk;
+  nivåerna är oförändrade.
 - Egna torpeder (`weapons.py`): gyrofel σ 0,4°, 5 % blindgångare, 2 % förtidsdetonationer (inte övning eller
   kärnladdning); träff när banan går genom skrovets ellips (`HULL_M`, halva längden och bredden + 10 m). Tester
   av geometri och rapporter stänger av felen med fixturen `perfect_torpedoes`. Träff bara inom 20 m i djup
