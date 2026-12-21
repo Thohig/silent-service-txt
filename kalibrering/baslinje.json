@@ -700,9 +700,8 @@
   },
   "ja": {
    "utfall": {
-    "clyde_done": 3,
-    "patrol_end": 1,
-    "record_missed": 12
+    "clyde_done": 2,
+    "record_missed": 14
    },
    "frön": {
     "0": "record_missed",
@@ -713,19 +712,18 @@
     "5": "clyde_done",
     "6": "record_missed",
     "7": "record_missed",
-    "8": "record_missed",
+    "8": "clyde_done",
     "9": "record_missed",
     "10": "record_missed",
     "11": "record_missed",
-    "12": "clyde_done",
+    "12": "record_missed",
     "13": "record_missed",
-    "14": "patrol_end",
-    "15": "clyde_done"
+    "14": "record_missed",
+    "15": "record_missed"
    },
    "minuter": {
-    "clyde_done": 500,
-    "patrol_end": 600,
-    "record_missed": 416
+    "clyde_done": 449,
+    "record_missed": 424
    }
   }
  },
@@ -758,8 +756,8 @@
   },
   "ja": {
    "utfall": {
-    "patrol_end": 4,
-    "recorded": 12
+    "patrol_end": 2,
+    "recorded": 14
    },
    "frön": {
     "0": "recorded",
@@ -768,16 +766,16 @@
     "3": "recorded",
     "4": "recorded",
     "5": "recorded",
-    "6": "patrol_end",
+    "6": "recorded",
     "7": "patrol_end",
     "8": "recorded",
     "9": "recorded",
     "10": "recorded",
     "11": "recorded",
-    "12": "patrol_end",
+    "12": "recorded",
     "13": "recorded",
-    "14": "recorded",
-    "15": "patrol_end"
+    "14": "patrol_end",
+    "15": "recorded"
    },
    "minuter": {
     "patrol_end": 48,
@@ -965,5 +963,5 @@
    }
   }
  },
- "_commit": "7660bd7"
+ "_commit": "058455ccce8917b9b41abcb2c69f969c208d356b"
 }
