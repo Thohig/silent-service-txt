@@ -161,15 +161,15 @@ def _yes_bot(seed, minutes):
 
 
 @pytest.mark.slow
-def test_yes_bot_gets_out_and_completes_the_programme():
-    for seed in range(1, 5):
-        g, said, closest = _yes_bot(seed, 150)
-        assert g.world.outcome["outcome"] == "training_done", seed
-        assert said.count("train.step.done") == 11, seed
-        assert "train.partner" in said, seed
-        assert "train.done" in said, seed
-        assert closest > 0.2, seed                    # inga fartyg nära i ytläge
-        assert g.now < 135 * 60, seed
+@pytest.mark.parametrize("seed", range(1, 5))
+def test_yes_bot_gets_out_and_completes_the_programme(seed):
+    g, said, closest = _yes_bot(seed, 150)
+    assert g.world.outcome["outcome"] == "training_done", seed
+    assert said.count("train.step.done") == 11, seed
+    assert "train.partner" in said, seed
+    assert "train.done" in said, seed
+    assert closest > 0.2, seed                    # inga fartyg nära i ytläge
+    assert g.now < 135 * 60, seed
 
 
 @pytest.mark.slow

@@ -305,13 +305,14 @@ def test_the_clyde_world_saves_and_loads_to_the_same_game():
 
 
 @pytest.mark.slow
-def test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat():
-    """Över flera frön, med ja-boten: något händer (kontakter, telegram), en Polarisbåt går ut ur Holy Loch och staben
-    säger det, och ingen av områdets patrullbåtar eller jagare har gått på land."""
+@pytest.mark.parametrize("seeds", ((1, 2), (3,)), ids=("1-2", "3"))   # i två delar: 6 min i ett (tests/tider.py)
+def test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat(seeds):
+    """Över tre frön, med ja-boten: något händer (kontakter, telegram), en Polarisbåt går ut ur Holy Loch och staben
+    säger det (i minst två av spelen, ett i var del), och ingen av områdets patrullbåtar eller jagare har gått på land."""
     from sim.events import ReportDelivered
     from sim.stations.radio.station import RadioStation
     told = 0
-    for seed in (1, 2, 3):
+    for seed in seeds:
         g = _game(seed)
         due: list[int] = []
         g.bus.subscribe(ReportDelivered, lambda e, g=g, due=due: e.report.kind == "suggest" and due.append(g.now + 20))
@@ -332,4 +333,4 @@ def test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat():
             if v.kind in ("patrol", "destroyer") and not v.sunk:
                 assert sb.depth_at(v.state.x, v.state.y) > -5.0 or not th._inside(v.state.x, v.state.y, 0.0), \
                     f"frö {seed}: {v.id} på land"
-    assert told >= 2
+    assert told >= 1
