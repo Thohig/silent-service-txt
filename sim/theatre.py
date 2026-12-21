@@ -451,14 +451,18 @@ class Theatre:
         if self.air_cue is None or t0 < self.air_cue[0]:
             self.air_cue = (t0, x, y, sigma)
 
+    def _hunt_start(self, fx: float, fy: float, far: tuple[float, float]) -> tuple[float, float]:
+        """Där jaktgruppen börjar: `far` nm från pejlfixet i en slumpad bäring."""
+        b = self.rng.uniform(0.0, 360.0)
+        r = self.rng.uniform(*far)
+        return fx + r * math.sin(math.radians(b)), fy + r * math.cos(math.radians(b))
+
     def _send_hunters(self, world: World, fx: float, fy: float, sigma: float,
                       far: tuple[float, float] = HUNT_FAR_NM) -> None:
         """En jaktgrupp med två jagare går mot pejlfixet (från `far` nm) och söker i en ruta kring det."""
         self._hunter_n += 1
         k = self._hunter_n
-        b = self.rng.uniform(0.0, 360.0)
-        r = self.rng.uniform(*far)
-        sx, sy = fx + r * math.sin(math.radians(b)), fy + r * math.cos(math.radians(b))
+        sx, sy = self._hunt_start(fx, fy, far)
         c = bearing_to(sx, sy, fx, fy)
         h = HUNT_BOX_NM
         vessels, ais = [], []

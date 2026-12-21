@@ -55,6 +55,9 @@ class TrafficDef:
     # fartyg så här långt utanför området och minst `GONE_FAR_NM` från varje båt tas bort (världen, 3.9: annars
     # går de rakt fram för evigt och fyller havet); None: de går kvar (scenarierna, som de alltid gjort)
     remove_out_nm: float | None = None
+    # fartyg som förtöjt i hamn (`Lane.moor`) tas bort efter så här lång tid, när de är `GONE_FAR_NM` från varje båt
+    # (världen, 7.1: annars blev de liggande i Greenock och fler för varje dygn)
+    moored_gone_s: int | None = None
 
 
 class MerchantAI:
@@ -118,6 +121,7 @@ class MerchantAI:
                 self.target = None          # rakt fram ut ur området
                 if self.moor:
                     self.state = "moored"   # till ankars i hamnen
+                    self.moored_t = world.time
                     s.order_speed(0)
                     s.speed = 0.0
                     v.kind = "moored"
@@ -184,11 +188,15 @@ class TrafficGenerator:
             self._remove_gone(world)
 
     def _remove_gone(self, world: World) -> None:
-        """Handelsfartyg som lämnat området (`remove_out_nm` utanför kanten) och är långt från alla båtar."""
+        """Handelsfartyg som lämnat området (`remove_out_nm` utanför kanten), eller legat förtöjda i hamn längre än
+        `moored_gone_s`, och är långt från alla båtar."""
         m, size = self.tdef.remove_out_nm, world.size_nm
+        moored_s = self.tdef.moored_gone_s
         for ai in [a for a in world.ais if isinstance(a, MerchantAI)]:
             s = ai.vessel.state
-            if -m <= s.x <= size + m and -m <= s.y <= size + m:
+            in_port = moored_s is not None and ai.state == "moored" and \
+                world.time - getattr(ai, "moored_t", world.time) >= moored_s
+            if -m <= s.x <= size + m and -m <= s.y <= size + m and not in_port:
                 continue
             if any(distance(s.x, s.y, b.state.x, b.state.y) < GONE_FAR_NM for b in world.boats):
                 continue

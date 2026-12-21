@@ -3,6 +3,37 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.1 (3): Clyde i världen
+
+- **I spel:** Firth of Clyde är världens andra område, `clyde-varld`, **i fred**. Det finns ännu inte i menyn eller på
+  servern; det beslutet väntar. Ordern säger patrullera i mynningen, lyssna efter Polarisbåtarna, rapportera och inte
+  skjuta. Kalendern sänder ut en utgående Polarisbåt efter 2–4 h och sedan var 16–30 h, och en ingående efter 8–20 h.
+  Staben säger dem som underrättelser, en gång per båt ("AMERIKANSK UBÅT AV TYP POLARIS … UTGÅENDE."), och ger dem
+  aldrig som uppgift. Inspelningen som uppgift väntar på M9.4. Patrullerna och jaktgrupperna går ut från baserna, Holy
+  Loch och söder om mynningen. De fäller signalladdningar, lyssnar i lugn och går hem till närmaste basen. I fred
+  bryter jagarna en jakt efter 2 h med båten under sig. Sänker någon ett fartyg kallas bara skytten hem, och världen
+  går vidare för de andra. Fartyg som förtöjt i Greenock tas bort efter 2 h. Karibien är oförändrad.
+- **Var:**
+  - `sim/area.py`: `Transit`, `PatrolDef` och fälten `at_war`, `transits`, `patrol`, `moored`, `places`, `start_box`,
+    `start_course` och `helos` i `AreaDef`, kalenderns "transit" och `make_traffic(world=True)`.
+  - `sim/campaign.py`: `_transit`, `ASSIGNABLE`, `_roe`, `_home_box`, `_gone_home`, `_send_area_patrol`, `_hunt_start`
+    (krok i `theatre.py`), `adopt_guard` och `PEACE_GIVE_UP_S`.
+  - `enemy.DestroyerAI.practice_counts`, `traffic.TrafficDef.moored_gone_s` och `goals.PeaceBroken` per båt.
+  - `scenario/varld.py`: `WORLD_SCENARIOS` och `build_world`; rummet byggs ur områdets definition.
+  - `kalibrering/varld.py` och `matning_ci.py` tar `scenario=clyde-varld`.
+  - Testerna står i `tests/test_clyde_varld.py`.
+- **Mätt:** `varld.py` i Actions (`matning_ci.py`, 24 h, 8 frön).
+  - ja och verktyg: alla 8 patrullerar efter 24 h. Ingen förlust och inget sänkt. Det kom 19 underrättelser och
+    16 telegram per dygn. Botarna sände 30–31 rapporter, alla pejlade, vilket gav lika många jaktgrupper.
+  - Jakterna: ja hade 15 med anfall och verktyg 29. Båten kom undan i alla, efter i median 129 och 137 min (längst
+    152 och 175 min). Båten var jagad 23 % av tiden med ja och 40 % med verktyg. Beredskapen nådde högst 1,9–2,0.
+    Riktmärket för ja: luckan i median 6 min, med 40 % av tiden i luckor över 30 min.
+  - passiv: 5 av 8 patrullerar. De andra 3 driver på grund med tidvattnet och tvingas upp (`forced`), som i
+    scenariot, där den passiva boten går på grund i alla 16 frön.
+  - Före rättelserna låg en jaktgrupp över ja-boten på botten hela natten, och handelsfartygen samlades i Greenock.
+  - Karibiens tillstånd är detsamma (30 min, frön 0–3; bara de nya tomma fälten tillkommer), och fingeravtrycket är
+    oförändrat.
+
 ## 2026-12-21 – 7.1 (2): Clydes fasta kort
 
 - **I spel:** Firth of Clyde har samma botten, land, vrak och sjökort i varje spel (clyde, clyde-in och världen):

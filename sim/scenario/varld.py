@@ -16,6 +16,7 @@ from ..campaign import WorldTheatre
 from ..geo import distance
 from ..goals import OwnBoatSunk, PatrolGoal
 from ..helo import HeloDef, HeloPatrol
+from ..entities import Vessel
 from ..ownship import BOAT_NAMES, OwnShip
 from ..seabed import kuba_seabed
 from ..ship import ShipState
@@ -32,9 +33,11 @@ WINDOW_FIRST_S = 60 * 60            # första sambandstillfället 07.30
 WINDOW_EVERY_S = 90 * 60
 REPORT_EVERY = 4                    # var fjärde är en sambandstid med lägesrapport (var 6:e timme, 3.10)
 ESCAPE_NM = 2.0
-AT_WAR = True                       # ordern säger krig; samma värde till scenariot och skådeplatsen (jaktubåten)
+AT_WAR = True                       # ordern säger krig; samma värde till scenariot och skådeplatsen (jaktubåten);
+                                    # områden i fred (`AreaDef.at_war` falskt, 7.1 Clyde) är i fred ändå
 START_CLEAR_NM = 12.0               # inget fientligt fartyg närmare vid start
 START_MARGIN_NM = 10.0              # och så långt innanför kanten
+START_DEPTH_M = 40.0                # kustområdena (7.1): så djupt där båten börjar
 
 WORLD_ORDER = """\
 STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
@@ -68,7 +71,43 @@ def _clock(start: int, t: int) -> str:
     return f"{c // 3600:02d}.{c % 3600 // 60:02d}"
 
 
-def _clear_start(own: OwnShip, world: World, rng: random.Random, others: list[OwnShip] = ()) -> None:
+CLYDE_WORLD_ORDER = """\
+STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
+FRÅN: MARINENS HUVUDSTAB, MOSKVA
+TILL: BEFÄLHAVARE, UBÅT K-114
+DATUM: {date}
+
+1. FRED. AMERIKANSKA UBÅTAR AV TYP POLARIS
+   GÅR UT FRÅN HOLY LOCH OCH IN IGEN.
+2. K-114 SPANAR I {area}
+   I TVÅ DYGN, I UNDERVATTENSLÄGE OCH
+   OUPPTÄCKT.
+3. UNDERRÄTTELSER SÄNDS VID SAMBANDSTILLFÄLLENA,
+   FÖRSTA KL {first}, SEDAN VAR {every}:E MINUT.
+   LÄGESRAPPORT (KORT RAPPORT) KL
+   {reports},
+   ELLER VID ETT TILLFÄLLE FÖRE.
+4. VAPEN FÅR ENDAST ANVÄNDAS I SJÄLVFÖRSVAR.
+   KÄRNVAPEN FÅR INTE ANVÄNDAS.
+5. FYRARNA PLADDA, HOLY ISLE, LITTLE CUMBRAE
+   OCH TOWARD POINT LYSER. BRITTISKA PATRULL-
+   BÅTAR OCH EN HYDROFONLINJE VID CUMBRAE.
+6. NÄR STABEN KALLAR HEM ER: LÄMNA
+   FIRTHEN SÖDER OM PLADDA I UNDERVATTENSLÄGE.
+
+SLUT
+"""
+WORLD_ORDERS = {"karibien": WORLD_ORDER, "clyde": CLYDE_WORLD_ORDER}   # områdets nyckel (`AreaDef.key`)
+
+
+def _in_water(world: World, x: float, y: float) -> bool:
+    """Djupt nog att börja i (kustområdena, 7.1): utan botten (Karibien) alltid."""
+    sb = world.env.seabed
+    return sb is None or sb.depth_at(x, y) > START_DEPTH_M
+
+
+def _clear_start(own: OwnShip, world: World, rng: random.Random, others: list[OwnShip] = (),
+                 box: tuple[float, float, float, float] | None = None) -> None:
     """Båten börjar inte mitt i något: inget fientligt fartyg inom `START_CLEAR_NM` (det som redan var på väg
     när området började ligger var kalendern lagt det), och helst `BOAT_APART_NM` från de andra båtarna. Jaktubåten
     (3.12) räknas inte: den tysta ubåten i närheten är inget båten börjar mitt i, och starten är densamma som utan den."""
@@ -79,10 +118,11 @@ def _clear_start(own: OwnShip, world: World, rng: random.Random, others: list[Ow
         return enemy >= START_CLEAR_NM and (not strict or boat >= BOAT_APART_NM)
     st = own.state
     m = START_MARGIN_NM
+    x0, y0, x1, y1 = box if box is not None else (m, m, world.size_nm - m, world.size_nm - m)
     for i in range(100):
-        if ok(st.x, st.y, i < 60):
+        if ok(st.x, st.y, i < 60) and _in_water(world, st.x, st.y):
             return
-        st.x, st.y = rng.uniform(m, world.size_nm - m), rng.uniform(m, world.size_nm - m)
+        st.x, st.y = rng.uniform(x0, x1), rng.uniform(y0, y1)
 
 
 def _report_clocks(start: int, reports: tuple[int, ...]) -> str:
@@ -95,7 +135,23 @@ NAMES = BOAT_NAMES
 BOAT_APART_NM = 15.0                # flera båtar: så långt isär vid start (om det går)
 
 
-def _outcomes(name: str, boat: str) -> dict[str, str]:
+def _outcomes(name: str, boat: str, adef: AreaDef = KARIBIEN) -> dict[str, str]:
+    if not adef.at_war:         # fred (7.1, Clyde)
+        return {
+            "patrol_done": f"Staben har kallat hem {boat} och ni har lämnat {name} i undervattensläge "
+                           "oupptäckta. Spaningen är slut.",
+            "patrol_end": f"Tiden är ute och {boat} har inte lämnat {name}. Staben stryker båten ur sina planer.",
+            "forced": f"{boat} har tvingats till ytan i {name}. Besättningen lever, men Sovjetunionen har en "
+                      "diplomatisk kris till.",
+            "peace_broken": f"{boat} har sänkt ett fartyg i {name} i fred. Staben har kallat hem {boat}; "
+                            "befälhavaren ska stå till svars.",
+            "neutral_sunk": f"{boat} har sänkt ett neutralt fartyg i {name}. Huvudstaben kallar hem befälhavaren "
+                            "för att stå till svars.",
+            "lost": f"{boat} är förlorad i {name} med hela besättningen.",
+            "quit": f"Kaptenen har avbrutit. {boat} lämnar {name}.",
+            "own_boat_sunk": f"{boat} har sänkt en egen ubåt. Staben har kallat hem {boat} till Poljarnyj; "
+                             "befälhavaren ska stå till svars.",
+        }
     return {
         "patrol_done": f"Staben har kallat hem {boat} och ni har lämnat {name} i undervattensläge. "
                        "Patrullen är slut.",
@@ -110,6 +166,17 @@ def _outcomes(name: str, boat: str) -> dict[str, str]:
     }
 
 
+# Världspatrullerna som går att mäta och prova med en båt (`kalibrering/varld.py`, tester): nyckeln → området.
+# "karibien" är också scenariot i menyn; Clydes värld (7.1) står inte i menyn och inte på servern (`WORLD_AREAS`).
+WORLD_SCENARIOS = {"karibien": "karibien", "clyde-varld": "clyde"}
+
+
+def build_world(key: str, rng: random.Random) -> Scenario:
+    """Världspatrullen med en båt i området bakom `key` (`WORLD_SCENARIOS`)."""
+    from ..area import AREAS
+    return world_patrol_scenario(rng, AREAS[WORLD_SCENARIOS[key]])
+
+
 def world_patrol_scenario(rng: random.Random, adef: AreaDef = KARIBIEN) -> Scenario:
     """Världspatrullen i området `adef` med en båt: kalendern och staben, utan något lagt ut för oss."""
     return world_patrol_room(rng, adef, boats=1)[0]
@@ -119,51 +186,90 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     """Världspatrullen med flera båtar i samma område (ett `Scenario` per båt, samma `World`; `sim/sea.py`).
     Staben ger var och en sina order (`campaign.Assignment`), och patrullen slutar för var och en för sig
     (`goals.PatrolGoal`). Inte i menyn och inte ett rum än (M5): provas i `tests/test_campaign.py`."""
-    env = adef.environment()
     size = adef.size_nm
-    own = []
-    for k in range(boats):
-        ox, oy = size / 2 + rng.uniform(-6.0, 6.0), size / 2 + rng.uniform(-6.0, 6.0)
-        own.append(OwnShip(ShipState(x=ox, y=oy, course=rng.choice((0, 90, 180, 270)), speed=5, depth=80,
-                                     max_depth=400), id="OWN" if k == 0 else f"OWN{k + 1}"))
     separate = boats > 1                            # varje båt slutar för sig (M5.4)
     horizon = SEA_S if separate else LIMIT_S        # havet räcker för en båt som går in sent
+    # kustområdena (7.1, Clyde): botten och kortet (fast kort), tidvattnet och molnen ur området, först; Karibiens
+    # botten dras sist, som förut
+    coast = bool(adef.seabed)
+    extra, tide, chart = {}, None, None
+    if coast:
+        extra["seabed"], chart = adef.make_seabed(random.Random(rng.random()))
+        if adef.tide is not None:
+            extra["tide"] = tide = adef.tide.draw(rng)
+        if adef.clouds is not None:
+            extra["clouds"] = adef.clouds.draw(random.Random(rng.random()), horizon)
+    env = adef.environment(**extra)
+    own = [OwnShip(_start_state(adef, rng), id="OWN" if k == 0 else f"OWN{k + 1}") for k in range(boats)]
     world = World(boats=own, env=env, rng=random.Random(rng.random()), size_nm=size,
                   patrol_end=LIMIT_S, open_ended=True, separate=separate, sea_end=SEA_S if separate else None)
     windows = list(range(WINDOW_FIRST_S, horizon, WINDOW_EVERY_S))
     reports = tuple(windows[::REPORT_EVERY])
-    air = AirPatrol(adef.air, random.Random(rng.random()), area=size)
+    air = AirPatrol(adef.air, random.Random(rng.random()), area=size) if adef.air is not None else None
     calendar = adef.calendar(random.Random(rng.random()), horizon)
     theatre = WorldTheatre(TheatreDef(recall_after_s=PATROL_S), random.Random(rng.random()), size,
                            adef.name, adef.start_clock, windows, air, adef=adef, calendar=calendar,
-                           report_windows=reports, at_war=AT_WAR)
+                           report_windows=reports, at_war=AT_WAR and adef.at_war)
     theatre.populate(world)
     start_rng = random.Random(rng.random())
     for k, b in enumerate(own):
-        _clear_start(b, world, start_rng, own[:k])
+        _clear_start(b, world, start_rng, own[:k], adef.start_box)
     world.spawners.insert(0, theatre)               # före konvojerna (de läggs till efter)
-    traffic = TrafficGenerator(adef.traffic, random.Random(rng.random()))
+    if coast:                                       # den fasta bevakningen, de förtöjda och trålarna (7.1)
+        if adef.guard is not None:
+            adef.guard.populate(world, rng)
+            theatre.adopt_guard(world)
+        for i, (mx, my, mc) in enumerate(adef.moored, start=1):
+            world.contacts.append(Vessel(f"M{i}", "moored", ShipState(x=mx, y=my, course=mc, speed=0),
+                                         side="enemy", has_radar=False))
+        n = 1
+        for tr in adef.trawls:
+            tr.populate(world, rng, env.seabed, first=n)
+            n += tr.n
+    if adef.lane_until:
+        traffic = adef.make_traffic(random.Random(rng.random()), world=True)
+    else:
+        traffic = TrafficGenerator(adef.traffic, random.Random(rng.random()))
     traffic.populate(world)
     world.spawners.append(traffic)
-    world.spawners.append(air)
-    helos = HeloPatrol(HeloDef(first_s=(60 * 60, 120 * 60)), random.Random(rng.random()), area=size)
-    world.spawners.append(helos)
+    if air is not None:
+        world.spawners.append(air)
+    if adef.helos:
+        helos = HeloPatrol(HeloDef(first_s=(60 * 60, 120 * 60)), random.Random(rng.random()), area=size)
+        world.spawners.append(helos)
     world.goals.append(PatrolGoal(ESCAPE_NM))
     if separate:
         world.goals.append(OwnBoatSunk())          # skytten som sänkt en annan spelares båt kallas hem (7.0)
-    sb_rng = random.Random(rng.random())
-    env.seabed = kuba_seabed(sb_rng, (own[0].state.x, own[0].state.y), size)
-    chart = env.seabed.chart_copy(sb_rng, err_nm=0.5)
-    order = WORLD_ORDER.format(date=adef.date, area=adef.name.upper(),
-                               first=_clock(adef.start_clock, windows[0]),
-                               every=WINDOW_EVERY_S // 60, reports=_report_clocks(adef.start_clock, reports))
+    if not coast:
+        sb_rng = random.Random(rng.random())
+        env.seabed = kuba_seabed(sb_rng, (own[0].state.x, own[0].state.y), size)
+        chart = env.seabed.chart_copy(sb_rng, err_nm=0.5)
+    tide_table = tide.table_copy(random.Random(rng.random())) if tide is not None else None
+    known = [(name, x, y, 0.1, 0) for name, x, y in adef.places]
+    order = WORLD_ORDERS.get(adef.key, WORLD_ORDER).format(
+        date=adef.date, area=adef.name.upper(), first=_clock(adef.start_clock, windows[0]),
+        every=WINDOW_EVERY_S // 60, reports=_report_clocks(adef.start_clock, reports))
     name = adef.name
     return [Scenario(world, _crew(), order.replace("K-114", NAMES[k]), adef.start_clock,
                      radio_windows=windows, report_windows=reports, chart_seabed=chart, area_name=name, boat_name=NAMES[k],
-                     tasks=("patrull",), nuclear_order="forbidden", at_war=AT_WAR,
+                     tasks=("patrull",), nuclear_order="forbidden", at_war=AT_WAR and adef.at_war,
                      escape_margin_nm=ESCAPE_NM, escape_task="ut", theatre=theatre,
-                     outcome_text=_outcomes(name, NAMES[k]))
+                     known_positions=list(known), tide_table=tide_table, light_list=adef.lights,
+                     outcome_text=_outcomes(name, NAMES[k], adef))
             for k in range(boats)]
+
+
+def _start_state(adef: AreaDef, rng: random.Random) -> ShipState:
+    """Där en båt börjar: i områdets ruta för inträdet (7.1, `AreaDef.start_box`, kursen `start_course`), annars mitt i
+    området med en av de fyra kurserna (Karibien, som förut)."""
+    if adef.start_box is not None:
+        x0, y0, x1, y1 = adef.start_box
+        x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
+    else:
+        size = adef.size_nm
+        x, y = size / 2 + rng.uniform(-6.0, 6.0), size / 2 + rng.uniform(-6.0, 6.0)
+    course = adef.start_course if adef.start_course is not None else rng.choice((0, 90, 180, 270))
+    return ShipState(x=x, y=y, course=course, speed=5, depth=80, max_depth=400)
 
 
 def renewed_boat(scenario: Scenario, rng: random.Random, n: int) -> tuple[OwnShip, Scenario]:
@@ -172,13 +278,12 @@ def renewed_boat(scenario: Scenario, rng: random.Random, n: int) -> tuple[OwnShi
     inte mitt i något."""
     import dataclasses
     world = scenario.world
-    size = world.size_nm
     base = "OWN" if n == 0 else f"OWN{n + 1}"
     taken = {b.id for b in world.all_boats} | set(world.boat_outcomes)
     k = 2
     while f"{base}-{k}" in taken:
         k += 1
-    boat = OwnShip(ShipState(x=size / 2 + rng.uniform(-6.0, 6.0), y=size / 2 + rng.uniform(-6.0, 6.0),
-                             course=rng.choice((0, 90, 180, 270)), speed=5, depth=80, max_depth=400), id=f"{base}-{k}")
-    _clear_start(boat, world, rng, list(world.all_boats))
+    adef = scenario.theatre.adef if scenario.theatre is not None and scenario.theatre.adef is not None else KARIBIEN
+    boat = OwnShip(_start_state(adef, rng), id=f"{base}-{k}")
+    _clear_start(boat, world, rng, list(world.all_boats), adef.start_box)
     return boat, dataclasses.replace(scenario, crew=_crew())

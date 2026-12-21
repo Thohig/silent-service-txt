@@ -28,6 +28,11 @@ Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. 
   flyttas (jagare på linjen, `pickets`, som stoppar fraktfartygen mot Kuba), fartygen vänder (`traffic.turn_soviet`),
   beredskapen höjs (`Readiness.floor`), huvudstyrkan går (en avgång som de andra). Staben säger det till alla båtar
   (`CrisisNews`), räknat från sin bild av båtens läge.
+- **Kustområdena** (7.1, Clyde): fartyg på fasta vägar efter kalendern (händelserna "transit", `area.Transit`:
+  Polarisbåtarna ut ur och in i Holy Loch) är rörelser som staben bara ger underrättelser om, aldrig uppgifter (förrän
+  uppdragen kommer, M9); patrullerna, och jaktgrupperna efter en pejling, kommer från områdets baser och patrullerar dess
+  rutor (`area.PatrolDef`), och den fasta bevakningen (`area.GuardDef`) lyssnar bara i lugn. I fred (`at_war` falskt)
+  fäller områdets jagare och patrullbåtar signalladdningar (`roe` "signal"), skarpt först om vi skjuter.
 - **Ubåtarna** (3.12): kalenderns ubåtspatruller (händelserna "ubåt", `area.SubPatrol`) lägger `subpatrol.SubFleet`
   ut: B-36, som staben meddelar alla båtar när den gått in (`FriendlySub`), och en amerikansk jaktubåt som följer
   och dokumenterar och skjuter bara med skäl: i krig när vi sänkt något i området (fria vapen mot ubåtar,
@@ -45,6 +50,7 @@ from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
 from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
 from .entities import Vessel
 from .fishing import FishingFleet
+from .harbor import HarborDefense
 from .geo import bearing_to, distance
 from .ownship import boat_name
 from .radiogram import RadioMessage
@@ -72,7 +78,12 @@ INTEL_LEFT_S = 30 * 60      # en underrättelse om det som är kvar i området m
 STAFF_DRIFT_KN = 4.0        # stabens bild av vårt läge blir så här mycket osäkrare (nm per timme sedan rapporten)
 OWN_KNOWN_NM = 5.0          # så osäker: telegrammet räknar läget "om er", annars "om ert läge kl …"
 DESCRIBE = {"anfall": "KONVOJ MED TRUPPTRANSPORTER OCH TANKER UNDER ESKORT",
-            "spaning": "LANDSTIGNINGSSTYRKA UNDER ESKORT", "foto": "FIENTLIGA FARTYG TILL ANKARS"}
+            "spaning": "LANDSTIGNINGSSTYRKA UNDER ESKORT", "foto": "FIENTLIGA FARTYG TILL ANKARS",
+            "ssbn": "AMERIKANSK UBÅT AV TYP POLARIS"}
+HOME_NM = 0.6               # kustområdena (7.1): så nära sin bas är en jagare eller patrullbåt som gått hem i hamn
+ASSIGNABLE = ("anfall", "spaning", "foto")   # det staben ger som uppgift; resten (7.1: "ssbn") blir underrättelser
+INTEL_SIGMA_NM = {**SIGMA_NM, "ssbn": 1.0}  # stabens fel i läget i en underrättelse (1σ)
+TRANSIT_WORDS = {"ut": "UTGÅENDE", "in": "INGÅENDE"}   # vart fartyget på fast väg är på väg (`area.Transit.name`)
 CONVOY_KN = {"anfall": (10.0, 12.0), "spaning": (13.0, 15.0)}
 SHIPS = {                   # (sort, kolumn, rad); skapas nya för varje konvoj (`_ships`)
     "anfall": (("transport", -1, 0), ("tanker", 1, 0), ("transport", 0, 1), ("transport", 0, 2)),
@@ -84,7 +95,7 @@ def _ships(kind: str) -> tuple[ConvoyShip, ...]:
     """Konvojens fartyg, egna objekt (delade konstanter i en modultabell blir kopior när världen sparas,
     och då skulle sparfilen före och efter en inläsning skilja sig)."""
     return tuple(ConvoyShip(*s) for s in SHIPS[kind])
-NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen"}
+NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen", "ssbn": "polaris"}
 PATROL = "patrol"           # i kön: ingen ny uppgift, fortsätt patrullera (ordern blir patrull)
 
 # beredskapen (`area.Readiness`) och vad den styr
@@ -114,6 +125,10 @@ OVERTAKE_KN: float | None = None
 GIVE_UP_S = 30 * 60         # så länge en jagare har båten utan att komma in och fälla
 PATTERNS = 6                # fällningar med skarpa i förrådet (9 bomber var)
 PICKET_REST_S = 60 * 60     # en jagare på blockadlinjen som brutit går tillbaka till sin plats och fyller förrådet
+# I fred (7.1, Clyde) fäller områdets jagare och patrullbåtar bara signalladdningar, och en sådan fällning för inte jakten
+# framåt (`DestroyerAI._giving_up`): har de hållit båten nere så här länge utan att den gått upp bryter de. Förut låg en
+# jaktgrupp över ja-boten på botten i Clyde i hela natten. Den fasta bevakningen tar upp jakter igen efter `PICKET_REST_S`.
+PEACE_GIVE_UP_S = 2 * 3600
 NOTICE_AT = (1.5, 3.0)      # stabens telegram: ökad, stark (hysteres `NOTICE_HYST`)
 NOTICE_HYST = 0.5
 HELD_TEXT = ("FRÅN HUVUDSTABEN. B-36 RAPPORTERAR KL {clock}: HÅLLS NERE AV JAGARE {at}. "
@@ -256,6 +271,7 @@ class WorldTheatre(Theatre):
     line: tuple[float, float, float, float] | None = None       # blockadlinjen nu
     crisis_log: list[tuple[int, str]] = field(default_factory=list)   # krisens händelser som skett (tid, namn)
     entered: list[str] = field(default_factory=list)    # båtarna som varit i havet (id; de lediga har inte det, 7.0)
+    _transit_of: dict[int, str] = field(default_factory=dict)   # rörelsens nummer → vägen (`area.Transit.name`, 7.1)
 
     # ------------------------------------------------------------------ rörelserna
     def populate(self, world: World) -> None:
@@ -271,6 +287,8 @@ class WorldTheatre(Theatre):
             elif ev.kind == "ubåt":
                 sp = next(p for p in self.adef.subs if p.name == ev.where)
                 self.subs.enter(world, ev, sp)
+            elif ev.kind == "transit":
+                self._transit(world, ev, next(tr for tr in self.adef.transits if tr.name == ev.where))
             elif ev.kind == "foto":
                 a = next(a for a in self.adef.anchorages if a.name == ev.where)
                 if ev.t + ev.stay_s > world.time:
@@ -317,7 +335,7 @@ class WorldTheatre(Theatre):
         h = 2.5
         guard = DestroyerAI(g, random.Random(rng.random()), area=self.area, patrol_speed=10.0,
                             leash_nm=4.0, box=(ax - h, ay - h, ax + h, ay + h))
-        guard.roe = "lethal"
+        guard.roe = self._roe()
         guard.quiet_patrol = True
         guard.overtake_kn = OVERTAKE_KN
         world.contacts.append(g)
@@ -325,6 +343,64 @@ class WorldTheatre(Theatre):
         task = Task(n, "foto", f"{NAME['foto']} {n}", world.time, targets, targets + [g], [guard], [])
         task.t_done = ev.t + ev.stay_s          # då lättar de (rörelsen är slut)
         self.tasks.append(task)
+
+    def _transit(self, world: World, ev: Event, tr) -> None:
+        """Ett fartyg på fast väg (7.1, `area.Transit`): från vägens början, går genast (`clyde.TransitAI`)."""
+        from .clyde import TransitAI
+        n = len(self.tasks) + 1
+        (x0, y0), (x1, y1) = tr.route[0], tr.route[1]
+        v = Vessel(f"U{n}P1", tr.kind, ShipState(x=x0, y=y0, course=bearing_to(x0, y0, x1, y1), speed=0.0,
+                                                 turn_rate=1.5, accel=0.05, max_speed=16),
+                   side="enemy", has_radar=True)
+        ai = TransitAI(v, tr.route, ev.t, speed=tr.speed_kn, slow_legs=tr.slow_legs, slow_speed=tr.slow_kn)
+        world.contacts.append(v)
+        world.ais.append(ai)
+        task = Task(n, tr.kind, f"{NAME[tr.kind]} {n}", world.time, [v], [v], [ai], [])
+        task.t_done = None
+        self.tasks.append(task)
+        self._transit_of[n] = tr.name
+
+    def _give_up_s(self) -> int:
+        """Så länge områdets jagare håller en båt innan de bryter: i krig utan att komma in och fälla, i fred utan att
+        båten gått upp (`PEACE_GIVE_UP_S`)."""
+        return GIVE_UP_S if self.at_war else PEACE_GIVE_UP_S
+
+    def _guard_boats(self, world: World) -> list:
+        """Den fasta bevakningens båtar (7.1, `area.GuardDef`, `harbor.HarborDefense`)."""
+        return [b for sp in world.spawners if isinstance(sp, HarborDefense) for b in sp.boats]
+
+    def adopt_guard(self, world: World) -> None:
+        """Den fasta bevakningen i världen (7.1): bryter en jakt som de andra jagarna och tar upp nya efter en vila
+        (`_broken_off`); i scenarierna har den inga sådana gränser."""
+        for b in self._guard_boats(world):
+            b.give_up_s, b.patterns = self._give_up_s(), PATTERNS
+            if not self.at_war:
+                b.practice_counts = False   # fred: signalladdningar för inte jakten framåt
+
+    def _gone_home(self, world: World, g: HunterGroup) -> bool:
+        """En grupp som går hem tas ur världen när ingen båt är nära, eller (kustområdena, 7.1) när den är framme vid
+        sin bas: där ligger den i hamn (förut låg de kvar vid basen i inloppet så länge en båt var inom 15 nm)."""
+        if not self._near_any(world, g.vessels, []):
+            return True
+        pd = self.adef.patrol if self.adef is not None else None
+        if pd is None or not pd.bases:
+            return False
+        return all(v.sunk or min(distance(v.state.x, v.state.y, *b) for b in pd.bases) < HOME_NM for v in g.vessels)
+
+    def _roe(self) -> str:
+        """Insatsreglerna för områdets jagare och patrullbåtar: skarpt i krig, i fred signalladdningar (skarpt först
+        om vi skjuter, `enemy.DestroyerAI`)."""
+        return "lethal" if self.at_war else "signal"
+
+    def _home_box(self, ai) -> tuple[float, float, float, float]:
+        """Dit en jagare eller patrullbåt som går hem styr: områdets närmaste bas (7.1), annars långt bort åt nordost."""
+        pd = self.adef.patrol if self.adef is not None else None
+        if pd is not None and pd.bases:
+            s = ai.vessel.state
+            bx, by = min(pd.bases, key=lambda b: distance(s.x, s.y, *b))
+            return (bx - 0.3, by - 0.3, bx + 0.3, by + 0.3)
+        far = self.area + 30.0
+        return (far, far, far + 1, far + 1)
 
     # ------------------------------------------------------------------ krisens kalender
     def _crisis(self, world: World, ev: Event, c: Crisis) -> None:
@@ -381,9 +457,11 @@ class WorldTheatre(Theatre):
                        side="enemy", has_radar=True)
             ai = DestroyerAI(v, random.Random(rng.random()), area=self.area, patrol_speed=PICKET_KN,
                              leash_nm=PICKET_LEASH_NM, box=box)
-            ai.roe = "lethal"
+            ai.roe = self._roe()
             ai.overtake_kn = OVERTAKE_KN
-            ai.give_up_s, ai.patterns = GIVE_UP_S, PATTERNS
+            ai.give_up_s, ai.patterns = self._give_up_s(), PATTERNS
+            if not self.at_war:
+                ai.practice_counts = False   # fred: signalladdningar för inte jakten framåt
             world.contacts.append(v)
             world.ais.append(ai)
             self.pickets.append(HunterGroup([v], [ai], 10**9))
@@ -412,6 +490,9 @@ class WorldTheatre(Theatre):
             alive = [v for v in t.targets if not v.sunk]
             if not alive:
                 t.result = "sänkt"
+            elif t.n in self._transit_of:   # fast väg (7.1): vägen slut (Polarisbåten ute till havs, eller i Holy
+                if all(getattr(ai, "state", None) == "gone" for ai in t.ais):     # Loch); en ingående börjar utanför
+                    t.result = "borta"
             elif t.kind == "foto" and world.time >= (t.t_done or 0):
                 t.result = "borta"
             elif t.kind != "foto" and not any(self._inside(v.state.x, v.state.y, OUT_NM) for v in alive):
@@ -506,7 +587,7 @@ class WorldTheatre(Theatre):
         start = self._window_after(world.time)
         best, best_tau = None, math.inf
         for t in self.tasks:
-            if t.result is not None or t.n in a.given:
+            if t.result is not None or t.n in a.given or t.kind not in ASSIGNABLE:
                 continue
             tau = self._reach(world, t, (x, y), start)
             if tau is not None and tau < best_tau:
@@ -521,8 +602,10 @@ class WorldTheatre(Theatre):
         for t in self.tasks:
             if t.result is not None or t.n in a.given or t.n in a.told_of or t is a.task:
                 continue
-            if self._leaving(world, t, start) or self._reach(world, t, (x, y), start) is not None:
+            if self._leaving(world, t, start):
                 continue
+            if t.kind in ASSIGNABLE and self._reach(world, t, (x, y), start) is not None:
+                continue                    # inom räckhåll: blir en uppgift (de andra är bara underrättelser)
             a.told_of.append(t.n)
             out.append(Intel(t.n))
         return out
@@ -742,7 +825,7 @@ class WorldTheatre(Theatre):
             return None
         mx, my, course, speed = plan
         rng = random.Random(f"i{t.n}:{world.time}")     # samma telegram vid samma tid
-        sig = SIGMA_NM[t.kind]
+        sig = INTEL_SIGMA_NM[t.kind]
         mx, my = mx + rng.gauss(0, sig), my + rng.gauss(0, sig)
         ox, oy, words = self._origin(world, boat, a)
         at = (f"KL {self._clock(world.time)} CIRKA {round(distance(ox, oy, mx, my))} SJÖMIL "
@@ -753,7 +836,12 @@ class WorldTheatre(Theatre):
             return RadioMessage(head + ", BEVAKADE AV EN JAGARE. UTOM RÄCKHÅLL FÖR ER.", {}, wp)
         c10 = int(round(course / 10.0) * 10) % 360
         v1 = int(round(speed))
-        return RadioMessage(head + f", KURS CIRKA {c10:03d}, FART {v1} KNOP. UTOM RÄCKHÅLL FÖR ER.", {}, wp,
+        tail = "UTOM RÄCKHÅLL FÖR ER."
+        if t.kind not in ASSIGNABLE:       # fartyg på fast väg (7.1): vart den går, ingen räckvidd
+            tail = f"{TRANSIT_WORDS.get(self._transit_of.get(t.n, ''), 'PÅ VÄG')}."
+            if v1 < 1:
+                return RadioMessage(head + f", {tail}", {}, wp)
+        return RadioMessage(head + f", KURS CIRKA {c10:03d}, FART {v1} KNOP. {tail}", {}, wp,
                             (float(c10), float(v1)))
 
     def _friendly_message(self, world: World, boat, a: Assignment, item: FriendlySub) -> RadioMessage | None:
@@ -858,17 +946,18 @@ class WorldTheatre(Theatre):
         """En jagare som brutit en jakt (`DestroyerAI.gave_up_t`: inte kommit in på länge, eller fällt sitt förråd)
         går hem med sin grupp, patrull eller jaktgrupp; patrullen ersätts när beredskapen vill (`_patrol`). Blockadlinjens
         jagare går tillbaka till sin plats på linjen och tar upp jakter igen efter `PICKET_REST_S`."""
-        far = self.area + 30.0
-        for g in self.pickets:          # linjen: tillbaka till sin plats, efter en timme med fyllt förråd
-            for ai in g.ais:
-                if ai.gave_up_t is not None and world.time - ai.gave_up_t >= PICKET_REST_S:
-                    ai.gave_up_t, ai.patterns = None, PATTERNS
+        rest = [ai for g in self.pickets for ai in g.ais]
+        if self.adef is not None and self.adef.guard is not None:
+            rest += self._guard_boats(world)        # bevakningen stannar i sin ruta (7.1)
+        for ai in rest:                 # linjen: tillbaka till sin plats, efter en timme med fyllt förråd
+            if ai.gave_up_t is not None and world.time - ai.gave_up_t >= PICKET_REST_S:
+                ai.gave_up_t, ai.patterns = None, PATTERNS
         for g in (*self.patrols, *self.hunters):
             if g.leaving or not any(ai.gave_up_t is not None for ai in g.ais):
                 continue
             g.leaving = True
             for ai in g.ais:
-                ai.box = (far, far, far + 1, far + 1)
+                ai.box = self._home_box(ai)
                 ai.datum, ai.state, ai.search = None, "patrol", None
                 if ai.gave_up_t is None:
                     ai.gave_up_t = world.time
@@ -886,11 +975,10 @@ class WorldTheatre(Theatre):
             if not g.leaving and world.time >= g.until and \
                     not any(world._hunting_us(ai, boat=b) for ai in g.ais for b in world.boats):
                 g.leaving = True
-                far = self.area + 30.0
                 for ai in g.ais:
-                    ai.box = (far, far, far + 1, far + 1)
+                    ai.box = self._home_box(ai)
                     ai.datum, ai.state, ai.search = None, "patrol", None
-            if g.leaving and not self._near_any(world, g.vessels, []):
+            if g.leaving and self._gone_home(world, g):
                 self.hunters.remove(g)
                 self._remove(world, g.vessels, g.ais, [])
 
@@ -975,12 +1063,22 @@ class WorldTheatre(Theatre):
                 break
 
     def _patrol(self, world: World, level: float) -> None:
-        """Så många jagare patrullerar området som beredskapen säger; de som blir över går hem."""
-        want = min(PATROL_MAX, PATROL_BASE + int(level / PATROL_STEP))
+        """Så många jagare patrullerar området som beredskapen säger; de som blir över går hem. Kustområdena (7.1):
+        efter områdets `PatrolDef`, och den fasta bevakningens båtar lyssnar bara i lugn de också."""
+        pd = self.adef.patrol if self.adef is not None else None
+        if pd is None:
+            want = min(PATROL_MAX, PATROL_BASE + int(level / PATROL_STEP))
+        else:
+            want = min(pd.max, pd.base + int(level / pd.step))
         active = [g for g in self.patrols if not g.leaving]
+        quiet = level < NOTICE_AT[0]
         for g in active:            # i lugn lyssnar de bara; pingar när de söker eller beredskapen är ökad
             for ai in g.ais:
-                ai.quiet_patrol = level < NOTICE_AT[0]
+                ai.quiet_patrol = quiet
+        if self.adef is not None and self.adef.guard is not None:
+            for sp in world.spawners:
+                for ai in getattr(sp, "boats", ()) if isinstance(sp, HarborDefense) else ():
+                    ai.quiet_patrol = quiet
         if len(active) < want:
             self._send_patrol(world)
         elif len(active) > want:
@@ -988,19 +1086,23 @@ class WorldTheatre(Theatre):
             if idle:
                 g = idle[-1]
                 g.leaving = True
-                far = self.area + 30.0
                 for ai in g.ais:
-                    ai.box = (far, far, far + 1, far + 1)
+                    ai.box = self._home_box(ai)
                     ai.datum, ai.state = None, "patrol"
         for g in list(self.patrols):
-            if g.leaving and not self._near_any(world, g.vessels, []):
+            if g.leaving and self._gone_home(world, g):
                 self.patrols.remove(g)
                 self._remove(world, g.vessels, g.ais, [])
 
     def _send_patrol(self, world: World) -> None:
-        """En jagare kommer in från Kubasidan (söder) och patrullerar en ruta i området."""
+        """En jagare kommer in från Kubasidan (söder) och patrullerar en ruta i området. Kustområdena (7.1): från en
+        av områdets baser till en av dess rutor (`area.PatrolDef`)."""
         self._patrol_n += 1
         rng = random.Random(self.rng.random())
+        pd = self.adef.patrol if self.adef is not None else None
+        if pd is not None:
+            self._send_area_patrol(world, rng, pd)
+            return
         side = PATROL_BOX_NM
         x0, y0 = rng.uniform(0.0, self.area - side), rng.uniform(0.0, self.area - side)
         sx = rng.uniform(0.2, 0.8) * self.area
@@ -1010,13 +1112,46 @@ class WorldTheatre(Theatre):
                    side="enemy", has_radar=True)
         ai = DestroyerAI(v, random.Random(rng.random()), area=self.area, patrol_speed=PATROL_KN,
                          box=(x0, y0, x0 + side, y0 + side))
-        ai.roe = "lethal"
+        ai.roe = self._roe()
         ai.quiet_patrol = self.readiness.at(world.time) < NOTICE_AT[0]
         ai.overtake_kn = OVERTAKE_KN
-        ai.give_up_s, ai.patterns = GIVE_UP_S, PATTERNS
+        ai.give_up_s, ai.patterns = self._give_up_s(), PATTERNS
+        if not self.at_war:
+            ai.practice_counts = False   # fred: signalladdningar för inte jakten framåt
         world.contacts.append(v)
         world.ais.append(ai)
         self.patrols.append(HunterGroup([v], [ai], 10**9))
+
+    def _send_area_patrol(self, world: World, rng: random.Random, pd) -> None:
+        from .harbor import PatrolBoatAI
+        box = rng.choice(pd.boxes)
+        sx, sy = rng.choice(pd.bases)
+        cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+        boat = pd.kind == "patrol"
+        v = Vessel(f"PD{self._patrol_n}", pd.kind,
+                   ShipState(x=sx, y=sy, course=bearing_to(sx, sy, cx, cy), speed=pd.speed_kn,
+                             turn_rate=4.0 if boat else 2.0, accel=0.5 if boat else 0.3, max_speed=24 if boat else 32),
+                   side="enemy", has_radar=True)
+        cls = PatrolBoatAI if boat else DestroyerAI
+        ai = cls(v, random.Random(rng.random()), area=self.area, patrol_speed=pd.speed_kn, box=box, leash_nm=4.0)
+        ai.roe = self._roe()
+        ai.quiet_patrol = self.readiness.at(world.time) < NOTICE_AT[0]
+        ai.overtake_kn = OVERTAKE_KN
+        ai.give_up_s, ai.patterns = self._give_up_s(), PATTERNS
+        if not self.at_war:
+            ai.practice_counts = False   # fred: signalladdningar för inte jakten framåt
+        world.contacts.append(v)
+        world.ais.append(ai)
+        self.patrols.append(HunterGroup([v], [ai], 10**9))
+
+    def _hunt_start(self, fx: float, fy: float, far: tuple[float, float]) -> tuple[float, float]:
+        """Varifrån jaktgruppen kommer: i ett kustområde (7.1) från basen närmast platsen, inte från en slumpad bäring
+        (som kunde ligga på land); dragningarna görs ändå, så att resten av strömmen är som i öppet hav."""
+        sx, sy = super()._hunt_start(fx, fy, far)
+        pd = self.adef.patrol if self.adef is not None else None
+        if pd is None or not pd.bases:
+            return sx, sy
+        return min(pd.bases, key=lambda b: distance(fx, fy, *b))
 
     # ------------------------------------------------------------------ följderna
     def _hunt_consequences(self, world: World) -> None:
@@ -1080,8 +1215,11 @@ class WorldTheatre(Theatre):
         g.until = until
         for i, ai in enumerate(g.ais):
             ai.search = RingSearch(fx, fy, now, sigma + 1.0, grow_kn=SEARCH_GROW_KN, turn=1 if i % 2 == 0 else -1)
+            ai.roe = self._roe()
             ai.overtake_kn = OVERTAKE_KN
-            ai.give_up_s, ai.patterns = GIVE_UP_S, PATTERNS
+            ai.give_up_s, ai.patterns = self._give_up_s(), PATTERNS
+            if not self.at_war:
+                ai.practice_counts = False   # fred: signalladdningar för inte jakten framåt
 
     def _air_follow(self, world: World) -> None:
         from .enemy import Datum

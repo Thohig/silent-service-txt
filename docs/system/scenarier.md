@@ -484,6 +484,33 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   ny på samma plats (`Sea.renew`, `varld.renewed_boat`: samma namn, ny besättning, eget id). Med en båt (menyns
   `karibien`, alla scenarier) som förut.
 
+- **Clyde i världen** (`clyde-varld`, 7.1 steg 3, 2026-12-21; `area.CLYDE`, `varld.build_world`, `campaign.WorldTheatre`):
+  Firth of Clyde som världens andra område, **i fred** (`AreaDef.at_war` False): ordern är att patrullera i
+  mynningen, lyssna efter de amerikanska Polarisbåtarna och rapportera, inte skjuta (`PeaceBroken`, och i världen
+  kallas bara skytten hem: `goals.PeaceBroken` med `world.separate`, `world.end(…, boat=)`). Inte i menyn och inte på
+  servern än (`WORLD_SCENARIOS`, inte `WORLD_AREAS`). Havet är Clydes (botten och det fasta kortet, tidvattnet, molnen,
+  hydrofonlinjen och patrullbåtarna, trålarna, trafiken och färjan, depåfartyget i Holy Loch) och båten börjar i
+  mynningen på minst 40 m vatten (`AreaDef.start_box`, `START_DEPTH_M`).
+  **Kalendern** (`area.Transit`, `Calendar` "transit"): en utgående Polarisbåt längs `clyde.POLARIS_ROUTE` första gången
+  efter 2–4 h och sedan var 16–30 h, en ingående längs vägen baklänges efter 8–20 h och sedan var 16–30 h, båda 10 kn
+  (den utgående 5 kn de två första benen); `TransitAI` som i scenariot. Staben ger dem aldrig som uppgift
+  (`campaign.ASSIGNABLE`); de är **underrättelser** oavsett räckhåll, en gång per båt ("AMERIKANSK UBÅT AV TYP POLARIS
+  … KURS CIRKA 200, FART 10 KNOP. UTGÅENDE."), med stabens fel 1 nm (`INTEL_SIGMA_NM`). Uppgiften är borta när vägen
+  är slut (ute till havs eller inne i Holy Loch); en ingående som börjar utanför området är inte borta för det.
+  Inspelningen som uppgift väntar på M9.4.
+  **Bevakningen och beredskapen** (`area.PatrolDef`): patrullerna går ut från baserna (Holy Loch och söder om mynningen)
+  till rutorna i farleden och mynningen (patrullbåtar eller jagare, 0 i lugn, en till per 1,5 steg, högst 3), och
+  jaktgrupperna efter en pejling går ut från basen närmast pejlplatsen. I fred har alla insatsreglerna "signal"
+  (övningsladdningar och undervattenstelefonen, `WorldTheatre._roe`); i lugn lyssnar hamnbevakningens patrullbåtar,
+  med beredskap pingar de. En grupp som går hem går till närmaste basen och tas bort när den är framme (`HOME_NM`
+  0,6 nm, `_gone_home`), också med en båt nära: i ett litet område låg de annars kvar vid basen hela natten. I fred
+  för signalladdningarna inte jakten framåt (`DestroyerAI.practice_counts`): har jagarna hållit båten nere i 2 h
+  (`PEACE_GIVE_UP_S`) utan att den gått upp bryter de och går hem; hydrofonlinjens patrullbåtar stannar i sin ruta
+  och tar upp nya jakter efter en timme (`PICKET_REST_S`). Förut låg en jaktgrupp över ja-boten på botten i Clyde
+  hela natten. **Handeln**: i världen tas fartyg som förtöjt i Greenock bort efter 2 h när ingen båt är inom 15 nm
+  (`TrafficDef.moored_gone_s`, `AreaDef.make_traffic(world=True)`); scenariot som förut. Färjan går bara första
+  kvällen (`lane_until`). Karibien är oförändrad (krig, `roe` "lethal", jagarnas baser långt utanför området).
+
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i
   `docs/system/besattning.md`); jagads andra telegram villkorat (skarpa sjunkbomber); konvojen, duellen och

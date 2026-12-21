@@ -6,7 +6,7 @@ med god lösning, sedan djupt bort en kvart). Undvik (2026-12-20, mätningen av 
 oss går under skiktet på smygmotorn i 3 kn och säger nej till att springa på turbinen.
 
 Användning (från repots rot):
-  uv run python kalibrering/varld.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8]
+  uv run python kalibrering/varld.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien|clyde-varld]
   uv run python kalibrering/varld.py spara FIL timmar [frö=1] [bot=ja]     # spela, spara, läs in, spela lika länge
                                                                           # till: samma rapporter som utan avbrott?
   uv run python kalibrering/varld.py riktmärke [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien]
@@ -53,7 +53,8 @@ from concurrent.futures import ProcessPoolExecutor
 from sim.events import ReportDelivered
 from sim.game import Game
 from sim.reports import Quality
-from sim.scenario import build_scenario
+from sim.scenario import SCENARIOS, build_scenario
+from sim.scenario.varld import WORLD_SCENARIOS, build_world
 
 KEY = "karibien"
 JA_EFTER_S = 20
@@ -416,9 +417,17 @@ def _fmt_subs(rows: list[dict]) -> str:
             f"(bröt {s['broke']}), sköt {s['fired']}; B-36 nerhållen {s['held']}")
 
 
+def build(key: str, seed: int):
+    """Scenariot, eller världspatrullen i ett område som inte står i menyn (`WORLD_SCENARIOS`, 7.1: clyde-varld)."""
+    if key in WORLD_SCENARIOS and key not in SCENARIOS:
+        return build_world(key, random.Random(seed))
+    return build_scenario(key, random.Random(seed))
+
+
 def run(args):
-    bot, seed, hours = args
-    g = Game(build_scenario(KEY, random.Random(seed)), seed=seed)
+    bot, seed, hours, *rest = args
+    key = rest[0] if rest else KEY
+    g = Game(build(key, seed), seed=seed)
     cap = Captain(bot)
     cap.begin(g)
     g.bus.subscribe(ReportDelivered, lambda e: cap.feed(g, e))
@@ -457,7 +466,7 @@ def run(args):
 def run_attention(args):
     """Bara riktmärket, för vilket scenario som helst (krig som jämförelse)."""
     key, bot, seed, hours = args
-    g = Game(build_scenario(key, random.Random(seed)), seed=seed)
+    g = Game(build(key, seed), seed=seed)
     cap = Captain(bot)
     cap.begin(g)
     g.bus.subscribe(ReportDelivered, lambda e: cap.feed(g, e))
@@ -496,10 +505,10 @@ def _min(s):
     return "–" if s is None else f"{s / 60:.0f}"
 
 
-def report(rows: list[dict], hours: int) -> None:
+def report(rows: list[dict], hours: int, key: str = KEY) -> None:
     for b in dict.fromkeys(r["bot"] for r in rows):
         mine = [r for r in rows if r["bot"] == b]
-        print(f"\n{KEY} {b}, {len(mine)} frön, {hours} h: "
+        print(f"\n{key} {b}, {len(mine)} frön, {hours} h: "
               + ", ".join(f"{k} {v}" for k, v in Counter(r["out"] for r in mine).items()))
         print("  uppgifter givna:", sum(r["given"] for r in mine), " underrättelser:",
               sum(r.get("intel", 0) for r in mine), " avgjorda:",
@@ -620,8 +629,9 @@ def parse_args(argv: list[str]) -> dict:
     else:
         seeds = parse_seeds(named.get("frön", "8"))
     key = named.get("scenario", KEY)
-    if mode == "varld" and key != KEY:
-        raise SystemExit(f"standardläget mäter bara {KEY}; andra scenarier med riktmärke")
+    if mode == "varld" and key not in WORLD_SCENARIOS:
+        raise SystemExit(f"standardläget mäter bara världspatrullerna ({', '.join(WORLD_SCENARIOS)}); "
+                         "andra scenarier med riktmärke")
     return {"mode": mode, "hours": hours, "bots": named.get("botar", "passiv,ja,verktyg").split(","),
             "seeds": seeds, "key": key, "out": out, "files": files,
             "given": {k for k in named if k != "frö"} | ({"frön"} if "frö" in named else set())}
@@ -642,7 +652,7 @@ def measure(args: dict, parallel: bool = True) -> list[dict]:
     if args["mode"] == "riktmärke":
         fn, jobs = run_attention, [(args["key"], b, s, args["hours"]) for b in args["bots"] for s in args["seeds"]]
     else:
-        fn, jobs = run, [(b, s, args["hours"]) for b in args["bots"] for s in args["seeds"]]
+        fn, jobs = run, [(b, s, args["hours"], args["key"]) for b in args["bots"] for s in args["seeds"]]
     if parallel and len(jobs) > 1:
         with ProcessPoolExecutor() as ex:
             return list(ex.map(fn, jobs))
@@ -653,7 +663,7 @@ def print_report(mode: str, rows: list[dict], key: str, hours) -> None:
     if mode == "riktmärke":
         report_attention(rows, key, hours)
     else:
-        report(rows, hours)
+        report(rows, hours, key)
 
 
 def save_rows(path: str, args: dict, rows: list[dict]) -> None:

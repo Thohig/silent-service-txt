@@ -25,7 +25,8 @@ from typing import TYPE_CHECKING
 
 from .air import AirDef
 from .environment import TIDE_PERIOD_S, Clouds, Environment, TidalStream
-from .seabed import CLYDE_LIGHTS, CLYDE_SIZE_NM, Lighthouse
+from .clyde import POLARIS_ROUTE
+from .seabed import CLYDE_HOLY_LOCH, CLYDE_LIGHTS, CLYDE_SIZE_NM, Lighthouse
 from .traffic import Lane, TrafficDef
 from .weather import Showers, Weather
 
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
     from .world import World
 
 OUT_OF_AREA_NM = 5.0        # handelsfartyg och fiskebåtar så här långt utanför området (och långt från båtarna) är borta
+MOORED_GONE_S = 2 * 3600    # världen (7.1): ett handelsfartyg som förtöjt i hamn är borta efter så här lång tid
 
 
 @dataclass(frozen=True)
@@ -86,6 +88,37 @@ class SubPatrol:
     entry: tuple[float, float]
     every_s: tuple[int, int]
     stay_s: tuple[int, int]
+
+
+@dataclass(frozen=True)
+class Transit:
+    """Ett fartyg som går en fast väg genom området efter kalendern (7.1, Clyde: Polarisbåtarna ut ur Holy Loch och in
+    igen; `clyde.TransitAI`). `kind` är fartygets sort ("ssbn"); den första avgången efter `first_s`, sedan `every_s`
+    mellan dem. `slow_legs` brytpunkter i `slow_kn` först (ut ur Holy Loch), sedan `speed_kn`."""
+    name: str
+    kind: str
+    route: tuple[tuple[float, float], ...]
+    first_s: tuple[int, int]
+    every_s: tuple[int, int]
+    speed_kn: float = 10.0
+    slow_legs: int = 0
+    slow_kn: float = 5.0
+
+
+@dataclass(frozen=True)
+class PatrolDef:
+    """Områdets patruller efter beredskapen i ett kustområde (7.1; utan den gäller Karibiens: jagare från söder i rutor
+    på 30 nm, `campaign.PATROL_*`). `base` patrullerar i lugn (utöver den fasta bevakningen, `GuardDef`), en till för
+    varje `step` i beredskapen upp till `max`. De kommer från och går hem till den närmaste av `bases` och patrullerar
+    en av rutorna `boxes`. Jaktgrupperna efter en pejling kommer också från baserna (inte från en slumpad bäring,
+    som skulle lägga dem på land). `kind`: "patrol" (patrullbåt, `harbor.PatrolBoatAI`) eller "destroyer"."""
+    kind: str
+    base: int
+    max: int
+    step: float
+    bases: tuple[tuple[float, float], ...]
+    boxes: tuple[tuple[float, float, float, float], ...]
+    speed_kn: float = 9.0
 
 
 @dataclass(frozen=True)
@@ -243,6 +276,17 @@ class AreaDef:
     guard: GuardDef | None = None
     trawls: tuple[TrawlDef, ...] = ()
     lane_until: tuple[tuple[str, int], ...] = ()
+    # i världen (7.1, `scenario/varld.py`, `campaign.WorldTheatre`): krig eller fred (ordern, insatsreglerna), fartygen
+    # på fasta vägar, patrullerna, fartygen som ligger förtöjda (x, y, kurs), platserna på kortet (namn, x, y), där
+    # båtarna går in (rutan x0, y0, x1, y1, och kursen; None: mitt i området) och om helikoptrarna flyger
+    at_war: bool = True
+    transits: tuple[Transit, ...] = ()
+    patrol: PatrolDef | None = None
+    moored: tuple[tuple[float, float, float], ...] = ()
+    places: tuple[tuple[str, float, float], ...] = ()
+    start_box: tuple[float, float, float, float] | None = None
+    start_course: float | None = None
+    helos: bool = True
 
     def crisis_t(self, c: Crisis) -> int:
         """Simtiden för en händelse i krisens kalender (0 = när området börjar)."""
@@ -284,17 +328,22 @@ class AreaDef:
         seabed = AREA_SEABEDS[self.seabed](rng)
         return seabed, seabed.chart_copy(rng, err_nm=self.chart_err_nm, miss_p=self.chart_miss_p)
 
-    def make_traffic(self, rng: random.Random, start_clock: int | None = None):
+    def make_traffic(self, rng: random.Random, start_clock: int | None = None, world: bool = False):
         """Handelsfartygen (`clyde.ClydeTraffic`): lederna i `lane_until` slutar gå vid sitt klockslag (om det är
-        inom tolv timmar från start, annars har de redan slutat)."""
+        inom tolv timmar från start, annars har de redan slutat). `world` (7.1): fartyg som lämnat området eller legat
+        i hamn i `MOORED_GONE_S` tas bort när ingen båt är nära (scenariot är för kort för att det ska behövas)."""
+        from dataclasses import replace
         from .clyde import ClydeTraffic
+        tdef = self.traffic
+        if world:
+            tdef = replace(tdef, remove_out_nm=tdef.remove_out_nm or OUT_OF_AREA_NM, moored_gone_s=MOORED_GONE_S)
         start = self.start_clock if start_clock is None else start_clock
         names = [lane.name for lane in self.traffic.lanes]
         until = {}
         for name, clock in self.lane_until:
             t = (clock - start) % 86400
             until[names.index(name)] = t if t < 12 * 3600 else 0
-        return ClydeTraffic(self.traffic, rng, until=until)
+        return ClydeTraffic(tdef, rng, until=until)
 
     def calendar(self, rng: random.Random, horizon_s: int) -> Calendar:
         return Calendar.draw(self, rng, horizon_s)
@@ -305,7 +354,7 @@ class Event:
     """En händelse i kalendern: vid `t` (simtid) avgår något längs en rutt eller ankrar på en plats.
     `seed` ger händelsens egen slump (fartygens placering, farten), så att ingenting annat flyttas."""
     t: int
-    kind: str                                   # "anfall", "spaning", "foto", "fiske", "ubåt" eller "kris"
+    kind: str                                   # "anfall", "spaning", "foto", "fiske", "ubåt", "transit" eller "kris"
     where: str                                  # rutten, ankarplatsen, fiskeläget, ubåtens patrull eller krisens
                                                 # händelse (`Crisis.name`)
     seed: float
@@ -362,6 +411,12 @@ class Calendar:
                 else:
                     rs.random()
                 t += stay + rs.randint(*sp.every_s)
+        for tr in adef.transits:      # fartygen på fasta vägar (7.1): egen ström var, bara i områden som har dem
+            rt = random.Random(rng.random())
+            t = rt.randint(*tr.first_s)
+            while t < horizon_s:
+                events.append(Event(t, "transit", tr.name, rt.random()))
+                t += rt.randint(*tr.every_s)
         if adef.crisis:       # krisens kalender (3.13): fasta tider; egen ström sist, så att inget annat flyttas
             rc = random.Random(rng.random())
             for c in adef.crisis:
@@ -532,6 +587,22 @@ CLYDE = AreaDef(
     guard=GuardDef(phones=(17.3, 19.6, 19.3, 0.5), boxes=((17.6, 18.0, 19.6, 22.5), (19.6, 26.0, 22.2, 30.0))),
     trawls=(TrawlDef(box=(18.0, 4.0, 27.0, 14.0), n=3),),
     lane_until=(("färjan", 21 * 3600 + 45 * 60),),
+    # i världen (7.1 (3)): fred. Polarisbåtarna går ut ur Holy Loch längs farleden och kommer in igen (den första
+    # ut kring midnatt, som i scenariot); depåfartyget ligger i Holy Loch. Patrullbåtar från Greenock och från havet
+    # när beredskapen stiger; båtarna går in söder om Pladda, kurs nord
+    at_war=False,
+    transits=(
+        Transit("ut", "ssbn", POLARIS_ROUTE, first_s=(2 * 3600, 4 * 3600), every_s=(16 * 3600, 30 * 3600),
+                slow_legs=2),
+        Transit("in", "ssbn", tuple(reversed(POLARIS_ROUTE)), first_s=(8 * 3600, 20 * 3600),
+                every_s=(16 * 3600, 30 * 3600)),
+    ),
+    patrol=PatrolDef("patrol", base=0, max=3, step=1.5, bases=((22.5, 31.5), (16.5, -4.0)),
+                     boxes=((16.0, 4.0, 24.0, 10.0), (16.5, 10.0, 21.0, 15.0), (17.6, 18.0, 19.6, 22.5))),
+    moored=((CLYDE_HOLY_LOCH[0] - 0.15, CLYDE_HOLY_LOCH[1] + 0.05, 290.0),),
+    places=(("Holy Loch", *CLYDE_HOLY_LOCH),),
+    start_box=(15.0, 0.0, 19.0, 4.0), start_course=10.0,
+    helos=False,
 )
 
 AREAS = {a.key: a for a in (KARIBIEN_KRIG, KARIBIEN, CLYDE)}

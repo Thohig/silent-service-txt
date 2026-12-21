@@ -55,6 +55,9 @@ def job_timeout(hours: float) -> int:
     return int(min(360, 20 + 3 * hours))
 
 
+WORLD_KEYS = ("karibien", "clyde-varld")    # världspatrullerna (`sim.scenario.varld.WORLD_SCENARIOS`, 7.1)
+
+
 def plan(config: dict) -> dict[str, str]:
     """Jobbens argument ur `.matning.json`; allt prövas, eftersom det hamnar på en kommandorad."""
     mode = config.get("läge", "varld")
@@ -70,9 +73,10 @@ def plan(config: dict) -> dict[str, str]:
     if not seeds or len(seeds) > MAX_SEEDS or any(not isinstance(s, int) or not 0 <= s < 10 ** 6 for s in seeds):
         raise SystemExit(f"frön {seeds!r}: 1–{MAX_SEEDS} heltal")
     key = config.get("scenario", "karibien")
-    if not re.fullmatch(r"[a-z0-9-]+", key) or (mode == "varld" and key != "karibien"):
+    if not re.fullmatch(r"[a-z0-9-]+", key) or (mode == "varld" and key not in WORLD_KEYS):
         raise SystemExit(f"scenario {key!r}")
-    args = f"timmar={hours:g} botar={','.join(bots)}" + (f" scenario={key}" if mode == "riktmärke" else "")
+    args = f"timmar={hours:g} botar={','.join(bots)}" + (
+        f" scenario={key}" if mode == "riktmärke" or key != "karibien" else "")
     return {"mode": "riktmärke" if mode == "riktmärke" else "", "args": args,
             "seeds": json.dumps(sorted(set(seeds))), "seeds_csv": ",".join(map(str, sorted(set(seeds)))),
             "timeout": str(job_timeout(hours))}

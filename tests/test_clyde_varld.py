@@ -1,0 +1,286 @@
+"""Firth of Clyde i världen (7.1 (3), `area.CLYDE`, `scenario/varld.py`, `campaign.WorldTheatre`).
+
+Fred, 20 oktober 1962: havet är områdets (fast kort, tidvattnet, molnen, bevakningen, fisket, trafiken), kalendern
+lägger ut Polarisbåtarna ut ur och in i Holy Loch, patrullerna och jaktgrupperna kommer från områdets baser och fäller
+bara signalladdningar, och den som sänker något i fred kallas hem utan att världen slutar för de andra."""
+import json
+import random
+
+import pytest
+
+from sim.area import CLYDE, Calendar, Event
+from sim.campaign import ASSIGNABLE, WorldTheatre
+from sim.entities import Emission
+from sim.game import Game
+from sim.geo import distance
+from sim.goals import PeaceBroken
+from sim.harbor import HarborDefense, PatrolBoatAI
+from sim.scenario import SCENARIOS, build_scenario
+from sim.scenario.varld import WORLD_SCENARIOS, build_world, world_patrol_room
+
+DAY = 24 * 3600
+
+
+def _game(seed: int = 1) -> Game:
+    return Game(build_world("clyde-varld", random.Random(seed)), seed=seed)
+
+
+def test_clyde_world_is_the_area_in_peace_and_not_in_the_menu():
+    assert WORLD_SCENARIOS["clyde-varld"] == "clyde" and "clyde-varld" not in SCENARIOS
+    g = _game(1)
+    w, th = g.world, g.scenario.theatre
+    assert isinstance(th, WorldTheatre) and th.adef is CLYDE and not th.at_war and w.open_ended
+    assert not g.scenario.at_war and w.goal(PeaceBroken) is not None
+    assert w.size_nm == CLYDE.size_nm and w.env.lights == CLYDE.lights and g.scenario.light_list == CLYDE.lights
+    # samma fasta kort som scenariot (7.1 (2))
+    sc = build_scenario("clyde", random.Random(5))
+    assert w.env.seabed == sc.world.env.seabed and g.scenario.chart_seabed == sc.chart_seabed
+    assert w.env.tide is not None and g.scenario.tide_table is not None and w.env.clouds is not None
+    assert [p[0] for p in g.scenario.known_positions] == ["Holy Loch"]
+    assert th.air is None and not any(type(s).__name__ == "HeloPatrol" for s in w.spawners)
+    guard = [s for s in w.spawners if isinstance(s, HarborDefense)]
+    assert len(guard) == 1 and len(guard[0].boats) == len(CLYDE.guard.boxes)
+    kinds = [v.kind for v in w.contacts]
+    assert kinds.count("fishing") == 3 and kinds.count("moored") == 1
+    assert "FRED" in g.scenario.secret_order and "SÖDER OM PLADDA" in g.scenario.secret_order
+
+
+def test_the_boats_start_in_the_mouth_in_deep_water():
+    for seed in range(8):
+        scs = world_patrol_room(random.Random(seed), CLYDE, boats=3)
+        w = scs[0].world
+        x0, y0, x1, y1 = CLYDE.start_box
+        for b in w.boats:
+            s = b.state
+            assert x0 <= s.x <= x1 and y0 <= s.y <= y1 and s.course == CLYDE.start_course
+            assert w.env.seabed.depth_at(s.x, s.y) > 40.0, f"frö {seed}"
+
+
+def test_the_calendar_sends_polaris_boats_out_and_in_by_the_rules():
+    for seed in range(6):
+        cal = CLYDE.calendar(random.Random(seed), 4 * DAY)
+        for tr in CLYDE.transits:
+            ts = [e.t for e in cal.events if e.kind == "transit" and e.where == tr.name]
+            assert ts and tr.first_s[0] <= ts[0] <= tr.first_s[1]
+            assert all(tr.every_s[0] <= b - a <= tr.every_s[1] for a, b in zip(ts, ts[1:]))
+    # Karibien har inga, och dess kalender är som förut
+    from sim.area import KARIBIEN
+    assert not any(e.kind == "transit" for e in KARIBIEN.calendar(random.Random(1), 2 * DAY).events)
+
+
+def _transit(g: Game, name: str = "ut"):
+    th = g.scenario.theatre
+    tr = next(t for t in CLYDE.transits if t.name == name)
+    th._transit(g.world, Event(g.now, "transit", name, 0.5), tr)
+    return th.tasks[-1]
+
+
+def test_a_polaris_boat_is_a_movement_the_staff_tells_of_but_never_gives():
+    g = _game(2)
+    th = g.scenario.theatre
+    t = _transit(g)
+    v = t.targets[0]
+    assert t.kind == "ssbn" and t.kind not in ASSIGNABLE and v.kind == "ssbn" and v in g.world.contacts
+    assert distance(v.state.x, v.state.y, *CLYDE.transits[0].route[0]) < 0.01
+    a = th.assignment(g.boat)
+    assert th._choose(g.world, g.boat, a) is None           # aldrig en uppgift (förrän uppdragen, M9)
+    for _ in range(600):                                     # den går ut ur Holy Loch
+        g.tick()
+    intel = th._intel(g.world, g.boat, a)
+    assert [i.n for i in intel] == [t.n]
+    m = th._intel_message(g.world, g.boat, a, intel[0])
+    assert "POLARIS" in m.text and "UTGÅENDE" in m.text and "UTOM RÄCKHÅLL" not in m.text
+    assert m.waypoint[0] == t.name
+    assert th._intel(g.world, g.boat, a) == []               # en gång
+
+
+def test_an_inbound_polaris_boat_is_gone_when_it_is_in_holy_loch():
+    g = _game(3)
+    th = g.scenario.theatre
+    t = _transit(g, "in")
+    ai = t.ais[0]
+    for _ in range(60):                     # börjar utanför området, till havs: inte borta för det
+        g.tick()
+    assert t.result is None and not th._inside(t.targets[0].state.x, t.targets[0].state.y, 5.0)
+    ai.route = ai.route[-1:]                                 # sista biten
+    v = t.targets[0]
+    v.state.x, v.state.y = ai.route[0][0], ai.route[0][1] - 0.2
+    for _ in range(300):
+        g.tick()
+    assert ai.state == "gone" and t.result == "borta"
+
+
+def test_patrols_come_from_the_bases_into_the_firth_and_only_warn_in_peace():
+    g = _game(1)
+    th = g.scenario.theatre
+    w = g.world
+    guard = next(s for s in w.spawners if isinstance(s, HarborDefense))
+    th._patrol(w, 0.0)
+    assert not th.patrols and all(b.quiet_patrol for b in guard.boats)       # i lugn bara bevakningen, tyst
+    th.readiness.rise(g.now, "sänkt", 5)
+    level = th.readiness.at(g.now)
+    assert CLYDE.patrol.base + int(level / CLYDE.patrol.step) >= CLYDE.patrol.max
+    for _ in range(CLYDE.patrol.max + 1):
+        th._patrol(w, level)
+    assert len(th.patrols) == CLYDE.patrol.max
+    for p in th.patrols:
+        ai, v = p.ais[0], p.vessels[0]
+        assert isinstance(ai, PatrolBoatAI) and ai.roe == "signal" and not ai.quiet_patrol
+        assert ai.box in CLYDE.patrol.boxes and (v.state.x, v.state.y) in CLYDE.patrol.bases
+    assert not any(b.quiet_patrol for b in guard.boats)                      # bevakningen pingar också
+    for p in th.patrols:                     # på väg ut till sina rutor
+        p.vessels[0].state.x, p.vessels[0].state.y = (p.ais[0].box[0] + p.ais[0].box[2]) / 2, p.ais[0].box[1]
+    th.readiness.level, th.readiness.floor = 0.0, 0.0
+    th._patrol(w, 0.0)
+    leaving = [p for p in th.patrols if p.leaving]
+    assert leaving and all(distance(*p.ais[0].box[:2], *min(CLYDE.patrol.bases, key=lambda b: distance(
+        p.vessels[0].state.x, p.vessels[0].state.y, *b))) < 0.5 for p in leaving)   # hem till närmaste basen
+    p = leaving[0]                           # framme i hamn: borta, fast båten är nära
+    bx, by = (p.ais[0].box[0] + p.ais[0].box[2]) / 2, (p.ais[0].box[1] + p.ais[0].box[3]) / 2
+    p.vessels[0].state.x, p.vessels[0].state.y = bx, by
+    g.boat.state.x, g.boat.state.y = bx, by - 3.0
+    th._patrol(w, 0.0)
+    assert p not in th.patrols and p.vessels[0] not in w.contacts
+
+
+def test_a_hunting_group_comes_from_the_nearest_base_not_over_land():
+    g = _game(1)
+    th = g.scenario.theatre
+    o = g.boat.state
+    g.world.emissions.append(Emission("hf", o.x, o.y, g.boat.id, g.now, duration=60.0))
+    th._hunt_consequences(g.world)
+    assert th.hunters
+    for v, ai in zip(th.hunters[0].vessels, th.hunters[0].ais):
+        assert ai.roe == "signal"
+        assert min(distance(v.state.x, v.state.y, *b) for b in CLYDE.patrol.bases) < 1.0
+        assert g.world.env.seabed.depth_at(v.state.x, v.state.y) > 0
+
+
+def test_in_peace_the_hunters_hold_a_boat_down_and_then_give_up():
+    """Signalladdningar för inte jakten framåt i fred: efter `PEACE_GIVE_UP_S` med båten under sig bryter
+    jaktgruppen och går hem; bevakningen tar upp jakter igen efter vilan. I krig som förut."""
+    from sim.campaign import PEACE_GIVE_UP_S, PICKET_REST_S
+    from sim.enemy import DestroyerAI, Datum
+    g = _game(2)
+    th = g.scenario.theatre
+    o = g.boat.state
+    g.world.emissions.append(Emission("hf", o.x, o.y, g.boat.id, g.now, duration=60.0))
+    th._hunt_consequences(g.world)
+    ai = th.hunters[0].ais[0]
+    assert ai.give_up_s == PEACE_GIVE_UP_S and not ai.practice_counts and DestroyerAI.practice_counts
+    guard = th._guard_boats(g.world)
+    assert guard and all(b.give_up_s == PEACE_GIVE_UP_S and not b.practice_counts for b in guard)
+    ai.datum, ai.state, ai.hunt_t = Datum(o.x, o.y, 100.0, 0.1, g.now), "attack", g.now - PEACE_GIVE_UP_S
+    ai.last_contact_t = g.now
+    assert ai._giving_up(g.world) and ai.gave_up_t == g.now
+    th._broken_off(g.world)
+    assert th.hunters[0].leaving
+    b = guard[0]
+    b.gave_up_t = g.now - PICKET_REST_S
+    th._broken_off(g.world)
+    assert b.gave_up_t is None
+    k = Game(build_scenario("karibien", random.Random(1)), seed=1).scenario.theatre
+    k._send_patrol(Game(build_scenario("karibien", random.Random(1)), seed=1).world)
+    assert "practice_counts" not in vars(k.patrols[-1].ais[0])         # i krig orört
+
+
+def test_sinking_in_peace_recalls_the_shooter_and_the_world_goes_on():
+    from sim.sea import Sea
+    scs = world_patrol_room(random.Random(4), CLYDE, boats=2)
+    sea = Sea(scs[0].world)
+    games = [Game(sc, seed=4, sea=sea) for sc in scs]
+    w = scs[0].world
+    shooter = w.boats[1].id
+    victim = next(v for v in w.enemy_ships if v.kind == "moored")
+    victim.sunk = True
+    w.mission.setdefault("sunk_by", {})[victim.id] = shooter
+    for _ in range(60):
+        for g in games:
+            if not g.over:
+                g.tick()
+    assert w.outcome is None
+    assert w.boat_outcomes[shooter]["outcome"] == "peace_broken"
+    assert w.boats[0].id not in w.boat_outcomes
+
+
+def test_the_world_keys_agree_and_the_clyde_world_can_be_measured_in_actions():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
+    import matning_ci
+    import varld
+    assert set(matning_ci.WORLD_KEYS) == set(WORLD_SCENARIOS)
+    p = matning_ci.plan({"läge": "varld", "timmar": 24, "botar": ["ja"], "frön": [1, 2], "scenario": "clyde-varld"})
+    assert p["args"] == "timmar=24 botar=ja scenario=clyde-varld"
+    assert matning_ci.plan({"timmar": 24, "botar": ["ja"]})["args"] == "timmar=24 botar=ja"    # Karibien som förut
+    assert varld.parse_args(["timmar=2", "scenario=clyde-varld"])["key"] == "clyde-varld"
+    with pytest.raises(SystemExit):
+        matning_ci.plan({"läge": "varld", "scenario": "clyde"})
+
+
+def test_moored_merchants_leave_port_in_the_world_but_not_in_the_scenario():
+    from sim.traffic import MerchantAI
+    g = _game(1)
+    w = g.world
+    tr = next(s for s in w.spawners if hasattr(s, "tdef") and hasattr(s, "until"))
+    assert tr.tdef.moored_gone_s is not None and tr.tdef.remove_out_nm is not None
+    sc = build_scenario("clyde", random.Random(1))
+    assert next(s for s in sc.world.spawners if hasattr(s, "until")).tdef.moored_gone_s is None
+    ai = next(a for a in w.ais if isinstance(a, MerchantAI))
+    ai.state, ai.moored_t = "moored", -tr.tdef.moored_gone_s
+    ai.vessel.state.x, ai.vessel.state.y = 23.4, 33.8                 # Greenock, långt från båten
+    tr._remove_gone(w)
+    assert ai not in w.ais and ai.vessel not in w.contacts
+
+
+def test_karibien_still_has_its_war_and_its_destroyers():
+    """Karibien går som förut: krig, jagare från söder, skarpt (fingeravtrycket visar resten)."""
+    g = Game(build_scenario("karibien", random.Random(1)), seed=1)
+    th = g.scenario.theatre
+    assert th.at_war and th.adef.patrol is None and th._roe() == "lethal"
+    th._send_patrol(g.world)
+    v = th.patrols[-1].vessels[0]
+    assert v.kind == "destroyer" and v.state.y == -3.0 and th.patrols[-1].ais[0].roe == "lethal"
+
+
+def test_the_clyde_world_saves_and_loads_to_the_same_game():
+    g = _game(6)
+    for _ in range(120):
+        g.tick()
+    g2 = Game.from_state(json.loads(json.dumps(g.to_state())))
+    for _ in range(120):
+        g.tick()
+        g2.tick()
+    a, b = g.to_state(), g2.to_state()
+    assert json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
+@pytest.mark.slow
+def test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat():
+    """Över flera frön, med ja-boten: något händer (kontakter, telegram), en Polarisbåt går ut ur Holy Loch och staben
+    säger det, och ingen av områdets patrullbåtar eller jagare har gått på land."""
+    from sim.events import ReportDelivered
+    from sim.stations.radio.station import RadioStation
+    told = 0
+    for seed in (1, 2, 3):
+        g = _game(seed)
+        due: list[int] = []
+        g.bus.subscribe(ReportDelivered, lambda e, g=g, due=due: e.report.kind == "suggest" and due.append(g.now + 20))
+        for _ in range(8 * 3600):
+            if g.over:
+                break
+            g.tick()
+            if due and g.now >= due[0]:
+                due.pop(0)
+                if g.active_suggestion():
+                    g.command("ja")
+        th = g.scenario.theatre
+        assert any(t.kind == "ssbn" for t in th.tasks), f"frö {seed}"
+        if any("POLARIS" in m for m in g.station(RadioStation).delivered):
+            told += 1
+        sb = g.world.env.seabed
+        for v in g.world.contacts:
+            if v.kind in ("patrol", "destroyer") and not v.sunk:
+                assert sb.depth_at(v.state.x, v.state.y) > -5.0 or not th._inside(v.state.x, v.state.y, 0.0), \
+                    f"frö {seed}: {v.id} på land"
+    assert told >= 2

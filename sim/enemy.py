@@ -185,6 +185,9 @@ class DestroyerAI:
     patterns: int | None = None
     hunt_t: int | None = None           # jakten (eller senaste fällningen) började då
     gave_up_t: int | None = None
+    # I fred (7.1, världens kustområden) för en fällning med signalladdningar inte jakten framåt: båten går inte upp för
+    # dem, och efter `give_up_s` bryter jagaren (krigsskådeplatsen sätter den falsk; B-36 hålls nere som förut)
+    practice_counts: bool = True
     # Ramning: med skarpa insatsregler och en färsk, skarp fix på en ubåt i ytläge eller med tornet över ytan
     # går jagaren rakt på den i full fart med förhåll i stället för att fälla. (Med 25 m rammade eskorten i
     # konvoj-mot ubåten på periskopdjup efter salvan i stället för att fälla: överlämnandet ändrades.)
@@ -619,7 +622,7 @@ class DestroyerAI:
                 self.attacks += 1
                 if self.held_t is not None:
                     self.held_t = None
-                if self.hunt_t is not None:
+                if self.hunt_t is not None and (self.practice_counts or not practice):
                     self.hunt_t = now               # kom in och fällde: jakten går framåt
                 if self.patterns is not None and not practice:
                     self.patterns -= 1

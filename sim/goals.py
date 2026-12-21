@@ -61,10 +61,25 @@ class PeaceBroken(Goal):
     def check(self, world: World, boat=None) -> bool:
         if not any(v.sunk for v in world.enemy_ships):
             return False
+        if world.separate:      # världens områden i fred (7.1): skytten kallas hem, världen och de andra går vidare
+            return self._shooters(world)
         t = world.mission.setdefault("peace_broken_t", world.time)
         if world.time - t >= self.delay_s:
             world.end("peace_broken")
         return True
+
+
+    def _shooters(self, world: World) -> bool:
+        by = world.mission.get("sunk_by", {})
+        seen = world.mission.setdefault("peace_broken_by", {})
+        for v in world.enemy_ships:
+            shooter = by.get(v.id)
+            if v.sunk and shooter is not None and shooter not in seen:
+                seen[shooter] = world.time
+        for shooter, t in seen.items():
+            if world.time - t >= self.delay_s and shooter not in world.boat_outcomes:
+                world.end("peace_broken", boat=shooter)
+        return False
 
 
 @dataclass

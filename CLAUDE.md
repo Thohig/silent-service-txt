@@ -126,7 +126,9 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   fiendens beredskap). `sim/campaign.py` (`WorldTheatre`, underklass till `Theatre`) lägger ut konvojer, styrkor och
   ankarplatsens fartyg efter kalendern, ger varje båt order för sig (`Assignment`) och låter beredskapen styra
   patrullerna, flyget och jaktgrupperna. Flera båtar: `scenario.varld.world_patrol_room` (inte ett rum än).
-  `krig` bygger sitt hav ur `area.KARIBIEN_KRIG`.
+  `krig` bygger sitt hav ur `area.KARIBIEN_KRIG`. Firth of Clyde är ett område (`area.CLYDE`, 7.1: fast kort, i fred,
+  Polarisbåtarna i kalendern) som scenarierna `clyde` och världen `clyde-varld` (`varld.WORLD_SCENARIOS`, inte i menyn)
+  bygger sitt hav ur.
 - **Korta varianter** (`Scenario.warmup`, `Warmup(seconds, pilot)`): `Game` kör vakten före kaptenen
   med en fast plan (`pilot(game, t)` ger order via `game.command`) innan spelaren tar befälet, så att
   plott, sonar och bestick byggs av sensorerna (aldrig inskrivet). Rapporterna syns inte: gränssnittet

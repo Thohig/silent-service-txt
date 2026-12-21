@@ -1017,6 +1017,16 @@ kuba, krig, konvoj, sundet), inga undantag. `tma_kvalitet.py` övning/kuba/konvo
 - `clyde.py` (frön 1–16): clyde-in ja inspelad 12 ⇒ 14, verktyg 13 ⇒ 15, besticksfel 0,80 ⇒ 0,77 nm i medel; clyde ja
   klar 3 ⇒ 2, verktyg 4 ⇒ 2, besticksfel ja 0,16 ⇒ 0,22 nm (högst 0,36 ⇒ 0,53), verktyg 0,19 ⇒ 0,20.
 
+**Clyde i världen (2026-12-21, 7.1 (3), `varld.py scenario=clyde-varld`, Actions, 24 h, frön 1–8):**
+- ja: 8 patrullerar. Underrättelser 19, rapporter och pejlingar 31, jaktgrupper 31. Jakter med anfall 15, alla undan
+  efter i median 129 min (längst 152). Jagad 23 % av tiden, beredskapen högst 1,9. Lucka i median 6 min, p90 36 min,
+  40 % av tiden i luckor över 30 min, 16 telegram och 84 förslag per dygn.
+- verktyg: 8 patrullerar. Jakter 29, alla undan efter i median 137 min (längst 175). Jagad 40 % av tiden, beredskapen
+  högst 2,0. Lucka i median 4 min, 26 % av tiden i luckor över 30 min.
+- passiv: 5 patrullerar och 3 `forced` (på grund med tidvattnet, sedan upp). Ingen rapport, beredskapen högst 0,9.
+- Före rättelserna (lokalt, frö 2, 14 h): jaktgruppen höll ja-boten på botten från 23.30 till morgonen, och
+  handelsfartygen H1–H15 låg kvar förtöjda.
+
 **Kärnvapenrådet (2026-11-19, KV1–KV8, `rad.py`, 8 frön):**
 - `kuba`: patrol_end 8; 23 råd, zampoliten ja 3, starpom ja 0, inga nycklar. De tre ja var signalladdningar
   som sonaren tog för skarpa med god kvalitet (plottets avstånd till jagaren var fel), alltså B-59-läget:
