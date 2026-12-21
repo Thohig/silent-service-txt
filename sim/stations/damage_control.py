@@ -49,6 +49,10 @@ LEAK_UP_MARGIN = 0.2        # ton/min mer än pumparna tar innan det är värt a
 LEAK_UP_EVERY_S = 600
 BILGE_HUSH_DANGER_T = 8.0   # tystnad i båten: pumparna står tills det är så mycket vatten
 BILGE_HOLD_DANGER_T = 15.0  # "läns stopp": pumparna står tills det är så mycket
+# ... och när faran startat dem går de tills vattnet är nere så här (hysteres: utan den slogs pumparna, 124 dB, av och
+# på kring 8 t, och "farligt mycket vatten" kom var 2–4:e s, 206 gånger på 10 min i jagad med en kapten som sa nej)
+BILGE_HUSH_RESUME_T = 6.0
+BILGE_HOLD_RESUME_T = 13.0
 BILGE_SUGGEST_T = 3.0       # tystnad och så mycket vatten som stiger: föreslå länsning
 BILGE_SUGGEST_EVERY_S = 300
 TEST_DEPTH_STEP = 10        # provdjupet sagt igen när det sjunkit så mycket …
@@ -228,6 +232,8 @@ class DamageControlStation(Station):
     """Skadekontrollen: förslag mot fastnade roder och läckor som pumparna inte rår på,
     provdjupet när skrovet tagit skada."""
     role = Role.ENGINEER
+    # faran har startat pumparna (tystnad eller "läns stopp"): de går till BILGE_*_RESUME_T (klassvärde: äldre sparfiler)
+    _danger_pump = False
     COMMANDS = [
         CommandSpec(r"länsa|lansa|länsa båten|lansa baten|starta länspumparna|starta lanspumparna",
                     lambda m: Pump(True), "länsa"),
@@ -268,7 +274,7 @@ class DamageControlStation(Station):
         if isinstance(order, Pump):
             dry = order.on and self.own.sys.flooding <= DRY_T
             self.bilge_mode = "auto" if dry else "on" if order.on else "hold"     # torr: inget att länsa
-            self._danger_said = False
+            self._danger_said = self._danger_pump = False
             self.say("dc.bilge.on" if order.on else "dc.bilge.off", {"water": self.own.sys.flooding}, kind="ack")
             self._bilge()
 
@@ -357,10 +363,12 @@ class DamageControlStation(Station):
                 self.bilge_mode = "auto"
                 self.say("dc.bilge.done", {})
         elif self.bilge_mode == "hold":
-            on = water >= BILGE_HOLD_DANGER_T
+            on = self._danger_pumping(water, BILGE_HOLD_DANGER_T, BILGE_HOLD_RESUME_T)
         else:
             hushed = self._hushed()
-            on = not hushed or water >= BILGE_HUSH_DANGER_T
+            on = not hushed or self._danger_pumping(water, BILGE_HUSH_DANGER_T, BILGE_HUSH_RESUME_T)
+            if not hushed:
+                self._danger_pump = False
             if hushed and not on and water > 0.5 and not self._hushed_said:
                 self._hushed_said = True
                 self.say("dc.bilge.hushed", {"water": water})
@@ -369,14 +377,22 @@ class DamageControlStation(Station):
             if hushed and not on and rising and water >= BILGE_SUGGEST_T:
                 self.suggest("bilge", "dc.suggest.bilge", {"water": water}, order="länsa",
                              cooldown=BILGE_SUGGEST_EVERY_S)
-        danger = self.bilge_mode != "on" and on and water >= min(BILGE_HUSH_DANGER_T, BILGE_HOLD_DANGER_T) and \
-            (self.bilge_mode == "hold" or self._hushed())
-        if danger and not self._danger_said:
+        # larmet en gång per tillfälle: från att faran startar pumparna tills de stannat igen
+        if self._danger_pump and not self._danger_said:
             self._danger_said = True
             self.say("dc.bilge.danger", {"water": water}, alarm=True)
-        elif not danger:
+        elif not self._danger_pump:
             self._danger_said = False
         dmg.bilge_on = on
+
+    def _danger_pumping(self, water: float, danger_t: float, resume_t: float) -> bool:
+        """Pumparna står (tystnad, "läns stopp") tills vattnet når danger_t, och går sedan tills det är nere
+        under resume_t."""
+        if water >= danger_t:
+            self._danger_pump = True
+        elif water < resume_t:
+            self._danger_pump = False
+        return self._danger_pump
 
     def _wear_advice(self) -> None:
         """Maskin har varnat för lagren eller packboxarna: föreslå det som hjälper (inte med en torped i

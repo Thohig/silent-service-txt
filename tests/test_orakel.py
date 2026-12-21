@@ -41,6 +41,21 @@ def test_the_same_suggestion_again_and_again_is_flagged():
     assert any(a[0] == "tjatar" for a in o.larm)
 
 
+def test_the_same_report_four_times_a_minute_is_flagged():
+    """Länsningens "farligt mycket vatten" var 2–4:e s (handprovet 2026-12-20); torpedens bäring får komma tätt."""
+    g, o = _game()
+    for i in range(4):
+        g.world.time += 10
+        _deliver(g, "dc.bilge.danger", {"water": 8.0}, role="engineer")
+        _deliver(g, "sonar.torpedo.bearing", {"bearing": 10 + i}, role="sonar")
+    assert [a[0] for a in o.larm] == ["upprepar"]
+    g2, o2 = _game()
+    for i in range(4):
+        g2.world.time += 30                             # 90 s: inget tjat
+        _deliver(g2, "dc.bilge.danger", {"water": 8.0}, role="engineer")
+    assert not o2.larm
+
+
 def test_a_wrong_sure_solution_is_flagged():
     from sim.stations.sonar_room import SonarRoom
     from sim.tma import Solution

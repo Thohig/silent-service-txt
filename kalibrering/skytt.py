@@ -7,6 +7,8 @@ Lägen:
           skjutdjup och skjutfart
 - lyssna: som skjut, men avstår när torpedrummet frågar om ett långt skott (anfallsförslaget tas av
           ja-boten) och skjuter också på god lösning de första 5 min i skjutläget
+- nej:    svarar nej på varje förslag efter 20 s (kaptenen som säger nej till länsningen: handprovet 2026-12-20
+          hittade "farligt mycket vatten" var 2–4:e s med passiva boten, oraklets larm upprepar)
 
 Varje spel följs av oraklet (`orakel.py`, larm mot sanningen). Rapportflödet skrivs som JSON-rader till
 logs/skytt/<läge>/<scenario>-<frö>.jsonl (typ, roll, slag, data, text, egen ubåts sanna läge; botens
@@ -96,7 +98,7 @@ def run(args):
             if due and g.now >= due[0]:
                 due.pop(0)
                 if g.active_suggestion():
-                    captain("ja", f" ({g.active_suggestion()[0]})")
+                    captain("nej" if mode == "nej" else "ja", f" ({g.active_suggestion()[0]})")
             for s in shots:                                   # skottens utfall
                 if "res" not in s and s["_v"] is not None:
                     if s["_v"].sunk:
@@ -105,7 +107,7 @@ def run(args):
                         sunk = [x for x in g.world.contacts if x.sunk and x.id not in s["_sunk0"]
                                 and getattr(x, "is_ship", False)]
                         s["res"] = "sänkt annat" if sunk else "miss"
-            if mode == "ja" or g.now % 10:
+            if mode in ("ja", "nej") or g.now % 10:
                 continue
             in_pos = mode == "lyssna" and g.now - state["arrived_t"] < IN_POSITION_S
             for tr in list(g.knowledge.tracks.values()):

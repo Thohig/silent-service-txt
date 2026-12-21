@@ -7,6 +7,9 @@ förut (2026-11-23), nu automatiskt:
 - skjutläge_för_djupt: "vi är i skjutläge" djupare än torpedernas skjutdjup utan förslag om att gå upp
   (inte när de har oss: då är djupet kaptenens val).
 - tjatar: samma förslag (samma order) levererat 4+ gånger på 20 min (pingpongen periskopdjup/djup 50).
+- upprepar: samma rapporttyp (om samma kontakt) 4+ gånger på 60 s (länsningens "farligt mycket vatten" var 2–4:e s,
+  handprovet 2026-12-20), utom det som följer händelser en och en (`REPEAT_OK`: bäringen på en torped,
+  detonationerna, tryckvågorna, radarvarnaren, verkställda order, tätade läckor).
 - låg_fart_kvar: en tillfällig låg fart (lyssningsgiren, ≤ 4 kn) som ingen tagit tillbaka efter
   30 min, utan jakt, styruppdrag eller smygmotor (lyssningsgiren som glömdes).
 - säker_men_fel: plottet säger säker och avståndet är > 50 % fel eller kursen > 90° fel (mål > 3 kn).
@@ -33,6 +36,10 @@ WARN_S = 600
 NAG_N, NAG_S = 4, 1200
 # förslag som ska upprepas: korta periskoptittar mot konvojen, upp för en titt
 NAG_OK = ("off.suggest.convoy_look", "off.suggest.convoy_up", "torp.ready")
+REPEAT_N, REPEAT_S = 4, 60
+# rapporter som följer händelser en och en och får komma tätt (torpedens bäring var 20:e s, en serie sjunkbomber)
+REPEAT_OK = ("sonar.torpedo.bearing", "sonar.explosion", "shock", "off.esm", "order.executing", "leak_stopped",
+             "sonar.bearing", "sonar.new_contact", "torp.ready")
 SLOW_KN, SLOW_S = 4, 1800
 # förslag om låg fart som ska tas tillbaka (sonars "Vi hör dåligt" är menat att stå kvar)
 TEMP_SLOW = ("sonar.suggest.clear_baffles", "sonar.suggest.record_close")
@@ -51,6 +58,7 @@ class Orakel:
         self.recent: deque = deque(maxlen=context)
         self.last_nav_warn = -10**9
         self.suggested: dict[str, list[int]] = {}
+        self.said: dict[tuple[str, str], list[int]] = {}
         self.slow_since: int | None = None
         self.slow_suggested_t = -10**9
         self.neutral_warn_t = -10**9
@@ -92,6 +100,13 @@ class Orakel:
         self.recent.append(f"{g.clock_str()} {r.type}: {txt[:140]}")
         if r.type in NAV_WARN:
             self.last_nav_warn = g.now
+        if r.role and r.kind != "system" and r.type not in REPEAT_OK:
+            key = (r.type, str(r.data.get("designation") or ""))
+            ts = [t for t in self.said.get(key, []) if g.now - t <= REPEAT_S] + [g.now]
+            self.said[key] = ts
+            if len(ts) >= REPEAT_N:
+                self.flag("upprepar", f"{r.type} {len(ts)} gånger på {ts[-1] - ts[0]} s: {txt[:100]}",
+                          once_key=r.type)
         if r.type.startswith(("torp.neutral", "torp.confirm")):
             self.neutral_warn_t = g.now
         if r.kind == "suggest" and r.data.get("order") and r.type not in NAG_OK:

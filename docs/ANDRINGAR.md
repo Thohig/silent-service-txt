@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – H1 (1): länsningen med hysteres, oraklet larmar för upprepningar
+
+Första rättelsen efter handproven 2026-12-20 (underlaget i `kalibrering/README.md`, Siffrorna).
+- **I spel:** när faran (8 t i tystnad, 15 t efter `läns stopp`) startat länspumparna går de nu tills vattnet är nere
+  under 6 t respektive 13 t (`BILGE_HUSH_RESUME_T`, `BILGE_HOLD_RESUME_T`), och "farligt mycket vatten"
+  (`dc.bilge.danger`) sägs en gång per tillfälle. Förut stannade pumparna strax under 8 t, startade igen, och larmet
+  kom var 2–4:e s: 206 gånger på 10 min i jagad med en kapten som sa nej till länsningen, och pumparna (124 dB) slogs
+  av och på i samma takt. `DamageControlStation._bilge`, `_danger_pumping`.
+- **Buggjakten:** oraklet larmar `upprepar` när samma rapporttyp (om samma kontakt) kommer 4 gånger på 60 s, utom det
+  som följer händelser en och en (`REPEAT_OK`); skytten har läget `nej` (nej på varje förslag), som hittar sådant.
+- **Mätt:** `kontroll.py` som baslinjen, fingeravtrycket oförändrat; nej-boten i jagad frö 4 och 9 och jagad-kort frö 7:
+  `dc.bilge.danger` 93/207/93 ⇒ 1/1/1. `tests/test_damage.py`, `tests/test_orakel.py`.
+
 ## 2026-12-21 – A3 rättat: den som tiger räknas mot den som håller havet, spärren kortas aldrig, bara overksamheten utan väntan
 
 Granskningen av A3 hittade fyra fel; ett test för vart och ett (`tests/test_mot_sabotage.py`). Fingeravtrycket orört

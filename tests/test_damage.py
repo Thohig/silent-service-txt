@@ -235,6 +235,33 @@ def test_hush_stops_the_bilge_pumps_and_the_crew_asks_to_pump():
     assert own.sys.dmg.bilge_on
 
 
+def test_hushed_pumps_run_down_to_the_resume_level_and_the_alarm_comes_once():
+    """Handprovet 2026-12-20 (jagad, passiv bot): i tystnad startade faran pumparna vid 8 t, de stannade strax under
+    och startade igen, och "farligt mycket vatten" kom var 2–4:e s (206 gånger på 10 min). Nu går de ned till
+    BILGE_HUSH_RESUME_T, och larmet kommer en gång per tillfälle."""
+    from sim.stations import damage_control as DC
+    from sim.stations.officer import OfficerStation
+    g, reports = _game()
+    own = g.world.own
+    off = g.station(OfficerStation)
+    off._hush_watch = lambda: None                  # tystnad i båten hela provet
+    off.hushed = True
+    own.add_leak(5, "svetsfog", 1.5)
+    own.sys.dmg.water[5] = DC.BILGE_HUSH_DANGER_T - 0.05
+    switches, last, low = 0, own.sys.dmg.bilge_on, 99.0
+    for _ in range(600):
+        g.tick()
+        if own.sys.dmg.bilge_on != last:
+            switches, last = switches + 1, own.sys.dmg.bilge_on
+            if not last:
+                low = min(low, own.sys.flooding)        # där pumparna stannade
+    danger = [r for r in reports if r.type == "dc.bilge.danger"]
+    assert 1 <= len(danger) <= 2, len(danger)
+    assert switches <= 4, switches
+    # pumparna stannade först när vattnet var nere vid nivån där de släpper, inte strax under faran
+    assert low < DC.BILGE_HUSH_RESUME_T + 0.1, low
+
+
 def test_bilge_stop_holds_the_pumps_until_the_water_is_dangerous():
     g, reports = _game()
     own = g.world.own

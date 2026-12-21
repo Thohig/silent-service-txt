@@ -317,7 +317,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - *Länspumparna* (`bilge_capacity`): 1 t/min vid ytan, linjärt mot 0 vid 500 m men minst 25 %; hörs (124 dB,
     `BILGE_LEVEL`); på batteriet drar de 5 %/h. Standard: på; tystnad i båten stänger av dem tills 8 t (maskin säger
     det, `dc.bilge.hushed`, och ber att få länsa när vattnet stiger från 3 t); `länsa` kör dem tills båten är torr,
-    `läns stopp` stänger av dem tills 15 t.
+    `läns stopp` stänger av dem tills 15 t. När faran startat dem går de tills vattnet är nere under 6 t i tystnad
+    (`BILGE_HUSH_RESUME_T`) och 13 t efter `läns stopp` (`BILGE_HOLD_RESUME_T`), och `dc.bilge.danger` sägs en gång per
+    tillfälle (handprovet 2026-12-20: utan hysteres slogs pumparna av och på kring 8 t och larmet kom var 2–4:e s,
+    206 gånger på 10 min i jagad med en kapten som sa nej till länsningen).
   - *Reparationen:* en komponent i taget (`REPAIR_S` 1200 s från noll), i maskins ordning (rodren, framdrivning,
     sonar, tuber, periskop, radio; jagade framdrivningen först; rodren först när de fastnat eller båten är tung och
     de inte bär) eller kaptenens (`reparera X`; maskin föreslår `reparera roder` om vi sjunker). Hörbar: ett slag var
