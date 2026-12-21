@@ -1,12 +1,16 @@
 """Testerna i GitHub Actions i stället för på Macen (beslutat 2026-12-19: "så mycket som möjligt").
 
-    uv run python tests/ci.py [namn=…] [bilder=1]
+    uv run python tests/ci.py [namn=…] [alla=1] [bilder=1]
 
 Gör en commit av arbetsträdet som det är (som `kalibrering/matning_ci.py`: grenen, indexet och stashen rörs inte;
 av ospårade filer bara spelets slag i spelets kataloger), pushar den till en gren `test/<namn>`, startar
 `tester.yml` på den (`workflow_dispatch`: alla tester med `--slow` i tre delar, klienten och e2e), väntar, skriver
 vilka jobb som föll och slutet av deras logg, och tar bort grenen. Pages publicerar bara efter tester på main, så
 en `test/*`-gren når aldrig webben. Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
+
+Proven per uppdrag i workern (@uppdrag, web/client/e2e/uppdrag.spec.ts) går här bara i Chromium; Firefox och WebKit
+kör resten av e2e. `alla=1`: uppdragen i alla tre webbläsarna, som vid push till main och på natten (inför en
+utläggning).
 
 `bilder=1`: också bildjämförelsen av klienten (jobbet `bilder`, web/client/bilder/, steg V4), mot referenserna för
 Linux; rapporten och de bilder som saknades i repot hämtas till `web/client/bilder-ci/`.
@@ -71,13 +75,16 @@ def run(argv: list[str]) -> int:
     t0 = time.monotonic()
     name = None
     bilder = False
+    alla = False
     for x in argv:
         if x.startswith("namn="):
             name = x[len("namn="):]
         elif x in ("bilder=1", "bilder=ja"):
             bilder = True
+        elif x in ("alla=1", "alla=ja"):
+            alla = True
         else:
-            raise SystemExit(f"okänt argument {x!r} (bara namn=… och bilder=1)")
+            raise SystemExit(f"okänt argument {x!r} (bara namn=…, alla=1 och bilder=1)")
     if name is not None and not m.NAME.match(name):
         raise SystemExit(f"namn {name!r}: bokstäver, siffror, . _ -")
     m.check_gh(WORKFLOW)
@@ -94,7 +101,8 @@ def run(argv: list[str]) -> int:
     try:
         m.git("push", "--quiet", "origin", f"{sha}:refs/heads/{branch}")
         pushed = True
-        r = m.gh("workflow", "run", WORKFLOW, "--ref", branch, *(["-f", "bilder=true"] if bilder else []), check=False)
+        flags = [*(["-f", "bilder=true"] if bilder else []), *(["-f", "alla=true"] if alla else [])]
+        r = m.gh("workflow", "run", WORKFLOW, "--ref", branch, *flags, check=False)
         if r.returncode:
             raise SystemExit(f"gh workflow run: {r.stderr.strip()}")
         found = m.find_run(branch, sha, workflow=WORKFLOW)
