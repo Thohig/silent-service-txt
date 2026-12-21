@@ -46,6 +46,7 @@ BAFFLE_MARGIN_DEG = 10.0    # ... och så här långt utanför döda sektorn rä
 @dataclass
 class _Tape:
     seconds: int = 0
+    started: int = -10**9       # när bandet började gå (sonars nej till masterna gäller högst RECORD_S därifrån)
     last_good: int = -10**9
     half_said: bool = False
     weak_said: int = -10**9
@@ -120,6 +121,7 @@ class RecordingMixin:
             d = {"designation": tr.designation}
             if good:
                 if tape.seconds == 0:
+                    tape.started = self.now
                     self.say("sonar.record.start", {**d, "minutes": RECORD_S // 60}, kind="contact")
                 tape.seconds += RECORD_STEP_S
                 tape.last_good = self.now
@@ -142,6 +144,31 @@ class RecordingMixin:
                 self.say("sonar.record.weak", {**d, "minutes": tape.seconds // 60,
                                                "need": RECORD_S // 60}, kind="info")
 
+    def vetoes(self, order: str) -> bool:
+        """Medan bandet går föreslår ingen periskopdjup eller en fix (handprovet 2026-12-20, clyde-in: navigatörens fix
+        vid 22 min i 11 av 16 spel, radarn på periskopdjup drev oss under skiktet och bandet tappade ljudet; i frö 15
+        stod det på 8 av 10 min). Högst RECORD_S från att bandet började gå; förslaget kommer igen efteråt."""
+        return super().vetoes(order) or self._taping() and self._goes_up_for_masts(order)
+
+    def _taping(self) -> bool:
+        """Bandet går: gott ljud nyss på en inspelning som inte är klar, och inte längre än RECORD_S sedan den började."""
+        return any(not t.done and t.seconds > 0 and self.now - t.last_good < WEAK_AFTER_S
+                   and self.now - t.started <= RECORD_S for t in self._tapes.values())
+
+    def _goes_up_for_masts(self, order: str) -> bool:
+        """Tar ordern oss upp till periskopdjup, eller är det en fix i periskopet eller mot stjärnorna?"""
+        from ..orders import split_orders
+        from ..ownship import PERISCOPE_DEPTH
+        from .navigation.common import SetDepth, StarFix, TakeFix
+        ordered = self.own.state.ordered_depth
+        for part in split_orders(order):
+            o = self.game.registry.parse(part)
+            if isinstance(o, (TakeFix, StarFix)):
+                return True
+            if isinstance(o, SetDepth) and 1 <= o.depth <= PERISCOPE_DEPTH + 1 and o.depth < ordered:
+                return True
+        return False
+
     def _course_safe(self, course: float) -> bool:
         """Inte mot kortets land eller grund (clyde-in frö 102: sonar föreslog kurs mot Polarisbåten in
         mot land och navigatören en gir bort, om och om igen)."""
@@ -156,7 +183,15 @@ class RecordingMixin:
                 k.torpedo_alarm(self.now):
             return
         st = self.own.state
+        sol = tr.solution
+        # "vi hinner inte ikapp" nyss och plottet har ingen lösning (har tappat den efter en manöver): ingen förföljelse
+        # mot bäringen (handprovet 2026-12-20, clyde-in: 8 förslag "kurs mot den, fart 5" i 3 av 16 spel efter
+        # repliken, medan avståndet växte 0,2–0,4 nm per 5 min). Med en lösning igen räknar avskärningen som förut.
+        chase_ok = self.now - self._outrun_said.get(tr.designation, -10**9) >= OUTRUN_REPEAT_S or \
+            sol is not None and sol.quality >= Quality.OSAKER
         if not obs:
+            if not chase_ok:
+                return
             # ingen färsk bäring: ligger den akterut i döda sektorn går vi mot sista bäringen
             b = tr.last_bearing
             if b is None or abs(angle_diff(b, norm360(st.course + 180.0))) > \
@@ -177,7 +212,6 @@ class RecordingMixin:
                          order=f"djup {LISTEN_DEPTH_M}", cooldown=600)
             return
         b = round(obs[-1].bearing) % 360
-        sol = tr.solution
         if sol is not None and sol.quality >= Quality.OSAKER and sol.speed >= 1.0:
             # målet går: skär av det med förhåll i stället för att jaga bäringen (clyde-in, ja-boten:
             # "kurs mot den, fart 5" var femte minut efter en Polarisbåt i 10 knop, som drog ifrån)
@@ -199,7 +233,7 @@ class RecordingMixin:
                           "meet": meet, **tgt},
                          order=f"kurs {course:03d}, fart {speed}", cooldown=300)
             return
-        if not self._course_safe(b):
+        if not chase_ok or not self._course_safe(b):
             return
         self.suggest("record_close", "sonar.suggest.record_close",
                      {**d, "bearing": b, "speed": CLOSE_SPEED_KN},

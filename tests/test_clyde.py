@@ -264,3 +264,56 @@ def test_a_flicker_below_the_tape_level_is_not_called_too_weak_while_the_tape_ru
     text = PHRASES["sonar.suggest.record_close"]({"designation": "S-1", "bearing": 68, "speed": 5,
                                                   "marginal": True})
     assert "på gränsen för bandet" in text and "för svag" not in text
+
+
+def _tape_game():
+    from sim.knowledge import ContactTrack
+    from sim.stations import SonarRoom
+    g = Game(build_scenario("clyde-in", random.Random(1)), seed=1, warm_up=False)
+    son = g.station(SonarRoom)
+    tr = ContactTrack("S-9", 0, classification="Polarisubåt i ytläge")
+    tr.first_t = g.now - 600
+    g.knowledge.tracks["S-9"] = tr
+    return g, son, tr
+
+
+def test_no_chase_after_we_cannot_catch_it_while_the_plot_has_no_solution():
+    """Handprovet 2026-12-20 (clyde-in): efter "vi hinner inte ikapp" föreslog sonar "kurs mot den, fart 5" var
+    5:e min när plottet tappat lösningen, medan avståndet växte. Nu ingen förföljelse förrän plottet har en
+    lösning igen (då räknar avskärningen) eller repliken är gammal."""
+    from types import SimpleNamespace
+    from sim.stations.recording import OUTRUN_REPEAT_S
+    g, son, tr = _tape_game()
+    st = g.world.own.state
+    st.depth = st.ordered_depth = 30.0                  # över skiktet: inget "upp över skiktet"
+    said = []
+    son.suggest = lambda key, type, data=None, **kw: said.append(type) or True
+    obs = [SimpleNamespace(bearing=10.0, se=4.0, t=g.now)]
+    son._suggest_closer(tr, obs)
+    assert said == ["sonar.suggest.record_close"]       # utan repliken: mot bäringen som förut
+    said.clear()
+    son._outrun_said["S-9"] = g.now - 60
+    son._suggest_closer(tr, obs)
+    son._suggest_closer(tr, [])                         # akterut, ingen färsk bäring
+    assert said == []
+    son._outrun_said["S-9"] = g.now - OUTRUN_REPEAT_S
+    son._suggest_closer(tr, obs)
+    assert said == ["sonar.suggest.record_close"]
+
+
+def test_sonar_says_no_to_periscope_depth_and_fix_while_the_tape_runs():
+    """Handprovet 2026-12-20 (clyde-in): navigatörens fix på periskopdjup mitt i bandet kostade inspelningar. Sonar
+    säger nej till masterna medan bandet går, högst RECORD_S från att det började."""
+    from sim.stations.recording import _Tape
+    g, son, tr = _tape_game()
+    st = g.world.own.state
+    st.depth = st.ordered_depth = 40.0
+    assert not son.vetoes("periskopdjup")
+    son._tapes["S-9"] = _Tape(seconds=120, started=g.now - 120, last_good=g.now - 5)
+    assert son.vetoes("periskopdjup") and son.vetoes("fix") and son.vetoes("djup 15")
+    assert not son.vetoes("djup 60") and not son.vetoes("kurs 090")
+    assert any(s.vetoes("periskopdjup") for s in g.stations)           # förslaget ges inte
+    son._tapes["S-9"].started = g.now - RECORD_S - 1                     # taket
+    assert not son.vetoes("periskopdjup")
+    son._tapes["S-9"] = _Tape(seconds=RECORD_S, started=g.now - 120, last_good=g.now - 5, done=True)
+    assert not son.vetoes("periskopdjup")

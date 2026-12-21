@@ -25,8 +25,9 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 Handproven i terminalen och i den gamla webben (Textual i Pyodide) är strukna i M8.5: klienten är spelet, och Textual
 är verkstaden (`docs/BYTET.md`). Det som var frågor om terminalens bild (loggboken i Terminal, 80 × 24, centralen
 som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spelet, som gäller i klienten:
-- Bandet i Clyde (2026-11-26): "kurs … för att skära av den" och "vi hinner inte ikapp"; känns det rätt, och borde
-  sonar då föreslå något (vänta vid farleden)?
+- ~~Bandet i Clyde (2026-11-26)~~ Besvarat huvudlöst 2026-12-20 och rättat i H1 (2): "hinner inte ikapp" är rätt mot
+  sanningen (Polarisbåten har redan passerat tvärs), förföljelsen efter den och fixen under bandet är borta. Väntläget
+  vid farleden i hela Clyde (6 av 8 spel hörde aldrig Polarisbåten) hör till Clydes uppdrag i världen, planens 9.4.
 - Torpedlarmet (2026-11-26): en torped som tystnar tidigt håller larmet i upp till 12 min ("håll farten"); blir det
   för länge i 28 knop när den faktiskt är borta?
 - Radion i kuba-kort och konvoj-kort (2026-11-25): "väntar på djupet" på en jagare med dålig lösning, och

@@ -353,6 +353,11 @@ passiva boten, `docs/ANDRINGAR.md`).** `kontroll.py` före ⇒ efter, mot baslin
 - Länsningen (hysteres, larmet en gång per tillfälle): som baslinjen; fingeravtrycket oförändrat. Nej-boten
   (`skytt.py nej`) i jagad frö 4 och 9 och jagad-kort frö 7: `dc.bilge.danger` 93, 207 och 93 gånger ⇒ 1, 1 och 1;
   oraklets `upprepar` 3 ⇒ 0.
+- Bandet (ingen förföljelse efter "hinner inte ikapp" utan lösning; sonar säger nej till periskopdjup och fix medan bandet
+  går, högst 10 min): som baslinjen; fingeravtrycket oförändrat. Handprovets mätning (`harness.py clyde-in 0-15 240`,
+  ja): bandet klart 12 av 16 före och efter (samma frön), förföljelse mot bäringen inom 15 min efter outrun 5 ⇒ 1 (den
+  som är kvar kom 899 s efter repliken), fixförslag på periskopdjup medan bandet gick 2 ⇒ 1 (frö 4: efter 598 s, när
+  bandet tappat ljudet).
 
 **Världspatrullen (2026-12-17, `karibien`, M3, `varld.py 24`, frön 1–8, 24 h speltid):**
 

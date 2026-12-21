@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – H1 (2): bandet – ingen förföljelse efter "hinner inte ikapp", inga master medan bandet går
+
+- **I spel:** efter "vi hinner inte ikapp" (`sonar.record.outrun`) föreslår sonar ingen förföljelse mot bäringen
+  ("kurs mot den, fart 5", också mot den sista bäringen akterut) så länge plottet saknar en lösning ≥ osäker, i 15 min;
+  med en lösning räknar avskärningen som förut. Medan bandet går (gott ljud de senaste 60 s, högst 10 min från att det
+  började) säger sonar nej till förslag om periskopdjup och fix (`RecordingMixin.vetoes`, `_taping`): navigatören
+  föreslår bottenfix eller väntar, och radions förslag att gå upp väntar. Gäller allt sonar spelar in, i scenarierna och
+  i världen; väntläget vid farleden i hela Clyde hör till Clydes uppdrag i världen (planens 9.4).
+- **Varför:** handprovet 2026-12-20 i clyde-in: 8 förslag "kurs mot den" i 3 av 16 spel medan avståndet växte 0,2–0,4
+  nm per 5 min, och navigatörens fix vid 22 min drev oss upp till radarn och under skiktet mitt i bandet (frö 15: 8 av
+  10 min på bandet).
+- **Mätt:** `kontroll.py` som baslinjen, fingeravtrycket oförändrat; clyde-in 0–15 med ja-boten: bandet 12 av 16 före
+  och efter, förföljelse efter outrun 5 ⇒ 1, fix medan bandet gick 2 ⇒ 1 (`kalibrering/README.md`).
+  `tests/test_clyde.py`.
+
 ## 2026-12-21 – H1 (1): länsningen med hysteres, oraklet larmar för upprepningar
 
 Första rättelsen efter handproven 2026-12-20 (underlaget i `kalibrering/README.md`, Siffrorna).
