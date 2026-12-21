@@ -59,15 +59,15 @@
   "ja": {
    "utfall": {
     "patrol_end": 1,
-    "report_missed": 4,
-    "reported": 3
+    "report_missed": 2,
+    "reported": 5
    },
    "frön": {
     "0": "reported",
     "1": "patrol_end",
     "2": "report_missed",
-    "3": "report_missed",
-    "4": "report_missed",
+    "3": "reported",
+    "4": "reported",
     "5": "reported",
     "6": "reported",
     "7": "report_missed"
@@ -175,7 +175,7 @@
     "7": "lost"
    },
    "minuter": {
-    "lost": 46
+    "lost": 48
    }
   },
   "ja": {
@@ -195,7 +195,7 @@
    },
    "minuter": {
     "escaped": 40,
-    "lost": 60
+    "lost": 58
    }
   }
  },
@@ -381,7 +381,7 @@
    },
    "minuter": {
     "convoy_missed": 99,
-    "lost": 161
+    "lost": 199
    }
   },
   "ja": {
@@ -820,7 +820,7 @@
     "7": "patrol_done"
    },
    "minuter": {
-    "lost": 452,
+    "lost": 505,
     "patrol_done": 675
    }
   }
@@ -856,13 +856,13 @@
   },
   "ja": {
    "utfall": {
-    "patrol_done": 5,
-    "patrol_end": 11
+    "patrol_done": 6,
+    "patrol_end": 10
    },
    "frön": {
     "0": "patrol_end",
     "1": "patrol_end",
-    "2": "patrol_end",
+    "2": "patrol_done",
     "3": "patrol_end",
     "4": "patrol_end",
     "5": "patrol_end",
@@ -878,7 +878,7 @@
     "15": "patrol_done"
    },
    "minuter": {
-    "patrol_done": 150,
+    "patrol_done": 156,
     "patrol_end": 175
    }
   }
@@ -965,5 +965,5 @@
    }
   }
  },
- "_commit": "cf3cadf"
+ "_commit": "678dc19"
 }
