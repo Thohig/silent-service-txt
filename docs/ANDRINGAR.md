@@ -3,6 +3,25 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.3 rättad efter granskningen: fiskeflottan i kvadrat 7, navigatörens "klar" i fast ordning
+
+- **Fiskeflottan i kuba och kuba-kort dras ur fröet igen.** Den seedades med `seabed.base`, som är en konstant sedan
+  kvadrat 7 är ett utsnitt ur Karibiens fasta kort (7.3 (2)): samma fyra fartyg på samma ställen i varje spel, och FV2 på
+  2 668 m, eftersom banken bara är kanten i nordost (~5 % av kvadraten) och 30 försök i hela rutan inte räckte. Nu dras
+  flottan ur botten-strömmen (sist, så att inget annat flyttas) i rutan 12–19,5 nm där kanten ligger
+  (`kuba.FLEET_BOX_NM`); alla trålare på 40–250 m i 40 av 40 frön. Spaningstrålaren som jagaren skuggar ligger därmed
+  olika i varje spel, som före 7.3.
+- **Navigatörens "klar" kommer i fast ordning** (kurs, fart, djup; `navigation.station.PENDING_ORDER`). `_pending` är
+  en mängd och itererades i hashordning, så när två order blev klara i samma sekund följde ordningen
+  `PYTHONHASHSEED`: fingeravtrycket skilde mellan processer (ovning-kort frö 0, t = 1227), och 7.3 (1) tog en sådan
+  skillnad för slump. Fanns före 7.3. Fingeravtrycket med `PYTHONHASHSEED` 7 och 11 är nu lika i alla scenarier.
+- **krig-kort har bara mittgrundet.** Kvadrat 14:s berg ligger utanför den korta variantens 20 nm (hav.md rättad; inget
+  i spelet ändrat).
+- **Var:** `scenario/kuba.py`, `stations/navigation/station.py`. Testerna: `tests/test_area.py` (flottan olika i varje
+  frö och på banken), `tests/test_nav_done_order.py`.
+- **Mätt** (`kontroll.py`, alla scenarier, frön 0–7 och 0–15): som baslinjen; kuba ja 8 av 8 patrullen slut, kuba-kort
+  ja rapporterad 4, missad 2, patrullen slut 2 av 8, som förut. Baslinjen är inte omsparad.
+
 ## 2026-12-21 – Utsikten sist i Tab-ordningen
 
 Efter översikten (Ö1–Ö6) förstorade Tab bara panelerna, och bryggan och periskopet nåddes bara med ordet `utsikt`
@@ -18,7 +37,8 @@ Hytten och loggboken nås som förut med sina ord.
   ett berg i varje kvadrat och fyra vrak från 1942. Kvadrat 7 (kuba), kvadrat 12 (konvojen) och kvadrat 14
   (krigspatrullen, den korta varianten 20 nm av den) är utsnitt ur det, med origo 40,40, 12,36 respektive 28,14. Förut
   drogs en bank längs västra eller östra sidan om i varje spel. Nu ligger fiskebåtarna i kvadrat 7 på bankkanten i
-  nordost, och kvadraterna 12 och 14 är djuphav med ett berg (14 också mittgrundet). Kvadraternas platser för solen och
+  nordost, och kvadraterna 12 och 14 är djuphav med ett berg (14 också mittgrundet; krig-kort har bara
+  mittgrundet). Kvadraternas platser för solen och
   månen är utsnittens mitt (kvadrat 7 24,5 ⇒ 22,8° N, gryningen ~2 min senare). Norska havet (svansen) har ett eget
   fast kort (`chart_seed` 1960). Trafiken, vädret och dramat dras som förut ur spelets frö.
 - **Bankerna är smala med avsikt.** Över en bank på 150–250 m kommer båten inte under jagarnas laddningar. Med västra

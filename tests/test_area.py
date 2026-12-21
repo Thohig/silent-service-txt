@@ -212,3 +212,20 @@ def test_the_calendar_is_saved_and_goes_on():
 def test_the_areas_are_registered_by_key():
     assert AREAS["karibien"] is KARIBIEN and AREAS["karibien-krig"] is KARIBIEN_KRIG
     assert KARIBIEN.size_nm > KARIBIEN_KRIG.size_nm
+
+
+def test_the_fishing_fleet_in_square_7_is_drawn_from_the_seed_and_lies_on_the_bank():
+    """Granskningen av 7.3: flottan seedades med `seabed.base`, som är en konstant sedan kvadrat 7 är ett utsnitt ur
+    Karibiens fasta kort, så den var likadan i varje frö, och en trålare låg på 2 668 m. Nu dras den ur fröet och
+    ligger på bankkanten i nordost (40–250 m)."""
+    from sim.scenario import build_scenario
+    places = set()
+    for key in ("kuba", "kuba-kort"):
+        for s in range(6):
+            sc = build_scenario(key, random.Random(s))
+            sb = sc.world.env.seabed
+            fleet = [v for v in sc.world.contacts if v.kind in ("fishing", "spytrawler")]
+            assert len(fleet) == 4
+            assert all(40 < sb.depth_at(v.state.x, v.state.y) < 250 for v in fleet)
+            places.add(tuple((round(v.state.x, 3), round(v.state.y, 3)) for v in fleet))
+    assert len(places) == 6                    # olika i varje frö, samma i båda varianterna

@@ -110,6 +110,7 @@ TASK_SUGGEST_S = 900
 TASK_TRANSIT_NM = 6.0       # så långt bort föreslår navigatören marschfart dit
 TASK_TRANSIT_KN = 8
 SURFACE_THREAT_NM = 6.0     # ytläge med en fiende så nära i plottet: navigatören frågar en gång
+PENDING_ORDER = ("course", "speed", "depth")   # ordningen för "klar" när flera order blir klara i samma sekund
 
 
 class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringMixin, ExitMixin, Station):
@@ -856,7 +857,9 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             self.say("nav.speed.stopped", {"astern": s.astern})
         self._was_reversing = reversing
         changing = s.changing()
-        for what in list(self._pending):
+        # i fast ordning: `_pending` är en mängd, och dess ordning följer PYTHONHASHSEED (kurs och djup klara i
+        # samma sekund rapporterades i olika ordning i olika processer)
+        for what in [w for w in PENDING_ORDER if w in self._pending]:
             if what not in changing:
                 self._pending.discard(what)
                 value = {"course": s.course, "speed": s.speed, "depth": s.depth}[what]

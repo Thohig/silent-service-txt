@@ -85,7 +85,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   fiskeläget och ankarplatsen vid kanten), bankkanten i nordostra hörnet (x + y > ~111), mittgrundet (toppen
   150–220 m) och ett berg (250–400 m) i var och en av kvadraterna, och fyra vrak. Kvadraterna är utsnitt ur det
   (`AreaDef.window`, `Seabed.window`): kvadrat 7 i nordostra hörnet (origo 40, 40; fiskebåtarna och spaningstrålaren på
-  bankkanten), kvadrat 12 i nordväst (12, 36) och kvadrat 14 i östra halvan (28, 14; krig-kort är dess 20 × 20 nm).
+  bankkanten, dragna ur spelets frö i rutan 12–19,5 nm där kanten ligger, `kuba.FLEET_BOX_NM`), kvadrat 12 i nordväst
+  (12, 36) och kvadrat 14 i östra halvan (28, 14; krig-kort är dess sydvästra 20 × 20 nm och har bara mittgrundet:
+  kvadrat 14:s berg ligger vid 22, 8 i den, utanför krig-korts hav).
   Deras platser för solen och månen är utsnittens mitt i världens (förut kvadrat 7 vid 24,5° N, nu 22,8° N: gryningen
   ~2 min senare). Norska havet har ett eget fast kort (`chart_seed` 1960). Bankerna är smala med avsikt: över en bank på
   150–250 m kommer båten inte under jagarnas laddningar (`kalibrering/README.md`).

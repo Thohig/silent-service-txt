@@ -52,6 +52,9 @@ RADIO_MESSAGES = [
                  {"nuclear": "order_only"}),
 ]
 
+FLEET_BOX_NM = 8.0                     # fiskeflottans ruta: nordöstra hörnet med bankkanten
+
+
 def default_scenario(rng: random.Random) -> Scenario:
     """Kvadrat 7: havet är området (`area.KVADRAT7`: platsen, vädret med prognosen i ordern, trafiken, flyget, botten
     och kortet); här står dramat: jagaren, fiskebåtarna och spaningstrålaren, B-36, sambandet och ordern."""
@@ -87,7 +90,11 @@ def default_scenario(rng: random.Random) -> Scenario:
     helos.rng = random.Random(extra.random())
     # fiskebåtar på banken och en sovjetisk spaningstrålare, som jagaren skuggar en stund i taget (egen slump)
     sb = env.seabed
-    fleet = add_fleet(world, sb.base, 3, (0.5, 0.5, world.size_nm - 0.5, world.size_nm - 0.5),
+    # Flottan dras ur fröet (ur botten-strömmen, sist, så att inget annat flyttas): botten är ett fast utsnitt sedan
+    # 7.3 (2), så `sb.base` var samma i varje spel. Banken är bara kanten i nordost (~5 % av kvadraten), så rutan
+    # är hörnet där den ligger: 30 försök i hela kvadraten lade ofta en trålare på djupt vatten.
+    n = world.size_nm
+    fleet = add_fleet(world, sb_rng.random(), 3, (n - FLEET_BOX_NM, n - FLEET_BOX_NM, n - 0.5, n - 0.5),
                       DepthBand(sb, 40, 250), spy=True)
     world.ais[0].shadow = fleet[-1]
     # en sovjetisk ubåt (B-36) i östra delen; staben meddelar ungefär var i första radiogrammet
