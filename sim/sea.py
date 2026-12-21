@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Callable
 
+from .entry import RETURN_CLEAR_NM
 from .geo import distance
 
 if TYPE_CHECKING:
@@ -30,7 +31,6 @@ if TYPE_CHECKING:
     from .world import World
 
 
-RETURN_CLEAR_NM = 4.0       # tillbaka ur vilan: inget fientligt fartyg och ingen annan båt närmare än så här
 RETURN_SEARCH_NM = 20       # … annars närmaste säkra plats inom så här långt, i ringar om en sjömil
 RETURN_BEARINGS = 16
 RETURN_KEEL_M = 20.0        # … där vattnet är så här mycket djupare än båten går

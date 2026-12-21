@@ -12,12 +12,13 @@ from sim.game import Game
 from sim.geo import distance
 from sim.overfart import LEGS
 from sim.scenario.varld import renewed_boat, world_patrol_room
-from sim.sea import Sea
+from sim.sea import RETURN_CLEAR_NM, Sea
 from sim.stations.navigation import NavigationStation
 
 SEEDS = range(1, 21)
-# (området, som minst mellan två av åtta båtar, i median över fröna)
-APART = [(KARIBIEN, 11.0, 13.5), (NORSKA, 10.0, 14.5), (CLYDE, 4.5, 4.6), (NORD3, 5.5, 5.7)]
+# (området, som minst mellan två av åtta båtar, i median över fröna). Nord-3 har åtta platser åt åtta båtar: ligger
+# jaktubåten vid en av dem går avståndet till den före, och två båtar får dela på resten (målet är 5,5)
+APART = [(KARIBIEN, 11.0, 13.5), (NORSKA, 10.0, 14.5), (CLYDE, 4.5, 4.6), (NORD3, 4.5, 5.7)]
 
 
 def _apart(boats) -> float:
@@ -81,6 +82,39 @@ def test_a_boat_that_enters_late_starts_far_from_those_already_there(adef):
             for g in games[:2]:
                 g.tick()
         assert not any("moved" in str(r.data) for r in out)
+
+
+@pytest.mark.parametrize("adef", [KARIBIEN, NORSKA, NORD3], ids=lambda a: a.key)
+def test_a_boat_that_enters_late_never_starts_next_to_a_hunting_submarine(adef):
+    """Jaktubåten har gått till den lediga båtens plats: båten går in någon annanstans, och ingen säger varför."""
+    tried = 0
+    for seed in range(1, 9):
+        sea, games = _room(adef, seed)
+        w, b = sea.world, games[1].boat
+        subs = [v for v in w.enemy_ships if v.kind == "submarine"]
+        if not subs:
+            continue
+        tried += 1
+        subs[0].state.x, subs[0].state.y = b.state.x + 0.4, b.state.y
+        out = []
+        games[1].bus.subscribe(ReportDelivered, lambda e: out.append(e.report))
+        w.time = 3 * 3600
+        sea.wake(1, fresh=True)
+        assert all(distance(b.state.x, b.state.y, v.state.x, v.state.y) >= RETURN_CLEAR_NM for v in subs), f"frö {seed}"
+        assert in_water(w, b.state.x, b.state.y)
+        for _ in range(30):
+            games[1].tick()
+        assert not any("moved" in str(r.data) for r in out)
+    assert tried >= 3
+
+
+@pytest.mark.parametrize("adef", [KARIBIEN, NORSKA, NORD3], ids=lambda a: a.key)
+def test_no_boat_starts_next_to_a_hunting_submarine_when_the_sea_is_made(adef):
+    for seed in SEEDS:
+        w = world_patrol_room(random.Random(seed), adef, boats=8)[0].world
+        for v in w.enemy_ships:
+            if v.kind == "submarine":
+                assert min(distance(b.state.x, b.state.y, v.state.x, v.state.y) for b in w.boats) >= RETURN_CLEAR_NM, seed
 
 
 def test_a_free_boat_and_a_finished_one_do_not_count_but_a_resting_captains_does():

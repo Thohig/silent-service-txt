@@ -23,6 +23,8 @@ if TYPE_CHECKING:
 
 START_DEPTH_M = 100.0               # så djupt där båten börjar (den går på 80 m) …
 START_FREE_NM = 1.0                 # … och så långt runt om
+RETURN_CLEAR_NM = 4.0               # inget fientligt fartyg, ingen jaktubåt och ingen annan båt närmare när en båt kommer
+                                    # tillbaka ur vilan (`sea.Sea.safe_place`); en ny båt: ingen jaktubåt närmare
 MARGIN_NM = 10.0                    # områden utan inträdesplatser (Karibien): så långt innanför kanten
 MARGIN_SHARED_NM = 5.0              # … och med andra båtar i havet, så att de får plats
 ROUNDS = 6                          # så många försök per inträdesplats, sedan runt dem
@@ -74,13 +76,19 @@ def place(world: World, x: float, y: float, course: float, others: list[OwnShip]
     """(x, y, kurs) där båten går in: där den står om det går bra, annars en slumpad inträdesplats (utan sådana var som
     helst i området) med `clear_nm` till närmaste fientliga fartyg och `apart_nm` till närmaste båt. Går det inte, den av de
     prövade platserna som är närmast att uppfylla båda, alltid i djupt vatten om något prövat är det.
-    Jaktubåten (3.12) räknas inte: den tysta ubåten i närheten är inget båten börjar mitt i."""
+    Jaktubåten (3.12) räknas inte i `clear_nm`: den tysta ubåten i närheten är inget båten börjar mitt i. Men den är aldrig
+    närmare än `RETURN_CLEAR_NM` (som när en båt kommer tillbaka ur vilan) om något prövat är längre bort, hur det än är med
+    de andra kraven: annars började patrullen inom skotthåll innan sonar hört något."""
     enemies = [v.state for v in world.enemy_ships if v.kind != "submarine" and not v.sunk]
+    subs = [v.state for v in world.enemy_ships if v.kind == "submarine" and not v.sunk]
     n = world.size_nm
 
     def score(x: float, y: float) -> float:
         if not in_water(world, x, y):
-            return -1.0
+            return -2.0
+        sub = min((distance(x, y, s.x, s.y) for s in subs), default=math.inf)
+        if sub < RETURN_CLEAR_NM:
+            return sub / RETURN_CLEAR_NM - 1.0          # sämre än varje plats fri från jaktubåten
         enemy = min((distance(x, y, s.x, s.y) for s in enemies), default=math.inf)
         apart = min((distance(x, y, b.state.x, b.state.y) for b in others), default=math.inf)
         return min(1.0, enemy / clear_nm, apart / apart_nm)

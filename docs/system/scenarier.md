@@ -580,8 +580,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
 
 - **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
   flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,
-  `start_clear_nm` till fientliga fartyg (12 nm; jaktubåten räknas inte) och `apart_nm` till de andra båtarna. En av de
-  lediga väljs på måfå. Går inget av de 150 försöken, den plats som är närmast att uppfylla båda.
+  `start_clear_nm` till fientliga fartyg (12 nm; till en jaktubåt räcker 4 nm, `RETURN_CLEAR_NM`, men det kravet går före
+  de andra) och `apart_nm` till de andra båtarna. En av de lediga väljs på måfå. Går inget av de 150 försöken, den plats som är närmast att uppfylla båda.
   **Målet per område** är vad vattnet rymmer med åtta båtar (så många som servern bär):
   - Karibien och Norska havet (60 nm): **15 nm**. Karibien har inga platser: första båten mitt i området som förut, de
     andra var som helst minst 5 nm innanför kanten. Norska havet har nio platser i norra och östra halvan, 17 nm emellan.
@@ -590,7 +590,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     `start_clear_nm` är 5: hydrofonlinjens patrullbåtar är aldrig längre bort än så från hela mynningen.
   - Från Clyde till Norska havet: åtta platser i två rader längs södra kanten, nästan 12 nm emellan. Till Karibien: nordost.
   Mätt, åtta båtar, 40 frön, närmaste paret i median (som minst), före ⇒ efter: Karibien 9,4 (5,6) ⇒ 14,8 (13,2), Norska
-  havet 5,3 (2,0) ⇒ 15,1 (11,2), Clyde 1,4 (1,2) ⇒ 4,8 (4,6), Nord-3 1,8 (1,5) ⇒ 5,9 (5,5). Priset i de stora haven: när inget
+  havet 5,3 (2,0) ⇒ 15,1 (11,2), Clyde 1,4 (1,2) ⇒ 4,8 (4,6), Nord-3 1,8 (1,5) ⇒ 5,8 (3,4; med
+  jaktubåten vid en av de åtta platserna får två båtar dela på resten). Priset i de stora haven: när inget
   prövat uppfyller båda kan ett fartyg vara 9,5 nm bort i stället för 12.
   **Den som går in sent:** servern lägger ut alla åtta båtarna när havet skapas, och de vilar tills någon tar dem. Platsen
   prövas därför om när båten går in (`Sea.wake(fresh=True)`, `WorldTheatre.entry_place`): har en annan båt eller ett

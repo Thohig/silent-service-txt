@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.9 rättat efter granskningen: ingen båt går in intill en jaktubåt
+
+- **Minst 4 nm till en fientlig jaktubåt** där båten går in, både sent och när havet skapas. Kravet går före avståndet till
+  de andra båtarna. Med 7.9 räknades jaktubåten inte alls, och en patrull kunde börja inom skotthåll innan sonar hört något.
+- **Mätt:** sent inträde med jaktubåten på måfå i sin ruta: inom 4 nm 14 av 800 i Karibien, 5 av 800 i Norska havet och
+  24 av 620 i Nord-3, nu 0. Priset är i Nord-3, som har åtta platser åt åtta båtar: närmaste paret i median 5,8 nm (förut
+  5,9), som minst 3,4 (5,5) på 40 frön. De andra haven är som förut. En ensam båt börjar där den gjort, utom Nord-3 frö 13.
+- **Var:** `entry.place` (`RETURN_CLEAR_NM`). Tester: `tests/test_entry.py`.
+
 ## 2026-12-21 – 7.9: båtarna börjar långt från varandra i alla områden
 
 - **Åtta båtar i samma hav börjar så långt isär som vattnet tillåter.** Närmaste paret i median, 40 frön: Karibien 14,8 nm
