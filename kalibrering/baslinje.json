@@ -527,7 +527,7 @@
     "7": "grounded"
    },
    "minuter": {
-    "grounded": 18
+    "grounded": 16
    }
   },
   "ja": {
@@ -545,7 +545,7 @@
     "7": "training_done"
    },
    "minuter": {
-    "training_done": 122
+    "training_done": 124
    }
   }
  },
@@ -963,5 +963,5 @@
    }
   }
  },
- "_commit": "058455ccce8917b9b41abcb2c69f969c208d356b"
+ "_commit": "7298f55"
 }
