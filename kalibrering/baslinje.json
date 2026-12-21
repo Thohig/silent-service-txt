@@ -58,9 +58,9 @@
   },
   "ja": {
    "utfall": {
-    "patrol_end": 1,
+    "patrol_end": 2,
     "report_missed": 2,
-    "reported": 5
+    "reported": 4
    },
    "frön": {
     "0": "reported",
@@ -69,7 +69,7 @@
     "3": "reported",
     "4": "reported",
     "5": "reported",
-    "6": "reported",
+    "6": "patrol_end",
     "7": "report_missed"
    },
    "minuter": {
@@ -804,22 +804,22 @@
   },
   "ja": {
    "utfall": {
-    "lost": 2,
-    "patrol_done": 6
+    "patrol_done": 7,
+    "patrol_end": 1
    },
    "frön": {
     "0": "patrol_done",
     "1": "patrol_done",
     "2": "patrol_done",
-    "3": "lost",
+    "3": "patrol_done",
     "4": "patrol_done",
-    "5": "patrol_done",
-    "6": "lost",
+    "5": "patrol_end",
+    "6": "patrol_done",
     "7": "patrol_done"
    },
    "minuter": {
-    "lost": 505,
-    "patrol_done": 675
+    "patrol_done": 689,
+    "patrol_end": 840
    }
   }
  },
@@ -854,13 +854,13 @@
   },
   "ja": {
    "utfall": {
-    "patrol_done": 5,
-    "patrol_end": 11
+    "patrol_done": 4,
+    "patrol_end": 12
    },
    "frön": {
     "0": "patrol_end",
     "1": "patrol_end",
-    "2": "patrol_done",
+    "2": "patrol_end",
     "3": "patrol_end",
     "4": "patrol_end",
     "5": "patrol_end",
@@ -876,7 +876,7 @@
     "15": "patrol_done"
    },
    "minuter": {
-    "patrol_done": 162,
+    "patrol_done": 154,
     "patrol_end": 175
    }
   }
@@ -963,5 +963,5 @@
    }
   }
  },
- "_commit": "7298f55"
+ "_commit": "eea1eae"
 }
