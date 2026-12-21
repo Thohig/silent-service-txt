@@ -266,13 +266,14 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   30 min i verklig tid (`WAIT_S`) innan han går in i ett område igen, alltså innan en ny båt: «hemkallad till Poljarnyj
   efter att ha sänkt en egen båt: en ny båt i världen tidigast den 21 december kl. 14.35 (UTC). Två gånger på ett dygn
   spärrar er från servern ett dygn» (raden `nekad` med `sparr` `hemkallad` i loggen). Andra gången på ett dygn spärras
-  nyckeln ett dygn i spärrlistan (A2; `sparr` med `auto` i loggen), och den spärrade ser skälet: «spärrad från servern
+  nyckeln ett dygn i spärrlistan (A2; `sparr` med `auto` i loggen; en längre spärr som administratören redan satt står kvar), och den spärrade ser skälet: «spärrad från servern
   till … (UTC): två egna båtar sänkta på ett dygn» (skälet bara när servern själv spärrat). Klienten visar beskedet i
   menyn och försöker inte igen. Den som är kvar i området när han kallas hem ser slutet som förut.
 - **Takten** (`sim/net.py`, `Room.scale`, i rummets verkliga tid `Room.real_s`): en kapten som inte gett någon order på
   5 min (`IDLE_SCALE_S`; `fel` och närvaron räknas inte) räknas inte när havets takt bestäms; har ingen gett en order
-  räknas alla, som förut. Och ingen enskild håller havet under tid 5 (`HOLD_FLOOR`) i mer än 10 min (`HOLD_MAX_S`) när
-  de andra kaptenerna vill högre: sedan räknas han som tid 5 (`Seat.lifted`, raden `lyft` i rummets journal) tills han
+  räknas alla, som förut; ett larm som sänker båtens takt räknas som en order. Och ingen enskild håller havet under tid
+  5 (`HOLD_FLOOR`) i mer än 10 min (`HOLD_MAX_S`) när de andra kaptenerna vill högre (alla anslutna i havet, också de
+  som inte gett en order på 5 min: den som bett om tid 10 och sedan väntar räknas mot den som håller havet): sedan räknas han som tid 5 (`Seat.lifted`, raden `lyft` i rummets journal) tills han
   själv vill 5 eller mer eller ingen annan vill högre. Hans båt går då i havets takt; ett larm i hans båt sänker den
   inte längre under 5. Två kaptener tillsammans kan hålla havet, och den som är ensam i havet styr takten som förut.
 - **Borta i 20 minuter** (`server/omrade.py`, `Area._idle`, `IDLE_LEAVE_S`): en kapten som inte rört något på 20 min i
@@ -286,8 +287,9 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   krig från början (`scenario/varld.py`, `AT_WAR`), så det finns inget fredsskott att kalla hem för.
 - **Proven:** `tests/test_mot_sabotage.py` (takten utan order, lyftet efter 10 min, journalen, ensam som förut, närvaron
   som inget annat än närvaro; borta i 20 min till starpom och samma båt tillbaka; hemkallelsen från området till lobbyn
-  en gång, väntan och spärren andra gången, beskedet, klientens slutgiltiga fel; över nätet mot en lokalt startad
-  server: närvaron stänger inget och den hemkallade får beskedet), och klientens `test/anslutning.test.ts`.
+  en gång, väntan och spärren andra gången (som aldrig kortar en längre spärr av administratören), beskedet, klientens
+  slutgiltiga fel, bara overksamheten utan väntan; över nätet mot en lokalt startad server: närvaron stänger inget, den
+  hemkallade får beskedet, och en egen båt sänkt i områdets process ger lobbyns väntan), och klientens `test/anslutning.test.ts`.
 
 ## 4. Webben *(byggt som klienten, M1 och M8; Pyodide-transporten byggdes aldrig)*
 

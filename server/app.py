@@ -48,7 +48,7 @@ from . import granser, handelser
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
 from .hemkallade import BAN_REASON, BAN_S, TWICE, Recalls
-from .omrade import MONTHS, AreaFull, AreaProcess, Areas, data_dir, world_areas
+from .omrade import IDLE_LEFT, MONTHS, AreaFull, AreaProcess, Areas, data_dir, world_areas
 from .sparande import hold_lobby_lock
 from .sparrar import Ban, BanError, Bans, normalize
 from .spelare import NO_KEY, owner, valid_key
@@ -315,12 +315,13 @@ class Server:
         finally:
             self.guard.boat_out(addr)
             self.area_conns.pop(c, None)
+            kicked, closed = c in self._kicked, c in self._area_closed
+            self._kicked.discard(c)
+            self._area_closed.discard(c)
             if area is not None:
-                if c in self._kicked:                   # `k114-admin sparka`: starpom tar befälet genast
-                    self._kicked.discard(c)
+                if kicked:                              # `k114-admin sparka`: starpom tar befälet genast
                     await self.areas.leave(area, c, False, "sparkad")
-                elif c in self._area_closed:            # området stängde den (A3: ingen tangent på 20 min): ingen väntan
-                    self._area_closed.discard(c)
+                elif closed:                            # området stängde den (A3: ingen tangent på 20 min): ingen väntan
                     await self.areas.leave(area, c, False)
                 else:
                     await self.areas.leave(area, c, self._grace(area, c, player, time.monotonic() - since))
@@ -336,7 +337,8 @@ class Server:
         if ws is None:
             return
         if kind == "e":
-            self._area_closed.add(c)
+            if text == IDLE_LEFT:                   # området stängde den (A3): ingen väntan; andra fel som förut
+                self._area_closed.add(c)
             await self._error(ws, text)
             return
         try:
@@ -358,6 +360,10 @@ class Server:
         ser han slutet: spärren gäller nästa gång han går in."""
         n = self.recalls.add(h)
         if n >= TWICE:
+            self.bans.load(keep=True)               # det som står i filen nu (`k114-admin` kan ha spärrat honom)
+            held = self.bans.match("spelare", h)
+            if held is not None and held.till >= self.bans.clock() + BAN_S:
+                return                              # administratörens längre spärr gäller: skriv aldrig över den
             ban = self.bans.add("spelare", short(h) or h, BAN_S, BAN_REASON)     # som i loggen: hashens början
             self.events.write("sparr", sparr=ban.slag, vem=ban.hash, till=handelser.stamp(ban.till), skal=ban.skal,
                               auto=True)

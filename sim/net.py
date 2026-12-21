@@ -117,7 +117,8 @@ class Seat:
     Planens A3, i rummets verkliga tid (`Room.real_s`): `order_real` är när kaptenen senast gav en order (eller kom in),
     `touch_real` när han senast rörde något (en order, `fel` eller klientens närvaro, `touch`). `hold_since` och
     `lifted`: kaptenen håller ensam havet under `HOLD_FLOOR` medan de andra vill högre, och har gjort det i
-    `HOLD_MAX_S` (`Room._judge`)."""
+    `HOLD_MAX_S` (`Room._judge`). `scale_seen`: båtens takt när rummet senast tittade (ett larm som sänker den räknas
+    som en order)."""
 
     def __init__(self, room: Room, n: int) -> None:
         self.room, self.n = room, n
@@ -138,6 +139,7 @@ class Seat:
         self.order_real = self.touch_real = room.real_s
         self.hold_since: float | None = None
         self.lifted = False
+        self.scale_seen = room.games[n].time_scale  # båtens takt när rummet senast såg den (ett larm som sänker den)
 
     def hello(self) -> str:
         g = self.room.games[self.n]
@@ -185,6 +187,7 @@ class Seat:
         self.left_t = None
         self.order_real = self.touch_real = self.room.real_s
         self.hold_since, self.lifted = None, False
+        self.scale_seen = self.room.games[self.n].time_scale
         game = self.room.games[self.n]
         if self.resting and not game.over:
             game.sea.wake(self.n, fresh=fresh)      # en ledig båt i ett område går in nu (M5.4)
@@ -384,24 +387,36 @@ class Room:
         """Båtarna i havet: inte slut och inte i vila (de som kostar att stega)."""
         return sum(1 for s, g in zip(self.seats, self.games) if not g.over and not s.resting)
 
+    def _live(self) -> list[tuple[Seat, Any]]:
+        """De anslutna kaptenerna med en båt i havet."""
+        return [(s, g) for s, g in zip(self.seats, self.games) if s.connected and not g.over and not s.resting]
+
     def _captains(self) -> list[tuple[Seat, Any]]:
         """Kaptenerna som räknas när takten bestäms: de anslutna med en båt i havet, och av dem bara de som gett en
-        order de senaste `IDLE_SCALE_S` (planens A3); har ingen det, alla."""
-        live = [(s, g) for s, g in zip(self.seats, self.games) if s.connected and not g.over and not s.resting]
+        order de senaste `IDLE_SCALE_S` (planens A3); har ingen det, alla. Ett larm som sänker båtens takt räknas som
+        en order (`_judge`)."""
+        live = self._live()
         fresh = [(s, g) for s, g in live if self.real_s - s.order_real < IDLE_SCALE_S]
         return fresh or live
 
     def _judge(self) -> None:
         """Vem håller ensam havet under `HOLD_FLOOR` medan de andra vill högre? Efter `HOLD_MAX_S` räknas han som
         `HOLD_FLOOR` (`Seat.lifted`) tills han själv vill högre eller ingen annan gör det (planens A3). Ett larm i hans
-        båt (takten 1) räknas som hans önskan: en jagad kapten håller havet i tid 1 högst 10 min för de andra."""
+        båt (takten 1) räknas som hans önskan och som en order: en jagad kapten håller havet i tid 1 högst 10 min för
+        de andra, också om han tiger. De andra är alla anslutna kaptener i havet, också de som inte gett någon order på
+        `IDLE_SCALE_S`: den som tiger håller inte havet nere, men vill han högre räknas det mot den som håller det."""
+        live = self._live()
+        for s, g in live:
+            if g.time_scale < s.scale_seen:         # sänkt utan hans order (ordern har redan satt `order_real`): ett larm
+                s.order_real = self.real_s
+            s.scale_seen = g.time_scale
         counted = self._captains()
         ids = {id(s) for s, _ in counted}
         for s in self.seats:
             if id(s) not in ids:
                 s.hold_since, s.lifted = None, False
         for s, g in counted:
-            others = [o.time_scale for t, o in counted if t is not s]
+            others = [o.time_scale for t, o in live if t is not s]
             if g.time_scale < HOLD_FLOOR and others and min(others) > g.time_scale:
                 if s.hold_since is None:
                     s.hold_since = self.real_s

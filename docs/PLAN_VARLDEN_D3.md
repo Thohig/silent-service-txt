@@ -398,7 +398,7 @@ eller en adress med utgångstid i `sparrar.json`, som överlever en omstart; ver
 unix-socket i tillståndet (aldrig över nätet) och listar båtarna, sparkar ut (båten till starpom), spärrar och häver,
 startar om ett område från en säkerhetskopia och visar loggen. Provat lokalt (`tests/test_admin.py`), aldrig mot
 servern; hur det körs över ssh står i `docs/SERVER.md`.
-**A3** *(byggt 2026-12-21, `server/hemkallade.py`, `sim/net.py` `Room.scale`, `server/omrade.py` `Area._idle`,
+**A3** *(byggt 2026-12-21, rättat efter granskningen samma dag: den som tiger räknas mot den som håller havet, spärren kortas aldrig, bara overksamheten utan väntan; `server/hemkallade.py`, `sim/net.py` `Room.scale`, `server/omrade.py` `Area._idle`,
 `tests/test_mot_sabotage.py`)*, mekaniken mot sabotage i spelet (kaptenens beslut 2026-12-20): den som kallats hem för att
 ha sänkt en egen båt (7.0) väntar 30 min i verklig tid innan han går in igen (en ny båt), och andra gången på ett dygn
 spärras spelarnyckeln ett dygn i spärrlistan, med beskedet i menyn; en kapten utan order på 5 min räknas inte i havets

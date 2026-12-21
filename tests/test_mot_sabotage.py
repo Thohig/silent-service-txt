@@ -16,7 +16,7 @@ from websockets.sync.client import connect as ws_connect
 from server import handelser
 from server.app import Server, banned_text, recalled_text, run
 from server.hemkallade import BAN_REASON, BAN_S, WAIT_S, WINDOW_S, Recalls
-from server.omrade import IDLE_LEFT, Area, area_path
+from server.omrade import IDLE_LEFT, SEA_OVER, Area, area_path
 from server.spelare import new_key, owner
 from sim.net import (HOLD_FLOOR, HOLD_MAX_S, IDLE_LEAVE_S, IDLE_SCALE_S, SHARED_SCALE_CAP, Room, is_presence,
                      order_text)
@@ -118,6 +118,57 @@ def test_two_captains_together_may_hold_the_sea_and_one_alone_is_unchanged():
     assert SHARED_SCALE_CAP >= HOLD_FLOOR
 
 
+def test_a_captain_who_wants_higher_but_gives_no_orders_still_counts_against_the_one_holding_the_sea():
+    """Granskningen av A3: B ber om tid 10 och tiger sedan; A håller havet i tid 1 med en order var 4:e minut. Efter 5
+    min räknas B inte i takten, men hans önskan räknas mot A: efter 10 min är A lyft till tid 5."""
+    room, a, b = _two()
+    b.handle(_cmd("tid 10"))
+    t = 0.0
+    while t < HOLD_MAX_S - 120:
+        _wish(room, 1, 10)
+        _real(room, 240, keep=[a])
+        t += 240
+    _wish(room, 1, 10)
+    room.advance(0.0)
+    assert not a.lifted and room.scale() == 1                 # åtta minuter: han håller än
+    _real(room, 240, keep=[a])
+    _wish(room, 1, 10)
+    room.advance(0.0)
+    assert a.lifted and room.scale() == HOLD_FLOOR             # tolv: lyft, fast B inte gett någon order på 11 min
+
+
+def test_two_captains_at_one_hold_the_sea_against_a_third_who_wants_ten(tmp_path):
+    area = _area(tmp_path)                                    # tre båtar: ett av världens områden
+    for c in (1, 2, 3):
+        area.enter(c, new_key(), ADDR)
+    room = area.room
+    a, b, c = (area.conns[c] for c in (1, 2, 3))
+    for g, w in zip(room.games, (1, 1, 10)):
+        g.time_scale = w
+    _real(room, HOLD_MAX_S + 120, keep=[a, b, c])
+    for g, w in zip(room.games, (1, 1, 10)):
+        g.time_scale = w
+    room.advance(0.0)
+    assert room.scale() == 1 and not a.lifted and not b.lifted    # två tillsammans: ingen ensam håller havet
+
+
+def test_an_alarm_that_lowers_the_pace_counts_as_an_order_for_the_hunted_captain():
+    """En jagad kapten som tiger: larmet sänker hans takt till 1, och det räknas som en order (han räknas i 5 min
+    efter larmet, och lyftet efter 10 min gäller honom som alla andra)."""
+    room, a, b = _two()
+    _wish(room, 10, 10)
+    _real(room, IDLE_SCALE_S + 60, keep=[b])                  # A tiger
+    room.games[0].set_time_scale(1, "larm")                   # som `Game` vid ett larm
+    room.advance(0.0)
+    assert room.scale() == 1                                  # larmet: han räknas igen
+    _real(room, IDLE_SCALE_S - 60, keep=[b])
+    _wish(room, 1, 10)
+    assert room.scale() == 1                                  # fyra minuter efter larmet: räknas än
+    _real(room, 120, keep=[b])
+    _wish(room, 1, 10)
+    assert room.scale() == 10                                 # sex: tiger han räknas han inte
+
+
 def test_presence_is_only_the_small_message_and_never_an_order():
     assert is_presence('{"op": "narvaro"}') and is_presence(b'{"op":"narvaro"}')
     assert not is_presence(_cmd("narvaro")) and not is_presence("[") and not is_presence('"narvaro"')
@@ -216,6 +267,42 @@ def test_the_lobby_bans_the_key_the_second_time_and_says_why(tmp_path):
     assert t.startswith("hemkallad till Poljarnyj") and "(UTC)" in t
 
 
+def test_the_automatic_ban_never_shortens_a_longer_ban_by_the_administrator(tmp_path):
+    srv = Server(data=tmp_path, salt=b"s" * 32)
+    h = owner(new_key())
+    srv._recalled(h)
+    srv.bans.add("spelare", h[:16], 7 * 86400, "administratören")    # `k114-admin spärra <hash ur loggen> 7d`
+    srv._recalled(h)
+    assert len(srv.bans.bans) == 1
+    ban = srv.bans.match("spelare", h)
+    assert abs(ban.till - ban.satt - 7 * 86400) < 1 and ban.skal == "administratören"
+    srv.bans.lift(h)
+    srv.bans.add("spelare", h[:16], 3600, "en timme")                 # en kortare: dygnet gäller
+    srv._recalled(h)
+    ban = srv.bans.match("spelare", h)
+    assert abs(ban.till - ban.satt - BAN_S) < 1 and ban.skal == BAN_REASON
+
+
+class _Ws:
+    def __init__(self):
+        self.sent, self.closed = [], None
+
+    async def send(self, text):
+        self.sent.append(text)
+
+    async def close(self, code=1000, reason=""):
+        self.closed = code
+
+
+def test_only_the_idle_close_skips_the_wait_and_other_errors_keep_it(tmp_path):
+    srv = Server(data=tmp_path, salt=b"s" * 32)
+    for c, text in ((1, "felaktigt meddelande"), (2, SEA_OVER), (3, IDLE_LEFT)):
+        srv.area_conns[c] = ws = _Ws()
+        asyncio.run(srv._deliver(c, "e", text))
+        assert json.loads(ws.sent[0])["error"] == text and ws.closed == 1008
+    assert srv._area_closed == {3}
+
+
 def test_the_client_gives_up_on_these_answers_and_does_not_retry():
     """Klientens slutgiltiga fel (`web/client/src/anslutning.ts`) börjar som serverns texter."""
     src = (ROOT / "web/client/src/anslutning.ts").read_text()
@@ -273,3 +360,31 @@ def test_over_the_net_the_presence_keeps_the_connection_and_a_recalled_player_ge
         ws.send(json.dumps({"op": "enter", "area": "karibien", "player": key}))
         msg = json.loads(ws.recv(timeout=30))
         assert msg["error"].startswith("hemkallad till Poljarnyj")
+
+
+@pytest.mark.slow
+def test_over_the_net_an_own_boat_sunk_in_the_area_process_recalls_the_player_in_the_lobby(lobby):
+    """Hela vägen: `OwnBoatSunk` i områdets egen process, ramen `h` genom `AreaProcess._read`, och lobbyns väntan."""
+    addr, srv = lobby
+    root = srv.areas.root
+    a = Area("karibien", area_path(root, "karibien"), seed=3, now=0.0)
+    k1, k2 = new_key(), new_key()
+    a.enter(1, k1, ADDR)
+    a.enter(2, k2, ADDR)
+    games = a.room.games
+    shooter, victim = games[a.conns[1].n], games[a.conns[2].n]
+    world = shooter.world
+    world.mission.setdefault("boats_torpedoed", {})[victim.boat.id] = (shooter.boat.id, world.time)
+    a.leave(1, grace=False)
+    a.leave(2, grace=False)
+    a.save()
+    with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5) as ws:
+        ws.send(json.dumps({"op": "enter", "area": "karibien", "player": k1}))
+        assert "hello" in json.loads(ws.recv(timeout=30))
+        ws.send(_cmd("tid 10"))
+        end = time.monotonic() + 120
+        while srv.recalls.wait_until(owner(k1)) is None and time.monotonic() < end:
+            with contextlib.suppress(TimeoutError):
+                ws.recv(timeout=1)
+    assert srv.recalls.wait_until(owner(k1)) is not None
+    assert srv.recalls.wait_until(owner(k2)) is None

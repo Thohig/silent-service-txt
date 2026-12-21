@@ -3,6 +3,25 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – A3 rättat: den som tiger räknas mot den som håller havet, spärren kortas aldrig, bara overksamheten utan väntan
+
+Granskningen av A3 hittade fyra fel; ett test för vart och ett (`tests/test_mot_sabotage.py`). Fingeravtrycket orört
+(bara rummet i `sim/net.py` och lobbyn).
+- **Lyftet uteblev när de andra tiger:** de som inte gett en order på 5 min föll ur både takten och jämförelsen, så en
+  kapten som höll tid 1 med en order var 4:e minut höll havet för gott mot en ärlig kapten som bett om tid 10 och sedan
+  väntade ut överfarten. Nu räknas den som tiger inte när takten bestäms (han håller inte havet nere), men hans önskan
+  räknas mot den som håller det: lyftet till tid 5 efter 10 min som planen säger (`Room._live`, `_judge`). Och ett larm
+  som sänker båtens takt räknas som en order (`Seat.scale_seen`): en jagad kapten som tiger räknas 5 min efter larmet,
+  inte 5 min efter sin senaste order.
+- **Den automatiska spärren kortade administratörens:** andra hemkallelsen på ett dygn ersatte en längre spärr satt
+  med `k114-admin` (samma hashbörjan) med ett dygn och dygnets skäl. Nu läses listan först, och en spärr som räcker
+  minst lika länge står kvar (`Server._recalled`).
+- **Varje fel från området tog bort väntan:** sedan A3 gav alla fel som området stänger med (också «felaktigt
+  meddelande» och havets slut) utloggning utan väntan. Nu bara `IDLE_LEFT`, och markeringen tas alltid bort när
+  anslutningen slutar (förut blev den kvar om anslutningen också var sparkad).
+- **Proven:** två kaptener i tid 1 mot en tredje i 10 (inget lyft), den som tiger efter `tid 10`, larmet som order, och
+  hela vägen över nätet: `OwnBoatSunk` i områdets egen process ger lobbyns väntan (ramen `h` genom `AreaProcess._read`).
+
 ## 2026-12-21 – A3: mekaniken mot sabotage i spelet
 
 - **I spel:** inget för den som spelar ett uppdrag eller är ensam i havet (fingeravtrycket oförändrat; bara rummet i
