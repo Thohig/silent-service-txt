@@ -240,6 +240,68 @@ bara genom det som finns (fartygens tillstånd, `World.contacts`/`ais`, `Game.co
 Provat 2026-12-20: två båtar på 2 nm i 80 m och 5 kn i Karibien hör inte varandra på 20 min (plotten tomma); på
 0,5 nm med B1 i 12 kn hör B2 den (S-1, ubåt, atomdriven, säker klassning efter 2 min).
 
+## Kortbilden
+
+`kortbild.py` (2026-12-21, för 7.2–7.4) ritar ett områdes kort som PNG ur sanningen. Bilden visar land och botten
+(djupet i färg, bottnens djupkurvor och kusten), vraken och isen. Den visar också det `AreaDef` säger: lederna med
+fartyg per timme och hamnarna, konvojernas och styrkornas rutter, ankarplatsen, fiskelägena och trålrutorna,
+ubåtarnas rutor och krisens linjer. Med finns också Polarisbåtarnas väg, patrullernas baser och rutor, bevakningen med
+hydrofonlinjen, platserna och de förtöjda, inträdets ruta, fyrarna med lysvidden och flygets inträde. Sist ritas
+fartygen och båtarna med kursstreck och id, vid start eller med `--tid`/`--dygn` vid den tiden ur kalendern. Spelet
+körs då fram utan kapten, ~35 s för 12 h i Karibien. Kalenderns händelser skrivs ut till tiden (minst ett dygn).
+
+```bash
+uv run python kalibrering/kortbild.py alla                       # alla områden, frö 1, till logs/kortbild/
+uv run python kalibrering/kortbild.py karibien --seed 3 --tid 12h   # fartygen kl 18.30 (också --tid 18:30, --dygn 0.5)
+uv run python kalibrering/kortbild.py clyde --sjokort --storlek 1200   # sjökortets botten (kunskapen) i stället
+uv run python kalibrering/kortbild.py --scenario arktis          # ett scenarios hav: botten, isen, fartygen vid start
+```
+
+Det finns inga nya beroenden. Bilden ritas med numpy och skrivs som PNG med zlib. Texten har ett eget typsnitt på
+5 × 7 punkter med versaler, siffror och åäö. matplotlib och Pillow finns inte i projektet. `tests/test_kortbild.py`
+ritar Karibien och Clyde till en temporär fil och läser tillbaka PNG-filen.
+
+## Snabbmätningen och dötiden
+
+`snabbvarld.py` (2026-12-21) är `varld.py` i liten skala, lokalt på ungefär en minut: 2 frön, 6 h och ja-boten. Den
+skriver huvudsiffrorna i kort form: utfallet, stabens uppgifter (givna och avgjorda), sänkta, pejlade, kontakter (nya
+beteckningar), jakter med anfall (undan, förlorad, pågår) och förlusterna, per frö och ihop. Sedan kommer dötiden per
+båt och ihop.
+
+```bash
+uv run python kalibrering/snabbvarld.py                         # karibien, frön 1–2, 6 h, ja
+uv run python kalibrering/snabbvarld.py område=clyde frön=1-4 timmar=3 bot=verktyg --ut snabb.json
+```
+
+**Dötiden** (`dotid.py`, för 9.2) är tiden mellan händelser per båt. Händelserna är en ny kontakt, en order från staben
+(`TasksOrdered`), ett telegram, ett förslag som inte är skötsel eller tjat (samma `ROUTINE_SUGGESTIONS` och samma regel
+som riktmärket), ett larm och en rapport av vikt (`Report.rank` ≥ 1, inte svar på kaptenens order eller systemrader).
+Händelser inom 60 s är samma stund. Tiden då fienden har oss är ingen lucka, efter kaptenens beslut 2026-12-19. Luckorna
+skrivs i speltid och i väggtid i tid 10: median, 95:e percentilen, längsta lucka och andelen speltid i luckor över
+30 min. De skrivs per båt, ihop och ihop utan rapporterna av vikt.
+
+Mätt 2026-12-21 (ja-boten, frön 1–2, 6 h, speltid och inom parentes väggtid i tid 10):
+
+| Område | Median | p95 | Längsta | Utan vikt: p95, längsta | Händelser (12 h) |
+|---|---|---|---|---|---|
+| karibien | 2 min (0:13) | 14 min (1:22) | 28 min (2:46) | 47 min, 82 min | kontakt 19, order 3, telegram 19, förslag 64, larm 71, vikt 340 |
+| clyde | 3 min (0:18) | 18 min (1:47) | 78 min (7:49) | 59 min, 85 min | kontakt 11, order 0, telegram 7, förslag 56, larm 54, vikt 252 |
+
+Clydes längsta lucka var 78 min speltid (nästan 8 min väggtid) i frö 1, där båten var jagad bara 5 % av tiden.
+
+**Att koppla in dötiden i `varld.py`** (9.2) tar fyra steg:
+
+1. I `run` och `run_attention`, efter `cap.begin(g)`, lägg till `dt = dotid.follow(g, start=cap.start)`.
+2. I samma minutslinga som `Captain.step` (`g.knowledge.hunted`), lägg till `dt.busy(t)`.
+3. Lägg `"dotid": dt.summary(g.now - cap.start, boat=g.boat.id)` i raden. Den är JSON-bar, så `--ut` och `ihop`
+   (Actions, ett frö per jobb) slår ihop den utan ändring.
+4. I `report`/`report_attention`, skriv `dotid.fmt(dotid.stats([r["dotid"] for r in mine]))` per bot och
+   `gaps_strict` för raden utan vikt.
+
+Flytta också `ROUTINE_SUGGESTIONS`, `_designations` och `percentile` ur `varld.py` och importera dem från `dotid.py`, så
+att riktmärket och dötiden räknar förslagen lika. Med flera båtar i samma hav (`world_patrol_room`) gör man en `follow`
+per `Game`. Det är dötiden per båt.
+
 ## Spela upp en spelares värld
 
 `spela_upp.py` (planens V3, 2026-12-20) öppnar ett områdes sparfil från servern och spelar upp havet huvudlöst som
