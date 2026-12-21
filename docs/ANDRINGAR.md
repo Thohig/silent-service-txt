@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – Testerna i Actions: uppdragen i en webbläsare utanför main
+
+- **I spel:** inget. Proven per uppdrag i workern (`@uppdrag`, `web/client/e2e/uppdrag.spec.ts`, 24 uppdrag) går i
+  Firefox och WebKit bara vid push till main, i en ny nattlig körning (03.00 UTC, main) och när de begärs
+  (`tests/ci.py alla=1`, inför en utläggning); vid `tests/ci.py` och pull request bara i Chromium. Resten av e2e går som
+  förut i alla tre. Pages väntar som förut på testerna för en push till main, som alltid kör alla tre.
+- **Var:** `.github/workflows/tester.yml` (`schedule`, indata `alla`, `E2E_UPPDRAG` i e2e-steget, `--grep-invert
+  @uppdrag` i Firefox/WebKit; `concurrency` per händelse, så att natten aldrig avbryter en push till main som
+  `pages.yml` väntar på; `setup-uv` med `cache-dependency-glob: uv.lock` och `cache-python`), `tests/ci.py` (`alla=1`).
+- **Mätt** (jobbens tid, min): före (push till main och en `ci.py`) e2e chromium 11,4/11,8, firefox 11,8/11,6, webkit
+  11,6/12,0, pytest 5,6–11,1. Efter (två `ci.py namn=snabbare`) firefox 1,2/1,3, webkit 1,5/20,2 (andra gången tog
+  installationen av WebKits paket 19 min, löparens nät), chromium 11,9/11,6, pytest 5,0–8,1 och 7,5–9,5. Ungefär
+  21 löparminuter mindre per körning; väggtiden är som förut ~12 min, eftersom Chromium med uppdragen sätter den.
+  Cachen gav inget mätbart: uv:s cache var redan på (`enable-cache`), och uv, Python och `uv sync` tog 2–5 s före
+  och 2–7 s efter (andra körningen: träff i cachen för både paketen och Python). pytest-jobbens spridning är
+  testerna själva (delen och löparen), inte installationen. Andra körningen föll på ett tidsberoende servertest
+  (`test_omraden.py::test_the_lobby_starts_an_area_process_and_closes_it_when_the_last_boat_goes`, går igenom lokalt).
+- **Kvar:** väggtiden går ned först om uppdragen i Chromium delas på flera jobb (`--shard` i Playwright) eller blir
+  färre (steg 7.6).
+
 ## 2026-12-21 – T1: plottet snabbare, varmstart
 
 - **I spel:** inget som syns. Plottlaget räknar varje lösning från spårets förra lösning på samma ben (framräknad till
