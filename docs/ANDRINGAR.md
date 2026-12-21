@@ -3,6 +3,27 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – T1: plottet snabbare, varmstart
+
+- **I spel:** inget som syns. Plottlaget räknar varje lösning från spårets förra lösning på samma ben (framräknad till
+  den senaste bäringen) i stället för att söka från sju startavstånd varje gång; bara när den inte konvergerar, passar
+  sämre än normaliserad chi² 2 (`tma.WARM_MAX_FIT`, målet har troligen girat) eller hamnar orimligt (fart > 35 kn,
+  avstånd utanför 0,5–28 nm) söks som förut. Efter en omstart (`tma_from_t`) börjar det alltid från början.
+  Brytpunktstestet börjar från samma lösning, och dess två ben från den raka. Plottet tittar aldrig i sanningen;
+  kvaliteten härleds som förut ur kovariansen.
+- **Var:** `sim/tma.py` (`_warm_fit`, `solve(warm=…)`, `maneuver_statistic(warm=…)`; varmstarten är en del av cachens
+  nyckel, så att samma indata alltid ger samma svar också efter en laddning), `Knowledge.resolve`,
+  `PlotTeam._target_turned`. `tests/test_tma.py` (samma lösning som kallstarten över 8 frön, återfall från en dålig
+  varmstart, samma svar efter en tömd cache, brytpunktstestet ser giren men inte en rak kurs).
+- **Mätt:** plottet mot sanningen (`tma_kvalitet.py`, ja-boten, övning/kuba/konvoj-kort/sundet/krig-kort, 16 frön):
+  goda grovt fel 4,8 ⇒ 4,7 %, > 3σ 5,6 % som förut, säkra 430 ⇒ 435 med grovt fel 0,7 % som förut. Tid per spelsekund
+  och båt (`profil.py`, frö 1): konvoj-kort 1,45 ⇒ 1,18 ms (TMA 0,68 ⇒ 0,41), krig-kort 1,00 ⇒ 0,94 (TMA 0,24 ⇒ 0,17),
+  karibien med 8 båtar 1,29 ⇒ 1,28 (TMA 0,059 ⇒ 0,045; där är det paketen och sonarens svep). Fingeravtrycket flyttar
+  (sista decimalen), `kontroll.py` som baslinjen.
+- **Inte gjort, och varför:** glesare omräkning (högst var 20:e s) och brytpunktstestet vid behov. Plottet räknar redan om
+  var 30:e s (`PLOT_INTERVAL`), inte vid varje ny bäring, och brytpunktstestet går bara med omräkningen; efter
+  varmstarten är det ~9 % av TMA i konvoj-kort, så att glesa ut det skulle fördröja manöverlarmen för någon procent.
+
 ## 2026-12-21 – H1: granskningens rättelser (radions stängning, slutrapportens skador, baslinjen)
 
 - **Radion (H1 (3)):** fick stängningsförslaget om periskopdjup inte ges (navigatörens nej 2 min efter kaptenens order

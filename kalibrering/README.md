@@ -341,6 +341,35 @@ Provat och **skulle ändra spelet** (inte gjort):
   200 slumpade problem, utan synlig skillnad i kvalitet eller avstånd där, men lösningarna blir andra i sista biten
   och därmed spelet; TMA är fortfarande 25–45 % av tiden i scenarierna.
 
+**Varmstarten (T1, 2026-12-21).** Plottets LM börjar från spårets förra lösning på samma ben (`tma._warm_fit`,
+`Knowledge.resolve`), och brytpunktstestets ben från den raka lösningen; sju startavstånd bara när varmstarten inte
+konvergerar, passar sämre än normaliserad chi² 2 (`WARM_MAX_FIT`), ger fart över 35 kn eller avstånd utanför
+0,5–28 nm. Ändrar spelet i sista decimalen (fingeravtrycket flyttar), `kontroll.py` som baslinjen. Ms per spelsekund
+och båt (frö 1, Macen, före = f8d683d):
+
+| Mätning | Före | Efter | TMA före → efter |
+|---|---|---|---|
+| karibien × 8 båtar, 2 h | 1,286 | 1,277 | 0,059 → 0,045 (4,5 % → 3,6 %) |
+| konvoj-kort, hela | 1,453 | 1,180 | 0,678 → 0,408 (47 % → 35 %) |
+| krig-kort, hela | 1,000 | 0,939 | 0,235 → 0,170 (24 % → 18 %) |
+
+I konvoj-kort (cProfile) går 4 av 5 lösningar från varmstarten (~2 ms mot ~17 ms för sju starter); av varmstarterna
+faller ~11 % tillbaka (de flesta för att målet girat, chi² > 2). Det som är kvar av TMA är de kalla sökningarna (nya
+ben, omstarter, återfallen) och manöverbrusets två varv.
+
+Plottet mot sanningen (`tma_kvalitet.py ovning,kuba,konvoj-kort,sundet,krig-kort 16 120`), före ⇒ efter:
+
+| kvalitet | n | grovt fel | > 3σ | kurs > 90° |
+|---|---|---|---|---|
+| osäker | 2029 ⇒ 2086 | 18,1 ⇒ 18,4 % | 12,6 ⇒ 12,4 % | 7,4 ⇒ 7,3 % |
+| god | 1439 ⇒ 1491 | 4,8 ⇒ 4,7 % | 5,6 ⇒ 5,6 % | 2,4 ⇒ 2,2 % |
+| säker | 430 ⇒ 435 | 0,7 ⇒ 0,7 % | 1,6 ⇒ 1,6 % | 0,2 ⇒ 0,2 % |
+
+Övning, kuba och sundet är nästan tecken för tecken samma; skillnaden ligger i konvoj-kort (goda grovt fel 4,0 ⇒ 3,6 %)
+och krig-kort (11,4 ⇒ 10,2 %, 317 ⇒ 374 goda). De två andra delarna av T1 behövdes inte: plottet räknar redan om var
+30:e s (`PLOT_INTERVAL`), inte vid varje bäring, och brytpunktstestet går bara med omräkningen och är efter
+varmstarten ~9 % av TMA i konvoj-kort; att glesa ut det skulle fördröja manöverlarmen för någon procent.
+
 Det som är kvar: i scenarierna TMA (själva LM-räkningen) och paketen; i världen paketen (sonarvyns och profilens
 ~1300 + 2100 delar per båt och sändning), sonarens svep (spritt på många små funktioner: tröskeln, döda sektorn,
 utbredningen per kontakt), sparandet (~7 %) och jagarnas AI.

@@ -86,6 +86,9 @@ ZIGZAG_TURN_DEG = 50.0
 COURSE_SIGMA_LIMITS = (15.0, 30.0, 60.0)
 COURSE_MATTERS_KN = 3.0
 _START_RANGES_NM = (1.0, 2.0, 3.5, 5.0, 7.0, 10.0, 14.0)
+# Varmstart (T1, 2026-12-21): plottet börjar från spårets förra lösning på samma ben i stället för från alla
+# sju startavstånden; över denna normaliserade chi² (eller utan konvergens) söks som förut från alla.
+WARM_MAX_FIT = 2.0
 
 
 @dataclass(frozen=True)
@@ -300,9 +303,11 @@ class _Problem:
         return self.normal_from(e, J, s)
 
 
-def _levenberg_marquardt(p: _Problem, s0: np.ndarray, iters: int = 60):
+def _levenberg_marquardt(p: _Problem, s0: np.ndarray, iters: int = 60, report: bool = False):
     """Residualerna räknas en gång per punkt, jakobianen och normalekvationerna bara i en godtagen punkt
-    (ett avslaget steg prövar om med samma H och g): samma räkning som förut, utan dubbelarbetet."""
+    (ett avslaget steg prövar om med samma H och g): samma räkning som förut, utan dubbelarbetet.
+    report: returnera också om den konvergerade (inte slutade för att varven tog slut)."""
+    converged = False
     s = s0.copy()
     e, parts = p.residuals(s)
     c = p.cost_of(e, s)
@@ -326,12 +331,14 @@ def _levenberg_marquardt(p: _Problem, s0: np.ndarray, iters: int = 60):
             s, c, e, parts, Hg = s_new, c_new, e_new, parts_new, None
             lam = max(lam / 3, 1e-9)
             if improvement < 1e-9 * max(c, 1.0) and np.linalg.norm(delta) < 1e-7:
+                converged = True
                 break
         else:
             lam *= 4
             if lam > 1e10:
+                converged = True        # inget steg förbättrar: ett minimum
                 break
-    return s, c
+    return (s, c, converged) if report else (s, c)
 
 
 # Den raka lösningen (utan manöverbrus, från alla startavstånd) på samma bäringar räknas två gånger i rad: först i
@@ -364,6 +371,26 @@ def _straight_fit(obs: list[BearingObs], t_ref: int) -> tuple[_Problem, np.ndarr
     return p, best[0].copy()
 
 
+def _warm_fit(obs: list[BearingObs], t_ref: int, warm: tuple) -> tuple[_Problem, np.ndarray] | None:
+    """Den raka lösningen från spårets förra lösning (varmstart), framräknad till t_ref. None om den inte
+    konvergerar, om anpassningen är sämre än WARM_MAX_FIT (normaliserad chi², då kan förra lösningen ligga i
+    fel dal) eller om den hamnar orimligt (fart över MAX_TARGET_KN, avstånd utanför startavstånden): då söks
+    som förut från alla startavstånd. Samma stoppvillkor som kallstarten."""
+    t0, (x, y, vx, vy) = warm
+    h = (t_ref - t0) / 3600.0
+    p = _Problem(obs, t_ref)
+    s0 = np.array([x + vx * h, y + vy * h, vx, vy], dtype=float)
+    s, _, converged = _levenberg_marquardt(p, s0, report=True)
+    if not converged or not np.all(np.isfinite(s)):
+        return None
+    e, _ = p.residuals(s)
+    rng = math.hypot(s[0] - p.ref_x, s[1] - p.ref_y)
+    if float(np.mean(p.w * e * e)) > WARM_MAX_FIT or math.hypot(s[2], s[3]) > MAX_TARGET_KN \
+            or not _START_RANGES_NM[0] / 2 <= rng <= 2 * _START_RANGES_NM[-1]:
+        return None
+    return p, s
+
+
 # Lösningen på samma bäringar med samma manöverbrus räknas ofta om utan att något kommit till (plottet var
 # 30:e s på en kontakt som inte hörs just nu, eldledningen): allt utom framräkningen till nu beror bara på
 # bäringarna och bruset. De senaste sparas, som den raka lösningen ovan.
@@ -371,13 +398,16 @@ _FIT_KEEP = 64
 _fit_cache: dict[tuple, tuple[tuple, tuple]] = {}
 
 
-def _fit(obs: list[BearingObs], t_ref: int, maneuver_q: float):
-    """Tillståndet vid t_ref, kovariansen och anpassningen (rms i grader, normaliserad chi²)."""
-    key = (t_ref, len(obs), id(obs[0]), id(obs[-1]), maneuver_q)
+def _fit(obs: list[BearingObs], t_ref: int, maneuver_q: float, warm: tuple | None = None):
+    """Tillståndet vid t_ref, kovariansen och anpassningen (rms i grader, normaliserad chi²). warm: förra
+    lösningens (t_ref, tillstånd) att börja från (`_warm_fit`); en del av nyckeln, så att samma indata alltid
+    ger samma svar (cachen sparas inte)."""
+    key = (t_ref, len(obs), id(obs[0]), id(obs[-1]), maneuver_q, warm)
     hit = _fit_cache.get(key)
     if hit is not None and all(a is b for a, b in zip(hit[0], obs)):
         return hit[1]
-    p, s = _straight_fit(obs, t_ref)
+    found = _warm_fit(obs, t_ref, warm) if warm is not None else None
+    p, s = found if found is not None else _straight_fit(obs, t_ref)
     p_fit = p
     if maneuver_q > 0:
         # vikterna beror på avstånden: räkna om dem ur lösningen och lös igen
@@ -405,10 +435,12 @@ def _fit(obs: list[BearingObs], t_ref: int, maneuver_q: float):
 
 def solve(observations: Sequence[BearingObs], t_now: int | None = None,
           own_now: tuple[float, float] | None = None,
-          maneuver_q: float | None = None) -> Solution | None:
+          maneuver_q: float | None = None,
+          warm: tuple[int, tuple[float, float, float, float]] | None = None) -> Solution | None:
     """Lös målrörelsen. own_now är egen position vid t_now (för avstånd/bäring).
     maneuver_q: processbrus för målets manöver (None = TARGET_MANEUVER_Q, 0 = målet
-    antas gå helt rakt)."""
+    antas gå helt rakt). warm: förra lösningen på samma ben, (t_ref, tillstånd), att börja
+    räkningen från i stället för alla startavstånd (se `_warm_fit`)."""
     if maneuver_q is None:
         maneuver_q = TARGET_MANEUVER_Q
     obs = list(observations)[-MAX_OBS:]
@@ -421,7 +453,7 @@ def solve(observations: Sequence[BearingObs], t_now: int | None = None,
     t_now = t_ref if t_now is None else t_now
     own_now = (last.own_x, last.own_y) if own_now is None else own_now
 
-    s, P, rms, fit = _fit(obs, t_ref, maneuver_q)
+    s, P, rms, fit = _fit(obs, t_ref, maneuver_q, warm)
     x, y, vx, vy = (float(v) for v in s)
     tau_n = (t_now - t_ref) / 3600.0
     tx, ty = x + vx * tau_n, y + vy * tau_n
@@ -480,7 +512,8 @@ def _bearing_cost(obs: Sequence[BearingObs], sol: Solution) -> float:
 
 
 def maneuver_statistic(observations: Sequence[BearingObs],
-                       full: Solution | None = None) -> float:
+                       full: Solution | None = None,
+                       warm: tuple[int, tuple[float, float, float, float]] | None = None) -> float:
     """Brytpunktstest för målmanöver.
 
     En mjuk gir som rak-kurs-modellen kan följa syns inte i den sammanlagda
@@ -488,16 +521,18 @@ def maneuver_statistic(observations: Sequence[BearingObs],
     bättre än ett. Returnerar största förbättringen över de prövade
     brytpunkterna; 0 om datan inte räcker. full: färdig lösning på samma
     bäringar räknad med maneuver_q=0, om den redan finns. Testet jämför
-    raka ben, så alla lösningar här räknas utan manöverbrus.
+    raka ben, så alla lösningar här räknas utan manöverbrus. warm: en lösning på samma
+    bäringar att börja från (varmstart, `_warm_fit`); benen börjar då från den raka lösningen.
     """
     obs = list(observations)[-MAX_OBS:]
     if not obs:
         return 0.0
     obs = [o for o in obs if o.t >= obs[-1].t - MAX_SPAN_S]
     if full is None:
-        full = solve(obs, maneuver_q=0.0)
+        full = solve(obs, maneuver_q=0.0, warm=warm)
     if full is None:
         return 0.0
+    leg_warm = (full.t_ref, full.state) if warm is not None else None
     c_full = _bearing_cost(obs, full)
     best = 0.0
     for age in SPLIT_AGES_S:
@@ -507,7 +542,8 @@ def maneuver_statistic(observations: Sequence[BearingObs],
         if len(before) < SPLIT_MIN_BEFORE or len(after) < SPLIT_MIN_AFTER \
                 or before[-1].t - before[0].t < SPLIT_MIN_BEFORE_SPAN_S:
             continue
-        sa, sb = solve(before, maneuver_q=0.0), solve(after, maneuver_q=0.0)
+        sa = solve(before, maneuver_q=0.0, warm=leg_warm)
+        sb = solve(after, maneuver_q=0.0, warm=leg_warm)
         if sa is None or sb is None:
             continue
         best = max(best, c_full - _bearing_cost(before, sa) - _bearing_cost(after, sb))

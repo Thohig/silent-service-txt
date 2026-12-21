@@ -5,6 +5,7 @@ import random
 from sim.geo import bearing_to, distance
 from sim.reports import Quality
 from sim.ship import ShipState
+from sim import tma
 from sim.tma import (HUNTER_MANEUVER_Q, MANEUVER_CHI2, MANEUVER_SPLIT, MAX_TARGET_KN, BearingObs,
                      maneuver_statistic, quality_from, solve)
 
@@ -423,3 +424,62 @@ def test_maneuver_right_after_good_takes_the_good_back(queued):
     assert not any(t == "plot.improved" and not d.get("solution") for t, d in types)
     man = [d for t, d in types if t == "plot.maneuver"]
     assert man and man[0]["recall"] is (not queued)
+
+
+# --- varmstart (T1) ---------------------------------------------------------------
+
+def test_warm_start_from_the_last_solution_finds_the_same_solution():
+    """Över flera frön: varmstart från förra lösningen (30 s tidigare, framräknad) ger samma lösning som
+    sökningen från alla startavstånd, och samma kvalitet."""
+    for seed in range(8):
+        obs, t, own, tgt = _two_legs(seed)
+        prev = solve(obs[:-3], t_now=t - 30)
+        cold = solve(obs, t_now=t, own_now=(own.x, own.y))
+        warm = solve(obs, t_now=t, own_now=(own.x, own.y), warm=(prev.t_ref, prev.state))
+        assert warm.quality == cold.quality
+        assert abs(warm.range_nm - cold.range_nm) < 0.01 * cold.range_nm + 1e-3
+        assert abs(warm.speed - cold.speed) < 0.1
+
+
+def test_a_bad_warm_start_falls_back_to_the_full_search():
+    """En varmstart i fel dal (orimlig fart, långt bort) godtas inte: samma lösning som utan varmstart."""
+    obs, t, own, tgt = _two_legs(3)
+    cold = solve(obs, t_now=t, own_now=(own.x, own.y))
+    for bad in ((obs[-1].t, (own.x + 80.0, own.y - 80.0, 300.0, -300.0)),
+                (obs[-1].t, (own.x, own.y, 0.0, 0.0))):
+        warm = solve(obs, t_now=t, own_now=(own.x, own.y), warm=bad)
+        assert warm.quality == cold.quality
+        assert abs(warm.range_nm - cold.range_nm) < 0.01 * cold.range_nm + 1e-3
+
+
+def test_the_same_bearings_and_warm_start_give_the_same_solution():
+    """Lösningen beror bara på bäringarna, bruset och varmstarten, inte på vad som räknats förut
+    (cachen sparas inte): efter en annan varmstart på samma bäringar ges samma svar igen."""
+    obs, t, own, tgt = _two_legs(5)
+    prev = solve(obs[:-3], t_now=t - 30)
+    w = (prev.t_ref, prev.state)
+    a = solve(obs, t_now=t, own_now=(own.x, own.y), warm=w)
+    solve(obs, t_now=t, own_now=(own.x, own.y), warm=(prev.t_ref, (0.0, 0.0, 0.0, 0.0)))
+    tma._fit_cache.clear()
+    b = solve(obs, t_now=t, own_now=(own.x, own.y), warm=w)
+    assert a == b
+
+
+def test_warm_maneuver_statistic_sees_the_turn():
+    """Brytpunktstestet med varmstart ser fortfarande en gir, och inte en rak kurs (flera frön)."""
+    turned = straight = 0
+    for seed in range(6):
+        rng = random.Random(seed)
+        own = ShipState(x=0, y=0, course=0, speed=6)
+        tgt = ShipState(x=4, y=8, course=270, speed=12)
+        obs: list[BearingObs] = []
+        t = _run(own, tgt, 900, rng, obs, sigma=0.5)
+        own.order_course(60)
+        t = _run(own, tgt, 300, rng, obs, sigma=0.5, t0=t)
+        sol = solve(obs, maneuver_q=0.0)
+        straight += maneuver_statistic(obs, warm=(sol.t_ref, sol.state)) <= MANEUVER_SPLIT
+        tgt.order_course(180)
+        _run(own, tgt, 600, rng, obs, sigma=0.5, t0=t)
+        sol = solve(obs, maneuver_q=0.0)
+        turned += maneuver_statistic(obs, warm=(sol.t_ref, sol.state)) > MANEUVER_SPLIT
+    assert straight >= 5 and turned >= 5

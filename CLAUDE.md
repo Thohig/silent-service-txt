@@ -282,6 +282,12 @@ för in varje färdigt steg där.
   16 % färre säkra. Luckan som sänker ett steg är > 3 min (`GAP_S`, förut 10): goda grovt fel 5,2 % ⇒ 3,2 %.
   En jagare som pingar utan att jaga oss (patrull, eskort) q = 10 (`PINGER_MANEUVER_Q`, 2026-11-25): goda grovt fel
   4,7 % ⇒ 4,1 %, konvojens 10,3 % ⇒ 5,3 %; säkra 232 ⇒ 242, grovt fel 0,4 % som förut. Täckningskrav före säker gav inget.
+  Varmstart (T1, 2026-12-21): plottet börjar Levenberg–Marquardt från spårets förra lösning på samma ben (framräknad
+  till t_ref; inte efter en omstart, `tma_from_t`) och söker från alla sju startavstånd bara när den inte konvergerar,
+  passar sämre än normaliserad chi² 2 (`WARM_MAX_FIT`) eller hamnar orimligt; brytpunktstestet börjar från lösningen.
+  Ja-boten, övning/kuba/konvoj-kort/sundet/krig-kort, 16 frön: goda grovt fel 4,8 % ⇒ 4,7 %, > 3σ 5,6 % ⇒ 5,6 %; säkra
+  430 ⇒ 435, grovt fel 0,7 % som förut; TMA i konvoj-kort 1,7× fortare. Plottet räknar om var 30:e s (`PLOT_INTERVAL`)
+  och brytpunktstestet går med omräkningen (~9 % av TMA efter varmstarten): glesare gav för lite för att vara värt det.
   Mätskripten: `kalibrering/tma_kvalitet.py` (`GAP_S`, `SURE_MIN_SPAN_S`, `TMA_Q`, `PINGER_Q` ur miljön), `kalibrering/skott_saker.py`.
 - Radion: rapporten 6 s + 4 s per femsiffergrupp (kort ~22 s); fiendens pejlnät pejlar aldrig under
   10 s, alltid över 25 s, σ = 1,5 nm · √(30 s / längd), 0,7–3 nm (`DF_*` i `enemy.py`). Radion väntar på

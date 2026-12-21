@@ -590,7 +590,11 @@ class Knowledge:
             tma.ZIGZAG_MANEUVER_Q if self.zigzags(tr) or submerged_submarine(tr.classification) or \
             self.grouped(tr, t_now) else PATROL_MANEUVER_Q if tr.friendly else \
             PINGER_MANEUVER_Q if (p := tr.last_ping_t()) is not None and p >= tr.tma_from_t else None
-        sol = solve(obs, t_now=t_now, own_now=own_now, maneuver_q=q)
+        # varmstart från förra lösningen på samma ben (inte efter en omstart)
+        prev = tr.solution
+        warm = (prev.t_ref, tuple(prev.state)) if prev is not None \
+            and prev.t_ref - prev.span_s >= tr.tma_from_t else None
+        sol = solve(obs, t_now=t_now, own_now=own_now, maneuver_q=q, warm=warm)
         if sol is not None:
             sol = self._settled(tr, sol, obs, t_now)
         tr.solution = sol

@@ -743,7 +743,7 @@ class PlotTeam(Station):
         if sol.quality < Quality.OSAKER and sol.speed <= MAX_TARGET_KN:
             return False
         obs = [o for o in tr.observations if o.t >= tr.tma_from_t]
-        return maneuver_statistic(obs) > MANEUVER_SPLIT
+        return maneuver_statistic(obs, warm=(sol.t_ref, tuple(sol.state))) > MANEUVER_SPLIT
 
     @staticmethod
     def _recent_leg(tr: ContactTrack) -> list[BearingObs]:

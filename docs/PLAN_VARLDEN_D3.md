@@ -406,6 +406,11 @@ takt, och ingen ensam håller havet under tid 5 i mer än 10 min när de andra v
 (order, `fel` eller klientens närvaro vid en tangent eller ett klick) på 20 min lämnar befälet åt starpom som vid en
 utloggning, och platsen blir ledig. Krisen som inte tippar på ett skott är en regel för 7.8 (nedan): världen är i krig
 från början i dag. Fingeravtrycket orört (bara rummet och servern).
+**T1** *(byggt 2026-12-21, `sim/tma.py` `_warm_fit`, `Knowledge.resolve`; siffrorna i `kalibrering/README.md`, Profilering)*,
+plottet snabbare på ärliga sätt (kaptenen 2026-12-20): varmstart från spårets förra lösning på samma ben, med fall
+tillbaka till de sju startavstånden; plottet ser aldrig sanningen och kvaliteten härleds som förut. Plottet mot sanningen
+oförändrat (goda grovt fel 4,8 ⇒ 4,7 %, säkra 0,7 % som förut), TMA i konvoj-kort 1,7× fortare. Glesare omräkning och
+brytpunktstestet vid behov behövdes inte: plottet räknar redan om var 30:e s och testet går med omräkningen.
 
 ### M6, ljudet och ensamspelet i klienten (8–10 steg)
 
