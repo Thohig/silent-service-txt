@@ -13,7 +13,7 @@
 3. **Lobbyn, med den nya koden** (den riktiga servern på 127.0.0.1, alla filerna): den startar, menyns `/k114/omraden` har
    områdena, kaptenerna går in över websocket, och båtarna på väg kommer fram.
 
-Ett område som inte längre finns: filen får inte stoppa servern, den ligger kvar orörd, och kaptenen med båten där får ett
+Ett område som inte längre finns: filen får inte stoppa servern, den ligger kvar orörd (på sin plats eller i arkivet), och kaptenen med båten där får ett
 svar och en ny båt i ett öppet område. En båt på väg därifrån kommer fram, eller så får kaptenen en ny (en varning).
 
 Börjar världen om faller provet, om inte `sim.state.EPOCH` höjts: då är det meningen, och provet ser att den gamla världen
@@ -61,6 +61,14 @@ ERROR_LINE = re.compile(r"\b[A-Z]\w*(?:Error|Exception|Interrupt)\b|Traceback|ku
 
 class CannotRun(Exception):
     """Provet gick inte att köra (felkod 2)."""
+
+
+def open_area(key: str) -> bool:
+    """Får en kapten utan båt gå in i området? Före H2 (hamnen) sa `omrade.open_area` det; sedan dess är alla
+    områden i `world_areas()` öppna, och hamnen finns bara i verkstaden. Skriptet körs mot båda versionerna."""
+    from server import omrade
+    old = getattr(omrade, "open_area", None)
+    return old(key) if old is not None else key in omrade.world_areas()
 
 
 def _nobody() -> tuple:
@@ -138,7 +146,7 @@ def _bag(frm: str, to: str, n: int, tmp: Path) -> dict:
 
 def build(key: str, out: Path, minutes: float) -> None:
     """Ett områdes sparfil, och `<nyckel>.plan.json`: vad som ska finnas i den."""
-    from server.omrade import BOATS, Area, area_path, open_area
+    from server.omrade import BOATS, Area, area_path
     from server.spelare import new_key, owner
     from sim.overfart import LEGS
     from sim.state import EPOCH
@@ -297,7 +305,7 @@ def _new_epoch(area, plan: dict, fel: list[str], varning: list[str]) -> None:
 def check_area(root: Path, plan: dict, hours: float) -> dict:
     """Området ur den gamla filen i `root` (ändras), med koden här. {"fel": [...], "varning": [...], "text": …}."""
     from server import sparande
-    from server.omrade import Area, area_path, open_area
+    from server.omrade import Area, area_path
     key = plan["nyckel"]
     fel, varning, err = [], [], io.StringIO()
     text, t0 = "", time.monotonic()
@@ -329,7 +337,6 @@ def check_area(root: Path, plan: dict, hours: float) -> dict:
 
 
 def _play(area, plan: dict, hours: float, fel: list[str], varning: list[str]) -> None:
-    from server.omrade import open_area
     from server.spelare import new_key
     sys.path.insert(1, str(ROOT / "kalibrering"))
     from varldsorakel import WorldOrakel
@@ -471,6 +478,14 @@ class Lobby:
 BROKEN = ("felaktigt meddelande", "inget svar", "anslutningen stängdes", "området stängdes")
 
 
+def _kept(root: Path, key: str, data: bytes) -> bool:
+    """Ett borttaget områdes fil är orörd: på sin plats, eller i arkivet (hamnen efter H2, `server/hamnen.py`)."""
+    from server.omrade import area_path
+    path = area_path(root, key)
+    files = [path, *path.parent.glob(f"arkiv/{key}-*/**/*")]
+    return any(f.is_file() and f.read_bytes() == data for f in files)
+
+
 def check_lobby(root: Path, plan: dict) -> dict:
     """Servern med alla de gamla filerna, och kaptenerna över websocket."""
     from server.hemkallade import Recalls
@@ -499,7 +514,7 @@ def check_lobby(root: Path, plan: dict) -> dict:
     if code is None:
         fel.append("servern stängde inte på SIGTERM")
     for k, data in before.items():
-        if not area_path(root, k).exists() or area_path(root, k).read_bytes() != data:
+        if not _kept(root, k, data):
             fel.append(f"{k}: filen för området som inte finns längre är ändrad eller borta")
     fel += [f"serverns logg: {line[:300]}" for line in dict.fromkeys(srv.lines) if ERROR_LINE.search(line)]
     return {"omrade": "lobbyn", "fel": fel, "varning": varning, "s": round(time.monotonic() - t0, 1), "borta": gone,
@@ -508,7 +523,7 @@ def check_lobby(root: Path, plan: dict) -> dict:
 
 def _new_boat(srv: Lobby, player: str, fel: list[str], who: str) -> str | None:
     """Kaptenen går in i det första öppna området; dess nyckel, eller None (fel)."""
-    from server.omrade import open_area, world_areas
+    from server.omrade import world_areas
     answers = []
     for area in (k for k in world_areas() if open_area(k)):
         with srv.captain(area, player) as (_, answer):
@@ -522,7 +537,6 @@ def _new_boat(srv: Lobby, player: str, fel: list[str], who: str) -> str | None:
 def _visit(srv: Lobby, plan: dict, gone: list[str], fel: list[str], varning: list[str]) -> int:
     """Kaptenerna går in; hur många som kom in. En kapten per område är kvar hela tiden, så att processerna går."""
     from sim.state import EPOCH
-    from server.omrade import open_area
     areas, came = plan["omraden"], 0
     status = {r["nyckel"]: r for r in srv.get("omraden")["omraden"]}
     with contextlib.ExitStack() as aboard:
@@ -554,7 +568,7 @@ def _visit(srv: Lobby, plan: dict, gone: list[str], fel: list[str], varning: lis
         for key in gone:                            # efter båtarna på väg: de nya båtarna kan fylla ett område
             for b in areas[key]["batar"]:
                 came += _left_behind(srv, key, b, fel)
-            varning.append(f"{key} finns inte längre: filen ligger kvar orörd, och kaptenerna med en båt där får en ny båt")
+            varning.append(f"{key} finns inte längre: filen är orörd, och kaptenerna med en båt där får en ny båt")
             if n := len(areas[key]["okvitterade"]):
                 varning.append(f"{key}: {n} båt på väg därifrån som den gamla lobbyn aldrig kvitterade är borta (bara i filen)")
         # kvittenserna från områdenas processer, och båtarna som den gamla lobbyn inte hann kvittera
