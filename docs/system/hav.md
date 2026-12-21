@@ -68,7 +68,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   0,2 nm till styrbord, 0,5 i timmen åt vardera hållet). `area.NORD3`, packisen i Nord-3 (20 × 20 nm): polarnatt (sikt
   1 nm), havsbruset 52 dB, strömmen 0,1 kn mot 150°, packisen (`IceDef`: driver mot 200° i 0,25 kn), isens ljudprofil
   (`profile: "arctic"`) och botten (`seabed: "arctic"`, kortets fel 0,8 nm). Övningen (`scenario/ovning.py`), Arktis
-  och duellen har bara dramat; duellen har sin klocka 03.00 och isdriften 0,2 kn.
+  och duellen har bara dramat; duellen har sin klocka 03.00 och isdriften 0,2 kn. Båda har ett fast kort (7.2 (2),
+  `chart_seed` 1952 och 1962): samma fjord, botten och sjökort i varje spel; duellens korta hav (10 nm) är en del av
+  Nord-3:s.
 - **Is:** `ice.py` är sanning (bara isekolodet i `navigation/ice.py`, mastkontrollerna
   `masts_clear` och periskopets `ice_view` läser den); `icemap.py` är kunskap, byggd av `IceSounded` med
   beräknad position. Öppningars kvalitet = lägesosäkerhet (växer 8 m/min) mot

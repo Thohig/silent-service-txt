@@ -454,7 +454,9 @@ servern än): Polarisbåtarna i kalendern som underrättelser, patrullerna och j
 signalladdningar, mätt med `varld.py` i Actions (`kalibrering/README.md`).
 
 **7.2, Barents som område** *(byggs 2026-12-21, i beslut 11:s tre steg)*: (1) havet ur scenarierna till två områden,
-`area.KOLA` (Kolafjorden, övningen) och `area.NORD3` (packisen, Arktis och duellen), fingeravtrycket oförändrat.
+`area.KOLA` (Kolafjorden, övningen) och `area.NORD3` (packisen, Arktis och duellen), fingeravtrycket oförändrat;
+(2) fast kort (`AreaDef.chart_seed`): ovning passiv på grund median 18 ⇒ 16 min, ja klar 122 ⇒ 124 min, Arktis och
+duellerna oförändrade, baslinjen sparad för de sju.
 
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller

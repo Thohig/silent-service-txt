@@ -1017,6 +1017,16 @@ kuba, krig, konvoj, sundet), inga undantag. `tma_kvalitet.py` övning/kuba/konvo
 - `clyde.py` (frön 1–16): clyde-in ja inspelad 12 ⇒ 14, verktyg 13 ⇒ 15, besticksfel 0,80 ⇒ 0,77 nm i medel; clyde ja
   klar 3 ⇒ 2, verktyg 4 ⇒ 2, besticksfel ja 0,16 ⇒ 0,22 nm (högst 0,36 ⇒ 0,53), verktyg 0,19 ⇒ 0,20.
 
+**Barents fasta kort (2026-12-21, 7.2 (2), `area.KOLA.chart_seed` 1952, `area.NORD3.chart_seed` 1962):** Kolafjordens
+och Nord-3:s botten och sjökort är desamma i alla frön (duellens korta hav, 10 nm, är en del av Nord-3:s 20 nm).
+- `kontroll.py --bara ovning,ovning-kort,arktis,arktis-kort,duell,duell-kort,duell-torped` (frön 0–7), före ⇒ efter:
+  ovning passiv på grund 8 ⇒ 8, median 18 ⇒ 16 min; ja klar 8 ⇒ 8, 122 ⇒ 124 min; ovning-kort passiv tiden ute 8 ⇒ 8, ja
+  klar 8 ⇒ 8 (54 min). Arktis, arktis-kort, duell, duell-kort och duell-torped har samma utfall per frö och samma
+  medianer: djuphavsslätten (3 300–3 800 m) och ryggen (900–1 200 m) når ingen under isen. Utfallen är som i förra
+  baslinjen, och baslinjen är sparad för de sju scenarierna.
+- I spel: fjorden är nu densamma varje gång. Den är nästan rak de första milen, så bryggan ser fartyget som möter oss
+  redan från kajen (8–10 nm, alla frön). `tests/test_massen.py` väntar därför in de första rapporterna.
+
 **Clyde i världen (2026-12-21, 7.1 (3), `varld.py scenario=clyde-varld`, Actions, 24 h, frön 1–8):**
 - ja: 8 patrullerar. Underrättelser 19, rapporter och pejlingar 31, jaktgrupper 31. Jakter med anfall 15, alla undan
   efter i median 129 min (längst 152). Jagad 23 % av tiden, beredskapen högst 1,9. Lucka i median 6 min, p90 36 min,

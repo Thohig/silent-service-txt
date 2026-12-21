@@ -89,6 +89,24 @@ def test_nord3_builds_its_sea_from_the_area():
         assert sc.area_name == NORD3.name and env.seabed is not None and sc.chart_seabed is not None
 
 
+def test_barents_has_fixed_charts_the_same_in_every_game():
+    """7.2 (2): Kolafjorden och Nord-3 har var sitt fasta kort (samma botten och sjökort i varje frö och variant),
+    medan tidvattnet, isen och dramat fortfarande dras ur fröet. Duellens korta hav är en del av samma kort."""
+    from sim.scenario import build_scenario
+    for keys, area in ((("ovning", "ovning-kort"), KOLA),
+                       (("arktis", "arktis-kort", "duell", "duell-kort", "duell-torped"), NORD3)):
+        assert area.chart_seed is not None
+        scs = [build_scenario(k, random.Random(s)) for k in keys for s in (0, 3)]
+        first = scs[0]
+        for sc in scs[1:]:
+            assert sc.world.env.seabed == first.world.env.seabed and sc.chart_seabed == first.chart_seabed
+        assert first.chart_seabed != first.world.env.seabed       # kortet har sina fel
+    tides = {build_scenario("ovning", random.Random(s)).world.env.tide.peak_kn for s in (0, 1, 2)}
+    assert len(tides) > 1
+    ice = [build_scenario("arktis", random.Random(s)).world.env.ice for s in (0, 1)]
+    assert ice[0].draft.tolist() != ice[1].draft.tolist()
+
+
 def test_the_same_seed_gives_the_same_calendar_and_another_seed_another():
     a = KARIBIEN.calendar(random.Random(3), 3 * DAY)
     b = KARIBIEN.calendar(random.Random(3), 3 * DAY)

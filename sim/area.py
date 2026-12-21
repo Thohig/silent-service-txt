@@ -678,7 +678,7 @@ KOLA = AreaDef(
     traffic=TrafficDef(lanes=(), initial=0),
     air=None,
     utc_offset_h=3.0, background_noise=64.5, current_kn=0.1, current_set=270.0,      # 62 dB vid sjö 2
-    seabed="kola", chart_err_nm=0.2,
+    seabed="kola", chart_seed=1952, chart_err_nm=0.2,       # fast kort (7.2 (2)): en fjord nära mitten av det som dras
     tide=TideDef(flood_set=190.0, peak_kn=(0.8, 1.2)),
     fairway=FairwayDef(keep_right_nm=0.2, per_hour=0.5, speed=(7.0, 10.0), out_nm=3.0, in_nm=2.0, width_nm=0.03),
     at_war=False, helos=False,
@@ -695,7 +695,7 @@ NORD3 = AreaDef(
     traffic=TrafficDef(lanes=(), initial=0),
     air=None,
     background_noise=52.0, current_kn=0.1, current_set=150.0, night_visibility_nm=1.0,
-    seabed="arctic", chart_err_nm=0.8,
+    seabed="arctic", chart_seed=1962, chart_err_nm=0.8,     # fast kort (7.2 (2)); duellens korta hav är en del av det
     profile="arctic", ice=IceDef(drift_set=200.0, drift_kn=0.25),
     at_war=False, helos=False,
 )

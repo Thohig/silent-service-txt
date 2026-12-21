@@ -135,6 +135,8 @@ def _gaps(step, g, ticks):
 
 def test_the_others_play_at_a_pace_in_real_time_and_wait_for_the_captain():
     g, _ = _game(1)
+    for _ in range(10):         # bryggans första rapporter (fartyget som möter oss i fjorden syns från kajen, 7.2)
+        g.tick()
     g.command("mässen")
     gaps = _gaps(g.tick, g, PACE_REAL_S * MESS_SCALE + 5)
     assert g.time_scale == MESS_SCALE and gaps == [PACE_REAL_S * MESS_SCALE]     # 2 s i verklig tid, i 60×

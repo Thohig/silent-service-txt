@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.2 (2): Barents fasta kort
+
+- **I spel:** Kolafjorden och Nord-3 har var sitt fasta kort, med samma botten, land och sjökort i varje spel och i
+  världen. De dras ur områdets eget frö (`AreaDef.chart_seed`, 1952 för Kolafjorden och 1962 för Nord-3), inte ur
+  spelets. Förut drogs fjordens läge, böj, holmar och djup om i varje övning. Nu är fjorden en som ligger nära mitten av
+  det som drogs. Den är nästan rak ut från Poljarnyj, så bryggan ser fartyget som möter oss redan från kajen.
+  Tidvattnet, isen, trafiken och dramat dras som förut ur spelets frö. Duellens korta hav (10 nm) är en del av Nord-3:s
+  kort.
+- **Var:** `area.KOLA.chart_seed` och `area.NORD3.chart_seed`. `make_seabed` bygger det fasta kortet i områdets storlek
+  (cachen har nyckeln område och storlek). `tests/test_area.py` provar samma botten och kort i alla frön och varianter,
+  medan tidvattnet och isen skiljer. `tests/test_massen.py` väntar in bryggans första rapporter. Klientens fixtur
+  `utsikt.json` och bildreferenserna för ovning-kort på macOS är omtagna.
+- **Mätt** (`kontroll.py`, frön 0–7): ovning passiv på grund 8 av 8, median 18 ⇒ 16 min; ja klar 8 av 8, 122 ⇒ 124 min;
+  ovning-kort oförändrat. Arktis och duellerna har samma utfall per frö, eftersom djuphavsbotten inte når någon under
+  isen. Utfallen är som i förra baslinjen, och baslinjen är sparad för de sju scenarierna.
+
 ## 2026-12-21 – 7.2 (1): Barents som område, Kolafjorden och packisen
 
 - **I spel:** inget. Barents är två områden (beslut 11 steg 1): `area.KOLA`, Kolafjorden från Poljarnyj och
