@@ -486,3 +486,27 @@ def test_repair_cannot_agrees_with_the_component():
     assert text("planes").endswith("rodren är hela.")
     assert "ingen kommer åt den." in text("radio", flooded=True)
     assert "torpedtuberna är lagade" in text("tubes", as_good=True)
+
+
+def test_damage_from_one_pattern_is_one_more_line_and_the_test_depth_is_said_once_after():
+    """Handprovet 2026-12-20 (jagad frö 3): ur ett mönster sjunkbomber fyra skadelarm och provdjupet två gånger (260,
+    sedan 210 m) på en minut. Nu den första skadan genast, resten ur serien på en rad efteråt, och provdjupet en gång
+    när serien är över."""
+    from sim.stations.engineering import DAMAGE_MERGE_S
+    g, reports = _game()
+    own = g.world.own
+    own.state.course = 0.0
+    rng = random.Random(4)
+    for i, (dist, dy) in enumerate(((20, -20), (40, 40), (20, 60), (45, -40))):
+        own.apply_explosion(dist, False, rng, src=(own.state.x, own.state.y + dy / NM))
+        for _ in range(3):
+            g.tick()
+    for _ in range(60):
+        g.tick()
+    types = [r.type for r in reports]
+    assert types.count("damage") == 1 and types.count("damage.more") == 1
+    more = next(r for r in reports if r.type == "damage.more")
+    assert more.alarm and more.data["count"] == 3 and more.text.startswith("Fler skador")
+    assert more.t_due - next(r for r in reports if r.type == "damage").t_due >= DAMAGE_MERGE_S - 1
+    depth = [r for r in reports if r.type == "dc.test_depth"]
+    assert len(depth) == 1 and depth[0].data["depth"] == int(own.test_depth() // 10 * 10)

@@ -35,8 +35,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 - Talnivån: låter "Есть" som kvittens rätt (går inte att pröva huvudlöst)? Mängden är besvarad huvudlöst 2026-12-20
   och glesad i H1 (4): 60–125 repliker/h på `tal viktigt`, mest plottet; manövern larm bara för hot, mellanstegen rutin.
 - Stampvinkeln i spel: lutningen vid djupbyte, "Brant vinkel" och slammer under jakt.
-- Skadekontrollen (2026-11-25, bara huvudlöst): läckor, länsning i tystnad, `reparera`, fastnat djuproder och
-  det sänkta provdjupet under en riktig sjunkbombning (jagad, krig). Blir det för mycket larm i följd?
+- ~~Skadekontrollen (2026-11-25): för mycket larm i följd?~~ Ja, besvarat huvudlöst 2026-12-20 och rättat i H1 (1) och
+  (5): länsningen med hysteres, skadorna ur ett mönster en replik, provdjupet en gång efteråt.
 - Ljudet ombord: läckan, droppet, pumparna, reparationens slag och den tysta filningen; lagom starka i klientens mixer?
 - Livet i världen: regn (sonars smatter), dimma (periskopet, bryggan, mistlurarna), vraket (fix med ekolodet,
   gömma sig bredvid), trålen (`trawl.caught`), helikoptern (`sonar.dip`), B-36 i kuba. Kollisionen på

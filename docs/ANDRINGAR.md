@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – H1 (5): skadekontrollen – ett mönster sjunkbomber, en replik
+
+- **I spel:** skadorna ur samma mönster sjunkbomber sägs som en replik: den första genast (`damage`, haverilarmet),
+  de som kommer inom 10 s efter den samlas och sägs på en rad efteråt (`damage.more`, "Fler skador!": den svåraste
+  graden, avdelningarna, komponenterna, läckan; `EngineeringStation`, `DAMAGE_MERGE_S`). Det sänkta provdjupet
+  (`dc.test_depth`) sägs först 15 s efter seriens senaste skada (`TEST_DEPTH_QUIET_S`), alltså en gång med det sista
+  värdet. Gäller alla jakter, i scenarierna och i världen.
+- **Varför:** handprovet 2026-12-20 (jagad, nej-boten): 2–7 skadelarm ur samma mönster, 12 skaderelaterade repliker
+  på en minut, provdjupet sagt mitt i serien och igen efter den.
+- **Mätt** (`skytt.py nej|ja jagad,jagad-kort 0-7 240`, 16 spel var): nej-boten `damage` 132 ⇒ 87 + 30 `damage.more`,
+  `dc.test_depth` 105 ⇒ 80; ja-boten 15 ⇒ 10 + 2, 12 ⇒ 9; utfallen oförändrade. `kontroll.py` i
+  `kalibrering/README.md`. `tests/test_damage.py`.
+
 ## 2026-12-21 – H1 (4): talnivån – plottets manöver larm bara för hot, mellanstegen rutin
 
 - **I spel:** plottets "har troligen ändrat kurs" (`plot.maneuver`) är larm bara när kontakten kan jaga oss (jagare,

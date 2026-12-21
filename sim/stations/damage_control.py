@@ -58,6 +58,8 @@ BILGE_SUGGEST_EVERY_S = 300
 TEST_DEPTH_STEP = 10        # provdjupet sagt igen när det sjunkit så mycket …
 TEST_DEPTH_EVERY_S = 90     # … men inte oftare än så …
 TEST_DEPTH_BIG_STEP = 30    # … om det inte sjunkit så här mycket
+TEST_DEPTH_QUIET_S = 15     # … och först så här länge efter seriens senaste skada (handprovet 2026-12-20: 260, sedan
+                            # 210 m med 13 s emellan, mitt i skadelarmen): en gång, med det sista provdjupet
 
 
 @dataclass(frozen=True)
@@ -423,6 +425,12 @@ class DamageControlStation(Station):
     def _test_depth_watch(self) -> None:
         """Provdjupet när skrovet tagit skada: när det sjunkit 10 m, inte oftare än var 90:e s (under
         bomberna sjönk det tre gånger på tio sekunder) om det inte sjunkit 30 m."""
+        from .engineering import EngineeringStation
+        try:
+            if self.now - self.game.station(EngineeringStation).damage_last_t < TEST_DEPTH_QUIET_S:
+                return          # sjunkbomberna faller fortfarande: provdjupet efter serien
+        except KeyError:
+            pass
         test = self.own.test_depth()
         drop = self._test_said - test
         if drop >= TEST_DEPTH_BIG_STEP or drop >= TEST_DEPTH_STEP and self.now - self._test_t >= TEST_DEPTH_EVERY_S:

@@ -367,6 +367,9 @@ passiva boten, `docs/ANDRINGAR.md`).** `kontroll.py` före ⇒ efter, mot baslin
   mellansteg rutin): som efter radion (bara talet och larmflaggan ändras; botarna svarar på förslag). `talniva.py
   <scenario> 4 --typer`, repliker/h på `tal viktigt` före ⇒ efter: kuba-kort 91 ⇒ 87, konvoj-kort 124 ⇒ 115, jagad-kort
   95 ⇒ 90, duell-kort 114 ⇒ 112, clyde-in 61 ⇒ 54, karibien 51 ⇒ 47.
+- Skadekontrollen (ett mönster sjunkbomber en replik, provdjupet efteråt): som efter radion. `skytt.py nej|ja
+  jagad,jagad-kort 0-7 240` (16 spel): nej-boten `damage` 132 ⇒ 87 + 30 `damage.more`, `dc.test_depth` 105 ⇒ 80; ja-boten
+  15 ⇒ 10 + 2, 12 ⇒ 9; utfallen oförändrade.
 
 **Världspatrullen (2026-12-17, `karibien`, M3, `varld.py 24`, frön 1–8, 24 h speltid):**
 

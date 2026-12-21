@@ -106,6 +106,8 @@ INSPECT_SAME_S = 900         # samma anmärkningar som förra inspektionen så n
                              # samma långa rad sex gånger på 20 min under bomberna)
 INSPECT_ALERTS = ("damage", "ice.collision", "bottom.collision", "fire", "collision")
 GROAN_SAY_S = 180       # skrovknaket under jakt sägs högst så här ofta
+DAMAGE_MERGE_S = 10     # skador av sjunkbomber så här nära efter den första i en serie: en replik efteråt (handprovet
+                        # 2026-12-20, jagad: 2–7 skadelarm ur samma mönster, 12 larm på en minut)
 
 
 def _ordinals(nos: list[int]) -> str:
@@ -132,6 +134,20 @@ def _inspected(d: dict) -> str:
     if d.get("leak"):
         txt += " Vatteninträngning, länsning pågår."
     return txt
+
+
+def _damage_more(d: dict) -> str:
+    """Skadorna efter den första ur samma serie sjunkbomber, på en rad."""
+    comps = ", ".join(COMPONENT_LABEL[c] for c in d["components"])
+    nos = d.get("compartments") or []
+    txt = f"Fler skador! {d['severity'].capitalize()} skador"
+    if nos:
+        txt += f" vid {_ordinals(nos)} avdelningen" if len(nos) == 1 else f" vid {_ordinals(nos)}"
+    if comps:
+        txt += f": {comps}"
+    if d.get("leak"):
+        txt += ". Vatteninträngning, skotten stängda"
+    return txt + "."
 
 
 def _damage(d: dict) -> str:
@@ -179,6 +195,7 @@ PHRASES = {
     "hull.groan": lambda d: "Skrovet knakar när vi går " + ("ned" if d.get("down") else "upp")
     + ", kapten. Det hörs i vattnet. Långsammare djupändring, i låg fart, knakar inte.",
     "damage": _damage,
+    "damage.more": _damage_more,
     "ice.collision": lambda d: f"{ru('Avarijnaja trevoga')}! "
     + ("Vi har backat in i isen! " if d.get("astern") else "Vi har gått in i isen! ")
     + f"{d['severity'].capitalize()} skador"
@@ -379,6 +396,8 @@ RU_PHRASES = {
     "hull.creak": lambda d: f"Корпус трещит, товарищ командир. {R.count(d['depth'], R.METER)}, "
     "ниже рабочей глубины.",
     "damage": lambda d: f"Аварийная тревога! {_ru_damage_list(d)}{_ru_leak(d)}",
+    "damage.more": lambda d: f"Ещё {SEVERITY_RU.get(d['severity'], 'Есть').lower()} повреждения"
+    + (": " + ", ".join(COMPONENT_RU[c] for c in d["components"]) if d["components"] else "") + _ru_leak(d),
     "ice.collision": lambda d: "Аварийная тревога! "
     + ("Ударились кормой о лёд! " if d.get("astern") else "Мы ударились о лёд! ")
     + f"{_ru_damage_list(d)}"
@@ -448,6 +467,11 @@ SMOKE_SEARCH_AFTER_VAK_S = 300   # röken: "ingen öppning" sägs inte så nyss 
 
 class EngineeringStation(Station):
     role = Role.ENGINEER
+    # skadorna av sjunkbomber: när seriens första sades, och de som kommit efter (sägs tillsammans efter DAMAGE_MERGE_S);
+    # klassvärden för äldre sparfiler
+    damage_series_t = -10**9
+    damage_last_t = -10**9          # senaste skadan av en sjunkbomb (skadekontrollen säger provdjupet efter serien)
+    _damage_batch: tuple[dict, ...] = ()
     COMMANDS = [
         CommandSpec(r"smygmotor|elmotor|smyg", lambda m: SetPropulsion("electric"), "smygmotor"),
         CommandSpec(r"turbin|huvudmaskin|turbindrift", lambda m: SetPropulsion("turbine"), "turbin"),
@@ -788,6 +812,25 @@ class EngineeringStation(Station):
             return
         self.game.bus.publish(ChargeHeard(self.now, *felt, "maskin", damage=damage))
 
+    def _after_alert(self, type: str, data: dict) -> None:
+        """Det som följer ett larm, sagt eller samlat: maskin känner laddningen, avdelningarna inspekteras."""
+        self._charge_felt(type, data)
+        hard = type == "shock" and data.get("strength") == "kraftig" and not data.get("practice")
+        if (type in INSPECT_ALERTS or hard) and self._inspect_t is None:
+            self._inspect_t = self.now + INSPECT_AFTER_S
+
+    def _say_damage_batch(self) -> None:
+        """Skadorna efter seriens första på en rad: den svåraste graden, avdelningarna, komponenterna, läckan."""
+        batch, self._damage_batch = self._damage_batch, ()
+        comps: list[str] = []
+        for d in batch:
+            comps += [c for c in d["components"] if c not in comps]
+        nos = sorted({d["compartment"] for d in batch if d.get("compartment")})
+        severe = any(d["severity"] == "svåra" for d in batch)
+        self.say("damage.more", {"severity": "svåra" if severe else "lätta", "components": comps,
+                                 "compartments": nos, "leak": any(d.get("leak") for d in batch),
+                                 "count": len(batch)}, kind="info", alarm=True)
+
     def update(self) -> None:
         own, s = self.own, self.own.sys
         while s.alerts:
@@ -802,6 +845,13 @@ class EngineeringStation(Station):
                         self.now - self._last_groan < GROAN_SAY_S:
                     continue
                 self._last_groan = self.now
+            if type == "damage" and data.get("cause") == "charge":
+                self.damage_last_t = self.now
+                if self.now - self.damage_series_t <= DAMAGE_MERGE_S:
+                    self._damage_batch = (*self._damage_batch, data)    # samma serie: sägs tillsammans efteråt
+                    self._after_alert(type, data)
+                    continue
+                self.damage_series_t = self.now
             alarm = type in ("reactor.scram", "damage", "collision", "trawl.caught", "surfaced", "broach", "ice.collision", "ice.bump",
                              "bottom.collision", "bottom.touch", "bottom.pressed", "net.caught",
                              "fire") or (type == "smoke" and data["level"] >= 0.7) or \
@@ -811,10 +861,9 @@ class EngineeringStation(Station):
                 self.game.bus.publish(OwnSoundMade(self.now, "clatter"))
             if type == "collision":
                 self.game.bus.publish(OwnSoundMade(self.now, "collision"))
-            self._charge_felt(type, data)
-            hard = type == "shock" and data.get("strength") == "kraftig" and not data.get("practice")
-            if (type in INSPECT_ALERTS or hard) and self._inspect_t is None:
-                self._inspect_t = self.now + INSPECT_AFTER_S
+            self._after_alert(type, data)
+        if self._damage_batch and self.now - self.damage_series_t >= DAMAGE_MERGE_S:
+            self._say_damage_batch()
         if self._inspect_t is not None and self.now >= self._inspect_t:
             self._inspect_t = None
             remarks = [(n, note) for n, _, state, note in self._compartments()
