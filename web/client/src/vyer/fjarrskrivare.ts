@@ -45,13 +45,25 @@ export class Fjarrskrivare {
 
   private steg(): void {
     const t = this.order;
+    const foljer = this.vidSlutet();
     if (this.pos >= t.length) {
       this.avsluta();
+      if (foljer) this.tillSlutet();
       return;
     }
     this.pos += 1;
     while (this.pos < t.length && t[this.pos] === " ") this.pos += 1;
     this.utskrift.textContent = t.slice(0, this.pos);
+    if (foljer) this.tillSlutet();
+  }
+
+  /** Papperet följer texten när ordern är längre än fönstret, om kaptenen inte rullat upp för att läsa. */
+  private vidSlutet(): boolean {
+    return this.el.scrollHeight - this.el.scrollTop - this.el.clientHeight < 24;
+  }
+
+  private tillSlutet(): void {
+    this.el.scrollTop = this.el.scrollHeight;
   }
 
   /** Hela texten och underskriften (Enter medan den skriver). */
