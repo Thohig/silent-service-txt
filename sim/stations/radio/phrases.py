@@ -63,7 +63,8 @@ def _closing_why(d: dict) -> str:
                 "den pejlas.")
     if why == "poor":
         return (f"Plottet har {d['designation']} på kanske {nm(d['range'])} sjömil, men lösningen är dålig. Tiden går "
-                "ut: " + (f"föreslår {d['what']} och sedan sänd rapport." if d.get("what")
+                "ut: " + (f"vi behöver {d['what']} och sedan sänd rapport." if d.get("held")
+                          else f"föreslår {d['what']} och sedan sänd rapport." if d.get("what")
                           else "vi är uppe, sänd rapport, så går den."))
     if why == "attack":
         return "Vi anfaller: jag föreslår ingen sändning förrän skottet gått, den pejlas."
@@ -82,7 +83,9 @@ def _closing_why_ru(d: dict) -> str:
         return f"{R.contact(d['designation']).capitalize()} в {R.dec(d['range'], R.MILE, "prep")}, слишком близко."
     if why == "poor":
         return (f"{R.contact(d['designation']).capitalize()}, возможно, в {R.dec(d['range'], R.MILE, "prep")}, решение "
-                "плохое. Время выходит: " + ("предлагаю подвсплыть и передать." if d.get("what") else "можно передавать."))
+                "плохое. Время выходит: " + ("нужно подвсплыть и передать." if d.get("held")
+                                         else "предлагаю подвсплыть и передать." if d.get("what")
+                                         else "можно передавать."))
     if why == "attack":
         return "Идём в атаку: до залпа передавать не предлагаю, запеленгуют."
     if why == "air":

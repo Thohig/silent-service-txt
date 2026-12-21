@@ -21,7 +21,7 @@ EVENT_TEXT_MAX = 100
 # rapporter som alltid hör hemma bland viktiga händelser, även utan larm
 _NOTABLE = {"sonar.new_contact", "torp.fired", "torp.run.hit", "torp.run.silent",
             "torp.run.timeout", "sonar.breakup", "radio.message", "radio.sent", "damage",
-            "off.periscope.contact"}
+            "damage.more", "off.periscope.contact"}
 
 
 @dataclass
@@ -48,6 +48,9 @@ class Logbook:
         if r.type == "sonar.explosion":
             key = "sonar.explosion.practice" if r.data.get("practice") else "sonar.explosion.real"
         self.counts[key] += 1
+        if r.type == "damage.more":
+            # fler skador ur samma serie sjunkbomber på en rad (H1 (5)): räknas som skadorna de är
+            self.counts["damage"] += r.data.get("count", 1)
         if (r.alarm or r.type in _NOTABLE) and r.kind != "suggest":
             # samma slags händelse tätt inpå varandra räknas en gång
             if not any(typ == r.type and e.t - t0 < SAME_EVENT_S for t0, typ, _ in self.events):

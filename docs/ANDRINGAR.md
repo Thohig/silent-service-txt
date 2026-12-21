@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – H1: granskningens rättelser (radions stängning, slutrapportens skador, baslinjen)
+
+- **Radion (H1 (3)):** fick stängningsförslaget om periskopdjup inte ges (navigatörens nej 2 min efter kaptenens order
+  nedåt, sonars nej medan bandet går, vakthavandes när radarn ser masterna, eller ett redan stående förslag) sa radion
+  "vi är uppe, sänd rapport, så går den" på djupet och teg sedan. Nu försöker den igen varje sekund så länge mer än
+  1 min är kvar (`CLOSING_RETRY_LEFT_S`) och säger sist "vi behöver periskopdjup och sedan sänd rapport" (`held`, rysk
+  fras). `tests/test_report.py`.
+- **Slutrapporten (H1 (5)):** raden Skador räknade bara seriens första skada, inte de på raden "Fler skador!"
+  (`damage.more`); `Logbook` räknar nu skadorna (`data["count"]`). `tests/test_damage.py`.
+- **Baslinjen:** `kalibrering/baslinje.json` sparad efter H1 (3) (kuba-kort ja rapporterad 3 ⇒ 5 av 8), så att
+  söndagens `kontroll.py` inte faller på den medvetna flytten.
+
 ## 2026-12-21 – H1 (6) och (7): helikopterns dopp, stampvinkelns slammer
 
 - **I spel:** sonar säger helikopterns dopp (`sonar.dip`) med hela förklaringen och som larm bara vid första doppet

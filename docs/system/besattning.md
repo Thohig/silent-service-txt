@@ -71,7 +71,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   av 16 rapporter missades på en jagare som plottet kallade "kanske 4,7–5,6 nm" och som var 8–9 nm bort). `radio.clear`
   sägs en gång till efter 2 min (`CLEAR_REPEAT_S`, "Jag föreslår igen") om det inte besvarats: ett annat förslag tog
   dess plats eller kaptenen teg (`_clear_watch`; kuba-kort frö 3: plottets ben kom samma sekund och radions förslag
-  försvann).
+  försvann). Får stängningsförslaget inte ges (en station säger nej, t.ex. 2 min efter kaptenens order nedåt, eller det
+  står redan) försöker radion igen varje sekund så länge mer än 1 min är kvar (`CLOSING_RETRY_LEFT_S`), och säger sedan
+  "vi behöver periskopdjup och sedan sänd rapport" (`held`); "vi är uppe" bara när vi är det.
   En station som frågar om kaptenens egen order visas som FRÅGA i huvudraden ("ja upprepar") och "Fråga: ja =
   … igen" i vyernas orderrad (`StatusSnapshot.question`), förslag som förut (2026-11-26).
 - **Huvudstaben** (`sim/headquarters.py`, R3; ägs av radion, läser aldrig världen): vet bara vad vi
@@ -345,7 +347,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - *Skadorna ur ett mönster sjunkbomber* (`EngineeringStation`, 2026-12-21): den första sägs genast (`damage`), de som
     kommer inom 10 s efter den (`DAMAGE_MERGE_S`) samlas och sägs på en rad efteråt (`damage.more`, "Fler skador!":
     den svåraste graden, avdelningarna, komponenterna, läckan). Handprovet 2026-12-20 (jagad): 2–7 skadelarm ur samma
-    mönster, 12 larm på en minut i jagad frö 3.
+    mönster, 12 larm på en minut i jagad frö 3. Slutrapportens rad Skador räknar skadorna, också de på raden
+    (`Logbook`, `data["count"]`).
   - *Fastnat djuproder* (`maybe_jam`, `jam_step`): en skada som tar rodren under 0,35 medan de står ute låser dem
     (dykläge om vi var på väg ned); båten går 0,05 m/s per knop ned (upp), back vänder det, i 90 s tills de kopplats
     om till handstyrning (`dc.planes_manual`). Maskin föreslår `back 5` (dykläge) eller `stopp` (larmförslag; stigläge,

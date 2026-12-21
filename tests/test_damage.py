@@ -510,3 +510,21 @@ def test_damage_from_one_pattern_is_one_more_line_and_the_test_depth_is_said_onc
     assert more.t_due - next(r for r in reports if r.type == "damage").t_due >= DAMAGE_MERGE_S - 1
     depth = [r for r in reports if r.type == "dc.test_depth"]
     assert len(depth) == 1 and depth[0].data["depth"] == int(own.test_depth() // 10 * 10)
+
+
+def test_the_final_report_counts_the_damages_folded_into_one_line():
+    """Granskningen av H1 (5): fyra skador ur ett mönster blev en skaderapport och en "Fler skador!", och
+    slutrapportens rad Skador räknade bara den första. Den räknar skadorna."""
+    g, reports = _game()
+    own = g.world.own
+    own.state.course = 0.0
+    rng = random.Random(4)
+    for dist, dy in ((20, -20), (40, 40), (20, 60), (45, -40)):
+        own.apply_explosion(dist, False, rng, src=(own.state.x, own.state.y + dy / NM))
+        for _ in range(3):
+            g.tick()
+    for _ in range(60):
+        g.tick()
+    more = next(r for r in reports if r.type == "damage.more")
+    rows = dict(g.logbook.report(g.now, g.knowledge)["rows"])
+    assert rows["Skador"] == f"{1 + more.data['count']} skaderapporter"

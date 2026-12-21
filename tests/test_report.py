@@ -281,6 +281,40 @@ def test_only_a_poor_solution_holding_us_down_makes_the_closing_a_suggestion():
     assert len(closing) == 1 and closing[0]["why"] == "threat" and "order" not in closing[0]
 
 
+def test_a_vetoed_closing_suggestion_is_tried_again_and_never_says_we_are_up_on_the_depth():
+    """Granskningen av H1 (3): kaptenen beordrade oss ned strax före stängningen, navigatören sa nej till
+    periskopdjup (`DOWN_ORDER_HOLD_S`), och radion sa "vi är uppe, sänd rapport" på 150 m och teg sedan. Nu
+    försöker radion igen tills förslaget får ges, och säger det som det är när tiden nästan gått."""
+    g, types = _game()
+    _far(g)
+    radio = g.station(RadioStation)
+    radio._threat_near = lambda sure_only=False: None if sure_only else ("S-9", 5.6)
+    for _ in range(60 + 300):
+        if 60 + 300 - g.now == 330:
+            g.command("djup 150")
+        g.tick()
+        if any(t == "radio.closing" for t, _ in types):
+            break
+    closing = [d for t, d in types if t == "radio.closing"]
+    assert len(closing) == 1 and closing[0]["why"] == "poor"
+    assert closing[0].get("order") == "periskopdjup"            # förslaget kom när nejet hävdes
+    assert g.boat.state.depth > 30                              # och vi var inte uppe
+    # nekat ända till slutet: radion säger att vi behöver gå upp, inte att vi är uppe
+    g2, types2 = _game()
+    _far(g2)
+    r2 = g2.station(RadioStation)
+    r2._threat_near = lambda sure_only=False: None if sure_only else ("S-9", 5.6)
+    g2.command("djup 150")
+    r2.suggest = lambda *a, **k: False
+    for _ in range(60 + 300):
+        g2.tick()
+    closing = [d for t, d in types2 if t == "radio.closing"]
+    assert len(closing) == 1 and closing[0].get("held") and closing[0]["what"] == "periskopdjup"
+    from sim import phrases
+    text = phrases.PHRASES["radio.closing"](closing[0])
+    assert "vi är uppe" not in text and "vi behöver periskopdjup" in text
+
+
 def _cleared(g, types):
     radio = g.station(RadioStation)
     radio._threat_near = lambda sure_only=False: ("S-1", 3.2)

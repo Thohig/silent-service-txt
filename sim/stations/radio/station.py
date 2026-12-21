@@ -19,7 +19,7 @@ from ..base import Proposal, Station
 from ..navigation import NavigationStation
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
-    ANSWER_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, SendReport,
+    ANSWER_S, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, SendReport,
     VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH,
 )
 from .reception import ReceptionMixin
@@ -548,10 +548,18 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
             d = {"clock": self.game.clock_str(w0 + self.window_len)[:5], "minutes": max(1, round(left / 60)),
                  "why": "poor", "designation": poor[0], "range": poor[1]}
             up = self._up_order()[0]
-            if up is not None and self.suggest(f"closing{i}", "radio.closing", {**d, "what": up}, order=up,
-                                               cooldown=0):
+            if up is None:
+                self.say("radio.closing", d)    # uppe redan: sändningsförslaget kommer (`_report_advice`)
                 return
-            self.say("radio.closing", d)        # uppe redan: sändningsförslaget kommer (`_report_advice`)
+            if self.suggest(f"closing{i}", "radio.closing", {**d, "what": up}, order=up, cooldown=0):
+                return
+            if left > CLOSING_RETRY_LEFT_S:
+                # förslaget fick inte ges nu (en station säger nej, t.ex. kaptenen beordrade just oss ned,
+                # `DOWN_ORDER_HOLD_S`, eller det står redan): försök igen nästa sekund (granskningen av H1 (3):
+                # radion sa annars "vi är uppe" på 150 m och teg sedan)
+                self._closing_said.discard(i)
+                return
+            self.say("radio.closing", {**d, "what": up, "held": True})
             return
         elif near is not None:
             why = {"why": "threat", "designation": near[0], "range": near[1]}
