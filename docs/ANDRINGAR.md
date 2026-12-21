@@ -3,6 +3,34 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – Testerna i Actions jämnade ut: 16 min ⇒ drygt 7
+
+- **I spel:** inget. `sim/`, `server/`, `ui/` och klienten är orörda.
+- **Varför det blivit långsamt** (`test/k-7-4` 16 min 48 s, omkörd med tider per test 15 min 54 s; pytest (3) 16,6 och
+  15,7 min):
+  - Löparna är olika snabba. Samma tester tar ~1,6 gånger så lång tid på AMD EPYC 7763 och ~0,75 på EPYC 9V45 som på en Xeon
+    6975P. Vilken ett jobb får är slump, och en långsam löpare ensam gjorde en jämnt planerad del 10,7 min i stället för 6.
+  - Natten i Clyde (7.1, tre spel på 8 h i ett test) tog 351–592 s och hamnade i del 3, som redan hade krisen, flottan
+    och stabens uppgifter. De 86 nya testerna är 9 av sviten 80 processorminuter, varav Clyde 6.
+  - Delarna gjordes efter namnets crc32, utan hänsyn till tiden, och xdist delade ut testerna i klungor, så att långa
+    tester i samma fil väntade på varandra i en arbetare medan de andra stod still.
+  - Spelen själva är bara ~9 % dyrare i processortid än i morse (Karibien, tre frön, växelvis mätt).
+- **Nu:** `--shard I/N` delar efter uppmätt tid (`tests/tider.json`, `tests/tider.py`: längst först till den del som har
+  minst), de långa går först i delen och ett i taget till arbetarna (`--maxschedchunk 1`). Sex delar i stället för tre, för
+  att också en långsam löpare ska hinna. Varje jobb skriver testernas tider (artefakterna `tider-*`) och löparens
+  processor. `tests/test_tider.py` ser att varje test i sviten körs exakt en gång.
+- **Förnya tidsfilen:** `uv run python tests/tider.py [körning …]` (utan nummer: senaste gröna; flera är bättre). Löparnas
+  fart räknas bort. Ett test som saknas i filen räknas som 10 s (långsamt) eller 0,1 s.
+- **Delade tester**, samma frön och speltider: natten i Clyde per frö, B-36 nere (1–3, 4–6), krisen och underrättelserna
+  (1–2, 3–4), övningens program per frö. Där kravet gällde flera spel ihop ger delarnas krav tillsammans minst det
+  gamla, så de är lite strängare: Polaristelegrammet krävs i varje spel (förut två av tre), och av krisens och
+  underrättelsernas fyra spel måste de två första klara det (förut tre av fyra vilka som helst).
+- **Test som föll ibland:** `test_flera_batar.py::test_the_time_scale_is_the_lowest_wish_…` förutsatte att det gått under
+  0,25 s sedan förra sändningen. Testets eget fel (framkallat med `VIEW_GAP_S = 0`), rättat i testet.
+- **Mätt** (jobbens tid, min), två gröna körningar i rad efteråt: pytest 6,8/5,7/3,5/4,1/5,7/6,6 och
+  7,0/4,0/5,0/3,3/5,6/5,4; hela körningen 7 min 17 s och 7 min 7 s. Nu sätter e2e (chromium 1/2, 6,8–7,1) och den
+  långsammaste löparen tiden.
+
 ## 2026-12-21 – 7.6 (1): båtarnas historiska namn, och staben berättar vad de andra rapporterat
 
 - **För spelaren:** båtarna i världen heter som de som var där: B-59, B-130 och B-4, sedan fler ur samma serie (B-57, B-85,
