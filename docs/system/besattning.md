@@ -506,7 +506,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     `FAR_TOLD_S`, 30 min, är glömd), när den blivit `FAR_STRONGER_DB` (6 dB) starkare (`sonar.ping.stronger`), eller när
     en pingare som hörts avlägsen kommer nära (samma rad med `near`, larm; högst en gång på 30 min per pingare, och inte när
     den redan jagar oss: då larmar `sonar.ping.fast`). Riktningens bäring står kvar: pingar strax
-    utanför drog den annars med sig, och samma eskort blev ny igen.
+    utanför drog den annars med sig, och samma eskort blev ny igen. En svag ping från en pingare som jagar oss (vi har gått
+    under skiktet, den drar sig undan) är ingen ny avlägsen sökare: jaktens regler gäller som i uppdragen (`hunted` i
+    `_far_ping`). En ping i sekunden då lyssnandet slutar hör till sammanfattningen (världens tick går före `update`).
   - *Takten:* avlägsna pingar räknas inte som en ökad pingtakt i världen (`short` i `_on_sound`): takten och styrkan
     skiljer inte flera fartyg i samma bäring från ett. Nära pingar (≥ `PING_NEAR_RL`) larmar, ökar takten och ger
     stridslarm och undanmanöver precis som förut, också medan sonar lyssnar.

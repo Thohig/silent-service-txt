@@ -971,7 +971,9 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                 p["bearing"] = new
             near, sure = self._ping_near(ev.rl)
             world = self._in_world()
-            listening = world and self._entry_check()
+            # lyssnar ännu: också i sekunden då lyssnandet slutar, innan `update` sagt sammanfattningen (världens tick
+            # går före stationerna), annars kom pingen både ensam och i sammanfattningen
+            listening = world and (self._entry_check() or self._entry_until is not None)
             fresh = p["last"] is None or self.now - p["last"] > 900
             if fresh:
                 # en ny pingare (eller samma efter ett långt uppehåll): den förra jakten är över
@@ -1009,6 +1011,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                     p["hunting"], p["hunt_t"] = True, self.now
                     self.say("sonar.ping.fast", d, kind="contact", alarm=True)
                     self._evasive_depth(cause="ping")
+            hunted = p["hunting"]
             if p["hunting"]:
                 # svaga pingar i jakten (HUNT_FAR_PINGS, HUNT_FAR_SURE_S ovan)
                 if near:
@@ -1030,7 +1033,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                 p["close_t"] = self.now
                 self.say("sonar.ping.close", d, kind="contact")
             if world:
-                self._far_ping(ev, d, p, near, sure, listening)
+                self._far_ping(ev, d, p, near, sure, listening, hunted)
             p["last"] = self.now
         elif ev.kind == "splash":
             if self._dedupe("splash", 20):
@@ -1148,16 +1151,20 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                  kind="contact", quality=Quality.GOD if sure else Quality.OSAKER)
         self._suggest_layer()
 
-    def _far_ping(self, ev: TransientHeard, d: dict, p: dict, near: bool, sure: bool, listening: bool) -> None:
+    def _far_ping(self, ev: TransientHeard, d: dict, p: dict, near: bool, sure: bool, listening: bool,
+                  hunted: bool = False) -> None:
         """En ping i världen: under lyssnandet antecknas de avlägsna; sedan sägs en avlägsen ping bara i en ny riktning,
         när den blivit starkare (`FAR_STRONGER_DB`) eller när en pingare som hörts avlägsen kommit nära (`p["told"]`; en
         ny nära pingare har redan larmat med `sonar.ping.first`, en som jagar oss med `sonar.ping.fast`). Samma avlägsna
-        eskorter upprepas inte."""
+        eskorter upprepas inte. En svag ping från jagaren som jagar oss (`hunted`: jakten gällde när pingen kom, t.ex.
+        när vi gått under skiktet) är ingen ny avlägsen sökare: jaktens egna regler gäller som i uppdragen."""
         if near:
             # en gång per FAR_TOLD_S: en pingare på gränsen växlar mellan nära och avlägsen från ping till ping
             if p.get("told") and not p["hunting"] and self.now - p.get("near_said", -10**9) > FAR_TOLD_S:
                 p["near_said"] = self.now
                 self.say("sonar.ping.stronger", {**d, "near": True}, kind="contact", alarm=True)
+            return
+        if hunted:
             return
         p["told"] = True
         if listening:

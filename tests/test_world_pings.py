@@ -64,7 +64,8 @@ def test_the_far_pings_after_boarding_are_one_report_after_the_briefing():
     assert [r.type for _, r in pings] == ["sonar.ping.summary"]
     t, r = pings[0]
     assert t >= ENTRY_LISTEN_S and not r.alarm
-    assert r.data["bearings"] == [45, 200] or r.data["bearings"] == [46, 200] or len(r.data["bearings"]) == 2
+    got = sorted(r.data["bearings"])
+    assert len(got) == 2 and abs(got[0] - 45) <= 3 and abs(got[1] - 201) <= 3
     assert "045" in r.text or "046" in r.text or "044" in r.text
     assert "200" in r.text or "202" in r.text
     assert "långt bort" in r.text and "S-" not in r.text and "eskort" not in r.text
@@ -95,6 +96,40 @@ def test_afterwards_only_a_new_direction_a_stronger_or_a_near_pinger_is_reported
     _run_to(room, g, 570)
     near = _pings(reports)
     assert near and near[0][1].alarm and near[0][1].type == "sonar.ping.stronger" and near[0][1].data["near"]
+
+
+def test_a_ping_in_the_second_the_listening_ends_is_only_in_the_summary():
+    """Världens tick går före stationernas `update`: en ping i sista sekunden hörs innan sammanfattningen sägs. Den hör
+    till sammanfattningen och sägs inte en gång till för sig."""
+    room, g, sonar, reports = _room("karibien", 1)
+    _ping(room, g, sonar, 10, 45.0)
+    _run_to(room, g, 30)
+    end = sonar._entry_until
+    _run_to(room, g, end - 1)
+    orig = sonar.update
+
+    def update():
+        if g.now == end:            # som ett ljud hört i världens tick, före update
+            sonar._on_sound(TransientHeard("ping", 46.0, 20.0, None, rl=FAR))
+        orig()
+    sonar.update = update
+    _run_to(room, g, end + 20)
+    assert [r.type for _, r in _pings(reports)] == ["sonar.ping.summary"]
+
+
+def test_a_weak_ping_from_the_destroyer_hunting_us_is_no_new_far_searcher():
+    """Jagaren som har oss blir svag när vi gått under skiktet: ingen "någon söker långt bort" mitt i jakten."""
+    room, g, sonar, reports = _room("karibien", 2)
+    _run_to(room, g, ENTRY_LISTEN_S + 5)
+    reports.clear()
+    for t in (100, 110, 120, 130):
+        _ping(room, g, sonar, t, 300.0, PING_NEAR_RL + 8)
+    assert [r.type for _, r in _pings(reports)] == ["sonar.ping.first", "sonar.ping.fast"]
+    reports.clear()
+    for t in (140, 150):
+        _ping(room, g, sonar, t, 302.0, PING_NEAR_RL - 12)
+    _run_to(room, g, 170)
+    assert not _pings(reports)
 
 
 def test_a_pinger_on_the_edge_of_near_alarms_once():

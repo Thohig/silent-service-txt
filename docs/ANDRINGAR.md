@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – P1 rättat efter granskningen: ingen dubbel ping, ingen "någon söker" mitt i jakten
+
+- **En ping i sekunden då sonar slutar lyssna** sades både för sig ("Aktiv sonar i bäring 046 …") och i sammanfattningen:
+  världens tick går före stationerna, och lyssnandet hade slutat utan att sammanfattningen sagts. Nu hör den till
+  sammanfattningen. Med eskorter som pingar var 15–30:e s hände det ungefär vart tionde inträde.
+- **Jagaren som jagar oss** kallades en ny avlägsen sökare ("Någon söker. Svaga pingar, troligen långt bort.", och förslag
+  om skiktet) så snart en av dess pingar blev svag, till exempel när vi gått under skiktet. Nu gäller jaktens regler som i
+  uppdragen.
+- **Var:** `SonarRoom._on_sound` (`listening`, `hunted`), `_far_ping`. Tester: `tests/test_world_pings.py` (två nya, och
+  sammanfattningens bäringar prövas med 3° tolerans). Bara i världen: scenarierna oförändrade.
+
 ## 2026-12-21 – P1: en samlad pingrapport när båten går in i världen
 
 - **När en båt går in i ett av världens områden** (en ny båt, en båt från ett annat område, kaptenen tillbaka ur vilan)
