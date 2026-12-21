@@ -20,9 +20,11 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   och 2–7 s efter (andra körningen: träff i cachen för både paketen och Python). pytest-jobbens spridning är
   testerna själva (delen och löparen), inte installationen. Andra körningen föll på ett tidsberoende servertest
   (`test_omraden.py::test_the_lobby_starts_an_area_process_and_closes_it_when_the_last_boat_goes`, går igenom lokalt).
-- **Chromium i två jobb** (samma dag): `e2e (chromium 1/2)` kör allt utom `@uppdrag` och första halvan av dem,
-  `e2e (chromium 2/2)` andra halvan (Playwrights `--shard`; `uppdrag.spec.ts` går parallellt, så de delas ett och ett,
-  12 och 12). Bygget till Pages går i del 1. Väggtiden: VÄGGTID.
+- **Chromium i två jobb och pytest i fyra** (samma dag): `e2e (chromium 1/2)` kör första halvan av `@uppdrag`,
+  `e2e (chromium 2/2)` andra halvan och allt utom `@uppdrag` (Playwrights `--shard`; `uppdrag.spec.ts` går parallellt,
+  så de delas ett och ett, 12 och 12). Bygget till Pages går i del 1. Det längsta provet (övningen till slutrapporten,
+  ~6 min) står nu först i filen: sist gick det ensamt efter de andra (första försöket: del 2 8,7 min, del 1 3,6). pytest
+  i fyra delar (`--shard I/4`), eftersom tre delar tog 7–9 min och då satte väggtiden. Väggtiden: VÄGGTID.
 - **Testet som föll:** `test_omraden.py::test_the_lobby_starts_an_area_process_and_closes_it_when_the_last_boat_goes`
   väntade på 60 spelsekunder i tid 10 inom 20 s. Lobbyn drar havets frö ur slumpen, och i ~4 % av haven (5 av 120
   lokalt) hör sonar en pingande jagare under den första minuten: den nya kontakten och maskins förslag om smygmotorn

@@ -34,15 +34,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # --slow i tre delar (tests/conftest.py, --shard: efter testets namn), så att ett jobb håller sig långt under
-  # tidsgränsen när de långa spelen blir fler (2026-12-18: i ett jobb 30 min och avbrutet vid 94 %).
+  # --slow i fyra delar (tests/conftest.py, --shard: efter testets namn), så att ett jobb håller sig långt under
+  # tidsgränsen när de långa spelen blir fler (2026-12-18: i ett jobb 30 min och avbrutet vid 94 %; 2026-12-21 tre
+  # delar 7–9 min, längre än e2e, så fyra).
   pytest:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        del: [1, 2, 3]
+        del: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
@@ -54,8 +55,8 @@ jobs:
         run: |
           uv python install 3.12
           uv sync --locked
-      - name: Alla tester (även --slow), del ${{ matrix.del }} av 3
-        run: uv run pytest -q --slow --shard ${{ matrix.del }}/3
+      - name: Alla tester (även --slow), del ${{ matrix.del }} av 4
+        run: uv run pytest -q --slow --shard ${{ matrix.del }}/4
 
   # Webbklienten (web/client/, TypeScript): typkontroll och vitest.
   klient:
@@ -77,8 +78,9 @@ jobs:
   e2e:
     # servern och den byggda klienten (web/client/e2e/, M1.8): två kaptener i Chromium; och kontrollpunkt C (8.1,
     # docs/BYTET.md § 4): varje uppdrag i workern och startsidan utan servern, i alla tre webbläsarna, ett jobb var.
-    # Chromium i två jobb (2026-12-21, väggtiden ~12 ⇒ ~7 min): del 1 allt utom @uppdrag och första halvan av dem
-    # (Playwrights --shard, proven i uppdrag.spec.ts delas ett och ett), del 2 andra halvan.
+    # Chromium i två jobb (2026-12-21, väggtiden ~12 ⇒ ~7 min): del 1 första halvan av @uppdrag (Playwrights --shard,
+    # proven i uppdrag.spec.ts delas ett och ett; det längsta, ~6 min, står först och hamnar här), del 2 andra halvan
+    # och allt utom @uppdrag.
     name: e2e (${{ matrix.webblasare }}${{ matrix.webblasare == 'chromium' && format(' {0}/2', matrix.del) || '' }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -125,7 +127,7 @@ jobs:
           E2E_UPPDRAG: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.alla)) && 'alla' || 'chromium' }}
         run: |
           if [ "${{ matrix.webblasare }}" = chromium ]; then
-            if [ "${{ matrix.del }}" = 1 ]; then
+            if [ "${{ matrix.del }}" = 2 ]; then
               npm run e2e -- --project=chromium --grep-invert @uppdrag
             fi
             npm run e2e -- --project=chromium --grep @uppdrag --shard=${{ matrix.del }}/2
