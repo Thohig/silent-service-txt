@@ -5,9 +5,10 @@ gränssnitt) körs bara med `--slow`. Ett långsamt test som rör gränssnittet 
 import ast
 import inspect
 import re
-import zlib
+from pathlib import Path
 
 import pytest
+import tider
 
 _UI_TEXT = re.compile(r"run_test|SubApp|\b(?:from|import) (?:ui|web)\b|\b(?:ui|web)\.\w")
 _ui_names: dict[str, frozenset[str]] = {}
@@ -49,7 +50,9 @@ def _touches_ui(item) -> bool:
 def pytest_addoption(parser):
     parser.addoption("--slow", action="store_true", help="kör även de långsamma testerna")
     parser.addoption("--shard", default=None, metavar="I/N",
-                     help="kör bara del I av N (1 ≤ I ≤ N), vald efter testets namn; CI delar --slow på flera jobb")
+                     help="kör bara del I av N (1 ≤ I ≤ N), delade efter uppmätt tid (tests/tider.json); CI delar --slow på flera jobb")
+    parser.addoption("--tider", default=None, metavar="FIL",
+                     help="skriv testernas tider till FIL (CI: underlaget till tests/tider.json, tests/tider.py)")
 
 
 def _shard(config) -> tuple[int, int] | None:
@@ -66,18 +69,20 @@ def _shard(config) -> tuple[int, int] | None:
 
 
 def _deselect_other_shards(config, items) -> None:
-    """`--shard I/N`: varje test hör till en del efter crc32 av namnet (stabilt mellan körningar och datorer, till
-    skillnad från `hash`); delarna tillsammans är alla testerna, var och ett en gång."""
+    """`--shard I/N`: testerna delas efter uppmätt tid (`tider.split`, samma i varje jobb), och delens långa tester går
+    först; delarna tillsammans är alla testerna, var och ett en gång (tests/test_tider.py)."""
     shard = _shard(config)
     if shard is None:
         return
     i, n = shard
-    keep, drop = [], []
-    for item in items:
-        (keep if zlib.crc32(item.nodeid.encode()) % n == i - 1 else drop).append(item)
+    times = tider.load()
+    tests = [(item.nodeid, tider.seconds(item.nodeid, "slow" in item.keywords, times)) for item in items]
+    mine = tider.split(tests, n)[i - 1]
+    drop = [item for item in items if item.nodeid not in mine]
     if drop:
         config.hook.pytest_deselected(items=drop)
-        items[:] = keep
+    keep = {item.nodeid: item for item in items if item.nodeid in mine}
+    items[:] = [keep[name] for name in tider.order([t for t in tests if t[0] in mine])]
 
 
 @pytest.hookimpl(tryfirst=True)          # före `-m`, som väljer efter markörerna
@@ -139,8 +144,25 @@ def _silence() -> None:
     os.environ["K114_TYST_PATH"] = d
 
 
+class _Times:
+    """`--tider FIL`: sekunderna per test (med fixturerna) till filen, de som `tests/tider.json` ska ha."""
+
+    def __init__(self, path: str):
+        self.path, self.times, self.slow = Path(path), {}, set()
+
+    def pytest_runtest_logreport(self, report):
+        self.times[report.nodeid] = self.times.get(report.nodeid, 0.0) + report.duration
+        if "slow" in report.keywords:
+            self.slow.add(report.nodeid)
+
+    def pytest_sessionfinish(self):
+        tider.write(self.path, {k: s for k, s in self.times.items() if k in self.slow or s >= tider.MIN_S})
+
+
 def pytest_configure(config):
     _silence()
+    if config.getoption("--tider") and not hasattr(config, "workerinput"):    # arbetarnas rapporter når huvudprocessen
+        config.pluginmanager.register(_Times(config.getoption("--tider")))
 
 
 @pytest.fixture(autouse=True)

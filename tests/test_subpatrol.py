@@ -270,14 +270,15 @@ def test_the_world_theatre_is_at_war_as_the_scenario_says(monkeypatch):
 
 
 @pytest.mark.slow
-def test_b36_is_held_down_now_and_then():
-    """Över fröna (passiv båt, 6 h): B-36 hålls nere av en jagare i några av spelen."""
+@pytest.mark.parametrize("seeds", ((1, 2, 3), (4, 5, 6)), ids=("1-3", "4-6"))   # i två delar: 4 min i ett (tests/tider.py)
+def test_b36_is_held_down_now_and_then(seeds):
+    """Över sex frön (passiv båt, 6 h): B-36 hålls nere av en jagare i några av spelen (minst två, en i var del)."""
     held = 0
-    for seed in range(1, 7):
+    for seed in seeds:
         g = _game(seed)
         _tick(g, 6 * 3600)
         held += g.world.mission.get("b36_held", 0)
-    assert held >= 2
+    assert held >= 1
 
 
 @pytest.mark.slow

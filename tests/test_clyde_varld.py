@@ -305,31 +305,28 @@ def test_the_clyde_world_saves_and_loads_to_the_same_game():
 
 
 @pytest.mark.slow
-def test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat():
-    """Över flera frön, med ja-boten: något händer (kontakter, telegram), en Polarisbåt går ut ur Holy Loch och staben
-    säger det, och ingen av områdets patrullbåtar eller jagare har gått på land."""
+@pytest.mark.parametrize("seed", (1, 2, 3))               # ett frö var: 6–10 min i ett (tests/tider.py)
+def test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat(seed):
+    """Över tre frön, med ja-boten: något händer (kontakter, telegram), en Polarisbåt går ut ur Holy Loch och staben
+    säger det (i varje spel; förut minst två av tre), och ingen av områdets patrullbåtar eller jagare har gått på land."""
     from sim.events import ReportDelivered
     from sim.stations.radio.station import RadioStation
-    told = 0
-    for seed in (1, 2, 3):
-        g = _game(seed)
-        due: list[int] = []
-        g.bus.subscribe(ReportDelivered, lambda e, g=g, due=due: e.report.kind == "suggest" and due.append(g.now + 20))
-        for _ in range(8 * 3600):
-            if g.over:
-                break
-            g.tick()
-            if due and g.now >= due[0]:
-                due.pop(0)
-                if g.active_suggestion():
-                    g.command("ja")
-        th = g.scenario.theatre
-        assert any(t.kind == "ssbn" for t in th.tasks), f"frö {seed}"
-        if any("POLARIS" in m for m in g.station(RadioStation).delivered):
-            told += 1
-        sb = g.world.env.seabed
-        for v in g.world.contacts:
-            if v.kind in ("patrol", "destroyer") and not v.sunk:
-                assert sb.depth_at(v.state.x, v.state.y) > -5.0 or not th._inside(v.state.x, v.state.y, 0.0), \
-                    f"frö {seed}: {v.id} på land"
-    assert told >= 2
+    g = _game(seed)
+    due: list[int] = []
+    g.bus.subscribe(ReportDelivered, lambda e: e.report.kind == "suggest" and due.append(g.now + 20))
+    for _ in range(8 * 3600):
+        if g.over:
+            break
+        g.tick()
+        if due and g.now >= due[0]:
+            due.pop(0)
+            if g.active_suggestion():
+                g.command("ja")
+    th = g.scenario.theatre
+    assert any(t.kind == "ssbn" for t in th.tasks), f"frö {seed}"
+    assert any("POLARIS" in m for m in g.station(RadioStation).delivered), f"frö {seed}"
+    sb = g.world.env.seabed
+    for v in g.world.contacts:
+        if v.kind in ("patrol", "destroyer") and not v.sunk:
+            assert sb.depth_at(v.state.x, v.state.y) > -5.0 or not th._inside(v.state.x, v.state.y, 0.0), \
+                f"frö {seed}: {v.id} på land"

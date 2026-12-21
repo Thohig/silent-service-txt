@@ -371,12 +371,14 @@ def test_reach_is_ahead_on_the_track_not_behind_it():
     assert th._reach(g.world, t, (mx + 200 * ux, my + 200 * uy), g.now) is None
 
 
+# i två delar (tests/tider.py): tillsammans minst tre av fyra spel
 @pytest.mark.slow
-def test_what_passes_out_of_reach_comes_as_intelligence_once():
+@pytest.mark.parametrize("seeds, least", (((1, 2), 2), ((3, 4), 1)), ids=("1-2", "3-4"))
+def test_what_passes_out_of_reach_comes_as_intelligence_once(seeds, least):
     """Över flera frön: staben säger det som går förbi utom räckhåll (läge, kurs och fart, ingen uppgift), en
     gång per rörelse, och läget hamnar i plottet."""
     with_intel = 0
-    for seed in (1, 2, 3, 4):
+    for seed in seeds:
         g = _game(seed)
         th = g.scenario.theatre
         _run(g, 6 * 3600, yes=True)                         # ja-boten går upp till sambandstillfällena
@@ -390,7 +392,7 @@ def test_what_passes_out_of_reach_comes_as_intelligence_once():
         names = {t.name for t in th.tasks if t.n in a.told_of}
         assert names & set(g.knowledge.waypoints)
         assert "anfall" not in g.knowledge.order_tasks or a.given      # en underrättelse är ingen uppgift
-    assert with_intel >= 3, "staben sa sällan något om det som går förbi"
+    assert with_intel >= least, "staben sa sällan något om det som går förbi"
 
 
 def test_a_missed_window_withdraws_a_task_the_boat_can_no_longer_reach():

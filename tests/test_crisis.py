@@ -160,12 +160,14 @@ def test_moscow_speaks_again_from_the_29th():
     assert all(not any("a" <= c.lower() <= "z" for c in b.ru) for b in BROADCASTS)
 
 
+# i två delar (tests/tider.py): tillsammans vänder fartyg i minst tre av fyra spel
 @pytest.mark.slow
-def test_the_crisis_shows_on_the_sea_over_seeds():
+@pytest.mark.parametrize("seeds, least", (((1, 2), 2), ((3, 4), 1)), ids=("1-2", "3-4"))
+def test_the_crisis_shows_on_the_sea_over_seeds(seeds, least):
     """Över flera frön (8 h, passiv): linjen och vändningen sker, jagarna når linjen, och fraktfartygen mot Kuba vänder
     (stoppade av linjen eller på Moskvas order) i de flesta spelen."""
     turned_games = 0
-    for seed in range(1, 5):
+    for seed in seeds:
         g = _game(seed)
         th, w = g.scenario.theatre, g.world
         soviet_seen = set()
@@ -179,4 +181,4 @@ def test_the_crisis_shows_on_the_sea_over_seeds():
                 soviet_seen.add(ai.vessel.id)
         if soviet_seen or w.mission.get("crisis_turned", 0):
             turned_games += 1
-    assert turned_games >= 3
+    assert turned_games >= least
