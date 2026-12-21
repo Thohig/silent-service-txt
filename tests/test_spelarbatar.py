@@ -42,7 +42,7 @@ def _heard(g: Game) -> list:
 
 
 def test_boat_names_follow_the_boats_place():
-    assert [boat_name(i) for i in ("OWN", "OWN2", "OWN3-2", "OWN8")] == ["K-114", "K-119", "K-121", "K-52"]
+    assert [boat_name(i) for i in ("OWN", "OWN2", "OWN3-2", "OWN8")] == ["B-59", "B-130", "B-4", "B-116"]
 
 
 # ---------------------------------------------------------------------- staben
@@ -59,39 +59,39 @@ def test_the_staff_tells_each_boat_where_the_other_players_boats_patrol():
     games[0].sea.rest(2)                    # en båt som ingen tagit: inte i området för staben
     _tick(games[:2], STEP_S + 1)
     texts = [m.text for m in th.pending(w, games[0].boat)]
-    friends = [t for t in texts if "PROJEKT 627" in t]
-    assert len(friends) == 1 and "K-119 (PROJEKT 627) HAR GÅTT IN" in friends[0] and "SJÖMIL" in friends[0]
-    assert any("K-114 (PROJEKT 627)" in m.text for m in th.pending(w, games[1].boat))
+    friends = [t for t in texts if "HAR GÅTT IN" in t]
+    assert len(friends) == 1 and "B-130 HAR GÅTT IN" in friends[0] and "SJÖMIL" in friends[0]
+    assert any("B-59 HAR GÅTT IN" in m.text for m in th.pending(w, games[1].boat))
     _receive(games[0])
     k = games[0].knowledge
-    assert k.friendly_boats == ["K-119"] and "K-119" in k.waypoints
+    assert k.friendly_boats == ["B-130"] and "B-130" in k.waypoints
     # läget är stabens bild (där den satte båten), aldrig sanningen: σ växer med tiden
-    wp = k.waypoints["K-119"]
+    wp = k.waypoints["B-130"]
     assert wp.sigma(w.time + 3600) > wp.sigma(w.time)
-    # K-119 slutar: staben säger att den lämnat området, och kunskapen glömmer den
+    # B-130 slutar: staben säger att den lämnat området, och kunskapen glömmer den
     games[1].command("avbryt patrullen bekräftat")
     _tick(games[:2], STEP_S + 1)
     gone = [m.text for m in th.pending(w, games[0].boat)]
-    assert gone == ["FRÅN HUVUDSTABEN. K-119 HAR LÄMNAT KVADRATERNA NORR OM KUBA."]
+    assert gone == ["FRÅN HUVUDSTABEN. B-130 HAR LÄMNAT KVADRATERNA NORR OM KUBA."]
     _receive(games[0])
-    assert k.friendly_boats == [] and "K-119" not in k.waypoints
+    assert k.friendly_boats == [] and "B-130" not in k.waypoints
 
 
 def test_a_boat_that_leaves_before_the_telegram_is_never_announced():
     games = _room(2)
     th, w = games[0].scenario.theatre, games[0].world
     _tick(games, STEP_S + 1)
-    assert any("K-119" in m.text for m in th.pending(w, games[0].boat))
+    assert any("B-130" in m.text for m in th.pending(w, games[0].boat))
     games[1].command("avbryt patrullen bekräftat")
     _tick(games[:1], STEP_S + 1)
-    assert not any("K-119" in m.text for m in th.pending(w, games[0].boat))
+    assert not any("B-130" in m.text for m in th.pending(w, games[0].boat))
 
 
 def test_one_boat_alone_hears_nothing_of_other_boats():
     g = Game(build_scenario("karibien", random.Random(2)), seed=2)
     for _ in range(STEP_S + 1):
         g.tick()
-    assert not any("PROJEKT 627" in m.text for m in g.scenario.theatre.pending(g.world, g.boat))
+    assert not any("HAR GÅTT IN" in m.text for m in g.scenario.theatre.pending(g.world, g.boat))
 
 
 # ---------------------------------------------------------------------- starpom
@@ -100,11 +100,11 @@ def test_starpoms_report_names_how_many_boats_the_staff_has_reported():
     xo = g.station(FirstOfficer)
     d = {**xo._situation(), "decisions": []}
     assert "friendly_boats" not in d and "Staben har" not in phrases.PHRASES["xo.report"](d)
-    g.knowledge.friendly_boats[:] = ["K-119", "K-121"]
+    g.knowledge.friendly_boats[:] = ["B-130", "B-4"]
     d = {**xo._situation(), "decisions": []}
     assert "Staben har två andra av våra båtar i området." in phrases.PHRASES["xo.report"](d)
     assert "2 лодки из наших" in phrases.RU_PHRASES["xo.report"](d)
-    g.knowledge.friendly_boats[:] = ["K-119"]
+    g.knowledge.friendly_boats[:] = ["B-130"]
     d = {**xo._situation(), "decisions": [], "reasons": []}
     assert "Staben har en annan av våra båtar i området." in phrases.PHRASES["xo.handback"](d)
 
@@ -125,8 +125,8 @@ def test_the_torpedo_room_asks_once_before_a_shot_near_a_boat_the_staff_reported
     ex, ey = g.own_position_estimate()
     _target(g, "S-9", "trolig ubåt", 90.0)
     k = g.knowledge
-    k.friendly_boats.append("K-119")
-    k.waypoints["K-119"] = Waypoint("K-119", ex + 15.0, ey + 2.0, 1.0, g.now)   # 2 nm från bäringslinjen
+    k.friendly_boats.append("B-130")
+    k.waypoints["B-130"] = Waypoint("B-130", ex + 15.0, ey + 2.0, 1.0, g.now)   # 2 nm från bäringslinjen
     torp = g.station(TorpedoRoom)
     assert torp._own_boat_near("S-9", "53-61")
     assert not torp._own_boat_near("S-9", "övning")              # övningstorpeden frågas inte
@@ -137,13 +137,13 @@ def test_the_torpedo_room_asks_once_before_a_shot_near_a_boat_the_staff_reported
     k.friendly_boats.clear()
     assert not torp._own_boat_near("S-9", "53-61")
     # hela vägen genom ordern: frågan, inte skottet, och aldrig som ett förslag
-    k.friendly_boats.append("K-119")
+    k.friendly_boats.append("B-130")
     fired = g.world.mission.get("torpedoes_fired", 0)
     g.command("eld S-9")
     for _ in range(10):
         g.tick()
     said = [e.report for e in heard if e.report.type == "torp.own_boat"]
-    assert len(said) == 1 and "Staben har K-119 i området" in said[0].text and said[0].kind != "suggest"
+    assert len(said) == 1 and "Staben har B-130 i området" in said[0].text and said[0].kind != "suggest"
     assert g.world.mission.get("torpedoes_fired", 0) == fired
     assert said[0].speech and not any(ch.isascii() and ch.isalpha() for ch in said[0].speech)
 
@@ -251,13 +251,13 @@ def test_a_torpedo_hit_on_another_players_boat_is_that_boats_loss_and_the_shoote
             break
     assert hit_t is not None and b.sunk and gb.over and not after
     lost = ends[b.id]
-    assert lost.outcome == "lost" and lost.summary["cause"] == "torpederad" and "K-119" in lost.summary["text"]
+    assert lost.outcome == "lost" and lost.summary["cause"] == "torpederad" and "B-130" in lost.summary["text"]
     assert w.boat_outcomes[b.id]["outcome"] == "lost" and w.outcome is None
     assert "own_sunk" not in lost.summary
     # skytten: kallad hem, en egen båt sänkt (inte en fiende), efter brytningsljuden
     shot = ends[a.id]
     assert shot.outcome == "own_boat_sunk" and shot.summary["own_sunk"] == 1
-    assert shot.summary["cause"] == "K-119 sänkt av egen torped" and "Poljarnyj" in shot.summary["text"]
+    assert shot.summary["cause"] == "B-130 sänkt av egen torped" and "Poljarnyj" in shot.summary["text"]
     assert w.boat_outcomes[a.id]["t"] - w.mission["boats_torpedoed"][b.id][1] >= SINK_ENDING_DELAY
     assert b.id not in w.mission.get("sunk", [])
     from ui.widgets import ending_rows
@@ -290,3 +290,50 @@ def test_a_nuclear_torpedo_that_sinks_another_players_boat_is_also_the_shooters_
     assert ends[b.id].outcome == "lost" and ends[b.id].summary["cause"] == "torpederad"
     shot = ends[a.id]           # kärnladdningen avgör skyttens utfall (`NuclearFired`, RANK 0), men båten räknas
     assert shot.outcome == "nuclear" and shot.summary["own_sunk"] == 1
+
+
+# ---------------------------------------------------------------------- en annan båts rapport (7.6 (g))
+def _sent(g: Game, classification: str, x: float, y: float) -> None:
+    """Båten har sänt en rapport med en kontakt (det radion skriver i `World.mission`)."""
+    from sim.dispatch import ReportedContact, SentReport
+    r = SentReport(g.now, "contact", (x, y, 1.0),
+                   (ReportedContact("S-1", classification, x + 3.0, y, 118.0, 15.0, Quality.GOD, g.now),))
+    m = g.world.mission
+    m.setdefault("reports", []).append(r)
+    m.setdefault("report_truth", []).append({"boat": g.boat.id, "t": g.now, "contacts": []})
+
+
+def test_the_staff_passes_on_what_another_boat_reported_by_name():
+    games = _room(2)
+    th, w = games[0].scenario.theatre, games[0].world
+    _tick(games, STEP_S + 1)
+    _receive(games[0])
+    _sent(games[1], "ytfartyg, tvåskruv, trolig jagare", 20.0, 30.0)
+    _tick(games, STEP_S)
+    texts = [m.text for m in th.pending(w, games[0].boat) if "RAPPORTERAR" in m.text]
+    assert len(texts) == 1 and "B-130 RAPPORTERAR KL" in texts[0] and "JAGARE CIRKA" in texts[0]
+    assert "KURS CIRKA 120, FART 15 KNOP" in texts[0] and "S-1" not in texts[0] and "OWN" not in texts[0]
+    assert not any("RAPPORTERAR" in m.text for m in th.pending(w, games[1].boat))       # inte tillbaka till avsändaren
+    _sent(games[1], "ubåt, diesel-elektrisk", 20.0, 30.0)               # en nyare rapport ersätter den som väntar
+    _tick(games, STEP_S)
+    texts = [m.text for m in th.pending(w, games[0].boat) if "RAPPORTERAR" in m.text]
+    assert len(texts) == 1 and "UBÅT CIRKA" in texts[0]
+    _receive(games[0])
+    assert "ubåt (B-130)" in games[0].knowledge.waypoints
+
+
+def test_a_report_of_our_own_submarines_or_civilians_is_not_passed_on():
+    games = _room(2)
+    th, w = games[0].scenario.theatre, games[0].world
+    _tick(games, STEP_S + 1)
+    _sent(games[1], "ubåt, atomdriven, sovjetisk (Projekt 627)", 20.0, 30.0)
+    _sent(games[1], "handelsfartyg", 20.0, 30.0)
+    _tick(games, STEP_S)
+    assert not any("RAPPORTERAR" in m.text for m in th.pending(w, games[0].boat))
+
+
+def test_no_player_boat_has_the_name_of_a_boat_the_area_plays_itself():
+    from sim.area import AREAS
+    from sim.ownship import BOAT_NAMES
+    assert len(set(BOAT_NAMES)) == len(BOAT_NAMES) and {"B-59", "B-130", "B-4"} <= set(BOAT_NAMES)
+    assert not {s.name for a in AREAS.values() for s in a.subs} & set(BOAT_NAMES)

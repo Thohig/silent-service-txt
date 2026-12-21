@@ -196,7 +196,7 @@ def _report_clocks(start: int, reports: tuple[int, ...]) -> str:
     return ", ".join(clocks[:-1]) + " OCH " + clocks[-1] if len(clocks) > 1 else clocks[0]
 
 
-NAMES = BOAT_NAMES
+ALONE = "K-114"                     # en ensam båt i världen (mätningen, scenariot `karibien`) heter som i scenarierna
 BOAT_APART_NM = 15.0                # flera båtar: så långt isär vid start (om det går)
 
 
@@ -320,12 +320,13 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
         date=adef.date, area=adef.name.upper(), first=_clock(adef.start_clock, windows[0]),
         every=WINDOW_EVERY_S // 60, reports=_report_clocks(adef.start_clock, reports))
     name = adef.name
-    return [Scenario(world, _crew(), order.replace("K-114", NAMES[k]), adef.start_clock,
-                     radio_windows=windows, report_windows=reports, chart_seabed=chart, area_name=name, boat_name=NAMES[k],
+    names = BOAT_NAMES if separate else (ALONE,)
+    return [Scenario(world, _crew(), order.replace("K-114", names[k]), adef.start_clock,
+                     radio_windows=windows, report_windows=reports, chart_seabed=chart, area_name=name, boat_name=names[k],
                      tasks=("patrull",), nuclear_order="forbidden", at_war=AT_WAR and adef.at_war,
                      escape_margin_nm=ESCAPE_NM, escape_task="ut", theatre=theatre,
                      known_positions=list(known), tide_table=tide_table, light_list=adef.lights,
-                     outcome_text=_outcomes(name, NAMES[k], adef))
+                     outcome_text=_outcomes(name, names[k], adef))
             for k in range(boats)]
 
 

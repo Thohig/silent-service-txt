@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.6 (1): båtarnas historiska namn, och staben berättar vad de andra rapporterat
+
+- **För spelaren:** båtarna i världen heter som de som var där: B-59, B-130 och B-4, sedan fler ur samma serie (B-57, B-85,
+  B-133, B-139, B-116). Den fjärde av Foxtrot-båtarna, B-36, är besättningens granne i kvadraterna norr om Kuba som förut
+  och är ingen spelares. Rapporterar en annan kaptens båt en jagare, en ubåt eller en konvoj för staben det vidare vid nästa
+  sambandstillfälle: "B-59 RAPPORTERAR KL 09.40: JAGARE CIRKA 12 SJÖMIL NORDOST OM ER, KURS CIRKA 120, FART 15 KNOP."
+  Läget kommer till plottet.
+- **Ur det som sändes:** staben läser rapporten (`dispatch.SentReport`), med dess fel, aldrig sanningen, och säger båtens
+  namn, aldrig spelarens nyckel. Våra egna båtar och handelsfartyg förs inte vidare, en ny rapport ersätter en som väntar,
+  och en som är äldre än två timmar släpps.
+- **Oförändrat:** en ensam båt (scenarierna, `karibien` med en båt, mätningarna) och övningsduellen heter K-114 och K-119.
+- **Var:** `ownship.BOAT_NAMES`, `scenario/varld.py` (`ALONE`), `campaign.FriendReport` och `WorldTheatre._relay`. Tester:
+  `tests/test_spelarbatar.py`.
+
 ## 2026-12-21 – 7.5: områdenas fasta kort som statiska filer
 
 - **För spelaren:** att gå in i världen är lättare för nätet. Land, djupkurvor, vrak och fyrar är desamma i varje spel

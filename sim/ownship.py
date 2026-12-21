@@ -135,13 +135,16 @@ def heave_depth_f(depth: float) -> float:
     return 1.0 if depth <= PERISCOPE_DEPTH else math.exp(-(depth - PERISCOPE_DEPTH) / HEAVE_DECAY_M)
 
 
-# Båtarnas namn i världens områden (`scenario.varld`, 7.0): båten OWN är K-114, OWN2 K-119 och så vidare; en ny båt på
-# samma plats (`varld.renewed_boat`, OWN2-2) har samma namn. Staben och slutrapporten säger namnet, aldrig id:t.
-BOAT_NAMES = ("K-114", "K-119", "K-121", "K-133", "K-115", "K-42", "K-50", "K-52")
+# Båtarnas namn i världens områden med flera båtar (`scenario.varld`, 7.0, 7.6 (g)): båten OWN är B-59, OWN2 B-130 och så
+# vidare; en ny båt på samma plats (`varld.renewed_boat`, OWN2-2) har samma namn. Staben och slutrapporten säger namnet,
+# aldrig id:t. De första är tre av de fyra Foxtrot-båtar som gick mot Kuba i oktober 1962; den fjärde, B-36, är besättningens
+# granne i kvadraten (`subpatrol.PatrolFoxtrot`), liksom B-94 i Norska havet, och är ingen spelares. Resten är ur samma
+# serie. En ensam båt (scenarierna, `kalibrering/varld.py`) är K-114.
+BOAT_NAMES = ("B-59", "B-130", "B-4", "B-57", "B-85", "B-133", "B-139", "B-116", "B-135", "B-156", "B-21", "B-26")
 
 
 def boat_name(boat_id: str) -> str:
-    """Båtens namn ur id:t (`BOAT_NAMES`): "OWN" ⇒ K-114, "OWN3" och "OWN3-2" ⇒ K-121."""
+    """Båtens namn ur id:t (`BOAT_NAMES`): "OWN" ⇒ B-59, "OWN3" och "OWN3-2" ⇒ B-4."""
     base = boat_id.split("-")[0]
     k = int(base[3:]) - 1 if base[3:].isdigit() else 0
     return BOAT_NAMES[k] if 0 <= k < len(BOAT_NAMES) else boat_id
