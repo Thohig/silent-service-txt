@@ -34,16 +34,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # --slow i fyra delar, delade efter testernas uppmätta tid (tests/tider.json, --shard i tests/conftest.py; förnyas med
+  # --slow i sex delar, delade efter testernas uppmätta tid (tests/tider.json, --shard i tests/conftest.py; förnyas med
   # tests/tider.py ur artefakterna tider-*), i varje del de längsta först, ett i taget till arbetarna (--maxschedchunk 1).
-  # Fler delar: bara listan `del` (tests/test_tider.py ser att varje test körs en gång).
+  # Löparna är olika snabba (samma del 5–11 min): sex delar och inget test över ~2,5 min håller också en halvsnabb under
+  # 10 min. Fler delar: bara listan `del` (tests/test_tider.py ser att varje test körs en gång).
   pytest:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        del: [1, 2, 3, 4]
+        del: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
@@ -56,9 +57,10 @@ jobs:
           uv python install 3.12
           uv sync --locked
       - name: Alla tester (även --slow), del ${{ matrix.del }} av ${{ strategy.job-total }}
-        run: >-
-          uv run pytest -q --slow --shard ${{ matrix.del }}/${{ strategy.job-total }} --maxschedchunk 1
-          --durations 15 --tider tider-${{ matrix.del }}.json
+        run: |
+          grep -m1 "model name" /proc/cpuinfo
+          uv run pytest -q --slow --shard ${{ matrix.del }}/${{ strategy.job-total }} --maxschedchunk 1 \
+            --durations 15 --tider tider-${{ matrix.del }}.json
       - name: Testernas tider (tests/tider.py)
         if: always()
         uses: actions/upload-artifact@v7
