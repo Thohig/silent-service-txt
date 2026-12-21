@@ -423,7 +423,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   HAR LÄMNAT …" (`campaign.FriendlyBoat`, `FRIEND_BOAT_TEXT`). Läget är stabens bild av den båten (där den satte den,
   sedan dess senaste rapport, 4 nm osäkrare per timme; `_staff_picture`), aldrig dess faktiska läge; det går till plottet
   som en position med båtens namn, och kunskapen håller namnen (`Knowledge.friendly_boats`, `FriendlyBoatReported`;
-  läget glöms när den lämnat). Lämnar båten innan telegrammet nått fram stryks det utan ett ord. Namnen följer platsen
+  läget glöms när den lämnat). Lämnar båten innan telegrammet nått fram stryks det utan ett ord.
+  **Det en annan båt rapporterat** förs vidare ("B-130 RAPPORTERAR KL …", `campaign._relay`): konvojen eller den främsta
+  kontakten, framräknad till rapportens tid med rapporterad kurs och fart, σ 1,5 nm + 4 nm per timme som lösningen var
+  gammal, högst en timme (`FRIEND_CONTACT_MAX_S`). En ubåt som inte är säkert klassad som främmande nämns inte när den kan
+  vara en av våra så långt staben vet (`_may_be_ours`: 5 nm eller 2σ från stabens bild av en spelares båt, B-36:s ruta eller
+  väg). Namnen följer platsen
   (`ownship.boat_name`: OWN är B-59, OWN2 B-130, OWN3 B-4 … sedan 7.6; en ensam båt är K-114). **Sonar** klassar en annan spelares båt som en ubåt ("möjlig
   undervattenskontakt", "trolig ubåt") och känner igen den först i sista steget: "ubåt, atomdriven, sovjetisk (Projekt
   627)" (`sonar._CLASS_STAGES["sub627"]`), och då är den vänlig i plottet som B-36 (inget hot, inga förslag om undanmanöver
@@ -545,6 +550,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   inga fiender, inga sambandstillfällen, övningstorpeder i tub 1 och 2. `harbor_room` lägger 1–8 båtar vid kajen
   (`berth`: västra stranden, 0,1 nm isär, fören mot farledens första punkt). `OwnSystems.moored`: strömmen tar inte båten,
   `Sea.wake` flyttar den inte (`safe_place`), och en ny båt får samma plats (`renewed_boat`). Fart framåt lossar.
+  Är alla åtta platser tagna får en ny spelare platsen efter den förtöjda båt vars kapten varit borta längst
+  (`Area._reclaim`); en båt som lagt ut tas aldrig.
   De förtöjda båtarna är inga kontakter för varandra (`boats_in_view`, sonar): annars plottade åtta båtar varandra vid
   kajen, tio gånger dyrare för servern. Den som lägger ut syns och hörs.
   Provturen är övningsledarens steg dyk, fix, framme, provdjup och lyssna (`TRIAL_STEPS`, `stations/training.py`);

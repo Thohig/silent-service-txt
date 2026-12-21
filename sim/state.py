@@ -50,6 +50,7 @@ import importlib
 import json
 import math
 import random
+import re
 import sys
 import types
 import zlib
@@ -58,7 +59,7 @@ from typing import Any, Callable, Iterator
 import numpy as np
 
 FORMAT = "k114"
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 # Världens epok (planens M5.5, `server/omrade.py`): höj den när en ändring i `sim/` inte går att migrera (en ny klass
 # med fält som en äldre sparfil saknar och som inte är en dataklass, ett system som byggts om). Världarna som sparats
 # med en lägre epok slutar när de öppnas efter driftsättningen ("staben kallar hem alla båtar") och börjar om.
@@ -92,7 +93,73 @@ def _v1_to_v2(state: dict) -> dict:
 
 
 # version N → N + 1: en funktion som skriver om dicten (`migrate`)
-MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _v1_to_v2}
+_V2_NAMES = dict(zip(("K-114", "K-119", "K-121", "K-133", "K-115", "K-42", "K-50", "K-52"),
+                     ("B-59", "B-130", "B-4", "B-57", "B-85", "B-133", "B-139", "B-116")))
+_V2_NAME = re.compile(r"\bK-(?:114|119|121|133|115|42|50|52)\b")
+
+
+def _renamed(v: Any) -> Any:
+    """Värdet med båtarnas gamla namn bytta, i text och nycklar; det som inte ändras är samma objekt (inget kopieras)."""
+    if type(v) is str:
+        return _V2_NAME.sub(lambda m: _V2_NAMES[m[0]], v) if "K-" in v else v
+    if type(v) is list:
+        new = [_renamed(x) for x in v]
+        return new if any(a is not b for a, b in zip(new, v)) else v
+    if type(v) is dict:
+        out = {_renamed(k): _renamed(x) for k, x in v.items()}
+        return out if any(a is not b or out[a] is not v[b] for a, b in zip(out, v)) else v
+    return v
+
+
+def _v2_to_v3(state: dict) -> dict:
+    """Version 2 → 3 (7.6): i världens områden (`World.separate`) heter båtarna B-59, B-130 … i stället för K-114,
+    K-119 … (`ownship.BOAT_NAMES`): scenariot, ordern, sluttexterna, loggboken och det plottet vet om de andra. Och
+    spel som saknar hamnens station (`HarborOfficer`) får den, först bland stationerna."""
+    from .broadcasts import order_day
+    objects = list(state["objects"])
+    if any(o["c"] == "sim.world:World" and o["s"].get("separate") for o in objects):
+        objects = [_renamed(o) for o in objects]
+    tag = "sim.stations.harbor_officer:HarborOfficer"
+
+    def put(owner: int, key: str, change: Callable[[Any], Any]) -> None:
+        """Byt fältet `key` (också när det är en delad behållare i tabellen) utan att röra den gamla dicten."""
+        v = objects[owner]["s"][key]
+        if type(v) is dict and "$r" in v:
+            box = objects[v["$r"]]
+            objects[v["$r"]] = {**box, "box": change(box["box"])}
+        else:
+            objects[owner] = {**objects[owner], "s": {**objects[owner]["s"], key: change(v)}}
+
+    for g in [i for i, o in enumerate(objects) if o["c"] == "sim.game:Game"]:
+        s = objects[g]["s"]
+        stations = objects[s["stations"]["$r"]]["box"] if type(s["stations"]) is dict else s["stations"]
+        if any(objects[r["$r"]]["c"] == tag for r in stations):
+            continue
+        me = {"$r": len(objects)}
+        order = s.get("secret_order")
+        objects.append({"c": tag, "s": {
+            "game": {"$r": g}, "_suggested": {}, "_unanswered": {}, "order_day": order_day(order) if order else None,
+            "stop": None, "stop_t": 0, "answered_t": None, "offered_t": None, "toured": False, "briefed_t": None,
+            "_patrol_t": None, "_unknown_t": -10**9}})
+        put(g, "stations", lambda v: [me, *v])
+
+        def subscribe(v: dict) -> dict:
+            pairs = [list(p) for p in v["$d"]] if "$d" in v else []
+            for event, method in (("OrderIssued", "_on_order_issued"), ("Boarded", "_on_boarded")):
+                key, h = {"$c": f"sim.events:{event}"}, {"$bm": me, "f": f"{tag}.{method}"}
+                pair = next((p for p in pairs if p[0] == key), None)
+                if pair is None:
+                    pairs.append([key, [h]])
+                else:
+                    pair[1] = [*pair[1], h]
+            return {"$d": pairs}
+        put(s["bus"]["$r"], "handlers", subscribe)
+    return {**state, "objects": objects}
+
+
+# En migrering från version 2 och framåt ändrar inte dicten den får (områdena är stora, tjänsten har 256 MB): den ger en
+# ny med det oförändrade delat. Version 1 skrivs om i en kopia (`migrate`).
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _v1_to_v2, 2: _v2_to_v3}
 
 
 class StateError(ValueError):
@@ -668,14 +735,14 @@ def migrate(state: dict) -> dict:
     v = state.get("version")
     if not isinstance(v, int) or v > FORMAT_VERSION:
         raise StateError(f"sparfilens version {v} är nyare än koden ({FORMAT_VERSION})")
-    if v < FORMAT_VERSION:
-        state = copy.deepcopy(state)          # migreringarna skriver om dicten: inte den som lämnades in
+    if v < 2:
+        state = copy.deepcopy(state)          # `_v1_to_v2` skriver om dicten: inte den som lämnades in
     while v < FORMAT_VERSION:
         if v not in MIGRATIONS:
             raise StateError(f"ingen migrering från version {v}")
         state = MIGRATIONS[v](state)
         v += 1
-        state["version"] = v
+        state = {**state, "version": v}
     return state
 
 

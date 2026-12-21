@@ -152,6 +152,11 @@ FRIEND_BOAT_GONE = "FRÅN HUVUDSTABEN. {name} HAR LÄMNAT {area}."
 # och när en av dem rapporterat en kontakt (7.6 (g)): det båten sänt (`dispatch.SentReport`), aldrig sanningen
 FRIEND_REPORT_TEXT = "FRÅN HUVUDSTABEN. {name} RAPPORTERAR KL {clock}: {what} {at}{motion}."
 FRIEND_REPORT_MAX_S = 2 * 3600      # en äldre rapport förs inte vidare
+FRIEND_CONTACT_MAX_S = 3600         # … inte heller en kontakt vars lösning var äldre än så när rapporten skrevs
+FRIEND_REPORT_SIGMA_NM = 1.5        # läget i telegrammet, och så mycket osäkrare per timme som lösningen var gammal
+FRIEND_REPORT_DRIFT_KN = 4.0
+OWN_SUB_NEAR_NM = 5.0               # en rapporterad ubåt så nära en egen båt (eller 2σ) kan vara den: förs inte vidare
+FOREIGN_SUBS = ("Polaris", "atomdriven", "amerikansk")   # säkert klassad: sonarmannen hade känt igen vår egen klass
 FRIEND_REPORT_WORDS = (("jagare", "JAGARE"), ("patrullbåt", "PATRULLBÅT"), ("ubåt", "UBÅT"),
                        ("tanker", "TANKFARTYG"), ("transport", "TRANSPORTFARTYG"))    # klassningen → telegrammets ord
 RHYTHM_N = 2                # pejlade vid så många sambandstider i rad: fienden väntar på oss vid nästa
@@ -251,6 +256,7 @@ class FriendReport:
     y: float
     course: float | None = None
     speed: float | None = None
+    sigma: float = FRIEND_REPORT_SIGMA_NM
 
 
 @dataclass(frozen=True)
@@ -788,7 +794,7 @@ class WorldTheatre(Theatre):
         now = world.time
         news, self.subs.news = self.subs.news, []
         friends = self._friend_boats(world)
-        relay = self._relay(world)
+        relay = self._relay(world, friends)
         for boat in world.all_boats:
             if boat.sunk:
                 continue
@@ -849,10 +855,11 @@ class WorldTheatre(Theatre):
         return [b.id for b in world.all_boats if b.id in self.entered and not b.sunk
                 and b.id not in world.boat_outcomes and world.outcome is None]
 
-    def _relay(self, world: World) -> list[FriendReport]:
+    def _relay(self, world: World, friends: list[str]) -> list[FriendReport]:
         """Rapporterna båtarna sänt sedan sist (`mission["reports"]`, och vem som sände i `report_truth`, samma ordning):
         det viktigaste i var och en, konvojen eller den främsta kontakten som kan vara fiendens. Ur det sända, aldrig ur
-        sanningen; en rapport utan sådant förs inte vidare."""
+        sanningen; en rapport utan sådant förs inte vidare. Läget räknas fram till rapportens tid med rapporterad kurs och
+        fart (lösningen kan vara gammal: kontakten är tappad), och en ubåt som kan vara en av våra nämns inte."""
         reports, by = world.mission.get("reports", []), world.mission.get("report_truth", [])
         n = min(len(reports), len(by))
         out = []
@@ -865,11 +872,40 @@ class WorldTheatre(Theatre):
                 continue
             for c in r.contacts:
                 word = next((w for k, w in FRIEND_REPORT_WORDS if k in c.classification), None)
-                if word is not None and "sovjetisk" not in c.classification:
-                    out.append(FriendReport(bid, r.t, word, c.x, c.y, c.course, c.speed))
-                    break
+                age = max(0, r.t - c.t)
+                if word is None or "sovjetisk" in c.classification or age > FRIEND_CONTACT_MAX_S:
+                    continue
+                run, a = (c.speed or 0.0) * age / 3600.0, math.radians(c.course or 0.0)
+                x, y = c.x + run * math.sin(a), c.y + run * math.cos(a)
+                sig = FRIEND_REPORT_SIGMA_NM + FRIEND_REPORT_DRIFT_KN * age / 3600.0
+                if word == "UBÅT" and not any(w in c.classification for w in FOREIGN_SUBS) \
+                        and self._may_be_ours(world, [b for b in friends if b != bid], x, y, sig):
+                    continue
+                out.append(FriendReport(bid, r.t, word, x, y, c.course, c.speed, sig))
+                break
         self._relayed = n
         return out
+
+    def _may_be_ours(self, world: World, friends: list[str], x: float, y: float, sig: float) -> bool:
+        """Kan ubåten på (x, y) vara en av våra, så långt staben vet: en annan spelares båt (stabens bild av den,
+        `_staff_picture`) eller B-36 (rutan den patrullerar, eller vägen in och ut)?"""
+        for b in world.all_boats:
+            if b.id in friends:
+                bx, by, bs = self._staff_picture(world, b, self.assignment(b))
+                if distance(x, y, bx, by) <= max(OWN_SUB_NEAR_NM, 2 * math.hypot(bs, sig)):
+                    return True
+        near = max(OWN_SUB_NEAR_NM, 2 * sig)
+        for ai in self.subs.friendly():
+            x0, y0, x1, y1 = ai.box
+            if distance(x, y, min(max(x, x0), x1), min(max(y, y0), y1)) <= near:
+                return True
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            ex, ey = ai.exit if ai.exit is not None else (cx, cy)
+            dx, dy = ex - cx, ey - cy
+            f = min(1.0, max(0.0, ((x - cx) * dx + (y - cy) * dy) / ((dx * dx + dy * dy) or 1.0)))
+            if distance(x, y, cx + f * dx, cy + f * dy) <= near:
+                return True
+        return False
 
     @staticmethod
     def _tell_boats(boat, a: Assignment, friends: list[str]) -> None:
@@ -986,7 +1022,7 @@ class WorldTheatre(Theatre):
         motion = f", KURS CIRKA {c10:03d}, FART {round(item.speed or 0)} KNOP" if moving else ""
         return RadioMessage(FRIEND_REPORT_TEXT.format(name=name, clock=self._clock(item.t), what=item.what, at=at,
                                                       motion=motion), {},
-                            (f"{item.what.lower()} ({name})", item.x, item.y, 1.5, item.t),
+                            (f"{item.what.lower()} ({name})", item.x, item.y, item.sigma, item.t),
                             (float(c10), float(round(item.speed))) if moving else None)
 
     def pending(self, world: World, boat=None) -> list[RadioMessage]:

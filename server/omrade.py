@@ -389,8 +389,8 @@ class Area:
 
     def _boat_for(self, h: str) -> int | None:
         """Båten åt nyckeln med SHA-256 `h`: dess båt som är kvar i havet; annars (ny spelare, båten sänkt eller
-        patrullen slut, ett hav som börjat om) en ledig båt, som ingen ägt; annars dess båt som är slut (kaptenen
-        ser slutet); None: området är fullt."""
+        patrullen slut, ett hav som börjat om) en ledig båt, som ingen ägt, i hamnen också en som lämnats vid kajen
+        (`_reclaim`); annars dess båt som är slut (kaptenen ser slutet); None: området är fullt."""
         mine = [i for i, o in enumerate(self.owners) if o is not None and secrets.compare_digest(o, h)]
         live = [i for i in mine if not self.room.games[i].over]
         if live:
@@ -400,6 +400,8 @@ class Area:
             free = next((i for i, o in enumerate(self.owners) if o is None and not self.room.games[i].over), None)
             if free is None:
                 free = self._renew(mine)
+            if free is None and not mine:
+                free = self._reclaim()
         if free is not None:
             return free
         return mine[-1] if mine else None
@@ -415,6 +417,22 @@ class Area:
             return None
         own = [i for i in done if i in mine]
         n = own[-1] if own else min(done, key=lambda i: self.seen[i] or 0.0)
+        renew_boat(self.room, n)
+        self.owners[n] = None
+        self.seen[n] = None
+        return n
+
+    def _reclaim(self) -> int | None:
+        """Ingen båt är ledig och ingen är slut: i hamnen tas en båt som ligger kvar förtöjd utan sin kapten tillbaka
+        (7.6), den som setts för längst sedan, och en ny ligger på dess plats. Den har inget att förlora, och ägaren får
+        en ny båt vid kajen nästa gång. Förut stängde åtta spelare som tittat in och gått hamnen för gott. En båt till
+        sjöss tas aldrig. Kaptenerna som var ombord när området stängdes (`_gone`) är kanske på väg tillbaka: sist."""
+        gone = {s.n for s in self._gone}
+        left = [i for i, g in enumerate(self.room.games)
+                if g.boat.sys.moored and not g.over and not self.room.seats[i].connected]
+        if not left:
+            return None
+        n = min(left, key=lambda i: (i in gone, self.seen[i] or 0.0))
         renew_boat(self.room, n)
         self.owners[n] = None
         self.seen[n] = None
@@ -534,7 +552,7 @@ class Area:
         (`ut`, `starpom`) så att uppspelningen (`kalibrering/spela_upp.py`) gör detsamma."""
         room = self.room
         for seat in self._gone:
-            if seat.room is room and seat.claimed and not seat.starpom and not seat.connected:
+            if room.seats[seat.n] is seat and seat.claimed and not seat.starpom and not seat.connected:
                 room.release(seat)
                 if not room.games[seat.n].over and not seat.resting:
                     seat.hand_over()

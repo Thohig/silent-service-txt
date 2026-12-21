@@ -293,11 +293,12 @@ def test_a_nuclear_torpedo_that_sinks_another_players_boat_is_also_the_shooters_
 
 
 # ---------------------------------------------------------------------- en annan båts rapport (7.6 (g))
-def _sent(g: Game, classification: str, x: float, y: float) -> None:
-    """Båten har sänt en rapport med en kontakt (det radion skriver i `World.mission`)."""
+def _sent(g: Game, classification: str, x: float, y: float, age: int = 0, course: float = 118.0,
+          speed: float = 15.0) -> None:
+    """Båten har sänt en rapport med en kontakt (det radion skriver i `World.mission`); lösningen är `age` s gammal."""
     from sim.dispatch import ReportedContact, SentReport
     r = SentReport(g.now, "contact", (x, y, 1.0),
-                   (ReportedContact("S-1", classification, x + 3.0, y, 118.0, 15.0, Quality.GOD, g.now),))
+                   (ReportedContact("S-1", classification, x + 3.0, y, course, speed, Quality.GOD, g.now - age),))
     m = g.world.mission
     m.setdefault("reports", []).append(r)
     m.setdefault("report_truth", []).append({"boat": g.boat.id, "t": g.now, "contacts": []})
@@ -330,6 +331,61 @@ def test_a_report_of_our_own_submarines_or_civilians_is_not_passed_on():
     _sent(games[1], "handelsfartyg", 20.0, 30.0)
     _tick(games, STEP_S)
     assert not any("RAPPORTERAR" in m.text for m in th.pending(w, games[0].boat))
+
+
+def _relayed(games: list[Game], k: int = 0) -> list:
+    th, w = games[0].scenario.theatre, games[0].world
+    return [m for m in th.pending(w, games[k].boat) if "RAPPORTERAR" in m.text]
+
+
+def test_an_old_solution_is_carried_forward_to_the_time_of_the_report():
+    """Granskningen av 7.6: läget från lösningens tid (här 60 min gammalt) skickades som om det gällde rapportens."""
+    import pytest
+    games = _room(2)
+    _tick(games, STEP_S + 1)
+    _sent(games[1], "jagare, ångturbiner", 20.0, 30.0, age=3600, course=90.0, speed=20.0)
+    t = games[1].now
+    _tick(games, STEP_S)
+    (m,) = _relayed(games)
+    name, x, y, sigma, t_pos = m.waypoint
+    assert (x, y) == pytest.approx((43.0, 30.0)) and t_pos == t         # (23, 30) och 20 nm österut
+    assert sigma > 4.0 and m.motion == (90.0, 20.0)
+    _receive(games[0])
+    # en ännu äldre kontakt nämns inte alls, men nästa i rapporten gör det
+    _sent(games[1], "jagare, ångturbiner", 20.0, 30.0, age=96 * 60)
+    _tick(games, STEP_S)
+    assert not _relayed(games)
+
+
+def test_a_submarine_that_may_be_one_of_ours_is_not_passed_on():
+    """Granskningen av 7.6: B-130 hörde B-59 som "trolig ubåt", och B-59 fick veta att en ubåt låg 3 nm bort."""
+    games = _room(3)
+    w = games[0].world
+    _tick(games, STEP_S + 1)
+    at = games[0].boat.state
+    for word in ("trolig ubåt", "trolig ubåt, diesel", "ubåt på periskopdjup"):
+        _sent(games[1], word, at.x, at.y)                # 3 nm öster om B-59
+        _tick(games, STEP_S)
+        assert not any(_relayed(games, k) for k in range(3)), word
+    # långt från alla våra: staben för den vidare; säkert klassad som främmande också nära
+    spot = next((float(x), float(y)) for x in range(0, 60, 3) for y in range(0, 60, 3)
+                if not games[0].scenario.theatre._may_be_ours(w, ["OWN", "OWN3"], x + 3.0, y, 1.5))
+    _sent(games[1], "trolig ubåt", *spot)
+    _tick(games, STEP_S)
+    assert len(_relayed(games)) == len(_relayed(games, 2)) == 1
+    _receive(games[0])
+    _sent(games[1], "ubåt, atomdriven", at.x, at.y)
+    _tick(games, STEP_S)
+    assert len(_relayed(games)) == 1
+
+
+def test_a_submarine_in_the_announced_foxtrots_box_is_not_passed_on():
+    from types import SimpleNamespace
+    games = _room(2)
+    th, w = games[0].scenario.theatre, games[0].world
+    th.subs.friendly = lambda: [SimpleNamespace(box=(40.0, 40.0, 50.0, 50.0), exit=(70.0, 45.0))]
+    assert th._may_be_ours(w, [], 45.0, 45.0, 1.5) and th._may_be_ours(w, [], 60.0, 46.0, 1.5)
+    assert not th._may_be_ours(w, [], 20.0, 20.0, 1.5)
 
 
 def test_no_player_boat_has_the_name_of_a_boat_the_area_plays_itself():

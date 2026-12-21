@@ -349,6 +349,62 @@ def test_version_and_migrations(monkeypatch):
     assert st.load(old).y == 1
 
 
+def _as_version_2(state: dict) -> dict:
+    """Ett hav som koden före 7.6 sparade det: båtarnas gamla namn och ingen `HarborOfficer`."""
+    import json
+    text = json.dumps(state)
+    for old, new in st._V2_NAMES.items():
+        text = text.replace(new, old)
+    state = json.loads(text)
+    objs = state["objects"]
+    gone = {i for i, o in enumerate(objs) if o["c"].endswith(":HarborOfficer")}
+    assert gone
+    for o in objs:
+        if o["c"] == "sim.game:Game":
+            o["s"]["stations"] = [r for r in o["s"]["stations"] if r["$r"] not in gone]
+        if o["c"] == "sim.events:EventBus":
+            for pair in o["s"]["handlers"]["$d"]:
+                pair[1] = [h for h in pair[1] if h["$bm"].get("$r") not in gone]
+    for i in gone:                                  # numren står kvar: en tom låda i stället
+        objs[i] = {"c": "builtins:list", "box": []}
+    return {**state, "version": 2}
+
+
+def test_an_area_saved_before_the_harbour_gets_the_new_names_and_the_station():
+    """Granskningen av 7.6: kaptenen på K-119 omtalades som B-130 av staben, och `rundtur` gav "Kapten?"."""
+    import copy
+    from sim.events import Boarded, ReportDelivered
+    from sim.scenario.varld import world_patrol_room
+    from sim.sea import Sea
+    from sim.stations import DEFAULT_STATIONS
+    scs = world_patrol_room(random.Random(1), boats=2)
+    sea = Sea(scs[0].world)
+    games = [Game(sc, seed=1, sea=sea) for sc in scs]
+    games[0].knowledge.friendly_boats.append("B-130")
+    old = _as_version_2(sea.to_state())
+    assert "K-119" in str(old) and "B-130" not in str(old)
+    before = copy.deepcopy(old)
+    new = Sea.from_state(old)
+    assert old == before                            # filens dict är orörd
+    a, b = new.games
+    assert [g.scenario.boat_name for g in new.games] == ["B-59", "B-130"]
+    assert "B-130" in b.secret_order and "B-130" in b.scenario.secret_order and "K-1" not in b.secret_order
+    assert all("K-1" not in t for t in b.scenario.outcome_text.values())
+    assert a.knowledge.friendly_boats == ["B-130"]
+    for g in new.games:
+        assert [type(x) for x in g.stations] == DEFAULT_STATIONS
+    out: list = []
+    b.bus.subscribe(ReportDelivered, lambda e: out.append(e.report))
+    b.command("rundtur")
+    b.bus.publish(Boarded(b.now))
+    for _ in range(40):
+        a.tick()
+        b.tick()
+    types = [r.type for r in out]
+    assert types.count("tour.not_here") == 1 and types.count("brief.patrol") == 1
+    assert Sea.from_state(new.to_state()).games[1].scenario.boat_name == "B-130"
+
+
 # ------------------------------------------------------------------ hela spel
 class YesBot:
     """Ja-boten ur `fingeravtryck.py`: svarar ja 20 s efter varje förslag och antecknar allt som syns, med

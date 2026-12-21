@@ -338,3 +338,67 @@ def test_the_harbour_on_the_server(tmp_path):
     b.enter(1, me)
     assert (b.room.games[0].boat.state.x, b.room.games[0].boat.state.y) == berths[0]
     assert b.room.games[0].boat.sys.moored
+
+
+def _full_harbour(tmp_path, seed: int = 3) -> tuple[Area, list[str]]:
+    a = Area("kola", area_path(tmp_path, "kola"), seed=seed, now=0.0)
+    keys = [new_key() for _ in a.room.games]
+    for c, k in enumerate(keys):
+        a.enter(c, k)
+    return a, keys
+
+
+def test_boats_left_at_the_quay_never_fill_the_harbour(tmp_path):
+    """Granskningen av 7.6: åtta spelare som tittat in och gått stängde hamnen för gott för den nionde."""
+    a, keys = _full_harbour(tmp_path)
+    assert a.enter(50, new_key())[0][1] == "e"                      # alla ombord: fullt på riktigt
+    for c in range(len(keys)):
+        a.leave(c)
+        a.seen[c] = 1000.0 + (c if c != 5 else -1)                  # nummer 5 gick först
+    a.room.games[2].boat.sys.moored = False                         # till sjöss: tas aldrig
+    old = [g.boat.id for g in a.room.games]
+    berth = (a.room.games[5].boat.state.x, a.room.games[5].boat.state.y)
+    hello = json.loads(a.enter(60, new_key())[0][2])["hello"]
+    g = a.room.games[5]
+    assert hello["boat"] == 5 and hello["new_boat"] and g.boat.id not in old and g.boat in g.world.boats
+    assert (g.boat.state.x, g.boat.state.y) == berth and g.boat.sys.moored
+    for c in range(61, 67):
+        assert a.enter(c, new_key())[0][1] == "o"
+    assert a.enter(67, new_key())[0][1] == "e"                      # bara båten till sjöss saknar kapten
+    a.leave(62)
+    back = json.loads(a.enter(70, keys[5])[0][2])["hello"]          # ägaren får en ny båt vid kajen
+    assert back["new_boat"] and back["boat"] != 2
+    assert json.loads(a.enter(71, keys[2])[0][2])["hello"]["boat"] == 2
+    ids = [g.boat.id for g in a.room.games]
+    assert len(set(ids)) == len(ids) and len(a.room.games[0].world.all_boats) == len(ids)
+    now = 0.0
+    t = a.room.games[0].now
+    while a.room.games[0].now < t + 20:
+        now += 0.05
+        a.frame(now)
+
+
+def test_a_reclaimed_boat_is_not_given_to_starpom_after_a_restart(tmp_path):
+    """Alla var ombord när området stängdes: den nya kaptenen vid kajen behåller befälet när havet går."""
+    a, keys = _full_harbour(tmp_path)
+    a.save()
+    b = Area("kola", area_path(tmp_path, "kola"), seed=9, now=0.0)
+    n = json.loads(b.enter(1, new_key())[0][2])["hello"]["boat"]
+    b.leave(1)
+    b.frame(0.05)
+    seat = b.room.seats[n]
+    assert seat.claimed and seat not in b._gone
+
+
+def test_the_radio_operator_promises_no_window_in_the_harbour():
+    """Granskningen av 7.6: radisten sa att `radio` säger när nästa sambandstillfälle är; provturen har inga."""
+    g, out = _game()
+    assert not g.scenario.radio_windows
+    g.command("rundtur")
+    for _ in range(len(STOPS) - 1):
+        _run(g, 2)
+        g.command("vidare")
+    _run(g, 60, "ja")
+    said = next(r.text for r in out if r.type == "tour.crew" and r.data["view"] == "logg")
+    assert "under provturen är det tyst" in said and "sambandstillfällena" not in said
+    assert any("Inga fler sambandstillfällen" in r.text for r in out)

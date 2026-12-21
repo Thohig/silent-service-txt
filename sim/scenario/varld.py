@@ -363,7 +363,7 @@ def renewed_boat(scenario: Scenario, rng: random.Random, n: int) -> tuple[OwnShi
     import dataclasses
     world = scenario.world
     base = "OWN" if n == 0 else f"OWN{n + 1}"
-    taken = {b.id for b in world.all_boats} | set(world.boat_outcomes)
+    taken = {b.id for b in world.all_boats} | set(world.boat_outcomes) | set(world.mission.get("boarded_t", {}))
     k = 2
     while f"{base}-{k}" in taken:
         k += 1

@@ -3,6 +3,25 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.6 rättat efter granskningen: hamnen blir aldrig full, och stabens uppgifter från andra båtar
+
+- **Stabens vidare rapporter:** en annan båts kontakt räknas fram till rapportens tid med rapporterad kurs och fart
+  (förut stod lösningens gamla läge med rapportens klocka), läget är osäkrare ju äldre lösningen var (1,5 nm och 4 nm per
+  timme), och en lösning äldre än en timme nämns inte; då tar staben nästa kontakt i rapporten.
+- **Aldrig er egen båt som "ubåt":** en ubåt som inte är säkert klassad förs inte vidare när den kan vara en av våra, så
+  långt staben vet: inom 5 nm eller 2σ från stabens bild av en spelares båt, eller i B-36:s ruta eller väg. Har en båt inte
+  rapporterat på flera timmar är osäkerheten stor, och staben tiger då om de flesta oidentifierade ubåtar.
+- **Hav sparade före 7.6** får de nya båtnamnen överallt (ordern, sluttexterna, loggboken, plottet) och hamnens station, så
+  att staben och kaptenen säger samma namn och `rundtur` svarar. Sparformatets version 3 (`state._v2_to_v3`); `EPOCH` är
+  oförändrad, så världen börjar inte om. Provat med en fil skriven av koden i 07291af.
+- **Hamnen blir aldrig full av båtar som lämnats vid kajen:** är alla åtta platser tagna får en ny spelare platsen efter den
+  förtöjda båt vars kapten varit borta längst. Den kaptenen får en ny båt nästa gång. En båt som lagt ut tas aldrig.
+- **Radisten i rundturen** säger att det är tyst under provturen och att `radio` gäller på patrull; förut lovade han ett
+  sambandstillfälle som inte finns.
+- **Fingeravtrycket:** bara `provtur` skiljer sig (radistens rad); de andra scenarierna är oförändrade.
+- **Var:** `campaign._relay`, `_may_be_ours`, `sim/state.py`, `Area._reclaim`, `Sea.renew`, `harbor_officer.py`. Tester:
+  `test_spelarbatar.py`, `test_state.py`, `test_hamnen.py`.
+
 ## 2026-12-21 – 7.6 (2): hamnen, rundturen, provturen, och en startmeny som bara visar världen
 
 - **En ny båt börjar vid kajen.** Kolafjorden är världens första område. Båten ligger förtöjd i Poljarnyj, upp till åtta
