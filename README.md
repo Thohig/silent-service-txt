@@ -31,7 +31,7 @@ position.
   fix.
 - **Real time, with time compression** (up to 10×, dropping back to 1× on an alarm). The executive officer (the
   *starpom*) can take the watch while you rest in your cabin, and calls you when something needs the captain.
-- **Russian voices.** With sound on, the crew speaks Russian through the browser's speech synthesis, with the
+- **Period voices:** the crew speaks Russian through the browser's speech synthesis, with the
   meaning always written beside it in the log. Music, ambience and the sounds of the boat are pre-rendered.
 
 ## What there is to play
