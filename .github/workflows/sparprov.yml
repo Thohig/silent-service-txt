@@ -1,0 +1,47 @@
+# Sparfilerna provas före utläggningen av servern (steg U1, kalibrering/sparprov.py, docs/SERVER.md § 5): den version som
+# pages.yml senast lade ut bygger världens områden med båtar i och en lobby med båtar på väg, och koden som ska läggas
+# ut läser dem, spelar vidare och startar servern med dem. Bara provets egna filer: aldrig den riktiga serverns.
+# Körs av pages.yml (jobbet server kräver det: faller provet läggs inget ut) och av tester.yml (så att en gren kan
+# provas med tests/ci.py). Områdena går parallellt, i varsin process.
+name: sparprov
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Commiten som ska läggas ut (standard: den som startade körningen)"
+        type: string
+        default: ""
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commiten som ska provas (standard: grenens)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  actions: read                          # vilken commit pages.yml senast lade ut (gh run list)
+
+jobs:
+  sparprov:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          cache-python: true
+      - name: Installera Python och beroenden
+        run: |
+          uv python install 3.12
+          uv sync --locked
+      - name: Läser den nya koden sparfilerna från den utlagda versionen?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: uv run python kalibrering/sparprov.py --timmar 3

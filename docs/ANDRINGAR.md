@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – U1: sparfilerna från den utlagda servern provas innan något läggs ut
+
+- **En ny version av servern läggs bara ut om den kan läsa världarna som den förra sparade.** Den utlagda versionen bygger
+  sparfiler för alla sina områden, med båtar ombord, i vila och på väg mellan två områden. Den nya koden läser dem, spelar
+  vidare och startar den riktiga servern med dem. Går något fel läggs varken servern eller sidan ut.
+- **Ett borttaget område** får inte stoppa servern, och kaptenen med båten där får inte fastna: han får en ny båt i ett
+  öppet område. Provat med en kopia av koden där hamnen togs bort och haven öppnades.
+- **En värld som börjar om** godtas bara om `sim.state.EPOCH` höjts i samma ändring.
+- **Var:** `kalibrering/sparprov.py` (`--fran COMMIT`, också för hand), `.github/workflows/sparprov.yml`, `pages.yml`
+  (`server` kräver `sparprov`), `tester.yml`. `docs/SERVER.md` § 5. Tester: `tests/test_sparprov.py`. Spelet och servern är
+  oförändrade.
+
 ## 2026-12-21 – P1 rättat efter granskningen: ingen dubbel ping, ingen "någon söker" mitt i jakten
 
 - **En ping i sekunden då sonar slutar lyssna** sades både för sig ("Aktiv sonar i bäring 046 …") och i sammanfattningen:

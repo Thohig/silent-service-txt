@@ -3,6 +3,8 @@
 # till startsidan.
 # Kräver en gång: Settings › Pages › Source: GitHub Actions.
 name: pages
+# Den utlagda commiten står i körningens namn: sparprovet (kalibrering/sparprov.py, `deployed`) läser den där
+run-name: pages ${{ github.event.workflow_run.head_sha || github.sha }}
 
 # Körs när testerna (tester.yml) gått igenom för en push till main, och publicerar den commit som testades:
 # en push som bryter något når aldrig webben. Bara dokumentation kör inga tester och publicerar inget. För hand
@@ -61,10 +63,24 @@ jobs:
         with:
           path: _site
 
+  # Läser den här commiten sparfilerna från den version som ligger ute (steg U1)? Faller provet, eller går det inte att
+  # köra, läggs varken servern eller sidan ut (`needs` i server och deploy).
+  sparprov:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    uses: ./.github/workflows/sparprov.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
   # Flerspelets server till den gemensamma servern över SSH, före sidan (ett nytt protokoll behöver servern först).
   # Nyckeln får bara köra k114-deploy där (deploy/installera.sh, docs/SERVER.md § 5), som tar emot paketet och
   # installerar det; servern byter när inget rum finns. Hoppas över tills hemligheterna finns.
   server:
+    needs: sparprov
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
