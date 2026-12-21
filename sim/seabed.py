@@ -74,6 +74,11 @@ class Bank:
         f = 0.5 * (1 + np.tanh(2 * s / self.width))
         return np.where(d > self.depth, self.depth + (d - self.depth) * f, d)
 
+    def shifted(self, dx: float, dy: float) -> Bank:
+        """Samma bank sedd från en origo flyttad (dx, dy) nm (ett utsnitt, `Seabed.window`)."""
+        b = math.radians(self.bearing)
+        return replace(self, edge=self.edge - dx * math.sin(b) - dy * math.cos(b))
+
     def moved(self, rng: random.Random, err_nm: float) -> Bank:
         return replace(self, edge=self.edge + rng.gauss(0, err_nm),
                        depth=self.depth + rng.gauss(0, 15))
@@ -89,6 +94,9 @@ class Seamount:
     def apply(self, x, y, d):
         r2 = ((x - self.x) ** 2 + (y - self.y) ** 2) / self.radius ** 2
         return np.where(d > self.peak, d - (d - self.peak) * np.exp(-r2), d)
+
+    def shifted(self, dx: float, dy: float) -> Seamount:
+        return replace(self, x=self.x - dx, y=self.y - dy)
 
     def moved(self, rng: random.Random, err_nm: float) -> Seamount:
         a = rng.uniform(0, 2 * math.pi)
@@ -116,6 +124,9 @@ class Ridge:
         w = np.exp(-(across / self.half_width) ** 2)
         return np.where(d > crest, d - (d - crest) * w, d)
 
+    def shifted(self, dx: float, dy: float) -> Ridge:
+        return replace(self, x=self.x - dx, y=self.y - dy)
+
     def moved(self, rng: random.Random, err_nm: float) -> Ridge:
         b = math.radians(self.bearing + 90)
         off = rng.gauss(0, err_nm)
@@ -134,6 +145,9 @@ class Canyon:
     def apply(self, x, y, d):
         _, across = _line_coords(x, y, self.x, self.y, self.bearing)
         return d + self.deepen * np.exp(-(across / self.half_width) ** 2) * np.clip(d / 600, 0, 1)
+
+    def shifted(self, dx: float, dy: float) -> Canyon:
+        return replace(self, x=self.x - dx, y=self.y - dy)
 
     def moved(self, rng: random.Random, err_nm: float) -> Canyon:
         b = math.radians(self.bearing + 90)
@@ -476,6 +490,15 @@ class Seabed:
                       accuracy_nm=err_nm, min_depth=self.min_depth,
                       contour_levels=self.contour_levels, wrecks=wrecks)
 
+    def window(self, x0: float, y0: float) -> Seabed:
+        """Utsnittet med origo i (x0, y0) (7.3: en kvadrat ur Karibiens kort): samma djup, `window(x0, y0).depths(x, y)
+        == depths(x0 + x, y0 + y)`. Bara djuphavets former (bank, berg, rygg, ränna), inte kust eller fjord."""
+        g = self.gradient
+        rough = tuple((kx, ky, ph + kx * x0 + ky * y0, a) for kx, ky, ph, a in self.rough)
+        wrecks = tuple(replace(w, x=w.x - x0, y=w.y - y0) for w in self.wrecks)
+        return replace(self, base=self.base + g[0] * x0 + g[1] * y0,
+                       features=tuple(f.shifted(x0, y0) for f in self.features), rough=rough, wrecks=wrecks)
+
     @property
     def has_land(self) -> bool:
         return self.min_depth < 0
@@ -514,6 +537,43 @@ def kuba_seabed(rng: random.Random, start: tuple[float, float], size: float = 20
     # vrak från kriget på banken (tyska ubåtar sänkte tankfartyg i Karibien 1942)
     bx = (0.5, edge_in - 0.5) if west else (size - edge_in + 0.5, size - 0.5)
     return place_wrecks(sb, deep, 2, bx, (2.0, size - 2.0), WRECKS_KUBA)
+
+
+KARIBIEN_SIZE_NM = 60.0
+
+
+def karibien_seabed(rng: random.Random, size: float = KARIBIEN_SIZE_NM) -> Seabed:
+    """Kvadraterna norr om Kuba (7.3, världspatrullens 60 × 60 nm; scenariernas kvadrater är utsnitt ur den): djuphav
+    som djupnar norrut, västra banken (fiskeläget och ankarplatsen vid kanten) och bankkanten i nordostra hörnet, en ränna
+    genom västra banken, mittgrundet och ett berg i varje kvadrat som scenarierna spelar i, och vrak från kriget på
+    bankerna. Djupt längs Kuba (Gamla Bahamakanalen).
+
+    Bankerna är smala (mätt 2026-12-21): över en bank på 150–250 m kommer båten inte under jagarnas laddningar. Med
+    västra banken 16 nm bred och en kustbank 10 nm längs Kuba förlorade verktygsboten 2 ⇒ 5 av 8 i världen, alla över
+    bankerna (och 5 av 8 med 11 och 5 nm). Förut var det en bank 5 nm bred längs ena sidan."""
+    deep = rng.uniform(1900, 2200)
+    west = Bank(bearing=90.0, edge=rng.uniform(6.5, 7.5), width=rng.uniform(2.0, 3.0), depth=rng.uniform(130, 180))
+    ne_edge = rng.uniform(110.0, 113.0) / math.sqrt(2)          # x + y ≈ 111: nordostra hörnet
+    northeast = Bank(bearing=225.0, edge=-ne_edge, width=rng.uniform(2.0, 3.0), depth=rng.uniform(140, 200))
+    mounts = (
+        Seamount(30.0 + rng.uniform(-1, 1), 30.0 + rng.uniform(-1, 1), peak=rng.uniform(150, 220),
+                 radius=rng.uniform(1.8, 2.4)),                                          # mittgrundet
+        Seamount(47.0 + rng.uniform(-1, 1), 54.0 + rng.uniform(-1, 1), peak=rng.uniform(250, 400),
+                 radius=rng.uniform(1.0, 1.6)),                                          # i kvadrat 7
+        Seamount(26.0 + rng.uniform(-1, 1), 50.0 + rng.uniform(-1, 1), peak=rng.uniform(250, 400),
+                 radius=rng.uniform(1.0, 1.6)),                                          # i kvadrat 12
+        Seamount(50.0 + rng.uniform(-1, 1), 22.0 + rng.uniform(-1, 1), peak=rng.uniform(250, 400),
+                 radius=rng.uniform(1.0, 1.6)),                                          # i kvadrat 14
+    )
+    canyon = Canyon(x=west.edge, y=rng.uniform(24, 36), bearing=90.0 + rng.uniform(-35, 35),
+                    deepen=rng.uniform(250, 450), half_width=rng.uniform(0.25, 0.4))
+    sb = Seabed(base=deep - 150, gradient=(0.0, 12.0), features=(west, northeast, *mounts, canyon),
+                rough=_rough(rng, 8, 0.06))
+    wrecks = []
+    for n, xr, yr in ((3, (0.5, west.edge - 0.5), (4.0, size - 2.0)),
+                      (1, (50.0, size - 0.5), (50.0, size - 0.5))):
+        wrecks += place_wrecks(sb, rng.random(), n, xr, yr, WRECKS_KUBA).wrecks
+    return replace(sb, wrecks=tuple(wrecks))
 
 
 COAST_CONTOUR_LEVELS = (0, 20, 50, 200, 1000)
@@ -916,4 +976,5 @@ def _kuba_area(rng: random.Random, size: float, start: tuple[float, float] = (10
 
 
 # Områdenas bottnar (`area.AreaDef.seabed`, 7.1–7.3): byggs ur fröet och havets storlek
-AREA_SEABEDS = {"clyde": clyde_seabed, "kola": kola_seabed, "arctic": arctic_seabed, "kuba": _kuba_area}
+AREA_SEABEDS = {"clyde": clyde_seabed, "kola": kola_seabed, "arctic": arctic_seabed, "kuba": _kuba_area,
+                "karibien": karibien_seabed}

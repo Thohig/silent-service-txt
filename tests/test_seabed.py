@@ -67,10 +67,10 @@ def test_knowledge_has_the_old_chart_not_the_truth():
 @pytest.mark.slow
 def test_echo_sounder_reads_the_true_bottom_where_we_are():
     g = _game()
-    g.command("kurs 270")
-    g.command("fart 8")
+    g.command("kurs 345")           # mot berget i kvadrat 7 (Karibiens fasta kort, 7.3), ~11 nm bort
+    g.command("fart 12")
     depths = []
-    for t in range(3600):
+    for t in range(3320):           # strax efter sista lodningen: sluttningen vid berget är brant
         if t % 300 == 5:
             g.command("ekolod")
         g.tick()
@@ -451,3 +451,15 @@ def test_navigator_on_chart_land_points_to_the_nearest_water_and_plot_avoids_lan
         g.tick()
     sug = [r for r in reports if r.type == "nav.suggest.chart_land"]
     assert sug and 30 <= sug[0].data["course"] <= 150
+
+
+def test_a_window_is_the_same_bottom_seen_from_another_origin():
+    """7.3 (2): `Seabed.window` flyttar origo (banker, berg, rygg, ränna, ojämnheten, vraken)."""
+    import numpy as np
+    from sim.seabed import karibien_seabed
+    sb = karibien_seabed(random.Random(5))
+    w = sb.window(28.0, 14.0)
+    xs, ys = np.meshgrid(np.linspace(0, 30, 13), np.linspace(0, 30, 13))
+    assert np.allclose(w.depths(xs, ys), sb.depths(xs + 28.0, ys + 14.0))
+    assert [c for v in w.wrecks for c in (v.x + 28.0, v.y + 14.0)] == pytest.approx([c for v in sb.wrecks for c in (v.x, v.y)])
+    assert w.bottom_type(2.0, 16.0) == sb.bottom_type(30.0, 30.0)

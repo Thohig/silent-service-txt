@@ -22,7 +22,7 @@ beredskapen höjs, huvudstyrkan går mot Kuba. Den står i områdets definition,
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from typing import TYPE_CHECKING
 
@@ -353,6 +353,10 @@ class AreaDef:
     stations: tuple[IceCamp, ...] = ()
     # Karibien och Norska havet (7.3): prognosens senare steg efter `weather` ((simtid, sjögång), kvadrat 7: tilltagande)
     weather_later: tuple[tuple[int, int], ...] = ()
+    # fast kort (7.3 (2)): ett utsnitt ur ett annat områdes fasta kort (områdets nyckel, origo x0, y0 där), som kvadraterna
+    # ur Karibiens; och om botten dras sist i världen (Karibien: fröets ordning som förut)
+    window: tuple[str, float, float] | None = None
+    seabed_last: bool = False
 
     def crisis_t(self, c: Crisis) -> int:
         """Simtiden för en händelse i krisens kalender (0 = när området börjar)."""
@@ -388,7 +392,18 @@ class AreaDef:
         `chart_seed` (fast kort, 7.1) dras båda ur den i stället för fröet: samma land, djup och kort i varje spel och i
         världen, byggda en gång per process (`rng` används inte, men den som anropar drar den ändå, så att resten av
         fröet inte flyttas). `size_nm`: ett mindre hav än områdets (duellens korta variant), bara utan fast kort; det
-        fasta kortet är alltid områdets. `start`: där båten börjar (Karibiens botten håller berget borta därifrån, 7.3)."""
+        fasta kortet är alltid områdets. `start`: där båten börjar (Karibiens botten håller berget borta därifrån, 7.3).
+        Med `window` (7.3 (2)) är botten och kortet ett utsnitt ur ett annat områdes fasta kort (kvadraterna ur Karibien)."""
+        if self.window is not None:
+            key, x0, y0 = self.window
+            got = _FIXED_SEABEDS.get((self.key, "utsnitt"))
+            if got is None or got[0] != self:
+                seabed, chart = AREAS[key].make_seabed(rng)
+                n = self.size_nm
+                got = tuple([self] + [replace(w, wrecks=tuple(v for v in w.wrecks if 0 <= v.x <= n and 0 <= v.y <= n))
+                                      for w in (seabed.window(x0, y0), chart.window(x0, y0))])   # vraken i utsnittet
+                _FIXED_SEABEDS[(self.key, "utsnitt")] = got
+            return got[1], got[2]
         if self.chart_seed is not None:
             got = _FIXED_SEABEDS.get((self.key, self.size_nm))
             if got is None or got[0] != self:
@@ -577,27 +592,27 @@ KUBA_AIR = AirDef()                 # ubåtsjaktflyg från Key West (västnordv�
 
 # Kvadrat 7 (`scenario/kuba.py`), 24 oktober: karantänen, fred. Ostlig vind 3, tilltagande till 4 under förmiddagen.
 KVADRAT7 = AreaDef(
-    key="kvadrat-7", name="kvadrat 7", place=(24.5, -68.0), size_nm=20.0,
+    key="kvadrat-7", name="kvadrat 7", place=(22.83, -70.64), size_nm=20.0,
     start_clock=4 * 3600 + 30 * 60, date="24 OKTOBER 1962",
     sea_state=3, weather=(2, 5, 3), weather_later=((2 * 3600, 4),), rain_per_h=0.25, fog_per_h=0.0,
     traffic=KUBA_TRAFFIC, air=KUBA_AIR,
-    seabed="kuba", chart_err_nm=0.5,
+    seabed="karibien", window=("karibien", 40.0, 40.0), chart_err_nm=0.5,     # nordöstra hörnet, med bankkanten
     at_war=False,
 )
 
 # Kvadrat 12 (`scenario/konvoj.py`), 28 oktober: krig, hård nordostlig vind 5, byig.
 KVADRAT12 = AreaDef(
-    key="kvadrat-12", name="kvadrat 12", place=(23.0, -72.0), size_nm=20.0,
+    key="kvadrat-12", name="kvadrat 12", place=(22.77, -71.14), size_nm=20.0,
     start_clock=6 * 3600 + 30 * 60, date="28 OKTOBER 1962",
     sea_state=5, weather=(4, 6, 5), rain_per_h=0.2, fog_per_h=0.08,
     traffic=KUBA_TRAFFIC, air=KUBA_AIR,
-    seabed="kuba", chart_err_nm=0.5,
+    seabed="karibien", window=("karibien", 12.0, 36.0), chart_err_nm=0.5,     # nordväst, öster om västra banken
 )
 
 # Krigspatrullens kvadrat 14 (30 nm, `scenario/krig.py`; den korta varianten 20 nm).
 # Handelssjöfarten går igenom kvadraten öster–väster även i krig; flyget kommer från Florida.
 KARIBIEN_KRIG = AreaDef(
-    key="karibien-krig", name="kvadrat 14", place=(22.5, -70.5), size_nm=30.0,
+    key="karibien-krig", name="kvadrat 14", place=(22.48, -70.77), size_nm=30.0,
     start_clock=6 * 3600 + 30 * 60, date="28 OKTOBER 1962",
     sea_state=4, weather=(3, 5, 4), rain_per_h=0.2, fog_per_h=0.08,
     traffic=TrafficDef(lanes=(
@@ -605,10 +620,10 @@ KARIBIEN_KRIG = AreaDef(
         Lane("östgående", start=(-4.0, 8.0), end=(34.0, 12.0), per_hour=0.6),
     ), initial=2),
     air=AirDef(entry=(-12.0, 26.0)),
-    seabed="kuba", chart_err_nm=0.5,
+    seabed="karibien", window=("karibien", 28.0, 14.0), chart_err_nm=0.5,     # östra halvan, med mittgrundet i väster
 )
 
-# Världspatrullen: kvadraterna 12–15 norr om Kuba som ett område, 60 × 60 nm (x österut, y norrut).
+# Världspatrullen: kvadraterna 12–15 norr om Kuba som ett område, 60 × 60 nm (x österut, y norrut; platsen är mitten).
 # Konvojerna och styrkorna kommer norrifrån från Atlanten och går mot Kuba (sydväst); en ankarplats vid
 # banken i väster där transporterna väntar. Avgångarna står i kalendern (dragen ur fröet).
 WORLD_SIZE_NM = 60.0
@@ -616,6 +631,9 @@ KARIBIEN = AreaDef(
     key="karibien", name="kvadraterna norr om Kuba", place=(22.5, -71.0), size_nm=WORLD_SIZE_NM,
     start_clock=6 * 3600 + 30 * 60, date="28 OKTOBER 1962",
     sea_state=4, weather=(3, 5, 4), rain_per_h=0.2, fog_per_h=0.08,
+    # fast kort (7.3 (2), `seabed.karibien_seabed`): västra banken, kustbanken, bankkanten i nordost och mittgrundet,
+    # som fiskelägena och ankarplatsen; kvadraterna 7, 12 och 14 är utsnitt ur det. Dras sist, som förut
+    seabed="karibien", chart_seed=1942, chart_err_nm=0.5, seabed_last=True,
     # handeln (3.9): lederna genom området öster–väster, Gamla Bahamakanalen längs Kuba, leden från Florida mot
     # Windwardpassagen och fraktfartygen mot Kuba (en del sovjetiska, som stoppar för jagarna och vänder)
     traffic=TrafficDef(lanes=(
@@ -772,7 +790,7 @@ NORSKA = AreaDef(
     traffic=TrafficDef(lanes=(), initial=0),
     air=None,
     background_noise=60.0, current_kn=0.3, current_set=30.0, night_visibility_nm=1.5,
-    seabed="arctic", chart_err_nm=0.8,
+    seabed="arctic", chart_seed=1960, chart_err_nm=0.8,     # fast kort (7.3 (2))
     helos=False,
 )
 

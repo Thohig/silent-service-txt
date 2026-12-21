@@ -43,6 +43,36 @@ def test_the_caribbean_squares_and_the_norwegian_sea_build_their_sea_from_the_ar
     assert tail.current_set == NORSKA.current_set and tail.weather is None
 
 
+def test_the_caribbean_squares_are_windows_of_one_fixed_chart_shared_with_the_world():
+    """7.3 (2): Karibien har ett fast kort (världspatrullens, 60 × 60 nm), och kvadraterna 7, 12 och 14 är utsnitt ur det:
+    samma botten och sjökort i varje frö och variant, och samma djup som världen på samma ställe. Norska havet har sitt
+    eget fasta kort."""
+    import numpy as np
+    from sim.scenario import build_scenario
+    assert KARIBIEN.chart_seed is not None and NORSKA.chart_seed is not None
+    world = build_scenario("karibien", random.Random(3))
+    assert world.world.env.seabed == build_scenario("karibien", random.Random(8)).world.env.seabed
+    xs, ys = np.meshgrid(np.linspace(0, 20, 9), np.linspace(0, 20, 9))
+    for keys, area in ((("kuba", "kuba-kort"), KVADRAT7), (("konvoj", "konvoj-kort", "konvoj-mot"), KVADRAT12),
+                       (("krig", "krig-kort"), KARIBIEN_KRIG), (("svansen-kort",), NORSKA)):
+        scs = [build_scenario(k, random.Random(s)) for k in keys for s in (0, 5)]
+        first = scs[0]
+        for sc in scs[1:]:
+            assert sc.world.env.seabed == first.world.env.seabed and sc.chart_seabed == first.chart_seabed
+        assert first.chart_seabed != first.world.env.seabed       # kortet har sina fel
+        if area.window is not None:
+            key, x0, y0 = area.window
+            assert key == "karibien" and x0 + area.size_nm <= KARIBIEN.size_nm and y0 + area.size_nm <= KARIBIEN.size_nm
+            got = first.world.env.seabed.depths(xs, ys)
+            assert np.allclose(got, world.world.env.seabed.depths(xs + x0, ys + y0))
+            assert np.allclose(first.chart_seabed.depths(xs, ys), world.chart_seabed.depths(xs + x0, ys + y0))
+            n = area.size_nm                                    # bara vraken i kvadraten står på dess kort
+            assert all(0 <= w.x <= n and 0 <= w.y <= n for sb in (first.world.env.seabed, first.chart_seabed)
+                       for w in sb.wrecks)
+    # dramat dras fortfarande ur fröet
+    assert len({build_scenario("kuba", random.Random(s)).world.contacts[0].state.x for s in (0, 1, 2)}) == 3
+
+
 def test_clyde_builds_its_sea_from_the_area():
     """7.1 (1): Firth of Clyde är ett område; scenariot har dramat och tar havet därifrån."""
     from sim.harbor import HarborDefense, PatrolBoatAI

@@ -10,6 +10,32 @@ Efter översikten (Ö1–Ö6) förstorade Tab bara panelerna, och bryggan och pe
 tillbaka till översikten (`web/client/src/vyer/vy.ts`, `tabOrdning`; raden när kaptenen tar befälet säger det).
 Hytten och loggboken nås som förut med sina ord.
 
+## 2026-12-21 – 7.3 (2): Karibiens fasta kort, delat av kvadraterna och världen
+
+- **I spel:** Karibien har ett fast kort, samma botten och sjökort i varje spel och i världspatrullen
+  (`area.KARIBIEN.chart_seed` 1942, `seabed.karibien_seabed`, 60 × 60 nm). Det är byggt efter världens platser:
+  västra banken med fiskeläget och ankarplatsen vid kanten, bankkanten i nordostra hörnet, mittgrundet, djupt längs Kuba,
+  ett berg i varje kvadrat och fyra vrak från 1942. Kvadrat 7 (kuba), kvadrat 12 (konvojen) och kvadrat 14
+  (krigspatrullen, den korta varianten 20 nm av den) är utsnitt ur det, med origo 40,40, 12,36 respektive 28,14. Förut
+  drogs en bank längs västra eller östra sidan om i varje spel. Nu ligger fiskebåtarna i kvadrat 7 på bankkanten i
+  nordost, och kvadraterna 12 och 14 är djuphav med ett berg (14 också mittgrundet). Kvadraternas platser för solen och
+  månen är utsnittens mitt (kvadrat 7 24,5 ⇒ 22,8° N, gryningen ~2 min senare). Norska havet (svansen) har ett eget
+  fast kort (`chart_seed` 1960). Trafiken, vädret och dramat dras som förut ur spelets frö.
+- **Bankerna är smala med avsikt.** Över en bank på 150–250 m kommer båten inte under jagarnas laddningar. Med västra
+  banken 16 nm bred och en kustbank 10 nm längs Kuba förlorade verktygsboten i världen 2 ⇒ 5 av 8, alla över bankerna;
+  med 11 och 5 nm fortfarande 5 av 8. Nu är västra banken 6,5–7,5 nm (som förr den enda banken, ~5 nm) och längs Kuba
+  är det djupt (Gamla Bahamakanalen).
+- **Var:** `seabed.karibien_seabed`, `Seabed.window` och `shifted` i bankerna, bergen, ryggen och rännan;
+  `AreaDef.window` (utsnittet ur ett annat områdes fasta kort) och `seabed_last` (Karibiens botten dras sist i världen,
+  som förut); `scenario/varld.py`. Testerna: `tests/test_area.py` (samma kort i alla frön och varianter, kvadraterna lika
+  med världen på samma ställe) och `tests/test_seabed.py` (utsnittet). Klientens fixturer och bildreferenserna för
+  kuba-kort och konvoj-kort är omtagna.
+- **Mätt** (`kontroll.py`, frön 0–7, konvojerna och krig-kort 0–15): kuba, konvojerna, krig-kort och svansen-kort samma
+  utfall. kuba-kort ja rapporterad 5 ⇒ 4 av 8, med 16 frön 6 ⇒ 6. krig ja förlorad 2 ⇒ 0 av 8, med 16 frön 3 ⇒ 1 (frö 6
+  sänktes förut på banken, 127 m; kvadrat 14 har ingen bank). Världen i Actions (`varld.py`, 24 h, frön 1–8, före ⇒
+  efter): ja förlorad 2 ⇒ 2, verktyg 2 ⇒ 2, luckor över 30 min 28 ⇒ 30 % och 17 ⇒ 15 %. Baslinjen är sparad för de åtta
+  scenarierna.
+
 ## 2026-12-21 – 7.3 (1): Karibiens kvadrater och Norska havet som områden
 
 - **I spel:** inget. Scenarierna i Karibien och Norska havet bygger sitt hav ur områden (beslut 11 steg 1), som Clyde

@@ -79,6 +79,16 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   30 × 30 nm, 28 oktober 02.43): natt (sikt 1,5 nm), sjö 3, havsbruset 60 dB, strömmen 0,3 kn mot 30°, botten
   `seabed: "arctic"` (djuphavsslätten med en rygg, kortets fel 0,8 nm), inga fartyg och inget flyg. Kuba, konvojen,
   krigspatrullen och svansen har bara dramat.
+  **Fasta kort** (7.3 (2)): Karibien har ett kort, världspatrullens (`area.KARIBIEN`, `seabed.karibien_seabed`,
+  `chart_seed` 1942, 60 × 60 nm, platsen är mitten): djuphav 1 750–2 050 m i söder som djupnar 12 m per nm norrut,
+  djupt längs Kuba (Gamla Bahamakanalen), västra banken (130–180 m, kanten 6,5–7,5 nm in, en ränna genom den;
+  fiskeläget och ankarplatsen vid kanten), bankkanten i nordostra hörnet (x + y > ~111), mittgrundet (toppen
+  150–220 m) och ett berg (250–400 m) i var och en av kvadraterna, och fyra vrak. Kvadraterna är utsnitt ur det
+  (`AreaDef.window`, `Seabed.window`): kvadrat 7 i nordostra hörnet (origo 40, 40; fiskebåtarna och spaningstrålaren på
+  bankkanten), kvadrat 12 i nordväst (12, 36) och kvadrat 14 i östra halvan (28, 14; krig-kort är dess 20 × 20 nm).
+  Deras platser för solen och månen är utsnittens mitt i världens (förut kvadrat 7 vid 24,5° N, nu 22,8° N: gryningen
+  ~2 min senare). Norska havet har ett eget fast kort (`chart_seed` 1960). Bankerna är smala med avsikt: över en bank på
+  150–250 m kommer båten inte under jagarnas laddningar (`kalibrering/README.md`).
 - **Is:** `ice.py` är sanning (bara isekolodet i `navigation/ice.py`, mastkontrollerna
   `masts_clear` och periskopets `ice_view` läser den); `icemap.py` är kunskap, byggd av `IceSounded` med
   beräknad position. Öppningars kvalitet = lägesosäkerhet (växer 8 m/min) mot
@@ -207,8 +217,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   inte: en ankarplats bortom sikten ger inget foto (`off.photo.nothing` med `fog`) och föreslås inte. Per
   scenario: kuba regn 0,25/h, jagad 0,2, konvoj och krig regn 0,2 och dimma 0,08, Clyde 0,3 och 0,15, sundet 0,1
   och 0,2, övning och svansen 0,15 och 0,05, Arktis och duellen dimma 0,1.
-- **Vrak** (`seabed.Wreck`, `Seabed.wrecks`, `place_wrecks`; 2026-11-25): två vrak på kubabanken (tankfartyg och
-  fraktfartyg sänkta 1942), två på kustbanken i sundet, tre i Clyde; egen slump ur scenariots värden. Kortet
+- **Vrak** (`seabed.Wreck`, `Seabed.wrecks`, `place_wrecks`; 2026-11-25): tre vrak på Karibiens västra banken och ett
+  på bankkanten i nordost (tankfartyg och fraktfartyg sänkta 1942; på Karibiens fasta kort sedan 7.3, i kvadrat 7 det i
+  nordost), två på banken i jagad (`kuba_seabed`), två på kustbanken i sundet, tre i Clyde; egen slump ur scenariots värden. Kortet
   (`chart_copy`) har de flesta (`WRECK_UNCHARTED_P` 0,25 saknas), lite fel i läget, ritade som Ш och kända platser
   (`Knowledge` gör dem till `Waypoint`, "vraket"/"vrak 1" …, `kurs mot vraket`). Ekolodet rakt över ett vrak
   (`WRECK_ECHO_NM` 0,04) ser ett föremål; står ett vrak på kortet inom 0,8 nm från besticket blir det en fix

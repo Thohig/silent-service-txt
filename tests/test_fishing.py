@@ -35,6 +35,7 @@ def test_running_into_the_trawl_snags_us_and_the_fisherman_calls_it_in():
     own.state.depth = own.state.ordered_depth = td + 5
     dd = g.world.ais[0]
     dd.datum = None
+    dd.vessel.state.x, dd.vessel.state.y = tx - 4.0, ty - 4.0     # inom radions räckvidd (`TRAWL_ALARM_NM`)
     g.tick()
     assert t.snagged_t is not None and own.sys.health["propulsion"] < 1.0
     assert dd.datum is not None and dd.datum.sigma == F.TRAWL_ALARM_SIGMA_NM

@@ -19,7 +19,6 @@ from ..goals import OwnBoatSunk, PatrolGoal
 from ..helo import HeloDef, HeloPatrol
 from ..entities import Vessel
 from ..ownship import BOAT_NAMES, OwnShip
-from ..seabed import kuba_seabed
 from ..ship import ShipState
 from ..theatre import TheatreDef
 from ..traffic import TrafficGenerator
@@ -219,8 +218,8 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     separate = boats > 1                            # varje båt slutar för sig (M5.4)
     horizon = SEA_S if separate else LIMIT_S        # havet räcker för en båt som går in sent
     # kustområdena (7.1, Clyde): botten och kortet (fast kort), tidvattnet och molnen ur området, först; Karibiens
-    # botten dras sist, som förut
-    coast = bool(adef.seabed)
+    # botten (fast kort sedan 7.3) dras sist, som förut
+    coast = bool(adef.seabed) and not adef.seabed_last
     extra, tide, chart = {}, None, None
     if coast:
         extra["seabed"], chart = adef.make_seabed(random.Random(rng.random()))
@@ -275,10 +274,8 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     world.goals.append(PatrolGoal(ESCAPE_NM))
     if separate:
         world.goals.append(OwnBoatSunk())          # skytten som sänkt en annan spelares båt kallas hem (7.0)
-    if not coast:
-        sb_rng = random.Random(rng.random())
-        env.seabed = kuba_seabed(sb_rng, (own[0].state.x, own[0].state.y), size)
-        chart = env.seabed.chart_copy(sb_rng, err_nm=0.5)
+    if not coast:                                   # Karibiens fasta kort (7.3 (2)), dragen sist som förut
+        env.seabed, chart = adef.make_seabed(random.Random(rng.random()))
     tide_table = tide.table_copy(random.Random(rng.random())) if tide is not None else None
     known = [(name, x, y, 0.1, 0) for name, x, y in adef.places] + _camp_positions(world)
     order = WORLD_ORDERS.get(adef.key, WORLD_ORDER).format(

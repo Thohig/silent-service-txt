@@ -1089,6 +1089,20 @@ och Nord-3:s botten och sjökort är desamma i alla frön (duellens korta hav, 1
 - I spel: fjorden är nu densamma varje gång. Den är nästan rak de första milen, så bryggan ser fartyget som möter oss
   redan från kajen (8–10 nm, alla frön). `tests/test_massen.py` väntar därför in de första rapporterna.
 
+**Karibiens fasta kort (2026-12-21, 7.3 (2), `area.KARIBIEN.chart_seed` 1942, kvadraterna 7, 12 och 14 utsnitt ur det;
+`area.NORSKA.chart_seed` 1960):** samma botten och sjökort i alla frön, i scenarierna och i världen.
+- Bankernas bredd mot världen (verktygsboten, `varld.py`, 24 h, frön 1–8, lokalt på Macen; före: en bank ~5 nm längs
+  ena sidan, dragen i varje spel, förlorad 2): västra banken 16 nm och kustbank 10 nm ⇒ förlorad 5, alla fem över
+  bankerna (botten 169–255 m, båten nere på 150 m och fast); 11 och 5 nm ⇒ 5 (4 över banken); västra banken 7 nm och
+  djupt längs Kuba ⇒ 2 (båda på västra banken, som före). Den sista är byggd.
+- `kontroll.py --bara kuba,kuba-kort,konvoj,konvoj-kort,konvoj-mot,krig,krig-kort,svansen-kort` (frön 0–7, konvojerna och
+  krig-kort 0–15), före ⇒ efter: samma utfall utom kuba-kort ja rapporterad 5 ⇒ 4 av 8 (16 frön: 6 ⇒ 6, missad 9 ⇒ 8)
+  och krig ja förlorad 2 ⇒ 0 av 8 (16 frön: 3 ⇒ 1; frö 6 sänktes förut över banken på 127 m, kvadrat 14 har ingen
+  bank nu). Baslinjen är sparad för de åtta scenarierna.
+- Världen i Actions (`matning_ci.py 24 frön=8`, före `m7-3-fore` ⇒ efter `m7-3-efter2`): passiv oförändrad; ja förlorad
+  2 ⇒ 2, jakter med anfall 48 ⇒ 33, i luckor > 30 min 28 ⇒ 30 %, vägd 24 ⇒ 25 min; verktyg förlorad 2 ⇒ 2, jakter 49
+  ⇒ 50, luckor 17 ⇒ 15 %, vägd 12 ⇒ 12 min. Med de breda bankerna (`m7-3-efter`): verktyg förlorad 5, ja 2.
+
 **Clyde i världen (2026-12-21, 7.1 (3), `varld.py scenario=clyde-varld`, Actions, 24 h, frön 1–8):**
 - ja: 8 patrullerar. Underrättelser 19, rapporter och pejlingar 31, jaktgrupper 31. Jakter med anfall 15, alla undan
   efter i median 129 min (längst 152). Jagad 23 % av tiden, beredskapen högst 1,9. Lucka i median 6 min, p90 36 min,

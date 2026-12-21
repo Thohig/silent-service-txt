@@ -103,7 +103,7 @@ def test_no_cable_under_the_ice(monkeypatch):
 # --- L3: mottagningens kvalitet ---------------------------------------------------------
 
 def test_garbled_by_day_too_fast_and_too_deep_then_whole_after_the_fix():
-    g, reports = _game()
+    g, reports = _game(seed=1)     # ett frö där sonar inte har en ny kontakt före telegrammet i kön (Karibiens fasta kort, 7.3)
     g.world.env.is_day = lambda t: True
     _at(g, 45, 4.5)
     radio = _window_in(g)
