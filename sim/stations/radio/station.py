@@ -29,6 +29,8 @@ from .sending import SendingMixin
 class RadioStation(ReceptionMixin, SendingMixin, Station):
     REACHES_WORLD = True        # sändningar (pejlbara emissioner), stabens meddelanden och krigsskådeplatsen
     role = Role.RADIO
+    # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
+    _clear_open: tuple[int, int, str, bool] | None = None
     MAST_ORDERS = (SendReport,)
     COMMANDS = [
         CommandSpec(r"(?:sänd |sand )?kort rapport|rapportera kort",
@@ -461,6 +463,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
             self._task_report_advice()
         if self.report_windows:
             self._watch_answer()
+        self._clear_watch()
         now = self.now
         for i, w0 in enumerate(self.windows):
             if w0 <= now < w0 + self.window_len:
@@ -539,6 +542,17 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
             why = {"why": "hunted"}
         elif self._attacking():
             why = {"why": "attack"}
+        elif (poor := self._only_poor_holds()) is not None:
+            # bara en dålig lösning håller oss nere (handprovet 2026-12-20, kuba-kort frö 4, 12, 15: plottet "kanske
+            # 4,7–5,6 nm", sanningen 8–9 nm vid stängningen, och rapporten missades): föreslå att gå upp och sända
+            d = {"clock": self.game.clock_str(w0 + self.window_len)[:5], "minutes": max(1, round(left / 60)),
+                 "why": "poor", "designation": poor[0], "range": poor[1]}
+            up = self._up_order()[0]
+            if up is not None and self.suggest(f"closing{i}", "radio.closing", {**d, "what": up}, order=up,
+                                               cooldown=0):
+                return
+            self.say("radio.closing", d)        # uppe redan: sändningsförslaget kommer (`_report_advice`)
+            return
         elif near is not None:
             why = {"why": "threat", "designation": near[0], "range": near[1]}
         elif k.air_close_now():

@@ -64,7 +64,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `radio.closing` säger "vi anfaller", `radio.clear` "Anfallet är över"; 2026-11-26).
   När ordern kräver en rapport och fönstret stänger om 5 min (högst halva fönstret, `CLOSING_WARN_S`) utan att
   den sänts säger radion det, en gång per fönster, med skälet (`radio.closing`: jagade, hot nära, flyget, djupet,
-  eller "sänd rapport, så går den"; 2026-11-25).
+  eller "sänd rapport, så går den"; 2026-11-25). Är det enda skälet en dålig lösning (`_only_poor_holds`: inte jagade,
+  inget anfall eller flyg, inget hot med lösning ≥ osäker inom 5 nm, inget örlogsfartyg tappat nyss utan lösning eller
+  med en som duger; ett som tappats med bara en dålig lösning räknas som den dåliga lösningen) är `radio.closing` ett förslag
+  om periskopdjup, och uppe föreslår radion sändningen trots den dåliga lösningen (handprovet 2026-12-20, kuba-kort: 3
+  av 16 rapporter missades på en jagare som plottet kallade "kanske 4,7–5,6 nm" och som var 8–9 nm bort). `radio.clear`
+  sägs en gång till efter 2 min (`CLEAR_REPEAT_S`, "Jag föreslår igen") om det inte besvarats: ett annat förslag tog
+  dess plats eller kaptenen teg (`_clear_watch`; kuba-kort frö 3: plottets ben kom samma sekund och radions förslag
+  försvann).
   En station som frågar om kaptenens egen order visas som FRÅGA i huvudraden ("ja upprepar") och "Fråga: ja =
   … igen" i vyernas orderrad (`StatusSnapshot.question`), förslag som förut (2026-11-26).
 - **Huvudstaben** (`sim/headquarters.py`, R3; ägs av radion, läser aldrig världen): vet bara vad vi

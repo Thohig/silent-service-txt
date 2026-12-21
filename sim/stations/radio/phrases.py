@@ -61,6 +61,10 @@ def _closing_why(d: dict) -> str:
     if why == "threat":
         return (f"Plottet har {d['designation']} på {nm(d['range'])} sjömil, för nära för att sända: "
                 "den pejlas.")
+    if why == "poor":
+        return (f"Plottet har {d['designation']} på kanske {nm(d['range'])} sjömil, men lösningen är dålig. Tiden går "
+                "ut: " + (f"föreslår {d['what']} och sedan sänd rapport." if d.get("what")
+                          else "vi är uppe, sänd rapport, så går den."))
     if why == "attack":
         return "Vi anfaller: jag föreslår ingen sändning förrän skottet gått, den pejlas."
     if why == "air":
@@ -76,6 +80,9 @@ def _closing_why_ru(d: dict) -> str:
         return "Пока нас преследуют, передавать не предлагаю: запеленгуют."
     if why == "threat":
         return f"{R.contact(d['designation']).capitalize()} в {R.dec(d['range'], R.MILE, "prep")}, слишком близко."
+    if why == "poor":
+        return (f"{R.contact(d['designation']).capitalize()}, возможно, в {R.dec(d['range'], R.MILE, "prep")}, решение "
+                "плохое. Время выходит: " + ("предлагаю подвсплыть и передать." if d.get("what") else "можно передавать."))
     if why == "attack":
         return "Идём в атаку: до залпа передавать не предлагаю, запеленгуют."
     if why == "air":
@@ -194,7 +201,7 @@ PHRASES = {
         "Plottet har inga hot nära längre" if d.get("none") else
         f"Plottet har nu {d['designation']} på {nm(d['range'])} sjömil")
     + (f", och sambandstillfället stänger kl {d['close']}" if d.get("close") else "")
-    + f". Föreslår {d.get('what', 'antenndjup')}.",
+    + f". {'Jag föreslår igen' if d.get('again') else 'Föreslår'} {d.get('what', 'antenndjup')}.",
     "radio.listen": lambda d: "Lyssnar på kortvåg efter Moskva.",
     "radio.listen.lost": lambda d: "Tappade Moskva, antennen kom under ytan.",
     "radio.moscow": lambda d: f"Kapten, radio. Radio Moskva hörs, remsa nummer {d['telegram']}.",
@@ -278,7 +285,7 @@ RU_PHRASES = {
         f"{R.contact(d['designation']).capitalize()} не слышно {R.count(d['quiet'], R.MINUTE_ACC)}. "
         if d.get("quiet") else "Угрозы рядом больше нет. " if d.get("none") else
         f"{R.contact(d['designation']).capitalize()} теперь в {R.dec(d['range'], R.MILE, "prep")}. ")
-    + "Предлагаю подвсплыть.",
+    + ("Ещё раз предлагаю подвсплыть." if d.get("again") else "Предлагаю подвсплыть."),
     "radio.suggest.look": lambda d: f"{R.CAPTAIN}, радист. Мы на перископной глубине для донесения. Предлагаю "
     "осмотреться в перископ перед передачей.",
     "radio.suggest.leave": lambda d: f"{R.CAPTAIN}, радист. Донесение передано. Если нас запеленговали, искать "

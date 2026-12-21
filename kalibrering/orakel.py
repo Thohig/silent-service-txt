@@ -101,7 +101,12 @@ class Orakel:
         if r.type in NAV_WARN:
             self.last_nav_warn = g.now
         if r.role and r.kind != "system" and r.type not in REPEAT_OK:
-            key = (r.type, str(r.data.get("designation") or ""))
+            # om samma kontakt: beteckningen, telegrammets nummer, annars bäringen i 30°-steg (två okända pingare i olika
+            # bäringar är två källor; i världen hörs flera på en gång)
+            d = r.data
+            b = d.get("bearing")
+            key = (r.type, str(d.get("designation") or d.get("telegram") or
+                               (round(b / 30) % 12 if isinstance(b, (int, float)) else "")))
             ts = [t for t in self.said.get(key, []) if g.now - t <= REPEAT_S] + [g.now]
             self.said[key] = ts
             if len(ts) >= REPEAT_N:

@@ -30,8 +30,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   vid farleden i hela Clyde (6 av 8 spel hörde aldrig Polarisbåten) hör till Clydes uppdrag i världen, planens 9.4.
 - Torpedlarmet (2026-11-26): en torped som tystnar tidigt håller larmet i upp till 12 min ("håll farten"); blir det
   för länge i 28 knop när den faktiskt är borta?
-- Radion i kuba-kort och konvoj-kort (2026-11-25): "väntar på djupet" på en jagare med dålig lösning, och
-  `radio.closing` 5 min före stängning; för försiktig, eller lagom?
+- ~~Radion i kuba-kort och konvoj-kort (2026-11-25)~~ Besvarat huvudlöst 2026-12-20 och rättat i H1 (3): lagom i
+  konvoj-kort, för försiktig i kuba-kort när bara en dålig lösning höll oss nere; stängningen är då ett förslag.
 - Talnivån: blir `tal viktigt` lagom, saknas något som borde höras (ändra `ROUTINE_TYPES` i `sim/phrases.py`), och
   låter "Есть" som kvittens rätt? Mät före och efter med `kalibrering/talniva.py --typer` (i jagad-kort läses
   sonarens "pingarna mycket starka" och maskins slammer mest på nivån viktigt).

@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – H1 (3): radion – stängningen blir ett förslag när bara en dålig lösning håller oss nere
+
+- **I spel:** när ordern kräver en rapport och fönstret stänger om 5 min, och det enda som håller oss på djupet är en
+  dålig lösning på ett örlogsfartyg (inte jagade, inget anfall eller flyg, inget hot med lösning ≥ osäker inom 5 nm,
+  inget örlogsfartyg tappat nyss utan lösning eller med en som duger), är `radio.closing` ett förslag om periskopdjup
+  ("lösningen är dålig, men tiden går ut"), och uppe föreslår radion sändningen trots den dåliga lösningen. Ett
+  örlogsfartyg som tappats med bara en dålig lösning räknas som den dåliga lösningen (`_only_poor_holds`,
+  `_threat_lost(sure_only=True)`): i handprovets frön var det så väntan höll. `radio.clear` ("föreslår periskopdjup")
+  sägs en gång till efter 2 min om det inte besvarats (`CLEAR_REPEAT_S`, `_clear_watch`): ett annat förslag tog dess
+  plats, eller kaptenen teg; ja eller nej avslutar. Gäller scenariernas fönster och världens sambandstider.
+- **Varför:** handprovet 2026-12-20 i kuba-kort: 3 av 16 rapporter missades på en jagare som plottet kallade "kanske
+  4,7–5,6 nm" och som var 8–9 nm bort vid stängningen, och i frö 3 kom radions förslag och plottets ben samma sekund och
+  radions försvann.
+- **Mätt:** kuba-kort 0–15 (ja): rapporterad 4 ⇒ 6 av 16 (frö 3 med det upprepade förslaget, frö 4 med stängningens; i
+  12 och 15 tog flygradarn oss ned igen), konvoj-kort 0–15 oförändrat; världen (`varldsorakel.py båtar=3 timmar=6
+  frön=1-3`): samma larm före och efter, ett stängningsförslag. `kontroll.py`: kuba-kort ja rapporterad 3 ⇒ 5 av 8.
+  `tests/test_report.py`.
+- **Oraklet:** `upprepar` (H1 (1)) räknar per kontakt som beteckningen, telegrammets nummer eller bäringen i 30°-steg:
+  i världen hörs flera okända pingare på en gång ("Någon söker" i fyra bäringar på 10 s, `tests/test_varldsorakel.py`).
+
 ## 2026-12-21 – H1 (2): bandet – ingen förföljelse efter "hinner inte ikapp", inga master medan bandet går
 
 - **I spel:** efter "vi hinner inte ikapp" (`sonar.record.outrun`) föreslår sonar ingen förföljelse mot bäringen

@@ -9,7 +9,7 @@ from ...geo import angle_diff, distance
 from ...reports import Quality
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
 from .common import (
-    AIR_LEFT_S, AIR_QUIET_S, LOOK_WAIT_S, LOST_RECENT_S, POOR_NEAR_F, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
+    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, LOOK_WAIT_S, LOST_RECENT_S, POOR_NEAR_F, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
     RISK_LONG_S, RISK_MID_NM,
     RISK_MID_S, RISK_NEAR_NM, VLF_DEPTH,
 )
@@ -85,12 +85,13 @@ class SendingMixin:
         st = self.own.state
         self.world.emit_em(Emission("hf", st.x, st.y, self.own.id, self.now, duration=seconds))
 
-    def _threat_near(self) -> tuple[str, float] | None:
-        """Närmaste hotkontakt som plottet har inom RADIO_SAFE_NM (beteckning, sjömil)."""
+    def _threat_near(self, sure_only: bool = False) -> tuple[str, float] | None:
+        """Närmaste hotkontakt som plottet har inom RADIO_SAFE_NM (beteckning, sjömil). sure_only: bara de med en
+        lösning som är minst osäker (inte örlogsfartygen på en dålig lösning)."""
         best = None
         for tr in self.game.knowledge.tracks.values():
             sol = tr.solution
-            if not tr.threat or not tr.held or sol is None:
+            if not tr.threat or not tr.held or sol is None or sure_only and sol.quality < Quality.OSAKER:
                 continue
             # ett örlogsfartyg räknas också på en dålig lösning (konvoj-kort frö 5: jagaren var säker på
             # 4,1 nm, plottet började om efter en manöver och radion föreslog djup 40; två minuter senare
@@ -106,10 +107,11 @@ class SendingMixin:
                 best = (tr.designation, sol.range_nm)
         return best
 
-    def _threat_lost(self) -> tuple[str, int] | None:
+    def _threat_lost(self, sure_only: bool = False) -> tuple[str, int] | None:
         """Ett örlogsfartyg (jagare, ubåt) som plottet tappat de senaste LOST_RECENT_S och som inte var
         säkert långt bort: (beteckning, minuter sedan). Konvoj-kort frö 5: jagaren tappades nära, radion
-        föreslog djup 40 för långvågen elva minuter senare, och två minuter därefter hade jagaren oss."""
+        föreslog djup 40 för långvågen elva minuter senare, och två minuter därefter hade jagaren oss.
+        sure_only: inte de som bara har en dålig lösning (de räknas som den dåliga lösningen, `_only_poor_holds`)."""
         best = None
         for tr in self.game.knowledge.tracks.values():
             if tr.held or tr.sunk or tr.benign or tr.friendly or not tr.observations:
@@ -119,12 +121,55 @@ class SendingMixin:
                 continue
             age = self.now - tr.observations[-1].t
             sol = tr.solution
+            if sure_only and sol is not None and sol.quality < Quality.OSAKER:
+                continue
             if age > LOST_RECENT_S or sol is not None and sol.quality >= Quality.OSAKER \
                     and sol.range_nm >= RADIO_SAFE_NM:
                 continue
             if best is None or age < best[1]:
                 best = (tr.designation, age)
         return (best[0], max(1, round(best[1] / 60))) if best else None
+
+    def _only_poor_holds(self) -> tuple[str, float] | None:
+        """Det enda som håller oss på djupet är en dålig lösning på ett örlogsfartyg (POOR_NEAR_F), hållet eller tappat
+        nyss med bara den dåliga lösningen: (beteckning, plottets avstånd). None om något annat håller oss: jagade,
+        anfall, flyget nära, ett hot med en lösning minst osäker inom RADIO_SAFE_NM, ett örlogsfartyg tappat nyss utan
+        lösning eller med en som duger (handprovet 2026-12-20, kuba-kort frö 4, 12, 15: jagaren med "kanske 4,7–5,6
+        nm" tappades under väntan och var 8–9 nm bort vid stängningen)."""
+        k = self.game.knowledge
+        if k.hunted(self.now) or self._attacking() or k.air_close_now() or \
+                self._threat_near(sure_only=True) is not None or self._threat_lost(sure_only=True) is not None:
+            return None
+        near = self._threat_near()
+        if near is not None:
+            return near
+        lost = self._threat_lost()
+        if lost is None:
+            return None
+        tr = k.tracks.get(lost[0])
+        return (lost[0], tr.solution.range_nm) if tr is not None and tr.solution is not None else None
+
+    def _closing_time(self, i: int, w0: int) -> bool:
+        """Fönstret stänger snart (CLOSING_WARN_S, högst halva fönstret): då räcker inte en dålig lösning för att vänta."""
+        return w0 + self.window_len - self.now <= min(CLOSING_WARN_S, self.window_len // 2)
+
+    def _clear_watch(self) -> None:
+        """Radions "föreslår periskopdjup" (radio.clear): besvarat (ja eller nej medan det var kaptenens förslag) eller
+        uppe ⇒ klart; annars (ett annat förslag kom i samma sekund, kuba-kort frö 3) upprepas det en gång efter
+        CLEAR_REPEAT_S (`_clear_advice`)."""
+        if self._clear_open is None:
+            return
+        i, t, order, seen = self._clear_open
+        sug = self.game.suggestion
+        ours = sug is not None and sug[0] == order and sug[2] >= t
+        if self._up_order()[0] is None or i >= len(self.windows) or \
+                self.now >= self.windows[i] + self.window_len or seen and sug is None:
+            self._clear_open = None
+            self._waiting.discard(i)
+        elif ours and not seen:
+            self._clear_open = (i, t, order, True)
+        elif seen and not ours:
+            self._clear_open = (i, t, order, False)     # ett annat förslag tog dess plats: obesvarat
 
     def _far_threat(self) -> tuple[str, float] | None:
         """Närmaste hotkontakt med en lösning, för att säga hur långt bort den är."""
@@ -137,6 +182,9 @@ class SendingMixin:
         """Vi väntar på djupet: föreslå antenndjup när hotet gått längre bort."""
         if self._threat_near() is not None or self.game.knowledge.hunted(self.now) or \
                 self._threat_lost() is not None or self._attacking():
+            return
+        again = self._clear_open is not None and self._clear_open[0] == i
+        if again and self.now - self._clear_open[1] < CLEAR_REPEAT_S:
             return
         self._waiting.discard(i)
         far = self._far_threat()
@@ -153,7 +201,12 @@ class SendingMixin:
         up, _ = self._up_order()
         if up is None:
             return
-        self.suggest(f"clear{i}", "radio.clear", {**d, "what": up}, order=up, cooldown=0)
+        if again:
+            self._clear_open = None
+            self.suggest(f"clear{i}again", "radio.clear", {**d, "what": up, "again": True}, order=up, cooldown=0)
+        elif self.suggest(f"clear{i}", "radio.clear", {**d, "what": up}, order=up, cooldown=0):
+            self._waiting.add(i)                    # en gång till om det inte besvaras (`_clear_watch`)
+            self._clear_open = (i, self.now, up, False)
 
     def _task_target(self) -> tuple[str, Quality] | None:
         """Spaningsuppgiftens fartyg som rapporten kan säga något om (beteckning, lösningens kvalitet), eller None:
@@ -229,7 +282,9 @@ class SendingMixin:
         if not self._report_due(i) or self.tx_done_t is not None:
             return
         position_only = not self.report_required
-        if self.game.knowledge.hunted(self.now) or self._threat_near() is not None or self._attacking():
+        poor_closing = self._closing_time(i, w0) and self._only_poor_holds() is not None
+        if self.game.knowledge.hunted(self.now) or self._threat_near() is not None and not poor_closing or \
+                self._attacking():
             return
         st, k = self.own.state, self.game.knowledge
         air_recent = k.air_close_t is not None and self.now - k.air_close_t < AIR_QUIET_S

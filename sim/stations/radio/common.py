@@ -17,6 +17,7 @@ LEAVE_KN = 8                 # … i den här farten på turbinen (4 på smygmot
 LOOK_WAIT_S = 120            # rundblicken före lägesrapporten (3.10): så länge väntar sändningsförslaget på den
 ANSWER_S = 3600             # flyget eller jagarna inom så här lång tid efter en sändning: radiomannen minns det
 CLOSING_WARN_S = 300        # fönstret stänger om så här länge utan rapport: radion säger det (högst halva fönstret)
+CLEAR_REPEAT_S = 120        # "föreslår periskopdjup" (radio.clear) obesvarat så länge: en gång till
 LOST_RECENT_S = 900         # ett örlogsfartyg som plottet tappat så nyss: vänta på djupet med att gå upp
 POOR_NEAR_F = 0.3           # örlogsfartyg med dålig lösning: räknas närmare med högst så stor del av avståndet
 RADIO_SAFE_NM = 5.0          # en hotkontakt närmare än så enligt plottet: vänta med att gå upp

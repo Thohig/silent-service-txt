@@ -72,13 +72,13 @@ def test_radio_suggests_sending_in_the_window_at_periscope_depth():
 def test_radio_waits_when_the_plot_has_a_threat_close():
     g, types = _game(window_at=700)
     radio = g.station(RadioStation)
-    radio._threat_near = lambda: ("S-1", 3.2)
+    radio._threat_near = lambda sure_only=False: ("S-1", 3.2)
     g.world.time = 700 - 600
     for _ in range(15):
         g.tick()
     assert any(t == "radio.wait" for t, _ in types)
     assert not any(t == "radio.prewarn" for t, _ in types)
-    radio._threat_near = lambda: None
+    radio._threat_near = lambda sure_only=False: None
     for _ in range(45):
         g.tick()
     assert any(t == "radio.clear" and d.get("order") == "periskopdjup" for t, d in types)
@@ -246,3 +246,97 @@ def test_radio_waits_after_losing_a_warship_close_by():
     assert radio._threat_lost() is None                  # för länge sedan
     _warship(g, 9.0, 1.0, Q.GOD, held=False, seen_ago=300)
     assert radio._threat_lost() is None                  # säkert långt bort
+
+
+def test_only_a_poor_solution_holding_us_down_makes_the_closing_a_suggestion():
+    """Handprovet 2026-12-20 (kuba-kort frö 4, 12, 15): radion väntade på djupet för en jagare med dålig lösning,
+    "kanske 4,7–5,6 nm" (sant 8–9 nm vid stängningen), och rapporten missades. När det enda skälet är den dåliga
+    lösningen blir stängningen ett förslag att gå upp och sända."""
+    g, types = _game()
+    _far(g)
+    radio = g.station(RadioStation)
+    radio._threat_near = lambda sure_only=False: None if sure_only else ("S-9", 5.6)
+    for _ in range(60 + 150 + 60):
+        g.tick()
+        if any(t == "radio.closing" for t, _ in types):
+            break
+    assert any(t == "radio.wait" for t, _ in types)
+    closing = [d for t, d in types if t == "radio.closing"]
+    assert len(closing) == 1 and closing[0]["why"] == "poor" and closing[0].get("order") == "periskopdjup"
+    g.command("ja")
+    for _ in range(140):
+        g.tick()
+        if any(t == "radio.sent" for t, _ in types):
+            break
+        if g.active_suggestion() and g.active_suggestion()[0].startswith("sänd"):
+            g.command("ja")
+    assert any(t == "radio.sent" for t, _ in types)
+    # ett hot med en lösning som duger (eller jagade): ingen sändning, som förut
+    g2, types2 = _game()
+    _far(g2)
+    g2.station(RadioStation)._threat_near = lambda sure_only=False: ("S-9", 3.0)
+    for _ in range(60 + 150 + 60):
+        g2.tick()
+    closing = [d for t, d in types2 if t == "radio.closing"]
+    assert len(closing) == 1 and closing[0]["why"] == "threat" and "order" not in closing[0]
+
+
+def _cleared(g, types):
+    radio = g.station(RadioStation)
+    radio._threat_near = lambda sure_only=False: ("S-1", 3.2)
+    g.world.time = 700 - 600
+    for _ in range(15):
+        g.tick()
+    radio._threat_near = lambda sure_only=False: None
+    for _ in range(45):
+        g.tick()
+        if any(t == "radio.clear" for t, _ in types):
+            break
+    assert g.active_suggestion() and g.active_suggestion()[0] == "periskopdjup"
+
+
+def test_radio_says_clear_again_once_when_another_suggestion_took_its_place():
+    """Handprovet 2026-12-20 (kuba-kort frö 3): radio.clear och plottets ben kom i samma sekund, boten sa ja till
+    benet, och radion föreslog aldrig periskopdjup igen. Nu en gång till efter CLEAR_REPEAT_S."""
+    from sim.reports import Report
+    from sim.stations.radio.common import CLEAR_REPEAT_S
+    g, types = _game(window_at=700)
+    _far(g)
+    _cleared(g, types)
+    g._deliver(Report(g.now, "Sonar", "sonar.suggest.quiet", {"order": "smygmotor", "made_t": g.now},
+                      role="sonar", kind="suggest"))
+    g.command("ja")
+    for _ in range(CLEAR_REPEAT_S + 40):
+        g.tick()
+    clear = [d for t, d in types if t == "radio.clear"]
+    assert len(clear) == 2 and clear[1].get("again") and clear[1]["order"] == "periskopdjup"
+    for _ in range(CLEAR_REPEAT_S * 3):
+        g.tick()
+    assert len([t for t, _ in types if t == "radio.clear"]) == 2       # en gång till, inte mer
+
+
+def test_radio_does_not_say_clear_again_after_no():
+    from sim.stations.radio.common import CLEAR_REPEAT_S
+    g, types = _game(window_at=700)
+    _far(g)
+    _cleared(g, types)
+    g.tick()
+    g.command("nej")
+    for _ in range(CLEAR_REPEAT_S * 2):
+        g.tick()
+    assert len([t for t, _ in types if t == "radio.clear"]) == 1
+
+
+def test_a_warship_lost_with_only_a_poor_solution_counts_as_the_poor_solution_at_closing():
+    """Kuba-kort frö 4, 12, 15 (handprovet 2026-12-20): jagaren med den dåliga lösningen tappades under väntan, och
+    regeln om tappade örlogsfartyg höll oss nere till stängningen. Med bara en dålig lösning räknas den som den dåliga
+    lösningen; tappad med en lösning som duger (eller ingen) håller den oss nere som förut."""
+    from sim.reports import Quality as Q
+    g, _ = _game()
+    _far(g)
+    radio = g.station(RadioStation)
+    radio._threat_near = lambda sure_only=False: None
+    _warship(g, 5.2, 2.0, Q.DALIG, held=False, seen_ago=300)
+    assert radio._threat_lost() is not None and radio._only_poor_holds() == ("S-9", 5.2)
+    _warship(g, 3.0, 0.5, Q.OSAKER, held=False, seen_ago=300)
+    assert radio._only_poor_holds() is None

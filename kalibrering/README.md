@@ -358,6 +358,11 @@ passiva boten, `docs/ANDRINGAR.md`).** `kontroll.py` före ⇒ efter, mot baslin
   ja): bandet klart 12 av 16 före och efter (samma frön), förföljelse mot bäringen inom 15 min efter outrun 5 ⇒ 1 (den
   som är kvar kom 899 s efter repliken), fixförslag på periskopdjup medan bandet gick 2 ⇒ 1 (frö 4: efter 598 s, när
   bandet tappat ljudet).
+- Radion (stängningen som förslag när bara en dålig lösning håller oss nere, `radio.clear` en gång till): kuba-kort ja
+  rapporterad 3 ⇒ 5, missad 4 ⇒ 2 av 8 (resten som baslinjen); fingeravtrycket ändrat (kuba-kort). Handprovets mätning
+  (`harness.py kuba-kort 0-15 240`, ja): rapporterad 4 ⇒ 6 av 16, stängningsförslag 3 (frö 4 sände; i 12 och 15 tog
+  flygradarn oss ned), `radio.clear` igen 3; konvoj-kort 0–15 oförändrat. Världen (`varldsorakel.py båtar=3 timmar=6
+  frön=1-3 bot=ja`): samma larm före och efter, ett stängningsförslag på 54 båttimmar.
 
 **Världspatrullen (2026-12-17, `karibien`, M3, `varld.py 24`, frön 1–8, 24 h speltid):**
 
