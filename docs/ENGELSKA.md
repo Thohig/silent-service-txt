@@ -56,7 +56,7 @@ engelska.
 | E3 | fraserna, station för station | 2–3 steg |
 | E4 | scenarierna, telegrammen, slutrapporten | 1–2 steg |
 | E5 | menyn, handboken, remsan, radion, klientens texter; talet på engelska (webbläsarens röst) | 1 steg |
-| E6 | README och Spela på engelska, med länk till den svenska | 1 steg |
+| E6 | README och Spela på engelska, med länk till den svenska (*README gjord 2026-12-21:* `README.md` engelsk, `README.sv.md` svensk; Spela kvar) | 1 steg |
 
 Ungefär 7–9 steg, 15–25 timmar. Varaktig kostnad: varje ny fras skrivs på tre språk (svenska, engelska, ryska),
 och testerna håller ordning på det.

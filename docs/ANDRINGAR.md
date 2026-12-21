@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – README på engelska, MIT-licens och förhandsbild för länkar (synligheten på GitHub)
+
+- **I spel:** inget ändras. Spelets sida har nu en beskrivning och Open Graph-/Twitter-taggar på engelska
+  (`web/client/index.html`), så att en länk till spelet visar titel, en rad och en bild; bilden
+  `social-preview.png` (1280×640) byggs med till Pages av `web/client/bygg.mjs`. `<title>` är fortfarande `K-114`.
+- **README:** den svenska README ligger oförändrad i `README.sv.md` (med en rad under "Om spelet": spelet är en
+  historisk simulering och hyllar inte Sovjetunionen eller dagens ryska stat). `README.md` är en kortare engelsk
+  skylt: spela i webbläsaren, skärmbilder (`docs/bilder/oversikt.png`, `docs/bilder/meny.png`), vad spelet är, världen
+  och uppdragen, hur det är byggt, Development och licensen. Spelet är fortfarande på svenska; engelskan (E1–E5) står
+  kvar i `docs/ENGELSKA.md`. Det här är README-delen av E6; Spela och handboken på engelska kommer med E5–E6.
+- **Licensen:** `LICENSE`, MIT, "Copyright (c) 2026 Thohig".
+- **Repots förhandsbild:** `docs/bilder/social-preview.png` laddas upp för hand under Settings › Social preview (går
+  inte via API).
+- **Tester:** `tests/test_gamla_webben_borta.py` läser den svenska README ur `README.sv.md` och prövar den engelska
+  (Pages-länken, inget `uv run` före Development, bilderna och licensen); `tests/test_bygg.py` och e2e
+  (`flytt.spec.ts`) prövar att förhandsbilden finns i bygget.
+
 ## 2026-12-21 – T1: plottet snabbare, varmstart
 
 - **I spel:** inget som syns. Plottlaget räknar varje lösning från spårets förra lösning på samma ben (framräknad till

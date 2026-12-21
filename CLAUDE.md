@@ -3,14 +3,15 @@
 Textbaserad ubåtssimulator i realtid: sovjetisk atomubåt (Projekt 627A-liknande),
 oktober 1962. Python 3.12, numpy, uv; spelarnas klient i TypeScript (`web/client/`, i webbläsaren), Textual som
 verkstad i terminalen (`ui/`). Användaren kör macOS (Apple Silicon).
-Översikt, order och system finns i README.md – läs den först.
+Översikt, order och system finns i README.sv.md (svenska) – läs den först. README.md är den engelska
+skylten (kortare, för GitHub); håll båda i takt när något för spelaren ändras.
 
 ## Språk
 - Svara användaren på svenska.
 - Allt spelaren ser är svenska: fraser, order, rapporter. Kod, identifierare och
   kommentarer får vara svenska eller engelska, men följ omgivande fil.
 - Decimaltal i spelet med komma (`fmt.nm`, `fmt.kn`), kurser tresiffriga (`fmt_course`).
-- Spelarens dokumentation (README, Spela) leder bara till klienten på GitHub Pages (sedan bytet M8, `docs/BYTET.md`).
+- Spelarens dokumentation (README.md på engelska, README.sv.md, Spela) leder bara till klienten på GitHub Pages (sedan bytet M8, `docs/BYTET.md`).
   Att ladda ner och köra med `uv` står under "Utveckling" och är ingen reserv för spelare: Textual-versionen är
   verkstaden och saknar världen. Håll det så när README ändras.
 

@@ -1,6 +1,6 @@
 // Bygg klienten: src/main.ts → app.js, src/worker.ts → worker.js (ensamspelet; Pythons paket py/k114-sim.zip
 // gör web/sim_paket.py), plus sidan, stilen, typsnitten (fonts/, web/typsnitt.py), ikonerna
-// (ikon/) och flerspelets gamla adress (flerspel/index.html, vidare till ../ med frågan och #). `node bygg.mjs
+// (ikon/), förhandsbilden för länkar (social-preview.png) och flerspelets gamla adress (flerspel/index.html, vidare till ../ med frågan och #). `node bygg.mjs
 // [mål] [--watch]`; standardmålet är dist/. Pages lägger den i roten, startsidan (M8.2, .github/workflows/pages.yml).
 import { build, context } from "esbuild";
 import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
@@ -16,6 +16,8 @@ mkdirSync(join(out, "fonts"), { recursive: true });
 copyFileSync(join(here, "index.html"), join(out, "index.html"));
 copyFileSync(join(here, "src", "stil.css"), join(out, "stil.css"));
 for (const size of [32, 180]) copyFileSync(join(here, "..", "..", "ikon", `k114-${size}.png`), join(out, `k114-${size}.png`));
+// förhandsbilden för länkar (og:image i index.html, 1280×640); samma bild som docs/bilder/social-preview.png
+copyFileSync(join(here, "social-preview.png"), join(out, "social-preview.png"));
 mkdirSync(join(out, "flerspel"), { recursive: true });
 copyFileSync(join(here, "flerspel.html"), join(out, "flerspel", "index.html"));
 for (const f of readdirSync(join(here, "fonts"))) {
