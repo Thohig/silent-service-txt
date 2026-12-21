@@ -15,7 +15,7 @@ test("startsidan är klienten", async ({ page }) => {
   expect(svar?.status()).toBe(200);
   await expect(page).toHaveTitle("K-114");
   await expect(page.getByRole("option", { name: FORSTA.etikett })).toBeVisible();
-  for (const fil of ["k114-32.png", "k114-180.png"]) expect((await page.request.get(`/${fil}`)).status()).toBe(200);
+  for (const fil of ["k114-32.png", "k114-180.png", "social-preview.png"]) expect((await page.request.get(`/${fil}`)).status()).toBe(200);
   expect((await page.request.get("/k114.zip")).status()).toBe(404);   // den gamla webbens paket finns inte längre
   await expect(page.locator(".telefonvarning")).toHaveCount(0);       // en dator: ingen rad
   expect(fel).toEqual([]);

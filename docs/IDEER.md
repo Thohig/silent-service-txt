@@ -1,7 +1,7 @@
 # K-114 – idéer och förbättringar som inte är byggda
 
 Samlat 2026-11-15 ur tidigare samtal, genomgånget 2026-11-19. Inget av detta är beställt; varje punkt
-väntar på kaptenens (användarens) beslut. Det som redan är byggt står i CLAUDE.md, README.md,
+väntar på kaptenens (användarens) beslut. Det som redan är byggt står i CLAUDE.md, README.sv.md,
 `docs/system/` och `docs/ANDRINGAR.md`; konkreta öppna uppgifter i `docs/TODO.md`; avslagna förslag i
 CLAUDE.md.
 

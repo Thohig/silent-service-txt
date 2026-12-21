@@ -43,6 +43,9 @@ def test_klienten_ar_startsidan_och_flerspel_skickar_vidare(tmp_path):
         assert (out / name).exists(), name
     for size in (32, 180):         # varje ikon sidan länkar finns i bygget
         assert f'href="k114-{size}.png"' in html and (out / f"k114-{size}.png").exists()
+    # förhandsbilden för länkar: og:image pekar på Pages, och bilden ligger i bygget
+    assert 'property="og:image" content="https://thohig.github.io/silent-service-txt/social-preview.png"' in html
+    assert (out / "social-preview.png").exists()
     assert len(list((out / "fonts").glob("*.woff2"))) == 4
     flytt = (out / "flerspel" / "index.html").read_text(encoding="utf-8")
     assert 'location.replace(new URL("../" + location.search + location.hash' in flytt
