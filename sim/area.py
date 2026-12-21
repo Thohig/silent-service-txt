@@ -335,6 +335,8 @@ class AreaDef:
     night_visibility_nm: float | None = None
     ice: IceDef | None = None
     fairway: FairwayDef | None = None
+    # drivstationerna på isen i världen (7.2 (3)): (id, x, y) vid start; de driver med isen (`arctic.DriftStation`)
+    stations: tuple[tuple[str, float, float], ...] = ()
 
     def crisis_t(self, c: Crisis) -> int:
         """Simtiden för en händelse i krisens kalender (0 = när området börjar)."""
@@ -688,6 +690,11 @@ KOLA = AreaDef(
 # Under packisen i Nord-3 (`seabed.arctic_seabed`, 20 × 20 nm, djuphavsslätten med en rygg): det `scenario/arktis.py` och
 # `scenario/duell.py` alltid haft, nu som ett område (7.2). Polarnatt; isen driver mot sydväst, ljudet går i isens profil
 # (`ArcticProfile`, inget språngskikt). Inga fartyg på ytan och inget flyg.
+# I världen (7.2 (3), `barents-varld`): fred. Den sovjetiska drivstationen Nord-7 och den amerikanska isön T-3 driver
+# med isen genom området (en halv sjömil i timmen åt sydväst: med dem uppströms i norr är de kvar i området i över två
+# dygn); en amerikansk jaktubåt patrullerar kring T-3 efter kalendern, och efter en pejling eller en sänkning leder
+# fienden den dit (`campaign.WorldTheatre._sub_search`): under isen finns inga jagare och inget flyg. Båtarna går in
+# under iskanten i söder, kurs nord.
 NORD3 = AreaDef(
     key="nord3", name="område Nord-3", place=(85.0, 10.0), size_nm=20.0,
     start_clock=2 * 3600, date="24 OKTOBER 1962",
@@ -698,6 +705,11 @@ NORD3 = AreaDef(
     seabed="arctic", chart_seed=1962, chart_err_nm=0.8,     # fast kort (7.2 (2)); duellens korta hav är en del av det
     profile="arctic", ice=IceDef(drift_set=200.0, drift_kn=0.25),
     at_war=False, helos=False,
+    subs=(SubPatrol("jaktubåten", "ssn", box=(8.0, 6.0, 18.0, 17.0), entry=(14.0, 26.0),
+                    every_s=(2 * 3600, 6 * 3600), stay_s=(10 * 3600, 16 * 3600)),),
+    stations=(("NORD7", 7.0, 17.0), ("T3", 15.0, 18.0)),
+    places=(("Nord-7", 7.0, 17.0), ("T-3", 15.0, 18.0)),
+    start_box=(6.0, 1.0, 14.0, 4.0), start_course=20.0,
 )
 
 AREAS = {a.key: a for a in (KARIBIEN_KRIG, KARIBIEN, CLYDE, KOLA, NORD3)}

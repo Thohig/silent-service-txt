@@ -37,6 +37,11 @@ Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. 
   ut: B-36, som staben meddelar alla båtar när den gått in (`FriendlySub`), och en amerikansk jaktubåt som följer
   och dokumenterar och skjuter bara med skäl: i krig när vi sänkt något i området (fria vapen mot ubåtar,
   `_ssn_weapons_free`) eller när den hört oss skjuta. De är inga rörelser för staben.
+- **Under isen** (7.2, Barents, `area.AreaDef.ice`): inga jagare och inget flyg. Beredskapen styr jaktubåtarna i stället:
+  efter en pejling eller en sänkning leder fienden den närmaste jaktubåten i området till platsen, där den söker i en
+  ruta kring sin bild av platsen så länge beredskapen säger (`_sub_search`, `SubSearch`), och går sedan tillbaka till sin
+  patrull. Finns ingen i området kommer en in från områdets ubåtspatrull (högst var `HUNT_GAP_S`, som jaktgrupperna).
+  Stabens telegram om beredskapen talar om ubåtar under isen (`ICE_NOTICES`).
 """
 from __future__ import annotations
 
@@ -56,7 +61,7 @@ from .ownship import boat_name
 from .radiogram import RadioMessage
 from .reports import Quality
 from .ship import ShipState
-from .subpatrol import HeldNews, SubFleet
+from .subpatrol import HeldNews, PatrolSSN, SubFleet
 from .traffic import turn_soviet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
@@ -173,6 +178,23 @@ NOTICES = (
     "OCH FLYG. SÄND BARA DET NÖDVÄNDIGA.",
 )
 
+ICE_NOTICES = (             # under isen (7.2): jaktubåtarna, inga jagare eller flyg
+    "FRÅN HUVUDSTABEN. DEN AMERIKANSKA UBÅTSVERKSAMHETEN I {area} HAR MINSKAT.",
+    "FRÅN HUVUDSTABEN. ÖKAD AMERIKANSK UBÅTSVERKSAMHET I {area}: UBÅTAR SÖKER UNDER ISEN.",
+    "FRÅN HUVUDSTABEN. STARK AMERIKANSK UBÅTSVERKSAMHET I {area}. FIENDEN LEDER SINA UBÅTAR TILL VARJE "
+    "PEJLING. SÄND BARA DET NÖDVÄNDIGA.",
+)
+SUB_SEARCH_MARGIN_NM = 1.0  # under isen: jaktubåten söker i en ruta så här mycket större än fixets osäkerhet (1σ)
+
+
+@dataclass
+class SubSearch:
+    """En jaktubåt som fienden lett till en pejling eller sänkning under isen (7.2): den söker i rutan `box` till
+    `until` och går sedan tillbaka till sin egen ruta `home`."""
+    ai: PatrolSSN
+    home: tuple[float, float, float, float]
+    until: int
+
 
 @dataclass(frozen=True)
 class Notice:
@@ -277,6 +299,12 @@ class WorldTheatre(Theatre):
     entered: list[str] = field(default_factory=list)    # båtarna som varit i havet (id; de lediga har inte det, 7.0)
     _transit_of: dict[int, str] = field(default_factory=dict)   # rörelsens nummer → vägen (`area.Transit.name`, 7.1)
     _shot_t: int = -10**9                       # senast en båts torped var i vattnet (`_calm_down`)
+    sub_searches: list[SubSearch] = field(default_factory=list)  # jaktubåtarna som söker under isen (7.2)
+
+    @property
+    def under_ice(self) -> bool:
+        """Området ligger under packisen (7.2, `AreaDef.ice`): inga jagare eller flyg, jaktubåtarna söker."""
+        return self.adef is not None and self.adef.ice is not None
 
     # ------------------------------------------------------------------ rörelserna
     def populate(self, world: World) -> None:
@@ -936,6 +964,8 @@ class WorldTheatre(Theatre):
         self._broken_off(world)
         self._calm_down(world)
         self._cleanup(world)
+        if self.sub_searches:
+            self._sub_searches_done(world)
         self.fleet.step(world)
         self.subs.step(world, attack=self._ssn_weapons_free(),
                        destroyers=[ai for ai in world.ais if isinstance(ai, DestroyerAI) and ai.search is None
@@ -1041,7 +1071,7 @@ class WorldTheatre(Theatre):
             state -= 1
         if state != self.notice:
             self.notice = state
-            text = NOTICES[state].format(area=self.area_name.upper())
+            text = (ICE_NOTICES if self.under_ice else NOTICES)[state].format(area=self.area_name.upper())
             for b in world.all_boats:
                 if b.sunk:
                     continue
@@ -1083,7 +1113,10 @@ class WorldTheatre(Theatre):
 
     def _patrol(self, world: World, level: float) -> None:
         """Så många jagare patrullerar området som beredskapen säger; de som blir över går hem. Kustområdena (7.1):
-        efter områdets `PatrolDef`, och den fasta bevakningens båtar lyssnar bara i lugn de också."""
+        efter områdets `PatrolDef`, och den fasta bevakningens båtar lyssnar bara i lugn de också. Under isen (7.2)
+        patrullerar inga jagare."""
+        if self.under_ice:
+            return
         pd = self.adef.patrol if self.adef is not None else None
         if pd is None:
             want = min(PATROL_MAX, PATROL_BASE + int(level / PATROL_STEP))
@@ -1214,6 +1247,9 @@ class WorldTheatre(Theatre):
         if level is None:
             level = self.readiness.at(now)
         until = now + int(min(SEARCH_MAX_S, SEARCH_BASE_S + SEARCH_PER_LEVEL_S * self.readiness.at(now)))
+        if self.under_ice:
+            self._sub_search(world, fx, fy, sigma, level, until)
+            return
         active = [g for g in self.hunters if not g.leaving]
         if active:
             g = active[-1]
@@ -1239,6 +1275,43 @@ class WorldTheatre(Theatre):
             ai.give_up_s, ai.patterns = self._give_up_s(), PATTERNS
             if not self.at_war:
                 ai.practice_counts = False   # fred: signalladdningar för inte jakten framåt
+
+    def _sub_search(self, world: World, fx: float, fy: float, sigma: float, level: float, until: int) -> None:
+        """Under isen (7.2): fienden leder den närmaste jaktubåten i området till sin bild av platsen, där den patrullerar
+        en ruta kring fixet till `until`; finns ingen kommer en in från områdets ubåtspatrull (spärrtiden efter
+        beredskapen, som jaktgrupperna)."""
+        now = world.time
+        r = sigma + SUB_SEARCH_MARGIN_NM
+        box = (fx - r, fy - r, fx + r, fy + r)
+        for s in self.sub_searches:          # en som redan söker flyttar sökningen hit och söker längre
+            if not s.ai.vessel.sunk and now < s.until:
+                s.ai.box, s.ai.target, s.until = box, None, max(s.until, until)
+                s.ai.until = max(s.ai.until, until)
+                world.mission["war_search_moved"] = world.mission.get("war_search_moved", 0) + 1
+                return
+        ssns = [ai for ai in self.subs.ais if isinstance(ai, PatrolSSN) and not ai.vessel.sunk
+                and not ai.leaving(now)]
+        if not ssns:
+            sp = next((p for p in self.adef.subs if p.kind == "ssn"), None)
+            if sp is None or now - self.last_hunt_t < HUNT_GAP_S / (1.0 + HUNT_FASTER * level):
+                return
+            self.last_hunt_t = now
+            ai = self.subs.enter(world, Event(now, "ubåt", sp.name, self.rng.random(), stay_s=until - now), sp)
+            if ai is None:
+                return
+            ssns = [ai]
+        ai = min(ssns, key=lambda a: distance(a.vessel.state.x, a.vessel.state.y, fx, fy))
+        self.sub_searches.append(SubSearch(ai, ai.box, until))
+        ai.box, ai.target = box, None
+        ai.until = max(ai.until, until)
+        world.mission["war_sub_search"] = world.mission.get("war_sub_search", 0) + 1
+
+    def _sub_searches_done(self, world: World) -> None:
+        """Jaktubåtarna vars sökning under isen är slut går tillbaka till sin egen ruta (7.2)."""
+        for s in list(self.sub_searches):
+            if s.ai.vessel.sunk or world.time >= s.until:
+                s.ai.box, s.ai.target = s.home, None
+                self.sub_searches.remove(s)
 
     def _air_follow(self, world: World) -> None:
         from .enemy import Datum

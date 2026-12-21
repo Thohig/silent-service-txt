@@ -268,7 +268,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   torpeder kvar (16 från start), skrovet < 50 % eller kl 16.30: ÅTERVÄND (`tasks` = ut, `recalled`); då
   gäller `EscapeGoal(requires_flag="recalled")` (2 nm utanför kanten, ingen jägare) ⇒ `patrol_done`, och
   `Scenario.escape_task = "ut"` gör att `Game.escape_nm` och navigatörens väg ut gäller först nu (med
-  marschfart om vägen är > 6 nm och inget hot), och att plottet inte föreslår TMA-ben (`Game.recalled`).
+  marschfart om vägen är > 6 nm och inget hot; under isen och grundare än kölarna på 60 m, `exit_depth`, 7.2), och att
+  plottet inte föreslår TMA-ben (`Game.recalled`).
   Tiden är ute 20.30 (`patrol_end`). `World.open_ended`: alla fiender sänkta avslutar inte. **Följderna**
   (`TheatreDef.hunt`): pejlar nätet en sändning (samma regel som jagarna, `enemy.df_probability`/`df_sigma`,
   `mission["war_df"]`) går flyget dit 15–30 min senare (`Theatre.air_cue`, flygets datum) och, högst en
@@ -515,6 +516,26 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   hela natten. **Handeln**: i världen tas fartyg som förtöjt i Greenock bort efter 2 h när ingen båt är inom 15 nm
   (`TrafficDef.moored_gone_s`, `AreaDef.make_traffic(world=True)`); scenariot som förut. Färjan går bara första
   kvällen (`lane_until`). Karibien är oförändrad (krig, `roe` "lethal", jagarnas baser långt utanför området).
+
+- **Barents i världen** (`barents-varld`, 7.2 steg 3, 2026-12-21; `area.NORD3`, `varld.build_world`,
+  `campaign.WorldTheatre`): packisen i Nord-3 som världens tredje område, **i fred** (24 oktober). Inte i menyn och inte på
+  servern än. Havet är Nord-3:s: det fasta kortet, packisen som driver mot 200° i 0,25 kn, isens ljudprofil och
+  polarnatten. Drivstationerna Nord-7 (sovjetisk) och T-3 (den amerikanska isön) driver med isen (`AreaDef.stations`,
+  `arctic.DriftStation`). De börjar uppströms i norr och är kvar i området patrullens 60 timmar. Båten börjar under
+  iskanten i söder, kurs 020 (`start_box`). Ordern säger: spana under isen, oupptäckt, och sänd bara från vakar och
+  råkar.
+  **Kalendern:** en amerikansk jaktubåt (`area.SubPatrol` "ssn", `subpatrol.PatrolSSN`) patrullerar kring T-3, 10–16 h
+  åt gången med 2–6 h emellan, och kommer in från norr. I fred följer och dokumenterar den, och skjuter bara om den
+  hört oss skjuta.
+  **Beredskapen under isen** (`WorldTheatre.under_ice`): inga jagare patrullerar (`_patrol`), och det finns inget flyg
+  och inga helikoptrar. Efter en pejling eller en sänkning leder fienden den närmaste jaktubåten i området till sin
+  bild av platsen (`_sub_search`). Där patrullerar den en ruta, fixets σ + 1 nm åt varje håll, så länge beredskapen
+  säger (som jaktgruppernas `SEARCH_*`), och går sedan tillbaka till sin egen ruta (`SubSearch`, `_sub_searches_done`).
+  En ny pejling flyttar sökningen. Finns ingen jaktubåt i området kommer en in från områdets ubåtspatrull (spärrtiden
+  `HUNT_GAP_S` efter beredskapen, som jaktgrupperna). Stabens telegram om beredskapen talar om ubåtar under isen
+  (`ICE_NOTICES`). Att jaktubåten har oss höjer beredskapen som förut (`_seen`).
+  Kolafjorden (`area.KOLA`) är inte i världen än. Den väntar på hamnen och rundturen vid kajen (7.6) och på
+  överfarten.
 
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i

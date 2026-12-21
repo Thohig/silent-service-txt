@@ -11,6 +11,7 @@ import math
 import random
 
 from ..air import AirPatrol
+from ..arctic import DriftStation
 from ..area import KARIBIEN, AreaDef
 from ..campaign import WorldTheatre
 from ..geo import distance
@@ -97,7 +98,34 @@ DATUM: {date}
 
 SLUT
 """
-WORLD_ORDERS = {"karibien": WORLD_ORDER, "clyde": CLYDE_WORLD_ORDER}   # områdets nyckel (`AreaDef.key`)
+ICE_WORLD_ORDER = """\
+STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
+FRÅN: MARINENS HUVUDSTAB, MOSKVA
+TILL: BEFÄLHAVARE, UBÅT K-114
+DATUM: {date}
+
+1. FRED. AMERIKANSKA ATOMUBÅTAR
+   PATRULLERAR UNDER PACKISEN VID
+   DERAS ISÖ T-3.
+2. K-114 SPANAR I {area}
+   UNDER ISEN I TVÅ DYGN, OUPPTÄCKT.
+   VÅR DRIVSTATION NORD-7 DRIVER I
+   OMRÅDET.
+3. UNDERRÄTTELSER SÄNDS VID SAMBANDSTILLFÄLLENA,
+   FÖRSTA KL {first}, SEDAN VAR {every}:E MINUT.
+   LÄGESRAPPORT (KORT RAPPORT) KL
+   {reports},
+   ELLER VID ETT TILLFÄLLE FÖRE.
+4. VAPEN FÅR ENDAST ANVÄNDAS I SJÄLVFÖRSVAR.
+   KÄRNVAPEN FÅR INTE ANVÄNDAS.
+5. ISEN DRIVER MOT SYDVÄST. SÄND BARA
+   FRÅN VAKAR OCH RÅKAR.
+6. NÄR STABEN KALLAR HEM ER: LÄMNA
+   OMRÅDET UNDER ISEN.
+
+SLUT
+"""
+WORLD_ORDERS = {"karibien": WORLD_ORDER, "clyde": CLYDE_WORLD_ORDER, "nord3": ICE_WORLD_ORDER}   # områdets nyckel (`AreaDef.key`)
 
 
 def _in_water(world: World, x: float, y: float) -> bool:
@@ -167,8 +195,9 @@ def _outcomes(name: str, boat: str, adef: AreaDef = KARIBIEN) -> dict[str, str]:
 
 
 # Världspatrullerna som går att mäta och prova med en båt (`kalibrering/varld.py`, tester): nyckeln → området.
-# "karibien" är också scenariot i menyn; Clydes värld (7.1) står inte i menyn och inte på servern (`WORLD_AREAS`).
-WORLD_SCENARIOS = {"karibien": "karibien", "clyde-varld": "clyde"}
+# "karibien" är också scenariot i menyn; Clydes värld (7.1) och Barents (7.2, packisen i Nord-3) står inte i menyn och
+# inte på servern (`WORLD_AREAS`).
+WORLD_SCENARIOS = {"karibien": "karibien", "clyde-varld": "clyde", "barents-varld": "nord3"}
 
 
 def build_world(key: str, rng: random.Random) -> Scenario:
@@ -199,6 +228,8 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
             extra["tide"] = tide = adef.tide.draw(rng)
         if adef.clouds is not None:
             extra["clouds"] = adef.clouds.draw(random.Random(rng.random()), horizon)
+        if adef.ice is not None:                    # packisen (7.2, Nord-3)
+            extra["ice"] = adef.ice.draw(rng)
     env = adef.environment(**extra)
     own = [OwnShip(_start_state(adef, rng), id="OWN" if k == 0 else f"OWN{k + 1}") for k in range(boats)]
     world = World(boats=own, env=env, rng=random.Random(rng.random()), size_nm=size,
@@ -226,6 +257,8 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
         for tr in adef.trawls:
             tr.populate(world, rng, env.seabed, first=n)
             n += tr.n
+        for sid, sx, sy in adef.stations:          # drivstationerna på isen (7.2)
+            world.contacts.append(DriftStation(sid, sx, sy))
     if adef.lane_until:
         traffic = adef.make_traffic(random.Random(rng.random()), world=True)
     else:

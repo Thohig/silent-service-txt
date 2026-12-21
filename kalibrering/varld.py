@@ -6,7 +6,7 @@ med god lösning, sedan djupt bort en kvart). Undvik (2026-12-20, mätningen av 
 oss går under skiktet på smygmotorn i 3 kn och säger nej till att springa på turbinen.
 
 Användning (från repots rot):
-  uv run python kalibrering/varld.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien|clyde-varld]
+  uv run python kalibrering/varld.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien|clyde-varld|barents-varld]
   uv run python kalibrering/varld.py spara FIL timmar [frö=1] [bot=ja]     # spela, spara, läs in, spela lika länge
                                                                           # till: samma rapporter som utan avbrott?
   uv run python kalibrering/varld.py riktmärke [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien]
@@ -19,7 +19,7 @@ tal N är 1–N som förut, `3,7,9` en lista, `1-16` ett intervall, `frö=3` bar
 process; med `frön=`/`botar=` säger den på stderr vilka frön som saknas och slutar med felkod.
 
 Skriver per bot: utfallen, uppgifterna, sänkta, rapporterna, pejlingar, flyget vid sambandstiderna (3.10),
-jaktgrupper, beredskapen var 3:e timme (median och högst över fröna), tiden till första förslaget och första
+jaktgrupper (under isen jaktubåtarnas sökningar, 7.2), beredskapen var 3:e timme (median och högst över fröna), tiden till första förslaget och första
 kontakten, riktmärket, ubåtarna i området (3.12: hur många som gått in, hur många sonar gett en beteckning, jaktubåtens
 följningar, brott och skott, B-36 nerhållen), och samma per frö.
 
@@ -339,7 +339,8 @@ class Captain:
             return
         if t % 240 == 0 and o.depth <= 19:
             g.command("periskop")
-        if t % 300 == 150 and o.depth > 19 and not k.hunted(t):
+        if t % 300 == 150 and o.depth > 19 and not k.hunted(t) and \
+                not g.station(NavigationStation).under_ice():     # under isen (7.2): inte mot isen
             g.command("periskopdjup")
         if "anfall" in k.order_tasks and k.convoy and t % 120 == 0 and \
                 g.station(NavigationStation).goal != "attack":
@@ -453,7 +454,7 @@ def run(args):
         "tasks": [f"{x['kind'][0]}:{x['result']}" for x in a.done], "given": a.n,
         "intel": len(getattr(a, "told_of", ())),
         "sunk": len(m.get("war_sunk", [])), "tons": sum(s["tons"] for s in m.get("war_sunk", [])),
-        "df": m.get("war_df", 0), "hunts": th._hunter_n, "reports": m.get("reports_sent", 0),
+        "df": m.get("war_df", 0), "hunts": th._hunter_n + m.get("war_sub_search", 0), "reports": m.get("reports_sent", 0),
         "rhythm_air": m.get("war_rhythm_air", 0), "rises": Counter(w for _, w, _ in th.readiness.log),
         "curve": curve, "patrols": patrols, "max": max(curve, default=0.0),
         "first_suggest": cap.first_suggest, "first_contact": cap.first_contact,

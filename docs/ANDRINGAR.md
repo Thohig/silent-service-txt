@@ -3,6 +3,35 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.2 (3): Barents i världen, packisen i Nord-3
+
+- **I spel:** Packisen i Nord-3 är världens tredje område, `barents-varld`, **i fred** den 24 oktober. Det finns
+  ännu inte i menyn eller på servern. Havet är Nord-3:s: det fasta kortet, packisen som driver, isens ljudprofil och
+  polarnatten. Drivstationerna Nord-7 och T-3 driver med isen. En amerikansk jaktubåt patrullerar kring T-3 efter
+  kalendern. Ordern säger: spana under isen, oupptäckt, och sänd bara från vakar och råkar.
+- **Beredskapen under isen:** Under isen finns inga jagare och inget flyg. Efter en pejling eller en sänkning leder
+  fienden i stället den närmaste jaktubåten till sin bild av platsen. Den söker där så länge beredskapen säger och går
+  sedan tillbaka till sin ruta. Finns ingen jaktubåt i området kommer en in. Stabens telegram talar om ubåtar under
+  isen.
+- **Navigatören:** Under isen och grundare än kölarna föreslår han vägen ut på 60 m ("Djup 60, under kölarna"). Förut
+  föreslog han vägen ut på turbinen i 8 knop på periskopdjup, och båten gick in i en isköl.
+- **Var:**
+  - `area.NORD3`: `subs`, `stations`, `places`, `start_box`.
+  - `campaign.WorldTheatre`: `under_ice`, `_sub_search`, `SubSearch`, `_sub_searches_done`, `ICE_NOTICES`;
+    `_patrol` skickar inga jagare under isen.
+  - `scenario/varld.py`: `ICE_WORLD_ORDER`, isen och drivstationerna, `WORLD_SCENARIOS["barents-varld"]`.
+  - `navigation/exit_route.py`: `exit_depth`.
+  - `kalibrering/varld.py` och `matning_ci.py` tar `scenario=barents-varld`. Verktygsboten går inte till
+    periskopdjup under isen, och jaktubåtarnas sökningar räknas som jaktgrupper.
+  - Testerna står i `tests/test_barents_varld.py`.
+- **Mätt** i Actions (`varld.py scenario=barents-varld`, 24 h, frön 1–8):
+  - ja: 8 patrullerar. 18 pejlingar och lika många sökningar med jaktubåten; den följde 2 gånger och sköt aldrig.
+    Beredskapen högst 1,5. Lucka i median 8 min, 68 % av tiden i luckor över 30 min.
+  - verktyg: 8 patrullerar (före rättelserna förlorades 3 av 8 efter 12–14 h: skrovet brast efter upprepade kollisioner
+    med iskölar på periskopdjup).
+  - passiv: 8 patrullerar; jaktubåten följde 4 gånger och bröt alla.
+  - Scenarierna är oförändrade (fingeravtrycket), och så är Karibien och Clyde.
+
 ## 2026-12-21 – 7.2 (2): Barents fasta kort
 
 - **I spel:** Kolafjorden och Nord-3 har var sitt fasta kort, med samma botten, land och sjökort i varje spel och i

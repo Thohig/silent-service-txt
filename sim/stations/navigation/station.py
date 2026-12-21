@@ -723,10 +723,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             if self.game.escape_ready() and (route := self.exit_route()) is not None:
                 c, dist, clear = route
                 order, speed = self.exit_order(c, dist)
+                deep = self.exit_depth()
                 out.append(Proposal(3, "idle_exit", "nav.suggest.exit", order,
                                     {"course": c, "dist": dist, "clear": clear,
                                      "area": self.game.area_name, "via": self.exit_via,
-                                     **({"speed": speed} if speed else {})},
+                                     **({"speed": speed} if speed else {}),
+                                     **({"depth": deep} if deep else {})},
                                     cooldown=900))
         elif not (0.5 <= self.est_x <= size - 0.5 and 0.5 <= self.est_y <= size - 0.5):
             c = bearing_to(self.est_x, self.est_y, size / 2, size / 2)

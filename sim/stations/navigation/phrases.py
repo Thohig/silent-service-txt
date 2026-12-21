@@ -333,7 +333,8 @@ PHRASES = {
     + (", bort från kontakterna." if d.get('clear') else ".")
     + f" Föreslår kurs {fmt_course(d['course'])}"
     + ((f", på turbinen i {d['speed']} knop." if d["speed"] > 4 else f", i {d['speed']} knop.")
-       if d.get("speed") else "."),
+       if d.get("speed") else ".")
+    + (f" Djup {d['depth']}, under kölarna." if d.get("depth") else ""),
     "nav.exit.out": lambda d: f"Kapten, enligt besticket är vi ute ur {d['area']}.",
     "nav.suggest.test_depth": lambda d: f"Kapten, vi är på {d['depth']:.0f} meter, under "
     f"provdjup. Föreslår djup {d.get('to', 280)}.",
@@ -694,7 +695,8 @@ RU_PHRASES = {
     + (", в сторону от контактов." if d.get("clear") else ".")
     + f" Предлагаю курс {R.course(d['course'])}"
     + ((f", турбина, {R.count(d['speed'], R.KNOT)}." if d["speed"] > 4 else
-        f", {R.count(d['speed'], R.KNOT)}.") if d.get("speed") else "."),
+        f", {R.count(d['speed'], R.KNOT)}.") if d.get("speed") else ".")
+    + (f" Глубина {R.count(d["depth"], R.METER)}, ниже ледовых килей." if d.get("depth") else ""),
     "nav.exit.out": lambda d: f"{R.CAPTAIN}, по счислению мы вышли из района.",
     "nav.suggest.settle": lambda d: f"{R.CAPTAIN}, штурман. Мы над мелководьем, по карте около "
     f"{R.count(d['depth'], R.METER, "gen")}. Если ляжем на грунт, наше эхо утонет в донном. "

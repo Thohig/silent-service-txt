@@ -55,7 +55,7 @@ def job_timeout(hours: float) -> int:
     return int(min(360, 20 + 3 * hours))
 
 
-WORLD_KEYS = ("karibien", "clyde-varld")    # världspatrullerna (`sim.scenario.varld.WORLD_SCENARIOS`, 7.1)
+WORLD_KEYS = ("karibien", "clyde-varld", "barents-varld")   # världspatrullerna (`sim.scenario.varld.WORLD_SCENARIOS`)
 
 
 def plan(config: dict) -> dict[str, str]:

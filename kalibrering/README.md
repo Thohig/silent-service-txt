@@ -1099,6 +1099,16 @@ och Nord-3:s botten och sjökort är desamma i alla frön (duellens korta hav, 1
 - Före rättelserna (lokalt, frö 2, 14 h): jaktgruppen höll ja-boten på botten från 23.30 till morgonen, och
   handelsfartygen H1–H15 låg kvar förtöjda.
 
+**Barents i världen (2026-12-21, 7.2 (3), `varld.py scenario=barents-varld`, Actions, 24 h, frön 1–8):**
+- ja: 8 patrullerar. 18 pejlingar (20 rapporter), lika många sökningar med jaktubåten, ingen jakt med anfall. Jaktubåten
+  hörd 8 gånger, följde 2, sköt 0. Beredskapen högst 1,5. Lucka i median 8 min, p90 56 min, 68 % av tiden i luckor
+  över 30 min (under isen händer lite), 16 kontakter, 5 telegram och 60 förslag per dygn.
+- verktyg: 8 patrullerar. 18 pejlingar och sökningar; jaktubåten följde 5 (bröt 3), sköt 0. Lucka i median 7 min,
+  63 % av tiden i luckor över 30 min. Före rättelserna `lost` 3 av 8 efter 12–14 h: boten gick till periskopdjup var
+  5:e minut också under isen, och navigatörens väg ut (turbin, 8 kn) på 17 m tog båten in i en isköl. 18 kollisioner på
+  12 h i frö 3, tills skrovet brast.
+- passiv: 8 patrullerar. Jaktubåten följde 4 och bröt 4; beredskapen högst 0,9.
+
 **Kärnvapenrådet (2026-11-19, KV1–KV8, `rad.py`, 8 frön):**
 - `kuba`: patrol_end 8; 23 råd, zampoliten ja 3, starpom ja 0, inga nycklar. De tre ja var signalladdningar
   som sonaren tog för skarpa med god kvalitet (plottets avstånd till jagaren var fel), alltså B-59-läget:

@@ -21,6 +21,7 @@ from .common import (
     EXIT_THREAT_SECTOR,
     LAND_CLEAR_M,
     PATH_STEP_NM,
+    SAFE_ICE_DEPTH,
 )
 
 
@@ -171,14 +172,30 @@ class ExitMixin:
             return      # på väg till eller stilla under en öppning (duell frö 51: exit avbröt vaken före sambandet)
         if self.game.knowledge.torpedo_alarm(self.now):
             return      # undanmanövern gäller (duell-kort frö 11: kurs ut mitt i "håll farten")
+        deep = self.exit_depth()
         self.suggest("exit", "nav.suggest.exit",
                      {"course": c, "dist": dist, "clear": clear, "area": self.game.area_name,
-                      "via": self.exit_via, **({"speed": speed} if speed else {})},
+                      "via": self.exit_via, **({"speed": speed} if speed else {}),
+                      **({"depth": deep} if deep else {})},
                      order=order, cooldown=600 if self.exit_via else 1200)
+
+    def exit_depth(self) -> int | None:
+        """Under isen och grundare än kölarna (7.2): djupet vägen ut ska gå på. Förut föreslog navigatören vägen ut på
+        turbinen i 8 knop på periskopdjup under isen, och båten gick in i en isköl (barents-varld, verktyg frö 3)."""
+        if self.under_ice() and self.ship.ordered_depth < SAFE_ICE_DEPTH:
+            return SAFE_ICE_DEPTH
+        return None
 
     def exit_order(self, c: float, dist: float) -> tuple[str, int | None]:
         """Ordern ut: kursen, och när staben kallat hem oss (`Scenario.escape_task`) och vägen är
-        lång utan hot i plottet även marschfart på turbinen (annars hinner vi inte ut)."""
+        lång utan hot i plottet även marschfart på turbinen (annars hinner vi inte ut). Under isen och grundare än
+        kölarna också djupet (`exit_depth`)."""
+        order, speed = self._exit_order(c, dist)
+        if (deep := self.exit_depth()) is not None:
+            order += f", djup {deep}"
+        return order, speed
+
+    def _exit_order(self, c: float, dist: float) -> tuple[str, int | None]:
         sc = self.game.scenario
         k = self.game.knowledge
         if sc is None or sc.escape_task is None:
