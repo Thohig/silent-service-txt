@@ -203,3 +203,36 @@ def test_the_rank_is_filled_in_on_delivery_and_goes_over_the_net():
         phrases.render(r, str)
         back = wire.loads(wire.dumps(r))
         assert (back.rank, back.spoken) == (rank, True) == (speech_rank(r), spoken(r))
+
+
+def test_the_station_marks_a_report_as_routine_and_the_convoys_zigzag_is_routine():
+    """Handprovet 2026-12-20 (talnivån): plottets bättre lösning utom säker, klassningens mellansteg och konvojens
+    sicksack är rutin; ett hot som kan jaga oss hörs."""
+    from sim.knowledge import hunter_class
+    assert speech_rank(_r("plot.improved", "solution", role="plot", routine=True)) == 0
+    assert speech_rank(_r("plot.improved", "solution", role="plot")) == 1
+    assert speech_rank(_r("plot.improved", "solution", role="plot", alarm=True, routine=True)) == 2
+    assert speech_rank(_r("plot.convoy.turn", "solution", role="plot")) == 0
+    assert hunter_class("ytfartyg, tvåskruv, trolig jagare") and hunter_class("trolig ubåt")
+    assert hunter_class("ytfartyg, tvåskruv, snabbgående, trolig patrullbåt")
+    assert not hunter_class("ytfartyg") and not hunter_class("ytfartyg, enskruv, troligt handelsfartyg")
+    assert not hunter_class("ubåt i ytläge, en axel, trolig Polarisbåt") and not hunter_class(None)
+
+
+@pytest.mark.slow
+def test_the_plots_maneuver_is_an_alarm_only_for_a_hunter():
+    """konvoj-kort: plottets manöver var larm för varje sicksackande handelsfartyg (4,8/h)."""
+    from sim.knowledge import hunter_class
+    g = Game(build_scenario("konvoj-kort", random.Random(2)), seed=2)
+    seen = []
+    g.bus.subscribe(ReportDelivered, lambda e: seen.append(e.report))
+    for _ in range(45 * 60):
+        g.tick()
+        if g.over:
+            break
+        if g.active_suggestion() and g.now % 20 == 0:
+            g.command("ja")
+    man = [r for r in seen if r.type == "plot.maneuver"]
+    assert man
+    for r in man:
+        assert r.alarm == hunter_class(g.knowledge.tracks[r.data["designation"]].classification)

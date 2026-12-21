@@ -250,6 +250,14 @@ class Waypoint:
 AIR_CLOSE = ("stark", "mycket stark")    # flygradarns styrka då masterna kan synas
 
 
+def hunter_class(classification: str | None) -> bool:
+    """Sonars klassning (vilket steg som helst) säger ett fartyg som kan jaga oss: jagare, patrullbåt eller ubåt i
+    undervattensläge. Plottets manöver är larm bara för dem, och deras klassning och lösning hörs alltid
+    (handprovet 2026-12-20, talnivån)."""
+    c = classification or ""
+    return "jagare" in c or "patrullbåt" in c or submerged_submarine(c)
+
+
 def submerged_submarine(classification: str | None) -> bool:
     """En ubåt i undervattensläge (sonars klassning): den manövrerar i tre dimensioner och
     girar när den söker eller anfaller oss, så plottet räknar med giren som för ett sicksackande mål

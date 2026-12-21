@@ -32,9 +32,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   för länge i 28 knop när den faktiskt är borta?
 - ~~Radion i kuba-kort och konvoj-kort (2026-11-25)~~ Besvarat huvudlöst 2026-12-20 och rättat i H1 (3): lagom i
   konvoj-kort, för försiktig i kuba-kort när bara en dålig lösning höll oss nere; stängningen är då ett förslag.
-- Talnivån: blir `tal viktigt` lagom, saknas något som borde höras (ändra `ROUTINE_TYPES` i `sim/phrases.py`), och
-  låter "Есть" som kvittens rätt? Mät före och efter med `kalibrering/talniva.py --typer` (i jagad-kort läses
-  sonarens "pingarna mycket starka" och maskins slammer mest på nivån viktigt).
+- Talnivån: låter "Есть" som kvittens rätt (går inte att pröva huvudlöst)? Mängden är besvarad huvudlöst 2026-12-20
+  och glesad i H1 (4): 60–125 repliker/h på `tal viktigt`, mest plottet; manövern larm bara för hot, mellanstegen rutin.
 - Stampvinkeln i spel: lutningen vid djupbyte, "Brant vinkel" och slammer under jakt.
 - Skadekontrollen (2026-11-25, bara huvudlöst): läckor, länsning i tystnad, `reparera`, fastnat djuproder och
   det sänkta provdjupet under en riktig sjunkbombning (jagad, krig). Blir det för mycket larm i följd?

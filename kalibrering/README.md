@@ -363,6 +363,10 @@ passiva boten, `docs/ANDRINGAR.md`).** `kontroll.py` före ⇒ efter, mot baslin
   (`harness.py kuba-kort 0-15 240`, ja): rapporterad 4 ⇒ 6 av 16, stängningsförslag 3 (frö 4 sände; i 12 och 15 tog
   flygradarn oss ned), `radio.clear` igen 3; konvoj-kort 0–15 oförändrat. Världen (`varldsorakel.py båtar=3 timmar=6
   frön=1-3 bot=ja`): samma larm före och efter, ett stängningsförslag på 54 båttimmar.
+- Talnivån (plottets manöver larm bara för hot; konvojens sicksack, plottets bättre lösning utom säker och klassningens
+  mellansteg rutin): som efter radion (bara talet och larmflaggan ändras; botarna svarar på förslag). `talniva.py
+  <scenario> 4 --typer`, repliker/h på `tal viktigt` före ⇒ efter: kuba-kort 91 ⇒ 87, konvoj-kort 124 ⇒ 115, jagad-kort
+  95 ⇒ 90, duell-kort 114 ⇒ 112, clyde-in 61 ⇒ 54, karibien 51 ⇒ 47.
 
 **Världspatrullen (2026-12-17, `karibien`, M3, `varld.py 24`, frön 1–8, 24 h speltid):**
 

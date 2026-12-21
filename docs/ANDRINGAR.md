@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – H1 (4): talnivån – plottets manöver larm bara för hot, mellanstegen rutin
+
+- **I spel:** plottets "har troligen ändrat kurs" (`plot.maneuver`) är larm bara när kontakten kan jaga oss (jagare,
+  patrullbåt, ubåt i undervattensläge: `knowledge.hunter_class`, ur sonars klassning i vilket steg som helst), annars en
+  vanlig rapport (och sänker inte tidskomprimeringen). Konvojens sicksack (`plot.convoy.turn`) är rutin
+  (`ROUTINE_TYPES`), och en station kan märka en enskild rapport som rutin (`data["routine"]`, `phrases.speech_rank`):
+  plottets bättre lösning utom säker, och sonars klassning i mellanstegen ("ytfartyg", "troligt handelsfartyg"), båda
+  utom för ett fartyg som kan jaga oss. Loggen har allt som förut; det som ändrats är vad `tal viktigt` läser upp.
+- **Mätt** (`talniva.py <scenario> 4 --typer`, repliker/h på nivån viktigt, före ⇒ efter): kuba-kort 91 ⇒ 87,
+  konvoj-kort 124 ⇒ 115, jagad-kort 95 ⇒ 90, duell-kort 114 ⇒ 112, clyde-in 61 ⇒ 54, världen (karibien) 51 ⇒ 47. I
+  konvoj-kort `plot.improved` 2117 ⇒ 1044 tecken, `plot.convoy.turn` 1845 ⇒ 0, `plot.maneuver` 2683 ⇒ 2289 (det som är
+  kvar är eskortens jagare). `kontroll.py` i `kalibrering/README.md`. `tests/test_speech_level.py`.
+
 ## 2026-12-21 – H1 (3): radion – stängningen blir ett förslag när bara en dålig lösning håller oss nere
 
 - **I spel:** när ordern kräver en rapport och fönstret stänger om 5 min, och det enda som håller oss på djupet är en

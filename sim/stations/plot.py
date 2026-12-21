@@ -12,7 +12,7 @@ from ..events import (ContactDetected, ContactLost, ConvoyAssessed, EventSighted
 from ..crew import Role
 from ..fmt import count, fmt_course, minutes
 from ..geo import angle_diff, norm360
-from ..knowledge import OBS_KEEP_S, ContactTrack
+from ..knowledge import OBS_KEEP_S, ContactTrack, hunter_class
 from ..orders import DESIG, AskContact, CommandSpec, Order, desig
 from ..overview import ContactRow
 from ..reports import Quality
@@ -558,8 +558,10 @@ class PlotTeam(Station):
                                                   and r.data.get("designation") == tr.designation)
                     said = self._improved_said.get(tr.designation)
                     recalled = not queued and said is not None and self.now - said[2] <= RECALL_IMPROVED_S
+                    # larm bara för ett hot som kan jaga oss (handprovet 2026-12-20: 4,8/h i konvoj-kort, mest
+                    # handelsfartyg som sicksackar, och den mest upplästa repliken på nivån viktigt)
                     self.say("plot.maneuver", {"designation": tr.designation, "recall": recalled},
-                             kind="solution", quality=Quality.DALIG, alarm=True)
+                             kind="solution", quality=Quality.DALIG, alarm=hunter_class(tr.classification))
                 sol = self._resolve(tr)
                 if sol is None:
                     continue
@@ -573,8 +575,11 @@ class PlotTeam(Station):
             if sol.quality >= Quality.GOD and (prev_q is None or sol.quality > prev_q) \
                     and (said is None or sol.quality > said[0]):
                 self._improved_said[tr.designation] = (sol.quality, tr.tma_from_t, self.now)
+                # rutin för talet utom säker eller ett hot som kan jaga oss (handprovet 2026-12-20)
+                loud = sol.quality >= Quality.SAKER or hunter_class(tr.classification)
                 self.say("plot.improved",
-                         {"designation": tr.designation, "solution": solution_data(sol)},
+                         {"designation": tr.designation, "solution": solution_data(sol),
+                          **({} if loud else {"routine": True})},
                          kind="solution", quality=sol.quality)
             elif (sol.quality < Quality.GOD and sol.n_obs >= 12 and sol.span_s >= 120
                   and (tr.threat or self.game.knowledge.listening)

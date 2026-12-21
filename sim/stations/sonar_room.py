@@ -26,7 +26,7 @@ from ..sonar_view import (held_by_kind, KEEP_S as WATERFALL_KEEP_S, SONAR_SOURCE
 from ..systems import INFO, OK, WARN, Gauge
 from ..sonar import (ClassificationUpdate, Detection, IncomingTorpedo, Lost, OwnTorpedo,
                      SonarStation, TransientHeard)
-from ..knowledge import submerged_submarine
+from ..knowledge import hunter_class, submerged_submarine
 from ..tma import BearingObs
 from .base import Proposal, Station
 from .baffles import BafflesMixin
@@ -722,15 +722,19 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     def _say_classified(self) -> None:
         """Klassningarna: en rad för en, en samlad rad för flera (konvojen), grupperade efter klassning."""
         batch, self._class_batch = self._class_batch, []
+        # mellanstegen är rutin för talet, utom när de säger ett fartyg som kan jaga oss; det slutliga steget hörs
+        # alltid (handprovet 2026-12-20: tre steg per kontakt på nivån viktigt)
+        routine = {} if any(q >= Quality.SAKER or hunter_class(c) for _, c, q in batch) else {"routine": True}
         if len(batch) == 1:
             d, c, q = batch[0]
-            self.say("sonar.classified", {"designation": d, "classification": c}, kind="contact", quality=q)
+            self.say("sonar.classified", {"designation": d, "classification": c, **routine}, kind="contact",
+                     quality=q)
             return
         groups: dict[str, list[str]] = {}
         for d, c, _ in batch:
             groups.setdefault(c, []).append(d)
         self.say("sonar.classified.many", {"groups": [{"designations": ds, "classification": c}
-                                                      for c, ds in groups.items()]},
+                                                      for c, ds in groups.items()], **routine},
                  kind="contact", quality=min(q for *_, q in batch))
 
     def _say_lost(self) -> None:

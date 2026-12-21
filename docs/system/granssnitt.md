@@ -141,7 +141,10 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
 - **Talnivån** (`ui/audio.py`, `SoundBoard.level`, `wanted`, 2026-11-24): `tal viktigt` (standard), `tal allt`, `tal larm`,
   `tal av`; i inställningarna "Uppläsning" (`SubApp.speech_level`, gäller över uppdragen). Loggen har alltid allt, och
   larmljuden går oavsett nivå. `speech_rank`: 2 larm (`alarm`) och förslag, 0 rutin (`kind == "done"` utom
-  `NOT_ROUTINE_TYPES`, och `ROUTINE_TYPES`: sonarens bäringar, "hörs igen", dagsljuset, trimmen klar …), annars 1.
+  `NOT_ROUTINE_TYPES`, och `ROUTINE_TYPES`: sonarens bäringar, "hörs igen", dagsljuset, trimmen klar, konvojens
+  sicksack …, och det stationen märker `data["routine"]`: plottets bättre lösning utom säker och klassningens
+  mellansteg, utom när de gäller ett fartyg som kan jaga oss, `knowledge.hunter_class`), annars 1. Plottets manöver
+  (`plot.maneuver`) är larm bara för jagare, patrullbåtar och ubåtar i undervattensläge (handprovet 2026-12-20).
   `allt` läser 0–2, `viktigt` 1–2, `larm` 2, `av` inget (inte heller högtalarutropen). Utom med `allt`: kvittenserna
   läses bara "Есть" (`SHORT_ACK_RU`; svenskt tal "Jest"), och samma typ från samma roll om samma kontakt
   (`data["designation"]`) läses inte igen inom 3 min speltid (`REPEAT_S`) om inte kvaliteten ändrats; larm och förslag

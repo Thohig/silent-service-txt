@@ -222,14 +222,18 @@ ROUTINE_KINDS = frozenset({"done"})
 ROUTINE_TYPES = frozenset({
     "sonar.bearing", "sonar.regained", "sonar.regained.many", "sonar.ambient", "sonar.ping.slow",
     "sonar.convoy.count", "off.esm.same", "off.hush.end", "trim.done", "trim.auto", "nav.current",
-    "nav.fairway.leg", "light.dawn", "light.sunrise", "light.sunrise_soon", "dc.remanned", "dc.bulkheads_open"})
+    "nav.fairway.leg", "light.dawn", "light.sunrise", "light.sunrise_soon", "dc.remanned", "dc.bulkheads_open",
+    "plot.convoy.turn"})
 NOT_ROUTINE_TYPES = frozenset({"bridge.shut", "train.step.done"})     # "done" som ska höras
 
 
 def speech_rank(r: Report) -> int:
-    """Hur viktig repliken är att höra: 2 larm och förslag, 1 viktigt, 0 rutin (ROUTINE_*)."""
+    """Hur viktig repliken är att höra: 2 larm och förslag, 1 viktigt, 0 rutin (ROUTINE_*, eller `data["routine"]`
+    när stationen vet att just den här är rutin: plottets bättre lösning som inte är säker, klassningens mellansteg)."""
     if r.alarm or r.kind == "suggest":
         return 2
+    if r.data.get("routine"):
+        return 0
     if r.type in NOT_ROUTINE_TYPES:
         return 1
     if r.kind in ROUTINE_KINDS or r.type in ROUTINE_TYPES:
