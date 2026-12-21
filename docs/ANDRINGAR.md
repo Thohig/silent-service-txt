@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – Hela ordern syns på en mindre skärm
+
+- **För spelaren:** ordern på fjärrskrivaren i början tar hela höjden ned till orderraden (loggen och djupremsan under är
+  tomma då). I ett lågt fönster står telegrammets huvud, underskriften och "Tryck Enter …" till vänster och ordern till
+  höger. Är ordern ändå längre än fönstret följer papperet med medan texten skrivs, och foten syns alltid. Förut fick
+  ordern bara mittfältet: på 1280 × 720 syntes 420 av 640 punkter, utan tecken på att det fanns mer.
+- **Var:** `web/client/src/stil.css` (`.fjarrskrivare`, `@container`), `vyer/fjarrskrivare.ts` (`vidSlutet`). Prov:
+  `e2e/start.spec.ts`. Mätt i 1280 × 720, 1366 × 620 och 900 × 600 (inget utanför) och 700 × 600 (en kolumn, följer med).
+
 ## 2026-12-21 – 7.7 rättat efter granskningen: gamla hav hör stabens order, och ingen fastnar på vägen
 
 - **Hav sparade före 7.7:** kunskapen hör nu ordern till nästa område också där (`_v3_to_v4` lägger till prenumerationen).

@@ -116,6 +116,10 @@ test("det spelaren hade i den gamla webben", async ({ page }) => {
   const rad = page.getByRole("textbox", { name: "Order" });
   await rad.press("Enter");
   await expect(page.locator(".fjarrskrivare")).toContainText("Tryck Enter för att ta befälet.", { timeout: 300_000 });
+  // hela ordern och foten ryms i ett lågt fönster, utan att rulla (1280 × 720: två kolumner)
+  await page.setViewportSize({ width: 1280, height: 720 });
+  expect(await page.locator(".fjarrskrivare").evaluate((f) => f.scrollHeight - f.clientHeight)).toBeLessThanOrEqual(1);
+  await expect(page.locator(".fjarrskrivare .fot")).toBeInViewport({ ratio: 1 });
   await rad.press("Enter");
   const logg = page.locator(".spel section.logg");
   await expect(logg).toContainText("Du har befälet.", { timeout: 20_000 });
