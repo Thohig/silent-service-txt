@@ -5,6 +5,7 @@ amerikanska jaktubåtar och den sovjetiska B-94 patrullerar efter kalendern, och
 hav är mitten av samma kort."""
 import json
 import random
+from itertools import combinations
 
 import numpy as np
 import pytest
@@ -17,6 +18,7 @@ from sim.game import Game
 from sim.geo import bearing_to, distance
 from sim.scenario import SCENARIOS, build_scenario
 from sim.scenario.varld import START_CLEAR_NM, WORLD_SCENARIOS, build_world, world_patrol_room
+from sim.theatre import REMOVE_NM
 
 DAY = 24 * 3600
 
@@ -86,9 +88,20 @@ def test_the_boats_come_in_from_the_northeast_clear_of_the_enemy():
                        for v in w.enemy_ships if v.kind != "submarine"), f"frö {seed}"
 
 
+def test_boats_sharing_the_sea_do_not_start_on_top_of_each_other():
+    """Startrutan är liten för 15 nm mellan tre båtar: då den bästa av de prövade platserna, inte den sista."""
+    for seed in range(20):
+        boats = world_patrol_room(random.Random(seed), NORSKA, boats=3)[0].world.boats
+        apart = [distance(a.state.x, a.state.y, b.state.x, b.state.y) for a, b in combinations(boats, 2)]
+        assert min(apart) >= 7.0, f"frö {seed}"         # förut 1–3 nm i vart sjätte spel
+
+
 def test_the_convoys_go_towards_norway():
     for r in NORSKA.routes:
         assert 20.0 < bearing_to(*r.start, *r.end) < 120.0
+        side = {"väster": 270.0, "sydväst": 225.0, "söder": 180.0}[r.name]     # namnet: varifrån, sett från mitten
+        off = bearing_to(30.0, 30.0, *r.start) - side
+        assert abs((off + 180.0) % 360.0 - 180.0) < 25.0, r.name
     for seed in range(4):
         kinds = {e.kind for e in NORSKA.calendar(random.Random(seed), 2 * DAY).events}
         assert {"anfall", "spaning", "fiske", "ubåt", "kris"} <= kinds and "foto" not in kinds
@@ -112,9 +125,43 @@ def test_destroyers_come_from_scotland_and_norway_and_go_home_there():
     th._patrol(w, 0.0)
     gone = [p for p in th.patrols if p.leaving]
     assert gone
-    for p in gone:                               # hem åt söder eller öster, aldrig nordost mot Kola
+    for p in gone:                               # hem åt söder eller öster, långt förbi basen, aldrig nordost mot Kola
         bx, by = p.ais[0].box[0] + 0.3, p.ais[0].box[1] + 0.3
-        assert any(distance(bx, by, *b) < 0.01 for b in pd.bases)
+        assert any(distance(bx, by, *b) < 0.01 for b in ((12.0, -34.0), (44.0, -34.0), (94.0, 20.0)))
+
+
+@pytest.mark.parametrize("kind", ["patrol", "hunters"])
+def test_a_destroyer_going_home_stays_in_the_world_while_a_boat_is_near(kind):
+    """Basen är en punkt utanför kartkanten, ingen hamn: jagaren försvinner inte där mitt för sonarn, utan går vidare
+    ut och tas bort först när ingen båt är inom `REMOVE_NM`."""
+    g = _game(1)
+    th, w = g.scenario.theatre, g.world
+    th._send_patrol(w)
+    p = th.patrols[0]
+    if kind == "hunters":
+        th.patrols.remove(p)
+        th.hunters.append(p)
+    v, ai = p.vessels[0], p.ais[0]
+    bx, by = NORSKA.patrol.bases[0]
+    v.state.x, v.state.y = bx, by                # framme vid basen, båten 6 nm bort
+    p.leaving, ai.box = True, th._home_box(ai)
+    g.boat.state.x, g.boat.state.y = bx, by + 6.0
+
+    def clean() -> None:
+        th._cleanup(w) if kind == "hunters" else th._patrol(w, 0.0)
+    clean()
+    assert v in w.contacts and ai in w.ais
+    s, near, there = v.state, 0.0, True
+    for _ in range(2 * 3600):                    # den går vidare ut, inte i ring vid kanten
+        ai.step(w)
+        s.step(1.0)
+        near = distance(s.x, s.y, g.boat.state.x, g.boat.state.y)
+        clean()
+        there = v in w.contacts
+        assert there == (near < REMOVE_NM), near
+        if not there:
+            break
+    assert not there and REMOVE_NM <= near < REMOVE_NM + 0.1
 
 
 def test_the_hunters_after_a_fix_are_already_at_sea():

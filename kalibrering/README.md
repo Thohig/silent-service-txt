@@ -1117,6 +1117,10 @@ Karibien efter 7.3, `m7-3-efter2`):**
 - Djupt överallt (ryggen ~900–1 200 m): båten kommer alltid under laddningarna, till skillnad från Karibiens banker.
 - Mätt innan världens kort räknades ur svansens i stället för tvärtom; djupen skiljer mindre än 10⁻⁹ m.
 - `kontroll.py`: som baslinjen, inte omsparad.
+- Efter granskningen (`m7-4-ratt`, jagarna går vidare förbi basen i stället för att försvinna där; inom parentes ovan,
+  `m7-4`): ja förlorad 0 (0), jakter med anfall 41 (40), jagad 33 % (32), i luckor över 30 min 28 % (29), vägd 24 min
+  (24). Verktyg förlorad 0 (0), en `patrol_done`, jakter 43 (55), jagad 31 % (40), luckor 32 % (26), vägd 29 min (24).
+  Passiv förlorad 3 (3), jagad 12 % (12). B-94 nerhållen 59 och 64 gånger (50 och 50).
 
 **Clyde i världen (2026-12-21, 7.1 (3), `varld.py scenario=clyde-varld`, Actions, 24 h, frön 1–8):**
 - ja: 8 patrullerar. Underrättelser 19, rapporter och pejlingar 31, jaktgrupper 31. Jakter med anfall 15, alla undan

@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.4 rättad efter granskningen: jagaren på väg hem försvinner inte vid kanten, båtarna börjar isär
+
+- **En jagare på väg hem i Norska havet försvinner inte mitt för sonarn.** Baserna där är punkter 4 nm utanför
+  kartkanten, men kustområdenas regel (framme vid basen = i hamn) gällde också där: jagaren kretsade vid punkten och togs
+  bort fast en båt var 6,6 nm bort. Nu säger `PatrolDef.harbor` (falskt för `area.NORSKA`) att det inte finns någon hamn.
+  Jagaren fortsätter 30 nm förbi basen (`campaign.HOME_FAR_NM`) och tas bort först när ingen båt är inom 15 nm, som i
+  Karibien. Clyde är som förut.
+- **Flera båtar i samma hav börjar längre isär.** När 15 nm mellan båtarna inte gick att få i startrutan tog
+  `varld._clear_start` den sista prövade platsen, nu den bästa av dem (60 försök). Tre båtar i Norska havet, 20 frön:
+  närmaste paret som minst 7,1 nm (förut 1,0), i median 13,0 (8,3). Åtta båtar: i median 4,6 (1,8), i Karibien 9,8 (3,4).
+  Startrutorna är oförändrade, så i de små (Clyde och Nord-3) blir det fortfarande bara 1–4 nm. En ensam båt börjar där
+  den alltid gjort.
+- **Rutterna "väster" och "sydväst" i Norska havet hade bytt namn med varandra.** Konvojerna kommer från sydväst och
+  styrkorna från väster. Kalendern är densamma.
+- **Mätt** i Actions (norska-varld, 24 h, frön 1–8, förut inom parentes): ja förlorad 0 av 8 (0), jagad 33 % (32);
+  verktyg förlorad 0 (0), jagad 31 % (40), en båt hemkommen; passiv förlorad 3 (3). `kontroll.py` som baslinjen.
+
 ## 2026-12-21 – 7.4: Norska havet i världen
 
 - **I spel (`norska-varld`):** Norska havet är världens fjärde område, 60 × 60 nm, **i krig** den 28 oktober. Det finns

@@ -86,6 +86,7 @@ DESCRIBE = {"anfall": "KONVOJ MED TRUPPTRANSPORTER OCH TANKER UNDER ESKORT",
             "spaning": "LANDSTIGNINGSSTYRKA UNDER ESKORT", "foto": "FIENTLIGA FARTYG TILL ANKARS",
             "ssbn": "AMERIKANSK UBÅT AV TYP POLARIS"}
 HOME_NM = 0.6               # kustområdena (7.1): så nära sin bas är en jagare eller patrullbåt som gått hem i hamn
+HOME_FAR_NM = 30.0          # öppet hav: så långt utanför området styr den som går hem
 ASSIGNABLE = ("anfall", "spaning", "foto")   # det staben ger som uppgift; resten (7.1: "ssbn") blir underrättelser
 INTEL_SIGMA_NM = {**SIGMA_NM, "ssbn": 1.0}  # stabens fel i läget i en underrättelse (1σ)
 TRANSIT_WORDS = {"ut": "UTGÅENDE", "in": "INGÅENDE"}   # vart fartyget på fast väg är på väg (`area.Transit.name`)
@@ -414,11 +415,12 @@ class WorldTheatre(Theatre):
 
     def _gone_home(self, world: World, g: HunterGroup) -> bool:
         """En grupp som går hem tas ur världen när ingen båt är nära, eller (kustområdena, 7.1) när den är framme vid
-        sin bas: där ligger den i hamn (förut låg de kvar vid basen i inloppet så länge en båt var inom 15 nm)."""
+        sin bas: där ligger den i hamn (förut låg de kvar vid basen i inloppet så länge en båt var inom 15 nm). I öppet hav
+        (`PatrolDef.harbor` falskt, 7.4) finns ingen hamn: där avgör bara avståndet."""
         if not self._near_any(world, g.vessels, []):
             return True
         pd = self.adef.patrol if self.adef is not None else None
-        if pd is None or not pd.bases:
+        if pd is None or not pd.bases or not pd.harbor:
             return False
         return all(v.sunk or min(distance(v.state.x, v.state.y, *b) for b in pd.bases) < HOME_NM for v in g.vessels)
 
@@ -428,13 +430,18 @@ class WorldTheatre(Theatre):
         return "lethal" if self.at_war else "signal"
 
     def _home_box(self, ai) -> tuple[float, float, float, float]:
-        """Dit en jagare eller patrullbåt som går hem styr: områdets närmaste bas (7.1), annars långt bort åt nordost."""
+        """Dit en jagare eller patrullbåt som går hem styr: områdets närmaste bas (7.1), i öppet hav
+        `HOME_FAR_NM` förbi den (`PatrolDef.harbor` falskt, 7.4), annars långt bort åt nordost."""
         pd = self.adef.patrol if self.adef is not None else None
         if pd is not None and pd.bases:
             s = ai.vessel.state
             bx, by = min(pd.bases, key=lambda b: distance(s.x, s.y, *b))
+            if not pd.harbor:       # rakt ut från kartkanten, åt basens håll
+                ex, ey = min(max(bx, 0.0), self.area), min(max(by, 0.0), self.area)
+                d = distance(ex, ey, bx, by) or 1.0
+                bx, by = bx + HOME_FAR_NM * (bx - ex) / d, by + HOME_FAR_NM * (by - ey) / d
             return (bx - 0.3, by - 0.3, bx + 0.3, by + 0.3)
-        far = self.area + 30.0
+        far = self.area + HOME_FAR_NM
         return (far, far, far + 1, far + 1)
 
     # ------------------------------------------------------------------ krisens kalender

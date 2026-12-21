@@ -166,18 +166,26 @@ def _in_water(world: World, x: float, y: float) -> bool:
 def _clear_start(own: OwnShip, world: World, rng: random.Random, others: list[OwnShip] = (),
                  box: tuple[float, float, float, float] | None = None) -> None:
     """Båten börjar inte mitt i något: inget fientligt fartyg inom `START_CLEAR_NM` (det som redan var på väg
-    när området började ligger var kalendern lagt det), och helst `BOAT_APART_NM` från de andra båtarna. Jaktubåten
+    när området började ligger var kalendern lagt det), och helst `BOAT_APART_NM` från de andra båtarna; går det
+    inte (en liten startruta, många båtar) den av de prövade platserna som ligger längst från dem. Jaktubåten
     (3.12) räknas inte: den tysta ubåten i närheten är inget båten börjar mitt i, och starten är densamma som utan den."""
-    def ok(x: float, y: float, strict: bool) -> bool:
+    def clear(x: float, y: float) -> bool:
         enemy = min((distance(x, y, v.state.x, v.state.y) for v in world.enemy_ships if v.kind != "submarine"),
                     default=math.inf)
-        boat = min((distance(x, y, b.state.x, b.state.y) for b in others), default=math.inf)
-        return enemy >= START_CLEAR_NM and (not strict or boat >= BOAT_APART_NM)
+        return enemy >= START_CLEAR_NM and _in_water(world, x, y)
     st = own.state
     m = START_MARGIN_NM
     x0, y0, x1, y1 = box if box is not None else (m, m, world.size_nm - m, world.size_nm - m)
+    best: tuple[float, float, float] | None = None          # avståndet till närmaste båt, platsen
     for i in range(100):
-        if ok(st.x, st.y, i < 60) and _in_water(world, st.x, st.y):
+        if clear(st.x, st.y):
+            apart = min((distance(st.x, st.y, b.state.x, b.state.y) for b in others), default=math.inf)
+            if apart >= BOAT_APART_NM:
+                return
+            if best is None or apart > best[0]:
+                best = (apart, st.x, st.y)
+        if i >= 59 and best is not None:
+            _, st.x, st.y = best
             return
         st.x, st.y = rng.uniform(x0, x1), rng.uniform(y0, y1)
 

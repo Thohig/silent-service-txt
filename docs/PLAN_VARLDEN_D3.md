@@ -475,7 +475,8 @@ fortfarande deras egna, inte världens lederna i utsnittet (M9.3). Jagad och sun
 världen (`norska-varld`, 60 × 60 nm, i krig, inte i menyn eller på servern än): konvojer och styrkor mot Nordnorge,
 jagare från Skottland och Norge, B-94 och två jaktubåtar i kalendern, och krisens telegram om Norge. Svansens hav
 (`area.NORSKA_SVANSEN`) är mitten av det, fingeravtrycket oförändrat. Mätt med `varld.py` i Actions: ja och verktyg
-förlorade 0 av 8 (`kalibrering/README.md`).
+förlorade 0 av 8 (`kalibrering/README.md`). Granskningen rättad samma dag: `PatrolDef.harbor`, `varld._clear_start` och
+rutternas namn.
 
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller

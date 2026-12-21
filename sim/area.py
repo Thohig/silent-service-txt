@@ -130,8 +130,9 @@ class PatrolDef:
     varje `step` i beredskapen upp till `max`. De kommer från och går hem till den närmaste av `bases` och patrullerar
     en av rutorna `boxes`. Jaktgrupperna efter en pejling kommer också från baserna (inte från en slumpad bäring,
     som skulle lägga dem på land). `kind`: "patrol" (patrullbåt, `harbor.PatrolBoatAI`) eller "destroyer". Öppet hav
-    (7.4, Norska havet): `leash_nm` None (jakten har ingen gräns kring rutan) och `hunt_from_base` falskt (jaktgruppen är
-    redan till sjöss och kommer från en slumpad bäring, som i Karibien)."""
+    (7.4, Norska havet): `leash_nm` None (jakten har ingen gräns kring rutan), `hunt_from_base` falskt (jaktgruppen är
+    redan till sjöss och kommer från en slumpad bäring, som i Karibien) och `harbor` falskt (baserna är punkter där
+    jagarna går ut ur området, ingen hamn: den som går hem fortsätter förbi och tas bort först långt från båtarna)."""
     kind: str
     base: int
     max: int
@@ -141,6 +142,7 @@ class PatrolDef:
     speed_kn: float = 9.0
     leash_nm: float | None = 4.0
     hunt_from_base: bool = True
+    harbor: bool = True
 
 
 @dataclass(frozen=True)
@@ -807,9 +809,9 @@ NORSKA = AreaDef(
     # spaningsflyget från Keflavik, i väster; i lugn sällan, som i Karibien
     air=AirDef(first_s=(60 * 60, 3 * 3600), gap_s=(2 * 3600, 4 * 3600), entry=(-14.0, 22.0)),
     routes=(
-        Route("väster", start=(-4.0, 12.0), end=(64.0, 46.0), kind="anfall", every_s=(3 * 3600, 6 * 3600)),
+        Route("sydväst", start=(-4.0, 12.0), end=(64.0, 46.0), kind="anfall", every_s=(3 * 3600, 6 * 3600)),
         Route("söder", start=(16.0, -4.0), end=(58.0, 64.0), kind="anfall", every_s=(4 * 3600, 8 * 3600)),
-        Route("sydväst", start=(-4.0, 34.0), end=(64.0, 14.0), kind="spaning", every_s=(5 * 3600, 9 * 3600)),
+        Route("väster", start=(-4.0, 34.0), end=(64.0, 14.0), kind="spaning", every_s=(5 * 3600, 9 * 3600)),
     ),
     # sillfisket: drivgarnsfiskarna på natten i nordväst (Islandssillen), norska båtar i sydost
     grounds=(
@@ -834,11 +836,11 @@ NORSKA = AreaDef(
                     "{area} I NATT."),
     ),
     # jagarna kommer från Skottland och Norge (söder och öster) och går hem dit; öppet hav som i Karibien: ingen gräns
-    # för en jakt, och jaktgruppen efter en pejling är redan till sjöss
+    # för en jakt, jaktgruppen efter en pejling är redan till sjöss, och ingen hamn vid kartkanten
     patrol=PatrolDef("destroyer", base=1, max=4, step=1.5, bases=((12.0, -4.0), (44.0, -4.0), (64.0, 20.0)),
                      boxes=((0.0, 0.0, 30.0, 30.0), (30.0, 0.0, 60.0, 30.0), (0.0, 30.0, 30.0, 60.0),
                             (30.0, 30.0, 60.0, 60.0), (15.0, 15.0, 45.0, 45.0)),
-                     speed_kn=15.0, leash_nm=None, hunt_from_base=False),
+                     speed_kn=15.0, leash_nm=None, hunt_from_base=False, harbor=False),
     background_noise=60.0, current_kn=0.3, current_set=30.0, night_visibility_nm=1.5,
     # fast kort (7.4): svansens (7.3 (2)) med origo 15 nm in, så att ryggen och slätten fortsätter utanför det
     seabed="arctic", window=("norska-svansen", -15.0, -15.0), chart_err_nm=0.8,
