@@ -314,11 +314,12 @@ class Room:
         self.record(n, "fel", text)
         return mark
 
-    def renew(self, n: int, game) -> Seat:
-        """Plats n har ett nytt spel (en ny båt efter en som slutat, `Sea.renew`): en ny plats som ingen haft."""
+    def renew(self, n: int, game, bag: dict | None = None) -> Seat:
+        """Plats n har ett nytt spel (en ny båt efter en som slutat, `Sea.renew`): en ny plats som ingen haft. `bag`:
+        packningen om båten kom från ett annat område (7.7), i journalen så att uppspelningen får samma båt."""
         if self.seats[n].connected:
             raise ValueError("platsen har en kapten")
-        self.record(n, "ny")
+        self.record(n, "ny", bag)
         self.games[n] = game
         self.seats[n] = Seat(self, n)
         return self.seats[n]

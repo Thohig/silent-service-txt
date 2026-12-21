@@ -49,10 +49,10 @@ Vilka scenarier som går upp i världen och vilka som blir kvar som uppdrag: `PL
   som går när någon är där; kalendern (avsnitt 2) är en per epok och visar det senaste datumet.
 - **Att gå mellan områden** är navigatörens utväg mot en kant (`exit_route`) och en överfart som inte
   spelas: båten tas ur det ena området och läggs vid kanten av det andra, med tiden överfarten tar
-  framräknad i kalendern för båten. Ingen sover veckor till Kuba.
+  framräknad i kalendern för båten. Ingen sover veckor till Kuba. *(Byggt i 7.7: `sim/overfart.py`.)*
 - **Hamnen** (Poljarnyj eller Gadzjijevo) är där en båt börjar och dit den går hem för torpeder och
   reparation. Ingen ny vy: hamnen är en rad i huvudmenyn med båtens läge och stabens order.
-  *(Byggt i 7.6: Poljarnyj, med provturen som första order. Att gå hem för torpeder och reparation hör till överfarten, 7.7.)*
+  *(Byggt i 7.6: Poljarnyj, med provturen som första order. Att gå hem för torpeder och reparation är inte byggt: vägen går bara ut.)*
 
 ## 4. Uppdragen ur världen
 

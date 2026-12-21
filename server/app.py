@@ -51,6 +51,7 @@ from . import granser, handelser
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
 from .hemkallade import BAN_REASON, BAN_S, TWICE, Recalls
+from .overfarter import EDGE_RETRY_S, Crossings
 from .omrade import IDLE_LEFT, MONTHS, AreaFull, AreaProcess, Areas, data_dir, world_areas
 from .sparande import hold_lobby_lock
 from .sparrar import Ban, BanError, Bans, normalize
@@ -66,6 +67,7 @@ LOCAL = ("127.0.0.1", "::1")
 ADMIN_SOCKET = "admin.sock"    # `k114-admin` (server/admin.py) talar med lobbyn här, i datamappen, aldrig över nätet
 ADMIN_MAX = 1 << 16
 KICKED = "servern tog er ur spelet: starpom har befälet"     # `k114-admin sparka` (klienten försöker inte igen)
+SAILED = "båten har lämnat området"                          # en överfart (7.7): klienten går in i nästa område
 NOTED_EVERY_S = 3600.0         # en rad `nekad` i händelseloggen per spärr och timme
 
 
@@ -112,7 +114,9 @@ class Server:
         self.origins = origins
         self.conns: dict[Seat, ServerConnection] = {}
         root = data if data is not None else data_dir()
-        self.areas = Areas(root, self._deliver, recalled=self._recalled)
+        self.areas = Areas(root, self._deliver, recalled=self._recalled, departed=self._departed, arrived=self._arrived)
+        self.crossings = Crossings(root)            # båtarna på väg mellan områdena (7.7)
+        self._entering: dict[int, tuple[str, str, str | None, dict]] = {}   # anslutningen → området, nyckeln, kortet, överfarten
         self.area_conns: dict[int, ServerConnection] = {}
         self._ids = itertools.count(1)
         if salt is None:
@@ -294,6 +298,9 @@ class Server:
             self._refused("hemkallad", short(owner(player)) or "", addr, owner(player), key)
             raise LobbyError(recalled_text(until))
         self.guard.player(addr, owner(player), net)
+        crossing = self.crossings.find(owner(player), key)
+        if crossing is not None:                        # båten är på väg (7.7): dit den ska, också från området den lämnat
+            key = crossing["bag"]["to"]
         self.guard.boat_in(addr)
         c = next(self._ids)
         self.area_conns[c] = ws
@@ -302,10 +309,15 @@ class Server:
         area: AreaProcess | None = None
         since = time.monotonic()
         try:
-            try:
-                area = await self.areas.enter(key, c, player, addr, valid_name(first.get("kort")))
-            except AreaFull as e:                       # den nionde båten (M5.4)
-                raise LobbyError(str(e)) from None
+            chart = valid_name(first.get("kort"))
+            if crossing is not None:
+                area = await self._cross(ws, c, key, player, addr, chart, crossing)
+                since = time.monotonic()
+            else:
+                try:
+                    area = await self.areas.enter(key, c, player, addr, chart)
+                except AreaFull as e:                   # den nionde båten (M5.4)
+                    raise LobbyError(str(e)) from None
             bucket = self.guard.orders()
             async for msg in ws:
                 if self._presence(bucket, msg):
@@ -318,6 +330,7 @@ class Server:
         finally:
             self.guard.boat_out(addr)
             self.area_conns.pop(c, None)
+            self._entering.pop(c, None)
             kicked, closed = c in self._kicked, c in self._area_closed
             self._kicked.discard(c)
             self._area_closed.discard(c)
@@ -328,6 +341,72 @@ class Server:
                     await self.areas.leave(area, c, False)
                 else:
                     await self.areas.leave(area, c, self._grace(area, c, player, time.monotonic() - since))
+
+    # ------------------------------------------------------------------ överfarterna (7.7)
+    async def _cross(self, ws: ServerConnection, c: int, key: str, player: str, addr: str, chart: str | None,
+                     crossing: dict) -> AreaProcess:
+        """Kaptenen är i hytten medan båten är på väg: han får veta hur länge (`Crossings.message`), och när resan är slut
+        går båten in i området. Är världen full väntar den vid kanten."""
+        await self._send(ws, self.crossings.message(crossing))
+        await self._pause(ws, self.crossings.left_s(crossing))
+        while True:
+            try:
+                area = await self.areas.enter(key, c, player, addr, chart, crossing)
+            except AreaFull:
+                await self._send(ws, self.crossings.message(crossing, waiting=True))
+                await self._pause(ws, EDGE_RETRY_S)
+                continue
+            self._entering[c] = (key, player, chart, crossing)
+            return area
+
+    async def _pause(self, ws: ServerConnection, seconds: float) -> None:
+        """Vänta medan båten är på väg. Det kaptenen skickar under tiden gör inget; stänger han går väntan inte vidare
+        (`ConnectionClosed`), och båten är kvar på sin överfart."""
+        end, bucket = time.monotonic() + seconds, self.guard.orders()
+        while (left := end - time.monotonic()) > 0:
+            try:
+                msg = await asyncio.wait_for(ws.recv(), left)
+            except asyncio.TimeoutError:
+                return
+            if not self._presence(bucket, msg):
+                self._limit(bucket, msg)
+
+    def _departed(self, c: int, post: dict) -> bool:
+        """Områdets process: en båt har lämnat det. Kaptenen (anslutningen `c`, om han är där) får veta vart den går, och
+        klienten går in i nästa område."""
+        kept = self.crossings.add(post)
+        crossing = self.crossings.posts.get(post["id"])
+        ws = self.area_conns.get(c)
+        if ws is not None and crossing is not None:
+            self._area_closed.add(c)                    # havet väntar inte på honom
+            asyncio.ensure_future(self._sail(ws, self.crossings.message(crossing)))
+        return kept
+
+    async def _sail(self, ws: ServerConnection, text: str) -> None:
+        try:
+            await self._send(ws, text)
+            await ws.close(1000, SAILED)
+        except (ConnectionClosed, asyncio.TimeoutError):
+            pass
+
+    def _arrived(self, id: str) -> None:
+        self.crossings.arrived(id)
+
+    async def _at_edge(self, c: int) -> None:
+        """Området är fullt: båten väntar vid kanten med starpom, och lobbyn försöker igen om en stund."""
+        ws, entering = self.area_conns.get(c), self._entering.get(c)
+        if ws is None or entering is None:
+            return
+        key, player, chart, crossing = entering
+        crossing["bag"]["waited"] = True                # starpom säger det i lägesrapporten
+        try:
+            await self._send(ws, self.crossings.message(crossing, waiting=True))
+        except (ConnectionClosed, asyncio.TimeoutError):
+            return
+        await asyncio.sleep(EDGE_RETRY_S)
+        p = self.areas.open.get(key)
+        if self._entering.get(c) is entering and p is not None and c in p.conns:
+            p.enter(c, player, self.who.get(ws, {}).get("adress"), chart, crossing)
 
     def _grace(self, area: AreaProcess, c: int, player: str, connected_s: float) -> bool:
         """Ska havet vänta på kaptenen vars anslutning `c` just bröts (`Guard.grace`)? Frågan ställs bara när väntan
@@ -343,6 +422,9 @@ class Server:
             if text == IDLE_LEFT:                   # området stängde den (A3): ingen väntan; andra fel som förut
                 self._area_closed.add(c)
             await self._error(ws, text)
+            return
+        if kind == "w":                             # fullt för båten som kommer från ett annat område (7.7)
+            asyncio.ensure_future(self._at_edge(c))
             return
         try:
             await self._send(ws, text)

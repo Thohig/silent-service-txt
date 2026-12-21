@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ...broadcasts import broadcasts_for, day_now, order_day
 from ...headquarters import MAX_PER_WINDOW
-from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported, TasksOrdered,
+from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported, TasksOrdered, TransferOrdered,
                       TelegramReceived)
 from ...ownship import ANTENNA_DEPTH
 from .common import (
@@ -138,6 +138,8 @@ class ReceptionMixin:
         if "tasks" in msg.flags:
             self.game.bus.publish(TasksOrdered(self.now, tuple(msg.flags["tasks"]),
                                                f"telegram {self.received}"))
+        if msg.flags.get("transfer"):       # till ett annat område (7.7)
+            self.game.bus.publish(TransferOrdered(self.now, msg.flags["transfer"]))
         if msg.flags.get("report_requested"):
             self.hq.request_report()
         elif "tasks" in msg.flags:          # en ny uppgift utan rapport: staben väntar inte på någon
@@ -148,6 +150,11 @@ class ReceptionMixin:
             name, x, y, sigma, t_pos = msg.waypoint
             self.game.bus.publish(PositionReported(self.now, name, x, y, sigma, t_pos,
                                                    motion=msg.motion, task="tasks" in msg.flags))
+
+    def relayed(self, msg) -> None:
+        """Ett telegram som ett eget fartyg lämnat vidare (bevakningsfartyget efter provturen, 7.7), utan sambandstid."""
+        self.hq.read_order(msg.flags)
+        self._radiogram(msg, "mast")
 
     def _telegram(self, text: str, via: str = "mast") -> None:
         self.delivered.append(text)

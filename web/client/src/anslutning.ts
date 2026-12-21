@@ -2,7 +2,7 @@
 // order. Platsens nyckel sparas så att en tappad förbindelse (eller en omladdad sida) tar tillbaka samma båt. I världen
 // är det spelarens nyckel (M5.2, server/spelare.py): anonym, ingen inloggning, och båten hör till den.
 import type { Kortfil } from "./kortfil";
-import { ServerFel, Spel, type Handelse } from "./spel";
+import { type Overfart, ServerFel, Spel, type Handelse } from "./spel";
 
 export const MAX_ORDER = 200;            // net.py MAX_ORDER_CHARS: längre stänger förbindelsen
 // Serverns hink (server/granser.py ORDER_BURST 20 i en följd, ORDERS_PER_S 10 i sekunden) stänger förbindelsen när
@@ -23,12 +23,15 @@ const SLUTGILTIGA = [
   ...RUMMET_BORTA, "rummet är fullt", "servern är full", "för många nya rum", "okänt meddelande",
   "felaktigt meddelande", "för många eller för långa meddelanden", "servern har en annan version",
   "området är fullt", "det finns inget sådant område", "ingen spelarnyckel",
+  "ni har ingen båt här", "havets tid är slut och er båt",      // ett område som bara nås med båten (7.7)
   // k114-admin (server/app.py, planens A2): en spärr, och en spelare som servern tagit ur spelet
   "spärrad från servern", "servern tog er ur spelet",
   // planens A3: hemkallad efter en sänkt egen båt (server/app.py recalled_text), och en kapten som inte rört något på
   // 20 minuter (server/omrade.py IDLE_LEFT): båten väntar, men klienten går inte in igen av sig själv
   "hemkallad till Poljarnyj", "ingen order och ingen tangent",
 ];
+/** Skälet när området stänger efter en överfart (server/app.py SAILED). */
+const LAMNAT = "båten har lämnat området";
 /** Närvaron (planens A3, sim/net.py PRESENCE_OP): högst så här ofta, i världen, när kaptenen rör en tangent eller
  * musen utan att ge en order. Servern lämnar befälet åt starpom efter 20 minuter utan någotdera. */
 export const NARVARO_S = 60;
@@ -46,6 +49,9 @@ export type Oppning = { op: "create"; room: string } | { op: "join"; code: strin
 export interface Lyssnare {
   hello(spel: Spel): void;
   sandning(spel: Spel, handelser: Handelse[]): void;
+  /** Båten är på väg till ett annat område (7.7). `ga`: förbindelsen till det förra området är stängd, och klienten går
+   * in i nästa när lyssnaren anropar den (kortet hämtas först); utan: resan pågår på samma förbindelse. */
+  overfart?(o: Overfart, ga?: () => void): void;
   /** Förbindelsen är nere; `igen` sekunder till nästa försök, eller null: slut (felet är skälet). */
   nere(skal: string, igen: number | null): void;
 }
@@ -207,6 +213,15 @@ export class Anslutning {
         this.haftHello = true;
         this.sparaPlats();
         this.lyssnare.hello(this.spel);
+      } else if (this.spel.senast === "overfart") {
+        const o = this.spel.overfart!;
+        this.forsok = 0;
+        this.start = null;                     // framme hos servern: väntan är resan
+        if (this.oppning.op === "enter" && this.oppning.area !== o.till) {     // härifrån är det dit båten går som gäller
+          const { kort: _, ...utan } = this.oppning;
+          this.oppning = { ...utan, area: o.till };
+        }
+        this.lyssnare.overfart?.(o);
       } else if (this.spel.senast === "push") {
         this.lyssnare.sandning(this.spel, handelser);
       }
@@ -217,6 +232,13 @@ export class Anslutning {
       this.stoppaVakt();
       if (this.stangd) return;
       const skal = slutSkal || e.reason || (e.code === 1006 ? "förbindelsen bröts" : `stängd (${e.code})`);
+      const o = this.spel.overfart;
+      if (o && skal.startsWith(LAMNAT)) {      // utgången ur området: genast in mot nästa
+        const ga = () => { if (!this.stangd && !this.ws) this.oppna(); };
+        if (this.lyssnare.overfart) this.lyssnare.overfart(o, ga);
+        else ga();
+        return;
+      }
       const borta = RUMMET_BORTA.some((s) => skal.startsWith(s));
       const slut = SLUTGILTIGA.some((s) => skal.startsWith(s))
         || (!this.haftHello && this.oppning.op === "create")                 // ett nytt rum: försök inte igen
@@ -237,7 +259,7 @@ export class Anslutning {
   /** Rummet går (alla båtar har befäl) men inget har hörts: förbindelsen är halvöppen. Stäng och försök igen. */
   private vakta(ws: WebSocket): void {
     const l = this.spel.lage;
-    if (this.ws !== ws || ws.readyState !== 1 || !l || l.over) return;
+    if (this.ws !== ws || ws.readyState !== 1 || !l || l.over || this.spel.overfart) return;
     if (!l.seats.every(([, p]) => p === "kapten" || p === "starpom")) return;
     if (this.nu() - this.senastHord > TYST_S) ws.close(4000, "ingen sändning");
   }

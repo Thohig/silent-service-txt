@@ -47,6 +47,12 @@ class SendReport(Order):
 
 
 @dataclass(frozen=True)
+class RequestArea(Order):
+    """Kaptenen begär ett nytt område av staben (7.7): områdets nyckel, None om orden inte är ett område."""
+    area: str | None = None
+
+
+@dataclass(frozen=True)
 class RadioStatus(Order):
     pass
 

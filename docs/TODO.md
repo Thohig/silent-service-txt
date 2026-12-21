@@ -132,9 +132,13 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   syns nu före inträdet (i spelet syntes det redan på platsraden): rätt, eller ska menyn inte säga hur många som spelar?
 - Hamnen och menyn (7.6, 2026-12-21), valt utan beslut: menyns rad säger båtens namn, senaste område, klockan och
   slutrapportens mening, och det sparas bara i webbläsaren (`k114.hamn`); Karibien går att välja också innan provturen är
-  gjord (tills 7.7); övningsduellen och "Gå med i ett rum" syns bara i utvecklingsläget; Radio Moskva och fjärrskrivaren
+  gjord (också efter 7.7); övningsduellen och "Gå med i ett rum" syns bara i utvecklingsläget; Radio Moskva och fjärrskrivaren
   står kvar i menyn. Kolafjorden går den 8 oktober och Karibien den 28 (7.7–7.8), och de fyra Foxtrot-båtarna lämnade
   Kola den 1 oktober på riktigt, som inledningen och fjärrskrivaren säger: starpom säger "utsedda att gå till Kuba".
+- Överfarten (7.7, 2026-12-21), beslut som väntar: ska Norska havet, Clyde och Barents stå i menyn för alla (nu bara när båten
+  är där)? Ska Karibien gå att välja direkt för en ny båt, nu när vägen dit finns? En väg tillbaka till hamnen (torpeder,
+  reparation)? Fem områden kan vara öppna samtidigt mot två förut: mät minnet mot tjänstens 256 MB. En båt vars kapten är
+  borta håller sin plats i området, så en full värld kan låta en annan vänta länge vid kanten.
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
   dem, och de läggs i `web/client/bilder/referens/linux/`.
 - Lasten på servern (M5.6, 2026-12-20, mätt på Macen): ett område med 8 båtar efter 6 h är 151 MB och ~⅓ kärna (målet

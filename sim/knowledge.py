@@ -13,6 +13,7 @@ from .events import (AirRadarHeard, BearingObserved, ChargeHeard, InterceptHeard
                      ConvoyAssessed, ContactLost, ContactSunk, EventBus, FriendlyBoatReported, HuntSigns, IceSounded, OpeningNotFound,
                      PeriscopeBlocked, PeriscopeSighted, PhotoTaken, PositionReported, RecordingMade,
                      ListeningExercise, NuclearOrderRead, TasksOrdered, TelegramReceived, TorpedoExercise,
+                     TransferOrdered,
                      TorpedoInWater)
 from .icemap import IceMap
 from .periscope import PeriscopePicture
@@ -297,6 +298,7 @@ class Knowledge:
     telegrams: list[TelegramReceived] = field(default_factory=list)   # det radion tagit emot
     order_tasks: frozenset[str] = frozenset()   # vad ordern kräver (Scenario.tasks, TasksOrdered)
     order_tasks_t: int = 0                      # när ordern senast byttes (TasksOrdered)
+    transfer: str | None = None                 # området staben skickar oss till (TransferOrdered, 7.7)
     task_place: str | None = None               # positionen den senaste uppgiften gäller
     photo_t: int | None = None                  # senaste spaningsfotot
     # vad ordern och telegrammen säger om kärnladdningen och kriget: (tid, nuclear, war, källa)
@@ -324,6 +326,7 @@ class Knowledge:
         bus.subscribe(PositionReported, self._on_position)
         bus.subscribe(TelegramReceived, self._on_telegram)
         bus.subscribe(TasksOrdered, self._on_tasks)
+        bus.subscribe(TransferOrdered, self._on_transfer)
         bus.subscribe(FriendlyBoatReported, self._on_friendly_boat)
         bus.subscribe(ChargeHeard, self._on_charge)
         bus.subscribe(NuclearOrderRead, self._on_nuclear_order)
@@ -414,6 +417,9 @@ class Knowledge:
 
     def _on_tasks(self, e: TasksOrdered) -> None:
         self.order_tasks, self.order_tasks_t = frozenset(e.tasks), e.t
+
+    def _on_transfer(self, e: TransferOrdered) -> None:
+        self.transfer = e.area
 
     def _on_air_radar(self, e: AirRadarHeard) -> None:
         self.air_radar = (e.t, e.strength)

@@ -350,14 +350,15 @@ def test_version_and_migrations(monkeypatch):
 
 
 def _as_version_2(state: dict) -> dict:
-    """Ett hav som koden före 7.6 sparade det: båtarnas gamla namn och ingen `HarborOfficer`."""
+    """Ett hav som koden före 7.6 sparade det: båtarnas gamla namn, ingen `HarborOfficer` och ingen `PassageStation`
+    (7.7)."""
     import json
     text = json.dumps(state)
     for old, new in st._V2_NAMES.items():
         text = text.replace(new, old)
     state = json.loads(text)
     objs = state["objects"]
-    gone = {i for i, o in enumerate(objs) if o["c"].endswith(":HarborOfficer")}
+    gone = {i for i, o in enumerate(objs) if o["c"].endswith((":HarborOfficer", ":PassageStation"))}
     assert gone
     for o in objs:
         if o["c"] == "sim.game:Game":

@@ -1086,6 +1086,7 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .hytt .hyttrubrik { font-size: var(--text-liten); color: var(--h-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hytt .hyttrubrik b { color: var(--h-text); letter-spacing: .06em; }
 .hytt svg.hyttscen { flex: 1; min-height: 0; width: 100%; display: block; font: 700 9px var(--mono); }
+.hytt .lapp .resrad { margin-top: .3em; }
 .hytt svg.massvagg { flex: 0 0 auto; width: 100%; max-height: 90px; display: block; font: 700 6px var(--mono); }
 .massvagg .vagg { fill: var(--h-vagg); }
 .massvagg .rorstrak { stroke: var(--h-ror); stroke-width: 3; }

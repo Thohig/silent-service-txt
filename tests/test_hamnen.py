@@ -304,7 +304,8 @@ def test_the_trial_is_done_with_only_yes(seed):
     assert g.boat.sys.hull == 1.0
 
 
-def test_one_boats_finished_trial_ends_only_that_boat():
+def test_a_finished_trial_does_not_end_the_boat_in_the_world():
+    """I världen (7.7) går båten vidare till Norska havet: staben ger ordern, och ingen båt slutar."""
     scs = harbor_room(random.Random(6), boats=2)
     a, b = _games(scs, 6)
     goal = a.world.goal(TrialGoal)
@@ -313,8 +314,8 @@ def test_one_boats_finished_trial_ends_only_that_boat():
         for g in (a, b):
             if not g.over:
                 g.tick()
-    assert a.world.boat_outcomes[b.boat.id]["outcome"] == "trial_done"
-    assert a.boat.id not in a.world.boat_outcomes and not a.over and b.over
+    assert not a.world.boat_outcomes and not a.over and not b.over
+    assert b.knowledge.transfer == "norska" and a.knowledge.transfer is None
 
 
 def test_the_harbour_on_the_server(tmp_path):
@@ -376,6 +377,20 @@ def test_boats_left_at_the_quay_never_fill_the_harbour(tmp_path):
     while a.room.games[0].now < t + 20:
         now += 0.05
         a.frame(now)
+
+
+def test_a_boat_that_never_leaves_after_the_trial_gives_up_its_place_after_a_day(tmp_path):
+    """7.7: provturen avslutar inte längre båten, så åtta klara båtar utan kapten får inte stänga hamnen."""
+    import time
+    a, keys = _full_harbour(tmp_path)
+    for c, g in enumerate(a.room.games):
+        g.boat.sys.moored = False
+        a.leave(c)
+    a.room.games[4].knowledge.transfer = "norska"
+    a.room.games[4].sea.rest(4)
+    assert a.enter(50, new_key())[0][1] == "e"                      # hon gick nyss
+    a.seen[4] = time.time() - 90_000
+    assert json.loads(a.enter(51, new_key())[0][2])["hello"]["boat"] == 4
 
 
 def test_a_reclaimed_boat_is_not_given_to_starpom_after_a_restart(tmp_path):

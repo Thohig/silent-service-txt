@@ -6,7 +6,7 @@ import { klocka } from "./format";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
 import { hamtaKortfil, type HamtaKort } from "./kortfil";
-import { type Hamn, lasHamn, sparaHamn } from "./hamn";
+import { glomBorta, type Hamn, lasHamn, sparaHamn } from "./hamn";
 import { Handbok, Inledning, Installningar } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
@@ -57,6 +57,9 @@ export const LAMNA = "Lämna uppdraget? Det går inte att fortsätta det sedan."
 /** Transporten under ett spel: servern (Anslutning) eller workern (LokalAnslutning). */
 type Transport = Pick<Anslutning, "order" | "stang" | "lamna" | "spel">;
 
+/** Serverns nej när spelaren inte har någon båt i ett område som bara nås med den (server/omrade.py NO_BOAT_HERE). */
+const INGEN_BAT = ["ni har ingen båt här", "havets tid är slut och er båt"];
+
 /** Så länge telegrafklockan får ringa innan ett uppdrag öppnas (s). */
 export const AVFARD_S = 1.5;
 
@@ -72,6 +75,8 @@ export class Klient {
   senastFro: number | null = null;
   /** Menyns rad som öppnade den senaste förbindelsen (efter ett fel markeras den igen). */
   private valdRad: string | null = null;
+  /** Båten är på väg till ett annat område (7.7). */
+  private pavag = false;
 
   constructor(private root: HTMLElement, private m: Miljo) {
     sattFarger(m.kropp, lasFarger(m.forvaring));
@@ -252,10 +257,18 @@ export class Klient {
     this.menyljud?.avfarden();
     this.anslutning?.stang();
     const status = this.vanta("Ansluter …");
-    const a = new Anslutning(this.m.adress!, v.oppning, this.lyssnare(status, (spel) => {
+    const lyss = this.lyssnare(status, (spel) => {
+      const framme = this.pavag;                   // hälsningen efter en överfart (7.7): nästa område, en ny skärm
+      this.pavag = false;
+      if (framme) {
+        this.skarm?.stoppaResan();
+        this.skarm = null;
+      }
       if (!this.skarm) {
         const lamna = () => {
           if (v.oppning.op === "enter") this.minnsHamnen(a.spel, v.oppning.area);
+          this.skarm?.stoppaResan();
+          this.pavag = false;
           a.lamna();
           this.m.tal.tyst();
           this.start();
@@ -274,7 +287,30 @@ export class Klient {
       // ordern på fjärrskrivaren i ett nytt rum och för en ny båt i världen, inte när en sparad båt tas tillbaka
       const ny = v.oppning.op === "enter" ? spel.hello?.new_boat === true : !(v.oppning.op === "join" && v.oppning.token);
       this.skarm.hello(spel, ny);
-    }), this.m.forvaring, this.m.socket);
+      if (v.oppning.op === "enter") this.minnsHamnen(spel, v.oppning.area);     // också om fliken stängs utan "Till menyn"
+    });
+    const a: Anslutning = new Anslutning(this.m.adress!, v.oppning, {
+      ...lyss,
+      nere: (skal, igen) => {
+        if (igen === null && v.oppning.op === "enter" && INGEN_BAT.some((s) => skal.startsWith(s))) {
+          glomBorta(this.m.forvaring, this.m.adress, a.spel.overfart?.till ?? v.oppning.area);
+        }
+        lyss.nere(skal, igen);
+      },
+      overfart: (o, ga) => {
+        this.pavag = true;
+        sparaHamn(this.m.forvaring, this.m.adress, { omrade: o.till, bat: o.bat, nar: "", slut: null, pavag: true }, "transferred");
+        if (this.skarm) this.skarm.resan(a.spel);
+        else status.textContent = o.rader.join(" ");
+        if (!ga) return;
+        const hamta = this.m.hamtaKort ? hamtaKortfil(this.m.hamtaKort, o.till) : Promise.resolve(null);
+        void hamta.then((k) => {
+          if (this.anslutning !== a) return;
+          if (k) a.medKort(k);
+          ga();
+        });
+      },
+    }, this.m.forvaring, this.m.socket);
     this.anslutning = a;
     if (v.oppning.op !== "enter" || !this.m.hamtaKort) {
       a.oppna();
@@ -290,6 +326,8 @@ export class Klient {
   /** Kaptenen går i land (7.6): menyns lägesrapport om båten, bara i webbläsaren. */
   private minnsHamnen(spel: Spel, omrade: string): void {
     const h = spel.hello;
+    if (spel.overfart) return;                     // på väg (7.7): det står redan
+    omrade = h?.area ?? omrade;                    // båten kan ha gått vidare till ett annat område
     const s = this.skarm?.slutet_?.summary as { text?: string; outcome?: string } | undefined;
     if (!h) return;
     sparaHamn(this.m.forvaring, this.m.adress, { omrade, bat: h.name, slut: s?.text ?? null,

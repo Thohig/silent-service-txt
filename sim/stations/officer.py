@@ -358,7 +358,8 @@ phrases.register_ru(RU_PHRASES)
 
 # ordern i översikten (Knowledge.order_tasks)
 TASK_TEXT = {"patrull": "patrullera", "rapport": "rapportera", "anfall": "anfalla", "foto": "fotografera",
-             "ut": "ta oss ut", "station": "nå målet", "övning": "övning", "inspelning": "spela in ljudet"}
+             "ut": "ta oss ut", "station": "nå målet", "övning": "övning", "inspelning": "spela in ljudet",
+             "överfart": "gå till ett annat område"}
 
 
 class OfficerStation(Station):

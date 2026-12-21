@@ -75,7 +75,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
             for t in self.tubes:
                 t.load = arm["tubes"].get(t.n)
             self.inventory = dict(arm["inventory"])
-        self.decoys = 6
+        self.decoys = (arm or {}).get("decoys", 6)
         self.in_water: list[Running] = []
         self.finished: list[Running] = []         # ritas kvar på kortet en stund
         self._launches = 0

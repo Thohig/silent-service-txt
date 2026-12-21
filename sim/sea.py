@@ -166,16 +166,17 @@ class Sea:
                     sp.boarded(self.world, boat)
             game.bus.publish(Boarded(game.now))
 
-    def renew(self, n: int, boat: OwnShip, make: Callable[[], Game]) -> Game:
+    def renew(self, n: int, boat: OwnShip, make: Callable[[], Game], idle: bool = False) -> Game:
         """Båt n är slut (`retire`), eller ligger kvar förtöjd vid kajen utan sin kapten (7.6, `server/omrade.py`,
         `Area._reclaim`) och har inget att förlora: en ny, ledig båt `boat` på dess plats, som väntar i vila tills någon tar den
         (M5.4, rättat: ett område har 8 båtar i havet samtidigt, inte 8 under havets livstid). `make` skapar dess spel
         (`Game(…, sea=self)`), som tar platsen n. Den gamla båten och dess spel är borta; dess utfall står kvar i
-        `World.boat_outcomes` under sitt id, så den nya båten behöver ett eget."""
+        `World.boat_outcomes` under sitt id, så den nya båten behöver ett eget. `idle`: båten på platsen är ledig, ingen har
+        haft den (servern vet det), och en båt som kommer från ett annat område (7.7) får platsen."""
         old = self.games[n]
         if not old.over and old.boat.sys.moored:
             self.rest(n)
-        elif not old.over or n not in self.resting:
+        elif n not in self.resting or not old.over and not idle:
             raise ValueError("bara en båt som är slut eller förtöjd kan ersättas")
         if any(b.id == boat.id for b in self.world.all_boats) or boat.id in self.world.boat_outcomes:
             raise ValueError(f"båten {boat.id} finns redan")

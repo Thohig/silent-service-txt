@@ -88,7 +88,15 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
 ### Världens områden (M5.1, 2026-12-20)
 
 Världen (`docs/VARLDEN.md` § 10) har ingen kod: `{"op": "enter", "area": "karibien", "player": …}` går in i området (`kola`,
-hamnen, sedan 7.6: `server/omrade.py` `WORLD_AREAS`).
+hamnen, sedan 7.6: `server/omrade.py` `WORLD_AREAS`). I `norska`, `clyde` och `nord3` kommer man bara in med båten
+(`OPEN_AREAS`, 7.7): annars svarar området "ni har ingen båt här".
+
+**Överfarten** (7.7, `server/overfarter.py`): en båt med utfallet `transferred` packas av områdets process, sparas i dess
+fil (`posts`) och går till lobbyn i ramen `f`. Lobbyn skriver den i `overfarter.json` (0600; ägaren bara som nyckelns
+SHA-256), svarar `kvitto`, och säger `{"overfart": …}` till klienten, som går in i nästa område och väntar i lobbyn tills
+resan är slut (60 s + 5 s per dygn, högst 120). Då skickas `enter` med packningen, och målets process sparar havet med
+båten innan den kvitterar (ramen `k`). Fullt: ramen `w`, nytt försök var 10:e sekund. Numret gör att en överfart som
+skickas två gånger aldrig ger två båtar. Går spelaren in i området han lämnat medan båten är på väg gäller resan.
 Lobbyn startar en process per område (`server/omrade.py`, `python -m server.omrade NYCKEL FIL FRÖ`) när den första
 båten går in, och ber den spara och stänga när den sista gått; ett område utan båtar är bara en fil i
 `$STATE_DIRECTORY/omraden/` (`StateDirectory=k114`). Lobbyn och processen talar över processens stdin (en JSON-rad per

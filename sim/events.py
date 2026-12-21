@@ -331,6 +331,12 @@ class TasksOrdered(Event):
 
 
 @dataclass(frozen=True)
+class TransferOrdered(Event):
+    """Staben skickar båten till ett annat område (7.7, `sim/overfart.py`): områdets nyckel."""
+    area: str
+
+
+@dataclass(frozen=True)
 class GameEnded(Event):
     outcome: str
     summary: dict

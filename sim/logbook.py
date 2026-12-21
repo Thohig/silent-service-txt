@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from .events import EventBus, OrderIssued, ReportDelivered
+from .fmt import nm
 from .orders import (AcceptSuggestion, AskSuggestion, DeclineSuggestion, Help, Quit,
                      SetTimeScale, Unknown)
 
@@ -28,6 +29,8 @@ _NOTABLE = {"sonar.new_contact", "torp.fired", "torp.run.hit", "torp.run.silent"
 class Logbook:
     clock: Callable[[int], str]
     start_t: int = 0
+    # världen (7.7): timmarna till sjöss före det här området, patruller och överfarter, och när vi gick in i det
+    sea: tuple[float, int] | None = None
     counts: Counter = field(default_factory=Counter)
     orders: int = 0
     events: list[tuple[int, str, str]] = field(default_factory=list)   # (t, typ, text)
@@ -60,7 +63,12 @@ class Logbook:
     def report(self, now: int, knowledge) -> dict:
         c = self.counts
         dur = now - self.start_t
+        at_sea = []
+        if self.sea is not None:                # överfarterna räknas inte som patrull (7.7)
+            before, since = self.sea
+            at_sea = [("Dygn till sjöss", nm(before / 24 + (now - since) / 86400))]
         rows: list[tuple[str, str]] = [
+            *at_sea,
             ("Tid i befäl", f"{self.clock(self.start_t)[:5]}–{self.clock(now)[:5]} "
                             f"({dur // 3600} h {dur % 3600 // 60:02d} min)"),
             ("Order", f"{self.orders} givna, {_n(c['order.executing'], 'förslag', 'förslag')} "

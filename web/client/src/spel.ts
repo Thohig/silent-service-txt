@@ -44,6 +44,12 @@ export interface Vyer {
 
 export type Handelse = ReportDelivered | SoundHeard | OwnSoundMade | TimeScaleChanged | GameEnded;
 
+/** Båten är på väg till ett annat område (7.7, server/overfarter.py `message`): raderna till hytten, resans dygn i
+ * spelets tid, och hur länge den tar i verklig tid. `vantar`: området är fullt, båten väntar vid kanten. */
+export interface Overfart {
+  fran: string; till: string; bat: string; dygn: number; resa_s: number; kvar_s: number; vantar: boolean; rader: string[];
+}
+
 export class ServerFel extends Error {}
 
 export class Spel {
@@ -51,7 +57,9 @@ export class Spel {
   lage: Lage | null = null;
   vyer: Partial<Vyer> = {};
   /** Vad det senaste meddelandet var. */
-  senast: "hello" | "push" | null = null;
+  senast: "hello" | "push" | "overfart" | null = null;
+  /** Överfarten som pågår (7.7), tills hälsningen från nästa område. */
+  overfart: Overfart | null = null;
   /** Kaptenens `fel` som rummet antecknat i den senaste sändningen (sim/net.py `Seat.noted`, planens V3). */
   antecknat = 0;
   /** Områdets fasta kort, hämtat innan klienten går in (7.5). */
@@ -66,11 +74,17 @@ export class Spel {
     this.senast = null;
     this.antecknat = 0;
     if ("error" in msg) throw new ServerFel(String(msg["error"]));
+    if ("overfart" in msg) {
+      this.overfart = msg["overfart"] as unknown as Overfart;
+      this.senast = "overfart";
+      return [];
+    }
     if ("hello" in msg) {
       const h = msg["hello"] as unknown as Hello;
       if (h.proto !== PROTOKOLL) throw new ServerFel("servern har en annan version av spelet: ladda om sidan");
       if (h.kort !== undefined && h.kort !== this.kort?.namn) throw new ServerFel("sjökortet saknas: ladda om sidan");
       this.hello = h;
+      this.overfart = null;
       this.chart = new ChartTable(h.kort === undefined ? [] : this.kort!.delar);       // en ny anslutning börjar om tabellerna
       this.sonar = new SonarTable();
       this.profil = new ProfileTable();

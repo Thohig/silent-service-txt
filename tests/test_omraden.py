@@ -491,9 +491,10 @@ def test_a_save_from_before_the_summary_shows_no_epoch(tmp_path):
 def test_the_measurements_copies_of_the_caribbean_exist_only_with_the_variable(monkeypatch):
     from server.omrade import PROV_ENV, world_areas
     monkeypatch.delenv(PROV_ENV, raising=False)
-    assert world_areas() == ("kola", "karibien")
+    alla = ("kola", "karibien", "norska", "clyde", "nord3")
+    assert world_areas() == alla
     monkeypatch.setenv(PROV_ENV, "2")
-    assert world_areas() == ("kola", "karibien", "karibien_prov1", "karibien_prov2")
+    assert world_areas() == (*alla, "karibien_prov1", "karibien_prov2")
 
 
 @pytest.mark.slow
@@ -506,7 +507,7 @@ def test_the_lobby_tells_the_menu_about_the_areas_to_its_own_pages_only(lobby):
             return json.loads(r.read()), r.headers.get("Access-Control-Allow-Origin")
     body, allow = get(ORIGIN)
     assert allow == ORIGIN and body["max"] == 8 and body["kaptener"] == 0
-    assert [r["nyckel"] for r in body["omraden"]] == ["kola", "karibien"]
+    assert [r["nyckel"] for r in body["omraden"]] == ["kola", "karibien", "norska", "clyde", "nord3"]
     assert get("https://annan.example")[1] is None
     stack = contextlib.ExitStack()
     game, _ = _enter(stack, addr)

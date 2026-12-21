@@ -56,7 +56,7 @@ class Headquarters:
         uppgifter): krig, hemkallelse, ny uppgift. Läses före svaren så att de inte säger emot."""
         if flags.get("war") is not None:
             self.at_war = bool(flags["war"])
-        if flags.get("recalled"):
+        if flags.get("recalled") or flags.get("transfer"):      # också på väg till ett annat område (7.7)
             self.recalled = True
             self.expects_report = False
             self.silent_windows = 0

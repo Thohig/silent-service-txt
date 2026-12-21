@@ -9,8 +9,10 @@ from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
 from .common import VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH
 
 
-KIND_SV = {"full": "rapporten", "short": "kort rapport", "contact": "rapport om kontakten"}
-KIND_RU = {"full": "донесение", "short": "короткое донесение", "contact": "донесение о цели"}
+KIND_SV = {"full": "rapporten", "short": "kort rapport", "contact": "rapport om kontakten",
+           "area": "begäran om ett nytt område"}
+KIND_RU = {"full": "донесение", "short": "короткое донесение", "contact": "донесение о цели",
+           "area": "запрос о новом районе"}
 RISK_RU = {"liten": "малый", "måttlig": "умеренный", "stor": "большой"}
 
 

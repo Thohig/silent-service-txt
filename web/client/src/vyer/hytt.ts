@@ -9,7 +9,7 @@ import type { CardTable, StatusSnapshot } from "../kontrakt";
 import { el, svg, text } from "../dom";
 import { heltal, klocka, knDir, kurs } from "../format";
 import ORD from "../ord.json";
-import type { Spel } from "../spel";
+import type { Overfart, Spel } from "../spel";
 import type { Vy } from "./vy";
 
 const H = ORD.hytt;
@@ -73,13 +73,17 @@ export class Hytt implements Vy {
   }
 
   visa(spel: Spel): void {
-    const s = spel.vyer.status;
+    const o = spel.overfart;
+    this.el.classList.toggle("overfart", o !== null);
+    // på väg till ett annat område (7.7): kaptenen är i hytten, starpom har befälet, och havet han lämnade syns inte mer
+    const s: StatusSnapshot | undefined = o && spel.vyer.status ? { ...spel.vyer.status, command: "starpom", captain_at: "cabin",
+      phone: null, door: null, decision: null, decision_why: null } : spel.vyer.status;
     if (!s) return;
     this.s = s;
     const m = s.captain_at === "mess";
     this.el.classList.toggle("i-massen", m);
     text(this.skylt, m ? H.skylt_massen : H.skylt);
-    this.rubrik.replaceChildren(el("b", "", m ? H.rubrik_massen : H.rubrik), ` ${m ? H.order_massen : H.order}`);
+    this.rubrik.replaceChildren(el("b", "", m ? H.rubrik_massen : H.rubrik), o ? "" : ` ${m ? H.order_massen : H.order}`);
     this.scen.style.display = m ? "none" : "";
     this.massvagg.style.display = m ? "" : "none";
     this.bord.hidden = !m;
@@ -88,8 +92,27 @@ export class Hytt implements Vy {
       this.visaBord(s);
     }
     else this.ritaHytt(s);
+    if (o) {
+      this.visaResa(o);
+      return;
+    }
     this.visaFot(s);
     this.visaSamtal(s);
+  }
+
+  /** Överfarten: lappen på skrivbordet om resan, och foten med dygnet. `dag` räknas av resans verkliga tid (satt av
+   *  skärmens klocka, `Spelskarm.resan`). */
+  dag = 1;
+
+  private visaResa(o: Overfart): void {
+    this.samtal.className = "samtal";
+    this.samtal.replaceChildren();
+    delete this.samtal.dataset["n"];
+    delete this.fot.dataset["n"];
+    this.fot.replaceChildren(el("span", "durkskylt", STARPOM),
+      o.vantar ? ` ${o.bat} väntar vid kanten` : ` ${o.bat} · dygn ${Math.min(this.dag, o.dygn)} av ${o.dygn}`);
+    this.lapp.hidden = false;
+    this.lapp.replaceChildren(el("div", "lapprubrik", "ÖVERFARTEN"), ...o.rader.map((r) => el("div", "resrad", r)));
   }
 
   // ---------------------------------------------------------------- hytten

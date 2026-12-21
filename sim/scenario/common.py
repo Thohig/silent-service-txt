@@ -76,6 +76,8 @@ class Scenario:
     # utvägen gäller först när ordern (Knowledge.order_tasks) har denna uppgift, t.ex. "ut"
     # när staben kallar hem krigspatrullen; None: från start
     escape_task: str | None = None
+    # båten kom hit från ett annat område (7.7): packningen (`overfart.resolve`, `scenario/inpassering.py`)
+    arrival: dict | None = None
 
 
 

@@ -3,7 +3,7 @@
 Kolafjorden (`area.KOLA`) som världens första område: en ny båt ligger förtöjd vid kajen, starpom erbjuder en rundtur
 (`stations/harbor_officer.py`), och ordern är en provtur: ut genom fjorden i ytläge, dykning utanför mynningen, en fix,
 provdjup och kontakt med ett eget bevakningsfartyg (övningsledarens steg, `stations/training.py`). När den är klar är
-båten klar för patrull, och nästa order säger Norska havet och vidare mot Karibien (överfarten byggs i 7.7). Upp till
+båten klar för patrull, och nästa order säger Norska havet och vidare mot Karibien (överfarten, 7.7, `sim/overfart.py`). Upp till
 åtta båtar i samma fjord (`varld.world_patrol_room`), eller en ensam (scenariot `provtur`).
 
 Fred: inga fiender, ingen stab som ger uppgifter (`campaign.WorldTheatre`) och bara övningstorpeder ombord.

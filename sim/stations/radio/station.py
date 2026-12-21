@@ -1,6 +1,7 @@
 """Radion: stationen, order, tavlan, förslagen, uppdateringen och radiospaningen."""
 from __future__ import annotations
 
+import dataclasses
 
 from ...crew import Role
 from ...broadcasts import broadcasts_for, order_day
@@ -9,6 +10,7 @@ from ...headquarters import Headquarters
 from ...events import (Boarded, ContactSunk, Handover, InterceptHeard, NuclearOrderRead, OwnActionLogged, PhotoTaken, ReportTransmitted)
 from ...icemap import thickness_words
 from ...fmt import duration
+from ...overfart import AREA_NAMES, AREA_WORDS
 from ...orders import DESIG, CommandSpec, Order, desig
 from ...overview import Line
 from ...reports import Quality
@@ -19,7 +21,7 @@ from ..base import Proposal, Station
 from ..navigation import NavigationStation
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
-    ANSWER_S, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, SendReport,
+    ANSWER_S, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
     VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH,
 )
 from .reception import ReceptionMixin
@@ -31,13 +33,16 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
     role = Role.RADIO
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
     _clear_open: tuple[int, int, str, bool] | None = None
-    MAST_ORDERS = (SendReport,)
+    MAST_ORDERS = (SendReport, RequestArea)
     COMMANDS = [
         CommandSpec(r"(?:sänd |sand )?kort rapport|rapportera kort",
                     lambda m: SendReport("short"), "sänd kort rapport"),
         CommandSpec(rf"(?:sänd|sand) rapport (?:om )?{DESIG}|rapportera {DESIG}",
                     lambda m: SendReport("contact", desig(m[1] or m[2]))),
         CommandSpec(r"sänd rapport|sand rapport|rapportera|sänd", lambda m: SendReport(), "sänd rapport"),
+        CommandSpec(r"(?:begär|begar)(?: (?:nytt )?(?:område|omrade)(?: i)?)?(?: (.+))?",
+                    lambda m: RequestArea(AREA_WORDS.get((m[1] or "").strip().lower())),
+                    "begär norska havet (nytt område, i världen)"),
         CommandSpec(r"radio|meddelanden", lambda m: RadioStatus(), "radio"),
         CommandSpec(r"avlyssna|avlyssning|radiospaning|lyssna(?: på)? trafik(?:en)?",
                     lambda m: Intercept(), "avlyssna"),
@@ -129,7 +134,9 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
 
     def on_order(self, order: Order) -> None:
         match order:
-            case SendReport():
+            case RequestArea() if (why := self._no_request(order.area)) is not None:
+                self.say("radio.refused", {"reason": why})
+            case SendReport() | RequestArea():
                 st, sys = self.own.state, self.own.sys
                 if st.depth > PERISCOPE_DEPTH:
                     self.say("radio.refused", {"reason": "vi måste upp på periskopdjup för att sända"})
@@ -140,7 +147,10 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                 elif self.tx_done_t is not None:
                     self.say("radio.refused", {"reason": "vi sänder redan"})
                 else:
-                    r = self.draft(order.kind, order.target)
+                    if isinstance(order, RequestArea):
+                        r = dataclasses.replace(self.draft("short"), kind="area", events=(), area=order.area)
+                    else:
+                        r = self.draft(order.kind, order.target)
                     if r.kind == "contact" and not r.contacts:
                         self.say("radio.refused", {"reason": f"plottet har ingen lösning på "
                                                              f"{order.target} att rapportera"})
@@ -180,6 +190,22 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                     self.say("radio.intercept.start", kind="ack")
             case RadioStatus():
                 self.say("radio.status", self._status_data())
+
+    def _no_request(self, area: str | None) -> str | None:
+        """Varför begäran om ett nytt område inte går att sända (None: den går)."""
+        if not self.world.separate:
+            return "vi har ett uppdrag här, staben ger inget annat område"
+        if self.theatre is None:
+            return "staben ger oss nästa område när provturen är anmäld"
+        here = self.theatre.adef.key
+        if area is None:
+            names = [AREA_NAMES[k] for k in ("nord3", "norska", "clyde", "karibien") if k != here]
+            return f"jag känner inte igen området. Staben har {', '.join(names[:-1])} och {names[-1]}"
+        if area == here:
+            return f"vi är redan i {AREA_NAMES[area]}"
+        if self.game.knowledge.transfer is not None:
+            return f"vi har redan order till {AREA_NAMES[self.game.knowledge.transfer]}"
+        return None
 
     def _status_data(self) -> dict:
         """Radions läge: ett sambandstillfälle som pågår och inte är avklarat, annars nästa som inte
@@ -445,8 +471,10 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                 w.mission.setdefault("report_times", []).append(self.now)
                 w.mission.setdefault("reports", []).append(r)
                 w.mission.setdefault("report_truth", []).append(self._truth_of(r))
+                if r.area is not None:              # staben svarar vid nästa tillfälle (`campaign._staff`)
+                    w.mission.setdefault("area_requests", []).append({"boat": self.own.id, "t": self.now, "area": r.area})
                 self._reported_t = self.now
-                if r.kind != "short":
+                if r.kind not in ("short", "area"):
                     self._task_reported_t = self.now
                 self.sent.append(r)
                 self.say("radio.sent", {"contacts": len(r.contacts), "telegram": r.number,

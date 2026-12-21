@@ -8,6 +8,7 @@ from .engineering import EngineeringStation
 from .harbor_officer import HarborOfficer
 from .navigation import NavigationStation, SetCourse, SetDepth, SetSpeed
 from .officer import OfficerStation
+from .passage import PassageStation
 from .periscope import PeriscopeWatch
 from .plot import PlotTeam, QuerySolution, ShowPlot
 from .radio import RadioStation
@@ -19,9 +20,10 @@ from .trim import TrimStation
 
 # Ordningen är uppdateringsordningen varje tick:
 # egen rörelse och teknik först, sedan sensorer, sedan analys och vapen.
-# Hamnen först: vid kajen tar den hand om en order före de andra (`intercept`), annars gör den ingenting.
+# Hamnen före de andra: vid kajen tar den hand om en order (`intercept`), annars gör den ingenting. Överfarten (7.7)
+# likaså: bara i världens områden. En ny station läggs först, som migreringarna i `state.py` gör.
 DEFAULT_STATIONS: list[type[Station]] = [
-    HarborOfficer,
+    PassageStation, HarborOfficer,
     NavigationStation, EngineeringStation, SonarRoom, OfficerStation, PeriscopeWatch, BridgeWatch,
     RadioStation, PlotTeam, TorpedoRoom, TrainingOfficer, FirstOfficer, LightWatch, TrimStation,
     NuclearCouncil, DamageControlStation,
@@ -32,5 +34,5 @@ __all__ = [
     "NavigationStation", "SetCourse", "SetSpeed", "SetDepth",
     "EngineeringStation", "SonarRoom", "OfficerStation", "PeriscopeWatch", "BridgeWatch", "RadioStation",
     "PlotTeam", "QuerySolution", "ShowPlot", "TorpedoRoom", "TrainingOfficer", "FirstOfficer",
-    "LightWatch", "HarborOfficer", "TrimStation", "NuclearCouncil", "DamageControlStation",
+    "LightWatch", "HarborOfficer", "PassageStation", "TrimStation", "NuclearCouncil", "DamageControlStation",
 ]

@@ -39,7 +39,9 @@ position.
 **The harbour – Polyarny** (on the game's server). A new boat starts alongside the quay in the Kola inlet. The starpom
 offers a tour: he takes you through the views one at a time, the stations introduce themselves, and you try one order
 with each. The first order from the staff is a trial run: out through the fjord, dive, take a fix, go to test depth and
-make contact with one of our own patrol ships.
+make contact with one of our own patrol ships. Then the staff sends the boat on: the Norwegian Sea, the Firth of Clyde
+and the Caribbean. The crossing takes a minute or two in your cabin; in the guarded passes you choose deep and slow, or
+fast, and if you were heard the enemy is ready for you.
 
 **The World – north of Cuba** (on the game's server). A sea that keeps going while you are not aboard: up to eight
 captains, one boat each, with convoys, task forces and the enemy's hunt following their own schedule, and staff

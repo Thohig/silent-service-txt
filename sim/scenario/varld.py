@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import random
+import re
 
 from ..air import AirPatrol
 from ..arctic import IceCamps
@@ -18,6 +19,7 @@ from ..geo import distance
 from ..goals import OwnBoatSunk, PatrolGoal
 from ..helo import HeloDef, HeloPatrol
 from ..entities import Vessel
+from ..overfart import LEGS, Leg
 from ..ownship import BOAT_NAMES, OwnShip
 from ..ship import ShipState
 from ..theatre import TheatreDef
@@ -25,6 +27,7 @@ from ..traffic import TrafficGenerator
 from ..world import World
 from .common import Scenario, _crew
 from .hamnen import harbor_room, moored_boat
+from .inpassering import armament, fit, free_name
 
 PATROL_S = 48 * 3600                # två dygn: sedan kallar staben hem oss
 LIMIT_S = PATROL_S + 12 * 3600      # tiden är ute (har vi inte gått hem)
@@ -334,9 +337,12 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
             for k in range(boats)]
 
 
-def _start_state(adef: AreaDef, rng: random.Random) -> ShipState:
+def _start_state(adef: AreaDef, rng: random.Random, leg: Leg | None = None) -> ShipState:
     """Där en båt börjar: i områdets ruta för inträdet (7.1, `AreaDef.start_box`, kursen `start_course`), annars mitt i
-    området med en av de fyra kurserna (Karibien, som förut)."""
+    området med en av de fyra kurserna (Karibien, som förut). Med `leg` (7.7) vid kanten mot området båten kom från."""
+    if leg is not None and leg.box is not None:
+        x0, y0, x1, y1 = leg.box
+        return ShipState(x=rng.uniform(x0, x1), y=rng.uniform(y0, y1), course=leg.course, speed=5, depth=80, max_depth=400)
     if adef.start_box is not None:
         x0, y0, x1, y1 = adef.start_box
         x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
@@ -356,13 +362,27 @@ def _camp_positions(world: World) -> list[tuple]:
     return [(name, x, y, 0.1, world.time) for name, x, y in camps.positions(world)]
 
 
-def renewed_boat(scenario: Scenario, rng: random.Random, n: int) -> tuple[OwnShip, Scenario]:
+def _called(scenario: Scenario, name: str) -> dict:
+    """Scenariots texter med båtens namn bytt till `name` (en båt från ett annat område behåller sitt, 7.7)."""
+    if name == scenario.boat_name:
+        return {}
+    old = re.compile(rf"\b{re.escape(scenario.boat_name)}\b")
+    return {"boat_name": name, "secret_order": old.sub(name, scenario.secret_order),
+            "outcome_text": {k: old.sub(name, v) for k, v in scenario.outcome_text.items()}}
+
+
+def renewed_boat(scenario: Scenario, rng: random.Random, n: int, old: OwnShip | None = None,
+                 arrival: dict | None = None) -> tuple[OwnShip, Scenario]:
     """En ny båt på plats n i ett område där den förra är slut (`Sea.renew`, M5.4): samma namn och order, en ny
     besättning, ett eget id (det gamla utfallet står kvar under det gamla), och en start mitt i området som de andra,
-    inte mitt i något."""
+    inte mitt i något. Med `arrival` (7.7, packningen ur `inpassering.pack`) kommer båten från ett annat område: in vid
+    kanten mot det, med sitt namn, sina skador och sina torpeder. `old`: båten på platsen, som försvinner."""
     import dataclasses
     world = scenario.world
-    base = "OWN" if n == 0 else f"OWN{n + 1}"
+    # hamnens båtar har platsernas namn: dit kommer ingen från ett annat område
+    name = BOAT_NAMES[n] if scenario.trial else free_name(world, arrival["name"] if arrival is not None else BOAT_NAMES[n], old)
+    i = BOAT_NAMES.index(name)                      # namnet följer av id:t (`ownship.boat_name`)
+    base = "OWN" if i == 0 else f"OWN{i + 1}"
     taken = {b.id for b in world.all_boats} | set(world.boat_outcomes) | set(world.mission.get("boarded_t", {}))
     k = 2
     while f"{base}-{k}" in taken:
@@ -370,10 +390,17 @@ def renewed_boat(scenario: Scenario, rng: random.Random, n: int) -> tuple[OwnShi
     if scenario.trial:                              # en ny båt vid kajen, på sin plats (7.6)
         return moored_boat(world.env.seabed, n, f"{base}-{k}"), dataclasses.replace(scenario, crew=_crew())
     adef = scenario.theatre.adef if scenario.theatre is not None and scenario.theatre.adef is not None else KARIBIEN
-    boat = OwnShip(_start_state(adef, rng), id=f"{base}-{k}")
-    _clear_start(boat, world, rng, list(world.all_boats), adef.start_box)
+    leg = LEGS[(arrival["from"], arrival["to"])] if arrival is not None else None
+    boat = OwnShip(_start_state(adef, rng, leg), id=f"{base}-{k}")
+    _clear_start(boat, world, rng, list(world.all_boats), leg.box if leg is not None and leg.box else adef.start_box)
+    if arrival is not None:
+        fit(boat, arrival)
+        arrival = {**arrival, "renamed": arrival["name"] if arrival["name"] != name else None}
+        scenario.theatre.arrivals[boat.id] = arrival        # staben läser den när båten går in (`WorldTheatre.boarded`)
     known = scenario.known_positions
     if any(isinstance(sp, IceCamps) for sp in world.spawners):     # stationerna har drivit sedan havet började (7.2)
         names = {c.name for c in adef.stations}
         known = [k for k in known if k[0] not in names] + _camp_positions(world)
-    return boat, dataclasses.replace(scenario, crew=_crew(), known_positions=known)
+    return boat, dataclasses.replace(scenario, crew=_crew(), known_positions=known, arrival=arrival,
+                                     armament=armament(arrival) if arrival is not None else None,
+                                     **_called(scenario, name))

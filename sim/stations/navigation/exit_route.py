@@ -8,6 +8,7 @@ import numpy as np
 
 from ...fmt import fmt_course
 from ...geo import angle_diff, bearing_to, distance
+from ...overfart import at_edge
 from .common import (
     EXIT_DEEP_M,
     EXIT_FIRST_SUGGEST_S,
@@ -78,8 +79,22 @@ class ExitMixin:
             self._water = (xs, chart.depths(gx, gy) >= LAND_CLEAR_M)
         return self._water
 
-    def _path_out(self, x: float, y: float) -> tuple[float, float] | None:
-        """Väg genom vattnet ut ur området (bredden först på kortets rutnät).
+    def route_to_edge(self, leg) -> tuple[float, float]:
+        """Vägen till kanten mot nästa område (7.7, `overfart.Leg`), enligt besticket: (kurs, sjömil). Rakt mot punkten,
+        annars rakt mot kanten, annars runt land; går inget av det (utanför kortet, trångt) ändå mot punkten."""
+        x, y, size = self.est_x, self.est_y, self.area_nm
+        c, d = bearing_to(x, y, *leg.point), distance(x, y, *leg.point)
+        if self._clear_path(x, y, c, d):
+            return c, d
+        straight = [(course, dist) for side, course, dist in
+                    (("N", 0.0, size - y), ("S", 180.0, y), ("E", 90.0, size - x), ("W", 270.0, x))
+                    if side in leg.sides and self._clear_path(x, y, course, dist)]
+        if straight:
+            return min(straight, key=lambda r: r[1])
+        return self._path_out(x, y, leg) or (c, d)
+
+    def _path_out(self, x: float, y: float, leg=None) -> tuple[float, float] | None:
+        """Väg genom vattnet ut ur området (bredden först på kortets rutnät), eller till kanten mot nästa område (`leg`).
         (kurs mot den längsta raka biten av vägen, total längd) eller None."""
         chart = self.game.knowledge.bathymetry
         if chart is None or not chart.has_land:
@@ -97,7 +112,8 @@ class ExitMixin:
         while queue:
             i, j = queue.popleft()
             px, py = xs[j], xs[i]
-            if not (-m <= px <= size + m and -m <= py <= size + m):
+            if at_edge(leg, px, py, size) if leg is not None else \
+                    not (-m <= px <= size + m and -m <= py <= size + m):
                 goal = (i, j)
                 break
             for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):

@@ -1,0 +1,253 @@
+"""Överfarten på servern (7.7): områdets ramar och plats, lobbyns fil, och en hel resa mellan två processer."""
+import contextlib
+import json
+import time
+
+import pytest
+from test_omraden import _until, lobby  # noqa: F401  (fixturen)
+from websockets.sync.client import connect as ws_connect
+
+from server import overfarter
+from server.omrade import AREA_FULL, BOATS, NO_BOAT_HERE, OPEN_AREAS, SEA_GONE_HERE, WORLD_AREAS, Area, area_path, migrate
+from server.overfarter import Crossings, trip_s
+from server.spelare import new_key, owner
+from sim.goals import TrialGoal
+from sim.overfart import AREA_NAMES, LEGS
+from sim.stations.navigation import NavigationStation
+
+ORIGIN = "https://thohig.github.io"
+
+
+def _area(tmp_path, key: str, seed: int = 5) -> Area:
+    return Area(key, area_path(tmp_path, key), seed=seed, now=0.0)
+
+
+def _cmd(text: str) -> str:
+    return json.dumps({"op": "command", "a": [text]})
+
+
+def _put(g, x: float, y: float) -> None:
+    st, nav = g.boat.state, g.station(NavigationStation)
+    st.x, st.y, st.depth, st.ordered_depth = x, y, 80.0, 80.0
+    nav.est_x, nav.est_y = x, y
+
+
+def _leave_harbour(a: Area, c: int) -> list[tuple[int, str, str]]:
+    """Kaptenen på anslutning c har gjort provturen och beordrar överfarten vid norra kanten; ramarna tills båten gått."""
+    g = a.room.games[a.conns[c].n]
+    g.boat.sys.moored = False
+    _put(g, 8, 15.4)
+    a.room.games[0].world.goal(TrialGoal).finish(g.boat.id, g.now)
+    out, t = [], a.clock.last
+    for _ in range(400):
+        t += 0.1
+        out += a.frame(t)
+        if g.knowledge.transfer is not None and not any(k == "sagt" for _, k, _ in out):
+            a.message(c, _cmd("överfart fort"))
+            out.append((c, "sagt", ""))
+        if any(k == "f" for _, k, _ in out):
+            return out
+    raise AssertionError("båten kom inte iväg")
+
+
+def _post(frames) -> dict:
+    return json.loads(next(text for _, k, text in frames if k == "f"))
+
+
+def _bag(frm="kola", to="norska", name="B-59", **over) -> dict:
+    return {"from": frm, "to": to, "mode": "djupt", "hours": 36.0, "detected": False, "seed": 3, "name": name, "hull": 1.0,
+            "health": {}, "cap": {}, "eroded_db": 0.0, "sea_h": 38.0, "fired": 0, "bound": None, "armament": None, **over}
+
+
+# ---------------------------------------------------------------------- områdena
+def test_only_the_harbour_and_the_caribbean_are_entered_without_a_boat(tmp_path):
+    assert set(OPEN_AREAS) < set(WORLD_AREAS) == set(AREA_NAMES)
+    a = _area(tmp_path, "norska")
+    assert a.enter(1, new_key()) == [(1, "e", NO_BOAT_HERE)] and not a.conns
+
+
+def test_the_boat_leaves_with_a_frame_and_the_berth_is_free_again(tmp_path):
+    a, key = _area(tmp_path, "kola"), new_key()
+    a.enter(1, key)
+    out = _leave_harbour(a, 1)
+    c, _, _ = next(f for f in out if f[1] == "f")
+    post = _post(out)
+    assert c == 1 and post["owner"] == owner(key) and (post["bag"]["from"], post["bag"]["to"]) == ("kola", "norska")
+    assert "transferred" in "".join(t for _, k, t in out if k == "o")               # slutet går ut före ramen
+    assert a.owners[0] is None and list(a.posts) == [post["id"]]
+    a.leave(1)
+    again = _area(tmp_path, "kola")                                                 # ingen kvittens: en gång till
+    a.enter(9, new_key())
+    assert _post(again.frame(0.1)) == post and not [f for f in again.frame(0.2) if f[1] == "f"]
+    again.received(post["id"])
+    again.save()
+    assert not [f for f in _area(tmp_path, "kola").frame(0.1) if f[1] == "f"]
+    out = again.enter(2, key)                                                      # samma kapten: en ny båt vid kajen
+    assert json.loads(out[0][2])["hello"]["new_boat"]
+
+
+def test_the_boat_comes_in_once_and_is_acknowledged_after_the_save(tmp_path):
+    a, key = _area(tmp_path, "norska"), new_key()
+    crossing = {"id": "x1", "bag": _bag(name="B-4")}
+    out = a.enter(1, key, crossing=crossing)
+    kinds = [k for _, k, _ in out]
+    assert kinds[0] == "k" and json.loads(out[0][2]) == {"id": "x1"} and "o" in kinds
+    n = a.conns[1].n
+    g = a.room.games[n]
+    assert g.scenario.boat_name == "B-4" and n == 2                                 # den lediga med samma namn
+    hello = json.loads(next(t for _, k, t in out if k == "o"))["hello"]
+    assert hello["new_boat"] and "B-4" in hello["secret_order"]
+    a.leave(1)
+    b = _area(tmp_path, "norska")                                                   # sparat innan kvittensen gick
+    out = b.enter(2, key, crossing=crossing)                                        # lobbyn dog: samma packning igen
+    assert b.conns[2].n == n and b.owners.count(owner(key)) == 1 and out[0][1] == "k"
+    assert not json.loads(next(t for _, k, t in out if k == "o"))["hello"]["new_boat"]
+
+
+def test_a_full_area_lets_the_boat_wait_at_the_edge(tmp_path):
+    a = _area(tmp_path, "norska")
+    keys = [new_key() for _ in range(BOATS + 1)]
+    for c in range(BOATS):
+        a.enter(c, keys[c], crossing={"id": f"x{c}", "bag": _bag(name="B-59")})
+    names = [g.scenario.boat_name for g in a.room.games]
+    assert len(set(names)) == BOATS and len(a.conns) == BOATS                       # alla hette B-59: nya nummer
+    late = {"id": "sen", "bag": _bag()}
+    assert a.enter(20, keys[-1], crossing=late) == [(20, "w", "sen")] and 20 not in a.conns
+    a.message(0, _cmd("avbryt uppdraget bekräftat"))
+    a.frame(a.clock.last + 0.1)
+    a.leave(0)
+    assert a.enter(20, keys[-1], crossing=late)[0][1] == "k"                        # en plats blev ledig
+
+
+def test_a_captain_with_a_boat_there_keeps_it_and_the_other_waits(tmp_path):
+    a, key = _area(tmp_path, "karibien"), new_key()
+    a.enter(1, key)
+    n = a.conns[1].n
+    a.leave(1)
+    out = a.enter(2, key, crossing={"id": "y", "bag": _bag("clyde", "karibien")})
+    assert a.conns[2].n == n and not [f for f in out if f[1] in ("k", "w")]
+
+
+def test_the_end_of_the_sea_in_an_area_without_a_harbour(tmp_path):
+    a, key = _area(tmp_path, "norska"), new_key()
+    a.enter(1, key, crossing={"id": "x", "bag": _bag()})
+    a.leave(1)
+    a.room.games[0].world.end("patrol_end")
+    for g in a.room.games:
+        g.over = True
+    out = a.enter(2, new_key())
+    assert out[-1] == (2, "e", NO_BOAT_HERE) and a.epoch == 2
+    assert a.enter(3, key)[-1] == (3, "e", SEA_GONE_HERE)
+    assert a.enter(4, new_key(), crossing={"id": "z", "bag": _bag()})[0][1] == "k"
+
+
+def test_an_area_saved_before_the_crossings_is_migrated(tmp_path):
+    a = _area(tmp_path, "karibien")
+    state = a.to_state()
+    old = {k: v for k, v in state.items() if k not in ("posts", "arrived")} | {"version": 5}
+    new = migrate(old)
+    assert new["posts"] == [] and new["arrived"] == [] and new["version"] == state["version"]
+    assert AREA_FULL
+
+
+@pytest.mark.slow
+def test_the_replay_gets_the_same_boat_from_the_other_area(tmp_path):
+    """Packningen står i områdets journal: uppspelningen (V3) ger samma båt och samma rapporter efter inträdet."""
+    from test_spela_upp import _Clock, _tool
+    a = _area(tmp_path, "norska", seed=11)
+    clock = _Clock()
+    a.enter(1, new_key(), crossing={"id": "x", "bag": _bag(name="B-59")})
+    a.message(1, _cmd("fel här började det"))
+    clock.run(a, 30)
+    a.enter(2, new_key(), crossing={"id": "y", "bag": _bag("clyde", "norska", name="B-4", hull=0.8, detected=True)})
+    clock.run(a, 120)
+    n = a.conns[2].n
+    a.save()
+    lines: list[str] = []
+    rp = _tool().main([str(area_path(tmp_path, "norska")), "--fel", "1", "--tyst"], out=lines.append)
+    assert "uppspelningen följer servern" in "\n".join(lines), lines
+    g, h = a.room.games[n], rp.room.games[n]
+    assert h.scenario.boat_name == g.scenario.boat_name and h.boat.sys.hull == g.boat.sys.hull < 1
+    assert "passage.arrived" in [r.type for _, _, r, bid in rp.reports if bid == g.boat.id]
+
+
+# ---------------------------------------------------------------------- lobbyns fil
+def test_the_voyage_is_one_to_two_minutes():
+    for leg in LEGS.values():
+        for h in (leg.days * 24, leg.days * 36):
+            assert 60 <= trip_s(h) <= 120
+    assert trip_s(216) > trip_s(24)
+
+
+def test_the_lobby_remembers_the_boats_on_their_way(tmp_path):
+    now = [1000.0]
+    c = Crossings(tmp_path, clock=lambda: now[0])
+    post = {"id": "a", "owner": "h", "bag": _bag()}
+    assert c.add(post) and c.add(post) and len(c.posts) == 1
+    now[0] += 30
+    c = Crossings(tmp_path, clock=lambda: now[0])                                   # efter en omstart
+    p = c.find("h", "norska")
+    assert p is not None and c.find("h", "kola") is p and c.find("h", "karibien") is None and c.find("g", "norska") is None
+    assert c.left_s(p) == pytest.approx(trip_s(36) - 30)
+    msg = json.loads(c.message(p, waiting=True))["overfart"]
+    assert (msg["fran"], msg["till"], msg["vantar"]) == ("kola", "norska", True)
+    assert msg["dygn"] == 2 and "väntar vid kanten" in msg["rader"][-1]
+    assert "detected" not in json.dumps(msg) and "h" not in msg.values()            # inget om passets utfall, ingen ägare
+    c.arrived("a")
+    assert c.find("h", "norska") is None and c.add(post) and not c.posts            # skickad en gång till: redan framme
+    assert not c.add({"id": "b", "owner": "h", "bag": {"from": "kola", "to": "karibien"}})
+    assert (tmp_path / overfarter.FILE).stat().st_mode & 0o777 == 0o600
+
+
+# ---------------------------------------------------------------------- hela vägen, med processerna
+@pytest.mark.slow
+def test_a_boat_goes_from_the_harbour_to_the_norwegian_sea(lobby, monkeypatch):  # noqa: F811
+    addr, srv, root = lobby
+    monkeypatch.setattr(overfarter, "TRIP_BASE_S", 2.0)
+    monkeypatch.setattr(overfarter, "TRIP_PER_DAY_S", 0.0)
+    key = new_key()
+    a = Area("kola", area_path(root, "kola"), seed=3)                               # hamnen, med båten vid norra kanten
+    a.enter(1, key)
+    g = a.room.games[0]
+    g.boat.sys.moored = False
+    _put(g, 8, 15.4)
+    g.world.goal(TrialGoal).finish(g.boat.id, g.now)
+    a.leave(1)
+    a.save()
+
+    def enter(stack, area):
+        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
+        ws.send(json.dumps({"op": "enter", "area": area, "player": key}))
+        return ws
+
+    def until(ws, what, timeout=60.0):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            msg = json.loads(ws.recv(timeout=end - time.monotonic()))
+            assert "error" not in msg, msg
+            if what in msg:
+                return msg[what]
+        raise AssertionError(what)
+
+    with contextlib.ExitStack() as stack:
+        ws = enter(stack, "kola")
+        until(ws, "hello")
+        ws.send(_cmd("jag har befälet"))
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:                                        # stabens order först
+            if "PROVTUREN GODK" in str(ws.recv(timeout=30)):
+                break
+        ws.send(_cmd("överfart fort"))
+        trip = until(ws, "overfart")
+        assert (trip["fran"], trip["till"], trip["dygn"]) == ("kola", "norska", 1)
+        assert trip["rader"][1] == "Fort genom Björnöpassagen."
+        assert _until(lambda: "kola" not in srv.areas.open)
+        ws = enter(stack, "kola")                                                  # hamnen: båten är på väg
+        assert until(ws, "overfart")["till"] == "norska"
+        hello = until(ws, "hello")
+        assert hello["area"] == "norska" and "B-59" in hello["secret_order"]
+        assert _until(lambda: not srv.crossings.posts)
+        ws.close()
+        assert _until(lambda: not srv.areas.open)
+        ws = enter(stack, "norska")                                                # nästa gång: båten där den är
+        assert not until(ws, "hello")["new_boat"]

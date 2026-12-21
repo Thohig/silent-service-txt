@@ -30,12 +30,13 @@ Sonar och plottet klassar dem som i duellen (`submarine`, `foxtrot`; ubåt i und
 """
 from __future__ import annotations
 
+import math
 import random
 from typing import TYPE_CHECKING, Any
 
 from dataclasses import dataclass
 
-from .arctic import US_SUB_BASE, DriftStation, EnemySub, SubmarineAI
+from .arctic import US_SUB_BASE, DriftStation, EnemySub, SubDatum, SubmarineAI
 from .enemy import Datum, DestroyerAI
 from .foxtrot import TRANSIT_KN as FOXTROT_TRANSIT_KN
 from .foxtrot import SNORT_DEPTH_M, Foxtrot, FoxtrotAI
@@ -53,6 +54,9 @@ SSN_MAX_KN = 25                 # Skipjack: fortare än Skate i duellen, inte fo
 SSN_LEG_NM = 3.0                # nästa punkt i rutan minst så långt bort
 TRAIL_MAX_S = 90 * 60           # följer och dokumenterar så länge (utan skäl att skjuta) …
 DEAF_S = 60 * 60                # … och lyssnar sedan inte efter oss så länge (återgår till sin patrull)
+SHADOW_NM = (2.0, 3.0)          # jaktubåten som följt en båt på överfarten (7.7): så långt akter om den vid inträdet …
+SHADOW_BOX_NM = 6.0             # … rutan den söker i om den tappar båten …
+SHADOW_STAY_S = 6 * 3600        # … och så länge
 OUT_NM = 5.0                    # utanför området så här långt (och långt från båtarna): borta
 REMOVE_NM = 12.0
 # B-36 hålls nere
@@ -206,6 +210,31 @@ class SubFleet:
         world.ais.append(ai)
         self.ais.append(ai)
         world.mission.setdefault("world_subs", []).append({"kind": sp.kind, "t": now, "until": until})
+        return ai
+
+    def shadow(self, world: World, boat, rng: random.Random) -> PatrolSSN | None:
+        """En jaktubåt som följt båten på överfarten (7.7): akter om den, i dess spår. None: ingen plats i vattnet."""
+        o, size = boat.state, world.size_nm
+        for _ in range(12):
+            r, a = rng.uniform(*SHADOW_NM), math.radians(o.course + 180 + rng.uniform(-25, 25))
+            x, y = o.x + r * math.sin(a), o.y + r * math.cos(a)
+            sb = world.env.seabed
+            if sb is None or sb.depth_at(x, y) > SSN_DEPTH_M + 20:
+                break
+        else:
+            return None
+        self.n += 1
+        v = EnemySub(f"SSN-{self.n}", ShipState(x=x, y=y, course=o.course, speed=SSN_PATROL_KN, depth=SSN_DEPTH_M,
+                                                turn_rate=1.5, accel=0.05, max_speed=SSN_MAX_KN, max_depth=300),
+                     base=US_SUB_BASE)
+        box = (max(0.0, o.x - SHADOW_BOX_NM), max(0.0, o.y - SHADOW_BOX_NM),
+               min(size, o.x + SHADOW_BOX_NM), min(size, o.y + SHADOW_BOX_NM))
+        ai = PatrolSSN(v, random.Random(rng.random()), box, world.time + SHADOW_STAY_S, (x, y))
+        ai.state, ai.datum = "trail", SubDatum(o.x, o.y, o.depth, 0.5, world.time)
+        ai.datums = [ai.datum]
+        world.contacts.append(v)
+        world.ais.append(ai)
+        self.ais.append(ai)
         return ai
 
     def step(self, world: World, attack: bool, destroyers: list[DestroyerAI] = (), aircraft=None) -> None:

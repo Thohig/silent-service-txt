@@ -551,16 +551,35 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`berth`: västra stranden, 0,1 nm isär, fören mot farledens första punkt). `OwnSystems.moored`: strömmen tar inte båten,
   `Sea.wake` flyttar den inte (`safe_place`), och en ny båt får samma plats (`renewed_boat`). Fart framåt lossar.
   Är alla åtta platser tagna får en ny spelare platsen efter den förtöjda båt vars kapten varit borta längst
-  (`Area._reclaim`); en båt som lagt ut tas aldrig.
+  (`Area._reclaim`); en båt på provtur tas aldrig, en som gjort den och legat ett dygn utan kapten tas sist.
   De förtöjda båtarna är inga kontakter för varandra (`boats_in_view`, sonar): annars plottade åtta båtar varandra vid
   kajen, tio gånger dyrare för servern. Den som lägger ut syns och hörs.
   Provturen är övningsledarens steg dyk, fix, framme, provdjup och lyssna (`TRIAL_STEPS`, `stations/training.py`);
-  `TrialGoal.finish` avslutar bara den båt som är klar. En ensam båt har 12 h på sig, i världen gäller havets tid.
+  En ensam båt är då klar (den har 12 h på sig); i världen ger staben genast ordern till Norska havet (Överfarten),
+  och havets tid gäller.
   Ja-boten (4 frön) gör rundturen och hela provturen på drygt två timmar.
   Rundturen och genomgången: `docs/system/besattning.md`, Starpom vid kajen.
 
+- **Överfarten** (7.7, 2026-12-21; `sim/overfart.py` tabellerna, `stations/passage.py`, `scenario/inpassering.py`,
+  `campaign.WorldTheatre`, `server/overfarter.py`): vägen Kolafjorden/Barents – Norska havet – Firth of Clyde – Karibien
+  (`LEGS`: dygnen 1, 2 och 9, passet, kanten ut och rutan in). Bara i världen med flera båtar (`World.separate`);
+  ensamma patruller och scenarier är orörda.
+  **Staben** (`Assignment.transfer`): efter provturen (telegrammet kommer genom SKR-112), när patrulltiden i området är ute
+  (`ONWARD`; från Karibien, eller med för skadad eller tom båt, hem som förut), eller på kaptenens begäran: `begär clyde`
+  sänds som en rapport (pejlrisken också), och svaret kommer vid nästa sambandstillfälle. Längre bort än grannen: ett
+  område i taget (`bound`), utan patrull på vägen. `Knowledge.transfer` och ordern `överfart`.
+  **Navigatören** föreslår kursen till kanten (`route_to_edge`, var 15:e min), dykning om vi är uppe, och `överfart` när
+  besticket är inom 1 nm från kanten. Inte i ytläge, under jakt eller med en torped i vattnet.
+  **Passet** (Björnöpassagen; Grönland–Island–Storbritannien): starpom frågar en gång, `ja`/`djupt` eller `nej`/`fort`.
+  Djupt tar 1,5 gånger så lång tid och hörs i 15 %, fort i 60 % (`DETECT_P`); har någon oss när vi går ut följer de med.
+  Räknat ur valet och fröet, inget simuleras. Hörda: beredskapen i målet höjs och en jaktubåt ligger 2–3 nm akterut
+  (`SubFleet.shadow`); starpom säger vad som märktes. Mellan Clyde och Karibien finns inget pass.
+  **Packningen** (`pack`/`fit`): namnet (nytt nummer om någon i målet har det), skrovet, systemen (reparerade till det de
+  går att reparera till), torpederna och skenmålen (tomma tuber laddas på vägen), och timmarna till sjöss, som loggboken
+  visar som "Dygn till sjöss". Patrullens tid börjar om. Båten kommer in vid målets eget datum, vid kanten den kom från.
+
 - **Norska havet i världen** (`norska-varld`, 7.4, 2026-12-21; `area.NORSKA`, `varld.build_world`, `campaign.WorldTheatre`):
-  världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). Inte i menyn och inte på servern än.
+  världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). På servern sedan 7.7, dit man kommer med båten.
   Mitten av det är svansens hav. Båtarna börjar i nordost, kurs 225 (`start_box`), helst
   15 nm isär, annars så långt isär som de prövade platserna ger (`varld._clear_start`, alla områden). Ordern: patrullera, konvojer och
   styrkor går mot nordost och öster, skona neutrala och fiskebåtar, lyssna akterut efter jaktubåtar.

@@ -1415,6 +1415,26 @@
     "om": "Ett hav som går vidare också när ni inte är ombord. Upp till åtta kaptener, en båt var: konvojer, styrkor och fiendens jakt går efter sin egen tidtabell, och fienden minns det ni gör. Patrullen är två dygn från det ni går in. Loggar ni ut tar starpom befälet, och båten väntar på er. Havet går sju dygn från den 28 oktober och börjar sedan om."
    }
   ],
+  "fler_omraden": [
+   {
+    "nyckel": "norska",
+    "etikett": "Norska havet",
+    "titel": "Världen: Norska havet, oktober 1962",
+    "om": "Er båt är här. Konvojer och styrkor går över havet mot Nordnorge, och jaktubåtar följer efter er akterifrån."
+   },
+   {
+    "nyckel": "clyde",
+    "etikett": "Firth of Clyde",
+    "titel": "Världen: Firth of Clyde, oktober 1962",
+    "om": "Er båt är här. Polarisbåtarna går ut från Holy Loch och in igen, och patrullbåtarna vaktar firthen."
+   },
+   {
+    "nyckel": "nord3",
+    "etikett": "Barents hav",
+    "titel": "Världen: Barents hav under packisen, oktober 1962",
+    "om": "Er båt är här, under isen. Amerikanska atomubåtar patrullerar, och ni sänder från vakar och råkar."
+   }
+  ],
   "lista_bredd": 44,
   "etikett_bredd": 26,
   "ruta_s": 0.1,
@@ -1568,28 +1588,9 @@
   "order_inledning": "Flera order på en rad: kurs 090, fart 5; djup 100 (eller \"och\"). Besättningens förslag godkänns med ja (j) och avslås med nej (n). Frågar en station om din egen order svarar du ja i stället för att upprepa den. En felstavad order ger \"Menade ni …?\", och ja verkställer det.",
   "order": [
    [
-    "Starpom",
-    [
-     "rundtur (vid kajen: båten och besättningen)",
-     "starpom har befälet",
-     "jag har befälet",
-     "lägesrapport",
-     "svara",
-     "sov",
-     "väck mig 04:30",
-     "mässen",
-     "lämna mässen",
-     "lägg 3",
-     "slå 3",
-     "ta upp",
-     "klar",
-     "ny giv",
-     "spela vidare"
-    ]
-   ],
-   [
     "Navigatör",
     [
+     "överfart (vid kanten, när staben skickar oss till nästa område)",
      "kurs 090",
      "babord 30 / styrbord 30 (gir från beordrad kurs)",
      "fart 5",
@@ -1612,6 +1613,26 @@
      "följ S-1",
      "kurs mot <plats>",
      "botten"
+    ]
+   ],
+   [
+    "Starpom",
+    [
+     "rundtur (vid kajen: båten och besättningen)",
+     "starpom har befälet",
+     "jag har befälet",
+     "lägesrapport",
+     "svara",
+     "sov",
+     "väck mig 04:30",
+     "mässen",
+     "lämna mässen",
+     "lägg 3",
+     "slå 3",
+     "ta upp",
+     "klar",
+     "ny giv",
+     "spela vidare"
     ]
    ],
    [
@@ -1650,6 +1671,7 @@
     [
      "sänd kort rapport",
      "sänd rapport",
+     "begär norska havet (nytt område, i världen)",
      "radio",
      "avlyssna",
      "radio moskva"

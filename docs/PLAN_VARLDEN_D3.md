@@ -489,9 +489,16 @@ uppdragen i workern eller övningsduellen (botten ur fröet).
 förtöjd i Poljarnyj, starpom erbjuder rundturen (vyerna i Tab-ordningen, en order per station) och håller genomgången, och
 stabens första order är provturen (`TrialGoal`, per båt). Båtarna har de historiska namnen, och staben för vidare vad de
 andra rapporterat. Startmenyn visar hamnen och världen; scenarierna och rummen står i utvecklingsläget (`?utveckling=1`).
-Inledningen första gången, stjärnan borta, sidhuvudet dovt. Överfarten från hamnen är 7.7. Rättat efter granskningen samma dag:
+Inledningen första gången, stjärnan borta, sidhuvudet dovt. Överfarten från hamnen är 7.7 (nedan). Rättat efter granskningen samma dag:
 lämnade båtar vid kajen spärrar inte hamnen, hav sparade före 7.6 migreras (sparformat 3), och staben för vidare ett framräknat
 läge och aldrig en ubåt som kan vara en av våra.
+
+**7.7, överfarten** *(byggt 2026-12-21, `sim/overfart.py`, `sim/stations/passage.py`, `sim/scenario/inpassering.py`,
+`server/overfarter.py`, klientens hytt och meny, `tests/test_overfart.py`, `test_overfarter.py`)*: vägen Barents – Norska
+havet – Clyde – Karibien. Staben ger ordern (efter provturen, när patrulltiden är ute, eller på kaptenens `begär …`),
+navigatören föreslår kursen till kanten och `överfart`, starpom frågar en gång om passet, och båten packas ur det ena
+områdets process och in i det andras via lobbyns fil. En till två minuter i hytten. De nya områdena går att nå bara med
+båten; att visa dem för alla i menyn är inte beslutat, och ingen väg går tillbaka till hamnen.
 
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller

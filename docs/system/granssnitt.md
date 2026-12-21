@@ -12,7 +12,8 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
 - **Klientens startmeny** (`web/client/src/meny.ts`, sedan 7.6, 2026-12-21): bara världen. HAMNEN (`HAMNEN` = `kola`):
   områdets läge, lägesrapporten om båten och nästa order (`hamn.ts`, `k114.hamn` i webbläsaren: provturen gjord,
   båtens namn, senaste område, klockan och slutrapportens mening; servern får det aldrig). VÄRLDEN: de andra områdena.
-  Hamnen är markerad tills provturen är gjord, sedan havet. Menyn frågar servern om läget var 30:e sekund, och var 10:e när
+  Områdena som bara nås med båten (`fler_omraden` i `ord.json`, 7.7) får en rad när spelarens båt är där eller på väg
+  dit (`Hamn.borta`), och den raden är då markerad. Hamnen är markerad tills provturen är gjord, annars havet. Menyn frågar servern om läget var 30:e sekund, och var 10:e när
   den inte svarar (`FRAGA_S`, `FRAGA_NERE_S`); då står `SERVERN_NERE` under sidhuvudet, och inget ensamspel erbjuds.
   **Utvecklingsläget** (`?utveckling=1`) lägger till uppdragen med sina korta varianter, rummen och att gå med med kod;
   inget i menyn pekar dit. **Inledningen** (`sidor.ts`, texten `PROLOGUE` i `ui/menutext.py`) visas första gången

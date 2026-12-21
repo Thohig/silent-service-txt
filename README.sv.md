@@ -39,8 +39,15 @@ fram mot den 28 oktober.
 **Hamnen – Poljarnyj**: här börjar en ny båt, förtöjd vid kajen i Kolafjorden. Starpom erbjuder en rundtur: han visar
 vyerna en i taget, stationerna presenterar sig, och du provar en order hos var och en (`vidare` eller `Esc` går till
 nästa, `rundtur slut` avbryter, och ett nej hoppar över den). Första ordern är en provtur: ut genom fjorden, dyk, ta en
-fix, gå till provdjup och ta kontakt med ett eget bevakningsfartyg. Tills vägen till Karibien är byggd väljer du havet
-direkt i menyn. Menyns rad säger var båten är och vad som väntar.
+fix, gå till provdjup och ta kontakt med ett eget bevakningsfartyg. Sedan skickar staben
+båten vidare. Menyns rad säger var båten är och vad som väntar.
+
+**Överfarten:** vägen går från Kolafjorden (eller Barents hav) till Norska havet, Firth of Clyde och Karibien. När
+patrullen i ett område är slut får du order till nästa, och med `begär norska havet` (clyde, karibien, barents hav) ber
+du själv staben om ett. Navigatören föreslår kursen mot kanten, och där `överfart`. Är passet på vägen bevakat frågar
+starpom en gång: djupt och långsamt, eller fort. Medan båten går är du i hytten, en till två minuter, och starpom väcker
+dig med en lägesrapport när ni är framme. Hördes ni i passet är fienden beredd. Ett område där båten är får en egen
+rad i menyn. Är det fullt väntar båten vid kanten.
 
 **Världen – norr om Kuba**: ett hav som går vidare också när du inte är ombord. Upp
 till åtta kaptener, en båt var, i samma hav; konvojer, styrkor och fiendens jakt går efter sin egen tidtabell, och

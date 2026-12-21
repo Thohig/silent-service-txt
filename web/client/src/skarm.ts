@@ -12,6 +12,7 @@ import type { Tal } from "./tal";
 import { Djupmatare } from "./vyer/djup";
 import { Huvudrad } from "./vyer/huvudrad";
 import { Fjarrskrivare } from "./vyer/fjarrskrivare";
+import type { Hytt } from "./vyer/hytt";
 import { Logg } from "./vyer/logg";
 import { Loggbok } from "./vyer/loggbok";
 import { remsa, slutrapport, stampel, telegramNummer } from "./vyer/remsor";
@@ -298,6 +299,33 @@ export class Spelskarm {
     }
   }
 
+  /** Båten är på väg till ett annat område (7.7): hytten, med dygnen, tills hälsningen från nästa område. */
+  resan(spel: Spel): void {
+    this.stoppaResan();
+    this.spel = spel;
+    const o = spel.overfart;
+    if (!o) return;
+    const start = this.klockan() - (o.resa_s - o.kvar_s);
+    const rita = () => {
+      if (this.vy?.namn !== "hytt") return;
+      (this.vy as Hytt).dag = 1 + Math.floor(Math.max(0, this.klockan() - start) / o.resa_s * o.dygn);
+      this.vy.visa(spel);
+    };
+    this.kropp.classList.remove("rott");
+    this.orderrad.visaForslag(null);
+    if (this.vy?.namn !== "hytt") this.oppna("hytt");
+    rita();
+    this.resa = setInterval(rita, 1000);
+  }
+
+  private resa: ReturnType<typeof setInterval> | null = null;
+
+  /** Resan är slut eller skärmen lämnas. */
+  stoppaResan(): void {
+    if (this.resa !== null) clearInterval(this.resa);
+    this.resa = null;
+  }
+
   private rapport(r: Report, t: number): void {
     this.logg.rapport(klocka((this.spel?.hello?.start_clock ?? 0) + t), r);
     this.ljudbord?.rapport(r);                   // larmet först: talet väntar på det
@@ -341,6 +369,10 @@ export class Spelskarm {
     if (eget) {
       const svar = this.egen(eget);
       if (svar) this.logg.system(this.nu, svar);
+      return;
+    }
+    if (this.spel?.overfart) {
+      this.logg.system(this.nu, "Starpom har befälet under överfarten. Han väcker er när båten är framme.");
       return;
     }
     if (this.spel?.lage?.over) {
@@ -429,6 +461,11 @@ export class Spelskarm {
   /** Slutet: донесение och slutrapporten sist i loggen, och loggboken nere i full höjd (ui/app.py _on_game_ended). */
   private slutet(e: GameEnded): void {
     if (this.slut) return;
+    if ((e.summary as { outcome?: string }).outcome === "transferred") {      // en överfart (7.7): båten går vidare
+      this.stangFjarr();
+      this.logg.system(this.nu, String((e.summary as { text?: string }).text ?? ""));
+      return;
+    }
     this.slut = true;
     this.slutet_ = e;
     this.vidSlut?.();

@@ -281,7 +281,8 @@ class TrainingGoal(Goal):
 @dataclass
 class TrialGoal(TrainingGoal):
     """Provturen från Poljarnyj (7.6, `scenario/hamnen.py`), per båt: övningsledaren säger när en båt är klar (`finish`),
-    och då slutar den för sig (`World.separate`); de andra vid kajen och till sjöss går vidare."""
+    och då slutar den, om den är ensam. I världen (`World.separate`) slutar den inte: staben skickar den vidare till Norska
+    havet (`stations/passage.py`, 7.7), och de andra vid kajen och till sjöss går vidare."""
     done: dict[str, int] = field(default_factory=dict)      # båtens id → när dess anmälan nått staben
 
     def finish(self, boat_id: str, t: int) -> None:
@@ -289,7 +290,7 @@ class TrialGoal(TrainingGoal):
 
     def check(self, world: World, boat=None) -> bool:
         for bid, t in self.done.items():
-            if world.time >= t and bid not in world.boat_outcomes:
+            if not world.separate and world.time >= t and bid not in world.boat_outcomes:
                 world.end(self.outcome, boat=bid)
         return world.outcome is not None
 

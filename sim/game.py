@@ -140,6 +140,7 @@ def build_registry(station_classes: list[type[Station]]) -> CommandRegistry:
 
 
 OUTCOME_TEXT = {
+    "transferred": "{boat} har lämnat området och går mot nästa. Starpom har befälet under överfarten.",
     "lost": "{boat} är förlorad med hela besättningen.",
     "forced": "{boat} har tvingats till ytan under amerikansk bevakning. Uppdraget har misslyckats, "
               "men besättningen lever.",

@@ -59,7 +59,7 @@ from typing import Any, Callable, Iterator
 import numpy as np
 
 FORMAT = "k114"
-FORMAT_VERSION = 3
+FORMAT_VERSION = 4
 # Världens epok (planens M5.5, `server/omrade.py`): höj den när en ändring i `sim/` inte går att migrera (en ny klass
 # med fält som en äldre sparfil saknar och som inte är en dataklass, ett system som byggts om). Världarna som sparats
 # med en lägre epok slutar när de öppnas efter driftsättningen ("staben kallar hem alla båtar") och börjar om.
@@ -120,7 +120,40 @@ def _v2_to_v3(state: dict) -> dict:
     if any(o["c"] == "sim.world:World" and o["s"].get("separate") for o in objects):
         objects = [_renamed(o) for o in objects]
     tag = "sim.stations.harbor_officer:HarborOfficer"
+    for g in _games_without(objects, tag):
+        order = objects[g]["s"].get("secret_order")
+        _add_station(objects, g, tag, {
+            "order_day": order_day(order) if order else None,
+            "stop": None, "stop_t": 0, "answered_t": None, "offered_t": None, "toured": False, "briefed_t": None,
+            "_patrol_t": None, "_unknown_t": -10**9}, (("OrderIssued", "_on_order_issued"), ("Boarded", "_on_boarded")))
+    return {**state, "objects": objects}
 
+
+def _v3_to_v4(state: dict) -> dict:
+    """Version 3 → 4 (7.7): spelen får överfartens station (`PassageStation`), så att båtarna i ett hav som sparats före
+    överfarten också kan gå vidare till nästa område."""
+    objects = list(state["objects"])
+    tag = "sim.stations.passage:PassageStation"
+    for g in _games_without(objects, tag):
+        _add_station(objects, g, tag, {"leaving": None, "arrived_t": None},
+                     (("OrderIssued", "_on_order_issued"), ("Boarded", "_on_boarded")))
+    return {**state, "objects": objects}
+
+
+def _games_without(objects: list, tag: str) -> list[int]:
+    """Spelen i tabellen som saknar stationen `tag`."""
+    out = []
+    for g in [i for i, o in enumerate(objects) if o["c"] == "sim.game:Game"]:
+        v = objects[g]["s"]["stations"]
+        stations = objects[v["$r"]]["box"] if type(v) is dict else v
+        if not any(objects[r["$r"]]["c"] == tag for r in stations):
+            out.append(g)
+    return out
+
+
+def _add_station(objects: list, g: int, tag: str, fields: dict, events: tuple[tuple[str, str], ...]) -> None:
+    """Lägg till en ny station i spelet `g` (först bland stationerna, med sina prenumerationer sist på bussen). Bara
+    `objects` ändras: de gamla dictarna rörs inte."""
     def put(owner: int, key: str, change: Callable[[Any], Any]) -> None:
         """Byt fältet `key` (också när det är en delad behållare i tabellen) utan att röra den gamla dicten."""
         v = objects[owner]["s"][key]
@@ -130,36 +163,27 @@ def _v2_to_v3(state: dict) -> dict:
         else:
             objects[owner] = {**objects[owner], "s": {**objects[owner]["s"], key: change(v)}}
 
-    for g in [i for i, o in enumerate(objects) if o["c"] == "sim.game:Game"]:
-        s = objects[g]["s"]
-        stations = objects[s["stations"]["$r"]]["box"] if type(s["stations"]) is dict else s["stations"]
-        if any(objects[r["$r"]]["c"] == tag for r in stations):
-            continue
-        me = {"$r": len(objects)}
-        order = s.get("secret_order")
-        objects.append({"c": tag, "s": {
-            "game": {"$r": g}, "_suggested": {}, "_unanswered": {}, "order_day": order_day(order) if order else None,
-            "stop": None, "stop_t": 0, "answered_t": None, "offered_t": None, "toured": False, "briefed_t": None,
-            "_patrol_t": None, "_unknown_t": -10**9}})
-        put(g, "stations", lambda v: [me, *v])
+    s = objects[g]["s"]
+    me = {"$r": len(objects)}
+    objects.append({"c": tag, "s": {"game": {"$r": g}, "_suggested": {}, "_unanswered": {}, **fields}})
+    put(g, "stations", lambda v: [me, *v])
 
-        def subscribe(v: dict) -> dict:
-            pairs = [list(p) for p in v["$d"]] if "$d" in v else []
-            for event, method in (("OrderIssued", "_on_order_issued"), ("Boarded", "_on_boarded")):
-                key, h = {"$c": f"sim.events:{event}"}, {"$bm": me, "f": f"{tag}.{method}"}
-                pair = next((p for p in pairs if p[0] == key), None)
-                if pair is None:
-                    pairs.append([key, [h]])
-                else:
-                    pair[1] = [*pair[1], h]
-            return {"$d": pairs}
-        put(s["bus"]["$r"], "handlers", subscribe)
-    return {**state, "objects": objects}
+    def subscribe(v: dict) -> dict:
+        pairs = [list(p) for p in v["$d"]] if "$d" in v else []
+        for event, method in events:
+            key, h = {"$c": f"sim.events:{event}"}, {"$bm": me, "f": f"{tag}.{method}"}
+            pair = next((p for p in pairs if p[0] == key), None)
+            if pair is None:
+                pairs.append([key, [h]])
+            else:
+                pair[1] = [*pair[1], h]
+        return {"$d": pairs}
+    put(s["bus"]["$r"], "handlers", subscribe)
 
 
 # En migrering från version 2 och framåt ändrar inte dicten den får (områdena är stora, tjänsten har 256 MB): den ger en
 # ny med det oförändrade delat. Version 1 skrivs om i en kopia (`migrate`).
-MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _v1_to_v2, 2: _v2_to_v3}
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _v1_to_v2, 2: _v2_to_v3, 3: _v3_to_v4}
 
 
 class StateError(ValueError):

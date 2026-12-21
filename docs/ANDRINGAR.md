@@ -3,6 +3,28 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.7: överfarten mellan områdena
+
+- **Båten går från hav till hav:** Kolafjorden – Norska havet – Firth of Clyde – Karibien, och Barents hav norrut. Efter
+  provturen, och när patrullen i ett område är slut, ger staben order till nästa. `begär norska havet` (clyde, karibien,
+  barents hav) ber om ett; svaret kommer vid nästa sambandstillfälle, och ett hav längre bort nås ett i taget.
+- **Vid kanten:** navigatören föreslår kursen dit och sedan `överfart`. Är passet bevakat frågar starpom en gång: djupt och
+  långsamt, eller fort. `ja` är djupt, `nej` fort. Hörs vi (15 eller 60 %) är beredskapen höjd när vi kommer fram och en
+  jaktubåt ligger akterut.
+- **En till två minuter i hytten**, med dygnen på lappen. Sedan går klienten själv in i nästa hav, stabens order skrivs ut
+  och starpom håller lägesrapporten. Skrov, skador, torpeder och båtens nummer följer med; loggboken räknar "Dygn till sjöss".
+  Är havet fullt väntar båten vid kanten, och hytten och menyn säger det.
+- **Menyn** visar det nya havet bara för den som har sin båt där.
+- **Servern:** en båt på väg står alltid i minst en fil (området den lämnar, lobbyns `overfarter.json`, området den kommer
+  till), och samma överfart ger aldrig två båtar. Områdets fil är version 6, havets sparformat 4 (stationen
+  `PassageStation`); äldre filer migreras och `EPOCH` är oförändrad.
+- **I världen slutar provturen inte längre patrullen.** Uppdraget `provtur` med en båt är som förut.
+- **Scenarierna är oförändrade:** fingeravtrycket är detsamma och `kontroll.py` ger baslinjen. Överfarten finns bara i
+  världen med flera båtar.
+- **Var:** `sim/overfart.py`, `stations/passage.py`, `scenario/inpassering.py`, `campaign.py`, `server/overfarter.py`,
+  `omrade.py`, `app.py`, klientens `anslutning.ts`, `skarm.ts`, `hytt.ts`, `hamn.ts`, `meny.ts`. Tester:
+  `test_overfart.py`, `test_overfarter.py`, `overfart.test.ts`.
+
 ## 2026-12-21 – 7.6 rättat efter granskningen: hamnen blir aldrig full, och stabens uppgifter från andra båtar
 
 - **Stabens vidare rapporter:** en annan båts kontakt räknas fram till rapportens tid med rapporterad kurs och fart

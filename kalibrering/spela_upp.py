@@ -199,7 +199,7 @@ class Replay:
             game.log("VILA: båten tas ur havet tills kaptenen kommer tillbaka")
         elif kind == "ny":
             from server.omrade import renew_boat
-            g = renew_boat(room, n)
+            g = renew_boat(room, n, value)
             g.truth_log = room.games[0].sea.truth_log
             self.listen()
             if self.orakel is not None:

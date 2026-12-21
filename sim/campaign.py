@@ -58,6 +58,7 @@ from .fishing import FishingFleet
 from .harbor import HarborDefense
 from .geo import bearing_to, distance
 from .ownship import boat_name
+from .overfart import AREA_NAMES, LEGS, ONWARD, TASK, next_step
 from .radiogram import RadioMessage
 from .reports import Quality
 from .ship import ShipState
@@ -276,6 +277,21 @@ class Intel:
     n: int
 
 
+@dataclass(frozen=True)
+class Transfer:
+    """Ordern till ett annat område (7.7, `sim/overfart.py`): grannen `area`, målet `final` (samma, eller längre bort på
+    vägen), och om kaptenen begärt det."""
+    area: str
+    final: str
+    asked: bool = False
+
+
+@dataclass(frozen=True)
+class AreaReply:
+    """Stabens nej på kaptenens begäran om ett nytt område (7.7)."""
+    text: str
+
+
 @dataclass
 class Assignment:
     """Stabens order till en båt (sanning: staben här är krigsskådeplatsens, inte `headquarters.py`)."""
@@ -295,6 +311,10 @@ class Assignment:
     told_of: list[int] = field(default_factory=list)   # rörelserna båten fått en underrättelse om (Task.n)
     subs_told: list[str] = field(default_factory=list) # B-36 som staben meddelat båten (fartygets id, 3.12)
     boats_told: list[str] = field(default_factory=list)  # de andra spelarnas båtar staben meddelat (båtens id, 7.0)
+    asked: str | None = None        # området kaptenen begärt och staben inte svarat om (7.7)
+    transfer: str | None = None     # området staben skickat båten till (ordern kan ligga i kön)
+    used: int = 0                   # torpederna som gått åt före det här området (7.7)
+    bound: str | None = None        # målet längre bort: ordern vidare ges i nästa område
 
 
 @dataclass
@@ -326,6 +346,8 @@ class WorldTheatre(Theatre):
     _transit_of: dict[int, str] = field(default_factory=dict)   # rörelsens nummer → vägen (`area.Transit.name`, 7.1)
     _shot_t: int = -10**9                       # senast en båts torped var i vattnet (`_calm_down`)
     sub_searches: list[SubSearch] = field(default_factory=list)  # jaktubåtarna som söker under isen (7.2)
+    arrivals: dict[str, dict] = field(default_factory=dict)      # båtens id → packningen (`overfart.resolve`, 7.7)
+    _asked_n: int = 0                           # så många begäran om nytt område har staben läst
     _relayed: int = 0                           # så många av båtarnas rapporter har staben läst (`_relay`, 7.6)
 
     @property
@@ -697,9 +719,58 @@ class WorldTheatre(Theatre):
                 ai.roe = self._roe()
 
     def _recall_due_for(self, world: World, boat) -> bool:
-        fired = len(self._torpedoes.get(boat.id, ()))
-        return (self.tdef.torpedoes - fired <= TORPEDO_RESERVE or boat.sys.hull < HULL_RECALL
-                or world.time >= self._recall_at(world, boat))
+        return self._spent(boat) or world.time >= self._recall_at(world, boat)
+
+    def _spent(self, boat) -> bool:
+        """Båten ska hem, inte vidare (7.7): torpederna slut eller skrovet illa däran."""
+        fired = len(self._torpedoes.get(boat.id, ())) + self.assignment(boat).used
+        return self.tdef.torpedoes - fired <= TORPEDO_RESERVE or boat.sys.hull < HULL_RECALL
+
+    # ------------------------------------------------------------------ överfarten (7.7)
+    def _read_requests(self, world: World) -> None:
+        """Kaptenernas begäran om ett nytt område, sända med radion (`mission["area_requests"]`)."""
+        asked = world.mission.get("area_requests", [])
+        for r in asked[self._asked_n:]:
+            if r["boat"] in self.assignments:
+                self.assignments[r["boat"]].asked = r["area"]
+        self._asked_n = len(asked)
+
+    def _answer(self, a: Assignment) -> None:
+        """Svaret på kaptenens begäran, till nästa sambandstillfälle: ordern dit, till grannen på vägen, eller nej."""
+        want, a.asked = a.asked, None
+        step = next_step(self.adef.key, want)
+        if "recall" in a.queue or a.recalled:
+            a.queue.append(AreaReply("FRÅN HUVUDSTABEN. NYTT OMRÅDE AVSLÅS. NI ÄR HEMKALLADE."))
+        elif a.transfer is not None or step is None:
+            a.queue.append(AreaReply("FRÅN HUVUDSTABEN. NYTT OMRÅDE AVSLÅS. TIDIGARE ORDER GÄLLER."))
+        else:
+            self._transfer(a, step, want, asked=True)
+
+    def _transfer(self, a: Assignment, step: str, final: str, asked: bool = False) -> None:
+        a.transfer, a.recall_queued = step, True        # inget nytt i det här området
+        a.bound = final if final != step else None
+        if a.task is not None and a.told_t is None:     # inte sänd: ställs in tyst
+            self._withdraw(a)
+        a.queue.append(Transfer(step, final, asked))
+
+    def _transfer_message(self, item: Transfer) -> RadioMessage:
+        leg, here = LEGS[(self.adef.key, item.area)], self.area_name.upper()
+        head = "ER BEGÄRAN BEVILJAS." if item.asked else f"PATRULLEN I {here} ÄR SLUT."
+        on = f" OCH VIDARE MOT {AREA_NAMES[item.final].upper()}" if item.final != item.area else ""
+        return RadioMessage(
+            f"FRÅN HUVUDSTABEN. {head} GÅ TILL {AREA_NAMES[item.area].upper()}{on}. LÄMNA {here} VID "
+            f"{leg.edge.upper()} I UNDERVATTENSLÄGE. RAPPORTERA INTE FÖRRÄN NI ÄR FRAMME.",
+            {"tasks": (TASK,), "transfer": item.area})
+
+    def _arrived(self, world: World, boat, a: Assignment, bag: dict) -> None:
+        """Båten kom in från ett annat område (7.7): målet längre bort gäller, och hördes den på vägen är beredskapen
+        höjd och en jaktubåt ligger akter om den."""
+        a.bound = bag.get("bound")
+        a.used = bag["fired"]
+        if bag.get("detected"):
+            self.readiness.rise(world.time, "pejlad")
+            if not self.sub_searches:           # under isen söker jaktubåtarna redan (7.2)
+                self.subs.shadow(world, boat, random.Random(f"skugga:{bag['seed']}"))
 
     def _recall_at(self, world: World, boat) -> int:
         """När staben kallar hem båten: `recall_after_s` efter båtens inträde (M5.4; 0 för de som började med havet),
@@ -721,6 +792,8 @@ class WorldTheatre(Theatre):
         a.boats_told = []
         a.next_at = None
         a.known = (boat.state.x, boat.state.y, 0.0, world.time)
+        if (bag := self.arrivals.pop(boat.id, None)) is not None:
+            self._arrived(world, boat, a, bag)
 
     def _judge_for(self, world: World, boat, a: Assignment) -> None:
         """Krigspatrullens avgörande (`Theatre._judge`) för båtens uppgift."""
@@ -795,6 +868,7 @@ class WorldTheatre(Theatre):
         news, self.subs.news = self.subs.news, []
         friends = self._friend_boats(world)
         relay = self._relay(world, friends)
+        self._read_requests(world)
         for boat in world.all_boats:
             if boat.sunk:
                 continue
@@ -813,9 +887,18 @@ class WorldTheatre(Theatre):
                     a.subs_told.append(ai.vessel.id)
                     a.queue.append(FriendlySub(ai.vessel.id))
             a.queue.extend(news)                    # och när den hållits nere
+            if not resting and a.asked is not None:
+                self._answer(a)
             if resting or a.recall_queued:
                 continue
+            if a.bound is not None:                 # på genomresa: staben skickar båten vidare (7.7)
+                self._transfer(a, next_step(self.adef.key, a.bound), a.bound)
+                continue
             if self._recall_due_for(world, boat):
+                on = ONWARD.get(self.adef.key) if world.separate else None
+                if on is not None and not self._spent(boat):        # patrulltiden ute: vidare, inte hem (7.7)
+                    self._transfer(a, on, on)
+                    continue
                 a.recall_queued = True
                 if a.task is not None and a.told_t is None:          # inte sänd: ställs in tyst
                     self._withdraw(a)
@@ -931,7 +1014,9 @@ class WorldTheatre(Theatre):
         if item == PATROL:
             return RadioMessage(f"FRÅN HUVUDSTABEN. INGEN NY UPPGIFT. FORTSÄTT PATRULLERA "
                                 f"{self.area_name.upper()}.", {"tasks": ("patrull",)})
-        if isinstance(item, (Notice, StaffWarning)):
+        if isinstance(item, Transfer):
+            return self._transfer_message(item)
+        if isinstance(item, (Notice, StaffWarning, AreaReply)):
             return RadioMessage(item.text)
         if isinstance(item, FriendlySub):
             return self._friendly_message(world, boat, a, item)
@@ -1038,12 +1123,15 @@ class WorldTheatre(Theatre):
                 continue
             out.append(m)
             if isinstance(item, (Notice, StaffWarning, Intel, FriendlySub, FriendlyBoat, FriendReport, HeldNews,
-                                 CrisisNews)) \
+                                 CrisisNews, AreaReply)) \
                     or item == PATROL:
                 pass
             elif item == "recall":
                 a.recalled = True
                 world.mission.setdefault("recalled_boats", []).append(boat.id)
+                if a.task is not None:
+                    self._resolve_for(world, a, "inställd")
+            elif isinstance(item, Transfer):
                 if a.task is not None:
                     self._resolve_for(world, a, "inställd")
             else:
