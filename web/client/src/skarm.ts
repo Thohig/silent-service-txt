@@ -134,8 +134,8 @@ export class Spelskarm {
     this.logg.tillSlutet();
   }
 
-  /** Tab: nästa panel i översikten förstorad, efter den sista översikten (Ö5). Från utsikten och hytten tillbaka
-   *  till översikten: Tab går aldrig till en annan vy. Står loggboken öppen stängs den först. */
+  /** Tab: nästa panel i översikten förstorad, efter den sista utsikten och sedan översikten (Ö5; utsikten tills R1).
+   *  Från hytten tillbaka till översikten. Står loggboken öppen stängs den först. */
   nasta(): void {
     this.loggbok.stang();
     const ordning = tabOrdning();

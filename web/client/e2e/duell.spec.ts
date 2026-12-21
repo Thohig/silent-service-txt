@@ -147,7 +147,9 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await order(a, "färger ljusa");
   await expect.poll(papper).toBe(ljustPapper);
   await expect(rad).toBeFocused();
-  // Tab efter ubåten: tillbaka till översikten (utsikten står inte i Tab-ordningen)
+  // Tab efter ubåten: utsikten (sist i Tab-ordningen tills R1 gör den till tornet), sedan tillbaka till översikten
+  await rad.press("Tab");
+  await expect(a.locator(".spel")).toHaveAttribute("data-vy", "utsikt");
   await rad.press("Tab");
   await expect(a.locator(".oversikt")).toBeVisible();
   await expect(a.locator(".spel.forstorad")).toHaveCount(0);

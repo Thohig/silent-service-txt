@@ -56,7 +56,7 @@ describe("hytten", () => {
 
   it("står aldrig i Tab-ordningen: den nås med sitt ord (Ö5)", () => {
     expect(tabOrdning()).not.toContain("hytt");
-    expect(tabOrdning()).toEqual(["översikt", "instrument", "sjökort", "sonar", "ubåt"]);
+    expect(tabOrdning()).toEqual(["översikt", "instrument", "sjökort", "sonar", "ubåt", "utsikt"]);
   });
 
   it("stängs när kaptenen har befälet igen", () => {

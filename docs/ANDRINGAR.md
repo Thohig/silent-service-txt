@@ -3,6 +3,13 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – Utsikten sist i Tab-ordningen
+
+Efter översikten (Ö1–Ö6) förstorade Tab bara panelerna, och bryggan och periskopet nåddes bara med ordet `utsikt`
+(`brygga`). Tills R1 gör utsikten till tornet (↑ från centralen) går Tab efter ubåten till utsikten och sedan
+tillbaka till översikten (`web/client/src/vyer/vy.ts`, `tabOrdning`; raden när kaptenen tar befälet säger det).
+Hytten och loggboken nås som förut med sina ord.
+
 ## 2026-12-21 – 7.2 (3), rättat: T-3 är inte Nord-7, och Nord-7 är inget mål i världen
 
 - **I spel (`barents-varld`):** Sonar klassar den amerikanska isön T-3 som "dieselgenerator, främmande isstation", inte

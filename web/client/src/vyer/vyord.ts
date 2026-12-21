@@ -17,8 +17,8 @@ export const PANELORD: Record<string, string> = { instrument: "instrument", inst
 
 /** Raden i loggen när kaptenen tar befälet och hjälpen om vyerna (ersätter ord.json befal.vyer, terminalens). */
 export const VYRAD = "Översikten är centralen: instrumenten, sjökortet, sonar och ubåten. Tab förstorar panelerna i tur "
-  + "och ordning (också ett klick eller ordet: instrument, sjökort, sonar, ubåt), Esc tillbaka till översikten. Utsikten "
-  + "(utsikt, brygga), hytten (hytt) och loggboken (logg) har sina ord.";
+  + "och ordning (också ett klick eller ordet: instrument, sjökort, sonar, ubåt) och går sist till utsikten (utsikt, brygga); "
+  + "Esc tillbaka till översikten. Hytten (hytt) och loggboken (logg) har sina ord.";
 
 /** Handbokens rader om vyerna och tangenterna (ersätter ord.json handbok.vyer och tangenterna Tab och Esc). */
 export const HANDBOK_VYER: [string, string] = ["Vyer", "central (översikten) · instrument · sjökort · sonar · ubåt · "

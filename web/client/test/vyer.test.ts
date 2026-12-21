@@ -44,9 +44,9 @@ describe("vyregistret", () => {
   });
 
   it("Tab-ordningen: översikten och de förstorade panelerna, inga andra vyer (Ö5)", () => {
-    expect(tabOrdning()).toEqual(["översikt", "instrument", "sjökort", "sonar", "ubåt"]);
+    expect(tabOrdning()).toEqual(["översikt", "instrument", "sjökort", "sonar", "ubåt", "utsikt"]);
     for (const namn of PANELVYER.keys()) expect(PANELVYER.get(namn)!().namn).toBe(namn);
-    for (const namn of VYER.keys()) expect(tabOrdning()).not.toContain(namn);
+    for (const namn of VYER.keys()) if (namn !== "utsikt") expect(tabOrdning()).not.toContain(namn);
   });
 });
 
@@ -84,6 +84,8 @@ describe("vyerna i spelet", () => {
     expect(skarm.vy?.namn).toBe("sonar");
     tryck(skarm, "Tab");
     expect(skarm.vy?.namn).toBe("ubåt");
+    tryck(skarm, "Tab");
+    expect(skarm.vy?.namn).toBe("utsikt");                              // sist utsikten, tills R1 gör den till tornet
     tryck(skarm, "Tab");
     expect(skarm.vy).toBeNull();
     expect(skarm.el.classList.contains("forstorad")).toBe(false);

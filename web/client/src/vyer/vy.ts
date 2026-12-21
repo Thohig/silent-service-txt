@@ -42,7 +42,8 @@ export const PANELVYER = new Map<string, () => Vy>([
   ["ubåt", () => new Ubat()],
 ]);
 
-/** Tab-ordningen: översikten och de förstorade panelerna, inget annat (Ö5). */
+/** Tab-ordningen: översikten, de förstorade panelerna och sist utsikten (Ö5; utsikten med tills R1 gör den till
+ *  tornet, ↑ från centralen, kaptenens beslut 2026-12-21). Hytten och loggboken nås med sina ord. */
 export function tabOrdning(): string[] {
-  return ["översikt", ...PANELVYER.keys()];
+  return ["översikt", ...PANELVYER.keys(), "utsikt"];
 }
