@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – G2: nya fartyg i periskopet och på bryggan
+
+- **Varje fartygstyp känns igen på formen:** jagaren (Fletcher), bevakningsfartyget (Riga, projekt 50), patrullbåten
+  (95 fot), trupptransporten (Haskell), handelsfartyget (Victory), fartyget till ankars med bommarna uppe, tankfartyget
+  (T2), Polarisbåten (George Washington), Projekt 627A i ytläge och på periskopdjup, och fiskebåten. Förut var de block.
+  Alla i tre vinklar: `docs/bilder/siluetter.png`.
+- **Måtten är desamma** (längd, bredd, skrovets höjd i fören, masttopp), så avståndsbedömningen och stadimetern är
+  oförändrade. Snett ifrån är fartygen något smalare än blocken, eftersom ett skrov är spetsigt.
+- **Inget svävar:** överbyggnaderna låg förut ovanför däcket akterut. Fartyg delvis under horisonten ritades också en bit
+  ovanför den, med himmel under skrovet; nu står det som syns på horisonten.
+- **Lanternorna** sitter på masten, på bryggans sida mot oss och i aktern (förut mitt på fartyget), och röken kommer ur
+  skorstenen.
+- **Var:** `web/siluetter/` (modellerna och skripten), `web/client/siluetter.json` (118 kB, 38 kB komprimerad, hämtas när
+  spelet börjar, inte på startsidan), `web/client/src/vyer/siluett.ts`. Verkstaden (`ui/`) och `sim/` är orörda. Tester:
+  `test/siluett.test.ts`, `test/utsikt.test.ts`.
+
 ## 2026-12-21 – P1 rättat efter granskningen: ingen dubbel ping, ingen "någon söker" mitt i jakten
 
 - **En ping i sekunden då sonar slutar lyssna** sades både för sig ("Aktiv sonar i bäring 046 …") och i sammanfattningen:

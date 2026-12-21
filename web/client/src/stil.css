@@ -1028,7 +1028,8 @@ svg.horisontremsa { flex: 0 0 46px; height: 46px; width: 100%; display: block; f
 .ut-is.gammal, .ut-isvall.gammal { fill: var(--ut-gammal); }
 .ut-foremal.valt .ut-del { fill: var(--ut-fartyg); }
 .ut-foremal.annat .ut-del { fill: var(--ut-fartyg-annat); }
-.ut-foremal .d-mast { fill: none; stroke-width: 1.6; }
+.ut-del { fill-rule: evenodd; }
+.ut-foremal .d-mast { stroke-width: .9; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .ut-foremal.valt .d-mast { stroke: var(--ut-fartyg); }
 .ut-foremal.annat .d-mast { stroke: var(--ut-fartyg-annat); }
 .ut-foremal.gammal { opacity: .45; }

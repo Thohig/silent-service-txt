@@ -18,6 +18,8 @@ copyFileSync(join(here, "src", "stil.css"), join(out, "stil.css"));
 for (const size of [32, 180]) copyFileSync(join(here, "..", "..", "ikon", `k114-${size}.png`), join(out, `k114-${size}.png`));
 // förhandsbilden för länkar (og:image i index.html, 1280×640); samma bild som docs/bilder/social-preview.png
 copyFileSync(join(here, "social-preview.png"), join(out, "social-preview.png"));
+// fartygens konturer i utsikten (web/siluetter/): hämtas när spelet börjar, inte med startsidan
+copyFileSync(join(here, "siluetter.json"), join(out, "siluetter.json"));
 mkdirSync(join(out, "flerspel"), { recursive: true });
 copyFileSync(join(here, "flerspel.html"), join(out, "flerspel", "index.html"));
 for (const f of readdirSync(join(here, "fonts"))) {

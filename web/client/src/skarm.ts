@@ -9,6 +9,7 @@ import type { Ljudbord } from "./ljud/ljudbord";
 import { type Pinglage, PINGTEXT } from "./ljud/pingar";
 import { epokSlut, type Handelse, type Spel } from "./spel";
 import type { Tal } from "./tal";
+import { laddaKonturer } from "./vyer/siluett";
 import { Djupmatare } from "./vyer/djup";
 import { Huvudrad } from "./vyer/huvudrad";
 import { Fjarrskrivare } from "./vyer/fjarrskrivare";
@@ -73,6 +74,7 @@ export class Spelskarm {
   constructor(private anslutning: Pick<Anslutning, "order">, private tal: Tal, private kropp: Kropp,
               private lager: Lager | null = null,
               private klockan: () => number = () => performance.now() / 1000) {
+    void laddaKonturer();                        // fartygen i utsikten, innan den öppnas
     this.orderrad = new Orderrad((t) => this.order(t));
     this.loggbok = new Loggbok(this.logg, this.el);
     this.orderrad.bladdra = (r) => { this.stangFjarr(); this.loggbok.bladdra(r); };

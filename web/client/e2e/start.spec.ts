@@ -13,7 +13,8 @@ const FORSTA = ORD.meny.uppdrag[0]!.varianter[0]!;             // i utvecklingsl
 const HAMNEN = ORD.meny.omraden[0]!;
 
 /** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten).
- * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen. */
+ * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen, och fartygens konturer
+ * (`siluetter.json`) när spelets skärm öppnas: provet nedan ser att startsidan inte hämtar dem. */
 function klientensStorlek(): { byte: number; filer: string[] } {
   const filer: string[] = [];
   const ga = (dir: string, rel: string) => {
@@ -21,7 +22,7 @@ function klientensStorlek(): { byte: number; filer: string[] } {
       const p = join(dir, f);
       if (statSync(p).isDirectory()) {
         if (f !== "py" && f !== "ljud" && f !== "kort") ga(p, `${rel}${f}/`);
-      } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE")) filer.push(`${rel}${f}`);
+      } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE") && f !== "siluetter.json") filer.push(`${rel}${f}`);
     }
   };
   ga(DIST, "");
@@ -56,13 +57,17 @@ test("storleken och starttiden", async ({ page }, info) => {
   console.log(`${info.project.name} klienten utan workern: ${mb(byte)} (${filer.join(", ")})`);
   expect(byte, "klienten utan workern under 1 MB (BYTET.md § 4, punkt 8)").toBeLessThan(1e6);
   const per = hamtat(page);
+  let konturer = 0;
+  page.on("request", (r) => { if (r.url().endsWith("/siluetter.json")) konturer++; });
   const start = Date.now();
   await page.goto(`/?utveckling=1&${NERE}`);
   const rad = page.getByRole("option", { name: FORSTA.etikett });
   await expect(rad).toBeVisible();
   const meny = (Date.now() - start) / 1000;
+  expect(konturer, "startsidan hämtar inte fartygens konturer").toBe(0);
   await rad.dblclick();
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
+  expect(konturer, "konturerna hämtas när spelet börjar").toBe(1);
   const uppdrag = (Date.now() - start) / 1000;
   const rapport = `menyn efter ${meny.toFixed(1)} s, första uppdragets order efter ${uppdrag.toFixed(1)} s; hämtat: `
     + [...per].map(([k, v]) => `${k} ${mb(v)}`).join(", ");

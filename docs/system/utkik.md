@@ -95,6 +95,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   förut, ↓ ned; nere: mot valt föremål (← →), ↑ `periskop upp`; natt bara lanternor, bild äldre än 60 s nedtonad.
   Flerspelsklienten (M4.10–4.13) ritar samma bild som ytor i SVG, med osäkerheten som oskärpa och dis: se Utsikten i
   `docs/system/vyer.md`.
+  **Fartygen i klienten** (G2, 2026-12-21; `web/client/src/vyer/siluett.ts`) är konturer ur egna modeller i Blender efter
+  förebilder från 1962: `web/client/siluetter.json`, gjord av `web/siluetter/` (README där), alla typer i
+  `docs/bilder/siluetter.png`. Samma längd, bredd, skrovhöjd och masthöjd som `PROFILES` och `HEIGHTS`, var 5:e grad från
+  fören, kropp och master för sig. Klienten tar närmaste vinkel och drar ut den i sidled till bredden mellan grannarna, så
+  att fartyget inte hoppar när det girar. Filen hämtas när spelets skärm öppnas (inte på startsidan); tills dess, eller om
+  den saknas, ritas enkla block med samma mått. Röken kommer ur skorstenens läge, bogvågen från förstäven i vattenlinjen,
+  och lanternorna sitter på masten, bryggans sida mot oss och aktern. Bortom horisonten står det som syns på den
+  (`Siluett.sank`). En typ utan profil (`spytrawler`, `foxtrot`) ritas inte. Verkstaden har kvar sina siluetter:
   Siluetterna i braille (`ui/silhouettes.py`, SB1–SB3 2026-11-19): varje fartygstyp är en profil i meter
   (skrov med språng och lutande förstäv, överbyggnader, skorstenar, master med rår; höjderna = `HEIGHTS`, testat),
   projicerad efter vinkeln på bogen (längden × |sin|, bredden × |cos|, fören åt höger på styrbordssidan) och

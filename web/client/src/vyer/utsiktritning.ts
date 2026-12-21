@@ -316,29 +316,34 @@ export function foremal(ram: Ram, o: SightedObject, f: Foremal, defs: SVGElement
     return g;
   }
   if (!sil) return null;
+  const fartyg = svg("g", sil.sank ? { transform: `translate(0 ${sil.sank})` } : {});
   const klipp = nyttId("klipp");
   defs.append(svg("clipPath", { id: klipp }, "", svg("path", { d: sil.klipp })));
   const kropp = svg("g", { "clip-path": `url(#${klipp})` }, "ut-kropp");
   const bara = o.visible === "mastoppar" ? sil.delar.filter((d) => d.typ === "mast") : sil.delar;
-  for (const d of bara) kropp.append(svg("path", { d: d.d }, `ut-del d-${d.typ}`));
+  for (const d of bara) kropp.append(svg("path", { d: d.d, transform: d.transform }, `ut-del d-${d.typ}`));
   if (sil.bog && o.visible !== "mastoppar") kropp.append(svg("path", { d: sil.bog }, "ut-bogvag"));
-  g.append(kropp);
-  if (sil.rok.length) g.append(svg("path", { d: sil.rok.map(([x, y, r]) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join("") }, "ut-rok"));
+  fartyg.append(kropp);
+  if (sil.rok.length) fartyg.append(svg("path", { d: sil.rok.map(([x, y, r]) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join("") }, "ut-rok"));
+  g.append(fartyg);
   return g;
 }
 
-/** Natten: bara lanternorna, där de sitter (topp på masten, sidoljuset på bogens sida, akterljuset). */
+/** Natten: bara lanternorna, där de sitter (topp på masten, sidoljuset på bryggans sida mot oss, akterljuset i aktern). */
 function lanternor(o: SightedObject, g: SVGElement, sil: ReturnType<typeof siluett>): void {
-  const topp = sil ? Math.max(2 * RAD_PX * 0.6, sil.mastTopp * 0.92) : 2 * RAD_PX * 0.6;
-  const sida = sil ? Math.max(RAD_PX * 0.5, sil.brygga) : RAD_PX * 0.5;
-  const ut = sil ? Math.max(2 * PRICK_PX * 2, Math.abs(sil.foren) * 0.6) : 2 * PRICK_PX * 2;
+  const ut = 2 * PRICK_PX * 2;
+  const sidan = (o.aob ?? 0) > 0 ? 1 : -1;
+  // utan profil: samma lägen för alla
+  const [toppX, topp] = sil ? [sil.mastTopp[0], Math.max(2 * RAD_PX * 0.6, sil.mastTopp[1] * 0.92 - sil.sank)] : [0, 2 * RAD_PX * 0.6];
+  const [sidaX, sida] = sil ? [sil.brygga[0], Math.max(RAD_PX * 0.5, sil.brygga[1] - sil.sank)] : [sidan * ut, RAD_PX * 0.5];
+  const [akterX, akter] = sil ? [sil.aktern[0], Math.max(RAD_PX * 0.5, sil.aktern[1] - sil.sank)] : [0, RAD_PX * 0.5];
   const ljus = (cx: number, cy: number, k: string) => {
     g.append(svg("circle", { cx, cy: -cy, r: 8 }, `ut-sken ${k}`), svg("circle", { cx, cy: -cy, r: 2.8 }, `ut-lanterna ${k}`));
   };
-  if (o.lights.includes("topp")) ljus(0, topp, "vit");
+  if (o.lights.includes("topp")) ljus(r1(toppX), topp, "vit");
   const sid = o.lights.includes("grön") ? "gron" : o.lights.includes("röd") ? "rod" : null;
-  if (sid) ljus((o.aob ?? 0) > 0 ? ut : -ut, sida, sid);
-  if (o.lights.includes("akter")) ljus(0, sida, "vit");
+  if (sid) ljus(r1(sidaX), sida, sid);
+  if (o.lights.includes("akter")) ljus(r1(akterX), akter, "vit");
 }
 
 /** Plask, vattenpelare, träff och torpedspår. På natten bara blixten och elden. */

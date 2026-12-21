@@ -1,11 +1,11 @@
-// Fartygens siluetter som ytor (ui/silhouettes.py): profilen i meter (skrovet med språng och förstävens lutning,
-// överbyggnader, skorstenar, master), projicerad efter vinkeln på bogen (längden × |sin|, bredden × |cos|; fören åt
-// höger när vi ser styrbordssidan) och i verklig vinkelstorlek, men minst så hög att något syns. Formerna och höjderna
-// kommer ur Python (ord.json utsikt.profiler, hojder). Allt räknar på det utkiken bedömt (avstånd, vinkel, fart).
+// Fartygens siluetter som ytor: konturer ur modeller i Blender (web/siluetter/, siluetter.json), en för var 5:e grad från
+// fören, i meter och i verklig vinkelstorlek (men minst så höga att något syns). Fören åt höger när vi ser styrbordssidan;
+// babord är spegelbilden. Måtten, horisonten, vågorna, bogvågen och röken räknas som i ui/silhouettes.py (ord.json
+// utsikt.hojder, profiler). Allt räknar på det utkiken bedömt (avstånd, vinkel, fart), och en typ utan profil ritas inte.
 import ORD from "../ord.json";
 import { doltM } from "./utkik";
 
-interface Profil { langd: number; bredd: number; sprang: number; delar: [string, number, number, number, number, number][] }
+interface Profil { langd: number; bredd: number }
 const PROFILER = ORD.utsikt.profiler as unknown as Record<string, Profil>;
 const HOJDER = ORD.utsikt.hojder as unknown as Record<string, [number, number, number]>;
 const S = ORD.utsikt.siluett;
@@ -14,6 +14,58 @@ const ROKIGA = new Set<string>(S.rokiga);
 export const MIN_MAST: number = S.min_mast;
 export const MIN_MAST_HOG: number = S.min_mast_hog;
 const ROK_PRICKAR = 7;                 // rökplymens längd i prickar (SMOKE_DOTS)
+
+// --- konturerna (siluetter.json) ----------------------------------------------------------
+/** En typs konturer (web/siluetter/kontur.py). Lägena i meter: x förut från mitten, z över vattnet. */
+export interface Kontur {
+  /** Banornas enhet, m. */
+  enhet: number;
+  /** Skorstenarnas toppar [x, z], bryggan [x, halva bredden, z], högsta masten [x, z], förstäven i vattenlinjen x. */
+  skorstenar: [number, number][];
+  brygga: [number, number, number];
+  topp: [number, number];
+  foren: number;
+  /** Per vinkel 0, steg … 90°: vänster och höger kant (m), kroppens och masternas banor (evenodd). */
+  vinklar: [number, number, string, string][];
+}
+export interface Konturer { steg: number; typer: Record<string, Kontur> }
+
+let konturer: Konturer | null = null;
+let hamtas = false, forsokt = -Infinity;
+const FORSOK_MS = 5000;
+
+export function sattKonturer(k: Konturer | null): void { konturer = k; }
+
+/** Hämta konturerna en gång: när spelets skärm öppnas, inte på startsidan. Går det inte ritas enkla former, och nästa
+ *  ritning försöker igen. */
+export async function laddaKonturer(hamta: () => Promise<Konturer> = hamtaFil, nu = Date.now()): Promise<void> {
+  if (konturer || hamtas || nu - forsokt < FORSOK_MS) return;
+  hamtas = true;
+  forsokt = nu;
+  try {
+    const k = await hamta();
+    if (k.steg > 0 && k.typer) konturer = k;
+  } catch { /* de enkla formerna så länge */ } finally { hamtas = false; }
+}
+
+async function hamtaFil(): Promise<Konturer> {
+  const r = await fetch(new URL("siluetter.json", window.location.href));
+  if (!r.ok) throw new Error(`siluetter.json: ${r.status}`);
+  return await r.json() as Konturer;
+}
+
+/** Utan filen: skrovet, en överbyggnad och masten som block, med rätt mått. */
+function enkel(p: Profil, [skrov, over, mast]: [number, number, number], steg: number): Kontur {
+  const cm = (m: number) => Math.round(m * 100);
+  const vinklar: Kontur["vinklar"] = [];
+  for (let v = 0; v <= 90; v += steg) {
+    const a = (v * Math.PI) / 180;
+    const h = (p.langd * Math.sin(a) + p.bredd * Math.cos(a)) / 2, b = h * 0.4;
+    const kropp = `M${cm(-h)} 0V${-cm(skrov)}H${cm(-b)}V${-cm(over)}H${cm(b)}V${-cm(skrov)}H${cm(h)}L${cm(h * 0.95)} 0Z`;
+    vinklar.push([-h, h, skrov > 0 ? kropp : "", `M-10 0V${-cm(mast)}H10V0Z`]);
+  }
+  return { enhet: 0.01, skorstenar: [], brygga: [0, p.bredd / 2, over], topp: [0, mast], foren: p.langd * 0.47, vinklar };
+}
 
 export function harProfil(kind: string): boolean {
   return kind in PROFILER && kind in HOJDER;
@@ -28,7 +80,8 @@ export function perMeter(perGrad: number, avstandNm: number): number {
   return perGrad * (180 / Math.PI) * (1 / Math.max(avstandNm * 1852, 1));
 }
 
-export interface Del { typ: "skrov" | "block" | "funnel" | "mast"; d: string }
+/** En yta i konturens egna mått; `transform` lägger den kring vattenlinjens mitt i enheter. */
+export interface Del { typ: "kropp" | "mast"; d: string; transform: string }
 export interface Siluett {
   /** Enheter per meter. */
   s: number;
@@ -38,13 +91,16 @@ export interface Siluett {
   rok: [number, number, number][];
   /** Vågtopparnas och horisontens nederkant som en klippyta (allt ovanför syns). */
   klipp: string;
+  /** Så mycket ligger vattenlinjen under horisonten, i enheter: det som syns står på horisonten, det svävar inte. */
+  sank: number;
   /** Bredd och topp i enheter (som Silhouette.width och top()). */
   bredd: number;
   topp: number;
-  /** Höjden där lanternorna sitter: masttoppen och bryggan. */
-  mastTopp: number;
-  brygga: number;
-  /** Fören, i enheter från mitten (för sidolanternan). */
+  /** Var lanternorna sitter, [x, höjd] i enheter: masttoppen, bryggans sida mot oss och aktern. */
+  mastTopp: [number, number];
+  brygga: [number, number];
+  aktern: [number, number];
+  /** Fören, i enheter från mitten. */
   foren: number;
 }
 
@@ -65,18 +121,39 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /** Siluetten kring vattenlinjens mitt i enheter, y uppåt negativ (SVG); null för okända typer. */
 export function siluett(kind: string, aob: number | null, avstandNm: number, perGrad: number, val: SiluettVal): Siluett | null {
-  const p = PROFILER[kind];
-  if (!p || !(kind in HOJDER)) return null;
-  const [skrov, , mast] = HOJDER[kind]!;
+  if (!harProfil(kind)) return null;
+  const p = PROFILER[kind]!, hojd3 = HOJDER[kind]!;
+  const [skrov, , mast] = hojd3;
+  if (!konturer) void laddaKonturer();
+  const steg = konturer?.steg ?? 5;
+  const k = konturer?.typer[kind] ?? enkel(p, hojd3, steg);
   const prick = val.prick ?? 1;
   const minMast = val.minMast ?? MIN_MAST;
   const s = Math.max(perMeter(perGrad, avstandNm), (minMast * prick) / mast);
-  const a = ((aob ?? 90) * Math.PI) / 180;
-  const sa = Math.abs(Math.sin(a)), ca = Math.abs(Math.cos(a));
-  const tecken = aob === null || aob >= 0 ? 1 : -1;
   const dolt = doltM(avstandNm, val.oga);
+  if (dolt >= mast) return null;
+  const v = Math.min(180, Math.abs(aob ?? 90));
+  const tecken = aob === null || aob >= 0 ? 1 : -1;
+  const sa = Math.sin((v * Math.PI) / 180);
+  // närmaste konturen; förifrån och bakifrån är siluetten densamma (web/siluetter/README.md). Den dras ut i sidled till
+  // kanterna mellan grannvinklarna, så att bredden följer vinkeln utan hopp när fartyget girar
+  const w = (v > 90 ? 180 - v : v) / steg;
+  const i = Math.round(w), i0 = Math.floor(w), i1 = Math.ceil(w), f = w - i0;
+  const [a0, a1, kropp, master] = k.vinklar[i]!;
+  const kant = (j: 0 | 1) => k.vinklar[i0]![j] * (1 - f) + k.vinklar[i1]![j] * f;
+  const v0 = kant(0), kx = (kant(1) - v0) / (a1 - a0), tx = v0 - a0 * kx;
+  const vi = (i * steg * Math.PI) / 180;
+  /** En punkt på fartyget (x förut, y mot vår sida, m) i sidled i bilden, i enheter. */
+  const xAv = (x: number, y = 0) => tecken * s * ((x * Math.sin(vi) - y * Math.cos(vi) * (v > 90 ? -1 : 1)) * kx + tx);
+  const e = s * k.enhet, r4 = (n: number) => Math.round(n * 1e4) / 1e4;
+  const transform = `matrix(${r4(tecken * e * kx)} 0 0 ${r4(e)} ${r1(tecken * tx * s)} 0)`;
+  const delar: Del[] = [];
+  if (kropp) delar.push({ typ: "kropp", d: kropp, transform });
+  if (master) delar.push({ typ: "mast", d: master, transform });
+  const kanter = [tecken * s * v0, tecken * s * kant(1)];
+  const x0 = Math.min(...kanter), x1 = Math.max(...kanter);
+  let topp = mast * s;
   const vag = val.vag ?? 0, t = val.t ?? 0;
-  const xAv = (u: number) => (u - 0.5) * p.langd * sa * tecken;
   /** Nederkanten där vågtopparna står just nu (m), vid x i enheter. */
   const nederkant = (x: number) => {
     if (vag <= 0) return dolt;
@@ -84,64 +161,6 @@ export function siluett(kind: string, aob: number | null, avstandNm: number, per
     const kam = 0.5 * (1 + Math.sin(0.9 * dx + 0.7 * t)) * (0.5 + 0.5 * Math.sin(0.37 * dx - 0.4 * t));
     return dolt + vag * (0.4 + 0.6 * kam);
   };
-  const delar: Del[] = [];
-  let x0 = Infinity, x1 = -Infinity, topp = 0;
-  const rakna = (xa: number, xb: number, z1: number, lo: number) => {
-    if (lo >= z1) return;
-    x0 = Math.min(x0, xa); x1 = Math.max(x1, xb);
-    topp = Math.max(topp, z1 * s);
-  };
-
-  // skrovet: en skyline över skivorna längs fartyget, var och en med sin bredd mot oss
-  const halvB = (p.bredd / 2) * ca;
-  const n = 48;
-  const skivor = Array.from({ length: n + 1 }, (_, i) => {
-    const u = i / n;
-    return { x: xAv(u), topp: skrov * (1 - p.sprang + p.sprang * u * u), botten: botten(skrov, u) };
-  });
-  const xs = skivor.map((k) => k.x);
-  const lo = Math.min(...xs) - halvB, hi = Math.max(...xs) + halvB;
-  const prov = Math.max(2, Math.min(80, Math.round(((hi - lo) * s) / 2)));
-  const ovre: [number, number][] = [], undre: [number, number][] = [];
-  const steg = Math.max(p.langd / n * sa, 1e-6);
-  for (let i = 0; i <= prov; i++) {
-    const x = lo + ((hi - lo) * i) / prov;
-    let zt = -Infinity, zb = Infinity;
-    for (const k of skivor) {
-      if (Math.abs(x - k.x) <= halvB + steg / 2 + 1e-9) {
-        zt = Math.max(zt, k.topp);
-        zb = Math.min(zb, k.botten);
-      }
-    }
-    if (zt === -Infinity) continue;
-    ovre.push([x * s, -zt * s]);
-    undre.push([x * s, -zb * s]);
-    rakna(x * s, x * s, zt, Math.max(zb, dolt));
-  }
-  if (ovre.length) {
-    const pts = [...ovre, ...undre.reverse()];
-    delar.push({ typ: "skrov", d: "M" + pts.map(([x, y]) => `${r1(x)} ${r1(y)}`).join("L") + "Z" });
-  }
-  let mastTopp = 0, brygga = skrov;
-  for (const [typ, u0, u1, z0, z1, w] of p.delar) {
-    if (typ === "mast") {
-      const x = xAv(u0) * s;
-      mastTopp = Math.max(mastTopp, z1);
-      const ra = z0 + 0.8 * (z1 - z0);
-      const yw = Math.max(p.bredd * 0.3, 1.5 / s);
-      const hx = ((yw * ca) / 2) * s + 0.5 * prick;
-      delar.push({ typ: "mast", d: `M${r1(x)} ${r1(-z0 * s)}V${r1(-z1 * s)}M${r1(x - hx)} ${r1(-ra * s)}H${r1(x + hx)}` });
-      rakna(x - hx, x + hx, z1, Math.max(z0, dolt));
-      continue;
-    }
-    if (typ === "block") brygga = Math.max(brygga, z1);
-    const xa = xAv(u0), xb = xAv(u1);
-    const hw = ((w * p.bredd) / 2) * ca;
-    const xl = (Math.min(xa, xb) - hw) * s, xr = (Math.max(xa, xb) + hw) * s;
-    delar.push({ typ: typ as Del["typ"], d: `M${r1(xl)} ${r1(-z0 * s)}H${r1(xr)}V${r1(-z1 * s)}H${r1(xl)}Z` });
-    rakna(xl, xr, z1, Math.max(z0, dolt));
-  }
-  if (x0 === Infinity) return null;
 
   // bogvågen: skum vid fören, högre ju fortare (det utkiken bedömer farten efter)
   let bog: string | null = null;
@@ -149,19 +168,18 @@ export function siluett(kind: string, aob: number | null, avstandNm: number, per
   const fart = val.fart ?? null;
   if (fart !== null && fart >= 4 && sa > 0.25 && dag) {
     const rader = Math.max(1, S.bogvag_m_per_kn * fart * s / prick + fart / 8) * prick;
-    const bx = xAv(0.97) * s;
+    const bx = xAv(k.foren);
     bog = `M${r1(bx)} 0L${r1(bx + tecken * rader)} 0L${r1(bx)} ${r1(-rader)}Z`;
   }
   // röken ur skorstenen driver akterut och uppåt (dagsljus); brutna puffar som i terminalen
   const rok: [number, number, number][] = [];
   if (ROKIGA.has(kind) && dag) {
-    for (const [typ, u0, u1, , z1] of p.delar) {
-      if (typ !== "funnel") continue;
-      const fx = ((xAv(u0) + xAv(u1)) / 2) * s, fz = z1 * s;
-      for (let k = 1; k <= ROK_PRICKAR; k++) {
-        if ((k * 7 + Math.trunc(t)) % 5 === 0) continue;
-        const z = fz + k * 0.6 * prick;
-        rok.push([r1(fx - tecken * sa * k * 1.5 * prick), r1(-z), r1((0.7 + k * 0.12) * prick)]);
+    for (const [x, z1] of k.skorstenar) {
+      const fx = xAv(x), fz = z1 * s;
+      for (let n = 1; n <= ROK_PRICKAR; n++) {
+        if ((n * 7 + Math.trunc(t)) % 5 === 0) continue;
+        const z = fz + n * 0.6 * prick;
+        rok.push([r1(fx - tecken * sa * n * 1.5 * prick), r1(-z), r1((0.7 + n * 0.12) * prick)]);
         topp = Math.max(topp, z);
       }
     }
@@ -174,16 +192,13 @@ export function siluett(kind: string, aob: number | null, avstandNm: number, per
     const x = kx0 + ((kx1 - kx0) * i) / kprov;
     kl.push(`${r1(x)} ${r1(-nederkant(x) * s)}`);
   }
-  const hojd = Math.max(topp, mastTopp * s) + 20 * prick;
+  const hojd = topp + 20 * prick;
   const klipp = `M${kl.join("L")}L${r1(kx1)} ${r1(-hojd)}L${r1(kx0)} ${r1(-hojd)}Z`;
-  return { s, delar, bog, rok, klipp, bredd: x1 - x0, topp, mastTopp: mastTopp * s, brygga: brygga * s, foren: xAv(0.97) * s };
-}
-
-/** Vattenlinjen: aktern hänger över och förstäven lutar framåt (ändarna lyfts). */
-function botten(skrov: number, u: number): number {
-  if (u < 0.04) return (skrov * 0.5 * (0.04 - u)) / 0.04;
-  if (u > 0.93) return (skrov * 0.8 * (u - 0.93)) / 0.07;
-  return 0;
+  return {
+    s, delar, bog, rok, klipp, sank: r1((dolt + 0.4 * vag) * s), bredd: x1 - x0, topp,
+    mastTopp: [xAv(k.topp[0]), mast * s], brygga: [xAv(k.brygga[0], k.brygga[1]), k.brygga[2] * s],
+    aktern: [xAv(-p.langd / 2), skrov * s], foren: xAv(k.foren),
+  };
 }
 
 // --- vattenpelaren (column_dots) --------------------------------------------------------

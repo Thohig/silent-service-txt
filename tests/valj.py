@@ -11,7 +11,7 @@
 | `pyproject.toml`, `uv.lock`, `tests/conftest.py` | alla, `--slow` |
 | `ui/`, `main.py` | de långsamma gränssnittstesterna (`-m "slow and ui"`) |
 | `web/*.py` (workern, bygget, ljudet, radion; inte kontraktet) | deras tester, `--slow` (`WEB_TESTS`) |
-| `web/client/fonts/`, `bygg.mjs`, `index.html`, `flerspel.html` (det klientens bygge kopierar) | byggets tester (`test_bygg.py`), `--slow` |
+| `web/client/fonts/`, `bygg.mjs`, `index.html`, `flerspel.html`, `siluetter.json` (det klientens bygge kopierar) | byggets tester (`test_bygg.py`), `--slow` |
 | `web/client/` (webbklienten, TypeScript) | klientens typkontroll och vitest (`npm run check`; `npm ci` först om det behövs) |
 | `sim/`, `ui/`, `web/typer.py`, `web/fixturer.py`, `web/exportera.py` | klientens kontrakt görs om (typerna och fixturerna) och klientens tester körs; ändrade filer ska med i commiten |
 | `sim/` | fingeravtrycket mot utgångsläget; skiljer det sig: de långsamma spelen (`-m "slow and not ui"`) |
@@ -57,7 +57,8 @@ WEB_TESTS = {
     "web/typsnitt.py": ["tests/test_bygg.py"],
 }
 # Det klientens bygge (web/client/bygg.mjs) kopierar till sidan: tests/test_bygg.py ser att det kommer med
-CLIENT_BUILD = ("web/client/fonts/", "web/client/bygg.mjs", "web/client/index.html", "web/client/flerspel.html")
+CLIENT_BUILD = ("web/client/fonts/", "web/client/bygg.mjs", "web/client/index.html", "web/client/flerspel.html",
+                "web/client/siluetter.json")
 # Det som syns i klientens bilder (bildjämförelsen, web/client/bilder/, steg V4): klienten och dess bygge, workern och
 # spelet i den (rapporterna, plottet och sjökortet i bilderna; sim/ med nätet, Seat.push formar vyerna)
 LOOKS = ("web/client/src/", "web/client/bilder/", "web/client/playwright.bilder.config.ts", "web/worker.py",
