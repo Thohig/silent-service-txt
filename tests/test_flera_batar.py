@@ -66,6 +66,7 @@ def test_the_time_scale_is_the_lowest_wish_and_at_most_ten_with_more_than_one_bo
     gb.set_time_scale(30, "sömn")
     assert a.room.scale() == SHARED_SCALE_CAP == 10                  # taket
     _run(a, 60)
+    a.room.seats[0]._sent_v = None                   # allt en gång till: på en långsam dator är redan allt skickat (None)
     push = json.loads(a.room.seats[0].push())["push"]
     assert push["s"]["room_scale"] == 10 and push["s"]["time_scale"] == 60
     a.leave(2)                                       # B:s kapten går: starpom för båten, den är kvar i havet
