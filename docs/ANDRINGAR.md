@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – Verktyg: kortbilden och snabbmätningen med dötiden
+
+- **I spel:** Inget ändras. Det här är två utvecklarverktyg för de nya havsområdena (7.2–7.4) och för dötiden (9.2).
+- **Var:**
+  - `kalibrering/kortbild.py` ritar ett områdes kort som PNG ur sanningen till `logs/kortbild/`. Kortet visar land,
+    djup och djupkurvor, is, leder, rutter, ankarplatser, fiskelägen, ubåtarnas rutor, krisens linjer och
+    Polarisbåtarnas väg. Det visar också patrullernas baser och rutor, bevakningen, fyrarna och inträdet. Fartygen
+    ritas vid start eller vid `--tid`/`--dygn`. Ett scenarios hav ritas med `--scenario`. Verktyget har inga nya
+    beroenden: numpy och zlib, och ett eget typsnitt på 5 × 7 punkter.
+  - `kalibrering/snabbvarld.py` kör världens mätning på ungefär en minut: 2 frön, 6 h och ja-boten.
+  - `kalibrering/dotid.py` mäter dötiden: luckorna mellan händelserna per båt, i speltid och i väggtid i tid 10. Den
+    räknar kontakt, order från staben, telegram, förslag, larm och rapport av vikt. `varld.py` kan ta in den i 9.2;
+    hur det görs står i `kalibrering/README.md` (Snabbmätningen och dötiden).
+  - Testerna står i `tests/test_kortbild.py` och `tests/test_dotid.py`.
+- **Mätt:** Ja-boten, frön 1–2, 6 h. I Karibien var luckan i median 2 min, p95 14 min och längst 28 min speltid (2:46
+  väggtid i tid 10). I Clyde var luckan i median 3 min, p95 18 min och längst 78 min (7:49). Utan rapporterna av vikt
+  var p95 47 och 59 min.
+
 ## 2026-12-21 – 7.1 (3), rättat: Polarisbåten förtöjer, och freden kommer tillbaka efter ett skott
 
 - **I spel:** En ingående Polarisbåt i `clyde-varld` förtöjer vid depåfartyget i Holy Loch när vägen är slut och
