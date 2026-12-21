@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.1 (3), rättat: Polarisbåten förtöjer, och freden kommer tillbaka efter ett skott
+
+- **I spel:** En ingående Polarisbåt i `clyde-varld` förtöjer vid depåfartyget i Holy Loch när vägen är slut och
+  ligger still. Förut gick den vidare i 10 kn, ut ur Holy Loch och ned i firthen, så länge någon båt var inom 15 nm.
+  En jagare eller patrullbåt som hört ett skott i fred blir skarp som förut. En timme efter att den sista torpeden var
+  i vattnet går den tillbaka till signalladdningar, om den inte har en båt. Förut var den skarp för gott, och
+  bevakningen fällde skarpt mot de andra båtarna, som aldrig skjutit, långt efter att skytten kallats hem.
+- **Var:** `area.Transit.moor` och `clyde.TransitAI.moor` (i klassen `False`, så att en sparad värld utan fältet läses
+  som förut), `campaign.WorldTheatre._calm_down`, `_shot_t` och `PEACE_LETHAL_S`. Testerna står i
+  `tests/test_clyde_varld.py`.
+- **Mätt:** Scenarierna är oförändrade (fingeravtrycket); `TransitAI` i scenariot `clyde` förtöjer inte.
+
 ## 2026-12-21 – 7.1 (3): Clyde i världen
 
 - **I spel:** Firth of Clyde är världens andra område, `clyde-varld`, **i fred**. Det finns ännu inte i menyn eller på

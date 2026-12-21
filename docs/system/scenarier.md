@@ -496,12 +496,17 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (den utgående 5 kn de två första benen); `TransitAI` som i scenariot. Staben ger dem aldrig som uppgift
   (`campaign.ASSIGNABLE`); de är **underrättelser** oavsett räckhåll, en gång per båt ("AMERIKANSK UBÅT AV TYP POLARIS
   … KURS CIRKA 200, FART 10 KNOP. UTGÅENDE."), med stabens fel 1 nm (`INTEL_SIGMA_NM`). Uppgiften är borta när vägen
-  är slut (ute till havs eller inne i Holy Loch); en ingående som börjar utanför området är inte borta för det.
+  är slut (ute till havs eller inne i Holy Loch); en ingående som börjar utanför området är inte borta för det. Den
+  ingående förtöjer vid depåfartyget när vägen är slut (`Transit.moor`, `TransitAI.moor`: fart 0, sorten "moored") och
+  tas bort när ingen båt är inom 15 nm; förut gick den vidare i 10 kn, ut ur Holy Loch och ned i firthen.
   Inspelningen som uppgift väntar på M9.4.
   **Bevakningen och beredskapen** (`area.PatrolDef`): patrullerna går ut från baserna (Holy Loch och söder om mynningen)
   till rutorna i farleden och mynningen (patrullbåtar eller jagare, 0 i lugn, en till per 1,5 steg, högst 3), och
   jaktgrupperna efter en pejling går ut från basen närmast pejlplatsen. I fred har alla insatsreglerna "signal"
-  (övningsladdningar och undervattenstelefonen, `WorldTheatre._roe`); i lugn lyssnar hamnbevakningens patrullbåtar,
+  (övningsladdningar och undervattenstelefonen, `WorldTheatre._roe`). En jagare eller patrullbåt som hör ett skott
+  blir skarp (`DestroyerAI`), och går tillbaka till "signal" en timme efter att den sista torpeden var i vattnet om den
+  inte har en båt (`PEACE_LETHAL_S`, `_calm_down`): förut var den skarp för gott, och bevakningen fällde skarpt mot de
+  andra båtarna långt efter att skytten kallats hem. I krig gäller "lethal" som förut. I lugn lyssnar hamnbevakningens patrullbåtar,
   med beredskap pingar de. En grupp som går hem går till närmaste basen och tas bort när den är framme (`HOME_NM`
   0,6 nm, `_gone_home`), också med en båt nära: i ett litet område låg de annars kvar vid basen hela natten. I fred
   för signalladdningarna inte jakten framåt (`DestroyerAI.practice_counts`): har jagarna hållit båten nere i 2 h

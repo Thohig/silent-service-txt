@@ -103,6 +103,7 @@ class Transit:
     speed_kn: float = 10.0
     slow_legs: int = 0
     slow_kn: float = 5.0
+    moor: bool = False      # vägen slutar i hamn: förtöjd där (in i Holy Loch), annars ut ur området
 
 
 @dataclass(frozen=True)
@@ -595,7 +596,7 @@ CLYDE = AreaDef(
         Transit("ut", "ssbn", POLARIS_ROUTE, first_s=(2 * 3600, 4 * 3600), every_s=(16 * 3600, 30 * 3600),
                 slow_legs=2),
         Transit("in", "ssbn", tuple(reversed(POLARIS_ROUTE)), first_s=(8 * 3600, 20 * 3600),
-                every_s=(16 * 3600, 30 * 3600)),
+                every_s=(16 * 3600, 30 * 3600), moor=True),
     ),
     patrol=PatrolDef("patrol", base=0, max=3, step=1.5, bases=((22.5, 31.5), (16.5, -4.0)),
                      boxes=((16.0, 4.0, 24.0, 10.0), (16.5, 10.0, 21.0, 15.0), (17.6, 18.0, 19.6, 22.5))),

@@ -38,10 +38,11 @@ class TransitAI:
     can_force = False
     datum = None
     roe = "-"
+    moor = False        # i klassen: sparat utan fältet ⇒ går ut ur området som förut
 
     def __init__(self, vessel: Vessel, route: tuple[tuple[float, float], ...], depart_t: int,
                  speed: float = TRANSIT_SPEED_KN, slow_legs: int = LOCH_LEGS,
-                 slow_speed: float = LOCH_SPEED_KN):
+                 slow_speed: float = LOCH_SPEED_KN, moor: bool = False):
         self.vessel = vessel
         self.route = list(route)
         self.depart_t = depart_t
@@ -50,13 +51,15 @@ class TransitAI:
         self.slow_speed = slow_speed
         self.state = "waiting"
         self.passed = 0
+        self.moor = moor    # vägen slutar i hamn (den ingående i världen, 7.1): förtöjd där, ligger still
+
 
     def aware(self) -> bool:
         return False
 
     def step(self, world: World) -> None:
         v, s = self.vessel, self.vessel.state
-        if v.sunk:
+        if v.sunk or (self.state == "gone" and self.moor):
             return
         if self.state == "waiting":
             if world.time < self.depart_t:
@@ -69,6 +72,10 @@ class TransitAI:
                 self.passed += 1
                 if not self.route:
                     self.state = "gone"
+                    if self.moor:       # framme vid depåfartyget: stopp, som handelsfartygen i hamn
+                        s.order_speed(0)
+                        s.speed = 0.0
+                        v.kind = "moored"
                     return
                 wx, wy = self.route[0]
             s.order_course(bearing_to(s.x, s.y, wx, wy))

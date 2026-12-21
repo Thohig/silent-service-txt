@@ -129,6 +129,10 @@ PICKET_REST_S = 60 * 60     # en jagare på blockadlinjen som brutit går tillba
 # framåt (`DestroyerAI._giving_up`): har de hållit båten nere så här länge utan att den gått upp bryter de. Förut låg en
 # jaktgrupp över ja-boten på botten i Clyde i hela natten. Den fasta bevakningen tar upp jakter igen efter `PICKET_REST_S`.
 PEACE_GIVE_UP_S = 2 * 3600
+# I fred blir en jagare som hört ett skott skarp (`DestroyerAI`, roe "lethal") och förut var den det för gott: den fasta
+# bevakningen fällde då skarpt mot de andra båtarna, som aldrig skjutit, långt efter att skytten kallats hem. En timme
+# utan egna torpeder i vattnet går den som inte har någon båt tillbaka till signalladdningar (`_calm_down`).
+PEACE_LETHAL_S = 60 * 60
 NOTICE_AT = (1.5, 3.0)      # stabens telegram: ökad, stark (hysteres `NOTICE_HYST`)
 NOTICE_HYST = 0.5
 HELD_TEXT = ("FRÅN HUVUDSTABEN. B-36 RAPPORTERAR KL {clock}: HÅLLS NERE AV JAGARE {at}. "
@@ -272,6 +276,7 @@ class WorldTheatre(Theatre):
     crisis_log: list[tuple[int, str]] = field(default_factory=list)   # krisens händelser som skett (tid, namn)
     entered: list[str] = field(default_factory=list)    # båtarna som varit i havet (id; de lediga har inte det, 7.0)
     _transit_of: dict[int, str] = field(default_factory=dict)   # rörelsens nummer → vägen (`area.Transit.name`, 7.1)
+    _shot_t: int = -10**9                       # senast en båts torped var i vattnet (`_calm_down`)
 
     # ------------------------------------------------------------------ rörelserna
     def populate(self, world: World) -> None:
@@ -352,7 +357,8 @@ class WorldTheatre(Theatre):
         v = Vessel(f"U{n}P1", tr.kind, ShipState(x=x0, y=y0, course=bearing_to(x0, y0, x1, y1), speed=0.0,
                                                  turn_rate=1.5, accel=0.05, max_speed=16),
                    side="enemy", has_radar=True)
-        ai = TransitAI(v, tr.route, ev.t, speed=tr.speed_kn, slow_legs=tr.slow_legs, slow_speed=tr.slow_kn)
+        ai = TransitAI(v, tr.route, ev.t, speed=tr.speed_kn, slow_legs=tr.slow_legs, slow_speed=tr.slow_kn,
+                       moor=tr.moor)
         world.contacts.append(v)
         world.ais.append(ai)
         task = Task(n, tr.kind, f"{NAME[tr.kind]} {n}", world.time, [v], [v], [ai], [])
@@ -616,6 +622,18 @@ class WorldTheatre(Theatre):
                 seen = self._torpedoes.setdefault(c.owner_id or "", [])
                 if c.id not in seen:
                     seen.append(c.id)
+                if c.side == "own" and not c.done:
+                    self._shot_t = world.time
+
+    def _calm_down(self, world: World) -> None:
+        """Fred: områdets jagare och patrullbåtar som blivit skarpa av ett skott går tillbaka till signalladdningar en
+        timme efter att den sista torpeden var i vattnet (`PEACE_LETHAL_S`), om de inte har en båt (`datum`). Skytten
+        är då hemkallad eller har slutat skjuta; de andra båtarna har inte skjutit."""
+        if self.at_war or world.time - self._shot_t < PEACE_LETHAL_S:
+            return
+        for ai in world.ais:
+            if isinstance(ai, DestroyerAI) and ai.roe == "lethal" and ai.datum is None and not ai.vessel.sunk:
+                ai.roe = self._roe()
 
     def _recall_due_for(self, world: World, boat) -> bool:
         fired = len(self._torpedoes.get(boat.id, ()))
@@ -916,6 +934,7 @@ class WorldTheatre(Theatre):
         self._readiness_acts(world)
         self._rhythm_acts(world)
         self._broken_off(world)
+        self._calm_down(world)
         self._cleanup(world)
         self.fleet.step(world)
         self.subs.step(world, attack=self._ssn_weapons_free(),

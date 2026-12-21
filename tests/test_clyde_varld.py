@@ -10,6 +10,7 @@ import pytest
 
 from sim.area import CLYDE, Calendar, Event
 from sim.campaign import ASSIGNABLE, WorldTheatre
+from sim.enemy import DestroyerAI
 from sim.entities import Emission
 from sim.game import Game
 from sim.geo import distance
@@ -19,6 +20,7 @@ from sim.scenario import SCENARIOS, build_scenario
 from sim.scenario.varld import WORLD_SCENARIOS, build_world, world_patrol_room
 
 DAY = 24 * 3600
+STEP = 10
 
 
 def _game(seed: int = 1) -> Game:
@@ -103,11 +105,20 @@ def test_an_inbound_polaris_boat_is_gone_when_it_is_in_holy_loch():
         g.tick()
     assert t.result is None and not th._inside(t.targets[0].state.x, t.targets[0].state.y, 5.0)
     ai.route = ai.route[-1:]                                 # sista biten
+    b = g.world.boats[0]                                     # en båt i övre firthen håller den kvar i världen
+    b.state.x, b.state.y = 21.0, 27.0
     v = t.targets[0]
     v.state.x, v.state.y = ai.route[0][0], ai.route[0][1] - 0.2
     for _ in range(300):
         g.tick()
     assert ai.state == "gone" and t.result == "borta"
+    # förtöjd vid depåfartyget: ligger still i Holy Loch (förut gick den vidare i 10 kn, ut ur sjön och ned i firthen
+    # så länge en båt var nära)
+    at = (v.state.x, v.state.y)
+    for _ in range(1800):
+        g.tick()
+    assert v.state.speed == 0.0 and v.kind == "moored" and v in g.world.contacts
+    assert distance(v.state.x, v.state.y, *at) < 0.01
 
 
 def test_patrols_come_from_the_bases_into_the_firth_and_only_warn_in_peace():
@@ -201,6 +212,44 @@ def test_sinking_in_peace_recalls_the_shooter_and_the_world_goes_on():
     assert w.outcome is None
     assert w.boat_outcomes[shooter]["outcome"] == "peace_broken"
     assert w.boats[0].id not in w.boat_outcomes
+
+
+def test_in_peace_the_guard_goes_back_to_signal_charges_an_hour_after_the_last_shot():
+    """Ett skott gör bevakningen skarp (`DestroyerAI.roe`); förut för gott, så att den fällde skarpt mot de andra båtarna
+    långt efter att skytten kallats hem. En timme utan torped i vattnet går den som inte har någon båt tillbaka."""
+    from sim.campaign import PEACE_LETHAL_S
+    from sim.enemy import Datum
+    from sim.weapons import TORPEDO_TYPES, Torpedo
+    g = _game(5)
+    th, w = g.scenario.theatre, g.world
+    pb1, pb2 = next(s for s in w.spawners if isinstance(s, HarborDefense)).boats[:2]
+    assert pb1.roe == pb2.roe == "signal"
+    t = Torpedo("T1", TORPEDO_TYPES["53-61"], 18.0, 20.0, 0.0, w.time)
+    t.owner_id = w.boats[0].id
+    w.contacts.append(t)
+    pb1.roe = pb2.roe = "lethal"                          # hörde skottet
+    th._boat_torpedoes(w)
+    shot = w.time
+    t.done = True
+    pb2.datum = Datum(18.0, 20.0, 60.0, 0.5, shot)        # jagar en båt: förblir skarp
+    w.time = shot + PEACE_LETHAL_S - STEP
+    th._calm_down(w)
+    assert pb1.roe == "lethal"
+    w.time = shot + PEACE_LETHAL_S
+    th._calm_down(w)
+    assert pb1.roe == "signal" and pb2.roe == "lethal"
+
+
+def test_in_war_the_area_stays_lethal_after_a_shot():
+    from sim.campaign import PEACE_LETHAL_S
+    sc = build_world("karibien", random.Random(1))
+    th, w = sc.theatre, sc.world
+    assert th.at_war
+    ai = next(a for a in w.ais if isinstance(a, DestroyerAI))
+    ai.roe = "lethal"
+    w.time += 2 * PEACE_LETHAL_S
+    th._calm_down(w)
+    assert ai.roe == "lethal"
 
 
 def test_the_world_keys_agree_and_the_clyde_world_can_be_measured_in_actions():
