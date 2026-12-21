@@ -383,7 +383,9 @@ för in varje färdigt steg där.
   gång per commit i `.fingeravtryck/`) och de långsamma spelen bara om det skiljer sig, nätets tester, de ändrade
   testfilerna, och allt vid ändrade beroenden; bara dokumentation kör inget. `--slow` före större steg (nya
   system, kalibrering). Webben publiceras först när CI:s tester gått igenom (`pages.yml` efter `tester.yml`). GitHub Actions (`.github/workflows/tester.yml`) kör alla
-  testerna (`--slow`, i tre jobb med `--shard I/3`, `tests/conftest.py`) vid push till main, pull request, varje natt (03.00 UTC, main) och manuellt (`workflow_dispatch`); uv:s cache och
+  testerna (`--slow`, i fyra jobb med `--shard I/4`: delade efter uppmätt tid i `tests/tider.json`, de längsta först;
+  förnya den med `uv run python tests/tider.py [körning …]` när långa tester kommit till eller jobben drar isär, och dela
+  tester över ~2 min per frö om kraven går att dela) vid push till main, pull request, varje natt (03.00 UTC, main) och manuellt (`workflow_dispatch`); uv:s cache och
   Python cachas (`setup-uv`: `cache-dependency-glob: uv.lock`, `cache-python`); ändringar som
   bara rör `.md` och `docs/` kör inget. `.github/workflows/kalibrering.yml` kör `kontroll.py` mot baslinjen varje
   söndag och för hand och misslyckas när något flyttat (efter en medveten ändring: `--spara` lokalt och committa). Repot är offentligt sedan 2026-11-21 (minuterna är

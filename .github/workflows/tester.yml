@@ -34,9 +34,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # --slow i tre delar (tests/conftest.py, --shard: efter testets namn), så att ett jobb håller sig långt under
-  # tidsgränsen när de långa spelen blir fler (2026-12-18: i ett jobb 30 min och avbrutet vid 94 %). Fyra delar
-  # provades 2026-12-21: 6,1–8,6 min mot 7,3–8,8, så de långa testerna själva sätter tiden; tillbaka till tre.
+  # --slow i fyra delar, delade efter testernas uppmätta tid (tests/tider.json, --shard i tests/conftest.py; förnyas med
+  # tests/tider.py ur artefakterna tider-*), i varje del de längsta först, ett i taget till arbetarna (--maxschedchunk 1).
+  # Fler delar: bara listan `del` (tests/test_tider.py ser att varje test körs en gång).
   pytest:
     runs-on: ubuntu-latest
     timeout-minutes: 30

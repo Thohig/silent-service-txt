@@ -42,7 +42,7 @@ def test_unknown_tests_get_a_default_and_runs_are_averaged():
     assert tider.seconds("a", True, {"a": 3.0}) == 3.0
     assert tider.seconds("b", True, {"a": 3.0}) == tider.DEFAULT_SLOW_S
     assert tider.seconds("b", False, {}) == tider.DEFAULT_FAST_S
-    assert tider.merge([{"a": 1.0, "b": 2.0}, {"a": 3.0}]) == {"a": 2.0, "b": 2.0}
+    assert tider.merge([{"a": 1.0, "borta": 2.0}, {"a": 3.0, "ny": 4.0}]) == {"a": 2.0, "ny": 4.0}
 
 
 def _collected(*args: str) -> list[str]:

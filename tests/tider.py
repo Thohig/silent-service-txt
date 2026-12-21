@@ -4,8 +4,8 @@
 
 `tests/tider.json` har sekunderna per test som de mättes på löparna: alla långsamma tester och de snabba som tar
 minst en halv sekund. Varje pytest-jobb i `tester.yml` skriver sina tider (`--tider FIL`) som en artefakt
-(`tider-<del>`); kommandot hämtar dem, tar medelvärdet om flera körningar anges och skriver filen. Den behöver inte vara
-färsk för att allt ska köras: ett test som saknas räknas med ett standardvärde, och ett som tagits bort gör inget.
+(`tider-<del>`); kommandot hämtar dem, tar medelvärdet om flera körningar anges (bättre: löparna är olika snabba, upp
+till 1,5 gånger) och skriver filen. Den behöver inte vara färsk för att allt ska köras: ett test som saknas räknas med ett standardvärde, och ett som tagits bort gör inget.
 Förnya den när delarna drar isär, eller när långa tester kommit till.
 """
 from __future__ import annotations
@@ -62,9 +62,8 @@ def write(path: Path, times: dict[str, float]) -> None:
 
 
 def merge(runs: list[dict[str, float]]) -> dict[str, float]:
-    """Medelvärdet per test över körningarna där det fanns med."""
-    names = {k for r in runs for k in r}
-    return {k: sum(r[k] for r in runs if k in r) / sum(k in r for r in runs) for k in names}
+    """Medelvärdet per test över körningarna där det fanns med; testerna är den sista körningens (borttagna faller bort)."""
+    return {k: sum(r[k] for r in runs if k in r) / sum(k in r for r in runs) for k in runs[-1]}
 
 
 def fetch(run_id: str) -> dict[str, float]:
@@ -92,7 +91,7 @@ def main(argv: list[str]) -> int:
         argv = [str(r["databaseId"]) for r in runs]
     if not argv or not all(a.isdigit() for a in argv):
         raise SystemExit("uv run python tests/tider.py [körningens nummer …]")
-    times = merge([fetch(a) for a in argv])
+    times = merge([fetch(a) for a in sorted(argv, key=int)])      # nyast sist
     write(FILE, times)
     print(f"{FILE.name}: {len(times)} tester, {sum(times.values()) / 60:.1f} min, ur körningen {', '.join(argv)}. Längst:")
     for k in sorted(times, key=lambda k: -times[k])[:15]:
