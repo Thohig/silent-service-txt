@@ -555,6 +555,8 @@ def _visit(srv: Lobby, plan: dict, gone: list[str], fel: list[str], varning: lis
             for b in areas[key]["batar"]:
                 came += _left_behind(srv, key, b, fel)
             varning.append(f"{key} finns inte längre: filen ligger kvar orörd, och kaptenerna med en båt där får en ny båt")
+            if n := len(areas[key]["okvitterade"]):
+                varning.append(f"{key}: {n} båt på väg därifrån som den gamla lobbyn aldrig kvitterade är borta (bara i filen)")
         # kvittenserna från områdenas processer, och båtarna som den gamla lobbyn inte hann kvittera
         on_the_way = {r["id"] for r in rows if not {r["fran"], r["till"]} & set(gone)}
         unsent = {r["id"] for a in areas.values() for r in a["okvitterade"]
