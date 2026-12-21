@@ -12,6 +12,8 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
+from .entry import NORTHEAST, Entry
+
 DAY_H = 24.0
 DEEP, FAST = "djupt", "fort"
 DETECT_P = {DEEP: 0.15, FAST: 0.60}     # risken att passets hydrofoner och flyg hör oss
@@ -35,25 +37,29 @@ GIUK = Pass("passet mellan Grönland, Island och Storbritannien", "Фареро-
 @dataclass(frozen=True)
 class Leg:
     """En överfart från ett område till grannen: tiden (dygn, fort eller utan pass), passet, kanten vi går ut vid
-    (`sides`, punkten och orden i telegrammet) och rutan och kursen vi kommer in med på andra sidan (None: områdets
-    egen, `AreaDef.start_box`)."""
+    (`sides`, punkten och orden i telegrammet) och platserna vi kommer in på på andra sidan (tomt: områdets
+    egna, `AreaDef.entries`; Karibien har inga)."""
     days: float
     gate: Pass | None
     sides: str
     point: tuple[float, float]
     edge: str
-    box: tuple[float, float, float, float] | None = None
-    course: float | None = None
+    entries: tuple[Entry, ...] = ()
 
+
+# Inträdet där det inte är områdets eget (7.9): åtta platser i två rader längs Norska havets södra kant (nästan 12 nm
+# emellan), och Karibiens nordost som Norska havets, 17 nm emellan
+SOUTH = tuple(Entry(x, y, 20.0) for x, y in ((8.0, 4.0), (20.0, 4.0), (32.0, 4.0), (44.0, 4.0),
+                                             (14.0, 14.0), (26.0, 14.0), (38.0, 14.0), (50.0, 14.0)))
 
 # områdenas nycklar (`area.AREAS`). Hamnen (kola) har ingen väg tillbaka: från Norska havet går vägen norrut till packisen
 LEGS: dict[tuple[str, str], Leg] = {
-    ("kola", "norska"): Leg(1, BJORNO, "N", (8.0, 16.0), "norra kanten", (44.0, 48.0, 57.0, 57.0), 225.0),
-    ("nord3", "norska"): Leg(1, BJORNO, "S", (10.0, 0.0), "södra kanten", (44.0, 48.0, 57.0, 57.0), 225.0),
+    ("kola", "norska"): Leg(1, BJORNO, "N", (8.0, 16.0), "norra kanten"),
+    ("nord3", "norska"): Leg(1, BJORNO, "S", (10.0, 0.0), "södra kanten"),
     ("norska", "nord3"): Leg(1, BJORNO, "NE", (56.0, 60.0), "nordöstra kanten"),
     ("norska", "clyde"): Leg(2, GIUK, "S", (18.0, 0.0), "södra kanten"),
-    ("clyde", "norska"): Leg(2, GIUK, "S", (17.0, 0.0), "södra kanten", (10.0, 3.0, 26.0, 10.0), 20.0),
-    ("clyde", "karibien"): Leg(9, None, "S", (17.0, 0.0), "södra kanten", (44.0, 50.0, 57.0, 57.0), 225.0),
+    ("clyde", "norska"): Leg(2, GIUK, "S", (17.0, 0.0), "södra kanten", SOUTH),
+    ("clyde", "karibien"): Leg(9, None, "S", (17.0, 0.0), "södra kanten", NORTHEAST),
     ("karibien", "clyde"): Leg(9, None, "NE", (56.0, 60.0), "nordöstra kanten"),
 }
 

@@ -42,13 +42,12 @@ def test_the_barents_world_is_nord3_under_the_ice_in_peace_and_not_in_the_menu()
     assert "FRED" in g.scenario.secret_order and "UNDER ISEN" in g.scenario.secret_order
 
 
-def test_the_boats_start_under_the_ice_edge_in_the_south():
+def test_the_boats_start_under_the_ice_in_the_south_and_west():
     for seed in range(6):
         w = world_patrol_room(random.Random(seed), NORD3, boats=2)[0].world
-        x0, y0, x1, y1 = NORD3.start_box
         for b in w.boats:
             s = b.state
-            assert x0 <= s.x <= x1 and y0 <= s.y <= y1 and s.course == NORD3.start_course
+            assert s.x < 7.0 or s.y < 5.0                                   # utanför jaktubåtens ruta
             assert s.depth > w.env.ice.draft_at(s.x, s.y) + 20.0
 
 
@@ -272,7 +271,8 @@ def test_hours_under_the_ice_bring_the_hunter_submarine_and_no_one_is_caught_in_
         # i timmen)
         assert touching < 600, f"frö {seed}: {touching} s mot isen"
         o = g.boat.state
-        assert g.over or distance(*hour_ago, o.x, o.y) > 1.0, f"frö {seed}"
+        # … eller ligger i en öppning (fix, samband): där ligger ja-boten kvar i timmar, och det är inte fast
+        assert g.over or distance(*hour_ago, o.x, o.y) > 1.0 or g.world.env.ice.draft_at(o.x, o.y) < 1.5, f"frö {seed}"
         assert "nav.suggest.station_go" not in types, f"frö {seed}"
 
 

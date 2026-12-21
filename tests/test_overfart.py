@@ -89,9 +89,8 @@ def test_the_chain_of_areas():
         assert O.at_edge(leg, *leg.point, AREAS[a].size_nm), (a, b)             # utgångspunkten ligger vid kanten
         sb = AREAS[a].make_seabed(random.Random(1))[0]
         assert sb.depth_at(*leg.point) > 90, (a, b)                             # och i djupt vatten
-        if leg.box is not None:
-            x0, y0, x1, y1 = leg.box
-            assert 0 < x0 < x1 < AREAS[b].size_nm and 0 < y0 < y1 < AREAS[b].size_nm
+        assert all(1 <= e.x - e.half_nm and e.x + e.half_nm < AREAS[b].size_nm and 1 <= e.y - e.half_nm
+                   and e.y + e.half_nm < AREAS[b].size_nm for e in leg.entries)
 
 
 def test_the_length_of_the_voyage():
@@ -338,8 +337,8 @@ def test_the_boat_is_itself_in_the_next_area():
 def test_the_boat_comes_in_at_the_edge_it_came_from(frm, to):
     g, _ = _arrive(_bag(frm, to), AREAS[to])
     st, leg = g.boat.state, O.LEGS[(frm, to)]
-    x0, y0, x1, y1 = leg.box or AREAS[to].start_box
-    assert x0 <= st.x <= x1 and y0 <= st.y <= y1 and st.depth == 80
+    entries = leg.entries or AREAS[to].entries
+    assert entries and min(distance(st.x, st.y, e.x, e.y) for e in entries) < AREAS[to].apart_nm and st.depth == 80
     assert g.world.boarded_t(g.boat.id) == g.now
 
 

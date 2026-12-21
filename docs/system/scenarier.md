@@ -496,7 +496,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   kallas bara skytten hem: `goals.PeaceBroken` med `world.separate`, `world.end(…, boat=)`). Inte i menyn och inte på
   servern än (`WORLD_SCENARIOS`, inte `WORLD_AREAS`). Havet är Clydes (botten och det fasta kortet, tidvattnet, molnen,
   hydrofonlinjen och patrullbåtarna, trålarna, trafiken och färjan, depåfartyget i Holy Loch) och båten börjar i
-  mynningen på minst 40 m vatten (`AreaDef.start_box`, `START_DEPTH_M`).
+  mynningen på minst 100 m vatten, söder om bevakningen (Inträdet, nedan).
   **Kalendern** (`area.Transit`, `Calendar` "transit"): en utgående Polarisbåt längs `clyde.POLARIS_ROUTE` första gången
   efter 2–4 h och sedan var 16–30 h, en ingående längs vägen baklänges efter 8–20 h och sedan var 16–30 h, båda 10 kn
   (den utgående 5 kn de två första benen); `TransitAI` som i scenariot. Staben ger dem aldrig som uppgift
@@ -531,8 +531,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   båt som går in senare får dem i ordern där de ligger då (`varld.renewed_boat`). T-3 är en `arctic.ForeignStation`:
   sonar klassar den som "dieselgenerator, främmande isstation", aldrig som drivstationen, så navigatören tar den aldrig
   för Nord-7. Nord-7 är en plats på kortet, inget mål: navigatören föreslår inte att gå dit och inte ytläge vid den,
-  om inte kaptenen beordrat `drivstationen` (`NavigationStation.station_task`; Arktis har uppgiften "station"). Båten börjar under
-  iskanten i söder, kurs 020 (`start_box`). Ordern säger: spana under isen, oupptäckt, och sänd bara från vakar och
+  om inte kaptenen beordrat `drivstationen` (`NavigationStation.station_task`; Arktis har uppgiften "station"). Båten börjar i
+  söder eller väster, utanför jaktubåtens ruta (Inträdet, nedan). Ordern säger: spana under isen, oupptäckt, och sänd bara från vakar och
   råkar.
   **Kalendern:** en amerikansk jaktubåt (`area.SubPatrol` "ssn", `subpatrol.PatrolSSN`) patrullerar kring T-3, 10–16 h
   åt gången med 2–6 h emellan, och kommer in från norr. I fred följer och dokumenterar den, och skjuter bara om den
@@ -578,10 +578,29 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   går att reparera till), torpederna och skenmålen (tomma tuber laddas på vägen), och timmarna till sjöss, som loggboken
   visar som "Dygn till sjöss". Patrullens tid börjar om. Båten kommer in vid målets eget datum, vid kanten den kom från.
 
+- **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
+  flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,
+  `start_clear_nm` till fientliga fartyg (12 nm; jaktubåten räknas inte) och `apart_nm` till de andra båtarna. En av de
+  lediga väljs på måfå. Går inget av de 150 försöken, den plats som är närmast att uppfylla båda.
+  **Målet per område** är vad vattnet rymmer med åtta båtar (så många som servern bär):
+  - Karibien och Norska havet (60 nm): **15 nm**. Karibien har inga platser: första båten mitt i området som förut, de
+    andra var som helst minst 5 nm innanför kanten. Norska havet har nio platser i norra och östra halvan, 17 nm emellan.
+  - Nord-3 (20 nm): **5,5 nm**. Åtta platser med 6 nm emellan i söder och väster; resten av rutan är T-3:s och jaktubåtens.
+  - Clyde: **4,5 nm**. Det djupa vattnet söder om bevakningen är 14 × 12 nm, och åtta punkter ryms där med högst 5 nm emellan.
+    `start_clear_nm` är 5: hydrofonlinjens patrullbåtar är aldrig längre bort än så från hela mynningen.
+  - Från Clyde till Norska havet: åtta platser i två rader längs södra kanten, nästan 12 nm emellan. Till Karibien: nordost.
+  Mätt, åtta båtar, 40 frön, närmaste paret i median (som minst), före ⇒ efter: Karibien 9,4 (5,6) ⇒ 14,8 (13,2), Norska
+  havet 5,3 (2,0) ⇒ 15,1 (11,2), Clyde 1,4 (1,2) ⇒ 4,8 (4,6), Nord-3 1,8 (1,5) ⇒ 5,9 (5,5). Priset i de stora haven: när inget
+  prövat uppfyller båda kan ett fartyg vara 9,5 nm bort i stället för 12.
+  **Den som går in sent:** servern lägger ut alla åtta båtarna när havet skapas, och de vilar tills någon tar dem. Platsen
+  prövas därför om när båten går in (`Sea.wake(fresh=True)`, `WorldTheatre.entry_place`): har en annan båt eller ett
+  fientligt fartyg kommit för nära väljs en ny. Förut räckte 4 nm. En båt vars kapten är borta räknas som granne, en ledig
+  eller avslutad gör det inte (`neighbours`). Besticket följer med, och ingen rapport säger att platsen byttes.
+
 - **Norska havet i världen** (`norska-varld`, 7.4, 2026-12-21; `area.NORSKA`, `varld.build_world`, `campaign.WorldTheatre`):
   världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). På servern sedan 7.7, dit man kommer med båten.
-  Mitten av det är svansens hav. Båtarna börjar i nordost, kurs 225 (`start_box`), helst
-  15 nm isär, annars så långt isär som de prövade platserna ger (`varld._clear_start`, alla områden). Ordern: patrullera, konvojer och
+  Mitten av det är svansens hav. Båtarna börjar i norra och östra halvan, kurs 225
+  (Inträdet, nedan). Ordern: patrullera, konvojer och
   styrkor går mot nordost och öster, skona neutrala och fiskebåtar, lyssna akterut efter jaktubåtar.
   **Kalendern:** konvojer från sydväst (var 3–6 h) och söder (4–8 h) och styrkor från väster (5–9 h) mot Norge; inga
   ankarplatser, alltså inga fotouppgifter. Sillfisket i nordväst och norska båtar i sydost; gles neutral trafik längs

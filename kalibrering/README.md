@@ -1153,6 +1153,30 @@ i världen, stationerna läggs ut igen; Actions, 24 h, frön 1–8):**
 - passiv: 8 patrullerar. Jaktubåten följde 4 och bröt 4; beredskapen högst 0,9 (som förut).
 - `kontroll.py`: som baslinjen.
 
+**Startplatserna (2026-12-21, 7.9, `sim/entry.py`):** åtta båtar i samma hav, närmaste paret i nm, 40 frön, median
+(som minst), före ⇒ efter: Karibien 9,4 (5,6) ⇒ 14,8 (13,2), Norska havet 5,3 (2,0) ⇒ 15,1 (11,2), Clyde 1,4 (1,2) ⇒ 4,8
+(4,6), Nord-3 1,8 (1,5) ⇒ 5,9 (5,5). Närmaste fientliga fartyg som minst 12,0 ⇒ 10,6 i Karibien och 12,0 ⇒ 9,5 i Norska havet.
+En ensam båt börjar på en av samma platser (Karibien oförändrad: samma start i 40 frön, inte omkörd). Mätt om i Actions, 24 h,
+frön 1–8 (`m7-9-*`), inom parentes förut (7.4 rättad, 7.1 (3), 7.2 rättad):
+
+| Område, bot | Förlorade | Jagad % | Jakter med anfall | Luckor > 30 min % | Vägd lucka min | Första kontakt min |
+|---|---|---|---|---|---|---|
+| Norska havet, ja | 0 (0) | 38 (33) | 58 (41) | 27 (28) | 22 (24) | 86 (70) |
+| Norska havet, verktyg | 0 (0) | 35 (31) | 50 (43) | 27 (32) | 21 (29) | 55 (53) |
+| Norska havet, passiv | 1 (3) | 6 (12) | 13 (17) | 88 (79) | 297 (142) | 129 (66) |
+| Clyde, ja | 0 (0) | 22 (23) | 16 (15) | 44 (40) | 36 (32) | 58 (61) |
+| Clyde, verktyg | 0 (0) | 33 (40) | 24 (29) | 30 (26) | 25 (26) | 58 (62) |
+| Clyde, passiv | 1, och 1 `forced` (0 och 3) | 1 (2) | 3 (6) | 81 (69) | 61 (50) | 73 (86) |
+| Barents, ja | 0 (0) | 0 (0) | 0 (0) | 59 (63) | 37 (41) | 33 (209) |
+| Barents, verktyg | 0 (0) | 0 (0) | 0 (0) | 58 (55) | 42 (36) | 33 (119) |
+| Barents, passiv | 0 (0) | 0 (0) | 0 (0) | 66 (68) | 40 (42) | 33 (89) |
+
+- Botarna sänker inget i något av områdena, varken före eller efter: "träffar" går inte att jämföra med dem.
+- Norska havets passiva båt möter mindre: flera av platserna ligger längre från konvojvägarna, och den styr aldrig dit.
+- Clydes förlorade passiva båt (frö 3) började där den alltid gjort, gick på grund efter 3 h, drev på 9 m och rammades av
+  hamnbevakningens patrullbåt efter 20 h.
+- `kontroll.py`: som baslinjen.
+
 **Kärnvapenrådet (2026-11-19, KV1–KV8, `rad.py`, 8 frön):**
 - `kuba`: patrol_end 8; 23 råd, zampoliten ja 3, starpom ja 0, inga nycklar. De tre ja var signalladdningar
   som sonaren tog för skarpa med god kvalitet (plottets avstånd till jagaren var fel), alltså B-59-läget:

@@ -132,6 +132,8 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   bygger sitt hav ur. Barents (7.2) är två områden: `area.KOLA` (Kolafjorden, `ovning`) och `area.NORD3` (packisen,
   `arktis`, `duell`, och världen `barents-varld`: under isen styr beredskapen jaktubåtarna, inga jagare eller flyg).
   Norska havet (7.4) är `area.NORSKA` (världen `norska-varld`, i krig), med svansens hav (`area.NORSKA_SVANSEN`) i mitten.
+- **Inträdet** (7.9, `sim/entry.py`): var en båt börjar i ett område (`AreaDef.entries`, `apart_nm`, `start_clear_nm`; `Leg.entries`
+  på en överfart). Väljs när havet skapas och igen när båten går in (`Sea.wake(fresh=True)`, `WorldTheatre.entry_place`).
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i
   `campaign.WorldTheatre` (`Assignment.transfer`), order och frågan i passet i `stations/passage.py`, packningen (rena
   JSON-värden) i `scenario/inpassering.py`, och båtarna på väg i `server/overfarter.py`. Bara i `World.separate`. Nytt som ska

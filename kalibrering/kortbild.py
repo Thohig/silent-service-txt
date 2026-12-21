@@ -386,10 +386,9 @@ def draw_area(ch: Chart, adef, legend: list[tuple[tuple, str]]) -> None:
         px, py = ch.p(x, y)
         ch.c.circle(px, py, 4, PLACE, 2)
         ch.label(x, y, name, PLACE)
-    sb = getattr(adef, "start_box", None)
-    if sb is not None:
-        _box(ch, sb, START, 2, fill=0.15)
-        ch.label(sb[0], sb[1], "inträdet", (150, 120, 0), dx=2, dy=4)
+    for e in getattr(adef, "entries", ()):
+        _box(ch, (e.x - e.half_nm, e.y - e.half_nm, e.x + e.half_nm, e.y + e.half_nm), START, 2, fill=0.15)
+        ch.label(e.x, e.y, "in", (150, 120, 0), dx=6, dy=4)
         once(START, "där båtarna går in")
     if adef.air is not None:
         ex, ey = adef.air.entry

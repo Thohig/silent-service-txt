@@ -54,6 +54,7 @@ from .area import AreaDef, Calendar, Crisis, Event, Readiness
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
 from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
 from .entities import Vessel
+from .entry import entries_for, neighbours, place
 from .fishing import FishingFleet
 from .harbor import HarborDefense
 from .geo import bearing_to, distance
@@ -780,6 +781,16 @@ class WorldTheatre(Theatre):
         if end is not None and world.patrol_end is not None:
             at = min(at, end - (world.patrol_end - self.tdef.recall_after_s))
         return at
+
+    def entry_place(self, world: World, boat) -> tuple[float, float, float] | None:
+        """Där en båt som ingen haft går in nu (`Sea.wake`, 7.9): (x, y, kurs), None där den ligger. Platsen valdes när
+        havet eller båten skapades, och sedan dess har de andra båtarna och fienden gått någon annanstans."""
+        st, bag = boat.state, self.arrivals.get(boat.id)
+        leg = LEGS[(bag["from"], bag["to"])] if bag is not None else None
+        rng = random.Random(f"inträde:{boat.id}:{world.time}:{st.x:.4f}:{st.y:.4f}")     # rubbar ingen annans slump
+        got = place(world, st.x, st.y, st.course, neighbours(world, boat), rng,
+                    entries_for(self.adef, leg), self.adef.apart_nm, self.adef.start_clear_nm)
+        return None if got[:2] == (st.x, st.y) else got
 
     def boarded(self, world: World, boat) -> None:
         """En båt som ingen haft går in i området nu (`Sea.wake`, M5.4): det staben samlat åt den medan den låg ledig

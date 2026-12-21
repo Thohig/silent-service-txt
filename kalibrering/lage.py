@@ -264,7 +264,7 @@ class Lage:
             if not ks or any(k is None or k not in self.sea.resting for k in ks):
                 raise LageError(f"{ch.unit} vilar inte")
             for k in ks:
-                self.sea.wake(k, fresh=self.games[k].now == 0)
+                self.sea.wake(k, fresh=self.games[k].now == 0, stay=True)
             return "vakna " + ", ".join(f"B{k + 1}" for k in ks)
         if ch.op == "clock":
             raise LageError("klockan sätts när läget byggs (bara ur ett scenario)")

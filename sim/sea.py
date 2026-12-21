@@ -139,19 +139,29 @@ class Sea:
         self.resting = tuple(sorted({*self.resting, n}))
         self._wanted[n] = 0
 
-    def wake(self, n: int, fresh: bool = False) -> None:
+    def wake(self, n: int, fresh: bool = False, stay: bool = False) -> None:
         """Båt n tillbaka i havet, där den låg om det är säkert, annars på närmaste säkra plats. `fresh`: en båt som
-        ingen haft (ett område med lediga båtar, M5.4) går in nu: dess spel får `Boarded`."""
+        ingen haft (ett område med lediga båtar, M5.4) går in nu: dess spel får `Boarded`, och staben väljer platsen
+        efter var de andra är nu (`WorldTheatre.entry_place`, 7.9). `stay`: den som lagt båten där vill ha den där
+        (`kalibrering/lage.py`)."""
         if n not in self.resting or self.games[n].over:
             return
         boat = self.games[n].boat
         self.world.resting.remove(boat)
         self.resting = tuple(k for k in self.resting if k != n)
-        place = None if boat.sys.moored else self.safe_place(boat)      # vid kajen (7.6) ligger den kvar
+        staff = next((sp for sp in self.world.spawners if hasattr(sp, "entry_place")), None) if fresh and not stay else None
+        if boat.sys.moored:                         # vid kajen (7.6) ligger den kvar
+            place = None
+        elif staff is not None:
+            place = staff.entry_place(self.world, boat)
+            if place is not None:
+                boat.state.course = boat.state.ordered_course = place[2]
+        else:
+            place = self.safe_place(boat)
         if place is not None:
             from .events import Relocated
             dx, dy = place[0] - boat.state.x, place[1] - boat.state.y
-            boat.state.x, boat.state.y = place
+            boat.state.x, boat.state.y = place[:2]
             game = self.games[n]
             game.bus.publish(Relocated(game.now, dx, dy))     # starpom förde den dit: besticket följer med
         # båtarnas ordning i världen är spelens

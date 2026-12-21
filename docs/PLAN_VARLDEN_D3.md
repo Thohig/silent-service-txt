@@ -501,6 +501,10 @@ områdets process och in i det andras via lobbyns fil. En till två minuter i hy
 båten; att visa dem för alla i menyn är inte beslutat, och ingen väg går tillbaka till hamnen. Rättat efter granskningen samma
 dag: hav sparade före 7.7 hör stabens order, en båt till sjöss ges aldrig bort, och ingen fastnar vid ett fullt område.
 
+**7.9, startrutorna** *(byggt 2026-12-21, `sim/entry.py`, `tests/test_entry.py`)*: flera inträdesplatser per område, så att åtta
+båtar börjar 15 nm isär i Karibien och Norska havet, 5,5 i Nord-3 och 4,5 i Clyde (vad vattnet rymmer), och platsen väljs när båten
+går in, efter var de andra är då (`docs/system/scenarier.md`, Inträdet i världens områden).
+
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller
 en avslöjad båt nära Kuba och sedan ett skott) eller flera båtar (händelser från minst två spelare) innan krig kommer

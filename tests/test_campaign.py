@@ -50,12 +50,12 @@ def test_the_world_patrol_is_open_ended_and_starts_with_traffic_on_its_routes():
 
 
 def test_the_boat_does_not_start_next_to_the_enemy():
+    from sim.area import KARIBIEN
     from sim.geo import distance
-    from sim.scenario.varld import START_CLEAR_NM
     for seed in range(12):
         sc = build_scenario("karibien", random.Random(seed))
         o = sc.world.boats[0].state
-        assert all(distance(o.x, o.y, v.state.x, v.state.y) >= START_CLEAR_NM
+        assert all(distance(o.x, o.y, v.state.x, v.state.y) >= KARIBIEN.start_clear_nm
                    for v in sc.world.enemy_ships if v.kind != "submarine"), f"frö {seed}"   # jaktubåten (3.12)
 
 

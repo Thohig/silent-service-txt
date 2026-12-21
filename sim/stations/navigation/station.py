@@ -174,6 +174,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             else PERISCOPE_FIX_SIGMA
         self.last_fix_t = e.t
         self._tide_fix_t, self._tide_sigma = e.t, 0.0
+        self.dr_track = [[(self.est_x, self.est_y)]]    # platsen kan ha valts om vid inträdet (7.9): inget spår dit
 
     def _on_relocated(self, e: Relocated) -> None:
         """Starpom förde båten undan medan kaptenen var borta (`Sea.wake`): besticket följer med som om vi gått dit

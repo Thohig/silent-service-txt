@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING
 from .air import AirDef
 from .environment import TIDE_PERIOD_S, ArcticProfile, Clouds, Environment, TidalStream
 from .clyde import POLARIS_ROUTE
+from .entry import NORTHEAST, Entry
 from .seabed import CLYDE_HOLY_LOCH, CLYDE_LIGHTS, CLYDE_SIZE_NM, Lighthouse
 from .traffic import Lane, TrafficDef
 from .weather import Showers, Weather
@@ -341,14 +342,16 @@ class AreaDef:
     lane_until: tuple[tuple[str, int], ...] = ()
     # i världen (7.1, `scenario/varld.py`, `campaign.WorldTheatre`): krig eller fred (ordern, insatsreglerna), fartygen
     # på fasta vägar, patrullerna, fartygen som ligger förtöjda (x, y, kurs), platserna på kortet (namn, x, y), där
-    # båtarna går in (rutan x0, y0, x1, y1, och kursen; None: mitt i området) och om helikoptrarna flyger
+    # båtarna går in (7.9, `entry.Entry`; tomt: mitt i området), hur långt från varandra och från fientliga fartyg de
+    # helst börjar, och om helikoptrarna flyger
     at_war: bool = True
     transits: tuple[Transit, ...] = ()
     patrol: PatrolDef | None = None
     moored: tuple[tuple[float, float, float], ...] = ()
     places: tuple[tuple[str, float, float], ...] = ()
-    start_box: tuple[float, float, float, float] | None = None
-    start_course: float | None = None
+    entries: tuple[Entry, ...] = ()
+    apart_nm: float = 15.0
+    start_clear_nm: float = 12.0
     helos: bool = True
     # Barents (7.2): havets ljudprofil ("arctic": `environment.ArcticProfile`, under isen; annars språngskiktet), strömmens
     # riktning, sikten i mörker (polarnatten), packisen och farleden genom fjorden
@@ -731,7 +734,8 @@ CLYDE = AreaDef(
     lane_until=(("färjan", 21 * 3600 + 45 * 60),),
     # i världen (7.1 (3)): fred. Polarisbåtarna går ut ur Holy Loch längs farleden och kommer in igen (den första
     # ut kring midnatt, som i scenariot); depåfartyget ligger i Holy Loch. Patrullbåtar från Greenock och från havet
-    # när beredskapen stiger; båtarna går in söder om Pladda, kurs nord
+    # när beredskapen stiger; båtarna går in i firthens mynning, från söder om Pladda upp till 6 nm från bevakningen. Åtta
+    # platser med 5 nm emellan är vad det djupa vattnet rymmer (7.9)
     at_war=False,
     transits=(
         Transit("ut", "ssbn", POLARIS_ROUTE, first_s=(2 * 3600, 4 * 3600), every_s=(16 * 3600, 30 * 3600),
@@ -743,7 +747,10 @@ CLYDE = AreaDef(
                      boxes=((16.0, 4.0, 24.0, 10.0), (16.5, 10.0, 21.0, 15.0), (17.6, 18.0, 19.6, 22.5))),
     moored=((CLYDE_HOLY_LOCH[0] - 0.15, CLYDE_HOLY_LOCH[1] + 0.05, 290.0),),
     places=(("Holy Loch", *CLYDE_HOLY_LOCH),),
-    start_box=(15.0, 0.0, 19.0, 4.0), start_course=10.0,
+    entries=tuple(Entry(x, y, c, 0.25) for x, y, c in (
+        (12.0, 1.5, 80.0), (17.5, 1.5, 10.0), (22.5, 3.0, 350.0), (15.0, 6.0, 20.0), (20.0, 7.5, 0.0),
+        (25.0, 7.5, 340.0), (17.0, 12.0, 90.0), (22.5, 12.0, 270.0))),
+    apart_nm=4.5, start_clear_nm=5.0,
     helos=False,
 )
 
@@ -773,7 +780,7 @@ KOLA = AreaDef(
 # dygn, längre än en patrull; i ett hav med flera båtar läggs en ny station ut där den började när den drivit ut,
 # `arctic.IceCamps`); en amerikansk jaktubåt patrullerar kring T-3 efter kalendern, och efter en pejling eller en sänkning leder
 # fienden den dit (`campaign.WorldTheatre._sub_search`): under isen finns inga jagare och inget flyg. Båtarna går in
-# under iskanten i söder, kurs nord.
+# i söder och väster, utanför jaktubåtens ruta och långt från T-3: åtta platser med 6 nm emellan ryms där (7.9).
 NORD3 = AreaDef(
     key="nord3", name="område Nord-3", place=(85.0, 10.0), size_nm=20.0,
     start_clock=2 * 3600, date="24 OKTOBER 1962",
@@ -787,7 +794,10 @@ NORD3 = AreaDef(
     subs=(SubPatrol("jaktubåten", "ssn", box=(8.0, 6.0, 18.0, 17.0), entry=(14.0, 26.0),
                     every_s=(2 * 3600, 6 * 3600), stay_s=(10 * 3600, 16 * 3600)),),
     stations=(IceCamp("NORD7", "Nord-7", 7.0, 17.0), IceCamp("T3", "T-3", 15.0, 18.0, foreign=True)),
-    start_box=(6.0, 1.0, 14.0, 4.0), start_course=20.0,
+    entries=tuple(Entry(x, y, c, 0.25) for x, y, c in (
+        (1.5, 4.5, 60.0), (7.0, 1.5, 20.0), (12.5, 4.5, 340.0), (18.5, 2.0, 315.0), (6.5, 8.0, 45.0),
+        (1.5, 11.5, 90.0), (6.5, 15.0, 120.0), (1.5, 18.5, 135.0))),
+    apart_nm=5.5,
 )
 
 # ------------------------------------------------------------------ Norska havet, krig 28 oktober
@@ -844,7 +854,7 @@ NORSKA = AreaDef(
     background_noise=60.0, current_kn=0.3, current_set=30.0, night_visibility_nm=1.5,
     # fast kort (7.4): svansens (7.3 (2)) med origo 15 nm in, så att ryggen och slätten fortsätter utanför det
     seabed="arctic", window=("norska-svansen", -15.0, -15.0), chart_err_nm=0.8,
-    start_box=(32.0, 36.0, 56.0, 56.0), start_course=225.0,
+    entries=NORTHEAST,
     helos=False,
 )
 

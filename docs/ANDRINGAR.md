@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.9: båtarna börjar långt från varandra i alla områden
+
+- **Åtta båtar i samma hav börjar så långt isär som vattnet tillåter.** Närmaste paret i median, 40 frön: Karibien 14,8 nm
+  (förut 9,4), Norska havet 15,1 (5,3), Clyde 4,8 (1,4), Nord-3 5,9 (1,8). Målet är 15 nm i de stora haven, 5,5 i Nord-3 och
+  4,5 i Clyde: mer ryms inte med åtta båtar i det djupa vattnet utanför fiendens rutor.
+- **Den som går in sent börjar också långt från de andra.** Platsen valdes förut när havet skapades, och sedan räckte 4 nm.
+  Nu väljs den om när båten går in, efter var de andra är då. Ingen rapport säger att den byttes. En ledig båt som ingen
+  haft tar inte längre upp plats.
+- **Överfarten:** alla åtta från Kolafjorden kom in i samma ruta på 13 × 9 nm. Nu har Norska havet nio platser i norra
+  och östra halvan, åtta längs södra kanten för den som kommer från Clyde, och Karibien nio i nordost.
+- **Minst 100 m vatten** där båten börjar, också en sjömil runt om (förut 40 m, fast båten går på 80).
+- **Var:** `sim/entry.py` (`Entry`, `place`), `AreaDef.entries`, `apart_nm` och `start_clear_nm` i stället för `start_box`,
+  `Leg.entries`, `WorldTheatre.entry_place`, `Sea.wake`. Tester: `tests/test_entry.py`.
+- **Mätt** i Actions (24 h, frön 1–8): ja- och verktygsboten förlorar ingen båt i Norska havet, Clyde eller Barents, som förut,
+  och tiden i långa luckor ligger inom 5 procentenheter från förut. En ensam båt i Karibien börjar där den gjort.
+  Scenarierna är oförändrade (`kontroll.py`, fingeravtrycket). Siffrorna i `kalibrering/README.md`.
+
 ## 2026-12-21 – 7.7 rättat efter granskningen: gamla hav hör stabens order, och ingen fastnar på vägen
 
 - **Hav sparade före 7.7:** kunskapen hör nu ordern till nästa område också där (`_v3_to_v4` lägger till prenumerationen).

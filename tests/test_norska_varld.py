@@ -17,7 +17,7 @@ from sim.foxtrot import FoxtrotAI
 from sim.game import Game
 from sim.geo import bearing_to, distance
 from sim.scenario import SCENARIOS, build_scenario
-from sim.scenario.varld import START_CLEAR_NM, WORLD_SCENARIOS, build_world, world_patrol_room
+from sim.scenario.varld import WORLD_SCENARIOS, build_world, world_patrol_room
 from sim.theatre import REMOVE_NM
 
 DAY = 24 * 3600
@@ -80,20 +80,19 @@ def test_the_tail_plays_in_the_middle_of_the_worlds_chart():
 def test_the_boats_come_in_from_the_northeast_clear_of_the_enemy():
     for seed in range(8):
         w = world_patrol_room(random.Random(seed), NORSKA, boats=3)[0].world
-        x0, y0, x1, y1 = NORSKA.start_box
         for b in w.boats:
             s = b.state
-            assert x0 <= s.x <= x1 and y0 <= s.y <= y1 and s.course == NORSKA.start_course
-            assert all(distance(s.x, s.y, v.state.x, v.state.y) >= START_CLEAR_NM
+            assert s.x + s.y > 55.0 and s.course == 225.0            # norra och östra halvan
+            assert all(distance(s.x, s.y, v.state.x, v.state.y) >= 9.0
                        for v in w.enemy_ships if v.kind != "submarine"), f"frö {seed}"
 
 
 def test_boats_sharing_the_sea_do_not_start_on_top_of_each_other():
-    """Startrutan är liten för 15 nm mellan tre båtar: då den bästa av de prövade platserna, inte den sista."""
+    """Inträdesplatserna (7.9) ligger 17 nm isär; ett fartyg i närheten av dem kan ge en plats strax intill."""
     for seed in range(20):
         boats = world_patrol_room(random.Random(seed), NORSKA, boats=3)[0].world.boats
         apart = [distance(a.state.x, a.state.y, b.state.x, b.state.y) for a, b in combinations(boats, 2)]
-        assert min(apart) >= 7.0, f"frö {seed}"         # förut 1–3 nm i vart sjätte spel
+        assert min(apart) >= 13.0, f"frö {seed}"         # förut 1–3 nm i vart sjätte spel
 
 
 def test_the_convoys_go_towards_norway():

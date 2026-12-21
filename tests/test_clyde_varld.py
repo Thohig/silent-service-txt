@@ -51,11 +51,10 @@ def test_the_boats_start_in_the_mouth_in_deep_water():
     for seed in range(8):
         scs = world_patrol_room(random.Random(seed), CLYDE, boats=3)
         w = scs[0].world
-        x0, y0, x1, y1 = CLYDE.start_box
         for b in w.boats:
             s = b.state
-            assert x0 <= s.x <= x1 and y0 <= s.y <= y1 and s.course == CLYDE.start_course
-            assert w.env.seabed.depth_at(s.x, s.y) > 40.0, f"frö {seed}"
+            assert 10.0 < s.x < 27.0 and 1.0 <= s.y <= 12.5                 # söder om bevakningen
+            assert w.env.seabed.depth_at(s.x, s.y) > 100.0, f"frö {seed}"
 
 
 def test_the_calendar_sends_polaris_boats_out_and_in_by_the_rules():

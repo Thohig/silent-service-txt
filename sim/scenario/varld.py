@@ -7,7 +7,6 @@ Ordern säger bara: patrullera. När staben kallar hem oss gäller utvägen, som
 """
 from __future__ import annotations
 
-import math
 import random
 import re
 
@@ -15,10 +14,10 @@ from ..air import AirPatrol
 from ..arctic import IceCamps
 from ..area import KARIBIEN, AreaDef
 from ..campaign import WorldTheatre
-from ..geo import distance
 from ..goals import OwnBoatSunk, PatrolGoal
 from ..helo import HeloDef, HeloPatrol
 from ..entities import Vessel
+from ..entry import entries_for, neighbours, place
 from ..overfart import LEGS, Leg
 from ..ownship import BOAT_NAMES, OwnShip
 from ..ship import ShipState
@@ -39,9 +38,6 @@ REPORT_EVERY = 4                    # var fjärde är en sambandstid med lägesr
 ESCAPE_NM = 2.0
 AT_WAR = True                       # ordern säger krig; samma värde till scenariot och skådeplatsen (jaktubåten);
                                     # områden i fred (`AreaDef.at_war` falskt, 7.1 Clyde) är i fred ändå
-START_CLEAR_NM = 12.0               # inget fientligt fartyg närmare vid start
-START_MARGIN_NM = 10.0              # och så långt innanför kanten
-START_DEPTH_M = 40.0                # kustområdena (7.1): så djupt där båten börjar
 
 WORLD_ORDER = """\
 STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
@@ -161,37 +157,14 @@ WORLD_ORDERS = {"karibien": WORLD_ORDER, "clyde": CLYDE_WORLD_ORDER, "nord3": IC
                 "norska": NORSKA_WORLD_ORDER}
 
 
-def _in_water(world: World, x: float, y: float) -> bool:
-    """Djupt nog att börja i (kustområdena, 7.1): utan botten (Karibien) alltid."""
-    sb = world.env.seabed
-    return sb is None or sb.depth_at(x, y) > START_DEPTH_M
-
-
-def _clear_start(own: OwnShip, world: World, rng: random.Random, others: list[OwnShip] = (),
-                 box: tuple[float, float, float, float] | None = None) -> None:
-    """Båten börjar inte mitt i något: inget fientligt fartyg inom `START_CLEAR_NM` (det som redan var på väg
-    när området började ligger var kalendern lagt det), och helst `BOAT_APART_NM` från de andra båtarna; går det
-    inte (en liten startruta, många båtar) den av de prövade platserna som ligger längst från dem. Jaktubåten
-    (3.12) räknas inte: den tysta ubåten i närheten är inget båten börjar mitt i, och starten är densamma som utan den."""
-    def clear(x: float, y: float) -> bool:
-        enemy = min((distance(x, y, v.state.x, v.state.y) for v in world.enemy_ships if v.kind != "submarine"),
-                    default=math.inf)
-        return enemy >= START_CLEAR_NM and _in_water(world, x, y)
+def _clear_start(own: OwnShip, world: World, rng: random.Random, others: list[OwnShip], adef: AreaDef,
+                 leg: Leg | None = None) -> None:
+    """Båten börjar inte mitt i något (`entry.place`): inget fientligt fartyg nära (det som redan var på väg när området
+    började ligger var kalendern lagt det), djupt vatten runt om, och långt från de andra båtarna."""
     st = own.state
-    m = START_MARGIN_NM
-    x0, y0, x1, y1 = box if box is not None else (m, m, world.size_nm - m, world.size_nm - m)
-    best: tuple[float, float, float] | None = None          # avståndet till närmaste båt, platsen
-    for i in range(100):
-        if clear(st.x, st.y):
-            apart = min((distance(st.x, st.y, b.state.x, b.state.y) for b in others), default=math.inf)
-            if apart >= BOAT_APART_NM:
-                return
-            if best is None or apart > best[0]:
-                best = (apart, st.x, st.y)
-        if i >= 59 and best is not None:
-            _, st.x, st.y = best
-            return
-        st.x, st.y = rng.uniform(x0, x1), rng.uniform(y0, y1)
+    st.x, st.y, st.course = place(world, st.x, st.y, st.course, others, rng, entries_for(adef, leg), adef.apart_nm,
+                                  adef.start_clear_nm)
+    st.ordered_course = st.course
 
 
 def _report_clocks(start: int, reports: tuple[int, ...]) -> str:
@@ -201,7 +174,6 @@ def _report_clocks(start: int, reports: tuple[int, ...]) -> str:
 
 
 ALONE = "K-114"                     # en ensam båt i världen (mätningen, scenariot `karibien`) heter som i scenarierna
-BOAT_APART_NM = 15.0                # flera båtar: så långt isär vid start (om det går)
 
 
 def _outcomes(name: str, boat: str, adef: AreaDef = KARIBIEN) -> dict[str, str]:
@@ -288,7 +260,7 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     theatre.populate(world)
     start_rng = random.Random(rng.random())
     for k, b in enumerate(own):
-        _clear_start(b, world, start_rng, own[:k], adef.start_box)
+        _clear_start(b, world, start_rng, own[:k], adef)
     world.spawners.insert(0, theatre)               # före konvojerna (de läggs till efter)
     if coast:                                       # den fasta bevakningen, de förtöjda och trålarna (7.1)
         if adef.guard is not None:
@@ -338,18 +310,16 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
 
 
 def _start_state(adef: AreaDef, rng: random.Random, leg: Leg | None = None) -> ShipState:
-    """Där en båt börjar: i områdets ruta för inträdet (7.1, `AreaDef.start_box`, kursen `start_course`), annars mitt i
-    området med en av de fyra kurserna (Karibien, som förut). Med `leg` (7.7) vid kanten mot området båten kom från."""
-    if leg is not None and leg.box is not None:
-        x0, y0, x1, y1 = leg.box
-        return ShipState(x=rng.uniform(x0, x1), y=rng.uniform(y0, y1), course=leg.course, speed=5, depth=80, max_depth=400)
-    if adef.start_box is not None:
-        x0, y0, x1, y1 = adef.start_box
-        x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
+    """Där en båt börjar: på en av inträdesplatserna, annars mitt i området med en av de fyra kurserna (Karibien, som
+    förut). Med `leg` (7.7) vid kanten mot området båten kom från."""
+    if entries := entries_for(adef, leg):
+        e = rng.choice(entries)
+        x, y = e.draw(rng)
+        course = e.course
     else:
         size = adef.size_nm
         x, y = size / 2 + rng.uniform(-6.0, 6.0), size / 2 + rng.uniform(-6.0, 6.0)
-    course = adef.start_course if adef.start_course is not None else rng.choice((0, 90, 180, 270))
+        course = rng.choice((0, 90, 180, 270))
     return ShipState(x=x, y=y, course=course, speed=5, depth=80, max_depth=400)
 
 
@@ -392,7 +362,7 @@ def renewed_boat(scenario: Scenario, rng: random.Random, n: int, old: OwnShip | 
     adef = scenario.theatre.adef if scenario.theatre is not None and scenario.theatre.adef is not None else KARIBIEN
     leg = LEGS[(arrival["from"], arrival["to"])] if arrival is not None else None
     boat = OwnShip(_start_state(adef, rng, leg), id=f"{base}-{k}")
-    _clear_start(boat, world, rng, list(world.all_boats), leg.box if leg is not None and leg.box else adef.start_box)
+    _clear_start(boat, world, rng, neighbours(world, boat), adef, leg)
     if arrival is not None:
         fit(boat, arrival)
         arrival = {**arrival, "renamed": arrival["name"] if arrival["name"] != name else None}
