@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { glomBorta, hamnRader, lasHamn, sparaHamn } from "../src/hamn";
+import { hamnRader, lasHamn, sparaHamn } from "../src/hamn";
 import { Klient } from "../src/main";
 import { type Omradena, omradesNamn, omradesRader, Startmeny } from "../src/meny";
 import type { Overfart } from "../src/spel";
@@ -113,6 +113,18 @@ describe("överfarten", () => {
     expect(sockets[1]!.skickat[0]).toMatchObject({ area: "norska" });
   });
 
+  it("nästa överfart tar bort raden för havet båten lämnade", async () => {
+    const { k, sockets, minne } = klient();
+    sparaHamn(minne, S, { omrade: "norska", bat: "B-59", nar: "klockan 10:00", slut: null });
+    k.varlden("norska");
+    await vanta();
+    sockets[0]!.onopen!();
+    ta(sockets[0]!, halsning("norska", false));
+    ta(sockets[0]!, fixtur.pushes[0]!);
+    ta(sockets[0]!, { overfart: resa({ fran: "norska", till: "clyde" }) });
+    expect(lasHamn(minne, S)).toMatchObject({ borta: ["clyde"], senast: { omrade: "clyde", pavag: true } });
+  });
+
   it("ingen båt i området: raden försvinner ur menyn", async () => {
     const { k, sockets, minne } = klient();
     sparaHamn(minne, S, { omrade: "norska", bat: "B-59", nar: "klockan 10:00", slut: null });
@@ -143,8 +155,7 @@ describe("menyn", () => {
     expect(m.markerad).toBe("_omrade_norska");
     expect(hamnRader(lasHamn(f, S), omradesNamn)[0]).toBe(
       "Lägesrapport: B-59 är på väg till Norska havet. Starpom har befälet.");
-    sparaHamn(f, S, { omrade: "clyde", bat: "B-59", nar: "", slut: null, pavag: true }, "transferred");
-    glomBorta(f, S, "norska");
+    sparaHamn(f, S, { omrade: "clyde", bat: "B-59", nar: "", slut: null, pavag: true }, "transferred", "norska");
     expect(lasHamn(f, S).borta).toEqual(["clyde"]);
     sparaHamn(f, S, { omrade: "clyde", bat: "B-59", nar: "klockan 10:00", slut: "Sänkt." }, "lost");
     expect(ids(lasHamn(f, S)).ids).toEqual(["_omrade_kola", "_omrade_karibien"]);

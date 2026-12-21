@@ -131,9 +131,13 @@ def _v2_to_v3(state: dict) -> dict:
 
 def _v3_to_v4(state: dict) -> dict:
     """Version 3 → 4 (7.7): spelen får överfartens station (`PassageStation`), så att båtarna i ett hav som sparats före
-    överfarten också kan gå vidare till nästa område."""
+    överfarten också kan gå vidare till nästa område, och kunskapen hör stabens order dit (`TransferOrdered`): bussens
+    prenumerationer sparas som de var, så utan den nya blev ordern aldrig känd ombord."""
     objects = list(state["objects"])
     tag = "sim.stations.passage:PassageStation"
+    heard = "sim.knowledge:Knowledge._on_transfer"
+    for g in [i for i, o in enumerate(objects) if o["c"] == "sim.game:Game"]:
+        _subscribe(objects, g, objects[g]["s"]["knowledge"], heard, "TransferOrdered")
     for g in _games_without(objects, tag):
         _add_station(objects, g, tag, {"leaving": None, "arrived_t": None},
                      (("OrderIssued", "_on_order_issued"), ("Boarded", "_on_boarded")))
@@ -151,34 +155,39 @@ def _games_without(objects: list, tag: str) -> list[int]:
     return out
 
 
+def _put(objects: list, owner: int, key: str, change: Callable[[Any], Any]) -> None:
+    """Byt fältet `key` (också när det är en delad behållare i tabellen) utan att röra den gamla dicten."""
+    v = objects[owner]["s"][key]
+    if type(v) is dict and "$r" in v:
+        box = objects[v["$r"]]
+        objects[v["$r"]] = {**box, "box": change(box["box"])}
+    else:
+        objects[owner] = {**objects[owner], "s": {**objects[owner]["s"], key: change(v)}}
+
+
+def _subscribe(objects: list, g: int, who: dict, func: str, event: str) -> None:
+    """Prenumerationen `func` (metoden på objektet `who`) på händelsen, sist på spelets buss, om den inte redan finns."""
+    key, h = {"$c": f"sim.events:{event}"}, {"$bm": who, "f": func}
+
+    def add(v: dict) -> dict:
+        pairs = [list(p) for p in v["$d"]] if "$d" in v else []
+        pair = next((p for p in pairs if p[0] == key), None)
+        if pair is None:
+            pairs.append([key, [h]])
+        elif h not in pair[1]:
+            pair[1] = [*pair[1], h]
+        return {"$d": pairs}
+    _put(objects, objects[g]["s"]["bus"]["$r"], "handlers", add)
+
+
 def _add_station(objects: list, g: int, tag: str, fields: dict, events: tuple[tuple[str, str], ...]) -> None:
     """Lägg till en ny station i spelet `g` (först bland stationerna, med sina prenumerationer sist på bussen). Bara
     `objects` ändras: de gamla dictarna rörs inte."""
-    def put(owner: int, key: str, change: Callable[[Any], Any]) -> None:
-        """Byt fältet `key` (också när det är en delad behållare i tabellen) utan att röra den gamla dicten."""
-        v = objects[owner]["s"][key]
-        if type(v) is dict and "$r" in v:
-            box = objects[v["$r"]]
-            objects[v["$r"]] = {**box, "box": change(box["box"])}
-        else:
-            objects[owner] = {**objects[owner], "s": {**objects[owner]["s"], key: change(v)}}
-
-    s = objects[g]["s"]
     me = {"$r": len(objects)}
     objects.append({"c": tag, "s": {"game": {"$r": g}, "_suggested": {}, "_unanswered": {}, **fields}})
-    put(g, "stations", lambda v: [me, *v])
-
-    def subscribe(v: dict) -> dict:
-        pairs = [list(p) for p in v["$d"]] if "$d" in v else []
-        for event, method in events:
-            key, h = {"$c": f"sim.events:{event}"}, {"$bm": me, "f": f"{tag}.{method}"}
-            pair = next((p for p in pairs if p[0] == key), None)
-            if pair is None:
-                pairs.append([key, [h]])
-            else:
-                pair[1] = [*pair[1], h]
-        return {"$d": pairs}
-    put(s["bus"]["$r"], "handlers", subscribe)
+    _put(objects, g, "stations", lambda v: [me, *v])
+    for event, method in events:
+        _subscribe(objects, g, me, f"{tag}.{method}", event)
 
 
 # En migrering från version 2 och framåt ändrar inte dicten den får (områdena är stora, tjänsten har 256 MB): den ger en

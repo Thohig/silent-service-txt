@@ -32,12 +32,14 @@ export function lasHamn(f: Forvaring, adress: string | null): Hamn {
   return { provtur: h.provtur === true, senast: hel ? s : null, ...(borta.length ? { borta } : {}) };
 }
 
-/** Båten lämnad (slut null), på väg eller slut: `utfall` "trial_done" är provturen, "transferred" en överfart. */
-export function sparaHamn(f: Forvaring, adress: string | null, senast: Senast, utfall: string | null = null): void {
+/** Båten lämnad (slut null), på väg eller slut: `utfall` "trial_done" är provturen, "transferred" en överfart, och `fran`
+ * är då området båten lämnade: där finns den inte längre. */
+export function sparaHamn(f: Forvaring, adress: string | null, senast: Senast, utfall: string | null = null,
+  fran: string | null = null): void {
   if (!adress) return;
   const a = alla(f);
   const h = lasHamn(f, adress);
-  const borta = (h.borta ?? []).filter((x) => x !== senast.omrade);
+  const borta = (h.borta ?? []).filter((x) => x !== senast.omrade && x !== fran);
   if (!senast.slut && MENY.fler_omraden.some((o) => o.nyckel === senast.omrade)) borta.push(senast.omrade);
   a[adress] = { provtur: h.provtur || utfall === "trial_done" || utfall === "transferred", senast,
     ...(borta.length ? { borta } : {}) };

@@ -498,7 +498,8 @@ läge och aldrig en ubåt som kan vara en av våra.
 havet – Clyde – Karibien. Staben ger ordern (efter provturen, när patrulltiden är ute, eller på kaptenens `begär …`),
 navigatören föreslår kursen till kanten och `överfart`, starpom frågar en gång om passet, och båten packas ur det ena
 områdets process och in i det andras via lobbyns fil. En till två minuter i hytten. De nya områdena går att nå bara med
-båten; att visa dem för alla i menyn är inte beslutat, och ingen väg går tillbaka till hamnen.
+båten; att visa dem för alla i menyn är inte beslutat, och ingen väg går tillbaka till hamnen. Rättat efter granskningen samma
+dag: hav sparade före 7.7 hör stabens order, en båt till sjöss ges aldrig bort, och ingen fastnar vid ett fullt område.
 
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller

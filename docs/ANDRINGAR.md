@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.7 rättat efter granskningen: gamla hav hör stabens order, och ingen fastnar på vägen
+
+- **Hav sparade före 7.7:** kunskapen hör nu ordern till nästa område också där (`_v3_to_v4` lägger till prenumerationen).
+  Förut gick överfarten aldrig att göra, och i hamnen kom stabens telegram var 10:e sekund. Telegrammet lämnas nu en gång.
+- **En båt till sjöss ges aldrig bort:** bara hamnens båtar som gjort provturen och legat ett dygn utan kapten ersätts.
+  Förut kunde en båt i Karibien med order till Clyde få en ny ägare.
+- **Fullt hav:** den vars båt väntar på en plats kan gå in i hamnen och få en ny båt; den andra står kvar vid kanten. Förut
+  skickades han tillbaka till det fulla havet varje gång. Hytten säger det, och skiljer på fullt hav och full värld.
+  Starpom nämner väntan i lägesrapporten i båda fallen.
+- **En överfart som området känner kvitteras alltid**, också när båten inte finns kvar. Förut kunde den spärra spelaren för gott.
+- **Menyn** tar bort raden för havet båten lämnade när den går vidare.
+- **Var:** `sim/state.py`, `stations/passage.py`, `overfart.trip_lines`, `server/omrade.py`, `overfarter.py`, `app.py`,
+  `hamn.ts`. Ett test per fel i `test_state.py`, `test_overfarter.py` och `overfart.test.ts`.
+
 ## 2026-12-21 – 7.7: överfarten mellan områdena
 
 - **Båten går från hav till hav:** Kolafjorden – Norska havet – Firth of Clyde – Karibien, och Barents hav norrut. Efter

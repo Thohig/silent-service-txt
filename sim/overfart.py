@@ -17,6 +17,7 @@ DEEP, FAST = "djupt", "fort"
 DETECT_P = {DEEP: 0.15, FAST: 0.60}     # risken att passets hydrofoner och flyg hör oss
 DEEP_F = 1.5                            # djupt och långsamt: så mycket längre tid tar resan
 EDGE_NM = 1.0                           # så nära kanten (besticket) räknas som framme vid den
+AREA, WORLD = "området", "världen"      # vad som är fullt när båten väntar vid kanten (`trip_lines`)
 TASK = "överfart"                       # uppgiften i ordern (`Knowledge.order_tasks`)
 
 
@@ -108,15 +109,21 @@ def resolve(frm: str, to: str, mode: str | None, hunted: bool, rng: random.Rando
             "detected": bool(heard or hunted), "seed": rng.randrange(1 << 31)}
 
 
-def trip_lines(bag: dict, waiting: bool = False) -> list[str]:
+def trip_lines(bag: dict, waiting: str | None = None) -> list[str]:
     """Raderna om resan i hytten medan båten är på väg (servern skickar dem till klienten). Inget om vad som hänt i
-    passet: det säger starpom framme."""
+    passet: det säger starpom framme. waiting: varför båten väntar vid kanten, `AREA` (alla platser i området är tagna) eller
+    `WORLD` (så många kaptener ombord i hela världen som servern bär)."""
     leg, to = LEGS[(bag["from"], bag["to"])], AREA_NAMES[bag["to"]]
     out = [f"{bag['name']} går från {AREA_NAMES[bag['from']]} till {to}, {days_text(bag['hours'])}."]
     if leg.gate is not None and bag.get("mode"):
         out.append(f"{'Djupt och långsamt' if bag['mode'] == DEEP else 'Fort'} genom {leg.gate.name}.")
-    out.append(f"Alla platser i {to} är tagna: båten väntar vid kanten, och vi går in så snart en blir ledig." if waiting
-               else "Starpom har befälet och väcker er när vi är framme.")
+    if waiting == AREA:
+        out.append(f"Alla platser i {to} är tagna: båten väntar vid kanten, och vi går in så snart en blir ledig. "
+                   "Vill ni inte vänta får ni en ny båt i hamnen.")
+    elif waiting == WORLD:
+        out.append("Världen är full just nu: båten väntar vid kanten, och vi går in så snart en kapten går i land.")
+    else:
+        out.append("Starpom har befälet och väcker er när vi är framme.")
     return out
 
 

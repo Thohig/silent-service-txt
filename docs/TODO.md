@@ -138,7 +138,9 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 - Överfarten (7.7, 2026-12-21), beslut som väntar: ska Norska havet, Clyde och Barents stå i menyn för alla (nu bara när båten
   är där)? Ska Karibien gå att välja direkt för en ny båt, nu när vägen dit finns? En väg tillbaka till hamnen (torpeder,
   reparation)? Fem områden kan vara öppna samtidigt mot två förut: mät minnet mot tjänstens 256 MB. En båt vars kapten är
-  borta håller sin plats i området, så en full värld kan låta en annan vänta länge vid kanten.
+  borta håller sin plats i Norska havet, Clyde och Barents för alltid, och havet står still när ingen är inne. Är alla åtta
+  borta har väntan vid kanten ingen övre gräns. Den som väntar kan gå in i hamnen och få en ny båt där, men hans förra båt
+  kommer inte in: hur länge ska en frånvarande kapten hålla sin plats?
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
   dem, och de läggs i `web/client/bilder/referens/linux/`.
 - Lasten på servern (M5.6, 2026-12-20, mätt på Macen): ett område med 8 båtar efter 6 h är 151 MB och ~⅓ kärna (målet

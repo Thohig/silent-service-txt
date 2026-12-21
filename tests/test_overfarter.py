@@ -1,4 +1,5 @@
 """Överfarten på servern (7.7): områdets ramar och plats, lobbyns fil, och en hel resa mellan två processer."""
+import asyncio
 import contextlib
 import json
 import time
@@ -8,11 +9,13 @@ from test_omraden import _until, lobby  # noqa: F401  (fixturen)
 from websockets.sync.client import connect as ws_connect
 
 from server import overfarter
-from server.omrade import AREA_FULL, BOATS, NO_BOAT_HERE, OPEN_AREAS, SEA_GONE_HERE, WORLD_AREAS, Area, area_path, migrate
+from server.app import Server
+from server.omrade import (AREA_FULL, BOATS, NO_BOAT_HERE, OPEN_AREAS, SEA_GONE_HERE, WORLD_AREAS, WORLD_FULL, Area, AreaFull,
+                           area_path, migrate)
 from server.overfarter import Crossings, trip_s
 from server.spelare import new_key, owner
 from sim.goals import TrialGoal
-from sim.overfart import AREA_NAMES, LEGS
+from sim.overfart import AREA, AREA_NAMES, LEGS, WORLD
 from sim.stations.navigation import NavigationStation
 
 ORIGIN = "https://thohig.github.io"
@@ -128,6 +131,38 @@ def test_a_captain_with_a_boat_there_keeps_it_and_the_other_waits(tmp_path):
     assert a.conns[2].n == n and not [f for f in out if f[1] in ("k", "w")]
 
 
+def test_a_boat_at_sea_with_orders_elsewhere_is_never_given_away(tmp_path):
+    """Granskningen av 7.7: en båt i Karibien med order till Clyde gavs till en ny spelare efter ett dygn utan kapten."""
+    a = _area(tmp_path, "karibien")
+    keys = [new_key() for _ in range(BOATS)]
+    for c, k in enumerate(keys):
+        a.enter(c, k)
+    n = a.conns[3].n
+    g = a.room.games[n]
+    g.knowledge.transfer = "clyde"
+    a.leave(3)
+    a.room.seats[n].starpom = True
+    g.sea.rest(n)
+    a.seen[n] = time.time() - 90_000
+    assert a.enter(50, new_key()) == [(50, "e", AREA_FULL)]
+    assert a.room.games[n] is g and a.owners[n] == owner(keys[3])
+    a.enter(51, keys[3])
+    assert a.conns[51].n == n
+
+
+def test_a_known_crossing_is_acknowledged_also_when_the_boat_is_gone(tmp_path):
+    """Granskningen av 7.7: utan kvittensen spärrade överfarten både målet och hamnen för gott."""
+    a, key = _area(tmp_path, "norska"), new_key()
+    a.arrived = ["q"]
+    lobby = Crossings(tmp_path / "lobby")
+    assert lobby.add({"id": "q", "owner": owner(key), "bag": _bag()})
+    crossing = lobby.find(owner(key), "kola")
+    out = a.enter(1, key, crossing=crossing)
+    assert [(c, k) for c, k, _ in out] == [(-1, "k"), (1, "e")] and out[1][2] == NO_BOAT_HERE
+    lobby.arrived(json.loads(out[0][2])["id"])
+    assert lobby.find(owner(key), "kola") is None and lobby.find(owner(key), "norska") is None
+
+
 def test_the_end_of_the_sea_in_an_area_without_a_harbour(tmp_path):
     a, key = _area(tmp_path, "norska"), new_key()
     a.enter(1, key, crossing={"id": "x", "bag": _bag()})
@@ -189,14 +224,59 @@ def test_the_lobby_remembers_the_boats_on_their_way(tmp_path):
     p = c.find("h", "norska")
     assert p is not None and c.find("h", "kola") is p and c.find("h", "karibien") is None and c.find("g", "norska") is None
     assert c.left_s(p) == pytest.approx(trip_s(36) - 30)
-    msg = json.loads(c.message(p, waiting=True))["overfart"]
+    msg = json.loads(c.message(p, AREA))["overfart"]
     assert (msg["fran"], msg["till"], msg["vantar"]) == ("kola", "norska", True)
-    assert msg["dygn"] == 2 and "väntar vid kanten" in msg["rader"][-1]
+    assert msg["dygn"] == 2 and "Alla platser i Norska havet är tagna" in msg["rader"][-1]
+    world = json.loads(c.message(p, WORLD))["overfart"]
+    assert world["vantar"] and "Världen är full" in world["rader"][-1] and "Norska havet" not in world["rader"][-1]
     assert "detected" not in json.dumps(msg) and "h" not in msg.values()            # inget om passets utfall, ingen ägare
     c.arrived("a")
     assert c.find("h", "norska") is None and c.add(post) and not c.posts            # skickad en gång till: redan framme
     assert not c.add({"id": "b", "owner": "h", "bag": {"from": "kola", "to": "karibien"}})
     assert (tmp_path / overfarter.FILE).stat().st_mode & 0o777 == 0o600
+
+
+def test_a_captain_whose_boat_waits_at_a_full_area_can_get_a_new_one_in_the_harbour(tmp_path):
+    """Granskningen av 7.7: åtta frånvarande kaptener i Norska havet låste ute den nionde också från hamnen."""
+    c = Crossings(tmp_path)
+    c.add({"id": "a", "owner": "h", "bag": _bag()})
+    p = c.find("h", "kola")
+    c.wait(p, WORLD)                                                                # hela världen full: båten är på väg
+    assert c.find("h", "kola") is p
+    c.wait(p, AREA)
+    c = Crossings(tmp_path)                                                         # också efter en omstart
+    assert c.find("h", "kola") is None
+    p = c.find("h", "norska")
+    assert p is not None and p["bag"]["waited"]                                     # den väntar fortfarande vid kanten
+
+
+@pytest.mark.parametrize("full,said", [(AREA_FULL, "Alla platser i Norska havet"), (WORLD_FULL, "Världen är full")])
+def test_starpom_says_that_the_boat_waited_whatever_was_full(tmp_path, monkeypatch, full, said):
+    """Granskningen av 7.7: med för många kaptener i världen sade hytten att havet var fullt, och starpom teg om väntan."""
+    srv = Server(data=tmp_path)
+    sent, tries = [], []
+
+    async def send(ws, text):
+        sent.append(json.loads(text))
+
+    async def pause(ws, seconds):
+        pass
+
+    async def enter(key, c, player, addr, chart, crossing):
+        tries.append(crossing["bag"].get("waited"))
+        if len(tries) == 1:
+            raise AreaFull(full)
+        return "området"
+    monkeypatch.setattr(srv, "_send", send)
+    monkeypatch.setattr(srv, "_pause", pause)
+    monkeypatch.setattr(srv.areas, "enter", enter)
+    srv.crossings.add({"id": "a", "owner": "h", "bag": _bag()})
+    crossing = srv.crossings.find("h", "norska")
+    assert asyncio.run(srv._cross(None, 1, "norska", "nyckel", "adress", None, crossing)) == "området"
+    assert tries == [None, True]
+    last = sent[-1]["overfart"]
+    assert last["vantar"] and said in last["rader"][-1]
+    assert (srv.crossings.find("h", "kola") is None) == (full == AREA_FULL)
 
 
 # ---------------------------------------------------------------------- hela vägen, med processerna

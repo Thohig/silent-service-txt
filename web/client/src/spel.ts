@@ -45,7 +45,7 @@ export interface Vyer {
 export type Handelse = ReportDelivered | SoundHeard | OwnSoundMade | TimeScaleChanged | GameEnded;
 
 /** Båten är på väg till ett annat område (7.7, server/overfarter.py `message`): raderna till hytten, resans dygn i
- * spelets tid, och hur länge den tar i verklig tid. `vantar`: området är fullt, båten väntar vid kanten. */
+ * spelets tid, och hur länge den tar i verklig tid. `vantar`: området eller världen är full, båten väntar vid kanten. */
 export interface Overfart {
   fran: string; till: string; bat: string; dygn: number; resa_s: number; kvar_s: number; vantar: boolean; rader: string[];
 }

@@ -4,7 +4,8 @@ En båt som lämnat ett område (utfallet `transferred`) packas av områdets pro
 sparfil tills lobbyn kvitterat, och kommer hit i en ram (`f`). Resan tar `trip_s` i verklig tid, ungefär en till två minuter:
 kaptenen är i hytten så länge (klienten), eller borta. Sedan går båten in i nästa område när kaptenen är där: lobbyn
 skickar packningen med `enter`, och områdets process kvitterar (`k`) när den sparat havet med båten. Är området fullt
-(`w`) väntar båten vid kanten, och lobbyn försöker igen var `EDGE_RETRY_S`.
+(`w`) väntar båten vid kanten, och lobbyn försöker igen var `EDGE_RETRY_S`. Väntan har ingen övre gräns, så den vars båt
+väntar på en plats i området (`full`) kan gå in i hamnen och få en ny båt där; den andra står kvar vid kanten.
 
 Båten försvinner aldrig och blir aldrig två: varje överfart har ett eget nummer. Den som skickas en gång till (lobbyn eller
 processen dog före kvittensen) känns igen, av lobbyn här (`done`) och av området (`Area.arrived`).
@@ -21,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-from sim.overfart import LEGS, trip_lines
+from sim.overfart import AREA, LEGS, trip_lines
 
 FILE = "overfarter.json"
 TRIP_BASE_S = 60.0              # hytten under överfarten: så länge …
@@ -49,7 +50,7 @@ class Crossings:
     def __init__(self, root: Path, clock=time.time) -> None:
         self.path = Path(root) / FILE
         self.clock = clock
-        self.posts: dict[str, dict] = {}            # numret → {id, owner, bag, left, due}, i den ordning de gick
+        self.posts: dict[str, dict] = {}            # numret → {id, owner, bag, left, due, full}, i den ordning de gick
         self.done: list[str] = []                   # numren på de som kommit fram
         self.load()
 
@@ -107,18 +108,28 @@ class Crossings:
             return False
 
     def find(self, owner: str, area: str) -> dict | None:
-        """Överfarten som gäller när ägaren vill in i `area`: till området, eller därifrån (båten han lämnade det med)."""
+        """Överfarten som gäller när ägaren vill in i `area`: till området, eller därifrån (båten han lämnade det med; inte
+        om den väntar på en plats i ett fullt område: då får han en ny båt)."""
         mine = [p for p in self.posts.values() if p["owner"] == owner]
         return next((p for p in mine if p["bag"]["to"] == area), None) or \
-            next((p for p in mine if p["bag"]["from"] == area), None)
+            next((p for p in mine if p["bag"]["from"] == area and not p.get("full")), None)
+
+    def wait(self, post: dict, why: str) -> None:
+        """Båten väntar vid kanten: starpom säger det i lägesrapporten. why: `overfart.AREA` eller `WORLD`."""
+        full = why == AREA
+        if post["bag"].get("waited") and bool(post.get("full")) == full:
+            return
+        post["bag"]["waited"], post["full"] = True, full
+        if post["id"] in self.posts:
+            self._saved()
 
     def left_s(self, post: dict) -> float:
         return max(0.0, post["due"] - self.clock())
 
-    def message(self, post: dict, waiting: bool = False) -> str:
+    def message(self, post: dict, waiting: str | None = None) -> str:
         """Det klienten får medan båten är på väg: inget om vad som hänt i passet, det säger starpom framme."""
         b = post["bag"]
         return json.dumps({"overfart": {
             "fran": b["from"], "till": b["to"], "bat": b["name"], "dygn": math.ceil(b["hours"] / 24.0),
             "resa_s": round(max(1.0, post["due"] - post["left"]), 1), "kvar_s": round(self.left_s(post), 1),
-            "vantar": waiting, "rader": trip_lines(b, waiting)}}, ensure_ascii=False)
+            "vantar": waiting is not None, "rader": trip_lines(b, waiting)}}, ensure_ascii=False)

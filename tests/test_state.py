@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from sim import state as st
-from sim.events import ReportDelivered
+from sim.events import ReportDelivered, TransferOrdered
 from sim.game import Game
 from sim.scenario import build_scenario
 
@@ -350,8 +350,8 @@ def test_version_and_migrations(monkeypatch):
 
 
 def _as_version_2(state: dict) -> dict:
-    """Ett hav som koden före 7.6 sparade det: båtarnas gamla namn, ingen `HarborOfficer` och ingen `PassageStation`
-    (7.7)."""
+    """Ett hav som koden före 7.6 sparade det: båtarnas gamla namn, ingen `HarborOfficer`, ingen `PassageStation` och ingen
+    prenumeration på `TransferOrdered` (7.7)."""
     import json
     text = json.dumps(state)
     for old, new in st._V2_NAMES.items():
@@ -364,8 +364,10 @@ def _as_version_2(state: dict) -> dict:
         if o["c"] == "sim.game:Game":
             o["s"]["stations"] = [r for r in o["s"]["stations"] if r["$r"] not in gone]
         if o["c"] == "sim.events:EventBus":
-            for pair in o["s"]["handlers"]["$d"]:
+            pairs = o["s"]["handlers"]["$d"]
+            for pair in pairs:
                 pair[1] = [h for h in pair[1] if h["$bm"].get("$r") not in gone]
+            o["s"]["handlers"]["$d"] = [p for p in pairs if p[0] != {"$c": "sim.events:TransferOrdered"}]
     for i in gone:                                  # numren står kvar: en tom låda i stället
         objs[i] = {"c": "builtins:list", "box": []}
     return {**state, "version": 2}
@@ -404,6 +406,44 @@ def test_an_area_saved_before_the_harbour_gets_the_new_names_and_the_station():
     types = [r.type for r in out]
     assert types.count("tour.not_here") == 1 and types.count("brief.patrol") == 1
     assert Sea.from_state(new.to_state()).games[1].scenario.boat_name == "B-130"
+
+
+@pytest.mark.parametrize("station", [False, True])
+def test_a_harbour_saved_before_the_crossings_hears_the_staffs_order_once(station):
+    """Granskningen av 7.7: kunskapen hörde aldrig ordern i ett hav sparat före överfarten, och hamnen fick stabens
+    telegram var 10:e sekund. `station`: havet har stationen men inte prenumerationen."""
+    import json
+    from sim.goals import TrialGoal
+    from sim.scenario.hamnen import harbor_room
+    from sim.sea import Sea
+    scs = harbor_room(random.Random(3), boats=2)
+    sea = Sea(scs[0].world)
+    for sc in scs:
+        Game(sc, seed=3, sea=sea)
+    sea.rest(1)
+    old = json.loads(json.dumps(sea.to_state()))
+    ordered = {"$c": "sim.events:TransferOrdered"}
+    if station:
+        old["version"] = 3
+        for o in old["objects"]:
+            if o["c"] == "sim.events:EventBus":
+                o["s"]["handlers"]["$d"] = [p for p in o["s"]["handlers"]["$d"] if p[0] != ordered]
+    else:
+        old = _as_version_2(old)
+    assert ordered not in [p[0] for o in old["objects"] if o["c"] == "sim.events:EventBus"
+                           for p in o["s"]["handlers"]["$d"]]
+    new = Sea.from_state(old)
+    g = new.games[0]
+    texts: list = []
+    g.bus.subscribe(ReportDelivered, lambda e: texts.append(e.report.data.get("text", "")))
+    g.world.goal(TrialGoal).finish(g.boat.id, g.now + 1)
+    for _ in range(120):
+        g.tick()
+    assert g.knowledge.transfer == "norska"
+    assert sum("PROVTUREN GODK" in str(t) for t in texts) == 1
+    again = Sea.from_state(new.to_state())
+    for x in again.games:
+        assert [h.__self__ for h in x.bus._handlers[TransferOrdered]] == [x.knowledge]
 
 
 # ------------------------------------------------------------------ hela spel

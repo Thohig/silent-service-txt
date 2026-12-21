@@ -46,13 +46,14 @@ from websockets.exceptions import ConnectionClosed
 
 from sim.chartfile import valid_name
 from sim.net import Clock, Seat, is_presence, mark_text, order_text
+from sim.overfart import AREA, WORLD
 
 from . import granser, handelser
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
 from .hemkallade import BAN_REASON, BAN_S, TWICE, Recalls
 from .overfarter import EDGE_RETRY_S, Crossings
-from .omrade import IDLE_LEFT, MONTHS, AreaFull, AreaProcess, Areas, data_dir, world_areas
+from .omrade import IDLE_LEFT, MONTHS, WORLD_FULL, AreaFull, AreaProcess, Areas, data_dir, world_areas
 from .sparande import hold_lobby_lock
 from .sparrar import Ban, BanError, Bans, normalize
 from .spelare import NO_KEY, owner, valid_key
@@ -352,8 +353,10 @@ class Server:
         while True:
             try:
                 area = await self.areas.enter(key, c, player, addr, chart, crossing)
-            except AreaFull:
-                await self._send(ws, self.crossings.message(crossing, waiting=True))
+            except AreaFull as e:
+                why = WORLD if str(e) == WORLD_FULL else AREA
+                self.crossings.wait(crossing, why)
+                await self._send(ws, self.crossings.message(crossing, why))
                 await self._pause(ws, EDGE_RETRY_S)
                 continue
             self._entering[c] = (key, player, chart, crossing)
@@ -398,9 +401,9 @@ class Server:
         if ws is None or entering is None:
             return
         key, player, chart, crossing = entering
-        crossing["bag"]["waited"] = True                # starpom säger det i lägesrapporten
+        self.crossings.wait(crossing, AREA)
         try:
-            await self._send(ws, self.crossings.message(crossing, waiting=True))
+            await self._send(ws, self.crossings.message(crossing, AREA))
         except (ConnectionClosed, asyncio.TimeoutError):
             return
         await asyncio.sleep(EDGE_RETRY_S)

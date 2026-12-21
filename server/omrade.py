@@ -194,11 +194,17 @@ def renew_boat(room: Room, n: int, bag: dict | None = None):
     sea, t = old.sea, old.world.time
     boat, sc = renewed_boat(old.scenario, random.Random(f"{room.seed}:{n}:{t}"), n, old.boat, bag)
     seed = random.Random(f"{room.seed}:{n}:{t}:spel").randrange(1 << 31)
-    # en båt med order bort som blivit kvar (`Area._reclaim`) ersätts också utan att vara slut
-    game = sea.renew(n, boat, _GameMaker(sc, seed, sea), idle=bag is not None or old.knowledge.transfer is not None)
+    # hamnens båt med order bort som blivit kvar (`Area._reclaim`) ersätts också utan att vara slut
+    game = sea.renew(n, boat, _GameMaker(sc, seed, sea), idle=bag is not None or _left_after_trial(old))
     room.renew(n, game, bag)
     game.log(f"NY BÅT: {boat.id} på plats {n} efter {old.boat.id}")
     return game
+
+
+def _left_after_trial(g) -> bool:
+    """Hamnens båt (`Scenario.trial`) som gjort provturen och fått ordern vidare. En båt till sjöss i ett annat område har
+    också en order bort (`Knowledge.transfer`), men den tas aldrig från sin kapten."""
+    return g.scenario.trial and g.knowledge.transfer is not None
 
 
 class _GameMaker:
@@ -391,15 +397,18 @@ class Area:
         som gavs till en nyckel som aldrig nådde webbläsaren vore borta för gott. addr: adressens saltade hash
         (lobbyn), bara för händelseloggen. chart: det fasta kort klienten har ur sin fil (`sim/chartfile.py`, 7.5).
         crossing: båten som kommer med honom från ett annat område (7.7, `{id, bag}`): in på en ledig plats, eller ramen
-        `w` om området är fullt (lobbyn försöker igen). Har han redan en båt i havet här är det den, och den andra väntar."""
+        `w` om området är fullt (lobbyn försöker igen). Har han redan en båt i havet här är det den, och den andra väntar.
+        En överfart vars nummer området känner kvitteras alltid, också när båten är borta: annars gällde den för gott."""
         key = valid_key(player)
         if key is None:
             return [(c, "e", NO_KEY)]
         h = owner(key)
         n = self._boat_for(h)
         out: list[tuple[int, str, str]] = []
+        if crossing is not None and crossing["id"] in self.arrived:     # lobbyn fick aldrig kvittensen
+            out.append(self._receipt(crossing["id"]))
         if (n is None or crossing is not None and self.room.games[n].over) and self._sea_over():
-            out = self._restart()
+            out += self._restart()
             n = self._boat_for(h)
         came = False
         if crossing is not None and crossing["id"] not in self.arrived and (n is None or self.room.games[n].over
@@ -414,7 +423,7 @@ class Area:
             return out + [(c, "e", AREA_FULL)]
         seat = self.room.seats[n]
         if seat.connected:
-            return [(c, "e", "båten har redan en kapten")]
+            return out + [(c, "e", "båten har redan en kapten")]
         self.room.take(token=seat.token, chart=chart)
         new = self.owners[n] is None
         self.owners[n] = h
@@ -425,8 +434,7 @@ class Area:
         if came:
             self.arrived = [*self.arrived, crossing["id"]][-ARRIVED_KEPT:]
             self.save()                                     # först havet med båten, sedan kvittensen
-        if crossing is not None and crossing["id"] in self.arrived:
-            out.append((-1, "k", json.dumps({"id": crossing["id"]})))
+            out.append(self._receipt(crossing["id"]))
         self.events.write("in", omrade=self.key, hav=int(g.world.time), bat=n, id=g.boat.id, spelare=short(h),
                           adress=short(addr), ny=True if new else None)
         ended = self.former.pop(h, None)
@@ -434,6 +442,11 @@ class Area:
         if first := seat.push():
             out.append((c, "o", first))
         return out
+
+    @staticmethod
+    def _receipt(id: str) -> tuple[int, str, str]:
+        """Ramen till lobbyn: båten med överfarten `id` har kommit in."""
+        return -1, "k", json.dumps({"id": id})
 
     def _boat_for(self, h: str) -> int | None:
         """Båten åt nyckeln med SHA-256 `h`: dess båt som är kvar i havet; annars (ny spelare, båten sänkt eller
@@ -530,7 +543,7 @@ class Area:
         away = [i for i, g in enumerate(self.room.games) if not g.over and not self.room.seats[i].connected]
         left = [i for i in away if self.room.games[i].boat.sys.moored]
         if not left:            # provturen klar men aldrig vidare (7.7, förut slutade patrullen där): efter ett dygn
-            left = [i for i in away if self.room.games[i].knowledge.transfer is not None
+            left = [i for i in away if _left_after_trial(self.room.games[i])
                     and i in self.room.games[i].sea.resting
                     and time.time() - (self.seen[i] or 0.0) > TRIAL_LEFT_S]
         if not left:

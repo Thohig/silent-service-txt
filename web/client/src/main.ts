@@ -299,7 +299,7 @@ export class Klient {
       },
       overfart: (o, ga) => {
         this.pavag = true;
-        sparaHamn(this.m.forvaring, this.m.adress, { omrade: o.till, bat: o.bat, nar: "", slut: null, pavag: true }, "transferred");
+        sparaHamn(this.m.forvaring, this.m.adress, { omrade: o.till, bat: o.bat, nar: "", slut: null, pavag: true }, "transferred", o.fran);
         if (this.skarm) this.skarm.resan(a.spel);
         else status.textContent = o.rader.join(" ");
         if (!ga) return;

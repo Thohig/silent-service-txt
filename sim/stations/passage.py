@@ -62,6 +62,8 @@ class PassageStation(Station):
         CommandSpec(r"(?:(?:överfart|overfart) )?(djupt|fort)(?: och långsamt)?", lambda m: PassChoice(m[1])),
     ]
 
+    trial_told = False          # stabens order efter provturen är lämnad (en gång; på klassen: hav sparade före fältet)
+
     def __init__(self, game):
         super().__init__(game)
         self.leaving: tuple[int, str | None] | None = None      # (när vi lämnar havet, valet i passet)
@@ -171,13 +173,14 @@ class PassageStation(Station):
         w.end("transferred", boat=self.own.id, trip=trip)
 
     def _trial_done(self) -> None:
-        """Provturen är anmäld: bevakningsfartyget lämnar stabens nästa order (hamnen har ingen skådeplats)."""
-        if self._here() != "kola" or self.game.knowledge.transfer is not None:
+        """Provturen är anmäld: bevakningsfartyget lämnar stabens nästa order, en gång (hamnen har ingen skådeplats)."""
+        if self.trial_told or self._here() != "kola" or self.game.knowledge.transfer is not None:
             return
         goal = self.world.goal(TrialGoal)
         t = goal.done.get(self.own.id) if goal is not None else None
         if t is None or self.now < t:
             return
+        self.trial_told = True
         name = self.game.scenario.boat_name
         self.game.station(RadioStation).relayed(RadioMessage(
             f"FRÅN STABEN, NORRA FLOTTAN, GENOM SKR-112. PROVTUREN GODKÄND. {name} GÅR TILL "
