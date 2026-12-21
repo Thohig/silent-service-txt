@@ -1,0 +1,56 @@
+// Det menyn minns om spelarens båt i världen (H2; förut hamnens rad, 7.6): var den var senast, om den slutat, och vad
+// starpom redan har erbjudit. Sparas bara i webbläsaren, per server; servern får bara veta vad som inte erbjudits.
+import type { Forvaring } from "./anslutning";
+
+/** Nyckeln är från 7.6: båten i den som spelade före H2 syns också i den nya menyn. */
+export const BAT_NYCKEL = "k114.hamn";
+export const ERBJUDET_NYCKEL = "k114.erbjudet";
+/** Det starpom erbjuder en gång per spelare, i ordning (sim/stations/harbor_officer.py OFFERS). */
+export const ERBJUDANDEN = ["rundtur", "manöverprov"];
+
+export interface Senast { omrade: string; bat: string; nar: string; slut: string | null;   // slut: slutrapportens text
+  pavag?: boolean }                                                    // på väg till området (7.7)
+
+function alla(f: Forvaring, nyckel: string): Record<string, unknown> {
+  try {
+    const v: unknown = JSON.parse(f.getItem(nyckel) ?? "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {};
+  } catch {
+    return {};
+  }
+}
+
+function spara(f: Forvaring, nyckel: string, adress: string, v: unknown): void {
+  try {
+    f.setItem(nyckel, JSON.stringify({ ...alla(f, nyckel), [adress]: v }));
+  } catch { /* privat läge: menyn minns inget */ }
+}
+
+/** Spelarens senaste båt på servern, eller null. */
+export function senasteBat(f: Forvaring, adress: string | null): Senast | null {
+  const h = adress ? alla(f, BAT_NYCKEL)[adress] as { senast?: Senast } | undefined : undefined;
+  const s = h && typeof h === "object" ? h.senast : null;
+  return s && [s.omrade, s.bat, s.nar].every((x) => typeof x === "string") ? s : null;
+}
+
+export function sparaBat(f: Forvaring, adress: string | null, senast: Senast): void {
+  if (adress) spara(f, BAT_NYCKEL, adress, { senast });
+}
+
+/** Det starpom inte har erbjudit spelaren på den här servern. */
+export function kvarAttErbjuda(f: Forvaring, adress: string | null): string[] {
+  const e = adress ? alla(f, ERBJUDET_NYCKEL)[adress] : null;
+  return ERBJUDANDEN.filter((x) => !(Array.isArray(e) && e.includes(x)));
+}
+
+export function harErbjudits(f: Forvaring, adress: string | null, vad: string): void {
+  const kvar = kvarAttErbjuda(f, adress);
+  if (adress && kvar.includes(vad)) spara(f, ERBJUDET_NYCKEL, adress, ERBJUDANDEN.filter((x) => x === vad || !kvar.includes(x)));
+}
+
+/** Lägesrapporten om båten i menyn. */
+export function batRad(s: Senast, namn: (omrade: string) => string): string {
+  if (s.slut) return `Lägesrapport från ${s.bat}: ${s.slut}`;
+  if (s.pavag) return `Lägesrapport: ${s.bat} är på väg till ${namn(s.omrade)}. Starpom har befälet.`;
+  return `Lägesrapport: ${s.bat} är i ${namn(s.omrade)}${s.nar ? `, ${s.nar}` : ""}. Starpom har befälet tills ni går ombord igen.`;
+}

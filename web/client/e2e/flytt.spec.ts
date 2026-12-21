@@ -7,7 +7,7 @@ import ORD from "../src/ord.json" with { type: "json" };
 import { DOD_SERVER, felPaSidan } from "./hjalp";
 
 const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
-const FORSTA = ORD.meny.omraden[0]!;            // hamnen, menyns första rad (7.6)
+const FORSTA = ORD.meny.omraden[0]!;            // Karibien, menyns första rad (H2)
 
 test("startsidan är klienten", async ({ page }) => {
   const fel = felPaSidan(page);

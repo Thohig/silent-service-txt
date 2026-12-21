@@ -132,6 +132,11 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   bygger sitt hav ur. Barents (7.2) är två områden: `area.KOLA` (Kolafjorden, `ovning`) och `area.NORD3` (packisen,
   `arktis`, `duell`, och världen `barents-varld`: under isen styr beredskapen jaktubåtarna, inga jagare eller flyg).
   Norska havet (7.4) är `area.NORSKA` (världen `norska-varld`, i krig), med svansens hav (`area.NORSKA_SVANSEN`) i mitten.
+- **Haven öppnas direkt** (H2): en ny båt börjar i det hav spelaren väljer (`server/omrade.py` `WORLD_AREAS`: karibien, clyde, nord3,
+  norska), en båt per spelare i hela världen (`app.Server._elsewhere`, `lamna`). Hamnen (`kola`, 7.6) och provturen är verkstad:
+  kola öppnas bara med `K114_HAMNEN=1` på en lokal server (aldrig på den riktiga), menyn visar den bara med `?utveckling=1` mot en
+  sådan. Ingen övning och inget ensamspel i menyn. Rundturen (`stations/harbor_officer.py`) och manöverprovet
+  (`stations/maneuver_trial.py`) erbjuds av starpom ombord, en gång per spelare (klienten minns, `erbjud`).
 - **Inträdet** (7.9, `sim/entry.py`): var en båt börjar i ett område (`AreaDef.entries`, `apart_nm`, `start_clear_nm`; `Leg.entries`
   på en överfart). Väljs när havet skapas och igen när båten går in (`Sea.wake(fresh=True)`, `WorldTheatre.entry_place`).
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i

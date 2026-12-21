@@ -135,7 +135,7 @@ Servern och rummen (`duell.spec.ts`, `varlden.spec.ts`) provas bara i Chromium, 
   (`e2e/hjalp.ts`). `ovning-kort` går till slutet (40 spelminuter), med slutrapporten och Enter till menyn. Proven går
   tre åt gången i Actions; lokalt hoppar `tests/valj.py` över dem (`--grep-invert @uppdrag`, ~20 min i en webbläsare när alla provades).
 - **Utan servern** (punkt 6, `start.spec.ts`): servern pekar på en port där ingen lyssnar (`DOD_SERVER`; inte en av
-  webbläsarnas spärrade portar). Menyn syns direkt, säger "Servern svarar inte just nu" och försöker igen, och hamnens rad
+  webbläsarnas spärrade portar). Menyn syns direkt, säger "Servern svarar inte just nu" och försöker igen, och havens rad
   säger "Kommer inte fram"/"Det gick inte" och går tillbaka till menyn. Sedan 7.6 erbjuder menyn inget ensamspel då. Alla proven
   per uppdrag går också mot den döda servern.
 

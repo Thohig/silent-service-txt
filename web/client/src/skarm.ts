@@ -31,6 +31,10 @@ function forstoringsrubrik(namn: string): HTMLElement {
     el("span", "ru", "förstorad · Tab nästa panel · Esc översikten"));
 }
 
+/** Rapporterna som visar att starpom erbjudit rundturen eller manöverprovet, eller att kaptenen börjat själv (minbat.ts). */
+const ERBJUDS: Record<string, string> = { "tour.offer": "rundtur", "tour.stop": "rundtur",
+  "trial.offer": "manöverprov", "trial.start": "manöverprov" };
+
 export class Spelskarm {
   readonly el = el("main", "spel");
   readonly huvudrad = new Huvudrad();
@@ -50,9 +54,11 @@ export class Spelskarm {
    *  senare (centralen vid första öppningen) får dem, så att snabbtelefonen lyser också då. */
   private senaste = new Map<string, { r: Report; t: number; nar: number }>();
   private slut = false;
-  /** Slutet när det kommit, och att det kom (menyns hamn, 7.6). */
+  /** Slutet när det kommit, och att det kom (menyns lägesrapport). */
   slutet_: GameEnded | null = null;
   vidSlut: (() => void) | null = null;
+  /** Starpom har erbjudit något, eller kaptenen har börjat själv (H2): rundturen eller manöverprovet. */
+  vidErbjudet: ((vad: string) => void) | null = null;
   /** Spelets ljud utom talet (M6.2), null utan Web Audio. */
   ljudbord: Ljudbord | null = null;
   /** Fjärrskrivarens ljud i menyns mixer (6.3): ordern skrivs, är skriven, är stängd (kaptenen har befälet). */
@@ -327,6 +333,8 @@ export class Spelskarm {
   }
 
   private rapport(r: Report, t: number): void {
+    const vad = ERBJUDS[r.type];
+    if (vad) this.vidErbjudet?.(vad);
     this.logg.rapport(klocka((this.spel?.hello?.start_clock ?? 0) + t), r);
     this.ljudbord?.rapport(r);                   // larmet först: talet väntar på det
     this.tal.rapport(r, this.spel?.vyer.status);

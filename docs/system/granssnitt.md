@@ -9,13 +9,16 @@ verkstaden och förlagan: menyns texter exporteras därifrån till `ord.json` (`
 förrenderas ur samma syntes (`web/ljud.py`). Ändras menyn eller ljudet för spelarna: ändra förlagan om texten eller
 syntesen bor där, och klienten annars; Textual-versionen får inga nya funktioner (planens beslut 6).
 
-- **Klientens startmeny** (`web/client/src/meny.ts`, sedan 7.6, 2026-12-21): bara världen. HAMNEN (`HAMNEN` = `kola`):
-  områdets läge, lägesrapporten om båten och nästa order (`hamn.ts`, `k114.hamn` i webbläsaren: provturen gjord,
-  båtens namn, senaste område, klockan och slutrapportens mening; servern får det aldrig). VÄRLDEN: de andra områdena.
-  Områdena som bara nås med båten (`fler_omraden` i `ord.json`, 7.7) får en rad när spelarens båt är där eller på väg
-  dit (`Hamn.borta`), och den raden är då markerad. Hamnen är markerad tills provturen är gjord, annars havet. Menyn frågar servern om läget var 30:e sekund, och var 10:e när
+- **Klientens startmeny** (`web/client/src/meny.ts`, sedan H2, 2026-12-21): bara haven. ER BÅT överst när spelaren har en ute
+  ("Fortsätt i Karibien", markerad), VÄRLDEN med de fyra haven (`omraden` i `ord.json`), kaptenerna i högra kolumnen och datum,
+  dygn och epok i beskrivningen. Karibien är markerad för den som är ny. `minbat.ts` minns senaste båten (`k114.hamn`:
+  havet, namnet, klockan, slutrapportens mening) och vad starpom erbjudit (`k114.erbjudet`), per server och bara i webbläsaren.
+  Har spelaren en båt i ett annat hav svarar servern med den, och menyn frågar en gång (`LamnaBaten` i `sidor.ts`: fortsätt med
+  båten, lämna den, tillbaka). En båt som låg i hamnen när den stängde: en rad om att välja hav. Menyn frågar servern om läget
+  var 30:e sekund, och var 10:e när
   den inte svarar (`FRAGA_S`, `FRAGA_NERE_S`); då står `SERVERN_NERE` under sidhuvudet, och inget ensamspel erbjuds.
-  **Utvecklingsläget** (`?utveckling=1`) lägger till uppdragen med sina korta varianter, rummen och att gå med med kod;
+  **Utvecklingsläget** (`?utveckling=1`) lägger till uppdragen med sina korta varianter, rummen, att gå med med kod, och hamnen när
+  servern har den öppen (`K114_HAMNEN`);
   inget i menyn pekar dit. **Inledningen** (`sidor.ts`, texten `PROLOGUE` i `ui/menutext.py`) visas första gången
   (`k114.inledning`) och ur menyn. Sidhuvudets fält är `BANNER`, dovt, och ingen stjärna ritas.
 - **Huvudmenyn i verkstaden** (`ui/menu.py`, `MenuScreen`): uppdragen grupperade (`mission_groups`: kort variants nyckel

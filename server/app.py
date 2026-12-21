@@ -9,6 +9,9 @@ Vägar (bakom Caddys `handle /k114*`):
   per område som startas här och sparas och stängs när den sista båten gått); hälsningen har då `"area"`, ingen kod och
   spelarens nyckel i `"player"` (`server/spelare.py`, M5.2: klienten skapar den och sparar den innan den går in; utan
   nyckel svarar servern `NO_KEY` och skapar ingen, så att ingen båt hör till en nyckel som webbläsaren inte har).
+  En spelare har en båt i världen åt gången (H2): har han en i ett annat hav är svaret `{"error": …, "har": {"omrade",
+  "bat", "pavag"}}`, och klienten går in igen med `"lamna": "<området>"` om han lämnar den. `"erbjud"`: det starpom inte
+  erbjudit spelaren förut (`rundtur`, `manöverprov`); klienten minns det.
   `"kort"` är namnet på områdets fasta kort om klienten hämtat det från Pages (`sim/chartfile.py`, 7.5): är det
   havets kort står det i hälsningen, och land, djupkurvor och fyrar skickas inte.
 - `/k114/omraden`: världens områden som menyn visar dem innan man går in (`Areas.status`, planens 5.6): epoken, om
@@ -46,14 +49,16 @@ from websockets.exceptions import ConnectionClosed
 
 from sim.chartfile import valid_name
 from sim.net import Clock, Seat, is_presence, mark_text, order_text
-from sim.overfart import AREA, WORLD
+from sim.overfart import AREA, AREA_NAMES, WORLD
 
 from . import granser, handelser
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
+from .hamnen import ClosedHarbor
 from .hemkallade import BAN_REASON, BAN_S, TWICE, Recalls
 from .overfarter import EDGE_RETRY_S, Crossings
-from .omrade import IDLE_LEFT, MONTHS, WORLD_FULL, AreaFull, AreaProcess, Areas, data_dir, world_areas
+from .omrade import (HARBOR, HARBOR_CLOSED, IDLE_LEFT, LEFT_BOAT, MONTHS, NO_AREA, ON_ITS_WAY, WORLD_FULL, AreaFull, AreaProcess, Areas, data_dir,
+                     harbor_open, world_areas)
 from .sparande import hold_lobby_lock
 from .sparrar import Ban, BanError, Bans, normalize
 from .spelare import NO_KEY, owner, valid_key
@@ -75,6 +80,19 @@ NOTED_EVERY_S = 3600.0         # en rad `nekad` i händelseloggen per spärr och
 def _when(unix: float) -> str:
     t = time.gmtime(unix)
     return f"den {t.tm_mday} {MONTHS[t.tm_mon - 1]} kl. {t.tm_hour:02d}.{t.tm_min:02d} (UTC)"
+
+
+OFFERS_MAX = 4                 # `erbjud` i `enter`: det klienten säger att starpom inte erbjudit spelaren förut
+
+
+class HasBoat(LobbyError):
+    """Spelaren har redan en båt i ett annat hav (H2). Klienten frågar honom en gång, och går in igen med `lamna`: området
+    han lämnar den i."""
+
+    def __init__(self, area: str, name: str, crossing: bool) -> None:
+        super().__init__(f"ni har redan en båt i {AREA_NAMES.get(area, area)}: {name}"
+                         + (", på väg dit" if crossing else ""))
+        self.has = {"omrade": area, "bat": name, "pavag": crossing}
 
 
 def banned_text(ban: Ban) -> str:
@@ -118,6 +136,12 @@ class Server:
         self.areas = Areas(root, self._deliver, recalled=self._recalled, departed=self._departed, arrived=self._arrived)
         self.crossings = Crossings(root)            # båtarna på väg mellan områdena (7.7)
         self._entering: dict[int, tuple[str, str, str | None, dict]] = {}   # anslutningen → området, nyckeln, kortet, överfarten
+        self.harbor = ClosedHarbor(root)            # hamnen från 7.6, stängd utom i verkstaden (H2)
+        if not harbor_open():
+            self.harbor.close(self.crossings)
+        # en spelare åt gången väljer hav (ägaren → låset och hur många som väntar på det): samma nyckel i två flikar
+        # får aldrig två båtar
+        self._choosing: dict[str, list] = {}
         self.area_conns: dict[int, ServerConnection] = {}
         self._ids = itertools.count(1)
         if salt is None:
@@ -251,7 +275,7 @@ class Server:
                     await self._send(ws, out)
         except LobbyError as e:
             release()
-            await self._error(ws, str(e))
+            await self._error(ws, str(e), **({"har": e.has} if isinstance(e, HasBoat) else {}))
         except (ValueError, KeyError, IndexError, TypeError):
             release()
             await self._error(ws, "felaktigt meddelande")
@@ -288,7 +312,7 @@ class Server:
         av lobbyn: ett trasigt meddelande stänger anslutningen här och når aldrig området."""
         key = str(first.get("area", ""))
         if key not in world_areas():
-            raise LobbyError("det finns inget sådant område")
+            raise LobbyError(HARBOR_CLOSED if key == HARBOR else NO_AREA)
         player = valid_key(first.get("player"))          # klienten skapar och sparar nyckeln innan den går in
         if player is None:
             raise LobbyError(NO_KEY)
@@ -299,26 +323,37 @@ class Server:
             self._refused("hemkallad", short(owner(player)) or "", addr, owner(player), key)
             raise LobbyError(recalled_text(until))
         self.guard.player(addr, owner(player), net)
-        crossing = self.crossings.find(owner(player), key)
-        if crossing is not None:                        # båten är på väg (7.7): dit den ska, också från området den lämnat
-            key = crossing["bag"]["to"]
+        me = owner(player)
+        leave = first.get("lamna")                      # området där spelaren sagt att han lämnar sin båt (H2)
+        offers = [str(o)[:40] for o in first["erbjud"][:OFFERS_MAX]] if isinstance(first.get("erbjud"), list) else None
         self.guard.boat_in(addr)
         c = next(self._ids)
         self.area_conns[c] = ws
         if ws in self.who:
-            self.who[ws].update(spelare=owner(player), omrade=key, c=c)
+            self.who[ws].update(spelare=me, omrade=key, c=c)
         area: AreaProcess | None = None
         since = time.monotonic()
         try:
             chart = valid_name(first.get("kort"))
+            try:
+                async with self._chooses(me):
+                    elsewhere = await self._elsewhere(me, key)
+                    crossing = self.crossings.find(me, key)
+                    if crossing is not None:            # båten är på väg (7.7): dit den ska, också från området den lämnat
+                        key = crossing["bag"]["to"]
+                        elsewhere = [e for e in elsewhere if e.has["omrade"] != key]
+                        if ws in self.who:
+                            self.who[ws]["omrade"] = key
+                    if any(e.has["omrade"] != leave for e in elsewhere):
+                        raise next(e for e in elsewhere if e.has["omrade"] != leave)
+                    if crossing is None:
+                        area = await self._new_sea(key, c, player, addr, chart, offers, elsewhere)
+            except AreaFull as e:                       # den nionde båten (M5.4)
+                raise LobbyError(str(e)) from None
             if crossing is not None:
                 area = await self._cross(ws, c, key, player, addr, chart, crossing)
                 since = time.monotonic()
-            else:
-                try:
-                    area = await self.areas.enter(key, c, player, addr, chart)
-                except AreaFull as e:                   # den nionde båten (M5.4)
-                    raise LobbyError(str(e)) from None
+            assert area is not None
             bucket = self.guard.orders()
             async for msg in ws:
                 if self._presence(bucket, msg):
@@ -343,6 +378,51 @@ class Server:
                 else:
                     await self.areas.leave(area, c, self._grace(area, c, player, time.monotonic() - since))
 
+    # ------------------------------------------------------------------ en båt i världen åt gången (H2)
+    @contextlib.asynccontextmanager
+    async def _chooses(self, me: str):
+        """Bara en anslutning i taget väljer hav med samma nyckel: från frågan om spelaren har en båt tills området fått
+        ordern att ta emot honom. Nästa fråga till området besvaras efter den (`AreaProcess.ask`)."""
+        held = self._choosing.setdefault(me, [asyncio.Lock(), 0])
+        held[1] += 1
+        try:
+            async with held[0]:
+                yield
+        finally:
+            held[1] -= 1
+            if not held[1]:
+                self._choosing.pop(me, None)
+
+    async def _elsewhere(self, me: str, key: str) -> list[HasBoat]:
+        """Spelarens båtar i andra hav än `key`, också de på väg mellan två (dit de är på väg). Högst en, utom när servern
+        dog mitt i ett byte: då frågas han igen."""
+        out = []
+        for k in world_areas():
+            if k != key and (name := await self.areas.boat_of(k, me)) is not None:
+                out.append(HasBoat(k, name, False))
+        out += [HasBoat(p["bag"]["to"], p["bag"]["name"], True) for p in self.crossings.of(me) if p["bag"]["to"] != key]
+        return out
+
+    async def _new_sea(self, key: str, c: int, player: str, addr: str, chart: str | None, offers: list[str] | None,
+                       leaves: list[HasBoat]) -> AreaProcess:
+        """In i havet. Lämnar spelaren en båt i ett annat hav är den kvar tills han har en här: är havet fullt har han
+        inte förlorat något."""
+        me = owner(player)
+        why = self.harbor.why(me)
+        area = await self.areas.enter(key, c, player, addr, chart, None, why, offers)
+        try:
+            if (leaves or why is not None) and await self.areas.boat_of(key, me) is not None:
+                self.harbor.told(me)
+                for b in leaves:
+                    if b.has["pavag"]:
+                        self.crossings.drop(me)
+                    else:
+                        await self.areas.give_up(b.has["omrade"], me)
+        except BaseException:                       # anslutningen är inne: den går ut som vanligt
+            await self.areas.leave(area, c, False)
+            raise
+        return area
+
     # ------------------------------------------------------------------ överfarterna (7.7)
     async def _cross(self, ws: ServerConnection, c: int, key: str, player: str, addr: str, chart: str | None,
                      crossing: dict) -> AreaProcess:
@@ -352,7 +432,10 @@ class Server:
         await self._pause(ws, self.crossings.left_s(crossing))
         while True:
             try:
-                area = await self.areas.enter(key, c, player, addr, chart, crossing)
+                async with self._chooses(owner(player)):
+                    if crossing["id"] not in self.crossings.posts:      # lämnad från en annan flik, eller redan inne
+                        raise LobbyError(ON_ITS_WAY if crossing["id"] in self.crossings.done else LEFT_BOAT)
+                    area = await self.areas.enter(key, c, player, addr, chart, crossing)
             except AreaFull as e:
                 why = WORLD if str(e) == WORLD_FULL else AREA
                 self.crossings.wait(crossing, why)
@@ -407,9 +490,12 @@ class Server:
         except (ConnectionClosed, asyncio.TimeoutError):
             return
         await asyncio.sleep(EDGE_RETRY_S)
-        p = self.areas.open.get(key)
-        if self._entering.get(c) is entering and p is not None and c in p.conns:
-            p.enter(c, player, self.who.get(ws, {}).get("adress"), chart, crossing)
+        async with self._chooses(owner(player)):
+            p = self.areas.open.get(key)
+            if crossing["id"] not in self.crossings.posts:      # han lämnade båten från en annan flik (H2)
+                await self._error(ws, LEFT_BOAT)
+            elif self._entering.get(c) is entering and p is not None and c in p.conns:
+                p.enter(c, player, self.who.get(ws, {}).get("adress"), chart, crossing)
 
     def _grace(self, area: AreaProcess, c: int, player: str, connected_s: float) -> bool:
         """Ska havet vänta på kaptenen vars anslutning `c` just bröts (`Guard.grace`)? Frågan ställs bara när väntan
@@ -434,9 +520,9 @@ class Server:
         except (ConnectionClosed, asyncio.TimeoutError):
             asyncio.ensure_future(ws.close())
 
-    async def _error(self, ws: ServerConnection, text: str) -> None:
+    async def _error(self, ws: ServerConnection, text: str, **more) -> None:
         try:
-            await self._send(ws, json.dumps({"error": text}))
+            await self._send(ws, json.dumps({"error": text, **more}))
             await ws.close(1008, text[:120])
         except (ConnectionClosed, asyncio.TimeoutError):
             pass

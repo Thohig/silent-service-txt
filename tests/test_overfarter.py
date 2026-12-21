@@ -10,8 +10,7 @@ from websockets.sync.client import connect as ws_connect
 
 from server import overfarter
 from server.app import Server
-from server.omrade import (AREA_FULL, BOATS, NO_BOAT_HERE, OPEN_AREAS, SEA_GONE_HERE, WORLD_AREAS, WORLD_FULL, Area, AreaFull,
-                           area_path, migrate)
+from server.omrade import AREA_FULL, BOATS, HARBOR_ENV, WORLD_AREAS, WORLD_FULL, Area, AreaFull, area_path, migrate
 from server.overfarter import Crossings, trip_s
 from server.spelare import new_key, owner
 from sim.goals import TrialGoal
@@ -19,6 +18,16 @@ from sim.overfart import AREA, AREA_NAMES, LEGS, WORLD
 from sim.stations.navigation import NavigationStation
 
 ORIGIN = "https://thohig.github.io"
+
+
+@pytest.fixture(autouse=True)
+def _workshop(monkeypatch):
+    """Överfarten från hamnen är verkstad sedan H2: miljövariabeln öppnar den. De fyra haven är desamma med och utan."""
+    monkeypatch.setenv(HARBOR_ENV, "1")
+
+
+def _hello(frames) -> dict:
+    return json.loads(next(t for _, k, t in frames if k == "o" and '"hello"' in t))["hello"]
 
 
 def _area(tmp_path, key: str, seed: int = 5) -> Area:
@@ -63,10 +72,15 @@ def _bag(frm="kola", to="norska", name="B-59", **over) -> dict:
 
 
 # ---------------------------------------------------------------------- områdena
-def test_only_the_harbour_and_the_caribbean_are_entered_without_a_boat(tmp_path):
-    assert set(OPEN_AREAS) < set(WORLD_AREAS) == set(AREA_NAMES)
-    a = _area(tmp_path, "norska")
-    assert a.enter(1, new_key()) == [(1, "e", NO_BOAT_HERE)] and not a.conns
+@pytest.mark.parametrize("key", WORLD_AREAS)
+def test_every_sea_is_entered_with_a_new_boat(tmp_path, key):
+    """H2: alla fyra haven öppnas direkt, på inträdesplatserna (7.9), utan en överfart."""
+    assert set(WORLD_AREAS) == set(AREA_NAMES) - {"kola"}
+    a = _area(tmp_path, key)
+    hello = _hello(a.enter(1, new_key()))
+    g = a.room.games[a.conns[1].n]
+    assert hello["new_boat"] and hello["area"] == key and g.world.boarded_t(g.boat.id) == g.now
+    assert not g.boat.sys.moored and g.knowledge.transfer is None and not g.over
 
 
 def test_the_boat_leaves_with_a_frame_and_the_berth_is_free_again(tmp_path):
@@ -158,12 +172,13 @@ def test_a_known_crossing_is_acknowledged_also_when_the_boat_is_gone(tmp_path):
     assert lobby.add({"id": "q", "owner": owner(key), "bag": _bag()})
     crossing = lobby.find(owner(key), "kola")
     out = a.enter(1, key, crossing=crossing)
-    assert [(c, k) for c, k, _ in out] == [(-1, "k"), (1, "e")] and out[1][2] == NO_BOAT_HERE
+    assert [(c, k) for c, k, _ in out][:2] == [(-1, "k"), (1, "o")]                 # en ny båt i samma hav
+    assert json.loads(out[1][2])["hello"]["new_boat"]
     lobby.arrived(json.loads(out[0][2])["id"])
     assert lobby.find(owner(key), "kola") is None and lobby.find(owner(key), "norska") is None
 
 
-def test_the_end_of_the_sea_in_an_area_without_a_harbour(tmp_path):
+def test_the_end_of_the_sea_gives_a_new_boat_in_the_same_sea(tmp_path):
     a, key = _area(tmp_path, "norska"), new_key()
     a.enter(1, key, crossing={"id": "x", "bag": _bag()})
     a.leave(1)
@@ -171,8 +186,9 @@ def test_the_end_of_the_sea_in_an_area_without_a_harbour(tmp_path):
     for g in a.room.games:
         g.over = True
     out = a.enter(2, new_key())
-    assert out[-1] == (2, "e", NO_BOAT_HERE) and a.epoch == 2
-    assert a.enter(3, key)[-1] == (3, "e", SEA_GONE_HERE)
+    assert _hello(out)["new_boat"] and a.epoch == 2
+    hello = _hello(a.enter(3, key))
+    assert hello["new_boat"] and hello["epoch_end"] == "havet"
     assert a.enter(4, new_key(), crossing={"id": "z", "bag": _bag()})[0][1] == "k"
 
 
@@ -236,7 +252,7 @@ def test_the_lobby_remembers_the_boats_on_their_way(tmp_path):
     assert (tmp_path / overfarter.FILE).stat().st_mode & 0o777 == 0o600
 
 
-def test_a_captain_whose_boat_waits_at_a_full_area_can_get_a_new_one_in_the_harbour(tmp_path):
+def test_a_captain_whose_boat_waits_at_a_full_area_can_go_back_to_the_one_it_left(tmp_path):
     """Granskningen av 7.7: åtta frånvarande kaptener i Norska havet låste ute den nionde också från hamnen."""
     c = Crossings(tmp_path)
     c.add({"id": "a", "owner": "h", "bag": _bag()})

@@ -2,8 +2,9 @@
 // sidhuvudet som hemlig handling på ett dovt fält med båten och stridsberedskapen (de två högsta nivåerna blinkar),
 // uppdragen i avdelningar till vänster, beskrivningen med stämpeln till höger och К-114 vid kaj under den, och
 // fjärrskrivaren som skriver kalendern 1–28 oktober tills Radio Moskva bryter in. Flerspelet är en avdelning i samma
-// lista. Sedan 7.6 visar menyn bara världen: hamnen (provturen, lägesrapporten och nästa order), havsområdena med läget ur
-// servern, sidorna och färgerna. Uppdragen, rummen och att gå med med kod står bara i utvecklingsläget (?utveckling=1).
+// lista. Sedan H2 visar menyn bara haven: spelarens båt överst om han har en ute, de fyra haven med läget ur servern,
+// sidorna och färgerna. Uppdragen, rummen, att gå med med kod och hamnen (verkstad) står bara i utvecklingsläget
+// (?utveckling=1), hamnen bara när servern har den öppen.
 // Texterna kommer ur ord.json.
 // Uppdragen körs ensamma i en worker (6.4–6.5, main.ts Klient.ensam); utan worker i Textual-versionen.
 import { el } from "./dom";
@@ -12,7 +13,7 @@ import type { Sida } from "./sidor";
 import type { Oppning, Plats } from "./anslutning";
 import type { Menyljud } from "./ljud/menyljud";
 import { bild, type Ruta } from "./menybild";
-import { hamnRader, type Hamn } from "./hamn";
+import { batRad, type Senast } from "./minbat";
 import { MENY, meddelande, radioVid, remsaVid, sandning, stilCss } from "./menytext";
 import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
 
@@ -47,11 +48,13 @@ export interface Varlden {
   epok: (area: string) => number | null;
   nyckel?: () => boolean;                               // spelaren har en nyckel för servern (kanske en båt i världen)
   ga: (area: string) => void;
-  hamn?: () => Hamn;                                    // spelarens båt mellan patrullerna (7.6, hamn.ts)
+  bat?: () => Senast | null;                            // spelarens senaste båt (minbat.ts)
 }
 
-/** Hamnen är området där en ny båt börjar (server/omrade.py WORLD_AREAS). */
+/** Hamnen: verkstad sedan H2 (server/omrade.py HARBOR). */
 export const HAMNEN = "kola";
+/** Raden för den vars båt låg i hamnen när den stängde. */
+export const HAMNEN_STANGD = "Hamnen i Poljarnyj är stängd, och er båt där är hemkallad. Välj ett hav, så får ni en ny båt.";
 /** Så ofta frågar menyn servern om läget: när den inte svarar, och annars (s). */
 export const FRAGA_NERE_S = 10;
 export const FRAGA_S = 30;
@@ -60,9 +63,9 @@ export const SERVERN_NERE = "Servern svarar inte just nu: världen går inte att
 /** Beskrivningens rader om området: läget och epoken, kaptenerna, spelarens förra värld. `alla` undefined: frågar.
  * `egen`: epoken där spelaren senast gick in (`k114.epoker`, sedan 5.6); `nyckel`: spelaren har en nyckel för servern,
  * och kan ha en båt där fast epoken inte är sparad (gick in före 5.6, eller ett läge utan epok). Allt som räknas
- * (epoken, dygnet, datumet) kommer färdigt ur servern. */
+ * (epoken, dygnet, datumet) kommer färdigt ur servern. `bat`: spelarens senaste båt, var den än är. */
 export function omradesRader(nyckel: string, alla: Omradena | null | undefined, egen: number | null,
-  harNyckel = false, pavag = false): string[] {
+  harNyckel = false, bat: Senast | null = null): string[] {
   if (alla === undefined) return ["Frågar servern om läget …"];
   const o = alla?.omraden.find((x) => x.nyckel === nyckel);
   if (!alla || !o) return ["Servern svarar inte just nu. Menyn försöker igen av sig själv."];
@@ -91,14 +94,12 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
     else ut.push(o.kaptener === 0 ? "Ingen kapten i havet just nu." : o.kaptener === 1 ? "En kapten i havet just nu."
       : `${o.kaptener} kaptener i havet just nu.`);
   }
-  // ett område som bara nås med båten (7.7): här får ingen en ny
-  if (MENY.fler_omraden.some((a) => a.nyckel === nyckel)) {
-    if (pavag) ut.push("Er båt är på väg hit. Är alla platser tagna väntar den vid kanten med starpom.");
-    else if (nyVarld || (egen !== null && o.epok !== null && egen < o.epok)) ut.push("Er båts värld har slutat: en ny båt får ni i hamnen.");
-    else ut.push("Er båt väntar där ni lämnade den, om den inte har slutat.");
-    return ut;
-  }
-  ut.push(spelarensRad(o, egen, harNyckel, kvar, nyVarld));
+  if (bat && !bat.slut && bat.omrade === HAMNEN && nyckel !== HAMNEN) ut.push(HAMNEN_STANGD);
+  else if (bat && !bat.slut && bat.omrade !== nyckel) {
+    ut.push(`${bat.bat} är ${bat.pavag ? "på väg till" : "i"} ${omradesNamn(bat.omrade)}. Ni har en båt åt gången: menyn frågar om ni vill lämna den.`);
+  } else if (bat?.pavag && !bat.slut) ut.push("Er båt är på väg hit. Är alla platser tagna väntar den vid kanten med starpom.");
+  else if (bat?.slut && !kvar) ut.push("Ni får en ny båt när ni går in.");
+  else ut.push(spelarensRad(o, egen, harNyckel, kvar, nyVarld));
   return ut;
 }
 
@@ -138,12 +139,16 @@ export interface MenyOpts {
   forst?: string | null;                // raden som är markerad först (efter ett fel: den som valdes)
 }
 
-/** Havsområdets namn i en mening, ur menyns rad ("norr om Kuba" ur "Världen – norr om Kuba"). */
+/** Havsområdets namn i en mening, ur menyns rad ("Karibien" ur "Karibien – krisen"). */
 export function omradesNamn(nyckel: string): string {
   if (nyckel === HAMNEN) return "Kolafjorden";
-  const fler = MENY.fler_omraden.find((a) => a.nyckel === nyckel);          // Norska havet, Firth of Clyde … (7.7)
-  if (fler) return fler.etikett;
-  return `havet ${MENY.omraden.find((a) => a.nyckel === nyckel)?.etikett.split(" – ")[1] ?? nyckel}`;
+  return MENY.omraden.find((a) => a.nyckel === nyckel)?.etikett.split(" – ")[0] ?? nyckel;
+}
+
+/** Radens högra kolumn: kaptenerna i havet nu. */
+export function kaptenerna(nyckel: string, alla: Omradena | null | undefined): string {
+  const o = alla?.omraden.find((x) => x.nyckel === nyckel);
+  return !o ? "" : o.kaptener >= o.platser ? "fullt" : `${o.kaptener} av ${o.platser}`;
 }
 
 /** Koden som spelaren skriver: versaler, bara bokstäver och siffror. */
@@ -155,7 +160,7 @@ type Rad =
   | { typ: "avdelning"; namn: string; vad: string }
   | { typ: "rubrik"; rubrik: string; datum: string }
   | { typ: "tom" }
-  | { typ: "val"; id: string; etikett: string; langd?: string; fet?: boolean; beskrivning: () => Node[]; valj: () => void };
+  | { typ: "val"; id: string; etikett: string; langd?: string; fet?: boolean; omrade?: string; verkstad?: boolean; beskrivning: () => Node[]; valj: () => void };
 
 type Variant = (typeof MENY.uppdrag)[number]["varianter"][number];
 
@@ -254,8 +259,18 @@ export class Startmeny {
     this.lage = l;
     this.nere.hidden = l !== null;
     if (samma) return;
+    this.visaKaptenerna();
     const r = this.rader[this.vald];
-    if (r?.typ === "val" && r.id.startsWith("_omrade_") && !this.sida) this.beskrivning.replaceChildren(...r.beskrivning());
+    if (r?.typ === "val" && r.omrade && !this.sida) this.beskrivning.replaceChildren(...r.beskrivning());
+  }
+
+  /** Kaptenerna på varje havs rad; hamnens rad bara när servern har den öppen (utvecklingsläget). */
+  private visaKaptenerna(): void {
+    for (const [i, r] of this.rader.entries()) {
+      if (r.typ !== "val" || !r.omrade) continue;
+      this.noder[i]!.querySelector(".langd")!.textContent = kaptenerna(r.omrade, this.lage);
+      if (r.verkstad) this.noder[i]!.hidden = !this.lage?.omraden.some((o) => o.nyckel === r.omrade);
+    }
   }
 
   private sidhuvud(): HTMLElement {
@@ -276,25 +291,27 @@ export class Startmeny {
     const ga = (v: Oppning) => () => this.o.val({ oppning: v });
     const server = !!this.o.adress;
     const ingenServer = () => [el("p", "fel", "Ingen server är inställd för den här sidan. Lägg till ?server=wss://… i adressen.")];
-    // världen (5.6): ett område per rad, läget ur servern i beskrivningen; hamnen för sig, först (7.6)
+    // haven (5.6, H2): spelarens båt överst om han har en ute, sedan ett hav per rad, med läget ur servern i beskrivningen
     const varlden = this.o.varlden;
-    const hamnen = varlden?.hamn?.();
-    const pavag = (nyckel: string) => hamnen?.senast?.pavag === true && hamnen.senast.omrade === nyckel;
-    const omrade = (a: (typeof MENY.omraden)[number]) => {
-      const hamn = a.nyckel === HAMNEN ? varlden?.hamn?.() : undefined;
-      this.rader.push({ typ: "val", id: `_omrade_${a.nyckel}`, etikett: a.etikett, langd: "öppen",
-        beskrivning: () => server && varlden ? [el("b", "", a.titel), el("p", "", a.om),
-          ...(hamn ? hamnRader(hamn, omradesNamn).map((t) => el("p", "", t)) : []),
-          ...omradesRader(a.nyckel, this.lage, varlden.epok(a.nyckel), varlden.nyckel?.() ?? false,
-            pavag(a.nyckel)).map((t) => el("p", "dim", t)),
-          el("p", "dim", a.nyckel === HAMNEN ? "Enter går ombord." : "Enter går in i världen.")] : ingenServer(),
+    const bat = varlden?.bat?.() ?? null;
+    const ute = bat && !bat.slut ? MENY.omraden.find((a) => a.nyckel === bat.omrade) : undefined;
+    const hav = (a: (typeof MENY.omraden)[number], over: { id?: string; etikett?: string; verkstad?: boolean } = {}) => {
+      const rapport = () => (varlden?.bat?.()?.omrade === a.nyckel ? [el("p", "", batRad(varlden.bat()!, omradesNamn))] : []);
+      this.rader.push({ typ: "val", id: `_omrade_${a.nyckel}`, etikett: a.etikett, ...over, omrade: a.nyckel,
+        beskrivning: () => server && varlden ? [el("b", "", a.titel), el("p", "", a.om), ...rapport(),
+          ...omradesRader(a.nyckel, this.lage, varlden.epok(a.nyckel), varlden.nyckel?.() ?? false, varlden.bat?.() ?? null)
+            .map((t) => el("p", "dim", t)),
+          el("p", "dim", "Enter går ombord.")] : ingenServer(),
         valj: () => { if (server) varlden?.ga(a.nyckel); } });
     };
-    this.rader.push({ typ: "avdelning", namn: "HAMNEN", vad: "er båt mellan patrullerna" });
-    MENY.omraden.filter((a) => a.nyckel === HAMNEN).forEach(omrade);
-    this.rader.push({ typ: "tom" }, { typ: "avdelning", namn: "VÄRLDEN", vad: "en kapten i varje båt" });
-    MENY.omraden.filter((a) => a.nyckel !== HAMNEN).forEach(omrade);
-    MENY.fler_omraden.filter((a) => hamnen?.borta?.includes(a.nyckel)).forEach(omrade);     // bara där spelaren har en båt
+    if (ute) {
+      this.rader.push({ typ: "avdelning", namn: "ER BÅT", vad: bat!.bat });
+      hav(ute, { id: "_min_bat", etikett: `Fortsätt i ${omradesNamn(ute.nyckel)}` });
+      this.rader.push({ typ: "tom" });
+    }
+    this.rader.push({ typ: "avdelning", namn: "VÄRLDEN", vad: "välj hav, en kapten i varje båt" });
+    MENY.omraden.forEach((a) => hav(a));
+    if (this.o.utveckling) MENY.verkstad.forEach((a) => hav(a, { verkstad: true }));
     if (this.o.sparad && server) {
       const p = this.o.sparad;
       this.rader.push({ typ: "val", id: "_fortsatt", etikett: `Fortsätt i rum ${p.code}`, beskrivning: () => {
@@ -351,11 +368,11 @@ export class Startmeny {
     this.kropp.append(this.lista, el("div", "hoger", this.beskrivning, this.bilden));
     this.el.append(this.sidhuvud(), this.kropp, this.remsa, this.tangenter);
 
-    // efter ett fel raden som valdes; annars rummet som väntar, området där båten är, hamnen tills provturen är gjord, sedan havet
-    const hav = MENY.omraden.find((a) => a.nyckel !== HAMNEN)?.nyckel;
-    const bat = hamnen?.senast && !hamnen.senast.slut && hamnen.senast.omrade !== HAMNEN ? hamnen.senast.omrade : null;
+    this.visaKaptenerna();
+
+    // efter ett fel raden som valdes; annars rummet som väntar, spelarens båt, havet där den slutade, och för en ny Karibien
     const forst = this.o.forst ?? (this.o.fel && this.o.utveckling ? "_ga_med" : this.o.sparad && server ? "_fortsatt"
-      : bat ? `_omrade_${bat}` : hamnen?.provtur && hav ? `_omrade_${hav}` : null);
+      : ute ? "_min_bat" : bat ? `_omrade_${bat.omrade}` : null);
     const i = forst ? this.rader.findIndex((r) => r.typ === "val" && r.id === forst) : -1;
     this.markera(i >= 0 ? i : this.rader.findIndex((r) => r.typ === "val"));
   }
@@ -421,7 +438,7 @@ export class Startmeny {
 
   private steg(d: number): void {
     for (let i = this.vald + d; i >= 0 && i < this.rader.length; i += d) {
-      if (this.rader[i]!.typ === "val") return this.markera(i);
+      if (this.rader[i]!.typ === "val" && !this.noder[i]!.hidden) return this.markera(i);
     }
   }
 

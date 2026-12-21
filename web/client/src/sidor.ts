@@ -90,6 +90,44 @@ export class Inledning implements Sida {
   }
 }
 
+/** Frågan när spelaren har en båt i ett hav och väljer ett annat (H2): lämna den, eller gå tillbaka till den. Servern
+ *  håller reda på båten; frågan ställs när den svarat att han har en (server/app.py HasBoat). */
+export class LamnaBaten implements Sida {
+  readonly el = el("div", "sida inledning");
+  readonly tangentRad = "← → välj · Enter gör det · Esc tillbaka till menyn";
+  private knappar: HTMLButtonElement[] = [];
+
+  constructor(o: { bat: string; dar: string; hit: string; pavag: boolean; stanna: () => void; lamna: () => void; tillbaka: () => void }) {
+    this.el.tabIndex = -1;
+    const knapp = (text: string, f: () => void, klass = "liten") => {
+      const k = el("button", klass, text);
+      k.addEventListener("click", f);
+      this.knappar.push(k);
+      return k;
+    };
+    this.el.append(el("h2", "", `Lämna ${o.bat}?`),
+      el("p", "", `${o.bat} är ${o.pavag ? "på väg till" : "i"} ${o.dar}, och en kapten har en båt åt gången. Går ni in i `
+        + `${o.hit} går ${o.bat} hem med starpom, och platsen blir ledig för en annan kapten. Det går inte att ångra.`),
+      el("p", "dim", "Vill ni ta med båten går ni tillbaka till den: när staben skickar er till nästa hav börjar `överfart` resan."),
+      el("div", "rad", knapp(`Fortsätt i ${o.dar}`, o.stanna, "stor"), knapp(`Lämna båten och gå in i ${o.hit}`, o.lamna),
+        knapp("Tillbaka till menyn", o.tillbaka)));
+  }
+
+  tangent(e: KeyboardEvent): "stang" | boolean {
+    if (e.key === "Escape") return "stang";
+    const nu = this.knappar.indexOf(this.el.ownerDocument.activeElement as HTMLButtonElement);
+    const steg = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (steg) this.knappar[(Math.max(nu, 0) + steg + this.knappar.length) % this.knappar.length]!.focus();
+    else if (e.key === "Enter") this.knappar[Math.max(nu, 0)]!.click();
+    else return false;
+    return true;
+  }
+
+  fokus(): void {
+    this.knappar[0]!.focus();
+  }
+}
+
 export interface InstallningOpts {
   varde: Installning;
   /** Ett ändrat värde (Klient sparar det och gör det gällande). */

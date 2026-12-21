@@ -537,8 +537,22 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Sedda i ytläge har vi `SURFACE_GRACE_S` (60 s, `World._check_outcome`, `mission["seen_surfaced_t"]`)
   att dyka igen innan uppdraget slutar med `forced`.
 
-- **Starpom vid kajen** (`stations/harbor_officer.py`, 7.6, 2026-12-21): stationen gör något bara när båten är förtöjd
-  (`OwnSystems.moored`), och när en ny patrull börjar i världen (`Boarded`). **Rundturen** (`STOPS`: vyn, vilka som
+- **Rundturen och manöverprovet till sjöss** (H2, 2026-12-21; `stations/harbor_officer.py`, `stations/maneuver_trial.py`):
+  den som går in i ett hav första gången får genomgången (`brief.patrol`), rundturen erbjuden 20 s efter inträdet
+  (`OFFER_SEA_S`), sonars pingrapport efter en minut, och manöverprovet erbjudet 15 s efter att rundturen är slut eller avböjd
+  (`TRIAL_OFFER_S`). Klienten säger vad som inte erbjudits (`Room.offer`, `HarborOfficer.welcome`); inget erbjuds inom 5 min
+  från ett larm, medan starpom har befälet eller ett annat förslag väntar. Går ett annat förslag före innan kaptenen hunnit
+  svara ställs frågan om (`_answered`). Till sjöss provar rundturen frågor som inte rör båten (`Stop.at_sea`), och
+  `trouble` avbryter den (`tour.interrupted`). `rundtur` går i alla scenarier.
+  **Manöverprovet** (`STEPS`): farten, en gir, stopp, back, framåt och nytt djup, tyst gång, periskopdjup, en fix, och
+  tillbaka till farten, kursen, djupet och maskinen vi hade. Under isen (`ICE_STEPS`: området har is, eller isekolodet ser
+  den) är det isekolodet i stället för periskopdjup och fix. Varje moment är ett förslag med ordern, bockas av ur egna
+  instrument, och hoppas över med `nej`, när en station säger nej för länge eller när kortet inte tillåter det (`course_safe`,
+  `dive_depth`). Aldrig vapen, radio eller radar. Det slutar med "Vi tar provet en annan gång" av ett larm, jakten, en torped,
+  ett hot inom 4 nm (plottets lösning, minst osäker), en egen order som inte hör till momentet, eller när starpom tar befälet;
+  frågor stör inte. Inget mål och inget i utfallet. Bot som svarar efter 5 s, 5 frön per hav: 7–12 min i tid 1.
+- **Starpom vid kajen** (7.6, verkstad sedan H2): stationen gör det här när båten är förtöjd
+  (`OwnSystems.moored`), och genomgången också när en ny patrull börjar i världen (`Boarded`). **Rundturen** (`STOPS`: vyn, vilka som
   presenterar sig, ordern att prova) erbjuds 5 s efter att kaptenen kommit ombord. Varje steg: starpoms rad, stationerna, ett
   förslag om ordern, och när den är besvarad (`answer_s`), avböjd eller inte provad på 2 min förslaget `vidare`. Vyn går
   till klienten som `StatusSnapshot.tour`; den byter vy en gång per steg, så att Tab är fri däremellan, och `Esc` är

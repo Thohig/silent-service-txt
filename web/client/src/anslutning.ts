@@ -2,7 +2,7 @@
 // order. Platsens nyckel sparas så att en tappad förbindelse (eller en omladdad sida) tar tillbaka samma båt. I världen
 // är det spelarens nyckel (M5.2, server/spelare.py): anonym, ingen inloggning, och båten hör till den.
 import type { Kortfil } from "./kortfil";
-import { type Overfart, ServerFel, Spel, type Handelse } from "./spel";
+import { type HarBat, type Overfart, ServerFel, Spel, type Handelse } from "./spel";
 
 export const MAX_ORDER = 200;            // net.py MAX_ORDER_CHARS: längre stänger förbindelsen
 // Serverns hink (server/granser.py ORDER_BURST 20 i en följd, ORDERS_PER_S 10 i sekunden) stänger förbindelsen när
@@ -23,7 +23,7 @@ const SLUTGILTIGA = [
   ...RUMMET_BORTA, "rummet är fullt", "servern är full", "för många nya rum", "okänt meddelande",
   "felaktigt meddelande", "för många eller för långa meddelanden", "servern har en annan version",
   "området är fullt", "det finns inget sådant område", "ingen spelarnyckel",
-  "ni har ingen båt här", "havets tid är slut och er båt",      // ett område som bara nås med båten (7.7)
+  "ni har redan en båt i",                                      // en båt åt gången (H2): menyn frågar (Lyssnare.har)
   // k114-admin (server/app.py, planens A2): en spärr, och en spelare som servern tagit ur spelet
   "spärrad från servern", "servern tog er ur spelet",
   // planens A3: hemkallad efter en sänkt egen båt (server/app.py recalled_text), och en kapten som inte rört något på
@@ -44,7 +44,7 @@ export interface Plats { code: string; token: string; room: string; boat: number
 export interface Forvaring { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 
 export type Oppning = { op: "create"; room: string } | { op: "join"; code: string; token?: string }
-  | { op: "enter"; area: string; player?: string; kort?: string };
+  | { op: "enter"; area: string; player?: string; kort?: string; lamna?: string; erbjud?: string[] };
 
 export interface Lyssnare {
   hello(spel: Spel): void;
@@ -54,6 +54,8 @@ export interface Lyssnare {
   overfart?(o: Overfart, ga?: () => void): void;
   /** Förbindelsen är nere; `igen` sekunder till nästa försök, eller null: slut (felet är skälet). */
   nere(skal: string, igen: number | null): void;
+  /** Spelaren har en båt i ett annat hav (H2): fråga om han lämnar den. Utan: `nere` med serverns text. */
+  har?(bat: HarBat): void;
 }
 
 type SocketFabrik = (url: string) => WebSocket;
@@ -192,6 +194,7 @@ export class Anslutning {
     }
     this.ws = ws;
     let slutSkal = "";
+    let har: HarBat | null = null;
     ws.onopen = () => {
       this.senastHord = this.nu();
       ws.send(JSON.stringify(this.oppning));
@@ -204,6 +207,7 @@ export class Anslutning {
         handelser = this.spel.ta(String(e.data));
       } catch (err) {
         slutSkal = err instanceof ServerFel ? err.message : `oläsligt meddelande: ${String(err)}`;
+        har = err instanceof ServerFel ? err.har : null;
         ws.close(1000, "fel");               // onclose säger varför och bestämmer om vi försöker igen
         return;
       }
@@ -211,6 +215,10 @@ export class Anslutning {
         this.forsok = 0;
         this.start = null;
         this.haftHello = true;
+        if (this.oppning.op === "enter") {       // båten lämnad och erbjudandena framme: inte igen efter ett avbrott
+          const { lamna: _, erbjud: __, ...utan } = this.oppning;
+          this.oppning = utan;
+        }
         this.sparaPlats();
         this.lyssnare.hello(this.spel);
       } else if (this.spel.senast === "overfart") {
@@ -245,6 +253,10 @@ export class Anslutning {
         || (this.start !== null && this.nu() - this.start > FORSTA_S);       // aldrig kommit in
       if (slut) {
         if (borta) this.glomPlatsOm();
+        if (har && this.lyssnare.har) {
+          this.lyssnare.har(har);
+          return;
+        }
         this.lyssnare.nere(skal, null);
         return;
       }

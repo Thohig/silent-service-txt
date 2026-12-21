@@ -130,17 +130,14 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   läget ur servern (epoken, havets dygn och datum, att världen börjar om, kaptenerna inne just nu, fullt), och om
   spelarens förra värld har slutat (webbläsaren minns epoken). Texterna är valda utan beslut, och antalet kaptener inne
   syns nu före inträdet (i spelet syntes det redan på platsraden): rätt, eller ska menyn inte säga hur många som spelar?
-- Hamnen och menyn (7.6, 2026-12-21), valt utan beslut: menyns rad säger båtens namn, senaste område, klockan och
-  slutrapportens mening, och det sparas bara i webbläsaren (`k114.hamn`); Karibien går att välja också innan provturen är
-  gjord (också efter 7.7); övningsduellen och "Gå med i ett rum" syns bara i utvecklingsläget; Radio Moskva och fjärrskrivaren
-  står kvar i menyn. Kolafjorden går den 8 oktober och Karibien den 28 (7.7–7.8), och de fyra Foxtrot-båtarna lämnade
-  Kola den 1 oktober på riktigt, som inledningen och fjärrskrivaren säger: starpom säger "utsedda att gå till Kuba".
-- Överfarten (7.7, 2026-12-21), beslut som väntar: ska Norska havet, Clyde och Barents stå i menyn för alla (nu bara när båten
-  är där)? Ska Karibien gå att välja direkt för en ny båt, nu när vägen dit finns? En väg tillbaka till hamnen (torpeder,
-  reparation)? Fem områden kan vara öppna samtidigt mot två förut: mät minnet mot tjänstens 256 MB. En båt vars kapten är
-  borta håller sin plats i Norska havet, Clyde och Barents för alltid, och havet står still när ingen är inne. Är alla åtta
-  borta har väntan vid kanten ingen övre gräns. Den som väntar kan gå in i hamnen och få en ny båt där, men hans förra båt
-  kommer inte in: hur länge ska en frånvarande kapten hålla sin plats?
+- Haven direkt (H2, 2026-12-21), valt utan beslut: den som lämnar sin båt för ett annat hav kan inte ångra det, och båten går hem
+  utan slutrapport; Clyde, Barents och Norska havet börjar den 20, 24 och 28 oktober var för sig. Menyns rad säger båtens namn,
+  hav, klockan och slutrapportens mening, bara i webbläsaren (`k114.hamn`). Radio Moskva, fjärrskrivaren och hamnbilden står
+  kvar i menyn.
+- Överfarten (7.7, 2026-12-21), beslut som väntar: fyra områden kan vara öppna samtidigt mot två förut: mät minnet mot
+  tjänstens 256 MB. En båt vars kapten är borta håller sin plats i varje hav för alltid, och havet står still när ingen är inne:
+  hur länge ska en frånvarande kapten hålla sin plats? Åtta frånvarande stänger ett hav för nya, och väntan vid kanten har
+  ingen övre gräns.
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
   dem, och de läggs i `web/client/bilder/referens/linux/`.
 - Lasten på servern (M5.6, 2026-12-20, mätt på Macen): ett område med 8 båtar efter 6 h är 151 MB och ~⅓ kärna (målet

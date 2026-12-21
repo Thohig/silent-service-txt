@@ -250,6 +250,7 @@ test("två kaptener i övningsduellen", async ({ browser }) => {
   await expect(b.locator(".spel.loggbok-full .slutrapport")).toBeVisible({ timeout: 20_000 });
 
   expect(fel).toEqual([]);
+  for (const p of [a, b]) await p.context().close();     // servern tar tre anslutningar per adress, och världens prov går samtidigt
 });
 
 test("en kod som inte finns ger ett fel i menyn", async ({ page }) => {

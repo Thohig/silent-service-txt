@@ -197,6 +197,10 @@ class Replay:
         elif kind == "vila":
             game.sea.rest(n)
             game.log("VILA: båten tas ur havet tills kaptenen kommer tillbaka")
+        elif kind == "lamnad":              # H2: kaptenen lämnade båten för ett annat hav
+            room.give_up(n)
+        elif kind == "erbjud":              # H2: rundturen och manöverprovet har inte erbjudits kaptenen förut
+            room.offer(n, value)
         elif kind == "ny":
             from server.omrade import renew_boat
             g = renew_boat(room, n, value)

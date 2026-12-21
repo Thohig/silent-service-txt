@@ -6,6 +6,7 @@ from .damage_control import DamageControlStation
 from .daylight import LightWatch
 from .engineering import EngineeringStation
 from .harbor_officer import HarborOfficer
+from .maneuver_trial import ManeuverTrialOfficer
 from .navigation import NavigationStation, SetCourse, SetDepth, SetSpeed
 from .officer import OfficerStation
 from .passage import PassageStation
@@ -21,9 +22,9 @@ from .trim import TrimStation
 # Ordningen är uppdateringsordningen varje tick:
 # egen rörelse och teknik först, sedan sensorer, sedan analys och vapen.
 # Hamnen före de andra: vid kajen tar den hand om en order (`intercept`), annars gör den ingenting. Överfarten (7.7)
-# likaså: bara i världens områden. En ny station läggs först, som migreringarna i `state.py` gör.
+# likaså: bara i världens områden, som manöverprovet (H2). En ny station läggs först, som migreringarna i `state.py` gör.
 DEFAULT_STATIONS: list[type[Station]] = [
-    PassageStation, HarborOfficer,
+    ManeuverTrialOfficer, PassageStation, HarborOfficer,
     NavigationStation, EngineeringStation, SonarRoom, OfficerStation, PeriscopeWatch, BridgeWatch,
     RadioStation, PlotTeam, TorpedoRoom, TrainingOfficer, FirstOfficer, LightWatch, TrimStation,
     NuclearCouncil, DamageControlStation,
@@ -34,5 +35,5 @@ __all__ = [
     "NavigationStation", "SetCourse", "SetSpeed", "SetDepth",
     "EngineeringStation", "SonarRoom", "OfficerStation", "PeriscopeWatch", "BridgeWatch", "RadioStation",
     "PlotTeam", "QuerySolution", "ShowPlot", "TorpedoRoom", "TrainingOfficer", "FirstOfficer",
-    "LightWatch", "HarborOfficer", "PassageStation", "TrimStation", "NuclearCouncil", "DamageControlStation",
+    "LightWatch", "HarborOfficer", "PassageStation", "ManeuverTrialOfficer", "TrimStation", "NuclearCouncil", "DamageControlStation",
 ]

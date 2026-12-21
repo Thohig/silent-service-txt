@@ -235,3 +235,31 @@ def test_the_replay_from_an_earlier_copy_reaches_the_mark_where_it_was_written(t
     lines = []
     up.main([str(path), "--lista"], out=lines.append)
     assert any("fel 1: B1" in ln and "båten girar inte" in ln for ln in lines)
+
+
+@pytest.mark.slow
+def test_the_replay_follows_a_boat_left_for_another_sea(tmp_path):
+    """H2: starpoms erbjudanden till en ny spelare, och en båt som lämnas för ett annat hav, står i journalen."""
+    from server.spelare import owner
+    up = _tool()
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=13, now=0.0)
+    clock = _Clock()
+    a.enter(1, KEY, offers=["rundtur", "manöverprov"])
+    a.enter(2, KEY2)
+    clock.run(a, 60)
+    a.message(2, _cmd("fel här börjar det"))
+    live = _Reports(a.room)
+    clock.run(a, 60)
+    a.give_up(owner(KEY))
+    clock.run(a, 200)
+    a.save()
+    assert {"erbjud", "lamnad", "ny"} <= {r[3] for r in a.room.journal}
+    lines: list[str] = []
+    rp = up.main([str(path), "--fel", "1", "--tyst"], out=lines.append)
+    assert "uppspelningen följer servern" in "\n".join(lines), lines
+    got: dict[str, list] = {}
+    for _, t, r, bid in rp.reports:
+        got.setdefault(bid, []).append((t, r.type, r.data))
+    for bid in live.got:
+        assert got[bid] == live.got[bid], bid

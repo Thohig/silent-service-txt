@@ -505,6 +505,12 @@ dag: hav sparade före 7.7 hör stabens order, en båt till sjöss ges aldrig bo
 båtar börjar 15 nm isär i Karibien och Norska havet, 5,5 i Nord-3 och 4,5 i Clyde (vad vattnet rymmer), och platsen väljs när båten
 går in, efter var de andra är då (`docs/system/scenarier.md`, Inträdet i världens områden).
 
+**H2, haven öppnas direkt** *(byggt 2026-12-21, `server/{omrade,app,hamnen}.py`, `sim/stations/maneuver_trial.py`,
+`web/client/src/{meny,minbat,sidor}.ts`, `tests/test_byt_hav.py`, `test_manoverprov.py`; ersätter hamnen som början i 7.6)*:
+menyn visar de fyra haven, och en ny båt börjar i det hav spelaren väljer. En båt i världen åt gången: menyn frågar en gång om
+den lämnas. Rundturen och ett manöverprov erbjuds av starpom ombord, en gång var. Hamnen och provturen är verkstad
+(`K114_HAMNEN`, `?scenario=provtur`), ur serverns områden och överfartens väg.
+
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller
 en avslöjad båt nära Kuba och sedan ett skott) eller flera båtar (händelser från minst två spelare) innan krig kommer

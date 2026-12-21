@@ -10,7 +10,7 @@ import { DOD_SERVER, felPaSidan } from "./hjalp";
 const DIST = fileURLToPath(new URL("../dist-e2e/", import.meta.url));
 const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
 const FORSTA = ORD.meny.uppdrag[0]!.varianter[0]!;             // i utvecklingsläget (7.6)
-const HAMNEN = ORD.meny.omraden[0]!;
+const HAV = ORD.meny.omraden[0]!;
 
 /** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten).
  * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen. */
@@ -44,7 +44,7 @@ function hamtat(page: Page): Map<string, number> {
 async function tillMenyn(page: Page): Promise<void> {
   const knapp = page.getByRole("button", { name: "Tillbaka till menyn" });
   if (await knapp.isVisible()) await knapp.click();
-  await expect(page.getByRole("option", { name: HAMNEN.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: HAV.etikett })).toBeVisible();
 }
 
 const mb = (n: number) => `${(n / 1e6).toFixed(2)} MB`;
@@ -76,14 +76,14 @@ test("startsidan när servern ligger nere: menyn säger det, försöker igen och
   const fel = felPaSidan(page);
   const start = Date.now();
   await page.goto(`/?${NERE}`);
-  await expect(page.getByRole("option", { name: HAMNEN.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: HAV.etikett })).toBeVisible();
   expect((Date.now() - start) / 1000, "menyn väntar inte på servern").toBeLessThan(10);
   await expect(page.locator(".startmeny .nere")).toContainText("Servern svarar inte just nu", { timeout: 20_000 });
   // bara världen, sidorna och färgerna: inga uppdrag och inga rum
   expect(await page.getByRole("option").count()).toBe(ORD.meny.omraden.length + 4);
   await expect(page.getByRole("option", { name: /nytt rum$/ })).toHaveCount(0);
   const nere = page.getByText(/Kommer inte fram|Det gick inte/);
-  await page.getByRole("option", { name: HAMNEN.etikett }).dblclick();
+  await page.getByRole("option", { name: HAV.etikett }).dblclick();
   await expect(nere).toBeVisible({ timeout: 30_000 });
   await tillMenyn(page);
   expect(fel).toEqual([]);
@@ -99,7 +99,7 @@ test.describe("första gången", () => {
     await page.keyboard.press("Enter");
     await expect(sida).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole("option", { name: HAMNEN.etikett })).toBeVisible();
+    await expect(page.getByRole("option", { name: HAV.etikett })).toBeVisible();
     await expect(sida).toHaveCount(0);
     await page.getByRole("option", { name: /^Inledningen/ }).dblclick();
     await expect(sida).toContainText("B-59");

@@ -28,34 +28,44 @@ uppdragen hämtar ungefär 9 MB till (Python och numpy, som räknar i webbläsar
   clyde, clyde-in, konvoj, konvoj-kort, konvoj-mot, arktis, arktis-kort, duell, duell-kort, duell-torped,
   svansen-kort, krig, krig-kort, ovning, ovning-kort, provtur, karibien. Utan `scenario` börjar spelet i huvudmenyn.
 
-Första gången visar spelet en kort inledning om oktober 1962. Huvudmenyn visar sedan HAMNEN, där din båt börjar, och
-VÄRLDEN med dess hav. Sist står inställningar (ljud, tal, uppläsning, slumpfrö), en lista över alla order och ryska
+Första gången visar spelet en kort inledning om oktober 1962. Huvudmenyn visar sedan VÄRLDEN med dess fyra hav; har du
+en båt ute står den överst (`Fortsätt i …`). Sist står inställningar (ljud, tal, uppläsning, slumpfrö), en lista över alla order och ryska
 ord, inledningen igen och färgerna (ljusa eller mörka). Med ljudet på spelar
 menyn egen musik, hamnen i Poljarnyj och ibland Radio Moskva; fjärrskrivaren längst ned skriver flottans meddelanden
 fram mot den 28 oktober.
 
 ### Världen
 
-**Hamnen – Poljarnyj**: här börjar en ny båt, förtöjd vid kajen i Kolafjorden. Starpom erbjuder en rundtur: han visar
-vyerna en i taget, stationerna presenterar sig, och du provar en order hos var och en (`vidare` eller `Esc` går till
-nästa, `rundtur slut` avbryter, och ett nej hoppar över den). Första ordern är en provtur: ut genom fjorden, dyk, ta en
-fix, gå till provdjup och ta kontakt med ett eget bevakningsfartyg. Sedan skickar staben
-båten vidare. Menyns rad säger var båten är och vad som väntar.
+Allt spel sker på spelets server. Välj ett hav i menyn, så är du ombord direkt i en ny båt:
 
-**Överfarten:** vägen går från Kolafjorden (eller Barents hav) till Norska havet, Firth of Clyde och Karibien. När
-patrullen i ett område är slut får du order till nästa, och med `begär norska havet` (clyde, karibien, barents hav) ber
-du själv staben om ett. Navigatören föreslår kursen mot kanten, och där `överfart`. Är passet på vägen bevakat frågar
-starpom en gång: djupt och långsamt, eller fort. Medan båten går är du i hytten, en till två minuter, och starpom väcker
-dig med en lägesrapport när ni är framme. Hördes ni i passet är fienden beredd. Ett område där båten är får en egen
-rad i menyn. Är det fullt väntar båten vid kanten.
+- **Karibien – krisen**: kvadraterna norr om Kuba från den 28 oktober, i krig. Blockaden, konvojer och jakten.
+- **Firth of Clyde – fred**: Skottlands västkust från den 20 oktober. Polarisbåtarna går ut, och du lyssnar och rapporterar.
+- **Barents hav – under isen**: Nord-3 under packisen från den 24 oktober, i fred, med amerikanska atomubåtar.
+- **Norska havet – krig**: konvojer mot Nordnorge från den 28 oktober, och jaktubåtar akterut.
 
-**Världen – norr om Kuba**: ett hav som går vidare också när du inte är ombord. Upp
-till åtta kaptener, en båt var, i samma hav; konvojer, styrkor och fiendens jakt går efter sin egen tidtabell, och
-staben ger order ur läget. Patrullen är två dygn från det du går in. Menyn visar havets dygn och datum, hur många
-kaptener som är inne och om världen är full. Ingen inloggning: webbläsaren minns din båt (en slumpad nyckel, inga
-personuppgifter), och kommer du tillbaka ligger båten där du lämnade den. Loggar du ut tar starpom befälet en stund,
-sedan väntar båten utanför havet. Med andra kaptener i havet går tiden högst i tid 10; ensam går sömnen och mässen
-fortare. Havet går sju dygn från den 28 oktober och börjar sedan om, och menyn säger det.
+Havet går vidare också när du inte är ombord. Upp till åtta kaptener, en båt var, i samma hav; konvojer, styrkor och
+fiendens jakt går efter sin egen tidtabell, och staben ger order ur läget. Patrullen är två dygn från det du går in. Menyn
+visar havets dygn och datum, hur många kaptener som är inne och om havet eller världen är full. Ingen inloggning:
+webbläsaren minns din båt (en slumpad nyckel, inga personuppgifter), och kommer du tillbaka ligger båten där du lämnade
+den. Loggar du ut tar starpom befälet en stund, sedan väntar båten utanför havet. Med andra kaptener i havet går tiden
+högst i tid 10; ensam går sömnen och mässen fortare. Ett hav går sju dygn och börjar sedan om, och menyn säger det.
+
+**En båt åt gången.** Väljer du ett annat hav medan du har en båt ute frågar menyn en gång om du lämnar den; platsen blir
+då ledig, och det går inte att ångra. Vill du ta med båten går du dit med den (Överfarten). Den som sänkts eller gått hem
+väljer hav igen.
+
+**Första gången ombord** håller starpom en kort genomgång och erbjuder sedan en rundtur: han visar vyerna en i taget,
+stationerna presenterar sig, och du provar en fråga hos dem (`vidare` eller `Esc` går till nästa, `rundtur slut`
+avbryter). Efter den, eller ett nej, frågar han en gång om ett **manöverprov**: fart, gir, stopp och back, nytt djup, tyst
+gång, periskopdjup och en fix (under isen isekolodet), ett moment i taget, ungefär tio minuter medan patrullen går som
+vanligt. `ja` ger momentets order, `nej` hoppar över det, `manöverprov slut` avslutar. Händer något avbryter han. Orden
+`rundtur` och `manöverprov` går att skriva när som helst.
+
+**Överfarten:** vägen går från Barents hav till Norska havet, Firth of Clyde och Karibien. När patrullen i ett hav är slut
+får du order till nästa, och med `begär norska havet` (clyde, karibien, barents hav) ber du själv staben om ett.
+Navigatören föreslår kursen mot kanten, och där `överfart`. Är passet på vägen bevakat frågar starpom en gång: djupt och
+långsamt, eller fort. Medan båten går är du i hytten, en till två minuter, och starpom väcker dig med en lägesrapport när
+ni är framme. Hördes ni i passet är fienden beredd. Är havet fullt väntar båten vid kanten.
 
 ### Utvecklingsläget
 

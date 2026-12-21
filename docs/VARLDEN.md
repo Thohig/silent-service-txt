@@ -52,7 +52,7 @@ Vilka scenarier som går upp i världen och vilka som blir kvar som uppdrag: `PL
   framräknad i kalendern för båten. Ingen sover veckor till Kuba. *(Byggt i 7.7: `sim/overfart.py`.)*
 - **Hamnen** (Poljarnyj eller Gadzjijevo) är där en båt börjar och dit den går hem för torpeder och
   reparation. Ingen ny vy: hamnen är en rad i huvudmenyn med båtens läge och stabens order.
-  *(Byggt i 7.6: Poljarnyj, med provturen som första order. Att gå hem för torpeder och reparation är inte byggt: vägen går bara ut.)*
+  *(Byggt i 7.6: Poljarnyj, med provturen som första order. Att gå hem för torpeder och reparation är inte byggt: vägen går bara ut. Ersatt i H2, 2026-12-21: en ny båt börjar direkt i det hav spelaren väljer, och hamnen är verkstad.)*
 
 ## 4. Uppdragen ur världen
 

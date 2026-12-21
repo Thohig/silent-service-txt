@@ -25,6 +25,7 @@ from typing import Any, Callable, Iterable
 
 from . import chartfile, wire
 from .events import BY_ROOM
+from .game import QUIT_CONFIRMED
 from .remote import PROTOCOL, ChartItems, GameHost, ProfileItems, PushGame, SonarItems
 from .sea import open_room
 
@@ -323,6 +324,21 @@ class Room:
         self.games[n] = game
         self.seats[n] = Seat(self, n)
         return self.seats[n]
+
+    def offer(self, n: int, what: list[str]) -> None:
+        """Starpom får erbjuda kaptenen på plats n det klienten säger att han inte erbjudits förut (H2,
+        `HarborOfficer.OFFERS`: rundturen och manöverprovet)."""
+        from .stations.harbor_officer import HarborOfficer
+        self.record(n, "erbjud", list(what))
+        self.games[n].station(HarborOfficer).welcome(what)
+
+    def give_up(self, n: int) -> None:
+        """Kaptenen har lämnat båten på plats n för en ny i ett annat hav (H2): dess patrull är avbruten, som med ordern, och
+        platsen kan få en ny båt (`renew`). I journalen, så att uppspelningen gör detsamma."""
+        if self.seats[n].connected:
+            raise ValueError("platsen har en kapten")
+        self.record(n, "lamnad")
+        self.games[n].command(QUIT_CONFIRMED, by=BY_ROOM)
 
     def take(self, token: str | None = None, any_free: bool = False, chart: str | None = None) -> Seat | None:
         """En plats åt en ny anslutning: den med nyckeln `token`, annars nästa som ingen haft. `any_free`

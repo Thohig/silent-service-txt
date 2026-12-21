@@ -6,8 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 import { omradenAdress } from "../src/adress";
 import { Anslutning, EPOKER, type Forvaring, sparaEpok, sparadEpok } from "../src/anslutning";
 import { hamtaLage, Klient } from "../src/main";
-import { HAMN_NYCKEL, type Hamn, hamnRader, lasHamn, sparaHamn } from "../src/hamn";
-import { type Omradena, omradesNamn, omradesRader, Startmeny } from "../src/meny";
+import { BAT_NYCKEL, batRad, harErbjudits, kvarAttErbjuda, type Senast, senasteBat, sparaBat } from "../src/minbat";
+import { HAMNEN_STANGD, type Omradena, omradesNamn, omradesRader, Startmeny } from "../src/meny";
+import { epokSlut } from "../src/spel";
 import { MENY } from "../src/menytext";
 import { Tal } from "../src/tal";
 
@@ -91,10 +92,9 @@ describe("världen i menyn", () => {
   it("är det enda som går att spela i den vanliga menyn, och går in med Enter", async () => {
     const { m, ga } = meny(S, Promise.resolve(lage()), 3);
     const ids = [...m.el.querySelectorAll<HTMLElement>("[data-id]")].map((n) => n.dataset["id"]);
-    expect(MENY.omraden.map((a) => a.nyckel)).toEqual(["kola", "karibien"]);
-    expect(ids).toEqual(["_omrade_kola", "_omrade_karibien"]);
-    expect(m.markerad).toBe("_omrade_kola");                      // en ny båt börjar i hamnen
-    m.markeraId("_omrade_karibien");
+    expect(MENY.omraden.map((a) => a.nyckel)).toEqual(["karibien", "clyde", "nord3", "norska"]);
+    expect(ids).toEqual(["_omrade_karibien", "_omrade_clyde", "_omrade_nord3", "_omrade_norska"]);
+    expect(m.markerad).toBe("_omrade_karibien");                  // den som är ny föreslås Karibien
     expect(m.el.textContent).toContain("Frågar servern");
     await Promise.resolve(); await Promise.resolve();
     expect(m.el.textContent).toContain("Epok 3. Havet är inne på dygn 2 av 8, 29 oktober.");
@@ -121,39 +121,83 @@ describe("världen i menyn", () => {
   });
 });
 
-describe("hamnen och utvecklingsläget (7.6)", () => {
+describe("spelarens båt i menyn (H2)", () => {
   const bas = { sparad: null, fel: null, val() {}, glom() {} };
-  const varlden = (hamn: Hamn, l: () => Promise<Omradena | null> = async () => lage()) =>
-    ({ lage: l, epok: () => null, ga: vi.fn(), hamn: () => hamn });
+  const varlden = (bat: Senast | null, l: () => Promise<Omradena | null> = async () => lage()) =>
+    ({ lage: l, epok: () => null, ga: vi.fn(), bat: () => bat });
+  const ute: Senast = { omrade: "clyde", bat: "B-59", nar: "klockan 12:13", slut: null };
+  const forsta = (m: Startmeny) => m.el.querySelector<HTMLElement>("[data-id]")!;
 
-  it("en ny båt har provturen som nästa order, och efter den Karibien", () => {
-    const ny = new Startmeny({ ...bas, adress: S, varlden: varlden({ provtur: false, senast: null }) });
-    expect(ny.markerad).toBe("_omrade_kola");
-    expect(ny.el.textContent).toContain("Nästa order: provturen");
-    const klar = new Startmeny({ ...bas, adress: S, varlden: varlden({ provtur: true,
-      senast: { omrade: "kola", bat: "B-59", nar: "klockan 12:13", slut: "Provturen är genomförd." } }) });
-    expect(klar.markerad).toBe("_omrade_karibien");
-    klar.markeraId("_omrade_kola");
-    expect(klar.el.textContent).toContain("Lägesrapport från B-59: Provturen är genomförd.");
-    expect(klar.el.textContent).toContain("Norska havet och vidare mot Karibien");
+  it("en båt ute står överst och är markerad; Enter fortsätter där", () => {
+    const v = varlden(ute);
+    const m = new Startmeny({ ...bas, adress: S, varlden: v });
+    expect(forsta(m).textContent).toContain("Fortsätt i Firth of Clyde");
+    expect(m.markerad).toBe("_min_bat");
+    expect(m.el.textContent).toContain("Lägesrapport: B-59 är i Firth of Clyde, klockan 12:13.");
+    m.tangent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(v.ga).toHaveBeenCalledWith("clyde");
   });
 
-  it("minns båten per server, och en trasig sparning är ingen", () => {
+  it("en båt som slutat eller låg i hamnen: välj hav igen", () => {
+    const slut = new Startmeny({ ...bas, adress: S, varlden: varlden({ ...ute, slut: "Båten är sänkt." }) });
+    expect(slut.el.querySelector('[data-id="_min_bat"]')).toBeNull();
+    expect(slut.markerad).toBe("_omrade_clyde");
+    expect(slut.el.textContent).toContain("Lägesrapport från B-59: Båten är sänkt.");
+    const hamn = { ...ute, omrade: "kola" };
+    const m = new Startmeny({ ...bas, adress: S, varlden: varlden(hamn) });
+    expect(m.markerad).toBe("_omrade_karibien");
+    expect(omradesRader("karibien", lage(), null, true, hamn).at(-1)).toBe(HAMNEN_STANGD);
+    expect(epokSlut({ epoch_end: "hamnen" } as never)).toContain("Hamnen i Poljarnyj är stängd");
+  });
+
+  it("ett annat hav säger att menyn frågar om båten", () => {
+    expect(omradesRader("karibien", lage(), 3, true, ute).at(-1)).toBe(
+      "B-59 är i Firth of Clyde. Ni har en båt åt gången: menyn frågar om ni vill lämna den.");
+    expect(omradesRader("karibien", lage(), null, true, { ...ute, omrade: "karibien", slut: "Sänkt." }).at(-1))
+      .toBe("Ni får en ny båt när ni går in.");
+  });
+
+  it("raden visar kaptenerna ur servern", async () => {
+    const m = new Startmeny({ ...bas, adress: S, varlden: varlden(null, async () => lage({ kaptener: 2 }, 2)) });
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    expect(m.el.querySelector('[data-id="_omrade_karibien"] .langd')!.textContent).toBe("2 av 8");
+  });
+
+  it("minns båten och erbjudandena per server, också ur 7.6:s sparning, och en trasig är ingen", () => {
     const f = new Minne();
-    const s = { omrade: "karibien", bat: "B-59", nar: "klockan 09:10", slut: null };
-    expect(lasHamn(f, S)).toEqual({ provtur: false, senast: null });
-    sparaHamn(f, S, { ...s, omrade: "kola", slut: "Klar." }, "trial_done");
-    sparaHamn(f, S, s);
-    expect(lasHamn(f, S)).toEqual({ provtur: true, senast: s });        // provturen står kvar
-    expect(lasHamn(f, "ws://annan/k114").provtur).toBe(false);
-    expect(hamnRader(lasHamn(f, S), omradesNamn)[0]).toBe(
-      "Lägesrapport: B-59 ligger i havet norr om Kuba, klockan 09:10. Starpom har befälet tills ni går ombord igen.");
-    f.setItem(HAMN_NYCKEL, "[1");
-    expect(lasHamn(f, S)).toEqual({ provtur: false, senast: null });
+    expect(senasteBat(f, S)).toBeNull();
+    f.setItem(BAT_NYCKEL, JSON.stringify({ [S]: { provtur: true, senast: ute, borta: ["clyde"] } }));
+    expect(senasteBat(f, S)).toEqual(ute);
+    sparaBat(f, S, { ...ute, omrade: "karibien" });
+    expect(batRad(senasteBat(f, S)!, omradesNamn)).toBe(
+      "Lägesrapport: B-59 är i Karibien, klockan 12:13. Starpom har befälet tills ni går ombord igen.");
+    expect(senasteBat(f, "ws://annan/k114")).toBeNull();
+    f.setItem(BAT_NYCKEL, "[1");
+    expect(senasteBat(f, S)).toBeNull();
+    expect(kvarAttErbjuda(f, S)).toEqual(["rundtur", "manöverprov"]);
+    harErbjudits(f, S, "manöverprov");
+    expect(kvarAttErbjuda(f, S)).toEqual(["rundtur"]);
+    harErbjudits(f, S, "rundtur");
+    expect(kvarAttErbjuda(f, S)).toEqual([]);
+    expect(kvarAttErbjuda(f, "ws://annan/k114").length).toBe(2);
+  });
+
+  it("hamnens rad bara i utvecklingsläget mot en server som har den öppen", async () => {
+    const rad = async (utveckling: boolean, oppen: boolean) => {
+      const l = lage();
+      if (oppen) l.omraden.push({ ...l.omraden[0]!, nyckel: "kola" });
+      const m = new Startmeny({ ...bas, adress: S, utveckling, varlden: varlden(null, async () => l) });
+      await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+      const n = m.el.querySelector<HTMLElement>('[data-id="_omrade_kola"]');
+      return !!n && !n.hidden;
+    };
+    expect(await rad(true, true)).toBe(true);
+    expect(await rad(true, false)).toBe(false);
+    expect(await rad(false, true)).toBe(false);
   });
 
   it("uppdragen, rummen och koden bara med utvecklingsläget", () => {
-    const ids = (utveckling: boolean) => [...new Startmeny({ ...bas, adress: S, utveckling, varlden: varlden({ provtur: false, senast: null }) })
+    const ids = (utveckling: boolean) => [...new Startmeny({ ...bas, adress: S, utveckling, varlden: varlden(null) })
       .el.querySelectorAll<HTMLElement>("[data-id]")].map((n) => n.dataset["id"]!);
     const vanlig = ids(false), alla = ids(true);
     for (const id of ["kuba", "kuba-kort", "provtur", "_rum_duell-ovning", "_ga_med"]) {
@@ -167,7 +211,7 @@ describe("hamnen och utvecklingsläget (7.6)", () => {
   it("säger tydligt att servern inte svarar, och frågar igen av sig själv", async () => {
     let nu = 0, svar: Omradena | null = null;
     const fraga = vi.fn(async () => svar);
-    const m = new Startmeny({ ...bas, adress: S, varlden: varlden({ provtur: false, senast: null }, fraga),
+    const m = new Startmeny({ ...bas, adress: S, varlden: varlden(null, fraga),
       tid: { setInterval: () => 0, clearInterval() {}, nu: () => nu } });
     const vanta = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
     const nere = m.el.querySelector<HTMLElement>(".nere")!;
@@ -232,12 +276,48 @@ describe("epoken och läget", () => {
         return s as unknown as WebSocket;
       } });
     k.start();
-    expect(k.menyn!.markerad).not.toBe("_omrade_karibien");
-    k.varlden("karibien");
+    k.varlden("clyde");
     sockets[0]!.onopen?.();
     sockets[0]!.onmessage?.({ data: JSON.stringify({ error: "området är fullt" }) });
-    expect(k.menyn!.markerad).toBe("_omrade_karibien");
+    expect(k.menyn!.markerad).toBe("_omrade_clyde");
     expect(k.menyn!.el.textContent).toContain("området är fullt");
     k.menyn!.stopp();
+  });
+
+  it("en båt i ett annat hav: en fråga, och sedan in med lamna; erbjudandena bara tills hälsningen kommit", () => {
+    const sockets: { onopen?: () => void; onmessage?: (e: { data: string }) => void; onclose?: (e: { code: number; reason: string }) => void;
+      skickat: Record<string, unknown>[]; send(t: string): void; close(code?: number, reason?: string): void }[] = [];
+    const tyst = { speak() {}, cancel() {}, getVoices: () => [] };
+    const minne = new Minne();
+    const k = new Klient(document.createElement("div"), { adress: S, tal: new Tal(tyst as never), kropp: document.body,
+      forvaring: minne, hamta: async () => lage(),
+      socket: () => {
+        const s: (typeof sockets)[number] = { skickat: [], send(t) { s.skickat.push(JSON.parse(t) as Record<string, unknown>); },
+          close(code = 1000, reason = "") { s.onclose?.({ code, reason }); } };
+        sockets.push(s);
+        return s as unknown as WebSocket;
+      } });
+    const nej = JSON.stringify({ error: "ni har redan en båt i Firth of Clyde: B-59", har: { omrade: "clyde", bat: "B-59", pavag: false } });
+    k.varlden("karibien");
+    sockets[0]!.onopen?.();
+    expect(sockets[0]!.skickat[0]).toMatchObject({ area: "karibien", erbjud: ["rundtur", "manöverprov"] });
+    sockets[0]!.onmessage?.({ data: nej });
+    const sida = k.menyn!.sida!;
+    expect(sida.el.textContent).toContain("Lämna B-59?");
+    expect(senasteBat(minne, S)).toMatchObject({ omrade: "clyde", bat: "B-59", slut: null });
+    const knappar = [...sida.el.querySelectorAll("button")];
+    expect(knappar.map((b) => b.textContent)).toEqual(["Fortsätt i Firth of Clyde", "Lämna båten och gå in i Karibien", "Tillbaka till menyn"]);
+    knappar[1]!.click();
+    sockets[1]!.onopen?.();
+    expect(sockets[1]!.skickat[0]).toMatchObject({ area: "karibien", lamna: "clyde",
+      player: sockets[0]!.skickat[0]!["player"] });
+    k.varlden("karibien");                                       // och den som ångrar sig
+    sockets[2]!.onopen?.();
+    sockets[2]!.onmessage?.({ data: nej });
+    k.menyn!.sida!.tangent(new KeyboardEvent("keydown", { key: "Enter" }));
+    sockets[3]!.onopen?.();
+    expect(sockets[3]!.skickat[0]).toMatchObject({ area: "clyde" });
+    expect(sockets[3]!.skickat[0]).not.toHaveProperty("lamna");
+    k.menyn?.stopp();
   });
 });

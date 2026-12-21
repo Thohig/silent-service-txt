@@ -59,7 +59,7 @@ from typing import Any, Callable, Iterator
 import numpy as np
 
 FORMAT = "k114"
-FORMAT_VERSION = 4
+FORMAT_VERSION = 5
 # Världens epok (planens M5.5, `server/omrade.py`): höj den när en ändring i `sim/` inte går att migrera (en ny klass
 # med fält som en äldre sparfil saknar och som inte är en dataklass, ett system som byggts om). Världarna som sparats
 # med en lägre epok slutar när de öppnas efter driftsättningen ("staben kallar hem alla båtar") och börjar om.
@@ -144,6 +144,17 @@ def _v3_to_v4(state: dict) -> dict:
     return {**state, "objects": objects}
 
 
+def _v4_to_v5(state: dict) -> dict:
+    """Version 4 → 5 (H2): spelen får manöverprovets station (`ManeuverTrialOfficer`), som också hör besättningens larm."""
+    objects = list(state["objects"])
+    tag = "sim.stations.maneuver_trial:ManeuverTrialOfficer"
+    for g in _games_without(objects, tag):
+        _add_station(objects, g, tag, {"step": None, "step_t": 0, "order": None, "given_t": None, "started_t": 0,
+                                       "before": None, "alarm_t": -10**9},
+                     (("OrderIssued", "_on_order_issued"), ("ReportDelivered", "_on_report")))
+    return {**state, "objects": objects}
+
+
 def _games_without(objects: list, tag: str) -> list[int]:
     """Spelen i tabellen som saknar stationen `tag`."""
     out = []
@@ -192,7 +203,8 @@ def _add_station(objects: list, g: int, tag: str, fields: dict, events: tuple[tu
 
 # En migrering från version 2 och framåt ändrar inte dicten den får (områdena är stora, tjänsten har 256 MB): den ger en
 # ny med det oförändrade delat. Version 1 skrivs om i en kopia (`migrate`).
-MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _v1_to_v2, 2: _v2_to_v3, 3: _v3_to_v4}
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _v1_to_v2, 2: _v2_to_v3, 3: _v3_to_v4,
+                                                 4: _v4_to_v5}
 
 
 class StateError(ValueError):

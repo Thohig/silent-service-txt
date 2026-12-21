@@ -1,4 +1,5 @@
-"""Överfarten mellan världens områden (7.7): vägen Barents – Norska havet – Firth of Clyde – Karibien.
+"""Överfarten mellan världens områden (7.7): vägen Barents – Norska havet – Firth of Clyde – Karibien. Vägen ut ur
+Kolafjorden (`HARBOR_LEGS`) hör till verkstadens hamn (H2) och till båtar som var på väg därifrån när den stängdes.
 
 Bara tabeller och räkning, ingen värld: staben (`campaign.WorldTheatre`), navigatören och starpom
 (`stations/passage.py`), inträdet (`scenario/varld.py`) och servern (`server/overfarter.py`) läser härifrån.
@@ -52,9 +53,8 @@ class Leg:
 SOUTH = tuple(Entry(x, y, 20.0) for x, y in ((8.0, 4.0), (20.0, 4.0), (32.0, 4.0), (44.0, 4.0),
                                              (14.0, 14.0), (26.0, 14.0), (38.0, 14.0), (50.0, 14.0)))
 
-# områdenas nycklar (`area.AREAS`). Hamnen (kola) har ingen väg tillbaka: från Norska havet går vägen norrut till packisen
+# områdenas nycklar (`area.AREAS`)
 LEGS: dict[tuple[str, str], Leg] = {
-    ("kola", "norska"): Leg(1, BJORNO, "N", (8.0, 16.0), "norra kanten"),
     ("nord3", "norska"): Leg(1, BJORNO, "S", (10.0, 0.0), "södra kanten"),
     ("norska", "nord3"): Leg(1, BJORNO, "NE", (56.0, 60.0), "nordöstra kanten"),
     ("norska", "clyde"): Leg(2, GIUK, "S", (18.0, 0.0), "södra kanten"),
@@ -63,8 +63,13 @@ LEGS: dict[tuple[str, str], Leg] = {
     ("karibien", "clyde"): Leg(9, None, "NE", (56.0, 60.0), "nordöstra kanten"),
 }
 
+# verkstadens hamn (`server.omrade.HARBOR_ENV`): ut ur fjorden, ingen väg tillbaka. Spelarnas väg är `LEGS`
+HARBOR_LEGS: dict[tuple[str, str], Leg] = {
+    ("kola", "norska"): Leg(1, BJORNO, "N", (8.0, 16.0), "norra kanten"),
+}
+
 # stabens egen väg när patrulltiden i ett område är ute; Karibien är målet, därifrån kallas båten hem som förut
-ONWARD = {"kola": "norska", "nord3": "norska", "norska": "clyde", "clyde": "karibien"}
+ONWARD = {"nord3": "norska", "norska": "clyde", "clyde": "karibien"}
 
 # namnen: som mål ("till …"), i telegram (versaler görs där), och på ryska (ackusativ: "в …")
 AREA_NAMES = {"kola": "Kolafjorden", "nord3": "Barents hav", "norska": "Norska havet", "clyde": "Firth of Clyde",
@@ -80,6 +85,11 @@ AREA_WORDS = {
 }
 
 
+def leg(frm: str, to: str) -> Leg | None:
+    """Överfarten från `frm` till `to`: spelarnas väg, eller ut ur verkstadens hamn."""
+    return LEGS.get((frm, to)) or HARBOR_LEGS.get((frm, to))
+
+
 def next_step(a: str, b: str) -> str | None:
     """Grannen på vägen från a till b (None: samma område, eller ingen väg)."""
     if a == b:
@@ -87,7 +97,7 @@ def next_step(a: str, b: str) -> str | None:
     seen, todo = {a}, [(a, None)]
     while todo:
         k, first = todo.pop(0)
-        for (u, v) in LEGS:
+        for (u, v) in (*LEGS, *HARBOR_LEGS):
             if u == k and v not in seen:
                 if v == b:
                     return first or v
@@ -109,9 +119,9 @@ def hours(leg: Leg, mode: str | None) -> float:
 def resolve(frm: str, to: str, mode: str | None, hunted: bool, rng: random.Random) -> dict:
     """Resan som packningen bär den: tiden, valet, och om fienden vet att vi kommer. `hunted`: någon hade oss när vi
     gick ut (sanning); då följde de med. Slumpen dras alltid, så att den inte beror på valet."""
-    leg, roll = LEGS[(frm, to)], rng.random()
-    heard = leg.gate is not None and roll < DETECT_P[mode or DEEP]
-    return {"from": frm, "to": to, "mode": mode if leg.gate is not None else None, "hours": hours(leg, mode),
+    way, roll = leg(frm, to), rng.random()
+    heard = way.gate is not None and roll < DETECT_P[mode or DEEP]
+    return {"from": frm, "to": to, "mode": mode if way.gate is not None else None, "hours": hours(way, mode),
             "detected": bool(heard or hunted), "seed": rng.randrange(1 << 31)}
 
 
@@ -119,13 +129,13 @@ def trip_lines(bag: dict, waiting: str | None = None) -> list[str]:
     """Raderna om resan i hytten medan båten är på väg (servern skickar dem till klienten). Inget om vad som hänt i
     passet: det säger starpom framme. waiting: varför båten väntar vid kanten, `AREA` (alla platser i området är tagna) eller
     `WORLD` (så många kaptener ombord i hela världen som servern bär)."""
-    leg, to = LEGS[(bag["from"], bag["to"])], AREA_NAMES[bag["to"]]
+    way, to = leg(bag["from"], bag["to"]), AREA_NAMES[bag["to"]]
     out = [f"{bag['name']} går från {AREA_NAMES[bag['from']]} till {to}, {days_text(bag['hours'])}."]
-    if leg.gate is not None and bag.get("mode"):
-        out.append(f"{'Djupt och långsamt' if bag['mode'] == DEEP else 'Fort'} genom {leg.gate.name}.")
+    if way.gate is not None and bag.get("mode"):
+        out.append(f"{'Djupt och långsamt' if bag['mode'] == DEEP else 'Fort'} genom {way.gate.name}.")
     if waiting == AREA:
         out.append(f"Alla platser i {to} är tagna: båten väntar vid kanten, och vi går in så snart en blir ledig. "
-                   "Vill ni inte vänta får ni en ny båt i hamnen.")
+                   "Vill ni inte vänta kan ni lämna båten och välja ett annat hav i menyn.")
     elif waiting == WORLD:
         out.append("Världen är full just nu: båten väntar vid kanten, och vi går in så snart en kapten går i land.")
     else:

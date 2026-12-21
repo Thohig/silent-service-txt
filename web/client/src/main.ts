@@ -6,15 +6,15 @@ import { klocka } from "./format";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
 import { hamtaKortfil, type HamtaKort } from "./kortfil";
-import { glomBorta, type Hamn, lasHamn, sparaHamn } from "./hamn";
-import { Handbok, Inledning, Installningar } from "./sidor";
+import { harErbjudits, kvarAttErbjuda, senasteBat, sparaBat } from "./minbat";
+import { Handbok, Inledning, Installningar, LamnaBaten } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
 import type { Pinglage } from "./ljud/pingar";
 import { Menyljud } from "./ljud/menyljud";
-import { type MenyVal, type Omradena, Startmeny } from "./meny";
+import { type MenyVal, omradesNamn, type Omradena, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
-import type { Spel } from "./spel";
+import type { HarBat, Spel } from "./spel";
 import { Tal } from "./tal";
 import { fonstret, telefonvarning } from "./telefon";
 import { type Kropp, lasFarger, lasKort, sattFarger, sattKort } from "./tema";
@@ -56,9 +56,6 @@ export const LAMNA = "Lämna uppdraget? Det går inte att fortsätta det sedan."
 
 /** Transporten under ett spel: servern (Anslutning) eller workern (LokalAnslutning). */
 type Transport = Pick<Anslutning, "order" | "stang" | "lamna" | "spel">;
-
-/** Serverns nej när spelaren inte har någon båt i ett område som bara nås med den (server/omrade.py NO_BOAT_HERE). */
-const INGEN_BAT = ["ni har ingen båt här", "havets tid är slut och er båt"];
 
 /** Så länge telegrafklockan får ringa innan ett uppdrag öppnas (s). */
 export const AVFARD_S = 1.5;
@@ -163,7 +160,7 @@ export class Klient {
         epok: (area: string) => sparadEpok(this.m.forvaring, this.m.adress, area),
         nyckel: () => spelarNyckel(this.m.forvaring, this.m.adress) !== null,
         ga: (area: string) => this.varlden(area),
-        hamn: (): Hamn => lasHamn(this.m.forvaring, this.m.adress),
+        bat: () => senasteBat(this.m.forvaring, this.m.adress),
       } } : {}),
       utveckling: this.m.utveckling ?? false,
       inledning: { sida: (vidare) => new Inledning(vidare), ny: !fel && this.m.forvaring.getItem(INLEDNING_NYCKEL) === null,
@@ -239,15 +236,26 @@ export class Klient {
   }
 
   /** Världens område över servern (M5, menyns rad sedan 5.6; också `?omrade=karibien`): båten som hör till
-   * spelarens nyckel, eller en ny. */
-  varlden(area: string): void {
+   * spelarens nyckel, eller en ny. `lamna`: havet där han lämnar sin båt för den här (H2). */
+  varlden(area: string, lamna: string | null = null): void {
     this.valdRad = `_omrade_${area}`;
     const oppning = iOmradet(this.m.forvaring, this.m.adress, area);
     if (!oppning) {           // utan sparad nyckel skulle båten höra till en nyckel som ingen har
       this.vanta("Webbläsaren sparar inte spelarens nyckel (localStorage är avstängt): världen går inte att spela utan den.");
       return;
     }
-    this.anslut({ oppning });
+    const erbjud = kvarAttErbjuda(this.m.forvaring, this.m.adress);
+    this.anslut({ oppning: { ...oppning, ...(lamna ? { lamna } : {}), ...(erbjud.length ? { erbjud } : {}) } as typeof oppning });
+  }
+
+  /** Spelaren har en båt i ett annat hav (H2): menyn frågar en gång om han lämnar den. */
+  private lamnaBaten(area: string, har: HarBat): void {
+    sparaBat(this.m.forvaring, this.m.adress, { omrade: har.omrade, bat: har.bat, nar: "", slut: null,
+      ...(har.pavag ? { pavag: true } : {}) });
+    this.start();
+    const meny = this.menyn!;
+    meny.oppnaSida(new LamnaBaten({ bat: har.bat, dar: omradesNamn(har.omrade), hit: omradesNamn(area), pavag: har.pavag,
+      stanna: () => this.varlden(har.omrade), lamna: () => this.varlden(area, har.omrade), tillbaka: () => meny.stangSida() }));
   }
 
   private anslut(v: MenyVal): void {
@@ -266,7 +274,7 @@ export class Klient {
       }
       if (!this.skarm) {
         const lamna = () => {
-          if (v.oppning.op === "enter") this.minnsHamnen(a.spel, v.oppning.area);
+          if (v.oppning.op === "enter") this.minnsBaten(a.spel, v.oppning.area);
           this.skarm?.stoppaResan();
           this.pavag = false;
           a.lamna();
@@ -277,7 +285,8 @@ export class Klient {
         this.skarm.efterSlut = lamna;
         if (v.oppning.op === "enter") {
           const omrade = v.oppning.area;
-          this.skarm.vidSlut = () => this.minnsHamnen(a.spel, omrade);      // också om fliken stängs här
+          this.skarm.vidSlut = () => this.minnsBaten(a.spel, omrade);       // också om fliken stängs här
+          this.skarm.vidErbjudet = (vad) => harErbjudits(this.m.forvaring, this.m.adress, vad);
         }
         // planens A3: en tangent eller ett klick är närvaro i världen (servern lämnar befälet åt starpom efter 20 min utan)
         const narvaro = () => { if (this.anslutning === a) a.narvaro(); };
@@ -287,19 +296,14 @@ export class Klient {
       // ordern på fjärrskrivaren i ett nytt rum och för en ny båt i världen, inte när en sparad båt tas tillbaka
       const ny = v.oppning.op === "enter" ? spel.hello?.new_boat === true : !(v.oppning.op === "join" && v.oppning.token);
       this.skarm.hello(spel, ny);
-      if (v.oppning.op === "enter") this.minnsHamnen(spel, v.oppning.area);     // också om fliken stängs utan "Till menyn"
+      if (v.oppning.op === "enter") this.minnsBaten(spel, v.oppning.area);      // också om fliken stängs utan "Till menyn"
     });
     const a: Anslutning = new Anslutning(this.m.adress!, v.oppning, {
       ...lyss,
-      nere: (skal, igen) => {
-        if (igen === null && v.oppning.op === "enter" && INGEN_BAT.some((s) => skal.startsWith(s))) {
-          glomBorta(this.m.forvaring, this.m.adress, a.spel.overfart?.till ?? v.oppning.area);
-        }
-        lyss.nere(skal, igen);
-      },
+      har: (bat) => { if (v.oppning.op === "enter") this.lamnaBaten(v.oppning.area, bat); },
       overfart: (o, ga) => {
         this.pavag = true;
-        sparaHamn(this.m.forvaring, this.m.adress, { omrade: o.till, bat: o.bat, nar: "", slut: null, pavag: true }, "transferred", o.fran);
+        sparaBat(this.m.forvaring, this.m.adress, { omrade: o.till, bat: o.bat, nar: "", slut: null, pavag: true });
         if (this.skarm) this.skarm.resan(a.spel);
         else status.textContent = o.rader.join(" ");
         if (!ga) return;
@@ -324,14 +328,14 @@ export class Klient {
   }
 
   /** Kaptenen går i land (7.6): menyns lägesrapport om båten, bara i webbläsaren. */
-  private minnsHamnen(spel: Spel, omrade: string): void {
+  private minnsBaten(spel: Spel, omrade: string): void {
     const h = spel.hello;
     if (spel.overfart) return;                     // på väg (7.7): det står redan
     omrade = h?.area ?? omrade;                    // båten kan ha gått vidare till ett annat område
-    const s = this.skarm?.slutet_?.summary as { text?: string; outcome?: string } | undefined;
+    const s = this.skarm?.slutet_?.summary as { text?: string } | undefined;
     if (!h) return;
-    sparaHamn(this.m.forvaring, this.m.adress, { omrade, bat: h.name, slut: s?.text ?? null,
-      nar: `klockan ${klocka(spel.klocka).slice(0, 5)}` }, s?.outcome ?? null);
+    sparaBat(this.m.forvaring, this.m.adress, { omrade, bat: h.name, slut: s?.text ?? null,
+      nar: `klockan ${klocka(spel.klocka).slice(0, 5)}` });
   }
 
   /** Stilla (?stilla): uppdraget `s` spelsekunder framåt. Falskt: inget stilla uppdrag. */

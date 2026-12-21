@@ -546,7 +546,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`ICE_NOTICES`). Att jaktubåten har oss höjer beredskapen som förut (`_seen`).
 
 - **Hamnen och provturen** (`kola` på servern, scenariot `provtur` med en båt, 7.6, 2026-12-21; `sim/scenario/hamnen.py`):
-  världens första område, Kolafjorden (`area.KOLA`, 8 oktober, 10.00), byggt som övningen men utan `WorldTheatre`: fred,
+  **verkstad sedan H2**: spelarna börjar i ett av haven, och `kola` öppnas bara på en lokal server med `K114_HAMNEN=1`
+  (`docs/SERVER.md`). Kolafjorden (`area.KOLA`, 8 oktober, 10.00), byggt som övningen men utan `WorldTheatre`: fred,
   inga fiender, inga sambandstillfällen, övningstorpeder i tub 1 och 2. `harbor_room` lägger 1–8 båtar vid kajen
   (`berth`: västra stranden, 0,1 nm isär, fören mot farledens första punkt). `OwnSystems.moored`: strömmen tar inte båten,
   `Sea.wake` flyttar den inte (`safe_place`), och en ny båt får samma plats (`renewed_boat`). Fart framåt lossar.
@@ -561,8 +562,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Rundturen och genomgången: `docs/system/besattning.md`, Starpom vid kajen.
 
 - **Överfarten** (7.7, 2026-12-21; `sim/overfart.py` tabellerna, `stations/passage.py`, `scenario/inpassering.py`,
-  `campaign.WorldTheatre`, `server/overfarter.py`): vägen Kolafjorden/Barents – Norska havet – Firth of Clyde – Karibien
-  (`LEGS`: dygnen 1, 2 och 9, passet, kanten ut och rutan in). Bara i världen med flera båtar (`World.separate`);
+  `campaign.WorldTheatre`, `server/overfarter.py`): vägen Barents – Norska havet – Firth of Clyde – Karibien, och från verkstadens
+  hamn till Norska havet (`HARBOR_LEGS`;
+  `LEGS`: dygnen 1, 2 och 9, passet, kanten ut och rutan in). Bara i världen med flera båtar (`World.separate`);
   ensamma patruller och scenarier är orörda.
   **Staben** (`Assignment.transfer`): efter provturen (telegrammet kommer genom SKR-112), när patrulltiden i området är ute
   (`ONWARD`; från Karibien, eller med för skadad eller tom båt, hem som förut), eller på kaptenens begäran: `begär clyde`
@@ -599,7 +601,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   eller avslutad gör det inte (`neighbours`). Besticket följer med, och ingen rapport säger att platsen byttes.
 
 - **Norska havet i världen** (`norska-varld`, 7.4, 2026-12-21; `area.NORSKA`, `varld.build_world`, `campaign.WorldTheatre`):
-  världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). På servern sedan 7.7, dit man kommer med båten.
+  världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). På servern sedan 7.7, och i menyn sedan H2.
   Mitten av det är svansens hav. Båtarna börjar i norra och östra halvan, kurs 225
   (Inträdet, nedan). Ordern: patrullera, konvojer och
   styrkor går mot nordost och öster, skona neutrala och fiskebåtar, lyssna akterut efter jaktubåtar.

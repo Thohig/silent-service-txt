@@ -1403,36 +1403,36 @@
   ],
   "omraden": [
    {
-    "nyckel": "kola",
-    "etikett": "Hamnen – Poljarnyj",
-    "titel": "Hamnen: kajen i Poljarnyj och Kolafjorden, oktober 1962",
-    "om": "Här börjar en ny båt. Starpom visar er runt vid kajen om ni vill. Sedan går ni ut genom fjorden, dyker, tar en fix, går till provdjup och tar kontakt med ett eget bevakningsfartyg: ungefär två timmar i spelets tid, fortare med tidskomprimering. Bara övningstorpeder ombord, och inga fiender. Upp till åtta kaptener, en båt var vid samma kaj."
-   },
-   {
     "nyckel": "karibien",
-    "etikett": "Världen – norr om Kuba",
-    "titel": "Världen: kvadraterna norr om Kuba, oktober 1962",
-    "om": "Ett hav som går vidare också när ni inte är ombord. Upp till åtta kaptener, en båt var: konvojer, styrkor och fiendens jakt går efter sin egen tidtabell, och fienden minns det ni gör. Patrullen är två dygn från det ni går in. Loggar ni ut tar starpom befälet, och båten väntar på er. Havet går sju dygn från den 28 oktober och börjar sedan om."
-   }
-  ],
-  "fler_omraden": [
-   {
-    "nyckel": "norska",
-    "etikett": "Norska havet",
-    "titel": "Världen: Norska havet, oktober 1962",
-    "om": "Er båt är här. Konvojer och styrkor går över havet mot Nordnorge, och jaktubåtar följer efter er akterifrån."
+    "etikett": "Karibien – krisen",
+    "titel": "Karibien: kvadraterna norr om Kuba, oktober 1962",
+    "om": "Blockaden ligger runt Kuba. Konvojer, styrkor och fiendens jakt går efter sin egen tidtabell, och fienden minns det ni gör. Upp till åtta kaptener, en båt var, och havet går vidare också när ni inte är ombord. Loggar ni ut tar starpom befälet, och båten väntar på er. Patrullen är två dygn från det ni går in."
    },
    {
     "nyckel": "clyde",
-    "etikett": "Firth of Clyde",
-    "titel": "Världen: Firth of Clyde, oktober 1962",
-    "om": "Er båt är här. Polarisbåtarna går ut från Holy Loch och in igen, och patrullbåtarna vaktar firthen."
+    "etikett": "Firth of Clyde – fred",
+    "titel": "Firth of Clyde: Skottlands västkust, oktober 1962",
+    "om": "Det är fred här: ni lyssnar och rapporterar, och avfyrar inget. Polarisbåtarna går ut från Holy Loch och in igen, och patrullbåtarna vaktar firthen. Upp till åtta kaptener, en båt var, och havet går vidare också när ni inte är ombord. Loggar ni ut tar starpom befälet, och båten väntar på er. Patrullen är två dygn från det ni går in."
    },
    {
     "nyckel": "nord3",
-    "etikett": "Barents hav",
-    "titel": "Världen: Barents hav under packisen, oktober 1962",
-    "om": "Er båt är här, under isen. Amerikanska atomubåtar patrullerar, och ni sänder från vakar och råkar."
+    "etikett": "Barents hav – under isen",
+    "titel": "Barents hav: kvadraten Nord-3 under packisen, oktober 1962",
+    "om": "Isen ligger över er hela tiden. Amerikanska atomubåtar patrullerar, och ni sänder från vakar och råkar. Upp till åtta kaptener, en båt var, och havet går vidare också när ni inte är ombord. Loggar ni ut tar starpom befälet, och båten väntar på er. Patrullen är två dygn från det ni går in."
+   },
+   {
+    "nyckel": "norska",
+    "etikett": "Norska havet – krig",
+    "titel": "Norska havet: väster om Nordnorge, oktober 1962",
+    "om": "Konvojer och styrkor går över havet mot Nordnorge, och jaktubåtar följer efter er akterifrån. Upp till åtta kaptener, en båt var, och havet går vidare också när ni inte är ombord. Loggar ni ut tar starpom befälet, och båten väntar på er. Patrullen är två dygn från det ni går in."
+   }
+  ],
+  "verkstad": [
+   {
+    "nyckel": "kola",
+    "etikett": "Hamnen – Poljarnyj (verkstad)",
+    "titel": "Hamnen: kajen i Poljarnyj och Kolafjorden, oktober 1962",
+    "om": "Här börjar en ny båt. Starpom visar er runt vid kajen om ni vill. Sedan går ni ut genom fjorden, dyker, tar en fix, går till provdjup och tar kontakt med ett eget bevakningsfartyg: ungefär två timmar i spelets tid, fortare med tidskomprimering. Bara övningstorpeder ombord, och inga fiender. Upp till åtta kaptener, en båt var vid samma kaj."
    }
   ],
   "lista_bredd": 44,
@@ -1588,6 +1588,27 @@
   "order_inledning": "Flera order på en rad: kurs 090, fart 5; djup 100 (eller \"och\"). Besättningens förslag godkänns med ja (j) och avslås med nej (n). Frågar en station om din egen order svarar du ja i stället för att upprepa den. En felstavad order ger \"Menade ni …?\", och ja verkställer det.",
   "order": [
    [
+    "Starpom",
+    [
+     "manöverprov (prova båten, ett moment i taget)",
+     "rundtur (båten och besättningen)",
+     "starpom har befälet",
+     "jag har befälet",
+     "lägesrapport",
+     "svara",
+     "sov",
+     "väck mig 04:30",
+     "mässen",
+     "lämna mässen",
+     "lägg 3",
+     "slå 3",
+     "ta upp",
+     "klar",
+     "ny giv",
+     "spela vidare"
+    ]
+   ],
+   [
     "Navigatör",
     [
      "överfart (vid kanten, när staben skickar oss till nästa område)",
@@ -1613,26 +1634,6 @@
      "följ S-1",
      "kurs mot <plats>",
      "botten"
-    ]
-   ],
-   [
-    "Starpom",
-    [
-     "rundtur (vid kajen: båten och besättningen)",
-     "starpom har befälet",
-     "jag har befälet",
-     "lägesrapport",
-     "svara",
-     "sov",
-     "väck mig 04:30",
-     "mässen",
-     "lämna mässen",
-     "lägg 3",
-     "slå 3",
-     "ta upp",
-     "klar",
-     "ny giv",
-     "spela vidare"
     ]
    ],
    [

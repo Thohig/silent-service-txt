@@ -60,6 +60,7 @@ from .harbor import HarborDefense
 from .geo import bearing_to, distance
 from .ownship import boat_name
 from .overfart import AREA_NAMES, LEGS, ONWARD, TASK, next_step
+from .overfart import leg as way
 from .radiogram import RadioMessage
 from .reports import Quality
 from .ship import ShipState
@@ -786,7 +787,7 @@ class WorldTheatre(Theatre):
         """Där en båt som ingen haft går in nu (`Sea.wake`, 7.9): (x, y, kurs), None där den ligger. Platsen valdes när
         havet eller båten skapades, och sedan dess har de andra båtarna och fienden gått någon annanstans."""
         st, bag = boat.state, self.arrivals.get(boat.id)
-        leg = LEGS[(bag["from"], bag["to"])] if bag is not None else None
+        leg = way(bag["from"], bag["to"]) if bag is not None else None
         rng = random.Random(f"inträde:{boat.id}:{world.time}:{st.x:.4f}:{st.y:.4f}")     # rubbar ingen annans slump
         got = place(world, st.x, st.y, st.course, neighbours(world, boat), rng,
                     entries_for(self.adef, leg), self.adef.apart_nm, self.adef.start_clear_nm)

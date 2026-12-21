@@ -350,7 +350,8 @@ def test_version_and_migrations(monkeypatch):
 
 
 def _as_version_2(state: dict) -> dict:
-    """Ett hav som koden före 7.6 sparade det: båtarnas gamla namn, ingen `HarborOfficer`, ingen `PassageStation` och ingen
+    """Ett hav som koden före 7.6 sparade det: båtarnas gamla namn, ingen `HarborOfficer`, `PassageStation` eller
+    `ManeuverTrialOfficer` och ingen
     prenumeration på `TransferOrdered` (7.7)."""
     import json
     text = json.dumps(state)
@@ -358,7 +359,7 @@ def _as_version_2(state: dict) -> dict:
         text = text.replace(new, old)
     state = json.loads(text)
     objs = state["objects"]
-    gone = {i for i, o in enumerate(objs) if o["c"].endswith((":HarborOfficer", ":PassageStation"))}
+    gone = {i for i, o in enumerate(objs) if o["c"].endswith((":HarborOfficer", ":PassageStation", ":ManeuverTrialOfficer"))}
     assert gone
     for o in objs:
         if o["c"] == "sim.game:Game":
@@ -404,7 +405,7 @@ def test_an_area_saved_before_the_harbour_gets_the_new_names_and_the_station():
         a.tick()
         b.tick()
     types = [r.type for r in out]
-    assert types.count("tour.not_here") == 1 and types.count("brief.patrol") == 1
+    assert types.count("tour.stop") == 1 and types.count("brief.patrol") == 1
     assert Sea.from_state(new.to_state()).games[1].scenario.boat_name == "B-130"
 
 
@@ -444,6 +445,40 @@ def test_a_harbour_saved_before_the_crossings_hears_the_staffs_order_once(statio
     again = Sea.from_state(new.to_state())
     for x in again.games:
         assert [h.__self__ for h in x.bus._handlers[TransferOrdered]] == [x.knowledge]
+
+
+def test_a_sea_saved_before_the_trial_gets_its_station():
+    """Hav sparade före H2 (sparformat 4) saknar manöverprovets station: den läggs till, hör larmen, och ordet går."""
+    from sim.scenario.varld import world_patrol_room
+    from sim.sea import Sea
+    from sim.stations import DEFAULT_STATIONS
+    from sim.stations.maneuver_trial import ManeuverTrialOfficer
+    scs = world_patrol_room(random.Random(2), boats=2)
+    sea = Sea(scs[0].world)
+    for sc in scs:
+        Game(sc, seed=2, sea=sea)
+    old = json.loads(json.dumps(sea.to_state()))
+    objs = old["objects"]
+    gone = {i for i, o in enumerate(objs) if o["c"].endswith(":ManeuverTrialOfficer")}
+    assert len(gone) == 2
+    for o in objs:
+        if o["c"] == "sim.game:Game":
+            o["s"]["stations"] = [r for r in o["s"]["stations"] if r["$r"] not in gone]
+        if o["c"] == "sim.events:EventBus":
+            for pair in o["s"]["handlers"]["$d"]:
+                pair[1] = [h for h in pair[1] if h["$bm"].get("$r") not in gone]
+    for i in gone:
+        objs[i] = {"c": "builtins:list", "box": []}
+    old["version"] = 4
+    new = Sea.from_state(old)
+    for g in new.games:
+        assert [type(x) for x in g.stations] == DEFAULT_STATIONS
+    a, b = new.games
+    a.command("manöverprov")
+    for _ in range(10):
+        a.tick()
+        b.tick()
+    assert a.station(ManeuverTrialOfficer).step is not None and b.station(ManeuverTrialOfficer).step is None
 
 
 # ------------------------------------------------------------------ hela spel

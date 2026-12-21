@@ -36,20 +36,27 @@ position.
 
 ## What there is to play
 
-**The harbour – Polyarny** (on the game's server). A new boat starts alongside the quay in the Kola inlet. The starpom
-offers a tour: he takes you through the views one at a time, the stations introduce themselves, and you try one order
-with each. The first order from the staff is a trial run: out through the fjord, dive, take a fix, go to test depth and
-make contact with one of our own patrol ships. Then the staff sends the boat on: the Norwegian Sea, the Firth of Clyde
-and the Caribbean. The crossing takes a minute or two in your cabin; in the guarded passes you choose deep and slow, or
-fast, and if you were heard the enemy is ready for you.
+Everything is played on the game's server. Pick a sea in the menu and you are aboard a new boat at once:
 
-**The World – north of Cuba** (on the game's server). A sea that keeps going while you are not aboard: up to eight
-captains, one boat each, with convoys, task forces and the enemy's hunt following their own schedule, and staff
-orders written from the situation. A patrol lasts two days of game time from when you go in. No login: the browser
-remembers your boat, and if you log out the starpom takes command and the boat waits for you. The sea runs seven days
-from 28 October 1962 and then starts over.
+- **The Caribbean – the crisis:** north of Cuba from 28 October 1962, at war. The blockade, convoys and the hunt.
+- **The Firth of Clyde – peace:** Scotland's west coast from 20 October. Polaris boats go out; you listen and report.
+- **The Barents Sea – under the ice:** beneath the pack ice from 24 October, at peace, with American nuclear submarines.
+- **The Norwegian Sea – war:** convoys bound for northern Norway from 28 October, and hunter submarines astern.
 
-The start menu shows the harbour and the world. The first time, the game opens with a short introduction to October 1962.
+A sea keeps going while you are not aboard: up to eight captains, one boat each, with convoys, task forces and the enemy's
+hunt following their own schedule, and staff orders written from the situation. A patrol lasts two days of game time from
+when you go in. No login: the browser remembers your boat, and if you log out the starpom takes command and the boat waits
+for you. A sea runs seven days and then starts over.
+
+You have **one boat at a time**. Choose another sea and the menu asks once whether you leave the boat you have. To bring
+it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in
+your cabin; in the guarded passes you choose deep and slow, or fast, and if you were heard the enemy is ready for you.
+
+**The first time aboard** the starpom briefs you and offers a tour of the views and the stations, and then a set of
+handling trials: speed, a turn, stop and astern, a new depth, silent running, periscope depth and a fix, one step at a
+time in about ten minutes while the patrol goes on. He breaks off if anything happens.
+
+The first time, the game opens with a short introduction to October 1962. A boat at sea stands at the top of the start menu.
 
 **The older missions** are parked and only listed with `?utveckling=1` in the address. They run entirely in your
 browser, most with a short variant that starts mid-action: an exercise out

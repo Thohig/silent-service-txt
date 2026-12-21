@@ -22,7 +22,7 @@ from ..fmt import fmt_course, nm
 from ..geo import angle_diff
 from ..goals import TrialGoal
 from ..orders import CommandSpec, DeclineSuggestion, Order
-from ..overfart import AREA_NAMES, AREA_RU, DEEP, FAST, LEGS, TASK, Leg, at_edge, days_text, hours, resolve
+from ..overfart import AREA_NAMES, AREA_RU, DEEP, FAST, TASK, Leg, at_edge, days_text, hours, leg, resolve
 from ..overview import Line
 from ..ownship import PERISCOPE_DEPTH
 from ..radiogram import RadioMessage
@@ -92,7 +92,7 @@ class PassageStation(Station):
     def _leg(self) -> Leg | None:
         """Vägen staben skickat oss (None: ingen order)."""
         to = self.game.knowledge.transfer
-        return LEGS.get((self._here(), to)) if to is not None else None
+        return leg(self._here(), to) if to is not None else None
 
     def _nav(self) -> NavigationStation:
         return self.game.station(NavigationStation)
@@ -185,7 +185,7 @@ class PassageStation(Station):
         self.game.station(RadioStation).relayed(RadioMessage(
             f"FRÅN STABEN, NORRA FLOTTAN, GENOM SKR-112. PROVTUREN GODKÄND. {name} GÅR TILL "
             f"{AREA_NAMES[TRIAL_NEXT].upper()} OCH VIDARE MOT KARIBIEN. LÄMNA BARENTS HAV VID "
-            f"{LEGS[('kola', TRIAL_NEXT)].edge.upper()} I UNDERVATTENSLÄGE. STRIDSTORPEDER TAS OMBORD FRÅN "
+            f"{leg('kola', TRIAL_NEXT).edge.upper()} I UNDERVATTENSLÄGE. STRIDSTORPEDER TAS OMBORD FRÅN "
             "BASFARTYGET PÅ VÄGEN.", {"tasks": (TASK,), "transfer": TRIAL_NEXT}))
 
     def _steer(self, leg: Leg) -> None:
@@ -218,7 +218,7 @@ class PassageStation(Station):
 
     def _report_arrival(self) -> None:
         bag = self.game.scenario.arrival
-        gate = LEGS[(bag["from"], bag["to"])].gate
+        gate = leg(bag["from"], bag["to"]).gate
         self.game.say(Role.XO, "passage.arrived", {
             "from": bag["from"], "to": bag["to"], "hours": bag["hours"], "mode": bag["mode"] if gate else None,
             "heard": bag["detected"], "boat": self.game.scenario.boat_name, "renamed": bag.get("renamed"),
@@ -237,7 +237,7 @@ class PassageStation(Station):
 
 # --------------------------------------------------------------------------- fraser
 def _gate(d: dict):
-    return LEGS[(d["from"], d["to"])].gate
+    return leg(d["from"], d["to"]).gate
 
 
 def _refused(d: dict) -> str:

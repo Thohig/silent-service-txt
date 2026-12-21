@@ -1,11 +1,11 @@
-"""Hamnen (7.6): båten vid kajen i Poljarnyj, starpoms rundtur och genomgång, och provturen."""
+"""Hamnen (7.6), verkstad sedan H2: båten vid kajen i Poljarnyj, starpoms rundtur och genomgång, och provturen."""
 import json
 import random
 import re
 
 import pytest
 
-from server.omrade import AREA_MENU, WORLD_AREAS, Area, area_path
+from server.omrade import AREA_MENU, HARBOR, HARBOR_ENV, WORLD_AREAS, Area, area_path, world_areas
 from server.spelare import new_key
 from sim import phrases
 from sim.area import KOLA
@@ -21,6 +21,12 @@ from sim.sea import Sea
 from sim.stations.harbor_officer import DEPART_ORDER, STOPS, HarborOfficer
 
 TOUR_VIEWS = [s.view for s in STOPS]
+
+
+@pytest.fixture(autouse=True)
+def _workshop(monkeypatch):
+    """Hamnen på servern är verkstad sedan H2: miljövariabeln öppnar den."""
+    monkeypatch.setenv(HARBOR_ENV, "1")
 
 
 def _game(seed: int = 1) -> tuple[Game, list]:
@@ -133,9 +139,9 @@ def test_no_goes_straight_to_the_order_and_the_boat_casts_off():
     _until(g, lambda: not g.boat.sys.moored, 30)
     _run(g, 300)
     assert "harbor.cast_off" in _types(out) and distance(x, y, g.boat.state.x, g.boat.state.y) > 0.3
-    g.command("rundtur")                                    # till sjöss: ingen rundtur
+    g.command("rundtur")                                    # till sjöss går den också (H2)
     _run(g, 20)
-    assert "tour.not_here" in _types(out)
+    assert g.status().tour == "översikt"
 
 
 def test_an_unanswered_offer_does_not_stop_the_briefing():
@@ -167,13 +173,14 @@ def test_only_the_fairway_ordered_asks_for_speed():
     _until(g, lambda: not g.boat.sys.moored, 30)
 
 
-def test_the_tour_word_answers_in_other_scenarios():
+def test_the_tour_can_be_done_in_every_scenario():
     g = Game(build_scenario("kuba", random.Random(1)), seed=1)
     out: list = []
     g.bus.subscribe(ReportDelivered, lambda e: out.append(e.report))
     g.command("rundtur")
     _run(g, 15)
-    assert "tour.not_here" in _types(out) and g.status().tour is None
+    assert "tour.stop" in _types(out) and g.status().tour == "översikt"
+    assert "tour.offer" not in _types(out)                  # men den erbjuds bara i världen och vid kajen
 
 
 def test_the_tour_survives_saving():
@@ -228,8 +235,11 @@ def test_a_new_patrol_in_the_world_gets_a_shorter_briefing_only_when_boarded():
 
 
 # ------------------------------------------------------------------ provturen
-def test_the_harbour_is_the_worlds_first_area():
-    assert WORLD_AREAS[0] == "kola" and set(WORLD_AREAS) <= set(AREA_MENU)
+def test_the_harbour_opens_only_with_the_variable(monkeypatch):
+    monkeypatch.delenv(HARBOR_ENV, raising=False)
+    assert HARBOR == "kola" and HARBOR not in WORLD_AREAS and world_areas() == WORLD_AREAS
+    monkeypatch.setenv(HARBOR_ENV, "1")
+    assert world_areas() == (*WORLD_AREAS, "kola") and set(world_areas()) == set(AREA_MENU)
     sc = world_patrol_scenario(random.Random(1), KOLA)
     assert sc.trial and sc.theatre is None and sc.world.goal(TrialGoal) is not None
     assert not sc.at_war and not any(c.side == "enemy" for c in sc.world.contacts)
@@ -297,7 +307,7 @@ def test_the_trial_is_done_with_only_yes(seed):
     _run(g, 5 * 3600, "ja", wait=10)
     assert ended and ended[0].outcome == "trial_done", (g.now, _types(out)[-8:])
     text = ended[0].summary["text"]
-    assert "Norska havet" in text and "Karibien" in text
+    assert "klara för patrull" in text and "Norska havet" not in text and "Karibien" not in text   # H2: inget nästa hav
     done = next(r for r in out if r.type == "train.done")
     assert "provturen är genomförd" in done.text
     assert not any(re.search(r"[A-Za-z]", r.speech or "") for r in out if r.type.split(".")[0] in ("tour", "harbor", "brief"))

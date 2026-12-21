@@ -230,7 +230,7 @@ describe("menyn", () => {
     const k = new Klient(root, { adress: null, tal: new Tal(tyst), kropp: document.body,
       forvaring: { getItem: (x) => (x === INLEDNING_NYCKEL ? "1" : null), setItem() {}, removeItem() {} } });
     k.start();
-    k.menyn!.markeraId("_omrade_kola");
+    k.menyn!.markeraId("_omrade_karibien");
     expect(root.textContent).toContain("Ingen server");
     k.menyn!.stopp();
   });

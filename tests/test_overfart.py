@@ -80,10 +80,12 @@ def _bag(frm: str, to: str, **over) -> dict:
 
 # ---------------------------------------------------------------------- tabellerna
 def test_the_chain_of_areas():
-    assert O.next_step("kola", "karibien") == "norska"
+    assert O.next_step("nord3", "karibien") == "norska" and O.next_step("kola", "karibien") == "norska"
+    assert not any("kola" in leg for leg in O.LEGS) and set(O.HARBOR_LEGS) == {("kola", "norska")}      # verkstaden (H2)
+    assert O.leg("kola", "norska") is not None and O.leg("norska", "kola") is None
     assert O.next_step("norska", "karibien") == "clyde" and O.next_step("karibien", "nord3") == "clyde"
     assert O.next_step("norska", "norska") is None and O.next_step("norska", "kola") is None     # ingen väg till hamnen
-    assert set(O.AREA_WORDS.values()) <= set(AREAS) and {k for leg in O.LEGS for k in leg} == set(O.AREA_NAMES)
+    assert set(O.AREA_WORDS.values()) <= set(AREAS) and {k for leg in O.LEGS for k in leg} == set(O.AREA_NAMES) - {"kola"}
     assert set(O.AREA_NAMES) == set(O.AREA_RU) <= set(AREAS)
     for (a, b), leg in O.LEGS.items():
         assert O.at_edge(leg, *leg.point, AREAS[a].size_nm), (a, b)             # utgångspunkten ligger vid kanten
@@ -333,7 +335,7 @@ def test_the_boat_is_itself_in_the_next_area():
     assert rows["Dygn till sjöss"] == "4,0"
 
 
-@pytest.mark.parametrize("frm,to", [(a, b) for a, b in O.LEGS if a != "kola"])
+@pytest.mark.parametrize("frm,to", list(O.LEGS))
 def test_the_boat_comes_in_at_the_edge_it_came_from(frm, to):
     g, _ = _arrive(_bag(frm, to), AREAS[to])
     st, leg = g.boat.state, O.LEGS[(frm, to)]
@@ -403,8 +405,6 @@ def test_every_phrase_is_spoken_in_russian_without_latin():
 def test_only_yes_takes_the_boat_out_of_every_area(seed):
     """Med bara `ja` går båten till kanten och vidare, från alla områden (navigatörens och starpoms förslag räcker)."""
     for (frm, to) in O.LEGS:
-        if frm == "kola":
-            continue
         g, out = _ordered(AREAS[frm], to, seed + 1)
         g.scenario.theatre.calendar.events.clear()
         for _ in range(14 * 3600):

@@ -54,7 +54,7 @@ def menu() -> dict:
     Radio Moskva med sina tider, uppdragen i avdelningar med beskrivningen som Textual skriver den, rummen och bilden."""
     from ui import menu as m, menu_audio as ma, menu_scene as sc, menutext as mt
     from sim.scenario import ROOMS
-    from server.omrade import AREA_MENU, OPEN_AREAS, WORLD_AREAS
+    from server.omrade import AREA_MENU, HARBOR, WORLD_AREAS
     stamps = {mt.STAMP_TRAINING: "tjanst", mt.STAMP_SECRET: "hemligt", mt.STAMP_TOP_SECRET: "strangt",
               mt.STAMP_SPECIAL: "sarskild"}
     groups = []
@@ -93,10 +93,10 @@ def menu() -> dict:
         "rum": [{"nyckel": r.key, "titel": r.title, "om": r.summary, "minuter": r.minutes} for r in ROOMS.values()],
         # världens områden (planens 5.6, server/omrade.py): läget (epoken, havets datum) frågar menyn servern om
         "omraden": [{"nyckel": k, "etikett": AREA_MENU[k][0], "titel": AREA_MENU[k][1], "om": AREA_MENU[k][2]}
-                    for k in OPEN_AREAS],
-        # områdena som bara nås med båten (7.7): en rad i menyn först när spelarens båt är där
-        "fler_omraden": [{"nyckel": k, "etikett": AREA_MENU[k][0], "titel": AREA_MENU[k][1], "om": AREA_MENU[k][2]}
-                         for k in WORLD_AREAS if k not in OPEN_AREAS],
+                    for k in WORLD_AREAS],
+        # hamnen är verkstad (H2): raden finns bara i utvecklingsläget mot en server som har den öppen
+        "verkstad": [{"nyckel": k, "etikett": AREA_MENU[k][0], "titel": AREA_MENU[k][1], "om": AREA_MENU[k][2]}
+                     for k in (HARBOR,)],
         "lista_bredd": m.LIST_WIDTH, "etikett_bredd": m.LABEL_WIDTH, "ruta_s": m.FRAME_S, "blink_s": m.BLINK_S,
         "bild": {"rader": m.SCENE_ROWS, "min_hojd": m.SCENE_MIN_HEIGHT, "min_kol": sc.MIN_COLS, "min_rader": sc.MIN_ROWS,
                  "text": sc.CAPTION, "farger": {"star": sc.STAR, "hill": sc.HILL, "sea": sc.SEA, "hull": sc.HULL,

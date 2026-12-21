@@ -15,7 +15,7 @@ export interface Hello {
   /** Världens område (M5): området, spelarens nyckel (server/spelare.py) och om båten blev spelarens nu. */
   area?: string; player?: string; new_boat?: boolean;
   /** Världens epok i området, och varför den förra slutade om spelarens båt var i den (M5.5, server/omrade.py). */
-  epoch?: number; epoch_end?: "havet" | "driftsattning";
+  epoch?: number; epoch_end?: "havet" | "driftsattning" | "hamnen";
   /** Det fasta kort som servern räknar med att klienten har (kortfil.ts, 7.5): dess delar skickas inte. */
   kort?: string;
 }
@@ -23,6 +23,7 @@ export interface Hello {
 /** Raden i loggen när spelarens förra värld har slutat sedan sist (M5.5). */
 export function epokSlut(h: Hello): string | null {
   if (!h.epoch_end) return null;
+  if (h.epoch_end === "hamnen") return "Hamnen i Poljarnyj är stängd, och er förra båt är hemkallad: ni har en ny båt i havet ni valde.";
   const ny = h.epoch ? ` (epok ${h.epoch})` : "";
   return h.epoch_end === "havet"
     ? `Havets tid är slut: världen har börjat om${ny}, och er förra båt är hemkallad.`
@@ -50,7 +51,14 @@ export interface Overfart {
   fran: string; till: string; bat: string; dygn: number; resa_s: number; kvar_s: number; vantar: boolean; rader: string[];
 }
 
-export class ServerFel extends Error {}
+/** Spelarens båt i ett annat hav än det han valde (H2, server/app.py HasBoat). */
+export interface HarBat { omrade: string; bat: string; pavag: boolean }
+
+export class ServerFel extends Error {
+  constructor(text: string, readonly har: HarBat | null = null) {
+    super(text);
+  }
+}
 
 export class Spel {
   hello: Hello | null = null;
@@ -73,7 +81,7 @@ export class Spel {
     const msg = JSON.parse(text) as { [k: string]: Json };
     this.senast = null;
     this.antecknat = 0;
-    if ("error" in msg) throw new ServerFel(String(msg["error"]));
+    if ("error" in msg) throw new ServerFel(String(msg["error"]), (msg["har"] as unknown as HarBat | undefined) ?? null);
     if ("overfart" in msg) {
       this.overfart = msg["overfart"] as unknown as Overfart;
       this.senast = "overfart";

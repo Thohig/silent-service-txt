@@ -3,6 +3,35 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – H2: haven öppnas direkt, hamnen blir verkstad
+
+- **Menyn** visar de fyra haven: Karibien (krisen), Firth of Clyde (fred), Barents hav (under isen) och Norska havet (krig),
+  med datum och kaptener. Spelaren väljer ett och är ombord direkt i en ny båt, på 7.9:s inträdesplatser. En båt ute står
+  överst ("Fortsätt i Karibien"). Den som sänkts eller gått hem väljer hav igen. Förut började alla med provturen från kajen i
+  Poljarnyj, och Clyde, Barents och Norska havet nåddes bara med överfarten.
+- **En båt i världen åt gången.** Väljer spelaren ett annat hav frågar menyn en gång: fortsätt med båten, eller lämna den (hon
+  går hem, platsen blir ledig, och det går inte att ångra). Den som vill ta med båten använder överfarten, som är kvar. Servern
+  avgör, också för samma nyckel i flera flikar; är det nya havet fullt är den gamla båten kvar.
+- **Starpom ombord:** genomgången först, sedan erbjuds rundturen, som nu går till sjöss, och efter den ett **manöverprov**: fart,
+  gir, stopp, back, nytt djup, tyst gång, periskopdjup med en fix (under isen isekolodet), och tillbaka. En gång var per
+  spelare; `rundtur` och `manöverprov` går alltid. Provet är inget uppdrag och rör inte utfallet, har inget vapenmoment, och
+  slutar med "Vi tar provet en annan gång" av ett larm, ett hot inom 4 nm eller en egen order om annat. Bot som svarar efter
+  5 s: 7–12 min (Barents 7, Clyde 10, Karibien och Norska havet 11, där stjärnfixen tar två).
+- **Hamnen** (`kola`) är borta ur serverns områden och ur överfartens väg (Barents – Norska havet – Clyde – Karibien). Koden och
+  testerna är kvar som verkstad: `K114_HAMNEN=1` på en lokal server, och raden bara med `?utveckling=1`. Regeln som tar en
+  förtöjd båt ifrån en frånvarande kapten gäller aldrig i haven.
+- **Sparade filer:** en hamn i datamappen stängs när lobbyn startar. Den som hade sin båt vid kajen väljer hav och får en rad om
+  varför, en båt på väg från Kolafjorden kommer fram som förut, och filen läggs i arkivet. Provat med en fil sparad av 9856930
+  (`tests/data/hamnen-9856930.json.gz`). Sparformat 5: manöverprovets station läggs till i äldre hav. En klientsida från före
+  steget som frågar efter hamnen får "hamnen är stängd. Ladda om sidan och välj ett hav i menyn".
+- **Provturen** (`?scenario=provtur`) är bevarad. Två texter ändrade: orderns punkt 6 och slutets mening pekar inte längre mot
+  Norska havet och Karibien. Rundturen går nu att göra i alla scenarier med ordet; förut svarade starpom att den tas vid kajen.
+- **Var:** `server/omrade.py` (`WORLD_AREAS`, `HARBOR_ENV`, `owners_live`, `give_up`, `boat_of`), `server/app.py` (`HasBoat`,
+  `_chooses`, `_elsewhere`, `_new_sea`), `server/hamnen.py`, `sim/net.py` (`Room.offer`, `give_up`), `sim/overfart.py`
+  (`HARBOR_LEGS`, `leg`), `sim/stations/maneuver_trial.py`, `harbor_officer.py`, `sim/state.py`; klienten `meny.ts`, `minbat.ts`
+  (förut `hamn.ts`), `sidor.ts` (`LamnaBaten`). `docs/SERVER.md`, `docs/system/`. Tester: `tests/test_byt_hav.py`,
+  `tests/test_manoverprov.py`, `e2e/varlden.spec.ts`.
+
 ## 2026-12-21 – P1 rättat efter granskningen: ingen dubbel ping, ingen "någon söker" mitt i jakten
 
 - **En ping i sekunden då sonar slutar lyssna** sades både för sig ("Aktiv sonar i bäring 046 …") och i sammanfattningen:

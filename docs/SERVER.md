@@ -87,9 +87,27 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
 
 ### Världens områden (M5.1, 2026-12-20)
 
-Världen (`docs/VARLDEN.md` § 10) har ingen kod: `{"op": "enter", "area": "karibien", "player": …}` går in i området (`kola`,
-hamnen, sedan 7.6: `server/omrade.py` `WORLD_AREAS`). I `norska`, `clyde` och `nord3` kommer man bara in med båten
-(`OPEN_AREAS`, 7.7): annars svarar området "ni har ingen båt här".
+Världen (`docs/VARLDEN.md` § 10) har ingen kod: `{"op": "enter", "area": "karibien", "player": …}` går in i området
+(`server/omrade.py` `WORLD_AREAS`: `karibien`, `clyde`, `nord3`, `norska`). Alla fyra går att gå in i med en ny båt sedan H2.
+
+**En båt i världen åt gången** (H2, 2026-12-21). Har nyckeln en båt i ett annat hav, eller på väg till ett, svarar lobbyn
+`{"error": "ni har redan en båt i …", "har": {"omrade", "bat", "pavag"}}`; klienten frågar spelaren en gång och går in igen
+med `"lamna": "<området>"`. Lobbyn håller ett lås per ägare (`_chooses`), frågar varje annat hav (`Areas.boat_of`: läget bredvid
+sparfilen har `owners`, eller processen med `har`; `owners` går aldrig ut i `/k114/omraden`), låter spelaren in i det nya
+havet och tar först sedan bort den gamla båten (`Area.give_up`, processens `lamna`; händelsen `lamnad` i loggen). Är det nya
+havet fullt har han alltså båten kvar. Platsen får genast en ny ledig båt, och en annan flik med den lämnade båten stängs.
+Svarar ett hav inte får spelaren ett nej ("servern hann inte svara"), aldrig två båtar.
+
+**Erbjudandena:** `"erbjud": ["rundtur", "manöverprov"]` i `enter` är det starpom inte erbjudit spelaren förut. Klienten
+minns det (`k114.erbjudet`); utan fältet (en äldre sida, en bot) erbjuds inget.
+
+**Hamnen är verkstad** (H2): `kola` går bara att öppna när `K114_HAMNEN=1` är satt, på den egna datorn:
+`K114_HAMNEN=1 uv run python -m server --alla-origin`, och `?utveckling=1&server=ws://127.0.0.1:8802`. Sätt den aldrig på
+servern. Startar lobbyn utan den och datamappen har en hamn från förr stängs den en gång (`server/hamnen.py`): båtar som
+lämnat fjorden går till `overfarter.json`, ägarna till dem vid kajen skrivs i `hamnen.json` (0600, bara nyckelns SHA-256) och
+får veta varför i sin nästa hälsning (`epoch_end: "hamnen"`), och filen läggs i arkivet. En klientsida från före H2 som frågar
+efter `kola` får "det finns inget sådant område: hamnen är stängd. Ladda om sidan och välj ett hav i menyn" och försöker
+inte igen; går den in i ett annat hav fungerar den som förut, utan erbjudanden, men frågan om båten blir ett fel i texten.
 
 **Överfarten** (7.7, `server/overfarter.py`): en båt med utfallet `transferred` packas av områdets process, sparas i dess
 fil (`posts`) och går till lobbyn i ramen `f`. Lobbyn skriver den i `overfarter.json` (0600; ägaren bara som nyckelns
@@ -97,8 +115,8 @@ SHA-256), svarar `kvitto`, och säger `{"overfart": …}` till klienten, som gå
 resan är slut (60 s + 5 s per dygn, högst 120). Då skickas `enter` med packningen, och målets process sparar havet med
 båten innan den kvitterar (ramen `k`). Fullt: ramen `w`, nytt försök var 10:e sekund. Numret gör att en överfart som
 skickas två gånger aldrig ger två båtar, och ett känt nummer kvitteras också när båten är borta. Går spelaren in i området
-han lämnat medan båten är på väg gäller resan, utom när båten väntar på en plats i ett fullt område (`full` i filen): då får
-han en ny båt där (i praktiken i hamnen), och den andra står kvar vid kanten.
+han lämnat medan båten är på väg gäller resan, utom när båten väntar på en plats i ett fullt område (`full` i filen): då
+frågar lobbyn om han lämnar den, som för en båt i ett annat hav (H2).
 
 Lobbyn startar en process per område (`server/omrade.py`, `python -m server.omrade NYCKEL FIL FRÖ`) när den första
 båten går in, och ber den spara och stänga när den sista gått; ett område utan båtar är bara en fil i

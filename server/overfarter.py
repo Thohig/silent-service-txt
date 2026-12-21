@@ -4,8 +4,8 @@ En båt som lämnat ett område (utfallet `transferred`) packas av områdets pro
 sparfil tills lobbyn kvitterat, och kommer hit i en ram (`f`). Resan tar `trip_s` i verklig tid, ungefär en till två minuter:
 kaptenen är i hytten så länge (klienten), eller borta. Sedan går båten in i nästa område när kaptenen är där: lobbyn
 skickar packningen med `enter`, och områdets process kvitterar (`k`) när den sparat havet med båten. Är området fullt
-(`w`) väntar båten vid kanten, och lobbyn försöker igen var `EDGE_RETRY_S`. Väntan har ingen övre gräns, så den vars båt
-väntar på en plats i området (`full`) kan gå in i hamnen och få en ny båt där; den andra står kvar vid kanten.
+(`w`) väntar båten vid kanten, och lobbyn försöker igen var `EDGE_RETRY_S`. Väntan har ingen övre gräns, så kaptenen
+kan lämna båten i menyn och välja ett annat hav (H2, `drop`): båten på väg är spelarens båt, och han har bara en.
 
 Båten försvinner aldrig och blir aldrig två: varje överfart har ett eget nummer. Den som skickas en gång till (lobbyn eller
 processen dog före kvittensen) känns igen, av lobbyn här (`done`) och av området (`Area.arrived`).
@@ -22,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-from sim.overfart import AREA, LEGS, trip_lines
+from sim.overfart import AREA, leg, trip_lines
 
 FILE = "overfarter.json"
 TRIP_BASE_S = 60.0              # hytten under överfarten: så länge …
@@ -42,7 +42,7 @@ def valid(post) -> bool:
     if not isinstance(post, dict) or not all(isinstance(post.get(k), str) for k in ("id", "owner")):
         return False
     bag = post.get("bag")
-    return isinstance(bag, dict) and (bag.get("from"), bag.get("to")) in LEGS and \
+    return isinstance(bag, dict) and leg(bag.get("from"), bag.get("to")) is not None and \
         isinstance(bag.get("hours"), (int, float)) and isinstance(bag.get("name"), str)
 
 
@@ -99,6 +99,19 @@ class Crossings:
             self.done = [*self.done, id][-DONE_KEPT:]
             self._saved()
 
+    def drop(self, owner: str) -> None:
+        """Ägaren har lämnat sin båt för ett annat hav (H2): överfarten går inte in någonstans, och numret är använt."""
+        gone = [i for i, p in self.posts.items() if p["owner"] == owner]
+        for i in gone:
+            del self.posts[i]
+        if gone:
+            self.done = [*self.done, *gone][-DONE_KEPT:]
+            self._saved()
+
+    def of(self, owner: str) -> list[dict]:
+        """Ägarens överfarter."""
+        return [p for p in self.posts.values() if p["owner"] == owner]
+
     def _saved(self) -> bool:
         try:
             self.save()
@@ -109,7 +122,7 @@ class Crossings:
 
     def find(self, owner: str, area: str) -> dict | None:
         """Överfarten som gäller när ägaren vill in i `area`: till området, eller därifrån (båten han lämnade det med; inte
-        om den väntar på en plats i ett fullt område: då får han en ny båt)."""
+        om den väntar på en plats i ett fullt område: då är frågan om han lämnar den, `app.Server._elsewhere`)."""
         mine = [p for p in self.posts.values() if p["owner"] == owner]
         return next((p for p in mine if p["bag"]["to"] == area), None) or \
             next((p for p in mine if p["bag"]["from"] == area and not p.get("full")), None)

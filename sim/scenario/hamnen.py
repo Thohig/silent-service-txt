@@ -1,10 +1,13 @@
 """Hamnen och provturen (7.6): båtarna vid kajen i Poljarnyj, och ut genom Kolafjorden.
 
-Kolafjorden (`area.KOLA`) som världens första område: en ny båt ligger förtöjd vid kajen, starpom erbjuder en rundtur
+Kolafjorden (`area.KOLA`) som område: en ny båt ligger förtöjd vid kajen, starpom erbjuder en rundtur
 (`stations/harbor_officer.py`), och ordern är en provtur: ut genom fjorden i ytläge, dykning utanför mynningen, en fix,
 provdjup och kontakt med ett eget bevakningsfartyg (övningsledarens steg, `stations/training.py`). När den är klar är
-båten klar för patrull, och nästa order säger Norska havet och vidare mot Karibien (överfarten, 7.7, `sim/overfart.py`). Upp till
-åtta båtar i samma fjord (`varld.world_patrol_room`), eller en ensam (scenariot `provtur`).
+båten klar för patrull.
+
+Hamnen är verkstad sedan H2: spelarna börjar i ett av haven. Provturen går att köra som scenario, och hamnen med upp till åtta
+båtar på en lokal server (`server.omrade.HARBOR_ENV`); där säger stabens nästa order Norska havet och vidare (överfarten, 7.7,
+`sim/overfart.py`). Båtarna ligger i samma fjord (`varld.world_patrol_room`), eller en ensam (scenariot `provtur`).
 
 Fred: inga fiender, ingen stab som ger uppgifter (`campaign.WorldTheatre`) och bara övningstorpeder ombord.
 """
@@ -48,9 +51,9 @@ DATUM: {date}
    ANMÄL NÄR PROVTUREN ÄR KLAR.
 5. INGA SKARPA VAPEN. TUB 1 OCH 2
    LADDADE MED ÖVNINGSTORPEDER.
-6. DÄREFTER: NORSKA HAVET OCH VIDARE MOT
-   KARIBIEN. ORDERN GES NÄR PROVTUREN
-   ÄR ANMÄLD.
+6. DÄREFTER ÄR BÅTEN KLAR FÖR PATRULL.
+   NÄSTA ORDER GES NÄR PROVTUREN ÄR
+   ANMÄLD.
 
 SLUT
 """
@@ -75,8 +78,8 @@ def moored_boat(seabed, n: int, id: str) -> OwnShip:
 
 def _outcomes(boat: str) -> dict[str, str]:
     return {
-        "trial_done": f"Provturen är genomförd. {boat} och besättningen är klara för patrull. Nästa order från staben: "
-                      "genom Norska havet och vidare mot Karibien.",
+        "trial_done": f"Provturen är genomförd. {boat} och besättningen är klara för patrull. Staben i Severomorsk "
+                      "är nöjd.",
         "patrol_end": f"Tiden är ute och {boat} har inte anmält provturen. Staben i Severomorsk vill ha en förklaring.",
         "neutral_sunk": f"Ett sovjetiskt fartyg har sänkts under provturen. {boat} går in till Poljarnyj, och befälhavaren "
                         "kallas till staben.",

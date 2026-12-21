@@ -13,10 +13,10 @@ test("världen ur menyn", async ({ page }) => {
   const ramar: string[] = [];                     // … och det servern skickar
   page.on("websocket", (ws) => ws.on("framereceived", (f) => ramar.push(String(f.payload))));
   await page.goto(sida);
-  const rad = page.getByRole("option", { name: "Världen – norr om Kuba" });
+  const rad = page.getByRole("option", { name: "Karibien – krisen" });
   await rad.click();
   const beskrivning = page.locator(".beskrivning");
-  await expect(beskrivning).toContainText("Världen: kvadraterna norr om Kuba");
+  await expect(beskrivning).toContainText("Karibien: kvadraterna norr om Kuba");
   await expect(beskrivning).toContainText(/En ny värld \(epok 1\)|Epok 1\./);
   await expect(beskrivning).toContainText("Ni får en ledig båt när ni går in.");
   await rad.dblclick();
@@ -33,37 +33,58 @@ test("världen ur menyn", async ({ page }) => {
   await order.press("Enter");
   await expect(page.locator(".s-contour").first()).toBeAttached();
   await page.getByRole("button", { name: "Till menyn" }).click();
-  await page.getByRole("option", { name: "Världen – norr om Kuba" }).click();
+  await page.getByRole("option", { name: "Karibien – krisen" }).click();
   await expect(page.locator(".beskrivning")).toContainText("Ni har varit här förut");
   await expect(page.locator(".beskrivning")).toContainText(/Epok 1\./);
   expect(await page.evaluate(() => localStorage.getItem("k114.epoker"))).toContain('"karibien":1');
   expect(fel).toEqual([]);
 });
 
-test("en ny båt i hamnen: rundturen byter vy, och menyn minns båten", async ({ page }) => {
+test("direkt in i ett hav: rundturen och manöverprovet erbjuds en gång, och ett annat hav frågar om båten", async ({ page }) => {
+  test.setTimeout(240_000);
   const fel: string[] = [];
   page.on("pageerror", (e) => fel.push(e.message));
   await page.goto(sida);
-  const rad = page.getByRole("option", { name: "Hamnen – Poljarnyj" });
-  await expect(page.locator(".beskrivning")).toContainText("Nästa order: provturen");      // markerad från början
-  await rad.dblclick();
-  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
+  const in_ = async (namn: string) => {
+    await page.getByRole("option", { name: namn }).dblclick();
+  };
   const order = page.getByRole("textbox", { name: "Order" });
-  await order.press("Enter");
-  await expect(page.locator(".fjarrskrivare .text")).toContainText("PROVTUR");
-  await order.press("Enter");
-  await expect(page.locator(".orderrad .forslag")).toContainText("rundtur", { timeout: 40_000 });
-  await order.fill("ja");
-  await order.press("Enter");
+  const befalet = async () => {
+    await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
+    await order.press("Enter");
+    await order.press("Enter");
+    await expect(page.locator(".fjarrskrivare")).toHaveCount(0);
+  };
+  const svara = async (t: string) => { await order.fill(t); await order.press("Enter"); };
+  const forslag = page.locator(".orderrad .forslag");
   const logg = page.locator(".spel section.logg");
+  await in_("Barents hav – under isen");
+  await befalet();
+  await expect(forslag).toContainText("rundtur", { timeout: 60_000 });
+  await svara("ja");
   await expect(logg).toContainText("Här är centralen", { timeout: 20_000 });
   await order.press("Escape");                                                             // vidare
   await expect(page.locator(".spel")).toHaveAttribute("data-vy", "sjökort", { timeout: 20_000 });
-  await order.fill("rundtur slut");
-  await order.press("Enter");
+  await svara("rundtur slut");
   await expect(page.locator(".spel")).toHaveAttribute("data-vy", "översikt", { timeout: 20_000 });
+  await expect(forslag).toContainText("manöverprov", { timeout: 60_000 });
+  await svara("ja");
+  await expect(logg).toContainText("Manöverprov, 8 moment", { timeout: 20_000 });
+  await expect(logg).toContainText("(Manöverprov, 1 av 8.)", { timeout: 30_000 });
+  await svara("manöverprov slut");
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem("k114.erbjudet")) ?? "{}"))
+    .toEqual({ [`ws://127.0.0.1:${SERVER_PORT}/k114`]: ["rundtur", "manöverprov"] });
   await page.getByRole("button", { name: "Till menyn" }).click();
-  await rad.click();
-  await expect(page.locator(".beskrivning")).toContainText(/Lägesrapport: B-\d+ ligger i Kolafjorden/);
+  await expect(page.getByRole("option", { name: "Fortsätt i Barents hav" })).toBeVisible();
+  await expect(page.locator(".beskrivning")).toContainText(/Lägesrapport: B-\d+ är i Barents hav/);   // markerad från början
+  await in_("Firth of Clyde – fred");                                                      // en båt åt gången
+  await expect(page.locator(".startmeny .inledning")).toContainText(/B-\d+ är i Barents hav/, { timeout: 30_000 });
+  await page.getByRole("button", { name: "Lämna båten och gå in i Firth of Clyde" }).click();
+  await befalet();
+  await page.getByRole("button", { name: "Till menyn" }).click();
+  await expect(page.getByRole("option", { name: "Fortsätt i Firth of Clyde" })).toBeVisible();
+  await in_("Fortsätt i Firth of Clyde");                                                  // samma båt, ingen fråga
+  await expect(order).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".fjarrskrivare")).toHaveCount(0);
   expect(fel).toEqual([]);
 });

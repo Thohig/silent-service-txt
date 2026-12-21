@@ -18,7 +18,8 @@ from ..goals import OwnBoatSunk, PatrolGoal
 from ..helo import HeloDef, HeloPatrol
 from ..entities import Vessel
 from ..entry import entries_for, neighbours, place
-from ..overfart import LEGS, Leg
+from ..overfart import Leg
+from ..overfart import leg as way
 from ..ownship import BOAT_NAMES, OwnShip
 from ..ship import ShipState
 from ..theatre import TheatreDef
@@ -208,9 +209,8 @@ def _outcomes(name: str, boat: str, adef: AreaDef = KARIBIEN) -> dict[str, str]:
 
 
 # Världspatrullerna som går att mäta och prova med en båt (`kalibrering/varld.py`, tester): nyckeln → området.
-# "karibien" är också scenariot i menyn; Kolafjorden (7.6) är hamnen och
-# ingen patrull (`hamnen.py`, scenariot `provtur`). Clydes
-# värld (7.1), Barents (7.2, packisen i Nord-3) och Norska havet (7.4) står inte i menyn och inte på servern (`WORLD_AREAS`).
+# På servern är de haven i menyn (`server.omrade.WORLD_AREAS`, H2). Kolafjorden (7.6) är verkstadens hamn och ingen
+# patrull (`hamnen.py`, scenariot `provtur`).
 WORLD_SCENARIOS = {"karibien": "karibien", "clyde-varld": "clyde", "barents-varld": "nord3", "norska-varld": "norska"}
 
 
@@ -360,7 +360,7 @@ def renewed_boat(scenario: Scenario, rng: random.Random, n: int, old: OwnShip | 
     if scenario.trial:                              # en ny båt vid kajen, på sin plats (7.6)
         return moored_boat(world.env.seabed, n, f"{base}-{k}"), dataclasses.replace(scenario, crew=_crew())
     adef = scenario.theatre.adef if scenario.theatre is not None and scenario.theatre.adef is not None else KARIBIEN
-    leg = LEGS[(arrival["from"], arrival["to"])] if arrival is not None else None
+    leg = way(arrival["from"], arrival["to"]) if arrival is not None else None
     boat = OwnShip(_start_state(adef, rng, leg), id=f"{base}-{k}")
     _clear_start(boat, world, rng, neighbours(world, boat), adef, leg)
     if arrival is not None:
