@@ -9,6 +9,8 @@ Vägar (bakom Caddys `handle /k114*`):
   per område som startas här och sparas och stängs när den sista båten gått); hälsningen har då `"area"`, ingen kod och
   spelarens nyckel i `"player"` (`server/spelare.py`, M5.2: klienten skapar den och sparar den innan den går in; utan
   nyckel svarar servern `NO_KEY` och skapar ingen, så att ingen båt hör till en nyckel som webbläsaren inte har).
+  `"kort"` är namnet på områdets fasta kort om klienten hämtat det från Pages (`sim/chartfile.py`, 7.5): är det
+  havets kort står det i hälsningen, och land, djupkurvor och fyrar skickas inte.
 - `/k114/omraden`: världens områden som menyn visar dem innan man går in (`Areas.status`, planens 5.6): epoken, om
   världen börjar om, havets datum och kaptenerna inne; läsbar från `origins` (CORS). Inga spelare.
 - `/k114/halsa`: `{"rum": …, "spelare": …, "alla_rum": …, "omraden": …, "i_omraden": …}` (`caddy/installera.sh` i
@@ -42,6 +44,7 @@ from websockets.asyncio.server import ServerConnection, serve as ws_serve
 from websockets.extensions.permessage_deflate import ServerPerMessageDeflateFactory
 from websockets.exceptions import ConnectionClosed
 
+from sim.chartfile import valid_name
 from sim.net import Clock, Seat, is_presence, mark_text, order_text
 
 from . import granser, handelser
@@ -300,7 +303,7 @@ class Server:
         since = time.monotonic()
         try:
             try:
-                area = await self.areas.enter(key, c, player, addr)
+                area = await self.areas.enter(key, c, player, addr, valid_name(first.get("kort")))
             except AreaFull as e:                       # den nionde båten (M5.4)
                 raise LobbyError(str(e)) from None
             bucket = self.guard.orders()

@@ -1,6 +1,7 @@
 // Förbindelsen med servern (server/app.py): skapa ett rum, gå med med kod eller gå in i världens område, sedan bara
 // order. Platsens nyckel sparas så att en tappad förbindelse (eller en omladdad sida) tar tillbaka samma båt. I världen
 // är det spelarens nyckel (M5.2, server/spelare.py): anonym, ingen inloggning, och båten hör till den.
+import type { Kortfil } from "./kortfil";
 import { ServerFel, Spel, type Handelse } from "./spel";
 
 export const MAX_ORDER = 200;            // net.py MAX_ORDER_CHARS: längre stänger förbindelsen
@@ -40,7 +41,7 @@ export interface Plats { code: string; token: string; room: string; boat: number
 export interface Forvaring { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 
 export type Oppning = { op: "create"; room: string } | { op: "join"; code: string; token?: string }
-  | { op: "enter"; area: string; player?: string };
+  | { op: "enter"; area: string; player?: string; kort?: string };
 
 export interface Lyssnare {
   hello(spel: Spel): void;
@@ -165,6 +166,13 @@ export class Anslutning {
     private socket: SocketFabrik = (u) => new WebSocket(u),
     private nu: () => number = () => Date.now() / 1000,
   ) {}
+
+  /** Områdets fasta kort (kortfil.ts): servern får namnet när klienten går in, också efter ett avbrott. */
+  medKort(k: Kortfil): void {
+    if (this.oppning.op !== "enter") return;
+    this.spel.kort = k;
+    this.oppning = { ...this.oppning, kort: k.namn };
+  }
 
   oppna(): void {
     this.stangd = false;

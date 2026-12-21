@@ -346,12 +346,13 @@ class Area:
         return room
 
     # ------------------------------------------------------------------ anslutningarna
-    def enter(self, c: int, player: str | None = None, addr: str | None = None) -> list[tuple[int, str, str]]:
+    def enter(self, c: int, player: str | None = None, addr: str | None = None,
+              chart: str | None = None) -> list[tuple[int, str, str]]:
         """En spelare går in med sin nyckel (`spelare.py`), som klienten skapat och sparat innan. Båten som hör till
         nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan nyckel får en båt som har en ägare.
         Utan nyckel (eller en som inte ser ut som en) går ingen in: servern skapar aldrig nyckeln själv, för en båt
         som gavs till en nyckel som aldrig nådde webbläsaren vore borta för gott. addr: adressens saltade hash
-        (lobbyn), bara för händelseloggen."""
+        (lobbyn), bara för händelseloggen. chart: det fasta kort klienten har ur sin fil (`sim/chartfile.py`, 7.5)."""
         key = valid_key(player)
         if key is None:
             return [(c, "e", NO_KEY)]
@@ -366,7 +367,7 @@ class Area:
         seat = self.room.seats[n]
         if seat.connected:
             return [(c, "e", "båten har redan en kapten")]
-        self.room.take(token=seat.token)
+        self.room.take(token=seat.token, chart=chart)
         new = self.owners[n] is None
         self.owners[n] = h
         self.seen[n] = time.time()
@@ -708,7 +709,7 @@ async def _serve(area: Area, out) -> None:
                     msg = json.loads(line)
                     op = msg.get("op")
                     if op == "enter":
-                        emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr")))
+                        emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr"), msg.get("kort")))
                     elif op == "msg":
                         emit(area.message(int(msg["c"]), str(msg["text"])))
                     elif op == "touch":
@@ -821,10 +822,10 @@ class AreaProcess:
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    def enter(self, c: int, player: str | None, addr: str | None = None) -> None:
-        """addr: adressens saltade hash (`Guard.address`), för händelseloggen."""
+    def enter(self, c: int, player: str | None, addr: str | None = None, chart: str | None = None) -> None:
+        """addr: adressens saltade hash (`Guard.address`), för händelseloggen. chart: klientens fasta kort."""
         self.conns.add(c)
-        self._send({"op": "enter", "c": c, "player": player, "addr": addr})
+        self._send({"op": "enter", "c": c, "player": player, "addr": addr, "kort": chart})
 
     async def ask(self, op: str, timeout: float = 10.0):
         """En fråga till områdets process (`k114-admin`, "batar"); svaret, eller None om processen inte svarar."""
@@ -890,7 +891,8 @@ class Areas:
         """Kaptenerna i alla områdena (anslutningarna)."""
         return sum(len(p.conns) for p in self.open.values() if not p.done.is_set())
 
-    async def enter(self, key: str, c: int, player: str | None, addr: str | None = None) -> AreaProcess:
+    async def enter(self, key: str, c: int, player: str | None, addr: str | None = None,
+                    chart: str | None = None) -> AreaProcess:
         """AreaFull: området har `BOATS` kaptener eller världen `MAX_WORLD_BOATS` (den nionde får nej)."""
         if key not in world_areas():
             raise KeyError(key)
@@ -909,7 +911,7 @@ class Areas:
                                 self.recalled)
                 await p.start()
                 self.open[key] = p
-            p.enter(c, player, addr)
+            p.enter(c, player, addr, chart)
             return p
 
     async def leave(self, p: AreaProcess, c: int, grace: bool = True, why: str | None = None) -> None:

@@ -11,14 +11,15 @@ const DIST = fileURLToPath(new URL("../dist-e2e/", import.meta.url));
 const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
 const FORSTA = ORD.meny.uppdrag[0]!.varianter[0]!;
 
-/** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten). */
+/** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten).
+ * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen. */
 function klientensStorlek(): { byte: number; filer: string[] } {
   const filer: string[] = [];
   const ga = (dir: string, rel: string) => {
     for (const f of readdirSync(dir)) {
       const p = join(dir, f);
       if (statSync(p).isDirectory()) {
-        if (f !== "py" && f !== "ljud") ga(p, `${rel}${f}/`);
+        if (f !== "py" && f !== "ljud" && f !== "kort") ga(p, `${rel}${f}/`);
       } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE")) filer.push(`${rel}${f}`);
     }
   };

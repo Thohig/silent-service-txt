@@ -27,12 +27,20 @@ export class ChartTable {
   private blocks = new Map<number, unknown[]>();
   private blocksOf = new Map<number, number[]>();
 
+  /** `fast`: delarna i områdets fasta kort (kortfil.ts); de har numren 0, 1, 2 … i båda ändarna och skickas aldrig. */
+  constructor(private fast: readonly unknown[] = []) {
+    this.borja();
+  }
+
+  private borja(): void {
+    this.parts.clear();
+    this.blocks.clear();
+    this.blocksOf.clear();
+    this.fast.forEach((del, i) => this.parts.set(i, del));
+  }
+
   unpack(p: ChartPacket): ChartView {
-    if (p.reset) {
-      this.parts.clear();
-      this.blocks.clear();
-      this.blocksOf.clear();
-    }
+    if (p.reset) this.borja();
     for (const [j, pts] of p.blocks) this.blocks.set(j, decode(pts) as unknown[]);
     for (const entry of p.new) {
       if (entry.length === 3) {

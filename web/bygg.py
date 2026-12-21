@@ -4,8 +4,8 @@
     python -m http.server -d web/dist 8000   # prova på http://localhost:8000
 
 Sedan bytet (M8.2, docs/BYTET.md) är startsidan klienten (`web/client/`), inte längre Textual i Pyodide. Mappen får
-klientens ljud (`ljud/`, `web/ljud.py`, 6.1), ensamspelets paket (`py/k114-sim.zip`, `web/sim_paket.py`, 6.4) och
-`.nojekyll`. Är klienten installerad (`web/client/node_modules`, `npm ci`) byggs den också, till roten: sidan,
+klientens ljud (`ljud/`, `web/ljud.py`, 6.1), ensamspelets paket (`py/k114-sim.zip`, `web/sim_paket.py`, 6.4),
+områdenas fasta kort (`kort/`, `web/kortfiler.py`, 7.5) och `.nojekyll`. Är klienten installerad (`web/client/node_modules`, `npm ci`) byggs den också, till roten: sidan,
 `app.js`, `worker.js`, stilen, typsnitten, ikonerna och `flerspel/`, som skickar vidare till startsidan
 (`web/client/bygg.mjs`). Pages bygger klienten i ett eget steg i `pages.yml`, med serverns värd.
 """
@@ -25,9 +25,11 @@ def build(out: Path, client: bool = True) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     (out / ".nojekyll").touch()
     sys.path.insert(0, str(WEB))
+    import kortfiler
     import ljud
     import sim_paket
     ljud.build(out / "ljud")
+    kortfiler.build(out)                       # områdenas fasta kort (7.5): kort/
     sim_paket.build(out)                       # ensamspelets worker (M6.4): py/k114-sim.zip
     node = WEB / "client"
     if client and (node / "node_modules").exists() and shutil.which("node"):

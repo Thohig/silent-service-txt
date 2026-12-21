@@ -25,6 +25,7 @@ def test_bygget_har_ensamspelet_och_inte_den_gamla_webben(tmp_path, monkeypatch)
     assert (out / ".nojekyll").exists() and (out / "ljud").is_dir()
     names = set(zipfile.ZipFile(out / "py" / "k114-sim.zip").namelist())
     assert {"worker.py", "sim/game.py"} <= names and not any(n.startswith("ui/") for n in names)
+    assert (out / "kort" / "kort.json").exists() and list((out / "kort").glob("karibien-*.json"))   # 7.5
     assert not (out / "k114.zip").exists() and not (out / "fonts").exists() and not (out / "index.html").exists()
 
 

@@ -3,6 +3,7 @@ grundvarning och landvarning."""
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 
@@ -49,40 +50,53 @@ WRECK_SUGGEST_NM = 2.0      # jagade: ett vrak på kortet så nära föreslås a
 WRECK_AT_NM = 0.1           # framme vid vraket: botten
 
 
+@lru_cache(maxsize=4)
+def contour_items(chart, size: float) -> tuple:
+    """Land, djupkurvor och deras djup på kortet `chart` (`seabed.Seabed`) över `size` nm, som ritelement. Räknas en
+    gång per kort i processen: båtarna i samma hav delar dem, och områdenas filer (`sim/chartfile.py`) är desamma."""
+    items: list = []
+    m = CONTOUR_MARGIN_NM
+    if chart.has_land:
+        step = LAND_MARK_STEP_NM
+        xs = np.arange(-m, size + m + step / 2, step)
+        gx, gy = np.meshgrid(xs, xs)
+        for x, y in zip(gx[chart.depths(gx, gy) <= 0], gy[chart.depths(gx, gy) <= 0]):
+            items.append(Mark(float(x), float(y), "░", "land", layer=LAYER_CONTOUR - 0.2))
+    for level, segs in contours(chart, -m, -m, size + m, size + m, levels=chart.contour_levels).items():
+        style = "coast" if level == 0 else "contour"
+        items.extend(Track(seg, style, LAYER_CONTOUR, None) for seg in segs)
+        if level == 0 or not segs:
+            continue
+        labelled: set[tuple[int, int]] = set()
+        for fx, fy in CONTOUR_LABEL_SPOTS:
+            px, py = fx * size / 20, fy * size / 20
+            (ax, ay), _ = min(segs, key=lambda sg: (sg[0][0] - px) ** 2 + (sg[0][1] - py) ** 2)
+            key = (round(ax / 3), round(ay / 3))
+            if (ax - px) ** 2 + (ay - py) ** 2 < 9 and key not in labelled:
+                labelled.add(key)
+                items.append(Mark(ax, ay, "╴", "contour_label", f"{level}", layer=LAYER_CONTOUR + 0.1))
+    return tuple(items)
+
+
+def wreck_items(chart) -> tuple:
+    """Kortets vrak."""
+    return tuple(Mark(w.x, w.y, "Ш", "wreck", "vrak", layer=LAYER_CONTOUR + 0.1) for w in chart.wrecks)
+
+
+def light_items(lights) -> tuple:
+    """Fyrlistan: fyrarna på kortet."""
+    return tuple(Mark(light.x, light.y, "✶", "light", light.name) for light in lights)
+
+
 class BottomMixin:
     """Del av NavigationStation (station.py)."""
 
-    def _contours(self) -> list:
+    def _contours(self) -> tuple:
         """Sjökortets djupkurvor, beräknade en gång ur det gamla kortet."""
-        if self._contour_items is not None:
-            return self._contour_items
-        items: list = []
-        chart = self.game.knowledge.bathymetry
-        if chart is not None:
-            size, m = self.area_nm, CONTOUR_MARGIN_NM
-            if chart.has_land:
-                step = LAND_MARK_STEP_NM
-                xs = np.arange(-m, size + m + step / 2, step)
-                gx, gy = np.meshgrid(xs, xs)
-                for x, y in zip(gx[chart.depths(gx, gy) <= 0], gy[chart.depths(gx, gy) <= 0]):
-                    items.append(Mark(float(x), float(y), "░", "land", layer=LAYER_CONTOUR - 0.2))
-            for level, segs in contours(chart, -m, -m, size + m, size + m,
-                                        levels=chart.contour_levels).items():
-                style = "coast" if level == 0 else "contour"
-                items.extend(Track(seg, style, LAYER_CONTOUR, None) for seg in segs)
-                if level == 0 or not segs:
-                    continue
-                labelled: set[tuple[int, int]] = set()
-                for fx, fy in CONTOUR_LABEL_SPOTS:
-                    px, py = fx * size / 20, fy * size / 20
-                    (ax, ay), _ = min(segs, key=lambda sg: (sg[0][0] - px) ** 2 + (sg[0][1] - py) ** 2)
-                    key = (round(ax / 3), round(ay / 3))
-                    if (ax - px) ** 2 + (ay - py) ** 2 < 9 and key not in labelled:
-                        labelled.add(key)
-                        items.append(Mark(ax, ay, "╴", "contour_label", f"{level}",
-                                          layer=LAYER_CONTOUR + 0.1))
-        self._contour_items = items
-        return items
+        if self._contour_items is None:
+            chart = self.game.knowledge.bathymetry
+            self._contour_items = () if chart is None else contour_items(chart, self.area_nm)
+        return self._contour_items
 
     def chart_depth_at(self, x: float, y: float) -> float | None:
         """Sjökortets djup på en (beräknad) plats, om kortet har djupkurvor."""

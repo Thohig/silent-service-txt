@@ -3,6 +3,29 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.5: områdenas fasta kort som statiska filer
+
+- **För spelaren:** att gå in i världen är lättare för nätet. Land, djupkurvor, vrak och fyrar är desamma i varje spel
+  sedan 7.1–7.4, så klienten hämtar dem som en fil från startsidan, en gång, och webbläsaren har den sedan kvar. Rummet
+  skickar dem inte längre, inte heller efter en tappad förbindelse. Sjökortet ser ut som förut.
+- **Så går det till:** `web/kortfiler.py` (i `web/bygg.py`) skriver `kort/<område>-<hash>.json` för varje område med fast
+  kort, och `kort/kort.json` som säger vilken fil som gäller. Klienten (`kortfil.ts`) hämtar områdets fil och säger
+  namnet när den går in (`"kort"` i `enter`). Är det havets kort svarar servern med namnet i hälsningen, och filens
+  delar har då numren 0, 1, 2 … i båda ändarna (`ChartItems(fixed)`), så att bara nummersträckorna går.
+- **Passar det inte skickas allt som förut:** ingen fil, längre väntan än 5 s, en sida och en server från olika
+  utläggningar, eller ett sparat hav med ett äldre kort. Därför är protokollet oförändrat (`PROTOCOL` 5): en äldre sida
+  går mot en ny server och tvärtom.
+- **Namnet** är innehållets hash med koordinaterna avrundade till 0,0001 nm. Pages och servern räknar det var för sig,
+  och sista decimalen kan skilja mellan datorer (provat med skakade koordinater).
+- **Inte med:** uppdragen i workern (inget går över nätet där) och övningsduellen (dess botten dras ur fröet i varje rum).
+- **Mätt**, den första sändningen med alla vyer (JSON, och komprimerad): Karibien 607 ⇒ 9 kB (65 ⇒ 2,4), Clyde
+  4 536 ⇒ 10 kB (213 ⇒ 2,4), Norska havet 389 ⇒ 9 kB (42 ⇒ 2,2), Nord-3 194 ⇒ 9 kB (24 ⇒ 2,3). Filerna är 83, 437,
+  54 och 25 kB (komprimerade 23, 80, 13 och 8). Servern packar Clydes första sändning på 12 ms i stället för 88.
+- **Var:** `sim/chartfile.py`, `navigation/bottom.py` (`contour_items`, räknad en gång per kort i processen i stället för
+  en gång per båt), `remote.ChartItems` och `ChartTable`, `net.Seat.connect(chart)`, `server/app.py`, `server/omrade.py`.
+  Tester: `tests/test_chartfile.py`, `web/client/test/kortfil.test.ts`, e2e `varlden.spec.ts` (inga djupkurvor i
+  serverns ramar, men på sjökortet). Fingeravtrycket är oförändrat.
+
 ## 2026-12-21 – 7.4 rättad efter granskningen: jagaren på väg hem försvinner inte vid kanten, båtarna börjar isär
 
 - **En jagare på väg hem i Norska havet försvinner inte mitt för sonarn.** Baserna där är punkter 4 nm utanför

@@ -23,6 +23,10 @@ Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/
 - `bygg.py` (sedan 8.2): förrenderar webbklientens ljud till `ljud/` (`ljud.py`; därför kör Pages den med `uv`,
   numpy och `soundfile`), packar ensamspelets `py/k114-sim.zip` (`sim_paket.py`) och bygger klienten till roten när
   `web/client/node_modules` finns. Inget `k114.zip`, ingen `index.html` för Pyodide (`tests/test_bygg.py`).
+- `kortfiler.py` (7.5): områdenas fasta kort (land, djupkurvor, vrak, fyrar) till `kort/`, en fil per område med
+  innehållets hash i namnet och `kort.json` som säger vilken som gäller (`sim/chartfile.py`). Klienten hämtar områdets fil
+  innan den går in i världen (`client/src/kortfil.ts`); går det inte skickar servern kortet. Lokalt utan `bygg.py`:
+  `uv run python web/kortfiler.py web/client/dist`.
 - `worker.py`, `sim_paket.py`: ensamspelet i workern (se nedan).
 - `typer.py`, `fixturer.py`, `exportera.py`: klientens kontrakt (`src/kontrakt.ts`), fixturerna och `src/ord.json`
   (spelets texter och tabeller ur `sim/` och `ui/`).

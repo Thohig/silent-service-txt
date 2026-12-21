@@ -179,7 +179,8 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 - **Webbversionen** (`web/`, GitHub Pages; sedan bytet M8, `docs/BYTET.md`) är webbklienten `web/client/` (TypeScript,
   esbuild): menyn, Världen och Flerspel mot servern, och uppdragen i en Web Worker (`src/worker.ts`, `ensam.ts`) som kör
   `sim/` i Pyodide (`web/worker.py`, `Ensam`: ett rum med en båt, uppvärmningen i steg med `Game.warm_up_steps`, inga
-  trådar; `web/sim_paket.py` packar `py/k114-sim.zip`, utan Textual och `ui/`). Samma sändningar som servern, så
+  trådar; `web/sim_paket.py` packar `py/k114-sim.zip`, utan Textual och `ui/`). Områdenas fasta kort är filer på Pages
+  (`sim/chartfile.py`, `web/kortfiler.py`, 7.5): klienten i världen hämtar dem och rummet skickar bara numren. Samma sändningar som servern, så
   skärmen är densamma. Kontraktet görs av `web/typer.py`, `fixturer.py` och `exportera.py`; ljudet förrenderas av
   `web/ljud.py` och spelas med Web Audio (`src/ljud/`); typsnittet ligger i `web/client/fonts/` (`web/typsnitt.py`) och
   kopieras av `client/bygg.mjs`. Textual i Pyodide (xterm.js) togs bort i 8.3: `ui/` är bara terminalen, verkstaden,

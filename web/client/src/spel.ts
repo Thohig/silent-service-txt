@@ -3,6 +3,7 @@ import type {
   ChartView, GameEnded, HeardContact, OverviewView, OwnSoundMade, PeriscopePicture, ProfileView,
   ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, TimeScaleChanged,
 } from "./kontrakt";
+import type { Kortfil } from "./kortfil";
 import { ChartTable, type ChartPacket, ProfileTable, type ProfilePacket, SonarTable, type SonarPacket } from "./tabeller";
 import { decode, type Json } from "./wire";
 
@@ -15,6 +16,8 @@ export interface Hello {
   area?: string; player?: string; new_boat?: boolean;
   /** Världens epok i området, och varför den förra slutade om spelarens båt var i den (M5.5, server/omrade.py). */
   epoch?: number; epoch_end?: "havet" | "driftsattning";
+  /** Det fasta kort som servern räknar med att klienten har (kortfil.ts, 7.5): dess delar skickas inte. */
+  kort?: string;
 }
 
 /** Raden i loggen när spelarens förra värld har slutat sedan sist (M5.5). */
@@ -51,6 +54,8 @@ export class Spel {
   senast: "hello" | "push" | null = null;
   /** Kaptenens `fel` som rummet antecknat i den senaste sändningen (sim/net.py `Seat.noted`, planens V3). */
   antecknat = 0;
+  /** Områdets fasta kort, hämtat innan klienten går in (7.5). */
+  kort: Kortfil | null = null;
   private chart = new ChartTable();
   private sonar = new SonarTable();
   private profil = new ProfileTable();
@@ -64,8 +69,9 @@ export class Spel {
     if ("hello" in msg) {
       const h = msg["hello"] as unknown as Hello;
       if (h.proto !== PROTOKOLL) throw new ServerFel("servern har en annan version av spelet: ladda om sidan");
+      if (h.kort !== undefined && h.kort !== this.kort?.namn) throw new ServerFel("sjökortet saknas: ladda om sidan");
       this.hello = h;
-      this.chart = new ChartTable();       // en ny anslutning börjar om tabellerna
+      this.chart = new ChartTable(h.kort === undefined ? [] : this.kort!.delar);       // en ny anslutning börjar om tabellerna
       this.sonar = new SonarTable();
       this.profil = new ProfileTable();
       this.vyer = {};

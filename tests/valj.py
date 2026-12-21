@@ -51,6 +51,7 @@ WEB_TESTS = {
     "web/worker.py": ["tests/test_webbworker.py"],
     "web/sim_paket.py": ["tests/test_webbworker.py", "tests/test_bygg.py"],
     "web/bygg.py": ["tests/test_bygg.py"],
+    "web/kortfiler.py": ["tests/test_chartfile.py", "tests/test_bygg.py"],
     "web/ljud.py": ["tests/test_webbljud.py", "tests/test_bygg.py"],
     "web/spela_in_radio.py": ["tests/test_menu_audio.py"],
     "web/typsnitt.py": ["tests/test_bygg.py"],

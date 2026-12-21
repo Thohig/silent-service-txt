@@ -326,7 +326,8 @@ ui/                  Textual: verkstaden i terminalen (uv run main.py), fryst se
   bridge.py          bryggans panorama i utsikten (utkikens bild, varannan sekund)
   bridge_render.py   himmel, sjö, fördäck och kölvatten, föremålen med periskopets siluetter
 web/                 webbklienten och dess verktyg (GitHub Pages; se web/README.md)
-  bygg.py            bygger startsidan till web/dist: klienten, ljudet, ensamspelets paket
+  bygg.py            bygger startsidan till web/dist: klienten, ljudet, ensamspelets paket, områdenas kort
+  kortfiler.py       områdenas fasta kort (land, djupkurvor, fyrar) som filer som klienten hämtar (sim/chartfile.py)
   client/            webbklienten (TypeScript, esbuild): anslutning.ts, skarm.ts, vyer/, tal.ts, fonts/; e2e/ med Playwright
   worker.py          ensamspelet i klientens Web Worker (Pyodide), sim_paket.py packar det
   ljud.py            klientens ljud förrenderade; spela_in_radio.py Radio Moskva; typsnitt.py typsnittet

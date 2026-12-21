@@ -4,6 +4,7 @@ import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, sparadEpok
 import { el } from "./dom";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
+import { hamtaKortfil, type HamtaKort } from "./kortfil";
 import { Handbok, Installningar } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
@@ -30,6 +31,7 @@ export interface Miljo {
   seed?: () => number | null;           // uppdragets frö ur adressen (?seed=N); null: inställningen
   fraga?: (text: string) => boolean;    // en fråga med ja/nej (window.confirm); utan: ja
   hamta?: (url: string) => Promise<unknown>;   // JSON över http (fetch): världens läge i menyn (5.6); utan: inget läge
+  hamtaKort?: HamtaKort;                // områdenas fasta kort (kort/, 7.5); utan: servern skickar dem
   stilla?: boolean;                     // ?stilla: uppdragets klocka går bara med stega() (bildjämförelsen, bilder/)
 }
 
@@ -256,7 +258,15 @@ export class Klient {
       this.skarm.hello(spel, ny);
     }), this.m.forvaring, this.m.socket);
     this.anslutning = a;
-    a.oppna();
+    if (v.oppning.op !== "enter" || !this.m.hamtaKort) {
+      a.oppna();
+      return;
+    }
+    void hamtaKortfil(this.m.hamtaKort, v.oppning.area).then((k) => {
+      if (this.anslutning !== a) return;           // tillbaka till menyn medan kortet hämtades
+      if (k) a.medKort(k);
+      a.oppna();
+    });
   }
 
   /** Stilla (?stilla): uppdraget `s` spelsekunder framåt. Falskt: inget stilla uppdrag. */
@@ -310,6 +320,8 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
     bas: window.location.href,
     fraga: (t) => window.confirm(t),
     hamta: (url) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
+    hamtaKort: (fil, fast) => fetch(new URL(`kort/${fil}`, window.location.href), { cache: fast ? "force-cache" : "no-cache" })
+      .then((r) => (r.ok ? r.json() : null)),
     seed: () => {
       const s = new URLSearchParams(window.location.search).get("seed");
       return s && /^\d+$/.test(s) ? Number(s) : null;

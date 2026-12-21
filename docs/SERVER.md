@@ -62,7 +62,8 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
   alltid den senaste (`chart`, `sonar` … begärs när versionen ändrats, och vyn ritas om när svaret kommer).
   `tick()` gör ingenting hos klienten.
 - **Vyerna skickas bara när de ändrats**, och sjökortets fasta del (botten, kusten, Clydes rutnät ~0,7 MB)
-  bara en gång per anslutning.
+  bara en gång per anslutning; i världens områden alls inte när klienten hämtat den som en fil från Pages (7.5,
+  `sim/chartfile.py`).
 - Det lokala `python -m server --tcp` med `--anslut` (TCP) får samma klocka, så att terminalen och webben spelar likadant.
 
 ## 3. Rum och koder

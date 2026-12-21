@@ -25,7 +25,7 @@ from ...sonar_view import KEEP_S as SONAR_KEEP_S
 from ...sonar_view import OwnHeading, own_turns
 from ...systems import DANGER, INFO, OK, WARN, Gauge
 from ..base import Proposal, Station
-from .bottom import BottomMixin
+from .bottom import BottomMixin, light_items, wreck_items
 from .current import CurrentMixin, CurrentReport
 from .common import (
     SAFE_ICE_DEPTH,
@@ -288,7 +288,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         self.bottom_soundings: list[BottomSounding] = []
         cd = self.chart_depth_at(s.x, s.y)
         self.chart_depth_log: list[tuple[int, float]] = [] if cd is None else [(0, round(cd))]
-        self._contour_items: list | None = None
+        self._contour_items: tuple | None = None
 
 
     @property
@@ -390,10 +390,9 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             cx, cy = o.center
             items.append(Mark(cx, cy, "Ö", "opening", f"Ö{o.no} {q.label}", quality=q))
         chart = self.game.knowledge.bathymetry
-        for w in (chart.wrecks if chart is not None else ()):    # kortets vrak
-            items.append(Mark(w.x, w.y, "Ш", "wreck", "vrak", layer=LAYER_CONTOUR + 0.1))
-        for light in self.game.knowledge.lights:        # fyrlistan: fyrarna på kortet
-            items.append(Mark(light.x, light.y, "✶", "light", light.name))
+        if chart is not None:
+            items.extend(wreck_items(chart))
+        items.extend(light_items(self.game.knowledge.lights))
         for wp in self.game.knowledge.waypoints.values():
             ws = wp.sigma(now)
             wx, wy = wp.at(now)                 # ett rörligt mål: framräknat med meddelad kurs

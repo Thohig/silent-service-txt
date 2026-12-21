@@ -23,7 +23,7 @@ import threading
 import time
 from typing import Any, Callable, Iterable
 
-from . import wire
+from . import chartfile, wire
 from .events import BY_ROOM
 from .remote import PROTOCOL, ChartItems, GameHost, ProfileItems, PushGame, SonarItems
 from .sea import open_room
@@ -132,6 +132,7 @@ class Seat:
         self._sent_v: list | None = None
         self._sent_seats: list | None = None
         self._views_t = -1e9
+        self.fixed: chartfile.FixedChart | None = None      # områdets fasta kort som anslutningen redan har (7.5)
         self._items = ChartItems()
         self._sonar = SonarItems()
         self._profile = ProfileItems()
@@ -143,10 +144,11 @@ class Seat:
 
     def hello(self) -> str:
         g = self.room.games[self.n]
+        kort = {} if self.fixed is None else {"kort": self.fixed.name}      # filens delar har redan sina nummer
         return json.dumps({"hello": {
             "proto": PROTOCOL, "boat": self.n, "name": g.scenario.boat_name, "room": self.room.key,
             "seed": self.room.seed, "boats": len(self.room.games), "secret_order": g.secret_order,
-            "start_clock": g.start_clock, "token": self.token, "code": self.room.code}})
+            "start_clock": g.start_clock, "token": self.token, "code": self.room.code, **kort}})
 
     @property
     def name(self) -> str:
@@ -177,10 +179,11 @@ class Seat:
         if not game.over and game.status().command != "starpom":
             game.command(STARPOM_TAKES, by=BY_ROOM)     # tyst: kaptenen är inte där och hör det inte
 
-    def connect(self) -> None:
+    def connect(self, chart: str | None = None) -> None:
         """En ny anslutning: allt skickas på nytt (den har inga vyer och ingen sjökortstabell), och kaptenen tar
         tillbaka befälet från starpom. En båt som vilat läggs tillbaka i havet först (`Sea.wake`); starpoms
-        överlämning är lägesrapporten (`xo.handback`)."""
+        överlämning är lägesrapporten (`xo.handback`). `chart`: namnet på det fasta kort klienten hämtat
+        (`sim/chartfile.py`, 7.5); är det båtens skickas dess delar inte."""
         self.room.record(self.n, "in")
         fresh = not self.claimed
         self.claimed = self.connected = True
@@ -198,7 +201,8 @@ class Seat:
                 game.command(CAPTAIN_TAKES)
         self._sent_v = self._sent_seats = None
         self._views_t = -1e9
-        self._items = ChartItems()
+        self.fixed = chartfile.for_game(chart, game)
+        self._items = ChartItems(self.fixed)
         self._sonar = SonarItems()
         self._profile = ProfileItems()
         self.host.drain()
@@ -319,9 +323,10 @@ class Room:
         self.seats[n] = Seat(self, n)
         return self.seats[n]
 
-    def take(self, token: str | None = None, any_free: bool = False) -> Seat | None:
+    def take(self, token: str | None = None, any_free: bool = False, chart: str | None = None) -> Seat | None:
         """En plats åt en ny anslutning: den med nyckeln `token`, annars nästa som ingen haft. `any_free`
-        (servern på samma dator): också en plats någon lämnat. None: ingen plats (eller båten har en kapten)."""
+        (servern på samma dator): också en plats någon lämnat. `chart`: klientens fasta kort (`Seat.connect`).
+        None: ingen plats (eller båten har en kapten)."""
         if token is not None:
             seat = next((s for s in self.seats if secrets.compare_digest(s.token, token)), None)
             if seat is None or seat.connected:
@@ -331,7 +336,7 @@ class Room:
             if seat is None and any_free:
                 seat = next((s for s in self.seats if not s.connected), None)
         if seat is not None:
-            seat.connect()
+            seat.connect(chart)
         return seat
 
     def release(self, seat: Seat, now: float | None = None) -> None:

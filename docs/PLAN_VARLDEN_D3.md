@@ -478,6 +478,12 @@ jagare från Skottland och Norge, B-94 och två jaktubåtar i kalendern, och kri
 förlorade 0 av 8 (`kalibrering/README.md`). Granskningen rättad samma dag: `PatrolDef.harbor`, `varld._clear_start` och
 rutternas namn.
 
+**7.5, områdenas fasta kort som statiska filer** *(byggt 2026-12-21, `sim/chartfile.py`, `web/kortfiler.py`,
+`web/client/src/kortfil.ts`)*: land, djupkurvor, vrak och fyrar per område i `kort/<område>-<hash>.json` på Pages.
+Klienten hämtar filen innan den går in i området och säger namnet; är det havets kort går bara numren över rummet, annars
+allt som förut (`PROTOCOL` oförändrat). Första sändningen: Karibien 65 ⇒ 2,4 kB komprimerad, Clyde 213 ⇒ 2,4. Inte för
+uppdragen i workern eller övningsduellen (botten ur fröet).
+
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller
 en avslöjad båt nära Kuba och sedan ett skott) eller flera båtar (händelser från minst två spelare) innan krig kommer

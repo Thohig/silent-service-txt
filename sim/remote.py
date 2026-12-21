@@ -25,7 +25,7 @@ from __future__ import annotations
 import bisect
 import dataclasses
 import json
-from typing import Any, Callable, Iterator, Protocol
+from typing import TYPE_CHECKING, Any, Callable, Iterator, Protocol
 
 from . import events as ev_mod
 from . import wire
@@ -33,6 +33,9 @@ from .chart import Track
 from .events import EventBus
 from .fmt import clock
 from .protocol import UI_EVENTS
+
+if TYPE_CHECKING:
+    from .chartfile import FixedChart
 
 Transport = Callable[[str], str]
 
@@ -283,24 +286,32 @@ class ChartItems:
     bestickets gamla bitar) glöms när tabellen blivit mer än dubbelt så stor som vyn (`PRUNE_SLACK` därtill), och
     blocken som inget kvarvarande spår pekar på med dem: `pruned` i paketet säger att bara paketets delar (och deras
     block) finns kvar, och klienten glömmer då resten, som `SonarItems`. `reset` när numren nått `LIMIT`: båda
-    tömmer och numren börjar om från 0."""
+    tömmer och numren börjar om från 0.
+
+    `fixed` (planens 7.5): klienten har områdets fasta kort ur en statisk fil (`sim/chartfile.py`), så dess delar har
+    redan numren 0, 1, 2 … och skickas aldrig; det gäller också efter `reset`."""
     LIMIT = 200_000
     PRUNE_SLACK = 256
     BLOCK = 32
 
-    def __init__(self) -> None:
-        self.ids: dict[Any, int] = {}
-        self.next = 0                                       # nästa nummer, aldrig ett som använts
+    def __init__(self, fixed: FixedChart | None = None) -> None:
+        self.fixed = fixed
+        self.by_id = _ById()
+        self._start()
+
+    def _start(self) -> None:
+        self.ids: dict[Any, int] = {} if self.fixed is None else dict(self.fixed.ids)
+        # nästa nummer, aldrig ett som använts
+        self.next = 0 if self.fixed is None else len(self.fixed.items)
         self.blocks: dict[tuple, int] = {}                  # punkterna → blockets nummer
         self.bnext = 0
         self.track_blocks: dict[int, list[int]] = {}        # spårets nummer → blockens
-        self.by_id = _ById()
+        self.by_id.clear()
 
     def pack(self, chart) -> dict:
         reset = self.next + len(chart.items) > self.LIMIT or self.bnext > self.LIMIT
         if reset:
-            self.ids, self.blocks, self.track_blocks, self.next, self.bnext = {}, {}, {}, 0, 0
-            self.by_id.clear()
+            self._start()
         ids, new, blocks, used = [], [], [], set()
         by_id = self.by_id
         by_id.trim(len(self.ids) + self.PRUNE_SLACK)
@@ -357,16 +368,18 @@ def _runs(ids: list[int]) -> list[list[int]]:
 
 
 class ChartTable:
-    """Klientsidan: delarna och blocken efter nummer, och sjökortet tillbaka ur ett paket från `ChartItems`."""
+    """Klientsidan: delarna och blocken efter nummer, och sjökortet tillbaka ur ett paket från `ChartItems`.
+    `fixed`: delarna i områdets fasta kort, om servern fått veta att klienten har dem."""
 
-    def __init__(self) -> None:
-        self.items: dict[int, Any] = {}
+    def __init__(self, fixed: tuple = ()) -> None:
+        self.fixed = fixed
+        self.items: dict[int, Any] = dict(enumerate(fixed))
         self.blocks: dict[int, tuple] = {}
         self.track_blocks: dict[int, list[int]] = {}
 
     def unpack(self, packed: dict):
         if packed["reset"]:
-            self.items, self.blocks, self.track_blocks = {}, {}, {}
+            self.items, self.blocks, self.track_blocks = dict(enumerate(self.fixed)), {}, {}
         for j, points in packed.get("blocks", ()):
             self.blocks[j] = points
         for entry in packed["new"]:
