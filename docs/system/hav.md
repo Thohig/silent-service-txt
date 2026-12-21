@@ -71,6 +71,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   och duellen har bara dramat; duellen har sin klocka 03.00 och isdriften 0,2 kn. Båda har ett fast kort (7.2 (2),
   `chart_seed` 1952 och 1962): samma fjord, botten och sjökort i varje spel; duellens korta hav (10 nm) är en del av
   Nord-3:s.
+- **Karibiens kvadrater och Norska havet som områden** (7.3): `area.KVADRAT7` (kuba, 20 × 20 nm, 24 oktober 04.30, sjö
+  3 med prognosen 2–5 och tilltagande till 4 efter två timmar, regn 0,25 i timmen, `KUBA_TRAFFIC`, flyget från Key
+  West), `area.KVADRAT12` (konvojen, 20 × 20 nm, 28 oktober 06.30, sjö 5, 4–6, samma trafik och flyg) och
+  `area.KARIBIEN_KRIG` (kvadrat 14, 30 × 30 nm; krig-kort 20 nm av den) har botten `seabed: "kuba"` (djuphav med en bank
+  längs ena sidan, ett berg minst 4 nm från startplatsen och en ränna; kortets fel 0,5 nm). `area.NORSKA` (svansen,
+  30 × 30 nm, 28 oktober 02.43): natt (sikt 1,5 nm), sjö 3, havsbruset 60 dB, strömmen 0,3 kn mot 30°, botten
+  `seabed: "arctic"` (djuphavsslätten med en rygg, kortets fel 0,8 nm), inga fartyg och inget flyg. Kuba, konvojen,
+  krigspatrullen och svansen har bara dramat.
 - **Is:** `ice.py` är sanning (bara isekolodet i `navigation/ice.py`, mastkontrollerna
   `masts_clear` och periskopets `ice_view` läser den); `icemap.py` är kunskap, byggd av `IceSounded` med
   beräknad position. Öppningars kvalitet = lägesosäkerhet (växer 8 m/min) mot

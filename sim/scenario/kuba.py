@@ -8,20 +8,20 @@ import random
 from typing import Any
 
 from ..air import AirDef, AirPatrol
+from ..area import KUBA_AIR, KUBA_TRAFFIC, KVADRAT7
 from ..enemy import DestroyerAI
 from ..entities import Vessel
-from ..environment import Environment
 from ..goals import ReportGoal
 from ..ownship import OwnShip
-from ..seabed import kuba_seabed
 from ..ship import ShipState
-from ..traffic import Lane, TrafficDef, TrafficGenerator
+from ..traffic import TrafficGenerator
 from ..world import World
 from ..fishing import add_fleet
 from ..foxtrot import add_foxtrot
 from ..helo import HeloDef, HeloPatrol
-from ..weather import Showers, Weather
-from .common import KUBA_PLACE, RadioMessage, Scenario, Warmup, _crew, _place
+from .common import RadioMessage, Scenario, Warmup, _crew
+
+__all__ = ["KUBA_AIR", "KUBA_TRAFFIC"]      # Kuba-trafiken och flyget bor i området (`area.py`, 7.3)
 
 SECRET_ORDER = """\
 STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
@@ -52,22 +52,12 @@ RADIO_MESSAGES = [
                  {"nuclear": "order_only"}),
 ]
 
-KUBA_TRAFFIC = TrafficDef(lanes=(
-    Lane("västgående", start=(24.0, 15.0), end=(-4.0, 11.0), per_hour=0.7),
-    Lane("östgående", start=(-4.0, 6.0), end=(24.0, 9.0), per_hour=0.7),
-    Lane("mot Kuba", start=(8.0, 24.0), end=(12.0, -4.0), per_hour=0.4, speed=(9.0, 12.0),
-         soviet=1.0),
-), initial=3)
-
-
-# Ubåtsjaktflyg från Key West (västnordväst om kvadraten).
-KUBA_AIR = AirDef()
-
-
 def default_scenario(rng: random.Random) -> Scenario:
-    start_clock = 4 * 3600 + 30 * 60
-    env = Environment(showers=Showers(rain_per_h=0.25), clock_start=start_clock, sea_state=3, **_place(KUBA_PLACE),
-                      weather=Weather(2, 5, trend=((0, 3), (2 * 3600, 4))))   # prognosen i ordern
+    """Kvadrat 7: havet är området (`area.KVADRAT7`: platsen, vädret med prognosen i ordern, trafiken, flyget, botten
+    och kortet); här står dramat: jagaren, fiskebåtarna och spaningstrålaren, B-36, sambandet och ordern."""
+    area = KVADRAT7
+    start_clock = area.start_clock
+    env = area.environment()
     own = OwnShip(ShipState(x=10.0, y=3.0, course=0, speed=5, depth=100, max_depth=400))
     dd = Vessel("DD1", "destroyer",
                 ShipState(x=1.0 + rng.uniform(-0.5, 0.5), y=12.0 + rng.uniform(-1.5, 1.5),
@@ -77,10 +67,10 @@ def default_scenario(rng: random.Random) -> Scenario:
     world = World(boats=[own], contacts=[dd], env=env, rng=random.Random(rng.random()),
                   patrol_end=int(3.5 * 3600))
     world.ais.append(DestroyerAI(dd, random.Random(rng.random()), area=world.size_nm))
-    traffic = TrafficGenerator(KUBA_TRAFFIC, random.Random(rng.random()))
+    traffic = TrafficGenerator(area.traffic, random.Random(rng.random()))
     traffic.populate(world)
     world.spawners.append(traffic)
-    world.spawners.append(AirPatrol(KUBA_AIR, random.Random(rng.random()), area=world.size_nm))
+    world.spawners.append(AirPatrol(area.air, random.Random(rng.random()), area=world.size_nm))
     # helikoptrar med doppingsonar från hangarfartyget, när jagaren har ett färskt läge (egen
     # slump, sätts nedan ur botten-strömmen så att den följer fröet utan att flytta något annat)
     helos = HeloPatrol(HeloDef(), random.Random(0), area=world.size_nm)
@@ -91,8 +81,7 @@ def default_scenario(rng: random.Random) -> Scenario:
     windows = [(c - start_clock) for c in (5 * 3600, 6 * 3600 + 1800, 7 * 3600 + 1800)]
     # botten sist, så att den inte flyttar övriga slumpdragningar
     sb_rng = random.Random(rng.random())
-    env.seabed = kuba_seabed(sb_rng, (own.state.x, own.state.y), world.size_nm)
-    chart = env.seabed.chart_copy(sb_rng, err_nm=0.5)
+    env.seabed, chart = area.make_seabed(sb_rng, world.size_nm, start=(own.state.x, own.state.y))
     # B-36, staben och helikoptrarna: egna strömmar ur fröet, dragna sist ur botten-strömmen
     extra = random.Random(sb_rng.random())
     helos.rng = random.Random(extra.random())
@@ -109,7 +98,7 @@ def default_scenario(rng: random.Random) -> Scenario:
                            "OIDENTIFIERADE UBÅTAR.", msgs[0].flags, waypoint=("B-36", bx, by, 3.0, 0))
     return Scenario(world, crew, SECRET_ORDER, start_clock,
                     radio_windows=windows, radio_messages=msgs,
-                    chart_seabed=chart)
+                    chart_seabed=chart, area_name=area.name)
 
 KUBA_SHORT_WARM_S = 15 * 60            # vakten före kaptenen: 04:30–04:45
 KUBA_SHORT_WINDOW_IN_S = 5 * 60        # sambandstillfället öppnar så här långt efter överlämnandet

@@ -10,6 +10,19 @@ Efter översikten (Ö1–Ö6) förstorade Tab bara panelerna, och bryggan och pe
 tillbaka till översikten (`web/client/src/vyer/vy.ts`, `tabOrdning`; raden när kaptenen tar befälet säger det).
 Hytten och loggboken nås som förut med sina ord.
 
+## 2026-12-21 – 7.3 (1): Karibiens kvadrater och Norska havet som områden
+
+- **I spel:** inget. Scenarierna i Karibien och Norska havet bygger sitt hav ur områden (beslut 11 steg 1), som Clyde
+  och Barents: `area.KVADRAT7` (kuba, den 24 oktober: platsen, vädret med prognosen "tilltagande till 4", regnet,
+  trafiken och flyget från Key West, botten och kortet), `area.KVADRAT12` (konvojen, den 28: hård vind, samma trafik
+  och flyg), `area.KARIBIEN_KRIG` (kvadrat 14, krigspatrullen, som nu också har sin botten) och `area.NORSKA`
+  (svansen: natten, havsbruset 60 dB, strömmen 0,3 kn mot 30°, djuphavet med en rygg). Scenarierna har bara dramat.
+- **Var:** `sim/area.py` (de fyra områdena, `KUBA_TRAFFIC` och `KUBA_AIR` flyttade hit, `AreaDef.weather_later`,
+  `make_seabed(rng, size_nm, start)`: Karibiens botten håller berget borta från startplatsen), `seabed.AREA_SEABEDS`
+  ("kuba"), `scenario/kuba.py`, `konvoj.py`, `krig.py` och `svansen.py`. Jagad och sundet är orörda. Testet står i
+  `tests/test_area.py`.
+- **Mätt:** Fröets dragningar sker i samma ordning som förut, och fingeravtrycket är oförändrat.
+
 ## 2026-12-21 – 7.2 (3), rättat: T-3 är inte Nord-7, och Nord-7 är inget mål i världen
 
 - **I spel (`barents-varld`):** Sonar klassar den amerikanska isön T-3 som "dieselgenerator, främmande isstation", inte

@@ -12,15 +12,13 @@ import math
 import random
 from typing import Any
 
-from ..weather import Showers
 from ..arctic import DriftStation, EnemySub, SubDatum, SubmarineAI
-from ..environment import Environment
 from ..goals import ShakeGoal
 from ..ownship import OwnShip
-from ..seabed import arctic_seabed
 from ..ship import ShipState
 from ..world import World
-from .common import Scenario, Warmup, _crew, _place
+from ..area import NORSKA
+from .common import Scenario, Warmup, _crew
 
 TAIL_ORDER = """\
 STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
@@ -43,8 +41,8 @@ AKTERUT, GICK INTE ATT FÖLJA. TURBIN, 10 KNOP,
 100 METER. KAPTENEN TAR BEFÄLET.
 """
 
-NORWEGIAN_SEA_PLACE = (67.5, 2.0)
-TAIL_SIZE_NM = 30.0
+NORWEGIAN_SEA_PLACE = NORSKA.place
+TAIL_SIZE_NM = NORSKA.size_nm
 TAIL_WARM_S = 8 * 60                  # vakten går rakt: sonar vill lyssna akterut strax efter
 TAIL_LIMIT_S = 25 * 60
 TAIL_SPEED_KN = 10
@@ -65,10 +63,11 @@ def _tail_watch_pilot(game: Any, t: int) -> None:
 
 
 def tail_short_scenario(rng: random.Random) -> Scenario:
-    start_clock = 2 * 3600 + 43 * 60                  # 02:43, vakten lämnar över 02:51
-    env = Environment(showers=Showers(rain_per_h=0.15, fog_per_h=0.05), clock_start=start_clock, sea_state=3, night_visibility_nm=1.5,
-                      background_noise=60.0, current_set=30.0, current_kn=0.3,
-                      **_place(NORWEGIAN_SEA_PLACE))
+    """Havet är området (`area.NORSKA`: natten, sjön, strömmen, botten och kortet); här står dramat: ubåten akterut,
+    ordern och vakten."""
+    area = NORSKA
+    start_clock = area.start_clock                    # 02:43, vakten lämnar över 02:51
+    env = area.environment()
     size = TAIL_SIZE_NM
     course = rng.uniform(200.0, 250.0)
     x, y = size / 2 + rng.uniform(-2, 2), size / 2 + rng.uniform(-2, 2)
@@ -96,12 +95,10 @@ def tail_short_scenario(rng: random.Random) -> Scenario:
     world.ais.append(ai)
     world.goals.append(ShakeGoal("shaken", SHAKE_QUIET_S, since_t=TAIL_WARM_S))
 
-    sb_rng = random.Random(rng.random())
-    env.seabed = arctic_seabed(sb_rng, size)
-    chart = env.seabed.chart_copy(sb_rng, err_nm=0.8)
+    env.seabed, chart = area.make_seabed(random.Random(rng.random()), size)
     order = TAIL_ORDER.format(course=f"{round(course) % 360:03d}")
     sc = Scenario(world, _crew(), order, start_clock, chart_seabed=chart,
-                  area_name="Norska havet", tasks=("patrull",), nuclear_order="forbidden",
+                  area_name=area.name, tasks=("patrull",), nuclear_order="forbidden",
                   at_war=True,
                   outcome_text={
                       "sank": "Brytljuden från den amerikanska ubåten tystnar akter om er. "

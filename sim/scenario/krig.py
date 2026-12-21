@@ -14,7 +14,6 @@ from ..air import AirPatrol
 from ..area import KARIBIEN_KRIG
 from ..goals import EscapeGoal
 from ..ownship import OwnShip
-from ..seabed import kuba_seabed
 from ..ship import ShipState
 from ..theatre import Theatre, TheatreDef
 from ..traffic import TrafficGenerator
@@ -115,8 +114,7 @@ def war_scenario(rng: random.Random, tdef: TheatreDef | None = None,
         world.spawners.append(helos)
     world.goals.append(EscapeGoal(WAR_ESCAPE_NM, "patrol_done", requires_flag="recalled"))
     sb_rng = random.Random(rng.random())
-    env.seabed = kuba_seabed(sb_rng, (ox, oy), size)
-    chart = env.seabed.chart_copy(sb_rng, err_nm=0.5)
+    env.seabed, chart = AREA.make_seabed(sb_rng, size, start=(ox, oy))
     if not short:
         helos.rng = random.Random(sb_rng.random())
 

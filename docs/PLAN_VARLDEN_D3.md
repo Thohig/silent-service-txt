@@ -463,6 +463,10 @@ i stället för jagare och flyg; mätt med `varld.py` i Actions (`kalibrering/RE
 stationerna läggs ut igen när de driver ut ur ett hav som lever en vecka. Kolafjorden i världen väntar på
 hamnen och rundturen vid kajen (7.6).
 
+**7.3, Karibien klart** *(byggs 2026-12-21, beslut 11:s steg (1) och (2) för kuba, konvoj, krig och svansen)*: (1)
+havet ur scenarierna till områden, `area.KVADRAT7` (kuba), `area.KVADRAT12` (konvojen), `area.KARIBIEN_KRIG` (kvadrat 14,
+krigspatrullen) och `area.NORSKA` (Norska havet, svansen), fingeravtrycket oförändrat.
+
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller
 en avslöjad båt nära Kuba och sedan ett skott) eller flera båtar (händelser från minst två spelare) innan krig kommer

@@ -3,7 +3,7 @@ import json
 import random
 
 from sim import state as st
-from sim.area import AREAS, CLYDE, KARIBIEN, KARIBIEN_KRIG, KOLA, NORD3, Calendar
+from sim.area import AREAS, CLYDE, KARIBIEN, KARIBIEN_KRIG, KOLA, KVADRAT7, KVADRAT12, NORD3, NORSKA, Calendar
 
 DAY = 24 * 3600
 
@@ -14,6 +14,33 @@ def test_the_war_patrol_builds_its_sea_from_the_area():
     env = sc.world.env
     assert (env.lat, env.lon) == KARIBIEN_KRIG.place and env.clock_start == KARIBIEN_KRIG.start_clock
     assert sc.area_name == KARIBIEN_KRIG.name and sc.world.size_nm == KARIBIEN_KRIG.size_nm
+
+
+def test_the_caribbean_squares_and_the_norwegian_sea_build_their_sea_from_the_area():
+    """7.3 (1): kvadrat 7 (kuba), kvadrat 12 (konvoj), kvadrat 14 (krig) och Norska havet (svansen) är områden;
+    scenarierna har dramat och tar platsen, klockan, vädret, trafiken, flyget och botten därifrån."""
+    from sim.air import AirPatrol
+    from sim.scenario import build_scenario
+    from sim.traffic import TrafficGenerator
+    assert AREAS["kvadrat-7"] is KVADRAT7 and AREAS["kvadrat-12"] is KVADRAT12 and AREAS["norska"] is NORSKA
+    for keys, area in ((("kuba", "kuba-kort"), KVADRAT7), (("konvoj", "konvoj-kort", "konvoj-mot"), KVADRAT12),
+                       (("krig", "krig-kort"), KARIBIEN_KRIG), (("svansen-kort",), NORSKA)):
+        for key in keys:
+            sc = build_scenario(key, random.Random(4))
+            w, env = sc.world, sc.world.env
+            assert (env.lat, env.lon) == area.place and env.clock_start == area.start_clock
+            assert env.sea_state == area.sea_state and sc.area_name == area.name
+            assert env.showers.rain_per_h == area.rain_per_h and env.showers.fog_per_h == area.fog_per_h
+            assert w.size_nm <= area.size_nm and env.seabed is not None and sc.chart_seabed is not None
+            assert sc.chart_seabed.accuracy_nm == area.chart_err_nm
+            traffic = [s for s in w.spawners if isinstance(s, TrafficGenerator)]
+            assert [t.tdef for t in traffic] == ([area.traffic] if area.traffic.lanes else [])
+            assert any(isinstance(s, AirPatrol) for s in w.spawners) == (area.air is not None)
+    kuba = build_scenario("kuba", random.Random(4)).world.env.weather
+    assert kuba.trend == ((0, 3), (2 * 3600, 4))          # prognosen i ordern: tilltagande till 4
+    tail = build_scenario("svansen-kort", random.Random(4)).world.env
+    assert tail.background_noise == NORSKA.background_noise and tail.night_visibility_nm == NORSKA.night_visibility_nm
+    assert tail.current_set == NORSKA.current_set and tail.weather is None
 
 
 def test_clyde_builds_its_sea_from_the_area():

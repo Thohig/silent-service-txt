@@ -5,7 +5,8 @@ platsen (latitud och longitud för solen och månen), storleken, sjögången och
 trafiken och flyget. Krigspatrullen (`scenario/krig.py`) bygger sitt hav ur `KARIBIEN_KRIG`; världspatrullen
 (`scenario/varld.py`) ur `KARIBIEN`, samma hav i större skala. Clyde (7.1) ur `CLYDE`; Barents (7.2) är två områden:
 `KOLA` (Kolafjorden och övningsområdet utanför, `scenario/ovning.py`) och `NORD3` (packisen i Nord-3, `arktis` och
-`duell`).
+`duell`). Karibiens kvadrater (7.3) är var sitt område: `KVADRAT7` (`kuba`), `KVADRAT12` (`konvoj`) och `KARIBIEN_KRIG`
+(`krig`); Norska havet (`svansen`) är `NORSKA`.
 
 **Kalendern** (`Calendar`) är det som rör sig i området oavsett båtarna: konvojernas och styrkornas
 avgångar längs rutterna, fartygen som ligger på ankarplatserna och fiskebåtarnas resor till fiskelägena
@@ -350,6 +351,8 @@ class AreaDef:
     # stationerna på isen i världen (7.2 (3)): läget vid start; de driver med isen (`arctic.IceCamps`) och står i ordern
     # där de ligger när båten går in (`scenario/varld.py`)
     stations: tuple[IceCamp, ...] = ()
+    # Karibien och Norska havet (7.3): prognosens senare steg efter `weather` ((simtid, sjögång), kvadrat 7: tilltagande)
+    weather_later: tuple[tuple[int, int], ...] = ()
 
     def crisis_t(self, c: Crisis) -> int:
         """Simtiden för en händelse i krisens kalender (0 = när området börjar)."""
@@ -362,7 +365,7 @@ class AreaDef:
         kw = dict(extra)
         if self.weather is not None:
             lo, hi, fc = self.weather
-            kw["weather"] = Weather(lo, hi, trend=((0, fc),))
+            kw["weather"] = Weather(lo, hi, trend=((0, fc),) + self.weather_later)
         if self.background_noise is not None:
             kw["background_noise"] = self.background_noise
         if self.current_kn is not None:
@@ -379,23 +382,26 @@ class AreaDef:
                            clock_start=self.start_clock if clock_start is None else clock_start,
                            sea_state=self.sea_state, **_place(self.place, utc_offset_h=self.utc_offset_h), **kw)
 
-    def make_seabed(self, rng: random.Random, size_nm: float | None = None) -> tuple[Seabed, Seabed]:
+    def make_seabed(self, rng: random.Random, size_nm: float | None = None,
+                    start: tuple[float, float] | None = None) -> tuple[Seabed, Seabed]:
         """Botten och sjökortet (kortets fel `chart_err_nm`, berg som saknas `chart_miss_p`), ur samma ström. Med
         `chart_seed` (fast kort, 7.1) dras båda ur den i stället för fröet: samma land, djup och kort i varje spel och i
         världen, byggda en gång per process (`rng` används inte, men den som anropar drar den ändå, så att resten av
         fröet inte flyttas). `size_nm`: ett mindre hav än områdets (duellens korta variant), bara utan fast kort; det
-        fasta kortet är alltid områdets."""
+        fasta kortet är alltid områdets. `start`: där båten börjar (Karibiens botten håller berget borta därifrån, 7.3)."""
         if self.chart_seed is not None:
             got = _FIXED_SEABEDS.get((self.key, self.size_nm))
             if got is None or got[0] != self:
                 got = (self, *self._draw_seabed(random.Random(self.chart_seed), self.size_nm))
                 _FIXED_SEABEDS[(self.key, self.size_nm)] = got
             return got[1], got[2]
-        return self._draw_seabed(rng, self.size_nm if size_nm is None else size_nm)
+        return self._draw_seabed(rng, self.size_nm if size_nm is None else size_nm, start)
 
-    def _draw_seabed(self, rng: random.Random, size_nm: float) -> tuple[Seabed, Seabed]:
+    def _draw_seabed(self, rng: random.Random, size_nm: float,
+                     start: tuple[float, float] | None = None) -> tuple[Seabed, Seabed]:
         from .seabed import AREA_SEABEDS
-        seabed = AREA_SEABEDS[self.seabed](rng, size_nm)
+        draw = AREA_SEABEDS[self.seabed]
+        seabed = draw(rng, size_nm) if start is None else draw(rng, size_nm, start=start)
         return seabed, seabed.chart_copy(rng, err_nm=self.chart_err_nm, miss_p=self.chart_miss_p)
 
     def make_fairway_traffic(self, rng: random.Random, seabed: Seabed):
@@ -557,8 +563,38 @@ class Readiness:
         return self.level
 
 
-# ------------------------------------------------------------------ Karibien, krig 28 oktober
-# Krigspatrullens kvadrat 14 (30 nm): det `scenario/krig.py` alltid haft, nu som ett område.
+# ------------------------------------------------------------------ Karibien: kvadraterna, 24 och 28 oktober
+# Kvadraterna norr om Kuba som scenarierna spelar i (7.3): var och en ett eget område med sin plats, sitt väder och sin
+# trafik, och botten (`seabed.kuba_seabed`: djuphav med en bank längs ena sidan, ett berg och en ränna).
+# Handelssjöfarten genom kvadraterna 7 och 12: lederna öster–väster och fraktfartygen mot Kuba (sovjetiska).
+KUBA_TRAFFIC = TrafficDef(lanes=(
+    Lane("västgående", start=(24.0, 15.0), end=(-4.0, 11.0), per_hour=0.7),
+    Lane("östgående", start=(-4.0, 6.0), end=(24.0, 9.0), per_hour=0.7),
+    Lane("mot Kuba", start=(8.0, 24.0), end=(12.0, -4.0), per_hour=0.4, speed=(9.0, 12.0),
+         soviet=1.0),
+), initial=3)
+KUBA_AIR = AirDef()                 # ubåtsjaktflyg från Key West (västnordväst om kvadraten)
+
+# Kvadrat 7 (`scenario/kuba.py`), 24 oktober: karantänen, fred. Ostlig vind 3, tilltagande till 4 under förmiddagen.
+KVADRAT7 = AreaDef(
+    key="kvadrat-7", name="kvadrat 7", place=(24.5, -68.0), size_nm=20.0,
+    start_clock=4 * 3600 + 30 * 60, date="24 OKTOBER 1962",
+    sea_state=3, weather=(2, 5, 3), weather_later=((2 * 3600, 4),), rain_per_h=0.25, fog_per_h=0.0,
+    traffic=KUBA_TRAFFIC, air=KUBA_AIR,
+    seabed="kuba", chart_err_nm=0.5,
+    at_war=False,
+)
+
+# Kvadrat 12 (`scenario/konvoj.py`), 28 oktober: krig, hård nordostlig vind 5, byig.
+KVADRAT12 = AreaDef(
+    key="kvadrat-12", name="kvadrat 12", place=(23.0, -72.0), size_nm=20.0,
+    start_clock=6 * 3600 + 30 * 60, date="28 OKTOBER 1962",
+    sea_state=5, weather=(4, 6, 5), rain_per_h=0.2, fog_per_h=0.08,
+    traffic=KUBA_TRAFFIC, air=KUBA_AIR,
+    seabed="kuba", chart_err_nm=0.5,
+)
+
+# Krigspatrullens kvadrat 14 (30 nm, `scenario/krig.py`; den korta varianten 20 nm).
 # Handelssjöfarten går igenom kvadraten öster–väster även i krig; flyget kommer från Florida.
 KARIBIEN_KRIG = AreaDef(
     key="karibien-krig", name="kvadrat 14", place=(22.5, -70.5), size_nm=30.0,
@@ -569,6 +605,7 @@ KARIBIEN_KRIG = AreaDef(
         Lane("östgående", start=(-4.0, 8.0), end=(34.0, 12.0), per_hour=0.6),
     ), initial=2),
     air=AirDef(entry=(-12.0, 26.0)),
+    seabed="kuba", chart_err_nm=0.5,
 )
 
 # Världspatrullen: kvadraterna 12–15 norr om Kuba som ett område, 60 × 60 nm (x österut, y norrut).
@@ -725,4 +762,18 @@ NORD3 = AreaDef(
     start_box=(6.0, 1.0, 14.0, 4.0), start_course=20.0,
 )
 
-AREAS = {a.key: a for a in (KARIBIEN_KRIG, KARIBIEN, CLYDE, KOLA, NORD3)}
+# ------------------------------------------------------------------ Norska havet, krig 28 oktober
+# Norska havet på väg mot patrullområdet (`scenario/svansen.py`, 30 × 30 nm): djuphavet med en rygg
+# (`seabed.arctic_seabed`), natt, sjö 3, Norska strömmen mot nordost. Inga fartyg på ytan och inget flyg.
+NORSKA = AreaDef(
+    key="norska", name="Norska havet", place=(67.5, 2.0), size_nm=30.0,
+    start_clock=2 * 3600 + 43 * 60, date="28 OKTOBER 1962",
+    sea_state=3, weather=None, rain_per_h=0.15, fog_per_h=0.05,
+    traffic=TrafficDef(lanes=(), initial=0),
+    air=None,
+    background_noise=60.0, current_kn=0.3, current_set=30.0, night_visibility_nm=1.5,
+    seabed="arctic", chart_err_nm=0.8,
+    helos=False,
+)
+
+AREAS = {a.key: a for a in (KVADRAT7, KVADRAT12, KARIBIEN_KRIG, KARIBIEN, CLYDE, KOLA, NORD3, NORSKA)}

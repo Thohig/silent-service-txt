@@ -910,5 +910,10 @@ def light_visible(seabed: Seabed, light: Lighthouse, x: float, y: float) -> bool
     return bool((seabed.depths(xs, ys) > 0).all())
 
 
-# Områdenas bottnar (`area.AreaDef.seabed`, 7.1, 7.2): byggs ur fröet och havets storlek
-AREA_SEABEDS = {"clyde": clyde_seabed, "kola": kola_seabed, "arctic": arctic_seabed}
+def _kuba_area(rng: random.Random, size: float, start: tuple[float, float] = (10.0, 3.0)) -> Seabed:
+    """Karibiens kvadrater (7.3): `kuba_seabed` med havets storlek först, som de andra områdenas bottnar."""
+    return kuba_seabed(rng, start, size)
+
+
+# Områdenas bottnar (`area.AreaDef.seabed`, 7.1–7.3): byggs ur fröet och havets storlek
+AREA_SEABEDS = {"clyde": clyde_seabed, "kola": kola_seabed, "arctic": arctic_seabed, "kuba": _kuba_area}

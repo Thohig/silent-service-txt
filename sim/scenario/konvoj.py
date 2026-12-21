@@ -7,18 +7,15 @@ from typing import Any
 
 from ..air import AirPatrol
 from ..convoy import ConvoyDef, make_convoy, make_escorts
-from ..environment import Environment
 from ..geo import bearing_to, distance
 from ..goals import StrikeGoal
 from ..ownship import OwnShip
 from ..reports import Quality
-from ..seabed import kuba_seabed
 from ..ship import ShipState
 from ..traffic import TrafficGenerator
 from ..world import World
-from .common import CONVOY_PLACE, RadioMessage, Scenario, Warmup, _compass, _crew, _place
-from ..weather import Showers, Weather
-from .kuba import KUBA_AIR, KUBA_TRAFFIC
+from ..area import KVADRAT12
+from .common import RadioMessage, Scenario, Warmup, _compass, _crew
 
 CONVOY_ORDER = """\
 STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
@@ -52,11 +49,14 @@ CONVOY_RADIO = [
 
 def convoy_scenario(rng: random.Random, run_in_nm: tuple[float, float] = (16.0, 20.0),
                     side_nm: tuple[float, float] = (1.5, 5.0)) -> Scenario:
-    """Konvojen: krig, en eskorterad konvoj sicksackar förbi; sänk ett fartyg och kom undan."""
-    start_clock = 6 * 3600 + 30 * 60                   # 06:30, just efter gryningen
-    size = 20.0
-    env = Environment(showers=Showers(rain_per_h=0.2, fog_per_h=0.08), clock_start=start_clock, sea_state=5, **_place(CONVOY_PLACE),   # hård vind
-                      weather=Weather(4, 6, trend=((0, 5),)))
+    """Konvojen: krig, en eskorterad konvoj sicksackar förbi; sänk ett fartyg och kom undan.
+
+    Havet är området (`area.KVADRAT12`: 06.30, just efter gryningen, hård vind, trafiken, flyget, botten och kortet);
+    här står dramat: konvojen och eskorten, ordern och sambandet."""
+    area = KVADRAT12
+    start_clock = area.start_clock
+    size = area.size_nm
+    env = area.environment()
     ox, oy = size / 2, rng.uniform(5.0, 8.0)
     own = OwnShip(ShipState(x=ox, y=oy, course=0, speed=4, depth=60, max_depth=400))
     world = World(boats=[own], env=env, rng=random.Random(rng.random()), size_nm=size,
@@ -73,10 +73,10 @@ def convoy_scenario(rng: random.Random, run_in_nm: tuple[float, float] = (16.0, 
     make_escorts(world, convoy, random.Random(rng.random()))
     world.goals.append(StrikeGoal([v.id for v in convoy.vessels], "convoy_attacked",
                                   "convoy_missed", clear_s=600, miss_nm=8.0))
-    traffic = TrafficGenerator(KUBA_TRAFFIC, random.Random(rng.random()))
+    traffic = TrafficGenerator(area.traffic, random.Random(rng.random()))
     traffic.populate(world)
     world.spawners.append(traffic)
-    world.spawners.append(AirPatrol(KUBA_AIR, random.Random(rng.random()), area=size))
+    world.spawners.append(AirPatrol(area.air, random.Random(rng.random()), area=size))
 
     # huvudstabens rapport: läget med några sjömils fel, kursen avrundad
     rx, ry = cx + rng.gauss(0, 2.0), cy + rng.gauss(0, 2.0)
@@ -84,12 +84,10 @@ def convoy_scenario(rng: random.Random, run_in_nm: tuple[float, float] = (16.0, 
                                 dir=_compass(bearing_to(ox, oy, rx, ry)),
                                 course=f"{int(round(base / 10.0) * 10) % 360:03d}")
     windows = [(c - start_clock) for c in (7 * 3600 + 30 * 60, 9 * 3600)]
-    sb_rng = random.Random(rng.random())
-    env.seabed = kuba_seabed(sb_rng, (ox, oy), size)
-    chart = env.seabed.chart_copy(sb_rng, err_nm=0.5)
+    env.seabed, chart = area.make_seabed(random.Random(rng.random()), size, start=(ox, oy))
     return Scenario(world, _crew(), order, start_clock,
                     radio_windows=windows, radio_messages=list(CONVOY_RADIO),
-                    chart_seabed=chart, area_name="kvadrat 12", tasks=("anfall",),
+                    chart_seabed=chart, area_name=area.name, tasks=("anfall",),
                     nuclear_order="forbidden", at_war=True,
                     outcome_text={
                         "convoy_attacked": "K-114 har sänkt fartyg ur konvojen och brutit kontakten. "
