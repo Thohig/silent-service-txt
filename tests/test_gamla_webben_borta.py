@@ -40,7 +40,7 @@ def test_english_readme_leads_players_to_the_client_only():
     top = text[:text.index("## Development\n")]
     assert "https://thohig.github.io/silent-service-txt/" in top and "uv run" not in top
     assert "(README.sv.md)" in text and "(LICENSE)" in text
-    for bild in ("docs/bilder/oversikt.png", "docs/bilder/meny.png"):
+    for bild in ("docs/bilder/oversikt.png", "docs/bilder/sonar.png"):
         assert f"({bild})" in text and (ROOT / bild).exists(), bild
     assert (ROOT / "LICENSE").read_text(encoding="utf-8").startswith("MIT License")
 

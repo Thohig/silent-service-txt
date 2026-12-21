@@ -50,7 +50,7 @@ ice, a shadow in your baffles, a convoy attack and a war patrol.
 **The exercise duel:** two captains in separate browsers, one boat each, in the same sea. One starts a room and gives
 the code to the other.
 
-![The main menu, with the World selected](docs/bilder/meny.png)
+![The sonar room: the waterfall of bearings over 30 minutes, with the plot's solutions](docs/bilder/sonar.png)
 
 ## Playing
 
