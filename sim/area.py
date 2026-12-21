@@ -21,12 +21,19 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
+from typing import TYPE_CHECKING
+
 from .air import AirDef
-from .environment import Environment
+from .environment import TIDE_PERIOD_S, Clouds, Environment, TidalStream
+from .seabed import CLYDE_LIGHTS, CLYDE_SIZE_NM, Lighthouse
 from .traffic import Lane, TrafficDef
+from .weather import Showers, Weather
+
+if TYPE_CHECKING:
+    from .seabed import Seabed
+    from .world import World
 
 OUT_OF_AREA_NM = 5.0        # handelsfartyg och fiskebåtar så här långt utanför området (och långt från båtarna) är borta
-from .weather import Showers, Weather
 
 
 @dataclass(frozen=True)
@@ -99,6 +106,99 @@ class Crisis:
     level: float = 0.0
 
 
+@dataclass(frozen=True)
+class TideDef:
+    """Tidvattnet i ett kustområde (7.1, Clyde): floden sätter mot `flood_set`; den starkaste farten (`peak_kn`,
+    lägst och högst) och fasen dras ur fröet."""
+    flood_set: float
+    peak_kn: tuple[float, float]
+
+    def draw(self, rng: random.Random) -> TidalStream:
+        return TidalStream(flood_set=self.flood_set, peak_kn=rng.uniform(*self.peak_kn),
+                           phase_s=rng.uniform(0, float(TIDE_PERIOD_S)))
+
+
+@dataclass(frozen=True)
+class CloudDef:
+    """Molnen (7.1, Clyde): täcket `cover` (lägst, högst) med uppklarningar (`break_s` långa, `gap_s` emellan, den
+    första efter `first_s`), dragna ur fröet."""
+    cover: tuple[float, float]
+    first_s: tuple[int, int]
+    break_s: tuple[int, int]
+    gap_s: tuple[int, int]
+
+    def draw(self, rng: random.Random, horizon_s: int) -> Clouds:
+        breaks = []
+        t = rng.randint(*self.first_s)
+        while t < horizon_s:
+            dur = rng.randint(*self.break_s)
+            breaks.append((t, t + dur))
+            t += dur + rng.randint(*self.gap_s)
+        return Clouds(cover=rng.uniform(*self.cover), breaks=tuple(breaks))
+
+
+@dataclass(frozen=True)
+class GuardDef:
+    """Områdets fasta bevakning (7.1, Clyde): en hydrofonlinje (`phones`: x0, x1, y, avstånd mellan hydrofonerna) och
+    patrullbåtar som patrullerar var sin ruta (x0, y0, x1, y1), tysta i fred (lyssnar, pingar först när de söker)."""
+    phones: tuple[float, float, float, float] | None = None
+    boxes: tuple[tuple[float, float, float, float], ...] = ()
+    speed_kn: float = 6.0
+    leash_nm: float = 2.0
+
+    def populate(self, world: World, rng: random.Random) -> list:
+        """Hydrofonerna och båtarna (`harbor.HarborDefense`) i världen; ger båtarnas AI."""
+        from .entities import Vessel
+        from .harbor import HarborDefense, HydrophoneLine, PatrolBoatAI, hydrophone_points
+        from .ship import ShipState
+        phones = None
+        if self.phones is not None:
+            x0, x1, y, spacing = self.phones
+            phones = HydrophoneLine(hydrophone_points(x0, x1, y, spacing), random.Random(rng.random()))
+        boats = []
+        for i, box in enumerate(self.boxes, start=1):
+            pb = Vessel(f"PB{i}", "patrol",
+                        ShipState(x=rng.uniform(box[0], box[2]), y=rng.uniform(box[1], box[3]),
+                                  course=rng.uniform(0, 360), speed=self.speed_kn, turn_rate=4.0, accel=0.5,
+                                  max_speed=24),
+                        side="enemy", has_radar=True)
+            world.contacts.append(pb)
+            boat = PatrolBoatAI(pb, random.Random(rng.random()), area=world.size_nm, patrol_speed=self.speed_kn,
+                                box=box, leash_nm=self.leash_nm)
+            boat.quiet_patrol = True            # fred: lyssnar, pingar först när den söker
+            world.ais.append(boat)
+            boats.append(boat)
+        world.spawners.append(HarborDefense(hydrophones=phones, net=None, boats=boats))
+        return boats
+
+
+@dataclass(frozen=True)
+class TrawlDef:
+    """Fiskebåtar som trålar i en ruta hela tiden (7.1, Clyde; jfr fiskelägena `Ground`, som går ut och hem):
+    `n` båtar i rutan (x0, y0, x1, y1), där vattnet är djupare än `min_depth_m`."""
+    box: tuple[float, float, float, float]
+    n: int
+    min_depth_m: float = 30
+
+    def populate(self, world: World, rng: random.Random, seabed: Seabed, first: int = 1) -> None:
+        from .clyde import DepthBand, FishingAI
+        from .entities import Vessel
+        from .ship import ShipState
+        box = self.box
+        for i in range(self.n):
+            for _ in range(30):
+                fx, fy = rng.uniform(box[0], box[2]), rng.uniform(box[1], box[3])
+                if seabed.depth_at(fx, fy) > self.min_depth_m:
+                    break
+            fb = Vessel(f"F{first + i}", "fishing", ShipState(x=fx, y=fy, course=rng.uniform(0, 360),
+                                                              speed=3.5, turn_rate=3.0, accel=0.2,
+                                                              max_speed=9),
+                        side="neutral")
+            world.contacts.append(fb)
+            world.ais.append(FishingAI(fb, random.Random(rng.random()), box,
+                                       DepthBand(seabed, self.min_depth_m)))
+
+
 def date_day(date: str) -> int:
     """Dagen i månaden ur områdets datum ("28 OKTOBER 1962" ⇒ 28)."""
     return int(date.split()[0])
@@ -114,28 +214,71 @@ class AreaDef:
     start_clock: int                            # sekunder efter midnatt när området börjar
     date: str                                   # i ordern, "28 OKTOBER 1962"
     sea_state: int
-    weather: tuple[int, int, int]               # (lägsta, högsta, prognosen) sjögång
+    weather: tuple[int, int, int] | None        # (lägsta, högsta, prognosen) sjögång; None: fast (`sea_state`)
     rain_per_h: float
     fog_per_h: float
     traffic: TrafficDef
-    air: AirDef
+    air: AirDef | None                          # flyget; None: inget
     routes: tuple[Route, ...] = ()
     anchorages: tuple[Anchorage, ...] = ()
     grounds: tuple[Ground, ...] = ()
     subs: tuple[SubPatrol, ...] = ()
     crisis: tuple[Crisis, ...] = ()
+    # kustområdena (7.1, Clyde): klockan (None: efter longituden), havsbruset och strömmen (None: havets), botten
+    # (`seabed.AREA_SEABEDS`, och kortets fel), fyrarna, tidvattnet, molnen, den fasta bevakningen, trålarna och
+    # lederna som slutar gå vid en viss tid (ledens namn, klockslag: färjan)
+    utc_offset_h: float | None = None
+    background_noise: float | None = None
+    current_kn: float | None = None
+    seabed: str = ""
+    chart_err_nm: float = 0.5
+    chart_miss_p: float = 0.25
+    lights: tuple[Lighthouse, ...] = ()
+    tide: TideDef | None = None
+    clouds: CloudDef | None = None
+    guard: GuardDef | None = None
+    trawls: tuple[TrawlDef, ...] = ()
+    lane_until: tuple[tuple[str, int], ...] = ()
 
     def crisis_t(self, c: Crisis) -> int:
         """Simtiden för en händelse i krisens kalender (0 = när området börjar)."""
         return (c.day - date_day(self.date)) * 86400 + c.clock - self.start_clock
 
-    def environment(self) -> Environment:
-        """Havet vid start: sjögången, vädret, regnet och dimman, platsen och klockan."""
+    def environment(self, clock_start: int | None = None, **extra) -> Environment:
+        """Havet vid start: sjögången, vädret, regnet och dimman, platsen och klockan (`clock_start`: en annan
+        starttid än områdets). `extra`: det som dragits ur fröet (botten, tidvattnet, molnen)."""
         from .scenario.common import _place
-        lo, hi, fc = self.weather
+        kw = dict(extra)
+        if self.weather is not None:
+            lo, hi, fc = self.weather
+            kw["weather"] = Weather(lo, hi, trend=((0, fc),))
+        if self.background_noise is not None:
+            kw["background_noise"] = self.background_noise
+        if self.current_kn is not None:
+            kw["current_kn"] = self.current_kn
+        if self.lights:
+            kw["lights"] = self.lights
         return Environment(showers=Showers(rain_per_h=self.rain_per_h, fog_per_h=self.fog_per_h),
-                           clock_start=self.start_clock, sea_state=self.sea_state,
-                           **_place(self.place), weather=Weather(lo, hi, trend=((0, fc),)))
+                           clock_start=self.start_clock if clock_start is None else clock_start,
+                           sea_state=self.sea_state, **_place(self.place, utc_offset_h=self.utc_offset_h), **kw)
+
+    def make_seabed(self, rng: random.Random) -> tuple[Seabed, Seabed]:
+        """Botten och sjökortet (kortets fel `chart_err_nm`, berg som saknas `chart_miss_p`), ur samma ström."""
+        from .seabed import AREA_SEABEDS
+        seabed = AREA_SEABEDS[self.seabed](rng)
+        return seabed, seabed.chart_copy(rng, err_nm=self.chart_err_nm, miss_p=self.chart_miss_p)
+
+    def make_traffic(self, rng: random.Random, start_clock: int | None = None):
+        """Handelsfartygen (`clyde.ClydeTraffic`): lederna i `lane_until` slutar gå vid sitt klockslag (om det är
+        inom tolv timmar från start, annars har de redan slutat)."""
+        from .clyde import ClydeTraffic
+        start = self.start_clock if start_clock is None else start_clock
+        names = [lane.name for lane in self.traffic.lanes]
+        until = {}
+        for name, clock in self.lane_until:
+            t = (clock - start) % 86400
+            until[names.index(name)] = t if t < 12 * 3600 else 0
+        return ClydeTraffic(self.traffic, rng, until=until)
 
     def calendar(self, rng: random.Random, horizon_s: int) -> Calendar:
         return Calendar.draw(self, rng, horizon_s)
@@ -346,4 +489,33 @@ KARIBIEN = AreaDef(
     ),
 )
 
-AREAS = {a.key: a for a in (KARIBIEN_KRIG, KARIBIEN)}
+# ------------------------------------------------------------------ Firth of Clyde, fred 20 oktober
+# Firthen från Pladda till Holy Loch (`seabed.clyde_seabed`, 40 × 40 nm, Pladda i (14, 4)): det `scenario/clyde.py`
+# alltid haft, nu som ett område (7.1). Fred: bevakningen lyssnar, trafiken går upp till Greenock och ned, färjan
+# Wemyss Bay–Rothesay på kvällen, fiskebåtar mellan Arran och Ayrshire. Brittisk sommartid (UTC+1) till 28 oktober.
+CLYDE_UP_VIA = ((17.6, 8.0), (18.6, 16.0), (19.1, 21.5), (20.0, 25.5), (22.0, 30.5))
+CLYDE = AreaDef(
+    key="clyde", name="Firth of Clyde", place=(55.75, -4.95), size_nm=CLYDE_SIZE_NM,
+    start_clock=21 * 3600 + 30 * 60, date="20 OKTOBER 1962",
+    sea_state=3, weather=None, rain_per_h=0.3, fog_per_h=0.15,
+    traffic=TrafficDef(lanes=(
+        Lane("upp", start=(17.5, -4.0), end=(23.4, 33.8), per_hour=0.35, speed=(9.0, 12.0), moor=True,
+             via=CLYDE_UP_VIA),
+        Lane("ned", start=(23.4, 33.8), end=(17.0, -6.0), per_hour=0.35, speed=(9.0, 12.0),
+             via=tuple(reversed(CLYDE_UP_VIA))),
+        Lane("färjan", start=(21.9, 27.1), end=(18.0, 24.8), per_hour=1.0, speed=(10.0, 12.0), moor=True),
+    ), initial=1, width_nm=0.1),
+    air=None,
+    utc_offset_h=1.0, background_noise=64.0, current_kn=0.0,
+    seabed="clyde", chart_err_nm=0.1, chart_miss_p=0.0, lights=CLYDE_LIGHTS,
+    tide=TideDef(flood_set=355.0, peak_kn=(1.0, 1.4)),          # floden sätter uppför firthen
+    clouds=CloudDef(cover=(0.75, 0.95), first_s=(20 * 60, 90 * 60), break_s=(10 * 60, 25 * 60),
+                    gap_s=(80 * 60, 180 * 60)),
+    # hydrofonlinjen tvärs västra rännan norr om Little Cumbrae, en patrullbåt där och en utanför Toward och Dunoon;
+    # Largs-rännan är obevakad
+    guard=GuardDef(phones=(17.3, 19.6, 19.3, 0.5), boxes=((17.6, 18.0, 19.6, 22.5), (19.6, 26.0, 22.2, 30.0))),
+    trawls=(TrawlDef(box=(18.0, 4.0, 27.0, 14.0), n=3),),
+    lane_until=(("färjan", 21 * 3600 + 45 * 60),),
+)
+
+AREAS = {a.key: a for a in (KARIBIEN_KRIG, KARIBIEN, CLYDE)}

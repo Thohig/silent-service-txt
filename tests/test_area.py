@@ -3,7 +3,7 @@ import json
 import random
 
 from sim import state as st
-from sim.area import AREAS, KARIBIEN, KARIBIEN_KRIG, Calendar
+from sim.area import AREAS, CLYDE, KARIBIEN, KARIBIEN_KRIG, Calendar
 
 DAY = 24 * 3600
 
@@ -14,6 +14,26 @@ def test_the_war_patrol_builds_its_sea_from_the_area():
     env = sc.world.env
     assert (env.lat, env.lon) == KARIBIEN_KRIG.place and env.clock_start == KARIBIEN_KRIG.start_clock
     assert sc.area_name == KARIBIEN_KRIG.name and sc.world.size_nm == KARIBIEN_KRIG.size_nm
+
+
+def test_clyde_builds_its_sea_from_the_area():
+    """7.1 (1): Firth of Clyde är ett område; scenariot har dramat och tar havet därifrån."""
+    from sim.harbor import HarborDefense, PatrolBoatAI
+    from sim.scenario import build_scenario
+    assert AREAS["clyde"] is CLYDE
+    for key in ("clyde", "clyde-in"):
+        sc = build_scenario(key, random.Random(2))
+        w, env = sc.world, sc.world.env
+        assert (env.lat, env.lon) == CLYDE.place and env.utc_offset_h == CLYDE.utc_offset_h
+        assert w.size_nm == CLYDE.size_nm and env.lights == CLYDE.lights and sc.light_list == CLYDE.lights
+        assert env.background_noise == CLYDE.background_noise and env.tide.flood_set == CLYDE.tide.flood_set
+        assert CLYDE.tide.peak_kn[0] <= env.tide.peak_kn <= CLYDE.tide.peak_kn[1]
+        assert CLYDE.clouds.cover[0] <= env.clouds.cover <= CLYDE.clouds.cover[1]
+        guard = [s for s in w.spawners if isinstance(s, HarborDefense)]
+        assert len(guard) == 1 and len(guard[0].boats) == len(CLYDE.guard.boxes)
+        assert all(isinstance(b, PatrolBoatAI) and b.quiet_patrol for b in guard[0].boats)
+        assert sum(v.kind == "fishing" for v in w.contacts) == sum(t.n for t in CLYDE.trawls)
+    assert build_scenario("clyde", random.Random(2)).world.env.clock_start == CLYDE.start_clock
 
 
 def test_the_same_seed_gives_the_same_calendar_and_another_seed_another():

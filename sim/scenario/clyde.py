@@ -14,21 +14,20 @@ import random
 from dataclasses import replace
 from typing import Any
 
-from ..weather import Showers
-from ..clyde import POLARIS_ROUTE, ClydeTraffic, DepthBand, FishingAI, TransitAI
+from ..area import CLYDE
+from ..clyde import POLARIS_ROUTE, TransitAI
 from ..entities import Vessel
+from ..environment import TidalStream
 from ..geo import bearing_to, distance
-from ..environment import Clouds, Environment, TidalStream
 from ..goals import EscapeGoal, GroundingFails, RecordGoal
 from ..ownship import OwnShip
-from ..seabed import CLYDE_HOLY_LOCH, CLYDE_LIGHTS, CLYDE_SIZE_NM, clyde_seabed
+from ..seabed import CLYDE_HOLY_LOCH, CLYDE_LIGHTS
 from ..ship import ShipState
-from ..traffic import Lane, TrafficDef
 from ..world import World
-from .common import RadioMessage, Scenario, Warmup, _crew, _place
+from .common import RadioMessage, Scenario, Warmup, _crew
 
-CLYDE_PLACE = (55.75, -4.95)          # mitt i firthen; brittisk sommartid (UTC+1) till 28 okt 1962
-CLYDE_START_CLOCK = 21 * 3600 + 30 * 60
+CLYDE_PLACE = CLYDE.place             # mitt i firthen (havet: `area.CLYDE`)
+CLYDE_START_CLOCK = CLYDE.start_clock
 CLYDE_DAWN_CLOCK = 7 * 3600 + 30 * 60  # borgerlig gryning: då ska vi vara ute
 CLYDE_DEPART_CLOCK = 24 * 3600 + 30 * 60   # Polarisbåten lämnar Holy Loch ungefär 00:30
 CLYDE_DEPART_SPREAD_S = 30 * 60
@@ -86,31 +85,23 @@ def _sim_t(clock_s: int, start_clock: int) -> int:
 
 
 def clyde_scenario(rng: random.Random, short: bool = False) -> Scenario:
-    """Firth of Clyde: in, spela in Polarisbåten, ut före gryningen. short: `clyde-in`."""
-    from ..harbor import HarborDefense, HydrophoneLine, PatrolBoatAI, hydrophone_points
+    """Firth of Clyde: in, spela in Polarisbåten, ut före gryningen. short: `clyde-in`.
+
+    Havet är området (`area.CLYDE`: botten och kortet, tidvattnet, molnen, bevakningen, fisket, trafiken); här står
+    dramat: Polarisbåten och när den går, vår plats, målen, ordern och sambandet. Fröets dragningar i samma ordning
+    som när allt stod här (fingeravtrycket)."""
+    area = CLYDE
     start_clock = CLYDE_IN_CLOCK if short else CLYDE_START_CLOCK
-    sb_rng = random.Random(rng.random())
-    seabed = clyde_seabed(sb_rng)
-    chart = seabed.chart_copy(sb_rng, err_nm=0.1, miss_p=0.0)
+    seabed, chart = area.make_seabed(random.Random(rng.random()))
     depart_clock = CLYDE_DEPART_CLOCK + rng.randint(-CLYDE_DEPART_SPREAD_S, CLYDE_DEPART_SPREAD_S)
     # tidvattnet: floden sätter uppför firthen (den korta varianten flyttar stiltjen, _short)
-    tide = TidalStream(flood_set=355.0, peak_kn=rng.uniform(1.0, 1.4),
-                       phase_s=rng.uniform(0, 44712.0))
-    clouds_rng = random.Random(rng.random())
-    breaks = []
-    t = clouds_rng.randint(20 * 60, 90 * 60)
-    while t < 12 * 3600:
-        dur = clouds_rng.randint(10 * 60, 25 * 60)
-        breaks.append((t, t + dur))
-        t += dur + clouds_rng.randint(80 * 60, 180 * 60)
-    clouds = Clouds(cover=clouds_rng.uniform(0.75, 0.95), breaks=tuple(breaks))
-    env = Environment(showers=Showers(rain_per_h=0.3, fog_per_h=0.15), clock_start=start_clock, sea_state=3, background_noise=64.0,
-                      current_kn=0.0, seabed=seabed, tide=tide, clouds=clouds,
-                      lights=CLYDE_LIGHTS, **_place(CLYDE_PLACE, utc_offset_h=1.0))
+    tide = area.tide.draw(rng)
+    clouds = area.clouds.draw(random.Random(rng.random()), 12 * 3600)
+    env = area.environment(start_clock, seabed=seabed, tide=tide, clouds=clouds)
     own = OwnShip(ShipState(x=16.8 + rng.uniform(-0.4, 0.4), y=2.6 + rng.uniform(-0.3, 0.3),
                             course=10.0, speed=6, depth=60, max_depth=400))
     patrol_end = _sim_t(CLYDE_DAWN_CLOCK, start_clock)
-    world = World(boats=[own], env=env, rng=random.Random(rng.random()), size_nm=CLYDE_SIZE_NM,
+    world = World(boats=[own], env=env, rng=random.Random(rng.random()), size_nm=area.size_nm,
                   patrol_end=patrol_end)
 
     # Polarisbåten vid depåfartyget i Holy Loch
@@ -125,51 +116,11 @@ def clyde_scenario(rng: random.Random, short: bool = False) -> Scenario:
     world.contacts.append(Vessel("M1", "moored", ShipState(x=hx - 0.15, y=hy + 0.05, course=290.0,
                                                            speed=0), side="enemy", has_radar=False))
 
-    # bevakningen: hydrofonlinjen tvärs västra rännan norr om Little Cumbrae, en patrullbåt där
-    # och en utanför Toward och Dunoon. Largs-rännan är obevakad.
-    phones = HydrophoneLine(hydrophone_points(17.3, 19.6, 19.3, 0.5), random.Random(rng.random()))
-    boats = []
-    for i, box in enumerate(((17.6, 18.0, 19.6, 22.5), (19.6, 26.0, 22.2, 30.0)), start=1):
-        pb = Vessel(f"PB{i}", "patrol",
-                    ShipState(x=rng.uniform(box[0], box[2]), y=rng.uniform(box[1], box[3]),
-                              course=rng.uniform(0, 360), speed=6.0, turn_rate=4.0, accel=0.5,
-                              max_speed=24),
-                    side="enemy", has_radar=True)
-        world.contacts.append(pb)
-        boat = PatrolBoatAI(pb, random.Random(rng.random()), area=CLYDE_SIZE_NM, patrol_speed=6.0,
-                            box=box, leash_nm=2.0)
-        boat.quiet_patrol = True            # fred: lyssnar, pingar först när den söker
-        world.ais.append(boat)
-        boats.append(boat)
-    world.spawners.append(HarborDefense(hydrophones=phones, net=None, boats=boats))
-
-    # fiskebåtar mellan Arran och Ayrshire
-    for i in range(3):
-        box = (18.0, 4.0, 27.0, 14.0)
-        for _ in range(30):
-            fx, fy = rng.uniform(box[0], box[2]), rng.uniform(box[1], box[3])
-            if seabed.depth_at(fx, fy) > 30:
-                break
-        fb = Vessel(f"F{i + 1}", "fishing", ShipState(x=fx, y=fy, course=rng.uniform(0, 360),
-                                                      speed=3.5, turn_rate=3.0, accel=0.2,
-                                                      max_speed=9),
-                    side="neutral")
-        world.contacts.append(fb)
-        world.ais.append(FishingAI(fb, random.Random(rng.random()), box,
-                                   DepthBand(seabed, 30)))
-
-    # handelsfartyg upp till Greenock och ned, färjan Wemyss Bay–Rothesay på kvällen
-    up_via = ((17.6, 8.0), (18.6, 16.0), (19.1, 21.5), (20.0, 25.5), (22.0, 30.5))
-    lanes = (Lane("upp", start=(17.5, -4.0), end=(23.4, 33.8), per_hour=0.35, speed=(9.0, 12.0),
-                  moor=True, via=up_via),
-             Lane("ned", start=(23.4, 33.8), end=(17.0, -6.0), per_hour=0.35, speed=(9.0, 12.0),
-                  via=tuple(reversed(up_via))),
-             Lane("färjan", start=(21.9, 27.1), end=(18.0, 24.8), per_hour=1.0, speed=(10.0, 12.0),
-                  moor=True))
-    ferry_until = _sim_t(21 * 3600 + 45 * 60, start_clock)
-    traffic = ClydeTraffic(TrafficDef(lanes=lanes, initial=1, width_nm=0.1),
-                           random.Random(rng.random()),
-                           until={2: ferry_until if ferry_until < 12 * 3600 else 0})
+    # områdets bevakning (hydrofonlinjen, patrullbåtarna), fiskebåtarna och trafiken
+    area.guard.populate(world, rng)
+    for tr in area.trawls:
+        tr.populate(world, rng, seabed)
+    traffic = area.make_traffic(random.Random(rng.random()), start_clock)
     traffic.populate(world)
     world.spawners.append(traffic)
 

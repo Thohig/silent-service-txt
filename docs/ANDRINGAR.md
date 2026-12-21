@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.1 (1): Firth of Clyde som område
+
+- **I spel:** inget. Clydes hav är ett område (`area.CLYDE`, beslut 11 steg 1): platsen och klockan, havsbruset,
+  tidvattnet, molnen, botten och sjökortet, fyrarna, bevakningen (hydrofonlinjen och patrullbåtarna), fiskebåtarna
+  och trafiken med färjan. Scenariot (`scenario/clyde.py`) håller bara dramat: Polarisbåten och när den går, vår
+  plats, målen, ordern och sambandet.
+- **Var:** `sim/area.py` (`TideDef`, `CloudDef`, `GuardDef`, `TrawlDef`; `AreaDef` har fått fälten för kustområden,
+  `environment(clock_start, …)`, `make_seabed`, `make_traffic`; `weather` och `air` kan vara None), `seabed.AREA_SEABEDS`.
+  `tests/test_area.py` (Clyde bygger sitt hav ur området).
+- **Mätt:** fröets dragningar i samma ordning som förut: hela tillståndet (`Game.to_state`) vid start och efter 10 min
+  är detsamma i clyde och clyde-in, 12 frön var; fingeravtrycket oförändrat.
+
 ## 2026-12-21 – T1: plottet snabbare, varmstart
 
 - **I spel:** inget som syns. Plottlaget räknar varje lösning från spårets förra lösning på samma ben (framräknad till

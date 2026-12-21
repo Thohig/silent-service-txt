@@ -55,6 +55,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   ~3,5 nm och 60–80 m, Largs-rännan öster om ön under 1 nm och 30–45 m, sedan ~3 nm brett förbi Toward
   och Dunoon, Holy Loch en grund vik (10–28 m) västerut. Djupen ±8 % med fröet. Sjökortet (`chart_copy`,
   0,1 nm) är det noggranna brittiska kortet: stränder och öar flyttade ~0,1 nm, djupen ±5 %.
+- **Firth of Clyde som område** (`area.CLYDE`, 7.1): havet står i områdets definition, inte i scenariot: platsen och
+  klockan (UTC+1), havsbruset 64 dB, ingen ström utom tidvattnet (`TideDef`: floden mot 355°, 1,0–1,4 kn), molnen
+  (`CloudDef`), botten och kortet (`seabed: "clyde"`, `AREA_SEABEDS`, kortets fel 0,1 nm), fyrarna, den fasta
+  bevakningen (`GuardDef`: hydrofonlinjen och två tysta patrullbåtar), trålarna (`TrawlDef`) och lederna med färjan
+  som slutar 21.45 (`lane_until`). `scenario/clyde.py` har bara dramat (Polarisbåten, vår plats, målen, ordern).
 - **Is:** `ice.py` är sanning (bara isekolodet i `navigation/ice.py`, mastkontrollerna
   `masts_clear` och periskopets `ice_view` läser den); `icemap.py` är kunskap, byggd av `IceSounded` med
   beräknad position. Öppningars kvalitet = lägesosäkerhet (växer 8 m/min) mot

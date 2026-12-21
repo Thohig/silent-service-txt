@@ -908,3 +908,7 @@ def light_visible(seabed: Seabed, light: Lighthouse, x: float, y: float) -> bool
     f = np.linspace(0.4 / d, 1.0 - 0.05 / d, n)
     xs, ys = light.x + (x - light.x) * f, light.y + (y - light.y) * f
     return bool((seabed.depths(xs, ys) > 0).all())
+
+
+# Områdenas bottnar (`area.AreaDef.seabed`, 7.1): byggs ur fröet
+AREA_SEABEDS = {"clyde": clyde_seabed}
