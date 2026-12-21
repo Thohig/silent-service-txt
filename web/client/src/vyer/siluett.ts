@@ -1,13 +1,17 @@
 // Fartygens siluetter som ytor: konturer ur modeller i Blender (web/siluetter/, siluetter.json), en för var 5:e grad från
 // fören, i meter och i verklig vinkelstorlek (men minst så höga att något syns). Fören åt höger när vi ser styrbordssidan;
 // babord är spegelbilden. Måtten, horisonten, vågorna, bogvågen och röken räknas som i ui/silhouettes.py (ord.json
-// utsikt.hojder, profiler). Allt räknar på det utkiken bedömt (avstånd, vinkel, fart), och en typ utan profil ritas inte.
+// utsikt.hojder, profiler; siluettmatt.json). Allt räknar på det utkiken bedömt (avstånd, vinkel, fart), och en typ utan profil ritas inte.
 import ORD from "../ord.json";
+import EGNA from "../siluettmatt.json";
 import { doltM } from "./utkik";
 
 interface Profil { langd: number; bredd: number }
-const PROFILER = ORD.utsikt.profiler as unknown as Record<string, Profil>;
-const HOJDER = ORD.utsikt.hojder as unknown as Record<string, [number, number, number]>;
+type Hojder = [skrov: number, overbyggnad: number, mast: number];
+/** Typerna: verkstadens profiler och de som bara klienten har (siluettmatt.json: spaningstrålaren och Foxtrot). */
+export const PROFILER = { ...ORD.utsikt.profiler, ...EGNA } as unknown as Record<string, Profil>;
+export const HOJDER = { ...ORD.utsikt.hojder,
+  ...Object.fromEntries(Object.entries(EGNA).flatMap(([k, v]) => ("hojder" in v ? [[k, v.hojder]] : []))) } as unknown as Record<string, Hojder>;
 const S = ORD.utsikt.siluett;
 const ROKIGA = new Set<string>(S.rokiga);
 /** Minsta masthöjd i prickar: låg förstoring och bryggan, hög förstoring och kikaren. */
@@ -69,6 +73,14 @@ function enkel(p: Profil, [skrov, over, mast]: [number, number, number], steg: n
 
 export function harProfil(kind: string): boolean {
   return kind in PROFILER && kind in HOJDER;
+}
+
+/** Siluetten för det utkiken säger, aldrig mer. En Foxtrot med snorkeln uppe är bara master. När bara ljusen syns säger
+ *  rapporten "lanternor" och plottet "ytfartyg": spaningstrålaren har då fiskebåtens ljus, och ubåten ingen egen form. */
+export function siluettTyp(kind: string, etikett: string, baraLjus: boolean): string | null {
+  if (kind === "spytrawler") return baraLjus ? "fishing" : kind;
+  if (kind === "foxtrot") return baraLjus ? null : etikett.includes("snorkel") ? "foxtrot_snorkel" : kind;
+  return harProfil(kind) ? kind : null;
 }
 
 export function hojder(kind: string): [number, number, number] {
@@ -167,7 +179,8 @@ export function siluett(kind: string, aob: number | null, avstandNm: number, per
   const dag = val.dag ?? true;
   const fart = val.fart ?? null;
   if (fart !== null && fart >= 4 && sa > 0.25 && dag) {
-    const rader = Math.max(1, S.bogvag_m_per_kn * fart * s / prick + fart / 8) * prick;
+    let rader = Math.max(1, S.bogvag_m_per_kn * fart * s / prick + fart / 8) * prick;
+    if (!skrov) rader = Math.min(rader, (mast * s) / 3);           // bara master ovanför ytan: skum vid foten
     const bx = xAv(k.foren);
     bog = `M${r1(bx)} 0L${r1(bx + tecken * rader)} 0L${r1(bx)} ${r1(-rader)}Z`;
   }

@@ -20,6 +20,9 @@ STEG = 5                                    # grader mellan konturerna
 TOL_M, ENHET_M = 0.12, 0.1                   # förenklingen och banornas minsta steg; de små fartygen finare
 TOL_SMA_M, ENHET_SMA_M, SMA_M = 0.05, 0.02, 40
 ORD = json.loads((Path(__file__).resolve().parents[1] / "client/src/ord.json").read_text())["utsikt"]
+EGNA = json.loads((Path(__file__).resolve().parents[1] / "client/src/siluettmatt.json").read_text())   # bara i klienten
+PROFILER = {**ORD["profiler"], **EGNA}
+HOJDER = {**ORD["hojder"], **{k: v["hojder"] for k, v in EGNA.items() if "hojder" in v}}
 
 
 def delar(g):
@@ -63,7 +66,7 @@ def fel(villkor, text):
 def main(infil, utfil):
     ut = {}
     for typ, t in json.load(open(infil)).items():
-        profil, (skrov, _, mast) = ORD["profiler"][typ], ORD["hojder"][typ]
+        profil, (skrov, _, mast) = PROFILER[typ], HOJDER[typ]
         tol, enhet = (TOL_SMA_M, ENHET_SMA_M) if profil["langd"] < SMA_M else (TOL_M, ENHET_M)
         rader = []
         for v in range(0, 91, STEG):

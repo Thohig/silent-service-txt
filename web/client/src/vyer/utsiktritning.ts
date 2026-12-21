@@ -6,7 +6,7 @@
 import type { PeriscopePicture, SightedObject } from "../kontrakt";
 import { svg } from "../dom";
 import { kurs, nm } from "../format";
-import { harProfil, MIN_MAST, pelare, siluett } from "./siluett";
+import { MIN_MAST, pelare, siluett, siluettTyp } from "./siluett";
 import {
   avstandTag, BRYGGA, gammal, gungning, HANDELSER, krona, nyckel, ogaAv, SEKTOR_HALV, sjo, U, vagHojd, vinkel, norm360,
 } from "./utkik";
@@ -308,10 +308,12 @@ export function foremal(ram: Ram, o: SightedObject, f: Foremal, defs: SVGElement
     g.append(svg("path", { d: "M-3 0L0 -6L3 0Z" }, "ut-fjarran"));
     return g;
   }
-  const sil = harProfil(o.kind) ? siluett(o.kind, o.aob, o.range_nm, ram.ppd, {
+  const baraLjus = !pic.day || o.visible === "ljus";
+  const typ = siluettTyp(o.kind, o.label, baraLjus);
+  const sil = typ ? siluett(typ, o.aob, o.range_nm, ram.ppd, {
     oga: ogaAv(pic), vag: vagHojd(pic.sea_state), t: ram.t, fart: o.speed, dag: pic.day, minMast: f.minMast, prick: PRICK_PX,
   }) : null;
-  if (!pic.day || o.visible === "ljus") {
+  if (baraLjus) {
     lanternor(o, g, sil);
     return g;
   }

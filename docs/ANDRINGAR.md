@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – G2: spaningstrålaren och Foxtrot
+
+- **Den sovjetiska spaningstrålaren syns i bilden** (Kuba): en trålare med tre höga master, rår, spröt och trådantenner
+  (Okeanklassen, 50 × 9 m, masten 18 m). Förut ritades inget på dagen, fast utkiken ropade ut den. Antennerna syns när
+  siluetten gör det och plottet har fått typen; på natten har den fiskebåtens ljus.
+- **Foxtrot** (projekt 641, 91,3 × 7,5 m) har två modeller, ytläge och snorkel. I dag ser utkiken den aldrig: den snorklar på
+  10 m, och bara det som är grundare än 10 m syns.
+- Skummet vid ett periskop eller en snorkel ligger vid foten av masten; förut blev det lika högt som masten.
+- **Var:** `web/client/src/siluettmatt.json` (måtten), `siluettTyp` i `siluett.ts`, `web/siluetter/fartyg.py`.
+  `siluetter.json` är nu 140 kB (45 kB komprimerad). `sim/` och `ui/` är orörda. Tester: `test/siluett.test.ts`.
+
 ## 2026-12-21 – G2: nya fartyg i periskopet och på bryggan
 
 - **Varje fartygstyp känns igen på formen:** jagaren (Fletcher), bevakningsfartyget (Riga, projekt 50), patrullbåten

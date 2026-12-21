@@ -16,6 +16,8 @@ const NAMN = {
   transport: "Trupptransport (Haskell)", merchant: "Handelsfartyg (Victory)", moored: "Fartyg till ankars, lossar",
   tanker: "Tankfartyg (T2)", ssbn: "Polarisubåt i ytläge (George Washington)", sub627: "Projekt 627A i ytläge",
   sub627_masts: "Projekt 627A på periskopdjup", fishing: "Fiskebåt",
+  spytrawler: "Sovjetisk spaningstrålare (Okean)", foxtrot: "Foxtrot i ytläge (projekt 641)",
+  foxtrot_snorkel: "Foxtrot med snorkeln uppe",
 };
 const kod = `
 import { hojder, sattKonturer, siluett } from "./src/vyer/siluett";
@@ -30,7 +32,7 @@ const bild = (typ, aob, nm, ppd, w, h, blur) => {
 const V = [[90, 400, "från sidan (90°)"], [-40, 320, "snett förifrån, babord (40°)"], [10, 170, "nästan rakt förifrån (10°)"]];
 let ut = '<div class="r h"><b></b>' + V.map(([, w, t]) => '<i style="width:' + w + 'px">' + t + '</i>').join("") + '<i>3 nm i hög förstoring, 60°</i></div>';
 for (const [typ, namn] of Object.entries(${JSON.stringify(NAMN)})) {
-  const mast = hojder(typ)[2], bredd = typ === "sub627_masts" ? 60 : siluett(typ, 90, 1, 1, { oga: 8, prick: 1 }).bredd / siluett(typ, 90, 1, 1, { oga: 8, prick: 1 }).s;
+  const mast = hojder(typ)[2], bredd = hojder(typ)[0] === 0 ? 60 : siluett(typ, 90, 1, 1, { oga: 8, prick: 1 }).bredd / siluett(typ, 90, 1, 1, { oga: 8, prick: 1 }).s;
   const m = Math.min(380 / bredd, 110 / mast), ppd = m / ((180 / Math.PI) / (0.3 * 1852)), h = Math.max(44, mast * m + 24);
   ut += '<div class="r"><b>' + namn + '</b>' + V.map(([a, w]) => bild(typ, a, 0.3, ppd, w, h, 0)).join("") + bild(typ, 60, 3, 92, 190, h, 0.4) + '</div>';
 }

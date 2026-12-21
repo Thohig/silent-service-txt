@@ -7,13 +7,11 @@ import { gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PeriscopePicture, SightedObject } from "../src/kontrakt";
 import ORD from "../src/ord.json";
-import { harProfil, laddaKonturer, sattKonturer, siluett, type Siluett } from "../src/vyer/siluett";
+import { harProfil, HOJDER, laddaKonturer, PROFILER, sattKonturer, siluett, siluettTyp, type Siluett } from "../src/vyer/siluett";
 import { ritaOkular } from "../src/vyer/utsiktritning";
 import { KONTURER } from "./konturer";
 
 type P = [number, number];
-const HOJDER = ORD.utsikt.hojder as unknown as Record<string, [number, number, number]>;
-const PROFILER = ORD.utsikt.profiler as unknown as Record<string, { langd: number; bredd: number }>;
 const TYPER = Object.keys(PROFILER);
 const FIL = join(process.cwd(), "siluetter.json");
 const VAL = { oga: 1.5, prick: 1, dag: false };
@@ -73,7 +71,7 @@ describe("konturerna", () => {
       const bredd = (n: number) => { const xs = ringar(k.vinklar[n]![2], k.enhet).flat().map(([x]) => x); return Math.max(...xs) - Math.min(...xs); };
       expect(Math.abs(bredd(90 / KONTURER.steg) - PROFILER[t]!.langd), `${t} längden`).toBeLessThan(0.3);
       expect(Math.abs(bredd(0) - PROFILER[t]!.bredd), `${t} bredden`).toBeLessThan(0.3);
-      if (t === "ssbn" || t === "sub627") continue;       // ubåtens rygg är rundad i fören
+      if (["ssbn", "sub627", "foxtrot"].includes(t)) continue;       // ubåtens rygg är rundad i fören
       const sida = ringar(k.vinklar.at(-1)![2], k.enhet).flat();
       const forst = Math.max(...sida.map(([x]) => x));
       expect(Math.max(...sida.filter(([x]) => x > forst - 1).map(([, z]) => z)), `${t} skrovet`).toBeCloseTo(skrov, 0);
@@ -151,9 +149,41 @@ describe("i utsikten", () => {
 
   it("horisonten: masten under den ger ingen siluett, och en okänd typ ritas inte", () => {
     expect(siluett("patrol", 90, 40, 60, VAL)).toBeNull();
-    for (const t of ["spytrawler", "foxtrot", "submarine", "okänd"]) {
+    for (const t of ["submarine", "aircraft", "okänd"]) {
       expect(harProfil(t), t).toBe(false);
       expect(siluett(t, 90, 1, 60, VAL), t).toBeNull();
+    }
+  });
+
+  it("siluetten säger det rapporten säger: antennerna och snorkeln när orden gör det, i ljus bara ljusen", () => {
+    expect(Object.keys(ORD.utsikt.profiler).filter((t) => siluettTyp(t, t, false) !== t)).toEqual([]);
+    expect(siluettTyp("fishing", "fiskebåt", false)).toBe("fishing");
+    expect(siluettTyp("spytrawler", "sovjetisk trålare med antenner", false)).toBe("spytrawler");
+    expect(siluettTyp("foxtrot", "sovjetisk ubåt med snorkeln uppe", false)).toBe("foxtrot_snorkel");
+    expect(siluettTyp("foxtrot", "ubåt i ytläge", false)).toBe("foxtrot");
+    expect(siluettTyp("submarine", "fartyg", false)).toBeNull();
+    // på natten: spaningstrålaren har fiskebåtens ljus, ubåten samma som en okänd
+    const lyktor = (kind: string) => {
+      const o = { kind, label: kind, bearing: 0, range_nm: 2, range_quality: 2, designation: "S-1", visible: "ljus", aob: 60,
+        aob_quality: 1, course: 0, speed: 4, lights: ["topp", "grön"], detail: "", seen_t: -1 } as unknown as SightedObject;
+      const pic = { t: 0, day: false, phase: "natt", sun: null, moon: null, cloud: 0, land: [], ice: [], objects: [o], sea_state: 2,
+        visibility_nm: 5, eye: "periskop", sector: null, own_course: 0, weather: "" } as unknown as PeriscopePicture;
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.append(...ritaOkular(900, 600, { pic, mitt: 0, fov: 8, valt: null, gammalBild: false, t: 0, periskop: true, etiketter: false }));
+      expect(g.querySelector(".ut-del"), kind).toBeNull();
+      return [...g.querySelectorAll(".ut-lanterna")].map((l) => `${l.getAttribute("cx")} ${l.getAttribute("cy")}`);
+    };
+    expect(lyktor("spytrawler").length).toBe(2);
+    expect(lyktor("spytrawler")).toEqual(lyktor("fishing"));
+    expect(lyktor("foxtrot")).toEqual(lyktor("okänd"));
+  });
+
+  it("skummet vid ett periskop eller en snorkel når aldrig högt på masten", () => {
+    for (const t of ["sub627_masts", "foxtrot_snorkel"]) {
+      const s = siluett(t, 90, 0.4, 53.75, { oga: 3, fart: 14 })!;
+      const hogst = Math.max(...s.bog!.match(/-?[\d.]+/g)!.map((n) => -Number(n)).filter((_, i) => i % 2 === 1));
+      expect(hogst, t).toBeLessThanOrEqual((HOJDER[t]![2] * s.s) / 3 + 0.1);
+      expect(hogst, t).toBeGreaterThan(0);
     }
   });
 

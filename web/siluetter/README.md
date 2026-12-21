@@ -17,7 +17,7 @@ cd web/client && npx vitest run test/siluett.test.ts           # måtten, inget 
 - `gor.py`: båda i ordning, och filens storlek. `BLENDER=…` om programmet ligger någon annanstans.
 
 **Måtten är spelets.** Längden, bredden, skrovets höjd i fören och masttoppen kommer ur `ui/silhouettes.py` och
-`sim/periscope.py`. `kontur.py` stannar om de inte stämmer, om något svävar eller om ett fartyg inte är lika på båda sidor.
+`sim/periscope.py`, för spaningstrålaren och Foxtrot ur `web/client/src/siluettmatt.json`. `kontur.py` stannar om de inte stämmer, om något svävar eller om ett fartyg inte är lika på båda sidor.
 
 **Varför bara 0–90°.** En siluett visar inte om sidan är nära eller långt bort. För ett fartyg som är lika på båda sidor är
 den därför densamma vid v och 180° − v från fören (skriptet prövar det), och babord är spegelbilden av styrbord.
@@ -26,4 +26,6 @@ den därför densamma vid v och 180° − v från fören (skriptet prövar det),
 bredden, z], `topp` [x, z], `foren` (förstäven i vattenlinjen, x) och `vinklar`: [vänster kant, höger kant, kroppens bana,
 masternas bana] med fören åt höger. Hål i banorna: `fill-rule: evenodd`.
 
-**Ny typ:** en funktion i `fartyg.py` och namnet i `TYPER`, en profil i `ui/silhouettes.py` och höjder i `HEIGHTS`.
+**Ny typ:** en funktion i `fartyg.py` och namnet i `TYPER`, en profil i `ui/silhouettes.py` och höjder i `HEIGHTS`, eller båda i
+`siluettmatt.json` (bara klienten). Vilken siluett som ritas när avgör `siluettTyp` i `siluett.ts`: aldrig mer än
+rapporten säger.

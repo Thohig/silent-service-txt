@@ -4,7 +4,7 @@
 
 x förut, y styrbord, z upp från vattenlinjen, meter; mitten av längden i origo. Alla är lika på båda sidor (`kontur.py`
 prövar det): babord är styrbord speglat. Längden, bredden, skrovets och mastens höjd är spelets (`ui/silhouettes.py`
-PROFILES och `sim/periscope.py` HEIGHTS); formen däremellan är ritad efter förebilden vid varje modell. Inget är hämtat.
+PROFILES, `sim/periscope.py` HEIGHTS och för dem som saknas där `web/client/src/siluettmatt.json`); formen däremellan är ritad efter förebilden vid varje modell. Inget är hämtat.
 
 Varje del har ett lager: "kropp" (skrov, överbyggnader, skorstenar) eller "mast" (master, bommar, eldrör, antenner: det
 tunna, som klienten ger en minsta tjocklek).
@@ -327,7 +327,55 @@ def sub627_masts():
     return {"skorstenar": [], "brygga": [0, .5, 0], "topp": [-.9, 2.5]}
 
 
-TYPER = (destroyer, merchant, moored, patrol, transport, tanker, guardship, ssbn, fishing, sub627, sub627_masts)
+def spytrawler():
+    """Den sovjetiska spaningstrålaren efter Okeanklassen: trålarens skrov och hus, men tre höga master med rår,
+    trådantenner mellan dem, spröt, pejlram och en radom på taket."""
+    skrov(50, 9, 1.6, 2.5, 1.8, 3.2, .6, back=(.8, 2.4))
+    lada(-15, 3, 6.8, 1.4, 3.9, .3, .2)                         # huset
+    lada(-6, 2.4, 5.6, 3.8, 6.0, .5, .2)                        # styrhytten
+    oval(-10, 3.8, 7.0, 2.4, 2.0, .3)
+    lada(9, 12, 3, 1.4, 2.9)                                    # trålvinschen
+    for x, h, y, r in ((14.5, 14.0, 2.4, 11.5), (-3.5, 18.0, 3.2, 13.0), (-18.5, 13.0, 2.4, 10.8)):
+        mast(x, 1.4, h, .2, .07, ra=(y, r))
+        stang((x - 1.7, 1.2, 1.4), (x - .1, 0, h * .6), .07)    # benen
+        for dy in (y, y * .5):                                  # spröten på rån
+            stang((x, dy, r - .1), (x, dy, r + 2.2), .05, .04)
+    mast(-3.5, 12, 15.8, .08, .08, ra=(2.0, 15.6))
+    stang((-3.5, 0, 17.2), (14.5, 0, 13.5), .035), stang((-3.5, 0, 17.2), (-18.5, 0, 12.6), .035)     # trådantennerna
+    stang((-3.5, 0, 13.0), (14.5, 0, 11.4), .035), stang((-3.5, 0, 13.0), (-18.5, 0, 10.8), .035)
+    loft("kropp", [[(-.2 + k * math.cos(t), k * math.sin(t), z) for t in (2 * math.pi * i / 16 for i in range(16))]
+                   for z, k in ((5.9, .6), (6.4, .95), (7.0, 1.0), (7.6, .75), (7.9, .2))])                  # radomen
+    for x in (-13.5, -7.5):
+        stang((x, 2.2, 3.7), (x, 2.2, 8.4), .05, .04)           # spröt på hustaket
+    stang((7, 0, 1.4), (14.4, 0, 6.5), .1, .07)                 # bommen
+    return {"skorstenar": [[-10.3, 7.0]], "brygga": [-1.5, 2.8, 6.0], "topp": [-3.5, 18]}
+
+
+def foxtrot():
+    """Projekt 641 i ytläge: platt däck, sonarens kupol på fören, det höga smala tornet förom mitten med steg akterut."""
+    ubatsskrov(91.3, 7.5, 1.5, 5, 26)
+    oval(39.5, 1.0, 2.5, 3.4, 1.8, 0, .7)                       # kupolen
+    ringar = []
+    for z, x0, x1, b in ((1.0, .5, 15.0, 2.4), (4.6, 1.8, 14.6, 2.1), (4.8, 5.4, 14.4, 2.0), (6.7, 6.0, 14.0, 1.8), (7.0, 6.6, 13.4, 1.4)):
+        ringar.append([(x0 + (x1 - x0) * (.5 + .5 * math.cos(t)), b / 2 * math.sin(t), z)
+                       for t in (2 * math.pi * k / 24 for k in range(24))])
+    loft("kropp", ringar)
+    lada(-45, -42.5, .4, -.5, 1.2, .6, .3)                      # rodret
+    stang((10.8, 0, 6.8), (10.8, 0, 9.5), .13, .1), stang((9.2, 0, 6.8), (9.2, 0, 8.8), .1)
+    stang((7.6, 0, 6.6), (7.6, 0, 8.0), .3, .3)                 # snorkeln, halvt uppe
+    return {"skorstenar": [], "brygga": [11, 1.0, 7.0], "topp": [10.8, 9.5]}
+
+
+def foxtrot_snorkel():
+    """Samma båt snorklande: periskopet, den tjocka snorkeln med sitt huvud och avgasmasten akter om den, inget skrov."""
+    stang((1.6, 0, -.5), (1.6, 0, 2.2), .08, .07), stang((1.6, 0, 2.1), (1.6, 0, 2.5), .12, .1)
+    stang((-.6, 0, -.5), (-.6, 0, 1.2), .2, .2), oval(-.6, 1.1, 1.7, .95, .6, lager="mast")
+    stang((-1.9, 0, -.5), (-1.9, 0, .6), .24, .3)
+    return {"skorstenar": [], "brygga": [0, .5, 0], "topp": [1.6, 2.5]}
+
+
+TYPER = (destroyer, merchant, moored, patrol, transport, tanker, guardship, ssbn, fishing, sub627, sub627_masts,
+         spytrawler, foxtrot, foxtrot_snorkel)
 
 if __name__ == "__main__":
     ut = {}
