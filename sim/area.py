@@ -3,7 +3,9 @@
 Ett område är det som står kvar när situationen tas bort ur ett scenario (`PLAN_VARLDEN_D3.md` beslut 11):
 platsen (latitud och longitud för solen och månen), storleken, sjögången och vädret, botten, den civila
 trafiken och flyget. Krigspatrullen (`scenario/krig.py`) bygger sitt hav ur `KARIBIEN_KRIG`; världspatrullen
-(`scenario/varld.py`) ur `KARIBIEN`, samma hav i större skala.
+(`scenario/varld.py`) ur `KARIBIEN`, samma hav i större skala. Clyde (7.1) ur `CLYDE`; Barents (7.2) är två områden:
+`KOLA` (Kolafjorden och övningsområdet utanför, `scenario/ovning.py`) och `NORD3` (packisen i Nord-3, `arktis` och
+`duell`).
 
 **Kalendern** (`Calendar`) är det som rör sig i området oavsett båtarna: konvojernas och styrkornas
 avgångar längs rutterna, fartygen som ligger på ankarplatserna och fiskebåtarnas resor till fiskelägena
@@ -24,13 +26,14 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from .air import AirDef
-from .environment import TIDE_PERIOD_S, Clouds, Environment, TidalStream
+from .environment import TIDE_PERIOD_S, ArcticProfile, Clouds, Environment, TidalStream
 from .clyde import POLARIS_ROUTE
 from .seabed import CLYDE_HOLY_LOCH, CLYDE_LIGHTS, CLYDE_SIZE_NM, Lighthouse
 from .traffic import Lane, TrafficDef
 from .weather import Showers, Weather
 
 if TYPE_CHECKING:
+    from .ice import IceField
     from .seabed import Seabed
     from .world import World
 
@@ -233,7 +236,44 @@ class TrawlDef:
                                        DepthBand(seabed, self.min_depth_m)))
 
 
-_FIXED_SEABEDS: dict[str, tuple] = {}         # områdets nyckel → (definitionen, botten, kortet): de fasta korten
+@dataclass(frozen=True)
+class IceDef:
+    """Packisen (7.2, Nord-3): isfältet (`ice.IceField`: iskölar, råkar, vakar) dras ur fröet och driver mot `drift_set`
+    i `drift_kn`."""
+    drift_set: float
+    drift_kn: float
+    size_nm: float = 20.0
+
+    def draw(self, rng: random.Random, drift_kn: float | None = None) -> IceField:
+        """Isfältet ur en egen ström dragen ur `rng` (`drift_kn`: en annan drift än områdets, duellens 0,2 kn)."""
+        from .ice import IceField
+        return IceField(random.Random(rng.random()), size_nm=self.size_nm, drift_set=self.drift_set,
+                        drift_kn=self.drift_kn if drift_kn is None else drift_kn)
+
+
+@dataclass(frozen=True)
+class FairwayDef:
+    """Farleden genom en fjord (7.2, Kolafjorden): fartygen går ut och in längs fjordens mittlinje (`seabed.Fjord.path`,
+    dragen med botten), `keep_right_nm` till styrbord om mitten; ut till `out_nm` bortom kortets norra kant, in från
+    `in_nm` bortom den."""
+    keep_right_nm: float
+    per_hour: float
+    speed: tuple[float, float]
+    out_nm: float
+    in_nm: float
+    width_nm: float
+
+    def lanes(self, path: list[tuple[float, float]], size: float) -> tuple[Lane, Lane]:
+        from .geo import offset_starboard
+        out_pts = offset_starboard(path, self.keep_right_nm)
+        in_pts = offset_starboard(list(reversed(path)), self.keep_right_nm)
+        return (Lane("ut", start=out_pts[0], end=(out_pts[-1][0], size + self.out_nm), per_hour=self.per_hour,
+                     speed=self.speed, via=tuple(out_pts[1:])),
+                Lane("in", start=(in_pts[0][0], size + self.in_nm), end=in_pts[-1], per_hour=self.per_hour,
+                     speed=self.speed, via=tuple(in_pts[:-1])))
+
+
+_FIXED_SEABEDS: dict[tuple, tuple] = {}         # områdets nyckel → (definitionen, botten, kortet): de fasta korten
 
 
 def date_day(date: str) -> int:
@@ -288,6 +328,13 @@ class AreaDef:
     start_box: tuple[float, float, float, float] | None = None
     start_course: float | None = None
     helos: bool = True
+    # Barents (7.2): havets ljudprofil ("arctic": `environment.ArcticProfile`, under isen; annars språngskiktet), strömmens
+    # riktning, sikten i mörker (polarnatten), packisen och farleden genom fjorden
+    profile: str = ""
+    current_set: float | None = None
+    night_visibility_nm: float | None = None
+    ice: IceDef | None = None
+    fairway: FairwayDef | None = None
 
     def crisis_t(self, c: Crisis) -> int:
         """Simtiden för en händelse i krisens kalender (0 = när området börjar)."""
@@ -307,27 +354,41 @@ class AreaDef:
             kw["current_kn"] = self.current_kn
         if self.lights:
             kw["lights"] = self.lights
+        if self.current_set is not None:
+            kw["current_set"] = self.current_set
+        if self.night_visibility_nm is not None:
+            kw["night_visibility_nm"] = self.night_visibility_nm
+        if self.profile == "arctic":
+            kw["profile"] = ArcticProfile()
         return Environment(showers=Showers(rain_per_h=self.rain_per_h, fog_per_h=self.fog_per_h),
                            clock_start=self.start_clock if clock_start is None else clock_start,
                            sea_state=self.sea_state, **_place(self.place, utc_offset_h=self.utc_offset_h), **kw)
 
-    def make_seabed(self, rng: random.Random) -> tuple[Seabed, Seabed]:
+    def make_seabed(self, rng: random.Random, size_nm: float | None = None) -> tuple[Seabed, Seabed]:
         """Botten och sjökortet (kortets fel `chart_err_nm`, berg som saknas `chart_miss_p`), ur samma ström. Med
         `chart_seed` (fast kort, 7.1) dras båda ur den i stället för fröet: samma land, djup och kort i varje spel och i
         världen, byggda en gång per process (`rng` används inte, men den som anropar drar den ändå, så att resten av
-        fröet inte flyttas)."""
+        fröet inte flyttas). `size_nm`: ett mindre hav än områdets (duellens korta variant), bara utan fast kort; det
+        fasta kortet är alltid områdets."""
         if self.chart_seed is not None:
-            got = _FIXED_SEABEDS.get(self.key)
+            got = _FIXED_SEABEDS.get((self.key, self.size_nm))
             if got is None or got[0] != self:
-                got = (self, *self._draw_seabed(random.Random(self.chart_seed)))
-                _FIXED_SEABEDS[self.key] = got
+                got = (self, *self._draw_seabed(random.Random(self.chart_seed), self.size_nm))
+                _FIXED_SEABEDS[(self.key, self.size_nm)] = got
             return got[1], got[2]
-        return self._draw_seabed(rng)
+        return self._draw_seabed(rng, self.size_nm if size_nm is None else size_nm)
 
-    def _draw_seabed(self, rng: random.Random) -> tuple[Seabed, Seabed]:
+    def _draw_seabed(self, rng: random.Random, size_nm: float) -> tuple[Seabed, Seabed]:
         from .seabed import AREA_SEABEDS
-        seabed = AREA_SEABEDS[self.seabed](rng)
+        seabed = AREA_SEABEDS[self.seabed](rng, size_nm)
         return seabed, seabed.chart_copy(rng, err_nm=self.chart_err_nm, miss_p=self.chart_miss_p)
+
+    def make_fairway_traffic(self, rng: random.Random, seabed: Seabed):
+        """Trafiken i fjorden (7.2, `fairway`): ut och in längs farleden i botten som dragits (fjordens mittlinje)."""
+        from .traffic import TrafficGenerator
+        lanes = self.fairway.lanes(list(seabed.features[0].path), self.size_nm)
+        return TrafficGenerator(TrafficDef(lanes=lanes, initial=self.traffic.initial, width_nm=self.fairway.width_nm),
+                                rng)
 
     def make_traffic(self, rng: random.Random, start_clock: int | None = None, world: bool = False):
         """Handelsfartygen (`clyde.ClydeTraffic`): lederna i `lane_until` slutar gå vid sitt klockslag (om det är
@@ -606,4 +667,37 @@ CLYDE = AreaDef(
     helos=False,
 )
 
-AREAS = {a.key: a for a in (KARIBIEN_KRIG, KARIBIEN, CLYDE)}
+# ------------------------------------------------------------------ Barents: Kolafjorden, fred 8 oktober
+# Kolafjorden från Poljarnyj ut till Barents hav och övningsområdet norr om mynningen (`seabed.kola_seabed`, 16 × 16 nm):
+# det `scenario/ovning.py` alltid haft, nu som ett område (7.2). Moskvatid (UTC+3). Trafiken går ut och in längs farleden,
+# på styrbords sida; tidvattnet sätter in i fjorden.
+KOLA = AreaDef(
+    key="kola", name="Kolafjorden", place=(69.2, 33.45), size_nm=16.0,
+    start_clock=10 * 3600, date="8 OKTOBER 1962",
+    sea_state=2, weather=None, rain_per_h=0.15, fog_per_h=0.05,
+    traffic=TrafficDef(lanes=(), initial=0),
+    air=None,
+    utc_offset_h=3.0, background_noise=64.5, current_kn=0.1, current_set=270.0,      # 62 dB vid sjö 2
+    seabed="kola", chart_err_nm=0.2,
+    tide=TideDef(flood_set=190.0, peak_kn=(0.8, 1.2)),
+    fairway=FairwayDef(keep_right_nm=0.2, per_hour=0.5, speed=(7.0, 10.0), out_nm=3.0, in_nm=2.0, width_nm=0.03),
+    at_war=False, helos=False,
+)
+
+# ------------------------------------------------------------------ Barents: packisen i Nord-3, fred 24 oktober
+# Under packisen i Nord-3 (`seabed.arctic_seabed`, 20 × 20 nm, djuphavsslätten med en rygg): det `scenario/arktis.py` och
+# `scenario/duell.py` alltid haft, nu som ett område (7.2). Polarnatt; isen driver mot sydväst, ljudet går i isens profil
+# (`ArcticProfile`, inget språngskikt). Inga fartyg på ytan och inget flyg.
+NORD3 = AreaDef(
+    key="nord3", name="område Nord-3", place=(85.0, 10.0), size_nm=20.0,
+    start_clock=2 * 3600, date="24 OKTOBER 1962",
+    sea_state=1, weather=None, rain_per_h=0.0, fog_per_h=0.1,
+    traffic=TrafficDef(lanes=(), initial=0),
+    air=None,
+    background_noise=52.0, current_kn=0.1, current_set=150.0, night_visibility_nm=1.0,
+    seabed="arctic", chart_err_nm=0.8,
+    profile="arctic", ice=IceDef(drift_set=200.0, drift_kn=0.25),
+    at_war=False, helos=False,
+)
+
+AREAS = {a.key: a for a in (KARIBIEN_KRIG, KARIBIEN, CLYDE, KOLA, NORD3)}

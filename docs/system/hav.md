@@ -62,6 +62,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`CloudDef`), botten och kortet (`seabed: "clyde"`, `AREA_SEABEDS`, kortets fel 0,1 nm), fyrarna, den fasta
   bevakningen (`GuardDef`: hydrofonlinjen och två tysta patrullbåtar), trålarna (`TrawlDef`) och lederna med färjan
   som slutar 21.45 (`lane_until`). `scenario/clyde.py` har bara dramat (Polarisbåten, vår plats, målen, ordern).
+- **Barents som område** (7.2): två områden. `area.KOLA`, Kolafjorden (16 × 16 nm): platsen och klockan (UTC+3),
+  havsbruset 64,5 dB, strömmen 0,1 kn mot 270°, tidvattnet (`TideDef`: floden mot 190°, 0,8–1,2 kn), botten och kortet
+  (`seabed: "kola"`, kortets fel 0,2 nm) och trafiken längs farleden (`FairwayDef`: ut och in längs fjordens mittlinje,
+  0,2 nm till styrbord, 0,5 i timmen åt vardera hållet). `area.NORD3`, packisen i Nord-3 (20 × 20 nm): polarnatt (sikt
+  1 nm), havsbruset 52 dB, strömmen 0,1 kn mot 150°, packisen (`IceDef`: driver mot 200° i 0,25 kn), isens ljudprofil
+  (`profile: "arctic"`) och botten (`seabed: "arctic"`, kortets fel 0,8 nm). Övningen (`scenario/ovning.py`), Arktis
+  och duellen har bara dramat; duellen har sin klocka 03.00 och isdriften 0,2 kn.
 - **Is:** `ice.py` är sanning (bara isekolodet i `navigation/ice.py`, mastkontrollerna
   `masts_clear` och periskopets `ice_view` läser den); `icemap.py` är kunskap, byggd av `IceSounded` med
   beräknad position. Öppningars kvalitet = lägesosäkerhet (växer 8 m/min) mot

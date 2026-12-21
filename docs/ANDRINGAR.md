@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.2 (1): Barents som område, Kolafjorden och packisen
+
+- **I spel:** inget. Barents är två områden (beslut 11 steg 1): `area.KOLA`, Kolafjorden från Poljarnyj och
+  övningsområdet utanför mynningen, och `area.NORD3`, packisen i Nord-3. Kolafjorden har platsen och klockan (UTC+3),
+  havsbruset, strömmen, tidvattnet, botten och kortet (`seabed: "kola"`) och trafiken längs farleden. Nord-3 har
+  polarnatten, havsbruset, strömmen, packisen (`IceDef`), isens ljudprofil (`ArcticProfile`) och botten. Scenarierna har
+  bara dramat. Övningen har kajen, fartyget som möter oss, övningsområdet med bevakningsfartyget och målen. Arktis har
+  stationen, den amerikanska ubåten och branden. Duellen har isön och ubåten, och dessutom sin egen klocka och isdrift
+  (0,2 kn).
+- **Var:** `sim/area.py` (`IceDef`, `FairwayDef`, och fälten `profile`, `current_set`, `night_visibility_nm`, `ice` och
+  `fairway` i `AreaDef`; `make_seabed(rng, size_nm)` och `make_fairway_traffic`), `seabed.AREA_SEABEDS` (kola,
+  arctic), `scenario/ovning.py`, `arktis.py` och `duell.py`. Testerna står i `tests/test_area.py`.
+- **Mätt:** Fröets dragningar sker i samma ordning som förut, och fingeravtrycket är oförändrat.
+
 ## 2026-12-21 – 7.1 (3), rättat: Polarisbåten förtöjer, och freden kommer tillbaka efter ett skott
 
 - **I spel:** En ingående Polarisbåt i `clyde-varld` förtöjer vid depåfartyget i Holy Loch när vägen är slut och

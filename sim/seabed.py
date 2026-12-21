@@ -869,7 +869,7 @@ CLYDE_HOLY_LOCH = (20.4, 33.15)          # ankarplatsen vid depåfartyget
 CLYDE_PLADDA = (14.1, 3.85)
 
 
-def clyde_seabed(rng: random.Random) -> Seabed:
+def clyde_seabed(rng: random.Random, size: float = CLYDE_SIZE_NM) -> Seabed:
     """Firth of Clyde från Pladda till Holy Loch (stiliserad): breda farvattnet mellan Arran och
     Ayrshire (Arrandjupet ~150 m), förträngningen vid Cumbraeöarna (västra rännan ~3,5 nm,
     Largs-rännan under 1 nm), sedan 3 nm brett förbi Toward och Dunoon, Holy Loch en grund vik
@@ -910,5 +910,5 @@ def light_visible(seabed: Seabed, light: Lighthouse, x: float, y: float) -> bool
     return bool((seabed.depths(xs, ys) > 0).all())
 
 
-# Områdenas bottnar (`area.AreaDef.seabed`, 7.1): byggs ur fröet
-AREA_SEABEDS = {"clyde": clyde_seabed}
+# Områdenas bottnar (`area.AreaDef.seabed`, 7.1, 7.2): byggs ur fröet och havets storlek
+AREA_SEABEDS = {"clyde": clyde_seabed, "kola": kola_seabed, "arctic": arctic_seabed}

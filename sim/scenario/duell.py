@@ -18,17 +18,15 @@ import math
 import random
 from typing import Any
 
-from ..weather import Showers
 from ..arctic import DOORS_S, FIRE_EVERY_S, DriftStation, EnemySub, SubDatum, SubmarineAI
-from ..environment import ArcticProfile, Environment
+from ..area import NORD3
 from ..geo import bearing_to, distance
 from ..goals import EscapeGoal
-from ..ice import IceField, clearance
+from ..ice import clearance
 from ..ownship import OwnShip
-from ..seabed import arctic_seabed
 from ..ship import ShipState
 from ..world import World
-from .common import ARCTIC_PLACE, RadioMessage, Scenario, Warmup, _compass, _crew, _place
+from .common import RadioMessage, Scenario, Warmup, _compass, _crew
 
 DUEL_ORDER = """\
 STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
@@ -49,7 +47,9 @@ SLUT
 """
 
 ISLAND_NAME = "T-3"
-DUEL_SIZE_NM = 20.0
+DUEL_SIZE_NM = NORD3.size_nm
+DUEL_CLOCK = 3 * 3600
+DUEL_ICE_DRIFT_KN = 0.2
 DUEL_LIMIT_S = 4 * 3600
 DUEL_SHORT_SIZE_NM = 10.0
 DUEL_SHORT_WARM_S = 3 * 60
@@ -69,11 +69,11 @@ class IceIsland(DriftStation):
 
 
 def duel_scenario(rng: random.Random, short: bool = False, torpedo: bool = False) -> Scenario:
-    start_clock = 3 * 3600
-    ice = IceField(random.Random(rng.random()), drift_set=200.0, drift_kn=0.2)
-    env = Environment(showers=Showers(fog_per_h=0.1), profile=ArcticProfile(), clock_start=start_clock, ice=ice, sea_state=1,
-                      background_noise=52.0, current_set=150.0, current_kn=0.1,
-                      night_visibility_nm=1.0, **_place(ARCTIC_PLACE))
+    """Havet är området (`area.NORD3`), fyra dagar senare och i krig; här står dramat (isön, ubåten, ordern)."""
+    area = NORD3
+    start_clock = DUEL_CLOCK
+    ice = area.ice.draw(rng, drift_kn=DUEL_ICE_DRIFT_KN)
+    env = area.environment(start_clock, ice=ice)
     size = DUEL_SHORT_SIZE_NM if short else DUEL_SIZE_NM
     if short:
         x, y = size / 2 + rng.uniform(-1.0, 1.0), rng.uniform(1.5, 2.2)   # nära södra kanten
@@ -134,12 +134,10 @@ def duel_scenario(rng: random.Random, short: bool = False, torpedo: bool = False
     if short:
         world.patrol_end = DUEL_SHORT_WARM_S + DUEL_SHORT_LIMIT_S
         messages = []
-    sb_rng = random.Random(rng.random())
-    env.seabed = arctic_seabed(sb_rng, size)
-    chart = env.seabed.chart_copy(sb_rng, err_nm=0.8)
+    env.seabed, chart = area.make_seabed(random.Random(rng.random()), size)
     return Scenario(world, _crew(), order, start_clock, chart_seabed=chart,
                     radio_windows=windows, radio_messages=messages, known_positions=known,
-                    area_name="område Nord-3", escape_margin_nm=ESCAPE_MARGIN_NM,
+                    area_name=area.name, escape_margin_nm=ESCAPE_MARGIN_NM,
                     tasks=("ut",), nuclear_order="forbidden", at_war=True,
                     outcome_text={
                         "sank": "Brytljuden från den amerikanska ubåten tystnar under isen. "

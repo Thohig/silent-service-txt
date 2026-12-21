@@ -3,7 +3,7 @@ import json
 import random
 
 from sim import state as st
-from sim.area import AREAS, CLYDE, KARIBIEN, KARIBIEN_KRIG, Calendar
+from sim.area import AREAS, CLYDE, KARIBIEN, KARIBIEN_KRIG, KOLA, NORD3, Calendar
 
 DAY = 24 * 3600
 
@@ -49,6 +49,44 @@ def test_clyde_has_a_fixed_chart_the_same_in_every_game():
     assert lines[0] == lines[1]
     assert len({sc.world.env.tide.peak_kn for sc in scs}) > 1 and len({sc.world.env.clouds.cover for sc in scs}) > 1
     assert first.chart_seabed != first.world.env.seabed       # kortet är det brittiska kortet, med sina små fel
+
+
+def test_kola_builds_its_sea_from_the_area():
+    """7.2 (1): Kolafjorden är ett område; övningen tar fjorden, tidvattnet och trafiken längs farleden därifrån."""
+    from sim.scenario import build_scenario
+    from sim.scenario.common import KOLA_PLACE
+    from sim.traffic import TrafficGenerator
+    assert AREAS["kola"] is KOLA and KOLA.place == KOLA_PLACE
+    for key in ("ovning", "ovning-kort"):
+        sc = build_scenario(key, random.Random(5))
+        w, env = sc.world, sc.world.env
+        assert (env.lat, env.lon) == KOLA.place and env.utc_offset_h == KOLA.utc_offset_h
+        assert w.size_nm == KOLA.size_nm and sc.area_name == KOLA.name
+        assert env.background_noise == KOLA.background_noise and env.current_set == KOLA.current_set
+        assert env.tide.flood_set == KOLA.tide.flood_set
+        assert KOLA.tide.peak_kn[0] <= env.tide.peak_kn <= KOLA.tide.peak_kn[1]
+        traffic = [s for s in w.spawners if isinstance(s, TrafficGenerator)]
+        assert len(traffic) == 1 and [ln.name for ln in traffic[0].tdef.lanes] == ["ut", "in"]
+        # farleden följer fjorden i botten som dragits
+        fj = env.seabed.features[0]
+        assert abs(traffic[0].tdef.lanes[0].start[0] - fj.path[0][0]) < 0.5
+    assert build_scenario("ovning", random.Random(5)).world.env.clock_start == KOLA.start_clock
+
+
+def test_nord3_builds_its_sea_from_the_area():
+    """7.2 (1): packisen i Nord-3 är ett område; Arktis och duellen tar isen, profilen och botten därifrån."""
+    from sim.environment import ArcticProfile
+    from sim.scenario import build_scenario
+    from sim.scenario.common import ARCTIC_PLACE
+    assert AREAS["nord3"] is NORD3 and NORD3.place == ARCTIC_PLACE
+    for key, drift in (("arktis", 0.25), ("arktis-kort", 0.25), ("duell", 0.2), ("duell-kort", 0.2),
+                       ("duell-torped", 0.2)):
+        sc = build_scenario(key, random.Random(5))
+        env = sc.world.env
+        assert (env.lat, env.lon) == NORD3.place and isinstance(env.profile, ArcticProfile)
+        assert env.ice is not None and env.ice.drift_set == NORD3.ice.drift_set and env.ice.drift_kn == drift
+        assert env.background_noise == NORD3.background_noise and env.night_visibility_nm == 1.0
+        assert sc.area_name == NORD3.name and env.seabed is not None and sc.chart_seabed is not None
 
 
 def test_the_same_seed_gives_the_same_calendar_and_another_seed_another():

@@ -5,18 +5,16 @@ import math
 import random
 from typing import Any
 
-from ..weather import Showers
 from ..arctic import DriftStation, EnemySub, SubmarineAI
-from ..environment import ArcticProfile, Environment
+from ..area import NORD3
 from ..fmt import nm
 from ..geo import bearing_to, distance
 from ..goals import SurfaceNearGoal
-from ..ice import IceField, clearance
+from ..ice import clearance
 from ..ownship import OwnShip
-from ..seabed import arctic_seabed
 from ..ship import ShipState
 from ..world import World
-from .common import ARCTIC_PLACE, RadioMessage, Scenario, Warmup, _compass, _crew, _place
+from .common import RadioMessage, Scenario, Warmup, _compass, _crew
 
 ARCTIC_ORDER = """\
 STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
@@ -44,12 +42,14 @@ STATION_NAME = "Nord-7"
 
 def arctic_scenario(rng: random.Random, short: bool = False) -> Scenario:
     """Under packisen till Nord-7. short (`arktis-kort`): stationen ligger nära, vakten har
-    gått mot den i 20 min, ubåten är närmare och branden kommer snart (arctic_short_scenario)."""
-    start_clock = 2 * 3600
-    ice = IceField(random.Random(rng.random()), drift_set=200.0, drift_kn=0.25)
-    env = Environment(showers=Showers(fog_per_h=0.1), profile=ArcticProfile(), clock_start=start_clock, ice=ice, sea_state=1,
-                      background_noise=52.0, current_set=150.0, current_kn=0.1,
-                      night_visibility_nm=1.0, **_place(ARCTIC_PLACE))   # polarnatt
+    gått mot den i 20 min, ubåten är närmare och branden kommer snart (arctic_short_scenario).
+
+    Havet är området (`area.NORD3`: packisen, ljudprofilen, polarnatten, botten och kortet); här står dramat: stationen,
+    den amerikanska ubåten, branden, ordern och sambandet. Fröets dragningar i samma ordning som förut."""
+    area = NORD3
+    start_clock = area.start_clock
+    ice = area.ice.draw(rng)
+    env = area.environment(ice=ice)
     x, y = 10.0, 3.0
     # starta inte inne i en isköl
     while clearance(ice, x, y, 0.0, 120.0) < 10:
@@ -111,13 +111,11 @@ def arctic_scenario(rng: random.Random, short: bool = False) -> Scenario:
         t0 = 0
         known = [(STATION_NAME, sx + r2.gauss(0, 0.4), sy + r2.gauss(0, 0.4), 0.6, t0)]
         messages = []
-    sb_rng = random.Random(rng.random())
-    env.seabed = arctic_seabed(sb_rng, world.size_nm)
-    chart = env.seabed.chart_copy(sb_rng, err_nm=0.8)
+    env.seabed, chart = area.make_seabed(random.Random(rng.random()), world.size_nm)
     return Scenario(world, crew, order, start_clock, chart_seabed=chart,
                     radio_windows=windows, radio_messages=messages,
                     known_positions=known,
-                    area_name="område Nord-3", tasks=("station",),
+                    area_name=area.name, tasks=("station",),
                     outcome_text={
                         "station_reached": "K-114 har gått upp genom isen vid Nord-7. En "
                                            "landstigningsgrupp går ut över isen mot de mörka barackerna.",

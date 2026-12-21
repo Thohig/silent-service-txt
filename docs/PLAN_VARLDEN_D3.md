@@ -453,6 +453,9 @@ inom bruset, baslinjen sparad för de två; (3) området i världen (`clyde-varl
 servern än): Polarisbåtarna i kalendern som underrättelser, patrullerna och jaktgrupperna från baserna med
 signalladdningar, mätt med `varld.py` i Actions (`kalibrering/README.md`).
 
+**7.2, Barents som område** *(byggs 2026-12-21, i beslut 11:s tre steg)*: (1) havet ur scenarierna till två områden,
+`area.KOLA` (Kolafjorden, övningen) och `area.NORD3` (packisen, Arktis och duellen), fingeravtrycket oförändrat.
+
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller
 en avslöjad båt nära Kuba och sedan ett skott) eller flera båtar (händelser från minst två spelare) innan krig kommer
