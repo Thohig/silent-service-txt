@@ -92,10 +92,12 @@ Världen (`docs/VARLDEN.md` § 10) har ingen kod: `{"op": "enter", "area": "kari
 
 **En båt i världen åt gången** (H2, 2026-12-21). Har nyckeln en båt i ett annat hav, eller på väg till ett, svarar lobbyn
 `{"error": "ni har redan en båt i …", "har": {"omrade", "bat", "pavag"}}`; klienten frågar spelaren en gång och går in igen
-med `"lamna": "<området>"`. Lobbyn håller ett lås per ägare (`_chooses`), frågar varje annat hav (`Areas.boat_of`: läget bredvid
+med `"lamna": ["<området>"]`. Har han båtar i flera hav (från före H2) frågas han om en i taget, och listan växer. Lobbyn håller ett lås per ägare (`_chooses`), frågar varje annat hav (`Areas.boat_of`: läget bredvid
 sparfilen har `owners`, eller processen med `har`; `owners` går aldrig ut i `/k114/omraden`), låter spelaren in i det nya
 havet och tar först sedan bort den gamla båten (`Area.give_up`, processens `lamna`; händelsen `lamnad` i loggen). Är det nya
 havet fullt har han alltså båten kvar. Platsen får genast en ny ledig båt, och en annan flik med den lämnade båten stängs.
+Är hans båt på väg till det nya havet lämnas de andra när området tagit emot den (`_leaving`, `_crossed`). Väljer han havet
+båten är på väg från frågas han också; bara en återanslutning (`"igen": true`, efter ett avbrott) följer med till båtens mål.
 Svarar ett hav inte får spelaren ett nej ("servern hann inte svara"), aldrig två båtar.
 
 **Erbjudandena:** `"erbjud": ["rundtur", "manöverprov"]` i `enter` är det starpom inte erbjudit spelaren förut. Klienten

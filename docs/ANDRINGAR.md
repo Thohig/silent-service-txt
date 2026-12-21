@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – H2 rättat efter granskningen: båtar i två hav, och rundturen och provet var för sig
+
+- **Båtar i två andra hav** (från före H2, eller när servern dog mitt i ett byte): menyn frågade om dem om vartannat utan slut,
+  och spelaren kom aldrig in i ett tredje. Nu frågar den om en i taget och minns svaren. Ingen båt är lämnad förrän han är inne.
+- **Båten på väg till havet han väljer:** den andra båten, som han svarat att han lämnar, lämnas nu när den på väg är inne. Förut
+  behöll han två, och den lämnade tog en plats.
+- **Havet båten just lämnat:** väljer han det i menyn frågar den om han lämnar båten på väg, som för de andra haven. Förut följde
+  han alltid med båten. Efter ett avbrott följer klienten båten som förut.
+- **`rundtur` och `manöverprov` i krigspatrullen** (`krig`, `krig-kort`) kraschade. Nu går rundturen, och provet får svaret att
+  det tas på patrull i världens hav.
+- **Nytt djup där det är för grunt:** momentet är då bara farten framåt, starpom säger varför, och det blir klart. Förut
+  väntade det på en djuporder som ingen föreslagit, och provet avbröts efter 5 min.
+- **En sak i taget:** `manöverprov` avslutar en rundtur som pågår, och `rundtur` får nej medan provet pågår.
+- **Var:** `server/app.py` (`leave_areas`, `_leaving`, `_crossed`, `igen`), `server/overfarter.py` (`drop` per hav),
+  `maneuver_trial.py` (`_speed_only`), `harbor_officer.py`; klienten `anslutning.ts` (`igen`), `main.ts` (`lamna` är en lista).
+  Tester: `tests/test_byt_hav.py`, `tests/test_manoverprov.py`, `varlden.test.ts`, `overfart.test.ts`.
+
 ## 2026-12-21 – H2: haven öppnas direkt, hamnen blir verkstad
 
 - **Menyn** visar de fyra haven: Karibien (krisen), Firth of Clyde (fred), Barents hav (under isen) och Norska havet (krig),

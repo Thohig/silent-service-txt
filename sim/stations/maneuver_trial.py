@@ -119,9 +119,9 @@ class ManeuverTrialOfficer(Station):
         return self.step is not None
 
     def _adef(self):
-        """Havsområdet ordern gäller (None: inget av världens hav)."""
+        """Havsområdet ordern gäller (None: inget av världens hav; krigspatrullens `Theatre` har inget område)."""
         sc = self.game.scenario
-        return sc.theatre.adef if sc is not None and sc.theatre is not None else None
+        return getattr(sc.theatre, "adef", None) if sc is not None else None
 
     def ice_above(self) -> bool:
         """Ligger isen över oss i hela området (ordern säger det), eller nu (isekolodet)?"""
@@ -157,7 +157,7 @@ class ManeuverTrialOfficer(Station):
     def _on_order_issued(self, e: OrderIssued) -> None:
         if self.step is not None and e.by == "captain":
             name = self.steps[self.step]
-            if isinstance(e.order, NEEDS[name]):
+            if isinstance(e.order, SetSpeed if self._speed_only(name) else NEEDS[name]):
                 self.given_t = e.t
             down = name == "periskop" and isinstance(e.order, SetDepth) and e.order.depth > PERISCOPE_DEPTH
             if e.order.WEAPON or down or isinstance(e.order, MANEUVERS) and not isinstance(e.order, ACCEPTS[name]):
@@ -298,9 +298,15 @@ class ManeuverTrialOfficer(Station):
                 return f"{'turbin' if b['turbine'] else 'smygmotor'}, fart {b['speed']}, kurs {course:03d}, djup {depth}"
         return None
 
+    def _speed_only(self, name: str) -> bool:
+        """Det nya djupet när det är för grunt för ett: ordern är bara farten framåt (`_order_for`)."""
+        return name == "djup" and self.order is not None and "djup" not in self.order
+
     def _done(self, name: str) -> bool:
         """Är momentet klart, ur egna instrument?"""
         s, given = self.own.state, self.now - self.given_t
+        if self._speed_only(name):
+            name = "fart"
         match name:
             case "fart":
                 return not s.astern and abs(s.speed - s.ordered_speed) < 0.3
@@ -337,6 +343,13 @@ STEP_TEXT = {
           "Då heter ordern `vak`.",
     "åter": "Sista momentet: tillbaka till farten, kursen och djupet vi hade.",
 }
+TOO_SHALLOW = "Framåt igen. Här är det för grunt för ett nytt djup, så vi håller det vi har."
+
+
+def _shallow(d: dict) -> bool:
+    return d["step"] == "djup" and "djup" not in d.get("try", "djup")
+
+
 WHY = {
     "quay": "vi ligger vid kajen. Manöverprovet tar vi till sjöss",
     "mission": "manöverprovet tar vi på patrull i världens hav, inte under det här uppdraget",
@@ -349,7 +362,7 @@ PHRASES = {
     "minuter, medan patrullen går som vanligt. Svara ja eller nej; `manöverprov` startar det senare också.",
     "trial.start": lambda d: f"Manöverprov, {d['n']} moment. Jag säger ordern till varje: svara ja, eller skriv den själv. `nej` "
     "hoppar över ett moment, `manöverprov slut` avslutar.",
-    "trial.step": lambda d: f"{STEP_TEXT[d['step']]} (Manöverprov, {d['n']} av {d['of']}.)",
+    "trial.step": lambda d: f"{TOO_SHALLOW if _shallow(d) else STEP_TEXT[d['step']]} (Manöverprov, {d['n']} av {d['of']}.)",
     "trial.done": lambda d: "Manöverprovet är klart, kapten. Båten svarar som den ska, och hon är er.",
     "trial.ended": lambda d: "Uppfattat, manöverprovet är slut. Skriv `manöverprov` när ni vill göra det igen.",
     "trial.another_time": lambda d: "Vi tar provet en annan gång, kapten.",
@@ -366,7 +379,7 @@ STEP_RU = {
 RU_PHRASES = {
     "trial.offer": lambda d: f"{R.CAPTAIN}, старпом. Разрешите провести проверку манёвров корабля?",
     "trial.start": lambda d: "Есть. Начинаем проверку манёвров.",
-    "trial.step": lambda d: STEP_RU[d["step"]],
+    "trial.step": lambda d: "Проверим передний ход." if _shallow(d) else STEP_RU[d["step"]],
     "trial.done": lambda d: f"{R.CAPTAIN}, проверка манёвров закончена. Корабль управляется нормально.",
     "trial.ended": lambda d: "Есть закончить проверку манёвров.",
     "trial.another_time": lambda d: "Проверку закончим в другой раз, товарищ командир.",

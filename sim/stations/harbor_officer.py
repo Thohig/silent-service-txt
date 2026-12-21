@@ -193,8 +193,13 @@ class HarborOfficer(Station):
         match order:
             case ManeuverTrial():                       # ja på frågan, eller ordet självt: fråga inte igen
                 self.offers, self.offered = tuple(o for o in self.offers if o != TRIAL), None
+                if self.stop is not None and (self._trials().active or self._trials().ready()):
+                    self._drop_step()                   # en sak i taget: provet i stället för rundturen
+                    self._end("tour.ended")
             case Tour():
-                if self.stop is None and not self.own.sys.moored and self._trials().trouble(self.now - CALM_S):
+                if self.stop is None and self._trials().active:
+                    self.say("tour.not_now", {"trial": True})
+                elif self.stop is None and not self.own.sys.moored and self._trials().trouble(self.now - CALM_S):
                     self.say("tour.not_now")
                 elif self.stop is None:
                     self.toured = False
@@ -224,6 +229,12 @@ class HarborOfficer(Station):
         for k, role in enumerate(stop.crew, start=1):
             self.game.say(role, "tour.crew", {"role": role.value, "view": stop.view,
                                               "name": self.game.crew[role].name, **sea}, extra_delay=INTRO_S * k)
+
+    def _drop_step(self) -> None:
+        """Rundturens förslag, om det är det som står, gäller inte längre."""
+        sug = self.game.active_suggestion()
+        if sug is not None and sug[0] in ("vidare", self._try()):
+            self.game.suggestion = None
 
     def _end(self, type: str) -> None:
         self.stop, self.answered_t, self.toured = None, None, True
@@ -282,9 +293,7 @@ class HarborOfficer(Station):
         self._answered()
         if self.stop is not None:
             if trials.trouble(self.stop_t) or self._starpom_leads():
-                sug = self.game.active_suggestion()
-                if sug is not None and sug[0] in ("vidare", self._try()):
-                    self.game.suggestion = None
+                self._drop_step()
                 self._end("tour.interrupted")
             else:
                 self._tour_step()
@@ -439,7 +448,8 @@ PHRASES = {
     + ("." if d.get("sea") else ", medan vi ligger här."),
     "tour.interrupted": lambda d: "Kapten, vi avbryter rundturen. `rundtur` börjar den igen när det är lugnt.",
     "tour.none": lambda d: "Kapten, ingen rundtur pågår. Skriv `rundtur` så börjar vi.",
-    "tour.not_now": lambda d: "Kapten, inte nu, vi har annat att göra. Vi tar rundturen när det är lugnt.",
+    "tour.not_now": lambda d: "Kapten, vi håller på med manöverprovet. Rundturen tar vi efter det; `manöverprov slut` avslutar provet."
+    if d.get("trial") else "Kapten, inte nu, vi har annat att göra. Vi tar rundturen när det är lugnt.",
     "harbor.prepared": lambda d: f"{ru('Jest')}. Djup {d['depth']} meter är förberett: rodren och tankarna är provade. Vi ligger "
     "vid kajen, så vi dyker först på en ny order utanför fjorden.",
     "harbor.at_quay": lambda d: f"Kapten, vi ligger förtöjda vid kajen. Först lägger vi ut: {DEPART_ORDER}.",

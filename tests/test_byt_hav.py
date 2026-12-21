@@ -11,7 +11,8 @@ import pytest
 from test_omraden import ORIGIN, _until, lobby  # noqa: F401  (fixturen)
 from websockets.sync.client import connect as ws_connect
 
-from server.app import Server
+from server import overfarter
+from server.app import Server, leave_areas
 from server.hamnen import ClosedHarbor
 from server.omrade import HARBOR_CLOSED, HARBOR_ENV, LEFT_BOAT, ON_ITS_WAY, WORLD_AREAS, Area, area_path
 from server.overfarter import Crossings
@@ -223,6 +224,85 @@ def test_a_boat_between_two_seas_can_be_left(lobby):  # noqa: F811
         assert _answer(_ws(stack, addr, "karibien", key))["har"] == {"omrade": "clyde", "bat": "B-59", "pavag": True}
         assert _answer(_ws(stack, addr, "karibien", key, lamna="clyde"))["hello"]["new_boat"]
         assert _until(lambda: not srv.crossings.posts)
+
+
+def _put_boat(root, area: str, key: str) -> str:
+    """En sparad båt i havet (från före H2, eller från ett byte som avbröts); namnet."""
+    a = _area(root, area)
+    a.enter(1, key)
+    name = a.owners_live()[owner(key)]
+    a.leave(1)
+    a.save()
+    return name
+
+
+@pytest.mark.slow
+def test_boats_in_two_other_seas_are_asked_about_one_at_a_time(lobby):  # noqa: F811
+    """Granskningen av H2: svaret på den ena frågan glömdes, och frågorna växlade utan slut."""
+    addr, _, root = lobby
+    key = new_key()
+    for area in ("karibien", "norska"):
+        _put_boat(root, area, key)
+    with contextlib.ExitStack() as stack:
+        left: list[str] = []
+        for _ in range(2):
+            left.append(_answer(_ws(stack, addr, "clyde", key, lamna=left))["har"]["omrade"])
+        assert sorted(left) == ["karibien", "norska"]
+        assert all(owner(key) in _owners(root, k) for k in left)     # inget är lämnat förrän han är inne
+        assert _answer(_ws(stack, addr, "clyde", key, lamna=left))["hello"]["new_boat"]
+        assert _until(lambda: not any(owner(key) in _owners(root, k) for k in left), timeout=60)
+
+
+@pytest.mark.slow
+def test_the_other_boat_is_given_up_when_the_crossing_comes_in(lobby, monkeypatch):  # noqa: F811
+    from test_overfarter import _bag
+    monkeypatch.setattr(overfarter, "TRIP_BASE_S", 2.0)
+    monkeypatch.setattr(overfarter, "TRIP_PER_DAY_S", 0.0)
+    addr, srv, root = lobby
+    key = new_key()
+    _put_boat(root, "karibien", key)
+    srv.crossings.add({"id": "x", "owner": owner(key), "bag": _bag("norska", "clyde")})
+    with contextlib.ExitStack() as stack:
+        assert _answer(_ws(stack, addr, "clyde", key))["har"]["omrade"] == "karibien"
+        ws = _ws(stack, addr, "clyde", key, lamna=["karibien"])
+        assert _answer(ws)["overfart"]["till"] == "clyde"
+        assert owner(key) in _owners(root, "karibien")              # kvar tills Clyde har tagit emot båten
+        while "hello" not in (msg := _answer(ws)):
+            assert "error" not in msg, msg
+        assert _until(lambda: owner(key) not in _owners(root, "karibien"), timeout=60)
+        ws.close()
+        assert _until(lambda: not srv.areas.open)
+        assert owner(key) in _owners(root, "clyde") and not srv.crossings.posts
+
+
+@pytest.mark.slow
+def test_the_sea_the_boat_just_left_asks_when_chosen_and_follows_on_reconnect(lobby):  # noqa: F811
+    from test_overfarter import _bag
+    addr, srv, _ = lobby
+    key = new_key()
+    srv.crossings.add({"id": "x", "owner": owner(key), "bag": _bag("norska", "clyde")})
+    with contextlib.ExitStack() as stack:
+        ws = _ws(stack, addr, "norska", key, igen=True)             # ett avbrott: dit båten går
+        assert _answer(ws)["overfart"]["till"] == "clyde"
+        ws.close()
+        assert _answer(_ws(stack, addr, "norska", key))["har"] == {"omrade": "clyde", "bat": "B-59", "pavag": True}
+        assert _answer(_ws(stack, addr, "norska", key, lamna=["clyde"]))["hello"]["new_boat"]
+        assert _until(lambda: not srv.crossings.posts)
+
+
+@pytest.mark.parametrize("value,areas", [("clyde", {"clyde"}), (["clyde", "norska"], {"clyde", "norska"}), (None, set()),
+                                         ([{"a": 1}, 5, "clyde"], {"clyde"}), ({"clyde": 1}, set())])
+def test_the_seas_to_leave_are_read_whatever_the_client_sends(value, areas):
+    assert leave_areas(value) == areas
+
+
+def test_leaving_one_crossing_keeps_the_other(tmp_path):
+    from test_overfarter import _bag
+    c = Crossings(tmp_path)
+    c.add({"id": "x", "owner": "h", "bag": _bag("norska", "clyde")})
+    c.add({"id": "y", "owner": "h", "bag": _bag("norska", "nord3")})
+    c.drop("h", "clyde")
+    assert list(c.posts) == ["y"] and c.done == ["x"]
 
 
 @pytest.fixture

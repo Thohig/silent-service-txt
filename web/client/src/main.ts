@@ -236,8 +236,8 @@ export class Klient {
   }
 
   /** Världens område över servern (M5, menyns rad sedan 5.6; också `?omrade=karibien`): båten som hör till
-   * spelarens nyckel, eller en ny. `lamna`: havet där han lämnar sin båt för den här (H2). */
-  varlden(area: string, lamna: string | null = null): void {
+   * spelarens nyckel, eller en ny. `lamna`: haven där han lämnar sin båt för den här (H2). */
+  varlden(area: string, lamna: string[] = []): void {
     this.valdRad = `_omrade_${area}`;
     const oppning = iOmradet(this.m.forvaring, this.m.adress, area);
     if (!oppning) {           // utan sparad nyckel skulle båten höra till en nyckel som ingen har
@@ -245,17 +245,18 @@ export class Klient {
       return;
     }
     const erbjud = kvarAttErbjuda(this.m.forvaring, this.m.adress);
-    this.anslut({ oppning: { ...oppning, ...(lamna ? { lamna } : {}), ...(erbjud.length ? { erbjud } : {}) } as typeof oppning });
+    this.anslut({ oppning: { ...oppning, ...(lamna.length ? { lamna } : {}), ...(erbjud.length ? { erbjud } : {}) } as typeof oppning });
   }
 
-  /** Spelaren har en båt i ett annat hav (H2): menyn frågar en gång om han lämnar den. */
-  private lamnaBaten(area: string, har: HarBat): void {
+  /** Spelaren har en båt i ett annat hav (H2): menyn frågar en gång om han lämnar den. `lamnat`: haven han redan svarat om
+   * (den som har båtar i flera frågas om en i taget). */
+  private lamnaBaten(area: string, har: HarBat, lamnat: string[]): void {
     sparaBat(this.m.forvaring, this.m.adress, { omrade: har.omrade, bat: har.bat, nar: "", slut: null,
       ...(har.pavag ? { pavag: true } : {}) });
     this.start();
     const meny = this.menyn!;
     meny.oppnaSida(new LamnaBaten({ bat: har.bat, dar: omradesNamn(har.omrade), hit: omradesNamn(area), pavag: har.pavag,
-      stanna: () => this.varlden(har.omrade), lamna: () => this.varlden(area, har.omrade), tillbaka: () => meny.stangSida() }));
+      stanna: () => this.varlden(har.omrade), lamna: () => this.varlden(area, [...lamnat, har.omrade]), tillbaka: () => meny.stangSida() }));
   }
 
   private anslut(v: MenyVal): void {
@@ -300,7 +301,7 @@ export class Klient {
     });
     const a: Anslutning = new Anslutning(this.m.adress!, v.oppning, {
       ...lyss,
-      har: (bat) => { if (v.oppning.op === "enter") this.lamnaBaten(v.oppning.area, bat); },
+      har: (bat) => { if (v.oppning.op === "enter") this.lamnaBaten(v.oppning.area, bat, v.oppning.lamna ?? []); },
       overfart: (o, ga) => {
         this.pavag = true;
         sparaBat(this.m.forvaring, this.m.adress, { omrade: o.till, bat: o.bat, nar: "", slut: null, pavag: true });

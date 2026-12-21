@@ -95,7 +95,8 @@ describe("överfarten", () => {
     sockets[1]!.close(1006, "");                                             // ett avbrott: tillbaka till samma område
     vi.advanceTimersByTime(1500);
     sockets[2]!.onopen!();
-    expect(sockets[2]!.skickat[0]).toMatchObject({ area: "norska" });
+    expect(sockets[2]!.skickat[0]).toMatchObject({ area: "norska", igen: true });   // servern följer båten, frågar inte
+    expect(sockets[0]!.skickat[0]).not.toHaveProperty("igen");               // valt i menyn
   });
 
   it("den som går in medan båten är på väg får veta det, och går aldrig in i det förra området igen", async () => {

@@ -11,7 +11,7 @@ from sim.events import ReportDelivered
 from sim.game import Game
 from sim.net import Room
 from sim.reports import Quality
-from sim.scenario import build_scenario
+from sim.scenario import SCENARIOS, build_scenario
 from sim.sea import Sea
 from sim.stations.harbor_officer import OFFERS
 from sim.stations.maneuver_trial import ICE_STEPS, NAMES, PHRASES, RU_PHRASES, STEPS, WHY, ManeuverTrialOfficer
@@ -168,6 +168,55 @@ def test_no_trial_in_a_mission_or_at_the_quay():
     for key, why in (("kuba-kort", "mission"), ("provtur", "quay")):
         g = Game(build_scenario(key, random.Random(1)), seed=1, warm_up=False)
         assert _trial(g)._refusal() == why
+
+
+@pytest.mark.parametrize("key", list(SCENARIOS))
+def test_the_words_answer_in_every_scenario(key):
+    """Granskningen av H2: krigspatrullens `Theatre` har inget område, och orden föll."""
+    g = Game(build_scenario(key, random.Random(1)), seed=1, warm_up=False)
+    for word in ("rundtur", "rundtur slut", "manöverprov"):
+        g.command(word)
+        g.tick()
+    assert _trial(g)._refusal() is not None or _trial(g).active
+
+
+def test_the_new_depth_is_only_the_speed_where_it_is_too_shallow(monkeypatch):
+    room, g, out = _aboard("karibien", 1, offers=())
+    g.command("djup 55")
+    _run(room, g, 120)
+    st = _trial(g)
+    monkeypatch.setattr(st, "dive_depth", lambda want: min(want, 62))
+    g.command("manöverprov")
+    _run(room, g, 900, _bot(g), until=lambda: any(r.type == "trial.step" and r.data["step"] == "tyst" for _, r in out))
+    said = {r.data["step"]: r for _, r in out if r.type == "trial.step"}
+    assert "trial.another_time" not in _types(out) and "tyst" in said
+    assert said["djup"].data["try"] == "fart 5" and "för grunt" in said["djup"].text
+    assert "глубин" not in RU_PHRASES["trial.step"](said["djup"].data)
+
+
+def test_the_tour_and_the_trial_never_run_at_the_same_time():
+    room, g, out = _aboard("karibien", 1, offers=())
+    g.command("rundtur")
+    _run(room, g, 20)
+    assert g.status().tour is not None and g.active_suggestion() is not None
+    g.command("manöverprov")                                                # provet i stället för rundturen
+    assert g.status().tour is None and _trial(g).active and g.active_suggestion() is None
+    _run(room, g, 20)
+    assert "tour.ended" in _types(out) and g.active_suggestion()[0] == _trial(g).order
+    g.command("rundtur")                                                    # och inte tvärtom
+    _run(room, g, 10)
+    assert g.status().tour is None and _trial(g).active
+    assert "manöverprovet" in next(r.text for _, r in out if r.type == "tour.not_now")
+    g.command("manöverprov slut")
+    g.command("rundtur")
+    assert g.status().tour is not None
+
+
+def test_a_refused_trial_leaves_the_tour_going():
+    g = Game(build_scenario("kuba", random.Random(1)), seed=1, warm_up=False)
+    g.command("rundtur")
+    g.command("manöverprov")
+    assert g.status().tour is not None and not _trial(g).active
 
 
 def test_the_trial_survives_saving():

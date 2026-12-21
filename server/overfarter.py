@@ -99,9 +99,10 @@ class Crossings:
             self.done = [*self.done, id][-DONE_KEPT:]
             self._saved()
 
-    def drop(self, owner: str) -> None:
-        """Ägaren har lämnat sin båt för ett annat hav (H2): överfarten går inte in någonstans, och numret är använt."""
-        gone = [i for i, p in self.posts.items() if p["owner"] == owner]
+    def drop(self, owner: str, area: str) -> None:
+        """Ägaren har lämnat sin båt på väg till `area` för ett annat hav (H2): överfarten går inte in någonstans, och
+        numret är använt."""
+        gone = [i for i, p in self.posts.items() if p["owner"] == owner and p["bag"]["to"] == area]
         for i in gone:
             del self.posts[i]
         if gone:

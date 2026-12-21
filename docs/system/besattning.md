@@ -550,7 +550,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   instrument, och hoppas över med `nej`, när en station säger nej för länge eller när kortet inte tillåter det (`course_safe`,
   `dive_depth`). Aldrig vapen, radio eller radar. Det slutar med "Vi tar provet en annan gång" av ett larm, jakten, en torped,
   ett hot inom 4 nm (plottets lösning, minst osäker), en egen order som inte hör till momentet, eller när starpom tar befälet;
-  frågor stör inte. Inget mål och inget i utfallet. Bot som svarar efter 5 s, 5 frön per hav: 7–12 min i tid 1.
+  frågor stör inte. Är det för grunt för ett nytt djup är det momentet bara `fart 5` (`_speed_only`). Provet och rundturen pågår
+  aldrig samtidigt: `manöverprov` avslutar rundturen, `rundtur` får nej under provet. Inget mål och inget i utfallet. Bot som svarar efter 5 s, 5 frön per hav: 7–12 min i tid 1.
 - **Starpom vid kajen** (7.6, verkstad sedan H2): stationen gör det här när båten är förtöjd
   (`OwnSystems.moored`), och genomgången också när en ny patrull börjar i världen (`Boarded`). **Rundturen** (`STOPS`: vyn, vilka som
   presenterar sig, ordern att prova) erbjuds 5 s efter att kaptenen kommit ombord. Varje steg: starpoms rad, stationerna, ett

@@ -44,7 +44,7 @@ export interface Plats { code: string; token: string; room: string; boat: number
 export interface Forvaring { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 
 export type Oppning = { op: "create"; room: string } | { op: "join"; code: string; token?: string }
-  | { op: "enter"; area: string; player?: string; kort?: string; lamna?: string; erbjud?: string[] };
+  | { op: "enter"; area: string; player?: string; kort?: string; lamna?: string[]; erbjud?: string[]; igen?: true };
 
 export interface Lyssnare {
   hello(spel: Spel): void;
@@ -197,7 +197,9 @@ export class Anslutning {
     let har: HarBat | null = null;
     ws.onopen = () => {
       this.senastHord = this.nu();
-      ws.send(JSON.stringify(this.oppning));
+      // `igen`: tillbaka efter ett avbrott, till båten där den är nu (har den gått på en överfart följer vi med)
+      const igen = this.oppning.op === "enter" && this.haftHello;
+      ws.send(JSON.stringify(igen ? { ...this.oppning, igen: true } : this.oppning));
     };
     ws.onmessage = (e: MessageEvent) => {
       if (this.ws !== ws) return;

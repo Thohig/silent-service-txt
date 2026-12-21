@@ -309,15 +309,21 @@ describe("epoken och läget", () => {
     expect(knappar.map((b) => b.textContent)).toEqual(["Fortsätt i Firth of Clyde", "Lämna båten och gå in i Karibien", "Tillbaka till menyn"]);
     knappar[1]!.click();
     sockets[1]!.onopen?.();
-    expect(sockets[1]!.skickat[0]).toMatchObject({ area: "karibien", lamna: "clyde",
+    expect(sockets[1]!.skickat[0]).toMatchObject({ area: "karibien", lamna: ["clyde"],
       player: sockets[0]!.skickat[0]!["player"] });
-    k.varlden("karibien");                                       // och den som ångrar sig
+    sockets[1]!.onmessage?.({ data: JSON.stringify({ error: "ni har redan en båt i Norska havet: B-4",
+      har: { omrade: "norska", bat: "B-4", pavag: false } }) });       // en båt till (från före H2): nästa fråga, inte samma igen
+    expect(k.menyn!.sida!.el.textContent).toContain("Lämna B-4?");
+    [...k.menyn!.sida!.el.querySelectorAll("button")][1]!.click();
     sockets[2]!.onopen?.();
-    sockets[2]!.onmessage?.({ data: nej });
-    k.menyn!.sida!.tangent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(sockets[2]!.skickat[0]).toMatchObject({ area: "karibien", lamna: ["clyde", "norska"] });
+    k.varlden("karibien");                                       // och den som ångrar sig
     sockets[3]!.onopen?.();
-    expect(sockets[3]!.skickat[0]).toMatchObject({ area: "clyde" });
-    expect(sockets[3]!.skickat[0]).not.toHaveProperty("lamna");
+    sockets[3]!.onmessage?.({ data: nej });
+    k.menyn!.sida!.tangent(new KeyboardEvent("keydown", { key: "Enter" }));
+    sockets[4]!.onopen?.();
+    expect(sockets[4]!.skickat[0]).toMatchObject({ area: "clyde" });
+    expect(sockets[4]!.skickat[0]).not.toHaveProperty("lamna");
     k.menyn?.stopp();
   });
 });

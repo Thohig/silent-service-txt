@@ -311,9 +311,9 @@ def test_a_boat_goes_from_the_harbour_to_the_norwegian_sea(lobby, monkeypatch): 
     a.leave(1)
     a.save()
 
-    def enter(stack, area):
+    def enter(stack, area, **more):
         ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5))
-        ws.send(json.dumps({"op": "enter", "area": area, "player": key}))
+        ws.send(json.dumps({"op": "enter", "area": area, "player": key, **more}))
         return ws
 
     def until(ws, what, timeout=60.0):
@@ -338,7 +338,7 @@ def test_a_boat_goes_from_the_harbour_to_the_norwegian_sea(lobby, monkeypatch): 
         assert (trip["fran"], trip["till"], trip["dygn"]) == ("kola", "norska", 1)
         assert trip["rader"][1] == "Fort genom Björnöpassagen."
         assert _until(lambda: "kola" not in srv.areas.open)
-        ws = enter(stack, "kola")                                                  # hamnen: båten är på väg
+        ws = enter(stack, "kola", igen=True)                                       # tillbaka till hamnen: båten är på väg
         assert until(ws, "overfart")["till"] == "norska"
         hello = until(ws, "hello")
         assert hello["area"] == "norska" and "B-59" in hello["secret_order"]
