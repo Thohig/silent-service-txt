@@ -4,7 +4,7 @@
 
 Gör en commit av arbetsträdet som det är (som `kalibrering/matning_ci.py`: grenen, indexet och stashen rörs inte;
 av ospårade filer bara spelets slag i spelets kataloger), pushar den till en gren `test/<namn>`, startar
-`tester.yml` på den (`workflow_dispatch`: alla tester med `--slow` i fyra delar, klienten och e2e), väntar, skriver
+`tester.yml` på den (`workflow_dispatch`: alla tester med `--slow` i tre delar, klienten och e2e), väntar, skriver
 vilka jobb som föll och slutet av deras logg, och tar bort grenen. Pages publicerar bara efter tester på main, så
 en `test/*`-gren når aldrig webben. Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
 

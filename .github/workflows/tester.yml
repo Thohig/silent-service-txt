@@ -34,16 +34,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # --slow i fyra delar (tests/conftest.py, --shard: efter testets namn), så att ett jobb håller sig långt under
-  # tidsgränsen när de långa spelen blir fler (2026-12-18: i ett jobb 30 min och avbrutet vid 94 %; 2026-12-21 tre
-  # delar 7–9 min, längre än e2e, så fyra).
+  # --slow i tre delar (tests/conftest.py, --shard: efter testets namn), så att ett jobb håller sig långt under
+  # tidsgränsen när de långa spelen blir fler (2026-12-18: i ett jobb 30 min och avbrutet vid 94 %). Fyra delar
+  # provades 2026-12-21: 6,1–8,6 min mot 7,3–8,8, så de långa testerna själva sätter tiden; tillbaka till tre.
   pytest:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        del: [1, 2, 3, 4]
+        del: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
@@ -55,8 +55,8 @@ jobs:
         run: |
           uv python install 3.12
           uv sync --locked
-      - name: Alla tester (även --slow), del ${{ matrix.del }} av 4
-        run: uv run pytest -q --slow --shard ${{ matrix.del }}/4
+      - name: Alla tester (även --slow), del ${{ matrix.del }} av 3
+        run: uv run pytest -q --slow --shard ${{ matrix.del }}/3
 
   # Webbklienten (web/client/, TypeScript): typkontroll och vitest.
   klient:
