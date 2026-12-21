@@ -1,4 +1,4 @@
-// E2e (M6.4–6.6): ett uppdrag ur menyn ensam i workern, utan servern: Pyodide och numpy från jsDelivr, sim/ ur
+// E2e (M6.4–6.6): ett uppdrag ur menyn (utvecklingsläget, 7.6) ensam i workern, utan servern: Pyodide och numpy från jsDelivr, sim/ ur
 // py/k114-sim.zip. Ordern på fjärrskrivaren medan vakten går, befälet, en order, och slutet med slutrapporten.
 import { expect, test } from "@playwright/test";
 
@@ -6,7 +6,7 @@ test("ett uppdrag ur menyn går i workern till slutrapporten", async ({ page }) 
   test.setTimeout(240_000);                       // första gången hämtas Pyodide och numpy (~12 MB)
   const fel: string[] = [];
   page.on("pageerror", (e) => fel.push(e.message));
-  await page.goto("/?seed=5");
+  await page.goto("/?utveckling=1&seed=5");
   await page.getByRole("option", { name: "torpeden i vattnet" }).dblclick();
   await expect(page.locator(".laddar")).toContainText("Laddar");
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
@@ -47,7 +47,7 @@ test("hytten i ett uppdrag: sömnen i 60× tills telefonen ringer", async ({ pag
   test.setTimeout(240_000);
   const fel: string[] = [];
   page.on("pageerror", (e) => fel.push(e.message));
-  await page.goto("/?seed=5");
+  await page.goto("/?utveckling=1&seed=5");
   await page.getByRole("option", { name: "sambandsfönstret" }).dblclick();
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
   const rad = page.getByRole("textbox", { name: "Order" });

@@ -6,7 +6,7 @@ import { Spel } from "../src/spel";
 import { Spelskarm } from "../src/skarm";
 import { Tal } from "../src/tal";
 import { egetOrd } from "../src/orderrad";
-import { Klient } from "../src/main";
+import { INLEDNING_NYCKEL, Klient } from "../src/main";
 import { Oversikt } from "../src/vyer/oversikt";
 import type { Line, OverviewView } from "../src/kontrakt";
 
@@ -175,8 +175,9 @@ describe("menyn", () => {
     const k = new Klient(root, {
       adress: "ws://x/k114", tal: new Tal(tyst), kropp: document.body,
       forvaring: { getItem: (x) => minne.get(x) ?? null, setItem: (x, v) => void minne.set(x, v), removeItem: (x) => void minne.delete(x) },
-      socket: () => ({ send() {}, close() {} }) as unknown as WebSocket,
+      socket: () => ({ send() {}, close() {} }) as unknown as WebSocket, utveckling: true,
     });
+    minne.set(INLEDNING_NYCKEL, "1");
     k.start();
     expect(root.textContent).toContain("Övningsduell");
     expect(root.textContent).toContain("Gå med");
@@ -196,8 +197,8 @@ describe("menyn", () => {
     const svar = (data: unknown) => w.onmessage?.({ data } as MessageEvent);
     let fragat = 0;
     const k = new Klient(root, { adress: null, tal: new Tal(tyst), kropp: document.body,
-      forvaring: { getItem: () => null, setItem() {}, removeItem() {} },
-      worker: () => w as never, bas: "http://x/flerspel/", seed: () => 9, fraga: () => { fragat++; return false; } });
+      forvaring: { getItem: (x) => (x === INLEDNING_NYCKEL ? "1" : null), setItem() {}, removeItem() {} },
+      worker: () => w as never, bas: "http://x/flerspel/", seed: () => 9, utveckling: true, fraga: () => { fragat++; return false; } });
     k.start();
     k.menyn!.markeraId("ovning-kort");
     k.menyn!.el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
@@ -227,11 +228,38 @@ describe("menyn", () => {
   it("säger till när ingen server är inställd", () => {
     const root = document.createElement("div");
     const k = new Klient(root, { adress: null, tal: new Tal(tyst), kropp: document.body,
-      forvaring: { getItem: () => null, setItem() {}, removeItem() {} } });
+      forvaring: { getItem: (x) => (x === INLEDNING_NYCKEL ? "1" : null), setItem() {}, removeItem() {} } });
     k.start();
-    k.menyn!.markeraId("_ga_med");
+    k.menyn!.markeraId("_omrade_kola");
     expect(root.textContent).toContain("Ingen server");
     k.menyn!.stopp();
+  });
+});
+
+describe("starpoms rundtur vid kajen (7.6)", () => {
+  it("byter vyn när steget byts, låter Tab vara fri däremellan, och Esc säger vidare", () => {
+    const { skarm, skickat, spel } = spela("duell");
+    const steg = (tour: string | null) => { spel.vyer.status = { ...spel.vyer.status!, tour }; skarm.sandning(spel, []); };
+    const esc = () => skarm.orderrad.esc();
+    skarm.oppna("sonar");
+    steg("översikt");
+    expect(skarm.vy).toBeNull();
+    for (const namn of ["sjökort", "sonar", "ubåt", "utsikt", "hytt"]) {
+      steg(namn);
+      expect(skarm.vy?.namn).toBe(namn);
+    }
+    skarm.oppna("sonar");                            // kaptenen tittar på något annat under steget
+    steg("hytt");
+    expect(skarm.vy?.namn).toBe("sonar");
+    expect(esc()).toBe(true);
+    expect(skickat).toEqual(["vidare"]);
+    steg("logg");
+    expect(skarm.loggbok.nere).toBe(true);
+    steg(null);                                      // slut: tillbaka i centralen, och Esc är som vanligt
+    expect(skarm.loggbok.nere).toBe(false);
+    expect(skarm.vy).toBeNull();
+    expect(esc()).toBe(false);
+    expect(skickat).toEqual(["vidare"]);
   });
 });
 

@@ -36,18 +36,26 @@ position.
 
 ## What there is to play
 
+**The harbour – Polyarny** (on the game's server). A new boat starts alongside the quay in the Kola inlet. The starpom
+offers a tour: he takes you through the views one at a time, the stations introduce themselves, and you try one order
+with each. The first order from the staff is a trial run: out through the fjord, dive, take a fix, go to test depth and
+make contact with one of our own patrol ships.
+
 **The World – north of Cuba** (on the game's server). A sea that keeps going while you are not aboard: up to eight
 captains, one boat each, with convoys, task forces and the enemy's hunt following their own schedule, and staff
 orders written from the situation. A patrol lasts two days of game time from when you go in. No login: the browser
 remembers your boat, and if you log out the starpom takes command and the boat waits for you. The sea runs seven days
 from 28 October 1962 and then starts over.
 
-**Missions** that run entirely in your browser, most with a short variant that starts mid-action: an exercise out
+The start menu shows the harbour and the world. The first time, the game opens with a short introduction to October 1962.
+
+**The older missions** are parked and only listed with `?utveckling=1` in the address. They run entirely in your
+browser, most with a short variant that starts mid-action: an exercise out
 of Polyarny, reporting from a patrol square under a destroyer's nose, a run under the Arctic pack ice, being hunted
 at night, slipping through the net at Guantánamo, recording a Polaris boat in the Firth of Clyde, a duel under the
 ice, a shadow in your baffles, a convoy attack and a war patrol.
 
-**The exercise duel:** two captains in separate browsers, one boat each, in the same sea. One starts a room and gives
+**The exercise duel** (also under `?utveckling=1`): two captains in separate browsers, one boat each, in the same sea. One starts a room and gives
 the code to the other.
 
 ![The sonar room: the waterfall of bearings over 30 minutes, with the plot's solutions](docs/bilder/sonar.png)
@@ -55,8 +63,8 @@ the code to the other.
 ## Playing
 
 Open **https://thohig.github.io/silent-service-txt/** on a computer with a keyboard (Chrome, Edge, Safari or
-Firefox). The menu page is under 1 MB; the first mission downloads about 9 MB more (Python and numpy, which the game
-runs in the browser), and after that it is cached.
+Firefox). The menu page is under 1 MB; the world runs on the game's server. A mission
+downloads about 9 MB more (Python and numpy, which it runs in the browser), and after that it is cached.
 
 - `Tab` switches view, `Esc` goes back to the overview, `PageUp` opens the logbook, `ctrl+l` toggles sound.
 - Answer recommendations with `ja` (`j`) or `nej` (`n`); `hjälp` lists the orders, and the main menu has the full

@@ -70,10 +70,12 @@ def menu() -> dict:
             } for sd in g.variants],
         })
     return {
-        "farger": {"bg": mt.BG, "ink": mt.INK, "dim": mt.DIM, "rod": mt.RED, "rod_mork": mt.RED_DARK,
+        "farger": {"bg": mt.BG, "ink": mt.INK, "dim": mt.DIM, "rod": mt.RED, "rod_mork": mt.RED_DARK, "banderoll": mt.BANNER,
                    "highlight_bg": mt.HIGHLIGHT_BG, "highlight_fg": mt.HIGHLIGHT_FG, "rule": mt.RULE,
                    "ticker_bg": mt.TICKER_BG},
         "sidhuvud": {"ru": list(mt.HEADER_RU), "sv": list(mt.HEADER_SV), "bat": list(mt.BOAT)},
+        "inledning": {"rubrik": mt.PROLOGUE_TITLE, "stycken": list(mt.PROLOGUE), "i_menyn": mt.PROLOGUE_MENU,
+                      "tangenter_rad": mt.PROLOGUE_KEYS},
         "beredskap": {"ru": mt.READINESS_RU, "sv": mt.READINESS_SV,
                       "nivaer": [[r.ru, r.sv, r.blink] for r in mt.READINESS]},
         "fjarrskrivare": {"skylt": mt.TELETYPE[0], "avsandare": mt.TELETYPE[1], "cps": mt.TICKER_CPS,

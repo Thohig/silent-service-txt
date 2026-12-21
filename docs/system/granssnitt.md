@@ -9,7 +9,15 @@ verkstaden och förlagan: menyns texter exporteras därifrån till `ord.json` (`
 förrenderas ur samma syntes (`web/ljud.py`). Ändras menyn eller ljudet för spelarna: ändra förlagan om texten eller
 syntesen bor där, och klienten annars; Textual-versionen får inga nya funktioner (planens beslut 6).
 
-- **Huvudmenyn** (`ui/menu.py`, `MenuScreen`): uppdragen grupperade (`mission_groups`: kort variants nyckel
+- **Klientens startmeny** (`web/client/src/meny.ts`, sedan 7.6, 2026-12-21): bara världen. HAMNEN (`HAMNEN` = `kola`):
+  områdets läge, lägesrapporten om båten och nästa order (`hamn.ts`, `k114.hamn` i webbläsaren: provturen gjord,
+  båtens namn, senaste område, klockan och slutrapportens mening; servern får det aldrig). VÄRLDEN: de andra områdena.
+  Hamnen är markerad tills provturen är gjord, sedan havet. Menyn frågar servern om läget var 30:e sekund, och var 10:e när
+  den inte svarar (`FRAGA_S`, `FRAGA_NERE_S`); då står `SERVERN_NERE` under sidhuvudet, och inget ensamspel erbjuds.
+  **Utvecklingsläget** (`?utveckling=1`) lägger till uppdragen med sina korta varianter, rummen och att gå med med kod;
+  inget i menyn pekar dit. **Inledningen** (`sidor.ts`, texten `PROLOGUE` i `ui/menutext.py`) visas första gången
+  (`k114.inledning`) och ur menyn. Sidhuvudets fält är `BANNER`, dovt, och ingen stjärna ritas.
+- **Huvudmenyn i verkstaden** (`ui/menu.py`, `MenuScreen`): uppdragen grupperade (`mission_groups`: kort variants nyckel
   = lång nyckel + "-x", titeln "Rubrik – variant, datum", det långa först; ett uppdrag kan vara bara kort) i
   avdelningar (`SECTIONS`, `ScenarioDef.section`): ÖVNING, KRISEN (fred, förbli oupptäckt), KRIGET (vapen fria),
   i den ordningen och inom avdelningen i registreringsordning; beskrivningen säger avdelningen. Rubriker och
@@ -18,7 +26,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   viktigt → larm → av → allt; se Talnivån nedan), slumpfrö (`SubApp.sound_wanted`, `language`, `speech_level`, `fixed_seed`; `--seed`/`--tyst` sätter startvärdena, fröet gäller alla uppdrag tills det
   ändras). Order och ordlista (`ui/manual.py`) hämtar orderna ur stationernas `COMMANDS` per roll. Nytt scenario hamnar
   i menyn av sig självt om nyckel och titel följer mönstret (avdelningen `section`, standard krisen). Stämningen (`ui/menutext.py`): sidhuvud som
-  hemlig handling på rött fält (ryska med svensk översättning), stämpel per uppdrag efter datumet
+  hemlig handling på ett dovt fält (`BANNER`; rött före 7.6; ryska med svensk översättning), stämpel per uppdrag efter datumet
   (`stamp_for`: övning ДСП, före 22 okt СЕКРЕТНО, 22–26 СОВ. СЕКРЕТНО, 27– ОСОБОЙ ВАЖНОСТИ), fjärrskrivarremsa
   (`DISPATCHES`, `ticker_at(t)`: kalendern 1–28 okt, 24 tecken/s, börjar om) och stridsberedskapen i
   sidhuvudet efter meddelandet (ständig, höjd, krigsfara, full; de två sista blinkar). Den 28 okt följer
@@ -38,7 +46,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   och committa (`test_every_bulletin_has_a_recording` säger till). Syntesen och sändningen går i en tråd
   (`MenuSound(run=…, sleep=…)`; testerna kör dem direkt; vägen utan tråd för Pyodide är borta sedan M8.3). Bilden (`ui/menu_scene.py`, `render_scene(cols, rows, t)`): К-114 vid kaj i
   braille under beskrivningen (10 rader, bara när fönstret är ≥ 34 rader): stjärnor, fjällen, kajen med kran
-  och lampa, ubåten med röd stjärna och lanterna, glitter på vattnet, snö i vinden; ingen slump (`_hash`). Flödet: menyn → spelet (`GameScreen` i `ui/app.py`, vyerna ovanpå) →
+  och lampa, ubåten med röd lanterna (stjärnan borta sedan 7.6), glitter på vattnet, snö i vinden; ingen slump (`_hash`). Flödet: menyn → spelet (`GameScreen` i `ui/app.py`, vyerna ovanpå) →
   huvudmenyn. `SubApp` håller spelet, ljudet och inställningarna (ljud, talets språk, uppläsning) över uppdragen;
   widgetarna nås med `app.gs().query_one(...)` (`app.query_one` ser bara standardskärmen). Efter
   slutrapporten går vyerna att titta på; Enter med tom orderrad (även i en vy) ⇒ `return_to_menu()`:

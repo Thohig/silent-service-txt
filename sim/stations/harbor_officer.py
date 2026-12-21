@@ -1,0 +1,376 @@
+"""Hamnen (7.6): båten vid kajen i Poljarnyj, starpoms rundtur och genomgången före patrullen.
+
+En ny båt i världen ligger förtöjd vid kajen (`OwnSystems.moored`). Starpom
+- erbjuder en valfri **rundtur** (`rundtur`, ja eller nej): centralen, sjökortet, sonar, ubåten, utsikten, hytten och
+  loggboken, ett steg i taget. Stationerna presenterar sig, kaptenen provar en order per steg, och `vidare` (i klienten
+  också Esc) går till nästa; `rundtur slut` avbryter. Vyn byts av starpoms rad: `StatusSnapshot.tour` säger vilken vy
+  steget gäller, och klienten öppnar den. Rundturen är rapporter och förslag, ingen egen vy och inget eget läge;
+- håller **genomgången** vid kajen (Operation Anadyr, de fyra Foxtrot-båtarna, det som är sant just då och ordern), och en
+  kortare när båten börjar en patrull i ett annat område (`Boarded`): ur ordern och kalendern (`crisis_story.py`);
+- föreslår att vi lägger ut (`farleden, fart 8`).
+
+Medan vi ligger förtöjda verkställs inget som kräver vatten under kölen: ett djup förbereds bara, och kurser och vapen får
+svaret att vi ligger vid kajen (`intercept`). De andra stationerna föreslår då inget (`vetoes`). Fart framåt lossar trossarna.
+Stationen gör ingenting i scenarierna, utom att `rundtur` svarar att den hör hemma i hamnen.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .. import phrases
+from .. import russian as R
+from ..broadcasts import day_now, order_day
+from ..crew import Role
+from ..crisis_story import FACTS, FOXTROTS, facts_for
+from ..events import Boarded, OrderIssued
+from ..orders import CommandSpec, DeclineSuggestion, Order, Quit, Unknown
+from ..russian import ru
+from .base import Station
+from .engineering import EmergencyBlow
+from .navigation import AttackApproach, GoToOpening, GoToStation, GoToWait, NavigationStation, SetCourse, SetDepth, \
+    SetSpeed, SettleOnBottom, SteerTo
+from .navigation.common import FollowContact
+from .sonar_room import ActivePing
+from .starpom import FirstOfficer
+from .torpedo_room import LaunchDecoy
+from .trim import Hover
+
+OFFER_S = 5                 # så långt efter att kaptenen kommit ombord erbjuds rundturen
+OFFER_WAIT_S = 180          # obesvarat erbjudande: genomgången hålls ändå
+INTRO_S = 4                 # mellan stationerna som presenterar sig
+TRY_WAIT_S = 120            # kaptenen har inte provat ordern: `vidare` föreslås ändå
+DEPART_S = 25               # efter genomgången: så länge innan utläggningen föreslås
+DEPART_EVERY_S = 900
+GUESS_S = 10                # "Menade ni …?" får komma så här länge efter en order ingen förstod
+DEPART_ORDER = "farleden, fart 8"
+DEPART_SPEED = "fart 8"     # farleden är beordrad men farten inte: trossarna sitter kvar
+AT_QUAY: tuple[type[Order], ...] = (SetCourse, SteerTo, AttackApproach, FollowContact, GoToOpening, GoToStation, GoToWait,
+                                    SettleOnBottom, Hover, EmergencyBlow, ActivePing, LaunchDecoy)
+
+
+@dataclass(frozen=True)
+class Tour(Order):
+    """Starpom visar båten (i hamn)."""
+
+
+@dataclass(frozen=True)
+class TourNext(Order):
+    """Nästa steg i rundturen."""
+
+
+@dataclass(frozen=True)
+class TourEnd(Order):
+    """Avbryt rundturen."""
+
+
+@dataclass(frozen=True)
+class Stop:
+    """Ett steg i rundturen: vyn (namnet i `ui/views.py`), vilka som presenterar sig, ordern kaptenen provar, och så länge
+    svaret på den tar innan starpom föreslår nästa steg."""
+    view: str
+    crew: tuple[Role, ...]
+    order: str
+    answer_s: int = 15
+
+
+# centralen är översikten i klienten; ordningen är Tab-ordningen, sedan hytten och loggboken
+STOPS = (
+    Stop("översikt", (Role.OFFICER, Role.ENGINEER), "maskin"),
+    Stop("sjökort", (Role.NAVIGATOR,), "fix", answer_s=60),
+    Stop("sonar", (Role.SONAR, Role.PLOT), "plott"),
+    Stop("ubåt", (Role.TRIM, Role.TORPEDO), "djup 30"),
+    Stop("utsikt", (Role.OFFICER,), "periskop", answer_s=40),
+    Stop("hytt", (Role.XO,), "lägesrapport"),
+    Stop("logg", (Role.RADIO,), "radio"),
+)
+OWN_ORDERS = frozenset({"rundtur", "vidare", DEPART_ORDER, DEPART_SPEED, *(s.order for s in STOPS)})
+
+
+class HarborOfficer(Station):
+    role = Role.XO
+    COMMANDS = [
+        CommandSpec(r"(?:rundtur|rundturen)", lambda m: Tour(), "rundtur (vid kajen: båten och besättningen)"),
+        CommandSpec(r"vidare", lambda m: TourNext()),
+        CommandSpec(r"(?:rundtur|rundturen) slut|(?:avsluta|avbryt) (?:rundtur|rundturen)", lambda m: TourEnd()),
+    ]
+
+    def __init__(self, game):
+        super().__init__(game)
+        sc = getattr(game, "scenario", None)
+        self.order_day = order_day(sc.secret_order) if sc and sc.secret_order else None
+        self.stop: int | None = None            # steget i rundturen, None: ingen rundtur
+        self.stop_t = 0
+        self.answered_t: int | None = None      # kaptenen provade stegets order, eller sa nej
+        self.offered_t: int | None = None       # rundturen erbjuden
+        self.toured = False                     # gjord, avbruten eller avböjd
+        self.briefed_t: int | None = None       # genomgången hållen
+        self._patrol_t: int | None = None       # en ny patrull började (`Boarded`)
+        self._unknown_t = -10**9
+
+    def attach(self, bus) -> None:
+        super().attach(bus)
+        bus.subscribe(Boarded, self._on_boarded)
+
+    def _on_boarded(self, e: Boarded) -> None:
+        if not self.own.sys.moored and self.game.scenario.theatre is not None:
+            self._patrol_t = e.t
+
+    def _on_order_issued(self, e: OrderIssued) -> None:
+        if isinstance(e.order, Unknown):
+            self._unknown_t = e.t
+        elif self.stop is not None and self.answered_t is None and e.by == "captain" and \
+                e.order == self.game.registry.parse(STOPS[self.stop].order):
+            self.answered_t = e.t
+        super()._on_order_issued(e)
+
+    # --- läget ------------------------------------------------------------------
+    def status_fields(self) -> dict:
+        return {"tour": STOPS[self.stop].view if self.stop is not None else None}
+
+    def _starpom_leads(self) -> bool:
+        return self.game.station(FirstOfficer).in_command
+
+    # --- order ------------------------------------------------------------------
+    def intercept(self, order: Order) -> bool:
+        if not self.own.sys.moored:
+            return False
+        if isinstance(order, DeclineSuggestion):
+            self._declined()
+            return False
+        if isinstance(order, SetDepth) and order.depth > 0:
+            self.game.say(Role.TRIM, "harbor.prepared", {"depth": round(order.depth)}, kind="ack")
+        elif isinstance(order, AT_QUAY) or order.WEAPON or isinstance(order, SetSpeed) and order.astern:
+            self.game.say(Role.OFFICER, "harbor.at_quay", {})
+        else:
+            return False
+        if self.stop is not None and order == self.game.registry.parse(STOPS[self.stop].order):
+            self.answered_t = self.now
+        return True
+
+    def _declined(self) -> None:
+        """`nej`: på erbjudandet går vi direkt till genomgången, på en order i rundturen till nästa steg."""
+        sug = self.game.active_suggestion()
+        if sug is None:
+            return
+        if sug[0] == "rundtur":
+            self.toured = True
+        elif self.stop is not None and sug[0] == STOPS[self.stop].order:
+            self.answered_t = self.now - STOPS[self.stop].answer_s
+
+    def on_order(self, order: Order) -> None:
+        match order:
+            case Tour():
+                if not self.own.sys.moored:
+                    self.say("tour.not_here")
+                elif self.stop is None:
+                    self.toured = False
+                    self._go(0)
+                else:
+                    self._go(self.stop)                 # säg steget igen
+            case TourNext():
+                if self.stop is None:
+                    self.say("tour.none", {"moored": self.own.sys.moored})
+                elif self.stop + 1 < len(STOPS):
+                    self._go(self.stop + 1)
+                else:
+                    self._end("tour.done")
+            case TourEnd():
+                if self.stop is None:
+                    self.say("tour.none", {"moored": self.own.sys.moored})
+                else:
+                    self._end("tour.ended")
+
+    def _go(self, i: int) -> None:
+        """Till steg i: starpom säger vart, och stationerna där presenterar sig, en i taget."""
+        self.stop, self.stop_t, self.answered_t = i, self.now, None
+        stop = STOPS[i]
+        self.say("tour.stop", {"view": stop.view, "n": i + 1, "of": len(STOPS)}, extra_delay=-1)
+        for k, role in enumerate(stop.crew, start=1):
+            self.game.say(role, "tour.crew", {"role": role.value, "view": stop.view,
+                                              "name": self.game.crew[role].name}, extra_delay=INTRO_S * k)
+
+    def _end(self, type: str) -> None:
+        self.stop, self.answered_t, self.toured = None, None, True
+        self.say(type)
+
+    # --- förslagen vid kajen ------------------------------------------------------
+    def vetoes(self, order: str) -> bool:
+        """Förtöjda: bara starpoms egna förslag. "Menade ni …?" och frågan om att avbryta får komma."""
+        if not self.own.sys.moored or order in OWN_ORDERS:
+            return False
+        return self.now - self._unknown_t > GUESS_S and not isinstance(self.game.registry.parse(order), Quit)
+
+    def update(self) -> None:
+        if self._patrol_t is not None and self.now >= self._patrol_t + OFFER_S:
+            self._patrol_t = None
+            self.say("brief.patrol", self._story())
+        sys = self.own.sys
+        if not sys.moored:
+            return
+        if self.own.state.ordered_speed > 0:
+            sys.moored = False
+            if self.stop is not None:
+                self.stop, self.toured = None, True
+            self.game.say(Role.OFFICER, "harbor.cast_off", {})
+            return
+        if self._starpom_leads():
+            return
+        if self.stop is not None:
+            self._tour_step()
+            return
+        if self.game.station(NavigationStation).goal == "fairway":
+            self.suggest("depart_speed", "harbor.suggest.speed", order=DEPART_SPEED, cooldown=DEPART_EVERY_S)
+            return
+        if self.offered_t is None:
+            self.offered_t = self.now
+            self.suggest("tour_offer", "tour.offer", {"boat": self.game.scenario.boat_name}, order="rundtur",
+                         cooldown=3600)
+            return
+        if self.briefed_t is None and (self.toured or self.now - self.offered_t >= OFFER_WAIT_S):
+            self.briefed_t = self.now
+            self.say("brief.quay", self._story(), extra_delay=3)
+        if self.briefed_t is not None and self.now - self.briefed_t >= DEPART_S:
+            self.suggest("depart", "harbor.suggest.depart", order=DEPART_ORDER, cooldown=DEPART_EVERY_S)
+
+    def _tour_step(self) -> None:
+        stop, key = STOPS[self.stop], f"tour{self.stop}:{self.stop_t}"
+        said = self.stop_t + INTRO_S * (len(stop.crew) + 1)
+        if self.now < said:
+            return
+        if self.answered_t is None and self.now < said + TRY_WAIT_S:
+            self.suggest(f"{key}:try", "tour.try", {"view": stop.view, "try": stop.order}, order=stop.order,
+                         cooldown=3600)
+            return
+        if self.answered_t is None or self.now >= self.answered_t + stop.answer_s:
+            nxt = STOPS[self.stop + 1].view if self.stop + 1 < len(STOPS) else None
+            self.suggest(f"{key}:next", "tour.next", {"next": nxt}, order="vidare", cooldown=600)
+
+    # --- genomgången -------------------------------------------------------------
+    def _story(self) -> dict:
+        sc = self.game.scenario
+        day = day_now(self.order_day, self.game.start_clock, self.now)
+        return {"boat": sc.boat_name, "day": day, "facts": facts_for(day), "area": sc.area_name, "at_war": sc.at_war,
+                "no_nuclear": sc.nuclear_order == "forbidden",
+                "exercise": "övning" in self.game.knowledge.order_tasks}
+
+
+# --------------------------------------------------------------------------- fraser
+VIEW_WORDS = {"översikt": "centralen", "sjökort": "sjökortet", "sonar": "sonar", "ubåt": "ubåten", "utsikt": "utsikten",
+              "hytt": "hytten", "logg": "loggboken"}
+VIEW_RU = {"översikt": "центральный пост", "sjökort": "штурманская карта", "sonar": "акустика",
+           "ubåt": "корабль и его системы", "utsikt": "мостик и перископ", "hytt": "каюта командира",
+           "logg": "вахтенный журнал"}
+STOP_TEXT = {
+    "översikt": "Här är centralen. Överst instrumenten, i mitten kontakterna och läget, underst loggen med allt vi säger. "
+                "Tab går till nästa panel.",
+    "sjökort": "Sjökortet. Vår plats är besticket, det navigatören räknat fram; ringen omkring är hur osäker den är.",
+    "sonar": "Sonar. Vattenfallet visar bäringarna vi hör över tiden.",
+    "ubåt": "Ubåten: tankarna, tuberna, avdelningarna och djupprofilen.",
+    "utsikt": "Utsikten: bryggan när vi är uppe, periskopbilden när vi är nere.",
+    "hytt": "Er hytt. Säg `starpom har befälet` när ni vill vila; jag ringer om något händer. `jag har befälet` tar er tillbaka.",
+    "logg": "Loggboken: allt som sagts och varje telegram. PageUp och PageDown bläddrar.",
+}
+CREW_TEXT = {
+    ("officer", "översikt"): "Vakthavande {name}. Jag håller ihop vakten och säger till om fara. `läget` ger er allt i korthet.",
+    ("engineer", "översikt"): "Maskin, {name}. Reaktorn, turbinen och den tysta smygmotorn är mina. `maskin` ger er maskinläget.",
+    ("navigator", "sjökort"): "Navigatören, {name}. Jag styr efter `kurs`, `fart` och `djup` och räknar vår plats. "
+                              "`fix` rättar den mot landmärkena.",
+    ("sonar", "sonar"): "Sonar, {name}. Jag hör dem innan vi ser dem, men bara bäringen. Tyst båt hör bäst.",
+    ("plot", "sonar"): "Plottet, {name}. Ur bäringarna räknar vi avstånd, kurs och fart. `plott` visar kontakterna, `S-1` en av dem.",
+    ("trim", "ubåt"): "Trimmaren, {name}. Jag håller båten på djupet ni beordrar.",
+    ("torpedo", "ubåt"): "Torpedrummet, {name}. Vi har bara övningstorpeder under provturen. `torped` säger vad som ligger i "
+                         "tuberna; elden är alltid er order.",
+    ("officer", "utsikt"): "Utkiken lyder under mig. `periskop` ger ett varv runt horisonten.",
+    ("starpom", "hytt"): "Det här är mitt jobb: jag håller befälet medan ni sover. `lägesrapport` ger er läget i telefonen.",
+    ("radio", "logg"): "Radion, {name}. Staben sänder vid sambandstillfällena, och telegrammen hamnar här. `radio` säger när nästa är.",
+}
+TRY_TEXT = {
+    "maskin": "Pröva att fråga maskin.",
+    "fix": "Pröva en fix; från bryggan tar navigatören den på landmärkena.",
+    "plott": "Pröva att fråga plottet.",
+    "djup 30": "Pröva en djuporder. Vid kajen förbereds den bara.",
+    "periskop": "Pröva periskopet.",
+    "lägesrapport": "Pröva att begära läget.",
+    "radio": "Pröva att fråga radion.",
+}
+
+
+def _dated(day: int | None) -> str:
+    return f"den {day} oktober" if day else "oktober 1962"
+
+
+def _facts(d: dict) -> str:
+    return " ".join(FACTS[i].sv + "." for i in d["facts"])
+
+
+def _facts_ru(d: dict) -> str:
+    return " ".join(FACTS[i].ru + "." for i in d["facts"])
+
+
+def _quay(d: dict) -> str:
+    ours = "vi är en av dem" if d["boat"] in FOXTROTS else "vi följer efter dem"
+    return (f"Kapten, starpom. Genomgång vid kajen, {_dated(d['day'])}. {_facts(d)} Fyra av flottans båtar, "
+            f"{', '.join(FOXTROTS[:-1])} och {FOXTROTS[-1]}, är utsedda att gå till Kuba; {ours}. "
+            "Först en provtur enligt ordern: ut genom fjorden i ytläge, dykning utanför mynningen, en fix, provdjup och "
+            "kontakt med vårt bevakningsfartyg. Sedan väntar Norska havet och vägen mot Karibien.")
+
+
+def _patrol(d: dict) -> str:
+    war = ("Ordern säger krig." if d["at_war"] else "Ordern säger fred: vapen bara i självförsvar.")
+    return (f"Kapten, starpom. Genomgång inför patrullen, {_dated(d['day'])}. {_facts(d)} {war} "
+            f"{'Kärnvapen får inte användas. ' if d['no_nuclear'] else ''}Vi patrullerar {d['area']} tills staben kallar hem oss.")
+
+
+PHRASES = {
+    "tour.offer": lambda d: f"{ru('Zdravija zjelaju')}, kapten. Välkommen ombord på {d['boat']}. Jag är er starpom. Vi ligger "
+    "vid kajen i Poljarnyj. Ska jag visa er runt i båten innan vi går ut? Svara ja, eller nej för att gå direkt till ordern.",
+    "tour.stop": lambda d: f"{STOP_TEXT[d['view']]} (Rundturen, {d['n']} av {d['of']}.)",
+    "tour.crew": lambda d: CREW_TEXT[(d["role"], d["view"])].format(name=d["name"]),
+    "tour.try": lambda d: f"{TRY_TEXT[d['try']]} Säg ja, eller skriv ordern själv.",
+    "tour.next": lambda d: f"Ska vi gå vidare till {VIEW_WORDS[d['next']]}, kapten? `rundtur slut` avbryter." if d["next"]
+    else "Det var allt, kapten. Är ni klar med rundturen?",
+    "tour.done": lambda d: "Det var båten, kapten. Skriv `hjälp` när ni vill se alla order, och `rundtur` om ni vill gå runt igen.",
+    "tour.ended": lambda d: "Uppfattat, vi avbryter rundturen. Skriv `rundtur` om ni vill ta den senare, medan vi ligger här.",
+    "tour.none": lambda d: "Kapten, ingen rundtur pågår." + (" Skriv `rundtur` så börjar vi." if d["moored"] else ""),
+    "tour.not_here": lambda d: "Kapten, rundturen tar vi vid kajen, inte till sjöss.",
+    "harbor.prepared": lambda d: f"{ru('Jest')}. Djup {d['depth']} meter är förberett: rodren och tankarna är provade. Vi ligger "
+    "vid kajen, så vi dyker först på en ny order utanför fjorden.",
+    "harbor.at_quay": lambda d: f"Kapten, vi ligger förtöjda vid kajen. Först lägger vi ut: {DEPART_ORDER}.",
+    "harbor.cast_off": lambda d: "Trossarna loss. Vi lägger ut från Poljarnyj.",
+    "harbor.suggest.depart": lambda d: "Kapten, starpom. Båten är klar att gå till sjöss. Jag föreslår att vi lägger ut och "
+    "följer farleden ut i 8 knop.",
+    "harbor.suggest.speed": lambda d: "Kapten, starpom. Kursen ut är klar, men vi ligger still. Jag föreslår 8 knop, så lossar "
+    "vi trossarna.",
+    "brief.quay": _quay,
+    "brief.patrol": _patrol,
+}
+phrases.register(PHRASES)
+
+CREW_RU = {"officer": "вахтенный офицер", "engineer": "пульт", "navigator": "штурман", "sonar": "акустик",
+           "plot": "планшет", "trim": "трюмный", "torpedo": "торпедный отсек", "starpom": "старпом", "radio": "радист"}
+TRY_RU = {"maskin": "Запросите пульт.", "fix": "Прикажите определить место.", "plott": "Запросите планшет.",
+          "djup 30": "Прикажите глубину тридцать метров.", "periskop": "Прикажите поднять перископ.",
+          "lägesrapport": "Запросите доклад об обстановке.", "radio": "Запросите радиста."}
+RU_PHRASES = {
+    "tour.offer": lambda d: "Здравия желаю, товарищ командир! Добро пожаловать на борт. Показать вам корабль?",
+    "tour.stop": lambda d: f"{R.CAPTAIN}, {VIEW_RU[d['view']]}.",
+    "tour.crew": lambda d: f"{R.CAPTAIN}, {CREW_RU[d['role']]}. Пост к походу готов.",
+    "tour.try": lambda d: TRY_RU[d["try"]],
+    "tour.next": lambda d: f"Дальше {VIEW_RU[d['next']]}. Идём, товарищ командир?" if d["next"]
+    else "Это всё, товарищ командир. Закончим осмотр?",
+    "tour.done": lambda d: "Осмотр корабля закончен.",
+    "tour.ended": lambda d: "Есть закончить осмотр.",
+    "tour.none": lambda d: f"{R.CAPTAIN}, осмотр не проводится.",
+    "tour.not_here": lambda d: f"{R.CAPTAIN}, осмотр проводим у причала.",
+    "harbor.prepared": lambda d: f"Есть. Глубина {R.count(d['depth'], R.METER)}, к погружению готовы. Стоим у причала.",
+    "harbor.at_quay": lambda d: f"{R.CAPTAIN}, стоим у причала, швартовы заведены.",
+    "harbor.cast_off": lambda d: "Швартовы отданы. Отходим от причала.",
+    "harbor.suggest.depart": lambda d: f"{R.CAPTAIN}, старпом. Корабль к бою и походу готов. Прошу разрешения отойти "
+    "от причала.",
+    "harbor.suggest.speed": lambda d: f"{R.CAPTAIN}, старпом. Предлагаю ход {R.count(8, R.KNOT)} и отдать швартовы.",
+    "brief.quay": lambda d: f"{R.CAPTAIN}, старпом. Докладываю задачу. {_facts_ru(d)} К походу на Кубу назначены четыре "
+    "лодки. Сначала контрольный выход: погружение, определение места, рабочая глубина, связь со сторожевым кораблём.",
+    "brief.patrol": lambda d: f"{R.CAPTAIN}, старпом. Докладываю обстановку. {_facts_ru(d)} "
+    + ("По приказу: война." if d["at_war"] else "По приказу: мир, оружие только для самообороны."),
+}
+phrases.register_ru(RU_PHRASES)

@@ -91,6 +91,7 @@ from .konvoj import (  # noqa: F401
     convoy_scenario,
     convoy_short_scenario,
 )
+from .hamnen import TRIAL_STEPS, harbor_room, trial_scenario  # noqa: F401
 from .krig import (  # noqa: F401
     WAR_AREA,
     WAR_LIMIT_S,
@@ -262,6 +263,12 @@ register(ScenarioDef(
     "Kort variant. K-114 ligger redan på periskopdjup i övningsområdet. Gå igenom resten av "
     "programmet: djup 100, provdjup, smygmotor, lyssning, övningstorped och uppstigning.",
     training_short_scenario, minutes=40, section="ovning"))
+register(ScenarioDef(
+    "provtur", "Provturen – från kajen i Poljarnyj, oktober 1962",
+    "Världens början. Båten ligger vid kajen i Kolafjorden. Starpom visar er runt om ni vill, sedan "
+    "går ni ut genom fjorden, dyker, tar en fix, går till provdjup och tar kontakt med ett eget "
+    "bevakningsfartyg.",
+    trial_scenario, section="ovning"))
 register(ScenarioDef(
     "krig", "Krigspatrullen, 28 oktober 1962",
     "Kriget har börjat. Patrullera kvadrat 14 norr om Kuba tills staben kallar hem er. Uppgifterna "

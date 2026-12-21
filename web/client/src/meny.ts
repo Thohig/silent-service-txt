@@ -1,9 +1,10 @@
 // Huvudmenyn (docs/PLAN_VARLDEN_D3.md 6.3), som Textual-versionens (ui/menu.py, docs/system/granssnitt.md Huvudmenyn):
-// sidhuvudet som hemlig handling på rött fält med båten och stridsberedskapen (de två högsta nivåerna blinkar),
+// sidhuvudet som hemlig handling på ett dovt fält med båten och stridsberedskapen (de två högsta nivåerna blinkar),
 // uppdragen i avdelningar till vänster, beskrivningen med stämpeln till höger och К-114 vid kaj under den, och
 // fjärrskrivaren som skriver kalendern 1–28 oktober tills Radio Moskva bryter in. Flerspelet är en avdelning i samma
-// lista: världens områden (5.6, med läget ur servern), fortsätt i ditt rum, starta ett rum (ett per rum i ROOMS) och gå
-// med med kod. Texterna kommer ur ord.json.
+// lista. Sedan 7.6 visar menyn bara världen: hamnen (provturen, lägesrapporten och nästa order), havsområdena med läget ur
+// servern, sidorna och färgerna. Uppdragen, rummen och att gå med med kod står bara i utvecklingsläget (?utveckling=1).
+// Texterna kommer ur ord.json.
 // Uppdragen körs ensamma i en worker (6.4–6.5, main.ts Klient.ensam); utan worker i Textual-versionen.
 import { el } from "./dom";
 import ORD from "./ord.json";
@@ -11,6 +12,7 @@ import type { Sida } from "./sidor";
 import type { Oppning, Plats } from "./anslutning";
 import type { Menyljud } from "./ljud/menyljud";
 import { bild, type Ruta } from "./menybild";
+import { hamnRader, type Hamn } from "./hamn";
 import { MENY, meddelande, radioVid, remsaVid, sandning, stilCss } from "./menytext";
 import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
 
@@ -45,7 +47,15 @@ export interface Varlden {
   epok: (area: string) => number | null;
   nyckel?: () => boolean;                               // spelaren har en nyckel för servern (kanske en båt i världen)
   ga: (area: string) => void;
+  hamn?: () => Hamn;                                    // spelarens båt mellan patrullerna (7.6, hamn.ts)
 }
+
+/** Hamnen är området där en ny båt börjar (server/omrade.py WORLD_AREAS). */
+export const HAMNEN = "kola";
+/** Så ofta frågar menyn servern om läget: när den inte svarar, och annars (s). */
+export const FRAGA_NERE_S = 10;
+export const FRAGA_S = 30;
+export const SERVERN_NERE = "Servern svarar inte just nu: världen går inte att nå. Menyn försöker igen av sig själv.";
 
 /** Beskrivningens rader om området: läget och epoken, kaptenerna, spelarens förra värld. `alla` undefined: frågar.
  * `egen`: epoken där spelaren senast gick in (`k114.epoker`, sedan 5.6); `nyckel`: spelaren har en nyckel för servern,
@@ -55,7 +65,7 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
   harNyckel = false): string[] {
   if (alla === undefined) return ["Frågar servern om läget …"];
   const o = alla?.omraden.find((x) => x.nyckel === nyckel);
-  if (!alla || !o) return ["Servern svarar inte just nu. Enter försöker ändå."];
+  if (!alla || !o) return ["Servern svarar inte just nu. Menyn försöker igen av sig själv."];
   const ut: string[] = [];
   // ett hav som är slut med kaptener inne (server/omrade.py `Area.enter`): den som har en båt där ser slutet, och
   // världen börjar om först för en kapten utan båt där eller när den siste har gått
@@ -116,7 +126,15 @@ export interface MenyOpts {
   ljud?: Menyljud | null;               // musiken, hamnen, fjärrskrivaren och radion (6.3)
   sidor?: { installningar: () => Sida; handbok: () => Sida };   // 6.6: Inställningar, Order och ordlista
   varlden?: Varlden;                    // 5.6: världens områden över servern
+  inledning?: { sida: (vidare: () => void) => Sida; ny: boolean; sedd: () => void };   // 7.6: ny: visas genast
+  utveckling?: boolean;                 // ?utveckling=1: uppdragen och rummen också
   forst?: string | null;                // raden som är markerad först (efter ett fel: den som valdes)
+}
+
+/** Havsområdets namn i en mening, ur menyns rad ("norr om Kuba" ur "Världen – norr om Kuba"). */
+export function omradesNamn(nyckel: string): string {
+  if (nyckel === HAMNEN) return "Kolafjorden";
+  return `havet ${MENY.omraden.find((a) => a.nyckel === nyckel)?.etikett.split(" – ")[1] ?? nyckel}`;
 }
 
 /** Koden som spelaren skriver: versaler, bara bokstäver och siffror. */
@@ -178,6 +196,10 @@ export class Startmeny {
   sida: Sida | null = null;
   /** Världens områden ur servern (5.6): undefined medan menyn frågar, null om servern inte svarade. */
   lage: Omradena | null | undefined = undefined;
+  /** Raden under sidhuvudet när servern inte svarar (7.6). */
+  private nere = el("p", "nere", SERVERN_NERE);
+  private fragar = false;
+  private nastaFraga = 0;
 
   constructor(private o: MenyOpts) {
     this.tid = o.tid ?? VANLIG;
@@ -195,14 +217,34 @@ export class Startmeny {
     this.bygg();
     this.el.addEventListener("keydown", (e) => this.tangent(e));
     this.rita();
-    if (o.varlden && o.adress) {
-      o.varlden.lage().catch(() => null).then((l) => this.nyttLage(l ?? null));
-    }
+    this.fraga(0);
+    if (o.inledning?.ny) this.oppnaInledning();
+  }
+
+  /** Fråga servern om världens läge, t sekunder efter att menyn visades; igen tätare när den inte svarar. */
+  private fraga(t: number): void {
+    const v = this.o.varlden;
+    if (!v || !this.o.adress || this.fragar) return;
+    this.fragar = true;
+    v.lage().catch(() => null).then((l) => {
+      this.fragar = false;
+      this.nastaFraga = Math.max(t, this.tid.nu() - this.t0) + (l ? FRAGA_S : FRAGA_NERE_S);
+      this.nyttLage(l ?? null);
+    });
+  }
+
+  private oppnaInledning(): void {
+    const i = this.o.inledning!;
+    this.oppnaSida(i.sida(() => this.stangSida()));
+    i.sedd();
   }
 
   /** Läget ur servern har kommit: beskrivningen skrivs om om ett område är markerat (fokus står kvar). */
   nyttLage(l: Omradena | null): void {
+    const samma = JSON.stringify(l) === JSON.stringify(this.lage);
     this.lage = l;
+    this.nere.hidden = l !== null;
+    if (samma) return;
     const r = this.rader[this.vald];
     if (r?.typ === "val" && r.id.startsWith("_omrade_") && !this.sida) this.beskrivning.replaceChildren(...r.beskrivning());
   }
@@ -216,40 +258,30 @@ export class Startmeny {
         el("div", "rad sv", el("span", "", S.sv[0]!), el("span", "", S.sv[1]!))),
       el("div", "batrad", el("span", "bat", el("b", "", S.bat[0]!), el("span", "dim", `   ${S.bat[1]}`)), this.beredskap));
     if (fel) h.append(fel);
+    this.nere.hidden = true;
+    h.append(this.nere);
     return h;
   }
 
   private bygg(): void {
     const ga = (v: Oppning) => () => this.o.val({ oppning: v });
-    let avdelning: string | null = null;
-    for (const g of MENY.uppdrag) {
-      if (this.rader.length) this.rader.push({ typ: "tom" });
-      if (g.avdelning !== avdelning) {
-        avdelning = g.avdelning;
-        const [, namn, vad] = MENY.avdelningar.find((a) => a[0] === avdelning)!;
-        this.rader.push({ typ: "avdelning", namn: namn!, vad: vad! });
-      }
-      this.rader.push({ typ: "rubrik", rubrik: g.rubrik, datum: g.datum });
-      for (const v of g.varianter as Variant[]) {
-        this.rader.push({ typ: "val", id: v.nyckel, etikett: v.etikett, langd: v.langd,
-          beskrivning: () => spann(v.beskrivning), valj: () => this.o.uppdrag?.(v.nyckel) });
-      }
-    }
-    // flerspelet: två kaptener i var sin webbläsare, genom servern
-    this.rader.push({ typ: "tom" }, { typ: "avdelning", namn: "FLERSPEL", vad: "en kapten i varje båt" });
     const server = !!this.o.adress;
     const ingenServer = () => [el("p", "fel", "Ingen server är inställd för den här sidan. Lägg till ?server=wss://… i adressen.")];
-    // världen (5.6): ett område per rad, läget ur servern i beskrivningen
+    // världen (5.6): ett område per rad, läget ur servern i beskrivningen; hamnen för sig, först (7.6)
     const varlden = this.o.varlden;
-    if (varlden) {
-      for (const a of MENY.omraden) {
-        this.rader.push({ typ: "val", id: `_omrade_${a.nyckel}`, etikett: a.etikett, langd: "öppen",
-          beskrivning: () => server ? [el("b", "", a.titel), el("p", "", a.om),
-            ...omradesRader(a.nyckel, this.lage, varlden.epok(a.nyckel), varlden.nyckel?.() ?? false).map((t) => el("p", "dim", t)),
-            el("p", "dim", "Enter går in i världen.")] : ingenServer(),
-          valj: () => { if (server) varlden.ga(a.nyckel); } });
-      }
-    }
+    const omrade = (a: (typeof MENY.omraden)[number]) => {
+      const hamn = a.nyckel === HAMNEN ? varlden?.hamn?.() : undefined;
+      this.rader.push({ typ: "val", id: `_omrade_${a.nyckel}`, etikett: a.etikett, langd: "öppen",
+        beskrivning: () => server && varlden ? [el("b", "", a.titel), el("p", "", a.om),
+          ...(hamn ? hamnRader(hamn, omradesNamn).map((t) => el("p", "", t)) : []),
+          ...omradesRader(a.nyckel, this.lage, varlden.epok(a.nyckel), varlden.nyckel?.() ?? false).map((t) => el("p", "dim", t)),
+          el("p", "dim", a.nyckel === HAMNEN ? "Enter går ombord." : "Enter går in i världen.")] : ingenServer(),
+        valj: () => { if (server) varlden?.ga(a.nyckel); } });
+    };
+    this.rader.push({ typ: "avdelning", namn: "HAMNEN", vad: "er båt mellan patrullerna" });
+    MENY.omraden.filter((a) => a.nyckel === HAMNEN).forEach(omrade);
+    this.rader.push({ typ: "tom" }, { typ: "avdelning", namn: "VÄRLDEN", vad: "en kapten i varje båt" });
+    MENY.omraden.filter((a) => a.nyckel !== HAMNEN).forEach(omrade);
     if (this.o.sparad && server) {
       const p = this.o.sparad;
       this.rader.push({ typ: "val", id: "_fortsatt", etikett: `Fortsätt i rum ${p.code}`, beskrivning: () => {
@@ -259,21 +291,7 @@ export class Startmeny {
           el("p", "dim", "Enter tar dig tillbaka."), glom];
       }, valj: ga({ op: "join", code: p.code, token: p.token }) });
     }
-    for (const r of MENY.rum) {
-      const [rubrik] = r.titel.split(", ");
-      this.rader.push({ typ: "val", id: `_rum_${r.nyckel}`, etikett: `${rubrik} – nytt rum`,
-        langd: r.minuter ? `~${r.minuter} min` : "lång",
-        beskrivning: () => server ? [el("b", "", r.titel), el("p", "dim", `Två kaptener${r.minuter ? ` · ~${r.minuter} min` : ""}`),
-          el("p", "", r.om), el("p", "dim", "Enter startar ett rum. Ge koden till den andra kaptenen.")] : ingenServer(),
-        valj: () => { if (server) ga({ op: "create", room: r.nyckel })(); } });
-    }
-    const gaMed = () => { const k = stadaKod(this.kod.value); if (k && server) this.o.val({ oppning: { op: "join", code: k } }); };
-    const gaKnapp = el("button", "stor", "Gå med");
-    gaKnapp.addEventListener("click", gaMed);
-    this.rader.push({ typ: "val", id: "_ga_med", etikett: "Gå med i ett rum", beskrivning: () => server
-      ? [el("b", "", "Gå med i ett rum"), el("p", "", "Koden får du av kaptenen som startade rummet."), el("div", "rad", this.kod, gaKnapp),
-        el("p", "dim", "Skriv koden och tryck Enter.")]
-      : ingenServer(), valj: gaMed });
+    if (this.o.utveckling) this.byggUtveckling(ga, server, ingenServer);
     if (this.o.sidor) {
       const sidor = this.o.sidor;
       this.rader.push({ typ: "tom" },
@@ -283,6 +301,10 @@ export class Startmeny {
         { typ: "val", id: "_handbok", etikett: ORD.handbok.rubrik, fet: true,
           beskrivning: () => [el("p", "dim", ORD.handbok.i_menyn)],
           valj: () => this.oppnaSida(sidor.handbok()) });
+      if (this.o.inledning) {
+        this.rader.push({ typ: "val", id: "_inledning", etikett: `Inledningen: ${MENY.inledning.rubrik}`, fet: true,
+          beskrivning: () => [el("p", "dim", MENY.inledning.i_menyn)], valj: () => this.oppnaInledning() });
+      }
     }
     if (this.o.kropp) {
       const kropp = this.o.kropp;
@@ -316,9 +338,47 @@ export class Startmeny {
     this.kropp.append(this.lista, el("div", "hoger", this.beskrivning, this.bilden));
     this.el.append(this.sidhuvud(), this.kropp, this.remsa, this.tangenter);
 
-    const forst = this.o.forst ?? (this.o.fel ? "_ga_med" : this.o.sparad && server ? "_fortsatt" : null);
+    // efter ett fel raden som valdes; annars rummet som väntar, hamnen tills provturen är gjord, sedan havet
+    const hav = MENY.omraden.find((a) => a.nyckel !== HAMNEN)?.nyckel;
+    const forst = this.o.forst ?? (this.o.fel && this.o.utveckling ? "_ga_med" : this.o.sparad && server ? "_fortsatt"
+      : varlden?.hamn?.().provtur && hav ? `_omrade_${hav}` : null);
     const i = forst ? this.rader.findIndex((r) => r.typ === "val" && r.id === forst) : -1;
     this.markera(i >= 0 ? i : this.rader.findIndex((r) => r.typ === "val"));
+  }
+
+  /** Utvecklingsläget (?utveckling=1, 7.6): uppdragen med sina korta varianter, ensamma i workern, och rummen. */
+  private byggUtveckling(ga: (v: Oppning) => () => void, server: boolean, ingenServer: () => Node[]): void {
+    let avdelning: string | null = null;
+    for (const g of MENY.uppdrag) {
+      this.rader.push({ typ: "tom" });
+      if (g.avdelning !== avdelning) {
+        avdelning = g.avdelning;
+        const [, namn, vad] = MENY.avdelningar.find((a) => a[0] === avdelning)!;
+        this.rader.push({ typ: "avdelning", namn: namn!, vad: vad! });
+      }
+      this.rader.push({ typ: "rubrik", rubrik: g.rubrik, datum: g.datum });
+      for (const v of g.varianter as Variant[]) {
+        this.rader.push({ typ: "val", id: v.nyckel, etikett: v.etikett, langd: v.langd,
+          beskrivning: () => spann(v.beskrivning), valj: () => this.o.uppdrag?.(v.nyckel) });
+      }
+    }
+    // flerspelet: två kaptener i var sin webbläsare, genom servern
+    this.rader.push({ typ: "tom" }, { typ: "avdelning", namn: "FLERSPEL", vad: "en kapten i varje båt" });
+    for (const r of MENY.rum) {
+      const [rubrik] = r.titel.split(", ");
+      this.rader.push({ typ: "val", id: `_rum_${r.nyckel}`, etikett: `${rubrik} – nytt rum`,
+        langd: r.minuter ? `~${r.minuter} min` : "lång",
+        beskrivning: () => server ? [el("b", "", r.titel), el("p", "dim", `Två kaptener${r.minuter ? ` · ~${r.minuter} min` : ""}`),
+          el("p", "", r.om), el("p", "dim", "Enter startar ett rum. Ge koden till den andra kaptenen.")] : ingenServer(),
+        valj: () => { if (server) ga({ op: "create", room: r.nyckel })(); } });
+    }
+    const gaMed = () => { const k = stadaKod(this.kod.value); if (k && server) this.o.val({ oppning: { op: "join", code: k } }); };
+    const gaKnapp = el("button", "stor", "Gå med");
+    gaKnapp.addEventListener("click", gaMed);
+    this.rader.push({ typ: "val", id: "_ga_med", etikett: "Gå med i ett rum", beskrivning: () => server
+      ? [el("b", "", "Gå med i ett rum"), el("p", "", "Koden får du av kaptenen som startade rummet."), el("div", "rad", this.kod, gaKnapp),
+        el("p", "dim", "Skriv koden och tryck Enter.")]
+      : ingenServer(), valj: gaMed });
   }
 
   /** Markera raden i (bara valbara rader). */
@@ -403,6 +463,7 @@ export class Startmeny {
     const remsa = remsaVid(t);
     const radio = radioVid(t);
     const lit = Math.floor(t / MENY.blink_s) % 2 === 0;
+    if (t >= this.nastaFraga && this.lage !== undefined) this.fraga(t);
     this.o.ljud?.ruta(remsa.skriver && !remsa.tom, radio?.nummer ?? null);
     const m = meddelande(remsa);
     const B = MENY.beredskap;

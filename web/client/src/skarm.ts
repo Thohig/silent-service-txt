@@ -49,6 +49,9 @@ export class Spelskarm {
    *  senare (centralen vid första öppningen) får dem, så att snabbtelefonen lyser också då. */
   private senaste = new Map<string, { r: Report; t: number; nar: number }>();
   private slut = false;
+  /** Slutet när det kommit, och att det kom (menyns hamn, 7.6). */
+  slutet_: GameEnded | null = null;
+  vidSlut: (() => void) | null = null;
   /** Spelets ljud utom talet (M6.2), null utan Web Audio. */
   ljudbord: Ljudbord | null = null;
   /** Fjärrskrivarens ljud i menyns mixer (6.3): ordern skrivs, är skriven, är stängd (kaptenen har befälet). */
@@ -79,7 +82,7 @@ export class Spelskarm {
       else if (!this.stangFjarr()) this.vy?.tangent("Enter");
     };
     // Esc: fjärrskrivaren, sedan loggboken (tillbaka till vyn under den), sedan vyn (ui/viewbase.py)
-    this.orderrad.esc = () => this.stangFjarr() || this.loggbok.stang() || (this.vy !== null && (this.oppna(null), true));
+    this.orderrad.esc = () => this.stangFjarr() || this.vidare() || this.loggbok.stang() || (this.vy !== null && (this.oppna(null), true));
     this.orderrad.vytangent = (k, upprepad) => {
       if (this.loggbok.nere) return false;       // boken står över vyn: vyns tangenter vilar
       if (k === KORT_TANGENT && this.vy?.namn === "sjökort") {   // sjökortets färger för sig
@@ -157,6 +160,25 @@ export class Spelskarm {
     } else if (!forst && this.vy?.namn === "hytt") {
       this.oppna(null);
     }
+  }
+
+  /** Starpoms rundtur vid kajen (7.6): vyn steget gäller, ur läget. Vyn byts en gång per steg; däremellan är Tab fri. */
+  private tur: string | null = null;
+
+  private rundturen(steg: string | null): void {
+    if (steg === this.tur) return;
+    this.tur = steg;
+    if (steg === "logg") {
+      this.oppna(null);
+      this.loggbok.oppna();
+    } else this.oppna(steg === "översikt" ? null : steg);
+  }
+
+  /** Esc under rundturen: nästa steg, som ordet vidare; true om en rundtur pågår. */
+  private vidare(): boolean {
+    if (this.tur === null || this.spel?.lage?.over) return false;
+    this.order("vidare");
+    return true;
   }
 
   private visaOversikt(spel: Spel): void {
@@ -258,7 +280,10 @@ export class Spelskarm {
       // efter slutet står inget förslag kvar (ingen kan längre svara på det)
       this.orderrad.visaForslag(s.suggestion && !spel.lage?.over ? { text: s.suggestion, fraga: s.question } : null);
       this.kropp.classList.toggle("rott", s.night || s.hunted);
-      if (!this.fjarr) this.befalsskifte(s);
+      if (!this.fjarr) {
+        this.befalsskifte(s);
+        this.rundturen(s.tour ?? null);
+      }
     }
     if (this.vy) this.vy.visa(spel);
     else this.visaOversikt(spel);
@@ -405,6 +430,8 @@ export class Spelskarm {
   private slutet(e: GameEnded): void {
     if (this.slut) return;
     this.slut = true;
+    this.slutet_ = e;
+    this.vidSlut?.();
     const h = this.spel?.hello;
     this.stangFjarr();                           // ordern är en remsa före донесение, och tidtagaren står
     if (this.vy) this.oppna(null);

@@ -4,7 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const SERVER = `ws://127.0.0.1:8812`;
-const sida = `/?server=${encodeURIComponent(SERVER)}`;
+const sida = `/?utveckling=1&server=${encodeURIComponent(SERVER)}`;   // rummen står i utvecklingsläget (7.6)
 
 async function order(p: Page, text: string): Promise<void> {
   const rad = p.getByRole("textbox", { name: "Order" });

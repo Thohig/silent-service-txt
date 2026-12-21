@@ -87,7 +87,8 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
 
 ### Världens områden (M5.1, 2026-12-20)
 
-Världen (`docs/VARLDEN.md` § 10) har ingen kod: `{"op": "enter", "area": "karibien", "player": …}` går in i området.
+Världen (`docs/VARLDEN.md` § 10) har ingen kod: `{"op": "enter", "area": "karibien", "player": …}` går in i området (`kola`,
+hamnen, sedan 7.6: `server/omrade.py` `WORLD_AREAS`).
 Lobbyn startar en process per område (`server/omrade.py`, `python -m server.omrade NYCKEL FIL FRÖ`) när den första
 båten går in, och ber den spara och stänga när den sista gått; ett område utan båtar är bara en fil i
 `$STATE_DIRECTORY/omraden/` (`StateDirectory=k114`). Lobbyn och processen talar över processens stdin (en JSON-rad per

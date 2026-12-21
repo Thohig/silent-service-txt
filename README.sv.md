@@ -11,8 +11,8 @@ Vad som ändrats och när: `docs/ANDRINGAR.md`.
 **https://thohig.github.io/silent-service-txt/**
 
 Spelet körs direkt i webbläsaren, utan installation, på en dator med tangentbord: Chrome, Edge, Safari eller Firefox,
-oavsett om datorn kör macOS, Windows eller Linux. Sidan med menyn är mindre än 1 MB. Första uppdraget hämtar ungefär
-9 MB till (Python och numpy, som spelet räknar med i webbläsaren), sedan ligger det i webbläsarens cache.
+oavsett om datorn kör macOS, Windows eller Linux. Sidan med menyn är mindre än 1 MB. Världen går på spelets server. Ett av de äldre
+uppdragen hämtar ungefär 9 MB till (Python och numpy, som räknar i webbläsaren), sedan ligger det i webbläsarens cache.
 
 - **Ljud:** på från början: musik, bakgrundsljud och besättningens tal. Webbläsaren släpper fram ljudet
   först efter en tangent eller ett klick. Ordern `ljud` (eller Inställningar i huvudmenyn) slår av och på. Besättningen talar ryska om webbläsaren har en rysk röst
@@ -26,18 +26,23 @@ oavsett om datorn kör macOS, Windows eller Linux. Sidan med menyn är mindre ä
 - **Direkt till ett scenario:** lägg till `?scenario=kuba-kort` i adressen, och `&seed=4` för ett
   reproducerbart frö. Scenarierna: kuba, kuba-kort, jagad, jagad-kort, sundet, sundet-in, sundet-ut,
   clyde, clyde-in, konvoj, konvoj-kort, konvoj-mot, arktis, arktis-kort, duell, duell-kort, duell-torped,
-  svansen-kort, krig, krig-kort, ovning, ovning-kort, karibien. Utan `scenario` börjar spelet i huvudmenyn.
+  svansen-kort, krig, krig-kort, ovning, ovning-kort, provtur, karibien. Utan `scenario` börjar spelet i huvudmenyn.
 
-Huvudmenyn delar uppdragen i tre avdelningar: ÖVNING, KRISEN (fred: förbli oupptäckt) och KRIGET
-(vapen fria). Uppdragen går i webbläsaren och behöver ingen server. När ett uppdrag är slut tar Enter dig tillbaka
-till huvudmenyn. Under dem står FLERSPEL (Världen och övningsduellen, se nedan), och sist inställningar (ljud, tal,
-uppläsning, slumpfrö), en lista över alla order och ryska ord och färgerna (ljusa eller mörka). Med ljudet på spelar
+Första gången visar spelet en kort inledning om oktober 1962. Huvudmenyn visar sedan HAMNEN, där din båt börjar, och
+VÄRLDEN med dess hav. Sist står inställningar (ljud, tal, uppläsning, slumpfrö), en lista över alla order och ryska
+ord, inledningen igen och färgerna (ljusa eller mörka). Med ljudet på spelar
 menyn egen musik, hamnen i Poljarnyj och ibland Radio Moskva; fjärrskrivaren längst ned skriver flottans meddelanden
 fram mot den 28 oktober.
 
 ### Världen
 
-**Världen – norr om Kuba**, först under FLERSPEL i menyn: ett hav som går vidare också när du inte är ombord. Upp
+**Hamnen – Poljarnyj**: här börjar en ny båt, förtöjd vid kajen i Kolafjorden. Starpom erbjuder en rundtur: han visar
+vyerna en i taget, stationerna presenterar sig, och du provar en order hos var och en (`vidare` eller `Esc` går till
+nästa, `rundtur slut` avbryter, och ett nej hoppar över den). Första ordern är en provtur: ut genom fjorden, dyk, ta en
+fix, gå till provdjup och ta kontakt med ett eget bevakningsfartyg. Tills vägen till Karibien är byggd väljer du havet
+direkt i menyn. Menyns rad säger var båten är och vad som väntar.
+
+**Världen – norr om Kuba**: ett hav som går vidare också när du inte är ombord. Upp
 till åtta kaptener, en båt var, i samma hav; konvojer, styrkor och fiendens jakt går efter sin egen tidtabell, och
 staben ger order ur läget. Patrullen är två dygn från det du går in. Menyn visar havets dygn och datum, hur många
 kaptener som är inne och om världen är full. Ingen inloggning: webbläsaren minns din båt (en slumpad nyckel, inga
@@ -45,7 +50,10 @@ personuppgifter), och kommer du tillbaka ligger båten där du lämnade den. Log
 sedan väntar båten utanför havet. Med andra kaptener i havet går tiden högst i tid 10; ensam går sömnen och mässen
 fortare. Havet går sju dygn från den 28 oktober och börjar sedan om, och menyn säger det.
 
-### Flerspel
+### Utvecklingsläget
+
+Med `?utveckling=1` i adressen visar menyn också de äldre uppdragen (ÖVNING, KRISEN och KRIGET), som går i webbläsaren utan
+server, och övningsduellen. De är parkerade: världen är spelet.
 
 Övningsduellen: två kaptener möts, var och en i sin båt och i sin egen webbläsare. Den ena väljer "Övningsduellen –
 nytt rum" och ger koden till den andra, som skriver in den under "Gå med i ett rum". Klockan går så snart du har tagit
@@ -53,7 +61,7 @@ båten: starpom för den andra tills dess kapten kommer och tar befälet. Ordern
 knapparna ja och nej. Om sidan laddas om eller nätet tappas kommer du tillbaka till samma båt ("Fortsätt i rum …"), och
 under tiden har starpom befälet.
 
-Världen och flerspelet behöver spelets server. Svarar den inte säger menyn det, och uppdragen går som vanligt.
+Världen och övningsduellen behöver spelets server. Svarar den inte säger menyn det och försöker igen av sig själv.
 
 ## Order
 

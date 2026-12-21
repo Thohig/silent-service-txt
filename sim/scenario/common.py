@@ -59,6 +59,7 @@ class Scenario:
     # övningsprogram (stegen i sim/stations/training.py) och var det görs
     training: tuple[str, ...] = ()
     training_area: str | None = None
+    trial: bool = False                 # provturen från kajen (7.6, `hamnen.py`), inte övningen
     no_dive_in_fjord: bool = False      # ordern förbjuder dykning innanför mynningen
     # torpedrummets laddning: {"tubes": {tub: typ}, "inventory": {typ: antal}}, annars standard
     armament: dict | None = None

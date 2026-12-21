@@ -83,7 +83,7 @@ def boats_in_view(world, boat) -> list[BoatSighting]:
     out = []
     t = world.time - 1          # som de stod förra sekunden: den andra båtens stationer kan gå efter våra
     for b in world.boats:
-        if b is boat or b.sunk:
+        if b is boat or b.sunk or b.sys.moored:         # de förtöjda vid kajen (7.6) hör till hamnen: ingen kontakt
             continue
         if b.surfaced or b.broached(t):
             kind = "sub627"

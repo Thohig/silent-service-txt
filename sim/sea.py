@@ -147,7 +147,7 @@ class Sea:
         boat = self.games[n].boat
         self.world.resting.remove(boat)
         self.resting = tuple(k for k in self.resting if k != n)
-        place = self.safe_place(boat)
+        place = None if boat.sys.moored else self.safe_place(boat)      # vid kajen (7.6) ligger den kvar
         if place is not None:
             from .events import Relocated
             dx, dy = place[0] - boat.state.x, place[1] - boat.state.y
@@ -201,7 +201,7 @@ class Sea:
         w = self.world
         if any(distance(x, y, v.state.x, v.state.y) < RETURN_CLEAR_NM for v in w.enemy_ships if not v.sunk):
             return False
-        if any(b is not boat and not b.sunk and distance(x, y, b.state.x, b.state.y) < RETURN_CLEAR_NM
+        if any(b is not boat and not b.sunk and not b.sys.moored and distance(x, y, b.state.x, b.state.y) < RETURN_CLEAR_NM
                for b in w.boats):
             return False
         sb = w.env.seabed

@@ -539,8 +539,18 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   En ny pejling flyttar sökningen. Finns ingen jaktubåt i området kommer en in från områdets ubåtspatrull (spärrtiden
   `HUNT_GAP_S` efter beredskapen, som jaktgrupperna). Stabens telegram om beredskapen talar om ubåtar under isen
   (`ICE_NOTICES`). Att jaktubåten har oss höjer beredskapen som förut (`_seen`).
-  Kolafjorden (`area.KOLA`) är inte i världen än. Den väntar på hamnen och rundturen vid kajen (7.6) och på
-  överfarten.
+
+- **Hamnen och provturen** (`kola` på servern, scenariot `provtur` med en båt, 7.6, 2026-12-21; `sim/scenario/hamnen.py`):
+  världens första område, Kolafjorden (`area.KOLA`, 8 oktober, 10.00), byggt som övningen men utan `WorldTheatre`: fred,
+  inga fiender, inga sambandstillfällen, övningstorpeder i tub 1 och 2. `harbor_room` lägger 1–8 båtar vid kajen
+  (`berth`: västra stranden, 0,1 nm isär, fören mot farledens första punkt). `OwnSystems.moored`: strömmen tar inte båten,
+  `Sea.wake` flyttar den inte (`safe_place`), och en ny båt får samma plats (`renewed_boat`). Fart framåt lossar.
+  De förtöjda båtarna är inga kontakter för varandra (`boats_in_view`, sonar): annars plottade åtta båtar varandra vid
+  kajen, tio gånger dyrare för servern. Den som lägger ut syns och hörs.
+  Provturen är övningsledarens steg dyk, fix, framme, provdjup och lyssna (`TRIAL_STEPS`, `stations/training.py`);
+  `TrialGoal.finish` avslutar bara den båt som är klar. En ensam båt har 12 h på sig, i världen gäller havets tid.
+  Ja-boten (4 frön) gör rundturen och hela provturen på drygt två timmar.
+  Rundturen och genomgången: `docs/system/besattning.md`, Starpom vid kajen.
 
 - **Norska havet i världen** (`norska-varld`, 7.4, 2026-12-21; `area.NORSKA`, `varld.build_world`, `campaign.WorldTheatre`):
   världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). Inte i menyn och inte på servern än.

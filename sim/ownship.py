@@ -122,6 +122,7 @@ class OwnSystems:
     steep: bool = False              # brant dykning: navigatören väljer den när det brådskar
     pitch_dyn: float = 0.0           # lutningen av djupbytet, grader (+ förlig, fören ned)
     _clatter_armed: bool = True      # lösa föremål kan slamra igen (båten har varit rak)
+    moored: bool = False             # förtöjd vid kajen (7.6, `stations/harbor_officer.py`): strömmen tar den inte
 
 
 def heave_speed_f(speed: float) -> float:

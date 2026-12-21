@@ -92,7 +92,7 @@ Ett uppdrag går utan servern, i en Web Worker (`web/client/src/worker.ts`, bygg
 (`tests/test_webbworker.py`). `worker.py` (`Ensam`) kör ett rum med en båt (`sim.net.Room.scenario`) med samma plats och
 samma sändningar som servern, och rummets klocka (`sim.net.Clock`, som servern kör i asyncio) på `setTimeout`.
 Klienten (`ensam.ts`, `LokalAnslutning`) tar emot samma meddelanden som över websocketen, så skärmen är densamma.
-Menyns uppdrag startar där (6.5): ordern skrivs ut medan vakten går, och klockan börjar när kaptenen tar befälet.
+Uppdragen står i menyn bara med `?utveckling=1` (7.6) och startar där (6.5): ordern skrivs ut medan vakten går, och klockan börjar när kaptenen tar befälet.
 `?scenario=kuba` (och `?seed=N`) i klientens adress startar ett uppdrag direkt. Lokalt, efter `node bygg.mjs`:
 
     uv run python web/sim_paket.py web/client/dist
@@ -100,7 +100,7 @@ Menyns uppdrag startar där (6.5): ordern skrivs ut medan vakten går, och klock
 ### Bildjämförelsen (V4, verktyg för felsökning)
 
 Skärmbilder av menyn och varje vy, jämförda med referensbilderna i `web/client/bilder/referens/<plattform>/`
-(`bilder/bilder.spec.ts`, `playwright.bilder.config.ts`, bara Chromium, 1600×1000): menyn, och översikten, centralen,
+(`bilder/bilder.spec.ts`, `playwright.bilder.config.ts`, bara Chromium, 1600×1000): menyn, inledningen, och översikten, centralen,
 sjökortet (i spelets färger och i de andra, `sjökort ljust/mörkt`), sonar, ubåten, utsikten, loggboken, hytten och
 mässen i `kuba-kort` (på djupet, jagaren) och `konvoj-kort` (periskopet ger ett svep), och översikten och bryggan i
 `ovning-kort` i ytläge; i mörka och ljusa färger, utom `kuba-kort`, som går på natten i rött ljus (`body.rott`), samma
@@ -129,14 +129,14 @@ Det som ska vara sant innan klienten tar startsidan (M8, bytet), mätt med Playw
 `tester.yml` (jobbet `e2e`, ett jobb per webbläsare: Chromium, Firefox och WebKit; `npm run e2e -- --project=webkit`).
 Servern och rummen (`duell.spec.ts`, `varlden.spec.ts`) provas bara i Chromium, resten i alla tre.
 
-- **Varje uppdrag i workern** (punkt 1, `uppdrag.spec.ts`, märkta `@uppdrag`): ett prov per nyckel i menyns uppdrag
-  (`ord.json`, samma som `ScenarioDef`), också `karibien`. `?scenario=…&seed=5`, ordern på fjärrskrivaren, vakten klar,
+- **Uppdragen i workern** (punkt 1, `uppdrag.spec.ts`, märkta `@uppdrag`): sedan 7.6 ett urval (kuba-kort, arktis-kort,
+  clyde-in, provtur; förut alla menyns uppdrag). `?scenario=…&seed=5`, ordern på fjärrskrivaren, vakten klar,
   befälet, sedan 5 spelminuter i tid 10 med `kurs`, `fart`, `ja` och `läget`, utan fel på sidan eller i konsolen
   (`e2e/hjalp.ts`). `ovning-kort` går till slutet (40 spelminuter), med slutrapporten och Enter till menyn. Proven går
-  tre åt gången i Actions; lokalt hoppar `tests/valj.py` över dem (`--grep-invert @uppdrag`, ~20 min i en webbläsare).
+  tre åt gången i Actions; lokalt hoppar `tests/valj.py` över dem (`--grep-invert @uppdrag`, ~20 min i en webbläsare när alla provades).
 - **Utan servern** (punkt 6, `start.spec.ts`): servern pekar på en port där ingen lyssnar (`DOD_SERVER`; inte en av
-  webbläsarnas spärrade portar). Menyn syns direkt, Världen säger "Servern svarar inte just nu", Världen och ett nytt
-  rum säger "Kommer inte fram"/"Det gick inte" och går tillbaka till menyn, och ett uppdrag går som vanligt. Alla proven
+  webbläsarnas spärrade portar). Menyn syns direkt, säger "Servern svarar inte just nu" och försöker igen, och hamnens rad
+  säger "Kommer inte fram"/"Det gick inte" och går tillbaka till menyn. Sedan 7.6 erbjuder menyn inget ensamspel då. Alla proven
   per uppdrag går också mot den döda servern.
 
 **Det spelaren hade i den gamla webben** (punkt 3). Allt i listan provas i `start.spec.ts` ("det spelaren hade i den
@@ -144,7 +144,7 @@ gamla webben") om inget annat står.
 
 | i den gamla webben | i klienten | provat |
 |---|---|---|
-| `?scenario=` och `?seed=` | `main.ts` (`klient.ensam`, `seed`) | `uppdrag.spec.ts`: `?scenario=` alla uppdrag; `?seed=` i `ovning-kort` (Inställningarna efteråt: "Senaste uppdraget hade frö 5", fröets inställning slumpad) |
+| `?scenario=` och `?seed=` | `main.ts` (`klient.ensam`, `seed`) | `uppdrag.spec.ts`: `?scenario=` fyra uppdrag; `?seed=` i `ovning-kort` (Inställningarna efteråt: "Senaste uppdraget hade frö 5", fröets inställning slumpad) |
 | ljudet: `ljud`, `ljud av/på`, `ctrl+t`/`ctrl+l` | `Klient` (tangenten), `Spelskarm.vaxlaLjud` | `ljud av`, `ctrl+l` |
 | talet: `tal viktigt\|allt\|larm\|av` | `orderrad.ts` (`talniva`), `tal.ts` | `tal allt` |
 | talet: `tal ryska\|svenska` | `orderrad.ts` (`sprak`); utan rysk röst svenska | båda |

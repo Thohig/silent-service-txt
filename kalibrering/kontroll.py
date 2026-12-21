@@ -39,8 +39,8 @@ FLYTT_TID = 0.25
 # effekt skiljs från brus (Clyde: 3 eller 4 av 16 klara beroende på nästan vilken ändring som helst)
 FLER_FRÖN = {"clyde": 16, "clyde-in": 16, "konvoj": 16, "konvoj-kort": 16, "krig-kort": 16}
 # världspatrullen (M3): två dygn utan slut inom MAX_H, så utfallet är nästan alltid "pågår"; den mäts med
-# `varld.py` (beredskapen, uppgifterna) och står inte i baslinjen
-UTAN = {"karibien"}
+# `varld.py` (beredskapen, uppgifterna) och står inte i baslinjen; provturen (7.6) har inga fiender och provas i `tests/test_hamnen.py`
+UTAN = {"karibien", "provtur"}
 
 
 def run(args) -> tuple[str, str, int, str, int]:

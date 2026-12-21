@@ -55,7 +55,7 @@ engelska.
 | E2 | orderna på engelska bredvid de svenska, "Menade ni" på spelarens språk | 1 steg |
 | E3 | fraserna, station för station | 2–3 steg |
 | E4 | scenarierna, telegrammen, slutrapporten | 1–2 steg |
-| E5 | menyn, handboken, remsan, radion, klientens texter; talet på engelska (webbläsarens röst) | 1 steg |
+| E5 | menyn, inledningen (`ui/menutext.py` `PROLOGUE`, 7.6), handboken, remsan, radion, klientens texter; talet på engelska (webbläsarens röst) | 1 steg |
 | E6 | README och Spela på engelska, med länk till den svenska (*README gjord 2026-12-21:* `README.md` engelsk, `README.sv.md` svensk; Spela kvar) | 1 steg |
 
 Ungefär 7–9 steg, 15–25 timmar. Varaktig kostnad: varje ny fras skrivs på tre språk (svenska, engelska, ryska),

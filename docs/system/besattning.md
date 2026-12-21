@@ -512,3 +512,15 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Kärnladdningen (`torp.nuclear_confirm`) kräver fortfarande upprepad order.
   Sedda i ytläge har vi `SURFACE_GRACE_S` (60 s, `World._check_outcome`, `mission["seen_surfaced_t"]`)
   att dyka igen innan uppdraget slutar med `forced`.
+
+- **Starpom vid kajen** (`stations/harbor_officer.py`, 7.6, 2026-12-21): stationen gör något bara när båten är förtöjd
+  (`OwnSystems.moored`), och när en ny patrull börjar i världen (`Boarded`). **Rundturen** (`STOPS`: vyn, vilka som
+  presenterar sig, ordern att prova) erbjuds 5 s efter att kaptenen kommit ombord. Varje steg: starpoms rad, stationerna, ett
+  förslag om ordern, och när den är besvarad (`answer_s`), avböjd eller inte provad på 2 min förslaget `vidare`. Vyn går
+  till klienten som `StatusSnapshot.tour`; den byter vy en gång per steg, så att Tab är fri däremellan, och `Esc` är
+  `vidare`. Den sista raden i rundturen tar tillbaka till översikten. **Genomgången** (`brief.quay`) kommer efter rundturen,
+  efter ett nej, eller 3 min efter ett obesvarat erbjudande; 25 s senare föreslås `farleden, fart 8`. Har kaptenen bara
+  beordrat farleden föreslås `fart 8`. Det som sägs om krisen står i `sim/crisis_story.py` med dagen det blev känt: bara
+  det som hänt till och med dagens datum (`facts_for`, de två senaste), ur ordern och kalendern, aldrig ur havet.
+  Medan båten är förtöjd säger stationen nej till de andras förslag (`vetoes`, utom "Menade ni …?") och tar hand om
+  order som kräver vatten under kölen (`intercept`). Den är tyst när starpom har befälet.

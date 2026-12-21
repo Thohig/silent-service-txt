@@ -481,6 +481,7 @@ export interface StatusSnapshot {
   repairing: string | null;
   hushed: boolean;
   cards: CardTable | null;
+  tour: string | null;
 }
 
 /** sim.systems:SystemsView */

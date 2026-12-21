@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { INSTALLNING_NYCKEL, lasInstallning, standard, tolkaFro } from "../src/installning";
-import { Klient } from "../src/main";
+import { INLEDNING_NYCKEL, Klient } from "../src/main";
 import ORD from "../src/ord.json";
-import { Handbok, Installningar } from "../src/sidor";
+import { Handbok, Inledning, Installningar } from "../src/sidor";
 import { Tal } from "../src/tal";
 
 const tyst = { speak() {}, cancel() {}, getVoices: () => [] as SpeechSynthesisVoice[] };
@@ -93,6 +93,7 @@ describe("menyn med sidorna", () => {
     const root = document.createElement("div");
     document.body.append(root);
     const minne = new Minne();
+    minne.setItem(INLEDNING_NYCKEL, "1");
     const tal = new Tal(tyst);
     const k = new Klient(root, { adress: null, tal, kropp: document.body, forvaring: minne });
     k.start();
@@ -119,5 +120,31 @@ describe("menyn med sidorna", () => {
     new Klient(document.createElement("div"), { adress: null, tal: tal2, kropp: document.body, forvaring: minne });
     expect(tal2.sprak).toBe("sv");
     root.remove();
+  });
+});
+
+describe("inledningen (7.6)", () => {
+  it("visas första gången, sparas som sedd, och går att visa igen ur menyn", () => {
+    const minne = new Minne();
+    const ny = () => new Klient(document.createElement("div"), { adress: null, tal: new Tal(tyst), kropp: document.body, forvaring: minne });
+    const k = ny();
+    k.start();
+    expect(k.menyn!.sida).toBeInstanceOf(Inledning);
+    const text = k.menyn!.sida!.el.textContent!;
+    for (const ord of ["B-4", "B-36", "B-59", "B-130", "Archipov", "historisk simulering"]) expect(text).toContain(ord);
+    expect(text).not.toMatch(/[А-Яа-я★☭]/);                         // inga ryska ord
+    expect(minne.getItem(INLEDNING_NYCKEL)).toBe("1");
+    k.menyn!.tangent(tangent("Enter"));
+    expect(k.menyn!.sida).toBeNull();
+    k.menyn!.stopp();
+    const igen = ny();
+    igen.start();
+    expect(igen.menyn!.sida).toBeNull();
+    igen.menyn!.markeraId("_inledning");
+    igen.menyn!.tangent(tangent("Enter"));
+    expect(igen.menyn!.sida).toBeInstanceOf(Inledning);
+    igen.menyn!.sida!.el.querySelector("button")!.click();
+    expect(igen.menyn!.sida).toBeNull();
+    igen.menyn!.stopp();
   });
 });

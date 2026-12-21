@@ -6,6 +6,7 @@
    "dim": "#8a7a5c",
    "rod": "#b8281c",
    "rod_mork": "#5a1410",
+   "banderoll": "#2a1a14",
    "highlight_bg": "#4a1a12",
    "highlight_fg": "#f4e6c4",
    "rule": "#6a2a20",
@@ -14,7 +15,7 @@
   "sidhuvud": {
    "ru": [
     "СОВЕРШЕННО СЕКРЕТНО · ЭКЗ. № 2",
-    "★ ВМФ СССР · СЕВЕРНЫЙ ФЛОТ"
+    "ВМФ СССР · СЕВЕРНЫЙ ФЛОТ"
    ],
    "sv": [
     "Strängt hemligt, exemplar nr 2",
@@ -24,6 +25,17 @@
     "К-114",
     "Projekt 627A · 4:e eskadern · Poljarnyj"
    ]
+  },
+  "inledning": {
+   "rubrik": "Oktober 1962",
+   "stycken": [
+    "I oktober 1962 stod världen troligen närmare ett kärnvapenkrig än någonsin förr eller senare. Sovjetunionen hade i hemlighet fört kärnvapenrobotar till Kuba, och USA svarade med en flottblockad kring ön, som kallades karantän.",
+    "Den 1 oktober gick fyra dieselubåtar av den typ som väst kallade Foxtrot, B-4, B-36, B-59 och B-130, från Kolahalvön mot Kuba. Var och en hade en torped med kärnladdning ombord. Amerikanerna, som jagade dem, visste inte det.",
+    "Den 27 oktober tvingades B-59 upp mot ytan. Amerikanska jagare fällde signalladdningar omkring båten, som saknade förbindelse med Moskva, och batterierna var nästan slut. Enligt vad besättningsmän berättat långt senare ville befälhavaren göra kärntorpeden klar. Vasilij Archipov, stabschef för de fyra båtarna, gav inte sitt samtycke. B-59 gick upp till ytan, och torpeden avfyrades aldrig.",
+    "Er båt och det som händer i spelet är påhittat. Spelet är en historisk simulering av hur det var att föra befäl i en ubåt de dagarna. Det hyllar varken Sovjetunionen eller dagens ryska stat."
+   ],
+   "i_menyn": "Några rader om oktober 1962, de fyra ubåtarna och vad spelet är.",
+   "tangenter_rad": "Enter eller Esc: till menyn"
   },
   "beredskap": {
    "ru": "БОЕВАЯ ГОТОВНОСТЬ",
@@ -296,6 +308,55 @@
        ],
        [
         "\n\nAndra varianter: ut från Poljarnyj\n\nEnter tar dig till den hemliga ordern.",
+        "dim"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nyckel": "provtur",
+    "rubrik": "Provturen",
+    "datum": "oktober 1962",
+    "avdelning": "ovning",
+    "varianter": [
+     {
+      "nyckel": "provtur",
+      "titel": "Provturen – från kajen i Poljarnyj, oktober 1962",
+      "etikett": "från kajen i Poljarnyj",
+      "langd": "lång",
+      "stampel": "hemligt",
+      "beskrivning": [
+       [
+        " СЕКРЕТНО ",
+        "bold #b8281c"
+       ],
+       [
+        "\nhemligt",
+        "italic #8a7a5c"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Provturen – från kajen i Poljarnyj, oktober 1962",
+        "bold"
+       ],
+       [
+        "\n",
+        ""
+       ],
+       [
+        "Hela uppdraget · flera timmar · Övning: lär känna båten\n\n",
+        "dim"
+       ],
+       [
+        "Världens början. Båten ligger vid kajen i Kolafjorden. Starpom visar er runt om ni vill, sedan går ni ut genom fjorden, dyker, tar en fix, går till provdjup och tar kontakt med ett eget bevakningsfartyg.",
+        ""
+       ],
+       [
+        "\n\nEnter tar dig till den hemliga ordern.",
         "dim"
        ]
       ]
@@ -1342,6 +1403,12 @@
   ],
   "omraden": [
    {
+    "nyckel": "kola",
+    "etikett": "Hamnen – Poljarnyj",
+    "titel": "Hamnen: kajen i Poljarnyj och Kolafjorden, oktober 1962",
+    "om": "Här börjar en ny båt. Starpom visar er runt vid kajen om ni vill. Sedan går ni ut genom fjorden, dyker, tar en fix, går till provdjup och tar kontakt med ett eget bevakningsfartyg: ungefär två timmar i spelets tid, fortare med tidskomprimering. Bara övningstorpeder ombord, och inga fiender. Upp till åtta kaptener, en båt var vid samma kaj."
+   },
+   {
     "nyckel": "karibien",
     "etikett": "Världen – norr om Kuba",
     "titel": "Världen: kvadraterna norr om Kuba, oktober 1962",
@@ -1462,6 +1529,10 @@
     "Внимание экипажу. Выходим на учения. Командир на центральном посту. По местам стоять.",
     "Till besättningen: vi går ut på övning. Befälhavaren är i centralen. Intag stationerna."
    ],
+   "provtur": [
+    "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
+    "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
+   ],
    "sundet": [
     "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
     "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
@@ -1496,6 +1567,26 @@
   "order_rubrik": "Order",
   "order_inledning": "Flera order på en rad: kurs 090, fart 5; djup 100 (eller \"och\"). Besättningens förslag godkänns med ja (j) och avslås med nej (n). Frågar en station om din egen order svarar du ja i stället för att upprepa den. En felstavad order ger \"Menade ni …?\", och ja verkställer det.",
   "order": [
+   [
+    "Starpom",
+    [
+     "rundtur (vid kajen: båten och besättningen)",
+     "starpom har befälet",
+     "jag har befälet",
+     "lägesrapport",
+     "svara",
+     "sov",
+     "väck mig 04:30",
+     "mässen",
+     "lämna mässen",
+     "lägg 3",
+     "slå 3",
+     "ta upp",
+     "klar",
+     "ny giv",
+     "spela vidare"
+    ]
+   ],
    [
     "Navigatör",
     [
@@ -1583,25 +1674,6 @@
     ]
    ],
    [
-    "Starpom",
-    [
-     "starpom har befälet",
-     "jag har befälet",
-     "lägesrapport",
-     "svara",
-     "sov",
-     "väck mig 04:30",
-     "mässen",
-     "lämna mässen",
-     "lägg 3",
-     "slå 3",
-     "ta upp",
-     "klar",
-     "ny giv",
-     "spela vidare"
-    ]
-   ],
-   [
     "Trim",
     [
      "trimma",
@@ -1686,6 +1758,11 @@
     "Tovarisjtj komandir",
     "Товарищ командир",
     "kamrat befälhavare (tilltal till kaptenen)"
+   ],
+   [
+    "Zdravija zjelaju",
+    "Здравия желаю",
+    "god dag (hälsning till en överordnad)"
    ],
    [
     "Boevaja trevoga",
@@ -2070,6 +2147,7 @@
  "ryska": {
   "Jest": "Есть",
   "Tovarisjtj komandir": "Товарищ командир",
+  "Zdravija zjelaju": "Здравия желаю",
   "Boevaja trevoga": "Боевая тревога",
   "Avarijnaja trevoga": "Аварийная тревога",
   "Torpeda vysjla": "Торпеда вышла",
@@ -3035,6 +3113,7 @@
    "kuba-kort": "hemligt",
    "ovning": "tjanst",
    "ovning-kort": "tjanst",
+   "provtur": "hemligt",
    "sundet": "strangt",
    "sundet-in": "strangt",
    "sundet-ut": "strangt",

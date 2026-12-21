@@ -10,6 +10,7 @@ import { HANDBOK_TANGENTER, HANDBOK_VYER } from "./vyer/vyord";
 
 const H = ORD.handbok;
 const I = ORD.installningar;
+const L = ORD.meny.inledning;
 
 /** En sida i menyn. tangent: "stang" tillbaka till listan, true tagen, false inte. */
 export interface Sida {
@@ -60,6 +61,28 @@ export class Handbok implements Sida {
     else if (e.key === "Escape" || e.key === "Enter") return "stang";
     else return false;
     return true;
+  }
+
+  fokus(): void {
+    this.el.focus();
+  }
+}
+
+/** Inledningen (7.6): oktober 1962, de fyra båtarna och vad spelet är. Visas första gången spelet startas (main.ts) och
+ *  när kaptenen vill ur menyn. */
+export class Inledning implements Sida {
+  readonly el = el("div", "sida inledning");
+  readonly tangentRad = L.tangenter_rad;
+
+  constructor(vidare: () => void) {
+    this.el.tabIndex = -1;
+    const knapp = el("button", "stor", "Till menyn");
+    knapp.addEventListener("click", vidare);
+    this.el.append(el("h2", "", L.rubrik), ...L.stycken.map((t) => el("p", "", t)), knapp);
+  }
+
+  tangent(e: KeyboardEvent): "stang" | boolean {
+    return e.key === "Escape" || e.key === "Enter" ? "stang" : false;
   }
 
   fokus(): void {

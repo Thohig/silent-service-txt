@@ -9,7 +9,8 @@ import { DOD_SERVER, felPaSidan } from "./hjalp";
 
 const DIST = fileURLToPath(new URL("../dist-e2e/", import.meta.url));
 const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
-const FORSTA = ORD.meny.uppdrag[0]!.varianter[0]!;
+const FORSTA = ORD.meny.uppdrag[0]!.varianter[0]!;             // i utvecklingsläget (7.6)
+const HAMNEN = ORD.meny.omraden[0]!;
 
 /** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten).
  * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen. */
@@ -43,7 +44,7 @@ function hamtat(page: Page): Map<string, number> {
 async function tillMenyn(page: Page): Promise<void> {
   const knapp = page.getByRole("button", { name: "Tillbaka till menyn" });
   if (await knapp.isVisible()) await knapp.click();
-  await expect(page.getByRole("option", { name: FORSTA.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: HAMNEN.etikett })).toBeVisible();
 }
 
 const mb = (n: number) => `${(n / 1e6).toFixed(2)} MB`;
@@ -56,7 +57,7 @@ test("storleken och starttiden", async ({ page }, info) => {
   expect(byte, "klienten utan workern under 1 MB (BYTET.md § 4, punkt 8)").toBeLessThan(1e6);
   const per = hamtat(page);
   const start = Date.now();
-  await page.goto(`/?${NERE}`);
+  await page.goto(`/?utveckling=1&${NERE}`);
   const rad = page.getByRole("option", { name: FORSTA.etikett });
   await expect(rad).toBeVisible();
   const meny = (Date.now() - start) / 1000;
@@ -71,30 +72,38 @@ test("storleken och starttiden", async ({ page }, info) => {
   expect(fel).toEqual([]);
 });
 
-test("startsidan när servern ligger nere: uppdragen går, Världen och Flerspel säger det", async ({ page }) => {
-  test.setTimeout(240_000);
+test("startsidan när servern ligger nere: menyn säger det, försöker igen och erbjuder inget ensamspel", async ({ page }) => {
   const fel = felPaSidan(page);
   const start = Date.now();
   await page.goto(`/?${NERE}`);
-  await expect(page.getByRole("option", { name: FORSTA.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: HAMNEN.etikett })).toBeVisible();
   expect((Date.now() - start) / 1000, "menyn väntar inte på servern").toBeLessThan(10);
-  // Världen: läget kommer inte, och menyn säger det
-  const varlden = page.getByRole("option", { name: /^Världen/ }).first();
-  await varlden.click();
-  await expect(page.locator(".beskrivning")).toContainText("Servern svarar inte just nu", { timeout: 20_000 });
+  await expect(page.locator(".startmeny .nere")).toContainText("Servern svarar inte just nu", { timeout: 20_000 });
+  // bara världen, sidorna och färgerna: inga uppdrag och inga rum
+  expect(await page.getByRole("option").count()).toBe(ORD.meny.omraden.length + 4);
+  await expect(page.getByRole("option", { name: /nytt rum$/ })).toHaveCount(0);
   const nere = page.getByText(/Kommer inte fram|Det gick inte/);
-  await varlden.dblclick();
+  await page.getByRole("option", { name: HAMNEN.etikett }).dblclick();
   await expect(nere).toBeVisible({ timeout: 30_000 });
   await tillMenyn(page);
-  // Flerspel: ett nytt rum går inte heller, och sidan säger det
-  const rum = page.getByRole("option", { name: /nytt rum$/ }).first();
-  await rum.dblclick();
-  await expect(nere).toBeVisible({ timeout: 30_000 });
-  await tillMenyn(page);
-  // ett uppdrag går som vanligt
-  await page.getByRole("option", { name: FORSTA.etikett }).dblclick();
-  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
   expect(fel).toEqual([]);
+});
+
+test.describe("första gången", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("inledningen visas en gång, och igen ur menyn", async ({ page }) => {
+    await page.goto(`/?${NERE}`);
+    const sida = page.locator(".startmeny .inledning");
+    await expect(sida).toContainText("Archipov");
+    await page.keyboard.press("Enter");
+    await expect(sida).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("option", { name: HAMNEN.etikett })).toBeVisible();
+    await expect(sida).toHaveCount(0);
+    await page.getByRole("option", { name: /^Inledningen/ }).dblclick();
+    await expect(sida).toContainText("B-59");
+  });
 });
 
 // Punkt 3: det spelaren hade i den gamla webben (web/README.md, Kontrollpunkt C). ?scenario= och ?seed=, ordlistan

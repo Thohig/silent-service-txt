@@ -148,8 +148,6 @@ export function bild(kol: number, rader: number, t: number): Ruta[][] {
   // lampan på kajen och tornets röda lanterna, ett tecken var
   satt(Math.trunc((deck - 10) / 4), Math.floor(lampX / 2), Math.trunc(t * 3) % 7 ? "✦" : "·", `bold ${C.lamp}`);
   satt(Math.trunc(mastTop / 4), Math.floor(Math.trunc(sailC) / 2), Math.trunc(t / 0.8) % 2 ? "•" : "·", `bold ${ROD}`);
-  const starRow = Math.trunc((water - freeboard - sailH / 2) / 4);
-  satt(starRow, Math.floor(Math.trunc(sailC - sailW * 0.1) / 2), "★", `bold ${ROD}`);
   const text = MENY.bild.text;
   for (let i = 0; i < text.length; i++) satt(rader - 1, kol - text.length - 1 + i, text[i]!, `italic ${DIM}`);
   return rutor;

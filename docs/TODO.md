@@ -130,6 +130,13 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   läget ur servern (epoken, havets dygn och datum, att världen börjar om, kaptenerna inne just nu, fullt), och om
   spelarens förra värld har slutat (webbläsaren minns epoken). Texterna är valda utan beslut, och antalet kaptener inne
   syns nu före inträdet (i spelet syntes det redan på platsraden): rätt, eller ska menyn inte säga hur många som spelar?
+- Hamnen och menyn (7.6, 2026-12-21), valt utan beslut: menyns rad säger båtens namn, senaste område, klockan och
+  slutrapportens mening, och det sparas bara i webbläsaren (`k114.hamn`); Karibien går att välja också innan provturen är
+  gjord (tills 7.7); övningsduellen och "Gå med i ett rum" syns bara i utvecklingsläget; Radio Moskva och fjärrskrivaren
+  står kvar i menyn. Kolafjorden går den 8 oktober och Karibien den 28 (7.7–7.8), och de fyra Foxtrot-båtarna lämnade
+  Kola den 1 oktober på riktigt, som inledningen och fjärrskrivaren säger: starpom säger "utsedda att gå till Kuba".
+- Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
+  dem, och de läggs i `web/client/bilder/referens/linux/`.
 - Lasten på servern (M5.6, 2026-12-20, mätt på Macen): ett område med 8 båtar efter 6 h är 151 MB och ~⅓ kärna (målet
   ~110 MB och ~¼), två med 4 är 197 MB, och med lobbyn 193 och 246 MB av tjänstens 256. Att **öppna** ett område med 8
   båtar efter 6 h tar ~215 MB (`json.loads` av hela filen, ~140 MB, innan havet byggs; minnet går inte tillbaka), med

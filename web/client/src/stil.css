@@ -562,13 +562,13 @@ input.order:focus { border-color: var(--order); }
 .slutrapport .handelse { display: flex; gap: 1ch; padding-left: 2ch; }
 .slutrapport .handelse .tid { color: var(--blek); }
 
-/* ---- huvudmenyn (6.3, ui/menu.py): en stämplad mapp, ockra papper och flaggrött; färgerna (--m-*) sätter meny.ts
+/* ---- huvudmenyn (6.3, ui/menu.py): en stämplad mapp och ockra papper, sidhuvudet dovt (7.6); färgerna (--m-*) sätter meny.ts
    ur ord.json (ui/menutext.py), samma i ljusa och mörka färger ---- */
 .startmeny { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: var(--m-bg);
   color: var(--m-ink); font: 15px/1.35 var(--mono); outline: none; overflow: hidden; }
 .startmeny .dim { color: var(--m-dim); }
 .startmeny .sidhuvud { flex: none; }
-.startmeny .hemlig { background: var(--m-rod-mork); padding: 2px 1ch; }
+.startmeny .hemlig { background: var(--m-banderoll); padding: 2px 1ch; }
 .startmeny .hemlig .rad { display: flex; justify-content: space-between; gap: 2ch; white-space: nowrap; }
 .startmeny .hemlig .ru { font-weight: 700; color: var(--m-ink); }
 .startmeny .hemlig .sv { color: var(--m-dim); }
@@ -579,7 +579,7 @@ input.order:focus { border-color: var(--order); }
 .startmeny .beredskap .niva2, .startmeny .beredskap .niva3 { color: var(--m-highlight-fg); background: var(--m-rod); }
 .startmeny .beredskap .niva.slackt { color: var(--m-rod-mork); background: none; }
 .startmeny .beredskap .oversatt { font-style: italic; color: var(--m-dim); }
-.startmeny .fel { margin: 8px 2ch 0; padding: 4px 1ch; background: var(--m-highlight-bg); color: var(--m-highlight-fg);
+.startmeny .fel, .startmeny .nere { margin: 8px 2ch 0; padding: 4px 1ch; background: var(--m-highlight-bg); color: var(--m-highlight-fg);
   border-left: 3px solid var(--m-rod); }
 .startmeny .kropp { flex: 1; min-height: 0; display: flex; padding: 1.35em 2ch 0; }
 .startmeny .lista { width: var(--m-lista); flex: none; overflow-y: auto; scrollbar-width: thin;
@@ -623,6 +623,8 @@ input.order:focus { border-color: var(--order); }
 .startmeny .sida h2 { font-size: inherit; margin: 0 0 1em; color: var(--m-highlight-fg); }
 .startmeny .sida h3 { font-size: inherit; margin: 1.4em 0 .4em; }
 .startmeny .sida p { margin: .4em 0; max-width: 90ch; }
+.startmeny .inledning { overflow-y: auto; padding-right: 2ch; }
+.startmeny .inledning p { max-width: 80ch; margin: 0 0 1em; }
 .startmeny .handbok { overflow-y: auto; padding-right: 2ch; scrollbar-width: thin; scrollbar-color: var(--m-rule) var(--m-bg); }
 .startmeny .handbok .rutnat { display: grid; grid-template-columns: 13ch minmax(0, 90ch); gap: .2em 2ch; }
 .startmeny .handbok .ordlista { display: grid; grid-template-columns: max-content max-content minmax(0, 60ch); gap: .1em 2ch; }

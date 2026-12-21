@@ -128,6 +128,7 @@ class StatusSnapshot:
     hushed: bool = False            # tystnad i båten (vakthavande): fläktarna stoppade
     # mässen: kortbordet som kaptenen ser det (`sim/durak.py`), annars None; utanför repr, som fingeravtrycket hashar
     cards: CardTable | None = field(default=None, repr=False)
+    tour: str | None = field(default=None, repr=False)   # starpoms rundtur vid kajen (7.6): vyn steget gäller
 
 
 def build_registry(station_classes: list[type[Station]]) -> CommandRegistry:

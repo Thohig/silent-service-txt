@@ -76,10 +76,15 @@ MARK_SAVE_GAP_S = 30.0          # en markering (`fel`) sparar genast, men högst
 # ---------------------------------------------------------------------- områdena
 # Världens områden (`sim.area.AREAS`) som går att gå in i, med högst `BOATS` båtar var (M5.4), och högst
 # `MAX_WORLD_BOATS` kaptener i alla områdena tillsammans (servern: 256 MB och en kärna, planens 3.6 och 3.7).
-WORLD_AREAS = ("karibien",)
+WORLD_AREAS = ("kola", "karibien")
 # Områdena i klientens meny (planens 5.6, `web/exportera.py` ⇒ `ord.json` `meny.omraden`): raden och beskrivningen.
 # Epoken, havets datum och kaptenerna inne frågar menyn servern om (`Areas.status`, `/k114/omraden`).
 AREA_MENU = {
+    "kola": ("Hamnen – Poljarnyj", "Hamnen: kajen i Poljarnyj och Kolafjorden, oktober 1962",
+             "Här börjar en ny båt. Starpom visar er runt vid kajen om ni vill. Sedan går ni ut genom fjorden, dyker, "
+             "tar en fix, går till provdjup och tar kontakt med ett eget bevakningsfartyg: ungefär två timmar i "
+             "spelets tid, fortare med tidskomprimering. Bara övningstorpeder ombord, och inga fiender. Upp till åtta "
+             "kaptener, en båt var vid samma kaj."),
     "karibien": ("Världen – norr om Kuba", "Världen: kvadraterna norr om Kuba, oktober 1962",
                  "Ett hav som går vidare också när ni inte är ombord. Upp till åtta kaptener, en båt var: konvojer, "
                  "styrkor och fiendens jakt går efter sin egen tidtabell, och fienden minns det ni gör. Patrullen är "

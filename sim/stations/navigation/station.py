@@ -669,8 +669,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
 
     def vetoes(self, order: str) -> bool:
         """Ingen i besättningen föreslår dykning där ordern förbjuder det, och ingen föreslår en fix
-        i periskopet när kaptenen just beordrat oss ned."""
-        if bool(DIVE_ORDER.search(order.lower())) and self._dive_forbidden_here():
+        i periskopet när kaptenen just beordrat oss ned. Vid kajen förbereds ett djup bara (7.6)."""
+        if bool(DIVE_ORDER.search(order.lower())) and self._dive_forbidden_here() and not self.own.sys.moored:
             return True
         if self.vak is not None and order.strip() == f"fart 5, djup {SAFE_ICE_DEPTH}":
             # "sök vidare" när kaptenen just sagt vak (arktis frö 3: svaret avbröt vaken, röken vann)

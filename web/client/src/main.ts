@@ -2,10 +2,12 @@
 import { inbyggdServer, omradenAdress, serverAdress } from "./adress";
 import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, sparadEpok, sparadPlats, spelarNyckel } from "./anslutning";
 import { el } from "./dom";
+import { klocka } from "./format";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
 import { hamtaKortfil, type HamtaKort } from "./kortfil";
-import { Handbok, Installningar } from "./sidor";
+import { type Hamn, lasHamn, sparaHamn } from "./hamn";
+import { Handbok, Inledning, Installningar } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
 import type { Pinglage } from "./ljud/pingar";
@@ -18,6 +20,8 @@ import { fonstret, telefonvarning } from "./telefon";
 import { type Kropp, lasFarger, lasKort, sattFarger, sattKort } from "./tema";
 
 export const VERSION = "0.1.0";
+/** Inledningen är visad i den här webbläsaren (7.6). */
+export const INLEDNING_NYCKEL = "k114.inledning";
 
 export interface Miljo {
   adress: string | null;
@@ -32,6 +36,7 @@ export interface Miljo {
   fraga?: (text: string) => boolean;    // en fråga med ja/nej (window.confirm); utan: ja
   hamta?: (url: string) => Promise<unknown>;   // JSON över http (fetch): världens läge i menyn (5.6); utan: inget läge
   hamtaKort?: HamtaKort;                // områdenas fasta kort (kort/, 7.5); utan: servern skickar dem
+  utveckling?: boolean;                 // ?utveckling=1: menyn visar också uppdragen och rummen (7.6)
   stilla?: boolean;                     // ?stilla: uppdragets klocka går bara med stega() (bildjämförelsen, bilder/)
 }
 
@@ -153,7 +158,11 @@ export class Klient {
         epok: (area: string) => sparadEpok(this.m.forvaring, this.m.adress, area),
         nyckel: () => spelarNyckel(this.m.forvaring, this.m.adress) !== null,
         ga: (area: string) => this.varlden(area),
+        hamn: (): Hamn => lasHamn(this.m.forvaring, this.m.adress),
       } } : {}),
+      utveckling: this.m.utveckling ?? false,
+      inledning: { sida: (vidare) => new Inledning(vidare), ny: !fel && this.m.forvaring.getItem(INLEDNING_NYCKEL) === null,
+        sedd: () => { try { this.m.forvaring.setItem(INLEDNING_NYCKEL, "1"); } catch { /* privat läge: den visas igen */ } } },
       ljud: this.menyljud,
       sidor: {
         installningar: () => new Installningar({ varde: this.installning, andra: (i) => this.andraInstallning(i),
@@ -245,9 +254,18 @@ export class Klient {
     const status = this.vanta("Ansluter …");
     const a = new Anslutning(this.m.adress!, v.oppning, this.lyssnare(status, (spel) => {
       if (!this.skarm) {
-        const lamna = () => { a.lamna(); this.m.tal.tyst(); this.start(); };
+        const lamna = () => {
+          if (v.oppning.op === "enter") this.minnsHamnen(a.spel, v.oppning.area);
+          a.lamna();
+          this.m.tal.tyst();
+          this.start();
+        };
         this.skarm = this.visaSkarm(a, v.oppning.op === "enter" ? "Till menyn" : "Lämna rummet", lamna);
         this.skarm.efterSlut = lamna;
+        if (v.oppning.op === "enter") {
+          const omrade = v.oppning.area;
+          this.skarm.vidSlut = () => this.minnsHamnen(a.spel, omrade);      // också om fliken stängs här
+        }
         // planens A3: en tangent eller ett klick är närvaro i världen (servern lämnar befälet åt starpom efter 20 min utan)
         const narvaro = () => { if (this.anslutning === a) a.narvaro(); };
         this.skarm.el.addEventListener("keydown", narvaro);
@@ -267,6 +285,15 @@ export class Klient {
       if (k) a.medKort(k);
       a.oppna();
     });
+  }
+
+  /** Kaptenen går i land (7.6): menyns lägesrapport om båten, bara i webbläsaren. */
+  private minnsHamnen(spel: Spel, omrade: string): void {
+    const h = spel.hello;
+    const s = this.skarm?.slutet_?.summary as { text?: string; outcome?: string } | undefined;
+    if (!h) return;
+    sparaHamn(this.m.forvaring, this.m.adress, { omrade, bat: h.name, slut: s?.text ?? null,
+      nar: `klockan ${klocka(spel.klocka).slice(0, 5)}` }, s?.outcome ?? null);
   }
 
   /** Stilla (?stilla): uppdraget `s` spelsekunder framåt. Falskt: inget stilla uppdrag. */
@@ -327,6 +354,7 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
       return s && /^\d+$/.test(s) ? Number(s) : null;
     },
     stilla: new URLSearchParams(window.location.search).has("stilla"),
+    utveckling: new URLSearchParams(window.location.search).get("utveckling") === "1",
   });
   // bildjämförelsen (web/client/bilder/): provet stegar det stilla uppdraget
   if (new URLSearchParams(window.location.search).has("stilla")) {

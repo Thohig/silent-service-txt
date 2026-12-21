@@ -23,6 +23,7 @@ class Word:
 WORDS: dict[str, Word] = {w.latin: w for w in (
     Word("Jest", "Есть", "ska ske, uppfattat (kvittens på order)"),
     Word("Tovarisjtj komandir", "Товарищ командир", "kamrat befälhavare (tilltal till kaptenen)"),
+    Word("Zdravija zjelaju", "Здравия желаю", "god dag (hälsning till en överordnad)"),
     Word("Boevaja trevoga", "Боевая тревога", "stridslarm"),
     Word("Avarijnaja trevoga", "Аварийная тревога", "haverilarm"),
     Word("Torpeda vysjla", "Торпеда вышла", "torpeden har lämnat tuben"),

@@ -1,4 +1,5 @@
-// Kontrollpunkt C, punkt 1 (docs/BYTET.md § 4, steg 8.1): varje uppdrag i menyn går i workern, utan servern.
+// Kontrollpunkt C, punkt 1 (docs/BYTET.md § 4, steg 8.1): ett urval av uppdragen går i workern, utan servern: ett
+// kort per havsområde och provturen (7.6; resten provas i pytest och nås i utvecklingsläget, ?utveckling=1).
 // Ordern skrivs ut medan vakten går, uppvärmningen går klart, kaptenen tar befälet, och spelet går 5 spelminuter i
 // tid 10 med några order och ett ja, utan fel på sidan. Ett kort uppdrag (övningen) går till slutet med
 // slutrapporten och Enter tillbaka till menyn, där inställningarna visar att fröet ur adressen (?seed=) gällde.
@@ -10,7 +11,7 @@ import { DOD_SERVER, felPaSidan } from "./hjalp";
 
 test.describe.configure({ mode: "parallel" });   // proven är oberoende: var sin sida och worker
 
-const UPPDRAG = ORD.meny.uppdrag.flatMap((g) => g.varianter.map((v) => v.nyckel));
+const UPPDRAG = ["kuba-kort", "arktis-kort", "clyde-in", "provtur"];
 const SPELTID_S = 300;
 const FRO = 5;
 
@@ -83,7 +84,7 @@ test("ett kort uppdrag till slutet: slutrapporten och Enter till menyn", { tag: 
   }
   await expect(rad).toHaveAttribute("placeholder", /Uppdraget är slut/);
   await rad.press("Enter");                       // tillbaka till menyn
-  await expect(page.getByRole("option", { name: ORD.meny.uppdrag[0]!.varianter[0]!.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: ORD.meny.omraden[0]!.etikett })).toBeVisible();
   // fröet ur adressen (?seed=) nådde spelet: inställningarna visar det senaste uppdragets frö (hello.seed ur workern),
   // och fröets inställning är fortfarande slumpad (fröet kom inte därifrån)
   await page.getByRole("option", { name: "Inställningar" }).dblclick();

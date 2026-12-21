@@ -50,7 +50,7 @@ async function varv(page, adress) {
   };
   page.context().on("requestfinished", lyssna);
   const start = Date.now();
-  await page.goto(`${adress}?server=${encodeURIComponent(DOD_SERVER)}`);
+  await page.goto(`${adress}?utveckling=1&server=${encodeURIComponent(DOD_SERVER)}`);
   const rad = page.getByRole("option", { name: FORSTA.etikett });
   await rad.waitFor({ state: "visible", timeout: 60_000 });
   const meny = (Date.now() - start) / 1000;

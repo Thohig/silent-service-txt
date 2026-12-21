@@ -319,12 +319,12 @@ class TrainingOfficer(Station):
         self.say("train.step.done", data, kind="done")
         if self.i >= len(self.steps):
             first = self.done[0][1]
-            self.say("train.done", {"steps": [STEPS[k].name for k, _ in self.done],
+            self.say("train.done", {"trial": self.game.scenario.trial, "steps": [STEPS[k].name for k, _ in self.done],
                                     "minutes": max(1, round((self.now - first) / 60))},
                      extra_delay=5)
             goal = self.world.goal(TrainingGoal)
             if goal is not None:
-                goal.done_t = self.now + DONE_DELAY_S
+                goal.finish(self.own.id, self.now + DONE_DELAY_S)
 
 
 def _partner_text(d: dict) -> str:
@@ -420,7 +420,8 @@ PHRASES = {
     "train.torpedo.result": _torpedo_result_text,
     "train.partner.none": lambda d: "Sonar: vi når inte bevakningsfartyget på "
     "undervattenstelefonen.",
-    "train.done": lambda d: f"Kapten, övningsprogrammet är genomfört på {d['minutes']} minuter: "
+    "train.done": lambda d: f"Kapten, {'provturen' if d.get('trial') else 'övningsprogrammet'} är {'genomförd' if d.get('trial') else 'genomfört'} "
+    f"på {d['minutes']} minuter: "
     f"{', '.join(d['steps'])}. Jag anmäler till staben.",
 }
 
@@ -451,7 +452,8 @@ RU_PHRASES = {
     "train.step.done": lambda d: (f"Рабочая глубина {R.count(d['depth'], R.METER)}. "
                                   + ("Поступление воды!" if d["leak"] else "Замечаний нет."))
     if d["step"] == "provdjup" else "Упражнение выполнено.",
-    "train.done": lambda d: f"{R.CAPTAIN}, программа учений выполнена. Докладываю в штаб.",
+    "train.done": lambda d: f"{R.CAPTAIN}, {'контрольный выход закончен' if d.get('trial') else 'программа учений выполнена'}. "
+    "Докладываю в штаб.",
     "train.partner": lambda d: f"{R.CAPTAIN}, акустик. Сторожевой корабль по звукоподводной "
     f"связи: курс {R.course(d['course'])}, ход {R.count(d['speed'], R.KNOT)}.",
     "train.partner.none": lambda d: f"{R.CAPTAIN}, акустик. Связи со сторожевым кораблём нет.",

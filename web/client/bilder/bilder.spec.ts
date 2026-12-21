@@ -90,8 +90,11 @@ for (const f of FARGER) {
   test(`menyn, ${f}`, async ({ page }) => {
     await forbered(page, f);
     await page.goto(`/?${NERE}`);
-    await tills(page, async () => page.getByRole("option").first().isVisible());
+    await tills(page, async () => page.locator(".startmeny .nere").isVisible());   // servern svarar inte (7.6)
     await bild(page, `meny-${f}`);
+    if (f !== "morka") return;                       // menyn har samma färger i båda
+    await page.getByRole("option", { name: /^Inledningen/ }).dblclick();
+    await bild(page, "meny-inledning");
   });
 }
 

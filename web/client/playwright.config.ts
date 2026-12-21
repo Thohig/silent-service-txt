@@ -3,6 +3,7 @@
 // med ?server=. Kontrollpunkt C (8.1, docs/BYTET.md § 4): uppdragen i workern och startsidan utan servern i alla
 // tre webbläsarna (projekten; `--project=firefox`), servern och rummen bara i Chromium.
 import { defineConfig, devices } from "@playwright/test";
+import { sedd } from "./e2e/sedd";
 
 /** Proven som går i alla tre webbläsarna: allt som bara behöver klienten och workern. */
 const ALLA_TRE = /(uppdrag|start|ensam|flytt)\.spec\.ts$/;
@@ -17,7 +18,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
   // Pyodide i en worker per prov: i Actions tre åt gången (fyra kärnor), lokalt halva kärnorna
   workers: process.env.CI ? 3 : undefined,
-  use: { baseURL: `http://localhost:${KLIENT_PORT}`, trace: "retain-on-failure" },
+  use: { baseURL: `http://localhost:${KLIENT_PORT}`, trace: "retain-on-failure",
+    storageState: sedd(KLIENT_PORT) },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "firefox", use: { ...devices["Desktop Firefox"] }, testMatch: ALLA_TRE },

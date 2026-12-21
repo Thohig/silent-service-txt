@@ -484,6 +484,13 @@ Klienten hämtar filen innan den går in i området och säger namnet; är det h
 allt som förut (`PROTOCOL` oförändrat). Första sändningen: Karibien 65 ⇒ 2,4 kB komprimerad, Clyde 213 ⇒ 2,4. Inte för
 uppdragen i workern eller övningsduellen (botten ur fröet).
 
+**7.6, hamnen** *(byggt 2026-12-21, `sim/scenario/hamnen.py`, `sim/stations/harbor_officer.py`, `sim/crisis_story.py`,
+`web/client/src/{meny,hamn,sidor}.ts`, `tests/test_hamnen.py`)*: Kolafjorden är världens första område. En ny båt ligger
+förtöjd i Poljarnyj, starpom erbjuder rundturen (vyerna i Tab-ordningen, en order per station) och håller genomgången, och
+stabens första order är provturen (`TrialGoal`, per båt). Båtarna har de historiska namnen, och staben för vidare vad de
+andra rapporterat. Startmenyn visar hamnen och världen; scenarierna och rummen står i utvecklingsläget (`?utveckling=1`).
+Inledningen första gången, stjärnan borta, sidhuvudet dovt. Överfarten från hamnen är 7.7.
+
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller
 en avslöjad båt nära Kuba och sedan ett skott) eller flera båtar (händelser från minst två spelare) innan krig kommer

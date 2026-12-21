@@ -177,6 +177,8 @@ class World:
             own = v.id in boat_ids
             if own and v.sys.on_bottom:
                 continue                    # ligger stilla på botten
+            if own and v.sys.moored and v.state.ordered_speed <= 0:
+                continue                    # förtöjd vid kajen (7.6)
             if v.kind == "moored":
                 continue                    # till ankars
             v.state.step(dt)

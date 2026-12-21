@@ -16,32 +16,30 @@ INK = "#d8c8a0"            # ockra text
 DIM = "#8a7a5c"
 RED = "#b8281c"
 RED_DARK = "#5a1410"
+BANNER = "#2a1a14"         # sidhuvudets fält: dovt, bara sekretessen och flottans namn (7.6: ingen stjärna, inget flaggrött)
 HIGHLIGHT_BG = "#4a1a12"
 HIGHLIGHT_FG = "#f4e6c4"
 RULE = "#6a2a20"
 TICKER_BG = "#1e1510"       # fjärrskrivarens remsa
 
-STAR = "★"
-
-
 # sidhuvudets rader: (ryska till vänster, ryska till höger), översättningen under, båten och dess rad
-HEADER_RU = ("СОВЕРШЕННО СЕКРЕТНО · ЭКЗ. № 2", f"{STAR} ВМФ СССР · СЕВЕРНЫЙ ФЛОТ")
+HEADER_RU = ("СОВЕРШЕННО СЕКРЕТНО · ЭКЗ. № 2", "ВМФ СССР · СЕВЕРНЫЙ ФЛОТ")
 HEADER_SV = ("Strängt hemligt, exemplar nr 2", "Sovjetunionens örlogsflotta, Norra flottan")
 BOAT = ("К-114", "Projekt 627A · 4:e eskadern · Poljarnyj")
 
 
 def header(width: int = 100, level: int = 0, lit: bool = True) -> Text:
-    """Två rader: sekretessen och flottan på ett rött fält, sedan båten och beredskapen."""
+    """Två rader: sekretessen och flottan på ett dovt fält, sedan båten och beredskapen."""
     left = f" {HEADER_RU[0]}"
     right = f"{HEADER_RU[1]} "
     gap = max(2, width - len(left) - len(right))
     t = Text()
-    t.append(left + " " * gap + right, style=f"bold {INK} on {RED_DARK}")
+    t.append(left + " " * gap + right, style=f"bold {INK} on {BANNER}")
     t.append("\n")
     sv_left = f" {HEADER_SV[0]}"
     note = f"{HEADER_SV[1]} "
     t.append(sv_left + " " * max(2, width - len(sv_left) - len(note)) + note,
-             style=f"{DIM} on {RED_DARK}")
+             style=f"{DIM} on {BANNER}")
     t.append("\n\n")
     boat = Text()
     boat.append(f" {BOAT[0]}", style=f"bold {HIGHLIGHT_FG}")
@@ -55,6 +53,25 @@ def header(width: int = 100, level: int = 0, lit: bool = True) -> Text:
     t.append(" " * max(2, width - len(boat.plain) - len(ready.plain)))
     t.append_text(ready)
     return t
+
+
+# --- inledningen (7.6): vad spelet handlar om, första gången det startas ------------
+# Klientens meny visar den (`web/client/src/sidor.ts` Inledning). Inga ryska ord utom namn.
+PROLOGUE_TITLE = "Oktober 1962"
+PROLOGUE = (
+    "I oktober 1962 stod världen troligen närmare ett kärnvapenkrig än någonsin förr eller senare. Sovjetunionen hade i "
+    "hemlighet fört kärnvapenrobotar till Kuba, och USA svarade med en flottblockad kring ön, som kallades karantän.",
+    "Den 1 oktober gick fyra dieselubåtar av den typ som väst kallade Foxtrot, B-4, B-36, B-59 och B-130, från Kolahalvön "
+    "mot Kuba. Var och en hade en torped med kärnladdning ombord. Amerikanerna, som jagade dem, visste inte det.",
+    "Den 27 oktober tvingades B-59 upp mot ytan. Amerikanska jagare fällde signalladdningar omkring båten, som saknade "
+    "förbindelse med Moskva, och batterierna var nästan slut. Enligt vad besättningsmän berättat långt senare ville "
+    "befälhavaren göra kärntorpeden klar. Vasilij Archipov, stabschef för de fyra båtarna, gav inte sitt samtycke. B-59 "
+    "gick upp till ytan, och torpeden avfyrades aldrig.",
+    "Er båt och det som händer i spelet är påhittat. Spelet är en historisk simulering av hur det var att föra "
+    "befäl i en ubåt de dagarna. Det hyllar varken Sovjetunionen eller dagens ryska stat.",
+)
+PROLOGUE_MENU = "Några rader om oktober 1962, de fyra ubåtarna och vad spelet är."
+PROLOGUE_KEYS = "Enter eller Esc: till menyn"
 
 
 # --- stämplar ---------------------------------------------------------------------

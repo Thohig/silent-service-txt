@@ -24,6 +24,7 @@ from ..theatre import TheatreDef
 from ..traffic import TrafficGenerator
 from ..world import World
 from .common import Scenario, _crew
+from .hamnen import harbor_room, moored_boat
 
 PATROL_S = 48 * 3600                # två dygn: sedan kallar staben hem oss
 LIMIT_S = PATROL_S + 12 * 3600      # tiden är ute (har vi inte gått hem)
@@ -232,8 +233,9 @@ def _outcomes(name: str, boat: str, adef: AreaDef = KARIBIEN) -> dict[str, str]:
 
 
 # Världspatrullerna som går att mäta och prova med en båt (`kalibrering/varld.py`, tester): nyckeln → området.
-# "karibien" är också scenariot i menyn; Clydes värld (7.1), Barents (7.2, packisen i Nord-3) och Norska havet (7.4) står
-# inte i menyn och inte på servern (`WORLD_AREAS`).
+# "karibien" är också scenariot i menyn; Kolafjorden (7.6) är hamnen och
+# ingen patrull (`hamnen.py`, scenariot `provtur`). Clydes
+# värld (7.1), Barents (7.2, packisen i Nord-3) och Norska havet (7.4) står inte i menyn och inte på servern (`WORLD_AREAS`).
 WORLD_SCENARIOS = {"karibien": "karibien", "clyde-varld": "clyde", "barents-varld": "nord3", "norska-varld": "norska"}
 
 
@@ -252,6 +254,8 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     """Världspatrullen med flera båtar i samma område (ett `Scenario` per båt, samma `World`; `sim/sea.py`).
     Staben ger var och en sina order (`campaign.Assignment`), och patrullen slutar för var och en för sig
     (`goals.PatrolGoal`). Inte i menyn och inte ett rum än (M5): provas i `tests/test_campaign.py`."""
+    if adef.key == "kola":                          # hamnen och provturen (7.6): ingen patrull, ingen fiende
+        return harbor_room(rng, boats)
     size = adef.size_nm
     separate = boats > 1                            # varje båt slutar för sig (M5.4)
     horizon = SEA_S if separate else LIMIT_S        # havet räcker för en båt som går in sent
@@ -363,6 +367,8 @@ def renewed_boat(scenario: Scenario, rng: random.Random, n: int) -> tuple[OwnShi
     k = 2
     while f"{base}-{k}" in taken:
         k += 1
+    if scenario.trial:                              # en ny båt vid kajen, på sin plats (7.6)
+        return moored_boat(world.env.seabed, n, f"{base}-{k}"), dataclasses.replace(scenario, crew=_crew())
     adef = scenario.theatre.adef if scenario.theatre is not None and scenario.theatre.adef is not None else KARIBIEN
     boat = OwnShip(_start_state(adef, rng), id=f"{base}-{k}")
     _clear_start(boat, world, rng, list(world.all_boats), adef.start_box)

@@ -3,6 +3,33 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.6 (2): hamnen, rundturen, provturen, och en startmeny som bara visar världen
+
+- **En ny båt börjar vid kajen.** Kolafjorden är världens första område. Båten ligger förtöjd i Poljarnyj, upp till åtta
+  båtar vid samma kaj, och stabens första order är en provtur: ut genom fjorden i ytläge, dykning utanför mynningen, en
+  fix, provdjup och kontakt med SKR-112. När den är anmäld säger staben Norska havet och vidare mot Karibien. Den vägen
+  byggs i 7.7; tills dess går man direkt till Karibien ur menyn. Fred: inga fiender, bara övningstorpeder.
+- **Rundturen** (valfri): starpom erbjuder den när kaptenen kommer ombord. Ja: centralen, sjökortet, sonar, ubåten,
+  utsikten, hytten och loggboken, i Tab-ordningen. Vyn byts av sig själv, stationerna presenterar sig och kaptenen provar
+  en order per steg. `vidare` eller `Esc` går till nästa, `rundtur slut` avbryter, och det går att svara `ja` hela
+  vägen. Nej går direkt till genomgången. `rundtur` tar den senare, så länge båten ligger vid kajen.
+- **Vid kajen** förbereds en djuporder bara; kurser, vapen och ping får svaret att båten ligger förtöjd. Fart framåt lossar
+  trossarna, och starpom föreslår `farleden, fart 8`.
+- **Genomgången:** Operation Anadyr, de fyra Foxtrot-båtarna, det som hänt till och med dagens datum, och ordern. En
+  kortare när en båt börjar en patrull i ett annat område. Scenarierna är oförändrade.
+- **Startmenyn** visar hamnen (lägesrapporten om båten och nästa order) och världens områden. Svarar servern inte står det
+  under sidhuvudet, och menyn frågar igen var 10:e sekund (var 30:e när den svarar). Uppdragen, rummen och "Gå med i ett
+  rum" står bara i utvecklingsläget, `?utveckling=1`; `?scenario=…` går som förut.
+- **Utåt:** stjärnan på menyns ubåt och i sidhuvudet är borta, och sidhuvudets fält är dovt i stället för rött. Första gången
+  visas en inledning om oktober 1962, de fyra båtarna, Vasilij Archipov och vad spelet är; den går att läsa igen i menyn.
+- **Sparas bara i webbläsaren:** att inledningen är sedd (`k114.inledning`), och båtens namn, senaste område, klocka och
+  slutrapportens mening per server (`k114.hamn`).
+- **Webbläsarproven** kör fyra uppdrag i workern (kuba-kort, arktis-kort, clyde-in, provtur) i stället för alla.
+- **Var:** `sim/scenario/hamnen.py`, `sim/stations/harbor_officer.py`, `sim/crisis_story.py`, `goals.TrialGoal`,
+  `OwnSystems.moored`, `StatusSnapshot.tour`, `server/omrade.py` (`WORLD_AREAS`); klienten `meny.ts`, `hamn.ts`,
+  `sidor.ts` (`Inledning`), `skarm.ts` (`rundturen`). Tester: `tests/test_hamnen.py`, `varlden.test.ts`, `sidor.test.ts`,
+  `skarm.test.ts`, e2e `varlden.spec.ts` och `start.spec.ts`.
+
 ## 2026-12-21 – 7.6 (1): båtarnas historiska namn, och staben berättar vad de andra rapporterat
 
 - **För spelaren:** båtarna i världen heter som de som var där: B-59, B-130 och B-4, sedan fler ur samma serie (B-57, B-85,
@@ -365,7 +392,7 @@ Hytten och loggboken nås som förut med sina ord.
   lokalt) hör sonar en pingande jagare under den första minuten: den nya kontakten och maskins förslag om smygmotorn
   sätter takten till 1, och 60 s hanns inte. Inget fel i servern; testet väntar nu på 15 spelsekunder (30 s), som
   hinns också i takt 1. 60 gånger med `-n 4` bredvid nätets och områdenas tester: alla gick igenom.
-- **Kvar:** uppdragen blir färre i steg 7.6.
+- **Kvar:** uppdragen blir färre i steg 7.6 (gjort: fyra).
 
 ## 2026-12-21 – T1: plottet snabbare, varmstart
 

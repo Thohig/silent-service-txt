@@ -61,7 +61,7 @@ def test_menu_skips_headings_and_marks_the_last_mission(tmp_path):
             await pilot.pause()
             options = app.screen.query_one("#scenarios")
             assert options.highlighted_option.id == "ovning"
-            await pilot.press("down", "down")       # över rubrikerna till nästa grupp
+            await pilot.press("down", "down", "down")       # över rubrikerna till nästa grupper (provturen, kuba)
             assert options.highlighted_option.id == "kuba"
             assert "Kvadrat 7" in str(app.screen.query_one("#brief").render())
             app.switch_screen(MenuScreen(selected="konvoj-mot"))
@@ -234,7 +234,7 @@ def test_scene_draws_the_boat_at_the_quay_and_the_snow_moves():
     a = render_scene(80, 10, 0.5)   # lampan fladdrar ibland
     assert len(a) == 10 and all(len(line.plain) == 80 for line in a)
     text = "\n".join(line.plain for line in a)
-    assert "★" in text and "✦" in text and "К-114" in text
+    assert "★" not in text and "✦" in text and "К-114" in text
     assert "⣿" in text                                             # skrovet är fyllt
     assert [l.plain for l in render_scene(80, 10, 0.5)] == [l.plain for l in a]   # ingen slump
     assert [l.plain for l in render_scene(80, 10, 1.5)] != [l.plain for l in a]   # snön faller

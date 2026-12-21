@@ -22,13 +22,13 @@ def test_the_old_names_are_gone_from_the_code():
 
 
 def test_readme_leads_players_to_the_client_only():
-    """Bytet (M8.4): Spela leder bara till klienten, med Världen och Flerspel i menyn; att köra med uv står under
+    """Bytet (M8.4): Spela leder bara till klienten, med Världen i menyn; att köra med uv står under
     Utveckling och är ingen reserv för spelare (docs/BYTET.md, beslut 6). Den svenska README är README.sv.md (E6)."""
     text = (ROOT / "README.sv.md").read_text(encoding="utf-8")
     play = text[text.index("## Spela\n"):text.index("## Order\n")]
     assert "Spela utan webbläsare" not in text
     assert "uv run" not in play and "fonster" not in text
-    assert "### Världen" in play and "### Flerspel" in play
+    assert "### Världen" in play and "### Utvecklingsläget" in play      # menyn visar bara världen (7.6)
     assert "/flerspel/" not in play            # flerspelet är rader i menyn, inte en egen sida
     assert "## Utveckling" in text
 

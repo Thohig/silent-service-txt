@@ -3,6 +3,7 @@
 // mot referensbilderna i bilder/referens/<plattform>/. Bara Chromium. Rapporten (HTML med före, efter och skillnad)
 // i bilder-rapport/. `npm run bilder`, och `npm run bilder:uppdatera` efter en medveten ändring (web/README.md).
 import { defineConfig, devices } from "@playwright/test";
+import { sedd } from "./e2e/sedd";
 
 export const BILD_PORT = 8814;
 
@@ -31,6 +32,7 @@ export default defineConfig({
   use: {
     ...devices["Desktop Chrome"],
     baseURL: `http://localhost:${BILD_PORT}`,
+    storageState: sedd(BILD_PORT),
     viewport: { width: 1600, height: 1000 },
     deviceScaleFactor: 1,
     locale: "sv-SE",

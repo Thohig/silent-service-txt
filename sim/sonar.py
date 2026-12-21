@@ -231,7 +231,8 @@ class SonarStation:
         self.background = world.background_at_own(boat=self.me(world))
         self.under_ice = world.env.ice is not None
         me = self.me(world)
-        others = [b for b in world.boats if b is not me]   # de andra båtarna: ubåtar som alla andra
+        # de andra båtarna: ubåtar som alla andra; de förtöjda vid kajen (7.6) ligger med maskin i hamndrift och hörs inte
+        others = [b for b in world.boats if b is not me and not b.sys.moored]
         heard = world.hydrophones(me)                       # bruset och det som kan dölja, en gång för svepet
         for v in [*world.contacts, *others]:
             other = any(v is b for b in others)

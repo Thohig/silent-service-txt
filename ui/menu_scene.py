@@ -118,8 +118,6 @@ def render_scene(cols: int, rows: int, t: float) -> list[Text]:
     # lampan på kajen och tornets röda lanterna, ett tecken var
     canvas.put(int((deck - 10) / 4), lamp_x // 2, "✦" if int(t * 3) % 7 else "·", f"bold {LAMP}")
     canvas.put(int(mast_top / 4), int(sail_c) // 2, "•" if int(t / 0.8) % 2 else "·", f"bold {RED}")
-    star_row = int((water - freeboard - sail_h / 2) / 4)
-    canvas.put(star_row, int(sail_c - sail_w * 0.1) // 2, "★", f"bold {RED}")
     canvas.text(rows - 1, cols - len(CAPTION) - 1, CAPTION, f"italic {DIM}")
     return canvas.lines()
 

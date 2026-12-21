@@ -267,11 +267,31 @@ class TrainingGoal(Goal):
     done_t: int | None = None
     RANK: ClassVar[int] = 70
 
+    def finish(self, boat_id: str, t: int) -> None:
+        """Båten har gjort sista steget: målet räknas från t (en båt: för världen)."""
+        self.done_t = t
+
     def check(self, world: World, boat=None) -> bool:
         if self.done_t is not None and world.time >= self.done_t:
             world.end(self.outcome)
             return True
         return False
+
+
+@dataclass
+class TrialGoal(TrainingGoal):
+    """Provturen från Poljarnyj (7.6, `scenario/hamnen.py`), per båt: övningsledaren säger när en båt är klar (`finish`),
+    och då slutar den för sig (`World.separate`); de andra vid kajen och till sjöss går vidare."""
+    done: dict[str, int] = field(default_factory=dict)      # båtens id → när dess anmälan nått staben
+
+    def finish(self, boat_id: str, t: int) -> None:
+        self.done.setdefault(boat_id, t)
+
+    def check(self, world: World, boat=None) -> bool:
+        for bid, t in self.done.items():
+            if world.time >= t and bid not in world.boat_outcomes:
+                world.end(self.outcome, boat=bid)
+        return world.outcome is not None
 
 
 @dataclass

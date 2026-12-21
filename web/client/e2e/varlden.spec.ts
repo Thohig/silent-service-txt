@@ -39,3 +39,31 @@ test("världen ur menyn", async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem("k114.epoker"))).toContain('"karibien":1');
   expect(fel).toEqual([]);
 });
+
+test("en ny båt i hamnen: rundturen byter vy, och menyn minns båten", async ({ page }) => {
+  const fel: string[] = [];
+  page.on("pageerror", (e) => fel.push(e.message));
+  await page.goto(sida);
+  const rad = page.getByRole("option", { name: "Hamnen – Poljarnyj" });
+  await expect(page.locator(".beskrivning")).toContainText("Nästa order: provturen");      // markerad från början
+  await rad.dblclick();
+  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
+  const order = page.getByRole("textbox", { name: "Order" });
+  await order.press("Enter");
+  await expect(page.locator(".fjarrskrivare .text")).toContainText("PROVTUR");
+  await order.press("Enter");
+  await expect(page.locator(".orderrad .forslag")).toContainText("rundtur", { timeout: 40_000 });
+  await order.fill("ja");
+  await order.press("Enter");
+  const logg = page.locator(".spel section.logg");
+  await expect(logg).toContainText("Här är centralen", { timeout: 20_000 });
+  await order.press("Escape");                                                             // vidare
+  await expect(page.locator(".spel")).toHaveAttribute("data-vy", "sjökort", { timeout: 20_000 });
+  await order.fill("rundtur slut");
+  await order.press("Enter");
+  await expect(page.locator(".spel")).toHaveAttribute("data-vy", "översikt", { timeout: 20_000 });
+  await page.getByRole("button", { name: "Till menyn" }).click();
+  await rad.click();
+  await expect(page.locator(".beskrivning")).toContainText(/Lägesrapport: B-\d+ ligger i Kolafjorden/);
+  expect(fel).toEqual([]);
+});
