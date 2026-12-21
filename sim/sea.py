@@ -167,6 +167,8 @@ class Sea:
         # båtarnas ordning i världen är spelens
         at = sum(1 for k in range(n) if k not in self.resting)
         self.world.boats.insert(at, boat)
+        if not fresh:                       # kaptenen kom tillbaka: sonar lyssnar på nytt (P1, `SonarRoom._entry_check`)
+            self.world.mission.setdefault("woke_t", {})[boat.id] = self.world.time
         if fresh:
             from .events import Boarded
             game = self.games[n]

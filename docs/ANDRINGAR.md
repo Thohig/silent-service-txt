@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – P1: en samlad pingrapport när båten går in i världen
+
+- **När en båt går in i ett av världens områden** (en ny båt, en båt från ett annat område, kaptenen tillbaka ur vilan)
+  lyssnar sonar en minut och säger sedan de avlägsna pingarna på en rad: bäringarna, att de är svaga och långt bort, och
+  att de söker, troligen inte efter oss. Raden kommer efter starpoms genomgång. Hörs inga pingar sägs inget. Kaptenen
+  provspelade och möttes av pingar inom 5–18 s i alla 20 hav i Karibien, ofta 4–6 rader den första minuten, från eskorter
+  12–40 nm bort.
+- **Sedan** sägs en avlägsen ping bara i en ny riktning, när den blivit 6 dB starkare, eller när en pingare som hörts
+  avlägsen kommer nära (larm). Samma eskorter upprepas inte.
+- **"De jagar något långt bort" var två eskorter i samma bäring.** Var och en pingar var 15–30:e s, och tillsammans gav de
+  korta mellanrum. I världen räknas avlägsna pingar inte längre som en ökad takt. Nära pingar larmar som förut, också de
+  första sekunderna: stridslarmet, vakthavandes förslag och undanmanövern är oförändrade.
+- **Mätt** (en kapten in, frön 1–20): pingrapporter de första 2 minuterna Karibien 127 ⇒ 20, Norska havet 131 ⇒ 20 (fler
+  än en i 20 av 20 hav ⇒ 0); första timmen 177 ⇒ 81 och 185 ⇒ 86. En jagare flyttad till 4 nm larmar på samma sekund som
+  förut (38 av 40 hav; i de två andra larmade den förut inte alls).
+- **Bara i världen:** scenarierna är oförändrade (fingeravtrycket). **Var:** `SonarRoom._entry_check`, `_entry_summary`,
+  `_far_ping` (`ENTRY_LISTEN_S`, `FAR_SAME_DEG`, `FAR_TOLD_S`, `FAR_STRONGER_DB`), `sonar.ping.summary` och
+  `sonar.ping.stronger` med ryska fraser, `mission["woke_t"]` i `Sea.wake`. `docs/system/besattning.md`. Tester:
+  `tests/test_world_pings.py`.
+
 ## 2026-12-21 – 7.9 rättat efter granskningen: ingen båt går in intill en jaktubåt
 
 - **Minst 4 nm till en fientlig jaktubåt** där båten går in, både sent och när havet skapas. Kravet går före avståndet till

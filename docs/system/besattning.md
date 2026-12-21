@@ -492,6 +492,28 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   pingare bara på samma nivå (±`PING_DOUBLE_DB` 2 dB) och inom `PING_SAME_DEG` (jagarens dubbelping vid ett nytt
   datum), och driften räknas inte ur dem: krig-kort frö 17 hade två jagare 5° och 4 dB isär som pingade med en
   sekunds mellanrum; de blev en pingare i "snabb takt" med 2°/s drift, och "Någon söker" 15 gånger på 10 min.
+- **Avlägsna pingar i världen** (P1, 2026-12-21, `SonarRoom._entry_check`, `_entry_summary`, `_far_ping`): bara för en
+  båt som gått in i ett av världens områden (`mission["boarded_t"]`, `Sea.wake`); scenarierna är som förut. Områdets
+  eskorter pingar jämt, 12–40 nm bort, och en ny kapten fick 4–9 pingrapporter den första halvminuten, alla "Svaga
+  pingar, långt bort", och ofta "De jagar något långt bort" (två eskorter i samma bäring, var och en var 15–30:e s, gav
+  korta mellanrum som såg ut som en jagare i anfall).
+  - *Lyssnandet:* efter inträdet (en ny båt, en båt från ett annat område, kaptenen tillbaka ur vilan:
+    `mission["woke_t"]`) lyssnar sonar `ENTRY_LISTEN_S` (60 s) och säger sedan de avlägsna pingarna på en rad
+    (`sonar.ping.summary`): bäringarna (samlade inom `FAR_SAME_DEG`, 20°), att de är svaga och långt bort (kvaliteten ur
+    styrkans marginal, som `_ping_near`), och "de söker, troligen inte efter oss". Inga beteckningar och inget om vad de
+    är. Raden kommer efter starpoms genomgång (5 s efter inträdet). Hörs inga pingar sägs inget.
+  - *Sedan* sägs en avlägsen ping bara i en ny riktning (mer än 20° från de sagda; en riktning som inte hörts på
+    `FAR_TOLD_S`, 30 min, är glömd), när den blivit `FAR_STRONGER_DB` (6 dB) starkare (`sonar.ping.stronger`), eller när
+    en pingare som hörts avlägsen kommer nära (samma rad med `near`, larm; högst en gång på 30 min per pingare, och inte när
+    den redan jagar oss: då larmar `sonar.ping.fast`). Riktningens bäring står kvar: pingar strax
+    utanför drog den annars med sig, och samma eskort blev ny igen.
+  - *Takten:* avlägsna pingar räknas inte som en ökad pingtakt i världen (`short` i `_on_sound`): takten och styrkan
+    skiljer inte flera fartyg i samma bäring från ett. Nära pingar (≥ `PING_NEAR_RL`) larmar, ökar takten och ger
+    stridslarm och undanmanöver precis som förut, också medan sonar lyssnar.
+  - *Mätt* (en kapten in, båten stilla, frön 1–20): pingrapporter de första 2 minuterna Karibien 127 ⇒ 20, Norska havet
+    131 ⇒ 20 (fler än en i 20 av 20 hav ⇒ 0); första timmen Karibien 177 ⇒ 81, Norska havet 185 ⇒ 86 (de flesta nya riktningar och starkare pingar när eskorterna rör sig). En jagare som
+    flyttas till 4 nm och pingar larmar på samma sekund som förut i 38 av 40 hav, och i de två andra där den förut inte
+    larmade alls (den hade hörts avlägsen, och utan ökad takt sades inget). `tests/test_world_pings.py`.
 - **Tappade och åter hörda** (`SonarRoom._say_lost`, `_say_regained`): samlas på en rad tills ingen ny kommit på
   `LOST_BATCH_S` (20 s), högst `LOST_BATCH_MAX_S` (60 s); en kontakt som hörs igen eller tappas igen innan raden
   sagts nämns inte (konvojen vid hörgränsen i krig-kort: en tredjedel färre rader).

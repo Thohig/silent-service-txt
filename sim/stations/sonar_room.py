@@ -90,6 +90,17 @@ HUNT_FAR_PINGS = 3
 HUNT_FAR_SURE_S = 1800
 PING_LAYER_DB = 7.0         # operatörens tumregel för vad skiktet tar av en ping
 PING_FAR_REPORT_S = 900     # en avlägsen jakt från samma pingare rapporteras inte oftare
+# I världen (P1, en båt som gått in i ett område, `mission["boarded_t"]`): eskorterna i området pingar jämt, 12–40 nm
+# bort, och en ny kapten fick 4–9 pingrapporter den första halvminuten (20 av 20 hav i Karibien). Sonar lyssnar en stund
+# efter inträdet och säger de avlägsna pingarna en gång, samlade (`sonar.ping.summary`); sedan bara en avlägsen ping i en
+# ny riktning, en som blivit starkare eller kommit nära. Nära pingar larmar som förut.
+ENTRY_LISTEN_S = 60         # så länge lyssnar sonar efter inträdet (starpoms genomgång kommer efter 5 s)
+FAR_SAME_DEG = 20.0         # avlägsna pingar inom så här många grader är samma riktning, som redan sagts
+FAR_TOLD_S = 1800           # en sagd riktning som inte hörts på så länge är glömd: nästa ping där är ny
+FAR_STRONGER_DB = 6.0       # så mycket starkare än när riktningen sades: sonar säger det
+# Avlägsna pingar räknas inte som en ökad takt i världen: två eskorter i samma bäring som pingar var 15–30:e s ger
+# korta mellanrum, jämna nog att likna en enda jagare i anfall, och "De jagar något långt bort" kom i 13 av 36 pingrapporter
+# den första minuten (Karibien, frö 1–5; i alla utom en var det två eller tre fartyg). Takten och styrkan skiljer dem inte.
 ICE_REPORT_S = 1800          # knakande is rapporteras inte oftare
 PROFILE_KEEP_S = 3 * 3600    # djupprofilen minns hörda ljud så här länge
 # Djupprofilens symboler för hörda ljud (och våra egna): (symbol, stil)
@@ -148,6 +159,10 @@ def _src(d: dict) -> str:
 
 def _far(d: dict) -> str:
     return "långt bort" if d.get("sure") else "troligen långt bort"
+
+
+def _and_list(xs: list[str]) -> str:
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " och " + xs[-1]
 
 
 def _only_pings(d: dict) -> str:
@@ -217,6 +232,14 @@ PHRASES = {
     "sonar.ping.fast_far": lambda d: f"Kapten, sonar. Pingtakten{_src(d)} har ökat, men pingarna är svaga. "
     f"De jagar något {_far(d)}, inte oss." + _only_pings(d),
     "sonar.ping.slow": lambda d: f"Pingtakten{_src(d)} har minskat igen." + _only_pings(d),
+    "sonar.ping.summary": lambda d: f"Kapten, sonar. Sedan vi kom in hör jag aktiv sonar i "
+    f"{'bäring' if len(d['bearings']) == 1 else 'bäringarna'} {_and_list([fmt_course(b) for b in d['bearings']])}. "
+    f"Svaga pingar, {_far(d)}: de söker, troligen inte efter oss.",
+    "sonar.ping.stronger": lambda d: (
+        f"{ru('Tovarisjtj komandir')}, sonar! Pingarna i bäring {fmt_course(d['bearing'])}{_src(d)} är starka nu. "
+        "Pingaren är nära." if d.get("near") else
+        f"Kapten, sonar. Pingarna i bäring {fmt_course(d['bearing'])}{_src(d)} är starkare nu, men fortfarande svaga, "
+        f"{_far(d)}."),
     "sonar.collision_course": lambda d: f"{ru('Tovarisjtj komandir')}, sonar! Propellrarna från {d['designation']} "
     f"i bäring {fmt_course(d['bearing'])} blir starkare och bäringen står still: han kommer rakt över oss!"
     + (f" Föreslår djup {d['depth']}, under hans köl!" if d.get("depth") else ""),
@@ -282,6 +305,10 @@ def _ru_only_pings(d: dict) -> str:
     return " Шумов винтов не слышно, только посылки." if d.get("lost") else ""
 
 
+def _ru_and(xs: list[str]) -> str:
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " и " + xs[-1]
+
+
 def _ru_cap(s: str) -> str:
     return s[:1].upper() + s[1:]
 
@@ -331,6 +358,14 @@ RU_PHRASES = {
     "sonar.ping.fast_far": lambda d: f"{R.CAPTAIN}, акустик. Темп посылок{_ru_src(d)} возрос, "
     f"но посылки слабые. Ищут кого-то {_ru_far(d)}, не нас." + _ru_only_pings(d),
     "sonar.ping.slow": lambda d: f"Темп посылок{_ru_src(d)} снова снизился." + _ru_only_pings(d),
+    "sonar.ping.summary": lambda d: f"{R.CAPTAIN}, акустик. Слышу работу гидролокаторов, "
+    f"{'пеленг' if len(d['bearings']) == 1 else 'пеленги'} {_ru_and([R.course(b) for b in d['bearings']])}. "
+    f"Посылки слабые, {_ru_far(d)}: ищут, видимо, не нас.",
+    "sonar.ping.stronger": lambda d: (
+        f"{R.CAPTAIN}, акустик! Посылки, пеленг {R.course(d['bearing'])}{_ru_src(d)}, сильные. Он близко."
+        if d.get("near") else
+        f"{R.CAPTAIN}, акустик. Посылки, пеленг {R.course(d['bearing'])}{_ru_src(d)}, сильнее, но всё ещё слабые, "
+        f"{_ru_far(d)}."),
     "sonar.collision_course": lambda d: f"{R.CAPTAIN}, акустик! Шум винтов {R.contact(d['designation'], genitive=True)} "
     "усиливается, пеленг не меняется: идёт прямо на нас!"
     + (f" Предлагаю глубину {R.count(d['depth'], R.METER)}!" if d.get("depth") else ""),
@@ -381,6 +416,12 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     role = Role.SONAR
     # helikopterns senaste dopp som sagts: (tid, bäring, mycket starka); klassvärde för äldre sparfiler
     _dip_last: tuple[int, float, bool] | None = None
+    # i världen (P1): inträdet sonar senast lyssnat efter, när lyssnandet slutar, de avlägsna pingarna det hört
+    # [bäring, nivå, säker], och de sagda riktningarna [bäring, nivå, senast hörd]; klassvärden för äldre sparfiler
+    _entry_seen: int | None = None
+    _entry_until: int | None = None
+    _entry_heard: list | None = None
+    _far_told: list | None = None
     COMMANDS = [
         CommandSpec(r"aktiv sonar|pinga|ping|aktiv", lambda m: ActivePing(), "aktiv sonar"),
     ]
@@ -589,6 +630,9 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
 
     def update(self) -> None:
         bus = self.game.bus
+        if self._entry_check() is False and self._entry_until is not None:
+            self._entry_until = None
+            self._entry_summary()
         if self.now % AMBIENT_EVERY_S == 0:
             self._ambient_watch()
         self._recording_watch()
@@ -926,21 +970,29 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                     p["rate"] = max(-PING_RATE_MAX, min(PING_RATE_MAX, rate))
                 p["bearing"] = new
             near, sure = self._ping_near(ev.rl)
-            if p["last"] is None or self.now - p["last"] > 900:
+            world = self._in_world()
+            listening = world and self._entry_check()
+            fresh = p["last"] is None or self.now - p["last"] > 900
+            if fresh:
                 # en ny pingare (eller samma efter ett långt uppehåll): den förra jakten är över
                 p["fast"] = p["hunting"] = False
                 p["slow_n"] = 0
                 if near:
                     self.say("sonar.ping.first", d, kind="contact", alarm=True)
-                else:               # svaga pingar: någon söker långt bort, inget larm
+                    if world:
+                        p["near_said"] = self.now
+                elif not world:     # svaga pingar: någon söker långt bort, inget larm (i världen: `_far_ping`)
                     self.say("sonar.ping.first", {**d, "far": True, "sure": sure}, kind="contact",
                              quality=Quality.GOD if sure else Quality.OSAKER)
-                self._suggest_layer()
+                if near or not world:
+                    self._suggest_layer()
             else:
                 interval = self.now - p["last"]
                 # en missad ping ger ett långt mellanrum: minskad takt först efter två i rad
                 p["slow_n"] = p["slow_n"] + 1 if interval >= SLOW_PING_S else 0
-                if interval <= FAST_PING_S and not p["fast"]:
+                # i världen blandas flera avlägsna pingare i samma bäring: deras takt räknas inte (ovan)
+                short = interval <= FAST_PING_S and (near or not world)
+                if short and not p["fast"]:
                     p["fast"] = True
                     detail = "fast"
                     # den jagar något, men långt bort: inte oss (en gång per jakt, högst var 15:e min)
@@ -977,6 +1029,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                     else min(p.get("close_gap", CLOSE_FIRST_S) * 2, CLOSE_MAX_S)
                 p["close_t"] = self.now
                 self.say("sonar.ping.close", d, kind="contact")
+            if world:
+                self._far_ping(ev, d, p, near, sure, listening)
             p["last"] = self.now
         elif ev.kind == "splash":
             if self._dedupe("splash", 20):
@@ -1057,6 +1111,74 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             not self.classify_charge(ev)[0]
         bus.publish(SoundHeard(self.now, ev.kind, ev.bearing, ev.designation, practice, detail,
                                se=ev.se))
+
+    # --- i världen: de avlägsna pingarna (P1) ----------------------------------------
+    def _in_world(self) -> bool:
+        """Båten har gått in i ett av världens områden (`Sea.wake`): de avlägsna pingarna sägs samlade."""
+        return self.own.id in self.world.mission.get("boarded_t", ())
+
+    def _entry_check(self) -> bool:
+        """Lyssnar sonar efter inträdet nu? Ett nytt inträde (en ny båt, en båt från ett annat område, eller kaptenen
+        tillbaka efter vilan, `Sea.wake`) börjar lyssnandet om."""
+        m = self.world.mission
+        t = max(m.get("boarded_t", {}).get(self.own.id, -1), m.get("woke_t", {}).get(self.own.id, -1))
+        if t >= 0 and t != self._entry_seen:
+            self._entry_seen = t
+            if self.now - t < ENTRY_LISTEN_S:
+                self._entry_until, self._entry_heard, self._far_told = t + ENTRY_LISTEN_S, [], []
+        return self._entry_until is not None and self.now < self._entry_until
+
+    def _entry_summary(self) -> None:
+        """Lyssnandet efter inträdet är över: de avlägsna pingarna på en rad, riktningarna och hur långt bort. Inget hört:
+        inget sagt."""
+        heard, self._entry_heard = self._entry_heard or [], None
+        dirs: list[list] = []           # [bäring, nivå, säker]
+        for b, rl, sure in heard:
+            got = next((x for x in dirs if abs(angle_diff(b, x[0])) <= FAR_SAME_DEG), None)
+            if got is None:
+                dirs.append([b, rl, sure])
+            else:
+                got[1], got[2] = max(got[1], rl), got[2] and sure
+        if not dirs:
+            return
+        dirs.sort(key=lambda x: x[0])
+        sure = all(x[2] for x in dirs)
+        self._far_told = [[x[0], x[1], self.now] for x in dirs]
+        self.say("sonar.ping.summary", {"bearings": [round(x[0]) for x in dirs], "sure": sure},
+                 kind="contact", quality=Quality.GOD if sure else Quality.OSAKER)
+        self._suggest_layer()
+
+    def _far_ping(self, ev: TransientHeard, d: dict, p: dict, near: bool, sure: bool, listening: bool) -> None:
+        """En ping i världen: under lyssnandet antecknas de avlägsna; sedan sägs en avlägsen ping bara i en ny riktning,
+        när den blivit starkare (`FAR_STRONGER_DB`) eller när en pingare som hörts avlägsen kommit nära (`p["told"]`; en
+        ny nära pingare har redan larmat med `sonar.ping.first`, en som jagar oss med `sonar.ping.fast`). Samma avlägsna
+        eskorter upprepas inte."""
+        if near:
+            # en gång per FAR_TOLD_S: en pingare på gränsen växlar mellan nära och avlägsen från ping till ping
+            if p.get("told") and not p["hunting"] and self.now - p.get("near_said", -10**9) > FAR_TOLD_S:
+                p["near_said"] = self.now
+                self.say("sonar.ping.stronger", {**d, "near": True}, kind="contact", alarm=True)
+            return
+        p["told"] = True
+        if listening:
+            self._entry_heard.append([ev.bearing, ev.rl, sure])
+            return
+        told = self._far_told if self._far_told is not None else []
+        self._far_told = told = [x for x in told if self.now - x[2] <= FAR_TOLD_S]
+        got = min((x for x in told if abs(angle_diff(ev.bearing, x[0])) <= FAR_SAME_DEG),
+                  key=lambda x: abs(angle_diff(ev.bearing, x[0])), default=None)
+        if got is None:
+            told.append([ev.bearing, ev.rl, self.now])
+            self.say("sonar.ping.first", {**d, "far": True, "sure": sure}, kind="contact",
+                     quality=Quality.GOD if sure else Quality.OSAKER)
+            self._suggest_layer()
+            return
+        got[2] = self.now                   # bäringen står kvar: pingar strax utanför skulle annars dra den med sig
+        if ev.rl >= got[1] + FAR_STRONGER_DB:
+            got[1] = ev.rl
+            self.say("sonar.ping.stronger", {**d, "sure": sure}, kind="contact",
+                     quality=Quality.GOD if sure else Quality.OSAKER)
+            self._suggest_layer()
 
     def _ping_near(self, rl: float) -> tuple[bool, bool]:
         """Är pingaren nära nog att jaga oss? Operatören bedömer på styrkan (mottagen nivå), med
