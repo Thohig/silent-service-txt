@@ -366,7 +366,9 @@ Plottet mot sanningen (`tma_kvalitet.py ovning,kuba,konvoj-kort,sundet,krig-kort
 | säker | 430 ⇒ 435 | 0,7 ⇒ 0,7 % | 1,6 ⇒ 1,6 % | 0,2 ⇒ 0,2 % |
 
 Övning, kuba och sundet är nästan tecken för tecken samma; skillnaden ligger i konvoj-kort (goda grovt fel 4,0 ⇒ 3,6 %)
-och krig-kort (11,4 ⇒ 10,2 %, 317 ⇒ 374 goda). De två andra delarna av T1 behövdes inte: plottet räknar redan om var
+och krig-kort (11,4 ⇒ 10,2 %, 317 ⇒ 374 goda). `kontroll.py` som baslinjen (sparad efter T1: konvoj-kort ja missad
+konvoj 3 ⇒ 2 av 16, krig-kort ja klar 6 ⇒ 5 av 16). Världens riktmärke (`matning_ci.py 24 passiv,ja,verktyg 8`, i Actions,
+f8d683d ⇒ 7660bd7): rapporten tecken för tecken samma (ja 28 % i luckor > 30 min och vägd 24 min, verktyg 17 % och 12 min). De två andra delarna av T1 behövdes inte: plottet räknar redan om var
 30:e s (`PLOT_INTERVAL`), inte vid varje bäring, och brytpunktstestet går bara med omräkningen och är efter
 varmstarten ~9 % av TMA i konvoj-kort; att glesa ut det skulle fördröja manöverlarmen för någon procent.
 

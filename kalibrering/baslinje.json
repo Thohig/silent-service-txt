@@ -440,8 +440,8 @@
   },
   "ja": {
    "utfall": {
-    "convoy_missed": 3,
-    "patrol_end": 13
+    "convoy_missed": 2,
+    "patrol_end": 14
    },
    "frön": {
     "0": "patrol_end",
@@ -453,7 +453,7 @@
     "6": "patrol_end",
     "7": "patrol_end",
     "8": "patrol_end",
-    "9": "convoy_missed",
+    "9": "patrol_end",
     "10": "patrol_end",
     "11": "patrol_end",
     "12": "patrol_end",
@@ -462,7 +462,7 @@
     "15": "patrol_end"
    },
    "minuter": {
-    "convoy_missed": 71,
+    "convoy_missed": 74,
     "patrol_end": 80
    }
   }
@@ -856,8 +856,8 @@
   },
   "ja": {
    "utfall": {
-    "patrol_done": 6,
-    "patrol_end": 10
+    "patrol_done": 5,
+    "patrol_end": 11
    },
    "frön": {
     "0": "patrol_end",
@@ -873,12 +873,12 @@
     "10": "patrol_end",
     "11": "patrol_end",
     "12": "patrol_done",
-    "13": "patrol_done",
+    "13": "patrol_end",
     "14": "patrol_end",
     "15": "patrol_done"
    },
    "minuter": {
-    "patrol_done": 156,
+    "patrol_done": 162,
     "patrol_end": 175
    }
   }
@@ -965,5 +965,5 @@
    }
   }
  },
- "_commit": "678dc19"
+ "_commit": "7660bd7"
 }

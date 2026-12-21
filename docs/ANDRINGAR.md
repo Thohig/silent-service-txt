@@ -23,6 +23,10 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Inte gjort, och varför:** glesare omräkning (högst var 20:e s) och brytpunktstestet vid behov. Plottet räknar redan om
   var 30:e s (`PLOT_INTERVAL`), inte vid varje ny bäring, och brytpunktstestet går bara med omräkningen; efter
   varmstarten är det ~9 % av TMA i konvoj-kort, så att glesa ut det skulle fördröja manöverlarmen för någon procent.
+- **Baslinjen och världen:** `kontroll.py --spara` efter varmstarten (som förra baslinjen; konvoj-kort ja missad konvoj
+  3 ⇒ 2 av 16, frö 9, krig-kort ja klar 6 ⇒ 5 av 16, frö 13: varmstartens sista decimal, inom bruset). Världens
+  riktmärke i Actions (`matning_ci.py 24 passiv,ja,verktyg 8`, `t1-fore` på f8d683d ⇒ `t1-efter` på 7660bd7): rapporten
+  tecken för tecken samma (ja 28 % i luckor > 30 min, vägd 24 min; verktyg 17 %, 12 min; utfallen desamma).
 
 ## 2026-12-21 – H1: granskningens rättelser (radions stängning, slutrapportens skador, baslinjen)
 
