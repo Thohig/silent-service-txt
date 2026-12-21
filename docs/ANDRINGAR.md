@@ -3,6 +3,31 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-21 – 7.4: Norska havet i världen
+
+- **I spel (`norska-varld`):** Norska havet är världens fjärde område, 60 × 60 nm, **i krig** den 28 oktober. Det finns
+  ännu inte i menyn eller på servern. NATO:s konvojer och styrkor går från väster och söder mot Nordnorge, båtarna
+  kommer in från nordost på väg från Kola, och nätterna är långa. Jagarna kommer från Skottland och Norge och går hem dit.
+  Spaningsflyget kommer från väster. B-94, en av Norra flottans dieselbåtar, patrullerar i väster (B-36 är vid Kuba), och
+  två amerikanska jaktubåtar har var sin ruta. Stabens telegram handlar om Norge: beredskapen höjs den 28 oktober kl 18,
+  och huvudstyrkan för Nordnorge lämnar Skottland strax efter midnatt.
+- **Svansen är oförändrad.** Dess hav (`area.NORSKA_SVANSEN`) är mitten av världens. Världens botten och kort är samma
+  fasta kort (`chart_seed` 1960) med origo utanför det (`AreaDef.window` med negativt origo), så ryggen och slätten
+  fortsätter.
+- **Beslut 11:s steg (1) och (2)** för Norska havet gjordes redan i 7.3. Det här är steg (3).
+- **Var:** `area.NORSKA`; `area.PatrolDef.leash_nm` och `hunt_from_base` (öppet hav: ingen gräns för en jakt, och
+  jaktgruppen efter en pejling är redan till sjöss); `area.Crisis.text` (områdets egna telegram); `area.SubPatrol.name` som
+  den sovjetiska båtens namn (`FoxtrotAI.name`, `HeldNews.name`; äldre sparfiler säger B-36);
+  `varld.NORSKA_WORLD_ORDER`, `WORLD_SCENARIOS["norska-varld"]` och sluttexten ("förlorad i Norska havet").
+  `kalibrering/varld.py` och `matning_ci.py` tar `scenario=norska-varld`. Testerna: `tests/test_norska_varld.py`.
+- **Mätt** i Actions (24 h, frön 1–8), bredvid Karibien efter 7.3:
+  - ja: förlorad 0 av 8 (Karibien 2). Jagad 32 % av tiden (33), 29 % av tiden i luckor över 30 min (30).
+  - verktyg: förlorad 0 av 8 (2). Jagad 40 % (44), 26 % i luckor över 30 min (15).
+  - passiv: förlorad 3 av 8 (0): båten utan kapten går rakt fram genom konvojernas och jagarnas vatten.
+  - `kontroll.py` och fingeravtrycket: som förut, i alla scenarier.
+  - Tre båtar i samma hav i 10 h med världsoraklets regler (frön 1–3): inga fel ur sanningen, bara sonars upprepade
+    "Aktiv sonar" när flera jagare pingar samtidigt, som också finns i Karibien.
+
 ## 2026-12-21 – 7.3 rättad efter granskningen: fiskeflottan i kvadrat 7, navigatörens "klar" i fast ordning
 
 - **Fiskeflottan i kuba och kuba-kort dras ur fröet igen.** Den seedades med `seabed.base`, som är en konstant sedan

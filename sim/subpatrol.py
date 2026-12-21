@@ -4,7 +4,7 @@ Kalendern (`area.Calendar`, händelserna "ubåt", `area.SubPatrol`) säger när 
 den stannar; `SubFleet` lägger ut den (på väg in eller redan i sin ruta, efter hur länge sedan den gick in) och tar
 bort den när den gått ut ur området långt från båtarna. Ingen läggs ut för en viss båt.
 
-- **B-36** (`foxtrot.Foxtrot`, `FoxtrotAI`): sovjetisk, neutral för torpedrummet. Snorklar in i rutan och ut igen
+- **B-36** (`foxtrot.Foxtrot`, `FoxtrotAI`; i Norska havet, 7.4, är det B-94: namnet är `area.SubPatrol.name`): sovjetisk, neutral för torpedrummet. Snorklar in i rutan och ut igen
   (`FoxtrotAI.transit_kn`), smyger på batteriet i rutan och snorklar var 80–120:e minut. Staben meddelar var den
   patrullerar när den gått in (`campaign.FriendlySub`): sänks den är patrullen slut (neutralt fartyg).
 - **Jaktubåten** (`PatrolSSN`, en `arctic.SubmarineAI` med rutan i stället för drivstationen): amerikansk, tystare än
@@ -84,11 +84,12 @@ class HoldDown:
 
 @dataclass(frozen=True)
 class HeldNews:
-    """Att B-36 hållits nere (för staben): var och när."""
+    """Att B-36 (`name`: båten i det här området) hållits nere (för staben): var och när."""
     vessel_id: str
     x: float
     y: float
     t: int
+    name: str = "B-36"
 
 
 class PatrolSSN(SubmarineAI):
@@ -195,6 +196,7 @@ class SubFleet:
             v = Foxtrot(f"B36-{self.n}", x, y, course)
             ai = FoxtrotAI(v, ai_rng, sp.box, now)
             ai.transit_kn, ai.until, ai.exit = FOXTROT_TRANSIT_KN, until, sp.entry
+            ai.name = sp.name
         else:
             v = EnemySub(f"SSN-{self.n}", ShipState(x=x, y=y, course=course, speed=SSN_PATROL_KN, depth=SSN_DEPTH_M,
                                                      turn_rate=1.5, accel=0.05, max_speed=SSN_MAX_KN, max_depth=300),
@@ -255,7 +257,7 @@ class SubFleet:
                 dd.state = "prosecute"
             if not h.told and now - h.t0 >= HELD_NEWS_S:
                 h.told = True
-                self.news.append(HeldNews(b.vessel.id, *h.at, h.t0))
+                self.news.append(HeldNews(b.vessel.id, *h.at, h.t0, b.name))
                 world.mission["b36_held"] = world.mission.get("b36_held", 0) + 1
         held = {id(h.b36) for h in self.holds}
         busy = {id(h.dd) for h in self.holds}

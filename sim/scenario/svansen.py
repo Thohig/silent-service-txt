@@ -17,7 +17,7 @@ from ..goals import ShakeGoal
 from ..ownship import OwnShip
 from ..ship import ShipState
 from ..world import World
-from ..area import NORSKA
+from ..area import NORSKA_SVANSEN
 from .common import Scenario, Warmup, _crew
 
 TAIL_ORDER = """\
@@ -41,8 +41,8 @@ AKTERUT, GICK INTE ATT FÖLJA. TURBIN, 10 KNOP,
 100 METER. KAPTENEN TAR BEFÄLET.
 """
 
-NORWEGIAN_SEA_PLACE = NORSKA.place
-TAIL_SIZE_NM = NORSKA.size_nm
+NORWEGIAN_SEA_PLACE = NORSKA_SVANSEN.place
+TAIL_SIZE_NM = NORSKA_SVANSEN.size_nm
 TAIL_WARM_S = 8 * 60                  # vakten går rakt: sonar vill lyssna akterut strax efter
 TAIL_LIMIT_S = 25 * 60
 TAIL_SPEED_KN = 10
@@ -63,9 +63,9 @@ def _tail_watch_pilot(game: Any, t: int) -> None:
 
 
 def tail_short_scenario(rng: random.Random) -> Scenario:
-    """Havet är området (`area.NORSKA`: natten, sjön, strömmen, botten och kortet); här står dramat: ubåten akterut,
-    ordern och vakten."""
-    area = NORSKA
+    """Havet är området (`area.NORSKA_SVANSEN`, mitten av Norska havet: natten, sjön, strömmen, botten och kortet); här
+    står dramat: ubåten akterut, ordern och vakten."""
+    area = NORSKA_SVANSEN
     start_clock = area.start_clock                    # 02:43, vakten lämnar över 02:51
     env = area.environment()
     size = TAIL_SIZE_NM

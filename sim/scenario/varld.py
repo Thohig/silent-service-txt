@@ -124,7 +124,37 @@ DATUM: {date}
 
 SLUT
 """
-WORLD_ORDERS = {"karibien": WORLD_ORDER, "clyde": CLYDE_WORLD_ORDER, "nord3": ICE_WORLD_ORDER}   # områdets nyckel (`AreaDef.key`)
+NORSKA_WORLD_ORDER = """\
+STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
+FRÅN: MARINENS HUVUDSTAB, MOSKVA
+TILL: BEFÄLHAVARE, UBÅT K-114
+DATUM: {date}
+
+1. KRIG. NATO FÖR TRUPPER OCH MATERIEL
+   ÖVER HAVET TILL NORDNORGE.
+2. K-114 PATRULLERAR {area}
+   I TVÅ DYGN. KONVOJER OCH STYRKOR GÅR
+   GENOM OMRÅDET MOT NORDOST OCH ÖSTER.
+3. UPPGIFTER SÄNDS VID SAMBANDSTILLFÄLLENA,
+   FÖRSTA KL {first}, SEDAN VAR {every}:E MINUT.
+   LÄGESRAPPORT (KORT RAPPORT) KL
+   {reports},
+   ELLER VID ETT TILLFÄLLE FÖRE.
+4. KÄRNVAPEN FÅR INTE ANVÄNDAS.
+   NEUTRAL SJÖFART OCH FISKEBÅTAR
+   FÅR INTE ANGRIPAS.
+5. AMERIKANSKA ATOMUBÅTAR SKUGGAR VÅRA
+   UBÅTAR AKTERIFRÅN. LYSSNA AKTERUT.
+6. NÄR STABEN KALLAR HEM ER: LÄMNA
+   OMRÅDET I UNDERVATTENSLÄGE.
+
+VÄDER: VÄSTLIG VIND 4, 3–6.
+
+SLUT
+"""
+# områdets nyckel (`AreaDef.key`)
+WORLD_ORDERS = {"karibien": WORLD_ORDER, "clyde": CLYDE_WORLD_ORDER, "nord3": ICE_WORLD_ORDER,
+                "norska": NORSKA_WORLD_ORDER}
 
 
 def _in_water(world: World, x: float, y: float) -> bool:
@@ -186,7 +216,7 @@ def _outcomes(name: str, boat: str, adef: AreaDef = KARIBIEN) -> dict[str, str]:
         "forced": f"{boat} har tvingats till ytan av jagarna. Besättningen tas till fånga.",
         "neutral_sunk": f"{boat} har sänkt ett neutralt fartyg. Huvudstaben kallar hem befälhavaren för att "
                         "stå till svars.",
-        "lost": f"{boat} är förlorad norr om Kuba med hela besättningen.",
+        "lost": f"{boat} är förlorad {'norr om Kuba' if adef.key == 'karibien' else f'i {name}'} med hela besättningen.",
         "quit": f"Kaptenen har avbrutit. {boat} lämnar {name}.",
         "own_boat_sunk": f"{boat} har sänkt en egen ubåt. Staben har kallat hem {boat} till Poljarnyj; "
                          "befälhavaren ska stå till svars.",
@@ -194,9 +224,9 @@ def _outcomes(name: str, boat: str, adef: AreaDef = KARIBIEN) -> dict[str, str]:
 
 
 # Världspatrullerna som går att mäta och prova med en båt (`kalibrering/varld.py`, tester): nyckeln → området.
-# "karibien" är också scenariot i menyn; Clydes värld (7.1) och Barents (7.2, packisen i Nord-3) står inte i menyn och
-# inte på servern (`WORLD_AREAS`).
-WORLD_SCENARIOS = {"karibien": "karibien", "clyde-varld": "clyde", "barents-varld": "nord3"}
+# "karibien" är också scenariot i menyn; Clydes värld (7.1), Barents (7.2, packisen i Nord-3) och Norska havet (7.4) står
+# inte i menyn och inte på servern (`WORLD_AREAS`).
+WORLD_SCENARIOS = {"karibien": "karibien", "clyde-varld": "clyde", "barents-varld": "nord3", "norska-varld": "norska"}
 
 
 def build_world(key: str, rng: random.Random) -> Scenario:

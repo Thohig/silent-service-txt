@@ -75,7 +75,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   3 med prognosen 2–5 och tilltagande till 4 efter två timmar, regn 0,25 i timmen, `KUBA_TRAFFIC`, flyget från Key
   West), `area.KVADRAT12` (konvojen, 20 × 20 nm, 28 oktober 06.30, sjö 5, 4–6, samma trafik och flyg) och
   `area.KARIBIEN_KRIG` (kvadrat 14, 30 × 30 nm; krig-kort 20 nm av den) har botten `seabed: "kuba"` (djuphav med en bank
-  längs ena sidan, ett berg minst 4 nm från startplatsen och en ränna; kortets fel 0,5 nm). `area.NORSKA` (svansen,
+  längs ena sidan, ett berg minst 4 nm från startplatsen och en ränna; kortets fel 0,5 nm). `area.NORSKA_SVANSEN` (svansen,
   30 × 30 nm, 28 oktober 02.43): natt (sikt 1,5 nm), sjö 3, havsbruset 60 dB, strömmen 0,3 kn mot 30°, botten
   `seabed: "arctic"` (djuphavsslätten med en rygg, kortets fel 0,8 nm), inga fartyg och inget flyg. Kuba, konvojen,
   krigspatrullen och svansen har bara dramat.
@@ -89,7 +89,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (12, 36) och kvadrat 14 i östra halvan (28, 14; krig-kort är dess sydvästra 20 × 20 nm och har bara mittgrundet:
   kvadrat 14:s berg ligger vid 22, 8 i den, utanför krig-korts hav).
   Deras platser för solen och månen är utsnittens mitt i världens (förut kvadrat 7 vid 24,5° N, nu 22,8° N: gryningen
-  ~2 min senare). Norska havet har ett eget fast kort (`chart_seed` 1960). Bankerna är smala med avsikt: över en bank på
+  ~2 min senare). Norska havet har ett eget fast kort (`chart_seed` 1960, svansens 30 × 30 nm); världens 60 × 60 nm (`area.NORSKA`,
+  7.4) är samma kort med origo utanför det (`window` −15, −15). Bankerna är smala med avsikt: över en bank på
   150–250 m kommer båten inte under jagarnas laddningar (`kalibrering/README.md`).
 - **Is:** `ice.py` är sanning (bara isekolodet i `navigation/ice.py`, mastkontrollerna
   `masts_clear` och periskopets `ice_view` läser den); `icemap.py` är kunskap, byggd av `IceSounded` med

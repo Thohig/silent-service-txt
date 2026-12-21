@@ -60,6 +60,7 @@ class FoxtrotAI:
     can_force = False
     roe = "-"
     datum = None
+    name = "B-36"           # i stabens telegram (världen: `area.SubPatrol.name`); klassens för äldre sparfiler
 
     def __init__(self, boat: Foxtrot, rng: random.Random, box: tuple[float, float, float, float], now: int = 0):
         self.vessel = boat

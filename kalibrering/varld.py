@@ -6,7 +6,7 @@ med god lösning, sedan djupt bort en kvart). Undvik (2026-12-20, mätningen av 
 oss går under skiktet på smygmotorn i 3 kn och säger nej till att springa på turbinen.
 
 Användning (från repots rot):
-  uv run python kalibrering/varld.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien|clyde-varld|barents-varld]
+  uv run python kalibrering/varld.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien|clyde-varld|barents-varld|norska-varld]
   uv run python kalibrering/varld.py spara FIL timmar [frö=1] [bot=ja]     # spela, spara, läs in, spela lika länge
                                                                           # till: samma rapporter som utan avbrott?
   uv run python kalibrering/varld.py riktmärke [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien]

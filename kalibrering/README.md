@@ -1090,7 +1090,7 @@ och Nord-3:s botten och sjökort är desamma i alla frön (duellens korta hav, 1
   redan från kajen (8–10 nm, alla frön). `tests/test_massen.py` väntar därför in de första rapporterna.
 
 **Karibiens fasta kort (2026-12-21, 7.3 (2), `area.KARIBIEN.chart_seed` 1942, kvadraterna 7, 12 och 14 utsnitt ur det;
-`area.NORSKA.chart_seed` 1960):** samma botten och sjökort i alla frön, i scenarierna och i världen.
+Norska havets `chart_seed` 1960):** samma botten och sjökort i alla frön, i scenarierna och i världen.
 - Bankernas bredd mot världen (verktygsboten, `varld.py`, 24 h, frön 1–8, lokalt på Macen; före: en bank ~5 nm längs
   ena sidan, dragen i varje spel, förlorad 2): västra banken 16 nm och kustbank 10 nm ⇒ förlorad 5, alla fem över
   bankerna (botten 169–255 m, båten nere på 150 m och fast); 11 och 5 nm ⇒ 5 (4 över banken); västra banken 7 nm och
@@ -1102,6 +1102,21 @@ och Nord-3:s botten och sjökort är desamma i alla frön (duellens korta hav, 1
 - Världen i Actions (`matning_ci.py 24 frön=8`, före `m7-3-fore` ⇒ efter `m7-3-efter2`): passiv oförändrad; ja förlorad
   2 ⇒ 2, jakter med anfall 48 ⇒ 33, i luckor > 30 min 28 ⇒ 30 %, vägd 24 ⇒ 25 min; verktyg förlorad 2 ⇒ 2, jakter 49
   ⇒ 50, luckor 17 ⇒ 15 %, vägd 12 ⇒ 12 min. Med de breda bankerna (`m7-3-efter`): verktyg förlorad 5, ja 2.
+
+**Norska havet i världen (2026-12-21, 7.4, `varld.py scenario=norska-varld`, Actions, 24 h, frön 1–8; inom parentes
+Karibien efter 7.3, `m7-3-efter2`):**
+- ja: 8 patrullerar (förlorad 2). 55 uppgifter (32), rapporter och pejlingar 22 och 21, jaktgrupper 21. Jakter med
+  anfall 40, alla undan efter i median 39 min (längst 116). Jagad 32 % av tiden (33), beredskapen högst 3,9. Lucka i median
+  3 min, p90 25 min, 29 % av tiden i luckor över 30 min (30), vägd 24 min (25), 34 telegram och 118 förslag per dygn.
+- verktyg: 8 patrullerar (förlorad 2). Jakter med anfall 55, 53 undan och 2 pågår. Jagad 40 % (44), beredskapen högst
+  4,3. Lucka i median 3 min, 26 % i luckor över 30 min (15), vägd 24 min (12).
+- passiv: 5 patrullerar, 3 förlorade (0). Frö 3 och 6: jagarnas sjunkbomber, skrovet brast efter ~7 h. I frö 7 (alla tre
+  körda om lokalt) stoppade flygets sjunkbomber reaktorn; ingen startade om den, batteriet tog slut och båten sjönk efter 20 h.
+- Jaktubåtarna: 47 ubåtar inne, jaktubåten hörd 0–1 gånger, följde 4 (ja) och 6 (verktyg), sköt aldrig. B-94 hölls nere
+  50 gånger (18–28): jagarnas rutor täcker dess ruta i väster.
+- Djupt överallt (ryggen ~900–1 200 m): båten kommer alltid under laddningarna, till skillnad från Karibiens banker.
+- Mätt innan världens kort räknades ur svansens i stället för tvärtom; djupen skiljer mindre än 10⁻⁹ m.
+- `kontroll.py`: som baslinjen, inte omsparad.
 
 **Clyde i världen (2026-12-21, 7.1 (3), `varld.py scenario=clyde-varld`, Actions, 24 h, frön 1–8):**
 - ja: 8 patrullerar. Underrättelser 19, rapporter och pejlingar 31, jaktgrupper 31. Jakter med anfall 15, alla undan

@@ -140,9 +140,9 @@ PEACE_GIVE_UP_S = 2 * 3600
 PEACE_LETHAL_S = 60 * 60
 NOTICE_AT = (1.5, 3.0)      # stabens telegram: ökad, stark (hysteres `NOTICE_HYST`)
 NOTICE_HYST = 0.5
-HELD_TEXT = ("FRÅN HUVUDSTABEN. B-36 RAPPORTERAR KL {clock}: HÅLLS NERE AV JAGARE {at}. "
+HELD_TEXT = ("FRÅN HUVUDSTABEN. {name} RAPPORTERAR KL {clock}: HÅLLS NERE AV JAGARE {at}. "
              "FIENDEN SIGNALERAR MED ÖVNINGSLADDNINGAR ATT UBÅTEN SKA GÅ UPP.")
-FRIENDLY_TEXT = ("FRÅN HUVUDSTABEN. B-36 (PROJEKT 641) PATRULLERAR {at} DE NÄRMASTE {hours} TIMMARNA. "
+FRIENDLY_TEXT = ("FRÅN HUVUDSTABEN. {name} (PROJEKT 641) PATRULLERAR {at} DE NÄRMASTE {hours} TIMMARNA. "
                  "SKJUT EJ PÅ OIDENTIFIERADE UBÅTAR.")
 # de andra spelarnas båtar (7.0): staben meddelar var och en när en annan av våra båtar gått in och när den lämnat
 FRIEND_BOAT_TEXT = ("FRÅN HUVUDSTABEN. {name} (PROJEKT 627) HAR GÅTT IN I {area} OCH PATRULLERAR {at}. "
@@ -241,6 +241,7 @@ class CrisisNews:
     kind: str
     line: tuple[float, float, float, float] | None = None
     moved: bool = False
+    text: str = ""              # områdets egen text (`area.Crisis.text`, 7.4); tomt: `CRISIS_TEXT`
 
 
 @dataclass(frozen=True)
@@ -455,11 +456,11 @@ class WorldTheatre(Theatre):
             while state + 1 < len(NOTICES) and level >= NOTICE_AT[state]:
                 state += 1
             self.notice = state
-            news = CrisisNews("beredskap")
+            news = CrisisNews("beredskap", text=c.text)
         elif c.kind == "styrka":
             r = next(r for r in self.adef.routes if r.name == c.route)
             self._depart(world, Event(ev.t, "spaning", r.name, ev.seed), r)
-            news = CrisisNews("styrka")
+            news = CrisisNews("styrka", text=c.text)
         for b in world.all_boats:                   # också de som vilar: telegrammet väntar på dem
             if news is not None and not b.sunk:
                 self.assignment(b).queue.append(news)
@@ -503,7 +504,7 @@ class WorldTheatre(Theatre):
     def _crisis_message(self, world: World, boat, a: Assignment, item: CrisisNews) -> RadioMessage:
         area = self.area_name.upper()
         if item.kind != "linje":
-            return RadioMessage(CRISIS_TEXT[item.kind].format(area=area))
+            return RadioMessage((item.text or CRISIS_TEXT[item.kind]).format(area=area))
         ox, oy, words = self._origin(world, boat, a)
         x0, y0, x1, y1 = item.line
 
@@ -852,7 +853,8 @@ class WorldTheatre(Theatre):
         if isinstance(item, HeldNews):
             ox, oy, words = self._origin(world, boat, a)
             at = f"CIRKA {round(distance(ox, oy, item.x, item.y))} SJÖMIL {_compass(bearing_to(ox, oy, item.x, item.y))} {words}"
-            return RadioMessage(HELD_TEXT.format(clock=self._clock(item.t), at=at), {}, ("B-36", item.x, item.y, 2.0, item.t))
+            return RadioMessage(HELD_TEXT.format(name=item.name, clock=self._clock(item.t), at=at), {},
+                                (item.name, item.x, item.y, 2.0, item.t))
         if isinstance(item, Intel):
             return self._intel_message(world, boat, a, item)
         if item == "recall":
@@ -902,7 +904,7 @@ class WorldTheatre(Theatre):
         ox, oy, words = self._origin(world, boat, a)
         at = f"CIRKA {round(distance(ox, oy, cx, cy))} SJÖMIL {_compass(bearing_to(ox, oy, cx, cy))} {words}"
         hours = max(1, round((ai.until - world.time) / 3600))
-        return RadioMessage(FRIENDLY_TEXT.format(at=at, hours=hours), {}, ("B-36", cx, cy, sig, world.time))
+        return RadioMessage(FRIENDLY_TEXT.format(name=ai.name, at=at, hours=hours), {}, (ai.name, cx, cy, sig, world.time))
 
     def _friend_boat_message(self, world: World, boat, a: Assignment, item: FriendlyBoat) -> RadioMessage | None:
         """En annan spelares båt (7.0): var staben tror att den patrullerar (dess senaste rapport eller där staben
@@ -1185,7 +1187,8 @@ class WorldTheatre(Theatre):
                              turn_rate=4.0 if boat else 2.0, accel=0.5 if boat else 0.3, max_speed=24 if boat else 32),
                    side="enemy", has_radar=True)
         cls = PatrolBoatAI if boat else DestroyerAI
-        ai = cls(v, random.Random(rng.random()), area=self.area, patrol_speed=pd.speed_kn, box=box, leash_nm=4.0)
+        ai = cls(v, random.Random(rng.random()), area=self.area, patrol_speed=pd.speed_kn, box=box,
+                 leash_nm=pd.leash_nm)
         ai.roe = self._roe()
         ai.quiet_patrol = self.readiness.at(world.time) < NOTICE_AT[0]
         ai.overtake_kn = OVERTAKE_KN
@@ -1198,10 +1201,11 @@ class WorldTheatre(Theatre):
 
     def _hunt_start(self, fx: float, fy: float, far: tuple[float, float]) -> tuple[float, float]:
         """Varifrån jaktgruppen kommer: i ett kustområde (7.1) från basen närmast platsen, inte från en slumpad bäring
-        (som kunde ligga på land); dragningarna görs ändå, så att resten av strömmen är som i öppet hav."""
+        (som kunde ligga på land; inte i öppet hav, `PatrolDef.hunt_from_base` falskt, 7.4); dragningarna görs ändå, så
+        att resten av strömmen är som i öppet hav."""
         sx, sy = super()._hunt_start(fx, fy, far)
         pd = self.adef.patrol if self.adef is not None else None
-        if pd is None or not pd.bases:
+        if pd is None or not pd.bases or not pd.hunt_from_base:
             return sx, sy
         return min(pd.bases, key=lambda b: distance(fx, fy, *b))
 

@@ -6,7 +6,7 @@ trafiken och flyget. Krigspatrullen (`scenario/krig.py`) bygger sitt hav ur `KAR
 (`scenario/varld.py`) ur `KARIBIEN`, samma hav i större skala. Clyde (7.1) ur `CLYDE`; Barents (7.2) är två områden:
 `KOLA` (Kolafjorden och övningsområdet utanför, `scenario/ovning.py`) och `NORD3` (packisen i Nord-3, `arktis` och
 `duell`). Karibiens kvadrater (7.3) är var sitt område: `KVADRAT7` (`kuba`), `KVADRAT12` (`konvoj`) och `KARIBIEN_KRIG`
-(`krig`); Norska havet (`svansen`) är `NORSKA`.
+(`krig`). Norska havet (7.4) är `NORSKA`, och `svansen` spelar i mitten av det (`NORSKA_SVANSEN`).
 
 **Kalendern** (`Calendar`) är det som rör sig i området oavsett båtarna: konvojernas och styrkornas
 avgångar längs rutterna, fartygen som ligger på ankarplatserna och fiskebåtarnas resor till fiskelägena
@@ -97,7 +97,8 @@ class IceCamp:
 class SubPatrol:
     """En ubåt som patrullerar i området efter kalendern (3.12): kommer in från `entry` (utanför kanten), patrullerar
     rutan `box` (x0, y0, x1, y1) i `stay_s` från att den gått in och går sedan ut samma väg. `kind` är "foxtrot"
-    (B-36, sovjetisk) eller "ssn" (amerikansk jaktubåt); en åt gången per patrull, `every_s` mellan dem."""
+    (sovjetisk; `name` är båtens namn i stabens telegram: B-36 vid Kuba, B-94 i Norska havet) eller "ssn" (amerikansk
+    jaktubåt); en åt gången per patrull, `every_s` mellan dem."""
     name: str
     kind: str
     box: tuple[float, float, float, float]
@@ -128,7 +129,9 @@ class PatrolDef:
     på 30 nm, `campaign.PATROL_*`). `base` patrullerar i lugn (utöver den fasta bevakningen, `GuardDef`), en till för
     varje `step` i beredskapen upp till `max`. De kommer från och går hem till den närmaste av `bases` och patrullerar
     en av rutorna `boxes`. Jaktgrupperna efter en pejling kommer också från baserna (inte från en slumpad bäring,
-    som skulle lägga dem på land). `kind`: "patrol" (patrullbåt, `harbor.PatrolBoatAI`) eller "destroyer"."""
+    som skulle lägga dem på land). `kind`: "patrol" (patrullbåt, `harbor.PatrolBoatAI`) eller "destroyer". Öppet hav
+    (7.4, Norska havet): `leash_nm` None (jakten har ingen gräns kring rutan) och `hunt_from_base` falskt (jaktgruppen är
+    redan till sjöss och kommer från en slumpad bäring, som i Karibien)."""
     kind: str
     base: int
     max: int
@@ -136,6 +139,8 @@ class PatrolDef:
     bases: tuple[tuple[float, float], ...]
     boxes: tuple[tuple[float, float, float, float], ...]
     speed_kn: float = 9.0
+    leash_nm: float | None = 4.0
+    hunt_from_base: bool = True
 
 
 @dataclass(frozen=True)
@@ -146,7 +151,8 @@ class Crisis:
       mot Kuba (`traffic.MerchantAI`), och staben säger var den går;
     - "vänd": Moskva beordrar de sovjetiska fraktfartygen mot Kuba att vända; inga nya går in;
     - "beredskap": fiendens beredskap höjs till minst `level` (`Readiness.floor`) och sjunker inte under den igen;
-    - "styrka": en styrka avgår längs rutten `route` (som en avgång i kalendern, `kind` "spaning")."""
+    - "styrka": en styrka avgår längs rutten `route` (som en avgång i kalendern, `kind` "spaning").
+    `text`: områdets eget telegram från staben ({area} är områdets namn); tomt: `campaign.CRISIS_TEXT` (Kuba)."""
     name: str
     day: int
     clock: int
@@ -154,6 +160,7 @@ class Crisis:
     line: tuple[float, float, float, float] | None = None
     route: str = ""
     level: float = 0.0
+    text: str = ""
 
 
 @dataclass(frozen=True)
@@ -393,7 +400,8 @@ class AreaDef:
         världen, byggda en gång per process (`rng` används inte, men den som anropar drar den ändå, så att resten av
         fröet inte flyttas). `size_nm`: ett mindre hav än områdets (duellens korta variant), bara utan fast kort; det
         fasta kortet är alltid områdets. `start`: där båten börjar (Karibiens botten håller berget borta därifrån, 7.3).
-        Med `window` (7.3 (2)) är botten och kortet ett utsnitt ur ett annat områdes fasta kort (kvadraterna ur Karibien)."""
+        Med `window` (7.3 (2)) är botten och kortet ett utsnitt ur ett annat områdes fasta kort (kvadraterna ur Karibien);
+        origo får ligga utanför det (7.4: Norska havet är svansens hav och havet runt det)."""
         if self.window is not None:
             key, x0, y0 = self.window
             got = _FIXED_SEABEDS.get((self.key, "utsnitt"))
@@ -781,17 +789,74 @@ NORD3 = AreaDef(
 )
 
 # ------------------------------------------------------------------ Norska havet, krig 28 oktober
-# Norska havet på väg mot patrullområdet (`scenario/svansen.py`, 30 × 30 nm): djuphavet med en rygg
-# (`seabed.arctic_seabed`), natt, sjö 3, Norska strömmen mot nordost. Inga fartyg på ytan och inget flyg.
+# Djuphavet mellan Island och Nordnorge (60 × 60 nm, x österut, y norrut; platsen är mitten), med en rygg tvärs igenom
+# (`seabed.arctic_seabed`), Norska strömmen mot nordost och långa nätter. Världens område (7.4, `norska-varld`): krig.
+# NATO:s konvojer och landstigningsstyrkor går från Atlanten och Skottland mot Nordnorge; båtarna kommer in från
+# nordost, på väg från Kola. Svansens hav (`NORSKA_SVANSEN`) är mitten av det.
 NORSKA = AreaDef(
-    key="norska", name="Norska havet", place=(67.5, 2.0), size_nm=30.0,
+    key="norska", name="Norska havet", place=(67.5, 2.0), size_nm=60.0,
+    start_clock=6 * 3600 + 30 * 60, date="28 OKTOBER 1962",
+    sea_state=4, weather=(3, 6, 4), rain_per_h=0.25, fog_per_h=0.05,
+    # neutral sjöfart, gles: leden längs Norge (malmen, Vita havet) och Island–Norge
+    traffic=TrafficDef(lanes=(
+        Lane("norrgående", start=(22.0, -4.0), end=(64.0, 52.0), per_hour=0.35),
+        Lane("sydgående", start=(64.0, 58.0), end=(14.0, -4.0), per_hour=0.35),
+        Lane("Islandsleden österut", start=(-4.0, 40.0), end=(64.0, 30.0), per_hour=0.2),
+        Lane("Islandsleden västerut", start=(64.0, 36.0), end=(-4.0, 46.0), per_hour=0.2),
+    ), initial=4, remove_out_nm=OUT_OF_AREA_NM),
+    # spaningsflyget från Keflavik, i väster; i lugn sällan, som i Karibien
+    air=AirDef(first_s=(60 * 60, 3 * 3600), gap_s=(2 * 3600, 4 * 3600), entry=(-14.0, 22.0)),
+    routes=(
+        Route("väster", start=(-4.0, 12.0), end=(64.0, 46.0), kind="anfall", every_s=(3 * 3600, 6 * 3600)),
+        Route("söder", start=(16.0, -4.0), end=(58.0, 64.0), kind="anfall", every_s=(4 * 3600, 8 * 3600)),
+        Route("sydväst", start=(-4.0, 34.0), end=(64.0, 14.0), kind="spaning", every_s=(5 * 3600, 9 * 3600)),
+    ),
+    # sillfisket: drivgarnsfiskarna på natten i nordväst (Islandssillen), norska båtar i sydost
+    grounds=(
+        Ground("sillfisket", box=(4.0, 36.0, 24.0, 56.0), home=(-6.0, 50.0), night=(3, 5), day=(1, 2)),
+        Ground("norska fisket", box=(38.0, 6.0, 56.0, 24.0), home=(66.0, 12.0), night=(1, 3), day=(1, 3)),
+    ),
+    # B-94, en av Norra flottans dieselbåtar, i väster, och två amerikanska jaktubåtar som skuggar våra ubåtar på
+    # väg ut (svansens hav): en i norr och en i söder. B-36 är vid Kuba
+    subs=(
+        SubPatrol("B-94", "foxtrot", box=(6.0, 14.0, 28.0, 38.0), entry=(30.0, 66.0),
+                  every_s=(2 * 3600, 6 * 3600), stay_s=(12 * 3600, 20 * 3600)),
+        SubPatrol("jaktubåten i norr", "ssn", box=(26.0, 32.0, 54.0, 54.0), entry=(-6.0, 44.0),
+                  every_s=(2 * 3600, 6 * 3600), stay_s=(10 * 3600, 16 * 3600)),
+        SubPatrol("jaktubåten i söder", "ssn", box=(18.0, 6.0, 48.0, 28.0), entry=(20.0, -6.0),
+                  every_s=(4 * 3600, 8 * 3600), stay_s=(10 * 3600, 16 * 3600)),
+    ),
+    # krisens kalender: samma krig och samma dagar som i Karibien; ingen blockadlinje här, och huvudstyrkan går mot Norge
+    crisis=(
+        Crisis("beredskapen", 28, 18 * 3600, "beredskap", level=1.5),
+        Crisis("huvudstyrkan", 29, 30 * 60, "styrka", route="söder",
+               text="FRÅN HUVUDSTABEN. NATO:S HUVUDSTYRKA FÖR NORDNORGE HAR LÄMNAT SKOTTLAND. DEN VÄNTAS GÅ GENOM "
+                    "{area} I NATT."),
+    ),
+    # jagarna kommer från Skottland och Norge (söder och öster) och går hem dit; öppet hav som i Karibien: ingen gräns
+    # för en jakt, och jaktgruppen efter en pejling är redan till sjöss
+    patrol=PatrolDef("destroyer", base=1, max=4, step=1.5, bases=((12.0, -4.0), (44.0, -4.0), (64.0, 20.0)),
+                     boxes=((0.0, 0.0, 30.0, 30.0), (30.0, 0.0, 60.0, 30.0), (0.0, 30.0, 30.0, 60.0),
+                            (30.0, 30.0, 60.0, 60.0), (15.0, 15.0, 45.0, 45.0)),
+                     speed_kn=15.0, leash_nm=None, hunt_from_base=False),
+    background_noise=60.0, current_kn=0.3, current_set=30.0, night_visibility_nm=1.5,
+    # fast kort (7.4): svansens (7.3 (2)) med origo 15 nm in, så att ryggen och slätten fortsätter utanför det
+    seabed="arctic", window=("norska-svansen", -15.0, -15.0), chart_err_nm=0.8,
+    start_box=(32.0, 36.0, 56.0, 56.0), start_course=225.0,
+    helos=False,
+)
+
+# Norska havet på väg mot patrullområdet (`scenario/svansen.py`, 30 × 30 nm): mitten av världens område, natt, sjö 3. Inga
+# fartyg på ytan och inget flyg: bara ubåten akterut.
+NORSKA_SVANSEN = AreaDef(
+    key="norska-svansen", name="Norska havet", place=NORSKA.place, size_nm=30.0,
     start_clock=2 * 3600 + 43 * 60, date="28 OKTOBER 1962",
     sea_state=3, weather=None, rain_per_h=0.15, fog_per_h=0.05,
     traffic=TrafficDef(lanes=(), initial=0),
     air=None,
     background_noise=60.0, current_kn=0.3, current_set=30.0, night_visibility_nm=1.5,
-    seabed="arctic", chart_seed=1960, chart_err_nm=0.8,     # fast kort (7.3 (2))
+    seabed="arctic", chart_seed=1960, chart_err_nm=0.8,     # fast kort (7.3 (2)); världens (`NORSKA.window`) är samma
     helos=False,
 )
 
-AREAS = {a.key: a for a in (KVADRAT7, KVADRAT12, KARIBIEN_KRIG, KARIBIEN, CLYDE, KOLA, NORD3, NORSKA)}
+AREAS = {a.key: a for a in (KVADRAT7, KVADRAT12, KARIBIEN_KRIG, KARIBIEN, CLYDE, KOLA, NORD3, NORSKA, NORSKA_SVANSEN)}

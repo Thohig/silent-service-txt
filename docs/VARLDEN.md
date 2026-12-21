@@ -37,7 +37,7 @@ Världen är flera havsområden, var och en en egen `World` (akustik, väder, is
 | Område | Bygger på | Vad där finns |
 |---|---|---|
 | Barents hav / Kolafjorden | `arktis`, `ovning`, `duell`, fjorden | baser, övningsområden, isen |
-| Norska havet | `svansen` | konvojrutter, NATO-övningar, B-36, skuggare |
+| Norska havet | `svansen` | konvojrutter, NATO:s styrkor mot Nordnorge, B-94, skuggare (`norska-varld`, 7.4) |
 | Firth of Clyde | `clyde` | Polarisbåten, Holy Loch, fyrarna |
 | Karibien / Sargassohavet | `kuba`, `jagad`, `sundet` (Guantánamo), `konvoj`, `krig` (världspatrullen `karibien`, M3) | karantänlinjen, jagargrupper, konvojrutter i krig |
 | Danmarkssundet / GIUK | inget scenario än | genomfarten (senare, `PLAN_VARLDEN_D3.md` beslut 13) |

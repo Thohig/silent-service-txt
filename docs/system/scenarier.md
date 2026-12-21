@@ -542,6 +542,20 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Kolafjorden (`area.KOLA`) är inte i världen än. Den väntar på hamnen och rundturen vid kajen (7.6) och på
   överfarten.
 
+- **Norska havet i världen** (`norska-varld`, 7.4, 2026-12-21; `area.NORSKA`, `varld.build_world`, `campaign.WorldTheatre`):
+  världens fjärde område, 60 × 60 nm, **i krig** 28 oktober 06.30, sjö 4 (3–6). Inte i menyn och inte på servern än.
+  Mitten av det är svansens hav. Båtarna börjar i nordost, kurs 225 (`start_box`). Ordern: patrullera, konvojer och
+  styrkor går mot nordost och öster, skona neutrala och fiskebåtar, lyssna akterut efter jaktubåtar.
+  **Kalendern:** konvojer från väster (var 3–6 h) och söder (4–8 h) och styrkor från sydväst (5–9 h) mot Norge; inga
+  ankarplatser, alltså inga fotouppgifter. Sillfisket i nordväst och norska båtar i sydost; gles neutral trafik längs
+  Norge och till Island. **B-94** (Projekt 641) i väster: namnet kommer ur `SubPatrol.name`. Två amerikanska jaktubåtar,
+  en i norr och en i söder, som kan vara inne samtidigt. **Krisen:** beredskapen höjs till minst 1,5 den 28 kl 18, och
+  huvudstyrkan går in från söder den 29 kl 00.30, med områdets egen telegramtext (`Crisis.text`; Kubas annars). Ingen
+  blockadlinje.
+  **Jagarna** (`PatrolDef`): 1–4 efter beredskapen, från baserna i söder och öster (Skottland, Norge) och hem dit. Öppet
+  hav: ingen gräns kring rutan (`leash_nm` None), och jaktgruppen efter en pejling är redan till sjöss och kommer från en
+  slumpad bäring (`hunt_from_base` falskt), som i Karibien. Spaningsflyget kommer från väster; inga helikoptrar.
+
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i
   `docs/system/besattning.md`); jagads andra telegram villkorat (skarpa sjunkbomber); konvojen, duellen och

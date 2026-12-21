@@ -3,7 +3,7 @@ import json
 import random
 
 from sim import state as st
-from sim.area import AREAS, CLYDE, KARIBIEN, KARIBIEN_KRIG, KOLA, KVADRAT7, KVADRAT12, NORD3, NORSKA, Calendar
+from sim.area import (AREAS, CLYDE, KARIBIEN, KARIBIEN_KRIG, KOLA, KVADRAT7, KVADRAT12, NORD3, NORSKA_SVANSEN, Calendar)
 
 DAY = 24 * 3600
 
@@ -22,9 +22,9 @@ def test_the_caribbean_squares_and_the_norwegian_sea_build_their_sea_from_the_ar
     from sim.air import AirPatrol
     from sim.scenario import build_scenario
     from sim.traffic import TrafficGenerator
-    assert AREAS["kvadrat-7"] is KVADRAT7 and AREAS["kvadrat-12"] is KVADRAT12 and AREAS["norska"] is NORSKA
+    assert AREAS["kvadrat-7"] is KVADRAT7 and AREAS["kvadrat-12"] is KVADRAT12 and AREAS["norska-svansen"] is NORSKA_SVANSEN
     for keys, area in ((("kuba", "kuba-kort"), KVADRAT7), (("konvoj", "konvoj-kort", "konvoj-mot"), KVADRAT12),
-                       (("krig", "krig-kort"), KARIBIEN_KRIG), (("svansen-kort",), NORSKA)):
+                       (("krig", "krig-kort"), KARIBIEN_KRIG), (("svansen-kort",), NORSKA_SVANSEN)):
         for key in keys:
             sc = build_scenario(key, random.Random(4))
             w, env = sc.world, sc.world.env
@@ -39,22 +39,22 @@ def test_the_caribbean_squares_and_the_norwegian_sea_build_their_sea_from_the_ar
     kuba = build_scenario("kuba", random.Random(4)).world.env.weather
     assert kuba.trend == ((0, 3), (2 * 3600, 4))          # prognosen i ordern: tilltagande till 4
     tail = build_scenario("svansen-kort", random.Random(4)).world.env
-    assert tail.background_noise == NORSKA.background_noise and tail.night_visibility_nm == NORSKA.night_visibility_nm
-    assert tail.current_set == NORSKA.current_set and tail.weather is None
+    assert tail.background_noise == NORSKA_SVANSEN.background_noise and tail.night_visibility_nm == NORSKA_SVANSEN.night_visibility_nm
+    assert tail.current_set == NORSKA_SVANSEN.current_set and tail.weather is None
 
 
 def test_the_caribbean_squares_are_windows_of_one_fixed_chart_shared_with_the_world():
     """7.3 (2): Karibien har ett fast kort (världspatrullens, 60 × 60 nm), och kvadraterna 7, 12 och 14 är utsnitt ur det:
     samma botten och sjökort i varje frö och variant, och samma djup som världen på samma ställe. Norska havet har sitt
-    eget fasta kort."""
+    eget fasta kort (svansens hav är mitten av världens, 7.4: `test_norska_varld.py`)."""
     import numpy as np
     from sim.scenario import build_scenario
-    assert KARIBIEN.chart_seed is not None and NORSKA.chart_seed is not None
+    assert KARIBIEN.chart_seed is not None and NORSKA_SVANSEN.chart_seed is not None
     world = build_scenario("karibien", random.Random(3))
     assert world.world.env.seabed == build_scenario("karibien", random.Random(8)).world.env.seabed
     xs, ys = np.meshgrid(np.linspace(0, 20, 9), np.linspace(0, 20, 9))
     for keys, area in ((("kuba", "kuba-kort"), KVADRAT7), (("konvoj", "konvoj-kort", "konvoj-mot"), KVADRAT12),
-                       (("krig", "krig-kort"), KARIBIEN_KRIG), (("svansen-kort",), NORSKA)):
+                       (("krig", "krig-kort"), KARIBIEN_KRIG), (("svansen-kort",), NORSKA_SVANSEN)):
         scs = [build_scenario(k, random.Random(s)) for k in keys for s in (0, 5)]
         first = scs[0]
         for sc in scs[1:]:
