@@ -69,6 +69,13 @@ jobs:
           path: tider-${{ matrix.del }}.json
           retention-days: 14
 
+  # Läser koden sparfilerna från den version som ligger ute (steg U1)? Samma prov kräver pages.yml före utläggningen.
+  sparprov:
+    uses: ./.github/workflows/sparprov.yml
+    permissions:
+      contents: read
+      actions: read
+
   # Webbklienten (web/client/, TypeScript): typkontroll och vitest.
   klient:
     runs-on: ubuntu-latest

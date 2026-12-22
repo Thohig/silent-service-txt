@@ -416,6 +416,37 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
   (`tests/test_deploy.py`). På servern sedan 2026-12-17 (1.10): första versionen kom genom `pages`, hälsan svarar
   utifrån, en websocket från `https://thohig.github.io` öppnas och andra `Origin` får 403.
 
+### Sparfilerna provas före utläggningen (U1, 2026-12-21)
+
+Servern som läggs ut öppnar världarna som den förra sparade. Går en fil inte att läsa börjar världen om, och kaptenerna
+förlorar sina båtar. Därför kräver jobbet `server` i `pages.yml` att `sparprov` gått igenom (`needs`): faller det, eller
+går det inte att köra, läggs varken servern eller sidan ut. Samma prov går i `tester.yml`, så `tests/ci.py` visar det
+före en push till main. Båda anropar `.github/workflows/sparprov.yml`. För hand, med koden i den kopia det körs från:
+
+```bash
+uv run python kalibrering/sparprov.py --fran 9856930     # den utlagda commiten
+uv run python kalibrering/sparprov.py                    # den som pages.yml senast lade ut (frågar gh)
+```
+
+- **De gamla filerna** byggs av den gamla koden själv (`git archive` av commiten i en tillfällig mapp): varje område den
+  versionen har, spelat en halvtimme med kaptener ombord, med starpom och i vila, order på väg, en markering, en båt på
+  väg till varje granne (`overfarter.json`), en överfart som lobbyn inte kvitterat och en spärrad och en hemkallad
+  spelare. Inget hämtas från servern. *Varför inte en sparad fixtur:* den måste förnyas vid varje utläggning, och den
+  gång det glöms provas fel version. Så här följer filen alltid den version som faktiskt ligger ute.
+- **Varje område** öppnas med den nya koden: samma epok, båtar, platser och ägare, kaptenerna får sina båtar, havet spelar
+  vidare i tid 10 med ja-botar och världsoraklet, sparas och läses igen. **Lobbyn** (den riktiga servern på 127.0.0.1)
+  startar med alla filerna, och kaptenerna går in över websocket; båtarna på väg kommer fram.
+- **Ett område som tagits bort:** servern startar, filen ligger kvar orörd, och kaptenen med en båt där får ett svar och en
+  ny båt i ett öppet område. En båt på väg därifrån kommer fram, eller så blir det en varning att den är borta.
+- **Ska världen börja om** höjs `sim.state.EPOCH` i samma ändring. Provet godtar det och ser att den gamla världen arkiveras
+  och att kaptenen får veta det. Utan höjningen faller provet, också när orsaken är fler platser i området
+  (`omrade.BOATS`: ett hav byggt för färre båtar öppnas inte).
+- **Felkoder:** 0 allt gick, 1 en gammal fil går inte att läsa eller spela, 2 provet gick inte att köra. Larmen per båt
+  (oraklets regel 7, till exempel tjat) är varningar: de gäller spelet, inte filen.
+- **Vilken commit som ligger ute** står i namnet på körningen (`run-name` i `pages.yml`); provet tar den senaste körningen
+  vars steg `Skicka` gick bra. Väntar servern på att rum ska stängas kan en ännu äldre version gå där: då provas inte den.
+- `tests/test_sparprov.py` har en sparad fil i formatet från 2026-12-21 (`tests/data/sparprov/`), som ska gå att läsa framöver.
+
 ## 6. Mätas före gränserna sätts
 
 Med botar (`kalibrering/duell_ovning.py` mot servern): minne per rum och process, processor per rum i tid 1
