@@ -10,7 +10,6 @@ ska räcka för att skriva dem på nytt. Tiderna är uppskattningar.
 | 1 | *Utläggning 2* | |
 | 2 | **L1–L3** ljuden | 3 h |
 | | *Utläggning 3* | |
-| 3 | **B1** Archipov-ögonblicket och patrullrapporten | 1 h |
 | 4 | **R1–R6** båten som karta och avdelningarna | 4,5 h |
 | 5 | **9.1** scenariots upplägg i världen, **D1** väderomslaget och sonarbojarna | 3 h |
 | 6 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
@@ -40,14 +39,6 @@ visas i siffror, ingen har lyssnat.
   skattade fart när den är god eller säker; knak och dropp oregelbundet i stället för i slingan på 6 s. Under ~2,5 MB.
 - **L3, det som saknas.** Ljud för helikopterns sänksonar, slammer och omladdning; ett test att inget slag är tyst av
   misstag. Skilda volymer för larm, hydrofon och bakgrund i inställningarna. Namnen i `AVDELNINGSLJUD` hålls stabila för R1–R6.
-
-## B1, berättelsen
-
-- **Archipov-ögonblicket.** Efter lång jakt (t.ex. över 2 h), med övningsladdningar och utan samband länge, tar
-  kärnvapenrådet upp frågan, och starpom säger sitt ("De fäller övningsladdningar. Det är ingen attack."). Kaptenen väljer;
-  kärnladdningen kräver upprepad order och föreslås aldrig. Båda vägarna får följder i epoken. Högst en gång per patrull, i
-  en minoritet av långa jakter, ur kunskapen och utan manus.
-- **Patrullrapporten.** Slutrapporten inleds med 3–5 meningar prosa av starpom ur kunskapen och loggboken, aldrig sanningen.
 
 ## R1–R6, båten som karta
 

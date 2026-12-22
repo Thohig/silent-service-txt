@@ -23,7 +23,8 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Kunskapen** har fått jakterna (`Knowledge.hunts`): från första till senaste tecknet, med fällningarna.
 - **Var:** `sim/war.py` (`held_down`, gränserna), `sim/stations/council.py`, `sim/knowledge.py` (`Hunt`), `sim/epok.py`
   (`went_up`, `Incident.weight`), `sim/campaign.py` (`calmed`), radions `moscow_t`. Tester: `tests/test_archipov.py`.
-- **Kalibrering:** fingeravtrycket är oförändrat; ögonblicket kom i 4 av 30 långa jakter (`kalibrering/README.md`).
+- **Kalibrering:** fingeravtrycket är oförändrat; ögonblicket kom i 4 av 30 långa jakter
+  när gränserna valdes och i 3 av 39 på nya frön, `kontroll.py` som baslinjen (`kalibrering/README.md`).
 - **Beslutat av kaptenen:** kärnladdningen är förbjuden i alla världens hav också i krisen, och ett ensamt skott tippar aldrig.
 - **Sparfilernas** version är oförändrad (`sparprov.py --fran 6f078d5`: felkod 0).
 
