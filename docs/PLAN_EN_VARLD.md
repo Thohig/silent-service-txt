@@ -473,9 +473,9 @@ Båda passen når målen, lasten ryms, och kaptenen har fått siffrorna inför f
 - Hur mycket minne det sparar att öppna haven i tur och ordning, och vad ett pass kostar, är uppskattat.
 - Hur passen bevakades i oktober 1962 är inte kontrollerat mot källor.
 
-## Frågorna till kaptenen
+## Kaptenens svar på frågorna
 
-Obesvarade 2026-12-22. Tills svaret kommer gäller det som står under "Stoppar".
+**Besvarade 2026-12-22: alla nio förslagen gäller.** Det som står under "Stoppar" stoppar alltså inget längre, och "om kaptenen säger ja" i planen är ett ja. Världarna får börja om en gång, vid utläggningen av V1, V2 och 9.2 tillsammans. Själva utläggningen kräver ändå hans ord när den är klar.
 
 1. **Får de pågående världarna börja om när V1 och V2 läggs ut tillsammans med 9.2? Kaptenerna förlorar sina båtar och får veta varför. Att gå tillbaka till den förra versionen efteråt kräver kopian som servern tar före bytet, och det som spelats sedan dess går då förlorat.**
    - Förslag: Ja, en enda gång för alla tre. Då börjar alla verkligen i fred samma ögonblick. Alternativet, att ta in dagens hav, kräver mer kod, och ett hav kan då gå från fred till krig över en natt.
