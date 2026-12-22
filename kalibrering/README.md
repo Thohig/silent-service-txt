@@ -206,6 +206,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `starpom.py` | kuba, konvoj (kommaseparerade), frön, ev. `salva` | kaptenen lämnar över och sover, går till centralen för sina beslut; med `salva` skjuter han där (som `konvoj_salva.py`); mot samma kapten utan starpom |
 | `langvag.py` | scenarier (kommaseparerade), frön | ja-boten; radiogram med masten och på långvåg, stympade och missade sambandstillfällen |
 | `ytskott.py` | (eget upplägg) typer, frön (24) | ytläge, stillaliggande jagare 1–6 nm, radar varje minut i 10 min, sedan ett skott (eller `salva`) per typ |
+| `uppe.py` | [frön, 2] | går upp genast och ligger kvar i alla scenarier: utfallet, tiden mot patrullens tidsgräns, skrovet (fastnar inget spel?) |
 | `skott_saker.py` | scenarier, frön (1-16 eller 1,4,7), minuter, typer (53-61, SET-53, salva), max skott per spel | ja-boten; vid varje säker lösning (högst var 5:e min per kontakt) spelas fröet om och kaptenen skjuter; lösningens fel, siktfelet och utfallet. `PYTHONHASHSEED=0` |
 | `provspel.py` | scenarier (kommaseparerade), timmar, frö | provspelskaptenen: ja, rutinorder, vyer, periskop, eld på god lösning ≤ 3 nm; hela rapportflödet till `logs/provspel/` att läsa |
 | `kaos.py` | scenarier, frön (kommaseparerade), minuter | kaosboten: slumpade, udda och felaktiga order (också `länsa`, `läns stopp`, `reparera …`), ja/nej/jest på förslagen, vyer varje minut; letar undantag, oifyllda fält, punktdecimaler, kurser utan tre siffror, NaN, sanningens id:n; flödet till `logs/kaos/` |
@@ -609,6 +610,30 @@ Det som är kvar: i scenarierna TMA (själva LM-räkningen) och paketen; i värl
 utbredningen per kontakt), sparandet (~7 %) och jagarnas AI.
 
 ## Siffrorna
+
+**Aldrig slut i ytläge (2026-12-22, `enemy.DestroyerAI._against_surfaced`).** `kontroll.py`, alla scenarier, 294f41b ⇒
+07faea1: det enda som flyttat är sundet med passiva boten.
+
+| sundet, passiv, 8 frön | före | efter |
+|---|---|---|
+| `forced` | 4 (median 220 min) | 0 |
+| `patrol_end` | 4 (420 min) | 8 (420 min) |
+
+Kanonerna (kuba, en jagare med skarpa regler, dagsljus, vi i ytläge i 5 knop, 16 frön per avstånd):
+
+| jagaren börjar på | dyker till 60 m på första varningen (15 min) | ligger kvar (högst 30 min) |
+|---|---|---|
+| 1 nm | 0 av 16 förlorade | 16 av 16, median 8 min (9 rammade) |
+| 2 nm | 0 av 16 | 16 av 16, 8 min (2 rammade) |
+| 3 nm | 0 av 16 | 16 av 16, 9 min (6 rammade) |
+| 4,5 nm | 0 av 16 | 16 av 16, 12 min (14 rammade) |
+
+Ingen av dem som dök blev träffad av en granat. `uppe.py` (går upp genast och ligger kvar, frön 0–1, alla scenarier utom provturen):
+inget spel gick längre än patrullens tidsgräns. I krigsscenarierna blev konvoj, konvoj-mot, krig (73 och 620 min) och
+världspatrullen (114 och 130 min) förluster av kanoner eller rammning, konvoj-kort en av två, krig-kort ingen. I jagad-kort är
+jagarna redan skarpa: rammad efter 6 och 8 min. Kuba, jagad, sundet,
+clyde-in och ovning-kort gick tiden ut. I duellerna och svansen-kort förlorades 6 av 8 ("skrovet brast"), i arktis båda (röken);
+clyde och ovning slutade på grund.
 
 **Archipov-ögonblicket (B1, 2026-12-22, `war.held_down`).** Havet som på servern (`snabbvarld.epoch_game`), 14 h, en kapten,
 ja- och undvik-boten, karibien, norska och clyde (24 spel, frön 1–5). 30 jakter var minst 2 h i kunskapen (tecken högst

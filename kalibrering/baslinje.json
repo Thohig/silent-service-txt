@@ -242,21 +242,19 @@
  "sundet": {
   "passiv": {
    "utfall": {
-    "forced": 4,
-    "patrol_end": 4
+    "patrol_end": 8
    },
    "frön": {
-    "0": "forced",
+    "0": "patrol_end",
     "1": "patrol_end",
-    "2": "forced",
+    "2": "patrol_end",
     "3": "patrol_end",
-    "4": "forced",
+    "4": "patrol_end",
     "5": "patrol_end",
-    "6": "forced",
+    "6": "patrol_end",
     "7": "patrol_end"
    },
    "minuter": {
-    "forced": 220,
     "patrol_end": 420
    }
   },
@@ -963,5 +961,5 @@
    }
   }
  },
- "_commit": "c0b3a11"
+ "_commit": "07faea1"
 }
