@@ -29,7 +29,7 @@ Ur `docs/gemensam-server.md` (Gemensamma regler, Att lägga till fler spel):
 |---|---|
 | Ledig port på 127.0.0.1, skriven i portlistan först | **8802** (8800 är reserverad för närvaron, 8801 Ubåtssim) |
 | En väg i Caddy, lagd bakom spelets egen väg | **`/k114*`**: `/k114` (websocket) och `/k114/halsa` |
-| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 1 GB (sedan 7.10, förut 256 MB; kräver att `installera.sh` körs om, § 5) och 100 % (uppmätt, § 6) |
+| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 1 GB (sedan 7.10, förut 256 MB) och 150 % (sedan 2026-12-22, förut 100 %), satta på servern 2026-12-22 (§ 6) |
 | `Origin` bara `https://thohig.github.io`; `X-Forwarded-For` bara från 127.0.0.1 | i servern |
 | Gränser per IP-adress (förbindelser, nya rum per timme), IPv6 per /64 | i servern |
 | Inga konton, slumpade namn, ingen fritext mellan främlingar | båtarna heter K-114/K-119 i övningsduellen och B-59, B-130, B-4 … i världen; ordern går bara till den egna båten, ingen chatt |
@@ -517,7 +517,7 @@ båt i tid 10, `ja` var 20:e s, kurs var 30:e spelminut, med det fasta kortet so
 - **Clyde är dyrast:** 206 MB med 3 kaptener och ~400–440 MB med 8 (Karibien ~160). Det planar ut efter ~3,5 h och är ingen
   läcka: sjökortets många delar, som servern håller per båt (`remote.ChartItems`), och navigatörens botten.
 - **Processorn:** servern är ~2,5 gånger långsammare per kärna, så 0,29–0,38 här blir ~0,7–0,95 kärna där, en uppskattning.
-  Det ryms i `CPUQuota=100%` men nästan utan marginal när alla tolv går i tid 10 samtidigt. Räcker det inte går haven
+  `CPUQuota` höjdes därför till 150 % (2026-12-22): i 100 % ryms det nästan utan marginal när alla tolv går i tid 10 samtidigt. Räcker det inte går haven
   långsammare än tid 10, och svaren blir segare; inget går sönder. 150 % ger marginal (ett beslut).
 - Summorna är processernas RSS och räknar delade bibliotek flera gånger: tjänstens minne i systemd är något lägre. På
   servern läses det med `systemctl show k114 -p MemoryPeak,CPUUsageNSec`.

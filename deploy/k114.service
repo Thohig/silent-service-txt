@@ -33,9 +33,9 @@ RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 # Tolv kaptener i världen (7.10), uppmätt på Macen med kalibrering/omraden_last.py (docs/SERVER.md § 6): 310-560 MB, och
 # ~870 MB när tolv går in samtidigt efter en omstart i fyra hav med åtta båtar var i filen (Clyde ensamt upp till ~440).
 MemoryMax=1G
-# Högst en av serverns två processorer, så att de andra spelen alltid får plats
-# (docs/gemensam-server.md i serverrepot).
-CPUQuota=100%
+# Högst en och en halv av serverns två processorer (kaptenens beslut 2026-12-22): tolv kaptener i tid 10 beräknas ta
+# 0,7-0,95 kärna (docs/SERVER.md § 6), och de andra spelen har alltid minst en halv (docs/gemensam-server.md i serverrepot).
+CPUQuota=150%
 # Räknar tjänstens trafik åt trafikvakten i serverrepot.
 IPAccounting=yes
 
