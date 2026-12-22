@@ -17,6 +17,74 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Hittat på vägen, inte rättat** (`docs/TODO.md`): radions "lämna platsen" föreslår 100 m också där kortet visar 50, navigatören
   föreslår botten medan de har oss, och `fart` efter `botten` låter djupordern stå.
 
+## 2026-12-22 – L3: ljuden som saknades, och skilda volymer
+
+- **I spel:** helikopterns sänksonar hörs: två korta, ljusa pulser som glider nedåt, skilda från jagarens långa ton. Den glesas som de
+  andra pingarna. Förut var den tyst fast sonar rapporterade den.
+- **Omladdningen och slammer hörs i centralen**, dämpade av skotten: kättingen när torpeden går in, bakluckan när den stängs, och lösa
+  föremål som far i durken när båten lutar brant. En kollision får smällen genom skrovet. Svagare i hytten, och omladdningen svagare
+  på smygmotorn och under jakt.
+- **Tre volymer** i inställningarna: larm, hydrofon och bakgrund, med ett kort prov när man ändrar. 100 % är blandningen som förut.
+  Larmen går inte under 50 %; bara `ljud av` tystar dem. Under spelet: `ljud larm 50`, `ljud hydrofon 50`, `ljud bakgrund av`.
+- **Skadekontrollens ljud** är omvägda mot varandra: reparationens slag och filningen 6 dB starkare, pumparna 4, dropparna 4 svagare.
+- **Bara ljudet** är ändrat: loggen, rapporterna och `sim/` är desamma. Verkstaden får sänksonaren och skadekontrollens nya styrkor.
+- **Var:** `web/client/src/ljud/volym.ts` och `egna.ts` (nya), `mixer.ts` (en nod per grupp), `ljudbord.ts`, `pingar.ts`, `sidor.ts`,
+  `ui/audio.py` (`synth_dip_ping`), `ui/ambience.py` och `mal.ts` (styrkorna). Tester: `test/ljudslag.test.ts` (inget slag tyst av
+  misstag), `test/volym.test.ts`, `test/pingar.test.ts`, `tests/test_webbljud.py`.
+- **Mätt** (`ljudspel.py`, `ljudmat.py --ombord`; ingen har lyssnat): sänksonaren 4,3 gånger i timmen i Karibien i tid 1 och 11,6 i
+  tid 10, fortfarande högst 5 pingar i minuten utan någon nära; slammer 1,2 och 4,2. Filerna är 2,47 MB.
+
+## 2026-12-22 – L2: ljudens kvalitet
+
+- **I spel:** explosionerna, kärnladdningen, avfyringen, reaktorn och turbinen har fått ett mellanregister, så att de ska höras
+  också i en bärbar dators högtalare.
+- **Samma ljud kommer inte två gånger i rad:** ping, detonation och is finns i fyra varianter, plask, brytningsljud och avfyring i tre.
+- **Det som hörs svagt låter dovare och med mer eko**, inte bara lägre. Det följer signalöverskottet, som är det enda klienten vet,
+  och gäller också propellrarna i bakgrunden. En ren ton (ping, undervattenstelefon) behåller sin ton.
+- **Propellrarna går fortare när målet gör det:** takten följer plottets skattade fart när lösningen är god eller säker, annars som
+  förut. Farten är den som redan står i översiktens kontakttabell; inget nytt skickas från servern.
+- **Knak, droppar, reparationens slag och sorlet** kommer med oregelbundna mellanrum i stället för på samma ställe var 6:e sekund.
+- **Bara ljudet** är ändrat: loggen, rapporterna och `sim/` är desamma. Verkstaden får mellanregistret, inte resten.
+- **Var:** `web/client/src/ljud/klang.ts` (ny), `mixer.ts` (varianter, händelser, eko, `skarva`), `mal.ts` (`propellertakt`,
+  `plottetsFarter`), `web/ljud.py` (`VARIANTER`, `HANDELSER`, `beds`), `ui/ambience.py` (`_with_mid`), `ui/audio.py`. Tester:
+  `test/ljudkvalitet.test.ts`, `tests/test_webbljud.py`.
+- **Mätt** (`kalibrering/ljudmat.py`; ingen har lyssnat): genom en högtalare utan bas låter explosionen 3,7 dB starkare,
+  kärnladdningen 5,2, reaktorn 5,2, turbinen 3,5, avfyringen 1,9 och smällen i avdelningen 12,7, medan den totala nivån är
+  0,4–2,0 dB lägre. A-vägt, närmare hur örat hör, är de flesta av dem däremot 3–6 dB starkare också i hörlurar. Slingornas skarvar
+  är inte större än slingans egna knyckar, och filerna är 2,46 MB (förut 2,79).
+
+## 2026-12-22 – L1 rättat efter granskningen: jakten hörs hela vägen, och bara det som hörts räknas
+
+- **I spel:** en jagare som jagar oss hörs tätt så länge jakten pågår. Förut gällde det bara den första minuten, och sedan
+  gallrades hans pingar på 65–74 dB som en patrulljagares. Tätheten slutar när sonar säger att takten minskat, eller när vi inte
+  längre är jagade.
+- **Ett ljud som aldrig hördes tystar inte nästa.** Det första ljudet av varje slag var tyst, för att det inte var hämtat, och
+  räknades ändå: undervattenstelefonen kunde dröja en minut. Nu räknas ljudet först när det spelats, och hydrofonens och de egna
+  ljuden hämtas så fort ljudet är på, som larmen.
+- **Bara ljudet i webbklienten** är ändrat.
+- **Var:** `web/client/src/ljud/pingar.ts` (`Pinggles.jakt`, `prova`, `spelad`), `transienter.ts` (`prova`, `spelat`), `ljudbord.ts`
+  (`FORLADDA`, `hort`). Tester: `test/pingar.test.ts`, `test/larm.test.ts`.
+- **Mätt** (`mat_ljud.mjs`, som nu räknar hela jakten som nära; ja-boten, frön 1–4 i 8 h, Clyde 1–2): jägarnas pingar på 65–74 dB i
+  tid 1, före L1 ⇒ L1 ⇒ nu: Karibien 179 ⇒ 55 ⇒ 176 av 183, Norska havet 253 ⇒ 89 ⇒ 250 av 256, Clyde 48 ⇒ 21 ⇒ 48 av 48.
+  Utan någon nära är det fortfarande högst 5 pingar i minuten.
+
+## 2026-12-22 – L1: hur ofta ljuden hörs
+
+- **I spel:** när ingen är nära hörs några pingar i minuten i stället för tiotals, och en rapport låter dig höra tre pingar
+  från den den gäller. En jagare nära eller i snabb takt hörs tätt som förut, och går alltid före.
+- **Det långa stridslarmet** betyder nu fara: torped, laddningar nära, en nära eller snabb pingare, kärnladdning. En avlägsen ping
+  eller ett avlägset plask ger en kort, låg ton. Medan samma fara pågår blir larmet kort, aldrig tyst; en ny fara ljuder alltid långt.
+- **Isen** knakar ungefär en gång i minuten i tid 10, inte elva. Avlägsna signalladdningar, undervattenstelefonen, bojarna och de korta
+  larmen om samma sak upprepas glesare.
+- **Rättat på köpet:** det första larmet kunde vara tyst, för att ljudet hämtades först när det behövdes, och ett larm kunde
+  falla bort när sex ljud redan hördes.
+- **Bara ljudet i webbklienten** är ändrat. Loggen, vattenfallet, rösten, `sim/` och verkstaden är desamma.
+- **Var:** `web/client/src/ljud/` (`pingar.ts`, nya `larm.ts` och `transienter.ts`, `ljudbord.ts`). Tester:
+  `test/pingar.test.ts`, `test/larm.test.ts`.
+- **Mätt** (`kalibrering/ljudspel.py` och `web/client/mat_ljud.mjs`, ja-boten, 40 h per hav, tid 10): pingar utan någon nära
+  2,7–5,0 ⇒ 1,2–1,9 i minuten och högst 5 (förut 55); över hela patrullen 4,5–6,6 ⇒ 2,8–3,8; det långa larmet 13–18 ⇒ 5–9 i
+  timmen; isen 10,7 ⇒ 1,2 i minuten. Ingen har lyssnat.
+
 ## 2026-12-22 – K1 rättat efter granskningen: linjen på kortet, och skytten när området stängt
 
 - **I spel:** en kaptens nya båt i Karibien har karantänlinjen på kortet där den ligger när han går in. Förut låg märket kvar
