@@ -20,6 +20,8 @@ Mot dötiden i världen (spånat 2026-12-19). Inga slumpade kriser: allt kommer 
 området och fienden, och hörs som besättningens rapporter och förslag.
 
 - **Mässen och kortspelet**: byggd i planens 5.3 (2026-12-20, `sim/durak.py`, `sim/stations/mess.py`; `docs/system/besattning.md`).
+- **Väderomslaget och sonarbojarna**: byggda i D1 (2026-12-22; `docs/system/hav.md`, Barometern, och
+  `docs/system/scenarier.md`, Bojfältet).
 - **Skiktet över dygnet:** solen värmer ytan, språngskiktet stiger på eftermiddagen och sjunker på natten;
   sonar föreslår att mäta skiktet ("djup 80") och rapporterar var det står.
 - **Torpedernas laddning:** de elektriska torpederna laddas och kontrolleras med jämna mellanrum; torpedrummet
@@ -28,12 +30,9 @@ området och fienden, och hörs som besättningens rapporter och förslag.
   att lägga oss i dess ljud.
 - **Ett nytt skrammel efter fart:** slitaget (`damage.py`) märks innan det blir ett haveri ("nytt skrammel
   akterut över 12 knop"); undvik farten eller `reparera`.
-- **Väderomslag i förväg:** barometern faller; vakthavande säger att periskopdjupet blir svårt i natt och
-  föreslår att sända innan.
 - **Biologiska ljud:** valar och pistolräkor vid gryning och skymning nära bankerna, kontakter som sonar
   klassar bort.
 - **Stjärnfix i skymningen:** navigatören föreslår själv en fix vid nautisk skymning.
-- **Sonarbojar från flyget:** plasket hörs, ett tecken på att fienden söker (3.11) innan jagarna kommer.
 - **Soporna:** tyngda säckar på natten, en transient och ett spår som fienden kan hitta på dagen.
 - **Fraktfartygen mot Kuba:** staben vill veta vilka sovjetiska fartyg som passerat; närma sig, fotografera,
   rapportera.

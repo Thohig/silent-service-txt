@@ -8,10 +8,12 @@ kan avvika med ett steg åt vardera hållet inom `lo`–`hi`. Egen slumpström
 `World` utan `Game`) står sjön still.
 
 Besättningen märker ändringen bara genom sina instrument: utkiken ser sjön
-(bryggan, periskopet), sonaren hör havsbruset och trimmaren ser djupmätaren slå.
+(bryggan, periskopet), sonaren hör havsbruset och trimmaren ser djupmätaren slå. Före
+omslaget faller barometern (`Weather.pressure_mm`), som vakthavande läser av (`stations/barometer.py`).
 """
 from __future__ import annotations
 
+import copy
 import random
 from dataclasses import dataclass, field
 
@@ -19,6 +21,12 @@ STEP_EVERY_S = (30 * 60, 60 * 60)   # så länge mellan två möjliga ändringar
 P_TOWARD = 0.6                       # steg mot prognosen när sjön inte är där
 P_AWAY = 0.1                         # och bort från den
 P_DRIFT = 0.2                        # vid prognosen: ett steg åt vardera hållet
+
+# Barometern (D1): lufttrycket går före sjön. Det följer den sjögång vädrets egen modell är på väg mot de närmaste
+# timmarna (medelvärdet), så att trycket faller några timmar före ett omslag och är nere när sjön är där.
+PRESSURE_AHEAD_S = 4 * 3600
+PRESSURE_CALM_MM = 771.0             # millimeter kvicksilver vid sjögång 0 …
+PRESSURE_PER_STEP_MM = 4.5           # … och så mycket lägre per steg
 
 
 @dataclass
@@ -55,6 +63,43 @@ class Weather:
         else:
             d = -1 if r < P_DRIFT else 1 if r < 2 * P_DRIFT else 0
         env.sea_state = min(self.hi, max(self.lo, cur + d))
+
+    def ahead(self, sea: int, t: int, span_s: int = PRESSURE_AHEAD_S) -> list[tuple[int, int]]:
+        """Sjögången från t och `span_s` framåt som (tid, sjögång), en rad per ändring. Samma steg och samma slump som
+        kommer att dras, på en kopia: vädret självt rörs inte."""
+        out = [(t, sea)]
+        if self.rng is None:
+            return out
+        w = copy.copy(self)
+        w.rng = random.Random()
+        w.rng.setstate(self.rng.getstate())
+        air = _Sea(sea)
+        at = t
+        while at < t + span_s:
+            w.step(air, at)
+            if air.sea_state != out[-1][1]:
+                out.append((at, air.sea_state))
+            at = max(at + 1, w.next_t)
+        return out
+
+    def pressure_mm(self, sea: int, t: int) -> float:
+        """Lufttrycket (mm kvicksilver) vid tiden t: medelsjögången de närmaste `PRESSURE_AHEAD_S`."""
+        steps = self.ahead(sea, t)
+        mean = 0.0
+        for (t0, s), (t1, _) in zip(steps, [*steps[1:], (t + PRESSURE_AHEAD_S, 0)]):
+            mean += s * (min(t1, t + PRESSURE_AHEAD_S) - t0) / PRESSURE_AHEAD_S
+        return steady_mm(mean)
+
+
+def steady_mm(sea: float) -> float:
+    """Lufttrycket när sjögången är `sea` och förblir det."""
+    return PRESSURE_CALM_MM - PRESSURE_PER_STEP_MM * sea
+
+
+@dataclass
+class _Sea:
+    """Bara sjögången, för `Weather.ahead` (i stället för hela `Environment`)."""
+    sea_state: int
 
 
 # --- regn och dimma ---------------------------------------------------------------------------

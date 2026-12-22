@@ -405,6 +405,12 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 return True
         return False
 
+    def report_ahead(self, span_s: int) -> bool:
+        """Väntar staben en lägesrapport vid en sambandstid inom `span_s` som går att sända redan nu (den räknas), och
+        som förvarningen inte redan gäller? För vakthavande när barometern faller (`barometer.py`)."""
+        return any(self.now + PREWARN_S < w0 <= self.now + span_s and w0 in self.report_windows
+                   and self._report_due(i) and self._report_from(i) <= self.now for i, w0 in enumerate(self.windows))
+
     def _report_clock(self) -> str | None:
         """Nästa sambandstid med lägesrapport som inte är avklarad (klockslaget), för översikten."""
         for i, w0 in enumerate(self.windows):

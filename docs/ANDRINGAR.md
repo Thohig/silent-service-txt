@@ -21,6 +21,37 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   `tests/test_varldsupplagg.py`, `tests/test_lage.py`.
 - **Mätt:** siffrorna i `kalibrering/README.md` (Uppläggen i världen).
 
+## 2026-12-22 – D1: flyget fäller sonarbojar medan det söker
+
+- **I spel (världen):** ubåtsjaktflyget lägger ut ett mönster av bojar när fienden söker, inte bara när det redan har ett läge.
+  "Tungt plask i bäring 127, som släppt från hög höjd", och vid det tredje: "Flyget lägger ut sonobojar i ett mönster: de söker
+  en ubåt här." Bojarna kring ett läge hörs annorlunda: "Lätt plask i bäring 127, släppt lågt. De tror sig ha en ubåt här."
+  Det larmar alltid när plasket hörs, också mitt i ett sökfält.
+- **När:** en ring kring en pejling eller sänkning yngre än 3 h (en gång per tecken), annars en linje när beredskapen är uppe.
+  Inget i lugn, och inget medan en jagare har ett läge på en ubåt.
+- **Bojarna lyssnar** passivt. En boj som hör båten tre gånger i rad ger flygplanet och jagarna ett läge med 1 nm osäkerhet. Det är
+  ovanligt: de är till för att höras, inte för att fånga.
+- **Var:** `sim/buoys.py` (`BuoySearch`), två rader i `sim/campaign.py`, `sonar.buoy.field` och `sonar.buoy.ring` i `stations/sonar_room.py`.
+  Tester: `tests/test_buoys.py`. `docs/system/scenarier.md` (Bojfältet).
+- **Kalibrering:** fälten försvagades två gånger på vägen. Slutversionen: verktygsboten i Karibien förlorar 7 av 32 båtar före
+  och 8 efter; de andra botarna och Norska havet är oförändrade inom bruset. Dötiden sjönk knappt: andelen i luckor över 30 min
+  gick från 29 till 25 % för verktygsboten i Karibien och stod annars stilla. Siffrorna i `kalibrering/README.md`. Scenarierna är
+  oförändrade (`kontroll.py` som baslinjen).
+
+## 2026-12-22 – D1: barometern faller före väderomslaget
+
+- **I spel (världen):** "Barometern faller, 1,8 millimeter på 2 timmar. Sjön blir grövre, och periskopdjupet blir svårt i natt."
+  Vakthavande säger det ett par timmar före grövre sjö, och föreslår periskopdjup för att sända lägesrapporten eller ta en
+  fix innan. Bara när staben väntar en rapport som kan sändas nu eller besticket är gammalt och osäkert, och aldrig när
+  fienden är nära.
+- **På djupet säger barometern inget:** han läser av den med en mast uppe, eller får trycket ur väderrapporten på långvåg.
+  Den som ligger djupt utan flytkabel får alltså ingen varning.
+- **Ur vädrets egen modell:** trycket följer sjögången de närmaste fyra timmarna. Vädret självt är oförändrat.
+- **Var:** `sim/weather.py` (`ahead`, `pressure_mm`), `sim/stations/barometer.py`, `RadioStation.report_ahead`,
+  `Station.on_world_patrol`. Tester: `tests/test_barometer.py`. `docs/system/hav.md` (Barometern).
+- **Kalibrering:** ~1,4 varningar per dygn, median 2 h före omslaget. Scenarierna är oförändrade (fingeravtrycket).
+  Mätt tillsammans med bojfältet.
+
 ## 2026-12-22 – L3: ljuden som saknades, och skilda volymer
 
 - **I spel:** helikopterns sänksonar hörs: två korta, ljusa pulser som glider nedåt, skilda från jagarens långa ton. Den glesas som de

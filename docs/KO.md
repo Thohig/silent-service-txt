@@ -3,7 +3,7 @@
 Läget 2026-12-22 kl. 11.50: den lokala kön är **pausad före L2**. Utläggning 2 är gjord (`6f078d5`: 7.8, G2–G4, A4, U1, U2,
 S1 och K1), och L1 är byggd, granskad och rättad lokalt (`1a48875`, `ad624a7`); hela sviten i Actions återstår för L1.
 Sedan dess är också L2 (`150bf7b`) och L3 byggda lokalt.
-B1 är hopslagen med lokala main. Tre delar byggs i molnet, var och en på sin gren med en pull request.
+B1 och D1 är hopslagna med lokala main. Två delar byggs i molnet, var och en på sin gren med en pull request.
 Stegen byggs i den här ordningen, ett i taget: bygg, granska, rätta, hela testsviten i Actions. Det som blir gjort förs in
 i `docs/ANDRINGAR.md` och stryks här. De fullständiga uppdragen till den som bygger står i köns skript
 (`.claude/workflows/ko-fran-k1.js`, bara på utvecklarens dator); den här filen ska räcka för att skriva dem på nytt.
@@ -14,7 +14,6 @@ Tiderna är uppskattningar.
 | Steg | Tid | Slås ihop med main lokalt |
 |---|---|---|
 | **R1–R6** båten som karta och avdelningarna | 4,5 h | efter L3 (rumsljuden kopplas in sist), senast före E1 |
-| **D1** väderomslaget och sonarbojarna | 1–2 h | senast före 9.2 |
 | **M10.1** botkaptenen | 2–3 h | före M10.2 |
 
 **Lokalt:**
@@ -77,13 +76,6 @@ mål åt två båtar.
 - **9.4** Clyde: inspelningen av Polarisbåten och fixen vid fyrarna, med ett väntläge vid farleden som navigatören föreslår.
 - **9.5** Barents: under packisen. Provturen är verkstad och blir inget uppdrag.
 - **9.6** Norska havet: Duellen (för två kaptener, annars en amerikansk ubåt) och Svansen. Avslutas med världens riktmärke.
-
-## D1, mot dötiden
-
-- **Väderomslaget.** Barometern faller några timmar före högre sjögång; vakthavande säger det och föreslår att sända eller
-  ta en fix innan.
-- **Sonarbojarna.** Flyget som söker fäller bojar; sonar hör plasken, och bojarna lyssnar en tid och kan dra dit jagare.
-  Förluster och undanflykter ska vara oförändrade inom bruset.
 
 ## M10.1–M10.3, medbåtarna
 

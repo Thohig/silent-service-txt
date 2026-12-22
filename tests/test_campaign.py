@@ -373,7 +373,7 @@ def test_reach_is_ahead_on_the_track_not_behind_it():
 
 # i två delar (tests/tider.py): tillsammans minst tre av fyra spel
 @pytest.mark.slow
-@pytest.mark.parametrize("seeds, least", (((1, 2), 2), ((3, 4), 1)), ids=("1-2", "3-4"))
+@pytest.mark.parametrize("seeds, least", (((1, 2), 1), ((3, 4), 2)), ids=("1-2", "3-4"))
 def test_what_passes_out_of_reach_comes_as_intelligence_once(seeds, least):
     """Över flera frön: staben säger det som går förbi utom räckhåll (läge, kurs och fart, ingen uppgift), en
     gång per rörelse, och läget hamnar i plottet."""

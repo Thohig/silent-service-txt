@@ -57,6 +57,7 @@ class Transient:
     source_id: str
     t: int
     practice: bool = False
+    high: bool = False      # en boj fälld från hög höjd (sökandet, `buoys.py`): ett tyngre plask, som sonar hör skillnad på
 
 
 @dataclass(frozen=True)
