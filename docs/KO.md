@@ -110,6 +110,8 @@ Att veta inför **M10.2** (ur M10.1):
   havet: `botkapten_i(game)` hittar honom; anropa inte `ta_befal` igen.
 - Han gör ingenting medan starpom har befälet, så en medbåt måste räknas som att en kapten är ombord. Den får däremot inte räknas i
   `MAX_WORLD_BOATS` eller hålla rummets klocka igång.
+- Han måste köras i samma process som havet, inte genom `RemoteGame`: stabens nya uppgift hör han som `TasksOrdered` och
+  `PositionReported` på båtens buss, och de går inte över nätet (inte i `protocol.UI_EVENTS`).
 - Han kan inte veta vilket mål en spelare har order om. Staben får inte ge en medbåt den anfallsordern, eller så sätts
   `kapten.vapen = False`.
 - Efter en överfart: `ta_befal` i det nya havet nollställer hans tider. Omröstningen om omplacering svarar han inte på.

@@ -1240,21 +1240,27 @@ frön 1–8 (`m7-9-*`), inom parentes förut (7.4 rättad, 7.1 (3), 7.2 rättad)
 
 **Botkaptenen (M10.1, 2026-12-22).** `varld.py 24 botkapten`, `sim/botkapten/`, 24 h per båt. Gjort i en molnmaskin (Linux, 4
 kärnor), inte i Actions; utfallen ska inte jämföras frö för frö med mätningar gjorda på Mac. Kostnaden är botkaptenens egen, per
-båt och spelsekund, utöver båtens spel.
+båt och spelsekund, utöver båtens spel. Samma kod i hela tabellen; "nya" frön är sådana ingen rättelse har gjorts mot.
 
-| Hav, frön | Förlorade | På grund | Mot isen | Sänkta | Uppgifter givna | Utförda | Avgjorda och missade | Jagad % | Tjat | Kostnad ms |
+| Hav, frön | Förlorade | På grund | Mot isen | Sänkta | Uppgifter givna | Utförda | Missade | Jagad % | Tjat | Kostnad ms |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Karibien 1–8 | 0 | 0 | 0 | 0 | 38 | 1 (foto) | 32 | 40 | 11 | 0,052 |
-| Karibien 9–16 | 0 | 0 | 0 | 0 | 48 | 0 | 44 | 44 | 7 | 0,054 |
-| Clyde 1–8 | 0 | 0 | 0 | 0 | 0 | – | – | 24 | 0 | 0,088 |
-| Barents 1–8 | 0 | 0 | 1 | 0 | 0 | – | – | 0 | 0 | 0,033 |
-| Norska havet 1–8 | 0 | 0 | 0 | 0 | 51 | 2 (spaning) | 42 | 41 | 12 | 0,053 |
+| Karibien 1–8 | 0 | 0 | 0 | 0 | 44 | 1 (foto) | 40 | 38 | 12 | 0,055 |
+| Karibien 33–40 | 0 | 0 | 0 | 0 | 44 | 0 | 40 | 38 | 9 | 0,062 |
+| Karibien 41–56, nya | 0 | 0 | 0 | 0 | 93 | 2 (foto) | 82 | 37 | 17 | 0,077 |
+| Clyde 1–8 | 0 | 0 | 0 | 0 | 0 | – | – | 28 | 9 | 0,118 |
+| Clyde 9–16 | 0 | 0 | 0 | 0 | 0 | – | – | 30 | 0 | 0,113 |
+| Clyde 25–32, nya | 0 | 0 | 0 | 0 | 0 | – | – | 17 | 0 | 0,076 |
+| Barents 1–8 | 0 | 0 | 1 | 0 | 0 | – | – | 0 | 0 | 0,040 |
+| Norska havet 1–8 | 0 | 0 | 0 | 0 | 51 | 2 (spaning) | 42 | 41 | 12 | 0,056 |
 
 - Clyde och Barents ger inga uppgifter än (9.2–9.6): där visar mätningen bara att han klarar sig.
-- Uppgifterna är den svaga punkten: 3 utförda av 121 avgjorda. Konvojerna går förbi innan en båt i 4–8 knop hinner fram.
-- Rättelserna gjordes efter förluster på samma frön (1–16), så nollan är inte prövad på nya frön. De som betydde mest: nej till att
-  lägga sig på botten medan de har oss (3 av 16 förlorade ⇒ 0 i Karibien) och egen kontroll av förslagens djup mot kortet (radions
-  `djup 100` på 50 m i Clyde, frö 8: 1 på grund ⇒ 0).
+- Uppgifterna är den svaga punkten: 5 utförda av 209 avgjorda. Konvojerna går förbi innan en båt i 4–8 knop hinner fram.
+- **Vägen dit: varje ny omgång frön visade något.** Karibien 1–16: 3 förlorade som lagt sig på botten medan de hade oss, nu säger han
+  nej. Clyde frö 8: på grund på radions `djup 100` över 50 m, nu prövar han förslagens djup mot kortet. Den koden prövades på nya
+  frön: Karibien 17–32 0 förlorade och 0 på grund, Clyde 9–16 0 förlorade men **1 på grund** (frö 13: han avbröt vägen till botten med
+  en fart men inget djup). Rättat, och Clyde 17–24 gav 0 men Karibien 33–40 **1 på grund** (frö 39: besticket låg 0,8 sjömil fel i en
+  sluttning och maskins `djup 220` gick förbi kortet; nu gäller det grundaste kortet visat på fem minuter). Tabellens "nya" rader är
+  mätta efter det. Grundstötningar kan alltså komma igen när besticket är fel, men de är sällsynta.
 
 **Kärnvapenrådet (2026-11-19, KV1–KV8, `rad.py`, 8 frön):**
 - `kuba`: patrol_end 8; 23 råd, zampoliten ja 3, starpom ja 0, inga nycklar. De tre ja var signalladdningar

@@ -11,9 +11,11 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   order, och aldrig kärnladdningen. Han är försiktig eller rak ur fröet, tänker var femte sekund och sparas med havet.
 - **Var:** `sim/botkapten/`, `tests/test_botkapten.py`, boten `botkapten` i `kalibrering/varld.py`. Beskrivningen i
   `docs/system/scenarier.md` (Botkaptenen).
-- **Kalibrering:** 24 h i de fyra haven, frön 1–8 (Karibien 1–16): ingen båt förlorad, ingen på grund, ingen sänkning. Få
-  uppgifter utförda: ett foto och två spaningar. Spelet och de gamla botarna är oförändrade (samma fingeravtryck).
-- **Hittat på vägen, inte rättat** (`docs/TODO.md`): radions "lämna platsen" föreslår 100 m också där kortet visar 50.
+- **Kalibrering:** 24 h i de fyra haven, 72 båtdygn på den slutliga koden: ingen båt förlorad, ingen på grund, ingen sänkning. 24
+  av dem är på frön ingen rättelse gjorts mot. Tidigare omgångar hade förluster och grundstötningar, var och en med sin rättelse
+  (`kalibrering/README.md`). Få uppgifter utförda: 5 av 209. Spelet och de gamla botarna är oförändrade (samma fingeravtryck).
+- **Hittat på vägen, inte rättat** (`docs/TODO.md`): radions "lämna platsen" föreslår 100 m också där kortet visar 50, navigatören
+  föreslår botten medan de har oss, och `fart` efter `botten` låter djupordern stå.
 
 ## 2026-12-22 – K1 rättat efter granskningen: linjen på kortet, och skytten när området stängt
 
