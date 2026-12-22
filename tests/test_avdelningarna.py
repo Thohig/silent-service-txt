@@ -6,10 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from sim import phrases, rooms, wire
+from sim import acoustics, phrases, rooms, wire
 from sim.crew import Role
 from sim.damage import Leak
-from sim.events import ReportDelivered, SoundHeard
+from sim.entities import Transient
+from sim.events import ReportDelivered
 from sim.game import Game
 from sim.orders import REST_SCALE
 from sim.remote import RemoteGame
@@ -183,6 +184,50 @@ def test_an_alarm_calls_the_captain_and_he_walks_himself():
     assert g.rooms().call is None
 
 
+@pytest.mark.parametrize("words", ["radioo moskva", "avsluta"])
+def test_answers_to_his_own_words_do_not_call_him(words):
+    g, reports = _game()
+    g.command("gå 1")
+    scale = g.time_scale
+    g.command(words)
+    for _ in range(12):
+        g.tick()
+    assert {"order.did_you_mean", "off.confirm_quit"} & {r.type for r in reports}
+    assert not any(r.type == "off.call_room" for r in reports) and g.time_scale == scale
+    _alarm(g)                                           # spärren är inte förbrukad: larmet kallar
+    for _ in range(5):
+        g.tick()
+    assert any(r.type == "off.call_room" for r in reports)
+
+
+def test_a_question_about_his_own_order_does_not_call_him():
+    g, reports = _game()
+    g.command("gå 1")
+    g._order_text = "kurs 090"
+    g.station(NavigationStation).confirm_once("prov", "sonar.splash", {"bearing": 90.0, "near": True})
+    for _ in range(12):
+        g.tick()
+    assert any(r.type == "sonar.splash" for r in reports)
+    assert not any(r.type == "off.call_room" for r in reports)
+
+
+def test_the_call_goes_when_the_suggestion_is_answered():
+    g, _ = _game()
+    g.command("gå 4")
+    assert g.station(NavigationStation).suggest("prov", "nav.suggest.fix", {"sigma": 1.0}, order="stjärnfix")
+    for _ in range(12):
+        g.tick()
+    g.invalidate_views()
+    assert g.active_suggestion() and "förslag" in g.rooms().call
+    g.command("nej")
+    g.invalidate_views()
+    assert g.rooms().call is None and _at(g) == "radiohytt"
+    _alarm(g)                                           # ett larm inom spärren: lappen är tillbaka, utan ny ringning
+    for _ in range(5):
+        g.tick()
+    assert "larmar" in g.rooms().call
+
+
 @pytest.mark.parametrize("why", ["suggestion", "telegram"])
 def test_suggestions_and_telegrams_call_him_too(why):
     g, reports = _game()
@@ -261,11 +306,31 @@ def test_sounds_through_the_hull_have_no_bearings_and_only_strong_pings():
     assert "ping" not in _senses(g)
     sonar._pings["okänd1"]["rl"] = 143.0
     assert "ping" in _senses(g)
-    g.bus.publish(SoundHeard(g.now, "explosion", 123.0, None, False, "", se=130.0))
+    _charge(g, 0.1)
     assert "charge" in _senses(g)
-    assert any(c.name == "dan" and c.t == g.now for c in g.rooms().cues)
+    assert any(c.name == "dan" for c in g.rooms().cues)
     for s in g.rooms().senses:
         assert not re.search(r"\d", s.text), s
+
+
+def _charge(g, nm, level=acoustics.EXPLOSION_REAL):
+    s = g.boat.state
+    g.world.emit(Transient("explosion", s.x + nm, s.y, 80.0, level, "DD1", g.now))
+    g.tick()
+    g.tick()
+
+
+@pytest.mark.parametrize("nm,shakes", [(0.1, True), (0.7, False), (1.5, False), (3.0, False)])
+def test_a_charge_shakes_the_boat_only_when_it_is_near(nm, shakes):
+    """En skarp laddning långt bort hörs som en liten: samma tröskel för alla slag, aldrig starkare längre bort."""
+    g, _ = _game()
+    g.boat.state.depth = g.boat.state.ordered_depth = 60.0
+    g.tick()
+    _charge(g, nm)
+    g.invalidate_views()
+    text = next(s.text for s in g.rooms().senses if s.key == "charge")
+    assert ("skakar" in text) is shakes, text
+    assert next(c.level for c in g.rooms().cues if c.name == "dan") == (1.0 if shakes else 0.4)
 
 
 def test_the_glows_on_the_strip():

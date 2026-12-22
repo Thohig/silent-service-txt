@@ -79,6 +79,7 @@ class Station:
     # --- sparat (sim/state.py) ------------------------------------------------
     # stationens cachar, som inte sparas: namnet och värdet de börjar om med efter inläsningen
     SAVE_SKIP: ClassVar[dict[str, Any]] = {}
+    confirm_type: str | None = None         # rapporten som senast frågade om kaptenens egen order (`_ask`)
 
     def save_state(self) -> dict[str, Any]:
         """Stationens tillstånd när spelet sparas: alla fält utom `SAVE_SKIP` (de egna uppdragen,
@@ -127,9 +128,10 @@ class Station:
         säger varför), så att den inte går vidare. T.ex. medan kaptenen är på väg."""
         return False
 
-    def _ask(self) -> None:
-        """Stationen frågar om kaptenens order (`Game.asked`): den som verkställs, eller den
+    def _ask(self, type: str) -> None:
+        """Stationen frågar om kaptenens order (`Game.asked`) med rapporten `type`: den som verkställs, eller den
         stationen kör om senare (`_replay_text`)."""
+        self.confirm_type = type
         self.game.asked(self._replay_text)
 
     def confirm_once(self, key: str, type: str, data: dict | None = None) -> bool:
@@ -145,7 +147,7 @@ class Station:
         if t is not None and self.now - t <= CONFIRM_S:
             return False
         asked[key] = self.now
-        self._ask()                         # ja upprepar ordern
+        self._ask(type)                         # ja upprepar ordern
         self.say(type, data or {}, alarm=True)
         return True
 

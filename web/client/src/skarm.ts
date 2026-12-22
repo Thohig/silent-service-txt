@@ -248,7 +248,8 @@ export class Spelskarm {
     this.paVag = null;
     const vy = s.captain_at === "central" ? null : s.captain_at === "torn" ? "utsikt" : "avdelningarna";
     if (vy === null) {
-      if (!forst && (this.vy?.namn === "avdelningarna" || this.vy?.namn === "utsikt")) this.oppna(null);
+      if (this.tur !== null) this.turvyn(this.tur);            // rundturen hämtade honom: stegets vy står kvar
+      else if (!forst && (this.vy?.namn === "avdelningarna" || this.vy?.namn === "utsikt")) this.oppna(null);
     } else if (this.vy?.namn !== vy) this.oppna(vy);
   }
 
@@ -258,6 +259,12 @@ export class Spelskarm {
   private rundturen(steg: string | null): void {
     if (steg === this.tur) return;
     this.tur = steg;
+    // starpom visar runt från centralen: har kaptenen gått iväg under rundturen följer han med till nästa steg
+    if (steg !== null && this.rum !== "central" && this.spel?.vyer.status?.command !== "starpom") this.ga("central");
+    this.turvyn(steg);
+  }
+
+  private turvyn(steg: string | null): void {
     if (steg === "logg") {
       this.oppna(null);
       this.loggbok.oppna();
@@ -546,10 +553,12 @@ export class Spelskarm {
           return null;
         }
         if (VYER.has(e.namn)) {                  // utsikten är tornet, och hytt avdelning 2: kaptenen går dit (R1)
-          if (this.vy?.namn === e.namn) this.tillCentralen();
+          const rum = e.namn === "utsikt" ? "torn" : "kojer";
+          // samma ord igen tar honom tillbaka, men bara ur ordets eget rum: avdelningarna har en vy tillsammans
+          if (this.vy?.namn === e.namn && (!this.kanGa || this.rum === rum)) this.tillCentralen();
           else {
             this.oppna(e.namn);
-            this.ga(e.namn === "utsikt" ? "torn" : "kojer");
+            this.ga(rum);
           }
           return null;
         }

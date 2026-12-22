@@ -574,7 +574,7 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         """Starpom tar befälet och kaptenen går till hytten."""
         self.in_command = True
         self.captain_at = "cabin"
-        self.scale_before = self.called_t = self.call_data = None
+        self.scale_before = self.called_t = self.call_data = self.call_order = None
         self.phone_orders = {}
         self.decisions = []
         self.pending = []

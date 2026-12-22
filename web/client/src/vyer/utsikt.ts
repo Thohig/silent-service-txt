@@ -9,6 +9,7 @@
 import type { PeriscopePicture, SightedObject, StatusSnapshot } from "../kontrakt";
 import { el, svg, text } from "../dom";
 import { klocka, kurs } from "../format";
+import ORD from "../ord.json";
 import type { Spel } from "../spel";
 import { ritaOkular, ritaPanorama, ritaRemsa } from "./utsiktritning";
 import {
@@ -65,7 +66,8 @@ export class Utsikt implements Vy {
   private ritad = -1;
   private observator: ResizeObserver | null = null;
 
-  constructor(private hand: Hand = () => false, readonly nu: () => number = () => performance.now() / 1000) {
+  constructor(private hand: Hand = () => false, readonly nu: () => number = () => performance.now() / 1000,
+    private svara: () => void = () => {}) {
     this.meddelande.hidden = true;
     this.tornet.hidden = true;
     this.el.append(el("header", "utsiktrubrik", this.rubrik, this.hjalp), this.tornet, this.meddelande, this.bild, this.remsa, this.datarad);
@@ -94,6 +96,11 @@ export class Utsikt implements Vy {
   // --- tangenterna ------------------------------------------------------------------------
   tangent(key: string, upprepad = false): boolean {
     const st = this.status;
+    if (key === "Enter") {                       // tom rad i tornet: snabbtelefonen
+      if (st?.captain_at !== "torn" || st.phone !== "ring") return false;
+      this.svara();
+      return true;
+    }
     const m = this.lage();
     if (m === "bridge") {
       switch (key) {
@@ -245,14 +252,26 @@ export class Utsikt implements Vy {
     const i = v?.captain_at === "torn" ? v : null;
     this.tornet.hidden = !i;
     if (!i) return;
-    const nyckel = JSON.stringify([i.lines, i.senses, i.call]);
+    const samtal = this.samtalet(i.call);
+    const nyckel = JSON.stringify([i.lines, i.senses, samtal]);
     if (this.tornet.dataset["n"] === nyckel) return;
     this.tornet.dataset["n"] = nyckel;
     // mallen som alltid står (tornet självt) behövs inte ovanför utsikten
     const rader: [string, string][] = i.lines.filter((l) => l.key !== "torn").map((l) => [l.tone, l.text]);
     for (const s of i.senses) rader.push(["dim", s.text]);
-    if (i.call) rader.unshift(["alarm", i.call]);
+    if (samtal) rader.unshift(samtal);
     this.tornet.replaceChildren(...rader.flatMap(([ton, t]) => [el("span", ton ? `t-${ton}` : "", t), " "]));
+  }
+
+  /** Det som väntar på kaptenen: vakthavandes kallelse, eller starpoms samtal och beslutet han lämnar över. */
+  private samtalet(kallelse: string | null): [string, string] | null {
+    const s = this.status;
+    if (s?.command !== "starpom") return kallelse ? ["alarm", kallelse] : null;
+    if (s.phone === "ring") return ["alarm", `☎ RINGER ${ORD.hytt.ringer}.`];
+    if (s.decision) {
+      return ["alarm", `ERT BESLUT ${s.decision}. ja verkställer · nej avslår.${s.decision_why ? ` »${s.decision_why}«` : ""}`];
+    }
+    return s.phone === "lamp" ? ["dim", `${ORD.hytt.lampan}.`] : null;
   }
 
   /** Speltiden för det som rör sig: sändningens tid och det som gått sedan (högst 2 s). */

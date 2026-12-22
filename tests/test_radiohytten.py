@@ -120,9 +120,45 @@ def test_the_board_knows_what_we_have_heard():
     g.world.time += 5 * 86400                           # nere hela tiden: tavlan är den gamla
     assert _view(g)[0].get("radio.board", "") == first
     g.boat.state.depth = 15.0
+    st.update()
     assert _view(g)[0]["radio.board"] != first          # uppe: nyheterna har kommit
     g.bus.publish(NuclearOrderRead(g.now, None, True, "telegram 3"))
     assert "krig" in _view(g)[0]["radio.war"]
+
+
+def test_the_board_keeps_the_news_when_the_boat_dives():
+    g, st = _game(depth=80.0)
+    g.world.time += 5 * 86400
+    g.boat.state.depth = 15.0
+    st.update()
+    up = _view(g)[0]["radio.board"]
+    g.boat.state.depth = 80.0
+    st.update()
+    assert _view(g)[0]["radio.board"] == up
+    g.world.time += 5 * 86400                           # det som hänt sedan dess vet ingen
+    assert _view(g)[0]["radio.board"] == up
+
+
+def test_the_board_starts_on_the_day_of_the_order():
+    """En båt som går in senare i ett världshav: havet började den 20, ordern är skriven den 27."""
+    g, _ = _game(depth=80.0)
+    sc = g.scenario
+    sc.start_day, sc.secret_order = 20, "DATUM: 20 OKTOBER 1962"
+    early = _view(g)[0].get("radio.board", "")
+    sc.secret_order = "DATUM: 27 OKTOBER 1962"
+    assert _view(g)[0]["radio.board"] != early
+
+
+def test_the_dot_goes_out_when_the_boat_goes_down_in_the_window():
+    g, st = _game()
+    _open(g, st)
+    st._listen = 10
+    dot = lambda: any(x.level == "dot" for x in st.room_items("central"))      # noqa: E731
+    assert dot()
+    g.boat.state.depth = 80.0
+    assert not dot()
+    g.boat.state.depth, st.cable, g.boat.state.speed = 40.0, True, 3.0
+    assert dot()
 
 
 def test_a_fresh_telegram_lies_on_the_table():

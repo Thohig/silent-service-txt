@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – R1–R6 efter granskningen: tolv fel
+
+- **I spel:** sjunkbomber skakar båten bara när de är nära (inom ~600 m; förut kunde de på 2 nm skaka mer än de på 0,5). Tavlan i
+  radiohytten glömmer inget när båten går ned, och en båt som går in senare i ett världshav börjar på orderns dag. Vakthavande
+  kallar inte för det kaptenen själv skrev ("Menade ni …?", `avsluta`, en stations fråga om hans order), och kallelsen
+  försvinner när förslaget är besvarat. Kriget är en nyhet i mässen bara när det kom, telegrampunkten släcks när båten går ned i
+  sambandstillfället, och länspumpens rad säger varför den står och om vattnet stiger. `hytt` ur ett annat rum går till
+  avdelning 2 och tar inte befälet från starpom. ↓ förbi den senaste ordern ger tillbaka det man skrev. I tornet syns starpoms
+  samtal och ERT BESLUT, och Enter svarar. Går kaptenen iväg under rundturen följer han med till nästa steg.
+- **Protokollet är 6** (`sim/remote.py` `PROTOCOL`, `spel.ts` `PROTOKOLL`): rummen är nya klasser på tråden. En flik från före
+  utläggningen får beskedet att ladda om. Den nya sidan godtar också 5, tills servern har bytt.
+- **Var:** `sonar_room.py` (`SHAKE_SE`, `bangs`), `radio/station.py` (`air_t`, `_antenna_up`), `radio/cabin.py`, `stations/rooms.py`
+  (`OWN_WORDS`, `_asked_back`, `_call_stands`), `Station._ask(type)`, `mess_talk.py`, `engine_room.py`, `skarm.ts`,
+  `orderrad.ts`, `utsikt.ts`. Ett test per fel. Fingeravtrycket är oförändrat.
+
 ## 2026-12-22 – R6: mässens repliker
 
 - **I spel:** medan kaptenen sitter i mässen sägs det ibland något runt bordet, utan namn: efter ett lyckat anfall, när en jakt är

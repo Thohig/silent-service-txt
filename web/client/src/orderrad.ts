@@ -66,6 +66,9 @@ export class Orderrad {
   /** Tipset om båtens pilar; borta när vyn har pilarna själv (utsikten, en förstorad panel). */
   readonly pilarna = el("span", "", "← → ↑ ↓ gå i båten · ");
 
+  /** Det kaptenen skrivit innan han bläddrade bakåt bland orderna. */
+  private utkast = "";
+
   constructor(private skicka: (text: string) => void) {
     this.input.maxLength = MAX_ORDER;
     this.input.placeholder = "order …";
@@ -109,8 +112,10 @@ export class Orderrad {
       this.nasta();
     } else if (e.key === "Escape") {
       e.preventDefault();
-      if (this.input.value) this.input.value = "";
-      else this.esc();
+      if (this.input.value) {
+        this.input.value = "";
+        this.plats = this.historik.length;
+      } else this.esc();
     } else if (!this.input.value && !e.altKey && !e.ctrlKey && !e.metaKey && this.vytangent(e.key, e.repeat)) {
       e.preventDefault();                       // vyns tangent, eller båtens pilar
     } else if (e.key === "PageUp" || e.key === "PageDown") {
@@ -118,12 +123,15 @@ export class Orderrad {
       this.bladdra(e.key === "PageUp" ? -1 : 1);
     } else if (e.key === "ArrowUp" && this.input.value && this.historik.length) {
       e.preventDefault();
+      if (this.plats >= this.historik.length) this.utkast = this.input.value;
       this.plats = Math.max(0, this.plats - 1);
       this.input.value = this.historik[this.plats] ?? "";
     } else if (e.key === "ArrowDown" && this.input.value && this.historik.length) {
       e.preventDefault();
-      this.plats = Math.min(this.historik.length, this.plats + 1);
-      this.input.value = this.historik[this.plats] ?? "";
+      // förbi den senaste ordern: det han själv skrev. Raden blir aldrig tom, för då är nästa pil båtens
+      if (this.plats >= this.historik.length) return;
+      this.plats++;
+      this.input.value = this.historik[this.plats] ?? this.utkast;
     }
   }
 

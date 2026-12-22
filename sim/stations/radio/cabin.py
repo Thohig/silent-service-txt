@@ -11,7 +11,7 @@ from hashlib import sha256
 from typing import TYPE_CHECKING
 
 from ... import rooms
-from ...broadcasts import broadcasts_for, day_now, first_day
+from ...broadcasts import broadcasts_for, day_now, first_day, order_day
 from ...crisis_story import FACTS, facts_for
 from ...dispatch import BASE_S, GROUP_S
 from ...ownship import ANTENNA_DEPTH
@@ -109,13 +109,16 @@ def _first(st: RadioStation) -> int | None:
 
 
 def _board(st: RadioStation) -> list:
-    """Nyheterna om krisen så som de är kända ombord: till den dag vi senast hörde något (eller ordern skrevs)."""
+    """Nyheterna om krisen så som de är kända ombord: till den dag ordern skrevs eller vi senast hörde något, på
+    antennen eller i ett telegram. Det som står på tavlan stryks inte när båten går ned."""
     first = _first(st)
     if first is None:
         return []
     k = st.game.knowledge
-    heard = st.now if st.own.state.depth <= ANTENNA_DEPTH and st.masts_free else max((t.t for t in k.telegrams), default=0)
-    facts = [FACTS[i].sv for i in facts_for(day_now(first, st.game.start_clock, max(0, heard)))]
+    heard = max([st.air_t or 0, *(t.t for t in k.telegrams)])
+    # den som gick in senare i ett världshav har en order med dagens datum, långt efter havets första dag
+    day = max(day_now(first, st.game.start_clock, heard), order_day(st.game.scenario.secret_order or "") or first)
+    facts = [FACTS[i].sv for i in facts_for(day)]
     out = [rooms.line("radio.war", tone="warn")] if k.at_war()[0] else []
     return out + ([rooms.line("radio.board", {"facts": facts}, "dim")] if facts else [])
 

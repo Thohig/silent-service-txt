@@ -252,7 +252,7 @@ class RemoteGame:
 
 # ---------------------------------------------------------------------- push (servern äger klockan)
 VIEWS = ("status", "chart", "profile", "sonar", "systems", "overview", "rooms", "pictures", "heard")
-PROTOCOL = 5                    # höjs när servern och sidan inte längre förstår varandra
+PROTOCOL = 6                    # höjs när servern och sidan inte längre förstår varandra
 
 
 class _ById:

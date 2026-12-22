@@ -8,6 +8,7 @@ from sim import rooms
 from sim.damage import BEARING_WARN_S, DEEP_WARN_S, LEAK_KINDS, Leak
 from sim.game import Game
 from sim.scenario import build_scenario
+from sim.stations.damage_control import DamageControlStation
 from sim.stations.engine_room import LEAK_WORD, REPAIR_WORD
 from sim.stations.officer import OfficerStation
 from sim.stations.torpedo_room import TorpedoRoom  # noqa: F401  (rummens mallar)
@@ -94,6 +95,19 @@ def test_the_pump_and_the_water():
     assert "står" in lines["dmg.pumps"] and "lanspump" not in cues
 
 
+def test_why_the_pump_stands_and_whether_the_water_rises():
+    g, own = _game()
+    dc = g.station(DamageControlStation)
+    own.sys.dmg.water[6] = own.sys.flooding = 5.0
+    own.sys.dmg.bilge_on = False
+    assert _view(g)[0]["dmg.pumps"] == "Länspumpen står för tystnadens skull."
+    dc.bilge_mode = "hold"
+    assert _view(g)[0]["dmg.pumps"] == "Länspumpen står på er order."
+    own.sys.dmg.leaks.append(Leak(compartment=6, kind="rör"))
+    own.sys.leak_rate = 0.3
+    assert _view(g)[0]["dmg.pumps"] == "Länspumpen står på er order. Vattnet stiger."
+
+
 def test_the_repair_is_loud_here_and_faint_elsewhere():
     g, own = _game()
     own.sys.dmg.repair = "propulsion"
@@ -124,5 +138,5 @@ def test_the_words_cover_the_kinds_and_have_no_numbers():
         if key.startswith(("eng.", "dmg.")):
             for on in (True, False):
                 d = {"moving": on, "reactor": "scram" if on else "off", "hot": on, "kind": "rör", "progress": 0.2 if on else 0.9,
-                     "evacuated": on, "on": on, "component": "planes", "quiet": on}
+                     "evacuated": on, "on": False, "why": "hush" if on else "hold", "rising": on, "component": "planes", "quiet": on}
                 assert not re.search(r"\d", f(d)), key

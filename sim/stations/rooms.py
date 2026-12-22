@@ -27,6 +27,7 @@ CALL_REPEAT_S = 120     # vakthavande kallar inte oftare än så
 CALL_SHOWN_S = 300      # så länge står kallelsen i rummet
 TORPEDO_NEAR_S = 60     # en torped hörd så nyligen: inte lugnt
 TELEGRAMS = ("radio.message",)
+OWN_WORDS = ("order.did_you_mean", "off.confirm_quit")      # svar på det kaptenen själv skrev: han kallas inte för dem
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,7 @@ class RoomsMixin:
     scale_before: int | None = None         # tiden i centralen när kaptenen gick; None: han valde själv
     called_t: int | None = None             # vakthavandes senaste kallelse som inte är besvarad
     call_data: dict | None = None
+    call_order: str | None = None           # förslaget kallelsen gäller: besvarat behövs han inte längre
 
     @property
     def away(self) -> bool:
@@ -93,7 +95,7 @@ class RoomsMixin:
         self.sleeping = False
         g = self.game
         if to == "central":
-            self.called_t = self.call_data = None
+            self.called_t = self.call_data = self.call_order = None
         if self.in_command:                 # starpom har befälet: hyttens regler, men inte sömnens och mässens fart
             if was == "mess":
                 g.set_time_scale(1, "hytten")
@@ -129,16 +131,33 @@ class RoomsMixin:
         """Ett larm, ett förslag eller ett telegram medan kaptenen är borta: 1× och vakthavande kallar."""
         why = "telegram" if report.type in TELEGRAMS else "alarm" if report.alarm else \
             "suggestion" if report.kind == "suggest" and report.data.get("order") else None
-        if why is None or not self.away or self.in_command or report.type == "off.call_room":
+        if why is None or not self.away or self.in_command or report.type == "off.call_room" or \
+                report.type in OWN_WORDS or self._asked_back(report):
             return
         self.game.set_time_scale(1, "vakthavande")
-        if self.called_t is not None and self.now - self.called_t < CALL_REPEAT_S:
+        again = self.called_t is not None and self.now - self.called_t < CALL_REPEAT_S
+        if again and why != "alarm" and self._call_stands():
+            return
+        self.call_data = {"why": why, "who": report.speaker.split(" (")[0]}
+        self.call_order = report.data.get("order") if report.kind == "suggest" else None
+        if again:                           # lappen i rummet byts, men han ringer inte igen
             return
         self.called_t = self.now
-        self.call_data = {"why": why, "who": report.speaker.split(" (")[0]}
         self.game.say(Role.OFFICER, "off.call_room", self.call_data, extra_delay=-1)
 
+    def _asked_back(self, report) -> bool:
+        """Frågar en station om ordern kaptenen nyss gav (`Station._ask`)? Frågan är hans egen."""
+        return self.game.active_question() is not None and \
+            any(st.confirm_type == report.type for st in self.game.stations)
+
+    def _call_stands(self) -> bool:
+        """Gäller kallelsen än: nyss given, och förslaget den gällde är inte besvarat eller tillbakadraget."""
+        if self.called_t is None or self.now - self.called_t > CALL_SHOWN_S:
+            return False
+        sug = self.game.active_suggestion()
+        return self.call_order is None or (sug is not None and sug[0] == self.call_order)
+
     def _room_items(self) -> list:
-        if self.away and self.called_t is not None and self.now - self.called_t <= CALL_SHOWN_S:
+        if self.away and self._call_stands():
             return [rooms.Call(phrases.PHRASES["off.call_room"](self.call_data))]
         return []

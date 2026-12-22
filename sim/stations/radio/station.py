@@ -278,7 +278,13 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     def _receiving(self) -> bool:
         """Tar vi emot vid sambandstillfället just nu (masten eller flytkabeln)?"""
         i = self.window_pending()
-        return i is not None and self.windows[i] <= self.now and (self._listen > 0 or self.cable)
+        if i is None or self.windows[i] > self.now:
+            return False
+        return self._antenna_up() or (self.cable and self.own.state.speed <= VLF_SPEED + 0.1)
+
+    def _antenna_up(self) -> bool:
+        """Når masten upp och går mottagaren?"""
+        return self.own.state.depth <= ANTENNA_DEPTH and self.masts_free and self.own.sys.health["radio"] >= 0.3
 
     def system_items(self) -> list:
         items: list = []
@@ -448,7 +454,11 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         elif k.hunt_t > r.t:
             self._answer = (r.number, "hunt", k.hunt_t - r.t)
 
+    air_t: int | None = None        # när masten senast var uppe (klassens standardvärde: äldre sparfiler läses)
+
     def update(self) -> None:
+        if self._antenna_up():
+            self.air_t = self.now
         if not self._orders_read:            # ordern läst vid start: vad den säger om kärnladdningen
             self._orders_read = True
             sc = self.game.scenario

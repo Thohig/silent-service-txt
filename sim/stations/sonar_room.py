@@ -185,6 +185,7 @@ CHARGE_MIN_M = 50.0
 CHARGE_MARGIN_DB = 4.0
 CHARGE_TL_SIGMA_Q = (4.0, 9.0, 17.0)     # osäkerheten i dB under detta: säker, god, osäker
 NEAR_SE = 110                            # så starkt: nära
+SHAKE_SE = 105                           # en sjunkbomb så stark skakar båten (~600 m, det maskin känner av en skarp)
 
 AMBIENT_EVERY_S = 60        # havsbruset läses av så här ofta
 AMBIENT_REPORT_DB = 2.0     # så stor ändring säger sonaren till om
@@ -419,6 +420,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     role = Role.SONAR
     # helikopterns senaste dopp som sagts: (tid, bäring, mycket starka); klassvärde för äldre sparfiler
     _dip_last: tuple[int, float, bool] | None = None
+    # detonationerna genom skrovet: (tid, skakade båten); klassvärde för äldre sparfiler
+    bangs: tuple[tuple[int, bool], ...] = ()
     # i världen (P1): inträdet sonar senast lyssnat efter, när lyssnandet slutar, de avlägsna pingarna det hört
     # [bäring, nivå, säker], och de sagda riktningarna [bäring, nivå, senast hörd]; klassvärden för äldre sparfiler
     _entry_seen: int | None = None
@@ -552,10 +555,10 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                for p in self._pings.values()):
             out.append(rooms.sense("ping"))
         recent = [e for e in self.heard[-20:] if self.now - e.t <= BANG_FELT_S]
-        bangs = [e for e in recent if e.kind in ("explosion", "practice")]
+        bangs = [b for b in self.bangs if self.now - b[0] <= BANG_FELT_S]
         if bangs:
-            near = any(e.near for e in bangs)
-            out += [rooms.sense("charge", {"near": near}), rooms.Cue("dan", 1.0 if near else 0.4, bangs[-1].t)]
+            near = any(shook for _, shook in bangs)
+            out += [rooms.sense("charge", {"near": near}), rooms.Cue("dan", 1.0 if near else 0.4, bangs[-1][0])]
         if at != "torpedrum" and any(e.kind == "own_launch" for e in recent):     # där syns det på tuberna
             out.append(rooms.sense("launch"))
         if any(tr.held and tr.observations and self.now - tr.observations[-1].t <= SCREWS_FELT_S and
@@ -1068,6 +1071,9 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                 bus.publish(HuntSigns(self.now, "splash"))
                 self._evasive_depth(cooldown=60, cause="charges")
         elif ev.kind == "explosion":
+            # genom skrovet, ur den mottagna nivån: profilens `HeardEvent.near` har en tröskel per slag
+            shook = ev.se > SHAKE_SE and not ev.own_weapon and not ev.nuclear
+            self.bangs = (*(b for b in self.bangs if self.now - b[0] <= BANG_FELT_S), (self.now, shook))
             if ev.se > 160 and ev.nuclear:     # en vanlig torped i vårt eget skrov är ingen kärnladdning (7.0)
                 if self._dedupe("nuclear", 60):
                     self.say("sonar.nuclear", d, kind="contact", alarm=True)

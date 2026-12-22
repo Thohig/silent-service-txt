@@ -26,11 +26,11 @@ export interface Vy {
 
 /** Vyerna som egna skärmar: avdelningarna (verkstadens hytt, ui/views.py) och utsikten. `hand` ger en vy order till
  *  båten utan rad i loggen (utsiktens periskop, som `_hand` i ui/periscope.py), `order` en order som kaptenen säger
- *  den (med rad i loggen: avdelningarnas Enter svarar i telefonen); vyns eget läge når aldrig servern. Ingen av dem står i
+ *  den (med rad i loggen: avdelningarnas och tornets Enter svarar i telefonen); vyns eget läge når aldrig servern. Ingen av dem står i
  *  Tab-ordningen: kaptenen går dit, med pilarna, båtremsan eller orden (R1). */
 export const VYER = new Map<string, (hand?: Hand, order?: (text: string) => void) => Vy>([
   ["avdelningarna", (_hand, order) => new Avdelningar(() => order?.("svara"))],
-  ["utsikt", (hand) => new Utsikt(hand)],
+  ["utsikt", (hand, order) => new Utsikt(hand, undefined, () => order?.("svara"))],
 ]);
 
 /** Översiktens paneler som förstoras (Ö5): översikten är centralen, och Tab, ett klick eller panelens ord förstorar en

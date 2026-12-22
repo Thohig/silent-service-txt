@@ -146,6 +146,45 @@ describe("kaptenens steg", () => {
     expect(skickat).toEqual([]);
   });
 
+  it("↓ förbi den senaste ordern ger tillbaka det han skrev, aldrig en tom rad som gör nästa pil till ett steg", () => {
+    const { skarm, tryck, skickat } = ombord();
+    const rad = skarm.orderrad.input;
+    rad.value = "fart 5";
+    tryck("Enter");
+    skickat.length = 0;
+    rad.value = "ku";
+    tryck("ArrowUp");
+    expect(rad.value).toBe("fart 5");
+    for (let i = 0; i < 3; i++) {
+      tryck("ArrowDown");
+      expect(rad.value).toBe("ku");
+    }
+    expect(skickat).toEqual([]);
+  });
+
+  it("hytt ur ett annat rum går till avdelning 2, och tar inte befälet från starpom", () => {
+    const { skarm, ar, skickat } = ombord();
+    ar("maskinrum", {}, { command: "starpom" });
+    skickat.length = 0;
+    skarm.order("hytt");
+    expect(skickat).toEqual(["gå kojerna"]);
+    ar("cabin", {}, { command: "starpom" });
+    expect(skarm.vy?.namn).toBe("avdelningarna");
+  });
+
+  it("går han iväg under rundturen följer han med till nästa steg, och stegets vy står kvar", () => {
+    const { skarm, ar, skickat } = ombord();
+    ar("central", {}, { tour: "översikt" });
+    ar("radiohytt", {}, { tour: "översikt" });
+    expect(skarm.vy?.namn).toBe("avdelningarna");
+    skickat.length = 0;
+    ar("radiohytt", {}, { tour: "utsikt" });
+    expect(skickat).toEqual(["gå centralen"]);
+    expect(skarm.vy?.namn).toBe("utsikt");
+    ar("central", {}, { tour: "utsikt" });
+    expect(skarm.vy?.namn).toBe("utsikt");
+  });
+
   it("instrumenten finns i centralen: en panel ur ett rum går dit, men tar inte befälet från starpom", () => {
     const { skarm, ar, skickat } = ombord();
     ar("maskinrum");

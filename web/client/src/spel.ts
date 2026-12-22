@@ -7,7 +7,10 @@ import type { Kortfil } from "./kortfil";
 import { ChartTable, type ChartPacket, ProfileTable, type ProfilePacket, SonarTable, type SonarPacket } from "./tabeller";
 import { decode, type Json } from "./wire";
 
-export const PROTOKOLL = 5;
+export const PROTOKOLL = 6;
+/** Servern byts före sidan, men väntar tills rummen är tomma: en server med 5 har allt utom rummen (R1), och då finns
+ *  ingen båtremsa. En äldre sida mot en server med 6 får beskedet att ladda om. */
+const GODTAS = new Set([5, PROTOKOLL]);
 
 export interface Hello {
   proto: number; boat: number; name: string; room: string; seed: number; boats: number;
@@ -104,7 +107,7 @@ export class Spel {
     }
     if ("hello" in msg) {
       const h = msg["hello"] as unknown as Hello;
-      if (h.proto !== PROTOKOLL) throw new ServerFel("servern har en annan version av spelet: ladda om sidan");
+      if (!GODTAS.has(h.proto)) throw new ServerFel("servern har en annan version av spelet: ladda om sidan");
       if (h.kort !== undefined && h.kort !== this.kort?.namn) throw new ServerFel("sjökortet saknas: ladda om sidan");
       this.hello = h;
       this.overfart = null;

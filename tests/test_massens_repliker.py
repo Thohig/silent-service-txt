@@ -108,6 +108,19 @@ def test_the_telegram_and_the_war():
     assert _say(g, xo) == "war" and _say(g, xo) is None
 
 
+def test_a_telegram_that_repeats_the_war_is_no_news():
+    g, xo, _ = _mess()
+    k = g.knowledge
+    g.world.time = 1000
+    k.nuclear_orders[:] = [(0, None, True, "ordern")]
+    g.bus.publish(NuclearOrderRead(g.now, None, True, "telegram 3"))
+    assert _say(g, xo) is None
+    k.nuclear_orders[:] = [(0, None, False, "ordern"), (900, None, True, "telegram 1"), (990, None, True, "telegram 2")]
+    assert _say(g, xo) == "war" and xo.talk_said["war"] == 900 and _say(g, xo) is None
+    k.nuclear_orders.append((995, None, False, "telegram 3"))
+    assert mess_talk._war_came(k.nuclear_orders) is None
+
+
 def test_long_since_we_were_up():
     g, xo, _ = _mess()
     xo._talk_update()

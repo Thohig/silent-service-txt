@@ -443,6 +443,22 @@ describe("tornet som rum (R5)", () => {
     expect(t.querySelector(".t-alarm")!.textContent).toBe("Ni behövs i centralen.");
   });
 
+  it("med starpom i befäl: samtalet, Enter som svarar, och beslutet han lämnar över", () => {
+    const b = bild(F.bilder[0]!.namn), svar: string[] = [];
+    const u = new Utsikt(() => true, new Klocka().nu, () => svar.push("svara"));
+    const visa = (mer: object) => u.visa({ vyer: { status: { ...b.st, command: "starpom", captain_at: "torn", phone: null,
+      decision: null, decision_why: null, ...mer }, pictures: b.pics, rooms: rum("torn") } } as never);
+    visa({});
+    expect(u.tangent("Enter")).toBe(false);
+    visa({ phone: "ring" });
+    expect(u.tornet.textContent).toContain("Enter svarar");
+    expect(u.tangent("Enter")).toBe(true);
+    expect(svar).toEqual(["svara"]);
+    visa({ decision: "Navigatören föreslår kurs 090", decision_why: "Land förut." });
+    expect(u.tornet.querySelector(".t-alarm")!.textContent).toBe(
+      "ERT BESLUT Navigatören föreslår kurs 090. ja verkställer · nej avslår. »Land förut.«");
+  });
+
   it("annars ingenting: i ett annat rum, eller mot en server utan rummen", () => {
     expect(med(rum("central")).hidden).toBe(true);
     expect(med(undefined).hidden).toBe(true);

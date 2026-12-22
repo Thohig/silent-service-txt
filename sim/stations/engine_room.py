@@ -48,7 +48,9 @@ rooms.register({
     else f"Det rinner genom {LEAK_WORD.get(d['kind'], 'skrovet')}. Tätningen börjar hålla.",
     "dmg.held": lambda d: f"Det sipprar genom {LEAK_WORD.get(d['kind'], 'skrovet')}. Tätare än så blir den inte till sjöss.",
     "dmg.water": lambda d: "Vattnet står över durken." if not d["evacuated"] else "En avdelning här är utrymd och stängd. Vattnet slår mot skottet.",
-    "dmg.pumps": lambda d: "Länspumpen går tungt." if d["on"] else "Länspumpen står för tystnadens skull. Vattnet stiger.",
+    "dmg.pumps": lambda d: "Länspumpen går tungt." if d["on"] else {
+        "hush": "Länspumpen står för tystnadens skull.", "hold": "Länspumpen står på er order.",
+        "power": "Länspumpen står utan kraft."}[d["why"]] + (" Vattnet stiger." if d["rising"] else ""),
     "dmg.repair": lambda d: f"De lagar {REPAIR_WORD.get(d['component'], 'det trasiga')}" + (
         " för hand, inte ett slag hörs." if d["quiet"] else ". Slagen ekar i plåten."),
     "repair": lambda d: "Slag från reparationen hörs genom skotten.",
@@ -88,8 +90,9 @@ def machinery(own: OwnShip, hushed: bool, cavitating: bool) -> list:
     return out
 
 
-def damage_items(own: OwnShip, at: str) -> list:
-    """Läckorna, vattnet, länspumpen och reparationen i rummet `at`, och slagen genom skotten i de andra."""
+def damage_items(own: OwnShip, at: str, held: bool = False) -> list:
+    """Läckorna, vattnet, länspumpen och reparationen i rummet `at`, och slagen genom skotten i de andra. held: kaptenen har
+    beordrat `läns stopp`."""
     s, dmg = own.sys, own.sys.dmg
     here = lambda n: rooms.compartment_room(n) == at      # noqa: E731
     out: list = []
@@ -109,7 +112,8 @@ def damage_items(own: OwnShip, at: str) -> list:
         out.append(rooms.line("dmg.water", {"evacuated": any(n in dmg.evacuated for n in wet)}, "warn"))
     if at == "maskinrum" and s.flooding > DRY_T:
         on = pumping(own)
-        out.append(rooms.line("dmg.pumps", {"on": on}))
+        out.append(rooms.line("dmg.pumps", {
+            "on": on, "why": "power" if dmg.bilge_on else "hold" if held else "hush", "rising": s.leak_rate > 0}))
         if on:
             out.append(rooms.Cue("lanspump", 0.8))
     if dmg.repair is not None:

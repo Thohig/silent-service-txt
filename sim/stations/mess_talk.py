@@ -37,6 +37,20 @@ phrases.register({"mess.talk": lambda d: TALK[d["about"]][d["n"] % len(TALK[d["a
 phrases.register_ru({"mess.talk": lambda d: TALK[d["about"]][d["n"] % len(TALK[d["about"]])][1]})
 
 
+def _war_came(orders: list) -> int | None:
+    """När ett telegram gjorde fred till krig, om det är krig nu. Ett telegram som bara upprepar kriget är ingen nyhet."""
+    came, war = None, False
+    for t, _nuclear, now, source in orders:
+        if now is None:
+            continue
+        if not now:
+            came = None
+        elif not war:
+            came = t if source != "ordern" else None
+        war = now
+    return came
+
+
 class TalkMixin:
     """Replikerna i `FirstOfficer`. Fälten är klassens standardvärden: en sparfil från före dem läses utan migrering."""
     talk_wait_s: float = SEATED_REAL_S      # verkliga sekunder kvar till nästa replik får komma
@@ -79,8 +93,7 @@ class TalkMixin:
             out.append(("hit", max(r.end_t for r in hits)))
         if k.hunt_t > 0:
             out.append(("hunt", k.hunt_t))
-        war, t, source = k.at_war()
-        if war and t and source != "ordern":
+        if (t := _war_came(k.nuclear_orders)) is not None:
             out.append(("war", t))
         if telegrams := [e.t for e in k.telegrams if e.kind == "telegram"]:
             out.append(("telegram", telegrams[-1]))

@@ -337,7 +337,7 @@ class DamageControlStation(Station):
         dmg = self.own.sys.dmg
         glows = [rooms.Glow(r, "alarm", "leak")
                  for r in dict.fromkeys(rooms.compartment_room(k.compartment) for k in dmg.leaks)]
-        return glows + (engine_room.damage_items(self.own, at) if at in rooms.WALKS else [])
+        return glows + (engine_room.damage_items(self.own, at, self.bilge_mode == "hold") if at in rooms.WALKS else [])
 
     def order_in_force(self, order: Order) -> bool | None:
         if isinstance(order, Repair) and order.component is not None:
