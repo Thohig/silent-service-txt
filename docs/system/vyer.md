@@ -241,6 +241,8 @@ först och klienten under "I klienten".
   lapp, Enter svarar när det ringer; i mässen kortbordet (duken, motspelarnas baksidor med ◆ anfaller och ◇ försvarar,
   leken med trumfen, omgångens par, handen numrerad, turen och givarna) med färgerna `--h-*`. Under en överfart
   lappen om resan. Kärnan är `Station.room_items(at)` → `Game.rooms()` (`sim/rooms.py`; se `docs/system/besattning.md`).
+  Tornets rader (R5) står överst i utsikten, ovanför okularet eller panoramat (`.tornet`, `visaTornet` i `vyer/utsikt.ts`).
+  Tipset om pilarna vid orderraden står bara där de är båtens (`Orderrad.pilarna`, `Spelskarm.harPilar`).
   **Vyn följer platsen** (`Spelskarm.platsbyte`): ett rum öppnar avdelningarna, tornet utsikten, centralen översikten;
   byts bara när platsen byts, så en vy kaptenen själv öppnat står kvar. **Pilarna** (`Spelskarm.pil`) med tom orderrad, i
   den oförstorade översikten och i avdelningarna: ← → en avdelning förut eller akterut, ↑ tornet, ↓ och Esc centralen; de
