@@ -12,7 +12,7 @@ ska räcka för att skriva dem på nytt. Tiderna är uppskattningar.
 | | *Utläggning 3* | |
 | 3 | **B1** Archipov-ögonblicket och patrullrapporten | 1 h |
 | 4 | **R1–R6** båten som karta och avdelningarna | 4,5 h |
-| 5 | **9.1** scenariots upplägg i världen, **D1** väderomslaget och sonarbojarna | 3 h |
+| 5 | **9.1** scenariots upplägg i världen | 3 h |
 | 6 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
 | 7 | **M10.1–M10.3** medbåtarna | 7 h |
 | 8 | **E1–E6** engelskan | 7 h |
@@ -79,13 +79,6 @@ mål åt två båtar.
 - **9.4** Clyde: inspelningen av Polarisbåten och fixen vid fyrarna, med ett väntläge vid farleden som navigatören föreslår.
 - **9.5** Barents: under packisen. Provturen är verkstad och blir inget uppdrag.
 - **9.6** Norska havet: Duellen (för två kaptener, annars en amerikansk ubåt) och Svansen. Avslutas med världens riktmärke.
-
-## D1, mot dötiden
-
-- **Väderomslaget.** Barometern faller några timmar före högre sjögång; vakthavande säger det och föreslår att sända eller
-  ta en fix innan.
-- **Sonarbojarna.** Flyget som söker fäller bojar; sonar hör plasken, och bojarna lyssnar en tid och kan dra dit jagare.
-  Förluster och undanflykter ska vara oförändrade inom bruset.
 
 ## M10.1–M10.3, medbåtarna
 
