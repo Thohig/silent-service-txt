@@ -661,10 +661,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   vi är jagade, och till lägesrapporten med en jagare på väg mot oss inom 12 sjömil. **Hot:** en hållen jagare på väg mot oss
   inom 10 sjömil (4 när han har målet framför sig) väjer han för innan den har kontakt: 110° från bäringen, 120 m, smygmotor,
   4 kn (samma hot högst en gång i timmen; också "pingarna är
-  mycket starka" från någon utan avstånd). Hans egna djuporder håller 30 m till kortets
-  botten, och föreslår någon ett djup närmare än 10 m från den svarar han nej och ger samma order på ett djup som går. I jakten följer han besättningens råd, utom att lägga sig på botten. **Anfall:** bara på stabens order, och bara på en del av dem (försiktig 35 %, rak
+  mycket starka" från någon utan avstånd). Hans egna djuporder håller 30 m till det grundaste kortet visat de senaste fem
+  minuterna, och föreslår någon ett djup närmare än 10 m från det svarar han nej och ger samma order på ett djup som går. Avbryter
+  han vägen till botten ger han alltid ett djup med farten. I jakten följer han besättningens råd, utom att lägga sig på botten. **Anfall:** bara på stabens order, och bara på en del av dem (försiktig 35 %, rak
   60 %; `Stil.anfaller`), högst två torpeder per order, på ett klassat transport- eller tankfartyg med god lösning inom 3 eller
-  4 sjömil, sedan bort. Av torpedrummets frågor får bara "är ni säker?" om ett icke-civilt mål ja. `Botkapten.vapen = False` tar ifrån honom vapnen helt.
+  4 sjömil, sedan bort. Av torpedrummets frågor får bara "är ni säker?" om ett icke-civilt mål ja; efter en fråga väntar han 90 s, och
+  varnar det för ett annat fartyg i banan eller en egen båt skjuter han inte mer på det målet på den ordern. `Botkapten.vapen = False` tar ifrån honom vapnen helt.
   **Stilen** (`stil.py`) är försiktig eller rak ur fröet: svarstid, hur ofta han tittar, skottavstånd. Slumpen är hans egen
   ström. Han sparas med havet, eftersom han prenumererar på bussen med vanliga metoder; `botkapten_i(game)` hittar
   honom efter en inläsning. Siffrorna i `kalibrering/README.md`.

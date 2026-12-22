@@ -21,10 +21,12 @@ LANGE_SEDAN = -10 ** 9
 SKOTTFRAGA_S = 60               # en fråga från torpedrummet gäller hans skott så här länge
 FRAGA_VANTA_S = 20              # frågan ställd men inte sagd än: vänta så här länge, sedan nej
 TORPFRAGOR = ("confirm", "neutral", "weapons_hold", "own_boat", "own_class", "long_shot", "too_close", "nuclear_confirm")
+EJ_PA_DET = ("neutral", "own_boat", "own_class")       # ett annat fartyg i banan, eller en av våra: inte det målet mer
 SKOTT_DJUP_M, SKOTT_KN = 100, 12        # torpederna går inte ut djupare eller fortare
 SKJUTLAGE = "djup 90, fart 4"
 MARGINAL_M = 30                 # så långt över kortets botten beordrar han
 FORSLAG_MARGINAL_M = 10         # ... och så långt i besättningens förslag, som räknat själv (radion räknar ibland fel)
+KORTET_S = 5 * 60               # besticket kan ligga fel i en sluttning: det grundaste kortet visat så här länge gäller
 KANT_M = 20                     # och över provdjupet
 GRUNDAST_M = 25                 # grundare än så går han inte ned: då ser flyget båten ändå
 STILLA_S = 30 * 60              # stillaliggande utan skäl så här länge: gå igen
@@ -65,11 +67,14 @@ class Botkapten:
     vagen_t: int = LANGE_SEDAN
     vaj_t: int = LANGE_SEDAN            # senaste väjningen för ett hot som inte har oss
     ping: tuple[int, float] | None = None   # "pingarna är mycket starka": när och i vilken bäring
+    mot_botten: bool = False            # han har sagt ja till att lägga båten på botten, och inget djup har beordrats sedan
     vaj_hot: str = ""                   # ... och för vilket
     uppe_t: int | None = None           # på periskopdjup utan skäl sedan dess
     skjuter: bool = False               # skjuter han på den här anfallsordern, eller skuggar han?
     skott: int = 0                      # avfyrade torpeder på ordern
     forsok: int = 0                     # skottorder på ordern
+    fraga_sedd_t: int = LANGE_SEDAN     # torpedrummets senaste fråga, eller hans nej: samma order inom en minut är ett ja
+    ej_mal: list[str] = field(default_factory=list)     # målen han inte skjuter på mer på den här ordern
     lage_t: int = LANGE_SEDAN           # senast på väg till skjutläget
     skott_t: int = LANGE_SEDAN
     titt_t: int = LANGE_SEDAN
@@ -88,9 +93,9 @@ class Botkapten:
     def ta_befal(self, game: GameView) -> None:
         """Han tar befälet i ett spel. Tiderna är havets: i ett nytt hav börjar de om."""
         self.nasta_t = game.now + self.nasta_t % TANKE_S
-        self.skott_t = self.vagen_t = self.vaj_t = self.lage_t = self.titt_t = LANGE_SEDAN
+        self.fraga_sedd_t = self.skott_t = self.vagen_t = self.vaj_t = self.lage_t = self.titt_t = LANGE_SEDAN
         self.forslag = self.fraga = self.fraga_t = self.uppe_t = self.stilla_t = None
-        self.undan, self.ping = "", None
+        self.undan, self.ping, self.mot_botten = "", None, False
         for typ, hor in self._lyssnar():
             game.bus.subscribe(typ, hor)
 
@@ -127,6 +132,10 @@ class Botkapten:
             self.skott_t, self.undan = e.t, "skjutit"
         elif r.type.startswith("torp.") and r.type[5:] in TORPFRAGOR and not r.data.get("preview"):
             self.fraga = (e.t, r.type, bool(r.data.get("civil")))
+            self.fraga_sedd_t = e.t
+            mal = r.data.get("target") or r.data.get("designation")
+            if r.type[5:] in EJ_PA_DET and mal and mal not in self.ej_mal:
+                self.ej_mal.append(mal)
 
     # --- tanken -------------------------------------------------------------------
     def step(self, game: GameView) -> None:
@@ -151,16 +160,36 @@ class Botkapten:
                 game.command("nej")
                 order = eget
         order = order and self._over_botten(game, lage, order)
+        order = order and self._fran_botten(game, lage, order)
         if order and omdome.tillaten(order):
             game.command(order)
 
+    def _fran_botten(self, game: GameView, lage: Lage, order: str) -> str | None:
+        """En fartorder avbryter nedläggningen på botten men inte det beordrade djupet: utan ett nytt djup går båten i
+        grunden med fart (Clyde, frö 13). Han ger alltid djupet med, eller låter farten vara."""
+        forslag = lage.status.suggestion if order == "ja" and not lage.status.question else None
+        gors = forslag or order
+        if gors == "botten":
+            self.mot_botten = True
+        elif "djup" in gors:            # också periskopdjup
+            self.mot_botten = False
+        elif self.mot_botten and "fart" in gors:
+            if forslag:
+                game.command("nej")
+            order = self._over_botten(game, lage, f"{gors}, djup {BORT_M}")
+            if "djup" not in order:
+                return None
+            self.mot_botten = False
+        return order
+
     def _over_botten(self, game: GameView, lage: Lage, order: str, marginal: int = MARGINAL_M) -> str:
-        """Hans egna djuporder: aldrig närmare kortets botten än marginalen eller skrovets gräns. Går det inte att
+        """Hans djuporder: aldrig närmare kortets botten än marginalen eller skrovets gräns. Går det inte att
         komma ned under periskopdjup får djupet vara som det är."""
         m = re.search(r"djup (\d+)", order)
         if m is None:
             return order
-        botten = [i.points[-1][1] for i in game.profile().items if isinstance(i, ChartBottom) and i.points]
+        botten = [min(d for t, d in i.points if t >= min(lage.now - KORTET_S, i.points[-1][0]))
+                  for i in game.profile().items if isinstance(i, ChartBottom) and i.points]
         djup = min(int(m[1]), int(lage.status.test_depth - KANT_M), *(int(b - marginal) for b in botten))
         if djup >= int(m[1]):
             return order
@@ -174,6 +203,7 @@ class Botkapten:
         if lage.order != self.order:
             self.order = lage.order
             self.skott = self.forsok = 0
+            self.ej_mal = []
             if uppdrag.framme_nm is None:
                 self.plats = None
             self.skjuter = uppdrag.far_anfalla and self.vapen and self.rng.random() < self.stil.anfaller
@@ -217,8 +247,11 @@ class Botkapten:
         self.fraga_t = None
         if f is not None and f[1] == "torp.weapons_hold":
             self.skjuter = False                        # fred: inte på den här ordern
-        return self._ja(f is not None and f[1] == "torp.confirm" and not f[2] and not lage.jagade
-                        and lage.now - self.skott_t < SKOTTFRAGA_S)
+        ja = f is not None and f[1] == "torp.confirm" and not f[2] and not lage.jagade \
+            and lage.now - self.skott_t < SKOTTFRAGA_S
+        if not ja:
+            self.fraga_sedd_t = lage.now
+        return self._ja(ja)
 
     # --- det han gör själv ----------------------------------------------------------
     def _sjalv(self, lage: Lage, uppdrag: Uppdrag) -> str | None:

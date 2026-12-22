@@ -1,8 +1,9 @@
 """Botkaptenen (M10.1): kaptenen i en medbåt, en hel ubåt med egen besättning och utan spelare.
 
 Han har det en spelare har: snittet mot spelet (`sim/protocol.py`, `GameView`) och de vanliga orderna i text. Han når
-aldrig `World`, stationerna eller kunskapen direkt (`tests/test_botkapten.py` vaktar det) och spelar därför lika bra
-genom `RemoteGame`. Besättningen räknar, rapporterar och föreslår; botkaptenen läser ordern, svarar med omdöme och
+aldrig `World`, stationerna eller kunskapen direkt (`tests/test_botkapten.py` vaktar det). Stabens nya uppgift och dess
+plats hör han som händelser på båtens buss (`TasksOrdered`, `PositionReported`), som inte går över nätet: han körs i
+samma process som havet, inte genom `RemoteGame`. Besättningen räknar, rapporterar och föreslår; botkaptenen läser ordern, svarar med omdöme och
 gör det lilla kaptenen själv beslutar.
 
     kapten = Botkapten.ny(frö, "B2")    # egen slump och stil ur fröet och båten

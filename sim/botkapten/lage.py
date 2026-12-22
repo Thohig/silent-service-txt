@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING
 from ..reports import Quality
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from ..overview import ContactRow
     from ..protocol import GameView
 
@@ -65,10 +67,10 @@ class Lage:
         """Sonar håller ett stort fartyg som kan vara fiendens."""
         return any(k.held and k.kind in FIENDE and stort(k.classification) for k in self.kontakter)
 
-    def mal(self, inom_nm: float, farsk_s: int = 60) -> ContactRow | None:
+    def mal(self, inom_nm: float, farsk_s: int = 60, ej: Sequence[str] = ()) -> ContactRow | None:
         """Närmaste målet för ett skott: hållet, klassat transport- eller tankfartyg, minst god lösning."""
         bra = [k for k in self.kontakter
-               if k.held and k.kind in FIENDE and stort(k.classification)
+               if k.held and k.designation not in ej and k.kind in FIENDE and stort(k.classification)
                and k.class_quality >= Quality.GOD and k.quality is not None and k.quality >= Quality.GOD
                and k.range_nm is not None and k.range_nm <= inom_nm and k.bearing_age_s <= farsk_s]
         return min(bra, key=lambda k: k.range_nm, default=None)

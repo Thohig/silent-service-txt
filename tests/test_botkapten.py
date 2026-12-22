@@ -15,7 +15,7 @@ from sim import protocol
 from sim.botkapten import TANKE_S, Botkapten, botkapten_i, omdome, stil, uppdrag
 from sim.botkapten.kapten import Forslag
 from sim.botkapten.lage import Lage, _samband, las
-from sim.events import OrderIssued, PositionReported, ReportDelivered, TasksOrdered
+from sim.events import BearingObserved, ContactDetected, OrderIssued, PositionReported, ReportDelivered, TasksOrdered
 from sim.game import Game
 from sim.overview import ContactRow
 from sim.profile import ChartBottom
@@ -244,6 +244,23 @@ def test_checks_the_chart_before_he_says_yes_to_a_depth(monkeypatch):
         else:
             assert sagt == svar
         sagt.clear()
+
+
+def test_breaking_off_the_way_to_the_bottom_always_gives_a_depth(monkeypatch):
+    """Han lade båten på botten, väjde med bara kurs och fart och gick i grunden i 4 knop (Clyde, frö 13)."""
+    g, k = spel(key="clyde-varld", seed=2)
+    for _ in range(30):
+        g.tick()
+    sagt = []
+    monkeypatch.setattr(type(g), "command", lambda _g, text: sagt.append(text))
+    for lage, svar in ((laget(suggestion="botten"), "ja"), (laget(), "kurs 124, smygmotor, fart 4"),
+                       (laget(), "kurs 130, fart 4"), (laget(suggestion="botten"), "ja"), (laget(suggestion="fart 2"), "ja")):
+        monkeypatch.setattr("sim.botkapten.kapten.las", lambda _g, lage=lage: lage)
+        monkeypatch.setattr(k, "_svara", lambda *_, svar=svar: svar)
+        k.nasta_t = 0
+        k.step(g)
+    assert sagt[0] == "ja" and re.fullmatch(r"kurs 124, smygmotor, fart 4, djup \d+", sagt[1])
+    assert sagt[2:5] == ["kurs 130, fart 4", "ja", "nej"] and re.fullmatch(r"fart 2, djup \d+", sagt[5])
 
 
 def test_never_lies_on_the_bottom_while_they_have_us():
@@ -478,3 +495,88 @@ def test_no_names_and_no_figures():
     """Stilen är mått, inte en person."""
     text = "".join(p.read_text(encoding="utf-8") for p in (SIM / "botkapten").glob("*.py"))
     assert not re.search(r"Botkapten\w* [A-ZÅÄÖ][a-zåäö]+ov\b|Arkhipov|Archipov", text)
+
+
+# ------------------------------------------------------------------ granskningen av PR 8
+def _skottlage(monkeypatch, lutar_s=0):
+    """Ett riktigt torpedrum: S-1 är målet rakt norrut, S-2 ett handelsfartyg i banan, och båten lutar till `lutar_s`."""
+    from sim.ownship import OwnShip
+    from sim.stations import TorpedoRoom
+    from sim.scenario import default_scenario
+    from sim.tma import BearingObs, Solution
+    g = Game(default_scenario(random.Random(1)), seed=1)
+    g.world.ais.clear()
+    g.world.contacts, own = [v for v in g.world.contacts if v.side == "ingen"], g.boat.state
+    g.world.spawners.clear()
+    own.order_speed(3)
+    own.depth = own.ordered_depth = 90
+    ex, ey = g.own_position_estimate()
+    for namn, klass in (("S-1", "trupptransport"), ("S-2", "handelsfartyg")):
+        g.bus.publish(ContactDetected(g.now, namn, 0.0, klass, Quality.SAKER))
+    k = Botkapten.ny(1)
+    k.ta_befal(g)
+    g.bus.publish(TasksOrdered(g.now, ("anfall",), "telegram 1"))
+    monkeypatch.setattr(TorpedoRoom, "_long_shot", lambda *_: False)       # frågan om gångtiden provas för sig
+    monkeypatch.setattr(OwnShip, "pitch", property(lambda s: 20.0 if g.now < lutar_s else 0.0))
+    hant = []
+    g.bus.subscribe(ReportDelivered, lambda e: hant.append((g.now, e.report.type)))
+    g.bus.subscribe(OrderIssued, lambda e: hant.append((g.now, e.text)))
+
+    def ga(s):
+        for _ in range(s):
+            for namn, nm in (("S-1", 1.4), ("S-2", 0.7)):       # plottet håller båda, still
+                tr = g.knowledge.track(namn)
+                g.bus.publish(BearingObserved(g.now, BearingObs(g.now, 0.0, 0.5, ex, ey, 0.0, designation=namn)))
+                tr.solution = Solution(t=g.now, t_ref=g.now, state=(ex, ey + nm, 0.0, 0.0), x=ex, y=ey + nm, course=0.0,
+                                       speed=0.0, range_nm=nm, bearing=0.0, range_sigma=0.05, course_sigma=20.0,
+                                       speed_sigma=0.5, quality=Quality.SAKER, n_obs=20, span_s=1500,
+                                       own_maneuvered=True, rms_residual=1.0)
+            k.skjuter = True
+            g.tick()
+            k.step(g)
+    return g, k, hant, ga
+
+
+@pytest.mark.parametrize("lutar_s", [20, 75, 100])
+def test_never_shoots_again_with_a_neutral_in_the_way(monkeypatch, lutar_s):
+    """Torpedrummet tar samma order inom en minut från frågan som ett ja, och en lutande båt skjuter upp frågan."""
+    _g, k, hant, ga = _skottlage(monkeypatch, lutar_s)
+    ga(700)
+    ord_ = [h for _, h in hant]
+    assert "torp.neutral" in ord_ and "order.declined" in ord_, hant
+    assert "torp.fired" not in ord_, hant
+    assert not [h for h in ord_[ord_.index("torp.neutral"):] if h.startswith("eld")]
+
+
+def test_waits_a_minute_from_the_question_before_the_next_shot():
+    k = Botkapten.ny(1)
+    k.order, k.skjuter = ("anfalla",), True
+    anfall, mal = uppdrag.tolka(k.order), [kontakt()]
+    k.skott_t = 10_000
+    k.hor(ReportDelivered(10_080, Report(0, "", "torp.long_shot", {"designation": "S-1"})))
+    assert k._svara(laget(suggestion="eld S-1", question=True, now=10_085), anfall) == "nej"
+    for t in range(10_090, 10_170, 5):
+        assert not (anfall.handla(k, laget(order=k.order, kontakter=mal, now=t)) or "").startswith("eld")
+    assert anfall.handla(k, laget(order=k.order, kontakter=mal, now=10_176)) == "eld S-1"
+
+
+def test_allows_the_wire_to_be_cut_but_never_the_council():
+    assert omdome.tillaten("kapa tråden") and omdome.tillaten("kurs mot område 3")
+    for order in ("kärnvapenråd", "karnvapenrad", "rådet", "vrid nycklarna", "eld tub 6 mot S-1"):
+        assert not omdome.tillaten(order)
+
+
+def test_listens_only_to_what_the_docs_say():
+    """Utöver gränssnittets händelser hör han stabens telegram som händelser: därför samma process som havet (KO.md, M10.2)."""
+    from sim import protocol
+    hor = {typ.__name__ for typ, _ in Botkapten.ny(1)._lyssnar()}
+    assert hor - set(protocol.UI_EVENTS) == {"TasksOrdered", "PositionReported"}
+
+
+def test_counts_with_the_shoalest_chart_depth_the_last_minutes(monkeypatch):
+    """Karibien, frö 39: besticket låg 0,8 sjömil fel i en sluttning, kortet sa 270 m och botten kom på 203."""
+    g, k = spel()
+    g.tick()
+    monkeypatch.setattr(type(g), "profile", lambda _g: SimpleNamespace(items=[ChartBottom(
+        ((g.now - 900, 90), (g.now - 280, 205), (g.now - 5, 272)))]))
+    assert k._over_botten(g, laget(now=g.now), "djup 220, turbin, fart 13", 10) == "djup 195, turbin, fart 13"

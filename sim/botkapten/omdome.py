@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 # Av vapenorderna ger han bara `eld S-x` (torpedrummet väljer tuben, aldrig kärnladdningen) och omladdning med en
 # vanlig torped; allt annat som rör vapnen, kärnladdningen och rådet om den säger han aldrig, vad som än föreslås.
 ELD = re.compile(r"^eld s-\d+$")
-FORBJUDET = re.compile(r"\bt-?5\b|kärn|karn|atom|råd|\brad\b|nycklar|\btub\b|\btuber\b|\b(eld|skjut|avfyra|avfyr|fyr|fyra|salva)\b")
+FORBJUDET = re.compile(r"\bt-?5\b|kärn|karn|atom|\bråd(et)?\b|\brad\b|nycklar|\btub\b|\btuber\b|\b(eld|skjut|avfyra|avfyr|fyr|fyra|salva)\b")
 LADDA = re.compile(r"^ladda tub \d+ (?!t-?5)\S+$")
 UPPAT = ("periskopdjup", "antenndjup", "ytläge", "sänd", "periskop", "foto", "radar", "vak")
 SAND_NM = 12.0                  # ingen lägesrapport med ett hot på väg mot oss så här nära
