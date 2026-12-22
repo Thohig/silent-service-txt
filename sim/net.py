@@ -372,9 +372,14 @@ class Room:
             game = self.games[s.n]
             if s.starpom and s.claimed and not s.connected and not s.resting and not game.over and \
                     s.starpom_t is not None and game.now - s.starpom_t >= REST_AFTER_S:
-                self.record(s.n, "vila")
-                game.sea.rest(s.n)
-                game.log("VILA: båten tas ur havet tills kaptenen kommer tillbaka")
+                self.rest(s.n)
+
+    def rest(self, n: int) -> None:
+        """Båten på plats n går till vila utanför havet (`Sea.rest`); i journalen, så att uppspelningen gör detsamma."""
+        game = self.games[n]
+        self.record(n, "vila")
+        game.sea.rest(n)
+        game.log("VILA: båten tas ur havet tills kaptenen kommer tillbaka")
 
     @property
     def connected(self) -> int:

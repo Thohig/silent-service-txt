@@ -137,6 +137,12 @@ class Crossings:
         if post["id"] in self.posts:
             self._saved()
 
+    def freed(self, post: dict) -> None:
+        """En plats har blivit ledig i det fulla området: båten är på väg dit som andra (märket `full` bort)."""
+        if post.get("full"):
+            post["full"] = False
+            self._saved()
+
     def left_s(self, post: dict) -> float:
         return max(0.0, post["due"] - self.clock())
 

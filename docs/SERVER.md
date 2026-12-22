@@ -29,7 +29,7 @@ Ur `docs/gemensam-server.md` (Gemensamma regler, Att lägga till fler spel):
 |---|---|
 | Ledig port på 127.0.0.1, skriven i portlistan först | **8802** (8800 är reserverad för närvaron, 8801 Ubåtssim) |
 | En väg i Caddy, lagd bakom spelets egen väg | **`/k114*`**: `/k114` (websocket) och `/k114/halsa` |
-| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 256 MB och 100 % (uppmätt, § 6) |
+| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 1 GB (sedan 7.10, förut 256 MB) och 100 % (uppmätt, § 6) |
 | `Origin` bara `https://thohig.github.io`; `X-Forwarded-For` bara från 127.0.0.1 | i servern |
 | Gränser per IP-adress (förbindelser, nya rum per timme), IPv6 per /64 | i servern |
 | Inga konton, slumpade namn, ingen fritext mellan främlingar | båtarna heter K-114/K-119 i övningsduellen och B-59, B-130, B-4 … i världen; ordern går bara till den egna båten, ingen chatt |
@@ -139,7 +139,7 @@ på servern i steget efter 5.6.
 slumpade bitar), sparar den i `localStorage` (`k114.spelare`, en per server) innan den första gången går in, och går
 alltid in med den (`"player"`). Servern skapar aldrig nyckeln: utan en (eller med något som inte ser ut som en) svarar
 den "ingen spelarnyckel: ladda om sidan". Båten hör till nyckeln: samma båt tillbaka, och ingen annan nyckel får den;
-en spelare utan båt får en båt som ingen äger, annars "området är fullt". Sparfilen har nyckelns SHA-256 och när
+en spelare utan båt får en båt som ingen äger, i ett fullt område en övergiven (nedan), annars "området är fullt". Sparfilen har nyckelns SHA-256 och när
 båten senast hade sin kapten, inga adresser eller namn; sedan V3 också rummets journal med kaptenens order som de
 skrevs och `fel`-texten (ett beslut väntar: `docs/TODO.md`).
 
@@ -153,9 +153,35 @@ avbryter, en båt som tvingats upp eller sänkt ett civilt fartyg, eller en båt
 som slutat (och vars kapten inte är kvar) av en ny (`Area._renew`, `Sea.renew`): 8 båtar i havet samtidigt, inte 8
 under havets livstid. Patrullen räknas från båtens inträde (hemkallelsen efter 48 h, tiden ute efter 60 h) och
 slutrapporten är båtens egen. Havet har en egen tid, 7 dygn (`varld.SEA_S`), och börjar om när världen slutar (den
-tiden, eller alla båtar klara). Lobbyn säger nej till den nionde: "området är fullt" vid 8 kaptener i
-området, "världen är full, försök senare" vid 8 i alla områdena tillsammans (`MAX_WORLD_BOATS`; 256 MB och en kärna,
-planens 3.7). En sparfil med färre båtar (före 5.4) börjar om (en ny epok, nedan).
+tiden, eller alla båtar klara). Lobbyn säger nej till den nionde i ett område, "området är fullt" (`BOATS` 8), och till den
+trettonde i världen, "världen är full, försök senare" (`MAX_WORLD_BOATS` 12, 7.10; lasten i § 6). En sparfil med färre båtar
+(före 5.4) börjar om (en ny epok, nedan): `BOATS` får därför inte höjas utan en migrering.
+
+**Vad de tolv räknar** (7.10): kaptenerna som är **inne** (anslutningarna till områdena, också den som väntar vid kanten),
+samma tal som menyn visar ("12 kaptener på servern", `/k114/omraden` `kaptener` och `max`). Inte båtarna: en båt vars kapten
+är borta vilar utanför havet och kostar inget annat än sin del av sparfilen, och den håller bara en plats av åtta i sitt
+område. Är världen full är alla tolv alltså anslutna, och ingen av dem kan ge sin plats.
+
+**Övergivna båtar** (7.10, kaptenens beslut 2026-12-21; `Area._abandoned`, `_evict`): vill en kapten in i ett område där alla
+åtta platser hör till någon får han platsen vars kapten varit borta längst, om det är minst 24 timmar i verklig tid
+(`ABANDONED_S`). Det gäller en ny kapten och den som kommer med sin båt över en överfart och väntar vid kanten.
+- Finns en ledig plats, eller en båt som slutat, rörs ingen, hur länge kaptenen än varit borta. En ansluten kaptens båt
+  aldrig, och en båt på väg mellan två områden (`overfarter.json`) aldrig.
+- Bara en båt som vilar utanför havet tas, så inget syns i spelet. Är den kvar i havet går den först till vila efter starpoms
+  15 min som vanligt. Är ingen inne står havet still och de minuterna går aldrig (alla åtta försvann samtidigt, till exempel
+  vid en omstart): då går den till vila med samma steg när någon vill in, och tas sedan.
+- Tiden räknas från när kaptenen senast var ombord (`seen` i sparfilen, version 7) och går också när havet står still och
+  servern är nere. En omstart ändrar den inte; var kaptenen ombord när servern stoppades räknas den därifrån. I en äldre
+  fil var `seen` när han gick in: är det oklart gäller när filen sparades, aldrig tidigare.
+- Patrullen slutar som avbruten (utfallet `quit`), inte som en förlust, och händelseloggen får raden `overgiven` med
+  `borta_h`.
+- Kaptenen får veta det en gång, nästa gång han går in i något hav: `{"error": "er plats i Karibien har gått till en annan
+  kapten …", "borta": {"omrade", "bat"}}`. Klienten visar det i menyn, och han väljer hav. Området säger till med ramen `t`
+  när havet är sparat, och lobbyn minns det i `$STATE_DIRECTORY/overgivna.json` (0600, nyckelns SHA-256, högst 500).
+- Det går inte att tränga ut någon som varit borta kortare tid, hur många som än försöker komma in, och A1:s gränser är
+  desamma: högst två båtar inne och tre nycklar i veckan per adress.
+- `full` i `overfarter.json` (båten väntar vid ett fullt område) tas bort när läget säger att det finns en plats
+  (`plats_fran` i `omraden/<nyckel>.lage.json`, `Areas.place_free`).
 
 **Sparandet och epoken** (M5.5, `server/sparande.py`): filen är `omraden/<nyckel>.json.gz`, JSON packad med gzip (8
 båtar efter en timme 3,6 ⇒ 0,7 MB och 0,03 s), skriven till en tillfällig fil och flyttad på plats. Den sparas var 5:e
@@ -209,7 +235,7 @@ Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-1
   "felaktigt meddelande", en tömd hink med "för många meddelanden". Ett meddelande till ett område läses och skrivs om
   av lobbyn innan det går till processen: inget trasigt når den. En tyst ny anslutning stängs efter 30 s.
 - **Per adress:** 10 nya anslutningar i minuten och 3 samtidigt (lobbyn sedan förut), 3 nya spelarnycklar i timmen
-  (en ny nyckel tar en ledig båt för gott, 8 i området), 5 `fel` i timmen (fler går inte till området, som annars
+  (en ny nyckel tar en av områdets 8 platser, i ett fullt område tills den varit borta ett dygn), 5 `fel` i timmen (fler går inte till området, som annars
   fylldes av dem: 100 markeringar och 20 kopior), högst 2 anslutningar till världen samtidigt.
 - **Per nät** (IPv4-adressen eller IPv6-nätet /48, som ett hem ofta har helt; `granser.net_key`): högst 3 olika
   spelarnycklar, alltså båtar i världen, som gått in de senaste 7 dygnen (`KEYS_PER_NET`, `KEY_MEMORY_S`, havets tid);
@@ -227,8 +253,8 @@ Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-1
   märker något, en gräns saknas, områdets process byts, en adress står i klartext eller ett sant id (`OWN2`, `PD1`,
   `SSN-1` …) går till en klient. Mätverktygen som kör många botar från 127.0.0.1 lyfter gränserna i sin egen server
   (`granser.lift()`); `server_matning.py --mot` mot den riktiga servern har dem kvar (10 anslutningar i minuten).
-- **Det gränserna inte stoppar:** många adresser (ett botnät, eller flera nät) kan ta områdets 8 båtar; det är ett beslut
-  som väntar (`docs/TODO.md`), och den som sköter servern kan se det i händelseloggen och spärra (A2, nedan). Att en
+- **Det gränserna inte stoppar:** många adresser (ett botnät, eller flera nät) kan ta områdets 8 båtar, men sedan 7.10 bara så
+  länge varje nyckel kommer tillbaka varje dygn (`docs/TODO.md`), och den som sköter servern kan se det i händelseloggen och spärra (A2, nedan). Att en
   kapten som ber om tid 1 håller havet för alla tar A3 hand om (nedan).
 
 ### Händelseloggen, spärrlistan och `k114-admin` (A2, 2026-12-20)
@@ -241,7 +267,8 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   process, eller lobbyn) och roteras vid 2 MB (`<namn>.1.jsonl` … `.5.jsonl`, den äldsta faller bort): högst ~12 MB per
   fil, och gamla rader försvinner av sig själva. I området: `in` och `ut` (med `sparkad` eller `vantan`), `skott` (en
   skarp torped ur en båt, inte övningstorpeder), `sankt` (vems torped), `bat_sankt` (av vem), `hemkallad`, `kris` (ett
-  steg i krisens kalender), `fel` (markeringens nummer, aldrig texten) och `epok`. Skotten, sänkningarna, hemkallelserna
+  steg i krisens kalender), `fel` (markeringens nummer, aldrig texten), `lamnad` (för ett annat hav), `overgiven` (platsen
+  gick till en annan, `borta_h`) och `epok`. Skotten, sänkningarna, hemkallelserna
   och krisen läser områdets process ur sanningen efter varje steg (`Watch`): det ändrar inte spelet (ingen dragning,
   ingen prenumeration, inget som sparas). I lobbyn: `sparr`, `sparr_hav`, `nekad` (en spärrad försökte komma in, högst
   en rad per spärr och timme), `sparkad` och `starta_om`. Personerna står som `spelare` (spelarnyckelns SHA-256) och
@@ -429,6 +456,28 @@ IPIngressBytes,IPEgressBytes,ActiveEnterTimestamp` (räknarna börjar om när tj
 `ActiveEnterTimestamp`), `/k114/halsa` och `/k114/omraden` några gånger om dagen, och journalens rader om fulla
 områden och tappade anslutningar. Jämförs med tabellerna ovan och med målet för världen (planens 3.7 och 3.14: 8 båtar,
 ~½–¾ kärna och ~120 MB inom 256 MB och 100 %); större `CPUQuota` eller server är ett beslut efter det (`BYTET.md` § 7).
+
+*Tolv kaptener i världen, mätt på Macen 2026-12-22* (7.10, `kalibrering/omraden_last.py`, servern startad lokalt, en bot per
+båt i tid 10, `ja` var 20:e s, kurs var 30:e spelminut, med det fasta kortet som klienten; processorn efter 10 spelminuter):
+
+| kaptener | hav | speltid | minne per hav, slut | lobbyn | allt (topp) | processor | takten de fick |
+|---|---|---|---|---|---|---|---|
+| 8 + 4 | Karibien, Norska havet | 6 h | 174 + 121 MB | 60 MB | 358 MB | 0,38 kärna | 8,8 och 9,5× |
+| 6 + 6 | Karibien, Norska havet | 3 h | 127 + 121 MB | 60 MB | 308 MB | 0,29 kärna | 9,2 och 9,3× |
+| 3 + 3 + 3 + 3 | Karibien, Norska havet, Barents, Clyde | 3 h | 100 + 89 + 95 + 206 MB | 59 MB | 556 MB | 0,34 kärna | 9,4–10,0× |
+
+- **Öppningen:** Karibien med 8 båtar efter 6 h, medan de 4 i Norska havet spelar: 217 MB i området och 403 MB i allt som
+  högst, hälsningen efter 1,2 s. Minnet går inte tillbaka (360 MB efteråt).
+- **Minnet följer båtarna i filen, inte kaptenerna som är inne.** Fyra hav med 8 båtar var, spelade 4 h (32 botar, taket
+  lyft i mätningen) och sparade; sedan servern om och 12 kaptener in samtidigt, 3 per hav: 866 MB som högst och 757 MB efter
+  5 min. Det är det värsta en omstart kan ge med tolv, och därför är `MemoryMax=1G`. 512M räcker inte ens för 3 i varje hav.
+- **Clyde är dyrast:** 206 MB med 3 kaptener och ~400–440 MB med 8 (Karibien ~160). Det planar ut efter ~3,5 h och är ingen
+  läcka: sjökortets många delar, som servern håller per båt (`remote.ChartItems`), och navigatörens botten.
+- **Processorn:** servern är ~2,5 gånger långsammare per kärna, så 0,29–0,38 här blir ~0,7–0,95 kärna där, en uppskattning.
+  Det ryms i `CPUQuota=100%` men nästan utan marginal när alla tolv går i tid 10 samtidigt. Räcker det inte går haven
+  långsammare än tid 10, och svaren blir segare; inget går sönder. 150 % ger marginal (ett beslut).
+- Summorna är processernas RSS och räknar delade bibliotek flera gånger: tjänstens minne i systemd är något lägre. På
+  servern läses det med `systemctl show k114 -p MemoryPeak,CPUUsageNSec`.
 
 ## 7. Ordning
 

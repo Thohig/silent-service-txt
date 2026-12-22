@@ -145,8 +145,9 @@ def test_a_captain_with_a_boat_there_keeps_it_and_the_other_waits(tmp_path):
     assert a.conns[2].n == n and not [f for f in out if f[1] in ("k", "w")]
 
 
-def test_a_boat_at_sea_with_orders_elsewhere_is_never_given_away(tmp_path):
-    """Granskningen av 7.7: en båt i Karibien med order till Clyde gavs till en ny spelare efter ett dygn utan kapten."""
+def test_a_boat_at_sea_with_orders_elsewhere_is_kept_as_long_as_any_other(tmp_path):
+    """Granskningen av 7.7: en båt i Karibien med order till Clyde gavs bort. Sedan 7.10 gäller samma dygn för alla
+    (`ABANDONED_S`), och ordern bort gör ingen skillnad (`tests/test_overgivna.py`)."""
     a = _area(tmp_path, "karibien")
     keys = [new_key() for _ in range(BOATS)]
     for c, k in enumerate(keys):
@@ -157,7 +158,7 @@ def test_a_boat_at_sea_with_orders_elsewhere_is_never_given_away(tmp_path):
     a.leave(3)
     a.room.seats[n].starpom = True
     g.sea.rest(n)
-    a.seen[n] = time.time() - 90_000
+    a.seen[n] = time.time() - 80_000
     assert a.enter(50, new_key()) == [(50, "e", AREA_FULL)]
     assert a.room.games[n] is g and a.owners[n] == owner(keys[3])
     a.enter(51, keys[3])

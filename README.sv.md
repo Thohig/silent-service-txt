@@ -43,11 +43,12 @@ Allt spel sker på spelets server. Välj ett hav i menyn, så är du ombord dire
 - **Barents hav – under isen**: Nord-3 under packisen från den 24 oktober, i fred, med amerikanska atomubåtar.
 - **Norska havet – krig**: konvojer mot Nordnorge från den 28 oktober, och jaktubåtar akterut.
 
-Havet går vidare också när du inte är ombord. Upp till åtta kaptener, en båt var, i samma hav; konvojer, styrkor och
+Havet går vidare också när du inte är ombord. Upp till åtta kaptener, en båt var, i samma hav, och tolv i alla haven; konvojer, styrkor och
 fiendens jakt går efter sin egen tidtabell, och staben ger order ur läget. Patrullen är två dygn från det du går in. Menyn
 visar havets dygn och datum, hur många kaptener som är inne och om havet eller världen är full. Ingen inloggning:
 webbläsaren minns din båt (en slumpad nyckel, inga personuppgifter), och kommer du tillbaka ligger båten där du lämnade
-den. Loggar du ut tar starpom befälet en stund, sedan väntar båten utanför havet. Med andra kaptener i havet går tiden
+den. Loggar du ut tar starpom befälet en stund, sedan väntar båten utanför havet. Är havet fullt kan platsen gå till en
+annan kapten när du varit borta i mer än ett dygn; menyn säger det, och du får en ny båt. Med andra kaptener i havet går tiden
 högst i tid 10; ensam går sömnen och mässen fortare. Ett hav går sju dygn och börjar sedan om, och menyn säger det.
 
 **En båt åt gången.** Väljer du ett annat hav medan du har en båt ute frågar menyn en gång om du lämnar den; platsen blir

@@ -11,7 +11,8 @@ En rad: `{"tid": "2026-12-20T14:03:05Z", "slag": …, "omrade": …, "hav": <hav
   `skott` (en skarp torped ur en båt, `karnladdning`), `sankt` (ett fartyg sänkt av en båts torped, eller av annat),
   `bat_sankt` (en båt sänkt, `av` om en annan båts torped gjorde det), `hemkallad` (av staben, eller `skal`
   `egen_bat`: skytten som sänkt en annan spelares båt, planens A3), `kris` (ett steg i krisens
-  kalender), `fel` (en kaptens markering: numret, aldrig texten) och `epok` (världen började om);
+  kalender), `fel` (en kaptens markering: numret, aldrig texten), `lamnad` (båten lämnad för ett annat hav), `overgiven`
+  (platsen gick till en annan kapten efter `borta_h` timmar, 7.10) och `epok` (världen började om);
 - i lobbyn (`server/app.py`): `sparr` och `sparr_hav` (spärrlistan, `server/sparrar.py`; `auto` när servern själv
   spärrat, planens A3), `nekad` (en spärrad eller en hemkallad som väntar försökte komma in; högst en rad per timme
   och spärr), `sparkad` och `starta_om` (`k114-admin`).

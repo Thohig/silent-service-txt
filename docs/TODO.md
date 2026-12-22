@@ -73,9 +73,9 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 - **Missbruk som gränserna per adress inte stoppar** (A1, 2026-12-20, `docs/SERVER.md` § 3): många adresser (ett
   botnät, eller en spelare som byter nät) kan ta områdets 8 båtar, som hör till nycklarna så länge de lever (en adress
-  eller ett IPv6-nät /48 själv bara 3 under en vecka, sedan granskningen av A1) (punkten om världens båt och nyckeln
-  nedan). Vägar: att en levande båt blir ledig när nyckeln inte kommit tillbaka på en tid, eller en inloggning
-  (personuppgifter: ett beslut). Takten som en kapten höll i tid 1 för alla är löst i A3 (2026-12-21).
+  eller ett IPv6-nät /48 själv bara 3 under en vecka, sedan granskningen av A1). Sedan 7.10 blir en båt vars nyckel
+  inte kommit tillbaka på ett dygn ledig när havet är fullt; en angripare måste alltså in med varje nyckel varje dygn.
+  Resten av vägen är en inloggning (personuppgifter: ett beslut). Takten som en kapten höll i tid 1 för alla är löst i A3 (2026-12-21).
 - **Mot sabotage i spelet** (A3, 2026-12-21, `docs/SERVER.md` § 3): (1) det spelarna ser på ett nytt sätt: «hemkallad
   till Poljarnyj … tidigast … (UTC)», «spärrad … : två egna båtar sänkta på ett dygn» och «ingen order och ingen tangent
   på 20 minuter …», i UTC som A2:s spärr: lokal tid i klienten i stället? (2) Takten: när en kapten lyfts till tid 5
@@ -106,12 +106,9 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   avslaget tjänsteblad), finns en egen värld lokalt som reserv, och ska steg 3–4 där (spara världen, Norska
   havet som värld för en båt) provas före nätet?
 
-- Världens båt och nyckeln (M5.2, 2026-12-20): båten hör till spelarens nyckel så länge den lever, och med 8 båtar per
-  område (5.4) stänger 8 spelare med levande båtar som aldrig kommer tillbaka (eller tömt webbläsaren) området för alla
-  andra (båtar som slutat ersätts sedan rättelsen av 5.4 av nya; en klient som skickar en giltig nyckel en gång och
-  aldrig kommer tillbaka tar fortfarande en båt). Hur länge ska en båt höra till en nyckel som inte kommer
-  tillbaka (sparfilen har `seen`), också en som aldrig hade sin kapten mer än ett ögonblick? Och ska
-  nyckeln gå att flytta till en annan webbläsare (visa den och klistra in), eller räcker det att den följer webbläsaren?
+- Världens båt och nyckeln (M5.2, 2026-12-20): ska nyckeln gå att flytta till en annan webbläsare (visa den och klistra
+  in), eller räcker det att den följer webbläsaren? (Hur länge båten hör till en nyckel som inte kommer tillbaka är
+  beslutat i 7.10: ett dygn i ett fullt hav.)
 - Tiden i världens hytt (M5.3, 2026-12-20): planens beslut 5 säger "tak 10×, hytten och sömnen i 60× bara lokalt",
   men `VARLDEN.md` § 2 och 5.3 säger 1–60× med en ombord. Byggt: ensam i området går sömnen och mässen i 60× också på
   servern (havet väntar ändå på den enda båten); sedan 5.4 högst 10× med mer än en båt i havet. Gäller det, eller ska
@@ -134,18 +131,19 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   utan slutrapport; Clyde, Barents och Norska havet börjar den 20, 24 och 28 oktober var för sig. Menyns rad säger båtens namn,
   hav, klockan och slutrapportens mening, bara i webbläsaren (`k114.hamn`). Radio Moskva, fjärrskrivaren och hamnbilden står
   kvar i menyn.
-- Överfarten (7.7, 2026-12-21), beslut som väntar: fyra områden kan vara öppna samtidigt mot två förut: mät minnet mot
-  tjänstens 256 MB. En båt vars kapten är borta håller sin plats i varje hav för alltid, och havet står still när ingen är inne:
-  hur länge ska en frånvarande kapten hålla sin plats? Åtta frånvarande stänger ett hav för nya, och väntan vid kanten har
-  ingen övre gräns.
+- Överfarten (7.7, 2026-12-21), beslut som väntar: väntan vid kanten har ingen övre gräns (men sedan 7.10 ger en kapten som
+  varit borta ett dygn sin plats).
+- Menyn och ett hav fullt av frånvarande (7.10, 2026-12-22): menyn räknar kaptenerna som är inne. Hör alla åtta båtarna till
+  kaptener som varit borta kortare än ett dygn visar den "0 av 8", och en ny kapten får "området är fullt". Ska menyn säga det
+  före (servern vet när en plats tidigast blir ledig, `Area.place_from`)?
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
   dem, och de läggs i `web/client/bilder/referens/linux/`.
-- Lasten på servern (M5.6, 2026-12-20, mätt på Macen): ett område med 8 båtar efter 6 h är 151 MB och ~⅓ kärna (målet
-  ~110 MB och ~¼), två med 4 är 197 MB, och med lobbyn 193 och 246 MB av tjänstens 256. Att **öppna** ett område med 8
-  båtar efter 6 h tar ~215 MB (`json.loads` av hela filen, ~140 MB, innan havet byggs; minnet går inte tillbaka), med
-  lobbyn över 256 MB. Mät på servern (Linux kan lämna tillbaka det), och bestäm: större `MemoryMax`, färre båtar per
-  område eller sammanlagt, eller en inläsning i bitar (`sim/state.py` `_Loader` läser `src` också efter att objektet är
-  fyllt, `key`, så det är inte gjort i en handvändning).
+- Lasten på servern med tolv kaptener (7.10, 2026-12-22, mätt på Macen, `docs/SERVER.md` § 6): minnet ryms i `MemoryMax=1G`, men
+  processorn beräknas till ~0,7–0,95 kärna av tjänstens 100 % när alla tolv går i tid 10. Mät på servern
+  (`MemoryPeak`, `CPUUsageNSec`) och bestäm: `CPUQuota` 150 %, eller haven långsammare än tid 10 när det är fullt.
+- Minnet i Clyde (7.10): ~400–440 MB med 8 kaptener mot ~160 i Karibien. Sjökortets fasta delar är egna objekt per båt och
+  står i varje båts `remote.ChartItems`; delade mellan båtarna vore det en bråkdel. En inläsning av områdets fil i bitar
+  sänker toppen när det öppnas (`sim/state.py` `_Loader` läser `src` också efter att objektet är fyllt, `key`).
 - Helikopterns Mk 44 (`HeloDef.torpedo`) är av: med den förlorade ja-boten 6 av 8 i krig. Ska den på med en
   mildare regel (t.ex. två eko i rad, eller bara i krig-kort)?
 - Snorkel: K-114 har ingen i spelet. Hade den riktiga 627A en (för dieselgeneratorerna)? I så fall kan det bli

@@ -4,8 +4,9 @@ Som `varld_last.py` (havet i processen, utan nät, M3.6–3.7) men genom servern
 startas här med en tillfällig datamapp, och en bot per båt går in i ett område över websocketen
 (`{"op": "enter", "area": …, "player": …}`), så att lobbyn startar en process per område (`server/omrade.py`) med
 sändningarna, sparandet var 5:e spelminut och ramarna mellan processerna. Flera områden: mätningens kopior av Karibien
-(`karibien_prov1` …, `server.omrade.PROV_ENV`, bara i mätningens egen serverprocess), så att två områden med 4 båtar
-kan jämföras med ett med 8 (målet i planens 3.6: "ett område med 8 eller två med 4").
+(`karibien_prov1` …, `server.omrade.PROV_ENV`, bara i mätningens egen serverprocess, med `kopior`), så att två områden
+med 4 båtar kan jämföras med ett med 8 (målet i planens 3.6: "ett område med 8 eller två med 4"), eller (standard sedan
+7.10) världens egna hav i ordningen `SEAS`, som spelarna fördelar sig på.
 
 Botarna ber om tid `tid` (och igen efter 3 s om ett larm satt ned den, så att havet går i tid 10 nästan hela tiden:
 takten är den lägsta bland kaptenerna, och med 8 botar och 10 s gick havet i ~4× när jagarna pingade), säger `ja` var
@@ -18,8 +19,12 @@ timmar, minnet vid slutet och som högst, och processorn i andel av en kärna ef
 allt tillsammans (lobbyn och områdena). Målet från 3.7: 8 båtar i tid 10 ~¼ kärna och ~110 MB här efter 6 h (~½ kärna
 på servern).
 
-    uv run python kalibrering/omraden_last.py [båtar per område=8] [timmar=6] [tid=10] [varm=10] [vägg_min=90]
-    uv run python kalibrering/omraden_last.py 4,4 6        # två områden med 4 båtar var
+Med `öppna` går kaptenerna i det första området ut när mätningen är klar (området sparas och stängs), och en kapten går
+in igen medan de andra spelar: minnet var `FAST_S` medan processen läser filen (toppen i området och i hela tjänsten).
+
+    uv run python kalibrering/omraden_last.py [båtar per område=8] [timmar=6] [tid=10] [varm=10] [vägg_min=90] [kopior] [öppna]
+    uv run python kalibrering/omraden_last.py 4,4 6 10 10 90 kopior      # två områden med 4 båtar var, båda Karibien
+    uv run python kalibrering/omraden_last.py 8,4 6 10 10 90 öppna       # tolv kaptener i två hav (7.10)
 
 Siffrorna gäller den här datorn (Macen); på servern mäts de i steget efter 5.6.
 """
@@ -30,6 +35,7 @@ from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))  # repots rot
 
 import asyncio
+import functools
 import json
 import os
 import shutil
@@ -42,16 +48,28 @@ from pathlib import Path
 from websockets.asyncio.client import connect
 
 from kalibrering.server_matning import ORIGIN, free_port, ps
-from server.omrade import PROV_ENV, PROV_PREFIX
+from server.omrade import PROV_ENV, PROV_PREFIX, area_def_key
 from server.spelare import new_key
+from sim.chartfile import fixed_chart
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_S = float(os.environ.get("K114_PROV_S") or 30.0)
+FAST_S = 0.1                        # provet av minnet medan ett område öppnas (`opening`)
+SEAS = ("karibien", "norska", "nord3", "clyde")
 SCALE_AGAIN_S = 3.0                 # ett larm satte takten till 1: be om den igen efter så många sekunder
 
 
-def area_keys(n: int) -> list[str]:
+def area_keys(n: int, copies: bool = False) -> list[str]:
+    if not copies and n <= len(SEAS):
+        return list(SEAS[:n])
     return ["karibien"] + [f"{PROV_PREFIX}{i}" for i in range(1, n)]
+
+
+@functools.cache
+def chart_of(area: str) -> str | None:
+    """Kortets namn i `enter`, som klienten. Utan det håller servern kortets delar en gång till per båt (Clyde ~25 MB)."""
+    fixed = fixed_chart(area_def_key(area))
+    return fixed.name if fixed is not None else None
 
 
 class Bot:
@@ -60,6 +78,7 @@ class Bot:
     def __init__(self, area: str, n: int, scale: int) -> None:
         self.area, self.n, self.scale = area, n, scale
         self.player = new_key()
+        self.chart = chart_of(area)         # områdets fasta kort, som klienten har från Pages (7.5)
         self.now = 0.0
         self.boats = 0                      # båtar den haft (en ny när den förra slutat)
         self.errors: list[str] = []
@@ -77,7 +96,8 @@ class Bot:
 
     async def _boat(self, url: str, until: float) -> None:
         async with connect(url, origin=ORIGIN, max_size=None, open_timeout=30) as ws:
-            await ws.send(json.dumps({"op": "enter", "area": self.area, "player": self.player}))
+            enter = {"op": "enter", "area": self.area, "player": self.player}
+            await ws.send(json.dumps(enter | ({"kort": self.chart} if self.chart else {})))
             msg = json.loads(await asyncio.wait_for(ws.recv(), 60))
             if "hello" not in msg:
                 raise RuntimeError(f"servern sa nej: {msg.get('error', msg)}")
@@ -129,8 +149,8 @@ def area_of(pid: int) -> str | None:
 
 
 async def measure(per_area: list[int], hours: float, scale: int, warm_min: float, wall_min: float,
-                  url: str, server_pid: int) -> dict:
-    keys = area_keys(len(per_area))
+                  url: str, server_pid: int, copies: bool = False, reopen: bool = False) -> dict:
+    keys = area_keys(len(per_area), copies)
     bots = [Bot(k, i, scale) for k, n in zip(keys, per_area) for i in range(n)]
     until = time.monotonic() + wall_min * 60
     tasks = []
@@ -160,10 +180,55 @@ async def measure(per_area: list[int], hours: float, scale: int, warm_min: float
         if game >= target:
             break
     until_now = time.monotonic()
+    out = report(per_area, keys, scale, samples, warm, until_now - t0, bots)
+    if reopen:
+        out["öppning"] = await opening(keys[0], bots, tasks, url, server_pid)
     for t in tasks:
         t.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
-    return report(per_area, keys, scale, samples, warm, until_now - t0, bots)
+    return out
+
+
+async def opening(key: str, bots: list[Bot], tasks: list, url: str, server_pid: int) -> dict:
+    """Området `key` stängs (dess botar går) och öppnas ur sin fil av en av kaptenerna, medan de andra spelar."""
+    def pid_of() -> int | None:
+        return next((p for p in children(server_pid) if area_of(p) == key), None)
+
+    def total() -> float:
+        out = subprocess.run(["ps", "-o", "rss=", "-p", ",".join(map(str, [server_pid, *children(server_pid)]))],
+                             capture_output=True, text=True).stdout.split()
+        return sum(map(int, out)) / 1024
+
+    mine = [t for b, t in zip(bots, tasks) if b.area == key]
+    first = next(b for b in bots if b.area == key)
+    for t in mine:
+        t.cancel()
+    await asyncio.gather(*mine, return_exceptions=True)
+    for _ in range(300):
+        if pid_of() is None:
+            break
+        await asyncio.sleep(0.2)
+    before = total()
+    boats, t0 = first.boats, time.monotonic()
+    task = asyncio.ensure_future(first.play(url, t0 + 90))
+    top_all = top_area = 0.0
+    hello_s = None
+    while time.monotonic() - t0 < 60:
+        pid = await asyncio.to_thread(pid_of)
+        if pid is not None:
+            try:
+                top_area = max(top_area, ps(pid)[0])
+            except (IndexError, ValueError):
+                pass
+        top_all = max(top_all, await asyncio.to_thread(total))
+        if hello_s is None and first.boats > boats:
+            hello_s = round(time.monotonic() - t0, 1)
+        await asyncio.sleep(FAST_S)
+    out = {"område": key, "före_mb": round(before), "topp_området_mb": round(top_area), "topp_allt_mb": round(top_all),
+           "efter_mb": round(total()), "hälsning_s": hello_s}
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+    return out
 
 
 def report(per_area, keys, scale, samples, warm, wall, bots) -> dict:
@@ -193,7 +258,8 @@ def report(per_area, keys, scale, samples, warm, wall, bots) -> dict:
         }
     out["lobby"] = {"rss_mb_slut": round(last["lobby"][0]),
                     "kärna": round((last["lobby"][1] - first["lobby"][1]) / span, 3)}
-    out["allt"] = {"rss_mb": round(rss_total), "kärna": round(cpu_total, 3)}
+    out["allt"] = {"rss_mb": round(rss_total), "kärna": round(cpu_total, 3),
+                   "rss_mb_topp": round(max(s["lobby"][0] + sum(v[0] for v in s["områden"].values()) for s in samples))}
     errs = [e for b in bots for e in b.errors]
     if errs:
         out["fel"] = errs[:10]
@@ -201,7 +267,8 @@ def report(per_area, keys, scale, samples, warm, wall, bots) -> dict:
 
 
 def main() -> int:
-    args = sys.argv[1:]
+    flags = {"kopior", "öppna"} & set(sys.argv[1:])
+    args = [a for a in sys.argv[1:] if a not in flags]
     per_area = [int(x) for x in (args[0] if args else "8").split(",")]
     hours = float(args[1]) if len(args) > 1 else 6.0
     scale = int(args[2]) if len(args) > 2 else 10
@@ -214,12 +281,13 @@ def main() -> int:
              "from pathlib import Path\n"
              "from server.app import run\n"
              f"asyncio.run(run('127.0.0.1', {port}, ready=lambda p: print('lyssnar', flush=True), data=Path({data!r})))\n")
-    env = {**os.environ, PROV_ENV: str(len(per_area) - 1)}
+    env = {**os.environ, PROV_ENV: str(len(per_area) - 1) if "kopior" in flags else "0"}
     proc = subprocess.Popen([sys.executable, "-c", start], cwd=ROOT, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     try:
         proc.stdout.readline()                                   # "lyssnar"
-        out = asyncio.run(measure(per_area, hours, scale, warm, wall, f"ws://127.0.0.1:{port}/k114", proc.pid))
+        out = asyncio.run(measure(per_area, hours, scale, warm, wall, f"ws://127.0.0.1:{port}/k114", proc.pid,
+                                  "kopior" in flags, "öppna" in flags))
     finally:
         proc.terminate()
         try:

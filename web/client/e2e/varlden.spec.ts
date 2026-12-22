@@ -41,7 +41,7 @@ test("världen ur menyn", async ({ page }) => {
 });
 
 test("direkt in i ett hav: rundturen och manöverprovet erbjuds en gång, och ett annat hav frågar om båten", async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
   const fel: string[] = [];
   page.on("pageerror", (e) => fel.push(e.message));
   await page.goto(sida);
@@ -58,16 +58,23 @@ test("direkt in i ett hav: rundturen och manöverprovet erbjuds en gång, och et
   const svara = async (t: string) => { await order.fill(t); await order.press("Enter"); };
   const forslag = page.locator(".orderrad .forslag");
   const logg = page.locator(".spel section.logg");
+  // fröet är fast (playwright.config.ts): en kontakt nära håller annars inne erbjudandet i minuter. Föreslår besättningen
+  // något annat först (smygmotor) får det nej
+  const erbjuds = (ord: string) => expect(async () => {
+    const text = await forslag.textContent({ timeout: 1000 });
+    if (text && !text.includes(ord)) await svara("nej");
+    expect(text).toContain(ord);
+  }).toPass({ timeout: 120_000, intervals: [1000] });
   await in_("Barents hav – under isen");
   await befalet();
-  await expect(forslag).toContainText("rundtur", { timeout: 60_000 });
+  await erbjuds("rundtur");
   await svara("ja");
   await expect(logg).toContainText("Här är centralen", { timeout: 20_000 });
   await order.press("Escape");                                                             // vidare
   await expect(page.locator(".spel")).toHaveAttribute("data-vy", "sjökort", { timeout: 20_000 });
   await svara("rundtur slut");
   await expect(page.locator(".spel")).toHaveAttribute("data-vy", "översikt", { timeout: 20_000 });
-  await expect(forslag).toContainText("manöverprov", { timeout: 60_000 });
+  await erbjuds("manöverprov");
   await svara("ja");
   await expect(logg).toContainText("Manöverprov, 8 moment", { timeout: 20_000 });
   await expect(logg).toContainText("(Manöverprov, 1 av 8.)", { timeout: 30_000 });

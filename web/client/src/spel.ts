@@ -54,8 +54,11 @@ export interface Overfart {
 /** Spelarens båt i ett annat hav än det han valde (H2, server/app.py HasBoat). */
 export interface HarBat { omrade: string; bat: string; pavag: boolean }
 
+/** Spelarens plats har gått till en annan kapten medan han var borta (7.10, server/app.py LostPlace). */
+export interface Borta { omrade: string; bat: string }
+
 export class ServerFel extends Error {
-  constructor(text: string, readonly har: HarBat | null = null) {
+  constructor(text: string, readonly har: HarBat | null = null, readonly borta: Borta | null = null) {
     super(text);
   }
 }
@@ -81,7 +84,8 @@ export class Spel {
     const msg = JSON.parse(text) as { [k: string]: Json };
     this.senast = null;
     this.antecknat = 0;
-    if ("error" in msg) throw new ServerFel(String(msg["error"]), (msg["har"] as unknown as HarBat | undefined) ?? null);
+    if ("error" in msg) throw new ServerFel(String(msg["error"]), (msg["har"] as unknown as HarBat | undefined) ?? null,
+      (msg["borta"] as unknown as Borta | undefined) ?? null);
     if ("overfart" in msg) {
       this.overfart = msg["overfart"] as unknown as Overfart;
       this.senast = "overfart";

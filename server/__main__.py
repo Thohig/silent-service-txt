@@ -24,7 +24,7 @@ def main() -> None:
     p = argparse.ArgumentParser(prog="python -m server", description="K-114 – servern för flera båtar")
     p.add_argument("--tcp", action="store_true", help="ett rum över TCP på samma dator (utveckling)")
     p.add_argument("--rum", choices=list(ROOMS), default="duell-ovning", help="--tcp: rummet")
-    p.add_argument("--seed", type=int, default=None, help="--tcp: slumpfrö")
+    p.add_argument("--seed", type=int, default=None, help="slumpfrö: rummet med --tcp, annars världens nya hav (e2e-provet)")
     p.add_argument("--host", default="127.0.0.1", help="adressen att lyssna på (standard bara denna dator)")
     p.add_argument("--port", type=int, default=None, help=f"standard 8802, med --tcp {DEFAULT_PORT}")
     p.add_argument("--data", type=Path, default=None, help="mappen där världens områden sparas")
@@ -45,7 +45,8 @@ def main() -> None:
             def ready(port: int) -> None:
                 print(f"Lobbyn lyssnar: ws://{args.host}:{port}{PREFIX}, hälsan http://{args.host}:{port}{PREFIX}/halsa",
                       flush=True)
-            asyncio.run(run(args.host, port, None if args.alla_origin else ORIGINS, ready=ready, data=args.data))
+            asyncio.run(run(args.host, port, None if args.alla_origin else ORIGINS, ready=ready, data=args.data,
+                            seed=args.seed))
     except KeyboardInterrupt:
         pass
 

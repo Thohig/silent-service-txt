@@ -15,7 +15,8 @@ from websockets.sync.client import connect as ws_connect
 
 from server.app import Server, run
 from server import sparande
-from server.omrade import BOATS, FORMAT, SAVE_EVERY_GAME_S, SAVE_MIN_REAL_S, Area, area_path, frame, read_frame
+from server.omrade import (BOATS, FORMAT, MAX_WORLD_BOATS, SAVE_EVERY_GAME_S, SAVE_MIN_REAL_S, Area, area_path, frame,
+                           read_frame)
 from server.spelare import NO_KEY, new_key, owner, valid_key
 from sim.remote import PushGame
 
@@ -507,7 +508,7 @@ def test_the_lobby_tells_the_menu_about_the_areas_to_its_own_pages_only(lobby):
         with urllib.request.urlopen(req, timeout=5) as r:
             return json.loads(r.read()), r.headers.get("Access-Control-Allow-Origin")
     body, allow = get(ORIGIN)
-    assert allow == ORIGIN and body["max"] == 8 and body["kaptener"] == 0
+    assert allow == ORIGIN and body["max"] == MAX_WORLD_BOATS and body["kaptener"] == 0
     assert [r["nyckel"] for r in body["omraden"]] == ["karibien", "clyde", "nord3", "norska"]
     assert "owners" not in json.dumps(body)
     assert get("https://annan.example")[1] is None
@@ -530,6 +531,7 @@ def test_the_area_is_written_piece_by_piece_as_the_same_json(tmp_path):
     a.save()
     saved, now = sparande.read(path), a.to_state()
     saved.pop("saved"), now.pop("saved")
+    assert saved["seats"][0].pop("seen") <= now["seats"][0].pop("seen")      # kaptenen är inne: nu (7.10)
     assert saved == json.loads(json.dumps(now))
     b = Area("karibien", path, seed=9, now=0.0)                             # och går att öppna
     assert b.room.games[0].now == a.room.games[0].now and b.epoch == a.epoch

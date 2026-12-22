@@ -400,7 +400,8 @@ def test_a_boat_that_never_leaves_after_the_trial_gives_up_its_place_after_a_day
     a.room.games[4].sea.rest(4)
     assert a.enter(50, new_key())[0][1] == "e"                      # hon gick nyss
     a.seen[4] = time.time() - 90_000
-    assert json.loads(a.enter(51, new_key())[0][2])["hello"]["boat"] == 4
+    hello = next(x for _, kind, x in a.enter(51, new_key()) if kind == "o")     # först beskedet till lobbyn (7.10)
+    assert json.loads(hello)["hello"]["boat"] == 4
 
 
 def test_a_reclaimed_boat_is_not_given_to_starpom_after_a_restart(tmp_path):

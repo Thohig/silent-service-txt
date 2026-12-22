@@ -3,6 +3,31 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – 7.10: tolv kaptener på servern, och övergivna båtar till sjöss
+
+- **Tolv kaptener inne samtidigt** i världen (förut åtta), högst åtta i ett hav som förut. Den nionde i ett hav får "området är
+  fullt" och den trettonde i världen "världen är full, försök senare". Taket räknar kaptenerna som är inne, som menyn, inte
+  båtarna. Gränserna per adress är desamma: två båtar inne och tre nycklar.
+- **Övergivna båtar.** Är ett hav fullt får den som vill in platsen vars kapten varit borta längst, minst 24 timmar i verklig
+  tid (`ABANDONED_S`). Det gäller också den som väntar vid kanten efter en överfart. Finns det plats rörs ingen, och en ansluten
+  kaptens båt, en båt i havet eller en på väg mellan två hav tas aldrig. Tiden går när havet står still och överlever en omstart.
+  Förut kunde åtta kaptener som aldrig kom tillbaka stänga ett hav för gott.
+- **Den som kommer tillbaka** får veta det en gång i menyn ("er plats i Karibien har gått till en annan kapten: ni var borta i mer
+  än ett dygn och havet var fullt …"), väljer hav och får en ny båt. Patrullen räknas som avbruten, inte som en förlust.
+  Menyns beskrivning av haven säger regeln.
+- **Sparformat 7** för områdena: `seen` är när kaptenen senast var ombord (förut när han gick in), och beskeden som lobbyn inte
+  kvitterat. Filer sparade av 9856930 läses: samma epok, samma båtar (`sparprov.py`, felkod 0).
+- **Rättat:** skälet i websocketens stängningsram klipptes vid 120 tecken, men ramen rymmer 123 byte och å, ä och ö tar två, så
+  den hemkallades besked gav `control frame too long` i loggen. Nu klipps det på byte utan att dela ett tecken.
+- **Lasten** (Macen, tid 10): 308–556 MB och 0,29–0,38 kärna med tolv kaptener, som fick 8,8–10×. Fyra hav med åtta båtar var i
+  filen och tolv kaptener in samtidigt: 866 MB. `MemoryMax` är därför 1G i `deploy/k114.service` (256M förut); `CPUQuota` är
+  oförändrad, med liten marginal. Mätbotarna går nu in med det fasta kortet, som klienten. Tabellen i `docs/SERVER.md` § 6.
+- **e2e:** provet av rundturen föll ibland, när besättningen föreslog något annat före starpom, eller en
+  kontakt nära höll inne erbjudandet: havets frö var slumpat. E2e-servern har nu ett fast frö: `python -m server --seed N`.
+- **Var:** `server/omrade.py` (`_abandoned`, `_evict`, `_reclaim`, `place_from`, `last_seen`), `server/overgivna.py`,
+  `server/app.py` (`LostPlace`, `close_reason`), `server/overfarter.py` (`freed`), `sim/net.py` (`Room.rest`); klienten `main.ts`
+  (`platsenBorta`), `anslutning.ts`, `minbat.ts`. Tester: `tests/test_overgivna.py`, `varlden.test.ts`.
+
 ## 2026-12-21 – H2 rättat efter granskningen: båtar i två hav, och rundturen och provet var för sig
 
 - **Båtar i två andra hav** (från före H2, eller när servern dog mitt i ett byte): menyn frågade om dem om vartannat utan slut,

@@ -14,6 +14,8 @@ Vägar (bakom Caddys `handle /k114*`):
   frågas han om en i taget, och listan växer. `"igen": true`: klienten återansluter efter ett avbrott och följer sin båt om den
   gått på en överfart; utan det har spelaren valt havet i menyn och frågas. `"erbjud"`: det starpom inte erbjudit spelaren
   förut (`rundtur`, `manöverprov`); klienten minns det.
+  Har spelarens plats gått till en annan kapten medan han var borta (7.10, `server/overgivna.py`) är svaret en gång
+  `{"error": …, "borta": {"omrade", "bat"}}`, och han väljer hav igen.
   `"kort"` är namnet på områdets fasta kort om klienten hämtat det från Pages (`sim/chartfile.py`, 7.5): är det
   havets kort står det i hälsningen, och land, djupkurvor och fyrar skickas inte.
 - `/k114/omraden`: världens områden som menyn visar dem innan man går in (`Areas.status`, planens 5.6): epoken, om
@@ -39,6 +41,7 @@ import contextlib
 import itertools
 import json
 import os
+import random
 import signal
 import sys
 import time
@@ -61,6 +64,7 @@ from .hemkallade import BAN_REASON, BAN_S, TWICE, Recalls
 from .overfarter import EDGE_RETRY_S, Crossings
 from .omrade import (HARBOR, HARBOR_CLOSED, IDLE_LEFT, LEFT_BOAT, MONTHS, NO_AREA, ON_ITS_WAY, WORLD_FULL, AreaFull, AreaProcess, Areas, data_dir,
                      harbor_open, world_areas)
+from .overgivna import Abandoned
 from .sparande import hold_lobby_lock
 from .sparrar import Ban, BanError, Bans, normalize
 from .spelare import NO_KEY, owner, valid_key
@@ -98,6 +102,24 @@ class HasBoat(LobbyError):
         self.has = {"omrade": area, "bat": name, "pavag": crossing}
 
 
+class LostPlace(LobbyError):
+    """Spelarens plats har gått till en annan kapten medan han var borta (7.10). Han får veta det en gång, i menyn, och
+    väljer hav igen."""
+
+    def __init__(self, area: str, name: str) -> None:
+        super().__init__(f"er plats i {AREA_NAMES.get(area, area)} har gått till en annan kapten: ni var borta i mer än ett "
+                         f"dygn och havet var fullt. {name} är hemkallad")
+        self.lost = {"omrade": area, "bat": name}
+
+
+CLOSE_REASON_MAX = 123         # byte: websocketens stängningsram rymmer 125, varav koden två
+
+
+def close_reason(text: str) -> str:
+    """Skälet i stängningsramen: högst `CLOSE_REASON_MAX` byte (å, ä och ö är två), utan att dela ett tecken."""
+    return text.encode()[:CLOSE_REASON_MAX].decode(errors="ignore")
+
+
 def leave_areas(value) -> set[str]:
     """`lamna` i `enter`: haven där spelaren sagt att han lämnar sin båt, en lista (eller ett ensamt namn)."""
     names = [value] if isinstance(value, str) else value[:LEAVE_MAX] if isinstance(value, list) else []
@@ -131,18 +153,20 @@ class Server:
 
     def __init__(self, lobby: Lobby | None = None, prefix: str = PREFIX, data: Path | None = None,
                  origins: list[str] | None = ORIGINS, salt: bytes | None = None,
-                 admin_socket: Path | None = None) -> None:
+                 admin_socket: Path | None = None, seed: int | None = None) -> None:
         """data: mappen där världens områden sparas (`area.data_dir()` som standard). origins: sidorna som får läsa
         områdenas läge (`/k114/omraden`) och öppna en websocket; None: alla (utvecklingen). salt: adressernas salt
         (`granser.load_salt`: i `data`, eller på servern i `STATE_DIRECTORY`; annars ett för processens livstid).
         admin_socket: var `k114-admin` når lobbyn (standard `<data>/admin.sock` när `data` är given eller på servern,
-        `STATE_DIRECTORY`; annars ingen); `run` öppnar den."""
+        `STATE_DIRECTORY`; annars ingen); `run` öppnar den. seed: havens frön dras ur det (e2e-provet); None: slumpade."""
         self.lobby = lobby or Lobby()
         self.prefix = prefix
         self.origins = origins
         self.conns: dict[Seat, ServerConnection] = {}
         root = data if data is not None else data_dir()
-        self.areas = Areas(root, self._deliver, recalled=self._recalled, departed=self._departed, arrived=self._arrived)
+        self.areas = Areas(root, self._deliver, rng=random.Random(seed), recalled=self._recalled, departed=self._departed, arrived=self._arrived,
+                           taken=self._taken)
+        self.abandoned = Abandoned(root)            # de som förlorat sin plats och inte fått veta det (7.10)
         self.crossings = Crossings(root)            # båtarna på väg mellan områdena (7.7)
         self._entering: dict[int, tuple[str, str, str | None, dict]] = {}   # anslutningen → området, nyckeln, kortet, överfarten
         self.harbor = ClosedHarbor(root)            # hamnen från 7.6, stängd utom i verkstaden (H2)
@@ -231,7 +255,7 @@ class Server:
         try:
             self.guard.connection(ip)
         except LobbyError as e:
-            await ws.close(1008, str(e)[:120])
+            await ws.close(1008, close_reason(str(e)))
             return
         if (ban := self.bans.match("adress", ip)) is not None:
             self._refused(ban.slag, ban.hash, ip)
@@ -240,7 +264,7 @@ class Server:
         try:
             self.lobby.connect(ip)
         except LobbyError as e:
-            await ws.close(1008, str(e)[:120])
+            await ws.close(1008, close_reason(str(e)))
             return
         self.who[ws] = {"adress": ip}
         released = False
@@ -286,7 +310,9 @@ class Server:
                     await self._send(ws, out)
         except LobbyError as e:
             release()
-            await self._error(ws, str(e), **({"har": e.has} if isinstance(e, HasBoat) else {}))
+            more = {"har": e.has} if isinstance(e, HasBoat) else {"borta": e.lost} if isinstance(e, LostPlace) else {}
+            if await self._error(ws, str(e), **more) and isinstance(e, LostPlace):
+                self.abandoned.told(owner(first["player"]))
         except (ValueError, KeyError, IndexError, TypeError):
             release()
             await self._error(ws, "felaktigt meddelande")
@@ -333,6 +359,8 @@ class Server:
         if (until := self.recalls.wait_until(owner(player))) is not None:
             self._refused("hemkallad", short(owner(player)) or "", addr, owner(player), key)
             raise LobbyError(recalled_text(until))
+        if (lost := self.abandoned.of(owner(player))) is not None:
+            raise LostPlace(lost["omrade"], lost["bat"])
         self.guard.player(addr, owner(player), net)
         me = owner(player)
         leave = leave_areas(first.get("lamna"))         # haven där spelaren sagt att han lämnar sin båt (H2)
@@ -348,6 +376,9 @@ class Server:
             chart = valid_name(first.get("kort"))
             try:
                 async with self._chooses(me):
+                    for p in self.crossings.of(me):     # märket `full` gäller bara medan området är fullt (7.10)
+                        if p.get("full") and self.areas.place_free(p["bag"]["to"]):
+                            self.crossings.freed(p)
                     elsewhere = await self._elsewhere(me, key)
                     crossing = self.crossings.find(me, key)
                     if crossing is not None and crossing["bag"]["to"] != key and first.get("igen") is not True:
@@ -361,7 +392,7 @@ class Server:
                         raise asks
                     if crossing is None:
                         area = await self._new_sea(key, c, player, addr, chart, offers, elsewhere)
-            except AreaFull as e:                       # den nionde båten (M5.4)
+            except AreaFull as e:                       # den nionde i havet eller den trettonde i världen
                 raise LobbyError(str(e)) from None
             if crossing is not None:
                 area = await self._cross(ws, c, key, player, addr, chart, crossing, elsewhere)
@@ -553,12 +584,15 @@ class Server:
         except (ConnectionClosed, asyncio.TimeoutError):
             asyncio.ensure_future(ws.close())
 
-    async def _error(self, ws: ServerConnection, text: str, **more) -> None:
+    async def _error(self, ws: ServerConnection, text: str, **more) -> bool:
+        """Felet till klienten, och anslutningen stängs. Sant om det gick att skicka."""
         try:
             await self._send(ws, json.dumps({"error": text, **more}))
-            await ws.close(1008, text[:120])
         except (ConnectionClosed, asyncio.TimeoutError):
-            pass
+            return False
+        with contextlib.suppress(ConnectionClosed, asyncio.TimeoutError):
+            await ws.close(1008, close_reason(text))
+        return True
 
     # ------------------------------------------------------------------ spärrarna och k114-admin (planens A2)
     def _recalled(self, h: str) -> None:
@@ -574,6 +608,10 @@ class Server:
             ban = self.bans.add("spelare", short(h) or h, BAN_S, BAN_REASON)     # som i loggen: hashens början
             self.events.write("sparr", sparr=ban.slag, vem=ban.hash, till=handelser.stamp(ban.till), skal=ban.skal,
                               auto=True)
+
+    def _taken(self, area: str, post: dict) -> bool:
+        """Områdets process: en övergiven plats har gått till en annan (7.10)."""
+        return self.abandoned.add(post["id"], post["spelare"], area, post["bat"])
 
     def _refused(self, slag: str, h: str, addr: str, player: str | None = None, area: str | None = None) -> None:
         """En rad `nekad` i händelseloggen: högst en per spärr (eller hemkallelse) och `NOTED_EVERY_S`."""
@@ -721,10 +759,11 @@ def _stop(stop: asyncio.Future) -> None:
 
 
 async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | None = ORIGINS,
-              prefix: str = PREFIX, ready=None, server: Server | None = None, data: Path | None = None) -> None:
+              prefix: str = PREFIX, ready=None, server: Server | None = None, data: Path | None = None,
+              seed: int | None = None) -> None:
     """Kör servern tills processen avbryts. origins None: alla (bara för utveckling på den egna datorn).
     ready(port) anropas när den lyssnar."""
-    srv = server or Server(prefix=prefix, data=data, origins=origins)
+    srv = server or Server(prefix=prefix, data=data, origins=origins, seed=seed)
     async with ws_serve(srv.handler, host, port, origins=origins, process_request=srv.process_request,
                         max_size=MAX_MESSAGE, ping_interval=20, ping_timeout=20,
                         compression=None, extensions=[DEFLATE]) as ws_server:   # Clydes första sjökort 4,6 MB ⇒ ~210 kB

@@ -11,6 +11,9 @@ export const ERBJUDANDEN = ["rundtur", "manöverprov"];
 export interface Senast { omrade: string; bat: string; nar: string; slut: string | null;   // slut: slutrapportens text
   pavag?: boolean }                                                    // på väg till området (7.7)
 
+/** Menyns lägesrapport om en båt vars plats gått till en annan kapten (7.10). */
+export const PLATSEN_BORTA = "hemkallad efter mer än ett dygn utan sin kapten. Platsen gick till en annan.";
+
 function alla(f: Forvaring, nyckel: string): Record<string, unknown> {
   try {
     const v: unknown = JSON.parse(f.getItem(nyckel) ?? "{}");

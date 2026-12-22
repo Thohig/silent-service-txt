@@ -179,8 +179,8 @@ class Sea:
             game.bus.publish(Boarded(game.now))
 
     def renew(self, n: int, boat: OwnShip, make: Callable[[], Game], idle: bool = False) -> Game:
-        """Båt n är slut (`retire`), eller ligger kvar förtöjd vid kajen utan sin kapten (7.6, `server/omrade.py`,
-        `Area._reclaim`) och har inget att förlora: en ny, ledig båt `boat` på dess plats, som väntar i vila tills någon tar den
+        """Båt n är slut (`retire`, också den som en frånvarande kapten övergett, 7.10), eller ligger kvar förtöjd vid
+        kajen utan sin kapten (7.6, `server/omrade.py`, `Area._reclaim`) och har inget att förlora: en ny, ledig båt `boat` på dess plats, som väntar i vila tills någon tar den
         (M5.4, rättat: ett område har 8 båtar i havet samtidigt, inte 8 under havets livstid). `make` skapar dess spel
         (`Game(…, sea=self)`), som tar platsen n. Den gamla båten och dess spel är borta; dess utfall står kvar i
         `World.boat_outcomes` under sitt id, så den nya båten behöver ett eget. `idle`: båten på platsen är ledig, ingen har

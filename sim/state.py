@@ -201,7 +201,7 @@ def _add_station(objects: list, g: int, tag: str, fields: dict, events: tuple[tu
         _subscribe(objects, g, me, f"{tag}.{method}", event)
 
 
-# En migrering från version 2 och framåt ändrar inte dicten den får (områdena är stora, tjänsten har 256 MB): den ger en
+# En migrering från version 2 och framåt ändrar inte dicten den får (områdena är stora, och minnet tar slut): den ger en
 # ny med det oförändrade delat. Version 1 skrivs om i en kopia (`migrate`).
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _v1_to_v2, 2: _v2_to_v3, 3: _v3_to_v4,
                                                  4: _v4_to_v5}

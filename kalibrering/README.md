@@ -911,6 +911,11 @@ varje spelare och ramarna till lobbyn. Målet från 3.7 (~¼ kärna och ~110 MB 
 100 %. Att öppna ett område med 8 båtar efter 6 h (sparfilen 17 MB som JSON, 2 MB packad) tar ~215 MB: `json.loads` ger
 ~140 MB, sedan havet. Siffrorna gäller Macen; servern mäts i steget efter 5.6.
 
+**Tolv kaptener i världens egna hav (2026-12-22, 7.10, `omraden_last.py`, tid 10):** 8 + 4 i 6 h 358 MB och 0,38 kärna, 6 + 6 i
+3 h 308 MB och 0,29, 3 + 3 + 3 + 3 i 3 h 556 MB och 0,34 (Clyde 206 MB av det). ms per båt och spelsekund: Karibien 2,6–3,5,
+Norska havet 2,0–3,1, Barents 1,9, Clyde 4,9. Körningarna gick samtidigt; ensamma gav de samma inom ±15 %. Öppningen av
+Karibien med 8 båtar: 217 MB i området. Tabellen och värsta fallet står i `docs/SERVER.md` § 6.
+
 **Övningsduellen (2026-12-17, rummet `duell-ovning`, två båtar):** `duell_ovning.py` med två botar (ja till
 förslagen, `eld` på en lösning minst god eller osäker inom 1,5 nm), frön 1–8: 1 vunnen av K-114, 1 av K-119, 6
 oavgjorda; kontakt (klassad ubåt) hos någon i 5 av 8, oftast bara hos den ena; närmast 0,3–1,1 nm. Två 627A hör

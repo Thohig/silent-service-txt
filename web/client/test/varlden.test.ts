@@ -22,7 +22,7 @@ class Minne implements Forvaring {
 const S = "ws://x/k114";
 const lage = (o: Partial<Omradena["omraden"][number]> = {}, kaptener = 0): Omradena => ({
   omraden: [{ nyckel: "karibien", kaptener: 0, platser: 8, epok: 3, borjar_om: null, havet_s: 90000,
-    havet_slut_s: 7 * 86400, datum: "29 oktober", dygn: 2, dygn_av: 8, ...o }], kaptener, max: 8,
+    havet_slut_s: 7 * 86400, datum: "29 oktober", dygn: 2, dygn_av: 8, ...o }], kaptener, max: 12,
 });
 
 describe("världens rader i beskrivningen", () => {
@@ -76,7 +76,7 @@ describe("världens rader i beskrivningen", () => {
     expect(omradesRader("karibien", lage({ ny: true, epok: 1, datum: "28 oktober" }), null)[0])
       .toBe("En ny värld (epok 1): ingen har varit här än. Havet börjar den 28 oktober.");
     expect(omradesRader("karibien", lage({ kaptener: 8 }, 8), null)[1]).toContain("Området är fullt");
-    expect(omradesRader("karibien", lage({ kaptener: 0 }, 8), null)[1]).toContain("Världen är full");
+    expect(omradesRader("karibien", lage({ kaptener: 0 }, 12), null)[1]).toContain("Världen är full");
     expect(omradesRader("karibien", lage({ epok: null }), null)[0]).toContain("Epoken syns när ni har gått in");
   });
 });
@@ -324,6 +324,36 @@ describe("epoken och läget", () => {
     sockets[4]!.onopen?.();
     expect(sockets[4]!.skickat[0]).toMatchObject({ area: "clyde" });
     expect(sockets[4]!.skickat[0]).not.toHaveProperty("lamna");
+    k.menyn?.stopp();
+  });
+
+  it("platsen har gått till en annan kapten: menyn säger det en gång, och spelaren väljer hav igen", () => {
+    const sockets: { onopen?: () => void; onmessage?: (e: { data: string }) => void; onclose?: (e: { code: number; reason: string }) => void;
+      send(t: string): void; close(code?: number, reason?: string): void }[] = [];
+    const tyst = { speak() {}, cancel() {}, getVoices: () => [] };
+    const minne = new Minne();
+    sparaBat(minne, S, { omrade: "karibien", bat: "K-119", nar: "klockan 08:00", slut: null });
+    minne.setItem("k114.inledning", "1");
+    const k = new Klient(document.createElement("div"), { adress: S, tal: new Tal(tyst as never), kropp: document.body,
+      forvaring: minne, hamta: async () => lage(),
+      socket: () => {
+        const s: (typeof sockets)[number] = { send() {}, close(code = 1000, reason = "") { s.onclose?.({ code, reason }); } };
+        sockets.push(s);
+        return s as unknown as WebSocket;
+      } });
+    k.start();
+    expect(k.menyn!.el.textContent).toContain("ER BÅT");
+    k.varlden("karibien");
+    sockets[0]!.onopen?.();
+    sockets[0]!.onmessage?.({ data: JSON.stringify({ error: "er plats i Karibien har gått till en annan kapten: ni var borta i mer än ett dygn",
+      borta: { omrade: "karibien", bat: "K-119" } }) });
+    expect(sockets).toHaveLength(1);                             // försöker inte igen av sig själv
+    const text = k.menyn!.el.textContent;
+    expect(text).toContain("Er plats i Karibien har gått till en annan kapten");
+    expect(text).toContain("Välj hav, så får ni en ny båt.");
+    expect(text).not.toContain("ER BÅT");
+    expect(senasteBat(minne, S)).toMatchObject({ omrade: "karibien", bat: "K-119" });
+    expect(senasteBat(minne, S)!.slut).toContain("hemkallad");
     k.menyn?.stopp();
   });
 });

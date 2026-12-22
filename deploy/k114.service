@@ -30,8 +30,9 @@ ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
-# Uppmätt 72 MB med 20 rum (gränsen i lobbyn) i tid 10 (kalibrering/server_matning.py, docs/SERVER.md § 6).
-MemoryMax=256M
+# Tolv kaptener i världen (7.10), uppmätt på Macen med kalibrering/omraden_last.py (docs/SERVER.md § 6): 310-560 MB, och
+# ~870 MB när tolv går in samtidigt efter en omstart i fyra hav med åtta båtar var i filen (Clyde ensamt upp till ~440).
+MemoryMax=1G
 # Högst en av serverns två processorer, så att de andra spelen alltid får plats
 # (docs/gemensam-server.md i serverrepot).
 CPUQuota=100%

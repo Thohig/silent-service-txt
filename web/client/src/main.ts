@@ -6,7 +6,7 @@ import { klocka } from "./format";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
 import { hamtaKortfil, type HamtaKort } from "./kortfil";
-import { harErbjudits, kvarAttErbjuda, senasteBat, sparaBat } from "./minbat";
+import { harErbjudits, kvarAttErbjuda, PLATSEN_BORTA, senasteBat, sparaBat } from "./minbat";
 import { Handbok, Inledning, Installningar, LamnaBaten } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
@@ -14,7 +14,7 @@ import type { Pinglage } from "./ljud/pingar";
 import { Menyljud } from "./ljud/menyljud";
 import { type MenyVal, omradesNamn, type Omradena, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
-import type { HarBat, Spel } from "./spel";
+import type { Borta, HarBat, Spel } from "./spel";
 import { Tal } from "./tal";
 import { fonstret, telefonvarning } from "./telefon";
 import { type Kropp, lasFarger, lasKort, sattFarger, sattKort } from "./tema";
@@ -259,6 +259,12 @@ export class Klient {
       stanna: () => this.varlden(har.omrade), lamna: () => this.varlden(area, [...lamnat, har.omrade]), tillbaka: () => meny.stangSida() }));
   }
 
+  /** Platsen gick till en annan kapten medan spelaren var borta (7.10): menyn säger det en gång, och båten är inte hans. */
+  private platsenBorta(plats: Borta, text: string): void {
+    sparaBat(this.m.forvaring, this.m.adress, { omrade: plats.omrade, bat: plats.bat, nar: "", slut: PLATSEN_BORTA });
+    this.start(`${text.charAt(0).toUpperCase()}${text.slice(1)}. Välj hav, så får ni en ny båt.`);
+  }
+
   private anslut(v: MenyVal): void {
     if (v.oppning.op !== "enter") this.valdRad = null;
     this.menyn?.stopp();
@@ -301,6 +307,7 @@ export class Klient {
     });
     const a: Anslutning = new Anslutning(this.m.adress!, v.oppning, {
       ...lyss,
+      borta: (plats, text) => this.platsenBorta(plats, text),
       har: (bat) => { if (v.oppning.op === "enter") this.lamnaBaten(v.oppning.area, bat, v.oppning.lamna ?? []); },
       overfart: (o, ga) => {
         this.pavag = true;

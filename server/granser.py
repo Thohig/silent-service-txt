@@ -17,7 +17,7 @@ Gränserna (per adress är IPv4-adressen eller IPv6-nätet /64, `lobby.ip_key`; 
   `sim.net.order_text` godtar; allt annat stänger anslutningen i lobbyn och når aldrig områdets process;
 - **spelarnycklar:** högst `NEW_KEYS_PER_HOUR` olika nycklar i timmen per adress, och högst `KEYS_PER_NET` olika
   nycklar per nät som gått in de senaste `KEY_MEMORY_S` (en ny nyckel tar en ledig båt, och båten blir nyckelns tills
-  patrullen är slut eller havet börjar om, `omrade.Area._boat_for`: utan det tog en adress som gick in och ut med en
+  patrullen är slut, havet börjar om eller nyckeln varit borta ett dygn i ett fullt område, `omrade.Area._boat_for`: utan det tog en adress som gick in och ut med en
   ny nyckel tre i timmen alla åtta båtarna i området på några timmar, och en /48 kom förbi gränsen per /64 direkt);
 - **`fel`:** högst `MARKS_PER_HOUR` markeringar i timmen per adress; fler går inte vidare till området (de tar
   annars de 100 platserna i filen och sparningarna);
@@ -50,7 +50,7 @@ MAX_MESSAGE = 4096                 # en order är en rad (websockets `max_size`)
 ORDERS_PER_S = 10.0
 ORDER_BURST = 20
 CONNECTIONS_PER_MIN = 10           # klienten försöker igen efter 1, 2, 4, 8, 15 och 30 s: sex på en minut
-NEW_KEYS_PER_HOUR = 3            # en ny nyckel tar en ledig båt för gott (8 i området): två i ett hem och en till
+NEW_KEYS_PER_HOUR = 3            # en ny nyckel tar en av områdets 8 platser: två i ett hem och en till
 KEYS_PER_NET = 3                   # olika nycklar (båtar) per nät som räknas samtidigt: två i ett hem och en till
 KEY_MEMORY_S = 7 * 24 * 3600.0     # så länge räknas en nyckel efter att den senast gick in (havets tid, `varld.SEA_S`)
 MARKS_PER_HOUR = 5

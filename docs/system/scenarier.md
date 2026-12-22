@@ -552,7 +552,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`berth`: västra stranden, 0,1 nm isär, fören mot farledens första punkt). `OwnSystems.moored`: strömmen tar inte båten,
   `Sea.wake` flyttar den inte (`safe_place`), och en ny båt får samma plats (`renewed_boat`). Fart framåt lossar.
   Är alla åtta platser tagna får en ny spelare platsen efter den förtöjda båt vars kapten varit borta längst
-  (`Area._reclaim`); en båt på provtur tas aldrig, en som gjort den och legat ett dygn utan kapten tas sist.
+  (`Area._reclaim`); en båt som lagt ut tas först när kaptenen varit borta ett dygn, som i haven (7.10, `docs/SERVER.md`).
   De förtöjda båtarna är inga kontakter för varandra (`boats_in_view`, sonar): annars plottade åtta båtar varandra vid
   kajen, tio gånger dyrare för servern. Den som lägger ut syns och hörs.
   Provturen är övningsledarens steg dyk, fix, framme, provdjup och lyssna (`TRIAL_STEPS`, `stations/training.py`);
