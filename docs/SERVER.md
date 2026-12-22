@@ -372,8 +372,9 @@ Kaptenerna i ett område kan be staben skicka en annan spelares båt till ett an
   finns bara en att fråga, och två ja vore annars omöjligt. Den kommer genast, inte vid nästa sambandstid, för svarstiden är
   10 min i verklig tid. Svaret är `staben ja` eller `staben nej`; `ja` och `nej` är besättningens. Svaren sänds inte på
   kortvåg och pejlas inte.
-- **Beslutet** när alla svarat eller tiden är ute: minst två ja och minst två tredjedelar av svaren. Vid nej händer inget och
-  ingen får veta något. En omröstning i taget: nästa begäran väntar tyst på sin tur. Lämnar den utpekade området, eller
+- **Beslutet** när alla som är kvar i området svarat eller tiden är ute: minst två ja och minst två tredjedelar av svaren. Vid nej händer inget och
+  ingen får veta något. En omröstning i taget: nästa begäran väntar tyst på sin tur, och
+  faller om den som begärde omplaceras eller lämnar området under tiden. Lämnar den utpekade området, eller
   stängs området, är omröstningen avbruten. Timgränserna sparas med området (`omplaceringar` i sparfilen, får saknas).
 - **Ordern ut:** området säger till lobbyn (ramen `m`), som sätter en spärr i spärrlistan på 1 h för nyckeln i det området
   (`Ban.omrade`; `k114-admin sparrar` visar den och `hav` tar bort den) och väljer ett grannområde: det närmaste med

@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – A4 rättat efter granskningen: begäran i kön och den som lämnar havet
+
+- **En begäran som väntar på sin tur** faller nu om den som begärde själv omplaceras eller lämnar havet under tiden. Förut
+  startade den ändå med hans ja, så att den omplacerade kunde få en annan omplacerad under sin timme. Händelseloggen säger
+  `nekad: omplacerad` eller `borta`.
+- **En tillfrågad kapten som lämnar havet** väntar staben inte längre på: beslutet kommer när alla som är kvar svarat, inte
+  först efter 10 min. Den som bara tappat förbindelsen har kvar sin båt och kan fortfarande svara.
+- **Var:** `server/omplacering.py` (`Moves._waited_reason`, `poll`), tre tester i `tests/test_omplacering.py`.
+
 ## 2026-12-22 – A4: omplacering genom omröstning
 
 - **I världen** kan kaptenerna i ett hav be staben flytta en båt som förstör för de andra: `begär omplacering B-130`. Det går

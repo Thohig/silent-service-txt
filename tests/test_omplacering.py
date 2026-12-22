@@ -240,6 +240,44 @@ def test_a_second_request_waits_silently(tmp_path):
     assert s.a.moves.vote.boat == s.name(3) and s.asked(0) == s.asked(1) == s.name(3)
 
 
+def test_a_waiting_request_falls_when_its_captain_is_moved(tmp_path):
+    s = Sea(tmp_path, 4)
+    s.request(0, 1)
+    s.request(1, 0)
+    s.say(2, "staben ja")
+    s.say(3, "staben ja")
+    s.steps(2)
+    assert s.decisions() == [{"spelare": owner(s.keys[1])}]
+    assert s.a.moves.vote is None and not s.a.moves.waiting and s.asked(2) is None
+    row = s.log()[-1]
+    assert row["nekad"] == "omplacerad" and row["spelare"] == short(owner(s.keys[1]))
+
+
+def test_a_waiting_request_falls_when_its_captain_leaves(tmp_path):
+    s = Sea(tmp_path, 5)
+    s.request(0, 1)
+    s.request(2, 3)
+    s.a.give_up(owner(s.keys[2]))
+    s.say(3, "staben nej")
+    s.say(4, "staben nej")
+    s.steps(2)
+    assert s.a.moves.vote is None and not s.a.moves.waiting and s.asked(4) is None
+    assert s.log()[-1]["nekad"] == "borta"
+
+
+def test_an_asked_captain_who_leaves_is_not_waited_for(tmp_path):
+    s = Sea(tmp_path, 5)
+    s.request(0, 1)
+    s.a.leave(3)                                                        # bara förbindelsen: han kan komma tillbaka
+    s.a.give_up(owner(s.keys[2]))
+    s.say(4, "staben ja")
+    s.steps()
+    assert s.a.moves.vote is not None and not s.decisions()
+    s.a.give_up(owner(s.keys[3]))
+    s.steps()
+    assert s.a.moves.vote is None and s.decisions() == [{"spelare": owner(s.keys[1])}]
+
+
 def test_the_target_leaves_and_the_vote_is_void(tmp_path):
     s = Sea(tmp_path, 3)
     s.request(0, 1)

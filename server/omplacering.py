@@ -3,7 +3,7 @@ begära att staben skickar en annan spelares båt till ett annat område.
 
 Begäran går med radion vid nästa sambandstid (`sim/stations/radio/moves.py`). När den kommit fram frågar staben de andra
 kaptenerna i området utom den utpekade. Den som begärt räknas som ett ja och frågas inte: annars kunde tre kaptener, det
-minsta antalet, aldrig nå två ja. Efter `VOTE_S` i verklig tid, eller när alla svarat, räcker minst `MIN_YES` ja och två
+minsta antalet, aldrig nå två ja. Efter `VOTE_S` i verklig tid, eller när alla som är kvar svarat, räcker minst `MIN_YES` ja och två
 tredjedelar av svaren; den som inte svarar räknas inte. Blir det nej händer inget och ingen får veta något. Den utpekade
 får aldrig veta om frågan, bara ordern om det blir ja.
 
@@ -12,7 +12,8 @@ grannområdet; ordern kommer tillbaka (`Area.moves.go`), och båten går dit med
 
 Skydden: en begäran per kapten och timme, samma båt högst en gång i timmen, ingen begäran under de första `NEW_S` i
 området, och den som själv är omplacerad varken begär eller röstar under sin timme (lobbyn säger det med `enter`). En
-omröstning i taget: en begäran som kommer under en annan väntar tyst på sin tur (ett nej hade avslöjat den som pågår).
+omröstning i taget: en begäran som kommer under en annan väntar tyst på sin tur (ett nej hade avslöjat den som pågår), och
+faller om den som begärde omplaceras eller lämnar havet under tiden.
 Allt står i områdets händelselogg, slaget `omplacering`. Tiderna sparas med området; en omröstning som pågår när området
 stänger är avbruten.
 """
@@ -127,6 +128,13 @@ class Moves:
             return "sjalv"
         return "provad" if self._recent(self.tried, target, HOUR_S) else None
 
+    def _waited_reason(self, h: str) -> str | None:
+        """Varför en begäran som väntat på sin tur inte längre gäller: den som begärde kan ha blivit omplacerad eller
+        lämnat havet under tiden."""
+        if self._is_barred(h):
+            return "omplacerad"
+        return "borta" if self._seat(h) is None else None
+
     def reason(self, n: int, boat: str) -> str | None:
         """Varför kaptenen på plats n inte får begära att `boat` omplaceras (`radio.moves.REFUSED`), eller None."""
         h = self.area.owners[n]
@@ -181,11 +189,11 @@ class Moves:
             if self._seat(v.target) is None:                # han har lämnat området själv, eller patrullen är slut
                 self._close()
                 self._log("utfall", v.by, avbruten=True, **self._aimed(v.target))
-            elif self.clock() >= v.until or all(h in v.votes for h in v.asked):
+            elif self.clock() >= v.until or all(h in v.votes for h in v.asked if self._seat(h) is not None):
                 out = self._decide(v)
         while self.vote is None and self.waiting:
             h, boat = self.waiting.pop(0)
-            why = self._target_reason(h, boat)
+            why = self._waited_reason(h) or self._target_reason(h, boat)
             if why is not None:
                 self._log("begaran", h, nekad=why)
             else:
