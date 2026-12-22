@@ -1,28 +1,38 @@
 # Kön: det som återstår
 
-Läget 2026-12-22 kl. 09.44: K1 och L1 är byggda. Stegen byggs i den här ordningen, ett i taget: bygg, granska,
-rätta, hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här. De fullständiga
-uppdragen till den som bygger står i köns skript (`.claude/workflows/m5-m7.js`, bara på utvecklarens dator); den här filen
-ska räcka för att skriva dem på nytt. Tiderna är uppskattningar.
+Läget 2026-12-22 kl. 11.50: den lokala kön är **pausad före L2**. Utläggning 2 är gjord (`6f078d5`: 7.8, G2–G4, A4, U1, U2,
+S1 och K1), och L1 är byggd, granskad och rättad lokalt (`1a48875`, `ad624a7`); hela sviten i Actions återstår för L1.
+Fyra delar byggs i molnet, var och en på sin gren med en pull request.
+Stegen byggs i den här ordningen, ett i taget: bygg, granska, rätta, hela testsviten i Actions. Det som blir gjort förs in
+i `docs/ANDRINGAR.md` och stryks här. De fullständiga uppdragen till den som bygger står i köns skript
+(`.claude/workflows/ko-fran-k1.js`, bara på utvecklarens dator); den här filen ska räcka för att skriva dem på nytt.
+Tiderna är uppskattningar.
+
+**I molnet** (från `6f078d5`, kaptenen 2026-12-22):
+
+| Steg | Tid | Slås ihop med main lokalt |
+|---|---|---|
+| **R1–R6** båten som karta och avdelningarna | 4,5 h | efter L3 (rumsljuden kopplas in sist), senast före E1 |
+| **B1** Archipov-ögonblicket och patrullrapporten | 1 h | före E1 |
+| **D1** väderomslaget och sonarbojarna | 1–2 h | helst före 9.1, senast före 9.2 |
+| **M10.1** botkaptenen | 2–3 h | före M10.2 |
+
+**Lokalt:**
 
 | Ordning | Steg | Tid |
 |---|---|---|
-| 1 | *Utläggning 2* | |
-| 2 | **L2–L3** ljuden | 2 h |
+| 1 | **L2–L3** ljuden | 2 h |
 | | *Utläggning 3* | |
-| 3 | **B1** Archipov-ögonblicket och patrullrapporten | 1 h |
-| 4 | **R1–R6** båten som karta och avdelningarna: i en molnsession efter utläggning 2, vid sidan av kön | 4,5 h |
-| 5 | **9.1** scenariots upplägg i världen, **D1** väderomslaget och sonarbojarna | 3 h |
-| 6 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
-| 7 | **M10.1–M10.3** medbåtarna | 7 h |
-| 8 | **E1–E6** engelskan | 7 h |
+| 2 | **9.1** scenariots upplägg i världen | 1–2 h |
+| 3 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
+| 4 | **M10.2–M10.3** medbåtarna i haven | 4–5 h |
+| 5 | **E1–E6** engelskan | 7 h |
 
 ## Beslutade utläggningar
 
-Main pushas bara på kaptenens ord, ett ja per utläggning. Båda är godkända men inte gjorda:
+Main pushas bara på kaptenens ord, ett ja per utläggning. Godkänd men inte gjord:
 
-- **Utläggning 2** efter K1 (ja 2026-12-22): 7.8, G2–G4, A4, U1, U2, S1 och K1.
-- **Utläggning 3** efter L3 (ja 2026-12-22).
+- **Utläggning 3** efter L3 (ja 2026-12-22). Molnets grenar ingår inte i jaet: fråga kaptenen om någon av dem ska med.
 
 Villkor: hela sviten grön på exakt den commit som ska ut, `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, och
 ingen sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 per hav.
