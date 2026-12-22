@@ -9,6 +9,7 @@ import re
 from types import SimpleNamespace
 
 import pytest
+from test_enemy_torpedo import _shoot
 from test_import_boundaries import SIM, TRUTH, _closure
 
 from sim import protocol
@@ -21,6 +22,7 @@ from sim.overview import ContactRow
 from sim.profile import ChartBottom
 from sim.reports import Quality, Report
 from sim.scenario.varld import build_world
+from sim.seabed import Seabed
 from sim.stations.officer import TASK_TEXT
 
 MODULER = sorted(f"botkapten.{p.stem}" if p.stem != "__init__" else "botkapten"
@@ -261,6 +263,41 @@ def test_breaking_off_the_way_to_the_bottom_always_gives_a_depth(monkeypatch):
         k.step(g)
     assert sagt[0] == "ja" and re.fullmatch(r"kurs 124, smygmotor, fart 4, djup \d+", sagt[1])
     assert sagt[2:5] == ["kurs 130, fart 4", "ja", "nej"] and re.fullmatch(r"fart 2, djup \d+", sagt[5])
+
+
+def test_a_torpedo_alarm_on_a_shallow_bottom_makes_him_run(monkeypatch):
+    """På 50 m botten finns inget djup med marginal för hans eget: han sade nej till undanmanövern och låg kvar (M10.1)."""
+    g, k = spel(key="clyde-varld", seed=4)
+    w = g.world
+    w.env.seabed = g.knowledge.bathymetry = Seabed(50.0)
+    w.env.current_kn = 0.0
+    w.contacts, w.ais, g.scenario.theatre = [], [], None
+    w.spawners.clear()
+    s = w.own.state
+    s.depth = s.ordered_depth = 30.0
+    s.speed = s.ordered_speed = 1.0
+    sagt, order = [], []
+    g.bus.subscribe(ReportDelivered, lambda e: sagt.append(e.report))
+    g.bus.subscribe(OrderIssued, lambda e: order.append(e.text))
+    with monkeypatch.context() as m:        # navigatörens förslag om botten, som han säger ja till
+        m.setattr(type(g), "command", lambda *_: None)
+        k._fran_botten(g, laget(suggestion="botten"), "ja")
+    g.command("botten")
+    for _ in range(600):
+        g.tick()
+    assert k.mot_botten and w.own.sys.on_bottom and s.depth > 45
+    order.clear()
+    _shoot(g, range_nm=1.5, depth=30)
+    for _ in range(600):
+        if g.over:
+            break
+        g.tick()
+        k.step(g)
+    assert any(r.type.startswith("sonar.suggest.evade") for r in sagt)
+    assert "skenmål" in order and "fart 28" in order and any(o.startswith("kurs ") for o in order), order
+    assert any(r.type == "nav.settle.lift" and "upp till" in r.text for r in sagt)
+    assert not w.own.sys.on_bottom and s.ordered_depth <= 20 and s.speed > 5       # torpeden avgör resten
+    assert not any(r.type.startswith("bottom.coll") for r in sagt)
 
 
 def test_never_lies_on_the_bottom_while_they_have_us():

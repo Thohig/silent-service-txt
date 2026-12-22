@@ -15,6 +15,13 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   `tests/test_tre_fel.py`. Hittat av botkaptenen (Clyde, frö 8 och 13).
 - **Kalibrering:** fingeravtrycket är oförändrat: scenarierna når inte de lägena på 30 minuter.
 
+## 2026-12-22 – Botkaptenen flyr torpeden också från en grund botten
+
+- **I spel:** ingenting än, botkaptenen är inte inkopplad (M10.2).
+- **Felet:** låg han på botten grundare än cirka 55 meter fanns inget eget djup att ge. Då sade han nej till undanmanövern och låg
+  kvar utan skenmål, kurs eller fart. Nu går han på besättningens order, och navigatören tar båten till ett säkert djup.
+- **Var:** `Botkapten._fran_botten`; `test_a_torpedo_alarm_on_a_shallow_bottom_makes_him_run` (50 m botten, en Mk 37).
+
 ## 2026-12-22 – 9.1: scenariernas upplägg i världen
 
 - **I spel:** ingen skillnad än. Världen kan nu lägga ut ett scenarios styrkor runt en båt, i sin egen tid och sitt eget väder,

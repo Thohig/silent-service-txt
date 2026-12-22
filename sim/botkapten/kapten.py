@@ -164,9 +164,10 @@ class Botkapten:
         if order and omdome.tillaten(order):
             game.command(order)
 
-    def _fran_botten(self, game: GameView, lage: Lage, order: str) -> str | None:
-        """En fartorder avbryter nedläggningen på botten men inte det beordrade djupet: utan ett nytt djup går båten i
-        grunden med fart (Clyde, frö 13). Han ger alltid djupet med, eller låter farten vara."""
+    def _fran_botten(self, game: GameView, lage: Lage, order: str) -> str:
+        """En fartorder avbryter nedläggningen på botten. Han ger sitt eget djup med; är det för grunt för det går han på
+        ordern som den är (också ett förslag om undanmanöver), och navigatören tar oss till ett säkert djup
+        (`NavigationStation._lift`). Han säger aldrig nej utan att ge något i stället: då låg båten kvar för torpeden."""
         forslag = lage.status.suggestion if order == "ja" and not lage.status.question else None
         gors = forslag or order
         if gors == "botten":
@@ -174,12 +175,12 @@ class Botkapten:
         elif "djup" in gors:            # också periskopdjup
             self.mot_botten = False
         elif self.mot_botten and "fart" in gors:
-            if forslag:
-                game.command("nej")
-            order = self._over_botten(game, lage, f"{gors}, djup {BORT_M}")
-            if "djup" not in order:
-                return None
             self.mot_botten = False
+            eget = self._over_botten(game, lage, f"{gors}, djup {BORT_M}")
+            if "djup" in eget:
+                if forslag:
+                    game.command("nej")
+                return eget
         return order
 
     def _over_botten(self, game: GameView, lage: Lage, order: str, marginal: int = MARGINAL_M) -> str:
