@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – U2: provet efter utläggningen, och menyns rubrik
+
+- **Efter varje utläggning** provar `pages.yml` det som just lades ut: att klienten laddar på Pages, att servern svarar och
+  sparar, och att en bot kan gå in i världen, ge en order, logga ut, få tillbaka sin båt och avbryta patrullen. Faller något
+  blir körningen röd och säger vad. Ingen ssh, och de andra spelarna märker inget.
+- **Hälsan säger om servern sparar:** `tillstand` (datamappen finns och går att skriva i) och `las` (låset i den hålls). Tjänsten gick
+  i över ett dygn med en gammal tjänstefil och sparade inget, utan att något sade det. Provet säger då att tjänstens fil
+  behöver installeras om för hand.
+- **Områdenas läge** (`/k114/omraden`) säger om ett hav har en ledig plats (`ledig`): boten tar aldrig en frånvarande kaptens.
+- **Menyn:** rubriken är "VÄRLDEN · välj hav". Den förra var längre än listan och klipptes. En lång rubrik bryts nu i stället,
+  till exempel båtens namn under "ER BÅT".
+- **Var:** `kalibrering/utlaggningsprov.py`, `.github/workflows/pages.yml` (jobbet `prov`), `Server.health`, `Areas.status`,
+  `web/client/src/meny.ts` och `stil.css`. `docs/SERVER.md` § 5. Tester: `tests/test_utlaggningsprov.py`, e2e `start.spec.ts`.
+  Provat mot en lokal server och ett lokalt bygge, också med en datamapp som inte går att skriva i (rött). Spelet är oförändrat.
+
 ## 2026-12-22 – Omplaceringen kräver ja från två nätadresser
 
 - **I världen** räckte det att två spelare i samma hem ville ha bort en tredje: den ene begärde och den andre sade ja. Nu måste

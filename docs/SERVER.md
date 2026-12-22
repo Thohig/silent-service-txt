@@ -33,7 +33,7 @@ Ur `docs/gemensam-server.md` (Gemensamma regler, Att lägga till fler spel):
 | `Origin` bara `https://thohig.github.io`; `X-Forwarded-For` bara från 127.0.0.1 | i servern |
 | Gränser per IP-adress (förbindelser, nya rum per timme), IPv6 per /64 | i servern |
 | Inga konton, slumpade namn, ingen fritext mellan främlingar | båtarna heter K-114/K-119 i övningsduellen och B-59, B-130, B-4 … i världen; ordern går bara till den egna båten, ingen chatt |
-| Hälsoadress som visar om någon spelar | `/k114/halsa` → `{"rum": n, "spelare": n}` (botar räknas inte) |
+| Hälsoadress som visar om någon spelar | `/k114/halsa` → `{"rum": n, "spelare": n, …}` (botar räknas inte); `tillstand` och `las` säger om servern sparar (U2, § 5) |
 | Sparar inget utan tak | sparar inget: rummen finns bara i minnet |
 | `installera.sh` som går att köra igen och inte rör Caddy eller `ufw` | `deploy/installera.sh` här |
 | Utläggningsnyckel med tvingat kommando, förra versionen tillbaka om den nya inte svarar | `k114-deploy`, `k114-byt` (som Ubåtssims: byter när `"alla_rum": 0`) |
@@ -447,7 +447,10 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
   och `k114-byt` byter bara koden. Kopiera `deploy/` till servern och kör som root `sh installera.sh "<publik nyckel>"` igen
   (samma nyckel som i `/home/k114-deploy/.ssh/authorized_keys`). Den startar inte om tjänsten: gör det **före** utläggningen, så
   startar bytet den, eller kör `systemctl restart k114` när ingen spelar. **7.10 kräver det** (`MemoryMax` 256M ⇒ 1G).
-  Kontrollera med `systemctl show k114 -p MemoryMax`: `1073741824`. Till dess släpper lobbyn in åtta kaptener i världen, inte tolv.
+  Detsamma gäller `deploy/k114-admin` (`/usr/local/bin/k114-admin`): **båda installeras för hand efter varje ändring.** Det glömdes en
+  gång: tjänsten gick i över ett dygn med filen från före M5, utan `StateDirectory`, och sparade inget (rättat för hand
+  2026-12-21 06.54). Sedan U2 säger provet efter utläggningen det (nedan).
+  Kontrollera med `systemctl show k114 -p MemoryMax,StateDirectory`: `StateDirectory=k114`, och `MemoryMax`: `1073741824`. Till dess släpper lobbyn in åtta kaptener i världen, inte tolv.
   Bytet väntar på `"alla_rum": 0`, alltså också rum där starpom väntar på en kapten som tappat anslutningen, inte bara `"rum": 0`. Jobbet `server` i
   `pages.yml` skickar paketet före sidan och hoppas över tills hemligheterna finns. Väntar servern på att rum ska
   stängas publiceras sidan ändå (en varning i Actions); har protokollet ändrats säger sidan då "servern har en annan
@@ -486,6 +489,36 @@ uv run python kalibrering/sparprov.py                    # den som pages.yml sen
 - **Vilken commit som ligger ute** står i namnet på körningen (`run-name` i `pages.yml`); provet tar den senaste körningen
   vars steg `Skicka` gick bra. Väntar servern på att rum ska stängas kan en ännu äldre version gå där: då provas inte den.
 - `tests/test_sparprov.py` har en sparad fil i formatet från 2026-12-21 (`tests/data/sparprov/`), som ska gå att läsa framöver.
+
+### Provet efter utläggningen (U2, 2026-12-22)
+
+Sist i `pages.yml` går jobbet `prov` (`kalibrering/utlaggningsprov.py`), över samma vägar som spelarna och utan ssh. Faller det
+blir körningen röd och raderna säger vad. Utläggningen är då redan gjord och inget läggs tillbaka av sig självt.
+
+- **Sidan:** titeln, klientens huvudfiler (200), `k114.zip` (404: den gamla webben) och att `app.js` pekar på servern. Pages
+  får 90 s på sig att visa det nya.
+- **Hälsan:** `/k114/halsa` har `"tillstand"` (servern har en datamapp den kan skriva i) och `"las"` (den håller `lobby.lock`
+  där). Är något av dem falskt sparas varken världen, spärrarna eller loggen, och **tjänstens fil på servern behöver
+  installeras om för hand** (ovan, `installera.sh`).
+- **Områdena:** alla hav finns i `/k114/omraden`. Släpper servern in färre än tolv kaptener är det en varning: tjänstens minne
+  är under 1 GB, alltså troligen den gamla tjänstefilen.
+- **En bot** i ~30 s, två anslutningar: en ny anonym nyckel går in i ett hav, ber om tid 10 och `läget`, loggar ut, får samma
+  båt tillbaka med samma nyckel (starpom hade befälet), avbryter patrullen och loggar ut. Platsen är då ledig igen.
+- **De andra spelarna** märker inget: boten väljer ett hav där ingen är inne om det finns ett, och går bara in där en plats är
+  ledig (`"ledig"` i `/k114/omraden`; menyn läser den inte), så att den aldrig tar en frånvarande kaptens plats (7.10). Faller
+  provet mitt i vilar botens båt tills någon behöver platsen.
+- **Varningar, inte fel:** världen är full, A1:s gränser släpper inte in boten (Actions adresser delas), eller servern väntar på
+  att rummen ska stängas (`ny` från jobbet `server`): då kan den förra versionen gå, och den provas så långt det går.
+- Serverns värd kommer ur variabeln `K114_SERVER` och skrivs aldrig ut. Är den tom provas bara sidan.
+
+Lokalt med samma skript:
+
+```bash
+uv run python -m server --data /tmp/k114
+uv run python kalibrering/utlaggningsprov.py --server ws://127.0.0.1:8802      # också --sida http://localhost:8000
+```
+
+Tester: `tests/test_utlaggningsprov.py` (boten mot en lokalt startad server med gränserna på, `--slow`).
 
 ## 6. Mätas före gränserna sätts
 

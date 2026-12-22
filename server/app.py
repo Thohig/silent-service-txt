@@ -20,7 +20,9 @@ Vägar (bakom Caddys `handle /k114*`):
   havets kort står det i hälsningen, och land, djupkurvor och fyrar skickas inte.
 - `/k114/omraden`: världens områden som menyn visar dem innan man går in (`Areas.status`, planens 5.6): epoken, om
   världen börjar om, havets datum och kaptenerna inne; läsbar från `origins` (CORS). Inga spelare.
-- `/k114/halsa`: `{"rum": …, "spelare": …, "alla_rum": …, "omraden": …, "i_omraden": …}` (`caddy/installera.sh` i
+- `/k114/halsa`: `{"rum": …, "spelare": …, "alla_rum": …, "omraden": …, "i_omraden": …, "tillstand": …, "las": …}` (`tillstand`:
+  servern har en datamapp den kan skriva i, `las`: den håller låset där; provet efter utläggningen läser dem, U2;
+  `caddy/installera.sh` i
   serverrepot och `deploy/k114-byt` väntar på `"alla_rum": 0`, med mellanslag som `json.dumps` skriver det: också rum
   där starpom väntar på en kapten, och öppna områden).
 
@@ -212,11 +214,16 @@ class Server:
         self._kicked: set[int] = set()              # anslutningarna i områdena som `k114-admin sparka` tog ut
         self._noted: dict[tuple[str, str], float] = {}
         self._status: tuple[float, tuple, str] | None = None
+        self.lock = None                            # låset i datamappen (`hold_lobby_lock`), medan `run` går
 
     def health(self) -> dict:
-        """Rummen (`Lobby.health`) och områdena; `alla_rum` räknar också öppna områden (bytet väntar på dem)."""
+        """Rummen (`Lobby.health`) och områdena; `alla_rum` räknar också öppna områden (bytet väntar på dem). `tillstand` och
+        `las`: sparar servern? Utan `StateDirectory` i tjänstens fil finns ingen mapp, och världen är borta vid nästa
+        omstart; det gick ett dygn 2026-12-21 utan att något sade det."""
         h = {**self.lobby.health(), **self.areas.health()}
         h["alla_rum"] += h["omraden"]
+        h["tillstand"] = self.root.is_dir() and os.access(self.root, os.W_OK | os.X_OK)
+        h["las"] = self.lock is not None
         return h
 
     # ------------------------------------------------------------------ http: hälsan, fel väg
@@ -847,8 +854,8 @@ async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | No
     async with ws_serve(srv.handler, host, port, origins=origins, process_request=srv.process_request,
                         max_size=MAX_MESSAGE, ping_interval=20, ping_timeout=20,
                         compression=None, extensions=[DEFLATE]) as ws_server:   # Clydes första sjökort 4,6 MB ⇒ ~210 kB
-        lock = hold_lobby_lock(srv.root)           # k114-admin ändrar inga filer under en lobby som går (också utan socket)
-        if lock is None:
+        srv.lock = hold_lobby_lock(srv.root)       # k114-admin ändrar inga filer under en lobby som går (också utan socket)
+        if srv.lock is None:
             print(f"k114-admin: inget lås i {srv.root}", file=sys.stderr, flush=True)
         admin = await srv.open_admin()             # k114-admin, innan servern säger att den lyssnar
         if ready is not None:
@@ -868,5 +875,6 @@ async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | No
                 with contextlib.suppress(OSError):
                     srv.admin_socket.unlink()
             await srv.areas.close_all()             # områdena sparas innan servern går
-            if lock is not None:
-                lock.close()
+            if srv.lock is not None:
+                srv.lock.close()
+                srv.lock = None

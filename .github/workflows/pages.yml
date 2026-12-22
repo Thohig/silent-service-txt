@@ -86,6 +86,8 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      ny: ${{ steps.skicka.outputs.ny }}     # "ja": servern kör den här versionen (jobbet prov)
     env:
       K114_SSH_KEY: ${{ secrets.K114_SSH_KEY }}
       K114_SSH_KNOWN_HOSTS: ${{ secrets.K114_SSH_KNOWN_HOSTS }}
@@ -107,6 +109,7 @@ jobs:
         if: steps.check.outputs.ready == 'yes'
         run: python3 deploy/packa.py k114.tgz
       - name: Skicka
+        id: skicka
         if: steps.check.outputs.ready == 'yes'
         shell: bash      # -eo pipefail: ett fel i k114-deploy syns genom tee
         run: |
@@ -121,6 +124,8 @@ jobs:
           # ändrats säger sidan "servern har en annan version" tills dess.
           if grep -q "väntar:" svar.txt; then
             echo "::warning::Servern byts när rummen stängts; sidan publiceras före servern."
+          else
+            echo "ny=ja" >> "$GITHUB_OUTPUT"
           fi
       - name: Svarar utifrån
         if: steps.check.outputs.ready == 'yes' && env.K114_SERVER != ''
@@ -135,9 +140,36 @@ jobs:
     needs: [build, server]
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Provet efter utläggningen (steg U2, docs/SERVER.md § 5): laddar klienten, svarar och sparar servern, och går det att
+  # spela i världen? En bot är inne i ~30 s över samma väg som spelarna; ingen ssh. Utläggningen är redan gjord: är jobbet
+  # rött står det vad som är fel, och inget läggs tillbaka av sig självt.
+  prov:
+    needs: [server, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+      - name: Prova sidan och servern
+        env:
+          K114_SERVER: ${{ vars.K114_SERVER }}
+          SIDA: ${{ needs.deploy.outputs.page_url }}
+          VANTAR: ${{ needs.server.outputs.ny != 'ja' && '--vantar' || '' }}   # den förra versionen kan gå än
+        run: |
+          uv python install 3.12
+          uv run --locked python kalibrering/utlaggningsprov.py --sida "$SIDA" $VANTAR

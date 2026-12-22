@@ -1,0 +1,366 @@
+"""Provet efter en utläggning (steg U2, docs/SERVER.md § 5): laddar klienten på Pages, svarar servern, sparar den, och går det
+att spela i världen?
+
+    uv run python kalibrering/utlaggningsprov.py --sida https://…/silent-service-txt/ --server <värd>   # jobbet `prov` i pages.yml
+    uv run python -m server --data /tmp/k114 --port 8802                                               # lokalt, i ett fönster
+    uv run python kalibrering/utlaggningsprov.py --server ws://127.0.0.1:8802                          # … och i ett annat
+
+1. **Sidan** (`--sida`): titeln, klientens huvudfiler (200), den gamla webbens `k114.zip` (404), och att `app.js` pekar på
+   servern.
+2. **Hälsan** (`/k114/halsa`): att servern har sin tillståndsmapp (`tillstand`) och håller låset där (`las`). Saknas de sparas
+   varken världen eller spärrarna, och ingen utläggning rättar det: tjänstens fil installeras för hand.
+3. **Områdena** (`/k114/omraden`): alla världens hav, och hur många kaptener servern släpper in.
+4. **En bot** i ~30 s: en ny anonym spelarnyckel går in i ett hav, ber om tid 10 och `läget`, loggar ut, går in igen med samma
+   nyckel (samma båt, som starpom haft befälet över), avbryter patrullen och loggar ut.
+
+Boten stör ingen: den väljer ett hav där ingen är inne om det finns ett, går bara in där en plats är ledig (`ledig`; i ett
+fullt hav hade den annars kunnat ta en frånvarande kaptens plats), ber genast om tid 10 så att den inte håller havet i tid 1,
+och avbryter patrullen så att platsen blir ledig igen. Går inte det sista vilar båten tills någon behöver platsen. Högst
+`MAX_CONNECTIONS` anslutningar med en och samma nyckel: under A1:s gränser per adress (`server/granser.py`).
+
+Är världen full, eller släpper gränserna inte in boten, är det en varning: servern gör som den ska. `--vantar`: servern byter
+version först när rummen stängts, och då kan den som går vara den förra; det den saknar är då en varning.
+
+Felkod 0: allt gick (varningarna skrivs ut). 1: något gick inte, och raderna säger vad. Serverns värd skrivs aldrig ut.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from server import granser  # noqa: E402
+from server.omrade import AREA_FULL, MAX_WORLD_BOATS, WORLD_AREAS, WORLD_FULL  # noqa: E402
+from server.spelare import new_key  # noqa: E402
+from sim.remote import PROTOCOL  # noqa: E402
+
+ORIGIN = "https://thohig.github.io"
+TITLE = "<title>K-114</title>"
+FILES = ("app.js", "worker.js", "stil.css", "siluetter.json", "k114-32.png", "py/k114-sim.zip", "ljud/ljud.json")
+GONE = "k114.zip"                       # den gamla webben (Textual i Pyodide), borta sedan M8
+PAGE_WAIT_S = 90.0                      # så länge får Pages på sig att visa det som nyss lades ut
+SERVER_WAIT_S = 30.0
+PLAY_S = 20.0                           # botens första tur; hela provet ~30 s
+STEP_S = 25.0                           # längsta väntan på ett svar
+MAX_CONNECTIONS = 6                     # under `granser.CONNECTIONS_PER_MIN` (10)
+RETRY = ("båten har redan en kapten", "området stängdes")       # som klienten: servern har inte hunnit stänga än
+FULL = (AREA_FULL, WORLD_FULL)
+LIMITS = (granser.TOO_MANY_CONNECTIONS, granser.TOO_MANY_KEYS, granser.TOO_MANY_BOATS, granser.TOO_MANY_OWNED,
+          "för många anslutningar")
+STATE_HELP = ("tjänstens fil på servern behöver installeras om för hand (docs/SERVER.md § 5): utläggningen byter bara koden, "
+              "och utan StateDirectory i /etc/systemd/system/k114.service sparas inget")
+
+
+class Failed(Exception):
+    """Det som inte gick, som det ska stå i Actions."""
+
+
+class Skipped(Exception):
+    """Boten kom inte in, men servern gör som den ska."""
+
+
+def base_url(server: str) -> str:
+    """Websocketens adress ur värden eller en hel adress, som klienten (`web/client/src/adress.ts`)."""
+    url = server if re.match(r"wss?://", server) else f"wss://{server}"
+    url = url.rstrip("/")
+    return url if url.endswith("/k114") else url + "/k114"
+
+
+def http_url(ws: str) -> str:
+    return re.sub(r"^ws", "http", ws)
+
+
+def get(url: str, timeout: float = 15.0) -> tuple[int, bytes]:
+    """(status, innehållet); 0 när ingen svarar."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"Cache-Control": "no-cache"}), timeout=timeout) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, b""
+    except (OSError, ValueError):
+        return 0, b""
+
+
+def until(check, wait: float, pause: float = 5.0) -> list[str]:
+    """Prova tills `check()` (felen) är tom eller tiden är ute; de senaste felen."""
+    end = time.monotonic() + wait
+    while (wrong := check()) and time.monotonic() < end:
+        time.sleep(min(pause, max(0.0, end - time.monotonic())))
+    return wrong
+
+
+# ---------------------------------------------------------------------- sidan
+def page(url: str, server: str | None) -> list[str]:
+    """Klienten på Pages: felen."""
+    url = url.rstrip("/") + "/"
+    status, body = get(url)
+    if status != 200:
+        return [f"sidan svarar {status or 'inte'}"]
+    wrong = [] if TITLE in body.decode(errors="replace") else [f"sidan är inte klienten: {TITLE} saknas"]
+    for f in FILES:
+        status, body = get(url + f)
+        if status != 200:
+            wrong.append(f"{f} svarar {status or 'inte'} (ska vara 200)")
+        elif not body:
+            wrong.append(f"{f} är tom")
+        elif f == "app.js" and server and re.sub(r"^wss?://|/k114$", "", server).encode() not in body:
+            wrong.append("app.js pekar inte på servern: K114_SERVER saknades eller var en annan när klienten byggdes")
+    if (status := get(url + GONE)[0]) != 404:
+        wrong.append(f"{GONE} svarar {status or 'inte'} (ska vara 404: den gamla webben)")
+    return wrong
+
+
+# ---------------------------------------------------------------------- hälsan och områdena
+def read_json(url: str) -> dict | None:
+    status, body = get(url)
+    try:
+        d = json.loads(body) if status == 200 else None
+    except ValueError:
+        return None
+    return d if isinstance(d, dict) else None
+
+
+def judge_health(h: dict | None, waiting: bool = False) -> tuple[list[str], list[str]]:
+    """(fel, varningar) ur `/k114/halsa`."""
+    if h is None or "alla_rum" not in h:            # Caddys sista väg svarar 200 på allt
+        return ["servern svarar inte på /k114/halsa"], []
+    if "tillstand" not in h or "las" not in h:
+        text = "hälsan säger inte om servern sparar (tillstand, las): en äldre version av servern går"
+        return ([], [text]) if waiting else ([text], [])
+    wrong = [] if h["tillstand"] is True else [f"servern har ingen tillståndsmapp att spara i: {STATE_HELP}"]
+    if h["tillstand"] is True and h["las"] is not True:
+        wrong.append(f"servern håller inte låset i tillståndsmappen (går två servrar mot samma mapp?). Annars: {STATE_HELP}")
+    return wrong, []
+
+
+def judge_areas(a: dict | None) -> tuple[list[str], list[str]]:
+    rows = a.get("omraden") if a is not None else None
+    if not isinstance(rows, list):
+        return ["servern svarar inte på /k114/omraden"], []
+    wrong = [f"{key} saknas i /k114/omraden" for key in WORLD_AREAS if key not in {r.get("nyckel") for r in rows}]
+    said = []
+    if isinstance(a.get("max"), int) and a["max"] < MAX_WORLD_BOATS:
+        said.append(f"servern släpper in {a['max']} kaptener, inte {MAX_WORLD_BOATS}: tjänstens minne är under 1 GB, så "
+                    "tjänstens fil på servern är troligen den gamla (docs/SERVER.md § 5)")
+    return wrong, said
+
+
+def choose(a: dict) -> list[str]:
+    """Haven boten kan gå in i, det bästa först: en ledig plats, helst ingen inne, och helst en värld som finns och inte
+    börjar om."""
+    if isinstance(a.get("max"), int) and a.get("kaptener", 0) >= a["max"]:
+        return []
+    rows = [r for r in a["omraden"] if r.get("ledig") is True and r.get("nyckel") in WORLD_AREAS]
+    return [r["nyckel"] for r in sorted(rows, key=lambda r: (r["kaptener"] > 0, r.get("borjar_om") is not None,
+                                                            r.get("ny") is True, r["kaptener"]))]
+
+
+# ---------------------------------------------------------------------- boten
+class Bot:
+    """En spelare med en ny nyckel, en anslutning i taget."""
+
+    def __init__(self, url: str) -> None:
+        self.url, self.key = url, new_key()
+        self.ws = None
+        self.n, self.name = None, ""
+        self.state: dict = {}
+        self.types: set[str] = set()
+        self.connections = 0
+
+    async def enter(self, area: str, again: bool = False) -> dict:
+        """In i havet; hälsningen. Failed, eller Skipped när servern säger nej som den ska."""
+        from websockets.asyncio.client import connect
+        end = time.monotonic() + STEP_S
+        while True:
+            self.connections += 1
+            try:
+                self.ws = await connect(self.url, origin=ORIGIN, max_size=None, open_timeout=STEP_S)
+                await self.ws.send(json.dumps({"op": "enter", "area": area, "player": self.key, **({"igen": True} if again else {})}))
+                msg = json.loads(await asyncio.wait_for(self.ws.recv(), 60))
+            except Exception as e:                  # aldrig adressen: felet kan ha den i texten
+                await self.leave()
+                raise Failed(f"boten fick ingen hälsning i {area} ({type(e).__name__})") from None
+            if isinstance(msg.get("hello"), dict):
+                break
+            await self.leave()
+            why = str(msg.get("error", "ett okänt svar"))
+            if any(why.startswith(t) for t in LIMITS) or not again and any(why.startswith(t) for t in FULL):
+                raise Skipped(f"{area}: {why}")
+            if not any(why.startswith(t) for t in RETRY) or time.monotonic() > end or self.connections >= MAX_CONNECTIONS:
+                raise Failed(f"boten släpptes inte in i {area}: {why}")
+            await asyncio.sleep(3)
+        h = msg["hello"]
+        if h.get("proto") != PROTOCOL:
+            raise Failed(f"servern har protokoll {h.get('proto')}, klienten {PROTOCOL}: sidan säger \"servern har en annan version\"")
+        self.state, self.types = {}, set()
+        return h
+
+    async def order(self, text: str) -> None:
+        await self.ws.send(json.dumps({"op": "command", "a": [text]}))
+
+    async def play(self, done, seconds: float) -> bool:
+        """Ta emot tills `done()` håller eller tiden är ute; höll det?"""
+        end = time.monotonic() + seconds
+        while not done():
+            if (left := end - time.monotonic()) <= 0:
+                return False
+            try:
+                msg = json.loads(await asyncio.wait_for(self.ws.recv(), left))
+            except asyncio.TimeoutError:
+                return False
+            except Exception as e:
+                raise Failed(f"servern stängde botens anslutning ({type(e).__name__})") from None
+            if "error" in msg:
+                raise Failed(f"servern stängde botens anslutning: {msg['error']}")
+            p = msg.get("push") or {}
+            self.state = p.get("s") or self.state
+            for ev in p.get("ev") or ():
+                if str(ev.get("__c", "")).endswith(":ReportDelivered"):
+                    self.types.add(str(((ev["f"].get("report") or {}).get("f") or {}).get("type", "")))
+        return True
+
+    def seat(self) -> str | None:
+        seats = self.state.get("seats") or []
+        return seats[self.n][1] if self.n is not None and self.n < len(seats) else None
+
+    async def leave(self) -> None:
+        ws, self.ws = self.ws, None
+        if ws is not None:
+            try:
+                await asyncio.wait_for(ws.close(), 10)
+            except Exception:
+                pass
+
+
+async def bot(url: str, areas: list[str], play_s: float) -> tuple[str, list[str]]:
+    """En bot i världen (se modulens text): vad den gjorde, och varningarna. Failed eller Skipped annars."""
+    b, area, said, h = Bot(url), "", [], {}
+    try:
+        for area in areas:
+            try:
+                h = await b.enter(area)
+                break
+            except Skipped as e:
+                said.append(str(e))
+                if any(t in str(e) for t in LIMITS) or b.connections >= MAX_CONNECTIONS // 2:
+                    break
+        if not h:
+            raise Skipped("; ".join(said) or "ingen ledig plats i något hav")
+        b.n, b.name = int(h["boat"]), str(h["name"])
+        if h.get("area") != area or not h.get("new_boat"):
+            raise Failed(f"en ny spelare i {area} fick ingen ny båt")
+        await b.order("tid 10")                         # först: den lägsta önskan bestämmer havets takt för alla
+        await b.order("läget")
+        start = time.monotonic()
+        if not await b.play(lambda: "off.situation" in b.types and b.seat() == "kapten", STEP_S):
+            raise Failed(f"boten i {area} fick ingen lägesrapport på {STEP_S:.0f} s: "
+                         + ("havet går inte" if not b.state.get("now") else "ordern besvarades inte"))
+        t0 = int(b.state["now"])
+        await b.play(lambda: False, max(0.0, play_s - (time.monotonic() - start)))
+        if int(b.state["now"]) <= t0:
+            raise Failed(f"havet i {area} står stilla med en kapten ombord")
+        t1 = int(b.state["now"])
+        await b.leave()                                 # utloggningen: starpom tar befälet
+        await asyncio.sleep(2)
+        back = await b.enter(area, again=True)
+        if (int(back["boat"]), str(back["name"])) != (b.n, b.name) or back.get("new_boat"):
+            raise Failed(f"boten fick inte tillbaka sin båt i {area} efter en utloggning")
+        if not await b.play(lambda: b.types & {"xo.handback", "xo.captain_has"}, STEP_S):
+            raise Failed(f"starpom hade inte befälet i {area} medan boten var utloggad")
+        if int(b.state["now"]) < t1:
+            raise Failed(f"havet i {area} gick bakåt medan boten var utloggad: det sparades inte")
+        await b.order("avbryt uppdraget")
+        await b.play(lambda: "off.confirm_quit" in b.types, STEP_S)
+        await b.order("ja")
+        if not await b.play(lambda: b.state.get("over"), STEP_S):
+            said.append(f"botens patrull i {area} gick inte att avbryta: {b.name} vilar tills någon behöver platsen")
+        return f"en bot i {area}: {t1} s hav, starpom hade befälet, samma båt tillbaka, patrullen avbruten", said
+    finally:
+        await b.leave()
+
+
+# ---------------------------------------------------------------------- hela provet
+def run(site: str | None, server: str | None, waiting: bool = False, play_s: float | None = None,
+        page_wait: float = PAGE_WAIT_S, server_wait: float = SERVER_WAIT_S) -> tuple[list[str], list[str], list[str]]:
+    """(det som gick, varningarna, felen)."""
+    ok: list[str] = []
+    said: list[str] = []
+    wrong: list[str] = []
+    ws = base_url(server) if server else None
+    if site:
+        bad = until(lambda: page(site, server), page_wait)
+        wrong += bad
+        if not bad:
+            ok.append(f"sidan: titeln, {len(FILES)} huvudfiler och ingen {GONE}")
+    if ws is None:
+        said.append("ingen server att prova (K114_SERVER är tom)")
+        return ok, said, wrong
+    health: dict = {}
+
+    def alive() -> list[str]:
+        health["h"] = read_json(http_url(ws) + "/halsa")
+        return judge_health(health["h"], waiting)[0]
+    bad = until(alive, server_wait)
+    wrong += bad
+    said += judge_health(health["h"], waiting)[1]
+    if health["h"] is None or "alla_rum" not in health["h"]:
+        return ok, said, wrong
+    if not bad and health["h"].get("las") is True:
+        ok.append("hälsan: servern har sin tillståndsmapp och håller låset")
+    areas = read_json(http_url(ws) + "/omraden")
+    bad, more = judge_areas(areas)
+    wrong += bad
+    said += more
+    if bad:
+        return ok, said, wrong
+    ok.append(f"områdena: {', '.join(r['nyckel'] for r in areas['omraden'])}")
+    if waiting and not any("ledig" in r for r in areas["omraden"]):
+        said.append("boten gick inte in: den förra versionen av servern går tills rummen stängts")
+        return ok, said, wrong
+    try:
+        free = choose(areas)
+        if not free:
+            raise Skipped("världen är full, eller inget hav har en ledig plats")
+        done, more = asyncio.run(bot(ws, free, PLAY_S if play_s is None else play_s))
+        ok.append(done)
+        said += more
+    except Skipped as e:
+        said.append(f"boten gick inte in: {e}")
+    except Failed as e:
+        wrong.append(str(e))
+    except Exception as e:                              # ett svar i en annan form än väntat; aldrig adressen i texten
+        wrong.append(f"botens prov avbröts ({type(e).__name__})")
+    return ok, said, wrong
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="Provet efter en utläggning: sidan, servern och en bot i världen")
+    p.add_argument("--sida", default=None, help="klientens adress på Pages")
+    p.add_argument("--server", default=os.environ.get("K114_SERVER") or None,
+                   help="serverns värd, eller ws://127.0.0.1:8802 (standard: miljöns K114_SERVER)")
+    p.add_argument("--vantar", action="store_true", help="servern väntar på att rummen ska stängas: den förra kan gå")
+    args = p.parse_args(argv)
+    ok, said, wrong = run(args.sida, args.server, args.vantar)
+    actions = bool(os.environ.get("GITHUB_ACTIONS"))
+    for line in ok:
+        print(f"  gick: {line}")
+    for line in said:
+        print(f"::warning::{line}" if actions else f"varning: {line}")
+    for line in wrong:
+        print(f"::error::{line}" if actions else f"FEL: {line}")
+    print("Provet efter utläggningen: " + (f"{len(wrong)} fel." if wrong else "allt gick."), flush=True)
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

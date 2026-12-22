@@ -879,7 +879,7 @@ class Area:
     def summary(self) -> dict:
         """Läget som menyn visar innan man går in (planens 5.6): epoken, kodens epok, havets tid och slut, och om
         havet är slut (världen börjar då om när nästa spelare utan båt går in). `owners` är för lobbyn (`Areas.boat_of`)
-        och `plats_fran` (`place_from`) för `Areas.place_free`: de går aldrig till menyn (`Areas.status`)."""
+        och `plats_fran` (`place_from`) för `Areas.place_free`: de går aldrig ut (`Areas.status` säger bara om en plats är ledig nu)."""
         world = self.room.games[0].world
         return {"epoch": self.epoch, "code_epoch": EPOCH, "sea_s": int(world.time), "sea_end_s": world.sea_end,
                 "over": self._sea_over(), "owners": self.owners_live(), "plats_fran": self.place_from()}
@@ -1429,7 +1429,9 @@ class Areas:
         börjar om (`"havet"`, `"driftsattning"`), havets tid, dygn (`dygn`, `dygn_av`, räknade som datumet) och datum,
         och kaptenerna ombord nu; och kaptenerna i alla områdena mot taket. Ett hav som är slut med kaptener inne börjar
         om först för en kapten utan båt där eller när den siste gått: den som har en båt i det ser slutet (menyn säger
-        det). Ur läget bredvid sparfilen (`Area.summary`), utan att öppna området. Inga spelare och inga nycklar."""
+        det). `ledig`: en båt som ingen har, så att den som går in inte tar en frånvarande kaptens plats (7.10); provet efter
+        utläggningen (U2) läser den, menyn inte. Saknas i ett läge från före 7.10.
+        Ur läget bredvid sparfilen (`Area.summary`), utan att öppna området. Inga spelare och inga nycklar."""
         out = []
         for key in world_areas():
             store = sparande.Store(area_path(self.root, key), key)
@@ -1437,6 +1439,8 @@ class Areas:
             inne = len(p.aboard) if p is not None and not p.done.is_set() else 0
             row: dict[str, Any] = {"nyckel": key, "kaptener": inne, "platser": BOATS}
             s = store.read_summary()
+            if s is not None and "plats_fran" in s:
+                row["ledig"] = inne < BOATS and s["plats_fran"] == 0
             if s is not None and isinstance(s.get("epoch"), int):
                 restart = ("driftsattning" if not isinstance(s.get("code_epoch"), int) or s["code_epoch"] < EPOCH
                            else "havet" if s.get("over") else None)
@@ -1448,7 +1452,7 @@ class Areas:
             elif store.candidates():                # en fil från före 5.6, utan läge: epoken syns när någon gått in
                 row |= {"epok": None, "borjar_om": None}
             else:                                   # ingen har varit här (eller filen är borta): en ny värld
-                row |= {"epok": max(store.epochs(), default=0) + 1, "borjar_om": None, "ny": True,
+                row |= {"epok": max(store.epochs(), default=0) + 1, "borjar_om": None, "ny": True, "ledig": True,
                         "datum": sea_date(key, 0)}
             out.append(row)
         return {"omraden": out, "kaptener": self.boats(), "max": self.max_boats}

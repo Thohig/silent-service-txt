@@ -411,6 +411,10 @@ genom omröstning (kaptenens beslut 2026-12-20): `begär omplacering B-130` går
 området, staben frågar de andra (`staben ja`, `staben nej`, 10 min), och med minst två ja, från två olika nätadresser (beslutat 2026-12-22), och två tredjedelar av svaren för
 starpom båten till ett grannområde med 7.7:s överfart; kaptenen spärras från området i en timme (A2:s spärrlista, per
 område). Skydden, loggen och det som återstår står i `docs/SERVER.md` § 3.
+**U2** *(byggt 2026-12-22, `kalibrering/utlaggningsprov.py`, jobbet `prov` i `pages.yml`, `tests/test_utlaggningsprov.py`)*, provet
+efter utläggningen (kaptenens beslut 2026-12-21): sidan, serverns hälsa och områden, och en bot i världen i ~30 s, över
+spelarnas väg och utan ssh. Hälsan säger om servern sparar (`tillstand`, `las`). Kört på riktigt först vid nästa
+utläggning. `docs/SERVER.md` § 5.
 **T1** *(byggt 2026-12-21, `sim/tma.py` `_warm_fit`, `Knowledge.resolve`; siffrorna i `kalibrering/README.md`, Profilering)*,
 plottet snabbare på ärliga sätt (kaptenen 2026-12-20): varmstart från spårets förra lösning på samma ben, med fall
 tillbaka till de sju startavstånden; plottet ser aldrig sanningen och kvaliteten härleds som förut. Plottet mot sanningen

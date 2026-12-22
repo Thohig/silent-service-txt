@@ -315,7 +315,7 @@ export class Startmeny {
       hav(ute, { id: "_min_bat", etikett: `Fortsätt i ${omradesNamn(ute.nyckel)}` });
       this.rader.push({ typ: "tom" });
     }
-    this.rader.push({ typ: "avdelning", namn: "VÄRLDEN", vad: "välj hav, en kapten i varje båt" });
+    this.rader.push({ typ: "avdelning", namn: "VÄRLDEN", vad: "välj hav" });
     MENY.omraden.forEach((a) => hav(a));
     if (this.o.utveckling) MENY.verkstad.forEach((a) => hav(a, { verkstad: true }));
     if (this.o.sparad && server) {

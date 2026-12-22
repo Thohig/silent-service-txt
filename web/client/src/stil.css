@@ -598,6 +598,7 @@ input.order:focus { border-color: var(--order); }
   scrollbar-color: var(--m-rule) var(--m-bg); }
 .startmeny .lista > div { white-space: pre; overflow: hidden; }
 .startmeny .avdelning { display: flex; color: var(--m-rod); font-weight: 700; }
+.startmeny .avdelning > :first-child { min-width: 0; white-space: pre-wrap; }   /* en lång rubrik bryts, den klipps aldrig */
 .startmeny .avdelning .streck { flex: 1; border-bottom: 1px solid var(--m-rule); margin: 0 1ch .68em 0; }
 .startmeny .val { display: flex; cursor: pointer; padding-left: 2ch; }
 .startmeny .val .etikett { width: var(--m-etikett); overflow: hidden; text-overflow: ellipsis; }

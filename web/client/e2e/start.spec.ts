@@ -50,6 +50,19 @@ async function tillMenyn(page: Page): Promise<void> {
 
 const mb = (n: number) => `${(n / 1e6).toFixed(2)} MB`;
 
+test("menyns rubriker ryms i listan", async ({ page }) => {
+  for (const width of [1000, 1200, 1600]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/?utveckling=1&${NERE}`);                   // alla avdelningar, också uppdragens
+    await expect(page.locator(".startmeny .avdelning").first()).toContainText("VÄRLDEN · välj hav");
+    const klippta = await page.locator(".startmeny .avdelning").evaluateAll((rader) => rader
+      .filter((r) => r.scrollWidth > r.clientWidth || r.scrollHeight > r.clientHeight + 1
+        || r.firstElementChild!.getBoundingClientRect().right > r.parentElement!.getBoundingClientRect().right)
+      .map((r) => r.textContent));
+    expect(klippta, `${width} px`).toEqual([]);
+  }
+});
+
 test("storleken och starttiden", async ({ page }, info) => {
   test.setTimeout(240_000);
   const fel = felPaSidan(page);

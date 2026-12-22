@@ -93,8 +93,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   det, eller ska raderna gallras efter en tid (t.ex. 30 dygn) och det skrivas i `docs/FLERSPEL.md` § 4? (2) Det
   spelarna ser på ett nytt sätt: "spärrad från servern till den … (UTC)" och "servern tog er ur spelet: starpom har
   befälet"; ska skälet visas för den spärrade? (3) `sparka` håller ingen ute (en omladdad sida går in igen): ska den
-  ge en kort spärr av sig själv? (4) `deploy/k114-admin` (systemd-run med tjänstens dynamiska användare) är inte provat
-  på servern: provas vid nästa utläggning, och `installera.sh` måste köras igen för att lägga det i `/usr/local/bin`.
+  ge en kort spärr av sig själv? (4) `deploy/k114-admin` (systemd-run med
+  tjänstens dynamiska användare) installerades för hand på servern 2026-12-21: är kommandot provat där?
 
 - **Spelarnas text i områdets sparfil** (V3, 2026-12-20): journalen (`Room.journal`, högst 50 000 rader) håller varje
   order som kaptenen skrev, ordagrant (upp till 200 tecken, också text som inte är en order), och `fel` sparar
@@ -140,6 +140,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 - Menyn och ett hav fullt av frånvarande (7.10, 2026-12-22): menyn räknar kaptenerna som är inne. Hör alla åtta båtarna till
   kaptener som varit borta kortare än ett dygn visar den "0 av 8", och en ny kapten får "området är fullt". Ska menyn säga det
   före (servern vet när en plats tidigast blir ledig, `Area.place_from`)?
+- **Första utläggningen med provet** (U2, 2026-12-22): läs jobbet `prov` i `pages` och bekräfta att boten var inne och att
+  hälsan sade att servern sparar. Provet är bara kört mot en lokal server och ett lokalt bygge.
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
   dem, och de läggs i `web/client/bilder/referens/linux/`.
 - Lasten på servern med tolv kaptener (7.10, mätt på Macen, `docs/SERVER.md` § 6; `MemoryMax=1G` och `CPUQuota=150%` satta på
