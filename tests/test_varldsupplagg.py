@@ -1,5 +1,6 @@
 """Scenariernas upplägg i världen runt en båt (9.1, `sim/scenario/varldsupplagg.py`): rätt kring båten, resten av världen
 orörd, bara när världen passar, och sedan världens egna rörelser."""
+import dataclasses
 import json
 import math
 import random
@@ -38,9 +39,39 @@ def _rest(games: list[Game], th: WorldTheatre, old: list) -> list:
     w = games[0].world
     states = [(v.id, v.state.x, v.state.y, v.state.course, v.state.speed, v.state.depth, v.sunk)
               for v in [*old, *w.all_boats]]
-    return [states, w.time, w.rng.getstate(), th.rng.getstate(), repr(th.calendar), repr(th.readiness),
+    return [states, w.time, w.rng.getstate(), th.rng.getstate(), repr(th.readiness),
             repr(th.assignments), repr(th.line), len(th.patrols), len(th.hunters), len(th.pickets),
             [g.rng.getstate() for g in games]]
+
+
+def _clear(games: list[Game], th: WorldTheatre, task, old: list) -> None:
+    """Varje fartyg i upplägget håller avstånden: till båten, till de andra spelarnas båtar och till andra fartyg."""
+    o, others = games[0].boat.state, [g.boat.state for g in games[1:]]
+    ships = [v.state for v in old if v.is_ship and not v.sunk]
+    near = 1.4 if task.setup == "svansen" else vu.SUB_NEAR_NM if task.kind == "jaktubåt" else vu.NEAR_NM
+    apart = min(th.adef.apart_nm, th.adef.start_clear_nm)
+    for v in task.vessels:
+        x, y = v.state.x, v.state.y
+        assert distance(o.x, o.y, x, y) >= near, f"{v.id} nära båten"
+        assert all(distance(b.x, b.y, x, y) >= apart for b in others), f"{v.id} nära en annan båt"
+        if task.setup != "polaris":                 # den ligger förtöjd bland de andra i Holy Loch
+            assert all(distance(b.x, b.y, x, y) >= vu.CROWD_NM for b in ships), f"{v.id} ovanpå ett fartyg"
+
+
+@pytest.mark.parametrize("key,area", PAIRS)
+def test_every_ship_of_a_setup_keeps_its_distance_in_a_crowded_sea(key, area):
+    """Eskorten, kolumnerna och patrullbåten också, inte bara ledpunkten och ankarplatsens mitt."""
+    laid, seeds = 0, 20 if vu.SETUPS[key].kind in ("anfall", "spaning", "foto", "jagare") else 5     # ett fartyg: färre frön
+    for boats in (1, 4):
+        for seed in range(1, seeds + 1):
+            games, th = _room(area, seed, boats)
+            _fit(games, th, key)
+            old = list(games[0].world.contacts)
+            task = vu.lay_out(th, games[0].world, games[0].boat, key)
+            if task is not None:
+                laid += 1
+                _clear(games, th, task, old)
+    assert laid >= 1.5 * seeds
 
 
 @pytest.mark.parametrize("key,area", PAIRS)
@@ -49,13 +80,16 @@ def test_a_setup_lies_round_its_boat_and_the_rest_of_the_world_is_untouched(key,
     for seed in range(1, 4):
         games, th = _room(area, seed)
         _fit(games, th, key)
-        w, me, other = games[0].world, games[0].boat, games[1].boat
+        w, me = games[0].world, games[0].boat
         old, ais, moves = list(w.contacts), list(w.ais), list(th.tasks)
+        spawners, events = list(w.spawners), list(th.calendar.events)
         before = _rest(games, th, old)
         task = vu.lay_out(th, w, me, key)
         assert _rest(games, th, old) == before, f"frö {seed}"
+        gone = [e for e in events if e not in th.calendar.events]       # Polarisbåten är kalenderns, tidigare
+        assert all(e.where == "ut" for e in gone) and len(gone) <= (key == "polaris")
         if task is None:                            # ryms inte: ingenting har lagts till
-            assert w.contacts == old and w.ais == ais and th.tasks == moves
+            assert w.contacts == old and w.ais == ais and w.spawners == spawners and th.tasks == moves and not gone
             continue
         laid += 1
         assert w.contacts[:len(old)] == old and w.contacts[len(old):] == task.vessels
@@ -63,12 +97,10 @@ def test_a_setup_lies_round_its_boat_and_the_rest_of_the_world_is_untouched(key,
         assert len({v.id for v in w.contacts}) == len(w.contacts)
         assert (task.setup, task.boat, task.result) == (key, me.id, None)
         o = me.state
+        _clear(games, th, task, old)
         near = min(distance(o.x, o.y, v.state.x, v.state.y) for v in task.vessels)
-        least = 1.4 if key == "svansen" else 3.9 if task.kind == "jaktubåt" else 7.0
-        assert near >= least, f"frö {seed}: {near:.1f} nm"
         assert key in ("polaris", "packisen") or near <= 18.0, f"frö {seed}: {near:.1f} nm"     # inom räckhåll
         for v in task.vessels:
-            assert distance(other.state.x, other.state.y, v.state.x, v.state.y) >= 4.0
             assert w.env.seabed is None or w.env.seabed.depth_at(v.state.x, v.state.y) > v.state.depth
     assert laid >= 2
 
@@ -131,6 +163,66 @@ def test_the_polaris_boat_goes_out_only_when_the_night_is_long_enough():
     task = vu.lay_out(th, w, me, "polaris")
     assert task is not None and task.kind == "ssbn" and w.time < task.ais[0].depart_t <= w.time + 20 * 60
     assert vu.refusal(th, w, games[1].boat, "polaris") is None and vu.lay_out(th, w, games[1].boat, "polaris") is None  # en i taget
+
+
+def test_only_one_polaris_boat_is_on_its_way_at_a_time():
+    """Kalenderns utgående blir uppläggets, tidigare; en ingående som skulle möta den får gå först."""
+    for seed in (1, 2):
+        games, th = _room("clyde", seed)
+        w, cal = games[0].world, th.calendar
+        out = next(e for e in cal.events if e.kind == "transit" and e.where == "ut")
+        task = vu.lay_out(th, w, games[0].boat, "polaris")
+        until = vu._polaris_out(task.ais[0])
+        assert out.t < until and out not in cal.events
+        assert not any(e.kind == "transit" and e.t <= until + vu.POLARIS_CLEAR_S for e in cal.events)
+        assert any(e.kind == "transit" for e in cal.events)         # de senare går som förut
+        for t in range(0, until, 300):              # bara kalendern och vägen, utan resten av världen
+            w.time = t
+            th._spawn_due(w)
+            for ai in task.ais:
+                ai.step(w)
+            assert sum(v.kind == "ssbn" and not v.sunk for v in w.contacts) == 1, f"frö {seed}, {t} s"
+    games, th = _room("clyde", 1)
+    w, cal = games[0].world, th.calendar
+    cal.events = [dataclasses.replace(e, where="in") if e.where == "ut" else e for e in cal.events]
+    before = list(cal.events)
+    assert vu.lay_out(th, w, games[0].boat, "polaris") is None and cal.events == before
+
+
+def test_the_tail_stays_above_its_greatest_depth():
+    games, th = _room("norska")
+    _fit(games, th, "svansen")
+    o = games[0].boat.state
+    o.depth = o.ordered_depth = 320.0               # under provdjupet, men det går
+    s = vu.lay_out(th, games[0].world, games[0].boat, "svansen").targets[0].state
+    assert s.depth == s.ordered_depth <= s.max_depth - vu.SUB_DEPTH_MARGIN_M
+
+
+@pytest.mark.parametrize("key", ("konvoj", "ankarplatsen"))
+def test_another_boat_within_reach_hears_of_a_reserved_setup(key):
+    """Den andra båten får en underrättelse, inte uppgiften, och telegrammet säger inte att den är utom räckhåll."""
+    near = 0
+    for seed in range(1, 9):
+        games, th = _room("karibien", seed)
+        w, (me, other) = games[0].world, (g.boat for g in games)
+        th.at_war = True
+        for t in th.tasks:
+            t.result = "borta"
+        task = vu.lay_out(th, w, me, key)
+        if task is None:
+            continue
+        b = th.assignment(other)
+        x, y, _ = th._staff_picture(w, other, b)
+        if th._reach(w, task, (x, y), th._window_after(w.time)) is None:
+            continue
+        near += 1
+        assert th._choose(w, other, b) is None
+        intel = th._intel(w, other, b)
+        assert [i.n for i in intel] == [task.n] and th._intel(w, other, b) == []       # en gång
+        text = th._text(w, other, b, intel[0]).text
+        assert text.endswith("EN ANNAN BÅT HAR UPPGIFTEN.") and "UTOM RÄCKHÅLL" not in text
+        assert th._intel(w, me, th.assignment(me)) == []        # den egna båten får uppgiften
+    assert near >= 2
 
 
 def test_the_staff_gives_a_setup_only_to_its_own_boat():
@@ -218,18 +310,24 @@ def test_a_setup_saves_and_loads_to_the_same_sea(key, area):
 @pytest.mark.slow
 @pytest.mark.parametrize("seed", (1, 2, 3))
 @pytest.mark.parametrize("key", ("konvoj", "jagade"))
-def test_a_setup_reaches_its_boat_and_then_leaves_the_world(key, seed):
-    """Kaptenen gör ingenting: jagarna hörs, och styrkorna är borta ur världen inom nio timmar."""
+def test_a_setup_reaches_its_boat_and_then_leaves_the_world(key, seed, monkeypatch):
+    """Kaptenen gör ingenting: jagarna hörs, konvojen går förbi inom räckhåll, och styrkorna är borta ur världen
+    inom nio timmar. Båten tål sjunkbomberna här, så att hemgången prövas i varje spel."""
+    from sim.ownship import OwnShip
     from sim.stations.sonar_room import SonarRoom
+    monkeypatch.setattr(OwnShip, "apply_explosion", lambda *a, **k: None)
     sc = world_patrol_room(random.Random(seed), AREAS["karibien"], boats=1)[0]
     g = Game(sc, seed=seed)
     task = vu.lay_out(sc.theatre, g.world, g.boat, key)
-    sensor, heard = g.station(SonarRoom).sensor, False
+    sensor, heard, near, o = g.station(SonarRoom).sensor, False, math.inf, g.boat.state
     for _ in range(9 * 3600):
-        if g.over or task.removed:
+        if task.removed:
             break
         g.tick()
-        if not heard and g.now % 60 == 0:
-            heard = any(sensor.designation_of(v.id) in g.knowledge.tracks for v in task.vessels)
-    assert g.over or task.removed and not any(v in g.world.contacts for v in task.vessels)
+        assert not g.over, g.world.outcome
+        if g.now % 60 == 0:
+            near = min([near, *(distance(o.x, o.y, v.state.x, v.state.y) for v in task.vessels)])
+            heard = heard or any(sensor.designation_of(v.id) in g.knowledge.tracks for v in task.vessels)
+    assert task.removed and task.result == "borta" and not any(v in g.world.contacts for v in task.vessels)
+    assert near <= 7.0, f"{near:.1f} nm"
     assert heard or key == "konvoj"         # den kan gå förbi ohörd när ingen lyssnar åt rätt håll

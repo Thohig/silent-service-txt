@@ -265,15 +265,18 @@ fartyget eller ubåten i nm vid utläggningen (median, ensam):
 
 | Upplägg | Karibien | Norska havet | Clyde | Barents | Närmast |
 |---|---|---|---|---|---|
-| konvoj | 20 ⇒ 17 | 20 ⇒ 15 | | | 15 |
-| styrkan | 20 ⇒ 17 | 20 ⇒ 12 | | | 11–12 |
+| konvoj | 20 ⇒ 13 | 20 ⇒ 12 | | | 15 |
+| styrkan | 20 ⇒ 15 | 20 ⇒ 12 | | | 11–12 |
 | karantän | 20 ⇒ 19 | | | | 13 |
 | jagade | 20 ⇒ 14 | | | | 10 |
-| ankarplatsen | 20 ⇒ 20 | | | | 11 |
+| ankarplatsen | 20 ⇒ 19 | | | | 11 |
 | polaris | | | 20 ⇒ 20 | | 29 |
 | packisen | | | | 20 ⇒ 20 | 14 |
 | duellen | | 20 ⇒ 20 | | 20 ⇒ 9 | 5–6 |
 | svansen | | 20 ⇒ 19 | | | 1,7 |
+
+Avstånden prövas för varje fartyg, inte bara ledpunkten (rättat 2026-12-22): närmaste fartyg som minst 8,3 nm från båten (förut 7,3),
+12,0 från en annan spelares båt i Karibien och Norska havet (förut 10,0) och 1,5 från ett annat fartyg (förut 0,5).
 
 Ensam båt, passiv och ja-boten, frön 1–3, upplägget 10 min in: jagarna i jagade hörs inom 6 min (6 av 6), karantänjagaren efter
 37–39 min i 4 av 6, styrkan efter 12–51 min (12 av 12), konvojen i 8 av 12. Ubåtarna i Norska havets duell och under packisen hördes
