@@ -24,7 +24,6 @@ STEER_S = 15                # ny kurs mot benets slut så här ofta
 
 class ExerciseShipAI:
     """Bevakningsfartyget: raka ben inom radius nm från center."""
-    can_force = False
     datum = None
     roe = "övning"
 

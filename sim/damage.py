@@ -85,6 +85,10 @@ REPAIR_BANG_S = 40          # hörbar reparation: ett slag (hammare, mejsel) så
 REPAIR_LEVEL = 130.0        # dB
 BATTERY_SHORT_T = 3.0       # så mycket vatten i andra avdelningen: saltvatten i batteriet, kortslutning, brand
 BATTERY_SHORT_KEEP = 0.7    # det som är kvar av laddningen (cellerna som brann)
+# En granat från jagarens kanoner (i ytläge, `enemy.DestroyerAI`), gånger dess verkan (patrullbåten 0,4)
+SHELL_HULL = 0.08
+SHELL_COMPONENT = 0.35
+SHELL_LEAK_P = 0.5
 JAM_HEALTH = 0.35
 JAM_MPS_PER_KN = 0.05
 JAM_MANUAL_S = 90
@@ -151,6 +155,7 @@ class DamageState:
     _warned: set = field(default_factory=set)
     touching: set = field(default_factory=set)          # fartyg vi ligger an mot (collision.py)
     last_collision_t: int = -10**9
+    last_shell_t: int = -10**9          # senaste granatträffen
     _bang_t: int = -10**9
     _flood_seen: float = 0.0
     _leak_seen: float = 0.0
@@ -307,6 +312,22 @@ def jam_step(own: OwnShip, dt: float) -> None:
 def shock(own: OwnShip, amount: float = 1.0) -> None:
     """En tryckvåg eller skada: belastningen ökar (snabbstopp och ångläcka blir vanligare en tid)."""
     own.sys.dmg.stress += amount
+
+
+def shell_hit(own: OwnShip, rng, now: int, weight: float) -> None:
+    """En granat i skrovet eller tornet: en avdelning, det närmaste i den och kanske en läcka."""
+    s, frac = own.sys, rng.random()
+    n = compartment_at(frac)
+    comp = nearest_components(frac, 1, rng, tuple(COMPONENT_COMPARTMENT))[0]
+    s.hull -= SHELL_HULL * weight
+    s.health[comp] = max(0.0, s.health[comp] - SHELL_COMPONENT * weight)
+    leak = rng.random() < SHELL_LEAK_P * weight
+    if leak:
+        add_leak(own, n, "svetsfog" if rng.random() < 0.3 else "rör")
+    shock(own, 0.5 * weight)
+    s.dmg.last_shell_t = now
+    own.alert("damage", severity="svåra" if leak else "lätta", components=[comp], leak=leak, cause="shell",
+              compartment=n)
 
 
 def stress_factor(dmg: DamageState, f: float) -> float:

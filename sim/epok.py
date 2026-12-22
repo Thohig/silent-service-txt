@@ -15,7 +15,8 @@ senast ändrades. I fred kommer krisen då tidigare, i krisen kriget. Vem som ä
 eller kris utan att vara angripen kallas hem (`goals.PeaceShot`).
 
 **Övningsladdningarna** (B1): i fred och kris signalerar fiendens jagare med dem att båten ska gå upp. En båt som går upp på
-signalerna (`went_up`) lugnar läget: beredskapen sjunker, och händelserna före räknas inte längre. Ett skarpt skott mot dem
+signalerna (`went_up`) lugnar läget när en jagare är framme vid den: beredskapen sjunker, och händelserna före räknas inte
+längre. Patrullen går vidare. Ett skarpt skott mot dem
 som signalerat väger som två händelser (`SIGNALLED_WEIGHT`) och höjer beredskapen, men tippar aldrig ensamt.
 
 Epoken ändrar havet genom skådeplatsen (`campaign.WorldTheatre.new_phase`): insatsreglerna, beredskapen, stabens
@@ -123,6 +124,7 @@ class Epoch:
     peace_shots: dict[str, int] = field(default_factory=dict)   # båten som skjutit skarpt mot ordern → när
     signalled: dict[str, int] = field(default_factory=dict)     # båtens id → senaste övningsladdningen nära den (B1)
     calms: list[dict[str, Any]] = field(default_factory=list)   # {t, boat}: båtar som gått upp på signalerna
+    _met: set[str] = field(default_factory=set)             # båtarna i ytläge som en jagare varit framme vid
     _calmed: int = 0                                        # så många av dem som skådeplatsen fått veta
     due: list[tuple[int, str, float]] = field(default_factory=list)     # lägets händelser: (tid, namn, frö)
     _seen: set[str] = field(default_factory=set)            # torpederna och sänkningarna som räknats
@@ -184,6 +186,7 @@ class Epoch:
     # ------------------------------------------------------------------ steget
     def step(self, world: World, theatre: WorldTheatre) -> None:
         """Från skådeplatsen (`WorldTheatre.step`), var `STEP_S`."""
+        self._met &= {b.id for b in world.boats if b.surfaced}      # dykt sedan dess: nästa uppstigning är en ny
         if not self.at_war:
             self._watch(world, theatre)
             for c in self.calms[self._calmed:]:
@@ -202,12 +205,16 @@ class Epoch:
         self.attacked[boat_id] = t
 
     def went_up(self, world: World, boat_id: str) -> None:
-        """Båten har gått upp och ligger sedd i ytläge (`World._forced`): på fiendens signaler, om övningsladdningar fallit
-        nära den nyss och den inte själv skjutit skarpt det senaste dygnet, inte heller i självförsvar. Gäller i fred och
-        kris."""
+        """En jagare är framme vid båten i ytläge och skjuter inte (`enemy.DestroyerAI._against_surfaced`, varje sekund;
+        prövas en gång per uppstigning): den har gått upp på fiendens signaler, om övningsladdningar fallit nära den nyss och
+        den inte själv skjutit skarpt det senaste dygnet, inte heller i självförsvar. Gäller i fred och kris."""
+        if boat_id in self._met:
+            return
+        self._met.add(boat_id)
         shot = any(i.boat == boat_id and world.time - i.last_t <= CHAIN_S for i in self.incidents) or \
             any(self._new_shot(v) and v.owner_id == boat_id for v in world.contacts)
-        if not self.at_war and not shot and self._signalled(boat_id, world.time):
+        last = max((c["t"] for c in self.calms if c["boat"] == boat_id), default=-10**9)
+        if not self.at_war and not shot and self._signalled(boat_id, world.time) and self.signalled[boat_id] > last:
             self.calms.append({"t": world.time, "boat": boat_id})
 
     def _signalled(self, boat_id: str | None, t: int) -> bool:
@@ -307,6 +314,7 @@ class Epoch:
         if self.calms:
             out["calms"] = [{"day": self.day(c["t"]), "clock": self._clock(c["t"]), "boat": boat_name(c["boat"])}
                             for c in self.calms]
+        # äldre sparfiler: patrullen slutade när båten gick upp ("forced"); nu säger raden `calms` det
         if key == "forced" and outcome.get("boat") in {c["boat"] for c in self.calms}:
             key = "went_up"
         if key in texts:

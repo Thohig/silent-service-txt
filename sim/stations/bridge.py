@@ -10,7 +10,8 @@ samma regler för horisont, synlig del och natt som periskopet, men med ögat 8 
 upp, bäring med pejlskivan och avståndet bedömt med ögat (σ 15 % + 0,05 nm).
 Bedömningsfelen dras om en gång i minuten per föremål, så att bilden inte
 fladdrar; vid varje ny bedömning får plottet en observation. Nya föremål ropas ut,
-och flyg i sikte eller en jagare nära ger förslag att dyka.
+och flyg i sikte, en jagare nära eller på väg mot oss och granater mot oss ger förslag
+att dyka. Följer den oss och signalerar med lampan utan att skjuta föreslås inget.
 """
 from __future__ import annotations
 
@@ -18,11 +19,12 @@ from .. import phrases, rooms
 from .. import russian as R
 from ..arctic import STATION_LIGHT_NM
 from ..crew import Role
-from ..events import (BearingObserved, BridgeSighted, EventSighted, PositionReported)
+from ..events import (BearingObserved, BridgeSighted, EventSighted, HuntSigns, LampSeen, PositionReported)
 from ..fishing import lit_at_night
 from ..fmt import fmt_course, kn, nm
-from ..geo import bearing_to, distance, norm360, velocity
+from ..geo import NM_IN_M, bearing_to, distance, norm360, velocity
 from ..ice import ice_view
+from ..knowledge import FOLLOWED_S
 from ..ownship import BRIDGE_CLEAR_S, BROACH_S
 from ..seabed import shore_ranges
 from ..periscope import (above_water, MAST_KINDS, EVENT_S, sea_sigma_f, wave_height_m, sky_of, AOB_SIGMA, TWILIGHT_AOB_F, EYE_BRIDGE_M, IceBearing, Judgement, Judges, LandBearing,
@@ -52,6 +54,10 @@ JUDGE_EVERY_S = 60           # ny bedömning (och observation till plottet) så 
 RESIGHT_S = 300              # ett föremål ur sikte så länge ropas ut igen när det syns
 CLOSE_NM = 3.0               # en jagare så nära: föreslå att dyka
 DIVE_DEPTH = 60
+CLOSING_AOB = 15.0           # så rakt mot oss, och så fort: ett örlogsfartyg på väg mot oss
+CLOSING_KN = 12
+SHELL_NEAR_NM = 0.5          # nedslag så nära: de skjuter på oss
+SHELL_SAY_S = 60             # nedslagen sägs högst så här ofta
 WAKE_NM = 1.5                # torpedspår syns i dagsljus så här långt
 
 PART_TEXT = {"helt": "", "överbyggnad": ", skrovet under horisonten",
@@ -112,6 +118,13 @@ PHRASES = {
     f"{nm(d['range'])} sjömil, " + ("lågt över vattnet!" if d["low"] else "på höjd."),
     "bridge.station": lambda d: f"Bryggan: ljus på isen i bäring {fmt_course(d['bearing'])}, "
     f"cirka {nm(d['range'])} sjömil. Det är stationen!",
+    "bridge.closing": lambda d: f"Bryggan: {d['designation']} styr rakt mot oss, bäring {fmt_course(d['bearing'])}, "
+    f"cirka {nm(d['range'])} sjömil, fart cirka {kn(d['speed'])} knop!",
+    "bridge.shells": lambda d: f"Bryggan: {d['designation']} skjuter mot oss" + (" fortfarande" if d["again"] else "")
+    + f", bäring {fmt_course(d['bearing'])}, cirka {nm(d['range'])} sjömil! "
+    + (f"Nedslag cirka {d['off']} meter från oss." if d["off"] is not None else "Träff!"),
+    "bridge.lamp": lambda d: f"Bryggan: {d['designation']} följer oss, cirka {nm(d['range'])} sjömil i bäring "
+    f"{fmt_course(d['bearing'])}, och signalerar med lampan. Den skjuter inte.",
     "bridge.suggest.dive": lambda d: f"Kapten, bryggan. {d['reason']} Föreslår att vi dyker, "
     f"djup {d['depth']:.0f}.",
     "bridge.land": lambda d: f"Bryggan: land i sikte, närmast i bäring {fmt_course(d['bearing'])}, "
@@ -144,6 +157,12 @@ RU_PHRASES = {
     "bridge.aircraft": lambda d: f"Мостик: самолёт, пеленг {R.course(d['bearing'])}"
     + (", низко над водой!" if d["low"] else "."),
     "bridge.station": lambda d: f"Мостик: огни на льду, пеленг {R.course(d['bearing'])}. Это станция!",
+    "bridge.closing": lambda d: f"Мостик: {R.contact(d['designation'])} идёт прямо на нас, пеленг {R.course(d['bearing'])}, "
+    f"дистанция {R.dec(d['range'], R.MILE)}!",
+    "bridge.shells": lambda d: f"Мостик: {R.contact(d['designation'])} ведёт огонь по нам, пеленг "
+    f"{R.course(d['bearing'])}! " + (f"Недолёт {R.count(d['off'], R.METER)}." if d["off"] is not None else "Попадание!"),
+    "bridge.lamp": lambda d: f"Мостик: {R.contact(d['designation'])} идёт рядом, пеленг {R.course(d['bearing'])}, "
+    "сигналит прожектором. Огня не ведёт.",
     "bridge.suggest.dive": lambda d: f"{R.CAPTAIN}, мостик. Предлагаю срочное погружение.",
     "bridge.land": lambda d: f"Мостик: вижу берег, пеленг {R.course(d['bearing'])}.",
     "bridge.column": lambda d: f"Мостик: столб воды, пеленг {R.course(d['bearing'])}. "
@@ -161,6 +180,8 @@ class BridgeWatch(Station):
     surfaced_t: int = -10**9
     broach_t: int = -10**9
     _was_up: bool = True
+    _shells_t: int = -10**9         # när nedslagen senast sades
+    _lamps: tuple = ()              # (kontakten, när) lampan senast syntes
 
     def __init__(self, game):
         super().__init__(game)
@@ -188,6 +209,7 @@ class BridgeWatch(Station):
         if self.own.sys.bridge != "manned":
             self._events.clear()
             return
+        self._watch_guns()
         new = self._watch_events()
         if new or self.now % LOOK_EVERY_S == 0:
             self._look()
@@ -334,6 +356,41 @@ class BridgeWatch(Station):
                          kind="contact", alarm=True)
         return new
 
+    def _watch_guns(self) -> None:
+        """Jagarens kanoner och signallampa (`enemy.DestroyerAI._against_surfaced`): nedslagen kring oss, eller lampan
+        från fartyget som följer oss."""
+        o = self.own.state
+        for em in self.world.emissions:
+            shell = em.kind == "shell" and distance(o.x, o.y, em.x, em.y) <= SHELL_NEAR_NM
+            if not shell and (em.kind != "lamp" or em.target != self.own.id):   # lampan är riktad: en annan båts är inte vår
+                continue
+            v = next((c for c in self.world.contacts if c.id == em.source_id), None)
+            if v is None or self.world.true_range(v, boat=self.own) > self.world.env.visibility_nm(self.now):
+                continue
+            desig = self.game.station(SonarRoom).sensor.designate(v.id)
+            b, r = self._seen_at(v.state.x, v.state.y, v.id)
+            if not shell:
+                self.game.bus.publish(LampSeen(self.now, desig))
+                self._lamps = tuple(x for x in self._lamps if x[0] != desig) + ((desig, self.now),)
+                if self._call_out(f"lamp{desig}"):
+                    self.say("bridge.lamp", {"designation": desig, "bearing": b, "range": r}, kind="contact")
+                continue
+            self.game.bus.publish(HuntSigns(self.now, "guns"))
+            off = distance(o.x, o.y, em.x, em.y) * NM_IN_M
+            hit = em.hit and em.target == self.own.id       # inte ur läget: båten har rört sig sedan skottet
+            if hit or self.now - self._shells_t >= SHELL_SAY_S:
+                self.say("bridge.shells", {"designation": desig, "bearing": b, "range": r,
+                                           "again": self.now - self._shells_t <= RESIGHT_S,
+                                           "off": None if hit else max(50, round(off / 50) * 50)},
+                         kind="contact", alarm=True)
+                self._shells_t = self.now
+            self._suggest_dive("bridge_dive_guns", f"{desig} skjuter mot oss.", 60)
+
+    def _suggest_dive(self, key: str, reason: str, cooldown: int = 300) -> None:
+        if (d := self.dive_depth(DIVE_DEPTH)) is not None:
+            self.suggest(key, "bridge.suggest.dive", {"reason": reason, "depth": d}, order=f"djup {d}",
+                         cooldown=cooldown, alarm=True, alarm_backoff=True)
+
     def _wake(self, t) -> SightedObject | None:
         """Spåret efter en ångtorped (inte den eldrivna) på nära håll i dagsljus."""
         if t.spec.key == "SET-53" or getattr(t, "done", False):
@@ -391,10 +448,14 @@ class BridgeWatch(Station):
                                                      "course": None if moored else course,
                                                      "speed": speed, "lights": list(ls)},
                                   kind="contact", quality=range_quality(r_meas, r_sig))
-        if kind == "destroyer" and r_meas < CLOSE_NM and (d := self.dive_depth(DIVE_DEPTH)) is not None:
-            self.suggest("bridge_dive", "bridge.suggest.dive",
-                         {"reason": f"{desig} är nära, cirka {nm(r_meas)} sjömil.", "depth": d},
-                         order=f"djup {d}", cooldown=300, alarm=True)
+        warship = kind in ("destroyer", "patrol")
+        if warship and sil and abs(aob) <= CLOSING_AOB and speed >= CLOSING_KN:
+            if self._call_out(f"closing{v.id}"):
+                self.say("bridge.closing", {"designation": desig, "bearing": bearing, "range": r_meas, "speed": speed},
+                         kind="contact", alarm=True)
+                self._suggest_dive("bridge_dive", f"{desig} är på väg mot oss.")
+        if warship and r_meas < CLOSE_NM and not any(x == desig and self.now - t <= FOLLOWED_S for x, t in self._lamps):
+            self._suggest_dive("bridge_dive", f"{desig} är nära, cirka {nm(r_meas)} sjömil.")
         return SightedObject(kind, short, bearing, r_meas, range_quality(r_meas, r_sig),
                              designation=desig, visible=part, aob=aob,
                              aob_quality=aob_quality(c_sig), course=course, speed=speed,

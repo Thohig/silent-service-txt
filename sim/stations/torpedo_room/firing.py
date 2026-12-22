@@ -8,7 +8,7 @@ from ...geo import angle_diff
 from ...firecontrol import intercept
 from ...reports import Quality
 from ...sonar_view import bearing_drift
-from ...war import assess
+from ...war import ATTACK_WINDOW_S, assess
 from ...weapons import ARM_DISTANCE_NM, TORPEDO_TYPES, launch_torpedo
 from .common import (
     ASPECT_MAX_SIGMA, ASPECT_MIN_KN, CONFIRM_S, OWN_BOAT_NM, HUNTING_RUN_S, LONG_RUN_S, LOST_CONE_DEG, LOST_LANE_S,
@@ -383,7 +383,7 @@ class FiringMixin:
         if spec.exercise or spec.nuclear:
             return False
         k = self.game.knowledge
-        if k.at_war()[0] or assess(k, self.now).attacked:
+        if k.at_war()[0] or assess(k, self.now).attacked or self.now - k.shelled_t <= ATTACK_WINDOW_S:
             return False
         return self.confirm_once("weapons_hold", "torp.weapons_hold")
 

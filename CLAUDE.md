@@ -108,7 +108,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   (`StrikeGoal`, `PhotoGoal`, `ReportGoal`, `SurfaceNearGoal`, `EscapeGoal`, `TrainingGoal`,
   `GroundingFails`, `NoDiveInFjord`, `RecordGoal`, `ShakeGoal`, `PatrolGoal` (världspatrullen, per båt), `OwnBoatSunk` (skytten som sänkt en annan spelares båt kallas hem), och `PeaceBroken` som `Game` lägger i scenarier utan
   `at_war`: första sänkta fienden avslutar); `World._check_outcome` prövar dem i `RANK`-ordning, efter
-  sänkt neutralt/alla fiender och före `forced`/`patrol_end`. `World.goal(cls)` hittar ett mål.
+  sänkt neutralt/alla fiender och före `patrol_end` (aldrig slut för att båten ligger i ytläge: jagaren skjuter eller följer, `enemy.DestroyerAI._against_surfaced`). `World.goal(cls)` hittar ett mål.
   `World.mission` håller bara det som hänt (sänkt, `best_photo`, `last_report_t`, `grounded_t`,
   räknare). Nytt mål = ny klass i `goals.py`, `World` ändras inte.
 - **Importgränser** vaktas av `tests/test_import_boundaries.py`: kunskapsmodulerna når aldrig
@@ -365,7 +365,8 @@ för in varje färdigt steg där.
   10 min efter senaste jakttecknet; sonars undanmanöver uppåt bara till skiktet + 60 m; undervattenstelefonen
   och "mycket starka" 2, 4, 8 … högst 30 min emellan; skenmål högst var 20:e min; nära pingare (≥ 142 dB)
   1,5°/s, högst 60°, okända 0,4°/s plus pingarens egen skattade drift (`rate`, framräknad högst 30 s), två pingare i grinden skiljs på styrkan; ingen botten när skarpa laddningar fallit nära de senaste 5 min, och inte igen under jakten på 30 min efter att de bombat oss på botten (`SETTLE_AFTER_BOMBED_S`). Radarvarnaren
-  upprepar en fartygsradar efter 30 min (eller ny styrka, > 15° i bäring). Ytläge sedda: 60 s att dyka.
+  upprepar en fartygsradar efter 30 min (eller ny styrka, > 15° i bäring). Ytläge sedda i krig: kanoner från 4,5 nm, de första 90 s
+  missar (`GUN_*` i `enemy.py`).
 - Tystnad i båten: jagade och på smygmotorn eller ≤ 6 kn (`OfficerStation._hush_watch`, hävs efter 60 s).
   Skrovknak 132 dB var 25:e m vid djupändring > 1 m/s under 80 m (rodren i ≳ 6 kn); maskin säger det under jakt.
 - Trådstyrd 53-62T (försök): 35 kn, 7 nm, tråd 5,5 nm; styrs var 20:e s, målsökaren släpps 0,6 nm från

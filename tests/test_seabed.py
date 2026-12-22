@@ -381,7 +381,6 @@ def test_turning_into_a_steep_shore_does_not_lift_us_to_the_surface():
         depths.append(g.world.own.state.depth)
         if g.over:
             break
-    assert (g.world.outcome or {}).get("outcome") != "forced"
     assert all(b - a < 3.0 for a, b in zip(depths[1:], depths)), "ett hopp uppåt på en sekund"
 
 

@@ -12,6 +12,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   fart σ 3 kn; felen dras om var 60:e s per föremål (bilden fladdrar inte), och då får plottet en
   observation (`source="brygga"`). Egen slumpström (`game.rng_for("bridge")`).
   Ropar ut nytt eller > 5 min ur sikte; flyg i sikte eller jagare < 3 nm ⇒ förslag `djup 60`.
+  Ett örlogsfartyg rakt mot oss i ≥ 12 knop: `bridge.closing` och förslaget. Jagarens granater (`Emission` "shell" inom 0,5 nm):
+  `bridge.shells`, larm med nedslagets avstånd högst en gång i minuten, `HuntSigns` "guns" och förslag att dyka. Signallampan
+  (`bridge.lamp`, `LampSeen`, bara när den riktas mot oss): den följer oss utan att skjuta, och då föreslår ingen dyk, sprint
+  eller skenmål för dess skull på 10 min (`Knowledge.followed`), om inte någon skjuter.
   Sjögången (2026-11-19): vågtopparna (`WAVE_M`) skymmer fartyg (`detectable`, `visible_part`) och händelser,
   avståndets och kursens σ × `sea_sigma_f` (+10 % per steg över Beaufort 3); utkiken säger `bridge.sea` när
   vädret ändrat sjön (se `docs/system/hav.md`). Händelserna ses med `stations/lookout.visible_events`, som

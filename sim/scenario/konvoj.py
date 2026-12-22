@@ -113,8 +113,6 @@ def convoy_scenario(rng: random.Random, run_in_nm: tuple[float, float] = (16.0, 
                                       "fullgjort ordern.",
                         "sank": "Hela konvojen och dess eskort är sänkta. Kriget till sjöss har "
                                 "börjat på allvar.",
-                        "forced": "K-114 har tvingats till ytan av eskortjagarna. Besättningen "
-                                  "tas till fånga.",
                         "neutral_sunk": "K-114 har sänkt ett neutralt fartyg. Huvudstaben kallar "
                                         "hem befälhavaren för att stå till svars.",
                         "lost": "K-114 är förlorad norr om Kuba med hela besättningen.",

@@ -71,8 +71,6 @@ OUTCOMES = {
     "grounded": "K-114 har gått på grund i Firth of Clyde. Hon måste upp, och upptäckten är "
                 "ett faktum.",
     "patrol_end": "Det ljusnar över Arran. K-114 är fortfarande inne i firthen.",
-    "forced": "K-114 har gått till ytan i Firth of Clyde. Besättningen lever, men uppdraget har "
-              "misslyckats och Sovjetunionen har en diplomatisk kris till.",
     "sank": "Ett fartyg i Firth of Clyde är sänkt. Det är krig.",
     "peace_broken": "Ett fartyg i Firth of Clyde är sänkt. Det är krig.",
     "quit": "Kaptenen har avbrutit. K-114 lämnar firthen i förtid.",

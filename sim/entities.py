@@ -62,10 +62,12 @@ class Transient:
 
 @dataclass(frozen=True)
 class Emission:
-    """Elektromagnetisk utsändning: radar eller kortvågsradio."""
-    kind: str        # "radar", "hf"
+    """Elektromagnetisk utsändning (radar eller kortvågsradio), eller det som syns: signallampan och granaterna."""
+    kind: str        # "radar", "hf", "lamp", "shell"
     x: float
     y: float
     source_id: str
     t: int
     duration: float = 0.0   # sekunder (kortvåg: sändningens längd, avgör pejlingen)
+    target: str = ""        # båten som lampan eller granaten är riktad mot
+    hit: bool = False       # granaten träffade

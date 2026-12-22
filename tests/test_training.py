@@ -187,7 +187,7 @@ def test_exercise_ship_is_friendly_and_stays_in_the_area():
     g = _game(3)
     ship = next(v for v in g.world.contacts if v.kind == "guardship")
     ai = next(a for a in g.world.ais if isinstance(a, ExerciseShipAI))
-    assert ship.side == "neutral" and not ai.aware() and not ai.can_force
+    assert ship.side == "neutral" and not ai.aware()
     for _ in range(40 * 60):
         g.world.tick()
         assert math.dist((ship.state.x, ship.state.y), ai.center) < ai.radius + 1.0

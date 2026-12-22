@@ -240,10 +240,12 @@ syns längst ner.
 
 Order som bryter mot uppdraget eller saknar skäl frågar besättningen om en gång: dykning i fjorden
 (övningen), ytläge när plottet har en fiende inom 6 sjömil, nödblåsning utan vatten i båten eller
-djupfara. Samma order inom en minut verkställs; ett förslag du sagt ja till frågas aldrig. Ligger vi i
-ytläge och fienden ser oss har vi en minut att dyka igen.
+djupfara. Samma order inom en minut verkställs; ett förslag du sagt ja till frågas aldrig.
 
-Spelet slutar om ubåten förloras, tvingas till ytan, sänker jagaren,
+Patrullen slutar aldrig för att vi ligger i ytläge. En jagare som ser oss kommer fram. I krig skjuter den med sina
+kanoner: de första salvorna missar, så dyk när bryggan varnar. I fred och kris följer den oss och signalerar, utan att skjuta.
+
+Spelet slutar om ubåten förloras, sänker jagaren,
 när patrullen är slut kl 08:00 eller när kaptenen skriver `avsluta`. Då visas
 en kort rapport: först starpoms berättelse om patrullen i tre till fem meningar, sedan tid i befäl, order, kontakter, torpeder, sjunkbomber,
 skador, radio och de viktigaste händelserna. Rapporten bygger på

@@ -189,7 +189,6 @@ class Convoy:
 
 class ConvoyShipAI:
     """Ett konvojfartyg: håller sin plats i formationen."""
-    can_force = False
     datum = None
     roe = "-"
     state = "formation"

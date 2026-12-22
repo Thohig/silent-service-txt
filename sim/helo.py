@@ -57,8 +57,6 @@ class Helicopter(Aircraft):
 
 
 class HelicopterAI:
-    can_force = False
-
     def __init__(self, helo: Helicopter, rng: random.Random, area: float, leave_t: int,
                  home: tuple[float, float]):
         self.vessel = helo

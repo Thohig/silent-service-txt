@@ -601,8 +601,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `torp.long_shot`), och `ja` inom `QUESTION_S` (60 s) verkställer den ordern om frågan är nyare än ett väntande
   förslag (`Game.active_question`, syns i orderraden); `nej` släpper den. Fraserna säger "Svara ja om …".
   Kärnladdningen (`torp.nuclear_confirm`) kräver fortfarande upprepad order.
-  Sedda i ytläge har vi `SURFACE_GRACE_S` (60 s, `World._check_outcome`, `mission["seen_surfaced_t"]`)
-  att dyka igen innan uppdraget slutar med `forced`.
+  Sedda i ytläge slutar inte uppdraget: jagaren skjuter eller följer oss (`docs/system/scenarier.md`, Båten i ytläge).
 
 - **Rundturen och manöverprovet till sjöss** (H2, 2026-12-21; `stations/harbor_officer.py`, `stations/maneuver_trial.py`):
   den som går in i ett hav första gången får genomgången (`brief.patrol`), rundturen erbjuden 20 s efter inträdet

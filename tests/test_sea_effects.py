@@ -114,8 +114,6 @@ def _pd_game(sea, speed, depth=17.0, seed=3):
     w = g.world
     w.spawners.clear()
     w.contacts = [v for v in w.contacts if v.side != "neutral"]
-    for ai in w.ais:
-        ai.can_force = False
     w.env.sea_state = sea
     st = w.own.state
     st.depth = st.ordered_depth = depth

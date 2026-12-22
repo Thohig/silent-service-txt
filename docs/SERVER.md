@@ -148,7 +148,7 @@ haft väntar i vila utanför havet (`Sea.rest`) och kostar inget; den som går i
 (`events.Boarded`: inga missade sambandstider, besticket från inträdet). Takten är den lägsta önskan bland kaptenerna,
 och med mer än en båt i havet högst 10× (`SHARED_SCALE_CAP`, beslut 5; ensam i havet går sömnen och mässen i 60× som i
 5.3). Samma tak gäller lobbyns övningsrum. Varje båt slutar för sig (`World.separate`): en sänkt båt, en kapten som
-avbryter, en båt som tvingats upp eller sänkt ett civilt fartyg, eller en båt som gått hem är slut och tas ur havet
+avbryter, en båt som sänkt ett civilt fartyg, eller en båt som gått hem är slut och tas ur havet
 (`Sea.retire`, platsen `slut`), och spelarens nyckel får en ny ledig båt i samma hav. Finns ingen ledig ersätts en båt
 som slutat (och vars kapten inte är kvar) av en ny (`Area._renew`, `Sea.renew`): 8 båtar i havet samtidigt, inte 8
 under havets livstid. Patrullen räknas från båtens inträde (hemkallelsen efter 48 h, tiden ute efter 60 h) och

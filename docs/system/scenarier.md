@@ -130,8 +130,18 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`PlotTeam._hunter_watch`, kunskap): efter 10 min jakt säger plottet jagarens fart (lösning ≥ osäker, färsk)
   och pingtakt (mediangapet mellan hans pingar de senaste 5 min: tätt ≤ 10 s, glest ≥ 20 s), och efter 25 min
   att han inte ger upp. Under jakt är lösningen oftast för dålig för farten; pingtakten finns nästan alltid.
-  I ytläge: sedd av en jagare (medveten eller < 6 nm) har vi en minut att dyka innan uppdraget slutar
-  (`SURFACE_GRACE_S`); navigatören frågar före ytläge med en fiende i plottet (`docs/system/besattning.md`).
+- **Båten i ytläge** (`DestroyerAI._against_surfaced`, 2026-12-22): inget uppdrag slutar för att vi ligger uppe, varken
+  nära eller långt från fienden; `forced` finns bara i äldre sparfiler. En jagare som själv ser båten (`_masts_of`,
+  `sight_id`, färsk 60 s) går mot den. *Skarpa regler:* kanonerna från 4,5 nm (`GUN_NM`, aldrig längre än sikten; patrullbåten 2 nm
+  och 0,4 av verkan), en salva var 10:e s. De första 90 s träffar ingen (`GUN_RANGING_S`), sedan växer sannolikheten i 5 min till
+  högst 0,3 per salva, mindre med avståndet, sjögången (> 2) och mörkret (`gun_hit_probability`); ny inskjutning efter 5 min
+  tystnad, när båten varit nere och för varje ny båt (`guns_at`).
+  En träff tar 8 % av skrovet, en komponent och ibland en läcka (`damage.shell_hit`); skrovet slut är `lost`, "sänkt av
+  jagarens kanoner". Den rammar som förut när den kommer nära. Slumpen är egen (`guns_rng`). *Signalregler:* den följer båten på
+  0,4 nm (`FOLLOW_NM`, åt det håll den redan ligger och räknat 60 s framåt, så att den aldrig korsar båten: `_follow`) och signalerar med lampan var 3:e min (`Emission` "lamp", riktad: `target`), utan att skjuta eller fälla, så länge vi ligger uppe.
+  Dyker vi jagas vi som förut. Också en jagare som brutit jakten (`gave_up_t`) skjuter eller följer medan den ser båten uppe,
+  och går hem igen när den dyker. Bryggan varnar (`docs/system/utkik.md`), och navigatören frågar före ytläge med en
+  fiende i plottet (`docs/system/besattning.md`).
 - **Flyg:** `air.py` (sanning). `AirPatrol` (en spawner) skickar ett plan i taget;
   `AircraftAI` söker med radar, bojar och MAD och ger jagaren datum (`DestroyerAI._set_datum`).
   Plan och bojar är `Vessel` som inte är fartyg (`is_ship` falskt, tysta). Besättningen
@@ -497,11 +507,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Händelser från två kaptener, eller tre händelser, inom ett dygn och sedan läget ändrades ger krisen eller kriget i förtid.
   Ett enda skott eller en enda sänkning gör det aldrig. Telegrammet säger att skarpa skott fallit, inte vem. Kommer läget i
   förtid flyttas dess händelser tillsammans i hela dygn (`Epoch._schedule`): ordningen, avstånden och klockslagen är kalenderns.
-  *Övningsladdningarna* (B1): i fred och kris fäller jagarna bara signaler om att gå upp. En båt som går upp (`forced`)
-  inom en timme efter en sådan nära sig, utan att ha skjutit skarpt det senaste dygnet (inte heller i
+  *Övningsladdningarna* (B1): i fred och kris fäller jagarna bara signaler om att gå upp. En båt som ligger uppe med en jagare
+  framme (inom 2 nm, som ser den och inte skjuter; högst en gång per uppstigning) inom en timme efter en sådan nära sig, utan att ha skjutit skarpt det senaste dygnet (inte heller i
   självförsvar) eller nyss blivit skarpt angripen, lugnar läget
   (`Epoch.went_up`, `calms`): beredskapen sjunker till krisens golv, händelserna före räknas inte längre mot nästa läge, och
-  staben telegraferar det till de andra båtarna. Båtens egen patrull är slut som förut. Ett skarpt skott inom samma timme
+  staben telegraferar det till de andra båtarna. Båtens egen patrull går vidare. Ett skarpt skott inom samma timme
   (vad det än riktas mot) höjer beredskapen ett steg och väger som två händelser (`SIGNALLED_WEIGHT`), så att en händelse till från samma kapten
   räcker; ensamt tippar det aldrig (7.8:s regel, behållen av kaptenen 2026-12-22). Slutrapporten har raden "Läget lugnades".
   *Den som skjuter skarpt i fred eller kris* utan att ha blivit skarpt angripen den senaste timmen kallas hem när torpederna
@@ -525,8 +535,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   mot utgångsläget) ja 74 ⇒ 62 %, 83 ⇒ 49 min, verktyg 68 ⇒ 80 %, 76 ⇒ 135 min, målet inte nått (jakten är 47 och 76
   procentenheter av dötiden, natten tommast); siffrorna i `kalibrering/README.md`.
   *Flera båtar i området* (M5.4, `World.separate`, `Sea.retire`, `events.Boarded`; servern i `docs/SERVER.md`): med fler
-  än en båt (`world_patrol_room(boats > 1)`) slutar varje båt för sig: sänkt, avbruten (`avbryt patrullen`), tvingad
-  upp, civilt fartyg sänkt med båtens egen torped (`mission["sunk_by"]`) eller hemma (`PatrolGoal`) står i
+  än en båt (`world_patrol_room(boats > 1)`) slutar varje båt för sig: sänkt, avbruten (`avbryt patrullen`),
+  civilt fartyg sänkt med båtens egen torped (`mission["sunk_by"]`) eller hemma (`PatrolGoal`) står i
   `World.boat_outcomes`, båtens spel slutar och båten tas ur havet medan de andra går vidare. Världen slutar när alla
   båtar är klara, vid havets tid (`sea_end`) eller av sådant som gäller alla (kärnladdningen). En båt som ingen haft kan
   vänta i vila och gå in senare (`Sea.wake(fresh=True)` ⇒ `Boarded`): sambandstiderna som gått räknas inte som missade,

@@ -62,7 +62,6 @@ class TrafficDef:
 
 class MerchantAI:
     """Ett handelsfartyg: följer sin led; ett sovjetiskt stoppar för jagaren och vänder."""
-    can_force = False            # kan inte tvinga upp ubåten
     datum = None
     roe = "-"
 

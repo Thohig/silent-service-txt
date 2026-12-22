@@ -160,6 +160,12 @@ class HuntSigns(Event):
 
 
 @dataclass(frozen=True)
+class LampSeen(Event):
+    """Bryggan ser signallampan från ett örlogsfartyg som följer oss i ytläge utan att skjuta."""
+    designation: str
+
+
+@dataclass(frozen=True)
 class BearingObserved(Event):
     obs: BearingObs
 

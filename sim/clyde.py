@@ -35,7 +35,6 @@ POLARIS_ROUTE = ((21.3, 32.4), (22.2, 30.6), (20.7, 27.2), (19.4, 23.0), (18.8, 
 
 class TransitAI:
     """Ett fartyg som väntar och sedan går en fast väg (Polarisbåten)."""
-    can_force = False
     datum = None
     roe = "-"
     moor = False        # i klassen: sparat utan fältet ⇒ går ut ur området som förut
@@ -96,7 +95,6 @@ class DepthBand:
 
 class FishingAI:
     """En fiskebåt som trålar fram och tillbaka i sitt område (x0, y0, x1, y1)."""
-    can_force = False
     datum = None
     roe = "-"
 

@@ -14,13 +14,11 @@ from sim.stations.bridge import JUDGE_EVERY_S
 
 
 def _game(seed=3, day=True, dd_at=(4.0, 8.5)):
-    """Kuba utan trafik och flyg; jagaren på avstånd och utan att kunna tvinga upp oss."""
+    """Kuba utan trafik och flyg; jagaren på avstånd."""
     g = Game(build_scenario("kuba", random.Random(seed)), seed=seed)
     w = g.world
     w.spawners.clear()
     w.contacts = [v for v in w.contacts if v.side != "neutral"]
-    for ai in w.ais:
-        ai.can_force = False
     st = w.own.state
     dd = next(v for v in w.contacts if v.kind == "destroyer")
     dd.state.x, dd.state.y = st.x + dd_at[0], st.y + dd_at[1]
@@ -325,8 +323,6 @@ def test_tab_reaches_the_bridge_view_and_arrows_turn_it(tmp_path):
         async with app.run_test(size=(110, 40)) as pilot:
             await pilot.press("enter", "enter")
             g = app.game
-            for ai in g.world.ais:
-                ai.can_force = False
             g.world.env.sunrise, g.world.env.sunset = 0, 24 * 3600
             g.world.env.lat = None            # utan plats: ljuset följer sunrise/sunset
             _surface(g)
@@ -424,8 +420,6 @@ def test_torpedo_hit_is_fire_and_smoke():
 
 def test_land_is_seen_from_the_bridge_in_the_strait():
     g = Game(build_scenario("sundet", random.Random(3)), seed=3)
-    for ai in g.world.ais:
-        ai.can_force = False
     g.world.env.sunrise, g.world.env.sunset = 0, 24 * 3600
     g.world.env.lat = None            # utan plats: ljuset följer sunrise/sunset
     reports = []
@@ -547,8 +541,6 @@ def test_periscope_view_shows_the_bridge_and_shares_the_look(tmp_path):
             st = g.world.own.state
             dd = next(v for v in g.world.contacts if v.kind == "destroyer")
             dd.state.x, dd.state.y = st.x + 2.0, st.y + 0.3        # tvärs styrbord
-            for ai in g.world.ais:
-                ai.can_force = False
             _surface(g)
             app._toggle_view(LookoutScreen)
             await pilot.pause(0.1)

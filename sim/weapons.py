@@ -23,8 +23,8 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from . import acoustics
-from .entities import Transient, Vessel
+from . import acoustics, damage
+from .entities import Emission, Transient, Vessel
 from .geo import NM_IN_M, angle_diff, bearing_to, distance, norm360
 from .geo import velocity as _vel
 from .ship import ShipState
@@ -193,6 +193,21 @@ def _step_charges(world: World, dt: int) -> None:
             world.mission.setdefault("charge_log", []).append((world.time, c.practice, round(dist_m)))
             own.apply_explosion(dist_m, c.practice, world.rng, src=(c.x, c.y))
     world.charges = remaining
+
+
+# ---------------------------------------------------------------------- jagarens kanoner
+def fire_guns(world: World, shooter: Vessel, boat, miss_m: float | None, rng, weight: float) -> None:
+    """En salva mot en båt i ytläge (`enemy.DestroyerAI._shoot`): nedslaget som utkiken ser (`Emission` "shell"), så långt
+    från båten, eller skadan när den träffar (`miss_m` None). `rng`: skyttens egen ström, aldrig världens."""
+    x, y, now = boat.state.x, boat.state.y, world.time
+    if miss_m is None:
+        damage.shell_hit(boat, rng, now, weight)
+    else:
+        a, d = rng.uniform(0.0, 2 * math.pi), miss_m / NM_IN_M
+        x, y = x + d * math.sin(a), y + d * math.cos(a)
+    world.emit_em(Emission("shell", x, y, shooter.id, now, target=boat.id, hit=miss_m is None))
+    if world.epoch is not None:
+        world.epoch.hit(boat.id, now)           # skarpt angripen: dess skott är självförsvar (7.8)
 
 
 # ---------------------------------------------------------------------- torpeder

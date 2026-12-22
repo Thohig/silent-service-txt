@@ -162,7 +162,6 @@ class SubDatum:
 
 class SubmarineAI:
     """Amerikansk atomubåt: transit -> patrull vid stationen; skuggar oss om den hör oss."""
-    can_force = False                    # kan inte tvinga oss till ytan
 
     def __init__(self, vessel: EnemySub, rng: random.Random, station: DriftStation):
         self.vessel = vessel

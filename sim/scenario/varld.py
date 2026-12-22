@@ -250,8 +250,6 @@ def _outcomes(name: str, boat: str, adef: AreaDef = KARIBIEN) -> dict[str, str]:
             "patrol_done": f"Staben har kallat hem {boat} och ni har lämnat {name} i undervattensläge "
                            "oupptäckta. Spaningen är slut.",
             "patrol_end": f"Tiden är ute och {boat} har inte lämnat {name}. Staben stryker båten ur sina planer.",
-            "forced": f"{boat} har tvingats till ytan i {name}. Besättningen lever, men Sovjetunionen har en "
-                      "diplomatisk kris till.",
             "peace_broken": f"{boat} har sänkt ett fartyg i {name} i fred. Staben har kallat hem {boat}; "
                             "befälhavaren ska stå till svars.",
             "neutral_sunk": f"{boat} har sänkt ett neutralt fartyg i {name}. Huvudstaben kallar hem befälhavaren "
@@ -265,7 +263,6 @@ def _outcomes(name: str, boat: str, adef: AreaDef = KARIBIEN) -> dict[str, str]:
         "patrol_done": f"Staben har kallat hem {boat} och ni har lämnat {name} i undervattensläge. "
                        "Patrullen är slut.",
         "patrol_end": f"Tiden är ute och {boat} har inte lämnat {name}. Staben stryker båten ur sina planer.",
-        "forced": f"{boat} har tvingats till ytan av jagarna. Besättningen tas till fånga.",
         "neutral_sunk": f"{boat} har sänkt ett neutralt fartyg. Huvudstaben kallar hem befälhavaren för att "
                         "stå till svars.",
         "lost": f"{boat} är förlorad {'norr om Kuba' if adef.key == 'karibien' else f'i {name}'} med hela besättningen.",

@@ -25,6 +25,7 @@ CHOICE = {"up": "vi gick upp", "fired": "vi sköt"}
 ENDINGS = {
     "transferred": "lämnade vi {area} på väg till nästa område",
     "patrol_done": "lämnade vi {area} på stabens order",
+    # bara i äldre sparfiler
     "forced": "låg vi i ytläge med fienden omkring oss, och patrullen var slut",
     "quit": "avbröt kaptenen patrullen",
     "nuclear": "hade vi avfyrat kärnladdningen, och patrullen var slut",

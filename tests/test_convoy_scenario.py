@@ -63,7 +63,7 @@ def test_passive_submarine_lets_the_convoy_pass():
         if g.over:
             break
     assert g.world.outcome is not None
-    assert g.world.outcome["outcome"] in ("convoy_missed", "lost", "forced")
+    assert g.world.outcome["outcome"] in ("convoy_missed", "lost")
 
 
 def test_salvo_fans_out_around_the_solution(perfect_torpedoes):
