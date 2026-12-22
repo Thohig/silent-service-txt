@@ -146,6 +146,16 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`radio.suggest.air_clear`), om minst `AIR_LEFT_S` (2½ min) av fönstret är kvar.
   Sjöklotter (`environment.radar_clutter_f`): radarns räckvidd mot masterna ×0,5 vid Beaufort 4, ×0,25 vid 6;
   mot ett torn som brutit ytan (`OwnShip.broached`) som mot en ubåt i ytläge.
+- **Bojfältet** (D1 2026-12-22, `sim/buoys.py`, `BuoySearch` i `campaign.WorldTheatre`; bara i världens områden med flyg,
+  Karibien och Norska havet): ringen bojar ovan fälls när flyget har ett läge; bojfältet fälls medan det söker, ett per
+  flygning. Finns ett tecken på en ubåt yngre än 6 h (en pejling eller en sänkning; fiendens bild,
+  aldrig vårt sanna läge) blir det en ring på sex bojar, 2–7 nm från platsen (σ + 4 kn sedan dess); annars, när
+  beredskapen är ≥ 1,5, en linje med 2 nm mellan bojarna på en slumpvis plats. I lugn utan tecken inget fält, och inget medan en jagare har ett
+  läge på en ubåt: fältet är sökandet före jakten. Från 300 m
+  slår bojen i med 155 dB (ringens 135, lågt fälld, hörs ~1 nm). Bojarna lyssnar i 2 h så länge planet är uppe, svagare
+  än ringens (`FIELD_DT` 12 dB, tre lyssningar i rad); en kontakt ger planet ett läge vid bojen, σ 1 nm, som går till
+  jagarna, högst var 20:e min. Sonar: `sonar.buoy` (i världen "svagt, ett par sjömil bort eller mer" under 12 dB) och vid
+  tredje plasket på 20 min `sonar.buoy.field` med bäringarna. Egen slump ur kalendern.
 - **Helikoptern** (`sim/helo.py`, `HeloPatrol`, `HelicopterAI`; 2026-11-25): HSS-1 med doppingsonar från
   hangarfartyget i kuba och jagad (långa) och krig (lång, efter 1–2 h), bara när en jagare har ett färskt läge
   (`only_cued`), egen slump ur fröet (dragen sist ur bottens ström). Flyger 85 kn till doppunkten (jagarens läge, eller nästa punkt i sökmönstret 3 nm bort),
