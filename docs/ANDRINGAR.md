@@ -18,6 +18,11 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   `damage.shell_hit`, `epok.Epoch.went_up`, `stations/bridge.py` (`bridge.closing`, `bridge.shells`, `bridge.lamp`),
   `Knowledge.shelled_t` (torpedrummet frågar inte om skarpt skott när vi beskjuts). Utfallet `forced` går fortfarande att läsa ur
   äldre sparfiler. Tester: `tests/test_ytlage.py`.
+- **Rättat efter granskningen:** jagaren som följer oss håller undan när vi girar (förut kunde den köra in i oss: 2 av 8 frön,
+  nu minst 0,38 sjömil i 56 prov). Inskjutningen börjar om när båten dykt och kommit upp igen, och för varje ny båt. En jagare
+  som brutit jakten bryr sig åter om en båt som går upp i dess åsyn. Träffar sägs som träffar också i fart, lampan gäller bara
+  båten den riktas mot, och medan jagaren följer oss utan att skjuta föreslår ingen dykning, sprint eller skenmål för dess skull
+  (`Knowledge.followed`).
 - **Mätt:** `kalibrering/README.md` (Aldrig slut i ytläge).
 
 ## 2026-12-22 – 9.1: scenariernas upplägg i världen

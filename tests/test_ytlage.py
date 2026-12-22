@@ -5,7 +5,8 @@ import random
 
 import pytest
 
-from sim.enemy import (FOLLOW_NM, GUN_RANGING_S, SIGNAL_NM, DestroyerAI, gun_hit_probability)
+from sim.enemy import (FOLLOW_NM, GUN_LOST_S, GUN_RANGING_S, SIGNAL_NM, DestroyerAI, gun_hit_probability)
+from sim import damage
 from sim.events import GameEnded, HuntSigns, ReportDelivered
 from sim.game import Game
 from sim.geo import distance
@@ -131,6 +132,42 @@ def test_staying_up_near_a_destroyer_in_war_can_lose_the_boat():
     assert ends.count("lost") >= 3
 
 
+@pytest.mark.parametrize("speed", [5.0, 12.0])
+def test_every_hit_is_reported_as_a_hit_also_at_speed(speed, monkeypatch):
+    hits, real = [], damage.shell_hit
+    monkeypatch.setattr(damage, "shell_hit", lambda own, rng, now, weight: (hits.append(now), real(own, rng, now, 0.0)))
+    g, _, reports = _game(2.0, "lethal", 1)
+    g.world.own.state.order_speed(speed)
+    _run(g, 400)
+    said = [r for r in reports if r.type == "bridge.shells" and r.data["off"] is None]
+    assert len(hits) >= 3 and len(hits) - 1 <= len(said) <= len(hits)        # den sista kan vara på väg
+
+
+def test_a_boat_that_dives_and_comes_up_again_gets_a_new_ranging():
+    g, ai, _ = _game(2.0, "lethal")
+    w, o = g.world, g.world.own.state
+    _run(g, 60)
+    first = ai.guns_from
+    assert first > 0
+    o.depth = o.ordered_depth = 40.0
+    _run(g, 30)
+    o.depth = o.ordered_depth = 0.0
+    up = g.now
+    _run(g, 60)
+    assert up - first < GUN_LOST_S and ai.guns_from >= up and ai.salvo_t >= ai.guns_from
+
+
+def test_a_new_target_gets_a_new_ranging():
+    sea, games = _sea()
+    w, (a, b) = sea.world, (games[0].boat, games[1].boat)
+    ai = _beside(w, a, "lethal")
+    b.state.x, b.state.y, b.state.depth = a.state.x + 1.0, a.state.y + 1.0, 0.0
+    for boat, t in ((a, 0), (a, 100), (b, 200)):
+        w.time = 5000 + t
+        ai._shoot(w, boat, 1.0)
+    assert ai.guns_from == 5200 and ai.guns_at == b.id
+
+
 def test_the_guns_draw_from_their_own_stream():
     """Salvorna flyttar inga andra dragningar: jagarens egen ström är densamma med och utan träffar."""
     g, ai, _ = _game(3.0, "lethal")
@@ -155,10 +192,26 @@ def test_in_peace_it_follows_and_signals_without_shooting():
     types = _types(reports)
     assert "bridge.closing" in types and types.count("bridge.lamp") == 1 and "bridge.shells" not in types
     said = types.index("bridge.lamp")
-    assert "bridge.suggest.dive" not in types[said:]            # den följer oss redan: inget tjat
+    down = [r.type for r in reports[said:] if r.kind == "suggest" and
+            ("djup" in r.data.get("order", "") or "skenmål" in r.data.get("order", ""))]
+    assert not down                                             # den följer oss redan: inget tjat från någon station
     g.command("djup 100")                                       # dyker vi jagas vi som förut
     _run(g, 900)
     assert not w.own.surfaced and w.outcome is None and ai.surfaced_boat(w) is None and ai.aware()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("seed", range(8))
+def test_the_following_destroyer_keeps_clear_of_a_turning_boat(seed):
+    g, ai, _ = _game(0.6, "signal", seed)
+    o, r, near = g.world.own.state, random.Random(seed), 9.0
+    for t in range(3600):
+        if t % 120 == 0:
+            o.order_course(r.uniform(0, 360))
+            o.order_speed(r.uniform(0, 14))
+        g.world.tick()
+        near = min(near, _range(g, ai))
+    assert near > FOLLOW_NM / 2 and g.world.own.sys.hull == 1.0 and _range(g, ai) < 2 * FOLLOW_NM
 
 
 def test_a_boat_that_cannot_dive_keeps_its_patrol_until_time_is_up():
@@ -244,6 +297,47 @@ def test_going_up_on_the_signals_counts_once_per_surfacing_and_the_patrol_goes_o
         for _ in range(300):
             w.tick()
     assert len(ep.calms) == 2 and not w.boat_outcomes
+
+
+@pytest.mark.parametrize("roe", ["signal", "lethal"])
+def test_a_destroyer_that_broke_off_still_sees_a_boat_that_comes_up_beside_it(roe):
+    sea, games = _sea()
+    w, boat = sea.world, games[0].boat
+    ai = _beside(w, boat, roe)
+    w.spawners.clear()
+    ai.gave_up_t, ai.datum = w.time, None
+    w.epoch.signalled[boat.id] = w.time
+    for _ in range(60):
+        w.tick()
+    if roe == "lethal":
+        assert ai.salvo_t > 0
+    else:
+        assert [c["boat"] for c in w.epoch.calms] == [boat.id] and ai.salvo_t < 0
+    boat.state.depth = boat.state.ordered_depth = 60.0          # dyker den går jagaren hem igen
+    for _ in range(120):
+        w.tick()
+    assert ai.state == "patrol" and ai.datum is None and ai.gave_up_t is not None
+
+
+def test_the_lamp_is_only_for_the_boat_it_is_aimed_at():
+    sea, games = _sea(boats=2)
+    w, (a, b) = sea.world, (g.boat for g in games)
+    w.env.lat = None
+    w.env.sunrise, w.env.sunset = 0, 24 * 3600 * 60
+    ai = _beside(w, a)
+    w.ais, w.contacts = [ai], [ai.vessel]
+    w.spawners.clear()
+    b.state.x, b.state.y, b.state.depth, b.state.ordered_depth = a.state.x + 2.5, a.state.y + 2.0, 0.0, 0.0
+    said = {boat.id: [] for boat in (a, b)}
+    for g in games:
+        g.bus.subscribe(ReportDelivered, lambda e, out=said[g.boat.id]: out.append(e.report.type))
+    ai.sight_id, ai.sight_t = a.id, w.time
+    for _ in range(400):
+        for g in games:
+            g.tick()
+    assert ai.sight_id == a.id
+    assert "bridge.lamp" in said[a.id] and "bridge.lamp" not in said[b.id]
+    assert games[0].knowledge.followed(w.time) and not games[1].knowledge.followed(w.time)
 
 
 def test_an_aware_destroyer_far_away_calms_nothing():

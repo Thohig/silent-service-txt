@@ -19,11 +19,12 @@ from .. import phrases, rooms
 from .. import russian as R
 from ..arctic import STATION_LIGHT_NM
 from ..crew import Role
-from ..events import (BearingObserved, BridgeSighted, EventSighted, HuntSigns, PositionReported)
+from ..events import (BearingObserved, BridgeSighted, EventSighted, HuntSigns, LampSeen, PositionReported)
 from ..fishing import lit_at_night
 from ..fmt import fmt_course, kn, nm
 from ..geo import NM_IN_M, bearing_to, distance, norm360, velocity
 from ..ice import ice_view
+from ..knowledge import FOLLOWED_S
 from ..ownship import BRIDGE_CLEAR_S, BROACH_S
 from ..seabed import shore_ranges
 from ..periscope import (above_water, MAST_KINDS, EVENT_S, sea_sigma_f, wave_height_m, sky_of, AOB_SIGMA, TWILIGHT_AOB_F, EYE_BRIDGE_M, IceBearing, Judgement, Judges, LandBearing,
@@ -57,7 +58,6 @@ CLOSING_AOB = 15.0           # så rakt mot oss, och så fort: ett örlogsfartyg
 CLOSING_KN = 12
 SHELL_NEAR_NM = 0.5          # nedslag så nära: de skjuter på oss
 SHELL_SAY_S = 60             # nedslagen sägs högst så här ofta
-LAMP_FRESH_S = 600           # signalerar den nyss följer den oss: inget nytt förslag att dyka
 WAKE_NM = 1.5                # torpedspår syns i dagsljus så här långt
 
 PART_TEXT = {"helt": "", "överbyggnad": ", skrovet under horisonten",
@@ -362,7 +362,7 @@ class BridgeWatch(Station):
         o = self.own.state
         for em in self.world.emissions:
             shell = em.kind == "shell" and distance(o.x, o.y, em.x, em.y) <= SHELL_NEAR_NM
-            if not shell and em.kind != "lamp":
+            if not shell and (em.kind != "lamp" or em.target != self.own.id):   # lampan är riktad: en annan båts är inte vår
                 continue
             v = next((c for c in self.world.contacts if c.id == em.source_id), None)
             if v is None or self.world.true_range(v, boat=self.own) > self.world.env.visibility_nm(self.now):
@@ -370,13 +370,14 @@ class BridgeWatch(Station):
             desig = self.game.station(SonarRoom).sensor.designate(v.id)
             b, r = self._seen_at(v.state.x, v.state.y, v.id)
             if not shell:
+                self.game.bus.publish(LampSeen(self.now, desig))
                 self._lamps = tuple(x for x in self._lamps if x[0] != desig) + ((desig, self.now),)
                 if self._call_out(f"lamp{desig}"):
                     self.say("bridge.lamp", {"designation": desig, "bearing": b, "range": r}, kind="contact")
                 continue
             self.game.bus.publish(HuntSigns(self.now, "guns"))
             off = distance(o.x, o.y, em.x, em.y) * NM_IN_M
-            hit = off < 1.0
+            hit = em.hit and em.target == self.own.id       # inte ur läget: båten har rört sig sedan skottet
             if hit or self.now - self._shells_t >= SHELL_SAY_S:
                 self.say("bridge.shells", {"designation": desig, "bearing": b, "range": r,
                                            "again": self.now - self._shells_t <= RESIGHT_S,
@@ -453,7 +454,7 @@ class BridgeWatch(Station):
                 self.say("bridge.closing", {"designation": desig, "bearing": bearing, "range": r_meas, "speed": speed},
                          kind="contact", alarm=True)
                 self._suggest_dive("bridge_dive", f"{desig} är på väg mot oss.")
-        if warship and r_meas < CLOSE_NM and not any(x == desig and self.now - t <= LAMP_FRESH_S for x, t in self._lamps):
+        if warship and r_meas < CLOSE_NM and not any(x == desig and self.now - t <= FOLLOWED_S for x, t in self._lamps):
             self._suggest_dive("bridge_dive", f"{desig} är nära, cirka {nm(r_meas)} sjömil.")
         return SightedObject(kind, short, bearing, r_meas, range_quality(r_meas, r_sig),
                              designation=desig, visible=part, aob=aob,

@@ -904,7 +904,9 @@ class OfficerStation(BarometerMixin, Station):
                     self.say("off.esm", {"bearing": b, "strength": strength, "masts": masts}, kind="contact",
                              alarm=strength == "mycket stark")
                 if strength == "mycket stark" and (d := self.dive_depth(60)) is not None and \
-                        self._suggested.get("down_air", -10**9) < self.now - 5:
+                        self._suggested.get("down_air", -10**9) < self.now - 5 and \
+                        not (self.own.surfaced and self.game.knowledge.followed(self.now)):
+                    # (följer de oss i ytläge utan att skjuta är radarn ingen nyhet)
                     # (inte samma sekund som flygradarns förslag om samma djup: ett räcker)
                     self.suggest("down_esm", "off.suggest.down",
                                  {"reason": "Radarn är mycket stark.", "why": "esm", "depth": d},

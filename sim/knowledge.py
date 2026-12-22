@@ -10,7 +10,7 @@ import math
 from dataclasses import dataclass, field, replace
 
 from .events import (AirRadarHeard, BearingObserved, ChargeHeard, InterceptHeard, BridgeSighted, ClassificationChanged, ContactDetected,
-                     ConvoyAssessed, ContactLost, ContactSunk, EventBus, FriendlyBoatReported, HuntSigns, IceSounded, OpeningNotFound,
+                     ConvoyAssessed, ContactLost, ContactSunk, EventBus, FriendlyBoatReported, HuntSigns, IceSounded, LampSeen, OpeningNotFound,
                      PeriscopeBlocked, PeriscopeSighted, PhotoTaken, PositionReported, RecordingMade,
                      ListeningExercise, NuclearOrderRead, TasksOrdered, TelegramReceived, TorpedoExercise,
                      TransferOrdered,
@@ -252,6 +252,7 @@ OWN_TURN_DEG = 20.0            # egen gir som tma.own_maneuvered räknar
 HUNT_JOIN_S = 15 * 60          # tystare än så mellan två tecken: en ny jakt
 DROP_GAP_S = 45                # bomber tätare än så hör till samma fällning
 HUNTED_WINDOW_S = 300          # så länge efter senaste tecknet räknar vi med att de har oss
+FOLLOWED_S = 600               # signallampan sågs så nyligen: de följer oss (den blinkar var 3:e min)
 TORPEDO_ALARM_S = 60           # så länge efter senaste bäringen på en fientlig torped
 WAYPOINT_DRIFT_KN = 0.3          # isdrift åt okänt håll: så växer osäkerheten
 WAYPOINT_MOTION_KN = 2.0         # ett mål som rör sig: fel i meddelad kurs och fart, sicksack
@@ -401,6 +402,7 @@ class Knowledge:
     nuclear_orders: list[tuple[int, str | None, bool | None, str]] = field(default_factory=list)
     charges: list[ChargeHeard] = field(default_factory=list)   # sjunkbomberna som besättningen bedömt dem
     shelled_t: int = -10**9                     # när jagarens kanoner senast sköt på oss i ytläge
+    followed_t: int = -10**9                    # … och när en som följer oss utan att skjuta senast signalerade med lampan
     hunts: list[Hunt] = field(default_factory=list)            # jakterna på oss (B1)
     # de andra av våra båtar som staben meddelat i området (7.0): namnen; läget är positionen med samma namn
     friendly_boats: list[str] = field(default_factory=list)
@@ -429,6 +431,7 @@ class Knowledge:
         bus.subscribe(ChargeHeard, self._on_charge)
         bus.subscribe(NuclearOrderRead, self._on_nuclear_order)
         bus.subscribe(HuntSigns, self._on_hunt)
+        bus.subscribe(LampSeen, self._on_lamp)
         bus.subscribe(TorpedoInWater, self._on_torpedo)
         bus.subscribe(PhotoTaken, self._on_photo)
         bus.subscribe(RecordingMade, self._on_recording)
@@ -584,6 +587,9 @@ class Knowledge:
         else:
             h.last = e.t
 
+    def _on_lamp(self, e: LampSeen) -> None:
+        self.followed_t = e.t
+
     def _on_torpedo(self, e: TorpedoInWater) -> None:
         if e.kind == "astern":
             self.torpedo_astern_until = max(self.torpedo_astern_until, e.until or e.t)
@@ -658,6 +664,11 @@ class Knowledge:
     def hunted(self, now: int, window: int = HUNTED_WINDOW_S) -> bool:
         """Har fienden troligen kontakt med oss (tecken hörda nyligen)?"""
         return now - self.hunt_t <= window
+
+    def followed(self, now: int) -> bool:
+        """Följer de oss i ytläge utan att skjuta (signallampan nyss, ingen eld sedan dess)? Att de har oss är då ingen
+        nyhet, och ingen föreslår att vi ska undan för det."""
+        return now - self.followed_t <= FOLLOWED_S and self.shelled_t < self.followed_t
 
     def hunt_now(self, now: int) -> Hunt | None:
         """Jakten som pågår, eller None."""

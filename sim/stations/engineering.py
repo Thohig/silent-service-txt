@@ -761,6 +761,8 @@ class EngineeringStation(Station):
         """Upptäckta: djupt och så fort det går utan kavitation. None om vi redan gör det.
         lift: vi ligger på botten och de bombar oss där: lätta och gå."""
         own, s, st = self.own, self.own.sys, self.own.state
+        if own.surfaced and self.game.knowledge.followed(self.now):
+            return None                 # de följer oss i ytläge utan att skjuta
         if (s.on_bottom or s.settle) and not lift or not own.power and not lift:
             return None
         from .navigation import NavigationStation

@@ -444,6 +444,8 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
     def _on_hunt(self, e: HuntSigns) -> None:
         """Sonar säger att de har oss (täta starka pingar, sjunkbomber): skenmål. Täta svaga pingar
         långt bort (sonar.ping.fast_far) är någon annans jakt och ger inget förslag."""
+        if self.own.surfaced and self.game.knowledge.followed(self.now):
+            return                      # de följer oss i ytläge utan att skjuta
         if self.decoys > 0 and e.reason in ("ping", "splash"):
             # glest: sex skenmål räcker annars en timme i en lång jakt
             self.suggest("decoy", "torp.suggest.decoy", {"left": self.decoys}, order="skenmål",

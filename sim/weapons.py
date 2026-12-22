@@ -205,7 +205,7 @@ def fire_guns(world: World, shooter: Vessel, boat, miss_m: float | None, rng, we
     else:
         a, d = rng.uniform(0.0, 2 * math.pi), miss_m / NM_IN_M
         x, y = x + d * math.sin(a), y + d * math.cos(a)
-    world.emit_em(Emission("shell", x, y, shooter.id, now))
+    world.emit_em(Emission("shell", x, y, shooter.id, now, target=boat.id, hit=miss_m is None))
     if world.epoch is not None:
         world.epoch.hit(boat.id, now)           # skarpt angripen: dess skott är självförsvar (7.8)
 
