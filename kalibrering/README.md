@@ -189,7 +189,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `konvoj_salva.py` | konvoj, konvoj-kort | ja + salva mot stora fartyg |
 | `konvoj_mot.py` | konvoj-mot | passiv, ja, bort |
 | `krig.py` | krig, krig-kort (första argumentet), botar, antal frön; `KRIG_VERBOSE=N` skriver de sista N rapporterna | passiv, ja, verktyg (ja på alla förslag, periskop var 4:e min, `anfall`, salva mot klassad transport/tanker ≤ 3 nm med god lösning, sedan djupt bort en kvart) |
-| `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, frön (antal, `3,7,9`, `1-16`, `frö=3`); `riktmärke` också andra scenarier; `--ut FIL` rådatan som JSON, `ihop FIL…` slår ihop till samma rapport; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`), undvik (mätningen av jakten: under skiktet på smygmotorn när de har oss); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna, jakterna ur sanningen (undan, förlorad, pågår) |
+| `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, frön (antal, `3,7,9`, `1-16`, `frö=3`); `riktmärke` också andra scenarier; `--ut FIL` rådatan som JSON, `ihop FIL…` slår ihop till samma rapport; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`), undvik (mätningen av jakten: under skiktet på smygmotorn när de har oss), botkapten (medbåtarnas, `sim/botkapten/`, med en rad om skötseln: på grund, isen, tjat, svaren och hans kostnad); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna, jakterna ur sanningen (undan, förlorad, pågår) |
 | `matning_ci.py` | samma argument som `varld.py` och `namn=`; mäter arbetsträdet som det är i GitHub Actions (`matning.yml`), ett frö per jobb | rapporten som `varld.py` lokalt, sparad i `.matning/<namn>/` |
 | `ljudspel.py` | `område= frön=1,2 timmar=4 ut=.matning/ljud`; läses av `web/client/mat_ljud.mjs` | ja-boten i världens hav: hur ofta varje ljud hörs i klienten, tid 1 och tid 10 (Hur ofta ljuden hörs) |
 | `ljudmat.py` | namn …, `--rot KATALOG`, `--filer KATALOG`, `--ombord` | webbklientens ljud i siffror: nivå, klang, skarvar och storlek (Hur ljuden låter i siffror) |
@@ -1419,6 +1419,30 @@ frön 1–8 (`m7-9-*`), inom parentes förut (7.4 rättad, 7.1 (3), 7.2 rättad)
 - Clydes förlorade passiva båt (frö 3) började där den alltid gjort, gick på grund efter 3 h, drev på 9 m och rammades av
   hamnbevakningens patrullbåt efter 20 h.
 - `kontroll.py`: som baslinjen.
+
+**Botkaptenen (M10.1, 2026-12-22).** `varld.py 24 botkapten`, `sim/botkapten/`, 24 h per båt. Gjort i en molnmaskin (Linux, 4
+kärnor), inte i Actions; utfallen ska inte jämföras frö för frö med mätningar gjorda på Mac. Kostnaden är botkaptenens egen, per
+båt och spelsekund, utöver båtens spel. Samma kod i hela tabellen; "nya" frön är sådana ingen rättelse har gjorts mot.
+
+| Hav, frön | Förlorade | På grund | Mot isen | Sänkta | Uppgifter givna | Utförda | Missade | Jagad % | Tjat | Kostnad ms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Karibien 1–8 | 0 | 0 | 0 | 0 | 44 | 1 (foto) | 40 | 38 | 12 | 0,055 |
+| Karibien 33–40 | 0 | 0 | 0 | 0 | 44 | 0 | 40 | 38 | 9 | 0,062 |
+| Karibien 41–56, nya | 0 | 0 | 0 | 0 | 93 | 2 (foto) | 82 | 37 | 17 | 0,077 |
+| Clyde 1–8 | 0 | 0 | 0 | 0 | 0 | – | – | 28 | 9 | 0,118 |
+| Clyde 9–16 | 0 | 0 | 0 | 0 | 0 | – | – | 30 | 0 | 0,113 |
+| Clyde 25–32, nya | 0 | 0 | 0 | 0 | 0 | – | – | 17 | 0 | 0,076 |
+| Barents 1–8 | 0 | 0 | 1 | 0 | 0 | – | – | 0 | 0 | 0,040 |
+| Norska havet 1–8 | 0 | 0 | 0 | 0 | 51 | 2 (spaning) | 42 | 41 | 12 | 0,056 |
+
+- Clyde och Barents ger inga uppgifter än (9.2–9.6): där visar mätningen bara att han klarar sig.
+- Uppgifterna är den svaga punkten: 5 utförda av 209 avgjorda. Konvojerna går förbi innan en båt i 4–8 knop hinner fram.
+- **Vägen dit: varje ny omgång frön visade något.** Karibien 1–16: 3 förlorade som lagt sig på botten medan de hade oss, nu säger han
+  nej. Clyde frö 8: på grund på radions `djup 100` över 50 m, nu prövar han förslagens djup mot kortet. Den koden prövades på nya
+  frön: Karibien 17–32 0 förlorade och 0 på grund, Clyde 9–16 0 förlorade men **1 på grund** (frö 13: han avbröt vägen till botten med
+  en fart men inget djup). Rättat, och Clyde 17–24 gav 0 men Karibien 33–40 **1 på grund** (frö 39: besticket låg 0,8 sjömil fel i en
+  sluttning och maskins `djup 220` gick förbi kortet; nu gäller det grundaste kortet visat på fem minuter). Tabellens "nya" rader är
+  mätta efter det. Grundstötningar kan alltså komma igen när besticket är fel, men de är sällsynta.
 
 **Kärnvapenrådet (2026-11-19, KV1–KV8, `rad.py`, 8 frön):**
 - `kuba`: patrol_end 8; 23 råd, zampoliten ja 3, starpom ja 0, inga nycklar. De tre ja var signalladdningar

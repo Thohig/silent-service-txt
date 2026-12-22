@@ -20,6 +20,15 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   Samtidigt i `web/README.md` (Bildjämförelsen): listan säger centralen, som nu är instrumentpanelen (`*-instrument`),
   och att referenserna bara finns för macOS; snabbtelefonens lampa tas ur bilderna (`bilder/dolj.css`).
 
+- **Radions "lämna platsen" räknar inte med botten** (hittat av botkaptenen 2026-12-22, inte rättat): `radio.suggest.leave`
+  föreslår alltid `djup 100` (`LEAVE_DEPTH`, `stations/radio/station.py`), inte genom `Station.dive_depth()`. I Clyde, frö 8,
+  visade kortet 50 m och båten gick på grund 37 s efter ja. Gäller också spelare. Ändrar spelet: egen ändring med eget prov.
+- **`fart` efter `botten` låter djupordern stå** (hittat av botkaptenen 2026-12-22, inte rättat): fartordern avbryter nedläggningen
+  (`NavigationStation._lift`) men det beordrade djupet är kvar under botten, så båten går i grunden med fart och ingen varnar.
+  Clyde (`clyde-varld`), frö 13, kl 04.52: `botten`, sedan `kurs 124, smygmotor, fart 4`, på grund 49 s senare. Gäller också spelare.
+- **Ska navigatören föreslå botten under jakt?** (`nav.suggest.settle`, 2026-12-22, inte utrett): botkaptenen i Karibien, 24 h,
+  frön 1–16, förlorade 3 båtar med ja till botten medan de hade oss och 0 med nej. Få spel, så det är en misstanke.
+
 ## Prova för hand (klienten)
 
 Handproven i terminalen och i den gamla webben (Textual i Pyodide) är strukna i M8.5: klienten är spelet, och Textual

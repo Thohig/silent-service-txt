@@ -37,7 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ".matning.json"
 WORKFLOW = ".github/workflows/matning.yml"
-BOTS = ("passiv", "ja", "verktyg", "undvik")      # undvik: mätningen av jakten (2026-12-20), inte standard
+BOTS = ("passiv", "ja", "verktyg", "undvik", "botkapten")   # undvik: mätningen av jakten, botkapten: M10.1; inte standard
 DEFAULT_BOTS = ("passiv", "ja", "verktyg")
 MAX_SEEDS = 64
 NAME = re.compile(r"^[A-Za-z0-9._-]{1,60}$")

@@ -139,6 +139,20 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Äldre världar** läses utan migrering, och klienten tål en server utan rummen.
 - **Kalibrering:** ingen; fingeravtrycket är oförändrat.
 
+## 2026-12-22 – M10.1: botkaptenen, medbåtarnas kapten
+
+- **I spel:** ingenting än. Botkaptenen är byggd, prövad och mätt men inte inkopplad i haven, servern eller menyn (M10.2).
+- **Vad han är:** en kapten som spelar som en spelare, genom `GameView` och de vanliga orderna, aldrig genom sanningen. Han följer
+  stabens order, svarar på besättningens förslag, väjer för jagare innan de har kontakt, skjuter sällan och bara på stabens
+  order, och aldrig kärnladdningen. Han är försiktig eller rak ur fröet, tänker var femte sekund och sparas med havet.
+- **Var:** `sim/botkapten/`, `tests/test_botkapten.py`, boten `botkapten` i `kalibrering/varld.py`. Beskrivningen i
+  `docs/system/scenarier.md` (Botkaptenen).
+- **Kalibrering:** 24 h i de fyra haven, 72 båtdygn på den slutliga koden: ingen båt förlorad, ingen på grund, ingen sänkning. 24
+  av dem är på frön ingen rättelse gjorts mot. Tidigare omgångar hade förluster och grundstötningar, var och en med sin rättelse
+  (`kalibrering/README.md`). Få uppgifter utförda: 5 av 209. Spelet och de gamla botarna är oförändrade (samma fingeravtryck).
+- **Hittat på vägen, inte rättat** (`docs/TODO.md`): radions "lämna platsen" föreslår 100 m också där kortet visar 50, navigatören
+  föreslår botten medan de har oss, och `fart` efter `botten` låter djupordern stå.
+
 ## 2026-12-22 – L3: ljuden som saknades, och skilda volymer
 
 - **I spel:** helikopterns sänksonar hörs: två korta, ljusa pulser som glider nedåt, skilda från jagarens långa ton. Den glesas som de
