@@ -41,6 +41,8 @@ export class Utsikt implements Vy {
   readonly remsa = svg("svg", { role: "img", "aria-label": "Remsan runt horisonten" }, "horisontremsa");
   readonly datarad = el("div", "datarad");
   private meddelande = el("p", "meddelande");
+  /** Tornet som rum (R5): vad kaptenen märker där, och vakthavandes kallelse. Bara när han står där. */
+  readonly tornet = el("p", "tornet");
   /** Bryggan: kikarens okular i stället för panoramat (↓, ↑ tillbaka). */
   okular = false;
   /** Bryggan: blicken relativt fören, och kikaren (+) i stället för ögat (−). */
@@ -65,7 +67,8 @@ export class Utsikt implements Vy {
 
   constructor(private hand: Hand = () => false, readonly nu: () => number = () => performance.now() / 1000) {
     this.meddelande.hidden = true;
-    this.el.append(el("header", "utsiktrubrik", this.rubrik, this.hjalp), this.meddelande, this.bild, this.remsa, this.datarad);
+    this.tornet.hidden = true;
+    this.el.append(el("header", "utsiktrubrik", this.rubrik, this.hjalp), this.tornet, this.meddelande, this.bild, this.remsa, this.datarad);
     if (typeof ResizeObserver !== "undefined") {
       this.observator = new ResizeObserver(() => this.rita());
       this.observator.observe(this.bild);
@@ -223,6 +226,7 @@ export class Utsikt implements Vy {
     if (st && this.malVrid !== null && (st.periscope === null || Math.abs(vinkel(st.periscope_train, this.malVrid)) < 0.5)) {
       if (this.vridTimer === null) this.malVrid = null;
     }
+    this.visaTornet(spel);
     this.rita();
     if (!this.loopar && typeof requestAnimationFrame === "function" && this.el.isConnected) {
       this.loopar = true;
@@ -234,6 +238,21 @@ export class Utsikt implements Vy {
       };
       requestAnimationFrame(steg);
     }
+  }
+
+  private visaTornet(spel: Spel): void {
+    const v = spel.overfart ? null : spel.vyer.rooms ?? null;
+    const i = v?.captain_at === "torn" ? v : null;
+    this.tornet.hidden = !i;
+    if (!i) return;
+    const nyckel = JSON.stringify([i.lines, i.senses, i.call]);
+    if (this.tornet.dataset["n"] === nyckel) return;
+    this.tornet.dataset["n"] = nyckel;
+    // mallen som alltid står (tornet självt) behövs inte ovanför utsikten
+    const rader: [string, string][] = i.lines.filter((l) => l.key !== "torn").map((l) => [l.tone, l.text]);
+    for (const s of i.senses) rader.push(["dim", s.text]);
+    if (i.call) rader.unshift(["alarm", i.call]);
+    this.tornet.replaceChildren(...rader.flatMap(([ton, t]) => [el("span", ton ? `t-${ton}` : "", t), " "]));
   }
 
   /** Speltiden för det som rör sig: sändningens tid och det som gått sedan (högst 2 s). */

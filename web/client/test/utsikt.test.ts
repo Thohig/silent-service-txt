@@ -426,3 +426,25 @@ describe("granskningens rättelser", () => {
     } finally { document.body.classList.remove("rott"); u.el.remove(); }
   });
 });
+
+describe("tornet som rum (R5)", () => {
+  const rum = (captain_at: string, mer = {}) => ({ _typ: "RoomsView", at: captain_at, captain_at, glows: [], senses: [], cues: [], call: null,
+    lines: [{ key: "torn", text: "Trångt.", tone: "dim" }, { key: "tower.open", text: "Luckan är öppen.", tone: "" }], ...mer });
+  function med(rooms: unknown) {
+    const b = bild(F.bilder[0]!.namn), u = new Utsikt(() => true, new Klocka().nu);
+    u.visa({ vyer: { status: b.st, pictures: b.pics, rooms } } as never);
+    return u.tornet;
+  }
+
+  it("raderna, det man märker och kallelsen står över utsikten när kaptenen är i tornet", () => {
+    const t = med(rum("torn", { senses: [{ key: "sea", text: "Båten rullar i sjön." }], call: "Ni behövs i centralen." }));
+    expect(t.hidden).toBe(false);
+    expect(t.textContent!.trim()).toBe("Ni behövs i centralen. Luckan är öppen. Båten rullar i sjön.");
+    expect(t.querySelector(".t-alarm")!.textContent).toBe("Ni behövs i centralen.");
+  });
+
+  it("annars ingenting: i ett annat rum, eller mot en server utan rummen", () => {
+    expect(med(rum("central")).hidden).toBe(true);
+    expect(med(undefined).hidden).toBe(true);
+  });
+});

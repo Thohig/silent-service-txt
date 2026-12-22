@@ -53,7 +53,7 @@ TEXT: dict[str, Callable[[Data], str]] = {
     "kojer": lambda d: "Kojerna i tre våningar, gardinerna fördragna. Längst in mässen med sitt bord.",
     "radiohytt": lambda d: "Trångt som ett skåp. Mottagarna från golv till tak, telegrafistens stol fastskruvad.",
     "maskinrum": lambda d: "Smala gångar mellan maskinerna, durkplåt och handledare.",
-    "torn": lambda d: "Kommandotornet. Lejdaren upp mot luckan.",
+    "torn": lambda d: "Trångt runt periskopet, lejdaren upp mot luckan.",
     # det man märker
     "tilt.bow": lambda d: "Durken lutar förut. Man håller i sig.",
     "tilt.stern": lambda d: "Durken lutar akterut. Man håller i sig.",
@@ -61,7 +61,7 @@ TEXT: dict[str, Callable[[Data], str]] = {
     "turbine": lambda d: "Turbinens muller känns genom skotten." if d["fast"] else "Turbinen hörs svagt akterifrån.",
     "electric": lambda d: "Tyst. Bara smygmotorns sus akterifrån.",
     "dim": lambda d: "Nödbelysningen är tänd, resten är mörkt." if d["scram"] else "Dämpad belysning, vi går på batteriet.",
-    "sea": lambda d: "Båten rullar i sjön." if d["surfaced"] else "Sjögången känns ända hit ned.",
+    "sea": lambda d: "Båten rullar i sjön." if d["surfaced"] else "Sjön suger i båten, durken lever.",
     "hush": lambda d: "Tystnad i båten. Alla viskar.",
     "ping": lambda d: "Pingarna hörs genom skrovet.",
     "charge": lambda d: "Sjunkbomber. Hela båten skakar." if d["near"] else "Dova detonationer utanför skrovet.",

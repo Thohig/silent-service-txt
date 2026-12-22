@@ -23,7 +23,7 @@ from ..fishing import lit_at_night
 from ..fmt import fmt_course, kn, nm
 from ..geo import bearing_to, distance, norm360, velocity
 from ..ice import ice_view
-from ..ownship import BRIDGE_CLEAR_S
+from ..ownship import BRIDGE_CLEAR_S, BROACH_S
 from ..seabed import shore_ranges
 from ..periscope import (above_water, MAST_KINDS, EVENT_S, sea_sigma_f, wave_height_m, sky_of, AOB_SIGMA, TWILIGHT_AOB_F, EYE_BRIDGE_M, IceBearing, Judgement, Judges, LandBearing,
                          PeriscopePicture, SightedObject, angle_on_bow, aob_quality, lights,
@@ -31,6 +31,7 @@ from ..periscope import (above_water, MAST_KINDS, EVENT_S, sea_sigma_f, wave_hei
 from ..reports import Quality
 from ..systems import INFO, OK, WARN, Gauge
 from ..tma import BearingObs
+from . import tower
 from .base import Station
 from .lookout import masts_show, plot_type, ship_type, visible_events
 from .officer import PHOTO_TARGET_KIND, SIGHTED, _view_object
@@ -156,6 +157,10 @@ class BridgeWatch(Station):
     """Utkiken på bryggan i ytläge. Vakthavande har bryggan, därför samma roll."""
     REACHES_WORLD = True        # utkiken på bryggan (sensor)
     role = Role.OFFICER
+    # när vi bröt ytan och när sjön drog upp tornet, för tornet som rum (`tower`); klassens värden: äldre sparfiler
+    surfaced_t: int = -10**9
+    broach_t: int = -10**9
+    _was_up: bool = True
 
     def __init__(self, game):
         super().__init__(game)
@@ -174,6 +179,11 @@ class BridgeWatch(Station):
 
 
     def update(self) -> None:
+        if self.own.surfaced and not self._was_up:
+            self.surfaced_t = self.now
+        self._was_up = self.own.surfaced
+        if self.own.broached(self.now):
+            self.broach_t = self.broach_t if self.now - self.broach_t <= BROACH_S else self.now
         self._watch_hatch()
         if self.own.sys.bridge != "manned":
             self._events.clear()
@@ -209,11 +219,11 @@ class BridgeWatch(Station):
             self.say("bridge.shut", kind="done")
 
     def room_items(self, at: str) -> list:
-        """Sjögången, så som den märks i båten: i ytläge från måttlig sjö, på litet djup när sjön suger."""
+        """Sjögången, så som den märks i båten: i ytläge från måttlig sjö, på litet djup när sjön suger. Och tornet när
+        kaptenen står där (`tower`)."""
         own, sea = self.own, self.world.env.sea_state
-        if own.surfaced and sea >= ROLL_FROM_B or own.heave_amp_m >= HEAVE_FELT_M:
-            return [rooms.sense("sea", {"surfaced": own.surfaced})]
-        return []
+        felt = own.surfaced and sea >= ROLL_FROM_B or own.heave_amp_m >= HEAVE_FELT_M
+        return ([rooms.sense("sea", {"surfaced": own.surfaced})] if felt else []) + (tower.items(self) if at == rooms.TOWER else [])
 
     def system_items(self) -> list:
         s = self.own.sys

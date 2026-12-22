@@ -3,6 +3,14 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – R5: kommandotornet och luckan
+
+- **I spel:** överst i utsikten står hur det är i tornet: mörkret och kondensen på djupet, sjön mot tornet och ljuset ur periskopet
+  på periskopdjup, vattnet som rinner av när vi bryter ytan, och luckan, ljuset, regnet och dimman i ytläge. Vakthavandes
+  kallelse till centralen syns också där.
+- **Var:** `sim/stations/tower.py` ur djupet, ljuset och vädret; klientens `utsikt.ts`. Tester: `tests/test_tornet.py`,
+  `utsikt.test.ts`. Fingeravtrycket är oförändrat.
+
 ## 2026-12-22 – R4: radiohytten
 
 - **I spel:** vid sambandstillfället kommer femsiffergrupperna en i taget och slås sedan upp i kodboken. När vi sänder räknas
