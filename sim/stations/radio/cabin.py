@@ -3,11 +3,11 @@ Moskva och nyheterna på tavlan. Ur radions station och kunskapen, aldrig ur sta
 står här först när det är läst (`radio.message`), och grupperna i hörlurarna går till alla båtar, så de säger inget om
 att något är till oss. Texterna är mallar i `rooms.TEXT`; `Cue` är läget för ljudet.
 
-Inget här ändrar spelet: grupperna på pappret är en egen slump ur sekunden de kom, och Moskva i högtalaren räknas ur
+Inget här ändrar spelet: grupperna på pappret räknas fram ur sekunden de kom, och Moskva i högtalaren räknas ur
 dagen och klockan (ordern `radio moskva` går för sig och står som remsa i loggen)."""
 from __future__ import annotations
 
-import random
+from hashlib import sha256
 from typing import TYPE_CHECKING
 
 from ... import rooms
@@ -56,7 +56,8 @@ rooms.register({
 def groups(window: int, elapsed: int, every: int) -> list[str]:
     """De senaste femsiffergrupperna på pappret: samma sekund ger samma grupper, och ingen ström i spelet rörs."""
     n = elapsed // every
-    return [f"{random.Random(f'grupp:{window}:{i}').randrange(100_000):05d}" for i in range(max(0, n - GROUPS_SHOWN), n)]
+    numbers = (int(sha256(f"grupp:{window}:{i}".encode()).hexdigest(), 16) for i in range(max(0, n - GROUPS_SHOWN), n))
+    return [f"{x % 100_000:05d}" for x in numbers]
 
 
 def _receiving(st: RadioStation) -> list | None:
