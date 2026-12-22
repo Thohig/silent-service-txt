@@ -34,6 +34,7 @@ from ..reports import Quality
 from .. import russian as R
 from ..russian import ru
 from ..tma import BearingObs
+from .barometer import BarometerMixin
 from .base import Proposal, Station
 from .sonar_room import SonarRoom
 from .sweep import SweepCalls
@@ -364,7 +365,7 @@ TASK_TEXT = {"patrull": "patrullera", "rapport": "rapportera", "anfall": "anfall
              "överfart": "gå till ett annat område"}
 
 
-class OfficerStation(Station):
+class OfficerStation(BarometerMixin, Station):
     REACHES_WORLD = True        # radarn, radarvarnaren och kameran (sensorer)
     role = Role.OFFICER
     MAST_ORDERS = (RadarSweep, Photograph)
@@ -845,6 +846,7 @@ class OfficerStation(Station):
         self._idle_watch()
         self._battle_watch()
         self._hush_watch()
+        self._barometer_watch()
         if self.now % CONVOY_STEP_S == 0:
             self._convoy_watch()
             self._photo_task_watch()

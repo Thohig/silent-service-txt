@@ -242,6 +242,11 @@ class Station:
         return self.game.world.boat_patrol_end(self.own.id)
 
     @property
+    def on_world_patrol(self) -> bool:
+        """Ordern är världspatrullens (staben väntar lägesrapporter vid sambandstiderna), inte ett scenarios."""
+        return bool(getattr(self.game.scenario, "report_windows", ()))
+
+    @property
     def world(self) -> World:
         """Världen, för stationens sensorer och vapen. Bara med REACHES_WORLD."""
         if not self.REACHES_WORLD:

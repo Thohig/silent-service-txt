@@ -55,6 +55,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from .area import AreaDef, Calendar, Crisis, Event, Readiness
+from .buoys import BuoySearch
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
 from .epok import CRISIS_FLOOR, WAR
 from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
@@ -371,6 +372,7 @@ class WorldTheatre(Theatre):
     arrivals: dict[str, dict] = field(default_factory=dict)      # båtens id → packningen (`overfart.resolve`, 7.7)
     _asked_n: int = 0                           # så många begäran om nytt område har staben läst
     _relayed: int = 0                           # så många av båtarnas rapporter har staben läst (`_relay`, 7.6)
+    buoys: BuoySearch = field(default_factory=BuoySearch)        # flygets bojfält medan det söker (D1)
 
     @property
     def under_ice(self) -> bool:
@@ -1271,6 +1273,7 @@ class WorldTheatre(Theatre):
         self._sunk_search = []
         self._readiness_acts(world)
         self._rhythm_acts(world)
+        self.buoys.step(world, self)
         self._broken_off(world)
         self._calm_down(world)
         self._cleanup(world)
@@ -1556,6 +1559,7 @@ class WorldTheatre(Theatre):
         efter beredskapen `level` före tecknet) och söker i en växande ring, åt var sitt håll, tills beredskapens tid
         gått (`SEARCH_BASE_S` + `SEARCH_PER_LEVEL_S` per steg, efter tecknet)."""
         now = world.time
+        self.buoys.note(now, fx, fy, sigma)
         if level is None:
             level = self.readiness.at(now)
         until = now + int(min(SEARCH_MAX_S, SEARCH_BASE_S + SEARCH_PER_LEVEL_S * self.readiness.at(now)))
