@@ -131,7 +131,7 @@ class BuoySearch:
         b = Sonobuoy(f"{ai.vessel.id}F{self.count}", x, y, False, world.time + BUOY_LIFE_S)
         world.contacts.append(b)
         self.buoys.append(b)
-        world.emit(Transient("buoy", x, y, 1.0, FIELD_SPLASH_LEVEL, b.id, world.time))
+        world.emit(Transient("buoy", x, y, 1.0, FIELD_SPLASH_LEVEL, b.id, world.time, high=True))
         world.mission["war_field_buoys"] = world.mission.get("war_field_buoys", 0) + 1
 
     def _expire(self, world: World) -> None:

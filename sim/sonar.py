@@ -100,6 +100,7 @@ class TransientHeard:
     rl: float = 0.0           # mottagen nivå (dB): vad hydrofonen mätte, utan källans storlek
     own_weapon: bool = False  # ljudet kom från en egen torped
     nuclear: bool = False     # en kärnladdning (källnivån): ingen vanlig detonation, hur nära den än är
+    high: bool = False           # en boj fälld från hög höjd: ett tyngre plask
 
 
 @dataclass
@@ -409,7 +410,8 @@ class SonarStation:
             out.append(TransientHeard(tr.kind, heard_b, se,
                                       desig if track and track.held else None, rl,
                                       own_weapon=own_t is not None,
-                                      nuclear=tr.kind == "explosion" and tr.level >= acoustics.EXPLOSION_NUCLEAR))
+                                      nuclear=tr.kind == "explosion" and tr.level >= acoustics.EXPLOSION_NUCLEAR,
+                                      high=tr.high))
             # en ping ger en skarp bäring på en känd kontakt
             if tr.kind == "ping" and track is not None and track.held and desig:
                 src = next((v for v in world.contacts if v.id == tr.source_id), None)

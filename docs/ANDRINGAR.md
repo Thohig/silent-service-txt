@@ -6,14 +6,14 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 ## 2026-12-22 – D1: flyget fäller sonarbojar medan det söker
 
 - **I spel (världen):** ubåtsjaktflyget lägger ut ett mönster av bojar när fienden söker, inte bara när det redan har ett läge.
-  "Små plask i bäring 127, inget motorljud. Troligen sonobojar", och vid det tredje: "Flyget lägger ut sonobojar i ett
-  mönster: de söker en ubåt här." Flera plask på en gång är något annat: "Flyget lägger en ring sonobojar: de tror sig veta
-  var vi är." Den larmar alltid, också strax efter ett avlägset fält.
+  "Tungt plask i bäring 127, som släppt från hög höjd", och vid det tredje: "Flyget lägger ut sonobojar i ett mönster: de söker
+  en ubåt här." Bojarna kring ett läge hörs annorlunda: "Lätt plask i bäring 127, släppt lågt. De tror sig ha en ubåt här."
+  Det larmar alltid när plasket hörs, också mitt i ett sökfält.
 - **När:** en ring kring en pejling eller sänkning yngre än 3 h (en gång per tecken), annars en linje när beredskapen är uppe.
   Inget i lugn, och inget medan en jagare har ett läge på en ubåt.
 - **Bojarna lyssnar** passivt. En boj som hör båten tre gånger i rad ger flygplanet och jagarna ett läge med 1 nm osäkerhet. Det är
   ovanligt: de är till för att höras, inte för att fånga.
-- **Var:** `sim/buoys.py` (`BuoySearch`), två rader i `sim/campaign.py`, `sonar.buoy.field` i `stations/sonar_room.py`.
+- **Var:** `sim/buoys.py` (`BuoySearch`), två rader i `sim/campaign.py`, `sonar.buoy.field` och `sonar.buoy.ring` i `stations/sonar_room.py`.
   Tester: `tests/test_buoys.py`. `docs/system/scenarier.md` (Bojfältet).
 - **Kalibrering:** fälten försvagades två gånger på vägen. Slutversionen: verktygsboten förlorar 7 av 64
   båtar före och 7 efter. Dötiden är i stort sett oförändrad: andelen av de ojagade luckorna som är längre än 30 min gick

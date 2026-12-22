@@ -1,15 +1,14 @@
 """Flygets bojfält i världen (D1, sim/buoys.py): när det läggs, plasken sonar hör, bojarnas lyssnande och sparfilen."""
 import json
+import math
 import random
 
 from sim import state
 from sim.air import Aircraft, AircraftAI, Sonobuoy
-from sim.acoustics import BUOY_SPLASH_LEVEL
-from sim.buoys import CONTACT_GAP_S, FIELD_BUOYS, FIELD_SPLASH_LEVEL, HITS, BuoySearch
+from sim.buoys import CONTACT_GAP_S, FIELD_BUOYS, HITS, BuoySearch
 from sim.campaign import WorldTheatre
 from sim.enemy import Datum, DestroyerAI
-from sim.entities import Transient
-from sim.events import ReportDelivered
+from sim.events import ReportDelivered, SoundHeard
 from sim.game import Game
 from sim.geo import distance
 from sim.scenario import build_scenario
@@ -98,7 +97,7 @@ def test_sonar_hears_the_splashes_and_the_pattern_without_the_truths_ids():
     _fly(g, th, 1800, lambda: len(th.buoys.buoys) == FIELD_BUOYS)
     _fly(g, th, 60)
     first = next(r for r in out if r.type == "sonar.buoy")
-    assert "sonobojar" in first.text
+    assert "sonoboj" in first.text and "hög höjd" in first.text
     b = th.buoys.buoys[0].state
     s = g.boat.state
     assert first.data["bearing"] is not None and distance(s.x, s.y, b.x, b.y) < 5
@@ -107,39 +106,55 @@ def test_sonar_hears_the_splashes_and_the_pattern_without_the_truths_ids():
     assert not any("P9" in r.text for r in out)
 
 
-def _splashes(plan):
-    """Plask i världen, (sekund, sjömil bort, nivå); båten på turbinen i 5 kn och sjögång 4. Sonars rapporter."""
+def _ring(seed, field=0, more=0):
+    """Flygets riktiga ring (`_drop_pattern`) kring ett läge 0,3–0,7 nm fel, efter `field` av fältets plask på 3 nm och före
+    `more`. Båten på 40 m på turbinen i 5 kn, sjögång 4. (Hörda plask ur ringen, rapporterna före, rapporterna efter.)"""
     g, th, ai, out = _game()
-    w, s = g.world, g.boat.state
+    w, s, rng = g.world, g.boat.state, random.Random(seed)
     th.air.current = None
     w.ais.clear()
     w.contacts.clear()
     w.env.sea_state = 4
     s.speed = s.ordered_speed = 5.0
     g.boat.sys.propulsion = "turbine"
-    for t in range(200):
-        for at, nm, level in plan:
-            if at == t:
-                w.emit(Transient("buoy", s.x + nm, s.y, 1.0, level, "P9F1", w.time))
+    ai.rng = random.Random(seed)
+    heard = []
+    g.bus.subscribe(SoundHeard, lambda e: heard.append(e) if e.kind == "buoy" else None)
+    laid = [5 + 40 * i for i in range(field)] + [200 + 40 * i for i in range(more)]
+    n = before = 0
+    for t in range(220 + 40 * more):
+        if t in laid:
+            th.buoys._drop(w, ai, s.x + 3.0, s.y)
+        if t == 150:
+            n, before = len(heard), len(out)
+            a, r = rng.uniform(0, 2 * math.pi), rng.uniform(0.3, 0.7)
+            ai.datum = Datum(s.x + r * math.sin(a), s.y + r * math.cos(a), 50.0, 0.5, w.time)
+            ai._drop_pattern(w)
+        if t == 160:
+            n = len(heard) - n
         g.tick()
-    return [r for r in out if r.type.startswith(("sonar.buoy", "sonar.suggest.quiet"))]
+    types = [[r.type for r in part if r.type.startswith(("sonar.buoy", "sonar.suggest.quiet"))]
+             for part in (out[:before], out[before:])]
+    assert all(r.alarm for r in out if r.type == "sonar.buoy.ring")
+    return n, *types
 
 
-def test_a_ring_close_by_is_never_called_distant_and_gives_the_alarm():
-    for nm in (0.3, 0.5, 0.7):
-        out = _splashes([(5, nm, BUOY_SPLASH_LEVEL)] * 3)
-        assert [r.type for r in out] == ["sonar.buoy", "sonar.suggest.quiet"], nm
-        assert out[0].alarm and "sjömil" not in out[0].text and "svagt" not in out[0].text.lower()
+def test_the_ring_gives_the_alarm_though_one_splash_is_heard_and_whatever_field_came_before():
+    single = 0
+    for seed in range(12):
+        for field, first in ((0, []), (2, ["sonar.buoy", "sonar.suggest.quiet"]),
+                             (3, ["sonar.buoy", "sonar.suggest.quiet", "sonar.buoy.field"])):
+            n, before, after = _ring(seed, field)
+            assert before == first
+            assert after == (["sonar.buoy.ring", "sonar.suggest.quiet"] if n else []), (seed, field, n)
+            single += n == 1
+    assert single >= 12                                      # det vanliga: bara en av ringens bojar hörs
 
 
-def test_a_distant_field_does_not_silence_the_alarm_for_a_ring():
-    field = [(5, 3.0, FIELD_SPLASH_LEVEL), (45, 3.0, FIELD_SPLASH_LEVEL)]
-    out = _splashes(field + [(105, 0.3, BUOY_SPLASH_LEVEL)] * 3)
-    ring = next(r for r in out if r.type == "sonar.buoy.ring")
-    assert ring.alarm and "ring" in ring.text and "кольцо" in ring.speech
-    assert [r.type for r in out[out.index(ring):]].count("sonar.suggest.quiet") == 1
-    out = _splashes(field + [(85, 3.0, FIELD_SPLASH_LEVEL)] + [(145, 0.3, BUOY_SPLASH_LEVEL)] * 3)
-    assert [r.type for r in out if "suggest" not in r.type] == ["sonar.buoy", "sonar.buoy.field", "sonar.buoy.ring"]
+def test_the_rest_of_a_field_is_silent_after_the_pattern_is_said():
+    n, before, after = _ring(1, field=3, more=9)            # plask ända till nio minuter efter det första
+    assert before[-1] == "sonar.buoy.field"
+    assert after == (["sonar.buoy.ring", "sonar.suggest.quiet"] if n else [])
 
 
 def _one_buoy(noisy):
