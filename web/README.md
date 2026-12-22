@@ -102,8 +102,8 @@ Uppdragen står i menyn bara med `?utveckling=1` (7.6) och startar där (6.5): o
 
 Skärmbilder av menyn och varje vy, jämförda med referensbilderna i `web/client/bilder/referens/<plattform>/`
 (`bilder/bilder.spec.ts`, `playwright.bilder.config.ts`, bara Chromium, 1600×1000): menyn, inledningen, och översikten, centralen,
-sjökortet (i spelets färger och i de andra, `sjökort ljust/mörkt`), sonar, ubåten, utsikten, loggboken, hytten och
-mässen i `kuba-kort` (på djupet, jagaren) och `konvoj-kort` (periskopet ger ett svep), och översikten och bryggan i
+sjökortet (i spelets färger och i de andra, `sjökort ljust/mörkt`), sonar, ubåten, utsikten, torpedrummet,
+loggboken, hytten och mässen i `kuba-kort` (på djupet, jagaren) och `konvoj-kort` (periskopet ger ett svep), och översikten och bryggan i
 `ovning-kort` i ytläge; i mörka och ljusa färger, utom `kuba-kort`, som går på natten i rött ljus (`body.rott`), samma
 i båda färgsättningarna: det prövas bara i mörka (`test/bilder.test.ts` ser att ingen ljus referens är lik den mörka), ~20 s.
 Bildjämförelsen körs av `tests/valj.py` när klientens utseende, bygget, nätet eller `sim/` ändrats (rapporterna,

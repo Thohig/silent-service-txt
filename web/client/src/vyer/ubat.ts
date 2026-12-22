@@ -19,7 +19,7 @@ export const SMAL_PX = 800;
 /** Lägre än så (HULL_MIN_H, 22 rader): ingen genomskärning; inte heller när profilen och tavlan då får mindre än
  *  KROPP_MIN_PX (rubriken och förklaringen tar mer i ett smalt fönster). */
 export const LAG_PX = 420;
-export const KROPP_MIN_PX = 260;
+export const KROPP_MIN_PX = 220;      // 260 före båtremsan (R1), som tar 40 px av höjden
 /** Profilens andel av bredden: 60 %, 45 % när panelerna står i två spalter (PROFILE_SHARE, PROFILE_SHARE_TWO). */
 export const PROFIL_ANDEL = 0.6;
 export const PROFIL_ANDEL_TVA = 0.45;

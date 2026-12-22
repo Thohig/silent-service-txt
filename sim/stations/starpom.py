@@ -43,7 +43,9 @@ from ..reports import Quality
 from ..russian import ru
 from .base import Station
 from . import mess
+from . import rooms as walk
 from .mess import MessMixin
+from .rooms import RoomsMixin
 from .engineering import EngineReport, SetPropulsion, Ventilate
 from .navigation import (AttackApproach, BottomFix, EchoSounder, FollowFairway, GoToOpening, GoToStation,
                          GoToWait, IceReport, NavigationStation, ReportPosition, SetCourse,
@@ -361,7 +363,7 @@ RU_PHRASES = {
 phrases.register_ru(RU_PHRASES)
 
 
-class FirstOfficer(MessMixin, Station):
+class FirstOfficer(MessMixin, RoomsMixin, Station):
     role = Role.XO
     # båten kom tillbaka ur vilan på en annan plats (sjömil, kurs dit), till lägesrapporten; klassens värde:
     # en sparfil från före flytten
@@ -374,7 +376,7 @@ class FirstOfficer(MessMixin, Station):
                     r"(?:överlämna|overlamna|lämna över|lamna over|ge) befalet(?: till starpom)?)",
                     lambda m: HandOver(), "starpom har befälet"),
         CommandSpec(r"(?:jag (?:har|tar) (?:befälet|befalet)|(?:kaptenen )?till centralen|"
-                    r"gå till centralen|ga till centralen)",
+                    r"(?:gå|ga) (?:till )?(?:centralen|(?:avdelning )?3))",
                     lambda m: TakeBack(), "jag har befälet"),
         CommandSpec(r"(?:ring (?:centralen|starpom)|lägesrapport|lagesrapport)",
                     lambda m: CallCentral(), "lägesrapport"),
@@ -383,6 +385,7 @@ class FirstOfficer(MessMixin, Station):
         CommandSpec(r"väck mig (?:vid |klockan |kl\.? )?(\d{1,2})(?:[:.](\d{2}))?",
                     _wake_at, "väck mig 04:30"),
         *mess.COMMANDS,
+        *walk.COMMANDS,
     ]
 
     # larmförslaget starpom just verkställt själv (typ, order, sekund): Game frågar keeps_time_scale samma
@@ -393,7 +396,7 @@ class FirstOfficer(MessMixin, Station):
     def __init__(self, game):
         super().__init__(game)
         self.in_command = False
-        self.captain_at = "central"         # central eller cabin
+        self.captain_at = "central"         # central, cabin, mess eller ett av rummen (`sim/rooms.py`, `WALKS`)
         self.sleeping = False
         self.ring_t: int | None = None      # telefonen ringer sedan
         self.orderly_t: int | None = None   # ordonnansen knackade
@@ -448,6 +451,9 @@ class FirstOfficer(MessMixin, Station):
                 "decision_why": suggestion_why(self.asking.get("why")) if self._decision() else None,
                 **self._mess_fields()}
 
+    def room_items(self, at: str) -> list:
+        return self._room_items()
+
     def _decision(self) -> str | None:
         """Förslaget som väntar på kaptenens ja eller nej sedan han svarat i telefonen."""
         if not self.in_command or self.asking is None or self.ring_t is not None:
@@ -498,13 +504,14 @@ class FirstOfficer(MessMixin, Station):
                 self.say("xo.time_refused")
                 return True
             self.sleeping = self.sleeping and order.scale > REST_SCALE
+            self.scale_before = None        # kaptenen väljer själv: centralen ändrar den inte tillbaka
         if isinstance(order, (AcceptSuggestion, DeclineSuggestion)) and self.in_command and \
                 self.ring_t is not None:
             self._answer()                  # ja eller nej: kaptenen lyfter luren först
         return False
 
     def on_order(self, order: Order) -> None:
-        if self._mess_order(order):
+        if self._mess_order(order) or self._room_order(order):
             return
         match order:
             case HandOver():
@@ -515,7 +522,9 @@ class FirstOfficer(MessMixin, Station):
                 if self._issued_by != BY_ROOM:      # kaptenen har loggat ut: ingen hör kvittensen
                     self.say("xo.took", self._situation(), kind="ack", extra_delay=-1)
             case TakeBack():
-                if not self.in_command:
+                if not self.in_command and self.captain_at != "central":
+                    self._walk("central")       # kaptenen har befälet och kommer tillbaka ur en avdelning
+                elif not self.in_command:
                     self.say("xo.captain_has")
                 else:
                     self._arrive()
@@ -564,6 +573,7 @@ class FirstOfficer(MessMixin, Station):
         """Starpom tar befälet och kaptenen går till hytten."""
         self.in_command = True
         self.captain_at = "cabin"
+        self.scale_before = self.called_t = self.call_data = None
         self.phone_orders = {}
         self.decisions = []
         self.pending = []
@@ -688,6 +698,7 @@ class FirstOfficer(MessMixin, Station):
     # --- väckning ------------------------------------------------------------------
     def _on_report(self, e: ReportDelivered) -> None:
         r = e.report
+        self._call_to_central(r)
         if not self.in_command or not r.alarm or r.role == self.role.value or r.kind == "suggest":
             return
         level = alarm_level(r.type)
@@ -711,7 +722,7 @@ class FirstOfficer(MessMixin, Station):
         self.game.log(f"STARPOM väcker ({level}): {reason}")
         if level == "info":
             self.lamp = True
-            if self.captain_at == "mess":   # i mässen avbryter också sonar kortspelet
+            if self.captain_at != "cabin":  # i mässen avbryter också sonar kortspelet, och i rummen likaså
                 self.game.set_time_scale(1, "mässen")
             return
         self.sleeping = False

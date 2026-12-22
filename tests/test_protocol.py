@@ -49,7 +49,7 @@ def test_views_and_events_survive_the_wire(key):
             g.command(ORDERS[t])
         g.tick()
         if t % 100 == 99:
-            for name in ("status", "chart", "profile", "sonar", "systems", "overview", "heard_contacts"):
+            for name in ("status", "chart", "profile", "sonar", "systems", "overview", "rooms", "heard_contacts"):
                 v = getattr(g, name)()
                 assert wire.loads(wire.dumps(v)) == v, name
             for v in (g.bridge_picture, g.periscope_picture):
@@ -102,7 +102,7 @@ def test_nothing_from_the_truth_goes_over_the_wire():
             far.command("ja")
         far.tick()
         if t % 60 == 0:
-            for name in ("chart", "profile", "sonar", "systems", "overview", "heard_contacts"):
+            for name in ("chart", "profile", "sonar", "systems", "overview", "rooms", "heard_contacts"):
                 getattr(far, name)()
             far.bridge_picture
     ids = {v.id for v in g.world.contacts} | {getattr(a, "id", None) for a in g.world.ais} - {None}

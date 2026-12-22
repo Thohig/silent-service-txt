@@ -14,7 +14,7 @@ och flyg i sikte eller en jagare nära ger förslag att dyka.
 """
 from __future__ import annotations
 
-from .. import phrases
+from .. import phrases, rooms
 from .. import russian as R
 from ..arctic import STATION_LIGHT_NM
 from ..crew import Role
@@ -84,6 +84,8 @@ def _contact(d: dict) -> str:
 
 
 
+ROLL_FROM_B = 3         # så grov sjö rullar båten i ytläge
+HEAVE_FELT_M = 0.5      # så mycket sug på djupet märks i avdelningarna
 SEA_WORDS = ((0, "Spegelblankt"), (2, "Lugn sjö"), (4, "Måttlig sjö"), (6, "Grov sjö"),
              (99, "Hård sjö"))
 
@@ -205,6 +207,13 @@ class BridgeWatch(Station):
             self.say("bridge.clearing", {"seconds": BRIDGE_CLEAR_S}, kind="ack")
         elif b == "shut" and prev == "clearing":
             self.say("bridge.shut", kind="done")
+
+    def room_items(self, at: str) -> list:
+        """Sjögången, så som den märks i båten: i ytläge från måttlig sjö, på litet djup när sjön suger."""
+        own, sea = self.own, self.world.env.sea_state
+        if own.surfaced and sea >= ROLL_FROM_B or own.heave_amp_m >= HEAVE_FELT_M:
+            return [rooms.sense("sea", {"surfaced": own.surfaced})]
+        return []
 
     def system_items(self) -> list:
         s = self.own.sys

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .. import acoustics, phrases
+from .. import acoustics, phrases, rooms
 from ..crew import Role
 from ..damage import CAP_T, COMPONENT_COMPARTMENT, bilge_capacity
 from ..events import ChargeHeard, OwnSoundMade
@@ -465,6 +465,11 @@ CREEP_AFTER_HUNT_S = 600    # smygmotor föreslås inte förrän jakten varit ty
 SMOKE_SEARCH_AFTER_VAK_S = 300   # röken: "ingen öppning" sägs inte så nyss efter förslaget om en
 
 
+TILT_FELT_DEG = 8.0         # så brant märks lutningen i avdelningarna
+GROAN_FELT_S = 8            # så länge står skrovknaket kvar i rummet
+TURBINE_LOUD_KN = 12.0      # turbinen mullrar genom skotten från den här farten
+
+
 class EngineeringStation(Station):
     role = Role.ENGINEER
     # skadorna av sjunkbomber: när seriens första sades, och de som kommit efter (sägs tillsammans efter DAMAGE_MERGE_S);
@@ -472,6 +477,7 @@ class EngineeringStation(Station):
     damage_series_t = -10**9
     damage_last_t = -10**9          # senaste skadan av en sjunkbomb (skadekontrollen säger provdjupet efter serien)
     _damage_batch: tuple[dict, ...] = ()
+    groan_t: int = -10**9           # skrovet knakade senast (hörs i alla avdelningar, också när maskin inget säger)
     COMMANDS = [
         CommandSpec(r"smygmotor|elmotor|smyg", lambda m: SetPropulsion("electric"), "smygmotor"),
         CommandSpec(r"turbin|huvudmaskin|turbindrift", lambda m: SetPropulsion("turbine"), "turbin"),
@@ -549,6 +555,24 @@ class EngineeringStation(Station):
                     "steam_leak": s.steam_leak, "hull": s.hull, "flooding": s.flooding,
                     "co2": s.co2, "health": dict(s.health), "fire": s.fire, "fire_room": s.fire_room,
                     "smoke": s.smoke})
+
+    # --- avdelningarna ----------------------------------------------------------------
+    def room_items(self, at: str) -> list:
+        """Maskineriet, lutningen, skrovet och ljuset, så som det märks i rummet."""
+        own, s = self.own, self.own.sys
+        out: list = []
+        if abs(own.pitch) > TILT_FELT_DEG:
+            out.append(rooms.sense("tilt.bow" if own.pitch > 0 else "tilt.stern"))
+        if self.now - self.groan_t <= GROAN_FELT_S:
+            out += [rooms.sense("groan"), rooms.Cue("skrovknak", 0.8)]
+        kn_ = own.state.speed
+        if kn_ >= 1 and s.propulsion == "turbine" and own.power:
+            out.append(rooms.sense("turbine", {"fast": kn_ >= TURBINE_LOUD_KN, "room": at}))
+        elif kn_ >= 1 and s.propulsion == "electric":
+            out.append(rooms.sense("electric", {"room": at}))
+        if not own.power:
+            out.append(rooms.sense("dim", {"scram": s.reactor == "scram"}))
+        return out
 
     # --- systemtavlan ---------------------------------------------------------------
     def system_items(self) -> list:
@@ -840,6 +864,7 @@ class EngineeringStation(Station):
                     continue
                 self._last_shock = self.now
             if type == "hull.groan":
+                self.groan_t = self.now
                 # knaket hörs alltid ombord; maskin säger det bara när någon kan lyssna
                 if not self.game.knowledge.hunted(self.now) or \
                         self.now - self._last_groan < GROAN_SAY_S:

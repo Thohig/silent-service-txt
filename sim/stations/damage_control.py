@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .. import phrases
+from .. import phrases, rooms
 from .. import russian as R
 from ..crew import Role
 from ..damage import (BEARING_HOT_KN, BEARING_WARN_S, CAP_T, DEEP_FRAC, DEEP_WARN_S, DRY_T,
@@ -330,6 +330,12 @@ class DamageControlStation(Station):
         s = self.own.sys
         return {**({"pumps": "bilge"} if pumping(self.own) else {}), "leak_rate": s.leak_rate,
                 "repairing": None if s.dmg.repair is None else "quiet" if s.dmg.repair_quiet else "loud"}
+
+    def room_items(self, at: str) -> list:
+        """Rött sken där det läcker."""
+        dmg = self.own.sys.dmg
+        return [rooms.Glow(r, "alarm", "leak")
+                for r in dict.fromkeys(rooms.compartment_room(k.compartment) for k in dmg.leaks)]
 
     def order_in_force(self, order: Order) -> bool | None:
         if isinstance(order, Repair) and order.component is not None:

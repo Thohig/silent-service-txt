@@ -88,9 +88,9 @@ först och klienten under "I klienten".
   rubriken "förstorad · Tab nästa panel · Esc översikten"; Esc tillbaka. Ett klick på en panel förstorar den
   (INSTRUMENTEN, SJÖKORT, VATTENFALL, DJUP och SYSTEM; kontakterna inget), och orden `instrument` (klientens), `sjökort`,
   `sonar` och `ubåt` växlar den. `central`, `centralen` och `centralposten` är översikten. Utsikten (`utsikt`, `brygga`)
-  och hytten (`hytt`) är egna skärmar utan plats i Tab-ordningen. Loggens rad när kaptenen tar befälet och handbokens
+  är tornet och `hytt` avdelning 2: kaptenen går dit, och de står inte i Tab-ordningen. Loggens rad när kaptenen tar befälet och handbokens
   rader om vyerna och tangenterna står i `vyord.ts` (terminalens `befal.vyer` och `handbok` gäller verkstaden). Överst
-  på skärmen står en dold plats för båtremsan (`nav.batremsa`, R1).
+  på skärmen står båtremsan (nedan).
 - **Sjökortet**: `Station.chart_items()` ger ritelement (`sim/chart.py`) ur
   kunskapen i beräknade koordinater; `Game.chart()` samlar, `ui/chart_render.py`
   rastrerar (en rad = två kolumner i höjd). Blyertsmärken (`PlotTeam.pencil`, ur `SoundHeard`, och ur `EventSighted` när bryggan eller periskopet
@@ -225,22 +225,30 @@ först och klienten under "I klienten".
   telefonen lyser också när centralen öppnas första gången strax efter en rapport. Zonerna har en egen färg också i
   rött ljus (terminalen behåller där sin gula). Under 760 × 400 bildpunkter står avläsningarna som rader (`READOUT_WALLS`), aldrig mindre text. Inga
   egna tangenter.
-- **Hytten i webbklienten** (5.3, 2026-12-20; `web/client/src/vyer/hytt.ts`, förlagan `ui/cabin.py` och
-  `ui/cabin_render.py`): öppnas av sig själv när starpom tar befälet och stängs när kaptenen har det igen
-  (`Spelskarm.befalsskifte`, som `_follow_command`), och står i Tab-ordningen bara då (`tabOrdning(starpom)`; ordet
-  `hytt` står nu i handboken). Hytten som en scen i SVG: rörstråken, «Каштан» med lampan (släckt, lyser, blinkar när det
-  ringer), almanackan med orderns dag, skeppsklockan, repeatrarna för kurs och djup, dörren med ljuset under (steg,
-  på glänt med en ljuskil), skrivbordet med nattlampan och kojen (filten uppe när kaptenen ligger, zzZ när han sover).
-  Under den raden med starpoms stående order, och raden om telefonen eller beslutet; ERT BESLUT som en lapp mitt i
-  bilden med stationens egna ord. Enter på en tom rad svarar när det ringer (`svara`, med rad i loggen). I mässen
-  (`captain_at` mess) i stället kortbordet: duken, motspelarnas baksidor (◆ anfaller, ◇ försvarar), leken med
-  trumfkortet tvärs under och antalet, omgångens par (försvaret förskjutet över anfallet), kaptenens hand numrerad
-  (det som går att lägga eller slå med upplyft med kant), vems tur det är och givarna. Färgerna `--h-*` i alla tre
-  uppsättningarna; texterna ur `ord.json` `hytt` (`ui/cabin.py` `CABIN_TITLE`/`MESS_HINT`, `ui/cabin_render.py`
-  `TURNS`/`OUTCOMES`/`CALL_RING` …). Textual-hyttens mässen är samma bord i tecken (`cabin_render._mess`). Tester:
-  `web/client/test/hytt.test.ts` mot fixturen `hytt` (kaptenen lämnar över, ringer och går till mässen).
-  I scenarierna (M6.7–6.8): samma hytt i workern (`web/worker.py`), sömnen i 60× på workerns klocka (57× i Chromium
-  med Pyodide, e2e `ensam.spec.ts`), väckningen, telefonen och Enter som svarar; ljudet i `docs/system/granssnitt.md`.
+- **Båtremsan** (R1, 2026-12-22; `web/client/src/vyer/batremsa.ts`, `nav.batremsa`): båten i genomskärning överst i alla
+  vyer, förut till vänster, i instrumentens linjespråk: 1 torpedrummet, 2 kojerna och mässen, 3 centralen, 4 radiohytten,
+  5 maskinrummet och tornet. En pil under rummet där kaptenen är. Sken där något händer (`RoomsView.glows`): gult i
+  torpedrummet vid laddning, rött där det läcker (läckan går före), en punkt i radiohytten medan ett telegram tas emot
+  och 2 min efter. Ett klick går dit. I ett litet fönster (under 760 px brett eller 640 högt) en rad förkortningar.
+  Namnen, numren och orderna står i `sim/rooms.py` `NAMES` och når klienten genom `ord.json` `avdelningar`. Dold mot en
+  server som saknar rummen; stilla under en överfart och efter slutet.
+- **Avdelningarna** (R1; förut Hytten i webbklienten, 5.3; `web/client/src/vyer/avdelningar.ts`, alias `hytt`): rummet
+  kaptenen är i, som text. Inga bilder av rummen, inga figurer, inga instrument. Överst mässingsskylten, sedan rummets rader
+  (`RoomsView.lines`, tonen dim/warn/alarm), en kursiv rad med det man märker och hör (`senses`: lutning över 8°, knak,
+  turbinen eller smygmotorn, mörkret, sjön, tystnaden, starka pingar, sjunkbomber, propellrar, eget skott; aldrig bäringar
+  eller siffror), vem som har befälet, och telefonen: vakthavandes kallelse (`call`) eller starpoms samtal. Hytten
+  (`cabin`) och mässen (`mess`) är avdelning 2: i hytten almanackan, repeatrarna och dörren som rader, ERT BESLUT som en
+  lapp, Enter svarar när det ringer; i mässen kortbordet (duken, motspelarnas baksidor med ◆ anfaller och ◇ försvarar,
+  leken med trumfen, omgångens par, handen numrerad, turen och givarna) med färgerna `--h-*`. Under en överfart
+  lappen om resan. Kärnan är `Station.room_items(at)` → `Game.rooms()` (`sim/rooms.py`; se `docs/system/besattning.md`).
+  **Vyn följer platsen** (`Spelskarm.platsbyte`): ett rum öppnar avdelningarna, tornet utsikten, centralen översikten;
+  byts bara när platsen byts, så en vy kaptenen själv öppnat står kvar. **Pilarna** (`Spelskarm.pil`) med tom orderrad, i
+  den oförstorade översikten och i avdelningarna: ← → en avdelning förut eller akterut, ↑ tornet, ↓ och Esc centralen; de
+  är order (`gå …`) utan rad i loggen, och en nedhållen pil är ett steg. Orderradens historik är därför ↑ ↓ bara när raden
+  har text (ett mellanslag räcker), inte ctrl+↑ ↓, som är Mission Control på Mac. Förstorade paneler och utsikten har
+  sina egna pilar. En panel (ordet eller Tab) ur ett rum går till centralen, där instrumenten finns; har starpom befälet
+  säger en rad i stället hur man tar över. Tester: `web/client/test/batremsa.test.ts`, `avdelningar.test.ts`, e2e
+  `ensam.spec.ts`. `RoomsView.cues` är rummets läge för ljudet, inte inkopplat än.
 - **Systemtavlan**: `Station.system_items()` ger element (`sim/systems.py`):
   `Gauge` (panel, etikett, text, tillstånd ok/info/av/varning/fara, ev. stapel), `Compartment`
   (nio avdelningar, maskin), `TubeRack` (torpedrum), `Flooding`. Ur egna instrument

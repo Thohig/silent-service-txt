@@ -40,7 +40,8 @@ if TYPE_CHECKING:
 Transport = Callable[[str], str]
 
 # frågor som byggs en gång per läge (vyernas version) och därför kan hållas i klienten
-CACHED = frozenset({"status", "chart", "profile", "sonar", "systems", "overview", "pictures", "heard", "clock"})
+CACHED = frozenset({"status", "chart", "profile", "sonar", "systems", "overview", "rooms", "pictures", "heard",
+                    "clock"})
 
 
 class GameHost:
@@ -115,6 +116,9 @@ class GameHost:
 
     def op_overview(self):
         return self.game.overview()
+
+    def op_rooms(self):
+        return self.game.rooms()
 
     def op_pictures(self) -> tuple:
         g = self.game
@@ -227,6 +231,9 @@ class RemoteGame:
     def overview(self):
         return self._cached("overview")
 
+    def rooms(self):
+        return self._cached("rooms")
+
     @property
     def bridge_picture(self):
         return self._cached("pictures")[0]
@@ -244,7 +251,7 @@ class RemoteGame:
 
 
 # ---------------------------------------------------------------------- push (servern äger klockan)
-VIEWS = ("status", "chart", "profile", "sonar", "systems", "overview", "pictures", "heard")
+VIEWS = ("status", "chart", "profile", "sonar", "systems", "overview", "rooms", "pictures", "heard")
 PROTOCOL = 5                    # höjs när servern och sidan inte längre förstår varandra
 
 
@@ -649,6 +656,9 @@ class PushGame:
 
     def overview(self):
         return self._views["overview"]
+
+    def rooms(self):
+        return self._views["rooms"]
 
     @property
     def bridge_picture(self):

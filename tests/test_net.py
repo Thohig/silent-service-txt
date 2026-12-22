@@ -74,7 +74,7 @@ def test_the_room_runs_at_the_lowest_time_scale_any_captain_chose():
 def test_the_first_push_has_every_view_and_nothing_is_sent_twice():
     room, (a, _) = _manned()
     msg = wire.loads(a.push())["push"]
-    assert set(msg["views"]) == {"status", "chart", "profile", "sonar", "systems", "overview", "pictures", "heard"}
+    assert set(msg["views"]) == {"status", "chart", "profile", "sonar", "systems", "overview", "rooms", "pictures", "heard"}
     assert a.push() is None                          # inget hänt
     room.advance(1.0)
     again = wire.loads(a.push())["push"]

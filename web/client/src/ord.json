@@ -1605,7 +1605,10 @@
      "ta upp",
      "klar",
      "ny giv",
-     "spela vidare"
+     "spela vidare",
+     "gå 1 (torpedrummet, 2 kojerna, 4 radiohytten, 5 maskin)",
+     "gå torpedrummet",
+     "gå tornet"
     ]
    ],
    [
@@ -3075,6 +3078,62 @@
    "♦"
   ]
  },
+ "avdelningar": [
+  {
+   "rum": "torpedrum",
+   "nummer": "1",
+   "namn": "Torpedrummet",
+   "ru": "ТОРПЕДНЫЙ ОТСЕК",
+   "kort": "TORP",
+   "ga": "gå torpedrummet",
+   "text": "Längst förut. Tuberna i två rader, reservtorpederna i ställen längs sidorna."
+  },
+  {
+   "rum": "kojer",
+   "nummer": "2",
+   "namn": "Kojerna och mässen",
+   "ru": "ЖИЛОЙ ОТСЕК",
+   "kort": "KOJ",
+   "ga": "gå kojerna",
+   "text": "Kojerna i tre våningar, gardinerna fördragna. Längst in mässen med sitt bord."
+  },
+  {
+   "rum": "central",
+   "nummer": "3",
+   "namn": "Centralen",
+   "ru": "ЦЕНТРАЛЬНЫЙ ПОСТ",
+   "kort": "CENTR",
+   "ga": "gå centralen",
+   "text": ""
+  },
+  {
+   "rum": "radiohytt",
+   "nummer": "4",
+   "namn": "Radiohytten",
+   "ru": "РАДИОРУБКА",
+   "kort": "RADIO",
+   "ga": "gå radiohytten",
+   "text": "Trångt som ett skåp. Mottagarna från golv till tak, telegrafistens stol fastskruvad."
+  },
+  {
+   "rum": "maskinrum",
+   "nummer": "5",
+   "namn": "Maskinrummet",
+   "ru": "ТУРБИННЫЙ ОТСЕК",
+   "kort": "MASK",
+   "ga": "gå maskinrummet",
+   "text": "Smala gångar mellan maskinerna, durkplåt och handledare."
+  },
+  {
+   "rum": "torn",
+   "nummer": "",
+   "namn": "Tornet",
+   "ru": "БОЕВАЯ РУБКА",
+   "kort": "TORN",
+   "ga": "gå tornet",
+   "text": "Kommandotornet. Lejdaren upp mot luckan."
+  }
+ ],
  "loggbok": {
   "rubrik": "LOGGBOKEN",
   "rubrik_ru": "ВАХТЕННЫЙ ЖУРНАЛ",

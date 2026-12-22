@@ -47,6 +47,7 @@ export class Orderrad {
   readonly el = el("footer", "orderrad");
   readonly input = el("input", "order");
   private forslagEl = el("div", "forslag");
+  /** Tidigare order: ↑↓ med text i raden (R1; med tom rad går kaptenen i båten med pilarna). */
   private historik: string[] = [];
   private plats = 0;
   private visat = "";
@@ -70,7 +71,7 @@ export class Orderrad {
     this.input.setAttribute("aria-label", "Order");
     this.input.addEventListener("keydown", (e) => this.tangent(e));
     this.el.append(this.forslagEl, el("div", "rad", el("span", "prompt", "›"), this.input,
-      el("span", "hjalp", "Tab panelerna · logg loggboken · ja/nej på förslaget")));
+      el("span", "hjalp", "← → ↑ ↓ gå i båten · Tab panelerna · logg loggboken · ja/nej på förslaget")));
     this.forslagEl.hidden = true;
   }
 
@@ -108,15 +109,15 @@ export class Orderrad {
       if (this.input.value) this.input.value = "";
       else this.esc();
     } else if (!this.input.value && !e.altKey && !e.ctrlKey && !e.metaKey && this.vytangent(e.key, e.repeat)) {
-      e.preventDefault();                       // vyns tangent, före historiken
+      e.preventDefault();                       // vyns tangent, eller båtens pilar
     } else if (e.key === "PageUp" || e.key === "PageDown") {
       e.preventDefault();
       this.bladdra(e.key === "PageUp" ? -1 : 1);
-    } else if (e.key === "ArrowUp" && this.historik.length) {
+    } else if (e.key === "ArrowUp" && this.input.value && this.historik.length) {
       e.preventDefault();
       this.plats = Math.max(0, this.plats - 1);
       this.input.value = this.historik[this.plats] ?? "";
-    } else if (e.key === "ArrowDown" && this.historik.length) {
+    } else if (e.key === "ArrowDown" && this.input.value && this.historik.length) {
       e.preventDefault();
       this.plats = Math.min(this.historik.length, this.plats + 1);
       this.input.value = this.historik[this.plats] ?? "";

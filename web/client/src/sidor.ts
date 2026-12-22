@@ -45,7 +45,8 @@ export class Handbok implements Sida {
       rutnat((H.order as [string, string[]][]).map(([h, o]) => [h, o.join(" · ")])),
       el("h3", "", H.vyer_rubrik),
       rutnat([[vyer, vyord], [ljud, [...ljudord, ...Object.keys(PINGORD)].join(" · ")],
-        ...(H.tangenter as [string, string][]).map(([k, t]): [string, string] => [k, HANDBOK_TANGENTER[k] ?? t])]),
+        ...Object.entries(HANDBOK_TANGENTER),
+        ...(H.tangenter as [string, string][]).filter(([k]) => !(k in HANDBOK_TANGENTER))]),
       el("h3", "", H.ord_rubrik), el("p", "dim", H.ord_inledning), ord,
     );
   }

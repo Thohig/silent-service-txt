@@ -43,9 +43,11 @@ describe("huvudskärmen över en hel duell", () => {
     const { skarm, skickat } = spela("duell");
     skarm.order("kurs 120");
     skarm.order("tal larm");
-    skarm.order("hytten");
+    skarm.order("logg");
     expect(skickat).toEqual(["kurs 120"]);
-    expect(skarm.vy?.namn).toBe("hytt");                      // vyns ord öppnar hytten, som i ui/app.py
+    skarm.order("hytten");
+    expect(skickat).toEqual(["kurs 120", "gå kojerna"]);       // avdelning 2: kaptenen går dit (R1)
+    expect(skarm.vy?.namn).toBe("avdelningarna");                      // och vyn öppnas genast
     expect(skarm.logg.rader.some((r) => r.includes("Kapten:kurs 120") || r.includes("Kapten: kurs 120") || /Kapten:\s*kurs 120/.test(r))).toBe(true);
   });
 
@@ -246,7 +248,7 @@ describe("starpoms rundtur vid kajen (7.6)", () => {
     expect(skarm.vy).toBeNull();
     for (const namn of ["sjökort", "sonar", "ubåt", "utsikt", "hytt"]) {
       steg(namn);
-      expect(skarm.vy?.namn).toBe(namn);
+      expect(skarm.vy?.namn).toBe(namn === "hytt" ? "avdelningarna" : namn);
     }
     skarm.oppna("sonar");                            // kaptenen tittar på något annat under steget
     steg("hytt");

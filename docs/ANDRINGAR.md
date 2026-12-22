@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – R1: båten som karta
+
+- **I spel:** kaptenen befinner sig någonstans i båten. Överst i alla vyer står båten med fem avdelningar och tornet, var han
+  är och var något händer (laddning, läcka, telegram). Med tom orderrad går han med pilarna, med ett klick eller med `gå
+  radiohytten`, `gå 4`; Esc till centralen. Rummen är text: vad som finns där och vad man märker och hör, utan siffror.
+- **Tiden** går i 10× i avdelningarna när det är lugnt, och vakthavande kallar vid larm, förslag och telegram.
+- **Ändrat:** hyttens vy är avdelningarnas (`hytt` kvar som alias), och bilderna av hytten och mässen är borta; kortbordet är
+  kvar. Tab går bara mellan panelerna, utsikten är tornet. Orderradens historik är ↑ ↓ bara när raden har text. Tystnad i
+  båten stoppar kortspelet.
+- **Var:** `sim/rooms.py`, `sim/stations/rooms.py`, `Station.room_items`, `Game.rooms()` (vyn `rooms` i `GameView`); klientens
+  `batremsa.ts`, `avdelningar.ts`, `skarm.ts` (`platsbyte`, `pil`). Tester: `tests/test_avdelningarna.py`, `batremsa.test.ts`.
+- **Äldre världar** läses utan migrering, och klienten tål en server utan rummen. Rumsljuden kopplas in efter L3.
+- **Kalibrering:** ingen; fingeravtrycket är oförändrat.
+
 ## 2026-12-22 – K1 rättat efter granskningen: linjen på kortet, och skytten när området stängt
 
 - **I spel:** en kaptens nya båt i Karibien har karantänlinjen på kortet där den ligger när han går in. Förut låg märket kvar

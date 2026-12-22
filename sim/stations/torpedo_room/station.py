@@ -11,7 +11,7 @@ from ...reports import Quality
 from ...sonar_view import TorpedoTrace
 from ...systems import INFO, OK, WARN, Gauge, TubeRack
 from ...entities import Transient
-from ... import acoustics
+from ... import acoustics, rooms
 from ...weapons import TORPEDO_TYPES, launch_decoy
 from ..base import Proposal, Station
 from .common import (
@@ -319,6 +319,10 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
                          f"ladda tub {n} {typ}", {"tube": n, "type": typ})]
 
     # --- sjökortet -------------------------------------------------------------------
+    def room_items(self, at: str) -> list:
+        """Gult sken på båtremsan medan en tub laddas om."""
+        return [rooms.Glow("torpedrum", "warn", "loading")] if any(t.loading for t in self.tubes) else []
+
     def system_items(self) -> list:
         rack = TubeRack(tuple((t.n, t.load, t.loading,
                                max(0, t.ready_t - self.now) if t.loading else 0)

@@ -30,6 +30,7 @@ VIEWS = {   # GameView-anropet → dataklassen det ger
     "sonar": "sim.sonar_view:SonarView",
     "systems": "sim.systems:SystemsView",
     "overview": "sim.overview:OverviewView",
+    "rooms": "sim.rooms:RoomsView",
     "periscope_picture": "sim.periscope:PeriscopePicture",
     "heard_contacts": "sim.knowledge:HeardContact",
     "report": "sim.reports:Report",

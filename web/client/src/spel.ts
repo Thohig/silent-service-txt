@@ -1,6 +1,6 @@
 // Spelet som klienten ser det: hälsningen, läget och vyerna ur serverns sändningar (som sim/remote.py PushGame).
 import type {
-  ChartView, GameEnded, HeardContact, OverviewView, OwnSoundMade, PeriscopePicture, ProfileView,
+  ChartView, GameEnded, HeardContact, OverviewView, OwnSoundMade, PeriscopePicture, ProfileView, RoomsView,
   ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, TimeScaleChanged,
 } from "./kontrakt";
 import type { Kortfil } from "./kortfil";
@@ -45,6 +45,8 @@ export interface Vyer {
   status: StatusSnapshot; chart: ChartView; profile: ProfileView; sonar: SonarView; systems: SystemsView;
   overview: OverviewView; pictures: [PeriscopePicture | null, PeriscopePicture | null, [number, string] | null];
   heard: HeardContact[];
+  /** Rummet kaptenen är i och skenen på båtremsan (R1); saknas från en äldre server. */
+  rooms: RoomsView;
 }
 
 export type Handelse = ReportDelivered | SoundHeard | OwnSoundMade | TimeScaleChanged | GameEnded;

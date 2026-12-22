@@ -34,14 +34,14 @@ test("båten går till nästa område medan kaptenen är i hytten", async ({ pag
     });
   });
   await page.goto(`/?server=${encodeURIComponent("ws://127.0.0.1:9/k114")}&omrade=nord3`);
-  const lapp = page.locator(".hytt .lapp");
+  const lapp = page.locator(".avdelningar .lapp");
   await expect(lapp).toContainText("genom Björnöpassagen");
   await expect.poll(() => inne).toEqual(["nord3", "norska"]);
-  await expect(page.locator(".hytt .hyttfot")).toContainText("dygn 2 av 2");
+  await expect(page.locator(".avdelningar .rumsfot")).toContainText("dygn 2 av 2");
   await expect(lapp).toBeInViewport({ ratio: 1 });
   if (process.env["BILD"]) await page.screenshot({ path: process.env["BILD"] });
   framme();
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА");
-  await expect(page.locator(".hytt")).toHaveCount(0);
+  await expect(page.locator(".avdelningar")).toHaveCount(0);
   expect(fel).toEqual([]);
 });

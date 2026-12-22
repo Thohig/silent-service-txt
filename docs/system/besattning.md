@@ -213,6 +213,19 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   vems tur, utfallet, givarna; utanför `repr` så att fingeravtrycket är detsamma), bara i mässen. Kortspelet sparas med
   starpom (`Durak` är vanliga tal och listor; en sparfil från före mässen har klassens standardvärden). Tester:
   `tests/test_massen.py` (reglerna, att en giv alltid tar slut i 43 frön, orderna, avbrotten, slumpströmmen, sparandet).
+- **Kaptenen går i båten** (R1, 2026-12-22; `stations/rooms.py`, `RoomsMixin` i `FirstOfficer`, vyn i `sim/rooms.py`):
+  `gå torpedrummet`, `gå 1` … `gå 5`, `gå avdelning 4`, `gå tornet`, `gå centralen`. `captain_at` är central, cabin, mess
+  eller ett av `WALKS`. Att gå lämnar inte över befälet: order och snabbtelefon fungerar överallt. Har starpom befälet
+  är avdelning 2 hytten, och `gå centralen` tar tillbaka befälet som förut. **Tiden** går i `REST_SCALE` (10×, det högsta
+  utan starpom; sömnen och mässen 60× som förut) utanför centralen när läget är lugnt (`_calm`: ingen jakt, torped, läcka,
+  brand, sändning eller fråga), och blir i centralen den kaptenen hade. I tornet på periskopdjup och uppåt ändras den
+  inte: där arbetar han. **Kallelsen** `off.call_room`: ett larm, ett förslag eller ett telegram medan han är borta sänker
+  till 1×, och vakthavande kallar till centralen, högst varannan minut; kaptenen går själv. Varje station lämnar det som
+  märks i rummet med `room_items(at)`: `Glow` (remsan), `RoomLine` (raden), `Sense` (det man märker överallt) och `Cue`
+  (ljudets läge, namnen i `AVDELNINGSLJUD`), med mallar per nyckel i `rooms.TEXT`. Tystnad i båten stoppar kortspelet
+  (`mess.refused` why `hush`). Platsen sparas med starpom; fälten är klassens standardvärden, så en äldre sparfil läses
+  utan migrering med kaptenen i centralen. Fingeravtrycket är oförändrat (vyn `rooms` hashas inte). Tester:
+  `tests/test_avdelningarna.py`.
 - **Hytten som utloggning och vilan** (5.3, 2026-12-20; `sim/net.py`, `sim/sea.py`, `server/omrade.py`; `docs/VARLDEN.md`
   § 7): att logga ut är att gå till hytten. Ensam i området tar starpom befälet genast (`Area.leave`, `Seat.hand_over`;
   hade kaptenen redan lämnat över behåller starpom det) och havet står still tills någon kommer; lobbyn sparar och

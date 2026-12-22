@@ -215,6 +215,11 @@ class Station:
         """Översiktens element (sim.overview) ur stationens kunskap och egna instrument."""
         return []
 
+    def room_items(self, at: str) -> list:
+        """Det som märks av stationen i rummet `at` där kaptenen är, och skenen på båtremsan (sim.rooms), ur egna
+        instrument och kunskap. Aldrig ur sanningen om andra fartyg."""
+        return []
+
     def propose(self, p: Proposal) -> bool:
         return self.suggest(p.key, p.type, p.data, order=p.order, cooldown=p.cooldown,
                             quality=p.quality)

@@ -77,7 +77,11 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   uppdraget, aldrig om ett förslag kaptenen sagt ja till eller under uppvärmningen), `on_suggestion` (starpom beslutar), `vetoes` (förslag som
   inte får ges), `order_in_force` (gäller en bestående order fortfarande, innan ett förslag om samma order släpps), `keeps_time_scale` (ett larm som inte ska sänka tidskomprimeringen), `status_fields`
   (stationens fält i `StatusSnapshot`; `Game.status()` hämtar bara egen ubåt själv och känner ingen enskild station),
-  `overview_items` (översiktens kontaktrader och lägesrader, `sim/overview.py`, `Game.overview()`).
+  `overview_items` (översiktens kontaktrader och lägesrader, `sim/overview.py`, `Game.overview()`), `room_items(at)`
+  (det som märks av stationen i rummet där kaptenen är, `sim/rooms.py`, `Game.rooms()`).
+- **Avdelningarna** (R1–R6, båten som karta): kaptenens plats är `FirstOfficer.captain_at` (`stations/rooms.py`), rummen och
+  deras texter `sim/rooms.py` (`RoomsView`: skenen på båtremsan, rader, sinnen, `Cue` för ljudet). Text och ljud, inga
+  bilder av rummen, inga figurer; aldrig bäringar eller sanningen om andra fartyg. Instrumenten finns bara i centralen.
 - **Navigatören** är paketet `sim/stations/navigation/`: `station.py` (stationen, bestick, order,
   `update`), `common.py` (konstanter och order), `phrases.py`, och delarna som `NavigationStation` ärver:
   `fixes.py`, `bottom.py`, `ice.py`, `steering.py`, `exit_route.py`, `current.py` (strömmen ur fixarna).

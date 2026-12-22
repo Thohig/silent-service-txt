@@ -3,8 +3,8 @@
 // tom (EMPTY_KEYS), och bokstäver är aldrig vytangenter.
 import type { Report } from "../kontrakt";
 import type { Spel } from "../spel";
+import { Avdelningar } from "./avdelningar";
 import { Central } from "./central";
-import { Hytt } from "./hytt";
 import { Sjokort } from "./sjokort";
 import { Sonar } from "./sonar";
 import { Ubat } from "./ubat";
@@ -24,12 +24,12 @@ export interface Vy {
   rapport?(r: Report, t: number, nar?: number): void;
 }
 
-/** Vyerna som egna skärmar. Varje namn finns i ui/views.py (beslut 7, test/vyer.test.ts). `hand` ger en vy order till
+/** Vyerna som egna skärmar: avdelningarna (verkstadens hytt, ui/views.py) och utsikten. `hand` ger en vy order till
  *  båten utan rad i loggen (utsiktens periskop, som `_hand` i ui/periscope.py), `order` en order som kaptenen säger
- *  den (med rad i loggen: hyttens Enter svarar i telefonen); vyns eget läge når aldrig servern. Ingen av dem står i
- *  Tab-ordningen: de nås med sina ord (Ö5, kaptenens beslut 2026-12-20). */
+ *  den (med rad i loggen: avdelningarnas Enter svarar i telefonen); vyns eget läge når aldrig servern. Ingen av dem står i
+ *  Tab-ordningen: kaptenen går dit, med pilarna, båtremsan eller orden (R1). */
 export const VYER = new Map<string, (hand?: Hand, order?: (text: string) => void) => Vy>([
-  ["hytt", (_hand, order) => new Hytt(() => order?.("svara"))],
+  ["avdelningarna", (_hand, order) => new Avdelningar(() => order?.("svara"))],
   ["utsikt", (hand) => new Utsikt(hand)],
 ]);
 
@@ -42,8 +42,7 @@ export const PANELVYER = new Map<string, () => Vy>([
   ["ubåt", () => new Ubat()],
 ]);
 
-/** Tab-ordningen: översikten, de förstorade panelerna och sist utsikten (Ö5; utsikten med tills R1 gör den till
- *  tornet, ↑ från centralen, kaptenens beslut 2026-12-21). Hytten och loggboken nås med sina ord. */
+/** Tab-ordningen: översikten och de förstorade panelerna (Ö5). Utsikten är tornet (R1): ↑ från centralen, eller dess ord. */
 export function tabOrdning(): string[] {
-  return ["översikt", ...PANELVYER.keys(), "utsikt"];
+  return ["översikt", ...PANELVYER.keys()];
 }

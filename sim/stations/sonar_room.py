@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .. import acoustics, phrases
+from .. import acoustics, phrases, rooms
 from ..crew import Role
 from ..entities import Transient
 from ..events import (BearingObserved, ChargeHeard, ClassificationChanged, ContactDetected, ContactSunk, HuntSigns,
@@ -119,6 +119,9 @@ OWN_SYMBOL = {"ping": ("!", "own_sound"), "launch": ("»", "own_sound"),
 
 # Kollisionskurs (stående bäring, stigande styrka) medan vi är grunda nog att ett fartyg når oss: sonar ropar
 # och föreslår djupet ned. Ett fartyg som passerar vid sidan drar i bäring; det som kommer rakt på står still.
+PING_FELT_S = 45            # avdelningarna: en stark ping så nyligen hörs genom skrovet
+BANG_FELT_S = 12            # … en detonation eller vårt eget skott
+SCREWS_FELT_S = 60          # … och propellrarna (så starka som COLLIDE_SE)
 COLLIDE_DEPTH_M = 30        # grundare köl än så (tornet når upp i ett ytfartygs djupgående)
 COLLIDE_SE = 28.0           # så stark signal …
 COLLIDE_RISE_DB = 3.0       # … som stigit så mycket …
@@ -540,6 +543,25 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
 
     def held_designations(self) -> list[str]:
         return self.sensor.held_designations()
+
+    def room_items(self, at: str) -> list:
+        """Det som hörs genom skrovet utan hörlurar: starka pingar, sjunkbomber, propellrar tätt inpå, eget skott.
+        Aldrig bäring, avstånd eller vem; det säger sonar i centralen."""
+        out: list = []
+        if any(p["last"] is not None and self.now - p["last"] <= PING_FELT_S and p.get("rl", 0.0) >= PING_NEAR_RL
+               for p in self._pings.values()):
+            out.append(rooms.sense("ping"))
+        recent = [e for e in self.heard[-20:] if self.now - e.t <= BANG_FELT_S]
+        bangs = [e for e in recent if e.kind in ("explosion", "practice")]
+        if bangs:
+            near = any(e.near for e in bangs)
+            out += [rooms.sense("charge", {"near": near}), rooms.Cue("dan", 1.0 if near else 0.4, bangs[-1].t)]
+        if any(e.kind == "own_launch" for e in recent):
+            out.append(rooms.sense("launch"))
+        if any(tr.held and tr.observations and self.now - tr.observations[-1].t <= SCREWS_FELT_S and
+               tr.observations[-1].se >= COLLIDE_SE for tr in self.game.knowledge.tracks.values()):
+            out.append(rooms.sense("screws"))
+        return out
 
     def status_fields(self) -> dict:
         """Kontakterna sonar håller (hot först, ur kunskapens klassning) och bruset i lurarna."""

@@ -9,7 +9,7 @@ import type { CardTable, StatusSnapshot } from "../src/kontrakt";
 import { Spelskarm } from "../src/skarm";
 import { Spel } from "../src/spel";
 import { Tal } from "../src/tal";
-import { Hytt, turText } from "../src/vyer/hytt";
+import { Avdelningar, turText } from "../src/vyer/avdelningar";
 import { tabOrdning } from "../src/vyer/vy";
 
 const tyst = { speak() {}, cancel() {}, getVoices: () => [] as SpeechSynthesisVoice[] };
@@ -37,8 +37,8 @@ describe("hytten", () => {
     const s = spel.vyer.status!;
     expect(s.command).toBe("starpom");
     expect(s.captain_at).toBe("mess");
-    expect(skarm.vy?.namn).toBe("hytt");
-    const v = skarm.vy as Hytt;
+    expect(skarm.vy?.namn).toBe("avdelningarna");
+    const v = skarm.vy as Avdelningar;
     expect(v.el.classList.contains("i-massen")).toBe(true);
     expect(v.skylt.textContent).toContain("КАЮТ-КОМПАНИЯ");
     const c = s.cards!;
@@ -51,17 +51,17 @@ describe("hytten", () => {
     }
     expect(v.bord.querySelector(".tur")!.textContent).toBe(turText(c));
     expect(v.el.textContent).not.toMatch(/S-\d/);                       // inga kontakter härifrån
-    expect(v.massvagg.querySelector(".kashtan .lampa")).not.toBeNull();  // telefonen hänger i mässen också
+    expect(v.el.querySelector("svg")).toBeNull();                       // text och kort, inga bilder av rummen
   });
 
   it("står aldrig i Tab-ordningen: den nås med sitt ord (Ö5)", () => {
-    expect(tabOrdning()).not.toContain("hytt");
-    expect(tabOrdning()).toEqual(["översikt", "instrument", "sjökort", "sonar", "ubåt", "utsikt"]);
+    expect(tabOrdning()).not.toContain("avdelningarna");
+    expect(tabOrdning()).toEqual(["översikt", "instrument", "sjökort", "sonar", "ubåt"]);
   });
 
   it("stängs när kaptenen har befälet igen", () => {
     const { skarm, spel } = spela("hytt");
-    expect(skarm.vy?.namn).toBe("hytt");
+    expect(skarm.vy?.namn).toBe("avdelningarna");
     skarm.sandning(med(spel, { command: "captain", captain_at: "central", cards: null }), []);
     expect(skarm.vy).toBeNull();
   });
@@ -69,9 +69,9 @@ describe("hytten", () => {
   it("visar kojen, telefonen som ringer, och Enter svarar", () => {
     const { skarm, spel, skickat } = spela("hytt");
     skarm.sandning(med(spel, { captain_at: "cabin", cards: null, phone: "ring", sleeping: false }), []);
-    const v = skarm.vy as Hytt;
+    const v = skarm.vy as Avdelningar;
     expect(v.el.classList.contains("i-massen")).toBe(false);
-    expect(v.scen.querySelector(".lampa.l-ring")).not.toBeNull();
+    expect(v.rader.textContent).toContain("Repeatrarna: kurs");
     expect(v.samtal.textContent).toContain("RINGER");
     skarm.orderrad.input.value = "";
     skarm.orderrad.input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", cancelable: true }));
@@ -82,11 +82,10 @@ describe("hytten", () => {
     const { skarm, spel } = spela("hytt");
     skarm.sandning(med(spel, { captain_at: "cabin", cards: null, phone: null, sleeping: true,
       decision: "Sonar föreslår djup 80", decision_why: "Skiktet ligger på 60 meter." }), []);
-    const v = skarm.vy as Hytt;
+    const v = skarm.vy as Avdelningar;
     expect(v.lapp.hidden).toBe(false);
     expect(v.lapp.textContent).toContain("Sonar föreslår: djup 80");
     expect(v.lapp.textContent).toContain("»Skiktet ligger på 60 meter.«");
-    expect(v.scen.querySelector(".zzz")).not.toBeNull();
     expect(v.fot.textContent).toContain("ni sover");
   });
 

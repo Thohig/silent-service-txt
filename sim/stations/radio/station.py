@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 
+from ... import rooms
 from ...crew import Role
 from ...broadcasts import broadcasts_for, first_day
 from ...dispatch import SentReport, report_text
@@ -22,7 +23,7 @@ from ..navigation import NavigationStation
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
     ANSWER_S, RequestMove, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
-    VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH,
+    VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, TELEGRAM_GLOW_S,
 )
 from .reception import ReceptionMixin
 from .moves import MovesMixin
@@ -264,6 +265,17 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         rep = self._report_clock() if self.report_windows else None
         return [Line("UPPDRAG", "Samband", f"nästa {self.game.clock_str(nxt)[:5]}, om {duration(mins)}"
                      + (f"; lägesrapport {rep}" if rep else ""), "info")]
+
+    def room_items(self, at: str) -> list:
+        """En punkt på båtremsan medan ett telegram tas emot, och en stund efter att det kommit."""
+        k = self.game.knowledge
+        new = any(t.kind == "telegram" and self.now - t.t <= TELEGRAM_GLOW_S for t in k.telegrams[-3:])
+        return [rooms.Glow("radiohytt", "dot", "telegram")] if new or self._receiving() else []
+
+    def _receiving(self) -> bool:
+        """Tar vi emot vid sambandstillfället just nu (masten eller flytkabeln)?"""
+        i = self.window_pending()
+        return i is not None and self.windows[i] <= self.now and (self._listen > 0 or self.cable)
 
     def system_items(self) -> list:
         items: list = []
