@@ -8,10 +8,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PeriscopePicture, SightedObject, StatusSnapshot } from "../src/kontrakt";
+import ORD from "../src/ord.json";
 import { sattFarger } from "../src/tema";
 import { decode, type Json } from "../src/wire";
 import type { Spel } from "../src/spel";
-import { hojder, siluett } from "../src/vyer/siluett";
+import { siluett } from "../src/vyer/siluett";
 import {
   avstandTag, bogText, dataRad, fasText, fokus, iOkularet, INGET_SVEP, krona, nyckel, ordnade, radText, standardIndex, utanBild,
 } from "../src/vyer/utkik";
@@ -31,8 +32,6 @@ const B = new Map(F.bilder.map((b) => [b.namn, {
 }]));
 const bild = (n: string) => B.get(n)!;
 const pic = (n: string) => { const b = bild(n); return (b.lage === "bridge" ? b.pics[0] : b.pics[1])!; };
-
-const siluettHojd = (kind: string) => hojder(kind)[0];
 
 class Klocka { t = 100; nu = () => this.t; }
 
@@ -96,16 +95,22 @@ describe("bilden som terminalen räknar den", () => {
     expect(INGET_SVEP).toBe(F.inget_svep);
   });
 
-  it("siluetterna har terminalens mått: bredd och höjd i prickar efter vinkel, avstånd, förstoring och horisont", () => {
+  it("siluetterna har terminalens mått: skalan, masttoppen och bredden efter vinkel, avstånd, förstoring och horisont", () => {
     let provade = 0;
     for (const b of B.values()) {
       for (const [kind, aob, avstand, dpd, oga, minst, bredd, topp] of b.siluetter) {
-        const s = siluett(kind, aob, avstand, dpd, { oga, minMast: minst, prick: 1 })!;
+        const s = siluett(kind, aob, avstand, dpd, { oga, minMast: minst, prick: 1, dag: false })!;
         expect(s, kind).not.toBeNull();
-        // terminalens prickar är grova: ett skrov lägre än ~3 prickar tappar ändarna där språnget sänker däcket
-        if (s.s * (siluettHojd(kind)) < 3) continue;
-        expect(Math.abs(s.bredd - bredd), `${b.namn} ${kind} ${dpd} bredd`).toBeLessThanOrEqual(2.5 + 0.04 * bredd);
-        expect(Math.abs(s.topp - topp), `${b.namn} ${kind} ${dpd} topp`).toBeLessThanOrEqual(1.6);
+        const [, , mast] = ORD.utsikt.hojder[kind as "destroyer"], p = ORD.utsikt.profiler[kind as "destroyer"];
+        // terminalens topp är masten i prickar, eller röken ur en skorsten högre upp
+        expect(s.topp, kind).toBeCloseTo(mast! * s.s, 6);
+        expect(s.topp - topp, `${b.namn} ${kind} ${dpd} topp`).toBeLessThanOrEqual(1.6);
+        const a = ((aob ?? 90) * Math.PI) / 180;
+        const full = p.langd * Math.abs(Math.sin(a)) + p.bredd * Math.abs(Math.cos(a));
+        // blocken är rektanglar från sidan och framifrån; ett riktigt skrov är spetsigt, så snett ifrån är det smalare
+        expect(s.bredd / s.s, `${kind} ${aob}`).toBeLessThanOrEqual(full + 0.3);
+        expect(s.bredd / s.s, `${kind} ${aob}`).toBeGreaterThan(0.7 * full);
+        expect(bredd, `${kind} ${aob}`).toBeLessThanOrEqual(full * s.s + 3);
         provade++;
       }
     }
@@ -136,7 +141,7 @@ describe("utsikten", () => {
       expect(u.el.querySelector(".datarad")!.textContent).toBe(b.rader["S-4"]!.trim());
       const valt = u.bild.querySelector('.ut-foremal[data-nyckel="S-4"]')!;
       expect(valt.classList.contains("valt")).toBe(true);
-      expect(valt.querySelectorAll(".ut-del.d-skrov").length).toBe(1);
+      expect(valt.querySelectorAll(".ut-del.d-kropp").length).toBe(1);
       expect(valt.querySelectorAll(".ut-del.d-mast").length).toBeGreaterThan(0);
       // bara det som ligger i synfältet (8°)
       const inne = pic("konvoj-300").objects.filter((o) => Math.abs(((o.bearing - 9 + 540) % 360) - 180) <= 7);

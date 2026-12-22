@@ -257,7 +257,7 @@ först och klienten under "I klienten".
   I klienten (M4.10–4.13, `web/client/src/vyer/utsikt.ts`, `utsiktritning.ts`, `siluett.ts`, `utkik.ts`) är
   utsikten SVG: okularet (periskopet låg 32°/hög 8°, kikaren 7°) som en rund lins med sikte, gradering och
   stadimeterns streck, bryggans 120°-panorama med fördäcket eller kölvattnet, räcket och bäringsskalan, och 360°-remsan
-  under. Fartygen är ytor (`PROFILES` exporterade, samma projektion som `silhouette()`, bortskurna av horisonten och
+  under. Fartygen är ytor (konturer ur Blender, `siluetter.json`, med måtten ur `PROFILES`: se `utkik.md`; bortskurna av horisonten och
   vågtopparna med en klippyta), på natten bara lanternorna där de sitter; himlen efter ljusfasen med skymningens sken,
   solen, månen med fasen, stjärnorna och molnen efter `PeriscopePicture.cloud`; sjön med kammar fasta i världen, vita
   gäss från 5, glittret, horisonten som gungar på bryggan och vågtoppen som sköljer över periskopet; dis vid horisonten

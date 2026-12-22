@@ -40,7 +40,7 @@ def test_klienten_ar_startsidan_och_flerspel_skickar_vidare(tmp_path):
     out = bygg.build(tmp_path / "_site")
     html = (out / "index.html").read_text(encoding="utf-8")
     assert "<title>K-114</title>" in html and 'src="app.js"' in html
-    for name in ("app.js", "worker.js", "stil.css", "py/k114-sim.zip", "ljud/ljud.json"):
+    for name in ("app.js", "worker.js", "stil.css", "siluetter.json", "py/k114-sim.zip", "ljud/ljud.json"):
         assert (out / name).exists(), name
     for size in (32, 180):         # varje ikon sidan länkar finns i bygget
         assert f'href="k114-{size}.png"' in html and (out / f"k114-{size}.png").exists()

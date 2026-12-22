@@ -86,6 +86,33 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   (förut `hamn.ts`), `sidor.ts` (`LamnaBaten`). `docs/SERVER.md`, `docs/system/`. Tester: `tests/test_byt_hav.py`,
   `tests/test_manoverprov.py`, `e2e/varlden.spec.ts`.
 
+## 2026-12-21 – G2: spaningstrålaren och Foxtrot
+
+- **Den sovjetiska spaningstrålaren syns i bilden** (Kuba): en trålare med tre höga master, rår, spröt och trådantenner
+  (Okeanklassen, 50 × 9 m, masten 18 m). Förut ritades inget på dagen, fast utkiken ropade ut den. Antennerna syns när
+  siluetten gör det och plottet har fått typen; på natten har den fiskebåtens ljus.
+- **Foxtrot** (projekt 641, 91,3 × 7,5 m) har två modeller, ytläge och snorkel. I dag ser utkiken den aldrig: den snorklar på
+  10 m, och bara det som är grundare än 10 m syns.
+- Skummet vid ett periskop eller en snorkel ligger vid foten av masten; förut blev det lika högt som masten.
+- **Var:** `web/client/src/siluettmatt.json` (måtten), `siluettTyp` i `siluett.ts`, `web/siluetter/fartyg.py`.
+  `siluetter.json` är nu 140 kB (45 kB komprimerad). `sim/` och `ui/` är orörda. Tester: `test/siluett.test.ts`.
+
+## 2026-12-21 – G2: nya fartyg i periskopet och på bryggan
+
+- **Varje fartygstyp känns igen på formen:** jagaren (Fletcher), bevakningsfartyget (Riga, projekt 50), patrullbåten
+  (95 fot), trupptransporten (Haskell), handelsfartyget (Victory), fartyget till ankars med bommarna uppe, tankfartyget
+  (T2), Polarisbåten (George Washington), Projekt 627A i ytläge och på periskopdjup, och fiskebåten. Förut var de block.
+  Alla i tre vinklar: `docs/bilder/siluetter.png`.
+- **Måtten är desamma** (längd, bredd, skrovets höjd i fören, masttopp), så avståndsbedömningen och stadimetern är
+  oförändrade. Snett ifrån är fartygen något smalare än blocken, eftersom ett skrov är spetsigt.
+- **Inget svävar:** överbyggnaderna låg förut ovanför däcket akterut. Fartyg delvis under horisonten ritades också en bit
+  ovanför den, med himmel under skrovet; nu står det som syns på horisonten.
+- **Lanternorna** sitter på masten, på bryggans sida mot oss och i aktern (förut mitt på fartyget), och röken kommer ur
+  skorstenen.
+- **Var:** `web/siluetter/` (modellerna och skripten), `web/client/siluetter.json` (118 kB, 38 kB komprimerad, hämtas när
+  spelet börjar, inte på startsidan), `web/client/src/vyer/siluett.ts`. Verkstaden (`ui/`) och `sim/` är orörda. Tester:
+  `test/siluett.test.ts`, `test/utsikt.test.ts`.
+
 ## 2026-12-21 – P1 rättat efter granskningen: ingen dubbel ping, ingen "någon söker" mitt i jakten
 
 - **En ping i sekunden då sonar slutar lyssna** sades både för sig ("Aktiv sonar i bäring 046 …") och i sammanfattningen:

@@ -95,6 +95,19 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   förut, ↓ ned; nere: mot valt föremål (← →), ↑ `periskop upp`; natt bara lanternor, bild äldre än 60 s nedtonad.
   Flerspelsklienten (M4.10–4.13) ritar samma bild som ytor i SVG, med osäkerheten som oskärpa och dis: se Utsikten i
   `docs/system/vyer.md`.
+  **Fartygen i klienten** (G2, 2026-12-21; `web/client/src/vyer/siluett.ts`) är konturer ur egna modeller i Blender efter
+  förebilder från 1962: `web/client/siluetter.json`, gjord av `web/siluetter/` (README där), alla typer i
+  `docs/bilder/siluetter.png`. Samma längd, bredd, skrovhöjd och masthöjd som `PROFILES` och `HEIGHTS`, var 5:e grad från
+  fören, kropp och master för sig. Klienten tar närmaste vinkel och drar ut den i sidled till bredden mellan grannarna, så
+  att fartyget inte hoppar när det girar. Filen hämtas när spelets skärm öppnas (inte på startsidan); tills dess, eller om
+  den saknas, ritas enkla block med samma mått. Röken kommer ur skorstenens läge, bogvågen från förstäven i vattenlinjen,
+  och lanternorna sitter på masten, bryggans sida mot oss och aktern. Bortom horisonten står det som syns på den
+  (`Siluett.sank`). En typ utan profil ritas inte.
+  Spaningstrålaren och Foxtrot har sina mått i `web/client/src/siluettmatt.json` (verkstaden ritar dem inte). Bilden säger
+  det rapporten säger (`siluettTyp`): när utkiken ser siluetten får plottet "trålare med antenner, sovjetisk" (på dagen ropas det
+  också ut, i skymningen ropas bara lanternorna), och då syns antennerna; när bara ljusen syns har den fiskebåtens lanternor. Foxtrot ritas som snorkel och periskop när orden är
+  "med snorkeln uppe", annars i ytläge, men i dag ser utkiken den aldrig: den snorklar på 10 m och gränsen är grundare än
+  10 m (`v.depth < 10`). Verkstaden har kvar sina siluetter:
   Siluetterna i braille (`ui/silhouettes.py`, SB1–SB3 2026-11-19): varje fartygstyp är en profil i meter
   (skrov med språng och lutande förstäv, överbyggnader, skorstenar, master med rår; höjderna = `HEIGHTS`, testat),
   projicerad efter vinkeln på bogen (längden × |sin|, bredden × |cos|, fören åt höger på styrbordssidan) och

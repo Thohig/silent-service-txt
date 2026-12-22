@@ -1,0 +1,5 @@
+{
+ "spytrawler": { "langd": 50, "bredd": 9 },
+ "foxtrot": { "langd": 91.3, "bredd": 7.5, "hojder": [1.5, 7, 9.5] },
+ "foxtrot_snorkel": { "langd": 6, "bredd": 1, "hojder": [0, 0, 2.5] }
+}
