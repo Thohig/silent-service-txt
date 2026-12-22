@@ -4,6 +4,7 @@ import functools
 import http.server
 import json
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -189,7 +190,12 @@ def test_the_bot_plays_and_leaves_no_boat_behind(lobby, monkeypatch, capsys):  #
     out = capsys.readouterr().out
     assert "starpom hade befälet" in out and "::" not in out and addr not in out
     assert made[0].connections <= prov.MAX_CONNECTIONS < granser.CONNECTIONS_PER_MIN     # A1:s gränser gällde
-    rows = [r for r in recent(root) if r["slag"] in ("in", "ut", "overgiven", "skott")]
+    # Områdets process skriver sista "ut" först när den märkt att anslutningen stängts, strax efter att provet är klart.
+    for _ in range(100):
+        rows = [r for r in recent(root) if r["slag"] in ("in", "ut", "overgiven", "skott")]
+        if len(rows) >= 4:
+            break
+        time.sleep(0.1)
     assert [r["slag"] for r in rows] == ["in", "ut", "in", "ut"]
     for _ in range(100):
         if not srv.areas.health()["omraden"]:
