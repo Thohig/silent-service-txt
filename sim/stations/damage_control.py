@@ -12,6 +12,7 @@ import math
 from dataclasses import dataclass
 
 from .. import phrases, rooms
+from . import engine_room
 from .. import russian as R
 from ..crew import Role
 from ..damage import (BEARING_HOT_KN, BEARING_WARN_S, CAP_T, DEEP_FRAC, DEEP_WARN_S, DRY_T,
@@ -332,10 +333,11 @@ class DamageControlStation(Station):
                 "repairing": None if s.dmg.repair is None else "quiet" if s.dmg.repair_quiet else "loud"}
 
     def room_items(self, at: str) -> list:
-        """Rött sken där det läcker."""
+        """Rött sken där det läcker, och skadorna i rummet där kaptenen är (`engine_room.damage_items`)."""
         dmg = self.own.sys.dmg
-        return [rooms.Glow(r, "alarm", "leak")
-                for r in dict.fromkeys(rooms.compartment_room(k.compartment) for k in dmg.leaks)]
+        glows = [rooms.Glow(r, "alarm", "leak")
+                 for r in dict.fromkeys(rooms.compartment_room(k.compartment) for k in dmg.leaks)]
+        return glows + (engine_room.damage_items(self.own, at) if at in rooms.WALKS else [])
 
     def order_in_force(self, order: Order) -> bool | None:
         if isinstance(order, Repair) and order.component is not None:

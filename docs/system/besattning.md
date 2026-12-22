@@ -231,6 +231,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   bakluckan), tyst variant när minören laddar försiktigt; skottet 8 s och röret som töms 60 s (`Running.launch_t`);
   trådens trumma medan `wired`, och 60 s efter `wire_end_t` att den stannat; väntan på rak båt. Tester:
   `tests/test_torpedrummet.py`.
+  *Maskinrummet* (R3, `stations/engine_room.py`): turbinen i tomgång, låg, halv (från 8 kn) och full (18 kn), smygmotorn,
+  reaktorns pumpar bakom skottet (aldrig en panel), värmen, tystnaden, och det som håller på att gå sönder: ångläckan,
+  heta axellager (`BEARING_WARN_S`), packboxarna som gråter (`DEEP_WARN_S`), kavitationen. Turbinen och smygmotorn är rader här och
+  sinnen i de andra rummen. *Skadorna* (`damage_items`, ur skadekontrollen) syns i rummet där de sitter: läckan och hur
+  tätningen går, vattnet, branden, röken, reparationen; länspumpen i maskinrummet; reparationens slag svagt genom
+  skotten, aldrig när den går tyst. Tester: `tests/test_maskinrummet.py`.
 - **Hytten som utloggning och vilan** (5.3, 2026-12-20; `sim/net.py`, `sim/sea.py`, `server/omrade.py`; `docs/VARLDEN.md`
   § 7): att logga ut är att gå till hytten. Ensam i området tar starpom befälet genast (`Area.leave`, `Seat.hand_over`;
   hade kaptenen redan lämnat över behåller starpom det) och havet står still tills någon kommer; lobbyn sparar och

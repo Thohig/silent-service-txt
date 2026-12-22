@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .. import acoustics, phrases, rooms
+from . import engine_room
 from ..crew import Role
 from ..damage import CAP_T, COMPONENT_COMPARTMENT, bilge_capacity
 from ..events import ChargeHeard, OwnSoundMade
@@ -566,13 +567,26 @@ class EngineeringStation(Station):
         if self.now - self.groan_t <= GROAN_FELT_S:
             out += [rooms.sense("groan"), rooms.Cue("skrovknak", 0.8)]
         kn_ = own.state.speed
-        if kn_ >= 1 and s.propulsion == "turbine" and own.power:
-            out.append(rooms.sense("turbine", {"fast": kn_ >= TURBINE_LOUD_KN, "room": at}))
+        if at == "maskinrum":           # där syns och hörs maskineriet självt
+            out += engine_room.machinery(own, self._hush_now(), self._cavitates())
+        elif kn_ >= 1 and s.propulsion == "turbine" and own.power:
+            out.append(rooms.sense("turbine", {"fast": kn_ >= TURBINE_LOUD_KN}))
         elif kn_ >= 1 and s.propulsion == "electric":
-            out.append(rooms.sense("electric", {"room": at}))
+            out.append(rooms.sense("electric"))
         if not own.power:
             out.append(rooms.sense("dim", {"scram": s.reactor == "scram"}))
         return out
+
+    def _cavitates(self) -> bool:
+        st = self.own.state
+        return not self.own.surfaced and st.speed > acoustics.cavitation_speed(st.depth, st.prop_astern)
+
+    def _hush_now(self) -> bool:
+        from .officer import OfficerStation
+        try:
+            return self.game.station(OfficerStation).hushed
+        except KeyError:
+            return False
 
     # --- systemtavlan ---------------------------------------------------------------
     def system_items(self) -> list:

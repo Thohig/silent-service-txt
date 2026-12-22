@@ -58,10 +58,8 @@ TEXT: dict[str, Callable[[Data], str]] = {
     "tilt.bow": lambda d: "Durken lutar förut. Man håller i sig.",
     "tilt.stern": lambda d: "Durken lutar akterut. Man håller i sig.",
     "groan": lambda d: "Skrovet knakar.",
-    "turbine": lambda d: ("Turbinen mullrar i durken." if d["fast"] else "Turbinen går lågt.")
-    if d["room"] == "maskinrum" else
-    ("Turbinens muller känns genom skotten." if d["fast"] else "Turbinen hörs svagt akterifrån."),
-    "electric": lambda d: "Smygmotorn susar." if d["room"] == "maskinrum" else "Tyst. Bara smygmotorns sus akterifrån.",
+    "turbine": lambda d: "Turbinens muller känns genom skotten." if d["fast"] else "Turbinen hörs svagt akterifrån.",
+    "electric": lambda d: "Tyst. Bara smygmotorns sus akterifrån.",
     "dim": lambda d: "Nödbelysningen är tänd, resten är mörkt." if d["scram"] else "Dämpad belysning, vi går på batteriet.",
     "sea": lambda d: "Båten rullar i sjön." if d["surfaced"] else "Sjögången känns ända hit ned.",
     "hush": lambda d: "Tystnad i båten. Alla viskar.",

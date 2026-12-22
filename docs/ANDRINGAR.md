@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – R3: maskinrummet
+
+- **I spel:** farten och tystnaden märks tydligast här: turbinen från tomgång till att durken skakar, smygmotorns sus, pumparna
+  bakom skottet, hettan. Slitaget syns innan det går sönder: heta lager, packboxar som gråter, propellern som smattrar.
+- **Skadorna** syns i rummet där de sitter: läckan och hur tätningen går, vattnet, branden, länspumpen, reparationen. Slagen hörs
+  genom skotten i resten av båten, utom när de lagar tyst. Ingen reaktorpanel, inga siffror.
+- **Var:** `sim/stations/engine_room.py`, kallad av maskin och skadekontrollen. Tester: `tests/test_maskinrummet.py`.
+  Fingeravtrycket är oförändrat.
+
 ## 2026-12-22 – R2: torpedrummet
 
 - **I spel:** i torpedrummet står tuberna med sina torpeder och det som är kvar i ställen. Omladdningen går steg för steg:
