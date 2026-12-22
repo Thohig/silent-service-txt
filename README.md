@@ -40,13 +40,17 @@ Everything is played on the game's server. Pick a sea in the menu and you are ab
 
 - **The Caribbean:** north of Cuba. The US Navy, the quarantine, then the blockade, convoys and the hunt.
 - **The Firth of Clyde:** Scotland's west coast. Polaris boats go out; you listen and report.
-- **The Barents Sea – under the ice:** beneath the pack ice from 24 October, at peace, with American nuclear submarines.
-- **The Norwegian Sea – war:** convoys bound for northern Norway from 28 October, and hunter submarines astern.
+- **The Barents Sea – under the ice:** beneath the pack ice from 24 October, in the crisis, with American nuclear submarines.
+- **The Norwegian Sea:** NATO forces off northern Norway from 27 October, convoys once the war comes, and hunter submarines astern.
+
+Each sea starts on its own day in October 1962: Clyde on the 20th, at peace; the Barents Sea on the 24th, the Caribbean on the
+26th and the Norwegian Sea on the 27th, in the crisis. The quarantine came on the 22nd and the war comes on the 28th, or sooner if
+captains open fire.
 
 A sea keeps going while you are not aboard: up to eight captains, one boat each (twelve across all four seas), with convoys, task forces and the enemy's
 hunt following their own schedule, and staff orders written from the situation. A patrol lasts two days of game time from
 when you go in. No login: the browser remembers your boat, and if you log out the starpom takes command and the boat waits
-for you. In a full sea your place can go to another captain once you have been away for more than a day. A sea runs seven days and then starts over.
+for you. In a full sea your place can go to another captain once you have been away for more than a day. A sea ends a week after the war breaks out and then starts over on its first day.
 
 You have **one boat at a time**. Choose another sea and the menu asks once whether you leave the boat you have. To bring
 it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in

@@ -435,7 +435,8 @@ def _status(root, key="karibien"):
 def test_the_menu_sees_a_new_world_before_anyone_has_been_there(tmp_path):
     r = _status(tmp_path)
     assert r == {"nyckel": "karibien", "kaptener": 0, "platser": BOATS, "epok": 1, "borjar_om": None, "ny": True,
-                 "ledig": True, "vilar": True, "datum": "20 oktober"}
+                 "ledig": True, "vilar": True, "datum": "26 oktober",
+                 "nasta": {"datum": "26 oktober", "lage": "kris"}}
 
 
 def test_the_menu_sees_the_epoch_and_the_seas_date_from_the_summary_beside_the_save(tmp_path):
@@ -446,8 +447,8 @@ def test_the_menu_sees_the_epoch_and_the_seas_date_from_the_summary_beside_the_s
     a.leave(1)
     a.save()
     r = _status(tmp_path)
-    assert (r["epok"], r["borjar_om"], r["kaptener"], r["datum"]) == (1, None, 0, "20 oktober")
-    assert r["havet_s"] >= 600 and r["havet_slut_s"] == 15 * 24 * 3600      # till en vecka efter kriget (7.8)
+    assert (r["epok"], r["borjar_om"], r["kaptener"], r["datum"]) == (1, None, 0, "26 oktober")
+    assert r["havet_s"] >= 600 and r["havet_slut_s"] == 9 * 24 * 3600      # till en vecka efter kriget (7.8)
     assert "ny" not in r and KEY not in json.dumps(r) and owner(KEY) not in json.dumps(r)   # inga spelare
     a.room.games[0].world.end("patrol_end")                                 # havets tid är slut
     a.save()
@@ -459,17 +460,17 @@ def test_the_menu_sees_the_epoch_and_the_seas_date_from_the_summary_beside_the_s
 
 def test_the_menus_day_is_counted_like_its_date(tmp_path):
     from server.omrade import sea_date, sea_day
-    # Karibien börjar 06.30 den 20 oktober (7.8): 18 h senare (00.30) är det den 21, dygn 2, inte dygn 1 ur sekunderna
-    assert (sea_date("karibien", 63000), sea_day("karibien", 63000)) == ("21 oktober", 2)
-    assert (sea_date("karibien", 0), sea_day("karibien", 0)) == ("20 oktober", 1)
-    for t in range(0, 15 * 86400, 1800):                    # dygnet byter samma halvtimme som datumet, hela epoken
-        assert int(sea_date("karibien", t).split()[0]) - 19 == sea_day("karibien", t) - (sea_day("karibien", t) > 12) * 31
+    # Karibien börjar 06.30 den 26 oktober (K1): 18 h senare (00.30) är det den 27, dygn 2, inte dygn 1 ur sekunderna
+    assert (sea_date("karibien", 63000), sea_day("karibien", 63000)) == ("27 oktober", 2)
+    assert (sea_date("karibien", 0), sea_day("karibien", 0)) == ("26 oktober", 1)
+    for t in range(0, 9 * 86400, 1800):                    # dygnet byter samma halvtimme som datumet, hela epoken
+        assert int(sea_date("karibien", t).split()[0]) - 25 == sea_day("karibien", t) - (sea_day("karibien", t) > 6) * 31
     path = area_path(tmp_path, "karibien")
     a = Area("karibien", path, seed=4, now=0.0)
     a.room.games[0].world.time = 63000
     a.save()
     r = _status(tmp_path)
-    assert (r["datum"], r["dygn"], r["dygn_av"]) == ("21 oktober", 2, 16)  # 20 oktober 06.30 till 4 november 06.30
+    assert (r["datum"], r["dygn"], r["dygn_av"]) == ("27 oktober", 2, 10)  # 26 oktober 06.30 till 4 november 06.30
 
 
 def test_the_menu_says_a_deployment_that_cannot_be_migrated_starts_the_world_over(tmp_path, monkeypatch):

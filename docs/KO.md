@@ -1,14 +1,13 @@
 # Kön: det som återstår
 
-Läget 2026-12-22 kl. 09.44: kön är **pausad mitt i K1**. Stegen byggs i den här ordningen, ett i taget: bygg, granska,
+Läget 2026-12-22 kl. 09.44: K1 är byggt. Stegen byggs i den här ordningen, ett i taget: bygg, granska,
 rätta, hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här. De fullständiga
 uppdragen till den som bygger står i köns skript (`.claude/workflows/m5-m7.js`, bara på utvecklarens dator); den här filen
 ska räcka för att skriva dem på nytt. Tiderna är uppskattningar.
 
 | Ordning | Steg | Tid |
 |---|---|---|
-| 1 | **K1** havens startdatum (nästan klart) | 0,5 h |
-| | *Utläggning 2* | |
+| 1 | *Utläggning 2* | |
 | 2 | **L1–L3** ljuden | 3 h |
 | | *Utläggning 3* | |
 | 3 | **B1** Archipov-ögonblicket och patrullrapporten | 1 h |
@@ -27,13 +26,6 @@ Main pushas bara på kaptenens ord, ett ja per utläggning. Båda är godkända 
 
 Villkor: hela sviten grön på exakt den commit som ska ut, `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, och
 ingen sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 per hav.
-
-## K1, havens startdatum
-
-Epoken börjar olika: Clyde 20 oktober (fred), Barents 24 (kris), Karibien 26 (kris), Norska havet 27 (kris). Kriget den 28 kl.
-06.30 och slutet en vecka senare som förut. Datumet bor i `AreaDef`. Pågående hav spelar klart. Kvar: menybilderna,
-`kontroll.py`, commit, granskning. I samma steg, som egen commit: den som i krig sänker en annan spelares båt och loggar ut
-inom 45 s slipper troligen hemkallelsen; pröva med ett test och rätta om det stämmer.
 
 ## L1–L3, ljuden
 

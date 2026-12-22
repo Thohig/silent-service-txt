@@ -98,8 +98,11 @@ HARBOR_ENV = "K114_HAMNEN"
 # Epoken, havets datum och kaptenerna inne frågar menyn servern om (`Areas.status`, `/k114/omraden`).
 SEA_RULES = ("Upp till åtta kaptener, en båt var, och havet går vidare också när ni inte är ombord. Loggar ni ut tar starpom "
              "befälet, och båten väntar på er; är havet fullt kan er plats gå till en annan kapten när ni varit borta i ett "
-             "dygn. Patrullen är två dygn från det ni går in. Världen börjar i fred den 20 oktober; krisen och kriget "
-             "kommer den 22 och den 28, eller tidigare om kaptenerna skjuter.")
+             "dygn. Patrullen är två dygn från det ni går in. ")
+# hur epoken börjar i havet, efter `AreaDef.epoch_start` (K1; skrivet här, för lobbyn läser inte in havet; testet jämför)
+FROM_PEACE = ("Havet börjar i fred den {day} oktober; krisen kommer den 22 och kriget den 28, eller tidigare om kaptenerna "
+              "skjuter.")
+FROM_CRISIS = "Havet börjar i kris den {day} oktober; kriget kommer den 28, eller tidigare om kaptenerna skjuter."
 AREA_MENU = {
     HARBOR: ("Hamnen – Poljarnyj (verkstad)", "Hamnen: kajen i Poljarnyj och Kolafjorden, oktober 1962",
              "Här börjar en ny båt. Starpom visar er runt vid kajen om ni vill. Sedan går ni ut genom fjorden, dyker, "
@@ -107,17 +110,17 @@ AREA_MENU = {
              "spelets tid, fortare med tidskomprimering. Bara övningstorpeder ombord, och inga fiender. Upp till åtta "
              "kaptener, en båt var vid samma kaj."),
     "karibien": ("Karibien", "Karibien: kvadraterna norr om Kuba, oktober 1962",
-                 "USA:s flotta norr om Kuba, i fred, kris och krig. Styrkor, konvojer och fiendens jakt går efter sin "
-                 "egen tidtabell, och fienden minns det ni gör. " + SEA_RULES),
+                 "USA:s flotta norr om Kuba, i kris och krig. Styrkor, konvojer och fiendens jakt går efter sin "
+                 "egen tidtabell, och fienden minns det ni gör. " + SEA_RULES + FROM_CRISIS.format(day=26)),
     "clyde": ("Firth of Clyde", "Firth of Clyde: Skottlands västkust, oktober 1962",
               "Polarisbåtarna går ut från Holy Loch och in igen, och patrullbåtarna vaktar firthen. Så länge det är fred "
-              "lyssnar ni och rapporterar, och avfyrar inget. " + SEA_RULES),
+              "lyssnar ni och rapporterar, och avfyrar inget. " + SEA_RULES + FROM_PEACE.format(day=20)),
     "nord3": ("Barents hav – under isen", "Barents hav: kvadraten Nord-3 under packisen, oktober 1962",
               "Isen ligger över er hela tiden. Amerikanska atomubåtar patrullerar, och ni sänder från vakar och råkar. "
-              + SEA_RULES),
+              + SEA_RULES + FROM_CRISIS.format(day=24)),
     "norska": ("Norska havet", "Norska havet: väster om Nordnorge, oktober 1962",
                "NATO:s styrkor går över havet mot Nordnorge, i krig med konvojer, och jaktubåtar följer "
-               "efter er akterifrån. " + SEA_RULES),
+               "efter er akterifrån. " + SEA_RULES + FROM_CRISIS.format(day=27)),
 }
 # Mätningen av lasten med flera områden (planens 5.6, `kalibrering/omraden_last.py`): så många kopior av Karibien
 # (`karibien_prov1` …, samma hav ur ett eget frö) går också att gå in i när miljövariabeln är satt. Bara för mätningen
@@ -143,7 +146,7 @@ ARRIVED_KEPT = 200              # så många överfarters nummer minns ett områ
 WORLD_FULL = "världen är full, försök senare"
 # kaptenerna som var kvar när världen började om, och den som vill in medan de läser slutrapporten (7.8): till menyn, båda
 # med samma början (`SLUTGILTIGA` i `web/client/src/anslutning.ts`: klienten går inte in igen av sig själv)
-SEA_OVER = "epoken är slut: en ny epok börjar i fred, gå in igen i menyn"
+SEA_OVER = "epoken är slut: en ny epok börjar, gå in igen i menyn"
 SEA_ENDING = "epoken är slut: kaptenerna i havet läser slutrapporten, och världen börjar om inom {n} min"
 # hur epoken slutade (`forra`, `former`): utfallet i sanningen → skälet; annars "havet" (ett hav utan epok, från före 7.8)
 ENDS = {"epoch_over": "krigsslut", "nuclear": "karnladdning"}
@@ -188,7 +191,7 @@ MONTHS = ("januari", "februari", "mars", "april", "maj", "juni", "juli", "august
 
 
 def start_date(key: str) -> str:
-    """Dagen då ett nytt hav börjar: epokens (7.8), i hamnen områdets."""
+    """Dagen då ett nytt hav börjar: havets egen i epoken (`AreaDef.epoch_start`), i hamnen områdets."""
     from sim.area import AREAS
     from sim.epok import EPOCH_AREAS
     k = area_def_key(key)
@@ -944,10 +947,10 @@ class Area:
                            "starpom_t": s.starpom_t} for s, o in zip(room.seats, self.owners)]}
 
     def _start(self) -> str:
-        """Dagen då havet började ("20 OKTOBER 1962"): epokens, eller områdets i ett hav från före 7.8."""
+        """Dagen då havet började ("26 OKTOBER 1962"): epokens, eller områdets i ett hav från före 7.8."""
         from sim.area import AREAS
         epoch = self.room.games[0].world.epoch
-        return epoch.adef.date if epoch is not None else AREAS[area_def_key(self.key)].date
+        return epoch.start if epoch is not None else AREAS[area_def_key(self.key)].date
 
     def to_state(self) -> dict:
         return {**self._head(), "sea": self.room.games[0].sea.to_state()}
@@ -1001,7 +1004,7 @@ def _why_over(world) -> str:
 def _ended_date(key: str, world) -> str:
     """Havets datum när det tog slut."""
     from sim.area import AREAS
-    began = world.epoch.adef.date if world.epoch is not None else AREAS[area_def_key(key)].date
+    began = world.epoch.start if world.epoch is not None else AREAS[area_def_key(key)].date
     return sea_date(key, int((world.outcome or {}).get("t", world.time)), began)
 
 
@@ -1563,14 +1566,17 @@ class Areas:
         ingen kaptens båt ligger kvar i havet, så att den som går in inte sätter en frånvarandes båt i rörelse; också bara för provet. Säger läget det
         inte (från före fältet) är svaret ja bara när ingen har en båt där.
         `lage` (7.8): fred, kris eller krig; `forra`: hur den förra epoken slutade ({epok, skal, datum}); `borjar_om_kl`: när
-        ett slutat hav med kaptener kvar senast börjar om. Ur läget bredvid sparfilen (`Area.summary`), utan att öppna området. Inga spelare och inga nycklar."""
+        ett slutat hav med kaptener kvar senast börjar om; `nasta`: hur en ny epok börjar här ({datum, lage}, K1). Ur läget bredvid sparfilen (`Area.summary`), utan att öppna området. Inga spelare och inga nycklar."""
         from sim.area import AREAS
+        from sim.epok import EPOCH_AREAS, next_start
         out = []
         for key in world_areas():
             store = sparande.Store(area_path(self.root, key), key)
             p = self.open.get(key)
             inne = len(p.aboard) if p is not None and not p.done.is_set() else 0
             row: dict[str, Any] = {"nyckel": key, "kaptener": inne, "platser": BOATS}
+            if (k := area_def_key(key)) in EPOCH_AREAS:
+                row["nasta"] = dict(zip(("datum", "lage"), next_start(k)))
             s = store.read_summary()
             if s is not None and "plats_fran" in s:
                 row["ledig"] = inne < BOATS and s["plats_fran"] == 0

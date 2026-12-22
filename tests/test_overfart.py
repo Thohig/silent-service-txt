@@ -344,6 +344,28 @@ def test_the_boat_comes_in_at_the_edge_it_came_from(frm, to):
     assert g.world.boarded_t(g.boat.id) == g.now
 
 
+def test_a_boat_from_a_later_sea_gets_the_date_order_and_patrol_of_the_new_one():
+    """Haven har var sin dag (K1): från Norska havet (27 okt) till Clyde (20 okt) är datumet tidigare, men båtens egen tid
+    räknas bara framåt (dygnen till sjöss, patrullen från inträdet) och ordern är det nya havets."""
+    scs = world_patrol_room(random.Random(5), CLYDE, boats=3, epoch=True)
+    sea = Sea(scs[0].world)
+    games = [Game(sc, seed=5, sea=sea) for sc in scs]
+    for k in range(3):
+        sea.rest(k)
+    sea.world.time = 7200
+    boat, sc = renewed_boat(games[1].scenario, random.Random(5), 1, games[1].boat, _bag("norska", "clyde"))
+    g = sea.renew(1, boat, lambda: Game(sc, seed=5, sea=sea), idle=True)
+    sea.wake(1, fresh=True)
+    w = g.world
+    assert "DATUM: 20 OKTOBER 1962" in g.secret_order and "1. FRED." in g.secret_order
+    assert w.boarded_t(g.boat.id) == 7200 and w.boat_patrol_end(g.boat.id) == 7200 + w.patrol_end
+    assert g.scenario.theatre.assignment(g.boat).transfer is None
+    for _ in range(3600):
+        g.tick()
+    rows = dict(g.logbook.report(g.now, g.knowledge)["rows"])
+    assert rows["Dygn till sjöss"] == "2,5"                 # 60 h före Clyde och timmen här: aldrig bakåt
+
+
 def test_the_name_is_kept_unless_somebody_has_it():
     g, _ = _arrive(_bag("norska", "clyde", name="B-139"), CLYDE)            # ingen annan har den här
     assert g.scenario.boat_name == "B-139" == boat_name(g.boat.id)

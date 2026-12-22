@@ -41,12 +41,13 @@ Allt spel sker på spelets server. Välj ett hav i menyn, så är du ombord dire
 - **Karibien**: kvadraterna norr om Kuba. Amerikanska flottan, karantänen, sedan blockaden, konvojer och jakten.
 - **Firth of Clyde**: Skottlands västkust. Polarisbåtarna går ut, och du lyssnar och rapporterar.
 - **Barents hav – under isen**: Nord-3 under packisen, med amerikanska atomubåtar.
-- **Norska havet**: NATO:s styrkor mot Nordnorge, i krig med konvojer, och jaktubåtar akterut.
+- **Norska havet**: NATO:s styrkor mot Nordnorge, konvojer när kriget kommer, och jaktubåtar akterut.
 
-Varje hav har en epok i taget. Den börjar i fred den 20 oktober 1962; karantänen kommer den 22 och kriget den 28. Skjuter
+Varje hav har en epok i taget, med sin egen första dag i oktober 1962: Clyde den 20, i fred, Barents hav den 24, Karibien
+den 26 och Norska havet den 27, i kris. Karantänen kom den 22 och kriget kommer den 28. Skjuter
 kaptenerna skarpt kan det gå fortare, men aldrig på ett enda skott, och den som skjuter i fred utan att vara angripen
 kallas hem och får vänta på en ny båt. Epoken slutar en vecka efter krigsutbrottet, eller genast om någon avfyrar en
-kärnladdning. Sedan börjar havet om i fred, och menyn säger hur den förra epoken slutade.
+kärnladdning. Sedan börjar havet om på sin första dag, och menyn säger hur den förra epoken slutade.
 
 Havet går vidare också när du inte är ombord. Upp till åtta kaptener, en båt var, i samma hav, och tolv i alla haven; konvojer, styrkor och
 fiendens jakt går efter sin egen tidtabell, och staben ger order ur läget. Patrullen är två dygn från det du går in. Menyn

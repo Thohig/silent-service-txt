@@ -1,8 +1,10 @@
 """Världens epok (7.8, sanning): fred, kris, krig, och hur spelarna kan tippa den (`docs/system/scenarier.md`).
 
 Ett hav på servern har en epok i taget (`World.epoch`; None överallt annars: scenarierna, världspatrullen med en båt och
-hav sparade före 7.8). Den börjar i fred den 20 oktober 1962 och följer krisens kalender: karantänen den 22 oktober
-(`CRISIS_AT`) och kriget den 28 (`WAR_AT`). En vecka efter krigsutbrottet är epoken slut (`World.sea_end`,
+hav sparade före 7.8). Den börjar på havets egen dag (`AreaDef.epoch_start`, K1: Clyde den 20 oktober 1962 i fred, Barents
+den 24, Karibien den 26 och Norska havet den 27 i kris) och följer krisens kalender: karantänen den 22 oktober
+(`CRISIS_AT`) och kriget den 28 (`WAR_AT`). Ett hav som börjar efter karantänen är i kris från första sekunden: det som
+redan hänt har hänt (`Epoch.open`), utan telegram i efterhand, och ordern säger det. En vecka efter krigsutbrottet är epoken slut (`World.sea_end`,
 utfallet `epoch_over`), och en kärnladdning avslutar den genast för alla båtar (`goals.NuclearFired`).
 
 **Spelarna kan tippa den** (kaptenens beslut 2026-12-19 och 2026-12-20): skarpa skott och sänkta fartyg är händelser
@@ -32,7 +34,6 @@ if TYPE_CHECKING:
     from .world import World
 
 PEACE, CRISIS, WAR = "fred", "kris", "krig"
-START_DATE = "20 OKTOBER 1962"
 CRISIS_AT = (22, 19 * 3600)             # (dag i oktober, klockslag i områdets tid): karantänen
 WAR_AT = (28, 6 * 3600 + 30 * 60)       # kriget i spelets historia
 WAR_LASTS_S = 7 * 86400                 # epoken slutar en vecka efter krigsutbrottet
@@ -42,10 +43,26 @@ CHAIN_S = 24 * 3600                     # … inom så lång tid i havet
 DEFENCE_S = 60 * 60                     # så länge efter ett skarpt angrepp är ett skott självförsvar
 CRISIS_FLOOR = 1.0                      # beredskapens golv från karantänen (kriget höjer det efter sin kalender)
 
-# haven med epok (`server.omrade.WORLD_AREAS`), som de är när epoken börjar: i fred. Kriget, och det krisens kalender i
-# `area.py` säger om det, kommer sedan ur `events`
+# haven med epok (`server.omrade.WORLD_AREAS`), som de är när en ny epok börjar: på sin egen dag, i fred eller kris. Kriget,
+# och det krisens kalender i `area.py` säger om det, kommer sedan ur `events`
 EPOCH_AREAS: dict[str, AreaDef] = {
-    k: replace(AREAS[k], date=START_DATE, at_war=False, crisis=()) for k in ("karibien", "clyde", "nord3", "norska")}
+    k: replace(a, date=a.epoch_start, at_war=False, crisis=()) for k, a in AREAS.items() if a.epoch_start}
+
+
+def phase_on(date: str, clock: int) -> str:
+    """Läget när ett hav börjar på dagen `date` klockan `clock`: kris från karantänen, annars fred. Aldrig krig: epoken är
+    vägen dit."""
+    now = (date_day(date), clock)
+    if now >= WAR_AT:
+        raise ValueError(f"epoken kan inte börja {date}: kriget har redan börjat")
+    return CRISIS if now >= CRISIS_AT else PEACE
+
+
+def next_start(key: str) -> tuple[str, str]:
+    """Hur en ny epok börjar i havet: (dagen, "26 oktober"; läget)."""
+    a = EPOCH_AREAS[key]
+    return " ".join(a.date.lower().split()[:2]), phase_on(a.date, a.start_clock)
+
 
 _QUARANTINE = ("FRÅN HUVUDSTABEN. USA:S KARANTÄN MOT KUBA HAR TRÄTT I KRAFT. KARANTÄNLINJEN GÅR FRÅN {a} TILL {b}. "
                "JAGARE BEVAKAR LINJEN OCH STOPPAR FARTYG MOT KUBA. ANFALL FÅR INTE SKE.")
@@ -94,19 +111,32 @@ class Epoch:
     peace_shots: dict[str, int] = field(default_factory=dict)   # båten som skjutit skarpt mot ordern → när
     due: list[tuple[int, str, float]] = field(default_factory=list)     # lägets händelser: (tid, namn, frö)
     _seen: set[str] = field(default_factory=set)            # torpederna och sänkningarna som räknats
+    start: str = "20 OKTOBER 1962"                          # dagen då den här epoken började. Standardvärdet är för hav
+                                                            # sparade i 7.8, som alla började då
+
+    @classmethod
+    def begin(cls, key: str) -> Epoch:
+        """En ny epok i havet, på dess startdag. Börjar den efter karantänen är det kris sedan den 22."""
+        a = EPOCH_AREAS[key]
+        ep = cls(key, start=a.date)
+        if phase_on(a.date, a.start_clock) == CRISIS:
+            ep.phase, ep.phase_t = CRISIS, ep.at(CRISIS_AT)
+            ep.steps.append({"phase": CRISIS, "t": ep.phase_t, "boats": [], "shots": 0, "sunk": 0})
+        return ep
 
     # ------------------------------------------------------------------ tiden
     @property
     def adef(self) -> AreaDef:
-        return EPOCH_AREAS[self.key]
+        a = EPOCH_AREAS[self.key]
+        return a if a.date == self.start else replace(a, date=self.start)
 
     def at(self, when: tuple[int, int]) -> int:
         """Simtiden för (dag i oktober, klockslag)."""
-        return (when[0] - date_day(self.adef.date)) * 86400 + when[1] - self.adef.start_clock
+        return (when[0] - date_day(self.start)) * 86400 + when[1] - EPOCH_AREAS[self.key].start_clock
 
     def day(self, t: int) -> int:
         """Dagen räknad från oktober (32 är den 1 november)."""
-        return date_day(self.adef.date) + (self.adef.start_clock + t) // 86400
+        return date_day(self.start) + (EPOCH_AREAS[self.key].start_clock + t) // 86400
 
     def horizon(self) -> int:
         """Epokens längsta tid: en vecka efter kalenderns krigsutbrott."""
@@ -115,6 +145,26 @@ class Epoch:
     @property
     def at_war(self) -> bool:
         return self.phase == WAR
+
+    @property
+    def began_in_crisis(self) -> bool:
+        """Karantänen kom före epokens början: ordern säger vad som hänt, och inget telegram gör det."""
+        return self.at(CRISIS_AT) <= 0
+
+    def open(self, world: World, theatre: WorldTheatre) -> None:
+        """Havet börjar (innan båtarna läggs ut): i kris är beredskapen höjd, det av krisens händelser som redan skett är
+        gjort, tyst (`WorldTheatre.already`), och resten kommer på sin tid."""
+        if self.phase != CRISIS:
+            return
+        rng = random.Random(theatre.rng.random())
+        theatre.already(world, CRISIS)
+        for c in self.events(CRISIS):
+            t, seed = self.at((c.day, c.clock)), rng.random()
+            if t <= 0:
+                theatre.already(world, c.name, c, seed)
+            else:
+                self.due.append((t, c.name, seed))
+        self.due.sort()
 
     # ------------------------------------------------------------------ steget
     def step(self, world: World, theatre: WorldTheatre) -> None:
@@ -196,7 +246,7 @@ class Epoch:
     def _schedule(self, events: tuple[Crisis, ...], base: int, now: int, rng: random.Random) -> list[tuple[int, str, float]]:
         """Lägets händelser så många dagar efter dess början som i kalendern, på samma klockslag (telegrammen säger "i natt").
         Har den första redan passerat i dag flyttas alla lika många hela dygn: ordningen och avstånden är kalenderns."""
-        day0 = self.day(now) - date_day(self.adef.date) - base
+        day0 = self.day(now) - date_day(self.start) - base
         due = [((day0 + c.day) * 86400 + c.clock - self.adef.start_clock, c.name, rng.random()) for c in events]
         late = now - min((t for t, _, _ in due), default=now)
         shift = -(-late // 86400) * 86400 if late > 0 else 0

@@ -466,12 +466,21 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   linjen i plottet). Radio Moskva sänder igen från den 29 (`sim/broadcasts.py`). Krigspatrullen (`KARIBIEN_KRIG`) har
   ingen kris. En ny avgång längs en rutt går alltid (förut föll 15 % bort när sidledsspridningen la starten strax
   utanför området, `DEPART_RUN_NM`).
-  **Epoken** (7.8, `sim/epok.py`, `World.epoch`; bara haven på servern, `world_patrol_room(…, epoch=True)`): havet börjar i
-  **fred** den 20 oktober 1962 och följer kalendern. **Krisen** den 22 oktober 19.00: staben telegraferar karantänen, och
+  **Epoken** (7.8, `sim/epok.py`, `World.epoch`; bara haven på servern, `world_patrol_room(…, epoch=True)`): havet börjar på
+  sin egen dag i oktober 1962 (`AreaDef.epoch_start`, K1) och följer kalendern: Clyde den 20 i **fred**, Barents den 24,
+  Karibien den 26 och Norska havet den 27 i **kris**. **Krisen** den 22 oktober 19.00: staben telegraferar karantänen, och
   beredskapen sjunker inte under 1,0; i Karibien dras karantänlinjen den 24 kl 10.00. **Kriget** den 28 oktober 06.30: staben
   telegraferar, jagarna fäller skarpt, jaktubåtarna får krigets regler, och krisens kalender ovan börjar (Clyde och Barents:
   högsta beredskap den 28 kl 18.00). I fred och kris är konvojerna örlogsstyrkor som staben vill ha rapporter om, aldrig
   mål. Klockslagen är områdets egna.
+  *Ett hav som börjar efter karantänen* är i kris från första sekunden (`Epoch.begin`, `Epoch.open`,
+  `WorldTheatre.already`): beredskapen har golvet 1,0, karantänlinjen ligger där med jagarna på plats och står på kortet, och
+  ordern säger vad som hänt (`varld.SINCE_CRISIS`). Inget telegram kommer i efterhand. Där räcker det att spelarna tippar
+  läget en gång för att få krig. Epoken minns sin startdag (`Epoch.start`): ändras `epoch_start` gäller det nästa epok, och
+  hav från 7.8 går klart från den 20. Epoken är 14,4 dygn i Clyde, 11,2 i Barents, 9 i Karibien och 8 i Norska havet.
+  *Överfarten* till ett hav med ett annat datum: båten får havets dag, läge, order och två dygns patrull från inträdet, också
+  när datumet där är tidigare. Resan berättas bara som en längd (dygn), och dygnen till sjöss räknas båtens egna timmar, så
+  inget går bakåt; ordern i det nya havet säger datumet.
   *Spelarna kan tippa den.* En händelse är en båts skarpa skott och det de sänker; skott tätare än 30 min är samma händelse.
   Händelser från två kaptener, eller tre händelser, inom ett dygn och sedan läget ändrades ger krisen eller kriget i förtid.
   Ett enda skott eller en enda sänkning gör det aldrig. Telegrammet säger att skarpa skott fallit, inte vem. Kommer läget i
@@ -481,7 +490,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   vänta på en ny båt (`server/hemkallade.py`), också när han lämnar båten medan området är stängt (`Watch.left`). Självförsvar är tillåtet men räknas som en händelse.
   *Slutet:* en vecka efter krigsutbrottet (`epoch_over`), eller 30 s efter en kärnladdning (`nuclear` för skytten,
   `nuclear_other` för de andra; också när den sänker neutrala fartyg), för alla båtar på en gång. Slutrapporten säger när krisen och kriget kom och vilka båtar som
-  utlöste dem (raderna "Krisen kom" och "Kriget kom"). Sedan börjar havet om i fred med ett nytt frö; inget följer med.
+  utlöste dem (raderna "Krisen kom" och "Kriget kom"). Sedan börjar havet om på sin startdag med ett nytt frö; inget följer med.
   *Den som går in senare* får en order efter läget med dagens datum (`Sea.wake`, `WorldTheatre.brief`,
   `varld.epoch_order`). Kunskapen får epoken bara så och genom telegrammen. Epoken är per hav. Siffrorna är valda, inte
   kalibrerade; `karibien` och de andra världarna utan `epoch` är oförändrade.

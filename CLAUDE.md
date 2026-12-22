@@ -132,8 +132,8 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   bygger sitt hav ur. Barents (7.2) är två områden: `area.KOLA` (Kolafjorden, `ovning`) och `area.NORD3` (packisen,
   `arktis`, `duell`, och världen `barents-varld`: under isen styr beredskapen jaktubåtarna, inga jagare eller flyg).
   Norska havet (7.4) är `area.NORSKA` (världen `norska-varld`, i krig), med svansens hav (`area.NORSKA_SVANSEN`) i mitten.
-- **Epoken** (7.8, `sim/epok.py`, `World.epoch`, bara haven på servern): fred från den 20 oktober, kris, krig, efter kalendern
-  eller tippat av spelarna (aldrig på ett enda skott), och slutet. `World.epoch` är None i scenarierna: allt nytt i
+- **Epoken** (7.8, `sim/epok.py`, `World.epoch`, bara haven på servern): havets startdag (`AreaDef.epoch_start`, K1: clyde 20 oktober i
+  fred, nord3 24, karibien 26, norska 27 i kris), sedan kris och krig efter kalendern eller tippat av spelarna (aldrig på ett enda skott), och slutet. `World.epoch` är None i scenarierna: allt nytt i
   epoken villkoras med det. Omstarten av ett slutat hav bor i `server/omrade.py` (`Area._ending`, `RESTART_AFTER_S`).
 - **Haven öppnas direkt** (H2): en ny båt börjar i det hav spelaren väljer (`server/omrade.py` `WORLD_AREAS`: karibien, clyde, nord3,
   norska), en båt per spelare i hela världen (`app.Server._elsewhere`, `lamna`). Hamnen (`kola`, 7.6) och provturen är verkstad:

@@ -14,7 +14,7 @@ FOXTROTS = ("B-4", "B-36", "B-59", "B-130")
 
 @dataclass(frozen=True)
 class Fact:
-    from_day: int           # känt ombord från denna dag i oktober
+    from_day: int           # känt ombord från denna dag i oktober (dagen efter, om det hände mitt på dagen)
     sv: str
     ru: str
 
@@ -24,9 +24,9 @@ FACTS = (
          "С лета наши суда доставляют на Кубу войска и технику, операция Анадырь"),
     Fact(22, "Den 22 oktober förklarade USA:s president att robotarna på Kuba är upptäckta och att ön sätts i karantän",
          "Двадцать второго октября президент США объявил карантин Кубы"),
-    Fact(24, "Sedan den 24 oktober stoppar amerikanska örlogsfartyg fartyg på väg mot Kuba",
+    Fact(25, "Sedan den 24 oktober stoppar amerikanska örlogsfartyg fartyg på väg mot Kuba",
          "С двадцать четвёртого октября американские корабли останавливают суда, идущие на Кубу"),
-    Fact(27, "Den 27 oktober sköts ett amerikanskt spaningsplan ned över Kuba",
+    Fact(28, "Den 27 oktober sköts ett amerikanskt spaningsplan ned över Kuba",
          "Двадцать седьмого октября над Кубой сбит американский самолёт-разведчик"),
 )
 

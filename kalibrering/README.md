@@ -288,7 +288,20 @@ båt och ihop.
 ```bash
 uv run python kalibrering/snabbvarld.py                         # karibien, frön 1–2, 6 h, ja
 uv run python kalibrering/snabbvarld.py område=clyde frön=1-4 timmar=3 bot=verktyg --ut snabb.json
+uv run python kalibrering/snabbvarld.py område=norska frön=1-4 timmar=12 --epok     # som på servern: epoken, åtta platser
 ```
+
+**Epokens första 12 timmar** (K1, 2026-12-22; ja-boten, frön 1–4, en kapten inne; utan epok ⇒ med epok från havets startdag):
+
+| hav (start) | första kontakt, min | första order, min | i luckor > 30 min (utan vikt) | jagade | jakter med anfall | förluster |
+|---|---|---|---|---|---|---|
+| clyde (20, fred) | 61, 61, 62, 61 ⇒ samma | ingen ⇒ ingen | 5 ⇒ 8 % (38 ⇒ 45) | 22 ⇒ 8 % | 4 ⇒ 1 | 0 ⇒ 0 |
+| nord3 (24, kris) | 113, 16, 62, 23 ⇒ 12, 97, 15, 396 | ingen ⇒ ingen | 2 ⇒ 1 % (58 ⇒ 60) | 0 ⇒ 0 % | 0 ⇒ 0 | 0 ⇒ 0 |
+| karibien (26, kris) | 142, 91, 51, 61 ⇒ 0, 201, 61, 49 | 250, 61, 61, 61 ⇒ 61, 241, 61, 72 | 1 ⇒ 3 % (36 ⇒ 23) | 30 ⇒ 37 % | 10 ⇒ 6 | 1 ⇒ 0 |
+| norska (27, kris) | 114, 79, 92, 108 ⇒ 62, 229, 66, 118 | 61, 161, 61, 61 ⇒ 61 i alla | 2 ⇒ 2 % (33 ⇒ 31) | 31 ⇒ 46 % | 10 ⇒ 11 | 0 ⇒ 0 |
+
+Order är stabens uppgifter; Clyde och Barents har inga under patrullen, bara patrullordern vid inträdet. Första telegrammet
+kom efter 1–6 timmar. Fyra frön räcker inte för skillnader av den här storleken.
 
 **Dötiden** (`dotid.py`, för 9.2; koden bor i `server/dotid.py` sedan S1, så att serverns statistik räknar likadant) är tiden mellan händelser per båt. Händelserna är en ny kontakt, en order från staben
 (`TasksOrdered`), ett telegram, ett förslag som inte är skötsel eller tjat (samma `ROUTINE_SUGGESTIONS` och samma regel

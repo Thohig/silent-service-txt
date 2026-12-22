@@ -198,7 +198,7 @@ min, en hård länk till filen som lästes) och sedan högst en i timmen när de
 samma fil på disken som huvudfilen); de 12 senaste behålls (`BACKUPS`). En fil med fel form räknas som trasig. Går huvudfilen
 inte att läsa öppnas området ur den senaste kopia som går, och den trasiga filen läggs i `omraden/arkiv/`. En kopia
 läggs tillbaka för hand med området stängt (ingen båt inne): kopiera den till `omraden/<nyckel>.json.gz`.
-Världen börjar om, en ny **epok** i fred (`docs/VARLDEN.md` § 6 och § 9; `Area._new_epoch`, 7.8), när havet är slut (en
+Världen börjar om, en ny **epok** på havets egen startdag (`AreaDef.epoch_start`, K1; `docs/VARLDEN.md` § 6 och § 9; `Area._new_epoch`, 7.8), när havet är slut (en
 vecka efter krigsutbrottet eller en kärnladdning, `sim/epok.py`) eller alla båtar slutat, och vid en driftsättning som inte går att migrera: filens epok är äldre än kodens (`sim.state.EPOCH`,
 som höjs när en ändring i `sim/` inte går att migrera med `MIGRATIONS`), eller varken filen eller någon kopia går att
 läsa med den nya koden. Det märks när området öppnas första gången efter driftsättningen (k114-byt byter version bara
@@ -206,7 +206,7 @@ när inget rum eller område är öppet). Filen och kopiorna flyttas till `omrad
 senaste epokerna står kvar), och en kapten som hade en båt i den gamla världen får en gång veta det i hälsningen
 (`epoch_end`: `krigsslut`, `karnladdning`, `driftsattning`, eller `havet` för ett hav från före 7.8). Sitter kaptener kvar
 och läser slutrapporten börjar världen om när den siste gått, senast 15 min verklig tid efter slutet (`RESTART_AFTER_S`,
-`Area._ending`): de som är kvar skickas till menyn med "epoken är slut: en ny epok börjar i fred …" (`SEA_OVER`), och en
+`Area._ending`): de som är kvar skickas till menyn med "epoken är slut: en ny epok börjar …" (`SEA_OVER`), och en
 annan som vill in under tiden får veta hur länge det dröjer (`SEA_ENDING`). Är ingen kvar börjar världen om vid nästa
 inträde. Sparfilens version 8 bär hur den förra epoken slutade (`forra`), dagen havet började (`start`) och kaptenernas
 nummer i epoken (`kaptener`: samma nyckel eller samma adress är samma kapten; adressens hash sparas aldrig). Hav från
@@ -225,7 +225,7 @@ filen med journalen som servern spelade den; kommandot som hämtar filerna står
 **Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`):
 per område epoken, om världen börjar om (`borjar_om`: `havet` eller `driftsattning`; ett hav som är slut med kaptener
 inne har `borjar_om_kl`, unix-tiden då det senast börjar om, och menyn visar klockslaget), läget (`lage`: fred, kris, krig),
-hur den förra epoken slutade (`forra`: epoken, skälet, datumet), havets tid, dygn (`dygn`, `dygn_av`,
+hur den förra epoken slutade (`forra`: epoken, skälet, datumet), hur en ny epok börjar här (`nasta`: datumet och läget), havets tid, dygn (`dygn`, `dygn_av`,
 räknade som datumet) och datum och kaptenerna inne, och kaptenerna i alla områdena mot `MAX_WORLD_BOATS`. Lobbyn öppnar inget område
 för det: processen skriver läget bredvid sparfilen (`omraden/<nyckel>.lage.json`) när området öppnas och varje gång
 det sparas. Inga spelare och inga nycklar; läsbar från `origins` (CORS, `Access-Control-Allow-Origin`). Klienten

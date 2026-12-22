@@ -369,6 +369,10 @@ class AreaDef:
     # ur Karibiens; och om botten dras sist i världen (Karibien: fröets ordning som förut)
     window: tuple[str, float, float] | None = None
     seabed_last: bool = False
+    # världens epok på servern (7.8, K1): dagen då en ny epok börjar i det här havet ("26 OKTOBER 1962"; klockan är
+    # `start_clock`), och ur den om det är fred eller kris (`epok.phase_on`). Tomt: havet har ingen epok. Ändras den gäller det
+    # nästa epok: ett hav som pågår minns sin egen dag (`epok.Epoch.start`)
+    epoch_start: str = ""
 
     def crisis_t(self, c: Crisis) -> int:
         """Simtiden för en händelse i krisens kalender (0 = när området börjar)."""
@@ -703,6 +707,7 @@ KARIBIEN = AreaDef(
         Crisis("huvudstyrkan", 29, 30 * 60, "styrka", route="norr"),
         Crisis("linjen flyttas", 29, 12 * 3600, "linje", line=(20.0, 22.0, 60.0, 22.0)),
     ),
+    epoch_start="26 OKTOBER 1962",      # kris: karantänlinjen ligger där sedan den 24, två dygn till kriget
 )
 
 # ------------------------------------------------------------------ Firth of Clyde, fred 20 oktober
@@ -752,6 +757,7 @@ CLYDE = AreaDef(
         (25.0, 7.5, 340.0), (17.0, 12.0, 90.0), (22.5, 12.0, 270.0))),
     apart_nm=4.5, start_clear_nm=5.0,
     helos=False,
+    epoch_start="20 OKTOBER 1962",      # fred: två dygn till krisen
 )
 
 # ------------------------------------------------------------------ Barents: Kolafjorden, fred 8 oktober
@@ -798,6 +804,7 @@ NORD3 = AreaDef(
         (1.5, 4.5, 60.0), (7.0, 1.5, 20.0), (12.5, 4.5, 340.0), (18.5, 2.0, 315.0), (6.5, 8.0, 45.0),
         (1.5, 11.5, 90.0), (6.5, 15.0, 120.0), (1.5, 18.5, 135.0))),
     apart_nm=5.5,
+    epoch_start="24 OKTOBER 1962",      # kris, fyra dygn till kriget
 )
 
 # ------------------------------------------------------------------ Norska havet, krig 28 oktober
@@ -856,6 +863,7 @@ NORSKA = AreaDef(
     seabed="arctic", window=("norska-svansen", -15.0, -15.0), chart_err_nm=0.8,
     entries=NORTHEAST,
     helos=False,
+    epoch_start="27 OKTOBER 1962",      # kris, ett dygn till kriget
 )
 
 # Norska havet på väg mot patrullområdet (`scenario/svansen.py`, 30 × 30 nm): mitten av världens område, natt, sjö 3. Inga

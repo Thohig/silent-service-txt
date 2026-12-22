@@ -537,6 +537,9 @@ verklig tid; han får veta det i menyn. Lasten med tolv mätt på Macen (`docs/S
 kärnladdning; sedan en ny epok i fred, senast 15 min efter slutet. Epoken är per hav: haven tippar inte varandra.
 *Rättat efter granskningen samma dag:* kärnladdningen nära ett neutralt fartyg, skytten och kaptensnumren när området stängt
 emellan, ordningen i ett krig som tippas, och jagaren som håller B-36 nere när kriget kommer.
+**K1, havens startdatum** *(byggt 2026-12-22, `AreaDef.epoch_start`, `Epoch.begin` och `open`, `tests/test_epoken.py`)*: efter
+kaptenens beslut börjar epoken den 20 oktober i Clyde (fred), den 24 i Barents, den 26 i Karibien och den 27 i Norska havet
+(kris). Kriget den 28 och slutet en vecka senare är som förut. Pågående hav behåller sin dag; inga versioner höjda.
 **Regeln mot sabotage** *(skriven i A3, 2026-12-21; byggd i 7.8)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller
 en avslöjad båt nära Kuba och sedan ett skott) eller flera båtar (händelser från minst två spelare) innan krig kommer

@@ -25,9 +25,9 @@ export function epokSlut(h: Hello): string | null {
   if (!h.epoch_end) return null;
   if (h.epoch_end === "hamnen") return "Hamnen i Poljarnyj är stängd, och er förra båt är hemkallad: ni har en ny båt i havet ni valde.";
   const ny = h.epoch ? ` (epok ${h.epoch})` : "";
-  if (h.epoch_end === "krigsslut") return `Kriget har pågått i en vecka och epoken är slut: världen har börjat om i fred${ny}, och ni har en ny båt.`;
+  if (h.epoch_end === "krigsslut") return `Kriget har pågått i en vecka och epoken är slut: världen har börjat om${ny}, och ni har en ny båt.`;
   if (h.epoch_end === "karnladdning") {
-    return `En kärnladdning avfyrades och epoken är slut: världen har börjat om i fred${ny}, och ni har en ny båt.`;
+    return `En kärnladdning avfyrades och epoken är slut: världen har börjat om${ny}, och ni har en ny båt.`;
   }
   return h.epoch_end === "havet"
     ? `Havets tid är slut: världen har börjat om${ny}, och er förra båt är hemkallad.`

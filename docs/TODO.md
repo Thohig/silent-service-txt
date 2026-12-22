@@ -127,8 +127,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   båtar …" eller "Havets tid är slut …") vid nästa inträde, och menyn säger det före (5.6). Texterna och
   att havets slut räknas som epok är valda utan beslut. Kopiorna: 12, högst en i timmen, och 3 arkiverade epoker per
   område (~0,7 MB per fil med 8 båtar efter en timme): rätt, eller fler/färre? Ingen kopia lämnar servern.
-- Epoken (7.8, 2026-12-22), valt utan beslut: starten den 20 oktober (åtta dygn i havet till kriget, länge i 1×; haven går
-  bara när någon är inne); gränserna för att tippa (två kaptener, eller tre händelser med 30 min emellan inom ett dygn);
+- Epoken (7.8, 2026-12-22), valt utan beslut: gränserna för att tippa (två kaptener, eller tre händelser med 30 min emellan inom ett dygn);
   att en ensam kapten så kan tippa med tre båtar; att självförsvar räknas som en händelse men inte kallar hem; att samma
   nätadress är en kapten; att en ensam kapten kan avsluta epoken med kärnladdningen (kärnvapenrådet och upprepad order
   gäller); och att epoken är per hav, så att krig i Karibien inte är krig i Clyde. Ska haven följas åt?
@@ -137,7 +136,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   spelarens förra värld har slutat (webbläsaren minns epoken). Texterna är valda utan beslut, och antalet kaptener inne
   syns nu före inträdet (i spelet syntes det redan på platsraden): rätt, eller ska menyn inte säga hur många som spelar?
 - Haven direkt (H2, 2026-12-21), valt utan beslut: den som lämnar sin båt för ett annat hav kan inte ångra det, och båten går hem
-  utan slutrapport; Clyde, Barents och Norska havet börjar den 20, 24 och 28 oktober var för sig. Menyns rad säger båtens namn,
+  utan slutrapport. Menyns rad säger båtens namn,
   hav, klockan och slutrapportens mening, bara i webbläsaren (`k114.hamn`). Radio Moskva, fjärrskrivaren och hamnbilden står
   kvar i menyn.
 - Överfarten (7.7, 2026-12-21), beslut som väntar: väntan vid kanten har ingen övre gräns (men sedan 7.10 ger en kapten som

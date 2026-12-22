@@ -37,6 +37,7 @@ export interface OmradesLage {
   nyckel: string; kaptener: number; platser: number;
   epok: number | null;                                  // null: en sparfil från före 5.6, utan läge
   borjar_om: "havet" | "driftsattning" | null;          // havet är slut: världen börjar om
+  nasta?: { datum: string; lage: "fred" | "kris" };     // hur en ny epok börjar i havet (K1, sim/area.py epoch_start)
   borjar_om_kl?: number;                                // unix-tid: med kaptener kvar i ett slutat hav börjar det om senast då (7.8)
   lage?: "fred" | "kris" | "krig" | null;               // världens epok (7.8, sim/epok.py)
   forra?: { epok: number; skal: string; datum: string | null } | null;   // hur epoken före (eller den som just slutat) slutade
@@ -76,6 +77,12 @@ const SLUTADE: Record<string, string> = {
   havet: "havets tid var slut", driftsattning: "spelet hade ändrats, och staben kallade hem alla båtar",
 };
 
+/** " den 26 oktober, i kris": hur en ny epok börjar i havet (tomt när servern inte säger det). */
+function nastaStart(o: OmradesLage): string {
+  if (o.nasta) return ` den ${o.nasta.datum}, i ${o.nasta.lage}`;
+  return o.ny && o.datum ? ` den ${o.datum}` : "";
+}
+
 /** Raden om hur den förra epoken slutade, när och varför (7.8). */
 function forraRad(o: OmradesLage): string | null {
   const f = o.forra;
@@ -97,14 +104,14 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
   // världen börjar om när den siste har gått, senast vid klockslaget
   const kvar = o.borjar_om === "havet" && o.kaptener > 0;
   const nyVarld = !!o.ny || (o.borjar_om !== null && !kvar);   // alla som går in får en båt i en ny värld
-  if (o.ny) ut.push(`En ny värld (epok ${o.epok}): ingen har varit här än. Havet börjar den ${o.datum ?? "20 oktober"}.`);
+  if (o.ny) ut.push(`En ny värld (epok ${o.epok}): ingen har varit här än. Havet börjar${nastaStart(o) || " när ni går in"}.`);
   else if (o.epok === null) ut.push("Världen är igång. Epoken syns när ni har gått in.");
   else if (kvar) {
     ut.push(`Epok ${o.epok} är slut. ${o.kaptener === 1 ? "En kapten läser" : `${o.kaptener} kaptener läser`} slutrapporten: `
       + (o.borjar_om_kl ? `världen börjar om senast kl ${kl(o.borjar_om_kl)}.` : "världen börjar om inom en kvart."));
   } else if (o.borjar_om) {
     ut.push(o.borjar_om === "havet"
-      ? `Epok ${o.epok} är slut. Världen börjar om i fred när nästa kapten går in.`
+      ? `Epok ${o.epok} är slut. Havet börjar om${nastaStart(o)}${o.nasta ? "," : ""} när nästa kapten går in.`
       : `Staben har kallat hem alla båtar efter en ändring av spelet: epok ${o.epok} är slut, och världen börjar om när nästa kapten går in.`);
   } else {
     const dygn = o.dygn ? ` Havet är inne på dygn ${o.dygn}${o.dygn_av ? ` av ${o.dygn_av}` : ""}${o.datum ? `, ${o.datum}` : ""}.`

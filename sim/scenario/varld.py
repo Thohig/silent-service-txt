@@ -13,8 +13,8 @@ import re
 from ..air import AirPatrol
 from ..arctic import IceCamps
 from ..area import KARIBIEN, AreaDef
-from ..campaign import WorldTheatre
-from ..epok import CRISIS, EPOCH_AREAS, Epoch
+from ..campaign import LINE_NAME, WorldTheatre
+from ..epok import CRISIS, EPOCH_AREAS, Epoch, next_start
 from ..goals import OwnBoatSunk, PatrolGoal, PeaceShot
 from ..helo import HeloDef, HeloPatrol
 from ..entities import Vessel
@@ -212,6 +212,10 @@ PEACE_ORDERS = {"karibien": KARIBIEN_PEACE_ORDER, "clyde": CLYDE_WORLD_ORDER, "n
 # krisens och (Clyde och Barents) krigets order ur fredens
 IN_PEACE = "1. FRED. "
 IN_CRISIS = "1. KRIS. USA HAR UTLYST KARANTÄN MOT KUBA.\n   "
+# … och i ett hav som börjar efter karantänen (K1): vad som hänt, för inget telegram säger det
+SINCE_CRISIS = "1. KRIS. USA SATTE KUBA I KARANTÄN DEN\n   22 OKTOBER, OCH FIENDENS STRIDSKRAFTER\n   HAR HÖJT BEREDSKAPEN.\n   "
+SINCE_CRISIS_LINE = ("1. KRIS. USA SATTE KUBA I KARANTÄN DEN\n   22 OKTOBER. KARANTÄNLINJEN GÅR SEDAN\n"
+                     "   DEN 24 GENOM OMRÅDETS NORRA DEL.\n   JAGARE STOPPAR FARTYG MOT KUBA DÄR.\n   ")
 IN_WAR = "1. KRIG MED USA OCH NATO.\n   "
 CALM = " VID GUANTÁNAMO ÄR DET LUGNT."       # bara i fred
 HOLD_FIRE = "VAPEN FÅR ENDAST ANVÄNDAS I SJÄLVFÖRSVAR."
@@ -305,7 +309,8 @@ def epoch_order(epoch: Epoch, windows: list[int], reports: tuple[int, ...], now:
         if epoch.at_war:
             text = text.replace(IN_PEACE, IN_WAR).replace(HOLD_FIRE, OPEN_FIRE)
         elif epoch.phase == CRISIS:
-            text = text.replace(IN_PEACE, IN_CRISIS).replace(CALM, "")
+            since = SINCE_CRISIS_LINE if key == "karibien" else SINCE_CRISIS
+            text = text.replace(IN_PEACE, since if epoch.began_in_crisis else IN_CRISIS).replace(CALM, "")
     return _order_text(text, epoch.adef, date, windows, reports, now)
 
 
@@ -324,7 +329,8 @@ def epoch_outcomes(name: str, boat: str, adef: AreaDef, at_war: bool, by: str | 
     out = _outcomes(name, boat, dataclasses.replace(adef, at_war=False))
     if at_war:
         out |= _outcomes(name, boat, dataclasses.replace(adef, at_war=True))
-    end = "Epoken är slut för alla båtar, och världen börjar om i fred."
+    day, phase = next_start(adef.key)
+    end = f"Epoken är slut för alla båtar, och havet börjar om den {day}, i {phase}."
     return out | {
         "peace_shot": f"{boat} har skjutit skarpt i {name} utan att vara angripen, mot stabens order. Staben har kallat hem "
                       f"{boat} till Poljarnyj; befälhavaren ska stå till svars.",
@@ -340,11 +346,12 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     """Världspatrullen med flera båtar i samma område (ett `Scenario` per båt, samma `World`; `sim/sea.py`).
     Staben ger var och en sina order (`campaign.Assignment`), och patrullen slutar för var och en för sig
     (`goals.PatrolGoal`). Inte i menyn och inte ett rum än (M5): provas i `tests/test_campaign.py`. `epoch` (7.8, haven på
-    servern): havet börjar i fred den 20 oktober och följer epoken (`sim/epok.py`) i stället för områdets egen dag."""
+    servern): havet börjar på sin egen dag (`AreaDef.epoch_start`), i fred eller kris, och följer epoken (`sim/epok.py`) i
+    stället för områdets dag i scenarierna."""
     if adef.key == "kola":                          # hamnen och provturen (7.6): ingen patrull, ingen fiende
         return harbor_room(rng, boats)
     ground = adef                                   # botten och kortet är desamma i epoken (och byggda en gång)
-    ep = Epoch(adef.key) if epoch else None
+    ep = Epoch.begin(adef.key) if epoch else None
     if ep is not None:
         if boats < 2:
             raise ValueError("epoken finns bara i ett hav med flera båtar")
@@ -378,6 +385,8 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
                            adef.name, adef.start_clock, windows, air, adef=adef, calendar=calendar,
                            report_windows=reports, at_war=AT_WAR and adef.at_war)
     theatre.populate(world)
+    if ep is not None:
+        ep.open(world, theatre)
     start_rng = random.Random(rng.random())
     for k, b in enumerate(own):
         _clear_start(b, world, start_rng, own[:k], adef)
@@ -417,6 +426,8 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
         env.seabed, chart = ground.make_seabed(random.Random(rng.random()))
     tide_table = tide.table_copy(random.Random(rng.random())) if tide is not None else None
     known = [(name, x, y, 0.1, 0) for name, x, y in adef.places] + _camp_positions(world)
+    if (mark := theatre.line_mark(0)) is not None:      # karantänlinjen när havet börjar efter den (K1)
+        known.append(mark)
     if ep is not None:
         order = epoch_order(ep, windows, reports, 0)
     else:
@@ -494,6 +505,8 @@ def renewed_boat(scenario: Scenario, rng: random.Random, n: int, old: OwnShip | 
     if any(isinstance(sp, IceCamps) for sp in world.spawners):     # stationerna har drivit sedan havet började (7.2)
         names = {c.name for c in adef.stations}
         known = [k for k in known if k[0] not in names] + _camp_positions(world)
+    if any(k[0] == LINE_NAME for k in known):       # linjen kan ha flyttats sedan havet började (K1)
+        known = [k for k in known if k[0] != LINE_NAME] + [scenario.theatre.line_mark(world.time)]
     return boat, dataclasses.replace(scenario, crew=_crew(), known_positions=known, arrival=arrival,
                                      armament=armament(arrival) if arrival is not None else None,
                                      **_called(scenario, name))

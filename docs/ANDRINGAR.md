@@ -3,6 +3,25 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – K1: havens startdatum
+
+- **I spel:** en ny epok börjar på havets egen dag: Clyde den 20 oktober i fred, Barents den 24, Karibien den 26 och Norska
+  havet den 27 i kris. Förut började alla den 20 i fred. Kriget kommer den 28 kl 06.30 och epoken slutar en vecka
+  senare, som förut.
+- **Ett hav som börjar i kris** har beredskapen uppe från första sekunden, och i Karibien ligger karantänlinjen där med jagarna på
+  plats och på kortet. Ordern säger vad som hänt; inga gamla telegram kommer. Där räcker det att kaptenerna tippar läget en
+  gång för att få krig.
+- **Menyn** säger vilken dag och i vilket läge havet börjar, också när det börjar om. Efter ett slut går havet till sin egen dag.
+- **Genomgången ombord** berättar bara det som hänt: linjens jagare från den 25 och skotten den 27 från den 28.
+- **Överfarten** till ett hav med tidigare datum: båten får havets dag, order och patrull från inträdet, och dygnen till sjöss
+  fortsätter räknas framåt.
+- **Pågående hav** behåller sin dag (`Epoch.start`); hav från före 7.8 har ingen epok och spelar klart. Inga versioner höjda.
+- **Var:** `sim/area.py` (`AreaDef.epoch_start`: här ändras dagen), `sim/epok.py` (`begin`, `open`), `sim/campaign.py` (`already`,
+  `line_mark`), `sim/scenario/varld.py`, `sim/crisis_story.py`, `server/omrade.py` (`nasta`), klientens meny.
+  Tester: `tests/test_epoken.py`, `tests/test_overfart.py`.
+- **Kalibrering:** `snabbvarld.py --epok` spelar havet som servern öppnar det. Inget hav är tomt eller hårdare att överleva;
+  siffrorna i `kalibrering/README.md`. Scenarierna är oförändrade.
+
 ## 2026-12-22 – 7.8 rättat efter granskningen: kärnladdningen, skytten som loggar ut och krigets ordning
 
 - **Kärnladdningen** avslutar epoken som en kärnladdning också när den sänker ett neutralt fartyg: skytten kallas hem, och

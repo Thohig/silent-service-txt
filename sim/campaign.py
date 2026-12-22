@@ -188,6 +188,7 @@ RHYTHM_SPAN_S = (10 * 60, 30 * 60)   # en pejling så långt före och efter sam
 RHYTHM_TEXT = ("FRÅN HUVUDSTABEN. FIENDENS FLYG SÖKER I {area} VID ERA SAMBANDSTIDER. "
                "SÄND LÄGESRAPPORTEN VID ETT TIDIGARE TILLFÄLLE.")
 # krisens kalender (3.13): jagarna på blockadlinjen och stabens telegram
+LINE_NAME = "blockadlinjen"     # på kortet, också medan den är karantänens
 PICKET_PER_NM = 1 / 18.0    # en jagare per så här lång bit av linjen (minst en)
 PICKET_HALF_NM = 2.0        # varje jagare patrullerar en ruta så här långt på var sida om linjen
 PICKET_KN = 12.0
@@ -547,6 +548,26 @@ class WorldTheatre(Theatre):
         """En händelse ur epokens kalender (7.8, `epok.Epoch.step`): som krisens kalender i ett hav utan epok."""
         self._crisis(world, Event(t, "kris", c.name, seed), c)
 
+    def already(self, world: World, name: str, c: Crisis | None = None, seed: float = 0.0) -> None:
+        """Det som skett innan ett hav med epok börjar mitt i krisen (`epok.Epoch.open`, K1): krisen själv (beredskapens golv),
+        eller en av dess händelser `c` (karantänlinjen: jagarna är på plats). Inga telegram: ordern säger det, och linjen
+        står på kortet (`line_mark`)."""
+        self.crisis_log.append((world.time, name))
+        world.mission.setdefault("crisis", []).append(name)
+        if c is None:
+            self.readiness.raise_floor(world.time, CRISIS_FLOOR)
+        elif c.kind == "linje":
+            self._draw_line(world, c.line, seed, in_place=True)
+        else:
+            raise ValueError(f"krisens händelse {name} ({c.kind}) kan inte ha skett före havets början")
+
+    def line_mark(self, now: int) -> tuple | None:
+        """Blockad- eller karantänlinjen på kortet: (namn, mitten x, y, osäkerheten, tiden), som telegrammet ger den."""
+        if self.line is None:
+            return None
+        x0, y0, x1, y1 = self.line
+        return (LINE_NAME, (x0 + x1) / 2, (y0 + y1) / 2, distance(x0, y0, x1, y1) / 2, now)
+
     def new_phase(self, world: World, phase: str, text: str) -> None:
         """Världens epok går över i kris eller krig (7.8): beredskapen, i krig fiendens order (skarpt, och jakterna och
         jaktubåtarna efter krigets regler), och stabens telegram till alla båtar, också de som vilar."""
@@ -585,9 +606,11 @@ class WorldTheatre(Theatre):
             return m
         return dataclasses.replace(m, text=_peaceful(m.text))
 
-    def _draw_line(self, world: World, line: tuple[float, float, float, float], seed: float) -> None:
+    def _draw_line(self, world: World, line: tuple[float, float, float, float], seed: float,
+                   in_place: bool = False) -> None:
         """Blockadlinjen dras (eller flyttas): en jagare per `1/PICKET_PER_NM` nm, var och en i sin ruta längs linjen.
-        De som redan bevakar en linje går till sin bit av den nya; de som saknas kommer in från norr."""
+        De som redan bevakar en linje går till sin bit av den nya; de som saknas kommer in från norr, eller är
+        redan där (`in_place`: linjen drogs innan havet började)."""
         self.line = line
         rng = random.Random(seed)
         x0, y0, x1, y1 = line
@@ -605,9 +628,10 @@ class WorldTheatre(Theatre):
                         ai.state = "patrol"
                 continue
             cx, cy = (ax + bx) / 2, (ay + by) / 2
-            sx = cx + rng.uniform(-3.0, 3.0)
+            sx, sy = cx + rng.uniform(-3.0, 3.0), cy if in_place else self.area + 3.0
+            course = bearing_to(x0, y0, x1, y1) if in_place else bearing_to(sx, sy, cx, cy)
             v = Vessel(f"BL{len(self.pickets) + 1}", "destroyer",
-                       ShipState(x=sx, y=self.area + 3.0, course=bearing_to(sx, self.area + 3.0, cx, cy),
+                       ShipState(x=sx, y=sy, course=course,
                                  speed=PICKET_KN, turn_rate=2.0, accel=0.3, max_speed=32),
                        side="enemy", has_radar=True)
             ai = DestroyerAI(v, random.Random(rng.random()), area=self.area, patrol_speed=PICKET_KN,
@@ -633,7 +657,7 @@ class WorldTheatre(Theatre):
             return f"CIRKA {round(distance(ox, oy, x, y))} SJÖMIL {_compass(bearing_to(ox, oy, x, y))}"
         text = (item.text or CRISIS_TEXT["linje2" if item.moved else "linje"]).format(a=at(x0, y0), b=f"{at(x1, y1)} {words}")
         mx, my = (x0 + x1) / 2, (y0 + y1) / 2
-        return RadioMessage(text, {}, ("blockadlinjen", mx, my, distance(x0, y0, x1, y1) / 2, world.time))
+        return RadioMessage(text, {}, (LINE_NAME, mx, my, distance(x0, y0, x1, y1) / 2, world.time))
 
     def _inside(self, x: float, y: float, margin: float) -> bool:
         return -margin <= x <= self.area + margin and -margin <= y <= self.area + margin
