@@ -7,6 +7,9 @@ from . import acoustics
 from .ship import ShipState
 
 
+ABOVE_WATER_M = 10.0         # grundare än så här bryter ett fartyg (eller tornet på en ubåt) ytan
+
+
 @dataclass
 class Vessel:
     id: str          # sanningens id, t.ex. "DD1" – visas aldrig för spelaren
@@ -22,6 +25,11 @@ class Vessel:
     @property
     def depth(self) -> float:
         return self.state.depth
+
+    def shows_as(self) -> str | None:
+        """Vad ögat och radarn har att se ovanför ytan: `kind`, något mindre (bara master, `periscope.MAST_KINDS`)
+        eller ingenting (None). Den enda regeln: periskopet, bryggan och radarn frågar genom `periscope.above_water`."""
+        return self.kind if self.depth < ABOVE_WATER_M else None
 
     @property
     def is_ship(self) -> bool:

@@ -75,11 +75,14 @@ export function harProfil(kind: string): boolean {
   return kind in PROFILER && kind in HOJDER;
 }
 
-/** Siluetten för det utkiken säger, aldrig mer. En Foxtrot med snorkeln uppe är bara master. När bara ljusen syns säger
- *  rapporten "lanternor" och plottet "ytfartyg": spaningstrålaren har då fiskebåtens ljus, och ubåten ingen egen form. */
-export function siluettTyp(kind: string, etikett: string, baraLjus: boolean): string | null {
+/** Lanternorna på ett fartyg vars typ ingen vet (sim/periscope.py UNKNOWN_SHIP) sitter som på ett handelsfartyg. */
+const OKANT = "ship", STANDARD_TYP = "merchant";
+
+/** Siluetten för slaget i bilden. Spelet skickar bara det utkiken sett eller plottet vet (stations/lookout.py ship_type):
+ *  är typen okänd är slaget "ship", och då finns bara lanternorna att rita. Spaningstrålaren har fiskebåtens ljus. */
+export function siluettTyp(kind: string, baraLjus: boolean): string | null {
+  if (kind === OKANT) return baraLjus ? STANDARD_TYP : null;
   if (kind === "spytrawler") return baraLjus ? "fishing" : kind;
-  if (kind === "foxtrot") return baraLjus ? null : etikett.includes("snorkel") ? "foxtrot_snorkel" : kind;
   return harProfil(kind) ? kind : null;
 }
 

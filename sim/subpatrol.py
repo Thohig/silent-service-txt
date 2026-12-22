@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from .arctic import US_SUB_BASE, DriftStation, EnemySub, SubDatum, SubmarineAI
 from .enemy import Datum, DestroyerAI
 from .foxtrot import TRANSIT_KN as FOXTROT_TRANSIT_KN
-from .foxtrot import SNORT_DEPTH_M, Foxtrot, FoxtrotAI
+from .foxtrot import Foxtrot, FoxtrotAI
 from .geo import bearing_to, distance
 from .ship import ShipState
 
@@ -292,7 +292,7 @@ class SubFleet:
         busy = {id(h.dd) for h in self.holds}
         for b in self.friendly():
             bs = b.vessel.state
-            if id(b) in held or not b.vessel.snorting or bs.depth > SNORT_DEPTH_M + 3:
+            if id(b) in held or not b.vessel.snorkel_up:
                 continue
             free = [dd for dd in destroyers if id(dd) not in busy and not dd.vessel.sunk and dd.state == "patrol"
                     and dd.datum is None]

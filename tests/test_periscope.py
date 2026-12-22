@@ -6,6 +6,7 @@ import pytest
 from sim.events import ReportDelivered
 from sim.game import Game
 from sim.stations.periscope import PeriscopeWatch
+from sim.stations.sonar_room import SonarRoom
 from sim.geo import angle_diff
 from sim.periscope import (EYE_BRIDGE_M, EYE_PERISCOPE_M, angle_on_bow, aob_quality,
                            hidden_height_m, horizon_nm, lights, range_quality, visible_part)
@@ -100,7 +101,9 @@ def test_night_picture_shows_only_lights():
     g = _game_at_periscope_depth(day=False)
     assert not g.world.env.is_day(g.now)
     _look(g)
-    dd = next(o for o in g.knowledge.periscope.ships() if o.kind == "destroyer")
+    tr = next(v for v in g.world.contacts if v.kind == "destroyer")
+    desig = g.station(SonarRoom).sensor.designation_of(tr.id)
+    dd = next(o for o in g.knowledge.periscope.ships() if o.designation == desig)
     assert dd.visible == "ljus"
     assert dd.aob_quality == Quality.DALIG
     assert "topp" in dd.lights or "akter" in dd.lights

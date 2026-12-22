@@ -3,6 +3,25 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – G3: Foxtrots snorkel syns, och natten avslöjar inte typen
+
+- **Snorkeln.** En Foxtrot som snorklar (B-36 vid Kuba, dieselbåtarna i världen) kunde aldrig ses: den går på exakt 10 m, och
+  bara det som var grundare syntes. Nu ser utkiken "snorkeln från en ubåt" på kort håll: ~1,2 nm i ett svep, ~3,5 nm i en titt
+  mot bäringen, aldrig över 4 nm och inte i sjögång 6. Vems den är ser han inte (plottet: "ubåt på snorkeldjup"); det säger
+  sonar. På natten syns den bara i månglittret. Radarn får ett svagt eko inom 2 nm. Fiendens syn på oss är oförändrad.
+- **Andra kaptenernas master** i världen följer samma regel: de syns på kortare håll än förut, och på natten inte alls utan
+  månljus. Förut hade ett ensamt periskop lanternor.
+- **Typen på natten.** När bara lanternorna syntes stod "sovjetisk trålare med antenner" i utsiktens datarad och i svepets
+  tabell. Nu står "okänt fartyg", om inte utkiken sett typen tidigare eller sonar klassat den; då står det ordet ("trolig
+  jagare"). Spelet skickar inte typen till klienten, och lanternorna ritas som på ett handelsfartyg.
+- **Förslaget att dyka** för en jagare inom 3 nm kommer på natten bara när vi vet att det är en jagare. Förut avslöjade det typen.
+- **Översikten, sjökortet, loggens rader och talet** gick igenom: de läser plottets klassning och läckte inte.
+- **Mätt:** fingeravtrycket är oförändrat i alla scenarier och `kontroll.py` säger "som baslinjen": botarna är aldrig nära B-36.
+  Provspelat kuba, 8 frön, med en båt som följer B-36: snorkeln rapporterades i 7.
+- **Var:** `periscope.above_water` och `Vessel.shows_as` (en regel i stället för tre villkor), `periscope.detectable`,
+  `stations/lookout.py` (`ship_type`, `masts_show`), `ContactTrack.known_type`; klienten `siluett.ts`, `utsiktritning.ts`.
+  Tester: `tests/test_utkik_typ.py`, `test/siluett.test.ts`.
+
 ## 2026-12-22 – 7.10 rättat efter granskningen: beskedet, kanten och minnesgränsen
 
 - **Beskedet om en förlorad plats** prövades en gång, innan området svarat. Togs platsen medan ägaren var på väg in fick han en ny

@@ -86,6 +86,19 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   jagaren bortom ~12 nm (bara med längre sikt). Titten letar i hög ±4° och i låg ±16° (`_spots`). Synlig del (helt/överbyggnad/mastoppar) ur ögonhöjd (periskop 1,5 m, brygga 8 m)
   och `HEIGHTS`; kursbedömningens σ (`AOB_SIGMA`) följer synlig del, natt = bara lanternor (σ 25°).
   Vinkel på bogen `aob` + styrbord. Fartyg bär plottets beteckning, aldrig sanningens id.
+  **Vad som finns ovanför ytan** (G3, 2026-12-22) avgörs på ett ställe för periskopet, bryggan och radarn:
+  `periscope.above_water`, som frågar varje kontakt (`Vessel.shows_as`: grundare än 10 m, `ABOVE_WATER_M`) och de andra
+  båtarna (`boats_in_view`). En Foxtrot visar hela båten i ytläge, bara snorkeln när den snorklar (`foxtrot_snorkel`) och
+  annars ingenting. Bara master (`MAST_KINDS`: snorkeln, och en annan båts periskop och master) är smala: 2,5 m höga, tre
+  gånger så stor vinkel för att synas (`MAST_ARCMIN` 4,5′) och aldrig bortom 4 nm (`MAST_SEEN_NM`, som jagarens utkik mot
+  våra). I sjögång 3 blir det ~1,2 nm i svepet och ~3,5 nm i en titt mot bäringen; i sjögång 6 syns de inte. De för
+  inga lanternor och syns på natten bara som siluett (`lookout.masts_show`). Radarn får ett svagt eko inom 2 nm.
+  Rapporten säger "snorkeln från en ubåt" och plottet "ubåt på snorkeldjup": vems den är vet bara sonar.
+  **Typen när bara lanternorna syns** (G3, `lookout.ship_type`): siluetten visar typen; annars står det plottet redan vet
+  (`ContactTrack.known_type`): det utkiken sett tidigare (`seen_kind`, `seen_label`, ur bilderna), eller sonars klassning
+  med sitt ord ("trolig jagare"). Vet ingen är det "okänt fartyg" och slaget `ship` (`UNKNOWN_SHIP`), i bilden, svepets
+  tabell och datat som skickas till klienten. Ankarljusen visar att ett fartyg ligger till ankars. Förslaget att dyka för en
+  jagare nära kommer på natten bara när vi vet att det är en jagare.
   Vyn (utsikten under ytan, `ui/lookout.py`; `ui/periscope_render.py`, `ui/periscope.py` `PeriscopePane`): 360°-remsa med fören i mitten, okular (32° i låg och 8° i
   hög förstoring, `POWER_FOV`; i hög stadimeterns strecksskala på siktlinjen och gradering varje grad; rubriken
   säger förstoringen; + och − byter i hålläge; kanten,
@@ -103,11 +116,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   den saknas, ritas enkla block med samma mått. Röken kommer ur skorstenens läge, bogvågen från förstäven i vattenlinjen,
   och lanternorna sitter på masten, bryggans sida mot oss och aktern. Bortom horisonten står det som syns på den
   (`Siluett.sank`). En typ utan profil ritas inte.
-  Spaningstrålaren och Foxtrot har sina mått i `web/client/src/siluettmatt.json` (verkstaden ritar dem inte). Bilden säger
-  det rapporten säger (`siluettTyp`): när utkiken ser siluetten får plottet "trålare med antenner, sovjetisk" (på dagen ropas det
-  också ut, i skymningen ropas bara lanternorna), och då syns antennerna; när bara ljusen syns har den fiskebåtens lanternor. Foxtrot ritas som snorkel och periskop när orden är
-  "med snorkeln uppe", annars i ytläge, men i dag ser utkiken den aldrig: den snorklar på 10 m och gränsen är grundare än
-  10 m (`v.depth < 10`). Verkstaden har kvar sina siluetter:
+  Spaningstrålaren och Foxtrot har sina mått i `web/client/src/siluettmatt.json` (verkstaden ritar dem inte). Klienten ritar
+  slaget den får (`siluettTyp`); ett okänt fartyg (`ship`) har bara lanternor, placerade som på ett handelsfartyg.
+  Verkstaden har kvar sina siluetter:
   Siluetterna i braille (`ui/silhouettes.py`, SB1–SB3 2026-11-19): varje fartygstyp är en profil i meter
   (skrov med språng och lutande förstäv, överbyggnader, skorstenar, master med rår; höjderna = `HEIGHTS`, testat),
   projicerad efter vinkeln på bogen (längden × |sin|, bredden × |cos|, fören åt höger på styrbordssidan) och

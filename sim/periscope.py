@@ -37,8 +37,14 @@ HEIGHTS: dict[str, tuple[float, float, float]] = {
     "spytrawler": (2.5, 6.0, 18.0),  # antennerna
     "sub627": (1.5, 7.0, 9.0),       # en annan båt (Projekt 627A) i ytläge: lågt däck, tornet
     "sub627_masts": (0.0, 0.0, 2.5), # en annan båt på periskopdjup: bara masterna över vattnet
+    "foxtrot": (1.5, 7.0, 9.5),      # Projekt 641 i ytläge
+    "foxtrot_snorkel": (0.0, 0.0, 2.5),  # samma båt när den snorklar: snorkeln och periskopet
 }
 DEFAULT_HEIGHTS = (6.0, 14.0, 25.0)
+# bara master över vattnet: inget skrov, inga lanternor, och de syns på kort håll (`detectable`)
+MAST_KINDS = frozenset({"sub627_masts", "foxtrot_snorkel"})
+# det utkiken kallar ett fartyg när bara lanternorna syns och plottet inte vet typen: (slag i bilden, ord)
+UNKNOWN_SHIP = ("ship", "okänt fartyg")
 
 # synlig del -> vinkel på bogen, 1σ i grader
 AOB_SIGMA = {"helt": 8.0, "överbyggnad": 15.0, "mastoppar": 30.0, "ljus": 25.0}
@@ -65,7 +71,8 @@ MAST_RADAR_NM = 2.0            # vår radar får eko från en annan båts master
 @dataclass(frozen=True)
 class BoatSighting:
     """En annan båt i samma hav (`World.boats`) som den ser ut för ögat och radarn: i ytläge hela
-    båten (`sub627`), på periskopdjup bara masterna (`sub627_masts`); under ytan ingenting. Har
+    båten (`sub627`), på periskopdjup bara masterna (`sub627_masts`); under ytan ingenting. Också en
+    kontakt som bara visar masterna (en Foxtrot som snorklar, `Vessel.shows_as`). Har
     samma id som båten, så att sonar och optiken ger samma beteckning."""
     id: str
     kind: str
@@ -93,6 +100,23 @@ def boats_in_view(world, boat) -> list[BoatSighting]:
             continue
         out.append(BoatSighting(b.id, kind, b.state, has_radar=b.sys.radar_until > t))
     return out
+
+
+def above_water(world, boat) -> list:
+    """Kontakterna som ögat och radarn har att se från `boat` (sanning: bara sensorerna frågar): fartygen som de ser
+    ut ovanför ytan (`Vessel.shows_as`), aldrig det som ligger under den; flyg, torpeder och annat som det är; sist
+    de andra båtarna. Avstånd, sikt och ljus prövar den som tittar."""
+    out = []
+    for v in world.contacts:
+        if v.is_ship:
+            kind = v.shows_as()
+            if kind is None:
+                continue
+            if kind != v.kind:
+                v = BoatSighting(v.id, kind, v.state, has_radar=v.has_radar, side=v.side, sunk=v.sunk,
+                                 gone=getattr(v, "gone", False))
+        out.append(v)
+    return out + boats_in_view(world, boat)
 
 
 LOW = Optic("låg", 1.5, SECTOR_HALF_DEG, 1.0, 0.15, 0.05, 1.5)
@@ -125,6 +149,8 @@ def visible_part(kind: str, range_nm: float, eye_m: float, wave_m: float = 0.0) 
 
 
 DETECT_ARCMIN = 1.5            # skenbar höjd × förstoring som behövs för att se ett fartyg
+MAST_ARCMIN = 4.5              # … och en ensam smal mast (snorkel, periskop): tre gånger så nära
+MAST_SEEN_NM = 4.0             # längre bort aldrig, som jagarens utkik mot våra (`enemy.DestroyerAI.MAST_NM`)
 
 
 def exposed_height_m(kind: str, range_nm: float, eye_m: float) -> float:
@@ -142,9 +168,13 @@ def detectable(kind: str, range_nm: float, eye_m: float, power: float,
     """Syns fartyget i en optik med denna förstoring? Det som ligger under horisonten aldrig;
     annars om dess skenbara höjd över horisonten gånger förstoringen är minst DETECT_ARCMIN.
     Med hög förstoring (6×) är det ungefär allt över horisonten, med låg (1,5×) tappas små
-    och avlägsna fartyg (en patrullbåt bortom ~7 nm, mastoppar vid horisonten)."""
+    och avlägsna fartyg (en patrullbåt bortom ~7 nm, mastoppar vid horisonten). Bara master (`MAST_KINDS`)
+    är smala och syns på kort håll: i sjögång 3 ~1,2 nm i låg och ~3,5 nm i hög förstoring."""
     h = exposed_height_m(kind, range_nm, eye_m) - wave_m
-    return h > 0 and apparent_arcmin(h, range_nm) * power >= DETECT_ARCMIN
+    masts = kind in MAST_KINDS
+    if h <= 0 or masts and range_nm > MAST_SEEN_NM:
+        return False
+    return apparent_arcmin(h, range_nm) * power >= (MAST_ARCMIN if masts else DETECT_ARCMIN)
 
 
 # sjögången: signifikant våghöjd (m) per Beaufort 0–7 (öppet hav, utvecklad sjö, förenklat)
@@ -251,8 +281,9 @@ class Judges:
 @dataclass(frozen=True)
 class SightedObject:
     """Ett föremål i periskopet, som utkiken bedömde det."""
-    kind: str                       # siluett: destroyer, merchant, patrol, moored, aircraft, station, net
-    label: str                      # ord i rapporten: "jagare", "handelsfartyg" …
+    kind: str                       # siluett: destroyer, merchant, patrol, moored, aircraft, station, net;
+                                    # "ship" när bara lanternorna syns och typen inte är känd (UNKNOWN_SHIP)
+    label: str                      # ord i rapporten: "jagare", "handelsfartyg", "okänt fartyg" …
     bearing: float                  # sann bäring (beräknad)
     range_nm: float
     range_quality: Quality

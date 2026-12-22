@@ -26,6 +26,8 @@ if TYPE_CHECKING:
 
 DEPTH_M = 100.0
 SNORT_DEPTH_M = 10.0
+SNORT_REACH_M = 3.0             # så mycket djupare når snorkeln ännu luften (dieslarna går)
+SURFACED_M = 1.0                # grundare: i ytläge (som `OwnShip.surfaced`)
 CREEP_KN = 3.0
 SNORT_KN = 6.0
 SNORT_EVERY_S = (80 * 60, 120 * 60)
@@ -49,10 +51,21 @@ class Foxtrot(Vessel):
         self.state.ordered_speed, self.state.ordered_depth = CREEP_KN, DEPTH_M
         self.snorting = False
 
+    @property
+    def snorkel_up(self) -> bool:
+        """Snorkeln över vattnet och dieslarna igång."""
+        return self.snorting and self.state.depth <= SNORT_DEPTH_M + SNORT_REACH_M
+
+    def shows_as(self) -> str | None:
+        """I ytläge hela båten, annars bara snorkeln medan den är uppe."""
+        if self.state.depth <= SURFACED_M:
+            return self.kind
+        return "foxtrot_snorkel" if self.snorkel_up else None
+
     def radiated_level(self, env) -> float:
         if self.sunk:
             return -999.0
-        base = SNORT_DB if self.snorting and self.state.depth <= SNORT_DEPTH_M + 3 else BATTERY_DB
+        base = SNORT_DB if self.snorkel_up else BATTERY_DB
         return base + DB_PER_KN * self.state.speed
 
 

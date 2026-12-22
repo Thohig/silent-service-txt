@@ -308,8 +308,9 @@ export function foremal(ram: Ram, o: SightedObject, f: Foremal, defs: SVGElement
     g.append(svg("path", { d: "M-3 0L0 -6L3 0Z" }, "ut-fjarran"));
     return g;
   }
-  const baraLjus = !pic.day || o.visible === "ljus";
-  const typ = siluettTyp(o.kind, o.label, baraLjus);
+  // bara master (en snorkel) för inga lanternor: i månglittret ritas siluetten också på natten
+  const baraLjus = o.visible === "ljus" || (!pic.day && o.lights.length > 0);
+  const typ = siluettTyp(o.kind, baraLjus);
   const sil = typ ? siluett(typ, o.aob, o.range_nm, ram.ppd, {
     oga: ogaAv(pic), vag: vagHojd(pic.sea_state), t: ram.t, fart: o.speed, dag: pic.day, minMast: f.minMast, prick: PRICK_PX,
   }) : null;
@@ -648,7 +649,7 @@ export function marke(o: SightedObject, dag: boolean): [string, string] {
     case "hit": return ["*", "m-eld"];
     case "wake": return ["=", "m-skum"];
   }
-  if (!dag) return ["•", o.lights.includes("grön") ? "m-gron" : o.lights.includes("röd") ? "m-rod" : "m-vit"];
+  if (!dag && (o.lights.length || o.visible === "ljus")) return ["•", o.lights.includes("grön") ? "m-gron" : o.lights.includes("röd") ? "m-rod" : "m-vit"];
   return [({ helt: "▲", "överbyggnad": "▴" } as Record<string, string>)[o.visible] ?? "ˈ", "m-fartyg"];
 }
 

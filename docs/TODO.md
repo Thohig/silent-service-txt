@@ -39,8 +39,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 - ~~Skadekontrollen (2026-11-25): för mycket larm i följd?~~ Ja, besvarat huvudlöst 2026-12-20 och rättat i H1 (1) och
   (5): länsningen med hysteres, skadorna ur ett mönster en replik, provdjupet en gång efteråt.
 - Ljudet ombord: läckan, droppet, pumparna, reparationens slag och den tysta filningen; lagom starka i klientens mixer?
-- Livet i världen: B-36 i kuba (boten går aldrig österut; prova med lägesbyggaren `+foxtrot`), trålens fångst
-  (`trawl.caught`, 0 gånger med botarna), kollisionen på periskopdjup och jagarens ramning. Regn, dimma och vrak är
+- Livet i världen: trålens fångst (`trawl.caught`, 0 gånger med botarna), kollisionen på periskopdjup och jagarens ramning. Regn, dimma och vrak är
   besvarade huvudlöst 2026-12-20 (glesa och lagom); helikopterns dopp tjatade och är rättat i H1 (6).
 
 ## Utreda

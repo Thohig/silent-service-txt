@@ -41,16 +41,16 @@ from ..orders import DESIG, CommandSpec, Order, Unknown, desig
 from ..overview import Line
 from ..ownship import PERISCOPE_DEPTH
 from .sweep import SweepCalls
-from ..periscope import (boats_in_view, EVENT_S, crest_m, sea_sigma_f, wave_height_m, sky_of, AOB_SIGMA, TWILIGHT_AOB_F, EYE_BRIDGE_M, EYE_PERISCOPE_M, SECTOR_HALF_DEG, IceBearing,
+from ..periscope import (above_water, EVENT_S, crest_m, sea_sigma_f, wave_height_m, sky_of, AOB_SIGMA, TWILIGHT_AOB_F, EYE_BRIDGE_M, EYE_PERISCOPE_M, SECTOR_HALF_DEG, IceBearing,
                          LandBearing,
                          HIGH, LOW, OPTICS, Optic, detectable,
-                         Judges, PeriscopePicture, SightedObject, angle_on_bow, aob_quality,
+                         Judges, PeriscopePicture, SightedObject, angle_on_bow, aob_quality, MAST_KINDS,
                          carried, lights, range_quality, visible_part)
 from ..reports import Quality
 from ..seabed import shore_ranges
 from ..tma import BearingObs
 from .base import Station
-from .lookout import visible_events
+from .lookout import masts_show, ship_type, visible_events
 from .bridge import sea_words
 from .officer import PHOTO_TARGET_KIND, SIGHTED, OfficerStation, _view_object, mast_refusal
 from .sonar_room import SonarRoom
@@ -538,15 +538,16 @@ class PeriscopeWatch(Station):
         day, vis = light.daylight, light.visibility_nm
         eye = EYE_BRIDGE_M if self.own.surfaced else EYE_PERISCOPE_M
         self._cover()
-        for v in [*world.contacts, *boats_in_view(world, self.own)]:
+        for v in above_water(world, self.own):
             if v.side == "own" or v.sunk or getattr(v, "gone", False):
                 continue
             if not self._looked(world.true_bearing(v, boat=self.own)):
                 continue
             r = world.true_range(v, boat=self.own)
             lit = lit_at_night(v, r, day, world.env.fog_vis())         # fiskelamporna på natten
-            if v.is_ship and v.depth < 10 and (r <= vis or lit) and world.in_sight(v.state.x, v.state.y, boat=self.own):
-                if not self._spots(v.kind, r, eye, world.true_bearing(v, boat=self.own)):
+            if v.is_ship and (r <= vis or lit) and world.in_sight(v.state.x, v.state.y, boat=self.own):
+                b = world.true_bearing(v, boat=self.own)
+                if not masts_show(v.kind, light, b) or not self._spots(v.kind, r, eye, b):
                     continue
                 self._seen[v.id] = self._ship(v, r, light, eye)
             elif v.kind == "aircraft" and day and r <= vis:
@@ -638,9 +639,10 @@ class PeriscopeWatch(Station):
         world = self.world
         desig_ = self.game.station(SonarRoom).sensor.designate(v.id)
         j, fresh = self._judgement(v.id)
-        full, short = SIGHTED.get(v.kind, ("ytfartyg", "fartyg"))
+        full = SIGHTED.get(v.kind, ("ytfartyg", "fartyg"))[0]
         day = light.phase == "dag"
         sil = light.silhouette(world.true_bearing(v, boat=self.own))     # siluett, eller bara lanternor
+        kind, short = ship_type(self.game.knowledge, v, desig_, sil)     # det utkiken kan säga, inte sanningen
         sea = world.env.sea_state
         part = visible_part(v.kind, r, eye, wave_height_m(sea)) if sil else "ljus"
         opt = self.measure
@@ -659,7 +661,7 @@ class PeriscopeWatch(Station):
         if moored:
             speed = 0
         aob = angle_on_bow(bearing, course)
-        ls = () if day else lights(aob)
+        ls = () if day or v.kind in MAST_KINDS else lights(aob)
         if fresh:
             self._plot(desig_, full if sil else "ytfartyg", known, bearing, r_meas, r_sig,
                        None if moored else course, c_sig, speed, opt.bearing_sigma)
@@ -682,12 +684,12 @@ class PeriscopeWatch(Station):
                                       kind="contact", quality=Quality.GOD)
             if v.kind == PHOTO_TARGET_KIND:
                 self.game.station(OfficerStation)._suggest_photo()
-        if v.kind == "destroyer" and r_meas < CLOSE_NM and (d := self.dive_depth(100)) is not None:
+        if kind == "destroyer" and r_meas < CLOSE_NM and (d := self.dive_depth(100)) is not None:
             self.suggest("down_close", "off.suggest.down",
                          {"reason": f"{desig_} är nära.", "why": "close",
                           "designation": desig_, "depth": d}, order=f"djup {d}",
                          cooldown=300)
-        return SightedObject(v.kind, short, bearing, r_meas, range_quality(r_meas, r_sig),
+        return SightedObject(kind, short, bearing, r_meas, range_quality(r_meas, r_sig),
                              designation=desig_, visible=part, aob=aob,
                              aob_quality=aob_quality(c_sig), course=course, speed=speed,
                              lights=ls, seen_t=self.now)

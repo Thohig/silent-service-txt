@@ -635,7 +635,7 @@ def _draw_object(g: _Grid, inside, o: SightedObject, x: float, horizon: int, day
         for k in range(-4, 5):
             put(xi + 4 * k, horizon, "o", STYLE["net"])
         return
-    if not day:
+    if not day and (o.lights or o.visible == "ljus"):       # bara master i månglittret: inga lanternor, siluetten
         if "topp" in o.lights:
             put(xi, horizon - 2, "*", STYLE["light_white"])
         side = next((c for c in ("grön", "röd") if c in o.lights), None)

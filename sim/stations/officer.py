@@ -29,7 +29,7 @@ from ..geo import angle_diff, bearing_to, distance, norm360
 from ..orders import AskSuggestion, CommandSpec, Order
 from ..overview import Line
 from ..ownship import PERISCOPE_DEPTH
-from ..periscope import MAST_RADAR_NM, SightedObject, boats_in_view
+from ..periscope import MAST_KINDS, MAST_RADAR_NM, SightedObject, above_water
 from ..reports import Quality
 from .. import russian as R
 from ..russian import ru
@@ -108,7 +108,9 @@ SIGHTED = {"destroyer": ("jagare, amerikansk", "jagare"),
            "ssbn": ("Polarisubåt i ytläge, amerikansk", "ubåt i ytläge"),
            "fishing": ("fiskebåt", "fiskebåt"),
            "spytrawler": ("trålare med antenner, sovjetisk", "sovjetisk trålare med antenner"),
-           "foxtrot": ("ubåt i ytläge, sovjetisk (Projekt 641)", "sovjetisk ubåt med snorkeln uppe"),
+           "foxtrot": ("ubåt i ytläge, sovjetisk (Projekt 641)", "sovjetisk ubåt i ytläge"),
+           # bara en snorkel: vems den är ser ingen
+           "foxtrot_snorkel": ("ubåt på snorkeldjup", "snorkeln från en ubåt"),
            "sub627": ("ubåt i ytläge, sovjetisk (Projekt 627)", "sovjetisk atomubåt i ytläge"),
            "sub627_masts": ("ubåt på periskopdjup", "master från en ubåt på periskopdjup")}
 
@@ -819,9 +821,7 @@ class OfficerStation(Station):
         self.game.bus.publish(AirRadarHeard(self.now, strongest))
 
     def _surface_ships(self):
-        return [*(v for v in self.world.contacts
-                  if v.side != "own" and v.is_ship and not v.sunk and v.depth < 10),
-                *boats_in_view(self.world, self.own)]
+        return [v for v in above_water(self.world, self.own) if v.side != "own" and v.is_ship and not v.sunk]
 
     # --- översikten ---------------------------------------------------------------
     def overview_items(self) -> list:
@@ -858,13 +858,14 @@ class OfficerStation(Station):
         if self.radar_done_t is not None and self.now >= self.radar_done_t:
             self.radar_done_t = None
             hits = [v for v in self._surface_ships() if world.true_range(v, boat=self.own) <= (
-                MAST_RADAR_NM if v.kind == "sub627_masts" else RADAR_RANGE_NM)]
+                MAST_RADAR_NM if v.kind in MAST_KINDS else RADAR_RANGE_NM)]
             if not hits:
                 self.say("off.radar.none")
             calls = SweepCalls(self, "radar")    # många ekon: en rad och en tabell
             for v in hits:
                 r = world.true_range(v, boat=self.own)
-                d = self._observe(v, 1.0, 0.01 * r + 0.01, "radar", "ytfartyg (radar)")
+                d = self._observe(v, 1.0, 0.01 * r + 0.01, "radar",
+                                  "svagt eko (radar)" if v.kind in MAST_KINDS else "ytfartyg (radar)")
                 calls.add("off.radar.contact", d, kind="contact", quality=Quality.SAKER)
             calls.flush(force=True)
 

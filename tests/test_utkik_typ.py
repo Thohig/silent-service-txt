@@ -1,0 +1,228 @@
+"""Det utkiken ser och får säga (G3): en Foxtrot som snorklar syns som bara master, på kort håll och aldrig utan ljus,
+och ett fartyg vars lanternor är det enda som syns har ingen typ förrän någon sett den eller sonar klassat den."""
+import json
+import random
+
+import pytest
+
+from sim.environment import Light
+from sim.events import ReportDelivered
+from sim.foxtrot import SNORT_DEPTH_M, Foxtrot
+from sim.game import Game
+from sim.knowledge import ContactTrack
+from sim.periscope import (EYE_BRIDGE_M, EYE_PERISCOPE_M, HIGH, LOW, MAST_KINDS, MAST_SEEN_NM, UNKNOWN_SHIP,
+                           above_water, detectable, wave_height_m)
+from sim.reports import Quality
+from sim.scenario import build_scenario
+from sim.stations.bridge import BINOC_POWER
+from sim.stations.sonar_room import SonarRoom
+
+TYPE_WORDS = ("jagare", "handelsfartyg", "trålare", "fiskebåt", "antenner", "sovjetisk", "ubåt", "destroyer", "spytrawler",
+              "fishing", "merchant", "sub627")
+
+
+def _game(seed=3, day=True, depth=15.0, sea=2):
+    """Kuba på periskopdjup (eller i ytläge) utan andra fartyg, flyg eller väderväxlingar."""
+    g = Game(build_scenario("kuba", random.Random(seed)), seed=seed)
+    w = g.world
+    w.spawners.clear()
+    w.contacts.clear()
+    w.ais.clear()
+    env = w.env
+    env.sunrise, env.sunset, env.lat = 0, 24 * 3600 if day else 0, None
+    env.showers = env.weather = None
+    env.sea_state = sea
+    st = w.own.state
+    st.depth = st.ordered_depth = depth
+    st.speed = st.ordered_speed = 3.0
+    reports = []
+    g.bus.subscribe(ReportDelivered, lambda e: reports.append(e.report))
+    return g, reports
+
+
+def _add(g, kind, nm, id="X1", depth=0.0):
+    from sim.entities import Vessel
+    from sim.ship import ShipState
+    o = g.world.own.state
+    if kind == "foxtrot":
+        v = Foxtrot(id, o.x, o.y + nm, 270.0)
+        v.snorting = True
+        v.state.depth = v.state.ordered_depth = depth
+    else:
+        v = Vessel(id, kind, ShipState(x=o.x, y=o.y + nm, course=270.0, speed=6.0, ordered_course=270.0,
+                                       ordered_speed=6.0, max_speed=20.0), side="neutral")
+    g.world.contacts.append(v)
+    return v
+
+
+def _run(g, s):
+    for _ in range(s):
+        g.tick()
+
+
+def _known_data(g, reports) -> str:
+    """Allt som når kaptenen: rapporterna (text, tal, data), bilderna och översikten."""
+    k = g.knowledge
+    return json.dumps([[r.text, r.speech, r.data] for r in reports], default=str, ensure_ascii=False) \
+        + repr((k.periscope and k.periscope.objects, k.bridge and k.bridge.objects, g.overview()))
+
+
+# --- snorkeln ---------------------------------------------------------------------------
+def test_one_rule_for_what_shows_above_the_water():
+    b = Foxtrot("B36", 0, 0, 0)
+    shows = {}
+    for snorting in (False, True):
+        for depth in (0.0, SNORT_DEPTH_M, 12.0, 20.0, 100.0):
+            b.snorting, b.state.depth = snorting, depth
+            shows[snorting, depth] = b.shows_as()
+    assert {k for k, v in shows.items() if v == "foxtrot_snorkel"} == {(True, SNORT_DEPTH_M), (True, 12.0)}
+    assert {k for k, v in shows.items() if v == "foxtrot"} == {(False, 0.0), (True, 0.0)}
+
+
+def test_the_masts_show_at_short_range_much_shorter_than_a_ship():
+    def reach(kind, eye, power, sea):
+        return max((r / 10 for r in range(1, 200) if detectable(kind, r / 10, eye, power, wave_height_m(sea))), default=0)
+    for kind in MAST_KINDS:
+        assert 1.0 <= reach(kind, EYE_PERISCOPE_M, LOW.power, 3) <= 1.5
+        assert 3.0 <= reach(kind, EYE_PERISCOPE_M, HIGH.power, 3) <= MAST_SEEN_NM
+        assert reach(kind, EYE_BRIDGE_M, BINOC_POWER, 1) == MAST_SEEN_NM
+        assert reach(kind, EYE_PERISCOPE_M, HIGH.power, 5) < reach(kind, EYE_PERISCOPE_M, HIGH.power, 3)
+        assert reach(kind, EYE_BRIDGE_M, BINOC_POWER, 6) == 0             # vågorna är högre än snorkeln
+        for ship in ("patrol", "fishing", "foxtrot"):
+            for eye, power in ((EYE_PERISCOPE_M, LOW.power), (EYE_PERISCOPE_M, HIGH.power), (EYE_BRIDGE_M, BINOC_POWER)):
+                assert reach(kind, eye, power, 3) < 0.7 * reach(ship, eye, power, 3)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_the_periscope_sees_the_snorkel_as_a_mast_and_not_whose_it_is(seed):
+    g, reports = _game(seed)
+    _add(g, "foxtrot", 0.9, depth=SNORT_DEPTH_M)
+    g.command("periskop")
+    _run(g, 30)
+    o, = g.knowledge.periscope.ships()
+    assert (o.kind, o.label, o.visible, o.lights) == ("foxtrot_snorkel", "snorkeln från en ubåt", "mastoppar", ())
+    call = next(r for r in reports if r.type == "off.periscope.contact")
+    assert "snorkeln från en ubåt" in call.text
+    tr = g.knowledge.track(o.designation)
+    assert tr.classification == "ubåt på snorkeldjup" and not tr.friendly
+    said = _known_data(g, reports)
+    assert "ytläge" not in call.text and "X1" not in said and "641" not in call.text and "sovjetisk" not in call.text
+
+
+def test_the_bridge_sees_the_snorkel_too():
+    g, reports = _game(depth=0.0)
+    _add(g, "foxtrot", 2.0, depth=SNORT_DEPTH_M)
+    _run(g, 90)
+    assert [o.kind for o in g.knowledge.bridge.ships()] == ["foxtrot_snorkel"]
+    call = next(r for r in reports if r.type == "bridge.contact")
+    assert "snorkeln från en ubåt" in call.text and "шноркель" in call.speech
+
+
+@pytest.mark.parametrize("why", ["djupt", "långt", "natt"])
+def test_the_snorkel_does_not_show(why):
+    g, _ = _game(day=why != "natt")
+    _add(g, "foxtrot", 3.0 if why == "långt" else 0.9, depth=30.0 if why == "djupt" else SNORT_DEPTH_M)
+    g.command("periskop")
+    _run(g, 30)
+    assert g.knowledge.periscope.ships() == []
+
+
+def test_at_night_the_snorkel_shows_in_the_moonlight_without_lanterns(monkeypatch):
+    monkeypatch.setattr(Light, "silhouette", lambda self, bearing: True)
+    g, reports = _game(day=False)
+    _add(g, "foxtrot", 0.9, depth=SNORT_DEPTH_M)
+    g.command("periskop")
+    _run(g, 30)
+    o, = g.knowledge.periscope.ships()
+    assert o.visible == "mastoppar" and o.lights == ()
+    assert "lanternor" not in next(r for r in reports if r.type == "off.periscope.contact").text
+
+
+def test_the_radar_gets_a_weak_echo_from_the_snorkel_only_when_close():
+    for nm, n in ((1.5, 1), (5.0, 0)):
+        g, _ = _game()
+        _add(g, "foxtrot", nm, depth=SNORT_DEPTH_M)
+        g.command("radar")
+        _run(g, 30)
+        assert [t.classification for t in g.knowledge.tracks.values() if any(o.source == "radar" for o in t.observations)] \
+            == ["svagt eko (radar)"] * n
+
+
+def test_other_vessels_are_seen_as_before():
+    g, _ = _game()
+    a, b, c = (_add(g, "merchant", 2.0, "A"), _add(g, "submarine", 2.0, "B"), _add(g, "ssbn", 2.0, "C"))
+    b.state.depth, c.state.depth = 60.0, 9.0
+    assert above_water(g.world, g.world.own) == [a, c]
+
+
+# --- typen vid bara lanternor --------------------------------------------------------------
+@pytest.mark.parametrize("kind", ["destroyer", "merchant", "fishing", "spytrawler", "patrol"])
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_lanterns_do_not_give_the_type_away(kind, seed):
+    for depth, order in ((15.0, "periskop"), (0.0, None)):
+        g, reports = _game(seed, day=False, depth=depth)
+        _add(g, kind, 1.5)
+        g.world.raw_signal_excess = lambda *a, **k: -99.0           # sonar hör inget: bara ögat
+        if order:
+            g.command(order)
+        _run(g, 30 if order else 90)
+        pic = g.knowledge.periscope if order else g.knowledge.bridge
+        o, = pic.ships()
+        assert (o.kind, o.label) == UNKNOWN_SHIP and o.visible == "ljus" and o.lights
+        said = _known_data(g, reports)
+        assert not [w for w in TYPE_WORDS if w in said.replace("undervattensubåt", "")], said
+
+
+def test_many_lanterns_in_one_sweep_table():
+    g, reports = _game(day=False)
+    st = g.world.own.state
+    st.course = st.ordered_course = 180.0                            # svepet börjar från fören, bort från fartygen
+    for i, kind in enumerate(("destroyer", "merchant", "spytrawler", "patrol", "fishing")):
+        v = _add(g, kind, 1.5, f"X{i}")
+        v.state.x += (i - 2) * 0.6
+    g.world.raw_signal_excess = lambda *a, **k: -99.0
+    g.command("periskop")
+    _run(g, 40)
+    sweep = next(r for r in reports if r.type == "off.periscope.sweep")
+    assert {row[1] for row in sweep.data["table"]} == {"okänt fartyg"} and not sweep.data["warships"]
+
+
+def test_a_type_seen_by_day_is_remembered_at_night():
+    g, _ = _game()
+    _add(g, "spytrawler", 1.5)
+    g.command("periskop")
+    _run(g, 30)
+    o, = g.knowledge.periscope.ships()
+    assert o.label == "sovjetisk trålare med antenner"
+    g.world.env.sunset = 0
+    g.command("periskop")
+    _run(g, 30)
+    o, = g.knowledge.periscope.ships()
+    assert o.visible == "ljus" and (o.kind, o.label) == ("spytrawler", "sovjetisk trålare med antenner")
+
+
+def test_sonars_word_is_used_at_night():
+    g, _ = _game(day=False)
+    v = _add(g, "destroyer", 1.5)
+    from sim.events import ContactDetected
+    d = g.station(SonarRoom).sensor.designate(v.id)
+    g.bus.publish(ContactDetected(g.now, d, 0.0, "ytfartyg, tvåskruv, trolig jagare", Quality.GOD))
+    g.command("periskop")
+    _run(g, 30)
+    o, = g.knowledge.periscope.ships()
+    assert (o.kind, o.label) == ("destroyer", "trolig jagare")
+
+
+def test_known_type_out_of_the_classification():
+    def known(c, **kw):
+        return ContactTrack("S-1", 0, classification=c, **kw).known_type()
+    for c in ("okänd kontakt", "ytfartyg", "ytfartyg, litet", "möjlig undervattenskontakt", "ytfartyg (radar)",
+              "ytfartyg, stort, enskruv, tungt lastat"):
+        assert known(c) is None, c
+    assert known("ytfartyg, enskruv, troligt handelsfartyg") == ("merchant", "troligt handelsfartyg")
+    assert known("jagare, amerikansk") == ("destroyer", "jagare")
+    assert known("ubåt i ytläge, en axel, trolig Polarisbåt") == ("ssbn", "trolig Polarisbåt")
+    assert known("trålare, diesel, en axel, dieselgeneratorer") == ("fishing", "trålare")
+    assert known("trolig ubåt, diesel") == ("ship", "trolig ubåt")
+    # masterna sågs på dagen, hela båten med lanternor nu
+    assert known("ubåt på snorkeldjup", seen_kind="foxtrot_snorkel", seen_label="snorkeln från en ubåt") == ("ship", "ubåt")

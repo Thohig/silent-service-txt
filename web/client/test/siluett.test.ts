@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { PeriscopePicture, SightedObject } from "../src/kontrakt";
 import ORD from "../src/ord.json";
 import { harProfil, HOJDER, laddaKonturer, PROFILER, sattKonturer, siluett, siluettTyp, type Siluett } from "../src/vyer/siluett";
-import { ritaOkular } from "../src/vyer/utsiktritning";
+import { marke, ritaOkular } from "../src/vyer/utsiktritning";
 import { KONTURER } from "./konturer";
 
 type P = [number, number];
@@ -156,13 +156,11 @@ describe("i utsikten", () => {
   });
 
   it("siluetten säger det rapporten säger: antennerna och snorkeln när orden gör det, i ljus bara ljusen", () => {
-    expect(Object.keys(ORD.utsikt.profiler).filter((t) => siluettTyp(t, t, false) !== t)).toEqual([]);
-    expect(siluettTyp("fishing", "fiskebåt", false)).toBe("fishing");
-    expect(siluettTyp("spytrawler", "sovjetisk trålare med antenner", false)).toBe("spytrawler");
-    expect(siluettTyp("foxtrot", "sovjetisk ubåt med snorkeln uppe", false)).toBe("foxtrot_snorkel");
-    expect(siluettTyp("foxtrot", "ubåt i ytläge", false)).toBe("foxtrot");
-    expect(siluettTyp("submarine", "fartyg", false)).toBeNull();
-    // på natten: spaningstrålaren har fiskebåtens ljus, ubåten samma som en okänd
+    expect(Object.keys(ORD.utsikt.profiler).filter((t) => siluettTyp(t, false) !== t)).toEqual([]);
+    for (const t of ["fishing", "spytrawler", "foxtrot", "foxtrot_snorkel"]) expect(siluettTyp(t, false)).toBe(t);
+    expect(siluettTyp("submarine", false)).toBeNull();
+    expect(siluettTyp("ship", false)).toBeNull();
+    // på natten: spaningstrålaren har fiskebåtens ljus, och ett okänt fartyg standardtypens
     const lyktor = (kind: string) => {
       const o = { kind, label: kind, bearing: 0, range_nm: 2, range_quality: 2, designation: "S-1", visible: "ljus", aob: 60,
         aob_quality: 1, course: 0, speed: 4, lights: ["topp", "grön"], detail: "", seen_t: -1 } as unknown as SightedObject;
@@ -175,7 +173,25 @@ describe("i utsikten", () => {
     };
     expect(lyktor("spytrawler").length).toBe(2);
     expect(lyktor("spytrawler")).toEqual(lyktor("fishing"));
-    expect(lyktor("foxtrot")).toEqual(lyktor("okänd"));
+    expect(lyktor("ship").length).toBe(2);
+    expect(lyktor("ship")).toEqual(lyktor("merchant"));
+  });
+
+  it("måtten för Foxtrot är spelets (sim/periscope.py HEIGHTS)", () => {
+    const spelets = ORD.utsikt.hojder as unknown as Record<string, number[]>;
+    for (const t of ["foxtrot", "foxtrot_snorkel"]) expect(HOJDER[t], t).toEqual(spelets[t]);
+  });
+
+  it("en snorkel i månglittret ritas som mast, utan lanternor", () => {
+    const o = { kind: "foxtrot_snorkel", label: "snorkeln från en ubåt", bearing: 0, range_nm: 0.8, range_quality: 2, designation: "S-1",
+      visible: "mastoppar", aob: 60, aob_quality: 1, course: 0, speed: 6, lights: [], detail: "", seen_t: -1 } as unknown as SightedObject;
+    const pic = { t: 0, day: false, phase: "natt", sun: null, moon: null, cloud: 0, land: [], ice: [], objects: [o], sea_state: 2,
+      visibility_nm: 5, eye: "periskop", sector: null, own_course: 0, weather: "" } as unknown as PeriscopePicture;
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.append(...ritaOkular(900, 600, { pic, mitt: 0, fov: 8, valt: null, gammalBild: false, t: 0, periskop: true, etiketter: false }));
+    expect(g.querySelector(".ut-lanterna")).toBeNull();
+    expect(g.querySelector(".ut-del.d-mast")).not.toBeNull();
+    expect(marke(o, false)[1]).toBe("m-fartyg");
   });
 
   it("skummet vid ett periskop eller en snorkel når aldrig högt på masten", () => {

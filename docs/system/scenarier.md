@@ -161,6 +161,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   radiogrammet säger att B-36 patrullerar östra delen (läget på kortet, σ 3 nm) och att vi inte ska skjuta på
   oidentifierade ubåtar. Sonar klassar den "trolig ubåt, diesel" (ett hot: kan vara amerikansk) och säkert
   "sovjetisk (Projekt 641)" (vänlig). Sänks den är det ett neutralt fartyg. Kuba-kort har den inte.
+  När den snorklar ser periskopet, bryggan och radarn snorkeln på kort håll, utan att se vems den är (G3, `docs/system/utkik.md`).
   Läget, kursen och stabens fel kommer ur fröet (egen ström, dragen sist; förut samma i alla spel).
 - **Fiendens torpeder** (`weapons.py`, D1): `launch_enemy_torpedo` skjuter en Mk 37 (`MK37`: 26 kn, 5 nm,
   145 dB) med side "enemy". Den söker mot oss och våra skenmål (`_seek_enemy`): passivt mot det som låter

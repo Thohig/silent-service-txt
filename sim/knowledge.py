@@ -16,7 +16,7 @@ from .events import (AirRadarHeard, BearingObserved, ChargeHeard, InterceptHeard
                      TransferOrdered,
                      TorpedoInWater)
 from .icemap import IceMap
-from .periscope import PeriscopePicture
+from .periscope import MAST_KINDS, PeriscopePicture
 from .seabed import Seabed
 from .environment import Almanac, TidalStream
 from .reports import Quality
@@ -50,6 +50,13 @@ def _ship_like(tr: "ContactTrack") -> bool:
         not any(w in c for w in ("isljud", "isskruvning", "drivstation", "isstation", "ubåt", "torped", "bevakningsfartyg"))
 
 
+# sonarns ord för typen -> slaget i utkikens bild (`SightedObject.kind`); "ship": känt ord, ingen egen form
+TYPE_KINDS = (("jagare", "destroyer"), ("handelsfartyg", "merchant"), ("bevakningsfartyg", "guardship"),
+              ("patrullbåt", "patrol"), ("trupptransport", "transport"), ("tankfartyg", "tanker"),
+              ("till ankars", "moored"), ("Polaris", "ssbn"), ("fiskebåt", "fishing"), ("trålare", "fishing"),
+              ("ubåt", "ship"))
+
+
 @dataclass
 class ContactTrack:
     designation: str
@@ -73,6 +80,22 @@ class ContactTrack:
     pruned_look_t: int | None = None   # senaste gallrade periskoptitten med kurs
     own_course0: float | None = None   # egen kurs vid spårets första bäring, när den gallrats
     pruned_own_turned: bool = False    # har vi girat mer än OWN_TURN_DEG från den bland de gallrade
+    seen_kind: str = ""                # som utkiken senast såg fartyget, mer än lanternorna (`SightedObject.kind`)
+    seen_label: str = ""               # … och hans ord
+
+    def known_type(self) -> tuple[str, str] | None:
+        """Typen vi känner när bara lanternorna syns: (slag i bilden, ord). Det utkiken sett tidigare, annars sonars
+        klassning med sitt ord ("trolig jagare"); None när ingen vet mer än att det är ett fartyg."""
+        if self.seen_kind in MAST_KINDS:            # masterna då, hela båten nu
+            return "ship", "ubåt"
+        if self.seen_kind:
+            return self.seen_kind, self.seen_label
+        parts = self.classification.split(", ")
+        for word in [p for p in parts if p.startswith("trolig")] + parts[:1]:
+            for needle, kind in TYPE_KINDS:
+                if needle in word:
+                    return kind, "ubåt" if word.startswith("ubåt på") else word
+        return None
 
     def n_bearings(self) -> int:
         """Alla bäringar spåret fått, också de gallrade."""
@@ -447,12 +470,20 @@ class Knowledge:
             self.air_radar[0] == self.air_close_t
     def _on_periscope(self, e: PeriscopeSighted) -> None:
         self.periscope = e.picture
+        self._note_types(e.picture)
+
+    def _note_types(self, pic: PeriscopePicture | None) -> None:
+        """Typerna utkiken såg, mer än lanternorna: spåret minns dem till natten (`ContactTrack.known_type`)."""
+        for o in pic.ships() if pic is not None else ():
+            if o.visible != "ljus" and (tr := self.tracks.get(o.designation)) is not None:
+                tr.seen_kind, tr.seen_label = o.kind, o.label
 
     def _on_bridge(self, e: BridgeSighted) -> None:
         """Utryms bryggan blir dess sista bild periskopbilden (om den är nyare): det
         senaste vi såg ovanför ytan."""
         last = self.bridge
         self.bridge = e.picture
+        self._note_types(e.picture)
         if e.picture is None and last is not None and \
                 (self.periscope is None or last.t > self.periscope.t):
             self.periscope = last

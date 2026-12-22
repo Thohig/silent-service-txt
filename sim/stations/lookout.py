@@ -1,4 +1,7 @@
-"""Det utkiken på bryggan och i periskopet ser av händelser: plask, vattenpelare och
+"""Det som är lika för utkiken på bryggan och i periskopet: vilken typ han kan säga (`ship_type`), om bara
+master syns i ljuset (`masts_show`), och händelserna.
+
+Händelserna: plask, vattenpelare och
 träffar bland transienterna (sanning, alltså bara för sensorstationerna).
 
 En transient finns i `World.transients` det tick den skapades (hörbar nästa), så den
@@ -11,7 +14,22 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..geo import bearing_to, distance
-from ..periscope import FLASH_NM, event_visible, wave_height_m
+from ..periscope import FLASH_NM, MAST_KINDS, UNKNOWN_SHIP, event_visible, wave_height_m
+from .officer import PHOTO_TARGET_KIND, SIGHTED
+
+
+def masts_show(kind: str, light, bearing: float) -> bool:
+    """Bara master (snorkel, periskop) för inga lanternor: de syns bara som siluett."""
+    return kind not in MAST_KINDS or light.silhouette(bearing)
+
+
+def ship_type(knowledge, v, designation: str, silhouette: bool) -> tuple[str, str]:
+    """Fartygets slag och ord i bilden och rapporten. Siluetten visar typen, och ankarljusen att det ligger till
+    ankars; med bara lanternorna vet utkiken det plottet redan vet (`ContactTrack.known_type`), annars ingenting."""
+    if silhouette or v.kind == PHOTO_TARGET_KIND:
+        return v.kind, SIGHTED.get(v.kind, ("ytfartyg", "fartyg"))[1]
+    tr = knowledge.track(designation)
+    return (tr.known_type() if tr is not None else None) or UNKNOWN_SHIP
 
 
 @dataclass(frozen=True)

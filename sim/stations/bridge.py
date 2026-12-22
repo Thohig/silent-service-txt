@@ -26,14 +26,14 @@ from ..geo import bearing_to, distance, norm360, velocity
 from ..ice import ice_view
 from ..ownship import BRIDGE_CLEAR_S
 from ..seabed import shore_ranges
-from ..periscope import (boats_in_view, EVENT_S, sea_sigma_f, wave_height_m, sky_of, AOB_SIGMA, TWILIGHT_AOB_F, EYE_BRIDGE_M, IceBearing, Judgement, Judges, LandBearing,
+from ..periscope import (above_water, MAST_KINDS, EVENT_S, sea_sigma_f, wave_height_m, sky_of, AOB_SIGMA, TWILIGHT_AOB_F, EYE_BRIDGE_M, IceBearing, Judgement, Judges, LandBearing,
                          PeriscopePicture, SightedObject, angle_on_bow, aob_quality, lights,
                          detectable, range_quality, visible_part)
 from ..reports import Quality
 from ..systems import INFO, OK, WARN, Gauge
 from ..tma import BearingObs
 from .base import Station
-from .lookout import visible_events
+from .lookout import masts_show, ship_type, visible_events
 from .officer import SIGHTED, _view_object
 from .sonar_room import SonarRoom
 from .sweep import SweepCalls
@@ -60,7 +60,8 @@ LIGHT_TEXT = {"topp": "topplanterna", "grön": "grön sidolanterna", "röd": "r�
               "akter": "akterlanterna"}
 LABEL_RU = {"jagare": "эсминец", "handelsfartyg": "транспорт", "patrullbåt": "сторожевой катер",
             "fartyg till ankars": "судно на якоре", "trupptransport": "войсковой транспорт",
-            "tankfartyg": "танкер", "fartyg": "судно"}
+            "tankfartyg": "танкер", "fartyg": "судно", "snorkeln från en ubåt": "шноркель подводной лодки",
+            "master från en ubåt på periskopdjup": "перископ подводной лодки"}
 
 
 def _lights_text(ls: tuple[str, ...]) -> str:
@@ -230,7 +231,7 @@ class BridgeWatch(Station):
         light = world.env.light(now)
         day, vis = light.daylight, light.visibility_nm
         objects: list[SightedObject] = []
-        for v in [*world.contacts, *boats_in_view(world, self.own)]:
+        for v in above_water(world, self.own):
             if v.kind == "torpedo" and not v.sunk and day:
                 if (w := self._wake(v)) is not None:
                     objects.append(w)
@@ -241,9 +242,9 @@ class BridgeWatch(Station):
             if r <= vis and not world.in_sight(v.state.x, v.state.y, boat=self.own):
                 continue                        # bakom land
             lit = lit_at_night(v, r, day, world.env.fog_vis())         # fiskelamporna på natten
-            if v.is_ship and v.depth < 10 and (r <= vis or lit) and (r <= vis or world.in_sight(v.state.x, v.state.y, boat=self.own)):
-                if not detectable(v.kind, r, EYE_BRIDGE_M, BINOC_POWER,
-                                  wave_height_m(world.env.sea_state)):
+            if v.is_ship and (r <= vis or lit) and (r <= vis or world.in_sight(v.state.x, v.state.y, boat=self.own)):
+                if not masts_show(v.kind, light, world.true_bearing(v, boat=self.own)) or \
+                        not detectable(v.kind, r, EYE_BRIDGE_M, BINOC_POWER, wave_height_m(world.env.sea_state)):
                     continue                    # under horisonten eller för litet i kikaren
                 objects.append(self._ship(v, r, light))
             elif v.kind == "aircraft" and day and r <= vis:
@@ -340,9 +341,10 @@ class BridgeWatch(Station):
         world = self.world
         desig = self.game.station(SonarRoom).sensor.designate(v.id)
         j, fresh = self._judgement(v.id)
-        full, short = SIGHTED.get(v.kind, ("ytfartyg", "fartyg"))
+        full = SIGHTED.get(v.kind, ("ytfartyg", "fartyg"))[0]
         day = light.phase == "dag"
         sil = light.silhouette(world.true_bearing(v, boat=self.own))     # siluett, eller bara lanternor
+        kind, short = ship_type(self.game.knowledge, v, desig, sil)      # det utkiken kan säga, inte sanningen
         sea = world.env.sea_state
         part = visible_part(v.kind, r, EYE_BRIDGE_M, wave_height_m(sea)) if sil else "ljus"
         c_sig = AOB_SIGMA[part] if day or not sil else min(AOB_SIGMA["mastoppar"],
@@ -360,7 +362,7 @@ class BridgeWatch(Station):
         if moored:
             speed = 0
         aob = angle_on_bow(bearing, course)
-        ls = () if day else lights(aob)
+        ls = () if day or v.kind in MAST_KINDS else lights(aob)
         if fresh:
             self._plot(desig, full if sil else "ytfartyg", known, bearing, r_meas, r_sig,
                        None if moored else course, c_sig, speed)
@@ -370,11 +372,11 @@ class BridgeWatch(Station):
                                                      "course": None if moored else course,
                                                      "speed": speed, "lights": list(ls)},
                                   kind="contact", quality=range_quality(r_meas, r_sig))
-        if v.kind == "destroyer" and r_meas < CLOSE_NM and (d := self.dive_depth(DIVE_DEPTH)) is not None:
+        if kind == "destroyer" and r_meas < CLOSE_NM and (d := self.dive_depth(DIVE_DEPTH)) is not None:
             self.suggest("bridge_dive", "bridge.suggest.dive",
                          {"reason": f"{desig} är nära, cirka {nm(r_meas)} sjömil.", "depth": d},
                          order=f"djup {d}", cooldown=300, alarm=True)
-        return SightedObject(v.kind, short, bearing, r_meas, range_quality(r_meas, r_sig),
+        return SightedObject(kind, short, bearing, r_meas, range_quality(r_meas, r_sig),
                              designation=desig, visible=part, aob=aob,
                              aob_quality=aob_quality(c_sig), course=course, speed=speed,
                              lights=ls, seen_t=self.now)
