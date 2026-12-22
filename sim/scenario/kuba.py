@@ -55,6 +55,16 @@ RADIO_MESSAGES = [
 FLEET_BOX_NM = 8.0                     # fiskeflottans ruta: nordöstra hörnet med bankkanten
 
 
+def quarantine_destroyer(rng: random.Random, ox: float, oy: float, vid: str = "DD1") -> Vessel:
+    """Karantänjagaren, 12–13 nm i nordväst om båten på (ox, oy) och på väg förbi. Delas med världens upplägg
+    (`varldsupplagg.py`)."""
+    return Vessel(vid, "destroyer",
+                  ShipState(x=ox - 9.0 + rng.uniform(-0.5, 0.5), y=oy + 9.0 + rng.uniform(-1.5, 1.5),
+                            course=100 + rng.uniform(-10, 10), speed=15 + rng.uniform(-2, 2),
+                            turn_rate=2.0, accel=0.3, max_speed=32),
+                  side="enemy", has_radar=True)
+
+
 def default_scenario(rng: random.Random) -> Scenario:
     """Kvadrat 7: havet är området (`area.KVADRAT7`: platsen, vädret med prognosen i ordern, trafiken, flyget, botten
     och kortet); här står dramat: jagaren, fiskebåtarna och spaningstrålaren, B-36, sambandet och ordern."""
@@ -62,11 +72,7 @@ def default_scenario(rng: random.Random) -> Scenario:
     start_clock = area.start_clock
     env = area.environment()
     own = OwnShip(ShipState(x=10.0, y=3.0, course=0, speed=5, depth=100, max_depth=400))
-    dd = Vessel("DD1", "destroyer",
-                ShipState(x=1.0 + rng.uniform(-0.5, 0.5), y=12.0 + rng.uniform(-1.5, 1.5),
-                          course=100 + rng.uniform(-10, 10), speed=15 + rng.uniform(-2, 2),
-                          turn_rate=2.0, accel=0.3, max_speed=32),
-                side="enemy", has_radar=True)
+    dd = quarantine_destroyer(rng, own.state.x, own.state.y)
     world = World(boats=[own], contacts=[dd], env=env, rng=random.Random(rng.random()),
                   patrol_end=int(3.5 * 3600))
     world.ais.append(DestroyerAI(dd, random.Random(rng.random()), area=world.size_nm))

@@ -609,6 +609,28 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   går att reparera till), torpederna och skenmålen (tomma tuber laddas på vägen), och timmarna till sjöss, som loggboken
   visar som "Dygn till sjöss". Patrullens tid börjar om. Båten kommer in vid målets eget datum, vid kanten den kom från.
 
+- **Scenariernas upplägg i världen** (9.1, 2026-12-22; `sim/scenario/varldsupplagg.py`, sanning): ett scenarios styrkor läggs
+  ut runt en båt i det levande havet med scenariernas egna byggare, som en rörelse bland de andra (`Theatre.tasks`, `Task.setup`,
+  `Task.boat`). `refusal` säger varför det inte går nu (område, båten, pågår, krig, natt, fart), `possible` vad som går, och
+  `lay_out` lägger ut det eller ger None när det inte ryms; då är världen oförändrad.
+
+  | Upplägg | Scenario | Hav | Kräver | Var |
+  |---|---|---|---|---|
+  | `konvoj` | konvoj | karibien, norska | krig | kommer från 13–20 nm längs områdets rutter, passerar på 1,5–5 nm |
+  | `styrkan` | krig | karibien, norska | | som konvojen, från 12–16 nm |
+  | `karantän` | kuba | karibien | | en jagare 12–13 nm bort, patrullerar 20 × 20 nm kring båten |
+  | `jagade` | jagad | karibien | | två jagare från 9–11 och 12–14 nm mot en pejling med σ 1 nm |
+  | `ankarplatsen` | sundet | karibien | | 3–5 fartyg och en patrullbåt 9–13 nm bort, på det grundaste, i 6 h |
+  | `polaris` | clyde | clyde | natt tills den passerat, och 30 min | ut från Holy Loch efter 5–20 min |
+  | `packisen` | arktis | nord3 | | jaktubåt 9 nm från Nord-7, på väg dit |
+  | `duellen` | duell | norska, nord3 | krig | jaktubåt 1,5 nm från T-3 eller en punkt 4–6 nm bort, skjuter |
+  | `svansen` | svansen | norska | minst 5 kn | jaktubåt i den döda sektorn; skjuter bara i krig, följer annars |
+
+  Ytfartygen börjar minst 8 nm från båten och ubåtarna minst 4 (inte svansen), långt från andra spelares båtar (`apart_nm`,
+  `start_clear_nm`) och i djupt nog vatten; uppläggen vrids kring båten tills de får plats. Slumpen är egen. Staben ger
+  uppgiften bara till båten den är till för, så länge den är till sjöss (`WorldTheatre._reserved`), och säger inget om jagarna och
+  ubåtarna än (`UNTOLD`). Jagarna är gäster (`guests`): de går hem efter 3 h eller när de bryter jakten; ubåtarna går ut efter
+  6 h. Ingen i spelet anropar det än (9.2–9.6); prova med lägesbyggaren.
 - **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
   flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,
   `start_clear_nm` till fientliga fartyg (12 nm; till en jaktubåt räcker 4 nm, `RETURN_CLEAR_NM`, men det kravet går före

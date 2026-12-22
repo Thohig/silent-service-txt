@@ -68,6 +68,29 @@ class IceIsland(DriftStation):
     """T-3: en amerikansk forskningsstation på en isö. Generatorn hörs genom isen."""
 
 
+ISLAND_NM = (4.0, 6.0)                # isön (det ubåten skyddar) så långt från oss
+
+
+def _us_sub(vid: str, ux: float, uy: float, x: float, y: float, speed: float) -> EnemySub:
+    return EnemySub(vid, ShipState(x=ux, y=uy, course=bearing_to(ux, uy, x, y), speed=speed,
+                                   depth=150, turn_rate=1.5, accel=0.05, max_speed=US_MAX_KN,
+                                   max_depth=300), base=US_BASE_DB)
+
+
+def island_place(rng: random.Random, x: float, y: float, nm: tuple[float, float] = ISLAND_NM) -> tuple[float, float]:
+    """Det ubåten skyddar: norr om båten på (x, y), ±50°."""
+    ib = rng.uniform(-50, 50)
+    ir = rng.uniform(*nm)
+    return x + ir * math.sin(math.radians(ib)), y + ir * math.cos(math.radians(ib))
+
+
+def guard_sub(rng: random.Random, ix: float, iy: float, x: float, y: float, vid: str = "SSN1") -> EnemySub:
+    """Ubåten 1,5 nm från det den skyddar på (ix, iy), med kurs mot oss på (x, y). Delas med världens upplägg
+    (`varldsupplagg.py`)."""
+    ua = rng.uniform(0, 360)
+    return _us_sub(vid, ix + 1.5 * math.sin(math.radians(ua)), iy + 1.5 * math.cos(math.radians(ua)), x, y, 6)
+
+
 def duel_scenario(rng: random.Random, short: bool = False, torpedo: bool = False) -> Scenario:
     """Havet är området (`area.NORD3`), fyra dagar senare och i krig; här står dramat (isön, ubåten, ordern)."""
     area = NORD3
@@ -84,21 +107,14 @@ def duel_scenario(rng: random.Random, short: bool = False, torpedo: bool = False
     own = OwnShip(ShipState(x=x, y=y, course=0, speed=5, depth=150, max_depth=400))
 
     # isön och ubåten som skyddar den
-    ib = rng.uniform(-50, 50)
-    ir = rng.uniform(5.5, 7.0) if short else rng.uniform(4.0, 6.0)
-    ix, iy = x + ir * math.sin(math.radians(ib)), y + ir * math.cos(math.radians(ib))
+    ix, iy = island_place(rng, x, y, (5.5, 7.0) if short else ISLAND_NM)
     island = IceIsland("T3", ix, iy)
     if short:
         ur = rng.uniform(*(TORPEDO_SUB_NM if torpedo else DUEL_SHORT_SUB_NM))
         ub = rng.uniform(-40, 40)
-        ux, uy = x + ur * math.sin(math.radians(ub)), y + ur * math.cos(math.radians(ub))
+        us = _us_sub("SSN1", x + ur * math.sin(math.radians(ub)), y + ur * math.cos(math.radians(ub)), x, y, 10)
     else:
-        ua = rng.uniform(0, 360)
-        ux, uy = ix + 1.5 * math.sin(math.radians(ua)), iy + 1.5 * math.cos(math.radians(ua))
-    us = EnemySub("SSN1", ShipState(x=ux, y=uy, course=bearing_to(ux, uy, x, y),
-                                    speed=10 if short else 6,
-                                    depth=150, turn_rate=1.5, accel=0.05, max_speed=US_MAX_KN,
-                                    max_depth=300), base=US_BASE_DB)
+        us = guard_sub(rng, ix, iy, x, y)
     world = World(boats=[own], contacts=[island, us], env=env, rng=random.Random(rng.random()),
                   size_nm=size, patrol_end=DUEL_LIMIT_S)
     ai = SubmarineAI(us, random.Random(rng.random()), island)

@@ -40,6 +40,9 @@ Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. 
 - **Epoken** (7.8, `sim/epok.py`, bara haven på servern): fred, kris och krig, efter kalendern eller tippat av spelarna.
   Skådeplatsen gör det i havet (`new_phase`, `crisis_event`) och skriver ordern åt den som går in (`brief`); i fred och
   kris är konvojerna örlogsstyrkor som staben bara vill ha rapporter om.
+- **Uppläggen** (9.1, `scenario/varldsupplagg.py`): ett scenarios styrkor som lagts ut runt en båt är rörelser som de
+  andra (`Task.setup`), men staben ger dem bara till den båten (`_reserved`). Dess jagare är gäster (`guests`) som går
+  hem som jaktgrupperna.
 - **Under isen** (7.2, Barents, `area.AreaDef.ice`): inga jagare och inget flyg. Beredskapen styr jaktubåtarna i stället:
   efter en pejling eller en sänkning leder fienden den närmaste jaktubåten i området till platsen, där den söker i en
   ruta kring sin bild av platsen så länge beredskapen säger (`_sub_search`, `SubSearch`), och går sedan tillbaka till sin
@@ -123,7 +126,9 @@ def _peaceful(text: str) -> str:
     return text
 
 
-NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen", "ssbn": "polaris"}
+NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen", "ssbn": "polaris",
+        "jagare": "jagarna", "jaktubåt": "jaktubåten"}
+UNTOLD = ("jagare", "jaktubåt")     # uppläggens jägare (9.1): staben vet inget om dem förrän uppdragen kommer (9.2–9.6)
 PATROL = "patrol"           # i kön: ingen ny uppgift, fortsätt patrullera (ordern blir patrull)
 
 # beredskapen (`area.Readiness`) och vad den styr
@@ -368,6 +373,7 @@ class WorldTheatre(Theatre):
     _transit_of: dict[int, str] = field(default_factory=dict)   # rörelsens nummer → vägen (`area.Transit.name`, 7.1)
     _shot_t: int = -10**9                       # senast en båts torped var i vattnet (`_calm_down`)
     sub_searches: list[SubSearch] = field(default_factory=list)  # jaktubåtarna som söker under isen (7.2)
+    guests: list[HunterGroup] = field(default_factory=list)      # jagarna i världens upplägg (9.1): går hem som de andra
     arrivals: dict[str, dict] = field(default_factory=dict)      # båtens id → packningen (`overfart.resolve`, 7.7)
     _asked_n: int = 0                           # så många begäran om nytt område har staben läst
     _relayed: int = 0                           # så många av båtarnas rapporter har staben läst (`_relay`, 7.6)
@@ -442,9 +448,7 @@ class WorldTheatre(Theatre):
         h = 2.5
         guard = DestroyerAI(g, random.Random(rng.random()), area=self.area, patrol_speed=10.0,
                             leash_nm=4.0, box=(ax - h, ay - h, ax + h, ay + h))
-        guard.roe = self._roe()
-        guard.quiet_patrol = True
-        guard.overtake_kn = OVERTAKE_KN
+        self.anchor_rules(guard)
         world.contacts.append(g)
         world.ais.append(guard)
         task = Task(n, "foto", f"{NAME['foto']} {n}", world.time, targets, targets + [g], [guard], [])
@@ -476,6 +480,20 @@ class WorldTheatre(Theatre):
     def _guard_boats(self, world: World) -> list:
         """Den fasta bevakningens båtar (7.1, `area.GuardDef`, `harbor.HarborDefense`)."""
         return [b for sp in world.spawners if isinstance(sp, HarborDefense) for b in sp.boats]
+
+    def anchor_rules(self, ai: DestroyerAI) -> None:
+        """… och för ankarplatsens vakt: den lyssnar bara tills den söker, och bryter inte (kopplet håller den där)."""
+        ai.roe = self._roe()
+        ai.quiet_patrol = True
+        ai.overtake_kn = OVERTAKE_KN
+
+    def world_rules(self, ai: DestroyerAI) -> None:
+        """Världens regler för en jagare eller patrullbåt som jagar i området: insatsreglerna, och när den bryter."""
+        ai.roe = self._roe()
+        ai.overtake_kn = OVERTAKE_KN
+        ai.give_up_s, ai.patterns = self._give_up_s(), PATTERNS
+        if not self.at_war:
+            ai.practice_counts = False   # fred: signalladdningar för inte jakten framåt
 
     def adopt_guard(self, world: World) -> None:
         """Den fasta bevakningen i världen (7.1): bryter en jakt som de andra jagarna och tar upp nya efter en vila
@@ -641,11 +659,7 @@ class WorldTheatre(Theatre):
                        side="enemy", has_radar=True)
             ai = DestroyerAI(v, random.Random(rng.random()), area=self.area, patrol_speed=PICKET_KN,
                              leash_nm=PICKET_LEASH_NM, box=box)
-            ai.roe = self._roe()
-            ai.overtake_kn = OVERTAKE_KN
-            ai.give_up_s, ai.patterns = self._give_up_s(), PATTERNS
-            if not self.at_war:
-                ai.practice_counts = False   # fred: signalladdningar för inte jakten framåt
+            self.world_rules(ai)
             world.contacts.append(v)
             world.ais.append(ai)
             self.pickets.append(HunterGroup([v], [ai], 10**9))
@@ -766,13 +780,19 @@ class WorldTheatre(Theatre):
         """Sambandstillfället som staben väljer inför (då får båten telegrammet och kan gå)."""
         return next((w for w in self.windows if w >= now), now)
 
+    @staticmethod
+    def _reserved(world: World, t: Task, boat) -> bool:
+        """Är rörelsen ett upplägg åt en annan båt (9.1), som fortfarande är till sjöss?"""
+        return t.boat is not None and t.boat != boat.id and \
+            any(b.id == t.boat and not b.sunk and world.boat_outcome(b.id) is None for b in world.all_boats)
+
     def _choose(self, world: World, boat, a: Assignment) -> Task | None:
         """Det båten hinner först fram till ur stabens bild av vårt läge, och inte redan haft (3.8)."""
         x, y, _ = self._staff_picture(world, boat, a)
         start = self._window_after(world.time)
         best, best_tau = None, math.inf
         for t in self.tasks:
-            if t.result is not None or t.n in a.given or t.kind not in ASSIGNABLE:
+            if t.result is not None or t.n in a.given or t.kind not in ASSIGNABLE or self._reserved(world, t, boat):
                 continue
             tau = self._reach(world, t, (x, y), start)
             if tau is not None and tau < best_tau:
@@ -785,7 +805,7 @@ class WorldTheatre(Theatre):
         start = self._window_after(world.time)
         out = []
         for t in self.tasks:
-            if t.result is not None or t.n in a.given or t.n in a.told_of or t is a.task:
+            if t.result is not None or t.n in a.given or t.n in a.told_of or t is a.task or t.kind in UNTOLD:
                 continue
             if self._leaving(world, t, start):
                 continue
@@ -1170,7 +1190,7 @@ class WorldTheatre(Theatre):
         what = DESCRIBE[t.kind] if self.at_war else _peaceful(DESCRIBE[t.kind])
         head = f"FRÅN HUVUDSTABEN. UNDERRÄTTELSE. {what} {at}"
         if t.kind == "foto":
-            return RadioMessage(head + ", BEVAKADE AV EN JAGARE. UTOM RÄCKHÅLL FÖR ER.", {}, wp)
+            return RadioMessage(head + ", BEVAKADE AV " + t.guard() + ". UTOM RÄCKHÅLL FÖR ER.", {}, wp)
         c10 = int(round(course / 10.0) * 10) % 360
         v1 = int(round(speed))
         tail = "UTOM RÄCKHÅLL FÖR ER."
@@ -1290,7 +1310,7 @@ class WorldTheatre(Theatre):
 
     def _leaving_ais(self) -> list:
         """Jagarna som går hem (patruller och jaktgrupper som är klara): de håller ingen B-36 nere."""
-        return [ai for g in (*self.patrols, *self.hunters) if g.leaving for ai in g.ais]
+        return [ai for g in (*self.patrols, *self.hunters, *self.guests) if g.leaving for ai in g.ais]
 
     def _near_any(self, world: World, vessels: list, ais: list) -> bool:
         for b in world.boats:
@@ -1311,7 +1331,7 @@ class WorldTheatre(Theatre):
         for ai in rest:                 # linjen: tillbaka till sin plats, efter en timme med fyllt förråd
             if ai.gave_up_t is not None and world.time - ai.gave_up_t >= PICKET_REST_S:
                 ai.gave_up_t, ai.patterns = None, PATTERNS
-        for g in (*self.patrols, *self.hunters):
+        for g in (*self.patrols, *self.hunters, *self.guests):
             if g.leaving or not any(ai.gave_up_t is not None for ai in g.ais):
                 continue
             g.leaving = True
@@ -1329,8 +1349,11 @@ class WorldTheatre(Theatre):
             if self._near_any(world, t.vessels, t.ais):
                 continue
             t.removed = True
+            if t.kind in UNTOLD:            # vraken ligger kvar, som kalenderns ubåt (`subpatrol`)
+                self._remove(world, [v for v in t.vessels if not v.sunk], t.ais, t.spawners)
+                continue
             self._remove(world, t.vessels, t.ais, t.spawners)
-        for g in list(self.hunters):
+        for g in [*self.hunters, *self.guests]:
             if not g.leaving and world.time >= g.until and \
                     not any(world._hunting_us(ai, boat=b) for ai in g.ais for b in world.boats):
                 g.leaving = True
@@ -1338,6 +1361,12 @@ class WorldTheatre(Theatre):
                     ai.box = self._home_box(ai)
                     ai.datum, ai.state, ai.search = None, "patrol", None
             if g.leaving and self._gone_home(world, g):
+                if g in self.guests:            # rörelsen är slut också om de försvann inne i området
+                    self.guests.remove(g)
+                    for t in self.tasks:
+                        if t.result is None and t.vessels == g.vessels:
+                            t.result = "borta"
+                    continue                    # tas bort med rörelsen
                 self.hunters.remove(g)
                 self._remove(world, g.vessels, g.ais, [])
 
@@ -1474,12 +1503,8 @@ class WorldTheatre(Theatre):
                    side="enemy", has_radar=True)
         ai = DestroyerAI(v, random.Random(rng.random()), area=self.area, patrol_speed=PATROL_KN,
                          box=(x0, y0, x0 + side, y0 + side))
-        ai.roe = self._roe()
+        self.world_rules(ai)
         ai.quiet_patrol = self.readiness.at(world.time) < NOTICE_AT[0]
-        ai.overtake_kn = OVERTAKE_KN
-        ai.give_up_s, ai.patterns = self._give_up_s(), PATTERNS
-        if not self.at_war:
-            ai.practice_counts = False   # fred: signalladdningar för inte jakten framåt
         world.contacts.append(v)
         world.ais.append(ai)
         self.patrols.append(HunterGroup([v], [ai], 10**9))
@@ -1497,12 +1522,8 @@ class WorldTheatre(Theatre):
         cls = PatrolBoatAI if boat else DestroyerAI
         ai = cls(v, random.Random(rng.random()), area=self.area, patrol_speed=pd.speed_kn, box=box,
                  leash_nm=pd.leash_nm)
-        ai.roe = self._roe()
+        self.world_rules(ai)
         ai.quiet_patrol = self.readiness.at(world.time) < NOTICE_AT[0]
-        ai.overtake_kn = OVERTAKE_KN
-        ai.give_up_s, ai.patterns = self._give_up_s(), PATTERNS
-        if not self.at_war:
-            ai.practice_counts = False   # fred: signalladdningar för inte jakten framåt
         world.contacts.append(v)
         world.ais.append(ai)
         self.patrols.append(HunterGroup([v], [ai], 10**9))
@@ -1582,11 +1603,7 @@ class WorldTheatre(Theatre):
         g.until = until
         for i, ai in enumerate(g.ais):
             ai.search = RingSearch(fx, fy, now, sigma + 1.0, grow_kn=SEARCH_GROW_KN, turn=1 if i % 2 == 0 else -1)
-            ai.roe = self._roe()
-            ai.overtake_kn = OVERTAKE_KN
-            ai.give_up_s, ai.patterns = self._give_up_s(), PATTERNS
-            if not self.at_war:
-                ai.practice_counts = False   # fred: signalladdningar för inte jakten framåt
+            self.world_rules(ai)
 
     def _sub_search(self, world: World, fx: float, fy: float, sigma: float, level: float, until: int) -> None:
         """Under isen (7.2): fienden leder den närmaste jaktubåten i området till sin bild av platsen, där den patrullerar

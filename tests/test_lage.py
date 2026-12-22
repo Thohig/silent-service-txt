@@ -111,3 +111,19 @@ def test_two_boats_in_the_world_two_miles_apart():
     assert "sant B1-B2: 2.00 nm i 000" in "\n".join(lines)
     with pytest.raises(L.LageError):
         L.build("kuba", boats=2)
+
+
+def test_a_scenarios_setup_is_laid_out_round_a_boat():
+    """9.1: `upplägg jagade B1` i världen; utanför den, eller när världen inte passar, ett fel som säger varför."""
+    ch = L.parse_change("5m upplägg konvoj B2")
+    assert (ch.op, ch.t, ch.text, ch.unit) == ("setup", 300, "konvoj", "B2") and L.parse_change("upplägg konvoj").unit == "B1"
+    lines: list[str] = []
+    lage = L.main(["--scenario", "karibien", "-a", "upplägg jagade B1"], out=lines.append)
+    assert any("upplägg jagade runt B1" in ln and "destroyer" in ln for ln in lines)
+    with pytest.raises(L.LageError, match="pågår"):
+        lage.apply(L.parse_change("upplägg konvoj"))
+    with pytest.raises(L.LageError, match="inget upplägg"):
+        lage.apply(L.parse_change("upplägg kuba"))
+    with pytest.raises(L.LageError, match="bara i världen"):
+        L.build("kuba").apply(L.parse_change("upplägg konvoj"))
+    assert L.build("clyde-varld").world.size_nm > 0

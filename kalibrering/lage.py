@@ -18,6 +18,9 @@ Ingång (en av):
   B1 > kurs 180                              order till båten genom besättningen (`Game.command`), också `ja`
   5m B1 > djup 200                           … vid en tid räknad från körningens början (alla ändringar kan ha tid)
   bort H3 / rensa                            ta bort en kontakt / alla kontakter (spawnarna lägger ut nya)
+  upplägg konvoj B1                          ett scenarios styrkor runt båten i världen (`sim/scenario/varldsupplagg.py`;
+                                             båten får vara utelämnad): konvoj, styrkan, karantän, jagade,
+                                             ankarplatsen, polaris, packisen, duellen, svansen
   sjö 5 / klocka 22:30 / vakna B3            sjögången (fast), klockan vid start (bara scenario), väck en vilande båt
                                              (`vakna alla`: ett områdes fil från servern har alla båtar i vila)
 Körning och utskrift:
@@ -91,7 +94,7 @@ class Place:
 
 @dataclass
 class Change:
-    op: str                     # place, new, order, remove, clear, sea, clock, wake
+    op: str                     # place, new, order, remove, clear, sea, clock, wake, setup
     t: int = 0                  # sekunder efter körningens början
     unit: str = ""
     kind: str = ""              # för new: spelets slag (destroyer …)
@@ -182,6 +185,8 @@ def parse_change(text: str) -> Change:
         return Change("clock", 0, value=int(m2.group(1)) * 3600 + int(m2.group(2)) * 60, source=src)
     if m2 := re.fullmatch(r"vakna\s+(\S+)", low):
         return Change("wake", t, unit=m2.group(1).upper(), source=src)
+    if m2 := re.fullmatch(r"upplägg\s+(\S+)(?:\s+(\S+))?", low):
+        return Change("setup", t, unit=(m2.group(2) or "B1").upper(), text=m2.group(1), source=src)
     raise LageError(f"förstår inte ändringen {text!r}")
 
 
@@ -266,9 +271,31 @@ class Lage:
             for k in ks:
                 self.sea.wake(k, fresh=self.games[k].now == 0, stay=True)
             return "vakna " + ", ".join(f"B{k + 1}" for k in ks)
+        if ch.op == "setup":
+            return self._setup(ch)
         if ch.op == "clock":
             raise LageError("klockan sätts när läget byggs (bara ur ett scenario)")
         raise LageError(ch.op)
+
+    def _setup(self, ch: Change) -> str:
+        """Ett scenarios upplägg i världen runt båten (9.1)."""
+        from sim.campaign import WorldTheatre
+        from sim.scenario import varldsupplagg as vu
+        k = self.boat_index(ch.unit)
+        if k is None:
+            raise LageError(f"{ch.unit}: ett upplägg läggs runt en båt (B1 …)")
+        if ch.text not in vu.SETUPS:
+            raise LageError(f"inget upplägg {ch.text!r}; det finns: {', '.join(vu.SETUPS)}")
+        th = next((s for s in self.world.spawners if isinstance(s, WorldTheatre)), None)
+        if th is None:
+            raise LageError("uppläggen finns bara i världen (karibien, clyde-varld, barents-varld, norska-varld)")
+        boat = self.games[k].boat
+        if (why := vu.refusal(th, self.world, boat, ch.text)) is not None:
+            raise LageError(f"upplägget {ch.text} går inte runt B{k + 1} nu: {why}")
+        task = vu.lay_out(th, self.world, boat, ch.text)
+        if task is None:
+            return f"upplägg {ch.text}: ryms inte runt B{k + 1}, inget utlagt"
+        return f"upplägg {ch.text} runt B{k + 1}: " + "; ".join(f"{v.id} ({v.kind}) {self._where(v)}" for v in task.vessels)
 
     def _xy(self, p: Place, v) -> tuple[float, float]:
         if p.rel is not None:
@@ -491,7 +518,8 @@ def build(scenario: str | None = None, seed: int = 1, boats: int = 1, save_file:
         scs = world_patrol_room(rng, AREAS[key], boats=boats)
     else:
         try:
-            scs = [build_scenario(scenario, rng)]
+            from sim.scenario.varld import WORLD_SCENARIOS, build_world
+            scs = [build_world(scenario, rng) if scenario in WORLD_SCENARIOS else build_scenario(scenario, rng)]
         except KeyError as e:
             raise LageError(str(e.args[0])) from None
     for sc in scs:

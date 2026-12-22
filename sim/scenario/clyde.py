@@ -84,6 +84,16 @@ def _sim_t(clock_s: int, start_clock: int) -> int:
     return (clock_s - start_clock) % 86400
 
 
+def polaris_boat(depart_t: int, vid: str = "SSBN") -> TransitAI:
+    """Polarisbåten vid depåfartyget i Holy Loch, som går ut längs farleden vid `depart_t` (simtid). Delas med världens
+    upplägg (`varldsupplagg.py`)."""
+    hx, hy = CLYDE_HOLY_LOCH
+    ssbn = Vessel(vid, "ssbn", ShipState(x=hx + 0.1, y=hy - 0.05, course=110.0, speed=0,
+                                         turn_rate=1.5, accel=0.05, max_speed=16),
+                  side="enemy", has_radar=True)
+    return TransitAI(ssbn, POLARIS_ROUTE, depart_t)
+
+
 def clyde_scenario(rng: random.Random, short: bool = False) -> Scenario:
     """Firth of Clyde: in, spela in Polarisbåten, ut före gryningen. short: `clyde-in`.
 
@@ -107,11 +117,8 @@ def clyde_scenario(rng: random.Random, short: bool = False) -> Scenario:
     # Polarisbåten vid depåfartyget i Holy Loch
     hx, hy = CLYDE_HOLY_LOCH
     depart_t = _sim_t(depart_clock, start_clock)
-    ssbn = Vessel("SSBN", "ssbn", ShipState(x=hx + 0.1, y=hy - 0.05, course=110.0, speed=0,
-                                            turn_rate=1.5, accel=0.05, max_speed=16),
-                  side="enemy", has_radar=True)
-    world.contacts.append(ssbn)
-    polaris = TransitAI(ssbn, POLARIS_ROUTE, depart_t)
+    polaris = polaris_boat(depart_t)
+    world.contacts.append(polaris.vessel)
     world.ais.append(polaris)
     world.contacts.append(Vessel("M1", "moored", ShipState(x=hx - 0.15, y=hy + 0.05, course=290.0,
                                                            speed=0), side="enemy", has_radar=False))

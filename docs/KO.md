@@ -15,7 +15,7 @@ Tiderna är uppskattningar.
 |---|---|---|
 | **R1–R6** båten som karta och avdelningarna | 4,5 h | efter L3 (rumsljuden kopplas in sist), senast före E1 |
 | **B1** Archipov-ögonblicket och patrullrapporten | 1 h | före E1 |
-| **D1** väderomslaget och sonarbojarna | 1–2 h | helst före 9.1, senast före 9.2 |
+| **D1** väderomslaget och sonarbojarna | 1–2 h | senast före 9.2 |
 | **M10.1** botkaptenen | 2–3 h | före M10.2 |
 
 **Lokalt:**
@@ -23,10 +23,9 @@ Tiderna är uppskattningar.
 | Ordning | Steg | Tid |
 |---|---|---|
 | | *Utläggning 3* (L1–L3 är byggda) | |
-| 2 | **9.1** scenariots upplägg i världen | 1–2 h |
-| 3 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
-| 4 | **M10.2–M10.3** medbåtarna i haven | 4–5 h |
-| 5 | **E1–E6** engelskan | 7 h |
+| 2 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
+| 3 | **M10.2–M10.3** medbåtarna i haven | 4–5 h |
+| 4 | **E1–E6** engelskan | 7 h |
 
 ## Beslutade utläggningar
 
@@ -78,7 +77,8 @@ Tiden går fortare utanför centralen tills något händer, och vakthavande kall
 Grunden står i `docs/PLAN_VARLDEN_D3.md`, avsnittet M9. Scenarierna är parkerade och oförändrade; staben ger uppdragen, aldrig samma
 mål åt två båtar.
 
-- **9.1** ett scenarios styrkor läggs ut runt en båt i den levande världen, i världens tid och väder.
+- **9.1** är byggt 2026-12-22 (`sim/scenario/varldsupplagg.py`, `docs/ANDRINGAR.md`): `possible` säger vad som kan läggas ut
+  runt en båt nu och `lay_out` lägger ut det. Granskningen och hela sviten i Actions återstår.
 - **9.2** begäran om uppdrag när man är ensam, fördelningen, ordern för den som kommer in, och takten: en båt utan kontakt
   och uppdrag i 30 speltidsminuter får en ny order eller trafik mot sig. Mål i väggtid, tid 10: median ≤ ~5 min mellan
   händelser, 95:e percentilen ≤ ~15 min.

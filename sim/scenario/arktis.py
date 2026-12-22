@@ -40,6 +40,19 @@ SLUT
 STATION_NAME = "Nord-7"
 
 
+ARCTIC_SUB_NM = 9                       # amerikanska ubåten så långt från stationen vid start
+
+
+def sub_bound_for(rng: random.Random, sx: float, sy: float, ur: float, vid: str = "SSN1") -> EnemySub:
+    """Den amerikanska ubåten `ur` nm öster om stationen på (sx, sy), på väg dit. Delas med världens upplägg
+    (`varldsupplagg.py`)."""
+    ub = rng.uniform(40, 140)
+    ux, uy = sx + ur * math.sin(math.radians(ub)), sy + ur * math.cos(math.radians(ub))
+    return EnemySub(vid, ShipState(x=ux, y=uy, course=bearing_to(ux, uy, sx, sy), speed=8,
+                                   depth=150, turn_rate=1.5, accel=0.05, max_speed=25,
+                                   max_depth=300))
+
+
 def arctic_scenario(rng: random.Random, short: bool = False) -> Scenario:
     """Under packisen till Nord-7. short (`arktis-kort`): stationen ligger nära, vakten har
     gått mot den i 20 min, ubåten är närmare och branden kommer snart (arctic_short_scenario).
@@ -67,12 +80,7 @@ def arctic_scenario(rng: random.Random, short: bool = False) -> Scenario:
                       rng.uniform(0.14, 0.2))
 
     # amerikansk atomubåt på väg mot samma område
-    ub = rng.uniform(40, 140)
-    ur = ARCTIC_SHORT_SUB_NM if short else 9
-    ux, uy = sx + ur * math.sin(math.radians(ub)), sy + ur * math.cos(math.radians(ub))
-    us = EnemySub("SSN1", ShipState(x=ux, y=uy, course=bearing_to(ux, uy, sx, sy), speed=8,
-                                    depth=150, turn_rate=1.5, accel=0.05, max_speed=25,
-                                    max_depth=300))
+    us = sub_bound_for(rng, sx, sy, ARCTIC_SHORT_SUB_NM if short else ARCTIC_SUB_NM)
     world = World(boats=[own], contacts=[station, us], env=env, rng=random.Random(rng.random()),
                   patrol_end=6 * 3600)
     world.ais.append(SubmarineAI(us, random.Random(rng.random()), station))

@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – 9.1: scenariernas upplägg i världen
+
+- **I spel:** ingen skillnad än. Världen kan nu lägga ut ett scenarios styrkor runt en båt, i sin egen tid och sitt eget väder,
+  men ingen gör det av sig självt förrän staben ger uppdragen (9.2–9.6). Prova med lägesbyggaren: `-a "upplägg konvoj B1"`.
+- **Nio upplägg:** konvojen, styrkan, karantänjagaren, jagade och ankarplatsen (Karibien; de två första också i Norska havet),
+  Polarisbåten (Clyde), packisens ubåt (Barents), duellens ubåt (Norska havet och Barents) och svansen (Norska havet). Scenarierna
+  och världen delar byggarna.
+- **Bara när världen passar:** konvojen och duellen kräver krig, svansen en båt i minst 5 knop, och Polarisbåten går bara ut om
+  natten räcker tills den passerat båten. Ryms styrkorna inte läggs inget ut.
+- **Resten av världen är orörd,** och ingen styrka hamnar nära en annan spelares båt. Staben ger uppgiften bara till den båt den
+  lades ut för. Därefter gäller världens regler: konvojen går ut ur området, jagarna går hem efter tre timmar, sänkt är sänkt.
+- **Två avsteg från scenarierna:** jagarna i jagade kommer från 9–14 nm med en grov pejling, inte 2–3 nm bort mitt i jakten, och
+  ankarplatsens fartyg ligger på öppet vatten med en patrullbåt, utan nät och hydrofoner.
+- **Var:** `sim/scenario/varldsupplagg.py` (ny), byggarna i `sim/scenario/` (utbrutna, samma dragningar), `Theatre._track` och
+  `_sail`, `Task.setup` och `boat`, `WorldTheatre.guests`, `_reserved` och `world_rules`, `kalibrering/lage.py`. Tester:
+  `tests/test_varldsupplagg.py`, `tests/test_lage.py`.
+- **Mätt:** siffrorna i `kalibrering/README.md` (Uppläggen i världen).
+
 ## 2026-12-22 – L3: ljuden som saknades, och skilda volymer
 
 - **I spel:** helikopterns sänksonar hörs: två korta, ljusa pulser som glider nedåt, skilda från jagarens långa ton. Den glesas som de

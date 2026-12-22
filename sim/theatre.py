@@ -97,6 +97,13 @@ class Task:
     result: str | None = None   # sänkt, rapporterad, fotograferad, missad, inställd
     t_done: int | None = None
     removed: bool = False
+    # världens upplägg (M9, `scenario/varldsupplagg.py`): vilket scenario, och båten det lades ut för
+    setup: str = ""
+    boat: str | None = None
+
+    def guard(self) -> str:
+        """Ankarplatsens vakt i telegrammet: jagaren, i världens upplägg en patrullbåt som i sundet."""
+        return "EN PATRULLBÅT" if any(v.kind == "patrol" for v in self.vessels) else "EN JAGARE"
 
     def moving(self) -> tuple[float, float] | None:
         """Kurs och fart för målens mitt (None: till ankars)."""
@@ -161,13 +168,22 @@ class Theatre:
 
     def _convoy(self, world: World, n: int, name: str, kind: str, rng: random.Random,
                 ox: float, oy: float) -> Task:
+        cx, cy, base = self._track(rng, ox, oy)
+        return self._sail(world, n, name, kind, rng, cx, cy, base)
+
+    def _track(self, rng: random.Random, ox: float, oy: float,
+               course: tuple[float, float] | None = None) -> tuple[float, float, float]:
+        """Konvojens eller styrkans väg kring båten på (ox, oy): (x, y, baskurs) vid start."""
         # på väg mot Kuba (sydväst) men inte alltid: från ett håll som passerar oss vid sidan
-        base = rng.uniform(*self.tdef.course)
+        base = rng.uniform(*(course or self.tdef.course))
         ux, uy = math.sin(math.radians(base)), math.cos(math.radians(base))
         nx, ny = uy, -ux
         side = rng.choice((-1.0, 1.0)) * rng.uniform(*self.tdef.side_nm)
         run_in = rng.uniform(*self.tdef.far_nm)
-        cx, cy = ox + side * nx - run_in * ux, oy + side * ny - run_in * uy
+        return ox + side * nx - run_in * ux, oy + side * ny - run_in * uy, base
+
+    def _sail(self, world: World, n: int, name: str, kind: str, rng: random.Random,
+              cx: float, cy: float, base: float) -> Task:
         if kind == "anfall":
             ships = (ConvoyShip("transport", -1, 0), ConvoyShip("tanker", 1, 0),
                      ConvoyShip("transport", 0, 1), ConvoyShip("transport", 0, 2))
@@ -244,7 +260,7 @@ class Theatre:
         wp = (task.name, mx, my, sig, world.time)
         if task.kind == "foto":
             return RadioMessage(
-                head + f"FIENTLIGA FARTYG TILL ANKARS {at}, BEVAKADE AV EN JAGARE. "
+                head + f"FIENTLIGA FARTYG TILL ANKARS {at}, BEVAKADE AV {task.guard()}. "
                 "FOTOGRAFERA ANKARPLATSEN GENOM PERISKOPET, HELST I DAGSLJUS. "
                 "FARTYGEN FÅR ANGRIPAS.", {"tasks": TASK_ORDER["foto"]}, wp)
         course, speed = task.moving() or (0.0, 0.0)

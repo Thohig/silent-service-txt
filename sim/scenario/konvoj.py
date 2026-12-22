@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import math
 import random
+from dataclasses import replace
 from typing import Any
 
 from ..air import AirPatrol
-from ..convoy import ConvoyDef, make_convoy, make_escorts
+from ..convoy import Convoy, ConvoyDef, make_convoy, make_escorts
 from ..geo import bearing_to, distance
 from ..goals import StrikeGoal
 from ..ownship import OwnShip
@@ -47,6 +48,28 @@ CONVOY_RADIO = [
 ]
 
 
+def convoy_track(rng: random.Random, ox: float, oy: float, run_in_nm: tuple[float, float] = (16.0, 20.0),
+                 side_nm: tuple[float, float] = (1.5, 5.0),
+                 course: tuple[float, float] = (190.0, 230.0)) -> tuple[float, float, float]:
+    """Konvojens väg kring båten på (ox, oy): (x, y, baskurs) för ledpunkten vid start. Den kommer från nordnordost och
+    passerar oss på 1,5–5 nm. Delas med världens upplägg (`varldsupplagg.py`)."""
+    base = rng.uniform(*course)
+    ux, uy = math.sin(math.radians(base)), math.cos(math.radians(base))
+    nx, ny = uy, -ux
+    side = rng.choice((-1.0, 1.0)) * rng.uniform(*side_nm)
+    run_in = rng.uniform(*run_in_nm)
+    return ox + side * nx - run_in * ux, oy + side * ny - run_in * uy, base
+
+
+def convoy_force(world: World, rng: random.Random, start: tuple[float, float], base: float, prefix: str = "K",
+                 escort_prefix: str = "E") -> Convoy:
+    """Konvojen och dess eskort i världen (fartygen egna objekt för varje konvoj: världen sparas)."""
+    ships = tuple(replace(s) for s in ConvoyDef.ships)
+    convoy = make_convoy(world, ConvoyDef(start=start, base_course=base, ships=ships), random.Random(rng.random()), prefix)
+    make_escorts(world, convoy, random.Random(rng.random()), prefix=escort_prefix)
+    return convoy
+
+
 def convoy_scenario(rng: random.Random, run_in_nm: tuple[float, float] = (16.0, 20.0),
                     side_nm: tuple[float, float] = (1.5, 5.0)) -> Scenario:
     """Konvojen: krig, en eskorterad konvoj sicksackar förbi; sänk ett fartyg och kom undan.
@@ -61,16 +84,8 @@ def convoy_scenario(rng: random.Random, run_in_nm: tuple[float, float] = (16.0, 
     own = OwnShip(ShipState(x=ox, y=oy, course=0, speed=4, depth=60, max_depth=400))
     world = World(boats=[own], env=env, rng=random.Random(rng.random()), size_nm=size,
                   patrol_end=4 * 3600)
-    # konvojen kommer från nordnordost; dess väg passerar oss på 1,5–5 nm
-    base = rng.uniform(190.0, 230.0)
-    ux, uy = math.sin(math.radians(base)), math.cos(math.radians(base))
-    nx, ny = uy, -ux
-    side = rng.choice((-1.0, 1.0)) * rng.uniform(*side_nm)
-    run_in = rng.uniform(*run_in_nm)
-    cx, cy = ox + side * nx - run_in * ux, oy + side * ny - run_in * uy
-    convoy = make_convoy(world, ConvoyDef(start=(cx, cy), base_course=base),
-                         random.Random(rng.random()))
-    make_escorts(world, convoy, random.Random(rng.random()))
+    cx, cy, base = convoy_track(rng, ox, oy, run_in_nm, side_nm)
+    convoy = convoy_force(world, rng, (cx, cy), base)
     world.goals.append(StrikeGoal([v.id for v in convoy.vessels], "convoy_attacked",
                                   "convoy_missed", clear_s=600, miss_nm=8.0))
     traffic = TrafficGenerator(area.traffic, random.Random(rng.random()))

@@ -246,6 +246,7 @@ uv run python kalibrering/lage.py --sparfil läge.json --kor 10m --ja --sjokort 
 | `+jagare DD9 = 3 nm 045 från B1, mot B1, fart 12, jakt B1, skarp` | ny kontakt med scenariernas AI: `jagare` (`DestroyerAI`; `jakt` har oss, `skarp`, `tyst`), `handel`, `fiske` (`MerchantAI`), `foxtrot` (`FoxtrotAI`), `ubåt` (`PatrolSSN`); `passiv` utan AI |
 | `B1 > kurs 180` | order genom besättningen (`Game.command`), också `ja` |
 | `bort H3`, `rensa` | ta bort en kontakt eller alla (spawnarna lägger ut nya) |
+| `upplägg konvoj B1` | ett scenarios styrkor runt båten i världen (9.1, `sim/scenario/varldsupplagg.py`): `konvoj`, `styrkan`, `karantän`, `jagade`, `ankarplatsen`, `polaris`, `packisen`, `duellen`, `svansen`; säger varför om det inte går |
 | `sjö 5`, `klocka 22:30`, `vakna B3` / `vakna alla` | sjögången (fast), klockan vid start (bara scenario), väck vilande båtar |
 
 Utskriften: rapporterna per båt (`B2 06:31:52 +01:52 Sonar (Volkov): …`; `--bara B1`, `--tyst`), `--par B1-B2`
@@ -258,6 +259,28 @@ bara genom det som finns (fartygens tillstånd, `World.contacts`/`ais`, `Game.co
 
 Provat 2026-12-20: två båtar på 2 nm i 80 m och 5 kn i Karibien hör inte varandra på 20 min (plotten tomma); på
 0,5 nm med B1 i 12 kn hör B2 den (S-1, ubåt, atomdriven, säker klassning efter 2 min).
+
+**Uppläggen i världen** (9.1, 2026-12-22). Hur ofta de ryms vid havets början, 20 frön, ensam ⇒ med åtta båtar i havet; det närmaste
+fartyget eller ubåten i nm vid utläggningen (median, ensam):
+
+| Upplägg | Karibien | Norska havet | Clyde | Barents | Närmast |
+|---|---|---|---|---|---|
+| konvoj | 20 ⇒ 17 | 20 ⇒ 15 | | | 15 |
+| styrkan | 20 ⇒ 17 | 20 ⇒ 12 | | | 11–12 |
+| karantän | 20 ⇒ 19 | | | | 13 |
+| jagade | 20 ⇒ 14 | | | | 10 |
+| ankarplatsen | 20 ⇒ 20 | | | | 11 |
+| polaris | | | 20 ⇒ 20 | | 29 |
+| packisen | | | | 20 ⇒ 20 | 14 |
+| duellen | | 20 ⇒ 20 | | 20 ⇒ 9 | 5–6 |
+| svansen | | 20 ⇒ 19 | | | 1,7 |
+
+Ensam båt, passiv och ja-boten, frön 1–3, upplägget 10 min in: jagarna i jagade hörs inom 6 min (6 av 6), karantänjagaren efter
+37–39 min i 4 av 6, styrkan efter 12–51 min (12 av 12), konvojen i 8 av 12. Ubåtarna i Norska havets duell och under packisen hördes
+i 1 av 12. Svansen sänkte båten inom 30 min i 4 av 6, och en båt gick förlorad i duellen i Barents: där behöver kaptenen veta vad
+han ska göra (ordern i 9.5–9.6). Med världsoraklet (fyra båtar, ja-boten med vila, 10 h, frön 1–2 per hav) och ett slumpat upplägg till varje båt så fort den var ledig:
+inga larm om havets regler, sanningens id:n eller undantag, 2 av 32 båtar förlorade (båda i Norska havet; utan
+upplägg ingen). Riktmärkets tid mellan händelser är orörd, för inget läggs ut av sig självt än; den mäts i 9.2.
 
 ## Kortbilden
 

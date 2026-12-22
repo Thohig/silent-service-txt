@@ -67,6 +67,37 @@ def _bank_edge_x(seabed: Seabed, y: float, size: float) -> tuple[float, bool]:
     return size / 2, west
 
 
+def _destroyer(x: float, y: float, vid: str, bearing: float, r: float, speed: float) -> Vessel:
+    """En jagare i bäringen `bearing` på avståndet `r` från (x, y), på väg dit."""
+    dx, dy = x + r * math.sin(math.radians(bearing)), y + r * math.cos(math.radians(bearing))
+    return Vessel(vid, "destroyer",
+                  ShipState(x=dx, y=dy, course=bearing_to(dx, dy, x, y), speed=speed,
+                            turn_rate=2.0, accel=0.3, max_speed=32),
+                  side="enemy", has_radar=True)
+
+
+def hunting_pair(rng: random.Random, x: float, y: float, first_nm: tuple[float, float] = (2.2, 3.0),
+                 second_nm: tuple[float, float] = (7.0, 8.5), ids: tuple[str, str] = ("DD1", "DD2")) -> tuple[Vessel, Vessel]:
+    """De två jagarna kring båten på (x, y). Delas med världens upplägg (`varldsupplagg.py`), där de börjar längre bort."""
+    # jagaren som har oss: norrut, på väg in
+    dd1 = _destroyer(x, y, ids[0], rng.uniform(320, 400) % 360, rng.uniform(*first_nm), 15)
+    # den andra kommer från söder och spärrar den vägen ut
+    dd2 = _destroyer(x, y, ids[1], rng.uniform(150, 210), rng.uniform(*second_nm), 25)
+    return dd1, dd2
+
+
+def hunting_ais(rng: random.Random, dd1: Vessel, dd2: Vessel, area: float, leash_nm: float,
+                escalate_after: int | None = None,
+                box: tuple[float, float, float, float] | None = None) -> tuple[DestroyerAI, DestroyerAI]:
+    """Paret som jagar ihop (vad de vet om båten sätter den som anropar, `start_hunt`)."""
+    ai1 = DestroyerAI(dd1, random.Random(rng.random()), area=area, escalate_after=escalate_after,
+                      leash_nm=leash_nm, box=box)
+    ai2 = DestroyerAI(dd2, random.Random(rng.random()), area=area, escalate_after=escalate_after,
+                      leash_nm=leash_nm, box=box)
+    ai1.partners, ai2.partners = [ai2], [ai1]
+    return ai1, ai2
+
+
 def hunted_scenario(rng: random.Random, short: bool = False) -> Scenario:
     """Jagade: spelet börjar när jagaren just fått kontakt och en till är på väg.
 
@@ -91,34 +122,20 @@ def hunted_scenario(rng: random.Random, short: bool = False) -> Scenario:
     own = OwnShip(ShipState(x=x, y=y, course=rng.uniform(150, 210), speed=6, depth=45,
                             max_depth=400))
 
-    def destroyer(vid: str, bearing: float, r: float, speed: float) -> Vessel:
-        dx, dy = x + r * math.sin(math.radians(bearing)), y + r * math.cos(math.radians(bearing))
-        return Vessel(vid, "destroyer",
-                      ShipState(x=dx, y=dy, course=bearing_to(dx, dy, x, y), speed=speed,
-                                turn_rate=2.0, accel=0.3, max_speed=32),
-                      side="enemy", has_radar=True)
-
     if short:
         # DD1 har oss på 1,5 nm och går in för anfall; DD2 spärrar djupvattensidan
-        dd1 = destroyer("DD1", rng.uniform(320, 400) % 360, rng.uniform(*HUNTED_SHORT_DD1_NM),
-                        DestroyerAI.SPEED_ATTACK)
+        dd1 = _destroyer(x, y, "DD1", rng.uniform(320, 400) % 360, rng.uniform(*HUNTED_SHORT_DD1_NM),
+                         DestroyerAI.SPEED_ATTACK)
         deep_side = 90.0 if west else 270.0
-        dd2 = destroyer("DD2", deep_side + rng.uniform(-30, 30), rng.uniform(*HUNTED_SHORT_DD2_NM),
-                        20)
+        dd2 = _destroyer(x, y, "DD2", deep_side + rng.uniform(-30, 30), rng.uniform(*HUNTED_SHORT_DD2_NM),
+                         20)
     else:
-        # jagaren som har oss: 2–3 nm norrut, på väg in
-        dd1 = destroyer("DD1", rng.uniform(320, 400) % 360, rng.uniform(2.2, 3.0), 15)
-        # den andra kommer från söder och spärrar den vägen ut
-        dd2 = destroyer("DD2", rng.uniform(150, 210), rng.uniform(7.0, 8.5), 25)
+        dd1, dd2 = hunting_pair(rng, x, y)
     world = World(boats=[own], contacts=[dd1, dd2], env=env, rng=random.Random(rng.random()),
                   size_nm=size, patrol_end=HUNTED_SHORT_LIMIT_S if short else 3 * 3600)
-    ai1 = DestroyerAI(dd1, random.Random(rng.random()), area=size, escalate_after=3,
-                      leash_nm=1.0)
-    ai2 = DestroyerAI(dd2, random.Random(rng.random()), area=size, escalate_after=3,
-                      leash_nm=1.0)
+    ai1, ai2 = hunting_ais(rng, dd1, dd2, size, leash_nm=1.0, escalate_after=3)
     if short:
         ai1.roe = ai2.roe = "lethal"
-    ai1.partners, ai2.partners = [ai2], [ai1]
     ai1.start_hunt(x + rng.gauss(0, 0.05), y + rng.gauss(0, 0.05), 50.0, 0.08, contact=True)
     ai2.start_hunt(x + rng.gauss(0, 0.3), y + rng.gauss(0, 0.3), 50.0, 0.5)
     world.ais += [ai1, ai2]

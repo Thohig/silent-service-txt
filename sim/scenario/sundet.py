@@ -4,7 +4,7 @@ from __future__ import annotations
 from ..clyde import DepthBand
 
 import random
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..fishing import add_fleet
 from ..weather import Showers
@@ -13,11 +13,14 @@ from ..environment import Environment, TidalStream
 from ..goals import EscapeGoal, PhotoGoal
 from ..ownship import OwnShip
 from ..reports import Quality
-from ..seabed import strait_seabed
+from ..seabed import Seabed, strait_seabed
 from ..ship import ShipState
 from ..traffic import Lane, TrafficDef, TrafficGenerator
 from ..world import World
 from .common import GUANTANAMO_PLACE, RadioMessage, Scenario, Warmup, _crew, _place
+
+if TYPE_CHECKING:
+    from ..harbor import PatrolBoatAI
 
 STRAIT_ORDER = """\
 STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
@@ -49,13 +52,43 @@ STRAIT_RADIO = [
 HARBOR_PATROL_SPEED = 6.0
 
 
+def anchored_ships(rng: random.Random, ax: float, ay: float, seabed: Seabed, prefix: str = "M") -> list[Vessel]:
+    """Fartygen vid ankarplatsen kring (ax, ay), 3–5 stycken i minst 12 m vatten. Delas med världens upplägg
+    (`varldsupplagg.py`)."""
+    n_ships = rng.randint(3, 5)
+    out: list[Vessel] = []
+    for _ in range(60):
+        if len(out) >= n_ships:
+            break
+        mx, my = ax + rng.uniform(-1.0, 1.0), ay + rng.uniform(-0.5, 0.5)
+        if seabed.depth_at(mx, my) < 12:
+            continue
+        out.append(Vessel(f"{prefix}{len(out) + 1}", "moored",
+                          ShipState(x=mx, y=my, course=rng.uniform(0, 360), speed=0),
+                          side="enemy", has_radar=False))
+    return out
+
+
+def harbor_patrol(rng: random.Random, box: tuple[float, float, float, float], area: float, vid: str = "PB1",
+                  gate: tuple[float, float] | None = None) -> PatrolBoatAI:
+    """Patrullbåten i sin ruta vid ankarplatsen."""
+    from ..harbor import PatrolBoatAI
+    pb = Vessel(vid, "patrol",
+                ShipState(x=rng.uniform(box[0], box[2]), y=rng.uniform(box[1], box[3]),
+                          course=rng.uniform(0, 360), speed=HARBOR_PATROL_SPEED, turn_rate=4.0,
+                          accel=0.5, max_speed=24),
+                side="enemy", has_radar=True)
+    return PatrolBoatAI(pb, random.Random(rng.random()), area=area, patrol_speed=HARBOR_PATROL_SPEED, box=box,
+                        leash_nm=0.8, gate=gate)
+
+
 def strait_scenario(rng: random.Random, short: bool = False, out: bool = False) -> Scenario:
     """Genom sundet: smyg in mot en flottbas, fotografera ankarplatsen, ta dig ut.
 
     short (`sundet-in`): 06:20, vi ligger vid väntläget och ett fartyg är på väg in;
     målet är bara fotot (se strait_in_scenario). out (`sundet-ut`): 07:00 innanför nätet,
     ett fartyg på väg ut; ute = vid skärmens inre kant (se strait_out_scenario)."""
-    from ..harbor import HarborDefense, HydrophoneLine, Net, PatrolBoatAI, hydrophone_points
+    from ..harbor import HarborDefense, HydrophoneLine, Net, hydrophone_points
     # 04:20, gryningen kl 06:10; kort variant efter gryningen
     start_clock = STRAIT_OUT_CLOCK if out else STRAIT_IN_CLOCK if short else 4 * 3600 + 20 * 60
     assert not (short and out)
@@ -84,33 +117,15 @@ def strait_scenario(rng: random.Random, short: bool = False, out: bool = False) 
     xs = [cx - 2.0 + 0.1 * i for i in range(41)]
     top = min(float(coast.shore(x)) for x in xs) - 1.5   # skärm ute på djupt vatten
     box = (cx - 2.0, top - 1.0, cx + 2.0, top)
-    pb = Vessel("PB1", "patrol",
-                ShipState(x=rng.uniform(box[0], box[2]), y=rng.uniform(box[1], box[3]),
-                          course=rng.uniform(0, 360), speed=HARBOR_PATROL_SPEED, turn_rate=4.0,
-                          accel=0.5, max_speed=24),
-                side="enemy", has_radar=True)
-    world.contacts.append(pb)
-    boat = PatrolBoatAI(pb, random.Random(rng.random()), area=size,
-                        patrol_speed=HARBOR_PATROL_SPEED, box=box, leash_nm=0.8,
-                        gate=(cx, net_y))
+    boat = harbor_patrol(rng, box, size, gate=(cx, net_y))
+    world.contacts.append(boat.vessel)
     world.ais.append(boat)
     harbor = HarborDefense(hydrophones=phones, net=net, boats=[boat])
     world.spawners.append(harbor)
 
     # fartygen vid ankarplatsen
     ax, ay = coast.bay_x + rng.uniform(-0.6, 0.6), coast.bay_y + rng.uniform(-0.2, 0.3)
-    n_ships = rng.randint(3, 5)
-    placed = 0
-    for _ in range(60):
-        if placed >= n_ships:
-            break
-        mx, my = ax + rng.uniform(-1.0, 1.0), ay + rng.uniform(-0.5, 0.5)
-        if seabed.depth_at(mx, my) < 12:
-            continue
-        placed += 1
-        world.contacts.append(Vessel(f"M{placed}", "moored",
-                                     ShipState(x=mx, y=my, course=rng.uniform(0, 360), speed=0),
-                                     side="enemy", has_radar=False))
+    world.contacts += anchored_ships(rng, ax, ay, seabed)
 
     # hamntrafik genom grinden
     gate_in = ((cx, net_y - 0.8), (cx, net_y - 0.15), (cx, net_y + 0.3))

@@ -62,6 +62,27 @@ def _tail_watch_pilot(game: Any, t: int) -> None:
                      f"djup {TAIL_DEPTH_M:.0f}")
 
 
+def tail_sub(rng: random.Random, o: ShipState, vid: str = "SSN1") -> EnemySub:
+    """Ubåten i båtens döda sektor akterut, med samma kurs och fart som båten (`o`). Delas med världens upplägg
+    (`varldsupplagg.py`)."""
+    r = rng.uniform(*SHADOW_START_NM)
+    b = math.radians(o.course + 180.0 + rng.uniform(-6, 6))
+    ux, uy = o.x + r * math.sin(b), o.y + r * math.cos(b)
+    return EnemySub(vid, ShipState(x=ux, y=uy, course=o.course, speed=o.speed,
+                                   depth=o.depth + rng.uniform(-10, 20), turn_rate=1.5,
+                                   accel=0.05, max_speed=US_MAX_KN, max_depth=300),
+                    base=US_BASE_DB)
+
+
+def on_the_tail(ai: SubmarineAI, o: ShipState, now: int, until: int) -> None:
+    """Ubåten har båten (`o`) sedan `now` och skuggar den till `until`, då den har sin lösning."""
+    ai.state = "shadow"
+    ai.datum = SubDatum(o.x, o.y, o.depth, 0.3, now)
+    ai.datums = [ai.datum]
+    ai.shadow_until = until
+    ai.next_fire = 0
+
+
 def tail_short_scenario(rng: random.Random) -> Scenario:
     """Havet är området (`area.NORSKA_SVANSEN`, mitten av Norska havet: natten, sjön, strömmen, botten och kortet); här
     står dramat: ubåten akterut, ordern och vakten."""
@@ -75,23 +96,13 @@ def tail_short_scenario(rng: random.Random) -> Scenario:
                             max_depth=400))
 
     # ubåten rakt akterut, samma kurs och fart
-    r = rng.uniform(*SHADOW_START_NM)
-    b = math.radians(course + 180.0 + rng.uniform(-6, 6))
-    ux, uy = x + r * math.sin(b), y + r * math.cos(b)
-    us = EnemySub("SSN1", ShipState(x=ux, y=uy, course=course, speed=TAIL_SPEED_KN,
-                                    depth=TAIL_DEPTH_M + rng.uniform(-10, 20), turn_rate=1.5,
-                                    accel=0.05, max_speed=US_MAX_KN, max_depth=300),
-                  base=US_BASE_DB)
+    us = tail_sub(rng, own.state)
     world = World(boats=[own], contacts=[us], env=env, rng=random.Random(rng.random()),
                   size_nm=size, patrol_end=TAIL_WARM_S + TAIL_LIMIT_S)
     # dit den går om den tappar oss (ingen station i vattnet: bara en punkt att patrullera kring)
     ai = SubmarineAI(us, random.Random(rng.random()), DriftStation("PAT", x, y))
     ai.roe = "attack"
-    ai.state = "shadow"
-    ai.datum = SubDatum(x, y, TAIL_DEPTH_M, 0.3, 0)
-    ai.datums = [ai.datum]
-    ai.shadow_until = TAIL_WARM_S + 60 * rng.randint(*TAIL_ATTACK_MIN)
-    ai.next_fire = 0
+    on_the_tail(ai, own.state, 0, TAIL_WARM_S + 60 * rng.randint(*TAIL_ATTACK_MIN))
     world.ais.append(ai)
     world.goals.append(ShakeGoal("shaken", SHAKE_QUIET_S, since_t=TAIL_WARM_S))
 
