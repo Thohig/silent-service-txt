@@ -120,13 +120,18 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 - Havets egen tid (M5.4 rättat, 2026-12-20): patrullen räknas nu från båtens inträde (hemkallelsen efter 48 h, tiden
   ute efter 60 h), och havet har en egen tid, 7 dygn (`varld.SEA_S`, valt utan beslut), då det slutar för alla och
   börjar om; den som går in nära slutet får en kortare patrull (hemkallelsen 12 h före havets slut), och sluttexten är
-  `patrol_end` som för båtens egen tid. Är 7 dygn rätt, ska en båt få gå in så nära slutet, och ska havets slut vara
-  epoken (M7)? En båt som slutat ersätts av en ny med samma namn (K-119 igen): rätt, eller nya namn?
+  `patrol_end` som för båtens egen tid. Sedan 7.8 är havets slut epokens (15 dygn, eller en vecka efter ett tidigare
+  krig). Ska en båt få gå in så nära slutet? En båt som slutat ersätts av en ny med samma namn (K-119 igen): rätt, eller nya namn?
 - Epoken och sparandet (M5.5, 2026-12-20): när havets tid är slut börjar världen nu om som en ny epok (samma som vid
   en driftsättning som inte går att migrera), och den gamla kaptenen får en rad i loggen ("Staben har kallat hem alla
   båtar …" eller "Havets tid är slut …") vid nästa inträde, och menyn säger det före (5.6). Texterna och
   att havets slut räknas som epok är valda utan beslut. Kopiorna: 12, högst en i timmen, och 3 arkiverade epoker per
   område (~0,7 MB per fil med 8 båtar efter en timme): rätt, eller fler/färre? Ingen kopia lämnar servern.
+- Epoken (7.8, 2026-12-22), valt utan beslut: starten den 20 oktober (åtta dygn i havet till kriget, länge i 1×; haven går
+  bara när någon är inne); gränserna för att tippa (två kaptener, eller tre händelser med 30 min emellan inom ett dygn);
+  att en ensam kapten så kan tippa med tre båtar; att självförsvar räknas som en händelse men inte kallar hem; att samma
+  nätadress är en kapten; att en ensam kapten kan avsluta epoken med kärnladdningen (kärnvapenrådet och upprepad order
+  gäller); och att epoken är per hav, så att krig i Karibien inte är krig i Clyde. Ska haven följas åt?
 - Världen i menyn (M5.6, 2026-12-20): raden "Världen – norr om Kuba" först i flerspelet, med en beskrivning och
   läget ur servern (epoken, havets dygn och datum, att världen börjar om, kaptenerna inne just nu, fullt), och om
   spelarens förra värld har slutat (webbläsaren minns epoken). Texterna är valda utan beslut, och antalet kaptener inne

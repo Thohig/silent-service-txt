@@ -78,6 +78,8 @@ class Scenario:
     escape_task: str | None = None
     # båten kom hit från ett annat område (7.7): packningen (`overfart.resolve`, `scenario/inpassering.py`)
     arrival: dict | None = None
+    # dagen i oktober vid simtid 0 när orderns datum är en senare dag (världens epok, 7.8, `broadcasts.first_day`)
+    start_day: int | None = None
 
 
 

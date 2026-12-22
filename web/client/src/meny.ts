@@ -36,8 +36,10 @@ const VANLIG: Tidtagare = {
 export interface OmradesLage {
   nyckel: string; kaptener: number; platser: number;
   epok: number | null;                                  // null: en sparfil från före 5.6, utan läge
-  borjar_om: "havet" | "driftsattning" | null;          // världen börjar om (med kaptener inne i ett hav som är slut:
-                                                        // för en kapten utan båt där, eller när den siste gått)
+  borjar_om: "havet" | "driftsattning" | null;          // havet är slut: världen börjar om
+  borjar_om_kl?: number;                                // unix-tid: med kaptener kvar i ett slutat hav börjar det om senast då (7.8)
+  lage?: "fred" | "kris" | "krig" | null;               // världens epok (7.8, sim/epok.py)
+  forra?: { epok: number; skal: string; datum: string | null } | null;   // hur epoken före (eller den som just slutat) slutade
   ny?: boolean; datum?: string; havet_s?: number; havet_slut_s?: number | null;
   dygn?: number; dygn_av?: number | null;               // havets dygn som servern räknat dem, efter datumet
 }
@@ -62,6 +64,25 @@ export const FRAGA_NERE_S = 10;
 export const FRAGA_S = 30;
 export const SERVERN_NERE = "Servern svarar inte just nu: världen går inte att nå. Menyn försöker igen av sig själv.";
 
+/** Klockslaget hos spelaren för en unix-tid ("14.05"), avrundat uppåt till hel minut. */
+function kl(unix: number): string {
+  const t = new Date(Math.ceil(unix / 60) * 60_000);
+  return `${String(t.getHours()).padStart(2, "0")}.${String(t.getMinutes()).padStart(2, "0")}`;
+}
+
+/** Varför epoken slutade (server/omrade.py ENDS). */
+const SLUTADE: Record<string, string> = {
+  krigsslut: "kriget hade pågått i en vecka", karnladdning: "en kärnladdning avfyrades",
+  havet: "havets tid var slut", driftsattning: "spelet hade ändrats, och staben kallade hem alla båtar",
+};
+
+/** Raden om hur den förra epoken slutade, när och varför (7.8). */
+function forraRad(o: OmradesLage): string | null {
+  const f = o.forra;
+  if (!f || !(f.skal in SLUTADE)) return null;
+  return `Epok ${f.epok} slutade${f.datum ? ` den ${f.datum}` : ""}: ${SLUTADE[f.skal]}.`;
+}
+
 /** Beskrivningens rader om området: läget och epoken, kaptenerna, spelarens förra värld. `alla` undefined: frågar.
  * `egen`: epoken där spelaren senast gick in (`k114.epoker`, sedan 5.6); `nyckel`: spelaren har en nyckel för servern,
  * och kan ha en båt där fast epoken inte är sparad (gick in före 5.6, eller ett läge utan epok). Allt som räknas
@@ -72,24 +93,26 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
   const o = alla?.omraden.find((x) => x.nyckel === nyckel);
   if (!alla || !o) return ["Servern svarar inte just nu. Menyn försöker igen av sig själv."];
   const ut: string[] = [];
-  // ett hav som är slut med kaptener inne (server/omrade.py `Area.enter`): den som har en båt där ser slutet, och
-  // världen börjar om först för en kapten utan båt där eller när den siste har gått
+  // ett hav som är slut med kaptener inne (server/omrade.py `Area._restart_due`): den som har en båt där ser slutet, och
+  // världen börjar om när den siste har gått, senast vid klockslaget
   const kvar = o.borjar_om === "havet" && o.kaptener > 0;
   const nyVarld = !!o.ny || (o.borjar_om !== null && !kvar);   // alla som går in får en båt i en ny värld
-  if (o.ny) ut.push(`En ny värld (epok ${o.epok}): ingen har varit här än. Havet börjar den ${o.datum ?? "28 oktober"}.`);
+  if (o.ny) ut.push(`En ny värld (epok ${o.epok}): ingen har varit här än. Havet börjar den ${o.datum ?? "20 oktober"}.`);
   else if (o.epok === null) ut.push("Världen är igång. Epoken syns när ni har gått in.");
   else if (kvar) {
-    ut.push(`Havets tid är slut i epok ${o.epok}. ${o.kaptener === 1 ? "En kapten är" : `${o.kaptener} kaptener är`} kvar `
-      + "och ser slutet: världen börjar om när en kapten utan båt där går in, eller när den siste har gått.");
+    ut.push(`Epok ${o.epok} är slut. ${o.kaptener === 1 ? "En kapten läser" : `${o.kaptener} kaptener läser`} slutrapporten: `
+      + (o.borjar_om_kl ? `världen börjar om senast kl ${kl(o.borjar_om_kl)}.` : "världen börjar om inom en kvart."));
   } else if (o.borjar_om) {
     ut.push(o.borjar_om === "havet"
-      ? `Havets tid är slut i epok ${o.epok}. Världen börjar om när nästa kapten går in.`
+      ? `Epok ${o.epok} är slut. Världen börjar om i fred när nästa kapten går in.`
       : `Staben har kallat hem alla båtar efter en ändring av spelet: epok ${o.epok} är slut, och världen börjar om när nästa kapten går in.`);
   } else {
     const dygn = o.dygn ? ` Havet är inne på dygn ${o.dygn}${o.dygn_av ? ` av ${o.dygn_av}` : ""}${o.datum ? `, ${o.datum}` : ""}.`
       : o.datum ? ` Havet är inne på ${o.datum}.` : "";
-    ut.push(`Epok ${o.epok}.${dygn}`);
+    ut.push(`Epok ${o.epok}${o.lage ? `, ${o.lage}` : ""}.${dygn}`);
   }
+  const forra = forraRad(o);
+  if (forra) ut.push(forra);
   if (!o.borjar_om) {
     if (o.kaptener >= o.platser) ut.push(`Området är fullt just nu: alla ${o.platser} båtar har sin kapten.`);
     else if (alla.kaptener >= alla.max) ut.push(`Världen är full just nu (${alla.max} kaptener på servern). Försök senare.`);
@@ -114,9 +137,9 @@ function spelarensRad(o: OmradesLage, egen: number | null, harNyckel: boolean, k
       : "Ni får en ledig båt när ni går in.";
   }
   if (kvar) {
-    if (egen !== null) return `Er båt var i epok ${egen}: ni ser slutet när ni går in, och får en ny båt när den siste kaptenen har gått.`;
-    return harNyckel ? `Hade ni en båt i epok ${o.epok} ser ni slutet när ni går in, tills den siste kaptenen har gått; annars får ni en ny båt.`
-      : "Ni får en ny båt i en ny värld när ni går in.";
+    if (egen !== null) return `Er båt var i epok ${egen}: ni ser slutet när ni går in, och får en ny båt när världen har börjat om.`;
+    return harNyckel ? `Hade ni en båt i epok ${o.epok} ser ni slutet när ni går in; annars får ni en ny båt när världen har börjat om.`
+      : "Ni får en ny båt när världen har börjat om.";
   }
   if (egen !== null && o.epok !== null) return "Ni har varit här förut: er båt väntar där ni lämnade den, om den inte har slutat.";
   if (egen !== null || harNyckel) return "Har ni en båt här väntar den där ni lämnade den, om den inte har slutat; annars får ni en ledig båt.";
@@ -141,7 +164,7 @@ export interface MenyOpts {
   forst?: string | null;                // raden som är markerad först (efter ett fel: den som valdes)
 }
 
-/** Havsområdets namn i en mening, ur menyns rad ("Karibien" ur "Karibien – krisen"). */
+/** Havsområdets namn i en mening, ur menyns rad ("Barents hav" ur "Barents hav – under isen"). */
 export function omradesNamn(nyckel: string): string {
   if (nyckel === HAMNEN) return "Kolafjorden";
   return MENY.omraden.find((a) => a.nyckel === nyckel)?.etikett.split(" – ")[0] ?? nyckel;

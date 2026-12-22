@@ -127,7 +127,7 @@ def test_a_sea_that_stood_still_is_not_locked(tmp_path):
     a.seen[6] -= H
     assert not any(s.resting for s in a.room.seats)
     assert _hello(a.enter(50, new_key()))["boat"] == 6
-    kinds = [r[3] for r in a.room.journal if r[2] == 6]
+    kinds = [r[3] for r in a.room.journal if r[2] == 6 and r[3] != "kapten"]
     assert kinds[-4:] == ["vila", "lamnad", "ny", "in"]     # till vila först, och uppspelningen gör detsamma
     assert a.room.in_sea == BOATS                           # de andra är kvar i havet
 

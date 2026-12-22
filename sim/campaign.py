@@ -37,6 +37,9 @@ Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. 
   ut: B-36, som staben meddelar alla båtar när den gått in (`FriendlySub`), och en amerikansk jaktubåt som följer
   och dokumenterar och skjuter bara med skäl: i krig när vi sänkt något i området (fria vapen mot ubåtar,
   `_ssn_weapons_free`) eller när den hört oss skjuta. De är inga rörelser för staben.
+- **Epoken** (7.8, `sim/epok.py`, bara haven på servern): fred, kris och krig, efter kalendern eller tippat av spelarna.
+  Skådeplatsen gör det i havet (`new_phase`, `crisis_event`) och skriver ordern åt den som går in (`brief`); i fred och
+  kris är konvojerna örlogsstyrkor som staben bara vill ha rapporter om.
 - **Under isen** (7.2, Barents, `area.AreaDef.ice`): inga jagare och inget flyg. Beredskapen styr jaktubåtarna i stället:
   efter en pejling eller en sänkning leder fienden den närmaste jaktubåten i området till platsen, där den söker i en
   ruta kring sin bild av platsen så länge beredskapen säger (`_sub_search`, `SubSearch`), och går sedan tillbaka till sin
@@ -45,6 +48,7 @@ Krigspatrullen (`theatre.Theatre`) lägger ut en uppgift i taget för sin båt. 
 """
 from __future__ import annotations
 
+import dataclasses
 import math
 import random
 from dataclasses import dataclass, field
@@ -52,6 +56,7 @@ from typing import TYPE_CHECKING, Any
 
 from .area import AreaDef, Calendar, Crisis, Event, Readiness
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
+from .epok import CRISIS_FLOOR, WAR
 from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
 from .entities import Vessel
 from .entry import entries_for, neighbours, place
@@ -104,6 +109,20 @@ def _ships(kind: str) -> tuple[ConvoyShip, ...]:
     """Konvojens fartyg, egna objekt (delade konstanter i en modultabell blir kopior när världen sparas,
     och då skulle sparfilen före och efter en inläsning skilja sig)."""
     return tuple(ConvoyShip(*s) for s in SHIPS[kind])
+
+# telegrammen i fred och kris (7.8): inga fiender och inga anfall
+PEACE_WORDS = (("LANDSTIGNINGSSTYRKA UNDER ESKORT", "AMERIKANSK ÖRLOGSSTYRKA MED JAGARE"),
+               ("FIENTLIGA FARTYG", "AMERIKANSKA FARTYG"),
+               ("ANFALL FÅR SKE FÖRST NÄR RAPPORTEN ÄR SÄND.", "ANFALL FÅR INTE SKE."),
+               ("FARTYGEN FÅR ANGRIPAS.", "ANFALL FÅR INTE SKE."))
+
+
+def _peaceful(text: str) -> str:
+    for war, peace in PEACE_WORDS:
+        text = text.replace(war, peace)
+    return text
+
+
 NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen", "ssbn": "polaris"}
 PATROL = "patrol"           # i kön: ingen ny uppgift, fortsätt patrullera (ordern blir patrull)
 
@@ -382,6 +401,8 @@ class WorldTheatre(Theatre):
                 self._depart(world, ev, r)
 
     def _depart(self, world: World, ev: Event, route) -> None:
+        if not self.at_war and ev.kind == "anfall":     # fred och kris (7.8): örlogsstyrkor som övar, inga konvojer
+            ev = dataclasses.replace(ev, kind="spaning")
         rng = random.Random(ev.seed)
         base = bearing_to(*route.start, *route.end) + rng.uniform(-5.0, 5.0)
         ux, uy = math.sin(math.radians(base)), math.cos(math.radians(base))
@@ -398,6 +419,7 @@ class WorldTheatre(Theatre):
                                               ships=_ships(ev.kind)), rng, prefix=f"U{n}K")
         for ai in make_escorts(world, convoy, rng, prefix=f"U{n}E"):
             ai.overtake_kn = OVERTAKE_KN
+            ai.roe = self._roe()
         self.tasks.append(Task(n, ev.kind, f"{NAME[ev.kind]} {n}", world.time, list(convoy.vessels),
                                world.contacts[before[0]:], world.ais[before[1]:],
                                world.spawners[before[2]:]))
@@ -500,9 +522,9 @@ class WorldTheatre(Theatre):
         world.mission.setdefault("crisis", []).append(c.name)
         news: CrisisNews | None = None
         if c.kind == "linje":
-            moved = self.line is not None
+            moved = self.line is not None and self.line != c.line
             self._draw_line(world, c.line, ev.seed)
-            news = CrisisNews("linje", c.line, moved)
+            news = CrisisNews("linje", c.line, moved, c.text)
         elif c.kind == "vänd":
             world.mission["crisis_turned"] = world.mission.get("crisis_turned", 0) + turn_soviet(world)
             news = CrisisNews("vänd")
@@ -520,6 +542,41 @@ class WorldTheatre(Theatre):
         for b in world.all_boats:                   # också de som vilar: telegrammet väntar på dem
             if news is not None and not b.sunk:
                 self.assignment(b).queue.append(news)
+
+    def crisis_event(self, world: World, c: Crisis, t: int, seed: float) -> None:
+        """En händelse ur epokens kalender (7.8, `epok.Epoch.step`): som krisens kalender i ett hav utan epok."""
+        self._crisis(world, Event(t, "kris", c.name, seed), c)
+
+    def new_phase(self, world: World, phase: str, text: str) -> None:
+        """Världens epok går över i kris eller krig (7.8): beredskapen, i krig fiendens order (skarpt, och jakterna och
+        jaktubåtarna efter krigets regler), och stabens telegram till alla båtar, också de som vilar."""
+        self.crisis_log.append((world.time, phase))
+        world.mission.setdefault("crisis", []).append(phase)
+        self.readiness.raise_floor(world.time, CRISIS_FLOOR)
+        if phase == WAR:
+            self.at_war = True
+            for ai in world.ais:
+                if isinstance(ai, DestroyerAI):
+                    ai.roe, ai.practice_counts = self._roe(), True
+                    if ai.give_up_s is not None:
+                        ai.give_up_s = self._give_up_s()
+        for b in world.all_boats:
+            if not b.sunk:
+                self.assignment(b).queue.append(CrisisNews(phase, text=text))
+
+    def brief(self, world: World, scenario):
+        """Scenariot åt en båt som går in nu (`Sea.wake`): med en epok (7.8) ordern efter läget, annars oförändrat."""
+        if world.epoch is None:
+            return scenario
+        from .scenario.varld import epoch_scenario
+        return epoch_scenario(world, scenario)
+
+    def _message(self, world: World, item: Any, boat=None, n: int | None = None,
+                 origin: tuple[float, float, str] | None = None) -> RadioMessage | None:
+        m = super()._message(world, item, boat, n, origin)
+        if m is None or self.at_war:
+            return m
+        return dataclasses.replace(m, text=_peaceful(m.text))
 
     def _draw_line(self, world: World, line: tuple[float, float, float, float], seed: float) -> None:
         """Blockadlinjen dras (eller flyttas): en jagare per `1/PICKET_PER_NM` nm, var och en i sin ruta längs linjen.
@@ -560,13 +617,14 @@ class WorldTheatre(Theatre):
     def _crisis_message(self, world: World, boat, a: Assignment, item: CrisisNews) -> RadioMessage:
         area = self.area_name.upper()
         if item.kind != "linje":
-            return RadioMessage((item.text or CRISIS_TEXT[item.kind]).format(area=area))
+            flags = {"war": True, "nuclear": "forbidden"} if item.kind == "krig" else {}
+            return RadioMessage((item.text or CRISIS_TEXT[item.kind]).format(area=area), flags)
         ox, oy, words = self._origin(world, boat, a)
         x0, y0, x1, y1 = item.line
 
         def at(x: float, y: float) -> str:
             return f"CIRKA {round(distance(ox, oy, x, y))} SJÖMIL {_compass(bearing_to(ox, oy, x, y))}"
-        text = CRISIS_TEXT["linje2" if item.moved else "linje"].format(a=at(x0, y0), b=f"{at(x1, y1)} {words}")
+        text = (item.text or CRISIS_TEXT["linje2" if item.moved else "linje"]).format(a=at(x0, y0), b=f"{at(x1, y1)} {words}")
         mx, my = (x0 + x1) / 2, (y0 + y1) / 2
         return RadioMessage(text, {}, ("blockadlinjen", mx, my, distance(x0, y0, x1, y1) / 2, world.time))
 
@@ -1073,7 +1131,8 @@ class WorldTheatre(Theatre):
         at = (f"KL {self._clock(world.time)} CIRKA {round(distance(ox, oy, mx, my))} SJÖMIL "
               f"{_compass(bearing_to(ox, oy, mx, my))} {words}")
         wp = (t.name, mx, my, sig, world.time)
-        head = f"FRÅN HUVUDSTABEN. UNDERRÄTTELSE. {DESCRIBE[t.kind]} {at}"
+        what = DESCRIBE[t.kind] if self.at_war else _peaceful(DESCRIBE[t.kind])
+        head = f"FRÅN HUVUDSTABEN. UNDERRÄTTELSE. {what} {at}"
         if t.kind == "foto":
             return RadioMessage(head + ", BEVAKADE AV EN JAGARE. UTOM RÄCKHÅLL FÖR ER.", {}, wp)
         c10 = int(round(course / 10.0) * 10) % 360
@@ -1163,6 +1222,8 @@ class WorldTheatre(Theatre):
             self._hunt_consequences(world)
         if world.time % STEP_S:
             return
+        if world.epoch is not None:
+            world.epoch.step(world, self)
         self._spawn_due(world)
         self._boat_torpedoes(world)
         self._moves_on(world)

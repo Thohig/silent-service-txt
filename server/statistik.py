@@ -34,7 +34,8 @@ GONE_S = 24 * 3600              # så här länge borta är en spelare borta (`s
 WAYS = {
     "lost": "sänkt", "own_boat_sunk": "hemkallad, sänkt en egen båt", "neutral_sunk": "avbruten, sänkt ett civilt fartyg",
     "forced": "tvingad upp", "patrol_done": "patrullen klar", "patrol_end": "patrulltiden ute",
-    "peace_broken": "hemkallad, bröt freden", "nuclear": "kärnladdningen avfyrad",
+    "peace_broken": "hemkallad, bröt freden", "peace_shot": "hemkallad, sköt i fred", "nuclear": "kärnladdningen avfyrad",
+    "nuclear_other": "epoken slut, kärnladdning", "epoch_over": "epoken slut",
     "quit": "avbruten av kaptenen", "transferred": "på väg till ett annat hav",
     "utloggad": "utloggad, båten kvar", "overksam": "borta från skärmen", "sparkad": "uttagen av servern",
     "lamnad": "lämnad för ett annat hav", "overgiven": "övergiven, platsen till en annan", "stangd": "servern stängdes",

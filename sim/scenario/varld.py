@@ -14,7 +14,8 @@ from ..air import AirPatrol
 from ..arctic import IceCamps
 from ..area import KARIBIEN, AreaDef
 from ..campaign import WorldTheatre
-from ..goals import OwnBoatSunk, PatrolGoal
+from ..epok import CRISIS, EPOCH_AREAS, Epoch
+from ..goals import OwnBoatSunk, PatrolGoal, PeaceShot
 from ..helo import HeloDef, HeloPatrol
 from ..entities import Vessel
 from ..entry import entries_for, neighbours, place
@@ -153,6 +154,68 @@ VÄDER: VÄSTLIG VIND 4, 3–6.
 
 SLUT
 """
+# världens epok (7.8): Karibien och Norska havet i fred och kris (kriget är ordrarna ovan)
+KARIBIEN_PEACE_ORDER = """\
+STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
+FRÅN: MARINENS HUVUDSTAB, MOSKVA
+TILL: BEFÄLHAVARE, UBÅT K-114
+DATUM: {date}
+
+1. FRED. AMERIKANSKA FLOTTAN ÖVAR NORR OM
+   KUBA. VID GUANTÁNAMO ÄR DET LUGNT.
+2. K-114 SPANAR I {area}
+   I TVÅ DYGN, I UNDERVATTENSLÄGE OCH
+   OUPPTÄCKT.
+3. UPPGIFTER SÄNDS VID SAMBANDSTILLFÄLLENA,
+   FÖRSTA KL {first}, SEDAN VAR {every}:E MINUT.
+   LÄGESRAPPORT (KORT RAPPORT) KL
+   {reports},
+   ELLER VID ETT TILLFÄLLE FÖRE.
+4. VAPEN FÅR ENDAST ANVÄNDAS I SJÄLVFÖRSVAR.
+   KÄRNVAPEN FÅR INTE ANVÄNDAS.
+5. NÄR STABEN KALLAR HEM ER: LÄMNA
+   OMRÅDET I UNDERVATTENSLÄGE.
+
+VÄDER: OSTLIG VIND 4, 3–5.
+
+SLUT
+"""
+NORSKA_PEACE_ORDER = """\
+STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
+FRÅN: MARINENS HUVUDSTAB, MOSKVA
+TILL: BEFÄLHAVARE, UBÅT K-114
+DATUM: {date}
+
+1. FRED. NATO:S FLOTTOR ÖVAR I HAVET VÄSTER
+   OM NORDNORGE.
+2. K-114 SPANAR I {area}
+   I TVÅ DYGN, I UNDERVATTENSLÄGE OCH
+   OUPPTÄCKT.
+3. UPPGIFTER SÄNDS VID SAMBANDSTILLFÄLLENA,
+   FÖRSTA KL {first}, SEDAN VAR {every}:E MINUT.
+   LÄGESRAPPORT (KORT RAPPORT) KL
+   {reports},
+   ELLER VID ETT TILLFÄLLE FÖRE.
+4. VAPEN FÅR ENDAST ANVÄNDAS I SJÄLVFÖRSVAR.
+   KÄRNVAPEN FÅR INTE ANVÄNDAS.
+5. AMERIKANSKA ATOMUBÅTAR SKUGGAR VÅRA
+   UBÅTAR AKTERIFRÅN. LYSSNA AKTERUT.
+6. NÄR STABEN KALLAR HEM ER: LÄMNA
+   OMRÅDET I UNDERVATTENSLÄGE.
+
+VÄDER: VÄSTLIG VIND 4, 3–6.
+
+SLUT
+"""
+PEACE_ORDERS = {"karibien": KARIBIEN_PEACE_ORDER, "clyde": CLYDE_WORLD_ORDER, "nord3": ICE_WORLD_ORDER,
+                "norska": NORSKA_PEACE_ORDER}
+# krisens och (Clyde och Barents) krigets order ur fredens
+IN_PEACE = "1. FRED. "
+IN_CRISIS = "1. KRIS. USA HAR UTLYST KARANTÄN MOT KUBA.\n   "
+IN_WAR = "1. KRIG MED USA OCH NATO.\n   "
+CALM = " VID GUANTÁNAMO ÄR DET LUGNT."       # bara i fred
+HOLD_FIRE = "VAPEN FÅR ENDAST ANVÄNDAS I SJÄLVFÖRSVAR."
+OPEN_FIRE = "FIENDENS ÖRLOGSFARTYG FÅR ANGRIPAS."
 # områdets nyckel (`AreaDef.key`)
 WORLD_ORDERS = {"karibien": WORLD_ORDER, "clyde": CLYDE_WORLD_ORDER, "nord3": ICE_WORLD_ORDER,
                 "norska": NORSKA_WORLD_ORDER}
@@ -225,21 +288,77 @@ def world_patrol_scenario(rng: random.Random, adef: AreaDef = KARIBIEN) -> Scena
     return world_patrol_room(rng, adef, boats=1)[0]
 
 
-def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int = 2) -> list[Scenario]:
+def _order_text(template: str, adef: AreaDef, date: str, windows: list[int], reports: tuple[int, ...], now: int = 0) -> str:
+    first = next((w for w in windows if w >= now), windows[-1])
+    return template.format(date=date, area=adef.name.upper(), first=_clock(adef.start_clock, first),
+                           every=WINDOW_EVERY_S // 60, reports=_report_clocks(adef.start_clock, reports))
+
+
+def epoch_order(epoch: Epoch, windows: list[int], reports: tuple[int, ...], now: int) -> str:
+    """Ordern åt en båt som går in vid `now` i ett hav med en epok (7.8): efter läget och med dagens datum."""
+    key, day = epoch.key, epoch.day(now)
+    date = f"{day} OKTOBER 1962" if day <= 31 else f"{day - 31} NOVEMBER 1962"
+    if epoch.at_war and WORLD_ORDERS[key] is not PEACE_ORDERS[key]:
+        text = WORLD_ORDERS[key]
+    else:
+        text = PEACE_ORDERS[key]
+        if epoch.at_war:
+            text = text.replace(IN_PEACE, IN_WAR).replace(HOLD_FIRE, OPEN_FIRE)
+        elif epoch.phase == CRISIS:
+            text = text.replace(IN_PEACE, IN_CRISIS).replace(CALM, "")
+    return _order_text(text, epoch.adef, date, windows, reports, now)
+
+
+def epoch_scenario(world: World, scenario: Scenario) -> Scenario:
+    """Scenariot åt en båt som går in nu (`WorldTheatre.brief`, 7.8): ordern, datumet och krig eller fred efter läget."""
+    import dataclasses
+    ep = world.epoch
+    order = epoch_order(ep, list(scenario.radio_windows), scenario.report_windows, world.time)
+    return dataclasses.replace(scenario, secret_order=order.replace(ALONE, scenario.boat_name), at_war=ep.at_war,
+                               start_day=ep.day(0))
+
+
+def epoch_outcomes(name: str, boat: str, adef: AreaDef, at_war: bool, by: str | None = None) -> dict[str, str]:
+    """Sluttexterna i ett hav med en epok (7.8), efter läget när patrullen slutade. `by`: båten som avfyrade kärnladdningen."""
+    import dataclasses
+    out = _outcomes(name, boat, dataclasses.replace(adef, at_war=False))
+    if at_war:
+        out |= _outcomes(name, boat, dataclasses.replace(adef, at_war=True))
+    end = "Epoken är slut för alla båtar, och världen börjar om i fred."
+    return out | {
+        "peace_shot": f"{boat} har skjutit skarpt i {name} utan att vara angripen, mot stabens order. Staben har kallat hem "
+                      f"{boat} till Poljarnyj; befälhavaren ska stå till svars.",
+        "nuclear": f"{boat} har avfyrat en kärnladdning i {name}. Eldklotet syntes på många sjömils håll. Vad som händer nu "
+                   f"avgörs inte längre till sjöss. {end}",
+        "nuclear_other": f"{by or 'En av våra båtar'} har avfyrat en kärnladdning i {name}. Vad som händer nu avgörs inte "
+                         f"längre till sjöss, och staben kallar hem {boat}. {end}",
+        "epoch_over": f"Kriget har pågått i en vecka. Staben kallar hem alla båtar från {name}, {boat} med dem. {end}",
+    }
+
+
+def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int = 2, epoch: bool = False) -> list[Scenario]:
     """Världspatrullen med flera båtar i samma område (ett `Scenario` per båt, samma `World`; `sim/sea.py`).
     Staben ger var och en sina order (`campaign.Assignment`), och patrullen slutar för var och en för sig
-    (`goals.PatrolGoal`). Inte i menyn och inte ett rum än (M5): provas i `tests/test_campaign.py`."""
+    (`goals.PatrolGoal`). Inte i menyn och inte ett rum än (M5): provas i `tests/test_campaign.py`. `epoch` (7.8, haven på
+    servern): havet börjar i fred den 20 oktober och följer epoken (`sim/epok.py`) i stället för områdets egen dag."""
     if adef.key == "kola":                          # hamnen och provturen (7.6): ingen patrull, ingen fiende
         return harbor_room(rng, boats)
+    ground = adef                                   # botten och kortet är desamma i epoken (och byggda en gång)
+    ep = Epoch(adef.key) if epoch else None
+    if ep is not None:
+        if boats < 2:
+            raise ValueError("epoken finns bara i ett hav med flera båtar")
+        adef = EPOCH_AREAS[adef.key]
     size = adef.size_nm
     separate = boats > 1                            # varje båt slutar för sig (M5.4)
-    horizon = SEA_S if separate else LIMIT_S        # havet räcker för en båt som går in sent
+    # havet räcker för en båt som går in sent
+    horizon = ep.horizon() if ep is not None else SEA_S if separate else LIMIT_S
     # kustområdena (7.1, Clyde): botten och kortet (fast kort), tidvattnet och molnen ur området, först; Karibiens
     # botten (fast kort sedan 7.3) dras sist, som förut
     coast = bool(adef.seabed) and not adef.seabed_last
     extra, tide, chart = {}, None, None
     if coast:
-        extra["seabed"], chart = adef.make_seabed(random.Random(rng.random()))
+        extra["seabed"], chart = ground.make_seabed(random.Random(rng.random()))
         if adef.tide is not None:
             extra["tide"] = tide = adef.tide.draw(rng)
         if adef.clouds is not None:
@@ -249,7 +368,8 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     env = adef.environment(**extra)
     own = [OwnShip(_start_state(adef, rng), id="OWN" if k == 0 else f"OWN{k + 1}") for k in range(boats)]
     world = World(boats=own, env=env, rng=random.Random(rng.random()), size_nm=size,
-                  patrol_end=LIMIT_S, open_ended=True, separate=separate, sea_end=SEA_S if separate else None)
+                  patrol_end=LIMIT_S, open_ended=True, separate=separate, sea_end=horizon if separate else None,
+                  epoch=ep)
     windows = list(range(WINDOW_FIRST_S, horizon, WINDOW_EVERY_S))
     reports = tuple(windows[::REPORT_EVERY])
     air = AirPatrol(adef.air, random.Random(rng.random()), area=size) if adef.air is not None else None
@@ -290,14 +410,17 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
         world.spawners.append(helos)
     world.goals.append(PatrolGoal(ESCAPE_NM))
     if separate:
+        if ep is not None:
+            world.goals.append(PeaceShot())        # och den som skjuter skarpt i fred (7.8)
         world.goals.append(OwnBoatSunk())          # skytten som sänkt en annan spelares båt kallas hem (7.0)
     if not coast:                                   # Karibiens fasta kort (7.3 (2)), dragen sist som förut
-        env.seabed, chart = adef.make_seabed(random.Random(rng.random()))
+        env.seabed, chart = ground.make_seabed(random.Random(rng.random()))
     tide_table = tide.table_copy(random.Random(rng.random())) if tide is not None else None
     known = [(name, x, y, 0.1, 0) for name, x, y in adef.places] + _camp_positions(world)
-    order = WORLD_ORDERS.get(adef.key, WORLD_ORDER).format(
-        date=adef.date, area=adef.name.upper(), first=_clock(adef.start_clock, windows[0]),
-        every=WINDOW_EVERY_S // 60, reports=_report_clocks(adef.start_clock, reports))
+    if ep is not None:
+        order = epoch_order(ep, windows, reports, 0)
+    else:
+        order = _order_text(WORLD_ORDERS.get(adef.key, WORLD_ORDER), adef, adef.date, windows, reports)
     name = adef.name
     names = BOAT_NAMES if separate else (ALONE,)
     return [Scenario(world, _crew(), order.replace("K-114", names[k]), adef.start_clock,

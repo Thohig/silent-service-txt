@@ -325,6 +325,13 @@ class Room:
         self.seats[n] = Seat(self, n)
         return self.seats[n]
 
+    def captain(self, n: int, who: str) -> None:
+        """Vem som är kapten på plats n för världens epok (7.8, `sim/epok.py`: två kaptener tippar läget, en ensam inte så
+        lätt): serverns nummer på spelaren, aldrig nyckeln eller adressen. I journalen, så att uppspelningen räknar lika."""
+        if (epoch := self.games[0].world.epoch) is not None:
+            self.record(n, "kapten", who)
+            epoch.captains[self.games[n].boat.id] = who
+
     def offer(self, n: int, what: list[str]) -> None:
         """Starpom får erbjuda kaptenen på plats n det klienten säger att han inte erbjudits förut (H2,
         `HarborOfficer.OFFERS`: rundturen och manöverprovet)."""

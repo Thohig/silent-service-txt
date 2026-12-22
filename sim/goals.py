@@ -45,7 +45,11 @@ class NuclearFired(Goal):
         if t is None:
             return False
         if world.time - t >= self.delay_s:
-            world.end("nuclear")
+            if world.epoch is None:
+                world.end("nuclear")
+            else:                   # världens epok är slut för alla (7.8), och de andra får veta vem som gjorde det
+                by = world.mission.get("nuclear_by")
+                world.end("nuclear", by=by, per_boat={b.id: "nuclear_other" for b in world.all_boats if b.id != by})
         return True
 
 
@@ -72,13 +76,37 @@ class PeaceBroken(Goal):
     def _shooters(self, world: World) -> bool:
         by = world.mission.get("sunk_by", {})
         seen = world.mission.setdefault("peace_broken_by", {})
-        for v in world.enemy_ships:
+        for v in world.enemy_ships if world.epoch is None or not world.epoch.at_war else ():    # 7.8: krig nu
             shooter = by.get(v.id)
+            if world.epoch is not None and shooter not in world.epoch.peace_shots:
+                continue                # 7.8: självförsvar, som ordern tillåter
             if v.sunk and shooter is not None and shooter not in seen:
                 seen[shooter] = world.time
         for shooter, t in seen.items():
             if world.time - t >= self.delay_s and shooter not in world.boat_outcomes:
                 world.end("peace_broken", boat=shooter)
+        return False
+
+
+@dataclass
+class PeaceShot(Goal):
+    """Världens epok (7.8): en båt som skjutit skarpt i fred eller kris mot stabens order, utan att vara angripen
+    (`Epoch.peace_shots`), kallas hem när dess torpeder gått klart, också när de missat. Har de sänkt något är det det
+    utfallet som gäller (`peace_broken`, `neutral_sunk`, `own_boat_sunk`). Världen och de andra båtarna går vidare."""
+    delay_s: int = 90
+    RANK: ClassVar[int] = 3
+
+    def check(self, world: World, boat=None) -> bool:
+        from .weapons import Torpedo
+        m = world.mission
+        for bid, t in world.epoch.peace_shots.items() if world.epoch is not None else ():
+            if bid in world.boat_outcomes or world.time - t < self.delay_s or bid in m.get("peace_broken_by", {}):
+                continue
+            if any(m.get("sunk_by", {}).get(v) == bid for v in m.get("neutral_sunk_ts", {})) or \
+                    any(shooter == bid for shooter, _ in m.get("boats_torpedoed", {}).values()):
+                continue
+            if not any(isinstance(v, Torpedo) and v.owner_id == bid and not v.done for v in world.contacts):
+                world.end("peace_shot", boat=bid)
         return False
 
 

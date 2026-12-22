@@ -31,7 +31,7 @@ from typing import Any
 
 from .. import phrases
 from .. import russian as R
-from ..broadcasts import order_day
+from ..broadcasts import first_day
 from ..crew import Role
 from ..events import BY_ROOM, Boarded, OrderIssued, Relocated, ReportDelivered
 from ..fmt import clock, count, fmt_course, kn, minutes, nm
@@ -411,7 +411,7 @@ class FirstOfficer(MessMixin, Station):
         # kaptenens order per telefon medan starpom har befälet: sak -> (tid, ordertext)
         self.phone_orders: dict[str, tuple[int, str]] = {}
         sc = getattr(game, "scenario", None)
-        self.order_day = order_day(sc.secret_order) if sc and sc.secret_order else None
+        self.order_day = first_day(sc) if sc and sc.secret_order else None
 
     def attach(self, bus) -> None:
         super().attach(bus)

@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 from .. import phrases
 from .. import russian as R
-from ..broadcasts import day_now, order_day
+from ..broadcasts import day_now, first_day
 from ..crew import Role
 from ..crisis_story import FACTS, FOXTROTS, facts_for
 from ..events import Boarded, OrderIssued
@@ -116,7 +116,7 @@ class HarborOfficer(Station):
     def __init__(self, game):
         super().__init__(game)
         sc = getattr(game, "scenario", None)
-        self.order_day = order_day(sc.secret_order) if sc and sc.secret_order else None
+        self.order_day = first_day(sc) if sc and sc.secret_order else None
         self.stop: int | None = None            # steget i rundturen, None: ingen rundtur
         self.stop_t = 0
         self.answered_t: int | None = None      # kaptenen provade stegets order, eller sa nej

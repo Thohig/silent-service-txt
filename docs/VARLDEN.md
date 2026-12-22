@@ -91,6 +91,8 @@ Det här är vad en bestående värld ger som scenarierna inte kan:
 
 ## 6. Fred, kris och krig: epoken
 
+*Byggt i planens 7.8 (2026-12-22): `docs/system/scenarier.md`, Epoken. Ett enda skott tippar aldrig krisen.*
+
 - **Världens tillstånd** är fred, kris eller krig, inte scenariots. Kalendern för krisen framåt (som
   oktober 1962), och det spelarna gör flyttar den: en sänkt fiende i fred höjer krisen kraftigt för alla;
   en avslöjad båt nära Kuba likaså.

@@ -152,8 +152,9 @@ def banned_text(ban: Ban) -> str:
 
 
 def recalled_text(until: float) -> str:
-    """Nejet åt en spelare som kallats hem för att ha sänkt en egen båt (planens A3; klienten försöker inte igen)."""
-    return (f"hemkallad till Poljarnyj efter att ha sänkt en egen båt: en ny båt i världen tidigast {_when(until)}. "
+    """Nejet åt en spelare som kallats hem (planens A3 och 7.8: en egen båt sänkt, skarpa skott i fred, kärnladdningen;
+    klienten försöker inte igen)."""
+    return (f"hemkallad till Poljarnyj för skott mot stabens order: en ny båt i världen tidigast {_when(until)}. "
             "Två gånger på ett dygn spärrar er från servern ett dygn")
 
 

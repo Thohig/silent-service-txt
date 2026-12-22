@@ -13,7 +13,7 @@ test("världen ur menyn", async ({ page }) => {
   const ramar: string[] = [];                     // … och det servern skickar
   page.on("websocket", (ws) => ws.on("framereceived", (f) => ramar.push(String(f.payload))));
   await page.goto(sida);
-  const rad = page.getByRole("option", { name: "Karibien – krisen" });
+  const rad = page.getByRole("option", { name: "Karibien", exact: true });
   await rad.click();
   const beskrivning = page.locator(".beskrivning");
   await expect(beskrivning).toContainText("Karibien: kvadraterna norr om Kuba");
@@ -33,9 +33,9 @@ test("världen ur menyn", async ({ page }) => {
   await order.press("Enter");
   await expect(page.locator(".s-contour").first()).toBeAttached();
   await page.getByRole("button", { name: "Till menyn" }).click();
-  await page.getByRole("option", { name: "Karibien – krisen" }).click();
+  await page.getByRole("option", { name: "Karibien", exact: true }).click();
   await expect(page.locator(".beskrivning")).toContainText("Ni har varit här förut");
-  await expect(page.locator(".beskrivning")).toContainText(/Epok 1\./);
+  await expect(page.locator(".beskrivning")).toContainText(/Epok 1, fred\./);
   expect(await page.evaluate(() => localStorage.getItem("k114.epoker"))).toContain('"karibien":1');
   expect(fel).toEqual([]);
 });
@@ -84,7 +84,7 @@ test("direkt in i ett hav: rundturen och manöverprovet erbjuds en gång, och et
   await page.getByRole("button", { name: "Till menyn" }).click();
   await expect(page.getByRole("option", { name: "Fortsätt i Barents hav" })).toBeVisible();
   await expect(page.locator(".beskrivning")).toContainText(/Lägesrapport: B-\d+ är i Barents hav/);   // markerad från början
-  await in_("Firth of Clyde – fred");                                                      // en båt åt gången
+  await in_("Firth of Clyde");                                                      // en båt åt gången
   await expect(page.locator(".startmeny .inledning")).toContainText(/B-\d+ är i Barents hav/, { timeout: 30_000 });
   await page.getByRole("button", { name: "Lämna båten och gå in i Firth of Clyde" }).click();
   await befalet();

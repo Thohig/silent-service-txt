@@ -173,6 +173,9 @@ class Sea:
             from .events import Boarded
             game = self.games[n]
             self.world.mission.setdefault("boarded_t", {})[boat.id] = self.world.time     # patrullen räknas härifrån
+            if (staff := next((sp for sp in self.world.spawners if hasattr(sp, "brief")), None)) is not None:
+                game.scenario = staff.brief(self.world, game.scenario)      # ordern efter läget nu (epoken, 7.8)
+                game.secret_order = game.scenario.secret_order
             for sp in self.world.spawners:
                 if hasattr(sp, "boarded"):          # staben (`campaign.WorldTheatre`): det samlade är gammalt
                     sp.boarded(self.world, boat)

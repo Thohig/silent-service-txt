@@ -85,7 +85,7 @@ def test_a_bot_does_the_trial_in_every_sea(area):
 
 
 def test_the_offers_come_one_at_a_time_after_the_briefing():
-    room, g, out = _aboard("karibien", 1)
+    room, g, out = _aboard("karibien", 3)
     _run(room, g, 110, lambda k: "nej" if k in OFFERS else None)
     types = _types(out)
     order = [types.index(t) for t in ("brief.patrol", "tour.offer", "trial.offer", "sonar.ping.summary")]
@@ -96,7 +96,7 @@ def test_the_offers_come_one_at_a_time_after_the_briefing():
 
 
 def test_nothing_is_offered_without_the_client_asking():
-    room, g, out = _aboard("karibien", 1, offers=())
+    room, g, out = _aboard("karibien", 3, offers=())
     _run(room, g, 100)
     assert "tour.offer" not in _types(out) and "trial.offer" not in _types(out)
     g.command("rundtur")                                                    # orden går alltid
@@ -110,7 +110,7 @@ def test_nothing_is_offered_without_the_client_asking():
 
 @pytest.mark.parametrize("what", ["larm", "order", "vapen", "befäl"])
 def test_the_trial_gives_way(what):
-    room, g, out = _aboard("karibien", 1, offers=())
+    room, g, out = _aboard("karibien", 3, offers=())
     g.command("manöverprov")
     _run(room, g, 30)
     st = _trial(g)
@@ -140,7 +140,7 @@ def test_a_threat_within_four_miles_is_trouble(quality, nm, threat, near):
 
 
 def test_a_tour_at_sea_is_ended_by_an_alarm():
-    room, g, out = _aboard("karibien", 1)
+    room, g, out = _aboard("karibien", 3)
     _run(room, g, 200, _bot(g, "ja"), until=lambda: g.status().tour == "sjökort")
     assert g.status().tour == "sjökort"
     _trial(g).alarm_t = g.now
@@ -181,7 +181,7 @@ def test_the_words_answer_in_every_scenario(key):
 
 
 def test_the_new_depth_is_only_the_speed_where_it_is_too_shallow(monkeypatch):
-    room, g, out = _aboard("karibien", 1, offers=())
+    room, g, out = _aboard("karibien", 3, offers=())
     g.command("djup 55")
     _run(room, g, 120)
     st = _trial(g)
@@ -195,7 +195,7 @@ def test_the_new_depth_is_only_the_speed_where_it_is_too_shallow(monkeypatch):
 
 
 def test_the_tour_and_the_trial_never_run_at_the_same_time():
-    room, g, out = _aboard("karibien", 1, offers=())
+    room, g, out = _aboard("karibien", 3, offers=())
     g.command("rundtur")
     _run(room, g, 20)
     assert g.status().tour is not None and g.active_suggestion() is not None

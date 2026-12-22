@@ -466,6 +466,24 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   linjen i plottet). Radio Moskva sänder igen från den 29 (`sim/broadcasts.py`). Krigspatrullen (`KARIBIEN_KRIG`) har
   ingen kris. En ny avgång längs en rutt går alltid (förut föll 15 % bort när sidledsspridningen la starten strax
   utanför området, `DEPART_RUN_NM`).
+  **Epoken** (7.8, `sim/epok.py`, `World.epoch`; bara haven på servern, `world_patrol_room(…, epoch=True)`): havet börjar i
+  **fred** den 20 oktober 1962 och följer kalendern. **Krisen** den 22 oktober 19.00: staben telegraferar karantänen, och
+  beredskapen sjunker inte under 1,0; i Karibien dras karantänlinjen den 24 kl 10.00. **Kriget** den 28 oktober 06.30: staben
+  telegraferar, jagarna fäller skarpt, jaktubåtarna får krigets regler, och krisens kalender ovan börjar (Clyde och Barents:
+  högsta beredskap den 28 kl 18.00). I fred och kris är konvojerna örlogsstyrkor som staben vill ha rapporter om, aldrig
+  mål. Klockslagen är områdets egna.
+  *Spelarna kan tippa den.* En händelse är en båts skarpa skott och det de sänker; skott tätare än 30 min är samma händelse.
+  Händelser från två kaptener, eller tre händelser, inom ett dygn och sedan läget ändrades ger krisen eller kriget i förtid.
+  Ett enda skott eller en enda sänkning gör det aldrig. Telegrammet säger att skarpa skott fallit, inte vem.
+  *Den som skjuter skarpt i fred eller kris* utan att ha blivit skarpt angripen den senaste timmen kallas hem när torpederna
+  gått klart (`goals.PeaceShot`, `peace_shot`; sänkte de något `peace_broken`, `neutral_sunk` eller `own_boat_sunk`), och får
+  vänta på en ny båt (`server/hemkallade.py`). Självförsvar är tillåtet men räknas som en händelse.
+  *Slutet:* en vecka efter krigsutbrottet (`epoch_over`), eller 30 s efter en kärnladdning (`nuclear` för skytten,
+  `nuclear_other` för de andra), för alla båtar på en gång. Slutrapporten säger när krisen och kriget kom och vilka båtar som
+  utlöste dem (raderna "Krisen kom" och "Kriget kom"). Sedan börjar havet om i fred med ett nytt frö; inget följer med.
+  *Den som går in senare* får en order efter läget med dagens datum (`Sea.wake`, `WorldTheatre.brief`,
+  `varld.epoch_order`). Kunskapen får epoken bara så och genom telegrammen. Epoken är per hav. Siffrorna är valda, inte
+  kalibrerade; `karibien` och de andra världarna utan `epoch` är oförändrade.
   **Riktmärket** (M3b, `varld.py riktmärke`): luckorna mellan nya kontakter, stabens telegram och förslag som inte är
   rutin; målet är dötiden (ja och verktyg högst 30 % av speltiden i luckor över 30 min, vägd median högst 20–30 min).
   Utgångsläget med ja-boten 74 % (krig 52 %), efter 3.8 73 % (rättad 71 %); efter 3.10 i Actions (16 frön) ja

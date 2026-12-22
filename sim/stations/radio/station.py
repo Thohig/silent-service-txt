@@ -4,7 +4,7 @@ from __future__ import annotations
 import dataclasses
 
 from ...crew import Role
-from ...broadcasts import broadcasts_for, order_day
+from ...broadcasts import broadcasts_for, first_day
 from ...dispatch import SentReport, report_text
 from ...headquarters import Headquarters
 from ...events import (Boarded, ContactSunk, Handover, InterceptHeard, NuclearOrderRead, OwnActionLogged, PhotoTaken, ReportTransmitted)
@@ -92,8 +92,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         self._closing_said: set[int] = set()
         self._attack_wait: set[int] = set()    # fönster där vi väntar på djupet för anfallet
         self._lost_wait: dict[int, str] = {}   # fönster där vi väntar på djupet efter en tappad jagare   # fönstren där radion sagt att det stänger utan rapport
-        self.broadcasts = broadcasts_for(order_day(sc.secret_order) if sc else None)
-        self._broadcast_day = order_day(sc.secret_order) if sc else None    # dagen `broadcasts` gäller (3.13)
+        self.broadcasts = broadcasts_for(first_day(sc) if sc else None)
+        self._broadcast_day = first_day(sc) if sc else None    # dagen `broadcasts` gäller (3.13)
         self._broadcast_n = 0
         self._listen_until: int | None = None   # radiomannen letar upp Moskva
         self.received = 0                       # mottagningsnummer ombord
@@ -124,7 +124,11 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
 
     def _on_boarded(self, e: Boarded) -> None:
         """Båten går in i området nu (M5.4): sambandstiderna som redan gått var inte våra (inget missat, ingen
-        rapport som saknas)."""
+        rapport som saknas). Ordern kan ha skrivits om efter läget i världens epok (7.8, `Sea.wake`): staben och
+        besättningen läser den nya."""
+        war = bool(getattr(self.game.scenario, "at_war", False))
+        if war != self.hq.at_war:
+            self.hq.at_war, self._orders_read = war, False
         for i, w0 in enumerate(self.windows):
             if w0 + self.window_len <= e.t:
                 self._handled.add(i)

@@ -1,5 +1,6 @@
 """Hemkallade spelare (planens A3, mot sabotage): den som sänkt en annan spelares båt kallas hem (7.0,
-`goals.OwnBoatSunk`) och får vänta `WAIT_S` i verklig tid innan han får en ny båt i världen; två hemkallelser på
+`goals.OwnBoatSunk`), och sedan 7.8 den som skjutit skarpt i fred mot stabens order eller avfyrat kärnladdningen
+(`handelser.RECALLED`); han får vänta `WAIT_S` i verklig tid innan han får en ny båt i världen; två hemkallelser på
 `WINDOW_S` spärrar spelarnyckeln i `BAN_S` (spärrlistan, `server/sparrar.py`).
 
 Lobbyn (`server/app.py`) är filens enda skrivare: områdets process säger till med en ram (`h`, `Area.recall_own`), och
@@ -20,7 +21,7 @@ WAIT_S = 30 * 60.0              # väntan på en ny båt efter en hemkallelse
 WINDOW_S = 24 * 3600.0          # två hemkallelser inom ett dygn …
 BAN_S = 24 * 3600.0             # … spärrar nyckeln ett dygn
 TWICE = 2
-BAN_REASON = "två egna båtar sänkta på ett dygn"
+BAN_REASON = "hemkallad två gånger på ett dygn"
 
 
 class Recalls:

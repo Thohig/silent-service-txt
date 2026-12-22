@@ -99,6 +99,7 @@ WIRE_FAIL_PER_S = 1 / 6000   # tråden går av av sig själv (skarvar, isolering
 GYRO_SIGMA_DEG = 0.4
 DUD_P = 0.05                 # träffar skrovet utan att detonera
 PREMATURE_P = 0.02           # detonerar på vägen, efter armeringen
+ATTACK_NEAR_NM = 5.0         # världens epok (7.8): en fiendetorped skjuten så nära en båt är ett angrepp på den
 
 
 
@@ -184,6 +185,8 @@ def _step_charges(world: World, dt: int) -> None:
             horiz_m = distance(c.x, c.y, own.state.x, own.state.y) * NM_IN_M
             if horiz_m <= CHARGE_NEAR_NM * NM_IN_M:
                 world.tally("charges_exploded", own.id)     # slutrapporten per båt: de som föll nära den
+                if world.epoch is not None and not c.practice:
+                    world.epoch.hit(own.id, world.time)     # skarpt angripen: dess skott är självförsvar (7.8)
             dist_m = math.hypot(horiz_m, c.depth - own.state.depth)
             world.mission.setdefault("charge_log", []).append((world.time, c.practice, round(dist_m)))
             own.apply_explosion(dist_m, c.practice, world.rng, src=(c.x, c.y))
@@ -284,6 +287,10 @@ def launch_enemy_torpedo(world: World, shooter: Vessel, spec: TorpedoSpec, cours
     world.mission["enemy_torpedoes"] = n
     t = Torpedo(f"E{n}", spec, s.x, s.y, course, world.time, side="enemy", depth=depth)
     world.contacts.append(t)
+    if world.epoch is not None:
+        for b in world.boats:
+            if distance(s.x, s.y, b.state.x, b.state.y) <= ATTACK_NEAR_NM:
+                world.epoch.hit(b.id, world.time)
     world.emit(Transient("launch", s.x, s.y, s.depth, acoustics.LAUNCH_LEVEL, shooter.id, world.time))
     return t
 
@@ -386,6 +393,8 @@ def _detonate(world: World, t: Torpedo, target: Vessel | None) -> None:
                              t.id, world.time))
         world.mission["nuclear_used"] = True
         world.mission.setdefault("nuclear_t", world.time)
+        if world.epoch is not None:                 # världens epok slutar (7.8): vem som gjorde det
+            world.mission.setdefault("nuclear_by", t.owner_id)
         for v in world.contacts:
             if v.side != "own" and v.is_ship and not v.sunk and \
                     distance(ts.x, ts.y, v.state.x, v.state.y) <= t.spec.kill_radius_nm:

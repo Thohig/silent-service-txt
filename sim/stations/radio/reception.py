@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 
-from ...broadcasts import broadcasts_for, day_now, order_day
+from ...broadcasts import broadcasts_for, day_now, first_day
 from ...headquarters import MAX_PER_WINDOW
 from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported, TasksOrdered, TransferOrdered,
                       TelegramReceived)
@@ -19,7 +19,7 @@ class ReceptionMixin:
         """Radiomannen har hittat Moskva (eller bara bärvågen)."""
         self._listen_until = None
         sc = self.game.scenario
-        day = day_now(order_day(sc.secret_order or "") if sc else None, self.game.start_clock, self.now)
+        day = day_now(first_day(sc) if sc else None, self.game.start_clock, self.now)
         if day is not None and day != self._broadcast_day:      # en ny dag: dagens sändningar (3.13)
             self._broadcast_day = day
             self.broadcasts = broadcasts_for(day)

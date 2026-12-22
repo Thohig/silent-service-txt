@@ -15,7 +15,7 @@ export interface Hello {
   /** Världens område (M5): området, spelarens nyckel (server/spelare.py) och om båten blev spelarens nu. */
   area?: string; player?: string; new_boat?: boolean;
   /** Världens epok i området, och varför den förra slutade om spelarens båt var i den (M5.5, server/omrade.py). */
-  epoch?: number; epoch_end?: "havet" | "driftsattning" | "hamnen";
+  epoch?: number; epoch_end?: "havet" | "driftsattning" | "hamnen" | "krigsslut" | "karnladdning";
   /** Det fasta kort som servern räknar med att klienten har (kortfil.ts, 7.5): dess delar skickas inte. */
   kort?: string;
 }
@@ -25,6 +25,10 @@ export function epokSlut(h: Hello): string | null {
   if (!h.epoch_end) return null;
   if (h.epoch_end === "hamnen") return "Hamnen i Poljarnyj är stängd, och er förra båt är hemkallad: ni har en ny båt i havet ni valde.";
   const ny = h.epoch ? ` (epok ${h.epoch})` : "";
+  if (h.epoch_end === "krigsslut") return `Kriget har pågått i en vecka och epoken är slut: världen har börjat om i fred${ny}, och ni har en ny båt.`;
+  if (h.epoch_end === "karnladdning") {
+    return `En kärnladdning avfyrades och epoken är slut: världen har börjat om i fred${ny}, och ni har en ny båt.`;
+  }
   return h.epoch_end === "havet"
     ? `Havets tid är slut: världen har börjat om${ny}, och er förra båt är hemkallad.`
     : `Staben har kallat hem alla båtar: världen har börjat om${ny} efter en ändring som inte gick att föra över.`;

@@ -198,15 +198,19 @@ min, en hård länk till filen som lästes) och sedan högst en i timmen när de
 samma fil på disken som huvudfilen); de 12 senaste behålls (`BACKUPS`). En fil med fel form räknas som trasig. Går huvudfilen
 inte att läsa öppnas området ur den senaste kopia som går, och den trasiga filen läggs i `omraden/arkiv/`. En kopia
 läggs tillbaka för hand med området stängt (ingen båt inne): kopiera den till `omraden/<nyckel>.json.gz`.
-Världen börjar om, en ny **epok** (`docs/VARLDEN.md` § 6 och § 9; `Area._new_epoch`), när havets tid är slut eller
-alla båtar slutat, och vid en driftsättning som inte går att migrera: filens epok är äldre än kodens (`sim.state.EPOCH`,
+Världen börjar om, en ny **epok** i fred (`docs/VARLDEN.md` § 6 och § 9; `Area._new_epoch`, 7.8), när havet är slut (en
+vecka efter krigsutbrottet eller en kärnladdning, `sim/epok.py`) eller alla båtar slutat, och vid en driftsättning som inte går att migrera: filens epok är äldre än kodens (`sim.state.EPOCH`,
 som höjs när en ändring i `sim/` inte går att migrera med `MIGRATIONS`), eller varken filen eller någon kopia går att
 läsa med den nya koden. Det märks när området öppnas första gången efter driftsättningen (k114-byt byter version bara
 när inget rum eller område är öppet). Filen och kopiorna flyttas till `omraden/arkiv/<nyckel>-epok<n>-<tid>/` (de 3
 senaste epokerna står kvar), och en kapten som hade en båt i den gamla världen får en gång veta det i hälsningen
-(`epoch_end`: `driftsattning` eller `havet`; klientens logg: "Staben har kallat hem alla båtar …"). Är havets tid slut medan
-en kapten sitter kvar och ser slutet börjar världen om när en ny spelare vill in: kaptenen får "havets tid är slut:
-världen börjar om, gå in igen". En kapten som är borta i flera epoker får veta det för sin egen. Hälsningen bär
+(`epoch_end`: `krigsslut`, `karnladdning`, `driftsattning`, eller `havet` för ett hav från före 7.8). Sitter kaptener kvar
+och läser slutrapporten börjar världen om när den siste gått, senast 15 min verklig tid efter slutet (`RESTART_AFTER_S`,
+`Area._ending`): de som är kvar skickas till menyn med "epoken är slut: en ny epok börjar i fred …" (`SEA_OVER`), och en
+annan som vill in under tiden får veta hur länge det dröjer (`SEA_ENDING`). Är ingen kvar börjar världen om vid nästa
+inträde. Sparfilens version 8 bär hur den förra epoken slutade (`forra`), dagen havet började (`start`) och kaptenernas
+nummer i epoken (`kaptener`: samma nyckel eller samma adress är samma kapten; adressens hash sparas aldrig). Hav från
+före 7.8 har ingen epok och spelar till sin tid är slut. En kapten som är borta i flera epoker får veta det för sin egen. Hälsningen bär
 också epokens nummer (`epoch`).
 
 **Felsökningen** (planens V3, `kalibrering/spela_upp.py`): rummet för en journal över det som ändrar havet utöver
@@ -220,7 +224,8 @@ filen med journalen som servern spelade den; kommandot som hämtar filerna står
 
 **Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`):
 per område epoken, om världen börjar om (`borjar_om`: `havet` eller `driftsattning`; ett hav som är slut med kaptener
-inne börjar om först för en kapten utan båt där eller när den siste gått), havets tid, dygn (`dygn`, `dygn_av`,
+inne har `borjar_om_kl`, unix-tiden då det senast börjar om, och menyn visar klockslaget), läget (`lage`: fred, kris, krig),
+hur den förra epoken slutade (`forra`: epoken, skälet, datumet), havets tid, dygn (`dygn`, `dygn_av`,
 räknade som datumet) och datum och kaptenerna inne, och kaptenerna i alla områdena mot `MAX_WORLD_BOATS`. Lobbyn öppnar inget område
 för det: processen skriver läget bredvid sparfilen (`omraden/<nyckel>.lage.json`) när området öppnas och varje gång
 det sparas. Inga spelare och inga nycklar; läsbar från `origins` (CORS, `Access-Control-Allow-Origin`). Klienten
@@ -273,8 +278,9 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   och `logg/lobby.jsonl`, en JSON-rad per händelse med tiden (UTC) och havets tid. Varje fil har en skrivare (områdets
   process, eller lobbyn) och roteras vid 2 MB (`<namn>.1.jsonl` … `.5.jsonl`, den äldsta faller bort): högst ~12 MB per
   fil, och gamla rader försvinner av sig själva. I området: `in` och `ut` (med `sparkad` eller `vantan`), `skott` (en
-  skarp torped ur en båt, inte övningstorpeder), `sankt` (vems torped), `bat_sankt` (av vem), `hemkallad`, `kris` (ett
-  steg i krisens kalender), `fel` (markeringens nummer, aldrig texten), `lamnad` (för ett annat hav), `slut` (en spelares patrull är
+  skarp torped ur en båt, inte övningstorpeder), `sankt` (vems torped), `bat_sankt` (av vem), `hemkallad` (`skal`: `egen_bat`,
+  `fredsbrott`, `skott_i_fred`, `karnladdning`), `kris` (ett steg i krisens kalender, och `kris`/`krig` när läget ändras, med
+  `tippad`: båtarna och spelarna som tippade det), `fel` (markeringens nummer, aldrig texten), `lamnad` (för ett annat hav), `slut` (en spelares patrull är
   slut: utfallet och speltiden i patrullen), `overgiven` (platsen
   gick till en annan, `borta_h`), `omplacering` (A4) och `epok`. Skotten, sänkningarna, hemkallelserna
   och krisen läser områdets process ur sanningen efter varje steg (`Watch`): det ändrar inte spelet (ingen dragning,
@@ -382,8 +388,9 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   (`Area.leave`, raden `ut` med `skal` `overksam`), och anslutningen stängs: «ingen order och ingen tangent på 20
   minuter: starpom har befälet, och båten väntar på er». Platsen blir ledig, båten är kvar hans, och han får den
   tillbaka när han går in igen.
-- **Krisen tippar inte på ett enda skott** (epoken, 7.8, inte byggd): regeln står i planen vid 7.8. I dag är världen i
-  krig från början (`scenario/varld.py`, `AT_WAR`), så det finns inget fredsskott att kalla hem för.
+- **Krisen tippar inte på ett enda skott** (epoken, 7.8, `sim/epok.py`): det krävs två kaptener eller tre händelser. Den
+  som skjuter skarpt i fred eller kris utan att vara angripen kallas hem och väntar som den som sänkt en egen båt, också om
+  han lämnar båten innan staben hunnit (`Watch._why`); den som avfyrar kärnladdningen likaså.
 - **Proven:** `tests/test_mot_sabotage.py` (takten utan order, lyftet efter 10 min, journalen, ensam som förut, närvaron
   som inget annat än närvaro; borta i 20 min till starpom och samma båt tillbaka; hemkallelsen från området till lobbyn
   en gång, väntan och spärren andra gången (som aldrig kortar en längre spärr av administratören), beskedet, klientens

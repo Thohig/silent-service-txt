@@ -261,19 +261,22 @@ def test_the_world_starts_over_when_a_new_player_comes_after_the_sea_ended(tmp_p
     for t in range(1, 6):
         a.frame(float(t))                                    # förut gick havet utan slut här (`Sea._ready`)
     assert world.outcome is not None and a.room.games[0].over and world.time == 2
-    out = a.enter(2, newcomer)                               # förut "området är fullt" tills kaptenen gått
+    (_, kind, why), = a.enter(2, newcomer)                   # kaptenen får läsa slutrapporten (7.8)
+    assert kind == "e" and why == omrade.SEA_ENDING.format(n=15) and list(a.conns) == [1]
+    a.ended_t -= omrade.RESTART_AFTER_S
+    out = a.enter(2, newcomer)
     assert (1, "e", omrade.SEA_OVER) in out
     (hello,) = [json.loads(t)["hello"] for c, kind, t in out if c == 2 and kind == "o" and '"hello"' in t]
     assert hello["epoch"] == 2 and hello["new_boat"] and "epoch_end" not in hello
-    assert a.epoch == 2 and a.why == "havet" and a.room.games[0].world.outcome is None and a.room.seed != 3
-    assert list(a.conns) == [2] and a.former == {owner(key): "havet"}
+    assert a.epoch == 2 and a.why == "krigsslut" and a.room.games[0].world.outcome is None and a.room.seed != 3
+    assert list(a.conns) == [2] and a.former == {owner(key): "krigsslut"}
     (arch,) = (path.parent / "arkiv").iterdir()
     assert arch.name.startswith("karibien-epok1-")
     assert sparande.read(arch / path.name)["sea"]                          # den gamla världen sparad i arkivet
     a.leave(1)                                               # lobbyn stänger den gamla anslutningen: inget händer
     a.frame(2.0)
     hello = json.loads(a.enter(3, key)[0][2])["hello"]
-    assert hello["epoch_end"] == "havet" and hello["new_boat"] and hello["epoch"] == 2
+    assert hello["epoch_end"] == "krigsslut" and hello["new_boat"] and hello["epoch"] == 2
     a.leave(2)
     a.leave(3)
     a.save()

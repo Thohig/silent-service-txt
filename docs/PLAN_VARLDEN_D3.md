@@ -404,8 +404,7 @@ ha sänkt en egen båt (7.0) väntar 30 min i verklig tid innan han går in igen
 spärras spelarnyckeln ett dygn i spärrlistan, med beskedet i menyn; en kapten utan order på 5 min räknas inte i havets
 takt, och ingen ensam håller havet under tid 5 i mer än 10 min när de andra vill högre; en kapten som inte rört något
 (order, `fel` eller klientens närvaro vid en tangent eller ett klick) på 20 min lämnar befälet åt starpom som vid en
-utloggning, och platsen blir ledig. Krisen som inte tippar på ett skott är en regel för 7.8 (nedan): världen är i krig
-från början i dag. Fingeravtrycket orört (bara rummet och servern).
+utloggning, och platsen blir ledig. Krisen som inte tippar på ett skott byggdes i 7.8 (nedan). Fingeravtrycket orört (bara rummet och servern).
 **A4** *(byggt 2026-12-22, `server/omplacering.py`, `sim/stations/radio/moves.py`, `tests/test_omplacering.py`)*, omplacering
 genom omröstning (kaptenens beslut 2026-12-20): `begär omplacering B-130` går med radion när minst tre kaptener är i
 området, staben frågar de andra (`staben ja`, `staben nej`, 10 min), och med minst två ja, från två olika nätadresser (beslutat 2026-12-22), och två tredjedelar av svaren för
@@ -532,7 +531,11 @@ verklig tid; han får veta det i menyn. Lasten med tolv mätt på Macen (`docs/S
 0,3–0,4 kärna, som högst ~870 MB efter en omstart, så `MemoryMax=1G` (kräver `installera.sh`; med mindre minne är taket åtta).
 *Rättat efter granskningen samma dag:* beskedet när platsen tas medan ägaren är på väg in, och de som väntar vid kanten.
 
-**7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
+**7.8, epoken** *(byggt 2026-12-22, `sim/epok.py`, `campaign.WorldTheatre.new_phase` och `brief`, `goals.PeaceShot`,
+`server/omrade.py`, `tests/test_epoken.py`)*: varje hav på servern börjar i fred den 20 oktober och följer kalendern
+(karantänen den 22, kriget den 28), eller tippas av kaptenerna. Slutet är en vecka efter krigsutbrottet eller en
+kärnladdning; sedan en ny epok i fred, senast 15 min efter slutet. Epoken är per hav: haven tippar inte varandra.
+**Regeln mot sabotage** *(skriven i A3, 2026-12-21; byggd i 7.8)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller
 en avslöjad båt nära Kuba och sedan ett skott) eller flera båtar (händelser från minst två spelare) innan krig kommer
 tidigare för alla. Den som skjuter skarpt i fred mot stabens order kallas hem (som `own_boat_sunk`: patrullen slutar för

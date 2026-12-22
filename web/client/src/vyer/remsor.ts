@@ -99,7 +99,7 @@ function procent(x: number): string {
   return `${heltal(x * 100)}%`;
 }
 
-/** Slutrapportens rader under texten (ui/widgets.py ending_rows, radio_rows, council_rows, war_rows). */
+/** Slutrapportens rader under texten (ui/widgets.py ending_rows, radio_rows, council_rows, war_rows, epoch_rows). */
 export function slutrader(s: Sammanfattning): Rad[] {
   const rader: Rad[] = [
     ["Klockan", String(s["clock"])],
@@ -141,6 +141,13 @@ export function slutrader(s: Sammanfattning): Rad[] {
     const ton = String(w["tons"]).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
     rader.push(["Sänkta fiendefartyg", `${w["sunk"]}, cirka ${ton} ton`]);
     if (w["df"]) rader.push(["Sändningar pejlade av fienden", String(w["df"])]);
+  }
+  // världens epok (7.8): när krisen och kriget kom, och vilka båtar som utlöste dem i förtid
+  for (const e of (s["epoch"] as { phase: string; day: number; clock: string; boats: string[]; shots: number; sunk: number }[]
+    | null | undefined) ?? []) {
+    const dag = e.day <= 31 ? `${e.day} oktober` : `${e.day - 31} november`;
+    const vem = e.boats.length ? `, utlöst av ${e.boats.join(" och ")} (skarpa skott: ${e.shots}, sänkta fartyg: ${e.sunk})` : "";
+    rader.push([e.phase === "kris" ? "Krisen kom" : "Kriget kom", `den ${dag} kl ${e.clock}${vem}`]);
   }
   return rader;
 }

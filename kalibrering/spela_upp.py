@@ -190,6 +190,8 @@ class Replay:
             game.command(value)
         elif kind == "in":
             seat.connect()
+        elif kind == "kapten":              # 7.8: vem som är samma kapten (världens epok)
+            room.captain(n, value)
         elif kind == "ut":
             room.release(seat)
         elif kind == "starpom":

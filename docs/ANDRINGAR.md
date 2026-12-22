@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – 7.8: epoken, kris som kan tippa
+
+- **I spel:** varje hav på servern börjar i fred den 20 oktober 1962. Karantänen kommer den 22 och kriget den 28, eller
+  tidigare om kaptenerna skjuter skarpt. Staben telegraferar, beredskapen stiger och fienden får nya order. Den som går in
+  senare får en order efter läget då. En vecka efter krigsutbrottet, eller när någon avfyrar en kärnladdning, är epoken slut
+  för alla, och havet börjar om i fred.
+- **Mot sabotage:** ett enda skott eller en sänkning tippar aldrig läget; det krävs två kaptener eller tre händelser. Den som
+  skjuter skarpt i fred utan att vara angripen kallas hem och får vänta på en ny båt, också om han lämnar båten direkt.
+  Slutrapporten och händelseloggen säger vilka som tippade det.
+- **Omstarten:** ett slutat hav börjar om när den siste kaptenen gått, senast 15 min efter slutet. De som är kvar skickas till
+  menyn. Menyn visar klockslaget, läget (fred, kris, krig) och på en rad hur den förra epoken slutade.
+- **Var:** `sim/epok.py` (ny), `sim/campaign.py`, `sim/goals.py` (`PeaceShot`), `sim/scenario/varld.py`, `sim/sea.py`,
+  `server/omrade.py` (sparfilens version 8), `server/handelser.py`, klientens meny och slutrapport.
+  `docs/system/scenarier.md`, Epoken. Tester: `tests/test_epoken.py`.
+- **Kalibrering:** ingen. Uppdragen och världarna utan epok är oförändrade; epokens siffror är valda, inte mätta.
+
 ## 2026-12-22 – S1 rättat efter granskningen: sänkta båtar, loggens början och besök som pågår
 
 - **En båt som lever igen** efter en omstart från en kopia räknas inte längre som sänkt vid varje utloggning.

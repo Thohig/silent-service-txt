@@ -53,6 +53,12 @@ def order_day(order: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def first_day(scenario) -> int | None:
+    """Dagen i oktober när havet började (simtid 0): orderns, utom för en båt som gick in senare i världens epok (7.8),
+    vars order har dagens datum (`Scenario.start_day`)."""
+    return scenario.start_day if scenario.start_day is not None else order_day(scenario.secret_order or "")
+
+
 def day_now(order: int | None, start_clock: int, now: int) -> int | None:
     """Dagen i oktober nu: orderns dag och de midnätter som gått sedan start."""
     return None if order is None else order + (start_clock + now) // 86400

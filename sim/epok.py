@@ -1,0 +1,205 @@
+"""Världens epok (7.8, sanning): fred, kris, krig, och hur spelarna kan tippa den (`docs/system/scenarier.md`).
+
+Ett hav på servern har en epok i taget (`World.epoch`; None överallt annars: scenarierna, världspatrullen med en båt och
+hav sparade före 7.8). Den börjar i fred den 20 oktober 1962 och följer krisens kalender: karantänen den 22 oktober
+(`CRISIS_AT`) och kriget den 28 (`WAR_AT`). En vecka efter krigsutbrottet är epoken slut (`World.sea_end`,
+utfallet `epoch_over`), och en kärnladdning avslutar den genast för alla båtar (`goals.NuclearFired`).
+
+**Spelarna kan tippa den** (kaptenens beslut 2026-12-19 och 2026-12-20): skarpa skott och sänkta fartyg är händelser
+(`Incident`; en båts skott med mindre än `INCIDENT_GAP_S` emellan, och det de sänker, är en). Ett enda skott eller en enda
+sänkning tippar aldrig: det krävs händelser från två kaptener, eller `CHAIN` händelser, inom `CHAIN_S` och sedan läget
+senast ändrades. I fred kommer krisen då tidigare, i krisen kriget. Vem som är samma kapten säger servern
+(`captains`, ett nummer per båt utan namn eller adress; utan det är varje båt en kapten). Den som skjuter skarpt i fred
+eller kris utan att vara angripen kallas hem (`goals.PeaceShot`).
+
+Epoken ändrar havet genom skådeplatsen (`campaign.WorldTheatre.new_phase`): insatsreglerna, beredskapen, stabens
+telegram. Besättningen får veta det bara så; en båt som går in senare får en order efter läget då (`Sea.wake`,
+`campaign.WorldTheatre.brief`). Slutrapporten säger när och varför läget ändrades, och vilka båtar som tippade det.
+"""
+from __future__ import annotations
+
+import random
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Any
+
+from .area import AREAS, AreaDef, Crisis, date_day
+from .ownship import boat_name
+from .weapons import Torpedo
+
+if TYPE_CHECKING:
+    from .campaign import WorldTheatre
+    from .scenario import Scenario
+    from .world import World
+
+PEACE, CRISIS, WAR = "fred", "kris", "krig"
+START_DATE = "20 OKTOBER 1962"
+CRISIS_AT = (22, 19 * 3600)             # (dag i oktober, klockslag i områdets tid): karantänen
+WAR_AT = (28, 6 * 3600 + 30 * 60)       # kriget i spelets historia
+WAR_LASTS_S = 7 * 86400                 # epoken slutar en vecka efter krigsutbrottet
+INCIDENT_GAP_S = 30 * 60                # en båts skott tätare än så är samma händelse
+CHAIN = 3                               # så många händelser tippar läget också från en och samma kapten …
+CHAIN_S = 24 * 3600                     # … inom så lång tid i havet
+DEFENCE_S = 60 * 60                     # så länge efter ett skarpt angrepp är ett skott självförsvar
+CRISIS_FLOOR = 1.0                      # beredskapens golv från karantänen (kriget höjer det efter sin kalender)
+
+# haven med epok (`server.omrade.WORLD_AREAS`), som de är när epoken börjar: i fred. Kriget, och det krisens kalender i
+# `area.py` säger om det, kommer sedan ur `events`
+EPOCH_AREAS: dict[str, AreaDef] = {
+    k: replace(AREAS[k], date=START_DATE, at_war=False, crisis=()) for k in ("karibien", "clyde", "nord3", "norska")}
+
+_QUARANTINE = ("FRÅN HUVUDSTABEN. USA:S KARANTÄN MOT KUBA HAR TRÄTT I KRAFT. KARANTÄNLINJEN GÅR FRÅN {a} TILL {b}. "
+               "JAGARE BEVAKAR LINJEN OCH STOPPAR FARTYG MOT KUBA. ANFALL FÅR INTE SKE.")
+# krisens egna händelser, och krigets i de hav där `area.py` inte har några
+CRISIS_EVENTS: dict[str, tuple[Crisis, ...]] = {
+    "karibien": (Crisis("karantänlinjen", 24, 10 * 3600, "linje", line=(24.0, 46.0, 60.0, 46.0), text=_QUARANTINE),),
+}
+WAR_EVENTS: dict[str, tuple[Crisis, ...]] = {
+    "clyde": (Crisis("beredskapen", 28, 18 * 3600, "beredskap", level=1.5,
+                     text="FRÅN HUVUDSTABEN. BRITTISKA FLOTTAN ÄR I HÖGSTA BEREDSKAP. FLER PATRULLBÅTAR I {area} "
+                          "FRÅN I KVÄLL."),),
+    "nord3": (Crisis("beredskapen", 28, 18 * 3600, "beredskap", level=1.5,
+                     text="FRÅN HUVUDSTABEN. DEN AMERIKANSKA FLOTTAN ÄR I HÖGSTA BEREDSKAP. FIENDEN LEDER SINA UBÅTAR "
+                          "TILL VARJE PEJLING I {area}."),),
+}
+# stabens telegram när läget ändras: {area}, och {why} när spelarna tippat det
+PHASE_TEXT = {
+    CRISIS: ("FRÅN HUVUDSTABEN. {why}USA HAR UTLYST KARANTÄN MOT KUBA. FIENDENS STRIDSKRAFTER HÖJER BEREDSKAPEN. "
+             "FORTSÄTT ER UPPGIFT I {area}. VAPEN FÅR ENDAST ANVÄNDAS I SJÄLVFÖRSVAR."),
+    WAR: ("FRÅN HUVUDSTABEN. {why}KRIG MED USA OCH NATO. FIENDENS ÖRLOGSFARTYG, UBÅTAR OCH KONVOJER I {area} FÅR ANGRIPAS. "
+          "FIENDEN ANFALLER MED SKARPA VAPEN. KÄRNVAPEN FÅR INTE ANVÄNDAS. NEUTRAL SJÖFART FÅR INTE ANGRIPAS."),
+}
+WHY_TIPPED = "SKARPA SKOTT HAR FALLIT MELLAN VÅRA UBÅTAR OCH NATO. "
+
+
+@dataclass
+class Incident:
+    """Skarpa skott av en båt och det de sänkt. `who`: kaptenen (`Epoch.captains`)."""
+    boat: str
+    who: str
+    t: int
+    last_t: int
+    shots: int = 0
+    sunk: int = 0
+
+
+@dataclass
+class Epoch:
+    key: str                                                # havet (`EPOCH_AREAS`)
+    phase: str = PEACE
+    phase_t: int = 0                                        # när läget började
+    steps: list[dict[str, Any]] = field(default_factory=list)   # {phase, t, boats, shots, sunk}: tomt boats = kalendern
+    incidents: list[Incident] = field(default_factory=list)
+    captains: dict[str, str] = field(default_factory=dict)  # båtens id → kaptenen (servern; ett nummer)
+    attacked: dict[str, int] = field(default_factory=dict)  # båtens id → när den senast angreps skarpt
+    peace_shots: dict[str, int] = field(default_factory=dict)   # båten som skjutit skarpt mot ordern → när
+    due: list[tuple[int, str, float]] = field(default_factory=list)     # lägets händelser: (tid, namn, frö)
+    _seen: set[str] = field(default_factory=set)            # torpederna och sänkningarna som räknats
+
+    # ------------------------------------------------------------------ tiden
+    @property
+    def adef(self) -> AreaDef:
+        return EPOCH_AREAS[self.key]
+
+    def at(self, when: tuple[int, int]) -> int:
+        """Simtiden för (dag i oktober, klockslag)."""
+        return (when[0] - date_day(self.adef.date)) * 86400 + when[1] - self.adef.start_clock
+
+    def day(self, t: int) -> int:
+        """Dagen räknad från oktober (32 är den 1 november)."""
+        return date_day(self.adef.date) + (self.adef.start_clock + t) // 86400
+
+    def horizon(self) -> int:
+        """Epokens längsta tid: en vecka efter kalenderns krigsutbrott."""
+        return self.at(WAR_AT) + WAR_LASTS_S
+
+    @property
+    def at_war(self) -> bool:
+        return self.phase == WAR
+
+    # ------------------------------------------------------------------ steget
+    def step(self, world: World, theatre: WorldTheatre) -> None:
+        """Från skådeplatsen (`WorldTheatre.step`), var `STEP_S`."""
+        if not self.at_war:
+            self._watch(world)
+            nxt, when = (CRISIS, CRISIS_AT) if self.phase == PEACE else (WAR, WAR_AT)
+            by = self.tipping(world.time)
+            if by or world.time >= self.at(when):
+                self._begin(world, theatre, nxt, by)
+        while self.due and self.due[0][0] <= world.time:
+            t, name, seed = self.due.pop(0)
+            theatre.crisis_event(world, next(c for c in self.events(self.phase) if c.name == name), t, seed)
+
+    def hit(self, boat_id: str, t: int) -> None:
+        """Båten angreps med skarpa vapen (`weapons`): dess skott är självförsvar en tid framåt."""
+        self.attacked[boat_id] = t
+
+    def _watch(self, world: World) -> None:
+        for v in world.contacts:
+            if not isinstance(v, Torpedo) or v.side != "own" or v.spec.exercise or v.owner_id is None or v.id in self._seen:
+                continue
+            self._seen.add(v.id)
+            self._note(v.owner_id, v.launch_t).shots += 1
+            hit = self.attacked.get(v.owner_id)
+            if hit is None or v.launch_t - hit > DEFENCE_S:
+                self.peace_shots.setdefault(v.owner_id, v.launch_t)
+        for vid, boat in world.mission.get("sunk_by", {}).items():
+            if vid not in self._seen:
+                self._seen.add(vid)
+                self._note(boat, world.time).sunk += 1
+
+    def _note(self, boat: str, t: int) -> Incident:
+        """Händelsen som skottet eller sänkningen hör till: båtens senaste, eller en ny."""
+        i = next((i for i in reversed(self.incidents) if i.boat == boat), None)
+        if i is None or t - i.last_t > INCIDENT_GAP_S:
+            i = Incident(boat, self.captains.get(boat, boat), t, t)
+            self.incidents.append(i)
+        i.last_t = max(i.last_t, t)
+        return i
+
+    def tipping(self, now: int) -> list[Incident]:
+        """Händelserna som tippar läget nu, eller inga: från två kaptener, eller `CHAIN` stycken."""
+        got = [i for i in self.incidents if i.t > self.phase_t and now - i.t <= CHAIN_S]
+        return got if len({i.who for i in got}) > 1 or len(got) >= CHAIN else []
+
+    def events(self, phase: str) -> tuple[Crisis, ...]:
+        if phase == CRISIS:
+            return CRISIS_EVENTS.get(self.key, ())
+        return WAR_EVENTS.get(self.key) or AREAS[self.key].crisis if phase == WAR else ()
+
+    def _begin(self, world: World, theatre: WorldTheatre, phase: str, by: list[Incident]) -> None:
+        now = world.time
+        self.phase, self.phase_t = phase, now
+        self.steps.append({"phase": phase, "t": now, "boats": list(dict.fromkeys(i.boat for i in by)),
+                           "shots": sum(i.shots for i in by), "sunk": sum(i.sunk for i in by)})
+        base = (CRISIS_AT if phase == CRISIS else WAR_AT)[0]
+        rng = random.Random(theatre.rng.random())
+        self.due = sorted((self._event_t(c, base, now), c.name, rng.random()) for c in self.events(phase))
+        if phase == WAR and world.sea_end is not None:
+            world.sea_end = min(world.sea_end, now + WAR_LASTS_S)
+        theatre.new_phase(world, phase, PHASE_TEXT[phase].format(area=theatre.area_name.upper(),
+                                                                 why=WHY_TIPPED if by else ""))
+
+    def _event_t(self, c: Crisis, base: int, now: int) -> int:
+        """Händelsen så många dagar efter lägets början som i kalendern, på samma klockslag (telegrammen säger "i natt")."""
+        t = (self.day(now) - date_day(self.adef.date) + c.day - base) * 86400 + c.clock - self.adef.start_clock
+        while t < now:
+            t += 86400
+        return t
+
+    # ------------------------------------------------------------------ slutrapporten
+    def debrief(self, scenario: Scenario, key: str, outcome: dict[str, Any]) -> dict[str, Any]:
+        """Slutrapportens text efter läget när båtens patrull slutade, och epokens gång: när läget ändrades och vilka
+        båtar som tippade det."""
+        from .scenario.varld import epoch_outcomes
+        by = outcome.get("by")
+        texts = epoch_outcomes(scenario.area_name, scenario.boat_name, self.adef, self.at_war,
+                               boat_name(by) if by else None)
+        out: dict[str, Any] = {"epoch": [{**s, "day": self.day(s["t"]), "clock": self._clock(s["t"]),
+                                          "boats": [boat_name(b) for b in s["boats"]]} for s in self.steps]}
+        if key in texts:
+            out["text"] = texts[key]
+        return out
+
+    def _clock(self, t: int) -> str:
+        c = (self.adef.start_clock + t) % 86400
+        return f"{c // 3600:02d}.{c % 3600 // 60:02d}"

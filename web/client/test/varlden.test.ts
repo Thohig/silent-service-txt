@@ -36,7 +36,7 @@ describe("världens rader i beskrivningen", () => {
 
   it("säger innan man går in att världen börjar om, och att spelarens förra värld har slutat", () => {
     const havet = omradesRader("karibien", lage({ borjar_om: "havet" }), 3);
-    expect(havet[0]).toBe("Havets tid är slut i epok 3. Världen börjar om när nästa kapten går in.");
+    expect(havet[0]).toBe("Epok 3 är slut. Världen börjar om i fred när nästa kapten går in.");
     expect(havet.at(-1)).toBe("Er båt var i epok 3, som har slutat: ni får en ny båt.");
     expect(omradesRader("karibien", lage({ borjar_om: "driftsattning" }), null)[0]).toContain("Staben har kallat hem alla båtar");
     expect(omradesRader("karibien", lage(), 2).at(-1)).toBe("Er båt var i epok 2, som har slutat: ni får en ny båt.");
@@ -44,15 +44,25 @@ describe("världens rader i beskrivningen", () => {
   });
 
   it("ett hav som är slut med kaptener kvar: den som har en båt där ser slutet, världen börjar om för andra", () => {
-    const kvar = lage({ borjar_om: "havet", kaptener: 1 }, 1);
+    const slut = new Date(2026, 11, 22, 14, 4, 30);
+    const kvar = lage({ borjar_om: "havet", kaptener: 1, borjar_om_kl: slut.getTime() / 1000 }, 1);
     const egen = omradesRader("karibien", kvar, 3);
-    expect(egen[0]).toBe("Havets tid är slut i epok 3. En kapten är kvar och ser slutet: världen börjar om när en kapten "
-      + "utan båt där går in, eller när den siste har gått.");
-    expect(egen.at(-1)).toBe("Er båt var i epok 3: ni ser slutet när ni går in, och får en ny båt när den siste kaptenen har gått.");
+    expect(egen[0]).toBe("Epok 3 är slut. En kapten läser slutrapporten: världen börjar om senast kl 14.05.");
+    expect(egen.join(" ")).not.toContain("när den siste har gått");
+    expect(egen.at(-1)).toBe("Er båt var i epok 3: ni ser slutet när ni går in, och får en ny båt när världen har börjat om.");
     expect(egen.join(" ")).not.toContain("ni får en ny båt.");          // granskningen: han fick den gamla båten
     expect(omradesRader("karibien", kvar, 2).at(-1)).toBe("Er båt var i epok 2, som har slutat: ni får en ny båt.");
-    expect(omradesRader("karibien", kvar, null).at(-1)).toBe("Ni får en ny båt i en ny värld när ni går in.");
+    expect(omradesRader("karibien", kvar, null).at(-1)).toBe("Ni får en ny båt när världen har börjat om.");
     expect(omradesRader("karibien", kvar, null, true).at(-1)).toContain("Hade ni en båt i epok 3 ser ni slutet");
+  });
+
+  it("säger på en rad hur den förra epoken slutade, när och varför, och läget nu (7.8)", () => {
+    const rader = omradesRader("karibien", lage({ epok: 4, lage: "kris", forra: { epok: 3, skal: "karnladdning", datum: "25 oktober" } }), null);
+    expect(rader[0]).toBe("Epok 4, kris. Havet är inne på dygn 2 av 8, 29 oktober.");
+    expect(rader[1]).toBe("Epok 3 slutade den 25 oktober: en kärnladdning avfyrades.");
+    const utan = omradesRader("karibien", lage({ forra: { epok: 2, skal: "driftsattning", datum: null } }), null);
+    expect(utan[1]).toBe("Epok 2 slutade: spelet hade ändrats, och staben kallade hem alla båtar.");
+    expect(epokSlut({ epoch: 4, epoch_end: "krigsslut" } as never)).toContain("börjat om i fred (epok 4)");
   });
 
   it("dygnet är serverns, räknat som datumet: klienten räknar inget ur havets sekunder", () => {

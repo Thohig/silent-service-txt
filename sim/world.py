@@ -14,7 +14,7 @@ from __future__ import annotations
 import bisect
 import random
 from dataclasses import dataclass, field
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 import numpy as np
 
@@ -29,6 +29,9 @@ from .seabed import bottom_contact
 from .ownship import OwnShip
 from .pilotage import steer_clear
 from .weapons import Torpedo, step_weapons
+
+if TYPE_CHECKING:
+    from .epok import Epoch
 
 LAND_STEP_NM = 0.05         # land mellan två punkter: prov så här tätt längs linjen
 LAND_BLOCK_DB = 60.0        # ljud genom ett berg: i praktiken inget
@@ -70,6 +73,7 @@ class World:
     # havets egen sluttid (`separate`): `patrol_end` är då patrullens längd för varje båt räknat från dess inträde
     # (`mission["boarded_t"]`, `Sea.wake`), högst till `sea_end`, då havet slutar för alla
     sea_end: int | None = None
+    epoch: Epoch | None = None              # världens epok (7.8, `sim/epok.py`): bara haven på servern
     _pending_t: list[Transient] = field(default_factory=list)
     _pending_e: list[Emission] = field(default_factory=list)
 
@@ -239,6 +243,9 @@ class World:
         for goal in sorted(self.goals, key=lambda g: g.RANK):
             if goal.check(self, boat=self.boats[0]):
                 return
+        if self.epoch is not None and self.sea_end is not None and self.time >= self.sea_end:
+            self.end("epoch_over")           # en vecka efter krigsutbrottet (7.8): för alla, före båtarnas egna gränser
+            return
         if self.separate:                    # varje båt för sig (M5.4)
             for b in list(self.boats):
                 if b.id not in self.boat_outcomes:

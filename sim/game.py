@@ -710,6 +710,8 @@ class Game:
             "council": council_summary(self.world, boat=boat),
             "war": task_summary(self.world, boat=boat),
         }
+        if self.world.epoch is not None:    # världens epok (7.8): texten efter läget nu, och vem som tippade
+            summary |= self.world.epoch.debrief(self.scenario, key, o)
         if c.get("own_boats_sunk"):         # en annan spelares båt sänkt med vår torped (7.0)
             summary["own_sunk"] = c["own_boats_sunk"]
         self.log(f"SLUT {summary}")

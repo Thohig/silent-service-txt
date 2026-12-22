@@ -12,8 +12,9 @@ En rad: `{"tid": "2026-12-20T14:03:05Z", "slag": …, "omrade": …, "hav": <hav
   se `Stay`), `slut` (en spelares patrull är slut, `utfall` och `patrull`, `kapten` om han var inne),
   `skott` (en skarp torped ur en båt, `karnladdning`), `sankt` (ett fartyg sänkt av en båts torped, eller av annat),
   `bat_sankt` (en båt sänkt, `av` om en annan båts torped gjorde det), `hemkallad` (av staben, eller `skal`
-  `egen_bat`: skytten som sänkt en annan spelares båt, planens A3), `kris` (ett steg i krisens
-  kalender), `fel` (en kaptens markering: numret, aldrig texten), `lamnad` (båten lämnad för ett annat hav), `overgiven`
+  `egen_bat`, `fredsbrott`, `skott_i_fred`, `karnladdning`: skytten, planens A3 och 7.8, `RECALLED`), `kris` (ett steg i
+  krisens kalender, och när läget blir `kris` eller `krig`; `tippad` är båtarna och spelarna som tippade det), `fel` (en
+  kaptens markering: numret, aldrig texten), `lamnad` (båten lämnad för ett annat hav), `overgiven`
   (platsen gick till en annan kapten efter `borta_h` timmar, 7.10), `omplacering` (planens A4, `vad`: `begaran` med
   `nekad` om staben inte prövar den, `rost` med `svar`, `utfall` med `ja` och `nej`, och `skal` när det inte räckte: `roster`
   eller `samma_adress`, `utford` med `till`; `mot` är den utpekade kaptenen) och `epok` (världen började om);
@@ -36,6 +37,8 @@ from typing import Any, Iterable, Iterator
 
 from . import dotid
 
+# utfallen då skytten kallas hem och får vänta på en ny båt (`Area.recall_own`), och skälet i loggen
+RECALLED = {"own_boat_sunk": "egen_bat", "peace_broken": "fredsbrott", "peace_shot": "skott_i_fred"}
 MAX_BYTES = 2_000_000
 KEEP = 5
 PREFIX = 16                     # tecken av hasharna i loggen: nog för att skilja spelare och adresser åt
@@ -212,7 +215,25 @@ class Watch:
         self._crisis = len(m.get("crisis", ()))
         self._boats_sunk = {b.id for b in world.all_boats if b.sunk}
         self._over = {g.boat.id for g in self.room.games if g.over}
-        self._own = {b for b, o in world.boat_outcomes.items() if o.get("outcome") == "own_boat_sunk"}
+        self._own = {b for b, o in world.boat_outcomes.items() if self._why(world, b, o)}
+        self._ended = world.outcome is not None
+        # båtens id → platsen och spelaren när den sköt, och hela ägaren: sedan kan platsen ha en ny båt
+        self._shooters: dict[str, dict] = {}
+        self._owners: dict[str, str | None] = {}
+
+    @staticmethod
+    def _why(world, boat_id: str, outcome: dict) -> str | None:
+        """Skälet om båtens utfall är en hemkallelse med väntan. Den som skjutit skarpt i fred mot stabens order (7.8) slipper
+        den inte genom att lämna båten, sänka en neutral eller gå under innan staben hunnit."""
+        why = RECALLED.get(outcome.get("outcome"))
+        shot = world.epoch is not None and boat_id in world.epoch.peace_shots
+        return why or ("skott_i_fred" if shot else None)
+
+    def _recall(self, boat_id: str, why: str, hav: int) -> None:
+        n = self._seat(boat_id)
+        who = self._who(n) if n is not None else {k: v for k, v in self._shooters.get(boat_id, {}).items() if k != "id"}
+        self.area.events.write("hemkallad", omrade=self.area.key, hav=hav, id=boat_id, skal=why, **who)
+        self.area.recall_own(n, self._owners.get(boat_id))
 
     def _seat(self, boat_id: str | None) -> int | None:
         return next((i for i, g in enumerate(self.room.games) if g.boat.id == boat_id), None)
@@ -238,8 +259,14 @@ class Watch:
             new = {f"T{i}" for i in range(self._fired + 1, fired + 1)}
             for t in world.contacts:
                 if isinstance(t, Torpedo) and t.id in new and t.owner_id is not None and not t.spec.exercise:
+                    n = self._seat(t.owner_id)
+                    who = self._who(n)
+                    self._shooters[t.owner_id] = {"id": t.owner_id, **{k: who[k] for k in ("bat", "spelare")
+                                                                       if who.get(k) is not None}}
+                    if n is not None and n < len(self.area.owners):
+                        self._owners[t.owner_id] = self.area.owners[n]
                     log.write("skott", omrade=self.area.key, hav=hav, id=t.owner_id, torped=t.spec.key,
-                              karnladdning=True if t.spec.nuclear else None, **self._who(self._seat(t.owner_id)))
+                              karnladdning=True if t.spec.nuclear else None, **who)
             self._fired = fired
         sunk = m.get("sunk", [])
         if len(sunk) > self._sunk:
@@ -267,11 +294,15 @@ class Watch:
             log.write("hemkallad", omrade=self.area.key, hav=hav, id=bid, **self._who(self._seat(bid)))
         self._recalled = len(recalled)
         for bid, o in list(world.boat_outcomes.items()):
-            if o.get("outcome") == "own_boat_sunk" and bid not in self._own:      # skytten kallas hem (7.0, A3)
+            if bid not in self._own and (why := self._why(world, bid, o)):      # skytten kallas hem (7.0, A3, 7.8)
                 self._own.add(bid)
-                n = self._seat(bid)
-                log.write("hemkallad", omrade=self.area.key, hav=hav, id=bid, skal="egen_bat", **self._who(n))
-                self.area.recall_own(n)
+                self._recall(bid, why, hav)
+        if world.outcome is not None and not self._ended:
+            self._ended = True
+            by = world.outcome.get("by") if world.outcome.get("outcome") == "nuclear" else None
+            if by is not None and by not in self._own:      # epoken slut med en kärnladdning (7.8)
+                self._own.add(by)
+                self._recall(by, "karnladdning", hav)
         for n, g in enumerate(self.room.games):
             if g.over and g.boat.id not in self._over:
                 self._over.add(g.boat.id)
@@ -281,5 +312,7 @@ class Watch:
                               kapten=True if self.room.seats[n].connected else None, **who)
         crisis = m.get("crisis", [])
         for name in crisis[self._crisis:]:
-            log.write("kris", omrade=self.area.key, hav=hav, steg=name)
+            step = next((s for s in reversed(world.epoch.steps) if s["phase"] == name), None) if world.epoch else None
+            who = [self._shooters.get(b) or {"id": b} for b in step["boats"]] if step else []
+            log.write("kris", omrade=self.area.key, hav=hav, steg=name, tippad=who or None)
         self._crisis = len(crisis)

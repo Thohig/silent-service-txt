@@ -38,8 +38,8 @@ position.
 
 Everything is played on the game's server. Pick a sea in the menu and you are aboard a new boat at once:
 
-- **The Caribbean – the crisis:** north of Cuba from 28 October 1962, at war. The blockade, convoys and the hunt.
-- **The Firth of Clyde – peace:** Scotland's west coast from 20 October. Polaris boats go out; you listen and report.
+- **The Caribbean:** north of Cuba. The US Navy, the quarantine, then the blockade, convoys and the hunt.
+- **The Firth of Clyde:** Scotland's west coast. Polaris boats go out; you listen and report.
 - **The Barents Sea – under the ice:** beneath the pack ice from 24 October, at peace, with American nuclear submarines.
 - **The Norwegian Sea – war:** convoys bound for northern Norway from 28 October, and hunter submarines astern.
 

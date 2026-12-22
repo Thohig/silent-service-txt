@@ -261,6 +261,19 @@ def ending_rows(summary: dict) -> list[tuple[str, str]]:
     rows += radio_rows(summary.get("radio"))
     rows += council_rows(summary.get("council"))
     rows += war_rows(summary.get("war"))
+    rows += epoch_rows(summary.get("epoch"))
+    return rows
+
+
+def epoch_rows(steps: list[dict] | None) -> list[tuple[str, str]]:
+    """Världens epok (`sim/epok.py`): när krisen och kriget kom, och vilka av våra båtar som utlöste dem i förtid."""
+    rows = []
+    for s in steps or []:
+        day = f"{s['day']} oktober" if s["day"] <= 31 else f"{s['day'] - 31} november"
+        text = f"den {day} kl {s['clock']}"
+        if s["boats"]:
+            text += f", utlöst av {' och '.join(s['boats'])} (skarpa skott: {s['shots']}, sänkta fartyg: {s['sunk']})"
+        rows.append(("Krisen kom" if s["phase"] == "kris" else "Kriget kom", text))
     return rows
 
 
