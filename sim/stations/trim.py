@@ -434,9 +434,17 @@ class TrimStation(Station):
         speed = next((v for v in range(max(int(st.speed) + 1, 3), top + 1)
                       if target - amp_t * heave_speed_f(v) / now_f - BROACH_DEPTH_M >= HEAVE_MARGIN_M),
                      None)
-        data = {"amp": amp_t, "speed": speed, "depth": HEAVE_SAFE_DEPTH}
+        depth = HEAVE_SAFE_DEPTH
+        if speed is None:
+            depth = self.dive_depth(HEAVE_SAFE_DEPTH)
+            if depth is None or depth <= st.ordered_depth:
+                # för grunt för att gå djupare: farten som finns hjälper rodren något
+                speed = top
+                if speed <= st.ordered_speed:
+                    return
+        data = {"amp": amp_t, "speed": speed, "depth": depth}
         self.suggest("heave", "trim.heave", data,
-                     order=f"fart {speed}" if speed else f"djup {HEAVE_SAFE_DEPTH}",
+                     order=f"fart {speed}" if speed else f"djup {depth}",
                      cooldown=HEAVE_EVERY_S, quality=Quality.GOD, alarm=True)
 
     def idle_proposals(self) -> list[Proposal]:

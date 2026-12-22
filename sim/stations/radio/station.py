@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 
+from ...acoustics import cavitation_speed
 from ...crew import Role
 from ...broadcasts import broadcasts_for, first_day
 from ...dispatch import SentReport, report_text
@@ -433,6 +434,34 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         elif k.hunt_t > r.t:
             self._answer = (r.number, "hunt", k.hunt_t - r.t)
 
+    def _suggest_leave(self) -> None:
+        """Sambandstiderna (3.10): pejlades vi söker de här först, så lämna platsen, under skiktet där botten
+        tillåter. Är det för grunt för att komma under antenndjupet föreslås bara farten, om den tar oss härifrån
+        fortare än nu (clyde-varld frö 8: "djup 100" på 50 m vatten, på grund 37 s efter ja)."""
+        st = self.own.state
+        depth = self.dive_depth(LEAVE_DEPTH)
+        if depth is not None and depth <= ANTENNA_DEPTH:
+            depth = None
+        top = LEAVE_KN if self.own.sys.propulsion == "turbine" else 4
+        kn = min(top, int(cavitation_speed(st.depth if depth is None else depth)))
+        if depth is None:
+            if kn > st.ordered_speed:
+                self.suggest("leave", "radio.suggest.leave", {"depth": None, "speed": kn}, order=f"fart {kn}",
+                             cooldown=0)
+            return
+        layer = self._layer_depth()
+        self.suggest("leave", "radio.suggest.leave",
+                     {"depth": depth, "speed": kn, "below_layer": layer is not None and depth > layer},
+                     order=f"djup {depth}, fart {kn}", cooldown=0)
+
+    def _layer_depth(self) -> float | None:
+        """Språngskiktet som sonar mätt det."""
+        from ..sonar_room import SonarRoom
+        try:
+            return self.game.station(SonarRoom).layer_depth()
+        except KeyError:
+            return None
+
     def update(self) -> None:
         if not self._orders_read:            # ordern läst vid start: vad den säger om kärnladdningen
             self._orders_read = True
@@ -495,10 +524,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 self.game.bus.publish(ReportTransmitted(self.now, r))
                 self.game.bus.publish(OwnActionLogged(self.now, "report"))
                 if self.report_windows:
-                    # sambandstiderna (3.10): pejlades vi söker de här först, så lämna platsen under skiktet
-                    kn = LEAVE_KN if self.own.sys.propulsion == "turbine" else 4
-                    self.suggest("leave", "radio.suggest.leave", {"depth": LEAVE_DEPTH, "speed": kn},
-                                 order=f"djup {LEAVE_DEPTH}, fart {kn}", cooldown=0)
+                    self._suggest_leave()
 
         if self.now % 30 == 0:
             self._task_report_advice()

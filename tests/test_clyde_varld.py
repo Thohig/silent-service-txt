@@ -3,6 +3,7 @@
 Fred, 20 oktober 1962: havet är områdets (fast kort, tidvattnet, molnen, bevakningen, fisket, trafiken), kalendern
 lägger ut Polarisbåtarna ut ur och in i Holy Loch, patrullerna och jaktgrupperna kommer från områdets baser och fäller
 bara signalladdningar, och den som sänker något i fred kallas hem utan att världen slutar för de andra."""
+import dataclasses
 import json
 import random
 
@@ -12,12 +13,18 @@ from sim.area import CLYDE, Calendar, Event
 from sim.campaign import ASSIGNABLE, WorldTheatre
 from sim.enemy import DestroyerAI
 from sim.entities import Emission
+from sim.events import ReportDelivered
 from sim.game import Game
 from sim.geo import distance
 from sim.goals import PeaceBroken
 from sim.harbor import HarborDefense, PatrolBoatAI
 from sim.scenario import SCENARIOS, build_scenario
 from sim.scenario.varld import WORLD_SCENARIOS, build_world, world_patrol_room
+from sim.stations.council import NuclearCouncil
+from sim.stations.daylight import LightWatch
+from sim.stations.navigation import NavigationStation
+from sim.stations.starpom import FirstOfficer
+from sim.stations.trim import TrimStation
 
 DAY = 24 * 3600
 STEP = 10
@@ -329,3 +336,91 @@ def test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat(seed):
         if v.kind in ("patrol", "destroyer") and not v.sunk:
             assert sb.depth_at(v.state.x, v.state.y) > -5.0 or not th._inside(v.state.x, v.state.y, 0.0), \
                 f"frö {seed}: {v.id} på land"
+
+
+def _shallow(g: Game, lo: float, hi: float) -> None:
+    """Lägg båten på periskopdjup där navigatören går med på lo–hi meter, ur kortet (och besticket där båten är)."""
+    nav, st, sb = g.station(NavigationStation), g.boat.state, g.world.env.seabed
+    st.depth = st.ordered_depth = 17.0
+    st.speed = st.ordered_speed = 2.0
+    for i in range(4, 80):
+        for j in range(4, 80):
+            x, y = i * g.world.size_nm / 84, j * g.world.size_nm / 84
+            if sb.depth_at(x, y) < 45.0:
+                continue
+            st.x, st.y = nav.est_x, nav.est_y = x, y
+            limit = nav.depth_limit()
+            if limit is not None and lo <= limit <= hi:
+                return
+    raise AssertionError("inget sådant vatten i Clyde")
+
+
+def _leave_after_report(g: Game):
+    """Sänd den korta rapporten; radions förslag att lämna platsen, eller None."""
+    log: list = []
+    g.bus.subscribe(ReportDelivered, lambda e: log.append(e.report))
+    g.command("sänd kort rapport")
+    for _ in range(90):
+        g.tick()
+    assert any(r.type == "radio.sent" for r in log)
+    return next((r for r in log if r.type == "radio.suggest.leave"), None)
+
+
+def test_the_radio_never_sends_us_into_the_bottom_after_the_report():
+    """Frö 8 (botkaptenen, M10.1): "djup 100, fart 4" på 50 m vatten, och 37 s efter ja gick båten på grund."""
+    g = _game(8)
+    _shallow(g, 18, 30)                       # under antenndjupet kommer vi inte: bara farten
+    r = _leave_after_report(g)
+    assert r is not None and r.data["depth"] is None
+    assert r.data["order"].startswith("fart ") and "djup" not in r.data["order"]
+    assert "skiktet" not in r.text and "för grunt" in r.text and "скачка" not in r.speech
+    g.command("ja")
+    for _ in range(120):
+        g.tick()
+    assert g.boat.state.depth < 20.0 and not g.over
+
+
+def test_the_radio_takes_the_depth_the_navigator_agrees_to_and_names_the_layer_only_below_it():
+    for lo, hi, below in ((40, 50, False), (90, 90, True), (110, 400, True)):      # skiktet på 60 m
+        g = _game(8)
+        _shallow(g, lo, hi)
+        r = _leave_after_report(g)
+        assert r is not None and 40 <= r.data["depth"] <= min(100, hi), (lo, hi)
+        assert r.data["depth"] <= g.station(NavigationStation).depth_limit() + 10      # vi har gått några kablar
+        assert r.data["order"].startswith(f"djup {r.data['depth']}, fart ")
+        assert f"djup {r.data['depth']}" in r.text
+        assert ("under skiktet" in r.text) == below == ("под слой скачка" in r.speech) == (r.data["depth"] > 60)
+
+
+def test_starpom_and_the_light_watch_keep_above_the_bottom_too():
+    """Rådets "djup 150" och "vänta på mörkret" går genom `Station.dive_depth` som de andra."""
+    for lo, hi, want in ((18, 18, None), (30, 30, "djup 30"), (100, 400, "djup 40")):
+        g = _game(8)
+        _shallow(g, lo, hi)
+        g.boat.state.depth = g.boat.state.ordered_depth = 0.0
+        g.knowledge.threat_held = lambda: True
+        watch, got = g.station(LightWatch), []
+        watch.suggest = lambda *a, order=None, **k: got.append(order)
+        watch._minutes_until = lambda *a: 40
+        lt = g.knowledge.almanac.light(12 * 3600)
+        watch._soon(g.knowledge.almanac, dataclasses.replace(lt, sun_elev=5.0), 0)
+        assert got == ([want] if want else [])
+    for lo, hi, want in ((18, 18, False), (40, 60, True), (100, 140, True)):        # djup 150: test_war_council
+        g = _game(8)
+        _shallow(g, lo, hi)
+        fo, got = g.station(FirstOfficer), []
+        limit = fo.dive_depth(150)
+        fo.suggest = lambda *a, order=None, **k: got.append(order)
+        g.station(NuclearCouncil)._hold()
+        assert got == ([f"djup {limit}"] if want else [])
+
+
+def test_the_trimmer_asks_for_speed_when_the_water_is_too_shallow_to_go_deeper():
+    for lo, hi, want in ((18, 18, "fart"), (100, 400, "djup 25")):
+        g = _game(8)
+        _shallow(g, lo, hi)
+        trim, own, got = g.station(TrimStation), g.boat, []
+        trim.suggest = lambda *a, order=None, **k: got.append(order)
+        own.heave_amp_m = 30.0                # så grov sjö att ingen fart räcker
+        trim._heave_advice()
+        assert len(got) == 1 and got[0].startswith(want)

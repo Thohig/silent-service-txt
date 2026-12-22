@@ -72,6 +72,10 @@ class Vote:
     suggest: str | None = None  # ja-order starpom föreslår i stället (aldrig att skjuta)
 
 
+AWAY_DEPTH = 150             # starpoms förslag i stället: gå djupt och bryt kontakten (rådet prövar botten)
+AWAY = f"djup {AWAY_DEPTH}"
+
+
 def zampolit_vote(a: WarAssessment) -> Vote:
     """Zampoliten: ordern och partilinjen. Ja med tillstånd, med uppfyllt villkor, eller utan
     order när vi angrips skarpt med minst god kvalitet."""
@@ -88,7 +92,7 @@ def zampolit_vote(a: WarAssessment) -> Vote:
 def starpom_vote(a: WarAssessment) -> Vote:
     """Starpom: ja med tillstånd; med villkoret bara om angreppet är säkert; utan order bara om
     angreppet är säkert och staben inte kan nås. Annars nej, med ett annat förslag."""
-    away = "djup 150"
+    away = AWAY
     ask = "sänd kort rapport"
     if a.order == "forbidden":
         return Vote(False, "forbidden", away)

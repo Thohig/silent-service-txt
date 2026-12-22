@@ -28,7 +28,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Almanackan (`Knowledge.almanac`, `environment.Almanac`: plats, datum, klocka; samma astronomi, ingen världen).
   Vakthavande (`stations/daylight.py`, `LightWatch`, var 30:e s): `light.sunset_soon`/`sunrise_soon` (30 min),
   `light.sunset`, `light.dark` (med månen), `light.dawn`, `light.sunrise`, `light.moonrise` (≥ 30 %); i ytläge med
-  hot i plottet och solnedgång inom 45 min förslag `djup 40` (vänta på mörkret). Navigatörens `stjärnfix`
+  hot i plottet och solnedgång inom 45 min förslag `djup 40`, eller grundare efter botten (vänta på mörkret). Navigatörens `stjärnfix`
   (`StarFix`, 4 min): solen −3 till −11° ⇒ stjärnor σ 0,05; natt med månljus ≥ 0,4 ⇒ månen σ 0,15; genom
   periskopet × 1,5 (krav som för fix), på bemannad brygga sextanten; annars nej med skäl. Föreslås i skymning
   och gryning när besticket > 0,25 nm. Vanlig `fix` i periskopet är oförändrad (σ 0,1 dygnet runt). Ja-boten

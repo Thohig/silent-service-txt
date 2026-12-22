@@ -190,7 +190,11 @@ PHRASES = {
     "radio.suggest.look": lambda d: "Kapten, radio. Vi är på periskopdjup för lägesrapporten. Föreslår en "
     "rundblick i periskopet innan vi sänder: flyg eller fartyg nära ser vi först.",
     "radio.suggest.leave": lambda d: "Kapten, radio. Rapporten är sänd. Pejlade de oss söker flyget och jagarna "
-    f"här först. Föreslår att vi lämnar platsen under skiktet: djup {d['depth']}, fart {d['speed']}.",
+    "här först. " + (
+        f"Det är för grunt för att gå djupt här. Föreslår att vi lämnar platsen: fart {d['speed']}."
+        if d["depth"] is None else
+        f"Föreslår att vi lämnar platsen{' under skiktet' if d.get('below_layer') else ''}: djup {d['depth']}, "
+        f"fart {d['speed']}."),
     "radio.suggest.task_report": lambda d: f"Kapten, radio. Staben vill ha kurs och fart på "
     f"styrkan, och plottet har en lösning på {d['designation']}. " + (
         f"Föreslår att vi sänder rapporten nu. Det tar cirka {d['seconds']} sekunder, och risken "
@@ -307,8 +311,11 @@ RU_PHRASES = {
     "radio.suggest.look": lambda d: f"{R.CAPTAIN}, радист. Мы на перископной глубине для донесения. Предлагаю "
     "осмотреться в перископ перед передачей.",
     "radio.suggest.leave": lambda d: f"{R.CAPTAIN}, радист. Донесение передано. Если нас запеленговали, искать "
-    f"будут здесь. Предлагаю уйти с места под слой скачка: глубина {R.count(d['depth'], R.METER)}, ход "
-    f"{R.count(d['speed'], R.KNOT)}.",
+    "будут здесь. " + (
+        "Для погружения здесь мелко. Предлагаю уйти с места: " if d["depth"] is None else
+        f"Предлагаю уйти с места{' под слой скачка' if d.get('below_layer') else ''}: "
+        f"глубина {R.count(d['depth'], R.METER)}, ")
+    + f"ход {R.count(d['speed'], R.KNOT)}.",
     "radio.suggest.task_report": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт курс и скорость "
     f"отряда. Есть решение: {R.contact(d['designation'])}. " + (
         f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "

@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – Djupförslagen håller sig ovanför botten: radion, starpom, vakthavande och trimmaren
+
+- **Felet:** efter en sänd lägesrapport föreslog radion alltid `djup 100`, också på 50 m vatten. I Clyde (`clyde-varld`, frö 8,
+  botkaptenen) gick båten på grund 37 s efter ja.
+- **I spel:** radion föreslår högst det djup navigatören går med på, och säger "under skiktet" bara när vi kommer dit. Når vi
+  inte under antenndjupet (30 m) säger han att det är för grunt och föreslår bara farten, om den är högre än den beordrade.
+  Farten är högst den som inte kaviterar på djupet (7 knop på 40 m, 6 på periskopdjup; på 100 m 8 som förut).
+- **Tre andra förslag** hade också fast djup och går nu samma väg: starpoms `djup 150` i kärnvapenrådet (inget förslag när det
+  är för grunt eller vi redan är så djupt; han säger "gå ned" i stället för "gå djupt"), vakthavandes `djup 40` i väntan på
+  mörkret, och trimmarens `djup 25` när sjön suger (för grunt: högsta farten som hjälper rodren, upp till 7 knop).
+- **Oförändrade med fast djup:** isens 60 m (under kölarna, grundare vore farligt; botten i Arktis och Barents ligger under 800 m),
+  övningens steg (övningsområdet är över 450 m djupt) och de som bara tar oss uppåt.
+- **Var:** `sim/stations/radio/station.py` (`_suggest_leave`), `radio/phrases.py`, `stations/council.py`, `sim/war.py` (`AWAY`),
+  `stations/daylight.py`, `stations/trim.py`; alla genom `Station.dive_depth()`. Tester: `tests/test_clyde_varld.py`.
+- **Kalibrering:** fingeravtrycket är oförändrat i alla scenarier (2 frön, 30 min). Det når ingen sambandstid, så världens hav är inte
+  mätta: där flyttar spelet när en lägesrapport sänts på grunt vatten.
+
 ## 2026-12-22 – K1 rättat efter granskningen: linjen på kortet, och skytten när området stängt
 
 - **I spel:** en kaptens nya båt i Karibien har karantänlinjen på kortet där den ligger när han går in. Förut låg märket kvar
