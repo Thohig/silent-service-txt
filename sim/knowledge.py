@@ -55,6 +55,7 @@ TYPE_KINDS = (("jagare", "destroyer"), ("handelsfartyg", "merchant"), ("bevaknin
               ("patrullbåt", "patrol"), ("trupptransport", "transport"), ("tankfartyg", "tanker"),
               ("till ankars", "moored"), ("Polaris", "ssbn"), ("fiskebåt", "fishing"), ("trålare", "fishing"),
               ("ubåt", "ship"))
+BIG_KINDS = ("transport", "tanker")     # slagen som sonar hör som "ytfartyg, stort" innan typen är klar
 
 
 def classified_type(classification: str) -> tuple[str, str] | None:
@@ -103,11 +104,27 @@ class ContactTrack:
         return classified_type(self.classification)
 
     def improves(self, classification: str, quality: Quality) -> bool:
-        """Är en ny klassning bättre än spårets: säkrare, eller lika säker men med en typ där vår bara säger att det är
-        ett fartyg (radarn, sonars "ytfartyg")? Gäller ögat och sonar lika; en sämre ersätter aldrig en bättre."""
+        """Är en ny klassning bättre än spårets? Typen går före kvaliteten: ett ord utan typ (radarns, sonars "ytfartyg,
+        stort …") ersätter aldrig en typ, och en typ ersätter det. Annars den säkrare; vid lika kvalitet är en
+        undervattenskontakt mer än ett fartyg (torpedrummets fråga om egna båtar). Gäller ögat och sonar lika."""
+        typed, was_typed = classified_type(classification) is not None, classified_type(self.classification) is not None
+        if typed != was_typed:
+            return typed
         if quality != self.class_quality:
             return quality > self.class_quality
-        return classified_type(self.classification) is None and classified_type(classification) is not None
+        return not typed and submerged_submarine(classification) and not submerged_submarine(self.classification)
+
+    def classified_with(self, classification: str, quality: Quality) -> tuple[str, Quality]:
+        """Spårets klassning och kvalitet med en ny klassning till (spårets egna när den inte tillför något). Säger den
+        ena en transport eller tanker och den andra ett stort fartyg stöder de varandra: den högre kvaliteten gäller,
+        i vilken ordning de än kom."""
+        old = (self.classification, self.class_quality)
+        new = (classification, quality)
+        best, other = (new, old) if self.improves(classification, quality) else (old, new)
+        kind = classified_type(best[0])
+        if kind is not None and kind[0] in BIG_KINDS and classified_type(other[0]) is None and "stort" in other[0]:
+            return best[0], max(best[1], other[1])
+        return best
 
     def n_bearings(self) -> int:
         """Alla bäringar spåret fått, också de gallrade."""
@@ -523,8 +540,8 @@ class Knowledge:
     def _on_detected(self, e: ContactDetected) -> None:
         known = e.designation in self.tracks
         tr = self.on_detection(e.designation, e.t)
-        if not known or e.quality > tr.class_quality:
-            tr.classification, tr.class_quality = e.classification, e.quality
+        tr.classification, tr.class_quality = tr.classified_with(e.classification, e.quality) if known else \
+            (e.classification, e.quality)
 
     def _on_classified(self, e: ClassificationChanged) -> None:
         if tr := self.tracks.get(e.designation):

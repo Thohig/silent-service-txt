@@ -668,7 +668,12 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                         self.say("sonar.trawling", {"designation": ev.designation}, kind="contact",
                                  extra_delay=CLASS_BATCH_S + 2)
                     if tr is not None and not tr.improves(ev.classification, ev.quality):
-                        continue        # utkiken har redan sett typen, eller radarn att det är ett fartyg
+                        # utkiken har redan sett typen, eller radarn att det är ett fartyg: ingen rad, men ett stort
+                        # fartyg i lurarna gör transporten i månljuset säkrare
+                        new = tr.classified_with(ev.classification, ev.quality)
+                        if new != (tr.classification, tr.class_quality):
+                            bus.publish(ClassificationChanged(self.now, ev.designation, *new))
+                        continue
                     bus.publish(ClassificationChanged(self.now, ev.designation,
                                                       ev.classification, ev.quality))
                     # samlas några sekunder: konvojen klassades på sex rader samma minut (kaos krig frö 91)

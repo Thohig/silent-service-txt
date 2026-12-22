@@ -95,8 +95,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   inga lanternor och syns på natten bara som siluett (`lookout.masts_show`). Radarn får ett svagt eko inom 2 nm;
   klassningen "svagt eko (radar)" är dålig, så att periskopet, bryggan och sonar rättar den.
   **Radarns klassning** (G4, 2026-12-22): "ytfartyg (radar)" är osäker, som sonars "ytfartyg": radarn vet att det är ett
-  fartyg, inte vilket. En klassning ersätter spårets när den är säkrare, eller lika säker men med en typ där spåret saknar
-  en (`ContactTrack.improves`, `classified_type`); samma regel för utkiken (`lookout.plot_type`) och sonar. Siluetten i
+  fartyg, inte vilket. Typen går före kvaliteten (`ContactTrack.improves`, `classified_type`): ett ord utan typ ersätter
+  aldrig en typ, och en typ ersätter alltid ett ord utan. Annars ersätter den säkrare klassningen, och vid lika kvalitet är
+  sonars "möjlig undervattenskontakt" mer än ett "ytfartyg" (torpedrummets fråga om egna båtar läser den). Samma regel för
+  utkiken (`lookout.plot_type`), sonar och en återfunnen kontakt. Sonars goda "ytfartyg, stort …" och en transport eller
+  tanker sedd i månljus stöder varandra: typen står kvar med god kvalitet, i vilken ordning de än kom
+  (`ContactTrack.classified_with`). Siluetten i
   dagsljus ger typen med god kvalitet, i månljuset osäker, och ankarljusen räcker för "fartyg till ankars"; bara lanternor
   ändrar inget. Sonars "ytfartyg" efter radarn ger ingen rad, och "trolig jagare" ersätter inte en jagare vi sett: först
   sonars sista steg (säker) gör det. Radarn ändrar aldrig klassningen på ett känt spår, bara avståndet och bäringen.

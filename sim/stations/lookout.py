@@ -36,14 +36,14 @@ def ship_type(knowledge, v, designation: str, silhouette: bool) -> tuple[str, st
 
 def plot_type(station, designation: str, bearing: float, label: str, typed: bool, daylight: bool) -> None:
     """Klassningen till plottet, samma för periskopet och bryggan: god i dagsljus, osäker annars (siluetten mot månen,
-    eller bara lanternorna). Syns typen (`typed`) ersätter den en sämre klassning, som radarns
-    (`ContactTrack.improves`), så att plottet säger det rapporten säger; lanternorna ersätter ingen."""
+    eller bara lanternorna). Syns typen (`typed`) ersätter den en sämre klassning och ett ord utan typ, som radarns
+    (`ContactTrack.classified_with`), så att plottet säger det rapporten säger; lanternorna ersätter ingen."""
     tr = station.game.knowledge.track(designation)
     q = Quality.GOD if daylight else Quality.OSAKER
     if tr is None:
         station.game.bus.publish(ContactDetected(station.now, designation, bearing, label, q))
-    elif typed and tr.improves(label, q):
-        station.game.bus.publish(ClassificationChanged(station.now, designation, label, q))
+    elif typed and (new := tr.classified_with(label, q)) != (tr.classification, tr.class_quality):
+        station.game.bus.publish(ClassificationChanged(station.now, designation, *new))
 
 
 @dataclass(frozen=True)

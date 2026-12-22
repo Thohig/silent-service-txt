@@ -327,6 +327,81 @@ def test_what_makes_a_classification_better():
     assert better(("ytfartyg, stort, enskruv, tungt lastat", q.GOD), ("tankfartyg, amerikanskt", q.GOD))
 
 
+def test_an_underwater_contact_is_more_than_a_ship():
+    """Rättat efter granskningen: sonars osäkra undervattenskontakt ersätter lanternornas och radarns "ytfartyg"."""
+    for old in (("ytfartyg", Quality.OSAKER), RADAR):
+        tr = ContactTrack("S-1", 0, classification=old[0], class_quality=old[1])
+        assert tr.improves("möjlig undervattenskontakt", Quality.OSAKER)
+        assert not tr.improves("möjlig undervattenskontakt", Quality.DALIG)
+    tr = ContactTrack("S-1", 0, classification="möjlig undervattenskontakt", class_quality=Quality.OSAKER)
+    assert not tr.improves("ytfartyg", Quality.OSAKER) and tr.improves("ubåt på snorkeldjup", Quality.OSAKER)
+    seen = ContactTrack("S-1", 0, classification="ubåt i ytläge, sovjetisk (Projekt 627)", class_quality=Quality.OSAKER)
+    assert not seen.improves("möjlig undervattenskontakt", Quality.OSAKER)      # då vet vi redan vems den är
+
+
+@pytest.mark.parametrize("first", ["radar", "lanternor"])
+@pytest.mark.parametrize("how", ["steg", "återfunnen"])
+def test_the_torpedo_room_asks_about_a_surfaced_boat_that_dived(first, how):
+    """En av våra i ytläge på natten är ett "ytfartyg"; dyker den och sonar hör den frågar torpedrummet före skottet."""
+    g, reports = _game(day=False)
+    v = _add(g, "foxtrot", 1.5)
+    g.world.raw_signal_excess = lambda *a, **k: -99.0               # sonar hör inget än: bara radarn eller ögat
+    g.command("radar" if first == "radar" else "periskop")
+    _run(g, 30)
+    tr, = g.knowledge.tracks.values()
+    assert (tr.classification, tr.class_quality) == (RADAR if first == "radar" else ("ytfartyg", Quality.OSAKER))
+    k = g.knowledge
+    k.friendly_boats.append("B-130")
+    g.bus.publish(PositionReported(g.now, "B-130", v.state.x, v.state.y, 0.5, g.now, "staben"))
+    room = g.station(TorpedoRoom)
+    assert not room._own_boat_near(tr.designation, "53-61")         # ett ytfartyg är ingen av våra
+    v.state.depth = v.state.ordered_depth = 60.0
+    if how == "steg":
+        _sonar_says(g, tr, "möjlig undervattenskontakt", Quality.OSAKER)
+        assert [r.data["classification"] for r in reports if r.type == "sonar.classified"] == ["möjlig undervattenskontakt"]
+    else:
+        g.bus.publish(ContactDetected(g.now, tr.designation, 0.0, "möjlig undervattenskontakt", Quality.OSAKER))
+    assert (tr.classification, tr.class_quality) == ("möjlig undervattenskontakt", Quality.OSAKER)
+    assert room._own_boat_near(tr.designation, "53-61")
+    _run(g, 20)
+    assert "torp.own_boat" in [r.type for r in reports]
+
+
+BIG = {"transport": "ytfartyg, stort, två axlar, långsamt varvtal", "tanker": "ytfartyg, stort, enskruv, tungt lastat"}
+
+
+@pytest.mark.parametrize("order", ["ögat först", "sonar först", "återfunnen"])
+@pytest.mark.parametrize("kind", ["transport", "tanker"])
+def test_the_moonlit_type_and_sonars_big_ship_agree_in_either_order(monkeypatch, kind, order):
+    """Sonars goda ord saknar typ: det tar aldrig bort typen ögat sett, och typen ersätter det. De stöder varandra, så
+    klassningen är god i vilken ordning de än kommer."""
+    monkeypatch.setattr(Light, "silhouette", lambda self, bearing: True)
+    g, reports, _, tr, _ = _radar_first(kind, day=False)
+    label, word = SIGHTED[kind]
+    if order == "sonar först":
+        _sonar_says(g, tr, BIG[kind], Quality.GOD)
+        assert (tr.classification, tr.class_quality) == (BIG[kind], Quality.GOD)
+    o, = _look(g, "periskop")
+    assert o.label == word
+    if order != "sonar först":
+        assert (tr.classification, tr.class_quality) == (label, Quality.OSAKER)
+        if order == "ögat först":
+            _sonar_says(g, tr, BIG[kind], Quality.GOD)
+        else:
+            g.bus.publish(ContactDetected(g.now, tr.designation, 0.0, BIG[kind], Quality.GOD))
+        assert not [r for r in reports if r.type.startswith("sonar.classified")]     # typen vet vi redan
+    assert (tr.classification, tr.class_quality) == (label, Quality.GOD)
+
+
+def test_only_a_word_about_a_big_ship_supports_the_type():
+    """Kvaliteten höjs bara av det som stöder typen: "ytfartyg" gör ingen jagare säkrare."""
+    def after(old, new):
+        return ContactTrack("S-1", 0, classification=old[0], class_quality=old[1]).classified_with(*new)
+    moon = ("jagare, amerikansk", Quality.OSAKER)
+    assert after(moon, ("ytfartyg", Quality.GOD)) == moon == after(("ytfartyg", Quality.GOD), moon)
+    assert after(("tankfartyg, amerikanskt", Quality.OSAKER), ("ytfartyg", Quality.GOD))[1] == Quality.OSAKER
+
+
 def test_other_vessels_are_seen_as_before():
     g, _ = _game()
     a, b, c = (_add(g, "merchant", 2.0, "A"), _add(g, "submarine", 2.0, "B"), _add(g, "ssbn", 2.0, "C"))

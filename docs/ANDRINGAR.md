@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – G4 rättat efter granskningen: undervattenskontakten och typen i månljuset
+
+- **En egen båt som dyker:** såg periskopet på natten bara lanternorna ("ytfartyg", osäker) och båten sedan dök, stod plottet
+  kvar på ytfartyg när sonar hörde en "möjlig undervattenskontakt". Då frågade torpedrummet inte om det kunde vara en av våra.
+  Nu är en undervattenskontakt mer än ett fartyg vid lika kvalitet, också när sonar återfinner kontakten.
+- **Typen går före kvaliteten:** en trupptransport eller ett tankfartyg sett i månljus (osäker) försvann när sonar sade "ytfartyg,
+  stort …" (god), och kom sonar först rättade ögat inte plottet. Nu står typen alltid kvar. De två iakttagelserna stöder
+  varandra, så klassningen blir god i vilken ordning de än kommer; sonar säger då ingen rad, för typen är redan känd.
+- **Mätt:** fingeravtrycket (60 min, frön 0–3) är oförändrat i alla scenarier, och `kontroll.py` säger "som baslinjen".
+- **Var:** `ContactTrack.improves` och `classified_with` (`sim/knowledge.py`), `Knowledge._on_detected`, `lookout.plot_type`,
+  `SonarRoom.update`. Tester: `tests/test_utkik_typ.py`.
+
 ## 2026-12-22 – G4: utkiken rättar radarns klassning
 
 - **Felet:** såg radarn ett fartyg först stod det "ytfartyg (radar)" med god kvalitet i plottet, och där blev det kvar när
