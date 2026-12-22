@@ -6,9 +6,10 @@ rapporterna, `SoundHeard`, `OwnSoundMade` och läget, med verklig tid i två lä
 sedan `src/ljud/ljudbord.ts` och räknar vad det spelar. Ingen lyssnar: det är siffror, inte en bedömning av hur det låter.
 
 Användning (från repots rot):
-  uv run python kalibrering/ljudspel.py [område=karibien,norska,clyde,nord3] [frön=1,2] [timmar=4] [ut=.matning/ljud]
+  uv run python kalibrering/ljudspel.py [område=karibien,norska,clyde,nord3] [frön=1,2] [timmar=4] [ut=.matning/ljud] [rum=torpedrum]
   node web/client/mat_ljud.mjs .matning/ljud [--klient SÖKVÄG/web/client] [--ping viktiga|alla|av] [--json]
 
+`rum=` ställer kaptenen i en avdelning hela spelet (R1–R6: rummens ljud); han går tillbaka dit om något flyttat honom.
 `--klient` pekar på en annan version av klienten (ett arbetsträd av en äldre commit): samma händelser, före och efter.
 """
 from __future__ import annotations
@@ -28,15 +29,16 @@ from kalibrering.varld import Captain, parse_seeds
 from sim import wire
 from sim.events import OwnSoundMade, ReportDelivered, SoundHeard
 
-DEFAULTS = {"område": "karibien,norska,clyde,nord3", "frön": "1,2", "timmar": "4", "ut": ".matning/ljud"}
+DEFAULTS = {"område": "karibien,norska,clyde,nord3", "frön": "1,2", "timmar": "4", "ut": ".matning/ljud", "rum": ""}
 FAST = 10                  # tidskomprimeringen kaptenen vill ha
 RAISE_AFTER_S = 120        # ett larm sänker till tid 1; så länge dröjer det innan kaptenen höjer igen
 STATUS_EVERY_S = 10
+WALK = {"torpedrum": "torpedrummet", "kojer": "kojerna", "radiohytt": "radiohytten", "maskinrum": "maskinrummet", "torn": "tornet"}
 
 
 def record(args: tuple) -> str:
     """Ett spel till en fil: rader [verklig tid i tid 1, verklig tid i tid 10, sort, värdet på tråden]."""
-    area, seed, hours, out = args
+    area, seed, hours, out, room = args
     g = epoch_game(area, seed)
     cap = Captain("ja")
     cap.begin(g)
@@ -50,6 +52,7 @@ def record(args: tuple) -> str:
     g.bus.subscribe(SoundHeard, lambda e: note("hort", e))
     g.bus.subscribe(OwnSoundMade, lambda e: note("eget", e))
     low = 0
+    before = None
     for i in range(int(hours * 3600)):
         if g.over:
             break
@@ -58,8 +61,14 @@ def record(args: tuple) -> str:
             if low > RAISE_AFTER_S:
                 g.set_time_scale(FAST, "order")
                 low = 0
-        if i % STATUS_EVERY_S == 0:
-            note("lage", [g.status(), g.heard_contacts()])
+        view = None
+        if room:
+            if g.rooms().at != room:
+                g.command(f"gå {WALK[room]}")
+            view = g.rooms()
+        if i % STATUS_EVERY_S == 0 or view is not None and view.cues != before:
+            note("lage", [g.status(), g.heard_contacts(), view, g.now])
+            before = view.cues if view is not None else None
         real[0] += 1.0
         real[1] += 1.0 / max(1, g.time_scale)
         g.tick()
@@ -77,9 +86,9 @@ def main(argv: list[str]) -> None:
     for x in argv:
         k, _, v = x.partition("=")
         if k not in a or not v:
-            raise SystemExit(f"okänt argument: {x} (område= frön= timmar= ut=)")
+            raise SystemExit(f"okänt argument: {x} (område= frön= timmar= ut= rum=)")
         a[k] = v
-    jobs = [(o, s, float(a["timmar"]), a["ut"]) for o in a["område"].split(",") for s in parse_seeds(a["frön"])]
+    jobs = [(o, s, float(a["timmar"]), a["ut"], a["rum"]) for o in a["område"].split(",") for s in parse_seeds(a["frön"])]
     with ProcessPoolExecutor(max_workers=min(4, len(jobs))) as ex:
         for line in ex.map(record, jobs):
             print(line, flush=True)

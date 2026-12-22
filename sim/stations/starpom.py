@@ -453,7 +453,7 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
                 **self._mess_fields()}
 
     def room_items(self, at: str) -> list:
-        return self._room_items()
+        return self._room_items() + (self._mess_cues() if at == "kojer" else [])
 
     def _decision(self) -> str | None:
         """Förslaget som väntar på kaptenens ja eller nej sedan han svarat i telefonen."""

@@ -57,6 +57,9 @@ rooms.register({
 })
 
 
+TURBINE_CUE = {"idle": "turbin_lag", "low": "turbin_lag", "half": "turbin_halv", "full": "turbin_full"}
+
+
 def machinery(own: OwnShip, hushed: bool, cavitating: bool) -> list:
     """Maskinrummet: farten, pumparna, värmen och det som håller på att gå sönder."""
     s, kn = own.sys, own.state.speed
@@ -71,9 +74,8 @@ def machinery(own: OwnShip, hushed: bool, cavitating: bool) -> list:
     # maskineriet
     if own.power:
         if s.propulsion == "turbine":
-            step, cue = (("idle", "turbin_lag") if kn < MOVING_KN else ("low", "turbin_lag") if kn < TURBINE_HALF_KN
-                         else ("half", "turbin_halv") if kn < TURBINE_FULL_KN else ("full", "turbin_full"))
-            out += [rooms.line(f"eng.turbine.{step}"), rooms.Cue(cue, 0.3 if step == "idle" else 1.0)]
+            step = "idle" if kn < MOVING_KN else "low" if kn < TURBINE_HALF_KN else "half" if kn < TURBINE_FULL_KN else "full"
+            out += [rooms.line(f"eng.turbine.{step}"), rooms.Cue(TURBINE_CUE[step], 0.3 if step == "idle" else 1.0)]
         out += [rooms.line("eng.pumps"), rooms.Cue("reaktorpumpar", 0.5)]
     else:
         out.append(rooms.line("eng.no_steam", {"reactor": s.reactor}, "warn"))

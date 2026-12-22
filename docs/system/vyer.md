@@ -250,7 +250,7 @@ först och klienten under "I klienten".
   har text (ett mellanslag räcker), inte ctrl+↑ ↓, som är Mission Control på Mac. Förstorade paneler och utsikten har
   sina egna pilar. En panel (ordet eller Tab) ur ett rum går till centralen, där instrumenten finns; har starpom befälet
   säger en rad i stället hur man tar över. Tester: `web/client/test/batremsa.test.ts`, `avdelningar.test.ts`, e2e
-  `ensam.spec.ts`. `RoomsView.cues` är rummets läge för ljudet, inte inkopplat än.
+  `ensam.spec.ts`. `RoomsView.cues` är rummets läge för ljudet (`docs/system/granssnitt.md`, Rumsljuden).
 - **Systemtavlan**: `Station.system_items()` ger element (`sim/systems.py`):
   `Gauge` (panel, etikett, text, tillstånd ok/info/av/varning/fara, ev. stapel), `Compartment`
   (nio avdelningar, maskin), `TubeRack` (torpedrum), `Flooding`. Ur egna instrument

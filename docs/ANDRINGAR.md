@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – R1–R6: rumsljuden
+
+- **I spel:** varje avdelning låter. I torpedrummet rasslar kättingen, bakluckan slår igen, skottet dånar och trådtrumman snurrar. I
+  maskinrummet följer turbinen farten. I radiohytten hörs morsen, sändaren och kortvågen, i kojerna sorlet och korten som blandas, i
+  tornet sjön, vinden och kondensen. Genom skotten är resten av båten dämpad, och sjunkbomberna hörs inifrån.
+- **I centralen** är ljudet oförändrat. Larmen hörs överallt, och rummets ljud tränger aldrig undan dem. Volymen är bakgrundens.
+- **Var:** `web/client/src/ljud/rum.ts` och `rumsmix.json` (nya), `ljudbord.ts`, `mixer.ts` (taket, `grupp`), `volym.ts`;
+  `sim/stations/mess.py` (`_mess_cues`: sorlet och given, `dealt_t`). Tester: `rumsljud.test.ts`, `tests/test_avdelningarna.py`.
+- **Mätt** (`ljudmat.py --rum`, `ljudspel.py rum=`; ingen har lyssnat): rummen ligger −5,2 till +5,6 dB mot centralen i samma läge, det
+  långa larmet 10,7 dB över det högsta rummet och det korta 4,9. Fingeravtrycket är oförändrat.
+
 ## 2026-12-22 – R1–R6 efter granskningen: tolv fel
 
 - **I spel:** sjunkbomber skakar båten bara när de är nära (inom ~550 m, lika i alla farter; förut kunde de på 2 nm skaka mer än de på 0,5). Tavlan i
@@ -42,7 +53,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   om krisen, så gammalt som det vi senast hörde.
 - **Var:** `sim/stations/radio/cabin.py` ur radions station och kunskapen. Vad staben har till oss syns aldrig i förväg. Tester:
   `tests/test_radiohytten.py`. Fingeravtrycket är oförändrat.
-- **Efter L3:** tre av Moskvas sändningar är ordagrant menyns och har en inspelad röst i `ui/radio`.
+- **Inte inkopplat:** tre av Moskvas sändningar är ordagrant menyns och har en inspelad röst i `ui/radio`; i radiohytten hörs bara kortvågen.
 
 ## 2026-12-22 – R3: maskinrummet
 
@@ -73,7 +84,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   båten stoppar kortspelet.
 - **Var:** `sim/rooms.py`, `sim/stations/rooms.py`, `Station.room_items`, `Game.rooms()` (vyn `rooms` i `GameView`); klientens
   `batremsa.ts`, `avdelningar.ts`, `skarm.ts` (`platsbyte`, `pil`). Tester: `tests/test_avdelningarna.py`, `batremsa.test.ts`.
-- **Äldre världar** läses utan migrering, och klienten tål en server utan rummen. Rumsljuden kopplas in efter L3.
+- **Äldre världar** läses utan migrering, och klienten tål en server utan rummen.
 - **Kalibrering:** ingen; fingeravtrycket är oförändrat.
 
 ## 2026-12-22 – L3: ljuden som saknades, och skilda volymer

@@ -1,6 +1,7 @@
 """Avdelningarna (R1–R6, båten som karta): kaptenens plats i båten, tiden, kallelsen och rummens vy (`sim/rooms.py`,
 `sim/stations/rooms.py`)."""
 import random
+import json
 import re
 from pathlib import Path
 
@@ -357,12 +358,41 @@ def test_every_compartment_of_the_hull_is_in_a_room():
 
 
 def test_the_cues_are_the_clients_sounds():
-    """Namnen i `Cue` finns i klientens `AVDELNINGSLJUD`, så att ljudet kan kopplas in utan översättning."""
+    """Varje namn i `Cue` finns i klientens `AVDELNINGSLJUD`, med eget i blandningen eller ett skäl till varför inte;
+    och allt i blandningen kommer från ett `Cue`. Inget namn får stå så att provet inte ser det."""
     ts = (ROOT / "web/client/src/ljud/avdelning.ts").read_text()
     names = set(re.findall(r"^  (\w+): [se]\(", ts, re.M))
+    mix = set(json.loads((ROOT / "web/client/src/ljud/rumsmix.json").read_text()))
+    room = (ROOT / "web/client/src/ljud/rum.ts").read_text()
+    elsewhere = set(re.findall(r'^  (\w+): "', room[room.index("ANNANSTANS"):], re.M))
     src = "".join(p.read_text() for p in (ROOT / "sim/stations").rglob("*.py"))
-    used = set(re.findall(r'Cue\("(\w+)"', src))
-    assert used and used <= names
+    used = set()
+    for arg in re.findall(r"\bCue\(([^,()]+)", src):
+        table = re.fullmatch(r"(\w+)\[\w+\]", arg.strip())
+        found = re.findall(r'"(\w+)"', arg) if table is None else \
+            re.findall(r': "(\w+)"', re.search(rf"^{table[1]} = \{{(.*?)\}}", src, re.M | re.S)[1])
+        assert found, f"Cue({arg}: namnet syns inte"
+        used |= set(found)
+    assert used <= names and mix <= names and not mix & elsewhere
+    assert used <= mix | elsewhere, used - mix - elsewhere
+    assert mix <= used, mix - used
+    assert names == mix | elsewhere, names - mix - elsewhere
+
+
+def test_the_mess_is_heard_until_the_boat_is_silent():
+    g, _ = _game()
+    g.command("gå kojerna")
+    cues = lambda: {c.name for c in g.rooms().cues}  # noqa: E731
+    assert "sorl" in cues()
+    g.command("mässen")
+    assert {"sorl", "kort_blandas", "kort_laggs"} <= cues()
+    from sim.stations.officer import OfficerStation
+    g.station(OfficerStation).hushed = True
+    g.invalidate_views()
+    assert "sorl" not in cues()
+    for _ in range(130):
+        g.tick()
+    assert "kort_blandas" not in cues()
 
 
 # ------------------------------------------------------------------ över nätet och i sparfilen

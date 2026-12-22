@@ -22,9 +22,11 @@ from dataclasses import dataclass
 from .. import phrases
 from ..durak import CAPTAIN, Durak, name
 from ..orders import CommandSpec, Order
+from ..rooms import Cue
 
 MESS_SCALE = 60         # tiden i mässen, som sömnen
 PACE_REAL_S = 2         # motspelarna lägger med så här många sekunder emellan, i verklig tid
+DEALT_HEARD_S = 120     # så länge kan given höras för den som sitter i mässen (speltid; i tid 60 två sekunder)
 RNG = "mässen"          # kortspelets egen slumpström (`Game.rng_for`), aldrig världens
 
 
@@ -115,6 +117,7 @@ class MessMixin:
     cards: Durak | None = None
     cards_played: int = 0
     cards_lost: int = 0
+    dealt_t: int | None = None    # när korten blandades senast (rummets ljud)
     cards_wait_s: float = 0.0     # verkliga sekunder kvar tills motspelaren på tur lägger
 
     def _mess_order(self, order: Order) -> bool:
@@ -171,6 +174,7 @@ class MessMixin:
 
     def _deal(self) -> None:
         self.cards = Durak.deal(self.game.rng_for(RNG))
+        self.dealt_t = self.now
         self.cards_wait_s = PACE_REAL_S
 
     def _card_order(self, order: Order) -> None:
@@ -240,6 +244,13 @@ class MessMixin:
         g.move(g.actor)
         self.cards_wait_s = PACE_REAL_S
         self._after_move()
+
+    def _mess_cues(self) -> list:
+        """Ljudets läge i avdelning 2: sorlet, tyst när båten är tyst, och given i mässen."""
+        out = [] if self._hushed() else [Cue("sorl")]
+        if self.captain_at == "mess" and self.dealt_t is not None and self.now - self.dealt_t <= DEALT_HEARD_S:
+            out += [Cue("kort_blandas", 1.0, self.dealt_t), Cue("kort_laggs", 1.0, self.dealt_t)]
+        return out
 
     def _mess_fields(self) -> dict:
         g = self.cards
