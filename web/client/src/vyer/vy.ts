@@ -23,6 +23,8 @@ export interface Vy {
   /** Varje rapport som levereras, också medan vyn är stängd (centralens snabbtelefon). t: speltiden, nar:
    *  klockan (sekunder, performance.now) när den levererades. En vy som skapas får rollernas senaste rapporter. */
   rapport?(r: Report, t: number, nar?: number): void;
+  /** Vyn tas ur sidan: glöm var kaptenen pekade. */
+  lamna?(): void;
 }
 
 /** Vyerna som egna skärmar: avdelningarna (verkstadens hytt, ui/views.py) och utsikten. `hand` ger en vy order till

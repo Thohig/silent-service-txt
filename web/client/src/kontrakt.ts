@@ -524,6 +524,7 @@ export interface StatusSnapshot {
   repairing: string | null;
   hushed: boolean;
   cards: CardTable | null;
+  max_speed: number;
   tour: string | null;
 }
 

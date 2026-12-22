@@ -23,8 +23,9 @@ export const TELEFON = C.telefon as [string, string][];
 export const TALA_S: number = C.tala_s;
 export const SKYLT: string = C.skylt;
 export const STARPOM: string = C.starpom;
-/** Så stort fönster (terminalens BIG, 100 × 22 tecken) får mätarna; mindre: avläsningarna som rader. */
-export const STOR_PX = { w: 760, h: 400 };
+/** Så stort fönster får mätarna; mindre: avläsningarna som rader. Höjden lämnar plats åt knapparna och en urtavla på
+ *  ~150 bildpunkter, där skalans tal går att läsa (11 bildpunkter). */
+export const STOR_PX = { w: 760, h: 430 };
 /** Sekunder tills periskopet är helt uppe (terminalen hissar okularet en rad i sekunden, ~5 rader). */
 export const HISS_S = 5;
 const RESERV = { w: 1100, h: 560 };              // när sidan inte har mätt ytan (testerna)
@@ -108,21 +109,32 @@ export class Instrument {
     this.el.addEventListener("pointermove", (e) => { this.pekar = { x: e.clientX, y: e.clientY }; this.peka(); });
     this.el.addEventListener("pointerleave", () => { this.pekar = null; this.peka(); });
     this.el.addEventListener("mousedown", (e) => {   // orderraden behåller fokus och sin markering
-      if (this.malet(e.clientX, e.clientY)) e.preventDefault();
+      if (this.punkten(e.clientX, e.clientY) !== undefined) e.preventDefault();
     });
     this.el.addEventListener("click", (e) => {
+      if (this.punkten(e.clientX, e.clientY) === undefined) return;   // bredvid urtavlan: panelens klick, som förut
+      e.preventDefault();                        // på navet och i skalans gap: ingen order, och panelen förstoras inte
       const mal = this.malet(e.clientX, e.clientY);
-      if (!mal) return;                          // bredvid urtavlan: panelens klick, som förut
-      e.preventDefault();
-      this.vag!.ge(this.namn, mal.order);
+      if (mal) this.vag!.ge(this.namn, mal.order, { x: e.clientX, y: e.clientY });
     });
   }
 
-  /** Ordern vid en punkt på skärmen, eller null: utanför urtavlan, eller när inga klick ger order. */
+  /** Vinkeln på urtavlan vid en punkt på skärmen (vinkelVid); undefined också när inga klick ger order. */
+  private punkten(x: number, y: number): number | null | undefined {
+    if (!this.vag || !this.s || !this.bild || this.vag.hinder() !== null) return undefined;
+    return vinkelVid(this.bild.getBoundingClientRect(), RAM[this.form], this.form, x, y, R);
+  }
+
+  /** Ordern vid en punkt på skärmen, eller null: utanför skalan, eller när inga klick ger order. */
   private malet(x: number, y: number): Mal | null {
-    if (!this.vag || !this.s || !this.bild || this.vag.hinder() !== null) return null;
-    const v = vinkelVid(this.bild.getBoundingClientRect(), RAM[this.form], this.form, x, y, R);
-    return v === null ? null : malVid(this.namn, v, this.s);
+    const v = this.punkten(x, y);
+    return v === undefined || v === null ? null : malVid(this.namn, v, this.s!);
+  }
+
+  /** Vyn lämnas: webbläsaren säger inte alltid att pekaren lämnat ett element som tas ur sidan. */
+  lamna(): void {
+    this.pekar = null;
+    this.peka();
   }
 
   private peka(): void {
@@ -213,6 +225,11 @@ export class Central implements Vy {
     return false;
   }
 
+  lamna(): void {
+    for (const x of this.instrument.values()) x.lamna();
+    this.knappar?.lamna();
+  }
+
   rapport(r: Report, _t?: number, nar?: number): void {
     if (r.role) this.talat.set(r.role, nar ?? this.nu());
     if (this.s) this.lampor(this.nu());
@@ -246,6 +263,17 @@ export class Central implements Vy {
     const r = this.el.getBoundingClientRect();
     const w = r.width || RESERV.w, h = r.height || RESERV.h;
     this.el.classList.toggle("liten", w < STOR_PX.w || h < STOR_PX.h);
+    this.plats(`${Math.round(w)}x${Math.round(h)}`);
+  }
+
+  /** I ett litet fönster viker knapparna för avläsningarna: ryms inte allt göms de. Mäts när storleken ändrats. */
+  private matt = "";
+  private plats(yta: string): void {
+    const nyckel = this.liten && this.rader.childElementCount ? yta : "";
+    if (nyckel === this.matt) return;
+    this.matt = nyckel;
+    this.el.classList.remove("utan-knappar");
+    if (nyckel) this.el.classList.toggle("utan-knappar", this.el.scrollHeight > this.el.clientHeight + 1);
   }
 
   /** En bildruta: visarna med tröghet och telefonens lampor. */
@@ -253,7 +281,10 @@ export class Central implements Vy {
     const s = this.s;
     if (!s) return;
     const m = matarna(s, this.visare.uppdatera(s, nu));
-    if (this.liten) this.visaRader(m);
+    if (this.liten) {
+      this.visaRader(m);
+      if (!this.matt) this.storlek();            // raderna finns först nu: mät om knapparna ryms
+    }
     else for (const [n, x] of this.instrument) x.visa(liggande(m[n]), s);
     this.lampor(nu);
   }

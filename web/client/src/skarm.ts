@@ -146,6 +146,8 @@ export class Spelskarm {
       }
       this.vyer.set(namn, vy);
     }
+    this.vy?.lamna?.();
+    this.oversikt.lamna();
     this.vy = vy;
     const panel = vy !== null && PANELVYER.has(vy.namn);
     this.el.classList.toggle("i-vy", vy !== null);

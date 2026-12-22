@@ -3060,7 +3060,6 @@
   "order": {
    "provdjup": 300.0,
    "turbin_kn": 28.0,
-   "smygmotor_kn": 5.0,
    "periskop_m": 18.0,
    "periskopdjup_m": 17.0,
    "master_kn": 7.0,

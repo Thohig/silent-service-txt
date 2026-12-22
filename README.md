@@ -89,8 +89,9 @@ downloads about 9 MB more (Python and numpy, which it runs in the browser), and 
   reloaded, the turbine, Morse and Radio Moscow, the hatch and the weather. The boat at the top shows
   where you are and where something is happening.
 - Click the gyro, the depth gauge, the speed gauge or the telegraph to order a course, depth or speed (a dashed needle
-  shows the order first), and use the eight buttons below them for the most common orders. A click is the same as
-  typing the order; weapons are always typed.
+  shows the order first), and use the eight buttons below them for the most common orders. The overview has the gauges in
+  a window from about 1400 pixels wide and the buttons from 900; otherwise open the large view with `instrument` (a very
+  small window shows only figures there). A click is the same as typing the order; weapons are always typed.
 - Answer recommendations with `ja` (`j`) or `nej` (`n`); `hjälp` lists the orders, and the main menu has the full
   list of orders and Russian words.
 - `?scenario=kuba-kort&seed=4` in the address jumps straight into a mission with a fixed seed.

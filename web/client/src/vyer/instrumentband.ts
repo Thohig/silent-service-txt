@@ -57,6 +57,10 @@ export class Instrumentband {
     this.el.append(this.matarRad, this.siffrorEl, el("div", "bandrad", this.julgran, this.lamporEl));
   }
 
+  lamna(): void {
+    for (const x of this.instrument.values()) x.lamna();
+  }
+
   rapport(r: Report, nar?: number): void {
     if (r.role) this.talat.set(r.role, nar ?? this.nu());
     if (this.s) this.lampor(this.s, this.nu());

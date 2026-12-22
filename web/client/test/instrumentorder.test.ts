@@ -9,7 +9,8 @@ import { Spelskarm } from "../src/skarm";
 import { Spel } from "../src/spel";
 import { Tal } from "../src/tal";
 import { djupVinkel, fartVinkel } from "../src/vyer/instrument";
-import { djupast, DUBBELKLICK_S, fortast, Klickorder, malVid, SAMMA_ORDER_S, vinkelVid } from "../src/vyer/instrumentorder";
+import { djupast, DUBBELKLICK_S, fortast, Klickorder, malVid, SAMMA_ORDER_S, SAMMA_STALLE_PX, vinkelVid } from "../src/vyer/instrumentorder";
+import type { Central } from "../src/vyer/central";
 import { GRUPPER, Knappar } from "../src/vyer/knappar";
 
 const RUTA = { left: 100, top: 50, width: 200, height: 200, right: 300, bottom: 250, x: 100, y: 50 } as DOMRect;
@@ -29,7 +30,7 @@ function duell(status: Partial<StatusSnapshot> = {}) {
     spel.vyer.status = { ...spel.vyer.status!, ...mer };
     skarm.sandning(spel, []);
   };
-  lage({ captain_at: "central", over: false, on_bottom: false, test_depth: 300, reactor: "online", propulsion: "turbine",
+  lage({ captain_at: "central", over: false, on_bottom: false, test_depth: 300, max_speed: 28, reactor: "online", propulsion: "turbine",
     bridge: "shut", ...status });
   skarm.oversikt.storlek(1600);
   skarm.oversikt.visa(spel);
@@ -75,16 +76,22 @@ describe("vad ett klick på en mätare betyder", () => {
     const s = S();
     const o = (v: number, x = s) => malVid("fart", (fartVinkel(v) + 360) % 360, x)?.order;
     expect([0, 0.4, 5.6, 12, 30].map((v) => o(v))).toEqual(["stopp", "stopp", "fart 6", "fart 12", "fart 28"]);
-    expect(o(20, { ...s, propulsion: "electric" })).toBe("fart 5");
-    expect(fortast({ ...s, reactor: "scram" })).toBe(5);
-    expect(fortast({ ...s, reactor: "scram", battery: 0 })).toBe(0);
+    expect(o(20, { ...s, max_speed: 5 })).toBe("fart 5");
+    // skadorna och läckan i ånggeneratorn: avrundat nedåt, annars nekar navigatören ordern
+    expect(o(28, { ...s, max_speed: 16 })).toBe("fart 16");
+    expect(o(28, { ...s, max_speed: 11.2 })).toBe("fart 11");
+    expect(o(28, { ...s, max_speed: 4.5 })).toBe("fart 4");
+    expect(o(28, { ...s, max_speed: 0 })).toBe("stopp");
+    const { max_speed: _, ...utan } = s;                   // en äldre server
+    expect(fortast(utan as StatusSnapshot)).toBe(28);
   });
 
   it("telegrafen: sina egna lägen med spelets farter", () => {
     const s = S();
     const o = (a: number, x = s) => malVid("telegraf", (a + 360) % 360, x)?.order;
     expect([-88, -80, -60, -20, 20, 60, 88].map((a) => o(a))).toEqual(["back", "back", "stopp", "fart 0,5", "fart 6", "fart 12", "fart 12"]);
-    expect(o(60, { ...s, propulsion: "electric" })).toBe("fart 5");
+    expect(o(60, { ...s, max_speed: 5 })).toBe("fart 5");
+    expect([20, 60].map((a) => o(a, { ...s, max_speed: 11.2 }))).toEqual(["fart 6", "fart 11"]);
     expect(o(150)).toBeUndefined();
   });
 
@@ -93,16 +100,17 @@ describe("vad ett klick på en mätare betyder", () => {
     for (const n of ["sidror", "djupror", "lutning", "trim", "batteri", "lans", "klocka"] as const) expect(malVid(n, 0, s)).toBeNull();
   });
 
-  it("vinkeln ur punkten på skärmen; inget på navet, utanför och under en halv urtavla", () => {
+  it("vinkeln ur punkten på skärmen; ingen riktning på navet, undefined utanför och under en halv urtavla", () => {
     const full = "-100 -100 200 200";
     expect(vinkelVid(RUTA, full, "full", 260, 150)).toBeCloseTo(90);
     expect(vinkelVid(RUTA, full, "full", 200, 210)).toBeCloseTo(180);
     expect(vinkelVid(RUTA, full, "full", 205, 150)).toBeNull();
-    expect(vinkelVid(RUTA, full, "full", 299, 249)).toBeNull();
+    expect(vinkelVid(RUTA, full, "full", 299, 249)).toBeUndefined();
     // en bred yta: skalan står i mitten (xMidYMid meet)
     expect(vinkelVid({ left: 0, top: 0, width: 600, height: 100 }, full, "full", 300, 20)).toBeCloseTo(0);
     expect(vinkelVid({ left: 0, top: 0, width: 200, height: 104 }, "-100 -96 200 104", "top", 100, 40)).toBeCloseTo(0);
     expect(vinkelVid({ left: 0, top: 0, width: 200, height: 104 }, "-100 -96 200 104", "top", 160, 100)).toBeNull();
+    expect(vinkelVid({ left: 0, top: 0, width: 200, height: 140 }, "-100 -96 200 104", "top", 160, 138)).toBeUndefined();
   });
 });
 
@@ -121,6 +129,22 @@ describe("Klickorder", () => {
     t += SAMMA_ORDER_S;
     expect(k.ge("gyro", "kurs 100")).toBe(true);
     expect(ut).toEqual(["kurs 090", "djup 100", "kurs 100", "kurs 100"]);
+  });
+
+  it("ett rättat klick på samma mätare går fram genast, ett skakigt dubbelklick gör det inte", () => {
+    const ut: string[] = [];
+    let t = 0;
+    const k = new Klickorder((o) => ut.push(o), () => null, () => t);
+    k.ge("gyro", "kurs 090", { x: 100, y: 100 });
+    t = 0.3;
+    expect(k.ge("gyro", "kurs 095", { x: 100, y: 100 + SAMMA_STALLE_PX })).toBe(false);
+    t = 0.7;
+    expect(k.ge("gyro", "kurs 200", { x: 80, y: 130 })).toBe(true);
+    t = 0.9;
+    expect(k.ge("gyro", "kurs 200", { x: 80, y: 130 })).toBe(false);
+    expect(k.ge("drift", "smygmotor")).toBe(true);         // en knapp växlar order: spärren gäller knappen
+    expect(k.ge("drift", "turbin")).toBe(false);
+    expect(ut).toEqual(["kurs 090", "kurs 200", "smygmotor"]);
   });
 });
 
@@ -159,6 +183,36 @@ describe("mätarna i översikten och den stora vyn", () => {
     matare(skarm.mitt, "trim").vid("click", 0);
     expect(skarm.vy?.namn).toBe("instrument");
     expect(order).toEqual([]);
+  });
+
+  it("på navet och i skalans gap: ingen order, och panelen förstoras inte", () => {
+    const { skarm, order } = duell();
+    const g = matare(skarm.mitt, "gyro"), d = matare(skarm.mitt, "djup");
+    expect(g.vid("mousedown", 0, 5).defaultPrevented).toBe(true);
+    g.vid("click", 0, 5);
+    d.vid("click", 180, 60);
+    d.vid("click", 0, 5);
+    expect(order).toEqual([]);
+    expect(skarm.vy).toBeNull();
+  });
+
+  it("vyn byts medan kaptenen pekar: ordern och kortet står inte kvar", () => {
+    const { skarm } = duell();
+    knapp(skarm.oversikt.el, "rapport").dispatchEvent(new Event("pointerenter"));
+    const o = matare(skarm.oversikt.el, "gyro");
+    o.vid("pointermove", 90);
+    skarm.oppna("instrument");                             // ingen pointerleave: elementet togs ur sidan
+    expect(o.e.classList.contains("pekar")).toBe(false);
+    expect(skarm.oversikt.knappar!.kort.hidden).toBe(true);
+    const c = skarm.vy as Central;
+    knapp(c.el, "rapport").dispatchEvent(new Event("pointerenter"));
+    const d = matare(c.el, "djup");
+    d.vid("pointermove", -60);
+    expect(d.e.classList.contains("pekar")).toBe(true);
+    skarm.nasta();
+    skarm.oppna("instrument");
+    expect(d.e.classList.contains("pekar")).toBe(false);
+    expect(c.knappar!.kort.hidden).toBe(true);
   });
 
   it("inga klick efter slutet, i mässen, i ett annat rum eller innan befälet", () => {
@@ -213,12 +267,18 @@ describe("knapparna", () => {
       expect(k.kort.hidden).toBe(false);
       expect(k.kort.textContent).toContain(ord);
       expect(k.kort.textContent).toContain("högst 18 m, nu 120 m");
-      expect(b.getAttribute("aria-describedby")).toBe(k.kort.id);
       b.dispatchEvent(new Event("blur"));
       expect(k.kort.hidden).toBe(true);
       b.click();
     }
     expect(ut).toEqual([]);
+    // skärmläsaren: varje knapp har sin egen beskrivning, också innan någon pekat
+    const { k: ny } = visa({ depth: 120, speed: 5 });
+    const ord = (id: string) => knapp(ny.el, id).getAttribute("aria-description");
+    expect(ord("periskop")).toContain("periskopdjup för periskopet");
+    expect(ord("rapport")).toContain("periskopdjup för att sända");
+    expect(ord("fix")).toBe("order: fix");
+    expect(ny.kort.getAttribute("aria-hidden")).toBe("true");
     knapp(k.el, "laget").dispatchEvent(new Event("pointerenter"));
     expect(k.kort.textContent).toBe("order: läget");
   });

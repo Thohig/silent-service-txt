@@ -286,6 +286,12 @@ export class Oversikt {
     );
   }
 
+  /** Översikten tas ur sidan (en vy öppnas): glöm var kaptenen pekade. */
+  lamna(): void {
+    this.band.lamna();
+    this.knappar?.lamna();
+  }
+
   /** Stort rutnät från STOR_PX; true om det är stort. */
   storlek(w: number): boolean {
     const stor = w >= STOR_PX;

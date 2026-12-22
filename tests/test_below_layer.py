@@ -90,6 +90,28 @@ def test_already_below_changes_nothing():
     assert g.boat.state.ordered_depth == 100
 
 
+def test_the_emergency_blow_is_the_navigators_answer_alone():
+    g, reports = _game()
+    g.boat.sys.blowing = True
+    g.boat.state.order_depth(0)
+    said = _said(g, reports, seconds=10)
+    assert "nav.depth.blowing" in said and "sonar.layer.go" not in said
+
+
+@pytest.mark.parametrize("damage", ["steam_leak", "propulsion"])
+def test_the_status_carries_the_speed_the_navigator_accepts(damage):
+    g, reports = _game()
+    if damage == "steam_leak":
+        g.boat.sys.steam_leak = True
+    else:
+        g.boat.sys.health["propulsion"] = 0.4
+    top = int(g.status().max_speed)                     # fartmätaren och telegrafen i klienten avrundar nedåt
+    assert g.status().max_speed == g.boat.max_speed() < 28
+    assert "nav.limit" in _said(g, reports, f"fart {top + 1}", seconds=10)
+    assert "nav.limit" not in _said(g, reports, f"fart {top}", seconds=10)
+    assert g.boat.state.ordered_speed == top
+
+
 def test_no_layer_under_the_ice_and_none_on_the_bottom():
     g, reports = _game(100.0, scenario=build_scenario("arktis", random.Random(3)))
     said = _said(g, reports)

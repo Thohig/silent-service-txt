@@ -72,11 +72,10 @@ export function skiktet(spel: Pick<Spel, "vyer">): number | null {
 
 interface Rad { knapp: Knapp; el: HTMLButtonElement; ord: HTMLElement; skal: string | null }
 
-let nummer = 0;
-
 export class Knappar {
   readonly el: HTMLElement;
-  /** Ordern eller skälet för knappen man pekar på: ett kort bredvid den, utanför panelernas kanter (position fixed). */
+  /** Ordern eller skälet för knappen man pekar på: ett kort bredvid den, utanför panelernas kanter (position fixed).
+   *  Skärmläsaren får samma ord ur varje knapps egen aria-description. */
   readonly kort = el("div", "knappkort");
   readonly rader: Rad[] = [];
   private s: StatusSnapshot | null = null;
@@ -85,8 +84,7 @@ export class Knappar {
   /** smal: raden i översikten, utan gruppernas namn. */
   constructor(private vag: Klickorder, smal = false) {
     this.el = el("div", `knappar${smal ? " smal" : ""}`);
-    this.kort.id = `knappkort-${++nummer}`;
-    this.kort.setAttribute("role", "tooltip");
+    this.kort.setAttribute("aria-hidden", "true");
     this.kort.hidden = true;
     for (const g of GRUPPER) {
       const grupp = el("div", "knappgrupp", smal ? null : el("span", "gruppnamn", g.namn));
@@ -107,7 +105,6 @@ export class Knappar {
     const b = el("button", `orderknapp k-${k.id}`, ord);
     b.type = "button";
     const rad: Rad = { knapp: k, el: b, ord, skal: null };
-    b.setAttribute("aria-describedby", this.kort.id);
     b.addEventListener("mousedown", (e) => e.preventDefault());     // orderraden behåller fokus och sin markering
     b.addEventListener("click", () => this.klick(rad));
     b.addEventListener("pointerenter", () => this.peka(rad));
@@ -124,6 +121,16 @@ export class Knappar {
     if (r.skal === null) this.vag.ge(r.knapp.id, r.knapp.order(this.s));
   }
 
+  /** Vyn lämnas: webbläsaren säger inte alltid att pekaren lämnat en knapp som tas ur sidan. */
+  lamna(): void {
+    this.peka(null);
+  }
+
+  /** Vad knappen gör nu, eller varför den inte går att använda. */
+  private besked(r: Rad, s: StatusSnapshot): string {
+    return r.skal ?? `order: ${r.knapp.order(s)}`;
+  }
+
   private peka(r: Rad | null): void {
     this.pekad = r;
     this.visaKort();
@@ -134,7 +141,7 @@ export class Knappar {
     const r = this.pekad;
     this.kort.hidden = r === null || this.s === null;
     if (r === null || this.s === null) return;
-    text(this.kort, r.skal === null ? `order: ${r.knapp.order(this.s)}` : r.skal);
+    text(this.kort, this.besked(r, this.s));
     this.kort.classList.toggle("nej", r.skal !== null);
     const b = r.el.getBoundingClientRect(), k = this.kort.getBoundingClientRect();
     const x = Math.max(4, Math.min(b.left, innerWidth - k.width - 4));
@@ -161,6 +168,8 @@ export class Knappar {
       const av = String(r.skal !== null);
       // aldrig `disabled`: en nedtonad knapp ska gå att fokusera och säga varför
       if (r.el.getAttribute("aria-disabled") !== av) r.el.setAttribute("aria-disabled", av);
+      const b = this.besked(r, s);
+      if (r.el.getAttribute("aria-description") !== b) r.el.setAttribute("aria-description", b);
       r.el.classList.toggle("galler", r.knapp.galler?.(s, skikt) ?? false);
     }
     if (this.pekad) this.visaKort();

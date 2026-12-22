@@ -6,7 +6,9 @@ import { DOD_SERVER, felPaSidan } from "./hjalp";
 
 /** Punkten på en mätare vid en kompassvinkel, på 60 % av skalans radie (90 av 200 i urtavlans viewBox). */
 async function punkt(urtavla: Locator, vinkel: number): Promise<{ x: number; y: number }> {
-  const b = (await urtavla.boundingBox())!;
+  let b = await urtavla.boundingBox();
+  for (let i = 0; !b && i < 20; i++) b = await urtavla.boundingBox();   // null: urtavlan ritades om just då
+  if (!b) throw new Error("urtavlan syns inte");
   const r = Math.min(b.width, b.height) / 200 * 90 * 0.6;
   const a = vinkel * Math.PI / 180;
   return { x: b.x + b.width / 2 + r * Math.sin(a), y: b.y + b.height / 2 - r * Math.cos(a) };
@@ -33,6 +35,13 @@ async function klicken(page: Page): Promise<void> {
   await expect(kaptenen(page).last()).toContainText("läget");
   await expect(rad).toBeFocused();
   await expect(rad).toHaveValue("fart");
+  // kaptenen ändrar sig genast: den nya ordern går fram; ett klick på navet gör ingenting
+  const om = await punkt(gyro.locator("svg"), 200), nav = { x: (await punkt(gyro.locator("svg"), 0)).x, y: p.y };
+  await page.mouse.click(p.x, p.y);
+  await page.mouse.click(om.x, om.y);
+  await expect(kaptenen(page).last()).toContainText(/kurs (195|200|205)/);   // hela bildpunkter på den lilla skalan
+  await page.mouse.click(nav.x, nav.y);
+  await expect(page.locator(".oversikt")).toBeVisible();
   // den stora vyn: djupmätaren och knapparna; en nedtonad knapp säger varför och ger ingen order
   await page.keyboard.press("Tab");
   await expect(page.locator("[data-vy]")).toHaveAttribute("data-vy", "instrument");
@@ -42,6 +51,17 @@ async function klicken(page: Page): Promise<void> {
   await expect(page.locator(".huvudrad")).toContainText(/▸ 100 m|DJUP[^0-9]*100 m/, { timeout: 20_000 });
   await expect.poll(async () => Number((await page.locator(".central .i-djup .avlasning").textContent())!.match(/\d+/)![0]),
     { timeout: 60_000 }).toBeGreaterThan(18);
+  // vyn byts medan musen står på mätaren: när den öppnas igen visar den avläsningen, inte ordern
+  await page.mouse.move(djup.x, djup.y + 1);
+  await expect(page.locator(".central .i-djup .forhandsorder")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await rad.hover();
+  await expect(async () => {                      // runt till instrumenten igen
+    await page.keyboard.press("Tab");
+    await expect(page.locator("[data-vy]")).toHaveAttribute("data-vy", "instrument", { timeout: 200 });
+  }).toPass({ timeout: 10_000 });
+  await expect(page.locator(".central .i-djup .avlasning")).toBeVisible();
+  await expect(page.locator(".central .i-djup .forhandsorder")).toBeHidden();
   const knappar = page.locator(".central .knappar");
   const periskop = knappar.getByRole("button", { name: "Periskop", exact: true });
   await expect(periskop).toHaveAttribute("aria-disabled", "true");
@@ -84,6 +104,34 @@ test("klick på instrumenten i ett uppdrag i workern, och inget efter slutet", a
   await page.locator(".central .knappar").getByRole("button", { name: "Läget" }).click({ force: true });
   expect(await kaptenen(page).count()).toBe(antal);
   expect(fel).toEqual([]);
+});
+
+test("knapparna viker för avläsningarna i ett litet fönster", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto(`/?scenario=kuba-kort&seed=5&server=${encodeURIComponent(DOD_SERVER)}`);
+  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
+  const rad = page.getByRole("textbox", { name: "Order" });
+  await rad.press("Enter");
+  await expect(page.locator(".fjarrskrivare")).toContainText("Tryck Enter för att ta befälet.", { timeout: 120_000 });
+  await rad.press("Enter");
+  await rad.fill("instrument");
+  await rad.press("Enter");
+  const knapp = page.locator(".central .k-periskopdjup");
+  for (const [w, h, syns] of [[640, 480, false], [760, 500, false], [800, 560, true], [1000, 650, true]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await expect(knapp).toBeVisible({ visible: syns });
+    if (w < 1000) {                                 // raderna: ingen av dem ligger under något annat
+      await expect(page.locator(".central .rader")).toBeVisible();
+      expect(await page.locator(".central .rader .avlasning").evaluateAll((l) => l.filter((e) => {
+        const b = e.getBoundingClientRect();
+        return !e.contains(document.elementFromPoint(b.left + 20, b.top + b.height / 2));
+      }).length)).toBe(0);
+    } else {                                        // mätarna: en läsbar urtavla och knapparna på en rad
+      await expect.poll(async () => (await page.locator(".central .i-gyro svg").boundingBox())?.height ?? 0).toBeGreaterThan(140);
+      const y = await page.locator(".central .orderknapp").evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().top)));
+      expect(new Set(y).size).toBe(1);
+    }
+  }
 });
 
 test("klick på instrumenten mot servern", async ({ page }) => {

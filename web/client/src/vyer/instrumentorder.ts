@@ -32,11 +32,10 @@ export function djupast(s: StatusSnapshot): number {
   return Math.floor(Math.min(PROVDJUP, s.test_depth) / DJUP_STEG) * DJUP_STEG;
 }
 
-/** Hela knop som framdrivningen klarar: turbinen bara med reaktorn i drift, annars smygmotorn (på batteri: så länge
- *  det räcker). Skadorna känner maskin: de säger ifrån. */
+/** Hela knop som framdrivningen klarar nu, med skadorna och driften (OwnShip.max_speed, som systemtavlan också visar):
+ *  avrundat nedåt, annars nekar navigatören ordern. En äldre server skickar inte fältet: då säger navigatören ifrån. */
 export function fortast(s: StatusSnapshot): number {
-  if (s.reactor !== "online" && s.battery <= 0) return 0;
-  return s.propulsion === "turbine" && s.reactor === "online" ? G.turbin_kn : G.smygmotor_kn;
+  return Math.max(0, Math.floor(s.max_speed ?? G.turbin_kn));
 }
 
 const fartOrder = (v: number) => (v > 0 ? `fart ${kn(v)}` : "stopp");
@@ -76,22 +75,28 @@ export function malVid(namn: MatarNamn, vinkel: number, s: StatusSnapshot): Mal 
   return null;
 }
 
-/** Kompassvinkeln från mätarens nav till en punkt på skärmen, eller null utanför urtavlan och på navet. `r`: SVG-ytan,
- *  `ram`: dess viewBox (xMidYMid meet: skalan ryms och står i mitten), `radie`: skalans radie i viewBox. */
+/** Var på urtavlan en punkt på skärmen ligger: kompassvinkeln från mätarens nav, eller `null` på navet (och under en
+ *  halv urtavlas mittlinje), där klicket inte säger någon riktning. Utanför urtavlan: undefined. `r`: SVG-ytan, `ram`:
+ *  dess viewBox (xMidYMid meet: skalan ryms och står i mitten), `radie`: skalans radie i viewBox. */
 export function vinkelVid(r: Pick<DOMRect, "left" | "top" | "width" | "height">, ram: string, form: Matare["form"],
-  x: number, y: number, radie = 90): number | null {
+  x: number, y: number, radie = 90): number | null | undefined {
   const [x0, y0, w, h] = ram.split(" ").map(Number) as [number, number, number, number];
   const skala = Math.min(r.width / w, r.height / h);
-  if (!(skala > 0)) return null;
+  if (!(skala > 0)) return undefined;
   const px = (x - r.left - r.width / 2) / skala + x0 + w / 2;
   const py = (y - r.top - r.height / 2) / skala + y0 + h / 2;
   const avstand = Math.hypot(px, py) / radie;
-  if (avstand < NAV || avstand > UTANFOR || (form === "top" && py > 0)) return null;
+  if (avstand > UTANFOR || (form === "top" && py > NAV * radie)) return undefined;
+  if (avstand < NAV || (form === "top" && py > 0)) return null;
   return (Math.atan2(px, -py) * 180 / Math.PI + 360) % 360;
 }
 
 /** Två klick på samma ställe så här tätt (sekunder) är ett dubbelklick: bara det första räknas. */
 export const DUBBELKLICK_S = 1;
+/** Samma ställe på en mätare: högst så här långt ifrån (bildpunkter, en skakig hand). Längre bort har kaptenen ändrat
+ *  sig, och ordern går fram. En knapp är ett enda ställe. */
+export const SAMMA_STALLE_PX = 3;
+export interface Punkt { x: number; y: number }
 /** Samma order igen från ett klick räknas inte förrän efter så här lång tid: en station kan ha frågat om den, och då är
  *  en upprepad order ett ja. */
 export const SAMMA_ORDER_S = 3;
@@ -99,19 +104,21 @@ export const SAMMA_ORDER_S = 3;
 /** Vägen från ett klick till orderraden. `hinder` säger varför inga klick ger order nu (spelet är slut, kaptenen är inte
  *  i centralen), eller null. */
 export class Klickorder {
-  private senast = new Map<string, number>();
+  private senast = new Map<string, { t: number; vid: Punkt | null }>();
   private forra: { order: string; t: number } | null = null;
 
   constructor(private skicka: (order: string) => void, readonly hinder: () => string | null = () => null,
               private nu: () => number = () => performance.now() / 1000) {}
 
-  /** Klicket på `kalla` (mätaren eller knappen): true om ordern gavs. */
-  ge(kalla: string, order: string): boolean {
+  /** Klicket på `kalla` (mätaren eller knappen), på en mätare vid punkten `vid`: true om ordern gavs. */
+  ge(kalla: string, order: string, vid: Punkt | null = null): boolean {
     if (this.hinder() !== null) return false;
     const nu = this.nu();
-    const dubbel = nu - (this.senast.get(kalla) ?? -Infinity) < DUBBELKLICK_S;
+    const f = this.senast.get(kalla);
+    const dubbel = f !== undefined && nu - f.t < DUBBELKLICK_S
+      && !(vid && f.vid && Math.hypot(vid.x - f.vid.x, vid.y - f.vid.y) > SAMMA_STALLE_PX);
     if (dubbel || (this.forra?.order === order && nu - this.forra.t < SAMMA_ORDER_S)) return false;
-    this.senast.set(kalla, nu);
+    this.senast.set(kalla, { t: nu, vid });
     this.forra = { order, t: nu };
     this.skicka(order);
     return true;

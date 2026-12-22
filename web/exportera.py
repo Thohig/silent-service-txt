@@ -193,7 +193,7 @@ def command_taken() -> dict:
 
 def data() -> dict:
     from sim import fmt, overview, profile, rooms, systems
-    from sim.ownship import ELECTRIC_KN, PERISCOPE_DEPTH, TEST_DEPTH, TURBINE_KN
+    from sim.ownship import PERISCOPE_DEPTH, TEST_DEPTH, TURBINE_KN
     from sim.stations.officer import MAST_MAX_KN
     from sim.stations.sonar_room import LAYER_CLEAR_M
     from sim.reports import Quality
@@ -324,7 +324,7 @@ def data() -> dict:
             "starpom": central_render.STARPOM_SIGN,
             "rader": [list(v) for v in central_instruments.READOUT_WALLS],
             # orderna med ett klick (klientens vyer/instrumentorder.ts och knappar.ts): gränserna ur egen båt
-            "order": {"provdjup": TEST_DEPTH, "turbin_kn": TURBINE_KN, "smygmotor_kn": ELECTRIC_KN,
+            "order": {"provdjup": TEST_DEPTH, "turbin_kn": TURBINE_KN,
                       "periskop_m": PERISCOPE_DEPTH, "periskopdjup_m": PERISCOPE_DEPTH - 1, "master_kn": MAST_MAX_KN,
                       "skikt_fritt_m": LAYER_CLEAR_M},
         },

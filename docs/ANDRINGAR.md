@@ -14,9 +14,10 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   nödblåsning har inga knappar. Tangenterna och de skrivna orderna är som förut.
 - **Ny order:** `under skiktet`. Sonar väljer djupet under språngskiktet och över botten, och svarar när inget skikt finns eller
   botten är för grund.
-- **Den stora instrumentvyn är omlagd:** de fyra mätarna som tar order överst, knapparna under, de sju andra mätarna nederst.
+- **Den stora instrumentvyn är omlagd:** de fyra mätarna som tar order överst, knapparna under, de sju andra mätarna nederst. I ett litet
+  fönster viker knapparna för avläsningarna.
 - **Var:** `web/client/src/vyer/instrumentorder.ts` och `knappar.ts` (nya), `central.ts`, `instrumentband.ts`, `oversikt.ts`,
-  `skarm.ts`, `stil.css`; gränserna i `ord.json` ur `web/exportera.py`; `BelowLayer` i `sim/stations/sonar_room.py`. Tester:
+  `skarm.ts`, `stil.css`; gränserna i `ord.json` ur `web/exportera.py`; `BelowLayer` i `sim/stations/sonar_room.py`. Högsta farten med skador är `StatusSnapshot.max_speed`. Tester:
   `tests/test_below_layer.py`, `test/instrumentorder.test.ts`, `e2e/instrument.spec.ts`. `docs/system/vyer.md` (Orderna med ett klick).
 
 ## 2026-12-22 – 9.1: scenariernas upplägg i världen

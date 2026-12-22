@@ -637,7 +637,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         elif isinstance(order, BelowLayer):
             what, data = self._layer_order()
             self.say(f"sonar.layer.{what}", data, kind="ack")
-        elif isinstance(order, SetDepth) and under is not None:
+        elif (isinstance(order, SetDepth) and under is not None
+              and self.own.state.ordered_depth == under["depth"]):     # navigatören tog emot ordern (inte under nödblåsningen)
             self.say("sonar.layer.go", under, kind="ack")
 
     def _active_ping(self) -> None:
