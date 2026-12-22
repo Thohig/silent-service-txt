@@ -31,9 +31,9 @@ Pyodide med xterm.js, som låg på startsidan före bytet, togs bort i 8.3; `ui/
 - `typer.py`, `fixturer.py`, `exportera.py`: klientens kontrakt (`src/kontrakt.ts`), fixturerna och `src/ord.json`
   (spelets texter och tabeller ur `sim/` och `ui/`).
 - `ljud.py` (M6.1): webbklientens ljud som filer, ur samma syntes som terminalen (`ui/ambience.py`,
-  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (~2 MB i allt, som wav
-  15 MB) i mapparna `ombord/`, `larm/`, `hydrofon/`, `meny/` och `radio/`, och `ljud.json` (fil, slinga eller inte,
-  längd i rutor, kontrollsumma). En slinga får 0,25 s av sig själv vikt runt i båda ändar, så att MP3-avkodarens
+  `ui/audio.py`, `ui/menu_audio.py`) och Radio Moskvas inspelningar genom `radio_voice`. MP3 (högst 2,5 MB i allt)
+  i mapparna `ombord/`, `larm/`, `hydrofon/`, `meny/`, `radio/`, `avdelning/` och `handelser/`, och `ljud.json` (fil, slinga
+  eller inte, längd i rutor, kontrollsumma, varianterna och händelserna, L2). En slinga får 0,25 s av sig själv vikt runt i båda ändar, så att MP3-avkodarens
   fördröjning inte ger en skarv: klienten loopar exakt `rutor` rutor därinne. Klientens egna bygge (`bygg.mjs`) har
   inga ljud; `uv run python web/ljud.py` lägger dem i `web/client/dist/ljud`. Tabellerna (vilket larm till vilken
   rapport, volymerna) exporteras till `ord.json` (`exportera.py`, `ljud`). `tests/test_webbljud.py`.
@@ -186,7 +186,7 @@ Skriptet ger klienten en server som ligger nere (`?server=`, som e2e), så att d
 | | Chromium | WebKit |
 |---|---|---|
 | klienten till menyn (sidan, `app.js`, `stil.css`, typsnitten), över nätet | 0,36 MB | 0,36 MB |
-| menyns ljud (`ljud/meny/`, Radio Moskva), hämtas efter att menyn syns | 0,95 MB | 0,95 MB |
+| menyns ljud (`ljud/meny/`, Radio Moskva), hämtas efter att menyn syns | 0,75 MB | 0,75 MB |
 | menyn syns, kall (median av tre) | 0,1 s | 0,2 s |
 | till första uppdragets order: Pyodide och numpy / `k114-sim.zip` | 8,1 / 0,6 MB | 8,1 / 0,6 MB |
 | första uppdragets order på fjärrskrivaren, kall (median) / varm | 4,5 s / 3,9 s | 4,5 s / 3,9 s |

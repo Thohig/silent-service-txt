@@ -3,17 +3,19 @@
 import type { Forvaring } from "./anslutning";
 import ORD from "./ord.json";
 import { type Pinglage, PINGLAGE_STANDARD, PINGLAGEN } from "./ljud/pingar";
+import { lasVolymer, type Volymer, VOLYM_STANDARD } from "./ljud/volym";
 import type { Niva, Sprak } from "./tal";
 
-/** ping: vilka pingar hydrofonen spelar (bara webbklienten, ljud/pingar.ts). */
-export interface Installning { ljud: boolean; sprak: Sprak; niva: Niva; ping: Pinglage; fro: number | null }
+/** ping: vilka pingar hydrofonen spelar (ljud/pingar.ts), volym: larmen, hydrofonen och bakgrunden (ljud/volym.ts); bara
+ *  webbklienten. */
+export interface Installning { ljud: boolean; sprak: Sprak; niva: Niva; ping: Pinglage; volym: Volymer; fro: number | null }
 
 export const INSTALLNING_NYCKEL = "k114.installningar";
 
 const NIVAER = ORD.talnivaer as Niva[];
 
 export function standard(): Installning {
-  return { ljud: true, sprak: "ru", niva: ORD.talniva_standard as Niva, ping: PINGLAGE_STANDARD, fro: null };
+  return { ljud: true, sprak: "ru", niva: ORD.talniva_standard as Niva, ping: PINGLAGE_STANDARD, volym: { ...VOLYM_STANDARD }, fro: null };
 }
 
 export function lasInstallning(f: Pick<Forvaring, "getItem"> | null): Installning {
@@ -26,6 +28,7 @@ export function lasInstallning(f: Pick<Forvaring, "getItem"> | null): Installnin
       sprak: v.sprak === "sv" || v.sprak === "ru" ? v.sprak : s.sprak,
       niva: NIVAER.includes(v.niva as Niva) ? v.niva as Niva : s.niva,
       ping: PINGLAGEN.includes(v.ping as Pinglage) ? v.ping as Pinglage : s.ping,
+      volym: lasVolymer(v.volym),
       fro: typeof v.fro === "number" && Number.isInteger(v.fro) && v.fro >= 0 ? v.fro : null,
     };
   } catch {

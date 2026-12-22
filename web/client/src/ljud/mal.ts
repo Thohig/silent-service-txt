@@ -1,13 +1,14 @@
 // Bakgrundsljudet för ett ögonblick (ui/ambience.py ambient_targets, M6.2): vad som ska höras och hur starkt, ur
 // statusraden och kontaktspåren som besättningen håller. Ren: läser läget, ger mål. Talen är Pythons, och
 // test/ljudmal.test.ts kräver samma mål som Python ger för fixturen ljudmal.json (web/fixturer.py).
-import type { HeardContact, StatusSnapshot } from "../kontrakt";
+import { type HeardContact, type OverviewView, Quality, type StatusSnapshot } from "../kontrakt";
 
 export interface Mal {
   ljud: string;      // ljudet i ombord/ (ljud.json)
   styrka: number;
   pan: number;       // -1 vänster … 1 höger
   takt: number;      // uppspelningstakt (tonhöjd)
+  klarhet?: number;  // hydrofonens kontakter: 0 (knappt hörbar, dov med eko) … 1 (klar), se klang.ts
 }
 
 export const MAX_KONTAKTER = 3;
@@ -23,6 +24,29 @@ type Hord = Pick<HeardContact, "designation" | "classification" | "bearing" | "s
 
 const mal = (ljud: string, styrka: number, pan = 0, takt = 1): Mal => ({ ljud, styrka, pan, takt });
 const klipp = (x: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, x));
+
+/** Farten propellerljudet är gjort för (kn): i den farten går det i sin egen takt. */
+const LJUDETS_FART: Record<string, number> = { screws_merchant: 12, screws_warship: 18, screws_sub: 8, screws_unknown: 12 };
+const TAKT_MIN = 0.65;
+const TAKT_MAX = 1.5;
+
+/** Propellerns takt efter plottets skattade fart (L2); utan den, eller för en maskin som står stilla, ljudets egen. */
+export function propellertakt(ljud: string, fart: number | undefined): number {
+  const egen = LJUDETS_FART[ljud];
+  return fart === undefined || egen === undefined ? 1 : klipp(fart / egen, TAKT_MIN, TAKT_MAX);
+}
+
+/** Farten plottet är säker på (kvaliteten god eller säker) för de hållna kontakterna, ur översiktens kontakttabell: det
+ *  kaptenen redan kan läsa där. Aldrig sanningens fart. */
+export function plottetsFarter(o: Pick<OverviewView, "items"> | undefined): Map<string, number> {
+  const ut = new Map<string, number>();
+  for (const r of o?.items ?? []) {
+    if (r._typ === "ContactRow" && r.held && r.speed !== null && r.quality !== null && r.quality >= Quality.GOD) {
+      ut.set(r.designation, r.speed);
+    }
+  }
+  return ut;
+}
 
 /** Vilket ljud en kontakt har, efter hur den är klassad (contact_sample). null: hörs inte som maskin. */
 export function kontaktljud(c: string): string | null {
@@ -49,7 +73,9 @@ export function dampat(mal: Record<string, Mal>): Record<string, Mal> {
   return ut;
 }
 
-export function bakgrund(st: Lage, sparen: readonly Hord[] = []): Record<string, Mal> {
+/** `farter`: plottets fart per beteckning (`plottetsFarter`); utan den är målen Pythons. */
+export function bakgrund(st: Lage, sparen: readonly Hord[] = [],
+                         farter: ReadonlyMap<string, number> = new Map()): Record<string, Mal> {
   const ut: Record<string, Mal> = {};
   const { speed, depth } = st;
 
@@ -74,10 +100,10 @@ export function bakgrund(st: Lage, sparen: readonly Hord[] = []): Record<string,
   const lacka = st.leak_rate ?? 0;
   if (lacka > 0.01) ut["flooding"] = mal("flooding", 0.2 + 0.35 * klipp(lacka / 2));
   else if (st.flooding > 0.3) ut["drip"] = mal("drip", 0.08 + 0.12 * klipp(st.flooding / 20));
-  if (st.pumps) ut["pumps"] = mal("pumps", st.pumps === "bilge" ? 0.1 : 0.07, 0, st.pumps === "bilge" ? 1 : 1.15);
+  if (st.pumps) ut["pumps"] = mal("pumps", st.pumps === "bilge" ? 0.16 : 0.11, 0, st.pumps === "bilge" ? 1 : 1.15);
   if (st.repairing) {
     const hogt = st.repairing === "loud";
-    ut["repair"] = mal(hogt ? "repair" : "repair_quiet", hogt ? 0.12 : 0.06);
+    ut["repair"] = mal(hogt ? "repair" : "repair_quiet", hogt ? 0.24 : 0.12);
   }
   if (depth < 2) ut["waves"] = mal("waves", 0.25);
 
@@ -105,7 +131,8 @@ export function bakgrund(st: Lage, sparen: readonly Hord[] = []): Record<string,
   hord.sort((a, b) => b[0] - a[0] || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0));
   for (const [se, namn, ljud, baring] of hord.slice(0, MAX_KONTAKTER)) {
     const rel = (baring - st.course) * Math.PI / 180;
-    ut[`contact:${namn}`] = mal(ljud, 0.03 + 0.17 * klipp(se / KONTAKT_FULL_SE), Math.sin(rel));
+    ut[`contact:${namn}`] = { ...mal(ljud, 0.03 + 0.17 * klipp(se / KONTAKT_FULL_SE), Math.sin(rel),
+      propellertakt(ljud, farter.get(namn))), klarhet: klipp(se / KONTAKT_FULL_SE) };
   }
   return iHytten(st) ? dampat(ut) : ut;
 }

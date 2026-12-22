@@ -83,7 +83,7 @@ Open **https://thohig.github.io/silent-service-txt/** on a computer with a keybo
 Firefox). The menu page is under 1 MB; the world runs on the game's server. A mission
 downloads about 9 MB more (Python and numpy, which it runs in the browser), and after that it is cached.
 
-- `Tab` switches view, `Esc` goes back to the overview, `PageUp` opens the logbook, `ctrl+l` toggles sound.
+- `Tab` switches view, `Esc` goes back to the overview, `PageUp` opens the logbook, `ctrl+l` toggles sound. Alarms, hydrophone and background have separate volumes in the settings.
 - Answer recommendations with `ja` (`j`) or `nej` (`n`); `hjälp` lists the orders, and the main menu has the full
   list of orders and Russian words.
 - `?scenario=kuba-kort&seed=4` in the address jumps straight into a mission with a fixed seed.

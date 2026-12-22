@@ -23,7 +23,8 @@ describe("inställningarna", () => {
     m.setItem(INSTALLNING_NYCKEL, "{inte json");
     expect(lasInstallning(m)).toEqual(standard());
     m.setItem(INSTALLNING_NYCKEL, JSON.stringify({ ljud: false, sprak: "sv", niva: "larm", fro: 42 }));
-    expect(lasInstallning(m)).toEqual({ ljud: false, sprak: "sv", niva: "larm", ping: "viktiga", fro: 42 });
+    expect(lasInstallning(m)).toEqual({ ljud: false, sprak: "sv", niva: "larm", ping: "viktiga",
+      volym: { larm: 100, hydrofon: 100, bakgrund: 100 }, fro: 42 });
     m.setItem(INSTALLNING_NYCKEL, JSON.stringify({ ping: "av" }));
     expect(lasInstallning(m).ping).toBe("av");
     m.setItem(INSTALLNING_NYCKEL, JSON.stringify({ ping: "ibland" }));
@@ -57,7 +58,9 @@ describe("inställningarna", () => {
     expect(s.varde.ping).toBe("viktiga");
     s.tangent(tangent("Enter"));
     expect(s.varde.ping).toBe("alla");
-    s.tangent(tangent("ArrowDown"));
+    s.tangent(tangent("ArrowDown"));                                 // volymerna: test/volym.test.ts
+    expect(s.el.textContent).toContain("ljud larm 50");
+    for (let i = 0; i < 3; i++) s.tangent(tangent("ArrowDown"));
     expect(s.el.textContent).toContain("frö 123");
     s.tangent(tangent("Enter"));
     expect(s.fro.hidden).toBe(false);
@@ -84,6 +87,7 @@ describe("order och ordlista", () => {
     expect(t).toContain("ctrl+l");
     expect(t).toContain("Jest");
     expect(t).toContain("ljud ping viktiga");
+    expect(t).toContain("ljud bakgrund 50");
     expect(h.tangent(tangent("Escape"))).toBe("stang");
   });
 });

@@ -1920,6 +1920,10 @@
     "buoy_ping",
     40.0
    ],
+   "dip_ping": [
+    "dip_ping",
+    45.0
+   ],
    "buoy": [
     "splash",
     30.0
@@ -1956,6 +1960,10 @@
    "decoy": "decoy",
    "blow": "blow"
   },
+  "omladdning_mellan_s": [
+   270,
+   450
+  ],
   "minsta_volym": 0.2,
   "samma_ljud_s": 0.3,
   "klocka_volym": 0.6,
