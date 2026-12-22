@@ -15,9 +15,10 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   ovanligt: de är till för att höras, inte för att fånga.
 - **Var:** `sim/buoys.py` (`BuoySearch`), två rader i `sim/campaign.py`, `sonar.buoy.field` och `sonar.buoy.ring` i `stations/sonar_room.py`.
   Tester: `tests/test_buoys.py`. `docs/system/scenarier.md` (Bojfältet).
-- **Kalibrering:** fälten försvagades två gånger på vägen. Slutversionen: verktygsboten förlorar 7 av 64
-  båtar före och 7 efter. Dötiden är i stort sett oförändrad: andelen av de ojagade luckorna som är längre än 30 min gick
-  från 36 till 35 %. Siffrorna i `kalibrering/README.md`. Scenarierna är oförändrade (`kontroll.py` som baslinjen).
+- **Kalibrering:** fälten försvagades två gånger på vägen. Slutversionen: verktygsboten i Karibien förlorar 7 av 32 båtar före
+  och 8 efter; de andra botarna och Norska havet är oförändrade inom bruset. Dötiden sjönk knappt: andelen i luckor över 30 min
+  gick från 29 till 25 % för verktygsboten i Karibien och stod annars stilla. Siffrorna i `kalibrering/README.md`. Scenarierna är
+  oförändrade (`kontroll.py` som baslinjen).
 
 ## 2026-12-22 – D1: barometern faller före väderomslaget
 

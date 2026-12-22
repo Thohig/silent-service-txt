@@ -470,22 +470,27 @@ utbredningen per kontakt), sparandet (~7 %) och jagarnas AI.
 
 ## Siffrorna
 
-**Väderomslaget och sonarbojarna (D1, 2026-12-22, `stations/barometer.py`, `sim/buoys.py`).** `varld.py`, 24 h, mot 6f078d5.
-Verktygsboten, frön 1–32 (före 1–16 ur Actions, resten i molnets container; sex av Actions förluster spelades om där
-med samma utfall):
+**Väderomslaget och sonarbojarna (D1, 2026-12-22, `stations/barometer.py`, `sim/buoys.py`).** `varld.py`, 24 h, 6f078d5 ⇒
+slutversionen (5c64d15):
 
-| hav | förluster av 32 | undan | jakter/dygn | jagade | flygets kontakter/dygn | luckor > 30 min | stunder/h |
+| hav, bot, frön | förluster | undan | jakter/dygn | jagade | flygets kontakter/dygn | luckor > 30 min | stunder/h |
 |---|---|---|---|---|---|---|---|
-| karibien | 7 ⇒ 7 | 182 ⇒ 204 | 7,2 ⇒ 7,6 | 47 ⇒ 48 % | 5,5 ⇒ 5,9 | 29 ⇒ 28 % | 6,0 ⇒ 6,0 |
-| norska | 0 ⇒ 0 | 196 ⇒ 192 | 6,3 ⇒ 6,2 | 37 ⇒ 37 % | 3,6 ⇒ 3,8 | 41 ⇒ 39 % | 5,0 ⇒ 5,3 |
+| karibien verktyg 1–32 | 7 ⇒ 8 av 32 | 182 ⇒ 201 | 7,2 ⇒ 7,7 | 47 ⇒ 47 % | 5,5 ⇒ 6,0 | 29 ⇒ 25 % | 6,0 ⇒ 6,1 |
+| karibien ja 1–16 | 3 ⇒ 2 av 16 | 88 ⇒ 89 | 6,3 ⇒ 6,1 | 37 ⇒ 35 % | 4,0 ⇒ 4,3 | 41 ⇒ 40 % | 5,2 ⇒ 5,4 |
+| karibien passiv 1–16 | 3 ⇒ 3 av 16 | 11 ⇒ 12 | 1,0 ⇒ 1,0 | 7 ⇒ 7 % | 0,4 ⇒ 0,4 | 94 ⇒ 94 % | 1,0 ⇒ 1,0 |
+| norska verktyg 1–16 | 0 ⇒ 0 av 16 | 87 ⇒ 99 | 5,6 ⇒ 6,3 | 34 ⇒ 37 % | 3,6 ⇒ 4,4 | 41 ⇒ 40 % | 5,1 ⇒ 5,3 |
+| norska ja 1–16 | 0 ⇒ 0 av 16 | 108 ⇒ 96 | 6,9 ⇒ 6,2 | 37 ⇒ 37 % | 3,1 ⇒ 2,9 | 43 ⇒ 44 % | 5,0 ⇒ 4,6 |
+| norska passiv 1–16 | 3 ⇒ 3 av 16 | 18 ⇒ 15 | 1,3 ⇒ 1,1 | 5 ⇒ 4 % | 0,3 ⇒ 0,3 | 94 ⇒ 95 % | 0,7 ⇒ 0,7 |
 
-Luckorna är andelen av tiden i luckor (den ojagade), som riktmärket. Frön 1–16 för sig gav 2 ⇒ 6 förluster i Karibien och
-17–32 gav 5 ⇒ 1: sexton frön räcker inte för förluster. Passiva boten och ja-boten mäts med slutversionen; siffrorna förs in här.
+Luckorna är andelen av den ojagade tiden i luckor, som riktmärket. Förlusterna är oförändrade inom bruset, men verktygsbotens
+är osäkra: frön 1–16 i Karibien gav 2 ⇒ 6 och 17–32 gav 5 ⇒ 2. Flygets kontakter med verktygsboten ligger ~10–20 % högre i
+båda haven. Dötiden är nästan oförändrad. Före för frön 1–16 mättes i Actions, resten i molnets container; sex förluster ur
+Actions (en tidigare version) spelades om i containern med samma utfall.
 
-Vägen dit, alla tre botarna i båda haven (Actions, 96 spel): före 11 förluster och 2,8 flygkontakter per dygn; första
+Vägen dit, alla tre botarna i båda haven (frön 1–16, 96 spel): före 11 förluster och 2,8 flygkontakter per dygn; första
 versionen, där jagarnas senaste läge också gav ett fält, 16 och 3,4; den andra, utan det, 13 och 3,2 (de siffrorna
-hämtade av en annan session). Bojfälten själva hörde båten 0–1 gånger per spel. Det som ökade var planets egna bojar och MAD-utslag, för att
-fältet höll planet nära. Därför ett fält per tecken, i 3 h, och inget under jakten.
+hämtade av en annan session); slutversionen 14 förluster. Bojfälten själva hörde båten 0–1 gånger per spel. Det som ökade var planets
+egna bojar och MAD-utslag, för att fältet höll planet nära. Därför ett fält per tecken, i 3 h, och inget under jakten.
 
 **Radarns klassning (G4, 2026-12-22, `ContactTrack.improves`):** radarns "ytfartyg" osäkert, utkikens typ ersätter det, och
 sonars "trolig jagare" ersätter inte en typ vi sett. Fingeravtrycket (60 min, frön 0–3) skiljer i ovning, ovning-kort,
