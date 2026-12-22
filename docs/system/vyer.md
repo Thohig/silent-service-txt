@@ -230,7 +230,7 @@ först och klienten under "I klienten".
   knapparna i fyra grupper, och sedan de sju andra mätarna. Samma fyra tar order i översiktens band; det lilla fönstrets
   siffror gör det inte. `malVid` gör vinkeln till ordern: kursen i steg om 5°, djupet i steg om 10 m till provdjupet (sänkt av
   skrovets skador; 0 är `ytläge`), farten i hela knop inom framdrivningen med skador och läckor (`StatusSnapshot.max_speed`, avrundat nedåt; 0 är `stopp`), telegrafen sina lägen med
-  farterna ur `ord.json` (`central.telegraf`). Där kaptenen pekar står en streckad visare och ordern i avläsningens
+  farterna 5, 10 och 20 knop (`TELEGRAF_FART`; talen i `ord.json` är gränserna där visaren byter läge). Där kaptenen pekar står en streckad visare och ordern i avläsningens
   ställe. Ett klick bredvid urtavlan förstorar panelen som förut; på navet och i skalans gap gör det ingenting. Pekningen
   glöms när vyn byts (`Vy.lamna`). Knapparna (`GRUPPER`): Periskopdjup, Under skiktet,
   Smygmotor/Turbin efter läget, Ligg still, Periskop, Fix, Läget, Sänd rapport; gult när ordern gäller. I översikten

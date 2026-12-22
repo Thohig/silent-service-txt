@@ -8,8 +8,8 @@ import type { StatusSnapshot } from "../src/kontrakt";
 import { Spelskarm } from "../src/skarm";
 import { Spel } from "../src/spel";
 import { Tal } from "../src/tal";
-import { djupVinkel, fartVinkel } from "../src/vyer/instrument";
-import { djupast, DUBBELKLICK_S, fortast, Klickorder, malVid, SAMMA_ORDER_S, SAMMA_STALLE_PX, vinkelVid } from "../src/vyer/instrumentorder";
+import { djupVinkel, fartVinkel, telegrafSteg } from "../src/vyer/instrument";
+import { djupast, DUBBELKLICK_S, fortast, Klickorder, malVid, SAMMA_ORDER_S, SAMMA_STALLE_PX, TELEGRAF_FART, vinkelVid } from "../src/vyer/instrumentorder";
 import type { Central } from "../src/vyer/central";
 import { GRUPPER, Knappar } from "../src/vyer/knappar";
 
@@ -86,12 +86,16 @@ describe("vad ett klick på en mätare betyder", () => {
     expect(fortast(utan as StatusSnapshot)).toBe(28);
   });
 
-  it("telegrafen: sina egna lägen med spelets farter", () => {
+  it("telegrafens farter ligger i sina egna lägen, så att handtaget stannar där kaptenen klickade", () => {
+    expect(TELEGRAF_FART.map((f) => telegrafSteg(f))).toEqual([0, 1, 2, 3]);
+  });
+
+  it("telegrafen: sina egna lägen med farterna 5, 10 och 20", () => {
     const s = S();
     const o = (a: number, x = s) => malVid("telegraf", (a + 360) % 360, x)?.order;
-    expect([-88, -80, -60, -20, 20, 60, 88].map((a) => o(a))).toEqual(["back", "back", "stopp", "fart 0,5", "fart 6", "fart 12", "fart 12"]);
+    expect([-88, -80, -60, -20, 20, 60, 88].map((a) => o(a))).toEqual(["back", "back", "stopp", "fart 5", "fart 10", "fart 20", "fart 20"]);
     expect(o(60, { ...s, max_speed: 5 })).toBe("fart 5");
-    expect([20, 60].map((a) => o(a, { ...s, max_speed: 11.2 }))).toEqual(["fart 6", "fart 11"]);
+    expect([20, 60].map((a) => o(a, { ...s, max_speed: 11.2 }))).toEqual(["fart 10", "fart 11"]);
     expect(o(150)).toBeUndefined();
   });
 

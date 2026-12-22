@@ -7,7 +7,7 @@ import type { StatusSnapshot } from "../kontrakt";
 import { heltal, kn, kurs } from "../format";
 import ORD from "../ord.json";
 import {
-  djupVinkel, fartVinkel, type Matare, type MatarNamn, MAX_DJUP, MAX_FART, TELEGRAF, TELEGRAF_BACK, TELEGRAF_VINKLAR,
+  djupVinkel, fartVinkel, type Matare, type MatarNamn, MAX_DJUP, MAX_FART, TELEGRAF_BACK, TELEGRAF_VINKLAR,
   vinkelSkillnad,
 } from "./instrument";
 
@@ -24,6 +24,10 @@ export interface Mal { order: string; vinkel: number }
 
 /** Mätarna som tar order. */
 export const TAR_ORDER: readonly MatarNamn[] = ["gyro", "djup", "fart", "telegraf"];
+
+/** Farterna telegrafens lägen ger, i ordning STOPP, SAKTA, HALV, FULL: en fart mitt i läget. ord.json:s tal är gränserna
+ *  där visaren byter läge (SAKTA från 0,5 knop), ingen fart att beordra. */
+export const TELEGRAF_FART: readonly number[] = [0, 5, 10, 20];
 
 const klamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
@@ -69,7 +73,7 @@ export function malVid(namn: MatarNamn, vinkel: number, s: StatusSnapshot): Mal 
     const v = vinkelSkillnad(0, vinkel);
     if (Math.abs(v) > 90) return null;
     const lagen: Mal[] = [{ order: "back", vinkel: TELEGRAF_BACK },
-      ...TELEGRAF.map(([, f], i) => ({ order: fartOrder(Math.min(f, fortast(s))), vinkel: TELEGRAF_VINKLAR[i]! }))];
+      ...TELEGRAF_FART.map((f, i) => ({ order: fartOrder(Math.min(f, fortast(s))), vinkel: TELEGRAF_VINKLAR[i]! }))];
     return lagen.reduce((a, b) => (Math.abs(b.vinkel - v) < Math.abs(a.vinkel - v) ? b : a));
   }
   return null;
