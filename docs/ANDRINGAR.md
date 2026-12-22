@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – M10.1: botkaptenen, medbåtarnas kapten
+
+- **I spel:** ingenting än. Botkaptenen är byggd, prövad och mätt men inte inkopplad i haven, servern eller menyn (M10.2).
+- **Vad han är:** en kapten som spelar som en spelare, genom `GameView` och de vanliga orderna, aldrig genom sanningen. Han följer
+  stabens order, svarar på besättningens förslag, väjer för jagare innan de har kontakt, skjuter sällan och bara på stabens
+  order, och aldrig kärnladdningen. Han är försiktig eller rak ur fröet, tänker var femte sekund och sparas med havet.
+- **Var:** `sim/botkapten/`, `tests/test_botkapten.py`, boten `botkapten` i `kalibrering/varld.py`. Beskrivningen i
+  `docs/system/scenarier.md` (Botkaptenen).
+- **Kalibrering:** 24 h i de fyra haven, frön 1–8 (Karibien 1–16): ingen båt förlorad, ingen på grund, ingen sänkning. Få
+  uppgifter utförda: ett foto och två spaningar. Spelet och de gamla botarna är oförändrade (samma fingeravtryck).
+- **Hittat på vägen, inte rättat** (`docs/TODO.md`): radions "lämna platsen" föreslår 100 m också där kortet visar 50.
+
 ## 2026-12-22 – K1 rättat efter granskningen: linjen på kortet, och skytten när området stängt
 
 - **I spel:** en kaptens nya båt i Karibien har karantänlinjen på kortet där den ligger när han går in. Förut låg märket kvar

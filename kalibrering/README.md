@@ -1238,6 +1238,24 @@ frön 1–8 (`m7-9-*`), inom parentes förut (7.4 rättad, 7.1 (3), 7.2 rättad)
   hamnbevakningens patrullbåt efter 20 h.
 - `kontroll.py`: som baslinjen.
 
+**Botkaptenen (M10.1, 2026-12-22).** `varld.py 24 botkapten`, `sim/botkapten/`, 24 h per båt. Gjort i en molnmaskin (Linux, 4
+kärnor), inte i Actions; utfallen ska inte jämföras frö för frö med mätningar gjorda på Mac. Kostnaden är botkaptenens egen, per
+båt och spelsekund, utöver båtens spel.
+
+| Hav, frön | Förlorade | På grund | Mot isen | Sänkta | Uppgifter givna | Utförda | Avgjorda och missade | Jagad % | Tjat | Kostnad ms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Karibien 1–8 | 0 | 0 | 0 | 0 | 38 | 1 (foto) | 32 | 40 | 11 | 0,052 |
+| Karibien 9–16 | 0 | 0 | 0 | 0 | 48 | 0 | 44 | 44 | 7 | 0,054 |
+| Clyde 1–8 | 0 | 0 | 0 | 0 | 0 | – | – | 24 | 0 | 0,088 |
+| Barents 1–8 | 0 | 0 | 1 | 0 | 0 | – | – | 0 | 0 | 0,033 |
+| Norska havet 1–8 | 0 | 0 | 0 | 0 | 51 | 2 (spaning) | 42 | 41 | 12 | 0,053 |
+
+- Clyde och Barents ger inga uppgifter än (9.2–9.6): där visar mätningen bara att han klarar sig.
+- Uppgifterna är den svaga punkten: 3 utförda av 121 avgjorda. Konvojerna går förbi innan en båt i 4–8 knop hinner fram.
+- Rättelserna gjordes efter förluster på samma frön (1–16), så nollan är inte prövad på nya frön. De som betydde mest: nej till att
+  lägga sig på botten medan de har oss (3 av 16 förlorade ⇒ 0 i Karibien) och egen kontroll av förslagens djup mot kortet (radions
+  `djup 100` på 50 m i Clyde, frö 8: 1 på grund ⇒ 0).
+
 **Kärnvapenrådet (2026-11-19, KV1–KV8, `rad.py`, 8 frön):**
 - `kuba`: patrol_end 8; 23 råd, zampoliten ja 3, starpom ja 0, inga nycklar. De tre ja var signalladdningar
   som sonaren tog för skarpa med god kvalitet (plottets avstånd till jagaren var fel), alltså B-59-läget:
