@@ -21,7 +21,7 @@ Tiderna är uppskattningar.
 
 | Ordning | Steg | Tid |
 |---|---|---|
-| 1 | **L2–L3** ljuden | 2 h |
+| 1 | **L3** ljuden som saknas (L2 är byggd) | 1 h |
 | | *Utläggning 3* | |
 | 2 | **9.1** scenariots upplägg i världen | 1–2 h |
 | 3 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
@@ -37,16 +37,13 @@ Main pushas bara på kaptenens ord, ett ja per utläggning. Godkänd men inte gj
 Villkor: hela sviten grön på exakt den commit som ska ut, `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, och
 ingen sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 per hav.
 
-## L2–L3, ljuden
+## L3, ljuden
 
 Bara ljudet ändras; loggen, rapporterna och `sim/` är desamma, och ljudet säger aldrig mer än besättningen vet. Resultatet
 visas i siffror, ingen har lyssnat.
 
-- **L2, kvaliteten.** Mellanregister (150–800 Hz) i explosionerna, reaktorn och turbinen; tre eller fyra varianter av ping,
-  explosion, plask, is, brott och skott; svagt signalöverskott ger dovare ljud med mer eko; propellrarnas takt efter plottets
-  skattade fart när den är god eller säker; knak och dropp oregelbundet i stället för i slingan på 6 s. Under ~2,5 MB.
 - **L3, det som saknas.** Ljud för helikopterns sänksonar, slammer och omladdning; ett test att inget slag är tyst av
-  misstag. Skilda volymer för larm, hydrofon och bakgrund i inställningarna. Namnen i `AVDELNINGSLJUD` hålls stabila för R1–R6.
+  misstag. Filerna är 2,46 MB och gränsen 2,5 (`test_webbljud.py`): nya ljud kräver att något annat krymper. Skilda volymer för larm, hydrofon och bakgrund i inställningarna. Namnen i `AVDELNINGSLJUD` hålls stabila för R1–R6.
 
 ## B1, berättelsen
 

@@ -39,7 +39,7 @@ from sim.reports import Report
 from sim.russian import ru, segments
 
 from . import voices
-from .ambience import Ambience, AmbientOut, ambient_targets
+from .ambience import Ambience, AmbientOut, _with_mid, ambient_targets
 
 NO_SOUND = "Ljud saknas: kräver macOS (say och afplay)."
 
@@ -864,11 +864,13 @@ def _reverb(dry: np.ndarray, seconds: float, decay: float, cutoff: float, seed: 
     return out + mix * _norm(wet, float(np.max(np.abs(dry))))
 
 
-def synth_ping() -> np.ndarray:
+# Varianterna (`variant`, L2) är till webbklienten: samma ljud en gång till, inte en annan källa. 0 är verkstadens.
+def synth_ping(variant: int = 0) -> np.ndarray:
     """Jagarens sonar: en lång, ren ton som ekar ut."""
-    t = _t(0.55)
-    tone = np.sin(2 * np.pi * 3500 * t) * np.minimum(1.0, t / 0.01) * np.minimum(1.0, (0.55 - t) / 0.08)
-    out = _reverb(tone, 1.8, 2.2, 3800, seed=1)
+    f, secs, decay = ((3500, 0.55, 2.2), (3470, 0.52, 1.9), (3530, 0.58, 2.5), (3485, 0.56, 2.0))[variant]
+    t = _t(secs)
+    tone = np.sin(2 * np.pi * f * t) * np.minimum(1.0, t / 0.01) * np.minimum(1.0, (secs - t) / 0.08)
+    out = _reverb(tone, 1.8, decay, 3800, seed=1 + 300 * variant)
     return _fade(_norm(out, 0.7), fade_out=0.3)
 
 
@@ -889,14 +891,31 @@ def synth_buoy_ping() -> np.ndarray:
     return _fade(_norm(out, 0.6), fade_out=0.15)
 
 
-def synth_splash() -> np.ndarray:
+def synth_splash(variant: int = 0) -> np.ndarray:
     """Något slår i vattnet ovanför: plask och bubbel."""
-    n = _noise(0.9, 4)
+    n = _noise(0.9, 4 + 300 * variant)
+    pitch, late = ((1.0, 0.0), (0.86, 0.04), (1.17, -0.03))[variant]
     t = _t(0.9)
     body = _lowpass(n, 1800) * np.exp(-t * 6)
-    bubbles = sum(np.sin(2 * np.pi * f * t) * np.exp(-((t - d) * 30) ** 2)
+    bubbles = sum(np.sin(2 * np.pi * f * pitch * t) * np.exp(-((t - d - late) * 30) ** 2)
                   for f, d in ((420, 0.15), (610, 0.22), (350, 0.31), (520, 0.4)))
     return _fade(_norm(body + 0.3 * bubbles, 0.7))
+
+
+def _band(x: np.ndarray, lo: float, hi: float, tilt: float = 0.0) -> np.ndarray:
+    """Bandpass i frekvensplanet (mjuka kanter), tilt dB/oktav."""
+    f = np.maximum(np.fft.rfftfreq(len(x), 1 / RATE), 1.0)
+    g = np.clip((f - lo * 0.7) / (lo * 0.3 + 1e-9), 0, 1) * np.clip((hi * 1.3 - f) / (hi * 0.3), 0, 1)
+    g = g * (f / max(lo, 1.0)) ** (tilt / 6.02)
+    return np.fft.irfft(np.fft.rfft(x) * g, len(x))
+
+
+def _boom_mid(seconds: float, seed: int, decay: float) -> np.ndarray:
+    """Smällens mellanregister (150–800 Hz): anslaget, mullret däri och dunsens övertoner."""
+    t = _t(seconds)
+    crack = _norm(_band(_noise(seconds, seed), 150, 800, -3), 1.0) * (np.exp(-t * decay * 1.3) + 1.2 * np.exp(-t * 18))
+    ring = sum(a * np.sin(2 * np.pi * f * (1 - 0.1 * np.minimum(t, 1.0)) * t) for f, a in ((165, 1.0), (220, 0.7), (330, 0.4)))
+    return (crack + 0.35 * ring * np.exp(-t * decay * 2)) * np.minimum(1.0, t / 0.004)
 
 
 def _boom(seconds: float, seed: int, decay: float, cutoff: float) -> np.ndarray:
@@ -908,21 +927,24 @@ def _boom(seconds: float, seed: int, decay: float, cutoff: float) -> np.ndarray:
     return rumble + 0.8 * thud + 0.5 * _norm(attack, 1.0)
 
 
-def synth_explosion() -> np.ndarray:
+def synth_explosion(variant: int = 0) -> np.ndarray:
     """Sjunkbomb eller torped: dov smäll som mullrar ut."""
-    return _fade(_speaker(_boom(2.8, 5, 1.6, 300), 1.8) * 0.9, fade_out=0.4)
+    decay, cutoff = ((1.6, 300), (1.35, 260), (1.9, 340), (1.5, 380))[variant]
+    low = _speaker(_boom(2.8, 5 + 300 * variant, decay, cutoff), 1.8) * 0.9
+    return _fade(_with_mid(low, _boom_mid(2.8, 105 + 300 * variant, decay), 0.45, punch=True), fade_out=0.4)
 
 
 def synth_nuclear() -> np.ndarray:
     """Kärnladdning: ett tryck som aldrig tar slut."""
-    return _fade(_speaker(_boom(5.5, 7, 0.7, 180), 2.5) * 1.0, fade_out=1.0)
+    low = _speaker(_boom(5.5, 7, 0.7, 180), 2.5) * 1.0
+    return _fade(_with_mid(low, _boom_mid(5.5, 107, 0.7), 0.4, punch=True), fade_out=1.0)
 
 
-def synth_breakup() -> np.ndarray:
+def synth_breakup(variant: int = 0) -> np.ndarray:
     """Ett skrov som går sönder: knak, gnissel och dova smällar."""
     secs = 4.0
     t = _t(secs)
-    rng = np.random.default_rng(9)
+    rng = np.random.default_rng(9 + 300 * variant)
     out = np.zeros(len(t))
     for _ in range(14):                          # gnisslande plåt
         start, dur = rng.uniform(0, 3.2), rng.uniform(0.2, 0.7)
@@ -956,16 +978,16 @@ def synth_uwt() -> np.ndarray:
     return _fade(_norm(out, 0.5))
 
 
-def synth_ice() -> np.ndarray:
+def synth_ice(variant: int = 0) -> np.ndarray:
     """Isen knakar."""
     t = _t(0.7)
-    rng = np.random.default_rng(11)
+    rng = np.random.default_rng(11 + 300 * variant)
     out = np.zeros(len(t))
     for _ in range(9):
         a = int(rng.uniform(0, 0.55) * RATE)
         click = _noise(0.03, int(rng.integers(20, 90))) * np.exp(-_t(0.03) * 120)
         out[a:a + len(click)] += click * rng.uniform(0.3, 1.0)
-    return _fade(_norm(_reverb(_lowpass(out, 2500), 0.5, 6, 2000, seed=12), 0.6))
+    return _fade(_norm(_reverb(_lowpass(out, 2500), 0.5, 6, 2000, seed=12 + 300 * variant), 0.6))
 
 
 def _air(seconds: float, seed: int, cutoff: float) -> np.ndarray:
@@ -973,14 +995,17 @@ def _air(seconds: float, seed: int, cutoff: float) -> np.ndarray:
     return _lowpass(_noise(seconds, seed), cutoff) * np.minimum(1.0, t / 0.03)
 
 
-def synth_launch() -> np.ndarray:
+def synth_launch(variant: int = 0) -> np.ndarray:
     """Avfyring: tryckluftsstöt, ett väsande och torpeden som drar iväg."""
     secs = 2.0
     t = _t(secs)
     thump = np.sin(2 * np.pi * 45 * t) * np.exp(-t * 8)
-    whoosh = _air(secs, 13, 1500) * np.exp(-t * 2.2)
-    motor = np.sin(2 * np.pi * (180 + 60 * t) * t) * np.minimum(1.0, t / 0.6) * np.exp(-t * 1.5)
-    return _fade(_norm(1.2 * thump + _norm(whoosh, 1.0) + 0.25 * motor, 0.8), fade_out=0.4)
+    whoosh = _air(secs, 13 + 300 * variant, 1500) * np.exp(-t * (2.2, 1.9, 2.5)[variant])
+    motor = np.sin(2 * np.pi * ((180, 172, 189)[variant] + 60 * t) * t) * np.minimum(1.0, t / 0.6) * np.exp(-t * 1.5)
+    low = _norm(1.2 * thump + _norm(whoosh, 1.0) + 0.25 * motor, 0.8)
+    push = _norm(_band(_noise(secs, 113 + 300 * variant), 150, 800, -3), 1.0) * np.exp(-t * 5) * np.minimum(1.0, t / 0.006)
+    tube = (np.sin(2 * np.pi * 210 * t) + 0.5 * np.sin(2 * np.pi * 430 * t)) * np.exp(-t * 9)     # tuben som ringer
+    return _fade(_with_mid(low, push + 0.4 * tube, 0.55, punch=True), fade_out=0.4)
 
 
 def synth_decoy() -> np.ndarray:

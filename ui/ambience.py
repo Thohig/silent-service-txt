@@ -370,6 +370,24 @@ def _norm(x: np.ndarray, peak: float = 1.0) -> np.ndarray:
     return peak * x / max(1e-9, float(np.max(np.abs(x))))
 
 
+def _with_mid(x: np.ndarray, mid: np.ndarray, share: float, punch: bool = False) -> np.ndarray:
+    """Lägg till ett mellanregister (`mid`, 150–800 Hz) som får `share` av energin, så att ljudet hörs i en bärbar dators
+    högtalare, som inte ger något under ~180 Hz. Varken nivån (RMS) eller toppen blir högre än utan det (L2). punch: en smäll, vars topp begränsas mjukt i stället
+    för att sänka hela ljudet."""
+    rms, peak = float(np.sqrt(np.mean(x ** 2))), float(np.max(np.abs(x)))
+    y = np.sqrt(1 - share) * x / max(rms, 1e-9) + np.sqrt(share) * mid / max(float(np.sqrt(np.mean(mid ** 2))), 1e-9)
+    y *= rms / max(1e-9, float(np.sqrt(np.mean(y ** 2))))
+    if punch:
+        y = peak * np.tanh(y / peak)
+    return y * min(1.0, peak / max(1e-9, float(np.max(np.abs(y)))))
+
+
+def _overtones(f: float, lo: float = 150.0, hi: float = 800.0) -> np.ndarray:
+    """Övertonerna till f mellan lo och hi, svagare uppåt."""
+    return sum(np.sin(2 * np.pi * _q(f * k) * _T + 1.7 * k) * (lo / (f * k))
+               for k in range(1, int(hi / f) + 1) if f * k >= lo)
+
+
 def _events(seed: int, count: int, make) -> np.ndarray:
     """Utspridda händelser i slingan (med omslag), make(rng) -> kort ljud."""
     rng = np.random.default_rng(seed)
@@ -387,7 +405,8 @@ def synth_reactor() -> np.ndarray:
     hum = sum(a * _tone(50 * k) for k, a in ((1, 1.0), (2, 0.5), (3, 0.25), (6, 0.1)))
     whine = _tone(410) * 0.08 * _lfo(0.5, 0.4)
     rumble = _shaped(21, 20, 250, -3) * 0.6
-    return _norm(hum * 0.5 + whine + rumble)
+    mid = _norm(_overtones(50)) * _lfo(0.5, 0.2) + 0.8 * _shaped(121, 150, 800, -3)
+    return _with_mid(_norm(hum * 0.5 + whine + rumble), mid, 0.3)
 
 
 def synth_turbine() -> np.ndarray:
@@ -395,7 +414,8 @@ def synth_turbine() -> np.ndarray:
     rumble = _shaped(22, 25, 900, -4)
     blade = (_tone(29) + 0.5 * _tone(58) + 0.3 * _tone(87)) * 0.35
     gear = _tone(310) * 0.06
-    return _norm((rumble + blade + gear) * _lfo(29 / 7, 0.25))
+    mid = (0.5 * _norm(_overtones(29)) + _shaped(122, 150, 800, -3)) * _lfo(29 / 7, 0.4)
+    return _with_mid(_norm((rumble + blade + gear) * _lfo(29 / 7, 0.25)), mid, 0.3)
 
 
 def synth_electric() -> np.ndarray:

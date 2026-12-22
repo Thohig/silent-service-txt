@@ -1,6 +1,7 @@
 // En låtsas-AudioContext för ljudets tester (happy-dom har ingen Web Audio): noderna minns sina värden, kopplingar och
 // start/stopp, och klockan flyttas för hand.
 import { Ljud } from "../src/ljud/ljud";
+import type { Handelser } from "../src/ljud/mixer";
 
 export class Param {
   value: number;
@@ -39,10 +40,17 @@ export class Fejkkontext {
   createGain() { return Object.assign(new Nod(), { gain: new Param(1) }); }
   createStereoPanner() { return Object.assign(new Nod(), { pan: new Param(0) }); }
   createWaveShaper() { return Object.assign(new Nod(), { curve: null as Float32Array | null }); }
+  createBiquadFilter() { return Object.assign(new Nod(), { type: "", frequency: new Param(350), Q: new Param(1) }); }
+  createConvolver() { return Object.assign(new Nod(), { buffer: null as unknown }); }
+  createBuffer(kanaler: number, n: number, sampleRate: number) {
+    const d = Array.from({ length: kanaler }, () => new Float32Array(n));
+    return { numberOfChannels: kanaler, sampleRate, getChannelData: (k: number) => d[k]! };
+  }
+  sampleRate = 22050;
   createBufferSource() { const k = new Kalla(); this.kallor.push(k); return k; }
   async decodeAudioData(b: ArrayBuffer) {
     const s = new TextDecoder().decode(b);
-    return { duration: Number(s.split(":")[1] ?? 1), namn: s.split(":")[0] } as unknown as AudioBuffer;
+    return { duration: Number(s.split(":")[1] ?? 1), namn: s.split(":")[0], numberOfChannels: 0, sampleRate: 22050 } as unknown as AudioBuffer;
   }
   resume() { return Promise.resolve(); }
   /** Källorna som spelar ljudet. */
@@ -50,12 +58,13 @@ export class Fejkkontext {
 }
 
 /** Manifestet och "filerna": varje ljud avkodas till {namn, duration}. */
-export function fejkljud(ljud: Record<string, { slinga?: boolean; langd?: number }>): { ljud: Ljud; ctx: Fejkkontext; hamtat: string[] } {
+export function fejkljud(ljud: Record<string, { slinga?: boolean; langd?: number; varianter?: string[]; handelser?: Handelser }>): { ljud: Ljud; ctx: Fejkkontext; hamtat: string[] } {
   const ctx = new Fejkkontext();
   const hamtat: string[] = [];
   const manifest = {
     rate: 22050, pad: 5512,
-    ljud: Object.fromEntries(Object.entries(ljud).map(([k, v]) => [k, { fil: `${k}.mp3`, slinga: v.slinga ?? false, rutor: 132300, v: "x" }])),
+    ljud: Object.fromEntries(Object.entries(ljud).map(([k, v]) => [k, { fil: `${k}.mp3`, slinga: v.slinga ?? false, rutor: 132300, v: "x",
+      ...(v.varianter && { varianter: v.varianter }), ...(v.handelser && { handelser: v.handelser }) }])),
   };
   const enc = new TextEncoder();
   const hamta = async (url: string) => {

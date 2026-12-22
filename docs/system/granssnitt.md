@@ -141,6 +141,21 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   och bojar var 30:e, och genast det som är 10 dB starkare än det förra. Nära (sonarrummets gränser: 110 dB för
   detonationer, 45 för plask), avfyringar och brytningsljud hörs alltid, och alla skarpa detonationer i 15 min efter vårt
   eget skott (det kan vara vår träff). Mätningen: `kalibrering/README.md`, Hur ofta ljuden hörs.
+- **Ljudens klang i webbklienten** (L2, 2026-12-22; ingen har lyssnat, bara mätt):
+  - *Mellanregister:* `ambience._with_mid` lägger 150–800 Hz till det som annars bara är bas (reaktorn, turbinen, `turbin_*`,
+    explosionen, kärnladdningen, avfyringen, `dan`), utan högre RMS eller topp. Gäller också verkstaden, som delar syntesen.
+  - *Varianter* (`web/ljud.py` `VARIANTER`, filerna `hydrofon/ping_2` …): `Mixer.spela` väljer en annan än den förra. Vilken är
+    slump i klienten (`Mixer.slump`), filerna är desamma varje gång. De hämtas första gången ljudet spelas.
+  - *Händelser* (`HANDELSER`, mappen `handelser/`): knak, droppar, slag, grepp, repliker och tickande rör ligger inte i slingan
+    utan strös ut av mixern med oregelbundna mellanrum så länge lagret hörs, genom lagrets styrka och panorering. Rummens ljud
+    får dem på köpet (sorlet, torpedrummets droppar, kondensen, ångan): `AVDELNINGSLJUD` är oförändrad. Verkstaden har dem kvar i slingan.
+  - *Svagt hört* (`src/ljud/klang.ts`): lågpass och efterklang efter signalöverskottet, för hydrofonens ljud (`hydrofonklang`;
+    en ping är klar från 90 dB, bojens från 60, annat vid full volym) och för kontakternas propellrar (`Mal.klarhet`). Det är hur väl vi hör, inte
+    ett avstånd, och visas inte.
+  - *Propellrarnas takt* (`mal.ts` `propellertakt`): plottets fart mot den fart ljudet är gjort för (handelsfartyg och okänd 12 kn, örlog
+    18, ubåt 8), 0,65–1,5, bara när kontakten hålls och lösningen är god eller säker (`plottetsFarter`, ur översiktens `ContactRow`).
+  - *Skarven:* `skarva` tonar slingans sista 20 ms över i det som står före dess början, så att kodningens fel inte blir ett klick.
+  Mätningen: `kalibrering/README.md`, Hur ljuden låter i siffror.
 - **Hyttens ljud i webbklienten** (M6.7–6.8, 2026-12-20): båten dämpad genom skottet (`mal.ts` `dampat`, som
   `ambience.muffled`), snabbtelefonen och ordonnansens knackning som larmen till `xo.ring` och `xo.orderly`
   (`ljud.larm_per_typ`). Rösten där kaptenen är (`ljudbord.ts` `talEffekt`, som `audio.speech_effect`): talsyntesen går
@@ -158,8 +173,8 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   (1,9 s) och läggs (1,6 s), muggen som glider (1,2 s); sjunkbomben inifrån (`dan`, 3,8 s). Gamla under nya namn:
   smygmotorn (`ombord/electric`), reaktorpumparna (`reactor`), läckan (`flooding`), reparationen (`repair`,
   `repair_quiet`), länspumpen (`pumps`), sjön (`waves`), skrovknak och stön (`creak`, `groan`), ventilationen
-  (`aircon`), kortvågsbruset (`meny/static`) och ratten (`larm/shortwave`). ~0,63 MB till (2,16 ⇒ 2,80 MB), hämtat
-  först när ett rum ber om det. Klientens prov (`test/avdelningsljud.test.ts`) läser namnen ur
+  (`aircon`), kortvågsbruset (`meny/static`) och ratten (`larm/shortwave`). ~0,5 MB, hämtat
+  först när ett rum ber om det (alla ljud tillsammans högst 2,5 MB, `test_webbljud.py`). Klientens prov (`test/avdelningsljud.test.ts`) läser namnen ur
   `test/fixturer/ljudnamn.json`: ändras ljuden, kör `uv run python web/ljud.py --namn` och committa.
 - **Ljudet ombord och skadekontrollen** (`ui/ambience.py`, `ambient_targets`, 2026-11-25): statusraden bär
   `pumps` (bilge/trim), `leak_rate`, `repairing` (loud/quiet) och `hushed`. En läcka sprutar (`flooding`, efter

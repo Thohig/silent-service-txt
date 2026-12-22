@@ -297,7 +297,7 @@ export class Spelskarm {
     if (this.vy) this.vy.visa(spel);
     else this.visaOversikt(spel);
     if (spel.lage) this.visaPlatser(spel);
-    this.ljudbord?.lage(v.status, v.heard ?? []);
+    this.ljudbord?.lage(v.status, v.heard ?? [], v.overview);
     if (spel.antecknat) this.logg.system(this.nu, ORD.fel.svar);   // `fel …`: rummet har antecknat det (V3)
     for (const e of handelser) {
       if (e._typ === "ReportDelivered") this.rapport(e.report, e.t);

@@ -3,6 +3,25 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – L2: ljudens kvalitet
+
+- **I spel:** explosionerna, kärnladdningen, avfyringen, reaktorn och turbinen har fått ett mellanregister, så att de ska höras
+  också i en bärbar dators högtalare.
+- **Samma ljud kommer inte två gånger i rad:** ping, detonation och is finns i fyra varianter, plask, brytningsljud och avfyring i tre.
+- **Det som hörs svagt låter dovare och med mer eko**, inte bara lägre. Det följer signalöverskottet, som är det enda klienten vet,
+  och gäller också propellrarna i bakgrunden. En ren ton (ping, undervattenstelefon) behåller sin ton.
+- **Propellrarna går fortare när målet gör det:** takten följer plottets skattade fart när lösningen är god eller säker, annars som
+  förut. Farten är den som redan står i översiktens kontakttabell; inget nytt skickas från servern.
+- **Knak, droppar, reparationens slag och sorlet** kommer med oregelbundna mellanrum i stället för på samma ställe var 6:e sekund.
+- **Bara ljudet** är ändrat: loggen, rapporterna och `sim/` är desamma. Verkstaden får mellanregistret, inte resten.
+- **Var:** `web/client/src/ljud/klang.ts` (ny), `mixer.ts` (varianter, händelser, eko, `skarva`), `mal.ts` (`propellertakt`,
+  `plottetsFarter`), `web/ljud.py` (`VARIANTER`, `HANDELSER`, `beds`), `ui/ambience.py` (`_with_mid`), `ui/audio.py`. Tester:
+  `test/ljudkvalitet.test.ts`, `tests/test_webbljud.py`.
+- **Mätt** (`kalibrering/ljudmat.py`; ingen har lyssnat): genom en högtalare utan bas låter explosionen 3,7 dB starkare,
+  kärnladdningen 5,2, reaktorn 5,2, turbinen 3,5, avfyringen 1,9 och smällen i avdelningen 12,7, medan den totala nivån är
+  0,4–2,0 dB lägre. A-vägt, närmare hur örat hör, är de flesta av dem däremot 3–6 dB starkare också i hörlurar. Slingornas skarvar
+  är inte större än slingans egna knyckar, och filerna är 2,46 MB (förut 2,79).
+
 ## 2026-12-22 – L1 rättat efter granskningen: jakten hörs hela vägen, och bara det som hörts räknas
 
 - **I spel:** en jagare som jagar oss hörs tätt så länge jakten pågår. Förut gällde det bara den första minuten, och sedan

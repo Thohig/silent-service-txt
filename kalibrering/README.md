@@ -192,6 +192,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, frön (antal, `3,7,9`, `1-16`, `frö=3`); `riktmärke` också andra scenarier; `--ut FIL` rådatan som JSON, `ihop FIL…` slår ihop till samma rapport; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`), undvik (mätningen av jakten: under skiktet på smygmotorn när de har oss); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna, jakterna ur sanningen (undan, förlorad, pågår) |
 | `matning_ci.py` | samma argument som `varld.py` och `namn=`; mäter arbetsträdet som det är i GitHub Actions (`matning.yml`), ett frö per jobb | rapporten som `varld.py` lokalt, sparad i `.matning/<namn>/` |
 | `ljudspel.py` | `område= frön=1,2 timmar=4 ut=.matning/ljud`; läses av `web/client/mat_ljud.mjs` | ja-boten i världens hav: hur ofta varje ljud hörs i klienten, tid 1 och tid 10 (Hur ofta ljuden hörs) |
+| `ljudmat.py` | namn …, `--rot KATALOG`, `--filer KATALOG` | webbklientens ljud i siffror: nivå, klang, skarvar och storlek (Hur ljuden låter i siffror) |
 | `varld_last.py` | världspatrullen: lasten (processor, minne, sparfil) med 1–8 båtar i tid 1 och 10 |
 | `profil.py` | `--scenario KEY` eller `--varld N`, `--minuter`, `--frö`, `--vyer`, `--spara`, `--utan-cprofile`, `--json` | ja-boten med vyerna packade som servern och sparandet; ms per spelsekund och båt för varje del (egen tid) och cProfile (under Profilering) |
 | `omraden_last.py` | båtar per område (`8`, `4,4`), timmar, tid, varm, vägg_min | lasten genom en lokalt startad server: en bot per båt genom lobbyn, minnet och processorn per områdesprocess och lobbyn (5.6) |
@@ -324,6 +325,37 @@ tabellen ovan är från före det) och skriver hur många av jägarnas pingar p�
 
 I tid 10 är resten tätare än varannan sekund i verklig tid. Pingarna per minut över hela patrullen i tid 10 blev 3,45 ⇒ 3,75
 (karibien), 3,87 ⇒ 4,25 (norska) och 2,09 ⇒ 2,29 (clyde), och utan någon nära är det högst 5 på en minut som förut.
+
+## Hur ljuden låter i siffror
+
+`ljudmat.py` (L2, 2026-12-22) mäter det `web/ljud.py` gör: nivån, nivån genom en bärbar dators högtalare (förenklad: högpass
+180 Hz, 24 dB/oktav), A-vägd nivå, andelen energi över 150 Hz, och för filerna storlek, topp och slingornas skarvar.
+Det är siffror: ingen har lyssnat.
+
+```bash
+uv run python kalibrering/ljudmat.py explosion reactor            # ljuden vars namn innehåller orden; utan ord: alla
+uv run python kalibrering/ljudmat.py --rot KATALOG explosion      # en annan version (git archive), före och efter
+uv run python web/ljud.py /tmp/ljud && uv run python kalibrering/ljudmat.py --filer /tmp/ljud
+```
+
+L2, före ⇒ efter:
+
+| ljud | RMS, dB | högtalaren, dB | A-vägt, dB | över 150 Hz |
+|---|---|---|---|---|
+| explosion | −12,8 ⇒ −14,7 | −23,1 ⇒ −19,4 | −28,1 ⇒ −24,2 | 11 ⇒ 46 % |
+| nuclear | −9,8 ⇒ −11,8 | −23,1 ⇒ −17,9 | −28,7 ⇒ −22,9 | 6 ⇒ 32 % |
+| launch | −20,7 ⇒ −21,6 | −25,8 ⇒ −23,9 | −26,6 ⇒ −27,3 | 32 ⇒ 68 % |
+| reactor | −8,7 ⇒ −10,7 | −22,1 ⇒ −16,9 | −27,8 ⇒ −22,0 | 9 ⇒ 37 % |
+| turbine | −11,3 ⇒ −11,7 | −19,6 ⇒ −16,1 | −23,9 ⇒ −20,4 | 17 ⇒ 41 % |
+| dan (avdelningen) | −18,9 ⇒ −19,7 | −37,4 ⇒ −24,7 | −41,0 ⇒ −29,8 | 2 ⇒ 36 % |
+
+Den totala nivån är alltså lägre, men örat är känsligare i mellanregistret: A-vägt är alla utom avfyringen 3–6 dB starkare
+(`dan` 11) också i hörlurar. Det går inte att få dem hörda i högtalaren helt utan det.
+
+Slingorna: skarven är högst 0,61 av slingans egna största knyckar (99,9 %) för alla, efter klientens övertoning på 20 ms; utan den
+var den 45 gånger för `dread` och 17 för `groan`, som bara har bas (den värsta före L2: 11,6). Mixern med riktig Web Audio (`OfflineAudioContext` i Chromium, ett prov
+för hand): en svag detonation (10 dB) har 11 dB mindre över 1,5 kHz mot sin egen nivå och 39 dB mer kvar efter 3 s än förut, en stark är oförändrad;
+åtta starka ljud och fyra lager på en gång når −0,1 dB. Händelserna i slingorna blir 20–94 i minuten och slingan med dem 0,2–3,4 dB svagare än förut.
 
 ## Snabbmätningen och dötiden
 

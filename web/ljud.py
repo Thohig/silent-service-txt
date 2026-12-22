@@ -6,15 +6,21 @@
 Samma syntes som Textual-versionen spelar (`ui/ambience.py`, `ui/audio.py`, `ui/menu_audio.py`), så att ljudet bara
 finns på ett ställe. Radio Moskvas inspelningar (`ui/radio/`) går genom `menu_audio.radio_voice` här, inte i klienten.
 
-Filerna är MP3 (libsndfile genom `soundfile`, ~1,5 MB i allt; som wav 15 MB), i mappar efter slag:
+Filerna är MP3 (libsndfile genom `soundfile`, högst 2,5 MB i allt, `test_webbljud.py`), i mappar efter slag:
 
-    ombord/    båtens slingor (`ambience.synth_ambience`, 6 s)
+    ombord/    båtens slingor (`ambience.synth_ambience`, 6 s; de med händelser utan dem, `beds`)
     larm/      larmen, klockorna och kortvågen (`audio.synth_cues`)
     hydrofon/  det sonaren hör och de egna ljuden (`audio.synth_transients`)
     meny/      menyns slingor och engångsljud (`menu_audio.synth_menu`, `synth_oneshots`)
     radio/     sändningarna, filnamnet som inspelningens (textens kontrollsumma)
     avdelning/ avdelningarnas egna ljud (`synth_avdelning`, slingorna 6 s, och `synth_avdelning1`), till rummen
                i båten som karta; klienten känner dem med namn (`src/ljud/avdelning.ts`, `AVDELNINGSLJUD`)
+    handelser/ det som händer i slingorna (L2): knak, droppar, slag, repliker, var för sig (`synth_handelser`)
+
+En slinga på 6 s där samma knak kommer på samma ställe hörs som en slinga. Därför ligger händelserna för sig:
+`HANDELSER` säger vilka som hör till en slinga och hur långt emellan, och klientens mixer strör ut dem så länge
+lagret hörs. Hydrofonens ljud som upprepas har varianter (`VARIANTER`, `hydrofon/ping_2` …): mixern väljer en annan än
+den förra. Båda står i manifestet; den som spelar ett ljud behöver bara dess namn.
 
 En MP3 börjar med avkodarens fördröjning och slutar med utfyllnad, så en slinga får `PAD_S` av sig själv vikt runt i
 båda ändar. Ljudet är periodiskt, så varje fönster på exakt `rutor` rutor därinne är sömlöst: klienten loopar från
@@ -36,8 +42,26 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 PAD_S = 0.25                 # så mycket av slingan som viks runt i varje ände
-COMPRESSION = 0.2            # libsndfile: 0 bäst kvalitet … 1 minst fil
+COMPRESSION = 0.4            # libsndfile: 0 bäst kvalitet … 1 minst fil
 MANIFEST = "ljud.json"
+
+
+# Hydrofonens ljud i flera varianter: så många av var (den första är verkstadens och har namnet utan nummer).
+VARIANTER = {"ping": 4, "explosion": 4, "splash": 3, "ice": 4, "breakup": 3, "launch": 3}
+
+# Slingan ⇒ (händelserna i den, sekunder emellan (minst, mest; oftare kort än långt), styrka mot lagret).
+HANDELSER = {
+    "ombord/creak": ([f"handelser/knak{i}" for i in range(1, 7)], (0.3, 3.3), 1.0),
+    "ombord/groan": ([f"handelser/knak{i}" for i in range(1, 7)], (1.0, 7.0), 0.25),
+    "ombord/drip": ([f"handelser/dropp{i}" for i in range(1, 6)], (0.15, 2.0), 1.0),
+    "ombord/repair": ([f"handelser/slag{i}" for i in range(1, 6)], (0.35, 3.5), 1.0),
+    "ombord/repair_quiet": ([f"handelser/grepp{i}" for i in range(1, 5)], (0.8, 4.0), 1.0),
+    "ombord/crew": ([f"handelser/replik{i}" for i in range(1, 7)] + ["handelser/klirr"], (0.2, 2.5), 0.9),
+    "avdelning/sorl": ([f"handelser/replik{i}" for i in range(1, 7)] + ["handelser/sked"], (0.1, 1.8), 0.8),
+    "avdelning/torpedrum": ([f"handelser/dropp{i}" for i in range(1, 6)], (0.5, 4.0), 0.45),
+    "avdelning/kondens": ([f"handelser/dropp{i}" for i in range(1, 6)], (0.5, 4.5), 1.0),
+    "avdelning/anga": ([f"handelser/tick{i}" for i in range(1, 5)], (0.1, 1.8), 0.5),
+}
 
 
 def groups() -> dict[str, tuple[bool, dict[str, np.ndarray]]]:
@@ -45,14 +69,15 @@ def groups() -> dict[str, tuple[bool, dict[str, np.ndarray]]]:
     from ui import ambience, audio, menu_audio
     menu = menu_audio.synth_menu()
     return {
-        "ombord": (True, ambience.synth_ambience()),
+        "ombord": (True, {**ambience.synth_ambience(), **beds()}),
         "larm": (False, audio.synth_cues()),
-        "hydrofon": (False, audio.synth_transients()),
+        "hydrofon": (False, {**audio.synth_transients(), **synth_varianter()}),
         "meny": (True, menu),
         "meny1": (False, menu_audio.synth_oneshots()),
         "radio": (False, radio()),
         "avdelning": (True, synth_avdelning()),
         "avdelning1": (False, synth_avdelning1()),
+        "handelser": (False, synth_handelser()),
     }
 
 
@@ -79,11 +104,8 @@ def radio() -> dict[str, np.ndarray]:
 
 def _fband(x: np.ndarray, lo: float, hi: float, tilt: float = 0.0) -> np.ndarray:
     """Bandpass i frekvensplanet (mjuka kanter), tilt dB/oktav."""
-    from ui.ambience import RATE
-    f = np.maximum(np.fft.rfftfreq(len(x), 1 / RATE), 1.0)
-    g = np.clip((f - lo * 0.7) / (lo * 0.3 + 1e-9), 0, 1) * np.clip((hi * 1.3 - f) / (hi * 0.3), 0, 1)
-    g = g * (f / max(lo, 1.0)) ** (tilt / 6.02)
-    return np.fft.irfft(np.fft.rfft(x) * g, len(x))
+    from ui.audio import _band
+    return _band(x, lo, hi, tilt)
 
 
 def _rnd(seconds: float, seed: int) -> np.ndarray:
@@ -154,24 +176,85 @@ def _groups(seed: int, count: int) -> str:
     return "".join(" ".join(DIGITS[str(int(d))] for d in rng.integers(0, 10, 5)) + "/" for _ in range(count))
 
 
+def synth_varianter() -> dict[str, np.ndarray]:
+    """Varianterna utom den första, lika starka som den (RMS)."""
+    from ui import audio
+    out = {}
+    for name, count in VARIANTER.items():
+        make = getattr(audio, f"synth_{name}")
+        rms = np.sqrt(np.mean(make() ** 2))
+        for i in range(1, count):
+            x = make(i)
+            x = x * rms / np.sqrt(np.mean(x ** 2))
+            out[f"{name}_{i + 1}"] = x * min(1.0, 0.95 / np.max(np.abs(x)))
+    return out
+
+
+def beds() -> dict[str, np.ndarray]:
+    """Ombords slingor som har händelser (`HANDELSER`), utan dem: det som ligger under, i samma styrka som förut."""
+    from ui.ambience import _lfo, _norm, _shaped
+    voices = _shaped(261, 250, 700, -2) * _lfo(1 / 3, 0.5) * _lfo(1.5, 0.4) + 0.4 * _shaped(262, 900, 1500, 0) * _lfo(5 / 6, 0.6)
+    return {
+        "creak": 0.12 * _norm(_shaped(231, 60, 400, -4) * _lfo(1 / 3, 0.6)),             # stålet som spänner sig
+        "groan": _norm(_shaped(32, 25, 140, -6) * _lfo(0.33, 0.8) * _lfo(1 / 6, 0.5, 2.0)),
+        "drip": 0.35 * _norm(_shaped(43, 80, 900, -4) * _lfo(1 / 3, 0.9)),
+        "repair": 0.12 * _norm(_shaped(46, 200, 3000, -2) * _lfo(0.8, 0.9)),
+        "repair_quiet": 0.25 * _norm(_shaped(48, 1500, 6000, -1) * _lfo(1.5, 1.0)),
+        "crew": 0.12 * _norm(voices),
+    }
+
+
+def synth_handelser() -> dict[str, np.ndarray]:
+    """Det som händer i slingorna, var för sig (`HANDELSER`)."""
+    from ui import ambience
+    from ui.ambience import RATE
+
+    def stal(x: np.ndarray) -> np.ndarray:                            # stål, inte plåtburk (`ambience.synth_creak`)
+        return _ends(_fband(np.pad(x, (0, 400)), 40, 1400, 0), 0.003, 0.01)
+
+    def replik(seed: int) -> np.ndarray:
+        """Några stavelser genom ett skott: tonfallet hörs, inga ord (`ambience.synth_crew`)."""
+        rng = np.random.default_rng(seed)
+        parts = []
+        for _ in range(rng.integers(3, 8)):
+            parts += [ambience._syllable(rng), np.zeros(int(RATE * rng.uniform(0.02, 0.09)))]
+        x = np.concatenate(parts)
+        f = np.fft.rfftfreq(len(x), 1 / RATE)
+        spec = np.fft.rfft(x) * (np.exp(-0.5 * ((f - 480) / 250) ** 2) + 0.5 * np.exp(-0.5 * ((f - 1150) / 290) ** 2))
+        return _ends(np.fft.irfft(spec, len(x)), 0.01, 0.05)
+
+    def ton(f: float, seconds: float, decay: float) -> np.ndarray:
+        t = _tt(seconds)
+        return _ends(np.sin(2 * np.pi * f * t) * np.exp(-t * decay), 0.002, 0.03)
+
+    def tick(seed: int) -> np.ndarray:
+        t = _tt(0.12)
+        return _ends(_fband(_rnd(0.12, seed), 900, 7000, -1) * np.exp(-t * 180) + 0.3 * ton(2100 + 130 * (seed % 7), 0.12, 60),
+                     0.0005, 0.02)
+
+    out = {}
+    for i in range(1, 7):
+        out[f"knak{i}"] = _pk(stal(ambience._creak_sound(np.random.default_rng(310 + i))), 0.9)
+        out[f"replik{i}"] = _pk(replik(340 + i), 0.9)
+    for i in range(1, 6):
+        out[f"dropp{i}"] = _pk(_ends(np.pad(ambience._drop(np.random.default_rng(320 + i)), (0, 300)), 0.001, 0.01), 0.9)
+        out[f"slag{i}"] = _pk(_ends(ambience._bang(np.random.default_rng(330 + i)), 0.0005, 0.03), 0.9)
+    for i in range(1, 5):
+        out[f"grepp{i}"] = _pk(_ends(ambience._ratchet(np.random.default_rng(350 + i)), 0.002, 0.02), 0.9)
+        out[f"tick{i}"] = _pk(tick(360 + i), 0.9)
+    out["klirr"] = 0.35 * ton(740, 0.4, 12)
+    out["sked"] = 0.25 * ton(2500, 0.25, 22)
+    return out
+
+
 def synth_avdelning() -> dict[str, np.ndarray]:
     """Avdelningarnas slingor (6 s, sömlösa som `ambience.synth_ambience`)."""
-    from ui.ambience import RATE, _events, _lfo, _norm, _shaped, _tone
+    from ui.ambience import RATE, _lfo, _norm, _overtones, _shaped, _tone, _with_mid
 
-    def drop(rng):
-        n = int(RATE * rng.uniform(0.04, 0.08))
-        t = np.arange(n) / RATE
-        f = rng.uniform(900, 1700) * (1 + 2.2 * t / t[-1])
-        return np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-t / 0.02) * rng.uniform(0.4, 1.0)
-
-    def tick(rng):
-        n = int(RATE * 0.03)
-        return rng.standard_normal(n) * np.exp(-np.arange(n) / (n / 6)) * rng.uniform(0.3, 1.0)
-
-    # torpedrummet: hydrauliken som håller trycket (pumpens vin, ett ackumulatorandetag), droppar i rännan
+    # torpedrummet: hydrauliken som håller trycket (pumpens vin, ett ackumulatorandetag); dropparna i rännan strös ut
     hydraulic = (_tone(150) * 0.35 + _tone(300) * 0.15 + _tone(450) * 0.06) * _lfo(1 / 3, 0.35)
     breath = _shaped(101, 60, 700, -4) * _lfo(1 / 6, 0.8) * 0.5
-    torpedrum = _norm(hydraulic + breath + 0.45 * _norm(_events(102, 5, drop)) + 0.12 * _shaped(103, 300, 3000, -3))
+    torpedrum = _norm(hydraulic + breath + 0.12 * _shaped(103, 300, 3000, -3))
 
     # trådtrumman: trumman snurrar (spärrens klick i jämn takt) och tråden viner ut genom genomföringen
     click = np.zeros(len(hydraulic))
@@ -188,15 +271,15 @@ def synth_avdelning() -> dict[str, np.ndarray]:
         shaft = (_tone(blade) + 0.5 * _tone(2 * blade) + 0.3 * _tone(3 * blade)) * 0.4
         whine = (_tone(gear) + 0.4 * _tone(gear * 2)) * 0.12 * _lfo(0.5, 0.3)
         hiss = _shaped(seed + 1, 1500, 6000, -1) * steam
-        return _norm((rumble + shaft + whine + hiss) * _lfo(blade / 7, 0.2))
+        mid = (0.5 * _norm(_overtones(blade)) + _shaped(seed + 30, 150, 800, -3)) * _lfo(blade / 7, 0.3)
+        return _with_mid(_norm((rumble + shaft + whine + hiss) * _lfo(blade / 7, 0.2)), mid, 0.3)
 
     turbin_lag = turbin(111, 12, 500, 230, 0.08)
     turbin_halv = turbin(113, 21, 900, 410, 0.14)
     turbin_full = turbin(115, 33, 1600, 650, 0.22)
 
-    # ånga och värme: läckande ånga vid en fläns, rören som tickar när de värms
-    anga = _norm(_shaped(121, 2000, 8000, 0) * _lfo(0.5, 0.25) * 0.6 + _shaped(122, 300, 1500, -3) * 0.3
-                 + 0.4 * _norm(_events(123, 10, tick)))
+    # ånga och värme: läckande ånga vid en fläns (rören som tickar när de värms strös ut)
+    anga = _norm(_shaped(121, 2000, 8000, 0) * _lfo(0.5, 0.25) * 0.6 + _shaped(122, 300, 1500, -3) * 0.3)
 
     # morse som tas emot: chiffergrupper på en bärare som fadar, i kortvågsbrus (takten: playbackRate)
     keying = _morse_keying(_groups(141, 1), 142)
@@ -215,19 +298,12 @@ def synth_avdelning() -> dict[str, np.ndarray]:
     vind = _norm(_shaped(161, 200, 4000, -2) * gust + _tone(620) * 0.05 * gust
                  + _shaped(162, 60, 900, -4) * _lfo(1 / 3, 0.9, 1.9) * 0.6)
 
-    # kondens på djupet: glesa droppar mot plåt i ett tyst torn
-    kondens = _norm(_events(171, 4, drop) + _shaped(172, 100, 1200, -6) * 0.03)
+    # kondens på djupet: ett tyst torn (dropparna mot plåten strös ut)
+    kondens = 0.05 * _norm(_shaped(172, 100, 1200, -6))
 
-    # mässen: sorl utan ord (många stavelser utsmetade till en matta), en sked mot en mugg
-    from ui.ambience import _phrase_events
-    talk = sum(_phrase_events(181 + i, 6) for i in range(5))
-    spec = np.fft.rfft(talk)
-    f = np.fft.rfftfreq(len(talk), 1 / RATE)
-    spec *= np.exp(-0.5 * ((f - 420) / 220) ** 2) + 0.4 * np.exp(-0.5 * ((f - 1100) / 260) ** 2)
-    murmur = np.fft.irfft(spec, len(talk))
-    spoon = _events(186, 2, lambda r: np.sin(2 * np.pi * r.uniform(2200, 2800) * np.arange(int(RATE * 0.25)) / RATE)
-                    * np.exp(-np.arange(int(RATE * 0.25)) / RATE * 22) * 0.15)
-    sorl = _norm(_norm(murmur) + spoon + _shaped(187, 100, 2000, -3) * 0.15)
+    # mässen: sorl utan ord, en matta av röster (replikerna och skeden mot muggen strös ut)
+    sorl = 0.45 * _norm(_shaped(181, 220, 650, -2) * _lfo(1 / 3, 0.4) * _lfo(11 / 6, 0.3) * _lfo(17 / 6, 0.3, 1.0)
+                        + 0.5 * _shaped(182, 850, 1400, 0) * _lfo(7 / 6, 0.5) + 0.2 * _shaped(187, 100, 2000, -3))
 
     return {"torpedrum": torpedrum, "trad": trad, "turbin_lag": turbin_lag, "turbin_halv": turbin_halv,
             "turbin_full": turbin_full, "anga": anga, "morse": morse, "sandare": sandare,
@@ -236,7 +312,7 @@ def synth_avdelning() -> dict[str, np.ndarray]:
 
 def synth_avdelning1() -> dict[str, np.ndarray]:
     """Avdelningarnas engångsljud."""
-    from ui.ambience import RATE
+    from ui.ambience import RATE, _with_mid
 
     # kättingen och vinschen: torpeden hissas in på lastbordet, länk för länk, motorn som drar
     secs = 4.0
@@ -326,7 +402,10 @@ def synth_avdelning1() -> dict[str, np.ndarray]:
     rr = np.random.default_rng(281)
     for i in range(18):
         _at(rattle, _clank(0.15, 290 + i, rr.uniform(700, 2400)) * rr.uniform(0.1, 0.35), rr.uniform(0.05, 1.6))
-    dan = _ends(_pk(1.1 * thud + 0.9 * _pk(rumble) + 0.4 * hull + 0.5 * rattle, 0.95), 0.003, 0.6)
+    low = _pk(1.1 * thud + 0.9 * _pk(rumble) + 0.4 * hull + 0.5 * rattle, 0.95)
+    mid = _pk(_fband(_rnd(secs, 282), 150, 800, -3)) * (np.exp(-t * 2.5) + np.exp(-t * 15)) \
+        + 0.35 * (np.sin(2 * np.pi * 233 * t) + 0.6 * np.sin(2 * np.pi * 517 * t)) * np.exp(-t * 4)
+    dan = _ends(_with_mid(low, mid, 0.35, punch=True), 0.003, 0.6)
 
     return {"katting": katting, "lucka": lucka, "skott": skott, "avrinning": avrinning,
             "kort_blandas": kort_blandas, "kort_laggs": kort_laggs, "mugg": mugg, "dan": dan}
@@ -356,6 +435,10 @@ def build(out: Path) -> dict:
             (out / f"{key}.mp3").write_bytes(data)
             sounds[key] = {"fil": f"{key}.mp3", "slinga": loops, "rutor": int(len(x)),
                            "v": hashlib.sha1(data).hexdigest()[:10]}
+    for name, count in VARIANTER.items():
+        sounds[f"hydrofon/{name}"]["varianter"] = [f"hydrofon/{name}_{i}" for i in range(2, count + 1)]
+    for key, (names, between, gain) in HANDELSER.items():
+        sounds[key]["handelser"] = {"ljud": names, "mellan": list(between), "styrka": gain}
     manifest = {"rate": RATE, "pad": pad, "ljud": sounds}
     (out / MANIFEST).write_text(json.dumps(manifest, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
                                 encoding="utf-8")
