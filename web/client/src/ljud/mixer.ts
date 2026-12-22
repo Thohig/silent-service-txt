@@ -5,6 +5,7 @@
 //   enstaka: AudioBufferSourceNode → GainNode (→ StereoPannerNode) ─────┤
 //   svagt hört (klang.ts): lågpass före GainNode, och en del genom ekot (ConvolverNode) ─┤
 //   händelser i en slinga (knak, droppar …): AudioBufferSourceNode → GainNode → lagrets GainNode
+//   spelarens volymer (volym.ts): allt ovan går genom sin grupps nod, larm, hydrofon eller bakgrund (menyns ljud utan)
 //                                                       huvudvolym (GainNode) → tanh (WaveShaperNode) → högtalarna
 //
 // Pythons panorering ger cos/sin · √2 per kanal (mitten 1,0); StereoPannerNode ger cos/sin (mitten 0,71). Därför
@@ -16,11 +17,14 @@
 import ORD from "../ord.json";
 import { DOVAST_KONTAKT, type Klang, klangAv } from "./klang";
 import type { Mal } from "./mal";
+import { type Ljudgrupp, ljudgrupp, LJUDGRUPPER, type Volymer, volymstyrka } from "./volym";
 
 const L = ORD.ljud;
 const ROT2 = Math.SQRT2;
 const BEGRANS = 4;                       // tanh(x) för |x| ≤ 4; WaveShaper tar [-1, 1]
 const TYST = 1e-3;
+/** Så fort en ändrad volym slår igenom (tidskonstanten, s). */
+const VOLYM_GLID_S = 0.05;
 /** Slingans slut tonar över i det som står före dess början i filen, så att MP3:ans kodningsfel inte blir ett klick (s). */
 const SKARV_S = 0.02;
 /** Ekots längd (s) och hur fort det klingar av (per s): havets efterklang, som `audio._reverb`. */
@@ -145,6 +149,7 @@ export class Mixer {
   private bytt = 0;
   private _pa = true;
   private eko: ConvolverNode | null = null;
+  private grupper: Record<Ljudgrupp, GainNode>;
   /** Varianten som spelades senast, per ljud. */
   private forra = new Map<string, string>();
   stangd = false;
@@ -163,6 +168,8 @@ export class Mixer {
     this.ut.connect(tanh);
     tanh.connect(mal ?? ctx.destination);
     this.huvud.gain.setTargetAtTime(this.volym, ctx.currentTime, L.glid_s / 2);
+    const nod = () => { const g = ctx.createGain(); g.connect(this.huvud); return g; };
+    this.grupper = { larm: nod(), hydrofon: nod(), bakgrund: nod() };
     this.avslut = bank.vidNytt(() => this.tillampa());
   }
 
@@ -180,6 +187,28 @@ export class Mixer {
     if (this.stangd) return;
     this.huvud.gain.cancelScheduledValues(this.nu);
     this.huvud.gain.setTargetAtTime(pa ? this.volym : 0, this.nu, L.glid_s / 2);
+  }
+
+  /** Spelarens volymer (procent) för grupperna; `genast` utan glidning (en ny mixer). */
+  volymer(v: Volymer, genast = false): void {
+    for (const g of LJUDGRUPPER) {
+      const gain = this.grupper[g].gain;
+      gain.cancelScheduledValues(this.nu);
+      if (genast) gain.value = volymstyrka(v[g]);
+      else gain.setTargetAtTime(volymstyrka(v[g]), this.nu, VOLYM_GLID_S);
+    }
+  }
+
+  /** Full huvudvolym genast i stället för att tona in: ett kort ljud i en ny mixer. */
+  genast(): void {
+    if (!this._pa) return;
+    this.huvud.gain.cancelScheduledValues(this.nu);
+    this.huvud.gain.setValueAtTime(this.volym, this.nu);
+  }
+
+  private till(ljud: string, nyckel = ""): GainNode {
+    const g = ljudgrupp(ljud, nyckel);
+    return g ? this.grupper[g] : this.huvud;
   }
 
   /** Vad som ska höras nu (set_targets); nycklarna är lagren, `ljud` filen (t.ex. "ombord/reactor"). */
@@ -200,7 +229,7 @@ export class Mixer {
         lag = undefined;
       }
       if (!lag) {
-        const nytt = this.nyttLager(m);
+        const nytt = this.nyttLager(m, nyckel);
         if (!nytt) continue;                     // inte hämtat än: kommer när banken säger till
         lag = nytt;
         this.lager.set(nyckel, lag);
@@ -221,7 +250,7 @@ export class Mixer {
     }
   }
 
-  private nyttLager(m: Mal): Lager | null {
+  private nyttLager(m: Mal, nyckel: string): Lager | null {
     const buf = this.bank.buffert(m.ljud);
     const info = this.bank.info(m.ljud);
     const man = this.bank.manifest;
@@ -251,7 +280,7 @@ export class Mixer {
       klang.eko.connect(this.ekot());
     }
     gain.connect(pan);
-    pan.connect(this.huvud);
+    pan.connect(this.till(m.ljud, nyckel));
     kalla.start(this.nu, info.slinga ? man.pad / man.rate : 0);
     const lag: Lager = { ljud: m.ljud, kalla, gain, pan, klang, timer: null };
     if (info.handelser) {
@@ -289,7 +318,7 @@ export class Mixer {
     }
     this.eko = ctx.createConvolver();           // normaliserar själv styrkan
     this.eko.buffer = buf;
-    this.eko.connect(this.huvud);
+    this.eko.connect(this.grupper.hydrofon);     // bara hydrofonens ljud har eko
     return this.eko;
   }
 
@@ -366,13 +395,13 @@ export class Mixer {
     let sist: AudioNode = gain;
     if (pan === null) {
       gain.gain.value = styrka;
-      gain.connect(this.huvud);
+      gain.connect(this.till(namn));
     } else {
       gain.gain.value = styrka * 0.99;          // audio.stereo: · √2/2 · 1,4
       const p = ctx.createStereoPanner();
       p.pan.value = Math.max(-1, Math.min(1, pan));
       gain.connect(p);
-      p.connect(this.huvud);
+      p.connect(this.till(namn));
       sist = p;
     }
     let eko: GainNode | null = null;

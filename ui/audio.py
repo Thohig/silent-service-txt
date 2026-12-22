@@ -92,6 +92,7 @@ CUE_BY_TYPE = {
 TRANSIENT_SOUND = {
     "ping": ("ping", 60.0),
     "buoy_ping": ("buoy_ping", 40.0),
+    "dip_ping": ("dip_ping", 45.0),
     "buoy": ("splash", 30.0),
     "splash": ("splash", 40.0),
     "explosion": ("explosion", 120.0),
@@ -891,6 +892,16 @@ def synth_buoy_ping() -> np.ndarray:
     return _fade(_norm(out, 0.6), fade_out=0.15)
 
 
+def synth_dip_ping() -> np.ndarray:
+    """Helikopterns sänksonar: två korta pulser som glider nedåt, ljusare än jagarens långa ton."""
+    t = _t(0.09)
+    f = 6000 - 900 * t / 0.09
+    pulse = np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.minimum(1.0, np.minimum(t, 0.09 - t) / 0.008)
+    tone = np.concatenate([pulse, np.zeros(int(0.07 * RATE)), 0.8 * pulse])
+    out = _reverb(tone, 0.9, 4.5, 6500, seed=13, mix=0.3)
+    return _fade(_norm(out, 0.6), fade_out=0.15)
+
+
 def synth_splash(variant: int = 0) -> np.ndarray:
     """Något slår i vattnet ovanför: plask och bubbel."""
     n = _noise(0.9, 4 + 300 * variant)
@@ -1027,7 +1038,7 @@ def synth_blow() -> np.ndarray:
 
 def synth_transients() -> dict[str, np.ndarray]:
     return {"ping": synth_ping(), "own_ping": synth_own_ping(),
-            "buoy_ping": synth_buoy_ping(), "splash": synth_splash(),
+            "buoy_ping": synth_buoy_ping(), "dip_ping": synth_dip_ping(), "splash": synth_splash(),
             "explosion": synth_explosion(), "nuclear": synth_nuclear(),
             "breakup": synth_breakup(), "uwt": synth_uwt(), "ice": synth_ice(),
             "launch": synth_launch(), "decoy": synth_decoy(), "blow": synth_blow()}

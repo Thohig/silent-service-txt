@@ -53,7 +53,7 @@ VARIANTER = {"ping": 4, "explosion": 4, "splash": 3, "ice": 4, "breakup": 3, "la
 HANDELSER = {
     "ombord/creak": ([f"handelser/knak{i}" for i in range(1, 7)], (0.3, 3.3), 1.0),
     "ombord/groan": ([f"handelser/knak{i}" for i in range(1, 7)], (1.0, 7.0), 0.25),
-    "ombord/drip": ([f"handelser/dropp{i}" for i in range(1, 6)], (0.15, 2.0), 1.0),
+    "ombord/drip": ([f"handelser/dropp{i}" for i in range(1, 6)], (0.15, 2.0), 0.6),
     "ombord/repair": ([f"handelser/slag{i}" for i in range(1, 6)], (0.35, 3.5), 1.0),
     "ombord/repair_quiet": ([f"handelser/grepp{i}" for i in range(1, 5)], (0.8, 4.0), 1.0),
     "ombord/crew": ([f"handelser/replik{i}" for i in range(1, 7)] + ["handelser/klirr"], (0.2, 2.5), 0.9),

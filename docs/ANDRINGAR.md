@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – L3: ljuden som saknades, och skilda volymer
+
+- **I spel:** helikopterns sänksonar hörs: två korta, ljusa pulser som glider nedåt, skilda från jagarens långa ton. Den glesas som de
+  andra pingarna. Förut var den tyst fast sonar rapporterade den.
+- **Omladdningen och slammer hörs i centralen**, dämpade av skotten: kättingen när torpeden går in, bakluckan när den stängs, och lösa
+  föremål som far i durken när båten lutar brant. En kollision får smällen genom skrovet. Svagare i hytten, och omladdningen svagare
+  på smygmotorn och under jakt.
+- **Tre volymer** i inställningarna: larm, hydrofon och bakgrund, med ett kort prov när man ändrar. 100 % är blandningen som förut.
+  Larmen går inte under 50 %; bara `ljud av` tystar dem. Under spelet: `ljud larm 50`, `ljud hydrofon 50`, `ljud bakgrund av`.
+- **Skadekontrollens ljud** är omvägda mot varandra: reparationens slag och filningen 6 dB starkare, pumparna 4, dropparna 4 svagare.
+- **Bara ljudet** är ändrat: loggen, rapporterna och `sim/` är desamma. Verkstaden får sänksonaren och skadekontrollens nya styrkor.
+- **Var:** `web/client/src/ljud/volym.ts` och `egna.ts` (nya), `mixer.ts` (en nod per grupp), `ljudbord.ts`, `pingar.ts`, `sidor.ts`,
+  `ui/audio.py` (`synth_dip_ping`), `ui/ambience.py` och `mal.ts` (styrkorna). Tester: `test/ljudslag.test.ts` (inget slag tyst av
+  misstag), `test/volym.test.ts`, `test/pingar.test.ts`, `tests/test_webbljud.py`.
+- **Mätt** (`ljudspel.py`, `ljudmat.py --ombord`; ingen har lyssnat): sänksonaren 4,3 gånger i timmen i Karibien i tid 1 och 11,6 i
+  tid 10, fortfarande högst 5 pingar i minuten utan någon nära; slammer 1,2 och 4,2. Filerna är 2,47 MB.
+
 ## 2026-12-22 – L2: ljudens kvalitet
 
 - **I spel:** explosionerna, kärnladdningen, avfyringen, reaktorn och turbinen har fått ett mellanregister, så att de ska höras

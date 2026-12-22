@@ -225,6 +225,47 @@ describe("ljudbordet spelar pingarna efter läget", () => {
   });
 });
 
+describe("helikopterns sänksonar (L3)", () => {
+  const f = () => {
+    const x = fejkljud({ "hydrofon/dip_ping": {}, "hydrofon/ping": {} });
+    return { ...x, b: new Ljudbord(x.ljud.mixer(), null, () => x.ctx.currentTime) };
+  };
+  const antal = (ctx: { kallor: { buffer: { namn: string } | null }[] }, namn: string) =>
+    ctx.kallor.filter((k) => k.buffer?.namn === namn).length;
+
+  it("har ett eget ljud: svaga doppningar hörs när sonar rapporterar dem, tre i taget, annars inte", async () => {
+    const { b, ctx, ljud } = f();
+    await ljud.bank.ladda("hydrofon/dip_ping");
+    for (let t = 0; t < 180; t += 15) {
+      ctx.currentTime = t;
+      b.hort(ping({ kind: "dip_ping", bearing: 40, se: 26 }));
+    }
+    expect(antal(ctx, "hydrofon/dip_ping")).toBe(0);
+    b.rapport(rapport("sonar.dip", { bearing: 40, near: false }));
+    for (let t = 180; t < 360; t += 15) {
+      ctx.currentTime = t;
+      b.hort(ping({ kind: "dip_ping", bearing: 42, se: 26 }));
+    }
+    expect(antal(ctx, "hydrofon/dip_ping")).toBe(SLAPP);
+    expect(antal(ctx, "hydrofon/ping")).toBe(0);
+  });
+
+  it("räknas med i taken för alla pingare, och tystnar med `ljud ping av`", async () => {
+    const { b, ctx, ljud } = f();
+    await ljud.bank.ladda("hydrofon/dip_ping");
+    for (let t = 0; t < 60; t += 2) {
+      ctx.currentTime = t;
+      b.hort(ping({ kind: "dip_ping", bearing: (t * 37) % 360, se: 70 }));
+      for (const k of ctx.kallor) k.slut();
+    }
+    expect(antal(ctx, "hydrofon/dip_ping")).toBe(3);
+    b.pinglage = "av";
+    ctx.currentTime = 500;
+    b.hort(ping({ kind: "dip_ping", se: 90 }));
+    expect(antal(ctx, "hydrofon/dip_ping")).toBe(3);
+  });
+});
+
 describe("ljudbordet räknar bara pingarna som hördes", () => {
   const status = (hunted: boolean) => ({ ...FIX.fall[0]!.status, clock: 36100, hunted }) as unknown as StatusSnapshot;
   const nytt = () => {

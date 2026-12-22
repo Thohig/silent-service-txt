@@ -7,7 +7,7 @@ export interface Klang { lagpass: number | null; eko: number }
 
 /** Så dovt blir ljudet som svagast (Hz). En ren ton behöver en gräns nära sig själv, annars försvinner den. */
 const DOVAST: Record<string, number> = {
-  ping: 3200, buoy_ping: 7500, uwt: 1400, explosion: 600, splash: 900, ice: 900, buoy: 900, breakup: 500, launch: 700,
+  ping: 3200, buoy_ping: 7500, dip_ping: 5500, uwt: 1400, explosion: 600, splash: 900, ice: 900, buoy: 900, breakup: 500, launch: 700,
 };
 const DOVAST_ANNAT = 900;
 /** Kontakternas propellrar: brus och låga toner. */
@@ -17,7 +17,7 @@ const KLART_HZ = 10000;
 /** Så mycket till efterklangen som svagast. */
 export const MEST_EKO = 0.6;
 /** Pingarna hörs längre än till full volym: klara först när de är nära (dB). Annat är klart vid full volym. */
-export const KLAR_SE: Record<string, number> = { ping: 90, buoy_ping: 60 };
+export const KLAR_SE: Record<string, number> = { ping: 90, buoy_ping: 60, dip_ping: 60 };
 
 const klipp = (x: number): number => Math.max(0, Math.min(1, x));
 

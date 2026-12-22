@@ -4,6 +4,7 @@
 import { el } from "./dom";
 import { type Installning, tolkaFro } from "./installning";
 import { PINGHJALP, PINGLAGEN, PINGORD } from "./ljud/pingar";
+import { LJUDGRUPPER, type Ljudgrupp, VOLYMHJALP, VOLYMNAMN, VOLYMORD, volymsteg, volymtext } from "./ljud/volym";
 import ORD from "./ord.json";
 import type { Niva } from "./tal";
 import { HANDBOK_TANGENTER, HANDBOK_VYER } from "./vyer/vyord";
@@ -44,7 +45,7 @@ export class Handbok implements Sida {
       el("h3", "", H.order_rubrik), el("p", "dim", H.order_inledning),
       rutnat((H.order as [string, string[]][]).map(([h, o]) => [h, o.join(" · ")])),
       el("h3", "", H.vyer_rubrik),
-      rutnat([[vyer, vyord], [ljud, [...ljudord, ...Object.keys(PINGORD)].join(" · ")],
+      rutnat([[vyer, vyord], [ljud, [...ljudord, ...Object.keys(PINGORD), ...VOLYMORD].join(" · ")],
         ...(H.tangenter as [string, string][]).map(([k, t]): [string, string] => [k, HANDBOK_TANGENTER[k] ?? t])]),
       el("h3", "", H.ord_rubrik), el("p", "dim", H.ord_inledning), ord,
     );
@@ -138,11 +139,12 @@ export interface InstallningOpts {
   ryskRost: boolean;
 }
 
-type Rad = "ljud" | "tal" | "niva" | "ping" | "fro" | "tillbaka";
-const RADER: Rad[] = ["ljud", "tal", "niva", "ping", "fro", "tillbaka"];
-/** Klientens egna rader (pingarna finns bara i webbklienten, inte i exportens texter). */
-const EGNA_NAMN: Record<string, string> = { ping: "Pingar" };
-const EGEN_HJALP: Record<string, string> = { ping: PINGHJALP };
+type Rad = "ljud" | "tal" | "niva" | "ping" | Ljudgrupp | "fro" | "tillbaka";
+const RADER: Rad[] = ["ljud", "tal", "niva", "ping", ...LJUDGRUPPER, "fro", "tillbaka"];
+/** Klientens egna rader (pingarna och volymerna finns bara i webbklienten, inte i exportens texter). */
+const EGNA_NAMN: Record<string, string> = { ping: "Pingar", ...VOLYMNAMN };
+const EGEN_HJALP: Record<string, string> = { ping: PINGHJALP, ...VOLYMHJALP };
+const arVolym = (r: Rad): r is Ljudgrupp => (LJUDGRUPPER as readonly string[]).includes(r);
 
 /** Inställningarna: raderna till vänster, hjälpen till höger; Enter ändrar, fröet skrivs i en ruta. */
 export class Installningar implements Sida {
@@ -179,6 +181,7 @@ export class Installningar implements Sida {
       case "tal": return v.sprak === "ru" ? I.ryska : I.svenska;
       case "niva": return v.niva;
       case "ping": return v.ping;
+      case "larm": case "hydrofon": case "bakgrund": return volymtext(v.volym[r]);
       case "fro": return v.fro === null ? I.slumpat : String(v.fro);
       default: return "";
     }
@@ -216,6 +219,7 @@ export class Installningar implements Sida {
       return true;
     }
     if (r === "ljud") this.v.ljud = !this.v.ljud;
+    else if (arVolym(r)) return this.stall(r, "runt");
     else if (r === "tal") this.v.sprak = this.v.sprak === "ru" ? "sv" : "ru";
     else if (r === "niva") {
       const ordning = I.uppl_ordning as Niva[];
@@ -223,6 +227,17 @@ export class Installningar implements Sida {
     } else if (r === "ping") this.v.ping = PINGLAGEN[(PINGLAGEN.indexOf(this.v.ping) + 1) % PINGLAGEN.length]!;
     this.o.andra(this.varde);
     this.rita();
+    return true;
+  }
+
+  /** Volymen ett steg upp eller ned; redan längst ut: inget ändras. */
+  private stall(g: Ljudgrupp, riktning: 1 | -1 | "runt"): true {
+    const ny = volymsteg(g, this.v.volym[g], riktning);
+    if (ny !== this.v.volym[g]) {
+      this.v.volym = { ...this.v.volym, [g]: ny };
+      this.o.andra(this.varde);
+      this.rita();
+    }
     return true;
   }
 
@@ -257,6 +272,8 @@ export class Installningar implements Sida {
       this.rita();
       return true;
     }
+    const r = RADER[this.vald]!;
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && arVolym(r)) return this.stall(r, e.key === "ArrowRight" ? 1 : -1);
     if (e.key === "Enter") return this.valj();
     if (e.key === "Escape") return "stang";
     return false;

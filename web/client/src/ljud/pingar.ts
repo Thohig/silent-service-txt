@@ -34,8 +34,8 @@ export const PINGHJALP = "Hydrofonens pingar. Viktiga: några i minuten, svaga b
   + "när en jagare är nära eller pingar i snabb takt. Alla: varje ping. Av: inga. "
   + "Under spelet: ljud ping viktiga, ljud ping alla, ljud ping av.";
 
-/** Det som pingar: jagarnas sonar och bojarna. */
-export const PINGSLAG = new Set(["ping", "buoy_ping"]);
+/** Det som pingar: jagarnas sonar, bojarna och helikopterns sänksonar. */
+export const PINGSLAG = new Set(["ping", "buoy_ping", "dip_ping"]);
 
 /** Samma källa spelas högst så tätt (s, verklig tid) i det vanliga fallet. */
 export const GLES_S = 20;
@@ -67,7 +67,7 @@ export const LUGNARE = "sonar.ping.slow";
 /** Rapporterna som släpper fram några pingar från källan, och vad den heter i SoundHeard. */
 export const SLAPPER: Record<string, string> = {
   "sonar.ping.first": "ping", "sonar.ping.stronger": "ping", "sonar.ping.fast_far": "ping", "sonar.ping.close": "ping",
-  "sonar.buoy_ping": "buoy_ping",
+  "sonar.buoy_ping": "buoy_ping", "sonar.dip": "dip_ping",
 };
 /** En okänd pingare (utan beteckning) är samma källa inom så många grader. */
 export const SAMMA_GRADER = 10;

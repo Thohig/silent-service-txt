@@ -112,3 +112,27 @@ def test_every_event_exists_and_its_loop_is_quiet_beneath(built):
         assert all(not m["ljud"][n]["slinga"] for n in names)
     used = {n for names, _between, _gain in ljud.HANDELSER.values() for n in names}
     assert used == {k for k in m["ljud"] if k.startswith("handelser/")}
+
+
+def test_the_dipping_sonar_is_not_the_destroyers_ping_nor_the_buoys():
+    """Sänksonaren (L3) skiljer sig i tonhöjd från jagarens ping och bojens, och är två korta pulser."""
+    h = ljud.groups()["hydrofon"][1]
+    dip, ship, buoy = (ljudmat.measure(h[k], ambience.RATE)["median"] for k in ("dip_ping", "ping", "buoy_ping"))
+    assert ship * 1.4 < dip < buoy / 1.3
+    env = np.abs(h["dip_ping"])
+    k = ambience.RATE // 100
+    level = env[:len(env) // k * k].reshape(-1, k).max(axis=1)
+    assert level[4] > 2 * level[13] and level[20] > 2 * level[13]      # puls, uppehåll, puls
+
+
+def test_damage_control_is_heard_in_the_right_order():
+    """Skadekontrollens ljud mot varandra och båten i 5 knop (L3, `ljudmat.py --ombord`): läckan starkast och alltid över
+    båten, reparationens slag över pumparna, länspumpen över trimpumpen, den tysta filningen svagast men inte borta."""
+    r = {x["ljud"]: x for x in ljudmat.aboard() if x["läge"] == "turbin 5 kn"}
+    peak = {k: v["topp över"] for k, v in r.items()}
+    assert peak["läcka 2 t/min"] > peak["läcka 0,5 t/min"] > peak["läcka 0,1 t/min"] > peak["reparationens slag"]
+    assert peak["reparationens slag"] > peak["droppar, 10 t inne"] > peak["droppar, 1 t inne"]
+    assert peak["reparationens slag"] > peak["länspumpen"] > peak["trimpumpen"] > peak["den tysta filningen"]
+    assert r["läcka 0,1 t/min"]["över"] > 3 and r["läcka 2 t/min"]["över"] < 16
+    assert 2 < peak["reparationens slag"] < 7
+    assert min(peak.values()) > -9

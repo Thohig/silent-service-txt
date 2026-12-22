@@ -98,11 +98,11 @@ def ambient_targets(st, tracks: Iterable = ()) -> dict[str, Target]:
         out["drip"] = Target("drip", 0.08 + 0.12 * _clip(st.flooding / 20))
     pumps = getattr(st, "pumps", None)
     if pumps:
-        out["pumps"] = Target("pumps", 0.10 if pumps == "bilge" else 0.07, rate=1.0 if pumps == "bilge" else 1.15)
+        out["pumps"] = Target("pumps", 0.16 if pumps == "bilge" else 0.11, rate=1.0 if pumps == "bilge" else 1.15)
     repairing = getattr(st, "repairing", None)
     if repairing:
         out["repair"] = Target("repair" if repairing == "loud" else "repair_quiet",
-                               0.12 if repairing == "loud" else 0.06)
+                               0.24 if repairing == "loud" else 0.12)
     if depth < 2.0:
         out["waves"] = Target("waves", 0.25)
 

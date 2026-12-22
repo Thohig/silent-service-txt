@@ -2,6 +2,7 @@
 
 Läget 2026-12-22 kl. 11.50: den lokala kön är **pausad före L2**. Utläggning 2 är gjord (`6f078d5`: 7.8, G2–G4, A4, U1, U2,
 S1 och K1), och L1 är byggd, granskad och rättad lokalt (`1a48875`, `ad624a7`); hela sviten i Actions återstår för L1.
+Sedan dess är också L2 (`150bf7b`) och L3 byggda lokalt.
 Fyra delar byggs i molnet, var och en på sin gren med en pull request.
 Stegen byggs i den här ordningen, ett i taget: bygg, granska, rätta, hela testsviten i Actions. Det som blir gjort förs in
 i `docs/ANDRINGAR.md` och stryks här. De fullständiga uppdragen till den som bygger står i köns skript
@@ -21,8 +22,7 @@ Tiderna är uppskattningar.
 
 | Ordning | Steg | Tid |
 |---|---|---|
-| 1 | **L3** ljuden som saknas (L2 är byggd) | 1 h |
-| | *Utläggning 3* | |
+| | *Utläggning 3* (L1–L3 är byggda) | |
 | 2 | **9.1** scenariots upplägg i världen | 1–2 h |
 | 3 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
 | 4 | **M10.2–M10.3** medbåtarna i haven | 4–5 h |
@@ -37,13 +37,13 @@ Main pushas bara på kaptenens ord, ett ja per utläggning. Godkänd men inte gj
 Villkor: hela sviten grön på exakt den commit som ska ut, `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, och
 ingen sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 per hav.
 
-## L3, ljuden
+## L3, ljuden (byggt)
 
 Bara ljudet ändras; loggen, rapporterna och `sim/` är desamma, och ljudet säger aldrig mer än besättningen vet. Resultatet
 visas i siffror, ingen har lyssnat.
 
-- **L3, det som saknas.** Ljud för helikopterns sänksonar, slammer och omladdning; ett test att inget slag är tyst av
-  misstag. Filerna är 2,46 MB och gränsen 2,5 (`test_webbljud.py`): nya ljud kräver att något annat krymper. Skilda volymer för larm, hydrofon och bakgrund i inställningarna. Namnen i `AVDELNINGSLJUD` hålls stabila för R1–R6.
+L3 är byggt 2026-12-22 (`docs/ANDRINGAR.md`); granskningen och hela sviten i Actions återstår. Namnen i `AVDELNINGSLJUD` är
+oförändrade och hålls stabila för R1–R6.
 
 ## B1, berättelsen
 

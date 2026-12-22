@@ -156,6 +156,16 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
     18, ubåt 8), 0,65–1,5, bara när kontakten hålls och lösningen är god eller säker (`plottetsFarter`, ur översiktens `ContactRow`).
   - *Skarven:* `skarva` tonar slingans sista 20 ms över i det som står före dess början, så att kodningens fel inte blir ett klick.
   Mätningen: `kalibrering/README.md`, Hur ljuden låter i siffror.
+- **Ljuden som saknades** (L3, 2026-12-22): helikopterns sänksonar (`dip_ping`, `audio.synth_dip_ping`) är en ping som de andra i
+  `pingar.ts` (`PINGSLAG`; `sonar.dip` släpper fram tre). Våra egna ljud ur avdelningarna står i `src/ljud/egna.ts` (`RUMSLJUD`):
+  omladdningen (`reload`: kättingen, sedan bakluckan, `Omladdningar` parar slammren efter tiden emellan, `omladdning_mellan_s` ur
+  torpedrummet), slammer (`clatter`) och kollisionen (`dan`). Genom skotten är de lågpassade vid 900 Hz (`GENOM_SKOTT`), högst var
+  10:e och 30:e sekund (`RUMSGLES_S`), halva styrkan när minören laddar försiktigt och svagare i hytten. Det som är tyst med flit
+  står med skälet i `TYSTA_HORDA` och `TYSTA_EGNA`; `test/ljudslag.test.ts` läser alla slag ur `sim/` och kräver ett ljud eller en rad där.
+- **Volymerna** (`src/ljud/volym.ts`, L3): larm, hydrofon och bakgrund i procent av blandningen (100 standard, kvadraten som styrka),
+  en nod per grupp i mixern (`Mixer.volymer`, `ljudgrupp`). Kontakternas propellrar hör till hydrofonen, skeppsklockan och
+  slammer till bakgrunden, menyns musik till ingen. Larmen lägst 50 % (−12 dB, `VOLYM_LAGST`). Talet har ingen egen volym. Sparas i
+  inställningarna (`volym`); Enter eller ← → ändrar och `Ljudprov` spelar ett kort prov. Orden (`volymord`) är bara klientens.
 - **Hyttens ljud i webbklienten** (M6.7–6.8, 2026-12-20): båten dämpad genom skottet (`mal.ts` `dampat`, som
   `ambience.muffled`), snabbtelefonen och ordonnansens knackning som larmen till `xo.ring` och `xo.orderly`
   (`ljud.larm_per_typ`). Rösten där kaptenen är (`ljudbord.ts` `talEffekt`, som `audio.speech_effect`): talsyntesen går
@@ -180,7 +190,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   `pumps` (bilge/trim), `leak_rate`, `repairing` (loud/quiet) och `hushed`. En läcka sprutar (`flooding`, efter
   inflödet), vatten utan läcka droppar och skvalpar i kölsvinet (`drip`), pumparna dunkar (`pumps`, länspumpen
   djupare än trimpumpen), reparationen slår mot stål (`repair`) eller filar tyst (`repair_quiet`), och i tystnad i
-  båten står fläktarna (inget `aircon`). Alla hörs dämpade i hytten.
+  båten står fläktarna (inget `aircon`). Alla hörs dämpade i hytten. Styrkorna är vägda mot varandra i L3 (`ljudmat.py --ombord`).
 - **Talnivån** (`ui/audio.py`, `SoundBoard.level`, `wanted`, 2026-11-24): `tal viktigt` (standard), `tal allt`, `tal larm`,
   `tal av`; i inställningarna "Uppläsning" (`SubApp.speech_level`, gäller över uppdragen). Loggen har alltid allt, och
   larmljuden går oavsett nivå. `speech_rank`: 2 larm (`alarm`) och förslag, 0 rutin (`kind == "done"` utom

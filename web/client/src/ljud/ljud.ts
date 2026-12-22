@@ -2,10 +2,12 @@
 // släpper fram ljud först efter en tangent eller ett klick, och Safari stänger det ibland (`interrupted`): varje
 // tangent och klick väcker det igen. Utan Web Audio (tester, gamla webbläsare) finns inget Ljud och allt är tyst.
 import { Ljudbank, Mixer } from "./mixer";
+import { type Volymer, VOLYM_STANDARD } from "./volym";
 
 export class Ljud {
   readonly bank: Ljudbank;
   private _pa = true;
+  private _volymer: Volymer = { ...VOLYM_STANDARD };
   private mixrar = new Set<Mixer>();
   private lyssnare = new Set<(pa: boolean) => void>();
   private ut: AudioNode | null = null;
@@ -76,6 +78,16 @@ export class Ljud {
     for (const f of this.lyssnare) f(pa);
   }
 
+  /** Volymerna för larmen, hydrofonen och bakgrunden (volym.ts), för alla mixrar. */
+  get volymer(): Volymer {
+    return this._volymer;
+  }
+
+  set volymer(v: Volymer) {
+    this._volymer = { ...v };
+    for (const m of this.mixrar) if (!m.stangd) m.volymer(v);
+  }
+
   vidByte(f: (pa: boolean) => void): void {
     this.lyssnare.add(f);
   }
@@ -84,6 +96,7 @@ export class Ljud {
   mixer(volym?: number): Mixer {
     const m = new Mixer(this.bank, volym, this.utgang());
     m.pa = this._pa;
+    m.volymer(this._volymer, true);
     this.mixrar.add(m);
     for (const x of [...this.mixrar]) if (x.stangd) this.mixrar.delete(x);
     return m;

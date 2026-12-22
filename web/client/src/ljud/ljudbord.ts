@@ -4,8 +4,9 @@
 // besättningen vet: allt kommer ur det servern skickar (GameView), inte ur världen.
 import type { HeardContact, OverviewView, OwnSoundMade, Report, SoundHeard, StatusSnapshot } from "../kontrakt";
 import ORD from "../ord.json";
+import { GENOM_SKOTT, Omladdningar, RUMSGLES_S, RUMSLJUD, FORSIKTIGT, type Rumsljud } from "./egna";
 import { hydrofonklang, type Klang } from "./klang";
-import { bakgrund, type Mal, plottetsFarter } from "./mal";
+import { bakgrund, HYTT_STYRKA, iHytten, type Mal, plottetsFarter } from "./mal";
 import type { Mixer } from "./mixer";
 import { Larmgles } from "./larm";
 import { type Pinglage, Pinggles, PINGSLAG } from "./pingar";
@@ -19,7 +20,8 @@ const LANGA = new Set(L.langa_larm);
 /** Larmen, hydrofonens och de egna ljuden hämtas så fort ljudet är på: ett ljud som hämtas först när det behövs är tyst
  *  första gången. */
 const FORLADDA = [...["general", "attention", "suggest", "klaxon", "fire", "revun"].map((x) => `larm/${x}`),
-  ...new Set([...Object.values(HYDROFON).map(([x]) => x), "nuclear", ...Object.values(EGNA)].map((x) => `hydrofon/${x}`))];
+  ...new Set([...Object.values(HYDROFON).map(([x]) => x), "nuclear", ...Object.values(EGNA)].map((x) => `hydrofon/${x}`)),
+  ...new Set(Object.values(RUMSLJUD).flat().map((x) => x.ljud))];
 
 /** Talet som väntar på larmet (Tal.vanta). */
 export interface Talkon { vanta(sekunder: number): void }
@@ -74,6 +76,7 @@ export class Ljudbord {
   /** När larmen ljuder (larm.ts) och hur tätt det andra hörs (transienter.ts). */
   private larm = new Larmgles();
   private transienter = new Transientgles();
+  private omladdningar = new Omladdningar();
   private forladdat = false;
   /** Larmens styrka: spelarens volym genom mixerns huvudvolym (WebPlayer.volume). */
   private readonly styrka: number;
@@ -170,10 +173,26 @@ export class Ljudbord {
     else this.transienter.spelat(e, nu);
   }
 
-  /** Egna ljud: ping, avfyring, skenmål, nödblåsning. */
+  /** Egna ljud: ping, avfyring, skenmål, nödblåsning, och det som hörs ur en avdelning (egna.ts). */
   eget(e: OwnSoundMade): void {
     if (e.kind === "launch") this.transienter.egetSkott(this.nu());
-    if (this.pa && e.kind in EGNA) this.enGang(EGNA[e.kind]!, 0, 1);
+    if (e.kind in RUMSLJUD) this.urRummet(e, e.kind === "reload" ? this.omladdningar.slammer(e) : RUMSLJUD[e.kind]!);
+    else if (this.pa && e.kind in EGNA) this.enGang(EGNA[e.kind]!, 0, 1);
+  }
+
+  /** Omladdningen, slammer eller en kollision, hört i centralen (eller svagare i hytten), glest. */
+  private urRummet(e: OwnSoundMade, ljud: readonly Rumsljud[]): void {
+    const nu = this.nu();
+    const s = this.status;
+    if (!this.pa || nu - (this.senast.get(e.kind) ?? -Infinity) < (RUMSGLES_S[e.kind] ?? L.samma_ljud_s)) return;
+    const skrovet = e.kind === "collision";
+    let volym = s && iHytten(s) ? HYTT_STYRKA : 1;
+    if (e.kind === "reload" && s && (s.propulsion === "electric" || s.hunted)) volym *= FORSIKTIGT;
+    for (const x of ljud) {
+      const langd = this.mixer.spela(x.ljud, this.styrka * volym * x.styrka, 0, "cue", skrovet ? Infinity : L.max_ljud,
+        nu + x.efter, skrovet ? null : GENOM_SKOTT);
+      if (langd > 0) this.senast.set(e.kind, nu);
+    }
   }
 
   stang(): void {

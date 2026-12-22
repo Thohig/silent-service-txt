@@ -100,10 +100,10 @@ export function bakgrund(st: Lage, sparen: readonly Hord[] = [],
   const lacka = st.leak_rate ?? 0;
   if (lacka > 0.01) ut["flooding"] = mal("flooding", 0.2 + 0.35 * klipp(lacka / 2));
   else if (st.flooding > 0.3) ut["drip"] = mal("drip", 0.08 + 0.12 * klipp(st.flooding / 20));
-  if (st.pumps) ut["pumps"] = mal("pumps", st.pumps === "bilge" ? 0.1 : 0.07, 0, st.pumps === "bilge" ? 1 : 1.15);
+  if (st.pumps) ut["pumps"] = mal("pumps", st.pumps === "bilge" ? 0.16 : 0.11, 0, st.pumps === "bilge" ? 1 : 1.15);
   if (st.repairing) {
     const hogt = st.repairing === "loud";
-    ut["repair"] = mal(hogt ? "repair" : "repair_quiet", hogt ? 0.12 : 0.06);
+    ut["repair"] = mal(hogt ? "repair" : "repair_quiet", hogt ? 0.24 : 0.12);
   }
   if (depth < 2) ut["waves"] = mal("waves", 0.25);
 
