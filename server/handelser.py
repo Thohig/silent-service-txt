@@ -223,11 +223,17 @@ class Watch:
 
     @staticmethod
     def _why(world, boat_id: str, outcome: dict) -> str | None:
-        """Skälet om båtens utfall är en hemkallelse med väntan. Den som skjutit skarpt i fred mot stabens order (7.8) slipper
-        den inte genom att lämna båten, sänka en neutral eller gå under innan staben hunnit."""
+        """Skälet om båtens utfall är en hemkallelse med väntan. Den som sänkt en annan spelares båt (7.0) eller skjutit skarpt
+        i fred mot stabens order (7.8) slipper den inte genom att lämna båten, sänka en neutral eller gå under innan staben
+        hunnit (`goals.OwnBoatSunk` väntar 45 s)."""
         why = RECALLED.get(outcome.get("outcome"))
         shot = world.epoch is not None and boat_id in world.epoch.peace_shots
-        return why or ("skott_i_fred" if shot else None)
+        return why or ("egen_bat" if Watch._sank_own(world, boat_id) else "skott_i_fred" if shot else None)
+
+    @staticmethod
+    def _sank_own(world, boat_id: str) -> bool:
+        """Har båten torpederat en annan spelares båt, också när staben inte hunnit kalla hem den?"""
+        return any(shooter == boat_id for shooter, _ in world.mission.get("boats_torpedoed", {}).values())
 
     def _recall(self, boat_id: str, why: str, hav: int) -> None:
         n = self._seat(boat_id)
@@ -236,16 +242,18 @@ class Watch:
         self.area.recall_own(n, self._owners.get(boat_id))
 
     def left(self, n: int) -> None:
-        """Båten på plats n lämnas (`Area.give_up`) eller tas från en frånvarande (`Area._evict`): har den skjutit skarpt mot
-        stabens order kallas ägaren hem nu, medan han är känd. Skottet kan ha fallit innan området öppnades: då finns han
+        """Båten på plats n lämnas (`Area.give_up`) eller tas från en frånvarande (`Area._evict`): har den sänkt en annan
+        spelares båt (i alla lägen, också krig) eller skjutit skarpt mot stabens order kallas ägaren hem nu, medan han är känd. Skottet kan ha fallit innan området öppnades: då finns han
         inte i `_owners`."""
         world = self.area.room.games[n].world
         bid = self.area.room.games[n].boat.id
-        if self.room is not self.area.room or bid in self._own or world.epoch is None or \
-                not world.epoch.broke_peace(world, bid):
+        if self.room is not self.area.room or bid in self._own:
             return
-        self._own.add(bid)
-        self._recall(bid, "skott_i_fred", int(world.time))
+        why = "egen_bat" if self._sank_own(world, bid) else \
+            "skott_i_fred" if world.epoch is not None and world.epoch.broke_peace(world, bid) else None
+        if why is not None:
+            self._own.add(bid)
+            self._recall(bid, why, int(world.time))
 
     def _seat(self, boat_id: str | None) -> int | None:
         return next((i for i, g in enumerate(self.room.games) if g.boat.id == boat_id), None)

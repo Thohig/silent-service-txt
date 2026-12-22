@@ -623,6 +623,67 @@ def test_the_shooter_is_called_home_when_his_place_goes_to_another(tmp_path):
     assert b.recalled == [owner(key)]
 
 
+def _own_boat_hit(tmp_path, war=True):
+    """Två kaptener i krig: den ene torpederar den andres båt. Träffen är nyss: `OwnBoatSunk` väntar 45 s."""
+    a = _area(tmp_path)
+    keys = [new_key(), new_key()]
+    for c, k in enumerate(keys, start=1):
+        a.enter(c, k)
+    w = a.room.games[0].world
+    if war:
+        w.epoch.phase = WAR
+    else:
+        w.epoch = None                                      # ett hav från före 7.8
+    shooter, victim = _boat(a, 1), _boat(a, 2)
+    w.time = 50
+    _shoot(w, shooter).id = "T1"
+    w.mission["torpedoes_fired"] = 1
+    a.watch.poll()
+    w.mission["boats_torpedoed"] = {victim.id: [shooter.id, 50]}
+    return a, keys, w
+
+
+@pytest.mark.parametrize("war", (True, False))
+@pytest.mark.parametrize("reopened", (False, True))
+def test_who_sank_an_own_boat_and_leaves_within_45_s_is_called_home(tmp_path, war, reopened):
+    a, keys, w = _own_boat_hit(tmp_path, war)
+    a.leave(1, grace=False)
+    if reopened:                                            # området stängde emellan: `_owners` är tomt
+        a.leave(2, grace=False)
+        a.save()
+        a = _area(tmp_path)
+    a.give_up(owner(keys[0]))
+    a.watch.poll()
+    w = a.room.games[0].world
+    w.time += 100
+    w._check_outcome()
+    a.watch.poll()
+    assert a.recalled == [owner(keys[0])]                   # en gång, och aldrig offret
+    (row,) = _rows(tmp_path, "hemkallad")
+    assert row["skal"] == "egen_bat" and row["spelare"] == owner(keys[0])[:16]
+
+
+def test_who_leaves_while_the_torpedo_runs_is_called_home_when_it_hits(tmp_path):
+    a, keys, w = _own_boat_hit(tmp_path)
+    hit = w.mission.pop("boats_torpedoed")
+    a.leave(1, grace=False)
+    a.give_up(owner(keys[0]))
+    a.watch.poll()
+    assert not a.recalled
+    w.mission["boats_torpedoed"] = hit
+    a.watch.poll()
+    a.watch.poll()
+    assert a.recalled == [owner(keys[0])]
+
+
+def test_the_place_of_who_sank_an_own_boat_goes_to_another(tmp_path):
+    a, keys, _ = _own_boat_hit(tmp_path)
+    a.leave(1, grace=False)
+    a._evict(a.owners.index(owner(keys[0])))
+    a.watch.poll()
+    assert a.recalled == [owner(keys[0])]
+
+
 def test_leaving_the_boat_without_a_shot_calls_nobody_home(tmp_path):
     a = _area(tmp_path)
     key = new_key()

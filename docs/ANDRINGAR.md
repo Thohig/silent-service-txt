@@ -3,6 +3,14 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – Den som sänker en annan spelares båt slipper inte undan genom att lämna sin
+
+- **Felet:** staben kallar hem skytten 45 s efter träffen (`goals.OwnBoatSunk`). Den som i krig, eller i ett hav från före 7.8,
+  lämnade båten före det slapp hemkallelsen och väntan på en ny båt. I fred fångades han redan för skottet (`peace_shots`).
+- **Nu** kallas ägaren hem när båten lämnas eller platsen går till en annan, också om området stängt emellan, och en gång. Lämnar han
+  båten medan torpeden går kallas han hem när den träffar.
+- **Var:** `server/handelser.py` (`Watch.left`, `Watch._why`, `Watch._sank_own`). Tester: `tests/test_epoken.py`. Spelet är oförändrat.
+
 ## 2026-12-22 – K1: havens startdatum
 
 - **I spel:** en ny epok börjar på havets egen dag: Clyde den 20 oktober i fred, Barents den 24, Karibien den 26 och Norska
