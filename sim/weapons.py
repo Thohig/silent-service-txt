@@ -187,6 +187,8 @@ def _step_charges(world: World, dt: int) -> None:
                 world.tally("charges_exploded", own.id)     # slutrapporten per båt: de som föll nära den
                 if world.epoch is not None and not c.practice:
                     world.epoch.hit(own.id, world.time)     # skarpt angripen: dess skott är självförsvar (7.8)
+                elif world.epoch is not None:
+                    world.epoch.signalled[own.id] = world.time      # övningsladdningar: gå upp (B1)
             dist_m = math.hypot(horiz_m, c.depth - own.state.depth)
             world.mission.setdefault("charge_log", []).append((world.time, c.practice, round(dist_m)))
             own.apply_explosion(dist_m, c.practice, world.rng, src=(c.x, c.y))

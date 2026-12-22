@@ -210,6 +210,9 @@ CRISIS_TEXT = {
     "styrka": ("FRÅN HUVUDSTABEN. HUVUDSTYRKAN FÖR LANDSTIGNINGEN PÅ KUBA HAR LÄMNAT SINA HAMNAR. "
                "DEN VÄNTAS GÅ GENOM {area} I NATT."),
 }
+# en båt gick upp på jagarnas signaler (B1)
+CALM_TEXT = ("FRÅN HUVUDSTABEN. {name} GICK UPP TILL YTAN I {area} SEDAN FIENDENS JAGARE SIGNALERAT MED "
+             "ÖVNINGSLADDNINGAR. INGEN SKÖT. LÄGET I OMRÅDET ÄR LUGNARE.")
 NOTICES = (
     "FRÅN HUVUDSTABEN. UBÅTSJAKTVERKSAMHETEN I {area} HAR MINSKAT.",
     "FRÅN HUVUDSTABEN. ÖKAD UBÅTSJAKTVERKSAMHET I {area}: FLYG OCH JAGARE SÖKER EFTER UBÅTAR.",
@@ -609,6 +612,15 @@ class WorldTheatre(Theatre):
         for b in world.all_boats:
             if not b.sunk:
                 self.assignment(b).queue.append(CrisisNews(phase, text=text))
+
+    def calmed(self, world: World, boat_id: str) -> None:
+        """En båt gick upp på jagarnas signaler i fred eller kris (B1, `epok.Epoch.step`): beredskapen sjunker till krisens
+        golv, och staben säger det till de andra båtarna."""
+        self.readiness.calm(world.time)
+        text = CALM_TEXT.format(name=boat_name(boat_id), area=self.area_name.upper())
+        for b in world.all_boats:
+            if not b.sunk and b.id != boat_id:
+                self.assignment(b).queue.append(StaffWarning(text))
 
     def brief(self, world: World, scenario):
         """Scenariot åt en båt som går in nu (`Sea.wake`): med en epok (7.8) ordern efter läget, annars oförändrat."""

@@ -31,11 +31,12 @@ from .crew import CrewMember, Role
 from .durak import CardTable
 from .events import (BY_ROOM, Boarded, EventBus, GameEnded, Handover, OrderIssued, PositionReported,
                      ReportDelivered, Tick, TimeScaleChanged)
-from .broadcasts import order_day
+from .broadcasts import day_now, first_day, order_day
 from .environment import Almanac
 from .fmt import clock
 from .knowledge import HeardContact, Knowledge, heard_contacts
 from .logbook import Logbook
+from .patrol_report import patrol_report
 from .orders import (HELP_COMMAND, QUIT_COMMAND, SUGGESTION_COMMANDS, TIME_COMMAND,
                      AcceptSuggestion, Quit,
                      AskSuggestion, CommandRegistry, DeclineSuggestion, Help, Order,
@@ -180,6 +181,9 @@ class Game:
         self.registry = build_registry([type(st) for st in self.stations])
         self._views = {}
         self.truth_log = None
+        # en sparfil från före B1 har loggbokens början kvar på havets, fast båten gick in senare
+        if self.world.separate and (t := self.world.boarded_t(self.boat.id)):
+            self.logbook.start_t = t
 
     def to_state(self) -> dict:
         """Spelet som JSON-vänlig dict: hela havet, med världen och alla båtar (`Sea.to_state`)."""
@@ -281,7 +285,7 @@ class Game:
 
     def _on_boarded(self, e: Boarded) -> None:
         """Båten går in i ett område som gått utan den (M5.4): tystnaden och förslagen räknas från nu."""
-        self.last_command_t = self.last_suggestion_t = e.t
+        self.last_command_t = self.last_suggestion_t = self.logbook.start_t = e.t
 
     def warm_up(self) -> None:
         """Kör vakten före kaptenen (Scenario.warmup) och lämna över befälet.
@@ -684,6 +688,14 @@ class Game:
             key = f"{key}_other"
         return key
 
+    def _story(self, key: str) -> list[str]:
+        """Starpoms patrullrapport, först i slutrapporten (`sim/patrol_report.py`, bara kunskap)."""
+        sc = self.scenario
+        start = first_day(sc) if sc is not None else None
+        return patrol_report(self.logbook, self.knowledge, boat=sc.boat_name if sc is not None else "K-114",
+                             area=self.area_name, now=self.now, outcome=key, depth=self.boat.state.depth,
+                             day=lambda t: day_now(start, self.start_clock, t))
+
     def _end(self) -> None:
         self.over = True
         o = self.world.boat_outcome(self.boat.id) or {}
@@ -696,6 +708,7 @@ class Game:
         summary = {
             "outcome": key,
             "text": outcome_text(self.scenario, key),
+            "story": self._story(key),
             "cause": o.get("cause"),
             "clock": self.clock_str(),
             "detected": c.get("enemy_contacts", 0),

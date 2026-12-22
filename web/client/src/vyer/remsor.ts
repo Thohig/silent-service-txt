@@ -99,7 +99,7 @@ function procent(x: number): string {
   return `${heltal(x * 100)}%`;
 }
 
-/** Slutrapportens rader under texten (ui/widgets.py ending_rows, radio_rows, council_rows, war_rows, epoch_rows). */
+/** Slutrapportens rader under texten (ui/widgets.py ending_rows, radio_rows, council_rows, war_rows, epoch_rows, calm_rows). */
 export function slutrader(s: Sammanfattning): Rad[] {
   const rader: Rad[] = [
     ["Klockan", String(s["clock"])],
@@ -149,14 +149,22 @@ export function slutrader(s: Sammanfattning): Rad[] {
     const vem = e.boats.length ? `, utlöst av ${e.boats.join(" och ")} (skarpa skott: ${e.shots}, sänkta fartyg: ${e.sunk})` : "";
     rader.push([e.phase === "kris" ? "Krisen kom" : "Kriget kom", `den ${dag} kl ${e.clock}${vem}`]);
   }
+  // båtarna som gick upp på jagarnas övningsladdningar (B1)
+  for (const c of (s["calms"] as { day: number; clock: string; boat: string }[] | null | undefined) ?? []) {
+    const dag = c.day <= 31 ? `${c.day} oktober` : `${c.day - 31} november`;
+    rader.push(["Läget lugnades", `den ${dag} kl ${c.clock}, när ${c.boat} gick upp på jagarnas signaler`]);
+  }
   return rader;
 }
 
 /** Slutrapporten sist i loggen (ui/widgets.py add_ending): донесение, texten, orsaken, raderna och förloppet. */
 export function slutrapport(nyckel: string, order: string, s: Sammanfattning): HTMLElement {
   const tabell = (rader: Rad[], cls = "") => el("table", cls, ...rader.map(([a, b]) => el("tr", "", el("th", "", `${a}:`), el("td", "", b))));
-  const del = el("div", "slutrapport", donesenie(nyckel, order), el("div", "slutlinje"),
-    el("div", "sluttext", String(s["text"] ?? "Spelet är slut.")));
+  const del = el("div", "slutrapport", donesenie(nyckel, order), el("div", "slutlinje"));
+  const berattelse = s["story"] as string[] | undefined;            // starpoms patrullrapport (B1)
+  const vem = s["outcome"] === "lost" ? "Ur loggboken" : "Starpoms rapport";
+  if (berattelse?.length) del.append(el("div", "patrullrapport", `${vem}: ${berattelse.join(" ")}`));
+  del.append(el("div", "sluttext", String(s["text"] ?? "Spelet är slut.")));
   if (s["cause"]) del.append(el("div", "orsak", `Orsak: ${s["cause"]}.`));
   del.append(tabell(slutrader(s), "slutrader"));
   const session = s["session"] as { rows?: Rad[]; events?: Rad[] } | undefined;

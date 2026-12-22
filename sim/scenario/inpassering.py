@@ -23,6 +23,7 @@ STOCK = ("53-61", "SET-53", "53-62T")       # kärnladdningen laddas aldrig av s
 
 def pack(game: Game) -> dict:
     """Packningen för en båt vars utfall är `transferred`."""
+    from ..stations.council import NuclearCouncil
     from ..stations.torpedo_room import TorpedoRoom
     w, boat, sc = game.world, game.boat, game.scenario
     o = w.boat_outcomes[boat.id]
@@ -31,7 +32,8 @@ def pack(game: Game) -> dict:
     bag = {**trip, "name": sc.boat_name, "hull": round(boat.sys.hull, 4),
            "health": {}, "cap": dict(boat.sys.dmg.cap), "eroded_db": boat.sys.dmg.eroded_db,
            "sea_h": round(before.get("sea_h", 0.0) + (o["t"] - w.boarded_t(boat.id)) / 3600 + trip["hours"], 2),
-           "fired": before.get("fired", 0), "bound": None, "armament": None}
+           "fired": before.get("fired", 0), "bound": None, "armament": None,
+           "asked": before.get("asked", False) or game.station(NuclearCouncil).raised_t is not None}   # en gång per patrull (B1)
     for c, h in boat.sys.health.items():
         bag["health"][c] = round(max(h, bag["cap"].get(c, 1.0)), 4)
     if not sc.trial:

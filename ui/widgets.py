@@ -215,6 +215,9 @@ class ReportLog(RichLog):
         for line in header or []:
             self.emit(line)
         self.emit(Text("═" * 60, style="dim"))
+        if summary.get("story"):                # starpoms patrullrapport (B1); förlorad båt: det som stod i loggboken
+            who = "Ur loggboken" if summary["outcome"] == "lost" else "Starpoms rapport"
+            self.emit(Text(f"  {who}: {' '.join(summary['story'])}"))
         self.emit(Text(f"  {summary['text']}", style="bold"))
         if summary.get("cause"):
             self.emit(Text(f"  Orsak: {summary['cause']}.", style="italic"))
@@ -262,6 +265,7 @@ def ending_rows(summary: dict) -> list[tuple[str, str]]:
     rows += council_rows(summary.get("council"))
     rows += war_rows(summary.get("war"))
     rows += epoch_rows(summary.get("epoch"))
+    rows += calm_rows(summary.get("calms"))
     return rows
 
 
@@ -274,6 +278,15 @@ def epoch_rows(steps: list[dict] | None) -> list[tuple[str, str]]:
         if s["boats"]:
             text += f", utlöst av {' och '.join(s['boats'])} (skarpa skott: {s['shots']}, sänkta fartyg: {s['sunk']})"
         rows.append(("Krisen kom" if s["phase"] == "kris" else "Kriget kom", text))
+    return rows
+
+
+def calm_rows(calms: list[dict] | None) -> list[tuple[str, str]]:
+    """Båtarna som gick upp på jagarnas övningsladdningar och lugnade läget (B1, `sim/epok.py`)."""
+    rows = []
+    for c in calms or []:
+        day = f"{c['day']} oktober" if c["day"] <= 31 else f"{c['day'] - 31} november"
+        rows.append(("Läget lugnades", f"den {day} kl {c['clock']}, när {c['boat']} gick upp på jagarnas signaler"))
     return rows
 
 

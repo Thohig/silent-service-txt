@@ -14,6 +14,7 @@ from .events import EventBus, OrderIssued, ReportDelivered
 from .fmt import nm
 from .orders import (AcceptSuggestion, AskSuggestion, DeclineSuggestion, Help, Quit,
                      SetTimeScale, Unknown)
+from .reports import Report
 
 MAX_EVENTS = 8
 SAME_EVENT_S = 900          # samma slags händelse räknas en gång per kvart
@@ -23,6 +24,16 @@ EVENT_TEXT_MAX = 100
 _NOTABLE = {"sonar.new_contact", "torp.fired", "torp.run.hit", "torp.run.silent",
             "torp.run.timeout", "sonar.breakup", "radio.message", "radio.sent", "damage",
             "damage.more", "off.periscope.contact"}
+
+CHOICE_S = 2 * 3600         # det båten gör så nära efter zampolitens fråga hör till den (B1; under samma jakt, `patrol_report`)
+CHOICES = {"surfaced": "up", "torp.fired": "fired"}
+
+
+def _choice(r: Report) -> str | None:
+    """Vad rapporten säger att båten gjorde: `surfaced` kommer bara av nödblåsningen, en order till ytan ger djupet."""
+    if r.type == "nav.depth.done" and r.data["depth"] < 1:
+        return "up"
+    return CHOICES.get(r.type)
 
 
 @dataclass
@@ -34,6 +45,14 @@ class Logbook:
     counts: Counter = field(default_factory=Counter)
     orders: int = 0
     events: list[tuple[int, str, str]] = field(default_factory=list)   # (t, typ, text)
+    times: dict[str, list[int]] = field(default_factory=dict)          # rapportens typ → [första, senaste] (B1)
+    choice: tuple[str, int] | None = None   # det båten gjorde efter zampolitens fråga: up eller fired, och när (B1)
+
+    def first(self, key: str) -> int | None:
+        return self.times[key][0] if key in self.times else None
+
+    def last(self, key: str) -> int | None:
+        return self.times[key][1] if key in self.times else None
 
     def attach(self, bus: EventBus) -> None:
         bus.subscribe(ReportDelivered, self._on_report)
@@ -51,6 +70,10 @@ class Logbook:
         if r.type == "sonar.explosion":
             key = "sonar.explosion.practice" if r.data.get("practice") else "sonar.explosion.real"
         self.counts[key] += 1
+        self.times.setdefault(key, [e.t, e.t])[1] = e.t
+        if (did := _choice(r)) is not None and self.choice is None and (t := self.last("council.raised")) is not None and \
+                e.t - t <= CHOICE_S:
+            self.choice = (did, e.t)
         if r.type == "damage.more":
             # fler skador ur samma serie sjunkbomber på en rad (H1 (5)): räknas som skadorna de är
             self.counts["damage"] += r.data.get("count", 1)

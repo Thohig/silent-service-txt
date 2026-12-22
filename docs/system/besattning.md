@@ -141,6 +141,23 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     efter detonationen, före sänkt-målen) ger utfallet `nuclear`. Slutrapporten (`goals.council_summary`,
     `ui/widgets.council_rows`) visar varje råd: vad zampoliten och starpom sa, vad de trodde och sanningen
     (skarpa och signalladdningar inom 600 m den sista halvtimmen, `mission["charge_log"]`).
+  - **Archipov-ögonblicket** (B1, 2026-12-22, `NuclearCouncil._raise`, `war.held_down`): zampoliten tar själv upp frågan
+    (`council.raised`, larm), högst en gång per patrull, när allt detta gäller ur kunskapen: jakten (`Knowledge.hunts`,
+    `Hunt`: tecken högst 15 min isär) har pågått i `HELD_S` med minst `HELD_DROPS` fällningar med övningsladdningar mot oss
+    (nära enligt sonar, eller kända i skrovet), den senaste inom 10 min, ingen skarp fällning nära oss under jakten, och radion har inte hört Moskva på `SILENT_S`
+    (`RadioStation.moscow_t`: telegram, Radio Moskva, långvåg eller en kvitterad rapport; tiden båten vilar
+    räknas inte). En gång också över en överfart (packningens `asked`). Aldrig i krig, aldrig när staben
+    redan gett tillstånd, aldrig utan T-5 ombord, i ytläge eller när starpom har befälet. Batteriet, reaktorn, vattnet, röken och
+    skrovet nämns om de är dåliga men krävs inte: i mätningen är de nästan aldrig det. Starpom svarar
+    (`council.raised.answer`): "De fäller övningsladdningar. Det är ingen attack." Ingen av dem föreslår en order.
+    Kaptenen går upp, håller ut, skjuter eller kallar rådet; där säger zampoliten ja (`cut_off`) om ordern inte förbjuder
+    laddningen, och starpom nej (`signals`). I världens hav förbjuder ordern den alltid, också i krisen (kaptenens beslut
+    2026-12-22): där är valet att gå upp, hålla ut eller skjuta en vanlig torped. Följderna: `docs/system/scenarier.md` (Epoken).
+- **Patrullrapporten** (B1, `sim/patrol_report.py`, kunskap): slutrapporten börjar med tre till fem meningar av starpom ur
+  loggboken (`Logbook.times`, `choice`) och kunskapen: när och var patrullen började, kontakterna, högst två händelser i
+  tidsordning (zampolitens fråga och vad vi gjorde medan jakten pågick, skotten med torpedrummets träffar, den längsta jakten, rapporterna, i den vikten) och slutet, med
+  datum ur ordern. Aldrig sanningen eller dess id:n. `summary["story"]` byggs i `Game._story` och sparas inte.
+  För en förlorad båt står "Ur loggboken" i stället för "Starpoms rapport".
 - **Starpom** (`stations/starpom.py`, `FirstOfficer`, `Role.XO`, Sokolov, kapten 3:e rang): `starpom har befälet`
   ⇒ kaptenen i hytten; starpom svarar på förslag via `Station.on_suggestion` (Game frågar stationerna efter
   leverans; sant = beslutat) och ger ordern med `game.command(order, by="starpom")` (`OrderIssued.by`, räknas

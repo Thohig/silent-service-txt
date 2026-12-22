@@ -89,6 +89,34 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   2,7–5,0 ⇒ 1,2–1,9 i minuten och högst 5 (förut 55); över hela patrullen 4,5–6,6 ⇒ 2,8–3,8; det långa larmet 13–18 ⇒ 5–9 i
   timmen; isen 10,7 ⇒ 1,2 i minuten. Ingen har lyssnat.
 
+## 2026-12-22 – B1: patrullrapporten
+
+- **I spel:** slutrapporten börjar med tre till fem meningar av starpom: när och var patrullen började, kontakterna, de
+  viktigaste händelserna (zampolitens fråga och vad vi gjorde, skotten, den längsta jakten, rapporterna) med datum, och slutet.
+- **Var:** `sim/patrol_report.py` (kunskap, `tests/test_import_boundaries.py` vaktar), `sim/logbook.py` (`times`, `choice`),
+  `Game._story`, `ui/widgets.py`, klientens `remsor.ts`. Berättelsen sparas inte. Tester: `tests/test_patrol_report.py`.
+- **Tid i befäl** räknas nu från inträdet för en båt som går in i ett hav som redan pågår, inte från havets början. En
+  sparfil från före B1 får starten ur `World.boarded_t` vid inläsningen (`Game._after_load`).
+- **Rättat efter granskningen:** `ytläge` och `djup 0` efter zampolitens fråga räknas som att vi gick upp, inte bara
+  nödblåsningen (förut stod det "vi höll ut").
+
+## 2026-12-22 – B1: Archipov-ögonblicket
+
+- **I spel:** har jagarna hållit båten nere i två timmar med övningsladdningar, och har Moskva inte hörts på sex, tar
+  zampoliten själv upp frågan om kärnladdningen, högst en gång per patrull. Starpom svarar: "De fäller övningsladdningar.
+  Det är ingen attack." Ingen av dem föreslår en order. Kaptenen går upp, håller ut, skjuter eller kallar rådet, där starpom
+  säger nej. Kärnladdningen kräver tre nycklar och upprepad order som förut.
+- **Följderna i epoken:** den som går upp på signalerna lugnar havet (beredskapen ned till golvet, händelserna före räknas
+  inte, staben telegraferar till de andra); patrullen är slut som förut. Ett skarpt skott inom en timme efter en signal höjer beredskapen
+  och väger som två händelser, men tippar aldrig ensamt (7.8:s regel).
+- **Kunskapen** har fått jakterna (`Knowledge.hunts`): från första till senaste tecknet, med fällningarna.
+- **Var:** `sim/war.py` (`held_down`, gränserna), `sim/stations/council.py`, `sim/knowledge.py` (`Hunt`), `sim/epok.py`
+  (`went_up`, `Incident.weight`), `sim/campaign.py` (`calmed`), radions `moscow_t`. Tester: `tests/test_archipov.py`.
+- **Kalibrering:** fingeravtrycket är oförändrat; ögonblicket kom i 4 av 30 långa jakter
+  när gränserna valdes och i 3 av 39 på nya frön, `kontroll.py` som baslinjen (`kalibrering/README.md`).
+- **Beslutat av kaptenen:** kärnladdningen är förbjuden i alla världens hav också i krisen, och ett ensamt skott tippar aldrig.
+- **Sparfilernas** version är oförändrad (`sparprov.py --fran 6f078d5`: felkod 0).
+
 ## 2026-12-22 – K1 rättat efter granskningen: linjen på kortet, och skytten när området stängt
 
 - **I spel:** en kaptens nya båt i Karibien har karantänlinjen på kortet där den ligger när han går in. Förut låg märket kvar

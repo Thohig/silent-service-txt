@@ -35,6 +35,14 @@ def minutes(n: int) -> str:
     return "en minut" if n == 1 else f"{n} minuter"
 
 
+def hours(seconds: int) -> str:
+    """Så länge i hela och halva timmar, minst en: "två timmar", "två och en halv timme"."""
+    whole, half = divmod(max(2, round(seconds / 1800)), 2)
+    if half:
+        return f"{count(whole, '', '', neuter=False).strip()} och en halv timme"
+    return count(whole, "timme", "timmar", neuter=False)
+
+
 def duration(minutes: int) -> str:
     """Översiktens kvarvarande tid: "29 min", "3 h 05 min" (inga noll timmar)."""
     h, m = divmod(max(0, int(minutes)), 60)

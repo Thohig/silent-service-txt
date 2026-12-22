@@ -334,6 +334,8 @@ def epoch_outcomes(name: str, boat: str, adef: AreaDef, at_war: bool, by: str | 
     return out | {
         "peace_shot": f"{boat} har skjutit skarpt i {name} utan att vara angripen, mot stabens order. Staben har kallat hem "
                       f"{boat} till Poljarnyj; befälhavaren ska stå till svars.",
+        "went_up": f"{boat} gick upp till ytan i {name} sedan jagarna signalerat med övningsladdningar. De omringade båten, och "
+                   f"ingen sköt. Patrullen är slut för {boat}, men läget i havet är lugnare.",
         "nuclear": f"{boat} har avfyrat en kärnladdning i {name}. Eldklotet syntes på många sjömils håll. Vad som händer nu "
                    f"avgörs inte längre till sjöss. {end}",
         "nuclear_other": f"{by or 'En av våra båtar'} har avfyrat en kärnladdning i {name}. Vad som händer nu avgörs inte "

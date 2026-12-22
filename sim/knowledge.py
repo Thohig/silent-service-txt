@@ -249,6 +249,8 @@ OBS_KEEP_LAST = 15             # de senaste bäringarna gallras aldrig (plottets
 OBS_KEEP_SONAR = 6             # inte heller de senaste sonarbäringarna (sonar_room.SMOOTH_OBS, utan tidsgräns)
 OWN_TURN_DEG = 20.0            # egen gir som tma.own_maneuvered räknar
 
+HUNT_JOIN_S = 15 * 60          # tystare än så mellan två tecken: en ny jakt
+DROP_GAP_S = 45                # bomber tätare än så hör till samma fällning
 HUNTED_WINDOW_S = 300          # så länge efter senaste tecknet räknar vi med att de har oss
 TORPEDO_ALARM_S = 60           # så länge efter senaste bäringen på en fientlig torped
 WAYPOINT_DRIFT_KN = 0.3          # isdrift åt okänt håll: så växer osäkerheten
@@ -332,6 +334,36 @@ def submerged_submarine(classification: str | None) -> bool:
 
 
 @dataclass
+class Hunt:
+    """En jakt på oss som besättningen uppfattat den: från första tecknet till det senaste (`HUNT_JOIN_S` emellan är
+    samma jakt), och fällningarna under den, [tid, skarp, kvalitet, mot oss] (en serie bomber är en fällning)."""
+    t0: int
+    last: int
+    drops: list[list] = field(default_factory=list)
+    drop_t: int = -10**9            # senaste bomben
+
+    def on_charge(self, e: ChargeHeard) -> None:
+        """Sonar och maskin bedömer samma serie var för sig: den säkraste bedömningen gäller, men "långt bort" aldrig mot
+        att den föll mot oss (nära enligt sonar, eller en övningsladdning som känns i skrovet)."""
+        ours = e.near or not e.real and e.source == "maskin"
+        if e.t - self.drop_t > DROP_GAP_S:
+            self.drops.append([e.t, e.real, e.quality, ours])
+        elif (ours, e.quality) > (self.drops[-1][3], self.drops[-1][2]):
+            self.drops[-1][1:] = [e.real, e.quality, ours]
+        self.drop_t = e.t
+
+    @property
+    def signals(self) -> int:
+        """Fällningar mot oss bedömda som övningsladdningar."""
+        return sum(ours and not real for _, real, _, ours in self.drops)
+
+    @property
+    def real(self) -> int:
+        """Skarpa fällningar mot oss, med minst god kvalitet."""
+        return sum(real and ours and q >= Quality.GOD for _, real, q, ours in self.drops)
+
+
+@dataclass
 class Knowledge:
     tracks: dict[str, ContactTrack] = field(default_factory=dict)
     ice: IceMap = field(default_factory=IceMap)
@@ -368,6 +400,7 @@ class Knowledge:
     # vad ordern och telegrammen säger om kärnladdningen och kriget: (tid, nuclear, war, källa)
     nuclear_orders: list[tuple[int, str | None, bool | None, str]] = field(default_factory=list)
     charges: list[ChargeHeard] = field(default_factory=list)   # sjunkbomberna som besättningen bedömt dem
+    hunts: list[Hunt] = field(default_factory=list)            # jakterna på oss (B1)
     # de andra av våra båtar som staben meddelat i området (7.0): namnen; läget är positionen med samma namn
     friendly_boats: list[str] = field(default_factory=list)
 
@@ -423,6 +456,8 @@ class Knowledge:
 
     def _on_charge(self, e: ChargeHeard) -> None:
         self.charges.append(e)
+        if (h := self.hunt_now(e.t)) is not None:
+            h.on_charge(e)
 
     def _on_nuclear_order(self, e: NuclearOrderRead) -> None:
         self.nuclear_orders.append((e.t, e.nuclear, e.war, e.source))
@@ -540,6 +575,11 @@ class Knowledge:
             self.pinged_t = e.t
         if e.reason == "doors":
             self.doors_t = e.t
+        h = self.hunt_now(e.t)
+        if h is None:
+            self.hunts.append(Hunt(e.t, e.t))
+        else:
+            h.last = e.t
 
     def _on_torpedo(self, e: TorpedoInWater) -> None:
         if e.kind == "astern":
@@ -615,6 +655,11 @@ class Knowledge:
     def hunted(self, now: int, window: int = HUNTED_WINDOW_S) -> bool:
         """Har fienden troligen kontakt med oss (tecken hörda nyligen)?"""
         return now - self.hunt_t <= window
+
+    def hunt_now(self, now: int) -> Hunt | None:
+        """Jakten som pågår, eller None."""
+        h = self.hunts[-1] if self.hunts else None
+        return h if h is not None and now - h.last <= HUNT_JOIN_S else None
 
     def charged_close(self, now: int, window: int = 300) -> bool:
         """Skarpa sjunkbomber nära oss nyligen (sonar eller maskin): jagaren har ett bra läge på oss."""

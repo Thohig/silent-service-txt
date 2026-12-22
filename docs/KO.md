@@ -3,7 +3,7 @@
 Läget 2026-12-22 kl. 11.50: den lokala kön är **pausad före L2**. Utläggning 2 är gjord (`6f078d5`: 7.8, G2–G4, A4, U1, U2,
 S1 och K1), och L1 är byggd, granskad och rättad lokalt (`1a48875`, `ad624a7`); hela sviten i Actions återstår för L1.
 Sedan dess är också L2 (`150bf7b`) och L3 byggda lokalt.
-Fyra delar byggs i molnet, var och en på sin gren med en pull request.
+B1 är hopslagen med lokala main. Tre delar byggs i molnet, var och en på sin gren med en pull request.
 Stegen byggs i den här ordningen, ett i taget: bygg, granska, rätta, hela testsviten i Actions. Det som blir gjort förs in
 i `docs/ANDRINGAR.md` och stryks här. De fullständiga uppdragen till den som bygger står i köns skript
 (`.claude/workflows/ko-fran-k1.js`, bara på utvecklarens dator); den här filen ska räcka för att skriva dem på nytt.
@@ -14,7 +14,6 @@ Tiderna är uppskattningar.
 | Steg | Tid | Slås ihop med main lokalt |
 |---|---|---|
 | **R1–R6** båten som karta och avdelningarna | 4,5 h | efter L3 (rumsljuden kopplas in sist), senast före E1 |
-| **B1** Archipov-ögonblicket och patrullrapporten | 1 h | före E1 |
 | **D1** väderomslaget och sonarbojarna | 1–2 h | senast före 9.2 |
 | **M10.1** botkaptenen | 2–3 h | före M10.2 |
 
@@ -43,14 +42,6 @@ visas i siffror, ingen har lyssnat.
 
 L3 är byggt 2026-12-22 (`docs/ANDRINGAR.md`); granskningen och hela sviten i Actions återstår. Namnen i `AVDELNINGSLJUD` är
 oförändrade och hålls stabila för R1–R6.
-
-## B1, berättelsen
-
-- **Archipov-ögonblicket.** Efter lång jakt (t.ex. över 2 h), med övningsladdningar och utan samband länge, tar
-  kärnvapenrådet upp frågan, och starpom säger sitt ("De fäller övningsladdningar. Det är ingen attack."). Kaptenen väljer;
-  kärnladdningen kräver upprepad order och föreslås aldrig. Båda vägarna får följder i epoken. Högst en gång per patrull, i
-  en minoritet av långa jakter, ur kunskapen och utan manus.
-- **Patrullrapporten.** Slutrapporten inleds med 3–5 meningar prosa av starpom ur kunskapen och loggboken, aldrig sanningen.
 
 ## R1–R6, båten som karta
 

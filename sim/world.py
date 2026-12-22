@@ -271,6 +271,8 @@ class World:
             if seen:
                 t0 = self.mission.setdefault(key, self.time)
                 if self.time - t0 >= SURFACE_GRACE_S:
+                    if self.epoch is not None:
+                        self.epoch.went_up(self, lead.id)
                     self.end("forced", **({"boat": lead.id} if self.separate else {}))
                     return True
             else:
