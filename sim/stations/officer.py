@@ -116,13 +116,16 @@ SIGHTED = {"destroyer": ("jagare, amerikansk", "jagare"),
            "sub627_masts": ("ubåt på periskopdjup", "master från en ubåt på periskopdjup")}
 
 
+MAST_MAX_KN = 7.0           # fortare än så i undervattensläge vibrerar periskopet och ger svall
+
+
 def mast_refusal(station, what: str) -> str | None:
     """Varför masten inte kan komma upp nu (eget läge och egna instrument), annars None."""
     own = station.own
     st, sys = own.state, own.sys
     if st.depth > PERISCOPE_DEPTH:
         return f"vi måste upp på periskopdjup för {what}"
-    if st.speed > 7 and not own.surfaced:      # i ytläge ger masten inget svall
+    if st.speed > MAST_MAX_KN and not own.surfaced:      # i ytläge ger masten inget svall
         return "farten är för hög, periskopet vibrerar och ger svall"
     if sys.health["periscope"] < 0.3:
         return "periskopet och masterna är skadade"

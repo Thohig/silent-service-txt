@@ -5,6 +5,7 @@ import type { Report } from "../kontrakt";
 import type { Spel } from "../spel";
 import { Avdelningar } from "./avdelningar";
 import { Central } from "./central";
+import type { Klickorder } from "./instrumentorder";
 import { Sjokort } from "./sjokort";
 import { Sonar } from "./sonar";
 import { Ubat } from "./ubat";
@@ -34,9 +35,10 @@ export const VYER = new Map<string, (hand?: Hand, order?: (text: string) => void
 ]);
 
 /** Översiktens paneler som förstoras (Ö5): översikten är centralen, och Tab, ett klick eller panelens ord förstorar en
- *  panel så att den fyller översiktens yta med allt som vyn visar. Ordningen är Tab-ordningen. */
-export const PANELVYER = new Map<string, () => Vy>([
-  ["instrument", () => new Central()],
+ *  panel så att den fyller översiktens yta med allt som vyn visar. Ordningen är Tab-ordningen. vag: instrumentens klick
+ *  och knappar ger order (instrumentorder.ts). */
+export const PANELVYER = new Map<string, (vag?: Klickorder) => Vy>([
+  ["instrument", (vag) => new Central(undefined, vag)],
   ["sjökort", () => new Sjokort()],
   ["sonar", () => new Sonar()],
   ["ubåt", () => new Ubat()],

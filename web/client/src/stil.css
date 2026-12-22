@@ -396,6 +396,41 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .instrumentband .telefonlampa.tand b, .instrumentband .telefonlampa .talar { color: var(--c-order); }
 .instrumentband .telefonlampa:not(.tand) .talar { color: var(--c-namn); }
 
+/* orderna med ett klick (instrumentorder.ts, knappar.ts): mätarna som tar order visar den i gult där kaptenen pekar,
+   och knapparna för de vanligaste orderna. En nedtonad knapp säger varför i kortet */
+.instrument.tar-order svg.urtavla { cursor: default; }
+.instrument.pekar svg.urtavla { cursor: pointer; }
+.instrument .forhand, .instrument .forhandsorder { display: none; }
+.instrument.pekar .forhand { display: inline; }
+.instrument.pekar .avlasning { display: none; }
+.instrument.pekar .forhandsorder { display: block; color: var(--c-order); white-space: nowrap; font-weight: 700; }
+.instrumentband .forhandsorder { font-size: var(--text); overflow: hidden; max-width: 100%; }
+.urtavla .forhand line { stroke: var(--c-order); stroke-width: 3; stroke-dasharray: 9 6; }
+.bandmatare .urtavla .forhand line { stroke-width: 5; stroke-dasharray: 13 8; }
+.knappar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--mellan) 24px; flex: none; }
+.knappgrupp { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gruppnamn { color: var(--c-namn); font-size: var(--text-liten); letter-spacing: .04em; }
+.knapppar { display: flex; flex-wrap: wrap; gap: var(--mellan); }
+.orderknapp { flex: 1 1 0; font: 700 var(--text)/1 var(--mono); padding: 8px 6px; white-space: nowrap;
+  background: var(--c-tak); color: var(--c-text); border: 1px solid var(--c-ring); }
+.orderknapp.galler { color: var(--c-order); border-color: var(--c-order); }
+.orderknapp[aria-disabled=true] { color: var(--c-namn); border-color: var(--c-lucka); border-style: dashed; background: none;
+  font-weight: 400; cursor: not-allowed; }
+.orderknapp[aria-disabled=true]:hover { filter: none; }
+.knappkort { position: fixed; z-index: 30; max-width: 60ch; padding: 3px 8px; font: 400 var(--text-liten)/1.4 var(--mono);
+  letter-spacing: 0; white-space: normal; background: var(--c-urtavla); color: var(--c-order); border: 1px solid var(--c-ring);
+  border-radius: var(--radie); pointer-events: none; }
+.knappkort.nej { color: var(--c-text); }
+.knappkort[hidden] { display: none; }
+/* raden i översikten: på rubrikens linje, så att den inte tar någon höjd från panelerna */
+.ovpanel > .bandrubrik { flex: none; display: flex; align-items: center; gap: 12px; margin-bottom: 2px; }
+.bandrubrik > h3 { flex: 1; margin: 0; }
+.knappar.smal { display: flex; gap: 0 14px; cursor: default; margin-block: -6px; }   /* rubrikraden behåller sin höjd */
+.knappar.smal .knapppar { flex-wrap: nowrap; gap: 4px; }
+.knappar.smal .orderknapp { flex: none; font: 400 var(--text-liten)/1.2 var(--mono); padding: 0 8px; background: var(--c-vagg); }
+.knappar.smal .orderknapp[aria-disabled=true] { background: none; }
+.oversikt.utan-knappar .knappar { display: none; }
+
 /* kontakterna: en tabell, en rad per kontakt; slaget som en rand i första cellen */
 table.kontakter { width: 100%; border-collapse: collapse; background: var(--papper); color: var(--blyerts); }
 .kontakter th { font: 400 var(--text-liten) var(--mono); color: var(--blek); text-align: left; padding: 3px 8px;
@@ -892,11 +927,9 @@ svg.profil { display: block; width: 100%; height: 100%; min-height: 0; font: var
 .central .larmlampa.larm-brand { background: var(--c-larm-brand); animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { background: var(--c-lampa-av); } }
 @media (prefers-reduced-motion: reduce) { .central .larmlampa { animation: none !important; } }
-.central .rum { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1fr); gap: var(--mellan); }
-.central .vagg { display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); gap: var(--mellan); min-height: 0; }
-.central .vagg.hoger { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); }
-.central .kolumn { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: var(--mellan); min-height: 0; }
-.central .undre { flex: 0 0 22%; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--mellan); }
+.central .rum { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 90px repeat(2, minmax(0, 1fr));
+  gap: var(--mellan); padding-top: var(--mellan); }
+.central .undre { flex: 0 0 28%; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--mellan); }
 .central .instrument { display: flex; flex-direction: column; align-items: center; min-height: 0; min-width: 0; }
 .central svg.urtavla { flex: 1; min-height: 0; width: 100%; display: block; font: 700 15px var(--mono); }
 .urtavla .yta { fill: var(--c-urtavla); }
@@ -940,6 +973,9 @@ svg.profil { display: block; width: 100%; height: 100%; min-height: 0; font: var
 .central .radvagg { display: flex; flex-direction: column; gap: 2px; }
 .central .rader .avlasning .namn { display: inline-block; min-width: 10ch; }
 .central.liten .rum, .central.liten .undre { display: none; }
+.central.liten .gruppnamn { display: none; }
+.central.liten .knappar { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px var(--mellan); }
+.central.liten .orderknapp { padding: 4px 6px; }
 .central.liten .rader { display: grid; }
 .central .paneler { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; font-size: var(--text-liten); }
 .central .telefon, .central .julgran { display: flex; flex-wrap: wrap; gap: 1px 12px; align-items: baseline; }

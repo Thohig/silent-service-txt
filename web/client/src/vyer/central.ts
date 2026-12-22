@@ -1,15 +1,18 @@
 // Centralen (M4.8–4.9, ui/central.py och ui/central_render.py): центральный пост som en mätartavla med mässingsskylt.
-// Bara egna instrument (StatusSnapshot) och vem som talar, aldrig kunskapen om andra fartyg. Gyro, sidroder och
-// telegraf på vänstra väggen, fart, djuproder och djup på högra, en rad mindre instrument under (lutning, trim,
-// batteri, läns, klocka), periskopet och tornluckan i mitten, snabbtelefonen och julgranen nederst. Visarna följer
+// Bara egna instrument (StatusSnapshot) och vem som talar, aldrig kunskapen om andra fartyg. Överst de fyra mätarna som
+// tar order med ett klick (gyrot, djup, fart, telegrafen; instrumentorder.ts) med periskopet och tornluckan i mitten,
+// sedan knapparna för de vanligaste orderna (knappar.ts), en rad mindre instrument (rodren, lutning, trim, batteri,
+// läns, klocka), och snabbtelefonen och julgranen nederst. Visarna följer
 // instrumenten med tröghet och ritas varje bildruta medan vyn står framme; avläsningen är exakt. Ett litet fönster
 // får avläsningarna som rader, inte mindre text (beslut 9). Vyn har inga egna tangenter.
 import type { Report, StatusSnapshot } from "../kontrakt";
 import { el, svg, text } from "../dom";
 import ORD from "../ord.json";
 import type { Spel } from "../spel";
+import { Klickorder, type Mal, malVid, TAR_ORDER, vinkelVid } from "./instrumentorder";
+import { Knappar } from "./knappar";
 import {
-  type Lampa, type Matare, type MatarNamn, matarna, oppningar, RADER, vinkelSkillnad, Visare, visasNu,
+  type Lampa, liggande, type Matare, type MatarNamn, matarna, oppningar, RADER, vinkelSkillnad, Visare, visasNu,
 } from "./instrument";
 import type { Vy } from "./vy";
 
@@ -90,21 +93,63 @@ export class Instrument {
   private nyckel = "";
   private visare: SVGGElement[] = [];
   private las = el("div", "avlasning");
+  /** Ordern ett klick skulle ge där kaptenen pekar: en streckad visare, och ordern i avläsningens ställe. */
+  private forhand = svg("g", {}, "forhand", svg("line", { x1: 0, y1: 0, x2: 0, y2: -R }));
+  private forhandText = el("div", "forhandsorder");
+  private bild: SVGSVGElement | null = null;
+  private form: Matare["form"] = "full";
+  private s: StatusSnapshot | null = null;
+  private pekar: { x: number; y: number } | null = null;
 
-  constructor(readonly namn: MatarNamn) {
+  /** vag: mätaren tar order med ett klick (instrumentorder.ts); null: den visar bara. */
+  constructor(readonly namn: MatarNamn, private vag: Klickorder | null = null) {
     this.el = el("div", `instrument i-${namn}`);
+    if (!vag) return;
+    this.el.addEventListener("pointermove", (e) => { this.pekar = { x: e.clientX, y: e.clientY }; this.peka(); });
+    this.el.addEventListener("pointerleave", () => { this.pekar = null; this.peka(); });
+    this.el.addEventListener("mousedown", (e) => {   // orderraden behåller fokus och sin markering
+      if (this.malet(e.clientX, e.clientY)) e.preventDefault();
+    });
+    this.el.addEventListener("click", (e) => {
+      const mal = this.malet(e.clientX, e.clientY);
+      if (!mal) return;                          // bredvid urtavlan: panelens klick, som förut
+      e.preventDefault();
+      this.vag!.ge(this.namn, mal.order);
+    });
   }
 
-  visa(m: Matare): void {
+  /** Ordern vid en punkt på skärmen, eller null: utanför urtavlan, eller när inga klick ger order. */
+  private malet(x: number, y: number): Mal | null {
+    if (!this.vag || !this.s || !this.bild || this.vag.hinder() !== null) return null;
+    const v = vinkelVid(this.bild.getBoundingClientRect(), RAM[this.form], this.form, x, y, R);
+    return v === null ? null : malVid(this.namn, v, this.s);
+  }
+
+  private peka(): void {
+    const mal = this.pekar && this.malet(this.pekar.x, this.pekar.y);
+    this.el.classList.toggle("pekar", !!mal);
+    if (!mal) return;
+    this.forhand.setAttribute("transform", `rotate(${Math.round(mal.vinkel * 100) / 100})`);
+    text(this.forhandText, mal.order);
+  }
+
+  visa(m: Matare, s: StatusSnapshot | null = null): void {
+    this.s = s;
     const n = stillaNyckel(m);
     if (n !== this.nyckel) {
       this.nyckel = n;
       const r = ritaMatare(m);
       this.visare = r.visare;
       this.las.replaceChildren(el("span", "namn", m.namn), " ", ...avlasning(m));
-      this.el.replaceChildren(r.bild, this.las);
+      this.bild = r.bild;
+      this.form = m.form;
+      if (this.vag) r.bild.append(this.forhand);
+      this.el.replaceChildren(r.bild, this.las, ...(this.vag ? [this.forhandText] : []));
     }
     this.vrid(m);
+    if (!this.vag) return;
+    this.el.classList.toggle("tar-order", this.vag.hinder() === null);
+    if (this.pekar) this.peka();                 // gränsen kan ha ändrats, eller spelet tagit slut
   }
 
   vrid(m: Matare): void {
@@ -133,24 +178,29 @@ export class Central implements Vy {
   private loopar = false;
   private observator: ResizeObserver | null = null;
 
-  /** Klockan för visarna och telefonen, sekunder. */
-  constructor(readonly nu: () => number = () => performance.now() / 1000) {
+  /** Knapparna för de vanligaste orderna under mätarna. */
+  readonly knappar: Knappar | null;
+
+  /** Klockan för visarna och telefonen, sekunder. vag: mätarna och knapparna ger order (skärmen); utan den visar
+   *  mätartavlan bara. */
+  constructor(readonly nu: () => number = () => performance.now() / 1000, vag: Klickorder | null = null) {
+    this.knappar = vag ? new Knappar(vag) : null;
     const i = (n: MatarNamn) => {
-      const x = new Instrument(n);
+      const x = new Instrument(n, TAR_ORDER.includes(n) ? vag : null);
       this.instrument.set(n, x);
       return x.el;
     };
     const rum = el("div", "rum",
-      el("div", "vagg vanster", i("gyro"), el("div", "kolumn", i("sidror"), i("telegraf"))),
+      i("gyro"), i("djup"),
       el("div", "mitten", this.periskop, this.schakttext),
-      el("div", "vagg hoger", el("div", "kolumn", i("fart"), i("djupror")), i("djup")));
-    const undre = el("div", "undre", i("lutning"), i("trim"), i("batteri"), i("lans"), i("klocka"));
+      i("fart"), i("telegraf"));
+    const undre = el("div", "undre", i("sidror"), i("djupror"), i("lutning"), i("trim"), i("batteri"), i("lans"), i("klocka"));
     this.telefon.append(el("span", "panelnamn", "snabbtelefonen"),
       ...TELEFON.map(([roll, namn]) => el("span", `lampa roll-${roll}`, el("b", "", "○"), ` ${namn}`)));
     this.skylt.hidden = true;
     this.el.append(
       el("div", "tak", this.larm[0], el("div", "massing", SKYLT), this.larm[1]),
-      rum, undre, this.rader,
+      rum, this.rader, this.knappar?.el ?? "", undre,
       el("div", "paneler", this.telefon, this.julgran),
       this.skylt, this.rok, this.vatten);
     if (typeof ResizeObserver !== "undefined") {
@@ -174,6 +224,7 @@ export class Central implements Vy {
     this.s = s;
     this.storlek();
     this.scen(s);
+    this.knappar?.visa(spel);
     this.ram(this.nu());
     if (!this.loopar && typeof requestAnimationFrame === "function" && this.el.isConnected) {
       this.loopar = true;
@@ -203,7 +254,7 @@ export class Central implements Vy {
     if (!s) return;
     const m = matarna(s, this.visare.uppdatera(s, nu));
     if (this.liten) this.visaRader(m);
-    else for (const [n, x] of this.instrument) x.visa(m[n]);
+    else for (const [n, x] of this.instrument) x.visa(liggande(m[n]), s);
     this.lampor(nu);
   }
 

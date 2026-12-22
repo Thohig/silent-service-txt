@@ -225,6 +225,25 @@ först och klienten under "I klienten".
   telefonen lyser också när centralen öppnas första gången strax efter en rapport. Zonerna har en egen färg också i
   rött ljus (terminalen behåller där sin gula). Under 760 × 400 bildpunkter står avläsningarna som rader (`READOUT_WALLS`), aldrig mindre text. Inga
   egna tangenter.
+  **Orderna med ett klick** (2026-12-22, bara webbklienten; `vyer/instrumentorder.ts`, `knappar.ts`): överst i mätartavlan
+  står de fyra mätare som tar order (gyrot, djup, fart, telegrafen; `TAR_ORDER`) med periskopet i mitten, under dem
+  knapparna i fyra grupper, och sedan de sju andra mätarna. Samma fyra tar order i översiktens band; det lilla fönstrets
+  siffror gör det inte. `malVid` gör vinkeln till ordern: kursen i steg om 5°, djupet i steg om 10 m till provdjupet (sänkt av
+  skrovets skador; 0 är `ytläge`), farten i hela knop inom framdrivningen (0 är `stopp`), telegrafen sina lägen med
+  farterna ur `ord.json` (`central.telegraf`). Där kaptenen pekar står en streckad visare och ordern i avläsningens
+  ställe. Ett klick bredvid urtavlan förstorar panelen som förut. Knapparna (`GRUPPER`): Periskopdjup, Under skiktet,
+  Smygmotor/Turbin efter läget, Ligg still, Periskop, Fix, Läget, Sänd rapport; gult när ordern gäller. I översikten
+  står de på rubrikens rad INSTRUMENTEN och tar ingen höjd, från 900 bildpunkter i bredd (`KNAPPAR_PX`); smalare finns de i
+  den stora vyn. En knapp som inte går att använda är nedtonad (`aria-disabled`, så att den går att fokusera) och säger
+  varför i ett kort. Skälen kommer bara ur `StatusSnapshot` och gränserna i `ord.json` (`central.order`, exporterade ur
+  `sim/`); resten svarar besättningen på. Klicket går genom `Klickorder` till `Orderrad.sand`, samma väg som en skriven
+  order: loggen, historiken, frågorna. Orderraden behåller fokus och text (`mousedown` hindras). Två klick inom 1 s på samma
+  ställe är ett (`DUBBELKLICK_S`), och samma order igen inom 3 s räknas inte (`SAMMA_ORDER_S`), så att ett
+  dubbelklick aldrig bekräftar en fråga. Inga klick ger order efter slutet, under överfarten, innan befälet eller när
+  kaptenen inte är i centralen (`Spelskarm.klickhinder`). Eld, kärnladdning och nödblåsning blir aldrig knappar.
+  Ordern `under skiktet` (`sim/stations/sonar_room.py`, `BelowLayer`): sonar väljer djupet ur skiktet, bottnen och skrovet
+  (`_layer_order`, samma djup som sonars eget förslag, `_below_layer`) och `resolve` gör den till en vanlig djuporder, så att navigatören svarar och frågar som för `djup 120`. Utan skikt, med
+  för grund botten eller när vi redan ligger under svarar sonar i stället.
 - **Båtremsan** (R1, 2026-12-22; `web/client/src/vyer/batremsa.ts`, `nav.batremsa`): båten i genomskärning överst i alla
   vyer, förut till vänster, i instrumentens linjespråk: 1 torpedrummet, 2 kojerna och mässen, 3 centralen, 4 radiohytten,
   5 maskinrummet och tornet. En pil under rummet där kaptenen är. Sken där något händer (`RoomsView.glows`): gult i

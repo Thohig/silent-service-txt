@@ -291,3 +291,19 @@ export function matarna(s: StatusSnapshot, visat: Visat): Record<MatarNamn, Mata
   m.djup.avlasning[0] = [`${heltal(s.depth)} m`, m.djup.avlasning[0]![1]];
   return m;
 }
+
+/** Djuprodren i bandet och i mätartavlans undre rad: den högra halvcirkeln vriden till en övre (upp till vänster, ned till höger), så att den
+ *  får bandets höjd som de andra halva mätarna; libellen står inte i avläsningen (lutningen har sin egen mätare). */
+export function liggande(m: Matare): Matare {
+  if (m.form !== "right") return m;
+  const v = (a: number) => a - 90;
+  return {
+    ...m, form: "top", a0: v(m.a0), a1: v(m.a1),
+    streck: m.streck.map(([a, s]) => [v(a), s]),
+    tal: m.tal.map(([a, t]) => [v(a), t]),
+    zoner: m.zoner.map(([a0, a1, k]) => [v(a0), v(a1), k]),
+    markeringar: m.markeringar.map(([a, t, k]) => [v(a), t, k]),
+    visare: m.visare.map(([a, l, k, s]) => [v(a), l, k, s]),
+    avlasning: m.avlasning.slice(0, 1),
+  };
+}

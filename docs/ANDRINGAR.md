@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – Order med ett klick: mätarna och åtta knappar
+
+- **I spel (webbklienten):** gyrot, djupmätaren, fartmätaren och telegrafen tar order med ett klick, i översikten och i den stora
+  instrumentvyn. En streckad visare visar ordern innan klicket. Under mätarna, och på instrumentens rubrikrad i översikten,
+  står åtta knappar: Periskopdjup, Under skiktet, Smygmotor/Turbin, Ligg still, Periskop, Fix, Läget och Sänd rapport. En
+  knapp som inte går att använda är nedtonad och säger varför.
+- **Ett klick är en skriven order:** den står i loggen, besättningen svarar och frågar, och orderraden behåller sin text. Ett
+  dubbelklick är en order. Inget klick ger order efter slutet eller när kaptenen inte är i centralen. Eld, kärnladdning och
+  nödblåsning har inga knappar. Tangenterna och de skrivna orderna är som förut.
+- **Ny order:** `under skiktet`. Sonar väljer djupet under språngskiktet och över botten, och svarar när inget skikt finns eller
+  botten är för grund.
+- **Den stora instrumentvyn är omlagd:** de fyra mätarna som tar order överst, knapparna under, de sju andra mätarna nederst.
+- **Var:** `web/client/src/vyer/instrumentorder.ts` och `knappar.ts` (nya), `central.ts`, `instrumentband.ts`, `oversikt.ts`,
+  `skarm.ts`, `stil.css`; gränserna i `ord.json` ur `web/exportera.py`; `BelowLayer` i `sim/stations/sonar_room.py`. Tester:
+  `tests/test_below_layer.py`, `test/instrumentorder.test.ts`, `e2e/instrument.spec.ts`. `docs/system/vyer.md` (Orderna med ett klick).
+
 ## 2026-12-22 – 9.1: scenariernas upplägg i världen
 
 - **I spel:** ingen skillnad än. Världen kan nu lägga ut ett scenarios styrkor runt en båt, i sin egen tid och sitt eget väder,

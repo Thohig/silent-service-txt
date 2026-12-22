@@ -88,6 +88,9 @@ downloads about 9 MB more (Python and numpy, which it runs in the browser), and 
   mess, control room, radio room, engine room), `↑` up the tower and `↓` back to the control room. Each room has its own life in text and sound: tubes being
   reloaded, the turbine, Morse and Radio Moscow, the hatch and the weather. The boat at the top shows
   where you are and where something is happening.
+- Click the gyro, the depth gauge, the speed gauge or the telegraph to order a course, depth or speed (a dashed needle
+  shows the order first), and use the eight buttons below them for the most common orders. A click is the same as
+  typing the order; weapons are always typed.
 - Answer recommendations with `ja` (`j`) or `nej` (`n`); `hjälp` lists the orders, and the main menu has the full
   list of orders and Russian words.
 - `?scenario=kuba-kort&seed=4` in the address jumps straight into a mission with a fixed seed.
@@ -97,6 +100,7 @@ A few orders to start with (the Swedish word, then what it does):
 | Order | Meaning |
 |---|---|
 | `kurs 090` · `fart 5` · `djup 100` | course, speed (knots), depth (metres) |
+| `under skiktet` | go below the thermocline; sonar picks the depth |
 | `periskopdjup` · `periskop` | periscope depth · a sweep with the periscope |
 | `S-1` | the plot's solution for contact S-1 |
 | `fix` · `position` | take a fix · where are we? |
