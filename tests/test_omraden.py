@@ -435,7 +435,7 @@ def _status(root, key="karibien"):
 def test_the_menu_sees_a_new_world_before_anyone_has_been_there(tmp_path):
     r = _status(tmp_path)
     assert r == {"nyckel": "karibien", "kaptener": 0, "platser": BOATS, "epok": 1, "borjar_om": None, "ny": True,
-                 "ledig": True, "datum": "28 oktober"}
+                 "ledig": True, "vilar": True, "datum": "28 oktober"}
 
 
 def test_the_menu_sees_the_epoch_and_the_seas_date_from_the_summary_beside_the_save(tmp_path):

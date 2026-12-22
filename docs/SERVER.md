@@ -33,7 +33,7 @@ Ur `docs/gemensam-server.md` (Gemensamma regler, Att lägga till fler spel):
 | `Origin` bara `https://thohig.github.io`; `X-Forwarded-For` bara från 127.0.0.1 | i servern |
 | Gränser per IP-adress (förbindelser, nya rum per timme), IPv6 per /64 | i servern |
 | Inga konton, slumpade namn, ingen fritext mellan främlingar | båtarna heter K-114/K-119 i övningsduellen och B-59, B-130, B-4 … i världen; ordern går bara till den egna båten, ingen chatt |
-| Hälsoadress som visar om någon spelar | `/k114/halsa` → `{"rum": n, "spelare": n, …}` (botar räknas inte); `tillstand` och `las` säger om servern sparar (U2, § 5) |
+| Hälsoadress som visar om någon spelar | `/k114/halsa` → `{"rum": n, "spelare": n, …}` (botar räknas inte); `tillstand` och `las` säger om servern sparar, `proto` protokollet (U2, § 5) |
 | Sparar inget utan tak | sparar inget: rummen finns bara i minnet |
 | `installera.sh` som går att köra igen och inte rör Caddy eller `ufw` | `deploy/installera.sh` här |
 | Utläggningsnyckel med tvingat kommando, förra versionen tillbaka om den nya inte svarar | `k114-deploy`, `k114-byt` (som Ubåtssims: byter när `"alla_rum": 0`) |
@@ -495,8 +495,9 @@ uv run python kalibrering/sparprov.py                    # den som pages.yml sen
 Sist i `pages.yml` går jobbet `prov` (`kalibrering/utlaggningsprov.py`), över samma vägar som spelarna och utan ssh. Faller det
 blir körningen röd och raderna säger vad. Utläggningen är då redan gjord och inget läggs tillbaka av sig självt.
 
-- **Sidan:** titeln, klientens huvudfiler (200), `k114.zip` (404: den gamla webben) och att `app.js` pekar på servern. Pages
-  får 90 s på sig att visa det nya.
+- **Sidan:** titeln, klientens huvudfiler (200), `k114.zip` (404: den gamla webben) och att `app.js` pekar på servern.
+  `app.js` och `worker.js` har den utlagda commiten i första raden (`K114_COMMIT` i bygget, `--commit` till provet), så den
+  förra sidan godtas inte. Pages får 180 s på sig att visa den nya.
 - **Hälsan:** `/k114/halsa` har `"tillstand"` (servern har en datamapp den kan skriva i) och `"las"` (den håller `lobby.lock`
   där). Är något av dem falskt sparas varken världen, spärrarna eller loggen, och **tjänstens fil på servern behöver
   installeras om för hand** (ovan, `installera.sh`).
@@ -504,11 +505,15 @@ blir körningen röd och raderna säger vad. Utläggningen är då redan gjord o
   är under 1 GB, alltså troligen den gamla tjänstefilen.
 - **En bot** i ~30 s, två anslutningar: en ny anonym nyckel går in i ett hav, ber om tid 10 och `läget`, loggar ut, får samma
   båt tillbaka med samma nyckel (starpom hade befälet), avbryter patrullen och loggar ut. Platsen är då ledig igen.
-- **De andra spelarna** märker inget: boten väljer ett hav där ingen är inne om det finns ett, och går bara in där en plats är
-  ledig (`"ledig"` i `/k114/omraden`; menyn läser den inte), så att den aldrig tar en frånvarande kaptens plats (7.10). Faller
-  provet mitt i vilar botens båt tills någon behöver platsen.
+- **De andra spelarna** ska märka så lite som möjligt. Boten går bara in där en plats är ledig (`"ledig"` i `/k114/omraden`),
+  så att den aldrig tar en frånvarande kaptens plats (7.10), och aldrig i ett hav som står stilla med en frånvarande kaptens
+  båt kvar i det (`"vilar"`: ingen sådan båt finns): havet hade börjat gå, med hans båt under starpom. Menyn läser inget av
+  dem. Boten väljer ett hav där ingen är inne om det finns ett; är någon inne ser han en båt till i havet en stund. Finns
+  inget hav att gå in i blir det en varning, och spelet i världen är då inte provat. Faller provet mitt i avbryter boten
+  patrullen om den är ansluten; annars ligger båten kvar tills någon behöver platsen.
 - **Varningar, inte fel:** världen är full, A1:s gränser släpper inte in boten (Actions adresser delas), eller servern väntar på
-  att rummen ska stängas (`ny` från jobbet `server`): då kan den förra versionen gå, och den provas så långt det går.
+  att rummen ska stängas (`ny` från jobbet `server`): då kan den förra versionen gå, och den provas så långt det går. Saknar den ett nytt hav
+  är det en varning, och har den ett annat protokoll (`"proto"` i hälsan) också, och boten går inte in.
 - Serverns värd kommer ur variabeln `K114_SERVER` och skrivs aldrig ut. Är den tom provas bara sidan.
 
 Lokalt med samma skript:

@@ -5,21 +5,25 @@ att spela i världen?
     uv run python -m server --data /tmp/k114 --port 8802                                               # lokalt, i ett fönster
     uv run python kalibrering/utlaggningsprov.py --server ws://127.0.0.1:8802                          # … och i ett annat
 
-1. **Sidan** (`--sida`): titeln, klientens huvudfiler (200), den gamla webbens `k114.zip` (404), och att `app.js` pekar på
-   servern.
+1. **Sidan** (`--sida`): titeln, klientens huvudfiler (200), den gamla webbens `k114.zip` (404), att `app.js` pekar på
+   servern, och att `app.js` och `worker.js` är byggda ur den utlagda commiten (`--commit`), inte den förra sidan.
 2. **Hälsan** (`/k114/halsa`): att servern har sin tillståndsmapp (`tillstand`) och håller låset där (`las`). Saknas de sparas
    varken världen eller spärrarna, och ingen utläggning rättar det: tjänstens fil installeras för hand.
 3. **Områdena** (`/k114/omraden`): alla världens hav, och hur många kaptener servern släpper in.
 4. **En bot** i ~30 s: en ny anonym spelarnyckel går in i ett hav, ber om tid 10 och `läget`, loggar ut, går in igen med samma
    nyckel (samma båt, som starpom haft befälet över), avbryter patrullen och loggar ut.
 
-Boten stör ingen: den väljer ett hav där ingen är inne om det finns ett, går bara in där en plats är ledig (`ledig`; i ett
-fullt hav hade den annars kunnat ta en frånvarande kaptens plats), ber genast om tid 10 så att den inte håller havet i tid 1,
-och avbryter patrullen så att platsen blir ledig igen. Går inte det sista vilar båten tills någon behöver platsen. Högst
-`MAX_CONNECTIONS` anslutningar med en och samma nyckel: under A1:s gränser per adress (`server/granser.py`).
+Boten ska störa så lite som möjligt. Den går bara in där en plats är ledig (`ledig`; i ett fullt hav hade den annars kunnat
+ta en frånvarande kaptens plats), och aldrig i ett hav som står stilla med en frånvarande kaptens båt kvar i det (`vilar`):
+havet hade börjat gå, med hans båt under starpom. Den väljer ett hav där ingen är inne om det finns ett, ber genast om tid 10
+så att den inte håller havet i tid 1, och avbryter patrullen så att platsen blir ledig igen. Går inte det sista ligger båten
+kvar tills någon behöver platsen. Högst `MAX_CONNECTIONS` anslutningar med en och samma nyckel: under A1:s gränser per adress
+(`server/granser.py`).
 
-Är världen full, eller släpper gränserna inte in boten, är det en varning: servern gör som den ska. `--vantar`: servern byter
-version först när rummen stängts, och då kan den som går vara den förra; det den saknar är då en varning.
+Är världen full, ligger en frånvarande kaptens båt kvar i varje hav, eller släpper gränserna inte in boten, är det en
+varning: servern gör som den ska. `--vantar`: servern byter version först när rummen stängts, och då kan den som går vara den
+förra; det den saknar (ett hav, hälsans uppgifter) eller gör annorlunda (protokollet) är då en varning. Skiljer sig
+protokollet går boten inte in; säger hälsan inte vilket det är, och hälsningen har fel, avbryter boten patrullen först.
 
 Felkod 0: allt gick (varningarna skrivs ut). 1: något gick inte, och raderna säger vad. Serverns värd skrivs aldrig ut.
 """
@@ -48,7 +52,8 @@ ORIGIN = "https://thohig.github.io"
 TITLE = "<title>K-114</title>"
 FILES = ("app.js", "worker.js", "stil.css", "siluetter.json", "k114-32.png", "py/k114-sim.zip", "ljud/ljud.json")
 GONE = "k114.zip"                       # den gamla webben (Textual i Pyodide), borta sedan M8
-PAGE_WAIT_S = 90.0                      # så länge får Pages på sig att visa det som nyss lades ut
+STAMPED = ("app.js", "worker.js")       # har commiten i första raden (`web/client/bygg.mjs`)
+PAGE_WAIT_S = 180.0                     # så länge får Pages på sig att visa det som nyss lades ut
 SERVER_WAIT_S = 30.0
 PLAY_S = 20.0                           # botens första tur; hela provet ~30 s
 STEP_S = 25.0                           # längsta väntan på ett svar
@@ -63,6 +68,10 @@ STATE_HELP = ("tjänstens fil på servern behöver installeras om för hand (doc
 
 class Failed(Exception):
     """Det som inte gick, som det ska stå i Actions."""
+
+
+class OtherVersion(Exception):
+    """Servern och klienten har olika protokoll: ett fel, eller en varning medan den nya servern väntar."""
 
 
 class Skipped(Exception):
@@ -100,8 +109,8 @@ def until(check, wait: float, pause: float = 5.0) -> list[str]:
 
 
 # ---------------------------------------------------------------------- sidan
-def page(url: str, server: str | None) -> list[str]:
-    """Klienten på Pages: felen."""
+def page(url: str, server: str | None, commit: str | None = None) -> list[str]:
+    """Klienten på Pages: felen. commit: den som sidan ska vara byggd ur."""
     url = url.rstrip("/") + "/"
     status, body = get(url)
     if status != 200:
@@ -111,9 +120,13 @@ def page(url: str, server: str | None) -> list[str]:
         status, body = get(url + f)
         if status != 200:
             wrong.append(f"{f} svarar {status or 'inte'} (ska vara 200)")
-        elif not body:
+            continue
+        if not body:
             wrong.append(f"{f} är tom")
-        elif f == "app.js" and server and re.sub(r"^wss?://|/k114$", "", server).encode() not in body:
+            continue
+        if commit and f in STAMPED and commit.encode() not in body:
+            wrong.append(f"{f} är inte byggd ur {commit[:7]}: sidan är en annan version än den som lades ut")
+        if f == "app.js" and server and re.sub(r"^wss?://|/k114$", "", server).encode() not in body:
             wrong.append("app.js pekar inte på servern: K114_SERVER saknades eller var en annan när klienten byggdes")
     if (status := get(url + GONE)[0]) != 404:
         wrong.append(f"{GONE} svarar {status or 'inte'} (ska vara 404: den gamla webben)")
@@ -143,12 +156,22 @@ def judge_health(h: dict | None, waiting: bool = False) -> tuple[list[str], list
     return wrong, []
 
 
-def judge_areas(a: dict | None) -> tuple[list[str], list[str]]:
+def judge_protocol(proto) -> str | None:
+    """Vad som är fel med serverns protokoll, eller None."""
+    if proto == PROTOCOL:
+        return None
+    return f"servern har protokoll {proto}, klienten {PROTOCOL}: sidan säger \"servern har en annan version\""
+
+
+def judge_areas(a: dict | None, waiting: bool = False) -> tuple[list[str], list[str]]:
+    """(fel, varningar) ur `/k114/omraden`. Den förra servern (waiting) kan sakna ett nytt hav."""
     rows = a.get("omraden") if a is not None else None
     if not isinstance(rows, list):
         return ["servern svarar inte på /k114/omraden"], []
     wrong = [f"{key} saknas i /k114/omraden" for key in WORLD_AREAS if key not in {r.get("nyckel") for r in rows}]
-    said = []
+    said: list[str] = []
+    if waiting:
+        wrong, said = [], wrong
     if isinstance(a.get("max"), int) and a["max"] < MAX_WORLD_BOATS:
         said.append(f"servern släpper in {a['max']} kaptener, inte {MAX_WORLD_BOATS}: tjänstens minne är under 1 GB, så "
                     "tjänstens fil på servern är troligen den gamla (docs/SERVER.md § 5)")
@@ -157,10 +180,12 @@ def judge_areas(a: dict | None) -> tuple[list[str], list[str]]:
 
 def choose(a: dict) -> list[str]:
     """Haven boten kan gå in i, det bästa först: en ledig plats, helst ingen inne, och helst en värld som finns och inte
-    börjar om."""
+    börjar om. Aldrig ett hav som står stilla med en frånvarande kaptens båt i (utom ett som börjar om: båten är inte kvar
+    i det nya). Är någon inne går havet redan."""
     if isinstance(a.get("max"), int) and a.get("kaptener", 0) >= a["max"]:
         return []
-    rows = [r for r in a["omraden"] if r.get("ledig") is True and r.get("nyckel") in WORLD_AREAS]
+    rows = [r for r in a["omraden"] if r.get("ledig") is True and r.get("nyckel") in WORLD_AREAS
+            and (r["kaptener"] > 0 or r.get("vilar") is True or r.get("borjar_om") is not None)]
     return [r["nyckel"] for r in sorted(rows, key=lambda r: (r["kaptener"] > 0, r.get("borjar_om") is not None,
                                                             r.get("ny") is True, r["kaptener"]))]
 
@@ -200,9 +225,10 @@ class Bot:
                 raise Failed(f"boten släpptes inte in i {area}: {why}")
             await asyncio.sleep(3)
         h = msg["hello"]
-        if h.get("proto") != PROTOCOL:
-            raise Failed(f"servern har protokoll {h.get('proto')}, klienten {PROTOCOL}: sidan säger \"servern har en annan version\"")
         self.state, self.types = {}, set()
+        if (why := judge_protocol(h.get("proto"))) is not None:
+            await self.quit()                       # båten är redan botens: platsen ska bli ledig igen
+            raise OtherVersion(why)
         return h
 
     async def order(self, text: str) -> None:
@@ -233,6 +259,16 @@ class Bot:
         seats = self.state.get("seats") or []
         return seats[self.n][1] if self.n is not None and self.n < len(seats) else None
 
+    async def quit(self) -> bool:
+        """Avbryt patrullen, så att platsen blir ledig; gick det? Kastar aldrig: provets eget fel ska synas."""
+        try:
+            await self.order("avbryt uppdraget")
+            await self.play(lambda: "off.confirm_quit" in self.types, STEP_S)
+            await self.order("ja")
+            return await self.play(lambda: bool(self.state.get("over")), STEP_S)
+        except Exception:
+            return False
+
     async def leave(self) -> None:
         ws, self.ws = self.ws, None
         if ws is not None:
@@ -244,7 +280,7 @@ class Bot:
 
 async def bot(url: str, areas: list[str], play_s: float) -> tuple[str, list[str]]:
     """En bot i världen (se modulens text): vad den gjorde, och varningarna. Failed eller Skipped annars."""
-    b, area, said, h = Bot(url), "", [], {}
+    b, area, said, h, ended = Bot(url), "", [], {}, False
     try:
         for area in areas:
             try:
@@ -279,29 +315,30 @@ async def bot(url: str, areas: list[str], play_s: float) -> tuple[str, list[str]
             raise Failed(f"starpom hade inte befälet i {area} medan boten var utloggad")
         if int(b.state["now"]) < t1:
             raise Failed(f"havet i {area} gick bakåt medan boten var utloggad: det sparades inte")
-        await b.order("avbryt uppdraget")
-        await b.play(lambda: "off.confirm_quit" in b.types, STEP_S)
-        await b.order("ja")
-        if not await b.play(lambda: b.state.get("over"), STEP_S):
-            said.append(f"botens patrull i {area} gick inte att avbryta: {b.name} vilar tills någon behöver platsen")
+        ended = True
+        if not await b.quit():
+            said.append(f"botens patrull i {area} gick inte att avbryta: {b.name} ligger kvar tills någon behöver platsen")
         return f"en bot i {area}: {t1} s hav, starpom hade befälet, samma båt tillbaka, patrullen avbruten", said
     finally:
+        if h and not ended and b.ws is not None:        # provet föll mitt i: lämna ingen båt efter sig om det går
+            await b.quit()
         await b.leave()
 
 
 # ---------------------------------------------------------------------- hela provet
 def run(site: str | None, server: str | None, waiting: bool = False, play_s: float | None = None,
-        page_wait: float = PAGE_WAIT_S, server_wait: float = SERVER_WAIT_S) -> tuple[list[str], list[str], list[str]]:
+        page_wait: float = PAGE_WAIT_S, server_wait: float = SERVER_WAIT_S,
+        commit: str | None = None) -> tuple[list[str], list[str], list[str]]:
     """(det som gick, varningarna, felen)."""
     ok: list[str] = []
     said: list[str] = []
     wrong: list[str] = []
     ws = base_url(server) if server else None
     if site:
-        bad = until(lambda: page(site, server), page_wait)
+        bad = until(lambda: page(site, server, commit), page_wait)
         wrong += bad
         if not bad:
-            ok.append(f"sidan: titeln, {len(FILES)} huvudfiler och ingen {GONE}")
+            ok.append(f"sidan: titeln, {len(FILES)} huvudfiler och ingen {GONE}" + (f", byggd ur {commit[:7]}" if commit else ""))
     if ws is None:
         said.append("ingen server att prova (K114_SERVER är tom)")
         return ok, said, wrong
@@ -318,24 +355,29 @@ def run(site: str | None, server: str | None, waiting: bool = False, play_s: flo
     if not bad and health["h"].get("las") is True:
         ok.append("hälsan: servern har sin tillståndsmapp och håller låset")
     areas = read_json(http_url(ws) + "/omraden")
-    bad, more = judge_areas(areas)
+    bad, more = judge_areas(areas, waiting)
     wrong += bad
     said += more
     if bad:
         return ok, said, wrong
     ok.append(f"områdena: {', '.join(r['nyckel'] for r in areas['omraden'])}")
-    if waiting and not any("ledig" in r for r in areas["omraden"]):
+    if "proto" in health["h"] and (why := judge_protocol(health["h"]["proto"])) is not None:
+        (said if waiting else wrong).append(why)        # före boten: den ska inte ta en båt den inte kan föra
+        return ok, said, wrong
+    if waiting and not any("vilar" in r for r in areas["omraden"]):
         said.append("boten gick inte in: den förra versionen av servern går tills rummen stängts")
         return ok, said, wrong
     try:
         free = choose(areas)
         if not free:
-            raise Skipped("världen är full, eller inget hav har en ledig plats")
+            raise Skipped("världen är full, eller så ligger en frånvarande kaptens båt kvar i varje hav med en ledig plats")
         done, more = asyncio.run(bot(ws, free, PLAY_S if play_s is None else play_s))
         ok.append(done)
         said += more
     except Skipped as e:
         said.append(f"boten gick inte in: {e}")
+    except OtherVersion as e:
+        (said if waiting else wrong).append(str(e))
     except Failed as e:
         wrong.append(str(e))
     except Exception as e:                              # ett svar i en annan form än väntat; aldrig adressen i texten
@@ -349,8 +391,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--server", default=os.environ.get("K114_SERVER") or None,
                    help="serverns värd, eller ws://127.0.0.1:8802 (standard: miljöns K114_SERVER)")
     p.add_argument("--vantar", action="store_true", help="servern väntar på att rummen ska stängas: den förra kan gå")
+    p.add_argument("--commit", default=None, help="commiten som sidan ska vara byggd ur (K114_COMMIT i bygget)")
     args = p.parse_args(argv)
-    ok, said, wrong = run(args.sida, args.server, args.vantar)
+    ok, said, wrong = run(args.sida, args.server, args.vantar, commit=args.commit)
     actions = bool(os.environ.get("GITHUB_ACTIONS"))
     for line in ok:
         print(f"  gick: {line}")

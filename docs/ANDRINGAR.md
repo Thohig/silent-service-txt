@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – U2 rättat efter granskningen: provet stör ingen frånvarande och känner igen den nya sidan
+
+- **Frånvarande kaptener:** provets bot valde helst ett hav utan kaptener inne, och det är just där en frånvarandes båt kan ligga
+  kvar i ett hav som står stilla. Havet hade då börjat gå i tid 10 med hans båt under starpom, vid varje utläggning. Nu går
+  boten aldrig in i ett sådant hav (`vilar` i `/k114/omraden`). Finns inget annat hoppar den över med en varning.
+- **Sidan:** den förra sidan godtogs som den nya. Nu står commiten i första raden av `app.js` och `worker.js`, och provet väntar
+  upp till 180 s på rätt version.
+- **Medan servern väntar på rummen** (`--vantar`) är ett nytt hav eller ett nytt protokoll en varning, inte ett fel. Hälsan
+  säger protokollet (`proto`), så att boten inte tar en båt den inte kan föra.
+- **Faller provet mitt i** avbryter boten sin patrull om den är ansluten, så att platsen blir ledig.
+- **Var:** `kalibrering/utlaggningsprov.py`, `Area.summary`, `Areas.status`, `Server.health`, `web/client/bygg.mjs`, `pages.yml`.
+  Tester: `tests/test_utlaggningsprov.py`, `tests/test_bygg.py`. Spelet är oförändrat.
+
 ## 2026-12-22 – U2: provet efter utläggningen, och menyns rubrik
 
 - **Efter varje utläggning** provar `pages.yml` det som just lades ut: att klienten laddar på Pages, att servern svarar och

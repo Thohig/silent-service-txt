@@ -879,10 +879,17 @@ class Area:
     def summary(self) -> dict:
         """Läget som menyn visar innan man går in (planens 5.6): epoken, kodens epok, havets tid och slut, och om
         havet är slut (världen börjar då om när nästa spelare utan båt går in). `owners` är för lobbyn (`Areas.boat_of`)
-        och `plats_fran` (`place_from`) för `Areas.place_free`: de går aldrig ut (`Areas.status` säger bara om en plats är ledig nu)."""
+        och `plats_fran` (`place_from`) för `Areas.place_free`: de går aldrig ut (`Areas.status` säger bara om en plats är ledig nu).
+        `vilar`: `_captains_rest`, för provet efter utläggningen (U2)."""
         world = self.room.games[0].world
         return {"epoch": self.epoch, "code_epoch": EPOCH, "sea_s": int(world.time), "sea_end_s": world.sea_end,
-                "over": self._sea_over(), "owners": self.owners_live(), "plats_fran": self.place_from()}
+                "over": self._sea_over(), "owners": self.owners_live(), "plats_fran": self.place_from(),
+                "vilar": self._captains_rest()}
+
+    def _captains_rest(self) -> bool:
+        """Ligger ingen kaptens båt kvar i havet? En som gör det går vidare under starpom så snart någon annan går in."""
+        return not any(o is not None and not g.over and n not in g.sea.resting
+                       for n, (o, g) in enumerate(zip(self.owners, self.room.games)))
 
     def _write_summary(self) -> None:
         try:
@@ -1430,7 +1437,9 @@ class Areas:
         och kaptenerna ombord nu; och kaptenerna i alla områdena mot taket. Ett hav som är slut med kaptener inne börjar
         om först för en kapten utan båt där eller när den siste gått: den som har en båt i det ser slutet (menyn säger
         det). `ledig`: en båt som ingen har, så att den som går in inte tar en frånvarande kaptens plats (7.10); provet efter
-        utläggningen (U2) läser den, menyn inte. Saknas i ett läge från före 7.10.
+        utläggningen (U2) läser den, menyn inte. Saknas i ett läge från före 7.10. `vilar`: området är stängt och
+        ingen kaptens båt ligger kvar i havet, så att den som går in inte sätter en frånvarandes båt i rörelse; också bara för provet. Säger läget det
+        inte (från före fältet) är svaret ja bara när ingen har en båt där.
         Ur läget bredvid sparfilen (`Area.summary`), utan att öppna området. Inga spelare och inga nycklar."""
         out = []
         for key in world_areas():
@@ -1441,6 +1450,8 @@ class Areas:
             s = store.read_summary()
             if s is not None and "plats_fran" in s:
                 row["ledig"] = inne < BOATS and s["plats_fran"] == 0
+                closed = p is None or p.done.is_set()       # är området öppet är läget i filen äldre än havet
+                row["vilar"] = closed and s.get("vilar", not s.get("owners")) is True
             if s is not None and isinstance(s.get("epoch"), int):
                 restart = ("driftsattning" if not isinstance(s.get("code_epoch"), int) or s["code_epoch"] < EPOCH
                            else "havet" if s.get("over") else None)
@@ -1453,7 +1464,7 @@ class Areas:
                 row |= {"epok": None, "borjar_om": None}
             else:                                   # ingen har varit här (eller filen är borta): en ny värld
                 row |= {"epok": max(store.epochs(), default=0) + 1, "borjar_om": None, "ny": True, "ledig": True,
-                        "datum": sea_date(key, 0)}
+                        "vilar": True, "datum": sea_date(key, 0)}
             out.append(row)
         return {"omraden": out, "kaptener": self.boats(), "max": self.max_boats}
 

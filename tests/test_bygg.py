@@ -30,7 +30,8 @@ def test_bygget_har_ensamspelet_och_inte_den_gamla_webben(tmp_path, monkeypatch)
 
 
 @pytest.mark.slow
-def test_klienten_ar_startsidan_och_flerspel_skickar_vidare(tmp_path):
+def test_klienten_ar_startsidan_och_flerspel_skickar_vidare(tmp_path, monkeypatch):
+    monkeypatch.setenv("K114_COMMIT", "c0ffee" * 6 + "abcd")
     client = WEB / "client"
     if not (client / "node_modules").exists() or not shutil.which("node"):
         # e2e-jobbet i tester.yml har node och sätter K114_KLIENT_KRAVS: där faller provet i stället för att hoppas över
@@ -42,6 +43,8 @@ def test_klienten_ar_startsidan_och_flerspel_skickar_vidare(tmp_path):
     assert "<title>K-114</title>" in html and 'src="app.js"' in html
     for name in ("app.js", "worker.js", "stil.css", "siluetter.json", "py/k114-sim.zip", "ljud/ljud.json"):
         assert (out / name).exists(), name
+    for name in ("app.js", "worker.js"):        # versionen som provet efter utläggningen läser (U2)
+        assert "c0ffee" * 6 + "abcd" in (out / name).read_text(encoding="utf-8").splitlines()[0], name
     for size in (32, 180):         # varje ikon sidan länkar finns i bygget
         assert f'href="k114-{size}.png"' in html and (out / f"k114-{size}.png").exists()
     # förhandsbilden för länkar: og:image pekar på Pages, och bilden ligger i bygget

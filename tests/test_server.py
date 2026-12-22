@@ -18,7 +18,7 @@ from server.app import Server, client_ip, run
 from server.lobby import (CODE_CHARS, EMPTY_CLOSE_S, MAX_AGE_S, MAX_CONNECTIONS_PER_IP, MAX_NEW_ROOMS_PER_IP_HOUR,
                           MAX_ROOMS, Lobby, LobbyError, ip_key)
 from sim.net import GRACE_S
-from sim.remote import PushGame
+from sim.remote import PROTOCOL, PushGame
 
 ORIGIN = "https://thohig.github.io"
 
@@ -116,11 +116,11 @@ def test_the_server_imports_neither_textual_nor_the_interface():
 
 # ---------------------------------------------------------------------- över websocket
 @pytest.fixture
-def server():
+def server(tmp_path):
     """Lobbyn på en ledig port i en egen tråd; (adress, Server)."""
     box = {}
     ready = threading.Event()
-    srv = Server()
+    srv = Server(data=tmp_path)          # inte hemkatalogens: låset där delas av testerna som går samtidigt
 
     def go():
         loop = asyncio.new_event_loop()
@@ -196,7 +196,7 @@ def test_health_answers_without_origin(server):
     addr, _ = server
     with urllib.request.urlopen(f"http://{addr}/k114/halsa", timeout=5) as r:
         assert json.loads(r.read()) == {"rum": 0, "spelare": 0, "alla_rum": 0, "omraden": 0, "i_omraden": 0,
-                                        "tillstand": True, "las": True}          # den sparar (U2)
+                                        "tillstand": True, "las": True, "proto": PROTOCOL}      # den sparar (U2)
     with pytest.raises(urllib.error.HTTPError):
         urllib.request.urlopen(f"http://{addr}/annat", timeout=5)
 

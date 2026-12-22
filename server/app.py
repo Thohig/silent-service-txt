@@ -20,10 +20,9 @@ Vägar (bakom Caddys `handle /k114*`):
   havets kort står det i hälsningen, och land, djupkurvor och fyrar skickas inte.
 - `/k114/omraden`: världens områden som menyn visar dem innan man går in (`Areas.status`, planens 5.6): epoken, om
   världen börjar om, havets datum och kaptenerna inne; läsbar från `origins` (CORS). Inga spelare.
-- `/k114/halsa`: `{"rum": …, "spelare": …, "alla_rum": …, "omraden": …, "i_omraden": …, "tillstand": …, "las": …}` (`tillstand`:
-  servern har en datamapp den kan skriva i, `las`: den håller låset där; provet efter utläggningen läser dem, U2;
-  `caddy/installera.sh` i
-  serverrepot och `deploy/k114-byt` väntar på `"alla_rum": 0`, med mellanslag som `json.dumps` skriver det: också rum
+- `/k114/halsa`: `{"rum": …, "spelare": …, "alla_rum": …, "omraden": …, "i_omraden": …, "tillstand": …, "las": …, "proto": …}`
+  (`proto`: `sim.remote.PROTOCOL`; `tillstand`: servern har en datamapp den kan skriva i, `las`: den håller låset
+  där; provet efter utläggningen läser dem, U2; `caddy/installera.sh` i serverrepot och `deploy/k114-byt` väntar på `"alla_rum": 0`, med mellanslag som `json.dumps` skriver det: också rum
   där starpom väntar på en kapten, och öppna områden).
 
 Bara `Origin` i `origins` (`https://thohig.github.io`) får öppna en websocket. Kommer anslutningen från
@@ -58,6 +57,7 @@ from websockets.exceptions import ConnectionClosed
 from sim.chartfile import valid_name
 from sim.net import Clock, Seat, is_presence, mark_text, order_text
 from sim.overfart import AREA, AREA_NAMES, DEEP, WORLD, hours, leg
+from sim.remote import PROTOCOL
 
 from . import granser, handelser
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
@@ -224,6 +224,7 @@ class Server:
         h["alla_rum"] += h["omraden"]
         h["tillstand"] = self.root.is_dir() and os.access(self.root, os.W_OK | os.X_OK)
         h["las"] = self.lock is not None
+        h["proto"] = PROTOCOL                       # provet jämför det innan dess bot tar en båt
         return h
 
     # ------------------------------------------------------------------ http: hälsan, fel väg

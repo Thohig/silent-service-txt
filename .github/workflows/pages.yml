@@ -56,6 +56,7 @@ jobs:
         working-directory: web/client
         env:
           K114_SERVER: ${{ vars.K114_SERVER }}   # serverns värd (Settings › Variables), aldrig i repot
+          K114_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}   # står i app.js och worker.js: jobbet prov
         run: |
           npm ci
           node bygg.mjs ../../_site
@@ -168,8 +169,9 @@ jobs:
       - name: Prova sidan och servern
         env:
           K114_SERVER: ${{ vars.K114_SERVER }}
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}      # sidan ska vara den här versionen
           SIDA: ${{ needs.deploy.outputs.page_url }}
           VANTAR: ${{ needs.server.outputs.ny != 'ja' && '--vantar' || '' }}   # den förra versionen kan gå än
         run: |
           uv python install 3.12
-          uv run --locked python kalibrering/utlaggningsprov.py --sida "$SIDA" $VANTAR
+          uv run --locked python kalibrering/utlaggningsprov.py --sida "$SIDA" --commit "$COMMIT" $VANTAR

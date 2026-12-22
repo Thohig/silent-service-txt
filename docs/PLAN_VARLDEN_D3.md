@@ -414,7 +414,8 @@ område). Skydden, loggen och det som återstår står i `docs/SERVER.md` § 3.
 **U2** *(byggt 2026-12-22, `kalibrering/utlaggningsprov.py`, jobbet `prov` i `pages.yml`, `tests/test_utlaggningsprov.py`)*, provet
 efter utläggningen (kaptenens beslut 2026-12-21): sidan, serverns hälsa och områden, och en bot i världen i ~30 s, över
 spelarnas väg och utan ssh. Hälsan säger om servern sparar (`tillstand`, `las`). Kört på riktigt först vid nästa
-utläggning. `docs/SERVER.md` § 5.
+utläggning. Rättat efter granskningen samma dag (fel version av sidan, den förra servern, frånvarande kapteners hav).
+`docs/SERVER.md` § 5.
 **T1** *(byggt 2026-12-21, `sim/tma.py` `_warm_fit`, `Knowledge.resolve`; siffrorna i `kalibrering/README.md`, Profilering)*,
 plottet snabbare på ärliga sätt (kaptenen 2026-12-20): varmstart från spårets förra lösning på samma ben, med fall
 tillbaka till de sju startavstånden; plottet ser aldrig sanningen och kvaliteten härleds som förut. Plottet mot sanningen

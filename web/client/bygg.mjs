@@ -36,6 +36,8 @@ const options = {
   minify: !watch,
   logLevel: "info",
   // serverns värd (GitHub-variabeln K114_SERVER i pages.yml); tom: bara ?server= och localhost
+  // commiten (K114_COMMIT i pages.yml) först i app.js och worker.js: provet efter utläggningen (U2) ser att sidan är den nya
+  banner: process.env.K114_COMMIT ? { js: `/* K-114 ${process.env.K114_COMMIT} */` } : {},
   define: { __K114_SERVER__: JSON.stringify(process.env.K114_SERVER ?? "") },
 };
 // ensamspelets worker (M6.4): ett klassiskt skript (importScripts för Pyodide), inte en modul
