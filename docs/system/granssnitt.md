@@ -110,21 +110,33 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   `setTargetAtTime`, tanh sist), `ljudbord.ts` (`SoundBoard` utom talet; talet är `tal.ts` och väntar på larmet).
   Tabellerna (larm per typ, hydrofonen, volymerna) ur `ord.json` (`ljud`). Ändras `ambient_targets`: ändra `mal.ts`
   och kör `web/fixturer.py`. `ljud`/`ctrl+t`/`ctrl+l` slår av och på allt; `k114ljud` i konsolen för felsökning.
-- **Pingarna i webbklienten** (`web/client/src/ljud/pingar.ts`, `Pinggles`, 2026-12-20): alla pingar behöver inte
-  höras (i tid 10 pingade en patrulljagare var 3:e sekund i högtalarna). Bara ljudet ändras: loggen, vattenfallet och
-  spelet är desamma. `ljud ping viktiga` (standard): varje pingande källa (`ping` och bojarnas `buoy_ping`) högst var
-  4:e sekund i verklig tid (`GLES_S`, ljudklockan); svaga under 65 dB signalöverskott (`SVAG_SE`, kaptenen 2026-12-20: patrulljagare långt bort hörs inte) inte alls; starka från
-  75 dB (`STARK_SE`, sonarrummets gräns för "mycket starka pingar", `sonar.ping.close`; mottagen nivå skickas inte, och
-  med bruset i båten, ~70 dB, ligger `PING_NEAR_RL` 142 dB nära samma gräns) alltid men högst en per sekund
-  (`TATAST_S`); efter `sonar.ping.first`, `.fast` eller `.close` varje ping från den källan i 60 s (`FONSTER_S`, högst
-  en per sekund). Källan är beteckningen i `SoundHeard` (en känd kontakt, `S-1`), annars en okänd pingare i samma
-  bäring inom 10° (`SAMMA_GRADER`, glömd efter 120 s); en rapport utan beteckning knyts till den okända i sin bäring,
-  annars gäller fönstret alla källor. Pingar som hoppas över flyttar inte gränsen. `ljud ping alla` spelar varje ping
-  (som förut), `ljud ping av` ingen, `ljud ping` säger vad som gäller. Orden är bara klientens (`PINGORD`, inte i
-  `ord.json`), svaret står i loggen ("Pingarna: …"), valet sparas i inställningarna (`installning.ts`, `ping`; raden
-  Pingar i menyns inställningar) och orden står i Order och ordlista. Mätt (`jagad-kort`, `kuba`, `konvoj-kort`):
-  pingarna hörs med 52–115 dB, så gränsen 10 dB tystar sällan; glesningen gör jobbet, och jagarna som jagar oss
-  (≥ 75 dB, efter rapporterna) hörs tätt.
+- **Pingarna i webbklienten** (`web/client/src/ljud/pingar.ts`, `Pinggles`, 2026-12-20, L1 2026-12-22): alla pingar
+  behöver inte höras. Bara ljudet ändras: loggen, vattenfallet och spelet är desamma. Tiderna är verkliga (ljudklockan).
+  `ljud ping viktiga` (standard), när ingen är nära: varje källa (`ping` och bojarnas `buoy_ping`) högst var 20:e sekund
+  (`GLES_S`), svaga under 65 dB signalöverskott (`SVAG_SE`) inte alls, och högst 3 i minuten för alla källor tillsammans
+  (`TAK_VANLIGT`). En rapport om en pingare (`SLAPPER`: `sonar.ping.first`, `.stronger`, `.fast_far`, `.close`,
+  `sonar.buoy_ping`) släpper fram tre pingar från just den, också svaga (`SLAPP`, 4 s emellan, inom 60 s), och högst 5 i
+  minuten med dem (`TAK_RAPPORT`). Nära: från 75 dB (`STARK_SE`, sonarrummets gräns för "mycket starka pingar"; mottagen
+  nivå skickas inte) och i 60 s efter `sonar.ping.fast` (snabb takt; sonar säger det bara om starka pingar) hörs källan
+  tätt, högst varannan sekund (`TATAST_S`: i tid 1 varje ping), före båda taken och mixerns `max_ljud`. Källan är
+  beteckningen i `SoundHeard`, annars bäringen (10°, 25° för den snabba, som följs i bäring; glömd efter 120 s). Pingar
+  som hoppas över flyttar inga gränser. `ljud ping alla` spelar varje ping, `ljud ping av` ingen, `ljud ping` säger vad som
+  gäller. Orden är bara klientens (`PINGORD`, inte i `ord.json`), svaret står i loggen ("Pingarna: …"), valet sparas i
+  inställningarna (`installning.ts`, `ping`; raden Pingar i menyns inställningar) och orden står i Order och ordlista.
+- **När larmen ljuder i webbklienten** (`src/ljud/larm.ts`, `Larmgles`, L1): det långa larmet (`general`) betyder fara:
+  torped, kärnladdning, plask eller skarp laddning nära, snabb pingtakt, en nära eller mycket stark pingare, helikopterns
+  sonar nära (`faraI`, ur rapportens `near`, `far` och `practice`). En avlägsen ping eller ett avlägset plask får det korta
+  larmet lågt (`LAG_STYRKA`; plasket starkt när vi är jagade). Medan samma fara pågår ljuder det långa högst var 5:e minut
+  (`SAMMA_FARA_S`) och däremellan det korta: en fara som larmade förut är aldrig tyst. En ny fara ljuder alltid långt, och
+  varje ny torped (i en salva det korta medan larmet ännu ljuder, `LJUDER_S`). Faran går före mixerns tak, och larmen hämtas när
+  ljudet är på, inte när de behövs. De korta larmen som upprepas (`RUTINLARM`: ny kontakt, plottets manöver, telegram,
+  bojar …) hörs en gång per kontakt och 2 min, tonen för samma föreslagna order en gång i minuten; allt annat (grund,
+  torpedens bäring, haverierna, isen vi stöter i) varje gång. Tabellen `CUE_BY_TYPE` är oförändrad, och verkstaden låter som förut.
+- **Det andra hydrofonen hör** (`src/ljud/transienter.ts`, `Transientgles`, L1): isen en gång per 30–50 s, slumpat, i den
+  styrka den hörs; undervattenstelefonen och avlägsna signalladdningar en i minuten, avlägsna skarpa var 15:e sekund, plask
+  och bojar var 30:e, och genast det som är 10 dB starkare än det förra. Nära (sonarrummets gränser: 110 dB för
+  detonationer, 45 för plask), avfyringar och brytningsljud hörs alltid, och alla skarpa detonationer i 15 min efter vårt
+  eget skott (det kan vara vår träff). Mätningen: `kalibrering/README.md`, Hur ofta ljuden hörs.
 - **Hyttens ljud i webbklienten** (M6.7–6.8, 2026-12-20): båten dämpad genom skottet (`mal.ts` `dampat`, som
   `ambience.muffled`), snabbtelefonen och ordonnansens knackning som larmen till `xo.ring` och `xo.orderly`
   (`ljud.larm_per_typ`). Rösten där kaptenen är (`ljudbord.ts` `talEffekt`, som `audio.speech_effect`): talsyntesen går

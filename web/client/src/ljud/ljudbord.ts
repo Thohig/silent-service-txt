@@ -6,13 +6,17 @@ import type { HeardContact, OwnSoundMade, Report, SoundHeard, StatusSnapshot } f
 import ORD from "../ord.json";
 import { bakgrund, type Mal } from "./mal";
 import type { Mixer } from "./mixer";
+import { Larmgles } from "./larm";
 import { type Pinglage, Pinggles, PINGSLAG } from "./pingar";
+import { Transientgles } from "./transienter";
 
 const L = ORD.ljud;
 const LARM = L.larm_per_typ as Record<string, string>;
 const HYDROFON = L.hydrofon as unknown as Record<string, [string, number]>;
 const EGNA = L.egna as Record<string, string>;
 const LANGA = new Set(L.langa_larm);
+/** Larmen som hämtas så fort ljudet är på: ett larm som hämtas först när det behövs är tyst första gången. */
+const FORLADDA = ["general", "attention", "suggest", "klaxon", "fire", "revun"];
 
 /** Talet som väntar på larmet (Tal.vanta). */
 export interface Talkon { vanta(sekunder: number): void }
@@ -41,7 +45,7 @@ export function talEffekt(r: Report, s: StatusSnapshot | undefined): TalEffekt |
   return FJARR.has(r.role) ? "phone" : null;
 }
 
-/** Larmet till en rapport (audio.cue_for), eller null. */
+/** Larmet till en rapport enligt tabellen (audio.cue_for), eller null; när det ljuder avgör larm.ts. */
 export function larmFor(r: Report): string | null {
   if (r.type in LARM) return LARM[r.type]!;
   if (r.alarm) return "attention";
@@ -64,6 +68,10 @@ export class Ljudbord {
   private senast = new Map<string, number>();
   /** Vilka pingar som hörs (`ljud ping …`, pingar.ts). */
   private pingar = new Pinggles();
+  /** När larmen ljuder (larm.ts) och hur tätt det andra hörs (transienter.ts). */
+  private larm = new Larmgles();
+  private transienter = new Transientgles();
+  private forladdat = false;
   /** Larmens styrka: spelarens volym genom mixerns huvudvolym (WebPlayer.volume). */
   private readonly styrka: number;
 
@@ -87,6 +95,10 @@ export class Ljudbord {
   /** Läget och kontaktspåren ur en sändning (SoundBoard.ambient). */
   lage(s: StatusSnapshot | undefined, sparen: readonly HeardContact[] = []): void {
     this.status = s;
+    if (this.pa && !this.forladdat) {
+      this.forladdat = true;
+      for (const x of FORLADDA) void this.mixer.bank.ladda(`larm/${x}`);
+    }
     if (!s || s.over) {
       this.mixer.satt({});
       return;
@@ -108,16 +120,18 @@ export class Ljudbord {
     if (this.pa && s.propulsion !== "electric" && !s.hunted) this.spela(`bells${glas(s.clock)}`, 0, L.klocka_volym);
   }
 
-  private spela(larm: string, pan: number, volym: number, mapp = "larm"): number {
-    return this.mixer.spela(`${mapp}/${larm}`, this.styrka * volym, pan, "cue", L.max_ljud);
+  private spela(larm: string, pan: number, volym: number, mapp = "larm", fara = false): number {
+    return this.mixer.spela(`${mapp}/${larm}`, this.styrka * volym, pan, "cue", fara ? Infinity : L.max_ljud);
   }
 
-  /** Samma ljud tätare än SAME_SOUND_S spelas en gång (tidskomprimering). */
-  private enGang(ljud: string, pan: number, volym: number): void {
+  /** Samma ljud tätare än SAME_SOUND_S spelas en gång (tidskomprimering). Det nära räknas för sig: ett avlägset ljud
+   *  strax före tystar det aldrig, och mixerns tak gäller det inte. */
+  private enGang(ljud: string, pan: number, volym: number, nara = false): void {
     const nu = this.nu();
-    if (nu - (this.senast.get(ljud) ?? -1e9) < L.samma_ljud_s) return;
-    this.senast.set(ljud, nu);
-    this.spela(ljud, pan, volym, "hydrofon");
+    const nyckel = nara ? `${ljud}!` : ljud;
+    if (nu - (this.senast.get(nyckel) ?? -1e9) < L.samma_ljud_s) return;
+    this.senast.set(nyckel, nu);
+    this.spela(ljud, pan, volym, "hydrofon", nara);
   }
 
   /** En rapport: larmet, och talet väntar på det. False: rapporten ska inte höras alls (hytten). */
@@ -125,10 +139,11 @@ export class Ljudbord {
     this.pingar.rapport(r, this.nu());
     if (franCentralen(r, this.status)) return false;
     if (!this.pa) return true;
-    const larm = larmFor(r);
+    const larm = this.larm.valj(r, larmFor(r), this.status?.hunted ?? false, this.nu());
     if (larm) {
-      const langd = this.spela(larm, 0, 1);
-      const vanta = langd * (LANGA.has(larm) ? 0.7 : 0.5);
+      const langd = this.spela(larm.ljud, 0, larm.styrka, "larm", larm.fara !== null);
+      if (langd > 0) this.larm.spelat(r, larm, this.nu());
+      const vanta = langd * (LANGA.has(larm.ljud) ? 0.7 : 0.5);
       this.tal?.vanta(vanta);
     }
     return true;
@@ -137,15 +152,21 @@ export class Ljudbord {
   /** Det sonaren hör, panorerat efter den relativa bäringen. */
   hort(e: SoundHeard): void {
     if (!this.pa || !(e.kind in HYDROFON)) return;
-    if (PINGSLAG.has(e.kind) && !this.pingar.spela(e, this.nu())) return;
+    let nara = Transientgles.nara(e);
+    if (PINGSLAG.has(e.kind)) {
+      const p = this.pingar.prova(e, this.nu());
+      if (!p) return;
+      nara = p === "nara";
+    } else if (!this.transienter.spela(e, this.nu())) return;
     let [ljud, full] = HYDROFON[e.kind]!;
     if (e.kind === "explosion" && e.se > L.karnladdning_se) ljud = "nuclear";
     const rel = this.status ? e.bearing - this.status.course : 0;
-    this.enGang(ljud, Math.sin(rel * Math.PI / 180), volymAv(e.se, full));
+    this.enGang(ljud, Math.sin(rel * Math.PI / 180), volymAv(e.se, full), nara);
   }
 
   /** Egna ljud: ping, avfyring, skenmål, nödblåsning. */
   eget(e: OwnSoundMade): void {
+    if (e.kind === "launch") this.transienter.egetSkott(this.nu());
     if (this.pa && e.kind in EGNA) this.enGang(EGNA[e.kind]!, 0, 1);
   }
 

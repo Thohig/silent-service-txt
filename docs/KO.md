@@ -1,6 +1,6 @@
 # Kön: det som återstår
 
-Läget 2026-12-22 kl. 09.44: K1 är byggt. Stegen byggs i den här ordningen, ett i taget: bygg, granska,
+Läget 2026-12-22 kl. 09.44: K1 och L1 är byggda. Stegen byggs i den här ordningen, ett i taget: bygg, granska,
 rätta, hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här. De fullständiga
 uppdragen till den som bygger står i köns skript (`.claude/workflows/m5-m7.js`, bara på utvecklarens dator); den här filen
 ska räcka för att skriva dem på nytt. Tiderna är uppskattningar.
@@ -8,7 +8,7 @@ ska räcka för att skriva dem på nytt. Tiderna är uppskattningar.
 | Ordning | Steg | Tid |
 |---|---|---|
 | 1 | *Utläggning 2* | |
-| 2 | **L1–L3** ljuden | 3 h |
+| 2 | **L2–L3** ljuden | 2 h |
 | | *Utläggning 3* | |
 | 3 | **B1** Archipov-ögonblicket och patrullrapporten | 1 h |
 | 4 | **R1–R6** båten som karta och avdelningarna: i en molnsession efter utläggning 2, vid sidan av kön | 4,5 h |
@@ -27,14 +27,11 @@ Main pushas bara på kaptenens ord, ett ja per utläggning. Båda är godkända 
 Villkor: hela sviten grön på exakt den commit som ska ut, `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, och
 ingen sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 per hav.
 
-## L1–L3, ljuden
+## L2–L3, ljuden
 
 Bara ljudet ändras; loggen, rapporterna och `sim/` är desamma, och ljudet säger aldrig mer än besättningen vet. Resultatet
 visas i siffror, ingen har lyssnat.
 
-- **L1, hur ofta.** Pingarna högst ungefär 3 per minut i snitt när ingen är nära (uppmätt 6–11, som mest 58); en rapport
-  släpper fram några pingar från just den källan. Stridslarmet bara vid fara: torped, plask eller laddningar nära, snabb eller
-  mycket stark ping nära, kärnladdning (uppmätt 16–26 per timme). Isen 1–2 per minut (uppmätt ~10). Faran gallras aldrig bort.
 - **L2, kvaliteten.** Mellanregister (150–800 Hz) i explosionerna, reaktorn och turbinen; tre eller fyra varianter av ping,
   explosion, plask, is, brott och skott; svagt signalöverskott ger dovare ljud med mer eko; propellrarnas takt efter plottets
   skattade fart när den är god eller säker; knak och dropp oregelbundet i stället för i slingan på 6 s. Under ~2,5 MB.

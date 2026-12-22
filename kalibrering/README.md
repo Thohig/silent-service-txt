@@ -191,6 +191,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `krig.py` | krig, krig-kort (första argumentet), botar, antal frön; `KRIG_VERBOSE=N` skriver de sista N rapporterna | passiv, ja, verktyg (ja på alla förslag, periskop var 4:e min, `anfall`, salva mot klassad transport/tanker ≤ 3 nm med god lösning, sedan djupt bort en kvart) |
 | `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, frön (antal, `3,7,9`, `1-16`, `frö=3`); `riktmärke` också andra scenarier; `--ut FIL` rådatan som JSON, `ihop FIL…` slår ihop till samma rapport; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`), undvik (mätningen av jakten: under skiktet på smygmotorn när de har oss); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna, jakterna ur sanningen (undan, förlorad, pågår) |
 | `matning_ci.py` | samma argument som `varld.py` och `namn=`; mäter arbetsträdet som det är i GitHub Actions (`matning.yml`), ett frö per jobb | rapporten som `varld.py` lokalt, sparad i `.matning/<namn>/` |
+| `ljudspel.py` | `område= frön=1,2 timmar=4 ut=.matning/ljud`; läses av `web/client/mat_ljud.mjs` | ja-boten i världens hav: hur ofta varje ljud hörs i klienten, tid 1 och tid 10 (Hur ofta ljuden hörs) |
 | `varld_last.py` | världspatrullen: lasten (processor, minne, sparfil) med 1–8 båtar i tid 1 och 10 |
 | `profil.py` | `--scenario KEY` eller `--varld N`, `--minuter`, `--frö`, `--vyer`, `--spara`, `--utan-cprofile`, `--json` | ja-boten med vyerna packade som servern och sparandet; ms per spelsekund och båt för varje del (egen tid) och cProfile (under Profilering) |
 | `omraden_last.py` | båtar per område (`8`, `4,4`), timmar, tid, varm, vägg_min | lasten genom en lokalt startad server: en bot per båt genom lobbyn, minnet och processorn per områdesprocess och lobbyn (5.6) |
@@ -277,6 +278,36 @@ uv run python kalibrering/kortbild.py --scenario arktis          # ett scenarios
 Det finns inga nya beroenden. Bilden ritas med numpy och skrivs som PNG med zlib. Texten har ett eget typsnitt på
 5 × 7 punkter med versaler, siffror och åäö. matplotlib och Pillow finns inte i projektet. `tests/test_kortbild.py`
 ritar Karibien och Clyde till en temporär fil och läser tillbaka PNG-filen.
+
+## Hur ofta ljuden hörs
+
+`ljudspel.py` (L1, 2026-12-22) spelar ja-boten i världens hav och sparar det klienten får och låter av, med verklig tid i två
+lägen ur samma spel: tid 1, och tid 10 där varje larm sänker till tid 1 och kaptenen höjer igen efter 2 min.
+`web/client/mat_ljud.mjs` spelar upp det genom klientens riktiga ljudbord och räknar. `--klient` pekar på en annan version av
+klienten, så att före och efter hör samma händelser. Det är siffror: ingen har lyssnat.
+
+```bash
+uv run python kalibrering/ljudspel.py frön=1-4 timmar=8             # ut=.matning/ljud, ~2 min
+node web/client/mat_ljud.mjs .matning/ljud [--klient ANNAT/web/client] [--ping viktiga|alla|av] [--json]
+```
+
+L1 (frön 1–2 i 4 h och 3–6 i 8 h, 40 h per hav; före ⇒ efter, i högtalarna):
+
+| hav, tid | pingar/min | utan någon nära: /min | flest på en minut | långt larm/h | is/min | detonationer/h | undervattenstelefon/h |
+|---|---|---|---|---|---|---|---|
+| karibien, 1 | 1,74 ⇒ 1,44 | 0,98 ⇒ 0,71 | 20 ⇒ 5 | 5,0 ⇒ 3,7 | – | 5,1 ⇒ 1,7 | 8,8 ⇒ 6,6 |
+| karibien, 10 | 5,39 ⇒ 3,80 | 3,62 ⇒ 1,61 | 45 ⇒ 5 | 16,8 ⇒ 8,7 | – | 15,4 ⇒ 4,3 | 28,2 ⇒ 14,3 |
+| norska, 1 | 1,53 ⇒ 1,19 | 0,79 ⇒ 0,63 | 18 ⇒ 5 | 4,4 ⇒ 3,0 | – | 2,5 ⇒ 0,8 | 6,5 ⇒ 5,4 |
+| norska, 10 | 6,61 ⇒ 3,48 | 4,95 ⇒ 1,93 | 55 ⇒ 5 | 17,6 ⇒ 8,0 | – | 8,5 ⇒ 2,2 | 25,9 ⇒ 11,7 |
+| clyde, 1 | 1,34 ⇒ 1,21 | 0,87 ⇒ 0,75 | 9 ⇒ 5 | 2,6 ⇒ 1,6 | – | 3,9 ⇒ 1,4 | 1,4 ⇒ 1,1 |
+| clyde, 10 | 4,47 ⇒ 2,82 | 2,73 ⇒ 1,20 | 23 ⇒ 5 | 12,6 ⇒ 5,2 | – | 17,8 ⇒ 6,1 | 6,2 ⇒ 4,6 |
+| nord3, 1 | – | – | – | 0 | 1,64 ⇒ 0,78 | – | – |
+| nord3, 10 | – | – | – | 0 | 10,72 ⇒ 1,21 | – | – |
+
+"Utan någon nära" är tiden mer än en minut från en ping på 75 dB eller en rapport om snabb takt (63–70 % av tiden i tid 10,
+85–88 % i tid 1), och "flest på en minut" gäller den tiden; med en jagare nära är det 26–48 i tid 10 (44–63 förut). Snittet
+över hela patrullen hamnar därför över 3 i Karibien och Norska havet i tid 10: resten är jagare nära, som ska höras. Bojarnas
+pingar är inte med i första kolumnen (högst 0,13 i minuten).
 
 ## Snabbmätningen och dötiden
 

@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
-// Pingarna i hydrofonen (2026-12-20): glesade efter verklig tid, svaga tysta, starka och de efter en rapport tätt, och
+// Pingarna i hydrofonen (2026-12-20, L1): några i minuten när ingen är nära, tätt när en jagare är det, och
 // orden `ljud ping alla/viktiga/av`. Klockan är falsk: ljudbordet tar den som argument (ljudklockan i spelet).
 import { describe, expect, it } from "vitest";
 import type { Report, SoundHeard, StatusSnapshot } from "../src/kontrakt";
 import { Ljudbord } from "../src/ljud/ljudbord";
-import { FONSTER_S, GLES_S, Pinggles, STARK_SE, SVAG_SE, TATAST_S } from "../src/ljud/pingar";
+import {
+  FONSTER_S, GLES_S, MINUT_S, Pinggles, SLAPP, SLAPP_GLES_S, STARK_SE, SVAG_SE, TAK_RAPPORT, TAK_VANLIGT, TATAST_S,
+} from "../src/ljud/pingar";
 import { lasInstallning, INSTALLNING_NYCKEL } from "../src/installning";
 import { egetOrd } from "../src/orderrad";
 import { Spelskarm } from "../src/skarm";
@@ -27,13 +29,11 @@ function serie(g: Pinggles, steg: number, langd: number, e: Partial<SoundHeard> 
 }
 
 describe("pingarna (viktiga, standard)", () => {
-  it("en patrulljagare i tid 10 (ping var 2,5 s) hörs högst var 4:e sekund", () => {
-    const g = new Pinggles();
-    const spelat = serie(g, 2.5, 60, { designation: "S-1" });
+  it("en patrulljagare i tid 10 (ping var 2,5 s) hörs högst var 20:e sekund", () => {
+    const spelat = serie(new Pinggles(), 2.5, 600, { designation: "S-1" });
     expect(spelat[0]).toBe(0);
     for (let i = 1; i < spelat.length; i++) expect(spelat[i]! - spelat[i - 1]!).toBeGreaterThanOrEqual(GLES_S);
-    expect(spelat.length).toBeLessThanOrEqual(Math.ceil(60 / GLES_S));
-    expect(spelat.length).toBeLessThan(24);                    // 24 pingar, färre hörs
+    expect(spelat.length).toBe(30);
   });
 
   it("två pingare glesas var för sig: beteckningen, och okända på bäringen", () => {
@@ -41,64 +41,98 @@ describe("pingarna (viktiga, standard)", () => {
     expect(g.spela(ping({ designation: "S-1" }), 0)).toBe(true);
     expect(g.spela(ping({ designation: "S-2" }), 0.5)).toBe(true);
     expect(g.spela(ping({ designation: "S-1" }), 2)).toBe(false);
-    // okända: samma inom några grader (bäringen brusar), en annan i en annan bäring
-    expect(g.spela(ping({ bearing: 10 }), 10)).toBe(true);
-    expect(g.spela(ping({ bearing: 13 }), 11)).toBe(false);
-    expect(g.spela(ping({ bearing: 200 }), 11.5)).toBe(true);
-    expect(g.spela(ping({ bearing: 7 }), 14.1)).toBe(true);
-    // bojarnas ping är en egen källa i samma bäring, med samma regler
-    expect(g.spela(ping({ kind: "buoy_ping", bearing: 10 }), 14.2)).toBe(true);
-    expect(g.spela(ping({ kind: "buoy_ping", bearing: 11 }), 15)).toBe(false);
+    // okända: samma inom några grader (bäringen brusar), en annan i en annan bäring; bojarna är en egen källa
+    expect(g.spela(ping({ bearing: 10 }), 100)).toBe(true);
+    expect(g.spela(ping({ bearing: 13 }), 101)).toBe(false);
+    expect(g.spela(ping({ bearing: 200 }), 102)).toBe(true);
+    expect(g.spela(ping({ kind: "buoy_ping", bearing: 10 }), 103)).toBe(true);
+    expect(g.spela(ping({ kind: "buoy_ping", bearing: 11 }), 104)).toBe(false);
   });
 
-  it("svaga pingar hörs inte, starka hörs alltid men högst en per sekund", () => {
+  it("alla källor tillsammans har ett tak i minuten när ingen är nära", () => {
+    const g = new Pinggles();
+    const spelat: number[] = [];
+    for (let t = 0; t < 600; t++) if (g.spela(ping({ designation: `S-${t % 10}` }), t)) spelat.push(t);
+    for (const t of spelat) expect(spelat.filter((x) => x >= t && x < t + MINUT_S).length).toBeLessThanOrEqual(TAK_VANLIGT);
+    expect(spelat.length).toBe(30);
+  });
+
+  it("svaga pingar hörs inte", () => {
     const g = new Pinggles();
     expect(g.spela(ping({ se: SVAG_SE - 1 }), 0)).toBe(false);
     expect(g.spela(ping({ se: SVAG_SE }), 1)).toBe(true);
-    const starka = serie(g, 0.5, 10, { designation: "S-3", se: STARK_SE + 5 });
-    expect(starka.length).toBe(10);
-    for (let i = 1; i < starka.length; i++) expect(starka[i]! - starka[i - 1]!).toBeGreaterThanOrEqual(TATAST_S);
   });
 
-  it("efter sonar.ping.fast hörs varje ping från den källan i 60 s (högst en per sekund), sedan glest igen", () => {
+  it("en nära jagare går alltid före taket och glesningen, varannan sekund", () => {
     const g = new Pinggles();
-    g.spela(ping({ designation: "S-1" }), 0);
+    for (let i = 0; i < 20; i++) g.spela(ping({ designation: `S-${i}` }), i / 10);      // taket är nått
+    g.rapport(rapport("sonar.ping.first", { bearing: 5 }), 3);
+    expect(g.spela(ping({ designation: "S-30" }), 4)).toBe(false);
+    expect(g.spela(ping({ designation: "S-1", se: STARK_SE }), 4)).toBe(true);          // S-1 hördes nyss, svagare
+    const starka = serie(g, 0.5, 60, { designation: "S-40", se: STARK_SE + 5 }, 5);
+    expect(starka.length).toBe(60 / TATAST_S);
+    expect(serie(g, 1, 60, { designation: "S-41", se: STARK_SE + 5 }, 5).length).toBe(60 / TATAST_S);
+  });
+
+  it("i tid 1 hörs varje ping från en jagare i anfall (var 3:e sekund)", () => {
+    expect(serie(new Pinggles(), 3, 120, { se: 90, designation: "S-1" }).length).toBe(40);
+  });
+
+  it("efter sonar.ping.fast hörs den källan tätt i 60 s, också förbi taket och under 65 dB, sedan glest igen", () => {
+    const g = new Pinggles();
+    for (let i = 0; i < 5; i++) g.spela(ping({ designation: `S-${i + 10}` }), 0);
     g.rapport(rapport("sonar.ping.fast", { designation: "S-1", bearing: 90 }), 1);
-    const tatt = serie(g, 2, 58, { designation: "S-1" }, 2);
-    expect(tatt.length).toBe(29);                               // varje ping
-    expect(serie(g, 0.25, 1, { designation: "S-1" }, 70)).toEqual([70]);
-    expect(g.spela(ping({ designation: "S-1" }), 72)).toBe(false); // fönstret slut: var 4:e sekund
-    // en annan källa påverkas inte
-    expect(g.spela(ping({ designation: "S-2" }), 30)).toBe(true);
-    expect(g.spela(ping({ designation: "S-2" }), 32)).toBe(false);
+    expect(serie(g, 2, 58, { designation: "S-1", se: 50 }, 2).length).toBe(29);
+    expect(g.spela(ping({ designation: "S-2" }), 30)).toBe(false);                       // en annan källa: taket gäller
+    expect(g.spela(ping({ designation: "S-1", se: 50 }), 62)).toBe(false);
   });
 
-  it("också svaga pingar hörs i fönstret efter en rapport", () => {
+  it("den snabba pingaren följs i bäring när kontakten är tappad (ingen beteckning på pingen)", () => {
     const g = new Pinggles();
-    g.rapport(rapport("sonar.ping.first", { designation: "S-4", bearing: 10 }), 0);
-    expect(g.spela(ping({ designation: "S-4", se: 3 }), 1)).toBe(true);
+    g.rapport(rapport("sonar.ping.fast", { designation: "S-1", bearing: 350 }), 0);
+    for (let i = 1; i <= 20; i++) expect(g.spela(ping({ bearing: (350 + 4 * i) % 360, se: 50 }), 2 * i), `${i}`).toBe(true);
+  });
+
+  it("en rapport släpper fram tre pingar från källan, också svaga, och inte en minut", () => {
+    for (const typ of ["sonar.ping.first", "sonar.ping.stronger", "sonar.ping.fast_far"]) {
+      const g = new Pinggles();
+      g.rapport(rapport(typ, { designation: "S-4", bearing: 10, far: true }), 0);
+      const spelat = serie(g, 1, 200, { designation: "S-4", se: 3 }, 1);
+      expect(spelat).toEqual([1, 1 + SLAPP_GLES_S, 1 + 2 * SLAPP_GLES_S]);
+      expect(spelat.length).toBe(SLAPP);
+      expect(g.spela(ping({ designation: "S-5", bearing: 200, se: 3 }), 2)).toBe(false);
+    }
+    const g = new Pinggles();
+    g.rapport(rapport("sonar.ping.first", { designation: "S-4" }), 0);
     expect(g.spela(ping({ designation: "S-4", se: 3 }), FONSTER_S + 1)).toBe(false);
   });
 
-  it("en rapport utan beteckning knyts till den okända pingaren i bäringen, annars gäller den alla", () => {
+  it("många rapporter i följd går aldrig över rapporternas tak", () => {
     const g = new Pinggles();
-    g.spela(ping({ bearing: 45 }), 0);
-    g.spela(ping({ bearing: 250 }), 0);
-    g.rapport(rapport("sonar.ping.close", { bearing: 47 }), 0.5);
-    expect(g.spela(ping({ bearing: 46 }), 1.5)).toBe(true);    // den i 045 tätt
-    expect(g.spela(ping({ bearing: 250 }), 1.5)).toBe(false);  // den i 250 glest
-    g.rapport(rapport("sonar.ping.first", { designation: null }), 2);
-    expect(g.spela(ping({ bearing: 250 }), 3)).toBe(true);     // utan bäring: alla källor
-    expect(g.spela(ping({ designation: "S-9" }), 3)).toBe(true);
-    expect(g.spela(ping({ designation: "S-9" }), 4)).toBe(true);
+    const spelat: number[] = [];
+    for (let t = 0; t < 300; t++) {
+      if (t % 5 === 0) g.rapport(rapport("sonar.ping.first", { bearing: (t * 7) % 360, far: true }), t);
+      if (g.spela(ping({ bearing: (Math.floor(t / 5) * 35) % 360, se: 40 }), t + 0.5)) spelat.push(t);
+    }
+    expect(spelat.length).toBeGreaterThan(10);
+    for (const t of spelat) expect(spelat.filter((x) => x >= t && x < t + MINUT_S).length).toBeLessThanOrEqual(TAK_RAPPORT);
   });
 
-  it("andra rapporter öppnar inget fönster", () => {
+  it("en rapport utan beteckning gäller bäringen, och bojens rapport bojen", () => {
     const g = new Pinggles();
-    g.spela(ping({ designation: "S-1" }), 0);
+    g.rapport(rapport("sonar.ping.first", { bearing: 47 }), 0);
+    expect(g.spela(ping({ bearing: 250, se: 40 }), 1)).toBe(false);
+    expect(g.spela(ping({ bearing: 45, se: 40 }), 1)).toBe(true);
+    g.rapport(rapport("sonar.buoy_ping", { bearing: 100 }), 20);
+    expect(g.spela(ping({ bearing: 100, se: 5 }), 21)).toBe(false);
+    expect(g.spela(ping({ kind: "buoy_ping", bearing: 101, se: 5 }), 21)).toBe(true);
+  });
+
+  it("andra rapporter släpper inte fram något", () => {
+    const g = new Pinggles();
     g.rapport(rapport("sonar.ping.slow", { designation: "S-1" }), 0.5);
     g.rapport(rapport("sonar.contact", { designation: "S-1" }), 0.5);
-    expect(g.spela(ping({ designation: "S-1" }), 2)).toBe(false);
+    expect(g.spela(ping({ designation: "S-1", se: 40 }), 2)).toBe(false);
   });
 });
 
@@ -125,18 +159,18 @@ describe("ljudbordet spelar pingarna efter läget", () => {
   const antal = (ctx: { kallor: { buffer: { namn: string } | null }[] }, namn: string) =>
     ctx.kallor.filter((k) => k.buffer?.namn === namn).length;
 
-  it("glesar ut pingarna i verklig tid men inte sprängningarna", async () => {
+  it("glesar ut pingarna i verklig tid men inte de nära sprängningarna", async () => {
     const { b, ctx } = await bord();
     expect(b.pinglage).toBe("viktiga");
     for (let t = 0; t < 20; t += 2) {
       ctx.currentTime = t;
       b.hort(ping({ designation: "S-1" }));
       b.hort(ping({ kind: "buoy_ping", bearing: 300, se: 70 }));
-      b.hort(ping({ kind: "explosion", se: 60 }));
+      b.hort(ping({ kind: "explosion", se: 120 }));
       for (const k of ctx.kallor) k.slut();                     // klingat av: mixerns tak (max_ljud) räknar inte dem
     }
-    expect(antal(ctx, "hydrofon/ping")).toBe(5);                // 0, 4, 8, 12, 16
-    expect(antal(ctx, "hydrofon/buoy_ping")).toBe(5);
+    expect(antal(ctx, "hydrofon/ping")).toBe(1);
+    expect(antal(ctx, "hydrofon/buoy_ping")).toBe(1);
     expect(antal(ctx, "hydrofon/explosion")).toBe(10);
   });
 
