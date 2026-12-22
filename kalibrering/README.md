@@ -454,6 +454,7 @@ boten och de scenarier som inte står här har samma utfall):
 | konvoj-mot | anfallen 5 ⇒ 5 av 8 | 27 ⇒ 27 min |
 | krig | hemma 7 ⇒ 7 av 8 | 689 ⇒ 683 min |
 | krig-kort | klar 4 ⇒ 2 av 16 | 154 ⇒ 142 min |
+| clyde | klar 2 ⇒ 3 av 16 (frö 7) | 449 ⇒ 412 min |
 
 Krig-kort prövades med fler frön (16–111): klar 16 ⇒ 20 av 96, alltså 20 ⇒ 22 av 112 med de första: slump. Konvoj-kort,
 samma frön: missad 16 ⇒ 16 av 96. Rapporterna där: 28 765 ⇒ 28 392 i krig-kort och 14 138 ⇒ 14 012 i konvoj-kort, sonars

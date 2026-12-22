@@ -17,8 +17,8 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   Torpedrummet frågar inte mer än förut om egna båtar för ett radarfartyg. Rösten säger utkikens och radarns ord på ryska (förut
   "klassningen förtydligas").
 - **Mätt:** fingeravtrycket ändras medvetet i övning, övning-kort, konvoj-kort, konvoj-mot och krig-kort (60 min, frön 0–3); övriga är
-  oförändrade där, och krig skiljer sig senare i spelet.
-  `kontroll.py` säger "som baslinjen". Krig-kort ja klar 4 ⇒ 2 av 16, men 20 ⇒ 22 av 112 med fler frön: slump. Sonars
+  oförändrade där, och krig och clyde skiljer sig senare i spelet.
+  `kontroll.py` säger "som baslinjen" (sparad efteråt). Clyde ja klar 2 ⇒ 3 av 16. Krig-kort ja klar 4 ⇒ 2 av 16, men 20 ⇒ 22 av 112 med fler frön: slump. Sonars
   klassningsrader blir en tredjedel färre i krig-kort och konvoj-kort. TMA som förut. Siffrorna i `kalibrering/README.md`.
 - **Var:** `ContactTrack.improves` och `classified_type` (`sim/knowledge.py`), `lookout.plot_type` (periskopet och bryggan),
   `OfficerStation.update`, `SonarRoom.update`, `russian.CLASS_RU`. Tester: `tests/test_utkik_typ.py`.

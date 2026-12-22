@@ -440,15 +440,15 @@
   },
   "ja": {
    "utfall": {
-    "convoy_missed": 2,
-    "patrol_end": 14
+    "convoy_missed": 1,
+    "patrol_end": 15
    },
    "frön": {
     "0": "patrol_end",
     "1": "patrol_end",
     "2": "patrol_end",
     "3": "patrol_end",
-    "4": "convoy_missed",
+    "4": "patrol_end",
     "5": "convoy_missed",
     "6": "patrol_end",
     "7": "patrol_end",
@@ -462,7 +462,7 @@
     "15": "patrol_end"
    },
    "minuter": {
-    "convoy_missed": 74,
+    "convoy_missed": 78,
     "patrol_end": 80
    }
   }
@@ -545,7 +545,7 @@
     "7": "training_done"
    },
    "minuter": {
-    "training_done": 124
+    "training_done": 126
    }
   }
  },
@@ -700,8 +700,8 @@
   },
   "ja": {
    "utfall": {
-    "clyde_done": 2,
-    "record_missed": 14
+    "clyde_done": 3,
+    "record_missed": 13
    },
    "frön": {
     "0": "record_missed",
@@ -711,7 +711,7 @@
     "4": "record_missed",
     "5": "clyde_done",
     "6": "record_missed",
-    "7": "record_missed",
+    "7": "clyde_done",
     "8": "clyde_done",
     "9": "record_missed",
     "10": "record_missed",
@@ -722,8 +722,8 @@
     "15": "record_missed"
    },
    "minuter": {
-    "clyde_done": 449,
-    "record_missed": 424
+    "clyde_done": 412,
+    "record_missed": 433
    }
   }
  },
@@ -818,7 +818,7 @@
     "7": "patrol_done"
    },
    "minuter": {
-    "patrol_done": 689,
+    "patrol_done": 683,
     "patrol_end": 840
    }
   }
@@ -854,8 +854,8 @@
   },
   "ja": {
    "utfall": {
-    "patrol_done": 4,
-    "patrol_end": 12
+    "patrol_done": 2,
+    "patrol_end": 14
    },
    "frön": {
     "0": "patrol_end",
@@ -864,19 +864,19 @@
     "3": "patrol_end",
     "4": "patrol_end",
     "5": "patrol_end",
-    "6": "patrol_done",
-    "7": "patrol_done",
-    "8": "patrol_end",
+    "6": "patrol_end",
+    "7": "patrol_end",
+    "8": "patrol_done",
     "9": "patrol_end",
     "10": "patrol_end",
     "11": "patrol_end",
-    "12": "patrol_done",
-    "13": "patrol_end",
+    "12": "patrol_end",
+    "13": "patrol_done",
     "14": "patrol_end",
-    "15": "patrol_done"
+    "15": "patrol_end"
    },
    "minuter": {
-    "patrol_done": 154,
+    "patrol_done": 142,
     "patrol_end": 175
    }
   }
@@ -963,5 +963,5 @@
    }
   }
  },
- "_commit": "eea1eae"
+ "_commit": "c0b3a11"
 }
