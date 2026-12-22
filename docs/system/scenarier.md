@@ -485,6 +485,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Händelser från två kaptener, eller tre händelser, inom ett dygn och sedan läget ändrades ger krisen eller kriget i förtid.
   Ett enda skott eller en enda sänkning gör det aldrig. Telegrammet säger att skarpa skott fallit, inte vem. Kommer läget i
   förtid flyttas dess händelser tillsammans i hela dygn (`Epoch._schedule`): ordningen, avstånden och klockslagen är kalenderns.
+  *Övningsladdningarna* (B1): i fred och kris fäller jagarna bara signaler om att gå upp. En båt som går upp (`forced`)
+  inom en timme efter en sådan nära sig, utan att ha skjutit skarpt eller blivit skarpt angripen, lugnar läget
+  (`Epoch.went_up`, `calms`): beredskapen sjunker till krisens golv, händelserna före räknas inte längre mot nästa läge, och
+  staben telegraferar det till de andra båtarna. Båtens egen patrull är slut som förut. Ett skarpt skott inom samma timme mot
+  dem höjer beredskapen ett steg och väger som två händelser (`SIGNALLED_WEIGHT`), så att en händelse till från samma kapten
+  räcker; ensamt tippar det aldrig. Slutrapporten har raden "Läget lugnades".
   *Den som skjuter skarpt i fred eller kris* utan att ha blivit skarpt angripen den senaste timmen kallas hem när torpederna
   gått klart (`goals.PeaceShot`, `peace_shot`; sänkte de något `peace_broken`, `neutral_sunk` eller `own_boat_sunk`), och får
   vänta på en ny båt (`server/hemkallade.py`), också när han lämnar båten medan området är stängt (`Watch.left`). Självförsvar är tillåtet men räknas som en händelse.

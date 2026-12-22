@@ -25,6 +25,7 @@ class ReceptionMixin:
             self.broadcasts = broadcasts_for(day)
         if not self.broadcasts:
             return
+        self.moscow_t = self.now
         b = self.broadcasts[self._broadcast_n % len(self.broadcasts)]
         self._broadcast_n += 1
         self.received += 1
@@ -97,6 +98,7 @@ class ReceptionMixin:
         return out + self.hq.queue[:MAX_PER_WINDOW]
 
     def _say_garbled(self, text: str, why: list[str]) -> None:
+        self.moscow_t = self.now
         st = self.own.state
         parts = ([f"djup {VLF_UP_DEPTH}"] if "depth" in why and st.ordered_depth > VLF_UP_DEPTH else []) \
             + ([f"fart {VLF_SLOW_KN}"] if "speed" in why and st.ordered_speed > VLF_SLOW_KN else [])
@@ -109,6 +111,7 @@ class ReceptionMixin:
             self.say("radio.garbled", d)
 
     def _deliver(self, upto: int, via: str = "mast") -> None:
+        self.moscow_t = self.now            # också när staben inte har något till oss
         msgs = []
         while self._next_msg <= upto and self._next_msg < len(self.messages):
             msgs.append(self.messages[self._next_msg])

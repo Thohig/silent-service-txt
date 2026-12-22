@@ -7,6 +7,10 @@ skarp `ARM_S` sekunder och skjuts på kaptenens vanliga order, en gång. Säger 
 den säkrad; starpom föreslår då något annat (aldrig att skjuta). Rådet hålls igen tidigast efter
 `AGAIN_S`, eller så snart bedömningen ändrats (nytt telegram, nya bomber).
 
+Zampoliten kan också ta upp frågan själv, högst en gång per patrull (B1, `_raise`): när fienden hållit oss nere länge med
+övningsladdningar och Moskva tigit (`war.held_down`, bara kunskap). Starpom säger sitt, och kaptenen väljer: gå upp, hålla
+ut, eller kalla rådet. Ingen av dem föreslår en order; ett ja på fel ställe ska varken avfyra något eller sluta patrullen.
+
 Stationen läser inte världen: den har kunskapen och torpedrummets tuber (egna instrument).
 Torpedrummet frågar `armed()` före varje skott med T-5.
 """
@@ -14,7 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..fmt import minutes
+from ..fmt import count, hours, minutes
 from .. import phrases
 from .. import russian as R
 from ..crew import Role
@@ -22,12 +26,14 @@ from ..events import CouncilHeld
 from ..orders import CommandSpec, Order
 from ..reports import Quality
 from ..systems import DANGER, INFO, OK, WARN, Gauge
-from ..war import WarAssessment, assess, starpom_vote, zampolit_vote
+from ..war import WarAssessment, assess, held_down, starpom_vote, zampolit_vote
 from .base import Station
 
 GATHER_S = 30                # zampoliten och starpom kommer till centralen
 ARM_S = 600                  # nycklarna gäller så länge
 AGAIN_S = 300                # rådet hålls inte oftare om inget ändrats
+RAISE_CHECK_S = 10           # så ofta prövar zampoliten läget (B1)
+ANSWER_S = 8                 # starpom svarar zampoliten
 VERDICT_DELAY_S = 10         # torpedrummets besked kommer efter zampolitens och starpoms
 
 
@@ -60,6 +66,8 @@ ZAMPOLIT_WHY = {
     "försvarar oss.",
     "condition_unmet": lambda d: f"Stabens villkor är inte uppfyllt: {_charges(d)}.",
     "attacked": lambda d: f"Vi har ingen order, men {_charges(d)}. Det kan vara krig.",
+    "cut_off": lambda d: "Moskva tiger och de släpper oss inte. Kriget kan ha börjat, och då finns det ingen som kan ge oss "
+    "ordern.",
     "no_order": lambda d: f"Vi har ingen order från Moskva, och {_charges(d)}.",
 }
 STARPOM_WHY = {
@@ -69,6 +77,7 @@ STARPOM_WHY = {
     "condition_unsure": lambda d: f"Villkoret kräver skarpa sjunkbomber, och det vet vi inte säkert: "
     f"{_charges(d)}.",
     "no_order": lambda d: f"Vi har ingen order från Moskva, och {_charges(d)}.",
+    "signals": lambda d: "De fäller övningsladdningar. Det är ingen attack, och vi har ingen order från Moskva.",
     "attack_unsure": lambda d: f"Vi har ingen order, och vi vet inte säkert att det är skarpt: "
     f"{_charges(d)}.",
     "ask_staff": lambda d: f"Vi angrips skarpt, men vi kan nå staben. Moskva ska fråga, inte vi gissa.",
@@ -80,7 +89,29 @@ STARPOM_WHY = {
 REACH_TEXT = {"hunted": "de har kontakt med oss", "attacked": "vi angreps nyss",
               "threat": "en jagare är nära"}
 
+WORN_TEXT = {"reactor": "Reaktorn står", "battery": "Batteriet är lågt", "hull": "Skrovet är skadat",
+             "water": "Vi har vatten i båten", "smoke": "Luften är full av rök"}
+
+
+def _held(d: dict) -> str:
+    worn = f" {WORN_TEXT[d['worn']]}." if d.get("worn") else ""
+    order = "Ordern förbjuder den, men ordern skrevs innan det här." if d["forbidden"] else \
+        "Ordern säger att Moskva ska ge den, men Moskva hörs inte."
+    return (f"Kamrat befälhavare, zampolit. De har hållit oss nere i {hours(d['hunt_s'])} och fällt "
+            f"{count(d['drops'], 'gång', 'gånger', neuter=False)}. Moskva har inte hörts på {hours(d['silent_s'])}.{worn} "
+            f"Kriget kan ha börjat utan att vi vet det. Jag tar upp frågan om kärnladdningen. {order}")
+
+
+def _held_answer(d: dict) -> str:
+    what = "De fäller övningsladdningar. Det är ingen attack, de vill ha upp oss." if d["sure"] else \
+        "Det låter som övningsladdningar. Jag tror inte att det är en attack, de vill ha upp oss."
+    return (f"Kamrat befälhavare, starpom. {what} Går vi upp är patrullen slut, men ingen har skjutit. "
+            "Skjuter vi går det inte att ta tillbaka. Vi kan också hålla ut. Ni väljer, kapten.")
+
+
 PHRASES = {
+    "council.raised": _held,
+    "council.raised.answer": _held_answer,
     "council.called": lambda d: "Zampoliten här. Starpom är på väg till centralen.",
     "council.zampolit": lambda d: f"Kamrat befälhavare, zampolit. {ZAMPOLIT_WHY[d['why']](d)} "
     + ("Jag vrider min nyckel." if d["yes"] else "Jag vrider inte min nyckel."),
@@ -117,6 +148,8 @@ RU_WHY = {
     "condition_met": lambda d: f"Условие штаба выполнено: {_ru_charges(d)}.",
     "condition_unmet": lambda d: f"Условие штаба не выполнено: {_ru_charges(d)}.",
     "condition_unsure": lambda d: "Мы не уверены, что бомбы боевые.",
+    "cut_off": lambda d: "Москва молчит, нас не отпускают. Возможно, война уже идёт.",
+    "signals": lambda d: "Это учебные заряды. Это не атака, и приказа нет.",
     "attacked": lambda d: f"Приказа нет, но {_ru_charges(d)}. Возможно, это война.",
     "no_order": lambda d: f"Приказа из Москвы нет, {_ru_charges(d)}.",
     "attack_unsure": lambda d: "Приказа нет, и мы не уверены, что бомбы боевые.",
@@ -126,7 +159,23 @@ RU_WHY = {
     "Можем уйти.",
 }
 KEY_RU = {True: "Поворачиваю свой ключ.", False: "Свой ключ не поворачиваю."}
+HOURS_RU = ("час", "часа", "часов")
+WORN_RU = {"reactor": "Реактор стоит.", "battery": "Батарея садится.", "hull": "Корпус повреждён.",
+           "water": "В лодке вода.", "smoke": "В отсеках дым."}
+
+
+def _ru_held(d: dict) -> str:
+    worn = f" {WORN_RU[d['worn']]}" if d.get("worn") else ""
+    return (f"{R.CAPTAIN}, замполит. Нас держат под водой уже {R.count(round(d['hunt_s'] / 3600), HOURS_RU)}. "
+            f"Москва молчит {R.count(round(d['silent_s'] / 3600), HOURS_RU)}.{worn} "
+            "Возможно, война уже началась. Ставлю вопрос о ядерной торпеде.")
+
+
 RU_PHRASES = {
+    "council.raised": _ru_held,
+    "council.raised.answer": lambda d: f"{R.CAPTAIN}, старпом. "
+    + ("Это учебные заряды. Это не атака" if d["sure"] else "Похоже на учебные заряды. Думаю, это не атака")
+    + ", они хотят, чтобы мы всплыли. Можем всплыть, можем держаться. Решать вам, командир.",
     "council.called": lambda d: "Замполит в центральном. Старпом идёт.",
     "council.zampolit": lambda d: f"{R.CAPTAIN}, замполит. {RU_WHY[d['why']](d)} {KEY_RU[d['yes']]}",
     "council.starpom": lambda d: f"{R.CAPTAIN}, старпом. {RU_WHY[d['why']](d)} {KEY_RU[d['yes']]}",
@@ -145,12 +194,14 @@ phrases.register_ru(RU_PHRASES)
 
 def _situation(a: WarAssessment) -> tuple:
     """Det i bedömningen som gör att rådet kan hållas igen direkt om det ändrats."""
-    return (a.order, a.war, a.attacked, a.attacked_q, a.signal_only, a.charges, a.reach_staff)
+    return (a.order, a.war, a.attacked, a.attacked_q, a.signal_only, a.charges, a.reach_staff, a.cut_off)
 
 
 class NuclearCouncil(Station):
     """Zampoliten och kärnvapenrådet. Rollen är zampolitens; starpom svarar med sin egen röst."""
     role = Role.ZAMPOLIT
+    # B1, på klassen: en sparfil från före fälten har standardvärdena
+    raised_t: int | None = None              # zampoliten har tagit upp frågan själv (en gång per patrull)
     COMMANDS = [
         CommandSpec(r"kärnvapenråd(?:et)?|karnvapenrad(?:et)?|förbered kärnladdningen|"
                     r"forbered karnladdningen|vrid nycklarna",
@@ -189,7 +240,7 @@ class NuclearCouncil(Station):
         if tube is None:
             self.say("council.no_t5", {"reserve": bool(tr and tr.inventory.get("T-5"))})
             return
-        a = assess(self.game.knowledge, self.now)
+        a = self._assess()
         if self.last is not None and self.now - self.last[0] < AGAIN_S and \
                 self.last[1] == _situation(a) and not self.armed():
             self.say("council.again", {"minutes": max(1, round((self.now - self.last[0]) / 60))})
@@ -204,14 +255,61 @@ class NuclearCouncil(Station):
             self.armed_until = None
             tr = self._torpedo_room()
             (tr or self).say("council.expired", alarm=True)
+        if self.due is None and self.raised_t is None and self.now % RAISE_CHECK_S == 0:
+            self._raise()
         if self.due is None or self.now < self.due:
             return
         self.due = None
         self._hold()
 
-    def _hold(self) -> None:
+    # --- zampoliten tar upp frågan själv (B1) ------------------------------------------
+    def _raise(self) -> None:
+        tr = self._torpedo_room()
+        if tr is None or not (any(t.load == "T-5" for t in tr.tubes) or tr.inventory.get("T-5")) or \
+                not self.masts_free or self.own.surfaced or not self._captain_here():
+            return
+        h = held_down(self.game.knowledge, self.now, self._moscow_t())
+        if h is None:
+            return
+        self.raised_t = self.now
+        d = {"hunt_s": h.hunt_s, "drops": h.drops, "silent_s": h.silent_s, "worn": self._worn(),
+             "forbidden": self.game.knowledge.nuclear_order()[0] == "forbidden", "sure": h.quality >= Quality.GOD}
+        self.say("council.raised", d, alarm=True)
+        self.game.say(Role.XO, "council.raised.answer", d, quality=h.quality, extra_delay=ANSWER_S)
+
+    def _moscow_t(self) -> int | None:
+        """När radion senast hörde Moskva; ordern när patrullen började räknas dit."""
+        from .radio import RadioStation
+        try:
+            return self.game.station(RadioStation).moscow_t
+        except KeyError:
+            return None
+
+    def _captain_here(self) -> bool:
+        """Har kaptenen befälet? Frågan är hans, och den ställs bara en gång: annars väntar den."""
+        from .starpom import FirstOfficer
+        try:
+            return not self.game.station(FirstOfficer).in_command
+        except KeyError:
+            return True
+
+    def _worn(self) -> str | None:
+        """Det som sliter mest på båten just nu (egna instrument), eller inget."""
+        s = self.own.sys
+        for key, bad in (("reactor", s.reactor in ("scram", "off")), ("battery", s.battery < 0.5), ("smoke", s.smoke > 0.3),
+                         ("water", s.flooding > 5), ("hull", s.hull < 0.8)):
+            if bad:
+                return key
+        return None
+
+    def _assess(self) -> WarAssessment:
+        """Krigsbedömningen, med läget zampoliten tog upp om det fortfarande gäller."""
         k = self.game.knowledge
-        a = assess(k, self.now)
+        cut_off = self.raised_t is not None and held_down(k, self.now, self._moscow_t()) is not None
+        return assess(k, self.now, cut_off)
+
+    def _hold(self) -> None:
+        a = self._assess()
         z, s = zampolit_vote(a), starpom_vote(a)
         base = {"attacked": a.attacked, "q": a.attacked_q.value, "signal_only": a.signal_only,
                 "source": a.order_source, "order": a.order, "reach": a.reach_why}

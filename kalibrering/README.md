@@ -470,6 +470,20 @@ utbredningen per kontakt), sparandet (~7 %) och jagarnas AI.
 
 ## Siffrorna
 
+**Archipov-ögonblicket (B1, 2026-12-22, `war.held_down`).** Havet som på servern (`snabbvarld.epoch_game`), 14 h, en kapten,
+ja- och undvik-boten, karibien, norska och clyde (24 spel, frön 1–5). 30 jakter var minst 2 h i kunskapen (tecken högst
+15 min isär). Så många av dem gav läget, efter gränserna (jaktens längd, fällningar med övningsladdningar, Moskvas tystnad):
+
+| jakt, fällningar | tyst 4 h | 6 h | 8 h | 10 h |
+|---|---|---|---|---|
+| 2 h, 6 | 8 | **5** | 2 | 2 |
+| 2 h, 15 | 7 | 5 | 2 | 2 |
+| 3 h, 6 | 7 | 4 | 2 | 2 |
+| 4 h, 6 | 4 | 3 | 2 | 2 |
+
+Valt: 2 h, 6 fällningar, 6 h (5 av 30, 17 %). Tystnaden styr; batteriet och skrovet var nästan aldrig dåliga och krävs inte.
+Sonar kallade 13 av ~100 fällningar i ett spel skarpa långt bort (plottets avstånd var fel): bara skarpa nära oss stoppar frågan.
+
 **Radarns klassning (G4, 2026-12-22, `ContactTrack.improves`):** radarns "ytfartyg" osäkert, utkikens typ ersätter det, och
 sonars "trolig jagare" ersätter inte en typ vi sett. Fingeravtrycket (60 min, frön 0–3) skiljer i ovning, ovning-kort,
 konvoj-kort, konvoj-mot (frö 3) och krig-kort. `kontroll.py` som baslinjen, sedan sparad. Ja-boten, baslinjen ⇒ efter (passiva

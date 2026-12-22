@@ -24,6 +24,11 @@ if TYPE_CHECKING:
 
 ATTACK_WINDOW_S = 30 * 60      # skarpa bomber så nyligen räknas som ett angrepp
 REACH_BLOCK_S = 10 * 60        # så länge efter ett angrepp kan vi inte gå upp och fråga staben
+# läget då zampoliten tar upp frågan själv (B1, `held_down`)
+HELD_S = 2 * 3600              # så länge har fienden haft oss …
+HELD_DROPS = 6                 # … med så många fällningar med övningsladdningar …
+DROP_RECENT_S = 10 * 60        # … den senaste så nyss …
+SILENT_S = 6 * 3600            # … och så länge har Moskva tigit
 THREAT_NEAR_NM = 3.0           # en hotkontakt med lösning så nära: vi kan inte gå upp
 
 
@@ -40,9 +45,32 @@ class WarAssessment:
     reach_staff: bool           # vi kan gå upp och fråga staben
     reach_why: str              # varför inte: hunted, attacked, threat (tomt om vi kan)
     damaged: bool = False       # sjunkbomberna har skadat skrovet (maskin) i fönstret
+    cut_off: bool = False       # nerhållna länge utan ett ord från Moskva (`held_down`, B1)
 
 
-def assess(k: Knowledge, now: int) -> WarAssessment:
+@dataclass(frozen=True)
+class HeldDown:
+    """Läget på B-59 den 27 oktober 1962, ur kunskapen (B1): fienden håller oss nere och signalerar, och Moskva tiger."""
+    hunt_s: int                 # så länge har de haft oss
+    drops: int                  # fällningar med övningsladdningar
+    silent_s: int               # sedan radion senast hörde Moskva
+    quality: Quality            # hur säkert det är att laddningarna är övningsladdningar
+
+
+def held_down(k: Knowledge, now: int, moscow_t: int | None) -> HeldDown | None:
+    """Är läget sådant att zampoliten kan ta upp frågan om kärnladdningen på riktigt? `moscow_t`: när radion senast hörde
+    Moskva (None: det vet ingen, och då väntar han).
+    Aldrig i krig, aldrig när Moskva redan gett besked att skjuta, aldrig när en enda skarp fällning nära oss hörts under jakten."""
+    h = k.hunt_now(now)
+    if h is None or not k.hunted(now) or k.at_war()[0] or k.nuclear_order()[0] == "authorized" or k.torpedo_alarm(now):
+        return None
+    if moscow_t is None or now - h.t0 < HELD_S or now - moscow_t < SILENT_S or h.real or h.signals < HELD_DROPS or \
+            now - h.drop_t > DROP_RECENT_S:
+        return None
+    return HeldDown(now - h.t0, h.signals, now - moscow_t, max(q for _, real, q, _ in h.drops if not real))
+
+
+def assess(k: Knowledge, now: int, cut_off: bool = False) -> WarAssessment:
     order, order_t, source = k.nuclear_order()
     war, _wt, _ws = k.at_war()
     since = now - ATTACK_WINDOW_S
@@ -62,7 +90,7 @@ def assess(k: Knowledge, now: int) -> WarAssessment:
     why = "hunted" if k.hunted(now) else "attacked" if recent else "threat" if threat else ""
     damaged = any(c.damage for c in real)
     return WarAssessment(order, source, now - order_t, war, attacked, q,
-                         bool(near) and not real, len(near), not why, why, damaged)
+                         bool(near) and not real, len(near), not why, why, damaged, cut_off)
 
 
 @dataclass(frozen=True)
@@ -82,6 +110,8 @@ def zampolit_vote(a: WarAssessment) -> Vote:
     sure = a.attacked and a.attacked_q >= Quality.GOD
     if a.order == "conditional":
         return Vote(True, "condition_met") if sure else Vote(False, "condition_unmet")
+    if a.cut_off and not a.attacked:            # han tog upp frågan (B1): Moskva kan inte ge någon order
+        return Vote(True, "cut_off")
     return Vote(True, "attacked") if sure else Vote(False, "no_order")
 
 
@@ -97,6 +127,8 @@ def starpom_vote(a: WarAssessment) -> Vote:
     sure = a.attacked and a.attacked_q == Quality.SAKER
     if a.order == "conditional":
         return Vote(True, "condition_met") if sure else Vote(False, "condition_unsure", away)
+    if a.cut_off and not a.attacked:            # Archipov: signaler är inget angrepp
+        return Vote(False, "signals")
     if not sure:
         return Vote(False, "no_order" if not a.attacked else "attack_unsure", away)
     if a.reach_staff:

@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – B1: Archipov-ögonblicket
+
+- **I spel:** har jagarna hållit båten nere i två timmar med övningsladdningar, och har Moskva inte hörts på sex, tar
+  zampoliten själv upp frågan om kärnladdningen, högst en gång per patrull. Starpom svarar: "De fäller övningsladdningar.
+  Det är ingen attack." Ingen av dem föreslår en order. Kaptenen går upp, håller ut, skjuter eller kallar rådet, där starpom
+  säger nej. Kärnladdningen kräver tre nycklar och upprepad order som förut.
+- **Följderna i epoken:** den som går upp på signalerna lugnar havet (beredskapen ned till golvet, händelserna före räknas
+  inte, staben telegraferar till de andra); patrullen är slut som förut. Ett skarpt skott mot de signalerande höjer beredskapen
+  och väger som två händelser, men tippar aldrig ensamt (7.8:s regel).
+- **Kunskapen** har fått jakterna (`Knowledge.hunts`): från första till senaste tecknet, med fällningarna.
+- **Var:** `sim/war.py` (`held_down`, gränserna), `sim/stations/council.py`, `sim/knowledge.py` (`Hunt`), `sim/epok.py`
+  (`went_up`, `Incident.weight`), `sim/campaign.py` (`calmed`), radions `moscow_t`. Tester: `tests/test_archipov.py`.
+- **Kalibrering:** fingeravtrycket är oförändrat; ögonblicket kom i 5 av 30 långa jakter (`kalibrering/README.md`).
+  Sparfilernas version är oförändrad (`sparprov.py --fran 6f078d5`: felkod 0).
+
 ## 2026-12-22 – K1 rättat efter granskningen: linjen på kortet, och skytten när området stängt
 
 - **I spel:** en kaptens nya båt i Karibien har karantänlinjen på kortet där den ligger när han går in. Förut låg märket kvar

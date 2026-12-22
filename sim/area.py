@@ -560,6 +560,7 @@ RISE = {                            # så mycket stiger den för varje tecken p�
     "flyg": 0.5,                    # flyget har hittat oss
     "pejlad": 1.0,                  # nätet pejlade en sändning
     "sänkt": 1.0,                   # ett fartyg sänkt (vart och ett)
+    "skott": 1.0,                   # skarpt skott mot jagare som bara signalerat (B1, `epok.Epoch`)
 }
 
 
@@ -585,6 +586,12 @@ class Readiness:
         self.level = min(READINESS_MAX, self.at(t) + RISE[why] * times)
         self.t = t
         self.log.append((t, why, round(self.level, 3)))
+        return self.level
+
+    def calm(self, t: int) -> float:
+        """En båt gick upp på fiendens signaler (B1, `epok.Epoch.went_up`): beredskapen sjunker till golvet."""
+        self.level, self.t = min(self.floor, self.at(t)), t
+        self.log.append((t, "lugn", round(self.level, 3)))
         return self.level
 
     def raise_floor(self, t: int, floor: float) -> float:

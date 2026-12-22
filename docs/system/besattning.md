@@ -141,6 +141,16 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     efter detonationen, före sänkt-målen) ger utfallet `nuclear`. Slutrapporten (`goals.council_summary`,
     `ui/widgets.council_rows`) visar varje råd: vad zampoliten och starpom sa, vad de trodde och sanningen
     (skarpa och signalladdningar inom 600 m den sista halvtimmen, `mission["charge_log"]`).
+  - **Archipov-ögonblicket** (B1, 2026-12-22, `NuclearCouncil._raise`, `war.held_down`): zampoliten tar själv upp frågan
+    (`council.raised`, larm), högst en gång per patrull, när allt detta gäller ur kunskapen: jakten (`Knowledge.hunts`,
+    `Hunt`: tecken högst 15 min isär) har pågått i `HELD_S` med minst `HELD_DROPS` fällningar med övningsladdningar, den
+    senaste inom 10 min, ingen skarp fällning nära oss under jakten, och radion har inte hört Moskva på `SILENT_S`
+    (`RadioStation.moscow_t`: telegram, Radio Moskva, långvåg eller en kvitterad rapport). Aldrig i krig, aldrig när staben
+    redan gett tillstånd, aldrig utan T-5 ombord, i ytläge eller när starpom har befälet. Batteriet, reaktorn, vattnet, röken och
+    skrovet nämns om de är dåliga men krävs inte: i mätningen är de nästan aldrig det. Starpom svarar
+    (`council.raised.answer`): "De fäller övningsladdningar. Det är ingen attack." Ingen av dem föreslår en order.
+    Kaptenen går upp, håller ut, skjuter eller kallar rådet; där säger zampoliten ja (`cut_off`) om ordern inte förbjuder
+    laddningen, och starpom nej (`signals`). Följderna: `docs/system/scenarier.md` (Epoken).
 - **Starpom** (`stations/starpom.py`, `FirstOfficer`, `Role.XO`, Sokolov, kapten 3:e rang): `starpom har befälet`
   ⇒ kaptenen i hytten; starpom svarar på förslag via `Station.on_suggestion` (Game frågar stationerna efter
   leverans; sant = beslutat) och ger ordern med `game.command(order, by="starpom")` (`OrderIssued.by`, räknas

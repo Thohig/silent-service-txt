@@ -34,6 +34,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     role = Role.RADIO
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
     _clear_open: tuple[int, int, str, bool] | None = None
+    moscow_t: int | None = None     # klassvärde för äldre sparfiler: okänt tills radion hör Moskva igen
     MAST_ORDERS = (SendReport, RequestArea)
     COMMANDS = [
         CommandSpec(r"(?:sänd |sand )?kort rapport|rapportera kort",
@@ -97,6 +98,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         self._broadcast_n = 0
         self._listen_until: int | None = None   # radiomannen letar upp Moskva
         self.received = 0                       # mottagningsnummer ombord
+        self.moscow_t = game.now                # när vi senast hörde Moskva; ordern räknas (B1, zampolitens fråga)
         self._intercept_until: int | None = None    # radiospaning pågår
         self._intercept_start = 0
         self.cable = False                      # flytkabeln ute (långvåg)
@@ -126,6 +128,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         """Båten går in i området nu (M5.4): sambandstiderna som redan gått var inte våra (inget missat, ingen
         rapport som saknas). Ordern kan ha skrivits om efter läget i världens epok (7.8, `Sea.wake`): staben och
         besättningen läser den nya."""
+        self.moscow_t = e.t
         war = bool(getattr(self.game.scenario, "at_war", False))
         if war != self.hq.at_war:
             self.hq.at_war, self._orders_read = war, False
@@ -484,7 +487,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 w.mission.setdefault("report_truth", []).append(self._truth_of(r))
                 if r.area is not None:              # staben svarar vid nästa tillfälle (`campaign._staff`)
                     w.mission.setdefault("area_requests", []).append({"boat": self.own.id, "t": self.now, "area": r.area})
-                self._reported_t = self.now
+                self._reported_t = self.moscow_t = self.now         # kvitterad
                 if r.move is not None:              # stabens sak är serverns (`server/omplacering.py`)
                     self._move, self._move_sent = None, r.move
                 if r.kind not in ("short", "area", "move"):
