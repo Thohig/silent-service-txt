@@ -5,7 +5,7 @@ datum, en pejling). Här fäller det dem när det söker utan läge, så att pla
 innan jagarna kommer. Ett fält per flygning, bara när det finns skäl:
 
 - **ett tecken** på en ubåt yngre än `SIGN_KEEP_S` (en pejling eller en sänkning, `WorldTheatre._search`; fiendens bild,
-  aldrig vårt sanna läge): en ring kring platsen, så vid som en ubåt som smyger undan hunnit;
+  aldrig vårt sanna läge): en ring kring platsen, så vid som en ubåt som smyger undan hunnit, en gång per tecken;
 - annars, när beredskapen är minst ökad (`LINE_LEVEL`): en linje tvärs över en slumpvis plats i området.
 
 Fältet är sökandet före jakten: har en jagare ett läge på en ubåt läggs inget (flygplanet går dit ändå, och det höll
@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from .world import World
 
 FIELD_BUOYS = 6                 # bojar i ett fält
-SIGN_KEEP_S = 6 * 3600          # så länge söker flyget kring det senaste tecknet
+SIGN_KEEP_S = 3 * 3600          # så länge är ett tecken värt ett fält
 SIGN_KN = 4.0                   # ringen: en ubåt som smyger undan i den farten …
 RING_NM = (2.0, 7.0)            # … minst och högst så långt från platsen
 LINE_LEVEL = 1.5                # utan tecken: bara när beredskapen är ökad (`campaign.NOTICE_AT`)
@@ -101,6 +101,7 @@ class BuoySearch:
         cx, cy = rng.uniform(0.15, 0.85) * size, rng.uniform(0.15, 0.85) * size
         if self.sign is not None and world.time - self.sign[0] <= SIGN_KEEP_S:
             t, cx, cy, sigma = self.sign
+            self.sign = None                        # ett fält per tecken: nästa flygning söker någon annanstans
             r = min(RING_NM[1], max(RING_NM[0], sigma + SIGN_KN * (world.time - t) / 3600.0))
             pts = [self._at(cx, cy, r, a0 + turn * 360.0 * i / FIELD_BUOYS) for i in range(FIELD_BUOYS)]
         elif level >= LINE_LEVEL:

@@ -53,6 +53,9 @@ def test_a_sign_gives_a_ring_around_the_enemys_picture():
     assert all(1.5 <= distance(30.0, 46.0, b.state.x, b.state.y) <= 3.0 for b in th.buoys.buoys)
     _fly(g, th, 900)
     assert len(th.buoys.buoys) == FIELD_BUOYS              # ett fält per flygning
+    th.buoys.plane_id = None                                # nästa flygning
+    _fly(g, th, 10)
+    assert th.buoys.points == []                            # och ett per tecken
 
 
 def test_no_field_in_calm_without_a_sign_and_a_line_when_the_readiness_is_up():
@@ -82,7 +85,7 @@ def test_no_field_while_a_destroyer_has_a_position_on_a_submarine():
 
 def test_an_old_sign_is_forgotten():
     g, th, ai, _ = _game()
-    th.buoys.sign = (g.world.time - 7 * 3600, 30.0, 46.0, 1.0)
+    th.buoys.sign = (g.world.time - 4 * 3600, 30.0, 46.0, 1.0)
     _fly(g, th, 60)
     assert th.buoys.points == []
 

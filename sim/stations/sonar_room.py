@@ -1099,7 +1099,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             elif self._dedupe("buoy", 300):
                 faint = {"faint": True} if self.on_world_patrol and ev.se < BUOY_FAINT_SE else {}
                 self.say("sonar.buoy", {**d, **faint}, kind="contact", alarm=True)
-                if self.own.sys.propulsion == "turbine":
+                if self.own.sys.propulsion == "turbine" and not faint:      # en avlägsen boj hör oss inte
                     self.suggest("quiet", "sonar.suggest.quiet", order="smygmotor", cooldown=900)
         elif ev.kind == "buoy_ping":
             if self._dedupe("buoy_ping", 600):
