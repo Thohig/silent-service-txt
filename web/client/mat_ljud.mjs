@@ -23,7 +23,9 @@ const { Ljudbord, decode } = await import(`data:text/javascript;base64,${Buffer.
 
 // ljudens längder i sekunder (web/ljud.py), för mixerns tak på samtidiga ljud
 const LANGD = { "larm/general": 3.2, "larm/klaxon": 2.4, "larm/fire": 2.4, "larm/revun": 4, "hydrofon/explosion": 2.5,
-  "hydrofon/nuclear": 6, "hydrofon/breakup": 4, "hydrofon/uwt": 2.5 };
+  "hydrofon/nuclear": 6, "hydrofon/breakup": 4, "hydrofon/uwt": 2.5,
+  "avdelning/katting": 4, "avdelning/lucka": 1.6, "avdelning/skott": 3.2, "avdelning/avrinning": 6, "avdelning/dan": 3.8,
+  "avdelning/mugg": 1.2, "avdelning/kort_blandas": 1.9, "avdelning/kort_laggs": 1.6, "larm/shortwave": 3.5 };
 
 /** Ett spel i ett tidsläge: varje spelat ljud som [tid, namn, volym, orsak]. */
 function spela(spel, kolumn) {
@@ -41,6 +43,10 @@ function spela(spel, kolumn) {
     satt() {}, stang() {},
     spela(namn, styrka, _pan, _markning, max = Infinity) {
       skott = skott.filter((t) => t > nu);
+      if (_markning === "rum") {              // rummens ljud räknas inte mot taket
+        spelat.push([nu, namn, styrka, orsak]);
+        return LANGD[namn] ?? 1;
+      }
       if (skott.length >= max) return 0;
       const l = LANGD[namn] ?? 1;
       skott.push(nu + l);
@@ -62,7 +68,7 @@ function spela(spel, kolumn) {
     if (!jagad) for (const [k, t] of jagare) if (nu - t > 60) jagare.delete(k);
     if (jagare.size && r[2] === "lage") nara.push(nu);
     const forut = spelat.length;
-    if (r[2] === "lage") bord.lage(v[0], v[1]);
+    if (r[2] === "lage") bord.lage(v[0], v[1], undefined, v[2] ?? undefined, v[3] ?? 0);
     else if (r[2] === "rapport") bord.rapport(v);
     else if (r[2] === "hort") bord.hort(v);
     else bord.eget(v);

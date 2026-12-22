@@ -1,6 +1,6 @@
 // Huvudskärmen (M1.4): mätarremsan, översikten, loggen med djupmätaren bredvid och orderraden. Rött ljus när det
 // är natt eller vi är jagade, som centralen (ui/central_render.py).
-import type { GameEnded, Report } from "./kontrakt";
+import type { GameEnded, Report, StatusSnapshot } from "./kontrakt";
 import type { Anslutning } from "./anslutning";
 import { el } from "./dom";
 import { heltal, klocka, knDir, kurs } from "./format";
@@ -14,7 +14,8 @@ import { laddaKonturer } from "./vyer/siluett";
 import { Djupmatare } from "./vyer/djup";
 import { Huvudrad } from "./vyer/huvudrad";
 import { Fjarrskrivare } from "./vyer/fjarrskrivare";
-import type { Hytt } from "./vyer/hytt";
+import type { Avdelningar } from "./vyer/avdelningar";
+import { avdelning, AVDELNINGAR, Batremsa, rumFor, type Rumsnamn } from "./vyer/batremsa";
 import { Logg } from "./vyer/logg";
 import { Loggbok } from "./vyer/loggbok";
 import { remsa, slutrapport, stampel, telegramNummer } from "./vyer/remsor";
@@ -33,12 +34,19 @@ function forstoringsrubrik(namn: string): HTMLElement {
     el("span", "ru", "förstorad · Tab nästa panel · Esc översikten"));
 }
 
+/** Båtens pilar: steget i avdelningarna (0: tornet och centralen). */
+const PILAR: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 0, ArrowDown: 0 };
+/** Så länge gäller ett steg som läget inte svarat på (sekunder): sedan räknas från platsen i läget igen. */
+const PA_VAG_S = 3;
+
 /** Rapporterna som visar att starpom erbjudit rundturen eller manöverprovet, eller att kaptenen börjat själv (minbat.ts). */
 const ERBJUDS: Record<string, string> = { "tour.offer": "rundtur", "tour.stop": "rundtur",
   "trial.offer": "manöverprov", "trial.start": "manöverprov" };
 
 export class Spelskarm {
   readonly el = el("main", "spel");
+  /** Båten överst i alla vyer (R1): avdelningarna, var kaptenen är, och ett klick går dit. */
+  readonly batremsa = new Batremsa((rum) => { this.ga(rum); this.orderrad.input.focus(); });
   readonly huvudrad = new Huvudrad();
   readonly oversikt = new Oversikt();
   readonly djup = new Djupmatare();
@@ -94,13 +102,14 @@ export class Spelskarm {
       else if (!this.stangFjarr()) this.vy?.tangent("Enter");
     };
     // Esc: fjärrskrivaren, sedan loggboken (tillbaka till vyn under den), sedan vyn (ui/viewbase.py)
-    this.orderrad.esc = () => this.stangFjarr() || this.vidare() || this.loggbok.stang() || (this.vy !== null && (this.oppna(null), true));
+    this.orderrad.esc = () => this.stangFjarr() || this.vidare() || this.loggbok.stang() || this.tillCentralen();
     this.orderrad.vytangent = (k, upprepad) => {
       if (this.loggbok.nere) return false;       // boken står över vyn: vyns tangenter vilar
       if (k === KORT_TANGENT && this.vy?.namn === "sjökort") {   // sjökortets färger för sig
         this.logg.system(this.nu, this.kortfarger("byt"));
         return true;
       }
+      if (this.pil(k, upprepad)) return true;
       return this.vy?.tangent(k, upprepad) ?? false;
     };
     this.mitt.append(this.oversikt.el);
@@ -113,10 +122,7 @@ export class Spelskarm {
       if (typeof getSelection === "function" && getSelection()?.toString()) return;
       this.orderrad.input.focus();
     });
-    // en tom plats överst för båtremsan (R1, byggs senare): dold, så att den inte tar någon rad än
-    const batremsa = el("nav", "batremsa");
-    batremsa.hidden = true;
-    this.el.append(batremsa, this.huvudrad.el, this.mitt, this.logg.el, this.djup.el, this.platser, this.orderrad.el);
+    this.el.append(this.batremsa.el, this.huvudrad.el, this.mitt, this.logg.el, this.djup.el, this.platser, this.orderrad.el);
   }
 
   /** Öppna en vy ur registret, en förstorad panel eller översikten (null). Loggboken stängs. */
@@ -149,41 +155,127 @@ export class Spelskarm {
     this.logg.tillSlutet();
   }
 
-  /** Tab: nästa panel i översikten förstorad, efter den sista utsikten och sedan översikten (Ö5; utsikten tills R1).
-   *  Från hytten tillbaka till översikten. Står loggboken öppen stängs den först. */
+  /** Tab: nästa panel i översikten förstorad, och sist översikten (Ö5). Ur avdelningarna och tornet till centralen: där
+   *  finns instrumenten (R1). Står loggboken öppen stängs den först. */
   nasta(): void {
     this.loggbok.stang();
     const ordning = tabOrdning();
     const i = ordning.indexOf(this.vy?.namn ?? "översikt");
-    const n = i < 0 ? "översikt" : ordning[(i + 1) % ordning.length]!;
+    if (i < 0) {
+      this.tillInstrumenten(null);
+      return;
+    }
+    const n = ordning[(i + 1) % ordning.length]!;
     this.oppna(n === "översikt" ? null : n);
   }
 
-  /** Vem som har befälet senast: hytten öppnas när starpom tar det och stängs när kaptenen är i centralen
-   *  (ui/app.py _follow_command). */
-  private befal_: string | null = null;
+  // --- kaptenen går i båten (R1) ------------------------------------------------------------
+  /** Kaptenens plats i den senaste sändningen, och dit han är på väg (ordern är sänd men läget har inte kommit). */
+  private plats: string | null = null;
+  private paVag: { rum: Rumsnamn; nar: number } | null = null;
 
-  private befalsskifte(s: { command: string }): void {
-    if (s.command === this.befal_) return;
-    const forst = this.befal_ === null;
-    this.befal_ = s.command;
-    if (s.command === "starpom") {
-      if (this.vy?.namn !== "hytt") this.oppna("hytt");
-    } else if (!forst && this.vy?.namn === "hytt") {
-      this.oppna(null);
+  /** Går det att gå i båten nu? Inte under en överfart, inte efter slutet, och bara mot en server som har rummen. */
+  private get kanGa(): boolean {
+    return !!this.spel?.vyer.rooms && !this.spel.overfart && !this.spel.lage?.over;
+  }
+
+  /** Rummet kaptenen är i, eller på väg till. */
+  private get rum(): Rumsnamn {
+    return this.pagaende ?? rumFor(this.plats ?? "central");
+  }
+
+  private get pagaende(): Rumsnamn | null {
+    return this.paVag && this.klockan() - this.paVag.nar < PA_VAG_S ? this.paVag.rum : null;
+  }
+
+  /** Kaptenen går till ett rum: hans egna steg, ingen rad i loggen. Vyn byts när läget säger att han är där. */
+  private ga(rum: Rumsnamn): void {
+    this.stangFjarr();
+    if (!this.kanGa || rum === this.rum) return;
+    this.hamtad = false;
+    if (this.hand(avdelning(rum).ga)) this.paVag = { rum, nar: this.klockan() };
+  }
+
+  /** Till centralen och översikten (Esc); true om något stängdes eller kaptenen gick. Är han redan där stängs bara vyn. */
+  private tillCentralen(): boolean {
+    const borta = this.kanGa && this.rum !== "central";
+    if (borta) this.ga("central");
+    // en panel, eller en vy som bara tittades på (rundturens steg, efter slutet), stängs genast
+    // och likaså när läget aldrig hann säga att han lämnade centralen
+    if (this.vy && (!borta || this.plats === "central" || PANELVYER.has(this.vy.namn))) this.oppna(null);
+    else if (!borta) return false;
+    return true;
+  }
+
+  /** En panel eller översikten (null) ur en avdelning: instrumenten finns i centralen, så kaptenen går dit. Har starpom
+   *  befälet tar kaptenen inte tillbaka det av ett Tab: då säger vi vägen. */
+  private tillInstrumenten(namn: string | null): void {
+    if (this.kanGa && this.rum !== "central") {
+      if (this.spel?.vyer.status?.command === "starpom") {
+        this.logg.system(this.nu, "Instrumenten finns i centralen. Starpom har befälet: Esc eller gå centralen, så tar ni över det.");
+        return;
+      }
+      this.ga("central");
     }
+    this.oppna(namn);
+  }
+
+  /** Är pilarna båtens nu? */
+  private get harPilar(): boolean {
+    return this.kanGa && !this.fjarr && (!this.vy || this.vy.namn === "avdelningarna");
+  }
+
+  /** Båtens pilar med tom orderrad: ← → en avdelning förut eller akterut, ↑ tornet, ↓ centralen. Bara i den oförstorade
+   *  översikten och i avdelningarnas vy; panelerna och utsikten behåller sina. En nedhållen pil är ett steg. */
+  private pil(k: string, upprepad: boolean): boolean {
+    if (!(k in PILAR) || !this.harPilar) return false;
+    if (upprepad) return true;
+    if (k === "ArrowUp") this.ga("torn");
+    else if (k === "ArrowDown") this.ga("central");
+    else {
+      const gang = AVDELNINGAR.filter((a) => a.rum !== "torn");
+      const i = gang.findIndex((a) => a.rum === (this.rum === "torn" ? "central" : this.rum));
+      const till = gang[i + PILAR[k]!];
+      if (till) this.ga(till.rum);
+    }
+    return true;
+  }
+
+  /** Kaptenen är på en ny plats: rummets vy öppnas, tornet är utsikten och centralen översikten. Byts bara när platsen
+   *  byts, så att en vy kaptenen själv öppnat står kvar. */
+  private platsbyte(s: Pick<StatusSnapshot, "captain_at">): void {
+    if (s.captain_at === this.plats) return;
+    // ett rum han bara går igenom på väg till nästa (två snabba steg) öppnar ingen vy
+    if (this.pagaende !== null && rumFor(s.captain_at) !== this.pagaende) return;
+    const forst = this.plats === null;
+    this.plats = s.captain_at;
+    this.paVag = null;
+    const hamtad = this.hamtad;                  // rundturen hämtade honom: stegets vy är redan öppen
+    this.hamtad = false;
+    const vy = s.captain_at === "central" ? null : s.captain_at === "torn" ? "utsikt" : "avdelningarna";
+    if (vy === null) {
+      if (!hamtad && !forst && (this.vy?.namn === "avdelningarna" || this.vy?.namn === "utsikt")) this.oppna(null);
+    } else if (this.vy?.namn !== vy) this.oppna(vy);
   }
 
   /** Starpoms rundtur vid kajen (7.6): vyn steget gäller, ur läget. Vyn byts en gång per steg; däremellan är Tab fri. */
   private tur: string | null = null;
+  /** Rundturen har skickat kaptenen till centralen, men läget har inte sagt att han är där. */
+  private hamtad = false;
 
   private rundturen(steg: string | null): void {
     if (steg === this.tur) return;
     this.tur = steg;
-    if (steg === "logg") {
+    // starpom visar runt från centralen: har kaptenen gått iväg under rundturen följer han med till nästa steg
+    if (steg !== null && this.rum !== "central" && this.spel?.vyer.status?.command !== "starpom") {
+      this.ga("central");
+      this.hamtad = this.pagaende === "central";
+    }
+    if (steg === null && this.rum !== "central") this.oppna(this.rum === "torn" ? "utsikt" : "avdelningarna");   // slut: rummet han är i
+    else if (steg === "logg") {
       this.oppna(null);
       this.loggbok.oppna();
-    } else this.oppna(steg === "översikt" ? null : steg);
+    } else this.oppna(steg === "översikt" ? null : steg === "hytt" ? "avdelningarna" : steg);
   }
 
   /** Esc under rundturen: nästa steg, som ordet vidare; true om en rundtur pågår. */
@@ -293,14 +385,15 @@ export class Spelskarm {
       this.orderrad.visaForslag(s.suggestion && !spel.lage?.over ? { text: s.suggestion, fraga: s.question } : null);
       this.kropp.classList.toggle("rott", s.night || s.hunted);
       if (!this.fjarr) {
-        this.befalsskifte(s);
+        this.platsbyte(s);
         this.rundturen(s.tour ?? null);
       }
     }
+    this.visaBatremsa(spel);
     if (this.vy) this.vy.visa(spel);
     else this.visaOversikt(spel);
     if (spel.lage) this.visaPlatser(spel);
-    this.ljudbord?.lage(v.status, v.heard ?? [], v.overview);
+    this.ljudbord?.lage(v.status, v.heard ?? [], v.overview, v.rooms, spel.lage?.now, spel.lage?.room_scale);
     if (spel.antecknat) this.logg.system(this.nu, ORD.fel.svar);   // `fel …`: rummet har antecknat det (V3)
     for (const e of handelser) {
       if (e._typ === "ReportDelivered") this.rapport(e.report, e.t);
@@ -318,13 +411,14 @@ export class Spelskarm {
     if (!o) return;
     const start = this.klockan() - (o.resa_s - o.kvar_s);
     const rita = () => {
-      if (this.vy?.namn !== "hytt") return;
-      (this.vy as Hytt).dag = 1 + Math.floor(Math.max(0, this.klockan() - start) / o.resa_s * o.dygn);
+      if (this.vy?.namn !== "avdelningarna") return;
+      (this.vy as Avdelningar).dag = 1 + Math.floor(Math.max(0, this.klockan() - start) / o.resa_s * o.dygn);
       this.vy.visa(spel);
     };
     this.kropp.classList.remove("rott");
     this.orderrad.visaForslag(null);
-    if (this.vy?.namn !== "hytt") this.oppna("hytt");
+    this.visaBatremsa(spel);
+    if (this.vy?.namn !== "avdelningarna") this.oppna("avdelningarna");
     rita();
     this.resa = setInterval(rita, 1000);
   }
@@ -347,6 +441,12 @@ export class Spelskarm {
     if (r.role) this.senaste.set(r.role, { r, t, nar });
     for (const v of this.vyer.values()) v.rapport?.(r, t, nar);
     this.oversikt.rapport(r, nar);
+  }
+
+  private visaBatremsa(spel: Spel): void {
+    const v = spel.vyer.rooms;
+    this.batremsa.visa(v ? rumFor(spel.overfart ? "cabin" : v.captain_at) : null, spel.overfart ? [] : v?.glows ?? [], !this.kanGa);
+    this.orderrad.pilarna.hidden = !this.harPilar;
   }
 
   private visaPlatser(spel: Spel): void {
@@ -455,12 +555,21 @@ export class Spelskarm {
           return null;
         }
         if (e.namn === "översikt" || e.namn === "central") {   // översikten är centralen (Ö5)
-          if (!this.vy) return "Översikten är centralen.";
-          this.oppna(null);
+          return this.tillCentralen() ? null : "Översikten är centralen.";
+        }
+        if (PANELVYER.has(e.namn)) {             // panelens ord växlar den (ui/app.py _toggle_view)
+          if (this.vy?.namn === e.namn) this.oppna(null);
+          else this.tillInstrumenten(e.namn);
           return null;
         }
-        if (VYER.has(e.namn) || PANELVYER.has(e.namn)) {   // vyns och panelens ord växlar den (ui/app.py _toggle_view)
-          this.oppna(this.vy?.namn === e.namn ? null : e.namn);
+        if (VYER.has(e.namn)) {                  // utsikten är tornet, och hytt avdelning 2: kaptenen går dit (R1)
+          const rum = e.namn === "utsikt" ? "torn" : "kojer";
+          // samma ord igen tar honom tillbaka, men bara ur ordets eget rum: avdelningarna har en vy tillsammans
+          if (this.vy?.namn === e.namn && (!this.kanGa || this.rum === rum)) this.tillCentralen();
+          else {
+            this.oppna(e.namn);
+            this.ga(rum);
+          }
           return null;
         }
         return `${e.namn.charAt(0).toUpperCase()}${e.namn.slice(1)} finns inte i webbklienten än.`;

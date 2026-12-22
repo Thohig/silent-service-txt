@@ -52,6 +52,90 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Kalibrering:** ~1,4 varningar per dygn, median 2 h före omslaget. Scenarierna är oförändrade (fingeravtrycket).
   Mätt tillsammans med bojfältet.
 
+## 2026-12-22 – R1–R6: rumsljuden
+
+- **I spel:** varje avdelning låter. I torpedrummet rasslar kättingen, bakluckan slår igen, skottet dånar och trådtrumman snurrar. I
+  maskinrummet följer turbinen farten. I radiohytten hörs morsen, sändaren och kortvågen, i kojerna sorlet och korten som blandas, i
+  tornet sjön, vinden och kondensen. Genom skotten är resten av båten dämpad, och sjunkbomberna hörs inifrån.
+- **I centralen** är ljudet oförändrat. Larmen hörs överallt, och rummets ljud tränger aldrig undan dem. Volymen är bakgrundens.
+- **Var:** `web/client/src/ljud/rum.ts` och `rumsmix.json` (nya), `ljudbord.ts`, `mixer.ts` (taket, `grupp`), `volym.ts`;
+  `sim/stations/mess.py` (`_mess_cues`: sorlet och given, `dealt_t`). Tester: `rumsljud.test.ts`, `tests/test_avdelningarna.py`.
+- **Mätt** (`ljudmat.py --rum`, `ljudspel.py rum=`; ingen har lyssnat): rummen ligger −5,2 till +5,6 dB mot centralen i samma läge, det
+  långa larmet 10,7 dB över det högsta rummet och det korta 4,9. Fingeravtrycket är oförändrat.
+
+## 2026-12-22 – R1–R6 efter granskningen: tolv fel
+
+- **I spel:** sjunkbomber skakar båten bara när de är nära (inom ~550 m, lika i alla farter; förut kunde de på 2 nm skaka mer än de på 0,5). Tavlan i
+  radiohytten glömmer inget när båten går ned, och en båt som går in senare i ett världshav börjar på orderns dag. Vakthavande
+  kallar inte för det kaptenen själv skrev ("Menade ni …?", `avsluta`, en stations fråga om hans order), och kallelsen
+  försvinner när förslaget är besvarat. Kriget är en nyhet i mässen bara när det kom, telegrampunkten släcks när båten går ned i
+  sambandstillfället, och länspumpens rad säger varför den står och om vattnet stiger. `hytt` ur ett annat rum går till
+  avdelning 2 och tar inte befälet från starpom. ↓ förbi den senaste ordern ger tillbaka det man skrev. I tornet syns starpoms
+  samtal och ERT BESLUT, och Enter svarar. Går kaptenen iväg under rundturen följer han med till nästa steg; en panel
+  han själv öppnar på vägen står kvar, och slutar rundturen medan han är i ett annat rum är det rummets vy som visas.
+- **Protokollet är 6** (`sim/remote.py` `PROTOCOL`, `spel.ts` `PROTOKOLL`): rummen är nya klasser på tråden. En flik från före
+  utläggningen får beskedet att ladda om. Den nya sidan godtar också 5, tills servern har bytt.
+- **Var:** `sonar_room.py` (`SHAKE_RL`, `bangs`), `radio/station.py` (`air_t`, `_antenna_up`), `radio/cabin.py`, `stations/rooms.py`
+  (`OWN_WORDS`, `_asked_back`, `_call_stands`), `Station._ask(type)`, `mess_talk.py`, `engine_room.py`, `skarm.ts`,
+  `orderrad.ts`, `utsikt.ts`. Ett test per fel. Fingeravtrycket är oförändrat.
+
+## 2026-12-22 – R6: mässens repliker
+
+- **I spel:** medan kaptenen sitter i mässen sägs det ibland något runt bordet, utan namn: efter ett lyckat anfall, när en jakt är
+  över, när ett telegram eller kriget har kommit, och när det är länge sedan vi var uppe. Högst var femte minut i verklig tid, och
+  aldrig mer än loggboken säger.
+- **Var:** `sim/stations/mess_talk.py`, ny rapport `mess.talk` med ryska fraser, rutin i talet. Tester:
+  `tests/test_massens_repliker.py`. Fingeravtrycket är oförändrat: ingen bot går till mässen.
+
+## 2026-12-22 – R5: kommandotornet och luckan
+
+- **I spel:** överst i utsikten står hur det är i tornet: mörkret och kondensen på djupet, sjön mot tornet och ljuset ur periskopet
+  på periskopdjup, vattnet som rinner av när vi bryter ytan, och luckan, ljuset, regnet och dimman i ytläge. Vakthavandes
+  kallelse till centralen syns också där.
+- **Var:** `sim/stations/tower.py` ur djupet, ljuset och vädret; klientens `utsikt.ts`. Tester: `tests/test_tornet.py`,
+  `utsikt.test.ts`. Fingeravtrycket är oförändrat.
+
+## 2026-12-22 – R4: radiohytten
+
+- **I spel:** vid sambandstillfället kommer femsiffergrupperna en i taget och slås sedan upp i kodboken. När vi sänder räknas
+  grupperna, och efter 10 s ser alla på klockan. På antenndjup går Radio Moskva i högtalaren, och på tavlan står det vi vet
+  om krisen, så gammalt som det vi senast hörde.
+- **Var:** `sim/stations/radio/cabin.py` ur radions station och kunskapen. Vad staben har till oss syns aldrig i förväg. Tester:
+  `tests/test_radiohytten.py`. Fingeravtrycket är oförändrat.
+- **Inte inkopplat:** tre av Moskvas sändningar är ordagrant menyns och har en inspelad röst i `ui/radio`; i radiohytten hörs bara kortvågen.
+
+## 2026-12-22 – R3: maskinrummet
+
+- **I spel:** farten och tystnaden märks tydligast här: turbinen från tomgång till att durken skakar, smygmotorns sus, pumparna
+  bakom skottet, hettan. Slitaget syns innan det går sönder: heta lager, packboxar som gråter, propellern som smattrar.
+- **Skadorna** syns i rummet där de sitter: läckan och hur tätningen går, vattnet, branden, länspumpen, reparationen. Slagen hörs
+  genom skotten i resten av båten, utom när de lagar tyst. Ingen reaktorpanel, inga siffror.
+- **Var:** `sim/stations/engine_room.py`, kallad av maskin och skadekontrollen. Tester: `tests/test_maskinrummet.py`.
+  Fingeravtrycket är oförändrat.
+
+## 2026-12-22 – R2: torpedrummet
+
+- **I spel:** i torpedrummet står tuberna med sina torpeder och det som är kvar i ställen. Omladdningen går steg för steg:
+  bakluckan och kättingen, torpeden in i röret, kablarna och gyrot, kontrollen, och bakluckan igen. I tystnad är kättingen
+  lindad i trasor och allt tar längre tid. Skottet känns: stöten, tryckluften, vattnet som rinner ur röret. Trumman snurrar
+  medan tråden håller och stannar när den går av.
+- **Var:** `sim/stations/torpedo_room/compartment.py` ur stationens egna tuber; mallarna registreras med `rooms.register`.
+  Tester: `tests/test_torpedrummet.py`. Fingeravtrycket är oförändrat.
+
+## 2026-12-22 – R1: båten som karta
+
+- **I spel:** kaptenen befinner sig någonstans i båten. Överst i alla vyer står båten med fem avdelningar och tornet, var han
+  är och var något händer (laddning, läcka, telegram). Med tom orderrad går han med pilarna, med ett klick eller med `gå
+  radiohytten`, `gå 4`; Esc till centralen. Rummen är text: vad som finns där och vad man märker och hör, utan siffror.
+- **Tiden** går i 10× i avdelningarna när det är lugnt, och vakthavande kallar vid larm, förslag och telegram.
+- **Ändrat:** hyttens vy är avdelningarnas (`hytt` kvar som alias), och bilderna av hytten och mässen är borta; kortbordet är
+  kvar. Tab går bara mellan panelerna, utsikten är tornet. Orderradens historik är ↑ ↓ bara när raden har text. Tystnad i
+  båten stoppar kortspelet.
+- **Var:** `sim/rooms.py`, `sim/stations/rooms.py`, `Station.room_items`, `Game.rooms()` (vyn `rooms` i `GameView`); klientens
+  `batremsa.ts`, `avdelningar.ts`, `skarm.ts` (`platsbyte`, `pil`). Tester: `tests/test_avdelningarna.py`, `batremsa.test.ts`.
+- **Äldre världar** läses utan migrering, och klienten tål en server utan rummen.
+- **Kalibrering:** ingen; fingeravtrycket är oförändrat.
+
 ## 2026-12-22 – L3: ljuden som saknades, och skilda volymer
 
 - **I spel:** helikopterns sänksonar hörs: två korta, ljusa pulser som glider nedåt, skilda från jagarens långa ton. Den glesas som de

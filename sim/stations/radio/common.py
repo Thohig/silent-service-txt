@@ -7,6 +7,7 @@ from ...orders import Order
 
 
 RECEIVE_S = 60
+TELEGRAM_GLOW_S = 120        # punkten på båtremsan så länge efter ett telegram (`sim/rooms.py`)
 RISK_LONG_S = 45             # så lång sändning: pejlas med god noggrannhet
 RISK_MID_S = 25
 RISK_NEAR_NM = 8.0           # en hotkontakt så nära i plottet: hör sändningen

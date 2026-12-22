@@ -5,6 +5,7 @@ Användning (från repots rot):
   uv run python kalibrering/ljudmat.py --rot KATALOG [namn …]   # en annan version av repot (git archive), före och efter
   uv run python kalibrering/ljudmat.py --filer KATALOG          # de kodade filerna: storlek, skarvar, toppar
   uv run python kalibrering/ljudmat.py --ombord                 # skadekontrollens ljud mot båtens, som mixern spelar dem (L3)
+  uv run python kalibrering/ljudmat.py --rum                    # rummens ljud mot båten i rummet, i centralen och larmen (R1–R6)
 
 Kolumnerna: längd, topp och RMS (dBFS; hörlurar som återger allt), RMS genom en bärbar dators högtalare (högpass 180 Hz,
 24 dB/oktav, en förenkling), A-vägd RMS (ungefär hur starkt örat hör det i hörlurar), andelen energi över 150 Hz, medianfrekvensen.
@@ -145,6 +146,69 @@ def aboard() -> list[dict]:
     return out
 
 
+# rummens lägen: (rummet, vad som pågår, båten, rummets cues som sim/ ger dem)
+ROOM_STATES = [
+    ("torpedrum", "lugnt", {}, {"torpedrum": 0.5}), ("torpedrum", "tråden löper", {}, {"torpedrum": 0.5, "tradtrumma": 0.6}),
+    ("kojer", "lugnt", {}, {"sorl": 1.0}), ("kojer", "tystnad", BACKGROUNDS["smygmotor 3 kn, jagad"], {}),
+    ("radiohytt", "för djupt", {}, {"kortvagsbrus": 0.2}), ("radiohytt", "sambandet", {}, {"morse": 1.0}),
+    ("radiohytt", "vi sänder", {}, {"sandare": 1.0}),
+    ("maskinrum", "smygmotor 3 kn", BACKGROUNDS["smygmotor 3 kn, jagad"], {"smygmotor": 0.6, "reaktorpumpar": 0.5}),
+    ("maskinrum", "turbin 5 kn", {}, {"turbin_lag": 1.0, "reaktorpumpar": 0.5}),
+    ("maskinrum", "turbin 14 kn", {"speed": 14.0}, {"turbin_halv": 1.0, "reaktorpumpar": 0.5}),
+    ("maskinrum", "turbin 25 kn", {"speed": 25.0}, {"turbin_full": 1.0, "reaktorpumpar": 0.5}),
+    ("maskinrum", "25 kn, läcka 2 t/min", {"speed": 25.0, "leak_rate": 2.0}, {"turbin_full": 1.0, "reaktorpumpar": 0.5, "lacka": 1.0}),
+    ("torn", "på djupet", {}, {"kondens": 0.6}), ("torn", "ytläge, sjö 6", {"depth": 0.0}, {"sjo": 1.0, "vind": 1.0}),
+]
+ROOM_SHOTS = ("katting", "baklucka", "skott_inne", "ratten", "avrinning", "kort_blandas", "kort_laggs")
+ALARM_SOUNDS = ("general", "attention", "phone", "suggest")
+
+
+def in_rooms() -> tuple[list[dict], list[dict]]:
+    """Rummen som `web/client/src/ljud/rum.ts` blandar dem: båten i rummet mot centralen, och de enstaka ljuden och
+    larmen. A-vägt, dB; RMS och de starkaste stunderna (99 % av 50 ms-rutorna)."""
+    import re
+    from types import SimpleNamespace
+
+    import ljud
+    from ui.ambience import RATE, ambient_targets
+    src = Path(__file__).resolve().parents[1] / "web/client/src"
+    mix = json.loads((src / "ljud/rumsmix.json").read_text(encoding="utf-8"))
+    files_ = dict(re.findall(r'^  (\w+): [se]\("([^"]+)"', (src / "ljud/avdelning.ts").read_text(encoding="utf-8"), re.M))
+    ts = (src / "ljud/mal.ts").read_text(encoding="utf-8")
+    muffle = float(re.search(r"HYTT_STYRKA = ([\d.]+)", ts)[1])
+    keep = set(re.findall(r'"(\w+)"', re.search(r"HYTT_BEHALL = new Set\(\[(.*?)\]", ts, re.S)[1]))
+    shot = json.loads((src / "ord.json").read_text(encoding="utf-8"))["ljud"]
+    volume = shot["ljudvolym"] / shot["mixervolym"]
+    sounds = {f"{ljud.TARGET.get(k, k)}/{n}": x for k, (_loop, group) in ljud.groups().items() for n, x in group.items()}
+
+    def level(x: np.ndarray) -> tuple[float, float]:
+        k = int(RATE * 0.05)
+        frames = np.sqrt(np.mean(x[:len(x) // k * k].reshape(-1, k) ** 2, axis=1))
+        return db(float(np.sqrt(np.mean(x ** 2)))), db(float(np.quantile(frames, 0.99)))
+
+    def heard(layers: dict[str, tuple[str, float]]) -> tuple[float, float]:
+        return level(sum(gain * weighted(played(sounds[n], ljud.HANDELSER.get(n), sounds, RATE, 30.0), RATE)
+                         for n, gain in layers.values()))
+
+    rows = []
+    for room, what, state, cues in ROOM_STATES:
+        boat = {k: (f"ombord/{t.sample}", t.gain) for k, t in ambient_targets(SimpleNamespace(**{**AFLOAT, **state})).items()}
+        here = dict(boat) if room == "torn" else {
+            k: (n, g * (0.3 if k == "crew" else muffle)) for k, (n, g) in boat.items() if k in keep}
+        for name, lev in cues.items():
+            m = mix[name]
+            gain, key = m.get("golv", 0) + m["styrka"] * lev, m.get("ersatter", f"rum:{name}")
+            if key in here and here[key][0] == files_[name]:
+                gain = max(gain, here[key][1])
+            here[key] = (files_[name], gain)
+        (central, _), (r, p) = heard(boat), heard(here)
+        rows.append({"rum": room, "läge": what, "central": central, "rms": r, "topp": p})
+    shots = [(n, files_[n], volume * mix[n]["styrka"]) for n in ROOM_SHOTS] + [("dan", files_["dan"], volume)]
+    shots += [(f"larm {n}", f"larm/{n}", volume) for n in ALARM_SOUNDS]
+    singles = [{"ljud": n, **dict(zip(("rms", "topp"), level(gain * weighted(sounds[f], RATE))))} for n, f, gain in shots]
+    return rows, singles
+
+
 def weighted(x: np.ndarray, rate: int) -> np.ndarray:
     return np.fft.irfft(np.fft.rfft(x) * np.sqrt(a_weight(np.fft.rfftfreq(len(x), 1 / rate))), len(x))
 
@@ -169,6 +233,16 @@ def main(argv: list[str]) -> None:
         print(f"{'A-vägt, dB':24} {'ljud':22} {'RMS':>6} {'starkast':>9} {'mot båten':>10} {'starkast mot båten':>19}")
         for r in aboard():
             print(f"{r['läge']:24} {r['ljud']:22} {r['rms']:6.1f} {r['topp']:9.1f} {r['över']:+10.1f} {r['topp över']:+19.1f}")
+        return
+    if argv[:1] == ["--rum"]:
+        rows, singles = in_rooms()
+        print(f"{'A-vägt, dB':12} {'läge':22} {'centralen':>9} {'rummet':>7} {'starkast':>9} {'mot centralen':>14}")
+        for r in rows:
+            print(f"{r['rum']:12} {r['läge']:22} {r['central']:9.1f} {r['rms']:7.1f} {r['topp']:9.1f} {r['rms'] - r['central']:+14.1f}")
+        loudest = max(rows, key=lambda r: r["rms"])
+        print(f"\n{'en gång':20} {'RMS':>6} {'starkast':>9} {'mot rummens starkaste (' + loudest['läge'] + ')':>50}")
+        for r in singles:
+            print(f"{r['ljud']:20} {r['rms']:6.1f} {r['topp']:9.1f} {r['topp'] - loudest['rms']:+50.1f}")
         return
     import ljud
     from ui.ambience import RATE

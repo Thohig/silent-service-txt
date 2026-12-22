@@ -23,6 +23,8 @@ const L = ORD.ljud;
 const ROT2 = Math.SQRT2;
 const BEGRANS = 4;                       // tanh(x) för |x| ≤ 4; WaveShaper tar [-1, 1]
 const TYST = 1e-3;
+/** Rummens engångsljud (rum.ts) räknas inte mot taket på samtidiga ljud. */
+const UTOM_TAKET = "rum";
 /** Så fort en ändrad volym slår igenom (tidskonstanten, s). */
 const VOLYM_GLID_S = 0.05;
 /** Slingans slut tonar över i det som står före dess början i filen, så att MP3:ans kodningsfel inte blir ett klick (s). */
@@ -375,10 +377,11 @@ export class Mixer {
   /** Ett ljud en gång (oneshot). pan null: samma i båda kanalerna (Pythons mono), annars panorerat som
    *  `audio.stereo` (cos/sin · 0,99). Returnerar längden i sekunder, 0 om ljudet inte är hämtat eller för många
    *  ljud redan spelas (`max`). vid: när det börjar (ljudklockan), standard nu. klang: hur dovt och med hur mycket eko (klang.ts).
+   *  grupp: spelarens volym, om en annan än ljudets egen.
    *  Finns varianter väljs en annan än den förra; de hämtas första gången ljudet spelas. */
   spela(namn: string, styrka = 1, pan: number | null = null, markning: string | null = null,
-        max = Infinity, vid?: number, klang: Klang | null = null): number {
-    if (this.stangd || this.skott.length >= max) return 0;
+        max = Infinity, vid?: number, klang: Klang | null = null, grupp: Ljudgrupp | null = ljudgrupp(namn)): number {
+    if (this.stangd || this.skott.filter((s) => s.markning !== UTOM_TAKET).length >= max) return 0;
     if (!this.bank.buffert(namn)) return 0;
     const varianter = this.bank.info(namn)?.varianter;
     const buf = this.bank.buffert(varianter ? this.valj(namn, [namn, ...varianter]) ?? namn : namn);
@@ -392,16 +395,17 @@ export class Mixer {
       kalla.connect(f);
       f.connect(gain);
     } else kalla.connect(gain);
+    const ut = grupp ? this.grupper[grupp] : this.huvud;
     let sist: AudioNode = gain;
     if (pan === null) {
       gain.gain.value = styrka;
-      gain.connect(this.till(namn));
+      gain.connect(ut);
     } else {
       gain.gain.value = styrka * 0.99;          // audio.stereo: · √2/2 · 1,4
       const p = ctx.createStereoPanner();
       p.pan.value = Math.max(-1, Math.min(1, pan));
       gain.connect(p);
-      p.connect(this.till(namn));
+      p.connect(ut);
       sist = p;
     }
     let eko: GainNode | null = null;

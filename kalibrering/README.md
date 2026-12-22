@@ -311,7 +311,7 @@ lägen ur samma spel: tid 1, och tid 10 där varje larm sänker till tid 1 och k
 klienten, så att före och efter hör samma händelser. Det är siffror: ingen har lyssnat.
 
 ```bash
-uv run python kalibrering/ljudspel.py frön=1-4 timmar=8             # ut=.matning/ljud, ~2 min
+uv run python kalibrering/ljudspel.py frön=1-4 timmar=8             # ut=.matning/ljud, ~2 min; rum=torpedrum: kaptenen står där
 node web/client/mat_ljud.mjs .matning/ljud [--klient ANNAT/web/client] [--ping viktiga|alla|av] [--json]
 ```
 
@@ -357,6 +357,7 @@ Det är siffror: ingen har lyssnat.
 
 ```bash
 uv run python kalibrering/ljudmat.py explosion reactor            # ljuden vars namn innehåller orden; utan ord: alla
+uv run python kalibrering/ljudmat.py --rum                         # rummens ljud mot centralen och larmen (R1–R6)
 uv run python kalibrering/ljudmat.py --rot KATALOG explosion      # en annan version (git archive), före och efter
 uv run python web/ljud.py /tmp/ljud && uv run python kalibrering/ljudmat.py --filer /tmp/ljud
 ```
@@ -395,6 +396,24 @@ Volymen 50 % är −12 dB: det långa larmet är då −20,7 dB, 12 dB över bå
 
 **L3, hur ofta** (`mat_ljud.mjs`, frön 1–4 i 8 h, Clyde och nord3 1–2; tid 1 / tid 10, per timme): sänksonaren i Karibien 4,3 / 11,6,
 slammer 1,2 / 4,2 (Norska havet 1,0 / 3,9), omladdningens två ljud 0,3 / 0,9–1,8 var. Ingen har lyssnat.
+
+**Rummen** (R1–R6, 2026-12-22, `ljudmat.py --rum`): båten i rummet som `rum.ts` blandar den, A-vägt, mot centralen i samma läge.
+
+| rum, läge | centralen, dB | rummet, dB | skillnad |
+|---|---|---|---|
+| torpedrummet, lugnt / tråden löper | −33,2 | −34,3 / −31,8 | −1,1 / +1,5 |
+| kojerna, lugnt / tystnad i båten | −33,2 / −36,3 | −32,0 / −41,5 | +1,2 / −5,2 |
+| radiohytten, för djupt / sambandet / vi sänder | −33,2 | −35,6 / −27,6 / −27,9 | −2,4 / +5,6 / +5,3 |
+| maskinrummet, smygmotor 3 kn / turbin 5, 14, 25 kn | −36,3 / −33,2, −29,2, −23,9 | −31,0 / −29,6, −26,0, −22,7 | +5,4 / +3,7, +3,2, +1,2 |
+| maskinrummet, 25 kn och läcka 2 t/min | −18,4 | −18,0 | +0,4 |
+| tornet, på djupet / ytläge i sjö 6 | −33,2 / −29,5 | −31,9 / −24,7 | +1,3 / +4,9 |
+
+Larmen ligger över det högsta rummet (starkaste stunden): det långa +10,7 dB, det korta +4,9, telefonen +1,1. Förslagstonen är 2,2 dB
+under läckan i 25 kn (i centralen 1,8 under), och 2,5 över turbinen i 25 kn utan läcka. Rummens engångsljud har sina starkaste stunder på −20 till −32 dB.
+
+Hur ofta (`ljudspel.py rum=torpedrum`, sedan `mat_ljud.mjs`; Norska havet, frö 1, 4 h, tid 1 / tid 10, per timme): i torpedrummet
+kättingen 1,5 / 3,5, bakluckan 0,5 / 1,2, detonationen inifrån 1,0 / 1,7, slammer 2,0 / 4,1; i radiohytten kättingen 0,5 / 1,2 genom skotten. I
+centralen (Karibien och Norska havet, frö 1, 4 h) är varje räknat ljud detsamma som med L3:s klient. Ett frö, och ingen har lyssnat.
 
 ## Snabbmätningen och dötiden
 

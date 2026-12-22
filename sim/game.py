@@ -26,6 +26,8 @@ from .chart import ChartView
 from .profile import ProfileView
 from .sonar_view import SonarView
 from .overview import OverviewView
+from .rooms import RoomsView, room_of
+from .rooms import build as build_rooms
 from .systems import SystemsView
 from .crew import CrewMember, Role
 from .durak import CardTable
@@ -111,7 +113,7 @@ class StatusSnapshot:
     contact_kinds: tuple[str, ...] = ()   # slaget per hållen kontakt (sonar_view.KINDS)
     contact_bearings: tuple[float | None, ...] = ()   # plottets senaste bäring per hållen kontakt
     command: str = "captain"        # vem som har befälet: captain eller starpom
-    captain_at: str = "central"     # var kaptenen är: central, cabin (hytten) eller mess (mässen, kortspelet)
+    captain_at: str = "central"     # var kaptenen är: central, cabin (hytten), mess (mässen) eller ett rum (`sim/rooms.py`)
     phone: str | None = None        # snabbtelefonen i hytten: lamp eller ring
     sleeping: bool = False          # kaptenen sover (snabbspolat tills han väcks)
     order_day: int | None = None    # orderns dag i oktober 1962 (almanackan i hytten)
@@ -759,6 +761,9 @@ class Game:
     def overview(self) -> OverviewView:
         return self._view("overview", self._build_overview)
 
+    def rooms(self) -> RoomsView:
+        return self._view("rooms", self._build_rooms)
+
     # ------------------------------------------------------------------ utsikten och ljudet
     @property
     def bridge_picture(self) -> PeriscopePicture | None:
@@ -822,6 +827,13 @@ class Game:
         for st in self.stations:
             view.items.extend(st.overview_items())
         return view
+
+    # ------------------------------------------------------------------ avdelningarna
+    def _build_rooms(self) -> RoomsView:
+        """Rummet kaptenen är i och skenen på båtremsan, ur stationernas instrument och kunskap."""
+        captain_at = self.status().captain_at
+        at = room_of(captain_at)
+        return build_rooms(captain_at, [i for st in self.stations for i in st.room_items(at)])
 
     # ------------------------------------------------------------------ status
     def status(self) -> StatusSnapshot:

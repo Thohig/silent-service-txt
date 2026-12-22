@@ -36,7 +36,7 @@ function tryck(skarm: Spelskarm, key: string, repeat = false): KeyboardEvent {
 describe("vyregistret", () => {
   it("varje vy i klienten finns i ui/views.py som en skärm (beslut 7)", () => {
     for (const namn of VYER.keys()) {
-      const v = ORD.vyer.find((x) => x.namn === namn);
+      const v = ORD.vyer.find((x) => x.namn === (namn === "avdelningarna" ? "hytt" : namn));   // verkstadens hytt (R1)
       expect(v, namn).toBeDefined();
       expect(v!.skarm, namn).not.toBeNull();
       expect(VYER.get(namn)!().namn).toBe(namn);
@@ -44,9 +44,9 @@ describe("vyregistret", () => {
   });
 
   it("Tab-ordningen: översikten och de förstorade panelerna, inga andra vyer (Ö5)", () => {
-    expect(tabOrdning()).toEqual(["översikt", "instrument", "sjökort", "sonar", "ubåt", "utsikt"]);
+    expect(tabOrdning()).toEqual(["översikt", "instrument", "sjökort", "sonar", "ubåt"]);
     for (const namn of PANELVYER.keys()) expect(PANELVYER.get(namn)!().namn).toBe(namn);
-    for (const namn of VYER.keys()) if (namn !== "utsikt") expect(tabOrdning()).not.toContain(namn);
+    for (const namn of VYER.keys()) expect(tabOrdning()).not.toContain(namn);
   });
 });
 
@@ -84,8 +84,6 @@ describe("vyerna i spelet", () => {
     expect(skarm.vy?.namn).toBe("sonar");
     tryck(skarm, "Tab");
     expect(skarm.vy?.namn).toBe("ubåt");
-    tryck(skarm, "Tab");
-    expect(skarm.vy?.namn).toBe("utsikt");                              // sist utsikten, tills R1 gör den till tornet
     tryck(skarm, "Tab");
     expect(skarm.vy).toBeNull();
     expect(skarm.el.classList.contains("forstorad")).toBe(false);
@@ -146,8 +144,9 @@ describe("vyerna i spelet", () => {
     expect(kort.pxPerNm).toBe(SKALOR[STANDARD - 1]);
     skarm.orderrad.input.value = "";
     expect(tryck(skarm, "k").defaultPrevented).toBe(false);   // bokstäver är aldrig vytangenter
-    // utan vy är pilarna historiken
+    // historiken är ↑ med text i raden, ett mellanslag räcker (R1)
     tryck(skarm, "Escape");
+    skarm.orderrad.input.value = " ";
     tryck(skarm, "ArrowUp");
     expect(skarm.orderrad.input.value).toBe("kurs 090");
   });
@@ -251,9 +250,9 @@ describe("vyerna i spelet", () => {
     expect(tryck(skarm, "ArrowUp").defaultPrevented).toBe(false);       // med text: historiken, ingen order
     skarm.orderrad.input.value = "";
     expect(tryck(skarm, "ArrowUp").defaultPrevented).toBe(true);
-    expect(skickat).toEqual(["periskop upp"]);
+    expect(skickat.filter((t) => !t.startsWith("gå "))).toEqual(["periskop upp"]);
     expect(tryck(skarm, "ArrowUp", true).defaultPrevented).toBe(true);  // nedhållen: ingen order per repetition
-    expect(skickat).toEqual(["periskop upp"]);
+    expect(skickat.filter((t) => t === "periskop upp").length).toBe(1);
     expect(skarm.logg.rader.length).toBe(rader);                         // kaptenens hand: ingen rad i loggen
     expect(tryck(skarm, "p").defaultPrevented).toBe(false);
     expect(skarm.orderrad.input.value).toBe("");
@@ -329,15 +328,5 @@ describe("hjälpen om vyerna (Ö5, Ö6)", () => {
     expect(t).not.toContain("nästa vy");
     expect(VYRAD).toContain("Översikten är centralen");
     expect(LOGGRAD).toContain("logg");
-  });
-
-  it("piltangenterna är fria i översikten: inget tar dem med tom rad", () => {
-    const { skarm, skickat } = spela("duell");
-    for (const k of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) {
-      skarm.orderrad.input.value = "";
-      tryck(skarm, k);
-      expect(skarm.vy, k).toBeNull();
-    }
-    expect(skickat).toEqual([]);
   });
 });

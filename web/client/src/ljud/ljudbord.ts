@@ -2,13 +2,15 @@
 // larmet till en rapport (och talet väntar tills det nästan klingat av), det sonaren hör panorerat efter relativ
 // bäring och starkt efter signalöverskottet, de egna ljuden och skeppsklockans glas. Inget ljud säger mer än
 // besättningen vet: allt kommer ur det servern skickar (GameView), inte ur världen.
-import type { HeardContact, OverviewView, OwnSoundMade, Report, SoundHeard, StatusSnapshot } from "../kontrakt";
+import type { HeardContact, OverviewView, OwnSoundMade, Report, RoomsView, SoundHeard, StatusSnapshot } from "../kontrakt";
 import ORD from "../ord.json";
 import { GENOM_SKOTT, Omladdningar, RUMSGLES_S, RUMSLJUD, FORSIKTIGT, type Rumsljud } from "./egna";
 import { hydrofonklang, type Klang } from "./klang";
 import { bakgrund, HYTT_STYRKA, iHytten, type Mal, plottetsFarter } from "./mal";
 import type { Mixer } from "./mixer";
 import { Larmgles } from "./larm";
+import { AVDELNINGSLJUD, type Rum } from "./avdelning";
+import { bakomSkott, egetIRummet, rummet, Rumsljuden } from "./rum";
 import { type Pinglage, Pinggles, PINGSLAG } from "./pingar";
 import { Transientgles } from "./transienter";
 
@@ -78,11 +80,15 @@ export class Ljudbord {
   private transienter = new Transientgles();
   private omladdningar = new Omladdningar();
   private forladdat = false;
+  private rumsljuden: Rumsljuden;
+  /** Avdelningen kaptenen är i (null: en server utan rummen). */
+  private rum: Rum | null = null;
   /** Larmens styrka: spelarens volym genom mixerns huvudvolym (WebPlayer.volume). */
   private readonly styrka: number;
 
   constructor(readonly mixer: Mixer, private tal: Talkon | null, private nu: () => number = () => mixer.bank.ctx.currentTime) {
     this.styrka = L.ljudvolym / Math.max(0.05, mixer.volym);
+    this.rumsljuden = new Rumsljuden(mixer, this.styrka);
   }
 
   get pa(): boolean {
@@ -98,9 +104,12 @@ export class Ljudbord {
     this.pingar.lage = l;
   }
 
-  /** Läget och kontaktspåren ur en sändning (SoundBoard.ambient), och översikten med plottets farter. */
-  lage(s: StatusSnapshot | undefined, sparen: readonly HeardContact[] = [], oversikt?: OverviewView): void {
+  /** Läget och kontaktspåren ur en sändning (SoundBoard.ambient), och översikten med plottets farter; rummet kaptenen är i,
+   *  speltiden, och takten havet går i (den lägsta bland kaptenerna; utan den kaptenens egen). */
+  lage(s: StatusSnapshot | undefined, sparen: readonly HeardContact[] = [], oversikt?: OverviewView, rum?: RoomsView, t = 0,
+       takt?: number): void {
     this.status = s;
+    this.rum = rummet(rum);
     this.pingar.jakt(!!s && !s.over && s.hunted, this.nu());
     if (this.pa && !this.forladdat) {
       this.forladdat = true;
@@ -113,7 +122,8 @@ export class Ljudbord {
     this.klocka(s);
     const mal: Record<string, Mal> = {};
     for (const [k, m] of Object.entries(bakgrund(s, sparen, plottetsFarter(oversikt)))) mal[k] = { ...m, ljud: `ombord/${m.ljud}` };
-    this.mixer.satt(mal);
+    this.mixer.satt(this.rumsljuden.lager(mal, rum, s));
+    if (this.pa) this.rumsljuden.slag(rum, takt ?? s.time_scale, t, this.nu());
   }
 
   /** Vid varje hel och halv timme slår klockan glasen, utom vid tyst gång och jakt. */
@@ -134,11 +144,13 @@ export class Ljudbord {
   /** Samma ljud tätare än SAME_SOUND_S spelas en gång (tidskomprimering). Det nära räknas för sig: ett avlägset ljud
    *  strax före tystar det aldrig, och mixerns tak gäller det inte. Returnerar längden, 0 om det inte
    *  hördes: bara det som hörts räknas. */
-  private enGang(ljud: string, pan: number, volym: number, nara = false, klang: Klang | null = null): number {
+  private enGang(ljud: string, pan: number, volym: number, nara = false, klang: Klang | null = null, inifran = false): number {
     const nu = this.nu();
     const nyckel = nara ? `${ljud}!` : ljud;
     if (nu - (this.senast.get(nyckel) ?? -1e9) < L.samma_ljud_s) return 0;
-    const langd = this.spela(ljud, pan, volym, "hydrofon", nara, klang);
+    // en detonation genom skrovet är rummets ljud, i hydrofonens volym och takt, utan havets eko
+    const langd = inifran ? this.mixer.spela(AVDELNINGSLJUD.dan.ljud, this.styrka * volym, 0, "cue", nara ? Infinity : L.max_ljud,
+      undefined, klang && { ...klang, eko: 0 }, "hydrofon") : this.spela(ljud, pan, volym, "hydrofon", nara, klang);
     if (langd > 0) this.senast.set(nyckel, nu);
     return langd;
   }
@@ -148,7 +160,9 @@ export class Ljudbord {
     this.pingar.rapport(r, this.nu());
     if (franCentralen(r, this.status)) return false;
     if (!this.pa) return true;
-    const larm = this.larm.valj(r, larmFor(r), this.status?.hunted ?? false, this.nu());
+    // i radiohytten vrider han på ratten själv (rummets ljud), när han börjar leta
+    const ton = larmFor(r);
+    const larm = this.larm.valj(r, ton === "shortwave" && this.rum === "radiohytt" ? null : ton, this.status?.hunted ?? false, this.nu());
     if (larm) {
       const langd = this.spela(larm.ljud, 0, larm.styrka, "larm", larm.fara !== null);
       if (langd > 0) this.larm.spelat(r, larm, this.nu());
@@ -166,9 +180,11 @@ export class Ljudbord {
     if (PINGSLAG.has(e.kind) ? !ping : !this.transienter.prova(e, nu)) return;
     let [ljud, full] = HYDROFON[e.kind]!;
     if (e.kind === "explosion" && e.se > L.karnladdning_se) ljud = "nuclear";
-    const rel = this.status ? e.bearing - this.status.course : 0;
+    const undan = bakomSkott(this.rum);          // bäringen hörs bara i centralen och tornet
+    const rel = this.status && !undan ? e.bearing - this.status.course : 0;
     const nara = ping ? ping.nara : Transientgles.nara(e);
-    if (this.enGang(ljud, Math.sin(rel * Math.PI / 180), volymAv(e.se, full), nara, hydrofonklang(e.kind, e.se, full)) <= 0) return;
+    if (this.enGang(ljud, Math.sin(rel * Math.PI / 180), volymAv(e.se, full), nara, hydrofonklang(e.kind, e.se, full),
+      undan && ljud === "explosion") <= 0) return;
     if (ping) this.pingar.spelad(ping, nu);
     else this.transienter.spelat(e, nu);
   }
@@ -176,7 +192,9 @@ export class Ljudbord {
   /** Egna ljud: ping, avfyring, skenmål, nödblåsning, och det som hörs ur en avdelning (egna.ts). */
   eget(e: OwnSoundMade): void {
     if (e.kind === "launch") this.transienter.egetSkott(this.nu());
-    if (e.kind in RUMSLJUD) this.urRummet(e, e.kind === "reload" ? this.omladdningar.slammer(e) : RUMSLJUD[e.kind]!);
+    const ljud = e.kind === "reload" ? this.omladdningar.slammer(e) : RUMSLJUD[e.kind];
+    if (egetIRummet(this.rum, e.kind)) return;   // torpedrummets egna ljud (rum.ts)
+    if (ljud) this.urRummet(e, ljud);
     else if (this.pa && e.kind in EGNA) this.enGang(EGNA[e.kind]!, 0, 1);
   }
 
@@ -186,11 +204,13 @@ export class Ljudbord {
     const s = this.status;
     if (!this.pa || nu - (this.senast.get(e.kind) ?? -Infinity) < (RUMSGLES_S[e.kind] ?? L.samma_ljud_s)) return;
     const skrovet = e.kind === "collision";
-    let volym = s && iHytten(s) ? HYTT_STYRKA : 1;
+    // slammer hörs där det slamrar: i mässen, muggarna på bordet
+    const har = e.kind === "clatter" && this.rum === "kojer";
+    let volym = !har && (bakomSkott(this.rum) || (s && iHytten(s))) ? HYTT_STYRKA : 1;
     if (e.kind === "reload" && s && (s.propulsion === "electric" || s.hunted)) volym *= FORSIKTIGT;
     for (const x of ljud) {
       const langd = this.mixer.spela(x.ljud, this.styrka * volym * x.styrka, 0, "cue", skrovet ? Infinity : L.max_ljud,
-        nu + x.efter, skrovet ? null : GENOM_SKOTT);
+        nu + x.efter, skrovet || har ? null : GENOM_SKOTT);
       if (langd > 0) this.senast.set(e.kind, nu);
     }
   }

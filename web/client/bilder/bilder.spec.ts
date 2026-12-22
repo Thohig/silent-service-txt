@@ -86,6 +86,13 @@ async function vy(page: Page, ord: string, namn: string, vynamn: string): Promis
   await bild(page, namn);
 }
 
+/** Kaptenen går till ett rum (R1): ordern, en spelsekund, och vyn som följer honom. */
+async function ga(page: Page, ord: string, vynamn: string): Promise<void> {
+  await order(page, ord);
+  await stega(page, 1);
+  await tills(page, async () => (await page.locator("[data-vy]").getAttribute("data-vy")) === vynamn, 20_000);
+}
+
 for (const f of FARGER) {
   test(`menyn, ${f}`, async ({ page }) => {
     await forbered(page, f);
@@ -109,16 +116,19 @@ async function allaVyer(page: Page, n: (v: string) => string, f: Farger): Promis
   await order(page, "sjökort färger");
   await vy(page, "sonar", n("sonar"), "sonar");
   await vy(page, "ubåten", n("ubat"), "ubåt");
-  await vy(page, "utsikt", n("utsikt"), "utsikt");
+  await ga(page, "utsikt", "utsikt");                            // tornet
+  await bild(page, n("utsikt"));
+  await ga(page, "gå torpedrummet", "avdelningarna");
+  await bild(page, n("torpedrum"));
   // loggboken över översikten
-  await order(page, "översikt");
+  await ga(page, "översikt", "översikt");
   await order(page, "logg");
   await bild(page, n("loggbok"));
   await page.keyboard.press("Escape");
   // hytten: starpom tar befälet; och mässen
   await order(page, "starpom har befälet");
   await stega(page, 5);
-  await tills(page, async () => (await page.locator("[data-vy]").getAttribute("data-vy")) === "hytt", 20_000);
+  await tills(page, async () => (await page.locator("[data-vy]").getAttribute("data-vy")) === "avdelningarna", 20_000);
   await bild(page, n("hytt"));
   await order(page, "mässen");
   await stega(page, 5);
@@ -149,7 +159,8 @@ const FALL: Fall[] = [
     fore: async (page) => { await order(page, "ytläge"); await stega(page, 60); },
     bilder: async (page, n) => {
       await bild(page, n("oversikt"));
-      await vy(page, "utsikt", n("utsikt"), "utsikt");
+      await ga(page, "utsikt", "utsikt");
+      await bild(page, n("utsikt"));
     },
   },
 ];

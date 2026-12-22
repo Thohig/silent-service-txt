@@ -21,6 +21,7 @@ const INTE_LARM = /^larm\/(bells\d|shortwave)$/;
 /** Gruppen ett ljud hör till (null: menyns musik och radio, som ingen av volymerna rör). Kontakternas propellrar ligger i
  *  ombord/ men hörs genom hydrofonen (`nyckel` är lagrets). */
 export function ljudgrupp(ljud: string, nyckel = ""): Ljudgrupp | null {
+  if (nyckel.startsWith("rum:")) return "bakgrund";              // rummets lager, också kortvågen ur menyns mapp
   if (nyckel.startsWith("contact:") || ljud.startsWith("hydrofon/")) return "hydrofon";
   if (ljud.startsWith("larm/")) return INTE_LARM.test(ljud) ? "bakgrund" : "larm";
   return /^(ombord|avdelning|handelser)\//.test(ljud) ? "bakgrund" : null;

@@ -100,6 +100,14 @@ export interface ContactRow {
   drift: number | null;
 }
 
+/** sim.rooms:Cue */
+export interface Cue {
+  _typ: "Cue";
+  name: string;
+  level: number;
+  t: number | null;
+}
+
 /** sim.profile:DepthTrace */
 export interface DepthTrace {
   _typ: "DepthTrace";
@@ -132,6 +140,14 @@ export interface Gauge {
   text: string;
   state: string;
   level: number | null;
+}
+
+/** sim.rooms:Glow */
+export interface Glow {
+  _typ: "Glow";
+  room: string;
+  level: string;
+  why: string;
 }
 
 /** sim.knowledge:HeardContact */
@@ -366,6 +382,33 @@ export interface Ring {
   layer: number;
 }
 
+/** sim.rooms:RoomLine */
+export interface RoomLine {
+  _typ: "RoomLine";
+  key: string;
+  text: string;
+  tone: string;
+}
+
+/** sim.rooms:RoomsView */
+export interface RoomsView {
+  _typ: "RoomsView";
+  at: string;
+  captain_at: string;
+  glows: Glow[];
+  lines: RoomLine[];
+  senses: Sense[];
+  cues: Cue[];
+  call: string | null;
+}
+
+/** sim.rooms:Sense */
+export interface Sense {
+  _typ: "Sense";
+  key: string;
+  text: string;
+}
+
 /** sim.periscope:SightedObject */
 export interface SightedObject {
   _typ: "SightedObject";
@@ -551,10 +594,12 @@ export const KLASSER: Record<string, string> = {
   "sim.systems:Compartment": "Compartment",
   "sim.sonar_view:ContactLine": "ContactLine",
   "sim.overview:ContactRow": "ContactRow",
+  "sim.rooms:Cue": "Cue",
   "sim.profile:DepthTrace": "DepthTrace",
   "sim.systems:Flooding": "Flooding",
   "sim.events:GameEnded": "GameEnded",
   "sim.systems:Gauge": "Gauge",
+  "sim.rooms:Glow": "Glow",
   "sim.knowledge:HeardContact": "HeardContact",
   "sim.profile:HeardEvent": "HeardEvent",
   "sim.sonar_view:HeardMark": "HeardMark",
@@ -578,6 +623,9 @@ export const KLASSER: Record<string, string> = {
   "sim.reports:Report": "Report",
   "sim.events:ReportDelivered": "ReportDelivered",
   "sim.chart:Ring": "Ring",
+  "sim.rooms:RoomLine": "RoomLine",
+  "sim.rooms:RoomsView": "RoomsView",
+  "sim.rooms:Sense": "Sense",
   "sim.periscope:SightedObject": "SightedObject",
   "sim.sonar_view:SolutionTrace": "SolutionTrace",
   "sim.sonar_view:SonarView": "SonarView",

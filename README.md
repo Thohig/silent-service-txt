@@ -83,7 +83,11 @@ Open **https://thohig.github.io/silent-service-txt/** on a computer with a keybo
 Firefox). The menu page is under 1 MB; the world runs on the game's server. A mission
 downloads about 9 MB more (Python and numpy, which it runs in the browser), and after that it is cached.
 
-- `Tab` switches view, `Esc` goes back to the overview, `PageUp` opens the logbook, `ctrl+l` toggles sound. Alarms, hydrophone and background have separate volumes in the settings.
+- `Tab` enlarges the next panel, `Esc` goes back to the control room, `PageUp` scrolls the logbook, `ctrl+l` toggles sound. Alarms, hydrophone and background have separate volumes in the settings.
+- You can walk through the boat: with an empty order line `←` `→` take you to the next compartment (torpedo room, bunks and
+  mess, control room, radio room, engine room), `↑` up the tower and `↓` back to the control room. Each room has its own life in text and sound: tubes being
+  reloaded, the turbine, Morse and Radio Moscow, the hatch and the weather. The boat at the top shows
+  where you are and where something is happening.
 - Answer recommendations with `ja` (`j`) or `nej` (`n`); `hjälp` lists the orders, and the main menu has the full
   list of orders and Russian words.
 - `?scenario=kuba-kort&seed=4` in the address jumps straight into a mission with a fixed seed.

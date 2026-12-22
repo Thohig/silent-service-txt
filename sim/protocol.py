@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from .periscope import PeriscopePicture
     from .profile import ProfileView
     from .reports import Report
+    from .rooms import RoomsView
     from .sonar_view import SonarView
     from .systems import SystemsView
 
@@ -46,6 +47,7 @@ class GameView(Protocol):
     def sonar(self) -> SonarView: ...
     def systems(self) -> SystemsView: ...
     def overview(self) -> OverviewView: ...
+    def rooms(self) -> RoomsView: ...
 
     @property
     def bridge_picture(self) -> PeriscopePicture | None: ...
@@ -59,4 +61,4 @@ class GameView(Protocol):
 # namnen gränssnittet får använda (testet jämför med det `ui/` läser)
 NAMES = frozenset({"bus", "secret_order", "over", "time_scale", "now", "warmup_pending", "command", "tick", "poll",
                    "warm_up", "warm_up_steps", "clock_str", "status", "chart", "profile", "sonar", "systems",
-                   "overview", "bridge_picture", "periscope_picture", "periscope_blocked", "heard_contacts"})
+                   "overview", "rooms", "bridge_picture", "periscope_picture", "periscope_blocked", "heard_contacts"})

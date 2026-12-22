@@ -5,14 +5,14 @@ som sömnen). Korten (`sim/durak.py`) ligger kvar när han går: given fortsätt
 kaptenen i hytten avbryter också kortspelet, och mer: i mässen sänker också det som bara tänder lampan
 (en ny kontakt i sonar) tiden till 1× (`FirstOfficer._wake`, `keeps_time_scale`). Telefonen hänger i mässen
 också; ringer den spelas inga kort förrän kaptenen svarat. Larmet tar honom till centralen som förut, och korten
-ligger kvar på bordet. `spela vidare` sätter tiden fort igen.
+ligger kvar på bordet. Tystnad i båten (`off.hush`) stoppar också spelet. `spela vidare` sätter tiden fort igen.
 
 Orderna: `lägg 3` (lägg ut eller lägg på kort nummer 3 på handen), `slå 3` (slå det som ligger med kort 3), `ta upp`,
 `klar` (inget mer att lägga på), `ny giv`, `spela vidare`, `lämna mässen` (till hytten). Motspelarna är bara kort på
 bordet: de lägger med `PACE_REAL_S` sekunders mellanrum i verklig tid (i den takt havet faktiskt går: rummets, som är
 den lägsta bland kaptenerna, `Game.real_scale`), och
-bara medan kaptenen sitter vid bordet. Inga figurer, inga namn och inget prat, bara korten och systemrader när
-något inte går.
+bara medan kaptenen sitter vid bordet. Inga figurer och inga namn: korten, systemrader när något inte går, och ibland en
+replik runt bordet (R6, `sim/stations/mess_talk.py`).
 """
 from __future__ import annotations
 
@@ -22,9 +22,11 @@ from dataclasses import dataclass
 from .. import phrases
 from ..durak import CAPTAIN, Durak, name
 from ..orders import CommandSpec, Order
+from ..rooms import Cue
 
 MESS_SCALE = 60         # tiden i mässen, som sömnen
 PACE_REAL_S = 2         # motspelarna lägger med så här många sekunder emellan, i verklig tid
+DEALT_HEARD_S = 120     # så länge kan given höras för den som sitter i mässen (speltid; i tid 60 två sekunder)
 RNG = "mässen"          # kortspelets egen slumpström (`Game.rng_for`), aldrig världens
 
 
@@ -77,7 +79,7 @@ def _beat(m: re.Match) -> Order:
 
 
 COMMANDS = [
-    CommandSpec(r"(?:(?:gå |ga )?till )?(?:mässen|massen)|spela kort|kortspel", lambda m: GoToMess(), "mässen"),
+    CommandSpec(r"(?:gå |ga )?(?:till )?(?:mässen|massen)|spela kort|kortspel", lambda m: GoToMess(), "mässen"),
     CommandSpec(r"(?:lämna|lamna) (?:mässen|massen)|(?:lägg|lagg) korten", lambda m: LeaveMess(), "lämna mässen"),
     CommandSpec(r"(?:lägg|lagg|lägger|lagger) (\d{1,2})", _play, "lägg 3"),
     CommandSpec(r"(?:slå|sla|slår|slar) (\d{1,2})", _beat, "slå 3"),
@@ -88,11 +90,12 @@ COMMANDS = [
 ]
 CARD_ORDERS = (PlayCard, BeatCard, TakeCards, DoneAdding, NewDeal)
 
-# systemrader (läses aldrig upp: `phrases.NO_SPEECH`); inget prat vid bordet
+# systemrader (läses aldrig upp: `phrases.NO_SPEECH`)
 PHRASES = {
     "mess.refused": lambda d: {
         "not_there": "Korten ligger i mässen (mässen).",
         "ringing": "Telefonen ringer (svara).",
+        "hush": "Tystnad i båten, korten ligger.",
         "no_card": f"Ni har inget kort nummer {d.get('n')}.",
         "not_turn": "Det är inte er tur.",
         "cannot_add": f"{d.get('card')} går inte att lägga nu.",
@@ -114,6 +117,7 @@ class MessMixin:
     cards: Durak | None = None
     cards_played: int = 0
     cards_lost: int = 0
+    dealt_t: int | None = None    # när korten blandades senast (rummets ljud)
     cards_wait_s: float = 0.0     # verkliga sekunder kvar tills motspelaren på tur lägger
 
     def _mess_order(self, order: Order) -> bool:
@@ -126,7 +130,8 @@ class MessMixin:
                 self.sleeping = False
                 if self.cards is None or self.cards.over:
                     self._deal()
-                self.game.set_time_scale(MESS_SCALE, "mässen")
+                if not self._hushed():
+                    self.game.set_time_scale(MESS_SCALE, "mässen")
                 self.cards_wait_s = PACE_REAL_S
                 self.say("xo.mess", kind="ack")
             case LeaveMess():
@@ -141,6 +146,8 @@ class MessMixin:
                     self._refuse("not_there")
                 elif self.ring_t is not None:
                     self._refuse("ringing")
+                elif self._hushed():
+                    self._refuse("hush")
                 else:
                     self.game.set_time_scale(MESS_SCALE, "mässen")
             case NewDeal():
@@ -157,8 +164,17 @@ class MessMixin:
     def _refuse(self, why: str, **d) -> None:
         self.say("mess.refused", {"why": why, **d}, kind="system", extra_delay=-1)
 
+    def _hushed(self) -> bool:
+        """Tystnad i båten (vakthavande): ingen spelar kort medan de lyssnar efter oss."""
+        from .officer import OfficerStation
+        try:
+            return self.game.station(OfficerStation).hushed
+        except KeyError:
+            return False
+
     def _deal(self) -> None:
         self.cards = Durak.deal(self.game.rng_for(RNG))
+        self.dealt_t = self.now
         self.cards_wait_s = PACE_REAL_S
 
     def _card_order(self, order: Order) -> None:
@@ -168,6 +184,9 @@ class MessMixin:
             return
         if self.ring_t is not None:
             self._refuse("ringing")
+            return
+        if self._hushed():
+            self._refuse("hush")
             return
         if g.over:
             self._refuse("over")
@@ -216,7 +235,7 @@ class MessMixin:
     def _mess_update(self) -> None:
         """Motspelarna lägger när de står på tur, medan kaptenen sitter vid bordet och telefonen är tyst."""
         g = self.cards
-        if self.captain_at != "mess" or g is None or g.over:
+        if self.captain_at != "mess" or g is None or g.over or self._hushed():
             return
         # en spelsekund är 1/takten verkliga sekunder, i den takt havet faktiskt går (rummets, `Game.real_scale`)
         self.cards_wait_s -= 1.0 / max(1, self.game.real_scale())
@@ -225,6 +244,13 @@ class MessMixin:
         g.move(g.actor)
         self.cards_wait_s = PACE_REAL_S
         self._after_move()
+
+    def _mess_cues(self) -> list:
+        """Ljudets läge i avdelning 2: sorlet, tyst när båten är tyst, och given i mässen."""
+        out = [] if self._hushed() else [Cue("sorl")]
+        if self.captain_at == "mess" and self.dealt_t is not None and self.now - self.dealt_t <= DEALT_HEARD_S:
+            out += [Cue("kort_blandas", 1.0, self.dealt_t), Cue("kort_laggs", 1.0, self.dealt_t)]
+        return out
 
     def _mess_fields(self) -> dict:
         g = self.cards

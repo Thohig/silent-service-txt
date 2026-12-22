@@ -1,6 +1,5 @@
 // Avdelningarnas ljud (2026-12-20, båten som karta): det som hörs i ett rum, med namn, förrenderat av web/ljud.py
-// (`avdelning/`, och det som redan fanns under sitt gamla namn). Inte inkopplat i någon vy än: rummen (R1–R6) väljer
-// själva vad som spelas och hur starkt. Slingorna blir lager i mixern (`avdelningsmal` ⇒ `Mixer.satt`), engångsljuden
+// (`avdelning/`, och det som redan fanns under sitt gamla namn). Vad som hörs när avgör rummens läge och rum.ts. Slingorna blir lager i mixern (`avdelningsmal` ⇒ `Mixer.satt`), engångsljuden
 // spelas med `spelaAvdelningsljud`. Som resten av ljudet: allt kommer ur det servern skickar, inget ur världen.
 import type { Mal } from "./mal";
 import type { Mixer } from "./mixer";

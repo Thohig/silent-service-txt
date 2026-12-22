@@ -145,7 +145,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     (`council.raised`, larm), högst en gång per patrull, när allt detta gäller ur kunskapen: jakten (`Knowledge.hunts`,
     `Hunt`: tecken högst 15 min isär) har pågått i `HELD_S` med minst `HELD_DROPS` fällningar med övningsladdningar mot oss
     (nära enligt sonar, eller kända i skrovet), den senaste inom 10 min, ingen skarp fällning nära oss under jakten, och radion har inte hört Moskva på `SILENT_S`
-    (`RadioStation.moscow_t`: telegram, Radio Moskva, långvåg eller en kvitterad rapport; tiden båten vilar
+    (`RadioStation.moscow_t`: telegram, Radio Moskva, också i högtalaren när kaptenen är i radiohytten, långvåg eller en kvitterad rapport; tiden båten vilar
     räknas inte). En gång också över en överfart (packningens `asked`). Aldrig i krig, aldrig när staben
     redan gett tillstånd, aldrig utan T-5 ombord, i ytläge eller när starpom har befälet. Batteriet, reaktorn, vattnet, röken och
     skrovet nämns om de är dåliga men krävs inte: i mätningen är de nästan aldrig det. Starpom svarar
@@ -213,7 +213,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `sim/durak.py`): hyttens andra läge, ingen ny vy. `mässen` (också `spela kort`): starpom tar befälet om han inte
   redan har det (`_take_command`, samma som `starpom har befälet`), `captain_at` blir `mess` och tiden går i 60×
   (`MESS_SCALE`, som sömnen). Kaptenen spelar podkidnoj durak med 36 kort mot två platser som bara är kort på bordet:
-  inga figurer, inga namn, inget prat (regeln mot besättningsfigurer står kvar). Orderna: `lägg 3` (lägg ut eller lägg
+  inga figurer, inga namn (replikerna runt bordet kom med R6, se Kaptenen går i båten; regeln mot besättningsfigurer står kvar). Orderna: `lägg 3` (lägg ut eller lägg
   på kort nummer 3 på handen), `slå 3`, `ta upp`, `klar` (inget mer att lägga på), `ny giv`, `spela vidare` (60× igen),
   `lämna mässen` (till hytten); `sov` går till kojen. Ett kort som inte går säger en systemrad (`mess.refused`, aldrig
   uppläst, `phrases.NO_SPEECH`), och given slutar med `mess.result`. Motspelarna lägger efter fasta regler
@@ -230,6 +230,48 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   vems tur, utfallet, givarna; utanför `repr` så att fingeravtrycket är detsamma), bara i mässen. Kortspelet sparas med
   starpom (`Durak` är vanliga tal och listor; en sparfil från före mässen har klassens standardvärden). Tester:
   `tests/test_massen.py` (reglerna, att en giv alltid tar slut i 43 frön, orderna, avbrotten, slumpströmmen, sparandet).
+- **Kaptenen går i båten** (R1, 2026-12-22; `stations/rooms.py`, `RoomsMixin` i `FirstOfficer`, vyn i `sim/rooms.py`):
+  `gå torpedrummet`, `gå 1` … `gå 5`, `gå avdelning 4`, `gå tornet`, `gå centralen`. `captain_at` är central, cabin, mess
+  eller ett av `WALKS`. Att gå lämnar inte över befälet: order och snabbtelefon fungerar överallt. Har starpom befälet
+  är avdelning 2 hytten, och `gå centralen` tar tillbaka befälet som förut. **Tiden** går i `REST_SCALE` (10×, det högsta
+  utan starpom; sömnen och mässen 60× som förut) utanför centralen när läget är lugnt (`_calm`: ingen jakt, torped, läcka,
+  brand, sändning eller fråga), och blir i centralen den kaptenen hade. I tornet på periskopdjup och uppåt ändras den
+  inte: där arbetar han. **Kallelsen** `off.call_room`: ett larm, ett förslag eller ett telegram medan han är borta sänker
+  till 1×, och vakthavande kallar till centralen, högst varannan minut; kaptenen går själv. Varje station lämnar det som
+  märks i rummet med `room_items(at)`: `Glow` (remsan), `RoomLine` (raden), `Sense` (det man märker överallt) och `Cue`
+  (ljudets läge, namnen i `AVDELNINGSLJUD`), med mallar per nyckel i `rooms.TEXT`. Tystnad i båten stoppar kortspelet
+  (`mess.refused` why `hush`). Platsen sparas med starpom; fälten är klassens standardvärden, så en äldre sparfil läses
+  utan migrering med kaptenen i centralen. Fingeravtrycket är oförändrat (vyn `rooms` hashas inte). Tester:
+  `tests/test_avdelningarna.py`.
+  *Torpedrummet* (R2, `stations/torpedo_room/compartment.py`): tuberna (`Tube`) och ställen; laddningen i steg efter
+  tiden i den (lyftet till första slammern, `RELOAD_CLANK_S`, in i röret till halva tiden, kablarna till 85 %, kontrollen,
+  bakluckan), tyst variant när minören laddar försiktigt; skottet 8 s och röret som töms 60 s (`Running.launch_t`);
+  trådens trumma medan `wired`, och 60 s efter `wire_end_t` att den stannat; väntan på rak båt. Tester:
+  `tests/test_torpedrummet.py`.
+  *Maskinrummet* (R3, `stations/engine_room.py`): turbinen i tomgång, låg, halv (från 8 kn) och full (18 kn), smygmotorn,
+  reaktorns pumpar bakom skottet (aldrig en panel), värmen, tystnaden, och det som håller på att gå sönder: ångläckan,
+  heta axellager (`BEARING_WARN_S`), packboxarna som gråter (`DEEP_WARN_S`), kavitationen. Turbinen och smygmotorn är rader här och
+  sinnen i de andra rummen. *Skadorna* (`damage_items`, ur skadekontrollen) syns i rummet där de sitter: läckan och hur
+  tätningen går, vattnet, branden, röken, reparationen; länspumpen i maskinrummet; reparationens slag svagt genom
+  skotten, aldrig när den går tyst. Tester: `tests/test_maskinrummet.py`.
+  *Radiohytten* (R4, `stations/radio/cabin.py`): vid sambandstillfället kommer femsiffergrupperna en i taget (var 4:e s,
+  långvågen var 20:e; en egen slump ur tillfället, ingen ström i spelet rörs), och de sista 30 % slås de upp i kodboken.
+  Grupperna går till alla båtar: raderna är desamma om staben har något till oss eller inte. Vår sändning räknas i
+  grupper; från 10 s ser alla på klockan, från 25 s har pejlstationerna haft tid (`DF_MIN_S`, `DF_SURE_S`). På antenndjup går dagens
+  Radio Moskva i högtalaren (`broadcasts.py`, som ordern `radio moskva` skriver i loggen). Tavlan har krisen
+  (`crisis_story.FACTS`) till den dag vi senast hörde något, och kriget när ordern eller ett telegram sagt det
+  (`Knowledge.at_war`), aldrig epokens läge ur världen. Tester: `tests/test_radiohytten.py`.
+  *Tornet* (R5, `stations/tower.py`): på djupet mörkt, kondens och under 120 m iskall plåt; på periskopdjup sjön mot tornet
+  och ljuset ur periskopet när det är uppe; i ytläge vattnet som rinner av (30 s), luckan (`OwnSystems.bridge`), ljuset
+  efter dygnet, regnet, dimman, och stänk från Beaufort 5; `broach` när sjön drar upp oss. Klienten skriver raderna överst i
+  utsikten (`Utsikt.tornet`), med vakthavandes kallelse när han är borta från instrumenten på djupet. Aldrig vad som
+  finns därute. Tester: `tests/test_tornet.py`.
+  *Mässens repliker* (R6, `stations/mess_talk.py`, `TalkMixin`, rapporten `mess.talk`): det besättningen vet, en gång per
+  händelse och inom 3 h: vår torped som träffade (`Running.end` hit, inte övning) och fartyget sonar sedan hörde sjunka, jakten
+  när den är över (`hunted` falskt), telegrammet (inte vad som står i det), kriget när ett telegram sagt det, och var 12:e
+  timme på djupet att det är länge sedan vi var uppe. Högst en på 5 min **verklig** tid (`TALK_REAL_S`; i 60× vore fem
+  spelminuter fem sekunder), 10 s efter att kaptenen satt sig, aldrig under jakt, i tystnad eller när telefonen ringer. Avsändaren
+  är "Mässen", utan namn. Rutin i talet (läses med `tal allt`). Tester: `tests/test_massens_repliker.py`.
 - **Hytten som utloggning och vilan** (5.3, 2026-12-20; `sim/net.py`, `sim/sea.py`, `server/omrade.py`; `docs/VARLDEN.md`
   § 7): att logga ut är att gå till hytten. Ensam i området tar starpom befälet genast (`Area.leave`, `Seat.hand_over`;
   hade kaptenen redan lämnat över behåller starpom det) och havet står still tills någon kommer; lobbyn sparar och

@@ -192,7 +192,7 @@ def command_taken() -> dict:
 
 
 def data() -> dict:
-    from sim import fmt, overview, profile, systems
+    from sim import fmt, overview, profile, rooms, systems
     from sim.ownship import TEST_DEPTH
     from sim.reports import Quality
     from sim.russian import WORDS
@@ -333,6 +333,9 @@ def data() -> dict:
             "tur": cabin_render.TURNS, "utfall": cabin_render.OUTCOMES, "langsamt": cabin_render.MESS_SLOW,
             "roda": [s for s in durak.SUITS if s in "♥♦"],
         },
+        # avdelningarna på båtremsan (sim/rooms.py), förut till akterut och tornet sist
+        "avdelningar": [{"rum": k, "nummer": n, "namn": namn, "ru": ru, "kort": kort, "ga": ga, "text": rooms.text(k) if k in rooms.TEXT else ""}
+                        for k, (n, namn, ru, kort, ga) in rooms.NAMES.items()],
         # loggboken som lager (ui/logdrawer.py), remsorna (ui/strips.py), ordern på fjärrskrivaren och slutrapportens
         # донесение (ui/telegram.py, ui/teletype.py): stämpeln per scenario och rum (ui/menutext.py stamp_for)
         "loggbok": {

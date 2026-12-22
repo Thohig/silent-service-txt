@@ -468,7 +468,7 @@ def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int,
             if p is not None:
                 pushes.append(p)
     views = seat.host.views()
-    expected = {k: wire.encode(views[k]) for k in ("status", "chart", "sonar", "overview", "profile", "systems", "heard")}
+    expected = {k: wire.encode(views[k]) for k in ("status", "chart", "sonar", "overview", "profile", "systems", "rooms", "heard")}
     return {"hello": hello, "pushes": [p for p in pushes if p is not None], "expected": expected}
 
 

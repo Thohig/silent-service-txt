@@ -55,10 +55,30 @@ test("hytten i ett uppdrag: sömnen i 60× tills telefonen ringer", async ({ pag
   await expect(page.locator(".fjarrskrivare")).toContainText("Tryck Enter för att ta befälet.", { timeout: 60_000 });
   await rad.press("Enter");
   const vy = page.locator("[data-vy]");
-  const hytt = page.locator("section.hytt");
+  const hytt = page.locator("section.avdelningar");
+  // båten som karta (R1): remsan överst, pilarna med tom orderrad, ett klick, och ordern i ett rum
+  const har = page.locator(".batremsa .silhuett .har");
+  await expect(har).toHaveClass(/r-central/);
+  await rad.press("ArrowRight");
+  await expect(vy).toHaveAttribute("data-vy", "avdelningarna", { timeout: 20_000 });
+  await expect(har).toHaveClass(/r-radiohytt/);
+  await expect(hytt).toContainText("4 RADIOHYTTEN");
+  await rad.press("ArrowRight");
+  await expect(hytt).toContainText("5 MASKINRUMMET", { timeout: 20_000 });
+  await rad.fill("kurs 100");
+  await rad.press("Enter");
+  await expect(page.locator(".logg .rad.kapten").last()).toContainText("kurs 100");
+  await page.locator(".batremsa .silhuett .r-torpedrum").click();
+  await expect(hytt).toContainText("1 TORPEDRUMMET", { timeout: 20_000 });
+  await expect(rad).toBeFocused();
+  await rad.press("ArrowUp");
+  await expect(vy).toHaveAttribute("data-vy", "utsikt", { timeout: 20_000 });
+  await rad.press("Escape");
+  await expect(vy).toHaveAttribute("data-vy", "översikt", { timeout: 20_000 });
+  await expect(har).toHaveClass(/r-central/);
   await rad.fill("starpom har befälet");
   await rad.press("Enter");
-  await expect(vy).toHaveAttribute("data-vy", "hytt", { timeout: 20_000 });
+  await expect(vy).toHaveAttribute("data-vy", "avdelningarna", { timeout: 20_000 });
   await expect(hytt).toContainText("KAPTENENS HYTT");
   const tid = async (): Promise<number> => {
     const t = (await page.locator(".huvudrad .falt", { hasText: "TID" }).locator(".varde").textContent()) ?? "";

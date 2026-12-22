@@ -11,9 +11,10 @@ from ...reports import Quality
 from ...sonar_view import TorpedoTrace
 from ...systems import INFO, OK, WARN, Gauge, TubeRack
 from ...entities import Transient
-from ... import acoustics
+from ... import acoustics, rooms
 from ...weapons import TORPEDO_TYPES, launch_decoy
 from ..base import Proposal, Station
+from . import compartment
 from .common import (
     DECOY_SUGGEST_S, EARLY_FRACTION, EARLY_MIN_S, END_GRACE_S, CutWire, FireAt, FireSalvo, FireTube, FiringSolution, LaunchDecoy, LoadTube, N_TUBES,
     LEVEL_WAIT_S, MAX_LAUNCH_PITCH, RELOAD_CLANK_S, RELOAD_COOLDOWN_S, RELOAD_QUIET_S, RELOAD_S, RELOAD_SUGGEST_S,
@@ -318,7 +319,12 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         return [Proposal(5, f"idle_reload{n}", "torp.suggest.reload",
                          f"ladda tub {n} {typ}", {"tube": n, "type": typ})]
 
-    # --- sjökortet -------------------------------------------------------------------
+    # --- avdelningarna och systemtavlan ------------------------------------------------
+    def room_items(self, at: str) -> list:
+        """Gult sken på båtremsan medan en tub laddas om, och rummet när kaptenen står där (`compartment`)."""
+        glow = [rooms.Glow("torpedrum", "warn", "loading")] if any(t.loading for t in self.tubes) else []
+        return glow + (compartment.items(self) if at == "torpedrum" else [])
+
     def system_items(self) -> list:
         rack = TubeRack(tuple((t.n, t.load, t.loading,
                                max(0, t.ready_t - self.now) if t.loading else 0)

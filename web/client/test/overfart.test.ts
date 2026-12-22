@@ -9,7 +9,7 @@ import { Klient } from "../src/main";
 import { type Omradena, omradesNamn, omradesRader, Startmeny } from "../src/meny";
 import type { Overfart } from "../src/spel";
 import { Tal } from "../src/tal";
-import type { Hytt } from "../src/vyer/hytt";
+import type { Avdelningar } from "../src/vyer/avdelningar";
 
 const S = "wss://server.example/k114";
 const fixtur = JSON.parse(readFileSync(join(process.cwd(), "test", "fixturer", "duell.json"), "utf8")) as
@@ -67,8 +67,8 @@ describe("överfarten", () => {
     ta(sockets[0]!, fixtur.pushes[0]!);
     const forsta = k.skarm!;
     ta(sockets[0]!, { overfart: resa() });
-    expect(forsta.vy?.namn).toBe("hytt");
-    const v = forsta.vy as Hytt;
+    expect(forsta.vy?.namn).toBe("avdelningarna");
+    const v = forsta.vy as Avdelningar;
     expect(v.lapp.hidden).toBe(false);
     expect(v.lapp.textContent).toContain("genom Björnöpassagen");
     expect(v.fot.textContent).toContain("dygn 1 av 2");

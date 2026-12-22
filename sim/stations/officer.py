@@ -18,7 +18,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .. import phrases
+from .. import phrases, rooms
 from ..crew import ROLE_LABEL, Role
 from ..entities import Emission
 from ..events import (AirRadarHeard, BearingObserved, Handover,
@@ -445,6 +445,9 @@ class OfficerStation(BarometerMixin, Station):
 
     def status_fields(self) -> dict:
         return {"hushed": self.hushed}
+
+    def room_items(self, at: str) -> list:
+        return [rooms.sense("hush")] if self.hushed else []
 
     def _hush_watch(self) -> None:
         if self._quiet_wanted():

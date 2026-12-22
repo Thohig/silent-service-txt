@@ -175,8 +175,8 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
 - **Avdelningarnas ljud** (2026-12-20, till båten som karta, rummen R1–R6): förrenderade av `web/ljud.py` i
   `avdelning/` (`synth_avdelning`: slingor på 6 s med `ambience`s byggstenar; `synth_avdelning1`: engångsljud) och
   kända med namn i klienten (`src/ljud/avdelning.ts`, `AVDELNINGSLJUD`: filen, slinga eller inte, rummen;
-  `rummetsLjud`, `avdelningsmal` ⇒ `Mixer.satt`, `spelaAvdelningsljud`, `forladda`). Inte inkopplade i någon vy: rummen
-  väljer själva vad som hörs. Nya: torpedrummets bakgrund (hydraulik, droppar), kättingen och vinschen (4 s), bakluckan
+  `rummetsLjud`, `avdelningsmal` ⇒ `Mixer.satt`, `spelaAvdelningsljud`, `forladda`). När de hörs: Rumsljuden,
+  nedan. Nya: torpedrummets bakgrund (hydraulik, droppar), kättingen och vinschen (4 s), bakluckan
   (1,6 s), skottet inifrån (3,2 s), trådtrumman; turbinen nära i tre farter att blanda (`turbin_lag`/`halv`/`full`),
   ånga och värme; morse som tas emot (en femsiffergrupp, takten med lagrets `takt`) och sändarens sidoton med relä;
   vinden och sjön vid luckan, vattnet som rinner av (6 s), kondensdroppar; mässens sorl utan ord, korten som blandas
@@ -186,6 +186,18 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   (`aircon`), kortvågsbruset (`meny/static`) och ratten (`larm/shortwave`). ~0,5 MB, hämtat
   först när ett rum ber om det (alla ljud tillsammans högst 2,5 MB, `test_webbljud.py`). Klientens prov (`test/avdelningsljud.test.ts`) läser namnen ur
   `test/fixturer/ljudnamn.json`: ändras ljuden, kör `uv run python web/ljud.py --namn` och committa.
+- **Rumsljuden** (R1–R6, 2026-12-22, `src/ljud/rum.ts`): det som hörs i avdelningen kaptenen är i, ur `RoomsView.cues`. Blandningen
+  (styrkan, vad i bakgrunden ljudet ersätter) står i `src/ljud/rumsmix.json`, som `ljudmat.py --rum` läser. Allt hör till volymen bakgrund.
+  - *Centralen* låter exakt som i L3, vad rummets läge än säger. *Tornet* hör ihop med centralen och får sjön, vinden och kondensen
+    ovanpå. I *de andra* är båten dämpad av skotten som i hytten, och hydrofonens kontakter tysta; pingarna hörs i samma takt, men mitt i.
+  - *Inget dubbelt:* rummets maskin ersätter bakgrundens (`ersatter`). I torpedrummet låter rummet omladdningen och skottet, inte
+    `egna.ts` (`egetIRummet`). En detonation hörs inifrån (`dan`) i stället för i hydrofonen, i samma takt och i hydrofonens volym. I
+    radiohytten vrids ratten när han börjar leta, inte igen när rapporten kommer. Slammer är odämpat i avdelning 2.
+  - *Engångsljuden* spelas en gång per händelse (`Cue.t`), inte det som hände innan kaptenen kom (för gammalt mätt i
+    havets takt, `room_scale`, eller redan i läget vid rumsbytet; minnet töms när speltiden går bakåt), och räknas inte mot mixerns tak: de
+    tränger aldrig undan ett larm.
+  - *Nytt ljud:* `Cue` i stationen, raden i `AVDELNINGSLJUD` och i `rumsmix.json`, eller skälet i `ANNANSTANS`. `tests/test_avdelningarna.py`
+    kräver att varje namn finns på båda sidor, och ett okänt namn sägs i webbläsarens konsol.
 - **Ljudet ombord och skadekontrollen** (`ui/ambience.py`, `ambient_targets`, 2026-11-25): statusraden bär
   `pumps` (bilge/trim), `leak_rate`, `repairing` (loud/quiet) och `hushed`. En läcka sprutar (`flooding`, efter
   inflödet), vatten utan läcka droppar och skvalpar i kölsvinet (`drip`), pumparna dunkar (`pumps`, länspumpen

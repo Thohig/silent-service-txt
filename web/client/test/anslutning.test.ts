@@ -6,6 +6,7 @@ import {
   spelarNyckel, TAKT_FOLJD, TAKT_PER_S,
 } from "../src/anslutning";
 import { serverAdress } from "../src/adress";
+import { PROTOKOLL } from "../src/spel";
 
 const fixtur = JSON.parse(readFileSync(fileURLToPath(new URL("./fixturer/duell.json", import.meta.url)), "utf8")) as {
   hello: string; pushes: string[];
@@ -162,6 +163,16 @@ describe("anslutningen efter granskningen", () => {
     sockets[0]!.tar(JSON.stringify({ hello: { proto: 99 } }));
     expect(sockets[0]!.readyState).toBe(3);
     expect(logg.at(-1)).toMatch(/^nere servern har en annan version.* null$/);
+  });
+
+  it("godtar en server som ännu inte har rummen (protokoll 5)", () => {
+    const { a, sockets, logg } = upp();
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(JSON.stringify({ hello: { proto: PROTOKOLL - 1 } }));
+    expect(PROTOKOLL).toBe(6);
+    expect(sockets[0]!.readyState).toBe(1);
+    expect(logg.some((x) => x.startsWith("nere"))).toBe(false);
   });
 
   it("tystnar sändningarna medan rummet går stängs förbindelsen och öppnas igen", () => {

@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .. import acoustics, phrases
+from .. import acoustics, phrases, rooms
 from ..crew import Role
 from ..entities import Transient
 from ..events import (BearingObserved, ChargeHeard, ClassificationChanged, ContactDetected, ContactSunk, HuntSigns,
@@ -121,6 +121,9 @@ OWN_SYMBOL = {"ping": ("!", "own_sound"), "launch": ("»", "own_sound"),
 
 # Kollisionskurs (stående bäring, stigande styrka) medan vi är grunda nog att ett fartyg når oss: sonar ropar
 # och föreslår djupet ned. Ett fartyg som passerar vid sidan drar i bäring; det som kommer rakt på står still.
+PING_FELT_S = 45            # avdelningarna: en stark ping så nyligen hörs genom skrovet
+BANG_FELT_S = 12            # … en detonation eller vårt eget skott
+SCREWS_FELT_S = 60          # … och propellrarna (så starka som COLLIDE_SE)
 COLLIDE_DEPTH_M = 30        # grundare köl än så (tornet når upp i ett ytfartygs djupgående)
 COLLIDE_SE = 28.0           # så stark signal …
 COLLIDE_RISE_DB = 3.0       # … som stigit så mycket …
@@ -184,6 +187,7 @@ CHARGE_MIN_M = 50.0
 CHARGE_MARGIN_DB = 4.0
 CHARGE_TL_SIGMA_Q = (4.0, 9.0, 17.0)     # osäkerheten i dB under detta: säker, god, osäker
 NEAR_SE = 110                            # så starkt: nära
+SHAKE_RL = 173.0                         # mottagen nivå (dB) då en sjunkbomb skakar båten: en skarp på ~550 m
 
 AMBIENT_EVERY_S = 60        # havsbruset läses av så här ofta
 AMBIENT_REPORT_DB = 2.0     # så stor ändring säger sonaren till om
@@ -434,6 +438,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     _dip_last: tuple[int, float, bool] | None = None
     # flygets bojar i världen (D1): plasken som hörts, (tid, bäring); klassvärde för äldre sparfiler
     _buoys_heard: tuple[tuple[int, float], ...] = ()
+    # detonationerna genom skrovet: (tid, skakade båten); klassvärde för äldre sparfiler
+    bangs: tuple[tuple[int, bool], ...] = ()
     # i världen (P1): inträdet sonar senast lyssnat efter, när lyssnandet slutar, de avlägsna pingarna det hört
     # [bäring, nivå, säker], och de sagda riktningarna [bäring, nivå, senast hörd]; klassvärden för äldre sparfiler
     _entry_seen: int | None = None
@@ -558,6 +564,25 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
 
     def held_designations(self) -> list[str]:
         return self.sensor.held_designations()
+
+    def room_items(self, at: str) -> list:
+        """Det som hörs genom skrovet utan hörlurar: starka pingar, sjunkbomber, propellrar tätt inpå, eget skott.
+        Aldrig bäring, avstånd eller vem; det säger sonar i centralen."""
+        out: list = []
+        if any(p["last"] is not None and self.now - p["last"] <= PING_FELT_S and p.get("rl", 0.0) >= PING_NEAR_RL
+               for p in self._pings.values()):
+            out.append(rooms.sense("ping"))
+        recent = [e for e in self.heard[-20:] if self.now - e.t <= BANG_FELT_S]
+        bangs = [b for b in self.bangs if self.now - b[0] <= BANG_FELT_S]
+        if bangs:
+            near = any(shook for _, shook in bangs)
+            out += [rooms.sense("charge", {"near": near}), rooms.Cue("dan", 1.0 if near else 0.4, bangs[-1][0])]
+        if at != "torpedrum" and any(e.kind == "own_launch" for e in recent):     # där syns det på tuberna
+            out.append(rooms.sense("launch"))
+        if any(tr.held and tr.observations and self.now - tr.observations[-1].t <= SCREWS_FELT_S and
+               tr.observations[-1].se >= COLLIDE_SE for tr in self.game.knowledge.tracks.values()):
+            out.append(rooms.sense("screws"))
+        return out
 
     def status_fields(self) -> dict:
         """Kontakterna sonar håller (hot först, ur kunskapens klassning) och bruset i lurarna."""
@@ -1064,6 +1089,10 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                 bus.publish(HuntSigns(self.now, "splash"))
                 self._evasive_depth(cooldown=60, cause="charges")
         elif ev.kind == "explosion":
+            # genom skrovet, ur den mottagna nivån utan avdrag för vårt eget buller: tryckvågen är lika stark i full fart
+            # (profilens `HeardEvent.near` räknar med bullret och har en tröskel per slag)
+            shook = ev.rl > SHAKE_RL and not ev.own_weapon and not ev.nuclear
+            self.bangs = (*(b for b in self.bangs if self.now - b[0] <= BANG_FELT_S), (self.now, shook))
             if ev.se > 160 and ev.nuclear:     # en vanlig torped i vårt eget skrov är ingen kärnladdning (7.0)
                 if self._dedupe("nuclear", 60):
                     self.say("sonar.nuclear", d, kind="contact", alarm=True)

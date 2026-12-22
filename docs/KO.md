@@ -3,7 +3,7 @@
 Läget 2026-12-22 kl. 11.50: den lokala kön är **pausad före L2**. Utläggning 2 är gjord (`6f078d5`: 7.8, G2–G4, A4, U1, U2,
 S1 och K1), och L1 är byggd, granskad och rättad lokalt (`1a48875`, `ad624a7`); hela sviten i Actions återstår för L1.
 Sedan dess är också L2 (`150bf7b`) och L3 byggda lokalt.
-B1 och D1 är hopslagna med lokala main. Två delar byggs i molnet, var och en på sin gren med en pull request.
+B1, D1 och R1–R6 är hopslagna med lokala main. M10.1 byggs i molnet, på sin gren med en pull request.
 Stegen byggs i den här ordningen, ett i taget: bygg, granska, rätta, hela testsviten i Actions. Det som blir gjort förs in
 i `docs/ANDRINGAR.md` och stryks här. De fullständiga uppdragen till den som bygger står i köns skript
 (`.claude/workflows/ko-fran-k1.js`, bara på utvecklarens dator); den här filen ska räcka för att skriva dem på nytt.
@@ -13,7 +13,6 @@ Tiderna är uppskattningar.
 
 | Steg | Tid | Slås ihop med main lokalt |
 |---|---|---|
-| **R1–R6** båten som karta och avdelningarna | 4,5 h | efter L3 (rumsljuden kopplas in sist), senast före E1 |
 | **M10.1** botkaptenen | 2–3 h | före M10.2 |
 
 **Lokalt:**

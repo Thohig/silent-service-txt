@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 
+from ... import rooms
 from ...crew import Role
 from ...broadcasts import broadcasts_for, first_day
 from ...dispatch import SentReport, report_text
@@ -22,8 +23,9 @@ from ..navigation import NavigationStation
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
     ANSWER_S, RequestMove, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
-    VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH,
+    VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, TELEGRAM_GLOW_S,
 )
+from . import cabin
 from .reception import ReceptionMixin
 from .moves import MovesMixin
 from .sending import SendingMixin
@@ -269,6 +271,25 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         return [Line("UPPDRAG", "Samband", f"nästa {self.game.clock_str(nxt)[:5]}, om {duration(mins)}"
                      + (f"; lägesrapport {rep}" if rep else ""), "info")]
 
+    def room_items(self, at: str) -> list:
+        """En punkt på båtremsan medan ett telegram tas emot, och en stund efter att det kommit; rummet när kaptenen är
+        där (`cabin`)."""
+        k = self.game.knowledge
+        new = any(t.kind == "telegram" and self.now - t.t <= TELEGRAM_GLOW_S for t in k.telegrams[-3:])
+        glow = [rooms.Glow("radiohytt", "dot", "telegram")] if new or self._receiving() else []
+        return glow + (cabin.items(self) if at == "radiohytt" else [])
+
+    def _receiving(self) -> bool:
+        """Tar vi emot vid sambandstillfället just nu (masten eller flytkabeln)?"""
+        i = self.window_pending()
+        if i is None or self.windows[i] > self.now:
+            return False
+        return self._antenna_up() or (self.cable and self.own.state.speed <= VLF_SPEED + 0.1)
+
+    def _antenna_up(self) -> bool:
+        """Når masten upp och går mottagaren?"""
+        return self.own.state.depth <= ANTENNA_DEPTH and self.masts_free and self.own.sys.health["radio"] >= 0.3
+
     def system_items(self) -> list:
         items: list = []
         if self.tx_done_t is not None:
@@ -443,10 +464,16 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         elif k.hunt_t > r.t:
             self._answer = (r.number, "hunt", k.hunt_t - r.t)
 
+    air_t: int | None = None        # när masten senast var uppe (klassens standardvärde: äldre sparfiler läses)
+
     def update(self) -> None:
         if self.moscow_t is not None and self._awake_t is not None and self.now > self._awake_t + 1:
             self.moscow_t += self.now - self._awake_t       # båten vilade (`Sea.rest`): den tiden är ingen tystnad
         self._awake_t = self.now
+        if self._antenna_up():
+            self.air_t = self.now
+            if cabin.hears_moscow(self):
+                self.moscow_t = self.now
         if not self._orders_read:            # ordern läst vid start: vad den säger om kärnladdningen
             self._orders_read = True
             sc = self.game.scenario
