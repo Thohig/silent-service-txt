@@ -22,6 +22,15 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   kvar utan skenmål, kurs eller fart. Nu går han på besättningens order, och navigatören tar båten till ett säkert djup.
 - **Var:** `Botkapten._fran_botten`; `test_a_torpedo_alarm_on_a_shallow_bottom_makes_him_run` (50 m botten, en Mk 37).
 
+## 2026-12-22 – Navigatören föreslår inte botten när fienden redan har oss
+
+- **I spel:** "Föreslår att vi lägger oss på botten" kommer bara medan hotet är hållet men inte har kontakt. Är vi jagade kommer det
+  inte, utom vid ett vrak på kortet. Kaptenens egen `botten` fungerar som förut.
+- **Varför:** båten saktar från 12 knop till en knop, rakt under jagaren, och lättar igen när bomberna faller. Karibien, 24 h, 31 nya
+  frön, samma läge spelat med ja och med nej: av 30 förslag förlorades båten inom 4 h 9 gånger med ja och 0 med nej.
+- **Var:** `BottomMixin._settle_proposal`; `tests/test_tre_fel.py`. Siffrorna i `kalibrering/README.md` (Botten under jakt).
+- **Kalibrering:** jagad med ja-boten: undan 6 ⇒ 8 av 8. De andra scenarierna som baslinjen.
+
 ## 2026-12-22 – 9.1: scenariernas upplägg i världen
 
 - **I spel:** ingen skillnad än. Världen kan nu lägga ut ett scenarios styrkor runt en båt, i sin egen tid och sitt eget väder,

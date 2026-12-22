@@ -1,10 +1,10 @@
-"""Tre fel i besättningens råd som botkaptenen hittade (2026-12-22): "lämna platsen" räknar med botten, och farten som
-avbryter nedläggningen på botten tar med sig ett säkert djup."""
+"""Tre fel i besättningens råd som botkaptenen hittade (2026-12-22): "lämna platsen" räknar med botten, farten som
+avbryter nedläggningen på botten tar med sig ett säkert djup, och navigatören föreslår inte botten när de redan har oss."""
 import random
 
 import pytest
 
-from sim.events import ReportDelivered
+from sim.events import ContactDetected, ReportDelivered
 from sim.game import Game
 from sim.ownship import PERISCOPE_DEPTH
 from sim.scenario import build_scenario
@@ -135,3 +135,14 @@ def test_a_refused_depth_does_not_stop_us_from_lying_down():
     aim = g.boat.state.ordered_depth
     g.command("djup 900")
     assert g.boat.sys.settle and g.boat.state.ordered_depth == aim
+
+
+# --- 3: botten under jakt ------------------------------------------------------------------
+def test_the_navigator_suggests_the_bottom_only_before_they_have_us():
+    g, _ = _game(120.0, "kuba", own_depth=60.0)
+    nav, k = g.station(NavigationStation), g.knowledge
+    g.bus.publish(ContactDetected(g.now, "S-9", 90.0, "ytfartyg"))
+    k.hunt_t = -10 ** 9
+    assert not k.hunted(g.now) and nav._settle_proposal().order == "botten"
+    k.hunt_t = g.now
+    assert k.hunted(g.now) and nav._settle_proposal() is None

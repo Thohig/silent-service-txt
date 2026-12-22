@@ -20,8 +20,11 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   Samtidigt i `web/README.md` (Bildjämförelsen): listan säger centralen, som nu är instrumentpanelen (`*-instrument`),
   och att referenserna bara finns för macOS; snabbtelefonens lampa tas ur bilderna (`bilder/dolj.css`).
 
-- **Ska navigatören föreslå botten under jakt?** (`nav.suggest.settle`, 2026-12-22, inte utrett): botkaptenen i Karibien, 24 h,
-  frön 1–16, förlorade 3 båtar med ja till botten medan de hade oss och 0 med nej. Få spel, så det är en misstanke.
+- **"Fören ligger an, föreslår back 2" när vi just lättat från botten** (`nav.suggest.unstick`, `_unstick_watch`; hittat 2026-12-22, inte
+  rättat): kölen har kontakt några sekunder till, och navigatören tror att vi sitter fast. Med ja går båten akterut i 2 knop mitt under
+  bomberna (Karibien, botkaptenen, frö 413). Samma 14 lägen med ja till botten: 5 förlorade med rådet och 3 utan. Gäller också spelare.
+- **Vraket under jakt** (`nav.suggest.wreck`, `wreck_settle`): föreslås än när de har oss. Bara två förslag om att lägga sig vid vraket i
+  mätningen 2026-12-22, så det är inte prövat om det skadar som den öppna botten gör.
 
 ## Prova för hand (klienten)
 

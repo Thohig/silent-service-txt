@@ -1444,6 +1444,23 @@ båt och spelsekund, utöver båtens spel. Samma kod i hela tabellen; "nya" frö
   sluttning och maskins `djup 220` gick förbi kortet; nu gäller det grundaste kortet visat på fem minuter). Tabellens "nya" rader är
   mätta efter det. Grundstötningar kan alltså komma igen när besticket är fel, men de är sällsynta.
 
+**Botten under jakt (2026-12-22, `nav.suggest.settle`).** Misstanken från botkaptenen prövad: Karibien, 24 h, frön 401–431 (nya), på en
+Mac, med `varld.py`:s spel och bot. Spelet delas vid förslaget (högst ett i timmen räknas): samma läge fortsätter med nej och med ja
+till botten så länge vi är jagade. Förslaget kom i 12 av 31 frön, 30 gånger.
+
+| | Nej | Ja |
+|---|---|---|
+| Båten förlorad inom 4 h efter förslaget, av 30 | 0 | 9 (i 6 av de 12 fröna) |
+| Hela dygnet, ja från dygnets första förslag, av 31 | 0 | 4 |
+
+- Förslagen i samma frö är inte oberoende. Räknat per frö: 6 frön där bara ja förlorade, inget där bara nej gjorde det (teckentest 0,03).
+- Mönstret (frö 413): jagaren 0,1–0,3 nm bort, båten saktar på 5 min från 12 knop till 1, bomberna faller, maskin föreslår att lätta.
+- Navigatörens "back 2" vid lättningen (docs/TODO.md) förklarar bara en del: 14 av lägena spelade också utan det rådet gav 3
+  förlorade mot 5.
+- Därför föreslås botten inte längre under jakt. Botkaptenen svarade redan nej där.
+- `kontroll.py`, alla scenarier: som baslinjen utom `jagad` med ja-boten, undan 6 ⇒ 8 av 8 och förlorad 2 ⇒ 0. I båda fröna som bytt (2
+  och 3) är första skillnaden att förslaget om botten uteblir (`skillnad.py`). Baslinjen sparad för jagad.
+
 **Kärnvapenrådet (2026-11-19, KV1–KV8, `rad.py`, 8 frön):**
 - `kuba`: patrol_end 8; 23 råd, zampoliten ja 3, starpom ja 0, inga nycklar. De tre ja var signalladdningar
   som sonaren tog för skarpa med god kvalitet (plottets avstånd till jagaren var fel), alltså B-59-läget:

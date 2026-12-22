@@ -153,7 +153,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `kurs mot banken` (`SteeringMixin._steer_to_bank`, i scenarier vars sjökort har en `Bank`): kurs mot
   närmaste punkt där kortet visar `BANK_MIN_M`–`BANK_MAX_M` (60–250 m, att lägga sig på), sökt var 5:e grad
   ut till `BANK_LOOK_NM`; står vi redan där säger navigatören det (`nav.steer.bank_here`). Navigatören
-  föreslår inte botten under ett pågående anfall (`Knowledge.charged_close`, se Besättningen under jakt).
+  föreslår botten medan hotet är hållet men inte har oss: aldrig när vi är jagade (`Knowledge.hunted`, se Besättningen under jakt).
   Ligga på botten (`botten`, `OwnSystems.settle`/`on_bottom`): saktar till 1 kn, går ned först
   under 1,5 kn, sätter sig vid kontakt; World flyttar oss inte. Vi lättar med `fart` > 0, `djup` eller back,
   och när ett styruppdrag (följ, väntläget, vaken, stationen) beordrar fart (`_order_ahead`). Nedläggningen beordrar ett djup

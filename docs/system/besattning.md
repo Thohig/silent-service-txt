@@ -480,8 +480,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     förut bara åt sidorna, och ja-boten i Clyde gick på grund mot en brant strand 0,25 nm från besticket.
   - *Flera tappade:* kontakter som tappas inom `LOST_BATCH_S` (5 s, t.ex. när vi går under skiktet) sägs på en
     rad (`sonar.lost.many`: "Har tappat S-3 (060), S-5 (072) och S-6."); en som hörs igen inom tiden nämns inte.
-  - *Botten under anfall:* navigatören föreslår inte `botten` när skarpa laddningar fallit nära de senaste
-    5 min (`Knowledge.charged_close`); ligger vi på botten och de bombar oss där föreslår maskin att lätta
+  - *Botten under anfall:* navigatören föreslår inte `botten` när de har oss (`Knowledge.hunted`, 2026-12-22): båten saktade in till en
+    knop under jagaren och lättade igen när bomberna föll (Karibien: förlorad 9 av 30 gånger inom 4 h med ja, 0 med nej). Vid ett
+    vrak (`wreck_settle`) föreslås det än, men inte när skarpa laddningar fallit nära de senaste
+    5 min (`Knowledge.charged_close`). Kaptenens egen `botten` gäller alltid. Ligger vi på botten och de bombar oss där föreslår maskin att lätta
     (`eng.suggest.lift`, larm: turbin och sprintfart, `_sprint(lift=True)`).
     Har de bombat oss på botten föreslås den inte igen under jakten på `SETTLE_AFTER_BOMBED_S` (30 min;
     jagad frö 61 la sig igen 9 min efter lyftet och sänktes där).

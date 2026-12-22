@@ -257,7 +257,8 @@ class BottomMixin:
             self.say("nav.settle.not_reached", {"depth": s.depth}, alarm=True)
 
     def _settle_proposal(self) -> Proposal | None:
-        """Förslag att lägga oss på botten: hot hållet, grunt och mjukt enligt kortet."""
+        """Förslag att lägga oss på botten: hot hållet, grunt och mjukt enligt kortet. Inte när de redan har oss:
+        då ligger vi stilla under sjunkbomberna (mätt i Karibien, `kalibrering/README.md`); vid ett vrak gäller det än."""
         sys = self.own.sys
         k = self.game.knowledge
         if sys.settle or sys.on_bottom or not k.threat_held() \
@@ -275,6 +276,8 @@ class BottomMixin:
             return None                 # samma jagare hittade oss på botten nyss: inte en gång till
         if (p := self._wreck_proposal()) is not None:
             return p
+        if k.hunted(self.now):
+            return None
         here = self.bottom_here()
         if here is None or here[1] is None or here[1] == "klippa" or here[0] > SETTLE_SUGGEST_MAX_M:
             return None

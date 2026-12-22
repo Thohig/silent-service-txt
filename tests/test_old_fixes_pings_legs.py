@@ -57,13 +57,15 @@ def test_navigator_does_not_suggest_the_bottom_while_a_radio_window_waits():
     assert nav._settle_proposal() is not None
     radio.windows = [g.now + 120]                    # förvarningen gäller: radion ska upp
     assert nav._settle_proposal() is None
-    g.knowledge.hunt_t = g.now                       # jagade: botten går före sambandet
-    assert nav._settle_proposal() is not None
+    vrak = object()
+    nav._wreck_proposal = lambda: vrak
+    g.knowledge.hunt_t = g.now                       # jagade: vraket går före sambandet
+    assert nav._settle_proposal() is vrak
 
 
 def test_navigator_does_not_suggest_the_bottom_again_after_being_bombed_there():
     """Jagad frö 61: bombade på botten, lättade, och 9 min senare föreslog navigatören botten igen
-    med samma jagare kvar ovanför (sänkta där)."""
+    med samma jagare kvar ovanför (sänkta där). Under jakt gäller det nu vraket, det enda som föreslås då."""
     from sim.events import ChargeHeard
     from sim.reports import Quality
     from sim.stations.navigation import NavigationStation
@@ -73,8 +75,10 @@ def test_navigator_does_not_suggest_the_bottom_again_after_being_bombed_there():
     nav.bottom_here = lambda: (150.0, "sand")
     nav._dive_forbidden_here = lambda: False
     k.threat_held = lambda: True
+    vrak = object()
+    nav._wreck_proposal = lambda: vrak
     k.hunt_t = g.now
-    assert nav._settle_proposal() is not None
+    assert nav._settle_proposal() is vrak
     sys.on_bottom = True
     g.bus.publish(ChargeHeard(g.now, True, Quality.GOD, True, "sonar", 90.0))
     nav._settle_watch()
@@ -86,7 +90,7 @@ def test_navigator_does_not_suggest_the_bottom_again_after_being_bombed_there():
     assert nav._settle_proposal() is not None
     nav._bombed_on_bottom_t -= SETTLE_AFTER_BOMBED_S # länge sedan: botten går igen under jakt
     k.hunt_t = g.now
-    assert nav._settle_proposal() is not None
+    assert nav._settle_proposal() is vrak
 
 
 def _pinger_room():
