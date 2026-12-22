@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – S1 rättat efter granskningen: sänkta båtar, loggens början och besök som pågår
+
+- **En båt som lever igen** efter en omstart från en kopia räknas inte längre som sänkt vid varje utloggning.
+- **Hur långt bak loggen når** (`fran`) gäller det visade havets egen logg, och står vid varje hav när alla visas. Förut kunde
+  lobbyns äldre logg få fem dygns spel att se ut som nittio.
+- **`--dygn N`** räknar också den som är inne nu men gick in före gränsen. Ett besök som avbröts (processen dog) räknas inte dit.
+- **Orden:** `peace_broken`, `nuclear` och `epok` står på svenska i utskriften.
+- **Världsoraklet** larmar en gång per period av låg fart, också när båten vilat i den; vilan räknas fortfarande inte.
+- **Var:** `server/statistik.py`, `kalibrering/orakel.py` (`slow_rest`), `kalibrering/varldsorakel.py`. Tester:
+  `tests/test_statistik.py`, `tests/test_varldsorakel.py`. Spelet är oförändrat.
+
 ## 2026-12-22 – S1: statistik ur händelseloggen, och världsoraklets bot svarar
 
 - **`k114-admin statistik [område] [--dygn N] [--json]`** säger hur världen används: antal spelare, hur länge de spelar (median,

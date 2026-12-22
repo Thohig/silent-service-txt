@@ -6,6 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
 
+from orakel import SLOW_S  # noqa: E402
 from varldsorakel import WorldOrakel, build_room, run  # noqa: E402
 
 from sim.weapons import TORPEDO_TYPES, launch_torpedo  # noqa: E402
@@ -79,15 +80,31 @@ def test_the_yes_bot_hears_the_reports_and_answers():
     assert run((2, 1.0, 1, "passiv", False, False))["answers"] == 0
 
 
+def _slow_then_rest(before: int):
+    """Båt 1 i 3 kn sedan `before` s, som besättningen föreslog; den vilar 100 s och väcks med samma beordrade fart."""
+    room, orakel = _room()
+    g, o = room.games[1], orakel.orakel[room.games[1].boat.id]
+    _go(room, orakel, 5)
+    g.boat.state.order_speed(3)
+    o.slow_since = since = g.now - before
+    _go(room, orakel, 60)                               # larmet prövas en gång i minuten
+    first = [x[0] for x in o.larm]
+    g.sea.rest(1)
+    _go(room, orakel, 100)
+    g.sea.wake(1)
+    g.boat.state.order_speed(3)
+    _go(room, orakel, 60)
+    assert o.slow_since == since                        # perioden bröts aldrig
+    return first, [x[0] for x in o.larm], o
+
+
 @pytest.mark.slow
 def test_the_time_at_rest_is_not_time_at_low_speed():
-    room, orakel = _room()
-    sea, b = room.games[1].sea, room.games[1].boat
-    _go(room, orakel, 5)
-    since = orakel.orakel[b.id].slow_since = room.games[1].now
-    sea.rest(1)
-    _go(room, orakel, 100)
-    sea.wake(1)
-    _go(room, orakel, 1)
-    now = orakel.orakel[b.id].slow_since
-    assert now is None or now >= since + 99
+    first, larm, o = _slow_then_rest(SLOW_S - 90)       # över gränsen bara om vilan räknas
+    assert first == larm == [] and 99 <= o.slow_rest <= 101
+
+
+@pytest.mark.slow
+def test_the_same_low_speed_is_flagged_once_also_after_a_rest():
+    first, larm, _ = _slow_then_rest(SLOW_S)
+    assert first == larm == ["låg_fart_kvar"]

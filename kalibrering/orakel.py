@@ -59,7 +59,8 @@ class Orakel:
         self.last_nav_warn = -10**9
         self.suggested: dict[str, list[int]] = {}
         self.said: dict[tuple[str, str], list[int]] = {}
-        self.slow_since: int | None = None
+        self.slow_since: int | None = None              # när perioden av låg fart började (larmets nyckel)
+        self.slow_rest = 0                              # tiden i vila under perioden (`varldsorakel.py`), räknas inte
         self.slow_suggested_t = -10**9
         self.neutral_warn_t = -10**9
         self.sunk_seen: set[str] = set()
@@ -191,9 +192,10 @@ class Orakel:
                 (self.slow_since is not None or g.now - self.slow_suggested_t <= 180):
             # bara en låg fart som besättningen föreslog (i Kuba går vi 3 kn från start)
             self.slow_since = self.slow_since if self.slow_since is not None else g.now
-            if g.now - self.slow_since >= SLOW_S:
+            slow = g.now - self.slow_since - self.slow_rest
+            if slow >= SLOW_S:
                 self.flag("låg_fart_kvar", f"fart {o.ordered_speed:.0f} beordrad i "
-                          f"{(g.now - self.slow_since) // 60} min utan jakt eller uppdrag",
+                          f"{slow // 60} min utan jakt eller uppdrag",
                           once_key=str(self.slow_since))
         else:
-            self.slow_since = None
+            self.slow_since, self.slow_rest = None, 0

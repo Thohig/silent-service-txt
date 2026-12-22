@@ -343,8 +343,12 @@ början av dem) eller skäl som någon skrivit. Den läser filerna direkt och fr
   klienten gör) och skriver siffrorna i raden `ut`. Loggen från före S1 har inga.
 - **Sänkningar, förluster, omplaceringar och spärrar:** antal. Spärrarna delas i omplacering, två egna båtar sänkta och
   administratören. Med ett område räknas bara spärrarna därifrån.
-- **`--dygn N`** räknar det som slutade eller hände de senaste N dygnen. Loggen roteras vid 2 MB: första raden i
-  utskriften säger hur långt bak den når.
+- **`--dygn N`** räknar det som slutade eller hände de senaste N dygnen, och de besök som pågår nu (platsens och spelarens
+  senaste `in` utan `ut`, om området inte börjat om sedan dess). Loggarna roteras var för sig vid 2 MB: med ett område säger
+  utskriftens första rad hur långt bak dess egen logg når, och för alla hav står det vid varje hav (`fran`; första raden är då
+  den äldsta av dem).
+- **En sänkt båt som lever igen** (området startat om från en kopia, eller processen dog före sparningen): utfallet i raden
+  `ut` gäller, aldrig en äldre `bat_sankt`. Den används bara för rader från före S1, som saknar `patrull`.
 - `ut` har sedan S1 `patrull` (speltid i patrullen), `utfall` om patrullen var slut och `dotid`, och skrivs också när området
   stängs med kaptener inne (`skal` `stangd`). `logg` visar inte `dotid` (men `logg --json` gör det).
 - **Proven:** `tests/test_statistik.py` (en syntetisk logg, utskriften utan hashar, och det området skriver).

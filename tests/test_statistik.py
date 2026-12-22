@@ -1,11 +1,13 @@
 """Statistiken ur händelseloggen (S1): `server/statistik.py`, `k114-admin statistik`, och det området skriver för den."""
+import inspect
 import json
+import re
 
 import pytest
 
 from server import admin, statistik
 from server.handelser import EventLog, files, read, stamp
-from server.omrade import Area, area_path
+from server.omrade import WORLD_AREAS, Area, area_path
 from server.spelare import new_key
 
 NOW = 1_800_000_000.0
@@ -113,6 +115,80 @@ def test_an_area_and_the_last_days(root):
     assert list(r["omraden"]) == ["clyde"] and r["alla"]["forluster"]["antal"] == 0 and r["alla"]["spelare"] == 2
     r = statistik.collect(root, "karibien", days=4, now=NOW)            # A:s session slutade före gränsen
     assert r["alla"]["spelare"] == 1 and list(r["alla"]["slutar"]) == ["lost"]
+
+
+def test_a_boat_back_from_a_copy_is_not_counted_as_sunk_again(tmp_path):
+    """Båten sänks, området startas om från en kopia där den lever, och kaptenen loggar ut: en rad från S1 (`patrull`) utan
+    utfall är en patrull som pågår. Raden från före S1 går på `bat_sankt`, men inte förbi en `starta_om`."""
+    a = {"omrade": "karibien", "bat": 0, "id": "OWN", "spelare": A}
+    _log(tmp_path, "karibien", [
+        (9000, "in", {**a, "hav": 0, "ny": True}),
+        (8000, "bat_sankt", {**a, "hav": 1000}),
+        (7900, "ut", {**a, "hav": 1100, "utfall": "lost", "patrull": 1000}),
+        (7000, "in", {**a, "hav": 500}),                    # processen dog innan sänkningen sparats: ingen rad om det
+        (6000, "ut", {**a, "hav": 1500, "patrull": 1500}),
+        (4000, "in", {**a, "hav": 500}),
+        (3000, "ut", {**a, "hav": 1500}),                   # som före S1, efter omstarten
+    ])
+    _log(tmp_path, "lobby", [(5000, "starta_om", {"omrade": "karibien", "kopia": "k", "kaptener": 0})])
+    s = statistik.collect(tmp_path, now=NOW)["omraden"]["karibien"]["slutar"]
+    assert {k: v["antal"] for k, v in s.items()} == {"utloggad": 2, "lost": 1}
+
+
+def test_how_far_back_the_log_of_the_shown_area_goes(tmp_path):
+    """Loggarna roteras var för sig: lobbyns äldre rader, också de om området, säger inget om områdets logg."""
+    _log(tmp_path, "lobby", [(90 * DAY, "sparr", {"omrade": "karibien", "vem": A, "auto": True}), (80 * DAY, "nekad", {})])
+    for name, ago in (("karibien", 5 * DAY), ("clyde", 20 * DAY)):
+        _log(tmp_path, name, [(ago, "skott", {"omrade": name, "bat": 0, "id": "OWN"})])
+    assert statistik.collect(tmp_path, "karibien", now=NOW)["fran"] == stamp(NOW - 5 * DAY)
+    assert statistik.collect(tmp_path, "karibien", days=1, now=NOW)["fran"] == stamp(NOW - DAY)
+    r = statistik.collect(tmp_path, now=NOW)
+    assert r["fran"] == stamp(NOW - 90 * DAY)
+    assert {k: n["fran"] for k, n in r["omraden"].items()} == {"karibien": stamp(NOW - 5 * DAY), "clyde": stamp(NOW - 20 * DAY)}
+    assert f"karibien (från {stamp(NOW - 5 * DAY)})" in statistik.text(r)
+
+
+def test_a_visit_going_on_now_is_inside_the_last_days(tmp_path):
+    """A gick in för två dygn sedan och är kvar. B:s besök är avbrutet: platsen har fått ett nytt `in`. C:s också: han har
+    gått in i ett annat hav."""
+    k = {"omrade": "karibien"}
+    _log(tmp_path, "karibien", [
+        (3 * DAY, "in", {**k, "bat": 1, "id": "OWN2", "spelare": B}),
+        (3 * DAY, "in", {**k, "bat": 2, "id": "OWN3", "spelare": C}),
+        (2 * DAY, "in", {**k, "bat": 0, "id": "OWN", "spelare": A}),
+        (2 * DAY, "in", {**k, "bat": 1, "id": "OWN2", "spelare": B}),
+        (2 * DAY - 60, "ut", {**k, "bat": 1, "id": "OWN2", "spelare": B, "patrull": 60}),
+        (3600, "skott", {**k, "bat": 0, "id": "OWN", "spelare": A}),
+    ])
+    _log(tmp_path, "clyde", [(2 * DAY, "in", {"omrade": "clyde", "bat": 0, "id": "OWN", "spelare": C}),
+                             (2 * DAY - 60, "ut", {"omrade": "clyde", "bat": 0, "id": "OWN", "spelare": C, "patrull": 60})])
+    n = statistik.collect(tmp_path, "karibien", days=1, now=NOW)["alla"]
+    assert (n["spelare"], n["besok"], n["sessioner"]["utan_slut"], n["skott"]) == (1, 1, 1, 1)
+    n = statistik.collect(tmp_path, "karibien", now=NOW)["alla"]
+    assert (n["spelare"], n["besok"], n["sessioner"]["utan_slut"]) == (3, 4, 3)
+    # området började om medan loggen saknade hans `ut` (processen dog): han är inte inne längre
+    _log(tmp_path, "karibien", [(1.5 * DAY, "epok", k)])
+    assert statistik.collect(tmp_path, "karibien", days=1, now=NOW)["alla"]["besok"] == 0
+
+
+def test_every_way_the_world_can_end_has_words(tmp_path):
+    """Utfallen i världens områden (målen, `World` och överfarten) och skälen i raden `ut` står på svenska i `WAYS`."""
+    from server import app, omrade
+    from sim import game, ownship, world
+    from sim.stations import passage
+    end = re.compile(r'\.end\(\s*"(\w+)"')
+    ways = {w for m in (game, ownship, passage, world) for w in end.findall(inspect.getsource(m))}
+    for key in WORLD_AREAS:
+        g = Area(key, area_path(tmp_path, key), seed=1, now=0.0).room.games[0]
+        ways |= set(g.scenario.outcome_text)
+        for goal in g.world.goals:
+            ways |= {getattr(goal, "outcome", None)} | set(end.findall(inspect.getsource(type(goal))))
+    ways -= {None, "sank"}                              # `sank`: aldrig i ett öppet hav (`World.open_ended`)
+    assert {"lost", "quit", "transferred", "peace_broken", "nuclear"} <= ways
+    src = inspect.getsource(omrade.Area) + inspect.getsource(app)
+    whys = set(re.findall(r'(?:why=|_log_out\(c, seat, |leave\(area, c, False, )"(\w+)"', src))
+    assert {"epok", "stangd", "sparkad", "overksam", "lamnad"} <= whys
+    assert ways | whys <= set(statistik.WAYS)
 
 
 def test_the_output_has_only_numbers_and_times(root, capsys):

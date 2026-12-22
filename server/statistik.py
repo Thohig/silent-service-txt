@@ -14,8 +14,8 @@ Bara antal och tider: aldrig en spelares eller adress hash, ett namn eller ett s
 - **Dötiden** (`server/dotid.py`, speltid): luckorna mellan händelserna i varje besök, som i `kalibrering/`. Mäts sedan S1;
   `besok` är hur många besök som har en mätning.
 
-Med `dygn` räknas besök, sessioner och händelser som slutade (eller hände) de senaste dygnen. Loggen roteras: `fran` säger hur
-långt bak den når. Provet efter en utläggning (U2) är en ny spelare med en session på under en minut: `korta`."""
+Med `dygn` räknas besök, sessioner och händelser som slutade (eller hände) de senaste dygnen, och de besök som pågår nu
+(`Visit.open`). Loggarna roteras var för sig: `fran` säger hur långt bak områdets egen logg når (för alla hav: den äldsta). Provet efter en utläggning (U2) är en ny spelare med en session på under en minut: `korta`."""
 from __future__ import annotations
 
 import calendar
@@ -34,9 +34,11 @@ GONE_S = 24 * 3600              # så här länge borta är en spelare borta (`s
 WAYS = {
     "lost": "sänkt", "own_boat_sunk": "hemkallad, sänkt en egen båt", "neutral_sunk": "avbruten, sänkt ett civilt fartyg",
     "forced": "tvingad upp", "patrol_done": "patrullen klar", "patrol_end": "patrulltiden ute",
+    "peace_broken": "hemkallad, bröt freden", "nuclear": "kärnladdningen avfyrad",
     "quit": "avbruten av kaptenen", "transferred": "på väg till ett annat hav",
     "utloggad": "utloggad, båten kvar", "overksam": "borta från skärmen", "sparkad": "uttagen av servern",
     "lamnad": "lämnad för ett annat hav", "overgiven": "övergiven, platsen till en annan", "stangd": "servern stängdes",
+    "epok": "havet började om",
 }
 
 
@@ -49,6 +51,7 @@ class Visit:
     way: str = ""
     patrol: int | None = None           # speltid i patrullen när kaptenen gick
     dead: dict | None = None            # `Dotid.summary`
+    open: bool = False                  # kaptenen är inne nu (utan `t1` och inte `open`: avbrutet, processen dog)
 
 
 def _time(row: dict) -> float | None:
@@ -65,16 +68,21 @@ def _rows(root: Path) -> list[tuple[float, dict]]:
 
 
 def visits(rows: list[tuple[float, dict]]) -> list[Visit]:
-    """Besöken, i den ordning de började. En rad `ut` från före S1 saknar utfall och tid i patrullen: de fås ur
-    `bat_sankt` och ur när båten togs första gången (`in` med `ny`), om raderna finns kvar."""
+    """Besöken, i den ordning de började. En rad `ut` från före S1 (utan `patrull`) saknar utfall och tid i patrullen:
+    de fås ur `bat_sankt` och ur när båten togs första gången (`in` med `ny`), om raderna finns kvar. En rad från S1 utan
+    `utfall` är en patrull som pågår, också när båten en gång sänkts (området startat om från en kopia).
+
+    Ett besök utan `ut` pågår (`open`) om det är platsens och spelarens senaste och området inte börjat om sedan dess."""
     out: list[Visit] = []
     inside: dict[tuple, Visit] = {}         # (område, plats) → besöket som pågår
     began: dict[tuple, int] = {}            # (område, båtens id) → havets tid när den togs
     sunk: set[tuple] = set()
+    fresh: dict[str, float] = {}            # området → när det senast började om (`epok`, `starta_om`)
     for t, r in rows:
         slag, area = r.get("slag"), r.get("omrade")
         seat, boat = (area, r.get("bat")), (area, r.get("id"))
-        if slag == "epok":                  # ett nytt hav: samma id:n en gång till
+        if slag in ("epok", "starta_om"):   # ett annat hav, eller en äldre kopia av det: samma id:n en gång till
+            fresh[area] = t
             began = {k: v for k, v in began.items() if k[0] != area}
             sunk = {k for k in sunk if k[0] != area}
         elif slag == "bat_sankt":
@@ -86,9 +94,13 @@ def visits(rows: list[tuple[float, dict]]) -> list[Visit]:
             out.append(v)
         elif slag == "ut" and (v := inside.pop(seat, None)) is not None:
             v.t1 = t
-            v.way = r.get("utfall") or ("lost" if boat in sunk else r.get("skal") or "utloggad")
-            v.patrol = r.get("patrull", r["hav"] - began[boat] if boat in began and "hav" in r else None)
+            old = "patrull" not in r        # från före S1
+            v.way = r.get("utfall") or ("lost" if old and boat in sunk else r.get("skal") or "utloggad")
+            v.patrol = r["hav"] - began[boat] if old and boat in began and "hav" in r else r.get("patrull")
             v.dead = r.get("dotid")
+    newest = {v.who: v for v in out}
+    for v in inside.values():
+        v.open = newest[v.who] is v and v.t0 >= fresh.get(v.area, v.t0)
     return out
 
 
@@ -137,6 +149,14 @@ def _dead(vs: list[Visit]) -> dict:
         out["jagad_andel"], out["speltid_h"] = round(st["busy"], 3), round(st["hours"], 1)
         out["handelser"] = st["counts"]
     return out
+
+
+def _since(root: Path, area: str, rows: list[tuple[float, dict]], since: float) -> str | None:
+    """Hur långt bak områdets siffror når: dess egen logg (inte lobbyns rader om det, den roteras för sig), eller
+    gränsen `since`. Har området ingen egen logg: dess äldsta rad i de andra."""
+    own = [t for r in handelser.read(handelser.files(root, area)) if (t := _time(r)) is not None]
+    ts = own or [t for t, r in rows if r.get("omrade") == area]
+    return handelser.stamp(max(min(ts), since)) if ts else None
 
 
 def _numbers(rows: list[dict], vs: list[Visit], runs: list[list[Visit]], last: list[Visit]) -> dict:
@@ -191,17 +211,22 @@ def collect(root: Path, area: str | None = None, days: float | None = None, now:
     last = [r[-1] for r in {r[-1].who: r for r in runs}.values() if r[-1].t1 is not None and now - r[-1].t1 >= GONE_S]
 
     def inside(v: Visit) -> bool:
-        return (v.t0 if v.t1 is None else v.t1) >= since and (area is None or v.area == area)
+        return (v.open or (v.t0 if v.t1 is None else v.t1) >= since) and (area is None or v.area == area)
     vs, last = [v for v in vs if inside(v)], [v for v in last if inside(v)]
     runs = [r for r in runs if inside(r[-1])]
     use = [r for t, r in rows if t >= since and (area is None or r.get("omrade") == area)]
     keys = sorted({v.area for v in vs} | {r["omrade"] for r in use if r.get("omrade")})
+    if area is not None:
+        first = _since(root, area, rows, since)
+    else:
+        first = handelser.stamp(max(rows[0][0], since)) if rows else None
     return {
-        "tid": handelser.stamp(now), "fran": handelser.stamp(max(rows[0][0], since)) if rows else None,
+        "tid": handelser.stamp(now), "fran": first,
         "dygn": days, "omrade": area,
         "alla": {**_numbers(use, vs, runs, last), "sparrar": _bans(use)},
-        "omraden": {k: _numbers([r for r in use if r.get("omrade") == k], [v for v in vs if v.area == k],
-                                [r for r in runs if r[-1].area == k], [v for v in last if v.area == k]) for k in keys},
+        "omraden": {k: {"fran": _since(root, k, rows, since),
+                        **_numbers([r for r in use if r.get("omrade") == k], [v for v in vs if v.area == k],
+                                   [r for r in runs if r[-1].area == k], [v for v in last if v.area == k])} for k in keys},
     }
 
 
@@ -267,5 +292,5 @@ def text(r: dict) -> str:
             f"{b['administratoren']}; hävda {b['havda']}, nekade inpasseringar {b['nekade_inpasseringar']}, "
             f"uttagna {b['sparkade']}")
     for key, n in r["omraden"].items():
-        out += ["", *_block(key, n)]
+        out += ["", *_block(key if r["omrade"] else f"{key} (från {n['fran']})", n)]
     return "\n".join([*out, "", bans])

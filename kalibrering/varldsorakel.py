@@ -257,7 +257,7 @@ class WorldOrakel:
             elif (r0 := self.rest.pop(bid, None)) is not None:
                 o = self.orakel[bid]
                 if o.slow_since is not None:            # tiden i vilan är ingen gång i låg fart (`låg_fart_kvar`)
-                    o.slow_since += t - r0[0]
+                    o.slow_rest += t - r0[0]
             # regel 4
             if in_boats and not g.over and not resting and seat.who not in ("kapten", "starpom"):
                 self.flag("utan_befäl", bid, f"i havet med '{seat.who}'", key=seat.who)
