@@ -190,7 +190,11 @@ PHRASES = {
     "radio.suggest.look": lambda d: "Kapten, radio. Vi är på periskopdjup för lägesrapporten. Föreslår en "
     "rundblick i periskopet innan vi sänder: flyg eller fartyg nära ser vi först.",
     "radio.suggest.leave": lambda d: "Kapten, radio. Rapporten är sänd. Pejlade de oss söker flyget och jagarna "
-    f"här först. Föreslår att vi lämnar platsen under skiktet: djup {d['depth']}, fart {d['speed']}.",
+    + (f"här först. Föreslår att vi lämnar platsen under skiktet: djup {d['depth']}, fart {d['speed']}."
+       if not d.get("shallow") else
+       "här först. Vi kommer inte djupare än periskopdjup här. Föreslår att vi lämnar platsen ändå: "
+       f"fart {d['speed']}." if d["depth"] is None else
+       f"här först. Föreslår att vi lämnar platsen så djupt vi kan här: djup {d['depth']}, fart {d['speed']}."),
     "radio.suggest.task_report": lambda d: f"Kapten, radio. Staben vill ha kurs och fart på "
     f"styrkan, och plottet har en lösning på {d['designation']}. " + (
         f"Föreslår att vi sänder rapporten nu. Det tar cirka {d['seconds']} sekunder, och risken "
@@ -307,8 +311,12 @@ RU_PHRASES = {
     "radio.suggest.look": lambda d: f"{R.CAPTAIN}, радист. Мы на перископной глубине для донесения. Предлагаю "
     "осмотреться в перископ перед передачей.",
     "radio.suggest.leave": lambda d: f"{R.CAPTAIN}, радист. Донесение передано. Если нас запеленговали, искать "
-    f"будут здесь. Предлагаю уйти с места под слой скачка: глубина {R.count(d['depth'], R.METER)}, ход "
-    f"{R.count(d['speed'], R.KNOT)}.",
+    + (f"будут здесь. Предлагаю уйти с места под слой скачка: глубина {R.count(d['depth'], R.METER)}, ход "
+       if not d.get("shallow") else
+       "будут здесь. Глубже перископной здесь нельзя. Предлагаю всё равно уйти с места: ход "
+       if d["depth"] is None else
+       f"будут здесь. Предлагаю уйти с места, глубже здесь нельзя: глубина {R.count(d['depth'], R.METER)}, ход ")
+    + f"{R.count(d['speed'], R.KNOT)}.",
     "radio.suggest.task_report": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт курс и скорость "
     f"отряда. Есть решение: {R.contact(d['designation'])}. " + (
         f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "

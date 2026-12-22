@@ -372,7 +372,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Har staben gett en spaningsuppgift och plottet en lösning föreslår han i stället hela rapporten (`radio.suggest.task_report`),
   som också är lägesrapporten; den korta bär inga kontakter och räknas inte som spaningens rapport (`_task_reported_t`).
   När rapporten gått föreslår han att lämna platsen under skiktet (`radio.suggest.leave`, djup 100, fart 8 på turbinen,
-  4 på smygmotorn): pejlade de oss söker flyget och jagarna där först.
+  4 på smygmotorn): pejlade de oss söker flyget och jagarna där först. Djupet går genom `Station.dive_depth()` (30 m över
+  kortets botten framåt eller en färsk lodning, och skrovets gräns), och då säger han "så djupt vi kan här"; går det inte att
+  komma under periskopdjup föreslår han bara farten, aldrig så att propellern kaviterar (`RadioStation._leave_advice`).
   Översikten säger "nästa 09:00, om 1 h; lägesrapport 13:30". Går sambandstiden utan rapport frågar staben vid nästa
   tillfälle ("LÄGESRAPPORTEN KL 07.30 SAKNAS"), andra gången i rad "INGEN LÄGESRAPPORT SEDAN KL … BEKRÄFTA ATT NI ÄR
   OSKADDA" (`Headquarters.schedule_missed`; inte hemkallade). Rapporten ger staben en färsk bild av vårt läge (uppgifterna

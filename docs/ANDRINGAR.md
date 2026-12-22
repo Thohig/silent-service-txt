@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – Två fel i besättningens råd: "lämna platsen" och farten efter botten
+
+- **I spel:** radion föreslår inte längre `djup 100` där kortet visar 50 meter. Den går så djupt botten och skrovet tillåter ("så djupt
+  vi kan här: djup 45"), och kommer vi inte under periskopdjup föreslår den bara farten, aldrig så att propellern kaviterar.
+- **En fart efter `botten`** tar båten till ett säkert djup i stället för rakt i grunden: där vi är, men 30 meter över den botten
+  navigatören känner till. Han säger det: "Vi avbryter vägen ned till botten och går på 90 meter" eller "Vi lättar från botten,
+  upp till 90 meter". Kaptenens eget djup går före. Ett djup som navigatören nekar avbryter inte nedläggningen.
+- **Kortet och ekolodet, aldrig sanningen:** är kortet fel är rådet fel, som förut.
+- **Var:** `RadioStation._leave_advice`, `BottomMixin._lift` och `_depth_off_bottom` (`stations/navigation/bottom.py`). Tester:
+  `tests/test_tre_fel.py`. Hittat av botkaptenen (Clyde, frö 8 och 13).
+- **Kalibrering:** fingeravtrycket är oförändrat: scenarierna når inte de lägena på 30 minuter.
+
 ## 2026-12-22 – 9.1: scenariernas upplägg i världen
 
 - **I spel:** ingen skillnad än. Världen kan nu lägga ut ett scenarios styrkor runt en båt, i sin egen tid och sitt eget väder,

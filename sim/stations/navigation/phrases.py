@@ -129,7 +129,9 @@ PHRASES = {
     + ". Sakta i en knop och går ned.",
     "nav.settle.refused": lambda d: f"Kapten, {d['reason']}.",
     "nav.settle.already": lambda d: "Vi ligger redan på botten, kapten.",
-    "nav.settle.lift": lambda d: "Vi lättar från botten.",
+    "nav.settle.lift": lambda d: "Vi lättar från botten" + (f", upp till {d['depth']} meter." if "depth" in d else "."),
+    "nav.settle.aborted": lambda d: "Vi avbryter vägen ned till botten"
+    + (f" och går på {d['depth']} meter." if "depth" in d else "."),
     "nav.settle.not_reached": lambda d: f"Kapten, vi är på {d['depth']:.0f} meter och har inte "
     "nått botten. Kortet stämmer inte här. Föreslår ekolod.",
     "nav.suggest.settle": lambda d: "Kapten, navigatören. Vi är över grunt vatten, kortet visar "
@@ -597,7 +599,10 @@ RU_PHRASES = {
     "nav.settle.ack": lambda d: f"Есть, ложимся на грунт. Глубина около {R.count(d['depth'], R.METER, "gen")}. "
     "Ход один узел, погружаемся.",
     "nav.settle.already": lambda d: "Мы уже лежим на грунте, товарищ командир.",
-    "nav.settle.lift": lambda d: "Отрываемся от грунта.",
+    "nav.settle.lift": lambda d: "Отрываемся от грунта"
+    + (f", всплываем на {R.count(d['depth'], R.METER, "acc")}." if "depth" in d else "."),
+    "nav.settle.aborted": lambda d: "Покладку на грунт прекращаем"
+    + (f", глубина {R.count(d['depth'], R.METER)}." if "depth" in d else "."),
     "nav.bfix.start": lambda d: f"Есть, определяемся по глубинам. {d['n']} промеров за "
     f"{R.count(d['minutes'], R.MINUTE, "acc")}. Держите курс и ход, эхолот слышно.",
     "nav.fairway": lambda d: f"Есть, идём по фарватеру, курс {R.course(d['course'])}. "

@@ -34,7 +34,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `position`: den korta rapporten, `radio.closing`), förvarningen försöks igen om ett veto (2 min efter en order nedåt)
   stoppade den, och den
   säger vad som kom efter förra sändningen (`after`), en sänd rapport ⇒ förslaget att lämna platsen
-  (`radio.suggest.leave`, `LEAVE_DEPTH`, `LEAVE_KN`), och missad sambandstid ⇒ `Headquarters.schedule_missed`. `up_depth()` säger hur grunt radion behöver oss (30 eller 50 m); sonar föreslår inte
+  (`radio.suggest.leave`, `LEAVE_DEPTH` eller så djupt kortet tillåter, `LEAVE_KN`), och missad sambandstid ⇒ `Headquarters.schedule_missed`. `up_depth()` säger hur grunt radion behöver oss (30 eller 50 m); sonar föreslår inte
   skiktet och starpom säger nej till djupare under tiden. Långvågens kvalitet (`_vlf_quality`, fasta
   regler): mörker, fart ≤ 3 kn och djup ≤ 40 m ger var sitt plus, två ⇒ hel; annars stympad: remsan
   med nummer "?" och oläsbara grupper (`garble`, 45 % ░, `rng_for("radio")`), `radio.garbled` en gång per
