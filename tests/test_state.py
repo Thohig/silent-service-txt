@@ -908,3 +908,28 @@ def test_a_world_patrol_with_two_boats_is_saved_with_both():
             b2.run(1)
     for n, (b1, b2) in enumerate(zip(bots, bots2)):
         _same(b1.log, b2.log, f"båt {n}")
+
+
+def test_a_boat_saved_before_the_signal_lamp_hears_that_it_is_followed():
+    """Hav sparade före ytlägets regler (sparformat 5) saknar kunskapens prenumeration på `LampSeen`: båten fick aldrig
+    veta att jagaren följer den."""
+    from sim.events import LampSeen
+    from sim.scenario.varld import world_patrol_room
+    from sim.sea import Sea
+    scs = world_patrol_room(random.Random(2), boats=2)
+    sea = Sea(scs[0].world)
+    for sc in scs:
+        Game(sc, seed=2, sea=sea)
+    old = json.loads(json.dumps(sea.to_state()))
+    lamp = {"$c": "sim.events:LampSeen"}
+    for o in old["objects"]:
+        if o["c"] == "sim.events:EventBus":
+            o["s"]["handlers"]["$d"] = [p for p in o["s"]["handlers"]["$d"] if p[0] != lamp]
+    assert "_on_lamp" not in json.dumps(old)
+    old["version"] = 5
+    new = Sea.from_state(old)
+    for g in new.games:
+        g.bus.publish(LampSeen(g.now, "S-1"))
+        assert g.knowledge.followed(g.now)
+    for x in Sea.from_state(new.to_state()).games:              # sparat och läst igen: en gång, inte två
+        assert [h.__self__ for h in x.bus._handlers[LampSeen]] == [x.knowledge]

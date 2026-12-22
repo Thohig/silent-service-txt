@@ -816,7 +816,7 @@ class OfficerStation(BarometerMixin, Station):
                          alarm=close)
             if close:
                 self._air_close_t = self.now
-            if close and (d := self.dive_depth(60)) is not None:   # också när vi kommer upp igen
+            if close and (d := self.down_depth(60)) is not None:   # också när vi kommer upp igen
                 # obesvarat glesas det ut (flygradarn och fartygsradarn turades om, "djup 60" en gång i
                 # minuten medan kaptenen teg); ett annat skäl har egen nyckel och kommer fram
                 self.suggest("down_air", "off.suggest.down",
@@ -906,7 +906,7 @@ class OfficerStation(BarometerMixin, Station):
                     masts = self.own.masts_up(self.now) or st.depth < PERISCOPE_DEPTH - 4
                     self.say("off.esm", {"bearing": b, "strength": strength, "masts": masts}, kind="contact",
                              alarm=strength == "mycket stark")
-                if strength == "mycket stark" and (d := self.dive_depth(60)) is not None and \
+                if strength == "mycket stark" and (d := self.down_depth(60)) is not None and \
                         self._suggested.get("down_air", -10**9) < self.now - 5 and \
                         not (self.own.surfaced and self.game.knowledge.followed(self.now)):
                     # (följer de oss i ytläge utan att skjuta är radarn ingen nyhet)
