@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – D1: flyget fäller sonarbojar medan det söker
+
+- **I spel (världen):** ubåtsjaktflyget lägger ut ett mönster av bojar när fienden söker, inte bara när det redan har ett läge.
+  "Små plask i bäring 127, inget motorljud. Svagt, ett par sjömil bort eller mer. Troligen sonobojar", och vid det tredje:
+  "Flyget lägger ut sonobojar i ett mönster: de söker en ubåt här."
+- **När:** en ring kring en pejling eller sänkning yngre än 3 h (en gång per tecken), annars en linje när beredskapen är uppe.
+  Inget i lugn, och inget medan en jagare har ett läge på en ubåt.
+- **Bojarna lyssnar** passivt. En boj som hör båten tre gånger i rad ger flygplanet och jagarna ett läge med 1 nm osäkerhet. Det är
+  ovanligt: de är till för att höras, inte för att fånga.
+- **Var:** `sim/buoys.py` (`BuoySearch`), två rader i `sim/campaign.py`, `sonar.buoy.field` i `stations/sonar_room.py`.
+  Tester: `tests/test_buoys.py`. `docs/system/scenarier.md` (Bojfältet).
+- **Kalibrering:** fälten försvagades två gånger på vägen. Slutversionen: verktygsboten förlorar 7 av 64
+  båtar före och 7 efter. Dötiden är i stort sett oförändrad: andelen av de ojagade luckorna som är längre än 30 min gick
+  från 36 till 35 %. Siffrorna i `kalibrering/README.md`. Scenarierna är oförändrade (`kontroll.py` som baslinjen).
+
 ## 2026-12-22 – D1: barometern faller före väderomslaget
 
 - **I spel (världen):** "Barometern faller, 1,8 millimeter på 2 timmar. Sjön blir grövre, och periskopdjupet blir svårt i natt."
