@@ -185,6 +185,33 @@ describe("kaptenens steg", () => {
     expect(skarm.vy?.namn).toBe("utsikt");
   });
 
+  it("under rundturen står det han själv öppnar kvar när han kommer till centralen", () => {
+    const { skarm, ar } = ombord();
+    ar("radiohytt", {}, { tour: "utsikt" });
+    ar("maskinrum", {}, { tour: "utsikt" });
+    skarm.order("sonar");
+    ar("central", {}, { tour: "utsikt" });
+    expect(skarm.vy?.namn).toBe("sonar");
+    ar("maskinrum", {}, { tour: "utsikt" });
+    skarm.order("översikt");
+    ar("central", {}, { tour: "utsikt" });
+    expect(skarm.vy).toBeNull();
+  });
+
+  it("slutar rundturen i ett annat rum visas rummet, inte översikten", () => {
+    const { skarm, ar } = ombord();
+    ar("central", {}, { tour: "hytt" });
+    ar("cabin", {}, { tour: "hytt", command: "starpom" });
+    ar("cabin", {}, { tour: null, command: "starpom" });
+    expect(skarm.vy?.namn).toBe("avdelningarna");
+    ar("torn", {}, { tour: "sonar", command: "starpom" });
+    ar("torn", {}, { tour: null, command: "starpom" });
+    expect(skarm.vy?.namn).toBe("utsikt");
+    ar("central", {}, { tour: "sonar", command: "captain" });
+    ar("central", {}, { tour: null });
+    expect(skarm.vy).toBeNull();
+  });
+
   it("instrumenten finns i centralen: en panel ur ett rum går dit, men tar inte befälet från starpom", () => {
     const { skarm, ar, skickat } = ombord();
     ar("maskinrum");

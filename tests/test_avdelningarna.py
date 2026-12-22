@@ -320,11 +320,16 @@ def _charge(g, nm, level=acoustics.EXPLOSION_REAL):
     g.tick()
 
 
-@pytest.mark.parametrize("nm,shakes", [(0.1, True), (0.7, False), (1.5, False), (3.0, False)])
-def test_a_charge_shakes_the_boat_only_when_it_is_near(nm, shakes):
-    """En skarp laddning långt bort hörs som en liten: samma tröskel för alla slag, aldrig starkare längre bort."""
+@pytest.mark.parametrize("kn", [4.0, 12.0, 20.0])
+@pytest.mark.parametrize("nm,shakes", [(0.027, True), (0.081, True), (0.7, False), (1.5, False), (3.0, False)])
+def test_a_charge_shakes_the_boat_only_when_it_is_near(nm, shakes, kn):
+    """50 m, 150 m och långt bort. En skarp laddning långt bort hörs som en liten: samma tröskel för alla slag, aldrig
+    starkare längre bort, och vårt eget buller i fart gör inte tryckvågen svagare."""
     g, _ = _game()
-    g.boat.state.depth = g.boat.state.ordered_depth = 60.0
+    g.boat.sys.propulsion = "turbine"
+    s = g.boat.state
+    s.depth, s.speed = 60.0, kn
+    s.ordered_depth, s.ordered_speed = 60.0, kn
     g.tick()
     _charge(g, nm)
     g.invalidate_views()

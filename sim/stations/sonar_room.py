@@ -185,7 +185,7 @@ CHARGE_MIN_M = 50.0
 CHARGE_MARGIN_DB = 4.0
 CHARGE_TL_SIGMA_Q = (4.0, 9.0, 17.0)     # osäkerheten i dB under detta: säker, god, osäker
 NEAR_SE = 110                            # så starkt: nära
-SHAKE_SE = 105                           # en sjunkbomb så stark skakar båten (~600 m, det maskin känner av en skarp)
+SHAKE_RL = 173.0                         # mottagen nivå (dB) då en sjunkbomb skakar båten: en skarp på ~550 m
 
 AMBIENT_EVERY_S = 60        # havsbruset läses av så här ofta
 AMBIENT_REPORT_DB = 2.0     # så stor ändring säger sonaren till om
@@ -1071,8 +1071,9 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                 bus.publish(HuntSigns(self.now, "splash"))
                 self._evasive_depth(cooldown=60, cause="charges")
         elif ev.kind == "explosion":
-            # genom skrovet, ur den mottagna nivån: profilens `HeardEvent.near` har en tröskel per slag
-            shook = ev.se > SHAKE_SE and not ev.own_weapon and not ev.nuclear
+            # genom skrovet, ur den mottagna nivån utan avdrag för vårt eget buller: tryckvågen är lika stark i full fart
+            # (profilens `HeardEvent.near` räknar med bullret och har en tröskel per slag)
+            shook = ev.rl > SHAKE_RL and not ev.own_weapon and not ev.nuclear
             self.bangs = (*(b for b in self.bangs if self.now - b[0] <= BANG_FELT_S), (self.now, shook))
             if ev.se > 160 and ev.nuclear:     # en vanlig torped i vårt eget skrov är ingen kärnladdning (7.0)
                 if self._dedupe("nuclear", 60):

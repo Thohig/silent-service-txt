@@ -189,6 +189,7 @@ export class Spelskarm {
   private ga(rum: Rumsnamn): void {
     this.stangFjarr();
     if (!this.kanGa || rum === this.rum) return;
+    this.hamtad = false;
     if (this.hand(avdelning(rum).ga)) this.paVag = { rum, nar: this.klockan() };
   }
 
@@ -246,26 +247,29 @@ export class Spelskarm {
     const forst = this.plats === null;
     this.plats = s.captain_at;
     this.paVag = null;
+    const hamtad = this.hamtad;                  // rundturen hämtade honom: stegets vy är redan öppen
+    this.hamtad = false;
     const vy = s.captain_at === "central" ? null : s.captain_at === "torn" ? "utsikt" : "avdelningarna";
     if (vy === null) {
-      if (this.tur !== null) this.turvyn(this.tur);            // rundturen hämtade honom: stegets vy står kvar
-      else if (!forst && (this.vy?.namn === "avdelningarna" || this.vy?.namn === "utsikt")) this.oppna(null);
+      if (!hamtad && !forst && (this.vy?.namn === "avdelningarna" || this.vy?.namn === "utsikt")) this.oppna(null);
     } else if (this.vy?.namn !== vy) this.oppna(vy);
   }
 
   /** Starpoms rundtur vid kajen (7.6): vyn steget gäller, ur läget. Vyn byts en gång per steg; däremellan är Tab fri. */
   private tur: string | null = null;
+  /** Rundturen har skickat kaptenen till centralen, men läget har inte sagt att han är där. */
+  private hamtad = false;
 
   private rundturen(steg: string | null): void {
     if (steg === this.tur) return;
     this.tur = steg;
     // starpom visar runt från centralen: har kaptenen gått iväg under rundturen följer han med till nästa steg
-    if (steg !== null && this.rum !== "central" && this.spel?.vyer.status?.command !== "starpom") this.ga("central");
-    this.turvyn(steg);
-  }
-
-  private turvyn(steg: string | null): void {
-    if (steg === "logg") {
+    if (steg !== null && this.rum !== "central" && this.spel?.vyer.status?.command !== "starpom") {
+      this.ga("central");
+      this.hamtad = this.pagaende === "central";
+    }
+    if (steg === null && this.rum !== "central") this.oppna(this.rum === "torn" ? "utsikt" : "avdelningarna");   // slut: rummet han är i
+    else if (steg === "logg") {
       this.oppna(null);
       this.loggbok.oppna();
     } else this.oppna(steg === "översikt" ? null : steg === "hytt" ? "avdelningarna" : steg);
