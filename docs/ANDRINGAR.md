@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – Omplaceringen kräver ja från två nätadresser
+
+- **I världen** räckte det att två spelare i samma hem ville ha bort en tredje: den ene begärde och den andre sade ja. Nu måste
+  ja-rösterna komma från minst två olika nätadresser (kaptenens beslut). Två i samma hem får fortfarande båda rösta, men
+  behöver ett ja utifrån. De andra kraven står kvar: minst tre kaptener, minst två ja, två tredjedelar av svaren.
+- **Den som begär** räknas som förut som ett ja, med sin adress. Adressen gäller från när ordern gavs, också om kaptenen sedan
+  tappar förbindelsen eller byter nät.
+- **Faller begäran på detta** får ingen veta något, precis som när rösterna inte räcker. Händelseloggen säger skälet:
+  `samma_adress` eller `roster`.
+- **Samma adress** är samma sak som i gränsen för båtar per adress: IPv4-adressen eller IPv6-nätet /64, som en saltad hash. Den
+  finns bara i minnet, aldrig i områdets sparfil.
+- **Var:** `server/omplacering.py` (`apart`, `Moves.before` och `after`), `Area.message`. Tester: `tests/test_omplacering.py`.
+  Spelet är oförändrat.
+
 ## 2026-12-22 – Sovjetisk står kvar i plottet
 
 - **Felet** (rest från granskningen av G4): en av våra båtar sedd i månljus ("ubåt i ytläge, sovjetisk (Projekt 627)", osäker) blev

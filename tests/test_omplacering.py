@@ -13,6 +13,7 @@ from websockets.sync.client import connect as ws_connect
 
 from server.admin import _ban_line
 from server.app import Server
+from server.granser import Guard
 from server.handelser import recent, short
 from server.omplacering import HOUR_S, NEW_S, VOTE_S, passes
 from server.omrade import Area, area_path
@@ -167,6 +168,118 @@ def test_the_time_runs_out_and_the_silent_do_not_count(tmp_path):
     s.say(3, "staben nej")                                              # för sent
     s.steps(10)
     assert len([r for r in s.log() if r["vad"] == "rost"]) == 1
+
+
+# ---------------------------------------------------------------------- två nätadresser (kaptenens beslut 2026-12-22)
+def _homes(s: Sea, *ips: str) -> None:
+    """Kaptenernas adresser, hashade som lobbyn gör det."""
+    guard = Guard(b"salt" * 8)
+    for i, ip in enumerate(ips):
+        s.a.addrs[i] = guard.address(ip)
+
+
+V6 = "2001:db8:1:2::"
+
+
+@pytest.mark.parametrize("ips, ok", [
+    (("203.0.113.5", "198.51.100.1", "203.0.113.5"), False),            # den som begär och den som svarar i samma hem
+    ((V6 + "a", "198.51.100.1", V6 + "ffff:1"), False),                 # samma IPv6-nät (/64), två datorer
+    (("203.0.113.5", "198.51.100.1", "::ffff:203.0.113.5"), False),     # samma IPv4, skriven som IPv6
+    (("203.0.113.5", "198.51.100.1", "203.0.113.6"), True),
+    ((V6 + "a", "198.51.100.1", "2001:db8:1:3::a"), True),
+    (("203.0.113.5", "198.51.100.1", "198.51.100.1"), True)])           # den utpekades adress spelar ingen roll
+def test_the_yes_must_come_from_two_addresses(tmp_path, ips, ok):
+    s = Sea(tmp_path, 3)
+    _homes(s, *ips)
+    s.say(0, f"begär omplacering {s.name(1)}")
+    s.request(0, 1)
+    s.say(2, "staben ja")
+    s.steps()
+    assert bool(s.decisions()) is ok and s.a.moves.vote is None
+    row = s.log()[-1]
+    assert (row["ja"], row["nej"], row["omplaceras"], row.get("skal")) == (2, 0, ok, None if ok else "samma_adress")
+    s.run(20)
+    if not ok:                                                          # ingen får veta något, som när rösterna inte räcker
+        assert not any(t.startswith(("radio.telegram", "radio.message")) for i in (0, 1) for t in s.types(i))
+        assert s.refusal(2, 1) == "provad"
+    assert not any(ip in line for f in tmp_path.rglob("*.jsonl") for line in f.read_text().splitlines() for ip in ips)
+
+
+def test_two_in_the_same_home_need_a_yes_from_another(tmp_path):
+    for third, ok in (("staben ja", True), ("staben nej", False)):
+        s = Sea(tmp_path / third[-3:].strip(), 4)
+        _homes(s, "203.0.113.5", "198.51.100.1", "203.0.113.5", "192.0.2.7")
+        s.request(0, 1)
+        s.say(2, "staben ja")
+        s.say(3, third)
+        s.steps()
+        assert bool(s.decisions()) is ok                                # två ja av tre räcker annars
+        assert s.log()[-1].get("skal") == (None if ok else "samma_adress")
+
+
+def test_too_few_votes_is_the_reason_before_the_address(tmp_path):
+    s = Sea(tmp_path, 3)
+    _homes(s, *["203.0.113.5"] * 3)
+    s.request(0, 1)
+    s.say(2, "staben nej")
+    s.steps()
+    assert s.log()[-1]["skal"] == "roster"
+
+
+def test_the_vote_counts_from_where_it_was_given(tmp_path):
+    """Adressen tas när ordern ges: den som sedan tappar förbindelsen eller kommer tillbaka från en annan adress räknas
+    därifrån, åt båda hållen."""
+    guard = Guard(b"salt" * 8)
+    s = Sea(tmp_path / "a", 4)
+    _homes(s, "203.0.113.5", "198.51.100.1", "192.0.2.7", "192.0.2.8")
+    s.say(0, f"begär omplacering {s.name(1)}")
+    s.a.leave(0)                                                        # begäran sänds medan kaptenen är borta
+    s.request(0, 1)
+    s.say(2, "staben ja")
+    s.a.leave(2)                                                        # borta innan staben läst svaret
+    s.steps()
+    s.say(3, "staben ja")
+    s.a.leave(3)
+    s.steps()
+    assert s.decisions() == [{"spelare": owner(s.keys[1])}]
+    assert [r["adress"] for r in s.log() if r["vad"] == "rost"] == [guard.address(ip)[:16] for ip in ("192.0.2.7", "192.0.2.8")]
+
+    s = Sea(tmp_path / "b", 4)
+    _homes(s, "203.0.113.5", "198.51.100.1", "203.0.113.5", "192.0.2.8")
+    s.say(0, f"begär omplacering {s.name(1)}")
+    s.a.leave(0)
+    s.a.enter(0, s.keys[0], guard.address("192.0.2.99"))                # ett annat nät efter begäran
+    s.say(0, "läget")
+    s.request(0, 1)
+    s.say(2, "staben ja")
+    s.a.leave(2)
+    s.a.enter(2, s.keys[2], guard.address("192.0.2.98"))
+    s.steps()
+    s.say(3, "staben nej")
+    s.steps()
+    assert not s.decisions() and s.log()[-1]["skal"] == "samma_adress"
+
+
+def test_an_unknown_address_is_not_one_of_the_two(tmp_path):
+    s = Sea(tmp_path, 3)
+    s.a.addrs[0] = None
+    s.request(0, 1)
+    s.say(2, "staben ja")
+    s.steps()
+    assert not s.decisions() and s.log()[-1]["skal"] == "samma_adress"
+
+
+def test_the_address_is_not_saved_with_the_area(tmp_path):
+    s = Sea(tmp_path, 4)
+    _homes(s, *(f"192.0.2.{i}" for i in range(4)))
+    s.say(0, f"begär omplacering {s.name(1)}")
+    s.request(0, 1)
+    s.say(2, "staben ja")
+    s.steps()
+    assert s.a.moves.vote is not None
+    s.a.save()
+    text = json.dumps(sparande.read(area_path(tmp_path, s.key)), default=str)
+    assert not any(h[:12] in text for h in s.a.addrs.values())
 
 
 def test_nobody_answers_and_nothing_happens(tmp_path):
@@ -506,8 +619,9 @@ def test_three_captains_vote_through_the_server(lobby, monkeypatch):  # noqa: F8
         a.leave(i, grace=False)
     a.save()
     with contextlib.ExitStack() as stack:
-        conns = [stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None))
-                 for _ in keys]
+        conns = [stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None,
+                                                additional_headers={"X-Forwarded-For": f"203.0.113.{i}"}))   # var sitt hem
+                 for i, _ in enumerate(keys)]
         for ws, k in zip(conns, keys):
             ws.send(json.dumps({"op": "enter", "area": "norska", "player": k, "igen": True}))
             assert "hello" in json.loads(ws.recv(timeout=60))

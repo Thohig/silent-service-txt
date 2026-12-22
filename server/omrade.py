@@ -429,7 +429,7 @@ class Area:
         nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan nyckel får en båt som har en ägare.
         Utan nyckel (eller en som inte ser ut som en) går ingen in: servern skapar aldrig nyckeln själv, för en båt
         som gavs till en nyckel som aldrig nådde webbläsaren vore borta för gott. addr: adressens saltade hash
-        (lobbyn), bara för händelseloggen. chart: det fasta kort klienten har ur sin fil (`sim/chartfile.py`, 7.5).
+        (lobbyn), för händelseloggen och omplaceringens ja (A4), aldrig i sparfilen. chart: det fasta kort klienten har ur sin fil (`sim/chartfile.py`, 7.5).
         crossing: båten som kommer med honom från ett annat område (7.7, `{id, bag}`): in på en ledig plats, eller ramen
         `w` om området är fullt (lobbyn försöker igen). Har han redan en båt i havet här är det den, och den andra väntar.
         ended: varför kaptenens förra båt är borta när området inte vet det (lobbyn: hamnen stängde, `server/hamnen.py`).
@@ -715,9 +715,12 @@ class Area:
         last = self.room.marks[-1] if self.room.marks else None
         try:
             args = json.loads(text).get("a")
+            had = None
             if args and isinstance(args[0], str):
-                self.moves.before(seat.n, args[0])          # en begäran om omplacering (A4): får han?
+                had = self.moves.before(seat.n, args[0])    # en begäran om omplacering (A4): får han?
             seat.handle(text)
+            if had is not None:
+                self.moves.after(seat.n, had, self.addrs.get(c))
         except Exception as e:                              # vad som helst från klienten stänger bara den
             print(f"{self.key}: anslutning {c}: {type(e).__name__}: {e}", file=sys.stderr)
             return [(c, "e", "felaktigt meddelande")]

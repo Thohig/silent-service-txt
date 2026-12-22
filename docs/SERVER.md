@@ -372,8 +372,8 @@ Kaptenerna i ett område kan be staben skicka en annan spelares båt till ett an
   finns bara en att fråga, och två ja vore annars omöjligt. Den kommer genast, inte vid nästa sambandstid, för svarstiden är
   10 min i verklig tid. Svaret är `staben ja` eller `staben nej`; `ja` och `nej` är besättningens. Svaren sänds inte på
   kortvåg och pejlas inte.
-- **Beslutet** när alla som är kvar i området svarat eller tiden är ute: minst två ja och minst två tredjedelar av svaren. Vid nej händer inget och
-  ingen får veta något. En omröstning i taget: nästa begäran väntar tyst på sin tur, och
+- **Beslutet** när alla som är kvar i området svarat eller tiden är ute: minst två ja och minst två tredjedelar av svaren, och
+  ja-rösterna från minst två olika nätadresser (kaptenens beslut 2026-12-22). Vid nej händer inget och ingen får veta något. En omröstning i taget: nästa begäran väntar tyst på sin tur, och
   faller om den som begärde omplaceras eller lämnar området under tiden. Lämnar den utpekade området, eller
   stängs området, är omröstningen avbruten. Timgränserna sparas med området (`omplaceringar` i sparfilen, får saknas).
 - **Ordern ut:** området säger till lobbyn (ramen `m`), som sätter en spärr i spärrlistan på 1 h för nyckeln i det området
@@ -388,8 +388,13 @@ Kaptenerna i ett område kan be staben skicka en annan spelares båt till ett an
 - **Loggen:** slaget `omplacering` med `vad`: `begaran` (`nekad`), `rost` (`svar`), `utfall` (`ja`, `nej`, `fragade`,
   `omplaceras`, eller `avbruten`) och `utford` (`till`), med hashens början för spelaren och den utpekade och deras adresser:
   `sudo k114-admin logg --typ omplacering`.
-- **Kvar:** två kaptener på samma adress (A1:s gräns är två båtar) räcker för begäran och ett ja, så ett hushåll kan
-  omplacera en tredje. Skyddet är timgränserna och loggen; en röst per adress är ett beslut (`docs/TODO.md`).
+- **Två nätadresser:** två spelare i samma hem får båda rösta, men behöver ett ja från en annan adress; den som begär räknas
+  som ett ja, med sin adress. Adressen är samma saltade hash som räknar båtarna per adress (`Guard.address`, A1): IPv4-adressen
+  eller IPv6-nätet /64, ur `X-Forwarded-For` bakom Caddy. Den tas när ordern ges, så att den som sedan tappar
+  förbindelsen eller byter nät räknas rätt, och finns bara i minnet. Öppnas området igen medan en begäran väntar på
+  sambandstiden gäller adressen när den kommer fram, och en okänd adress räknas inte som en egen. Faller begäran på detta säger
+  ingen något; loggens `utfall` har `skal` `samma_adress` (annars `roster`). En spelare med två nät (telefonens och hemmets) kommer
+  förbi: då är timgränserna och loggen skyddet.
 - **Proven:** `tests/test_omplacering.py` (varje regel med tre och fyra kaptener, sändningen, uppspelningen, spärren, valet
   av område, fullt, och hela vägen genom en lokalt startad server) och klientens `test/omplacering.test.ts`.
 

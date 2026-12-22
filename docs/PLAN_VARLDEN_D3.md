@@ -408,7 +408,7 @@ utloggning, och platsen blir ledig. Krisen som inte tippar på ett skott är en 
 från början i dag. Fingeravtrycket orört (bara rummet och servern).
 **A4** *(byggt 2026-12-22, `server/omplacering.py`, `sim/stations/radio/moves.py`, `tests/test_omplacering.py`)*, omplacering
 genom omröstning (kaptenens beslut 2026-12-20): `begär omplacering B-130` går med radion när minst tre kaptener är i
-området, staben frågar de andra (`staben ja`, `staben nej`, 10 min), och med minst två ja och två tredjedelar av svaren för
+området, staben frågar de andra (`staben ja`, `staben nej`, 10 min), och med minst två ja, från två olika nätadresser (beslutat 2026-12-22), och två tredjedelar av svaren för
 starpom båten till ett grannområde med 7.7:s överfart; kaptenen spärras från området i en timme (A2:s spärrlista, per
 område). Skydden, loggen och det som återstår står i `docs/SERVER.md` § 3.
 **T1** *(byggt 2026-12-21, `sim/tma.py` `_warm_fit`, `Knowledge.resolve`; siffrorna i `kalibrering/README.md`, Profilering)*,
