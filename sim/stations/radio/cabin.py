@@ -44,6 +44,7 @@ rooms.register({
     "radio.dial": lambda d: "Ratten vrids genom bruset, efter Moskva.",
     "radio.intercept": lambda d: "Amerikanska röster i bruset. Det som går att uppfatta skrivs ned.",
     "radio.moscow": lambda d: f"Ur högtalaren: »{d['text']}«",
+    "radio.moscow.silent": lambda d: "Ur högtalaren bara bärvågen. Moskva sänder ingenting.",
     "radio.deaf": lambda d: "Så här djupt når inga stationer. Bara brus.",
     "radio.ice": lambda d: "Antennen kommer inte upp genom isen. Bara brus.",
     "radio.broken": lambda d: "Mottagaren är död. Kåpan är av och rören ligger på bordet.",
@@ -97,7 +98,8 @@ def _set(st: RadioStation) -> list:
         return [rooms.line("radio.ice"), rooms.Cue("kortvagsbrus", 0.2)]
     day = day_now(_first(st), st.game.start_clock, st.now)
     on = broadcasts_for(day)
-    return [rooms.line("radio.moscow", {"text": on[st.now // MOSCOW_EVERY_S % len(on)].sv}), rooms.Cue("kortvagsbrus", 0.4)]
+    b = on[st.now // MOSCOW_EVERY_S % len(on)]
+    return [rooms.line("radio.moscow", {"text": b.sv}) if b.ru else rooms.line("radio.moscow.silent"), rooms.Cue("kortvagsbrus", 0.4)]
 
 
 def _first(st: RadioStation) -> int | None:

@@ -107,6 +107,12 @@ def test_moscow_is_heard_only_when_the_aerial_is_up():
     assert "radio.moscow" not in lines and "radio.deaf" in lines
 
 
+def test_moscow_silent_is_nobody_speaking():
+    g, _ = _game(key="konvoj")                          # den 28 oktober: bara bärvåg
+    lines, _ = _view(g)
+    assert "»" not in lines["radio.moscow.silent"] and "radio.moscow" not in lines
+
+
 def test_the_board_knows_what_we_have_heard():
     g, st = _game(depth=80.0)
     first = _view(g)[0].get("radio.board", "")
