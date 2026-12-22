@@ -109,6 +109,7 @@ def sound() -> dict:
     """Ljudets tabeller (ui/audio.py, ui/ambience.py, ui/menu_audio.py) för klientens mixer (6.2–6.3); ljuden själva
     förrenderas av `web/ljud.py`. Bakgrundsljudets regler (`ambient_targets`) är kod i klienten, provad mot
     fixturen `ljudmal.json` (`web/fixturer.py`)."""
+    from sim.stations.torpedo_room import RELOAD_CLANK_S, RELOAD_QUIET_S, RELOAD_S
     from ui import ambience, audio, menu_audio
     return {
         "mixervolym": ambience.MIX_VOLUME,
@@ -120,6 +121,7 @@ def sound() -> dict:
         "hydrofon": {k: list(v) for k, v in audio.TRANSIENT_SOUND.items()},
         "karnladdning_se": audio.NUCLEAR_SE,
         "egna": audio.OWN_SOUND,
+        "omladdning_mellan_s": [RELOAD_S - RELOAD_CLANK_S, RELOAD_QUIET_S - RELOAD_CLANK_S],   # mellan slammren (torpedrummet)
         "minsta_volym": audio.MIN_VOLUME,
         "samma_ljud_s": audio.SAME_SOUND_S,
         "klocka_volym": audio.BELL_VOLUME,

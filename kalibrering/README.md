@@ -191,6 +191,8 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `krig.py` | krig, krig-kort (första argumentet), botar, antal frön; `KRIG_VERBOSE=N` skriver de sista N rapporterna | passiv, ja, verktyg (ja på alla förslag, periskop var 4:e min, `anfall`, salva mot klassad transport/tanker ≤ 3 nm med god lösning, sedan djupt bort en kvart) |
 | `varld.py` | karibien (världspatrullen, M3), timmar (24), botar, frön (antal, `3,7,9`, `1-16`, `frö=3`); `riktmärke` också andra scenarier; `--ut FIL` rådatan som JSON, `ihop FIL…` slår ihop till samma rapport; `spara FIL timmar [frö] [bot]` sparar mitt i, läser in och jämför rapporterna framåt | passiv, ja, verktyg (som `krig.py`), undvik (mätningen av jakten: under skiktet på smygmotorn när de har oss); beredskapen per timme, uppgifterna, jaktgrupperna, patrullerna, jakterna ur sanningen (undan, förlorad, pågår) |
 | `matning_ci.py` | samma argument som `varld.py` och `namn=`; mäter arbetsträdet som det är i GitHub Actions (`matning.yml`), ett frö per jobb | rapporten som `varld.py` lokalt, sparad i `.matning/<namn>/` |
+| `ljudspel.py` | `område= frön=1,2 timmar=4 ut=.matning/ljud`; läses av `web/client/mat_ljud.mjs` | ja-boten i världens hav: hur ofta varje ljud hörs i klienten, tid 1 och tid 10 (Hur ofta ljuden hörs) |
+| `ljudmat.py` | namn …, `--rot KATALOG`, `--filer KATALOG`, `--ombord` | webbklientens ljud i siffror: nivå, klang, skarvar och storlek (Hur ljuden låter i siffror) |
 | `varld_last.py` | världspatrullen: lasten (processor, minne, sparfil) med 1–8 båtar i tid 1 och 10 |
 | `profil.py` | `--scenario KEY` eller `--varld N`, `--minuter`, `--frö`, `--vyer`, `--spara`, `--utan-cprofile`, `--json` | ja-boten med vyerna packade som servern och sparandet; ms per spelsekund och båt för varje del (egen tid) och cProfile (under Profilering) |
 | `omraden_last.py` | båtar per område (`8`, `4,4`), timmar, tid, varm, vägg_min | lasten genom en lokalt startad server: en bot per båt genom lobbyn, minnet och processorn per områdesprocess och lobbyn (5.6) |
@@ -277,6 +279,99 @@ uv run python kalibrering/kortbild.py --scenario arktis          # ett scenarios
 Det finns inga nya beroenden. Bilden ritas med numpy och skrivs som PNG med zlib. Texten har ett eget typsnitt på
 5 × 7 punkter med versaler, siffror och åäö. matplotlib och Pillow finns inte i projektet. `tests/test_kortbild.py`
 ritar Karibien och Clyde till en temporär fil och läser tillbaka PNG-filen.
+
+## Hur ofta ljuden hörs
+
+`ljudspel.py` (L1, 2026-12-22) spelar ja-boten i världens hav och sparar det klienten får och låter av, med verklig tid i två
+lägen ur samma spel: tid 1, och tid 10 där varje larm sänker till tid 1 och kaptenen höjer igen efter 2 min.
+`web/client/mat_ljud.mjs` spelar upp det genom klientens riktiga ljudbord och räknar. `--klient` pekar på en annan version av
+klienten, så att före och efter hör samma händelser. Det är siffror: ingen har lyssnat.
+
+```bash
+uv run python kalibrering/ljudspel.py frön=1-4 timmar=8             # ut=.matning/ljud, ~2 min
+node web/client/mat_ljud.mjs .matning/ljud [--klient ANNAT/web/client] [--ping viktiga|alla|av] [--json]
+```
+
+L1 (frön 1–2 i 4 h och 3–6 i 8 h, 40 h per hav; före ⇒ efter, i högtalarna):
+
+| hav, tid | pingar/min | utan någon nära: /min | flest på en minut | långt larm/h | is/min | detonationer/h | undervattenstelefon/h |
+|---|---|---|---|---|---|---|---|
+| karibien, 1 | 1,74 ⇒ 1,44 | 0,98 ⇒ 0,71 | 20 ⇒ 5 | 5,0 ⇒ 3,7 | – | 5,1 ⇒ 1,7 | 8,8 ⇒ 6,6 |
+| karibien, 10 | 5,39 ⇒ 3,80 | 3,62 ⇒ 1,61 | 45 ⇒ 5 | 16,8 ⇒ 8,7 | – | 15,4 ⇒ 4,3 | 28,2 ⇒ 14,3 |
+| norska, 1 | 1,53 ⇒ 1,19 | 0,79 ⇒ 0,63 | 18 ⇒ 5 | 4,4 ⇒ 3,0 | – | 2,5 ⇒ 0,8 | 6,5 ⇒ 5,4 |
+| norska, 10 | 6,61 ⇒ 3,48 | 4,95 ⇒ 1,93 | 55 ⇒ 5 | 17,6 ⇒ 8,0 | – | 8,5 ⇒ 2,2 | 25,9 ⇒ 11,7 |
+| clyde, 1 | 1,34 ⇒ 1,21 | 0,87 ⇒ 0,75 | 9 ⇒ 5 | 2,6 ⇒ 1,6 | – | 3,9 ⇒ 1,4 | 1,4 ⇒ 1,1 |
+| clyde, 10 | 4,47 ⇒ 2,82 | 2,73 ⇒ 1,20 | 23 ⇒ 5 | 12,6 ⇒ 5,2 | – | 17,8 ⇒ 6,1 | 6,2 ⇒ 4,6 |
+| nord3, 1 | – | – | – | 0 | 1,64 ⇒ 0,78 | – | – |
+| nord3, 10 | – | – | – | 0 | 10,72 ⇒ 1,21 | – | – |
+
+"Utan någon nära" är tiden mer än en minut från en ping på 75 dB eller en rapport om snabb takt (63–70 % av tiden i tid 10,
+85–88 % i tid 1), och "flest på en minut" gäller den tiden; med en jagare nära är det 26–48 i tid 10 (44–63 förut). Snittet
+över hela patrullen hamnar därför över 3 i Karibien och Norska havet i tid 10: resten är jagare nära, som ska höras. Bojarnas
+pingar är inte med i första kolumnen (högst 0,13 i minuten).
+
+**Jakten** (rättat samma dag): sonar säger snabb takt en gång per jakt, och L1 hörde jägaren tätt bara i 60 s efter det.
+`mat_ljud.mjs` räknar nu hela jakten som nära (från `sonar.ping.fast` tills `sonar.ping.slow` eller tills läget inte är jagat;
+tabellen ovan är från före det) och skriver hur många av jägarnas pingar på 65–74 dB som hörs. Ja-boten, frön 1–4 i 8 h, Clyde 1–2:
+
+| hav, tid | före L1 | L1 | nu | av |
+|---|---|---|---|---|
+| karibien, 1 | 179 | 55 | 176 | 183 |
+| karibien, 10 | 105 | 26 | 117 | 183 |
+| norska, 1 | 253 | 89 | 250 | 256 |
+| norska, 10 | 160 | 55 | 165 | 256 |
+| clyde, 1 | 48 | 21 | 48 | 48 |
+| clyde, 10 | 28 | 10 | 33 | 48 |
+
+I tid 10 är resten tätare än varannan sekund i verklig tid. Pingarna per minut över hela patrullen i tid 10 blev 3,45 ⇒ 3,75
+(karibien), 3,87 ⇒ 4,25 (norska) och 2,09 ⇒ 2,29 (clyde), och utan någon nära är det högst 5 på en minut som förut.
+
+## Hur ljuden låter i siffror
+
+`ljudmat.py` (L2, 2026-12-22) mäter det `web/ljud.py` gör: nivån, nivån genom en bärbar dators högtalare (förenklad: högpass
+180 Hz, 24 dB/oktav), A-vägd nivå, andelen energi över 150 Hz, och för filerna storlek, topp och slingornas skarvar.
+Det är siffror: ingen har lyssnat.
+
+```bash
+uv run python kalibrering/ljudmat.py explosion reactor            # ljuden vars namn innehåller orden; utan ord: alla
+uv run python kalibrering/ljudmat.py --rot KATALOG explosion      # en annan version (git archive), före och efter
+uv run python web/ljud.py /tmp/ljud && uv run python kalibrering/ljudmat.py --filer /tmp/ljud
+```
+
+L2, före ⇒ efter:
+
+| ljud | RMS, dB | högtalaren, dB | A-vägt, dB | över 150 Hz |
+|---|---|---|---|---|
+| explosion | −12,8 ⇒ −14,7 | −23,1 ⇒ −19,4 | −28,1 ⇒ −24,2 | 11 ⇒ 46 % |
+| nuclear | −9,8 ⇒ −11,8 | −23,1 ⇒ −17,9 | −28,7 ⇒ −22,9 | 6 ⇒ 32 % |
+| launch | −20,7 ⇒ −21,6 | −25,8 ⇒ −23,9 | −26,6 ⇒ −27,3 | 32 ⇒ 68 % |
+| reactor | −8,7 ⇒ −10,7 | −22,1 ⇒ −16,9 | −27,8 ⇒ −22,0 | 9 ⇒ 37 % |
+| turbine | −11,3 ⇒ −11,7 | −19,6 ⇒ −16,1 | −23,9 ⇒ −20,4 | 17 ⇒ 41 % |
+| dan (avdelningen) | −18,9 ⇒ −19,7 | −37,4 ⇒ −24,7 | −41,0 ⇒ −29,8 | 2 ⇒ 36 % |
+
+Den totala nivån är alltså lägre, men örat är känsligare i mellanregistret: A-vägt är alla utom avfyringen 3–6 dB starkare
+(`dan` 11) också i hörlurar. Det går inte att få dem hörda i högtalaren helt utan det.
+
+Slingorna: skarven är högst 0,61 av slingans egna största knyckar (99,9 %) för alla, efter klientens övertoning på 20 ms; utan den
+var den 45 gånger för `dread` och 17 för `groan`, som bara har bas (den värsta före L2: 11,6). Mixern med riktig Web Audio (`OfflineAudioContext` i Chromium, ett prov
+för hand): en svag detonation (10 dB) har 11 dB mindre över 1,5 kHz mot sin egen nivå och 39 dB mer kvar efter 3 s än förut, en stark är oförändrad;
+åtta starka ljud och fyra lager på en gång når −0,1 dB. Händelserna i slingorna blir 20–94 i minuten och slingan med dem 0,2–3,4 dB svagare än förut.
+
+**Ombord** (L3, 2026-12-22, `ljudmat.py --ombord`): skadekontrollens lager som mixern spelar dem, med händelserna, A-vägt mot båten i
+5 knop på turbinen (−33,2 dB). Takten (tonhöjden) räknas inte in. Starkaste stunden (99 % av 50 ms) mot båtens snitt, före ⇒ efter:
+
+| ljud | dB mot båten |
+|---|---|
+| läcka 0,1 / 0,5 / 2 t/min | +6,6 / +9,0 / +14,7 (oförändrat) |
+| reparationens slag | −1,8 ⇒ +4,2 |
+| droppar, 1 / 10 t inne | +1,5 / +5,8 ⇒ −2,8 / +1,4 |
+| länspumpen / trimpumpen | −4,9 / −8,0 ⇒ −0,8 / −4,1 |
+| den tysta filningen | −13,4 ⇒ −7,4 (på smygmotorn −4,3) |
+
+Volymen 50 % är −12 dB: det långa larmet är då −20,7 dB, 12 dB över båten i 5 knop, och det korta −27,5.
+
+**L3, hur ofta** (`mat_ljud.mjs`, frön 1–4 i 8 h, Clyde och nord3 1–2; tid 1 / tid 10, per timme): sänksonaren i Karibien 4,3 / 11,6,
+slammer 1,2 / 4,2 (Norska havet 1,0 / 3,9), omladdningens två ljud 0,3 / 0,9–1,8 var. Ingen har lyssnat.
 
 ## Snabbmätningen och dötiden
 

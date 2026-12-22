@@ -83,7 +83,7 @@ Open **https://thohig.github.io/silent-service-txt/** on a computer with a keybo
 Firefox). The menu page is under 1 MB; the world runs on the game's server. A mission
 downloads about 9 MB more (Python and numpy, which it runs in the browser), and after that it is cached.
 
-- `Tab` enlarges the next panel, `Esc` goes back to the control room, `PageUp` scrolls the logbook, `ctrl+l` toggles sound.
+- `Tab` enlarges the next panel, `Esc` goes back to the control room, `PageUp` scrolls the logbook, `ctrl+l` toggles sound. Alarms, hydrophone and background have separate volumes in the settings.
 - You can walk through the boat: with an empty order line `←` `→` take you to the next compartment (torpedo room, bunks and
   mess, control room, radio room, engine room), `↑` up the tower and `↓` back to the control room. Each room has its own life in text: tubes being
   reloaded, the turbine, Morse and Radio Moscow, the hatch and the weather. The boat at the top shows

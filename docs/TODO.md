@@ -38,7 +38,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   kalibrerat; jagaren hör slammret 1 av 233 gånger. Nivåerna oförändrade, CLAUDE.md säger det ärligt (H1 (7)).
 - ~~Skadekontrollen (2026-11-25): för mycket larm i följd?~~ Ja, besvarat huvudlöst 2026-12-20 och rättat i H1 (1) och
   (5): länsningen med hysteres, skadorna ur ett mönster en replik, provdjupet en gång efteråt.
-- Ljudet ombord: läckan, droppet, pumparna, reparationens slag och den tysta filningen; lagom starka i klientens mixer?
+- ~~Ljudet ombord: läckan, droppet, pumparna, reparationen~~ Mätt och omvägt 2026-12-22 (L3, `kalibrering/README.md`, Hur ljuden
+  låter i siffror): slagen drunknade under dropparna. Inte avlyssnat.
 - Livet i världen: trålens fångst (`trawl.caught`, 0 gånger med botarna), kollisionen på periskopdjup och jagarens ramning. Regn, dimma och vrak är
   besvarade huvudlöst 2026-12-20 (glesa och lagom); helikopterns dopp tjatade och är rättat i H1 (6).
 

@@ -11,6 +11,7 @@ import { Handbok, Inledning, Installningar, LamnaBaten } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
 import type { Pinglage } from "./ljud/pingar";
+import { klippVolym, LJUDGRUPPER, Ljudprov, type Ljudgrupp } from "./ljud/volym";
 import { Menyljud } from "./ljud/menyljud";
 import { type MenyVal, omradesNamn, type Omradena, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
@@ -66,6 +67,7 @@ export class Klient {
   menyn: Startmeny | null = null;
   menyljud: Menyljud | null = null;
   ljudbord: Ljudbord | null = null;
+  private prov: Ljudprov | null = null;
   /** Inställningarna (6.6), sparade i localStorage. */
   installning: Installning;
   /** Det senaste uppdragets frö (inställningarnas hjälp). */
@@ -104,13 +106,16 @@ export class Klient {
     this.m.tal.sprak = i.sprak;
     this.m.tal.niva = i.niva;
     if (this.ljudbord) this.ljudbord.pinglage = i.ping;
+    if (this.m.ljud) this.m.ljud.volymer = i.volym;
   }
 
   /** En ändrad inställning: spara och gör den gällande. */
   andraInstallning(i: Installning): void {
+    const andrad = LJUDGRUPPER.find((g) => i.volym[g] !== this.installning.volym[g]);
     this.installning = i;
     sparaInstallning(this.m.forvaring, i);
     this.gallande(i);
+    if (andrad) this.prova(andrad);
   }
 
   /** `ljud ping …` under spelet: bara pingarna sparas; ljudet och talet som ändrats under spelet (ctrl+t, `tal …`)
@@ -119,6 +124,24 @@ export class Klient {
     this.installning = { ...this.installning, ping };
     sparaInstallning(this.m.forvaring, this.installning);
     if (this.ljudbord) this.ljudbord.pinglage = ping;
+  }
+
+  /** `ljud larm 50` under spelet: bara den volymen ändras och sparas, som pingarna. Den som gäller. */
+  volym(g: Ljudgrupp, procent: number | null): number {
+    if (procent !== null) {
+      this.installning = { ...this.installning, volym: { ...this.installning.volym, [g]: klippVolym(g, procent) } };
+      sparaInstallning(this.m.forvaring, this.installning);
+      if (this.m.ljud) this.m.ljud.volymer = this.installning.volym;
+      if (g !== "bakgrund") this.prova(g);         // bakgrunden hörs redan i spelet
+    }
+    return this.installning.volym[g];
+  }
+
+  /** Ett kort prov av gruppens nya volym. */
+  private prova(g: Ljudgrupp): void {
+    if (!this.m.ljud) return;
+    this.prov ??= new Ljudprov(this.m.ljud);
+    void this.prov.spela(g);
   }
 
   get harServer(): boolean {
@@ -207,6 +230,7 @@ export class Klient {
       this.ljudbord.pinglage = this.installning.ping;
     }
     skarm.pinglage = (ping) => this.pinglage(ping);
+    skarm.volym = (g, procent) => this.volym(g, procent);
     skarm.fjarrljud = (l) => {
       if (l === "stangd") {
         this.menyljud?.stang();

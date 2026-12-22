@@ -7,6 +7,7 @@ import { heltal, klocka, knDir, kurs } from "./format";
 import { egetOrd, Orderrad } from "./orderrad";
 import type { Ljudbord } from "./ljud/ljudbord";
 import { type Pinglage, PINGTEXT } from "./ljud/pingar";
+import { type Ljudgrupp, volymsvar } from "./ljud/volym";
 import { epokSlut, type Handelse, type Spel } from "./spel";
 import type { Tal } from "./tal";
 import { laddaKonturer } from "./vyer/siluett";
@@ -84,6 +85,8 @@ export class Spelskarm {
   ljudet: ((pa: boolean | null) => boolean) | null = null;
   /** `ljud ping …`: vilka pingar som hörs (Klient sparar valet); utan: bara ljudbordet, inget sparas. */
   pinglage: ((l: Pinglage) => void) | null = null;
+  /** Volymen för larmen, hydrofonen eller bakgrunden (procent null: fråga); den som gäller (Klient sparar den). */
+  volym: ((g: Ljudgrupp, procent: number | null) => number) | null = null;
 
   constructor(private anslutning: Pick<Anslutning, "order">, private tal: Tal, private kropp: Kropp,
               private lager: Lager | null = null,
@@ -390,7 +393,7 @@ export class Spelskarm {
     if (this.vy) this.vy.visa(spel);
     else this.visaOversikt(spel);
     if (spel.lage) this.visaPlatser(spel);
-    this.ljudbord?.lage(v.status, v.heard ?? []);
+    this.ljudbord?.lage(v.status, v.heard ?? [], v.overview);
     if (spel.antecknat) this.logg.system(this.nu, ORD.fel.svar);   // `fel …`: rummet har antecknat det (V3)
     for (const e of handelser) {
       if (e._typ === "ReportDelivered") this.rapport(e.report, e.t);
@@ -521,6 +524,9 @@ export class Spelskarm {
         }
         return `Pingarna: ${PINGTEXT[l]}.`;
       }
+      case "volym":
+        if (!this.ljudbord || !this.volym) return "Inget ljud i webbläsaren.";
+        return volymsvar(e.grupp, this.volym(e.grupp, e.procent), e.procent);
       case "talniva":
         this.tal.niva = e.niva;
         if (e.niva === "av") this.tal.tyst();

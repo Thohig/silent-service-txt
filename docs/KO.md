@@ -1,45 +1,49 @@
 # Kön: det som återstår
 
-Läget 2026-12-22 kl. 09.44: K1 är byggt. Stegen byggs i den här ordningen, ett i taget: bygg, granska,
-rätta, hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här. De fullständiga
-uppdragen till den som bygger står i köns skript (`.claude/workflows/m5-m7.js`, bara på utvecklarens dator); den här filen
-ska räcka för att skriva dem på nytt. Tiderna är uppskattningar.
+Läget 2026-12-22 kl. 11.50: den lokala kön är **pausad före L2**. Utläggning 2 är gjord (`6f078d5`: 7.8, G2–G4, A4, U1, U2,
+S1 och K1), och L1 är byggd, granskad och rättad lokalt (`1a48875`, `ad624a7`); hela sviten i Actions återstår för L1.
+Sedan dess är också L2 (`150bf7b`) och L3 byggda lokalt.
+Fyra delar byggs i molnet, var och en på sin gren med en pull request.
+Stegen byggs i den här ordningen, ett i taget: bygg, granska, rätta, hela testsviten i Actions. Det som blir gjort förs in
+i `docs/ANDRINGAR.md` och stryks här. De fullständiga uppdragen till den som bygger står i köns skript
+(`.claude/workflows/ko-fran-k1.js`, bara på utvecklarens dator); den här filen ska räcka för att skriva dem på nytt.
+Tiderna är uppskattningar.
+
+**I molnet** (från `6f078d5`, kaptenen 2026-12-22):
+
+| Steg | Tid | Slås ihop med main lokalt |
+|---|---|---|
+| **R1–R6** båten som karta och avdelningarna: byggd på grenen (PR 5) med rumsljuden; kvar: granskningen, sammanslagningen och Macens bilder | 0,5 h | senast före E1 |
+| **B1** Archipov-ögonblicket och patrullrapporten | 1 h | före E1 |
+| **D1** väderomslaget och sonarbojarna | 1–2 h | helst före 9.1, senast före 9.2 |
+| **M10.1** botkaptenen | 2–3 h | före M10.2 |
+
+**Lokalt:**
 
 | Ordning | Steg | Tid |
 |---|---|---|
-| 1 | *Utläggning 2* | |
-| 2 | **L1–L3** ljuden | 3 h |
-| | *Utläggning 3* | |
-| 3 | **B1** Archipov-ögonblicket och patrullrapporten | 1 h |
-| 4 | **R1–R6** båten som karta: byggd på grenen (PR 5), kvar: sammanslagningen, rumsljuden efter L3 och Macens bilder | 0,5 h |
-| 5 | **9.1** scenariots upplägg i världen, **D1** väderomslaget och sonarbojarna | 3 h |
-| 6 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
-| 7 | **M10.1–M10.3** medbåtarna | 7 h |
-| 8 | **E1–E6** engelskan | 7 h |
+| | *Utläggning 3* (L1–L3 är byggda) | |
+| 2 | **9.1** scenariots upplägg i världen | 1–2 h |
+| 3 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
+| 4 | **M10.2–M10.3** medbåtarna i haven | 4–5 h |
+| 5 | **E1–E6** engelskan | 7 h |
 
 ## Beslutade utläggningar
 
-Main pushas bara på kaptenens ord, ett ja per utläggning. Båda är godkända men inte gjorda:
+Main pushas bara på kaptenens ord, ett ja per utläggning. Godkänd men inte gjord:
 
-- **Utläggning 2** efter K1 (ja 2026-12-22): 7.8, G2–G4, A4, U1, U2, S1 och K1.
-- **Utläggning 3** efter L3 (ja 2026-12-22).
+- **Utläggning 3** efter L3 (ja 2026-12-22). Molnets grenar ingår inte i jaet: fråga kaptenen om någon av dem ska med.
 
 Villkor: hela sviten grön på exakt den commit som ska ut, `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, och
 ingen sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 per hav.
 
-## L1–L3, ljuden
+## L3, ljuden (byggt)
 
 Bara ljudet ändras; loggen, rapporterna och `sim/` är desamma, och ljudet säger aldrig mer än besättningen vet. Resultatet
 visas i siffror, ingen har lyssnat.
 
-- **L1, hur ofta.** Pingarna högst ungefär 3 per minut i snitt när ingen är nära (uppmätt 6–11, som mest 58); en rapport
-  släpper fram några pingar från just den källan. Stridslarmet bara vid fara: torped, plask eller laddningar nära, snabb eller
-  mycket stark ping nära, kärnladdning (uppmätt 16–26 per timme). Isen 1–2 per minut (uppmätt ~10). Faran gallras aldrig bort.
-- **L2, kvaliteten.** Mellanregister (150–800 Hz) i explosionerna, reaktorn och turbinen; tre eller fyra varianter av ping,
-  explosion, plask, is, brott och skott; svagt signalöverskott ger dovare ljud med mer eko; propellrarnas takt efter plottets
-  skattade fart när den är god eller säker; knak och dropp oregelbundet i stället för i slingan på 6 s. Under ~2,5 MB.
-- **L3, det som saknas.** Ljud för helikopterns sänksonar, slammer och omladdning; ett test att inget slag är tyst av
-  misstag. Skilda volymer för larm, hydrofon och bakgrund i inställningarna. Namnen i `AVDELNINGSLJUD` hålls stabila för R1–R6.
+L3 är byggt 2026-12-22 (`docs/ANDRINGAR.md`); granskningen och hela sviten i Actions återstår. Namnen i `AVDELNINGSLJUD` är
+oförändrade och hålls stabila för R1–R6.
 
 ## B1, berättelsen
 
@@ -50,6 +54,9 @@ visas i siffror, ingen har lyssnat.
 - **Patrullrapporten.** Slutrapporten inleds med 3–5 meningar prosa av starpom ur kunskapen och loggboken, aldrig sanningen.
 
 ## R1–R6, båten som karta
+
+Byggs i molnet på en egen gren från main efter utläggning 2 (kaptenen 2026-12-22). Ljudkoden rörs inte där förrän L3 är
+på main; rumsljuden kopplas in sist. Grenen slås ihop med main på kaptenens dator, senast före E1.
 
 Kaptenen befinner sig någonstans i båten: 1 torpedrummet, 2 kojerna och mässen, 3 centralen (översikten), 4 radiohytten,
 5 maskinrummet, och tornet (utsikten). Ingen avdelning 6.
