@@ -133,8 +133,6 @@ def war_scenario(rng: random.Random, tdef: TheatreDef | None = None,
                                        "i undervattensläge. Krigspatrullen är slut.",
                         "patrol_end": "Tiden är ute och K-114 har inte lämnat kvadrat 14. Staben "
                                       "stryker båten ur sina planer.",
-                        "forced": "K-114 har tvingats till ytan av jagarna. Besättningen tas "
-                                  "till fånga.",
                         "neutral_sunk": "K-114 har sänkt ett neutralt fartyg. Huvudstaben kallar "
                                         "hem befälhavaren för att stå till svars.",
                         "lost": "K-114 är förlorad norr om Kuba med hela besättningen.",

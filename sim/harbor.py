@@ -177,6 +177,8 @@ class PatrolBoatAI(DestroyerAI):
     SPEED_ATTACK = 11
     SPEED_EVADE = 22
     CHARGES = (2, 6)
+    GUN_NM = 2.0             # lätta kanoner
+    GUN_WEIGHT = 0.4
     PATROL_MARGIN = 0.1
     PING_INTERVAL = {"patrol": 45, "prosecute": 15, "attack": 8, "evade": 30, "escort": 45}
 

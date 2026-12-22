@@ -66,8 +66,6 @@ def _game():
     w = g.world
     w.spawners.clear()
     w.contacts = [v for v in w.contacts if v.side != "neutral"]
-    for ai in w.ais:
-        ai.can_force = False
     w.env.weather = None
     reports = []
     g.bus.subscribe(ReportDelivered, lambda e: reports.append(e.report))

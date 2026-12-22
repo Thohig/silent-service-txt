@@ -400,6 +400,7 @@ class Knowledge:
     # vad ordern och telegrammen säger om kärnladdningen och kriget: (tid, nuclear, war, källa)
     nuclear_orders: list[tuple[int, str | None, bool | None, str]] = field(default_factory=list)
     charges: list[ChargeHeard] = field(default_factory=list)   # sjunkbomberna som besättningen bedömt dem
+    shelled_t: int = -10**9                     # när jagarens kanoner senast sköt på oss i ytläge
     hunts: list[Hunt] = field(default_factory=list)            # jakterna på oss (B1)
     # de andra av våra båtar som staben meddelat i området (7.0): namnen; läget är positionen med samma namn
     friendly_boats: list[str] = field(default_factory=list)
@@ -575,6 +576,8 @@ class Knowledge:
             self.pinged_t = e.t
         if e.reason == "doors":
             self.doors_t = e.t
+        if e.reason == "guns":
+            self.shelled_t = e.t
         h = self.hunt_now(e.t)
         if h is None:
             self.hunts.append(Hunt(e.t, e.t))

@@ -18,8 +18,6 @@ def _game(day=True, seed=3, sea=3):
     w = g.world
     w.spawners.clear()
     w.contacts = [v for v in w.contacts if v.side != "neutral"]
-    for ai in w.ais:
-        ai.can_force = False
     st = w.own.state
     st.depth = st.ordered_depth = 15.0
     st.speed = st.ordered_speed = 3.0

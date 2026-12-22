@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – Aldrig slut i ytläge
+
+- **I spel:** ingen patrull slutar längre för att båten ligger uppe, varken nära eller långt från fienden, i uppdragen eller i
+  världen. Förut räckte en minut sedd av en jagare, också av en 40 sjömil bort som bara hade en pejling.
+- **I krig, eller med skarpa regler,** skjuter jagaren som ser oss med sina kanoner från 4,5 sjömil. De första 90 sekunderna
+  missar allt, sedan kommer nedslagen närmare. Bryggan säger att den styr mot oss, att den skjuter och hur långt bort nedslagen är,
+  och föreslår att vi dyker. En träff skadar skrovet och en avdelning. Den som ligger kvar nära kan förlora båten.
+- **I fred och kris** kommer jagaren fram, följer oss på 0,4 sjömil och signalerar med lampan, utan att skjuta eller fälla.
+  Dyker vi jagas vi som förut. Går vi upp på övningsladdningarna lugnas läget som förut (B1), men nu när jagaren är framme, en
+  gång per uppstigning, och patrullen går vidare.
+- **På grund eller för skadad för att dyka:** patrullen går vidare tills tiden är ute eller kaptenen avslutar.
+- **Var:** `World._forced` och `can_force` borta; `enemy.DestroyerAI._against_surfaced`, `_shoot`, `weapons.fire_guns`,
+  `damage.shell_hit`, `epok.Epoch.went_up`, `stations/bridge.py` (`bridge.closing`, `bridge.shells`, `bridge.lamp`),
+  `Knowledge.shelled_t` (torpedrummet frågar inte om skarpt skott när vi beskjuts). Utfallet `forced` går fortfarande att läsa ur
+  äldre sparfiler. Tester: `tests/test_ytlage.py`.
+- **Mätt:** `kalibrering/README.md` (Aldrig slut i ytläge).
+
 ## 2026-12-22 – 9.1: scenariernas upplägg i världen
 
 - **I spel:** ingen skillnad än. Världen kan nu lägga ut ett scenarios styrkor runt en båt, i sin egen tid och sitt eget väder,

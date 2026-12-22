@@ -632,6 +632,7 @@ class OwnShip(Vessel):
             self.sunk = True
             cause = ("krossad på djupet" if st.depth >= self.crush_depth()
                      else "rammad" if s.hull <= 0 and now - s.dmg.last_collision_t <= 10
+                     else "sänkt av jagarens kanoner" if s.hull <= 0 and now - s.dmg.last_shell_t <= 10
                      else "torpederad" if s.hull <= 0 and self.id in world.mission.get("boats_torpedoed", {})
                      else "skrovet brast" if s.hull <= 0 else "vattenfylld")
             world.end("lost", cause=cause, boat=self.id)

@@ -255,22 +255,6 @@ def test_surfacing_with_an_unranged_warship_before_a_ranged_one_does_not_crash()
     assert near["designation"] == "S-2" and near["range"] == 1.5
 
 
-def test_surfaced_in_sight_of_the_enemy_gives_a_moment_to_dive():
-    from sim.world import SURFACE_GRACE_S
-    g, _ = _game("kuba-kort", 1)
-    w = g.world
-    w.own.state.depth = 0
-    w.own.state.order_depth(0)
-    ai = w.ais[0]
-    ai.vessel.state.x, ai.vessel.state.y = w.own.state.x + 2, w.own.state.y
-    for _ in range(SURFACE_GRACE_S - 5):
-        w.tick()
-    assert w.outcome is None
-    for _ in range(10):
-        w.tick()
-    assert w.outcome["outcome"] == "forced"
-
-
 # --- steg 5: radarvarnaren, skott på för kort håll ------------------------------------------
 def test_firing_inside_the_arming_distance_is_asked_once():
     from sim.stations.torpedo_room import TorpedoRoom

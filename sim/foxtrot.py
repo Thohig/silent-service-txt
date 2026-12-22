@@ -70,7 +70,6 @@ class Foxtrot(Vessel):
 
 
 class FoxtrotAI:
-    can_force = False
     roe = "-"
     datum = None
     name = "B-36"           # i stabens telegram (världen: `area.SubPatrol.name`); klassens för äldre sparfiler

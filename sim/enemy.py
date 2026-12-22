@@ -19,6 +19,11 @@ undervattenstelefon ubåten att gå till ytan. Om ubåten agerar fientligt
 går jagaren över till skarpa efter så många övningsanfall utan att ubåten
 gått upp.
 
+En båt i ytläge (`_against_surfaced`): jagaren som själv ser den går mot den. Med skarpa regler skjuter
+den med sina kanoner från `GUN_NM` (de första `GUN_RANGING_S` träffar ingen salva, sedan växer träffsannolikheten,
+`gun_hit_probability`) och rammar när den kommer nära. Med signalregler följer den båten på `FOLLOW_NM` och signalerar
+med lampan utan att skjuta eller fälla. Dyker båten jagas den som vanligt. Patrullen slutar aldrig av ytläget.
+
 Skrovsonaren ser inte brantare än DEAD_ZONE_DEG nedåt: en djup ubåt tappas
 i slutet av anfallet, som då går på förutsagt läge. Efter detonationer nära
 jagaren är sonaren döv en stund. Med `leash_nm` släpper jagaren jakten när
@@ -40,11 +45,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from . import acoustics
-from .entities import Transient, Vessel
+from .entities import Emission, Transient, Vessel
 from .environment import MOON_SIL_DEG, MOON_SIL_LIGHT, radar_clutter_f, sea_ping_loss_db
 from .geo import angle_diff, bearing_to, distance, norm360
 from .seabed import bottom_clutter, shallow_reverb
-from .weapons import Decoy, Torpedo, drop_charges
+from .weapons import Decoy, Torpedo, drop_charges, fire_guns
 from .weather import RAIN_RADAR_F
 
 if TYPE_CHECKING:
@@ -83,6 +88,27 @@ DEAD_ZONE_DEG = 20.0        # skrovsonaren ser inte brantare nedåt: djup ubåt 
 DEAF_S = 60                 # efter en detonation nära jagaren hör sonaren ingenting
 DEAF_NM = 1.5
 SHARED_SIGMA_NM = 0.4       # ett fix från en annan jagare, med navigationsfel och fördröjning
+
+
+# En båt i ytläge som jagaren själv ser: kanonerna (skarpa regler) eller följet (signalregler)
+SIGHT_FRESH_S = 60          # sedd i ytläge så nyligen: jagaren har den i sikte
+GUN_SALVO_S = 10            # en salva så ofta
+GUN_RANGING_S = 90          # inskjutningen: så länge missar allt (kaptenen hinner utrymma bryggan och dyka)
+GUN_RAMP_S = 300            # … och så länge till innan elden ligger som bäst
+GUN_LOST_S = 300            # tyst så länge: ny inskjutning
+GUN_MISS_M = (100.0, 500.0)  # nedslagen: så långt från båten när elden ligger som bäst, och vid första salvan
+GUN_HIT_P = 0.3             # per salva: nära, inskjuten, dagsljus och lugn sjö
+FOLLOW_NM = 0.4             # följer båten så här långt tvärs
+SIGNAL_NM = 2.0             # signallampan läses så här långt: jagaren är framme
+
+
+def gun_hit_probability(r: float, firing_s: float, light: float, sea: int, reach: float) -> float:
+    """Sannolikheten att en salva träffar en båt i ytläge på avståndet r (nm), `firing_s` sekunder efter den första.
+    light: ljuset 0–1 (`Light.level`); reach: så långt når kanonerna."""
+    if firing_s < GUN_RANGING_S or r >= reach:
+        return 0.0
+    ramp = 0.3 + 0.7 * min(1.0, (firing_s - GUN_RANGING_S) / GUN_RAMP_S)
+    return GUN_HIT_P * (1.0 - r / reach) * ramp * (0.4 + 0.6 * light) * max(0.3, 1.0 - 0.12 * max(0, sea - 2))
 
 
 MOON_GLITTER_F = 1.5        # plymen i månglittret: så mycket lättare att se
@@ -195,6 +221,14 @@ class DestroyerAI:
     RAM_RANGE_NM = 2.5
     RAM_SIGMA_NM = 0.2
     RAM_FRESH_S = 20
+    # Båten i ytläge (klassvärden: scenariernas och äldre sparfilers jagare har dem tills de ser en)
+    GUN_NM = 4.5                        # kanonerna når så här långt (och aldrig längre än sikten)
+    GUN_WEIGHT = 1.0                    # granaternas verkan (`damage.shell_hit`)
+    sight_id: str | None = None         # båten den ser i ytläge, och när den senast sågs
+    sight_t: int = -10**9
+    guns_from: int = -10**9             # inskjutningen började, senaste salvan, och eldens egen slump
+    salvo_t: int = -10**9
+    guns_rng: random.Random | None = None
 
     def __init__(self, vessel: Vessel, rng: random.Random, area: float = 20.0,
                  patrol_speed: float = 15.0, escalate_after: int | None = None,
@@ -382,6 +416,8 @@ class DestroyerAI:
             self._set_datum(world, own.state.x + self.rng.gauss(0, 0.05),
                             own.state.y + self.rng.gauss(0, 0.05), own.state.depth, 0.1, fix=True)
             self.last_contact_t = world.time
+            if own.surfaced and (own.id == self.sight_id or world.time - self.sight_t > SIGHT_FRESH_S):
+                self.sight_id, self.sight_t = own.id, world.time
 
     def _emissions(self, world: World) -> None:
         s = self.vessel.state
@@ -512,6 +548,61 @@ class DestroyerAI:
         self.ram_t = now
         return True
 
+    # ------------------------------------------------------------------ båten i ytläge
+    def surfaced_boat(self, world: World):
+        """Båten jagaren själv ser i ytläge (`_masts_of`), eller None: då jagar den som vanligt."""
+        if self.sight_id is None or self.datum is None or world.time - self.sight_t > SIGHT_FRESH_S:
+            return None
+        return next((b for b in world.boats if b.id == self.sight_id and b.surfaced and not b.sunk), None)
+
+    def _against_surfaced(self, world: World, boat) -> None:
+        """Mot båten i ytläge: kanonerna och rammen med skarpa regler, annars följer jagaren den och signalerar."""
+        now, s, o = world.time, self.vessel.state, boat.state
+        self.state = "attack"
+        self.held_t = None
+        if self.hunt_t is not None:
+            self.hunt_t = now           # den har båten framför sig: `_giving_up` räknas från att den dyker
+        r = distance(s.x, s.y, o.x, o.y)
+        if self.roe == "lethal":
+            self._shoot(world, boat, r)
+            if now < self.opening_until:
+                s.order_speed(self.SPEED_OPEN)
+            elif not self._ram(world):
+                s.order_speed(self.SPEED_CLOSE + self.temper.close_add)
+                s.order_course(bearing_to(s.x, s.y, o.x, o.y))
+            return
+        side = 90.0 if angle_diff(bearing_to(o.x, o.y, s.x, s.y), o.course) >= 0 else -90.0
+        a = math.radians(o.course + side)
+        tx, ty = o.x + FOLLOW_NM * math.sin(a), o.y + FOLLOW_NM * math.cos(a)
+        d = distance(s.x, s.y, tx, ty)
+        s.order_speed(min(self.SPEED_CLOSE + self.temper.close_add, o.speed + (min(16.0, 20.0 * d) if d > 0.1 else 0.0)))
+        s.order_course(bearing_to(s.x, s.y, tx, ty) if d > 0.1 else o.course)
+        if r > SIGNAL_NM or world.land_between(s.x, s.y, o.x, o.y):
+            return
+        if now >= self.next_uwt:
+            self.next_uwt = now + UWT_INTERVAL
+            world.emit_em(Emission("lamp", s.x, s.y, self.vessel.id, now))
+        if world.epoch is not None:
+            world.epoch.went_up(world, boat.id)         # framme vid båten, utan ett skott (B1)
+
+    def _shoot(self, world: World, boat, r: float) -> None:
+        """En salva när båten är inom räckhåll och i sikte. Slumpen ur en egen ström (som `draw_temperament`)."""
+        now, s, o = world.time, self.vessel.state, boat.state
+        light = world.env.light(now)
+        if now - self.salvo_t < GUN_SALVO_S or r > min(self.GUN_NM, light.visibility_nm) or \
+                world.land_between(s.x, s.y, o.x, o.y):
+            return
+        if self.guns_rng is None:
+            self.guns_rng = random.Random("kanoner" + repr(self.rng.getstate()[1][:8]))
+        if now - self.salvo_t > GUN_LOST_S:
+            self.guns_from = now
+        self.salvo_t = now
+        p = gun_hit_probability(r, now - self.guns_from, light.level, world.env.sea_state, self.GUN_NM)
+        near, far = GUN_MISS_M
+        off = near + (far - near) * max(0.0, 1.0 - (now - self.guns_from) / (GUN_RANGING_S + GUN_RAMP_S))
+        miss = None if self.guns_rng.random() < p else off * self.guns_rng.uniform(0.6, 1.0)
+        fire_guns(world, self.vessel, boat, miss, self.guns_rng, self.GUN_WEIGHT)
+
     def _attack_speed(self, now: int) -> float:
         """Farten in mot datumet: SPEED_ATTACK, eller med `overtake_kn` fortare än ubåten när jagaren hållit den
         `OVERTAKE_AFTER_S` utan att fälla (annars kom en jagare i 15 kn aldrig ikapp en ubåt i 13–15 kn på djupet och
@@ -576,6 +667,9 @@ class DestroyerAI:
             self.state = "patrol"
         if self.datum is None and self.held_t is not None:
             self.held_t = None
+        if (boat := self.surfaced_boat(world)) is not None:
+            self._against_surfaced(world, boat)
+            return
         if self._giving_up(world):
             return
 

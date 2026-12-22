@@ -38,7 +38,6 @@ LAND_BLOCK_DB = 60.0        # ljud genom ett berg: i praktiken inget
 NO_DIVE_MARGIN_NM = 0.2     # förbudet gäller klart innanför mynningen
 G = TypeVar("G", bound=Goal)
 
-SURFACE_GRACE_S = 60        # i ytläge sedda av fienden: så länge innan uppdraget är förlorat
 SINK_ENDING_DELAY = 45      # sekunder brytningsljud innan spelet slutar
 HUNT_NEAR_NM = 1.0          # ett datum så nära oss räknas som att jägaren har oss
 MASK_BEAM_DEG = 4.0         # ett neutralt fartygs brus döljer andra ljud inom så här många grader
@@ -67,7 +66,7 @@ class World:
     # båtar som vilar (kaptenen loggade ut medan andra spelade, `Sea.rest`): utanför havet, i sin ordning
     resting: list[OwnShip] = field(default_factory=list)
     # varje båt slutar för sig (världens områden med flera båtar, M5.4): en sänkt båt, en kapten som avbryter
-    # patrullen, en båt tvingad på ytan eller hemma avslutar bara den båten (`boat_outcomes`); världen går vidare
+    # patrullen eller är hemma avslutar bara den båten (`boat_outcomes`); världen går vidare
     separate: bool = False
     boat_outcomes: dict[str, dict[str, Any]] = field(default_factory=dict)
     # havets egen sluttid (`separate`): `patrol_end` är då patrullens längd för varje båt räknat från dess inträde
@@ -249,37 +248,14 @@ class World:
             return
         if self.separate:                    # varje båt för sig (M5.4)
             for b in list(self.boats):
-                if b.id not in self.boat_outcomes:
-                    self._forced(b, f"seen_surfaced_t:{b.id}")
                 end = self.boat_patrol_end(b.id)
                 if b.id not in self.boat_outcomes and end is not None and self.time >= end:
                     self.end("patrol_end", boat=b.id)      # båtens tid är ute, räknat från dess inträde
             if self.sea_end is not None and self.time >= self.sea_end:
                 self.end("patrol_end")                     # havets tid är ute: för alla
             return
-        if self._forced(self.boats[0], "seen_surfaced_t"):     # utfallet gäller världen (en båt)
-            return
         if self.patrol_end is not None and self.time >= self.patrol_end:
             self.end("patrol_end")
-
-    def _forced(self, lead: OwnShip, key: str) -> bool:
-        """Båten i ytläge och sedd: ett ögonblick att dyka igen (utkiken ropar ut fartyget); ligger vi kvar är
-        det slut (`forced`)."""
-        if lead.surfaced:
-            seen = any(not ai.vessel.sunk and getattr(ai, "can_force", True) and
-                       (ai.aware() or self.true_range(ai.vessel, boat=lead) < 6.0) for ai in self.ais)
-            if seen:
-                t0 = self.mission.setdefault(key, self.time)
-                if self.time - t0 >= SURFACE_GRACE_S:
-                    if self.epoch is not None:
-                        self.epoch.went_up(self, lead.id)
-                    self.end("forced", **({"boat": lead.id} if self.separate else {}))
-                    return True
-            else:
-                self.mission.pop(key, None)
-        else:
-            self.mission.pop(key, None)
-        return False
 
     def goal(self, cls: type[G]) -> G | None:
         """Scenariots första mål av en viss sort (t.ex. övningsledaren som bockar av)."""

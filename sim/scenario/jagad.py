@@ -164,9 +164,6 @@ def hunted_scenario(rng: random.Random, short: bool = False) -> Scenario:
                                  "pingar jagarna på tomt vatten.",
                       "patrol_end": "Gryningen kommer och K-114 är fortfarande kvar i kvadrat 7. "
                                     "Uppdraget har misslyckats.",
-                      "forced": "K-114 har gått till ytan mellan de amerikanska jagarna. "
-                                "Strålkastarna sveper över tornet. Besättningen lever, "
-                                "men uppdraget har misslyckats.",
                       "sank": "Båda jagarna är sänkta. Kriget har börjat i kvadrat 7.",
                       "quit": "Kaptenen har avbrutit. K-114 lämnar kvadrat 7 i förtid.",
                   })

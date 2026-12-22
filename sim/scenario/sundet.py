@@ -191,8 +191,6 @@ def strait_scenario(rng: random.Random, short: bool = False, out: bool = False) 
                                       "Filmen framkallas ombord; i Moskva väntar man på dem.",
                         "patrol_end": "Tiden är ute. K-114 lämnar Guantánamo utan de bilder "
                                       "huvudstaben ville ha.",
-                        "forced": "K-114 har gått till ytan utanför den amerikanska flottbasen. "
-                                  "Besättningen lever, men uppdraget har misslyckats.",
                         "sank": "Fartygen i Guantánamobukten är sänkta. Kriget har börjat.",
                         "quit": "Kaptenen har avbrutit. K-114 lämnar inloppet i förtid.",
                         "lost": "K-114 är förlorad utanför Guantánamo med hela besättningen.",

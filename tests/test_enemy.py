@@ -65,15 +65,3 @@ def test_torpedo_makes_destroyer_evade_and_go_lethal():
     assert ai.roe == "lethal"
     assert ai.state == "evade" or ai.vessel.sunk
     assert ai.vessel.state.ordered_speed == 30 or ai.vessel.sunk
-
-
-def test_surfacing_near_aware_destroyer_ends_game():
-    w, ai = _setup(own_depth=40, dd_xy=(10, 13))
-    w.own.state.depth = 0
-    w.own.state.order_depth(0)
-    for _ in range(5):
-        w.tick()
-    assert w.outcome is None                    # en stund att dyka igen (SURFACE_GRACE_S)
-    for _ in range(60):
-        w.tick()
-    assert w.outcome and w.outcome["outcome"] == "forced"

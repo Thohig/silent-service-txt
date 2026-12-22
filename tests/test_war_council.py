@@ -47,8 +47,6 @@ def _quiet_kuba(seed):
     w = g.world
     w.spawners.clear()
     w.contacts = [v for v in w.contacts if v.side != "neutral"]
-    for ai in w.ais:
-        ai.can_force = False
     heard = []
     g.bus.subscribe(ChargeHeard, heard.append)
     g.tick()
@@ -190,8 +188,6 @@ def _council_game(key="kuba", seed=1):
     w = g.world
     w.spawners.clear()
     w.contacts = [v for v in w.contacts if v.side != "neutral"]
-    for ai in w.ais:
-        ai.can_force = False
     reports = []
     g.bus.subscribe(ReportDelivered, lambda e: reports.append(e.report))
     g.station(TorpedoRoom).tubes[0].load = "T-5"

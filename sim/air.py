@@ -93,8 +93,6 @@ class AirDef:
 
 
 class AircraftAI:
-    can_force = False
-
     def __init__(self, plane: Aircraft, rng: random.Random, area: float, leave_t: int,
                  home: tuple[float, float]):
         self.vessel = plane

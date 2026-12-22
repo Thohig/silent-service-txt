@@ -124,7 +124,7 @@ def _sub_world(range_nm, own_speed, seed=1):
     return w, ai
 
 
-def test_us_sub_hears_noisy_boat_and_trails_without_forcing():
+def test_us_sub_hears_noisy_boat_and_trails():
     trailed = 0
     for seed in range(1, 6):
         w, ai = _sub_world(1.5, 10, seed)
@@ -132,7 +132,6 @@ def test_us_sub_hears_noisy_boat_and_trails_without_forcing():
         for _ in range(300):
             w.tick()
         trailed += ai.state == "trail"
-        assert not ai.aware() or ai.can_force is False
     assert trailed >= 4
 
 
@@ -148,7 +147,7 @@ def test_us_sub_does_not_hear_quiet_boat_far_away():
     assert heard <= 1
 
 
-def test_surfacing_next_to_us_sub_is_not_forced():
+def test_surfacing_next_to_us_sub_ends_nothing():
     w, ai = _sub_world(1.0, 0)
     w.env.ice.carve_polynya(10, 10, 0.3)
     w.own.state.depth = w.own.state.ordered_depth = 0.0
