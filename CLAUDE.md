@@ -247,7 +247,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 
 Systemen i detalj (läs filen för det system du ändrar, och uppdatera den där):
 - `docs/system/scenarier.md`: Civil trafik, Konvoj, Konvoj i plottet, Anfall, Övningen, Jagarkaptenerna,
-  Flyg, Helikoptern, B-36, Fiendens torpeder (med nedräkningen), Clyde, Krigspatrullen, Världspatrullen, Svansen (döda sektorn är beskriven där)
+  Flyg, Helikoptern, B-36, Fiendens torpeder (med nedräkningen), Clyde, Krigspatrullen, Världspatrullen, Botkaptenen (medbåtarna), Svansen (döda sektorn är beskriven där)
 - `docs/system/hav.md`: Regn och dimma, Vrak, Fisket, Land skymmer, Ljuset, Molnen, Fyrarna, Firth of Clyde, Is, Havsbotten, Strömmen,
   Sjögången, Vädret
 - `docs/system/utkik.md`: Bryggan, Periskopet, Periskopbilden (båda i utsikten)
@@ -364,7 +364,7 @@ för in varje färdigt steg där.
 - Jakten (`docs/system/besattning.md`): maskins sprint 220 m, godtar beordrat 180–290 m; smygmotor tidigast
   10 min efter senaste jakttecknet; sonars undanmanöver uppåt bara till skiktet + 60 m; undervattenstelefonen
   och "mycket starka" 2, 4, 8 … högst 30 min emellan; skenmål högst var 20:e min; nära pingare (≥ 142 dB)
-  1,5°/s, högst 60°, okända 0,4°/s plus pingarens egen skattade drift (`rate`, framräknad högst 30 s), två pingare i grinden skiljs på styrkan; ingen botten när skarpa laddningar fallit nära de senaste 5 min, och inte igen under jakten på 30 min efter att de bombat oss på botten (`SETTLE_AFTER_BOMBED_S`). Radarvarnaren
+  1,5°/s, högst 60°, okända 0,4°/s plus pingarens egen skattade drift (`rate`, framräknad högst 30 s), två pingare i grinden skiljs på styrkan; ingen botten föreslås när de har oss (`_settle_proposal`, 2026-12-22), utom vid ett vrak: inte där när skarpa laddningar fallit nära de senaste 5 min, och inte igen under jakten på 30 min efter att de bombat oss på botten (`SETTLE_AFTER_BOMBED_S`). Radarvarnaren
   upprepar en fartygsradar efter 30 min (eller ny styrka, > 15° i bäring). Ytläge sedda i krig: kanoner från 4,5 nm, de första 90 s
   missar (`GUN_*` i `enemy.py`).
 - Tystnad i båten: jagade och på smygmotorn eller ≤ 6 kn (`OfficerStation._hush_watch`, hävs efter 60 s).

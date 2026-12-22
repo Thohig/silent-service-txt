@@ -153,10 +153,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `kurs mot banken` (`SteeringMixin._steer_to_bank`, i scenarier vars sjökort har en `Bank`): kurs mot
   närmaste punkt där kortet visar `BANK_MIN_M`–`BANK_MAX_M` (60–250 m, att lägga sig på), sökt var 5:e grad
   ut till `BANK_LOOK_NM`; står vi redan där säger navigatören det (`nav.steer.bank_here`). Navigatören
-  föreslår inte botten under ett pågående anfall (`Knowledge.charged_close`, se Besättningen under jakt).
+  föreslår botten medan hotet är hållet men inte har oss: aldrig när vi är jagade (`Knowledge.hunted`, se Besättningen under jakt).
   Ligga på botten (`botten`, `OwnSystems.settle`/`on_bottom`): saktar till 1 kn, går ned först
   under 1,5 kn, sätter sig vid kontakt; World flyttar oss inte. Vi lättar med `fart` > 0, `djup` eller back,
-  och när ett styruppdrag (följ, väntläget, vaken, stationen) beordrar fart (`_order_ahead`). Ljud: maskin 100 + pumpar 112 dB
+  och när ett styruppdrag (följ, väntläget, vaken, stationen) beordrar fart (`_order_ahead`). Nedläggningen beordrar ett djup
+  60 m under kortets botten (`SETTLE_EXTRA_M`); den som lättar eller avbryter den utan ett eget djup får därför ett säkert
+  (`_lift`, `_depth_off_bottom`): djupet vi är på, men 30 m över den botten vi känner till, och har vi legat på den räknat från
+  vår egen djupmätare. Navigatören säger det ("Vi avbryter vägen ned till botten och går på 90 meter", `nav.settle.aborted`;
+  "Vi lättar från botten, upp till 90 meter", `nav.settle.lift`). Ett djup som navigatören nekar avbryter inte nedläggningen. Ljud: maskin 100 + pumpar 112 dB
   (mot 112/128 + 120). Ekoavdrag (`bottom_clutter`): 25 dB stilla på botten, 10 dB inom 20 m.
   Jagare 3 nm bort med datum 1 nm fel: hittar oss i 10 av 12 (12 av 12 svävande), första
   kontakt efter ~11 min (~6), 45 % färre ekon. Bottentyp: klippa vid berg/rygg och brantare

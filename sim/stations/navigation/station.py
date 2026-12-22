@@ -565,7 +565,6 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                     data["loud"] = True
                 self._ack("speed", data, s.speed == s.ordered_speed and not s.reversing)
             case SetDepth(depth=d):
-                self._lift()
                 if d > s.max_depth:
                     self.say("nav.limit", {"what": "depth", "limit": s.max_depth})
                     return
@@ -574,6 +573,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                     # här vore fel (ordern skrevs över och båten låg kvar i ytläge)
                     self.say("nav.depth.blowing")
                     return
+                self._lift(new_depth=True)
                 if d > s.ordered_depth and d > ANTENNA_DEPTH:
                     self.down_ordered_t = self.now
                 s.order_depth(d)

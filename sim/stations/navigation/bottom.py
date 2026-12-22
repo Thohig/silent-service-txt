@@ -206,11 +206,34 @@ class BottomMixin:
         self.say("nav.settle.ack", {"depth": round(depth, -1), "kind": kind, "sounded": sounded},
                  kind="ack")
 
-    def _lift(self) -> None:
-        sys = self.own.sys
-        if sys.on_bottom:
-            self.say("nav.settle.lift", kind="ack")
+    def _lift(self, new_depth: bool = False) -> None:
+        """Lättar från botten, eller avbryter vägen dit. Nedläggningen beordrade ett djup under kortets botten
+        (`SETTLE_EXTRA_M`): utan ett nytt djup från kaptenen (`new_depth`) går vi till ett säkert, annars bar det
+        i grunden med fart utan att någon sade något (clyde-varld frö 13)."""
+        s, sys = self.ship, self.own.sys
+        lying = sys.on_bottom
+        if not (sys.settle or lying):
+            return
         sys.settle = sys.on_bottom = False
+        data = {}
+        if not new_depth and not sys.blowing:
+            safe = self._depth_off_bottom(lying)
+            if s.ordered_depth > safe:
+                s.order_depth(safe)
+                data["depth"] = safe
+                if abs(s.depth - safe) > 1:
+                    self._pending.add("depth")
+        if lying:
+            self.say("nav.settle.lift", data, kind="ack")
+        elif not new_depth:
+            self.say("nav.settle.aborted", data, kind="ack")
+
+    def _depth_off_bottom(self, lying: bool) -> int:
+        """Djupet när vi lämnar botten eller vägen dit: där vi är, men med marginalen över botten vi känner till
+        (kortet, en färsk lodning, och ligger vi på den vår egen djupmätare)."""
+        depth = self.ship.depth - (SHOAL_MARGIN_M if lying else 0)
+        limit = self.depth_limit()
+        return int(max(PERISCOPE_DEPTH, depth if limit is None else min(depth, limit)))
 
     def _order_ahead(self, v: float) -> None:
         """Fart framåt ur ett styruppdrag (följ, väntläget, vaken, stationen): på botten lättar vi först,
@@ -234,7 +257,8 @@ class BottomMixin:
             self.say("nav.settle.not_reached", {"depth": s.depth}, alarm=True)
 
     def _settle_proposal(self) -> Proposal | None:
-        """Förslag att lägga oss på botten: hot hållet, grunt och mjukt enligt kortet."""
+        """Förslag att lägga oss på botten: hot hållet, grunt och mjukt enligt kortet. Inte när de redan har oss:
+        då ligger vi stilla under sjunkbomberna (mätt i Karibien, `kalibrering/README.md`); vid ett vrak gäller det än."""
         sys = self.own.sys
         k = self.game.knowledge
         if sys.settle or sys.on_bottom or not k.threat_held() \
@@ -252,6 +276,8 @@ class BottomMixin:
             return None                 # samma jagare hittade oss på botten nyss: inte en gång till
         if (p := self._wreck_proposal()) is not None:
             return p
+        if k.hunted(self.now):
+            return None
         here = self.bottom_here()
         if here is None or here[1] is None or here[1] == "klippa" or here[0] > SETTLE_SUGGEST_MAX_M:
             return None

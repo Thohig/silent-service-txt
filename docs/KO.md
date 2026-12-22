@@ -3,19 +3,11 @@
 Läget 2026-12-22 kl. 11.50: den lokala kön är **pausad före L2**. Utläggning 2 är gjord (`6f078d5`: 7.8, G2–G4, A4, U1, U2,
 S1 och K1), och L1 är byggd, granskad och rättad lokalt (`1a48875`, `ad624a7`); hela sviten i Actions återstår för L1.
 Sedan dess är också L2 (`150bf7b`) och L3 byggda lokalt.
-B1, D1 och R1–R6 är hopslagna med lokala main. M10.1 byggs i molnet, på sin gren med en pull request.
+B1, D1, R1–R6 och M10.1 byggdes i molnet och är hopslagna med lokala main.
 Stegen byggs i den här ordningen, ett i taget: bygg, granska, rätta, hela testsviten i Actions. Det som blir gjort förs in
 i `docs/ANDRINGAR.md` och stryks här. De fullständiga uppdragen till den som bygger står i köns skript
 (`.claude/workflows/ko-fran-k1.js`, bara på utvecklarens dator); den här filen ska räcka för att skriva dem på nytt.
 Tiderna är uppskattningar.
-
-**I molnet** (från `6f078d5`, kaptenen 2026-12-22):
-
-| Steg | Tid | Slås ihop med main lokalt |
-|---|---|---|
-| **M10.1** botkaptenen | 2–3 h | före M10.2 |
-
-**Lokalt:**
 
 | Ordning | Steg | Tid |
 |---|---|---|
@@ -86,12 +78,25 @@ där minst en riktig kapten är inne. Fyra regler:
 3. De skyddas som andra spelares båtar när någon skjuter på dem.
 4. Ärligt: menyn och statistiken räknar bara riktiga kaptener och visar medbåtarna för sig.
 
-- **M10.1** botkaptenen: bara `GameView` och de vanliga orderna, aldrig `World`; följer stabens order, flyr jakt, anfaller
+- **M10.1** botkaptenen (byggd 2026-12-22, `sim/botkapten/`, inte inkopplad): bara `GameView` och de vanliga orderna, aldrig `World`; följer stabens order, flyr jakt, anfaller
   sällan, aldrig kärnladdningen. Mål: högst 1 förlust av 8, inga grundstötningar.
 - **M10.2** medbåtarna i haven: ungefär fyra båtar ute per hav (1 kapten ⇒ 3 medbåtar, 4 ⇒ 0), in och ut som riktiga båtar,
   aldrig bort inom syn- eller hörhåll. Kan stängas av på servern.
 - **M10.3** lasten och känslan: märks 1–3 gånger i timmen utan att öka spelarens förluster. Räcker inte processorn minskar
   servern själv antalet. Processorgränsen är 150 % sedan 2026-12-22 och höjs inte utan kaptenens ja.
+
+Att veta inför **M10.2** (ur M10.1):
+
+- `Botkapten.ny(frö, båt)`, `ta_befal(game)`, `step(game)` efter varje tick, `lamna(game)`. Efter en inläsning följer han med
+  havet: `botkapten_i(game)` hittar honom; anropa inte `ta_befal` igen.
+- Han gör ingenting medan starpom har befälet, så en medbåt måste räknas som att en kapten är ombord. Den får däremot inte räknas i
+  `MAX_WORLD_BOATS` eller hålla rummets klocka igång.
+- Han måste köras i samma process som havet, inte genom `RemoteGame`: stabens nya uppgift hör han som `TasksOrdered` och
+  `PositionReported` på båtens buss, och de går inte över nätet (inte i `protocol.UI_EVENTS`).
+- Han kan inte veta vilket mål en spelare har order om. Staben får inte ge en medbåt den anfallsordern, eller så sätts
+  `kapten.vapen = False`.
+- Efter en överfart: `ta_befal` i det nya havet nollställer hans tider. Omröstningen om omplacering svarar han inte på.
+- Han läser översiktens och orderradens svenska ord. Översätts de (E1–E6) måste hans vy förbli svensk.
 
 ## E1–E6, engelskan
 

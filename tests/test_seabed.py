@@ -252,7 +252,7 @@ def test_rock_bottom_scrapes_the_hull():
 
 
 @pytest.mark.slow
-def test_navigator_suggests_the_bottom_when_hunted_over_the_bank():
+def test_navigator_suggests_the_bottom_over_the_bank_before_they_have_us():
     from sim.events import ContactDetected
     g, reports = _on_bank()
     g.bus.publish(ContactDetected(g.now, "S-9", 90.0, "ytfartyg"))

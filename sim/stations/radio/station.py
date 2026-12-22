@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 
-from ... import rooms
+from ... import acoustics, rooms
 from ...crew import Role
 from ...broadcasts import broadcasts_for, first_day
 from ...dispatch import SentReport, report_text
@@ -466,6 +466,19 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
 
     air_t: int | None = None        # när masten senast var uppe (klassens standardvärde: äldre sparfiler läses)
 
+    def _leave_advice(self) -> None:
+        """Rapporten är sänd: lämna platsen, så djupt botten och skrovet tillåter, och inte fortare än utan kavitation.
+        Går det inte att komma under periskopdjup blir det bara farten. (clyde-varld frö 8: "djup 100" över 50 m,
+        på grund 37 s efter ja.)"""
+        depth = self.dive_depth(LEAVE_DEPTH)
+        kn = LEAVE_KN if self.own.sys.propulsion == "turbine" else 4
+        kn = min(kn, int(acoustics.cavitation_speed(depth or PERISCOPE_DEPTH)))
+        data = {"depth": depth, "speed": kn}
+        if depth != LEAVE_DEPTH:
+            data["shallow"] = True
+        self.suggest("leave", "radio.suggest.leave", data,
+                     order=f"fart {kn}" if depth is None else f"djup {depth}, fart {kn}", cooldown=0)
+
     def update(self) -> None:
         if self.moscow_t is not None and self._awake_t is not None and self.now > self._awake_t + 1:
             self.moscow_t += self.now - self._awake_t       # båten vilade (`Sea.rest`): den tiden är ingen tystnad
@@ -536,9 +549,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 self.game.bus.publish(OwnActionLogged(self.now, "report"))
                 if self.report_windows:
                     # sambandstiderna (3.10): pejlades vi söker de här först, så lämna platsen under skiktet
-                    kn = LEAVE_KN if self.own.sys.propulsion == "turbine" else 4
-                    self.suggest("leave", "radio.suggest.leave", {"depth": LEAVE_DEPTH, "speed": kn},
-                                 order=f"djup {LEAVE_DEPTH}, fart {kn}", cooldown=0)
+                    self._leave_advice()
 
         if self.now % 30 == 0:
             self._task_report_advice()

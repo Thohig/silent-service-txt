@@ -382,7 +382,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Har staben gett en spaningsuppgift och plottet en lösning föreslår han i stället hela rapporten (`radio.suggest.task_report`),
   som också är lägesrapporten; den korta bär inga kontakter och räknas inte som spaningens rapport (`_task_reported_t`).
   När rapporten gått föreslår han att lämna platsen under skiktet (`radio.suggest.leave`, djup 100, fart 8 på turbinen,
-  4 på smygmotorn): pejlade de oss söker flyget och jagarna där först.
+  4 på smygmotorn): pejlade de oss söker flyget och jagarna där först. Djupet går genom `Station.dive_depth()` (30 m över
+  kortets botten framåt eller en färsk lodning, och skrovets gräns), och då säger han "så djupt vi kan här"; går det inte att
+  komma under periskopdjup föreslår han bara farten, aldrig så att propellern kaviterar (`RadioStation._leave_advice`).
   Översikten säger "nästa 09:00, om 1 h; lägesrapport 13:30". Går sambandstiden utan rapport frågar staben vid nästa
   tillfälle ("LÄGESRAPPORTEN KL 07.30 SAKNAS"), andra gången i rad "INGEN LÄGESRAPPORT SEDAN KL … BEKRÄFTA ATT NI ÄR
   OSKADDA" (`Headquarters.schedule_missed`; inte hemkallade). Rapporten ger staben en färsk bild av vårt läge (uppgifterna
@@ -698,6 +700,32 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   slumpad bäring (`hunt_from_base` falskt), som i Karibien. Den som går hem fortsätter 30 nm förbi basen, som bara är en
   punkt vid kartkanten och ingen hamn (`harbor` falskt), och tas bort först när ingen båt är inom 15 nm. Spaningsflyget kommer från väster; inga helikoptrar.
 
+- **Botkaptenen** (M10.1, 2026-12-22; paketet `sim/botkapten/`): kaptenen som ska styra medbåtarna, de datorstyrda
+  sovjetiska båtarna i världen. Han är bara byggd och mätt än; haven, servern och menyn är M10.2. Han använder det en
+  spelare har, `GameView` (statusraden, översikten, rapporterna på bussen) och de vanliga orderna, aldrig `World`
+  (`tests/test_botkapten.py` vaktar importerna och att han inte håller någon referens till spelet).
+  **Tanken** är var 5:e sekund (`TANKE_S`): läget (`lage.las`), stabens order, svaret på ett väntande förslag, annars en
+  egen order. **Stabens order** är en klass per uppdrag i `uppdrag.py` (`Patrull`, `Spaning`, `Foto`, `Anfall`, `Hem`,
+  `Overfart`), funnen ur översiktens ord (`officer.TASK_TEXT`); ett nytt uppdrag (9.2–9.6) är en klass till i `UPPDRAG`,
+  och en order han inte känner igen blir en patrull. Med en plats i ordern håller han kursen dit var 10:e minut, 8 kn på
+  turbinen och 60 m utanför 10 sjömil, 4 kn innanför, och säger nej till sökben och småfixar på vägen.
+  Är stabens läge på en konvoj osäkrare än 7 sjömil har den gått förbi: då släpper han den. Skjuter han inte på ordern skuggar
+  han på 8 sjömil. Han går aldrig marschfart på antenndjup (kavitationen), och stannar uppe för sambandet från 10 min före. **Omdömet**
+  (`omdome.py`): grundsvaret är ja, eftersom besättningen redan säger nej till det som inte går ihop. Nej till allt som rör
+  kärnladdningen (också som egen order: `tillaten` prövar allt han säger), till anfall utan stabens order, till master medan
+  vi är jagade, och till lägesrapporten med en jagare på väg mot oss inom 12 sjömil. **Hot:** en hållen jagare på väg mot oss
+  inom 10 sjömil (4 när han har målet framför sig) väjer han för innan den har kontakt: 110° från bäringen, 120 m, smygmotor,
+  4 kn (samma hot högst en gång i timmen; också "pingarna är
+  mycket starka" från någon utan avstånd). Hans egna djuporder håller 30 m till det grundaste kortet visat de senaste fem
+  minuterna, och föreslår någon ett djup närmare än 10 m från det svarar han nej och ger samma order på ett djup som går. Avbryter
+  han vägen till botten, eller lättar från den, ger han sitt eget djup med farten; är det för grunt för det går han på ordern
+  som den är (också undanmanövern för en torped) och navigatören tar båten till ett säkert djup. I jakten följer han besättningens råd, utom att lägga sig på botten. **Anfall:** bara på stabens order, och bara på en del av dem (försiktig 35 %, rak
+  60 %; `Stil.anfaller`), högst två torpeder per order, på ett klassat transport- eller tankfartyg med god lösning inom 3 eller
+  4 sjömil, sedan bort. Av torpedrummets frågor får bara "är ni säker?" om ett icke-civilt mål ja; efter en fråga väntar han 90 s, och
+  varnar det för ett annat fartyg i banan eller en egen båt skjuter han inte mer på det målet på den ordern. `Botkapten.vapen = False` tar ifrån honom vapnen helt.
+  **Stilen** (`stil.py`) är försiktig eller rak ur fröet: svarstid, hur ofta han tittar, skottavstånd. Slumpen är hans egen
+  ström. Han sparas med havet, eftersom han prenumererar på bussen med vanliga metoder; `botkapten_i(game)` hittar
+  honom efter en inläsning. Siffrorna i `kalibrering/README.md`.
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i
   `docs/system/besattning.md`); jagads andra telegram villkorat (skarpa sjunkbomber); konvojen, duellen och

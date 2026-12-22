@@ -42,6 +42,34 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   (`Knowledge.followed`).
 - **Mätt:** `kalibrering/README.md` (Aldrig slut i ytläge).
 
+## 2026-12-22 – Två fel i besättningens råd: "lämna platsen" och farten efter botten
+
+- **I spel:** radion föreslår inte längre `djup 100` där kortet visar 50 meter. Den går så djupt botten och skrovet tillåter ("så djupt
+  vi kan här: djup 45"), och kommer vi inte under periskopdjup föreslår den bara farten, aldrig så att propellern kaviterar.
+- **En fart efter `botten`** tar båten till ett säkert djup i stället för rakt i grunden: där vi är, men 30 meter över den botten
+  navigatören känner till. Han säger det: "Vi avbryter vägen ned till botten och går på 90 meter" eller "Vi lättar från botten,
+  upp till 90 meter". Kaptenens eget djup går före. Ett djup som navigatören nekar avbryter inte nedläggningen.
+- **Kortet och ekolodet, aldrig sanningen:** är kortet fel är rådet fel, som förut.
+- **Var:** `RadioStation._leave_advice`, `BottomMixin._lift` och `_depth_off_bottom` (`stations/navigation/bottom.py`). Tester:
+  `tests/test_tre_fel.py`. Hittat av botkaptenen (Clyde, frö 8 och 13).
+- **Kalibrering:** fingeravtrycket är oförändrat: scenarierna når inte de lägena på 30 minuter.
+
+## 2026-12-22 – Botkaptenen flyr torpeden också från en grund botten
+
+- **I spel:** ingenting än, botkaptenen är inte inkopplad (M10.2).
+- **Felet:** låg han på botten grundare än cirka 55 meter fanns inget eget djup att ge. Då sade han nej till undanmanövern och låg
+  kvar utan skenmål, kurs eller fart. Nu går han på besättningens order, och navigatören tar båten till ett säkert djup.
+- **Var:** `Botkapten._fran_botten`; `test_a_torpedo_alarm_on_a_shallow_bottom_makes_him_run` (50 m botten, en Mk 37).
+
+## 2026-12-22 – Navigatören föreslår inte botten när fienden redan har oss
+
+- **I spel:** "Föreslår att vi lägger oss på botten" kommer bara medan hotet är hållet men inte har kontakt. Är vi jagade kommer det
+  inte, utom vid ett vrak på kortet. Kaptenens egen `botten` fungerar som förut.
+- **Varför:** båten saktar från 12 knop till en knop, rakt under jagaren, och lättar igen när bomberna faller. Karibien, 24 h, 31 nya
+  frön, samma läge spelat med ja och med nej: av 30 förslag förlorades båten inom 4 h 9 gånger med ja och 0 med nej.
+- **Var:** `BottomMixin._settle_proposal`; `tests/test_tre_fel.py`. Siffrorna i `kalibrering/README.md` (Botten under jakt).
+- **Kalibrering:** jagad med ja-boten: undan 6 ⇒ 8 av 8. De andra scenarierna som baslinjen.
+
 ## 2026-12-22 – 9.1: scenariernas upplägg i världen
 
 - **I spel:** ingen skillnad än. Världen kan nu lägga ut ett scenarios styrkor runt en båt, i sin egen tid och sitt eget väder,
@@ -177,6 +205,20 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   `batremsa.ts`, `avdelningar.ts`, `skarm.ts` (`platsbyte`, `pil`). Tester: `tests/test_avdelningarna.py`, `batremsa.test.ts`.
 - **Äldre världar** läses utan migrering, och klienten tål en server utan rummen.
 - **Kalibrering:** ingen; fingeravtrycket är oförändrat.
+
+## 2026-12-22 – M10.1: botkaptenen, medbåtarnas kapten
+
+- **I spel:** ingenting än. Botkaptenen är byggd, prövad och mätt men inte inkopplad i haven, servern eller menyn (M10.2).
+- **Vad han är:** en kapten som spelar som en spelare, genom `GameView` och de vanliga orderna, aldrig genom sanningen. Han följer
+  stabens order, svarar på besättningens förslag, väjer för jagare innan de har kontakt, skjuter sällan och bara på stabens
+  order, och aldrig kärnladdningen. Han är försiktig eller rak ur fröet, tänker var femte sekund och sparas med havet.
+- **Var:** `sim/botkapten/`, `tests/test_botkapten.py`, boten `botkapten` i `kalibrering/varld.py`. Beskrivningen i
+  `docs/system/scenarier.md` (Botkaptenen).
+- **Kalibrering:** 24 h i de fyra haven, 72 båtdygn på den slutliga koden: ingen båt förlorad, ingen på grund, ingen sänkning. 24
+  av dem är på frön ingen rättelse gjorts mot. Tidigare omgångar hade förluster och grundstötningar, var och en med sin rättelse
+  (`kalibrering/README.md`). Få uppgifter utförda: 5 av 209. Spelet och de gamla botarna är oförändrade (samma fingeravtryck).
+- **Hittat på vägen, inte rättat** (`docs/TODO.md`): radions "lämna platsen" föreslår 100 m också där kortet visar 50, navigatören
+  föreslår botten medan de har oss, och `fart` efter `botten` låter djupordern stå.
 
 ## 2026-12-22 – L3: ljuden som saknades, och skilda volymer
 

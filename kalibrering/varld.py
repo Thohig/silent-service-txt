@@ -3,7 +3,9 @@
 Botarna är krigspatrullens (`krig.py`): ja svarar ja på förslagen 20 s efter; verktyg svarar också ja och gör det
 kaptenen gör själv (periskop var 4:e min, `anfall` på konvojen i ordern, salva mot klassad transport/tanker ≤ 3 nm
 med god lösning, sedan djupt bort en kvart). Undvik (2026-12-20, mätningen av jakten) är ja-boten som när fienden har
-oss går under skiktet på smygmotorn i 3 kn och säger nej till att springa på turbinen.
+oss går under skiktet på smygmotorn i 3 kn och säger nej till att springa på turbinen. Botkapten (M10.1) är medbåtarnas
+kapten, `sim/botkapten/`: han spelar genom snittet som en spelare, och rapporten säger också grundstötningar, isen,
+tjat (`Upkeep`), hans svar och kostnaden per båt.
 
 Användning (från repots rot):
   uv run python kalibrering/varld.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien|clyde-varld|barents-varld|norska-varld]
@@ -47,9 +49,11 @@ import random
 import re
 import statistics
 import sys
+import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
+from sim.botkapten import Botkapten
 from sim.events import ReportDelivered
 from sim.game import Game
 from sim.reports import Quality
@@ -377,6 +381,66 @@ class Captain:
             g.command("smygmotor, fart 3")
 
 
+NAG_S = 20 * 60             # samma förslag (order) så här många gånger på så lång tid är tjat (som `orakel.py`)
+NAG_N = 4
+STOP_JOIN_S = 300           # stötar mot samma grund räknas en gång
+
+
+class Upkeep:
+    """Botkaptenens skötsel (M10.1), ur sanningen: stötar mot botten och is (`OwnShip.hull_stop`), och tjat: samma
+    förslag, fjärde gången på 20 min, räknat en gång per 20 min. Och hans egen tid, mätt runt `step`."""
+
+    def __init__(self, seed: int):
+        self.captain = Botkapten.ny(seed)
+        self.stops: list[tuple[int, str]] = []
+        self.said: dict[str, list[int]] = {}
+        self.nags: Counter = Counter()
+        self.nag_t: dict[str, int] = {}
+        self.suggestions = 0
+        self.cost_s = 0.0
+
+    def feed(self, t: int, r) -> None:
+        order = r.data.get("order")
+        if r.kind != "suggest" or not order:
+            return
+        self.suggestions += 1
+        ts = self.said[order] = [x for x in self.said.get(order, []) if t - x <= NAG_S] + [t]
+        if len(ts) >= NAG_N and t - self.nag_t.get(order, -10 ** 9) > NAG_S:
+            self.nag_t[order] = t
+            self.nags[order] += 1
+
+    def step(self, g: Game) -> None:
+        t0 = time.perf_counter()
+        self.captain.step(g)
+        self.cost_s += time.perf_counter() - t0
+        stop = g.boat.sys.hull_stop
+        if stop is not None and stop[2] in ("bottom", "ice") and (
+                not self.stops or self.stops[-1][1] != stop[2] or stop[0] - self.stops[-1][0] > STOP_JOIN_S):
+            self.stops.append((stop[0], stop[2]))
+        elif stop is not None and self.stops and stop[2] == self.stops[-1][1]:
+            self.stops[-1] = (stop[0], stop[2])
+
+    def summary(self, seconds: int) -> dict:
+        k = self.captain
+        return {"style": k.stil.namn, "ground": sum(w == "bottom" for _, w in self.stops),
+                "ice": sum(w == "ice" for _, w in self.stops), "suggestions": self.suggestions,
+                "nags": dict(self.nags), "answers": dict(k.svar), "ms": 1000 * self.cost_s / max(1, seconds)}
+
+
+def _fmt_upkeep(rows: list[dict]) -> str:
+    u = [r["upkeep"] for r in rows]
+    answers, nags = Counter(), Counter()
+    for x in u:
+        answers.update(x["answers"])
+        nags.update(x["nags"])
+    hours = sum(r["hours"] for r in rows)
+    worst = ", ".join(f"{o} {n}" for o, n in nags.most_common(4))
+    return (f"skötseln: på grund {sum(x['ground'] for x in u)}, mot isen {sum(x['ice'] for x in u)}; förslag "
+            f"{sum(x['suggestions'] for x in u) / hours:.1f}/h, tjat {sum(nags.values())}" + (f" ({worst})" if worst else "")
+            + f"; svar ja {answers['ja']}, nej {answers['nej']}, egna order {answers['egna']}; "
+            f"{statistics.mean(x['ms'] for x in u):.3f} ms per båt och spelsekund")
+
+
 def subs_summary(g: Game) -> dict:
     """Ubåtarna i området (3.12): hur många gånger någon gått in, hur många sonar fått en beteckning på (B-36 och
     jaktubåten, ur sanningen: fartygens id), och jaktubåtens följningar, brott och skott."""
@@ -432,6 +496,10 @@ def run(args):
     cap = Captain(bot)
     cap.begin(g)
     g.bus.subscribe(ReportDelivered, lambda e: cap.feed(g, e))
+    upkeep = Upkeep(seed) if bot == "botkapten" else None
+    if upkeep is not None:
+        upkeep.captain.ta_befal(g)
+        g.bus.subscribe(ReportDelivered, lambda e: upkeep.feed(e.t, e.report))
     th = g.scenario.theatre
     curve, patrols = [], []
     hunts = Hunts()
@@ -440,6 +508,8 @@ def run(args):
             break
         g.tick()
         cap.step(g)
+        if upkeep is not None:
+            upkeep.step(g)
         if (g.now - cap.start) % HUNT_SAMPLE_S == 0:
             hunts.step(g.now - cap.start, *hunt_sample(g))
         if (g.now - cap.start) % 3600 == 0:
@@ -461,6 +531,7 @@ def run(args):
         "moves": len(th.tasks), "notices": th.notice, "attention": cap.attention.summary(g.now - cap.start),
         "subs": subs_summary(g), "crisis": crisis_summary(g),
         "chases": hunts.finish(g.now - cap.start, lost),
+        **({"upkeep": upkeep.summary(g.now - cap.start)} if upkeep is not None else {}),
     }
 
 
@@ -539,6 +610,8 @@ def report(rows: list[dict], hours: int, key: str = KEY) -> None:
         print("  " + _fmt_hunts(mine))
         print("  " + _fmt_subs(mine))
         print("  " + _fmt_crisis(mine))
+        if all("upkeep" in r for r in mine):
+            print("  " + _fmt_upkeep(mine))
         for r in mine:
             h = Counter(e[2] for e in r.get("chases", []))
             print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  jakter undan {h['undan']} / "
@@ -630,6 +703,8 @@ def parse_args(argv: list[str]) -> dict:
     else:
         seeds = parse_seeds(named.get("frön", "8"))
     key = named.get("scenario", KEY)
+    if mode == "riktmärke" and "botkapten" in named.get("botar", ""):
+        raise SystemExit("botkapten mäts i standardläget (riktmärket står i dess rapport)")
     if mode == "varld" and key not in WORLD_SCENARIOS:
         raise SystemExit(f"standardläget mäter bara världspatrullerna ({', '.join(WORLD_SCENARIOS)}); "
                          "andra scenarier med riktmärke")
