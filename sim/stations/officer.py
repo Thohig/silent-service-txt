@@ -684,9 +684,9 @@ class OfficerStation(Station):
         return []
 
     def _observe(self, v, bearing_sigma: float, range_sigma: float, source: str,
-                 label: str, velocity=None) -> dict:
+                 label: str, velocity=None, quality: Quality = Quality.GOD) -> dict:
         """En observation till plottet. velocity(): periskopets bedömning
-        (kurs, σ, fart, σ), dras efter bäring och avstånd."""
+        (kurs, σ, fart, σ), dras efter bäring och avstånd. quality: klassningens, för en ny kontakt."""
         world, rng = self.world, self.rng
         sonar = self._sonar().sensor
         desig = sonar.designate(v.id)
@@ -698,7 +698,7 @@ class OfficerStation(Station):
             course, c_sig, speed, s_sig = velocity()
         tr = self.game.knowledge.tracks.get(desig)
         if tr is None:
-            self.game.bus.publish(ContactDetected(self.now, desig, bearing, label, Quality.GOD))
+            self.game.bus.publish(ContactDetected(self.now, desig, bearing, label, quality))
         elif source == "periskop" and tr.class_quality < Quality.GOD:
             # det vi ser i periskopet slår sonarens gissning
             self.game.bus.publish(ClassificationChanged(self.now, desig, label, Quality.GOD))
@@ -864,8 +864,10 @@ class OfficerStation(Station):
             calls = SweepCalls(self, "radar")    # många ekon: en rad och en tabell
             for v in hits:
                 r = world.true_range(v, boat=self.own)
-                d = self._observe(v, 1.0, 0.01 * r + 0.01, "radar",
-                                  "svagt eko (radar)" if v.kind in MAST_KINDS else "ytfartyg (radar)")
+                # ett svagt eko säger inte vad det är: dålig, så att ögat och sonar får rätta klassningen
+                label, q = ("svagt eko (radar)", Quality.DALIG) if v.kind in MAST_KINDS else \
+                    ("ytfartyg (radar)", Quality.GOD)
+                d = self._observe(v, 1.0, 0.01 * r + 0.01, "radar", label, quality=q)
                 calls.add("off.radar.contact", d, kind="contact", quality=Quality.SAKER)
             calls.flush(force=True)
 

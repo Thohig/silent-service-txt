@@ -92,7 +92,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   annars ingenting. Bara master (`MAST_KINDS`: snorkeln, och en annan båts periskop och master) är smala: 2,5 m höga, tre
   gånger så stor vinkel för att synas (`MAST_ARCMIN` 4,5′) och aldrig bortom 4 nm (`MAST_SEEN_NM`, som jagarens utkik mot
   våra). I sjögång 3 blir det ~1,2 nm i svepet och ~3,5 nm i en titt mot bäringen; i sjögång 6 syns de inte. De för
-  inga lanternor och syns på natten bara som siluett (`lookout.masts_show`). Radarn får ett svagt eko inom 2 nm.
+  inga lanternor och syns på natten bara som siluett (`lookout.masts_show`). Radarn får ett svagt eko inom 2 nm;
+  klassningen "svagt eko (radar)" är dålig, så att periskopet, bryggan och sonar rättar den.
   Rapporten säger "snorkeln från en ubåt" och plottet "ubåt på snorkeldjup": vems den är vet bara sonar.
   **Typen när bara lanternorna syns** (G3, `lookout.ship_type`): siluetten visar typen; annars står det plottet redan vet
   (`ContactTrack.known_type`): det utkiken sett tidigare (`seen_kind`, `seen_label`, ur bilderna), eller sonars klassning

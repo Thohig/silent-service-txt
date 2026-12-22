@@ -6,7 +6,7 @@ import random
 import pytest
 
 from sim.environment import Light
-from sim.events import ReportDelivered
+from sim.events import ContactDetected, PositionReported, ReportDelivered
 from sim.foxtrot import SNORT_DEPTH_M, Foxtrot
 from sim.game import Game
 from sim.knowledge import ContactTrack
@@ -16,6 +16,7 @@ from sim.reports import Quality
 from sim.scenario import build_scenario
 from sim.stations.bridge import BINOC_POWER
 from sim.stations.sonar_room import SonarRoom
+from sim.stations.torpedo_room import TorpedoRoom
 
 TYPE_WORDS = ("jagare", "handelsfartyg", "trålare", "fiskebåt", "antenner", "sovjetisk", "ubåt", "destroyer", "spytrawler",
               "fishing", "merchant", "sub627")
@@ -142,10 +143,38 @@ def test_the_radar_gets_a_weak_echo_from_the_snorkel_only_when_close():
     for nm, n in ((1.5, 1), (5.0, 0)):
         g, _ = _game()
         _add(g, "foxtrot", nm, depth=SNORT_DEPTH_M)
+        g.world.raw_signal_excess = lambda *a, **k: -99.0           # sonar hör inget: bara radarn
         g.command("radar")
         _run(g, 30)
         assert [t.classification for t in g.knowledge.tracks.values() if any(o.source == "radar" for o in t.observations)] \
             == ["svagt eko (radar)"] * n
+
+
+@pytest.mark.parametrize("eye", ["periskop", "brygga"])
+def test_the_eye_corrects_the_radars_weak_echo(eye):
+    """Ekot är ingen klassning: ser utkiken sedan snorkeln står det i plottet, och torpedrummet frågar om egen båt."""
+    g, reports = _game()
+    v = _add(g, "foxtrot", 0.9, depth=SNORT_DEPTH_M)
+    g.world.raw_signal_excess = lambda *a, **k: -99.0               # sonar hör inget: bara radarn och ögat
+    g.command("radar")
+    _run(g, 30)
+    tr, = g.knowledge.tracks.values()
+    assert (tr.classification, tr.class_quality) == ("svagt eko (radar)", Quality.DALIG)
+    if eye == "periskop":
+        g.command("periskop")
+        _run(g, 30)
+    else:
+        st = g.world.own.state
+        st.depth = st.ordered_depth = 0.0
+        _run(g, 90)
+    assert any(o.source == eye for o in tr.observations)
+    assert (tr.classification, tr.class_quality) == ("ubåt på snorkeldjup", Quality.GOD) and tr.warship
+    k = g.knowledge
+    k.friendly_boats.append("B-130")                                # staben har meddelat en av våra just där
+    g.bus.publish(PositionReported(g.now, "B-130", v.state.x, v.state.y, 0.5, g.now, "staben"))
+    assert g.station(TorpedoRoom)._own_boat_near(tr.designation, "53-61")
+    _run(g, 20)
+    assert "torp.own_boat" in [r.type for r in reports]
 
 
 def test_other_vessels_are_seen_as_before():
@@ -204,13 +233,30 @@ def test_a_type_seen_by_day_is_remembered_at_night():
 def test_sonars_word_is_used_at_night():
     g, _ = _game(day=False)
     v = _add(g, "destroyer", 1.5)
-    from sim.events import ContactDetected
     d = g.station(SonarRoom).sensor.designate(v.id)
     g.bus.publish(ContactDetected(g.now, d, 0.0, "ytfartyg, tvåskruv, trolig jagare", Quality.GOD))
     g.command("periskop")
     _run(g, 30)
     o, = g.knowledge.periscope.ships()
     assert (o.kind, o.label) == ("destroyer", "trolig jagare")
+
+
+@pytest.mark.parametrize("known", [False, True])
+@pytest.mark.parametrize("eye, suggestion", [("periskop", "off.suggest.down"), ("brygga", "bridge.suggest.dive")])
+def test_diving_for_a_destroyer_at_night_only_when_we_know_it_is_one(eye, suggestion, known):
+    """Förslaget att dyka för en nära jagare avslöjar typen: på natten bara när sonar klassat den."""
+    g, reports = _game(day=False, depth=15.0 if eye == "periskop" else 0.0)
+    v = _add(g, "destroyer", 1.5)
+    g.world.raw_signal_excess = lambda *a, **k: -99.0               # sonar hör inget nytt
+    if known:
+        d = g.station(SonarRoom).sensor.designate(v.id)
+        g.bus.publish(ContactDetected(g.now, d, 0.0, "ytfartyg, tvåskruv, trolig jagare", Quality.GOD))
+    if eye == "periskop":
+        g.command("periskop")
+    _run(g, 40 if eye == "periskop" else 90)
+    o, = (g.knowledge.periscope if eye == "periskop" else g.knowledge.bridge).ships()
+    assert o.visible == "ljus" and o.range_nm < 3.0                 # nära nog för förslaget
+    assert (suggestion in [r.type for r in reports]) == known
 
 
 def test_known_type_out_of_the_classification():

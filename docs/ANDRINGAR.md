@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – G3 rättat efter granskningen: ögat rättar radarns svaga eko
+
+- **Radarn först, sedan periskopet eller bryggan:** rapporten sade "snorkeln från en ubåt", men plottet stod kvar på "svagt eko
+  (radar)", och torpedrummet frågade inte om det kunde vara en av våra båtar. Nu är ekots klassning dålig (förut god), så att
+  utkiken i dagsljus och sonar rättar den. Gäller bara master (`MAST_KINDS`); "ytfartyg (radar)" är oförändrat.
+- **Test för dykförslaget på natten:** en okänd jagare på 1,5 nm ger inget förslag, från periskopet eller bryggan; är den klassad
+  som trolig jagare kommer det. Koden var rätt, men inget beteendetest vaktade den.
+- **Mätt:** fingeravtrycket är oförändrat och `kontroll.py` säger "som baslinjen".
+- **Var:** `OfficerStation._observe` (`quality`). Tester: `tests/test_utkik_typ.py`.
+
 ## 2026-12-22 – G3: Foxtrots snorkel syns, och natten avslöjar inte typen
 
 - **Snorkeln.** En Foxtrot som snorklar (B-36 vid Kuba, dieselbåtarna i världen) kunde aldrig ses: den går på exakt 10 m, och
