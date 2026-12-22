@@ -101,6 +101,9 @@ FAR_STRONGER_DB = 6.0       # så mycket starkare än när riktningen sades: son
 # Avlägsna pingar räknas inte som en ökad takt i världen: två eskorter i samma bäring som pingar var 15–30:e s ger
 # korta mellanrum, jämna nog att likna en enda jagare i anfall, och "De jagar något långt bort" kom i 13 av 36 pingrapporter
 # den första minuten (Karibien, frö 1–5; i alla utom en var det två eller tre fartyg). Takten och styrkan skiljer dem inte.
+BUOY_FAINT_SE = 12.0         # svagare plask än så: ett par sjömil bort (i världen, flygets bojfält)
+BUOY_FIELD_N = 3             # så många plask …
+BUOY_FIELD_S = 20 * 60       # … på så lång tid är ett mönster, som sägs en gång
 ICE_REPORT_S = 1800          # knakande is rapporteras inte oftare
 PROFILE_KEEP_S = 3 * 3600    # djupprofilen minns hörda ljud så här länge
 # Djupprofilens symboler för hörda ljud (och våra egna): (symbol, stil)
@@ -261,7 +264,11 @@ PHRASES = {
     "sonar.breakup": lambda d: f"Brytningsljud i bäring {fmt_course(d['bearing'])}{_src(d)}. "
     "Skott som ger vika. Ett fartyg sjunker, kapten.",
     "sonar.buoy": lambda d: f"Kapten, sonar. Små plask i bäring {fmt_course(d['bearing'])}, "
-    "inget motorljud. Troligen sonobojar från ett flygplan. De lyssnar efter oss.",
+    "inget motorljud. " + ("Svagt, ett par sjömil bort eller mer. " if d.get("faint") else "")
+    + "Troligen sonobojar från ett flygplan. De lyssnar efter oss.",
+    "sonar.buoy.field": lambda d: f"Kapten, sonar. Fler plask, bäring "
+    + _and([fmt_course(b) for b in d["bearings"]]) + ". Flyget lägger ut sonobojar i ett mönster"
+    + ("." if d.get("hunted") else ": de söker en ubåt här. Hör en boj oss ropar de hit jagarna."),
     "sonar.dip": lambda d: f"Helikoptern doppar igen, bäring {fmt_course(d['bearing'])}"
     + (", mycket starka." if d.get("near") else ".") if d.get("again") else
     f"{ru('Tovarisjtj komandir')}, sonar! Korta ljusa pingar i bäring "
@@ -386,6 +393,9 @@ RU_PHRASES = {
     f"{_ru_src(d)}. Переборки не выдерживают. Судно тонет, товарищ командир.",
     "sonar.buoy": lambda d: f"{R.CAPTAIN}, акустик. Слабые всплески, пеленг "
     f"{R.course(d['bearing'])}, шума винтов нет. Видимо, самолёт ставит буи. Нас слушают.",
+    "sonar.buoy.field": lambda d: f"{R.CAPTAIN}, акустик. Ещё всплески, пеленги "
+    + _ru_and([R.course(b) for b in d["bearings"]]) + ". Самолёт ставит поле буёв"
+    + ("." if d.get("hunted") else ": ищут здесь лодку. Услышат нас, вызовут эсминцы."),
     "sonar.dip": lambda d: f"Вертолёт снова опустил станцию, пеленг {R.course(d['bearing'])}"
     + (", очень сильно." if d.get("near") else ".") if d.get("again") else
     f"{R.CAPTAIN}, акустик! Короткие высокие посылки, пеленг {R.course(d['bearing'])}, "
@@ -416,6 +426,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     role = Role.SONAR
     # helikopterns senaste dopp som sagts: (tid, bäring, mycket starka); klassvärde för äldre sparfiler
     _dip_last: tuple[int, float, bool] | None = None
+    # flygets bojar i världen (D1): plasken som hörts, (tid, bäring); klassvärde för äldre sparfiler
+    _buoys_heard: tuple[tuple[int, float], ...] = ()
     # i världen (P1): inträdet sonar senast lyssnat efter, när lyssnandet slutar, de avlägsna pingarna det hört
     # [bäring, nivå, säker], och de sagda riktningarna [bäring, nivå, senast hörd]; klassvärden för äldre sparfiler
     _entry_seen: int | None = None
@@ -1082,8 +1094,11 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             if ev.rl >= PING_NEAR_RL:
                 bus.publish(HuntSigns(self.now, "ping"))
         elif ev.kind == "buoy":
-            if self._dedupe("buoy", 300):
-                self.say("sonar.buoy", d, kind="contact", alarm=True)
+            if self.on_world_patrol and self._buoy_field(ev.bearing):
+                self._last_sound["buoy"] = self.now         # mönstret säger det redan
+            elif self._dedupe("buoy", 300):
+                faint = {"faint": True} if self.on_world_patrol and ev.se < BUOY_FAINT_SE else {}
+                self.say("sonar.buoy", {**d, **faint}, kind="contact", alarm=True)
                 if self.own.sys.propulsion == "turbine":
                     self.suggest("quiet", "sonar.suggest.quiet", order="smygmotor", cooldown=900)
         elif ev.kind == "buoy_ping":
@@ -1119,6 +1134,17 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             not self.classify_charge(ev)[0]
         bus.publish(SoundHeard(self.now, ev.kind, ev.bearing, ev.designation, practice, detail,
                                se=ev.se))
+
+    # --- i världen: flygets bojfält (D1, sim/buoys.py) --------------------------------
+    def _buoy_field(self, bearing: float) -> bool:
+        """Flera plask i följd: de lägger ett mönster. En rad per mönster, med bäringarna som hörts; sant när den sägs."""
+        heard = (*(h for h in self._buoys_heard if self.now - h[0] <= BUOY_FIELD_S), (self.now, bearing))
+        self._buoys_heard = heard
+        if len(heard) < BUOY_FIELD_N or not self._dedupe("buoy_field", BUOY_FIELD_S):
+            return False
+        self.say("sonar.buoy.field", {"bearings": [b for _, b in heard],
+                                      "hunted": self.game.knowledge.hunted(self.now)}, kind="contact")
+        return True
 
     # --- i världen: de avlägsna pingarna (P1) ----------------------------------------
     def _in_world(self) -> bool:
