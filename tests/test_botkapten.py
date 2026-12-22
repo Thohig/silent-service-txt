@@ -14,7 +14,7 @@ from test_import_boundaries import SIM, TRUTH, _closure
 from sim import protocol
 from sim.botkapten import TANKE_S, Botkapten, botkapten_i, omdome, stil, uppdrag
 from sim.botkapten.kapten import Forslag
-from sim.botkapten.lage import Lage, las
+from sim.botkapten.lage import Lage, _samband, las
 from sim.events import OrderIssued, PositionReported, ReportDelivered, TasksOrdered
 from sim.game import Game
 from sim.overview import ContactRow
@@ -161,6 +161,32 @@ def test_gives_way_to_a_destroyer_before_it_has_us():
     assert omdome.svara(laget(kontakter=[jagare(9, 90.0)]), u, rapport)
 
 
+def test_gives_way_to_a_loud_ping_without_a_range():
+    k = Botkapten.ny(1)
+    u = k._ordern(laget())
+    k.hor(ReportDelivered(9_990, Report(0, "", "sonar.ping.close", {"bearing": 90.0})))
+    assert k._vaj(laget(), u) == "kurs 200, djup 120, smygmotor, fart 4"
+    assert k._vaj(laget(now=20_000), u) is None
+
+
+def test_gives_up_a_convoy_that_has_passed_and_shadows_at_a_distance():
+    k = Botkapten.ny(1)
+    k.plats, k.plats_nm, anfall = "konvoj 1", 12.0, uppdrag.tolka(("anfalla",))
+    assert anfall.pa_vag(k)
+    k.plats_sigma = 9.0
+    assert not anfall.pa_vag(k) and uppdrag.tolka(("fotografera",)).pa_vag(k)
+    k.plats_sigma, k.plats_nm, k.skjuter = 1.0, 6.0, False
+    assert not anfall.pa_vag(k)
+    k.skjuter = True
+    assert anfall.pa_vag(k)
+
+
+@pytest.mark.parametrize("text,vantat", [("öppet nu, till 07:40", True), ("nästa 09:00, om 8 min", True),
+                                         ("nästa 09:00, om 45 min", False), ("nästa 09:00, om 1 h 5 min", False), ("", False)])
+def test_stays_up_for_the_radio(text, vantat):
+    assert _samband(text) is vantat
+
+
 def avfyrad(k, t):
     k.hor(ReportDelivered(t, Report(t, "", "torp.fired", {})))
 
@@ -198,6 +224,32 @@ def test_never_orders_a_depth_near_the_bottom():
     djup = re.search(r"djup (\d+)", order)
     assert botten < 150 and (djup is None or 25 <= int(djup[1]) <= botten - 30)
     assert order.startswith("kurs 200") and order.endswith("smygmotor, fart 4")
+
+
+def test_checks_the_chart_before_he_says_yes_to_a_depth(monkeypatch):
+    """Radion föreslår `djup 100, fart 4` också där kortet visar 50 m (Clyde, frö 8)."""
+    g, k = spel(key="clyde-varld", seed=2)
+    for _ in range(30):
+        g.tick()
+    sagt = []
+    for forslag, svar in (("djup 140, fart 4", ["nej", None]), ("djup 40, fart 4", ["ja"])):
+        lage = laget(suggestion=forslag)
+        monkeypatch.setattr("sim.botkapten.kapten.las", lambda _g, lage=lage: lage)
+        monkeypatch.setattr(k, "_svara", lambda *_: "ja")
+        monkeypatch.setattr(type(g), "command", lambda _g, text, sagt=sagt: sagt.append(text))
+        k.nasta_t = 0
+        k.step(g)
+        if len(svar) == 2:
+            assert sagt[0] == "nej" and re.fullmatch(r"djup \d+, fart 4", sagt[1]) and int(sagt[1][5:-8]) < 140
+        else:
+            assert sagt == svar
+        sagt.clear()
+
+
+def test_never_lies_on_the_bottom_while_they_have_us():
+    f = Forslag(1, "nav.suggest.settle", "botten")
+    assert not omdome.svara(laget(hunted=True), uppdrag.UPPDRAG[-1], f)
+    assert omdome.svara(laget(), uppdrag.UPPDRAG[-1], f)
 
 
 def test_the_weapons_can_be_taken_from_him():
@@ -296,7 +348,7 @@ def test_goes_back_to_the_staffs_place():
     assert foto.svar(k, lage, fix) is True
     assert foto.svar(k, laget(order=k.order, periscope_depth=True, ordered_depth=17), Forslag(
         1, "nav.suggest.fix_now", "fix", sigma=0.5)) is True
-    k.hor(ReportDelivered(1, Report(0, "", "nav.steer", {"name": "ankarplatsen 6", "range": 1.0})))
+    k.hor(ReportDelivered(1, Report(0, "", "nav.steer", {"name": "ankarplatsen 6", "range": 1.0, "sigma": 1.0})))
     assert not foto.pa_vag(k)
     k._ordern(laget(order=("patrullera",)))
     assert k.plats is None

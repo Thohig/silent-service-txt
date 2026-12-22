@@ -653,12 +653,16 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   egen order. **Stabens order** är en klass per uppdrag i `uppdrag.py` (`Patrull`, `Spaning`, `Foto`, `Anfall`, `Hem`,
   `Overfart`), funnen ur översiktens ord (`officer.TASK_TEXT`); ett nytt uppdrag (9.2–9.6) är en klass till i `UPPDRAG`,
   och en order han inte känner igen blir en patrull. Med en plats i ordern håller han kursen dit var 10:e minut, 8 kn på
-  turbinen och 60 m utanför 10 sjömil, 4 kn innanför, och säger nej till sökben och småfixar på vägen. **Omdömet**
+  turbinen och 60 m utanför 10 sjömil, 4 kn innanför, och säger nej till sökben och småfixar på vägen.
+  Är stabens läge på en konvoj osäkrare än 7 sjömil har den gått förbi: då släpper han den. Skjuter han inte på ordern skuggar
+  han på 8 sjömil. Han går aldrig marschfart på antenndjup (kavitationen), och stannar uppe för sambandet från 10 min före. **Omdömet**
   (`omdome.py`): grundsvaret är ja, eftersom besättningen redan säger nej till det som inte går ihop. Nej till allt som rör
   kärnladdningen (också som egen order: `tillaten` prövar allt han säger), till anfall utan stabens order, till master medan
   vi är jagade, och till lägesrapporten med en jagare på väg mot oss inom 12 sjömil. **Hot:** en hållen jagare på väg mot oss
   inom 10 sjömil (4 när han har målet framför sig) väjer han för innan den har kontakt: 110° från bäringen, 120 m, smygmotor,
-  4 kn (samma hot högst en gång i timmen). Hans egna djuporder håller 30 m till kortets botten. I jakten följer han besättningens råd. **Anfall:** bara på stabens order, och bara på en del av dem (försiktig 35 %, rak
+  4 kn (samma hot högst en gång i timmen; också "pingarna är
+  mycket starka" från någon utan avstånd). Hans egna djuporder håller 30 m till kortets
+  botten, och föreslår någon ett djup närmare än 10 m från den svarar han nej och ger samma order på ett djup som går. I jakten följer han besättningens råd, utom att lägga sig på botten. **Anfall:** bara på stabens order, och bara på en del av dem (försiktig 35 %, rak
   60 %; `Stil.anfaller`), högst två torpeder per order, på ett klassat transport- eller tankfartyg med god lösning inom 3 eller
   4 sjömil, sedan bort. Av torpedrummets frågor får bara "är ni säker?" om ett icke-civilt mål ja. `Botkapten.vapen = False` tar ifrån honom vapnen helt.
   **Stilen** (`stil.py`) är försiktig eller rak ur fröet: svarstid, hur ofta han tittar, skottavstånd. Slumpen är hans egen

@@ -24,6 +24,7 @@ TORPFRAGOR = ("confirm", "neutral", "weapons_hold", "own_boat", "own_class", "lo
 SKOTT_DJUP_M, SKOTT_KN = 100, 12        # torpederna går inte ut djupare eller fortare
 SKJUTLAGE = "djup 90, fart 4"
 MARGINAL_M = 30                 # så långt över kortets botten beordrar han
+FORSLAG_MARGINAL_M = 10         # ... och så långt i besättningens förslag, som räknat själv (radion räknar ibland fel)
 KANT_M = 20                     # och över provdjupet
 GRUNDAST_M = 25                 # grundare än så går han inte ned: då ser flyget båten ändå
 STILLA_S = 30 * 60              # stillaliggande utan skäl så här länge: gå igen
@@ -31,6 +32,7 @@ GANGFART_KN = 4
 ANFALL_S = 30 * 60              # så länge får navigatörens anfall styra
 BORT_M, BORT_KN = 120, 10        # efter skottet: under skiktet, under kavitationen
 VAJ_S = 15 * 60                 # en väjning gäller så länge
+PING_S = 60                     # en stark ping gäller så länge
 VAJ_GRADER = 110                # från hotets bäring: ur hans väg, och hellre bort
 VAJ_SAMMA_S = 60 * 60           # samma hot väjer han för igen först efter så lång tid (vaktjagaren cirklar)
 UPPE_S = 15 * 60                # så länge ligger vi på periskopdjup utan skäl
@@ -59,8 +61,10 @@ class Botkapten:
     order: tuple[str, ...] = ()         # ordern han handlar efter (översiktens ord)
     plats: str | None = None            # platsen i stabens uppgift, som navigatören kallar den
     plats_nm: float = 0.0               # avståndet när navigatören senast sade det
+    plats_sigma: float = 0.0            # och hur säkert läget var då
     vagen_t: int = LANGE_SEDAN
     vaj_t: int = LANGE_SEDAN            # senaste väjningen för ett hot som inte har oss
+    ping: tuple[int, float] | None = None   # "pingarna är mycket starka": när och i vilken bäring
     vaj_hot: str = ""                   # ... och för vilket
     uppe_t: int | None = None           # på periskopdjup utan skäl sedan dess
     skjuter: bool = False               # skjuter han på den här anfallsordern, eller skuggar han?
@@ -86,7 +90,7 @@ class Botkapten:
         self.nasta_t = game.now + self.nasta_t % TANKE_S
         self.skott_t = self.vagen_t = self.vaj_t = self.lage_t = self.titt_t = LANGE_SEDAN
         self.forslag = self.fraga = self.fraga_t = self.uppe_t = self.stilla_t = None
-        self.undan = ""
+        self.undan, self.ping = "", None
         for typ, hor in self._lyssnar():
             game.bus.subscribe(typ, hor)
 
@@ -104,7 +108,7 @@ class Botkapten:
     def ny_plats(self, e: PositionReported) -> None:
         """Uppgiftens läge ur telegrammet, med namnet det har på kortet. Navigatören säger sedan avståndet."""
         if e.task:
-            self.plats, self.plats_nm = e.name, MARSCH_NM
+            self.plats, self.plats_nm, self.plats_sigma = e.name, MARSCH_NM, 0.0
             self.vagen_t = e.t - VAGEN_S + 60       # navigatören hinner föreslå kursen själv
 
     def hor(self, e: ReportDelivered) -> None:
@@ -115,7 +119,9 @@ class Botkapten:
             if r.type == "nav.suggest.task":
                 self.plats, self.plats_nm = r.data["name"], r.data["range"]
         elif r.type == "nav.steer" and r.data["name"] == self.plats:
-            self.plats_nm = r.data["range"]
+            self.plats_nm, self.plats_sigma = r.data["range"], r.data["sigma"]
+        elif r.type == "sonar.ping.close":
+            self.ping = (e.t, r.data["bearing"])
         elif r.type == "torp.fired":
             self.skott += 1
             self.skott_t, self.undan = e.t, "skjutit"
@@ -138,18 +144,26 @@ class Botkapten:
             order = self._sjalv(lage, uppdrag)
             if order is not None:
                 self.svar["egna"] += 1
+        if order == "ja" and not lage.status.question:
+            forslag = lage.status.suggestion
+            eget = self._over_botten(game, lage, forslag, FORSLAG_MARGINAL_M)
+            if eget != forslag:         # kortet är grundare än förslaget: samma sak på ett djup som går
+                game.command("nej")
+                order = eget
         order = order and self._over_botten(game, lage, order)
         if order and omdome.tillaten(order):
             game.command(order)
 
-    def _over_botten(self, game: GameView, lage: Lage, order: str) -> str:
-        """Hans egna djuporder: aldrig närmare kortets botten än `MARGINAL_M` eller skrovets gräns. Går det inte att
-        komma ned under periskopdjup får djupet vara som det är. Besättningens förslag har redan räknat."""
+    def _over_botten(self, game: GameView, lage: Lage, order: str, marginal: int = MARGINAL_M) -> str:
+        """Hans egna djuporder: aldrig närmare kortets botten än marginalen eller skrovets gräns. Går det inte att
+        komma ned under periskopdjup får djupet vara som det är."""
         m = re.search(r"djup (\d+)", order)
         if m is None:
             return order
         botten = [i.points[-1][1] for i in game.profile().items if isinstance(i, ChartBottom) and i.points]
-        djup = min(int(m[1]), int(lage.status.test_depth - KANT_M), *(int(b - MARGINAL_M) for b in botten))
+        djup = min(int(m[1]), int(lage.status.test_depth - KANT_M), *(int(b - marginal) for b in botten))
+        if djup >= int(m[1]):
+            return order
         if botten and djup >= GRUNDAST_M:
             return order[:m.start(1)] + str(djup) + order[m.end(1):]
         return ", ".join(d for d in order.split(", ") if not d.startswith("djup "))
@@ -227,11 +241,14 @@ class Botkapten:
         if s.under_ice or s.on_bottom or lage.samband and lage.uppe or lage.now - self.vaj_t < VAJ_S:
             return None
         hot = lage.hotet(uppdrag.vaj_nm(self, lage))
-        if hot is None or hot.designation == self.vaj_hot and lage.now - self.vaj_t < VAJ_SAMMA_S:
+        if hot is not None and (hot.designation != self.vaj_hot or lage.now - self.vaj_t >= VAJ_SAMMA_S):
+            self.vaj_hot, baring = hot.designation, hot.bearing
+        elif self.ping is not None and lage.now - self.ping[0] < PING_S:
+            baring = self.ping[1]       # någon plottet inte har avståndet till, men han är nära
+        else:
             return None
-        self.vaj_hot = hot.designation
         self.vaj_t = self.vagen_t = lage.now
-        sidor = [round(hot.bearing + g) % 360 for g in (VAJ_GRADER, -VAJ_GRADER)]
+        sidor = [round(baring + g) % 360 for g in (VAJ_GRADER, -VAJ_GRADER)]
         kurs = min(sidor, key=lambda c: abs((c - s.course + 180) % 360 - 180))
         ned = f"djup {BORT_M}, " if s.ordered_depth < BORT_M else ""
         return f"kurs {kurs:03d}, {ned}smygmotor, fart {GANGFART_KN}"
@@ -253,8 +270,8 @@ class Botkapten:
         return None
 
     def ned(self, lage: Lage) -> str | None:
-        """Vi har legat på periskopdjup utan skäl: ned igen. Skälen är sambandet, en mast uppe och uppdragets."""
-        if not lage.uppe or lage.samband or lage.status.masts_up or tolka(lage.order).stannar_uppe(self, lage):
+        """Vi har legat på periskop- eller antenndjup utan skäl: ned igen. Skälen är sambandet, en mast uppe och uppdragets."""
+        if not lage.grunt or lage.samband or lage.status.masts_up or tolka(lage.order).stannar_uppe(self, lage):
             self.uppe_t = None
         elif self.uppe_t is None:
             self.uppe_t = lage.now

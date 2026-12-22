@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .lage import GANGDJUP_M as NED_M
 from .omdome import AVVIKER
 
 if TYPE_CHECKING:
@@ -21,7 +22,8 @@ VAJ_MAL_NM = 4.0                # ... när vi håller målet, som har sin eskort
 MARSCH_NM = 10.0                # längre bort än så: marschfart på turbinen, under kavitationen på 60 m
 MARSCH_KN = 8
 LUGN_KN = 4
-NED_M = 60                      # ned från periskopdjup; sonar föreslår sedan djupet under skiktet
+TAPPAT_NM = 7.0                 # stabens läge så osäkert: konvojen är förbi, han slutar gå mot den
+SKUGGA_NM = 8.0                 # skjuter han inte på ordern håller han sig så långt från konvojen och dess eskort
 FIX_SIGMA_NM = 1.5              # på väg: ingen fix för mindre osäkerhet än så
 EFTER_SKOTT_S = 20 * 60         # efter ett anfall: bort och tyst
 SKOTT_MELLAN_S = 90             # andra torpeden, om den behövs
@@ -33,6 +35,7 @@ class Uppdrag:
     ord = "patrullera"
     far_anfalla = False         # får han säga ja till `anfall` och skjuta?
     framme_nm: float | None = None      # uppdraget har en plats (stabens läge): så nära är vi framme
+    rorligt = False             # platsen är ett mål som rör sig: läget blir gammalt
 
     def handla(self, k: Botkapten, lage: Lage) -> str | None:
         """Kaptenens egen order nu, eller None."""
@@ -57,19 +60,20 @@ class Uppdrag:
         return VAJ_MAL_NM if self.ser_malet(lage) else VAJ_NM
 
     def pa_vag(self, k: Botkapten) -> bool:
-        return self.framme_nm is not None and k.plats is not None and k.plats_nm > self.framme_nm
+        return self.framme_nm is not None and k.plats is not None and k.plats_nm > self.framme_nm and \
+            not (self.rorligt and k.plats_sigma > TAPPAT_NM)
 
     def vagen(self, k: Botkapten, lage: Lage) -> str | None:
         """Kursen mot stabens plats, räknad av navigatören ur besticket."""
         s = lage.status
         if not self.pa_vag(k) or k.vajer(lage) or self.ser_malet(lage) or lage.now - k.vagen_t < VAGEN_S or \
-                s.on_bottom or lage.samband and lage.uppe:
+                s.on_bottom or lage.samband and lage.grunt:
             return None
         k.vagen_t = lage.now
         delar = [f"kurs mot {k.plats}"]
         if k.plats_nm > MARSCH_NM:
-            if lage.uppe:
-                delar.append(f"djup {NED_M}")           # marschfarten kaviterar i ytan
+            if lage.grunt:
+                delar.append(f"djup {NED_M}")           # marschfarten kaviterar där uppe
             if s.ordered_speed < MARSCH_KN:
                 delar += ["turbin", f"fart {MARSCH_KN}"]
         elif s.ordered_speed > LUGN_KN:
@@ -83,6 +87,7 @@ class Patrull(Uppdrag):
 
 class Spaning(Uppdrag):
     ord = "rapportera"
+    rorligt = True
     framme_nm = 3.0
 
     def stannar_uppe(self, k: Botkapten, lage: Lage) -> bool:
@@ -114,8 +119,12 @@ class Anfall(Uppdrag):
     """Staben har beordrat ett anfall. Han går dit, men skjuter bara ibland och bara på en god lösning, högst två
     torpeder per order."""
     ord = "anfalla"
+    rorligt = True
     far_anfalla = True
     framme_nm = 3.0
+
+    def pa_vag(self, k: Botkapten) -> bool:
+        return super().pa_vag(k) and (k.skjuter or k.plats_nm > SKUGGA_NM)
 
     def handla(self, k: Botkapten, lage: Lage) -> str | None:
         if k.skjuter and not lage.jagade and k.skott < SKOTT_HOGST and k.forsok < 2 * SKOTT_HOGST and \

@@ -44,6 +44,8 @@ def svara(lage: Lage, uppdrag: Uppdrag, f: Forslag) -> bool:
         return uppdrag.far_anfalla and not lage.jagade
     if f.order.startswith("sänd") and uppdrag.ord != "rapportera" and lage.hotet(SAND_NM) is not None:
         return False                    # en rapport pejlas, och jagaren är redan här
+    if f.order == "botten" and lage.jagade:
+        return False                    # stilla med en jagare över oss: han lägger bomberna där vi ligger
     if uppat(f.order) and not lage.status.under_ice and not f.larm and lage.jagade:
         return False
     return True

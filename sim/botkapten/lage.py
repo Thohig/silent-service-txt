@@ -2,6 +2,7 @@
 bedömningar med sin kvalitet; han har ingen egen bild av havet."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -12,7 +13,9 @@ if TYPE_CHECKING:
     from ..protocol import GameView
 
 PERISKOPDJUP_M = 18.5           # masterna når upp (status.periscope_depth gäller djupet nu)
+GANGDJUP_M = 60
 FIENDE = ("threat", "contact")  # översiktens slag (`sonar_view.KINDS`): inte civila, ofarliga och egna
+SNART_MIN = 10
 NARA_NM = 5.0                   # ett hot så här nära: då är vi inte på väg någonstans
 
 BORT_GRADER = 80                # kursen så nära bäringen från oss: han går bort
@@ -25,7 +28,7 @@ class Lage:
     status: object
     order: tuple[str, ...]              # det ordern kräver, med översiktens ord ("rapportera", "fotografera" …)
     kontakter: tuple[ContactRow, ...]
-    samband: bool = False               # sambandstillfället är öppet
+    samband: bool = False               # sambandstillfället är öppet eller strax
 
     @property
     def jagade(self) -> bool:
@@ -44,6 +47,12 @@ class Lage:
                and not (k.range_nm > NARA_NM and k.quality is not None and k.quality >= Quality.OSAKER
                         and k.course is not None and abs((k.course - k.bearing + 180) % 360 - 180) < BORT_GRADER)]
         return min(hot, key=lambda k: k.range_nm, default=None)
+
+    @property
+    def grunt(self) -> bool:
+        """Beordrade ovanför gångdjupet (masterna eller flytkabeln): där kaviterar marschfarten."""
+        s = self.status
+        return s.ordered_depth < GANGDJUP_M and not s.surfaced and not s.under_ice
 
     @property
     def hot_nara(self) -> bool:
@@ -69,9 +78,15 @@ def stort(klassning: str) -> bool:
     return "transport" in klassning or "tank" in klassning
 
 
+def _samband(text: str) -> bool:
+    """Öppet, eller så snart att vi redan är på väg upp för det (radion säger till 10 min före)."""
+    snart = re.search(r"\bom (\d+) min", text)
+    return text.startswith("öppet nu") or snart is not None and int(snart[1]) <= SNART_MIN
+
+
 def las(game: GameView) -> Lage:
     """Läget nu ur snittet."""
     vy = game.overview()
     rader = {rad.label: rad.text for rad in vy.lines if rad.panel == "UPPDRAG"}
     order = tuple(rader["Ordern"].split(", ")) if "Ordern" in rader else ()
-    return Lage(game.now, game.status(), order, tuple(vy.contacts), rader.get("Samband", "").startswith("öppet nu"))
+    return Lage(game.now, game.status(), order, tuple(vy.contacts), _samband(rader.get("Samband", "")))
