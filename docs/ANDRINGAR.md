@@ -9,7 +9,10 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   viktigaste händelserna (zampolitens fråga och vad vi gjorde, skotten, den längsta jakten, rapporterna) med datum, och slutet.
 - **Var:** `sim/patrol_report.py` (kunskap, `tests/test_import_boundaries.py` vaktar), `sim/logbook.py` (`times`, `choice`),
   `Game._story`, `ui/widgets.py`, klientens `remsor.ts`. Berättelsen sparas inte. Tester: `tests/test_patrol_report.py`.
-- **Tid i befäl** räknas nu från inträdet för en båt som går in i ett hav som redan pågår, inte från havets början.
+- **Tid i befäl** räknas nu från inträdet för en båt som går in i ett hav som redan pågår, inte från havets början. En
+  sparfil från före B1 får starten ur `World.boarded_t` vid inläsningen (`Game._after_load`).
+- **Rättat efter granskningen:** `ytläge` och `djup 0` efter zampolitens fråga räknas som att vi gick upp, inte bara
+  nödblåsningen (förut stod det "vi höll ut").
 
 ## 2026-12-22 – B1: Archipov-ögonblicket
 

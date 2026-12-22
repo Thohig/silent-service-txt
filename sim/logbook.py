@@ -14,6 +14,7 @@ from .events import EventBus, OrderIssued, ReportDelivered
 from .fmt import nm
 from .orders import (AcceptSuggestion, AskSuggestion, DeclineSuggestion, Help, Quit,
                      SetTimeScale, Unknown)
+from .reports import Report
 
 MAX_EVENTS = 8
 SAME_EVENT_S = 900          # samma slags händelse räknas en gång per kvart
@@ -26,6 +27,13 @@ _NOTABLE = {"sonar.new_contact", "torp.fired", "torp.run.hit", "torp.run.silent"
 
 CHOICE_S = 2 * 3600         # det båten gör så nära efter zampolitens fråga hör till den (B1; under samma jakt, `patrol_report`)
 CHOICES = {"surfaced": "up", "torp.fired": "fired"}
+
+
+def _choice(r: Report) -> str | None:
+    """Vad rapporten säger att båten gjorde: `surfaced` kommer bara av nödblåsningen, en order till ytan ger djupet."""
+    if r.type == "nav.depth.done" and r.data["depth"] < 1:
+        return "up"
+    return CHOICES.get(r.type)
 
 
 @dataclass
@@ -63,9 +71,9 @@ class Logbook:
             key = "sonar.explosion.practice" if r.data.get("practice") else "sonar.explosion.real"
         self.counts[key] += 1
         self.times.setdefault(key, [e.t, e.t])[1] = e.t
-        if r.type in CHOICES and self.choice is None and (t := self.last("council.raised")) is not None and \
+        if (did := _choice(r)) is not None and self.choice is None and (t := self.last("council.raised")) is not None and \
                 e.t - t <= CHOICE_S:
-            self.choice = (CHOICES[r.type], e.t)
+            self.choice = (did, e.t)
         if r.type == "damage.more":
             # fler skador ur samma serie sjunkbomber på en rad (H1 (5)): räknas som skadorna de är
             self.counts["damage"] += r.data.get("count", 1)

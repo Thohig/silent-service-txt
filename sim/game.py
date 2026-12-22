@@ -181,6 +181,9 @@ class Game:
         self.registry = build_registry([type(st) for st in self.stations])
         self._views = {}
         self.truth_log = None
+        # en sparfil från före B1 har loggbokens början kvar på havets, fast båten gick in senare
+        if self.world.separate and (t := self.world.boarded_t(self.boat.id)):
+            self.logbook.start_t = t
 
     def to_state(self) -> dict:
         """Spelet som JSON-vänlig dict: hela havet, med världen och alla båtar (`Sea.to_state`)."""

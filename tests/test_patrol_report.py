@@ -12,6 +12,8 @@ from sim.logbook import Logbook
 from sim.patrol_report import patrol_report
 from sim.reports import Quality, Report
 from sim.scenario import build_scenario
+from sim.sea import Sea
+from tests.test_epoken import _sea
 
 DAY = 86400
 
@@ -91,6 +93,20 @@ def test_the_logbook_is_saved_with_the_times():
         g.tick()
     back = Game.from_state(json.loads(json.dumps(g.to_state())))
     assert back.logbook.times == g.logbook.times != {}
+
+
+def test_an_older_save_gets_the_start_from_when_the_boat_went_in():
+    """Före B1 stod loggbokens början kvar på 0 för en båt som gått in i ett hav som redan pågick."""
+    sea, games, _ = _sea()
+    sea.rest(1)
+    sea.world.time = 50 * 3600
+    sea.wake(1, fresh=True)
+    assert games[1].logbook.start_t == 50 * 3600
+    games[1].logbook.start_t = 0
+    back = Sea.from_state(json.loads(json.dumps(sea.to_state())))
+    assert [g.logbook.start_t for g in back.games] == [0, 50 * 3600, 0]
+    end = back.games[1]
+    assert dict(end.logbook.report(end.now, end.knowledge)["rows"])["Tid i befäl"].endswith("(0 h 00 min)")
 
 
 @pytest.mark.slow

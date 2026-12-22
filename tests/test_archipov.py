@@ -147,6 +147,28 @@ def test_never_otherwise(why, monkeypatch):
     assert g.station(NuclearCouncil).raised_t is None and not [r for r in heard if r.type.startswith("council.")]
 
 
+@pytest.mark.parametrize("order", ["ytläge", "djup 0", "nödblåsning"])
+def test_the_patrol_report_knows_that_we_went_up(order):
+    g, heard = _game()
+    _run(g, 60)
+    assert "council.raised" in [r.type for r in heard] and g.logbook.choice is None
+    g.command(order)
+    if order == "nödblåsning":                  # en fråga först, sedan upprepad order
+        g.tick()
+        g.command(order)
+    _run(g, 900)
+    assert g.boat.surfaced and g.logbook.choice is not None and g.logbook.choice[0] == "up"
+    assert "kärnladdningen, och vi gick upp." in " ".join(g._story("patrol_done"))
+
+
+def test_a_new_depth_is_not_going_up():
+    g, _ = _game()
+    _run(g, 60)
+    g.command("djup 100")
+    _run(g, 600)
+    assert g.boat.state.depth == 100 and g.logbook.choice is None
+
+
 def test_the_council_after_the_question_gives_no_key_from_starpom():
     g, heard = _game()
     _run(g, 30)
