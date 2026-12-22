@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – D1: barometern faller före väderomslaget
+
+- **I spel (världen):** "Barometern faller, 1,8 millimeter på 2 timmar. Sjön blir grövre, och periskopdjupet blir svårt i natt."
+  Vakthavande säger det ett par timmar före grövre sjö, och föreslår periskopdjup för att sända lägesrapporten eller ta en
+  fix innan. Bara när staben väntar en rapport som kan sändas nu eller besticket är gammalt och osäkert, och aldrig när
+  fienden är nära.
+- **På djupet säger barometern inget:** han läser av den med en mast uppe, eller får trycket ur väderrapporten på långvåg.
+  Den som ligger djupt utan flytkabel får alltså ingen varning.
+- **Ur vädrets egen modell:** trycket följer sjögången de närmaste fyra timmarna. Vädret självt är oförändrat.
+- **Var:** `sim/weather.py` (`ahead`, `pressure_mm`), `sim/stations/barometer.py`, `RadioStation.report_ahead`,
+  `Station.on_world_patrol`. Tester: `tests/test_barometer.py`. `docs/system/hav.md` (Barometern).
+- **Kalibrering:** ~1,7 varningar per dygn, median 2,2 h före omslaget. Scenarierna är oförändrade (fingeravtrycket).
+  Mätt tillsammans med bojfältet.
+
 ## 2026-12-22 – K1 rättat efter granskningen: linjen på kortet, och skytten när området stängt
 
 - **I spel:** en kaptens nya båt i Karibien har karantänlinjen på kortet där den ligger när han går in. Förut låg märket kvar
