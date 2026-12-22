@@ -18,7 +18,8 @@ Delarna:
 - `main` (`python -m server.omrade NYCKEL FIL FRÖ`): processen. Order på stdin, en JSON-rad per meddelande
   (`enter` med `player`, `msg`, `leave`, `close`); svaren på stdout som ramar (`frame`): en rubrik `"<anslutning> <sort> <längd>\\n"`
   och sedan texten, sorterna `o` (skicka till anslutningen), `e` (fel: stäng anslutningen), `f` och `k` (en båt har lämnat området, eller kommit in,
-  `server/overfarter.py`), `t` (en frånvarande kaptens plats har gått till en annan, `server/overgivna.py`), `w` (området är
+  `server/overfarter.py`), `t` (en frånvarande kaptens plats har gått till en annan, `server/overgivna.py`), `b` (kaptenen på
+  anslutningen har förlorat sin plats och inte fått veta det: ingen ny båt, lobbyn säger det), `w` (området är
   fullt: båten väntar vid kanten) och `x` (sparat, stänger).
   Allt annat som skrivs till stdout går till stderr. Tar stdin slut (lobbyn borta) eller kommer SIGTERM/SIGINT:
   spara och sluta. Området sparas också när en kapten går och var 5:e spelminut (`SAVE_EVERY_GAME_S`), så att en
@@ -79,7 +80,7 @@ MARK_SAVE_GAP_S = 30.0          # en markering (`fel`) sparar genast, men högst
 
 # ---------------------------------------------------------------------- områdena
 # Världens områden (`sim.area.AREAS`) som går att gå in i, med högst `BOATS` båtar var (M5.4), och högst
-# `MAX_WORLD_BOATS` kaptener i alla områdena tillsammans (7.10; lasten mätt i docs/SERVER.md). Taket räknar kaptenerna som
+# `MAX_WORLD_BOATS` anslutna kaptener i alla områdena tillsammans (7.10; lasten mätt i docs/SERVER.md). Taket räknar dem som
 # är inne (anslutningarna), som menyn, inte båtarna: en båt vars kapten är borta håller bara sin plats i sitt område.
 # De står i menyn i den här ordningen, och en ny båt börjar i det hav spelaren väljer (H2). En spelare har en båt i
 # världen åt gången: lobbyn frågar innan han lämnar den för ett annat hav (`app.Server._elsewhere`).
@@ -119,6 +120,10 @@ PROV_ENV = "K114_PROVOMRADEN"
 PROV_PREFIX = "karibien_prov"
 BOATS = 8
 MAX_WORLD_BOATS = 12
+# Tolv kaptener behöver tjänstens `MemoryMax=1G` (mätt, docs/SERVER.md § 6). Tjänstfilen läggs in av `deploy/installera.sh`
+# som root, inte av utläggningen: är minnesgränsen lägre (den förra var 256M) gäller taket från före 7.10.
+WORLD_MEMORY = 1 << 30
+LOW_MEMORY_BOATS = 8
 AREA_FULL = "området är fullt"
 NO_AREA = "det finns inget sådant område"
 # en klientsida från före H2 frågar efter hamnen (dess `SLUTGILTIGA` känner början: den försöker inte igen)
@@ -150,6 +155,15 @@ def world_areas() -> tuple[str, ...]:
     except ValueError:
         n = 0
     return WORLD_AREAS + ((HARBOR,) if harbor_open() else ()) + tuple(f"{PROV_PREFIX}{i}" for i in range(1, n + 1))
+
+
+def memory_limit(proc: Path = Path("/proc/self/cgroup"), root: Path = Path("/sys/fs/cgroup")) -> int | None:
+    """Tjänstens minnesgräns i byte (systemd:s `MemoryMax`, cgroup v2), eller None: ingen gräns, eller inte Linux."""
+    try:
+        path = next(row[3:] for row in proc.read_text().splitlines() if row.startswith("0::"))
+        return int((root / path.lstrip("/") / "memory.max").read_text())
+    except (OSError, StopIteration, ValueError):        # ValueError: "max", ingen gräns
+        return None
 
 
 def area_def_key(key: str) -> str:
@@ -404,7 +418,7 @@ class Area:
     # ------------------------------------------------------------------ anslutningarna
     def enter(self, c: int, player: str | None = None, addr: str | None = None,
               chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
-              offers: list[str] | None = None) -> list[tuple[int, str, str]]:
+              offers: list[str] | None = None, tell: bool = True) -> list[tuple[int, str, str]]:
         """En spelare går in med sin nyckel (`spelare.py`), som klienten skapat och sparat innan. Båten som hör till
         nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan nyckel får en båt som har en ägare.
         Utan nyckel (eller en som inte ser ut som en) går ingen in: servern skapar aldrig nyckeln själv, för en båt
@@ -414,11 +428,19 @@ class Area:
         `w` om området är fullt (lobbyn försöker igen). Har han redan en båt i havet här är det den, och den andra väntar.
         ended: varför kaptenens förra båt är borta när området inte vet det (lobbyn: hamnen stängde, `server/hamnen.py`).
         offers: det starpom inte erbjudit spelaren förut (klienten minns, H2).
+        Har hans plats gått till en annan (`taken`) och lobbyn inte kvitterat får han ingen ny båt utan att veta varför:
+        ramen `b`, efter beskedet självt (`t`). Har han en levande båt, här, på väg hit eller i ett annat hav (tell False,
+        lobbyn), är beskedet gammalt och stryks.
         En överfart vars nummer området känner kvitteras alltid, också när båten är borta: annars gällde den för gott."""
         key = valid_key(player)
         if key is None:
             return [(c, "e", NO_KEY)]
         h = owner(key)
+        if lost := [i for i, p in self.taken.items() if p["spelare"] == h]:
+            if tell and crossing is None and h not in self.owners_live():
+                return [*self._notices(), (c, "b", "")]
+            for i in lost:
+                del self.taken[i]
         n = self._boat_for(h)
         out: list[tuple[int, str, str]] = []
         if crossing is not None and crossing["id"] in self.arrived:     # lobbyn fick aldrig kvittensen
@@ -985,7 +1007,8 @@ async def _serve(area: Area, out) -> None:
                     op = msg.get("op")
                     if op == "enter":
                         emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr"), msg.get("kort"),
-                                        msg.get("overfart"), msg.get("slut"), msg.get("erbjud")))
+                                        msg.get("overfart"), msg.get("slut"), msg.get("erbjud"),
+                                        bool(msg.get("besked", True))))
                     elif op == "kvitto":            # lobbyn har överfarten (7.7)
                         area.received(str(msg["id"]))
                     elif op == "kvitto_plats":      # … och beskedet till den som förlorat sin plats (7.10)
@@ -1058,6 +1081,9 @@ class AreaProcess:
         self.key, self.path, self.seed, self.deliver = key, path, seed, deliver
         self.recalled, self.departed, self.arrived, self.taken = recalled, departed, arrived, taken
         self.conns: set[int] = set()
+        # anslutningarna som har en båt (hälsningen har kommit), inte de som väntar vid kanten eller just fått nej:
+        # bara de räknas mot områdets `BOATS`
+        self.aboard: set[int] = set()
         self.proc: asyncio.subprocess.Process | None = None
         self.closing = False
         self.done = asyncio.Event()
@@ -1105,6 +1131,10 @@ class AreaProcess:
                     except Exception as e:
                         print(f"{self.key}: överfarten: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
                 elif c >= 0 and c in self.conns:
+                    if kind == "o":
+                        self.aboard.add(c)
+                    elif kind == "e":
+                        self.aboard.discard(c)
                     await self.deliver(c, kind, text)
         except (asyncio.IncompleteReadError, ValueError):
             pass
@@ -1117,6 +1147,7 @@ class AreaProcess:
             for c in list(self.conns):              # processen dog: anslutningarna får veta det
                 await self.deliver(c, "e", "området stängdes")
             self.conns.clear()
+            self.aboard.clear()
             self.done.set()
 
     def _send(self, msg: dict) -> None:
@@ -1128,11 +1159,13 @@ class AreaProcess:
             pass
 
     def enter(self, c: int, player: str | None, addr: str | None = None, chart: str | None = None,
-              crossing: dict | None = None, ended: str | None = None, offers: list[str] | None = None) -> None:
+              crossing: dict | None = None, ended: str | None = None, offers: list[str] | None = None,
+              tell: bool = True) -> None:
         """addr: adressens saltade hash (`Guard.address`), för händelseloggen. chart: klientens fasta kort. crossing: båten
-        som kommer från ett annat område (7.7). ended, offers: `Area.enter`."""
+        som kommer från ett annat område (7.7). ended, offers, tell: `Area.enter`."""
         self.conns.add(c)
-        msg = {"op": "enter", "c": c, "player": player, "addr": addr, "kort": chart, "slut": ended, "erbjud": offers}
+        msg = {"op": "enter", "c": c, "player": player, "addr": addr, "kort": chart, "slut": ended, "erbjud": offers,
+               "besked": tell}
         if crossing is not None:
             msg["overfart"] = {"id": crossing["id"], "bag": crossing["bag"]}
         self._send(msg)
@@ -1165,6 +1198,7 @@ class AreaProcess:
         if c not in self.conns:
             return False
         self.conns.discard(c)
+        self.aboard.discard(c)
         self._send({"op": "leave", "c": c, "grace": grace, "why": why})
         return not self.conns
 
@@ -1199,26 +1233,45 @@ class Areas:
         self.rng = rng or random.Random()
         self.open: dict[str, AreaProcess] = {}
         self._lock = asyncio.Lock()
+        limit = memory_limit()
+        self.low_memory = limit is not None and limit < WORLD_MEMORY
+        if self.low_memory:
+            print(f"minnesgränsen är {limit >> 20} MB: högst {LOW_MEMORY_BOATS} kaptener i världen i stället för "
+                  f"{MAX_WORLD_BOATS} (kör deploy/installera.sh igen, docs/SERVER.md § 5)", file=sys.stderr, flush=True)
+
+    @property
+    def max_boats(self) -> int:
+        """Taket för kaptenerna i världen: `MAX_WORLD_BOATS`, eller det förra om tjänsten inte har minnet för det."""
+        return min(MAX_WORLD_BOATS, LOW_MEMORY_BOATS) if self.low_memory else MAX_WORLD_BOATS
 
     def boats(self) -> int:
-        """Kaptenerna i alla områdena (anslutningarna)."""
+        """Kaptenerna i alla områdena (anslutningarna, också de som väntar vid kanten)."""
         return sum(len(p.conns) for p in self.open.values() if not p.done.is_set())
 
     async def enter(self, key: str, c: int, player: str | None, addr: str | None = None,
                     chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
-                    offers: list[str] | None = None) -> AreaProcess:
-        """AreaFull: området har `BOATS` kaptener inne, eller världen `MAX_WORLD_BOATS`. Då är alla som räknas anslutna, och
-        ingen plats att ta: övergivna båtar (`Area._abandoned`) gäller platserna i ett område."""
+                    offers: list[str] | None = None, tell: bool = True,
+                    check: Callable[[], None] | None = None) -> AreaProcess:
+        """AreaFull: området har `BOATS` kaptener ombord, eller världen `max_boats` anslutna. De som väntar vid områdets kant
+        efter en överfart har ingen båt där och räknas inte mot områdets: annars stängde de ute en ägare från hans egen båt.
+        Resten avgör området (`Area.enter`: egna båtar, lediga och övergivna). tell: `Area.enter`. check: anropas när
+        processen går, precis före ordern till den, och får säga nej (ett undantag)."""
         if key not in world_areas():
             raise KeyError(key)
         async with self._lock:
             p = self.open.get(key)
-            if p is not None and not p.closing and not p.done.is_set() and len(p.conns) >= BOATS:
+            if p is not None and not p.closing and not p.done.is_set() and len(p.aboard) >= BOATS:
                 raise AreaFull(AREA_FULL)
-            if self.boats() >= MAX_WORLD_BOATS:
+            if self.boats() >= self.max_boats:
                 raise AreaFull(WORLD_FULL)
             p = await self._opened(key)
-            p.enter(c, player, addr, chart, crossing, ended, offers)
+            try:
+                if check is not None:
+                    check()
+            except BaseException:
+                await self._idle_closed(key, p)
+                raise
+            p.enter(c, player, addr, chart, crossing, ended, offers, tell)
             return p
 
     async def _opened(self, key: str) -> AreaProcess:
@@ -1234,6 +1287,13 @@ class Areas:
             self.open[key] = p
         return p
 
+    async def _idle_closed(self, key: str, p: AreaProcess) -> None:
+        """Stäng området igen om ingen är inne (`_lock` hålls)."""
+        if not p.conns:
+            await p.close()
+            if self.open.get(key) is p:
+                del self.open[key]
+
     async def _ask(self, key: str, op: str, h: str):
         """Fråga området om spelaren `h`, också ett stängt: processen startas, svarar, sparar och stänger."""
         async with self._lock:
@@ -1241,10 +1301,7 @@ class Areas:
             try:
                 return await p.ask(op, ASK_TIMEOUT_S, spelare=h)
             finally:
-                if not p.conns:
-                    await p.close()
-                    if self.open.get(key) is p:
-                        del self.open[key]
+                await self._idle_closed(key, p)
 
     async def boat_of(self, key: str, h: str) -> str | None:
         """Namnet på båten som spelaren `h` (nyckelns SHA-256) har i området, eller None (H2). Ett stängt område svarar med
@@ -1267,7 +1324,7 @@ class Areas:
     def place_free(self, key: str) -> bool:
         """Finns det en plats i området åt en båt som väntar vid kanten (`Area.place_from`, ur läget bredvid filen)?"""
         p = self.open.get(key)
-        if p is not None and not p.done.is_set() and len(p.conns) >= BOATS:
+        if p is not None and not p.done.is_set() and len(p.aboard) >= BOATS:
             return False
         s = sparande.Store(area_path(self.root, key), key).read_summary()
         at = s.get("plats_fran") if s is not None else None
@@ -1329,14 +1386,14 @@ class Areas:
     def status(self) -> dict[str, Any]:
         """Områdena som menyn visar dem innan man går in (planens 5.6, `/k114/omraden`): per område epoken, om världen
         börjar om (`"havet"`, `"driftsattning"`), havets tid, dygn (`dygn`, `dygn_av`, räknade som datumet) och datum,
-        och kaptenerna inne nu; och kaptenerna i alla områdena mot taket. Ett hav som är slut med kaptener inne börjar
+        och kaptenerna ombord nu; och kaptenerna i alla områdena mot taket. Ett hav som är slut med kaptener inne börjar
         om först för en kapten utan båt där eller när den siste gått: den som har en båt i det ser slutet (menyn säger
         det). Ur läget bredvid sparfilen (`Area.summary`), utan att öppna området. Inga spelare och inga nycklar."""
         out = []
         for key in world_areas():
             store = sparande.Store(area_path(self.root, key), key)
             p = self.open.get(key)
-            inne = len(p.conns) if p is not None and not p.done.is_set() else 0
+            inne = len(p.aboard) if p is not None and not p.done.is_set() else 0
             row: dict[str, Any] = {"nyckel": key, "kaptener": inne, "platser": BOATS}
             s = store.read_summary()
             if s is not None and isinstance(s.get("epoch"), int):
@@ -1353,7 +1410,7 @@ class Areas:
                 row |= {"epok": max(store.epochs(), default=0) + 1, "borjar_om": None, "ny": True,
                         "datum": sea_date(key, 0)}
             out.append(row)
-        return {"omraden": out, "kaptener": self.boats(), "max": MAX_WORLD_BOATS}
+        return {"omraden": out, "kaptener": self.boats(), "max": self.max_boats}
 
     def health(self) -> dict[str, Any]:
         live = [p for p in self.open.values() if not p.done.is_set()]

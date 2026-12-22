@@ -29,7 +29,7 @@ Ur `docs/gemensam-server.md` (Gemensamma regler, Att lägga till fler spel):
 |---|---|
 | Ledig port på 127.0.0.1, skriven i portlistan först | **8802** (8800 är reserverad för närvaron, 8801 Ubåtssim) |
 | En väg i Caddy, lagd bakom spelets egen väg | **`/k114*`**: `/k114` (websocket) och `/k114/halsa` |
-| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 1 GB (sedan 7.10, förut 256 MB) och 100 % (uppmätt, § 6) |
+| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 1 GB (sedan 7.10, förut 256 MB; kräver att `installera.sh` körs om, § 5) och 100 % (uppmätt, § 6) |
 | `Origin` bara `https://thohig.github.io`; `X-Forwarded-For` bara från 127.0.0.1 | i servern |
 | Gränser per IP-adress (förbindelser, nya rum per timme), IPv6 per /64 | i servern |
 | Inga konton, slumpade namn, ingen fritext mellan främlingar | båtarna heter K-114/K-119 i övningsduellen och B-59, B-130, B-4 … i världen; ordern går bara till den egna båten, ingen chatt |
@@ -158,9 +158,13 @@ trettonde i världen, "världen är full, försök senare" (`MAX_WORLD_BOATS` 12
 (före 5.4) börjar om (en ny epok, nedan): `BOATS` får därför inte höjas utan en migrering.
 
 **Vad de tolv räknar** (7.10): kaptenerna som är **inne** (anslutningarna till områdena, också den som väntar vid kanten),
-samma tal som menyn visar ("12 kaptener på servern", `/k114/omraden` `kaptener` och `max`). Inte båtarna: en båt vars kapten
+samma tal som menyn visar ("12 kaptener på servern", `/k114/omraden` `kaptener` och `max`). Mot områdets åtta räknas bara
+de som har en båt där (`AreaProcess.aboard`, också menyns tal per hav): den som väntar vid kanten stänger aldrig ute en ägare
+från hans egen båt. Inte båtarna: en båt vars kapten
 är borta vilar utanför havet och kostar inget annat än sin del av sparfilen, och den håller bara en plats av åtta i sitt
 område. Är världen full är alla tolv alltså anslutna, och ingen av dem kan ge sin plats.
+Har tjänsten mindre än 1 GB (`memory.max` i dess cgroup, läst när lobbyn startar) är taket åtta som före 7.10
+(`Areas.max_boats`), och journalen säger det.
 
 **Övergivna båtar** (7.10, kaptenens beslut 2026-12-21; `Area._abandoned`, `_evict`): vill en kapten in i ett område där alla
 åtta platser hör till någon får han platsen vars kapten varit borta längst, om det är minst 24 timmar i verklig tid
@@ -178,6 +182,9 @@ område. Är världen full är alla tolv alltså anslutna, och ingen av dem kan 
 - Kaptenen får veta det en gång, nästa gång han går in i något hav: `{"error": "er plats i Karibien har gått till en annan
   kapten …", "borta": {"omrade", "bat"}}`. Klienten visar det i menyn, och han väljer hav. Området säger till med ramen `t`
   när havet är sparat, och lobbyn minns det i `$STATE_DIRECTORY/overgivna.json` (0600, nyckelns SHA-256, högst 500).
+- Beskedet prövas när spelaren väljer hav, igen när ordern går till området, och av området självt (ramen `b`): tas platsen
+  medan han är på väg in får han beskedet och ingen ny båt. Har han en levande båt någonstans är beskedet gammalt, till
+  exempel när området inte hann skicka det förrän det öppnades nästa gång. Då stryks det och stoppar honom inte.
 - Det går inte att tränga ut någon som varit borta kortare tid, hur många som än försöker komma in, och A1:s gränser är
   desamma: högst två båtar inne och tre nycklar i veckan per adress.
 - `full` i `overfarter.json` (båten väntar vid ett fullt område) tas bort när läget säger att det finns en plats
@@ -395,8 +402,13 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
   **Återställning** om ett paket eller ett beroende kan ha varit fientligt: koden i `utlagg` (Python, uv:s cache,
   en kvarlämnad process) överlever nästa utläggning. Som root: `systemctl stop k114 k114-byt.timer;
   pkill -KILL -u k114-deploy; rm -rf /opt/k114/utlagg /opt/k114/aktuell /opt/k114/forra /opt/k114/misslyckad`, kör
-  `deploy/installera.sh` igen och lägg ut på nytt (`pages` i Actions). Ett oförändrat paket ger "oförändrad". Bytet väntar på `"alla_rum": 0`, alltså
-  också rum där starpom väntar på en kapten som tappat anslutningen, inte bara `"rum": 0`. Jobbet `server` i
+  `deploy/installera.sh` igen och lägg ut på nytt (`pages` i Actions). Ett oförändrat paket ger "oförändrad".
+  **När `deploy/k114.service` (eller någon annan fil i `deploy/` utom `packa.py`) ändrats** räcker ingen utläggning: `k114-deploy`
+  och `k114-byt` byter bara koden. Kopiera `deploy/` till servern och kör som root `sh installera.sh "<publik nyckel>"` igen
+  (samma nyckel som i `/home/k114-deploy/.ssh/authorized_keys`). Den startar inte om tjänsten: gör det **före** utläggningen, så
+  startar bytet den, eller kör `systemctl restart k114` när ingen spelar. **7.10 kräver det** (`MemoryMax` 256M ⇒ 1G).
+  Kontrollera med `systemctl show k114 -p MemoryMax`: `1073741824`. Till dess släpper lobbyn in åtta kaptener i världen, inte tolv.
+  Bytet väntar på `"alla_rum": 0`, alltså också rum där starpom väntar på en kapten som tappat anslutningen, inte bara `"rum": 0`. Jobbet `server` i
   `pages.yml` skickar paketet före sidan och hoppas över tills hemligheterna finns. Väntar servern på att rum ska
   stängas publiceras sidan ändå (en varning i Actions); har protokollet ändrats säger sidan då "servern har en annan
   version" tills bytet. Kontrollen utifrån kräver K-114:s hälsa (`"alla_rum"`), inte bara ett svar. Provat lokalt med låtsad

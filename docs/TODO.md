@@ -138,6 +138,9 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   före (servern vet när en plats tidigast blir ledig, `Area.place_from`)?
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
   dem, och de läggs i `web/client/bilder/referens/linux/`.
+- **Före eller tillsammans med utläggningen av 7.10** (2026-12-22, kräver root på servern): kör `deploy/installera.sh` igen, annars
+  gäller tjänstens gamla `MemoryMax=256M`, för en utläggning byter bara koden. Kontrollera med `systemctl show k114 -p MemoryMax`
+  (`1073741824`) och starta om tjänsten (`docs/SERVER.md` § 5). Till dess är taket åtta kaptener i världen (`Areas.max_boats`).
 - Lasten på servern med tolv kaptener (7.10, 2026-12-22, mätt på Macen, `docs/SERVER.md` § 6): minnet ryms i `MemoryMax=1G`, men
   processorn beräknas till ~0,7–0,95 kärna av tjänstens 100 % när alla tolv går i tid 10. Mät på servern
   (`MemoryPeak`, `CPUUsageNSec`) och bestäm: `CPUQuota` 150 %, eller haven långsammare än tid 10 när det är fullt.

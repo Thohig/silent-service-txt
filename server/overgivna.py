@@ -2,7 +2,8 @@
 
 Är ett hav fullt får den som vill in platsen vars kapten varit borta längst, om det är minst `omrade.ABANDONED_S`
 (`Area._reclaim`). Den som förlorat platsen får veta det nästa gång han går in någonstans i världen: lobbyn svarar med
-beskedet i stället för att släppa in honom (`app.LostPlace`), klienten visar det i menyn, och han väljer hav igen.
+beskedet i stället för att släppa in honom (`app.LostPlace`), klienten visar det i menyn, och han väljer hav igen. Har han en
+levande båt då är beskedet gammalt och stryks (`app.Server._lost_place`).
 
 Områdets process säger till med en ram (`t`), när den sparat havet utan hans båt, och stryker honom ur sin fil när lobbyn
 kvitterat. Varje besked har ett eget nummer: det som skickas en gång till (processen stängde före kvittensen) känns igen

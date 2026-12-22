@@ -515,7 +515,8 @@ den lämnas. Rundturen och ett manöverprov erbjuds av starpom ombord, en gång 
 `kalibrering/omraden_last.py`, `tests/test_overgivna.py`)*: högst tolv kaptener inne på servern (förut åtta), åtta per område som
 förut. Är ett hav fullt får den som vill in, också från en överfart, platsen vars kapten varit borta längst, minst ett dygn i
 verklig tid; han får veta det i menyn. Lasten med tolv mätt på Macen (`docs/SERVER.md` § 6): 310–560 MB och
-0,3–0,4 kärna, som högst ~870 MB efter en omstart, så `MemoryMax=1G`.
+0,3–0,4 kärna, som högst ~870 MB efter en omstart, så `MemoryMax=1G` (kräver `installera.sh`; med mindre minne är taket åtta).
+*Rättat efter granskningen samma dag:* beskedet när platsen tas medan ägaren är på väg in, och de som väntar vid kanten.
 
 **7.8, regeln mot sabotage** *(skriven i A3, 2026-12-21; byggs med epoken)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller

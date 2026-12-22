@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – 7.10 rättat efter granskningen: beskedet, kanten och minnesgränsen
+
+- **Beskedet om en förlorad plats** prövades en gång, innan området svarat. Togs platsen medan ägaren var på väg in fick han en ny
+  båt utan besked, och beskedet kom nästa gång och stoppade honom fast han hade en levande båt. Nu får han beskedet och ingen båt
+  (`_lost_place`, `_still_there`, områdets ram `b`), och ett gammalt besked stryks när han har en levande båt.
+- **De som väntar vid kanten** efter en överfart räknades mot havets åtta, så att en ägare fick "området är fullt" fast hans båt
+  väntade på honom. Nu räknas bara de som har en båt där (`AreaProcess.aboard`), också i menyns "6 av 8". Världens tolv räknar
+  alla anslutna som förut.
+- **Minnesgränsen** 1 GB följer inte med en utläggning: `deploy/installera.sh` måste köras om som root (`docs/SERVER.md` § 5).
+  Har tjänsten mindre än så är taket åtta kaptener i världen som förut, i stället för att tjänsten dödas mitt i spelet.
+- **Var:** `server/app.py`, `server/omrade.py` (`Areas.enter`, `max_boats`, `memory_limit`). Tester: `tests/test_overgivna.py`.
+
 ## 2026-12-22 – 7.10: tolv kaptener på servern, och övergivna båtar till sjöss
 
 - **Tolv kaptener inne samtidigt** i världen (förut åtta), högst åtta i ett hav som förut. Den nionde i ett hav får "området är

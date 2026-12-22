@@ -171,14 +171,14 @@ def test_the_lobby_says_no_to_the_ninth_boat(tmp_path, monkeypatch):
         class Fake:
             key, closing = "karibien", False
             done = asyncio.Event()
-            conns = set(range(BOATS))
+            conns = aboard = set(range(BOATS))
 
-            def enter(self, c, player, addr=None, chart=None, crossing=None, ended=None, offers=None):
+            def enter(self, c, player, addr=None, chart=None, crossing=None, ended=None, offers=None, tell=True):
                 self.conns.add(c)
         areas.open["karibien"] = Fake()
         with pytest.raises(AreaFull, match=AREA_FULL):
             await areas.enter("karibien", 100, new_key())
-        Fake.conns = set(range(3))
+        Fake.conns = Fake.aboard = set(range(3))
         monkeypatch.setattr(omrade, "MAX_WORLD_BOATS", 3)            # alla områdena tillsammans
         with pytest.raises(AreaFull, match=WORLD_FULL):
             await areas.enter("karibien", 101, new_key())

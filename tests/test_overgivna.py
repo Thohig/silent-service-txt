@@ -1,8 +1,11 @@
 """Tolv kaptener på servern och övergivna båtar till sjöss (7.10): taket räknar kaptenerna som är inne, och i ett fullt hav
 får den som vill in platsen vars kapten varit borta längst, minst ett dygn i verklig tid."""
 import asyncio
+import contextlib
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 from test_omraden import ORIGIN, _until, lobby  # noqa: F401  (fixturen)
@@ -10,11 +13,11 @@ from websockets.exceptions import ConnectionClosed
 from websockets.sync.client import connect as ws_connect
 
 from server import granser, handelser, omrade, overfarter, sparande
-from server.app import CLOSE_REASON_MAX, Server, close_reason, recalled_text
+from server.app import CLOSE_REASON_MAX, LostPlace, Server, close_reason, recalled_text
 from server.granser import Guard
 from server.lobby import Lobby, LobbyError
 from server.omrade import (ABANDONED_S, AREA_FULL, BOATS, MAX_WORLD_BOATS, WORLD_AREAS, WORLD_FULL, Area, AreaFull,
-                           Areas, area_path, migrate)
+                           Areas, area_path, memory_limit, migrate)
 from server.overfarter import Crossings
 from server.overgivna import KEPT, Abandoned
 from server.spelare import new_key, owner
@@ -232,7 +235,133 @@ def test_the_captain_who_comes_back_is_told_and_chooses_again(lobby, monkeypatch
     assert hello["area"] == "clyde" and hello["new_boat"]
 
 
+def test_the_owner_on_his_way_in_when_the_place_goes_gets_no_boat_without_the_notice(tmp_path):
+    """Platsen togs innan hans order kom, och lobbyn vet det inte än (granskningen av 7.10): förut fick han en ny båt utan
+    besked, och beskedet nästa gång, fast han då hade en levande båt."""
+    a, keys = _full(tmp_path, [40, 30] + [1] * (BOATS - 2))
+    P = keys[0]
+    a.taken["gammalt"] = {"id": "gammalt", "spelare": owner(P), "bat": "K-1"}       # hans båt lever: gammalt, stryks
+    assert _hello(a.enter(49, P))["boat"] == 0 and not a.taken
+    a.leave(49)
+    a.seen[0] = time.time() - 40 * H
+    a.room.rest(0)
+    a.enter(50, new_key())
+    owners = list(a.owners)
+    assert a.enter(51, P) == [(51, "b", "")] and a.owners == owners and 51 not in a.conns
+    a._untold = list(a.taken)                               # beskedet är inte skickat än: det går före nejet
+    assert [k for _, k, _ in a.enter(51, P)] == ["t", "b"]
+    a.told(next(iter(a.taken)))                             # lobbyn har det: nu får han en ny båt
+    hello = _hello(a.enter(52, P))
+    assert hello["boat"] == 1 and hello["new_boat"]
+
+
+def test_a_captain_with_a_boat_elsewhere_is_not_stopped_by_an_old_notice(tmp_path):
+    for more in ({"tell": False}, {"crossing": {"id": "x", "bag": _bag()}}):
+        a, keys = _full(tmp_path / str(len(more)) / next(iter(more)), [40, 30] + [1] * (BOATS - 2), key="clyde")
+        a.enter(50, new_key())
+        assert a.taken and _hello(a.enter(51, keys[0], **more))["boat"] == 1
+        assert owner(keys[0]) not in [p["spelare"] for p in a.taken.values()]
+
+
+def test_the_notice_is_tried_again_when_the_order_goes_to_the_area(tmp_path):
+    class Fake:
+        closing, closed = False, 0
+
+        def __init__(self):
+            self.conns, self.aboard, self.done = set(), set(), asyncio.Event()
+
+        def enter(self, c, *a):
+            self.conns.add(c)
+
+        async def close(self):
+            self.closed += 1
+
+    async def go():
+        srv = Server(data=tmp_path)
+        p = srv.areas.open["karibien"] = Fake()
+        srv._still_there("h", "karibien")
+        srv.abandoned.add("1", "h", "karibien", "B-59")     # kom medan processen startade
+        srv._still_there("h", "clyde")
+        with pytest.raises(LostPlace):
+            await srv.areas.enter("karibien", 1, new_key(), check=lambda: srv._still_there("h", "karibien"))
+        assert not p.conns and p.closed == 1 and "karibien" not in srv.areas.open      # ingen process blir kvar
+    asyncio.run(go())
+
+
+def _first(addr, key, area, **more):
+    with ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None) as ws:
+        ws.send(json.dumps({"op": "enter", "area": area, "player": key, **more}))
+        return json.loads(ws.recv(timeout=60))
+
+
+@pytest.mark.slow
+def test_two_at_once_the_one_who_loses_the_place_is_told(lobby, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(granser, "KEYS_PER_NET", 10)
+    addr, srv, root = lobby
+    a, keys = _full(root, [40, 30] + [1] * (BOATS - 2))
+    a.save()
+    P, name = keys[0], a.room.games[0].scenario.boat_name
+    with ThreadPoolExecutor(1) as pool:
+        q = pool.submit(_first, addr, new_key(), "karibien")
+        time.sleep(0.1)                                     # processen startar än
+        msg = _first(addr, P, "karibien")
+        assert q.result()["hello"]["boat"] == 0
+    assert msg.get("borta") == {"omrade": "karibien", "bat": name}, msg
+    assert _until(lambda: srv.abandoned.of(owner(P)) is None, timeout=5)
+    hello = _first(addr, P, "karibien")["hello"]
+    assert hello["new_boat"] and hello["boat"] == 1
+    assert srv.abandoned.of(owner(P)) is None
+    assert not _first(addr, P, "karibien", igen=True)["hello"]["new_boat"]
+
+
+@pytest.mark.slow
+def test_an_old_notice_does_not_stop_a_captain_with_a_living_boat(lobby):  # noqa: F811
+    addr, srv, _ = lobby
+    P = new_key()
+    assert _first(addr, P, "karibien")["hello"]["new_boat"]
+    srv.abandoned.add("gammalt", owner(P), "clyde", "B-4")
+    hello = _first(addr, P, "karibien", igen=True)["hello"]
+    assert not hello["new_boat"] and srv.abandoned.of(owner(P)) is None
+    srv.abandoned.add("gammalt2", owner(P), "clyde", "B-4")
+    assert _first(addr, P, "norska")["har"]["omrade"] == "karibien"          # frågan om båten han har, inte beskedet
+    assert srv.abandoned.of(owner(P)) is None
+
+
 # ---------------------------------------------------------------------- båten som väntar vid kanten
+@pytest.mark.slow
+def test_those_waiting_at_the_edge_do_not_shut_an_owner_out(lobby):  # noqa: F811
+    """Sex ombord och två som väntar vid kanten är åtta anslutningar, men ägaren till den sjunde båten kommer in."""
+    addr, srv, root = lobby
+    a, keys = _full(root, [1] * BOATS, key="clyde")
+    a.save()
+    n = 0
+
+    def go_in(key):
+        nonlocal n
+        n += 1
+        ws = stack.enter_context(ws_connect(f"ws://{addr}/k114", origin=ORIGIN, open_timeout=5, max_size=None,
+                                            additional_headers={"X-Forwarded-For": f"203.0.{n}.1"}))
+        ws.send(json.dumps({"op": "enter", "area": "clyde", "player": key}))
+        return ws, json.loads(ws.recv(timeout=60))
+    with contextlib.ExitStack() as stack:
+        for i in range(6):
+            assert go_in(keys[i])[1]["hello"]["boat"] == i
+        for i in range(2):
+            srv.crossings.add({"id": f"x{i}", "owner": owner(k := new_key()), "bag": _bag(f"B-{70 + i}")})
+            srv.crossings.posts[f"x{i}"]["due"] = 0.0       # framme
+            ws, msg = go_in(k)
+            while not msg["overfart"]["vantar"]:
+                msg = json.loads(ws.recv(timeout=30))
+        p = srv.areas.open["clyde"]
+        assert (len(p.conns), len(p.aboard)) == (8, 6)
+        row = next(r for r in srv.areas.status()["omraden"] if r["nyckel"] == "clyde")
+        assert row["kaptener"] == 6 and srv.areas.boats() == 8          # världens tak räknar alla anslutna
+        hello = go_in(keys[6])[1]["hello"]
+        assert hello["boat"] == 6 and not hello["new_boat"]
+        assert go_in(new_key())[1]["error"] == AREA_FULL                # en ny kapten får områdets nej
+        assert go_in(keys[7])[1]["hello"]["boat"] == 7
+
+
 def _bag(name: str = "B-59") -> dict:
     return {"from": "norska", "to": "clyde", "mode": "djupt", "hours": 36.0, "detected": False, "seed": 3, "name": name,
             "hull": 1.0, "health": {}, "cap": {}, "eroded_db": 0.0, "sea_h": 38.0, "fired": 0, "bound": None, "armament": None}
@@ -281,7 +410,8 @@ def test_the_twelfth_captain_comes_in_and_the_thirteenth_does_not(tmp_path):
         closing = False
 
         def __init__(self, key):
-            self.key, self.conns, self.done = key, set(), asyncio.Event()
+            self.key, self.done = key, asyncio.Event()
+            self.conns = self.aboard = set()        # alla har en båt
 
         def enter(self, c, *a):
             self.conns.add(c)
@@ -324,6 +454,27 @@ def test_twelve_captains_fit_within_the_limits_but_no_address_gets_more_than_bef
     guard.player(one, owner(new_key()), one)
     with pytest.raises(LobbyError):
         guard.player(one, owner(new_key()), one)
+
+
+def test_the_old_memory_limit_keeps_the_old_ceiling(tmp_path, monkeypatch, capsys):
+    """Tjänstfilen följer inte med en utläggning (`deploy/installera.sh`): med 256 MB släpper lobbyn inte in tolv."""
+    proc, unit = tmp_path / "cgroup", tmp_path / "fs" / "system.slice" / "k114.service"
+    unit.mkdir(parents=True)
+    proc.write_text("0::/system.slice/k114.service\n")
+    limits = {}
+    for text in ("268435456\n", "1073741824\n", "max\n"):
+        (unit / "memory.max").write_text(text)
+        limits[text] = memory_limit(proc, tmp_path / "fs")
+    assert list(limits.values()) == [256 << 20, 1 << 30, None] and memory_limit(tmp_path / "saknas") is None
+
+    async def deliver(c, kind, text):
+        pass
+    for limit, most in ((256 << 20, 8), (1 << 30, MAX_WORLD_BOATS), (None, MAX_WORLD_BOATS)):
+        monkeypatch.setattr(omrade, "memory_limit", lambda limit=limit: limit)
+        assert Areas(tmp_path, deliver).status()["max"] == most
+        assert ("installera.sh" in capsys.readouterr().err) == (most == 8)
+    unit_file = (Path(__file__).parents[1] / "deploy" / "k114.service").read_text()
+    assert "MemoryMax=1G\n" in unit_file and omrade.WORLD_MEMORY == 1 << 30
 
 
 # ---------------------------------------------------------------------- stängningsramen
