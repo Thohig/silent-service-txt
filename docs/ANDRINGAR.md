@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – R4: radiohytten
+
+- **I spel:** vid sambandstillfället kommer femsiffergrupperna en i taget och slås sedan upp i kodboken. När vi sänder räknas
+  grupperna, och efter 10 s ser alla på klockan. På antenndjup går Radio Moskva i högtalaren, och på tavlan står det vi vet
+  om krisen, så gammalt som det vi senast hörde.
+- **Var:** `sim/stations/radio/cabin.py` ur radions station och kunskapen. Vad staben har till oss syns aldrig i förväg. Tester:
+  `tests/test_radiohytten.py`. Fingeravtrycket är oförändrat.
+- **Efter L3:** tre av Moskvas sändningar är ordagrant menyns och har en inspelad röst i `ui/radio`.
+
 ## 2026-12-22 – R3: maskinrummet
 
 - **I spel:** farten och tystnaden märks tydligast här: turbinen från tomgång till att durken skakar, smygmotorns sus, pumparna

@@ -1,0 +1,156 @@
+"""Radiohytten som rum (R4, `sim/stations/radio/cabin.py`): morsen, dechiffreringen, sändningen, Moskva, tavlan."""
+import random
+import re
+
+from sim import rooms
+from sim.broadcasts import BROADCASTS
+from sim.dispatch import BASE_S, GROUP_S, SentReport
+from sim.events import NuclearOrderRead, TelegramReceived
+from sim.game import Game
+from sim.scenario import build_scenario
+from sim.stations.radio import RadioStation
+from sim.stations.radio import cabin
+from sim.stations.radio.common import RECEIVE_S, VLF_RECEIVE_S
+
+
+def _game(depth=15.0, key="kuba"):
+    g = Game(build_scenario(key, random.Random(1)), seed=1)
+    g.command("gå 4")
+    g.boat.state.depth = depth
+    return g, g.station(RadioStation)
+
+
+def _view(g):
+    g.invalidate_views()
+    v = g.rooms()
+    return {x.key: x.text for x in v.lines}, {c.name: c for c in v.cues}
+
+
+def _open(g, st):
+    """Sambandstillfället är öppet nu."""
+    st.windows = [g.now]
+    st._handled = set()
+    assert st.window_pending() == 0
+
+
+def test_the_groups_come_one_by_one_and_then_the_code_book():
+    g, st = _game()
+    _open(g, st)
+    seen = []
+    for st._listen in range(1, RECEIVE_S):
+        lines, cues = _view(g)
+        if "radio.decode" in lines:
+            assert "morse" not in cues
+            seen.append("decode")
+        else:
+            assert "morse" in cues
+            groups = re.findall(r"\b\d{5}\b", lines["radio.morse"])
+            assert len(groups) == min(cabin.GROUPS_SHOWN, st._listen // cabin.GROUP_EVERY_S)
+            seen.append("morse")
+    assert seen == sorted(seen, reverse=True) and set(seen) == {"morse", "decode"}      # morsen först
+
+
+def test_the_groups_never_say_whether_there_is_a_telegram():
+    """Vad staben har till oss vet ingen i hytten förrän det är läst."""
+    texts = []
+    for pending in ([], ["FRÅN HUVUDSTABEN. HEMLIGT."]):
+        g, st = _game()
+        _open(g, st)
+        st.hq.queue[:] = pending
+        st._listen = 40
+        texts.append(_view(g)[0])
+    assert texts[0] == texts[1]
+
+
+def test_the_groups_touch_no_random_stream():
+    g, st = _game()
+    _open(g, st)
+    st._listen = 30
+    before = random.getstate(), g.rng_for("radio").getstate()
+    a = _view(g)[0]["radio.morse"]
+    assert a == _view(g)[0]["radio.morse"] and (random.getstate(), g.rng_for("radio").getstate()) == before
+
+
+def test_longwave_is_slow():
+    g, st = _game(depth=45.0)
+    _open(g, st)
+    assert "radio.window" in _view(g)[0]                # ingen kabel ute än
+    st.cable, st._vlf = True, 60
+    lines, cues = _view(g)
+    assert "radio.vlf" in lines and "morse" in cues and len(re.findall(r"\d{5}", lines["radio.morse"])) == 3
+    st._vlf = VLF_RECEIVE_S - 5
+    assert "radio.decode" in _view(g)[0]
+
+
+def test_the_worry_grows_with_the_transmission():
+    g, st = _game()
+    r = SentReport(g.now, "full", (0.0, 0.0, 1.0), events=("hit", "photo"))
+    st._tx, st._tx_start, st.tx_done_t = r, g.now, g.now + r.duration_s
+    lines, cues = _view(g)
+    assert "radio.tx.head" in lines and "sandare" in cues and "radio.tx.worry" not in lines
+    st._tx_start = g.now - BASE_S - GROUP_S
+    lines, _ = _view(g)
+    assert f"grupp 2 av {r.groups}" in lines["radio.tx"] and "radio.tx.worry" in lines
+    st._tx_start = g.now - 26
+    lines, _ = _view(g)
+    assert "radio.tx.caught" in lines and "radio.tx.worry" not in lines
+    st._tx_start = g.now - 500                          # aldrig fler grupper än rapporten har
+    assert f"grupp {r.groups} av {r.groups}" in _view(g)[0]["radio.tx"]
+
+
+def test_moscow_is_heard_only_when_the_aerial_is_up():
+    g, _ = _game()
+    said = _view(g)[0]["radio.moscow"]
+    assert any(b.sv in said for b in BROADCASTS)
+    g.boat.state.depth = 80.0
+    lines, _ = _view(g)
+    assert "radio.moscow" not in lines and "radio.deaf" in lines
+
+
+def test_the_board_knows_what_we_have_heard():
+    g, st = _game(depth=80.0)
+    first = _view(g)[0].get("radio.board", "")
+    assert "radio.war" not in _view(g)[0] or g.knowledge.at_war()[0]
+    g.world.time += 5 * 86400                           # nere hela tiden: tavlan är den gamla
+    assert _view(g)[0].get("radio.board", "") == first
+    g.boat.state.depth = 15.0
+    assert _view(g)[0]["radio.board"] != first          # uppe: nyheterna har kommit
+    g.bus.publish(NuclearOrderRead(g.now, None, True, "telegram 3"))
+    assert "krig" in _view(g)[0]["radio.war"]
+
+
+def test_a_fresh_telegram_lies_on_the_table():
+    g, st = _game()
+    assert "radio.fresh" not in _view(g)[0]
+    g.bus.publish(TelegramReceived(g.now, "FRÅN HUVUDSTABEN.", "telegram", 1))
+    assert "radio.fresh" in _view(g)[0]
+
+
+def test_a_broken_radio_is_silent():
+    g, st = _game()
+    _open(g, st)
+    st._listen = 20
+    g.boat.sys.health["radio"] = 0.1
+    lines, cues = _view(g)
+    assert "radio.broken" in lines and "morse" not in cues and "radio.moscow" not in lines
+
+
+def test_a_real_window_from_start_to_telegram():
+    """Hela vägen i spelet: tillfället öppnar medan kaptenen står i hytten, morsen, kodboken, telegrammet."""
+    g, st = _game()
+    st.windows = [g.now + 5]
+    seen = []
+    for _ in range(RECEIVE_S + 30):
+        g.boat.state.depth = g.boat.state.ordered_depth = 15.0
+        g.tick()
+        for k in _view(g)[0]:
+            if k not in seen:
+                seen.append(k)
+    assert seen.index("radio.morse") < seen.index("radio.decode")
+
+
+def test_the_lines_are_only_for_the_cabin():
+    g, _ = _game()
+    g.command("gå 1")
+    assert not any(k.startswith("radio.") for k in _view(g)[0])
+    assert all(k in rooms.TEXT for k in ("radio.morse", "radio.decode", "radio.tx.worry", "radio.moscow", "radio.board"))

@@ -25,6 +25,7 @@ from .common import (
     ANSWER_S, RequestMove, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
     VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, TELEGRAM_GLOW_S,
 )
+from . import cabin
 from .reception import ReceptionMixin
 from .moves import MovesMixin
 from .sending import SendingMixin
@@ -267,10 +268,12 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                      + (f"; lägesrapport {rep}" if rep else ""), "info")]
 
     def room_items(self, at: str) -> list:
-        """En punkt på båtremsan medan ett telegram tas emot, och en stund efter att det kommit."""
+        """En punkt på båtremsan medan ett telegram tas emot, och en stund efter att det kommit; rummet när kaptenen är
+        där (`cabin`)."""
         k = self.game.knowledge
         new = any(t.kind == "telegram" and self.now - t.t <= TELEGRAM_GLOW_S for t in k.telegrams[-3:])
-        return [rooms.Glow("radiohytt", "dot", "telegram")] if new or self._receiving() else []
+        glow = [rooms.Glow("radiohytt", "dot", "telegram")] if new or self._receiving() else []
+        return glow + (cabin.items(self) if at == "radiohytt" else [])
 
     def _receiving(self) -> bool:
         """Tar vi emot vid sambandstillfället just nu (masten eller flytkabeln)?"""

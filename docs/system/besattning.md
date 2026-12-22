@@ -237,6 +237,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   sinnen i de andra rummen. *Skadorna* (`damage_items`, ur skadekontrollen) syns i rummet där de sitter: läckan och hur
   tätningen går, vattnet, branden, röken, reparationen; länspumpen i maskinrummet; reparationens slag svagt genom
   skotten, aldrig när den går tyst. Tester: `tests/test_maskinrummet.py`.
+  *Radiohytten* (R4, `stations/radio/cabin.py`): vid sambandstillfället kommer femsiffergrupperna en i taget (var 4:e s,
+  långvågen var 20:e; en egen slump ur tillfället, ingen ström i spelet rörs), och de sista 30 % slås de upp i kodboken.
+  Grupperna går till alla båtar: raderna är desamma om staben har något till oss eller inte. Vår sändning räknas i
+  grupper; från 10 s ser alla på klockan, från 25 s har pejlstationerna haft tid (`DF_MIN_S`, `DF_SURE_S`). På antenndjup går dagens
+  Radio Moskva i högtalaren (`broadcasts.py`, som ordern `radio moskva` skriver i loggen). Tavlan har krisen
+  (`crisis_story.FACTS`) till den dag vi senast hörde något, och kriget när ordern eller ett telegram sagt det
+  (`Knowledge.at_war`), aldrig epokens läge ur världen. Tester: `tests/test_radiohytten.py`.
 - **Hytten som utloggning och vilan** (5.3, 2026-12-20; `sim/net.py`, `sim/sea.py`, `server/omrade.py`; `docs/VARLDEN.md`
   § 7): att logga ut är att gå till hytten. Ensam i området tar starpom befälet genast (`Area.leave`, `Seat.hand_over`;
   hade kaptenen redan lämnat över behåller starpom det) och havet står still tills någon kommer; lobbyn sparar och
