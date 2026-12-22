@@ -63,6 +63,9 @@ export class Orderrad {
   /** En tangent med tom rad till den öppna vyn (EMPTY_KEYS); true om vyn tog den. */
   vytangent: (key: string, upprepad: boolean) => boolean = () => false;
 
+  /** Tipset om båtens pilar; borta när vyn har pilarna själv (utsikten, en förstorad panel). */
+  readonly pilarna = el("span", "", "← → ↑ ↓ gå i båten · ");
+
   constructor(private skicka: (text: string) => void) {
     this.input.maxLength = MAX_ORDER;
     this.input.placeholder = "order …";
@@ -71,7 +74,7 @@ export class Orderrad {
     this.input.setAttribute("aria-label", "Order");
     this.input.addEventListener("keydown", (e) => this.tangent(e));
     this.el.append(this.forslagEl, el("div", "rad", el("span", "prompt", "›"), this.input,
-      el("span", "hjalp", "← → ↑ ↓ gå i båten · Tab panelerna · logg loggboken · ja/nej på förslaget")));
+      el("span", "hjalp", this.pilarna, "Tab panelerna · logg loggboken · ja/nej på förslaget")));
     this.forslagEl.hidden = true;
   }
 

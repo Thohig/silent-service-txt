@@ -123,8 +123,10 @@ describe("kaptenens steg", () => {
     expect(v.querySelector("svg, img, canvas")).toBeNull();                 // rummen är text
     ar("torn");
     expect(skarm.vy?.namn).toBe("utsikt");
+    expect(skarm.orderrad.pilarna.hidden).toBe(true);                       // där vrider de periskopet
     ar("central");
     expect(skarm.vy).toBeNull();
+    expect(skarm.orderrad.pilarna.hidden).toBe(false);
   });
 
   it("pilarna är panelernas och utsiktens egna där, och historiken har dem med text i raden", () => {

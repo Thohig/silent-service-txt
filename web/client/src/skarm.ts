@@ -216,10 +216,15 @@ export class Spelskarm {
     this.oppna(namn);
   }
 
+  /** Är pilarna båtens nu? */
+  private get harPilar(): boolean {
+    return this.kanGa && !this.fjarr && (!this.vy || this.vy.namn === "avdelningarna");
+  }
+
   /** Båtens pilar med tom orderrad: ← → en avdelning förut eller akterut, ↑ tornet, ↓ centralen. Bara i den oförstorade
    *  översikten och i avdelningarnas vy; panelerna och utsikten behåller sina. En nedhållen pil är ett steg. */
   private pil(k: string, upprepad: boolean): boolean {
-    if (!(k in PILAR) || !this.kanGa || this.fjarr || (this.vy && this.vy.namn !== "avdelningarna")) return false;
+    if (!(k in PILAR) || !this.harPilar) return false;
     if (upprepad) return true;
     if (k === "ArrowUp") this.ga("torn");
     else if (k === "ArrowDown") this.ga("central");
@@ -427,6 +432,7 @@ export class Spelskarm {
   private visaBatremsa(spel: Spel): void {
     const v = spel.vyer.rooms;
     this.batremsa.visa(v ? rumFor(spel.overfart ? "cabin" : v.captain_at) : null, spel.overfart ? [] : v?.glows ?? [], !this.kanGa);
+    this.orderrad.pilarna.hidden = !this.harPilar;
   }
 
   private visaPlatser(spel: Spel): void {
