@@ -492,7 +492,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `nuclear_other` för de andra; också när den sänker neutrala fartyg), för alla båtar på en gång. Slutrapporten säger när krisen och kriget kom och vilka båtar som
   utlöste dem (raderna "Krisen kom" och "Kriget kom"). Sedan börjar havet om på sin startdag med ett nytt frö; inget följer med.
   *Den som går in senare* får en order efter läget med dagens datum (`Sea.wake`, `WorldTheatre.brief`,
-  `varld.epoch_order`). Kunskapen får epoken bara så och genom telegrammen. Epoken är per hav. Siffrorna är valda, inte
+  `varld.epoch_order`), och karantänlinjen på kortet där den ligger då (`WorldTheatre.marks`). Kunskapen får epoken bara så och genom telegrammen. Epoken är per hav. Siffrorna är valda, inte
   kalibrerade; `karibien` och de andra världarna utan `epoch` är oförändrade.
   **Riktmärket** (M3b, `varld.py riktmärke`): luckorna mellan nya kontakter, stabens telegram och förslag som inte är
   rutin; målet är dötiden (ja och verktyg högst 30 % av speltiden i luckor över 30 min, vägd median högst 20–30 min).

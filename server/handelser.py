@@ -220,6 +220,28 @@ class Watch:
         # båtens id → platsen och spelaren när den sköt, och hela ägaren: sedan kan platsen ha en ny båt
         self._shooters: dict[str, dict] = {}
         self._owners: dict[str, str | None] = {}
+        saved, self.area.shooters = self.area.shooters, {}          # ur sparfilen: skotten som gick när området stängde
+        for bid in self._running(world):
+            n = self._seat(bid)
+            s = saved.get(bid) or ({"bat": n, "spelare": self.area.owners[n]} if n is not None else None)
+            if s is not None and s["spelare"] is not None:
+                self._owners[bid] = s["spelare"]
+                self._shooters[bid] = {"id": bid, "bat": s["bat"], "spelare": short(s["spelare"])}
+
+    @staticmethod
+    def _running(world) -> set[str]:
+        """Båtarna (id) som har skarpa torpeder i vattnet."""
+        from sim.weapons import Torpedo
+        return {t.owner_id for t in world.contacts
+                if isinstance(t, Torpedo) and t.owner_id is not None and not t.done and not t.spec.exercise}
+
+    def shooters(self) -> dict[str, dict]:
+        """Till områdets sparfil: vems de skarpa torpederna i vattnet är, båtens id → platsen och ägaren. Han kan ha lämnat
+        båten när torpeden träffar, och området kan ha stängt emellan. Ett skott som gått klart faller bort av sig självt."""
+        if self.room is not self.area.room:                         # världen började om: inget är skjutet än
+            return {}
+        return {bid: {"bat": self._shooters[bid]["bat"], "spelare": self._owners[bid]}
+                for bid in sorted(self._running(self.room.games[0].world)) if self._owners.get(bid)}
 
     @staticmethod
     def _why(world, boat_id: str, outcome: dict) -> str | None:

@@ -305,6 +305,8 @@ class Area:
         self.arrived: list[str] = []
         # kaptenerna vars plats gått till en annan (`_evict`) och som lobbyn inte kvitterat: numret → {id, spelare, bat}
         self.taken: dict[str, dict] = {}
+        # skyttarna med skarpa torpeder i vattnet när filen sparades (`Watch.shooters`): `Watch` läser dem när den börjar
+        self.shooters: dict[str, dict] = {}
         self.moves = Moves(self)                    # omplaceringarna (planens A4)
         self.room = self._open(seed)
         self.moves.opened()
@@ -381,6 +383,7 @@ class Area:
         room.marks = list(state["marks"])
         self._crossings(state)
         self.moves.load(state.get("omplaceringar"))
+        self.shooters = dict(state.get("skyttar") or {})
         self._gone = [s for s in room.seats if s.claimed and not s.starpom]
         self.store.backup(sparande.BACKUP_OPEN_GAP_S)        # filen som lästes, innan den skrivs om
         return room
@@ -942,7 +945,7 @@ class Area:
                 "posts": list(self.posts.values()), "arrived": self.arrived, "fransagna": list(self.taken.values()),
                 "epoch": self.epoch, "code_epoch": EPOCH, "former": self.former, "why": self.why,
                 "omplaceringar": self.moves.state(), "forra": self.last,
-                "kaptener": self.captains, "start": self._start(),
+                "kaptener": self.captains, "start": self._start(), "skyttar": self.watch.shooters(),
                 "seats": [{"owner": o, "seen": self.last_seen(s.n, now), "claimed": s.claimed, "starpom": s.starpom,
                            "starpom_t": s.starpom_t} for s, o in zip(room.seats, self.owners)]}
 
@@ -1091,6 +1094,11 @@ def _check(state: dict) -> None:
         raise bad("forra")
     if not isinstance(state.get("kaptener"), dict) or not all(isinstance(w, str) for w in state["kaptener"].values()):
         raise bad("kaptener")
+    shooters = state.get("skyttar") or {}           # får saknas (före 2026-12-22)
+    if not isinstance(shooters, dict) or not all(
+            isinstance(s, dict) and isinstance(s.get("bat"), int) and isinstance(s.get("spelare"), str)
+            for s in shooters.values()):
+        raise bad("skyttar")
     seats = state.get("seats")
     if not isinstance(seats, list):
         raise bad("seats")

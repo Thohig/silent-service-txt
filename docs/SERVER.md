@@ -393,6 +393,8 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   som skjuter skarpt i fred eller kris utan att vara angripen kallas hem och väntar som den som sänkt en egen båt, också om
   han lämnar båten innan staben hunnit (`Watch._why`, `Watch.left`); den som avfyrar kärnladdningen likaså. Detsamma
   gäller den som sänkt en annan spelares båt, i alla lägen (staben hinner annars först efter 45 s).
+  Går torpeden ännu när han lämnar båten eller området stänger står han i sparfilen (`skyttar`, får saknas; `Watch.shooters`)
+  tills skottet gått klart, och kallas hem om den träffar.
 - **Proven:** `tests/test_mot_sabotage.py` (takten utan order, lyftet efter 10 min, journalen, ensam som förut, närvaron
   som inget annat än närvaro; borta i 20 min till starpom och samma båt tillbaka; hemkallelsen från området till lobbyn
   en gång, väntan och spärren andra gången (som aldrig kortar en längre spärr av administratören), beskedet, klientens

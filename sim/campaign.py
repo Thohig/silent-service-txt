@@ -599,6 +599,11 @@ class WorldTheatre(Theatre):
         from .scenario.varld import epoch_scenario
         return epoch_scenario(world, scenario)
 
+    def marks(self, world: World) -> list[tuple]:
+        """Det i ordern (`brief`) som kan ha flyttats sedan havet började: karantänlinjen på kortet (K1)."""
+        mark = self.line_mark(world.time) if world.epoch is not None else None
+        return [mark] if mark is not None else []
+
     def _message(self, world: World, item: Any, boat=None, n: int | None = None,
                  origin: tuple[float, float, str] | None = None) -> RadioMessage | None:
         m = super()._message(world, item, boat, n, origin)

@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – K1 rättat efter granskningen: linjen på kortet, och skytten när området stängt
+
+- **I spel:** en kaptens nya båt i Karibien har karantänlinjen på kortet där den ligger när han går in. Förut låg märket kvar
+  på linjens gamla plats, 24 nm fel efter flytten den 29, tills stabens telegram togs emot.
+- **Den som skjuter mot en annan spelares båt** och lämnar sin medan torpeden går kallas hem när den träffar, också om området
+  stängt emellan. Förut glömdes han då.
+- **Var:** `sim/sea.py` (`Sea.wake`), `sim/campaign.py` (`WorldTheatre.marks`), `server/handelser.py` (`Watch.shooters`),
+  `server/omrade.py` (`skyttar` i sparfilen, får saknas: ingen ny version). Tester: `tests/test_epoken.py`.
+- **Kalibrering:** ingen. Scenarierna är oförändrade.
+
 ## 2026-12-22 – Den som sänker en annan spelares båt slipper inte undan genom att lämna sin
 
 - **Felet:** staben kallar hem skytten 45 s efter träffen (`goals.OwnBoatSunk`). Den som i krig, eller i ett hav från före 7.8,

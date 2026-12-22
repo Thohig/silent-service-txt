@@ -170,12 +170,14 @@ class Sea:
         if not fresh:                       # kaptenen kom tillbaka: sonar lyssnar på nytt (P1, `SonarRoom._entry_check`)
             self.world.mission.setdefault("woke_t", {})[boat.id] = self.world.time
         if fresh:
-            from .events import Boarded
+            from .events import Boarded, PositionReported
             game = self.games[n]
             self.world.mission.setdefault("boarded_t", {})[boat.id] = self.world.time     # patrullen räknas härifrån
             if (staff := next((sp for sp in self.world.spawners if hasattr(sp, "brief")), None)) is not None:
                 game.scenario = staff.brief(self.world, game.scenario)      # ordern efter läget nu (epoken, 7.8)
                 game.secret_order = game.scenario.secret_order
+                for mark in staff.marks(self.world):        # kartan också: märkena är från när havet började (K1)
+                    game.bus.publish(PositionReported(game.now, *mark, "order"))
             for sp in self.world.spawners:
                 if hasattr(sp, "boarded"):          # staben (`campaign.WorldTheatre`): det samlade är gammalt
                     sp.boarded(self.world, boat)

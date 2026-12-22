@@ -145,6 +145,25 @@ def test_a_new_boat_gets_the_line_where_it_is_now():
     assert [k for k in sc.known_positions if k[0] == "blockadlinjen"] == [("blockadlinjen", 40.0, 22.0, 20.0, w.time)]
 
 
+def test_a_boat_nobody_has_had_gets_the_line_where_it_is_when_it_goes_in():
+    for seed in (3, 4, 5):
+        sea, games, th = _sea("karibien", seed=seed)
+        w = sea.world
+        for i in range(3):
+            sea.rest(i)
+        w.time = 29 * 3600                                  # linjen ligger kvar: samma märke, med orderns datum
+        sea.wake(1, fresh=True)
+        wp = games[1].knowledge.waypoints["blockadlinjen"]
+        assert (wp.x, wp.y, wp.t, wp.source) == (42.0, 46.0, w.time, "order")
+        for when in ((28, 24000), (28, 30000), (28, 45000), (29, 3600), (29, 46000)):
+            _step(w, th, (w.epoch.at(when) // 30 + 1) * 30)
+        assert th.line == (20.0, 22.0, 60.0, 22.0)          # flyttad av epokens kalender
+        w.time += 3600
+        sea.wake(2, fresh=True)
+        wp = games[2].knowledge.waypoints["blockadlinjen"]
+        assert (wp.x, wp.y, wp.sigma0, wp.t, wp.source) == (40.0, 22.0, 20.0, w.time, "order")
+
+
 def test_the_start_day_is_the_areas_and_never_in_the_war():
     assert {k: (int(a.date.split()[0]), phase_on(a.date, a.start_clock)) for k, a in EPOCH_AREAS.items()} == \
         {k: v[:2] for k, v in STARTS.items()}
@@ -663,17 +682,45 @@ def test_who_sank_an_own_boat_and_leaves_within_45_s_is_called_home(tmp_path, wa
     assert row["skal"] == "egen_bat" and row["spelare"] == owner(keys[0])[:16]
 
 
-def test_who_leaves_while_the_torpedo_runs_is_called_home_when_it_hits(tmp_path):
-    a, keys, w = _own_boat_hit(tmp_path)
+@pytest.mark.parametrize("war", (True, False))
+@pytest.mark.parametrize("reopened", (None, "before", "after"))
+def test_who_leaves_while_the_torpedo_runs_is_called_home_when_it_hits(tmp_path, war, reopened):
+    """`reopened`: området stängde medan torpeden gick, innan han lämnade båten eller efter."""
+    def reopen(a):
+        a.leave(2, grace=False)
+        a.save()
+        return _area(tmp_path)
+
+    a, keys, w = _own_boat_hit(tmp_path, war)
     hit = w.mission.pop("boats_torpedoed")
+    next(c for c in w.contacts if c.id == "T1").done = False    # den går ännu
     a.leave(1, grace=False)
+    if reopened == "before":
+        a = reopen(a)
     a.give_up(owner(keys[0]))
     a.watch.poll()
+    if reopened == "after":
+        a = reopen(reopen(a))                                   # två gånger: ägaren följer med också då
+    a.watch.poll()
     assert not a.recalled
+    w = a.room.games[0].world
     w.mission["boats_torpedoed"] = hit
     a.watch.poll()
     a.watch.poll()
     assert a.recalled == [owner(keys[0])]
+    (row,) = _rows(tmp_path, "hemkallad")
+    assert row["skal"] == "egen_bat" and row["spelare"] == owner(keys[0])[:16]
+    next(c for c in w.contacts if c.id == "T1").done = True     # klar: filen glömmer honom
+    assert a._head()["skyttar"] == {}
+
+
+def test_a_file_without_the_shooters_opens_and_one_with_a_wrong_form_does_not(tmp_path):
+    a = _area(tmp_path)
+    state = json.loads(json.dumps(a.to_state()))
+    with pytest.raises(ValueError, match="skyttar"):
+        migrate({**state, "skyttar": {"OWN": {"bat": 0, "spelare": None}}})
+    del state["skyttar"]
+    assert migrate(state)["version"] == VERSION
 
 
 def test_the_place_of_who_sank_an_own_boat_goes_to_another(tmp_path):
