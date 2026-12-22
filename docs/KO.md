@@ -11,7 +11,7 @@ ska räcka för att skriva dem på nytt. Tiderna är uppskattningar.
 | 2 | **L1–L3** ljuden | 3 h |
 | | *Utläggning 3* | |
 | 3 | **B1** Archipov-ögonblicket och patrullrapporten | 1 h |
-| 4 | **R1–R6** båten som karta och avdelningarna | 4,5 h |
+| 4 | **R1–R6** båten som karta och avdelningarna: i en molnsession efter utläggning 2, vid sidan av kön | 4,5 h |
 | 5 | **9.1** scenariots upplägg i världen, **D1** väderomslaget och sonarbojarna | 3 h |
 | 6 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
 | 7 | **M10.1–M10.3** medbåtarna | 7 h |
@@ -50,6 +50,9 @@ visas i siffror, ingen har lyssnat.
 - **Patrullrapporten.** Slutrapporten inleds med 3–5 meningar prosa av starpom ur kunskapen och loggboken, aldrig sanningen.
 
 ## R1–R6, båten som karta
+
+Byggs i molnet på en egen gren från main efter utläggning 2 (kaptenen 2026-12-22). Ljudkoden rörs inte där förrän L3 är
+på main; rumsljuden kopplas in sist. Grenen slås ihop med main på kaptenens dator, senast före E1.
 
 Kaptenen befinner sig någonstans i båten: 1 torpedrummet, 2 kojerna och mässen, 3 centralen (översikten), 4 radiohytten,
 5 maskinrummet, och tornet (utsikten). Ingen avdelning 6.
