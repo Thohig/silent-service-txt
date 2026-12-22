@@ -31,6 +31,9 @@ export const RUMSMARKE = "rum";
 const FARSKT_S = 3;
 const FARSKT_VERKLIGT_S = 1.5;
 
+/** Det som redan hörts genom skotten i de andra rummen (egna.ts, avfyringen). */
+const GENOM_SKOTTEN = new Set(["katting", "baklucka", "skott_inne"]);
+
 /** Rummet på remsan, eller null utan rum (en äldre server). */
 export function rummet(v: RoomsView | undefined): Rum | null {
   return (v?.at as Rum | undefined) ?? null;
@@ -50,6 +53,10 @@ export class Rumsljuden {
   private rum: Rum | null = null;
   /** Speltiden för det engångsljud som spelades senast, och när det klingat av (ljudklockan), per namn. */
   private spelat = new Map<string, { t: number; slut: number }>();
+  /** Speltiden i förra läget. */
+  private forraT: number | null = null;
+  /** Det som hänt före den här speltiden låg redan i läget när han kom in i rummet: det spelas inte. */
+  private hortTill = -Infinity;
   /** Namn som klienten inte känner: sagda en gång i konsolen, aldrig tysta i smyg. */
   readonly okanda = new Set<string>();
 
@@ -76,9 +83,13 @@ export class Rumsljuden {
     return ut;
   }
 
-  /** Engångsljuden som hänt sedan förra läget. t: speltiden nu; nu: ljudklockan. */
-  slag(v: RoomsView | undefined, s: StatusSnapshot, t: number, nu: number): void {
+  /** Engångsljuden som hänt sedan förra läget. takt: den havet går i; t: speltiden nu; nu: ljudklockan. */
+  slag(v: RoomsView | undefined, takt: number, t: number, nu: number): void {
     const rum = rummet(v);
+    const bakat = this.forraT !== null && t < this.forraT;       // havet började om, eller lästes ur en äldre sparfil
+    if (bakat) this.spelat.clear();
+    if (rum !== this.rum || bakat) this.hortTill = bakat ? t : this.forraT ?? t;
+    this.forraT = t;
     if (rum !== this.rum) {
       this.rum = rum;
       if (rum !== null && rum !== "central") void forladda(this.mixer, rum);
@@ -88,7 +99,8 @@ export class Rumsljuden {
       if (c.t === null) continue;
       const m = this.blandning(c);
       const forra = this.spelat.get(c.name);
-      if (!m || t - c.t > Math.max(FARSKT_S, FARSKT_VERKLIGT_S * s.time_scale)) continue;
+      if (!m || t - c.t > Math.max(FARSKT_S, FARSKT_VERKLIGT_S * takt)) continue;
+      if (c.t < this.hortTill || (c.t === this.hortTill && GENOM_SKOTTEN.has(c.name))) continue;
       if (forra && (c.t <= forra.t || nu < forra.slut)) continue;
       const efter = m.efter ?? 0;
       const langd = this.mixer.spela(AVDELNINGSLJUD[c.name as AvdelningsljudNamn].ljud, this.styrka * m.styrka * c.level, 0,

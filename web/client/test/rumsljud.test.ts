@@ -32,8 +32,8 @@ async function bord() {
   const spelat: string[] = [];
   const spela = b.mixer.spela.bind(b.mixer);
   b.mixer.spela = (...a: Parameters<typeof spela>) => { const l = spela(...a); if (l > 0) spelat.push(a[0]); return l; };
-  /** Kaptenen i rummet, med ljuden hämtade. */
-  const i = async (v: RoomsView, s = status(), t = 0) => { b.lage(s, hord, undefined, v, t); await vanta(); b.lage(s, hord, undefined, v, t); };
+  /** Kaptenen i rummet, med ljuden hämtade; det i läget händer när han redan är där. */
+  const i = async (v: RoomsView, s = status(), t = 0) => { b.lage(s, hord, undefined, rum(v.at), Math.max(0, t - 60)); await vanta(); b.lage(s, hord, undefined, v, t); };
   return { ...f, b, spelat, i, mal: () => mal };
 }
 
@@ -112,6 +112,44 @@ describe("rummets engångsljud", () => {
     expect(spelat).toHaveLength(1);
     ctx.currentTime += 1.5;
     b.lage(status(), [], undefined, rum("torpedrum", cue("katting", 1, 161)), 162);
+    expect(spelat).toHaveLength(2);
+  });
+
+  it("det som redan låg i läget när han kom in hörs inte igen, och takten är havets, inte hans egen", async () => {
+    const { b, i, spelat } = await bord();
+    const s = status({ time_scale: 10 });
+    await i(rum("central"), s, 100);
+    b.lage(s, [], undefined, rum("central"), 104, 1);
+    b.eget(eget("reload", 104));                              // luckan hörs dämpad i centralen
+    expect(spelat).toHaveLength(1);
+    const lucka = cue("baklucka", 1, 104);
+    b.lage(s, [], undefined, rum("torpedrum", lucka), 105, 1);
+    await vanta();
+    b.lage(s, [], undefined, rum("torpedrum", lucka), 106, 1);
+    expect(spelat).toHaveLength(1);
+    // en händelse som är 10 s gammal i ett hav som går i tid 1 är gammal, fast hans egen tid är 10
+    b.lage(s, [], undefined, rum("torpedrum", cue("skott_inne", 1, 107)), 117, 1);
+    expect(spelat).toHaveLength(1);
+    b.lage(s, [], undefined, rum("torpedrum", cue("skott_inne", 1, 107)), 117, 10);
+    expect(spelat.at(-1)).toBe("avdelning/skott");
+  });
+
+  it("given i mässen hörs fast korten blandas i samma sekund som han kommer", async () => {
+    const { b, i, spelat } = await bord();
+    await i(rum("kojer"), status(), 50);                      // ljuden är hämtade
+    b.lage(status(), [], undefined, rum("central"), 100);
+    b.lage(status(), [], undefined, rum("kojer", cue("kort_blandas", 1, 100)), 100);
+    expect(spelat).toEqual(["avdelning/kort_blandas"]);
+  });
+
+  it("när speltiden hoppar bakåt (havet började om) hörs rummet igen", async () => {
+    const { b, i, spelat, ctx } = await bord();
+    await i(rum("torpedrum", cue("skott_inne", 1, 5000)), status(), 5000);
+    expect(spelat).toHaveLength(1);
+    ctx.currentTime += 60;
+    b.lage(status(), [], undefined, rum("torpedrum", cue("skott_inne", 1, 98)), 100);
+    expect(spelat).toHaveLength(1);                           // det hände innan anslutningen kom tillbaka
+    b.lage(status(), [], undefined, rum("torpedrum", cue("skott_inne", 1, 110)), 110);
     expect(spelat).toHaveLength(2);
   });
 

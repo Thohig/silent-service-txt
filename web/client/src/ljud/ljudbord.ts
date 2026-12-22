@@ -104,9 +104,10 @@ export class Ljudbord {
     this.pingar.lage = l;
   }
 
-  /** Läget och kontaktspåren ur en sändning (SoundBoard.ambient), och översikten med plottets farter; rummet kaptenen är i, och
-   *  speltiden. */
-  lage(s: StatusSnapshot | undefined, sparen: readonly HeardContact[] = [], oversikt?: OverviewView, rum?: RoomsView, t = 0): void {
+  /** Läget och kontaktspåren ur en sändning (SoundBoard.ambient), och översikten med plottets farter; rummet kaptenen är i,
+   *  speltiden, och takten havet går i (den lägsta bland kaptenerna; utan den kaptenens egen). */
+  lage(s: StatusSnapshot | undefined, sparen: readonly HeardContact[] = [], oversikt?: OverviewView, rum?: RoomsView, t = 0,
+       takt?: number): void {
     this.status = s;
     this.rum = rummet(rum);
     this.pingar.jakt(!!s && !s.over && s.hunted, this.nu());
@@ -122,7 +123,7 @@ export class Ljudbord {
     const mal: Record<string, Mal> = {};
     for (const [k, m] of Object.entries(bakgrund(s, sparen, plottetsFarter(oversikt)))) mal[k] = { ...m, ljud: `ombord/${m.ljud}` };
     this.mixer.satt(this.rumsljuden.lager(mal, rum, s));
-    if (this.pa) this.rumsljuden.slag(rum, s, t, this.nu());
+    if (this.pa) this.rumsljuden.slag(rum, takt ?? s.time_scale, t, this.nu());
   }
 
   /** Vid varje hel och halv timme slår klockan glasen, utom vid tyst gång och jakt. */

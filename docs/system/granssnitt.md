@@ -193,7 +193,8 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   - *Inget dubbelt:* rummets maskin ersätter bakgrundens (`ersatter`). I torpedrummet låter rummet omladdningen och skottet, inte
     `egna.ts` (`egetIRummet`). En detonation hörs inifrån (`dan`) i stället för i hydrofonen, i samma takt och i hydrofonens volym. I
     radiohytten vrids ratten när han börjar leta, inte igen när rapporten kommer. Slammer är odämpat i avdelning 2.
-  - *Engångsljuden* spelas en gång per händelse (`Cue.t`), inte det som hände innan kaptenen kom, och räknas inte mot mixerns tak: de
+  - *Engångsljuden* spelas en gång per händelse (`Cue.t`), inte det som hände innan kaptenen kom (för gammalt mätt i
+    havets takt, `room_scale`, eller redan i läget vid rumsbytet; minnet töms när speltiden går bakåt), och räknas inte mot mixerns tak: de
     tränger aldrig undan ett larm.
   - *Nytt ljud:* `Cue` i stationen, raden i `AVDELNINGSLJUD` och i `rumsmix.json`, eller skälet i `ANNANSTANS`. `tests/test_avdelningarna.py`
     kräver att varje namn finns på båda sidor, och ett okänt namn sägs i webbläsarens konsol.
