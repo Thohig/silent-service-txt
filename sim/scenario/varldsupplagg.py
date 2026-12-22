@@ -11,7 +11,8 @@ levande världen runt en båt, med scenariernas egna byggare (`konvoj.convoy_for
   konvojerna går åt det håll områdets egna rutter går. Inget dyker upp inom hörhåll (`NEAR_NM`; svansen ligger i den döda
   sektorn, som scenariots), nära en annan spelares båt eller ovanpå ett annat fartyg. Ryms det inte läggs inget ut.
 - **Resten av världen är orörd.** Kalendern, beredskapen, trafiken och de andra båtarnas order flyttas inte, och
-  slumpen kommer ur en egen ström (som `campaign.WorldTheatre.entry_place`).
+  slumpen kommer ur en egen ström (som `campaign.WorldTheatre.entry_place`). Undantaget är Polarisbåten: det går bara en i
+  taget, så kalenderns nästa avgång blir uppläggets när den annars hade gått medan uppläggets båt är på väg.
 - **Sedan är det världens.** Upplägget är en rörelse som de andra (`Theatre.tasks`, `Task.setup`), reserverad för båten
   (`Task.boat`): staben ger den aldrig till någon annan så länge båten är till sjöss. Konvojen går ut ur området,
   jagarna går hem (`WorldTheatre.guests`) och ubåtarna går ut (`subpatrol.SubFleet`) efter världens regler; det som
@@ -71,6 +72,9 @@ TAIL_MIN_KN = 5.0                   # svansen kräver en båt i fart: annars lig
 NIGHT_STEP_S = 15 * 60
 POLARIS_WAIT_S = (5 * 60, 20 * 60)  # Polarisbåten går ut så långt efter att den lagts ut
 POLARIS_AFTER_S = 30 * 60           # natten ska räcka tills den passerat båten, och så länge till
+POLARIS_CLEAR_S = 30 * 60           # så länge efter att den är ute ur området kan nästa Polarisbåt gå
+MOORED_DEPTH_M = 12.0               # ankarplatsens fartyg och patrullbåten (`sundet.anchored_ships`)
+SUB_DEPTH_MARGIN_M = 20.0           # svansen följer båten i djup, men håller sig så här långt över sitt största djup
 
 
 @dataclass(frozen=True)
@@ -114,6 +118,10 @@ class Ground:
                 and all(distance(x, y, s.x, s.y) >= self.clear_nm for s in self.others)
                 and all(distance(x, y, s.x, s.y) >= CROWD_NM for s in self.ships)
                 and self.deep(x, y, depth_m))
+
+    def fits(self, vessels: Iterable[Vessel], depth_m: float, margin_nm: float = 0.0) -> bool:
+        """Får alla ytfartygen plats där de ligger, vart och ett (`free`, minst `NEAR_NM` från båten)?"""
+        return all(self.free(v.state.x, v.state.y, NEAR_NM, depth_m, margin_nm) for v in vessels)
 
     def turns(self) -> Iterable[float]:
         """Vridningarna kring båten: scenariots egen först, sedan de andra på måfå."""
@@ -175,12 +183,12 @@ def _route_courses(g: Ground, kind: str) -> list[float]:
     return [bearing_to(*r.start, *r.end) for r in ([r for r in routes if r.kind == kind] or routes)]
 
 
-def _track(g: Ground, kind: str, draw: Callable[[tuple[float, float]], tuple[float, float, float]]) \
-        -> tuple[float, float, float] | None:
-    """En väg för en konvoj eller styrka: `draw(kursens gränser)` är scenariots byggare. Starten fri och i området, och
-    vatten hela vägen förbi båten."""
+def _sail(g: Ground, kind: str, draw: Callable[[tuple[float, float]], tuple[float, float, float]],
+          build: Callable[[float, float, float], Task]) -> Task | None:
+    """En konvoj eller styrka på sin väg: `draw(kursens gränser)` och `build(x, y, baskurs)` är scenariots byggare. Varje
+    fartyg fritt och i området, och vatten hela vägen förbi båten. Ryms formationen inte tas den ur världen igen."""
     from ..campaign import OUT_NM
-    courses = _route_courses(g, kind)
+    w, courses = g.world, _route_courses(g, kind)
     for _ in range(TRIES):
         c = g.rng.choice(courses)
         x, y, base = draw((c - ROUTE_SPREAD_DEG, c + ROUTE_SPREAD_DEG))
@@ -189,29 +197,31 @@ def _track(g: Ground, kind: str, draw: Callable[[tuple[float, float]], tuple[flo
             continue
         ux, uy = math.sin(math.radians(base)), math.cos(math.radians(base))
         run = distance(x, y, g.o.x, g.o.y) + TRACK_AHEAD_NM
-        if all(g.deep(x + k * ux, y + k * uy, SHIP_DEPTH_M) for k in range(int(run) + 1)):
-            return x, y, base
+        if not all(g.deep(x + k * ux, y + k * uy, SHIP_DEPTH_M) for k in range(int(run) + 1)):
+            continue
+        before = len(w.contacts), len(w.ais), len(w.spawners)
+        task = build(x, y, base)
+        if g.fits(task.vessels, SHIP_DEPTH_M, OUT_NM):
+            return _sailed(g, task)
+        del w.contacts[before[0]:], w.ais[before[1]:], w.spawners[before[2]:]
     return None
 
 
 def _convoy(g: Ground) -> Task | None:
-    got = _track(g, "anfall", lambda course: convoy_track(g.rng, g.o.x, g.o.y, CONVOY_RUN_IN_NM, course=course))
-    if got is None:
-        return None
-    x, y, base = got
     w = g.world
-    before = len(w.contacts), len(w.ais), len(w.spawners)
-    convoy = convoy_force(w, g.rng, (x, y), base, prefix=f"U{g.n}K", escort_prefix=f"U{g.n}E")
-    return _sailed(g, Task(g.n, "anfall", g.name("anfall"), w.time, list(convoy.vessels), w.contacts[before[0]:],
-                           w.ais[before[1]:], w.spawners[before[2]:]))
+
+    def build(x: float, y: float, base: float) -> Task:
+        before = len(w.contacts), len(w.ais), len(w.spawners)
+        convoy = convoy_force(w, g.rng, (x, y), base, prefix=f"U{g.n}K", escort_prefix=f"U{g.n}E")
+        return Task(g.n, "anfall", g.name("anfall"), w.time, list(convoy.vessels), w.contacts[before[0]:],
+                    w.ais[before[1]:], w.spawners[before[2]:])
+    return _sail(g, "anfall", lambda course: convoy_track(g.rng, g.o.x, g.o.y, CONVOY_RUN_IN_NM, course=course), build)
 
 
 def _force(g: Ground) -> Task | None:
     th = g.theatre
-    got = _track(g, "spaning", lambda course: th._track(g.rng, g.o.x, g.o.y, course))
-    if got is None:
-        return None
-    return _sailed(g, th._sail(g.world, g.n, g.name("spaning"), "spaning", g.rng, *got))
+    return _sail(g, "spaning", lambda course: th._track(g.rng, g.o.x, g.o.y, course),
+                 lambda x, y, base: th._sail(g.world, g.n, g.name("spaning"), "spaning", g.rng, x, y, base))
 
 
 def _sailed(g: Ground, task: Task) -> Task:
@@ -264,13 +274,13 @@ def _anchorage(g: Ground) -> Task | None:
         x, y = g.o.x + r * math.sin(b), g.o.y + r * math.cos(b)
         if g.free(x, y, NEAR_NM, SHIP_DEPTH_M, -3.0):
             spots.append((float(sb.depth_at(x, y)), x, y))
-    if not spots:
+    for _, ax, ay in sorted(spots):
+        ships = anchored_ships(g.rng, ax, ay, sb, prefix=f"U{g.n}A")
+        guard = harbor_patrol(g.rng, (ax - 2.0, ay - 2.0, ax + 2.0, ay + 1.0), g.world.size_nm, vid=f"U{g.n}G1")
+        if ships and g.fits([*ships, guard.vessel], MOORED_DEPTH_M):
+            break
+    else:
         return None
-    _, ax, ay = min(spots)
-    ships = anchored_ships(g.rng, ax, ay, sb, prefix=f"U{g.n}A")
-    if not ships:
-        return None
-    guard = harbor_patrol(g.rng, (ax - 2.0, ay - 2.0, ax + 2.0, ay + 1.0), g.world.size_nm, vid=f"U{g.n}G1")
     g.theatre.anchor_rules(guard)           # vid ankarplatsen lyssnar den, som världens andra vakter
     task = g.task("foto", ships, [guard], [guard.vessel])
     task.t_done = g.world.time + ANCHOR_STAY_S      # då lättar de
@@ -289,6 +299,16 @@ def _polaris_passes(g: Ground, ai: Any) -> int | None:
     return None
 
 
+def _polaris_out(ai: Any) -> int:
+    """När Polarisbåten gått hela sin väg (simtid)."""
+    s = ai.vessel.state
+    t, x, y = float(ai.depart_t), s.x, s.y
+    for i, (wx, wy) in enumerate(ai.route):
+        t += distance(x, y, wx, wy) / (ai.slow_speed if i < ai.slow_legs else ai.speed) * 3600.0
+        x, y = wx, wy
+    return int(t)
+
+
 def _polaris(g: Ground) -> Task | None:
     now = g.world.time
     if any(v.kind == "ssbn" and not v.sunk for v in g.world.contacts):
@@ -300,6 +320,13 @@ def _polaris(g: Ground) -> Task | None:
     if passes is None or distance(s.x, s.y, g.o.x, g.o.y) < NEAR_NM \
             or any(distance(s.x, s.y, b.x, b.y) < g.clear_nm for b in g.others) or not dark(g.world, now, passes + POLARIS_AFTER_S):
         return None
+    # kalenderns Polarisbåtar medan den är på väg: en utgående är den här båten, tidigare; en ingående får komma först
+    cal, until = g.theatre.calendar, _polaris_out(ai) + POLARIS_CLEAR_S
+    kinds = {tr.name: tr.kind for tr in g.theatre.adef.transits}
+    soon = [e for e in cal.events[cal.next_i:] if e.kind == "transit" and e.t <= until and kinds[e.where] == "ssbn"]
+    if any(e.where != "ut" for e in soon):
+        return None
+    cal.events = [e for e in cal.events if not any(e is x for x in soon)]
     g.theatre._transit_of[g.n] = "ut"
     return g.task("ssbn", [ai.vessel], [ai])
 
@@ -348,7 +375,8 @@ def _tail(g: Ground) -> Task | None:
     for _ in range(TRIES):
         us = tail_sub(g.rng, g.o, vid)
         s = us.state
-        s.depth = s.ordered_depth = max(s.depth, 50.0)      # båten kan gå grunt eller på periskopdjup
+        # båten kan gå grunt eller på periskopdjup, och djupare än ubåten klarar
+        s.depth = s.ordered_depth = min(max(s.depth, 50.0), s.max_depth - SUB_DEPTH_MARGIN_M)
         s.speed = s.ordered_speed = min(s.speed, s.max_speed)
         if g.free(s.x, s.y, 0.0, s.depth + SUB_KEEL_M):
             g.sub_id()

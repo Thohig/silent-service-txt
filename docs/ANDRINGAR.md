@@ -19,6 +19,9 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `sim/scenario/varldsupplagg.py` (ny), byggarna i `sim/scenario/` (utbrutna, samma dragningar), `Theatre._track` och
   `_sail`, `Task.setup` och `boat`, `WorldTheatre.guests`, `_reserved` och `world_rules`, `kalibrering/lage.py`. Tester:
   `tests/test_varldsupplagg.py`, `tests/test_lage.py`.
+- **Rättat efter granskningen:** bara en Polarisbåt är på väg i taget (kalenderns avgång blir uppläggets). En annan båt inom räckhåll
+  får veta av staben att konvojen finns: "EN ANNAN BÅT HAR UPPGIFTEN." Avståndskraven gäller varje fartyg, också eskorten och
+  patrullbåten. Svansen går aldrig djupare än 280 m. Testet av hemgången prövar den nu i varje spel.
 - **Mätt:** siffrorna i `kalibrering/README.md` (Uppläggen i världen).
 
 ## 2026-12-22 – L3: ljuden som saknades, och skilda volymer

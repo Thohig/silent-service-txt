@@ -809,7 +809,8 @@ class WorldTheatre(Theatre):
                 continue
             if self._leaving(world, t, start):
                 continue
-            if t.kind in ASSIGNABLE and self._reach(world, t, (x, y), start) is not None:
+            if t.kind in ASSIGNABLE and not self._reserved(world, t, boat) \
+                    and self._reach(world, t, (x, y), start) is not None:
                 continue                    # inom räckhåll: blir en uppgift (de andra är bara underrättelser)
             a.told_of.append(t.n)
             out.append(Intel(t.n))
@@ -1174,7 +1175,7 @@ class WorldTheatre(Theatre):
 
     def _intel_message(self, world: World, boat, a: Assignment, item: Intel) -> RadioMessage | None:
         """Underrättelsen: var rörelsen är (med stabens fel, som uppgifternas telegram), kurs och fart, och att
-        den är utom räckhåll. Positionen går till plottet (`waypoint`) men ger ingen uppgift."""
+        den är utom räckhåll (eller en annan båts uppgift). Positionen går till plottet (`waypoint`) men ger ingen uppgift."""
         t = next((x for x in self.tasks if x.n == item.n), None)
         plan = self._plan(t) if t is not None and t.result is None else None
         if plan is None:
@@ -1189,11 +1190,12 @@ class WorldTheatre(Theatre):
         wp = (t.name, mx, my, sig, world.time)
         what = DESCRIBE[t.kind] if self.at_war else _peaceful(DESCRIBE[t.kind])
         head = f"FRÅN HUVUDSTABEN. UNDERRÄTTELSE. {what} {at}"
+        # ett upplägg åt en annan båt (9.1) kan ligga inom räckhåll: då är det den andra båtens
+        tail = "EN ANNAN BÅT HAR UPPGIFTEN." if self._reserved(world, t, boat) else "UTOM RÄCKHÅLL FÖR ER."
         if t.kind == "foto":
-            return RadioMessage(head + ", BEVAKADE AV " + t.guard() + ". UTOM RÄCKHÅLL FÖR ER.", {}, wp)
+            return RadioMessage(head + ", BEVAKADE AV " + t.guard() + f". {tail}", {}, wp)
         c10 = int(round(course / 10.0) * 10) % 360
         v1 = int(round(speed))
-        tail = "UTOM RÄCKHÅLL FÖR ER."
         if t.kind not in ASSIGNABLE:       # fartyg på fast väg (7.1): vart den går, ingen räckvidd
             tail = f"{TRANSIT_WORDS.get(self._transit_of.get(t.n, ''), 'PÅ VÄG')}."
             if v1 < 1:

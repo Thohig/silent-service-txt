@@ -78,7 +78,7 @@ Grunden står i `docs/PLAN_VARLDEN_D3.md`, avsnittet M9. Scenarierna är parkera
 mål åt två båtar.
 
 - **9.1** är byggt 2026-12-22 (`sim/scenario/varldsupplagg.py`, `docs/ANDRINGAR.md`): `possible` säger vad som kan läggas ut
-  runt en båt nu och `lay_out` lägger ut det. Granskningen och hela sviten i Actions återstår.
+  runt en båt nu och `lay_out` lägger ut det. Granskad och rättad samma dag; hela sviten i Actions återstår.
 - **9.2** begäran om uppdrag när man är ensam, fördelningen, ordern för den som kommer in, och takten: en båt utan kontakt
   och uppdrag i 30 speltidsminuter får en ny order eller trafik mot sig. Mål i väggtid, tid 10: median ≤ ~5 min mellan
   händelser, 95:e percentilen ≤ ~15 min.
