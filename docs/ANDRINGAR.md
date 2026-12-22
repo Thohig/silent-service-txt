@@ -6,8 +6,9 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 ## 2026-12-22 – D1: flyget fäller sonarbojar medan det söker
 
 - **I spel (världen):** ubåtsjaktflyget lägger ut ett mönster av bojar när fienden söker, inte bara när det redan har ett läge.
-  "Små plask i bäring 127, inget motorljud. Svagt, ett par sjömil bort eller mer. Troligen sonobojar", och vid det tredje:
-  "Flyget lägger ut sonobojar i ett mönster: de söker en ubåt här."
+  "Små plask i bäring 127, inget motorljud. Troligen sonobojar", och vid det tredje: "Flyget lägger ut sonobojar i ett
+  mönster: de söker en ubåt här." Flera plask på en gång är något annat: "Flyget lägger en ring sonobojar: de tror sig veta
+  var vi är." Den larmar alltid, också strax efter ett avlägset fält.
 - **När:** en ring kring en pejling eller sänkning yngre än 3 h (en gång per tecken), annars en linje när beredskapen är uppe.
   Inget i lugn, och inget medan en jagare har ett läge på en ubåt.
 - **Bojarna lyssnar** passivt. En boj som hör båten tre gånger i rad ger flygplanet och jagarna ett läge med 1 nm osäkerhet. Det är
@@ -29,7 +30,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Ur vädrets egen modell:** trycket följer sjögången de närmaste fyra timmarna. Vädret självt är oförändrat.
 - **Var:** `sim/weather.py` (`ahead`, `pressure_mm`), `sim/stations/barometer.py`, `RadioStation.report_ahead`,
   `Station.on_world_patrol`. Tester: `tests/test_barometer.py`. `docs/system/hav.md` (Barometern).
-- **Kalibrering:** ~1,7 varningar per dygn, median 2,2 h före omslaget. Scenarierna är oförändrade (fingeravtrycket).
+- **Kalibrering:** ~1,4 varningar per dygn, median 2 h före omslaget. Scenarierna är oförändrade (fingeravtrycket).
   Mätt tillsammans med bojfältet.
 
 ## 2026-12-22 – K1 rättat efter granskningen: linjen på kortet, och skytten när området stängt

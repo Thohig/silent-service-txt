@@ -88,7 +88,12 @@ class Weather:
         mean = 0.0
         for (t0, s), (t1, _) in zip(steps, [*steps[1:], (t + PRESSURE_AHEAD_S, 0)]):
             mean += s * (min(t1, t + PRESSURE_AHEAD_S) - t0) / PRESSURE_AHEAD_S
-        return PRESSURE_CALM_MM - PRESSURE_PER_STEP_MM * mean
+        return steady_mm(mean)
+
+
+def steady_mm(sea: float) -> float:
+    """Lufttrycket när sjögången är `sea` och förblir det."""
+    return PRESSURE_CALM_MM - PRESSURE_PER_STEP_MM * sea
 
 
 @dataclass

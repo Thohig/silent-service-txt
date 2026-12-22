@@ -2,7 +2,8 @@
 
 Inne i en ubåt på djupet säger barometern inget om vädret. Trycket får han när en mast är uppe (periskopdjup eller
 ytläge), och på långvåg ur väderrapporten medan flytkabeln tar emot. Han jämför med sina egna avläsningar de senaste
-timmarna: har trycket fallit så mycket, och till den nivå där sjön brukar göra periskopdjupet svårt, säger han det.
+timmarna och med sjön som den är: har trycket fallit, till den nivå där sjön brukar göra periskopdjupet svårt och under
+det som passar sjön nu, säger han det. Har omslaget redan kommit medan vi låg djupt säger han inget.
 Sedan föreslår han att göra klart det som kräver periskopdjup innan, men bara om det finns något: lägesrapporten staben
 väntar vid nästa sambandstid, eller en gammal fix. Först upp, sedan sändningen (den korta) eller fixen, inte medan ett
 hot är nära. Bara i världen (`Station.on_world_patrol`); scenarierna är som förut.
@@ -13,6 +14,7 @@ from .. import phrases
 from .. import russian as R
 from ..fmt import nm
 from ..ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
+from ..weather import steady_mm
 
 READ_EVERY_S = 10 * 60          # så ofta läser han av
 MEMORY_S = 5 * 3600             # avläsningarna han jämför med
@@ -95,8 +97,8 @@ class BarometerMixin:
         if not old or now - self._baro_said_t < AGAIN_S or mm > ROUGH_MM:
             return
         t0, top = max(old, key=lambda r: r[1])
-        if top - mm < FALL_MM:
-            return
+        if top - mm < FALL_MM or mm > steady_mm(env.sea_state) - FALL_MM:
+            return                      # inget fall, eller så är sjön redan så grov som trycket säger
         self._baro_said_t = now
         self.say("off.barometer", {"fall": top - mm, "hours": max(1, round((now - t0) / 3600)),
                                    "night": self._weather_at_night(), **({} if mast else {"radio": True})})

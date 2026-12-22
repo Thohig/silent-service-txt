@@ -4,9 +4,11 @@ import random
 
 from sim import state
 from sim.air import Aircraft, AircraftAI, Sonobuoy
-from sim.buoys import CONTACT_GAP_S, FIELD_BUOYS, HITS, BuoySearch
+from sim.acoustics import BUOY_SPLASH_LEVEL
+from sim.buoys import CONTACT_GAP_S, FIELD_BUOYS, FIELD_SPLASH_LEVEL, HITS, BuoySearch
 from sim.campaign import WorldTheatre
 from sim.enemy import Datum, DestroyerAI
+from sim.entities import Transient
 from sim.events import ReportDelivered
 from sim.game import Game
 from sim.geo import distance
@@ -103,6 +105,41 @@ def test_sonar_hears_the_splashes_and_the_pattern_without_the_truths_ids():
     field = [r for r in out if r.type == "sonar.buoy.field"]
     assert len(field) == 1 and "mönster" in field[0].text and "буёв" in field[0].speech
     assert not any("P9" in r.text for r in out)
+
+
+def _splashes(plan):
+    """Plask i världen, (sekund, sjömil bort, nivå); båten på turbinen i 5 kn och sjögång 4. Sonars rapporter."""
+    g, th, ai, out = _game()
+    w, s = g.world, g.boat.state
+    th.air.current = None
+    w.ais.clear()
+    w.contacts.clear()
+    w.env.sea_state = 4
+    s.speed = s.ordered_speed = 5.0
+    g.boat.sys.propulsion = "turbine"
+    for t in range(200):
+        for at, nm, level in plan:
+            if at == t:
+                w.emit(Transient("buoy", s.x + nm, s.y, 1.0, level, "P9F1", w.time))
+        g.tick()
+    return [r for r in out if r.type.startswith(("sonar.buoy", "sonar.suggest.quiet"))]
+
+
+def test_a_ring_close_by_is_never_called_distant_and_gives_the_alarm():
+    for nm in (0.3, 0.5, 0.7):
+        out = _splashes([(5, nm, BUOY_SPLASH_LEVEL)] * 3)
+        assert [r.type for r in out] == ["sonar.buoy", "sonar.suggest.quiet"], nm
+        assert out[0].alarm and "sjömil" not in out[0].text and "svagt" not in out[0].text.lower()
+
+
+def test_a_distant_field_does_not_silence_the_alarm_for_a_ring():
+    field = [(5, 3.0, FIELD_SPLASH_LEVEL), (45, 3.0, FIELD_SPLASH_LEVEL)]
+    out = _splashes(field + [(105, 0.3, BUOY_SPLASH_LEVEL)] * 3)
+    ring = next(r for r in out if r.type == "sonar.buoy.ring")
+    assert ring.alarm and "ring" in ring.text and "кольцо" in ring.speech
+    assert [r.type for r in out[out.index(ring):]].count("sonar.suggest.quiet") == 1
+    out = _splashes(field + [(85, 3.0, FIELD_SPLASH_LEVEL)] + [(145, 0.3, BUOY_SPLASH_LEVEL)] * 3)
+    assert [r.type for r in out if "suggest" not in r.type] == ["sonar.buoy", "sonar.buoy.field", "sonar.buoy.ring"]
 
 
 def _one_buoy(noisy):

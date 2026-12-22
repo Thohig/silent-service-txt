@@ -216,8 +216,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   slumpen, så att vädret inte rörs): 771 mm kvicksilver minus 4,5 per Beaufortsteg. Det faller därför några timmar före
   ett omslag, och en kort topp märks lite. Vakthavande läser av var 10:e min med en mast uppe (på djupet säger barometern
   inget), och på långvåg ur väderrapporten medan flytkabeln tar emot. Har trycket fallit ≥ 1,2 mm sedan det högsta han
-  läst de senaste 5 h, till ≤ 752 mm (sjögång 5 på väg), säger han det en gång (`off.barometer`, spärr 6 h). I vädrets
-  modell blir det ~1,7 varningar per dygn, median 2,2 h före omslaget (avläst var 90:e min 1,4 h). De följande 90 min
+  läst de senaste 5 h, till ≤ 752 mm (sjögång 5 på väg) och 1,2 mm under det som passar sjön nu (`steady_mm`; annars har
+  omslaget redan kommit), säger han det en gång (`off.barometer`, spärr 6 h). I vädrets modell blir det ~1,4 varningar per
+  dygn, median 2 h före omslaget (avläst var 90:e min 1,3 h). De följande 90 min
   föreslår han periskopdjup, och där den korta rapporten eller fixen (`off.suggest.before_weather`), bara om staben
   väntar en lägesrapport inom 6 h som räknas redan nu (`RadioStation.report_ahead`) eller besticket är osäkrare än
   1 nm och fixen äldre än 2 h; aldrig jagade, i anfall, med flyget nära eller ett hot inom 5 nm.

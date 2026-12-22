@@ -12,7 +12,7 @@ from sim.stations.barometer import FALL_MM, FIX_AGE_S, ROUGH_MM
 from sim.stations.navigation import NavigationStation
 from sim.stations.officer import OfficerStation
 from sim.stations.radio import RadioStation
-from sim.weather import PRESSURE_AHEAD_S, STEP_EVERY_S, Weather
+from sim.weather import PRESSURE_AHEAD_S, STEP_EVERY_S, Weather, steady_mm
 
 
 class _Sea:
@@ -79,7 +79,7 @@ def _world_game(depth, seed=3):
     w.spawners.clear()
     w.ais.clear()
     w.contacts.clear()
-    w.env.weather, w.env.showers = _Falling(3, 5), None
+    w.env.weather, w.env.showers, w.env.sea_state = _Falling(3, 5), None, 4
     s = g.boat.state
     s.depth = s.ordered_depth = float(depth)
     s.speed = s.ordered_speed = 4.0
@@ -153,6 +153,20 @@ def test_deep_down_the_barometer_says_nothing_but_the_long_wave_does():
     assert next(r for r in out if r.type == "off.suggest.before_weather").data["order"] == "periskopdjup"
 
 
+def test_no_warning_when_the_sea_rose_while_we_were_deep():
+    """Läst före och efter omslaget: trycket har fallit, men sjön är redan grov."""
+    for sea, said in ((4, True), (5, False)):
+        g, out = _world_game(PERISCOPE_DEPTH - 1)
+        off = g.station(OfficerStation)
+        _run(g, 60)
+        off._baro_next = 3 * 3600                       # djupt: ingen avläsning
+        g.world.time += 2 * 3600
+        off._baro_next, g.world.env.sea_state = 0, sea
+        off._read_barometer()
+        _run(g, 15)
+        assert ("off.barometer" in _types(out)) == said
+
+
 def test_no_suggestion_while_they_have_us():
     g, out = _world_game(PERISCOPE_DEPTH - 1)
     for _ in range(2 * 60):
@@ -172,8 +186,9 @@ def test_the_scenarios_have_no_barometer():
 
 @pytest.mark.slow
 def test_warnings_in_a_real_day_come_before_rough_sea():
-    """Vakthavandes regel mot vädrets modell: en varning följs av sjögång 5 eller mer inom fyra timmar."""
-    warned = 0
+    """Vakthavandes regel mot vädrets modell, också med glesa avläsningar (var 90:e minut): efter en varning stiger sjön
+    från den han ser, till 5 eller mer, inom fyra timmar."""
+    warned = {1: 0, 9: 0}
     for seed in range(20):
         w, sea = _weather(seed, 3, 6), _Sea(4)
         seas, mm = [], []
@@ -182,8 +197,10 @@ def test_warnings_in_a_real_day_come_before_rough_sea():
                 mm.append(w.pressure_mm(sea.sea_state, t))
                 seas.append(sea.sea_state)
             w.step(sea, t)
-        for i in range(24, 24 * 6):
-            if mm[i] <= ROUGH_MM and max(mm[i - 24:i]) - mm[i] >= FALL_MM:
-                warned += 1
-                assert max(seas[i:i + 25]) >= 5
-    assert warned > 20 and STEP_EVERY_S[0] >= 600
+        for every in warned:
+            for i in range(27, 24 * 6, every):
+                if mm[i] <= ROUGH_MM and max(mm[i - 27:i:every]) - mm[i] >= FALL_MM \
+                        and mm[i] <= steady_mm(seas[i]) - FALL_MM:
+                    warned[every] += 1
+                    assert max(seas[i + 1:i + 25]) >= max(5, seas[i] + 1)
+    assert warned[1] > 20 and warned[9] > 5 and STEP_EVERY_S[0] >= 600
