@@ -9,6 +9,9 @@ områdena läser det direkt ur datamappen.
     k114-admin logg [-n 50] [--omrade K] [--slag S] [--vem HASH] [--json]
                                               händelseloggens senaste rader (`server/handelser.py`); `--typ` är
                                               detsamma som `--slag` (`logg --typ omplacering`, planens A4)
+    k114-admin statistik [OMRADE] [--dygn N] [--json]
+                                              antal och tider ur loggen (`server/statistik.py`): spelare, sessioner,
+                                              hur patrullerna slutar, dötiden, sänkningar, omplaceringar och spärrar
     k114-admin sparka HASH                    ta ut en spelare eller adress: båten till starpom
     k114-admin sparra spelare|adress HASH TID [--skal TEXT]
                                               spärra till en tid (30m, 12h, 7d, 2w); den som är inne tas ut
@@ -33,7 +36,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import handelser, sparande, sparrar
+from . import handelser, sparande, sparrar, statistik
 from .omrade import area_path, data_dir, migrate, world_areas
 from .spelare import owner, valid_key
 
@@ -148,7 +151,7 @@ def cmd_batar(args) -> int:
 
 
 def _row_text(row: dict) -> str:
-    rest = " ".join(f"{k}={v}" for k, v in row.items() if k not in ("tid", "slag", "omrade"))
+    rest = " ".join(f"{k}={v}" for k, v in row.items() if k not in ("tid", "slag", "omrade", "dotid"))
     return f"{row.get('tid', '?')}  {row.get('omrade') or handelser.LOBBY:<10} {row.get('slag', '?'):<10} {rest}"
 
 
@@ -159,6 +162,16 @@ def cmd_logg(args) -> int:
         print(json.dumps(row, ensure_ascii=False) if args.json else _row_text(row))
     if not rows and not args.json:
         print("Inga händelser.")
+    return 0
+
+
+def cmd_statistik(args) -> int:
+    if args.omrade is not None and args.omrade not in world_areas() and \
+            not handelser.files(args.data, args.omrade):
+        print("det finns inget sådant område", file=sys.stderr)
+        return 1
+    r = statistik.collect(args.data, args.omrade, args.dygn)
+    print(json.dumps(r, ensure_ascii=False, indent=1, allow_nan=False) if args.json else statistik.text(r))
     return 0
 
 
@@ -271,6 +284,13 @@ def cmd_starta_om(args) -> int:
     return 0
 
 
+def _days(text: str) -> float:
+    n = float(text.replace(",", "."))
+    if not 0 < n <= 3650:
+        raise argparse.ArgumentTypeError("antal dygn, mer än 0")
+    return n
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="k114-admin", description="K-114 – serverns administratörsverktyg")
     p.add_argument("--data", type=Path, default=None, help="datamappen (standard: $STATE_DIRECTORY, annars ~/.local/state/k114)")
@@ -286,6 +306,11 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--vem", help="en spelares eller adress hash (början)")
     s.add_argument("--json", action="store_true")
     s.set_defaults(go=cmd_logg)
+    s = sub.add_parser("statistik", help="antal och tider ur händelseloggen (inga hashar)")
+    s.add_argument("omrade", nargs="?")
+    s.add_argument("--dygn", type=_days, help="bara de senaste N dygnen (standard: hela loggen)")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(go=cmd_statistik)
     s = sub.add_parser("sparka", help="ta ut en spelare eller adress (båten till starpom)")
     s.add_argument("vem")
     s.set_defaults(go=cmd_sparka)

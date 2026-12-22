@@ -440,6 +440,10 @@ def test_the_tool_kicks_bans_and_restarts_through_the_lobby(lobby, capsys):
     for slag in ("in", "ut", "sparkad", "sparr", "nekad", "sparr_hav", "starta_om"):
         assert f" {slag} " in out, slag
     assert key not in out and "127.0.0.1" not in out
+    code, out, _ = _tool(srv, root, "statistik", "--json", capsys=capsys)          # S1: bara antal och tider
+    alla = json.loads(out)["alla"]
+    assert code == 0 and alla["spelare"] == 1 and alla["besok"] == 3 and alla["sparrar"]["administratoren"] == 1
+    assert me[:12] not in out
     for p in (root / "logg").iterdir():
         text = p.read_text()
         assert key not in text and "127.0.0.1" not in text

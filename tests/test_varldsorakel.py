@@ -69,3 +69,25 @@ def test_a_resting_boat_that_moves_or_is_heard_is_flagged():
 def test_a_short_run_with_sessions_has_no_alarms_and_writes_nothing_when_asked_not_to():
     r = run((2, 0.25, 1, "ja", True, False))
     assert r["mins"] == 15 and r["larm"] == []
+
+
+@pytest.mark.slow
+def test_the_yes_bot_hears_the_reports_and_answers():
+    """Till S1 fick boten aldrig rapporterna (`Captain.feed`), och ja-boten svarade aldrig ja på ett förslag."""
+    r = run((2, 1.0, 1, "ja", False, False))
+    assert r["answers"] > 0 and r["larm"] == []
+    assert run((2, 1.0, 1, "passiv", False, False))["answers"] == 0
+
+
+@pytest.mark.slow
+def test_the_time_at_rest_is_not_time_at_low_speed():
+    room, orakel = _room()
+    sea, b = room.games[1].sea, room.games[1].boat
+    _go(room, orakel, 5)
+    since = orakel.orakel[b.id].slow_since = room.games[1].now
+    sea.rest(1)
+    _go(room, orakel, 100)
+    sea.wake(1)
+    _go(room, orakel, 1)
+    now = orakel.orakel[b.id].slow_since
+    assert now is None or now >= since + 99

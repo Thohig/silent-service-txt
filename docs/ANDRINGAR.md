@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – S1: statistik ur händelseloggen, och världsoraklets bot svarar
+
+- **`k114-admin statistik [område] [--dygn N] [--json]`** säger hur världen används: antal spelare, hur länge de spelar (median,
+  p90), var och när de slutar (sänkt, avbruten, utloggad …, med tiden i patrullen, och särskilt de som inte kommit tillbaka),
+  dötiden per hav, sänkningar, förluster, omplaceringar och spärrar. Bara antal och tider: inga adresser, namn eller hashar.
+- **Loggen** fick det som saknades: raden `ut` har tiden i patrullen, utfallet och besökets dötid, en ny rad `slut` säger hur
+  en patrull slutade också när kaptenen var borta, och `ut` skrivs även när servern stängs med kaptener inne. Äldre rader går
+  att räkna, men har ingen dötid. Dötiden har samma definition som mätningarna: koden flyttade till `server/dotid.py`.
+- **Världsoraklet** (fyndet i U1 stämde): botarna fick aldrig rapporterna, så ja-boten svarade aldrig ja. Nu svarar den
+  363–480 gånger per lopp (4 båtar, 12 h, frön 1–4): inga förlorade båtar (förut 4), inget tjat (förut 21 larm), och inget larm
+  i regel 1–6. Kvar är `upprepar` 20: flera avlägsna pingare på en gång. Oraklet räknade också tiden i vila som låg fart.
+- **Var:** `server/statistik.py`, `server/dotid.py`, `server/handelser.py` (`Stay`, `Watch`), `Area`, `server/admin.py`,
+  `kalibrering/varldsorakel.py`. `docs/SERVER.md` § 3, `kalibrering/README.md`. Tester: `tests/test_statistik.py`,
+  `tests/test_varldsorakel.py`. Spelet är oförändrat.
+
 ## 2026-12-22 – U2 rättat efter granskningen: provet stör ingen frånvarande och känner igen den nya sidan
 
 - **Frånvarande kaptener:** provets bot valde helst ett hav utan kaptener inne, och det är just där en frånvarandes båt kan ligga

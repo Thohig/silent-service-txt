@@ -62,7 +62,7 @@ from sim.sea import Sea
 from sim.state import EPOCH
 
 from . import handelser, sparande
-from .handelser import EventLog, Watch, short
+from .handelser import EventLog, Stay, Watch, short
 from .omplacering import Moves
 from .spelare import NO_KEY, owner, valid_key
 
@@ -257,6 +257,7 @@ class Area:
         self.former: dict[str, str] = {}
         self.why: str | None = None                 # varför den senaste epoken slutade
         self.conns: dict[int, Seat] = {}
+        self.stays: dict[int, Stay] = {}             # per anslutning: besöket, för händelseloggen (dötiden, S1)
         self.addrs: dict[int, str | None] = {}       # anslutningens adress som saltad hash (lobbyn, `Guard.address`)
         # händelseloggen (planens A2, `server/handelser.py`): `<datamapp>/logg/<område>.jsonl`, bredvid `omraden/`
         self.events = EventLog(self.path.parent.parent, key)
@@ -491,6 +492,7 @@ class Area:
         out += self._notices()                              # först havet, sedan beskedet till lobbyn
         self.events.write("in", omrade=self.key, hav=int(g.world.time), bat=n, id=g.boat.id, spelare=short(h),
                           adress=short(addr), ny=True if new else None)
+        self.stays[c] = Stay(g)
         ended = self.former.pop(h, None) or ended
         if offers and not g.over:
             self.room.offer(n, offers)
@@ -789,9 +791,17 @@ class Area:
 
     def _log_out(self, c: int, seat: Seat, why: str | None, grace: bool = True) -> None:
         g = self.room.games[seat.n]
+        stay = self.stays.pop(c, None)
         self.events.write("ut", omrade=self.key, hav=int(g.world.time), bat=seat.n, id=g.boat.id,
                           spelare=short(self.owners[seat.n]), adress=short(self.addrs.get(c)), skal=why,
-                          vantan=False if not grace else None)
+                          vantan=False if not grace else None, **(stay.close() if stay is not None else {}))
+
+    def log_closed(self) -> None:
+        """Processen slutar med kaptener inne (en driftsättning, lobbyn borta): deras besök i händelseloggen. Bara loggen:
+        platserna sparas som de är, så att den som kommer tillbaka direkt har kvar befälet (`_captains_gone`)."""
+        for c, seat in list(self.conns.items()):
+            if c in self.stays:
+                self._log_out(c, seat, "stangd")
 
     def boats(self) -> list[dict]:
         """Båtarna för `k114-admin batar`: platsen, båtens id, vem som för den (`Seat.who`), ägaren och adressen
@@ -831,6 +841,8 @@ class Area:
         by_seat = {id(s): c for c, s in self.conns.items()}
         out = [(by_seat[id(seat)], "o", out) for seat, out in self.clock.frame(now) if id(seat) in by_seat]
         self.watch.poll()                           # händelseloggen: skott, sänkningar, hemkallelser, krisen
+        for stay in self.stays.values():
+            stay.poll()
         out += self.moves.poll()
         out += self._departures()
         out += self._idle()
@@ -1076,6 +1088,7 @@ async def _serve(area: Area, out) -> None:
     await stop.wait()
     for t in tasks:
         t.cancel()
+    area.log_closed()
     save()
     emit([(-1, "x", "")])
 

@@ -416,6 +416,10 @@ efter utläggningen (kaptenens beslut 2026-12-21): sidan, serverns hälsa och om
 spelarnas väg och utan ssh. Hälsan säger om servern sparar (`tillstand`, `las`). Kört på riktigt först vid nästa
 utläggning. Rättat efter granskningen samma dag (fel version av sidan, den förra servern, frånvarande kapteners hav).
 `docs/SERVER.md` § 5.
+**S1** *(byggt 2026-12-22, `server/statistik.py`, `server/dotid.py`, `handelser.Stay`, `tests/test_statistik.py`)*, statistik ur
+händelseloggen (kaptenens beslut 2026-12-21): `k114-admin statistik [område] [--dygn N] [--json]` med spelare,
+sessionslängd, var och när man slutar, dötiden per område, sänkningar, förluster, omplaceringar och spärrar, bara antal
+och tider. Världsoraklets ja-bot svarade aldrig ja (den fick inga rapporter): rättat. `docs/SERVER.md` § 3.
 **T1** *(byggt 2026-12-21, `sim/tma.py` `_warm_fit`, `Knowledge.resolve`; siffrorna i `kalibrering/README.md`, Profilering)*,
 plottet snabbare på ärliga sätt (kaptenen 2026-12-20): varmstart från spårets förra lösning på samma ben, med fall
 tillbaka till de sju startavstånden; plottet ser aldrig sanningen och kvaliteten härleds som förut. Plottet mot sanningen

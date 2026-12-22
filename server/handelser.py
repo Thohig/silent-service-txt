@@ -7,7 +7,9 @@ händelse, och varje fil har bara en skrivare (områdets process, eller lobbyn).
 och gamla rader försvinner av sig själva (~`MAX_BYTES` · (`KEEP` + 1) per fil).
 
 En rad: `{"tid": "2026-12-20T14:03:05Z", "slag": …, "omrade": …, "hav": <havets tid i s>, …}`, och efter slaget:
-- i området (`Watch`, `Area` i `server/omrade.py`): `in` och `ut` (kaptenen; `ut` med `sparkad` eller `vantan`),
+- i området (`Watch`, `Area` i `server/omrade.py`): `in` och `ut` (kaptenen; `ut` med `skal` (`sparkad`, `overksam`,
+  `lamnad`, `stangd`: området stängdes med kaptenen inne) eller `vantan`, och sedan S1 med `patrull`, `utfall` och `dotid`,
+  se `Stay`), `slut` (en spelares patrull är slut, `utfall` och `patrull`, `kapten` om han var inne),
   `skott` (en skarp torped ur en båt, `karnladdning`), `sankt` (ett fartyg sänkt av en båts torped, eller av annat),
   `bat_sankt` (en båt sänkt, `av` om en annan båts torped gjorde det), `hemkallad` (av staben, eller `skal`
   `egen_bat`: skytten som sänkt en annan spelares båt, planens A3), `kris` (ett steg i krisens
@@ -31,6 +33,8 @@ import sys
 import time
 from pathlib import Path
 from typing import Any, Iterable, Iterator
+
+from . import dotid
 
 MAX_BYTES = 2_000_000
 KEEP = 5
@@ -144,6 +148,49 @@ def recent(root: Path, n: int = 50, area: str | None = None, slag: str | None = 
 
 
 # ---------------------------------------------------------------------- vad som hänt i havet
+def patrol(game) -> dict:
+    """Var i patrullen båten är: `patrull`, spelsekunder sedan den gick in i havet, och `utfall` om den är slut (då räknas
+    tiden till slutet)."""
+    world, bid = game.world, game.boat.id
+    out = world.boat_outcome(bid) if game.over else None
+    t = int((out or {}).get("t", world.time)) - int(world.boarded_t(bid))
+    return {"patrull": max(0, t), "utfall": game.outcome_key() if out else None}
+
+
+class Stay:
+    """En kaptens besök i ett område, från `in` till `ut` (S1): dötiden (`server/dotid.py`) ur rapporterna till hans båt.
+    Bara tider och antal går till loggen, aldrig rapporterna. Lyssnar på båtens buss som sändningen till klienten gör
+    (`sim.remote.GameHost`); inget sparas och spelet ändras inte. Är patrullen slut räknas inte tiden efter."""
+
+    def __init__(self, game) -> None:
+        self.game = game
+        self.d = dotid.follow(game)
+        self._end: float | None = None
+        self._minute = -1
+
+    def poll(self) -> None:
+        """Efter varje steg: är fienden på oss den här minuten, och är patrullen slut?"""
+        g = self.game
+        if self._end is not None:
+            return
+        if g.over:
+            self._end = g.now - self.d.t0
+        elif g.now // 60 != self._minute:
+            self._minute = g.now // 60
+            if g.knowledge.hunted(g.now):
+                self.d.busy(g.now - self.d.t0)
+
+    def close(self) -> dict:
+        """Besöket är slut: fälten till raden `ut`."""
+        self.poll()
+        self.d.close()
+        s = self.d.summary(self.game.now - self.d.t0 if self._end is None else self._end)
+        del s["boat"]
+        whole = {k: [round(x) for x in v] if isinstance(v, list) else round(v) if isinstance(v, float) else v
+                 for k, v in s.items()}
+        return {**patrol(self.game), "dotid": whole if whole["end"] > 0 else None}
+
+
 class Watch:
     """Läser sanningen i ett områdes hav efter varje steg och skriver det som hänt sedan förra gången: skarpa skott,
     sänkningar, båtar sänkta, hemkallelser och krisens steg. Serverns sak: inget går till spelarna, och spelet ändras
@@ -164,6 +211,7 @@ class Watch:
         self._recalled = len(m.get("recalled_boats", ()))
         self._crisis = len(m.get("crisis", ()))
         self._boats_sunk = {b.id for b in world.all_boats if b.sunk}
+        self._over = {g.boat.id for g in self.room.games if g.over}
         self._own = {b for b, o in world.boat_outcomes.items() if o.get("outcome") == "own_boat_sunk"}
 
     def _seat(self, boat_id: str | None) -> int | None:
@@ -224,6 +272,13 @@ class Watch:
                 n = self._seat(bid)
                 log.write("hemkallad", omrade=self.area.key, hav=hav, id=bid, skal="egen_bat", **self._who(n))
                 self.area.recall_own(n)
+        for n, g in enumerate(self.room.games):
+            if g.over and g.boat.id not in self._over:
+                self._over.add(g.boat.id)
+                who = self._who(n)
+                if who.get("spelare"):                  # en ledig båt har ingen patrull
+                    log.write("slut", omrade=self.area.key, hav=hav, id=g.boat.id, **patrol(g),
+                              kapten=True if self.room.seats[n].connected else None, **who)
         crisis = m.get("crisis", [])
         for name in crisis[self._crisis:]:
             log.write("kris", omrade=self.area.key, hav=hav, steg=name)

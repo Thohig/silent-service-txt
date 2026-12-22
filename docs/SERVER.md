@@ -274,7 +274,8 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   process, eller lobbyn) och roteras vid 2 MB (`<namn>.1.jsonl` … `.5.jsonl`, den äldsta faller bort): högst ~12 MB per
   fil, och gamla rader försvinner av sig själva. I området: `in` och `ut` (med `sparkad` eller `vantan`), `skott` (en
   skarp torped ur en båt, inte övningstorpeder), `sankt` (vems torped), `bat_sankt` (av vem), `hemkallad`, `kris` (ett
-  steg i krisens kalender), `fel` (markeringens nummer, aldrig texten), `lamnad` (för ett annat hav), `overgiven` (platsen
+  steg i krisens kalender), `fel` (markeringens nummer, aldrig texten), `lamnad` (för ett annat hav), `slut` (en spelares patrull är
+  slut: utfallet och speltiden i patrullen), `overgiven` (platsen
   gick till en annan, `borta_h`), `omplacering` (A4) och `epok`. Skotten, sänkningarna, hemkallelserna
   och krisen läser områdets process ur sanningen efter varje steg (`Watch`): det ändrar inte spelet (ingen dragning,
   ingen prenumeration, inget som sparas). I lobbyn: `sparr`, `sparr_hav`, `nekad` (en spärrad försökte komma in, högst
@@ -295,6 +296,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   |---|---|
   | `batar [--json]` | båtarna per område: plats, båtens id, läget (kapten, starpom, borta, vila, ledig, slut), ägaren och adressen (hasharnas början), när den senast hade sin kapten; rummen med kod |
   | `logg [-n 50] [--omrade K] [--slag S] [--vem HASH] [--json]` | loggens senaste händelser, i tidsordning (`--typ` är detsamma som `--slag`) |
+  | `statistik [OMRADE] [--dygn N] [--json]` | antal och tider ur loggen (S1, nedan) |
   | `sparka HASH` | ta ut spelaren eller adressen: i ett område tar starpom befälet genast (ingen väntan), och klienten försöker inte igen (men en omladdad sida går in: spärra för att hålla någon ute) |
   | `sparra spelare\|adress HASH TID [--skal TEXT]` | spärra till en tid (`30m`, `12h`, `7d`, `2w`); den som är inne tas ut |
   | `hav HASH` | häv spärren |
@@ -311,6 +313,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   ```bash
   ssh <administratören>@<servern> sudo k114-admin batar
   ssh <administratören>@<servern> sudo k114-admin logg -n 100 --slag skott
+  ssh <administratören>@<servern> sudo k114-admin statistik --dygn 7
   ssh <administratören>@<servern> sudo k114-admin sparra spelare 3fa2c1d09e8b7a65 7d --skal "sänker andras båtar vid hamnen"
   ssh <administratören>@<servern> sudo k114-admin starta-om karibien karibien-20261220-140305-120.json.gz
   ```
@@ -320,6 +323,31 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
 - **Proven:** `tests/test_admin.py` (loggen och rotationen, vad den skriver och aldrig skriver, sanningens händelser,
   spärrarna efter en omstart, verktyget utan server, och mot en lokalt startad server: sparka, spärra, nekad, häv och
   starta om från en kopia).
+
+### Statistiken (S1, 2026-12-22)
+
+`k114-admin statistik [OMRADE] [--dygn N] [--json]` (`server/statistik.py`, kaptenens beslut 2026-12-21) räknar ur
+händelseloggen, för alla hav ihop och per hav. Utskriften har bara antal och tider: inga adresser, namn, hashar (inte ens
+början av dem) eller skäl som någon skrivit. Den läser filerna direkt och frågar aldrig lobbyn.
+
+- **Spelare och sessioner:** unika spelarnycklar, besök (`in` till `ut`), och sessionslängden i verklig tid (median, p90).
+  Besök med högst 5 min emellan är samma session: en bruten anslutning, en driftsättning, ett byte av hav. Sessionen hör
+  till det hav där den slutade. En person som rensat webbläsaren är en ny spelare, och provet efter varje utläggning
+  (U2) också: det syns som en session under en minut (`korta`).
+- **Var och när man slutar:** hur varje session slutade (sänkt, avbruten av kaptenen, utloggad med båten kvar, borta från
+  skärmen, på väg till ett annat hav, servern stängdes …) med tidpunkten i patrullen (speltid sedan båten gick in); samma
+  sak för dem som sedan inte kommit tillbaka på ett dygn; och hur båtarnas patruller slutat, också medan kaptenen var borta.
+- **Dötiden** (speltid): luckorna mellan händelserna i varje besök, med samma definition som i mätningarna
+  (`server/dotid.py`, som `kalibrering/dotid.py` tar in: kontakt, order, telegram, förslag, larm, rapport av vikt; jagad är
+  ingen dötid). Områdets process mäter den under besöket (`handelser.Stay`, lyssnar på båtens rapporter som sändningen till
+  klienten gör) och skriver siffrorna i raden `ut`. Loggen från före S1 har inga.
+- **Sänkningar, förluster, omplaceringar och spärrar:** antal. Spärrarna delas i omplacering, två egna båtar sänkta och
+  administratören. Med ett område räknas bara spärrarna därifrån.
+- **`--dygn N`** räknar det som slutade eller hände de senaste N dygnen. Loggen roteras vid 2 MB: första raden i
+  utskriften säger hur långt bak den når.
+- `ut` har sedan S1 `patrull` (speltid i patrullen), `utfall` om patrullen var slut och `dotid`, och skrivs också när området
+  stängs med kaptener inne (`skal` `stangd`). `logg` visar inte `dotid` (men `logg --json` gör det).
+- **Proven:** `tests/test_statistik.py` (en syntetisk logg, utskriften utan hashar, och det området skriver).
 
 ### Mot sabotage i spelet (A3, 2026-12-21)
 

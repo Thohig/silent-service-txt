@@ -254,8 +254,10 @@ class WorldOrakel:
                         self.flag("vilande_mål", bid, f"torpeden {c.id} har låst på den vilande båten", key=c.id)
                 if t % 10 == 0:
                     self._heard_resting(n, r0[0])
-            else:
-                self.rest.pop(bid, None)
+            elif (r0 := self.rest.pop(bid, None)) is not None:
+                o = self.orakel[bid]
+                if o.slow_since is not None:            # tiden i vilan är ingen gång i låg fart (`låg_fart_kvar`)
+                    o.slow_since += t - r0[0]
             # regel 4
             if in_boats and not g.over and not resting and seat.who not in ("kapten", "starpom"):
                 self.flag("utan_befäl", bid, f"i havet med '{seat.who}'", key=seat.who)
@@ -311,6 +313,17 @@ class _OnReport:
         self.o.on_report(self.g, e.report)
 
 
+class _Feed:
+    """Boten hör rapporterna medan den är kapten (utan `Captain.feed` svarar ja-boten aldrig ja på ett förslag)."""
+
+    def __init__(self, bot: Captain, seat, game: Game):
+        self.bot, self.seat, self.g = bot, seat, game
+
+    def __call__(self, e) -> None:
+        if self.seat.connected:
+            self.bot.feed(self.g, e)
+
+
 def _pose(p) -> str:
     return f"({p[0]:.3f}, {p[1]:.3f}, {p[2]:.0f}°, {p[3]:.0f} m)"
 
@@ -360,8 +373,10 @@ def run(args) -> dict:
 
         def command(text, *a, **kw):
             orakel.write({"t": g.now, "klocka": g.clock_str(), "båt": g.boat.id, "typ": "KAPTEN", "text": text})
+            events["svar"] += text in ("ja", "nej")
             return orig(text, *a, **kw)
         g.command = command          # botens order i loggen (bara här, sparas aldrig)
+        g.bus.subscribe(ReportDelivered, _Feed(bots[n][0], room.seats[n], g))
 
     for n, seat in enumerate(room.seats):
         room.take(token=seat.token)
@@ -444,19 +459,20 @@ def run(args) -> dict:
     orakel.boat_larm()
     outs = {g.boat.id: (w.boat_outcome(g.boat.id) or {}).get("outcome") or "pågår" for g in room.games}
     outs.update({k: v.get("outcome") for k, v in w.boat_outcomes.items()})
+    answers = events.pop("svar", 0)
     shots = sum(b.shots for b, _ in bots if isinstance(b, Shooter))
     larm = orakel.larm
     if log is not None:
-        orakel.write({"utfall": outs, "minuter": w.time // 60, "skott": shots, "rum": dict(events), "larm": larm})
+        orakel.write({"utfall": outs, "minuter": w.time // 60, "skott": shots, "svar": answers, "rum": dict(events), "larm": larm})
         log.close()
     return {"seed": seed, "boats": boats, "mins": w.time // 60, "outs": outs, "events": dict(events),
-            "shots": shots, "larm": larm}
+            "shots": shots, "answers": answers, "larm": larm}
 
 
 def summary(rows: list[dict], bot: str) -> None:
     print(f"\n=== världsoraklet, {bot}: {len(rows)} frön, {rows[0]['boats'] if rows else 0} båtar")
     for r in rows:
-        print(f"\nfrö {r['seed']}: {r['mins']} min, rummet {r['events']}, skott {r['shots']}")
+        print(f"\nfrö {r['seed']}: {r['mins']} min, rummet {r['events']}, svar på förslag {r['answers']}, skott {r['shots']}")
         print("   utfall: " + ", ".join(f"{k} {v}" for k, v in sorted(r["outs"].items())))
         by = Counter(a["typ"] for a in r["larm"])
         print("   larm: " + (", ".join(f"{k} {n}" for k, n in by.most_common()) or "inga"))

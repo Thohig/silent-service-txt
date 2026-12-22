@@ -53,6 +53,21 @@ säker lösning på 12 h och sköt aldrig; det kända felet visas av testet). Ur
 137, sant 6,4 nm kurs 231). Ett larm `vilande_hörs` var falskt (reparationsslaget sekunden båten förlorades och togs ur
 havet) och är borta: ljud räknas från vilans första sekund.
 
+**Boten svarade aldrig (rättat i S1, 2026-12-22).** Oraklet gav aldrig botarna rapporterna (`Captain.feed`), så ja-, verktygs-,
+undvik- och skjutboten svarade aldrig på ett förslag: alla lopp före detta, också det ovan och de med `bot=ja` längre
+ned, är spelade av kaptener som tiger på varje förslag. Nu hör boten rapporterna medan den är kapten, och sammanfattningen säger
+`svar på förslag`. Samma frön före och efter (4 båtar, 12 h, frön 1–4, `ja`, `PYTHONHASHSEED=0`):
+
+| | svar | förlorade båtar | larm |
+|---|---|---|---|
+| före | 0 | 4 (frö 1, 2 och 4) | tjatar 21, upprepar 9, låg_fart_kvar 1, grund_utan_varning 1 |
+| efter | 363, 397, 395, 480 | 0 | upprepar 20 |
+
+`blandat` efter: 289–356 svar, 1 förlorad båt, larm upprepar 23, tjatar 7 (den passiva boten bland dem) och låg_fart_kvar 1.
+Regel 1–6 larmar inte i något av loppen. `upprepar` är mest `sonar.ping.first` och `sonar.ping.fast_far` fyra gånger inom en
+minut: flera avlägsna pingare i olika bäringar på en gång. `låg_fart_kvar` räknade förut tiden i vilan (103 min, varav 87 i
+vila): rättat. Skjut-boten sköt inte nu heller.
+
 **Anslutningsprovet (2026-12-20, V6, `anslutningsprov.py`).** Oraklen spelar havet i processen; det här provet går
 genom servern som spelarna gör. Servern startas lokalt (tillfällig datamapp, lobbyns gränser per adress lyfta), och
 4–8 botar går in i Karibien över websocketen, ber om tid 10 (igen efter ett larm), säger `ja` och girar som i
@@ -275,7 +290,7 @@ uv run python kalibrering/snabbvarld.py                         # karibien, frö
 uv run python kalibrering/snabbvarld.py område=clyde frön=1-4 timmar=3 bot=verktyg --ut snabb.json
 ```
 
-**Dötiden** (`dotid.py`, för 9.2) är tiden mellan händelser per båt. Händelserna är en ny kontakt, en order från staben
+**Dötiden** (`dotid.py`, för 9.2; koden bor i `server/dotid.py` sedan S1, så att serverns statistik räknar likadant) är tiden mellan händelser per båt. Händelserna är en ny kontakt, en order från staben
 (`TasksOrdered`), ett telegram, ett förslag som inte är skötsel eller tjat (samma `ROUTINE_SUGGESTIONS` och samma regel
 som riktmärket), ett larm och en rapport av vikt (`Report.rank` ≥ 1, inte svar på kaptenens order eller systemrader).
 Händelser inom 60 s är samma stund. Tiden då fienden har oss är ingen lucka, efter kaptenens beslut 2026-12-19. Luckorna
