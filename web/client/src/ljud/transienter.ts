@@ -16,6 +16,10 @@ export const STARKARE_DB = 10;
 /** Så länge efter vår egen avfyring hörs varje skarp detonation (s, verklig tid): det kan vara vår träff. */
 export const EGET_SKOTT_S = 900;
 
+type Hort = Pick<SoundHeard, "kind" | "se" | "practice">;
+const skarp = (e: Hort) => e.kind === "explosion" && !e.practice;
+const slag = (e: Hort) => (skarp(e) ? "skarp" : e.kind);
+
 export class Transientgles {
   private senast = new Map<string, { t: number; se: number }>();
   private nastaIs = -Infinity;
@@ -34,22 +38,20 @@ export class Transientgles {
     return e.se > (NARA_SE[e.kind] ?? Infinity);
   }
 
-  /** Ska ljudet spelas? */
-  spela(e: Pick<SoundHeard, "kind" | "se" | "practice">, nu: number): boolean {
+  /** Ska ljudet spelas? Räknas först när det hörts (`spelat`). */
+  prova(e: Hort, nu: number): boolean {
     if (Transientgles.nara(e)) return true;
-    if (e.kind === "ice") {
-      if (nu < this.nastaIs) return false;
-      this.nastaIs = nu + IS_S[0] + (IS_S[1] - IS_S[0]) * this.slump();
-      return true;
-    }
-    const skarp = e.kind === "explosion" && !e.practice;
-    if (skarp && nu - this.skottT < EGET_SKOTT_S) return true;
-    const gles = skarp ? SKARP_S : GLES[e.kind];
-    if (gles === undefined) return true;
-    const slag = skarp ? "skarp" : e.kind;
-    const forra = this.senast.get(slag);
-    if (forra && nu - forra.t < gles && e.se < forra.se + STARKARE_DB) return false;
-    this.senast.set(slag, { t: nu, se: e.se });
-    return true;
+    if (e.kind === "ice") return nu >= this.nastaIs;
+    if (skarp(e) && nu - this.skottT < EGET_SKOTT_S) return true;
+    const gles = skarp(e) ? SKARP_S : GLES[e.kind];
+    const forra = this.senast.get(slag(e));
+    return gles === undefined || !forra || nu - forra.t >= gles || e.se >= forra.se + STARKARE_DB;
+  }
+
+  /** Ljudet hördes (inte: det var inte hämtat, eller mixerns tak). Det nära och träffarna efter vårt skott flyttar inget. */
+  spelat(e: Hort, nu: number): void {
+    if (Transientgles.nara(e)) return;
+    if (e.kind === "ice") this.nastaIs = nu + IS_S[0] + (IS_S[1] - IS_S[0]) * this.slump();
+    else if (!(skarp(e) && nu - this.skottT < EGET_SKOTT_S)) this.senast.set(slag(e), { t: nu, se: e.se });
   }
 }

@@ -117,11 +117,14 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   (`TAK_VANLIGT`). En rapport om en pingare (`SLAPPER`: `sonar.ping.first`, `.stronger`, `.fast_far`, `.close`,
   `sonar.buoy_ping`) släpper fram tre pingar från just den, också svaga (`SLAPP`, 4 s emellan, inom 60 s), och högst 5 i
   minuten med dem (`TAK_RAPPORT`). Nära: från 75 dB (`STARK_SE`, sonarrummets gräns för "mycket starka pingar"; mottagen
-  nivå skickas inte) och i 60 s efter `sonar.ping.fast` (snabb takt; sonar säger det bara om starka pingar) hörs källan
-  tätt, högst varannan sekund (`TATAST_S`: i tid 1 varje ping), före båda taken och mixerns `max_ljud`. Källan är
+  nivå skickas inte) och efter `sonar.ping.fast` (snabb takt; sonar säger det bara om starka pingar, en gång per jakt) hörs
+  källan tätt: i 60 s, och sedan från 65 dB så länge vi är jagade (`StatusSnapshot.hunted`, `Pinggles.jakt`) och sonar inte
+  sagt `sonar.ping.slow` om den. Tätt är högst varannan sekund (`TATAST_S`: i tid 1 varje ping), före båda taken
+  och mixerns `max_ljud`. Källan är
   beteckningen i `SoundHeard`, annars bäringen (10°, 25° för den snabba, som följs i bäring; glömd efter 120 s). Pingar
-  som hoppas över flyttar inga gränser. `ljud ping alla` spelar varje ping, `ljud ping av` ingen, `ljud ping` säger vad som
-  gäller. Orden är bara klientens (`PINGORD`, inte i `ord.json`), svaret står i loggen ("Pingarna: …"), valet sparas i
+  som hoppas över, eller som mixern inte spelade (ljudet inte hämtat, taket), flyttar inga gränser: `prova` väljer och
+  `spelad` räknar, som `Transientgles.prova` och `spelat`. `ljud ping alla` spelar varje ping, `ljud ping av` ingen,
+  `ljud ping` säger vad som gäller. Orden är bara klientens (`PINGORD`, inte i `ord.json`), svaret står i loggen ("Pingarna: …"), valet sparas i
   inställningarna (`installning.ts`, `ping`; raden Pingar i menyns inställningar) och orden står i Order och ordlista.
 - **När larmen ljuder i webbklienten** (`src/ljud/larm.ts`, `Larmgles`, L1): det långa larmet (`general`) betyder fara:
   torped, kärnladdning, plask eller skarp laddning nära, snabb pingtakt, en nära eller mycket stark pingare, helikopterns
@@ -129,7 +132,8 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   larmet lågt (`LAG_STYRKA`; plasket starkt när vi är jagade). Medan samma fara pågår ljuder det långa högst var 5:e minut
   (`SAMMA_FARA_S`) och däremellan det korta: en fara som larmade förut är aldrig tyst. En ny fara ljuder alltid långt, och
   varje ny torped (i en salva det korta medan larmet ännu ljuder, `LJUDER_S`). Faran går före mixerns tak, och larmen hämtas när
-  ljudet är på, inte när de behövs. De korta larmen som upprepas (`RUTINLARM`: ny kontakt, plottets manöver, telegram,
+  ljudet är på, inte när de behövs (hydrofonens och de egna ljuden också, `FORLADDA`).
+  De korta larmen som upprepas (`RUTINLARM`: ny kontakt, plottets manöver, telegram,
   bojar …) hörs en gång per kontakt och 2 min, tonen för samma föreslagna order en gång i minuten; allt annat (grund,
   torpedens bäring, haverierna, isen vi stöter i) varje gång. Tabellen `CUE_BY_TYPE` är oförändrad, och verkstaden låter som förut.
 - **Det andra hydrofonen hör** (`src/ljud/transienter.ts`, `Transientgles`, L1): isen en gång per 30–50 s, slumpat, i den

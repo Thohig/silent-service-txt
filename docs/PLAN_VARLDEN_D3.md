@@ -542,7 +542,8 @@ kaptenens beslut börjar epoken den 20 oktober i Clyde (fred), den 24 i Barents,
 (kris). Kriget den 28 och slutet en vecka senare är som förut. Pågående hav behåller sin dag; inga versioner höjda.
 **L1, hur ofta ljuden hörs** *(byggt 2026-12-22, `web/client/src/ljud/larm.ts`, `transienter.ts`, `pingar.ts`, `test/larm.test.ts`)*:
 bara klientens ljud. Några pingar i minuten när ingen är nära, det långa larmet bara vid fara, isen en till två gånger i
-minuten; faran gallras aldrig bort. Mätt med `kalibrering/ljudspel.py` (`kalibrering/README.md`).
+minuten; faran gallras aldrig bort. Mätt med `kalibrering/ljudspel.py` (`kalibrering/README.md`). *Rättat efter granskningen
+samma dag:* jägaren hörs tätt så länge jakten pågår, och bara ljud som hörts räknas.
 **Regeln mot sabotage** *(skriven i A3, 2026-12-21; byggd i 7.8)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller
 en avslöjad båt nära Kuba och sedan ett skott) eller flera båtar (händelser från minst två spelare) innan krig kommer

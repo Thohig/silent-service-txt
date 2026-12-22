@@ -32,6 +32,10 @@ function spela(spel, kolumn) {
   let skott = [];
   const spelat = [];
   const nara = [];
+  // jägarna: från sonar.ping.fast tills takten minskat eller läget inte är jagat (minst 60 s, läget kommer var 10:e s)
+  const jagare = new Map();
+  let jagad = false;
+  const jakt = { n: 0, hort: 0 };       // deras pingar på 65–74 dB (bara med beteckning)
   const mixer = {
     volym: 0.8, pa: true, bank: { ctx: { get currentTime() { return nu; } }, ladda: async () => null },
     satt() {}, stang() {},
@@ -50,14 +54,24 @@ function spela(spel, kolumn) {
     nu = r[kolumn];
     const v = decode(r[3]);
     orsak = r[2] === "rapport" ? v.type : v.kind ?? "";
-    // nära ur besättningens synvinkel: en stark ping (75 dB), eller sonar säger snabb takt
+    // nära ur besättningens synvinkel: en stark ping (75 dB), eller sonar säger snabb takt och jakten pågår
     if ((r[2] === "hort" && v.kind.includes("ping") && v.se >= 75) || orsak === "sonar.ping.fast") nara.push(nu);
+    if (r[2] === "lage") jagad = v[0].hunted;
+    if (orsak === "sonar.ping.fast") jagare.set(v.data.designation ?? null, nu);
+    if (orsak === "sonar.ping.slow") jagare.delete(v.data.designation ?? null);
+    if (!jagad) for (const [k, t] of jagare) if (nu - t > 60) jagare.delete(k);
+    if (jagare.size && r[2] === "lage") nara.push(nu);
+    const forut = spelat.length;
     if (r[2] === "lage") bord.lage(v[0], v[1]);
     else if (r[2] === "rapport") bord.rapport(v);
     else if (r[2] === "hort") bord.hort(v);
     else bord.eget(v);
+    if (r[2] === "hort" && v.kind === "ping" && v.designation && jagare.has(v.designation) && v.se >= 65 && v.se < 75) {
+      jakt.n++;
+      if (spelat.length > forut) jakt.hort++;
+    }
   }
-  return { spelat, nara };
+  return { spelat, nara, jakt };
 }
 
 /** Pingarna när ingen är nära: ingen nära de senaste 60 s eller de närmaste 60 s (rapporten kommer efter pingen). */
@@ -90,10 +104,12 @@ const omraden = {};
 for (const f of filer) {
   const spel = JSON.parse(gunzipSync(readFileSync(join(katalog, f))));
   for (const [tid, kolumn] of [["tid 1", 0], ["tid 10", 1]]) {
-    const o = ((omraden[spel.omrade] ??= {})[tid] ??= { s: 0, ljud: {}, larm: {}, lugnt: { s: 0, n: 0, varst: 0 } });
+    const o = ((omraden[spel.omrade] ??= {})[tid] ??= { s: 0, ljud: {}, larm: {}, lugnt: { s: 0, n: 0, varst: 0 }, jakt: { n: 0, hort: 0 } });
     o.s += spel.langd[kolumn];
     const per = {};
-    const { spelat, nara } = spela(spel, kolumn);
+    const { spelat, nara, jakt } = spela(spel, kolumn);
+    o.jakt.n += jakt.n;
+    o.jakt.hort += jakt.hort;
     for (const [t, namn, , orsak] of spelat) {
       (per[namn] ??= []).push(t);
       if (namn.startsWith("larm/")) o.larm[`${namn.slice(5)} ${orsak}`] = (o.larm[`${namn.slice(5)} ${orsak}`] ?? 0) + 1;
@@ -118,6 +134,7 @@ else for (const [omrade, tider] of Object.entries(omraden)) for (const [tid, o] 
   }
   console.log(`  pingar när ingen är nära: ${(o.lugnt.n / o.lugnt.s * 60).toFixed(2)}/min, flest på en minut ${o.lugnt.varst}`
     + ` (${(o.lugnt.s / o.s * 100).toFixed(0)} % av tiden)`);
+  console.log(`  pingar på 65–74 dB från dem som jagar oss: ${o.jakt.hort} av ${o.jakt.n} hörda`);
   const larm = Object.entries(o.larm).filter(([k]) => !k.startsWith("suggest")).sort((a, b) => b[1] - a[1]).slice(0, 14);
   console.log(`  larm: ${larm.map(([k, n]) => `${k} ${n}`).join(", ")}`);
 }

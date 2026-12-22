@@ -23,6 +23,13 @@ function larma(g: Larmgles, r: Report, nu: number, jagad = false) {
   return l;
 }
 
+/** Ljudet genom reglerna, som ljudbordet gör när mixern spelar det. */
+function spela(g: Transientgles, e: SoundHeard, nu: number): boolean {
+  const ja = g.prova(e, nu);
+  if (ja) g.spelat(e, nu);
+  return ja;
+}
+
 const FAROR: [string, Record<string, unknown>][] = [
   ["sonar.torpedo", {}], ["sonar.nuclear", {}], ["sonar.splash", { near: true }],
   ["sonar.explosion", { near: true, practice: false }], ["sonar.ping.fast", {}], ["sonar.ping.first", {}],
@@ -118,7 +125,7 @@ describe("de korta larmen", () => {
 describe("hydrofonens övriga ljud", () => {
   const antal = (g: Transientgles, e: SoundHeard, steg: number, langd: number) => {
     let n = 0;
-    for (let t = 0; t < langd; t += steg) if (g.spela(e, t)) n++;
+    for (let t = 0; t < langd; t += steg) if (spela(g, e, t)) n++;
     return n;
   };
 
@@ -126,7 +133,7 @@ describe("hydrofonens övriga ljud", () => {
     let i = 0;
     const g = new Transientgles(() => (i++ * 0.37) % 1);
     const tider: number[] = [];
-    for (let t = 0; t < 3600; t += 6) if (g.spela(ljud("ice", 5 + (t % 20)), t)) tider.push(t);
+    for (let t = 0; t < 3600; t += 6) if (spela(g, ljud("ice", 5 + (t % 20)), t)) tider.push(t);
     expect(tider.length).toBeGreaterThanOrEqual(60);
     expect(tider.length).toBeLessThanOrEqual(120);
     expect(new Set(tider.slice(1).map((t, j) => t - tider[j]!)).size).toBeGreaterThan(2);
@@ -142,16 +149,16 @@ describe("hydrofonens övriga ljud", () => {
 
   it("starkare än förut, en skarp mitt bland signalladdningarna och vår egen träff hörs", () => {
     const g = new Transientgles();
-    expect(g.spela(ljud("explosion", 60, { practice: true }), 0)).toBe(true);
-    expect(g.spela(ljud("explosion", 65, { practice: true }), 5)).toBe(false);
-    expect(g.spela(ljud("explosion", 75, { practice: true }), 6)).toBe(true);
-    expect(g.spela(ljud("explosion", 50), 7)).toBe(true);
-    expect(g.spela(ljud("explosion", 50), 8)).toBe(false);
-    expect(g.spela(ljud("explosion", 50), 7 + SKARP_S)).toBe(true);
+    expect(spela(g, ljud("explosion", 60, { practice: true }), 0)).toBe(true);
+    expect(spela(g, ljud("explosion", 65, { practice: true }), 5)).toBe(false);
+    expect(spela(g, ljud("explosion", 75, { practice: true }), 6)).toBe(true);
+    expect(spela(g, ljud("explosion", 50), 7)).toBe(true);
+    expect(spela(g, ljud("explosion", 50), 8)).toBe(false);
+    expect(spela(g, ljud("explosion", 50), 7 + SKARP_S)).toBe(true);
     g.egetSkott(30);
-    for (let t = 31; t < 40; t++) expect(g.spela(ljud("explosion", 40), t)).toBe(true);
-    expect(g.spela(ljud("explosion", 50), 30 + EGET_SKOTT_S)).toBe(true);
-    expect(g.spela(ljud("explosion", 50), 31 + EGET_SKOTT_S)).toBe(false);
+    for (let t = 31; t < 40; t++) expect(spela(g, ljud("explosion", 40), t)).toBe(true);
+    expect(spela(g, ljud("explosion", 50), 30 + EGET_SKOTT_S)).toBe(true);
+    expect(spela(g, ljud("explosion", 50), 31 + EGET_SKOTT_S)).toBe(false);
   });
 });
 
@@ -183,6 +190,31 @@ describe("ljudbordet: faran går före mixerns tak", () => {
     b.hort(ljud("ping", 80));
     b.hort(ljud("explosion", 120));
     for (const k of ["larm/general", "hydrofon/ping", "hydrofon/explosion"]) expect(ctx.spelar(k), k).toHaveLength(1);
+  });
+
+  it("hydrofonens och de egna ljuden är hämtade innan det första behövs", () => {
+    const f = fejkljud({});
+    const b = new Ljudbord(f.ljud.mixer(), null, () => 0);
+    const bett: string[] = [];
+    f.ljud.bank.ladda = async (namn) => { bett.push(namn); return null; };
+    b.lage(FIX.fall[0]!.status as unknown as StatusSnapshot);
+    for (const [k] of Object.values(ORD.ljud.hydrofon)) expect(bett).toContain(`hydrofon/${k}`);
+    for (const k of ["nuclear", ...Object.values(ORD.ljud.egna)]) expect(bett).toContain(`hydrofon/${k}`);
+  });
+
+  it("ett ljud som inte var hämtat vid första händelsen tystar inte nästa", async () => {
+    for (const [kind, se] of [["uwt", 10], ["ice", 10], ["explosion", 80], ["splash", 20]] as const) {
+      const f = fejkljud({ [`hydrofon/${kind}`]: {} });
+      const b = new Ljudbord(f.ljud.mixer(), null, () => f.ctx.currentTime);       // inget läge: inget förladdat
+      b.hort(ljud(kind, se));
+      await vanta();
+      f.ctx.currentTime = 5;
+      b.hort(ljud(kind, se));
+      expect(f.ctx.spelar(`hydrofon/${kind}`), kind).toHaveLength(1);
+      f.ctx.currentTime = 10;
+      b.hort(ljud(kind, se));                                                       // nu räknas det
+      expect(f.ctx.spelar(`hydrofon/${kind}`), kind).toHaveLength(1);
+    }
   });
 
   it("en avlägsen ping strax före tystar inte den nära", async () => {

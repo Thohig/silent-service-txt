@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – L1 rättat efter granskningen: jakten hörs hela vägen, och bara det som hörts räknas
+
+- **I spel:** en jagare som jagar oss hörs tätt så länge jakten pågår. Förut gällde det bara den första minuten, och sedan
+  gallrades hans pingar på 65–74 dB som en patrulljagares. Tätheten slutar när sonar säger att takten minskat, eller när vi inte
+  längre är jagade.
+- **Ett ljud som aldrig hördes tystar inte nästa.** Det första ljudet av varje slag var tyst, för att det inte var hämtat, och
+  räknades ändå: undervattenstelefonen kunde dröja en minut. Nu räknas ljudet först när det spelats, och hydrofonens och de egna
+  ljuden hämtas så fort ljudet är på, som larmen.
+- **Bara ljudet i webbklienten** är ändrat.
+- **Var:** `web/client/src/ljud/pingar.ts` (`Pinggles.jakt`, `prova`, `spelad`), `transienter.ts` (`prova`, `spelat`), `ljudbord.ts`
+  (`FORLADDA`, `hort`). Tester: `test/pingar.test.ts`, `test/larm.test.ts`.
+- **Mätt** (`mat_ljud.mjs`, som nu räknar hela jakten som nära; ja-boten, frön 1–4 i 8 h, Clyde 1–2): jägarnas pingar på 65–74 dB i
+  tid 1, före L1 ⇒ L1 ⇒ nu: Karibien 179 ⇒ 55 ⇒ 176 av 183, Norska havet 253 ⇒ 89 ⇒ 250 av 256, Clyde 48 ⇒ 21 ⇒ 48 av 48.
+  Utan någon nära är det fortfarande högst 5 pingar i minuten.
+
 ## 2026-12-22 – L1: hur ofta ljuden hörs
 
 - **I spel:** när ingen är nära hörs några pingar i minuten i stället för tiotals, och en rapport låter dig höra tre pingar

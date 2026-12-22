@@ -309,6 +309,22 @@ L1 (frön 1–2 i 4 h och 3–6 i 8 h, 40 h per hav; före ⇒ efter, i högtala
 över hela patrullen hamnar därför över 3 i Karibien och Norska havet i tid 10: resten är jagare nära, som ska höras. Bojarnas
 pingar är inte med i första kolumnen (högst 0,13 i minuten).
 
+**Jakten** (rättat samma dag): sonar säger snabb takt en gång per jakt, och L1 hörde jägaren tätt bara i 60 s efter det.
+`mat_ljud.mjs` räknar nu hela jakten som nära (från `sonar.ping.fast` tills `sonar.ping.slow` eller tills läget inte är jagat;
+tabellen ovan är från före det) och skriver hur många av jägarnas pingar på 65–74 dB som hörs. Ja-boten, frön 1–4 i 8 h, Clyde 1–2:
+
+| hav, tid | före L1 | L1 | nu | av |
+|---|---|---|---|---|
+| karibien, 1 | 179 | 55 | 176 | 183 |
+| karibien, 10 | 105 | 26 | 117 | 183 |
+| norska, 1 | 253 | 89 | 250 | 256 |
+| norska, 10 | 160 | 55 | 165 | 256 |
+| clyde, 1 | 48 | 21 | 48 | 48 |
+| clyde, 10 | 28 | 10 | 33 | 48 |
+
+I tid 10 är resten tätare än varannan sekund i verklig tid. Pingarna per minut över hela patrullen i tid 10 blev 3,45 ⇒ 3,75
+(karibien), 3,87 ⇒ 4,25 (norska) och 2,09 ⇒ 2,29 (clyde), och utan någon nära är det högst 5 på en minut som förut.
+
 ## Snabbmätningen och dötiden
 
 `snabbvarld.py` (2026-12-21) är `varld.py` i liten skala, lokalt på ungefär en minut: 2 frön, 6 h och ja-boten. Den
