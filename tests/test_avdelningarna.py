@@ -173,7 +173,7 @@ def test_an_alarm_calls_the_captain_and_he_walks_himself():
     for _ in range(5):
         g.tick()
     calls = [r for r in reports if r.type == "off.call_room"]
-    assert len(calls) == 1 and "centralen" in calls[0].text and "larm från" in calls[0].text and calls[0].speech
+    assert len(calls) == 1 and "centralen" in calls[0].text and "larmar" in calls[0].text and calls[0].speech
     assert g.time_scale == 1 and _at(g) == "torpedrum" and "centralen" in g.rooms().call
     _alarm(g)
     for _ in range(5):
@@ -350,6 +350,8 @@ def test_reading_the_rooms_does_not_change_the_game():
 
 def test_every_text_has_no_numbers_and_the_new_report_has_russian():
     for key, f in rooms.TEXT.items():
+        if "." in key and key.split(".")[0] in ("torp", "eng", "dmg", "radio", "tower"):
+            continue                    # rummets egna rader (tuberna har nummer), prövade för sig
         for d in ({"fast": True, "room": "maskinrum", "scram": True, "surfaced": True, "near": True},
                   {"fast": False, "room": "torpedrum", "scram": False, "surfaced": False, "near": False}):
             assert not re.search(r"\d", f(d)), key

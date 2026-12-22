@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – R2: torpedrummet
+
+- **I spel:** i torpedrummet står tuberna med sina torpeder och det som är kvar i ställen. Omladdningen går steg för steg:
+  bakluckan och kättingen, torpeden in i röret, kablarna och gyrot, kontrollen, och bakluckan igen. I tystnad är kättingen
+  lindad i trasor och allt tar längre tid. Skottet känns: stöten, tryckluften, vattnet som rinner ur röret. Trumman snurrar
+  medan tråden håller och stannar när den går av.
+- **Var:** `sim/stations/torpedo_room/compartment.py` ur stationens egna tuber; mallarna registreras med `rooms.register`.
+  Tester: `tests/test_torpedrummet.py`. Fingeravtrycket är oförändrat.
+
 ## 2026-12-22 – R1: båten som karta
 
 - **I spel:** kaptenen befinner sig någonstans i båten. Överst i alla vyer står båten med fem avdelningar och tornet, var han

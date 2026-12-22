@@ -556,7 +556,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         if bangs:
             near = any(e.near for e in bangs)
             out += [rooms.sense("charge", {"near": near}), rooms.Cue("dan", 1.0 if near else 0.4, bangs[-1].t)]
-        if any(e.kind == "own_launch" for e in recent):
+        if at != "torpedrum" and any(e.kind == "own_launch" for e in recent):     # där syns det på tuberna
             out.append(rooms.sense("launch"))
         if any(tr.held and tr.observations and self.now - tr.observations[-1].t <= SCREWS_FELT_S and
                tr.observations[-1].se >= COLLIDE_SE for tr in self.game.knowledge.tracks.values()):

@@ -226,6 +226,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (`mess.refused` why `hush`). Platsen sparas med starpom; fälten är klassens standardvärden, så en äldre sparfil läses
   utan migrering med kaptenen i centralen. Fingeravtrycket är oförändrat (vyn `rooms` hashas inte). Tester:
   `tests/test_avdelningarna.py`.
+  *Torpedrummet* (R2, `stations/torpedo_room/compartment.py`): tuberna (`Tube`) och ställen; laddningen i steg efter
+  tiden i den (lyftet till första slammern, `RELOAD_CLANK_S`, in i röret till halva tiden, kablarna till 85 %, kontrollen,
+  bakluckan), tyst variant när minören laddar försiktigt; skottet 8 s och röret som töms 60 s (`Running.launch_t`);
+  trådens trumma medan `wired`, och 60 s efter `wire_end_t` att den stannat; väntan på rak båt. Tester:
+  `tests/test_torpedrummet.py`.
 - **Hytten som utloggning och vilan** (5.3, 2026-12-20; `sim/net.py`, `sim/sea.py`, `server/omrade.py`; `docs/VARLDEN.md`
   § 7): att logga ut är att gå till hytten. Ensam i området tar starpom befälet genast (`Area.leave`, `Seat.hand_over`;
   hade kaptenen redan lämnat över behåller starpom det) och havet står still tills någon kommer; lobbyn sparar och

@@ -13,7 +13,7 @@ en `RoomsView`:
 - `Cue`: rummets läge för ljudet, med namnen i klientens `AVDELNINGSLJUD` (`web/client/src/ljud/avdelning.ts`). En
   slinga har styrkan `level`; ett engångsljud har också sekunden `t` då det hände.
 
-Texterna är mallar per nyckel (`TEXT`), som rapporternas: stationen säger nyckeln och datan.
+Texterna är mallar per nyckel (`TEXT`, `register`), som rapporternas: stationen säger nyckeln och datan.
 """
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ Data = dict[str, Any]
 # rummens och sinnenas texter: nyckel -> data -> text
 TEXT: dict[str, Callable[[Data], str]] = {
     # rummen som de är
-    "torpedrum": lambda d: "Längst förut. Tuberna i två rader, reservtorpederna i ställen längs sidorna.",
+    "torpedrum": lambda d: "Längst förut. Tuberna i två rader, durken fet av olja.",
     "kojer": lambda d: "Kojerna i tre våningar, gardinerna fördragna. Längst in mässen med sitt bord.",
     "radiohytt": lambda d: "Trångt som ett skåp. Mottagarna från golv till tak, telegrafistens stol fastskruvad.",
     "maskinrum": lambda d: "Smala gångar mellan maskinerna, durkplåt och handledare.",
@@ -70,6 +70,11 @@ TEXT: dict[str, Callable[[Data], str]] = {
     "screws": lambda d: "Propellrar hörs genom skrovet.",
     "launch": lambda d: "En stöt genom båten: vårt eget skott.",
 }
+
+
+def register(texts: dict[str, Callable[[Data], str]]) -> None:
+    """Stationerna registrerar rummens rader i sina egna moduler, som fraserna."""
+    TEXT.update(texts)
 
 
 def text(key: str, data: Data | None = None) -> str:

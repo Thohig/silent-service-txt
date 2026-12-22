@@ -55,7 +55,7 @@ COMMANDS = [
 
 phrases.register({
     "off.call_room": lambda d: f"{ru('Komandir, v tsentralnyj')}. Kapten, vakthavande. Ni behövs i centralen: "
-    + {"alarm": "larm från {who}.", "suggestion": "{who} har ett förslag.",
+    + {"alarm": "{who} larmar.", "suggestion": "{who} har ett förslag.",
        "telegram": "telegram från staben."}[d["why"]].format(who=d.get("who", "")),
 })
 phrases.register_ru({
