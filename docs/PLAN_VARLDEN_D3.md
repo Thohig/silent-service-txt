@@ -535,6 +535,8 @@ verklig tid; han får veta det i menyn. Lasten med tolv mätt på Macen (`docs/S
 `server/omrade.py`, `tests/test_epoken.py`)*: varje hav på servern börjar i fred den 20 oktober och följer kalendern
 (karantänen den 22, kriget den 28), eller tippas av kaptenerna. Slutet är en vecka efter krigsutbrottet eller en
 kärnladdning; sedan en ny epok i fred, senast 15 min efter slutet. Epoken är per hav: haven tippar inte varandra.
+*Rättat efter granskningen samma dag:* kärnladdningen nära ett neutralt fartyg, skytten och kaptensnumren när området stängt
+emellan, ordningen i ett krig som tippas, och jagaren som håller B-36 nere när kriget kommer.
 **Regeln mot sabotage** *(skriven i A3, 2026-12-21; byggd i 7.8)*: krisen tippar aldrig på ett enda skott
 eller en enda sänkning. Det krävs en följd av händelser (t.ex. flera skarpa skott eller sänkningar under krisen, eller
 en avslöjad båt nära Kuba och sedan ett skott) eller flera båtar (händelser från minst två spelare) innan krig kommer

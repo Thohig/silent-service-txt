@@ -474,12 +474,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   mål. Klockslagen är områdets egna.
   *Spelarna kan tippa den.* En händelse är en båts skarpa skott och det de sänker; skott tätare än 30 min är samma händelse.
   Händelser från två kaptener, eller tre händelser, inom ett dygn och sedan läget ändrades ger krisen eller kriget i förtid.
-  Ett enda skott eller en enda sänkning gör det aldrig. Telegrammet säger att skarpa skott fallit, inte vem.
+  Ett enda skott eller en enda sänkning gör det aldrig. Telegrammet säger att skarpa skott fallit, inte vem. Kommer läget i
+  förtid flyttas dess händelser tillsammans i hela dygn (`Epoch._schedule`): ordningen, avstånden och klockslagen är kalenderns.
   *Den som skjuter skarpt i fred eller kris* utan att ha blivit skarpt angripen den senaste timmen kallas hem när torpederna
   gått klart (`goals.PeaceShot`, `peace_shot`; sänkte de något `peace_broken`, `neutral_sunk` eller `own_boat_sunk`), och får
-  vänta på en ny båt (`server/hemkallade.py`). Självförsvar är tillåtet men räknas som en händelse.
+  vänta på en ny båt (`server/hemkallade.py`), också när han lämnar båten medan området är stängt (`Watch.left`). Självförsvar är tillåtet men räknas som en händelse.
   *Slutet:* en vecka efter krigsutbrottet (`epoch_over`), eller 30 s efter en kärnladdning (`nuclear` för skytten,
-  `nuclear_other` för de andra), för alla båtar på en gång. Slutrapporten säger när krisen och kriget kom och vilka båtar som
+  `nuclear_other` för de andra; också när den sänker neutrala fartyg), för alla båtar på en gång. Slutrapporten säger när krisen och kriget kom och vilka båtar som
   utlöste dem (raderna "Krisen kom" och "Kriget kom"). Sedan börjar havet om i fred med ett nytt frö; inget följer med.
   *Den som går in senare* får en order efter läget med dagens datum (`Sea.wake`, `WorldTheatre.brief`,
   `varld.epoch_order`). Kunskapen får epoken bara så och genom telegrammen. Epoken är per hav. Siffrorna är valda, inte

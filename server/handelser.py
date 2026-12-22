@@ -235,6 +235,18 @@ class Watch:
         self.area.events.write("hemkallad", omrade=self.area.key, hav=hav, id=boat_id, skal=why, **who)
         self.area.recall_own(n, self._owners.get(boat_id))
 
+    def left(self, n: int) -> None:
+        """Båten på plats n lämnas (`Area.give_up`) eller tas från en frånvarande (`Area._evict`): har den skjutit skarpt mot
+        stabens order kallas ägaren hem nu, medan han är känd. Skottet kan ha fallit innan området öppnades: då finns han
+        inte i `_owners`."""
+        world = self.area.room.games[n].world
+        bid = self.area.room.games[n].boat.id
+        if self.room is not self.area.room or bid in self._own or world.epoch is None or \
+                not world.epoch.broke_peace(world, bid):
+            return
+        self._own.add(bid)
+        self._recall(bid, "skott_i_fred", int(world.time))
+
     def _seat(self, boat_id: str | None) -> int | None:
         return next((i for i, g in enumerate(self.room.games) if g.boat.id == boat_id), None)
 

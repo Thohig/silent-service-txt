@@ -278,8 +278,8 @@ class Area:
         self.why: str | None = None                 # varför den senaste epoken slutade
         self.last: dict | None = None               # hur den förra epoken slutade: {epok, skal, datum}, för menyn (7.8)
         self.ended_t: float | None = None           # när havet tog slut (verklig tid): `RESTART_AFTER_S` senare börjar det om
-        # kaptenerna för epoken (7.8, `Room.captain`): ägaren → numret. Samma adress är samma kapten medan processen lever
-        # (adressens hash står aldrig i sparfilen)
+        # kaptenerna för epoken (7.8, `Room.captain`): ägaren → numret. Samma adress är samma kapten: lobbyn, som lever när
+        # processen stänger, skickar nycklarna från samma nät (`Guard.same`); adressens hash står aldrig i sparfilen
         self.captains: dict[str, str] = {}
         self._addr_captain: dict[str, str] = {}
         self.conns: dict[int, Seat] = {}
@@ -455,9 +455,11 @@ class Area:
             self._write_summary()                   # menyn: när världen börjar om
         return self._restart() if self.conns and self._restart_due() else []
 
-    def _captain(self, h: str, addr: str | None) -> str:
-        """Kaptenens nummer i epoken (7.8): spelarens, annars det som adressen har, annars ett nytt."""
+    def _captain(self, h: str, addr: str | None, same: list[str] | None = None) -> str:
+        """Kaptenens nummer i epoken (7.8): spelarens, annars det som adressen eller en annan nyckel från samma nät (`same`)
+        har, annars ett nytt."""
         who = self.captains.get(h) or (self._addr_captain.get(addr) if addr else None) or \
+            next((self.captains[o] for o in same or () if o in self.captains), None) or \
             f"K{len(set(self.captains.values())) + 1}"
         self.captains[h] = who
         if addr:
@@ -481,7 +483,7 @@ class Area:
     def enter(self, c: int, player: str | None = None, addr: str | None = None,
               chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
               offers: list[str] | None = None, tell: bool = True,
-              barred: float | None = None) -> list[tuple[int, str, str]]:
+              barred: float | None = None, same: list[str] | None = None) -> list[tuple[int, str, str]]:
         """En spelare går in med sin nyckel (`spelare.py`), som klienten skapat och sparat innan. Båten som hör till
         nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan nyckel får en båt som har en ägare.
         Utan nyckel (eller en som inte ser ut som en) går ingen in: servern skapar aldrig nyckeln själv, för en båt
@@ -491,6 +493,7 @@ class Area:
         `w` om området är fullt (lobbyn försöker igen). Har han redan en båt i havet här är det den, och den andra väntar.
         ended: varför kaptenens förra båt är borta när området inte vet det (lobbyn: hamnen stängde, `server/hamnen.py`).
         offers: det starpom inte erbjudit spelaren förut (klienten minns, H2).
+        same: spelarna (nycklarnas SHA-256) som gått in från samma nät, för epoken en och samma kapten (`_captain`).
         barred: när den som staben nyss omplacerat får begära och rösta igen (unix-tid, lobbyns spärrlista, A4).
         Har hans plats gått till en annan (`taken`) och lobbyn inte kvitterat får han ingen ny båt utan att veta varför:
         ramen `b`, efter beskedet självt (`t`). Har han en levande båt, här, på väg hit eller i ett annat hav (tell False,
@@ -530,7 +533,7 @@ class Area:
         seat = self.room.seats[n]
         if seat.connected:
             return out + [(c, "e", "båten har redan en kapten")]
-        self.room.captain(n, self._captain(h, addr))
+        self.room.captain(n, self._captain(h, addr, same))
         self.room.take(token=seat.token, chart=chart)
         new = self.owners[n] is None
         self.owners[n] = h
@@ -609,6 +612,7 @@ class Area:
                 out.append((c, "e", LEFT_BOAT))
                 self.leave(c, grace=False, why="lamnad")
             self.events.write("lamnad", omrade=self.key, hav=int(g.world.time), bat=n, id=g.boat.id, spelare=short(h))
+            self.watch.left(n)
             self.room.give_up(n)
             renew_boat(self.room, n)
             self.owners[n] = self.seen[n] = None
@@ -745,6 +749,7 @@ class Area:
         id = secrets.token_hex(8)
         self.taken[id] = {"id": id, "spelare": h, "bat": g.scenario.boat_name}
         self._untold.append(id)
+        self.watch.left(n)
         self.room.give_up(n)
         self.owners[n] = self.seen[n] = None
 
@@ -911,10 +916,13 @@ class Area:
         out += self._departures()
         out += self._ending()
         out += self._idle()
-        for h in self.recalled:                     # till lobbyn, inte till en anslutning
-            out.append((-1, "h", json.dumps({"spelare": h})))
+        return out + self.recalls() + self._notices()
+
+    def recalls(self) -> list[tuple[int, str, str]]:
+        """Hemkallelserna till lobbyn, inte till en anslutning (ramen `h`), en gång var."""
+        out = [(-1, "h", json.dumps({"spelare": h})) for h in self.recalled]
         self.recalled = []
-        return out + self._notices()
+        return out
 
     def save_due(self, real: float | None = None) -> bool:
         """Dags att spara under spelet: `SAVE_EVERY_GAME_S` spelsekunder och `SAVE_MIN_REAL_S` sekunder sedan sist."""
@@ -1140,7 +1148,7 @@ async def _serve(area: Area, out) -> None:
                     if op == "enter":
                         emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr"), msg.get("kort"),
                                         msg.get("overfart"), msg.get("slut"), msg.get("erbjud"),
-                                        bool(msg.get("besked", True)), msg.get("omplacerad")))
+                                        bool(msg.get("besked", True)), msg.get("omplacerad"), msg.get("samma")))
                     elif op == "omplacera":         # lobbyn har spärrat kaptenen och valt området (A4)
                         area.moves.go(str(msg["spelare"]), str(msg["till"]), float(msg["tid"]))
                     elif op == "kvitto":            # lobbyn har överfarten (7.7)
@@ -1160,6 +1168,7 @@ async def _serve(area: Area, out) -> None:
                         emit([(int(msg["q"]), "a", json.dumps({"bat": area.owners_live().get(msg["spelare"])}))])
                     elif op == "lamna":                 # … och nu har han lämnat den för ett annat hav
                         emit(area.give_up(str(msg["spelare"])))
+                        emit(area.recalls())            # nu: ett tomt område stänger direkt efter svaret
                         emit([(int(msg["q"]), "a", "{}")])
                     elif op == "close":
                         break
@@ -1211,7 +1220,8 @@ class AreaProcess:
                  departed: Callable[[int, dict], bool] | None = None, arrived: Callable[[str], None] | None = None,
                  taken: Callable[[str, dict], bool] | None = None,
                  moved: Callable[[str, str], tuple[str, float]] | None = None,
-                 barred: Callable[[str], float | None] | None = None) -> None:
+                 barred: Callable[[str], float | None] | None = None,
+                 same: Callable[[str], list[str]] | None = None) -> None:
         """recalled(ägaren): en båt i området har kallats hem för att ha sänkt en egen båt (planens A3). departed(anslutningen
         eller -1, överfarten): en båt har lämnat området (7.7), sant när lobbyn har den i sin fil; arrived(numret): en har
         kommit in. taken(området, {id, spelare, bat}): ägarens plats har gått till en annan (7.10), sant när det står i lobbyns fil.
@@ -1219,7 +1229,7 @@ class AreaProcess:
         komma tillbaka; barred(ägaren): när den som omplacerats får begära och rösta igen."""
         self.key, self.path, self.seed, self.deliver = key, path, seed, deliver
         self.recalled, self.departed, self.arrived, self.taken = recalled, departed, arrived, taken
-        self.moved, self.barred = moved, barred
+        self.moved, self.barred, self.same = moved, barred, same
         self.conns: set[int] = set()
         # anslutningarna som har en båt (hälsningen har kommit), inte de som väntar vid kanten eller just fått nej:
         # bara de räknas mot områdets `BOATS`
@@ -1316,6 +1326,8 @@ class AreaProcess:
                "besked": tell}
         if self.barred is not None and valid_key(player) and (until := self.barred(owner(player))) is not None:
             msg["omplacerad"] = until
+        if self.same is not None and valid_key(player) and (same := self.same(owner(player))):
+            msg["samma"] = same
         if crossing is not None:
             msg["overfart"] = {"id": crossing["id"], "bag": crossing["bag"]}
         self._send(msg)
@@ -1378,11 +1390,12 @@ class Areas:
                  departed: Callable[[int, dict], bool] | None = None, arrived: Callable[[str], None] | None = None,
                  taken: Callable[[str, dict], bool] | None = None,
                  moved: Callable[[str, str], tuple[str, float]] | None = None,
-                 barred: Callable[[str], float | None] | None = None) -> None:
+                 barred: Callable[[str], float | None] | None = None,
+                 same: Callable[[str], list[str]] | None = None) -> None:
         self.root = Path(root)
         self.deliver = deliver
         self.recalled, self.departed, self.arrived, self.taken = recalled, departed, arrived, taken
-        self.moved, self.barred = moved, barred
+        self.moved, self.barred, self.same = moved, barred, same
         self.rng = rng or random.Random()
         self.open: dict[str, AreaProcess] = {}
         self._lock = asyncio.Lock()
@@ -1435,7 +1448,7 @@ class Areas:
             p = None
         if p is None:
             p = AreaProcess(key, area_path(self.root, key), self.rng.randrange(1_000_000), self.deliver,
-                            self.recalled, self.departed, self.arrived, self.taken, self.moved, self.barred)
+                            self.recalled, self.departed, self.arrived, self.taken, self.moved, self.barred, self.same)
             await p.start()
             self.open[key] = p
         return p

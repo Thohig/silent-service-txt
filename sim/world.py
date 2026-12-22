@@ -229,7 +229,8 @@ class World:
                 t0 = self.mission.setdefault("neutral_sunk_ts", {}).setdefault(v.id, self.time)
                 if self.time - t0 >= SINK_ENDING_DELAY:
                     self.end("neutral_sunk", boat=by[v.id])
-        elif neutral_sunk:
+        elif neutral_sunk and not (self.epoch is not None and "nuclear_t" in self.mission):
+            # (en kärnladdning avslutar epoken med sitt eget utfall, 7.8: `goals.NuclearFired`)
             self.mission.setdefault("neutral_sunk_t", self.time)
             if self.time - self.mission["neutral_sunk_t"] >= SINK_ENDING_DELAY:
                 self.end("neutral_sunk")

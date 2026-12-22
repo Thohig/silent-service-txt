@@ -398,6 +398,8 @@ def _detonate(world: World, t: Torpedo, target: Vessel | None) -> None:
         for v in world.contacts:
             if v.side != "own" and v.is_ship and not v.sunk and \
                     distance(ts.x, ts.y, v.state.x, v.state.y) <= t.spec.kill_radius_nm:
+                if world.epoch is not None and t.owner_id is not None:
+                    world.mission.setdefault("sunk_by", {})[v.id] = t.owner_id      # som en vanlig torped (7.8)
                 _sink(world, v)
         for own in world.boats:
             r_own = distance(ts.x, ts.y, own.state.x, own.state.y)

@@ -555,9 +555,16 @@ class WorldTheatre(Theatre):
         self.readiness.raise_floor(world.time, CRISIS_FLOOR)
         if phase == WAR:
             self.at_war = True
+            # en jagare som håller B-36 nere fortsätter med signalladdningar (som i ett krigshav) och får krigets regler
+            # när den släpper den, inte dem den hade i fred
+            for h in self.subs.holds:
+                h.roe = self._roe()
+            holding = {id(h.dd) for h in self.subs.holds}
             for ai in world.ais:
                 if isinstance(ai, DestroyerAI):
-                    ai.roe, ai.practice_counts = self._roe(), True
+                    ai.practice_counts = True
+                    if id(ai) not in holding:
+                        ai.roe = self._roe()
                     if ai.give_up_s is not None:
                         ai.give_up_s = self._give_up_s()
         for b in world.all_boats:

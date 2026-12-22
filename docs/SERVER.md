@@ -388,9 +388,10 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   (`Area.leave`, raden `ut` med `skal` `overksam`), och anslutningen stängs: «ingen order och ingen tangent på 20
   minuter: starpom har befälet, och båten väntar på er». Platsen blir ledig, båten är kvar hans, och han får den
   tillbaka när han går in igen.
-- **Krisen tippar inte på ett enda skott** (epoken, 7.8, `sim/epok.py`): det krävs två kaptener eller tre händelser. Den
+- **Krisen tippar inte på ett enda skott** (epoken, 7.8, `sim/epok.py`): det krävs två kaptener eller tre händelser. Nycklar
+  som gått in från samma nät de senaste sju dygnen är samma kapten (`Guard.same`, i lobbyns minne: glöms när lobbyn startas om). Den
   som skjuter skarpt i fred eller kris utan att vara angripen kallas hem och väntar som den som sänkt en egen båt, också om
-  han lämnar båten innan staben hunnit (`Watch._why`); den som avfyrar kärnladdningen likaså.
+  han lämnar båten innan staben hunnit (`Watch._why`, `Watch.left`); den som avfyrar kärnladdningen likaså.
 - **Proven:** `tests/test_mot_sabotage.py` (takten utan order, lyftet efter 10 min, journalen, ensam som förut, närvaron
   som inget annat än närvaro; borta i 20 min till starpom och samma båt tillbaka; hemkallelsen från området till lobbyn
   en gång, väntan och spärren andra gången (som aldrig kortar en längre spärr av administratören), beskedet, klientens

@@ -203,6 +203,12 @@ class Guard:
             d.append((now, key_hash))
         owned[known or key_hash] = now
 
+    def same(self, key_hash: str) -> list[str]:
+        """De andra nycklarna (SHA-256) som gått in från samma nät som den här de senaste `KEY_MEMORY_S`: för epoken är de
+        samma kapten (7.8, `Area._captain`), också när områdets process stängt emellan."""
+        return list(dict.fromkeys(h for owned in self._owned.values() if key_hash in owned
+                                  for h in owned if h != key_hash))
+
     def boat_in(self, addr: str) -> None:
         """En båt till från adressen (LobbyError: den har redan `BOATS_PER_ADDRESS`); `boat_out` när den går."""
         n = self._boats.get(addr, 0)

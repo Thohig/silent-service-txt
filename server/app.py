@@ -184,7 +184,8 @@ class Server:
         self.conns: dict[Seat, ServerConnection] = {}
         root = data if data is not None else data_dir()
         self.areas = Areas(root, self._deliver, rng=random.Random(seed), recalled=self._recalled, departed=self._departed, arrived=self._arrived,
-                           taken=self._taken, moved=self._moved, barred=lambda h: self.bans.moved_until(h))
+                           taken=self._taken, moved=self._moved, barred=lambda h: self.bans.moved_until(h),
+                           same=lambda h: self.guard.same(h))
         self.abandoned = Abandoned(root)            # de som förlorat sin plats och inte fått veta det (7.10)
         self.crossings = Crossings(root)            # båtarna på väg mellan områdena (7.7)
         self._entering: dict[int, tuple[str, str, str | None, dict]] = {}   # anslutningen → området, nyckeln, kortet, överfarten

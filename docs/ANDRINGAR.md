@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – 7.8 rättat efter granskningen: kärnladdningen, skytten som loggar ut och krigets ordning
+
+- **Kärnladdningen** avslutar epoken som en kärnladdning också när den sänker ett neutralt fartyg: skytten kallas hem, och
+  de andras slutrapport säger vem. Förut stod det att varje båt sänkt ett neutralt fartyg.
+- **Den som skjuter skarpt i fred**, loggar ut så att området stänger och sedan lämnar båten för ett annat hav (eller förlorar
+  platsen) kallas hem och får vänta, som den som är inne. Förut slapp han undan.
+- **En ensam person med två nycklar** räknas som en kapten också när området stängt emellan: lobbyn minns vilka nycklar som
+  gått in från samma nät. Omstartad lobby glömmer det.
+- **Ett krig som tippas** mitt på dagen får sina händelser i kalenderns ordning och med dess avstånd. Förut gick huvudstyrkan
+  före blockadlinjen.
+- **En jagare som håller B-36 nere** när kriget börjar fäller skarpt mot spelarna när den släppt den, inte signalladdningar.
+- **Var:** `sim/world.py`, `sim/weapons.py`, `sim/epok.py` (`_schedule`, `broke_peace`), `sim/campaign.py` (`new_phase`),
+  `server/handelser.py` (`Watch.left`), `server/omrade.py`, `server/granser.py` (`Guard.same`). Tester: `tests/test_epoken.py`.
+- **Kalibrering:** ingen. Ändringarna gäller bara hav med epok.
+
 ## 2026-12-22 – 7.8: epoken, kris som kan tippa
 
 - **I spel:** varje hav på servern börjar i fred den 20 oktober 1962. Karantänen kommer den 22 och kriget den 28, eller

@@ -135,17 +135,31 @@ class Epoch:
 
     def _watch(self, world: World) -> None:
         for v in world.contacts:
-            if not isinstance(v, Torpedo) or v.side != "own" or v.spec.exercise or v.owner_id is None or v.id in self._seen:
+            if not self._new_shot(v):
                 continue
             self._seen.add(v.id)
             self._note(v.owner_id, v.launch_t).shots += 1
-            hit = self.attacked.get(v.owner_id)
-            if hit is None or v.launch_t - hit > DEFENCE_S:
+            if not self._defence(v):
                 self.peace_shots.setdefault(v.owner_id, v.launch_t)
         for vid, boat in world.mission.get("sunk_by", {}).items():
             if vid not in self._seen:
                 self._seen.add(vid)
                 self._note(boat, world.time).sunk += 1
+
+    def _new_shot(self, v: Any) -> bool:
+        """En skarp torped ur en båt, inte räknad än."""
+        return isinstance(v, Torpedo) and v.side == "own" and not v.spec.exercise and v.owner_id is not None and \
+            v.id not in self._seen
+
+    def _defence(self, v: Torpedo) -> bool:
+        hit = self.attacked.get(v.owner_id)
+        return hit is not None and v.launch_t - hit <= DEFENCE_S
+
+    def broke_peace(self, world: World, boat_id: str) -> bool:
+        """Har båten skjutit skarpt mot ordern, också ett skott som `step` inte hunnit räkna? Ändrar inget (servern
+        frågar när kaptenen lämnar båten)."""
+        return boat_id in self.peace_shots or not self.at_war and any(
+            self._new_shot(v) and v.owner_id == boat_id and not self._defence(v) for v in world.contacts)
 
     def _note(self, boat: str, t: int) -> Incident:
         """Händelsen som skottet eller sänkningen hör till: båtens senaste, eller en ny."""
@@ -173,18 +187,20 @@ class Epoch:
                            "shots": sum(i.shots for i in by), "sunk": sum(i.sunk for i in by)})
         base = (CRISIS_AT if phase == CRISIS else WAR_AT)[0]
         rng = random.Random(theatre.rng.random())
-        self.due = sorted((self._event_t(c, base, now), c.name, rng.random()) for c in self.events(phase))
+        self.due = self._schedule(self.events(phase), base, now, rng)
         if phase == WAR and world.sea_end is not None:
             world.sea_end = min(world.sea_end, now + WAR_LASTS_S)
         theatre.new_phase(world, phase, PHASE_TEXT[phase].format(area=theatre.area_name.upper(),
                                                                  why=WHY_TIPPED if by else ""))
 
-    def _event_t(self, c: Crisis, base: int, now: int) -> int:
-        """Händelsen så många dagar efter lägets början som i kalendern, på samma klockslag (telegrammen säger "i natt")."""
-        t = (self.day(now) - date_day(self.adef.date) + c.day - base) * 86400 + c.clock - self.adef.start_clock
-        while t < now:
-            t += 86400
-        return t
+    def _schedule(self, events: tuple[Crisis, ...], base: int, now: int, rng: random.Random) -> list[tuple[int, str, float]]:
+        """Lägets händelser så många dagar efter dess början som i kalendern, på samma klockslag (telegrammen säger "i natt").
+        Har den första redan passerat i dag flyttas alla lika många hela dygn: ordningen och avstånden är kalenderns."""
+        day0 = self.day(now) - date_day(self.adef.date) - base
+        due = [((day0 + c.day) * 86400 + c.clock - self.adef.start_clock, c.name, rng.random()) for c in events]
+        late = now - min((t for t, _, _ in due), default=now)
+        shift = -(-late // 86400) * 86400 if late > 0 else 0
+        return sorted((t + shift, name, seed) for t, name, seed in due)
 
     # ------------------------------------------------------------------ slutrapporten
     def debrief(self, scenario: Scenario, key: str, outcome: dict[str, Any]) -> dict[str, Any]:
