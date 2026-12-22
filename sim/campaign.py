@@ -755,6 +755,12 @@ class WorldTheatre(Theatre):
             self._withdraw(a)
         a.queue.append(Transfer(step, final, asked))
 
+    def moved_out(self, boat, to: str) -> None:
+        """Staben omplacerar båten till grannen `to` (A4): dess uppgift här är inställd, och inget mer sänds till den."""
+        a = self.assignment(boat)
+        a.queue, a.transfer, a.bound, a.recall_queued = [], to, None, True
+        a.task = a.told_t = None
+
     def _transfer_message(self, item: Transfer) -> RadioMessage:
         leg, here = LEGS[(self.adef.key, item.area)], self.area_name.upper()
         head = "ER BEGÄRAN BEVILJAS." if item.asked else f"PATRULLEN I {here} ÄR SLUT."

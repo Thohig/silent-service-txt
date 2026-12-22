@@ -32,6 +32,7 @@ from .radio import RadioStation
 
 ASK_ORDER = "överfart djupt"    # ja på starpoms fråga; nej är `överfart fort`
 STEP_S = 10                     # så ofta ses vägen över
+MOVED_S = 30                    # omplacerad (A4): så länge har kaptenen på sig att läsa ordern innan båten lämnar havet
 LEAVE_S = 12                    # efter ordern: starpoms rad hinner fram innan båten lämnar havet
 ARRIVED_S = 2                   # lägesrapporten så snart efter inträdet (genomgången kommer efter 5 s)
 COURSE_OFF = 15                 # kursen mot kanten föreslås när den beordrade är längre ifrån
@@ -62,6 +63,7 @@ class PassageStation(Station):
         CommandSpec(r"(?:(?:överfart|overfart) )?(djupt|fort)(?: och långsamt)?", lambda m: PassChoice(m[1])),
     ]
 
+    moved: float | None = None  # staben omplacerar båten (A4): när kaptenen får gå in i området igen (unix-tid)
     trial_told = False          # stabens order efter provturen är lämnad (en gång; på klassen: hav sparade före fältet)
 
     def __init__(self, game):
@@ -165,11 +167,31 @@ class PassageStation(Station):
         if leg is not None:
             self._steer(leg)
 
+    def move_out(self, to: str, until: float) -> None:
+        """Staben omplacerar båten (A4, `sim.net.Room.move_out`): ordern på radion genast, och starpom för den ut därifrån
+        den är, med överfarten till grannområdet `to`. Kaptenen får varken veta vem som begärt det eller att andra frågats."""
+        here, sc = self._here(), self.game.scenario
+        if here is None or sc.theatre is None or leg(here, to) is None:
+            return
+        self.moved = until
+        if self.leaving is not None:            # redan på väg ut, dit kaptenen själv skulle
+            return
+        sc.theatre.moved_out(self.own, to)
+        self.game.station(RadioStation).relayed(RadioMessage(
+            f"FRÅN HUVUDSTABEN. {sc.boat_name} OMPLACERAS TILL {AREA_NAMES[to].upper()} OMEDELBART. STARPOM FÖR BÅTEN DIT. "
+            "PATRULLEN FORTSÄTTER DÄR.", {"tasks": (TASK,), "transfer": to}))
+        mode = DEEP if self._leg().gate is not None else None
+        self.leaving = (self.now + MOVED_S, mode)
+        self.game.say(Role.XO, "passage.leaving", {"to": to, "mode": mode, "hours": hours(self._leg(), mode),
+                                                   "moved": True}, kind="ack")
+
     def _depart(self, mode: str | None) -> None:
         """Ut ur havet: utfallet är båtens eget, och resan räknas ur valet och fröet (`overfart.resolve`)."""
         w = self.world
         hunted = any(w._hunting_us(ai, boat=self.own) for ai in w.ais)
         trip = resolve(self._here(), self.game.knowledge.transfer, mode, hunted, self.game.rng_for("överfart"))
+        if self.moved is not None:
+            trip["moved"] = self.moved          # lobbyn och klienten: omplacerad, och till när (A4)
         w.end("transferred", boat=self.own.id, trip=trip)
 
     def _trial_done(self) -> None:
@@ -261,7 +283,8 @@ def _ask(d: dict) -> str:
 
 def _leaving(d: dict) -> str:
     how = {DEEP: " Vi går djupt och långsamt genom passet.", FAST: " Vi går fort genom passet."}.get(d["mode"], "")
-    return (f"Uppfattat, kapten. Vi lämnar området och går mot {AREA_NAMES[d['to']]}, {days_text(d['hours'])}.{how} Jag tar "
+    start = "Kapten, starpom. Staben omplacerar oss." if d.get("moved") else "Uppfattat, kapten."
+    return (f"{start} Vi lämnar området och går mot {AREA_NAMES[d['to']]}, {days_text(d['hours'])}.{how} Jag tar "
             "befälet, gå ni och vila.")
 
 

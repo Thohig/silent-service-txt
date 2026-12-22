@@ -2,7 +2,7 @@
 // order. Platsens nyckel sparas så att en tappad förbindelse (eller en omladdad sida) tar tillbaka samma båt. I världen
 // är det spelarens nyckel (M5.2, server/spelare.py): anonym, ingen inloggning, och båten hör till den.
 import type { Kortfil } from "./kortfil";
-import { type Borta, type HarBat, type Overfart, ServerFel, Spel, type Handelse } from "./spel";
+import { type Borta, type HarBat, type Omplacerad, type Overfart, ServerFel, Spel, type Handelse } from "./spel";
 
 export const MAX_ORDER = 200;            // net.py MAX_ORDER_CHARS: längre stänger förbindelsen
 // Serverns hink (server/granser.py ORDER_BURST 20 i en följd, ORDERS_PER_S 10 i sekunden) stänger förbindelsen när
@@ -23,6 +23,7 @@ const SLUTGILTIGA = [
   ...RUMMET_BORTA, "rummet är fullt", "servern är full", "för många nya rum", "okänt meddelande",
   "felaktigt meddelande", "för många eller för långa meddelanden", "servern har en annan version",
   "området är fullt", "det finns inget sådant område", "ingen spelarnyckel",
+  "Omplacerad från",                                            // planens A4 (server/app.py Moved, Lyssnare.omplacerad)
   "ni har redan en båt i",                                      // en båt åt gången (H2): menyn frågar (Lyssnare.har)
   // k114-admin (server/app.py, planens A2): en spärr, och en spelare som servern tagit ur spelet
   "spärrad från servern", "servern tog er ur spelet",
@@ -58,6 +59,8 @@ export interface Lyssnare {
   har?(bat: HarBat): void;
   /** Platsen har gått till en annan kapten medan spelaren var borta (7.10): serverns text, och han väljer hav igen. */
   borta?(plats: Borta, text: string): void;
+  /** Staben har omplacerat spelaren från området (planens A4): menyn säger när han får komma tillbaka. */
+  omplacerad?(o: Omplacerad): void;
 }
 
 type SocketFabrik = (url: string) => WebSocket;
@@ -198,6 +201,7 @@ export class Anslutning {
     let slutSkal = "";
     let har: HarBat | null = null;
     let tagen: Borta | null = null;
+    let flyttad: Omplacerad | null = null;
     ws.onopen = () => {
       this.senastHord = this.nu();
       // `igen`: tillbaka efter ett avbrott, till båten där den är nu (har den gått på en överfart följer vi med)
@@ -214,6 +218,7 @@ export class Anslutning {
         slutSkal = err instanceof ServerFel ? err.message : `oläsligt meddelande: ${String(err)}`;
         har = err instanceof ServerFel ? err.har : null;
         tagen = err instanceof ServerFel ? err.borta : null;
+        flyttad = err instanceof ServerFel ? err.omplacerad : null;
         ws.close(1000, "fel");               // onclose säger varför och bestämmer om vi försöker igen
         return;
       }
@@ -255,6 +260,10 @@ export class Anslutning {
       }
       if (tagen && this.lyssnare.borta) {
         this.lyssnare.borta(tagen, skal);
+        return;
+      }
+      if (flyttad && this.lyssnare.omplacerad) {
+        this.lyssnare.omplacerad(flyttad);
         return;
       }
       const borta = RUMMET_BORTA.some((s) => skal.startsWith(s));

@@ -20,7 +20,7 @@ Delarna:
   och sedan texten, sorterna `o` (skicka till anslutningen), `e` (fel: stäng anslutningen), `f` och `k` (en båt har lämnat området, eller kommit in,
   `server/overfarter.py`), `t` (en frånvarande kaptens plats har gått till en annan, `server/overgivna.py`), `b` (kaptenen på
   anslutningen har förlorat sin plats och inte fått veta det: ingen ny båt, lobbyn säger det), `w` (området är
-  fullt: båten väntar vid kanten) och `x` (sparat, stänger).
+  fullt: båten väntar vid kanten), `m` (kaptenerna har röstat för att en båt omplaceras, `server/omplacering.py`) och `x` (sparat, stänger).
   Allt annat som skrivs till stdout går till stderr. Tar stdin slut (lobbyn borta) eller kommer SIGTERM/SIGINT:
   spara och sluta. Området sparas också när en kapten går och var 5:e spelminut (`SAVE_EVERY_GAME_S`), så att en
   process som dödas (minnet, systemd) bara förlorar det senaste. En rad som inte går att läsa hoppas över; faller
@@ -63,6 +63,7 @@ from sim.state import EPOCH
 
 from . import handelser, sparande
 from .handelser import EventLog, Watch, short
+from .omplacering import Moves
 from .spelare import NO_KEY, owner, valid_key
 
 FORMAT = "k114-omrade"
@@ -274,7 +275,9 @@ class Area:
         self.arrived: list[str] = []
         # kaptenerna vars plats gått till en annan (`_evict`) och som lobbyn inte kvitterat: numret → {id, spelare, bat}
         self.taken: dict[str, dict] = {}
+        self.moves = Moves(self)                    # omplaceringarna (planens A4)
         self.room = self._open(seed)
+        self.moves.opened()
         self._post_conn: dict[str, int] = {}
         self._unsent: list[str] = list(self.posts)      # utan kvittens när området stängdes: en gång till
         self._untold: list[str] = list(self.taken)
@@ -346,6 +349,7 @@ class Area:
         room.journal, room.journal_seq = list(state["journal"]), state["journal_seq"]
         room.marks = list(state["marks"])
         self._crossings(state)
+        self.moves.load(state.get("omplaceringar"))
         self._gone = [s for s in room.seats if s.claimed and not s.starpom]
         self.store.backup(sparande.BACKUP_OPEN_GAP_S)        # filen som lästes, innan den skrivs om
         return room
@@ -397,6 +401,7 @@ class Area:
         self.save()
         seed = random.Random(f"{self.room.seed}:epok{self.epoch}").randrange(1_000_000)
         self.room = self._end_epoch(seed, self.epoch, self.former, self.owners, "havet")
+        self.moves.restart()
         self.clock = Clock(self.room.step, self.conns.values, now=self.clock.last)
         self._saved_game_t = self.room.games[0].now
         self._write_summary()
@@ -418,7 +423,8 @@ class Area:
     # ------------------------------------------------------------------ anslutningarna
     def enter(self, c: int, player: str | None = None, addr: str | None = None,
               chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
-              offers: list[str] | None = None, tell: bool = True) -> list[tuple[int, str, str]]:
+              offers: list[str] | None = None, tell: bool = True,
+              barred: float | None = None) -> list[tuple[int, str, str]]:
         """En spelare går in med sin nyckel (`spelare.py`), som klienten skapat och sparat innan. Båten som hör till
         nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan nyckel får en båt som har en ägare.
         Utan nyckel (eller en som inte ser ut som en) går ingen in: servern skapar aldrig nyckeln själv, för en båt
@@ -428,6 +434,7 @@ class Area:
         `w` om området är fullt (lobbyn försöker igen). Har han redan en båt i havet här är det den, och den andra väntar.
         ended: varför kaptenens förra båt är borta när området inte vet det (lobbyn: hamnen stängde, `server/hamnen.py`).
         offers: det starpom inte erbjudit spelaren förut (klienten minns, H2).
+        barred: när den som staben nyss omplacerat får begära och rösta igen (unix-tid, lobbyns spärrlista, A4).
         Har hans plats gått till en annan (`taken`) och lobbyn inte kvitterat får han ingen ny båt utan att veta varför:
         ramen `b`, efter beskedet självt (`t`). Har han en levande båt, här, på väg hit eller i ett annat hav (tell False,
         lobbyn), är beskedet gammalt och stryks.
@@ -468,6 +475,7 @@ class Area:
         self.seen[n] = time.time()
         self.conns[c] = seat
         self.addrs[c] = addr
+        self.moves.entered(n, new or came, barred)
         g = self.room.games[n]
         if came:
             self.arrived = [*self.arrived, crossing["id"]][-ARRIVED_KEPT:]
@@ -706,6 +714,9 @@ class Area:
         # still när rummet har sina `MARKS_KEPT`)
         last = self.room.marks[-1] if self.room.marks else None
         try:
+            args = json.loads(text).get("a")
+            if args and isinstance(args[0], str):
+                self.moves.before(seat.n, args[0])          # en begäran om omplacering (A4): får han?
             seat.handle(text)
         except Exception as e:                              # vad som helst från klienten stänger bara den
             print(f"{self.key}: anslutning {c}: {type(e).__name__}: {e}", file=sys.stderr)
@@ -817,6 +828,7 @@ class Area:
         by_seat = {id(s): c for c, s in self.conns.items()}
         out = [(by_seat[id(seat)], "o", out) for seat, out in self.clock.frame(now) if id(seat) in by_seat]
         self.watch.poll()                           # händelseloggen: skott, sänkningar, hemkallelser, krisen
+        out += self.moves.poll()
         out += self._departures()
         out += self._idle()
         for h in self.recalled:                     # till lobbyn, inte till en anslutning
@@ -838,6 +850,7 @@ class Area:
                 "journal": room.journal or [], "journal_seq": room.journal_seq, "marks": room.marks or [],
                 "posts": list(self.posts.values()), "arrived": self.arrived, "fransagna": list(self.taken.values()),
                 "epoch": self.epoch, "code_epoch": EPOCH, "former": self.former, "why": self.why,
+                "omplaceringar": self.moves.state(),
                 "seats": [{"owner": o, "seen": self.last_seen(s.n, now), "claimed": s.claimed, "starpom": s.starpom,
                            "starpom_t": s.starpom_t} for s, o in zip(room.seats, self.owners)]}
 
@@ -1008,7 +1021,9 @@ async def _serve(area: Area, out) -> None:
                     if op == "enter":
                         emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr"), msg.get("kort"),
                                         msg.get("overfart"), msg.get("slut"), msg.get("erbjud"),
-                                        bool(msg.get("besked", True))))
+                                        bool(msg.get("besked", True)), msg.get("omplacerad")))
+                    elif op == "omplacera":         # lobbyn har spärrat kaptenen och valt området (A4)
+                        area.moves.go(str(msg["spelare"]), str(msg["till"]), float(msg["tid"]))
                     elif op == "kvitto":            # lobbyn har överfarten (7.7)
                         area.received(str(msg["id"]))
                     elif op == "kvitto_plats":      # … och beskedet till den som förlorat sin plats (7.10)
@@ -1074,12 +1089,17 @@ class AreaProcess:
     def __init__(self, key: str, path: Path, seed: int, deliver: Send,
                  recalled: Callable[[str], None] | None = None,
                  departed: Callable[[int, dict], bool] | None = None, arrived: Callable[[str], None] | None = None,
-                 taken: Callable[[str, dict], bool] | None = None) -> None:
+                 taken: Callable[[str, dict], bool] | None = None,
+                 moved: Callable[[str, str], tuple[str, float]] | None = None,
+                 barred: Callable[[str], float | None] | None = None) -> None:
         """recalled(ägaren): en båt i området har kallats hem för att ha sänkt en egen båt (planens A3). departed(anslutningen
         eller -1, överfarten): en båt har lämnat området (7.7), sant när lobbyn har den i sin fil; arrived(numret): en har
-        kommit in. taken(området, {id, spelare, bat}): ägarens plats har gått till en annan (7.10), sant när det står i lobbyns fil."""
+        kommit in. taken(området, {id, spelare, bat}): ägarens plats har gått till en annan (7.10), sant när det står i lobbyns fil.
+        moved(området, ägaren): kaptenerna har röstat för att hans båt omplaceras (A4), svaret är dit den ska och när han får
+        komma tillbaka; barred(ägaren): när den som omplacerats får begära och rösta igen."""
         self.key, self.path, self.seed, self.deliver = key, path, seed, deliver
         self.recalled, self.departed, self.arrived, self.taken = recalled, departed, arrived, taken
+        self.moved, self.barred = moved, barred
         self.conns: set[int] = set()
         # anslutningarna som har en båt (hälsningen har kommit), inte de som väntar vid kanten eller just fått nej:
         # bara de räknas mot områdets `BOATS`
@@ -1114,6 +1134,14 @@ class AreaProcess:
                             self.recalled(h)
                         except Exception as e:      # lobbyn går vidare; raden står i områdets logg
                             print(f"{self.key}: hemkallelsen: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+                elif kind == "m":
+                    try:
+                        h = str(json.loads(text)["spelare"])
+                        if self.moved is not None:
+                            to, until = self.moved(self.key, h)
+                            self._send({"op": "omplacera", "spelare": h, "till": to, "tid": until})
+                    except Exception as e:
+                        print(f"{self.key}: omplaceringen: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
                 elif kind == "t":
                     try:
                         post = json.loads(text)
@@ -1166,6 +1194,8 @@ class AreaProcess:
         self.conns.add(c)
         msg = {"op": "enter", "c": c, "player": player, "addr": addr, "kort": chart, "slut": ended, "erbjud": offers,
                "besked": tell}
+        if self.barred is not None and valid_key(player) and (until := self.barred(owner(player))) is not None:
+            msg["omplacerad"] = until
         if crossing is not None:
             msg["overfart"] = {"id": crossing["id"], "bag": crossing["bag"]}
         self._send(msg)
@@ -1226,10 +1256,13 @@ class Areas:
     def __init__(self, root: Path, deliver: Send, rng: random.Random | None = None,
                  recalled: Callable[[str], None] | None = None,
                  departed: Callable[[int, dict], bool] | None = None, arrived: Callable[[str], None] | None = None,
-                 taken: Callable[[str, dict], bool] | None = None) -> None:
+                 taken: Callable[[str, dict], bool] | None = None,
+                 moved: Callable[[str, str], tuple[str, float]] | None = None,
+                 barred: Callable[[str], float | None] | None = None) -> None:
         self.root = Path(root)
         self.deliver = deliver
         self.recalled, self.departed, self.arrived, self.taken = recalled, departed, arrived, taken
+        self.moved, self.barred = moved, barred
         self.rng = rng or random.Random()
         self.open: dict[str, AreaProcess] = {}
         self._lock = asyncio.Lock()
@@ -1282,7 +1315,7 @@ class Areas:
             p = None
         if p is None:
             p = AreaProcess(key, area_path(self.root, key), self.rng.randrange(1_000_000), self.deliver,
-                            self.recalled, self.departed, self.arrived, self.taken)
+                            self.recalled, self.departed, self.arrived, self.taken, self.moved, self.barred)
             await p.start()
             self.open[key] = p
         return p
@@ -1329,6 +1362,11 @@ class Areas:
         s = sparande.Store(area_path(self.root, key), key).read_summary()
         at = s.get("plats_fran") if s is not None else None
         return isinstance(at, (int, float)) and time.time() >= at
+
+    def has_room(self, key: str) -> bool:
+        """Kan en omplacerad båt gå in i området nu (A4)? Ett område som ingen öppnat än har plats."""
+        store = sparande.Store(area_path(self.root, key), key)
+        return self.place_free(key) or key not in self.open and store.read_summary() is None and not store.candidates()
 
     async def give_up(self, key: str, h: str) -> None:
         """Spelaren `h` lämnar sin båt i området (`Area.give_up`)."""

@@ -49,6 +49,7 @@ export type Handelse = ReportDelivered | SoundHeard | OwnSoundMade | TimeScaleCh
  * spelets tid, och hur länge den tar i verklig tid. `vantar`: området eller världen är full, båten väntar vid kanten. */
 export interface Overfart {
   fran: string; till: string; bat: string; dygn: number; resa_s: number; kvar_s: number; vantar: boolean; rader: string[];
+  omplacerad?: Omplacerad;                              // staben skickade båten dit (planens A4)
 }
 
 /** Spelarens båt i ett annat hav än det han valde (H2, server/app.py HasBoat). */
@@ -56,9 +57,13 @@ export interface HarBat { omrade: string; bat: string; pavag: boolean }
 
 /** Spelarens plats har gått till en annan kapten medan han var borta (7.10, server/app.py LostPlace). */
 export interface Borta { omrade: string; bat: string }
+/** Staben har omplacerat spelaren från `omrade`, dit han får komma igen `till` (unix-tid i sekunder; planens A4,
+ * server/app.py Moved). `bat`, `vart`: båten väntar vid kanten till ett fullt område. */
+export interface Omplacerad { omrade: string; till: number; bat?: string; vart?: string }
 
 export class ServerFel extends Error {
-  constructor(text: string, readonly har: HarBat | null = null, readonly borta: Borta | null = null) {
+  constructor(text: string, readonly har: HarBat | null = null, readonly borta: Borta | null = null,
+    readonly omplacerad: Omplacerad | null = null) {
     super(text);
   }
 }
@@ -85,7 +90,7 @@ export class Spel {
     this.senast = null;
     this.antecknat = 0;
     if ("error" in msg) throw new ServerFel(String(msg["error"]), (msg["har"] as unknown as HarBat | undefined) ?? null,
-      (msg["borta"] as unknown as Borta | undefined) ?? null);
+      (msg["borta"] as unknown as Borta | undefined) ?? null, (msg["omplacerad"] as unknown as Omplacerad | undefined) ?? null);
     if ("overfart" in msg) {
       this.overfart = msg["overfart"] as unknown as Overfart;
       this.senast = "overfart";

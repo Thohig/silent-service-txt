@@ -76,6 +76,14 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   "vi behöver periskopdjup och sedan sänd rapport" (`held`); "vi är uppe" bara när vi är det.
   En station som frågar om kaptenens egen order visas som FRÅGA i huvudraden ("ja upprepar") och "Fråga: ja =
   … igen" i vyernas orderrad (`StatusSnapshot.question`), förslag som förut (2026-11-26).
+- **Omplaceringen** (`sim/stations/radio/moves.py`, A4 2026-12-22; bara i världen, reglerna i `server/omplacering.py`,
+  `docs/SERVER.md` § 3): `begär omplacering B-130` väntar till nästa sambandstid (`radio.move.queued`, raden Begäran i
+  översikten). På periskopdjup sänder radion den själv: en kort rapport med läget, en grupp längre än den vanliga, med samma
+  pejlrisk. Är vi djupare föreslår radion periskopdjup (`radio.move.up`); aldrig medan de har oss eller ett hot är nära, då
+  väntar den till nästa sambandstid. Stabens fråga om en annan båt är ett telegram som väcker i hytten, och raden Staben
+  frågar står i översikten tills den är besvarad eller tiden är ute. Svaret är egna ord, `staben ja` och `staben nej`, så
+  att ett `ja` till ett förslag aldrig blir en röst; det sänds inte på kortvåg. Den som omplaceras får bara ordern
+  (`PassageStation.move_out`): starpom tar befälet och båten lämnar området efter 30 s, utan ett ord om vem som begärt det.
 - **Huvudstaben** (`sim/headquarters.py`, R3; ägs av radion, läser aldrig världen): vet bara vad vi
   sänt (`ReportTransmitted`, avbrutna räknas inte). Svarar vid nästa sambandstillfälle, före
   scenariots och krigsskådeplatsens telegram (som staben läser först, `read_order`: krig, ny uppgift,

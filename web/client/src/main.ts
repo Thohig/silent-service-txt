@@ -6,7 +6,7 @@ import { klocka } from "./format";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
 import { hamtaKortfil, type HamtaKort } from "./kortfil";
-import { harErbjudits, kvarAttErbjuda, PLATSEN_BORTA, senasteBat, sparaBat } from "./minbat";
+import { harErbjudits, kvarAttErbjuda, omplacerad, omplaceradText, PLATSEN_BORTA, senasteBat, sparaBat, sparaOmplacerad } from "./minbat";
 import { Handbok, Inledning, Installningar, LamnaBaten } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
@@ -14,7 +14,7 @@ import type { Pinglage } from "./ljud/pingar";
 import { Menyljud } from "./ljud/menyljud";
 import { type MenyVal, omradesNamn, type Omradena, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
-import type { Borta, HarBat, Spel } from "./spel";
+import type { Borta, HarBat, Omplacerad, Spel } from "./spel";
 import { Tal } from "./tal";
 import { fonstret, telefonvarning } from "./telefon";
 import { type Kropp, lasFarger, lasKort, sattFarger, sattKort } from "./tema";
@@ -160,6 +160,7 @@ export class Klient {
         epok: (area: string) => sparadEpok(this.m.forvaring, this.m.adress, area),
         nyckel: () => spelarNyckel(this.m.forvaring, this.m.adress) !== null,
         ga: (area: string) => this.varlden(area),
+        omplacerad: () => omplacerad(this.m.forvaring, this.m.adress),
         bat: () => senasteBat(this.m.forvaring, this.m.adress),
       } } : {}),
       utveckling: this.m.utveckling ?? false,
@@ -265,6 +266,13 @@ export class Klient {
     this.start(`${text.charAt(0).toUpperCase()}${text.slice(1)}. Välj hav, så får ni en ny båt.`);
   }
 
+  /** Staben har omplacerat spelaren (planens A4): menyn säger varifrån och när han får komma tillbaka. */
+  private omplacerad(o: Omplacerad): void {
+    sparaOmplacerad(this.m.forvaring, this.m.adress, o);
+    if (o.bat && o.vart) sparaBat(this.m.forvaring, this.m.adress, { omrade: o.vart, bat: o.bat, nar: "", slut: null, pavag: true });
+    this.start(omplaceradText(o, omradesNamn));
+  }
+
   private anslut(v: MenyVal): void {
     if (v.oppning.op !== "enter") this.valdRad = null;
     this.menyn?.stopp();
@@ -307,10 +315,12 @@ export class Klient {
     });
     const a: Anslutning = new Anslutning(this.m.adress!, v.oppning, {
       ...lyss,
+      omplacerad: (o) => this.omplacerad(o),
       borta: (plats, text) => this.platsenBorta(plats, text),
       har: (bat) => { if (v.oppning.op === "enter") this.lamnaBaten(v.oppning.area, bat, v.oppning.lamna ?? []); },
       overfart: (o, ga) => {
         this.pavag = true;
+        if (o.omplacerad) sparaOmplacerad(this.m.forvaring, this.m.adress, o.omplacerad);
         sparaBat(this.m.forvaring, this.m.adress, { omrade: o.till, bat: o.bat, nar: "", slut: null, pavag: true });
         if (this.skarm) this.skarm.resan(a.spel);
         else status.textContent = o.rader.join(" ");

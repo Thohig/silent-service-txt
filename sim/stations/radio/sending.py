@@ -80,6 +80,17 @@ class SendingMixin:
                 "speed_err": abs(c.speed - v.state.speed)})
         return out
 
+    def _transmit(self, r: SentReport) -> None:
+        """Börja sända rapporten r på kortvåg."""
+        secs = r.duration_s
+        self.own.sys.transmit_until = self.now + secs
+        self.tx_done_t = self.now + secs
+        self._tx, self._tx_start = r, self.now
+        risk, q = self.risk(secs)
+        self.say("radio.sending", {"kind": r.kind, "groups": r.groups, "seconds": secs,
+                                   "contacts": len(r.contacts), "risk": risk},
+                 kind="ack", quality=q)
+
     def _emit_hf(self, seconds: float) -> None:
         """Sändningen hörs i etern så länge den pågick: fiendens pejlnät (enemy.py)."""
         st = self.own.state

@@ -133,6 +133,8 @@ def trip_lines(bag: dict, waiting: str | None = None) -> list[str]:
     out = [f"{bag['name']} går från {AREA_NAMES[bag['from']]} till {to}, {days_text(bag['hours'])}."]
     if way.gate is not None and bag.get("mode"):
         out.append(f"{'Djupt och långsamt' if bag['mode'] == DEEP else 'Fort'} genom {way.gate.name}.")
+    if bag.get("moved"):
+        out.insert(0, f"Staben har omplacerat {bag['name']} från {AREA_NAMES[bag['from']]}.")
     if waiting == AREA:
         out.append(f"Alla platser i {to} är tagna: båten väntar vid kanten, och vi går in så snart en blir ledig. "
                    "Vill ni inte vänta kan ni lämna båten och välja ett annat hav i menyn.")

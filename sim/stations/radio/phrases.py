@@ -10,9 +10,9 @@ from .common import VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEP
 
 
 KIND_SV = {"full": "rapporten", "short": "kort rapport", "contact": "rapport om kontakten",
-           "area": "begäran om ett nytt område"}
+           "area": "begäran om ett nytt område", "move": "begäran om omplacering"}
 KIND_RU = {"full": "донесение", "short": "короткое донесение", "contact": "донесение о цели",
-           "area": "запрос о новом районе"}
+           "area": "запрос о новом районе", "move": "запрос о переводе лодки"}
 RISK_RU = {"liten": "малый", "måttlig": "умеренный", "stor": "большой"}
 
 
@@ -140,7 +140,15 @@ PHRASES = {
     "radio.garbled": lambda d: "Kapten, radio. Långvågen kom in stympad, " + _why_garbled(d["why"])
     + ". Vi lyssnar vidare på omsändningen." + (f" Föreslår {d['what']}." if d.get("what") else ""),
     "radio.message": lambda d: f"Kapten, radio. Radiogram nummer {d['telegram']} från huvudstaben"
-    + (", på långvåg." if d.get("via") == "vlf" else "."),
+    + (", på långvåg." if d.get("via") == "vlf" else ".")
+    + (f" Staben frågar om {d['ask']} ska omplaceras. Instämmer ni? Svara: staben ja, eller staben nej."
+       if d.get("ask") else ""),
+    "radio.move.queued": lambda d: f"Uppfattat. Begäran om omplacering av {d['boat']} sänds vid "
+    + (f"sambandstiden kl {d['clock']}" if d.get("clock") else "nästa sambandstid")
+    + ", med vårt läge. Vi behöver periskopdjup då. Staben frågar de andra; blir det inget hör vi inget mer.",
+    "radio.move.up": lambda d: f"Kapten, radio. Sambandstiden är öppen och begäran om {d['boat']} är inte sänd. "
+    "Föreslår periskopdjup.",
+    "radio.vote": lambda d: f"Uppfattat, kapten. Jag svarar staben {'ja' if d['yes'] else 'nej'} om {d['boat']}.",
     "radio.nothing": lambda d: "Sambandstillfälle: inga nya meddelanden till oss.",
     "radio.missed": lambda d: "Kapten, vi missade sambandstillfället. " + (
         f"Staben sänder om radiogrammen vid nästa, kl {d['next']}." if d.get("next") else
@@ -263,7 +271,12 @@ RU_PHRASES = {
         w for w, on in (("подвсплыть", "depth" in d["why"]), ("сбавить ход", "speed" in d["why"])) if on)
         + "." if d.get("what") else ""),
     "radio.message": lambda d: f"{R.CAPTAIN}, радист. Радиограмма из Главного штаба"
-    + (" на сверхдлинных волнах." if d.get("via") == "vlf" else "."),
+    + (" на сверхдлинных волнах." if d.get("via") == "vlf" else ".")
+    + (" Штаб спрашивает, согласны ли вы на перевод другой лодки." if d.get("ask") else ""),
+    "radio.move.queued": lambda d: "Есть. Запрос о переводе лодки передадим в ближайший сеанс связи.",
+    "radio.move.up": lambda d: f"{R.CAPTAIN}, радист. Идёт сеанс связи, запрос о переводе лодки не передан. "
+    "Предлагаю перископную глубину.",
+    "radio.vote": lambda d: f"Есть. Отвечаем штабу: {'согласны' if d['yes'] else 'не согласны'}.",
     "radio.nothing": lambda d: "Сеанс связи: новых радиограмм для нас нет.",
     "radio.missed": lambda d: f"{R.CAPTAIN}, мы пропустили сеанс связи. " + (
         f"Штаб повторит радиограммы в {d['next']}." if d.get("next") else

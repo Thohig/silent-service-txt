@@ -13,7 +13,8 @@ import type { Sida } from "./sidor";
 import type { Oppning, Plats } from "./anslutning";
 import type { Menyljud } from "./ljud/menyljud";
 import { bild, type Ruta } from "./menybild";
-import { batRad, type Senast } from "./minbat";
+import { batRad, omplaceradText, type Senast } from "./minbat";
+import type { Omplacerad } from "./spel";
 import { MENY, meddelande, radioVid, remsaVid, sandning, stilCss } from "./menytext";
 import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
 
@@ -48,6 +49,7 @@ export interface Varlden {
   epok: (area: string) => number | null;
   nyckel?: () => boolean;                               // spelaren har en nyckel för servern (kanske en båt i världen)
   ga: (area: string) => void;
+  omplacerad?: () => Omplacerad | null;                 // staben har omplacerat spelaren (planens A4), tills han får komma igen
   bat?: () => Senast | null;                            // spelarens senaste båt (minbat.ts)
 }
 
@@ -296,9 +298,13 @@ export class Startmeny {
     const bat = varlden?.bat?.() ?? null;
     const ute = bat && !bat.slut ? MENY.omraden.find((a) => a.nyckel === bat.omrade) : undefined;
     const hav = (a: (typeof MENY.omraden)[number], over: { id?: string; etikett?: string; verkstad?: boolean } = {}) => {
+      const flyttad = () => {
+        const o = varlden?.omplacerad?.() ?? null;
+        return o?.omrade === a.nyckel ? [el("p", "", omplaceradText(o, omradesNamn))] : [];
+      };
       const rapport = () => (varlden?.bat?.()?.omrade === a.nyckel ? [el("p", "", batRad(varlden.bat()!, omradesNamn))] : []);
       this.rader.push({ typ: "val", id: `_omrade_${a.nyckel}`, etikett: a.etikett, ...over, omrade: a.nyckel,
-        beskrivning: () => server && varlden ? [el("b", "", a.titel), el("p", "", a.om), ...rapport(),
+        beskrivning: () => server && varlden ? [el("b", "", a.titel), el("p", "", a.om), ...flyttad(), ...rapport(),
           ...omradesRader(a.nyckel, this.lage, varlden.epok(a.nyckel), varlden.nyckel?.() ?? false, varlden.bat?.() ?? null)
             .map((t) => el("p", "dim", t)),
           el("p", "dim", "Enter går ombord.")] : ingenServer(),

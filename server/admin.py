@@ -7,7 +7,8 @@ områdena läser det direkt ur datamappen.
 
     k114-admin batar                          båtarna per område: plats, id, läge, ägare och adress (hashernas början)
     k114-admin logg [-n 50] [--omrade K] [--slag S] [--vem HASH] [--json]
-                                              händelseloggens senaste rader (`server/handelser.py`)
+                                              händelseloggens senaste rader (`server/handelser.py`); `--typ` är
+                                              detsamma som `--slag` (`logg --typ omplacering`, planens A4)
     k114-admin sparka HASH                    ta ut en spelare eller adress: båten till starpom
     k114-admin sparra spelare|adress HASH TID [--skal TEXT]
                                               spärra till en tid (30m, 12h, 7d, 2w); den som är inne tas ut
@@ -182,7 +183,7 @@ def cmd_sparka(args) -> int:
 
 def _ban_line(b: dict) -> str:
     till = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(b["till"]))
-    return f"{b['slag']:<8} {b['hash']}  till {till}" + (f"  ({b['skal']})" if b.get("skal") else "")
+    return f"{b['slag']:<8} {b['hash']}  till {till}" + (f"  från {b['omrade']}" if b.get("omrade") else "") + (f"  ({b['skal']})" if b.get("skal") else "")
 
 
 def cmd_sparra(args) -> int:
@@ -281,7 +282,7 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser("logg", help="händelseloggens senaste rader")
     s.add_argument("-n", type=int, default=50)
     s.add_argument("--omrade")
-    s.add_argument("--slag")
+    s.add_argument("--slag", "--typ", help="ett slag av händelse, t.ex. skott eller omplacering")
     s.add_argument("--vem", help="en spelares eller adress hash (början)")
     s.add_argument("--json", action="store_true")
     s.set_defaults(go=cmd_logg)

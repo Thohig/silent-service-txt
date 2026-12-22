@@ -43,7 +43,8 @@ def valid(post) -> bool:
         return False
     bag = post.get("bag")
     return isinstance(bag, dict) and leg(bag.get("from"), bag.get("to")) is not None and \
-        isinstance(bag.get("hours"), (int, float)) and isinstance(bag.get("name"), str)
+        isinstance(bag.get("hours"), (int, float)) and isinstance(bag.get("name"), str) and \
+        isinstance(bag.get("moved", 0), (int, float))
 
 
 class Crossings:
@@ -152,4 +153,5 @@ class Crossings:
         return json.dumps({"overfart": {
             "fran": b["from"], "till": b["to"], "bat": b["name"], "dygn": math.ceil(b["hours"] / 24.0),
             "resa_s": round(max(1.0, post["due"] - post["left"]), 1), "kvar_s": round(self.left_s(post), 1),
+            **({"omplacerad": {"omrade": b["from"], "till": b["moved"]}} if b.get("moved") else {}),      # A4
             "vantar": waiting is not None, "rader": trip_lines(b, waiting)}}, ensure_ascii=False)

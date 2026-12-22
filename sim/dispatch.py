@@ -23,7 +23,7 @@ POSITION_GROUPS = 2
 CONTACT_GROUPS = 3          # klass, läge, kurs och fart
 CONVOY_GROUPS = 2
 EVENT_GROUPS = 1
-AREA_GROUPS = 1                     # begäran om ett nytt område (7.7)
+AREA_GROUPS = 1                     # begäran om ett nytt område (7.7), eller om att staben omplacerar en annan båt (A4)
 MAX_CONTACTS = 5            # fler än så får inte plats i en rapport: de viktigaste först
 REPORT_MIN_QUALITY = Quality.OSAKER
 
@@ -55,19 +55,20 @@ class ReportedConvoy:
 class SentReport:
     """Det vi sänt (eller börjat sända) till staben."""
     t: int
-    kind: str                           # "full", "short", "contact", "area" (begäran om ett nytt område, 7.7)
+    kind: str                           # "full", "short", "contact", "area" (begäran om ett nytt område, 7.7), "move" (A4)
     position: tuple[float, float, float]   # bestick x, y, σ nm
     contacts: tuple[ReportedContact, ...] = ()
     convoy: ReportedConvoy | None = None
     events: tuple[str, ...] = ()        # "photo", "hit", "hunted"
     number: int = 0                     # utgående nummer ombord
     area: str | None = None             # begäran: områdets nyckel (`overfart.AREA_NAMES`)
+    move: str | None = None             # begäran om omplacering: båtens namn (A4)
 
     @property
     def groups(self) -> int:
         return (HEADER_GROUPS + POSITION_GROUPS + CONTACT_GROUPS * len(self.contacts)
                 + (CONVOY_GROUPS if self.convoy else 0) + EVENT_GROUPS * len(self.events)
-                + (AREA_GROUPS if self.area else 0))
+                + (AREA_GROUPS if self.area or self.move else 0))
 
     @property
     def duration_s(self) -> int:
@@ -134,6 +135,8 @@ def report_text(r: SentReport) -> str:
         parts.append(EVENT_TEXT.get(e, e.upper()) + ".")
     if r.area is not None:
         parts.append(f"BEGÄR NYTT OMRÅDE: {AREA_NAMES[r.area].upper()}.")
+    if r.move is not None:
+        parts.append(f"BEGÄR OMPLACERING AV {r.move}.")
     if r.kind == "short" and not r.events:
         parts.append("INGET ATT RAPPORTERA.")
     return " ".join(parts)

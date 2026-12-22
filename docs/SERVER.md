@@ -275,7 +275,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   fil, och gamla rader försvinner av sig själva. I området: `in` och `ut` (med `sparkad` eller `vantan`), `skott` (en
   skarp torped ur en båt, inte övningstorpeder), `sankt` (vems torped), `bat_sankt` (av vem), `hemkallad`, `kris` (ett
   steg i krisens kalender), `fel` (markeringens nummer, aldrig texten), `lamnad` (för ett annat hav), `overgiven` (platsen
-  gick till en annan, `borta_h`) och `epok`. Skotten, sänkningarna, hemkallelserna
+  gick till en annan, `borta_h`), `omplacering` (A4) och `epok`. Skotten, sänkningarna, hemkallelserna
   och krisen läser områdets process ur sanningen efter varje steg (`Watch`): det ändrar inte spelet (ingen dragning,
   ingen prenumeration, inget som sparas). I lobbyn: `sparr`, `sparr_hav`, `nekad` (en spärrad försökte komma in, högst
   en rad per spärr och timme), `sparkad` och `starta_om`. Personerna står som `spelare` (spelarnyckelns SHA-256) och
@@ -294,7 +294,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   | kommando | vad |
   |---|---|
   | `batar [--json]` | båtarna per område: plats, båtens id, läget (kapten, starpom, borta, vila, ledig, slut), ägaren och adressen (hasharnas början), när den senast hade sin kapten; rummen med kod |
-  | `logg [-n 50] [--omrade K] [--slag S] [--vem HASH] [--json]` | loggens senaste händelser, i tidsordning |
+  | `logg [-n 50] [--omrade K] [--slag S] [--vem HASH] [--json]` | loggens senaste händelser, i tidsordning (`--typ` är detsamma som `--slag`) |
   | `sparka HASH` | ta ut spelaren eller adressen: i ett område tar starpom befälet genast (ingen väntan), och klienten försöker inte igen (men en omladdad sida går in: spärra för att hålla någon ute) |
   | `sparra spelare\|adress HASH TID [--skal TEXT]` | spärra till en tid (`30m`, `12h`, `7d`, `2w`); den som är inne tas ut |
   | `hav HASH` | häv spärren |
@@ -357,6 +357,40 @@ behöver se loggen. Inga namn och ingen chatt; spelaren bara som nyckelns hash, 
   en gång, väntan och spärren andra gången (som aldrig kortar en längre spärr av administratören), beskedet, klientens
   slutgiltiga fel, bara overksamheten utan väntan; över nätet mot en lokalt startad server: närvaron stänger inget, den
   hemkallade får beskedet, och en egen båt sänkt i områdets process ger lobbyns väntan), och klientens `test/anslutning.test.ts`.
+
+### Omplacering genom omröstning (A4, 2026-12-22)
+
+Kaptenerna i ett område kan be staben skicka en annan spelares båt till ett annat område. Reglerna är områdets
+(`server/omplacering.py`, `Moves`, ägs av `Area`), orden är radions (`sim/stations/radio/moves.py`), spärren lobbyns.
+
+- **Begäran:** `begär omplacering B-130`. `Area.message` frågar reglerna innan ordern når rummet och lämnar beskedet till
+  radion (`Room.move_rule`), som säger nej med skälet: färre än tre kaptener inne, ingen sådan båt med sin kapten ombord, den
+  egna båten, mindre än 15 min i området, en egen begäran den senaste timmen, båten prövad den senaste timmen, eller själv
+  omplacerad. Annars sänds den vid nästa sambandstid som en rapport med vanlig pejlrisk. När den är framme prövas reglerna
+  igen; faller den då hör kaptenen inget (loggen: `nekad`).
+- **Frågan** går till alla anslutna kaptener utom den utpekade och den som begärt, som räknas som ett ja: med tre kaptener
+  finns bara en att fråga, och två ja vore annars omöjligt. Den kommer genast, inte vid nästa sambandstid, för svarstiden är
+  10 min i verklig tid. Svaret är `staben ja` eller `staben nej`; `ja` och `nej` är besättningens. Svaren sänds inte på
+  kortvåg och pejlas inte.
+- **Beslutet** när alla svarat eller tiden är ute: minst två ja och minst två tredjedelar av svaren. Vid nej händer inget och
+  ingen får veta något. En omröstning i taget: nästa begäran väntar tyst på sin tur. Lämnar den utpekade området, eller
+  stängs området, är omröstningen avbruten. Timgränserna sparas med området (`omplaceringar` i sparfilen, får saknas).
+- **Ordern ut:** området säger till lobbyn (ramen `m`), som sätter en spärr i spärrlistan på 1 h för nyckeln i det området
+  (`Ban.omrade`; `k114-admin sparrar` visar den och `hav` tar bort den) och väljer ett grannområde: det närmaste med
+  plats, där han inte själv är spärrad, annars det närmaste. Överfarterna går bara till grannar, och från Karibien finns
+  bara Firth of Clyde. Båten får stabens order på radion, och starpom lämnar området efter 30 s var den än är, också om
+  kaptenen är borta och båten vilar.
+- **Kaptenen** följer med i hytten som vid en vanlig överfart. Är området fullt väntar båten vid kanten med starpom, och han
+  får felet `{"error": "Omplacerad från …, åter tidigast HH.MM (UTC)", "omplacerad": {omrade, till, bat, vart}}`; klienten
+  går till menyn och visar det i spelarens egen tid, också på havets rad tills timmen gått. Går han in i det spärrade
+  området får han samma besked.
+- **Loggen:** slaget `omplacering` med `vad`: `begaran` (`nekad`), `rost` (`svar`), `utfall` (`ja`, `nej`, `fragade`,
+  `omplaceras`, eller `avbruten`) och `utford` (`till`), med hashens början för spelaren och den utpekade och deras adresser:
+  `sudo k114-admin logg --typ omplacering`.
+- **Kvar:** två kaptener på samma adress (A1:s gräns är två båtar) räcker för begäran och ett ja, så ett hushåll kan
+  omplacera en tredje. Skyddet är timgränserna och loggen; en röst per adress är ett beslut (`docs/TODO.md`).
+- **Proven:** `tests/test_omplacering.py` (varje regel med tre och fyra kaptener, sändningen, uppspelningen, spärren, valet
+  av område, fullt, och hela vägen genom en lokalt startad server) och klientens `test/omplacering.test.ts`.
 
 ## 4. Webben *(byggt som klienten, M1 och M8; Pyodide-transporten byggdes aldrig)*
 

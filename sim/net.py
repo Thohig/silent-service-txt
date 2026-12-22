@@ -332,6 +332,39 @@ class Room:
         self.record(n, "erbjud", list(what))
         self.games[n].station(HarborOfficer).welcome(what)
 
+    # --- omplaceringen (A4): serverns beslut (`server/omplacering.py`) når båtarna här, i journalen för uppspelningen
+    def _radio(self, n: int):
+        from .stations.radio import RadioStation
+        return self.games[n].station(RadioStation)
+
+    def move_rule(self, n: int, why: str) -> None:
+        """Serverns besked om en begäran som kaptenen på plats n just ger: skälet till nej, eller tomt."""
+        self.record(n, "omplacering", why)
+        self._radio(n)._move_rule = why
+
+    def staff_question(self, n: int, boat: str | None) -> None:
+        """Staben frågar kaptenen på plats n om `boat` ska omplaceras; None: frågan är inte längre öppen."""
+        self.record(n, "fraga", boat)
+        self._radio(n).staff_asks(boat)
+
+    def staff_inbox(self, n: int) -> tuple[str | None, bool | None]:
+        """Det kaptenen på plats n har sänt staben sedan sist: (begäran om en båt, svaret på frågan)."""
+        out = self._radio(n).staff_inbox()
+        if out != (None, None):
+            self.record(n, "stabspost", None)       # läst: uppspelningen tömmer den också
+        return out
+
+    def move_out(self, n: int, to: str, until: float) -> None:
+        """Staben omplacerar båten på plats n till grannområdet `to`. En båt som vilar väcks först, så att den hinner ut."""
+        from .stations.passage import PassageStation
+        self.record(n, "omplacerad", [to, until])
+        seat, game = self.seats[n], self.games[n]
+        if seat.resting:
+            game.sea.wake(n)
+        if seat.starpom:
+            seat.starpom_t = game.now           # inte till vila igen på vägen ut
+        game.station(PassageStation).move_out(to, until)
+
     def give_up(self, n: int) -> None:
         """Kaptenen har lämnat båten på plats n för en ny i ett annat hav (H2): dess patrull är avbruten, som med ordern, och
         platsen kan få en ny båt (`renew`). I journalen, så att uppspelningen gör detsamma."""

@@ -21,14 +21,15 @@ from ..base import Proposal, Station
 from ..navigation import NavigationStation
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
-    ANSWER_S, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
+    ANSWER_S, RequestMove, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
     VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH,
 )
 from .reception import ReceptionMixin
+from .moves import MovesMixin
 from .sending import SendingMixin
 
 
-class RadioStation(ReceptionMixin, SendingMixin, Station):
+class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     REACHES_WORLD = True        # sändningar (pejlbara emissioner), stabens meddelanden och krigsskådeplatsen
     role = Role.RADIO
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
@@ -40,6 +41,9 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         CommandSpec(rf"(?:sänd|sand) rapport (?:om )?{DESIG}|rapportera {DESIG}",
                     lambda m: SendReport("contact", desig(m[1] or m[2]))),
         CommandSpec(r"sänd rapport|sand rapport|rapportera|sänd", lambda m: SendReport(), "sänd rapport"),
+        CommandSpec(r"(?:begär|begar) (?:omplacering|omplacera)(?: av)?(?: [bk]?[- ]?(\d+))?",
+                    lambda m: RequestMove(f"B-{int(m[1])}" if m[1] else None), "begär omplacering B-130 (i världen)"),
+        CommandSpec(r"staben (ja|nej)", lambda m: StaffAnswer(m[1] == "ja"), "staben ja, staben nej (stabens fråga)"),
         CommandSpec(r"(?:begär|begar)(?: (?:nytt )?(?:område|omrade)(?: i)?)?(?: (.+))?",
                     lambda m: RequestArea(AREA_WORDS.get((m[1] or "").strip().lower())),
                     "begär norska havet (nytt område, i världen)"),
@@ -134,6 +138,10 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
 
     def on_order(self, order: Order) -> None:
         match order:
+            case RequestMove():
+                self._request_move(order.boat)
+            case StaffAnswer():
+                self._answer_staff(order.yes)
             case RequestArea() if (why := self._no_request(order.area)) is not None:
                 self.say("radio.refused", {"reason": why})
             case SendReport() | RequestArea():
@@ -155,14 +163,7 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                         self.say("radio.refused", {"reason": f"plottet har ingen lösning på "
                                                              f"{order.target} att rapportera"})
                         return
-                    secs = r.duration_s
-                    sys.transmit_until = self.now + secs
-                    self.tx_done_t = self.now + secs
-                    self._tx, self._tx_start = r, self.now
-                    risk, q = self.risk(secs)
-                    self.say("radio.sending", {"kind": r.kind, "groups": r.groups, "seconds": secs,
-                                               "contacts": len(r.contacts), "risk": risk},
-                             kind="ack", quality=q)
+                    self._transmit(r)
             case ListenBroadcast():
                 st, sys = self.own.state, self.own.sys
                 if st.depth > ANTENNA_DEPTH:
@@ -244,7 +245,10 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         return True, d
 
     def overview_items(self) -> list:
-        """Sambandet under UPPDRAG i översikten: öppet nu (och till när), annars nästa tillfälle."""
+        """Sambandet under UPPDRAG i översikten: öppet nu (och till när), annars nästa tillfälle; och stabens fråga (A4)."""
+        return self._window_items() + self._move_items()
+
+    def _window_items(self) -> list:
         i = self.window_pending()
         if i is not None and self.windows[i] <= self.now:
             end = self.windows[i] + self.window_len
@@ -382,7 +386,10 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         return w0 in self.report_windows and not self.hq.recalled and self._reported_t < self._report_from(i)
 
     def _report_pending(self) -> bool:
-        """En sambandstid som snart börjar eller pågår och väntar en rapport som inte är sänd."""
+        """En sambandstid som snart börjar eller pågår och väntar en rapport som inte är sänd, eller en begäran om
+        omplacering som ska sändas då (A4)."""
+        if self._move is not None and any(w0 - PREWARN_S <= self.now < w0 + self.window_len for w0 in self.windows):
+            return True
         if not self.report_windows:
             return False
         for i, w0 in enumerate(self.windows):
@@ -474,7 +481,9 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
                 if r.area is not None:              # staben svarar vid nästa tillfälle (`campaign._staff`)
                     w.mission.setdefault("area_requests", []).append({"boat": self.own.id, "t": self.now, "area": r.area})
                 self._reported_t = self.now
-                if r.kind not in ("short", "area"):
+                if r.move is not None:              # stabens sak är serverns (`server/omplacering.py`)
+                    self._move, self._move_sent = None, r.move
+                if r.kind not in ("short", "area", "move"):
                     self._task_reported_t = self.now
                 self.sent.append(r)
                 self.say("radio.sent", {"contacts": len(r.contacts), "telegram": r.number,
@@ -495,6 +504,8 @@ class RadioStation(ReceptionMixin, SendingMixin, Station):
         now = self.now
         for i, w0 in enumerate(self.windows):
             if w0 <= now < w0 + self.window_len:
+                if self._move is not None:
+                    self._move_advice(i, w0)
                 self._report_advice(i, w0)
                 self._closing_warning(i, w0)
             if now >= w0 + self.window_len and i not in self._closed:

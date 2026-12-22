@@ -53,6 +53,18 @@ class RequestArea(Order):
 
 
 @dataclass(frozen=True)
+class RequestMove(Order):
+    """Kaptenen begär att staben omplacerar en annan spelares båt (A4): båtens namn, None om orden inte är ett."""
+    boat: str | None = None
+
+
+@dataclass(frozen=True)
+class StaffAnswer(Order):
+    """Svaret på stabens fråga om en omplacering (A4). Egna ord, så att ett `ja` till besättningen aldrig blir en röst."""
+    yes: bool
+
+
+@dataclass(frozen=True)
 class RadioStatus(Order):
     pass
 

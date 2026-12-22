@@ -70,6 +70,12 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Beslut som väntar på kaptenen
 
+- **Omplaceringen** (A4, 2026-12-22, `docs/SERVER.md` § 3): (1) två kaptener på samma adress räcker för begäran och ett ja, så
+  att ett hushåll kan omplacera en tredje spelare: en röst per adress? (det stänger också ute två ärliga i samma hem);
+  (2) den som begärt räknas som ett ja, för med tre kaptener går det annars aldrig; (3) orden `staben ja` och `staben nej` i
+  stället för `ja` och `nej`; (4) "fullt överallt" är grannområdena, för överfarterna går bara dit (från Karibien bara till
+  Firth of Clyde).
+
 - **Missbruk som gränserna per adress inte stoppar** (A1, 2026-12-20, `docs/SERVER.md` § 3): många adresser (ett
   botnät, eller en spelare som byter nät) kan ta områdets 8 båtar, som hör till nycklarna så länge de lever (en adress
   eller ett IPv6-nät /48 själv bara 3 under en vecka, sedan granskningen av A1). Sedan 7.10 blir en båt vars nyckel

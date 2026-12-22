@@ -142,6 +142,9 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   åtta om tjänsten har under 1 GB minne, `Areas.max_boats`). Är ett område fullt tar
   den som vill in, också från en överfart, platsen vars kapten varit borta längst, minst `ABANDONED_S` (24 h verklig tid;
   `Area._abandoned`, `_evict`), aldrig en ansluten och aldrig när det finns plats. Beskedet: `server/overgivna.py`, `borta` i felet.
+- **Omplaceringen** (A4, `docs/SERVER.md` § 3): kaptenerna röstar om att en annan spelares båt flyttas till ett grannområde.
+  Reglerna i `server/omplacering.py` (`Area.moves`), orden i `stations/radio/moves.py`, vägen dit genom rummets journal
+  (`Room.move_rule`, `staff_question`, `move_out`). Den utpekade får aldrig veta om omröstningen.
 - **Inträdet** (7.9, `sim/entry.py`): var en båt börjar i ett område (`AreaDef.entries`, `apart_nm`, `start_clear_nm`; `Leg.entries`
   på en överfart). Väljs när havet skapas och igen när båten går in (`Sea.wake(fresh=True)`, `WorldTheatre.entry_place`).
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i

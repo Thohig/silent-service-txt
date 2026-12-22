@@ -52,6 +52,10 @@ You have **one boat at a time**. Choose another sea and the menu asks once wheth
 it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in
 your cabin; in the guarded passes you choose deep and slow, or fast, and if you were heard the enemy is ready for you.
 
+If someone spoils a sea for the others and at least three captains are there, one of you can radio the staff
+(`begär omplacering B-130`). The staff asks the others (`staben ja`, `staben nej`), and with enough support that boat is sent
+to another sea and its captain has to wait an hour before returning.
+
 **The first time aboard** the starpom briefs you and offers a tour of the views and the stations, and then a set of
 handling trials: speed, a turn, stop and astern, a new depth, silent running, periscope depth and a fix, one step at a
 time in about ten minutes while the patrol goes on. He breaks off if anything happens.

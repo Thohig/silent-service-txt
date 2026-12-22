@@ -7,6 +7,9 @@ saltade hashen, `granser.Guard.address`, IPv4-adressen eller IPv6-nätet /64), o
 `till` (unix-tid); en spärr som gått ut tas bort nästa gång listan ändras. Spärren sätts och hävs med `k114-admin`
 (`server/admin.py`), som ber lobbyn (`server/app.py`) om det: lobbyn är filens enda skrivare medan servern går.
 
+En spärr kan gälla ett enda område (`omrade`): den sätter lobbyn själv när staben omplacerat en kapten (planens A4,
+`server/omplacering.py`).
+
 En adress som spärras är en hash med saltet i `<datamapp>/salt`: byts saltet gäller adressernas spärrar inte längre.
 """
 from __future__ import annotations
@@ -45,9 +48,10 @@ class Ban:
     till: float         # unix-tid
     satt: float
     skal: str = ""
+    omrade: str = ""    # bara det här området (en omplacerad kapten, planens A4); tomt: hela servern
 
-    def matches(self, slag: str, full: str | None, now: float) -> bool:
-        return (full is not None and self.slag == slag and now < self.till
+    def matches(self, slag: str, full: str | None, now: float, area: str = "") -> bool:
+        return (full is not None and self.slag == slag and self.omrade == area and now < self.till
                 and (full.startswith(self.hash) or self.hash.startswith(full)))
 
 
@@ -76,7 +80,7 @@ class Bans:
         for r in raw.get("sparrar", []) if isinstance(raw, dict) else []:
             try:
                 b = Ban(str(r["slag"]), normalize(r["hash"]), float(r["till"]), float(r.get("satt", 0.0)),
-                        str(r.get("skal", ""))[:MAX_REASON])
+                        str(r.get("skal", ""))[:MAX_REASON], str(r.get("omrade", "")))
             except (KeyError, TypeError, ValueError):
                 continue
             if b.slag in KINDS:
@@ -97,8 +101,8 @@ class Bans:
         now = self.clock()
         return [b for b in self.bans if now < b.till]
 
-    def add(self, slag: str, h: str, seconds: float, reason: str = "") -> Ban:
-        """En spärr (eller en ny tid för en som finns, för samma hash)."""
+    def add(self, slag: str, h: str, seconds: float, reason: str = "", area: str = "") -> Ban:
+        """En spärr (eller en ny tid för en som finns, för samma hash och område)."""
         if slag not in KINDS:
             raise BanError("spärra en spelare eller en adress")
         if not seconds > 0:
@@ -106,8 +110,8 @@ class Bans:
         h = normalize(h)
         self.load(keep=True)                        # det som står i filen nu: skriv aldrig över en annans spärr
         now = self.clock()
-        self.bans = [b for b in self.bans if now < b.till and not (b.slag == slag and b.hash == h)]
-        ban = Ban(slag, h, now + float(seconds), now, str(reason)[:MAX_REASON])
+        self.bans = [b for b in self.bans if now < b.till and not (b.slag == slag and b.hash == h and b.omrade == area)]
+        ban = Ban(slag, h, now + float(seconds), now, str(reason)[:MAX_REASON], area)
         self.bans.append(ban)
         self.save()
         return ban
@@ -122,10 +126,15 @@ class Bans:
         self.save()
         return [b for b in gone if now < b.till]
 
-    def match(self, slag: str, full: str | None) -> Ban | None:
-        """Spärren som gäller hashen (hela, som lobbyn har den), eller None."""
+    def match(self, slag: str, full: str | None, area: str = "") -> Ban | None:
+        """Spärren från servern som gäller hashen (hela, som lobbyn har den), eller None; `area`: spärren från det området."""
         now = self.clock()
-        return next((b for b in self.bans if b.matches(slag, full, now)), None)
+        return next((b for b in self.bans if b.matches(slag, full, now, area)), None)
+
+    def moved_until(self, full: str) -> float | None:
+        """När spelarens sista spärr från ett område går ut (en omplacerad kapten, planens A4), eller None."""
+        now = self.clock()
+        return max((b.till for b in self.bans if b.omrade and b.matches("spelare", full, now, b.omrade)), default=None)
 
 
 def parse_duration(text: str) -> float:

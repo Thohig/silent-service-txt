@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – A4: omplacering genom omröstning
+
+- **I världen** kan kaptenerna i ett hav be staben flytta en båt som förstör för de andra: `begär omplacering B-130`. Det går
+  när minst tre kaptener är där. Radion sänder begäran vid nästa sambandstid, på periskopdjup, med läget och den vanliga
+  pejlrisken.
+- **Staben frågar de andra** med ett telegram: "Staben har fått begäran om att omplacera B-130. Instämmer ni?" Svaret är
+  `staben ja` eller `staben nej`, inom 10 min verklig tid. Ett vanligt `ja` till besättningen blir aldrig en röst. Den som
+  begärt räknas som ett ja. Den utpekade får inget veta om frågan, och ingen får veta hur någon röstat.
+- **Beslutet:** minst två ja, och minst två tredjedelar av dem som svarat. Då får båten order till ett annat hav, starpom för den
+  dit med överfarten, och kaptenen får inte gå in i havet han lämnade på en timme ("Omplacerad från Karibien, åter tidigast
+  14.05" i menyn). Är det fullt dit båten ska väntar den vid kanten med starpom, och kaptenen kommer till menyn. Båten,
+  skadorna och patrullen följer med.
+- **Skydden:** en begäran i timmen per kapten, samma båt högst en gång i timmen, ingen begäran under de första 15 min i havet,
+  och den som själv omplacerats varken begär eller röstar under sin timme. Allt står i händelseloggen:
+  `k114-admin logg --typ omplacering`.
+- **Var:** `server/omplacering.py` (reglerna), `sim/stations/radio/moves.py` (orden), `sim/net.py` (`move_rule`,
+  `staff_question`, `move_out`), `PassageStation.move_out`, `Ban.omrade` i `server/sparrar.py`, `Moved` i `server/app.py`.
+  Tester: `tests/test_omplacering.py`, `web/client/test/omplacering.test.ts`.
+- **Uppdragen är oförändrade:** order och frågor finns bara i världen.
+
 ## 2026-12-22 – G3 rättat efter granskningen: ögat rättar radarns svaga eko
 
 - **Radarn först, sedan periskopet eller bryggan:** rapporten sade "snorkeln från en ubåt", men plottet stod kvar på "svagt eko

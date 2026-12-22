@@ -156,10 +156,10 @@ class ReceptionMixin:
         self.hq.read_order(msg.flags)
         self._radiogram(msg, "mast")
 
-    def _telegram(self, text: str, via: str = "mast") -> None:
+    def _telegram(self, text: str, via: str = "mast", **more) -> None:
         self.delivered.append(text)
         self.received += 1
         self.game.bus.publish(TelegramReceived(self.now, text, "telegram", self.received))
         self.say("radio.message", {"text": text, "telegram": self.received, "via": via,
-                                   "telegram_kind": "telegram", "read_aloud": text},
+                                   "telegram_kind": "telegram", "read_aloud": text, **more},
                  kind="info", alarm=True)

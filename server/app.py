@@ -40,6 +40,7 @@ import asyncio
 import contextlib
 import itertools
 import json
+import math
 import os
 import random
 import signal
@@ -54,7 +55,7 @@ from websockets.exceptions import ConnectionClosed
 
 from sim.chartfile import valid_name
 from sim.net import Clock, Seat, is_presence, mark_text, order_text
-from sim.overfart import AREA, AREA_NAMES, WORLD
+from sim.overfart import AREA, AREA_NAMES, DEEP, WORLD, hours, leg
 
 from . import granser, handelser
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
@@ -64,6 +65,7 @@ from .hemkallade import BAN_REASON, BAN_S, TWICE, Recalls
 from .overfarter import EDGE_RETRY_S, Crossings
 from .omrade import (HARBOR, HARBOR_CLOSED, IDLE_LEFT, LEFT_BOAT, MONTHS, NO_ANSWER, NO_AREA, ON_ITS_WAY, WORLD_FULL, AreaFull,
                      AreaProcess, Areas, data_dir, harbor_open, world_areas)
+from .omplacering import HOUR_S
 from .overgivna import Abandoned
 from .sparande import hold_lobby_lock
 from .sparrar import Ban, BanError, Bans, normalize
@@ -78,6 +80,7 @@ SEND_TIMEOUT_S = 2.0           # en klient som inte tar emot stoppar inte de and
 LOCAL = ("127.0.0.1", "::1")
 ADMIN_SOCKET = "admin.sock"    # `k114-admin` (server/admin.py) talar med lobbyn här, i datamappen, aldrig över nätet
 ADMIN_MAX = 1 << 16
+MOVED_REASON = "omplacerad genom omröstning"
 KICKED = "servern tog er ur spelet: starpom har befälet"     # `k114-admin sparka` (klienten försöker inte igen)
 SAILED = "båten har lämnat området"                          # en överfart (7.7): klienten går in i nästa område
 NOTED_EVERY_S = 3600.0         # en rad `nekad` i händelseloggen per spärr och timme
@@ -110,6 +113,19 @@ class LostPlace(LobbyError):
         super().__init__(f"er plats i {AREA_NAMES.get(area, area)} har gått till en annan kapten: ni var borta i mer än ett "
                          f"dygn och havet var fullt. {name} är hemkallad")
         self.lost = {"omrade": area, "bat": name}
+
+
+class Moved(LobbyError):
+    """Staben har omplacerat spelaren från området (planens A4): menyn säger varifrån och när han får komma tillbaka."""
+
+    def __init__(self, area: str, until: float, boat: str | None = None, to: str | None = None) -> None:
+        t = time.gmtime(math.ceil(until / 60) * 60)
+        text = f"Omplacerad från {AREA_NAMES.get(area, area)}, åter tidigast {t.tm_hour:02d}.{t.tm_min:02d} (UTC)"
+        self.moved = {"omrade": area, "till": until}
+        if boat is not None and to is not None:
+            text += f". {boat} väntar vid kanten till {AREA_NAMES[to]} med starpom"
+            self.moved |= {"bat": boat, "vart": to}
+        super().__init__(text)
 
 
 CLOSE_REASON_MAX = 123         # byte: websocketens stängningsram rymmer 125, varav koden två
@@ -165,7 +181,7 @@ class Server:
         self.conns: dict[Seat, ServerConnection] = {}
         root = data if data is not None else data_dir()
         self.areas = Areas(root, self._deliver, rng=random.Random(seed), recalled=self._recalled, departed=self._departed, arrived=self._arrived,
-                           taken=self._taken)
+                           taken=self._taken, moved=self._moved, barred=lambda h: self.bans.moved_until(h))
         self.abandoned = Abandoned(root)            # de som förlorat sin plats och inte fått veta det (7.10)
         self.crossings = Crossings(root)            # båtarna på väg mellan områdena (7.7)
         self._entering: dict[int, tuple[str, str, str | None, dict]] = {}   # anslutningen → området, nyckeln, kortet, överfarten
@@ -310,7 +326,8 @@ class Server:
                     await self._send(ws, out)
         except LobbyError as e:
             release()
-            more = {"har": e.has} if isinstance(e, HasBoat) else {"borta": e.lost} if isinstance(e, LostPlace) else {}
+            more = {"har": e.has} if isinstance(e, HasBoat) else {"borta": e.lost} if isinstance(e, LostPlace) else \
+                {"omplacerad": e.moved} if isinstance(e, Moved) else {}
             if await self._error(ws, str(e), **more) and isinstance(e, LostPlace):
                 self.abandoned.told(owner(first["player"]))
         except (ValueError, KeyError, IndexError, TypeError):
@@ -386,6 +403,8 @@ class Server:
                         elsewhere = [e for e in elsewhere if e.has["omrade"] != key]
                         if ws in self.who:
                             self.who[ws]["omrade"] = key
+                    if (ban := self.bans.match("spelare", me, key)) is not None:       # omplacerad härifrån (A4)
+                        raise Moved(key, ban.till)
                     await self._lost_place(me, key, elsewhere)
                     if (asks := next((e for e in elsewhere if e.has["omrade"] not in leave), None)) is not None:
                         raise asks
@@ -544,6 +563,12 @@ class Server:
         ws = self.area_conns.get(c)
         if ws is not None and crossing is not None:
             self._area_closed.add(c)                    # havet väntar inte på honom
+            bag = crossing["bag"]
+            if bag.get("moved") and not self._takes(bag["to"], post["owner"]):       # omplacerad, och fullt där (A4)
+                self.crossings.wait(crossing, AREA)
+                e = Moved(bag["from"], bag["moved"], bag["name"], bag["to"])
+                asyncio.ensure_future(self._error(ws, str(e), omplacerad=e.moved))
+                return kept
             asyncio.ensure_future(self._sail(ws, self.crossings.message(crossing)))
         return kept
 
@@ -643,6 +668,26 @@ class Server:
             ban = self.bans.add("spelare", short(h) or h, BAN_S, BAN_REASON)     # som i loggen: hashens början
             self.events.write("sparr", sparr=ban.slag, vem=ban.hash, till=handelser.stamp(ban.till), skal=ban.skal,
                               auto=True)
+
+    def _takes(self, key: str, h: str) -> bool:
+        """Kan spelaren `h` gå in med sin båt i området nu: en plats, och ingen spärr därifrån?"""
+        return self.areas.has_room(key) and self.bans.match("spelare", h, key) is None
+
+    def _moved(self, area: str, h: str) -> tuple[str, float]:
+        """Områdets process: kaptenerna har röstat för att spelaren `h` omplaceras (planens A4, `server/omplacering.py`).
+        Han spärras från området i en timme, och båten går till ett grannområde (överfarterna går bara dit): det närmaste
+        som har plats, annars det närmaste, där den väntar vid kanten."""
+        until = self.bans.clock() + HOUR_S
+        try:
+            self.bans.load(keep=True)               # det som står i filen nu (`k114-admin`)
+            until = self.bans.add("spelare", short(h) or h, HOUR_S, MOVED_REASON, area).till
+        except (OSError, BanError) as e:            # spärren gäller i minnet, eller inte alls; båten går ändå
+            print(f"{area}: spärren efter omplaceringen: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+        self.events.write("sparr", omrade=area, sparr="spelare", vem=short(h), till=handelser.stamp(until),
+                          skal=MOVED_REASON, auto=True)
+        near = sorted((k for k in world_areas() if k != HARBOR and leg(area, k) is not None),
+                      key=lambda k: hours(leg(area, k), DEEP if leg(area, k).gate is not None else None))
+        return next((k for k in near if self._takes(k, h)), near[0]), until
 
     def _taken(self, area: str, post: dict) -> bool:
         """Områdets process: en övergiven plats har gått till en annan (7.10)."""

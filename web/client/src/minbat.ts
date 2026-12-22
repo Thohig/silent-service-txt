@@ -1,6 +1,7 @@
 // Det menyn minns om spelarens båt i världen (H2; förut hamnens rad, 7.6): var den var senast, om den slutat, och vad
 // starpom redan har erbjudit. Sparas bara i webbläsaren, per server; servern får bara veta vad som inte erbjudits.
 import type { Forvaring } from "./anslutning";
+import type { Omplacerad } from "./spel";
 
 /** Nyckeln är från 7.6: båten i den som spelade före H2 syns också i den nya menyn. */
 export const BAT_NYCKEL = "k114.hamn";
@@ -49,6 +50,27 @@ export function kvarAttErbjuda(f: Forvaring, adress: string | null): string[] {
 export function harErbjudits(f: Forvaring, adress: string | null, vad: string): void {
   const kvar = kvarAttErbjuda(f, adress);
   if (adress && kvar.includes(vad)) spara(f, ERBJUDET_NYCKEL, adress, ERBJUDANDEN.filter((x) => x === vad || !kvar.includes(x)));
+}
+
+export const OMPLACERAD_NYCKEL = "k114.omplacerad";
+
+/** Staben har omplacerat spelaren (planens A4): menyn säger det om området tills han får komma tillbaka. */
+export function sparaOmplacerad(f: Forvaring, adress: string | null, o: Omplacerad): void {
+  if (adress) spara(f, OMPLACERAD_NYCKEL, adress, { omrade: o.omrade, till: o.till });
+}
+
+/** Omplaceringen som gäller vid `nu` (unix-tid i sekunder), eller null. */
+export function omplacerad(f: Forvaring, adress: string | null, nu = Date.now() / 1000): Omplacerad | null {
+  const o = adress ? alla(f, OMPLACERAD_NYCKEL)[adress] as Omplacerad | undefined : undefined;
+  return o && typeof o.omrade === "string" && typeof o.till === "number" && nu < o.till ? o : null;
+}
+
+/** Menyns besked, med klockslaget i spelarens egen tid. */
+export function omplaceradText(o: Omplacerad, namn: (omrade: string) => string): string {
+  const t = new Date(Math.ceil(o.till / 60) * 60_000);
+  const tva = (n: number) => String(n).padStart(2, "0");
+  return `Omplacerad från ${namn(o.omrade)}, åter tidigast ${tva(t.getHours())}.${tva(t.getMinutes())}.`
+    + (o.bat && o.vart ? ` ${o.bat} väntar vid kanten till ${namn(o.vart)} med starpom.` : "");
 }
 
 /** Lägesrapporten om båten i menyn. */

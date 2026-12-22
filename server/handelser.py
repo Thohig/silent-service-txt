@@ -12,7 +12,9 @@ En rad: `{"tid": "2026-12-20T14:03:05Z", "slag": …, "omrade": …, "hav": <hav
   `bat_sankt` (en båt sänkt, `av` om en annan båts torped gjorde det), `hemkallad` (av staben, eller `skal`
   `egen_bat`: skytten som sänkt en annan spelares båt, planens A3), `kris` (ett steg i krisens
   kalender), `fel` (en kaptens markering: numret, aldrig texten), `lamnad` (båten lämnad för ett annat hav), `overgiven`
-  (platsen gick till en annan kapten efter `borta_h` timmar, 7.10) och `epok` (världen började om);
+  (platsen gick till en annan kapten efter `borta_h` timmar, 7.10), `omplacering` (planens A4, `vad`: `begaran` med
+  `nekad` om staben inte prövar den, `rost` med `svar`, `utfall` med `ja` och `nej`, `utford` med `till`; `mot` är den
+  utpekade kaptenen) och `epok` (världen började om);
 - i lobbyn (`server/app.py`): `sparr` och `sparr_hav` (spärrlistan, `server/sparrar.py`; `auto` när servern själv
   spärrat, planens A3), `nekad` (en spärrad eller en hemkallad som väntar försökte komma in; högst en rad per timme
   och spärr), `sparkad` och `starta_om` (`k114-admin`).
@@ -134,7 +136,7 @@ def recent(root: Path, n: int = 50, area: str | None = None, slag: str | None = 
         if slag is not None and row.get("slag") != slag:
             continue
         if who is not None and not any(isinstance(row.get(k), str) and (row[k].startswith(who) or who.startswith(row[k]))
-                                       for k in ("spelare", "adress", "vem")):
+                                       for k in ("spelare", "adress", "vem", "mot", "mot_adress")):
             continue
         rows.append(row)
     rows.sort(key=lambda r: str(r.get("tid", "")))           # stabil: inom samma sekund i filens ordning
