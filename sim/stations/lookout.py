@@ -13,8 +13,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..events import ClassificationChanged, ContactDetected
 from ..geo import bearing_to, distance
 from ..periscope import FLASH_NM, MAST_KINDS, UNKNOWN_SHIP, event_visible, wave_height_m
+from ..reports import Quality
 from .officer import PHOTO_TARGET_KIND, SIGHTED
 
 
@@ -30,6 +32,18 @@ def ship_type(knowledge, v, designation: str, silhouette: bool) -> tuple[str, st
         return v.kind, SIGHTED.get(v.kind, ("ytfartyg", "fartyg"))[1]
     tr = knowledge.track(designation)
     return (tr.known_type() if tr is not None else None) or UNKNOWN_SHIP
+
+
+def plot_type(station, designation: str, bearing: float, label: str, typed: bool, daylight: bool) -> None:
+    """Klassningen till plottet, samma för periskopet och bryggan: god i dagsljus, osäker annars (siluetten mot månen,
+    eller bara lanternorna). Syns typen (`typed`) ersätter den en sämre klassning, som radarns
+    (`ContactTrack.improves`), så att plottet säger det rapporten säger; lanternorna ersätter ingen."""
+    tr = station.game.knowledge.track(designation)
+    q = Quality.GOD if daylight else Quality.OSAKER
+    if tr is None:
+        station.game.bus.publish(ContactDetected(station.now, designation, bearing, label, q))
+    elif typed and tr.improves(label, q):
+        station.game.bus.publish(ClassificationChanged(station.now, designation, label, q))
 
 
 @dataclass(frozen=True)

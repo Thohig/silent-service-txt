@@ -662,8 +662,13 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                     self._suggest_layer()
                 case ClassificationUpdate():
                     tr = self.game.knowledge.tracks.get(ev.designation)
-                    if tr is not None and tr.class_quality > ev.quality:
-                        continue        # utkiken (periskop, brygga) har redan sett bättre
+                    if "fiskebåt" in ev.classification and ev.quality >= Quality.GOD and \
+                            self._dedupe(f"trawl{ev.designation}", 10**9):
+                        # vinscharna och vajrarna hörs: han trålar (en gång per båt)
+                        self.say("sonar.trawling", {"designation": ev.designation}, kind="contact",
+                                 extra_delay=CLASS_BATCH_S + 2)
+                    if tr is not None and not tr.improves(ev.classification, ev.quality):
+                        continue        # utkiken har redan sett typen, eller radarn att det är ett fartyg
                     bus.publish(ClassificationChanged(self.now, ev.designation,
                                                       ev.classification, ev.quality))
                     # samlas några sekunder: konvojen klassades på sex rader samma minut (kaos krig frö 91)
@@ -671,11 +676,6 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                     if not self._class_batch:
                         self._class_t = self.now
                     self._class_batch.append((ev.designation, ev.classification, ev.quality))
-                    if "fiskebåt" in ev.classification and ev.quality >= Quality.GOD and \
-                            self._dedupe(f"trawl{ev.designation}", 10**9):
-                        # vinscharna och vajrarna hörs: han trålar (en gång per båt)
-                        self.say("sonar.trawling", {"designation": ev.designation}, kind="contact",
-                                 extra_delay=CLASS_BATCH_S + 2)
                     self._class_last = self.now
                 case Lost():
                     bus.publish(ContactLost(self.now, ev.designation))

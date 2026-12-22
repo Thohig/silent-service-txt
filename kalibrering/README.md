@@ -441,6 +441,31 @@ utbredningen per kontakt), sparandet (~7 %) och jagarnas AI.
 
 ## Siffrorna
 
+**Radarns klassning (G4, 2026-12-22, `ContactTrack.improves`):** radarns "ytfartyg" osäkert, utkikens typ ersätter det, och
+sonars "trolig jagare" ersätter inte en typ vi sett. Fingeravtrycket (60 min, frön 0–3) skiljer i ovning, ovning-kort,
+konvoj-kort, konvoj-mot (frö 3) och krig-kort. `kontroll.py` som baslinjen, sedan sparad. Ja-boten, baslinjen ⇒ efter (passiva
+boten och de scenarier som inte står här har samma utfall):
+
+| scenario | utfall | median |
+|---|---|---|
+| ovning | klar 8 ⇒ 8 av 8 | 124 ⇒ 126 min |
+| ovning-kort | klar 8 ⇒ 8 av 8 | 54 ⇒ 54 min |
+| konvoj-kort | missad 2 ⇒ 1 av 16 | 74 ⇒ 78 min |
+| konvoj-mot | anfallen 5 ⇒ 5 av 8 | 27 ⇒ 27 min |
+| krig | hemma 7 ⇒ 7 av 8 | 689 ⇒ 683 min |
+| krig-kort | klar 4 ⇒ 2 av 16 | 154 ⇒ 142 min |
+
+Krig-kort prövades med fler frön (16–111): klar 16 ⇒ 20 av 96, alltså 20 ⇒ 22 av 112 med de första: slump. Konvoj-kort,
+samma frön: missad 16 ⇒ 16 av 96. Rapporterna där: 28 765 ⇒ 28 392 i krig-kort och 14 138 ⇒ 14 012 i konvoj-kort, sonars
+klassningsrader 603 ⇒ 424 och 516 ⇒ 338, förslagen 3 765 ⇒ 3 814 och 1 621 ⇒ 1 641.
+Plottet mot sanningen (`tma_kvalitet.py ovning,ovning-kort,kuba,konvoj-kort,konvoj-mot,sundet,krig-kort 16 120`), före ⇒ efter:
+
+| kvalitet | n | grovt fel | > 3σ | kurs > 90° |
+|---|---|---|---|---|
+| osäker | 2232 ⇒ 2398 | 19,7 ⇒ 19,8 % | 11,7 ⇒ 11,7 % | 8,6 ⇒ 8,7 % |
+| god | 1862 ⇒ 1977 | 5,1 ⇒ 4,9 % | 4,4 ⇒ 4,8 % | 3,0 ⇒ 2,9 % |
+| säker | 343 ⇒ 359 | 0,9 ⇒ 0,3 % | 4,1 ⇒ 3,3 % | 0,3 ⇒ 0,3 % |
+
 **Rättelserna efter handproven (H1, 2026-12-21; underlaget är handproven 2026-12-20, ~210 spel med ja-boten och
 passiva boten, `docs/ANDRINGAR.md`).** `kontroll.py` före ⇒ efter, mot baslinjen (som sparas igen i T1, med båda
 ändringarna):

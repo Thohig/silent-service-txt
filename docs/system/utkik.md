@@ -94,6 +94,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   våra). I sjögång 3 blir det ~1,2 nm i svepet och ~3,5 nm i en titt mot bäringen; i sjögång 6 syns de inte. De för
   inga lanternor och syns på natten bara som siluett (`lookout.masts_show`). Radarn får ett svagt eko inom 2 nm;
   klassningen "svagt eko (radar)" är dålig, så att periskopet, bryggan och sonar rättar den.
+  **Radarns klassning** (G4, 2026-12-22): "ytfartyg (radar)" är osäker, som sonars "ytfartyg": radarn vet att det är ett
+  fartyg, inte vilket. En klassning ersätter spårets när den är säkrare, eller lika säker men med en typ där spåret saknar
+  en (`ContactTrack.improves`, `classified_type`); samma regel för utkiken (`lookout.plot_type`) och sonar. Siluetten i
+  dagsljus ger typen med god kvalitet, i månljuset osäker, och ankarljusen räcker för "fartyg till ankars"; bara lanternor
+  ändrar inget. Sonars "ytfartyg" efter radarn ger ingen rad, och "trolig jagare" ersätter inte en jagare vi sett: först
+  sonars sista steg (säker) gör det. Radarn ändrar aldrig klassningen på ett känt spår, bara avståndet och bäringen.
   Rapporten säger "snorkeln från en ubåt" och plottet "ubåt på snorkeldjup": vems den är vet bara sonar.
   **Typen när bara lanternorna syns** (G3, `lookout.ship_type`): siluetten visar typen; annars står det plottet redan vet
   (`ContactTrack.known_type`): det utkiken sett tidigare (`seen_kind`, `seen_label`, ur bilderna), eller sonars klassning

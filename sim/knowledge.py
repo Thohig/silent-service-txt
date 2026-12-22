@@ -57,6 +57,16 @@ TYPE_KINDS = (("jagare", "destroyer"), ("handelsfartyg", "merchant"), ("bevaknin
               ("ubåt", "ship"))
 
 
+def classified_type(classification: str) -> tuple[str, str] | None:
+    """Typen i en klassning: (slag i bilden, ord), eller None när den bara säger att det är ett fartyg."""
+    parts = classification.split(", ")
+    for word in [p for p in parts if p.startswith("trolig")] + parts[:1]:
+        for needle, kind in TYPE_KINDS:
+            if needle in word:
+                return kind, "ubåt" if word.startswith("ubåt på") else word
+    return None
+
+
 @dataclass
 class ContactTrack:
     designation: str
@@ -90,12 +100,14 @@ class ContactTrack:
             return "ship", "ubåt"
         if self.seen_kind:
             return self.seen_kind, self.seen_label
-        parts = self.classification.split(", ")
-        for word in [p for p in parts if p.startswith("trolig")] + parts[:1]:
-            for needle, kind in TYPE_KINDS:
-                if needle in word:
-                    return kind, "ubåt" if word.startswith("ubåt på") else word
-        return None
+        return classified_type(self.classification)
+
+    def improves(self, classification: str, quality: Quality) -> bool:
+        """Är en ny klassning bättre än spårets: säkrare, eller lika säker men med en typ där vår bara säger att det är
+        ett fartyg (radarn, sonars "ytfartyg")? Gäller ögat och sonar lika; en sämre ersätter aldrig en bättre."""
+        if quality != self.class_quality:
+            return quality > self.class_quality
+        return classified_type(self.classification) is None and classified_type(classification) is not None
 
     def n_bearings(self) -> int:
         """Alla bäringar spåret fått, också de gallrade."""

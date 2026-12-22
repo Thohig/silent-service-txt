@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from .. import phrases
 from ..crew import ROLE_LABEL, Role
 from ..entities import Emission
-from ..events import (AirRadarHeard, BearingObserved, Handover, ClassificationChanged,
+from ..events import (AirRadarHeard, BearingObserved, Handover,
                       ContactDetected, PhotoTaken)
 from ..knowledge import AIR_CLOSE
 from ..fmt import count, duration, fmt_course, kn, nm
@@ -684,7 +684,7 @@ class OfficerStation(Station):
         return []
 
     def _observe(self, v, bearing_sigma: float, range_sigma: float, source: str,
-                 label: str, velocity=None, quality: Quality = Quality.GOD) -> dict:
+                 label: str, velocity=None, quality: Quality = Quality.OSAKER) -> dict:
         """En observation till plottet. velocity(): periskopets bedömning
         (kurs, σ, fart, σ), dras efter bäring och avstånd. quality: klassningens, för en ny kontakt."""
         world, rng = self.world, self.rng
@@ -699,9 +699,6 @@ class OfficerStation(Station):
         tr = self.game.knowledge.tracks.get(desig)
         if tr is None:
             self.game.bus.publish(ContactDetected(self.now, desig, bearing, label, quality))
-        elif source == "periskop" and tr.class_quality < Quality.GOD:
-            # det vi ser i periskopet slår sonarens gissning
-            self.game.bus.publish(ClassificationChanged(self.now, desig, label, Quality.GOD))
         ex, ey = self.game.own_position_estimate()
         self.game.bus.publish(BearingObserved(self.now, BearingObs(
             self.now, bearing, bearing_sigma, ex, ey, self.own.state.course,
@@ -864,9 +861,10 @@ class OfficerStation(Station):
             calls = SweepCalls(self, "radar")    # många ekon: en rad och en tabell
             for v in hits:
                 r = world.true_range(v, boat=self.own)
-                # ett svagt eko säger inte vad det är: dålig, så att ögat och sonar får rätta klassningen
+                # radarn ser att det är ett fartyg, inte vilket: osäker (som sonars "ytfartyg"), och ett svagt eko säger
+                # inte ens det: dålig. Ögat och sonar rättar klassningen (ContactTrack.improves)
                 label, q = ("svagt eko (radar)", Quality.DALIG) if v.kind in MAST_KINDS else \
-                    ("ytfartyg (radar)", Quality.GOD)
+                    ("ytfartyg (radar)", Quality.OSAKER)
                 d = self._observe(v, 1.0, 0.01 * r + 0.01, "radar", label, quality=q)
                 calls.add("off.radar.contact", d, kind="contact", quality=Quality.SAKER)
             calls.flush(force=True)

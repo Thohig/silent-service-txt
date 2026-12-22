@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – G4: utkiken rättar radarns klassning
+
+- **Felet:** såg radarn ett fartyg först stod det "ytfartyg (radar)" med god kvalitet i plottet, och där blev det kvar när
+  periskopet eller bryggan sedan såg en jagare. Rapporten sade jagare, plottet ytfartyg.
+- **Nu** är radarns ord osäkert: radarn vet att det är ett fartyg, inte vilket. Det utkiken ser ersätter det, i dagsljus med god
+  kvalitet och i månljuset (siluetten) med osäker. På natten, med bara lanternor, ändras inget, utom för ett fartyg till ankars,
+  som ankarljusen visar. Avståndet och bäringen ur radarn är som förut.
+- **En regel för alla:** en klassning ersätter spårets när den är säkrare, eller lika säker men med en typ där spåret bara säger
+  "ytfartyg". Ett sämre ord ersätter aldrig ett bättre: sonars "trolig jagare" ersätter inte längre jagaren vi sett (det gjorde
+  den förut, också utan radar), och sonars "ytfartyg" efter radarn ger ingen rad. Sonars sista, säkra steg gäller som förut.
+- **Följder:** besättningens förslag, torpedrummets frågor och rapporten till staben läser orden och får nu den typ vi sett.
+  Torpedrummet frågar inte mer än förut om egna båtar för ett radarfartyg. Rösten säger utkikens och radarns ord på ryska (förut
+  "klassningen förtydligas").
+- **Mätt:** fingeravtrycket ändras medvetet i övning, övning-kort, konvoj-kort, konvoj-mot och krig-kort (60 min, frön 0–3); övriga är
+  oförändrade där, och krig skiljer sig senare i spelet.
+  `kontroll.py` säger "som baslinjen". Krig-kort ja klar 4 ⇒ 2 av 16, men 20 ⇒ 22 av 112 med fler frön: slump. Sonars
+  klassningsrader blir en tredjedel färre i krig-kort och konvoj-kort. TMA som förut. Siffrorna i `kalibrering/README.md`.
+- **Var:** `ContactTrack.improves` och `classified_type` (`sim/knowledge.py`), `lookout.plot_type` (periskopet och bryggan),
+  `OfficerStation.update`, `SonarRoom.update`, `russian.CLASS_RU`. Tester: `tests/test_utkik_typ.py`.
+
 ## 2026-12-22 – A4 rättat efter granskningen: begäran i kön och den som lämnar havet
 
 - **En begäran som väntar på sin tur** faller nu om den som begärde själv omplaceras eller lämnar havet under tiden. Förut

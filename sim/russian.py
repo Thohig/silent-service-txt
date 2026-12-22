@@ -152,6 +152,21 @@ CLASS_RU = {
     "bredbandigt brus, ingen tydlig maskin": "широкополосный шум, механизмов не слышно",
     "trolig isskruvning": "вероятно торошение льда",
     "isljud, ingen maskin": "шум льда, механизмов нет",
+    # radarn och utkiken (officer.SIGHTED): orden plottet har tills sonar är säker
+    "ytfartyg (radar)": "надводная цель по радару",
+    "svagt eko (radar)": "слабая отметка на радаре",
+    "jagare, amerikansk": "эсминец, американский",
+    "handelsfartyg": "транспорт",
+    "patrullbåt, amerikansk": "сторожевой катер, американский",
+    "fartyg till ankars": "судно на якоре",
+    "trupptransport, amerikansk": "войсковой транспорт, американский",
+    "tankfartyg, amerikanskt": "танкер, американский",
+    "Polarisubåt i ytläge, amerikansk": "ракетоносец «Поларис» в надводном положении, американский",
+    "fiskebåt": "рыболовное судно",
+    "ubåt i ytläge, sovjetisk (Projekt 641)": "подводная лодка в надводном положении, советская (проект 641)",
+    "ubåt på snorkeldjup": "подводная лодка под шноркелем",
+    "ubåt i ytläge, sovjetisk (Projekt 627)": "подводная лодка в надводном положении, советская (проект 627)",
+    "ubåt på periskopdjup": "подводная лодка на перископной глубине",
 }
 
 

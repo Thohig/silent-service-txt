@@ -18,8 +18,7 @@ from .. import phrases
 from .. import russian as R
 from ..arctic import STATION_LIGHT_NM
 from ..crew import Role
-from ..events import (BearingObserved, BridgeSighted, ClassificationChanged, ContactDetected,
-                      EventSighted, PositionReported)
+from ..events import (BearingObserved, BridgeSighted, EventSighted, PositionReported)
 from ..fishing import lit_at_night
 from ..fmt import fmt_course, kn, nm
 from ..geo import bearing_to, distance, norm360, velocity
@@ -33,8 +32,8 @@ from ..reports import Quality
 from ..systems import INFO, OK, WARN, Gauge
 from ..tma import BearingObs
 from .base import Station
-from .lookout import masts_show, ship_type, visible_events
-from .officer import SIGHTED, _view_object
+from .lookout import masts_show, plot_type, ship_type, visible_events
+from .officer import PHOTO_TARGET_KIND, SIGHTED, _view_object
 from .sonar_room import SonarRoom
 from .sweep import SweepCalls
 
@@ -352,6 +351,7 @@ class BridgeWatch(Station):
         f = sea_sigma_f(sea)                              # grov sjö: sämre bedömning
         c_sig = min(c_sig * f, 60.0)
         known = sil and light.daylight                    # klassning god ur siluetten
+        typed = sil or v.kind == PHOTO_TARGET_KIND        # typen syns, som i rapporten (ship_type)
         bearing = norm360(world.true_bearing(v, boat=self.own) + j.bearing * BEARING_SIGMA)
         rel, ab = BINOC_RANGE_REL * f, BINOC_RANGE_ABS * f
         r_meas = max(0.05, r * (1 + j.range_rel * rel) + j.range_abs * ab)
@@ -364,7 +364,7 @@ class BridgeWatch(Station):
         aob = angle_on_bow(bearing, course)
         ls = () if day or v.kind in MAST_KINDS else lights(aob)
         if fresh:
-            self._plot(desig, full if sil else "ytfartyg", known, bearing, r_meas, r_sig,
+            self._plot(desig, full if typed else "ytfartyg", typed, known, bearing, r_meas, r_sig,
                        None if moored else course, c_sig, speed)
         if self._call_out(v.id):
             self._sweep_calls.add("bridge.contact", {"designation": desig, "label": short, "bearing": bearing,
@@ -381,16 +381,11 @@ class BridgeWatch(Station):
                              aob_quality=aob_quality(c_sig), course=course, speed=speed,
                              lights=ls, seen_t=self.now)
 
-    def _plot(self, desig: str, label: str, day: bool, bearing: float, r_meas: float,
+    def _plot(self, desig: str, label: str, typed: bool, day: bool, bearing: float, r_meas: float,
               r_sig: float, course: float | None, c_sig: float, speed: float) -> None:
         """En observation till plottet: bäring, avstånd, kurs och fart med utkikens σ."""
         bus, now = self.game.bus, self.now
-        tr = self.game.knowledge.tracks.get(desig)
-        if tr is None:
-            bus.publish(ContactDetected(now, desig, bearing, label,
-                                        Quality.GOD if day else Quality.OSAKER))
-        elif day and tr.class_quality < Quality.GOD:
-            bus.publish(ClassificationChanged(now, desig, label, Quality.GOD))
+        plot_type(self, desig, bearing, label, typed, day)
         ex, ey = self.game.own_position_estimate()
         bus.publish(BearingObserved(now, BearingObs(
             now, bearing, BEARING_SIGMA, ex, ey, self.own.state.course, designation=desig,

@@ -97,9 +97,12 @@ def test_russian_numbers_read_like_at_sea():
 
 def test_every_classification_has_russian():
     from sim.sonar import _CLASS_STAGES
+    from sim.stations.officer import SIGHTED
     for stages in _CLASS_STAGES.values():
         for c in stages:
             assert c in R.CLASS_RU, c
+    for c in ("ytfartyg (radar)", "svagt eko (radar)", *(label for label, _ in SIGHTED.values())):
+        assert c in R.CLASS_RU, c
 
 
 def test_report_without_russian_phrase_says_who_reports():

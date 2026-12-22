@@ -6,7 +6,7 @@ import random
 import pytest
 
 from sim.environment import Light
-from sim.events import ContactDetected, PositionReported, ReportDelivered
+from sim.events import ClassificationChanged, ContactDetected, PositionReported, ReportDelivered
 from sim.foxtrot import SNORT_DEPTH_M, Foxtrot
 from sim.game import Game
 from sim.knowledge import ContactTrack
@@ -14,7 +14,9 @@ from sim.periscope import (EYE_BRIDGE_M, EYE_PERISCOPE_M, HIGH, LOW, MAST_KINDS,
                            above_water, detectable, wave_height_m)
 from sim.reports import Quality
 from sim.scenario import build_scenario
+from sim.sonar import ClassificationUpdate
 from sim.stations.bridge import BINOC_POWER
+from sim.stations.officer import SIGHTED
 from sim.stations.sonar_room import SonarRoom
 from sim.stations.torpedo_room import TorpedoRoom
 
@@ -175,6 +177,154 @@ def test_the_eye_corrects_the_radars_weak_echo(eye):
     assert g.station(TorpedoRoom)._own_boat_near(tr.designation, "53-61")
     _run(g, 20)
     assert "torp.own_boat" in [r.type for r in reports]
+
+
+# --- radarns ord för ett vanligt fartyg (G4) ------------------------------------------------------
+RADAR = ("ytfartyg (radar)", Quality.OSAKER)
+
+
+def _radar_first(kind="destroyer", day=True, nm=1.5, seed=3):
+    """Ett fartyg som radarn ser först: spåret, spelet, rapporterna och klassningsbytena."""
+    g, reports = _game(seed, day=day)
+    changes = []
+    g.bus.subscribe(ClassificationChanged, changes.append)
+    v = _add(g, kind, nm)
+    g.world.raw_signal_excess = lambda *a, **k: -99.0               # sonar hör inget: bara radarn och ögat
+    g.command("radar")
+    _run(g, 30)
+    tr, = g.knowledge.tracks.values()
+    assert (tr.classification, tr.class_quality) == RADAR
+    return g, reports, v, tr, changes
+
+
+def _look(g, eye):
+    if eye == "periskop":
+        g.command("periskop")
+        _run(g, 30)
+        return g.knowledge.periscope.ships()
+    st = g.world.own.state
+    st.depth = st.ordered_depth = 0.0
+    _run(g, 90)
+    return g.knowledge.bridge.ships()
+
+
+def _sonar_says(g, tr, classification, quality):
+    """Ett klassningssteg från sonaroperatören, genom sonarstationen."""
+    sensor = g.station(SonarRoom).sensor
+    real = sensor.update
+    sensor.update = lambda *a: [ClassificationUpdate(tr.designation, classification, quality)]
+    g.tick()
+    sensor.update = real
+    _run(g, 40)
+
+
+@pytest.mark.parametrize("eye, call", [("periskop", "off.periscope.contact"), ("brygga", "bridge.contact")])
+@pytest.mark.parametrize("light", ["dag", "månljus", "natt"])
+@pytest.mark.parametrize("kind", ["destroyer", "merchant", "tanker", "fishing"])
+def test_the_eye_corrects_the_radars_ship(monkeypatch, kind, light, eye, call):
+    if light == "månljus":
+        monkeypatch.setattr(Light, "silhouette", lambda self, bearing: True)
+    g, reports, _, tr, changes = _radar_first(kind, day=light == "dag")
+    o, = _look(g, eye)
+    assert any(x.source == eye for x in tr.observations)
+    said = next(r for r in reports if r.type == call)
+    label, word = SIGHTED[kind]
+    if light == "natt":                                             # bara lanternorna: ingen vet mer än radarn
+        assert (tr.classification, tr.class_quality) == RADAR and changes == []
+        assert o.label == "okänt fartyg" == said.data["label"]
+        return
+    # rapporten, bilden och plottet säger samma sak
+    assert o.label == word == said.data["label"] and word in tr.classification
+    assert (tr.classification, tr.class_quality) == (label, Quality.GOD if light == "dag" else Quality.OSAKER)
+    assert len(changes) == 1
+    row, = [r for r in g.overview().contacts if r.designation == tr.designation]
+    assert (row.classification, row.class_quality) == (tr.classification, tr.class_quality)
+
+
+def test_the_anchor_lights_correct_the_radar_at_night():
+    """Ankarljusen säger att fartyget ligger till ankars: rapporten sade det, och nu plottet också."""
+    g, reports, _, tr, _ = _radar_first("moored", day=False)
+    o, = _look(g, "periskop")
+    assert o.visible == "ljus" and o.label == "fartyg till ankars"
+    assert (tr.classification, tr.class_quality) == ("fartyg till ankars", Quality.OSAKER)
+
+
+def test_the_moonlit_type_becomes_good_by_day(monkeypatch):
+    monkeypatch.setattr(Light, "silhouette", lambda self, bearing: True)
+    g, _, _, tr, changes = _radar_first(day=False)
+    _look(g, "periskop")
+    assert (tr.classification, tr.class_quality) == ("jagare, amerikansk", Quality.OSAKER) and not tr.warship
+    g.world.env.sunset = 24 * 3600
+    _look(g, "periskop")
+    assert (tr.classification, tr.class_quality) == ("jagare, amerikansk", Quality.GOD) and tr.warship
+    assert len(changes) == 2
+
+
+@pytest.mark.parametrize("eye", ["periskop", "brygga"])
+def test_the_radar_again_keeps_the_known_type(eye):
+    g, reports, _, tr, changes = _radar_first()
+    _look(g, eye)
+    n = len(tr.observations)
+    g.command("radar")
+    _run(g, 30)
+    assert (tr.classification, tr.class_quality) == ("jagare, amerikansk", Quality.GOD) and len(changes) == 1
+    last = [x for x in tr.observations if x.source == "radar"][-1]
+    assert len(tr.observations) > n and last.range_sigma < 0.05     # avståndet är lika gott som förut
+
+
+def test_sonar_corrects_the_radar_only_when_it_knows_more():
+    g, reports, _, tr, changes = _radar_first()
+
+    def classified():
+        return sum(r.type.startswith("sonar.classified") for r in reports)
+    _sonar_says(g, tr, "ytfartyg", Quality.OSAKER)                  # det visste radarn redan: ingen rad
+    assert (tr.classification, tr.class_quality) == RADAR and classified() == 0
+    _sonar_says(g, tr, "ytfartyg, tvåskruv, trolig jagare", Quality.GOD)
+    assert (tr.classification, tr.class_quality) == ("ytfartyg, tvåskruv, trolig jagare", Quality.GOD)
+    assert classified() == 1
+    g.command("radar")
+    _run(g, 30)
+    assert "trolig jagare" in tr.classification and len(changes) == 1
+
+
+@pytest.mark.parametrize("light", ["dag", "månljus"])
+def test_a_worse_word_from_sonar_does_not_replace_what_the_eye_saw(monkeypatch, light):
+    if light == "månljus":
+        monkeypatch.setattr(Light, "silhouette", lambda self, bearing: True)
+    g, reports, _, tr, _ = _radar_first(day=light == "dag")
+    _look(g, "periskop")
+    _sonar_says(g, tr, "ytfartyg", Quality.OSAKER)
+    assert tr.classification == "jagare, amerikansk"
+    if light == "dag":                                              # "trolig jagare" är inte bättre än en jagare
+        _sonar_says(g, tr, "ytfartyg, tvåskruv, trolig jagare", Quality.GOD)
+        assert tr.classification == "jagare, amerikansk"
+        assert not [r for r in reports if r.type.startswith("sonar.classified")]
+    _sonar_says(g, tr, "jagare, ångturbiner, två axlar", Quality.SAKER)
+    assert (tr.classification, tr.class_quality) == ("jagare, ångturbiner, två axlar", Quality.SAKER)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_sonar_that_hears_the_ship_gives_no_more_reports_after_the_radar(seed):
+    """Hela sonarn, inte ett påhittat steg: högst en rad per steg som säger något nytt, och aldrig "ytfartyg"."""
+    g, reports, v, tr, _ = _radar_first(seed=seed)
+    del g.world.raw_signal_excess                                   # nu hör sonar igen
+    for _ in range(600):
+        v.state.x, v.state.y = g.world.own.state.x, g.world.own.state.y + 1.5
+        g.tick()
+    rows = [r for r in reports if r.type.startswith("sonar.classified")]
+    assert "jagare" in tr.classification and tr.class_quality >= Quality.GOD
+    assert 1 <= len(rows) <= 2 and "ytfartyg" not in [r.data["classification"] for r in rows]
+
+
+def test_what_makes_a_classification_better():
+    q = Quality
+    def better(old, new):
+        return ContactTrack("S-1", 0, classification=old[0], class_quality=old[1]).improves(*new)
+    assert better(RADAR, ("jagare, amerikansk", q.OSAKER)) and better(RADAR, ("ytfartyg", q.GOD))
+    assert not better(RADAR, ("ytfartyg", q.OSAKER)) and not better(RADAR, ("okänd kontakt", q.DALIG))
+    assert not better(("jagare, amerikansk", q.GOD), RADAR)
+    assert not better(("jagare, amerikansk", q.GOD), ("ytfartyg, tvåskruv, trolig jagare", q.GOD))
+    assert better(("ytfartyg, stort, enskruv, tungt lastat", q.GOD), ("tankfartyg, amerikanskt", q.GOD))
 
 
 def test_other_vessels_are_seen_as_before():

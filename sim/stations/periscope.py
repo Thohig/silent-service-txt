@@ -30,7 +30,7 @@ from .. import phrases
 from .. import russian as R
 from ..arctic import STATION_LIGHT_NM
 from ..crew import Role
-from ..events import (OwnActionLogged, BearingObserved, ClassificationChanged, ContactDetected, EventSighted,
+from ..events import (OwnActionLogged, BearingObserved, EventSighted,
                       PeriscopeBlocked,
                       PeriscopeSighted, PositionReported)
 from ..fishing import lit_at_night
@@ -50,7 +50,7 @@ from ..reports import Quality
 from ..seabed import shore_ranges
 from ..tma import BearingObs
 from .base import Station
-from .lookout import masts_show, ship_type, visible_events
+from .lookout import masts_show, plot_type, ship_type, visible_events
 from .bridge import sea_words
 from .officer import PHOTO_TARGET_KIND, SIGHTED, OfficerStation, _view_object, mast_refusal
 from .sonar_room import SonarRoom
@@ -651,6 +651,7 @@ class PeriscopeWatch(Station):
         f = sea_sigma_f(sea)                              # grov sjö: sämre bedömning
         c_sig = min(c_sig * opt.aob_f * f, 60.0)
         known = sil and light.daylight                    # klassning god ur siluetten
+        typed = sil or v.kind == PHOTO_TARGET_KIND        # typen syns, som i rapporten (ship_type)
         bearing = norm360(world.true_bearing(v, boat=self.own) + j.bearing * opt.bearing_sigma)
         rel, ab = opt.range_rel * f, opt.range_abs * f
         r_meas = max(0.05, r + j.range_rel * (rel * r + ab))
@@ -663,7 +664,7 @@ class PeriscopeWatch(Station):
         aob = angle_on_bow(bearing, course)
         ls = () if day or v.kind in MAST_KINDS else lights(aob)
         if fresh:
-            self._plot(desig_, full if sil else "ytfartyg", known, bearing, r_meas, r_sig,
+            self._plot(desig_, full if typed else "ytfartyg", typed, known, bearing, r_meas, r_sig,
                        None if moored else course, c_sig, speed, opt.bearing_sigma)
         if v.id not in self._called:
             self._called.add(v.id)
@@ -694,17 +695,12 @@ class PeriscopeWatch(Station):
                              aob_quality=aob_quality(c_sig), course=course, speed=speed,
                              lights=ls, seen_t=self.now)
 
-    def _plot(self, desig_: str, label: str, day: bool, bearing: float, r_meas: float,
+    def _plot(self, desig_: str, label: str, typed: bool, day: bool, bearing: float, r_meas: float,
               r_sig: float, course: float | None, c_sig: float, speed: float,
               b_sig: float = HIGH.bearing_sigma) -> None:
         """En observation till plottet: bäring, avstånd, kurs och fart med periskopets σ."""
         bus, now = self.game.bus, self.now
-        tr = self.game.knowledge.tracks.get(desig_)
-        if tr is None:
-            bus.publish(ContactDetected(now, desig_, bearing, label,
-                                        Quality.GOD if day else Quality.OSAKER))
-        elif day and tr.class_quality < Quality.GOD:
-            bus.publish(ClassificationChanged(now, desig_, label, Quality.GOD))
+        plot_type(self, desig_, bearing, label, typed, day)
         ex, ey = self.game.own_position_estimate()
         bus.publish(BearingObserved(now, BearingObs(
             now, bearing, b_sig, ex, ey, self.own.state.course, designation=desig_,
