@@ -139,7 +139,8 @@ export class Orderrad {
     }
   }
 
-  private sand(t: string): void {
+  /** En order som kaptenen gett den: skriven, ja och nej, eller ett klick på instrumenten. Raden behåller sin text. */
+  sand(t: string): void {
     if (this.historik.at(-1) !== t) this.historik.push(t);
     if (this.historik.length > 100) this.historik.shift();
     this.plats = this.historik.length;

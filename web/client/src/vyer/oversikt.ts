@@ -15,6 +15,8 @@ import { autoDjup, autoTid, DJUPSKALOR, kandBotten, nivaer, HOGER_PX, KOLUMN_PX,
 import { Ram, ritaHela, SKALOR } from "./sjokort";
 import { FONSTER_S, Sonar } from "./sonar";
 import { Instrumentband } from "./instrumentband";
+import type { Klickorder } from "./instrumentorder";
+import { Knappar } from "./knappar";
 import { KLICKPANEL } from "./vyord";
 import { avvikelser, falla, rorRaderFor, ritaTavla } from "./systemtavla";
 
@@ -85,6 +87,8 @@ const RESERV = { w: 600, h: 300 };               // när sidan inte har mätt yt
 /** Så brett (bildpunkter) får översikten sitt stora rutnät: vattenfallet över hela bredden och panelerna i fyra
  *  spalter (Ö1). Smalare: spalterna som förut, och ett litet fönster får rader, aldrig mindre text. */
 export const STOR_PX = 1400;
+/** Så brett får knapparna plats på rubrikens rad; smalare finns de i den stora instrumentvyn. */
+export const KNAPPAR_PX = 900;
 const RESERV_RAD_PX = 16;
 
 /** Panelens rubrik: "─ KONTAKTER ЦЕЛИ ─────" (heading). */
@@ -244,13 +248,19 @@ export class Oversikt {
   /** Ett klick på en panel förstorar den (Ö5); sätts av skärmen. */
   forstora: (namn: string) => void = () => {};
   /** Centralens mätare överst (Ö2). */
-  readonly band = new Instrumentband();
+  readonly band: Instrumentband;
+  /** Knapparna för de vanligaste orderna, en smal rad i instrumentens rubrik (från KNAPPAR_PX i bredd). */
+  readonly knappar: Knappar | null;
   private senast = "";
   private gyroNyckel = "";
 
-  constructor() {
+  /** vag: mätarna och knapparna ger order med ett klick (skärmen); utan den visar översikten bara. */
+  constructor(vag: Klickorder | null = null) {
+    this.band = new Instrumentband(undefined, vag);
+    this.knappar = vag ? new Knappar(vag, true) : null;
     iakttaStorlek(this.el, () => this.storlek(this.el.getBoundingClientRect().width));
     this.el.addEventListener("click", (e) => {
+      if (e.defaultPrevented) return;            // klicket var en order på en mätare eller en knapp
       if (typeof getSelection === "function" && getSelection()?.toString()) return;   // kaptenen markerar text
       const p = (e.target as Element | null)?.closest<HTMLElement>(".ovpanel");
       const namn = p ? KLICKPANEL[p.dataset["panel"] ?? ""] : undefined;
@@ -258,6 +268,11 @@ export class Oversikt {
     });
     const band = panel("INSTRUMENTEN", this.band.el);
     band.classList.add("bandpanel");
+    if (this.knappar) {
+      const rad = el("div", "bandrubrik");
+      rad.append(band.firstElementChild!, this.knappar.el);
+      band.prepend(rad);
+    }
     this.el.append(
       band,
       el("div", "spalt vanster",
@@ -271,10 +286,17 @@ export class Oversikt {
     );
   }
 
+  /** Översikten tas ur sidan (en vy öppnas): glöm var kaptenen pekade. */
+  lamna(): void {
+    this.band.lamna();
+    this.knappar?.lamna();
+  }
+
   /** Stort rutnät från STOR_PX; true om det är stort. */
   storlek(w: number): boolean {
     const stor = w >= STOR_PX;
     this.el.classList.toggle("stor", stor);
+    this.el.classList.toggle("utan-knappar", w < KNAPPAR_PX);
     if (this.band.stor !== stor && this.spel) {
       this.band.stor = stor;
       this.band.visa(this.spel);
@@ -308,6 +330,7 @@ export class Oversikt {
     this.spel = spel;
     const v = spel.vyer;
     if (v.status) this.band.visa(spel);
+    this.knappar?.visa(spel);
     if (v.overview) this.visaKontakter(v.overview);
     if (v.chart) this.kort.visa(v.chart, v.overview ?? null);
     if (v.sonar) this.sonar.visa(spel);

@@ -193,7 +193,9 @@ def command_taken() -> dict:
 
 def data() -> dict:
     from sim import fmt, overview, profile, rooms, systems
-    from sim.ownship import TEST_DEPTH
+    from sim.ownship import PERISCOPE_DEPTH, TEST_DEPTH, TURBINE_KN
+    from sim.stations.officer import MAST_MAX_KN
+    from sim.stations.sonar_room import LAYER_CLEAR_M
     from sim.reports import Quality
     from sim.russian import WORDS
     from sim import sonar_view
@@ -321,6 +323,10 @@ def data() -> dict:
             "skylt": central_render.central_plate().strip(),
             "starpom": central_render.STARPOM_SIGN,
             "rader": [list(v) for v in central_instruments.READOUT_WALLS],
+            # orderna med ett klick (klientens vyer/instrumentorder.ts och knappar.ts): gränserna ur egen båt
+            "order": {"provdjup": TEST_DEPTH, "turbin_kn": TURBINE_KN,
+                      "periskop_m": PERISCOPE_DEPTH, "periskopdjup_m": PERISCOPE_DEPTH - 1, "master_kn": MAST_MAX_KN,
+                      "skikt_fritt_m": LAYER_CLEAR_M},
         },
         # hytten och mässen (ui/cabin.py, ui/cabin_render.py, sim/durak.py): skyltarna, rubrikerna, raderna om telefonen
         # och beslutet, och vems tur det är vid kortbordet

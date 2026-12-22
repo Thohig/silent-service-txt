@@ -77,8 +77,7 @@ describe("instrumenten i översikten", () => {
 
 describe("djuprodren i bandet", () => {
   it("vrids från höger halvcirkel till övre, utan libellen", async () => {
-    const { liggande } = await import("../src/vyer/instrumentband");
-    const { matarna, visasNu } = await import("../src/vyer/instrument");
+    const { liggande, matarna, visasNu } = await import("../src/vyer/instrument");
     const { spel } = duell();
     const s = spel.vyer.status!;
     const m = matarna(s, visasNu(s));

@@ -47,6 +47,8 @@ FLOOD_LOSS_T = 120.0          # ton vatten ombord = förlorad
 SCRAM_RATE_PER_H = 0.01       # spontana snabbstopp
 STEAM_LEAK_RATE_PER_H = 0.005
 REACTOR_START_S = 1200
+TURBINE_KN = 28.0            # högsta fart på turbinen
+ELECTRIC_KN = 5.0            # och på smygmotorn
 ASTERN_TURBINE_KN = 8.0       # högsta backfart på turbinen
 ASTERN_ELECTRIC_KN = 3.0      # och på smygmotorn
 BRAKE_KN_PER_S = 0.15         # inbromsning när maskinen går mot farten (stopp: 0,05)
@@ -229,13 +231,13 @@ class OwnShip(Vessel):
         if s.propulsion == "electric" or not self.power:
             if not self.power and s.battery <= 0:
                 return 0.0
-            return 5.0 * max(s.health["propulsion"], 0.3)
+            return ELECTRIC_KN * max(s.health["propulsion"], 0.3)
         return self.turbine_max_speed()
 
     def turbine_max_speed(self) -> float:
         """Högsta fart på turbinen med de skador vi har (också när vi går på elmotorn nu)."""
         s = self.sys
-        v = 28.0 * max(s.health["propulsion"], 0.3)
+        v = TURBINE_KN * max(s.health["propulsion"], 0.3)
         return min(v, 16.0) if s.steam_leak else v
 
     def max_astern_speed(self) -> float:

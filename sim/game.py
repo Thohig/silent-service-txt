@@ -131,6 +131,8 @@ class StatusSnapshot:
     hushed: bool = False            # tystnad i båten (vakthavande): fläktarna stoppade
     # mässen: kortbordet som kaptenen ser det (`sim/durak.py`), annars None; utanför repr, som fingeravtrycket hashar
     cards: CardTable | None = field(default=None, repr=False)
+    # högsta fart nu med skadorna, läckan och driften (`OwnShip.max_speed`): mätarnas order i klienten; utanför repr som ovan
+    max_speed: float = field(default=28.0, repr=False)
     tour: str | None = field(default=None, repr=False)   # starpoms rundtur vid kajen (7.6): vyn steget gäller
 
 
@@ -852,7 +854,7 @@ class Game:
             changing=frozenset(s.changing()), time_scale=self.time_scale,
             reactor=sy.reactor, propulsion=sy.propulsion, battery=sy.battery,
             hull=sy.hull, flooding=sy.flooding,
-            test_depth=own.test_depth(), crush_depth=own.crush_depth(),
+            test_depth=own.test_depth(), crush_depth=own.crush_depth(), max_speed=own.max_speed(),
             periscope_depth=s.depth <= PERISCOPE_DEPTH, surfaced=own.surfaced,
             masts_up=own.masts_up(self.now),
             radar_up=sy.radar_until > self.now, transmitting=sy.transmit_until > self.now,

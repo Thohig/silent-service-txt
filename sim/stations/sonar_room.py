@@ -31,10 +31,12 @@ from ..tma import BearingObs
 from .base import Proposal, Station
 from .baffles import BafflesMixin
 from .incoming import IncomingMixin
+from .navigation.common import SetDepth
 from .recording import RecordingMixin
 from .sweep import SweepCalls
 
 BEARING_REPORT_DELTA = 5.0
+LAYER_CLEAR_M = 20.0       # så långt under språngskiktet måste vi för att gömma oss
 DIP_REPORT_S = 300         # doppingsonaren: en rad per ny doppunkt (bäringen i 30°-steg), högst så ofta
 DIP_NEW_DEG = 15.0         # ... och larm bara första doppet, när den flyttat så här mycket i bäring eller kommit närmare
 DIP_FRESH_S = 900          # ... eller när den inte hörts på så länge (en ny helikopter, eller samma igen)
@@ -156,6 +158,11 @@ def _recent(marks: list, now: int) -> list:
 @dataclass(frozen=True)
 class ActivePing(Order):
     pass
+
+
+@dataclass(frozen=True)
+class BelowLayer(Order):
+    """"under skiktet": sonar väljer djupet ur språngskiktet, botten och skrovet (`SonarRoom.resolve`)."""
 
 
 def _src(d: dict) -> str:
@@ -291,6 +298,16 @@ PHRASES = {
     "sonar.active.refused": lambda d: f"Kapten, {d['reason']}.",
     "sonar.suggest.layer": lambda d: f"Kapten, sonar. Vi ligger ovanför språngskiktet på "
     f"{d['layer']:.0f} meter. Föreslår djup {d['depth']:.0f}, under skiktet hörs vi sämre.",
+    "sonar.layer.go": lambda d: f"Språngskiktet ligger på {d['layer']:.0f} meter. {d['depth']:.0f} meter tar oss under det.",
+    "sonar.layer.already": lambda d: f"Språngskiktet ligger på {d['layer']:.0f} meter. "
+    + (f"Vi är redan på väg ned till {d['depth']:.0f}, under det." if d["down"]
+       else f"Vi är redan under det, beordrat djup {d['depth']:.0f}."),
+    "sonar.layer.refused": lambda d: "Kapten, sonar. " + {
+        "none": lambda: "Det finns inget språngskikt här att gå under.",
+        "bottom": lambda: "Vi är på väg ned mot botten." if d.get("down") else "Vi ligger på botten.",
+        "shallow": lambda: f"Det är för grunt här för att gå under språngskiktet, det ligger på {d['layer']:.0f} meter.",
+        "hull": lambda: f"Skrovet tål inte att vi går under språngskiktet, det ligger på {d['layer']:.0f} meter.",
+    }[d["why"]](),
     "sonar.suggest.depth_change": lambda d: f"Kapten, sonar. Föreslår djupändring till "
     f"{d['depth']:.0f} meter, " + ("så att laddningarna är inställda på fel djup!"
                                     if d.get("cause") == "charges" else "så att de tappar ekot!"),
@@ -422,6 +439,16 @@ RU_PHRASES = {
     "sonar.suggest.layer": lambda d: f"{R.CAPTAIN}, акустик. Мы над слоем скачка, он на глубине "
     f"{R.count(d['layer'], R.METER)}. Предлагаю глубину {R.count(d['depth'], R.METER)}, "
     "под слоем нас хуже слышно.",
+    "sonar.layer.go": lambda d: f"Слой скачка на глубине {R.count(d['layer'], R.METER)}. "
+    f"Глубина {R.count(d['depth'], R.METER)}, будем под слоем.",
+    "sonar.layer.already": lambda d: f"Слой скачка на глубине {R.count(d['layer'], R.METER)}. "
+    + ("Уже идём под слой." if d["down"] else "Мы уже под слоем."),
+    "sonar.layer.refused": lambda d: f"{R.CAPTAIN}, акустик. " + {
+        "none": "Слоя скачка здесь нет.",
+        "bottom": "Ложимся на грунт." if d.get("down") else "Лежим на грунте.",
+        "shallow": "Здесь слишком мелко, под слой не уйти.",
+        "hull": "Корпус не выдержит, под слой не уйти.",
+    }[d["why"]],
     "sonar.suggest.depth_change": lambda d: f"Предлагаю сменить глубину на "
     f"{R.count(d['depth'], R.METER)}, " + ("чтобы бомбы были установлены на неверную глубину!"
                                           if d.get("cause") == "charges" else "чтобы они потеряли эхо!"),
@@ -446,7 +473,10 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     _entry_until: int | None = None
     _entry_heard: list | None = None
     _far_told: list | None = None
+    # "under skiktet" på väg genom `Game.command`: skiktet och djupet sonar valde (aldrig kvar efter ordern)
+    _under: dict | None = None
     COMMANDS = [
+        CommandSpec(r"(?:(?:gå |ga )?(?:ned |ner )?)?under (?:språng|sprang)?skiktet", lambda m: BelowLayer()),
         CommandSpec(r"aktiv sonar|pinga|ping|aktiv", lambda m: ActivePing(), "aktiv sonar"),
     ]
 
@@ -601,8 +631,15 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
 
     # --- order -------------------------------------------------------------------
     def on_order(self, order: Order) -> None:
+        under, self._under = self._under, None
         if isinstance(order, ActivePing):
             self._active_ping()
+        elif isinstance(order, BelowLayer):
+            what, data = self._layer_order()
+            self.say(f"sonar.layer.{what}", data, kind="ack")
+        elif (isinstance(order, SetDepth) and under is not None
+              and self.own.state.ordered_depth == under["depth"]):     # navigatören tog emot ordern (inte under nödblåsningen)
+            self.say("sonar.layer.go", under, kind="ack")
 
     def _active_ping(self) -> None:
         world, own = self.world, self.own
@@ -902,7 +939,35 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         lim = self._depth_limit()
         if lim is not None:
             d = min(d, lim)
-        return d if d >= layer + 20 else None
+        return d if d >= layer + LAYER_CLEAR_M else None
+
+    # --- "under skiktet": kaptenen säger vart, sonar väljer djupet --------------------
+    def _layer_order(self) -> tuple[str, dict]:
+        """Vad "under skiktet" blir nu, ur det besättningen vet (språngskiktet, kortet och ekolodet, skrovet):
+        ("go", djupet), ("already", …) eller ("refused", varför)."""
+        layer = self.layer_depth()
+        if layer is None:
+            return "refused", {"why": "none"}
+        if self.own.sys.settle or self.own.sys.on_bottom:
+            return "refused", {"why": "bottom", "layer": layer, "down": not self.own.sys.on_bottom}
+        st = self.own.state
+        if st.ordered_depth >= layer + LAYER_CLEAR_M:
+            return "already", {"layer": layer, "depth": st.ordered_depth, "down": st.depth < layer}
+        d = self._below_layer(layer)
+        if d is None:
+            hull = self.hull_depth() < layer + LAYER_CLEAR_M
+            return "refused", {"why": "hull" if hull else "shallow", "layer": layer}
+        return "go", {"layer": layer, "depth": int(d)}
+
+    def resolve(self, order: Order) -> Order:
+        """`under skiktet` blir en vanlig djuporder: navigatören svarar, frågar och säger ifrån som för `djup 120`."""
+        self._under = None
+        if isinstance(order, BelowLayer):
+            what, data = self._layer_order()
+            if what == "go":
+                self._under = data
+                return SetDepth(data["depth"])
+        return order
 
     def _up_for_radio(self) -> bool:
         """Ligger vi uppe för ett sambandstillfälle som inte är avklarat? Då föreslår sonar

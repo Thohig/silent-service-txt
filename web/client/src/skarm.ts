@@ -19,6 +19,7 @@ import { avdelning, AVDELNINGAR, Batremsa, rumFor, type Rumsnamn } from "./vyer/
 import { Logg } from "./vyer/logg";
 import { Loggbok } from "./vyer/loggbok";
 import { remsa, slutrapport, stampel, telegramNummer } from "./vyer/remsor";
+import { Klickorder } from "./vyer/instrumentorder";
 import { Oversikt } from "./vyer/oversikt";
 import { PANELVYER, tabOrdning, type Vy, VYER } from "./vyer/vy";
 import { LOGGRAD, PANELRUBRIK, VYRAD } from "./vyer/vyord";
@@ -48,7 +49,9 @@ export class Spelskarm {
   /** Båten överst i alla vyer (R1): avdelningarna, var kaptenen är, och ett klick går dit. */
   readonly batremsa = new Batremsa((rum) => { this.ga(rum); this.orderrad.input.focus(); });
   readonly huvudrad = new Huvudrad();
-  readonly oversikt = new Oversikt();
+  readonly oversikt: Oversikt;
+  /** Klicken på mätarna och knapparna (instrumentorder.ts): samma väg som en skriven order. */
+  private readonly klick: Klickorder;
   readonly djup = new Djupmatare();
   readonly logg = new Logg();
   readonly loggbok: Loggbok;
@@ -93,6 +96,8 @@ export class Spelskarm {
               private klockan: () => number = () => performance.now() / 1000) {
     void laddaKonturer();                        // fartygen i utsikten, innan den öppnas
     this.orderrad = new Orderrad((t) => this.order(t));
+    this.klick = new Klickorder((t) => this.orderrad.sand(t), () => this.klickhinder(), this.klockan);
+    this.oversikt = new Oversikt(this.klick);
     this.loggbok = new Loggbok(this.logg, this.el);
     this.orderrad.bladdra = (r) => { this.stangFjarr(); this.loggbok.bladdra(r); };
     this.orderrad.nasta = () => this.nasta();
@@ -129,7 +134,8 @@ export class Spelskarm {
   oppna(namn: string | null): void {
     this.stangFjarr();
     this.loggbok.stang();
-    const fabrik = namn ? (VYER.get(namn) ?? PANELVYER.get(namn)) : undefined;
+    const panelfabrik = namn ? PANELVYER.get(namn) : undefined;
+    const fabrik = namn ? VYER.get(namn) ?? (panelfabrik && (() => panelfabrik(this.klick))) : undefined;
     let vy: Vy | null = null;
     if (namn && fabrik) {
       vy = this.vyer.get(namn) ?? null;
@@ -140,6 +146,8 @@ export class Spelskarm {
       }
       this.vyer.set(namn, vy);
     }
+    this.vy?.lamna?.();
+    this.oversikt.lamna();
     this.vy = vy;
     const panel = vy !== null && PANELVYER.has(vy.namn);
     this.el.classList.toggle("i-vy", vy !== null);
@@ -465,6 +473,17 @@ export class Spelskarm {
     this.platser.dataset["n"] = nyckel;
     this.platser.replaceChildren(...visas.map(([[namn, plats], i]) =>
       el("span", `plats ${plats}${i === egen ? " egen" : ""}`, `${namn}: ${(ORD.platser as Record<string, string>)[plats] ?? plats}`)));
+  }
+
+  /** Varför ett klick på instrumenten inte ger order nu, eller null: de står i centralen, och efter slutet, under en
+   *  överfart och innan kaptenen tagit befälet finns ingen att ge dem till. */
+  private klickhinder(): string | null {
+    const s = this.spel?.vyer.status;
+    if (this.slut || this.spel?.lage?.over || s?.over) return "uppdraget är slut";
+    if (this.spel?.overfart) return "starpom har befälet under överfarten";
+    if (!s || this.fjarr) return "ni har inte tagit befälet än";
+    if (s.captain_at !== "central") return "ni är inte i centralen";
+    return null;
   }
 
   /** Kaptenens hand på periskopet (utsikten): en order utan rad i loggen; säger till bara om den inte gick fram. */

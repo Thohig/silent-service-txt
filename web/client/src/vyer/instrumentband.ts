@@ -3,12 +3,14 @@
 // julgranen som en remsa, och periskopet, tornluckan och snabbtelefonen som lampor med den station som talar. Bara
 // egna instrument (StatusSnapshot) och vem som talar, aldrig kunskapen om andra fartyg. Skalornas tal ritas inte i
 // den lilla skalan (de skulle bli mindre än texten i dag): avläsningen under mätaren är exakt. Ett litet fönster
-// får bandet som en rad siffror i stället (inte mindre text).
+// får bandet som en rad siffror i stället (inte mindre text). Gyrot, djupmätaren, fartmätaren och telegrafen tar order med
+// ett klick (instrumentorder.ts); siffrorna i ett litet fönster gör det inte.
 import type { Report, StatusSnapshot } from "../kontrakt";
 import { el } from "../dom";
 import type { Spel } from "../spel";
 import { avlasning, Instrument, LAMPORD, LAMPTECKEN, TALA_S, TELEFON } from "./central";
-import { type Matare, type MatarNamn, matarna, oppningar, Visare } from "./instrument";
+import { liggande, type Matare, type MatarNamn, matarna, oppningar, Visare } from "./instrument";
+import { Klickorder, TAR_ORDER } from "./instrumentorder";
 
 /** Mätarna i bandet, från vänster: kursen, djupet och farten först, klockan sist. */
 export const BANDET: MatarNamn[] = ["gyro", "djup", "fart", "telegraf", "sidror", "djupror", "lutning", "trim", "batteri",
@@ -25,22 +27,6 @@ export function talar(talat: Map<string, number>, nu: number): string | null {
 /** Bandets siffror (litet fönster): mätarens namn och avläsning, i BANDET:s ordning. */
 export function siffror(m: Record<MatarNamn, Matare>): [string, [string, string][]][] {
   return BANDET.map((n) => [m[n].namn, liggande(m[n]).avlasning]);
-}
-
-/** Djuprodren i bandet: mätartavlans högra halvcirkel vriden till en övre (upp till vänster, ned till höger), så att den
- *  får bandets höjd som de andra halva mätarna; libellen står inte i avläsningen (lutningen har sin egen mätare). */
-export function liggande(m: Matare): Matare {
-  if (m.form !== "right") return m;
-  const v = (a: number) => a - 90;
-  return {
-    ...m, form: "top", a0: v(m.a0), a1: v(m.a1),
-    streck: m.streck.map(([a, s]) => [v(a), s]),
-    tal: m.tal.map(([a, t]) => [v(a), t]),
-    zoner: m.zoner.map(([a0, a1, k]) => [v(a0), v(a1), k]),
-    markeringar: m.markeringar.map(([a, t, k]) => [v(a), t, k]),
-    visare: m.visare.map(([a, l, k, s]) => [v(a), l, k, s]),
-    avlasning: m.avlasning.slice(0, 1),
-  };
 }
 
 export class Instrumentband {
@@ -61,14 +47,18 @@ export class Instrumentband {
   private torn = el("span", "lampa");
   private telefon = el("span", "lampa telefonlampa");
 
-  constructor(readonly nu: () => number = () => performance.now() / 1000) {
+  constructor(readonly nu: () => number = () => performance.now() / 1000, vag: Klickorder | null = null) {
     for (const n of BANDET) {
-      const x = new Instrument(n);
+      const x = new Instrument(n, TAR_ORDER.includes(n) ? vag : null);
       this.instrument.set(n, x);
       this.matarRad.append(x.el);
     }
     this.lamporEl.append(this.periskop, this.torn, this.telefon);
     this.el.append(this.matarRad, this.siffrorEl, el("div", "bandrad", this.julgran, this.lamporEl));
+  }
+
+  lamna(): void {
+    for (const x of this.instrument.values()) x.lamna();
   }
 
   rapport(r: Report, nar?: number): void {
@@ -99,7 +89,7 @@ export class Instrumentband {
     const s = this.s;
     if (!s) return;
     const m = matarna(s, this.visare.uppdatera(s, nu));
-    if (this.stor) for (const [n, x] of this.instrument) x.visa(liggande(m[n]));
+    if (this.stor) for (const [n, x] of this.instrument) x.visa(liggande(m[n]), s);
     else this.visaSiffror(m);
     this.lampor(s, nu);
   }
