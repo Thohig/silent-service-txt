@@ -218,6 +218,8 @@ class ReportLog(RichLog):
         self.emit(Text(f"  {summary['text']}", style="bold"))
         if summary.get("cause"):
             self.emit(Text(f"  Orsak: {summary['cause']}.", style="italic"))
+        if summary.get("story"):                # starpoms patrullrapport (B1)
+            self.emit(Text(f"  Starpoms rapport: {' '.join(summary['story'])}"))
         for k, v in ending_rows(summary):
             line = Text("  ")
             line.append(f"{k}: ", style="dim")

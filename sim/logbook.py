@@ -24,6 +24,9 @@ _NOTABLE = {"sonar.new_contact", "torp.fired", "torp.run.hit", "torp.run.silent"
             "torp.run.timeout", "sonar.breakup", "radio.message", "radio.sent", "damage",
             "damage.more", "off.periscope.contact"}
 
+CHOICE_S = 2 * 3600         # det kaptenen gör så nära efter zampolitens fråga är svaret på den (B1)
+CHOICES = {"surfaced": "up", "torp.fired": "fired"}
+
 
 @dataclass
 class Logbook:
@@ -34,6 +37,14 @@ class Logbook:
     counts: Counter = field(default_factory=Counter)
     orders: int = 0
     events: list[tuple[int, str, str]] = field(default_factory=list)   # (t, typ, text)
+    times: dict[str, list[int]] = field(default_factory=dict)          # rapportens typ → [första, senaste] (B1)
+    choice: str | None = None               # svaret på zampolitens fråga: up, fired eller inget (B1)
+
+    def first(self, key: str) -> int | None:
+        return self.times[key][0] if key in self.times else None
+
+    def last(self, key: str) -> int | None:
+        return self.times[key][1] if key in self.times else None
 
     def attach(self, bus: EventBus) -> None:
         bus.subscribe(ReportDelivered, self._on_report)
@@ -51,6 +62,10 @@ class Logbook:
         if r.type == "sonar.explosion":
             key = "sonar.explosion.practice" if r.data.get("practice") else "sonar.explosion.real"
         self.counts[key] += 1
+        self.times.setdefault(key, [e.t, e.t])[1] = e.t
+        if r.type in CHOICES and self.choice is None and (t := self.last("council.raised")) is not None and \
+                e.t - t <= CHOICE_S:
+            self.choice = CHOICES[r.type]
         if r.type == "damage.more":
             # fler skador ur samma serie sjunkbomber på en rad (H1 (5)): räknas som skadorna de är
             self.counts["damage"] += r.data.get("count", 1)

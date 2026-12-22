@@ -243,7 +243,7 @@ ytläge och fienden ser oss har vi en minut att dyka igen.
 
 Spelet slutar om ubåten förloras, tvingas till ytan, sänker jagaren,
 när patrullen är slut kl 08:00 eller när kaptenen skriver `avsluta`. Då visas
-en kort rapport: tid i befäl, order, kontakter, torpeder, sjunkbomber,
+en kort rapport: först starpoms berättelse om patrullen i tre till fem meningar, sedan tid i befäl, order, kontakter, torpeder, sjunkbomber,
 skador, radio och de viktigaste händelserna. Rapporten bygger på
 loggboken (`sim/logbook.py`), alltså på vad besättningen rapporterat. Under
 den står sambandet: hur många sambandstillfällen som fick en rapport, och hur
@@ -300,6 +300,7 @@ sim/                 ren Python, ingen Textual
   game.py            tunn samordnare: tick, order, leverans
   environment.py     ljudprofil (språngskikt/arktis), ström, dygnsljus, sjögångens verkan
   war.py             KUNSKAP: krigsbedömningen inför kärnvapenrådet
+  patrol_report.py   KUNSKAP: starpoms patrullrapport, först i slutrapporten
   weather.py         SANNING: vädret, sjögången som ändras mot prognosen
   ice.py             SANNING: packis, kölar, råkar, drift, kontakt med isen
   icemap.py          KUNSKAP: iskartan ur isekolodets lodningar

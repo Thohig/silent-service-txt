@@ -567,6 +567,7 @@ input.order:focus { border-color: var(--order); }
 .slutlinje { border-top: 3px double var(--blek); margin: 4px 0; }
 .sluttext { font-weight: 700; padding-left: 2ch; }
 .slutrapport .orsak { font-style: italic; padding-left: 2ch; }
+.slutrapport .patrullrapport { padding: 4px 0 4px 2ch; line-height: 1.5; }
 .slutrapport table { border-collapse: collapse; margin-left: 2ch; align-self: flex-start; }
 .slutrapport th { text-align: left; color: var(--blek); font-weight: 400; padding-right: 2ch; vertical-align: top; }
 .slutrader td { font-weight: 700; }

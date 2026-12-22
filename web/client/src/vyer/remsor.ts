@@ -163,6 +163,8 @@ export function slutrapport(nyckel: string, order: string, s: Sammanfattning): H
   const del = el("div", "slutrapport", donesenie(nyckel, order), el("div", "slutlinje"),
     el("div", "sluttext", String(s["text"] ?? "Spelet är slut.")));
   if (s["cause"]) del.append(el("div", "orsak", `Orsak: ${s["cause"]}.`));
+  const berattelse = s["story"] as string[] | undefined;            // starpoms patrullrapport (B1)
+  if (berattelse?.length) del.append(el("div", "patrullrapport", `Starpoms rapport: ${berattelse.join(" ")}`));
   del.append(tabell(slutrader(s), "slutrader"));
   const session = s["session"] as { rows?: Rad[]; events?: Rad[] } | undefined;
   if (session?.rows?.length) del.append(el("div", "slutrubrik", "Patrullens förlopp"), tabell(session.rows, "forlopp"));

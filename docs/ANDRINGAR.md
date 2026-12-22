@@ -3,6 +3,14 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – B1: patrullrapporten
+
+- **I spel:** slutrapporten börjar med tre till fem meningar av starpom: när och var patrullen började, kontakterna, de
+  viktigaste händelserna (zampolitens fråga och valet, skotten, den längsta jakten, rapporterna) med datum, och slutet.
+- **Var:** `sim/patrol_report.py` (kunskap, `tests/test_import_boundaries.py` vaktar), `sim/logbook.py` (`times`, `choice`),
+  `Game._story`, `ui/widgets.py`, klientens `remsor.ts`. Berättelsen sparas inte. Tester: `tests/test_patrol_report.py`.
+- **Tid i befäl** räknas nu från inträdet för en båt som går in i ett hav som redan pågår, inte från havets början.
+
 ## 2026-12-22 – B1: Archipov-ögonblicket
 
 - **I spel:** har jagarna hållit båten nere i två timmar med övningsladdningar, och har Moskva inte hörts på sex, tar

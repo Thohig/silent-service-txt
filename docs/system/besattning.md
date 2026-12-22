@@ -151,6 +151,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     (`council.raised.answer`): "De fäller övningsladdningar. Det är ingen attack." Ingen av dem föreslår en order.
     Kaptenen går upp, håller ut, skjuter eller kallar rådet; där säger zampoliten ja (`cut_off`) om ordern inte förbjuder
     laddningen, och starpom nej (`signals`). Följderna: `docs/system/scenarier.md` (Epoken).
+- **Patrullrapporten** (B1, `sim/patrol_report.py`, kunskap): slutrapporten börjar med tre till fem meningar av starpom ur
+  loggboken (`Logbook.times`, `choice`) och kunskapen: när och var patrullen började, kontakterna, högst två händelser i
+  tidsordning (zampolitens fråga och kaptenens val, skotten, den längsta jakten, rapporterna, i den vikten) och slutet, med
+  datum ur ordern. Aldrig sanningen eller dess id:n. `summary["story"]` byggs i `Game._story` och sparas inte.
 - **Starpom** (`stations/starpom.py`, `FirstOfficer`, `Role.XO`, Sokolov, kapten 3:e rang): `starpom har befälet`
   ⇒ kaptenen i hytten; starpom svarar på förslag via `Station.on_suggestion` (Game frågar stationerna efter
   leverans; sant = beslutat) och ger ordern med `game.command(order, by="starpom")` (`OrderIssued.by`, räknas

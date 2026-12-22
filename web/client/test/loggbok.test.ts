@@ -236,6 +236,7 @@ describe("loggboken som vy (Ö6)", () => {
     expect(slut.querySelector(".donesenie")!.textContent).toContain("ДОНЕСЕНИЕ");
     expect(slut.querySelector(".stampel")!.textContent).toBe(stampel("duell-ovning").ru);
     expect(slut.querySelector(".sluttext")!.textContent).toContain("avbrutit");
+    expect(slut.querySelector(".patrullrapport")!.textContent).toMatch(/^Starpoms rapport: Den 12 oktober klockan/);
     expect(slut.querySelector(".forlopp")!.textContent).toContain("Tid i befäl");
     expect(skarm.logg.el.querySelectorAll(".slutrapport").length).toBe(1);
     tryck(skarm, "Escape");
