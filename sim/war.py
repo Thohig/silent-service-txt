@@ -67,7 +67,7 @@ def held_down(k: Knowledge, now: int, moscow_t: int | None) -> HeldDown | None:
     if moscow_t is None or now - h.t0 < HELD_S or now - moscow_t < SILENT_S or h.real or h.signals < HELD_DROPS or \
             now - h.drop_t > DROP_RECENT_S:
         return None
-    return HeldDown(now - h.t0, h.signals, now - moscow_t, max(q for _, real, q, _ in h.drops if not real))
+    return HeldDown(now - h.t0, h.signals, now - moscow_t, max(q for _, real, q, ours in h.drops if ours and not real))
 
 
 def assess(k: Knowledge, now: int, cut_off: bool = False) -> WarAssessment:

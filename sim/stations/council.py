@@ -97,7 +97,7 @@ def _held(d: dict) -> str:
     worn = f" {WORN_TEXT[d['worn']]}." if d.get("worn") else ""
     order = "Ordern förbjuder den, men ordern skrevs innan det här." if d["forbidden"] else \
         "Ordern säger att Moskva ska ge den, men Moskva hörs inte."
-    return (f"Kamrat befälhavare, zampolit. De har hållit oss nere i {hours(d['hunt_s'])} och fällt "
+    return (f"Kamrat befälhavare, zampolit. De har hållit oss nere i {hours(d['hunt_s'])} och fällt laddningar "
             f"{count(d['drops'], 'gång', 'gånger', neuter=False)}. Moskva har inte hörts på {hours(d['silent_s'])}.{worn} "
             f"Kriget kan ha börjat utan att vi vet det. Jag tar upp frågan om kärnladdningen. {order}")
 
@@ -265,6 +265,9 @@ class NuclearCouncil(Station):
     # --- zampoliten tar upp frågan själv (B1) ------------------------------------------
     def _raise(self) -> None:
         tr = self._torpedo_room()
+        sc = self.game.scenario
+        if sc is not None and (sc.arrival or {}).get("asked"):      # redan i havet vi kom från (7.7)
+            return
         if tr is None or not (any(t.load == "T-5" for t in tr.tubes) or tr.inventory.get("T-5")) or \
                 not self.masts_free or self.own.surfaced or not self._captain_here():
             return

@@ -160,11 +160,12 @@ export function slutrader(s: Sammanfattning): Rad[] {
 /** Slutrapporten sist i loggen (ui/widgets.py add_ending): донесение, texten, orsaken, raderna och förloppet. */
 export function slutrapport(nyckel: string, order: string, s: Sammanfattning): HTMLElement {
   const tabell = (rader: Rad[], cls = "") => el("table", cls, ...rader.map(([a, b]) => el("tr", "", el("th", "", `${a}:`), el("td", "", b))));
-  const del = el("div", "slutrapport", donesenie(nyckel, order), el("div", "slutlinje"),
-    el("div", "sluttext", String(s["text"] ?? "Spelet är slut.")));
-  if (s["cause"]) del.append(el("div", "orsak", `Orsak: ${s["cause"]}.`));
+  const del = el("div", "slutrapport", donesenie(nyckel, order), el("div", "slutlinje"));
   const berattelse = s["story"] as string[] | undefined;            // starpoms patrullrapport (B1)
-  if (berattelse?.length) del.append(el("div", "patrullrapport", `Starpoms rapport: ${berattelse.join(" ")}`));
+  const vem = s["outcome"] === "lost" ? "Ur loggboken" : "Starpoms rapport";
+  if (berattelse?.length) del.append(el("div", "patrullrapport", `${vem}: ${berattelse.join(" ")}`));
+  del.append(el("div", "sluttext", String(s["text"] ?? "Spelet är slut.")));
+  if (s["cause"]) del.append(el("div", "orsak", `Orsak: ${s["cause"]}.`));
   del.append(tabell(slutrader(s), "slutrader"));
   const session = s["session"] as { rows?: Rad[]; events?: Rad[] } | undefined;
   if (session?.rows?.length) del.append(el("div", "slutrubrik", "Patrullens förlopp"), tabell(session.rows, "forlopp"));

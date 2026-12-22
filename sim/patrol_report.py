@@ -9,16 +9,18 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from .fmt import count, hours
+from .knowledge import HUNT_JOIN_S, Hunt
 from .reports import Quality
 
 if TYPE_CHECKING:
-    from .knowledge import Hunt, Knowledge
+    from .knowledge import Knowledge
     from .logbook import Logbook
 
 HUNT_MIN_S = 10 * 60        # en kortare jakt är ingen mening värd
 MOST = 2                    # så många händelser mellan kontakterna och slutet
 
-CHOICE = {"up": "kaptenen valde att gå upp", "fired": "kaptenen valde att skjuta"}
+JUST_ASKED_S = 10 * 60      # slutade patrullen så nära efter frågan har den inget svar
+CHOICE = {"up": "vi gick upp", "fired": "vi sköt"}
 # hur det slutade, efter tiden först i meningen: {area}, {depth}
 ENDINGS = {
     "transferred": "lämnade vi {area} på väg till nästa område",
@@ -26,7 +28,7 @@ ENDINGS = {
     "forced": "låg vi i ytläge med fienden omkring oss, och patrullen var slut",
     "quit": "avbröt kaptenen patrullen",
     "nuclear": "hade vi avfyrat kärnladdningen, och patrullen var slut",
-    "lost": "slutar loggboken, på {depth} meters djup",
+    "lost": "slutar loggboken, {depth}",
     **dict.fromkeys(("peace_shot", "neutral_sunk", "own_boat_sunk", "nuclear_other", "epoch_over"),
                     "kallade staben hem oss"),
     **dict.fromkeys(("reported", "recon_done", "photo_taken", "recorded", "clyde_done", "trial_done"),
@@ -85,6 +87,15 @@ def _length(h: Hunt) -> str:
     return hours(s) if s >= 5400 else count(round(s / 60), "minut", "minuter", neuter=False)
 
 
+def _asked(log: Logbook, k: Knowledge, t: int, now: int) -> str:
+    """Zampolitens fråga och vad vi gjorde, medan den jakten pågick."""
+    text = "tog zampoliten upp frågan om kärnladdningen"
+    over = max([h.last for h in k.hunts if h.t0 <= t] or [t]) + HUNT_JOIN_S
+    if log.choice is not None and log.choice[1] <= over:
+        return f"{text}, och {CHOICE[log.choice[0]]}"
+    return text if now - t < JUST_ASKED_S else f"{text}, och vi höll ut"
+
+
 def patrol_report(log: Logbook, k: Knowledge, *, boat: str, area: str, now: int, outcome: str, depth: float,
                   day: Callable[[int], int | None]) -> list[str]:
     """Meningarna, i tidsordning. `day`: dagen räknad från oktober (None: ordern har inget datum)."""
@@ -92,13 +103,15 @@ def patrol_report(log: Logbook, k: Knowledge, *, boat: str, area: str, now: int,
     out = [_sentence(f"{when(log.start_t)} började {boat} patrullen i {area}"), _sentence(_contacts(k))]
     events: list[tuple[int, int, str]] = []         # (vikt, tid, det som hände)
     if c["council.raised"] and (t := log.first("council.raised")) is not None:
-        choice = CHOICE.get(log.choice or "", "kaptenen valde att hålla ut")
-        events.append((0, t, f"tog zampoliten upp frågan om kärnladdningen, och {choice}"))
+        events.append((0, t, _asked(log, k, t, now)))
     if c["torp.fired"] and (t := log.first("torp.fired")) is not None:
-        heard = f"; sonar hörde {count(c['sonar.breakup'], 'fartyg', 'fartyg')} sjunka" if c["sonar.breakup"] else ""
+        n = c["torp.run.hit"]
+        heard = f"; torpedrummet räknade till {count(n, 'träff', 'träffar', neuter=False)}" if n else ""
         shots = count(c["torp.fired"], "torped", "torpeder", neuter=False)
         events.append((1, t, (f"sköt vi {shots}" if c["torp.fired"] == 1 else f"sköt vi den första av {shots}") + heard))
-    hunts = [h for h in k.hunts if h.t0 >= log.start_t and h.last - h.t0 >= HUNT_MIN_S]
+    # en jakt som började före patrullen (vakten före kaptenen) räknas från dess början
+    hunts = [Hunt(max(h.t0, log.start_t), h.last, [d for d in h.drops if d[0] >= log.start_t]) for h in k.hunts]
+    hunts = [h for h in hunts if h.last - h.t0 >= HUNT_MIN_S]
     if hunts:
         h = max(hunts, key=lambda h: h.last - h.t0)
         events.append((2, h.t0, _hunt(h, len(hunts))))
@@ -108,5 +121,6 @@ def patrol_report(log: Logbook, k: Knowledge, *, boat: str, area: str, now: int,
                        f"sände vi den senaste av {count(n, 'rapport', 'rapporter', neuter=False)} till staben"))
     for _, t, text in sorted(sorted(events)[:MOST], key=lambda e: e[1]):
         out.append(_sentence(f"{when(t)} {text}"))
-    out.append(_sentence(f"{when(now)} " + ENDINGS.get(outcome, ENDED).format(area=area, depth=round(depth))))
+    out.append(_sentence(f"{when(now)} " + ENDINGS.get(outcome, ENDED).format(
+        area=area, depth="i ytläge" if depth < 8 else f"på {round(depth)} meters djup")))
     return out

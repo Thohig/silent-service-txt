@@ -215,11 +215,12 @@ class ReportLog(RichLog):
         for line in header or []:
             self.emit(line)
         self.emit(Text("═" * 60, style="dim"))
+        if summary.get("story"):                # starpoms patrullrapport (B1); förlorad båt: det som stod i loggboken
+            who = "Ur loggboken" if summary["outcome"] == "lost" else "Starpoms rapport"
+            self.emit(Text(f"  {who}: {' '.join(summary['story'])}"))
         self.emit(Text(f"  {summary['text']}", style="bold"))
         if summary.get("cause"):
             self.emit(Text(f"  Orsak: {summary['cause']}.", style="italic"))
-        if summary.get("story"):                # starpoms patrullrapport (B1)
-            self.emit(Text(f"  Starpoms rapport: {' '.join(summary['story'])}"))
         for k, v in ending_rows(summary):
             line = Text("  ")
             line.append(f"{k}: ", style="dim")

@@ -46,19 +46,31 @@ def test_the_moment_the_hunt_and_the_date_only_when_it_changes():
     assert out[2:] == [
         "Den 27 oktober klockan 01.00 fick fienden kontakt med oss och jagade oss i fyra timmar, med sju fällningar med "
         "övningsladdningar.",
-        "Klockan 04.00 tog zampoliten upp frågan om kärnladdningen, och kaptenen valde att gå upp.",
+        "Klockan 04.00 tog zampoliten upp frågan om kärnladdningen, och vi gick upp.",
         "Klockan 05.00 låg vi i ytläge med fienden omkring oss, och patrullen var slut."]
 
 
-@pytest.mark.parametrize("answer, said", [("torp.fired", "att skjuta"), (None, "att hålla ut")])
-def test_the_captains_choice(answer, said):
-    log = _log((DAY, "council.raised"), *([(DAY + 600, answer)] if answer else []))
-    assert said in " ".join(_story(log))
+@pytest.mark.parametrize("answer, now, said", [
+    ((600, "torp.fired"), DAY, "kärnladdningen, och vi sköt."), (None, DAY, "kärnladdningen, och vi höll ut."),
+    ((6000, "surfaced"), DAY, "kärnladdningen, och vi höll ut."),       # uppe långt efter att jakten slutat
+    (None, 60, "kärnladdningen.")])                                     # slut strax efter frågan: inget svar
+def test_what_we_did_after_the_question(answer, now, said):
+    k = Knowledge()
+    k.hunts.append(Hunt(DAY - 7200, DAY + 700))
+    log = _log((DAY, "council.raised"), *([(DAY + answer[0], answer[1])] if answer else []))
+    assert said in " ".join(_story(log, k, now=DAY + now))
 
 
-def test_an_answer_long_after_is_no_answer():
-    log = _log((DAY, "council.raised"), (DAY + 5 * 3600, "surfaced"))
-    assert log.choice is None
+def test_only_our_own_hits_and_a_hunt_from_the_watch_before():
+    k = Knowledge()
+    k.hunts.append(Hunt(9 * 3600 - 60, 12 * 3600))
+    text = " ".join(_story(_log((9 * 3600 + 5, "sonar.breakup"), (DAY, "torp.fired")), k))
+    assert "sjunka" not in text and "träff" not in text and "klockan 09.00 fick fienden kontakt" in text.lower()
+    assert "en träff" in " ".join(_story(_log((DAY, "torp.fired"), (DAY + 90, "torp.run.hit"))))
+
+
+def test_the_last_line_of_a_lost_boat():
+    assert _story(_log(), outcome="lost")[-1].endswith("slutar loggboken, på 210 meters djup.")
 
 
 def test_november_and_no_date():

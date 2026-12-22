@@ -44,6 +44,7 @@ WAR_LASTS_S = 7 * 86400                 # epoken slutar en vecka efter krigsutbr
 INCIDENT_GAP_S = 30 * 60                # en båts skott tätare än så är samma händelse
 CHAIN = 3                               # så många händelser tippar läget också från en och samma kapten …
 CHAIN_S = 24 * 3600                     # … inom så lång tid i havet
+STEP_SLACK_S = 60                       # ett steg i skådeplatsen, med marginal (`_signalled`)
 SIGNALLED_S = 60 * 60                   # så länge efter övningsladdningar nära båten gäller signalen
 SIGNALLED_WEIGHT = 2                    # skott mot jagare som bara signalerat väger som så många händelser
 DEFENCE_S = 60 * 60                     # så länge efter ett skarpt angrepp är ett skott självförsvar
@@ -202,13 +203,17 @@ class Epoch:
 
     def went_up(self, world: World, boat_id: str) -> None:
         """Båten har gått upp och ligger sedd i ytläge (`World._forced`): på fiendens signaler, om övningsladdningar fallit
-        nära den nyss och den inte själv skjutit skarpt. Gäller i fred och kris."""
-        if not self.at_war and self._signalled(boat_id, world.time) and not self.broke_peace(world, boat_id):
+        nära den nyss och den inte själv skjutit skarpt det senaste dygnet, inte heller i självförsvar. Gäller i fred och
+        kris."""
+        shot = any(i.boat == boat_id and world.time - i.last_t <= CHAIN_S for i in self.incidents) or \
+            any(self._new_shot(v) and v.owner_id == boat_id for v in world.contacts)
+        if not self.at_war and not shot and self._signalled(boat_id, world.time):
             self.calms.append({"t": world.time, "boat": boat_id})
 
     def _signalled(self, boat_id: str | None, t: int) -> bool:
         s, hit = self.signalled.get(boat_id), self.attacked.get(boat_id)
-        return s is not None and 0 <= t - s <= SIGNALLED_S and (hit is None or t - hit > DEFENCE_S)
+        # (en ny laddning kan falla mellan skottet och nästa `step`)
+        return s is not None and -STEP_SLACK_S <= t - s <= SIGNALLED_S and (hit is None or t - hit > DEFENCE_S)
 
     def _watch(self, world: World, theatre: WorldTheatre) -> None:
         for v in world.contacts:
@@ -225,7 +230,7 @@ class Epoch:
         for vid, boat in world.mission.get("sunk_by", {}).items():
             if vid not in self._seen:
                 self._seen.add(vid)
-                self._note(boat, world.time).sunk += 1
+                self._note(boat, world.time, shot=False).sunk += 1
 
     def _new_shot(self, v: Any) -> bool:
         """En skarp torped ur en båt, inte räknad än."""
@@ -242,20 +247,24 @@ class Epoch:
         return boat_id in self.peace_shots or not self.at_war and any(
             self._new_shot(v) and v.owner_id == boat_id and not self._defence(v) for v in world.contacts)
 
-    def _note(self, boat: str, t: int) -> Incident:
-        """Händelsen som skottet eller sänkningen hör till: båtens senaste, eller en ny."""
+    def _note(self, boat: str, t: int, shot: bool = True) -> Incident:
+        """Händelsen som skottet eller sänkningen hör till: båtens senaste, eller en ny. Ett skott efter att läget lugnats
+        är alltid en ny; en träff hör till skottet före."""
         i = next((i for i in reversed(self.incidents) if i.boat == boat), None)
-        if i is None or t - i.last_t > INCIDENT_GAP_S:
+        if i is None or t - i.last_t > INCIDENT_GAP_S or shot and i.t <= self._calm_t() < t:
             i = Incident(boat, self.captains.get(boat, boat), t, t)
             self.incidents.append(i)
         i.last_t = max(i.last_t, t)
         return i
 
+    def _calm_t(self) -> int:
+        """När en båt senast lugnade läget (B1)."""
+        return self.calms[-1]["t"] if self.calms else -10**9
+
     def tipping(self, now: int) -> list[Incident]:
         """Händelserna som tippar läget nu, eller inga: från två kaptener, eller `CHAIN` stycken (ett skott mot jagare som
         bara signalerat väger som två, men en ensam händelse räcker aldrig). De före en båts uppgång räknas inte (B1)."""
-        calm = self.calms[-1]["t"] if self.calms else -10**9
-        got = [i for i in self.incidents if i.t > self.phase_t and now - i.t <= CHAIN_S and i.last_t > calm]
+        got = [i for i in self.incidents if i.t > self.phase_t and now - i.t <= CHAIN_S and i.t > self._calm_t()]
         return got if len({i.who for i in got}) > 1 or len(got) > 1 and sum(i.weight for i in got) >= CHAIN else []
 
     def events(self, phase: str) -> tuple[Crisis, ...]:

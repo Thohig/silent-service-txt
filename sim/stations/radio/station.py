@@ -34,6 +34,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     role = Role.RADIO
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
     _clear_open: tuple[int, int, str, bool] | None = None
+    _awake_t: int | None = None     # senaste sekunden båten var i havet (klassvärde, som nedan)
     moscow_t: int | None = None     # klassvärde för äldre sparfiler: okänt tills radion hör Moskva igen
     MAST_ORDERS = (SendReport, RequestArea)
     COMMANDS = [
@@ -437,6 +438,9 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             self._answer = (r.number, "hunt", k.hunt_t - r.t)
 
     def update(self) -> None:
+        if self.moscow_t is not None and self._awake_t is not None and self.now > self._awake_t + 1:
+            self.moscow_t += self.now - self._awake_t       # båten vilade (`Sea.rest`): den tiden är ingen tystnad
+        self._awake_t = self.now
         if not self._orders_read:            # ordern läst vid start: vad den säger om kärnladdningen
             self._orders_read = True
             sc = self.game.scenario

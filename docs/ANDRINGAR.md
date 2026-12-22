@@ -6,7 +6,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 ## 2026-12-22 – B1: patrullrapporten
 
 - **I spel:** slutrapporten börjar med tre till fem meningar av starpom: när och var patrullen började, kontakterna, de
-  viktigaste händelserna (zampolitens fråga och valet, skotten, den längsta jakten, rapporterna) med datum, och slutet.
+  viktigaste händelserna (zampolitens fråga och vad vi gjorde, skotten, den längsta jakten, rapporterna) med datum, och slutet.
 - **Var:** `sim/patrol_report.py` (kunskap, `tests/test_import_boundaries.py` vaktar), `sim/logbook.py` (`times`, `choice`),
   `Game._story`, `ui/widgets.py`, klientens `remsor.ts`. Berättelsen sparas inte. Tester: `tests/test_patrol_report.py`.
 - **Tid i befäl** räknas nu från inträdet för en båt som går in i ett hav som redan pågår, inte från havets början.
@@ -18,13 +18,14 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   Det är ingen attack." Ingen av dem föreslår en order. Kaptenen går upp, håller ut, skjuter eller kallar rådet, där starpom
   säger nej. Kärnladdningen kräver tre nycklar och upprepad order som förut.
 - **Följderna i epoken:** den som går upp på signalerna lugnar havet (beredskapen ned till golvet, händelserna före räknas
-  inte, staben telegraferar till de andra); patrullen är slut som förut. Ett skarpt skott mot de signalerande höjer beredskapen
+  inte, staben telegraferar till de andra); patrullen är slut som förut. Ett skarpt skott inom en timme efter en signal höjer beredskapen
   och väger som två händelser, men tippar aldrig ensamt (7.8:s regel).
 - **Kunskapen** har fått jakterna (`Knowledge.hunts`): från första till senaste tecknet, med fällningarna.
 - **Var:** `sim/war.py` (`held_down`, gränserna), `sim/stations/council.py`, `sim/knowledge.py` (`Hunt`), `sim/epok.py`
   (`went_up`, `Incident.weight`), `sim/campaign.py` (`calmed`), radions `moscow_t`. Tester: `tests/test_archipov.py`.
-- **Kalibrering:** fingeravtrycket är oförändrat; ögonblicket kom i 5 av 30 långa jakter (`kalibrering/README.md`).
-  Sparfilernas version är oförändrad (`sparprov.py --fran 6f078d5`: felkod 0).
+- **Kalibrering:** fingeravtrycket är oförändrat; ögonblicket kom i 4 av 30 långa jakter (`kalibrering/README.md`).
+- **Beslutat av kaptenen:** kärnladdningen är förbjuden i alla världens hav också i krisen, och ett ensamt skott tippar aldrig.
+- **Sparfilernas** version är oförändrad (`sparprov.py --fran 6f078d5`: felkod 0).
 
 ## 2026-12-22 – K1 rättat efter granskningen: linjen på kortet, och skytten när området stängt
 

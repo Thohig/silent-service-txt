@@ -336,32 +336,31 @@ def submerged_submarine(classification: str | None) -> bool:
 @dataclass
 class Hunt:
     """En jakt på oss som besättningen uppfattat den: från första tecknet till det senaste (`HUNT_JOIN_S` emellan är
-    samma jakt), och fällningarna under den, [tid, skarp, kvalitet, nära] (en serie bomber är en fällning)."""
+    samma jakt), och fällningarna under den, [tid, skarp, kvalitet, mot oss] (en serie bomber är en fällning)."""
     t0: int
     last: int
     drops: list[list] = field(default_factory=list)
     drop_t: int = -10**9            # senaste bomben
 
     def on_charge(self, e: ChargeHeard) -> None:
-        """Sonar och maskin bedömer samma serie var för sig: den säkraste bedömningen gäller, men "skarpt långt bort" aldrig
-        mot att den var nära eller en övningsladdning (sonar gissar på plottets avstånd, som kan vara fel)."""
+        """Sonar och maskin bedömer samma serie var för sig: den säkraste bedömningen gäller, men "långt bort" aldrig mot
+        att den föll mot oss (nära enligt sonar, eller en övningsladdning som känns i skrovet)."""
+        ours = e.near or not e.real and e.source == "maskin"
         if e.t - self.drop_t > DROP_GAP_S:
-            self.drops.append([e.t, e.real, e.quality, e.near])
-        else:
-            _, real, q, near = self.drops[-1]
-            if (not e.real or e.near, e.quality) > (not real or near, q):
-                self.drops[-1][1:] = [e.real, e.quality, e.near]
+            self.drops.append([e.t, e.real, e.quality, ours])
+        elif (ours, e.quality) > (self.drops[-1][3], self.drops[-1][2]):
+            self.drops[-1][1:] = [e.real, e.quality, ours]
         self.drop_t = e.t
 
     @property
     def signals(self) -> int:
-        """Fällningar bedömda som övningsladdningar."""
-        return sum(not real for _, real, *_ in self.drops)
+        """Fällningar mot oss bedömda som övningsladdningar."""
+        return sum(ours and not real for _, real, _, ours in self.drops)
 
     @property
     def real(self) -> int:
-        """Skarpa fällningar nära oss, med minst god kvalitet."""
-        return sum(real and near and q >= Quality.GOD for _, real, q, near in self.drops)
+        """Skarpa fällningar mot oss, med minst god kvalitet."""
+        return sum(real and ours and q >= Quality.GOD for _, real, q, ours in self.drops)
 
 
 @dataclass

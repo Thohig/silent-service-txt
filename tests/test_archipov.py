@@ -66,6 +66,15 @@ def test_a_pause_is_a_new_hunt_and_two_stations_hear_one_drop():
     assert len(k.hunts) == 2
 
 
+def test_only_charges_at_us_count_as_signals():
+    k = Knowledge()
+    k._on_hunt(HuntSigns(0, "pings"))
+    k._on_charge(ChargeHeard(10, False, Quality.OSAKER, False, "sonar"))        # någon annan, långt bort
+    assert k.hunts[0].signals == 0
+    k._on_charge(ChargeHeard(12, False, Quality.GOD, False, "maskin"))          # känns i skrovet: mot oss
+    assert k.hunts[0].signals == 1
+
+
 def test_the_votes_zampolit_yes_starpom_no_and_the_ban_still_stops_both():
     a = assess(_hunted(), NOW, True)
     z, s = zampolit_vote(a), starpom_vote(a)
@@ -159,6 +168,19 @@ def test_the_question_is_saved_and_an_older_save_gets_the_defaults():
     assert NuclearCouncil.raised_t is None and RadioStation.moscow_t is None
 
 
+def test_never_again_after_a_passage_and_rest_is_no_silence():
+    import dataclasses
+    g, heard = _game()
+    g.scenario = dataclasses.replace(g.scenario, arrival={"asked": True})
+    _run(g, 60)
+    assert not [r for r in heard if r.type.startswith("council.")]
+    r = g.station(RadioStation)
+    silent = g.now - r.moscow_t
+    g.world.time += 8 * 3600                                # båten vilade så länge
+    g.tick()
+    assert g.now - r.moscow_t <= silent + 2
+
+
 def test_radio_hears_moscow():
     g = Game(build_scenario("jagad", random.Random(1)), seed=1, warm_up=False)
     g.tick()
@@ -201,7 +223,7 @@ def test_going_up_on_the_signals_calms_the_sea_and_the_others_hear_it():
     assert "ingen sköt" not in ep.debrief(games[1].scenario, "forced", {"boat": games[1].boat.id}).get("text", "")
 
 
-@pytest.mark.parametrize("why", ["no_signal", "old", "attacked", "shot", "war"])
+@pytest.mark.parametrize("why", ["no_signal", "old", "attacked", "shot", "defence", "war"])
 def test_going_up_calms_nothing_otherwise(why):
     w, games, th = _signalled()
     ep, b = w.epoch, games[0].boat
@@ -214,6 +236,12 @@ def test_going_up_calms_nothing_otherwise(why):
     elif why == "shot":
         _shoot(w, b)
         _step(w, th)
+    elif why == "defence":                                  # sköt i självförsvar, långt före signalen
+        ep.hit(b.id, w.time)
+        _shoot(w, b)
+        _step(w, th)
+        w.time += 2 * DEFENCE_S
+        ep.signalled[b.id] = w.time - 60
     else:
         ep.phase = WAR
     ep.went_up(w, b.id)
@@ -232,6 +260,31 @@ def test_a_shot_at_the_signalling_ships_weighs_double_but_never_tips_alone():
     _shoot(w, b)
     _step(w, th)
     assert ep.phase == WAR
+
+
+def test_a_new_charge_between_the_shot_and_the_step_changes_nothing():
+    w, games, th = _signalled()
+    b = games[0].boat
+    _shoot(w, b)
+    w.time += 8
+    w.epoch.signalled[b.id] = w.time - 3                    # föll 5 s efter skottet
+    _step(w, th)
+    assert w.epoch.incidents[0].weight == 2
+
+
+def test_a_hit_after_the_calm_belongs_to_the_shot_before_it():
+    w, games, th = _signalled()
+    ep = w.epoch
+    _shoot(w, games[1].boat)
+    _step(w, th)
+    ep.calms.append({"t": w.time + 10, "boat": games[0].boat.id})
+    w.time += 60
+    w.mission.setdefault("sunk_by", {})["DD9"] = games[1].boat.id
+    _step(w, th)
+    assert len(ep.incidents) == 1 and ep.tipping(w.time) == []
+    _shoot(w, games[1].boat)                                # ett nytt skott är en ny händelse
+    _step(w, th)
+    assert len(ep.incidents) == 2
 
 
 def test_the_epochs_new_fields_have_defaults_in_an_older_save():
