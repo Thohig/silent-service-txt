@@ -100,7 +100,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   sonars "möjlig undervattenskontakt" mer än ett "ytfartyg" (torpedrummets fråga om egna båtar läser den). Samma regel för
   utkiken (`lookout.plot_type`), sonar och en återfunnen kontakt. Sonars goda "ytfartyg, stort …" och en transport eller
   tanker sedd i månljus stöder varandra: typen står kvar med god kvalitet, i vilken ordning de än kom
-  (`ContactTrack.classified_with`). Siluetten i
+  (`ContactTrack.classified_with`). Likaså står "sovjetisk" kvar när sonar säger samma slag utan nationalitet ("trolig ubåt"
+  om båten vi sett i månljus), så att torpedrummet frågar före ett skott mot en av våra. Siluetten i
   dagsljus ger typen med god kvalitet, i månljuset osäker, och ankarljusen räcker för "fartyg till ankars"; bara lanternor
   ändrar inget. Sonars "ytfartyg" efter radarn ger ingen rad, och "trolig jagare" ersätter inte en jagare vi sett: först
   sonars sista steg (säker) gör det. Radarn ändrar aldrig klassningen på ett känt spår, bara avståndet och bäringen.

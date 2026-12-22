@@ -68,6 +68,14 @@ def classified_type(classification: str) -> tuple[str, str] | None:
     return None
 
 
+def same_but_soviet(a: str, b: str) -> bool:
+    """Säger två klassningar samma slag, men bara den ena att det är sovjetiskt? Inte bevakningsfartyget: det är vårt
+    vilket ord det än får (`ContactTrack.friendly`), och där säger sonars sista steg mer än ögat."""
+    kind, other = classified_type(a), classified_type(b)
+    return kind is not None and other is not None and kind[0] == other[0] != "guardship" \
+        and ("sovjetisk" in a) != ("sovjetisk" in b)
+
+
 @dataclass
 class ContactTrack:
     designation: str
@@ -105,24 +113,28 @@ class ContactTrack:
 
     def improves(self, classification: str, quality: Quality) -> bool:
         """Är en ny klassning bättre än spårets? Typen går före kvaliteten: ett ord utan typ (radarns, sonars "ytfartyg,
-        stort …") ersätter aldrig en typ, och en typ ersätter det. Annars den säkrare; vid lika kvalitet är en
+        stort …") ersätter aldrig en typ, och en typ ersätter det. Så också med "sovjetisk" när de säger samma slag:
+        sonars "trolig ubåt" tar inte bort att vi sett en av våra (`same_but_soviet`). Annars den säkrare; vid lika kvalitet är en
         undervattenskontakt mer än ett fartyg (torpedrummets fråga om egna båtar). Gäller ögat och sonar lika."""
         typed, was_typed = classified_type(classification) is not None, classified_type(self.classification) is not None
         if typed != was_typed:
             return typed
+        if same_but_soviet(classification, self.classification):
+            return "sovjetisk" in classification
         if quality != self.class_quality:
             return quality > self.class_quality
         return not typed and submerged_submarine(classification) and not submerged_submarine(self.classification)
 
     def classified_with(self, classification: str, quality: Quality) -> tuple[str, Quality]:
         """Spårets klassning och kvalitet med en ny klassning till (spårets egna när den inte tillför något). Säger den
-        ena en transport eller tanker och den andra ett stort fartyg stöder de varandra: den högre kvaliteten gäller,
-        i vilken ordning de än kom."""
+        ena en transport eller tanker och den andra ett stort fartyg, eller båda samma slag och bara den ena att det är
+        sovjetiskt, stöder de varandra: den högre kvaliteten gäller, i vilken ordning de än kom."""
         old = (self.classification, self.class_quality)
         new = (classification, quality)
         best, other = (new, old) if self.improves(classification, quality) else (old, new)
         kind = classified_type(best[0])
-        if kind is not None and kind[0] in BIG_KINDS and classified_type(other[0]) is None and "stort" in other[0]:
+        if kind is not None and kind[0] in BIG_KINDS and classified_type(other[0]) is None and "stort" in other[0] \
+                or same_but_soviet(best[0], other[0]):
             return best[0], max(best[1], other[1])
         return best
 

@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – Sovjetisk står kvar i plottet
+
+- **Felet** (rest från granskningen av G4): en av våra båtar sedd i månljus ("ubåt i ytläge, sovjetisk (Projekt 627)", osäker) blev
+  "trolig ubåt" (god) när sonar hörde den. Då försvann ordet sovjetisk ur plottet, och torpedrummet frågade före ett skott bara om
+  staben hade meddelat en egen båt i närheten.
+- **Nu** står nationaliteten kvar när ett ord av samma slag kommer utan den, och den tillkommer när ögat ser den efter sonar.
+  De två stöder varandra, som typen: klassningen blir god i vilken ordning de än kommer. Sonar säger ingen rad, för slaget är redan
+  känt. Samma sak för den sovjetiska spaningstrålaren. Säger sonar ett annat slag gäller den säkrare klassningen som förut.
+- **Bara "sovjetisk"**, inte "amerikansk": det är ordet som gör en kontakt till en av våra. Sonars säkrare ord om en amerikansk jagare
+  ersätter alltså fortfarande det vi såg i månljuset. Övningens bevakningsfartyg är vårt med båda orden och får sonars sista ord som förut.
+- **Mätt:** fingeravtrycket är oförändrat i alla scenarier, och `kontroll.py` säger "som baslinjen".
+- **Var:** `same_but_soviet`, `ContactTrack.improves` och `classified_with` (`sim/knowledge.py`). Tester: `tests/test_utkik_typ.py`.
+
 ## 2026-12-22 – G4 rättat efter granskningen: undervattenskontakten och typen i månljuset
 
 - **En egen båt som dyker:** såg periskopet på natten bara lanternorna ("ytfartyg", osäker) och båten sedan dök, stod plottet

@@ -402,6 +402,51 @@ def test_only_a_word_about_a_big_ship_supports_the_type():
     assert after(("tankfartyg, amerikanskt", Quality.OSAKER), ("ytfartyg", Quality.GOD))[1] == Quality.OSAKER
 
 
+OURS = "ubåt i ytläge, sovjetisk (Projekt 627)"
+
+
+@pytest.mark.parametrize("order", ["ögat först", "sonar först", "återfunnen"])
+def test_a_boat_of_ours_seen_in_the_moonlight_stays_ours_when_sonar_hears_a_submarine(monkeypatch, order):
+    """Rest från granskningen av G4: sonars goda "trolig ubåt" tog bort "sovjetisk" ur plottet, och torpedrummet frågade
+    inte före skottet (staben har inte meddelat någon båt här)."""
+    monkeypatch.setattr(Light, "silhouette", lambda self, bearing: True)
+    g, reports, v, tr, _ = _radar_first("sub627", day=False)
+    if order == "sonar först":
+        _sonar_says(g, tr, "trolig ubåt", Quality.GOD)
+        assert (tr.classification, tr.class_quality) == ("trolig ubåt", Quality.GOD)
+        assert not tr.friendly and not g.station(TorpedoRoom)._own_boat_near(tr.designation, "53-61")
+    _look(g, "periskop")
+    if order != "sonar först":
+        assert (tr.classification, tr.class_quality) == (OURS, Quality.OSAKER)
+        v.state.depth = v.state.ordered_depth = 60.0                # han dyker, och sonar hör honom
+        if order == "ögat först":
+            _sonar_says(g, tr, "möjlig undervattenskontakt", Quality.OSAKER)
+            _sonar_says(g, tr, "trolig ubåt", Quality.GOD)
+        else:
+            g.bus.publish(ContactDetected(g.now, tr.designation, 0.0, "trolig ubåt", Quality.GOD))
+        assert not [r for r in reports if r.type.startswith("sonar.classified")]    # det visste vi redan
+    assert (tr.classification, tr.class_quality) == (OURS, Quality.GOD) and tr.friendly
+    assert not g.knowledge.friendly_boats
+    assert g.station(TorpedoRoom)._own_boat_near(tr.designation, "53-61")
+    _run(g, 20)
+    assert "torp.own_class" in [r.type for r in reports]
+
+
+def test_the_nationality_stays_only_within_the_same_type():
+    def after(old, new):
+        return ContactTrack("S-1", 0, classification=old[0], class_quality=old[1]).classified_with(*new)
+    q = Quality
+    trawler = "trålare med antenner, sovjetisk"
+    assert after((trawler, q.OSAKER), ("ytfartyg, diesel, trolig trålare", q.GOD)) == (trawler, q.GOD)
+    full = ("ubåt, atomdriven, sovjetisk (Projekt 627)", q.SAKER)
+    assert after((OURS, q.OSAKER), full) == full                    # sonars eget sista steg gäller
+    destroyer = ("ytfartyg, tvåskruv, trolig jagare", q.GOD)
+    assert after((OURS, q.OSAKER), destroyer) == destroyer          # ett annat slag: den säkrare gäller som förut
+    assert after(("jagare, amerikansk", q.OSAKER), destroyer) == destroyer
+    guard = ("bevakningsfartyg, ångturbiner, två axlar", q.SAKER)   # vårt med båda orden: sonars sista steg som förut
+    assert after(("bevakningsfartyg, sovjetiskt", q.GOD), guard) == guard
+
+
 def test_other_vessels_are_seen_as_before():
     g, _ = _game()
     a, b, c = (_add(g, "merchant", 2.0, "A"), _add(g, "submarine", 2.0, "B"), _add(g, "ssbn", 2.0, "C"))
