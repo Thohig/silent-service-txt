@@ -45,6 +45,7 @@ from .base import Station
 from . import mess
 from . import rooms as walk
 from .mess import MessMixin
+from .mess_talk import TalkMixin
 from .rooms import RoomsMixin
 from .engineering import EngineReport, SetPropulsion, Ventilate
 from .navigation import (AttackApproach, BottomFix, EchoSounder, FollowFairway, GoToOpening, GoToStation,
@@ -363,7 +364,7 @@ RU_PHRASES = {
 phrases.register_ru(RU_PHRASES)
 
 
-class FirstOfficer(MessMixin, RoomsMixin, Station):
+class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
     role = Role.XO
     # båten kom tillbaka ur vilan på en annan plats (sjömil, kurs dit), till lägesrapporten; klassens värde:
     # en sparfil från före flytten
@@ -806,6 +807,7 @@ class FirstOfficer(MessMixin, RoomsMixin, Station):
             return
 
     def update(self) -> None:
+        self._talk_update()
         if not self.in_command:
             return
         if self.ring_t is not None and self.captain_at == "cabin" and \

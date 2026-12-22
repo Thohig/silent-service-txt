@@ -196,7 +196,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `sim/durak.py`): hyttens andra läge, ingen ny vy. `mässen` (också `spela kort`): starpom tar befälet om han inte
   redan har det (`_take_command`, samma som `starpom har befälet`), `captain_at` blir `mess` och tiden går i 60×
   (`MESS_SCALE`, som sömnen). Kaptenen spelar podkidnoj durak med 36 kort mot två platser som bara är kort på bordet:
-  inga figurer, inga namn, inget prat (regeln mot besättningsfigurer står kvar). Orderna: `lägg 3` (lägg ut eller lägg
+  inga figurer, inga namn (replikerna runt bordet kom med R6, se Kaptenen går i båten; regeln mot besättningsfigurer står kvar). Orderna: `lägg 3` (lägg ut eller lägg
   på kort nummer 3 på handen), `slå 3`, `ta upp`, `klar` (inget mer att lägga på), `ny giv`, `spela vidare` (60× igen),
   `lämna mässen` (till hytten); `sov` går till kojen. Ett kort som inte går säger en systemrad (`mess.refused`, aldrig
   uppläst, `phrases.NO_SPEECH`), och given slutar med `mess.result`. Motspelarna lägger efter fasta regler
@@ -249,6 +249,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   efter dygnet, regnet, dimman, och stänk från Beaufort 5; `broach` när sjön drar upp oss. Klienten skriver raderna överst i
   utsikten (`Utsikt.tornet`), med vakthavandes kallelse när han är borta från instrumenten på djupet. Aldrig vad som
   finns därute. Tester: `tests/test_tornet.py`.
+  *Mässens repliker* (R6, `stations/mess_talk.py`, `TalkMixin`, rapporten `mess.talk`): det besättningen vet, en gång per
+  händelse och inom 3 h: vår torped som träffade (`Running.end` hit, inte övning) och fartyget sonar sedan hörde sjunka, jakten
+  när den är över (`hunted` falskt), telegrammet (inte vad som står i det), kriget när ett telegram sagt det, och var 12:e
+  timme på djupet att det är länge sedan vi var uppe. Högst en på 5 min **verklig** tid (`TALK_REAL_S`; i 60× vore fem
+  spelminuter fem sekunder), 10 s efter att kaptenen satt sig, aldrig under jakt, i tystnad eller när telefonen ringer. Avsändaren
+  är "Mässen", utan namn. Rutin i talet (läses med `tal allt`). Tester: `tests/test_massens_repliker.py`.
 - **Hytten som utloggning och vilan** (5.3, 2026-12-20; `sim/net.py`, `sim/sea.py`, `server/omrade.py`; `docs/VARLDEN.md`
   § 7): att logga ut är att gå till hytten. Ensam i området tar starpom befälet genast (`Area.leave`, `Seat.hand_over`;
   hade kaptenen redan lämnat över behåller starpom det) och havet står still tills någon kommer; lobbyn sparar och

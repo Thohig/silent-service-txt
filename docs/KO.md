@@ -11,7 +11,7 @@ ska räcka för att skriva dem på nytt. Tiderna är uppskattningar.
 | 2 | **L1–L3** ljuden | 3 h |
 | | *Utläggning 3* | |
 | 3 | **B1** Archipov-ögonblicket och patrullrapporten | 1 h |
-| 4 | **R1–R6** båten som karta och avdelningarna | 4,5 h |
+| 4 | **R1–R6** båten som karta: byggd på grenen (PR 5), kvar: sammanslagningen, rumsljuden efter L3 och Macens bilder | 0,5 h |
 | 5 | **9.1** scenariots upplägg i världen, **D1** väderomslaget och sonarbojarna | 3 h |
 | 6 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
 | 7 | **M10.1–M10.3** medbåtarna | 7 h |

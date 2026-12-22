@@ -223,7 +223,7 @@ ROUTINE_TYPES = frozenset({
     "sonar.bearing", "sonar.regained", "sonar.regained.many", "sonar.ambient", "sonar.ping.slow",
     "sonar.convoy.count", "off.esm.same", "off.hush.end", "trim.done", "trim.auto", "nav.current",
     "nav.fairway.leg", "light.dawn", "light.sunrise", "light.sunrise_soon", "dc.remanned", "dc.bulkheads_open",
-    "plot.convoy.turn"})
+    "plot.convoy.turn", "mess.talk"})
 NOT_ROUTINE_TYPES = frozenset({"bridge.shut", "train.step.done"})     # "done" som ska höras
 
 

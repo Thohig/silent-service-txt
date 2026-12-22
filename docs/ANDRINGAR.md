@@ -3,6 +3,14 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-22 – R6: mässens repliker
+
+- **I spel:** medan kaptenen sitter i mässen sägs det ibland något runt bordet, utan namn: efter ett lyckat anfall, när en jakt är
+  över, när ett telegram eller kriget har kommit, och när det är länge sedan vi var uppe. Högst var femte minut i verklig tid, och
+  aldrig mer än loggboken säger.
+- **Var:** `sim/stations/mess_talk.py`, ny rapport `mess.talk` med ryska fraser, rutin i talet. Tester:
+  `tests/test_massens_repliker.py`. Fingeravtrycket är oförändrat: ingen bot går till mässen.
+
 ## 2026-12-22 – R5: kommandotornet och luckan
 
 - **I spel:** överst i utsikten står hur det är i tornet: mörkret och kondensen på djupet, sjön mot tornet och ljuset ur periskopet

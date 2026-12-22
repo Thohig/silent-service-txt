@@ -11,8 +11,8 @@ Orderna: `lägg 3` (lägg ut eller lägg på kort nummer 3 på handen), `slå 3`
 `klar` (inget mer att lägga på), `ny giv`, `spela vidare`, `lämna mässen` (till hytten). Motspelarna är bara kort på
 bordet: de lägger med `PACE_REAL_S` sekunders mellanrum i verklig tid (i den takt havet faktiskt går: rummets, som är
 den lägsta bland kaptenerna, `Game.real_scale`), och
-bara medan kaptenen sitter vid bordet. Inga figurer, inga namn och inget prat, bara korten och systemrader när
-något inte går.
+bara medan kaptenen sitter vid bordet. Inga figurer och inga namn: korten, systemrader när något inte går, och ibland en
+replik runt bordet (R6, `sim/stations/mess_talk.py`).
 """
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ COMMANDS = [
 ]
 CARD_ORDERS = (PlayCard, BeatCard, TakeCards, DoneAdding, NewDeal)
 
-# systemrader (läses aldrig upp: `phrases.NO_SPEECH`); inget prat vid bordet
+# systemrader (läses aldrig upp: `phrases.NO_SPEECH`)
 PHRASES = {
     "mess.refused": lambda d: {
         "not_there": "Korten ligger i mässen (mässen).",
