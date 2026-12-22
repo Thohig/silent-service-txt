@@ -240,7 +240,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 
 Systemen i detalj (läs filen för det system du ändrar, och uppdatera den där):
 - `docs/system/scenarier.md`: Civil trafik, Konvoj, Konvoj i plottet, Anfall, Övningen, Jagarkaptenerna,
-  Flyg, Helikoptern, B-36, Fiendens torpeder (med nedräkningen), Clyde, Krigspatrullen, Världspatrullen, Svansen (döda sektorn är beskriven där)
+  Flyg, Helikoptern, B-36, Fiendens torpeder (med nedräkningen), Clyde, Krigspatrullen, Världspatrullen, Botkaptenen (medbåtarna), Svansen (döda sektorn är beskriven där)
 - `docs/system/hav.md`: Regn och dimma, Vrak, Fisket, Land skymmer, Ljuset, Molnen, Fyrarna, Firth of Clyde, Is, Havsbotten, Strömmen,
   Sjögången, Vädret
 - `docs/system/utkik.md`: Bryggan, Periskopet, Periskopbilden (båda i utsikten)
