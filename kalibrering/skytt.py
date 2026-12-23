@@ -240,32 +240,6 @@ KNOWN = (
     ("oense_om_uppdraget", r"\(bevakning: genomförd\)", "posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)"),
     ("säker_men_fel", "", "TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)"),
 )
-# råden som drar åt var sitt håll och väntar på rådens ordning (`råd_vänds`, `råd_mot_varandra`), par för par, åt båda hållen: varje par
-# är sett minst två gånger. Ett par som inte står här är nytt
-PAIRS = {frozenset(p.split(" - ")) for p in (
-    # under skiktet mot upp till masterna eller bandets djup
-    "nav.suggest.fix - sonar.suggest.layer", "off.suggest.freight_up - sonar.suggest.layer", "off.suggest.convoy_up - sonar.suggest.layer",
-    "radio.suggest.task_report - sonar.suggest.layer", "nav.suggest.record_ready - sonar.suggest.layer",
-    "nav.suggest.record_wait - sonar.suggest.layer", "sonar.suggest.record_up - sonar.suggest.layer", "nav.suggest.fix - off.suggest.duel_search",
-    "nav.suggest.fix - sonar.suggest.depth_change", "off.suggest.down - nav.suggest.fix", "nav.suggest.fix - nav.suggest.record_ready",
-    "nav.suggest.attack_depth - sonar.suggest.layer", "radio.suggest.leave - off.suggest.freight_up", "off.suggest.tail_sneak - nav.suggest.fix",
-    # farten sonar ger tillbaka eller vill ha, mot den andra stationers råd behöver
-    "sonar.baffles.clear - sonar.suggest.slow", "sonar.baffles.speed - sonar.suggest.slow", "sonar.baffles.clear - eng.suggest.cavitation",
-    "radio.suggest.leave - sonar.suggest.clear_baffles", "nav.suggest.task - sonar.suggest.slow", "nav.suggest.task - eng.suggest.creep",
-    "off.suggest.freight_course - sonar.suggest.slow", "sonar.suggest.clear_baffles - nav.suggest.task",
-    "sonar.baffles.speed - sonar.suggest.clear_baffles",
-    # kursen: plottets ben, döda sektorn, duellen, lasten och bandet
-    "plot.suggest - sonar.suggest.astern_lost", "plot.suggest - sonar.suggest.clear_baffles", "plot.suggest - off.suggest.duel_chase",
-    "plot.suggest - off.suggest.duel_search", "plot.suggest - off.suggest.freight_course", "plot.suggest - nav.suggest.area",
-    "nav.suggest.search - off.suggest.freight_course", "plot.suggest - off.suggest.tail_away",
-    "sonar.suggest.clear_baffles - sonar.suggest.astern_lost", "sonar.suggest.astern_lost - sonar.baffles.clear",
-    "sonar.suggest.astern_lost - sonar.suggest.astern_lost", "sonar.suggest.clear_baffles - off.suggest.freight_course",
-    "nav.suggest.land - sonar.suggest.record_close", "nav.suggest.chart_land - sonar.suggest.record_close",
-    # under isen
-    "nav.suggest.task_dive - nav.suggest.up", "nav.suggest.up - nav.suggest.lead", "nav.suggest.ice_closing - radio.suggest.report",
-    # undanmanövern
-    "sonar.suggest.depth_change - eng.suggest.sprint",
-)}
 _TYPE = re.compile(r"\b(?:nav|sonar|plot|off|radio|eng|torp|dc|trim|passage)\.[a-z_.]+")
 LOSS_P = 0.01                               # så osannolik ska förlustskillnaden vara av slump för ett larm
 FALSE_PER_H = 20
@@ -340,8 +314,6 @@ def _pair(a: dict) -> list[str]:
 
 def known(a: dict) -> str | None:
     """Varför larmet är ett känt fynd (None: det är nytt)."""
-    if a["typ"] in ("råd_vänds", "råd_mot_varandra"):
-        return "stationerna drar åt var sitt håll (rådens ordning)" if frozenset(_pair(a)) in PAIRS else None
     return next((why for typ, text, why in KNOWN if a["typ"].startswith(typ) and re.search(text, a["text"])), None)
 
 
@@ -528,17 +500,18 @@ def _job(j) -> dict:
 
 def sea_report(rows: list[dict]) -> int:
     """Sammanfattningen; svarar antalet nya larm (de kända fynden, `KNOWN`, står för sig)."""
-    every = rows
     old = Counter(why for r in rows for a in r["larm"] if (why := known(a)))
     rows = [{**r, "larm": [a for a in r["larm"] if known(a) is None]} for r in rows]
     summary("haven", rows)
+    crossed = Counter(" > ".join(_pair(a)) for r in rows for a in r["larm"] if a["typ"] in ("råd_vänds", "råd_mot_varandra"))
+    if crossed:
+        print("\n## råden som krockar, par för par")
+        for pair, n in crossed.most_common(15):
+            print(f"   {n:4} {pair}")
     if old:
         print("\n## kända fynd (`KNOWN`)")
         for why, n in old.most_common():
             print(f"   {n:4} {why}")
-        pairs = Counter(" > ".join(_pair(a)) for r in every for a in r["larm"] if a["typ"] in ("råd_vänds", "råd_mot_varandra"))
-        for pair, n in pairs.most_common(15):
-            print(f"        {n:4} {pair}")
     hours = sum(r["mins"] for r in rows) / 60
     n = sum(len(r["larm"]) for r in rows)
     pairs = []

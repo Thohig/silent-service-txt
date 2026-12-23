@@ -247,7 +247,7 @@ HOSTILE = ("destroyer", "patrol", "submarine")
 GOOD = ("genomförd", "rapporterad", "inspelad", "sänkt", "undkom", "fotograferad")
 # det besättningen själv vet när det är gjort (staben räknar likadant, 9.2–9.6): uppdraget är då borta ur ordern ombord
 CREW_KNOWS = ("bevakning", "frakt", "linjen", "inspelning", "fyrar", "råken")
-SAME_OK = (*NAG_OK, "sonar.suggest.depth_change", "eng.suggest.sprint", "trim.suggest", "torp.suggest.decoy", "nav.suggest.up")      # undanmanövern i steg, och det som ska göras om
+SAME_OK = (*NAG_OK, "sonar.suggest.depth_change", "eng.suggest.sprint", "off.suggest.shake", "trim.suggest", "torp.suggest.decoy", "nav.suggest.up")      # undanmanövern i steg, och det som ska göras om
 # rapporter som är ett skäl att ändra ett råd (utöver larmen, jakten, torpederna och nya order, `_state`)
 REASONS = ("sonar.new_contact", "sonar.classified", "plot.maneuver", "nav.shoal", "nav.echo", "off.esm", "radio.message",
            "sonar.lost", "sonar.regained")
@@ -270,7 +270,8 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
 )
 # råden som svarar på en fara (`fara_utan_råd`): undan, ned, tyst eller skenmål. Alla andra råd räknas inte
 ANSWERS = ("sonar.suggest.depth_change", "sonar.suggest.evade", "sonar.suggest.spoil", "sonar.suggest.layer", "off.suggest.evade",
-           "off.suggest.down", "eng.suggest.sprint", "eng.suggest.creep", "torp.suggest.decoy")
+           "off.suggest.down", "off.suggest.shake", "eng.suggest.lift", "eng.suggest.sprint", "eng.suggest.creep", "torp.suggest.decoy")
+NO_LEVEL = 9
 WAIT_S = 1200                   # ett följt råd om sambandet: så länge får båten ligga still och vänta på det
 _ID = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?")
 _DESIGNATION = re.compile(r"^S-\d+$")
@@ -307,6 +308,7 @@ class HavsOrakel(Orakel):
         self.same: dict[tuple[str, str], list[int]] = {}
         self.accepted: dict[tuple[str, str], int] = {}
         self.pending: tuple[str, str] | None = None
+        self.pending_level = NO_LEVEL
         self.ids: set[str] = set()
         self.crew_done: tuple[int, int] | None = None       # (uppdragets nummer, tiden) när besättningen sagt klart
         self.staff_done: tuple[int, int, frozenset] | None = None
@@ -396,7 +398,7 @@ class HavsOrakel(Orakel):
         g, key = self.g, (r.type, order)
         if r.type.startswith(ANSWERS):
             self.answered_t = g.now
-        self.pending = key
+        self.pending, self.pending_level = key, _level(r)
         self._possible(r, order)
         # samma råd igen fast kaptenen sagt ja till det förra
         ts = [t for t in self.same.get(key, []) if g.now - t <= SAME_S] + [g.now]
@@ -409,24 +411,30 @@ class HavsOrakel(Orakel):
         for axis, (old, new) in self._moves(order).items():
             way = self._way(axis, old, new)
             if (f := self.followed.get(axis)) is not None and way:
-                t, before, after, typ = f
+                t, before, after, typ, level = f
                 first = self._way(axis, before, after)
                 back = self._way(axis, after, new)
-                if made - t <= TURNED_S and first * back < 0 and self.reason_t <= t and not self._planned(axis, typ, r.type):
+                if made - t <= TURNED_S and first * back < 0 and self.reason_t <= t and not self._planned(axis, typ, r.type) \
+                        and not self._saves(r, level) and not (r.data.get("change") or {}).get("why"):
                     self.flag("råd_vänds", f"{typ} ({axis} {_val(before)} ⇒ {_val(after)}), {(made - t) // 60} min senare {r.type} "
                               f"'{order}'", once_key=f"{typ}>{r.type}")
             if (p := self.advice.get(axis)) is not None and way and p[2] != r.type:
-                t, way0, typ, order0 = p
+                t, way0, typ, order0, level = p
                 if g.now - t <= APART_S and way * way0 < 0 and self.reason_t < t and not r.alarm \
-                        and not self._planned(axis, typ, r.type):
+                        and not self._planned(axis, typ, r.type) and not self._saves(r, level):
                     self.flag("råd_mot_varandra", f"{typ} '{order0}' och {g.now - t} s senare {r.type} '{order}'",
                               once_key=f"{typ}>{r.type}{axis}")
             if way:
-                self.advice[axis] = (g.now, way, r.type, order)
+                self.advice[axis] = (g.now, way, r.type, order, _level(r))
+
+    @staticmethod
+    def _saves(r, level: int) -> bool:
+        """Rådens ordning (`sim/advice.py`): att rädda båten (1) eller undkomma (2) är skälet mot ett råd på en lägre nivå."""
+        return _level(r) <= 2 and _level(r) < level
 
     def _planned(self, axis: str, first: str, then: str) -> bool:
         if then == "eng.suggest.cavitation" and "djup" in self.followed:        # grundare, på besättningens eget råd: farten är för hög nu
-            t, before, after, _ = self.followed["djup"]
+            t, before, after, *_ = self.followed["djup"]
             if self.g.now - t <= TURNED_S and after < before:
                 return True
         return any(a == axis and first.startswith(f) and then.startswith(t) for a, f, t in PLANNED)
@@ -477,7 +485,7 @@ class HavsOrakel(Orakel):
             new = -new if getattr(e.order, "astern", False) else new
         if followed and self.pending is not None:
             if self._way(name, self.prev.get(name), new):
-                self.followed[name] = (g.now, self.prev.get(name), new, self.pending[0])
+                self.followed[name] = (g.now, self.prev.get(name), new, self.pending[0], self.pending_level)
         else:
             self.followed.pop(name, None)           # kaptenens egen order: ett nytt läge
             self.advice.pop(name, None)
@@ -635,6 +643,12 @@ class HavsOrakel(Orakel):
         return what == "jagare" and layer is not None and o.depth > layer and o.ordered_speed <= 6 or \
             what == "jagare" and self.escape == (o.ordered_depth, o.ordered_speed) or \
             self.evaded_t >= since
+
+
+def _level(r) -> int:
+    """Rådets nivå i rådens ordning (1 är viktigast); commits före den, och råd utan nivå, har `NO_LEVEL`."""
+    a = r.data.get("advice")
+    return int(a["level"]) or NO_LEVEL if a else NO_LEVEL       # 0: följdrådet på kaptenens egen order
 
 
 def _val(x) -> str:
