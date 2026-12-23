@@ -1,0 +1,14 @@
+
+=== haven: 32 spel
+inga larm
+
+## utfall
+   norska fred ja {'pågår': 16}
+   norska kris ja {'pågår': 16}
+
+## kända fynd (`KNOWN`)
+     24 sonar vill ned medan en annan station vill upp
+      4 plottets ben mot ett annat råd om kursen
+      2 sonar ger tillbaka en fart som är för hög (dålig hörsel, kavitation, flytkabeln)
+
+0 nya larm på 32 speltimmar: 0,00 per 20 h
