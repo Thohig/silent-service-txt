@@ -130,9 +130,16 @@ class Captains:
 # ---------------------------------------------------------------------- den gamla koden: filerna
 def _end_transferred(area, n: int, to: str, rng: random.Random) -> None:
     """Båten på plats n har lämnat området för `to` (som `stations/passage.py` avslutar den)."""
-    from sim.overfart import resolve
+    from sim import overfart
     g = area.room.games[n]
-    g.world.end("transferred", boat=g.boat.id, trip=resolve(area.key, to, "fort", False, rng))
+    if area.key in passes():                        # ut ur ett spelat pass (V4)
+        trip = overfart.through(area.key, to, g.scenario.arrival or {}, False, False, rng)
+    elif to in passes():
+        final = next(b for a, b in overfart.PASS_LEGS if a == to and b != area.key)
+        trip = overfart.into(area.key, final, False, rng)
+    else:
+        trip = overfart.resolve(area.key, to, "fort", False, rng)
+    g.world.end("transferred", boat=g.boat.id, trip=trip)
 
 
 def _bag(frm: str, to: str, n: int, tmp: Path) -> dict:
@@ -158,13 +165,15 @@ def build(key: str, out: Path, minutes: float) -> None:
     """Ett områdes sparfil, och `<nyckel>.plan.json`: vad som ska finnas i den."""
     from server.omrade import BOATS, Area, area_path
     from server.spelare import new_key, owner
-    from sim.overfart import LEGS
     from sim.state import EPOCH
     world = _new_world()                            # ett läge för sig; lobbyns fil görs sedan ur haven (`gather`)
     a = Area(key, area_path(out, key), seed=5, now=0.0, **({"world": world} if world else {}))
-    into = [frm for frm, to in LEGS if to == key]
-    onward = [to for frm, to in LEGS if frm == key]
+    into = [frm for frm, to in legs(key) if to == key]
+    onward = [to for frm, to in legs(key) if frm == key]
     roles = ["ombord", "ombord", "starpom", "vila"]
+    seats = 4 if key in passes() else 8
+    if key in passes():                             # fyra platser: två går vidare medan två är kvar
+        roles = roles[:2]
     keys, tmp = {}, Path(tempfile.mkdtemp(prefix="sparprov-"))
 
     def enter(c: int) -> None:
@@ -172,7 +181,7 @@ def build(key: str, out: Path, minutes: float) -> None:
         crossing = None
         if not open_area(key):
             frm = into[c % len(into)]
-            crossing = {"id": f"in-{key}-{c}", "bag": _bag(frm, key, c % 8, tmp)}
+            crossing = {"id": f"in-{key}-{c}", "bag": _bag(frm, key, c % 8 if seats == 8 else c % 4, tmp)}
         frames = a.enter(c, keys[c], crossing=crossing)
         if c not in a.conns:
             raise RuntimeError(f"{key}: kaptenen {c} kom inte in: {[f[1:] for f in frames][:2]}")
@@ -184,9 +193,11 @@ def build(key: str, out: Path, minutes: float) -> None:
         a.message(1, _cmd("djup 80, fart 8"))
         total = minutes * 60
         bots.play(max(60.0, total - 1200))
-        a.leave(3, grace=False)                     # vilar efter en kvart med starpom i befälet
+        if len(roles) > 2:
+            a.leave(3, grace=False)                 # vilar efter en kvart med starpom i befälet
         bots.play(1080)
-        a.leave(2, grace=False)
+        if len(roles) > 2:
+            a.leave(2, grace=False)
         # en båt på väg till varje granne, och en till den första som lobbyn inte kvitterat
         posts, unsent = [], []
         for k, to in enumerate([*onward, *onward[:1]]):
@@ -229,8 +240,8 @@ def build(key: str, out: Path, minutes: float) -> None:
                       "namn": g.scenario.boat_name, "x": s.x, "y": s.y, "djup": s.depth, "skrov": g.boat.sys.hull,
                       "kontakter": len(g.knowledge.tracks)})
     world = a.room.games[0].world
-    plan = {"nyckel": key, "oppet": open_area(key), "epok": a.epoch, "kodens_epok": EPOCH, "platser": BOATS, "varlden": world is not None,
-            "havet_s": int(world.time), "batar": boats, "overfarter": posts, "okvitterade": unsent,
+    plan = {"nyckel": key, "oppet": open_area(key), "epok": a.epoch, "kodens_epok": EPOCH, "platser": seats if key in passes() else BOATS,
+            "varlden": world is not None, "havet_s": int(world.time), "batar": boats, "overfarter": posts, "okvitterade": unsent,
             "markeringar": len(a.room.marks or []), "slut": world.outcome is not None}
     (out / f"{key}.plan.json").write_text(json.dumps(plan, ensure_ascii=False))
 
@@ -258,8 +269,22 @@ def gather(out: Path) -> None:
 
 
 def old_areas() -> list[str]:
-    from server.omrade import WORLD_AREAS
-    return list(WORLD_AREAS)
+    """Områdena som får en fil: haven, och passen mellan dem i en version som har dem (V4)."""
+    from server import omrade
+    return list(omrade.WORLD_AREAS) + [k for k in passes() if k not in omrade.WORLD_AREAS]
+
+
+def passes() -> tuple[str, ...]:
+    """Passen i en version vars server kan öppna dem (`omrade.PASS_BOATS`)."""
+    from server import omrade
+    from sim import overfart
+    return overfart.PASS_AREAS if hasattr(omrade, "PASS_BOATS") else ()
+
+
+def legs(key: str) -> list[tuple[str, str]]:
+    """Vägarna mellan områdena: ett pass har sina egna (`PASS_LEGS`), och haven räknar inte dem."""
+    from sim import overfart
+    return list(overfart.PASS_LEGS if key in passes() else overfart.LEGS)
 
 
 # ---------------------------------------------------------------------- den nya koden: ett område
@@ -526,7 +551,7 @@ def check_lobby(root: Path, plan: dict) -> dict:
     from server.spelare import owner
     fel, varning, t0 = [], [], time.monotonic()
     areas = plan["omraden"]
-    now = world_areas()
+    now = (*world_areas(), *passes())
     # inte över websocket: svaret till en hemkallad är för långt för stängningens ram, och servern skriver ett undantag i loggen
     if Recalls(root).wait_until(owner(plan["hemkallad"])) is None or Recalls(root).wait_until(owner(plan["sparrad"])):
         fel.append("de hemkallade gick inte att läsa ur den gamla filen")
@@ -577,7 +602,10 @@ def _visit(srv: Lobby, plan: dict, gone: list[str], fel: list[str], varning: lis
                 continue
             same = _goes_on(a)
             row = status.get(key, {})
-            if (row.get("epok") != a["epok"] or row.get("borjar_om") is not None) if same else row.get("epok", 0) <= a["epok"]:
+            if key in passes():                 # aldrig i menyns lista (V4)
+                if row:
+                    fel.append(f"{key}: passet står i menyns lista")
+            elif (row.get("epok") != a["epok"] or row.get("borjar_om") is not None) if same else row.get("epok", 0) <= a["epok"]:
                 fel.append(f"{key}: menyn visar epok {row.get('epok')}, börjar om {row.get('borjar_om')!r} (var epok {a['epok']})")
             for k, b in enumerate(a["batar"]):
                 who = f"{key}: {b['namn']} ({b['roll']})"

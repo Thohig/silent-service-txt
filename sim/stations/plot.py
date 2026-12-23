@@ -6,10 +6,12 @@ from dataclasses import dataclass
 
 import math
 
+from ..advice import Level, MastRisk, hearing
 from ..chart import LAYER_MARK, LAYER_TRACK, Mark, Ray, Ring
 from ..events import (ContactDetected, ContactLost, ConvoyAssessed, EventSighted, OwnActionLogged, OwnSoundMade,
                       ReportDelivered, SoundHeard)
 from ..crew import Role
+from ..duellen import EXERCISE
 from ..fmt import count, fmt_course, minutes
 from ..geo import angle_diff, norm360
 from ..knowledge import OBS_KEEP_S, ContactTrack, hunter_class
@@ -31,6 +33,7 @@ PLOT_INTERVAL = 30              # sekunder mellan omräkningar
 LOOK_TURN_MIN_DEG = 20.0        # periskopets kurs så här långt från lösningens: målet har girat
 LOOK_TURN_SIGMAS = 3.0
 SUGGEST_COOLDOWN = 420
+SHIP_NEAR_NM = 6.0          # ett örlogsfartyg så nära: fixen och det andra som kan vänta väntar (`mast_risks`)
 LEG_GAP_S = 300                 # ett benförslag (för vilken kontakt som helst) högst så här ofta
 SUGGEST_MIN_LEG_S = 300         # rak kurs så här länge innan nytt förslag
 TABLE_ROWS = 15
@@ -582,23 +585,30 @@ class PlotTeam(Station):
                           **({} if loud else {"routine": True})},
                          kind="solution", quality=sol.quality)
             elif (sol.quality < Quality.GOD and sol.n_obs >= 12 and sol.span_s >= 120
-                  and (tr.threat or self.game.knowledge.listening)
+                  and (tr.threat or self._plots_friends())
                   and not self._leg_blocked(tr)
                   and not self.game.knowledge.hunted(self.now) and not self.game.recalled()
                   and self.now - self._last_suggest.get(tr.designation, -10**9) >= SUGGEST_COOLDOWN
-                  and self.now - self._last_leg_t >= LEG_GAP_S):
-                self._last_suggest[tr.designation] = self.now
+                  and self.now - self._last_leg_t >= self._leg_gap()):
                 course = self._suggest_course(sol, tr)
                 if course is None:
+                    self._last_suggest[tr.designation] = self.now
                     continue
-                self._last_leg_t = self.now     # ett nytt ben ger avstånd på alla bäringar
-                self.suggest(f"turn{tr.designation}", "plot.suggest",
-                             {"designation": tr.designation, "quality": sol.quality,
-                              "course": course, "first": not sol.own_maneuvered},
-                             order=f"kurs {round(course) % 360:03d}", cooldown=0,
-                             quality=sol.quality)
+                if self.suggest(f"turn{tr.designation}", "plot.suggest",
+                                {"designation": tr.designation, "quality": sol.quality,
+                                 "course": course, "first": not sol.own_maneuvered},
+                                order=f"kurs {round(course) % 360:03d}", cooldown=0,
+                                quality=sol.quality, level=Level.LEARN, follows=self._leg_follows(tr)):
+                    self._last_suggest[tr.designation] = self.now
+                    self._last_leg_t = self.now     # ett nytt ben ger avstånd på alla bäringar
 
         self._assess_convoy()
+
+    def _leg_follows(self, tr: ContactTrack) -> tuple[str, ...]:
+        """Benet är nästa steg efter förra benet om samma kontakt, och efter lyssnandet akterut som gav kontakten (det
+        väntade tio minuter, och i svansen-kort hann ubåten skjuta)."""
+        heard = any(f.mark == "sonar.suggest.clear_baffles" and tr.first_t >= f.t for f in self.game.followed)
+        return (*hearing(tr.designation), *(("sonar.suggest.clear_baffles",) if heard else ()))
 
     # --- konvoj och sicksack ------------------------------------------------------
     def _end_leg(self, tr: ContactTrack) -> None:
@@ -714,14 +724,25 @@ class PlotTeam(Station):
         if e.report.type == "plot.suggest":
             self._last_leg_t = e.t
 
+    def _plots_friends(self) -> bool:
+        """Vill vi ha en lösning på en av våra egna? Lyssningsövningen, och övningsduellen (9.6)."""
+        return self.game.knowledge.listening or EXERCISE in self.game.knowledge.order_tasks
+
+    def mast_risks(self) -> list[MastRisk]:
+        """Ett örlogsfartyg som inte ligger till ankars, så nära enligt lösningen att det kan se masterna eller höra oss komma upp."""
+        k = self.game.knowledge
+        near = any(t.threat and any(w in t.classification for w in ("jagare", "patrull")) and "ankar" not in t.classification
+                   and t.solution is not None and t.solution.range_nm < SHIP_NEAR_NM for t in k.tracks.values())
+        return super().mast_risks() + ([MastRisk("ship", self.now)] if near else [])
+
     def idle_proposals(self) -> list[Proposal]:
         out = []
         if self.game.knowledge.hunted(self.now) or self.game.recalled() or \
-                self.now - self._last_leg_t < LEG_GAP_S:
+                self.now - self._last_leg_t < self._leg_gap():
             return out          # jagade eller hemkallade: kursen behövs för att komma ut, inte för TMA
         for tr in self.game.knowledge.tracks.values():
             sol = tr.solution
-            if not (tr.threat or tr.held and tr.friendly and self.game.knowledge.listening) \
+            if not (tr.threat or tr.held and tr.friendly and self._plots_friends()) \
                     or sol is None or sol.quality >= Quality.GOD:
                 continue
             if self._leg_blocked(tr):
@@ -733,7 +754,7 @@ class PlotTeam(Station):
                                 f"kurs {round(course) % 360:03d}",
                                 {"designation": tr.designation, "quality": sol.quality,
                                  "course": course, "first": not sol.own_maneuvered},
-                                quality=sol.quality, cooldown=SUGGEST_COOLDOWN))
+                                quality=sol.quality, cooldown=SUGGEST_COOLDOWN, level=Level.LEARN))
         return out
 
     def _target_turned(self, tr: ContactTrack, sol: Solution) -> bool:
@@ -803,6 +824,14 @@ class PlotTeam(Station):
         except KeyError:
             return False
         return nav.steer is not None or nav.vak is not None
+
+    def _leg_gap(self) -> float:
+        """Tiden mellan två benförslag; längre i ett pass mellan haven (`PassageStation.leg_gap`)."""
+        from .passage import PassageStation
+        try:
+            return max(LEG_GAP_S, self.game.station(PassageStation).leg_gap())
+        except KeyError:
+            return LEG_GAP_S
 
     def _suggest_course(self, sol: Solution, tr: ContactTrack) -> float | None:
         """Nästa ben. Navigatören säger om kortet har land åt det hållet; då giren åt andra

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 
+from ...advice import Level
 from ...events import OwnSoundMade
 from ...geo import angle_diff
 from ...firecontrol import intercept
@@ -307,7 +308,7 @@ class FiringMixin:
         if self._can_close(tr):
             self.suggest(f"close{tr.designation}", "torp.suggest.close",
                          {"designation": tr.designation}, order=f"anfall {tr.designation}",
-                         cooldown=CONFIRM_S)
+                         cooldown=CONFIRM_S, level=Level.ORDER)
         return True
 
     def _can_close(self, tr) -> bool:

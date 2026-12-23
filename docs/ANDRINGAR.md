@@ -3,6 +3,147 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Rådens ordning: rättelser efter granskningen
+
+- **I spel:**
+  - **Turbinen kommer genast** när jakten börjar strax efter ett råd som bara gällde djupet (helikoptern doppade, en boj pingade). Förut upp till nio minuter.
+  - **Kursen mot uppgiften och plottets ben** vänder inte varandra: vägen står i tio minuter, och bryts ett ben säger navigatören det.
+    Han ber inte heller om vägen igen medan benet eller fixen i råken pågår.
+  - **Fixen som inte får vänta** tas innan navigatören föreslår nästa kurs. Tas den inte inom en minut uppe gäller radarn igen.
+  - **Rapporten om ett fartyg** väntar inte på att målet slutat pinga, och tre minuter efter en jakt i stället för tio till trettio.
+  - **Ett nej gäller:** samma råd om uppdraget, fixen eller rutinen kommer inte igen på en halvtimme. Det som räddar båten kommer som förut.
+  - **Mindre:** djupråd också när de pingar medan en torped kan gå tyst akterut; radion föreslår inte att gå upp när tiden inte räcker; sonar ber inte om 4 knop
+    strax efter att själv ha bett om högre fart.
+- **Beslut, konvoj-mot:** vakthavandes sprint till 220 m genast står kvar, fast ja-boten klarar scenariot mer sällan (71 ⇒ 59 av 112). Med ett kort steg till
+  sonars djup först blev det 62, men två båtar förlorades (0 utan), och turbinen skulle åter dröja.
+- **Var:** `sim/advice.py` (`_goal`, `differs`, `masts_hold`, `SIGN_REPORT_S`, `DECLINED_S`), `Game.declined`, `suggest(about=…)`, `evasion.py` (`shake_run`),
+  `FixMixin.fix_first`, `NavigationStation._task_watch`, `radio/sending.py` (`_too_late`).
+- **Mätt:** `kalibrering/README.md`, Vägen upp, rättelserna. **Kvar:** `docs/TODO.md`.
+- **Tester:** `tests/test_advice.py`, `tests/test_report.py`.
+
+## 2026-12-23 – Besättningen minns varför vi gick ned
+
+- **I spel:**
+  - **Upp till masterna:** har radar, flyg eller jakt drivit ned oss, eller någon pingat nära, väntar fixen, titten och annat som kan vänta
+    tills det varit tyst en stund. Väntan växer för varje gång och blir kort om båten har flyttat sig.
+  - **Det nödvändiga går ändå** (rapporten ordern kräver, sambandstiden, fixen före grunt vatten) och säger risken: "Radarn var mycket stark
+    för 20 minuter sedan: en kort titt."
+  - **Fixen före grunt vatten tas klart** innan vi dyker för en fartygsradar. Flyg, en ping eller jakt avbryter den som förut.
+  - **Inte till botten** när vi just gått upp för en fix, eller när staben väntar på fyrarna.
+  - **Ur granskningen av 9.6:** båten ligger kvar uppe tills stabens svar kommit, duellens sökben väntar på plottets ben, ubåten vi ska rapportera
+    är inget skäl att vänta på djupet, och sonar ber inte om 120 meter medan vakthavande smyger på 50 under Svansen.
+- **De nya råden** (9.4–9.6 och passen) har nivå och kedjor som de andra.
+- **Var:** `sim/advice.py` (`masts`, `MastRisk`), `Station.mast_risks`, `suggest(needed=…)`, `FixMixin.fix_must`/`fix_first`, `SonarRoom.mast_errand`.
+- **Mätt** (ja-boten, 900 h, två omgångar frön): råd upp som blev ned inom 10 min 405 ⇒ 180. Siffrorna och det som inte blev bättre:
+  `kalibrering/README.md`, Vägen upp.
+- **Tester:** `tests/test_advice.py`.
+
+## 2026-12-23 – Rådens ordning: besättningen står fast
+
+- **I spel:** besättningens råd har fem nivåer: rädda båten, undkomma, uppdraget, veta mer, rutinen.
+  - **Lägre råd väntar** medan fienden jagar oss, eller medan en nära radar eller ett flygplan stänger vägen upp till masterna, och
+    kommer när faran är över. Varningar och rapporter kommer alltid. Får en sambandstid vänta säger radion det en gång, och varför.
+  - **Ett samlat råd under jakt:** vakthavande väger ihop sonar och maskin ("djup 220, turbin och fart 13"). Förut sa sonar 120 meter och
+    maskin 220 en stund senare.
+  - **Rådet står fast i tio minuter** om inget viktigt händer. Kaptenens egen order gäller genast, och `förslag` går förbi spärren.
+  - **Vänder de säger de varför:** "Vi avbryter fixen. Flygradar, nära … Föreslår djup 60."
+- **Rättat på vägen:** ett förslag som släpptes i kön räknades som givet och kom inte igen på flera minuter; radions råd efter ett väntat
+  hot försvann om det nekades; lyssningsgiren kunde lämna båten i 4 knop.
+- **Var:** `sim/advice.py` (nivåerna och reglerna), `sim/stations/evasion.py` (`off.suggest.shake`), `Station.suggest(level=…, follows=…,
+  deadline=…)`, `Station.concerns`, `later`, `Game.followed`. Äldre sparfiler läses som förut (`EPOCH` orörd).
+- **Mätt** (`kalibrering/radbyten.py`, ja-boten, 10 scenarier, 4 frön): 3,5 ⇒ 1,3 vända råd per timme, och 44 av de 51 som är kvar säger
+  varför. Karibien, 12 andra frön i 6 h: 3,0 ⇒ 1,1, ingen båt förlorad varken före eller efter. Förluster och uppdrag på 32 nya frön per
+  kort scenario som förut eller bättre (krig-kort klarar 19 av 32, förut 5). Undantaget är konvoj-mot, se `kalibrering/README.md`.
+- **Tester:** `tests/test_advice.py`.
+
+## 2026-12-23 – 9.6: Norska havets uppdrag
+
+- **I spel (världens Norska hav):** staben har tre nya uppdrag.
+  - **Svansen:** en amerikansk atomubåt följer oss i vårt eget kölvatten. Vakthavande föreslår en gir och smygmotorn, lyssnar åt flera håll och
+    säger till när vi är fria. I krig anfaller den om den har oss 40–50 minuter efter ordern, i fred och kris aldrig.
+  - **Duellen:** en amerikansk atomubåt vaktar en ruta. Vakthavande föreslår sökben, radion rapporten, och staben svarar inom en minut.
+    I krig får den angripas, men den skjuter bara om den hört oss skjuta.
+  - **Övningsduellen:** två kaptener utan uppdrag får samma mötesplats. Den som först rapporterar den andra vinner. Inga vapen, aldrig i krig.
+  - Ordern säger hur länge den gäller, och vakthavande säger själv till när tiden är ute.
+- **Samma villkor ombord och hos staben:** `sim/duellen.is_quarry` läses av båda. För svansen går staben efter vakthavandes besked.
+- **Rättat under bygget:** scenariots ubåt i krig fällde ja-boten i 5 av 16 spel (0 före 9.6), en gång innan ordern nått båten; ubåten låg kvar i timmar efter
+  uppdraget och spärrade nästa; duellen lades ut 4–6 nm från den som just gått in; besättningen fortsatte söka efter att staben avslutat uppdraget.
+- **Rättat efter granskningen:** staben drog tillbaka Svansen, duellen och "följ" innan sambandstillfället kommit; skuggaren jagade vidare en
+  annan båt när dess egen var sänkt eller omplacerad; råd som kaptenen avböjt upprepades i full takt; rapporten om ubåten kvitterades som en
+  begäran; skuggarens frist i krig var kortare än de 35 tysta minuter som krävs för att vara fri.
+- **Var:** `sim/norska.py`, `sim/duellen.py`, `sim/stations/tail.py`, `sim/stations/duel.py`, upplägget `jakten`, `Task.rival`,
+  `Knowledge.order_until`, botkaptenens `Svansen`, `Duell` och `Ovningsduell`.
+- **Mätt:** `kalibrering/README.md`, Norska havets uppdrag. Fingeravtrycket är oförändrat och sparfiler från 8f4df58 går att läsa.
+- **Tester:** `tests/test_norska_uppdrag.py`.
+
+## 2026-12-23 – V4: rättelser efter granskningen av passen
+
+- **Ett fullt pass tar aldrig en frånvarande kaptens båt.** Förut gick platsen till den femte båten när en av de fyra varit borta mer än ett dygn.
+  Nu räknar lobbyn ut vägen åt den femte, som i ett fullt pass annars.
+- **Fast i menyn:** dog passets process mellan avfärden och kvittensen sade Norska havet att båten var i passet, och passet att den var i Norska havet.
+  Lobbyn litar nu på sin egen fil när överfarten redan står där (gäller alla hav).
+- **Förlorad medan kaptenen var borta:** menyn säger att båten gick förlorad i passet medan starpom hade befälet, och "Fortsätt i …" försvinner.
+  Förut var svaret "det finns inget sådant område". Var kaptenen ombord såg han slutet själv och får inget extra besked.
+- **Ingen fix i passen.** Navigatören bad om periskopdjup efter knappt tre timmar, mot ordern att gå oupptäckt och starpoms 200 meter.
+- **Ett ben och kursen tillbaka är en plan.** Plottets ben går i tio minuter, sedan säger navigatören "Tillbaka på vår väg", och nästa ben kommer
+  tidigast 35 minuter efter det förra. Sonar bryter det inte för en kontakt som hamnat akterut. Förut 8–14 av varje per pass, ofta inom en minut.
+- **Rakt över linjen:** ingen föreslår ett ben eller en gir inom tre sjömil från hydrofonlinjen. Ja-boten hördes oftast mitt i ett ben längs den.
+- **Ryggen i Färö-Islandspassagen tas i ett steg:** navigatören läser kortet sex sjömil framåt, föreslår djupet över hela ryggen och djupet
+  tillbaka när den är passerad. Förut fem steg upp och inget förslag ned.
+- **Var:** `server/omrade.py` (`_arrive`, `_lost_away`, `Areas.boat_of`), `server/app.py` (`LostPlace`), `stations/passage.py` (`vetoes`, `on_leg`,
+  `leg_gap`, `_ridge`), `plot.py`, `baffles.py`, `web/client/src/main.ts`.
+- **Minnesgränsen på servern** höjs från 1 till 1,5 GB (`deploy/k114.service`, kaptenens beslut): värsta omstarten med passen är 917–937 MB.
+  **Tjänstfilen läggs in för hand** (`deploy/installera.sh` som root) före utläggningen (`docs/SERVER.md`).
+- **Kalibrering:** `kalibrering/README.md`, "De spelade passen"; `passet.py` har en bot till, `rusa` (28 knop på 100 m).
+  **Tester:** `tests/test_passet.py`, `test_passen_pa_servern.py`, `web/client/test/varlden.test.ts`.
+
+## 2026-12-23 – 9.5: stöten i isen (Barents uppdrag, tredje och fjärde granskningen)
+
+- **Stöten i isen** (`IceMixin._keel_watch`, alla hav med is): navigatören ger aldrig själv en djuporder. Han föreslår djup 60 som larm, likadant i alla
+  lägen, och det som pågick går vidare under kölarna. Kaptenens nej, eget djup och nödblåsning gäller. Förut dök han mot kaptenens djup, och upphävde en
+  nödblåsning.
+- **Isen uppifrån** skriver inte längre över ett djupare beordrat djup.
+- **Ur en råk** föreslås djupet först och farten sedan, till nästa uppgift ("kurs mot posten, turbin, fart 8" i ytläge gav en stöt varje gång), efter
+  rapporten och med `sök råk`. Efter en stöt grundare än 60 m föreslås inte längre "back 2" eller "fart 5".
+- **Aldrig kvar under isen:** nere ur råken föreslås farten, och ett kursförslag från stillaliggande har alltid en fart (`_still_watch`). Tolv timmar med
+  ja-boten i krig, frön 221, 223–225, 228 och 229: 348 minuter stilla i perioder över fem minuter ⇒ 0, och fler uppdrag hinns med.
+- **`vak` går före sökandet:** en order om `vak` från ytan bryts inte längre av ett väntande `sök råk`.
+- **Grunt djup under vägen:** farten saktar till 3 knop under 45 m.
+- **"Vi hinner inte"** räknar med den beordrade farten om den är över 6 knop, och nämner farten som räcker.
+- **Platsen i ordern** väljs en gång per sambandstillfälle (stympat och helt telegram lika). Staben söker hela ringen, och finns ingen plats blir det
+  ett annat uppdrag i stället för en plats som ligger under båten.
+- **Frasen** om den långa råken: för- eller akterskeppet.
+
+## 2026-12-23 – 9.5: rättelser efter den andra granskningen (Barents uppdrag)
+
+- **Råden:** ett nej medan båten ligger still får stå i tio minuter (frågan kom varannan). Når ordern båten i en råk som duger föreslås ytläge, eller
+  rapporten om den redan är uppe. Kommer ordern på periskopdjup med osäkert bestick går fixen först. Räcker tiden inte sägs det en gång.
+- **Djupet:** `sök råk` på periskopdjup säger att båten måste ned först, och på 19–44 m att det bara går i 3 knop; djup 60 föreslås.
+- **Efter en stöt i isen** går navigatören ned under kölarna och sedan vidare, också på väg till en öppning (`vak`), där båten förut kunde
+  ligga still i en halvtimme. Det gäller alla hav med is.
+- **Vid kanten** räknas platsen med bestickets osäkerhet i allt ombord, som hos staben (`_near_lead`).
+- **Platsen** väljs om när telegrammet når båten närmare än 3 eller längre bort än 7 nm (`ICE_TOLD_NM`).
+- **"För smal"** heter det inte längre om en lång råk där för- eller akterskeppet har is över sig.
+- **Tester:** ett per punkt i `tests/test_barents_uppdrag.py`; alla faller på koden före. Scenarierna oförändrade (fingeravtrycket).
+
+## 2026-12-23 – 9.5: Barents uppdrag
+
+- **I spel (världens Barents, i fred, kris och krig):** staben har ett nytt uppdrag under packisen. Telegrammet ger en plats där isflyget sett
+  råkar, 4–6 sjömil bort. Navigatören föreslår **`sök råk`**: han tar båten dit under isen, letar med isekolodet i en spiral, föreslår att
+  stoppa under en råk som räcker och sedan ytläge. Uppe föreslår radion en kort rapport, som säger hur isen är. Ordern gäller fyra timmar.
+- **Samma villkor ombord och hos staben:** rapporten ska vara sänd från en råk inom 1,5 sjömil från platsen, uppe genom isen, och ha börjat
+  sändas före klockslaget i ordern (`dispatch.at_ice_place`).
+- **Det som avgjorde**, i tur och ordning: platsen läggs vid en råk som rymmer skrovet hur båten än ligger, räknad dit isen drivit; spiralen går
+  rakt genom platsen och börjar om efter 45 min (den gick först runt råken); och isekolodets fel ger inte larm om att isen driver in när
+  nyisen nätt och jämnt går att bryta (ett frö fick arton larm och missade uppdraget).
+- **Granskningen** rättade också: ett nej till ytläge eller ett periskopdjup i råken ger inget förslag om att gå därifrån, sökandet slutar när fienden
+  har oss, och rapporten föreslås bara när antennen är fri.
+- **Var:** `sim/isuppdrag.py` och `sim/stations/navigation/ice_task.py` (nya), `SentReport.ice`, radions `_ice_report_advice`, botkaptenens
+  `Raken`. `sök råk` står inte i handboken än: den ligger i klientens `ord.json`.
+- **Mätt:** se `kalibrering/README.md`, Barents uppdrag. Scenarierna oförändrade (fingeravtrycket), sparfiler från 8f4df58 går att läsa
+  (`sparprov.py`), världsoraklet i Barents (4 frön, 4 båtar, 4 h) utan larm.
+- **Tester:** `tests/test_barents_uppdrag.py`.
+
 ## 2026-12-23 – De ryska rösterna borta, Radio Moskva kvar
 
 - **I spel:** besättningen talar svenska, vilka röster webbläsaren än har. De ryska fraserna står kvar i loggen men läses inte upp:
@@ -15,6 +156,38 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Tester:** `test/tal.test.ts`, `ryska.test.ts`, `sidor.test.ts`, `skarm.test.ts`; `e2e/start.spec.ts`, `e2e/mobil.spec.ts`.
   Klienttesterna får 30 s var (`vitest.config.ts`): de tyngsta tar runt en sekund men slog i standardgränsen 5 s på en
   belastad dator (`overfart.test.ts`, `varldskarta.test.ts`, `instrumentorder.test.ts`).
+
+## 2026-12-23 – Båten i ett pass på världskartan (hopslagningen av V3 och V4)
+
+- **I spel:** en båt i Björnöpassagen eller Färö-Islandspassagen står på världskartan, både ombord och i menyn: egna båten och kamraterna i
+  passets ring, och under halva vägen dit på den halvan av linjen. Havet på vardera sidan har raden "X går genom Björnöpassagen".
+- **Stabens ord:** "GÅR GENOM BJÖRNÖPASSAGEN" om en båt i ett pass, och ordern in i passet har också VÅRA ANDRA BÅTAR.
+- **Var:** `web/client/src/varldskarta.ts` (`passvag`, `vagen`), `menykarta.ts` (`i_pass`), `sim/world_map.py`, `varld.with_comrades`,
+  `Areas.status` (`i_pass` bara när någon är i ett pass). Telefonen ritar samma blad.
+- **Rättat:** i menyn på en telefon syntes bara kartans text, inte bilden: telefonens uppställning gällde bara ombord (`stil.css`).
+- **Tester:** `tests/test_varldskartan.py`, `web/client/test/varldskarta.test.ts`, `e2e/varldskarta.spec.ts` (dator och telefon).
+
+## 2026-12-23 – V4 b–e: de spelade passen, Björnöpassagen och Färö-Islandspassagen
+
+- **I spel:** begär kaptenen resan till nästa hav går halva vägen i hytten, sedan väcker starpom: båten är vid passet. Kaptenen för den ungefär
+  21 sjömil förbi hydrofoner, ett eller två bevakningsfartyg och ett flygplan, och resten går i hytten igen. Barents till Clyde går genom
+  båda passen. Skickar staben båten vidare på egen hand tar starpom den igenom som förut, uträknat.
+- **Besättningen:** starpom föreslår smygmotor, 200 meter och 5 knop. Navigatören säger när ett handelsfartyg går över linjen nära oss
+  (luckan) och vilken fart som tar oss över under dess buller, aldrig mer än framdrivningen klarar, och ger tillbaka farten 2 sjömil förbi linjen.
+- **Att bli hörd kostar en jakt, inte båten:** fartygen bryter efter tre fällningar och vilar fyra timmar (`GUARD_PATTERNS`, `GUARD_REST_S`).
+- **Servern:** två listor (`all_areas`, `world_areas`), fyra platser i varje pass, in bara med en överfart. Fullt pass eller knappt minne: uträknat.
+  Passet kastas när sista båten lämnat det. Haven börjar inte om.
+- **Klienten:** "Fortsätt i Björnöpassagen" och "Fortsätt i Färö-Islandspassagen" i menyn.
+- **Var:** `sim/passteatern.py`, `scenario/passen.py`, `area.BJORNO`, `area.GIUK`, `overfart.PASS_LEGS`, `stations/passage.py`, `server/omrade.py`, `app.py`.
+- **Kalibrering:** `kalibrering/README.md`, "De spelade passen". **Tester:** `tests/test_passet.py`, `test_passen_pa_servern.py`, `test_overfart.py`.
+
+## 2026-12-23 – V4 a: hydrofonlinjen kan ligga åt valfritt håll
+
+- **I spel:** ingenting än. Det är grunden för de spelbara passen mellan haven (`docs/PLAN_EN_VARLD.md`, V4).
+- **Linjen** (`harbor.HydrophoneLine`) kan ligga åt vilket håll som helst (`phone_line`), på eget djup (`depth_m`, 40 m som förut), och höra
+  varje båt för sig (`per_boat`: ett larm per båt i samma lyssning, med båten i larmet). Hamnskydden i Sundet och Clyde har kvar ett larm per
+  lyssning och samma dragningar.
+- **Kalibrering:** fingeravtrycket är oförändrat. **Tester:** `tests/test_harbor.py`.
 
 ## 2026-12-23 – Mobilvyn: granskningens åtta fynd om trycken
 

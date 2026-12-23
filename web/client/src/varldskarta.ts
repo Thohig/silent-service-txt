@@ -88,11 +88,28 @@ function punkt([l, b]: Punkt, m: Matt): Punkt {
 
 export function havnamn(nyckel: string): string {
   return V.hav.find((h) => h.nyckel === nyckel)?.namn ?? (ORD.meny.omraden as { nyckel: string; etikett: string }[])
-    .find((h) => h.nyckel === nyckel)?.etikett ?? nyckel;
+    .concat(ORD.meny.passen).find((h) => h.nyckel === nyckel)?.etikett ?? nyckel;
 }
 
+/** Vägen mellan två hav, eller den halva som går till eller från ett spelat pass (V4). */
 function vagen(a: string, b: string | null): Vag | undefined {
-  return V.vagar.find((v) => v.mellan.includes(a) && b !== null && v.mellan.includes(b));
+  const pa = (v: Vag, h: string) => v.pass === h || v.mellan.includes(h);
+  return b === null ? undefined : V.vagar.find((v) => pa(v, a) && pa(v, b));
+}
+
+/** Vägen som passet ligger på; undefined: `nyckel` är inget pass. */
+export function passvag(nyckel: string): Vag | undefined {
+  return V.vagar.find((v) => v.pass === nyckel);
+}
+
+/** Punkten på kartan för ett hav eller ett pass. */
+const plats = (nyckel: string, m: Matt): Punkt => punkt((HAV[nyckel] ?? PASS[nyckel])!.vid, m);
+
+/** Den egna båtens väg: hela vägen mellan två hav, eller halvan till eller från passet. */
+function resvag(b: Kartbat, v: Vag, m: Matt): Punkt[] {
+  if (v.pass !== b.hav && v.pass !== b.till) return linje(v, b.hav, m);
+  const p = plats(b.hav, m), q = plats(b.till!, m);
+  return [p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], q];
 }
 
 /** Vägens punkter på kartan från `a` till `b`: genom passet, eller en båge över Atlanten. */
@@ -135,7 +152,8 @@ export function ritaKartan(k: Kartlage, smal = false): SVGSVGElement {
     const seglar = k.batar.filter((b) => b.till !== null && vagen(b.hav, b.till) === v);
     vagar.append(svg("path", { d: v.pass ? d(p) : `M${p[0]!.join(" ")}Q${p[1]![0]} ${p[1]![1] + 26} ${p[2]!.join(" ")}` }, "vk-vag"));
     // de andra på vägen: i passet, eller mitt på; den egna där den är på resan
-    const mitt = p[1]!, andra = seglar.filter((b) => !b.egen);
+    const mitt = p[1]!, i = k.batar.filter((b) => b.till === null && b.hav === v.pass);      // i: i passet nu (V4)
+    const andra = [...i, ...seglar].filter((b) => !b.egen), har = i.find((b) => b.egen);
     // passet: en ring att stå i, med sitt namn; g[data-pass] är platsen för en båt som är i passet (V4)
     let [tx, ty, ankare] = [0, 34, "middle"] as [number, number, "start" | "end" | "middle"], rader = 0;
     if (v.pass) {
@@ -151,20 +169,22 @@ export function ritaKartan(k: Kartlage, smal = false): SVGSVGElement {
       }
       passen.append(g);
     }
-    if (andra.length) {
-      const till = punkt(HAV[andra[0]!.till!]!.vid, m);
-      batar.append(batsymbol(mitt, andra.every((b) => b.borta) ? "dampad" : "", till[0] < mitt[0]));
+    const vid = har ? [har, ...andra] : andra;
+    if (vid.length) {
+      const pa = andra.find((b) => b.till !== null), at = pa ? plats(pa.till!, m)[0] - plats(pa.hav, m)[0] : 0;
+      batar.append(batsymbol(mitt, har ? "egen" : andra.every((b) => b.borta) ? "dampad" : "", !har && at < 0));
       const upp = ty < 0;                        // texten ovanför passet växer uppåt
       const rad1 = mitt[1] + ty + (upp ? -rad * (smal ? 0 : 1) : rader * 16 + (smal && !v.pass ? 0 : 3));
-      if (smal) batar.append(text(mitt[0] + tx, rad1, ankare, "vk-antal", String(andra.length)));
+      if (smal) batar.append(text(mitt[0] + tx, rad1, ankare, har ? "vk-antal egen" : "vk-antal",
+        har ? har.namn + (andra.length ? ` +${andra.length}` : "") : String(andra.length)));
       else {
-        andra.forEach((b, i) => batar.append(text(mitt[0] + tx, rad1 + (upp ? -1 : 1) * i * rad, ankare,
-          `vk-namn${b.borta ? " dampad" : ""}`, `${b.namn} → ${havnamn(b.till!)}`)));
+        vid.forEach((b, n) => batar.append(text(mitt[0] + tx, rad1 + (upp ? -1 : 1) * n * rad, ankare,
+          `vk-namn${b.egen ? " egen" : b.borta ? " dampad" : ""}`, b.till === null ? b.namn : `${b.namn} → ${havnamn(b.till)}`)));
       }
     }
     for (const b of seglar.filter((x) => x.egen)) {
-      const q = linje(v, b.hav, m), har = pavagen(q, b.del), till = q[2]!;
-      batar.append(batsymbol(har, "egen", till[0] < q[0]![0]), text(har[0], har[1] + rad + 6, "middle", "vk-namn egen", b.namn));
+      const q = resvag(b, v, m), nu = pavagen(q, b.del), till = q[2]!;
+      batar.append(batsymbol(nu, "egen", till[0] < q[0]![0]), text(nu[0], nu[1] + rad + 6, "middle", "vk-namn egen", b.namn));
     }
   }
   for (const h of V.hav as Hav[]) {
@@ -216,7 +236,12 @@ export function havrader(k: Kartlage, hav = k.valt): string[] {
   const namnen = [har.filter((b) => !b.borta), har.filter((b) => b.borta)].map((l) => l.map((b) => b.namn).join(", "));
   for (const b of ordning) {
     const x = { bat: b.namn, nar: b.nar ?? "", fran: havnamn(b.hav), till: b.till ? havnamn(b.till) : "" };
-    if (b.till === null) {
+    const pass = b.till === null ? passvag(b.hav) : undefined;
+    if (pass) {                                  // i ett pass (V4): det står vid haven på båda sidor
+      if (!pass.mellan.includes(hav)) continue;
+      const y = { bat: b.namn, passet: havnamn(b.hav) };
+      ut.push(b.egen ? fyll(V.egen_pass, y) : `${fyll(V.bat_pass, y)}${efter(b)}.`);
+    } else if (b.till === null) {
       if (b.hav !== hav) continue;
       if (b.egen) ut.push(fyll(V.har_bat, x));
       else if (b.nar) ut.push(fyll(V.bat, x));
@@ -280,9 +305,9 @@ export class Kartblad {
   }
 
   visa(lage: Kartlage): void {
-    const finns = (h: string | null) => h === null || h in HAV;     // verkstadens hamn står inte på kartan
+    const finns = (h: string | null) => h === null || h in HAV || h in PASS;     // verkstadens hamn står inte på kartan
     const k: Kartlage = { ...lage, batar: lage.batar.filter((b) => finns(b.hav) && finns(b.till)),
-      valt: finns(lage.valt) ? lage.valt : V.hav[0]!.nyckel };
+      valt: lage.valt in HAV ? lage.valt : passvag(lage.valt)?.mellan[0] ?? V.hav[0]!.nyckel };
     const nyckel = JSON.stringify([k, this.smal]);
     if (nyckel === this.nyckel) return;
     this.nyckel = nyckel;

@@ -3,7 +3,7 @@ import random
 
 from sim.entities import Vessel
 from sim.environment import Environment
-from sim.harbor import HarborDefense, HydrophoneLine, Net, PatrolBoatAI, hydrophone_points
+from sim.harbor import HarborDefense, HydrophoneLine, Net, PatrolBoatAI, hydrophone_points, phone_line
 from sim.ownship import OwnShip
 from sim.ship import ShipState
 from sim.world import World
@@ -130,3 +130,43 @@ def test_hydrophone_points_span_the_line():
     pts = hydrophone_points(4.0, 10.0, 5.0, 0.6)
     assert pts[0] == (4.0, 5.0) and pts[-1] == (10.0, 5.0)
     assert len(pts) == 11
+
+
+def test_a_line_can_run_any_way():
+    assert phone_line(12.0, 2.0, 12.0, 22.0, 2.5) == [(12.0, 2.0 + 2.5 * i) for i in range(9)]
+    pts = phone_line(0.0, 0.0, 3.0, 4.0, 2.0)
+    assert pts[0] == (0.0, 0.0) and pts[-1] == (3.0, 4.0) and len(pts) == 4
+
+
+def _two_boats():
+    w = _world(x=7.0, y=4.6, speed=5, prop="turbine")
+    o = OwnShip(ShipState(x=7.0, y=5.4, course=0, speed=5, depth=30, max_depth=400))
+    o.sys.propulsion = "turbine"
+    o.id = "SUB2"
+    w.boats.append(o)
+    return w
+
+
+def test_one_alarm_per_listening_in_a_harbour_but_one_per_boat_in_a_pass():
+    w = _two_boats()
+    got = []
+    HydrophoneLine([(7.0, 5.0)], random.Random(1)).listen(w, lambda *a: got.append(a))
+    assert len(got) == 1
+    heard = []
+    HydrophoneLine([(7.0, 5.0)], random.Random(1), per_boat=True).listen(
+        w, lambda *a, boat: heard.append(boat))
+    assert heard == w.boats
+
+
+def test_the_line_hears_across_the_layer_by_its_own_depth():
+    """Under skiktet hör en hydrofon under skiktet längre än en ovanför."""
+    def hits(depth_m):
+        n = 0
+        for seed in range(40):
+            w = _world(x=7.0, y=4.6, depth=150, speed=5, prop="turbine", seed=seed)
+            got = []
+            HydrophoneLine([(7.0, 5.0)], random.Random(seed), depth_m=depth_m).listen(
+                w, lambda *a: got.append(a))
+            n += bool(got)
+        return n
+    assert hits(150.0) > hits(40.0) + 10

@@ -16,6 +16,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from ..advice import Level
 from .. import acoustics, phrases
 from .. import russian as R
 from .. import trim as T
@@ -343,7 +344,7 @@ class TrimStation(Station):
                 self._announced = True
         elif not self._other_pending():
             self.suggest("trim", "trim.suggest", {**self._data(), **self._plan()},
-                         order="trimma", cooldown=600, quality=self.quality)
+                         order="trimma", cooldown=600, quality=self.quality, level=Level.ROUTINE)
 
     def _speed_advice(self) -> None:
         """Rodren bär inte vikten i den här farten: föreslå den lägsta fart där de bär den medan
@@ -359,7 +360,7 @@ class TrimStation(Station):
         if v is None:
             return
         self.suggest("carry", "trim.suggest.speed", {"weight": self.est, "speed": v},
-                     order=f"fart {v}", cooldown=CARRY_EVERY_S, quality=self.quality, alarm=True)
+                     order=f"fart {v}", cooldown=CARRY_EVERY_S, quality=self.quality, alarm=True, level=Level.SAVE)
 
     def _other_pending(self) -> bool:
         """Väntar ett annat förslag på kaptenens svar? Då väntar trimningen (den är sällan
@@ -390,7 +391,7 @@ class TrimStation(Station):
             case Hover():
                 if self.sigma > HOVER_MAX_SIGMA_T or abs(self.est) > 1.0:
                     self.suggest("hover_trim", "trim.hover.refused", self._data(),
-                                 order="trimma", cooldown=60, quality=self.quality)
+                                 order="trimma", cooldown=60, quality=self.quality, level=Level.ORDER)
                     return
                 t.hover = True
                 self.hold = False
@@ -453,14 +454,14 @@ class TrimStation(Station):
             data["partly"] = True
         self.suggest("heave", "trim.heave", data,
                      order=f"fart {speed}" if speed else f"djup {depth}",
-                     cooldown=HEAVE_EVERY_S, quality=Quality.GOD, alarm=True)
+                     cooldown=HEAVE_EVERY_S, quality=Quality.GOD, alarm=True, level=Level.ESCAPE)
 
     def idle_proposals(self) -> list[Proposal]:
         t = self.own.sys.trim
         if self._resting() or t.pumping or self.hold or not self._needs_trim() or not self._silent():
             return []
         return [Proposal(3, "idle_trim", "trim.suggest", "trimma",
-                         {**self._data(), **self._plan()}, cooldown=600, quality=self.quality)]
+                         {**self._data(), **self._plan()}, cooldown=600, quality=self.quality, level=Level.ROUTINE)]
 
     # --- systemtavlan ---------------------------------------------------------------
     def system_items(self) -> list:

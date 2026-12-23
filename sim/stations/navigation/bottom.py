@@ -7,6 +7,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from ...advice import Level
 from ... import acoustics
 from ...chart import LAYER_CONTOUR, Mark, Track
 from ...entities import Transient
@@ -19,10 +20,12 @@ from ...seabed import WRECK_ECHO_NM, wreck_near
 from ...reports import Quality
 from ...seabed import contours
 from ..base import Proposal
+from .tasks import Lead
 from .common import (
     CONTOUR_LABEL_SPOTS,
     CONTOUR_MARGIN_NM,
     DECEL_M_PER_S2,
+    SAFE_ICE_DEPTH,
     LAND_CLEAR_M,
     LAND_MARK_STEP_NM,
     LAND_SAFE_NM,
@@ -348,7 +351,9 @@ class BottomMixin:
             return None
         if "inspelning" in k.order_tasks and not k.hunted(self.now):
             return None                 # vi ska höra målet, inte gömma oss för det
-        if self.game.recalled() and not k.hunted(self.now):
+        if not k.hunted(self.now) and ("fyrar" in k.order_tasks and not self.lights_done() or self._mast_errand()):
+            return None                 # staben väntar på fyrarna, eller vi gick just upp för en fix eller titt: inte till botten nu
+        if (self.game.recalled() or self.crossing()) and not k.hunted(self.now):
             return None                 # hemkallade: vi ska ut, inte ligga still
         if not k.hunted(self.now) and self._radio_window_pending():
             return None                 # radion ska upp och ta emot: lägg oss inte på botten nu
@@ -365,7 +370,11 @@ class BottomMixin:
             return None
         return Proposal(2, "settle", "nav.suggest.settle", "botten",
                         {"depth": round(here[0], -1), "kind": here[1]},
-                        quality=self._shoal_quality(), cooldown=1200)
+                        quality=self._shoal_quality(), cooldown=1200, level=Level.ESCAPE)
+
+    def _mast_errand(self) -> str:
+        from ..sonar_room import SonarRoom
+        return self.game.station(SonarRoom).mast_errand()
 
     def _bottom_vetoed(self, order: str) -> bool:
         """Botten medan de har oss: nej, också till ett förslag som gjordes innan jakten började (det står
@@ -389,14 +398,15 @@ class BottomMixin:
                 chart.bottom_type(w.x, w.y) == "klippa":
             return None
         if r <= WRECK_AT_NM:
-            return Proposal(2, "wreck_settle", "nav.suggest.wreck_settle", "botten", {}, cooldown=600)
+            return Proposal(2, "wreck_settle", "nav.suggest.wreck_settle", "botten", {}, cooldown=600,
+                            level=Level.ESCAPE)
         name = next((n for n, wp in self.game.knowledge.waypoints.items()
                      if wp.source == "kortet" and (wp.x, wp.y) == (w.x, w.y)), None)
         if name is None or not self.path_clear(w.x, w.y):
             return None
         return Proposal(2, "wreck", "nav.suggest.wreck", f"kurs mot {name}",
                         {"range": r, "course": bearing_to(self.est_x, self.est_y, w.x, w.y), "depth": depth},
-                        quality=self._shoal_quality(), cooldown=1200)
+                        quality=self._shoal_quality(), cooldown=1200, level=Level.ESCAPE)
 
     def _radio_window_pending(self) -> bool:
         """Väntar eller pågår ett sambandstillfälle som radion inte klarat av (eget instrument:
@@ -416,13 +426,17 @@ class BottomMixin:
         if sys.settle or sys.on_bottom or self.now % 5:
             return
         stop = sys.hull_stop
+        if stop is not None and stop[2] == "ice" and not sys.bottom_contact and \
+                (stop[0] == self._ice_shallow_t or s.depth < SAFE_ICE_DEPTH - 1 and self._keels_below()):
+            return                          # ned under kölen som stoppade oss (`_keel_watch`): back och fart gav nya stötar
         if s.astern and stop is not None and not stop[1] and stop[2] != "bottom" and \
                 not sys.bottom_contact and \
                 UNSTICK_CLEAR_S <= self.now - stop[0] <= 3 * UNSTICK_CLEAR_S:
             # backat loss: fören är fri, gå framåt bort från grundet (en gir i fart framåt)
             c = self._away_course()
             self.suggest("unstuck", "nav.suggest.unstuck", {"course": c, "speed": UNSTICK_AHEAD_KN},
-                         order=f"kurs {fmt_course(c)}, fart {UNSTICK_AHEAD_KN:.0f}", cooldown=900)
+                         order=f"kurs {fmt_course(c)}, fart {UNSTICK_AHEAD_KN:.0f}", cooldown=900,
+                         level=Level.SAVE)
             return
         if s.speed > 0.3:
             return
@@ -435,7 +449,7 @@ class BottomMixin:
         order = f"fart {UNSTICK_KN:.0f}" if stern else f"back {UNSTICK_KN:.0f}"
         self.suggest("unstick", "nav.suggest.unstick",
                      {"stern": stern, "speed": UNSTICK_KN, "ice": not pressed and self.under_ice()},
-                     order=order, cooldown=300)
+                     order=order, cooldown=300, level=Level.SAVE)
 
     def _away_course(self) -> float:
         """Kursen bort från grundet: den med djupast vatten framåt på kortet, annars motsatt."""
@@ -480,7 +494,7 @@ class BottomMixin:
             self.suggest("shoal_turn", "nav.suggest.shoal_turn",
                          {"shoal": round(shoal, -1), "dist": dist, "depth": limit, "course": turn},
                          order=f"kurs {fmt_course(turn)}", cooldown=300, quality=self._shoal_quality(),
-                         alarm=dist * 60 / max(s.speed, 0.5) < 3)
+                         alarm=dist * 60 / max(s.speed, 0.5) < 3, level=Level.SAVE)
             return
         minutes = dist * 60 / max(s.speed, 0.5)
         self.suggest("shoal", "nav.suggest.shoal",
@@ -488,7 +502,7 @@ class BottomMixin:
                       **({"astern": True} if s.astern else {})},
                      order=f"djup {limit:.0f}", cooldown=300,
                      quality=Quality.SAKER if sounded else self._shoal_quality(),
-                     alarm=minutes < 3)
+                     alarm=minutes < 3, level=Level.SAVE)
 
     def keeps_depth(self, course: float, depth: float = SHOAL_TURN_DEPTH_M) -> bool:
         """Går kursen utan att kortet tvingar oss grundare än `depth`? För andra stationers
@@ -547,7 +561,7 @@ class BottomMixin:
                 return True
             self.suggest("chart_land", "nav.suggest.chart_land", {"course": c, "dist": d},
                          order=f"kurs {fmt_course(c)}", cooldown=300,
-                         quality=self._shoal_quality(), alarm=True)
+                         quality=self._shoal_quality(), alarm=True, level=Level.SAVE)
             return True
         ahead = self.chart_ahead()
         if ahead is None or ahead[0] >= LAND_CLEAR_M:
@@ -557,7 +571,7 @@ class BottomMixin:
             minutes = ahead[1] * 60 / max(s.speed, 0.5)
             self.suggest("land_astern", "nav.suggest.land_astern",
                          {"shoal": ahead[0], "dist": ahead[1]}, order="stopp", cooldown=120,
-                         quality=self._shoal_quality(), alarm=minutes < 4)
+                         quality=self._shoal_quality(), alarm=minutes < 4, level=Level.SAVE)
             return True
         if self.goal == "fairway" and (p := self._fairway_point()) is not None and \
                 ahead[1] > distance(self.est_x, self.est_y, *p) + 0.1:
@@ -574,7 +588,7 @@ class BottomMixin:
         self.suggest("land", "nav.suggest.land",
                      {"shoal": ahead[0], "dist": ahead[1], "course": best[0]},
                      order=f"kurs {fmt_course(best[0])}", cooldown=120,
-                     quality=self._shoal_quality(), alarm=minutes < 4)
+                     quality=self._shoal_quality(), alarm=minutes < 4, level=Level.SAVE)
         return True
 
     def _echo(self) -> float:

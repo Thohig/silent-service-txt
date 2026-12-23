@@ -62,6 +62,7 @@ from typing import TYPE_CHECKING, Any
 from .area import AreaDef, Calendar, Crisis, Event, Readiness
 from .buoys import BuoySearch
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
+from .duellen import DUEL, TAIL
 from .epok import CRISIS_FLOOR, PHASES, WAR
 from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
 from .entities import Vessel
@@ -141,7 +142,8 @@ def _peaceful(text: str) -> str:
 NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen", "ssbn": "polaris",
         "jagare": "jagarna", "jaktubåt": "jaktubåten", "följ": "målet", "bevakning": "posten",
         "frakt": "fraktfartyget", "linjen": "linjejagaren", "jagad": "förföljarna",
-        "inspelning": "passagen", "fyrar": "fyrplatsen"}
+        "inspelning": "passagen", "fyrar": "fyrplatsen", "råken": "råkplatsen",
+        "svansen": "skuggaren", "duell": "jaktrutan", "övningsduell": "mötesplatsen"}
 UNTOLD = ("jagare", "jaktubåt")     # uppläggens jägare (9.1): staben säger inget om dem förrän de blir uppdrag (9.3–9.6)
 PATROL = "patrol"           # i kön: ingen ny uppgift, fortsätt patrullera (ordern blir patrull)
 
@@ -342,6 +344,9 @@ class AreaReply:
     text: str
 
 
+AT_BOAT = (HUNTED, TAIL)        # läggs ut vid båten: nåbara också när tillfället missades (`_missed`)
+
+
 @dataclass
 class Assignment:
     """Stabens order till en båt (sanning: staben här är krigsskådeplatsens, inte `headquarters.py`)."""
@@ -351,6 +356,7 @@ class Assignment:
     told_t: int | None = None       # när radion tog emot den
     queue: list[Any] = field(default_factory=list)     # Task eller "recall": sänds vid nästa tillfälle
     next_at: int | None = None
+    slot: int | None = None         # sambandstillfället som uppgiften i kön väntar på (`_staff`)
     given: list[int] = field(default_factory=list)     # rörelserna båten haft (Task.n)
     done: list[dict] = field(default_factory=list)
     recall_queued: bool = False
@@ -365,6 +371,7 @@ class Assignment:
     transfer: str | None = None     # området staben skickat båten till (ordern kan ligga i kön)
     used: int = 0                   # torpederna som gått åt före det här området (7.7)
     bound: str | None = None        # målet längre bort: ordern vidare ges i nästa område
+    requested: bool = False         # kaptenen har begärt resan: passen på vägen spelas (V4), annars räknar starpom ut dem
     stands: bool = False            # hemkallelsen eller ordern vidare gällde redan vid inträdet: telegrammen genast (`standing_orders`)
     entry: bool = False             # har gått in och ska få sin första uppgift (9.2, `_entry_task`)
     # uppdragen (9.2, `uppdrag.py`): slaget kaptenen begärt ("" vilket som helst), det förra slaget, tiden på posten
@@ -374,6 +381,7 @@ class Assignment:
     had: bool = False               # jagad: har de haft den sedan ordern?
     # det båten fått veta om båtarna i de andra haven (V3): namnet → [havet, målet eller None]. None: inget än
     comrades: dict[str, list] | None = None
+    ice_told_t: int = -10**9        # då platsen i ordern om råken senast prövades mot båtens läge (9.5)
 
 
 @dataclass
@@ -854,6 +862,7 @@ class WorldTheatre(TaskingMixin, Theatre):
 
     def _moves_on(self, world: World) -> None:
         """Rörelser som är slut: allt sänkt, konvojen ute ur området, ankarplatsens tid ute."""
+        self._norska_home(world)
         for t in self.tasks:
             if t.result is not None:
                 continue
@@ -1060,6 +1069,7 @@ class WorldTheatre(TaskingMixin, Theatre):
     def _transfer(self, a: Assignment, step: str, final: str, asked: bool = False) -> None:
         a.transfer, a.recall_queued = step, True        # inget nytt i det här området
         a.bound = final if final != step else None
+        a.requested = a.requested or asked
         if a.task is not None and a.told_t is None:     # inte sänd: ställs in tyst
             self._withdraw(a)
         a.queue.append(Transfer(step, final, asked))
@@ -1067,7 +1077,7 @@ class WorldTheatre(TaskingMixin, Theatre):
     def moved_out(self, boat, to: str) -> None:
         """Staben omplacerar båten till grannen `to` (A4): dess uppgift här är inställd, och inget mer sänds till den."""
         a = self.assignment(boat)
-        a.queue, a.transfer, a.bound, a.recall_queued = [], to, None, True
+        a.queue, a.transfer, a.bound, a.recall_queued, a.requested = [], to, None, True, False
         a.task = a.told_t = None
 
     def _transfer_message(self, item: Transfer) -> RadioMessage:
@@ -1084,6 +1094,7 @@ class WorldTheatre(TaskingMixin, Theatre):
         höjd och en jaktubåt ligger akter om den."""
         a.bound = bag.get("bound")
         a.used = bag["fired"]
+        a.requested = bool(bag.get("requested")) and (a.bound or bag.get("transfer")) is not None
         if (to := bag.get("transfer")) is not None:         # havet byggdes om med ordern given (V2): den ges igen
             self._transfer(a, to, a.bound or to)
             a.stands = True
@@ -1163,7 +1174,7 @@ class WorldTheatre(TaskingMixin, Theatre):
         if task.kind in (FREIGHT, RECORD) and sunk:
             self._resolve_for(world, a, "missad")       # ett eget fartyg sänkt, eller målet före bandet: inget löst uppdrag
             return
-        if task.kind == HUNTED and alive and a.told_t is not None:
+        if task.kind in (HUNTED, TAIL) and alive and a.told_t is not None:
             self._judge_own(world, boat, a)     # så länge en av dem finns kvar gäller jakten, också om den andra är sänkt
             return
         if task.result == "borta":
@@ -1225,9 +1236,20 @@ class WorldTheatre(TaskingMixin, Theatre):
         a.task, a.told_t = None, None
         a.free = result != "inställd"       # säg "fortsätt patrullera" om inget nytt finns vid nästa
 
-    @staticmethod
-    def _withdraw(a: Assignment) -> None:
+    def _missed(self, world: World, a: Assignment) -> bool:
+        """Har tillfället som ordern väntade på gått förbi? Den läggs ut `PREP_S` före, och prövades förut igen vart 10:e s ända till
+        tillfället: Svansen och "följ" drogs då tillbaka innan båten kunnat höra dem. Det som läggs ut vid båten prövas aldrig (staben
+        vet inte var båten är nu, men styrkan är där). Bara med en epok: scenarierna är som förut."""
+        if world.epoch is None:
+            return True
+        slot = self._window_after(world.time)
+        passed, a.slot = a.slot is not None and slot > a.slot, slot
+        return passed and a.task.kind not in AT_BOAT
+
+    def _withdraw(self, a: Assignment) -> None:
         """Uppgiften har inte nått båten: staben drar tillbaka den utan ett ord (numret återanvänds)."""
+        if a.task.kind == DUEL:             # ubåten går hem (`_norska_home`): försöket räknas inte i takten
+            self.setup_t.pop(a.boat_id, None)
         if a.task in a.queue:
             a.queue.remove(a.task)
         if a.task.n in a.given:
@@ -1284,6 +1306,8 @@ class WorldTheatre(TaskingMixin, Theatre):
                     self._withdraw(a)
                 a.queue.append("recall")
                 continue
+            if a.task is not None and a.told_t is None and a.slot is None:
+                a.slot = self._window_after(now)
             if a.next_at is None:
                 a.next_at = self._next_slot(now)
             if a.next_at is not None and now >= a.next_at:
@@ -1292,7 +1316,7 @@ class WorldTheatre(TaskingMixin, Theatre):
                     # tillfället missades: hinner båten inte längre fram dras uppgiften tillbaka (och blir en
                     # underrättelse nedan), annars sänds den igen med nytt läge
                     x, y, _ = self._staff_picture(world, boat, a)
-                    if self._reach(world, a.task, (x, y), self._window_after(now)) is None \
+                    if self._missed(world, a) and self._reach(world, a.task, (x, y), self._window_after(now)) is None \
                             or self._too_late(world, a.task, (x, y), self._window_after(now)):
                         self._withdraw(a)
                 if a.task is None and not a.entry:      # den som gått in får sin första order av `standing_orders` (9.2)
@@ -1393,6 +1417,8 @@ class WorldTheatre(TaskingMixin, Theatre):
                                 f"{self.area_name.upper()}.", {"tasks": ("patrull",)})
         if isinstance(item, Transfer):
             return self._transfer_message(item)
+        if isinstance(item, TaskReply) and item.tasks:
+            return RadioMessage(item.text, {"tasks": item.tasks})
         if isinstance(item, (Notice, StaffWarning, AreaReply, TaskReply, ElsewhereNews)):
             return RadioMessage(item.text)
         if isinstance(item, FriendlySub):
@@ -1496,11 +1522,13 @@ class WorldTheatre(TaskingMixin, Theatre):
 
     def pending(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
+        self._ice_due(world, boat, a)
         out = [m for item in a.queue if (m := self._text(world, boat, a, item)) is not None]
         return out + ([m] if (m := self._comrades_message(world, boat, a)) is not None else [])
 
     def deliver(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
+        self._ice_due(world, boat, a)
         out = []
         comrades = self._comrades_told(a)
         for item in a.queue:
@@ -1524,6 +1552,8 @@ class WorldTheatre(TaskingMixin, Theatre):
                 a.told_t = world.time
                 if item.kind == HUNTED:         # tiden räknas från telegrammet, också när det kom ett tillfälle för sent
                     item.t_done = world.time + HUNT_MAX_S + PACE_REACH_S
+                elif item.kind == TAIL:
+                    self._tail_told(world, item)
         a.queue = []
         if comrades or a.comrades is not None:
             a.comrades = comrades

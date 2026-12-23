@@ -49,7 +49,7 @@ def test_fast_weak_pings_far_away_give_no_battle_alarm():
         first = _of(reports, "sonar.ping.first")
         assert len(first) == 1 and not first[0].alarm and first[0].data.get("far"), seed
         assert not any(r.type == "off.battle_stations" for r in reports), seed
-        assert not any(r.type == "sonar.suggest.depth_change" for r in reports), seed
+        assert not any(r.type == "off.suggest.shake" for r in reports), seed
 
 
 def test_fast_strong_pings_still_sound_the_alarm():

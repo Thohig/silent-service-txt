@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import dataclasses
 
+from ...advice import Level
+from ...overfart import PASS_AREAS
 from ...overview import Line
 from ...ownship import PERISCOPE_DEPTH
 from .common import RECEIVE_S, REPORT_SUGGEST_S
@@ -38,6 +40,8 @@ class MovesMixin:
         rule, self._move_rule = self._move_rule, None
         if not self.world.separate or self.theatre is None:
             why = "staben omplacerar bara båtar i världens hav, när flera kaptener är där"
+        elif self.theatre.adef.key in PASS_AREAS:
+            why = "staben omplacerar ingen båt som är på väg genom ett pass"
         elif boat is None:
             why = "jag behöver båtens namn, till exempel begär omplacering B-130"
         elif self._move is not None:
@@ -67,7 +71,7 @@ class MovesMixin:
             self._transmit(dataclasses.replace(self.draft("short"), kind="move", events=(), move=self._move))
         elif st.ordered_depth > PERISCOPE_DEPTH and self.now >= w0 + RECEIVE_S:
             self.suggest("move_up", "radio.move.up", {"boat": self._move}, order="periskopdjup",
-                         cooldown=REPORT_SUGGEST_S)
+                         cooldown=REPORT_SUGGEST_S, level=Level.MISSION, needed=True)
 
     # --- frågan ---------------------------------------------------------------------
     def staff_asks(self, boat: str | None) -> None:

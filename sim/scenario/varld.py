@@ -20,7 +20,7 @@ from ..goals import OwnBoatSunk, PatrolGoal, PeaceShot
 from ..helo import HeloDef, HeloPatrol
 from ..entities import Vessel
 from ..entry import entries_for, neighbours, place
-from ..overfart import Leg
+from ..overfart import PASS_AREAS, Leg
 from ..ownship import BOAT_NAMES, OwnShip, boat_id, boat_name, home_names
 from ..ship import ShipState
 from ..theatre import TheatreDef
@@ -30,6 +30,7 @@ from ..world_map import fleet_text
 from .common import Scenario, _crew
 from .hamnen import harbor_room, moored_boat
 from .inpassering import armament, fit, free_name, way_in
+from .passen import pass_room
 
 PATROL_S = 48 * 3600                # två dygn: sedan kallar staben hem oss
 LIMIT_S = PATROL_S + 12 * 3600      # tiden är ute (har vi inte gått hem)
@@ -319,13 +320,17 @@ def epoch_scenario(world: World, scenario: Scenario) -> Scenario:
     ep = world.epoch
     order = epoch_order(ep, list(scenario.radio_windows), scenario.report_windows, world.time,
                         line=scenario.theatre is not None and scenario.theatre.line_mark(world.time) is not None)
-    order = order.replace(ALONE, scenario.boat_name)
+    return dataclasses.replace(scenario, secret_order=with_comrades(world, scenario, order.replace(ALONE, scenario.boat_name)),
+                               at_war=ep.at_war, start_day=ep.day(0))
+
+
+def with_comrades(world: World, scenario: Scenario, order: str) -> str:
+    """Ordern med världens andra båtar sist (V3), det som kartan ombord visar från början."""
     boat = next((b for b in world.all_boats if boat_name(b.id) == scenario.boat_name and not b.sunk), None)
-    if boat is not None and (boats := scenario.theatre.order_word(world, boat).boats):      # världens andra båtar (V3)
-        text = textwrap.fill(fleet_text(boats), ORDER_WIDTH, break_on_hyphens=False)
-        order = order.replace("\nSLUT\n", f"\nVÅRA ANDRA BÅTAR:\n{text}\n\nSLUT\n")
-    return dataclasses.replace(scenario, secret_order=order, at_war=ep.at_war,
-                               start_day=ep.day(0))
+    if boat is None or not (boats := scenario.theatre.order_word(world, boat).boats):
+        return order
+    text = textwrap.fill(fleet_text(boats), ORDER_WIDTH, break_on_hyphens=False)
+    return order.replace("\nSLUT\n", f"\nVÅRA ANDRA BÅTAR:\n{text}\n\nSLUT\n")
 
 
 def epoch_outcomes(name: str, boat: str, adef: AreaDef, at_war: bool) -> dict[str, str]:
@@ -357,6 +362,8 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     med dess läge och steg, och båtarna får namn som ingen har i världens andra hav."""
     if adef.key == "kola":                          # hamnen och provturen (7.6): ingen patrull, ingen fiende
         return harbor_room(rng, boats)
+    if adef.key in PASS_AREAS:                      # ett pass på vägen (V4): ingen stab, ingen patrull
+        return pass_room(rng, adef, boats, led=led, state=state)
     ground = adef                                   # botten och kortet är desamma i epoken (och byggda en gång)
     ep = Epoch.begin(adef.key, led=led, state=state) if epoch else None
     if ep is not None:

@@ -25,6 +25,8 @@ position.
   covariance of the target motion solution), never rolled at random. A good solution can still be wrong, and the
   crew says how sure it is.
 - **The crew recommends.** Stations propose actions ("Recommend speed 4"), and you answer yes or no (`ja`/`nej`).
+  Saving the boat comes first, then evading, then the mission. Advice you have followed stands for ten minutes unless
+  something important happens, and the crew says why when it changes its mind.
   Firing a weapon is never offered as a yes-order: that is always the captain's own decision.
 - **Truth and knowledge are kept apart.** Only the sensors read the real world. The chart, the plot and the reports
   are built from what the crew has observed, so the chart is exactly as wrong as the dead reckoning until the next
@@ -54,7 +56,9 @@ left it, but the plot and the task start afresh. In a full sea your place can go
 
 You have **one boat at a time**. Choose another sea and the menu asks once whether you leave the boat you have. To bring
 it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in
-your cabin; in the guarded passes you choose deep and slow, or fast, and if you were heard the enemy is ready for you.
+your cabin. If you asked for the trip yourself (`begär clyde`) you take the boat through the guarded passes on the way, the Bear Island passage
+and the Faroe–Iceland passage: about 21 nautical miles, usually 25–30 minutes at 10× speed, past hydrophones, patrol ships and aircraft. When the
+staff sends you on, the starpom takes her through and only asks: deep and slow, or fast. If you were heard the enemy is ready for you.
 
 **The world map** (`världskartan`, on the desk in your cabin, or in the menu) shows the four seas, the routes and where our other
 boats are. On board it knows only what the staff has told you in orders and signals, and says when.

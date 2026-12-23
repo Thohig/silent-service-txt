@@ -188,6 +188,20 @@ describe("spelarens båt i menyn (H2)", () => {
     expect(v.ga).toHaveBeenCalledWith("clyde");
   });
 
+  it("en båt i ett pass (V4): fortsätt där, men passet går aldrig att välja", async () => {
+    const l = { ...lage(), varlden: { nummer: 5, datum: "23 oktober", lage: "kris" as const, slut_nara: false, forra: null } };
+    const v = varlden({ ...ute, omrade: "bjorno", epok: 5 }, async () => l);
+    const m = new Startmeny({ ...bas, adress: S, varlden: v });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(forsta(m).textContent).toContain("Fortsätt i Björnöpassagen");
+    expect(m.el.textContent).toContain("Världen (epok 5): kris, den 23 oktober.");
+    m.tangent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(v.ga).toHaveBeenCalledWith("bjorno");
+    const tom = new Startmeny({ ...bas, adress: S, varlden: varlden(null) });
+    expect(tom.el.querySelector('[data-id="_omrade_bjorno"]')).toBeNull();
+    expect(tom.el.textContent).not.toContain("Björnöpassagen");
+  });
+
   it("en båt som slutat eller låg i hamnen: välj hav igen", () => {
     const slut = new Startmeny({ ...bas, adress: S, varlden: varlden({ ...ute, slut: "Båten är sänkt." }) });
     expect(slut.el.querySelector('[data-id="_min_bat"]')).toBeNull();
@@ -419,6 +433,32 @@ describe("epoken och läget", () => {
     expect(text).not.toContain("ER BÅT");
     expect(senasteBat(minne, S)).toMatchObject({ omrade: "karibien", bat: "K-119" });
     expect(senasteBat(minne, S)!.slut).toContain("hemkallad");
+    k.menyn?.stopp();
+  });
+
+  it("båten gick förlorad i ett pass medan kaptenen var borta: menyn säger det, och raden Fortsätt är borta (V4)", () => {
+    const sockets: { onopen?: () => void; onmessage?: (e: { data: string }) => void; onclose?: (e: { code: number; reason: string }) => void;
+      send(t: string): void; close(code?: number, reason?: string): void }[] = [];
+    const minne = new Minne();
+    sparaBat(minne, S, { omrade: "bjorno", bat: "B-59", nar: "klockan 08:00", slut: null });
+    minne.setItem("k114.inledning", "1");
+    const k = new Klient(document.createElement("div"), { adress: S, tal: new Tal({ speak() {}, cancel() {}, getVoices: () => [] } as never),
+      kropp: document.body, forvaring: minne, hamta: async () => lage(),
+      socket: () => {
+        const s: (typeof sockets)[number] = { send() {}, close(code = 1000, reason = "") { s.onclose?.({ code, reason }); } };
+        sockets.push(s);
+        return s as unknown as WebSocket;
+      } });
+    k.start();
+    expect(k.menyn!.el.textContent).toContain("Fortsätt i Björnöpassagen");
+    k.varlden("bjorno");
+    sockets[0]!.onopen?.();
+    sockets[0]!.onmessage?.({ data: JSON.stringify({ error: "B-59 gick förlorad i Björnöpassagen medan ni var borta",
+      borta: { omrade: "bjorno", bat: "B-59", slut: "gick förlorad i Björnöpassagen medan ni var borta. Starpom hade befälet." } }) });
+    const text = k.menyn!.el.textContent;
+    expect(text).toContain("B-59 gick förlorad i Björnöpassagen medan ni var borta. Välj hav, så får ni en ny båt.");
+    expect(text).not.toContain("Fortsätt i");
+    expect(senasteBat(minne, S)!.slut).toContain("gick förlorad");
     k.menyn?.stopp();
   });
 });

@@ -405,6 +405,7 @@ class Knowledge:
     telegrams: list[TelegramReceived] = field(default_factory=list)   # det radion tagit emot
     order_tasks: frozenset[str] = frozenset()   # vad ordern kräver (Scenario.tasks, TasksOrdered)
     order_tasks_t: int = 0                      # när ordern senast byttes (TasksOrdered)
+    order_until: int | None = None              # … och hur länge den gäller, om telegrammet säger det (9.6)
     transfer: str | None = None                 # området staben skickar oss till (TransferOrdered, 7.7)
     task_place: str | None = None               # positionen den senaste uppgiften gäller
     photo_t: int | None = None                  # senaste spaningsfotot
@@ -535,6 +536,7 @@ class Knowledge:
 
     def _on_tasks(self, e: TasksOrdered) -> None:
         self.order_tasks, self.order_tasks_t = frozenset(e.tasks), e.t
+        self.order_until = e.until
 
     def _on_transfer(self, e: TransferOrdered) -> None:
         self.transfer = e.area

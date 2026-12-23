@@ -19,6 +19,7 @@ DAY_H = 24.0
 DEEP, FAST = "djupt", "fort"
 DETECT_P = {DEEP: 0.15, FAST: 0.60}     # risken att passets hydrofoner och flyg hör oss
 DEEP_F = 1.5                            # djupt och långsamt: så mycket längre tid tar resan
+MEND_H = 24.0                           # besättningen lagar ett helt förstört system på så lång tid under en överfart
 EDGE_NM = 1.0                           # så nära kanten (besticket) räknas som framme vid den
 AREA, WORLD = "området", "världen"      # vad som är fullt när båten väntar vid kanten (`trip_lines`)
 TASK = "överfart"                       # uppgiften i ordern (`Knowledge.order_tasks`)
@@ -26,13 +27,15 @@ TASK = "överfart"                       # uppgiften i ordern (`Knowledge.order_
 
 @dataclass(frozen=True)
 class Pass:
-    """Ett bevakat pass på vägen: namnet som starpom säger det ("genom Björnöpassagen"), och på ryska (instrumentalis)."""
+    """Ett bevakat pass på vägen: namnet som starpom säger det ("genom Björnöpassagen"), på ryska (instrumentalis), och
+    området där det spelas (`area.AREAS`, V4; None: resan genom det räknas bara ut, `resolve`)."""
     name: str
     ru: str
+    area: str | None = None
 
 
-BJORNO = Pass("Björnöpassagen", "Медвежинский проход")
-GIUK = Pass("passet mellan Grönland, Island och Storbritannien", "Фареро-Исландский рубеж")
+BJORNO = Pass("Björnöpassagen", "Медвежинский проход", "bjorno")
+GIUK = Pass("passet mellan Grönland, Island och Storbritannien", "Фареро-Исландский рубеж", "giuk")
 
 
 @dataclass(frozen=True)
@@ -63,6 +66,27 @@ LEGS: dict[tuple[str, str], Leg] = {
     ("karibien", "clyde"): Leg(9, None, "NE", (56.0, 60.0), "nordöstra kanten"),
 }
 
+# ett spelat pass delar resan i två halvor (V4): in i passet vid kanten man kom från, och ut vid den andra. Passen är
+# mellansteg och aldrig mål: `next_step`, `ONWARD` och `begär` känner dem inte. Halvorna är lika långa. Inträdena ligger
+# i rännan, söder om banken: plats för fyra båtar, drygt 4 nm emellan
+_EAST = tuple(Entry(x, y, 270.0, 0.3) for x, y in ((22.6, 2.0), (22.6, 6.3), (22.6, 10.6), (22.6, 14.9)))
+_WEST = tuple(Entry(x, y, 90.0, 0.3) for x, y in ((1.4, 2.0), (1.4, 6.3), (1.4, 10.6), (1.4, 14.9)))
+# … och i passet söderut (`giuk`) längs den norra och den södra kanten, mitt för rännan genom ryggen
+_NORTH = tuple(Entry(x, y, 180.0, 0.3) for x, y in ((5.6, 22.6), (9.9, 22.6), (14.2, 22.6), (18.5, 22.6)))
+_SOUTH = tuple(Entry(x, y, 0.0, 0.3) for x, y in ((5.6, 1.4), (9.9, 1.4), (14.2, 1.4), (18.5, 1.4)))
+PASS_LEGS: dict[tuple[str, str], Leg] = {
+    ("nord3", "bjorno"): Leg(0.5, None, "S", (10.0, 0.0), "södra kanten", _EAST),
+    ("bjorno", "norska"): Leg(0.5, None, "W", (0.0, 9.0), "västra kanten"),
+    ("norska", "bjorno"): Leg(0.5, None, "NE", (56.0, 60.0), "nordöstra kanten", _WEST),
+    ("bjorno", "nord3"): Leg(0.5, None, "E", (24.0, 9.0), "östra kanten"),
+    ("norska", "giuk"): Leg(1, None, "S", (18.0, 0.0), "södra kanten", _NORTH),
+    ("giuk", "clyde"): Leg(1, None, "S", (12.0, 0.0), "södra kanten"),
+    ("clyde", "giuk"): Leg(1, None, "S", (17.0, 0.0), "södra kanten", _SOUTH),
+    ("giuk", "norska"): Leg(1, None, "N", (12.0, 24.0), "norra kanten", SOUTH),
+}
+LINE_MARK = "hydrofonlinjen"            # på kortet, som ordern in i passet säger den (osäker)
+PASS_AREAS = ("bjorno", "giuk")                # områdena som är pass (`area.AREAS`, `passteatern.PassTheatre`)
+
 # verkstadens hamn (`server.omrade.HARBOR_ENV`): ut ur fjorden, ingen väg tillbaka. Spelarnas väg är `LEGS`
 HARBOR_LEGS: dict[tuple[str, str], Leg] = {
     ("kola", "norska"): Leg(1, BJORNO, "N", (8.0, 16.0), "norra kanten"),
@@ -73,9 +97,9 @@ ONWARD = {"nord3": "norska", "norska": "clyde", "clyde": "karibien"}
 
 # namnen: som mål ("till …"), i telegram (versaler görs där), och på ryska (ackusativ: "в …")
 AREA_NAMES = {"kola": "Kolafjorden", "nord3": "Barents hav", "norska": "Norska havet", "clyde": "Firth of Clyde",
-              "karibien": "Karibien"}
+              "karibien": "Karibien", "bjorno": "Björnöpassagen", "giuk": "Färö-Islandspassagen"}
 AREA_RU = {"kola": "Кольский залив", "nord3": "Баренцево море", "norska": "Норвежское море",
-           "clyde": "залив Ферт-оф-Клайд", "karibien": "Карибское море"}
+           "clyde": "залив Ферт-оф-Клайд", "karibien": "Карибское море", "bjorno": "Медвежинский проход", "giuk": "Фареро-Исландский проход"}
 # det kaptenen kan skriva i `begär …`
 AREA_WORDS = {
     "norska": "norska", "norska havet": "norska", "norge": "norska",
@@ -86,8 +110,9 @@ AREA_WORDS = {
 
 
 def leg(frm: str, to: str) -> Leg | None:
-    """Överfarten från `frm` till `to`: spelarnas väg, eller ut ur verkstadens hamn."""
-    return LEGS.get((frm, to)) or HARBOR_LEGS.get((frm, to))
+    """Överfarten från `frm` till `to`: spelarnas väg, halva vägen till eller från ett pass (V4), eller ut ur verkstadens
+    hamn."""
+    return LEGS.get((frm, to)) or PASS_LEGS.get((frm, to)) or HARBOR_LEGS.get((frm, to))
 
 
 def next_step(a: str, b: str) -> str | None:
@@ -123,6 +148,42 @@ def resolve(frm: str, to: str, mode: str | None, hunted: bool, rng: random.Rando
     heard = way.gate is not None and roll < DETECT_P[mode or DEEP]
     return {"from": frm, "to": to, "mode": mode if way.gate is not None else None, "hours": hours(way, mode),
             "detected": bool(heard or hunted), "seed": rng.randrange(1 << 31)}
+
+
+def pass_between(frm: str, to: str) -> str | None:
+    """Passet som går att spela på vägen från `frm` till `to` (V4), dess område; None: inget, eller det räknas ut."""
+    way = leg(frm, to)
+    area = way.gate.area if way is not None and way.gate is not None else None
+    return area if (frm, area) in PASS_LEGS and (area, to) in PASS_LEGS else None
+
+
+def into(here: str, to: str, hunted: bool, rng: random.Random) -> dict:
+    """Resan till passet på vägen till `to`, som kaptenen ska spela sig igenom (V4). `final`: dit båten är på väg."""
+    area = pass_between(here, to)
+    return {"from": here, "to": area, "final": to, "mode": None, "hours": hours(leg(here, area), None),
+            "detected": hunted, "seed": rng.randrange(1 << 31)}
+
+
+def past(bag: dict) -> dict:
+    """Packningen åt en båt på väg till ett pass som den inte kan spela sig igenom (fullt, eller minnet räcker inte): dagens
+    uträknade pass, djupt och långsamt, hela vägen fram. Samma packning ger samma resa."""
+    trip = resolve(bag["from"], bag["final"], DEEP, bag["detected"], random.Random(f"pass:{bag['seed']}"))
+    rest = trip["hours"] - bag["hours"]
+    return {**{k: v for k, v in bag.items() if k != "final"}, **trip, "health": mend(bag["health"], bag["cap"], rest)}
+
+
+def mend(health: dict[str, float], cap: dict[str, float], h: float | None) -> dict[str, float]:
+    """Systemen efter `h` timmars arbete till sjöss (None: så länge det behövs), så långt de går att laga (`cap`). Hela
+    skadan tar `MEND_H`, så att två halvor av en resa lagar lika mycket som hela."""
+    done = 1.0 if h is None else h / MEND_H
+    return {c: round(max(v, min(cap.get(c, 1.0), v + done)), 4) for c, v in health.items()}
+
+
+def through(here: str, to: str, bag: dict, detected: bool, noticed: bool, rng: random.Random) -> dict:
+    """Resan ut ur passet `here` som båten spelat sig igenom (V4), på väg dit den skulle (`bag`: packningen den kom med).
+    `detected`: fienden vet att vi kommer (sanning). `noticed`: besättningen har märkt det, och då säger starpom det framme."""
+    return {"from": here, "to": to, "mode": None, "hours": hours(leg(here, to), None), "detected": detected,
+            "noticed": noticed, "origin": bag.get("from"), "seed": rng.randrange(1 << 31)}
 
 
 def trip_lines(bag: dict, waiting: str | None = None) -> list[str]:

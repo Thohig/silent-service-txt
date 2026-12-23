@@ -26,8 +26,11 @@ Med `omstart` stängs servern när mätningen är klar och startas igen med samm
 minnet var `FAST_S` tills alla fått sin hälsning (V2). Med `ombyggd` är filerna då från i går: världens datum är 13 h
 längre fram och kaptenerna borta i 9 h, så att haven byggs om på världens dag när de öppnas.
 
+Med `passen=N` går också N båtar i vart och ett av de spelade passen (V4), som kommit med en överfart: de går i en fyrkant och
+svarar inte på förslag, så att de är kvar när servern startar om. I omstarten går då 2 kaptener in per område.
+
     uv run python kalibrering/omraden_last.py [båtar per område=8] [timmar=6] [tid=10] [varm=10] [vägg_min=90] [kopior] [öppna]
-                                              [omstart] [ombyggd]
+                                              [omstart] [ombyggd] [passen=N]
     uv run python kalibrering/omraden_last.py 4,4 6 10 10 90 kopior      # två områden med 4 båtar var, båda Karibien
     uv run python kalibrering/omraden_last.py 8,4 6 10 10 90 öppna       # tolv kaptener i två hav (7.10)
 
@@ -55,9 +58,12 @@ from websockets.asyncio.client import connect
 from kalibrering.server_matning import ORIGIN, free_port, ps
 from server import sparande
 from server.omrade import PROV_ENV, PROV_PREFIX, area_def_key, area_path
-from server.spelare import new_key
+from server.overfarter import Crossings
+from server.spelare import new_key, owner
 from server.varldslaget import FILE
 from sim.chartfile import fixed_chart
+from sim.overfart import PASS_AREAS, PASS_LEGS
+from sim.ownship import BOAT_NAMES
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_S = float(os.environ.get("K114_PROV_S") or 30.0)
@@ -106,6 +112,8 @@ class Bot:
             enter = {"op": "enter", "area": self.area, "player": self.player}
             await ws.send(json.dumps(enter | ({"kort": self.chart} if self.chart else {})))
             msg = json.loads(await asyncio.wait_for(ws.recv(), 60))
+            while "overfart" in msg:            # på väg in i ett pass: lobbyn säger resan först
+                msg = json.loads(await asyncio.wait_for(ws.recv(), 60))
             if "hello" not in msg:
                 raise RuntimeError(f"servern sa nej: {msg.get('error', msg)}")
             self.boats += 1
@@ -130,7 +138,7 @@ class Bot:
                 if st.get("time_scale", self.scale) != self.scale and t - last_scale >= SCALE_AGAIN_S:
                     last_scale = t
                     await self.send(ws, f"tid {self.scale}")
-                if t - last_ja >= 20:
+                if t - last_ja >= 20 and self.area not in PASS_AREAS:
                     last_ja = t
                     await self.send(ws, "ja")
                 g = float(st.get("now", 0))
@@ -157,9 +165,12 @@ def area_of(pid: int) -> str | None:
 
 async def measure(per_area: list[int], hours: float, scale: int, warm_min: float, wall_min: float,
                   url: str, server_pid: int, copies: bool = False, reopen: bool = False,
-                  keep: list[Bot] | None = None) -> dict:
+                  keep: list[Bot] | None = None, passing: list[Bot] = ()) -> dict:
     keys = area_keys(len(per_area), copies)
-    bots = [Bot(k, i, scale) for k, n in zip(keys, per_area) for i in range(n)]
+    bots = [Bot(k, i, scale) for k, n in zip(keys, per_area) for i in range(n)] + list(passing)
+    if passing:
+        keys += list(PASS_AREAS)
+        per_area = per_area + [len(passing) // len(PASS_AREAS)] * len(PASS_AREAS)
     if keep is not None:
         keep.extend(bots)
     until = time.monotonic() + wall_min * 60
@@ -206,6 +217,20 @@ def total_rss(server_pid: int) -> float:
     return sum(map(int, out)) / 1024
 
 
+def total_pss(server_pid: int) -> float | None:
+    """Samma summa där delat minne räknas en gång (Linux, PSS; MB): närmare det tjänstens `MemoryMax` räknar. None: inte Linux."""
+    kb = 0
+    for pid in (server_pid, *children(server_pid)):
+        try:
+            rows = Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines()
+        except OSError:
+            if not Path("/proc/self/smaps_rollup").exists():
+                return None
+            continue                                    # processen hann sluta
+        kb += next(int(x.split()[1]) for x in rows if x.startswith("Pss:"))
+    return kb / 1024
+
+
 def age(data: Path, keys: list[str], hours: float = 13.0, away: float = 9.0) -> None:
     """Filerna som om kaptenerna gått för `away` timmar sedan och världen gått `hours` timmar i ett annat hav."""
     for k in keys:
@@ -221,15 +246,31 @@ def age(data: Path, keys: list[str], hours: float = 13.0, away: float = 9.0) -> 
     path.write_text(json.dumps(world))
 
 
+def into_passes(data: Path, n: int, scale: int) -> list[Bot]:
+    """`n` båtar på väg in i varje pass, framme, i lobbyns fil: hälften från vardera hållet."""
+    crossings, bots = Crossings(data, clock=lambda: time.time() - 3600), []
+    for k in PASS_AREAS:
+        ways = [(a, next(y for x, y in PASS_LEGS if x == k and y != a)) for a, b in PASS_LEGS if b == k]
+        for i in range(n):
+            bot, (frm, to) = Bot(k, i, scale), ways[i % 2]
+            bag = {"from": frm, "to": k, "final": to, "mode": None, "hours": 12.0, "detected": False, "seed": i,
+                   "name": BOAT_NAMES[-1 - len(bots)], "hull": 1.0, "health": {}, "cap": {}, "eroded_db": 0.0, "sea_h": 30.0, "fired": 0,
+                   "bound": None, "armament": None, "asked": False, "requested": True}
+            assert crossings.add({"id": f"prov{k}{i}", "owner": owner(bot.player), "bag": bag})
+            bots.append(bot)
+    return bots
+
+
 async def restart(bots: list[Bot], url: str, server_pid: int) -> dict:
     """Alla kaptener går in samtidigt i en nystartad server: minnet som högst, och hur länge den siste väntade."""
-    bots = [b for b in bots if b.n < 3]
+    bots = [b for b in bots if b.n < (2 if any(b.area in PASS_AREAS for b in bots) else 3)]
     before = {id(b): b.boats for b in bots}
     t0 = time.monotonic()
     tasks = [asyncio.ensure_future(b.play(url, t0 + 180)) for b in bots]
-    top, hello = 0.0, {}
+    top, top_pss, hello = 0.0, 0.0, {}
     while time.monotonic() - t0 < 150:
         top = max(top, await asyncio.to_thread(total_rss, server_pid))
+        top_pss = max(top_pss, await asyncio.to_thread(total_pss, server_pid) or 0.0)
         for b in bots:
             if b.boats > before[id(b)]:
                 hello.setdefault(id(b), time.monotonic() - t0)
@@ -240,7 +281,7 @@ async def restart(bots: list[Bot], url: str, server_pid: int) -> dict:
     for t in tasks:
         t.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
-    return {"topp_allt_mb": round(top), "efter_mb": round(after), "inne": len(hello),
+    return {"topp_allt_mb": round(top), "topp_pss_mb": round(top_pss), "efter_mb": round(after), "inne": len(hello),
             "hälsning_s": [round(x, 1) for x in sorted(hello.values())]}
 
 
@@ -321,7 +362,8 @@ def report(per_area, keys, scale, samples, warm, wall, bots) -> dict:
 
 def main() -> int:
     flags = {"kopior", "öppna", "omstart", "ombyggd"} & set(sys.argv[1:])
-    args = [a for a in sys.argv[1:] if a not in flags]
+    n_pass = next((int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith("passen=")), 0)
+    args = [a for a in sys.argv[1:] if a not in flags and "=" not in a]
     per_area = [int(x) for x in (args[0] if args else "8").split(",")]
     hours = float(args[1]) if len(args) > 1 else 6.0
     scale = int(args[2]) if len(args) > 2 else 10
@@ -332,7 +374,7 @@ def main() -> int:
     start = ("import asyncio, server.granser as G\n"
              "G.lift()\n"
              "import server.omrade as O, server.varldslaget as V\n"
-             f"O.MAX_WORLD_BOATS = max(O.MAX_WORLD_BOATS, {sum(per_area)})\n"
+             f"O.MAX_WORLD_BOATS = max(O.MAX_WORLD_BOATS, {sum(per_area) + n_pass * len(PASS_AREAS)})\n"
              f"V.LEAD_CAP = {max(10, scale)}\n"               # mätningens takt gäller, också i det främsta havet (V2)
              "from pathlib import Path\n"
              "from server.app import run\n"
@@ -353,12 +395,13 @@ def main() -> int:
                 proc.kill()
 
     bots: list[Bot] = []
+    passing = into_passes(Path(data), n_pass, scale) if n_pass else []
     url = f"ws://127.0.0.1:{port}/k114"
-    out = served(lambda pid: measure(per_area, hours, scale, warm, wall, url, pid, "kopior" in flags, "öppna" in flags, bots))
+    out = served(lambda pid: measure(per_area, hours, scale, warm, wall, url, pid, "kopior" in flags, "öppna" in flags, bots, passing))
     for how in ("omstart", "ombyggd"):
         if how in flags:
             if how == "ombyggd":
-                age(Path(data), area_keys(len(per_area), "kopior" in flags))
+                age(Path(data), area_keys(len(per_area), "kopior" in flags) + (list(PASS_AREAS) if n_pass else []))
             out[how] = served(lambda pid: restart(bots, url, pid))
     shutil.rmtree(data, ignore_errors=True)
     print(json.dumps(out, ensure_ascii=False))

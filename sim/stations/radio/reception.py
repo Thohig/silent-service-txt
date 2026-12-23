@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 
+from ...advice import ANY, Level
 from ...broadcasts import broadcasts_for, day_now, first_day
 from ...headquarters import MAX_PER_WINDOW
 from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported, TasksOrdered, TransferOrdered,
@@ -59,10 +60,10 @@ class ReceptionMixin:
                     self._cable_said.add(i)
                     self.say("radio.cable.out", {"minutes": VLF_RECEIVE_S // 60})
             if st.speed > VLF_SPEED + 0.1:
-                if i not in self._cable_fast:
+                if i not in self._cable_fast and self.suggest(
+                        f"cable_fast{i}", "radio.cable.fast", {}, order=f"fart {VLF_SLOW_KN}", cooldown=120,
+                        level=Level.MISSION, follows="radio.", deadline=self.windows[i] + self.window_len):
                     self._cable_fast.add(i)
-                    self.suggest(f"cable_fast{i}", "radio.cable.fast", {}, order=f"fart {VLF_SLOW_KN}",
-                                 cooldown=120)
                 return
             self._vlf += 1
             if self._vlf >= VLF_RECEIVE_S:
@@ -107,7 +108,7 @@ class ReceptionMixin:
         d = {"why": why, "what": what, "telegram": "?", "telegram_kind": "telegram",
              "text": garble(text, self.game.rng_for("radio"))}
         if what:
-            self.suggest("garbled", "radio.garbled", d, order=what, cooldown=300)
+            self.suggest("garbled", "radio.garbled", d, order=what, cooldown=300, level=Level.MISSION, follows=ANY)
         else:
             self.say("radio.garbled", d)
 
@@ -141,7 +142,7 @@ class ReceptionMixin:
         self.world.mission.update(msg.flags)
         if "tasks" in msg.flags:
             self.game.bus.publish(TasksOrdered(self.now, tuple(msg.flags["tasks"]),
-                                               f"telegram {self.received}"))
+                                               f"telegram {self.received}", msg.flags.get("task_until")))
         if msg.flags.get("transfer"):       # till ett annat område (7.7)
             self.game.bus.publish(TransferOrdered(self.now, msg.flags["transfer"]))
         if msg.flags.get("report_requested"):
@@ -157,10 +158,11 @@ class ReceptionMixin:
             self.game.bus.publish(PositionReported(self.now, name, x, y, sigma, t_pos,
                                                    motion=msg.motion, task="tasks" in msg.flags))
 
-    def relayed(self, msg) -> None:
-        """Ett telegram som ett eget fartyg lämnat vidare (bevakningsfartyget efter provturen, 7.7), utan sambandstid."""
+    def relayed(self, msg, via: str = "mast") -> None:
+        """Ett telegram som ett eget fartyg lämnat vidare (bevakningsfartyget efter provturen, 7.7), utan sambandstid; eller
+        på långvåg i ett pass (`via` "vlf", V4)."""
         self.hq.read_order(msg.flags)
-        self._radiogram(msg, "mast")
+        self._radiogram(msg, via)
 
     def _telegram(self, text: str, via: str = "mast", world: FleetWord | None = None, **more) -> None:
         self.delivered.append(text)

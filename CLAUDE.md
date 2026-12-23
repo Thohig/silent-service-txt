@@ -46,6 +46,12 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
    kaptenen svarar `ja`/`nej` (`j`/`n`). **Vapenavfyring föreslås aldrig som ja-order** (`Order.WEAPON`, också
    inte som "Menade ni …?", `CommandRegistry.guess`). Frågar en station om kaptenens egen order (`Game.asked()`)
    verkställer `ja` den som en upprepad order (`Game.active_question`); kärnladdningen kräver upprepad order.
+   **Råden har en ordning** (`sim/advice.py`, `docs/system/besattning.md`): varje förslag anger sin nivå (`level=Level.SAVE`, `ESCAPE`,
+   `MISSION`, `LEARN`, `ROUTINE`; `ORDER` för följdråd på kaptenens egen order; testet kräver det). Lägre väntar medan en fara pågår
+   (`Station.concerns`), ett följt råd vänds inte inom 10 min utan skäl (`Game.followed`), och vänds det säger rapporten varför
+   (`data["change"]`). Ett råd som väntar förbrukar ingen cooldown: `suggest` ger False och `self.waits` säger varför, så sätt egna
+   spärrar först när den gett True. Vägen upp till masterna väntar när fienden nyss kunde se dem (`Station.mast_risks`); är rådet
+   nödvändigt: `needed=True`, då säger det risken själv. Under jakt ger vakthavande ett samlat råd (`stations/evasion.py`), inte sonar och maskin var för sig.
    Förslag om sådant kaptenen redan beordrat släpps (`Game.suggestion_redundant`,
    `Order.STANDING`). Ett larmförslag står 30 s mot vanliga förslag (`ALARM_HOLD_S`): ett vanligt
    förslag väntar då i `Game.held` (det nyaste vinner) och kommer när larmet är besvarat, om det inte
@@ -170,10 +176,17 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   den som inget hör). Mät med `varld.py takt`.
   Karibiens egna (9.3): `frakt`, `linjen`, `jagad`; ombord `stations/freighter.py`, mät med `kalibrering/karibiens_uppdrag.py`.
   Clydes egna (9.4): `inspelning`, `fyrar`; ombord `stations/navigation/staff_tasks.py` (väntläget), mät med `kalibrering/clydes_uppdrag.py`.
+  Barents eget (9.5): `råken` (`sim/isuppdrag.py`); ombord `stations/navigation/ice_task.py` (`sök råk`), mät med `kalibrering/barents_uppdrag.py`.
+  Norska havets egna (9.6, `sim/norska.py`): `svansen`, `duell`, `övningsduell` (två kaptener, `Task.rival`); ombord `stations/tail.py`,
+  `stations/duel.py`; rätt ubåt avgörs ombord och hos staben av samma funktion (`sim/duellen.py`), mät med `kalibrering/norska_uppdrag.py`.
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i
   `campaign.WorldTheatre` (`Assignment.transfer`), order och frågan i passet i `stations/passage.py`, packningen (rena
   JSON-värden) i `scenario/inpassering.py`, och båtarna på väg i `server/overfarter.py`. Bara i `World.separate`. Nytt som ska
   följa med båten: `pack` och `fit`.
+- **De spelade passen** (V4, `sim/passteatern.py`, `scenario/passen.py`): `bjorno` och `giuk` är områden på vägen, aldrig mål (`overfart.PASS_LEGS`,
+  `PASS_AREAS`; `LEGS`, `next_step` och `ONWARD` känner dem inte). Passet spelas när kaptenen begärt resan (`Assignment.requested`), annars, och när det
+  är fullt, räknas det ut (`resolve`, `past`). Servern har två listor: `omrade.all_areas()` (allt lobbyn kan öppna) och `world_areas()` (det som går
+  att välja); `boats_of(key)` är 4 i passen. Nytt som letar efter en spelares båt tar `all_areas`. Mät med `kalibrering/passet.py`, minnet med `pass_minne.py`.
 - **Korta varianter** (`Scenario.warmup`, `Warmup(seconds, pilot)`): `Game` kör vakten före kaptenen
   med en fast plan (`pilot(game, t)` ger order via `game.command`) innan spelaren tar befälet, så att
   plott, sonar och bestick byggs av sensorerna (aldrig inskrivet). Rapporterna syns inte: gränssnittet

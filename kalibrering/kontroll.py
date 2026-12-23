@@ -9,6 +9,7 @@ Användning (från repots rot; ~30 min på 4 kärnor för alla scenarier och 8 f
     uv run python kalibrering/kontroll.py                 # jämför med baslinjen
     uv run python kalibrering/kontroll.py --spara         # skriv en ny baslinje
     uv run python kalibrering/kontroll.py --bara kuba,konvoj-kort --frön 4
+    uv run python kalibrering/kontroll.py --par 4        # högst fyra processer (annars en per kärna)
 
 Frön 0 … n−1, n = 8 eller FLER_FRÖN för scenarier där slumpen avgör (`--frön n` för alla). Ett
 utfall räknas som flyttat när andelen skiljer med minst FLYTT_N av 8, tiden när medianen
@@ -129,7 +130,7 @@ def main() -> int:
     jobs = [(k, bot, s) for k in keys for bot in ("passiv", "ja")
             for s in range(n if n is not None else FLER_FRÖN.get(k, 8))]
     jobs.sort(key=lambda j: -FLER_FRÖN.get(j[0], 0))      # de långa först, så att kärnorna fylls
-    with ProcessPoolExecutor() as ex:
+    with ProcessPoolExecutor(int(argv[argv.index("--par") + 1]) if "--par" in argv else None) as ex:
         rows = list(ex.map(run, jobs, chunksize=1))
     new = summarize(rows)
     for key, bots in new.items():

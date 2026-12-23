@@ -15,6 +15,8 @@
   som lägger ut nu (`polaris`, 9.1); staben ger platsen den passerar och tiden, så att båten hinner till väntläget
   (`_record_task`). Klart när båten har ett band på en Polarisbåt, vilken det än är, missat en timme efter passagen. **Fyrarna**: en plats där minst två fyrar
   syns; klart när en rapport därifrån säger vilka som lyser.
+- **Barents uppdrag** (9.5, `isuppdrag.py`): upp genom isen vid platsen i ordern, och en kort rapport därifrån.
+- **Norska havets uppdrag** (9.6): Svansen, Duellen och övningsduellen mellan två kaptener, i `norska.py`.
 - **Den som kommer in** (`_entry_task`) får sin order genast (`WorldTheatre.standing_orders`), aldrig ett anfall. Platsen
   (`busy_places`) ligger långt från de andras pågående uppdrag.
 - **Begäran** (`begär uppdrag`): en kapten som är ensam i havet får välja slag, och staben svarar inom någon minut om
@@ -37,7 +39,10 @@ from .clyde import TRANSIT_SPEED_KN
 from .entities import Vessel
 from .entry import neighbours
 from .epok import PEACE
+from .duellen import DUEL, EXERCISE, TAIL
 from .geo import bearing_to, distance
+from .isuppdrag import ICE, ICE_LEFT_S, IceTaskMixin
+from .norska import NORSKA_KINDS, NorskaMixin
 from .radiogram import RadioMessage, second_place
 from .seabed import light_visible
 from .ship import ShipState
@@ -52,7 +57,7 @@ if TYPE_CHECKING:
 FOLLOW, POST = "följ", "bevakning"
 FREIGHT, LINE, HUNTED = "frakt", "linjen", "jagad"      # Karibiens (9.3)
 RECORD, LIGHTS = "inspelning", "fyrar"                   # Clydes (9.4)
-OWN_KINDS = (FOLLOW, POST, FREIGHT, LINE, HUNTED, RECORD, LIGHTS)
+OWN_KINDS = (FOLLOW, POST, FREIGHT, LINE, HUNTED, RECORD, LIGHTS, ICE, *NORSKA_KINDS)     # ICE: Barents (9.5), Norska havets (9.6): `norska.py`
 RECORD_FROM_NM = 15.0           # Polarisbåten spelas in tidigast så långt från Holy Loch (söder om hydrofonerna och båtvakten) …
 RECORD_EDGE_NM = 3.5            # … och inte närmare områdets kant än så
 RECORD_DEPTH_M = 60.0
@@ -120,11 +125,12 @@ class Busy:
 
 @dataclass(frozen=True)
 class TaskReply:
-    """Stabens nej på kaptenens begäran om ett uppdrag: bara text."""
+    """Stabens nej på kaptenens begäran om ett uppdrag: bara text. Eller svaret på en rapport (9.6), med ordern som gäller sedan."""
     text: str
+    tasks: tuple[str, ...] = ()
 
 
-class TaskingMixin:
+class TaskingMixin(IceTaskMixin, NorskaMixin):
     """Uppdragen, som `campaign.WorldTheatre` ärver."""
 
     # ------------------------------------------------------------------ fördelningen
@@ -160,8 +166,9 @@ class TaskingMixin:
     def _apart(self) -> float:
         return min(APART_NM, self.area / 4)
 
-    def _pick(self, world: World, boat: OwnShip, a: Assignment, want: str | None = None, attack: bool = True) -> Task | None:
-        """Nästa uppdrag åt båten (`want`: slaget kaptenen begärt; `attack`: får det vara ett anfall)."""
+    def _pick(self, world: World, boat: OwnShip, a: Assignment, want: str | None = None, attack: bool = True,
+              skip: str | None = None) -> Task | None:
+        """Nästa uppdrag åt båten (`want`: slaget kaptenen begärt; `attack`: får det vara ett anfall; `skip`: inte det här slaget)."""
         kinds = (want,) if want is not None else ("anfall", "spaning", "foto")
         if not attack or not self.at_war:
             kinds = tuple(k for k in kinds if k != "anfall")
@@ -173,8 +180,12 @@ class TaskingMixin:
         ways = [(RECORD, lambda: self._record_task(world, boat, a, now=want is not None or not attack)
                  if want in (None, "spaning") else None),
                 (LIGHTS, lambda: self._lights_task(world, boat, a) if want in (None, "spaning") else None),
+                (ICE, lambda: self._ice_task(world, boat, a) if want in (None, "spaning") else None),
                 (FREIGHT, lambda: self._freight_task(world, boat, a) if want in (None, "foto") else None),
                 (LINE, lambda: self._line_task(world, boat, a) if want in (None, "spaning") and crisis else None),
+                (EXERCISE, lambda: self._exercise_task(world, boat, a) if want is None and attack else None),
+                (DUEL, lambda: self._duel_task(world, boat) if want in (None, "spaning") and attack else None),
+                (TAIL, lambda: self._tail_task(world, boat) if want is None and attack else None),
                 ("upplägg", lambda: self._setup_task(world, boat, kinds, asked=want is not None)),
                 (HUNTED, lambda: self._hunted_task(world, boat) if want is None and attack and crisis else None),
                 (FOLLOW, lambda: self._follow_task(world, boat, a) if want in (None, "spaning") else None),
@@ -182,7 +193,7 @@ class TaskingMixin:
         # inte samma sak två gånger i rad om det går, och det som var längst sedan först
         ways.sort(key=lambda w: (w[0] == a.last, self._given_n(boat, w[0])))
         for name, make in ways:
-            if (t := make()) is not None:
+            if name != skip and (t := make()) is not None:
                 a.last = name
                 return t
         return None
@@ -195,7 +206,7 @@ class TaskingMixin:
     @staticmethod
     def _give(a: Assignment, t: Task) -> None:
         a.n += 1
-        a.task, a.told_t, a.post_s, a.had, a.free = t, None, 0, False, False
+        a.task, a.told_t, a.slot, a.post_s, a.had, a.free = t, None, None, 0, False, False
         a.given.append(t.n)
         a.queue.append(t)
 
@@ -398,7 +409,9 @@ class TaskingMixin:
         return dark(world, world.time, until)
 
     def _too_late(self, world: World, t: Task, origin: tuple[float, float], start: int) -> bool:
-        """Hinner båten inte längre till Polarisbåtens väg före den, om ordern når den vid `start`?"""
+        """Hinner båten inte längre till Polarisbåtens väg före den, eller till råken i tid, om ordern når den vid `start`?"""
+        if t.kind == ICE:
+            return start + ICE_LEFT_S > (t.t_done or 0)
         if t.kind != RECORD:
             return False
         travel = distance(*origin, *t.at) * RECORD_DETOUR / RECORD_KN * 3600.0
@@ -481,6 +494,9 @@ class TaskingMixin:
         """Följandet är klart när en rapport bär fartyget; bevakningen när båten rapporterat en kontakt från posten eller
         legat där i `POST_S`."""
         task, now = a.task, world.time
+        if task.kind in NORSKA_KINDS:
+            self._judge_norska(world, boat, a)
+            return
         sent = [r for r in world.mission.get("report_truth", []) if r["t"] >= a.told_t and r.get("boat", boat.id) == boat.id]
         if task.kind == FOLLOW:
             ids = {v.id for v in task.targets}
@@ -501,6 +517,9 @@ class TaskingMixin:
             if any(len(r.get("lights", ())) >= LIGHTS_NEED
                    and distance(*r["pos"][:2], *task.at) <= LIGHTS_NEAR_NM + r["pos"][2] for r in sent):
                 self._resolve_for(world, a, "rapporterad")
+            return
+        if task.kind == ICE:
+            self._judge_ice(world, a, sent)
             return
         if task.kind == LINE:
             ids = {v.id for v in world.enemy_ships if v.kind == "destroyer"
@@ -552,6 +571,8 @@ class TaskingMixin:
 
     def _own_message(self, world: World, boat: OwnShip, a: Assignment, t: Task) -> RadioMessage | None:
         """Telegrammet om ett följande eller en bevakning, räknat från stabens bild av båtens läge."""
+        if t.kind in NORSKA_KINDS:
+            return self._norska_message(world, boat, a, t)
         plan = self._plan(t)
         if t.result is not None or plan is None:
             return None
@@ -578,6 +599,8 @@ class TaskingMixin:
                 + ("FIENDENS ÖRLOGSFARTYG FÅR ANGRIPAS NÄR RAPPORTEN ÄR SÄND." if self.at_war else "ANFALL FÅR INTE SKE."),
                 {"tasks": ("rapport", LIGHTS), "report_requested": True},
                 (t.name, mx, my, LIGHTS_SIGMA_NM, world.time))
+        if t.kind == ICE:
+            return self._ice_message(world, t, head, at)
         if t.kind == HUNTED:
             return self._hunted_message(world, t, rng, head, at, (ox, oy))
         sig = {FREIGHT: FREIGHT_SIGMA_NM, LINE: LINE_SIGMA_NM}.get(t.kind, FOLLOW_SIGMA_NM)

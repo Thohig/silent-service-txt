@@ -48,7 +48,7 @@ from .mess import MessMixin
 from .mess_talk import TalkMixin
 from .rooms import RoomsMixin
 from .engineering import EngineReport, SetPropulsion, Ventilate
-from .navigation import (AttackApproach, BottomFix, EchoSounder, FollowFairway, GoToOpening, GoToStation,
+from .navigation import (AttackApproach, BottomFix, EchoSounder, FollowFairway, GoToOpening, GoToStation, SearchLead,
                          GoToWait, IceReport, NavigationStation, ReportPosition, SetCourse,
                          SetDepth, SetSpeed, SettleOnBottom, SteerTo, TakeFix)
 from .officer import is_big_ship, situation
@@ -75,7 +75,7 @@ MANDATE: tuple[type[Order], ...] = (
     SetCourse, SetSpeed, SetDepth, SetPropulsion, Ventilate,
     PeriscopeLook, PeriscopeHold, PeriscopeDown, PeriscopeTrain,
     TakeFix, ReportPosition, EchoSounder, IceReport, BottomFix, SettleOnBottom,
-    FollowFairway, SteerTo, GoToWait, GoToStation, GoToOpening,
+    FollowFairway, SteerTo, GoToWait, GoToStation, GoToOpening, SearchLead,
     QuerySolution, ShowPlot, EngineReport, TubeStatus, TorpedoStatus, FiringSolution,
     RadioStatus, LaunchDecoy, LoadTube, TrimNow, TrimHold, TrimReport, Hover, CurrentReport,
 )
@@ -140,7 +140,7 @@ ALARM_LEVELS = {
 }
 # order som tar över styrningen (avbryter navigatörens anfall eller följande)
 STEERING: tuple[type[Order], ...] = (SetCourse, SteerTo, GoToWait, GoToStation, GoToOpening,
-                                     FollowFairway)
+                                     SearchLead, FollowFairway)
 
 DANGER_PREFIXES = ("bridge.column", "bridge.hit")
 
@@ -686,6 +686,7 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
             self.say("xo.accept", {"who": report.speaker.split(" (")[0], "proposed": order},
                      kind="ack", extra_delay=-1)
             self.game.log(f"STARPOM beslutar: {order!r}")
+            self.game.follow(order, self.game.suggestion_advice)    # rådet står fast som när kaptenen svarat ja
             self.game.command(order, by="starpom")
             if report.alarm:
                 # larmet är hanterat: tiden står kvar (keeps_time_scale) och lampan säger att något hänt

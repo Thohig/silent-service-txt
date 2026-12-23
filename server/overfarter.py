@@ -22,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-from sim.overfart import AREA, leg, trip_lines
+from sim.overfart import AREA, PASS_AREAS, leg, past, trip_lines
 
 FILE = "overfarter.json"
 TRIP_BASE_S = 60.0              # hytten under överfarten: så länge …
@@ -42,6 +42,8 @@ def valid(post) -> bool:
     if not isinstance(post, dict) or not all(isinstance(post.get(k), str) for k in ("id", "owner")):
         return False
     bag = post.get("bag")
+    if isinstance(bag, dict) and bag.get("to") in PASS_AREAS and leg(bag.get("from"), bag.get("final")) is None:
+        return False
     return isinstance(bag, dict) and leg(bag.get("from"), bag.get("to")) is not None and \
         isinstance(bag.get("hours"), (int, float)) and isinstance(bag.get("name"), str) and \
         isinstance(bag.get("moved", 0), (int, float))
@@ -110,6 +112,10 @@ class Crossings:
             self.done = [*self.done, *gone][-DONE_KEPT:]
             self._saved()
 
+    def __contains__(self, id: str) -> bool:
+        """Har lobbyn överfarten, på väg eller framme?"""
+        return id in self.posts or id in self.done
+
     def of(self, owner: str) -> list[dict]:
         """Ägarens överfarter."""
         return [p for p in self.posts.values() if p["owner"] == owner]
@@ -137,6 +143,19 @@ class Crossings:
         post["bag"]["waited"], post["full"] = True, full
         if post["id"] in self.posts:
             self._saved()
+
+    def past(self, post: dict) -> bool:
+        """Passet båten är på väg till är fullt, eller spelas inte (minnet): starpom tar den igenom med dagens uträknade pass
+        (`overfart.past`, V4), hela vägen till nästa hav. Samma nummer, så att det är samma båt; bara när passet säkert inte
+        har tagit emot den. Falskt om det redan är gjort."""
+        if post["bag"]["to"] not in PASS_AREAS:
+            return False
+        now = self.clock()
+        post["bag"] = past(post["bag"])
+        post["full"], post["left"] = False, now
+        post["due"] = now + trip_s(post["bag"]["hours"]) / 2        # halva vägen är redan gjord
+        self._saved()
+        return True
 
     def freed(self, post: dict) -> None:
         """En plats har blivit ledig i det fulla området: båten är på väg dit som andra (märket `full` bort)."""

@@ -41,6 +41,7 @@ LEVEL_WAIT_S = 120             # kaptenens skottorder väntar så länge på att
 RUN_REPORT_AFTER = 10       # s efter avfyring innan sonar bekräftar normal gång
 TRACK_KEEP_S = 1800              # avslutade banor ligger kvar på kortet så länge
 TRACK_FADE_S = 600
+DECOY_ASK_S = 60            # så länge efter ett jakttecken är ett skenmål aktuellt
 DECOY_SUGGEST_S = 1200      # skenmål föreslås högst så här ofta under en jakt
 END_GRACE_S = 30            # marginal efter räckvidden innan vi säger trolig miss
 EARLY_MIN_S = 30            # detonation mer än så här (och EARLY_FRACTION av gångtiden) före

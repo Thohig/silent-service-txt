@@ -664,6 +664,30 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   går att reparera till), torpederna och skenmålen (tomma tuber laddas på vägen), och timmarna till sjöss i haven (inte resan, V2),
   som loggboken visar som "Dygn till sjöss". Patrullens tid börjar om. Båten kommer in vid målets eget datum, vid kanten den kom från.
 
+- **De spelade passen** (V4, 2026-12-23; `sim/passteatern.py`, `scenario/passen.py`, `area.BJORNO` och `area.GIUK`): Björnöpassagen
+  och Färö-Islandspassagen är egna områden, 24 × 24 nm, som kaptenen för båten igenom. De är mellansteg på överfarten, aldrig mål:
+  `LEGS`, `next_step`, `ONWARD` och `begär` känner dem inte, och resan delas i två halvor (`PASS_LEGS`; packningens `final` är havet båten ska till).
+  **När passet spelas** (kaptenens beslut): när han själv begärt resan (`Assignment.requested`). Skickar staben båten vidare på egen hand tar
+  starpom den igenom med det uträknade passet, som förut (`resolve`). Så också för omplacerade båtar, ett fullt pass, för lite minne (`overfart.past`)
+  och båtar som redan var på väg.
+  **Passet:** ordern gäller från första sekunden. Inga uppgifter, konvojer, patrulltid, hemkallelser eller omplaceringar (`PassTheatre`).
+  Starpom föreslår smygmotor, 200 meter och 5 knop. Krigsutbrottet kommer på långvåg, utan mast (`urgent`).
+  **Linjen** (`PassLine`): en hydrofon var 2,0 nm på 40 m djup tvärs passet. Smygande båt hörs på knappt 0,2 nm, 16 knop på turbinen på drygt 5.
+  Bara fartyg inom 2 nm från en hydrofon höjer dess brus (`noise_nm`): med hamnlinjernas 5 nm dövade bevakningsfartygen sin egen linje.
+  Hör den oss får fartygen veta det efter 3 min och på nytt var 5:e min, och flyget sätts in dit. Ett bevakningsfartyg i fred och kris, två i krig; ett flygplan i taget.
+  Ett fartyg bryter jakten efter tre fällningar med skarpa (`GUARD_PATTERNS`; i haven sex) och vilar fyra timmar (`GUARD_REST_S`; i haven en): att bli hörd ska kosta en jakt, inte båten.
+  **Luckan:** går ett handelsfartyg över linjen nära oss drunknar vi i dess buller. Navigatören räknar det ur plottets lösning, föreslår en fart
+  (3–7 knop) som tar oss över inom 2 nm från fartyget, eller ber oss hålla farten, och säger hur säker bedömningen är. På djupet hörs fartygen sent, så det blir av i ungefär vart
+  femte till tionde pass. Farten är aldrig högre än framdrivningen klarar (smygmotorn 5 knop), och 2 nm förbi linjen föreslår han 5 knop igen om vi saktat.
+  **Besättningens råd i passet:** ingen föreslår en fix (`FIXES`; kaptenen får beordra en). Plottets ben är en plan: tio minuter, inget från sonar emot, sedan
+  "Tillbaka på vår väg" från navigatören, och nästa ben tidigast 35 min efter det förra (`on_leg`, `leg_gap`). Inom 3 nm från hydrofonlinjen, eller där kortet är för grunt för djupet, föreslår ingen en gir (`at_line`, `_shoal_near`), och sonar följer samma plan (`hold_course`). Ryggen i Färö-Islandspassagen
+  tas i ett steg ur kortet 6 nm framåt, och djupet föreslås igen när den är passerad (`_ridge`).
+  **Vad som märks sedan:** har linjen, fartygen eller flyget haft oss är vi väntade i nästa hav (sanning, `detected`). Starpom säger det bara om besättningen
+  märkt det (`noticed`).
+  **Vad som är historia:** enligt sökträffar (sidorna är inte lästa i sin helhet) kom den norska anläggningen vid Andøya i drift 1963 och
+  linjerna mellan Grönland, Island och Storbritannien 1966, från Keflavik; en brittisk station på Shetland nämns från 1955. Att hydrofoner låg tvärs just de här passen i oktober 1962 är **spelets antagande**, liksom
+  antalet fartyg, bottnen och trösklarna; därför säger ordern att uppgiften är osäker. Spaningsflyg från Nordnorge (333-skvadronen) och Keflavik 1962 finns i samma sökträffar.
+
 - **Scenariernas upplägg i världen** (9.1, 2026-12-22; `sim/scenario/varldsupplagg.py`, sanning): ett scenarios styrkor läggs
   ut runt en båt i det levande havet med scenariernas egna byggare, som en rörelse bland de andra (`Theatre.tasks`, `Task.setup`,
   `Task.boat`). `refusal` säger varför det inte går nu (område, båten, pågår, krig, natt, fart), `possible` vad som går, och
@@ -752,6 +776,65 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     rapporten, som då säger vilka fyrar som lyser (`SentReport.lights`). Klart (`rapporterad`) när en rapport med två fyrar är
     sänd inom 4 nm från platsen (och rapportens osäkerhet). Ombord räknas det likadant (`near_lights_place`): fyrarna syns ofta redan där
     ordern kommer, men en fix eller rapport därifrån löser inget. Missat efter klockslaget i ordern, senast i gryningen.
+- **Barents uppdrag** (9.5, 2026-12-23; `sim/isuppdrag.py`, ombord `sim/stations/navigation/ice_task.py` och radion): ett eget slag, `råken`,
+  i fred, kris och krig, bara i ett hav under isen. Det går före de andra när båten inte haft det.
+  - *Ordern*: staben vill veta om ubåtarna kan gå upp genom isen. Platsen ligger 4–6 nm bort, minst `apart_nm` från andra båtar och
+    deras uppdrag, där det finns en råk så stor att skrovet ryms hur båten än ligger (0,08 nm åt alla håll, `wide_lead`), räknad dit isen drivit om
+    45 min. Når telegrammet båten när den är närmare än 3 eller längre bort än 7 nm från platsen (stabens bild kan vara timmar gammal) väljs
+    en ny 4–6 nm från båten, en gång per sambandstillfälle (det stympade telegrammet och det hela har samma plats), på måfå och sedan i ett
+    rutnät över hela ringen; finns ingen drar staben tillbaka ordern och ger en annan (`_ice_due`). Ordern gäller fyra timmar. I krig får fiendens ubåtar angripas, annars inte.
+  - *Dit och sökandet*: `sök råk`. Navigatören tar båten till platsen på 60 m eller djupare i 6 knop, 5 om det finns ett hot i plottet, rakt genom
+    den och sedan i en spiral som når 1,2 nm efter 45 min; då börjar han om från mitten, för isen har drivit. Han
+    föreslår att stoppa (`vak`) under öppningar på minst 150 m, eller att gå till en han redan loggat, och ytläge när hela skrovet ryms, som vid
+    drivstationen. Håller råken inte går han vidare själv (`nav.lead.resume`); går båten ner ur den eller ligger tio minuter på
+    periskopdjup utan att vara klar föreslår han `sök råk` igen. Medan han letar föreslår ingen `vak` under en råk under 150 m, och ligger
+    vi i råken föreslår ingen en kurs därifrån (`_lead_vetoes`), utom när fienden har oss: då slutar också sökandet. Säger kaptenen
+    nej till ytläge ligger båten kvar, och frågan kommer igen var tionde minut. Larmet om att isen driver in kräver här en tydligt för tjock
+    lodning (0,3 m över det vi kan bryta) eller tre i rad: nyisen i råken kan vara 0,8 m, och isekolodet visar fel på ett par decimeter.
+  - *Ned först*: på periskopdjup eller i ytläge styr `sök råk` ingen kurs förrän kaptenen tar båten ned, och grundare än 45 m går den i 3 knop;
+    båda sägs i kvittensen, och navigatören föreslår djup 60 (`nav.suggest.lead_dive`). Tar kaptenen båten grundare än 45 m under vägen saktar den
+    till 3 knop, och det sägs. Ur en råk eller från periskopdjup går båten inte framåt förrän den är under kölarna.
+  - *Stöten i isen* (`_keel_watch`, alla hav med is, alla lägen på 0–59 m): båten stoppar, och navigatören föreslår djup 60 som larm
+    (`nav.suggest.ice_stop`). Han ger aldrig djupordern själv. Vid ja går det som pågick (`sök råk`, `vak`) vidare under kölarna (`nav.ice.on`). Ett
+    nej, ett eget grunt djup eller nödblåsning gäller: han släpper det och säger det (`nav.ice.dropped`), och `sök råk` kommer igen efter
+    tio minuter. Har fienden oss, eller tar isen emot en gång till på väg till samma öppning, släpps det också. "back 2" och "fart 5"
+    föreslås bara efter en stöt djupare än så, där djup 60 inte hjälper. Trycker isen uppifrån medan båten är beordrad djupare gäller ordern (`ice.ice_contact`).
+  - *Vidare ur råken*: kursen till nästa uppgift (`nav.suggest.task_dive`) och att lämna platsen efter rapporten (`radio.suggest.leave`) föreslås
+    med djupet först och farten när båten är under kölarna (`ice_first`, `_task_dive_watch`, radions `_leave_deep`). Ett kursförslag från stillaliggande
+    har alltid en fart. Ligger båten ändå still under isen i 90 s utan att kaptenen beordrat fart 0 föreslår navigatören fart, mot uppgiften om
+    den finns (`_still_watch`, bara i världen); ett nej får stå i en halvtimme. Tar kaptenen båten ned ur en råk som stängts går `sök råk` vidare genast.
+  - *Fixen och tiden*: Kommer ordern på periskopdjup
+    medan besticket är osäkrare än 0,8 nm är fixen först. Hinner båten inte fram i 6 knop, eller i den högre
+    fart den har, säger han det en gång med farten som räcker om båten klarar den, och föreslår inte vägen (`nav.lead.short`). En högre
+    fart som kaptenen satt behålls av `sök råk` när den krävs. Har kaptenen svarat nej eller stoppat själv kommer `sök råk` tidigast efter tio minuter.
+  - *Rapporten*: uppe i ytläge vid platsen föreslår radion den korta rapporten när antennen är fri, som då säger hur isen är (`SentReport.ice`). Klart
+    (`rapporterad`) när en sådan rapport är sänd inom 1,5 nm från platsen (och rapportens osäkerhet, högst 0,7) och började sändas före klockslaget.
+    Ombord och hos staben prövas samma villkor (`dispatch.at_ice_place`). Visar en fix att vi är utanför föreslår navigatören att
+    leta närmare. Lägesrapporten vid sambandstiden väntar medan båten stiger i råken. Efter klockslaget är uppdraget missat, och
+    navigatören säger att tiden gått ut. Når ordern båten med mindre än två och en halv timme kvar drar staben tillbaka den (`_too_late`).
+  - `sök råk` står inte i handboken: den ligger i klientens `ord.json`, och navigatören föreslår ordern själv.
+- **Norska havets uppdrag** (9.6, 2026-12-23; `sim/norska.py`, ombord `sim/stations/tail.py`, `sim/stations/duel.py` och radion): tre
+  egna slag. Rätt ubåt avgörs av samma funktion ombord och hos staben (`sim/duellen.is_quarry`), på det som står i rapporten.
+  - *Svansen* (`svansen`; fred, kris och krig, aldrig som första order eller på begäran, högst en per 3 h): en amerikansk atomubåt läggs i
+    vår döda sektor, om vi går minst 3,5 knop. Vakthavande föreslår en gir på 100° och smygmotorn (djup 50, fart 3), en ny gir efter 10 min, och
+    bort från en ubåt vi hör. Klart (`undkom`) när vakthavande säger att vi är fria: tysta i 20 min (35 i krig) utan att höra den eller vara
+    jagade, och girat minst 45° sedan ordern. Staben går efter det beskedet (`mission["shaken"]`) och räknar inget själv; missat efter 3 h.
+    I krig anfaller den om den har oss 40–50 min efter att ordern nått båten (eller efter krigsutbrottet), i fred och kris aldrig.
+    Medan ordern gäller väntar ingen en lägesrapport.
+  - *Duellen* (`duell`; fred, kris och krig, aldrig som första order: den som just gått in ska hinna orientera sig): en amerikansk atomubåt vaktar en ruta på ± 2 nm (scenariots är ± 4: den hörs på ~1,5). Vakthavande
+    föreslår vägen dit, sökben runt platsen på smygmotorn under skiktet, och kursen till en ubåt vi tappat; radion föreslår rapporten, också på en
+    dålig lösning om läget är känt på 2 nm, och på ett fynd som är högst 2 h gammalt. Klart (`rapporterad`) när rapporten bär en ubåt klassad "atomdriven", inte sovjetisk,
+    inom 10 nm från platsen; staben svarar inom en minut, också när det är fel ubåt. Missat efter 3 h. I krig får den sänkas, men den skjuter bara om den hört
+    oss skjuta, som områdets andra jaktubåtar.
+  - *Övningsduellen* (`övningsduell`; fred och kris, två kaptener inne utan uppdrag, 6–24 nm isär): båda får ordern vid samma tillfälle, med
+    den andras namn och en mötesplats mitt emellan. (Ett undantag från regeln att kamraters lägen aldrig visas ombord, bara för övningsduellen: kaptenens beslut 2026-12-23.) Den som först rapporterar den andra har vunnit. En "trolig ubåt" räcker där, och staben, som vet var
+    dess egna båtar är, säger till om det är fel ubåt. Oavgjort efter 4 h; inställd när kriget kommer eller den andra kaptenen varit borta i 15 min. Inga vapen.
+  - Ordern säger hur länge den gäller (`Knowledge.order_until`). Då säger vakthavande själv att tiden är ute och ordern blir patrull
+    (`off.task_time_out`); stabens telegram hörs först vid ett sambandstillfälle.
+  - Råd som kaptenen inte följer, med eller utan ett nej, kommer allt glesare (`_suggest_task`, högst 2 h emellan) tills vi gjort som de säger.
+  - Staben prövar om båten hinner fram först när ett tillfälle gått förbi (`WorldTheatre._missed`), aldrig för det som läggs ut vid båten, och
+    ett försök som aldrig nådde båten räknas inte i takten. Är båten sänkt eller omplacerad är uppdraget slut.
+  - När ett uppdrag är avgjort går ubåten hem utan att skjuta och upplägget är slut (`_norska_home`).
 - **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
   flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,
   `start_clear_nm` till fientliga fartyg (12 nm; till en jaktubåt räcker 4 nm, `RETURN_CLEAR_NM`, men det kravet går före

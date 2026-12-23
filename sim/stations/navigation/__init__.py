@@ -121,6 +121,7 @@ from .common import (  # noqa: F401
     GoToWait,
     IceReport,
     ReportPosition,
+    SearchLead,
     SetCourse,
     TurnBy,
     SetDepth,

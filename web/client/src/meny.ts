@@ -55,7 +55,7 @@ export interface Varldslage {
 /** En båt på menyns världskarta (V3): namnet, och om kaptenen är borta. Aldrig vems den är eller var i havet. */
 export interface MenyBat { namn: string; slag: string; borta?: boolean }
 export interface Omradena { omraden: OmradesLage[]; kaptener: number; max: number; varlden?: Varldslage;
-  pa_vag?: (MenyBat & { fran: string; till: string })[] }
+  pa_vag?: (MenyBat & { fran: string; till: string })[]; i_pass?: { nyckel: string; batar: MenyBat[] }[] }
 
 /** Världen i menyn (5.6): läget ur servern, epoken där spelaren senast var (localStorage) och att gå in. */
 export interface Varlden {
@@ -117,6 +117,9 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
   harNyckel = false, bat: Senast | null = null): string[] {
   bat = batINyaVarlden(alla, bat);
   if (alla === undefined) return ["Frågar servern om läget …"];
+  if (alla?.varlden && MENY.passen.some((x) => x.nyckel === nyckel)) {      // ett pass (V4) står inte i serverns lista
+    return [`Världen (epok ${alla.varlden.nummer}): ${alla.varlden.lage}, den ${alla.varlden.datum}.`];
+  }
   const o = alla?.omraden.find((x) => x.nyckel === nyckel);
   if (!alla || !o) return ["Servern svarar inte just nu. Menyn försöker igen av sig själv."];
   const ut: string[] = [];
@@ -206,7 +209,7 @@ export interface MenyOpts {
 /** Havsområdets namn i en mening, ur menyns rad ("Barents hav" ur "Barents hav – under isen"). */
 export function omradesNamn(nyckel: string): string {
   if (nyckel === HAMNEN) return "Kolafjorden";
-  return MENY.omraden.find((a) => a.nyckel === nyckel)?.etikett.split(" – ")[0] ?? nyckel;
+  return [...MENY.omraden, ...MENY.passen].find((a) => a.nyckel === nyckel)?.etikett.split(" – ")[0] ?? nyckel;
 }
 
 /** Radens högra kolumn: kaptenerna i havet nu. */
@@ -375,7 +378,7 @@ export class Startmeny {
     // haven (5.6, H2): spelarens båt överst om han har en ute, sedan ett hav per rad, med läget ur servern i beskrivningen
     const varlden = this.o.varlden;
     const bat = varlden?.bat?.() ?? null;
-    const ute = bat && !bat.slut ? MENY.omraden.find((a) => a.nyckel === bat.omrade) : undefined;
+    const ute = bat && !bat.slut ? [...MENY.omraden, ...MENY.passen].find((a) => a.nyckel === bat.omrade) : undefined;
     const hav = (a: (typeof MENY.omraden)[number], over: { id?: string; etikett?: string; verkstad?: boolean } = {}) => {
       const flyttad = () => {
         const o = varlden?.omplacerad?.() ?? null;
