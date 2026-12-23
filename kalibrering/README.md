@@ -856,7 +856,7 @@ Lasten (`omraden_last.py`, Linux i molnet, fyra kärnor, inte servern):
 | 4 kaptener + 12 medbåtar, tid 10, 6 h | 0,88 kärna | 489 MB | 9,7–10 (regulatorn tog hem en per hav en gång) |
 | 12 kaptener + 4 medbåtar, tid 10, 2 h | 1,08 kärna | 533 MB | 9,5–9,9; regulatorn tog hem alla fyra |
 | 12 kaptener + 12 medbåtar (`K114_MEDBATAR=5`), tid 5, 2 h | 0,94 kärna | 567 MB | 4,9–5,0 |
-| 4 kaptener + 12 medbåtar, tid 1 | mäts | | |
+| 4 kaptener + 12 medbåtar, tid 1, 0,5 h | 0,11 kärna | 397 MB | 1,0–1,0 |
 
 Mätt med tre medbåtar också i Clyde: med en där är det mindre. Tolv och tolv i tid 10 skulle ta omkring 1,9 kärnor (räknat ur raden för tid 5):
 med två kärnor för tjänsten behövde ingen medbåt tas hem. Minnet är ingen gräns.
