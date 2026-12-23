@@ -137,9 +137,16 @@ test.describe("på telefonen", () => {
     await bild(page, "karta-pass-telefon-meny");
     await fejkvarld(page, iPasset);
     await page.goto(`/?server=${server}&omrade=norska`);
-    await page.getByRole("button", { name: "Visa hela ordern" }).tap();
-    await page.getByRole("button", { name: "Ta befälet" }).tap();
-    await page.getByRole("tab", { name: "Centralen" }).tap();
+    const klar = page.getByRole("button", { name: "Ta befälet" }), centralen = page.getByRole("tab", { name: "Centralen" });
+    await expect(async () => {                     // knappen tar inget tryck förrän den stått still
+      await page.getByRole("button", { name: "Visa hela ordern" }).tap({ timeout: 500 });
+      await expect(klar).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await page.waitForTimeout(700);                // ett dubbeltryck tar inte befälet
+    await klar.tap();
+    await centralen.tap();
+    await expect(centralen).toHaveAttribute("aria-selected", "true");
+    await page.waitForTimeout(700);
     await page.locator(".station", { hasText: "Världskartan" }).tap();
     await expect(karta.locator(".vk-om")).toContainText("Er båt, K-8, är i Björnöpassagen.");
     await utanKrock(page);
