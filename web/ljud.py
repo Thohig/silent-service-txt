@@ -243,7 +243,6 @@ def synth_handelser() -> dict[str, np.ndarray]:
         out[f"grepp{i}"] = _pk(_ends(ambience._ratchet(np.random.default_rng(350 + i)), 0.002, 0.02), 0.9)
         out[f"tick{i}"] = _pk(tick(360 + i), 0.9)
     out["klirr"] = 0.35 * ton(740, 0.4, 12)
-    out["sked"] = 0.25 * ton(2500, 0.25, 22)
     return out
 
 
