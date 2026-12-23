@@ -1,35 +1,40 @@
 # Kön: det som återstår
 
-Läget 2026-12-23: utläggning 1–3 är gjorda (den senaste `2ce4b13`, ljuden). Byggt och hopslaget sedan dess, inte utlagt: 9.1, B1,
-D1, R1–R6, M10.1, aldrig slut i ytläge, mätarna och knapparna i instrumenten, och tre rättade råd (`docs/ANDRINGAR.md`).
-I molnet, på egna grenar från `bygg/varlden`: V1 och V2 i en session, KN2, KN3 och MV1 i en annan.
-Stegen byggs i den här ordningen, ett i taget: bygg, granska, rätta, hela testsviten i Actions. Det som blir gjort förs in
-i `docs/ANDRINGAR.md` och stryks här. De fullständiga uppdragen till den som bygger står i köns skript
-(`.claude/workflows/ko-fran-k1.js`, bara på utvecklarens dator); den här filen ska räcka för att skriva dem på nytt.
-Tiderna är uppskattningar.
+Läget 2026-12-23 kl. 15.35: utläggning 1–5 är gjorda (den senaste `8f4df58`). 9.4 ligger i lokala main. Uppdragen till den som bygger
+står i `docs/uppdrag/` (de som startades i molnet före utläggning 6 på grenen `bygg/varlden`). Varje steg byggs, granskas på nya frön,
+rättas och provas med hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här. Tiderna är uppskattningar.
 
-| Ordning | Steg | Tid |
-|---|---|---|
-| i molnet | **V1**, **V2** gemensamt läge och datum (`docs/PLAN_EN_VARLD.md`) | 2–4 h |
-| i molnet | **KN2**, **KN3** knappar på kontakterna och i avdelningarna, **MV1** mobilvyns första etapp (`docs/skisser/UPPDRAG.md`) | 5–7,5 h |
-| 1 | **9.5–9.6** uppdragen i Barents och Norska havet | 2–4 h |
-| 2 | **V3** världskartan, **V4** de spelbara passen | 5–10 h |
-| 3 | **MV2**, **MV3** resten av mobilvyn | 5–7 h |
-| 4 | **M10.2–M10.3** medbåtarna i haven | 4–6 h |
-| 5 | **E1–E6** engelskan | 3–5 h |
+## Utläggning 6 (godkänd av kaptenen 2026-12-23)
 
-## KN2, KN3 och MV1–MV3, knapparna och mobilvyn
+| Del | Läge |
+|---|---|
+| **V3**, **MV2**, **MV3** världskartan och resten av mobilvyn | klara, på `bygg/varlden` |
+| Besättningen talar svenska, inga ryska röster; Radio Moskva och all rysk text kvar | klar, på `bygg/varlden` |
+| **V4** de spelbara passen | rättas i molnet |
+| **9.5**, **9.6** Barents och Norska havet | rättas i molnet |
+| Rådens ordning (fem nivåer, ett samlat råd under jakt, besättningen står fast) | rättas lokalt, slås ihop sist |
+| Hopslagningen | i molnet |
 
-Uppdragen står i `docs/skisser/UPPDRAG.md`. Byggs i molnet på en egen gren från `bygg/varlden`. **KN2** (knappar på kontakterna),
-**KN3** (knappar i avdelningarna) och **MV1** (mobilvyn, första etappen) är byggda 2026-12-23. Kvar: MV2 och MV3, och MV1 för hand på en riktig telefon (`docs/TODO.md`).
+Medbåtarna och engelskan följer inte med. Main pushas bara på kaptenens ord, ett ja per utläggning. Villkor: hela sviten med bilderna grön
+på exakt den commit som ska ut, `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, säkerhetskopia av sparfilerna, och ingen
+sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 per hav. Tjänstens minne höjs från 1 till 1,5 GB (godkänt
+2026-12-23): `deploy/k114.service` läggs in för hand före utläggningen (`docs/SERVER.md`). Processorgränsen är 150 % och ändras inte.
 
-## Beslutade utläggningar
+## Efter utläggning 6
 
-Main pushas bara på kaptenens ord, ett ja per utläggning. Inget är godkänt just nu. När V1, V2 och 9.2 läggs ut tillsammans börjar
-världarna om en gång (godkänt 2026-12-22); själva utläggningen frågas för sig.
+| Ordning | Steg | Uppdrag | Tid |
+|---|---|---|---|
+| 1 | **VK1–VK3** provköraren för haven, mätrapporter på grenen, ändringsloggen i småfiler | `uppdrag/verktyg.md` | 2–3 h |
+| 2 | **SL1** beredskap och stridslarm; **H1–H4** kaptenens hytt (ersätter kojen, sömnen, mässen och kortspelet) | `uppdrag/stridslarm.md`, `uppdrag/hytten.md` | 3–5 h |
+| 2 | Radio Moskvas tolv sändningar inspelade i radiohytten: inspelningen på en Mac (`web/spela_in_radio.py`, rösten finns bara där), resten med hytten | | 1 h |
+| 3 | **E3** krisen dag för dag, **KM1** nyheter om kamraterna, **KM4** tiden, **SF1** slutet ur facit | `uppdrag/kamraterna.md`, `uppdrag/slutet.md` | 5–7 h |
+| 4 | **M10.2–M10.3** medbåtarna i haven, samtidigt med 3 | nedan | 4–6 h |
+| 5 | **KM2** gemensamma uppdrag, **KM3** färdiga signaler och signallampan | `uppdrag/kamraterna.md` | 5–6 h |
+| 6 | **E6** engelskan: grenen slås ihop, de sista texterna | nedan | 2–3 h |
+| för sig | Farligare full fart genom passen (28 knop i krig: 15–30 % förlorade, den som smyger märker inget) | egen gren i molnet | |
+| för sig | `CLAUDE.md` kortas: kalibreringshistoriken till `kalibrering/README.md`, lärdomarna av arbetssättet in | | 1 h |
 
-Villkor: hela sviten grön på exakt den commit som ska ut, `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, och
-ingen sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 per hav.
+Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
 
 ## 9.1–9.6, scenarierna i världen
 
@@ -44,7 +49,7 @@ mål åt två båtar.
   Jagade och fraktfartygen mot Kuba.
 - **9.4** är byggt 2026-12-23 (`sim/uppdrag.py`, `sim/stations/navigation/staff_tasks.py`, `docs/ANDRINGAR.md`): inspelningen av
   Polarisbåten med väntläget, och fixen vid fyrarna.
-- **9.5** Barents: under packisen. Provturen är verkstad och blir inget uppdrag.
+- **9.5** Barents: under packisen. Byggt i molnet, rättas. Provturen är verkstad och blir inget uppdrag.
 - **9.6** Norska havet: Duellen (för två kaptener, annars en amerikansk ubåt) och Svansen. Avslutas med världens riktmärke.
 
 ## M10.1–M10.3, medbåtarna
@@ -79,10 +84,11 @@ Att veta inför **M10.2** (ur M10.1):
 
 ## E1–E6, engelskan
 
-Står i `docs/ENGELSKA.md`: renderingen och klientens val, orderna, fraserna, scenarierna och telegrammen, menyn och handboken,
-README och Spela. Engelska som standard utom för svenska, norska och danska webbläsare; ryskan är kvar. Sist, när alla
-texter är skrivna. Till **E3** hör också krisens tidslinje dag för dag 22–28 oktober och det gemensamma telegrammet när epoken
-avgörs; jämför först med det som redan finns i `sim/crisis_story.py` och `sim/epok.py`.
+Står i `docs/ENGELSKA.md`. **E1–E5** är byggda i molnet på en egen gren (avstängda för spelarna) och granskade; de slås ihop sist, när alla
+texter är skrivna. Kvar: texterna som kommit till sedan dess, README och Spela. Engelska blir standard utom för svenska, norska och danska
+webbläsare. Talet är engelskt till engelsk text; ryska röster finns bara i Radio Moskva (kaptenens beslut 2026-12-23).
+**E3** ovan är krisens tidslinje dag för dag 22–28 oktober och det gemensamma telegrammet när epoken avgörs; jämför först med det
+som redan finns i `sim/crisis_story.py` och `sim/epok.py`.
 
 ## När kön är klar
 
