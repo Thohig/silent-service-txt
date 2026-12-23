@@ -251,7 +251,7 @@ SAME_OK = (*NAG_OK, "sonar.suggest.depth_change", "trim.suggest", "torp.suggest.
 # rapporter som är ett skäl att ändra ett råd (utöver larmen, jakten, torpederna och nya order, `_state`)
 REASONS = ("sonar.new_contact", "sonar.classified", "plot.maneuver", "nav.shoal", "nav.echo", "off.esm", "radio.message",
            "sonar.lost", "sonar.regained")
-SAFETY = ("nav.suggest.land", "nav.suggest.shoal", "nav.suggest.chart_land", "nav.suggest.ice_stop", "nav.suggest.ice_closing",
+SAFETY = ("nav.suggest.land", "nav.suggest.shoal", "nav.suggest.shoal_turn", "nav.suggest.chart_land", "nav.suggest.ice_stop", "nav.suggest.ice_closing",
           "sonar.suggest.depth_change")
 # råd som hör ihop: (axeln, det första rådets typ, det som tar tillbaka det). Ett tomt namn är vilket råd som helst
 PLANNED: tuple[tuple[str, str, str], ...] = (
@@ -390,7 +390,7 @@ class HavsOrakel(Orakel):
         ts = [t for t in self.same.get(key, []) if g.now - t <= SAME_S] + [g.now]
         self.same[key] = ts
         yes = self.accepted.get(key, -10**9)
-        if len(ts) > SAME_N and r.type not in SAME_OK and yes >= ts[-2]:
+        if len(ts) > SAME_N and r.type not in (*SAME_OK, *SAFETY) and order != "vak" and yes >= ts[-2]:
             self.flag("samma_råd", f"{r.type} '{order}' {len(ts)} gånger på {(ts[-1] - ts[0]) // 60} min, ja varje gång",
                       once_key=f"{r.type}{order}")
         made = r.data.get("made_t", g.now)

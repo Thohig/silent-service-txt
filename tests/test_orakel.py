@@ -203,6 +203,7 @@ def test_the_known_faults_are_counted_apart_and_a_loss_needs_more_than_chance():
     import skytt
     assert skytt.known({"typ": "råd_mot_varandra", "text": "nav.suggest.fix 'periskopdjup' och 50 s senare sonar.suggest.layer 'djup 120'"})
     assert skytt.known({"typ": "stilla", "text": "nav.suggest.fix sonar.suggest.layer"}) is None
+    assert skytt.known({"typ": "oense_om_uppdraget", "text": "staben avgjorde uppdrag 2 (frakt: rapporterad)"}) is None
     rows = [{"key": "duell krig ja", "med": i < 12, "utan": False} for i in range(24)]
     assert skytt.pair_verdict(rows)[:2] == (12, 0) and skytt.pair_verdict(rows)[2] < skytt.LOSS_P
     assert skytt.pair_verdict(rows[10:14])[2] == 0.25                       # två förluster av fyra: kan vara slump

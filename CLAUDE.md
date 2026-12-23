@@ -23,6 +23,7 @@ uv run python web/bygg.py                               # spelet: klienten, ljud
 python3 -m http.server -d web/dist 8000                 # prova startsidan på localhost (servern: python -m server --alla-origin)
 cd web/client && npm run check && npm run e2e           # klienten: typer och vitest, Playwright (CI kör dem, tests/ci.py)
 uv run python web/spela_in_radio.py                     # Radio Moskva med Milena till ui/radio (efter ändrade BULLETINS)
+uv run python kalibrering/matning_ci.py haven [läge=snabbt]   # provköraren: botar i världens hav, larm mot sanningen (skytt.py haven)
 uv run python kalibrering/matning_ci.py [riktmärke] [timmar] [botar] [frön]  # varld.py i GitHub Actions, ett frö per jobb
 python3 docs/andringar/bygg.py                          # ändringsloggen ur småfilerna, efter en hopslagning (inte på en gren)
 uv run python tests/valj.py   # före varje commit: testerna ändringen behöver, valda ur git diff (--visa, --mot REF)
@@ -480,6 +481,11 @@ vaktar, en pull request mot main ska ha dem inbyggda). De äldre posterna står 
   `skytt.py ja|skjut|lyssna alla` kör botarna med oraklet (larm mot sanningen: grund utan varning, tjat, låg
   fart kvar, säker men fel …) och skriver JSON-loggar som `sok.py` söker i. Nytt fel hittat för hand ⇒ nytt larm
   i `orakel.py`.
+- Provköraren för haven (`skytt.py haven`, VK1): världens hav och passen med epoken, botarna ja, nej, passiv, slump och borta,
+  och reglerna i `orakel.HavsOrakel` (råd som vänds eller drar åt var sitt håll, stilla, uppdraget oense, fara utan råd …). Kör den
+  efter en ändring av råden, uppdragen eller haven (`matning_ci.py haven`, ~3 min i Actions); `provkorare.yml` kör den på pull
+  requests som rör `sim/` och fullt varje natt. Ett rättat fynd: stryk raden i `skytt.KNOWN`. `uppdrag=<slag>` jämför förlusterna med
+  uppdraget och utan, `mot=<commit>` spelar en äldre commit med dagens regler.
 - Verifiera spelkänslan med en huvudlös genomspelning: skapa `Game`, prenumerera
   på `ReportDelivered`, skriv ut rapporter, kör `g.tick()` i en loop (gärna med
   en bot som svarar `ja` på förslag). Tillfälliga skript i scratchpad; botar som ger siffrorna ligger i

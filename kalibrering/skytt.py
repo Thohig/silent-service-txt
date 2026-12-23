@@ -229,29 +229,18 @@ TASKS = {"svansen": ("norska", "_tail_task"), "duell": ("norska", "_duel_task"),
          "jagad": ("karibien", "_hunted_task"), "råken": ("nord3", "_ice_task")}
 # äkta fynd som väntar på sin rättelse (rådens ordning, TMA): larmen räknas för sig, så att nattens körning bara blir röd av nytt.
 # (typ, texten, varför). Stryk raden när felet är rättat
-_UP = r"(nav\.suggest\.(fix|record_ready|attack_depth)|off\.suggest\.\w+|radio\.\w+|sonar\.suggest\.record_up)"
 KNOWN = (
-    ("råd_", rf"sonar\.suggest\.(layer|depth_change) .*{_UP}|{_UP}.* .*sonar\.suggest\.layer",
-     "sonar vill ned medan en annan station vill upp"),
-    ("råd_", r"(off\.suggest\.down .*(nav\.suggest\.fix|radio\.suggest\.task_report))|nav\.suggest\.fix .*nav\.suggest\.record_ready",
-     "ned och strax upp igen (radarn, fixen, bandet)"),
-    ("råd_", r"plot\.suggest .*(plot\.suggest|(sonar|off|nav|passage)\.suggest\.\w+)|(sonar|off)\.suggest\.\w+ .*plot\.suggest",
-     "plottets ben mot ett annat råd om kursen"),
-    ("råd_", r"(nav\.suggest\.(land|chart_land) .*sonar\.suggest\.record_close)|(sonar\.suggest\.record_close .*nav\.suggest\.(land|chart_land))",
-     "sonar vill närmare Polarisbåten, mot land"),
-    ("råd_", r"sonar\.(baffles\.\w+|suggest\.(clear_baffles|astern_lost)) .*sonar\.suggest\.(clear_baffles|astern_lost)", "sonars girar för döda sektorn"),
-    ("råd_", r"radio\.suggest\.leave .*sonar\.suggest\.clear_baffles", "radion vill bort fort, sonar vill lyssna sakta"),
-    ("råd_", r"sonar\.baffles\.\w+ .*(sonar\.suggest\.slow|eng\.suggest\.cavitation|radio\.cable\.fast)",
-     "sonar ger tillbaka en fart som är för hög (dålig hörsel, kavitation, flytkabeln)"),
+    ("råd_vänds", "", "stationerna drar åt var sitt håll (rådens ordning)"),
+    ("råd_mot_varandra", "", "stationerna drar åt var sitt håll (rådens ordning)"),
     ("tjatar", r"nav\.suggest\.record_wait|radio\.suggest\.report|plot\.suggest", "samma förslag tätt efter kaptenens nej"),
-    ("samma_råd", r"nav\.suggest\.record_wait", "väntläget föreslås igen fast vi är på väg dit"),
+    ("samma_råd", r"nav\.suggest\.record_wait|plot\.suggest", "väntläget eller plottets ben igen fast kaptenen sagt ja"),
     ("råd_omöjligt", r"(eng\.suggest\.sprint|sonar\.suggest\.depth_change) .*botten på", "undanmanövern djupare än botten"),
     ("fara_utan_råd", r"sjunkbomb.*fart [0-3],", "bombad i smygfart eller stilla utan råd"),
     ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "ingen prövad plats uppfyller båda kraven (`entry.place` tar den närmaste)"),
-    ("råd_", r"nav\.suggest\.task .*eng\.suggest\.creep", "navigatören vill ha turbinen, maskin smygmotorn"),
     ("oense_om_uppdraget", r"\(bevakning: genomförd\)", "posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)"),
     ("säker_men_fel", "", "TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)"),
 )
+_TYPE = re.compile(r"\b(?:nav|sonar|plot|off|radio|eng|torp|dc|trim|passage)\.[a-z_.]+")
 LOSS_P = 0.01                               # så osannolik ska förlustskillnaden vara av slump för ett larm
 FALSE_PER_H = 20
 
@@ -500,6 +489,7 @@ def _job(j) -> dict | None:
 
 def sea_report(rows: list[dict]) -> int:
     """Sammanfattningen; svarar antalet nya larm (de kända fynden, `KNOWN`, står för sig)."""
+    every = rows
     old = Counter(why for r in rows for a in r["larm"] if (why := known(a)))
     rows = [{**r, "larm": [a for a in r["larm"] if known(a) is None]} for r in rows]
     summary("haven", rows)
@@ -507,6 +497,9 @@ def sea_report(rows: list[dict]) -> int:
         print("\n## kända fynd (`KNOWN`)")
         for why, n in old.most_common():
             print(f"   {n:4} {why}")
+        pairs = Counter(" > ".join(_TYPE.findall(a["text"])[:2]) for r in every for a in r["larm"] if a["typ"] in ("råd_vänds", "råd_mot_varandra"))
+        for pair, n in pairs.most_common(15):
+            print(f"        {n:4} {pair}")
     hours = sum(r["mins"] for r in rows) / 60
     n = sum(len(r["larm"]) for r in rows)
     pairs = []
