@@ -174,6 +174,10 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   `campaign.WorldTheatre` (`Assignment.transfer`), order och frågan i passet i `stations/passage.py`, packningen (rena
   JSON-värden) i `scenario/inpassering.py`, och båtarna på väg i `server/overfarter.py`. Bara i `World.separate`. Nytt som ska
   följa med båten: `pack` och `fit`.
+- **De spelade passen** (V4, `sim/passteatern.py`, `scenario/passen.py`): `bjorno` och `giuk` är områden på vägen, aldrig mål (`overfart.PASS_LEGS`,
+  `PASS_AREAS`; `LEGS`, `next_step` och `ONWARD` känner dem inte). Passet spelas när kaptenen begärt resan (`Assignment.requested`), annars, och när det
+  är fullt, räknas det ut (`resolve`, `past`). Servern har två listor: `omrade.all_areas()` (allt lobbyn kan öppna) och `world_areas()` (det som går
+  att välja); `boats_of(key)` är 4 i passen. Nytt som letar efter en spelares båt tar `all_areas`. Mät med `kalibrering/passet.py`, minnet med `pass_minne.py`.
 - **Korta varianter** (`Scenario.warmup`, `Warmup(seconds, pilot)`): `Game` kör vakten före kaptenen
   med en fast plan (`pilot(game, t)` ger order via `game.command`) innan spelaren tar befälet, så att
   plott, sonar och bestick byggs av sensorerna (aldrig inskrivet). Rapporterna syns inte: gränssnittet

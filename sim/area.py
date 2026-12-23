@@ -904,4 +904,45 @@ NORSKA_SVANSEN = AreaDef(
     helos=False,
 )
 
-AREAS = {a.key: a for a in (KVADRAT7, KVADRAT12, KARIBIEN_KRIG, KARIBIEN, CLYDE, KOLA, NORD3, NORSKA, NORSKA_SVANSEN)}
+# ------------------------------------------------------------------ passen mellan haven (V4)
+# Björnöpassagen mellan Björnön och Nordnorge (24 × 24 nm): banken i norr, rännan i söder, fiskarna på banken och en gles led
+# mellan Vita havet och Atlanten. Ett mellansteg på överfarten och inget hav att välja: bevakningen, hydrofonlinjen och ordern
+# är `passteatern.PassTheatre`. Båten går in vid kanten den kom från (`overfart.PASS_LEGS`) och ut vid den andra.
+BJORNO = AreaDef(
+    key="bjorno", name="Björnöpassagen", place=(72.5, 19.5), size_nm=24.0,
+    start_clock=6 * 3600, date="28 OKTOBER 1962",
+    sea_state=3, weather=(2, 5, 3), rain_per_h=0.2, fog_per_h=0.05,
+    traffic=TrafficDef(lanes=(
+        Lane("leden västerut", start=(28.0, 10.5), end=(-4.0, 8.0), per_hour=1.0),
+        Lane("leden österut", start=(-4.0, 6.0), end=(28.0, 8.5), per_hour=1.0),
+    ), initial=2, width_nm=1.0, remove_out_nm=OUT_OF_AREA_NM),
+    # spaningsflyget kommer söderifrån, från Nordnorge
+    air=AirDef(first_s=(60 * 60, 3 * 3600), on_station_s=(45 * 60, 75 * 60), gap_s=(3 * 3600, 5 * 3600),
+               entry=(8.0, -14.0)),
+    background_noise=60.0, current_kn=0.3, current_set=60.0, night_visibility_nm=1.5,
+    seabed="bjorno", chart_seed=1974, chart_err_nm=0.4,
+    trawls=(TrawlDef(box=(3.0, 14.0, 21.0, 22.0), n=3),),
+    apart_nm=3.5, start_clear_nm=6.0, helos=False,
+    epoch_start="21 OKTOBER 1962",
+)
+
+# Det andra spelade passet (V4), mellan Island och Färöarna: linjen öst–väst över ryggen, fiske på den, och en handelsled som skär linjen
+GIUK = AreaDef(
+    key="giuk", name="Färö-Islandspassagen", place=(63.5, -10.5), size_nm=24.0,
+    start_clock=6 * 3600, date="28 OKTOBER 1962",
+    sea_state=3, weather=(2, 5, 3), rain_per_h=0.25, fog_per_h=0.05,
+    traffic=TrafficDef(lanes=(
+        Lane("leden mot nordost", start=(4.0, -4.0), end=(18.0, 28.0), per_hour=1.0),
+        Lane("leden mot sydväst", start=(20.0, 28.0), end=(6.0, -4.0), per_hour=1.0),
+    ), initial=2, width_nm=1.0, remove_out_nm=OUT_OF_AREA_NM),
+    # spaningsflyget kommer västerifrån, från Keflavik
+    air=AirDef(first_s=(60 * 60, 3 * 3600), on_station_s=(45 * 60, 75 * 60), gap_s=(3 * 3600, 5 * 3600),
+               entry=(-14.0, 14.0)),
+    background_noise=60.0, current_kn=0.4, current_set=50.0, night_visibility_nm=1.5,
+    seabed="giuk", chart_seed=1975, chart_err_nm=0.4,
+    trawls=(TrawlDef(box=(15.0, 9.0, 22.5, 16.0), n=3),),
+    apart_nm=3.5, start_clear_nm=6.0, helos=False,
+    epoch_start="21 OKTOBER 1962",
+)
+
+AREAS = {a.key: a for a in (KVADRAT7, KVADRAT12, KARIBIEN_KRIG, KARIBIEN, CLYDE, KOLA, NORD3, NORSKA, NORSKA_SVANSEN, BJORNO, GIUK)}

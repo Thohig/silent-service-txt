@@ -37,7 +37,7 @@ import time
 from pathlib import Path
 
 from . import handelser, sparande, sparrar, statistik
-from .omrade import area_path, data_dir, migrate, world_areas
+from .omrade import area_path, data_dir, migrate, all_areas
 from .spelare import owner, valid_key
 
 TIMEOUT_S = 30.0
@@ -131,7 +131,7 @@ def cmd_batar(args) -> int:
     if args.json:
         print(json.dumps(r, ensure_ascii=False, indent=1))
         return 0
-    for key in world_areas():
+    for key in all_areas():
         live = r["omraden"].get(key)
         if live is not None:
             print(f"{key} (öppet, {sum(1 for b in live if b.get('anslutning') is not None)} kaptener inne)")
@@ -166,7 +166,7 @@ def cmd_logg(args) -> int:
 
 
 def cmd_statistik(args) -> int:
-    if args.omrade is not None and args.omrade not in world_areas() and \
+    if args.omrade is not None and args.omrade not in all_areas() and \
             not handelser.files(args.data, args.omrade):
         print("det finns inget sådant område", file=sys.stderr)
         return 1
@@ -248,7 +248,7 @@ def cmd_sparrar(args) -> int:
 
 
 def cmd_kopior(args) -> int:
-    if args.omrade not in world_areas():
+    if args.omrade not in all_areas():
         print("det finns inget sådant område", file=sys.stderr)
         return 1
     store = sparande.Store(area_path(args.data, args.omrade), args.omrade)

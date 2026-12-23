@@ -713,6 +713,41 @@ Det som är kvar: i scenarierna TMA (själva LM-räkningen) och paketen; i värl
 ~1300 + 2100 delar per båt och sändning), sonarens svep (spritt på många små funktioner: tröskeln, döda sektorn,
 utbredningen per kontakt), sparandet (~7 %) och jagarnas AI.
 
+## De spelade passen
+
+`passet.py` (V4, 2026-12-23) låter botar gå igenom ett pass, eller hela vägen Barents–Clyde genom båda (`pass=hela`). Körs lokalt eller i Actions
+(`matning_ci.py passet …`). `frön=9` betyder 1–9; ett enda frö är `9-9`. Minnet: `pass_minne.py`; lasten med passen: `omraden_last.py … passen=N`.
+
+```bash
+PYTHONHASHSEED=0 uv run python kalibrering/passet.py pass=bjorno skede=krig botar=ja,verktyg frön=1-16
+PYTHONHASHSEED=0 uv run python kalibrering/passet.py pass=hela skede=krig håll=ut frön=65-96
+```
+
+**Björnöpassagen** (frön 1–16, båda hållen, fred, kris och krig, 480 pass): ingen förlorad och ingen på grund. Hörd av linjen: smyg 6–12 %, ja 6–12 %,
+verktyg 0–19 %, fort 100 %, passiv 44–62 %. Mediantid i tid 10: 25–30 min, men fort 8–9 (målet var 10–30) och enstaka upp till 50. Första händelsen
+inom 1,1 verkliga minuter. Luckan kom i 13 av 480 pass.
+
+**Färö-Islandspassagen** (samma 480 pass): ingen förlorad och ingen på grund, en passiv båt kvar efter nio timmar. Hörd: smyg 6–19 %, ja 0–12 %,
+verktyg 0–19 %, fort 100 %, passiv 38 %. Mediantid 25–31 min, fort 8–9. Luckan i 12 av 480 pass.
+
+**Skadad båt i krig** (skrovet 60 %, framdrivningen skadad; båda passen, båda hållen, 64 pass per bot; inget mål): förlorade ja 0, smyg 1, verktyg 3,
+passiv 7, fort 7. Många är "kvar" vid mätningens tak på nio timmar, eftersom de går runt 3 knop. Med 16 timmar kom 11 av 12 prövade ut (en
+sänktes) på ungefär en timme i tid 10: de sitter inte fast.
+
+**Hela vägen i krig, två pass** (mål från Barents till Clyde: verktyg högst 1 av 16, ja högst 2 av 16):
+
+| Regel för bevakningsfartygen | Frön | Håll | Ja förlorad | Verktyg förlorad |
+|---|---|---|---|---|
+| havens: 6 fällningar, vila 1 h | 1–16 | ut, in | 1, 0 | 0, 3 |
+| samma | 17–32 | ut, in | 0, 0 | 4, 1 |
+| 3 fällningar, vila 1 h | 33–64 (32) | ut | 0 | 3 |
+| 3 fällningar, vila 4 h (omkörda frön) | 1–16 | ut, in | 0, 0 | 0, 1 |
+| **3 fällningar, vila 4 h** | 65–96 (32) | ut, in | 0, 0 | **1, 1** |
+
+De förlorade överlevde ofta första jakten och sänktes i nästa, av samma fartyg med påfyllt förråd: därför vilan. Verktygsboten säger nej till
+maskins råd om turbin när den är jagad och ligger i 3 knop; ja-boten följer det och klarar sig bättre. Tre av verktygsbotens 32 båtar ut (65–96)
+levde men var kvar efter nio timmar. Hydrofonens `noise_nm` är 2 i passen: med hamnlinjernas 5 dövade bevakningsfartygen linjen (smyg hörd 0 av 64).
+
 ## Siffrorna
 
 **Aldrig slut i ytläge (2026-12-22, `enemy.DestroyerAI._against_surfaced`).** `kontroll.py`, alla scenarier, 294f41b ⇒

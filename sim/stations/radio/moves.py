@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 
+from ...overfart import PASS_AREAS
 from ...overview import Line
 from ...ownship import PERISCOPE_DEPTH
 from .common import RECEIVE_S, REPORT_SUGGEST_S
@@ -38,6 +39,8 @@ class MovesMixin:
         rule, self._move_rule = self._move_rule, None
         if not self.world.separate or self.theatre is None:
             why = "staben omplacerar bara båtar i världens hav, när flera kaptener är där"
+        elif self.theatre.adef.key in PASS_AREAS:
+            why = "staben omplacerar ingen båt som är på väg genom ett pass"
         elif boat is None:
             why = "jag behöver båtens namn, till exempel begär omplacering B-130"
         elif self._move is not None:

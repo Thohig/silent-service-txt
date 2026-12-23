@@ -20,7 +20,7 @@ from ..goals import OwnBoatSunk, PatrolGoal, PeaceShot
 from ..helo import HeloDef, HeloPatrol
 from ..entities import Vessel
 from ..entry import entries_for, neighbours, place
-from ..overfart import Leg
+from ..overfart import PASS_AREAS, Leg
 from ..ownship import BOAT_NAMES, OwnShip, boat_id, boat_name, home_names
 from ..ship import ShipState
 from ..theatre import TheatreDef
@@ -30,6 +30,7 @@ from ..world_map import fleet_text
 from .common import Scenario, _crew
 from .hamnen import harbor_room, moored_boat
 from .inpassering import armament, fit, free_name, way_in
+from .passen import pass_room
 
 PATROL_S = 48 * 3600                # två dygn: sedan kallar staben hem oss
 LIMIT_S = PATROL_S + 12 * 3600      # tiden är ute (har vi inte gått hem)
@@ -357,6 +358,8 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     med dess läge och steg, och båtarna får namn som ingen har i världens andra hav."""
     if adef.key == "kola":                          # hamnen och provturen (7.6): ingen patrull, ingen fiende
         return harbor_room(rng, boats)
+    if adef.key in PASS_AREAS:                      # ett pass på vägen (V4): ingen stab, ingen patrull
+        return pass_room(rng, adef, boats, led=led, state=state)
     ground = adef                                   # botten och kortet är desamma i epoken (och byggda en gång)
     ep = Epoch.begin(adef.key, led=led, state=state) if epoch else None
     if ep is not None:
