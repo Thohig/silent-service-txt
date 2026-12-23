@@ -184,7 +184,10 @@ export class Klient {
         nyckel: () => spelarNyckel(this.m.forvaring, this.m.adress) !== null,
         ga: (area: string) => this.varlden(area),
         omplacerad: () => omplacerad(this.m.forvaring, this.m.adress),
-        bat: () => senasteBat(this.m.forvaring, this.m.adress),
+        bat: () => {                    // en båt sparad före V2 har epoken där spelaren senast gick in
+          const b = senasteBat(this.m.forvaring, this.m.adress);
+          return b && b.epok === undefined ? { ...b, epok: sparadEpok(this.m.forvaring, this.m.adress, b.omrade) } : b;
+        },
       } } : {}),
       utveckling: this.m.utveckling ?? false,
       inledning: { sida: (vidare) => new Inledning(vidare), ny: !fel && this.m.forvaring.getItem(INLEDNING_NYCKEL) === null,
@@ -276,7 +279,7 @@ export class Klient {
   /** Spelaren har en båt i ett annat hav (H2): menyn frågar en gång om han lämnar den. `lamnat`: haven han redan svarat om
    * (den som har båtar i flera frågas om en i taget). */
   private lamnaBaten(area: string, har: HarBat, lamnat: string[]): void {
-    sparaBat(this.m.forvaring, this.m.adress, { omrade: har.omrade, bat: har.bat, nar: "", slut: null,
+    sparaBat(this.m.forvaring, this.m.adress, { omrade: har.omrade, bat: har.bat, nar: "", slut: null, epok: null,
       ...(har.pavag ? { pavag: true } : {}) });
     this.start();
     const meny = this.menyn!;
@@ -374,7 +377,7 @@ export class Klient {
     omrade = h?.area ?? omrade;                    // båten kan ha gått vidare till ett annat område
     const s = this.skarm?.slutet_?.summary as { text?: string } | undefined;
     if (!h) return;
-    sparaBat(this.m.forvaring, this.m.adress, { omrade, bat: h.name, slut: s?.text ?? null,
+    sparaBat(this.m.forvaring, this.m.adress, { omrade, bat: h.name, slut: s?.text ?? null, ...(typeof h.epoch === "number" ? { epok: h.epoch } : {}),
       nar: `klockan ${klocka(spel.klocka).slice(0, 5)}` });
   }
 

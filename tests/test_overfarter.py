@@ -243,7 +243,7 @@ def test_the_lobby_remembers_the_boats_on_their_way(tmp_path):
     assert c.left_s(p) == pytest.approx(trip_s(36) - 30)
     msg = json.loads(c.message(p, AREA))["overfart"]
     assert (msg["fran"], msg["till"], msg["vantar"]) == ("kola", "norska", True)
-    assert "dygn" not in msg and "Alla platser i Norska havet är tagna" in msg["rader"][-1]
+    assert msg["dygn"] >= 1 and "Alla platser i Norska havet är tagna" in msg["rader"][-1]
     world = json.loads(c.message(p, WORLD))["overfart"]
     assert world["vantar"] and "Världen är full" in world["rader"][-1] and "Norska havet" not in world["rader"][-1]
     assert "detected" not in json.dumps(msg) and "h" not in msg.values()            # inget om passets utfall, ingen ägare

@@ -152,8 +152,8 @@ avbryter, en båt som sänkt ett civilt fartyg, eller en båt som gått hem är 
 (`Sea.retire`, platsen `slut`), och spelarens nyckel får en ny ledig båt i samma hav. Finns ingen ledig ersätts en båt
 som slutat (och vars kapten inte är kvar) av en ny (`Area._renew`, `Sea.renew`): 8 båtar i havet samtidigt, inte 8
 under havets livstid. Patrullen räknas från båtens inträde (hemkallelsen efter 48 h, tiden ute efter 60 h) och
-slutrapporten är båtens egen. Havet har en egen tid, 7 dygn (`varld.SEA_S`), och börjar om när världen slutar (den
-tiden, eller alla båtar klara). Lobbyn säger nej till den nionde i ett område, "området är fullt" (`BOATS` 8), och till den
+slutrapporten är båtens egen. Havet börjar om när den gemensamma världen slutar, en vecka efter krigsutbrottet och för alla
+haven på en gång (nedan); att alla båtar i ett hav är klara avslutar det inte. Lobbyn säger nej till den nionde i ett område, "området är fullt" (`BOATS` 8), och till den
 trettonde i världen, "världen är full, försök senare" (`MAX_WORLD_BOATS` 12, 7.10; lasten i § 6). En sparfil med färre båtar
 (före 5.4) börjar om (en ny epok, nedan): `BOATS` får därför inte höjas utan en migrering.
 
@@ -215,9 +215,12 @@ slutade. Haven talar aldrig med varandra:
   då till den gamla världen: menyn visar det som tomt, och det börjar om när det öppnas. I ett öppet hav får kaptenerna spela
   klart, högst 60 min verklig tid (`OLD_WORLD_S`), och sedan läsa slutrapporten i högst en kvart; under tiden kommer ingen ny
   in där. Ägarna till båtarna i den gamla världen får en gång veta varför, i vilket hav de än går in (`former`).
-- **Första gången** finns ingen fil. Då kopieras `omraden/` och `overfarter.json` till `fore-varlden/` innan något öppnas, och den
-  första gemensamma världen får ett nummer över alla havens. Är filen borta eller trasig senare läggs den undan
+  En båt som lämnat ett hav utan att lobbyn kvitterat den (`pa_vag` i havets läge) förs till överfarterna när världen byts:
+  den är fortfarande kaptenens, och han får ingen till. Menyn visar `gammal_varld` för ett öppet hav i den gamla världen.
+- **Första gången** finns ingen fil. Då kopieras `omraden/` och `overfarter.json` till `fore-varlden/` innan något öppnas (finns mappen men saknar
+  `omraden/` läggs den undan som `fore-varlden.ofullstandig-<tid>` och en hel kopia tas), och den första gemensamma världen får ett nummer över alla havens. Är filen borta eller trasig senare läggs den undan
   (`varldslaget.json.olasbar-<tid>`), och läget tas ur havens `lage.json`: högsta numret, längsta världstiden, skarpaste läget.
+  Kaptenerna i hav som inte öppnats i den världen får beskedet om den förra, hellre en gång till än aldrig.
   Världen börjar aldrig om av det.
 - **Datumet** (V2): när ett hav öppnas som ligger minst 12 h efter världens datum, och ingen kapten varit där på 8 h verklig tid
   (`REBUILD_BEHIND_S`, `REBUILD_AWAY_S`), byggs det om på världens dag (`Area._rebuild`): ett nytt hav med de levande båtarna,
@@ -225,8 +228,11 @@ slutade. Haven talar aldrig med varandra:
   från före läggs i `omraden/arkiv/<nyckel>-ombyggd-<tid>` (de 3 senaste) och gäller tills den nya är skriven: dör processen
   innan dess byggs samma hav igen. Journalen börjar om. Raden `ombyggd` i händelseloggen; `oppnas` i `varld` säger hur långt varje
   hav ligger efter. Är kaptenerna inne eller nyss borta rörs havet aldrig, hur långt efter det än är.
+  Hemkallelsen eller ordern om ett annat område följer med: båten får den genast vid inträdet och har minst 12 h på sig
+  (`inpassering.HOME_S`, `WorldTheatre.standing_orders`).
 - **Takten** (V2, ordern `varldstakt`): lobbyn sätter taket 10× på det hav som ligger främst när minst två spelare varit inne
-  det senaste dygnet och har en levande båt (`WorldState.pace`). Taket står inte i filen eller journalen; klienten får det som
+  det senaste dygnet och har en levande båt (`WorldState.pace`). Havets egen tid följer havet, också bakåt när det läggs tillbaka från en kopia; bara världens
+  datum är det längsta. Taket står inte i filen eller journalen; klienten får det som
   `tak` och säger varför på platsraden.
 - **Namnen** (V2): ramen `v` bär havets båtar (`batar`: ägarens hash, namnet, senast inne) och `varlden` namnen som är upptagna
   i de andra haven och på väg (`namn`), utan en ny `rev` när bara de ändrats.
@@ -674,6 +680,11 @@ båt i tid 10, `ja` var 20:e s, kurs var 30:e spelminut, med det fasta kortet so
   5 min. Det är det värsta en omstart kan ge med tolv, och därför är `MemoryMax=1G`. 512M räcker inte ens för 3 i varje hav.
 - **Clyde är dyrast:** 206 MB med 3 kaptener och ~400–440 MB med 8 (Karibien ~160). Det planar ut efter ~3,5 h och är ingen
   läcka: sjökortets många delar, som servern håller per båt (`remote.ChartItems`), och navigatörens botten.
+- **Efter V2** (2026-12-23, mätt i en Linuxcontainer och inte på Macen, så jämför inte rakt av med 866 MB): samma fyra hav med 32
+  båtar efter ~4 h, 12 kaptener in samtidigt, 3 per hav. Ett hav i taget: 737 MB som högst, 691 efter, hälsningen efter 1,9–7,8 s.
+  Alla på en gång, som förut: 731 och 691 MB, 2,1–5,6 s. Kön sänker alltså inte toppen vid en vanlig omstart. Den gör det när alla fyra
+  haven byggs om på en gång: 474 mot 576 MB, hälsningen senast efter 7,6 mot 4,9 s. Det ombyggda havet är mindre än det gamla
+  (430 MB efter). Clyde för sig: 125 MB att läsa in efter 4 h, 180 MB som högst och 1,3 s att bygga om. Processorn är inte mätt om.
 - **Processorn:** servern är ~2,5 gånger långsammare per kärna, så 0,29–0,38 här blir ~0,7–0,95 kärna där, en uppskattning.
   `CPUQuota` höjdes därför till 150 % (2026-12-22): i 100 % ryms det nästan utan marginal när alla tolv går i tid 10 samtidigt. Räcker det inte går haven
   långsammare än tid 10, och svaren blir segare; inget går sönder. 150 % ger marginal (ett beslut).

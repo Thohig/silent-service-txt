@@ -397,6 +397,23 @@ def test_a_nuclear_shot_ends_only_the_shooters_patrol_and_never_tips_alone():
     assert ep.phase == CRISIS                               # tung: två händelser räcker, en aldrig
 
 
+def test_a_nuclear_shot_is_never_self_defence():
+    sea, games, th = _sea("clyde")
+    w, ep, a = sea.world, sea.world.epoch, games[0].boat
+    w.time = 1000
+    ep.hit(a.id, 900)
+    t = Torpedo("T1", TORPEDO_TYPES["T-5"], a.state.x, a.state.y, 0.0, 1000)
+    t.owner_id = a.id
+    w.contacts.append(t)
+    assert ep.broke_peace(w, a.id)
+    _step(w, th)
+    assert len(ep.incidents) == 1 and ep.incidents[0].weight == 2 and a.id in ep.peace_shots and ep.phase == PEACE
+    t.done, w.mission["nuclear_by"] = True, {a.id: 1100}
+    for w.time in range(1100, 1300):
+        w._check_outcome()
+    assert w.outcome is None and set(w.boat_outcomes) == {a.id} and w.boat_outcomes[a.id]["outcome"] == "nuclear"
+
+
 def test_the_nuclear_shooter_reads_his_own_ending_and_the_others_play_on():
     sea, games, th = _sea()
     w, a = sea.world, games[0].boat

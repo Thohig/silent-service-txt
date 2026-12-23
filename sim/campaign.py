@@ -400,6 +400,7 @@ class WorldTheatre(Theatre):
     news_held: str | None = None
     news_t: int = -10**9
     world_ending: bool = False
+    soviet_turned: bool = False     # Moskva hade beordrat fartygen att vända innan havet började (`already`)
     names_away: list[str] = field(default_factory=list)     # båtarna i världens andra hav och på väg mellan dem (V2)
 
     @property
@@ -603,6 +604,8 @@ class WorldTheatre(Theatre):
             self.readiness.raise_floor(world.time, CRISIS_FLOOR)
         elif c.kind == "linje":
             self._draw_line(world, c.line, seed, in_place=True)
+        elif c.kind == "vänd":
+            self.soviet_turned = True               # trafiken läggs ut efteråt (`world_patrol_room`)
         elif c.kind == "beredskap":
             self._raise_notice(self.readiness.raise_floor(world.time, c.level))
 
@@ -978,6 +981,9 @@ class WorldTheatre(Theatre):
         a.used = bag["fired"]
         if (to := bag.get("transfer")) is not None:         # havet byggdes om med ordern given (V2): den ges igen
             self._transfer(a, to, a.bound or to)
+        elif bag.get("recalled"):                           # och hemkallelsen
+            a.recall_queued = True
+            a.queue.append("recall")
         if bag.get("detected"):
             self.readiness.rise(world.time, "pejlad")
             if not self.sub_searches:           # under isen söker jaktubåtarna redan (7.2)
@@ -1015,6 +1021,14 @@ class WorldTheatre(Theatre):
         a.known = (boat.state.x, boat.state.y, 0.0, world.time)
         if (bag := self.arrivals.pop(boat.id, None)) is not None:
             self._arrived(world, boat, a, bag)
+        if self.world_ending:
+            self._world_ends(a)
+
+    def standing_orders(self, world: World, boat) -> list[RadioMessage]:
+        """Hemkallelsen, eller ordern om ett annat område, som gällde redan när båten gick in (havet byggdes om, eller världen
+        är snart slut): telegrammen genast (`passage.py`), inte vid första sambandstillfället en timme senare."""
+        a = self.assignment(boat)
+        return self.deliver(world, boat) if any(i == "recall" or isinstance(i, Transfer) for i in a.queue) else []
 
     def _judge_for(self, world: World, boat, a: Assignment) -> None:
         """Krigspatrullens avgörande (`Theatre._judge`) för båtens uppgift."""

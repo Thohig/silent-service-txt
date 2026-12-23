@@ -174,7 +174,7 @@ class TrafficGenerator:
 
     def _start_lanes(self, world: World) -> list[Lane]:
         """Lederna som fartygen vid starten kan ligga på."""
-        return list(self.tdef.lanes)
+        return [lane for lane in self.tdef.lanes if not (self.soviet_turned and lane.soviet >= 1.0)]
 
     def step(self, world: World) -> None:
         for i, lane in enumerate(self.tdef.lanes):

@@ -3,6 +3,21 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – En värld V1 och V2: rättelser efter granskningen
+
+- **Hemkallelsen och ordern om ett annat område** följer med när havet flyttas till världens dag. De kommer genast vid inträdet, och
+  båten har minst 12 timmar på sig. Den som går in när världen snart är slut kallas också hem genast.
+- **Världens slut** når haven som är öppna också när kriget redan pågår. En båt på väg mellan två hav när världen byts är
+  kvar, och kaptenen får inte två. Den som redan fått veta om en gammal värld får det inte igen.
+- **Kärnladdningen** är aldrig självförsvar: ordern förbjuder den.
+- **Flytten skjuts upp** också för den som sänkt en annan spelares båt eller ett civilt fartyg, eller brutit freden, och inte hunnit kallas hem.
+- **Karibien:** i ett hav som börjar efter att Moskva vänt handelsfartygen finns inga sovjetiska leder.
+- **Sonar:** en avlägsen pingare som blivit starkare sägs en gång, också när bäringarna spretar.
+- **Menyn** lovar ingen båt i ett hav som spelar klart den förra världen, och säger inte att en båt i en värld som slutat ligger kvar.
+  Fjärrskrivaren visar inte krisen innan den kommit.
+- **Var:** `server/varldslaget.py`, `server/omrade.py`, `campaign.WorldTheatre.standing_orders`, `inpassering.HOME_S`,
+  `sim/epok.py`, `sonar_room.py`, `meny.ts`, `menytext.ts`. `sparprov.py` prövar nu okvitterade överfarter i en värld som börjar om.
+
 ## 2026-12-23 – En värld V2: ett datum i alla haven
 
 - **I spel:** ett hav där ingen varit på åtta timmar, och som ligger minst ett halvt dygn efter världen, flyttas till världens dag

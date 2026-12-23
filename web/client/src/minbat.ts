@@ -10,7 +10,8 @@ export const ERBJUDET_NYCKEL = "k114.erbjudet";
 export const ERBJUDANDEN = ["rundtur", "manöverprov"];
 
 export interface Senast { omrade: string; bat: string; nar: string; slut: string | null;   // slut: slutrapportens text
-  pavag?: boolean }                                                    // på väg till området (7.7)
+  pavag?: boolean;                                                     // på väg till området (7.7)
+  epok?: number | null }                                               // världen den var i (V2); null: servern sade bara att den finns
 
 /** Menyns lägesrapport om en båt vars plats gått till en annan kapten (7.10). */
 export const PLATSEN_BORTA = "hemkallad efter mer än ett dygn utan sin kapten. Platsen gick till en annan.";
@@ -40,6 +41,9 @@ export function senasteBat(f: Forvaring, adress: string | null): Senast | null {
 export function sparaBat(f: Forvaring, adress: string | null, senast: Senast): void {
   if (adress) spara(f, BAT_NYCKEL, adress, { senast });
 }
+
+/** Menyns rapport om en båt i en värld som slutat (V2). */
+export const VARLDEN_SLUT = "världen den var i har slutat, och staben har kallat hem alla båtar. Ni får en ny båt i den nya.";
 
 /** Det starpom inte har erbjudit spelaren på den här servern. */
 export function kvarAttErbjuda(f: Forvaring, adress: string | null): string[] {

@@ -421,6 +421,7 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
         traffic = adef.make_traffic(random.Random(rng.random()), world=True)
     else:
         traffic = TrafficGenerator(adef.traffic, random.Random(rng.random()))
+    traffic.soviet_turned = theatre.soviet_turned
     traffic.populate(world)
     world.spawners.append(traffic)
     if air is not None:

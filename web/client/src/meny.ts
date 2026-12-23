@@ -13,7 +13,7 @@ import type { Sida } from "./sidor";
 import type { Oppning, Plats } from "./anslutning";
 import type { Menyljud } from "./ljud/menyljud";
 import { bild, type Ruta } from "./menybild";
-import { batRad, omplaceradText, type Senast } from "./minbat";
+import { batRad, omplaceradText, type Senast, VARLDEN_SLUT } from "./minbat";
 import type { Omplacerad } from "./spel";
 import { hunna, MENY, meddelande, radioVid, remsaVid, sandning, stilCss, VARLDSNIVA } from "./menytext";
 import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
@@ -41,6 +41,7 @@ export interface OmradesLage {
   borjar_om_kl?: number;                                // unix-tid: med kaptener kvar i ett slutat hav börjar det om senast då (7.8)
   lage?: "fred" | "kris" | "krig" | null;               // världens epok (7.8, sim/epok.py)
   forra?: { epok: number; skal: string; datum: string | null } | null;   // hur epoken före (eller den som just slutat) slutade
+  gammal_varld?: boolean;                               // kaptenerna där spelar klart den förra världen: ingen annan släpps in
   ny?: boolean; datum?: string; havet_s?: number; havet_slut_s?: number | null;
   dygn?: number; dygn_av?: number | null;               // havets dygn som servern räknat dem, efter datumet
 }
@@ -94,12 +95,22 @@ function forraRad(f: OmradesLage["forra"]): string | null {
   return `Epok ${f.epok} slutade${f.datum ? ` den ${f.datum}` : ""}: ${SLUTADE[f.skal]}.`;
 }
 
+/** Spelarens båt som den är i världen nu: hade webbläsaren den i en värld som slutat (`epok`, där han senast gick in) är den
+ * slut, om inte havet är öppet och spelar klart den världen. En båt på väg mellan haven följer med. */
+export function batINyaVarlden(alla: Omradena | null | undefined, bat: Senast | null): Senast | null {
+  const v = alla?.varlden;
+  if (!v || !bat || bat.slut || bat.pavag || typeof bat.epok !== "number" || bat.epok >= v.nummer) return bat;
+  if (alla?.omraden.find((x) => x.nyckel === bat.omrade)?.gammal_varld) return bat;
+  return { ...bat, slut: VARLDEN_SLUT };
+}
+
 /** Beskrivningens rader om området: läget och epoken, kaptenerna, spelarens förra värld. `alla` undefined: frågar.
  * `egen`: epoken där spelaren senast gick in (`k114.epoker`, sedan 5.6); `nyckel`: spelaren har en nyckel för servern,
  * och kan ha en båt där fast epoken inte är sparad (gick in före 5.6, eller ett läge utan epok). Allt som räknas
  * (epoken, dygnet, datumet) kommer färdigt ur servern. `bat`: spelarens senaste båt, var den än är. */
 export function omradesRader(nyckel: string, alla: Omradena | null | undefined, egen: number | null,
   harNyckel = false, bat: Senast | null = null): string[] {
+  bat = batINyaVarlden(alla, bat);
   if (alla === undefined) return ["Frågar servern om läget …"];
   const o = alla?.omraden.find((x) => x.nyckel === nyckel);
   if (!alla || !o) return ["Servern svarar inte just nu. Menyn försöker igen av sig själv."];
@@ -131,7 +142,11 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
   }
   const forra = forraRad(v ? v.forra : o.forra);
   if (forra) ut.push(forra);
-  if (!o.borjar_om) {
+  if (o.gammal_varld) {
+    ut.push("Kaptenerna i det här havet spelar klart den förra världen, i högst en timme."
+      + (egen !== null && egen === o.epok ? " Er båt är med tills dess, om den inte har slutat." : " Välj ett annat hav så länge."));
+  }
+  else if (!o.borjar_om) {
     if (o.kaptener >= o.platser) ut.push(`Området är fullt just nu: alla ${o.platser} båtar har sin kapten.`);
     else if (alla.kaptener >= alla.max) ut.push(`Världen är full just nu (${alla.max} kaptener på servern). Försök senare.`);
     else ut.push(o.kaptener === 0 ? "Ingen kapten i havet just nu." : o.kaptener === 1 ? "En kapten i havet just nu."
@@ -142,7 +157,7 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
     ut.push(`${bat.bat} är ${bat.pavag ? "på väg till" : "i"} ${omradesNamn(bat.omrade)}. Ni har en båt åt gången: menyn frågar om ni vill lämna den.`);
   } else if (bat?.pavag && !bat.slut) ut.push("Er båt är på väg hit. Är alla platser tagna väntar den vid kanten med starpom.");
   else if (bat?.slut && !kvar) ut.push("Ni får en ny båt när ni går in.");
-  else ut.push(spelarensRad(o, egen, harNyckel, kvar, nyVarld));
+  else if (!o.gammal_varld) ut.push(spelarensRad(o, egen, harNyckel, kvar, nyVarld));
   return ut;
 }
 
@@ -303,8 +318,19 @@ export class Startmeny {
     this.nere.hidden = l !== null;
     if (samma) return;
     this.visaKaptenerna();
+    this.doljSlutBat();
     const r = this.rader[this.vald];
     if (r?.typ === "val" && r.omrade && !this.sida) this.beskrivning.replaceChildren(...r.beskrivning());
+  }
+
+  /** Båtens rad överst försvinner när servern säger att dess värld har slutat (V2): den går inte att fortsätta med. */
+  private doljSlutBat(): void {
+    const i = this.rader.findIndex((r) => r.typ === "val" && r.id === "_min_bat");
+    const bat = this.o.varlden?.bat?.() ?? null;
+    if (i < 0 || !bat) return;
+    const slut = !!batINyaVarlden(this.lage, bat)?.slut;
+    for (const k of [i - 1, i, i + 1]) this.noder[k]!.hidden = slut;
+    if (slut && this.vald === i) this.markera(this.rader.findIndex((r) => r.typ === "val" && r.id === `_omrade_${bat.omrade}`));
   }
 
   /** Kaptenerna på varje havs rad; hamnens rad bara när servern har den öppen (utvecklingsläget). */
@@ -343,7 +369,10 @@ export class Startmeny {
         const o = varlden?.omplacerad?.() ?? null;
         return o?.omrade === a.nyckel ? [el("p", "", omplaceradText(o, omradesNamn))] : [];
       };
-      const rapport = () => (varlden?.bat?.()?.omrade === a.nyckel ? [el("p", "", batRad(varlden.bat()!, omradesNamn))] : []);
+      const rapport = () => {
+        const b = batINyaVarlden(this.lage, varlden?.bat?.() ?? null);
+        return b?.omrade === a.nyckel ? [el("p", "", batRad(b, omradesNamn))] : [];
+      };
       this.rader.push({ typ: "val", id: `_omrade_${a.nyckel}`, etikett: a.etikett, ...over, omrade: a.nyckel,
         beskrivning: () => server && varlden ? [el("b", "", a.titel), el("p", "", a.om), ...flyttad(), ...rapport(),
           ...omradesRader(a.nyckel, this.lage, varlden.epok(a.nyckel), varlden.nyckel?.() ?? false, varlden.bat?.() ?? null)
@@ -518,7 +547,7 @@ export class Startmeny {
     }
     if (e.key === "ArrowDown") this.steg(1);
     else if (e.key === "ArrowUp") this.steg(-1);
-    else if (e.key === "Home") this.markera(this.rader.findIndex((r) => r.typ === "val"));
+    else if (e.key === "Home") this.markera(this.rader.findIndex((r, i) => r.typ === "val" && !this.noder[i]!.hidden));
     else if (e.key === "Enter") {
       const r = this.rader[this.vald];
       if (r?.typ === "val") r.valj();

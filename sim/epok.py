@@ -304,7 +304,8 @@ class Epoch:
             if not self._new_shot(v):
                 continue
             self._seen.add(v.id)
-            if not self.at_war and self._defence(v):        # självförsvar: ingen händelse, och inte mot ordern
+            # självförsvar: ingen händelse, och inte mot ordern (en kärnladdning är det alltid)
+            if not self.at_war and self._defence(v) and not v.spec.nuclear:
                 self.defended[v.owner_id] = max(v.launch_t, self.defended.get(v.owner_id, v.launch_t))
                 continue
             i = self._note(v.owner_id, v.launch_t)
@@ -337,7 +338,7 @@ class Epoch:
         """Har båten skjutit skarpt mot ordern, också ett skott som `step` inte hunnit räkna? Ändrar inget (servern
         frågar när kaptenen lämnar båten)."""
         return boat_id in self.peace_shots or not self.at_war and any(
-            self._new_shot(v) and v.owner_id == boat_id and not self._defence(v) for v in world.contacts)
+            self._new_shot(v) and v.owner_id == boat_id and (v.spec.nuclear or not self._defence(v)) for v in world.contacts)
 
     def _latest(self, boat: str) -> Incident | None:
         return next((i for i in reversed(self.incidents) if i.boat == boat), None)

@@ -98,6 +98,21 @@ def test_afterwards_only_a_new_direction_a_stronger_or_a_near_pinger_is_reported
     assert near and near[0][1].alarm and near[0][1].type == "sonar.ping.stronger" and near[0][1].data["near"]
 
 
+@pytest.mark.parametrize("seed", range(6))
+def test_a_pinger_with_noisy_bearings_comes_closer_once(seed):
+    """Lyssnandet sparar varje hörd bäring i riktningen: när pingaren blir starkare är det hela riktningen som blivit det."""
+    room, g, sonar, reports = _room("karibien", 2)
+    rng = random.Random(seed)
+    for t in range(5, 45, 4):
+        _ping(room, g, sonar, t, 45.0 + rng.gauss(0, 5))
+    _run_to(room, g, ENTRY_LISTEN_S + 5)
+    reports.clear()
+    for t in range(100, 600, 20):
+        _ping(room, g, sonar, t, 45.0 + rng.gauss(0, 5), FAR + FAR_STRONGER_DB + 1)
+    _run_to(room, g, 620)
+    assert [r.type for _, r in _pings(reports)] == ["sonar.ping.stronger"]
+
+
 def test_a_ping_in_the_second_the_listening_ends_is_only_in_the_summary():
     """Världens tick går före stationernas `update`: en ping i sista sekunden hörs innan sammanfattningen sägs. Den hör
     till sammanfattningen och sägs inte en gång till för sig."""

@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 # tomma tuber laddas som från början, så långt förrådet räcker (7 och 8 är tomma då också)
 TUBE_TYPE = {1: "53-61", 2: "53-61", 3: "53-61", 4: "53-61", 5: "SET-53", 6: "SET-53"}
 STOCK = ("53-61", "SET-53", "53-62T")       # kärnladdningen laddas aldrig av sig själv
+HOME_S = 12 * 3600      # så lång tid har båten kvar av patrullen efter en ombyggnad: den ligger långt från kanten igen
 
 
 def pack(game: Game) -> dict:
@@ -35,7 +36,8 @@ def pack(game: Game) -> dict:
 
 def rebuilt(game: Game) -> dict:
     """Packningen för en båt vars hav byggs om på världens dag (V2, `server/omrade.py`): samma skick, och ingen resa.
-    Patrulltiden den använt räknas av i det nya havet (`World.used_s`), och ordern om ett annat område ges igen. En båt vars
+    Patrulltiden den använt räknas av i det nya havet (`World.used_s`), men minst `HOME_S` är kvar, och hemkallelsen eller
+    ordern om ett annat område ges igen, genast (`WorldTheatre.standing_orders`). En båt vars
     kapten inte varit inne sedan den förra ombyggnaden har det packningen sade då."""
     from ..stations.passage import PassageStation
     w, boat, sc = game.world, game.boat, game.scenario
@@ -43,9 +45,10 @@ def rebuilt(game: Game) -> dict:
         return {**{k: v for k, v in waiting[boat.id].items() if k != "renamed"}, "rebuilt": True}
     a = sc.theatre.assignment(boat)
     entered = w.mission.get("boarded_t", {}).get(boat.id)
+    used = w.used_s(boat.id) + (w.time - entered if entered is not None else 0)
     return {**condition(game, w.time), "rebuilt": True, "bound": a.bound, "transfer": a.transfer,
-            "moved": game.station(PassageStation).moved,
-            "used_s": w.used_s(boat.id) + (w.time - entered if entered is not None else 0)}
+            "recalled": a.recalled or "recall" in a.queue, "moved": game.station(PassageStation).moved,
+            "used_s": min(used, w.patrol_end - HOME_S) if w.patrol_end is not None else used}
 
 
 def condition(game: Game, t: int) -> dict:

@@ -191,6 +191,16 @@ class Store:
             return None
         return s if isinstance(s, dict) else None
 
+    def posts(self) -> list:
+        """Båtarna som lämnat området och inte kvitterats (`Area.posts`), ur filen själv: för ett läge utan dem."""
+        for path in self.candidates():
+            try:
+                raw = read(path)
+            except READ_ERRORS:
+                continue
+            return list(raw["posts"]) if isinstance(raw, dict) and isinstance(raw.get("posts"), list) else []
+        return []
+
     def older_backup(self) -> Path | None:
         """Den nyaste kopian som inte är huvudfilen som den står (`k114-admin starta-om` utan kopia): att spara tar en
         kopia om den senaste är äldre än `BACKUP_EVERY_S`, och den nyaste kopian är då ofta samma hav som huvudfilen.

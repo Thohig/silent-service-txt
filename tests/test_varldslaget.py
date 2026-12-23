@@ -3,11 +3,13 @@ och att inget räknas två gånger eller försvinner när en process eller lobby
 import asyncio
 import gzip
 import json
+import random
 import shutil
 import time
 
 import pytest
 
+from server.overfarter import Crossings
 from server.omrade import OLD_WORLD, OLD_WORLD_S, RESTART_AFTER_S, WORLD_AREAS, Area, Areas, area_path, migrate
 from server.spelare import new_key, owner
 from server.varldslaget import BEFORE, ENDING_S, FILE, WorldState, date_words
@@ -485,3 +487,177 @@ def test_a_sea_that_could_not_be_read_tells_its_captains(tmp_path):
     assert b.epoch == ws.number and b.why == "driftsattning"
     frames = b.enter(1, key)
     assert any('"epoch_end": "driftsattning"' in text for _, _, text in frames)
+
+
+# ---------------------------------------------------------------------- granskningen 2026-12-23
+def test_open_seas_hear_that_the_end_is_near_also_step_by_step_through_the_war(tmp_path):
+    """Kriget har redan börjat, och världen går över gränsen en halvtimme i taget: haven får ändå veta det (`ending_told`)."""
+    w = World(tmp_path, "clyde", "karibien")
+    w.enter("clyde", 1), w.enter("karibien", 1)
+    w.step("clyde", END_W - ENDING_S - 2 * 3600), w.sync()
+    assert w.ws.phase == WAR and not w.ws.ending
+    th = w.sea("karibien").spawners[0]
+    for i in range(1, 7):
+        w.step("clyde", END_W - ENDING_S - 2 * 3600 + i * 1800), w.sync("clyde")
+        assert th.world_ending == w.ws.ending
+    assert th.world_ending
+    rev = w.ws.rev
+    w.step("clyde", END_W - 20 * 3600), w.sync("clyde")
+    assert w.ws.rev == rev                                          # sagt en gång
+
+
+def test_a_stopped_sea_that_passed_the_limit_makes_it_known_when_it_is_read(tmp_path):
+    w = World(tmp_path, "clyde")
+    w.step("clyde", END_W - ENDING_S - 60), w.sync()
+    w.step("clyde", END_W - ENDING_S + 60)
+    w.close("clyde")
+    rev = w.ws.rev
+    w.ws.read_sea("clyde", w.ws._store("clyde").read_summary())
+    assert w.ws.ending and w.ws.rev == rev + 1
+    w.ws.save()
+    again = WorldState(tmp_path, WORLD_AREAS)
+    assert again.rev == rev + 1 and again.ending_told
+
+
+def test_an_event_sent_again_after_a_failed_save_is_acknowledged_when_it_is_in_the_file(tmp_path, monkeypatch):
+    w = World(tmp_path, "clyde")
+    w.enter("clyde", 1)
+    w.shoot("clyde", 0, 100)
+    (_, _, text), = w.seas["clyde"].world_up(now=True)
+    msg, (e,) = json.loads(text), json.loads(text)["handelser"]
+    w.ws.save()
+    with monkeypatch.context() as m:
+        m.setattr(w.ws, "save", lambda: (_ for _ in ()).throw(OSError("fullt")))
+        assert w.ws.heard("clyde", msg)[0] == [] == w.ws.heard("clyde", msg)[0]
+    assert e["id"] not in (tmp_path / FILE).read_text()
+    acks, _ = w.ws.heard("clyde", msg)
+    assert acks == [[e["id"], e["rev"]]] and e["id"] in (tmp_path / FILE).read_text() and len(w.ws.events) == 1
+
+
+def test_a_captain_told_about_an_older_world_is_not_told_again_when_the_next_one_ends(tmp_path):
+    """Clyde öppnas aldrig efter att värld 1 slutat: dess läge ligger kvar när värld 2 slutar."""
+    w = World(tmp_path, "clyde", "norska")
+    _, key = w.enter("clyde", 1)
+    w.seas["clyde"].leave(1)
+    w.close("clyde")
+    w.step("norska", END_W), w.sync("norska")
+    assert w.ws.why(owner(key)) == "krigsslut"
+    w.ws.told(owner(key))
+    w.step("norska", END_W + 60), w.sync("norska")
+    assert w.ws.number == 3 and w.ws.why(owner(key)) is None
+
+
+def test_a_sea_put_back_from_a_copy_no_longer_leads(tmp_path):
+    w = World(tmp_path, "clyde", "norska")
+    w.enter("clyde", 1), w.enter("norska", 1)
+    w.sync()
+    w.seas["clyde"].save()
+    copy = tmp_path / "omraden" / "kopior"
+    copy.mkdir(exist_ok=True)
+    w.step("clyde", 20 * 3600), w.sync()
+    assert w.ws.pace("clyde") is not None
+    w.close("clyde")
+    store = w.ws._store("clyde")
+    name = store.backups()[-1].name
+
+    async def nothing(*_):
+        pass
+    asyncio.run(Areas(tmp_path, nothing, world=w.ws).restart("clyde", name))
+    assert w.ws.pace("clyde") is None and w.ws.w == 20 * 3600       # världens datum går aldrig bakåt
+    w.step("norska", 600), w.sync("norska")
+    w.ws.heard("norska", {"nummer": w.ws.number, "w": 300})
+    assert w.ws.seas["norska"] == 300 and w.ws.w == 20 * 3600
+
+
+def test_the_sea_that_played_on_is_built_on_the_new_worlds_day_then(tmp_path):
+    w = World(tmp_path, "clyde", "norska")
+    w.enter("clyde", 1), w.enter("norska", 1)
+    w.step("norska", END_W), w.sync("norska")
+    a = w.seas["clyde"]
+    assert a.next_world["w"] == 0
+    w.ws.w = 5 * 3600                                               # en timme i 10× medan de här spelar klart
+    a.world_state(w.ws.message())
+    a.conns.clear()
+    a._restart()
+    assert a.epoch == w.ws.number and a._world_t() == 5 * 3600
+
+
+def test_the_lobby_tells_the_day_to_a_sea_in_the_old_world(tmp_path):
+    ws = WorldState(tmp_path, WORLD_AREAS)
+
+    class Sea:
+        def __init__(self, old):
+            self.old_world, self.told, self.done, self.aboard, self.conns = old, 0, asyncio.Event(), {1}, {1}
+
+        def tell(self):
+            self.told += 1
+
+        def tell_pace(self):
+            pass
+
+    async def nothing(*_):
+        pass
+    areas = Areas(tmp_path, nothing, world=ws)
+    areas.open = {"clyde": (old := Sea(True)), "norska": (new := Sea(False))}
+    areas._heard("norska", {"nummer": ws.number, "w": 600})
+    assert old.told == 1 and new.told == 0
+    assert next(r for r in areas.status()["omraden"] if r["nyckel"] == "clyde")["gammal_varld"]
+    assert "gammal_varld" not in next(r for r in areas.status()["omraden"] if r["nyckel"] == "norska")
+
+
+def _sailing(world, key="clyde", to="norska"):
+    """En båt som lämnat havet utan att lobbyn kvitterat den: överfarten står bara i havets fil."""
+    a = world.seas[key]
+    _, player = world.enter(key, 1)
+    g = a.room.games[a.owners.index(owner(player))]
+    from sim.overfart import DEEP, resolve
+    from sim.stations.passage import PassageStation
+    assert g.station(PassageStation) is not None
+    g.world.end("transferred", boat=g.boat.id, trip=resolve(key, to, DEEP, False, random.Random(1)))
+    g.tick()
+    assert [k for _, k, _ in a._departures()] == ["f"] and a.posts
+    return player
+
+
+@pytest.mark.parametrize("old_summary", [False, True])
+def test_a_boat_on_its_way_out_of_a_sea_from_the_old_world_is_still_the_captains_only_boat(tmp_path, old_summary):
+    w = World(tmp_path, "clyde", "norska")
+    crossings = w.ws.crossings = Crossings(tmp_path)
+    player = _sailing(w)
+    w.close("clyde")
+    a = w.ws._store("clyde")
+    a.write_summary({**a.read_summary(), "pa_vag": w.ws._store("clyde").posts()})
+    if old_summary:                                                 # ett läge från före fältet: ur filen
+        a.write_summary({k: v for k, v in a.read_summary().items() if k != "pa_vag"})
+    w.step("norska", END_W), w.sync("norska")
+    (post,) = crossings.of(owner(player))
+    assert post["bag"]["to"] == "norska" and w.ws.why(owner(player)) is None
+    again = w.open("clyde")                                         # havet skickar den själv sedan: samma nummer
+    assert list(again.posts) == [post["id"]] and crossings.add(again.posts[post["id"]]) and len(crossings.posts) == 1
+
+
+def test_an_empty_or_half_copy_does_not_stop_the_whole_one(tmp_path):
+    a = Area("clyde", area_path(tmp_path, "clyde"), 3, now=0.0)
+    a.save()
+    (tmp_path / BEFORE).mkdir()
+    (tmp_path / BEFORE / "overfarter.json").write_text("{}")
+    WorldState(tmp_path, WORLD_AREAS)
+    assert (tmp_path / BEFORE / "omraden" / area_path(tmp_path, "clyde").name).exists()
+    assert (next(tmp_path.glob(BEFORE + ".ofullstandig-*")) / "overfarter.json").exists()
+
+
+def test_the_captains_in_unopened_seas_are_told_also_when_the_lobbys_file_is_gone(tmp_path):
+    w = World(tmp_path, "clyde", "norska", "karibien")
+    _, gone = w.enter("clyde", 1)
+    _, both = w.enter("karibien", 1)
+    for k in ("clyde", "karibien"):
+        w.seas[k].leave(1)
+        w.close(k)
+    w.step("norska", END_W), w.sync("norska")
+    w.enter("norska", 2, both)                                      # han har redan en båt i den nya världen
+    w.sync()
+    w.close("norska")
+    (tmp_path / FILE).unlink()
+    ws = WorldState(tmp_path, WORLD_AREAS)
+    assert ws.number == 2 and ws.last["skal"] == "krigsslut" and ws.last["epok"] == 1
+    assert ws.why(owner(gone)) == "krigsslut" and ws.why(owner(both)) is None

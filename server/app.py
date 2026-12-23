@@ -185,14 +185,14 @@ class Server:
         self.conns: dict[Seat, ServerConnection] = {}
         root = data if data is not None else data_dir()
         self.events = EventLog(Path(root), handelser.LOBBY)
-        # den gemensamma världen (V1): före haven och överfarterna, för första gången kopierar den undan dem
-        self.world = WorldState(Path(root), [k for k in world_areas() if k != HARBOR], log=self.events.write)
+        self.crossings = Crossings(root)            # båtarna på väg mellan områdena (7.7)
+        # den gemensamma världen (V1): före haven, för första gången kopierar den undan dem och överfarterna
+        self.world = WorldState(Path(root), [k for k in world_areas() if k != HARBOR], log=self.events.write,
+                                crossings=self.crossings)
         self.areas = Areas(root, self._deliver, rng=random.Random(seed), recalled=self._recalled, departed=self._departed, arrived=self._arrived,
                            taken=self._taken, moved=self._moved, barred=lambda h: self.bans.moved_until(h),
                            same=lambda h: self.guard.same(h), world=self.world)
         self.abandoned = Abandoned(root)            # de som förlorat sin plats och inte fått veta det (7.10)
-        self.crossings = Crossings(root)            # båtarna på väg mellan områdena (7.7)
-        self.world.crossing = lambda: [(p["owner"], p["bag"]["name"], p["left"]) for p in self.crossings.posts.values()]
         self._entering: dict[int, tuple[str, str, str | None, dict]] = {}   # anslutningen → området, nyckeln, kortet, överfarten
         self.harbor = ClosedHarbor(root)            # hamnen från 7.6, stängd utom i verkstaden (H2)
         if not harbor_open():

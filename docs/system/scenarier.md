@@ -538,7 +538,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   gått klart (`goals.PeaceShot`, `peace_shot`; sänkte de något `peace_broken`, `neutral_sunk` eller `own_boat_sunk`), och får
   vänta på en ny båt (`server/hemkallade.py`), också när han lämnar båten medan området är stängt (`Watch.left`). Självförsvar är tillåtet.
   *Kärnladdningen* avslutar bara skyttens patrull, 30 s efter detonationen (`goals.NuclearFired`, `nuclear`), och skytten får
-  vänta på en ny båt. Skottet är en händelse med tyngden två (`HEAVY_WEIGHT`), som ensam aldrig tippar läget.
+  vänta på en ny båt. Skottet är en händelse med tyngden två (`HEAVY_WEIGHT`), som ensam aldrig tippar läget, också efter ett angrepp: ordern
+  förbjuder den även i självförsvar.
   *Slutet:* en vecka efter krigsutbrottet (`epoch_over`), för alla båtar i alla hav. Ett dygn före (världstid) kallar staben hem
   alla båtar, vad deras egen klocka än är (`WorldTheatre._world_ends`). Slutrapporten säger när krisen och kriget kom och vilka båtar som
   utlöste dem, med havet ("K-114 i Norska havet"; raderna "Krisen kom" och "Kriget kom"). Sedan börjar en ny värld med nya frön; inget följer med.
@@ -560,12 +561,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   *Flera båtar i området* (M5.4, `World.separate`, `Sea.retire`, `events.Boarded`; servern i `docs/SERVER.md`): med fler
   än en båt (`world_patrol_room(boats > 1)`) slutar varje båt för sig: sänkt, avbruten (`avbryt patrullen`),
   civilt fartyg sänkt med båtens egen torped (`mission["sunk_by"]`) eller hemma (`PatrolGoal`) står i
-  `World.boat_outcomes`, båtens spel slutar och båten tas ur havet medan de andra går vidare. Världen slutar när alla
-  båtar är klara, vid havets tid (`sea_end`) eller av sådant som gäller alla (kärnladdningen). En båt som ingen haft kan
+  `World.boat_outcomes`, båtens spel slutar och båten tas ur havet medan de andra går vidare. Utan epok slutar världen när alla
+  båtar är klara, vid havets tid (`sea_end`) eller av kärnladdningen; i den gemensamma världen bara vid dess slut (Epoken ovan). En båt som ingen haft kan
   vänta i vila och gå in senare (`Sea.wake(fresh=True)` ⇒ `Boarded`): sambandstiderna som gått räknas inte som missade,
   besticket räknas från inträdet och tystnaden från nu. Patrullen räknas från inträdet (`mission["boarded_t"]`): staben
   kallar hem 48 h efter det och båtens tid är ute 60 h efter det (`World.boat_patrol_end`), högst till havets egen tid,
-  7 dygn (`World.sea_end`, `varld.SEA_S`), då havet slutar för alla; stabens kö töms vid inträdet utom blockadlinjens
+  i den gemensamma världen en vecka efter krigsutbrottet (`World.sea_end`, `Epoch.follow`; utan epok 7 dygn, `varld.SEA_S`),
+  då havet slutar för alla; stabens kö töms vid inträdet utom blockadlinjens
   läge (`WorldTheatre.boarded`). Slutrapporten är båtens egen (`World.tally`, `mission["by_boat"]`: torpeder, rapporter,
   kontakter, sjunkbomber inom 3 nm, sambandstider från inträdet, råd, uppgifter). En båt som slutat kan ersättas av en
   ny på samma plats (`Sea.renew`, `varld.renewed_boat`: samma namn, ny besättning, eget id). Med en båt (menyns
