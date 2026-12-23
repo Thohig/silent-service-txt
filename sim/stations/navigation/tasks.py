@@ -275,6 +275,7 @@ class Lead(Steering):
     circle_t: int = 0
     under_way: bool = False             # djupt nog: farten dit är beordrad
     again: bool = False                 # spiralen har redan gått ett varv ut: säg det inte igen
+    still_t: int = 0                    # då försöket under en råk senast pågick
 
     def step(self, nav: NavigationStation) -> None:
         nav._lead_step(self)

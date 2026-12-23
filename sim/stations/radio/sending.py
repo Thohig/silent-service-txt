@@ -360,7 +360,7 @@ class SendingMixin:
         """Är vi på väg upp, eller uppe, i råken vid platsen i ordern, och rapporten därifrån inte sänd (9.5)?"""
         nav = self._nav()
         return nav is not None and bool(nav.lead_here()) and not nav.lead_late() and not self._ice_sent() \
-            and self.own.state.ordered_depth <= PERISCOPE_DEPTH
+            and self.own.state.ordered_depth < 5        # ytläge beordrat; på periskopdjup gäller lägesrapporten som förut
 
     def _ice_report_advice(self) -> None:
         """Uppe i råken (9.5): sänd läget och isen. Är antennen under isen är det navigatören som tar oss dit igen."""

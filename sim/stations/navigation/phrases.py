@@ -210,6 +210,8 @@ PHRASES = {
         f"kurs {fmt_course(d['course'])} mot platsen i ordern, {nm(d['range'])} sjömil. Där letar vi en råk."),
     "nav.lead.search": lambda d: "Kapten, vi är vid platsen i ordern. Går i en vidgande spiral runt den och letar en råk med isekolodet.",
     "nav.lead.none": lambda d: "Kapten, vi har ingen order att gå upp genom isen på någon plats. Med vak går vi till närmaste öppning vi vet.",
+    "nav.lead.resume": lambda d: "Kapten, navigatören. Den råken höll inte. "
+        + ("Vi letar vidare runt platsen." if d["here"] else "Vi fortsätter mot platsen i ordern."),
     "nav.lead.late": lambda d: f"Kapten, navigatören. Klockan är över {d['clock']}, tiden i ordern om råken har gått ut. "
         "Vi väntar på nästa order.",
     "nav.suggest.lead_stop": lambda d: f"Kapten, navigatören. {d['kind'].capitalize()} ovanför oss, vid platsen i ordern. "
@@ -739,6 +741,8 @@ RU_PHRASES = {
         "мы на месте. Ищем разводье по спирали." if d["here"] else f"курс {R.course(d['course'])} на заданное место. Там ищем разводье."),
     "nav.lead.search": lambda d: f"{R.CAPTAIN}, мы на заданном месте. Идём расходящейся спиралью, ищем разводье.",
     "nav.lead.none": lambda d: f"{R.CAPTAIN}, приказа всплывать во льдах у нас нет.",
+    "nav.lead.resume": lambda d: f"{R.CAPTAIN}, штурман. Эта полынья не подошла. "
+        + ("Продолжаем искать у заданного места." if d["here"] else "Идём дальше к заданному месту."),
     "nav.lead.late": lambda d: f"{R.CAPTAIN}, штурман. Срок, указанный в приказе, истёк. Ждём нового приказа.",
     "nav.suggest.lead_stop": lambda d: f"{R.CAPTAIN}, штурман. Над нами {R.ice_kind(d['kind'])}, мы на заданном месте. "
     "Предлагаю остановиться здесь.",

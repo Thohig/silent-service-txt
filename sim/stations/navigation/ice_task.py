@@ -15,9 +15,10 @@ from ...dispatch import ICE_REPORT_NM, at_ice_place
 from ...geo import bearing_to, distance
 from ...icemap import Opening, thickness_words
 from ...knowledge import Waypoint
+from ...orders import split_orders
 from ...ownship import PERISCOPE_DEPTH
 from ...reports import Quality
-from .common import SAFE_ICE_DEPTH
+from .common import SAFE_ICE_DEPTH, GoToOpening, SetCourse, TurnBy
 from .tasks import Lead
 
 LEAD_ORDER = "råken"
@@ -34,6 +35,8 @@ LEAD_SPIRAL_KN = 5.0
 LEAD_GROW_NM_PER_H = 1.2        # besticket är osäkrare än drivstationens generator: spiralen vidgas fortare än runt den
 LEAD_ROUND_S = 45 * 60          # ett varv ut till spiralens kant
 LEAD_MIN_M = 150.0              # så lång ska råken vara: skrovet är 107 m, och isen driver medan vi stiger
+LEAD_RESUME_S = 40              # så länge ligger vi stilla efter en råk som inte höll
+LEAD_MASTS_S = 600              # så länge på periskopdjup (en fix, sambandstiden) innan vi föreslår att gå vidare
 LEAD_NARROW_S = 120             # efter "för smal": inget nytt stopp strax intill
 LEAD_AROUND_M = 1.0             # tjockare is än så är isen runt råken
 
@@ -43,6 +46,7 @@ class LeadMixin:
     # i klassen: ett hav sparat före 9.5 har den inte
     ice_up: tuple[int, str] | None = None       # när vi senast låg uppe genom isen vid platsen, och hur isen såg ut
 
+    _lead_masts_t: int = 0                      # då vi senast inte låg på periskopdjup
     _lead_late_t: int | None = None             # ordern vars klockslag vi sagt har gått
 
     def lead_place(self) -> Waypoint | None:
@@ -106,12 +110,15 @@ class LeadMixin:
                 if isinstance(self.steer, Lead):
                     self.steer = None
             return
-        busy = self.steer is not None and not (isinstance(self.steer, Lead) and self.own.surfaced)
+        up, outside = s.ordered_depth <= PERISCOPE_DEPTH, False
+        if not up or self.own.surfaced or s.ordered_depth < 5:
+            self._lead_masts_t = self.now
+        idle = self.now - self._lead_masts_t >= LEAD_MASTS_S and not self._radio_waiting()     # klara med masterna
+        busy = self.steer is not None and not (isinstance(self.steer, Lead) and (self.own.surfaced or idle))
         if r is None or busy or self.vak is not None or k.hunted(self.now) or "fix" in self.tasks \
                 or not new and (self.game.queue.has_kind("suggest") or self.game.active_suggestion() is not None):
             return
-        up, outside = s.ordered_depth <= PERISCOPE_DEPTH, False
-        if up and not new:
+        if up and not new and not idle:
             # uppe: vänta på rapporten, eller på fixen som visar var vi är; duger inte läget går vi ned och letar närmare
             if not self.own.surfaced or self.near_lead_place((self.est_x, self.est_y, self.uncertainty())):
                 return
@@ -141,6 +148,14 @@ class LeadMixin:
             self.steer = None               # rapporten är sänd, eller staben har gett en ny order
             return
         if self.vak is not None or s.ordered_depth <= PERISCOPE_DEPTH:
+            task.still_t = self.now
+            return
+        if s.ordered_speed == 0 and not quiet:
+            # råken höll inte: vidare av oss själva när ingen fråga om en annan väntar
+            if self.now - task.still_t >= LEAD_RESUME_S and self.game.active_suggestion() is None \
+                    and not self.game.queue.has_kind("suggest"):
+                self._order_ahead(min(LEAD_SPIRAL_KN, self.own.max_speed()))
+                self.say("nav.lead.resume", {"here": r <= ICE_REPORT_NM})
             return
         if task.circle is None and r > LEAD_CENTER_NM:
             s.order_course(bearing_to(self.est_x, self.est_y, wp.x, wp.y))
@@ -158,6 +173,20 @@ class LeadMixin:
         if self.now - task.circle_t >= LEAD_ROUND_S:
             task.circle, task.again = None, True    # ytterst: in till mitten och ut igen, isen har drivit under tiden
         self._known_lead()
+
+    def _lead_vetoes(self, order: str) -> bool:
+        """Medan vi letar eller ligger i råken vid platsen: ingen annan föreslår att vi stoppar under en råk som är för kort för
+        skrovet (fixen och sambandstiden tar vi uppe), eller att vi går därifrån med en kurs. Inte medan fienden har oss."""
+        k = self.game.knowledge
+        if not self.lead_here() or self.lead_late() or k.hunted(self.now) or k.torpedo_alarm(self.now):
+            return False
+        parsed = [self.game.registry.parse(p) for p in split_orders(order)]
+        if isinstance(self.steer, Lead) and any(isinstance(o, GoToOpening) for o in parsed):
+            o = self.icemap.current or self.just_passed_opening() or self.best_opening()
+            return o is None or o.length_m < LEAD_MIN_M
+        latest = self.icemap.latest(self.now)
+        still = self.vak is not None or self.own.surfaced or self.ship.ordered_speed == 0 and latest is not None and latest.usable
+        return still and not self.ice_word() and any(isinstance(o, (SetCourse, TurnBy)) for o in parsed)
 
     def _known_lead(self) -> bool:
         """Isekolodet har redan sett en råk som duger vid platsen: föreslå den hellre än att leta vidare."""

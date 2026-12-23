@@ -552,6 +552,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 self.vak = None
                 if isinstance(self.steer, Wait):
                     self.steer = None           # kaptenen tar över farten: vi håller inte läget
+                if isinstance(self.steer, Lead) and v == 0:
+                    self.steer = None           # kaptenen stoppar: vi letar inte vidare av oss själva
                 if isinstance(self.steer, Follow):
                     self.steer.hold_speed = False   # kaptenen sätter farten själv
                 if astern:
@@ -685,7 +687,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         """Ingen i besättningen föreslår dykning där ordern förbjuder det, och ingen föreslår en fix
         i periskopet när kaptenen just beordrat oss ned. Vid kajen förbereds ett djup bara (7.6). Botten
         väntar medan fienden har oss, också ett förslag som redan står (`_bottom_vetoed`)."""
-        if self._bottom_vetoed(order):
+        if self._bottom_vetoed(order) or self._lead_vetoes(order):
             return True
         if bool(DIVE_ORDER.search(order.lower())) and self._dive_forbidden_here() and not self.own.sys.moored:
             return True

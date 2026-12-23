@@ -760,7 +760,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - *Dit och sökandet*: `sök råk`. Navigatören tar båten till platsen på 60 m eller djupare i 6 knop, 5 om det finns ett hot i plottet, rakt genom
     den och sedan i en spiral som når 1,2 nm efter 45 min; då börjar han om från mitten, för isen har drivit. Han
     föreslår att stoppa (`vak`) under öppningar på minst 150 m, eller att gå till en han redan loggat, och ytläge när hela skrovet ryms, som vid
-    drivstationen. Driver isen in över båten föreslår han att leta igen.
+    drivstationen. Håller råken inte går han vidare själv (`nav.lead.resume`); går båten ner ur den eller ligger tio minuter på
+    periskopdjup utan att vara klar föreslår han `sök råk` igen. Medan han letar föreslår ingen `vak` under en råk under 150 m, och ligger
+    vi i råken föreslår ingen en kurs därifrån (`_lead_vetoes`), utom när fienden har oss.
   - *Rapporten*: uppe i ytläge vid platsen föreslår radion den korta rapporten, som då säger hur isen är (`SentReport.ice`). Klart
     (`rapporterad`) när en sådan rapport är sänd inom 1,5 nm från platsen (och rapportens osäkerhet, högst 0,7) och började sändas före klockslaget.
     Ombord och hos staben prövas samma villkor (`dispatch.at_ice_place`). Visar en fix att vi är utanför föreslår navigatören att

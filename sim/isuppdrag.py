@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 ICE = "råken"
 ICE_NM = (4.0, 6.0)             # platsen så långt från stabens bild av båten
 ICE_MAX_S = 4 * 3600            # så länge gäller ordern från att den skrivs
-ICE_LEFT_S = 2 * 3600           # når ordern båten med mindre tid än så kvar hinner den knappast: staben drar tillbaka den
+ICE_LEFT_S = int(2.5 * 3600)    # når ordern båten med mindre tid än så kvar hinner den knappast: staben drar tillbaka den
 ICE_GRACE_S = 120               # efter klockslaget i ordern: en rapport som började sändas i tid hinner fram
 ICE_SIGMA_NM = 0.1              # platsen i ordern är exakt: det är besticket som är osäkert
 ICE_AHEAD_S = 45 * 60           # råkarna räknas dit isen drivit så här långt fram

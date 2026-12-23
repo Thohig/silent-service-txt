@@ -248,6 +248,92 @@ def test_no_new_opening_while_we_stand_under_a_good_one():
     assert not any(r.type in ("nav.vak.next", "nav.suggest.lead") for r in seen[n:])
 
 
+def test_nobody_turns_us_away_while_we_lie_in_the_lead():
+    """Mätningen (12 h, frö 4): plottets "kurs 144" trängde undan "ytläge", och båten gick ur råken."""
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    nav = _move(g, *t.at)
+    s = g.boat.state
+    s.depth = s.ordered_depth = 60.0
+    s.speed = s.ordered_speed = 0.0
+    w.env.ice.thickness_at = lambda x, y: 0.0
+    assert not nav.vetoes("kurs 144")                   # ingen order om isen: som förut
+    _tell(th, w, g, t)
+    _run(games, sea, 30)
+    assert nav.vetoes("kurs 144") and not nav.vetoes("ytläge") and not nav.vetoes("djup 100, fart 4")
+    g.knowledge.hunt_t = g.now
+    if g.knowledge.hunted(g.now):
+        assert not nav.vetoes("kurs 144")               # undan går före uppdraget
+
+
+def test_no_stop_under_a_lead_too_short_for_the_hull_while_we_search():
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    _tell(th, w, g, t)
+    nav = _move(g, *t.at)
+    s = g.boat.state
+    s.depth = s.ordered_depth = 60.0
+    s.speed = s.ordered_speed = 4.0
+    nav.steer = Lead()
+    x0, y0 = t.at
+    w.env.ice.thickness_at = lambda x, y: 0.0 if distance(x, y, x0, y0) < 0.03 else 3.0       # drygt hundra meter
+    seen = _reports(g)
+    for _ in range(300):
+        _run(games, sea, 1)
+        if nav.opening_now() is not None:
+            assert nav.vetoes("vak")
+    assert not any(r.data.get("order") == "vak" for r in seen)
+
+
+def test_the_search_goes_on_by_itself_after_a_lead_that_did_not_hold():
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    _tell(th, w, g, t)
+    _run(games, sea, 30)
+    g.command("nej")
+    nav = _move(g, *t.at)
+    s = g.boat.state
+    s.depth = s.ordered_depth = 60.0
+    s.speed = s.ordered_speed = 0.0
+    w.env.ice.thickness_at = lambda x, y: 3.0
+    nav.steer = Lead()
+    seen = _reports(g)
+    _run(games, sea, 90)
+    assert s.ordered_speed > 0 and [r.type for r in seen].count("nav.lead.resume") == 1
+    g.command("fart 0")                                 # kaptenen stoppar själv: då letar ingen vidare
+    _run(games, sea, 90)
+    assert nav.steer is None and s.ordered_speed == 0
+
+
+def test_after_ten_minutes_at_the_masts_the_navigator_wants_on():
+    """Mätningen (12 h, frö 7): en fix på vägen, och sedan låg båten kvar på periskopdjup tills isen drev in efter 45 minuter."""
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    _tell(th, w, g, t)
+    _run(games, sea, 30)
+    g.command("nej")
+    nav = g.station(NavigationStation)
+    s = g.boat.state
+    s.depth = s.ordered_depth = 17.0
+    s.speed = s.ordered_speed = 0.0
+    w.env.ice.thickness_at = lambda x, y: 0.0
+    nav.steer = Lead()
+    nav._lead_masts_t = g.now
+    nav._radio_waiting = lambda: False
+    seen = _reports(g)
+    _run(games, sea, 540)
+    assert not any(r.type == "nav.suggest.lead" for r in seen)
+    for _ in range(300):
+        _run(games, sea, 1)
+        if g.active_suggestion() is not None and "sök råk" not in g.active_suggestion()[0]:
+            g.command("nej")
+    assert any(r.type == "nav.suggest.lead" and "djup 60, sök råk" in r.text for r in seen)
+
+
 def test_the_report_says_how_the_ice_is_and_ends_the_order():
     sea, games, th = _two()
     w, g = sea.world, games[0]

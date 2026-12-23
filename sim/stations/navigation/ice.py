@@ -545,12 +545,12 @@ class IceMixin:
                          order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=600)
         if not self.under_ice():
             return
-        if s.speed < 0.3 and s.ordered_speed == 0 and self.vak is None \
+        if s.speed < 0.3 and s.ordered_speed == 0 and self.vak is None and not isinstance(self.steer, Lead) \
                 and "depth" not in s.changing() and not self.game.queue.has_kind("suggest") \
                 and self.game.active_suggestion() is None:
             # (inte när ett förslag står obesvarat: arktis-kort frö 3 fick "öppning 6, 80 meter" och 6 s
             # senare "sök vidare")
-            # stilla under isen: gå till en känd öppning eller fortsätt söka
+            # stilla under isen (medan vi letar råken vid platsen går navigatören vidare själv, `_lead_step`): gå till en känd öppning eller fortsätt söka
             o = self.best_opening()
             d = self.opening_data(o) if o is not None else None
             if d is not None and d["range"] > 150:
