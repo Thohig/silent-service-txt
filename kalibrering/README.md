@@ -847,7 +847,14 @@ spelaren). Under isen finns ingen jakt att höra; där är det telegrammen.
 Clyde med tre medbåtar höll inte (frön 41–48): jagad tid 17 ⇒ 32, 31 ⇒ 39 (fred), 9 ⇒ 14 och 17 ⇒ 19 % (krig), förluster 3 ⇒ 5. Två orsaker: en medbåts
 pejlade sändning kallade dit jaktgruppen (rättat, `medbatar.draws_hunters`), och gruppen som kom för spelarens egen sändning stannade längre
 med fyra båtar att hitta (ja-boten i fred, 5 h: jagad enligt besättningen 14 % utan, 19 med en, 28 med tre). Därför högst en där (`AreaDef.staff_most`).
-Med en medbåt, frön 49–64: mäts.
+Med en medbåt, 16 frön som ingen inställning sett (49–64):
+
+| Clyde, bot | jagad tid, fred | jagad tid, krig | förluster | uppgifter | märks per timme |
+|---|---|---|---|---|---|
+| ja | 8 ⇒ 11 % | 7 ⇒ 11 % | 4 ⇒ 3 | 96 ⇒ 98 | 0,4 och 0,3 |
+| verktyg | 19 ⇒ 22 % | 10 ⇒ 10 % | 4 ⇒ 5 | 91 ⇒ 92 | 0,3 och 0,4 |
+
+Förlusterna är desamma, den jagade tiden fortfarande 2–4 procentenheter högre i tre av fyra lägen. Vill man ha noll skillnad: `staff_most=0`.
 
 Lasten (`omraden_last.py`, Linux i molnet, fyra kärnor, inte servern):
 
