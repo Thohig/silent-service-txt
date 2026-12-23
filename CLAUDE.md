@@ -201,12 +201,12 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   (medietangenter på Mac) och ctrl-tangenter som orderraden (`Input`) redan använder.
 - **Ryska** (`sim/russian.py`): fasta fraser i `WORDS` (translitterering, kyrilliska, svensk
   betydelse). Skriv dem med `ru("Jest")` i fraserna; betydelsen ska framgå av svensk text bredvid,
-  aldrig siffror eller bedömningar på ryska. `segments()` delar texten; talet läser ryskan med
-  `RU_VOICE` (Milena) och resten med Alva. Ordlistan visas i `hjälp`. Stridslarm (`off.battle_stations`,
+  aldrig siffror eller bedömningar på ryska. `segments()` delar texten; verkstadens tal läser ryskan med
+  `RU_VOICE` (Milena) och resten med Alva (klienten läser inte upp ryskan, se nedan). Ordlistan visas i `hjälp`. Stridslarm (`off.battle_stations`,
   revun) när jakttecken kommer efter 30 min lugn (snabb pingtakt räknas bara med starka pingar,
   ≥ 142 dB mottaget, ~8 nm: `PING_NEAR_RL`; svagare ger `sonar.ping.fast_far` utan larm); avdelningarna rapporterar (`eng.inspected`)
   60 s efter haverilarm eller kraftig tryckvåg.
-- **Ryskt tal**: varje station registrerar `RU_PHRASES` med `phrases.register_ru()` ur samma `data`;
+- **Ryskt tal** (bara verkstaden sedan 2026-12-23; replikerna ska städas, `docs/TODO.md`): varje station registrerar `RU_PHRASES` med `phrases.register_ru()` ur samma `data`;
   `render()` fyller `Report.speech` (kyrilliskt), annars `russian.fallback()` (vem som rapporterar).
   Vad som läses upp avgör talnivån i `ui/audio.py` (`tal viktigt` standard, `allt`, `larm`, `av`) efter rapportens
   rang, som `phrases.render` fyller i (`Report.rank` ur `phrases.speech_rank`, `ROUTINE_TYPES`; `Report.spoken`), så att
@@ -217,7 +217,11 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   läses upp: systemrader och tabeller). Svensk fritext i `data` (t.ex. `reason`) läses inte på ryska:
   lägg en nyckel bredvid (`why`) eller säg det allmänt ("Выполнить не могу").
   Talsyntesen i terminalen bor bara i `ui/voices.py` (`backend()`, `MacSay`: röst per språk, `start`, `render`); `say`
-  utanför den filen fångas av `tests/test_voices.py`. Webbklienten talar med webbläsarens talsyntes (`web/client/src/tal.ts`).
+  utanför den filen fångas av `tests/test_voices.py`. 
+- **Talet i webbklienten** (`web/client/src/tal.ts`, webbläsarens talsyntes): besättningen talar svenska, med och utan rysk röst i
+  webbläsaren. `BESATTNINGEN` är enda platsen för röstens språk. De ryska formlerna i texten läses inte upp (`ryska.ts`
+  `utanRyska`; är hela repliken rysk läses betydelsen, kvittensen "Uppfattat"). `Report.speech` används inte. Rysk text står kvar
+  överallt. Bara Radio Moskva hörs på ryska: inspelad i menyn, webbläsarens ryska röst i radiohytten (`RADIO_MOSKVA`).
 - **Webbversionen** (`web/`, GitHub Pages; sedan bytet M8, `docs/BYTET.md`) är webbklienten `web/client/` (TypeScript,
   esbuild): menyn, Världen och Flerspel mot servern, och uppdragen i en Web Worker (`src/worker.ts`, `ensam.ts`) som kör
   `sim/` i Pyodide (`web/worker.py`, `Ensam`: ett rum med en båt, uppvärmningen i steg med `Game.warm_up_steps`, inga

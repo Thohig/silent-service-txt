@@ -62,6 +62,9 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Utreda
 
+- **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
+  `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
+  protokollet, och `tal ryska` i verkstaden. Ordlistan (`WORDS`, `ru()`), all rysk text och Radio Moskvas `ru` ska stå kvar.
 - **Starpom lämnar befälet åt en utloggad kapten** (V6, 2026-12-20, `kalibrering/anslutningsprov.py`): när rummet låtit
   starpom ta befälet för en kapten som loggat ut (`Seat.hand_over`, `by=BY_ROOM`) och ett larm på nivån fara kommer
   (`starpom.alarm_level`, alla larm som inte står i `ALARM_LEVELS`: pingar nära, sjunkbomber …), kallar starpom
@@ -88,6 +91,10 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Beslut som väntar på kaptenen
 
+- **Radio Moskva i radiohytten** (2026-12-23): bara menyns sex sändningar är inspelade. I radiohytten läser webbläsarens ryska
+  röst, och utan en sådan hörs den svenska översättningen. Ska patrullens tolv sändningar (`sim/broadcasts.py`) också spelas in, så
+  att alla hör dem? Tre har samma text som en inspelning i menyn. Inspelningarna görs med Milena, och Apples licens gäller
+  personligt bruk (`web/README.md`, `spela_in_radio.py`).
 - **Uppdraget ur menyn** (9.2, 2026-12-23): den som är ensam i ett hav ber om ett uppdrag i radion (`begär uppdrag spaning`), och
   alla får en order vid inträdet. Planen (M9) vill ha det också i menyn, under havet. Det är inte byggt: ett nytt val i menyn syns
   för spelarna, och menyn byggs om i molnet (KN2, KN3, MV1). Ska det in efter dem, eller räcker radion?
