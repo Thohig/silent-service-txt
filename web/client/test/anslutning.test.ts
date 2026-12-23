@@ -41,7 +41,7 @@ function upp(oppning: Oppning = { op: "create", room: "duell-ovning" }) {
     sandning: (_s, h) => logg.push(`push ${h.length}`),
     nere: (skal, igen) => logg.push(`nere ${skal} ${igen}`),
     ovissa: (o) => logg.push(`ovissa ${o.join("|")}`),
-    kastade: (o) => logg.push(`kastade ${o.join("|")}`),
+    kastade: (o) => logg.push(`kastade ${o.map((k) => k.order).join("|")}`),
   };
   let tid = 0;
   const a = new Anslutning("ws://x/k114", oppning, lyssnare, minne,
@@ -369,6 +369,29 @@ describe("anslutningen efter granskningen", () => {
     sockets[1]!.tar(med({ nr: 1, forb: "f2" }, fixtur.hello));
     sockets[1]!.tar(med({ nr: 2, kastade: [[lop, "eld S-1"], [lop + 9, "fart 5"]] }, fixtur.pushes[0]!));
     expect(logg.filter((x) => /^(kastade|ovissa)/.test(x))).toEqual(["kastade eld S-1", "kastade fart 5"]);
+  });
+
+  it("ingen order före hälsningen på den nya förbindelsen: den hade gått utan nummer och gällt hur sent som helst", () => {
+    const { a, sockets, logg, vanta, skickade } = numrerad();
+    sockets[0]!.close(1006);
+    vanta(1);
+    sockets[1]!.oppnas();
+    expect(a.order("eld 1")).toBe(false);
+    expect(skickade(1)).toEqual([]);
+    sockets[1]!.tar(med({ nr: 1, forb: "f2" }, fixtur.hello));
+    expect(a.order("eld 1")).toBe(true);
+    expect(skickade(1)).toMatchObject([{ a: ["eld 1"], sedd: 1 }]);
+    expect(logg.filter((x) => x.startsWith("ovissa"))).toEqual([]);
+  });
+
+  it("de kastade orderna kvitteras genast, också när de redan är sagda, och bara då", () => {
+    const { sockets } = numrerad();
+    const kvitton = () => sockets[0]!.sent.map((x) => JSON.parse(x) as { op: string }).filter((x) => x.op === "sedd");
+    expect(kvitton()).toEqual([]);
+    sockets[0]!.tar(med({ nr: 3, kastade: [[7, "eld 1", 0]] }));
+    sockets[0]!.tar(med({ nr: 4 }));
+    sockets[0]!.tar(med({ nr: 5, kastade: [[7, "eld 1", 2]] }));
+    expect(kvitton()).toEqual([{ op: "sedd", sedd: 3 }, { op: "sedd", sedd: 5 }]);
   });
 
   it("en kapten är borta och servern ger livstecken: förbindelsen prövas mot det", () => {

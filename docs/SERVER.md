@@ -318,16 +318,20 @@ En order kan ligga i nätets buffert när förbindelsen dör och komma fram minu
 om den gäller (`server/forbindelse.py`, `Link`), aldrig med klientens. Fälten ligger bredvid `hello` och `push` i meddelandet:
 
 - **Från servern:** `nr` i varje sändning (hälsningen är 1, och bär också förbindelsens namn `forb`), `kvitto` (löpnumren på de
-  verkställda orderna) och `kastade` (`[[lop, order], …]`).
+  verkställda orderna) och `kastade` (`[[lop, order, sekunder sedan], …]`).
 - **Från klienten:** `sedd` (den senaste sändningen den fått) och `lop` i ordern, och `ersatter` (förra förbindelsens `forb`) när den
-  går in igen.
+  går in igen. Klienten ger ingen order förrän hälsningen kommit på just den förbindelsen, så att ordern alltid har ett nummer.
 - **För sent:** en order kastas när det gått mer än 10 s (`LATE_S`) sedan den äldsta sändning klienten inte sett gick ut. Har servern
   själv varit tyst är ordern alltså inte gammal, och ett nät med 2–3 s åt varje håll är långt från gränsen. En order på en
   förbindelse som samma kapten ersatt kastas alltid.
-- **Beskedet** upprepas på nästa förbindelse tills klienten visat att den fått det (högst 10 order, 10 min).
+- **Beskedet** upprepas på nästa förbindelse tills klienten visat att den fått det (högst 10 order, 10 min). Klienten kvitterar genast
+  (`{"op": "sedd", "sedd": nr}`), så att en omladdad sida inte säger det igen, och raden säger hur länge sedan det var.
 - **Livstecknet:** den som inte hört något på 10 s (`LIFE_S`) får en sändning med bara `nr`, också när havet står still för en kapten
   som är `borta`. Kvittenser som ingen sändning tar med går inom en halv sekund.
-- **I världen** säger områdets process att ordern är verkställd med ramen `q`; en kastad order når aldrig processen. Rummet,
+  I världen går livstecknet bara när områdets process hörts av de senaste 8 s (`ALIVE_S`; den säger till var 5:e, ramen `p`): hänger
+  havet märker klienten det efter 20 s och byter förbindelse, som när nätet dör.
+- **I världen** säger områdets process att ordern är verkställd med ramen `q`; en kastad order når aldrig processen. Lobbyn skickar med när
+  den tog emot ordern, och har den legat över 10 s i röret till en process som hängt ger området den inte (ramen `s`). Rummet,
   journalen och sparfilerna vet inget om numren, så uppspelningen är som förut.
 - **Äldre sidor**, `remote.PushGame` och botarna skickar inte fälten: deras order gäller som förut. `PROTOCOL` är oförändrat.
 

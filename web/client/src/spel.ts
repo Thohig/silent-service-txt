@@ -90,11 +90,12 @@ export class Spel {
   /** Kaptenens `fel` som rummet antecknat i den senaste sändningen (sim/net.py `Seat.noted`, planens V3). */
   antecknat = 0;
   /** Bredvid `hello` och `push` (server/forbindelse.py; `nr` null från en äldre server och i ensamspelet): sändningens
-   * nummer, förbindelsens namn, löpnumren på orderna som är verkställda, och orderna som kom för sent och kastades. */
+   * nummer, förbindelsens namn, löpnumren på orderna som är verkställda, och orderna som kom för sent och kastades
+   * (löpnumret, ordern och hur många sekunder sedan). */
   nr: number | null = null;
   forb: string | null = null;
   kvitto: number[] = [];
-  kastade: [number | null, string][] = [];
+  kastade: [number | null, string, number?][] = [];
   /** Områdets fasta kort, hämtat innan klienten går in (7.5). */
   kort: Kortfil | null = null;
   private chart = new ChartTable();
@@ -109,7 +110,7 @@ export class Spel {
     this.nr = (msg["nr"] as number | undefined) ?? null;
     this.forb = (msg["forb"] as string | undefined) ?? null;
     this.kvitto = (msg["kvitto"] as number[] | undefined) ?? [];
-    this.kastade = (msg["kastade"] as [number | null, string][] | undefined) ?? [];
+    this.kastade = (msg["kastade"] as [number | null, string, number?][] | undefined) ?? [];
     if ("error" in msg) throw new ServerFel(String(msg["error"]), (msg["har"] as unknown as HarBat | undefined) ?? null,
       (msg["borta"] as unknown as Borta | undefined) ?? null, (msg["omplacerad"] as unknown as Omplacerad | undefined) ?? null);
     if ("overfart" in msg) {

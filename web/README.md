@@ -94,7 +94,8 @@ livstecken var 10:e sekund (`LIV_S`), och då är gränsen 15 s; vakten byter f�
 **Order som inte kom fram i tid** (`server/forbindelse.py`, `docs/SERVER.md` § 3): ordern bär numret på den senaste sändningen
 klienten fått (`sedd`) och ett löpnummer (`lop`). Servern kvitterar löpnumren (`kvitto`); de okvitterade när förbindelsen dör står i
 loggen som osäkra. En order som legat i nätets buffert kastar servern (`kastade`), och loggen säger det en gång, också på nästa
-förbindelse (`ersatter`). Klienten skickar aldrig om en order. Utan `nr` i sändningarna (en äldre server) gissar den som förut:
+förbindelse (`ersatter`); klienten kvitterar beskedet (`sedd`), så att det inte kommer igen när sidan laddas om. Ingen order går
+förrän hälsningen kommit på den nya förbindelsen. Klienten skickar aldrig om en order. Utan `nr` i sändningarna (en äldre server) gissar den som förut:
 `SVAR_S`, och 120 s tystnad medan en kapten är borta.
 
 ### Ensamspelet i klienten (M6.4)

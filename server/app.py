@@ -62,7 +62,7 @@ from sim.overfart import AREA, AREA_NAMES, DEEP, WORLD, hours, leg
 from sim.remote import PROTOCOL
 
 from . import granser, handelser
-from .forbindelse import LIFE_CHECK_S, Link, Links, order_fields
+from .forbindelse import LIFE_CHECK_S, Link, Links, order_fields, seen_text
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
 from .hamnen import ClosedHarbor
@@ -374,6 +374,8 @@ class Server:
                 if self._presence(bucket, msg):
                     seat.touch()
                     continue
+                if self._seen(bucket, msg, link):
+                    continue
                 text = self._limit(bucket, msg)
                 sedd, lop = order_fields(msg)
                 if not link.takes(sedd, lop, text):
@@ -406,6 +408,15 @@ class Server:
             return False
         if not bucket.take(time.monotonic()):
             raise LobbyError(TOO_FAST)
+        return True
+
+    def _seen(self, bucket: granser.Bucket, msg, link: Link) -> bool:
+        """Klienten har visat de kastade orderna för kaptenen (`forbindelse.seen_text`): ur samma hink."""
+        if (nr := seen_text(msg)) is None:
+            return False
+        if not bucket.take(time.monotonic()):
+            raise LobbyError(TOO_FAST)
+        self.links.heard(link, nr)
         return True
 
     def _limit(self, bucket: granser.Bucket, msg) -> str:
@@ -443,6 +454,7 @@ class Server:
         c = next(self._ids)
         self.area_conns[c] = ws
         link = self.links.enter(ws, me)
+        link.alive = lambda: self.areas.alive(key)      # `key` som den är då: en båt på överfart byter område nedan
         if ws in self.who:
             self.who[ws].update(spelare=me, omrade=key, c=c)
         area: AreaProcess | None = None
@@ -481,6 +493,8 @@ class Server:
                 if self._presence(bucket, msg):
                     area.touch(c)
                     continue
+                if self._seen(bucket, msg, link):
+                    continue
                 text = self._limit(bucket, msg)
                 sedd, lop = order_fields(msg)
                 if not link.takes(sedd, lop, text):
@@ -488,7 +502,8 @@ class Server:
                 if mark_text(text) is not None and not self.guard.mark(addr):
                     link.done(lop)
                     continue                            # för många `fel` från adressen: går inte till området
-                area.message(c, json.dumps({"op": "command", "a": [text]}, ensure_ascii=False), lop)
+                area.message(c, json.dumps({"op": "command", "a": [text]}, ensure_ascii=False), lop,
+                             time.monotonic() if sedd is not None else None)
         finally:
             self.guard.boat_out(addr)
             self.area_conns.pop(c, None)
@@ -688,6 +703,10 @@ class Server:
         return bool(area.conns - {c}) and self.guard.grace(owner(player), connected_s)
 
     async def _deliver(self, c: int, kind: str, text: str) -> None:
+        if kind == "s":                             # ordern låg för länge i röret: också om förbindelsen är borta nu
+            late = json.loads(text)
+            self.links.drop(late["spelare"], late["lop"], late["order"])
+            return
         ws = self.area_conns.get(c)
         if ws is None:
             return

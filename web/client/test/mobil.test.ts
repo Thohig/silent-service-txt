@@ -192,8 +192,10 @@ describe("förbindelsen", () => {
     const { skarm, order } = telefon();
     skarm.ovissa(["kurs 090", "djup 120"]);
     expect(skarm.logg.rader.at(-1)).toContain("osäkert om de senaste orderna kom fram: kurs 090, djup 120");
-    skarm.kastade(["eld S-1"]);
-    expect(skarm.logg.rader.at(-1)).toContain('Ordern "eld S-1" kom fram för sent (förbindelsen var bruten) och gavs inte');
+    skarm.kastade([{ order: "eld S-1", sedan: 1 }]);
+    expect(skarm.logg.rader.at(-1)).toContain('Ordern "eld S-1" kom fram för sent (förbindelsen eller servern stod still) och gavs inte');
+    skarm.kastade([{ order: "eld S-1", sedan: 45 }, { order: "fart 5", sedan: 170 }]);      // sidan laddades om: när det var
+    expect(skarm.logg.rader.at(-1)).toContain('Orderna "eld S-1" (för 45 s sedan), "fart 5" (för 3 min sedan) kom fram för sent');
     expect(order).toEqual([]);
   });
 

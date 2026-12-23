@@ -58,6 +58,9 @@ export interface Forvaring { getItem(k: string): string | null; setItem(k: strin
 export type Oppning = { op: "create"; room: string } | { op: "join"; code: string; token?: string }
   | { op: "enter"; area: string; player?: string; kort?: string; lamna?: string[]; erbjud?: string[]; igen?: true };
 
+/** En order som servern inte gav båten, och hur många sekunder sedan. */
+export interface Kastad { order: string; sedan: number }
+
 export interface Lyssnare {
   hello(spel: Spel): void;
   sandning(spel: Spel, handelser: Handelse[]): void;
@@ -68,8 +71,8 @@ export interface Lyssnare {
   nere(skal: string, igen: number | null): void;
   /** Orderna som ingen sändning följde innan förbindelsen dog: de kan ha gått förlorade (skickas aldrig om av sig själva). */
   ovissa?(order: readonly string[]): void;
-  /** Order som kom fram för sent (de låg i en död förbindelse) och som servern därför inte gav båten. */
-  kastade?(order: readonly string[]): void;
+  /** Order som kom fram för sent (de låg i en död förbindelse) och som servern därför inte gav båten. Servern kvitteras först efteråt. */
+  kastade?(order: readonly Kastad[]): void;
   /** Spelaren har en båt i ett annat hav (H2): fråga om han lämnar den. Utan: `nere` med serverns text. */
   har?(bat: HarBat): void;
   /** Platsen har gått till en annan kapten medan spelaren var borta (7.10): serverns text, och han väljer hav igen. */
@@ -183,7 +186,8 @@ export class Anslutning {
   private vakt: ReturnType<typeof setInterval> | null = null;
   private start: number | null = null;          // första försöket, tills en hälsning kommit
   private senastHord = 0;
-  private haftHello = false;
+  private haftHello = false;                    // någon gång
+  private halsad = false;                       // på den här förbindelsen: först då vet vi numret som ordern ska bära
   private senastSkickad = -Infinity;            // en order eller närvaron
   private sedd: number | null = null;           // numret på den senaste sändningen; null: en äldre server
   private forb: string | null = null;           // förbindelsens namn hos servern, också efter att den dött
@@ -220,6 +224,7 @@ export class Anslutning {
     }
     this.ws = ws;
     this.sedd = null;
+    this.halsad = false;
     let slutSkal = "";
     let har: HarBat | null = null;
     let tagen: Borta | null = null;
@@ -253,6 +258,7 @@ export class Anslutning {
         this.forsok = 0;
         this.start = null;
         this.haftHello = true;
+        this.halsad = true;
         if (this.oppning.op === "enter") {       // båten lämnad och erbjudandena framme: inte igen efter ett avbrott
           const { lamna: _, erbjud: __, ...utan } = this.oppning;
           this.oppning = utan;
@@ -362,10 +368,14 @@ export class Anslutning {
 
   /** Servern säger det tills den vet att vi fått det, också på nästa förbindelse: kaptenen får veta det en gång. */
   private sagKastade(): void {
+    if (!this.spel.kastade.length) return;
     const nya = this.spel.kastade.filter(([lop, order]) => !this.sagda.has(`${lop} ${order}`));
-    if (!nya.length) return;
     for (const [lop, order] of nya) this.sagda.add(`${lop} ${order}`);
-    this.lyssnare.kastade?.(nya.map(([, order]) => order));
+    if (nya.length) this.lyssnare.kastade?.(nya.map(([, order, s]) => ({ order, sedan: s ?? 0 })));
+    // sagt: annars säger servern det igen när sidan laddats om
+    if (this.sedd === null || this.ws?.readyState !== 1) return;
+    this.hink -= 1;                              // serverns hink räknar den också (den är större än vår)
+    this.ws.send(JSON.stringify({ op: "sedd", sedd: this.sedd }));
   }
 
   private sagOvissa(): void {
@@ -422,10 +432,10 @@ export class Anslutning {
     this.vakt = null;
   }
 
-  /** En order till båten. Falskt: inte skickad (ingen förbindelse, tom, för lång eller för tät). */
+  /** En order till båten. Falskt: inte skickad (ingen förbindelse, ingen hälsning på den än, tom, för lång eller för tät). */
   order(text: string): boolean {
     const t = text.trim();
-    if (!t || t.length > MAX_ORDER || !this.ws || this.ws.readyState !== 1 || !this.haftHello) return false;
+    if (!t || t.length > MAX_ORDER || !this.ws || this.ws.readyState !== 1 || !this.halsad) return false;
     const nu = this.nu();
     if (this.hors && nu - this.senastHord > this.tystOrderS) {
       this.vakna();                              // pröva den genast
@@ -445,7 +455,7 @@ export class Anslutning {
   /** Kaptenen rörde en tangent eller musen (planens A3): i världen högst var `NARVARO_S`, och inte strax efter en
    * order (den räknas också). Falskt: inget skickat. */
   narvaro(): boolean {
-    if (this.oppning.op !== "enter" || !this.ws || this.ws.readyState !== 1 || !this.haftHello) return false;
+    if (this.oppning.op !== "enter" || !this.ws || this.ws.readyState !== 1 || !this.halsad) return false;
     const nu = this.nu();
     if (nu - this.senastSkickad < NARVARO_S) return false;
     this.hink = Math.min(TAKT_FOLJD, this.hink + Math.max(0, nu - this.hinkT) * TAKT_PER_S);

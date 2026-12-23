@@ -9,8 +9,11 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   den kommer för sent eller på en förbindelse som ersatts, och loggen säger vilken order som inte gavs. Ett långsamt nät förlorar inget.
 - **Loggen** säger bara att en order är osäker om servern inte kvitterat den, inte längre alla från de sista 10 sekunderna.
 - **En kapten borta:** servern ger ett livstecken var 10:e sekund, så en död förbindelse märks på 20 s i stället för 140.
+- **Hänger ett hav** (dess process) säger servern inte längre att det lever, och en order som legat där över 10 s ges inte.
+- **Efter ett avbrott** går ingen order förrän servern hälsat på den nya förbindelsen. Beskedet om en kastad order sägs en gång, också om
+  sidan laddas om, och säger hur länge sedan det var.
 - **Äldre sidor och botarna** påverkas inte; protokollet och sparfilerna är oförändrade.
-- **Var:** `server/forbindelse.py` (ny), `server/app.py`, `server/omrade.py` (ramen `q`), `web/client/src/anslutning.ts`, `spel.ts`,
+- **Var:** `server/forbindelse.py` (ny), `server/app.py`, `server/omrade.py` (ramarna `q`, `s` och `p`), `web/client/src/anslutning.ts`, `spel.ts`,
   `skarm.ts`, `main.ts`. Tester: `tests/test_forbindelse.py`, `test/anslutning.test.ts`. `docs/SERVER.md` § 3.
 
 ## 2026-12-23 – KN2 och MV1 efter granskningen

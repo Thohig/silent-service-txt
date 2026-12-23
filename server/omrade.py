@@ -20,7 +20,8 @@ Delarna:
   och sedan texten, sorterna `o` (skicka till anslutningen), `e` (fel: stäng anslutningen), `f` och `k` (en båt har lämnat området, eller kommit in,
   `server/overfarter.py`), `t` (en frånvarande kaptens plats har gått till en annan, `server/overgivna.py`), `b` (kaptenen på
   anslutningen har förlorat sin plats och inte fått veta det: ingen ny båt, lobbyn säger det), `w` (området är
-  fullt: båten väntar vid kanten), `l` (området är laddat: lobbyn startar nästa), `m` (kaptenerna har röstat för att en båt omplaceras, `server/omplacering.py`) och `x` (sparat, stänger).
+  fullt: båten väntar vid kanten), `l` (området är laddat: lobbyn startar nästa), `p` (pulsen, var `BEAT_S`: processen går), `q` och `s` (en order är
+  verkställd, eller låg för länge i röret och gavs inte, `server/forbindelse.py`), `m` (kaptenerna har röstat för att en båt omplaceras, `server/omplacering.py`) och `x` (sparat, stänger).
   Allt annat som skrivs till stdout går till stderr. Tar stdin slut (lobbyn borta) eller kommer SIGTERM/SIGINT:
   spara och sluta. Området sparas också när en kapten går och var 5:e spelminut (`SAVE_EVERY_GAME_S`), så att en
   process som dödas (minnet, systemd) bara förlorar det senaste. En rad som inte går att läsa hoppas över; faller
@@ -67,7 +68,7 @@ from sim.sea import Sea
 from sim.state import EPOCH
 from sim.weapons import Torpedo
 
-from . import handelser, sparande
+from . import forbindelse, handelser, sparande
 from .handelser import EventLog, Stay, Watch, short
 from .omplacering import Moves
 from .spelare import NO_KEY, owner, valid_key
@@ -84,6 +85,8 @@ VERSION = 9                     # 2 (M5.2): båten hör till spelarens nyckel (`
 CLOSE_TIMEOUT_S = 20.0          # så länge väntar lobbyn på att ett område sparat och stängt
 START_TIMEOUT_S = 60.0          # så länge väntar lobbyn högst på att ett område laddats innan den startar nästa (V2)
 ASK_TIMEOUT_S = 60.0            # lobbyns fråga om en spelares båt: processen kan behöva starta och läsa filen först
+BEAT_S = 5.0                   # så ofta säger processen att den går, också när havet står still (ramen `p`)
+ALIVE_S = 8.0                  # hörs den inte så länge hänger den: inget livstecken till klienterna (under forbindelse.LIFE_S)
 SAVE_EVERY_GAME_S = 300.0       # området sparas under spelet var 5:e spelminut (en process kan dö utan att hinna spara)
 SAVE_MIN_REAL_S = 30.0          # … men högst var 30:e verklig sekund (i hög tidskomprimering)
 MARK_SAVE_GAP_S = 30.0          # en markering (`fel`) sparar genast, men högst var 30:e verklig sekund: fler går med nästa
@@ -1049,12 +1052,17 @@ class Area:
             msg["hello"]["epoch_end"] = ended
         return json.dumps(msg)
 
-    def message(self, c: int, text: str, lop: int | None = None) -> list[tuple[int, str, str]]:
+    def message(self, c: int, text: str, lop: int | None = None, got: float | None = None) -> list[tuple[int, str, str]]:
         """En order från anslutningen c. lop: klientens löpnummer; ramen `q` säger lobbyn att ordern är verkställd, före
-        svaret så att kvittensen följer med det (`server/forbindelse.py`)."""
+        svaret så att kvittensen följer med det (`server/forbindelse.py`). got: när lobbyn tog emot ordern
+        (`time.monotonic`, samma klocka i alla processer på datorn); har den legat längre än `LATE_S` i röret, för att
+        processen hängt, ges den inte, och ramen `s` säger lobbyn det. None: en äldre sida, ordern gäller alltid."""
         seat = self.conns.get(c)
         if seat is None:
             return []
+        if got is not None and time.monotonic() - got > forbindelse.LATE_S:
+            late = {"spelare": self.owners[seat.n], "lop": lop, "order": json.loads(text)["a"][0]}
+            return [(c, "s", json.dumps(late, ensure_ascii=False))]
         # den senaste markeringen före ordern: en ny syns på att den sista är en annan (inte på längden, som står
         # still när rummet har sina `MARKS_KEPT`)
         last = self.room.marks[-1] if self.room.marks else None
@@ -1485,7 +1493,7 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                     elif op == "kvitto_plats":      # … och beskedet till den som förlorat sin plats (7.10)
                         area.told(str(msg["id"]))
                     elif op == "msg":
-                        emit(area.message(int(msg["c"]), str(msg["text"]), msg.get("lop")))
+                        emit(area.message(int(msg["c"]), str(msg["text"]), msg.get("lop"), msg.get("t")))
                     elif op == "touch":
                         area.touch(int(msg["c"]))
                     elif op == "leave":
@@ -1509,9 +1517,13 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
     emit([(-1, "l", "")])                           # laddat: lobbyn får starta nästa
 
     async def clock() -> None:
+        beat = time.monotonic()
         try:
             while True:
                 await asyncio.sleep(0.05)
+                if time.monotonic() - beat >= BEAT_S:
+                    beat = time.monotonic()
+                    emit([(-1, "p", "")])
                 emit(area.frame())
                 if area.save_due():
                     save()
@@ -1572,6 +1584,7 @@ class AreaProcess:
         # bara de räknas mot områdets `BOATS`
         self.aboard: set[int] = set()
         self.proc: asyncio.subprocess.Process | None = None
+        self.heard_t = time.monotonic()             # när processen senast hördes av (vilken ram som helst)
         self.closing = False
         self.done = asyncio.Event()
         self._reader: asyncio.Task | None = None
@@ -1601,6 +1614,11 @@ class AreaProcess:
             self._send({"op": "varldstakt", "tak": cap})
 
     @property
+    def alive(self) -> bool:
+        """Processen går: den har hörts av nyss (`BEAT_S`)."""
+        return not self.done.is_set() and time.monotonic() - self.heard_t < ALIVE_S
+
+    @property
     def old_world(self) -> bool:
         """Spelar kaptenerna klart i en värld som är slut?"""
         return self.world is not None and self.number is not None and self.number < self.world.number
@@ -1610,6 +1628,7 @@ class AreaProcess:
         try:
             while (f := await read_frame(self.proc.stdout)) is not None:
                 c, kind, text = f
+                self.heard_t = time.monotonic()
                 if kind == "a":
                     fut = self._asks.pop(c, None)
                     if fut is not None and not fut.done():
@@ -1654,6 +1673,8 @@ class AreaProcess:
                             self._send({"op": "kvitto", "id": post["id"]})
                     except Exception as e:
                         print(f"{self.key}: överfarten: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+                elif kind == "s":                   # en för sen order: kaptenen ska veta det också om han bytt förbindelse
+                    await self.deliver(c, kind, text)
                 elif c >= 0 and c in self.conns:
                     if kind == "o":
                         self.aboard.add(c)
@@ -1720,8 +1741,9 @@ class AreaProcess:
             self._asks.pop(q, None)
             return None
 
-    def message(self, c: int, text: str, lop: int | None = None) -> None:
-        self._send({"op": "msg", "c": c, "text": text, **({"lop": lop} if lop is not None else {})})
+    def message(self, c: int, text: str, lop: int | None = None, got: float | None = None) -> None:
+        self._send({"op": "msg", "c": c, "text": text, **({"lop": lop} if lop is not None else {}),
+                    **({"t": got} if got is not None else {})})
 
     def touch(self, c: int) -> None:
         """Klientens närvaro (planens A3)."""
@@ -1862,6 +1884,11 @@ class Areas:
         for p in self.open.values():
             if not p.done.is_set():
                 p.tell()
+
+    def alive(self, key: str) -> bool:
+        """Går havet? Livstecknet till klienterna (`forbindelse.Link.alive`)."""
+        p = self.open.get(key)
+        return p is not None and p.alive
 
     def _is_open(self, key: str) -> bool:
         p = self.open.get(key)

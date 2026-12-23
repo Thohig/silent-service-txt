@@ -10,8 +10,13 @@ också `eld`. Lobbyn (`server/app.py`) avgör det med sin egen klocka och litar 
 - Den första sändningen bär förbindelsens namn (`forb`). Klienten som går in igen skickar det (`ersatter`), och en order
   som sedan kommer på den gamla förbindelsen kastas. Bara samma kapten kan ersätta en förbindelse.
 - De verkställda ordernas löpnummer står i nästa sändning (`kvitto`), och de kastade orderna också (`kastade`,
-  `[[lop, order], …]`), tills klienten visat att den fått det, på en ny förbindelse om den gamla dog.
-- Den som inte hört något på `LIFE_S` får ett livstecken: en sändning med bara `nr`.
+  `[[lop, order, sekunder sedan den kastades], …]`), tills klienten visat att den fått det, på en ny förbindelse om den gamla
+  dog. Klienten visar det genast med ett eget meddelande (`{"op": "sedd", "sedd": nr}`, `seen_text`), annars sades det
+  igen efter varje omladdning av sidan.
+- Den som inte hört något på `LIFE_S` får ett livstecken: en sändning med bara `nr`. I världen betyder det att havet
+  lever, inte bara lobbyn: det skickas inte när områdets process varit tyst (`Link.alive`, `omrade.AreaProcess.alive`).
+- En order kan också bli liggande i röret till ett områdes process som hänger. Lobbyn skickar med när den tog emot
+  ordern, och området kastar den efter `LATE_S` på samma sätt (`omrade.Area.message`, ramen `s`, `Links.drop`).
 
 Allt ligger bredvid `hello` och `push` i meddelandet, och en kastad order når aldrig rummet: varken spelet, journalen
 eller sparfilen vet av det här. Saknar ordern fälten (en sida laddad före MV1, `remote.PushGame`, botarna) gäller den
@@ -23,6 +28,7 @@ import json
 import secrets
 import time
 from collections import deque
+from collections.abc import Callable
 
 LATE_S = 10.0                  # så länge efter den äldsta sändning klienten inte sett gäller en order
 LIFE_S = 10.0                  # så länge är servern högst tyst (klientens LIV_S)
@@ -35,6 +41,23 @@ def order_fields(msg) -> tuple[int | None, int | None]:
     """(`sedd`, `lop`) i en order som `sim.net.order_text` redan godtagit; None för det som saknas eller inte är ett tal."""
     d = json.loads(msg)
     return tuple(v if type(v := d.get(k)) is int and v >= 0 else None for k in ("sedd", "lop"))     # type: ignore[return-value]
+
+
+SEEN_OP = "sedd"               # klientens kvittens av de kastade orderna
+
+
+def seen_text(msg) -> int | None:
+    """Numret i klientens kvittens (`{"op": "sedd", "sedd": 12}`), eller None: ett annat meddelande."""
+    if len(msg) > 64:
+        return None
+    try:
+        d = json.loads(msg)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(d, dict) or d.get("op") != SEEN_OP:
+        return None
+    nr = d.get("sedd")
+    return nr if type(nr) is int and nr >= 0 else None
 
 
 class Dropped:
@@ -54,6 +77,7 @@ class Link:
         self.links, self.captain = links, captain
         self.id = secrets.token_hex(8)
         self.replaced = False
+        self.alive: Callable[[], bool] = lambda: True      # går havet? (världen: hörs områdets process?)
         self.busy = False                       # ett livstecken är på väg ut
         self.nr = 0
         self.last_t = links.clock()             # när något senast gick ut
@@ -70,7 +94,7 @@ class Link:
         if self._done:
             head["kvitto"], self._done = self._done, []
         if self.nr > 1 and (news := self._news()):          # inte i hälsningen: klienten har ingen skärm än
-            head["kastade"] = [[d.lop, d.text] for d in news]
+            head["kastade"] = [[d.lop, d.text, round(self.links.clock() - d.t)] for d in news]
             for d in news:
                 d.told[self.id] = self.nr
         rest = text[1:].lstrip()
@@ -97,9 +121,7 @@ class Link:
             self._age(now)
         if not self.replaced and (sedd is None or sedd >= self._old):
             return True
-        kept = self.links.dropped.setdefault(self.captain, [])
-        kept.append(Dropped(now, lop, text))
-        del kept[:-DROPPED_KEPT]
+        self.links.drop(self.captain, lop, text)
         return False
 
     def done(self, lop: int | None) -> None:
@@ -111,7 +133,7 @@ class Link:
     def due(self) -> bool:
         """Något ska sägas nu utan att vänta på havet: en kvittens, en kastad order eller livstecknet."""
         return self.nr > 0 and not self.busy and bool(
-            self._done or self._news() or self.links.clock() - self.last_t >= LIFE_S)
+            self._done or self._news() or (self.links.clock() - self.last_t >= LIFE_S and self.alive()))
 
 
 class Links:
@@ -134,6 +156,12 @@ class Links:
         for link in self.open.values():
             if link.id == id and link.captain == captain:
                 link.replaced = True
+
+    def drop(self, captain: str, lop: int | None, text: str) -> None:
+        """Ordern gavs inte: kaptenen får veta det i nästa sändning, på den förbindelse han då har."""
+        kept = self.dropped.setdefault(captain, [])
+        kept.append(Dropped(self.clock(), lop, text))
+        del kept[:-DROPPED_KEPT]
 
     def heard(self, link: Link, sedd: int) -> None:
         """Klienten har fått sändningen `sedd`: det som sades till och med den är sagt."""

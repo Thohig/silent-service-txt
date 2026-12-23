@@ -1,7 +1,7 @@
 // Huvudskärmen (M1.4): mätarremsan, översikten, loggen med djupmätaren bredvid och orderraden. Rött ljus när det
 // är natt eller vi är jagade, som centralen (ui/central_render.py).
 import type { GameEnded, Report, StatusSnapshot } from "./kontrakt";
-import type { Anslutning } from "./anslutning";
+import type { Anslutning, Kastad } from "./anslutning";
 import { el } from "./dom";
 import { heltal, klocka, knDir, kurs } from "./format";
 import { egetOrd, type Forslag, Orderrad } from "./orderrad";
@@ -152,10 +152,12 @@ export class Spelskarm {
   }
 
   /** Order som kom fram för sent: servern gav dem inte till båten (server/forbindelse.py). */
-  kastade(order: readonly string[]): void {
+  kastade(order: readonly Kastad[]): void {
+    const namn = order.map(({ order: o, sedan: s }) =>
+      `"${o}"${s < 20 ? "" : s < 60 ? ` (för ${s} s sedan)` : ` (för ${Math.round(s / 60)} min sedan)`}`).join(", ");
     this.logg.system(this.nu, order.length === 1
-      ? `Ordern "${order[0]}" kom fram för sent (förbindelsen var bruten) och gavs inte. Se läget innan ni ger den igen.`
-      : `Orderna ${order.map((o) => `"${o}"`).join(", ")} kom fram för sent (förbindelsen var bruten) och gavs inte. Se läget innan ni ger dem igen.`);
+      ? `Ordern ${namn} kom fram för sent (förbindelsen eller servern stod still) och gavs inte. Se läget innan ni ger den igen.`
+      : `Orderna ${namn} kom fram för sent (förbindelsen eller servern stod still) och gavs inte. Se läget innan ni ger dem igen.`);
   }
 
   /** Förbindelsen är nere: igen sekunder till nästa försök (0: nu), eller null: den kommer inte tillbaka. */
