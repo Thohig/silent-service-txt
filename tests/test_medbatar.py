@@ -192,10 +192,10 @@ def test_d_every_telegram_says_who_commands_them_and_they_are_not_on_the_captain
     assert th._here(w, g.boat) == []
 
 
-@pytest.mark.parametrize("off, comes", [(4.0, False), (25.0, True)])
-def test_a_a_staff_boats_radio_never_brings_the_hunters_to_a_player(off, comes, monkeypatch):
+@pytest.mark.parametrize("key, off, comes", [("karibien", 4.0, False), ("karibien", 25.0, True), ("clyde", 13.0, False)])
+def test_a_a_staff_boats_radio_never_brings_the_hunters_to_a_player(key, off, comes, monkeypatch):
     """Mätt i Clyde 2026-12-23: en medbåts pejlade rapport drog dit jaktgruppen, och spelaren jagades 47 % av tiden i stället för 20."""
-    sea, games, th, bots = _sea()
+    sea, games, th, bots = _sea(key)
     w, me, bot = sea.world, games[0].boat, games[1].boat
     monkeypatch.setattr("sim.campaign.df_probability", lambda s: 1.0)
     monkeypatch.setattr("sim.campaign.df_sigma", lambda s: 0.1)

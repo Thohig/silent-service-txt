@@ -1959,7 +1959,7 @@ class WorldTheatre(TaskingMixin, Theatre):
             level = self.readiness.at(now)              # före pejlingen: så redo var de
             if not is_staff(world, em.source_id):
                 self.readiness.rise(now, "pejlad")
-            if draws_hunters(world, em.source_id, fx, fy):
+            if draws_hunters(self, world, em.source_id, fx, fy):
                 self._cue_air(world, fx, fy, sigma + 0.5)
                 self._search(world, fx, fy, sigma, level)
         self._air_follow(world)

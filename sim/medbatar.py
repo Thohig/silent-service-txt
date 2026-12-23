@@ -78,10 +78,12 @@ def far_off(theatre: WorldTheatre, world: World, boat: Any) -> bool:
                 if theatre._at_sea(world, b.id)), default=0.0) > FAR_NM
 
 
-def draws_hunters(world: World, boat_id: str, x: float, y: float) -> bool:
-    """Får en pejling på (x, y) kalla dit jaktgruppen och flyget? En medbåts bara långt från spelarna: i ett litet hav fick
-    de annars jaktgruppen på halsen för en rapport de inte sänt (mätt i Clyde 2026-12-23)."""
-    return not is_staff(world, boat_id) or all(distance(x, y, b.state.x, b.state.y) >= NEAR_NM for b in players(world))
+def draws_hunters(theatre: WorldTheatre, world: World, boat_id: str, x: float, y: float) -> bool:
+    """Får en pejling på (x, y) kalla dit jaktgruppen och flyget? En medbåts bara en bit från spelarna, och aldrig i de små
+    haven: där hittade gruppen spelaren också, för en rapport den båten inte sänt (mätt i Clyde 2026-12-23)."""
+    if not is_staff(world, boat_id):
+        return True
+    return theatre.adef.apart_nm >= NEAR_NM and all(distance(x, y, b.state.x, b.state.y) >= NEAR_NM for b in players(world))
 
 
 def beside(world: World, got: tuple[float, float, float], rest: tuple) -> tuple[float, float, float]:
