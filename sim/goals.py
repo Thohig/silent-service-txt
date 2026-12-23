@@ -36,20 +36,21 @@ class Goal:
 class NuclearFired(Goal):
     """Kärnladdningen har detonerat: spelet slutar (utfallet `nuclear`) efter `delay_s`, före
     sänkt-målen (de väntar 45 s), så att det är detta och inget annat som blir utfallet. Alla
-    scenarier har det (`Game` lägger till det)."""
+    scenarier har det (`Game` lägger till det). I världen (V1) slutar bara skyttens patrull."""
     delay_s: int = 30
     RANK: ClassVar[int] = 0
 
     def check(self, world: World, boat=None) -> bool:
+        if world.epoch is not None:     # världens hav (V1): bara skyttens patrull är slut, och de andra går vidare
+            for bid, t0 in world.mission.get("nuclear_by", {}).items():
+                if world.time - t0 >= self.delay_s:
+                    world.end("nuclear", boat=bid)
+            return False
         t = world.mission.get("nuclear_t")
         if t is None:
             return False
         if world.time - t >= self.delay_s:
-            if world.epoch is None:
-                world.end("nuclear")
-            else:                   # världens epok är slut för alla (7.8), och de andra får veta vem som gjorde det
-                by = world.mission.get("nuclear_by")
-                world.end("nuclear", by=by, per_boat={b.id: "nuclear_other" for b in world.all_boats if b.id != by})
+            world.end("nuclear")
         return True
 
 
@@ -100,7 +101,8 @@ class PeaceShot(Goal):
         from .weapons import Torpedo
         m = world.mission
         for bid, t in world.epoch.peace_shots.items() if world.epoch is not None else ():
-            if bid in world.boat_outcomes or world.time - t < self.delay_s or bid in m.get("peace_broken_by", {}):
+            if bid in world.boat_outcomes or world.time - t < self.delay_s or bid in m.get("peace_broken_by", {}) or \
+                    bid in m.get("nuclear_by", {}):
                 continue
             if any(m.get("sunk_by", {}).get(v) == bid for v in m.get("neutral_sunk_ts", {})) or \
                     any(shooter == bid for shooter, _ in m.get("boats_torpedoed", {}).values()):

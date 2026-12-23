@@ -322,6 +322,9 @@ def test_a_destroyer_that_broke_off_still_sees_a_boat_that_comes_up_beside_it(ro
 def test_the_lamp_is_only_for_the_boat_it_is_aimed_at():
     sea, games = _sea(boats=2)
     w, (a, b) = sea.world, (g.boat for g in games)
+    for _ in range(31):                                     # patrullerna går in (i fred finns ingen vakt vid karantänlinjen)
+        for g in games:
+            g.tick()
     w.env.lat = None
     w.env.sunrise, w.env.sunset = 0, 24 * 3600 * 60
     ai = _beside(w, a)

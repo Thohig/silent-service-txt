@@ -99,6 +99,12 @@ DESCRIBE = {"anfall": "KONVOJ MED TRUPPTRANSPORTER OCH TANKER UNDER ESKORT",
             "ssbn": "AMERIKANSK UBÅT AV TYP POLARIS"}
 HOME_NM = 0.6               # kustområdena (7.1): så nära sin bas är en jagare eller patrullbåt som gått hem i hamn
 HOME_FAR_NM = 30.0          # öppet hav: så långt utanför området styr den som går hem
+# skarpa skott i ett annat av världens hav (V1): högst ett telegram per så lång tid (i fred och kris, i krig)
+ELSEWHERE_GAP_S = {False: 3 * 3600, True: 6 * 3600}
+ELSEWHERE_TEXT = {False: "FRÅN HUVUDSTABEN. SKARPA SKOTT HAR FALLIT I {area}. FIENDENS STRIDSKRAFTER ÄR PÅ SIN VAKT. "
+                         "VAPEN FÅR ENDAST ANVÄNDAS I SJÄLVFÖRSVAR.",
+                  True: "FRÅN HUVUDSTABEN. VÅRA UBÅTAR ÄR I STRID I {area}."}
+NEWS_KEPT = 50
 ASSIGNABLE = ("anfall", "spaning", "foto")   # det staben ger som uppgift; resten (7.1: "ssbn") blir underrättelser
 INTEL_SIGMA_NM = {**SIGMA_NM, "ssbn": 1.0}  # stabens fel i läget i en underrättelse (1σ)
 TRANSIT_WORDS = {"ut": "UTGÅENDE", "in": "INGÅENDE"}   # vart fartyget på fast väg är på väg (`area.Transit.name`)
@@ -246,6 +252,12 @@ class Notice:
 
 
 @dataclass(frozen=True)
+class ElsewhereNews:
+    """Skarpa skott i ett annat av världens hav (V1), utan båtens namn: bara text, och det nyaste ersätter det förra."""
+    text: str
+
+
+@dataclass(frozen=True)
 class StaffWarning:
     """Stabens varning till en båt (3.10, fienden har lärt sig sambandstiderna): bara text, och den byter inte
     beredskapens telegram (`Notice`) i kön."""
@@ -382,6 +394,12 @@ class WorldTheatre(Theatre):
     _asked_n: int = 0                           # så många begäran om nytt område har staben läst
     _relayed: int = 0                           # så många av båtarnas rapporter har staben läst (`_relay`, 7.6)
     buoys: BuoySearch = field(default_factory=BuoySearch)        # flygets bojfält medan det söker (D1)
+    # världens läge ur lobbyn (V1, `world_state`): nyheterna från andra hav som lästs, havet som nästa telegram gäller (det
+    # väntar på sin tid) och när det förra kom, och om världen snart är slut (alla båtar kallas hem)
+    news_read: list[str] = field(default_factory=list)
+    news_held: str | None = None
+    news_t: int = -10**9
+    world_ending: bool = False
 
     @property
     def under_ice(self) -> bool:
@@ -614,6 +632,40 @@ class WorldTheatre(Theatre):
         for b in world.all_boats:
             if not b.sunk:
                 self.assignment(b).queue.append(CrisisNews(phase, text=text))
+
+    def world_state(self, world: World, state: dict[str, Any]) -> bool:
+        """Världens läge ur lobbyn (V1, `server/varldslaget.py`; genom `net.Room.world_state`, i rummets journal): krisen och
+        kriget (`Epoch.follow`), skotten i de andra haven, och hemkallelsen när världen snart är slut. Sant om havet
+        ändrades; samma läge en gång till gör inget."""
+        ep = world.epoch
+        if ep is None or not ep.led:
+            return False
+        phase = ep.phase
+        changed = ep.follow(world, self, state)
+        for item in state["nyheter"]:
+            if item["id"] in self.news_read:
+                continue
+            self.news_read = [*self.news_read, item["id"]][-NEWS_KEPT:]
+            changed = True
+            if item["hav"] != ep.key:
+                self.readiness.hear(world.time)
+                if ep.phase == phase:           # telegrammet om krisen eller kriget säger det annars
+                    self.news_held = item["hav"]
+        self._tell_elsewhere(world)
+        if state["slut_nara"] and not self.world_ending:
+            self.world_ending = changed = True
+        return changed
+
+    def _tell_elsewhere(self, world: World) -> None:
+        """Telegrammet om skotten i ett annat hav, högst ett per `ELSEWHERE_GAP_S`."""
+        if self.news_held is None or world.time - self.news_t < ELSEWHERE_GAP_S[self.at_war]:
+            return
+        item = ElsewhereNews(ELSEWHERE_TEXT[self.at_war].format(area=AREA_NAMES[self.news_held].upper()))
+        self.news_held, self.news_t = None, world.time
+        for b in world.all_boats:
+            if not b.sunk:
+                a = self.assignment(b)
+                a.queue = [i for i in a.queue if not isinstance(i, ElsewhereNews)] + [item]
 
     def calmed(self, world: World, boat_id: str) -> None:
         """En båt gick upp på jagarnas signaler i fred eller kris (B1, `epok.Epoch.step`): beredskapen sjunker till krisens
@@ -849,6 +901,18 @@ class WorldTheatre(Theatre):
             if isinstance(ai, DestroyerAI) and ai.roe == "lethal" and ai.datum is None and not ai.vessel.sunk:
                 ai.roe = self._roe()
 
+    def _world_ends(self, a: Assignment) -> None:
+        """Världen är snart slut (V1): båten kallas hem, inte vidare till nästa hav, vad dess egen tid än är. En order om ett
+        annat område som redan är sänd gäller: staben där kallar hem den."""
+        sent = a.transfer is not None and not any(isinstance(i, Transfer) for i in a.queue)
+        if a.recalled or "recall" in a.queue or sent:
+            return
+        a.queue = [i for i in a.queue if not isinstance(i, Transfer)]
+        a.transfer, a.bound, a.recall_queued = None, None, True
+        if a.task is not None and a.told_t is None:          # inte sänd: ställs in tyst
+            self._withdraw(a)
+        a.queue.append("recall")
+
     def _recall_due_for(self, world: World, boat) -> bool:
         return self._spent(boat) or world.time >= self._recall_at(world, boat)
 
@@ -1036,6 +1100,8 @@ class WorldTheatre(Theatre):
             a.queue.extend(news)                    # och när den hållits nere
             if not resting and a.asked is not None:
                 self._answer(a)
+            if self.world_ending and not resting:
+                self._world_ends(a)
             if resting or a.recall_queued:
                 continue
             if a.bound is not None:                 # på genomresa: staben skickar båten vidare (7.7)
@@ -1163,7 +1229,7 @@ class WorldTheatre(Theatre):
                                 f"{self.area_name.upper()}.", {"tasks": ("patrull",)})
         if isinstance(item, Transfer):
             return self._transfer_message(item)
-        if isinstance(item, (Notice, StaffWarning, AreaReply)):
+        if isinstance(item, (Notice, StaffWarning, AreaReply, ElsewhereNews)):
             return RadioMessage(item.text)
         if isinstance(item, FriendlySub):
             return self._friendly_message(world, boat, a, item)
@@ -1272,7 +1338,7 @@ class WorldTheatre(Theatre):
                 continue
             out.append(m)
             if isinstance(item, (Notice, StaffWarning, Intel, FriendlySub, FriendlyBoat, FriendReport, HeldNews,
-                                 CrisisNews, AreaReply)) \
+                                 CrisisNews, AreaReply, ElsewhereNews)) \
                     or item == PATROL:
                 pass
             elif item == "recall":
@@ -1296,6 +1362,7 @@ class WorldTheatre(Theatre):
             return
         if world.epoch is not None:
             world.epoch.step(world, self)
+            self._tell_elsewhere(world)
         self._spawn_due(world)
         self._boat_torpedoes(world)
         self._moves_on(world)

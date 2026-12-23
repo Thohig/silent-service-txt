@@ -78,6 +78,20 @@ describe("världens rader i beskrivningen", () => {
       .toBe("Epok 3. Havet är inne på 29 oktober.");
   });
 
+  it("säger den gemensamma världens läge, datum och slut först (V1)", () => {
+    const varlden = { nummer: 5, datum: "24 oktober", lage: "kris" as const, slut_nara: false,
+      forra: { epok: 4, skal: "krigsslut", datum: "4 november" } };
+    const med = (o: object, v: object = {}) => ({ ...lage(o), varlden: { ...varlden, ...v } });
+    const rader = omradesRader("karibien", med({ epok: 5, lage: "kris", datum: "23 oktober", dygn: 3, dygn_av: 14 }), 5);
+    expect(rader[0]).toBe("Världen (epok 5): kris, den 24 oktober. Läget är detsamma i alla hav.");
+    expect(rader[1]).toBe("Havet är inne på dygn 3 av 14, 23 oktober.");
+    expect(rader[2]).toBe("Epok 4 slutade den 4 november: kriget hade pågått i en vecka.");
+    const ny = omradesRader("karibien", med({ ny: true, epok: 5, datum: "21 oktober" }, { slut_nara: true }), 4);
+    expect(ny.slice(1, 3)).toEqual(["Världen är snart slut: staben kallar hem alla båtar.",
+      "Ingen har varit i det här havet i den här världen än."]);
+    expect(ny.at(-1)).toBe("Er båt var i epok 4, som har slutat: ni får en ny båt.");
+  });
+
   it("en spelare med nyckel men utan sparad epok (in före 5.6, eller ett läge utan epok) får inget löfte om en ledig båt", () => {
     const neutral = "Har ni en båt här väntar den där ni lämnade den, om den inte har slutat; annars får ni en ledig båt.";
     expect(omradesRader("karibien", lage(), null, true).at(-1)).toBe(neutral);

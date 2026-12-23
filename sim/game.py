@@ -720,7 +720,7 @@ class Game:
             "charges": c.get("charges_exploded", 0),
             "reports_sent": c.get("reports_sent", 0),
             "torpedoes": c.get("torpedoes_fired", 0),
-            "nuclear": bool(m.get("nuclear_used")),
+            "nuclear": bool(m.get("nuclear_used")) if self.world.epoch is None else self.boat.id in m.get("nuclear_by", {}),
             "hull": self.boat.sys.hull,
             "session": self.logbook.report(self.now, self.knowledge),
             "radio": report_summary(self.world, list(self.scenario.radio_windows),

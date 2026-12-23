@@ -144,13 +144,24 @@ def _bag(frm: str, to: str, n: int, tmp: Path) -> dict:
     return pack(src.room.games[n])
 
 
+def _new_world() -> dict | None:
+    """Läget i en ny gemensam värld (V1, `server/varldslaget.py`), eller None i en version som inte har någon."""
+    try:
+        from server.varldslaget import WorldState
+    except ImportError:
+        return None
+    with tempfile.TemporaryDirectory(prefix="sparprov-") as d:
+        return WorldState(Path(d), old_areas()).message()
+
+
 def build(key: str, out: Path, minutes: float) -> None:
     """Ett områdes sparfil, och `<nyckel>.plan.json`: vad som ska finnas i den."""
     from server.omrade import BOATS, Area, area_path
     from server.spelare import new_key, owner
     from sim.overfart import LEGS
     from sim.state import EPOCH
-    a = Area(key, area_path(out, key), seed=5, now=0.0)
+    world = _new_world()                            # ett läge för sig; lobbyns fil görs sedan ur haven (`gather`)
+    a = Area(key, area_path(out, key), seed=5, now=0.0, **({"world": world} if world else {}))
     into = [frm for frm, to in LEGS if to == key]
     onward = [to for frm, to in LEGS if frm == key]
     roles = ["ombord", "ombord", "starpom", "vila"]
@@ -218,7 +229,7 @@ def build(key: str, out: Path, minutes: float) -> None:
                       "namn": g.scenario.boat_name, "x": s.x, "y": s.y, "djup": s.depth, "skrov": g.boat.sys.hull,
                       "kontakter": len(g.knowledge.tracks)})
     world = a.room.games[0].world
-    plan = {"nyckel": key, "oppet": open_area(key), "epok": a.epoch, "kodens_epok": EPOCH, "platser": BOATS,
+    plan = {"nyckel": key, "oppet": open_area(key), "epok": a.epoch, "kodens_epok": EPOCH, "platser": BOATS, "varlden": world is not None,
             "havet_s": int(world.time), "batar": boats, "overfarter": posts, "okvitterade": unsent,
             "markeringar": len(a.room.marks or []), "slut": world.outcome is not None}
     (out / f"{key}.plan.json").write_text(json.dumps(plan, ensure_ascii=False))
@@ -236,6 +247,9 @@ def gather(out: Path) -> None:
         for row in plan["overfarter"]:
             if not crossings.add(row.pop("post")):
                 raise RuntimeError(f"överfarten {row['fran']}–{row['till']} gick inte att skriva")
+    if _new_world() is not None:
+        from server.varldslaget import WorldState
+        WorldState(out, old_areas())                # som när lobbyns fil försvunnit: läget tas ur haven
     recalled, banned = new_key(), new_key()
     Recalls(out).add(owner(recalled))
     Bans(out).add("spelare", owner(banned), 86400, "provet")
@@ -277,24 +291,35 @@ def _boats_moved(area, plan: dict) -> list[str]:
             bad.append(f"{name}: ligger på ({s.x:.3f}, {s.y:.3f}) {s.depth:.1f} m, låg på ({b['x']:.3f}, {b['y']:.3f}) "
                        f"{b['djup']:.1f} m")
         elif len(g.knowledge.tracks) != b["kontakter"]:
-            bad.append(f"{name}: {len(g.knowledge.tracks)} kontakter i plottet, hade {b['rapporter']}")
+            bad.append(f"{name}: {len(g.knowledge.tracks)} kontakter i plottet, hade {b['kontakter']}")
     return bad
 
 
-def _new_epoch(area, plan: dict, fel: list[str], varning: list[str]) -> None:
-    """Världen började om: meningen bara om kodens epok höjts."""
-    from server.omrade import BOATS
+def _goes_on(plan: dict) -> bool:
+    """Ska världen gå vidare med den nya koden? Inte om kodens epok höjts, eller om haven inte har en gemensam värld än (V1)."""
     from sim.state import EPOCH
-    if EPOCH <= plan["kodens_epok"]:
+    return EPOCH <= plan["kodens_epok"] and bool(plan.get("varlden"))
+
+
+def _new_epoch(area, ws, plan: dict, fel: list[str], varning: list[str]) -> None:
+    """Världen började om: meningen bara om kodens epok höjts, eller när den gemensamma världen börjar."""
+    from server.omrade import BOATS
+    from server.spelare import owner
+    from server.varldslaget import BEFORE
+    from sim.state import EPOCH
+    if _goes_on(plan):
         why = f" (platserna {plan['platser']} ⇒ {BOATS}: ett hav för färre båtar öppnas inte)" if BOATS > plan["platser"] else ""
         fel.append(f"världen började om, epok {plan['epok']} ⇒ {area.epoch}, utan att sim.state.EPOCH höjts{why}: "
                    "kaptenerna förlorar sina båtar")
         return
-    varning.append(f"världen börjar om med meningen: EPOCH {plan['kodens_epok']} ⇒ {EPOCH}")
-    if area.epoch != plan["epok"] + 1 or area.why != "driftsattning" or not area.store.epochs():
+    varning.append("världen börjar om med meningen: " + (
+        f"EPOCH {plan['kodens_epok']} ⇒ {EPOCH}" if EPOCH > plan["kodens_epok"] else "den första gemensamma världen"))
+    if area.epoch != ws.number or area.epoch <= plan["epok"] or area.why != "driftsattning" or not area.store.epochs():
         fel.append(f"den nya epoken är {area.epoch} ({area.why}), arkivet {area.store.epochs()}")
+    if not plan.get("varlden") and not (ws.root / BEFORE / "omraden" / area.path.name).exists():
+        fel.append(f"havet från före den gemensamma världen finns inte i {BEFORE}/")
     b = plan["batar"][0]
-    frames = area.enter(1, b["spelare"])
+    frames = area.enter(1, b["spelare"], ended=ws.why(owner(b["spelare"])))
     hello = _hello(frames, 1)
     if hello is None and plan["oppet"]:
         fel.append(f"kaptenen kom inte in i den nya världen: {_refusal(frames, 1)}")
@@ -306,19 +331,21 @@ def check_area(root: Path, plan: dict, hours: float) -> dict:
     """Området ur den gamla filen i `root` (ändras), med koden här. {"fel": [...], "varning": [...], "text": …}."""
     from server import sparande
     from server.omrade import Area, area_path
+    from server.varldslaget import WorldState
     key = plan["nyckel"]
     fel, varning, err = [], [], io.StringIO()
     text, t0 = "", time.monotonic()
     path = area_path(root, key)
     try:
         with contextlib.redirect_stderr(err):
-            area = Area(key, path, seed=77, now=0.0)
+            ws = WorldState(root, old_areas())
+            area = Area(key, path, seed=77, now=0.0, world=ws.message())
             if area.epoch != plan["epok"]:
-                _new_epoch(area, plan, fel, varning)
+                _new_epoch(area, ws, plan, fel, varning)
             else:
                 _play(area, plan, hours, fel, varning)
                 state = sparande.read(path)
-                again = Area(key, path, seed=78, now=0.0)
+                again = Area(key, path, seed=78, now=0.0, world=ws.message())
                 if state["epoch"] != again.epoch or [g.boat.id for g in again.room.games] != \
                         [g.boat.id for g in area.room.games]:
                     fel.append("området gick inte att läsa igen efter att den nya koden sparat det")
@@ -536,16 +563,15 @@ def _new_boat(srv: Lobby, player: str, fel: list[str], who: str) -> str | None:
 
 def _visit(srv: Lobby, plan: dict, gone: list[str], fel: list[str], varning: list[str]) -> int:
     """Kaptenerna går in; hur många som kom in. En kapten per område är kvar hela tiden, så att processerna går."""
-    from sim.state import EPOCH
     areas, came = plan["omraden"], 0
     status = {r["nyckel"]: r for r in srv.get("omraden")["omraden"]}
     with contextlib.ExitStack() as aboard:
         for key, a in areas.items():
             if key in gone:
                 continue
-            same = EPOCH <= a["kodens_epok"]
+            same = _goes_on(a)
             row = status.get(key, {})
-            if row.get("epok") != a["epok"] or same and row.get("borjar_om") is not None:
+            if (row.get("epok") != a["epok"] or row.get("borjar_om") is not None) if same else row.get("epok", 0) <= a["epok"]:
                 fel.append(f"{key}: menyn visar epok {row.get('epok')}, börjar om {row.get('borjar_om')!r} (var epok {a['epok']})")
             for k, b in enumerate(a["batar"]):
                 who = f"{key}: {b['namn']} ({b['roll']})"
@@ -574,7 +600,7 @@ def _visit(srv: Lobby, plan: dict, gone: list[str], fel: list[str], varning: lis
         # kvittenserna från områdenas processer, och båtarna som den gamla lobbyn inte hann kvittera
         on_the_way = {r["id"] for r in rows if not {r["fran"], r["till"]} & set(gone)}
         unsent = {r["id"] for a in areas.values() for r in a["okvitterade"]
-                  if r["fran"] not in gone and r["till"] not in gone and EPOCH <= a["kodens_epok"]}
+                  if r["fran"] not in gone and r["till"] not in gone and _goes_on(a)}
         end = time.monotonic() + REPLY_S
         while time.monotonic() < end:
             left = {p["id"] for p in json.loads((Path(plan["mapp"]) / "overfarter.json").read_text())["overfarter"]}

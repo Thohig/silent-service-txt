@@ -332,6 +332,20 @@ class Room:
             self.record(n, "kapten", who)
             epoch.captains[self.games[n].boat.id] = who
 
+    def world_state(self, state: dict) -> bool:
+        """Världens läge ur lobbyn (V1, `campaign.WorldTheatre.world_state`). Ändrade det havet står det i journalen, så att
+        uppspelningen byter läge samtidigt."""
+        theatre = self.games[0].scenario.theatre
+        if theatre is None or not theatre.world_state(self.games[0].world, state):
+            return False
+        self.record(-1, "varlden", state)
+        return True
+
+    def end_world(self) -> None:
+        """Den gemensamma världen är slut (V1), och havet med den: alla båtar kallas hem (utfallet `epoch_over`)."""
+        self.record(-1, "varldsslut")
+        self.games[0].world.end("epoch_over")
+
     def offer(self, n: int, what: list[str]) -> None:
         """Starpom får erbjuda kaptenen på plats n det klienten säger att han inte erbjudits förut (H2,
         `HarborOfficer.OFFERS`: rundturen och manöverprovet)."""

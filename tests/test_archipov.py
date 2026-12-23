@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from sim.epok import CRISIS, DEFENCE_S, SIGNALLED_S, WAR
+from sim.epok import CRISIS, CRISIS_W, DEFENCE_S, SIGNALLED_S, WAR
 from sim.events import ChargeHeard, HuntSigns, NuclearOrderRead, ReportDelivered
 from sim.game import Game
 from sim.knowledge import HUNT_JOIN_S, Knowledge
@@ -216,7 +216,8 @@ def test_radio_hears_moscow():
 def _signalled(key="karibien"):
     sea, games, th = _sea(key)
     w = sea.world
-    w.time = 50_000
+    _step(w, th, CRISIS_W)                                  # karantänen: jagarna signalerar
+    w.time = CRISIS_W + 50_000
     w.epoch.signalled[games[0].boat.id] = w.time - 60
     return w, games, th
 
@@ -241,7 +242,7 @@ def test_going_up_on_the_signals_calms_the_sea_and_the_others_hear_it():
     _step(w, th)
     assert ep.phase == CRISIS
     end = ep.debrief(games[0].scenario, "forced", {"boat": boat.id})
-    assert end["calms"][0]["day"] >= 26 and "ingen sköt" in end["text"]
+    assert end["calms"][0]["day"] >= 23 and "ingen sköt" in end["text"]
     assert "ingen sköt" not in ep.debrief(games[1].scenario, "forced", {"boat": games[1].boat.id}).get("text", "")
 
 

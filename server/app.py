@@ -72,6 +72,7 @@ from .overgivna import Abandoned
 from .sparande import hold_lobby_lock
 from .sparrar import Ban, BanError, Bans, normalize
 from .spelare import NO_KEY, owner, valid_key
+from .varldslaget import WorldState
 from .lobby import Lobby, LobbyError
 
 PREFIX = "/k114"
@@ -183,9 +184,12 @@ class Server:
         self.origins = origins
         self.conns: dict[Seat, ServerConnection] = {}
         root = data if data is not None else data_dir()
+        self.events = EventLog(Path(root), handelser.LOBBY)
+        # den gemensamma världen (V1): före haven och överfarterna, för första gången kopierar den undan dem
+        self.world = WorldState(Path(root), [k for k in world_areas() if k != HARBOR], log=self.events.write)
         self.areas = Areas(root, self._deliver, rng=random.Random(seed), recalled=self._recalled, departed=self._departed, arrived=self._arrived,
                            taken=self._taken, moved=self._moved, barred=lambda h: self.bans.moved_until(h),
-                           same=lambda h: self.guard.same(h))
+                           same=lambda h: self.guard.same(h), world=self.world)
         self.abandoned = Abandoned(root)            # de som förlorat sin plats och inte fått veta det (7.10)
         self.crossings = Crossings(root)            # båtarna på väg mellan områdena (7.7)
         self._entering: dict[int, tuple[str, str, str | None, dict]] = {}   # anslutningen → området, nyckeln, kortet, överfarten
@@ -211,7 +215,6 @@ class Server:
         self.bans = Bans(self.root)                 # spärrlistan (planens A2): överlever en omstart
         self.recalls = Recalls(self.root)           # hemkallade för en sänkt egen båt (planens A3): också
         self._area_closed: set[int] = set()         # anslutningarna i områdena som området självt stängt (A3)
-        self.events = EventLog(self.root, handelser.LOBBY)
         self.who: dict[ServerConnection, dict] = {}  # anslutningarna: adressens hash, och i världen ägaren och området
         self._kicked: set[int] = set()              # anslutningarna i områdena som `k114-admin sparka` tog ut
         self._noted: dict[tuple[str, str], float] = {}
@@ -501,11 +504,14 @@ class Server:
         inte förlorat något."""
         me = owner(player)
         why = self.harbor.why(me)
+        if why is None and not self.areas.in_old_world(key):        # hans värld är slut (V1): han får veta det med den nya båten
+            why = self.world.why(me)
         area = await self.areas.enter(key, c, player, addr, chart, None, why, offers, tell=not leaves,
                                       check=None if leaves else lambda: self._still_there(me, key))
         try:
             if (leaves or why is not None) and await self.areas.boat_of(key, me) is not None:
                 self.harbor.told(me)
+                self.world.told(me)
                 await self._give_up(me, leaves)
         except BaseException:                       # anslutningen är inne: den går ut som vanligt
             await self.areas.leave(area, c, False)
@@ -590,6 +596,8 @@ class Server:
             pass
 
     def _arrived(self, id: str) -> None:
+        if (post := self.crossings.posts.get(id)) is not None:
+            self.world.told(post["owner"])          # båten finns kvar, fast världen den lämnade är slut (V1)
         self.crossings.arrived(id)
         for c, (crossing, key, me, leaves) in list(self._leaving.items()):
             if crossing == id:
