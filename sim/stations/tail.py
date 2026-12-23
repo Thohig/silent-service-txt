@@ -1,0 +1,127 @@
+"""Vakthavande i Svansen (9.6): en amerikansk atomubåt följer oss i vårt eget kölvatten, och staben vill att vi skakar av den.
+
+Skrovet och skruven skymmer akterut, så vi hör den inte medan vi går rakt fram, och den följer ljudet av vår turbin. Vakthavande
+föreslår därför en gir åt sidan på smygmotorn: den tar kölvattnet ur döda sektorn och tystar oss på samma gång. Har den kommit
+efter hörs den; annars en andra gir efter `SECOND_S`, för den kan ligga i den nya döda sektorn. Hör vi den, bort tvärs dess bäring.
+
+**Fria** är vi när vi smugit utan avbrott så länge (`FREE_S`, i krig `FREE_WAR_S`: den söker längre då) utan att höra den och
+utan jakttecken, och girat under tiden. Allt ur kunskapen. Staben räknar uppdraget som löst på vakthavandes besked
+(`mission["shaken"]`, `norska.py`), så de kan aldrig tycka olika. Om den hade oss ändå vet ingen ombord."""
+from __future__ import annotations
+
+from .. import phrases
+from .. import russian as R
+from ..duellen import TAIL
+from ..events import TasksOrdered
+from ..fmt import fmt_course
+from ..geo import angle_diff, norm360
+
+SNEAK_KN = 3                    # så fort föreslås vi smyga …
+QUIET_KN = 4.0                  # … och så fort räknas som tyst, på smygmotorn
+SNEAK_DEPTH = 50                # över skiktet: där hör en ubåt på djupet oss sämst
+DEPTH_OFF_M = 15.0
+TURN_DEG = 100.0                # girens storlek: kölvattnet ut ur döda sektorn, och bort från vår gamla väg
+TURNED_DEG = 45.0               # så långt måste vi ha girat för att ha lyssnat i vårt eget kölvatten
+SECOND_S = 10 * 60
+AWAY_DEG = 60.0                 # hörs den: närmare dess bäring än så är vår kurs inte undan
+FREE_S = 20 * 60
+FREE_WAR_S = 35 * 60
+SUGGEST_S = 5 * 60
+AWAY_EVERY_S = 10 * 60
+
+PHRASES = {
+    "off.suggest.tail_sneak": lambda d: "Kapten, vakthavande. "
+    + ("Ubåten akterut följer ljudet av vår turbin. " if d["turbine"] else "Vi måste gå tystare för att bli av med ubåten akterut. ")
+    + "Föreslår att vi girar ut ur vårt eget kölvatten och smyger: "
+    + (f"kurs {fmt_course(d['course'])}, " if d.get("course") is not None else "") + "smygmotor, "
+    + (f"djup {d['depth']}, " if d.get("depth") else "") + f"fart {d['speed']}. Då hör sonar vad som kommer efter oss.",
+    "off.suggest.tail_turn": lambda d: f"Kapten, vakthavande. {d['minutes']} minuter på den här kursen, och ingen ubåt hörd. Den kan "
+    f"ligga akterut igen. Föreslår kurs {fmt_course(d['course'])}, så lyssnar vi där också.",
+    "off.suggest.tail_away": lambda d: f"Kapten, vakthavande. {d['designation']} i bäring {fmt_course(d['bearing'])} kan vara skuggaren. "
+    f"Föreslår kurs {fmt_course(d['course'])}, bort från den, och tyst.",
+    "off.tail_free": lambda d: "Kapten, vakthavande. " + (
+        f"Vi har inte hört skuggaren på {d['minutes']} minuter." if d["heard"] else
+        f"Vi har smugit i {d['minutes']} minuter och lyssnat akterut utan att höra någon.")
+    + " Jag bedömer att vi är fria. Uppgiften är löst.",
+}
+phrases.register(PHRASES)
+
+_OFF = f"{R.CAPTAIN}, вахтенный офицер."
+_MIN = ("минуту", "минуты", "минут")
+RU_PHRASES = {
+    "off.suggest.tail_sneak": lambda d: f"{_OFF} За кормой возможна американская лодка. Предлагаю отвернуть и идти на малошумном ходу"
+    + (f", курс {R.course(d['course'])}" if d.get("course") is not None else "") + ".",
+    "off.suggest.tail_turn": lambda d: f"{_OFF} Лодку не слышим, она может быть за кормой. Предлагаю курс {R.course(d['course'])}, "
+    "прослушаем и там.",
+    "off.suggest.tail_away": lambda d: f"{_OFF} {R.contact(d['designation']).capitalize()}, пеленг {R.course(d['bearing'])}, возможно, "
+    f"следит за нами. Предлагаю отойти, курс {R.course(d['course'])}.",
+    "off.tail_free": lambda d: f"{_OFF} Лодку не слышим {R.count(d['minutes'], _MIN)}. Считаю, что мы оторвались. Задание выполнено.",
+}
+phrases.register_ru(RU_PHRASES)
+
+
+def _submarine(classification: str) -> bool:
+    return any(w in classification for w in ("ubåt", "undervatten")) and "ytläge" not in classification
+
+
+class TailMixin:
+    """Del av `OfficerStation`."""
+    # i klassen: ett hav sparat före 9.6 har dem inte
+    _tail_noisy_t = -1              # senast vi gick för högt
+    _tail_leg: tuple[int, float] | None = None      # sedan när, och vilken kurs, vi går nu
+    _tail_turned_t = -1             # senast vi girade minst `TURNED_DEG`
+
+    def _tail_watch(self) -> None:
+        k, now, s = self.game.knowledge, self.now, self.own.state
+        if TAIL not in k.order_tasks:
+            return
+        if self._tail_noisy_t < k.order_tasks_t:            # ny order: börja om
+            self._tail_noisy_t, self._tail_leg, self._tail_turned_t = k.order_tasks_t, None, -1
+        creeping = self.own.sys.propulsion != "turbine"
+        quiet = creeping and max(s.speed, s.ordered_speed) <= QUIET_KN
+        if not quiet:
+            self._tail_noisy_t = now
+        if self._tail_leg is None or abs(angle_diff(s.course, self._tail_leg[1])) > TURNED_DEG:
+            if self._tail_leg is not None:
+                self._tail_turned_t = now
+            self._tail_leg = (now, s.course)
+        subs = [t for t in k.tracks.values() if _submarine(t.classification) and not t.friendly and not t.sunk and t.observations
+                and t.observations[-1].t >= k.order_tasks_t]
+        heard_t = max((now if t.held else t.observations[-1].t for t in subs), default=-1)
+        quiet_since = max(self._tail_noisy_t, heard_t, k.hunt_t)
+        if now - quiet_since >= (FREE_WAR_S if k.at_war()[0] else FREE_S) and self._tail_turned_t >= k.order_tasks_t:
+            self.world.mission.setdefault("shaken", []).append({"boat": self.own.id, "t": now})
+            self.say("off.tail_free", {"minutes": (now - quiet_since) // 60, "heard": heard_t >= 0})
+            self.game.bus.publish(TasksOrdered(now, ("patrull",), "vakthavande"))
+            return
+        if k.hunted(now) or k.torpedo_alarm(now):
+            return                          # då gäller besättningens vanliga undanmanövrar
+        if not quiet:
+            self._suggest_sneak(turbine=not creeping)
+            return
+        near = min((t for t in subs if t.held), key=lambda t: abs(angle_diff(t.last_bearing, s.ordered_course)), default=None)
+        if near is not None:
+            off = abs(angle_diff(near.last_bearing, s.ordered_course))
+            course = self._tail_course(near.last_bearing, 120.0) if off < AWAY_DEG else None
+            if course is not None:
+                self.suggest("tail_away", "off.suggest.tail_away", {"designation": near.designation, "bearing": near.last_bearing,
+                                                                     "course": course}, order=f"kurs {course:03d}", cooldown=AWAY_EVERY_S)
+        elif now - self._tail_leg[0] >= SECOND_S and (course := self._tail_course(s.course, TURN_DEG)) is not None:
+            self.suggest("tail_turn", "off.suggest.tail_turn", {"minutes": (now - self._tail_leg[0]) // 60, "course": course},
+                         order=f"kurs {course:03d}", cooldown=SECOND_S)
+
+    def _suggest_sneak(self, turbine: bool) -> None:
+        s = self.own.state
+        course = self._tail_course(s.course, TURN_DEG) if self._tail_turned_t < self.game.knowledge.order_tasks_t else None
+        depth = self.dive_depth(SNEAK_DEPTH) if abs(s.ordered_depth - SNEAK_DEPTH) > DEPTH_OFF_M else None
+        order = ", ".join([*([f"kurs {course:03d}"] if course is not None else []), "smygmotor",
+                           *([f"djup {depth}"] if depth is not None else []), f"fart {SNEAK_KN}"])
+        self.suggest("tail_sneak", "off.suggest.tail_sneak",
+                     {"turbine": turbine, "course": course, "depth": depth, "speed": SNEAK_KN}, order=order, cooldown=SUGGEST_S)
+
+    def _tail_course(self, from_deg: float, off: float) -> int | None:
+        """`off` grader från en riktning, åt det håll som är närmast vår kurs och fritt på kortet."""
+        from .navigation import NavigationStation
+        nav, cur = self.game.station(NavigationStation), self.own.state.course
+        ways = sorted((round(norm360(from_deg + o)) % 360 for o in (off, -off)), key=lambda c: abs(angle_diff(c, cur)))
+        return next((c for c in ways if nav.course_safe(c)), None)

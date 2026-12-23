@@ -102,6 +102,8 @@ class Task:
     boat: str | None = None
     at: tuple[float, float] | None = None       # en plats utan fartyg (9.2: bevakningens post)
     course: float = 0.0         # kursen målet har när det passerar platsen (9.4: Polarisbåten)
+    rival: str = ""             # övningsduellens andra båt (9.6), och tiden för den senaste rapporten staben läst
+    read_t: int = -1
 
     def guard(self) -> str:
         """Ankarplatsens vakt i telegrammet: jagaren, i världens upplägg en patrullbåt som i sundet."""
