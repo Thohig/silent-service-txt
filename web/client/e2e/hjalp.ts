@@ -1,5 +1,5 @@
 // Det som proven delar (steg 8.1).
-import type { Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** En server som ligger nere: en port där ingen lyssnar (punkt 6 i kontrollpunkt C, docs/BYTET.md § 4). Inte en
  *  av webbläsarnas spärrade portar (WebKit vägrar t.ex. port 9 innan den försöker), och inte e2e-serverns 8812–8813. */
@@ -19,4 +19,16 @@ export function felPaSidan(page: Page): string[] {
     if (!VANTAT.some((r) => r.test(text))) fel.push(`console: ${m.text()}`);
   });
   return fel;
+}
+
+/** Ett uppdrag i workern (frö 5) fram till att kaptenen har befälet; orderraden. */
+export async function uppdraget(page: Page, nyckel: string): Promise<Locator> {
+  await page.goto(`/?scenario=${nyckel}&seed=5&server=${encodeURIComponent(DOD_SERVER)}`);
+  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
+  const rad = page.getByRole("textbox", { name: "Order" });
+  await rad.press("Enter");
+  await expect(page.locator(".fjarrskrivare")).toContainText("Tryck Enter för att ta befälet.", { timeout: 120_000 });
+  await rad.press("Enter");
+  await expect(page.locator(".spel section.logg")).toContainText("Du har befälet.", { timeout: 20_000 });
+  return rad;
 }

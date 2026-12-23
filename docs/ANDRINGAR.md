@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – KN2: knappar på kontakterna
+
+- **I spel (webbklienten):** ett klick på en kontakts rad i översikten fäller ut fyra knappar under den: Lösning, Periskop, Följ
+  och Skjutläge. De är de skrivna orderna `S-3`, `periskop S-3`, `följ S-3` och `anfall S-3`. Skjutläge flyttar båten, inget skjuts.
+  Samma rad igen eller ett klick någon annanstans fäller ihop. Högst en kontakt är utfälld, och raden följer sin kontakt.
+- **Inget trängs undan:** listan rullar i sin egen ruta. I ett litet fönster ryms bara kontakten och dess knappar åt gången.
+- **Skälen är försiktiga:** Skjutläge är nedtonad bara när klienten säkert vet att det inte går. Annars svarar navigatören.
+- **Var:** `web/client/src/vyer/kontaktknappar.ts` (ny), `oversikt.ts`, `knappar.ts` (andra grupper än instrumentens), `stil.css`.
+  Tester: `test/kontaktknappar.test.ts`, `e2e/kontakter.spec.ts`, bilden `konvoj-kort-*-kontakt`. `docs/system/vyer.md`.
+
 ## 2026-12-22 – Order med ett klick: mätarna och åtta knappar
 
 - **I spel (webbklienten):** gyrot, djupmätaren, fartmätaren och telegrafen tar order med ett klick, i översikten och i den stora

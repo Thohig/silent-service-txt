@@ -16,6 +16,11 @@ Tiderna är uppskattningar.
 | 3 | **M10.2–M10.3** medbåtarna i haven | 4–5 h |
 | 4 | **E1–E6** engelskan | 7 h |
 
+## KN2, KN3 och MV1–MV3, knapparna och mobilvyn
+
+Uppdragen står i `docs/skisser/UPPDRAG.md`. Byggs i molnet på en egen gren från `bygg/varlden`. **KN2** (knappar på kontakterna) är
+byggt 2026-12-23. Kvar: KN3 (knappar i avdelningarna), MV1 (mobilvyn, första etappen), MV2 och MV3.
+
 ## Beslutade utläggningar
 
 Main pushas bara på kaptenens ord, ett ja per utläggning. Godkänd men inte gjord:

@@ -17,6 +17,7 @@ import { FONSTER_S, Sonar } from "./sonar";
 import { Instrumentband } from "./instrumentband";
 import type { Klickorder } from "./instrumentorder";
 import { Knappar } from "./knappar";
+import { Kontaktknappar } from "./kontaktknappar";
 import { KLICKPANEL } from "./vyord";
 import { avvikelser, falla, rorRaderFor, ritaTavla } from "./systemtavla";
 
@@ -66,6 +67,16 @@ export function kontaktRad(r: ContactRow): HTMLElement {
     ...c.map((t, i) => el("td", i === 0 ? "namn" : i === sista ? `kvalitet q${r.quality ?? "x"}` : "", t,
       // sonars klassning på en rad under namnet, i det stora rutnätet (Ö3)
       i === 0 ? el("div", "klassrad", klassning(r)) : null)));
+}
+
+/** Raden som den ska se ut, i samma element: cellerna står kvar, så att ett klick som börjat på raden räknas. */
+function bytInnehall(rad: HTMLElement, ny: HTMLElement): void {
+  if (rad.className !== ny.className) rad.className = ny.className;
+  [...ny.children].forEach((c, i) => {
+    const gammal = rad.children[i]!;
+    if (gammal.className !== c.className) gammal.className = c.className;
+    if (gammal.innerHTML !== c.innerHTML) gammal.replaceChildren(...c.childNodes);
+  });
 }
 
 const T = ORD.tillstand;
@@ -251,6 +262,11 @@ export class Oversikt {
   readonly band: Instrumentband;
   /** Knapparna för de vanligaste orderna, en smal rad i instrumentens rubrik (från KNAPPAR_PX i bredd). */
   readonly knappar: Knappar | null;
+  /** Knapparna under den utfällda kontaktens rad (KN2), null utan väg för orderna. */
+  private readonly kontaktknappar: Kontaktknappar | null;
+  /** Kontakternas rader efter nummer: samma element så länge kontakten står i listan. */
+  private kontaktrader = new Map<string, HTMLElement>();
+  private kontakterna: ContactRow[] = [];
   private senast = "";
   private gyroNyckel = "";
 
@@ -258,6 +274,9 @@ export class Oversikt {
   constructor(vag: Klickorder | null = null) {
     this.band = new Instrumentband(undefined, vag);
     this.knappar = vag ? new Knappar(vag, true) : null;
+    this.kontaktknappar = vag ? new Kontaktknappar(vag, KOLUMNER.length) : null;
+    this.tabell.classList.toggle("fallbar", vag !== null);
+    this.kortEl.addEventListener("click", (e) => this.kontaktklick(e));
     iakttaStorlek(this.el, () => this.storlek(this.el.getBoundingClientRect().width));
     this.el.addEventListener("click", (e) => {
       if (e.defaultPrevented) return;            // klicket var en order på en mätare eller en knapp
@@ -290,6 +309,52 @@ export class Oversikt {
   lamna(): void {
     this.band.lamna();
     this.knappar?.lamna();
+    this.fall(null);
+  }
+
+  /** Ett klick på en kontakts rad fäller ut knapparna under den, ett till fäller ihop dem. Det förstorar aldrig panelen. */
+  private kontaktklick(e: MouseEvent): void {
+    if (!this.kontaktknappar) return;
+    e.preventDefault();
+    if (e.detail > 1) return;                    // andra klicket i ett dubbelklick: raden står som första lämnade den
+    if (typeof getSelection === "function" && getSelection()?.toString()) return;
+    const rad = (e.target as Element | null)?.closest("tr");
+    const nummer = [...this.kontaktrader].find(([, r]) => r === rad)?.[0];
+    if (nummer) this.fall(nummer === this.kontaktknappar.kontakt ? null : nummer);
+  }
+
+  /** Klick någon annanstans fäller ihop. */
+  private utanfor = (e: Event): void => {
+    if (!(e.target instanceof Node && this.kortEl.contains(e.target))) this.fall(null);
+  };
+
+  /** Fäll ut kontakten med numret, eller ihop (null). */
+  private fall(nummer: string | null): void {
+    const k = this.kontaktknappar;
+    if (!k || nummer === k.kontakt) return;
+    const doc = this.el.ownerDocument;
+    if (nummer === null) doc.removeEventListener("click", this.utanfor, true);
+    else if (k.kontakt === null) doc.addEventListener("click", this.utanfor, true);
+    k.visa(this.kontakterna.find((r) => r.designation === nummer) ?? null, this.kontakterna, this.spel);
+    this.stallKontakter();
+    if (nummer !== null) k.el.scrollIntoView?.({ block: "nearest" });
+  }
+
+  /** Raderna i ordning, med knapparna under sin kontakt. Bara det som flyttat flyttas, så att knapparna behåller fokus. */
+  private stallKontakter(): void {
+    const k = this.kontaktknappar;
+    const vill: HTMLElement[] = [];
+    for (const r of this.kontakterna) {
+      const rad = this.kontaktrader.get(r.designation)!;
+      const utfalld = k?.kontakt === r.designation;
+      rad.classList.toggle("vald", utfalld);
+      vill.push(rad);
+      if (utfalld) vill.push(k!.el);
+    }
+    const fokus = this.el.ownerDocument.activeElement;
+    for (const n of [...this.kortEl.children]) if (!vill.includes(n as HTMLElement)) n.remove();
+    vill.forEach((n, i) => { if (this.kortEl.children[i] !== n) this.kortEl.insertBefore(n, this.kortEl.children[i] ?? null); });
+    if (fokus instanceof HTMLElement && this.kortEl.contains(fokus)) fokus.focus({ preventScroll: true });
   }
 
   /** Stort rutnät från STOR_PX; true om det är stort. */
@@ -332,11 +397,21 @@ export class Oversikt {
     if (v.status) this.band.visa(spel);
     this.knappar?.visa(spel);
     if (v.overview) this.visaKontakter(v.overview);
+    this.visaKnapparna();
     if (v.chart) this.kort.visa(v.chart, v.overview ?? null);
     if (v.sonar) this.sonar.visa(spel);
     if (v.profile) this.djup.visa(v.profile);
     if (v.systems) this.tavla.visa(v.systems);
     if (v.overview && v.status) this.visaGyro(v.status.course, v.overview);
+  }
+
+  /** Knapparna med kontaktens rad som den är nu; är kontakten borta fälls de ihop. */
+  private visaKnapparna(): void {
+    const k = this.kontaktknappar;
+    if (!k || k.kontakt === null) return;
+    const r = this.kontakterna.find((x) => x.designation === k.kontakt);
+    if (r) k.visa(r, this.kontakterna, this.spel);
+    else this.fall(null);
   }
 
   private visaGyro(course: number, ov: OverviewView): void {
@@ -353,7 +428,16 @@ export class Oversikt {
     if (nyckel === this.senast) return;
     this.senast = nyckel;
     const k = kontakter(ov);
-    this.kortEl.replaceChildren(...k.map(kontaktRad));
+    this.kontakterna = k;
+    const kvar = new Map<string, HTMLElement>();
+    for (const r of k) {
+      const ny = kontaktRad(r), rad = this.kontaktrader.get(r.designation) ?? ny;
+      if (rad !== ny) bytInnehall(rad, ny);
+      kvar.set(r.designation, rad);
+    }
+    this.kontaktrader = kvar;
+    this.visaKnapparna();
+    this.stallKontakter();
     this.tabell.hidden = k.length === 0;
     this.tomEl.hidden = k.length > 0;
     let panelnamn = "";

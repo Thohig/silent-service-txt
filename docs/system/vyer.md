@@ -242,6 +242,14 @@ först och klienten under "I klienten".
   ställe (knappen, eller inom 3 bildpunkter på mätaren, `SAMMA_STALLE_PX`) är ett (`DUBBELKLICK_S`), och samma order igen inom 3 s räknas inte (`SAMMA_ORDER_S`), så att ett
   dubbelklick aldrig bekräftar en fråga. Inga klick ger order efter slutet, under överfarten, innan befälet eller när
   kaptenen inte är i centralen (`Spelskarm.klickhinder`). Eld, kärnladdning och nödblåsning blir aldrig knappar.
+  **Knapparna på kontakterna** (KN2, 2026-12-23; `vyer/kontaktknappar.ts`, `Oversikt.fall`): ett klick på en kontakts rad fäller ut en
+  rad under den med Lösning (`S-3`), Periskop (`periskop S-3`), Följ (`följ S-3`) och Skjutläge (`anfall S-3`; navigatören tar
+  båten dit, inget skjuts). Samma rad igen, ett klick någon annanstans eller en annan vy fäller ihop; högst en är utfälld, och
+  klicket förstorar aldrig panelen. Kontakternas rader är samma element från läge till läge (`kontaktrader`), så att knapparna
+  följer sin kontakt när listan sorteras om, behåller fokus och försvinner med kontakten. Listan rullar fram till dem.
+  Skälen: periskopets gränser som i instrumenten, Följ kräver att kontakten hålls, och Skjutläge är nedtonad bara när det är
+  säkert: ingen lösning och ingen annan kontakt i plottet. Med flera kan den höra till en konvoj, som navigatören anfaller på
+  baskursen utan egen lösning, och det vet inte klienten: då svarar han själv.
   Ordern `under skiktet` (`sim/stations/sonar_room.py`, `BelowLayer`): sonar väljer djupet ur skiktet, bottnen och skrovet
   (`_layer_order`, samma djup som sonars eget förslag, `_below_layer`) och `resolve` gör den till en vanlig djuporder, så att navigatören svarar och frågar som för `djup 120` (nekar han, som under nödblåsningen, är sonar tyst). Utan skikt, med
   för grund botten eller när vi redan ligger under svarar sonar i stället.

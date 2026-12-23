@@ -139,6 +139,8 @@ interface Fall {
   nyckel: string;
   /** Det som görs efter befälet, före bilderna. */
   fore?: (page: Page) => Promise<void>;
+  /** En bild till efter vyerna (tillbaka i översikten). */
+  sist?: (page: Page, n: (v: string) => string) => Promise<void>;
   /** Bilderna; utan: alla vyer. */
   bilder?: (page: Page, n: (v: string) => string, f: Farger) => Promise<void>;
   /** Färgsättningarna; utan: båda. */
@@ -153,6 +155,12 @@ const FALL: Fall[] = [
   {
     nyckel: "konvoj-kort",
     fore: async (page) => { await order(page, "periskop"); await stega(page, 30); },
+    // knapparna på en kontakt (KN2)
+    sist: async (page, n) => {
+      await ga(page, "gå centralen", "översikt");
+      await page.locator(".kontakter tbody tr td.namn").first().click();
+      await bild(page, n("kontakt"));
+    },
   },
   {
     nyckel: "ovning-kort",
@@ -173,6 +181,7 @@ for (const fall of FALL) {
       await fall.fore?.(page);
       const n = (v: string) => `${fall.nyckel}-${f}-${v}`;
       await (fall.bilder ?? allaVyer)(page, n, f);
+      await fall.sist?.(page, n);
     });
   }
 }

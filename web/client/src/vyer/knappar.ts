@@ -21,15 +21,20 @@ export interface Knapp {
   skal?: (s: StatusSnapshot) => string | null;
   /** Gäller ordern redan (gult, som det beordrade på mätarna)? skikt: språngskiktets djup som sonar mätt det. */
   galler?: (s: StatusSnapshot, skikt: number | null) => boolean;
+  /** Vad dubbelklicket räknas på när samma knapp byter mål (kontaktens nummer, tubens): utan är det knappen. */
+  kalla?: () => string;
 }
 
-const fast = (id: string, ord: string, order: string, mer: Partial<Knapp> = {}): Knapp =>
+export interface Grupp { namn: string; knappar: readonly Knapp[] }
+
+/** En knapp med ett ord och en order som inte växlar. */
+export const fast = (id: string, ord: string, order: string, mer: Partial<Knapp> = {}): Knapp =>
   ({ id, ord: () => ord, order: () => order, ...mer });
 
 const djupt = (s: StatusSnapshot) => s.depth > G.periskop_m;
 const drar = (s: StatusSnapshot) => s.propulsion === "turbine";
 
-export const GRUPPER: readonly { namn: string; knappar: readonly Knapp[] }[] = [
+export const GRUPPER: readonly Grupp[] = [
   { namn: "Djup", knappar: [
     fast("periskopdjup", "Periskopdjup", "periskopdjup", { galler: (s) => s.ordered_depth === G.periskopdjup_m }),
     fast("skiktet", "Under skiktet", "under skiktet", {
@@ -57,7 +62,7 @@ export const GRUPPER: readonly { namn: string; knappar: readonly Knapp[] }[] = [
 ];
 
 /** Periskopet (sim/stations/officer.py mast_refusal, det som syns på egna instrument); på bryggan är det kikaren. */
-function periskopet(s: StatusSnapshot): string | null {
+export function periskopet(s: StatusSnapshot): string | null {
   if (s.bridge === "manned") return null;
   if (djupt(s)) return `vi måste upp på periskopdjup för periskopet (högst ${heltal(G.periskop_m)} m, nu ${heltal(Math.ceil(s.depth))} m)`;
   if (s.speed > G.master_kn && !s.surfaced) return `farten är för hög för periskopet (högst ${heltal(G.master_kn)} knop)`;
@@ -81,12 +86,12 @@ export class Knappar {
   private s: StatusSnapshot | null = null;
   private pekad: Rad | null = null;
 
-  /** smal: raden i översikten, utan gruppernas namn. */
-  constructor(private vag: Klickorder, smal = false) {
+  /** smal: raden i översikten, utan gruppernas namn. grupper: andra knappar än instrumentens (kontakternas, rummens). */
+  constructor(private vag: Klickorder, smal = false, grupper: readonly Grupp[] = GRUPPER) {
     this.el = el("div", `knappar${smal ? " smal" : ""}`);
     this.kort.setAttribute("aria-hidden", "true");
     this.kort.hidden = true;
-    for (const g of GRUPPER) {
+    for (const g of grupper) {
       const grupp = el("div", "knappgrupp", smal ? null : el("span", "gruppnamn", g.namn));
       grupp.setAttribute("role", "group");
       grupp.setAttribute("aria-label", g.namn);
@@ -118,7 +123,7 @@ export class Knappar {
   private klick(r: Rad): void {
     if (!this.s) return;
     this.visaLage(this.s);                       // hindret kan ha kommit sedan förra sändningen (spelet slut)
-    if (r.skal === null) this.vag.ge(r.knapp.id, r.knapp.order(this.s));
+    if (r.skal === null) this.vag.ge(r.knapp.kalla?.() ?? r.knapp.id, r.knapp.order(this.s));
   }
 
   /** Vyn lämnas: webbläsaren säger inte alltid att pekaren lämnat en knapp som tas ur sidan. */

@@ -429,7 +429,7 @@ button.lamna { background: none; border-color: var(--dim); color: var(--dim); fo
 .knappar.smal .knapppar { gap: 4px; }
 .knappar.smal .orderknapp { flex: none; font: 400 var(--text-liten)/1.2 var(--mono); padding: 0 8px; background: var(--c-vagg); }
 .knappar.smal .orderknapp[aria-disabled=true] { background: none; }
-.oversikt.utan-knappar .knappar { display: none; }
+.oversikt.utan-knappar .bandrubrik .knappar { display: none; }
 
 /* kontakterna: en tabell, en rad per kontakt; slaget som en rand i första cellen */
 table.kontakter { width: 100%; border-collapse: collapse; background: var(--papper); color: var(--blyerts); }
@@ -437,7 +437,7 @@ table.kontakter { width: 100%; border-collapse: collapse; background: var(--papp
   letter-spacing: .04em; text-transform: uppercase; border-bottom: 1px solid var(--papper-gra); }
 .kontakter td { padding: 2px 8px; white-space: nowrap; }
 .kontakter td:last-child, .kontakter th:last-child { text-align: right; }
-.kontakter tbody tr:nth-child(even) { background: var(--papper-rand); }
+.kontakter tbody tr:nth-child(even of :not(.utfalld)) { background: var(--papper-rand); }
 .kontakter td.namn { font-weight: 700; box-shadow: inset 3px 0 0 var(--slag-civil); }
 .kontakter tr.slag-threat td.namn { box-shadow: inset 3px 0 0 var(--slag-hot); }
 .kontakter tr.slag-contact td.namn { box-shadow: inset 3px 0 0 var(--slag-kontakt); }
@@ -450,6 +450,13 @@ table.kontakter { width: 100%; border-collapse: collapse; background: var(--papp
 .kvalitet.q2 { color: var(--q2); }
 .kvalitet.q3 { color: var(--q3); font-weight: 700; }
 .kontakter tr.tappad .kvalitet { color: var(--blek); }
+/* knapparna på en kontakt (KN2, kontaktknappar.ts): en rad under kontaktens, bara medan den är utfälld */
+.kontakter.fallbar tbody tr:not(.utfalld) { cursor: pointer; }
+.kontakter.fallbar tbody tr:not(.utfalld):hover td.namn { text-decoration: underline; text-underline-offset: 3px; }
+.kontakter tr.utfalld td { background: var(--c-vagg); padding: 4px 8px; text-align: left; box-shadow: inset 3px 0 0 var(--c-order); }
+.kontakter .knappar.smal { margin-block: 0; }
+.kontakter .knapppar { flex-wrap: wrap; }
+.kontakter .knappar.smal .orderknapp { padding: 4px 10px; }
 .tom { color: var(--dim); margin: 0; }
 
 .laget { background: var(--papper); color: var(--blyerts); border-radius: var(--radie); padding: 4px 10px; }
