@@ -1,0 +1,194 @@
+
+=== haven: 180 spel
+
+## larm råd_vänds: 11 i 9 spel: bjorno krig borta 52, clyde fred slump 52, clyde krig borta 51, clyde krig borta 52, clyde krig slump 51, clyde krig slump 52, giuk fred slump 51, giuk kris slump 51, karibien krig borta 51
+   2× radio.suggest.leave (djup 17 ⇒ 100), 0 min senare nav.suggest.record_wait 'smygmotor, djup 50, väntläget'
+   2× plot.suggest (kurs 173 ⇒ 293), 0 min senare passage.suggest.course 'kurs 173, fart 8'
+   1× OWN14: nav.suggest.lights (djup 80 ⇒ 17), 0 min senare sonar.suggest.layer 'djup 90'
+   1× off.suggest.down (djup 17 ⇒ 60), 0 min senare sonar.suggest.record_up 'djup 40'
+   sammanhang (clyde fred slump 52 20:56:04):
+     20:55:15 sonar.classified.many: Kapten, sonar. Klassningar: S-2 är ytfartyg, tvåskruv, trolig jagare; S-1 är ytfartyg.
+     20:55:15 radio.suggest.leave: Kapten, radio. Rapporten är sänd. Pejlade de oss söker flyget och jagarna här först. Föreslår att vi lämnar platsen under skiktet: djup 100,
+     20:55:35 order.executing: Verkställer: djup 100, fart 4.
+     20:55:37 nav.depth.ack: Jest, djup 100 meter.
+     20:55:39 nav.speed.ack: Jest, fart 4 knop.
+     20:56:04 nav.suggest.record_wait: Kapten, navigatören. Polarisbåten väntas om 57 minuter. Föreslår att vi väntar 0,7 sjömil vid sidan av dess väg på 50 meter och låter den ko
+
+## larm upprepar: 3 i 3 spel: clyde krig borta 51, karibien fred ja 52, karibien kris ja 52
+   2× sonar.classified.many 4 gånger på 50 s: Kapten, sonar. Klassningar: S-2 är ytfartyg, stort, två axlar, långsamt varvtal; S-9 är ytfartyg, tv
+   1× OWN14: xo.accept 4 gånger på 9 s: Sonar föreslår djup 80. Verkställ.
+   sammanhang (karibien kris ja 52 16:07:56):
+     16:07:24 trim.suggest: Kapten, trim. Båten är tung, cirka 1,7 ton (bedömningen säker). Ber att få trimma, pumparna hörs. [ja: trimma]
+     16:07:35 plot.maneuver: Kapten, plottet! S-1 har troligen ändrat kurs eller fart, bäringarna stämmer inte längre. Vi börjar om lösningen.
+     16:07:37 sonar.classified.many: Kapten, sonar. Klassningar: S-11 är ytfartyg; S-6 är ytfartyg, stort, två axlar, långsamt varvtal.
+     16:07:44 order.executing: Verkställer: trimma.
+     16:07:49 trim.ack: Jest, trimmar. Pumpar ut 2,3 ton.
+     16:07:56 sonar.classified.many: Kapten, sonar. Klassningar: S-2 är ytfartyg, stort, två axlar, långsamt varvtal; S-9 är ytfartyg, tvåskruv, trolig jagare.
+
+## larm fara_utan_råd: 3 i 3 spel: clyde krig borta 52, clyde krig ja 52, karibien krig ja 51
+   1× sjunkbomb, inget råd på 61 s (djup 140, fart 10, jagade)
+   1× sjunkbomb, inget råd på 61 s (djup 80, fart 8, jagade)
+   1× OWN14: sjunkbomb, inget råd på 61 s (djup 70, fart 6, jagade)
+   sammanhang (karibien krig ja 51 16:35:55):
+     16:34:59 sonar.explosion: Detonation i bäring 275! Skarpa laddningar.
+     16:35:08 sonar.explosion: Detonation i bäring 298! Skarpa laddningar.
+     16:35:13 shock: Detonation på avstånd. Inga skador.
+     16:35:14 sonar.bearing: S-7, bäring 302, stark signal, bäringen drar vänster.
+     16:35:23 sonar.explosion: Detonation i bäring 266! Skarpa laddningar.
+     16:35:48 sonar.bearing: S-6, bäring 207, tydlig signal, bäringen drar höger.
+
+## larm tjatar: 2 i 2 spel: karibien fred slump 51, nord3 fred ja 51
+   1× bridge.suggest.dive 'djup 60' 4 gånger på 5 min
+   1× nav.suggest.up 'ytläge' 4 gånger på 18 min
+   sammanhang (karibien fred slump 51 15:50:22):
+     15:47:09 bridge.lamp: Bryggan: S-7 följer oss, cirka 1,7 sjömil i bäring 032, och signalerar med lampan. Den skjuter inte.
+     15:48:25 bridge.lamp: Bryggan: S-5 följer oss, cirka 0,4 sjömil i bäring 031, och signalerar med lampan. Den skjuter inte.
+     15:48:52 off.suggest.down: Kapten, vakthavande. Flygradar, nära. De kan se våra master. Föreslår djup 60. [ja: djup 60]
+     15:49:31 off.esm: Radarvarnare: radar i bäring 191, signal mycket stark. De kan se våra master!
+     15:50:22 sonar.ping.stronger: Tovarisjtj komandir, sonar! Pingarna i bäring 193 är starka nu. Pingaren är nära.
+     15:50:22 bridge.suggest.dive: Kapten, bryggan. Flygplan i sikte. Föreslår att vi dyker, djup 60. [ja: djup 60]
+
+## larm råd_mot_varandra: 2 i 2 spel: clyde fred slump 52, clyde krig slump 51
+   1× radio.suggest.leave 'djup 100, fart 4' och 49 s senare nav.suggest.record_wait 'smygmotor, djup 50, väntläget'
+   1× off.suggest.down 'djup 60' och 32 s senare sonar.suggest.record_up 'djup 40'
+   sammanhang (clyde fred slump 52 20:56:04):
+     20:55:15 sonar.classified.many: Kapten, sonar. Klassningar: S-2 är ytfartyg, tvåskruv, trolig jagare; S-1 är ytfartyg.
+     20:55:15 radio.suggest.leave: Kapten, radio. Rapporten är sänd. Pejlade de oss söker flyget och jagarna här först. Föreslår att vi lämnar platsen under skiktet: djup 100,
+     20:55:35 order.executing: Verkställer: djup 100, fart 4.
+     20:55:37 nav.depth.ack: Jest, djup 100 meter.
+     20:55:39 nav.speed.ack: Jest, fart 4 knop.
+     20:56:04 nav.suggest.record_wait: Kapten, navigatören. Polarisbåten väntas om 57 minuter. Föreslår att vi väntar 0,7 sjömil vid sidan av dess väg på 50 meter och låter den ko
+
+## larm låg_fart_kvar: 1 i 1 spel: clyde fred borta 51
+   1× OWN14: fart 4 beordrad i 30 min utan jakt eller uppdrag
+   sammanhang (clyde fred borta 51 21:54:00):
+     21:49:08 nav.course.ack: Jest, kurs 347.
+     21:49:37 nav.course.done: Kapten, kurs 347 påkommen.
+     21:50:06 sonar.classified: S-2 klassas som ytfartyg.
+     21:51:04 sonar.bearing: S-2, bäring 042, svag signal, bäringen drar höger.
+     21:53:05 sonar.classified: S-2 klassas som ytfartyg, enskruv, troligt handelsfartyg.
+     21:53:47 sonar.bearing: S-2, bäring 047, svag signal, bäringen drar höger.
+
+## larm stilla: 1 i 1 spel: clyde krig borta 51
+   1× OWN14: still på 70 m i 10 min, beordrad fart 0, uppdrag patrull
+   sammanhang (clyde krig borta 51 21:45:50):
+     21:40:02 nav.suggest.settle: Kapten, navigatören. Vi är över grunt vatten, kortet visar sandbotten på cirka 130 meter. Ligger vi stilla på botten drunknar vårt eko i bot
+     21:40:08 sonar.regained: S-3 hörs igen, bäring 124.
+     21:40:08 plot.suggest: Kapten, plottet. Lösningen på S-3 är fortfarande dålig. Ett nytt ben skulle hjälpa. Föreslår kurs 207. [ja: kurs 207]
+     21:40:22 order.executing: Verkställer: kurs 207.
+     21:40:24 nav.course.ack: Jest, kurs 207.
+     21:42:56 nav.course.done: Kapten, kurs 207 påkommen.
+
+## utfall
+   clyde fred borta {'pågår': 2}
+   clyde fred nej {'pågår': 2}
+   clyde fred slump {'pågår': 2}
+   karibien fred borta {'pågår': 2}
+   norska fred nej {'pågår': 2}
+   norska fred slump {'pågår': 2}
+   karibien fred nej {'pågår': 2}
+   karibien fred slump {'pågår': 2}
+   bjorno fred borta {'pågår': 2}
+   nord3 fred ja {'pågår': 2}
+   nord3 fred passiv {'pågår': 2}
+   bjorno fred ja {'pågår': 2}
+   bjorno fred passiv {'pågår': 2}
+   giuk fred ja  {'pågår': 2}
+   giuk fred passiv {'pågår': 2}
+   clyde kris ja {'pågår': 2}
+   clyde kris passiv {'pågår': 2}
+   norska kris borta {'pågår': 2}
+   norska kris ja {'pågår': 2}
+   norska kris passiv {'pågår': 2}
+   karibien kris ja {'pågår': 2}
+   karibien kris passiv {'pågår': 2}
+   nord3 kris borta {'pågår': 2}
+   giuk kris borta {'pågår': 2}
+   nord3 kris nej {'pågår': 2}
+   nord3 kris slump {'pågår': 2}
+   bjorno kris nej {'pågår': 2}
+   bjorno kris slump {'pågår': 2}
+   giuk kris nej {'pågår': 2}
+   giuk kris slump {'pågår': 2}
+   clyde krig ja {'pågår': 2}
+   clyde krig passiv {'pågår': 2}
+   norska krig borta {'pågår': 2}
+   norska krig ja {'pågår': 2}
+   norska krig passiv {'pågår': 2}
+   karibien krig ja {'pågår': 2}
+   karibien krig passiv {'pågår': 2}
+   nord3 krig borta {'pågår': 2}
+   giuk krig borta {'pågår': 2}
+   nord3 krig nej {'pågår': 2}
+   nord3 krig slump {'pågår': 2}
+   bjorno krig nej {'pågår': 2}
+   bjorno krig slump {'pågår': 2}
+   giuk krig nej {'pågår': 2}
+   giuk krig slump {'pågår': 2}
+   clyde kris borta {'pågår': 2}
+   clyde kris nej {'pågår': 2}
+   clyde kris slump {'pågår': 2}
+   karibien kris borta {'pågår': 2}
+   norska kris nej {'pågår': 2}
+   norska kris slump {'pågår': 2}
+   karibien kris nej {'pågår': 2}
+   karibien kris slump {'pågår': 2}
+   bjorno kris borta {'pågår': 2}
+   nord3 kris ja {'pågår': 2}
+   nord3 kris passiv {'pågår': 2}
+   bjorno kris ja {'pågår': 2}
+   bjorno kris passiv {'pågår': 2}
+   giuk kris ja  {'pågår': 2}
+   giuk kris passiv {'pågår': 2}
+   clyde krig borta {'pågår': 2}
+   clyde krig nej {'pågår': 2}
+   clyde krig slump {'pågår': 2}
+   karibien krig borta {'pågår': 2}
+   norska krig nej {'pågår': 2}
+   norska krig slump {'pågår': 2}
+   karibien krig nej {'pågår': 2}
+   karibien krig slump {'lost': 1, 'pågår': 1}
+   bjorno krig borta {'pågår': 2}
+   nord3 krig ja {'pågår': 2}
+   nord3 krig passiv {'pågår': 2}
+   bjorno krig ja {'pågår': 2}
+   bjorno krig passiv {'pågår': 2}
+   giuk krig ja  {'pågår': 2}
+   giuk krig passiv {'pågår': 2}
+   clyde fred ja {'pågår': 2}
+   clyde fred passiv {'pågår': 2}
+   norska fred borta {'pågår': 2}
+   norska fred ja {'pågår': 2}
+   norska fred passiv {'pågår': 2}
+   karibien fred ja {'pågår': 2}
+   karibien fred passiv {'pågår': 2}
+   nord3 fred borta {'pågår': 2}
+   giuk fred borta {'pågår': 2}
+   nord3 fred nej {'pågår': 2}
+   nord3 fred slump {'pågår': 2}
+   bjorno fred nej {'pågår': 2}
+   bjorno fred slump {'pågår': 2}
+   giuk fred nej {'pågår': 2}
+   giuk fred slump {'pågår': 2}
+
+## kända fynd (`KNOWN`)
+    110 stationerna drar åt var sitt håll (rådens ordning)
+     30 samma förslag tätt efter kaptenens nej
+      3 posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)
+          30 nav.suggest.fix > sonar.suggest.layer
+          12 radio.suggest.leave > sonar.suggest.clear_baffles
+           9 sonar.suggest.layer > sonar.suggest.record_up
+           8 sonar.baffles.clear > sonar.suggest.slow
+           8 off.suggest.freight_up > sonar.suggest.layer
+           7 sonar.suggest.layer > nav.suggest.record_ready
+           6 plot.suggest > sonar.suggest.astern_lost
+           4 radio.suggest.task_report > sonar.suggest.layer
+           4 sonar.suggest.depth_change > nav.suggest.fix
+           3 nav.suggest.task > sonar.suggest.slow
+           3 radio.suggest.leave > nav.suggest.record_wait
+           3 sonar.suggest.depth_change > eng.suggest.sprint
+           3 off.suggest.down > sonar.suggest.record_up
+           2 off.suggest.down > nav.suggest.fix
+           2 nav.suggest.task > eng.suggest.creep
+
+23 nya larm på 648 speltimmar: 0,71 per 20 h
