@@ -37,6 +37,8 @@ from ..tma import BearingObs
 from .barometer import BarometerMixin
 from .base import Proposal, Station
 from .freighter import FreighterMixin
+from .duel import DuelMixin
+from .tail import TailMixin
 from .sonar_room import SonarRoom
 from .sweep import SweepCalls
 
@@ -368,10 +370,11 @@ TASK_TEXT = {"patrull": "patrullera", "rapport": "rapportera", "anfall": "anfall
              "ut": "ta oss ut", "station": "nå målet", "övning": "övning", "inspelning": "spela in ljudet",
              "överfart": "gå till ett annat område", "följ": "följa målet", "bevakning": "bevaka posten",
              "frakt": "fotografera fraktfartyget", "linjen": "bevaka linjen", "jagad": "undkomma jagarna",
-             "fyrar": "ta fix på fyrarna"}
+             "fyrar": "ta fix på fyrarna", "svansen": "skaka av skuggaren", "duell": "söka upp ubåten",
+             "övningsduell": "övningsduell"}
 
 
-class OfficerStation(FreighterMixin, BarometerMixin, Station):
+class OfficerStation(FreighterMixin, TailMixin, DuelMixin, BarometerMixin, Station):
     REACHES_WORLD = True        # radarn, radarvarnaren och kameran (sensorer)
     role = Role.OFFICER
     MAST_ORDERS = (RadarSweep, Photograph)
@@ -858,6 +861,10 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
             items.append(Line("UPPDRAG", "Läget", "fiende i närheten", "varning"))
         return items
 
+    def _log_shaken(self) -> None:
+        """Vakthavandes bedömning att vi är fria från skuggaren (`tail.py`), som staben går efter (9.6). Bara skrivet, inget läst."""
+        self.world.mission.setdefault("shaken", []).append({"boat": self.own.id, "t": self.now})
+
     def update(self) -> None:
         world, st, rng = self.world, self.own.state, self.rng
         self._idle_watch()
@@ -869,6 +876,8 @@ class OfficerStation(FreighterMixin, BarometerMixin, Station):
             self._photo_task_watch()
             self._freighter_watch()
             self._escape_watch()
+            self._tail_watch()
+            self._duel_watch()
         if self.photo_done_t is not None and self.now >= self.photo_done_t:
             self.photo_done_t = None
             self._photo_done()

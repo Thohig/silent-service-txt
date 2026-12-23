@@ -1,0 +1,365 @@
+"""Norska havets uppdrag (9.6, `sim/norska.py`, `sim/stations/tail.py`, `sim/stations/duel.py`): Svansen, duellen mot den
+amerikanska ubåten och övningsduellen mellan två kaptener."""
+import json
+
+import pytest
+from test_karibiens_uppdrag import _judge, _reports, _tell
+from test_uppdrag import _sea
+
+from sim import phrases
+from sim.dispatch import ReportedContact, SentReport
+from sim.duellen import DUEL, EXERCISE, NUCLEAR, QUARRY_NM, TAIL, is_quarry
+from sim.epok import CRISIS, PEACE, WAR
+from sim.events import TasksOrdered
+from sim.game import Game
+from sim.geo import distance
+from sim.norska import DUEL_MAX_S, EXERCISE_MAX_S, RIVAL_AWAY_S, TAIL_ATTACK_MIN, TAIL_MAX_S
+from sim.ownship import boat_name
+from sim.reports import Quality
+from sim.stations.officer import OfficerStation
+from sim.stations.radio import RadioStation
+from sim.stations.tail import FREE_S
+from sim.theatre import STEP_S
+from sim.uppdrag import TaskReply
+
+PHASES = [PEACE, CRISIS, WAR]
+OURS = "ubåt, atomdriven, sovjetisk (Projekt 627)"
+
+
+def _two(phase=PEACE, seed=1):
+    """Två båtar inne i Norska havet, utan uppdrag."""
+    sea, games, th = _sea("norska", seed=seed, boats=2, phase=phase, awake=2)
+    for g in games:
+        a = th.assignment(g.boat)
+        a.task, a.told_t, a.entry, a.stands, a.queue, a.given = None, None, False, False, [], []
+    th.tasks.clear()
+    th.setup_t.clear()
+    return sea, games, th
+
+
+def _tail(phase=PEACE, seed=1):
+    for s in range(seed, seed + 8):
+        sea, games, th = _two(phase, s)
+        if (t := th._tail_task(sea.world, games[0].boat)) is not None:
+            return sea, games, th, t
+    raise AssertionError("ingen svans på åtta frön")
+
+
+def _duel(phase=PEACE, seed=1):
+    for s in range(seed, seed + 8):
+        sea, games, th = _two(phase, s)
+        if (t := th._duel_task(sea.world, games[0].boat)) is not None:
+            return sea, games, th, t
+    raise AssertionError("ingen duell på åtta frön")
+
+
+def _apart(sea, games, th, nm=10.0):
+    """Den andra båten så långt österut eller västerut att en övning går."""
+    a, b = games[0].boat.state, games[1].boat.state
+    for x in range(6, 56, 4):
+        for y in range(6, 56, 4):
+            if all(th._deep(sea.world, x + d, y, 200) for d in range(-12, 13, 3)) and \
+                    all(th._inside(x + d, y, -1.0) for d in (-nm / 2, nm / 2)):
+                a.x, a.y, b.x, b.y = x - nm / 2, float(y), x + nm / 2, float(y)
+                return
+
+
+def _exercise(phase=PEACE):
+    for s in range(1, 9):
+        sea, games, th = _two(phase, s)
+        w = sea.world
+        _apart(sea, games, th)
+        t = th._exercise_task(w, games[0].boat, th.assignment(games[0].boat))
+        if t is not None:
+            other = th.assignment(games[1].boat).task
+            _tell(th, w, games[0], t)
+            _tell(th, w, games[1], other)
+            return sea, games, th
+    raise AssertionError("ingen övning på åtta frön")
+
+
+def _send(th, w, g, classification, x, y, ship=None, contact="S-9"):
+    """En rapport som kommit fram, med det radion antecknar bredvid."""
+    c = ReportedContact(contact, classification, x, y, 90.0, 5.0, Quality.OSAKER, w.time)
+    r = SentReport(w.time, "contact", (g.boat.state.x, g.boat.state.y, 0.3), (c,))
+    w.mission.setdefault("reports", []).append(r)
+    w.mission.setdefault("report_truth", []).append(
+        {"t": w.time, "boat": g.boat.id, "pos": list(r.position), "contacts": [{"id": ship, "designation": contact}] if ship else []})
+    g.station(RadioStation).sent.append(r)
+    return r
+
+
+def _result(th, g):
+    a = th.assignment(g.boat)
+    return a.done[-1]["result"] if a.done else None
+
+
+# ------------------------------------------------------------------ svansen
+@pytest.mark.parametrize("phase", PHASES)
+def test_the_tail_never_attacks_in_peace_and_not_before_the_order_is_read(phase):
+    sea, games, th, t = _tail(phase)
+    w, g = sea.world, games[0]
+    ai, = th._tail_ais(w, t)
+    assert ai.shadow_until is None and not ai.provoked
+    assert distance(g.boat.state.x, g.boat.state.y, t.targets[0].state.x, t.targets[0].state.y) < 3.0
+    a, m = _tell(th, w, g, t)
+    assert ("FÅR ANGRIPAS" in m.text) == (phase == WAR) and m.flags["tasks"] == (TAIL,)
+    th._tail_told(w, t)
+    if phase == WAR:
+        assert TAIL_ATTACK_MIN[0] * 60 <= ai.shadow_until - w.time <= TAIL_ATTACK_MIN[1] * 60
+    else:
+        assert ai.shadow_until is None
+    _judge(th, w, g)
+    assert a.task is t and not ai.provoked
+
+
+def test_the_tail_starts_counting_when_the_radio_takes_the_order():
+    sea, games, th, t = _tail(WAR)
+    w, g = sea.world, games[0]
+    a = th.assignment(g.boat)
+    th._give(a, t)
+    w.time += 5400                              # ett tillfälle för sent
+    th.deliver(w, g.boat)
+    assert a.told_t == w.time and th._tail_ais(w, t)[0].shadow_until >= w.time + TAIL_ATTACK_MIN[0] * 60
+    assert t.t_done >= w.time + TAIL_MAX_S
+
+
+def test_the_crew_decides_when_we_are_free_and_the_staff_agrees():
+    """Samma villkor ombord och hos staben: staben räknar inte själv, och den andra båten löser inget."""
+    sea, games, th, t = _tail()
+    w, g = sea.world, games[0]
+    a, _ = _tell(th, w, g, t)
+    w.mission.setdefault("shaken", []).append({"boat": games[1].boat.id, "t": w.time})
+    w.mission["shaken"].append({"boat": g.boat.id, "t": a.told_t - 1})
+    _judge(th, w, g)
+    assert a.task is t
+    out, off = _reports(g), g.station(OfficerStation)
+    k = g.knowledge
+    g.boat.sys.propulsion = "electric"
+    g.boat.state.speed = g.boat.state.ordered_speed = 3.0
+    t0 = w.time
+    off._tail_watch()
+    assert not any(r["t"] > t0 for r in w.mission["shaken"])
+    g.boat.state.course = (g.boat.state.course + 100) % 360
+    w.time += FREE_S - 60
+    off._tail_watch()
+    assert TAIL in k.order_tasks                 # inte än
+    for ob in k.tracks.values():
+        ob.observations.clear()
+    w.time += 7200
+    k.hunt_t = -10**9
+    off._tail_watch()
+    assert k.order_tasks == {"patrull"} and w.mission["shaken"][-1]["boat"] == g.boat.id
+    _judge(th, w, g)
+    assert _result(th, g) == "undkom" and out is not None
+
+
+def test_the_surface_does_not_end_the_tail_but_time_does():
+    sea, games, th, t = _tail()
+    w, g = sea.world, games[0]
+    a, _ = _tell(th, w, g, t)
+    g.boat.state.depth = 0.0
+    _judge(th, w, g)
+    assert a.task is t
+    w.time = a.told_t + TAIL_MAX_S
+    _judge(th, w, g)
+    assert _result(th, g) == "missad"
+
+
+def test_no_position_report_while_we_shake_off_the_tail():
+    sea, games, th, t = _tail()
+    g, radio = games[0], games[0].station(RadioStation)
+    g.bus.publish(TasksOrdered(g.now, (TAIL,), "staben"))
+    assert not any(radio._report_due(i) for i in range(len(radio.windows)) if not radio.report_required)
+
+
+# ------------------------------------------------------------------ duellen mot den amerikanska ubåten
+def test_what_is_the_submarine_we_look_for():
+    here = (0.0, 0.0)
+    assert is_quarry(DUEL, NUCLEAR, 1, 1, here)
+    assert not is_quarry(DUEL, NUCLEAR, QUARRY_NM + 1, 0, here)
+    assert not is_quarry(DUEL, "trolig ubåt", 1, 1, here) and not is_quarry(DUEL, OURS, 1, 1, here)
+    assert is_quarry(EXERCISE, OURS, 1, 1, here) and is_quarry(EXERCISE, "trolig ubåt", 1, 1, here)
+    assert not is_quarry(EXERCISE, OURS, QUARRY_NM + 1, 0, here) and not is_quarry(EXERCISE, NUCLEAR, 1, 1, here)
+
+
+@pytest.mark.parametrize("phase", PHASES)
+def test_the_report_of_the_submarine_solves_the_duel(phase):
+    sea, games, th, t = _duel(phase)
+    w, g = sea.world, games[0]
+    ai = next(ai for ai in w.ais if ai.vessel is t.targets[0])
+    a, m = _tell(th, w, g, t)
+    assert ("FÅR ANGRIPAS" in m.text) == (phase == WAR) and "ANFALL FÅR INTE SKE" in m.text or phase == WAR
+    if phase != WAR:
+        assert not getattr(ai, "provoked", False)
+    w.time += STEP_S
+    _send(th, w, g, "trolig ubåt", *t.at)
+    _judge(th, w, g)
+    assert a.task is t and any("GODTAS INTE" in m.text for m in a.queue if isinstance(m, TaskReply))
+    a.queue.clear()
+    _judge(th, w, g)
+    assert not a.queue                          # samma rapport läses en gång
+    w.time += STEP_S
+    _send(th, w, g, NUCLEAR, t.at[0] + QUARRY_NM + 1, t.at[1])
+    _judge(th, w, g)
+    assert a.task is t
+    w.time += STEP_S
+    _send(th, w, g, NUCLEAR, *t.at)
+    g.boat.state.depth = 0.0                    # i ytläge avslutar inte
+    _judge(th, w, g)
+    assert _result(th, g) == "rapporterad"
+    text = [th._text(w, g.boat, a, m) for m in a.queue if isinstance(m, TaskReply)]
+    assert text[-1].flags == {"tasks": ("patrull",)}
+
+
+def test_another_boats_report_does_not_solve_our_duel_and_time_ends_it():
+    sea, games, th, t = _duel()
+    w, g = sea.world, games[0]
+    a, _ = _tell(th, w, g, t)
+    w.time += STEP_S
+    _send(th, w, games[1], NUCLEAR, *t.at)
+    _judge(th, w, g)
+    assert a.task is t
+    w.time = a.told_t + DUEL_MAX_S
+    _judge(th, w, g)
+    assert _result(th, g) == "missad"
+
+
+def test_two_boats_never_get_the_same_submarine():
+    sea, games, th, t = _duel()
+    th._give(th.assignment(games[0].boat), t)
+    other = th._duel_task(sea.world, games[1].boat)
+    assert other is None or other.targets[0] is not t.targets[0]
+
+
+def test_the_crew_searches_the_box_and_goes_on_after_a_no_from_the_staff():
+    sea, games, th, t = _duel()
+    w, g = sea.world, games[0]
+    _tell(th, w, g, t)
+    off, asked = g.station(OfficerStation), []
+    off.suggest = lambda key, type_, data, **kw: asked.append((type_, kw["order"]))
+    g.knowledge.hunt_t = -10**9
+    g.knowledge.tracks.clear()
+    radio = g.station(RadioStation)
+    radio._report_pending = lambda: False
+    g.own_position_estimate = lambda: (t.at[0] + 1.5, t.at[1])
+    off._duel_watch()
+    assert asked and asked[-1][0] == "off.suggest.duel_search" and "smygmotor" in asked[-1][1] or g.boat.sys.propulsion != "turbine"
+    w.time += STEP_S
+    _send(th, w, g, NUCLEAR, *t.at)
+    asked.clear()
+    off._duel_watch()
+    assert not asked                            # vi väntar på svaret
+    w.time += 11 * 60
+    off._duel_watch()
+    assert asked
+
+
+# ------------------------------------------------------------------ övningsduellen
+@pytest.mark.parametrize("phase", [PEACE, CRISIS])
+def test_both_captains_get_the_exercise_at_once(phase):
+    sea, games, th = _exercise(phase)
+    w = sea.world
+    tasks = [th.assignment(g.boat).task for g in games]
+    assert [t.kind for t in tasks] == [EXERCISE] * 2 and tasks[0].at == tasks[1].at
+    for g, o, t in zip(games, reversed(games), tasks):
+        assert t.rival == o.boat.id and g.knowledge.order_tasks == {"rapport", EXERCISE}
+        m = th._text(w, g.boat, th.assignment(g.boat), t)
+        assert boat_name(o.boat.id) in m.text and "INGA VAPEN" in m.text
+
+
+def test_no_exercise_in_war():
+    sea, games, th = _two(WAR)
+    _apart(sea, games, th)
+    assert th._exercise_task(sea.world, games[0].boat, th.assignment(games[0].boat)) is None
+
+
+@pytest.mark.parametrize("n", [0, 1])
+def test_the_first_report_of_the_other_boat_wins(n):
+    sea, games, th = _exercise()
+    w, g, o = sea.world, games[n], games[1 - n]
+    at = th.assignment(g.boat).task.at
+    w.time += STEP_S
+    _send(th, w, g, OURS, *at, ship="SSN9")               # en annan ubåt, som låter likadant
+    _judge(th, w, g)
+    a = th.assignment(g.boat)
+    assert a.task is not None and any("GODTAS INTE" in m.text for m in a.queue if isinstance(m, TaskReply))
+    w.time += STEP_S
+    _send(th, w, g, OURS, *at, ship=o.boat.id)
+    _judge(th, w, g)
+    assert (_result(th, g), _result(th, o)) == ("vunnen", "förlorad")
+    for x in games:
+        assert any(isinstance(m, TaskReply) and m.tasks == ("patrull",) for m in th.assignment(x.boat).queue)
+
+
+def test_nobody_found_the_other_in_time():
+    sea, games, th = _exercise()
+    sea.world.time += EXERCISE_MAX_S
+    _judge(th, sea.world, games[0])
+    assert [_result(th, g) for g in games] == ["oavgjord"] * 2
+
+
+def test_the_exercise_is_called_off_when_the_other_captain_leaves():
+    sea, games, th = _exercise()
+    w, g = sea.world, games[0]
+    sea.rest(1)
+    _judge(th, w, g)
+    a = th.assignment(g.boat)
+    assert a.task is not None                   # han kan komma tillbaka
+    for _ in range(RIVAL_AWAY_S // STEP_S + 1):
+        if a.task is not None:
+            _judge(th, w, g)
+    assert _result(th, g) == "inställd"
+
+
+def test_the_war_calls_off_the_exercise():
+    sea, games, th = _exercise()
+    th.at_war = True
+    _judge(th, sea.world, games[0])
+    assert [_result(th, g) for g in games] == ["inställd"] * 2
+
+
+# ------------------------------------------------------------------ allmänt
+def test_other_seas_have_none_of_them():
+    sea, games, th = _sea("clyde", boats=2, awake=2)
+    w, g = sea.world, games[0]
+    a = th.assignment(g.boat)
+    assert th._tail_task(w, g.boat) is None and th._duel_task(w, g.boat) is None and th._exercise_task(w, g.boat, a) is None
+
+
+def test_saved_in_the_middle_of_the_exercise_it_goes_on_the_same():
+    sea, games, th = _exercise()
+    state = json.loads(json.dumps(games[0].to_state()))
+    again = Game.from_state(state)
+    th2 = again.world.theatre if hasattr(again.world, "theatre") else again.station(RadioStation).theatre
+    a, b = th.assignment(games[0].boat), th2.assignment(again.boat)
+    assert (a.task.kind, a.task.rival, a.task.at) == (b.task.kind, b.task.rival, tuple(b.task.at))
+    assert again.knowledge.order_tasks == {"rapport", EXERCISE}
+
+
+CASES = [
+    ("off.suggest.duel_go", {"exercise": True, "range": 9.5, "course": 81, "speed": 8}),
+    ("off.suggest.duel_go", {"exercise": False, "range": 4.0, "course": 81, "speed": None}),
+    ("off.suggest.duel_search", {"exercise": False, "first": True, "course": 5, "speed": 4, "depth": 120}),
+    ("off.suggest.duel_search", {"exercise": True, "first": False, "course": 5, "speed": None, "depth": None}),
+    ("off.suggest.duel_chase", {"exercise": True, "designation": "S-5", "solution": True, "course": 193}),
+    ("off.suggest.duel_chase", {"exercise": False, "designation": "S-5", "solution": False, "course": 193}),
+    ("off.tail_free", {"minutes": 21, "heard": True}), ("off.tail_free", {"minutes": 21, "heard": False}),
+]
+
+
+@pytest.mark.parametrize("type_,data", CASES)
+def test_the_phrases_in_both_languages(type_, data):
+    sv, ru = phrases.PHRASES[type_](data), phrases.RU_PHRASES[type_](data)
+    assert sv.startswith("Kapten, vakthavande.") and "None" not in sv and "  " not in sv
+    assert "None" not in ru and not any(c.isascii() and c.isalpha() for c in ru)
+
+
+@pytest.mark.slow
+def test_the_crew_shakes_off_the_tail():
+    """Säger kaptenen ja till vakthavande blir vi fria, i fred: tre frön."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
+    from norska_uppdrag import run
+    assert [run((TAIL, PEACE, "ja", s, False))[1] for s in (1, 2, 3)].count("undkom") >= 2
