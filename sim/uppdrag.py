@@ -86,9 +86,18 @@ class TaskingMixin:
         return any(b.id == boat_id and not b.sunk for b in world.all_boats) and world.boat_outcome(boat_id) is None
 
     def _taken(self, world: World, t: Task, boat: OwnShip) -> bool:
-        """Har en annan båt till sjöss rörelsen som uppdrag? Bara i haven med en epok."""
-        return world.epoch is not None and any(
-            a.task is t and bid != boat.id and self._at_sea(world, bid) for bid, a in self.assignments.items())
+        """Har en annan båt till sjöss rörelsen, eller ett av dess fartyg (den följer konvojens eskort), som uppdrag? Bara i
+        haven med en epok."""
+        if world.epoch is None:
+            return False
+        ids = self._ship_ids(t)
+        return any(a.task is not None and (a.task is t or not ids.isdisjoint(self._ship_ids(a.task)))
+                   and bid != boat.id and self._at_sea(world, bid) for bid, a in self.assignments.items())
+
+    @staticmethod
+    def _ship_ids(t: Task) -> set[str]:
+        """Fartygen i en rörelse, målen och eskorten."""
+        return {v.id for v in (*t.targets, *t.vessels)}
 
     def busy_places(self, world: World, boat: OwnShip) -> list[Busy]:
         """Där de andra båtarnas uppdrag pågår."""
@@ -132,7 +141,7 @@ class TaskingMixin:
 
     def _entry_task(self, world: World, boat: OwnShip, a: Assignment) -> None:
         """Ordern åt den som går in, aldrig ett anfall. Inte på genomresa eller hemkallad. Den väljs, och styrkan läggs ut, först
-        när ordern ges: låg styrkan ute under rundturen och manöverprovet avbröt dess pingar dem."""
+        när ordern ges (`_staff` väljer inget så länge `entry` gäller): låg styrkan ute under rundturen och manöverprovet avbröt dess pingar dem."""
         if world.epoch is None or self.world_ending or a.recall_queued or a.recalled or a.bound is not None \
                 or a.transfer is not None or a.task is not None:
             return
@@ -158,8 +167,8 @@ class TaskingMixin:
         if self.under_ice:
             return None
         x, y, _ = self._staff_picture(world, boat, a)
-        others = {v.id for b, o in self.assignments.items() if b != boat.id and o.task is not None and self._at_sea(world, b)
-                  for v in (*o.task.targets, *o.task.vessels)}
+        others = {i for b, o in self.assignments.items() if b != boat.id and o.task is not None and self._at_sea(world, b)
+                  for i in self._ship_ids(o.task)}
         reserved = {v.id for t in self.tasks if self._reserved(world, t, boat) for v in t.vessels}
         leaving = {id(ai.vessel) for ai in self._leaving_ais()}
         had = {v.id for t in self.tasks if t.kind == FOLLOW and t.boat == boat.id for v in t.targets}

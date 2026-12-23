@@ -1204,7 +1204,7 @@ class WorldTheatre(TaskingMixin, Theatre):
                     x, y, _ = self._staff_picture(world, boat, a)
                     if self._reach(world, a.task, (x, y), self._window_after(now)) is None:
                         self._withdraw(a)
-                if a.task is None:
+                if a.task is None and not a.entry:      # den som gått in får sin första order av `standing_orders` (9.2)
                     t = self._choose(world, boat, a) if world.epoch is None else self._pick(world, boat, a)
                     if t is not None:
                         self._give(a, t)

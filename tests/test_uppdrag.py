@@ -1,6 +1,7 @@
 """Stabens uppdrag i världen (9.2, `sim/uppdrag.py`): fördelningen, den som kommer in, begäran och takten."""
 import dataclasses
 import random
+from types import SimpleNamespace
 
 import pytest
 
@@ -110,7 +111,62 @@ def test_the_first_task_waits_for_the_tour_and_nothing_is_laid_out_before_it():
     assert a.told_t is not None and not a.entry
 
 
+def _enter(key, seed, left):
+    """En båt går in i krig, `left` sekunder före ett sambandstillfälle."""
+    state = {"w": W[WAR], "lage": WAR, "steg": [], "slut_w": END_W, "nyheter": [], "namn": [], "slut_nara": False}
+    scs = world_patrol_room(random.Random(seed), AREAS[key], boats=2, epoch=True, state=state)
+    sea = Sea(scs[0].world)
+    games = [Game(sc, seed=seed, sea=sea) for sc in scs]
+    sea.rest(1)
+    th = scs[0].theatre
+    slot = next(w for w in th.windows if w > left + 60)
+    for g in games:                             # ingen har varit i havet än: klockan ställs fram
+        g.world.time = slot - left
+    sea.rest(0)
+    sea.wake(0, fresh=True)
+    return sea, games[0], th, th.assignment(games[0].boat), slot
+
+
+@pytest.mark.parametrize("key,seed", [("karibien", 1), ("karibien", 2), ("norska", 1)])
+def test_the_first_order_just_before_a_window_is_no_attack(key, seed):
+    sea, g, th, a, _ = _enter(key, seed, 202)
+    _run([g], sea, 20)
+    assert a.told_t is not None and a.n == 1 and a.task.kind != "anfall"
+
+
+@pytest.mark.parametrize("key,seed", [("karibien", 3), ("norska", 1)])
+def test_nothing_is_laid_out_during_a_tour_across_a_window(key, seed):
+    from sim.stations.harbor_officer import HarborOfficer
+    sea, g, th, a, slot = _enter(key, seed, 400)
+    tour = [True]
+    g.station(HarborOfficer).showing = lambda: tour[0]
+    while sea.world.time < slot + 60:
+        _run([g], sea, 10)
+        assert a.entry and a.task is None and not any(t.boat == g.boat.id for t in th.tasks)
+    tour[0] = False
+    _run([g], sea, 20)
+    assert a.told_t is not None and not a.entry and a.task.kind != "anfall"
+
+
 # ------------------------------------------------------------------ fördelningen
+def test_the_convoy_is_taken_when_another_boat_follows_its_escort():
+    sea, games, th = _sea("karibien", seed=2, boats=2, phase=WAR, awake=2)
+    w, (b0, b1) = sea.world, [g.boat for g in games]
+    a0, a1 = th.assignment(b0), th.assignment(b1)
+    for a in (a0, a1):
+        a.task, a.told_t, a.queue = None, None, []
+    t = vu.lay_out(th, w, b1, "konvoj")
+    t.boat = None                               # en av kalenderns rörelser
+    escort = next(v for v in t.vessels if v.kind == "destroyer")
+    a1.known = (b1.state.x, b1.state.y, 0.0, w.time)
+    a1.given = [x.n for x in th.tasks if x is not t]
+    assert th._choose(w, b1, a1) is t
+    a0.task = th._own(w, b0, FOLLOW, [escort], w.time + 3600)
+    a0.told_t = w.time
+    assert th._taken(w, t, b1) and th._choose(w, b1, a1) is None
+    assert not th._taken(w, t, b0)
+
+
 def test_never_the_same_target_for_two_boats():
     sea, games, th = _sea(boats=2, awake=2)
     w, (b0, b1) = sea.world, [g.boat for g in games]
@@ -256,6 +312,39 @@ def test_the_crew_knows_when_the_post_is_done():
     _run(games, sea, 30)
     assert g.knowledge.order_tasks == frozenset({"patrull"})
     assert any(r.type == "radio.post_done" for r in said)
+
+
+def test_a_report_on_the_way_does_not_end_the_watch(monkeypatch):
+    """Bara en rapport från posten gör bevakningen, ombord som hos staben."""
+    from sim.dispatch import ReportedContact, SentReport
+    from sim.reports import Quality
+    sea, games, th = _sea("clyde")
+    g, b, w = games[0], games[0].boat, sea.world
+    a, t = _own(th, w, b, POST)
+    radio, nav = g.station(RadioStation), g.station(RadioStation)._nav()
+    for m in th.deliver(w, b):
+        radio.relayed(m)
+    _run(games, sea, 20)
+
+    def report(x, y):
+        c = ReportedContact("S-1", "handelsfartyg", x, y, 90.0, 10.0, Quality.GOD, g.now)
+        radio.sent.append(SentReport(g.now, "full", (x, y, 0.2), (c,)))
+        radio._task_reported_t = g.now
+        w.mission.setdefault("report_truth", []).append(
+            {"t": g.now, "boat": b.id, "pos": [x, y, 0.2], "contacts": [{"id": "H1"}]})
+    report(t.at[0] + 7.0, t.at[1])
+    nav.est_x, nav.est_y = t.at
+    b.state.x, b.state.y = t.at
+    _run(games, sea, 30)
+    assert POST in g.knowledge.order_tasks and a.task is t and not radio._post_reported()
+    track = SimpleNamespace(held=True, benign=False, friendly=False, classification="handelsfartyg", first_t=0,
+                            designation="S-1", solution=SimpleNamespace(quality=Quality.GOD))
+    with monkeypatch.context() as m:            # radion vill ha en ny rapport, från posten
+        m.setattr(g.knowledge, "tracks", {"x": track})
+        assert radio._task_target() == ("S-1", Quality.GOD)
+    report(*t.at)
+    _run(games, sea, 30)
+    assert g.knowledge.order_tasks == frozenset({"patrull"}) and a.done[-1]["result"] == "rapporterad"
 
 
 def test_a_new_post_starts_from_zero():

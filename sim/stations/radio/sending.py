@@ -225,13 +225,13 @@ class SendingMixin:
         vid sambandstiderna (3.10) bär inga kontakter och räknas inte (`_task_reported_t`)."""
         k = self.game.knowledge
         if self.report_required or "rapport" not in k.order_tasks or self.tx_done_t is not None \
-                or self._task_reported_t >= k.order_tasks_t:
+                or ("bevakning" not in k.order_tasks and self._task_reported_t >= k.order_tasks_t):
             return None
         best = None
         # världens uppdrag (9.2): på posten gäller också handelsfartygen, och det vi ska följa kan vi ha hört redan
         post, follow = "bevakning" in k.order_tasks, "följ" in k.order_tasks
-        if post and not self._on_post():
-            return None
+        if post and (not self._on_post() or self._post_reported()):
+            return None                     # en rapport på vägen dit räknas inte: staben vill ha den från posten
         for tr in k.tracks.values():
             sol = tr.solution
             trader = post and "handelsfartyg" in tr.classification
@@ -248,6 +248,13 @@ class SendingMixin:
         """Är vi framme vid posten, enligt besticket?"""
         wp = self.game.knowledge.waypoints.get(self.game.knowledge.task_place)
         return wp is not None and distance(*self.game.own_position_estimate(), *wp.at(self.now)) <= POST_NEAR_NM
+
+    def _post_reported(self) -> bool:
+        """Har vi sedan ordern sänt en rapport med kontakter från posten (rapportens bestick, som staben räknar)?"""
+        k = self.game.knowledge
+        wp = k.waypoints.get(k.task_place)
+        return wp is not None and any(r.contacts and r.t >= k.order_tasks_t
+                                      and distance(*r.position[:2], *wp.at(self.now)) <= POST_NEAR_NM for r in self.sent)
 
     def _task_report_advice(self) -> None:
         """Staben har gett en spaningsuppgift (`rapport` i ordern, krigspatrullen och världspatrullen): när plottet

@@ -268,10 +268,11 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             return
         if self._post_order_t != k.order_tasks_t:
             self._post_order_t, self._post_s = k.order_tasks_t, 0
-        if self.now % POST_STEP_S or not self._on_post():
+        if self.now % POST_STEP_S:
             return
-        self._post_s += POST_STEP_S
-        sent = self._task_reported_t >= k.order_tasks_t and bool(self.sent) and bool(self.sent[-1].contacts)
+        if self._on_post():
+            self._post_s += POST_STEP_S
+        sent = self._post_reported()
         if sent or self._post_s >= POST_S:
             self._post_s = 0
             self.say("radio.post_done", {"sent": sent, "clock": self._next_window_clock()})

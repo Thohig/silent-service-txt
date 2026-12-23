@@ -690,7 +690,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   kaptener är inne. Prova med lägesbyggaren.
 - **Stabens uppdrag och takten** (9.2, 2026-12-23; `sim/uppdrag.py`, sanning, `TaskingMixin` som `WorldTheatre` ärver; bara i
   hav med en epok, scenarierna är som förut):
-  - *Fördelningen* (`_pick`): ett uppdrag i taget per båt, aldrig samma mål åt två båtar till sjöss (`_taken`); den andra får en
+  - *Fördelningen* (`_pick`): ett uppdrag i taget per båt, aldrig samma mål åt två båtar till sjöss (`_taken`, också fartygen: följer
+    en båt konvojens eskort får ingen annan konvojen); den andra får en
     underrättelse. Vid ett sambandstillfälle får en båt utan uppdrag ett: en av kalenderns rörelser högst en timmes gång bort
     (`PACE_REACH_S`, annars i världen 4 h), eller ett upplägg runt båten (9.1, högst ett per 3 h), eller **följ** (närmaste
     jagare eller patrullbåt inom 12 nm; inte under isen, där ubåten är för tyst och rapporten kräver en öppning) eller **bevakning** (en post vid en led 3–6 nm bort, minst
@@ -699,8 +700,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - *Följ* är klart när en rapport vi sänt bär fartyget (`rapporterad`), missat efter 3 h. *Bevakning* är klar när vi
     rapporterat ett fartyg från posten eller legat där en timme (`genomförd`, stabens radie 5 nm), missad efter 4 h. Ombord
     räknar radion timmen efter besticket (3,5 nm) och säger till (`radio.post_done`); ordern blir då patrull.
+    En rapport som sänts på väg till posten räknas varken ombord eller hos staben (`_post_reported`).
   - *Den som kommer in* får sin order genast (`_entry_task`, genom `standing_orders`): spaning, foto, följ eller bevakning, aldrig
-    ett anfall. En ny kapten som får båten visad (rundturen, manöverprovet) får den när det är klart, senast efter 20 min
+    ett anfall, också strax före ett sambandstillfälle (`_staff` väljer inget så länge `Assignment.entry` gäller). En ny kapten som får båten visad (rundturen, manöverprovet) får den när det är klart, senast efter 20 min
     (`PassageStation._shown_around`), och styrkan läggs ut först då: annars avbröt dess pingar manöverprovet. Platsen väljs också långt från de andras uppdrag (`busy_places`).
   - *Begäran* (`begär uppdrag [spaning|foto|anfall|bevakning]`): se Radion i `besattning.md`.
   - *Takten* (`_pace`): en båt utan kontakt och uppdrag i 20 min får ett handelsfartyg mot sig, som börjar 8–10 nm bort och hörs

@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – 9.2: rättelser efter granskningen
+
+- **Den första ordern** är aldrig ett anfall, också när båten går in strax före ett sambandstillfälle, och ingen styrka läggs ut
+  medan starpom visar båten.
+- **Bevakningen** är gjord först när rapporten sänts från posten. En lägesrapport på vägen dit räknas inte, och radion föreslår en ny
+  när vi är framme. Förut sa radion att bevakningen var gjord medan staben väntade vidare.
+- **Aldrig samma mål åt två** gäller också fartygen: följer en båt konvojens eskort får ingen annan konvojen.
+- **Var:** `campaign.WorldTheatre._staff`, `uppdrag._taken`, radions `_post_watch` och `_post_reported`.
+- **Tester:** `tests/test_uppdrag.py`.
+
 ## 2026-12-23 – 9.2: stabens uppdrag, den som kommer in, och takten
 
 - **I spel (världen):** du får en order när du går in: spana, fotografera, följ en jagare eller bevaka en post vid en led. En ny
