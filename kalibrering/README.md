@@ -827,6 +827,27 @@ De förlorade överlevde ofta första jakten och sänktes i nästa, av samma far
 maskins råd om turbin när den är jagad och ligger i 3 knop; ja-boten följer det och klarar sig bättre. Tre av verktygsbotens 32 båtar ut (65–96)
 levde men var kvar efter nio timmar. Hydrofonens `noise_nm` är 2 i passen: med hamnlinjernas 5 dövade bevakningsfartygen linjen (smyg hörd 0 av 64).
 
+## Beredskap och stridslarm
+
+`stridslarm.py mät [scenarier|alla] frön= timmar= botar= jobb= --ut fil` spelar och skriver larm och anfall, `läs fil` räknar förvarningen
+(`K114_ROT` väljer vilket spelträd som mäts). SL1, ja-boten och den passiva, nio korta scenarier 2 h (frön 200–207) och tre hav 4 h
+(200–204), frön som inte användes när reglerna ställdes in:
+
+| | korta före | korta efter | haven före | haven efter |
+|---|---|---|---|---|
+| stridslarm per timme | 0,63 | 0,78 | 0,18 | 0,19 |
+| sjunkbomber utan stridslarm före | 9 av 58 | 0 av 56 | 2 av 15 | 1 av 16 |
+| stridslarmets förvarning, median | 327 s | 566 s | 1157 s | 1767 s |
+| beredskap före sjunkbomber | – | 11 av 56, median 17 min | – | 5 av 16, median 81 min |
+| förlorade båtar | 24 | 24 | 1 | 1 |
+
+Tillsammans 0,42 ⇒ 0,51 stridslarm/h (målet högst 0,7); de korta för sig ligger över. Ökningen är mest konvoj-mot (0 ⇒ 3,0/h, ett larm per spel),
+där jakten börjar redan under vakten före kaptenen. Fiendens torped: 20 s som förut. Beredskapen uteblir oftast för att de redan har oss, eller för att
+plottet saknar en användbar lösning på fartyget. På 144 spel bytte två utfall plats (konvoj-kort 202 och 204: missad konvoj och tidens slut), av att
+rapportkön flyttade ja-botens svar några sekunder.
+
+Fingeravtrycket (30 min, 2 frön): 21 av 48 skiljer. I alla är larmraden, eller skälet i dess data, det första som skiljer.
+
 ## Siffrorna
 
 **Vägen upp (2026-12-23, `sim/advice.py`, regel e).** Ett följt råd om periskopdjup som följs av ett råd ned till minst 50 m inom tio

@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Beredskap och stridslarm i två steg (SL1)
+
+- **I spel:**
+  - **Beredskap:** är en jagare eller patrullbåt på väg mot oss, en fientlig ubåt eller flyget nära, eller har kaptenen beordrat `anfall`, säger
+    vakthavande skälet och minuterna lugnt: "Klart till strid." Inget larmljud. Har starpom befälet ringer telefonen.
+  - **Stridslarm:** när de är högst fem minuter bort, när de har oss eller skjuter, och i skjutläge. Larmet säger varför.
+  - **Samma steg** kommer igen först efter en halvtimmes lugn. Det som gällde redan när kaptenen tar över sägs på nytt.
+  - **Inget larm** för civila, våra egna, målet för vår uppgift eller en jagare som i fred bara följer oss.
+- **Var:** `sim/stations/alert.py`, `Knowledge.hunt_why`, `StarpomStation.ALARM_LEVELS`. Systemet: `docs/system/besattning.md`.
+- **Mätt:** `kalibrering/stridslarm.py`, siffrorna i `kalibrering/README.md`, Beredskap och stridslarm. Beredskapen kommer med god marginal när den
+  kommer, men före vart fjärde till femte bombanfall; i de korta scenarierna går 0,78 stridslarm/h (0,51 med haven, målet 0,7).
+- **Tester:** `tests/test_stridslarm.py`.
+
 ## 2026-12-23 – Rådens ordning: rättelser efter granskningen
 
 - **I spel:**
