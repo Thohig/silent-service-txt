@@ -1536,6 +1536,11 @@
      "svara",
      "sov",
      "väck mig 04:30",
+     "tid till samband (målet, kontakt, 04:30; i hytten)",
+     "fortsätt",
+     "direktiv posten (patrullera, följ S-1, håll undan, inget)",
+     "direktiv tyst (normal, snabb)",
+     "direktiv ring alltid (örlog, fara)",
      "mässen",
      "lämna mässen",
      "lägg 3",
@@ -1544,7 +1549,7 @@
      "klar",
      "ny giv",
      "spela vidare",
-     "gå 1 (torpedrummet, 2 kojerna, 4 radiohytten, 5 maskin)",
+     "gå 1 (torpedrummet, 2 hytten, 4 radiohytten, 5 maskin)",
      "gå torpedrummet",
      "gå tornet"
     ]
@@ -2266,7 +2271,6 @@
   ],
   "rubrik": "VÄRLDSKARTAN",
   "skala": "ej i skala",
-  "hytten": "Världskartan ligger på skrivbordet.",
   "utanfor": "Världskartan finns bara i världen.",
   "fot": "← → väljer hav · Esc tillbaka",
   "fot_meny": "← → välj hav · Enter till havet i listan · Esc tillbaka",
@@ -3313,6 +3317,63 @@
    "♥",
    "♦"
   ]
+ },
+ "skrivbord": {
+  "direktiven": "Direktiven:",
+  "direktiv": "{uppgift} · {fart} · starpom ringer: {ring}",
+  "tiden": "Tiden går:",
+  "vantar": "Tiden står på 1×: starpom väntar på ert svar. Svara, och låt sedan tiden gå vidare (fortsätt).",
+  "andra": "Tiden går i {takt}×: en annan kapten i havet behöver lägre takt.",
+  "frammest": "Tiden går i {takt}×: ni ligger främst i världen.",
+  "grupper": {
+   "tiden": "Tiden till",
+   "uppgiften": "Uppgiften",
+   "farten": "Farten",
+   "ring": "Ring mig vid",
+   "staben": "Till staben"
+  },
+  "fortsatt": "Fortsätt",
+  "samband": "Sambandet",
+  "malet": "Målet",
+  "kontakt": "Nästa kontakt",
+  "posten": "Till posten",
+  "patrullera": "Patrullera här",
+  "folj": "Följ",
+  "undan": "Håll undan",
+  "inget": "Håll kursen",
+  "tyst": "Tyst",
+  "normal": "Normal",
+  "snabb": "Snabb",
+  "ring_alltid": "Varje kontakt",
+  "ring_orlog": "Örlogsfartyg",
+  "ring_fara": "Bara fara",
+  "uppdrag": "Begär uppdrag",
+  "haven": [
+   [
+    "karibien",
+    "Till Karibien",
+    "karibien"
+   ],
+   [
+    "clyde",
+    "Till Clyde",
+    "clyde"
+   ],
+   [
+    "norska",
+    "Till Norska havet",
+    "norska havet"
+   ],
+   [
+    "nord3",
+    "Till Barents",
+    "barents"
+   ]
+  ],
+  "telegram": "Telegrammen",
+  "logg": "Loggboken",
+  "sjokort": "Sjökortet",
+  "varldskarta": "Världskartan"
  },
  "avdelningar": [
   {

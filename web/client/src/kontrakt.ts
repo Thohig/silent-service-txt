@@ -535,6 +535,10 @@ export interface StatusSnapshot {
   hushed: boolean;
   cards: CardTable | null;
   max_speed: number;
+  spool: string | null;
+  spool_paused: boolean;
+  notes: [string, string][];
+  directives: [string, string, string] | null;
   tour: string | null;
 }
 

@@ -177,13 +177,17 @@ export class Spelskarm {
     if (namn && fabrik) {
       vy = this.vyer.get(namn) ?? null;
       if (!vy) {
-        const ny = fabrik((t) => this.hand(t), (t) => this.order(t), this.rumsklick, () => { this.vyord(VARLDSKARTAN); this.fokus(); });
+        const ny = fabrik((t) => this.hand(t), (t) => this.order(t), this.rumsklick, (n) => { this.vyord(n); this.fokus(); });
         for (const { r, t, nar } of this.senaste.values()) ny.rapport?.(r, t, nar);
         vy = ny;
       }
       this.vyer.set(namn, vy);
     }
-    if (vy?.namn === VARLDSKARTAN && this.vy !== vy) this.underKartan = this.vy?.namn ?? null;
+    if (vy && this.vy !== vy) {
+      if (vy.namn === VARLDSKARTAN) this.underKartan = this.vy?.namn ?? null;
+      this.vidSkrivbordet = vy.namn === "sjökort" && this.iHytten;
+      if (this.vidSkrivbordet) this.underKartan = "avdelningarna";
+    }
     this.vy?.lamna?.();
     this.oversikt.lamna();
     this.vy = vy;
@@ -208,8 +212,14 @@ export class Spelskarm {
 
   /** Vyn världskartan öppnades från (null: översikten), och tillbaka dit; true om kartan stod framme (V3). */
   private underKartan: string | null = null;
+  /** Sjökortet uppslaget på skrivbordet i hytten (H3): Esc går tillbaka dit, och starpom har kvar befälet. */
+  private vidSkrivbordet = false;
+  private get iHytten(): boolean {
+    const s = this.spel?.vyer.status;
+    return s?.captain_at === "cabin" && s.command === "starpom";
+  }
   protected stangKartan(): boolean {
-    if (this.vy?.namn !== VARLDSKARTAN) return false;
+    if (this.vy?.namn !== VARLDSKARTAN && !(this.vy?.namn === "sjökort" && this.vidSkrivbordet && this.iHytten)) return false;
     this.oppna(this.underKartan);
     return true;
   }
@@ -652,7 +662,9 @@ export class Spelskarm {
       return null;
     }
     if (PANELVYER.has(namn)) {                   // panelens ord växlar den (ui/app.py _toggle_view)
-      if (this.vy?.namn === namn) this.oppna(null);
+      if (namn === "sjökort" && this.iHytten) {   // kortet ligger också på skrivbordet
+        if (!this.stangKartan()) this.oppna(namn);
+      } else if (this.vy?.namn === namn) this.oppna(null);
       else this.tillInstrumenten(namn);
       return null;
     }

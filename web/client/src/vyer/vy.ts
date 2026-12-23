@@ -30,11 +30,11 @@ export interface Vy {
 
 /** Vyerna som egna skärmar: avdelningarna (verkstadens hytt, ui/views.py) och utsikten. `hand` ger en vy order till
  *  båten utan rad i loggen (utsiktens periskop, som `_hand` i ui/periscope.py), `order` en order som kaptenen säger
- *  den (med rad i loggen: avdelningarnas och tornets Enter svarar i telefonen), `vag` klicken på rummens knappar; vyns eget läge når aldrig servern. `karta` öppnar världskartan (V3), som ligger i
+ *  den (med rad i loggen: avdelningarnas och tornets Enter svarar i telefonen), `vag` klicken på rummens knappar; vyns eget läge når aldrig servern. `vyn` öppnar det som läses vid skrivbordet, också världskartan (V3), som ligger i
  *  hytten men inte är någon plats: kaptenen är kvar där han är. Ingen av dem står i
  *  Tab-ordningen: kaptenen går dit, med pilarna, båtremsan eller orden (R1). */
-export const VYER = new Map<string, (hand?: Hand, order?: (text: string) => void, vag?: Klickorder, karta?: () => void) => Vy>([
-  ["avdelningarna", (_hand, order, vag, karta) => new Avdelningar(() => order?.("svara"), vag, karta)],
+export const VYER = new Map<string, (hand?: Hand, order?: (text: string) => void, vag?: Klickorder, vyn?: (namn: string) => void) => Vy>([
+  ["avdelningarna", (_hand, order, vag, vyn) => new Avdelningar(() => order?.("svara"), vag, vyn)],
   [VARLDSKARTAN, () => new Varldskarta()],
   ["utsikt", (hand, order) => new Utsikt(hand, undefined, () => order?.("svara"))],
 ]);

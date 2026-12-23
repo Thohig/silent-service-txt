@@ -12,7 +12,7 @@ import type { Overfart, Spel } from "../spel";
 import { avdelning, rumFor } from "./batremsa";
 import type { Klickorder } from "./instrumentorder";
 import { Rumsknappar } from "./rumsknappar";
-import { iVarlden } from "./varldskarta";
+import { Skrivbord } from "./skrivbord";
 import type { Vy } from "./vy";
 
 const H = ORD.hytt;
@@ -59,26 +59,27 @@ export class Avdelningar implements Vy {
   private s: StatusSnapshot | null = null;
   /** Rader om tangenter och skrivna order (telefonen har knappar i stället). */
   protected tangenter = true;
-  /** I hytten: världskartan på skrivbordet (V3), bara i världen. */
-  readonly kartrad = el("button", "kartrad", ORD.varldskarta.hytten);
+  /** I hytten: skrivbordet (H3), med världskartan (V3). */
+  readonly skrivbord: Skrivbord | null;
 
   /** Knapparna för det kaptenen kan göra i rummet han är i (KN3). */
   readonly knappar: Rumsknappar | null;
 
-  /** svara: kaptenen lyfter luren (`svara` som order, med rad i loggen). vag: klicken på knapparna. karta: världskartan. */
-  constructor(private svara: () => void = () => {}, vag: Klickorder | null = null, karta: (() => void) | null = null) {
-    this.kartrad.type = "button";
-    this.kartrad.addEventListener("click", () => karta?.());
+  /** svara: kaptenen lyfter luren (`svara` som order, med rad i loggen). vag: klicken på knapparna. vyn: det som läses vid skrivbordet. */
+  constructor(private svara: () => void = () => {}, vag: Klickorder | null = null, vyn: ((namn: string) => void) | null = null) {
+    this.skrivbord = vag ? new Skrivbord(vag, (namn) => vyn?.(namn)) : null;
+    if (this.skrivbord) this.skrivbord.el.hidden = true;
     this.knappar = vag ? new Rumsknappar(vag) : null;
     this.bord.hidden = true;
     this.lapp.hidden = true;
-    this.el.append(el("div", "tak", this.skylt), this.rubrik, this.rader, this.kartrad, ...(this.knappar ? [this.knappar.el] : []), this.bord,
+    this.el.append(el("div", "tak", this.skylt), this.rubrik, this.rader, ...(this.skrivbord ? [this.skrivbord.el] : []), ...(this.knappar ? [this.knappar.el] : []), this.bord,
       this.marks, this.lapp, this.fot, this.samtal);
   }
 
   /** Vyn lämnas: glöm var kaptenen pekade. */
   lamna(): void {
     this.knappar?.lamna();
+    this.skrivbord?.lamna();
   }
 
   /** Enter (tom rad): svara när telefonen ringer. */
@@ -113,7 +114,11 @@ export class Avdelningar implements Vy {
     this.rubrik.replaceChildren(el("b", "", m ? H.rubrik_massen : hytt ? H.rubrik : `${a.nummer} ${a.namn.toUpperCase()}`.trim()),
       o || !this.tangenter ? "" : ` ${m ? H.order_massen : hytt ? H.order : PILARNA}`);
     this.visaRader(s, vy, a.text);
-    this.kartrad.hidden = !hytt || !iVarlden(spel);
+    this.el.classList.toggle("vid-skrivbordet", hytt);
+    if (this.skrivbord) {
+      this.skrivbord.el.hidden = !hytt;
+      if (hytt) this.skrivbord.visa(spel);
+    }
     this.el.classList.toggle("med-knappar", this.knappar?.visa(spel) ?? false);
     this.bord.hidden = !m;
     if (m) this.visaBord(s);

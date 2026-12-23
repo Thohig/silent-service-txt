@@ -21,19 +21,19 @@ export const KARTAN = { area: "norska", own: "K-8", date: "26 oktober 1962", pha
 
 export interface Fejk { order: string[]; resa(kvar: number): void }
 
-/** mer: ändrar sändningens vyer innan den går (ett annat läge ombord). */
-export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => void = () => {}): Promise<Fejk> {
+/** mer: ändrar sändningens vyer innan den går (ett annat läge ombord). nyBat false: kaptenen kommer tillbaka. */
+export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => void = () => {}, nyBat = true): Promise<Fejk> {
   const order: string[] = [];
   let skicka: (t: string) => void = () => {};
   await page.route(/\/k114\/omraden/, (r) => r.fulfill({ json: LAGET, headers: { "access-control-allow-origin": "*" } }));
   await page.routeWebSocket(/k114/, (ws) => {
     skicka = (t) => ws.send(t);
     ws.onMessage((m) => {
-      const op = JSON.parse(String(m)) as { op: string; text?: string };
-      if (op.op === "order") order.push(op.text ?? "");
+      const op = JSON.parse(String(m)) as { op: string; a?: string[] };
+      if (op.op === "command") order.push(op.a?.[0] ?? "");
       if (op.op !== "enter") return;
       const h = JSON.parse(f.hello) as { hello: Record<string, unknown> };
-      ws.send(JSON.stringify({ hello: { ...h.hello, name: "K-8", code: "", token: "", area: "norska", new_boat: true, epoch: 1 } }));
+      ws.send(JSON.stringify({ hello: { ...h.hello, name: "K-8", code: "", token: "", area: "norska", new_boat: nyBat, epoch: 1 } }));
       const p = JSON.parse(f.pushes[0]!) as { push: { views: Record<string, unknown> } };
       p.push.views["world_map"] = KARTAN;
       mer(p.push.views);
@@ -42,4 +42,12 @@ export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => 
   });
   return { order, resa: (kvar) => skicka(JSON.stringify({ overfart: { fran: "norska", till: "clyde", bat: "K-8", resa_s: 60, kvar_s: kvar,
     vantar: false, rader: ["K-8 går från Norska havet till Firth of Clyde.", "Starpom har befälet och väcker er när vi är framme."] } })) };
+}
+
+/** Kaptenen i hytten med direktiv, lappar och en tid vald (`mer` till fejkvarld). */
+export function HYTTEN(vyer: Record<string, any>): void {
+  Object.assign(vyer["status"].f, { command: "starpom", captain_at: "cabin", phone: null, decision: null,
+    directives: { __t: ["till posten", "tyst", "bara fara"] }, spool: "till sambandet 04:30", spool_paused: false, time_scale: 60,
+    notes: { __t: [["03:40", "Ny kontakt S-2 i bäring 214, trolig handelsfartyg."], ["04:10", "Vi är framme vid posten och patrullerar här."]]
+      .map((n) => ({ __t: n })) } });
 }

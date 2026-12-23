@@ -21,8 +21,8 @@ export class Rumsflik extends Avdelningar {
   private hemma = el("p", "hemma", T.hemma);
   protected override tangenter = false;
 
-  constructor(private vagen: Klickorder, svara: () => void, karta: () => void) {
-    super(svara, vagen, karta);
+  constructor(private vagen: Klickorder, svara: () => void, vyn: (namn: string) => void) {
+    super(svara, vagen, vyn);
     this.el.classList.add("flik");
     this.gang = new Knappar(vagen, true, [{ namn: T.ga, knappar: AVDELNINGAR.map((a) =>
       fast(`ga-${a.rum}`, a.rum === "kojer" ? T.kojer : a.namn, a.ga, { galler: (s: StatusSnapshot) => rumFor(s.captain_at) === a.rum })) }]);

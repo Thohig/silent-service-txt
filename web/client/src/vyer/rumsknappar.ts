@@ -1,7 +1,7 @@
 // Knapparna i avdelningarna (KN3, kaptenens beslut 2026-12-22): det kaptenen kan göra i rummet han är i, och bara där.
 // Torpedrummet laddar varje tom tub med det minören själv skulle välja (sim/stations/torpedo_room/station.py
 // _reload_offer, aldrig kärnladdningen) och släpper skenmål; radiohytten sänder och lyssnar; maskinrummet växlar drift,
-// länsar och lagar; vid kojerna går kaptenen till mässen eller sover. En knapp är den skrivna ordern (Klickorder), och
+// länsar och lagar. Hytten har skrivbordet (skrivbord.ts). En knapp är den skrivna ordern (Klickorder), och
 // skälen kommer ur egen båt: läget och systemtavlan. Eld, kärnladdning och nödblåsning är aldrig knappar.
 import type { StatusSnapshot, SystemsView } from "../kontrakt";
 import { el } from "../dom";
@@ -32,11 +32,6 @@ export function minorensVal(sv: SystemsView): string | null {
   return a + b === 0 ? null : a >= b ? "SET-53" : "53-61";
 }
 
-/** Kojernas knappar; de står också under telefonens flik Hytten (mobil/hytt.ts). */
-export const MASSEN = fast("massen", "Mässen", "mässen");
-export const SOV = fast("sov", "Sov", "sov", { skal: (s) => (s.command === "starpom" ? null : "lämna befälet först: starpom har befälet"),
-  galler: (s) => s.sleeping });
-
 const antenn = (s: StatusSnapshot) => (s.depth > G.antenn_m
   ? `vi måste upp på antenndjup (högst ${heltal(G.antenn_m)} m, nu ${heltal(Math.ceil(s.depth))} m)` : null);
 
@@ -66,7 +61,6 @@ export class Rumsknappar {
           galler: (s) => s.pumps === "bilge" }),
         fast("reparera", "Reparera", "reparera", { skal: (s) => (this.helt(s) ? "allt är helt, inget att laga" : null),
           galler: (s) => s.repairing !== null })]],
-      ["kojer", "Vid kojerna", [MASSEN, SOV]],
     ];
     this.rum = Object.fromEntries(rum.map(([k, namn, knappar]) => [k, new Knappar(vag, true, [{ namn, knappar }])]));
     for (const k of Object.values(this.rum)) this.el.append(k.el);

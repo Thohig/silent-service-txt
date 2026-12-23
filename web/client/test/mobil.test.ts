@@ -246,12 +246,12 @@ describe("förbindelsen", () => {
 });
 
 describe("hytten", () => {
-  it("lämna och ta befälet, sova och svara", () => {
+  it("lämna och ta befälet, direktiven, tiden och svara", () => {
     const { skarm, order, klocka, flik, lage, knapp } = telefon();
     flik("hytten");
     expect(skarm.yta.textContent).toContain(M.hytten.ni);
     expect(knapp(M.hytten.ta)).toBeUndefined();
-    expect(knapp("Sov")!.getAttribute("aria-disabled")).toBe("true");
+    expect(knapp("Till posten")).toBeUndefined();
     knapp(M.hytten.lamna)!.click();
     lage({ command: "starpom", captain_at: "cabin", phone: "ring" });
     klocka.t += 60;
@@ -260,10 +260,15 @@ describe("hytten", () => {
     expect(skarm.yta.textContent).toContain(M.hytten.ringer);
     knapp(M.hytten.svara)!.click();
     klocka.t += 60;
-    knapp("Sov")!.click();
+    lage({ phone: null, directives: ["patrullera här", "tyst", "bara fara"], notes: [["04:10", "Vi är framme."]] });
+    expect(skarm.yta.textContent).toContain("patrullera här · tyst · starpom ringer: bara fara");
+    expect(skarm.yta.textContent).toContain("Vi är framme.");
+    knapp("Till posten")!.click();
+    klocka.t += 60;
+    knapp("Sambandet")!.click();
     klocka.t += 60;
     knapp(M.hytten.ta)!.click();
-    expect(order).toEqual(["starpom har befälet", "svara", "sov", "jag har befälet"]);
+    expect(order).toEqual(["starpom har befälet", "svara", "direktiv posten", "tid till samband", "jag har befälet"]);
     lage({ command: "captain", captain_at: "central" });
     expect(skarm.flik).toBe("laget");
   });

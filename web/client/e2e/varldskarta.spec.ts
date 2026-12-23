@@ -1,4 +1,4 @@
-// Världskartan (V3) i webbläsaren: ombord med ordet, raden i hytten, pilarna och Esc, och i menyn. Ingen order går till
+// Världskartan (V3) i webbläsaren: ombord med ordet, knappen på skrivbordet, pilarna och Esc, och i menyn. Ingen order går till
 // servern, och kartan ryms utan att rulla. BILD=mapp skriver skärmbilder.
 import { expect, type Page, test } from "@playwright/test";
 import { felPaSidan } from "./hjalp";
@@ -48,8 +48,8 @@ test("ombord: ordet, hytten, pilarna, Esc och överfarten", async ({ page }) => 
   await rad.press("Escape");
   await expect(spel).toHaveAttribute("data-vy", "översikt");
   expect(v.order).toEqual([]);
-  v.resa(45);                                     // på väg: raden på skrivbordet, och båten på vägen
-  await page.getByRole("button", { name: "Världskartan ligger på skrivbordet." }).click();
+  v.resa(45);                                     // på väg: knappen på skrivbordet, och båten på vägen
+  await page.getByRole("button", { name: "Världskartan", exact: true }).click();
   await expect(spel).toHaveAttribute("data-vy", "världskarta");
   const lage = () => karta.locator(".vk-bat.egen").getAttribute("transform");
   const forst = await lage();

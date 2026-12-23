@@ -29,6 +29,22 @@ CHART_COLOUR_WORDS = {"sjökort färger": "byt", "sjökort ljust": "ljusa", "sj�
 
 # Mobilvyn (MV1, web/client/src/mobil/): telefonens egna texter. De finns bara i klienten, men står här med de andra, så
 # att allt spelaren läser går att översätta på ett ställe.
+SKRIVBORD = {
+    "direktiven": "Direktiven:", "direktiv": "{uppgift} · {fart} · starpom ringer: {ring}", "tiden": "Tiden går:",
+    "vantar": "Tiden står på 1×: starpom väntar på ert svar. Svara, och låt sedan tiden gå vidare (fortsätt).",
+    "andra": "Tiden går i {takt}×: en annan kapten i havet behöver lägre takt.",
+    "frammest": "Tiden går i {takt}×: ni ligger främst i världen.",
+    "grupper": {"tiden": "Tiden till", "uppgiften": "Uppgiften", "farten": "Farten", "ring": "Ring mig vid", "staben": "Till staben"},
+    "fortsatt": "Fortsätt", "samband": "Sambandet", "malet": "Målet", "kontakt": "Nästa kontakt",
+    "posten": "Till posten", "patrullera": "Patrullera här", "folj": "Följ", "undan": "Håll undan", "inget": "Håll kursen",
+    "tyst": "Tyst", "normal": "Normal", "snabb": "Snabb",
+    "ring_alltid": "Varje kontakt", "ring_orlog": "Örlogsfartyg", "ring_fara": "Bara fara",
+    "uppdrag": "Begär uppdrag", 
+    "haven": [["karibien", "Till Karibien", "karibien"], ["clyde", "Till Clyde", "clyde"], ["norska", "Till Norska havet", "norska havet"],
+              ["nord3", "Till Barents", "barents"]],
+    "telegram": "Telegrammen", "logg": "Loggboken", "sjokort": "Sjökortet", "varldskarta": "Världskartan",
+}
+
 MOBIL = {
     "flikar": {"laget": "Läget", "centralen": "Centralen", "styr": "Styr", "karta": "Karta", "kontakter": "Kontakter", "hytten": "Hytten"},
     "topp": {"kurs": "Kurs", "fart": "Fart", "djup": "Djup", "befal": "Befäl", "ni": "Ni", "starpom": "Starpom",
@@ -89,7 +105,6 @@ MOBIL = {
 VARLDSKARTA = {
     "namn": "världskarta", "ord": ["världskarta", "världskartan", "världen"],
     "rubrik": "VÄRLDSKARTAN", "skala": "ej i skala",
-    "hytten": "Världskartan ligger på skrivbordet.",
     "utanfor": "Världskartan finns bara i världen.",
     "fot": "← → väljer hav · Esc tillbaka", "fot_meny": "← → välj hav · Enter till havet i listan · Esc tillbaka",
     "i_menyn": "Haven, vägarna mellan dem och våra båtar, som staben ser dem nu.", "meny": "Världskartan",
@@ -447,6 +462,8 @@ def data() -> dict:
             "tur": cabin_render.TURNS, "utfall": cabin_render.OUTCOMES, "langsamt": cabin_render.MESS_SLOW,
             "roda": [s for s in durak.SUITS if s in "♥♦"],
         },
+        # skrivbordet i hytten (H3, vyer/skrivbord.ts): knapparna för tiden, direktiven till starpom, staben och papperen
+        "skrivbord": SKRIVBORD,
         # avdelningarna på båtremsan (sim/rooms.py), förut till akterut och tornet sist
         "avdelningar": [{"rum": k, "nummer": n, "namn": namn, "ru": ru, "kort": kort, "ga": ga, "text": rooms.text(k) if k in rooms.TEXT else ""}
                         for k, (n, namn, ru, kort, ga) in rooms.NAMES.items()],

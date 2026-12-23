@@ -1190,6 +1190,22 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .avdelningar .knappar.smal .orderknapp.galler { color: var(--h-lampa-pa); border-color: var(--h-lampa-pa); }
 .avdelningar .knappar.smal .orderknapp[aria-disabled=true] { background: none; color: var(--h-dim); border-color: var(--h-dim); }
 @media (prefers-reduced-motion: reduce) { .avdelningar .samtal.ringer .plat { animation: none; } }
+/* skrivbordet i hytten (H3): papperen till vänster, knapparna till höger */
+.avdelningar.vid-skrivbordet .rumsrader { flex: none; padding: 0; }
+.avdelningar .skrivbord { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: 1fr auto; gap: var(--mellan) calc(2 * var(--luft)); }
+.avdelningar .skrivbord .papper { background: var(--h-golv); padding: var(--luft); }
+.skrivbord .papper p { margin: 0 0 .4em; }
+.skrivbord .papper .etikett { color: var(--h-dim); }
+.skrivbord .papper .t-warn { color: var(--h-lampa-pa); }
+.skrivbord .papper .t-alarm { color: var(--h-lampa-ring); font-weight: 700; }
+.avdelningar .skrivbord .knappar { display: flex; flex-direction: column; align-items: stretch; gap: var(--mellan); margin: 0; grid-row: 1 / 3; grid-column: 2; }
+.avdelningar .skrivbord .knappgrupp { display: flex; flex-direction: row; align-items: baseline; gap: var(--mellan); }
+.avdelningar .skrivbord .gruppnamn { flex: 0 0 8em; color: var(--h-dim); font-size: var(--text-liten); }
+.avdelningar .skrivbord .vyknappar { grid-row: 2; display: flex; flex-wrap: wrap; gap: var(--mellan); }
+.avdelningar .skrivbord .orderknapp { flex: none; padding: 4px 10px; background: var(--h-golv); color: var(--h-text); border: 1px solid var(--h-dim); font: inherit; }
+.avdelningar .skrivbord .orderknapp.galler { color: var(--h-lampa-pa); border-color: var(--h-lampa-pa); }
+.avdelningar .skrivbord .orderknapp[aria-disabled=true] { background: none; color: var(--h-dim); }
 .avdelningar .rumsfot { font-size: var(--text-liten); color: var(--h-dim); white-space: nowrap; overflow: hidden; }
 .avdelningar .rumsfot b { color: var(--h-text); }
 .avdelningar .durkskylt { background: var(--h-plat); color: var(--h-plat-text); font-weight: 700; padding: 0 6px; }
@@ -1302,6 +1318,10 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .mobilspel .styr .knappgrupp:first-child .knapppar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mobilspel .styr .knappgrupp:first-child .orderknapp { padding: 8px 2px; }
 .mobilspel .hytt .knappar.smal .knapppar { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.mobilspel .skrivbord { margin-top: 14px; }
+.mobilspel .skrivbord .knappar { display: flex; flex-direction: column; gap: 12px; }
+.mobilspel .skrivbord .knapppar { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+.mobilspel .skrivbord .orderknapp { padding: 8px 4px; }
 .mobilspel .tryckkort { max-width: min(60ch, calc(100vw - 8px)); box-sizing: border-box; font-size: 13px; padding: 5px 10px; }   /* platsen: tryck.ts */
 .mobilspel .knappkort:not(.tryckkort) { left: 10px !important; right: 10px; max-width: none; font-size: 14px; padding: 8px 12px; pointer-events: auto; }   /* höjden: knappar.ts */
 /* Läget */
@@ -1479,9 +1499,6 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .vk-om p, .startmeny .varldskarta p, .vk-not { margin: 0 0 .4em; max-width: none; }
 .vk-not { color: var(--k-text); font-style: italic; }
 .vk-fot { flex: none; margin: 0; }
-.avdelningar .kartrad { align-self: flex-start; font: inherit; color: var(--h-sken); background: none; border: 0; border-bottom: 1px solid var(--h-dim);
-  padding: 2px 0; cursor: pointer; }
-.avdelningar .kartrad:hover { color: var(--h-text); }
 
 /* ---- mobilvyn, MV2: sex flikar, centralen, utsikten och sonarn. Knapparna står överst (liggande: till vänster), så att
    en fråga som kommer aldrig flyttar dem ---- */
@@ -1556,7 +1573,7 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .mobilspel .avdelningar .knappar.smal .orderknapp { padding: 4px 1px; font-size: 13px; }
 .mobilspel .avdelningar .rumsknappar .knappar.smal .knapppar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mobilspel .avdelningar .rumsfot, .mobilspel .avdelningar .massing { white-space: normal; }
-.mobilspel .avdelningar .kartrad { min-height: var(--tryck); }
+.mobilspel .avdelningar .skrivbord { display: flex; flex-direction: column; align-items: stretch; flex: none; overflow: visible; }
 .mobilspel .avdelningar .lapp { position: static; transform: none; max-width: none; }
 .mobilspel .avdelningar .bord { flex: none; }
 .mobilspel .avdelningar .handkort { background: none; border: 0; padding: 4px 2px; min-width: 46px; min-height: 60px; }

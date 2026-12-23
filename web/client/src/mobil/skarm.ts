@@ -73,12 +73,12 @@ export class Mobilskarm extends Spelskarm {
     const styr = new Styr(this.klick, (_, m) => this.nyOrder(m));
     const karta = new Karta(this.klick);
     const lista = new Kontakter(this.klick);
-    const hytt = new Hytt(this.rumsklick, this.lamnaRad, () => this.vyord(VARLDSKARTAN), () => this.byt("rummen"));
+    const hytt = new Hytt(this.rumsklick, this.lamnaRad, (n) => this.vyord(n), () => this.byt("rummen"));
     const laget = el("section", "flik laget", this.lagesrad, this.filterrad, this.logg.el, this.skrivraden());
     this.flikar = { laget: { el: laget, visa: (spel) => this.visaLagesrad(spel), lamna: () => {} }, styr, karta, kontakter: lista, hytten: hytt,
       centralen: new Centralen((n) => (n === "telegram" ? this.telegrammen(true) : n === "varldskarta" ? this.vyord(VARLDSKARTAN) : this.byt(n))),
       ubat: new Ubatsflik(), varldskarta: new Varldsflik(klocka),
-      rummen: new Rumsflik(this.rumsklick, () => this.order("svara"), () => this.vyord(VARLDSKARTAN)),
+      rummen: new Rumsflik(this.rumsklick, () => this.order("svara"), (n) => this.vyord(n)),
       utsikt: new Utsiktsflik(this.rumsklick, (t) => this.hand(t), klocka, () => this.order("svara")),
       sonar: new Sonarflik(this.rumsklick, () => this.nyOrder({ order: "aktiv sonar", vinkel: 0 })) };
     const allt = el("button", "orderknapp", M.telegram.allt);
