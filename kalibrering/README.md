@@ -914,6 +914,9 @@ Hörd av linjen i krig:
 | verktyg, före de två sista rättelserna av råden | 9–12 % | 6–9 % | 1–32 |
 | rusa (28 knop på 100 m) | 100 %, igenom på 6 min i tid 10 | 100 %, 6 min | 1–16 |
 
+**Hela vägen i krig på den slutliga koden** (frön 65–96, båda hållen): ja 0 av 64 förlorade, verktyg 1 av 64 (en kvar efter nio timmar). Hörda i något
+av passen: ja 12 % ut och 25 % in, verktyg 12 och 22 %. Median 55–57 min i tid 10 för båda passen.
+
 I de flesta av de 8 pass av 32 där ja-boten först hördes vid Björnö låg den på ett ben snett över eller längs linjen. Mediantiden är som förut 27–30 min.
 
 **Skadad båt i krig** (skrovet 60 %, framdrivningen skadad; båda passen, båda hållen, 64 pass per bot; inget mål): förlorade ja 0, smyg 1, verktyg 3,
