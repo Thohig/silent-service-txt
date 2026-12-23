@@ -40,7 +40,7 @@ export interface OmradesLage {
   borjar_om: "havet" | "driftsattning" | null;          // havet är slut: världen börjar om
   nasta?: { datum: string; lage: "fred" | "kris" };     // hur en ny värld börjar (sim/epok.py next_start)
   borjar_om_kl?: number;                                // unix-tid: med kaptener kvar i ett slutat hav börjar det om senast då (7.8)
-  lage?: "fred" | "kris" | "krig" | null;               // världens epok (7.8, sim/epok.py)
+  lage?: "fred" | "kris" | "krig" | "avtal" | null;               // världens epok (7.8, sim/epok.py)
   forra?: { epok: number; skal: string; datum: string | null } | null;   // hur epoken före (eller den som just slutat) slutade
   gammal_varld?: boolean;                               // kaptenerna där spelar klart den förra världen: ingen annan släpps in
   ny?: boolean; datum?: string; havet_s?: number; havet_slut_s?: number | null;
@@ -49,7 +49,7 @@ export interface OmradesLage {
 }
 /** Den gemensamma världen (V1, server/varldslaget.py `WorldState.status`): alla haven har samma läge. */
 export interface Varldslage {
-  nummer: number; datum: string; lage: "fred" | "kris" | "krig"; slut_nara: boolean;
+  nummer: number; datum: string; lage: "fred" | "kris" | "krig" | "avtal"; slut_nara: boolean;
   forra: { epok: number; skal: string; datum: string | null } | null;
 }
 /** En båt på menyns världskarta (V3): namnet, och om kaptenen är borta. Aldrig vems den är eller var i havet. */
@@ -84,7 +84,7 @@ function kl(unix: number): string {
 
 /** Varför epoken slutade (server/omrade.py ENDS). */
 const SLUTADE: Record<string, string> = {
-  krigsslut: "kriget hade pågått i en vecka", karnladdning: "en kärnladdning avfyrades",
+  krigsslut: "kriget hade pågått i en vecka", avtal: "krisen löstes, och alla båtar kallades hem", karnladdning: "en kärnladdning avfyrades",
   havet: "havets tid var slut", driftsattning: "spelet hade ändrats, och staben kallade hem alla båtar",
 };
 

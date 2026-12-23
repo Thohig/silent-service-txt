@@ -46,6 +46,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     _clear_open: tuple[int, int, str, bool] | None = None
     _awake_t: int | None = None     # senaste sekunden båten var i havet (klassvärde, som nedan)
     moscow_t: int | None = None     # klassvärde för äldre sparfiler: okänt tills radion hör Moskva igen
+    news_heard: str = ""            # Moskvas inslag vi senast hörde i världen (E3), och när antennen kom upp
+    news_wait: int | None = None
     _reply_t: int | None = None     # när staben svarar på begäran om ett uppdrag (9.2)
     _post_s = 0                     # så länge vi bevakat posten, enligt besticket (9.2)
     _post_order_t = 0               # ordern tiden gäller: en ny post räknas från början
@@ -613,6 +615,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             self.game.bus.publish(NuclearOrderRead(self.now, getattr(sc, "nuclear_order", "order_only"),
                                                    getattr(sc, "at_war", False), "ordern"))
         st = self.own.state
+        if self.now % 10 == 0:
+            self._moscow_news()
         if self._listen_until is not None:
             if st.depth > ANTENNA_DEPTH + 1 or not self.masts_free:
                 self._listen_until = None

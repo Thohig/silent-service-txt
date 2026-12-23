@@ -34,6 +34,7 @@ INTERCEPT_AIR_NM = 150       # flygradion hörs så långt (VHF/UHF från höjd)
 INTERCEPT_SHIP_NM = 60       # fartygens radiotelefoni
 INTERCEPT_AGAIN_S = 1800     # radiomannen föreslår en ny avlyssning högst så här ofta
 INTERCEPT_HUNT_S = 600       # jagarna har haft kontakt så nyss: deras trafik är livlig
+NEWS_UP_S = 60               # så länge har antennen varit uppe innan radiomannen hör dagens nyhet (E3)
 LISTEN_S = 20                # så länge radiomannen letar upp Moskva på kortvåg
 RADIO_VAK_MAX_M = 2500        # öppningar längre bort hinner vi inte till
 VLF_DEPTH = 50.0             # flytkabeln: djupare än så räcker den inte till ytan

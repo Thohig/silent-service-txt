@@ -147,7 +147,7 @@ export function slutrader(s: Sammanfattning): Rad[] {
     | null | undefined) ?? []) {
     const dag = e.day <= 31 ? `${e.day} oktober` : `${e.day - 31} november`;
     const vem = e.boats.length ? `, utlöst av ${e.boats.join(" och ")} (skarpa skott: ${e.shots}, sänkta fartyg: ${e.sunk})` : "";
-    rader.push([e.phase === "kris" ? "Krisen kom" : "Kriget kom", `den ${dag} kl ${e.clock}${vem}`]);
+    rader.push([e.phase === "kris" ? "Krisen kom" : e.phase === "avtal" ? "Krisen löstes" : "Kriget kom", `den ${dag} kl ${e.clock}${vem}`]);
   }
   // båtarna som gick upp på jagarnas övningsladdningar (B1)
   for (const c of (s["calms"] as { day: number; clock: string; boat: string }[] | null | undefined) ?? []) {

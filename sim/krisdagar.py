@@ -1,0 +1,125 @@
+"""Krisen dag för dag (E3, sanning): de verkliga dagarna 22–28 oktober 1962 i världens epok (`epok.Epoch`).
+
+Epoken har lägena (fred, kris, krig, och `avtal` när krisen löstes); här står dagarna i dem. Varje dag har ett klockslag i
+världstid (`Day.w`, UTC), ett kort telegram från staben och fiendens beredskap den dagen (`Day.floor`, golvet i
+`area.Readiness`: fler jagare den 27, den svarta lördagen). Dagarna går bara medan läget är kris: har spelarna tippat kriget är
+de över. Den 22 (karantänen utlyst) och den 28 (överenskommelsen) är lägesbyten och har sina telegram i `epok.PHASE_TEXT`.
+
+Skådeplatsen lägger telegrammet i kön till båtarna (`campaign.WorldTheatre.crisis_day`), och bara den nyaste dagens står kvar
+där: en båt som varit borta en dag får läget, inte en veckas nyheter. Ett hav som öppnas mitt i krisen börjar på dagens
+beredskap utan telegram (`catch_up`).
+
+Radio Moskva i världen (`moscow`) följer epoken och inte bara almanackan: i ett krig som började den 25 sänder Moskva det
+kriget. Scenarierna har sina sändningar i `broadcasts.py`. Texterna är historiens i korthet; kriget är spelets.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from .broadcasts import Broadcast, broadcasts_for
+
+if TYPE_CHECKING:
+    from .campaign import WorldTheatre
+    from .epok import Epoch
+    from .world import World
+
+WORLD_DAY = 21                      # världens start: den 21 oktober klockan 19.00 UTC (`epok.py`)
+WORLD_UTC_S = 19 * 3600
+
+
+def utc(day: int, hour: int, minute: int = 0) -> int:
+    """Världstiden W för ett klockslag i UTC den dagen i oktober."""
+    return (day - WORLD_DAY) * 86400 + hour * 3600 + minute * 60 - WORLD_UTC_S
+
+
+@dataclass(frozen=True)
+class Day:
+    day: int
+    w: int
+    floor: float                    # beredskapens golv från och med nu (karantänens är 1,0, `epok.CRISIS_FLOOR`)
+    text: str
+    not_in: tuple[str, ...] = ()    # haven där ett annat telegram säger det
+
+
+HOLD = "VAPEN FÅR ENDAST ANVÄNDAS I SJÄLVFÖRSVAR."
+DAYS = (
+    Day(23, utc(23, 12), 1.0,
+        "FRÅN HUVUDSTABEN. SOVJETREGERINGEN AVVISAR KARANTÄNEN. FLOTTAN HAR HÖJD BEREDSKAP, OCH ALL PERMISSION ÄR INDRAGEN. "
+        f"FORTSÄTT ER UPPGIFT I {{area}}. {HOLD}"),
+    Day(24, utc(24, 14), 1.0,
+        "FRÅN HUVUDSTABEN. USA:S KARANTÄN MOT KUBA HAR TRÄTT I KRAFT. AMERIKANSKA ÖRLOGSFARTYG STOPPAR FARTYG PÅ VÄG DIT. "
+        f"UNDVIK KONTAKT MED DEM. {HOLD}", not_in=("karibien",)),       # där säger linjens telegram det
+    Day(25, utc(25, 8), 1.5,
+        "FRÅN HUVUDSTABEN. USA:S STRATEGISKA STYRKOR ÄR I HÖGSTA BEREDSKAP. RÄKNA MED FLER JAGARE OCH MER FLYG I {area}. "
+        f"FÖRBLI OUPPTÄCKT. {HOLD}"),
+    Day(26, utc(26, 22), 1.5,
+        "FRÅN HUVUDSTABEN. REGERINGARNA FÖRHANDLAR. FIENDENS BEREDSKAP ÄR OFÖRÄNDRAD. GÖR INGET SOM KAN TOLKAS SOM ETT "
+        f"ANFALL. {HOLD}"),
+    Day(27, utc(27, 15, 20), 3.0,
+        "FRÅN HUVUDSTABEN. ETT AMERIKANSKT SPANINGSPLAN HAR SKJUTITS NED ÖVER KUBA. KRIG KAN BRYTA UT NÄR SOM HELST. FIENDEN "
+        "SÖKER MED ALLA JAGARE OCH ALLT FLYG I {area}. GÅ DJUPT OCH TYST. SÄND BARA DET NÖDVÄNDIGA. ÖPPNA INTE ELD UTAN ATT "
+        "VARA ANGRIPEN MED SKARPA VAPEN."),
+)
+
+
+def floor_at(w: int) -> float:
+    """Beredskapens golv vid världstiden w i krisen."""
+    return next((d.floor for d in reversed(DAYS) if d.w <= w), 1.0)
+
+
+def catch_up(epoch: Epoch, world: World, theatre: WorldTheatre) -> None:
+    """Havet börjar, eller läses in, mitt i krisen: dagens beredskap gäller redan, utan telegram."""
+    epoch.days_w = epoch.base_s + world.time
+    theatre.readiness.raise_floor(world.time, floor_at(epoch.days_w))
+
+
+def step(epoch: Epoch, world: World, theatre: WorldTheatre) -> None:
+    """Från `Epoch.step` medan läget är kris: dagarna som kommit sedan sist. Har flera hunnit komma sägs bara den sista."""
+    if epoch.days_w is None:            # ett hav sparat före dagarna
+        catch_up(epoch, world, theatre)
+        return
+    w = epoch.base_s + world.time
+    new = [d for d in DAYS if epoch.days_w < d.w <= w]
+    epoch.days_w = w
+    if new:
+        theatre.crisis_day(world, new[-1].floor,
+                           None if epoch.key in new[-1].not_in else new[-1].text.format(area=theatre.area_name.upper()))
+
+
+# --------------------------------------------------------------------------- Radio Moskva
+# Dagarna som `broadcasts.BROADCASTS` inte har (scenarierna spelar dem inte), och överenskommelsen
+CRISIS_BROADCASTS = {
+    23: (Broadcast(23, "Говорит Москва. Советское правительство отвергает блокаду Кубы.",
+                   "Här är Moskva. Sovjetregeringen avvisar blockaden mot Kuba."),
+         Broadcast(23, "Говорит Москва. Увольнение из Вооружённых Сил приостановлено.",
+                   "Här är Moskva. Hemförlovningen ur de väpnade styrkorna är inställd.")),
+    25: (Broadcast(25, "Говорит Москва. Советский Союз поддерживает предложение о переговорах в Организации Объединённых Наций.",
+                   "Här är Moskva. Sovjetunionen stöder förslaget om förhandlingar i Förenta nationerna."),
+         Broadcast(25, "Говорит Москва. Советские суда получили приказ избегать района блокады.",
+                   "Här är Moskva. Sovjetiska fartyg har fått order att undvika blockadområdet.")),
+    26: (Broadcast(26, "Говорит Москва. Никита Сергеевич Хрущёв направил послание президенту Соединённых Штатов.",
+                   "Här är Moskva. Nikita Sergejevitj Chrusjtjov har sänt ett brev till USA:s president."),
+         Broadcast(26, "Говорит Москва. Советский Союз за мирное решение кризиса.",
+                   "Här är Moskva. Sovjetunionen vill lösa krisen med fredliga medel.")),
+}
+AGREEMENT_BROADCASTS = (
+    Broadcast(28, "Говорит Москва. Послание Хрущёва президенту Кеннеди: ракеты на Кубе будут демонтированы и возвращены домой.",
+              "Här är Moskva. Chrusjtjovs brev till president Kennedy: robotarna på Kuba monteras ned och förs hem."),
+    Broadcast(28, "Говорит Москва. Соединённые Штаты обязались не нападать на Кубу. Мир сохранён.",
+              "Här är Moskva. USA har lovat att inte anfalla Kuba. Freden är bevarad."),
+)
+
+
+def moscow(epoch: Epoch, now: int) -> list[Broadcast]:
+    """Sändningarna nu, efter världens läge och dag."""
+    from .epok import AGREEMENT, CRISIS, WAR
+    day = epoch.day(now)
+    if epoch.phase == AGREEMENT:
+        return list(AGREEMENT_BROADCASTS)
+    if epoch.phase == WAR:              # krigets egna dagar, räknade från utbrottet: först tiger Moskva
+        return broadcasts_for(28 + max(0, day - epoch.day(epoch.phase_t)))
+    if epoch.phase == CRISIS:
+        day = min(max(day, 22), 27)
+        return list(CRISIS_BROADCASTS.get(day) or broadcasts_for(day))
+    return broadcasts_for(min(day, 21))

@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – E3: krisen dag för dag
+
+- **I spel (världens hav och passen):** krisen följer de verkliga dagarna 22–28 oktober. Varje dag har ett kort telegram från staben vid sambandstillfället och en
+  nyhet på Radio Moskva när antennen är uppe. Beredskapen stiger mot den 27, den svarta lördagen, och den 28 är krisen löst.
+- **Kriget kommer bara av spelarna.** Förut bröt det ut av kalendern den 28. Nu slutar världen i fred ett dygn efter överenskommelsen, om inte
+  kaptenerna tippat den till krig före dess. Regeln för det är oförändrad. Ett hav som redan är i krig när versionen läggs ut förblir det.
+- **Vändpunkten är gemensam:** kriget eller överenskommelsen når alla båtar i alla hav i samma stund, på långvåg, och starpom säger ett ord om det.
+- **Var:** `sim/krisdagar.py` (dagarna, Radio Moskva), `sim/epok.py` (`AGREEMENT`, `end_at`), `WorldTheatre.crisis_day`, `stand_down`, `urgent`,
+  `server/varldslaget.py`.
+- **Att spela in:** `docs/TODO.md`. Radio Moskvas nya inslag läses tills vidare av webbläsarens ryska röst.
+- **Tester:** `tests/test_krisdagar.py`.
+
 ## 2026-12-23 – 9.6: Norska havets uppdrag
 
 - **I spel (världens Norska hav):** staben har tre nya uppdrag.

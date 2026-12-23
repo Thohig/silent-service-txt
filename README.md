@@ -43,8 +43,9 @@ Everything is played on the game's server. Pick a sea in the menu and you are ab
 - **The Barents Sea – under the ice:** beneath the pack ice, with American nuclear submarines.
 - **The Norwegian Sea:** NATO forces off northern Norway, convoys once the war comes, and hunter submarines astern.
 
-The four seas are one world and share one situation. It starts on 21 October 1962, at peace. The quarantine comes on the 22nd and
-the war on the 28th, or sooner if captains open fire, in whichever sea, but never on a single shot.
+The four seas are one world and share one situation. It starts on 21 October 1962, at peace. The quarantine comes on the 22nd, and the
+crisis then follows the real days, with a telegram from headquarters and news on Radio Moscow for each. On the 28th it is resolved and every
+boat is called home, unless captains have opened fire and tipped the world into war, in whichever sea, but never on a single shot.
 
 A sea keeps going while you are not aboard: up to eight captains, one boat each (twelve across all four seas), with convoys, task forces and the enemy's
 hunt following their own schedule, and staff orders written from the situation. A patrol lasts two days of game time from

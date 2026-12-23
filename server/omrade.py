@@ -61,7 +61,7 @@ import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Container, Iterator
 
-from sim.epok import INCIDENT_GAP_S
+from sim.epok import AGREEMENT, INCIDENT_GAP_S
 from sim.net import IDLE_LEAVE_S, SHARED_SCALE_CAP, Clock, Room, Seat
 from sim.overfart import AREA_NAMES, PASS_AREAS
 from sim.ownship import boat_name
@@ -73,7 +73,7 @@ from . import forbindelse, handelser, sparande
 from .handelser import EventLog, Stay, Watch, short
 from .omplacering import Moves
 from .spelare import NO_KEY, owner, valid_key
-from .varldslaget import REBUILD_AWAY_S, REBUILD_BEHIND_S
+from .varldslaget import PEACE_END, REBUILD_AWAY_S, REBUILD_BEHIND_S
 
 FORMAT = "k114-omrade"
 VERSION = 9                     # 2 (M5.2): båten hör till spelarens nyckel (`owner`), inte till platsens; 3 (M5.5): epoken;
@@ -112,8 +112,8 @@ SEA_RULES = ("Upp till åtta kaptener, en båt var, och havet går vidare också
              "dygn. Har ingen varit i havet på åtta timmar kan staben ha flyttat er till världens dag. "
              "Patrullen är två dygn från det ni går in. ")
 # hur världen börjar, samma för alla haven (V1, `epok.WORLD_DAY`; testet jämför)
-FROM_PEACE = ("Alla hav har samma läge: världen börjar i fred den 21 oktober, krisen kommer den 22 och kriget den 28, eller "
-              "tidigare om kaptenerna skjuter, i vilket hav det än är.")
+FROM_PEACE = ("Alla hav har samma läge: världen börjar i fred den 21 oktober, krisen kommer den 22 och är löst den 28, om inte "
+              "kaptenerna skjuter den till krig, i vilket hav det än är.")
 AREA_MENU = {
     HARBOR: ("Hamnen – Poljarnyj (verkstad)", "Hamnen: kajen i Poljarnyj och Kolafjorden, oktober 1962",
              "Här börjar en ny båt. Starpom visar er runt vid kajen om ni vill. Sedan går ni ut genom fjorden, dyker, "
@@ -1358,7 +1358,9 @@ class Area:
 
 
 def _why_over(world) -> str:
-    """Varför havet är slut (`ENDS`)."""
+    """Varför havet är slut (`ENDS`); var krisen löst slutade världen i fred (E3)."""
+    if world.epoch is not None and world.epoch.phase == AGREEMENT and (world.outcome or {}).get("outcome") == "epoch_over":
+        return PEACE_END
     return ENDS.get((world.outcome or {}).get("outcome"), "havet")
 
 

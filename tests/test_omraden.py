@@ -17,7 +17,7 @@ from server.app import Server, run
 from server import sparande
 from server.omrade import (BOATS, FORMAT, MAX_WORLD_BOATS, SAVE_EVERY_GAME_S, SAVE_MIN_REAL_S, Area, area_path, frame,
                            read_frame)
-from sim.epok import END_W
+from sim.epok import AGREEMENT_W, END_W, ENDING_S
 from server.spelare import NO_KEY, new_key, owner, valid_key
 from sim.remote import PushGame
 
@@ -450,7 +450,7 @@ def test_the_menu_sees_the_epoch_and_the_seas_date_from_the_summary_beside_the_s
     a.save()
     r = _status(tmp_path)
     assert (r["epok"], r["borjar_om"], r["kaptener"], r["datum"]) == (1, None, 0, "21 oktober")
-    assert r["havet_s"] >= 600 and r["havet_slut_s"] == END_W      # till en vecka efter kriget (7.8)
+    assert r["havet_s"] >= 600 and r["havet_slut_s"] == AGREEMENT_W + ENDING_S     # ett dygn efter avtalet (E3)
     assert "ny" not in r and KEY not in json.dumps(r) and owner(KEY) not in json.dumps(r)   # inga spelare
     a.room.games[0].world.end("patrol_end")                                 # havets tid är slut
     a.save()
@@ -472,7 +472,7 @@ def test_the_menus_day_is_counted_like_its_date(tmp_path):
     a.room.games[0].world.time = 63000
     a.save()
     r = _status(tmp_path)
-    assert (r["datum"], r["dygn"], r["dygn_av"]) == ("22 oktober", 2, 15)  # 21 oktober 14.16 till 4 november 01.46
+    assert (r["datum"], r["dygn"], r["dygn_av"]) == ("22 oktober", 2, 9)   # 21 oktober 14.16 till 29 oktober 09.16
 
 
 def test_the_menu_says_a_deployment_that_cannot_be_migrated_starts_the_world_over(tmp_path, monkeypatch):

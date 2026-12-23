@@ -16,10 +16,11 @@ from server.varldslaget import BEFORE, ENDING_S, FILE, WorldState, date_words
 from sim import state as sim_state
 from sim.area import AREAS, FAR_CAP, Readiness
 from sim.campaign import ELSEWHERE_GAP_S, NOTICE_AT, ElsewhereNews
-from sim.epok import CHAIN_S, CRISIS, CRISIS_W, END_W, INCIDENT_GAP_S, PEACE, WAR, WAR_LASTS_S, WAR_W, Epoch
+from sim.epok import AGREEMENT, AGREEMENT_W, CHAIN_S, CRISIS, CRISIS_W, END_W, INCIDENT_GAP_S, PEACE, WAR, WAR_LASTS_S, WAR_W, Epoch
 from sim.weapons import TORPEDO_TYPES, Torpedo
 from test_omraden import _AreaProc
 
+OVER_W = AGREEMENT_W + ENDING_S         # världen slutar ett dygn efter överenskommelsen (E3)
 SHARP = TORPEDO_TYPES["53-61"]
 
 
@@ -58,6 +59,12 @@ class World:
     def tell(self):
         for a in self.seas.values():
             a.world_state(self.ws.message())
+
+    def war(self, w):
+        """Kriget bröt ut vid världstiden w (tippat: kalendern för aldrig dit)."""
+        self.ws.w = max(self.ws.w, w)
+        self.ws._step(WAR, w, [])
+        self.tell()
 
     def sea(self, key):
         return self.seas[key].room.games[0].world
@@ -332,7 +339,7 @@ def test_a_day_before_the_end_all_boats_are_called_home_whatever_their_own_clock
     w = World(tmp_path, "clyde", "karibien")
     w.enter("clyde", 1), w.enter("karibien", 1)
     w.step("karibien", 40 * 3600), w.sync()
-    w.step("clyde", END_W - ENDING_S + 60), w.sync()
+    w.step("clyde", AGREEMENT_W + 60), w.sync()
     assert w.ws.ending and w.ws.status()["slut_nara"]
     c, th = w.sea("karibien"), w.sea("karibien").spawners[0]
     a = th.assignment(w.seas["karibien"].room.games[0].boat)
@@ -349,10 +356,10 @@ def test_the_world_ends_and_the_closed_seas_start_over(tmp_path):
     w.close("clyde")
     _, other = w.enter("norska", 1)
     number = w.ws.number
-    w.step("norska", END_W), w.sync()
+    w.step("norska", OVER_W), w.sync()
     assert w.ws.number == number + 1 and w.ws.phase == PEACE and w.ws.w == 0
-    assert w.ws.last == {"epok": number, "skal": "krigsslut", "datum": "4 november"}
-    assert w.ws.why(owner(key)) == "krigsslut"
+    assert w.ws.last == {"epok": number, "skal": "avtal", "datum": "29 oktober"}
+    assert w.ws.why(owner(key)) == "avtal"
 
     async def nothing(*_):
         pass
@@ -361,7 +368,7 @@ def test_the_world_ends_and_the_closed_seas_start_over(tmp_path):
     r = next(r for r in areas.status()["omraden"] if r["nyckel"] == "clyde")
     assert r["ny"] and r["epok"] == number + 1 and "datum" not in r         # världens datum gäller (V2)
     assert areas.status()["varlden"]["datum"] == "21 oktober"
-    assert areas.status()["varlden"]["forra"]["skal"] == "krigsslut"
+    assert areas.status()["varlden"]["forra"]["skal"] == "avtal"
     # han som är inne i Norska havet ser slutet; en ny kapten får vänta, och sedan börjar havet om
     sea = w.seas["norska"]
     assert sea.next_world is not None and sea.epoch == number
@@ -371,7 +378,7 @@ def test_the_world_ends_and_the_closed_seas_start_over(tmp_path):
     sea._ending()
     sea.ended_t = time.time() - RESTART_AFTER_S
     sea._ending()
-    assert sea.epoch == number + 1 and not sea.conns and sea.last["skal"] == "krigsslut" and sea.next_world is None
+    assert sea.epoch == number + 1 and not sea.conns and sea.last["skal"] == "avtal" and sea.next_world is None
     assert sea.room.games[0].world.epoch.led and sea.room.games[0].world.epoch.phase == PEACE
 
 
@@ -379,7 +386,7 @@ def test_captains_in_the_old_world_play_on_for_at_most_an_hour(tmp_path):
     w = World(tmp_path, "clyde", "norska")
     w.enter("clyde", 1), w.enter("norska", 1)
     w.step("clyde", 3 * 86400)
-    w.step("norska", END_W), w.sync("norska")
+    w.step("norska", OVER_W), w.sync("norska")
     a, number = w.seas["clyde"], w.ws.number
     a._ending()
     assert a.room.games[0].world.outcome is None and a.epoch == number - 1     # han spelar klart
@@ -395,7 +402,7 @@ def test_captains_in_the_old_world_play_on_for_at_most_an_hour(tmp_path):
 
 def test_a_sea_nobody_is_in_starts_over_at_once(tmp_path):
     w = World(tmp_path, "clyde", "norska")
-    w.step("norska", END_W), w.sync("norska")
+    w.step("norska", OVER_W), w.sync("norska")
     assert w.seas["clyde"].epoch == w.seas["norska"].epoch == w.ws.number == 2
 
 
@@ -494,6 +501,7 @@ def test_open_seas_hear_that_the_end_is_near_also_step_by_step_through_the_war(t
     """Kriget har redan börjat, och världen går över gränsen en halvtimme i taget: haven får ändå veta det (`ending_told`)."""
     w = World(tmp_path, "clyde", "karibien")
     w.enter("clyde", 1), w.enter("karibien", 1)
+    w.war(WAR_W)
     w.step("clyde", END_W - ENDING_S - 2 * 3600), w.sync()
     assert w.ws.phase == WAR and not w.ws.ending
     th = w.sea("karibien").spawners[0]
@@ -508,15 +516,16 @@ def test_open_seas_hear_that_the_end_is_near_also_step_by_step_through_the_war(t
 
 def test_a_stopped_sea_that_passed_the_limit_makes_it_known_when_it_is_read(tmp_path):
     w = World(tmp_path, "clyde")
-    w.step("clyde", END_W - ENDING_S - 60), w.sync()
-    w.step("clyde", END_W - ENDING_S + 60)
+    w.step("clyde", AGREEMENT_W - 60), w.sync()
+    w.step("clyde", AGREEMENT_W + 60)
     w.close("clyde")
     rev = w.ws.rev
     w.ws.read_sea("clyde", w.ws._store("clyde").read_summary())
-    assert w.ws.ending and w.ws.rev == rev + 1
+    assert w.ws.ending and w.ws.phase == AGREEMENT and w.ws.rev > rev
+    rev = w.ws.rev
     w.ws.save()
     again = WorldState(tmp_path, WORLD_AREAS)
-    assert again.rev == rev + 1 and again.ending_told
+    assert again.rev == rev and again.ending_told
 
 
 def test_an_event_sent_again_after_a_failed_save_is_acknowledged_when_it_is_in_the_file(tmp_path, monkeypatch):
@@ -540,10 +549,10 @@ def test_a_captain_told_about_an_older_world_is_not_told_again_when_the_next_one
     _, key = w.enter("clyde", 1)
     w.seas["clyde"].leave(1)
     w.close("clyde")
-    w.step("norska", END_W), w.sync("norska")
-    assert w.ws.why(owner(key)) == "krigsslut"
+    w.step("norska", OVER_W), w.sync("norska")
+    assert w.ws.why(owner(key)) == "avtal"
     w.ws.told(owner(key))
-    w.step("norska", END_W + 60), w.sync("norska")
+    w.step("norska", OVER_W + 60), w.sync("norska")
     assert w.ws.number == 3 and w.ws.why(owner(key)) is None
 
 
@@ -572,7 +581,7 @@ def test_a_sea_put_back_from_a_copy_no_longer_leads(tmp_path):
 def test_the_sea_that_played_on_is_built_on_the_new_worlds_day_then(tmp_path):
     w = World(tmp_path, "clyde", "norska")
     w.enter("clyde", 1), w.enter("norska", 1)
-    w.step("norska", END_W), w.sync("norska")
+    w.step("norska", OVER_W), w.sync("norska")
     a = w.seas["clyde"]
     assert a.next_world["w"] == 0
     w.ws.w = 5 * 3600                                               # en timme i 10× medan de här spelar klart
@@ -629,7 +638,7 @@ def test_a_boat_on_its_way_out_of_a_sea_from_the_old_world_is_still_the_captains
     a.write_summary({**a.read_summary(), "pa_vag": w.ws._store("clyde").posts()})
     if old_summary:                                                 # ett läge från före fältet: ur filen
         a.write_summary({k: v for k, v in a.read_summary().items() if k != "pa_vag"})
-    w.step("norska", END_W), w.sync("norska")
+    w.step("norska", OVER_W), w.sync("norska")
     (post,) = crossings.of(owner(player))
     assert post["bag"]["to"] == "norska" and w.ws.why(owner(player)) is None
     again = w.open("clyde")                                         # havet skickar den själv sedan: samma nummer
@@ -653,39 +662,39 @@ def test_the_captains_in_unopened_seas_are_told_also_when_the_lobbys_file_is_gon
     for k in ("clyde", "karibien"):
         w.seas[k].leave(1)
         w.close(k)
-    w.step("norska", END_W), w.sync("norska")
+    w.step("norska", OVER_W), w.sync("norska")
     w.enter("norska", 2, both)                                      # han har redan en båt i den nya världen
     w.sync()
     w.close("norska")
     (tmp_path / FILE).unlink()
     ws = WorldState(tmp_path, WORLD_AREAS)
-    assert ws.number == 2 and ws.last["skal"] == "krigsslut" and ws.last["epok"] == 1
-    assert ws.why(owner(gone)) == "krigsslut" and ws.why(owner(both)) is None
+    assert ws.number == 2 and ws.last["skal"] == "avtal" and ws.last["epok"] == 1
+    assert ws.why(owner(gone)) == "avtal" and ws.why(owner(both)) is None
 
 
 def test_the_world_that_ends_while_it_is_recovered_is_the_last_one(tmp_path):
     w = World(tmp_path, "norska")
-    w.step("norska", END_W), w.sync()
+    w.step("norska", OVER_W), w.sync()
     w.close("norska")
     w.open("norska")
     _, key = w.enter("norska", 1)
     w.seas["norska"].leave(1)
-    w.step("norska", END_W + 60)                                    # lobbyn hann aldrig höra det
+    w.step("norska", OVER_W + 60)                                    # lobbyn hann aldrig höra det
     w.close("norska")
     (tmp_path / FILE).unlink(missing_ok=True)
     ws = WorldState(tmp_path, WORLD_AREAS)
-    assert ws.number == 3 and ws.last == {"epok": 2, "skal": "krigsslut", "datum": "4 november"}
-    assert ws.why(owner(key)) == "krigsslut"
+    assert ws.number == 3 and ws.last == {"epok": 2, "skal": "avtal", "datum": "29 oktober"}
+    assert ws.why(owner(key)) == "avtal"
 
 
 @pytest.mark.parametrize("old", [True, False])
 def test_a_boat_that_came_in_while_the_world_ended_goes_with_it(tmp_path, monkeypatch, old):
     from server.app import Server
     srv, h = Server(data=tmp_path), owner(new_key())
-    srv.world.last = {"epok": 1, "skal": "krigsslut", "datum": "4 november"}
-    srv.world.former = {} if old else {h: "krigsslut"}
+    srv.world.last = {"epok": 1, "skal": "avtal", "datum": "29 oktober"}
+    srv.world.former = {} if old else {h: "avtal"}
     srv.crossings.posts["x1"] = {"id": "x1", "owner": h, "bag": {"to": "clyde", "name": "B-4"}, "left": 0, "due": 0}
     monkeypatch.setattr(srv.areas, "in_old_world", lambda key: old and key == "clyde")
     srv._arrived("x1")
-    assert srv.world.why(h) == ("krigsslut" if old else None) and "x1" not in srv.crossings.posts
+    assert srv.world.why(h) == ("avtal" if old else None) and "x1" not in srv.crossings.posts
     assert srv._world_number("clyde") == srv.world.number - old and srv._world_number("kola") is None

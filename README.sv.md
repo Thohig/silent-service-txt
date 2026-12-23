@@ -47,10 +47,11 @@ Allt spel sker på spelets server. Välj ett hav i menyn, så är du ombord dire
 - **Barents hav – under isen**: Nord-3 under packisen, med amerikanska atomubåtar.
 - **Norska havet**: NATO:s styrkor mot Nordnorge, konvojer när kriget kommer, och jaktubåtar akterut.
 
-Haven hör ihop: samma läge i alla fyra. Världen börjar den 21 oktober 1962 i fred. Karantänen kommer den 22 och kriget den 28.
-Skjuter kaptenerna skarpt kan det gå fortare, i vilket hav det än är, men aldrig på ett enda skott, och den som skjuter i fred utan
-att vara angripen, eller avfyrar en kärnladdning, kallas hem och får vänta på en ny båt. Världen slutar en vecka efter
-krigsutbrottet. Då kallas alla båtar hem, en ny värld börjar, och menyn säger hur den förra slutade.
+Haven hör ihop: samma läge i alla fyra. Världen börjar den 21 oktober 1962 i fred. Karantänen kommer den 22, och sedan
+följer krisen de verkliga dagarna: varje dag har ett telegram från staben och en nyhet på Radio Moskva, och den 27 söker fienden med allt.
+Den 28 är krisen löst och alla kallas hem, om kaptenerna inte har skjutit världen in i krig före dess. Det räcker aldrig med ett enda
+skott, men det spelar ingen roll i vilket hav de faller. Den som skjuter i fred utan att vara angripen, eller avfyrar en kärnladdning, kallas
+hem och får vänta på en ny båt. Ett krig pågår i en vecka. När världen är slut börjar en ny, och menyn säger hur den förra slutade.
 
 Havet går vidare också när du inte är ombord. Upp till åtta kaptener, en båt var, i samma hav, och tolv i alla haven; konvojer, styrkor och
 fiendens jakt går efter sin egen tidtabell, och staben ger order ur läget. Patrullen är två dygn från det du går in. Menyn

@@ -6,6 +6,10 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 
 ## Köra om
 
+- **Spela in Radio Moskvas nya inslag** (E3, 2026-12-23; på kaptenens Mac med Milena, `web/spela_in_radio.py`). Texterna står i
+  `sim/krisdagar.py`: `CRISIS_BROADCASTS` (den 23, 25 och 26, två var) och `AGREEMENT_BROADCASTS` (den 28, två). Skriptet spelar i dag in menyns
+  `BULLETINS` (`ui/menutext.py`); ska menyn också ha dem läggs de in där först, för testet kräver en inspelning för varje.
+
 
 - **Radions råd efter en djuporder** (2026-12-23): kommer ordern att gå djupare sedan radions råd att lämna platsen skapats men innan
   det sagts, levereras rådet ändå med sitt eget, kanske grundare djup. Pröva det mot det beordrade djupet vid leveransen
