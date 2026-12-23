@@ -122,9 +122,8 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   ge en kort spärr av sig själv? (3) `deploy/k114-admin` (systemd-run med
   tjänstens dynamiska användare) installerades för hand på servern 2026-12-21: är kommandot provat där?
 
-- **Arkiv från före SP1** (2026-12-23): sedan SP1 läggs filer i arkivet utan kaptenernas text, men de som redan ligger på servern
-  (`omraden/arkiv/`, och `fore-varlden/` om den finns kvar) har den. Koden rör dem inte. Ska de rensas för hand, eller får de falla bort av
-  sig själva (de tre senaste epokerna per hav står kvar)?
+- **Rensa arkiven från före SP1** (kaptenens beslut 2026-12-23), när versionen med SP1–SP3 är ute: `ssh <administratören>@<servern> sudo k114-admin rensa-arkiv`
+  visar filerna, och med `--ja` stryks texten. Filer som inte går att läsa nämns och rörs inte: titta på dem för hand.
 - Flerspel via en Hetzner-server (`docs/FLERSPEL.md`): vilken väg, delad båt eller båt mot båt, och ska
   steg 1 (gränssnittets protokoll, utan nät) göras ändå? Flera ubåtar i samma hav (`docs/FLERA_UBATAR.md`):
   läge A (samma hav, egna order) eller B (övningsduell) först, och tiden som rummets lägsta önskan?

@@ -177,7 +177,8 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
   nyaste säkerhetskopiorna står kvar hur gamla de än är.
 - **Arkivet** har ingen text alls: ordertexten och `fel`-texten stryks när filen läggs där (`sparande.without_text`; epoker, ombyggda och
   ersatta hav). Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
-  men inte att spela upp förbi en order. Arkiv från före SP1 rensas inte av koden (kaptenens beslut, `docs/TODO.md`).
+  men inte att spela upp förbi en order. Arkiven från före SP1, och `fore-varlden/`,
+  rensas en gång med `k114-admin rensa-arkiv --ja` (kaptenens beslut 2026-12-23; `sparande.clean_archives`): haven står kvar, och haven som spelas rörs inte.
 - **Prov:** `tests/test_spelarnas_text.py`.
 
 **Flera båtar i ett område** (M5.4, `server/omrade.py`, `sim/net.py`): ett område har 8 båtar (`BOATS`). De som ingen
@@ -414,6 +415,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   | `hav HASH` | häv spärren |
   | `sparrar` | spärrarna som gäller |
   | `kopior OMRADE` | områdets säkerhetskopior och kopiorna vid `fel`, nyast först |
+  | `rensa-arkiv [--ja]` | stryk kaptenernas text ur arkiven från före SP1 och `fore-varlden/`; utan `--ja` visas bara filerna. Servern får gå |
   | `starta-om OMRADE [KOPIA]` | starta om området från en kopia (utan: den nyaste som inte är samma hav som huvudfilen efter stängningen; att spara tar en kopia varje timme, och den vore samma hav): kaptenerna inne får "området startas om" (klienten går in igen av sig själv), området sparas och stängs, huvudfilen går till arkivet (`karibien-ersatt-<tid>`) och kopian blir huvudfil |
 
   HASH är hashens början som i loggen. En spelare som själv lämnat sin nyckel (`k114.spelare` i webbläsaren) kan anges

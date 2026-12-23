@@ -2,11 +2,12 @@
 den inte, `fel`-texten är kort, och händelseloggens rader är borta efter 30 dygn."""
 import gzip
 import json
+import os
 import time
 
 import pytest
 
-from server import handelser, omrade, sparande
+from server import admin, handelser, omrade, sparande
 from server.app import Server
 from server.handelser import EventLog
 from server.omrade import Area, area_path
@@ -171,6 +172,47 @@ def test_a_file_that_cannot_be_read_is_archived_as_it_is(tmp_path, real, capsys)
     assert "arkiveras som den är" in capsys.readouterr().err
     odd = json.dumps({"sea": 1, "journal": [[1, 0, 0, "order", SECRET]], "marks": [{"text": SECRET}]}).encode()
     assert SECRET.encode() not in sparande.without_text(odd)                    # en annan ordning
+
+
+def test_the_old_archives_are_cleaned_by_the_tool_and_nothing_else_is_touched(tmp_path, real, capsys):
+    """`k114-admin rensa-arkiv`: arkiven från före SP1, med hårda länkar från `fore-varlden` till havet som spelas."""
+    path = area_path(tmp_path, "karibien")
+    a = _written(path, real)
+    old = path.parent / "arkiv" / "karibien-epok1-20261201-120000-000"
+    before = tmp_path / "fore-varlden" / "omraden"
+    for d in (old, before, path.parent / "arkiv" / "karibien-epok2-x.tmp"):
+        d.mkdir(parents=True)
+        for p in a.store.candidates():
+            os.link(p, d / p.name)
+    bad = path.parent / "arkiv" / "karibien-olasbar-20261202-120000-000.json.gz"
+    bad.write_bytes(b"\x1f\x8b trasig")
+    (tmp_path / "fore-varlden" / "overfarter.json").write_text("{}")
+    live = {p: p.read_bytes() for p in a.store.candidates()}
+    seas = {p.name: sparande.read(p)["sea"] for p in live}
+    whole = _files(tmp_path)
+
+    def run(*argv):
+        code = admin.main(["--data", str(tmp_path), "rensa-arkiv", *argv])
+        return code, capsys.readouterr().out
+    code, out = run()
+    assert code == 1 and "Inget är ändrat" in out and "olasbar" in out and SECRET not in out
+    assert _files(tmp_path) == whole
+    code, out = run("--ja")
+    assert code == 1 and f"ur {2 * len(live)} filer" in out
+    for d in (old, before):
+        assert set(_clean(d)) == set(seas) and {p.name: sparande.read(p)["sea"] for p in d.iterdir()} == seas
+        assert all(p.stat().st_mtime == (path.parent / rel).stat().st_mtime for p in d.iterdir()
+                   for rel in [next(q for q in live if q.name == p.name)])
+    assert {p: p.read_bytes() for p in live} == live                            # havet som spelas och dess kopior
+    now = _files(tmp_path)
+    assert set(now) == set(whole) and {k for k in now if now[k] != whole[k]} == \
+        {str((d / n).relative_to(tmp_path)) for d in (old, before) for n in seas}       # inget borta, inget annat ändrat
+    bad.unlink()
+    assert run("--ja") == (0, "Ingen text från kaptenerna i arkiven.\n") and run()[0] == 0
+
+
+def _files(root) -> dict:
+    return {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
 def test_an_archived_file_cannot_be_played_past_its_orders(tmp_path, real):

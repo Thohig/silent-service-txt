@@ -67,17 +67,27 @@ READ_ERRORS = (OSError, EOFError, zlib.error, UnicodeDecodeError, ValueError)
 _SEA = b',"sea":'                    # havet står sist i filen (`Area.state_parts`), efter områdets eget
 
 
-def _strip(state: dict) -> None:
+def _strip(state: dict) -> int:
+    """Stryk texten; hur många texter det var."""
+    n = 0
     for row in state.get("journal") or ():
         if row[3] in ("order", "fel"):
+            n += row[4] is not None
             row[4] = None
     for m in state.get("marks") or ():
+        n += bool(m.get("text"))
         m["text"] = ""
+    return n
 
 
 def without_text(data: bytes) -> bytes:
     """Områdets fil (byten, packad eller inte) utan kaptenernas text: för arkivet (SP1). Havet kopieras som det är, utan att
     läsas in: en hel fil är hundratals MB som objekt. ValueError (eller `READ_ERRORS`) om filen inte går att läsa."""
+    return _stripped(data)[0]
+
+
+def _stripped(data: bytes) -> tuple[bytes, int]:
+    """`without_text`, och hur många texter som ströks."""
     packed = data[:2] == _GZIP
     raw = gzip.decompress(data) if packed else data
     at = raw.find(_SEA)
@@ -89,15 +99,15 @@ def without_text(data: bytes) -> bytes:
             pass
     try:
         if isinstance(head, dict) and "journal" in head:
-            _strip(head)
+            n = _strip(head)
             raw = json.dumps(head, separators=(",", ":")).encode()[:-1] + raw[at:]
         else:
             state = json.loads(raw)
-            _strip(state)
+            n = _strip(state)
             raw = json.dumps(state, separators=(",", ":")).encode()
     except (TypeError, AttributeError, KeyError, IndexError) as e:
         raise ValueError(f"filen har fel form ({type(e).__name__}: {e})") from None
-    return gzip.compress(raw, compresslevel=LEVEL, mtime=0) if packed else raw
+    return (gzip.compress(raw, compresslevel=LEVEL, mtime=0) if packed else raw), n
 
 
 def archive_file(src: Path, dst: Path) -> None:
@@ -108,6 +118,11 @@ def archive_file(src: Path, dst: Path) -> None:
         print(f"{src}: arkiveras som den är ({type(e).__name__}: {e})", file=sys.stderr)
         shutil.copy2(src, dst)
         return
+    _replace(dst, data, src)
+
+
+def _replace(dst: Path, data: bytes, src: Path) -> None:
+    """Skriv `dst` helt eller inte alls, med tiden och rättigheterna från `src`. En ny fil: en hårdlänk till den gamla behåller sitt."""
     tmp = dst.with_name(dst.name + ".tmp")
     try:
         with open(tmp, "wb") as f:
@@ -119,6 +134,34 @@ def archive_file(src: Path, dst: Path) -> None:
     except OSError:
         tmp.unlink(missing_ok=True)
         raise
+
+
+def clean_archives(root: Path, do: bool) -> tuple[list[tuple[Path, int]], list[Path]]:
+    """Arkiven från före SP1 utan kaptenernas text (`k114-admin rensa-arkiv`): `omraden/arkiv/`, och haven från före den
+    gemensamma världen (`fore-varlden*/omraden`, med sina egna arkiv och kopior). do False: bara vad som skulle göras. Svaret:
+    filerna med text (och hur många texter), och de som inte går att läsa, som ligger orörda. Haven som spelas (`omraden/` utanför
+    arkivet) rörs aldrig: `fore-varlden` kan ha hårda länkar dit, och filen byts därför mot en ny. Inget raderas."""
+    root = Path(root)
+    found, unread = [], []
+    for d in (root / "omraden" / "arkiv", *sorted(root.glob("fore-varlden*/omraden"))):
+        for p in sorted(d.rglob("*.json*")):
+            if p.is_symlink() or any(x.endswith(".tmp") for x in p.relative_to(root).parts):    # lobbyn arkiverar just nu
+                continue
+            try:
+                data, n = _stripped(p.read_bytes())
+            except FileNotFoundError:               # en äldre epok föll bort medan vi läste
+                continue
+            except (*READ_ERRORS, RecursionError):
+                unread.append(p)
+                continue
+            if n:
+                if do:
+                    try:
+                        _replace(p, data, p)
+                    except FileNotFoundError:
+                        continue
+                found.append((p, n))
+    return found, unread
 
 
 def area_file(root: Path, key: str) -> Path:

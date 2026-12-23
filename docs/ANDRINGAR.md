@@ -27,7 +27,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Rättat under bygget:** gick en order inte att läsa skrev områdets process raden till serverns logg, med text och ibland spelarens nyckel. Nu bara felet.
 - **Var:** `CommandRegistry.readable`, `Room.forget_orders`, `Area._forget_text`, `sparande.without_text`, `Store.oldest_start`, `handelser.prune`,
   `Server.prune_logs`. Att stryka texten ur en fil med åtta båtar tar 0,04 s. Sparfilens format är oförändrat (ett nytt fält, `sparade`, som får saknas).
-- **Gamla arkiv på servern** rensas inte: en fråga till kaptenen i `docs/TODO.md`.
+- **Gamla arkiv på servern** rensas med `k114-admin rensa-arkiv --ja` (kaptenens beslut), en gång efter utläggningen: `docs/TODO.md`.
 
 ## 2026-12-23 – 9.6: Norska havets uppdrag
 
