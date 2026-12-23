@@ -1049,7 +1049,9 @@ class Area:
             msg["hello"]["epoch_end"] = ended
         return json.dumps(msg)
 
-    def message(self, c: int, text: str) -> list[tuple[int, str, str]]:
+    def message(self, c: int, text: str, lop: int | None = None) -> list[tuple[int, str, str]]:
+        """En order från anslutningen c. lop: klientens löpnummer; ramen `q` säger lobbyn att ordern är verkställd, före
+        svaret så att kvittensen följer med det (`server/forbindelse.py`)."""
         seat = self.conns.get(c)
         if seat is None:
             return []
@@ -1075,8 +1077,9 @@ class Area:
                                   nr=self.room.journal_seq, spelare=short(self.owners[seat.n]),
                                   adress=short(self.addrs.get(c)))
             self._marked()
+        done = [(c, "q", str(lop))] if lop is not None else []
         out = seat.push()                                   # "Jest …" direkt
-        return [(c, "o", out)] if out else []
+        return [*done, (c, "o", out)] if out else done
 
     def touch(self, c: int) -> None:
         """Klientens närvaro (`sim.net.PRESENCE_OP`, planens A3): kaptenen på anslutning c rörde något."""
@@ -1482,7 +1485,7 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                     elif op == "kvitto_plats":      # … och beskedet till den som förlorat sin plats (7.10)
                         area.told(str(msg["id"]))
                     elif op == "msg":
-                        emit(area.message(int(msg["c"]), str(msg["text"])))
+                        emit(area.message(int(msg["c"]), str(msg["text"]), msg.get("lop")))
                     elif op == "touch":
                         area.touch(int(msg["c"]))
                     elif op == "leave":
@@ -1717,8 +1720,8 @@ class AreaProcess:
             self._asks.pop(q, None)
             return None
 
-    def message(self, c: int, text: str) -> None:
-        self._send({"op": "msg", "c": c, "text": text})
+    def message(self, c: int, text: str, lop: int | None = None) -> None:
+        self._send({"op": "msg", "c": c, "text": text, **({"lop": lop} if lop is not None else {})})
 
     def touch(self, c: int) -> None:
         """Klientens närvaro (planens A3)."""

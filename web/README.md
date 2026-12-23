@@ -87,11 +87,15 @@ förbindelse, sändningar och order. Datorns vy är orörd, också i ett litet f
 **Avbrott** (`anslutning.ts`): har klienten en gång varit inne försöker den så länge det behövs, efter 1, 2, 4, 8, 15 och 30 s.
 Tänds skärmen eller kommer nätet tillbaka (`Klient.vakna`) försöker den genast, högst var 8:e sekund (servern tar emot 10
 anslutningar i minuten och adress), och en förbindelse som ser öppen ut men inte svarar inom 3 s byts. Servern
-märker en förbindelse som dött tyst först efter upp till ~40 s och nekar platsen så länge; klienten fortsätter försöka. Har ingen sändning hörts på 5 s medan rummet går skickas ingen order, och
-orderna från de sista 10 sekunderna (`SVAR_S`) innan förbindelsen dog står i loggen som osäkra, för servern säger inte vilken order den
-svarar på; klienten skickar aldrig om dem. Medan havet
-väntar på en annan kapten som försvunnit (`borta`, `GRACE_S` 120 s) är tystnaden i sin ordning, så då dröjer vakten längre, men
-`vakna` prövar när det varit tyst i mer än 20 s (servern sänder inget när havet står still). Servern kan fortfarande verkställa en order som legat i nätets buffert (`docs/TODO.md`).
+märker en förbindelse som dött tyst först efter upp till ~40 s och nekar platsen så länge; klienten fortsätter försöka. Har ingen
+sändning hörts på 5 s medan rummet går skickas ingen order. Medan havet väntar på en annan kapten (`borta`) kommer bara serverns
+livstecken var 10:e sekund (`LIV_S`), och då är gränsen 15 s; vakten byter förbindelsen efter 20 s tystnad.
+
+**Order som inte kom fram i tid** (`server/forbindelse.py`, `docs/SERVER.md` § 3): ordern bär numret på den senaste sändningen
+klienten fått (`sedd`) och ett löpnummer (`lop`). Servern kvitterar löpnumren (`kvitto`); de okvitterade när förbindelsen dör står i
+loggen som osäkra. En order som legat i nätets buffert kastar servern (`kastade`), och loggen säger det en gång, också på nästa
+förbindelse (`ersatter`). Klienten skickar aldrig om en order. Utan `nr` i sändningarna (en äldre server) gissar den som förut:
+`SVAR_S`, och 120 s tystnad medan en kapten är borta.
 
 ### Ensamspelet i klienten (M6.4)
 

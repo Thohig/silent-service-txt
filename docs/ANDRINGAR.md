@@ -3,12 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – En order som legat i en död förbindelse gäller inte
+
+- **I spel:** en order skriven strax innan nätet försvann kunde verkställas när det kom tillbaka, också `eld`. Nu kastar servern den om
+  den kommer för sent eller på en förbindelse som ersatts, och loggen säger vilken order som inte gavs. Ett långsamt nät förlorar inget.
+- **Loggen** säger bara att en order är osäker om servern inte kvitterat den, inte längre alla från de sista 10 sekunderna.
+- **En kapten borta:** servern ger ett livstecken var 10:e sekund, så en död förbindelse märks på 20 s i stället för 140.
+- **Äldre sidor och botarna** påverkas inte; protokollet och sparfilerna är oförändrade.
+- **Var:** `server/forbindelse.py` (ny), `server/app.py`, `server/omrade.py` (ramen `q`), `web/client/src/anslutning.ts`, `spel.ts`,
+  `skarm.ts`, `main.ts`. Tester: `tests/test_forbindelse.py`, `test/anslutning.test.ts`. `docs/SERVER.md` § 3.
+
 ## 2026-12-23 – KN2 och MV1 efter granskningen
 
 - **Inga oavsiktliga order:** en knapp som just flyttat sig eller kommit fram under pekaren eller fingret tar inget tryck på en halv sekund,
   och ett dubbelklick ger aldrig två order. En knapp som stått still går direkt som förut. En enda spärr, dator och telefon.
 - **Förbindelsen:** en order skriven när ledningen dött sägs inte längre ha gått fram. Order som kanske inte nådde båten står i loggen och
-  skickas aldrig om av sig själva. En död förbindelse märks också medan en annan kapten är borta. Serverns del väntar på beslut (`docs/TODO.md`).
+  skickas aldrig om av sig själva. En död förbindelse märks också medan en annan kapten är borta. Serverns del: raden ovan.
 - **Telefonen:** Ja och Nej ryms alltid, också med tangentbordet uppe och liggande; ordlistans svenska ord ryms; Tab i orderfältet
   byter inte flik. Ett uppdrag vars sida varit fryst fortsätter där det stod.
 - **Datorn:** ett dubbelklick på en kontakt tar inte längre fokus från orderraden.

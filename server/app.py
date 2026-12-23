@@ -18,6 +18,8 @@ Vägar (bakom Caddys `handle /k114*`):
   `{"error": …, "borta": {"omrade", "bat"}}`, och han väljer hav igen.
   `"kort"` är namnet på områdets fasta kort om klienten hämtat det från Pages (`sim/chartfile.py`, 7.5): är det
   havets kort står det i hälsningen, och land, djupkurvor och fyrar skickas inte.
+  Sändningarna är numrerade och orderna kvitteras, och en order som legat i en död förbindelse kastas
+  (`server/forbindelse.py`: `nr`, `forb`, `kvitto`, `kastade`; från klienten `sedd`, `lop` och `ersatter`).
 - `/k114/omraden`: världens områden som menyn visar dem innan man går in (`Areas.status`, planens 5.6): epoken, om
   världen börjar om, havets datum och kaptenerna inne; läsbar från `origins` (CORS). Inga spelare.
 - `/k114/halsa`: `{"rum": …, "spelare": …, "alla_rum": …, "omraden": …, "i_omraden": …, "tillstand": …, "las": …, "proto": …}`
@@ -60,6 +62,7 @@ from sim.overfart import AREA, AREA_NAMES, DEEP, WORLD, hours, leg
 from sim.remote import PROTOCOL
 
 from . import granser, handelser
+from .forbindelse import LIFE_CHECK_S, Link, Links, order_fields
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
 from .hamnen import ClosedHarbor
@@ -204,6 +207,7 @@ class Server:
         # får aldrig två båtar
         self._choosing: dict[str, list] = {}
         self.area_conns: dict[int, ServerConnection] = {}
+        self.links = Links()                        # numren på sändningarna, sena order och livstecknet
         self._ids = itertools.count(1)
         if salt is None:
             persisted = data is not None or os.environ.get("STATE_DIRECTORY")
@@ -262,6 +266,37 @@ class Server:
     async def _send(self, ws: ServerConnection, text: str) -> None:
         await asyncio.wait_for(ws.send(text), SEND_TIMEOUT_S)
 
+    async def _say(self, ws: ServerConnection, text: str = "{}") -> None:
+        """En sändning till en klient som gått in: numrerad, med kvittenserna (`server/forbindelse.py`)."""
+        link = self.links.open.get(ws)
+        if link is None:
+            await self._send(ws, text)
+            return
+        out, nr = link.wrap(text), link.nr
+        await self._send(ws, out)
+        link.sent(nr)
+
+    async def _life(self, ws: ServerConnection, link: Link) -> None:
+        try:
+            await self._say(ws)
+        except (ConnectionClosed, asyncio.TimeoutError):
+            asyncio.ensure_future(ws.close())
+        finally:
+            link.busy = False
+
+    def life(self) -> None:
+        """Livstecknet till dem som inte hört något på ett tag, och det som väntar på en sändning när havet står still."""
+        self.links.tend()
+        for ws, link in list(self.links.open.items()):
+            if link.due:
+                link.busy = True                    # en långsam klient håller inte upp de andra
+                asyncio.ensure_future(self._life(ws, link))
+
+    async def life_clock(self) -> None:
+        while True:
+            await asyncio.sleep(LIFE_CHECK_S)
+            self.life()
+
     def _seat_for(self, first: dict, ip: str) -> Seat:
         op = first.get("op")
         if op == "create":
@@ -310,6 +345,7 @@ class Server:
             if seat is not None:
                 self.conns.pop(seat, None)
                 seat.room.release(seat)
+            self.links.leave(ws)
             self.lobby.disconnect(ip)
             self.who.pop(ws, None)
 
@@ -324,21 +360,28 @@ class Server:
             if first.get("op") == "enter":
                 await self._in_area(ws, first, ip, net)
                 return
+            if first.get("token"):
+                self.links.replace(first.get("ersatter"), str(first["token"]))
             seat = self._seat_for(first, ip)
             self.conns[seat] = ws
             self.who[ws]["rum"] = seat.room.code
-            await self._send(ws, seat.hello())
+            link = self.links.enter(ws, seat.token)
+            await self._say(ws, seat.hello())
             if out := seat.push():
-                await self._send(ws, out)
+                await self._say(ws, out)
             bucket = self.guard.orders()
             async for msg in ws:
                 if self._presence(bucket, msg):
                     seat.touch()
                     continue
-                self._limit(bucket, msg)
+                text = self._limit(bucket, msg)
+                sedd, lop = order_fields(msg)
+                if not link.takes(sedd, lop, text):
+                    continue                        # för sent: `life` säger det
                 seat.handle(msg)
+                link.done(lop)
                 if out := seat.push():              # "Jest …" direkt
-                    await self._send(ws, out)
+                    await self._say(ws, out)
         except LobbyError as e:
             release()
             more = {"har": e.has} if isinstance(e, HasBoat) else {"borta": e.lost} if isinstance(e, LostPlace) else \
@@ -393,11 +436,13 @@ class Server:
             raise LobbyError(recalled_text(until))
         self.guard.player(addr, owner(player), net)
         me = owner(player)
+        self.links.replace(first.get("ersatter"), me)
         leave = leave_areas(first.get("lamna"))         # haven där spelaren sagt att han lämnar sin båt (H2)
         offers = [str(o)[:40] for o in first["erbjud"][:OFFERS_MAX]] if isinstance(first.get("erbjud"), list) else None
         self.guard.boat_in(addr)
         c = next(self._ids)
         self.area_conns[c] = ws
+        link = self.links.enter(ws, me)
         if ws in self.who:
             self.who[ws].update(spelare=me, omrade=key, c=c)
         area: AreaProcess | None = None
@@ -437,9 +482,13 @@ class Server:
                     area.touch(c)
                     continue
                 text = self._limit(bucket, msg)
+                sedd, lop = order_fields(msg)
+                if not link.takes(sedd, lop, text):
+                    continue                            # för sent: når aldrig området, och `life` säger det
                 if mark_text(text) is not None and not self.guard.mark(addr):
+                    link.done(lop)
                     continue                            # för många `fel` från adressen: går inte till området
-                area.message(c, json.dumps({"op": "command", "a": [text]}, ensure_ascii=False))
+                area.message(c, json.dumps({"op": "command", "a": [text]}, ensure_ascii=False), lop)
         finally:
             self.guard.boat_out(addr)
             self.area_conns.pop(c, None)
@@ -651,11 +700,15 @@ class Server:
             self._area_closed.add(c)
             await self._say_lost(ws)
             return
+        if kind == "q":                             # området har verkställt ordern
+            if (link := self.links.open.get(ws)) is not None:
+                link.done(int(text))
+            return
         if kind == "w":                             # fullt för båten som kommer från ett annat område (7.7)
             asyncio.ensure_future(self._at_edge(c))
             return
         try:
-            await self._send(ws, text)
+            await self._say(ws, text)
         except (ConnectionClosed, asyncio.TimeoutError):
             asyncio.ensure_future(ws.close())
 
@@ -847,7 +900,7 @@ class Server:
             if ws is None:
                 return
             try:
-                await self._send(ws, out)
+                await self._say(ws, out)
             except (ConnectionClosed, asyncio.TimeoutError):
                 asyncio.ensure_future(ws.close())
         await Clock(self.step, self.conns.keys).run(send)
@@ -881,6 +934,7 @@ async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | No
         if ready is not None:
             ready(next(iter(ws_server.sockets)).getsockname()[1])
         clock = asyncio.ensure_future(srv.clock())
+        life = asyncio.ensure_future(srv.life_clock())
         stop: asyncio.Future = asyncio.get_running_loop().create_future()
         try:
             asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, _stop, stop)   # systemctl stop
@@ -890,6 +944,7 @@ async def run(host: str = "127.0.0.1", port: int = 8802, origins: list[str] | No
             await stop
         finally:
             clock.cancel()
+            life.cancel()
             if admin is not None:
                 admin.close()
                 with contextlib.suppress(OSError):

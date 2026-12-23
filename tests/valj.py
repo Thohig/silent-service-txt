@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".fingeravtryck"
 NET = {"sim/net.py", "sim/remote.py", "sim/protocol.py", "sim/wire.py", "sim/sea.py"}
 NET_TESTS = ["tests/test_net.py", "tests/test_protocol.py", "tests/test_room.py", "tests/test_boats.py",
-             "tests/test_server.py"]
+             "tests/test_server.py", "tests/test_forbindelse.py"]
 EVERYTHING = {"pyproject.toml", "uv.lock", "tests/conftest.py"}
 UI = ("ui/", "main.py")
 CLIENT = "web/client/"

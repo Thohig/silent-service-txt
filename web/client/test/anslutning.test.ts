@@ -41,6 +41,7 @@ function upp(oppning: Oppning = { op: "create", room: "duell-ovning" }) {
     sandning: (_s, h) => logg.push(`push ${h.length}`),
     nere: (skal, igen) => logg.push(`nere ${skal} ${igen}`),
     ovissa: (o) => logg.push(`ovissa ${o.join("|")}`),
+    kastade: (o) => logg.push(`kastade ${o.join("|")}`),
   };
   let tid = 0;
   const a = new Anslutning("ws://x/k114", oppning, lyssnare, minne,
@@ -320,6 +321,83 @@ describe("anslutningen efter granskningen", () => {
       vanta(vaknar ? 3 : 120);
       expect(sockets.length).toBe(2);
     }
+  });
+
+  // server/forbindelse.py: numret och kvittenserna står bredvid hälsningen och sändningen
+  const med = (falt: Record<string, unknown>, text = "{}") => JSON.stringify({ ...falt, ...(JSON.parse(text) as object) });
+  const numrerad = () => {
+    const u = upp();
+    u.a.oppna();
+    u.sockets[0]!.oppnas();
+    u.sockets[0]!.tar(med({ nr: 1, forb: "f1" }, fixtur.hello));
+    u.sockets[0]!.tar(med({ nr: 2 }, fixtur.pushes[0]!));
+    const skickade = (i = 0) => u.sockets[i]!.sent.map((x) => JSON.parse(x) as { op: string; a: string[]; sedd: number; lop: number })
+      .filter((x) => x.op === "command");
+    return { ...u, skickade };
+  };
+
+  it("ordern bär numret på den senaste sändningen, och bara de kvitterade stryks ur de osäkra", () => {
+    const { a, sockets, logg, vanta, skickade } = numrerad();
+    a.order("kurs 090");
+    a.order("djup 120");
+    vanta(1);
+    sockets[0]!.tar(med({ nr: 3 }));
+    a.order("fart 5");
+    const [k, d, f] = skickade();
+    expect([k!.sedd, d!.sedd, f!.sedd]).toEqual([2, 2, 3]);
+    expect([d!.lop, f!.lop]).toEqual([k!.lop + 1, k!.lop + 2]);
+    for (let i = 4; i < 20; i++) { vanta(1); sockets[0]!.tar(med({ nr: i })); }      // tiden kvitterar ingenting
+    sockets[0]!.tar(med({ nr: 20, kvitto: [k!.lop, f!.lop] }));
+    sockets[0]!.close(1006);
+    expect(logg.filter((x) => x.startsWith("ovissa"))).toEqual(["ovissa djup 120"]);
+    vanta(1);
+    sockets[1]!.oppnas();
+    expect(JSON.parse(sockets[1]!.sent[0]!)).toMatchObject({ op: "join", ersatter: "f1" });
+    sockets[1]!.tar(med({ nr: 1, forb: "f2" }, fixtur.hello));
+    a.order("kurs 100");
+    expect(skickade(1)[0]).toMatchObject({ sedd: 1, lop: f!.lop + 1 });              // löpnumret börjar inte om
+  });
+
+  it("en kastad order sägs en gång, också om servern säger den igen på nästa förbindelse", () => {
+    const { a, sockets, logg, vanta, skickade } = numrerad();
+    a.order("eld S-1");
+    const lop = skickade()[0]!.lop;
+    sockets[0]!.tar(med({ nr: 3, kastade: [[lop, "eld S-1"]] }));
+    sockets[0]!.close(1006);
+    vanta(1);
+    sockets[1]!.oppnas();
+    sockets[1]!.tar(med({ nr: 1, forb: "f2" }, fixtur.hello));
+    sockets[1]!.tar(med({ nr: 2, kastade: [[lop, "eld S-1"], [lop + 9, "fart 5"]] }, fixtur.pushes[0]!));
+    expect(logg.filter((x) => /^(kastade|ovissa)/.test(x))).toEqual(["kastade eld S-1", "kastade fart 5"]);
+  });
+
+  it("en kapten är borta och servern ger livstecken: förbindelsen prövas mot det", () => {
+    const borta = () => {
+      const u = numrerad();
+      u.a.spel.lage = { ...u.a.spel.lage!, seats: [["K-114", "kapten"], ["K-119", "borta"]] };
+      return u;
+    };
+    const lever = borta();
+    for (let i = 3; i < 9; i++) {
+      lever.a.vakna();
+      lever.vanta(5);
+      lever.a.vakna();
+      lever.vanta(5);
+      expect(lever.a.order("kurs 090")).toBe(true);
+      lever.sockets[0]!.tar(med({ nr: i }));                          // var 10:e sekund
+    }
+    expect(lever.sockets.length).toBe(1);
+    const dod = borta();                                              // tyst: vakten märker det efter 20 s, inte 140
+    dod.vanta(16);
+    expect(dod.a.order("eld S-1")).toBe(false);
+    expect(dod.skickade()).toEqual([]);
+    for (let i = 0; i < 2; i++) dod.vanta(5);
+    expect(dod.sockets.length).toBe(2);
+    const vaknar = borta();                                           // sidan syns igen efter en minut
+    vaknar.tick(60);
+    vaknar.a.vakna();
+    vaknar.vanta(3);
+    expect(vaknar.sockets.length).toBe(2);
   });
 
   it("en ogiltig adress kraschar inte", () => {

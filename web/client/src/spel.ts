@@ -89,6 +89,12 @@ export class Spel {
   overfart: Overfart | null = null;
   /** Kaptenens `fel` som rummet antecknat i den senaste sändningen (sim/net.py `Seat.noted`, planens V3). */
   antecknat = 0;
+  /** Bredvid `hello` och `push` (server/forbindelse.py; `nr` null från en äldre server och i ensamspelet): sändningens
+   * nummer, förbindelsens namn, löpnumren på orderna som är verkställda, och orderna som kom för sent och kastades. */
+  nr: number | null = null;
+  forb: string | null = null;
+  kvitto: number[] = [];
+  kastade: [number | null, string][] = [];
   /** Områdets fasta kort, hämtat innan klienten går in (7.5). */
   kort: Kortfil | null = null;
   private chart = new ChartTable();
@@ -100,6 +106,10 @@ export class Spel {
     const msg = JSON.parse(text) as { [k: string]: Json };
     this.senast = null;
     this.antecknat = 0;
+    this.nr = (msg["nr"] as number | undefined) ?? null;
+    this.forb = (msg["forb"] as string | undefined) ?? null;
+    this.kvitto = (msg["kvitto"] as number[] | undefined) ?? [];
+    this.kastade = (msg["kastade"] as [number | null, string][] | undefined) ?? [];
     if ("error" in msg) throw new ServerFel(String(msg["error"]), (msg["har"] as unknown as HarBat | undefined) ?? null,
       (msg["borta"] as unknown as Borta | undefined) ?? null, (msg["omplacerad"] as unknown as Omplacerad | undefined) ?? null);
     if ("overfart" in msg) {

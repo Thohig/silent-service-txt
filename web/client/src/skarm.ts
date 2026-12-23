@@ -151,6 +151,13 @@ export class Spelskarm {
     this.logg.system(this.nu, `Förbindelsen bröts. Det är osäkert om de senaste orderna kom fram: ${order.join(", ")}. Se läget innan ni ger dem igen.`);
   }
 
+  /** Order som kom fram för sent: servern gav dem inte till båten (server/forbindelse.py). */
+  kastade(order: readonly string[]): void {
+    this.logg.system(this.nu, order.length === 1
+      ? `Ordern "${order[0]}" kom fram för sent (förbindelsen var bruten) och gavs inte. Se läget innan ni ger den igen.`
+      : `Orderna ${order.map((o) => `"${o}"`).join(", ")} kom fram för sent (förbindelsen var bruten) och gavs inte. Se läget innan ni ger dem igen.`);
+  }
+
   /** Förbindelsen är nere: igen sekunder till nästa försök (0: nu), eller null: den kommer inte tillbaka. */
   nere(skal: string, igen: number | null): void {
     this.logg.system("", igen === null ? `Förbindelsen är borta: ${skal}.`

@@ -312,6 +312,27 @@ Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-1
   länge varje nyckel kommer tillbaka varje dygn (`docs/TODO.md`), och den som sköter servern kan se det i händelseloggen och spärra (A2, nedan). Att en
   kapten som ber om tid 1 håller havet för alla tar A3 hand om (nedan).
 
+### Order i en död förbindelse (MV1, 2026-12-23)
+
+En order kan ligga i nätets buffert när förbindelsen dör och komma fram minuter senare, också `eld`. Lobbyn avgör med sin egen klocka
+om den gäller (`server/forbindelse.py`, `Link`), aldrig med klientens. Fälten ligger bredvid `hello` och `push` i meddelandet:
+
+- **Från servern:** `nr` i varje sändning (hälsningen är 1, och bär också förbindelsens namn `forb`), `kvitto` (löpnumren på de
+  verkställda orderna) och `kastade` (`[[lop, order], …]`).
+- **Från klienten:** `sedd` (den senaste sändningen den fått) och `lop` i ordern, och `ersatter` (förra förbindelsens `forb`) när den
+  går in igen.
+- **För sent:** en order kastas när det gått mer än 10 s (`LATE_S`) sedan den äldsta sändning klienten inte sett gick ut. Har servern
+  själv varit tyst är ordern alltså inte gammal, och ett nät med 2–3 s åt varje håll är långt från gränsen. En order på en
+  förbindelse som samma kapten ersatt kastas alltid.
+- **Beskedet** upprepas på nästa förbindelse tills klienten visat att den fått det (högst 10 order, 10 min).
+- **Livstecknet:** den som inte hört något på 10 s (`LIFE_S`) får en sändning med bara `nr`, också när havet står still för en kapten
+  som är `borta`. Kvittenser som ingen sändning tar med går inom en halv sekund.
+- **I världen** säger områdets process att ordern är verkställd med ramen `q`; en kastad order når aldrig processen. Rummet,
+  journalen och sparfilerna vet inget om numren, så uppspelningen är som förut.
+- **Äldre sidor**, `remote.PushGame` och botarna skickar inte fälten: deras order gäller som förut. `PROTOCOL` är oförändrat.
+
+Prov: `tests/test_forbindelse.py`, `web/client/test/anslutning.test.ts`.
+
 ### Händelseloggen, spärrlistan och `k114-admin` (A2, 2026-12-20)
 
 Mot en spelare som medvetet saboterar för andra (kaptenens beslut 2026-12-20): det som gränserna (A1) inte stoppar ska
