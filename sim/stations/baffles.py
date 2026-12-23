@@ -137,6 +137,14 @@ class BafflesMixin:
             self._clear_known = set(self.game.knowledge.tracks)   # allt sonar redan känner
             self._clear_new = False
 
+    def _on_leg(self) -> bool:
+        """Går vi ett ben åt plottet i ett pass mellan haven (`PassageStation.on_leg`)? Då bryter sonar det inte."""
+        from .passage import PassageStation
+        try:
+            return self.game.station(PassageStation).on_leg()
+        except KeyError:
+            return False
+
     def _astern_lost_watch(self) -> None:
         """En kontakt vi tappat nyss ligger (enligt plottet, annars sista bäringen) i döda sektorn:
         föreslå en gir som lägger den tvärs. Bara fartyg vi vill höra (övningsfartyget, stora fartyg,
@@ -148,7 +156,7 @@ class BafflesMixin:
                 or self.own.surfaced:
             return
         nav = self._navigator()
-        if nav is not None and (nav.steer is not None or nav.vak is not None):
+        if nav is not None and (nav.steer is not None or nav.vak is not None) or self._on_leg():
             return
         if abs(angle_diff(st.course, st.ordered_course)) > 5:
             return                                   # mitt i en gir

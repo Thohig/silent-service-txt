@@ -329,3 +329,80 @@ def test_a_full_pass_takes_the_captain_on_to_the_next_sea(lobby, monkeypatch):  
 
 def test_the_names():
     assert all(PASS_MENU[k][0] == AREA_NAMES[k] for k in PASS_AREAS) and AREA_FULL and omrade.PASS_BOATS == 4
+
+
+# ---------------------------------------------------------------------- granskningen 2026-12-23
+def _filled(v):
+    keys = [new_key() for _ in range(4)]
+    conns = [v.enter("bjorno", k, {"id": f"i{n}", "bag": _into(f"B-{(59, 57, 4, 130)[n]}")})[1] for n, k in enumerate(keys)]
+    return v.area("bjorno"), keys, conns
+
+
+@pytest.mark.parametrize("others", [0, 3])
+def test_a_full_pass_never_takes_the_boat_of_a_captain_who_is_away(tmp_path, others):
+    v = Voyage(tmp_path)
+    a, keys, conns = _filled(v)
+    for c in conns[others:]:
+        a.leave(c, grace=False)
+    t = a.clock.last
+    for _ in range(20):
+        t += 0.1
+        a.frame(t)
+    a.seen = [time.time() - 30 * 3600 for _ in a.seen]
+    frames, _ = v.enter("bjorno", new_key(), {"id": "i4", "bag": _into("B-85")})
+    assert frames[-1][1:] == ("w", "i4") and not a.taken
+    assert set(a.owners) == {owner(k) for k in keys} and a.place_from() > time.time()
+
+
+def test_a_boat_the_lobby_already_has_is_not_also_left_in_the_pass(tmp_path):
+    """Passets process dog efter avfärden, före kvittensen: läget bredvid filen har båten kvar i `pa_vag`."""
+    import asyncio
+    v, player = Voyage(tmp_path), new_key()
+    h = owner(player)
+    _, c = v.enter("bjorno", player, {"id": "a", "bag": _into()})
+    _sail(v, "bjorno", c, "norska", ("kvitto",))
+    v.die()
+
+    async def no(*_):
+        raise AssertionError
+
+    areas = Areas(tmp_path, no)
+    post = v.crossings.of(h)[0]
+    assert asyncio.run(areas.boat_of("bjorno", h)) is not None
+    assert asyncio.run(areas.boat_of("bjorno", h, v.crossings)) is None
+    v.crossings.arrived(post["id"])                 # framme i Norska havet, och läget är lika gammalt
+    assert asyncio.run(areas.boat_of("bjorno", h, v.crossings)) is None
+    assert asyncio.run(areas.boat_of("bjorno", h, {"annan"})) is not None
+
+
+@pytest.mark.parametrize("aboard", [False, True])
+def test_a_boat_lost_in_the_pass_while_the_captain_is_away_is_told_once(tmp_path, aboard):
+    from server.app import LostPlace
+    from server.overgivna import Abandoned
+    v, player, other = Voyage(tmp_path), new_key(), new_key()
+    h = owner(player)
+    _, c = v.enter("bjorno", player, {"id": "a", "bag": _into()})
+    v.enter("bjorno", other, {"id": "b", "bag": _into("B-57")})
+    a = v.area("bjorno")
+    n = a.owners.index(h)
+    if not aboard:
+        a.leave(c, grace=False)
+    a.room.games[n].world.end("lost", boat=a.room.games[n].boat.id)
+    frames, t = [], a.clock.last
+    for _ in range(30):                             # spelet märker utfallet vid nästa tick
+        t += 0.1
+        frames += a.frame(t)
+    if aboard:                                      # han såg det själv: inget besked, också när han gått
+        a.leave(c, grace=False)
+        frames += a.frame(a.clock.last + 0.1)
+        assert not a.taken and a.owners[n] is None and not [1 for _, k, _ in frames if k == "t"]
+        return
+    post = json.loads(next(text for _, k, text in frames if k == "t"))
+    assert post["spelare"] == h and post["slut"] == "forlorad" and a.owners[n] is None
+    assert not [1 for _, k, _ in a.frame(a.clock.last + 0.1) if k == "t"]
+    ab = Abandoned(tmp_path)
+    assert ab.add(post["id"], h, "bjorno", post["bat"], post["slut"])
+    e = LostPlace(Abandoned(tmp_path).of(h))
+    assert "gick förlorad i Björnöpassagen medan ni var borta" in str(e) and "Starpom hade befälet" in e.lost["slut"]
+    v.die()                                         # beskedet står i sparfilen tills lobbyn kvitterat
+    assert post["id"] in v.area("bjorno").taken

@@ -29,7 +29,7 @@ Ur `docs/gemensam-server.md` (Gemensamma regler, Att lägga till fler spel):
 |---|---|
 | Ledig port på 127.0.0.1, skriven i portlistan först | **8802** (8800 är reserverad för närvaron, 8801 Ubåtssim) |
 | En väg i Caddy, lagd bakom spelets egen väg | **`/k114*`**: `/k114` (websocket) och `/k114/halsa` |
-| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 1 GB (sedan 7.10, förut 256 MB) och 150 % (sedan 2026-12-22, förut 100 %), satta på servern 2026-12-22 (§ 6) |
+| Tjänst i systemd: `DynamicUser`, `MemoryMax`, `CPUQuota` < 200 %, `IPAccounting=yes`, skydden | tjänsten `k114`, 1,5 GB (kaptenens beslut 2026-12-23, för de spelade passen; förut 1 GB, **inte satt på servern än**) och 150 % (sedan 2026-12-22, förut 100 %; § 6) |
 | `Origin` bara `https://thohig.github.io`; `X-Forwarded-For` bara från 127.0.0.1 | i servern |
 | Gränser per IP-adress (förbindelser, nya rum per timme), IPv6 per /64 | i servern |
 | Inga konton, slumpade namn, ingen fritext mellan främlingar | båtarna heter K-114/K-119 i övningsduellen och B-59, B-130, B-4 … i världen; ordern går bara till den egna båten, ingen chatt |
@@ -131,7 +131,9 @@ egen process och egen fil, men inga hav att välja. Därför finns två listor:
 - **Platser:** `boats_of(key)`, fyra i ett pass och åtta i haven. In kommer bara en båt med en överfart eller den som redan har sin båt där;
   andra får "det finns inget sådant område att börja i …" (`NOT_HERE`, som klienten inte försöker igen på).
 - **Fullt, eller för lite minne** (tjänsten under 1 GB, `Areas.plays`): lobbyn räknar ut passet på samma nummer (`Crossings.past`) och båten
-  går direkt till nästa hav. Kaptenen är kvar i hytten.
+  går direkt till nästa hav. Kaptenen är kvar i hytten. En frånvarande kaptens plats tas aldrig i ett pass (`Area._arrive`).
+- **Slutar båten medan kaptenen är borta** får lobbyn det i ramen `t` med `slut` (`Area._lost_away`), och klienten säger det en gång (`borta.slut`).
+- **Dör processen före kvittensen** av en avfärd står båten kvar i lägets `pa_vag`; `Areas.boat_of(…, known)` hoppar över den när lobbyn har numret.
 - **När sista båten lämnat passet kastas det:** nästa gång det öppnas byggs ett nytt på världens datum, med samma kort och ny trafik
   (`Area._behind`). Numren på överfarterna följer med, så att ingen båt kommer in två gånger. Ligger en båt kvar finns passet kvar, och ligger det
   efter byggs det om som ett hav (V2) med båten vid kanten den kom in vid.
@@ -575,11 +577,11 @@ Som Ubåtssim (GitHub skickar, servern byter när ingen spelar):
   **När `deploy/k114.service` (eller någon annan fil i `deploy/` utom `packa.py`) ändrats** räcker ingen utläggning: `k114-deploy`
   och `k114-byt` byter bara koden. Kopiera `deploy/` till servern och kör som root `sh installera.sh "<publik nyckel>"` igen
   (samma nyckel som i `/home/k114-deploy/.ssh/authorized_keys`). Den startar inte om tjänsten: gör det **före** utläggningen, så
-  startar bytet den, eller kör `systemctl restart k114` när ingen spelar. **7.10 kräver det** (`MemoryMax` 256M ⇒ 1G).
+  startar bytet den, eller kör `systemctl restart k114` när ingen spelar. **V4 kräver det** (`MemoryMax` 1G ⇒ 1536M).
   Detsamma gäller `deploy/k114-admin` (`/usr/local/bin/k114-admin`): **båda installeras för hand efter varje ändring.** Det glömdes en
   gång: tjänsten gick i över ett dygn med filen från före M5, utan `StateDirectory`, och sparade inget (rättat för hand
   2026-12-21 06.54). Sedan U2 säger provet efter utläggningen det (nedan).
-  Kontrollera med `systemctl show k114 -p MemoryMax,StateDirectory`: `StateDirectory=k114`, och `MemoryMax`: `1073741824`. Till dess släpper lobbyn in åtta kaptener i världen, inte tolv.
+  Kontrollera med `systemctl show k114 -p MemoryMax,StateDirectory`: `StateDirectory=k114`, och `MemoryMax`: `1610612736`. Under 1 GB släpper lobbyn in åtta kaptener i världen, inte tolv.
   Bytet väntar på `"alla_rum": 0`, alltså också rum där starpom väntar på en kapten som tappat anslutningen, inte bara `"rum": 0`. Jobbet `server` i
   `pages.yml` skickar paketet före sidan och hoppas över tills hemligheterna finns. Väntar servern på att rum ska
   stängas publiceras sidan ändå (en varning i Actions); har protokollet ändrats säger sidan då "servern har en annan

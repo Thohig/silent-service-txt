@@ -41,14 +41,14 @@ class Abandoned:
         except (OSError, ValueError) as e:
             print(f"{self.path}: {type(e).__name__}: {e}", file=sys.stderr)
 
-    def add(self, id: str, owner: str, area: str, boat: str) -> bool:
-        """Ägarens plats i området är en annans. Sant när det står i filen: området får stryka honom ur sin."""
+    def add(self, id: str, owner: str, area: str, boat: str, end: str | None = None) -> bool:
+        """Ägarens plats i området är en annans, eller båten slutade i ett pass medan han var borta (`end`, V4: `Area._lost_away`). Sant när det står i filen: området får stryka honom ur sin."""
         if id in self.done:
             return True
         old = self.owed.pop(owner, None)
         if old is not None and old["id"] != id:
             self._finished(old["id"])
-        self.owed[owner] = {"id": id, "omrade": area, "bat": boat}
+        self.owed[owner] = {"id": id, "omrade": area, "bat": boat, **({"slut": end} if end else {})}
         for h in list(self.owed)[:-KEPT]:
             del self.owed[h]
         return self._saved()
