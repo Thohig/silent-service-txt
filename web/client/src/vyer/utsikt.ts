@@ -165,6 +165,9 @@ export class Utsikt implements Vy {
   /** Hur blicken vrids, efter "Inget i sikte" (telefonen har inga pilar). */
   protected pilhjalp = " ← → vrider blicken.";
 
+  /** Orden när snabbtelefonen ringer eller lampan lyser (telefonen har ingen Enter). */
+  protected telefonen: { ringer: string; lampan: string } = ORD.hytt;
+
   protected delaBlick(): void {
     const st = this.status;
     if (st) this.blick = norm360(st.course + this.blickRel);
@@ -270,11 +273,11 @@ export class Utsikt implements Vy {
   private samtalet(kallelse: string | null): [string, string] | null {
     const s = this.status;
     if (s?.command !== "starpom") return kallelse ? ["alarm", kallelse] : null;
-    if (s.phone === "ring") return ["alarm", `☎ RINGER ${ORD.hytt.ringer}.`];
+    if (s.phone === "ring") return ["alarm", `☎ RINGER ${this.telefonen.ringer.replace(/\.$/, "")}.`];
     if (s.decision) {
       return ["alarm", `ERT BESLUT ${s.decision}. ja verkställer · nej avslår.${s.decision_why ? ` »${s.decision_why}«` : ""}`];
     }
-    return s.phone === "lamp" ? ["dim", `${ORD.hytt.lampan}.`] : null;
+    return s.phone === "lamp" ? ["dim", `${this.telefonen.lampan.replace(/\.$/, "")}.`] : null;
   }
 
   /** Speltiden för det som rör sig: sändningens tid och det som gått sedan (högst 2 s). */

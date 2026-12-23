@@ -1303,7 +1303,7 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .mobilspel .styr .knappgrupp:first-child .orderknapp { padding: 8px 2px; }
 .mobilspel .hytt .knappar.smal .knapppar { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 .mobilspel .tryckkort { max-width: min(60ch, calc(100vw - 8px)); box-sizing: border-box; font-size: 13px; padding: 5px 10px; }   /* platsen: tryck.ts */
-.mobilspel .knappkort:not(.tryckkort) { left: 10px !important; right: 10px; top: auto !important; bottom: calc(env(safe-area-inset-bottom) + 64px); max-width: none; font-size: 14px; padding: 8px 12px; }
+.mobilspel .knappkort:not(.tryckkort) { left: 10px !important; right: 10px; max-width: none; font-size: 14px; padding: 8px 12px; pointer-events: auto; }   /* höjden: knappar.ts */
 /* Läget */
 .mobilspel .laget { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .mobilspel .lagesrad { flex: none; background: var(--c-tak); padding: 4px 10px; color: var(--c-namn); font-size: 13px; }
@@ -1379,6 +1379,8 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
   .mobilspel .ruta > .text { max-height: 5.6em; overflow-y: auto; }
   .mobilspel > .senaste { grid-row: 3; grid-column: 2; align-self: start; }
   .mobilspel .tryckkort { max-width: min(60ch, calc(100vw - 226px)); }     /* ryms bredvid frågans spalt */
+  .mobilspel .knappkort:not(.tryckkort) { right: 220px; }
+  .mobilspel:is([data-flik=utsikt], [data-flik=sonar]) .knappkort:not(.tryckkort) { left: 108px !important; }     /* och knapparnas */
   .mobilspel .senaste > span { -webkit-line-clamp: 6; }
   .mobilspel > .fjarrknapp { grid-row: 5; grid-column: 1 / -1; }
   .mobilspel > .flikar { grid-row: 5; grid-column: 1 / -1; }
@@ -1504,6 +1506,7 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .mobilspel .utsikt .datarad, .mobilspel .sonarom { flex: none; box-sizing: border-box; height: 44px; padding: 4px 10px; background: var(--falt); color: var(--ljus); font-size: 13px;
   line-height: 18px; overflow: hidden; }
 .mobilspel .utsikt .tornet { max-height: 3em; overflow-y: auto; font-size: 13px; }
+.mobilspel .luren { flex: none; padding: 4px 10px; }
 .mobilspel .sonar footer { display: none; }
 .mobilspel .sonar.med-tecken footer { display: flex; max-height: 35%; overflow-y: auto; }
 .baringsstreck line { stroke: var(--s-fora); stroke-width: 1.5; stroke-dasharray: 5 3; }

@@ -310,7 +310,15 @@ test("utsikten och sonarn: draget vrider, bilden är störst liggande, och inget
   await matten(page);
   const upp = (await page.getByRole("button", { name: "Periskop upp" }).boundingBox())!;
   await page.touchscreen.tap(upp.x + upp.width / 2, upp.y + upp.height / 2);            // för djupt: skälet, ingen order
-  await expect(page.locator(".knappkort:not(.tryckkort)")).toContainText("periskopdjup");
+  await expect(page.locator(".bildknappar .knappkort")).toContainText("periskopdjup");
+  await page.locator(".fraga").evaluate((f) => f.insertAdjacentHTML("beforeend",
+    '<div class="ruta forslaget prov"><div class="text">Förslag</div><div class="val"><button class="ja">Ja</button><button>Nej</button></div></div>'));
+  await expect.poll(() => page.evaluate(() => {      // skälet ligger aldrig över Ja och Nej, och ett tryck på det svarar inte
+    const k = [...document.querySelectorAll(".knappkort:not(.tryckkort)")].find((e) => !(e as HTMLElement).hidden)?.getBoundingClientRect();
+    const f = document.querySelector(".fraga")!.getBoundingClientRect();
+    return !k || k.bottom <= f.top || k.top >= f.bottom || k.right <= f.left || k.left >= f.right;
+  }), { timeout: 3000 }).toBe(true);
+  await page.locator(".prov").evaluate((r) => r.remove());
   await tryck(page, page.getByRole("button", { name: "Periskopdjup" }));
   await flik(page, "Läget");
   await expect(kaptenen).toHaveCount(1);
@@ -332,6 +340,25 @@ test("utsikten och sonarn: draget vrider, bilden är störst liggande, och inget
   const slutade = await okular();
   expect(slutade).not.toBe(stod);
   await matten(page);
+  // en fråga som kommer mitt i ett drag krymper bilden (stående) eller remsan (liggande): periskopet hoppar inte
+  const PROV = '<div class="ruta forslaget prov"><div class="text">Förslag: gå ned</div><div class="val"><button class="ja">Ja</button><button>Nej</button></div></div>';
+  for (const yta of ["svg.utsiktbild", "svg.horisontremsa"]) {
+    const r = (await page.locator(yta).boundingBox())!, x = r.x + r.width / 2, y = r.y + r.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) await page.mouse.move(x - 4 * i, y);
+    await page.waitForTimeout(400);
+    const fore = Number(await okular());
+    await page.locator(".fraga").evaluate((f, html) => f.insertAdjacentHTML("beforeend", html), PROV);
+    await page.waitForTimeout(300);
+    await page.mouse.move(x - 25, y);
+    await page.waitForTimeout(400);
+    const skillnad = Math.abs(((Number(await okular()) - fore + 540) % 360) - 180);
+    await page.mouse.up();
+    await page.locator(".prov").evaluate((e) => e.remove());
+    expect(skillnad, yta).toBeLessThanOrEqual(3);
+    await page.waitForTimeout(1000);
+  }
   // en fråga som kommer flyttar inte knapparna
   const plats = () => page.getByRole("button", { name: "Periskop ned" }).boundingBox();
   const innan = await plats();

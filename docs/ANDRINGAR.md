@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Mobilvyn: granskningens åtta fynd om trycken
+
+- **I spel (telefonen):** periskopet hoppar inte när en fråga krymper bilden mitt i ett drag, eller när masten kommer upp under fingret.
+  Skälet på en nedtonad knapp ligger aldrig över Ja och Nej, och ett tryck på det tar bara bort det. Ett finger som låg kvar när vyn
+  byttes glöms. Ett lodrätt svep från horisontremsan vrider inget. Korten i mässen och sonarns tid tar täta tryck. Ringer telefonen i
+  tornet finns knappen Svara.
+- **Var:** `mobil/drag.ts` (ytan låst vid dragets början, `isPrimary`, `lostpointercapture`), `utsikt.ts`, `sonar.ts`, `rummen.ts` (samma
+  kort är samma knapp), `vyer/knappar.ts` (`skalplats`), `Klickorder.ge` (`samma`). Datorns vyer är oförändrade.
+- **Tester:** ett per fel i `test/mobilvyer.test.ts`; draget och skälet också i `e2e/mobil.spec.ts`.
+
 ## 2026-12-23 – Världskartan: granskningens nio fynd
 
 - **I spel:** en båt ur en värld sparad före kartan har läget och kamraterna som staben redan sagt. En kamrat som varit i vårt hav och

@@ -22,6 +22,9 @@ export class Sonarflik extends Sonar {
   /** Bäringen under strecket, sann. */
   baring: number | null = null;
   private bas = 0;
+  /** Skalan när fingret sattes ned: en fråga som smalnar av bilden flyttar inte bäringen. */
+  private skala = 1;
+  private glom: () => void;
   private om = el("div", "sonarom");
   private kontakt: Kontaktknappar;
   private plats: HTMLElement;
@@ -38,26 +41,27 @@ export class Sonarflik extends Sonar {
     this.kontakt = new Kontaktknappar(vag, null);
     this.plats = el("div", "sonarkontakt", this.kontakt.el);
     const rad = el("div", "sonarknappar");
-    const k = (ord: string, gor: () => void) => {
+    const k = (id: string, ord: string, gor: () => void) => {
       const b = el("button", "orderknapp", ord);
       b.type = "button";
+      b.dataset["nyckel"] = id;                  // tiden på knappen växlar: täta tryck räknas (tryck.ts)
       b.addEventListener("click", gor);
       rad.append(b);
       return b;
     };
-    this.tidknapp = k("", () => this.tid());
-    this.relknapp = k(T.relativ, () => this.tangent("ArrowDown"));
-    k(T.vrid, () => { for (let i = 0; i < VRID / VRID_GRADER; i++) this.tangent("ArrowRight"); });
-    this.losknapp = k(T.losning, () => this.tangent("ArrowUp"));
-    const tecken = k(ORD.mobil.karta.tecken, () => tecken.setAttribute("aria-pressed", String(this.el.classList.toggle("med-tecken"))));
+    this.tidknapp = k("tid", "", () => this.tid());
+    this.relknapp = k("relativ", T.relativ, () => this.tangent("ArrowDown"));
+    k("vrid", T.vrid, () => { for (let i = 0; i < VRID / VRID_GRADER; i++) this.tangent("ArrowRight"); });
+    this.losknapp = k("losning", T.losning, () => this.tangent("ArrowUp"));
+    const tecken = k("tecken", ORD.mobil.karta.tecken, () => tecken.setAttribute("aria-pressed", String(this.el.classList.toggle("med-tecken"))));
     tecken.setAttribute("aria-pressed", "false");
-    k(T.aktiv, aktiv);
+    k("aktiv", T.aktiv, aktiv);
     this.om.setAttribute("aria-live", "off");
     this.el.prepend(rad, this.plats);
     this.skarm.after(this.om);
-    draBild(this.skarm, {
-      borja: () => { this.bas = this.baring ?? this.mitten(); },
-      dra: (dx) => this.satt(this.bas + dx / (this.fall()?.pxPerGrad ?? 1)),
+    this.glom = draBild(this.skarm, {
+      borja: () => { this.bas = this.baring ?? this.mitten(); this.skala = this.fall()?.pxPerGrad ?? 1; },
+      dra: (dx) => this.satt(this.bas + dx / this.skala),
       tryck: (x) => {
         const f = this.fall();
         if (f) this.satt(f.mitt - 180 + (x - VANSTER_PX) / f.pxPerGrad + (this.arRelativ ? f.kurs.vid(f.vy.now) : 0));
@@ -121,6 +125,7 @@ export class Sonarflik extends Sonar {
   }
 
   lamna(): void {
+    this.glom();
     this.kontakt.lamna();
   }
 }

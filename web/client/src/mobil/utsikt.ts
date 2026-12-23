@@ -23,11 +23,22 @@ export class Utsiktsflik extends Utsikt {
   private egna = el("div", "egna");
   /** Knapparna som bara rör blicken: aldrig en order. */
   private knapp: Record<"forra" | "nasta" | "forut" | "kikare" | "okular", HTMLButtonElement>;
+  /** Draget: bäringen det räknas från, hur långt fingret då hade gått, och läget och skalan det gäller. Ändras de medan
+   *  fingret ligger där (en fråga krymper bilden, masten kommer upp) räknas det vidare därifrån, utan hopp. */
   private bas = 0;
+  private fran = 0;
+  private galler = "";
   private steg = 0;
+  /** Så långt hade fingret gått vid förra rörelsen. */
+  private dit = 0;
+  /** Remsans bredd när fingret sattes på den. */
+  private remsbredd = 0;
+  private glom: (() => void)[];
+  private luren: Knappar;
   /** Dit fingret dragit periskopet, tills det svarat. */
   private dragen: { baring: number; nar: number } | null = null;
   private drar = false;
+  protected override telefonen = ORD.mobil.hytten;
   protected override pilhjalp = ` ${T.dra}`;
   private vantar = false;
 
@@ -49,21 +60,27 @@ export class Utsiktsflik extends Utsikt {
         galler: (s) => s.ordered_depth === ORD.central.order.periskopdjup_m }),
     ];
     this.vag = new Knappar(vag, true, [{ namn: T.namn, knappar: mast }]);
-    const k = (ord: string, gor: () => void) => {
+    this.luren = new Knappar(vag, true, [{ namn: ORD.mobil.hytten.svara, knappar: [fast("svara", ORD.mobil.hytten.svara, "svara")] }]);
+    this.luren.el.classList.add("luren");
+    this.luren.el.hidden = true;
+    this.tornet.after(this.luren.el);
+    const k = (id: string, ord: string, gor: () => void) => {
       const b = el("button", "orderknapp", ord);
       b.type = "button";
+      b.dataset["nyckel"] = id;                  // orden växlar: täta tryck på samma knapp räknas (tryck.ts)
       b.addEventListener("click", () => { gor(); this.rita(); });
       this.egna.append(b);
       return b;
     };
-    this.knapp = { forra: k(T.forra, () => this.valj(-1)), nasta: k(T.nasta, () => this.valj(1)),
-      forut: k(T.forut, () => { this.blickRel = 0; this.delaBlick(); }),
-      kikare: k(T.kikare, () => { this.kikare = !this.kikare; }),
-      okular: k(T.okular, () => { this.okular = !this.okular; }) };
+    this.knapp = { forra: k("forra", T.forra, () => this.valj(-1)), nasta: k("nasta", T.nasta, () => this.valj(1)),
+      forut: k("forut", T.forut, () => { this.blickRel = 0; this.delaBlick(); }),
+      kikare: k("kikare", T.kikare, () => { this.kikare = !this.kikare; }),
+      okular: k("okular", T.okular, () => { this.okular = !this.okular; }) };
     this.el.prepend(el("div", "bildknappar", this.vag.el, this.egna));
-    draBild(this.bild, { borja: () => this.borja(), dra: (dx) => this.dra(dx), slapp: () => this.slapp(),
-      nyp: (isar) => this.tangent(isar ? "+" : "-") });
-    draBild(this.remsa, { dra: (_, x) => this.motRemsan(x), tryck: (x) => this.motRemsan(x), slapp: () => this.slapp() });
+    this.glom = [draBild(this.bild, { borja: () => this.borja(), dra: (dx) => this.dra(dx), slapp: () => this.slapp(),
+      nyp: (isar) => this.tangent(isar ? "+" : "-") }),
+    draBild(this.remsa, { borja: () => { this.remsbredd = this.remsa.getBoundingClientRect().width; },
+      dra: (_, x) => this.motRemsan(x), tryck: (x) => this.motRemsan(x), slapp: () => this.slapp() })];
   }
 
   private get uppe(): boolean {
@@ -71,8 +88,7 @@ export class Utsiktsflik extends Utsikt {
   }
 
   private borja(): void {
-    this.steg = 0;
-    this.bas = this.uppe ? this.sikte()! : this.blickRel;
+    this.galler = "";
   }
 
   /** Bilden följer fingret: drar kaptenen åt vänster vrider han åt höger. */
@@ -81,9 +97,21 @@ export class Utsiktsflik extends Utsikt {
     if (!st) return;
     this.drar = true;
     const lins = 2 * Math.max(30, Math.min(r.width / 2 - 6, r.height / 2 - 4));
-    if (this.uppe) this.vridTill(this.bas - (dx * fovAv(st.periscope_optic === "kikare" ? "kikare" : st.periscope_power)) / lins);
-    else if (this.lage() === "bridge") {
-      this.blickRel = norm360(this.bas - dx * (this.kikare ? FOV["kikare"]! / lins : BRYGGA.fov / r.width));
+    const uppe = this.uppe, bro = this.lage() === "bridge";
+    const grader = uppe ? fovAv(st.periscope_optic === "kikare" ? "kikare" : st.periscope_power) / lins
+      : bro ? (this.kikare ? FOV["kikare"]! / lins : BRYGGA.fov / Math.max(1, r.width)) : 0;
+    const galler = `${uppe ? "uppe" : this.lage()} ${grader}`;
+    if (galler !== this.galler) {
+      this.fran = this.galler === "" ? 0 : this.dit;
+      this.galler = galler;
+      this.steg = 0;
+      this.bas = uppe ? this.sikte()! : this.blickRel;
+    }
+    this.dit = dx;
+    dx -= this.fran;
+    if (uppe) this.vridTill(this.bas - dx * grader);
+    else if (bro) {
+      this.blickRel = norm360(this.bas - dx * grader);
       this.delaBlick();
     } else {
       const steg = Math.trunc(-dx / PX_PER_FOREMAL);
@@ -103,7 +131,7 @@ export class Utsiktsflik extends Utsikt {
 
   /** Fingret på remsan runt horisonten: dit vrids periskopet eller blicken, annars väljs föremålet närmast. */
   private motRemsan(x: number): void {
-    const st = this.status, pic = this.bilden(), w = this.remsa.getBoundingClientRect().width;
+    const st = this.status, pic = this.bilden(), w = this.remsbredd;
     if (!st || !pic || !w) return;
     const rel = (Math.min(1, Math.max(0, x / w)) - 0.5) * 360;
     if (this.uppe) {
@@ -145,6 +173,9 @@ export class Utsiktsflik extends Utsikt {
       this.rita();
     }
     this.vag.visa(spel);
+    this.luren.visa(spel);
+    const s = this.status;
+    this.luren.el.hidden = spel.overfart !== null || s?.captain_at !== "torn" || s.command !== "starpom" || s.phone !== "ring";
   }
 
   override rita(): void {
@@ -164,6 +195,8 @@ export class Utsiktsflik extends Utsikt {
   lamna(): void {
     this.drar = false;
     this.dragen = null;
+    for (const g of this.glom) g();
     this.vag.lamna();
+    this.luren.lamna();
   }
 }

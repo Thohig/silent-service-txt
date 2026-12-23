@@ -16,6 +16,7 @@ export class Rumsflik extends Avdelningar {
   private spelet: Knappar;
   private kortet: CardTable | null = null;
   private langsamt = false;
+  private korten = new Map<string, HTMLButtonElement>();
   /** I centralen finns inget rum att beskriva: bara vart han kan gå. */
   private hemma = el("p", "hemma", T.hemma);
   protected override tangenter = false;
@@ -40,15 +41,26 @@ export class Rumsflik extends Avdelningar {
 
   /** Kortet i handen: en knapp som lägger eller slår det. Ordern är dess nummer, men ett tryck gäller kortet. */
   protected override handkort(namn: string, i: number, c: CardTable): HTMLElement {
-    const b = el("button", `handkort${c.playable[i] ? " spelbar" : ""}`, kort(namn));
-    b.type = "button";
-    b.dataset["nyckel"] = namn;                  // samma nummer kan vara ett annat kort nästa gång (tryck.ts)
+    let b = this.korten.get(namn);
+    if (!b) {                                    // samma kort är samma knapp när handen ritas om: den har stått still (tryck.ts)
+      const ny = el("button", "", kort(namn));
+      ny.type = "button";
+      ny.dataset["nyckel"] = namn;
+      ny.addEventListener("click", () => this.spela(namn));
+      this.korten.set(namn, b = ny);
+    }
+    b.className = `handkort${c.playable[i] ? " spelbar" : ""}`;
     b.setAttribute("aria-label", `${c.turn === "försvar" ? T.sla : T.lagg} ${namn}`);
     b.setAttribute("aria-disabled", String(!c.playable[i]));
-    b.addEventListener("click", () => {
-      if (c.playable[i]) this.vagen.ge(`kort ${namn}`, `${c.turn === "försvar" ? "slå" : "lägg"} ${i + 1}`);
-    });
     return b;
+  }
+
+  /** Ordern är kortets nummer nu. Ett bord ger ett kort: tills det ändrats är numren gamla, och ett tryck till räknas inte. */
+  private spela(namn: string): void {
+    const c = this.kortet, i = c?.hand.indexOf(namn) ?? -1;
+    if (!c || !c.playable[i]) return;
+    const bordet = JSON.stringify([c.hand, c.table, c.turn, c.played]);
+    this.vagen.ge(bordet, `${c.turn === "försvar" ? "slå" : "lägg"} ${i + 1}`, null, `${namn} ${bordet}`);
   }
 
   override visa(spel: Spel): void {
