@@ -66,8 +66,12 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 ## Utreda
 
 - **Provkörarens fynd** (VK1, 2026-12-23, `skytt.KNOWN`; `skytt.py haven`, `sok.py haven --larm`). Stryk raden i `KNOWN` när ett är rättat.
-  - Råden drar åt var sitt håll, 125 par på 648 speltimmar (rådens ordning). När den är inne: stryk `råd_vänds` och `råd_mot_varandra` i
-    `KNOWN` och mät om. Till dess ger ett nytt sådant fel ingen felkod.
+  - Råden drar åt var sitt håll, 125 par på 648 speltimmar (rådens ordning). När den är inne: stryk paren den rättar i
+    `skytt.PAIRS` och mät om. Ett par som inte står där är ett nytt larm.
+  - Båten blir liggande i fart 0: den ligger på botten, navigatören föreslår periskopdjup för en fix och båten lättar, radarn driver
+    ned den till 60 m, och ingen föreslår fart (clyde krig ja frö 62 kl. 21.47 och 71 kl. 21.09; karibien krig ja frö 71 kl. 15.44).
+  - `frakt`: titten i periskopet föreslås var femte minut fast sikten är 0,3 nm (karibien kris ja frö 13 och 21), och `sök`-kursen kommer
+    en minut före lastens kurs åt andra hållet (frö 41, 42 och 23).
   - Bombad i smygfart eller stilla i fem minuter utan ett råd (clyde krig ja frö 1, 22.15–22.20).
   - Undanmanövern föreslår `djup 220` och `djup 250` där botten är 210 och 206 m (karibien fred borta frö 12, 17.12).
   - Posten (`bevakning`): staben räknar 5 nm från båtens sanna läge, radion 3,5 nm efter besticket. De är oense i upp till 20 min.

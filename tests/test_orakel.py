@@ -228,6 +228,7 @@ def test_a_boat_still_running_on_the_crews_advice_needs_no_new_one_for_a_destroy
         o.tick()
         if own:
             g.command("djup 50")                        # kaptenen bröt undanmanövern, över skiktet
+            g.boat.state.depth = 50.0
             g.world.time += 700
         assert o._evading("jagare", g.now) is not own and not o._evading("sjunkbomb", g.now)
 
