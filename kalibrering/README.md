@@ -81,6 +81,9 @@ PYTHONHASHSEED=0 uv run python kalibrering/varldsorakel.py båtar=4 timmar=12 fr
 uv run python kalibrering/sok.py varld-blandat --larm
 ```
 
+Sedan VK1 har varje båt också havens regler (`orakel.HavsOrakel`), och världsoraklet räknar alla larm: de kända fynden (`skytt.KNOWN`)
+skiljs ut bara av `skytt.py haven`.
+
 Första körningen (2026-12-20, 4 båtar, 12 h, frön 1–4, `blandat` 23 min och `skjut` 20 min med 4 processer var):
 kaptenerna gick ut 9–11 gånger per frö, båtarna vilade och vaknade 7–9 gånger, 1–3 båtar per frö förlorades (`lost`)
 och ersattes, en gick hem (`patrol_done`). Regel 1–6 larmade inte (ingen båt sänkte en annan: skjut-boten fick ingen
