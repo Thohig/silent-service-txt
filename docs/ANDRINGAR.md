@@ -7,7 +7,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 - **I spel (världens Norska hav):** staben har tre nya uppdrag.
   - **Svansen:** en amerikansk atomubåt följer oss i vårt eget kölvatten. Vakthavande föreslår en gir och smygmotorn, lyssnar åt flera håll och
-    säger till när vi är fria. I krig anfaller den om den har oss 25–35 minuter efter ordern, i fred och kris aldrig.
+    säger till när vi är fria. I krig anfaller den om den har oss 40–50 minuter efter ordern, i fred och kris aldrig.
   - **Duellen:** en amerikansk atomubåt vaktar en ruta. Vakthavande föreslår sökben, radion rapporten, och staben svarar inom en minut.
     I krig får den angripas, men den skjuter bara om den hört oss skjuta.
   - **Övningsduellen:** två kaptener utan uppdrag får samma mötesplats. Den som först rapporterar den andra vinner. Inga vapen, aldrig i krig.
@@ -15,6 +15,9 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Samma villkor ombord och hos staben:** `sim/duellen.is_quarry` läses av båda. För svansen går staben efter vakthavandes besked.
 - **Rättat under bygget:** scenariots ubåt i krig fällde ja-boten i 5 av 16 spel (0 före 9.6), en gång innan ordern nått båten; ubåten låg kvar i timmar efter
   uppdraget och spärrade nästa; duellen lades ut 4–6 nm från den som just gått in; besättningen fortsatte söka efter att staben avslutat uppdraget.
+- **Rättat efter granskningen:** staben drog tillbaka Svansen, duellen och "följ" innan sambandstillfället kommit; skuggaren jagade vidare en
+  annan båt när dess egen var sänkt eller omplacerad; råd som kaptenen avböjt upprepades i full takt; rapporten om ubåten kvitterades som en
+  begäran; skuggarens frist i krig var kortare än de 35 tysta minuter som krävs för att vara fri.
 - **Var:** `sim/norska.py`, `sim/duellen.py`, `sim/stations/tail.py`, `sim/stations/duel.py`, upplägget `jakten`, `Task.rival`,
   `Knowledge.order_until`, botkaptenens `Svansen`, `Duell` och `Ovningsduell`.
 - **Mätt:** `kalibrering/README.md`, Norska havets uppdrag. Fingeravtrycket är oförändrat och sparfiler från 8f4df58 går att läsa.
