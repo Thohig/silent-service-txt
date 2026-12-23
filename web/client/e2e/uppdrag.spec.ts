@@ -87,6 +87,7 @@ test("ett kort uppdrag till slutet: slutrapporten och Enter till menyn", { tag: 
   await expect(blad).toContainText("K-114");
   for (const steg of ["beskedet", "facit"]) {
     await expect(blad).toHaveAttribute("data-steg", steg);
+    await page.waitForTimeout(1600);              // tangenterna är låsta 1,5 s på varje blad (vyer/slutet.ts LAS_S)
     await page.keyboard.press("Enter");
   }
   await expect(blad).toHaveCount(0);
