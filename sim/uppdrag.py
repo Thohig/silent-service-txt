@@ -162,8 +162,9 @@ class TaskingMixin(IceTaskMixin):
     def _apart(self) -> float:
         return min(APART_NM, self.area / 4)
 
-    def _pick(self, world: World, boat: OwnShip, a: Assignment, want: str | None = None, attack: bool = True) -> Task | None:
-        """Nästa uppdrag åt båten (`want`: slaget kaptenen begärt; `attack`: får det vara ett anfall)."""
+    def _pick(self, world: World, boat: OwnShip, a: Assignment, want: str | None = None, attack: bool = True,
+              skip: str | None = None) -> Task | None:
+        """Nästa uppdrag åt båten (`want`: slaget kaptenen begärt; `attack`: får det vara ett anfall; `skip`: inte det här slaget)."""
         kinds = (want,) if want is not None else ("anfall", "spaning", "foto")
         if not attack or not self.at_war:
             kinds = tuple(k for k in kinds if k != "anfall")
@@ -185,7 +186,7 @@ class TaskingMixin(IceTaskMixin):
         # inte samma sak två gånger i rad om det går, och det som var längst sedan först
         ways.sort(key=lambda w: (w[0] == a.last, self._given_n(boat, w[0])))
         for name, make in ways:
-            if (t := make()) is not None:
+            if name != skip and (t := make()) is not None:
                 a.last = name
                 return t
         return None

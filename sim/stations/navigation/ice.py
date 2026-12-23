@@ -58,7 +58,9 @@ class IceMixin:
     """Del av NavigationStation (station.py)."""
     # i klassen: ett hav sparat före rättelsen har dem inte
     _vak_hits: int = 0                          # iskölar som stoppat oss på väg till öppningen
-    _vak_hit_t: int = -1                        # den vi redan tagit hand om
+    _ice_hit_t: int = -1                        # stöten i isen som redan är sedd
+    _keel_to: float | None = None               # på väg ned under kölarna efter en stöt, till det här djupet
+    _keel_ask: bool = False                     # … eller har föreslagit det
 
     @property
     def icemap(self) -> IceMap:
@@ -158,6 +160,7 @@ class IceMixin:
     def _go_to_opening(self) -> None:
         s = self.ship
         self._vak_tries = self._vak_hits = 0
+        self._keel_clear()
         cur = self.icemap.current
         if cur is not None and not cur.open and cur.length_m < MIN_SURFACE_LEN_M and \
                 s.speed <= VAK_MEASURE_KN + 0.3:
@@ -223,14 +226,12 @@ class IceMixin:
 
     def _steer_to_opening(self) -> None:
         o, s = self.vak, self.ship
-        if o is None:
+        if o is None or self._keel_to is not None or self._keel_ask:
             return
         if self.now - self._vak_t > VAK_TIMEOUT_S:
             self.vak = None
             self._order_ahead(VAK_SPEED)
             self.say("nav.vak.timeout")
-            return
-        if self._vak_hit(o):
             return
         if self._vak_phase == "measure":
             self._measure_opening(o)
@@ -332,27 +333,71 @@ class IceMixin:
             self.suggest("vak_search", "nav.vak.search", {"depth": SAFE_ICE_DEPTH},
                          order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=0)
 
-    def _vak_hit(self, o: Opening) -> bool:
-        """En isköl stoppade oss på väg till öppningen, och farten är borta: ned under kölarna och dit igen, en gång."""
+    # --- stöten i isen ---------------------------------------------------------------
+    def _keel_watch(self) -> None:
+        """En isköl stoppade oss medan navigatören styr (`vak`, `sök råk`): ned under kölarna först, stilla, och sedan vidare.
+        En väg för båda, så att samma stöt aldrig tas om hand två gånger. Uppe vid masterna, eller när kaptenen låtit bli att gå
+        ned, föreslår han det i stället."""
         s, stop = self.ship, self.own.sys.hull_stop
-        if self._vak_phase == "down":
-            if s.depth >= min(SAFE_ICE_DEPTH, s.ordered_depth) - 1:
-                self._steer_for(o, quiet=True)
-            return True
-        if stop is None or stop[2] != "ice" or stop[0] < self._vak_t or stop[0] == self._vak_hit_t or s.ordered_speed > 0:
-            return False
-        self._vak_hit_t = stop[0]
-        self._vak_hits += 1
-        again = self._vak_hits <= 1
-        self.say("nav.vak.hit", {"depth": SAFE_ICE_DEPTH, "again": again})
-        if again:
-            self._vak_phase, self._vak_stopping = "down", False
-            if s.ordered_depth < SAFE_ICE_DEPTH:
-                s.order_depth(SAFE_ICE_DEPTH)
-        else:
-            self.vak, self._vak_phase, self._vak_stopping = None, "", False
-            self.game.bus.publish(OpeningNotFound(self.now, o.no))
-        return True
+        new = stop is not None and stop[2] == "ice" and stop[0] != self._ice_hit_t
+        if new:
+            self._ice_hit_t = stop[0]
+        lead = self.steer if isinstance(self.steer, Lead) else None
+        if self.vak is None and lead is None or self.game.knowledge.hunted(self.now):
+            self._keel_clear()
+            return
+        if self._keel_to is not None:
+            if s.depth >= self._keel_to - 1:
+                self._keel_clear()
+                self._keel_on(lead)
+            elif s.ordered_depth < self._keel_to:
+                s.order_depth(self._keel_to)        # isen tryckte ned det beordrade djupet (`ice.BUMP_BACKOFF_M`): ordern gäller
+            return
+        if new and s.ordered_speed == 0 and self.now - stop[0] <= 5 and stop[0] >= (self._vak_t if self.vak is not None else lead.start_t):
+            dropped = False
+            if self.vak is not None:
+                self._vak_hits += 1
+                if self._vak_hits > 1:
+                    self.game.bus.publish(OpeningNotFound(self.now, self.vak.no))
+                    self.vak, self._vak_phase, self._vak_stopping = None, "", False
+                    dropped = True
+                    self.say("nav.vak.hit", {"again": False})
+                    if lead is None:
+                        return
+            asked = lead is not None and self._suggested.get("lead_dive", -1) >= lead.start_t
+            if s.ordered_depth < SAFE_ICE_DEPTH and (asked or min(s.ordered_depth, s.depth) <= PERISCOPE_DEPTH + 1):
+                self._keel_ask = True
+            else:
+                self._keel_to = max(SAFE_ICE_DEPTH, s.ordered_depth)
+                s.order_depth(self._keel_to)
+                if self.vak is not None:
+                    self._vak_phase, self._vak_stopping = "", False
+                    self.say("nav.vak.hit", {"depth": SAFE_ICE_DEPTH, "again": True})
+                elif not dropped:
+                    self.say("nav.lead.hit", {"depth": self._keel_to})
+                return
+        if self._keel_ask and self.game.active_suggestion() is None and not self.game.queue.has_kind("suggest"):
+            self.suggest("keel_dive", "nav.suggest.lead_dive", {"depth": SAFE_ICE_DEPTH, "hit": True},
+                         order=f"djup {SAFE_ICE_DEPTH}", cooldown=600)
+
+    def _keel_clear(self) -> None:
+        self._keel_to, self._keel_ask = None, False
+
+    def _keel_on(self, lead: Lead | None) -> None:
+        """Under kölarna: vidare dit vi var på väg."""
+        if self.vak is not None:
+            self._steer_for(self.vak, quiet=True)
+        elif lead is not None:
+            lead.dive = ""
+            self._lead_speed(lead)
+
+    def _keel_depth_ordered(self, d: float) -> None:
+        """Kaptenen beordrar ett djup medan vi går ned under kölarna eller väntar på svaret: hans djup gäller."""
+        if self._keel_to is None and not self._keel_ask:
+            return
+        self._keel_clear()
+        if d > PERISCOPE_DEPTH:
+            self._keel_to = d
 
     def _vak_stop(self) -> None:
         self._vak_phase, self._vak_stopping = "", True

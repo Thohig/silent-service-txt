@@ -210,12 +210,14 @@ PHRASES = {
         f"kurs {fmt_course(d['course'])} mot platsen i ordern, {nm(d['range'])} sjömil. Där letar vi en råk.")
     + (" Men vi måste ned under isen först, jag styr dit när vi är på väg ned." if d.get("first") else
        f" På {d['at']:.0f} meter går jag bara i {kn(d['slow'])} knop, för isens kölar." if d.get("slow") else ""),
-    "nav.suggest.lead_dive": lambda d: f"Kapten, navigatören. Föreslår djup {d['depth']}, "
-    + ("så att vi kommer under isen och kan gå." if d.get("first") else "under de djupaste kölarna. Där kan vi gå fortare."),
+    "nav.suggest.lead_dive": lambda d: "Kapten, navigatören. " + ("Isen stoppade oss. " if d.get("hit") else "") + f"Föreslår djup {d['depth']}, "
+    + ("så att vi kommer under kölarna. Sedan går vi vidare." if d.get("hit") else
+       "så att vi kommer under isen och kan gå." if d.get("first") else "under de djupaste kölarna. Där kan vi gå fortare."),
     "nav.lead.hit": lambda d: f"Kapten, navigatören. Isen stoppade oss. Vi går först ned till {d['depth']:.0f} meter, under kölarna, "
     "och sedan vidare.",
     "nav.lead.short": lambda d: f"Kapten, navigatören. Vi hinner inte till platsen i ordern i tid. Det är {nm(d['range'])} sjömil dit, "
-    f"i {kn(d['speed'])} knop behöver vi minst {d['need']} minuter, och det är {d['left']} kvar.",
+    f"i {kn(d['speed'])} knop behöver vi minst {d['need']} minuter, och det är {d['left']} kvar."
+    + (f" I {d['faster']} knop räcker tiden." if d.get("faster") else ""),
     "nav.lead.search": lambda d: "Kapten, vi är vid platsen i ordern. Går i en vidgande spiral runt den och letar en råk med isekolodet.",
     "nav.lead.none": lambda d: "Kapten, vi har ingen order att gå upp genom isen på någon plats. Med vak går vi till närmaste öppning vi vet.",
     "nav.lead.resume": lambda d: "Kapten, navigatören. " + ("Den råken höll inte. " if d.get("tried", True) else "")
@@ -445,7 +447,7 @@ PHRASES = {
     "nav.suggest.bumped": lambda d: "Kapten, vi skrapar mot isen i fart! Föreslår djup "
     f"{d['depth']} genast.",
     "nav.vak.narrow_station": lambda d: "Kapten, öppet vatten ovanför, men " + (
-        f"för- och akterskeppet har tjock is över sig, råken är cirka {d['length']} meter och vi kommer inte rätt i den."
+        f"för- eller akterskeppet har tjock is över sig, råken är cirka {d['length']} meter och vi kommer inte rätt i den."
         if d.get("cramped") else f"råken är bara cirka {d['length']} meter, för smal för ytläge.") + f" Föreslår att vi letar vidare runt {d['name']}, "
     f"fart 4 på {d['depth']} meter.",
     "nav.vak.hit": lambda d: "Kapten, navigatören. Isen stoppade oss på väg till öppningen. " + (
@@ -600,7 +602,7 @@ RU_PHRASES = {
     "nav.suggest.resume": lambda d: f"{_NAV} Стоим под толстым льдом. Предлагаю искать чистую "
     f"воду дальше, ход пять узлов на {R.count(d['depth'], R.METER)}.",
     "nav.vak.narrow_station": lambda d: f"{R.CAPTAIN}, над нами чистая вода, но " + (
-        "над носом и кормой толстый лёд." if d.get("cramped") else
+        "над носом или кормой толстый лёд." if d.get("cramped") else
         f"разводье всего около {R.count(d['length'], R.METER, "gen")}, для всплытия узко.") + f" Предлагаю искать дальше вокруг {'заданного места' if d.get('place') else 'станции'}, "
     f"ход четыре узла на {R.count(d['depth'], R.METER)}.",
     "nav.vak.hit": lambda d: f"{R.CAPTAIN}, штурман. Лёд остановил нас на пути к полынье. " + (
@@ -755,10 +757,11 @@ RU_PHRASES = {
         "мы на месте. Ищем разводье по спирали." if d["here"] else f"курс {R.course(d['course'])} на заданное место. Там ищем разводье.")
     + (" Но сначала надо уйти под лёд." if d.get("first") else
        f" На этой глубине идём только {R.count(d['slow'], R.KNOT)}." if d.get("slow") else ""),
-    "nav.suggest.lead_dive": lambda d: f"{R.CAPTAIN}, штурман. Предлагаю глубину {R.count(d['depth'], R.METER)}. "
-    + ("Тогда сможем идти подо льдом." if d.get("first") else "Там сможем идти быстрее."),
+    "nav.suggest.lead_dive": lambda d: f"{R.CAPTAIN}, штурман. " + ("Нас остановил лёд. " if d.get("hit") else "") + f"Предлагаю глубину {R.count(d['depth'], R.METER)}. "
+    + ("Потом пойдём дальше." if d.get("hit") else "Тогда сможем идти подо льдом." if d.get("first") else "Там сможем идти быстрее."),
     "nav.lead.hit": lambda d: f"{R.CAPTAIN}, штурман. Нас остановил лёд. Сначала погружаемся на {R.count(d['depth'], R.METER)}, потом идём дальше.",
-    "nav.lead.short": lambda d: f"{R.CAPTAIN}, штурман. К заданному месту в срок не успеваем. До него {R.dec(d['range'], R.MILE)}.",
+    "nav.lead.short": lambda d: f"{R.CAPTAIN}, штурман. К заданному месту в срок не успеваем. До него {R.dec(d['range'], R.MILE)}."
+    + (f" На ходу {R.count(d['faster'], R.KNOT)} успеем." if d.get("faster") else ""),
     "nav.lead.search": lambda d: f"{R.CAPTAIN}, мы на заданном месте. Идём расходящейся спиралью, ищем разводье.",
     "nav.lead.none": lambda d: f"{R.CAPTAIN}, приказа всплывать во льдах у нас нет.",
     "nav.lead.resume": lambda d: f"{R.CAPTAIN}, штурман. " + ("Эта полынья не подошла. " if d.get("tried", True) else "")

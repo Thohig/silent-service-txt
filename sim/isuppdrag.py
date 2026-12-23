@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 import random
+from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any
 
 from .dispatch import ICE_REPORT_NM, at_ice_place
@@ -30,6 +31,8 @@ if TYPE_CHECKING:
 ICE = "råken"
 ICE_NM = (4.0, 6.0)             # platsen så långt från stabens bild av båten
 ICE_TOLD_NM = (3.0, 7.0)        # … och så långt från båten när telegrammet når den: annars en ny plats
+ICE_ONCE_S = 1800              # det stympade telegrammet och det hela, i samma sambandstillfälle: samma plats
+ICE_GRID_NM = 0.3
 ICE_MAX_S = 4 * 3600            # så länge gäller ordern från att den skrivs
 ICE_LEFT_S = int(2.5 * 3600)    # når ordern båten med mindre tid än så kvar hinner den knappast: staben drar tillbaka den
 ICE_GRACE_S = 120               # efter klockslaget i ordern: en rapport som började sändas i tid hinner fram
@@ -65,27 +68,54 @@ class IceTaskMixin:
         spot = self._ice_spot(world, boat, x, y)
         return None if spot is None else self._own(world, boat, ICE, [], world.time + ICE_MAX_S + ICE_GRACE_S, spot)
 
-    def _ice_told(self, world: World, boat: OwnShip, t: Task) -> None:
-        """Telegrammet når båten nu. Stabens bild kan vara timmar gammal, och platsen kan då ligga under båten eller för långt bort
-        för tiden: välj en ny på rätt avstånd. Bara den här båten får platsen, och ingen annan får veta något av det."""
+    def _ice_due(self, world: World, boat: OwnShip, a: Assignment) -> None:
+        """Telegrammet når båten nu, helt eller stympat. Stabens bild kan vara timmar gammal, och platsen kan då ligga under båten
+        eller för långt bort för tiden: välj en ny på rätt avstånd, och finns ingen, ett annat uppdrag. En gång per
+        sambandstillfälle, så att det hela telegrammet har samma plats som det stympade. Bara den här båten får platsen."""
+        t = a.task
+        if t is None or t.kind != ICE or t not in a.queue or world.time - a.ice_told_t < ICE_ONCE_S:
+            return
+        a.ice_told_t = world.time
         x, y = boat.state.x, boat.state.y
         if ICE_TOLD_NM[0] <= distance(x, y, *t.at) <= ICE_TOLD_NM[1]:
             return
-        t.at = self._ice_spot(world, boat, x, y) or t.at
+        spot = self._ice_spot(world, boat, x, y)
+        if spot is not None:
+            t.at = spot
+            return
+        self._withdraw(a)
+        other = self._pick(world, boat, a, attack=a.n > 0, skip=ICE)
+        if other is not None:
+            self._give(a, other)
+        else:
+            from .campaign import PATROL
+            a.queue.append(PATROL)
 
     def _ice_spot(self, world: World, boat: OwnShip, x: float, y: float) -> tuple[float, float] | None:
-        """En plats 4–6 nm från (x, y) med en stor råk, långt från de andra båtarna och deras uppdrag."""
+        """En plats 4–6 nm från (x, y) med en stor råk, långt från de andra båtarna och deras uppdrag. Först på måfå, sedan ett
+        rutnät över hela ringen, så tätt att ingen råk missas."""
         ice = world.env.ice
         rng = random.Random(f"råken:{boat.id}:{world.time}")
         others = [*(b.state for b in neighbours(world, boat)), *(p.state for p in self.busy_places(world, boat))]
-        for _ in range(ICE_TRIES):
-            r, b = rng.uniform(*ICE_NM), math.radians(rng.uniform(0.0, 360.0))
-            px, py = x + r * math.sin(b), y + r * math.cos(b)
-            if not self._inside(px, py, -ICE_REPORT_NM) or any(distance(px, py, s.x, s.y) < self.adef.apart_nm for s in others):
+
+        def free(px: float, py: float) -> bool:
+            return self._inside(px, py, -ICE_REPORT_NM) and all(distance(px, py, s.x, s.y) >= self.adef.apart_nm for s in others)
+
+        def tries() -> Iterator[tuple[float, float]]:
+            for _ in range(ICE_TRIES):
+                r, b = rng.uniform(*ICE_NM), math.radians(rng.uniform(0.0, 360.0))
+                yield x + r * math.sin(b), y + r * math.cos(b)
+            n = math.ceil(ICE_NM[1] / ICE_GRID_NM)
+            grid = [(x + i * ICE_GRID_NM, y + j * ICE_GRID_NM) for i in range(-n, n + 1) for j in range(-n, n + 1)
+                    if ICE_NM[0] <= math.hypot(i, j) * ICE_GRID_NM <= ICE_NM[1]]
+            rng.shuffle(grid)
+            yield from grid
+
+        for px, py in tries():
+            if not free(px, py):
                 continue
             spot = wide_lead(ice, px, py, ICE_AHEAD_S)
-            if spot is not None and self._inside(*spot, -ICE_REPORT_NM) and distance(x, y, *spot) >= ICE_NM[0] \
-                    and all(distance(*spot, s.x, s.y) >= self.adef.apart_nm for s in others):
+            if spot is not None and free(*spot) and distance(x, y, *spot) >= ICE_NM[0]:
                 return spot
         return None
 

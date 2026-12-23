@@ -550,6 +550,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 # back medan vi mäter upp råken: kaptenen bromsar själv, navigatören stoppar oss i mitten
                 vak = self.vak if astern and self._vak_phase in ("measure", "back") else None
                 self.vak = None
+                self._keel_clear()
                 if isinstance(self.steer, Wait):
                     self.steer = None           # kaptenen tar över farten: vi håller inte läget
                 if isinstance(self.steer, Lead) and v == 0:
@@ -590,6 +591,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 if d > s.ordered_depth and d > ANTENNA_DEPTH:
                     self.down_ordered_t = self.now
                 s.order_depth(d)
+                self._keel_depth_ordered(d)
                 data = {"depth": d, "below_test": d > self.own.test_depth()}
                 if self._steep() and d - s.depth > 10:
                     data["steep"] = True                # brant vinkel ned: det brådskar
@@ -869,6 +871,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         self._settle_watch()
         self._unstick_watch()
         self._shoal_watch()
+        self._keel_watch()
         self._steer_to_opening()
         self._steer_step(StationSteer)
         self._steer_step(Lead)

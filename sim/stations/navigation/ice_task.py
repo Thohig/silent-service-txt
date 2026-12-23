@@ -8,6 +8,7 @@ hur isen såg ut (`ice_word`). Duger inte läget, därför att en fix flyttat be
 Allt ur kunskapen (telegrammet, besticket, isekolodet) och ur egen båts djup. Del av NavigationStation (station.py)."""
 from __future__ import annotations
 
+import math
 import statistics
 
 from ...acoustics import cavitation_speed
@@ -187,14 +188,28 @@ class LeadMixin:
         k = self.game.knowledge
         if r is None or self._near_lead():
             return False
-        need = (r - ICE_REPORT_NM) / LEAD_KN * 3600 + LEAD_UP_S
-        left = self.lead_place().t - self.now
+        s, left = self.ship, self.lead_place().t - self.now
+        kn = LEAD_KN if s.astern else max(LEAD_KN, s.speed)
+        need = self._lead_need(r, kn)
         if need <= left:
             return False
         if self._lead_short_t != k.order_tasks_t:
             self._lead_short_t = k.order_tasks_t
-            self.say("nav.lead.short", {"range": r, "speed": LEAD_KN, "need": round(need / 60), "left": round(left / 60)})
+            self.say("nav.lead.short", {"range": r, "speed": kn, "need": math.ceil(need / 60), "left": max(0, int(left // 60)),
+                                          **self._lead_faster(r, left)})
         return True
+
+    @staticmethod
+    def _lead_need(r: float, kn: float) -> float:
+        """Sekunder till platsens kant i `kn` knop, och upp med rapporten."""
+        return max(0.0, r - ICE_REPORT_NM) / kn * 3600 + LEAD_UP_S
+
+    def _lead_faster(self, r: float, left: float) -> dict:
+        """Farten som räcker, om båten kan gå så fort nu."""
+        if left <= LEAD_UP_S:
+            return {}
+        kn = math.ceil((r - ICE_REPORT_NM) / (left - LEAD_UP_S) * 3600 + 0.5)
+        return {"faster": kn} if kn <= self.own.max_speed() else {}
 
     def _lead_waits_for_fix(self, new: bool) -> bool:
         """Kom ordern på periskopdjup medan besticket är osäkert är fixen först: ett förslag om vägen skulle tränga undan den."""
@@ -231,26 +246,24 @@ class LeadMixin:
                  kind="ack")
         if d:
             self.suggest("lead_dive", "nav.suggest.lead_dive", {"depth": SAFE_ICE_DEPTH, **d}, order=f"djup {SAFE_ICE_DEPTH}", cooldown=0)
-        if not task.dive:
-            self._order_ahead(min(LEAD_SLOW_KN, self.own.max_speed()))
+        self._keel_ask, self._vak_hits = False, 0
+        if self._keel_to is None and not task.dive:
+            if s.ordered_speed > LEAD_KN and s.depth >= LEAD_DEEP_M and not s.astern and self._lead_need(r, LEAD_KN) > wp.t - self.now:
+                task.under_way = True       # kaptenen har satt farten som krävs för att hinna: den gäller
+            else:
+                self._order_ahead(min(LEAD_SLOW_KN, self.own.max_speed()))
             self._lead_step(task, quiet=True)
 
     def _lead_speed(self, task: Lead) -> None:
-        """Djupt nog: farten dit, eller spiralens."""
+        """Djupt nog: farten dit, eller spiralens. Grundare (kaptenens djup) sakta."""
         s = self.ship
+        if s.depth < LEAD_DEEP_M:
+            task.under_way = False
+            self._order_ahead(min(LEAD_SLOW_KN, self.own.max_speed()))
+            return
         task.under_way = True
         most = LEAD_SPIRAL_KN if task.circle is not None else LEAD_QUIET_KN if self.game.knowledge.threat_held() else LEAD_KN
         self._order_ahead(min(most, int(cavitation_speed(s.depth)), self.own.max_speed()))
-
-    def _lead_hit(self, task: Lead) -> bool:
-        """Stoppade en isköl oss? Ned under kölarna först, stilla, och sedan vidare."""
-        stop, s = self.own.sys.hull_stop, self.ship
-        if stop is not None and stop[2] == "ice" and stop[0] > task.start_t and stop[0] != task.hit_t and s.ordered_speed == 0:
-            task.hit_t, task.dive = stop[0], "deep"
-            depth = max(SAFE_ICE_DEPTH, s.ordered_depth)
-            s.order_depth(depth)
-            self.say("nav.lead.hit", {"depth": depth})
-        return task.dive == "deep"
 
     def _lead_step(self, task: Lead, quiet: bool = False) -> None:
         r, wp, s = self._lead_range(), self.lead_place(), self.ship
@@ -263,12 +276,7 @@ class LeadMixin:
         if self.vak is not None:
             task.still_t, task.tried = self.now, True
             return
-        if self._lead_hit(task) and s.ordered_depth > PERISCOPE_DEPTH:
-            if s.depth < min(LEAD_DEEP_M, s.ordered_depth - 1):
-                return
-            task.dive, task.under_way = "", True
-            self._lead_speed(task)
-        if s.ordered_depth <= PERISCOPE_DEPTH:
+        if self._keel_to is not None or self._keel_ask or s.ordered_depth <= PERISCOPE_DEPTH:
             task.still_t = self.now
             return
         if task.dive == "order":            # kaptenen tar oss ned: nu går vi
@@ -285,6 +293,8 @@ class LeadMixin:
                 self.say("nav.lead.resume", {"here": self._near_lead(), "tried": task.tried})
                 task.tried = False
             return
+        if not task.under_way and s.ordered_speed > LEAD_SLOW_KN + 0.1:
+            task.under_way = True           # kaptenen har satt en högre fart: den gäller
         if not task.under_way and s.depth >= LEAD_DEEP_M:
             self._lead_speed(task)
         if task.circle is None and r > LEAD_CENTER_NM:
