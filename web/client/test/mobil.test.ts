@@ -1,0 +1,283 @@
+// @vitest-environment happy-dom
+// Mobilvyn (MV1, src/mobil/): flikarna, Ge order efter ett drag, frågan i alla flikar, avbrottet, hytten, det som inte är
+// byggt än, och att eld, salva, kärnladdning och nödblåsning aldrig är knappar.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { StatusSnapshot } from "../src/kontrakt";
+import { Startmeny } from "../src/meny";
+import { NY_FRAGA_MS } from "../src/mobil/fraga";
+import { FLIKAR, type Fliknamn, Mobilskarm } from "../src/mobil/skarm";
+import { foljYtan } from "../src/mobil/yta";
+import ORD from "../src/ord.json";
+import { Installningar } from "../src/sidor";
+import { Spel } from "../src/spel";
+import { standard } from "../src/installning";
+import { Tal } from "../src/tal";
+
+const fixtur = (n: string) => JSON.parse(readFileSync(join(process.cwd(), "test", "fixturer", `${n}.json`), "utf8")) as { hello: string; pushes: string[] };
+const M = ORD.mobil;
+
+function telefon(status: Partial<StatusSnapshot> = {}, namn = "duell") {
+  const f = fixtur(namn);
+  const order: string[] = [];
+  const klocka = { t: 1000 };
+  const tyst = { speak() {}, cancel() {}, getVoices: () => [] as SpeechSynthesisVoice[] };
+  const skarm = new Mobilskarm({ order: (t: string) => { order.push(t); return true; } }, new Tal(tyst), document.body, null, () => klocka.t);
+  document.body.replaceChildren(skarm.el);
+  const spel = new Spel();
+  spel.ta(f.hello);
+  skarm.hello(spel);
+  for (const p of f.pushes) skarm.sandning(spel, spel.ta(p));
+  const lage = (mer: Partial<StatusSnapshot>) => {
+    spel.vyer.status = { ...spel.vyer.status!, ...mer };
+    skarm.sandning(spel, []);
+  };
+  lage({ over: false, command: "captain", captain_at: "central", sleeping: false, suggestion: null, depth: 60, flooding: 0, ...status });
+  const flik = (n: Fliknamn) => skarm.el.querySelector<HTMLButtonElement>(`.flikar .f-${n}`)!.click();
+  const knapp = (t: string) => [...skarm.el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === t && !b.closest("[hidden]"));
+  return { skarm, spel, order, klocka, lage, flik, knapp };
+}
+
+beforeEach(() => document.body.replaceChildren());
+
+describe("ramen", () => {
+  it("kurs, fart, djup och befäl står överst i alla flikar", () => {
+    const { skarm, flik, spel } = telefon();
+    for (const f of FLIKAR) {
+      flik(f);
+      expect(skarm.yta.children.length).toBe(1);
+      expect(skarm.topp.textContent).toContain(M.topp.kurs);
+      expect(skarm.topp.querySelector(".t-djup .varde")!.textContent).toBe(String(Math.round(spel.vyer.status!.depth)));
+      expect(skarm.topp.querySelector(".t-befal .varde")!.textContent).toBe("Ni");
+      expect(skarm.el.querySelector(`.f-${f}`)!.getAttribute("aria-selected")).toBe("true");
+    }
+  });
+
+  it("eld, salva, kärnladdning och nödblåsning är aldrig knappar", () => {
+    const { skarm, flik } = telefon();
+    for (const f of FLIKAR) {
+      flik(f);
+      for (const b of skarm.el.querySelectorAll("button:not(.senaste)")) expect(b.textContent).not.toMatch(/\beld|skjut\b|salva|kärn|nödblås/i);
+    }
+  });
+
+  it("den senaste raden i loggen följer med till de andra flikarna", () => {
+    const { skarm, flik } = telefon();
+    const rad = skarm.el.querySelector<HTMLElement>(".senaste")!;
+    expect(rad.hidden).toBe(true);
+    flik("styr");
+    expect(rad.hidden).toBe(false);
+    skarm.order("kurs 100");
+    expect(rad.textContent).toContain("kurs 100");
+    rad.click();
+    expect(skarm.flik).toBe("laget");
+  });
+
+  it("vyerna som inte är byggda säger det, de andra öppnar sin flik", () => {
+    const { skarm, order } = telefon();
+    for (const [ord, namn] of [["sonar", "Sonarns vattenfall"], ["ubåten", "Ubåten"], ["utsikt", "Utsikten"]] as const) {
+      skarm.order(ord);
+      expect(skarm.logg.rader.at(-1)).toContain(`${namn}`);
+      expect(skarm.logg.rader.at(-1)).toContain("finns inte i mobilvyn än");
+    }
+    skarm.order("sjökort");
+    expect(skarm.flik).toBe("karta");
+    skarm.order("logg");
+    expect(skarm.flik).toBe("laget");
+    expect(order).toEqual([]);
+  });
+});
+
+describe("styrningen", () => {
+  const dra = (skarm: Mobilskarm, namn: string, x: number, y: number) => {
+    const bild = skarm.el.querySelector<SVGElement>(`.i-${namn} svg`)!;
+    bild.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200, right: 200, bottom: 200, x: 0, y: 0 }) as DOMRect;
+    bild.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 1, clientX: x, clientY: y }));
+    bild.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1, clientX: x, clientY: y }));
+  };
+
+  it("ett drag ger ordern först med Ge order", () => {
+    const { skarm, order, flik, knapp } = telefon();
+    flik("styr");
+    dra(skarm, "gyro", 190, 100);
+    expect(order).toEqual([]);
+    expect(skarm.fraga.el.textContent).toContain("Ny order: kurs 090");
+    knapp(M.ge_order)!.click();
+    expect(order).toEqual(["kurs 090"]);
+    expect(skarm.fraga.el.querySelector(".ny")).toBeNull();
+  });
+
+  it("Ångra och en annan flik släpper den, och bara en väntar", () => {
+    const { skarm, order, flik, knapp } = telefon();
+    flik("styr");
+    dra(skarm, "gyro", 190, 100);
+    dra(skarm, "djup", 100, 10);
+    expect(skarm.fraga.el.textContent).toMatch(/Ny order: djup \d+/);
+    expect(skarm.el.querySelectorAll(".instrument.pekar").length).toBe(1);
+    knapp(M.angra)!.click();
+    expect(skarm.el.querySelectorAll(".instrument.pekar").length).toBe(0);
+    dra(skarm, "gyro", 190, 100);
+    flik("karta");
+    expect(skarm.fraga.el.querySelector(".ny")).toBeNull();
+    expect(order).toEqual([]);
+  });
+
+  it("i hytten går ingen order från mätarna: skälet står i rutan", () => {
+    const { skarm, flik, lage, knapp } = telefon();
+    lage({ command: "starpom", captain_at: "cabin" });
+    flik("styr");
+    dra(skarm, "gyro", 190, 100);
+    expect(skarm.fraga.el.querySelector(".ny")!.textContent).toContain("(");
+    expect(knapp(M.ge_order)).toBeUndefined();
+  });
+});
+
+describe("frågan", () => {
+  it("står över alla flikar, och Ja och Nej är orden ja och nej", () => {
+    vi.useFakeTimers();
+    let nu = 0;
+    const spion = vi.spyOn(performance, "now").mockImplementation(() => nu);
+    const { skarm, order, flik, knapp } = telefon();
+    const visa = (t: string) => (skarm as unknown as { visaForslag(f: unknown): void }).visaForslag({ text: t, fraga: false });
+    visa("djup 120");
+    for (const f of FLIKAR) {
+      flik(f);
+      expect(skarm.fraga.el.textContent).toContain("Förslag: djup 120");
+    }
+    knapp(M.ja)!.click();
+    expect(order).toEqual([]);                    // frågan kom just: trycket var på väg till något annat
+    nu += NY_FRAGA_MS + 1;
+    knapp(M.ja)!.click();
+    knapp(M.ja)!.click();
+    expect(order).toEqual(["ja"]);
+    visa("kurs 200");
+    nu += NY_FRAGA_MS + 1;
+    knapp(M.nej)!.click();
+    expect(order).toEqual(["ja", "nej"]);
+    spion.mockRestore();
+    vi.useRealTimers();
+  });
+});
+
+describe("förbindelsen", () => {
+  it("nere: en ruta och en rad, inga order; tillbaka: borta, och kaptenen är där han var", () => {
+    const { skarm, spel, order, flik, knapp } = telefon();
+    flik("styr");
+    const n = skarm.logg.rader.length;
+    skarm.nere("förbindelsen bröts", 1);
+    skarm.nere("förbindelsen bröts", 2);
+    skarm.nere("förbindelsen bröts", 4);
+    expect(skarm.logg.rader.length).toBe(n + 1);
+    expect(skarm.fraga.el.textContent).toContain("Båten är kvar");
+    const halv = knapp("Halv 10")!;
+    expect(halv.getAttribute("aria-disabled")).toBe("true");
+    halv.click();
+    expect(order).toEqual([]);
+    skarm.hello(spel);
+    expect(skarm.fraga.el.querySelector(".nere")).toBeNull();
+    expect(skarm.flik).toBe("styr");
+  });
+
+  it("kommer den inte tillbaka finns vägen till menyn", () => {
+    const { skarm, knapp } = telefon();
+    let menyn = 0;
+    skarm.efterSlut = () => { menyn++; };
+    skarm.nere("epoken är slut", null);
+    knapp(M.till_menyn)!.click();
+    expect(menyn).toBe(1);
+  });
+});
+
+describe("hytten", () => {
+  it("lämna och ta befälet, sova och svara", () => {
+    const { skarm, order, klocka, flik, lage, knapp } = telefon();
+    flik("hytten");
+    expect(skarm.yta.textContent).toContain(M.hytten.ni);
+    expect(knapp(M.hytten.ta)).toBeUndefined();
+    expect(knapp("Sov")!.getAttribute("aria-disabled")).toBe("true");
+    knapp(M.hytten.lamna)!.click();
+    lage({ command: "starpom", captain_at: "cabin", phone: "ring" });
+    klocka.t += 60;
+    expect(skarm.flik).toBe("hytten");
+    expect(skarm.yta.textContent).toContain(M.hytten.starpom);
+    expect(skarm.yta.textContent).toContain(M.hytten.ringer);
+    knapp(M.hytten.svara)!.click();
+    klocka.t += 60;
+    knapp("Sov")!.click();
+    klocka.t += 60;
+    knapp(M.hytten.ta)!.click();
+    expect(order).toEqual(["starpom har befälet", "svara", "sov", "jag har befälet"]);
+    lage({ command: "captain", captain_at: "central" });
+    expect(skarm.flik).toBe("laget");
+  });
+});
+
+describe("slutet", () => {
+  it("slutrapporten under Läget och en knapp till menyn", () => {
+    const f = fixtur("duell-slut");
+    const tyst = { speak() {}, cancel() {}, getVoices: () => [] as SpeechSynthesisVoice[] };
+    const skarm = new Mobilskarm({ order: () => true }, new Tal(tyst), document.body);
+    document.body.replaceChildren(skarm.el);
+    let menyn = 0;
+    skarm.efterSlut = () => { menyn++; };
+    const spel = new Spel();
+    spel.ta(f.hello);
+    skarm.hello(spel);
+    skarm.byt("karta");
+    for (const p of f.pushes) skarm.sandning(spel, spel.ta(p));
+    expect(skarm.flik).toBe("laget");
+    expect(skarm.el.querySelector(".logg .slutrapport")).not.toBeNull();
+    skarm.fraga.el.querySelector<HTMLButtonElement>(".slut button")!.click();
+    expect(menyn).toBe(1);
+  });
+});
+
+describe("menyn på telefonen", () => {
+  it("ett tryck fäller ut raden, knappen går ombord", () => {
+    const gick: string[] = [];
+    const m = new Startmeny({ adress: "ws://x", sparad: null, fel: null, val: () => {}, glom: () => {}, telefon: true,
+      varlden: { lage: () => Promise.resolve(null), epok: () => null, ga: (a) => { gick.push(a); } } });
+    document.body.replaceChildren(m.el);
+    const rad = m.el.querySelector<HTMLElement>("[data-id=_omrade_clyde]")!;
+    rad.click();
+    expect(gick).toEqual([]);
+    expect(rad.nextElementSibling!.classList.contains("utfalld")).toBe(true);
+    [...m.el.querySelectorAll<HTMLButtonElement>(".utfalld button")].find((b) => b.textContent === M.meny.ombord)!.click();
+    expect(gick).toEqual(["clyde"]);
+  });
+
+  it("inställningarna ändras med ett tryck, och fröet gäller när rutan lämnas", () => {
+    const andrat: unknown[] = [];
+    const i = new Installningar({ varde: { ...standard() }, andra: (v) => andrat.push(v), senastFro: null, ryskRost: true, telefon: true });
+    document.body.replaceChildren(i.el);
+    i.el.querySelector<HTMLElement>("[data-id=ljud]")!.click();
+    expect(i.varde.ljud).toBe(!standard().ljud);
+    i.el.querySelector<HTMLElement>("[data-id=fro]")!.click();
+    i.fro.value = "42";
+    i.fro.dispatchEvent(new Event("blur"));
+    expect(i.varde.fro).toBe(42);
+    expect(i.fro.hidden).toBe(true);
+  });
+});
+
+describe("ytan och tangentbordet", () => {
+  it("följer den synliga delen, och flikarna viker undan medan kaptenen skriver", () => {
+    const v = Object.assign(new EventTarget(), { height: 800, offsetTop: 0, scale: 1 });
+    const w = { visualViewport: v, innerHeight: 800 } as unknown as Window;
+    const e = document.createElement("div");
+    document.body.append(e);
+    foljYtan(e, w);
+    expect(e.style.getPropertyValue("--yta-hojd")).toBe("800px");
+    expect(e.classList.contains("skriver")).toBe(false);
+    Object.assign(v, { height: 420, offsetTop: 30 });
+    v.dispatchEvent(new Event("resize"));
+    expect(e.style.getPropertyValue("--yta-hojd")).toBe("420px");
+    expect(e.style.getPropertyValue("--yta-topp")).toBe("30px");
+    expect(e.classList.contains("skriver")).toBe(true);
+    e.remove();
+    v.height = 800;
+    v.dispatchEvent(new Event("resize"));
+    expect(e.style.getPropertyValue("--yta-hojd")).toBe("420px");
+  });
+});

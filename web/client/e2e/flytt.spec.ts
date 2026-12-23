@@ -1,5 +1,5 @@
 // Klienten på startsidan (M8.2, docs/BYTET.md § 6): `/` är klienten, `flerspel/` skickar vidare dit med frågan och #,
-// det sparade i webbläsaren följer med, och på telefon står en rad om att spelet är för dator (ingen spärr).
+// det sparade i webbläsaren följer med, och ett litet fönster på en dator har datorns vy (telefonen: mobil.spec.ts).
 // I alla tre webbläsarna (playwright.config.ts). Bygget här är e2e-bygget (`node bygg.mjs dist-e2e`), som har samma
 // filer i roten som `_site/` (web/bygg.py; tests/test_bygg.py provar `_site/`, i e2e-jobbet i Actions).
 import { expect, test } from "@playwright/test";
@@ -17,7 +17,6 @@ test("startsidan är klienten", async ({ page }) => {
   await expect(page.getByRole("option", { name: FORSTA.etikett })).toBeVisible();
   for (const fil of ["k114-32.png", "k114-180.png", "social-preview.png"]) expect((await page.request.get(`/${fil}`)).status()).toBe(200);
   expect((await page.request.get("/k114.zip")).status()).toBe(404);   // den gamla webbens paket finns inte längre
-  await expect(page.locator(".telefonvarning")).toHaveCount(0);       // en dator: ingen rad
   expect(fel).toEqual([]);
 });
 
@@ -53,37 +52,19 @@ test("det sparade följer med från flerspel/ till startsidan", async ({ page })
   expect(await page.evaluate(() => localStorage.getItem("k114.installningar"))).toBe(installningar);
 });
 
-test.describe("på telefon", () => {
+test.describe("ett litet fönster på en dator", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("en rad om att spelet är för dator, menyn går under den, stängd kommer den inte igen", async ({ page }) => {
-    const fel = felPaSidan(page);
-    await page.goto(`/?${NERE}`);
-    const rad = page.locator(".telefonvarning");
-    await expect(rad).toContainText("byggt för en dator med tangentbord");
-    await expect(rad).toContainText("Vrid telefonen");
-    await expect(page.getByRole("option", { name: FORSTA.etikett })).toBeVisible();   // ingen spärr
-    await rad.getByRole("button", { name: "Stäng" }).click();
-    await expect(rad).toHaveCount(0);
-    await page.reload();
-    await expect(page.getByRole("option", { name: FORSTA.etikett })).toBeVisible();
-    await expect(page.locator(".telefonvarning")).toHaveCount(0);
-    expect(fel).toEqual([]);
-  });
-
-  test("i ett uppdrag står raden under orderraden, inte över den", async ({ page }) => {
+  test("har datorns skärm, inte mobilvyn, med hela orderraden i fönstret", async ({ page }) => {
     test.setTimeout(240_000);
     const fel = felPaSidan(page);
     await page.goto(`/?scenario=kuba-kort&seed=3&${NERE}`);
     await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
-    const rad = page.locator(".telefonvarning");
+    await expect(page.locator(".mobilspel")).toHaveCount(0);
     const order = page.locator(".spel > .orderrad");
-    await expect(rad).toBeVisible();
     await expect(order).toBeVisible();
-    const r = (await rad.boundingBox())!;
     const o = (await order.boundingBox())!;
-    expect(o.y + o.height).toBeLessThanOrEqual(r.y + 0.5);       // hela orderraden ovanför varningen
-    expect(r.y + r.height).toBeLessThanOrEqual(844 + 0.5);       // och varningen på skärmen
+    expect(o.y + o.height).toBeLessThanOrEqual(844 + 0.5);
     // det som syns mitt i orderraden är orderraden, inget som ligger över den
     const traff = await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest(".orderrad"),
       [o.x + o.width / 2, o.y + o.height / 2]);

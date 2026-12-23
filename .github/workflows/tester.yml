@@ -147,6 +147,7 @@ jobs:
           if [ "${{ matrix.webblasare }}" = chromium ]; then
             if [ "${{ matrix.del }}" = 2 ]; then
               npm run e2e -- --project=chromium --grep-invert @uppdrag
+              npm run e2e -- --project=telefon-chromium --project=telefon-chromium-liggande
             fi
             npm run e2e -- --project=chromium --grep @uppdrag --shard=${{ matrix.del }}/2
           elif [ "$E2E_UPPDRAG" != alla ]; then
@@ -154,6 +155,10 @@ jobs:
             npm run e2e -- --project=${{ matrix.webblasare }} --grep-invert @uppdrag
           else
             npm run e2e -- --project=${{ matrix.webblasare }}
+          fi
+          # mobilvyn (MV1) i iPhonens webbläsare, stående och liggande
+          if [ "${{ matrix.webblasare }}" = webkit ]; then
+            npm run e2e -- --project=telefon-webkit --project=telefon-webkit-liggande
           fi
       - name: Spåren när det gick fel
         if: failure()

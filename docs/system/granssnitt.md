@@ -60,8 +60,8 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   ur fröet, uppdragets stämpel, avsändaren ur orderns `FRÅN:`-rad via `staff_of`) och `order_signature` under
   texten när den är utskriven (`Teletype.header`/`signature`/`style`, ockra papper). Slutrapporten börjar med
   `report_header` (ДОНЕСЕНИЕ till samma stab, stämpeln; `ReportLog.add_ending(summary, header=...)`).
-  Webbklienten (`web/client/src/meny.ts`, 6.3; startsidan sedan M8.2, `flerspel/` skickar vidare dit, och på telefon
-  en rad om att spelet är för dator under sidan, i flödet så att den aldrig täcker orderraden, `telefon.ts`) har samma meny ur `ord.json` (`meny`, `web/exportera.py`): sidhuvudet,
+  Webbklienten (`web/client/src/meny.ts`, 6.3; startsidan sedan M8.2, `flerspel/` skickar vidare dit; på telefon fäller
+  ett tryck ut raden med sin knapp, `Startmeny` med `telefon`) har samma meny ur `ord.json` (`meny`, `web/exportera.py`): sidhuvudet,
   beredskapen, uppdragen med `brief()` som [text, stil], stämplarna, remsan och radion (`menytext.ts`) och bilden
   (`menybild.ts`, samma räkning som `render_scene`, provad mot `test/fixturer/meny.json`), och flerspelet som en
   avdelning (världens områden, fortsätt, ett rum per `ROOMS`, gå med med kod). *Världen* (5.6) är en rad per

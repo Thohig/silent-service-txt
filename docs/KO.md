@@ -18,8 +18,8 @@ Tiderna är uppskattningar.
 
 ## KN2, KN3 och MV1–MV3, knapparna och mobilvyn
 
-Uppdragen står i `docs/skisser/UPPDRAG.md`. Byggs i molnet på en egen gren från `bygg/varlden`. **KN2** (knappar på kontakterna) och
-**KN3** (knappar i avdelningarna) är byggda 2026-12-23. Kvar: MV1 (mobilvyn, första etappen), MV2 och MV3.
+Uppdragen står i `docs/skisser/UPPDRAG.md`. Byggs i molnet på en egen gren från `bygg/varlden`. **KN2** (knappar på kontakterna),
+**KN3** (knappar i avdelningarna) och **MV1** (mobilvyn, första etappen) är byggda 2026-12-23. Kvar: MV2 och MV3, och MV1 för hand på en riktig telefon (`docs/TODO.md`).
 
 ## Beslutade utläggningar
 

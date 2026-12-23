@@ -168,6 +168,7 @@ export interface MenyOpts {
   varlden?: Varlden;                    // 5.6: världens områden över servern
   inledning?: { sida: (vidare: () => void) => Sida; ny: boolean; sedd: () => void };   // 7.6: ny: visas genast
   utveckling?: boolean;                 // ?utveckling=1: uppdragen och rummen också
+  telefon?: boolean;                    // MV1: ett tryck fäller ut raden, och en knapp startar den
   forst?: string | null;                // raden som är markerad först (efter ett fel: den som valdes)
 }
 
@@ -237,6 +238,10 @@ export class Startmeny {
   private tecken = 0;   // ett brailletecknets bredd i px
   readonly kod = el("input", "kod");
   private kropp = el("div", "kropp");
+  /** Menyns mitt utan sida. */
+  private listan: HTMLElement[] = [];
+  /** Telefonen: beskrivningen under den valda raden, med knappen som startar den. */
+  private utfalld = el("div", "utfalld");
   private tangenter = el("div", "tangenter", TANGENTER);
   /** Sidan som står i menyns mitt (Inställningar, Order och ordlista), eller null: listan. */
   sida: Sida | null = null;
@@ -260,6 +265,7 @@ export class Startmeny {
     this.kod.autocomplete = "off";
     this.kod.setAttribute("aria-label", "Rummets kod");
     this.kod.addEventListener("input", () => { this.kod.value = stadaKod(this.kod.value); });
+    this.el.classList.toggle("telefon", o.telefon ?? false);
     this.bygg();
     this.el.addEventListener("keydown", (e) => this.tangent(e));
     this.rita();
@@ -337,7 +343,7 @@ export class Startmeny {
         beskrivning: () => server && varlden ? [el("b", "", a.titel), el("p", "", a.om), ...flyttad(), ...rapport(),
           ...omradesRader(a.nyckel, this.lage, varlden.epok(a.nyckel), varlden.nyckel?.() ?? false, varlden.bat?.() ?? null)
             .map((t) => el("p", "dim", t)),
-          el("p", "dim", "Enter går ombord.")] : ingenServer(),
+          el("p", "dim tangenttips", "Enter går ombord.")] : ingenServer(),
         valj: () => { if (server) varlden?.ga(a.nyckel); } });
     };
     if (ute) {
@@ -354,7 +360,7 @@ export class Startmeny {
         const glom = el("button", "liten", "Lämna det rummet");
         glom.addEventListener("click", () => this.o.glom());
         return [el("b", "", `Rum ${p.code}`), el("p", "dim", "Ditt rum på servern. Båten väntar där du lämnade den."),
-          el("p", "dim", "Enter tar dig tillbaka."), glom];
+          el("p", "dim tangenttips", "Enter tar dig tillbaka."), glom];
       }, valj: ga({ op: "join", code: p.code, token: p.token }) });
     }
     if (this.o.utveckling) this.byggUtveckling(ga, server, ingenServer);
@@ -375,7 +381,7 @@ export class Startmeny {
     if (this.o.kropp) {
       const kropp = this.o.kropp;
       this.rader.push(...(this.o.sidor ? [] : [{ typ: "tom" } as Rad]), { typ: "val", id: "_farger", etikett: `Färger i spelet: ${NAMN[aktuella(kropp)]}`, fet: true,
-        beskrivning: () => [el("p", "dim", "Spelets vyer i ljusa eller mörka färger. Enter växlar; ordet färger gör samma sak i spelet. Sjökortet kan ha egna: sjökort ljust, sjökort mörkt, eller * i sjökortet.")],
+        beskrivning: () => [el("p", "dim", this.o.telefon ? ORD.mobil.meny.farger : "Spelets vyer i ljusa eller mörka färger. Enter växlar; ordet färger gör samma sak i spelet. Sjökortet kan ha egna: sjökort ljust, sjökort mörkt, eller * i sjökortet.")],
         valj: () => {
           sattFarger(kropp, aktuella(kropp) === "ljusa" ? "morka" : "ljusa", this.o.lager ?? null);
           const namn = `Färger i spelet: ${NAMN[aktuella(kropp)]}`;
@@ -395,13 +401,14 @@ export class Startmeny {
         n.setAttribute("aria-label", r.etikett);
         n.dataset["id"] = r.id;
         n.addEventListener("click", () => this.markera(i));
-        n.addEventListener("dblclick", () => { this.markera(i); r.valj(); });
+        if (!this.o.telefon) n.addEventListener("dblclick", () => { this.markera(i); r.valj(); });
       }
       this.noder.push(n);
     }
     this.lista.setAttribute("role", "listbox");
     this.lista.append(...this.noder);
-    this.kropp.append(this.lista, el("div", "hoger", this.beskrivning, this.bilden));
+    this.listan = this.o.telefon ? [this.lista] : [this.lista, el("div", "hoger", this.beskrivning, this.bilden)];
+    this.kropp.append(...this.listan);
     this.el.append(this.sidhuvud(), this.kropp, this.remsa, this.tangenter);
 
     this.visaKaptenerna();
@@ -458,8 +465,23 @@ export class Startmeny {
     n.classList.add("markerad");
     n.scrollIntoView?.({ block: "nearest" });
     this.beskrivning.replaceChildren(...r.beskrivning());
+    if (this.o.telefon) this.fallUt(n, r);
     if (r.id === "_ga_med" && this.kod.isConnected) this.kod.focus();
     else if (this.el.isConnected) this.el.focus();
+  }
+
+  /** Beskrivningen under raden, och knappen som gör det Enter gör på en dator. */
+  private fallUt(n: HTMLElement, r: Extract<Rad, { typ: "val" }>): void {
+    const M = ORD.mobil.meny;
+    const knapp = el("button", "stor", r.omrade || r.id === "_fortsatt" ? M.ombord : r.id === "_farger" ? M.byt
+      : ["_installningar", "_handbok", "_inledning"].includes(r.id) ? M.oppna : M.starta);
+    knapp.type = "button";
+    knapp.addEventListener("click", () => r.valj());
+    const kan = r.id !== "_ga_med" && (this.o.adress !== null || !(r.omrade || r.id.startsWith("_rum_")));
+    // knappen först: beskrivningen kan vara längre än skärmen
+    this.utfalld.replaceChildren(...(kan ? [knapp] : []), this.beskrivning);
+    n.after(this.utfalld);
+    if (this.utfalld.getBoundingClientRect().bottom > this.lista.getBoundingClientRect().bottom) n.scrollIntoView?.({ block: "start" });
   }
 
   /** Markera raden med id ("kuba-kort", "_ga_med"). */
@@ -483,6 +505,12 @@ export class Startmeny {
     this.sida = sida;
     this.kropp.classList.add("med-sida");
     this.kropp.replaceChildren(sida.el);
+    if (this.o.telefon) {
+      const tillbaka = el("button", "stor tillbaka", ORD.mobil.meny.tillbaka);
+      tillbaka.type = "button";
+      tillbaka.addEventListener("click", () => this.stangSida());
+      this.kropp.append(tillbaka);
+    }
     this.tangenter.textContent = sida.tangentRad;
     sida.fokus();
   }
@@ -491,7 +519,7 @@ export class Startmeny {
     if (!this.sida) return;
     this.sida = null;
     this.kropp.classList.remove("med-sida");
-    this.kropp.replaceChildren(this.lista, this.beskrivning.parentElement!);
+    this.kropp.replaceChildren(...this.listan);
     this.tangenter.textContent = TANGENTER;
     const id = this.markerad;
     if (id) this.markeraId(id);                // listans text kan ha ändrats, och fokus tillbaka
@@ -556,6 +584,7 @@ export class Startmeny {
       this.remsa.replaceChildren(...delar);
     }
 
+    if (this.o.telefon) return;                  // ingen plats för bilden, och inget att räkna på batteri
     const kol = this.bildbredd();
     this.bilden.innerHTML = bildrader(bild(kol, MENY.bild.rader, t));
   }

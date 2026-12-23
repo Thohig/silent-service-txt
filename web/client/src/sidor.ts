@@ -32,13 +32,15 @@ export class Handbok implements Sida {
   readonly el = el("div", "sida handbok");
   readonly tangentRad = H.tangenter_rad;
 
-  constructor() {
+  /** telefon: flikarna i stället för datorns vyer och tangenter. */
+  constructor(telefon = false) {
     this.el.tabIndex = -1;
     const ord = el("div", "ordlista");
     for (const [latin, kyr, betyder] of H.ord as [string, string, string][]) {
       ord.append(el("b", "", latin), el("span", "dim", kyr), el("span", "", betyder));
     }
-    const [vyer, vyord] = HANDBOK_VYER;
+    const [vyer, datorns] = HANDBOK_VYER;
+    const vyord = telefon ? ORD.mobil.vyer : datorns;
     const [ljud, ljudord] = H.ljud as [string, string[]];
     this.el.append(
       el("h2", "", H.rubrik),
@@ -46,8 +48,8 @@ export class Handbok implements Sida {
       rutnat((H.order as [string, string[]][]).map(([h, o]) => [h, o.join(" · ")])),
       el("h3", "", H.vyer_rubrik),
       rutnat([[vyer, vyord], [ljud, [...ljudord, ...Object.keys(PINGORD), ...VOLYMORD].join(" · ")],
-        ...Object.entries(HANDBOK_TANGENTER),
-        ...(H.tangenter as [string, string][]).filter(([k]) => !(k in HANDBOK_TANGENTER))]),
+        ...(telefon ? [] : [...Object.entries(HANDBOK_TANGENTER),
+          ...(H.tangenter as [string, string][]).filter(([k]) => !(k in HANDBOK_TANGENTER))])]),
       el("h3", "", H.ord_rubrik), el("p", "dim", H.ord_inledning), ord,
     );
   }
@@ -138,6 +140,8 @@ export interface InstallningOpts {
   senastFro: number | null;
   /** Webbläsaren har en rysk röst. */
   ryskRost: boolean;
+  /** Ett tryck på raden ändrar den (MV1); tillbaka går menyns knapp. */
+  telefon?: boolean;
 }
 
 type Rad = "ljud" | "tal" | "niva" | "ping" | Ljudgrupp | "fro" | "tillbaka";
@@ -166,6 +170,8 @@ export class Installningar implements Sida {
     this.fro.hidden = true;
     this.fro.setAttribute("aria-label", I.namn.fro);
     this.fro.addEventListener("keydown", (e) => this.froTangent(e));
+    // telefonens siffertangenter har ingen Enter: fröet gäller när rutan lämnas
+    if (o.telefon) this.fro.addEventListener("blur", () => { if (!this.fro.hidden) this.godtaFro(); });
     this.lista.setAttribute("role", "listbox");
     this.el.append(el("div", "vanster", el("h2", "", I.rubrik), this.lista, this.fro), this.hjalp);
     this.rita();
@@ -196,8 +202,13 @@ export class Installningar implements Sida {
       if (i === this.vald) n.classList.add("markerad");
       n.setAttribute("role", "option");
       n.dataset["id"] = r;
-      n.addEventListener("click", () => { this.vald = i; this.rita(); });
-      n.addEventListener("dblclick", () => { this.vald = i; this.valj(); });
+      if (this.o.telefon) {
+        n.hidden = r === "tillbaka";
+        n.addEventListener("click", () => { this.vald = i; this.rita(); this.valj(); });
+      } else {
+        n.addEventListener("click", () => { this.vald = i; this.rita(); });
+        n.addEventListener("dblclick", () => { this.vald = i; this.valj(); });
+      }
       return n;
     }));
     const r = RADER[this.vald]!;
@@ -247,18 +258,23 @@ export class Installningar implements Sida {
     if (e.key === "Escape") {
       this.stangFro();
     } else if (e.key === "Enter") {
-      const f = tolkaFro(this.fro.value);
-      if (f === undefined) {
-        this.fro.value = "";
-        this.fro.placeholder = I.fro_fel;
-        return;
-      }
-      this.v.fro = f;
-      this.o.andra(this.varde);
-      this.stangFro();
-      this.rita();
+      if (!this.godtaFro()) return;
     } else return;
     e.preventDefault();
+  }
+
+  private godtaFro(): boolean {
+    const f = tolkaFro(this.fro.value);
+    if (f === undefined) {
+      this.fro.value = "";
+      this.fro.placeholder = I.fro_fel;
+      return false;
+    }
+    this.v.fro = f;
+    this.o.andra(this.varde);
+    this.stangFro();
+    this.rita();
+    return true;
   }
 
   private stangFro(): void {

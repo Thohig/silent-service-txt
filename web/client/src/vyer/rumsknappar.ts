@@ -32,6 +32,11 @@ export function minorensVal(sv: SystemsView): string | null {
   return a + b === 0 ? null : a >= b ? "SET-53" : "53-61";
 }
 
+/** Kojernas knappar; de står också under telefonens flik Hytten (mobil/hytt.ts). */
+export const MASSEN = fast("massen", "Mässen", "mässen");
+export const SOV = fast("sov", "Sov", "sov", { skal: (s) => (s.command === "starpom" ? null : "lämna befälet först: starpom har befälet"),
+  galler: (s) => s.sleeping });
+
 const antenn = (s: StatusSnapshot) => (s.depth > G.antenn_m
   ? `vi måste upp på antenndjup (högst ${heltal(G.antenn_m)} m, nu ${heltal(Math.ceil(s.depth))} m)` : null);
 
@@ -61,9 +66,7 @@ export class Rumsknappar {
           galler: (s) => s.pumps === "bilge" }),
         fast("reparera", "Reparera", "reparera", { skal: (s) => (this.helt(s) ? "allt är helt, inget att laga" : null),
           galler: (s) => s.repairing !== null })]],
-      ["kojer", "Vid kojerna", [fast("massen", "Mässen", "mässen"),
-        fast("sov", "Sov", "sov", { skal: (s) => (s.command === "starpom" ? null : "lämna befälet först: starpom har befälet"),
-          galler: (s) => s.sleeping })]],
+      ["kojer", "Vid kojerna", [MASSEN, SOV]],
     ];
     this.rum = Object.fromEntries(rum.map(([k, namn, knappar]) => [k, new Knappar(vag, true, [{ namn, knappar }])]));
     for (const k of Object.values(this.rum)) this.el.append(k.el);

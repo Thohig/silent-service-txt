@@ -69,6 +69,11 @@ export class Logg {
     this.andrad();
   }
 
+  /** Den senaste raden (inte en remsa eller slutrapporten), eller null. */
+  get sista(): HTMLElement | null {
+    return this.remsa.querySelector<HTMLElement>(":scope > .rad:last-child");
+  }
+
   /** Remsorna i loggen: ordern, stabens telegram, våra rapporter och Radio Moskva. */
   get remsor(): number {
     return this.remsa.querySelectorAll(":scope > .telegramremsa").length;
@@ -82,6 +87,19 @@ export class Logg {
   /** Remsan till slutet (när loggen krymper för en vy). */
   tillSlutet(): void {
     this.remsa.scrollTop = this.remsa.scrollHeight;
+  }
+
+  /** Loggen står kvar vid slutet när dess ruta ändrar storlek (telefonen: tangentbordet, frågan över flikarna, vridningen),
+   *  om kaptenen inte läser bakåt. */
+  hallSlutet(): void {
+    if (typeof ResizeObserver === "undefined") return;
+    let foljer = true, hojd = -1;
+    // en rullning i samma bildruta som rutan krymper säger inget om kaptenen: observatören kommer strax efter
+    this.remsa.addEventListener("scroll", () => { if (this.remsa.clientHeight === hojd) foljer = this.vidSlutet; });
+    new ResizeObserver(() => {
+      hojd = this.remsa.clientHeight;
+      if (foljer) this.tillSlutet();
+    }).observe(this.remsa);
   }
 
   /** En sida bakåt eller framåt i loggen. */

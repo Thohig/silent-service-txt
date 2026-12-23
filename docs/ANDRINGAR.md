@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – MV1: spelet på telefonen, första etappen
+
+- **I spel:** på en telefon har spelet en egen vy med flikarna Läget, Styr, Karta, Kontakter och Hytten. Kurs, fart, djup, befäl och
+  besättningens fråga med Ja och Nej syns alltid. En dragen visare ger ordern först med Ge order. Menyn och inträdet i världen
+  går med tryck. Eld, salva, kärnladdning och nödblåsning skrivs. Vyerna som inte är byggda än säger det.
+- **Släckt skärm eller bytt app:** starpom tar befälet, och när kaptenen kommer tillbaka är han ombord igen utan att göra något.
+- **Rättat för alla:** klienten gav upp för gott när förbindelsen varit borta i en minut mitt i ett spel. Nu försöker den så länge
+  det behövs. Den försöker också genast när skärmen tänds eller nätet kommer tillbaka.
+- **Datorn:** utseendet är oförändrat. Varningen om att spelet är för dator är borta; ett litet fönster på datorn har datorns vy.
+- **Var:** `web/client/src/mobil/` (ny), `telefon.ts`, `anslutning.ts`, `main.ts`, `meny.ts`, `sidor.ts`, `skarm.ts`, `stil.css`,
+  `ord.json` (`mobil`, ur `web/exportera.py`). Tester: `test/mobil.test.ts`, `test/anslutning.test.ts`, `e2e/mobil.spec.ts` (fyra
+  telefonprojekt), `bilder/mobil.spec.ts`. `docs/system/vyer.md`, Mobilvyn.
+
 ## 2026-12-23 – KN3: knappar i avdelningarna
 
 - **I spel (webbklienten):** i rummet där kaptenen är står knappar för det han kan göra där. Torpedrummet: Ladda för varje tom tub,

@@ -20,9 +20,13 @@ uppdragen hämtar ungefär 9 MB till (Python och numpy, som räknar i webbläsar
   `tal allt`, `tal larm` och `tal av` väljer hur mycket; loggboken har alltid allt.
 - **Tangenter:** `Tab` förstorar nästa panel, `Esc` går till centralen, pilarna går i båten när orderraden är tom, och `ctrl+l` slår av och på ljudet. Under ett uppdrag frågar
   sidan innan fliken stängs.
-- **Skärm:** spelet är byggt för en dator. Texten följer webbläsarens förstoring (`ctrl` eller `cmd` med `+`/`-`/`0`). I ett
-  litet fönster eller på en telefon säger en rad längst ned det; spelet går ändå, och vyerna nås med ord
-  (`central`, `sjökort`, `sonar` … `översikt` tillbaka) eftersom telefonens tangentbord saknar Tab och Esc.
+- **Skärm:** texten följer webbläsarens förstoring (`ctrl` eller `cmd` med `+`/`-`/`0`).
+- **På telefonen:** samma sida och samma spel, i en egen vy med flikar längst ned: Läget (loggen och skrivna order), Styr,
+  Karta, Kontakter och Hytten. Kurs, fart, djup och befäl står alltid överst, och besättningens frågor med Ja och Nej syns
+  under alla flikar. Dra visaren på gyrot eller djupmätaren och tryck Ge order. Sjökortet dras med ett finger och förstoras med
+  två. Eld, salva, kärnladdning och nödblåsning skrivs alltid. Släcks skärmen eller byter ni app tar starpom befälet i havet på
+  servern; när ni kommer tillbaka är ni ombord igen, och `jag har befälet` tar tillbaka det. Sonarns vattenfall, utsikten, ubåten och rummen finns än så
+  länge bara på datorn.
 - **Direkt till ett scenario:** lägg till `?scenario=kuba-kort` i adressen, och `&seed=4` för ett
   reproducerbart frö. Scenarierna: kuba, kuba-kort, jagad, jagad-kort, sundet, sundet-in, sundet-ut,
   clyde, clyde-in, konvoj, konvoj-kort, konvoj-mot, arktis, arktis-kort, duell, duell-kort, duell-torped,

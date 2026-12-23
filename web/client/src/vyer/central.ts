@@ -102,9 +102,11 @@ export class Instrument {
   private s: StatusSnapshot | null = null;
   private pekar: { x: number; y: number } | null = null;
 
-  /** vag: mätaren tar order med ett klick (instrumentorder.ts); null: den visar bara. */
-  constructor(readonly namn: MatarNamn, private vag: Klickorder | null = null) {
+  /** vag: mätaren tar order med ett klick (instrumentorder.ts); null: den visar bara. dragen: visaren dras med fingret
+   *  till ett mål, och ordern ges för sig (telefonen, mobil/styr.ts). */
+  constructor(readonly namn: MatarNamn, private vag: Klickorder | null = null, private dragen: ((m: Mal) => void) | null = null) {
     this.el = el("div", `instrument i-${namn}`);
+    if (dragen) this.dragbar();
     if (!vag) return;
     this.el.addEventListener("pointermove", (e) => { this.pekar = { x: e.clientX, y: e.clientY }; this.peka(); });
     this.el.addEventListener("pointerleave", () => { this.pekar = null; this.peka(); });
@@ -117,6 +119,39 @@ export class Instrument {
       const mal = this.malet(e.clientX, e.clientY);
       if (mal) this.vag!.ge(this.namn, mal.order, { x: e.clientX, y: e.clientY });
     });
+  }
+
+  /** Ett finger på urtavlan drar visaren; också utanför urtavlan när det börjat på den. */
+  private dragbar(): void {
+    let finger: number | null = null;
+    const flytta = (e: PointerEvent) => {
+      const r = this.bild?.getBoundingClientRect();
+      if (!r || !this.s) return;
+      const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+      if (Math.hypot(x, y) < Math.min(r.width, r.height) * 0.08) return;     // på navet: ingen riktning
+      const mal = malVid(this.namn, (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360, this.s);
+      if (!mal) return;                          // skalans gap: målet står kvar
+      this.stall(mal);
+      this.dragen!(mal);
+    };
+    this.el.addEventListener("pointerdown", (e) => {
+      if (finger !== null || !(e.target instanceof Element) || !e.target.closest("svg")) return;
+      finger = e.pointerId;
+      this.el.setPointerCapture?.(e.pointerId);
+      flytta(e);
+    });
+    this.el.addEventListener("pointermove", (e) => { if (e.pointerId === finger) flytta(e); });
+    const slapp = (e: PointerEvent) => { if (e.pointerId === finger) finger = null; };
+    this.el.addEventListener("pointerup", slapp);
+    this.el.addEventListener("pointercancel", slapp);
+  }
+
+  /** Visa målet med den gula visaren (null: inget). */
+  stall(mal: Mal | null): void {
+    this.el.classList.toggle("pekar", mal !== null);
+    if (!mal) return;
+    this.forhand.setAttribute("transform", `rotate(${Math.round(mal.vinkel * 100) / 100})`);
+    text(this.forhandText, mal.order);
   }
 
   /** Vinkeln på urtavlan vid en punkt på skärmen (vinkelVid); undefined också när inga klick ger order. */
@@ -138,11 +173,7 @@ export class Instrument {
   }
 
   private peka(): void {
-    const mal = this.pekar && this.malet(this.pekar.x, this.pekar.y);
-    this.el.classList.toggle("pekar", !!mal);
-    if (!mal) return;
-    this.forhand.setAttribute("transform", `rotate(${Math.round(mal.vinkel * 100) / 100})`);
-    text(this.forhandText, mal.order);
+    this.stall(this.pekar && this.malet(this.pekar.x, this.pekar.y));
   }
 
   visa(m: Matare, s: StatusSnapshot | null = null): void {
@@ -155,8 +186,9 @@ export class Instrument {
       this.las.replaceChildren(el("span", "namn", m.namn), " ", ...avlasning(m));
       this.bild = r.bild;
       this.form = m.form;
-      if (this.vag) r.bild.append(this.forhand);
-      this.el.replaceChildren(r.bild, this.las, ...(this.vag ? [this.forhandText] : []));
+      const order = this.vag || this.dragen;
+      if (order) r.bild.append(this.forhand);
+      this.el.replaceChildren(r.bild, this.las, ...(order ? [this.forhandText] : []));
     }
     this.vrid(m);
     if (!this.vag) return;

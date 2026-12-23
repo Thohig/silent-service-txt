@@ -17,13 +17,13 @@ export function utanSkjutlage(r: ContactRow, alla: readonly ContactRow[]): strin
 }
 
 export class Kontaktknappar {
-  /** Tabellraden under kontaktens. */
-  readonly el: HTMLTableRowElement;
+  /** Tabellraden under kontaktens (utan kolumner: bara knapparna, telefonens lista). */
+  readonly el: HTMLElement;
   private knappar: Knappar;
   private rad: ContactRow | null = null;
   private alla: readonly ContactRow[] = [];
 
-  constructor(vag: Klickorder, kolumner: number) {
+  constructor(vag: Klickorder, kolumner: number | null) {
     const s = () => this.rad?.designation ?? "";
     const om = (id: string, ord: string, order: string, skal?: (s: StatusSnapshot, r: ContactRow) => string | null): Knapp => ({
       ...fast(id, ord, ""),
@@ -38,9 +38,18 @@ export class Kontaktknappar {
       om("skjutlage", "Skjutläge", "anfall ", (_, r) => utanSkjutlage(r, this.alla)),
     ] };
     this.knappar = new Knappar(vag, true, [grupp]);
+    if (kolumner === null) {
+      this.el = this.knappar.el;
+      return;
+    }
     const cell = el("td", "", this.knappar.el);
     cell.colSpan = kolumner;
     this.el = el("tr", "utfalld", cell);
+  }
+
+  /** Listan lämnas: glöm var kaptenen pekade. */
+  lamna(): void {
+    this.knappar.lamna();
   }
 
   /** Kontakten som är utfälld, eller null. */

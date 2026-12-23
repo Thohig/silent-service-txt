@@ -33,6 +33,9 @@ export interface Grupp { namn: string; knappar: readonly Knapp[] }
 export const fast = (id: string, ord: string, order: string, mer: Partial<Knapp> = {}): Knapp =>
   ({ id, ord: () => ord, order: () => order, ...mer });
 
+/** Så länge står skälet efter ett tryck på en nedtonad knapp (sekunder). */
+const SKAL_S = 4;
+
 const djupt = (s: StatusSnapshot) => s.depth > G.periskop_m;
 const drar = (s: StatusSnapshot) => s.propulsion === "turbine";
 
@@ -120,9 +123,11 @@ export class Knappar {
     const rad: Rad = { knapp: k, el: b, ord, skal: null };
     b.addEventListener("mousedown", (e) => e.preventDefault());     // orderraden behåller fokus och sin markering
     b.addEventListener("click", () => this.klick(rad));
-    b.addEventListener("pointerenter", () => this.peka(rad));
+    b.addEventListener("pointerdown", (e) => { this.finger = e.pointerType === "touch"; });
+    // ett finger pekar inte: det trycker (klick visar skälet på en nedtonad knapp)
+    b.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") this.peka(rad); });
     b.addEventListener("focus", () => this.peka(rad));
-    b.addEventListener("pointerleave", () => this.peka(null));
+    b.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") this.peka(null); });
     b.addEventListener("blur", () => this.peka(null));
     this.rader.push(rad);
     return b;
@@ -132,7 +137,13 @@ export class Knappar {
     if (!this.s) return;
     this.visaLage(this.s);                       // hindret kan ha kommit sedan förra sändningen (spelet slut)
     if (r.skal === null) this.vag.ge(r.knapp.kalla?.() ?? r.knapp.id, r.knapp.order(this.s));
+    if (!this.finger) return;
+    this.peka(r.skal === null ? null : r);       // skälet står en stund: fingret kan inte vila över knappen
+    if (r.skal !== null) this.slacks = setTimeout(() => this.peka(null), SKAL_S * 1000);
   }
+
+  private finger = false;
+  private slacks: ReturnType<typeof setTimeout> | null = null;
 
   /** Vyn lämnas: webbläsaren säger inte alltid att pekaren lämnat en knapp som tas ur sidan. */
   lamna(): void {
@@ -145,6 +156,8 @@ export class Knappar {
   }
 
   private peka(r: Rad | null): void {
+    if (this.slacks !== null) clearTimeout(this.slacks);
+    this.slacks = null;
     this.pekad = r;
     this.visaKort();
   }

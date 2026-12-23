@@ -201,6 +201,59 @@ describe("anslutningen efter granskningen", () => {
     expect(logg.at(-1)).toBe("nere förbindelsen bröts null");
   });
 
+  it("ett avbrott mitt i spelet: försöker så länge det behövs (telefonen låg i fickan)", () => {
+    const { a, sockets, logg, vanta } = upp();
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(fixtur.hello);
+    for (let i = 0; i < 20; i++) {
+      sockets.at(-1)!.close(1006);
+      vanta(31);
+    }
+    expect(sockets.length).toBe(21);
+    expect(logg.some((x) => x.endsWith("null"))).toBe(false);
+  });
+
+  it("vaknar: försöker genast, men tätt tänd och släckt inte oftare än servern tar emot", () => {
+    const { a, sockets, vanta } = upp();
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(fixtur.hello);
+    for (const s of [1, 2, 4, 8, 15]) { sockets.at(-1)!.close(1006); vanta(s); }
+    sockets.at(-1)!.close(1006);                    // nästa väntan är 30 s
+    const n = sockets.length;
+    vanta(10);
+    expect(sockets.length).toBe(n);
+    a.vakna();
+    expect(sockets.length).toBe(n + 1);
+    for (let i = 0; i < 60; i++) { if (sockets.at(-1)!.readyState !== 3) sockets.at(-1)!.close(1006); a.vakna(); vanta(1); }
+    expect(sockets.length - n).toBeLessThanOrEqual(10);
+    a.stang();
+    a.vakna();
+    vanta(60);
+    expect(sockets.at(-1)!.readyState).toBe(3);
+  });
+
+  it("vaknar med en död förbindelse: byter den, men rör inte en som lever", () => {
+    const { a, sockets, logg, vanta } = upp();
+    a.oppna();
+    sockets[0]!.oppnas();
+    sockets[0]!.tar(fixtur.hello);
+    const sista = fixtur.pushes.find((p) => p.includes('"kapten"],["K-119","kapten"')) ?? fixtur.pushes.at(-1)!;
+    sockets[0]!.tar(sista);
+    a.vakna();
+    vanta(1);
+    sockets[0]!.tar(sista);
+    vanta(3);
+    expect(sockets.length).toBe(1);
+    a.vakna();
+    vanta(3);
+    expect(sockets.length).toBe(2);
+    expect(logg.at(-1)).toMatch(/^nere förbindelsen dog/);
+    sockets[1]!.oppnas();
+    expect(JSON.parse(sockets[1]!.sent[0]!)).toMatchObject({ op: "join", token: "fixturens-nyckel" });
+  });
+
   it("en ogiltig adress kraschar inte", () => {
     const logg: string[] = [];
     const a = new Anslutning("foo", { op: "create", room: "x" }, { hello() {}, sandning() {}, nere: (s, i) => logg.push(`${s} ${i}`) },

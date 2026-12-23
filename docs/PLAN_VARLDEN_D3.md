@@ -55,8 +55,9 @@ Planen förutsätter följande. Säg till om något ska vara annorlunda.
    kalibreringen och felsökningen.
 7. **Riktlinjen gäller klienten:** inga nya vyer, ordern är text, förslag med ja och nej, och klienten visar bara
    det `GameView` ger. Ett test vaktar att varje vy i klienten finns i `ui/views.py`.
-8. **Datorn först** (2026-12-17): klienten byggs för webbläsaren på en dator, med tangentbord. Ingen
-   telefonvy och ingen layout för pekskärm.
+8. **Datorn och telefonen** (2026-12-22, ersätter "Datorn först" från 2026-12-17: ingen telefonvy och ingen layout för
+   pekskärm): alla vyer ska finnas på telefonen, i etapper (MV1–MV3, `docs/skisser/UPPDRAG.md`). Samma rum, order, kontrakt
+   och kunskap som på datorn, vars utseende inte ändras av mobilvyn. Orden "beslut 8" i de äldre stegen nedan menar det förra.
 9. **Grafiken är C, instrumenten** (2026-12-17): varje vy ser ut som instrumentet den föreställer: sjökortet på
    papper med blyerts, sonaren i grön fosfor, utsikten i periskopets okular, ubåten som varvets ritning, centralen
    med mätare och loggen maskinskriven. Rött ljus av sig självt på natten och vid stridslarm. A och B strukna.

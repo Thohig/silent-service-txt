@@ -300,6 +300,17 @@ först och klienten under "I klienten".
   Kärnvapenrådet på tavlan: VAPEN "Kärnladdning" (säkrad / rådet samlas / nycklar 3/3, skarp N min), bara när
   T-5 finns ombord (`stations/council.py`, se `docs/system/besattning.md`). Sonaren säger om sjunkbomberna
   "troligen signalsjunkbomber, eller skarpa långt bort" när den inte kan avgöra (kvaliteten i loggen).
+- **Mobilvyn** (MV1, 2026-12-23; `web/client/src/mobil/`, bara webbklienten på en telefon): `Mobilskarm` ärver `Spelskarm` (loggen,
+  orderraden, rösten, larmen, fjärrskrivaren, resan) men lägger ut allt i fem flikar: Läget (loggen, lägesraden och
+  orderfältet), Styr (`styr.ts`), Karta (`karta.ts`, samma `Sjokort` med drag och nyp), Kontakter (`kontakter.ts`, med
+  KN2:s knappar) och Hytten (`hytt.ts`: lämna och ta befälet, svara, sova, mässen). I alla flikar: kurs, fart, djup och befäl överst (`topp`), loggens
+  senaste rad och besättningens fråga med Ja och Nej (`fraga.ts`; de första 0,5 s tar en ny fråga inget tryck).
+  - *Draget* (`Instrument` med `dragen`): gyrot och djupmätaren visar ordern medan fingret drar, och den går först med Ge order. Bara en väntar; en annan
+    flik släpper den. En nedtonad knapp säger varför under 4 s när den trycks.
+  - *Ytan* (`yta.ts`): höjden följer `visualViewport`, så att tangentbordet aldrig täcker orderfältet; flikarna viker undan medan kaptenen
+    skriver. Liggande står frågan och senaste raden i en egen spalt till höger.
+  - *Vyer som inte är byggda* (`VYFLIK`): vyns ord säger det i loggen. MV2 och MV3 lägger sin vy i `VYFLIK` och en flik i
+    `FLIKAR`, eller öppnar den från en knapp. Stilen står sist i `stil.css` under `.mobilspel`.
 - **Utsikten** (`utsikt`, `brygga`, `periskopbild`; `ui/lookout.py`, bryggan och periskopet i `docs/system/utkik.md`).
   I klienten (M4.10–4.13, `web/client/src/vyer/utsikt.ts`, `utsiktritning.ts`, `siluett.ts`, `utkik.ts`) är
   utsikten SVG: okularet (periskopet låg 32°/hög 8°, kikaren 7°) som en rund lins med sikte, gradering och

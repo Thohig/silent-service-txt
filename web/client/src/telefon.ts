@@ -1,64 +1,26 @@
-// Varningen på telefon (M8.2, docs/BYTET.md § 4 punkt 3; planens beslut 8, datorn först): ett meddelande och ingen
-// spärr, ingen layout för pekskärm. Den gamla webben (web/index.html `mobileWarning`) stängde spelet bakom en ruta
-// med "Spela ändå"; här står en rad längst ned tills spelaren stänger den, och menyn och uppdragen går under den.
-import { el } from "./dom";
+// Är det en telefon (MV1, kaptenens beslut 2026-12-22)? Då visas mobilvyn (mobil/skarm.ts) i stället för datorns skärm:
+// samma rum, order och kunskap, men flikar och tryckytor. En dator med litet fönster behåller datorns vyer, och en
+// pekplatta utan mus får mobilvyn, för den saknar Tab och Esc.
 
-/** Sparat när spelaren stängt raden: den kommer inte igen i den här webbläsaren. Samma nyckel som den gamla webbens
- *  "Spela ändå", så att den som redan valt att spela på telefonen inte får frågan igen. */
-export const SETT = "k114.spelaAndå";
+/** Skärmens kortaste sida (px): under det är det en telefon, också med en mus kopplad till den. */
+export const TELEFON_PX = 500;
 
-/** Minsta fönster som vyerna är gjorda för (px); mindre är troligen en telefon (eller ett mycket litet fönster). */
-export const MIN_BREDD = 800;
-export const MIN_HOJD = 500;
-
-export const TEXT = {
-  rubrik: "K-114 är byggt för en dator med tangentbord.",
-  trangt: "På en telefon blir vyerna trånga.",
-  vrid: "Vrid telefonen till liggande läge.",
-  ord: "Telefonens tangentbord saknar Tab och Esc: skriv vyns namn (sjökort, sonar, ubåt, logg …) för att byta vy och "
-    + "central för att gå tillbaka.",
-  stang: "Stäng",
-} as const;
-
-export interface Fonster {
-  bredd: number;
-  hojd: number;
-  baraPek: boolean;   // pekskärm utan mus: troligen inget tangentbord
+export interface Skarmen {
+  /** Skärmens kortaste sida, inte fönstrets. */
+  kortsida: number;
+  pek: boolean;       // det går att peka med fingret
+  baraPek: boolean;   // … och det finns ingen mus: troligen inget tangentbord
 }
 
-/** Fönstret som det ser ut i webbläsaren. */
-export function fonstret(w: Window): Fonster {
+/** Skärmen som webbläsaren ser den. */
+export function skarmen(w: Window): Skarmen {
   const mq = (q: string) => typeof w.matchMedia === "function" && w.matchMedia(q).matches;
-  return { bredd: w.innerWidth, hojd: w.innerHeight, baraPek: mq("(pointer: coarse)") && !mq("(any-pointer: fine)") };
+  return { kortsida: Math.min(w.screen?.width || w.innerWidth, w.screen?.height || w.innerHeight),
+    pek: "ontouchstart" in w || (w.navigator?.maxTouchPoints ?? 0) > 0,
+    baraPek: mq("(pointer: coarse)") && !mq("(any-pointer: fine)") };
 }
 
-export function litet(f: Fonster): boolean {
-  return f.bredd < MIN_BREDD || f.hojd < MIN_HOJD;
-}
-
-/** Ska raden visas: ett litet fönster eller bara pekskärm, och spelaren har inte stängt den förut. */
-export function behoverVarning(f: Fonster, lager: Pick<Storage, "getItem">): boolean {
-  let sett = false;
-  try { sett = lager.getItem(SETT) === "1"; } catch { /* privat läge: visa */ }
-  return !sett && (litet(f) || f.baraPek);
-}
-
-/** Raden, eller null om den inte behövs. Stäng sparar valet (går det inte, privat läge: raden kommer nästa gång). */
-export function telefonvarning(f: Fonster, lager: Pick<Storage, "getItem" | "setItem">): HTMLElement | null {
-  if (!behoverVarning(f, lager)) return null;
-  const stang = el("button", "liten", TEXT.stang);
-  stang.type = "button";
-  // knappen tar aldrig fokus: orderraden (och menyns tangenter) ska ha det kvar
-  stang.tabIndex = -1;
-  stang.addEventListener("mousedown", (e) => e.preventDefault());
-  const rad = el("aside", "telefonvarning",
-    el("p", "", el("strong", "", TEXT.rubrik), " ", TEXT.trangt,
-      litet(f) && f.hojd > f.bredd ? ` ${TEXT.vrid}` : null, " ", TEXT.ord),
-    stang);
-  rad.setAttribute("role", "note");
-  stang.addEventListener("click", () => {
-    try { lager.setItem(SETT, "1"); } catch { /* privat läge */ }
-    rad.remove();
-  });
-  return rad;
+/** Mobilvyn eller datorns skärm. */
+export function arTelefon(s: Skarmen): boolean {
+  return s.baraPek || (s.pek && s.kortsida < TELEFON_PX);
 }

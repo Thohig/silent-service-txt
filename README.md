@@ -79,11 +79,16 @@ the code to the other.
 
 ## Playing
 
-Open **https://thohig.github.io/silent-service-txt/** on a computer with a keyboard (Chrome, Edge, Safari or
-Firefox). The menu page is under 1 MB; the world runs on the game's server. A mission
+Open **https://thohig.github.io/silent-service-txt/** on a computer (Chrome, Edge, Safari or
+Firefox) or on a phone. The menu page is under 1 MB; the world runs on the game's server. A mission
 downloads about 9 MB more (Python and numpy, which it runs in the browser), and after that it is cached.
 
 - `Tab` enlarges the next panel, `Esc` goes back to the control room, `PageUp` scrolls the logbook, `ctrl+l` toggles sound. Alarms, hydrophone and background have separate volumes in the settings.
+- On a phone the same game has its own view with tabs along the bottom: the log and written orders, steering, the chart,
+  contacts and your cabin. Course, speed, depth and who has command are always at the top, and the crew's questions with
+  yes and no show under every tab. Drag a needle and press "Ge order" to give the order. If the screen goes dark, the first
+  officer takes command in the world, and you are back on board when you return. The sonar waterfall, the lookout, the boat
+  and the compartments are still for the computer only.
 - You can walk through the boat: with an empty order line `←` `→` take you to the next compartment (torpedo room, bunks and
   mess, control room, radio room, engine room), `↑` up the tower and `↓` back to the control room. Each room has its own life in text and sound: tubes being
   reloaded, the turbine, Morse and Radio Moscow, the hatch and the weather. The boat at the top shows

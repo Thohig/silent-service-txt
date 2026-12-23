@@ -10,6 +10,10 @@ const ALLA_TRE = /(uppdrag|start|ensam|flytt)\.spec\.ts$/;
 
 export const SERVER_PORT = 8812;
 export const KLIENT_PORT = 8813;
+/** Servern med en jakt i rummet (e2e/jaktserver.py), för mobilvyns prov av en bruten förbindelse. */
+export const JAKT_PORT = 8815;
+/** Mobilvyns prov (MV1): bara i telefonprojekten. */
+const MOBIL = /mobil\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "e2e",
@@ -21,9 +25,13 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${KLIENT_PORT}`, trace: "retain-on-failure",
     storageState: sedd(KLIENT_PORT) },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: MOBIL },
     { name: "firefox", use: { ...devices["Desktop Firefox"] }, testMatch: ALLA_TRE },
     { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: ALLA_TRE },
+    { name: "telefon-chromium", use: { ...devices["Pixel 7"] }, testMatch: MOBIL },
+    { name: "telefon-chromium-liggande", use: { ...devices["Pixel 7 landscape"] }, testMatch: MOBIL },
+    { name: "telefon-webkit", use: { ...devices["iPhone 13"] }, testMatch: MOBIL },
+    { name: "telefon-webkit-liggande", use: { ...devices["iPhone 13 landscape"] }, testMatch: MOBIL },
   ],
   webServer: [
     {
@@ -31,6 +39,13 @@ export default defineConfig({
       command: `uv run python -m server --alla-origin --seed 1 --port ${SERVER_PORT} --data "$(mktemp -d)"`,
       cwd: "../..",
       url: `http://127.0.0.1:${SERVER_PORT}/k114/halsa`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: `uv run python web/client/e2e/jaktserver.py ${JAKT_PORT}`,
+      cwd: "../..",
+      url: `http://127.0.0.1:${JAKT_PORT}/k114/halsa`,
       reuseExistingServer: false,
       timeout: 60_000,
     },

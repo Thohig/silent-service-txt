@@ -67,6 +67,9 @@ export class Orderrad {
   /** En tangent med tom rad till den öppna vyn (EMPTY_KEYS); true om vyn tog den. */
   vytangent: (key: string, upprepad: boolean) => boolean = () => false;
 
+  /** Raden tar fokus efter varje order; på telefonen inte (tangentbordet skulle fällas upp av en knapp). */
+  behallFokus = true;
+
   /** Tipset om båtens pilar; borta när vyn har pilarna själv (utsikten, en förstorad panel). */
   readonly pilarna = el("span", "", "← → ↑ ↓ gå i båten · ");
 
@@ -145,6 +148,6 @@ export class Orderrad {
     if (this.historik.length > 100) this.historik.shift();
     this.plats = this.historik.length;
     this.skicka(t);
-    this.input.focus();
+    if (this.behallFokus) this.input.focus();
   }
 }

@@ -14,6 +14,10 @@ const FORSTA_S = 60;                     // så länge försöker en ny anslutni
                                          // en död förbindelse efter ping 20 + 20 s)
 const TYST_S = 20;                       // ingen sändning så länge medan rummet går: förbindelsen är död
 const VAKT_S = 5;
+const PLATSEN_TAGEN = "båten har redan en kapten";
+const PLATSEN_TAGEN_S = 8;               // servern tar emot 10 anslutningar i minuten (server/granser.py)
+const VAKNA_IGEN_S = 8;                  // så långt mellan två försök när telefonen tänds och släcks
+const VAKNA_S = 3;                       // så länge får en förbindelse vara tyst efter att sidan vaknat
 
 /** Felen från servern (server/app.py, server/lobby.py). Rummet finns inte: platsen dit är värdelös. */
 const RUMMET_BORTA = ["inget rum med den koden", "det finns inget sådant rum"];
@@ -191,6 +195,7 @@ export class Anslutning {
   oppna(): void {
     this.stangd = false;
     this.start ??= this.nu();
+    this.senastForsok = this.nu();
     let ws: WebSocket;
     try {
       ws = this.socket(this.url);
@@ -270,7 +275,7 @@ export class Anslutning {
       const borta = RUMMET_BORTA.some((s) => skal.startsWith(s));
       const slut = SLUTGILTIGA.some((s) => skal.startsWith(s))
         || (!this.haftHello && this.oppning.op === "create")                 // ett nytt rum: försök inte igen
-        || (this.start !== null && this.nu() - this.start > FORSTA_S);       // aldrig kommit in
+        || (!this.haftHello && this.start !== null && this.nu() - this.start > FORSTA_S);       // aldrig kommit in
       if (slut) {
         if (borta) this.glomPlatsOm();
         if (har && this.lyssnare.har) {
@@ -280,19 +285,69 @@ export class Anslutning {
         this.lyssnare.nere(skal, null);
         return;
       }
-      const vanta = FORSOK_S[Math.min(this.forsok, FORSOK_S.length - 1)]!;
+      const steg = FORSOK_S[Math.min(this.forsok, FORSOK_S.length - 1)]!;
+      // vår egen döda förbindelse har platsen tills servern märker det (högst ~40 s, server/app.py `ping_timeout`)
+      const vanta = this.haftHello && skal.startsWith(PLATSEN_TAGEN) ? Math.min(steg, PLATSEN_TAGEN_S) : steg;
       this.forsok++;
       this.lyssnare.nere(skal, vanta);
-      this.timer = setTimeout(() => this.oppna(), vanta * 1000);
+      this.forsokOm(vanta);
     };
     this.vakt = setInterval(() => this.vakta(ws), VAKT_S * 1000);
   }
 
+  /** Sidan syns igen eller nätet är tillbaka (en telefon som legat släckt eller i en annan app): försök genast i stället
+   *  för att vänta ut nästa försök, och byt en förbindelse som dött under tiden mot en ny. */
+  vakna(): void {
+    if (this.stangd) return;
+    if (!this.ws) {
+      if (this.timer === null) return;           // ingen väntan: slut, eller på väg in
+      const kvar = this.senastForsok + VAKNA_IGEN_S - this.nu();
+      if (this.nastaForsok - this.nu() <= kvar) return;                // det kommer ändå lika snart
+      this.forsok = Math.min(this.forsok, 3);    // sedan var 8:e s, inte 1, 2, 4 igen varje gång telefonen tänds
+      this.forsokOm(kvar);
+      return;
+    }
+    const ws = this.ws, hord = this.senastHord;
+    if (!this.haftHello || !this.gar) return;
+    if (this.prov !== null) clearTimeout(this.prov);
+    this.prov = setTimeout(() => {
+      this.prov = null;
+      if (this.stangd || this.ws !== ws || this.senastHord !== hord || !this.gar) return;
+      // vänta inte på att den döda förbindelsen stängs (det kan ta minuter): släpp den och gå in igen
+      this.ws = null;
+      this.stoppaVakt();
+      ws.close(4000, "ingen sändning");
+      this.lyssnare.nere("förbindelsen dog medan sidan vilade", 0);
+      this.oppna();
+    }, VAKNA_S * 1000);
+  }
+
+  /** Nästa försök om `s` sekunder; genast om tiden redan gått. */
+  private forsokOm(s: number): void {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+    if (s <= 0) {
+      this.oppna();
+      return;
+    }
+    this.nastaForsok = this.nu() + s;
+    this.timer = setTimeout(() => { this.timer = null; this.oppna(); }, s * 1000);
+  }
+
+  private senastForsok = -Infinity;
+  private nastaForsok = Infinity;
+  private prov: ReturnType<typeof setTimeout> | null = null;
+
+  /** Rummet går, så sändningarna ska komma: havet väntar bara på en kapten som nyss försvunnit (sim/net.py `going`;
+   *  lediga båtar och båtar i vila står det inte still för, och i världen finns nästan alltid några). */
+  private get gar(): boolean {
+    const l = this.spel.lage;
+    return !!l && !l.over && !this.spel.overfart && l.seats.every(([, p]) => p !== "borta");
+  }
+
   /** Rummet går (alla båtar har befäl) men inget har hörts: förbindelsen är halvöppen. Stäng och försök igen. */
   private vakta(ws: WebSocket): void {
-    const l = this.spel.lage;
-    if (this.ws !== ws || ws.readyState !== 1 || !l || l.over || this.spel.overfart) return;
-    if (!l.seats.every(([, p]) => p === "kapten" || p === "starpom")) return;
+    if (this.ws !== ws || ws.readyState !== 1 || !this.gar) return;
     if (this.nu() - this.senastHord > TYST_S) ws.close(4000, "ingen sändning");
   }
 
@@ -333,6 +388,9 @@ export class Anslutning {
   stang(): void {
     this.stangd = true;
     if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    if (this.prov !== null) clearTimeout(this.prov);
+    this.prov = null;
     this.stoppaVakt();
     const ws = this.ws;
     this.ws = null;

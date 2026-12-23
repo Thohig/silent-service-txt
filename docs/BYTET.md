@@ -104,7 +104,7 @@ Som A och B i planen: en punkt där det går att stanna. Allt utom det sista mä
    `ctrl+l` och `ljud`, talet med `tal viktigt|allt|larm|av` och `tal ryska|svenska`, loggboken med PageUp och
    PageDown, `telegram`, `hjälp`, ordlistan, inställningarna, frågan innan sidan stängs under ett uppdrag, och
    varningen på telefon (i dag bara i den gamla, `mobileWarning`: klienten behöver en egen, enligt beslut 8 ett
-   meddelande och ingen layout). Det som avsiktligt saknas står också där: talets telefon- och skotteffekt fanns inte
+   meddelande och ingen layout; sedan MV1, 2026-12-23, en egen mobilvy). Det som avsiktligt saknas står också där: talets telefon- och skotteffekt fanns inte
    heller i den gamla webben, och sanningsloggen finns bara i verkstaden.
 4. **Ljudet** (M6): 6.1–6.3 är byggda; hyttens ljud, telefonen och knackningen (6.7–6.8) ska vara klara.
 5. **Handboken** (6.6): order och ordlista, inställningarna, och hjälptexterna som beskriver klienten och inte

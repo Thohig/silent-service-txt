@@ -2130,6 +2130,105 @@
   "sjökort ljust": "ljusa",
   "sjökort mörkt": "morka"
  },
+ "mobil": {
+  "flikar": {
+   "laget": "Läget",
+   "styr": "Styr",
+   "karta": "Karta",
+   "kontakter": "Kontakter",
+   "hytten": "Hytten"
+  },
+  "topp": {
+   "kurs": "Kurs",
+   "fart": "Fart",
+   "djup": "Djup",
+   "befal": "Befäl",
+   "ni": "Ni",
+   "starpom": "Starpom",
+   "sover": "ni sover"
+  },
+  "flikarna": "Flikarna",
+  "skriv": "Skriv en order",
+  "ge_skriven": "Ge",
+  "ny_order": "Ny order:",
+  "ge_order": "Ge order",
+  "angra": "Ångra",
+  "forslag": "Förslag:",
+  "fraga": "Fråga:",
+  "ja": "Ja",
+  "ja_upprepa": "Ja, upprepa",
+  "nej": "Nej",
+  "nere": "Ingen förbindelse. Båten är kvar: starpom tar befälet om ni dröjer, och ni får tillbaka det när ni är här igen.",
+  "borta": "Förbindelsen är borta: {skal}.",
+  "utan_forbindelse": "ingen förbindelse just nu",
+  "visa_ordern": "Visa hela ordern",
+  "ta_befalet": "Ta befälet",
+  "fot_klar": "Ordern är dechiffrerad.",
+  "rundtur": "Starpom visar runt i båten.",
+  "vidare": "Vidare",
+  "rundtur_slut": "Avsluta rundturen",
+  "slut": "Uppdraget är slut. Slutrapporten står under Läget.",
+  "till_menyn": "Till menyn",
+  "hjalp": "Skriv hjälp för en lista över order. Besättningens frågor står under alla flikar, med Ja och Nej.",
+  "vyer": "Flikarna längst ned: Läget (loggen och skrivna order), Styr (mätarna och knapparna), Karta, Kontakter och Hytten. Eld, salva, kärnladdning och nödblåsning skrivs alltid.",
+  "logg": "Loggen står under Läget: dra i den för att läsa bakåt.",
+  "inte_byggd": "{vy} finns inte i mobilvyn än, bara på en dator. Besättningen rapporterar som vanligt.",
+  "vynamn": {
+   "sonar": "Sonarns vattenfall",
+   "ubåt": "Ubåten och djupprofilen",
+   "utsikt": "Utsikten",
+   "telegram": "Loggboken med bara telegrammen"
+  },
+  "styr": {
+   "dra": "Dra visaren och släpp. Ordern går när ni trycker Ge order.",
+   "fart": "Fart",
+   "stopp": "Stopp",
+   "sakta": "Sakta {n}",
+   "halv": "Halv {n}",
+   "full": "Full {n}"
+  },
+  "karta": {
+   "narmare": "Närmare",
+   "langre": "Längre ut",
+   "egen": "Egen båt",
+   "tecken": "Tecken"
+  },
+  "kontakter": {
+   "inga": "Inga kontakter.",
+   "baring": "Bäring",
+   "avstand": "Avstånd",
+   "losning": "Lösning",
+   "klassning": "Klassning",
+   "eld": "Eld ges alltid som skriven order."
+  },
+  "hytten": {
+   "ni": "Ni har befälet. Lämna över innan ni lägger undan telefonen.",
+   "starpom": "Starpom har befälet. Ni kan lägga undan telefonen.",
+   "sover": "Ni sover. Starpom har befälet och väcker er.",
+   "lamna": "Lämna befälet",
+   "ta": "Ta befälet",
+   "rapport": "Lägesrapport",
+   "svara": "Svara i telefonen",
+   "centralen": "Till centralen",
+   "ringer": "Snabbtelefonen från centralen ringer.",
+   "lampan": "Lampan på snabbtelefonen lyser: starpom har något att säga.",
+   "beslut": "Ert beslut",
+   "bordet": "Kortbordet finns inte i mobilvyn än. Korten spelas som skrivna order under Läget.",
+   "utsikten": "Utsikten finns inte i mobilvyn än. Utkiken rapporterar i loggen.",
+   "almanackan": "Almanackan: {dag} oktober.",
+   "overfart": "Överfarten",
+   "dygn": "{bat}, dygn {dag} av {dygn}",
+   "vantar": "{bat} väntar vid kanten"
+  },
+  "meny": {
+   "ombord": "Gå ombord",
+   "starta": "Starta",
+   "oppna": "Öppna",
+   "byt": "Byt",
+   "tillbaka": "Tillbaka till menyn",
+   "farger": "Spelets vyer i ljusa eller mörka färger. Orden färger, sjökort ljust och sjökort mörkt gör samma sak i spelet."
+  }
+ },
  "talnivaer": [
   "allt",
   "viktigt",

@@ -80,10 +80,14 @@ adressen går före, och på localhost ansluter sidan till `ws://localhost:8802/
 Sidan sparar platsen i rummet och spelarens nyckel i världen (per server), inställningarna och färgerna i
 `localStorage`, och inget annat.
 
-**Telefoner** (`telefon.ts`, planens beslut 8: ett meddelande, ingen layout): är fönstret mindre än 800×500 px eller har
-enheten pekskärm utan mus står en rad längst ned: spelet är byggt för en dator med tangentbord, vrid telefonen om den
-står upp, och vyerna nås med ord eftersom telefonens tangentbord saknar Tab och Esc. Menyn och uppdragen går under
-raden. Stäng sparar valet (`k114.spelaAndå`, samma nyckel som den gamla webbens "Spela ändå", som alltså också räknas).
+**Telefoner** (MV1, 2026-12-23; planens beslut 8): `telefon.ts` avgör när sidan läses in om det är en telefon (pekskärm och en
+kort sida under 500 px, eller pekskärm utan mus, så att också en platta får den), och `main.ts` gör då `mobil/skarm.ts` (`Mobilskarm`) i stället för `Spelskarm`, med samma
+förbindelse, sändningar och order. Datorns vy är orörd, också i ett litet fönster. Se `docs/system/vyer.md`, Mobilvyn.
+
+**Avbrott** (`anslutning.ts`): har klienten en gång varit inne försöker den så länge det behövs, efter 1, 2, 4, 8, 15 och 30 s.
+Tänds skärmen eller kommer nätet tillbaka (`Klient.vakna`) försöker den genast, högst var 8:e sekund (servern tar emot 10
+anslutningar i minuten och adress), och en förbindelse som ser öppen ut men inte svarar inom 3 s byts. Servern
+märker en förbindelse som dött tyst först efter upp till ~40 s och nekar platsen så länge; klienten fortsätter försöka.
 
 ### Ensamspelet i klienten (M6.4)
 
@@ -128,6 +132,10 @@ Linux också).
 ### Kontrollpunkt C (8.1, `docs/BYTET.md` § 4)
 Det som ska vara sant innan klienten tar startsidan (M8, bytet), mätt med Playwright i `web/client/e2e/` och i
 `tester.yml` (jobbet `e2e`, ett jobb per webbläsare: Chromium, Firefox och WebKit; `npm run e2e -- --project=webkit`).
+Mobilvyn provas i fyra projekt till med pekskärm i telefonstorlek (`telefon-chromium`, `telefon-webkit` och `-liggande` av båda;
+`e2e/mobil.spec.ts`), i samma jobb som sin webbläsare. Avbrottet mitt i en jakt går mot en egen server (`e2e/jaktserver.py`) genom en
+ledning som provet kan bryta, laga och frysa (`e2e/ledning.ts`). En emulerad telefon är ingen riktig telefon: tangentbordet,
+urtaget och en app i bakgrunden provas för hand (`docs/TODO.md`).
 Servern och rummen (`duell.spec.ts`, `varlden.spec.ts`) provas bara i Chromium, resten i alla tre.
 
 - **Uppdragen i workern** (punkt 1, `uppdrag.spec.ts`, märkta `@uppdrag`): sedan 7.6 ett urval (kuba-kort, arktis-kort,
@@ -155,12 +163,12 @@ gamla webben") om inget annat står.
 | ordlistan och orderna i menyn | menyns "Order och ordlista" (6.6, `sidor.ts`) | `ensam.spec.ts` |
 | inställningarna (ljud, tal, nivå, frö) | menyns Inställningar (6.6) | `ensam.spec.ts` |
 | frågan innan sidan stängs under ett uppdrag | `beforeunload` i `main.ts` (`Klient.iUppdrag`) | sidan stängs med `runBeforeUnload` |
-| varningen på telefon (`mobileWarning`) | `telefon.ts` (8.2): en rad längst ned, ingen spärr (planens beslut 8) | `e2e/flytt.spec.ts`, `test/telefon.test.ts` |
+| varningen på telefon (`mobileWarning`) | en egen mobilvy i stället (MV1): `telefon.ts`, `mobil/` | `e2e/mobil.spec.ts`, `test/telefon.test.ts`, `test/mobil.test.ts` |
 | Radio Moskva och menyns ljud | `ljud/menyljud.ts` (6.3) | `test/ljud.test.ts` (vitest) |
 
 Avsiktligt borta: talets telefon- och skotteffekt (fanns inte heller i den gamla webben; `say` i Textual har dem),
 sanningsloggen (bara i verkstaden), textstorleken med `ctrl`/`cmd` `+ - 0` (klienten är HTML och följer webbläsarens
-zoom), renderaren (`?renderare=`, bara för xterm.js), "Spela ändå" på telefon (8.2 ger ett meddelande, ingen spärr),
+zoom), renderaren (`?renderare=`, bara för xterm.js), "Spela ändå" på telefon (mobilvyn i stället),
 och `ctrl+q`/menyns Avsluta (en flik stängs med webbläsaren).
 
 **Storleken och starttiden** (punkt 8, provet "storleken och starttiden" i `start.spec.ts`, som skriver siffrorna).

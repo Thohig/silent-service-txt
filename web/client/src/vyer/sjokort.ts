@@ -46,13 +46,16 @@ export class Sjokort implements Vy {
   readonly namn = "sjökort";
   readonly el = el("section", "sjokort kortfarg");
   private rubrik = el("div", "rubrik");
-  private skalrad = el("div", "skalrad");
+  protected skalrad = el("div", "skalrad");
   readonly bild = svg("svg", { role: "img", "aria-label": "Sjökortet" }, "kortet");
   private skala = STANDARD;
-  private folj = true;
-  private mitt: [number, number] = [0, 0];
-  private vy: ChartView | null = null;
+  protected folj = true;
+  protected mitt: [number, number] = [0, 0];
+  protected vy: ChartView | null = null;
   private observator: ResizeObserver | null = null;
+
+  /** Tangenterna i rubriken (telefonen har knappar i stället, mobil/karta.ts). */
+  protected tangenthjalp = " · + − zoom · pilarna flyttar · mellanslag centrerar · * ljust/mörkt · Esc tillbaka";
 
   constructor() {
     this.el.append(el("header", "kortrubrik", this.rubrik, this.skalrad), this.bild, forklaring());
@@ -93,7 +96,7 @@ export class Sjokort implements Vy {
     this.rita();
   }
 
-  private centrum(): [number, number] {
+  protected centrum(): [number, number] {
     return this.folj && this.vy ? [this.vy.own[0], this.vy.own[1]] : [this.mitt[0], this.mitt[1]];
   }
 
@@ -112,7 +115,7 @@ export class Sjokort implements Vy {
     const steg = rutnatSteg(ram.s);
     const noter = v.items.filter((i) => i._typ === "Note").map((n) => n.text);
     text(this.rubrik, ["NAVIGATÖRENS SJÖKORT", v.area_name, v.clock.slice(0, 5), ...noter].join(" · "));
-    text(this.skalrad, `rutnät ${rutnatTal(steg)} nm · N↑${this.folj ? "" : " · ej centrerat"} · + − zoom · pilarna flyttar · mellanslag centrerar · * ljust/mörkt · Esc tillbaka`);
+    text(this.skalrad, `rutnät ${rutnatTal(steg)} nm · N↑${this.folj ? "" : " · ej centrerat"}${this.tangenthjalp}`);
     this.bild.replaceChildren(...ritaHela(ram, v, steg));
   }
 }

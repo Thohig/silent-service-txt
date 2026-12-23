@@ -17,7 +17,8 @@ import { type MenyVal, omradesNamn, type Omradena, Startmeny } from "./meny";
 import { Spelskarm } from "./skarm";
 import type { Borta, HarBat, Omplacerad, Spel } from "./spel";
 import { Tal } from "./tal";
-import { fonstret, telefonvarning } from "./telefon";
+import { Mobilskarm } from "./mobil/skarm";
+import { arTelefon, skarmen } from "./telefon";
 import { type Kropp, lasFarger, lasKort, sattFarger, sattKort } from "./tema";
 
 export const VERSION = "0.1.0";
@@ -38,6 +39,7 @@ export interface Miljo {
   hamta?: (url: string) => Promise<unknown>;   // JSON över http (fetch): världens läge i menyn (5.6); utan: inget läge
   hamtaKort?: HamtaKort;                // områdenas fasta kort (kort/, 7.5); utan: servern skickar dem
   utveckling?: boolean;                 // ?utveckling=1: menyn visar också uppdragen och rummen (7.6)
+  telefon?: boolean;                    // mobilvyn och menyn för telefon (MV1, telefon.ts)
   stilla?: boolean;                     // ?stilla: uppdragets klocka går bara med stega() (bildjämförelsen, bilder/)
 }
 
@@ -56,7 +58,7 @@ export async function hamtaLage(hamta: (url: string) => Promise<unknown>, adress
 export const LAMNA = "Lämna uppdraget? Det går inte att fortsätta det sedan.";
 
 /** Transporten under ett spel: servern (Anslutning) eller workern (LokalAnslutning). */
-type Transport = Pick<Anslutning, "order" | "stang" | "lamna" | "spel">;
+type Transport = Pick<Anslutning, "order" | "stang" | "lamna" | "spel"> & Partial<Pick<Anslutning, "vakna">>;
 
 /** Så länge telegrafklockan får ringa innan ett uppdrag öppnas (s). */
 export const AVFARD_S = 1.5;
@@ -82,6 +84,7 @@ export class Klient {
     sattKort(m.kropp, lasKort(m.forvaring));
     this.installning = lasInstallning(m.forvaring);
     this.gallande(this.installning);
+    m.kropp.classList.toggle("telefon", m.telefon ?? false);
     // ctrl+t (ctrl+l, som texterna visar: ui/keys.py CLIENT_SOUND_KEY) slår av och på allt ljud, i menyn och i spelet
     root.ownerDocument.addEventListener("keydown", (e) => {
       if (!e.ctrlKey || e.altKey || e.metaKey || (e.key !== "t" && e.key !== "l")) return;
@@ -187,13 +190,14 @@ export class Klient {
         bat: () => senasteBat(this.m.forvaring, this.m.adress),
       } } : {}),
       utveckling: this.m.utveckling ?? false,
+      telefon: this.m.telefon ?? false,
       inledning: { sida: (vidare) => new Inledning(vidare), ny: !fel && this.m.forvaring.getItem(INLEDNING_NYCKEL) === null,
         sedd: () => { try { this.m.forvaring.setItem(INLEDNING_NYCKEL, "1"); } catch { /* privat läge: den visas igen */ } } },
       ljud: this.menyljud,
       sidor: {
         installningar: () => new Installningar({ varde: this.installning, andra: (i) => this.andraInstallning(i),
-          senastFro: this.senastFro, ryskRost: this.m.tal.ryskRost }),
-        handbok: () => new Handbok(),
+          senastFro: this.senastFro, ryskRost: this.m.tal.ryskRost, telefon: this.m.telefon ?? false }),
+        handbok: () => new Handbok(this.m.telefon ?? false),
       },
     });
     this.root.replaceChildren(this.menyn.el);
@@ -221,7 +225,7 @@ export class Klient {
 
   /** Spelskärmen för en transport, första gången hälsningen kommer. */
   private visaSkarm(a: Transport, lamnaText: string, lamna: () => void): Spelskarm {
-    const skarm = new Spelskarm(a, this.m.tal, this.m.kropp, this.m.forvaring);
+    const skarm = new (this.m.telefon ? Mobilskarm : Spelskarm)(a, this.m.tal, this.m.kropp, this.m.forvaring);
     this.skarm = skarm;
     skarm.ljudet = (pa) => this.ljudet(pa);
     this.stangSpeletsLjud();
@@ -239,9 +243,9 @@ export class Klient {
     };
     const knapp = el("button", "lamna", lamnaText);
     knapp.addEventListener("click", lamna);
-    skarm.huvudrad.el.append(knapp);
+    skarm.lamnaKnapp(knapp);
     this.root.replaceChildren(skarm.el);
-    skarm.orderrad.input.focus();
+    skarm.fokus();
     return skarm;
   }
 
@@ -255,7 +259,7 @@ export class Klient {
           else status.textContent = `Kommer inte fram (${skal}). Försöker igen om ${igen} s …`;
           return;
         }
-        this.skarm.logg.system("", igen === null ? `Förbindelsen är borta: ${skal}.` : `Förbindelsen bröts (${skal}). Försöker igen om ${igen} s …`);
+        this.skarm.nere(skal, igen);
       },
     };
   }
@@ -380,6 +384,11 @@ export class Klient {
       nar: `klockan ${klocka(spel.klocka).slice(0, 5)}` });
   }
 
+  /** Sidan syns igen eller nätet är tillbaka: förbindelsen prövas genast (Anslutning.vakna). */
+  vakna(): void {
+    this.anslutning?.vakna?.();
+  }
+
   /** Stilla (?stilla): uppdraget `s` spelsekunder framåt. Falskt: inget stilla uppdrag. */
   stega(s: number): boolean {
     return this.anslutning instanceof LokalAnslutning && this.anslutning.stega(s);
@@ -439,7 +448,11 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
     },
     stilla: new URLSearchParams(window.location.search).has("stilla"),
     utveckling: new URLSearchParams(window.location.search).get("utveckling") === "1",
+    telefon: arTelefon(skarmen(window)),
   });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) klient.vakna(); });
+  window.addEventListener("pageshow", () => klient.vakna());
+  window.addEventListener("online", () => klient.vakna());
   // bildjämförelsen (web/client/bilder/): provet stegar det stilla uppdraget
   if (new URLSearchParams(window.location.search).has("stilla")) {
     (window as unknown as { k114Stega: (s: number) => boolean }).k114Stega = (s) => klient.stega(s);
@@ -452,9 +465,6 @@ if (typeof document !== "undefined" && document.getElementById("app") && typeof 
   });
   // ?scenario=kuba: uppdraget direkt, ensam i workern (som --scenario i Textual-versionen)
   // ?omrade=karibien: världens område över servern direkt (menyns rad Världen, 5.6)
-  // på telefon (eller i ett litet fönster) en rad om att spelet är för dator, tills spelaren stänger den (8.2)
-  const varning = telefonvarning(fonstret(window), window.localStorage);
-  if (varning) document.body.append(varning);
   const sok = new URLSearchParams(window.location.search);
   const scenario = sok.get("scenario");
   const omrade = sok.get("omrade");
