@@ -16,6 +16,7 @@ import { bild, type Ruta } from "./menybild";
 import { batRad, omplaceradText, type Senast, VARLDEN_SLUT } from "./minbat";
 import type { Omplacerad } from "./spel";
 import { hunna, MENY, meddelande, radioVid, remsaVid, sandning, stilCss, VARLDSNIVA } from "./menytext";
+import { type Klientsprak, ra, T } from "./sprak";
 import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
 
 export interface MenyVal { oppning: Oppning }
@@ -194,6 +195,7 @@ export interface MenyOpts {
   varlden?: Varlden;                    // 5.6: världens områden över servern
   inledning?: { sida: (vidare: () => void) => Sida; ny: boolean; sedd: () => void };   // 7.6: ny: visas genast
   utveckling?: boolean;                 // ?utveckling=1: uppdragen och rummen också
+  sprak?: { nu: Klientsprak; byt: () => void };   // spelaren får välja språk (sprak.ts); utan: ingen rad
   telefon?: boolean;                    // MV1: ett tryck fäller ut raden, och en knapp startar den
   forst?: string | null;                // raden som är markerad först (efter ett fel: den som valdes)
 }
@@ -222,6 +224,9 @@ type Rad =
   | { typ: "val"; id: string; etikett: string; langd?: string; fet?: boolean; omrade?: string; verkstad?: boolean; beskrivning: () => Node[]; valj: () => void };
 
 type Variant = (typeof MENY.uppdrag)[number]["varianter"][number];
+
+/** Raden för språket, på båda språken. */
+export const SPRAKRAD: Record<Klientsprak, string> = { sv: "Språk / Language: svenska", en: "Language / Språk: English" };
 
 const TANGENTER = "↑ ↓ välj · Enter starta eller öppna · dubbelklick öppnar";
 
@@ -286,10 +291,10 @@ export class Startmeny {
     this.el.style.setProperty("--m-lista", `${MENY.lista_bredd}ch`);
     this.el.style.setProperty("--m-etikett", `${MENY.etikett_bredd}ch`);
     this.el.tabIndex = -1;
-    this.kod.placeholder = "KOD";
+    this.kod.placeholder = T("KOD");
     this.kod.maxLength = 8;
     this.kod.autocomplete = "off";
-    this.kod.setAttribute("aria-label", "Rummets kod");
+    this.kod.setAttribute("aria-label", T("Rummets kod"));
     this.kod.addEventListener("input", () => { this.kod.value = stadaKod(this.kod.value); });
     this.el.classList.toggle("telefon", o.telefon ?? false);
     this.bygg();
@@ -343,7 +348,7 @@ export class Startmeny {
   private visaKaptenerna(): void {
     for (const [i, r] of this.rader.entries()) {
       if (r.typ !== "val" || !r.omrade) continue;
-      this.noder[i]!.querySelector(".langd")!.textContent = kaptenerna(r.omrade, this.lage);
+      this.noder[i]!.querySelector(".langd")!.textContent = T(kaptenerna(r.omrade, this.lage));
       if (r.verkstad) this.noder[i]!.hidden = !this.lage?.omraden.some((o) => o.nyckel === r.omrade);
     }
   }
@@ -425,10 +430,13 @@ export class Startmeny {
         valj: () => {
           sattFarger(kropp, aktuella(kropp) === "ljusa" ? "morka" : "ljusa", this.o.lager ?? null);
           const namn = `Färger i spelet: ${NAMN[aktuella(kropp)]}`;
-          this.noder[this.vald]!.querySelector(".etikett")!.textContent = namn;
-          this.noder[this.vald]!.setAttribute("aria-label", namn);
+          this.noder[this.vald]!.querySelector(".etikett")!.textContent = T(namn);
+          this.noder[this.vald]!.setAttribute("aria-label", T(namn));
         } });
     }
+    if (this.o.sprak) this.rader.push({ typ: "val", id: "_sprak", etikett: SPRAKRAD[this.o.sprak.nu], fet: true,
+      beskrivning: () => [el("p", "dim", ra("English or Swedish: the crew's reports, the orders and the menus. The page reloads.")),
+        el("p", "dim", ra("Engelska eller svenska: rapporterna, orderna och menyerna. Sidan laddas om."))], valj: this.o.sprak.byt });
 
     for (const [i, r] of this.rader.entries()) {
       let n: HTMLElement;
@@ -438,7 +446,7 @@ export class Startmeny {
       else {
         n = el("div", r.fet ? "val fet" : "val", el("span", "etikett", r.etikett), el("span", "langd", r.langd ?? ""));
         n.setAttribute("role", "option");
-        n.setAttribute("aria-label", r.etikett);
+        n.setAttribute("aria-label", T(r.etikett));
         n.dataset["id"] = r.id;
         n.addEventListener("click", () => this.markera(i));
         if (!this.o.telefon) n.addEventListener("dblclick", () => { this.markera(i); r.valj(); });
@@ -513,7 +521,7 @@ export class Startmeny {
   /** Beskrivningen under raden, och knappen som gör det Enter gör på en dator. */
   private fallUt(n: HTMLElement, r: Extract<Rad, { typ: "val" }>): void {
     const M = ORD.mobil.meny;
-    const knapp = el("button", "stor", r.omrade || r.id === "_fortsatt" ? M.ombord : r.id === "_farger" ? M.byt
+    const knapp = el("button", "stor", r.omrade || r.id === "_fortsatt" ? M.ombord : r.id === "_farger" || r.id === "_sprak" ? M.byt
       : ["_installningar", "_handbok", "_inledning"].includes(r.id) ? M.oppna : M.starta);
     knapp.type = "button";
     knapp.addEventListener("click", () => r.valj());
@@ -551,7 +559,7 @@ export class Startmeny {
       tillbaka.addEventListener("click", () => this.stangSida());
       this.kropp.append(tillbaka);
     }
-    this.tangenter.textContent = sida.tangentRad;
+    this.tangenter.textContent = T(sida.tangentRad);
     sida.fokus();
   }
 
@@ -560,7 +568,7 @@ export class Startmeny {
     this.sida = null;
     this.kropp.classList.remove("med-sida");
     this.kropp.replaceChildren(...this.listan);
-    this.tangenter.textContent = TANGENTER;
+    this.tangenter.textContent = T(TANGENTER);
     const id = this.markerad;
     if (id) this.markeraId(id);                // listans text kan ha ändrats, och fokus tillbaka
     this.el.focus();
@@ -621,7 +629,7 @@ export class Startmeny {
       const delar: Node[] = [el("span", "skylt", ` ${F.skylt} `)];
       if (!remsa.tom) {
         delar.push(el("span", "avsandare", ` ${F.avsandare} ${m.stampel} `),
-          el("span", "rulla", el("span", "text", m.text.slice(0, remsa.tecken), remsa.skriver && lit ? el("span", "markor", "█") : "")));
+          el("span", "rulla", el("span", "text", ra(m.text.slice(0, remsa.tecken)), remsa.skriver && lit ? el("span", "markor", "█") : "")));
       }
       this.remsa.replaceChildren(...delar);
     }

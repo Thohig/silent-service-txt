@@ -12,6 +12,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable, ClassVar, Iterable
 
+from .en.order import ordforrad, svensk_order
+
 TIME_SCALES = (1, 2, 5, 10, 30, 60)
 REST_SCALE = 10             # snabbare än så bara när starpom har befälet
 
@@ -120,8 +122,9 @@ def desig(s: str | None) -> str | None:
 
 
 # Flera order på en rad: "kurs 090, fart 5; djup 100" eller "kurs 090 och fart 5".
+# "and" som "och": båda språken gäller alltid (sim/en/order.py).
 # Komma följt av en siffra är decimalkomma ("fart 5,5") och delar inte.
-_ORDER_SEP = re.compile(r"\s*;\s*|\s*,(?!\d)\s*|\s+och\s+", re.IGNORECASE)
+_ORDER_SEP = re.compile(r"\s*;\s*|\s*,(?!\d)\s*|\s+(?:och|and)\s+", re.IGNORECASE)
 
 
 def split_orders(text: str) -> list[str]:
@@ -163,23 +166,32 @@ class CommandRegistry:
                 if isinstance(order, Unknown) and not order.text:
                     order = Unknown(text, order.reason)
                 return order
+        if (sv := svensk_order(t)) is not None and sv != t:     # en engelsk order (sim/en/order.py): blir den svenska
+            order = self.parse(sv)
+            return Unknown(text, order.reason) if isinstance(order, Unknown) else order
         return Unknown(text)
 
     def guess(self, text: str) -> str | None:
         """Menade kaptenen något annat? En felstavad order med ett ord bytt mot det närmaste ordet i
         ordförrådet (`difflib`), eller två ord ihopskrivna, som då går att tolka. Aldrig vapen eller
         avbryt uppdraget (det föreslås inte som ja-order), och aldrig svar på förslag (ja, nej)."""
-        import difflib
         words = normalize(text).split()
         if not words:
             return None
         if self._vocab is None:
             self._vocab = sorted({w for s in self._specs
                                   for w in re.findall(r"[a-zåäö]{3,}", s.pattern + " " + s.help)})
+        if (cand := self._guess(words, self._vocab)) is not None:
+            return cand
+        cand = self._guess(words, ordforrad())                  # ett engelskt ord felskrivet: den svenska ordern
+        return cand and (svensk_order(cand) or cand)
+
+    def _guess(self, words: list[str], vocab: list[str]) -> str | None:
+        import difflib
         tries: list[list[str]] = []
         for i, w in enumerate(words):
             if len(w) >= 3 and w.isalpha():
-                for c in difflib.get_close_matches(w, self._vocab, n=3, cutoff=0.75):
+                for c in difflib.get_close_matches(w, vocab, n=3, cutoff=0.75):
                     tries.append(words[:i] + [c] + words[i + 1:])
         for i in range(len(words) - 1):
             tries.append(words[:i] + [words[i] + words[i + 1]] + words[i + 2:])
@@ -188,7 +200,7 @@ class CommandRegistry:
             order = self.parse(cand)
             # ja/nej/vad föreslås gissas aldrig: frågan "Menade ni …?" skulle ersätta förslaget den gällde
             if not isinstance(order, (Unknown, Quit, AcceptSuggestion, DeclineSuggestion, AskSuggestion)) \
-                    and not order.WEAPON and cand != normalize(text):
+                    and not order.WEAPON and ws != words:
                 return cand
         return None
 

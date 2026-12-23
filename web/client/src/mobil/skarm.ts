@@ -20,6 +20,7 @@ import { Karta } from "./karta";
 import { Kontakter } from "./kontakter";
 import { Styr } from "./styr";
 import { foljYtan } from "./yta";
+import { T } from "../sprak";
 
 const M = ORD.mobil;
 export const FLIKAR = ["laget", "styr", "karta", "kontakter", "hytten"] as const;
@@ -65,7 +66,7 @@ export class Mobilskarm extends Spelskarm {
     const laget = el("section", "flik laget", this.lagesrad, this.logg.el, this.skrivraden());
     this.flikar = { laget: { el: laget, visa: (spel) => this.visaLagesrad(spel), lamna: () => {} }, styr, karta, kontakter: lista, hytten: hytt };
     this.flikrad.setAttribute("role", "tablist");
-    this.flikrad.setAttribute("aria-label", M.flikarna);
+    this.flikrad.setAttribute("aria-label", T(M.flikarna));
     for (const f of FLIKAR) {
       const b = el("button", `f-${f}`, M.flikar[f]);
       b.type = "button";
@@ -99,7 +100,7 @@ export class Mobilskarm extends Spelskarm {
   private skrivraden(): HTMLElement {
     const i = this.orderrad.input;
     this.orderrad.behallFokus = false;
-    i.placeholder = M.skriv;
+    i.placeholder = T(M.skriv);
     i.setAttribute("autocapitalize", "none");
     i.setAttribute("autocorrect", "off");
     i.enterKeyHint = "send";

@@ -9,6 +9,7 @@ import { heltal } from "../format";
 import ORD from "../ord.json";
 import type { Spel } from "../spel";
 import type { Klickorder } from "./instrumentorder";
+import { T } from "../sprak";
 
 const G = ORD.central.order;
 
@@ -105,7 +106,7 @@ export class Knappar {
     for (const g of grupper) {
       const grupp = el("div", "knappgrupp", smal ? null : el("span", "gruppnamn", g.namn));
       grupp.setAttribute("role", "group");
-      grupp.setAttribute("aria-label", g.namn);
+      grupp.setAttribute("aria-label", T(g.namn));
       const par = el("div", "knapppar");
       for (const k of g.knappar) par.append(this.knapp(k));
       grupp.append(par);

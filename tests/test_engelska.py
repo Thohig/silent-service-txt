@@ -1,0 +1,183 @@
+"""Engelskan (sim/en/, docs/ENGELSKA.md): språket är spelarens, inte spelets."""
+import json
+
+import pytest
+
+from sim import en
+from sim.en.ordbok import Ordbok
+from sim.net import Room
+
+
+def _spela(sprak: tuple[object, object], order=("djup 60", "status", "kurs 090")) -> tuple[Room, list[list[dict]]]:
+    """Ett rum med två kaptener, var sitt språk; det som sänts till dem."""
+    room = Room("duell-ovning", 3)
+    platser = [room.take(), room.take()]
+    ut: list[list[dict]] = [[], []]
+    for p, s in zip(platser, sprak):
+        p.speak(s)
+    for o in order:
+        for p in platser:
+            p.handle(json.dumps({"op": "command", "a": [o]}))
+        for _ in range(20):
+            room.advance(1.0)
+        for i, p in enumerate(platser):
+            if (text := p.push()) is not None:
+                ut[i].append(json.loads(text)["push"])
+    return room, ut
+
+
+def _rapporter(sant: list[dict]) -> list[dict]:
+    return [e["f"]["report"]["f"] for s in sant for e in s["ev"] if "report" in e["f"]]
+
+
+def test_two_captains_can_play_in_different_languages():
+    """Den ena på engelska och den andra på svenska i samma hav: bara texten skiljer, och havet är detsamma."""
+    ref, svenska = _spela((None, "sv"))
+    room, ut = _spela(("en", None))
+    assert _rapporter(ut[1]) == _rapporter(svenska[1])                  # den svenska märker inget
+    a, b = _rapporter(ut[0]), _rapporter(svenska[0])
+    assert [(r["type"], r["t_due"], r["speech"], r["rank"], r["spoken"]) for r in a] \
+        == [(r["type"], r["t_due"], r["speech"], r["rank"], r["spoken"]) for r in b]
+    assert a and all(r["text"] for r in a)
+    assert json.dumps(room.games[0].to_state()) == json.dumps(ref.games[0].to_state())
+
+
+@pytest.mark.parametrize("begart", [None, "fr", 7, ["en"], "EN"])
+def test_an_unknown_language_is_swedish(begart):
+    """En äldre klient säger inget språk och får svenska, som förut."""
+    assert en.giltigt(begart) == "sv"
+
+
+def test_the_dictionary_rules():
+    b = Ordbok({"djup {n} m": "depth {} m", "{} i {}": "{1}'s {0}", "god": "good", "djup {} m under {}": "{} m under {}"})
+    assert b("djup 6,5 m") == "depth 6.5 m"
+    assert b("Djup 60 m · god") == "Depth 60 m · good"
+    assert b("GOD") == "GOOD"
+    assert b("djup 60 m under isen") == "60 m under isen" and b.saknas("djup 60 m under isen") == ("isen",)
+    assert b("god i god") == "good's good"
+
+
+# ---------------------------------------------------------------------- orderna (E2)
+def _register():
+    from sim.game import build_registry
+    from sim.stations import DEFAULT_STATIONS
+    return build_registry(DEFAULT_STATIONS)
+
+
+# Engelskan ur ordlistan (docs/ENGELSKA_ORDLISTA.md, avsnitt 1) och den svenska ordern den är
+ORDERNA = {
+    "yes": "ja", "y": "ja", "aye aye": "ja", "no": "nej", "belay that": "nej", "recommendations": "förslag",
+    "other recommendation": "annat förslag", "recommendation from sonar": "förslag sonar",
+    "engine room recommendation": "förslag maskin", "recommendation from the xo": "förslag starpom", "time 5": "tid 5",
+    "abort mission": "avbryt uppdraget", "end patrol confirmed": "avsluta patrullen bekräftat", "help": "hjälp",
+    "course 090": "kurs 090", "c 090": "kurs 090", "steer 090": "kurs 090", "port 30": "babord 30",
+    "stbd 30": "styrbord 30", "come left 30": "babord 30", "come right 15": "styrbord 15", "speed 5": "fart 5",
+    "sp 5.5": "fart 5,5", "make 5 knots": "fart 5", "all stop": "stopp", "stop engines": "stopp", "astern 3": "back 3",
+    "slow astern": "sakta back", "half astern": "halv back", "back full": "full back", "depth 100": "djup 100",
+    "make depth 100 meters": "djup 100", "periscope depth": "periskopdjup",
+    "antenna depth": "antenndjup", "surface": "ytläge", "take her up": "ytläge", "take a fix": "fix",
+    "star sight": "stjärnfix", "bottom fix": "bottenfix", "where are we?": "position", "current": "ström",
+    "sounding": "ekolod", "ice picture": "isekolod", "go to the polynya": "vak", "drift station": "drivstationen",
+    "go to the drift station": "drivstationen", "attack S-1": "anfall S-1", "attack position s-1": "anfall S-1",
+    "waiting position": "väntläget", "go to the waiting position": "väntläget", "fairway": "farleden",
+    "pilot out": "farleden", "trail S-1": "följ S-1", "course for the anchorage": "kurs mot ankarplatsen",
+    "head for wreck 2": "kurs mot vrak 2", "steer for north-7": "drivstationen", "course for Lady Isle": "kurs mot lady isle",
+    "course for K-119 at the start": "kurs mot k-119 vid start", "bottom": "botten", "settle on the bottom": "botten",
+    "creep motor": "smygmotor", "creep": "smygmotor", "turbine": "turbin", "start the reactor": "starta reaktorn",
+    "shut down the reactor": "stäng reaktorn", "emergency blow": "nödblåsning", "blow all main ballast": "nödblåsning",
+    "damage report": "maskin", "engine room": "maskin", "ventilate the boat": "ventilera", "go active": "aktiv sonar",
+    "radar sweep": "radar", "situation": "läget", "what's the situation?": "läget", "report": "läget",
+    "take pictures": "foto", "periscope": "periskop", "up periscope": "periskop", "look at S-3": "periskop S-3",
+    "look 047": "periskop 047", "periscope up": "periskop upp", "down periscope": "periskop ned",
+    "high power": "hög förstoring", "train the periscope on S-3": "vrid periskopet mot S-3", "train 047": "vrid periskopet 047",
+    "send short report": "sänd kort rapport", "report S-1": "sänd rapport om S-1", "send report on S-1": "sänd rapport om S-1",
+    "send report": "sänd rapport", "transmit": "sänd rapport", "radio traffic": "radio", "monitor traffic": "avlyssna",
+    "radio moscow": "radio moskva", "solution S-1": "lösning S-1", "fire at S-1": "eld S-1", "fire one at S-1": "eld tub 1 mot S-1",
+    "fire tube 1 course 045": "eld tub 1 kurs 045", "fire tubes 1-2 at S-1": "eld tub 1-2 mot S-1", "spread S-1": "salva S-1",
+    "load tube 7 with SET-53": "ladda tub 7 SET-53", "torpedo room": "torped", "tubes": "tuber",
+    "torpedoes in the water": "torpeder", "firing solution S-1": "skjutlösning S-1", "launch decoy": "skenmål",
+    "cut the wire on tube 1": "kapa tråden på tub 1", "cut wire": "kapa tråden", "starpom has the conn": "starpom har befälet",
+    "I have the conn": "jag har befälet", "to the control room": "till centralen", "call control": "ring centralen",
+    "answer the phone": "svara", "turn in": "sov", "call me at 04:30": "väck mig 04:30", "wake me at 0430": "väck mig 04:30",
+    "wardroom": "mässen", "leave the wardroom": "lämna mässen", "play 3": "lägg 3", "beat 3": "slå 3", "take": "ta upp",
+    "pass": "klar", "new deal": "ny giv", "play on": "spela vidare", "go to the torpedo room": "gå torpedrummet",
+    "go to 4": "gå 4", "go to the radio room": "gå radiohytten", "go to the tower": "gå tornet", "trim the boat": "trimma",
+    "trim report": "trim", "stop trimming": "trim stopp", "hover": "ligg still", "nuclear council": "kärnvapenråd",
+    "pump the bilges": "länsa", "secure the bilge pumps": "läns stopp", "repair rudder first": "reparera roder först",
+    "repair planes": "reparera djuproder", "request mission reconnaissance": "begär uppdrag spaning",
+    "request norwegian sea": "begär norska havet", "request relocation B-130": "begär omplacering B-130",
+    "staff yes": "staben ja", "handling trials": "manöverprov", "tour": "rundtur", "go on": "vidare",
+    "end tour": "rundtur slut", "passage deep": "överfart djupt", "deep and slow": "djupt och långsamt",
+    "below the layer": "under skiktet",
+}
+
+
+def test_english_orders_are_the_swedish_ones():
+    r = _register()
+    fel = {e: (r.parse(e), r.parse(s)) for e, s in ORDERNA.items() if r.parse(e) != r.parse(s)}
+    assert fel == {}
+
+
+@pytest.mark.parametrize("order,svenska", [("status", "maskin"), ("trim", "trimrapport"), ("report", "läget"),
+                                           ("s 5", "S-5"), ("f 5", "fart 5"), ("n", "nej")])
+def test_the_words_that_both_languages_use(order, svenska):
+    """Krockarna: svenskans betydelse står kvar, och `report` ensamt sänder aldrig."""
+    r = _register()
+    assert r.parse(order) == r.parse(svenska)
+
+
+def test_no_english_order_takes_a_swedish_one():
+    """Allt som går att skriva på svenska tolkas utan engelskan: de svenska mönstren prövas först."""
+    from sim.en import order as eo
+    from sim.orders import Unknown, normalize
+    r = _register()
+    for sv in ORDERNA.values():
+        assert not isinstance(r.parse(sv), Unknown), sv
+        assert any(s.regex.fullmatch(normalize(sv)) for s in r._specs), sv
+    # och engelskan är alltid en order som finns: ingen rad i tabellen leder ut i tomma intet
+    for e in ORDERNA:
+        sv = eo.svensk_order(normalize(e))
+        assert sv is None or any(s.regex.fullmatch(normalize(sv)) for s in r._specs) or " och " in sv, (e, sv)
+
+
+def test_an_order_that_cannot_be_given_says_why_as_in_swedish():
+    r = _register()
+    for e, s in {"speed -3": "fart -3", "course 400": "kurs 400", "time 7": "tid 7"}.items():
+        assert r.parse(e).reason == r.parse(s).reason != "" and r.parse(e).text == e
+
+
+def test_several_english_orders_on_a_line():
+    from sim.orders import split_orders
+    r = _register()
+    assert [r.parse(p) for p in split_orders("course 090, speed 5.5; depth 100 and creep motor")] \
+        == [r.parse(p) for p in split_orders("kurs 090, fart 5,5; djup 100 och smygmotor")]
+
+
+def test_a_misspelled_english_order_is_guessed_but_never_a_weapon():
+    r = _register()
+    for skrivet, order in {"coarse 090": "kurs 090", "periscope dept": "periskopdjup", "creap motor": "smygmotor",
+                           "decoi": "skenmål"}.items():
+        assert r.guess(skrivet) == order
+    for skrivet in ("fier at s-1", "fire tueb 1 at s-1", "salvvo s-1", "nuclear councill", "spred s-1", "shoott s-1", "abotr mission"):
+        assert r.guess(skrivet) is None, skrivet
+    # felstavad svenska gissas som förut
+    assert r.guess("krus 090") == "kurs 090" and r.guess("djpu 100") == "djup 100"
+
+
+def test_every_order_shown_in_english_can_be_typed():
+    """Förslagen, frågorna och hjälpen visar ordern på engelska: skriver spelaren den så är det samma order."""
+    from sim.en import order as eo, ord_order, tr
+    from sim.orders import Unknown
+    r = _register()
+    fel = {}
+    for sv in set(ORDERNA.values()) | {k for k in ord_order.ORD if "{" not in k and "(" not in k and "<" not in k}:
+        if isinstance(a := r.parse(sv), Unknown) or eo.KLIENTORD.get(tr(sv)) == sv:
+            continue
+        if r.parse(tr(sv)) != a:
+            fel[sv] = tr(sv)
+    assert fel == {}
+
+
+def test_the_help_is_english():
+    r = _register()
+    assert [h for s in r._specs if (h := s.help) and en.saknas(h)] == []

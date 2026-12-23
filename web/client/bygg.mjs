@@ -20,6 +20,8 @@ for (const size of [32, 180]) copyFileSync(join(here, "..", "..", "ikon", `k114-
 copyFileSync(join(here, "social-preview.png"), join(out, "social-preview.png"));
 // fartygens konturer i utsikten (web/siluetter/): hämtas när spelet börjar, inte med startsidan
 copyFileSync(join(here, "siluetter.json"), join(out, "siluetter.json"));
+// den engelska ordboken (web/exportera.py ur sim/en/): hämtas bara av den som spelar på engelska (src/sprak.ts)
+copyFileSync(join(here, "src", "ord.en.json"), join(out, "ord.en.json"));
 mkdirSync(join(out, "flerspel"), { recursive: true });
 copyFileSync(join(here, "flerspel.html"), join(out, "flerspel", "index.html"));
 for (const f of readdirSync(join(here, "fonts"))) {

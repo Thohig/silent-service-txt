@@ -24,6 +24,7 @@ import { Oversikt } from "./vyer/oversikt";
 import { PANELVYER, tabOrdning, type Vy, VYER } from "./vyer/vy";
 import { LOGGRAD, PANELRUBRIK, VYRAD } from "./vyer/vyord";
 import ORD from "./ord.json";
+import { T } from "./sprak";
 import { aktuella, bytKort, type Kortfarger, KORT_TANGENT, KORTNAMN, type Kropp, type Lager, NAMN, sattFarger, sattKort } from "./tema";
 
 const NIVATEXT = ORD.talniva_text as Record<string, string>;
@@ -675,7 +676,7 @@ export class Spelskarm {
     this.loggbok.oppna(false, true);
     if (this.efterSlut) {
       const tillbaka = this.efterSlut;
-      this.orderrad.input.placeholder = BEFAL.slut;
+      this.orderrad.input.placeholder = T(BEFAL.slut);
       this.orderrad.tom = () => tillbaka();
     }
   }

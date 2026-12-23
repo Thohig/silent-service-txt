@@ -206,14 +206,16 @@ def main() -> int:
             client = ROOT / CLIENT
             if cmd == "kontrakt":
                 before = git("status", "--porcelain", "--", "web/client/src/kontrakt.ts", "web/client/src/ord.json",
+                             "web/client/src/ord.en.json", "web/client/test/ord.en.prov.json",
                              "web/client/test/fixturer")
                 for script in ("typer.py", "fixturer.py", "exportera.py"):
                     subprocess.run([sys.executable, str(ROOT / "web" / script)], cwd=ROOT, check=True,
                                    capture_output=True)
                 after = git("status", "--porcelain", "--", "web/client/src/kontrakt.ts", "web/client/src/ord.json",
+                             "web/client/src/ord.en.json", "web/client/test/ord.en.prov.json",
                              "web/client/test/fixturer")
                 if after != before:
-                    print("  kontraktet ändrades: ta med web/client/src/kontrakt.ts och web/client/test/fixturer i commiten")
+                    print("  kontraktet ändrades: ta med web/client/src (kontrakt.ts, ord.json, ord.en.json) och web/client/test/fixturer i commiten")
             if not (client / "node_modules").exists():
                 subprocess.run(["npm", "ci"], cwd=client, check=True)
             cmd = ["npm", "run", "check"]

@@ -21,7 +21,7 @@ interface Pyodide {
   loadPackage(p: string | string[]): Promise<void>;
   unpackArchive(b: ArrayBuffer, format: string, o: { extractDir: string }): void;
   runPython(code: string): unknown;
-  pyimport(name: string): { Ensam: (key: string, seed?: number, still?: boolean) => Ensam; FRAME_S: number };
+  pyimport(name: string): { Ensam: (key: string, seed?: number, still?: boolean, sprak?: string) => Ensam; FRAME_S: number };
 }
 interface WorkerScope {
   postMessage(m: FranWorker): void;
@@ -82,7 +82,7 @@ async function start(m: Extract<TillWorker, { op: "start" }>): Promise<void> {
   const mod = py.pyimport("worker");
   frameMs = mod.FRAME_S * 1000;
   stilla = m.stilla === true;
-  ensam = mod.Ensam(m.scenario, m.seed ?? undefined, stilla);   // null blir jsnull i Pyodide, undefined None
+  ensam = mod.Ensam(m.scenario, m.seed ?? undefined, stilla, m.sprak ?? "sv");   // null blir jsnull i Pyodide, undefined None
   post({ typ: "msg", data: ensam.hello() });
   vakten();
 }

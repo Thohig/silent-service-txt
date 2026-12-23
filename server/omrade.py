@@ -747,7 +747,7 @@ class Area:
               chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
               offers: list[str] | None = None, tell: bool = True,
               barred: float | None = None, same: list[str] | None = None,
-              captain: str | None = None) -> list[tuple[int, str, str]]:
+              captain: str | None = None, sprak: str | None = None) -> list[tuple[int, str, str]]:
         """En spelare går in med sin nyckel (`spelare.py`), som klienten skapat och sparat innan. Båten som hör till
         nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan nyckel får en båt som har en ägare.
         Utan nyckel (eller en som inte ser ut som en) går ingen in: servern skapar aldrig nyckeln själv, för en båt
@@ -758,6 +758,7 @@ class Area:
         ended: varför kaptenens förra båt är borta när området inte vet det (lobbyn: hamnen stängde, `server/hamnen.py`).
         offers: det starpom inte erbjudit spelaren förut (klienten minns, H2).
         same: spelarna (nycklarnas SHA-256) som gått in från samma nät, för epoken en och samma kapten (`_captain`).
+        sprak: språket kaptenen valt (`net.Seat.speak`).
         captain: kaptenens nummer i den gemensamma världen (lobbyn, V1); utan det räknar området själv.
         barred: när den som staben nyss omplacerat får begära och rösta igen (unix-tid, lobbyns spärrlista, A4).
         Har hans plats gått till en annan (`taken`) och lobbyn inte kvitterat får han ingen ny båt utan att veta varför:
@@ -809,6 +810,7 @@ class Area:
             self.captains[h] = captain
         self.room.captain(n, captain or self._captain(h, addr, same))
         self.room.take(token=seat.token, chart=chart)
+        seat.speak(sprak)
         new = self.owners[n] is None
         self.owners[n] = h
         self.seen[n] = time.time()
@@ -1479,7 +1481,8 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                     if op == "enter":
                         emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr"), msg.get("kort"),
                                         msg.get("overfart"), msg.get("slut"), msg.get("erbjud"),
-                                        bool(msg.get("besked", True)), msg.get("omplacerad"), msg.get("samma"), msg.get("kapten")))
+                                        bool(msg.get("besked", True)), msg.get("omplacerad"), msg.get("samma"), msg.get("kapten"),
+                                        msg.get("sprak")))
                     elif op == "varlden":           # världens läge (V1)
                         emit(area.world_state(msg))
                     elif op == "varldstakt":        # taket för takten (V2)
@@ -1580,6 +1583,7 @@ class AreaProcess:
         self.recalled, self.departed, self.arrived, self.taken = recalled, departed, arrived, taken
         self.moved, self.barred, self.same = moved, barred, same
         self.conns: set[int] = set()
+        self.sprak: dict[int, str] = {}             # anslutningarna som inte är svenska (`Areas.sprak`)
         # anslutningarna som har en båt (hälsningen har kommit), inte de som väntar vid kanten eller just fått nej:
         # bara de räknas mot områdets `BOATS`
         self.aboard: set[int] = set()
@@ -1712,6 +1716,8 @@ class AreaProcess:
         self.conns.add(c)
         msg = {"op": "enter", "c": c, "player": player, "addr": addr, "kort": chart, "slut": ended, "erbjud": offers,
                "besked": tell}
+        if c in self.sprak:                         # kaptenen har valt engelska
+            msg["sprak"] = self.sprak[c]
         if self.barred is not None and valid_key(player) and (until := self.barred(owner(player))) is not None:
             msg["omplacerad"] = until
         if valid_key(player):
@@ -1794,6 +1800,7 @@ class Areas:
         self.moved, self.barred, self.same = moved, barred, same
         self.rng = rng or random.Random()
         self.open: dict[str, AreaProcess] = {}
+        self.sprak: dict[int, str] = {}             # anslutningens språk när det inte är svenska (lobbyn)
         self._lock = asyncio.Lock()
         self._loading: AreaProcess | None = None    # processen som startades senast: nästa väntar tills den är laddad (V2)
         limit = memory_limit()
@@ -1857,6 +1864,7 @@ class Areas:
             p = AreaProcess(key, area_path(self.root, key), self.rng.randrange(1_000_000), self.deliver,
                             self.recalled, self.departed, self.arrived, self.taken, self.moved, self.barred, self.same,
                             world, self._heard)
+            p.sprak = self.sprak
             await p.start()
             self._loading = p
             self.open[key] = p

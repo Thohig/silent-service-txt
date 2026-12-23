@@ -2,6 +2,7 @@
 // order. Platsens nyckel sparas så att en tappad förbindelse (eller en omladdad sida) tar tillbaka samma båt. I världen
 // är det spelarens nyckel (M5.2, server/spelare.py): anonym, ingen inloggning, och båten hör till den.
 import type { Kortfil } from "./kortfil";
+import { engelska } from "./sprak";
 import { type Borta, type HarBat, type Omplacerad, type Overfart, ServerFel, Spel, type Handelse } from "./spel";
 
 export const MAX_ORDER = 200;            // net.py MAX_ORDER_CHARS: längre stänger förbindelsen
@@ -234,7 +235,8 @@ export class Anslutning {
       // `igen`: tillbaka efter ett avbrott, till båten där den är nu (har den gått på en överfart följer vi med)
       const igen = this.oppning.op === "enter" && this.haftHello;
       const ersatter = this.forb !== null ? { ersatter: this.forb } : {};     // det som ännu kommer på den gamla gäller inte
-      ws.send(JSON.stringify({ ...this.oppning, ...(igen ? { igen: true } : {}), ...ersatter }));
+      ws.send(JSON.stringify({ ...this.oppning, ...(igen ? { igen: true } : {}), ...ersatter,
+        ...(engelska() ? { sprak: "en" } : {}) }));
     };
     ws.onmessage = (e: MessageEvent) => {
       if (this.ws !== ws) return;

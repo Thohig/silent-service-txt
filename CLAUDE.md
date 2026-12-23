@@ -8,8 +8,13 @@ skylten (kortare, för GitHub); håll båda i takt när något för spelaren än
 
 ## Språk
 - Svara användaren på svenska.
-- Allt spelaren ser är svenska: fraser, order, rapporter. Kod, identifierare och
-  kommentarer får vara svenska eller engelska, men följ omgivande fil.
+- Allt spelaren ser finns på svenska och engelska: fraser, order, rapporter, menyn och klientens texter. Svenskan skrivs i
+  spelet som förut; engelskan i egna filer (`sim/en/`, `docs/ENGELSKA.md`): en ny fras ⇒ `sim/en/fras_*.py`, en ny order ⇒
+  `sim/en/order.py` och `ord_order.py`, annan text ⇒ `sim/en/ord_*.py` (sedan `web/exportera.py`), med orden ur
+  `docs/ENGELSKA_ORDLISTA.md`. `tests/test_engelska.py` faller på det som saknas. Engelskan är avstängd för spelarna
+  (`?sprak=en`; `ENGELSKAN_FOR_ALLA` i `web/client/src/sprak.ts`). Verkstaden (`ui/`) är bara svensk.
+- Spelet räknar och minns på svenska; engelskan görs vid gränsen mot spelaren (`net.Seat`, klientens `T()`), så inget i
+  `sim/` får bero på språket. Kod, identifierare och kommentarer får vara svenska eller engelska, men följ omgivande fil.
 - Decimaltal i spelet med komma (`fmt.nm`, `fmt.kn`), kurser tresiffriga (`fmt_course`).
 - Spelarens dokumentation (README.md på engelska, README.sv.md, Spela) leder bara till klienten på GitHub Pages (sedan bytet M8, `docs/BYTET.md`).
   Att ladda ner och köra med `uv` står under "Utveckling" och är ingen reserv för spelare: Textual-versionen är

@@ -6,6 +6,7 @@ import { type Installning, tolkaFro } from "./installning";
 import { PINGHJALP, PINGLAGEN, PINGORD } from "./ljud/pingar";
 import { LJUDGRUPPER, type Ljudgrupp, VOLYMHJALP, VOLYMNAMN, VOLYMORD, volymsteg, volymtext } from "./ljud/volym";
 import ORD from "./ord.json";
+import { type Klientsprak, T } from "./sprak";
 import type { Niva } from "./tal";
 import { HANDBOK_TANGENTER, HANDBOK_VYER } from "./vyer/vyord";
 
@@ -142,13 +143,15 @@ export interface InstallningOpts {
   ryskRost: boolean;
   /** Ett tryck på raden ändrar den (MV1); tillbaka går menyns knapp. */
   telefon?: boolean;
+  /** Spelaren får välja språk (sprak.ts); utan: ingen rad. */
+  sprak?: { nu: Klientsprak; byt: () => void };
 }
 
-type Rad = "ljud" | "tal" | "niva" | "ping" | Ljudgrupp | "fro" | "tillbaka";
+type Rad = "sprak" | "ljud" | "tal" | "niva" | "ping" | Ljudgrupp | "fro" | "tillbaka";
 const RADER: Rad[] = ["ljud", "tal", "niva", "ping", ...LJUDGRUPPER, "fro", "tillbaka"];
 /** Klientens egna rader (pingarna och volymerna finns bara i webbklienten, inte i exportens texter). */
-const EGNA_NAMN: Record<string, string> = { ping: "Pingar", ...VOLYMNAMN };
-const EGEN_HJALP: Record<string, string> = { ping: PINGHJALP, ...VOLYMHJALP };
+const EGNA_NAMN: Record<string, string> = { sprak: "Språk / Language", ping: "Pingar", ...VOLYMNAMN };
+const EGEN_HJALP: Record<string, string> = { sprak: "Engelska eller svenska: rapporterna, orderna och menyerna. Sidan laddas om.", ping: PINGHJALP, ...VOLYMHJALP };
 const arVolym = (r: Rad): r is Ljudgrupp => (LJUDGRUPPER as readonly string[]).includes(r);
 
 /** Inställningarna: raderna till vänster, hjälpen till höger; Enter ändrar, fröet skrivs i en ruta. */
@@ -160,15 +163,17 @@ export class Installningar implements Sida {
   readonly fro = el("input", "fro");
   private vald = 0;
   private v: Installning;
+  private rader: Rad[];
 
   constructor(private o: InstallningOpts) {
+    this.rader = o.sprak ? ["sprak", ...RADER] : RADER;
     this.v = { ...o.varde };
     this.el.tabIndex = -1;
-    this.fro.placeholder = I.fro_plats;
+    this.fro.placeholder = T(I.fro_plats);
     this.fro.inputMode = "numeric";
     this.fro.autocomplete = "off";
     this.fro.hidden = true;
-    this.fro.setAttribute("aria-label", I.namn.fro);
+    this.fro.setAttribute("aria-label", T(I.namn.fro));
     this.fro.addEventListener("keydown", (e) => this.froTangent(e));
     // telefonens siffertangenter har ingen Enter: fröet gäller när rutan lämnas
     if (o.telefon) this.fro.addEventListener("blur", () => { if (!this.fro.hidden) this.godtaFro(); });
@@ -184,6 +189,7 @@ export class Installningar implements Sida {
   private vardeText(r: Rad): string {
     const v = this.v;
     switch (r) {
+      case "sprak": return this.o.sprak?.nu === "en" ? "English" : "svenska";
       case "ljud": return v.ljud ? I.pa : I.av;
       case "tal": return v.sprak === "ru" ? I.ryska : I.svenska;
       case "niva": return v.niva;
@@ -195,7 +201,7 @@ export class Installningar implements Sida {
   }
 
   private rita(): void {
-    this.lista.replaceChildren(...RADER.map((r, i) => {
+    this.lista.replaceChildren(...this.rader.map((r, i) => {
       const n = r === "tillbaka"
         ? el("div", "val fet", el("span", "etikett", I.tillbaka))
         : el("div", "val", el("b", "namn", EGNA_NAMN[r] ?? (I.namn as Record<string, string>)[r]!), el("span", "", this.vardeText(r)));
@@ -211,7 +217,7 @@ export class Installningar implements Sida {
       }
       return n;
     }));
-    const r = RADER[this.vald]!;
+    const r = this.rader[this.vald]!;
     const delar: Node[] = [];
     const text = (EGEN_HJALP[r] ?? (I.hjalp as Record<string, string>)[r]!).replace("{level}", cap((I.uppl_text as Record<string, string>)[this.v.niva] ?? ""));
     delar.push(el("p", r === "tillbaka" ? "dim" : "", text));
@@ -222,8 +228,12 @@ export class Installningar implements Sida {
 
   /** Enter på raden: växla, eller öppna fröets ruta. Returnerar "stang" för Tillbaka. */
   valj(): "stang" | true {
-    const r = RADER[this.vald]!;
+    const r = this.rader[this.vald]!;
     if (r === "tillbaka") return "stang";
+    if (r === "sprak") {
+      this.o.sprak!.byt();
+      return true;
+    }
     if (r === "fro") {
       this.fro.hidden = false;
       this.fro.value = this.v.fro === null ? "" : String(this.v.fro);
@@ -267,7 +277,7 @@ export class Installningar implements Sida {
     const f = tolkaFro(this.fro.value);
     if (f === undefined) {
       this.fro.value = "";
-      this.fro.placeholder = I.fro_fel;
+      this.fro.placeholder = T(I.fro_fel);
       return false;
     }
     this.v.fro = f;
@@ -279,17 +289,17 @@ export class Installningar implements Sida {
 
   private stangFro(): void {
     this.fro.hidden = true;
-    this.fro.placeholder = I.fro_plats;
+    this.fro.placeholder = T(I.fro_plats);
     this.el.focus();
   }
 
   tangent(e: KeyboardEvent): "stang" | boolean {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      this.vald = Math.max(0, Math.min(RADER.length - 1, this.vald + (e.key === "ArrowDown" ? 1 : -1)));
+      this.vald = Math.max(0, Math.min(this.rader.length - 1, this.vald + (e.key === "ArrowDown" ? 1 : -1)));
       this.rita();
       return true;
     }
-    const r = RADER[this.vald]!;
+    const r = this.rader[this.vald]!;
     if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && arVolym(r)) return this.stall(r, e.key === "ArrowRight" ? 1 : -1);
     if (e.key === "Enter") return this.valj();
     if (e.key === "Escape") return "stang";
@@ -298,7 +308,7 @@ export class Installningar implements Sida {
 
   /** Markera raden ("ljud", "fro" …). */
   markera(r: Rad): void {
-    this.vald = RADER.indexOf(r);
+    this.vald = this.rader.indexOf(r);
     this.rita();
   }
 

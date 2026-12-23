@@ -29,11 +29,12 @@ __all__ = ["Ensam", "FRAME_S"]
 class Ensam:
     """Ett uppdrag ur menyn med en båt, i webbläsaren."""
 
-    def __init__(self, key: str, seed: int | None = None, still: bool = False) -> None:
+    def __init__(self, key: str, seed: int | None = None, still: bool = False, sprak: str = "sv") -> None:
         self.still = bool(still)
         self.seed = seed if seed is not None else random.randrange(1_000_000)
         self.room = Room.scenario(key, self.seed)
         self.seat = self.room.seats[0]
+        self.seat.speak(sprak)
         self.game = self.room.games[0]
         self.clock: Clock | None = None
         self._warm = self.game.warm_up_steps()

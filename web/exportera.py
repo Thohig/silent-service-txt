@@ -21,6 +21,16 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 OUT = ROOT / "web" / "client" / "src" / "ord.json"
+ORD_EN = OUT.with_name("ord.en.json")                       # bara för den som spelar på engelska (sim/en/, src/sprak.ts)
+ORD_EN_PROV = ROOT / "web" / "client" / "test" / "ord.en.prov.json"
+
+# Texter som prövar reglerna i ordboken (hela, mönster, delar, versaler, dokument, det som saknas), i Python och TypeScript
+PROVTEXTER = (
+    "", "6,2", "djup 60 m", "Djup 60 m", "DÅLIG", "dålig", "djup 60 m, fart 6,5 kn", " kurs 045 ", "dålig · säker",
+    "kurs 090\nfart 5 kn", "Ett ord som saknas helt", "djup kvaxi m", "god och säker", "djup 60 m.", "Kurs 045, okändord",
+    "kurs mot S-1", "eld S-1 (torpedrummet väljer tub)", "ШИФРОГРАММА · Вх. № 417/с", "vrak 2", "Nord-7 ±0,6 nm",
+    "ORDER 7\n\n1. Gå på kurs 045 och håll djup 60 m\n   med fart 5 kn.\n2. kurs 090",
+)
 
 # Klientens färgval (docs/PLAN_VARLDEN_D3.md beslut 9): bara webbklienten har det, terminalen har sina egna färger.
 COLOUR_WORDS = {"färger": "byt", "färger ljusa": "ljusa", "färger mörka": "morka"}
@@ -237,6 +247,7 @@ def command_taken() -> dict:
 
 def data() -> dict:
     from sim import fmt, overview, profile, rooms, systems
+    from sim.en.order import KLIENTORD
     from sim.damage import DRY_T
     from sim.ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH, TEST_DEPTH, TURBINE_KN
     from sim.stations.officer import MAST_MAX_KN
@@ -275,6 +286,7 @@ def data() -> dict:
         "vyer": vyer,
         "ljudord": sorted(app.SOUND_WORDS),
         "talord": dict(sorted(app.SPEECH_WORDS.items())),
+        "engelska_ord": dict(sorted(KLIENTORD.items())),    # samma ord på engelska (sim/en/order.py)
         "fargord": COLOUR_WORDS,
         "kortord": CHART_COLOUR_WORDS,
         "mobil": MOBIL,
@@ -446,19 +458,27 @@ def render() -> str:
 
 def client_words() -> list[str]:
     d = data()
-    return [w for v in d["vyer"] for w in v["ord"]] + d["ljudord"] + list(d["talord"]) + \
+    return list(d["engelska_ord"]) + [w for v in d["vyer"] for w in v["ord"]] + d["ljudord"] + list(d["talord"]) + \
         [f"tal {lv}" for lv in d["talnivaer"]] + list(d["fargord"]) + list(d["kortord"])
 
 
+def engelska() -> dict[Path, str]:
+    """Den engelska ordboken till klienten (sim/en/), och provvärdena som håller klientens regler (src/sprak.ts) lika."""
+    from sim import en
+    prov = {t: [en.tr(t), not en.saknas(t)] for t in PROVTEXTER}
+    return {ORD_EN: json.dumps(dict(sorted(en.ord().items())), ensure_ascii=False, indent=0) + "\n",
+            ORD_EN_PROV: json.dumps(prov, ensure_ascii=False, indent=1) + "\n"}
+
+
 def main() -> int:
-    text = render()
-    if "--kolla" in sys.argv:
-        if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
-            print(f"{OUT.relative_to(ROOT)} stämmer inte: kör `uv run python web/exportera.py`")
-            return 1
-        return 0
-    OUT.write_text(text, encoding="utf-8")
-    print(OUT.relative_to(ROOT))
+    for ut, text in {OUT: render(), **engelska()}.items():
+        if "--kolla" in sys.argv:
+            if not ut.exists() or ut.read_text(encoding="utf-8") != text:
+                print(f"{ut.relative_to(ROOT)} stämmer inte: kör `uv run python web/exportera.py`")
+                return 1
+            continue
+        ut.write_text(text, encoding="utf-8")
+        print(ut.relative_to(ROOT))
     return 0
 
 
