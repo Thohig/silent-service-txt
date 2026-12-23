@@ -2,7 +2,8 @@
 
 När staben skickat båten vidare (`Knowledge.transfer`, telegrammet från `campaign.WorldTheatre`, eller från
 bevakningsfartyget när provturen är anmäld) föreslår navigatören kursen mot kanten mot målet, och vid kanten `överfart`. Går
-vägen genom ett bevakat pass frågar starpom en gång: djupt och långsamt (ja), eller fort (nej). Sedan lämnar båten havet
+vägen genom ett bevakat pass frågar starpom en gång: djupt och långsamt (ja), eller fort (nej). Har kaptenen själv begärt
+resan för kaptenen i stället båten genom passet (V4, `overfart.PASS_LEGS`): överfarten går till passet, och därifrån vidare. Sedan lämnar båten havet
 (utfallet `transferred`, bara för den båten) med starpom i befälet, och servern för den till nästa område.
 
 Framme (`Boarded` med `Scenario.arrival`, packningen) håller starpom lägesrapporten: hur det gick i passet och var vi är.
@@ -23,10 +24,11 @@ from ..broadcasts import day_now, day_words, first_day
 from ..crew import Role
 from ..events import Boarded, TransferOrdered
 from ..fmt import fmt_course, nm
-from ..geo import angle_diff, bearing_to, distance
+from ..geo import angle_diff, distance
 from ..goals import TrialGoal
 from ..orders import CommandSpec, DeclineSuggestion, Order
-from ..overfart import AREA_NAMES, AREA_RU, DEEP, FAST, LINE_MARK, PASS_AREAS, TASK, Leg, at_edge, leg, resolve, through
+from ..overfart import AREA_NAMES, AREA_RU, DEEP, FAST, LINE_MARK, PASS_AREAS, TASK, Leg, at_edge, into, leg, pass_between, resolve, \
+    through
 from ..overview import Line
 from ..ownship import PERISCOPE_DEPTH
 from ..radiogram import RadioMessage
@@ -53,11 +55,11 @@ TRIAL_NEXT = "norska"           # stabens order när provturen är anmäld
 QUIET_M, QUIET_KN = 200, 5      # starpoms förslag: så djupt och långsamt går vi genom passet
 QUIET_S = 40                    # … så här långt efter inträdet (efter hans rapport)
 GAP_CHECK_S = 60                # luckan: så ofta ser navigatören efter ett handelsfartyg som går över linjen
-GAP_AHEAD_S = (10 * 60, 90 * 60)    # fartyget är över linjen om så lång tid …
-GAP_SLIP_S = 8 * 60             # … och vi samtidigt, på så här när
-GAP_SIDE_NM = 1.0               # så långt från fartygets väg går vi över
-GAP_KN = (3.0, 7.0)             # farten dit: tyst
-GAP_TURN = 50                   # kursen dit skiljer högst så mycket från vägen genom passet
+GAP_NEAR_NM = 2.0              # fartyget är så nära när vi går över: dess buller dränker hydrofonerna (`passteatern.PassLine.noise_nm`)
+GAP_AHEAD_S = 5 * 60           # tidigast så långt innan vi är vid linjen
+GAP_KN = (3, 7)                # farten dit: tyst
+GAP_GAIN_NM = 0.5              # en ny fart ska ta oss så mycket närmare fartyget för att vara värd en order
+GAP_TURN = 60                  # kursen skiljer högst så mycket från vägen genom passet
 
 
 @dataclass(frozen=True)
@@ -82,9 +84,8 @@ class PassageStation(Station):
 
     moved: float | None = None  # staben omplacerar båten (A4): när kaptenen får gå in i området igen (unix-tid)
     trial_told = False          # stabens order efter provturen är lämnad (en gång; på klassen: hav sparade före fältet)
-    gap_course = 0
-    gap_t: float = 0.0              # till dess går vi mot luckan: ingen ny kurs mot kanten
     quiet_t: int | None = None      # när starpom föreslår djupet och farten genom passet (V4)
+    gap_told: str | None = None     # handelsfartyget som navigatören sagt att vi går över linjen med
     chased = False                  # besättningen har märkt att fienden haft oss i passet (kunskap: `Knowledge.hunted`)
     orders_t: int | None = None     # när ordern som redan gällde vid inträdet ges (`WorldTheatre.standing_orders`)
 
@@ -145,7 +146,7 @@ class PassageStation(Station):
             return
         if isinstance(order, PassChoice):
             self._leave(order.mode)
-        elif self._leg().gate is not None:
+        elif self._leg().gate is not None and self._plays() is None:
             self._ask_gate()
         else:
             self._leave(None)
@@ -172,9 +173,18 @@ class PassageStation(Station):
 
     def _leave(self, mode: str | None) -> None:
         leg, to = self._leg(), self.game.knowledge.transfer
-        mode = mode if leg.gate is not None else None
+        gate = self._plays()
+        mode = mode if leg.gate is not None and gate is None else None
         self.leaving = (self.now + LEAVE_S, mode)
-        self.game.say(Role.XO, "passage.leaving", {"to": to, "mode": mode}, kind="ack")
+        self.game.say(Role.XO, "passage.leaving", {"to": to, "mode": mode, "gate": gate}, kind="ack")
+
+    def _plays(self) -> str | None:
+        """Passet på vägen som kaptenen själv för båten igenom (V4): bara när kaptenen begärt resan. När staben skickar båten
+        vidare, eller omplacerar den, tar starpom den genom passet (`overfart.resolve`)."""
+        gate = pass_between(self._here(), self.game.knowledge.transfer)
+        if gate is None or self.moved is not None:
+            return None
+        return gate if self.game.scenario.theatre.assignment(self.own).requested else None
 
     # --- varje sekund -------------------------------------------------------------
     def update(self) -> None:
@@ -220,49 +230,50 @@ class PassageStation(Station):
             self._gap()
 
     def _gap(self) -> None:
-        """Luckan: ett handelsfartyg som går över hydrofonlinjen åt vårt håll dränker den i sitt buller. Navigatören räknar
-        ur plottets lösning var och när det är över, och föreslår kursen och farten som tar oss dit samtidigt."""
-        k, leg = self.game.knowledge, self._leg()
+        """Luckan: ett handelsfartyg nära oss när vi går över hydrofonlinjen dränker den i sitt buller, åt vilket håll det än
+        går. Navigatören räknar ur plottets lösning var det är då, och föreslår farten som tar oss över närmast det. På djupet
+        hörs fartygen sent, så lösningen är ofta osäker: då säger han det."""
+        k, leg, st = self.game.knowledge, self._leg(), self.own.state
         line = k.waypoints.get(LINE_MARK)
         if leg is None or line is None:
             return
         out = {"N": 0.0, "E": 90.0, "S": 180.0, "W": 270.0}[leg.sides[0]]
-        ox, oy = math.sin(math.radians(out)), math.cos(math.radians(out))
-        x, y = self._nav().position_estimate()
-        left = (line.x - x) * ox + (line.y - y) * oy            # så långt har vi kvar till linjen
-        if left <= GAP_SIDE_NM:
+        turn = angle_diff(st.ordered_course, out)
+        if abs(turn) > GAP_TURN:
             return
+        x, y = self._nav().position_estimate()
+        left = (line.x - x) * math.sin(math.radians(out)) + (line.y - y) * math.cos(math.radians(out))
+        run = left / math.cos(math.radians(turn))                   # så långt har vi kvar till linjen på kursen vi håller
+        px, py = x + run * math.sin(math.radians(st.ordered_course)), y + run * math.cos(math.radians(st.ordered_course))
         best = None
         for tr in k.tracks.values():
             sol = tr.solution
             if sol is None or not tr.held or "handelsfartyg" not in (tr.classification or "") or \
-                    sol.quality < Quality.GOD or self.now - sol.t > 300 or abs(angle_diff(sol.course, out)) > 45:
+                    sol.quality < Quality.OSAKER or self.now - sol.t > 300:
                 continue
             sx, sy, vx, vy = sol.state
             age = (self.now - sol.t_ref) / 3600
-            sx, sy, v = sx + vx * age, sy + vy * age, vx * ox + vy * oy
-            if v <= 1:
-                continue
-            t = ((line.x - sx) * ox + (line.y - sy) * oy) / v * 3600        # om så många sekunder är det över linjen
-            if not GAP_AHEAD_S[0] <= t <= GAP_AHEAD_S[1]:
-                continue
-            tx, ty = sx + vx * t / 3600, sy + vy * t / 3600
-            course, dist = bearing_to(x, y, tx, ty), distance(x, y, tx, ty)
-            speed = min(max(round(dist / t * 3600), GAP_KN[0]), GAP_KN[1])
-            if abs(dist / speed * 3600 - t) > GAP_SLIP_S or abs(angle_diff(course, out)) > GAP_TURN:
-                continue
-            if best is None or t < best[0]:
-                best = (t, tr.designation, course, int(speed), dist)
+            sx, sy = sx + vx * age, sy + vy * age
+
+            def near(kn: float) -> float:
+                """Avståndet till fartyget när vi är vid linjen i farten `kn`."""
+                return distance(px, py, sx + vx * run / kn, sy + vy * run / kn)
+            now_nm = near(st.ordered_speed) if st.ordered_speed >= 1 else math.inf
+            for kn in range(GAP_KN[0], GAP_KN[1] + 1):
+                if run / kn * 3600 >= GAP_AHEAD_S and (d := near(kn)) <= GAP_NEAR_NM and (best is None or d < best[0]):
+                    best = (d, tr.designation, kn, sol.quality, now_nm)
         if best is None:
             return
-        t, name, course, speed, dist = best
-        st = self.own.state
-        if abs(angle_diff(course, st.ordered_course)) <= 5 and abs(speed - st.ordered_speed) < 1:
+        d, name, kn, quality, now_nm = best
+        if d > now_nm - GAP_GAIN_NM:            # som vi går nu är vi redan nära nog: han säger det en gång
+            if name != self.gap_told and now_nm <= GAP_NEAR_NM:
+                self.gap_told = name
+                self.say("passage.gap", {"contact": name, "mins": max(1, round(run / st.ordered_speed * 60)),
+                                         "quality": quality.label})
             return
         self.suggest("pass_gap", "passage.suggest.gap",
-                     {"contact": name, "mins": max(1, round(t / 60)), "course": round(course) % 360, "speed": speed,
-                      "dist": dist}, order=f"kurs {fmt_course(course)}, fart {speed}", cooldown=900)
-        self.gap_t, self.gap_course = self.now + t, round(course) % 360
+                     {"contact": name, "mins": max(1, round(run / kn * 60)), "speed": kn, "dist": round(d, 1),
+                      "quality": quality.label}, order=f"fart {kn}", cooldown=900)
 
     def _shown_around(self) -> bool:
         """Den nya kaptenen får båten visad (rundturen, manöverprovet): stabens första uppgift (9.2) väntar tills det är klart,
@@ -276,7 +287,7 @@ class PassageStation(Station):
         """Staben omplacerar båten (A4, `sim.net.Room.move_out`): ordern på radion genast, och starpom för den ut därifrån
         den är, med överfarten till grannområdet `to`. Kaptenen får varken veta vem som begärt det eller att andra frågats."""
         here, sc = self._here(), self.game.scenario
-        if here is None or sc.theatre is None or leg(here, to) is None:
+        if here is None or here in PASS_AREAS or sc.theatre is None or leg(here, to) is None:
             return
         self.moved = until
         if self.leaving is not None:            # redan på väg ut, dit kaptenen själv skulle
@@ -298,7 +309,8 @@ class PassageStation(Station):
             w.end("transferred", boat=self.own.id, trip=trip)
             return
         hunted = any(w._hunting_us(ai, boat=self.own) for ai in w.ais)
-        trip = resolve(self._here(), self.game.knowledge.transfer, mode, hunted, self.game.rng_for("överfart"))
+        to, rng = self.game.knowledge.transfer, self.game.rng_for("överfart")
+        trip = resolve(self._here(), to, mode, hunted, rng) if self._plays() is None else into(self._here(), to, hunted, rng)
         if self.moved is not None:
             trip["moved"] = self.moved          # lobbyn och klienten: omplacerad, och till när (A4)
         w.end("transferred", boat=self.own.id, trip=trip)
@@ -334,8 +346,6 @@ class PassageStation(Station):
                 return
             self.suggest("passage_go", "passage.suggest.go", {"to": to, "edge": leg.edge}, order="överfart",
                          cooldown=READY_EVERY_S)
-            return
-        if self.now < self.gap_t and st.ordered_course == round(self.gap_course):
             return
         if nav.vak is not None or self.now % 60:        # på väg till en öppning; och vägen räknas en gång i minuten
             return
@@ -411,6 +421,8 @@ def _ask(d: dict) -> str:
 
 def _leaving(d: dict) -> str:
     how = {DEEP: " Vi går djupt och långsamt genom passet.", FAST: " Vi går fort genom passet."}.get(d["mode"], "")
+    if d.get("gate"):
+        how = f" Jag väcker er vid {AREA_NAMES[d['gate']]}."
     start = "Kapten, starpom. Staben omplacerar oss." if d.get("moved") else "Uppfattat, kapten."
     return (f"{start} Vi lämnar området och går mot {AREA_NAMES[d['to']]}.{how} Jag tar "
             "befälet, gå ni och vila.")
@@ -473,9 +485,11 @@ PHRASES = {
     "passage.passed": _passed,
     "passage.suggest.quiet": lambda d: "Kapten, starpom. Djupt och långsamt genom passet hörs vi minst. Föreslår smygmotor, "
     f"djup {d['depth']} meter, fart {d['speed']} knop.",
-    "passage.suggest.gap": lambda d: f"Kapten, navigatören. Handelsfartyget {d['contact']} går över platsen för hydrofonlinjen om "
-    f"{d['mins']} minuter. Är vi där samtidigt drunknar vi i dess buller. Föreslår kurs {fmt_course(d['course'])}, "
-    f"fart {d['speed']} knop.",
+    "passage.gap": lambda d: f"Kapten, navigatören. Som vi går nu är handelsfartyget {d['contact']} nära oss när vi går över "
+    f"platsen för hydrofonlinjen, om {d['mins']} minuter. Bedömningen är {d['quality']}. Håller vi farten drunknar vi i dess buller.",
+    "passage.suggest.gap": lambda d: f"Kapten, navigatören. Går vi {d['speed']} knop är handelsfartyget {d['contact']} nära oss "
+    f"när vi går över platsen för hydrofonlinjen, om {d['mins']} minuter: då drunknar vi i dess buller. Bedömningen är "
+    f"{d['quality']}. Föreslår fart {d['speed']} knop.",
     "passage.suggest.course": lambda d: f"Kapten, navigatören. Vägen till {AREA_NAMES[d['to']]} går ut vid {d['edge']}, "
     f"{nm(d['dist'])} sjömil bort. Föreslår kurs {fmt_course(d['course'])}"
     + (f", fart {d['speed']} knop." if d["speed"] else "."),
@@ -516,8 +530,10 @@ RU_PHRASES = {
     + f" Район: {AREA_RU[d['to']]}.",
     "passage.suggest.quiet": lambda d: f"{R.CAPTAIN}, старпом. Предлагаю пройти рубеж глубоко и медленно, на электромоторе, "
     f"глубина {R.count(d['depth'], R.METER)}.",
-    "passage.suggest.gap": lambda d: f"{R.CAPTAIN}, штурман. Торговое судно, {R.contact(d['contact'])}, пройдёт над линией "
-    f"гидрофонов. Предлагаю курс {R.course(d['course'])}, пройти под его шумом.",
+    "passage.gap": lambda d: f"{R.CAPTAIN}, штурман. Торговое судно, {R.contact(d['contact'])}, пройдёт рядом с нами над "
+    f"линией гидрофонов. Предлагаю держать скорость.",
+    "passage.suggest.gap": lambda d: f"{R.CAPTAIN}, штурман. Торговое судно, {R.contact(d['contact'])}, пройдёт рядом с нами над "
+    f"линией гидрофонов. Предлагаю скорость {R.count(d['speed'], R.KNOT)}, пройти под его шумом.",
     "passage.suggest.course": lambda d: f"{R.CAPTAIN}, штурман. Предлагаю курс {R.course(d['course'])} к границе района.",
     "passage.suggest.dive": lambda d: f"{R.CAPTAIN}, штурман. Граница района. Предлагаю погружение на глубину "
     f"{R.count(d['depth'], R.METER, 'acc')}.",
