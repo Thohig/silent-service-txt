@@ -79,7 +79,7 @@ from .subpatrol import HeldNews, PatrolSSN, SubFleet
 from .traffic import turn_soviet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
-from .uppdrag import FREIGHT, HUNTED, OWN_KINDS, PACE_REACH_S, TaskingMixin, TaskReply
+from .uppdrag import FREIGHT, HUNT_MAX_S, HUNTED, OWN_KINDS, PACE_REACH_S, TaskingMixin, TaskReply
 from .weapons import Torpedo
 
 if TYPE_CHECKING:
@@ -780,8 +780,8 @@ class WorldTheatre(TaskingMixin, Theatre):
             if t.result is not None:
                 continue
             alive = [v for v in t.targets if not v.sunk]
-            if t.kind in OWN_KINDS and (world.time >= (t.t_done or 0) or t.at is None and alive
-                                        and alive[0] not in world.contacts):      # platsens uppdrag beror inte på fartyget
+            if t.kind in OWN_KINDS and (world.time >= (t.t_done or 0) or t.at is None and alive     # platsens uppdrag
+                                        and not any(v in world.contacts for v in alive)):   # beror inte på fartyget
                 t.result = "borta"
             elif t.at is not None:
                 continue
@@ -1081,8 +1081,11 @@ class WorldTheatre(TaskingMixin, Theatre):
         task, now, o = a.task, world.time, boat.state
         sunk = [v for v in task.targets if v.sunk]
         alive = [v for v in task.targets if not v.sunk]
-        if task.kind == FREIGHT and sunk or task.result == "borta" and task.kind == HUNTED and a.told_t is not None:
-            self._resolve_for(world, a, "missad" if sunk else "undkom")     # ett eget fartyg sänkt är inget löst uppdrag
+        if task.kind == FREIGHT and sunk:
+            self._resolve_for(world, a, "missad")       # ett eget fartyg sänkt är inget löst uppdrag
+            return
+        if task.kind == HUNTED and alive and a.told_t is not None:
+            self._judge_own(world, boat, a)     # så länge en av dem finns kvar gäller jakten, också om den andra är sänkt
             return
         if task.result == "borta":
             self._resolve_for(world, a, "sänkt" if sunk else "missad")
@@ -1435,6 +1438,8 @@ class WorldTheatre(TaskingMixin, Theatre):
                     self._resolve_for(world, a, "inställd")
             else:
                 a.told_t = world.time
+                if item.kind == HUNTED:         # tiden räknas från telegrammet, också när det kom ett tillfälle för sent
+                    item.t_done = world.time + HUNT_MAX_S + PACE_REACH_S
         a.queue = []
         return out
 

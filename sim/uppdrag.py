@@ -33,7 +33,7 @@ from .entities import Vessel
 from .entry import neighbours
 from .epok import PEACE
 from .geo import bearing_to, distance
-from .radiogram import RadioMessage
+from .radiogram import RadioMessage, second_place
 from .ship import ShipState
 from .theatre import STEP_S, Task, _compass
 from .traffic import MerchantAI, soviet_ai, soviet_name
@@ -343,11 +343,13 @@ class TaskingMixin:
                 self._resolve_for(world, a, "missad")
             return
         if task.kind == HUNTED:
-            if any(world._hunting_us(ai, boat=boat) for ai in world.ais):
+            hunted = any(world._hunting_us(ai, boat=boat) for ai in world.ais)
+            if hunted:
                 a.post_s, a.had = 0, True
             else:
                 a.post_s += STEP_S
-            if a.post_s >= (HUNT_QUIET_S if a.had else HUNT_MISSED_S):
+            gone = not any(v in world.contacts for v in task.targets if not v.sunk)     # de har lämnat havet
+            if a.post_s >= (HUNT_QUIET_S if a.had else HUNT_MISSED_S) or gone and not hunted:
                 self._resolve_for(world, a, "undkom")
             elif now - a.told_t >= HUNT_MAX_S:
                 self._resolve_for(world, a, "missad")
@@ -399,6 +401,8 @@ class TaskingMixin:
             return RadioMessage(head + f"GÅ TILL EN POST {at(mx, my)} OCH BEVAKA DEN EN TIMME, SENAST KL {until}. {what} {fire}",
                                 {"tasks": ("rapport", POST)}, (t.name, mx, my, POST_SIGMA_NM, world.time))
         rng = random.Random(f"{t.n}:{world.time}")          # samma telegram vid samma tid
+        if t.kind == HUNTED:
+            return self._hunted_message(world, t, rng, head, at, (ox, oy))
         sig = {FREIGHT: FREIGHT_SIGMA_NM, LINE: LINE_SIGMA_NM}.get(t.kind, FOLLOW_SIGMA_NM)
         mx, my = mx + rng.gauss(0, sig), my + rng.gauss(0, sig)
         clock, wp = self._clock(world.time), (t.name, mx, my, sig, world.time)
@@ -418,17 +422,32 @@ class TaskingMixin:
                 head + f"STABEN VILL VETA OM DE SOVJETISKA FRAKTFARTYGEN MOT KUBA, {what}. ETT AV DEM {still}. "
                 "FOTOGRAFERA DET GENOM PERISKOPET, HELST I DAGSLJUS, OCH RAPPORTERA KURS OCH FART, OCH NAMNET OM DET GÅR ATT LÄSA. ANFALL FÅR INTE SKE.",
                 {"tasks": ("rapport", FREIGHT), "report_requested": True}, wp, motion)
-        if t.kind == HUNTED:
-            fire = "FARTYGEN FÅR ANGRIPAS." if self.at_war else "ANFALL FÅR INTE SKE."
-            return RadioMessage(
-                head + f"AMERIKANSKA JAGARE ÄR PÅ VÄG MOT ERT LÄGE. {moving}. TA ER UNDAN, SKAKA AV DEM OCH SÄND INTE "
-                f"FÖRRÄN NI ÄR FRIA. {fire}", {"tasks": (HUNTED,)}, wp, motion)
         fire = "DEN FÅR ANGRIPAS NÄR RAPPORTEN ÄR SÄND." if self.at_war else "ANFALL FÅR INTE SKE."
         return RadioMessage(
             head + f"{FOLLOW_WORDS[t.targets[0].kind]} KL {self._clock(world.time)} {at(mx, my)}, KURS CIRKA {c10:03d}, "
             f"FART {v1} KNOP. FÖLJ DEN UTAN ATT UPPTÄCKAS OCH RAPPORTERA DESS KURS OCH FART. {fire}",
             {"tasks": ("rapport", FOLLOW), "report_requested": True}, (t.name, mx, my, FOLLOW_SIGMA_NM, world.time),
             (float(c10), float(v1)))
+
+    def _hunted_message(self, world: World, t: Task, rng: random.Random, head: str, at: Any,
+                        origin: tuple[float, float]) -> RadioMessage:
+        """Jagarna var för sig, den närmaste först: de kommer från var sitt håll, och mitt emellan dem finns ingen."""
+        seen = []
+        for v in (v for v in t.targets if not v.sunk):
+            x, y = v.state.x + rng.gauss(0, FOLLOW_SIGMA_NM), v.state.y + rng.gauss(0, FOLLOW_SIGMA_NM)
+            c10, kn = int(round(v.state.course / 10.0) * 10) % 360, int(round(v.state.speed))
+            seen.append((distance(*origin, x, y), x, y, c10, kn))
+        seen.sort()
+        words = [f"{at(x, y)}, KURS CIRKA {c10:03d}, FART {kn} KNOP" for _, x, y, c10, kn in seen]
+        names = (t.name, second_place(t.name))
+        places = [((name, x, y, FOLLOW_SIGMA_NM, world.time), (float(c10), float(kn)))
+                  for name, (_, x, y, c10, kn) in zip(names, seen)]
+        fire = "FARTYGEN FÅR ANGRIPAS." if self.at_war else "ANFALL FÅR INTE SKE."
+        clock = self._clock(world.time)
+        where = f"KL {clock}: EN {words[0]}, OCH EN {words[1]}" if len(words) > 1 else f"EN KL {clock} {words[0]}"
+        return RadioMessage(
+            head + f"AMERIKANSKA JAGARE ÄR PÅ VÄG MOT ERT LÄGE. {where}. TA ER UNDAN, SKAKA AV DEM OCH SÄND INTE "
+            f"FÖRRÄN NI ÄR FRIA. {fire}", {"tasks": (HUNTED,)}, *places[0], also=places[1] if len(places) > 1 else None)
 
     # ------------------------------------------------------------------ begäran
     def _read_task_requests(self, world: World) -> None:

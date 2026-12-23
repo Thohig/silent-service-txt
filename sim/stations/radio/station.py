@@ -473,11 +473,13 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
 
     def _report_due(self, i: int) -> bool:
         """Ordern väntar en rapport vid tillfälle i, och den är inte sänd: vid varje tillfälle (`report_required`),
-        eller vid sambandstiderna (`report_windows`) om ingen rapport gått sedan förra (inte hemkallade)."""
+        eller vid sambandstiderna (`report_windows`) om ingen rapport gått sedan förra (inte hemkallade, och inte medan
+        ordern är att skaka av jagarna: då ska vi vara tysta, 9.3)."""
         w0 = self.windows[i]
         if self.report_required:
             return self._reported_t < w0
-        return w0 in self.report_windows and not self.hq.recalled and self._reported_t < self._report_from(i)
+        return w0 in self.report_windows and not self.hq.recalled and "jagad" not in self.game.knowledge.order_tasks \
+            and self._reported_t < self._report_from(i)
 
     def _report_pending(self) -> bool:
         """En sambandstid som snart börjar eller pågår och väntar en rapport som inte är sänd, eller en begäran om

@@ -11,7 +11,7 @@ from sim.dispatch import compose, report_text
 from sim.epok import CRISIS, PEACE, WAR
 from sim.events import PhotoTaken, ReportDelivered, ReportTransmitted, TasksOrdered
 from sim.game import Game
-from sim.geo import distance
+from sim.geo import angle_diff, bearing_to, distance
 from sim.reports import Quality
 from sim.stations.freighter import CLOSING_KN, meeting, passing
 from sim.stations.officer import OfficerStation
@@ -340,6 +340,102 @@ def test_the_crew_goes_across_and_says_when_we_are_free():
     k.order_tasks_t, k.hunt_t = g.now - 3000, g.now - 1201
     _run(games, sea, 40)
     assert any(r.type == "off.shaken" and r.data["had"] for r in seen) and k.order_tasks == {"patrull"}
+
+
+def test_the_way_out_leads_away_from_both_destroyers():
+    """Granskningen: telegrammet gav punkten mitt emellan jagarna, och kursen kunde gå rakt mot en av dem."""
+    given = 0
+    for seed in (1, 3, 8, 10, 13, 16):                  # frö 10 och 16: kursen gick förut rakt mot en av dem
+        sea, games, th = _two(CRISIS, seed)
+        w, g = sea.world, games[0]
+        t = th._hunted_task(w, g.boat)
+        if t is None:
+            continue
+        given += 1
+        seen = _reports(g)
+        _tell(th, w, g, t)
+        o = g.boat.state
+        true = sorted((distance(o.x, o.y, v.state.x, v.state.y), bearing_to(o.x, o.y, v.state.x, v.state.y)) for v in t.targets)
+        _run(games, sea, 120)
+        d = next(r for r in seen if r.type == "off.suggest.evade").data
+        for r, b in ((d["range"], d["bearing"]), (d["range2"], d["bearing2"])):     # en av dem finns där
+            assert any(abs(r - r0) < 6.0 and abs(angle_diff(b, b0)) < 40 for r0, b0 in true), (seed, d, true)
+        assert min(abs(angle_diff(d["course"], b)) for _, b in true) >= 60, (seed, d, true)
+    assert given >= 5
+
+
+def test_one_sunk_the_other_still_hunts(monkeypatch):
+    """Uppdraget är inte löst för att den ena jagaren är sänkt: den andra ska skakas av."""
+    from sim.campaign import CLEAR_S
+    sea, games, th, had = _hunted(monkeypatch, WAR)
+    w, g = sea.world, games[0]
+    a, had[g.boat.id] = th.assignment(g.boat), True
+    a.task.targets[0].sunk, w.mission["last_sink_t"] = True, w.time
+    w.time += CLEAR_S
+    _judge(th, w, g)
+    assert a.task is not None
+    had[g.boat.id] = False
+    for _ in range(HUNT_QUIET_S // STEP_S):
+        assert a.task is not None
+        _judge(th, w, g)
+    assert a.done[-1]["result"] == "undkom" and a.done[-1]["sunk"] == 1
+
+
+def test_the_survivor_leaves_the_sea(monkeypatch):
+    sea, games, th, had = _hunted(monkeypatch, WAR)
+    w = sea.world
+    for g in games:
+        t = th.assignment(g.boat).task
+        t.targets[0].sunk = True
+        w.contacts.remove(t.targets[0])
+        th._moves_on(w)
+        assert t.result is None                         # den andra är kvar
+        w.contacts.remove(t.targets[1])
+        th._moves_on(w)
+    had[games[1].boat.id] = True                        # någon annan har den
+    for g in games:
+        _judge(th, w, g)
+    a, b = (th.assignment(g.boat) for g in games)
+    assert a.done[-1]["result"] == "undkom" and b.task is not None
+
+
+def test_a_late_telegram_gives_the_whole_time(monkeypatch):
+    """Tiden räknas från telegrammet: kom det ett tillfälle för sent var båten "undkommen" medan de hade den."""
+    sea, games, th = _two(CRISIS)
+    w, g = sea.world, games[0]
+    monkeypatch.setattr(type(w), "_hunting_us", lambda self, ai, boat=None: True)
+    a, t = th.assignment(g.boat), th._hunted_task(w, g.boat)
+    th._give(a, t)
+    w.time += 5400
+    th.deliver(w, g.boat)
+    told = a.told_t
+    assert told == w.time
+    w.time = told + HUNT_MAX_S - 2 * STEP_S
+    th._moves_on(w)
+    _judge(th, w, g)
+    assert a.task is t and t.result is None
+    _judge(th, w, g)
+    assert a.done[-1]["result"] == "missad"
+
+
+def test_no_position_report_while_we_are_to_be_silent():
+    """"Sänd inte förrän ni är fria": radion väntar ingen lägesrapport, föreslår ingen sändning och påminner inte."""
+    for tasks, want in ((("patrull",), True), ((HUNTED,), False)):
+        sea, games, th = _two(CRISIS)
+        g = games[0]
+        radio, asked = g.station(RadioStation), []
+        i = next(i for i, w0 in enumerate(radio.windows) if w0 in radio.report_windows)
+        g.world.time = radio.windows[i] + radio.window_len - 60
+        g.bus.publish(TasksOrdered(g.now, tasks, "test"))
+        g.boat.state.depth = g.boat.state.ordered_depth = 15.0
+        radio._look_first = lambda *a: False
+        radio._threat_near = lambda *a, **kw: None
+        radio.suggest = lambda key, *a, **kw: asked.append(key)
+        radio.say = lambda typ, *a, **kw: asked.append(typ)
+        assert radio._report_pending() is want
+        radio._report_advice(i, radio.windows[i])
+        radio._closing_warning(i, radio.windows[i])
+        assert ({"report_send", "radio.closing"} <= set(asked)) is want and (want or not asked), asked
 
 
 def test_hunted_is_never_the_first_order_nor_on_request():

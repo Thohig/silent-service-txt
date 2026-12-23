@@ -726,7 +726,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     (`dispatch.reportable`; kvaliteten står med i rapporten).
   - *Jagad* (`jagad`; kris och krig, aldrig som första order eller på begäran): `jagade` läggs ut och staben varnar. Klart (`undkom`) när ingen haft
     båten på 20 min, eller 60 om de aldrig fick den (`goals.ShakeGoal`s regel per båt, ytläget räknas inte); missat efter 3 h.
-    Vakthavande föreslår en väg tvärs undan och säger till när vi är fria.
+    Tiden räknas från telegrammet, och är en av dem sänkt ska den andra ändå skakas av. Telegrammet ger jagarnas lägen var för sig
+    (`RadioMessage.also`), och vakthavande föreslår en väg undan från båda (`_way_out`: 110° från den närmaste i bäring, eller så långt
+    det går, aldrig under 60°) och säger till när vi är fria. Till dess väntar ingen en lägesrapport (`RadioStation._report_due`).
   - *Ankarplatsen* är basen Guantánamos i telegrammet, och en ny fotouppgift vill ha nya bilder. *Konvojen* är 9.1:s, bara i krig.
   - Navigatören föreslår inte `anfall S-x` i världens fred och kris, eller medan ordern är ett av stabens andra uppdrag.
 - **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
