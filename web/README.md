@@ -196,14 +196,15 @@ Målet < 1 MB för klienten utan workern håller provet (`expect`). Firefox gick
 Firefox på den här Macen: "Could not find profile folder"); den mäts i Actions.
 
 **Ensamspelet på en telefon** (MV3, provet "ensamspelets starttid och minne" i `mobil.spec.ts`, som skriver siffrorna). Mätt
-2026-12-23 i Actions, stående och liggande, i emulerad telefon: datorns processor, nät och minne. Tiderna är ett golv, inte
+2026-12-23 i Actions, två körningar, stående och liggande, i emulerad telefon: datorns processor, nät och minne. Tiderna är ett golv, inte
 vad en riktig telefon tar; det provas för hand (`docs/TODO.md`).
 
 | | Chromium | WebKit |
 |---|---|---|
-| ordern på fjärrskrivaren | 5,5–5,6 s | 5,9–6,6 s |
-| befälet: `kuba` / `konvoj-kort` / `krig-kort` | 15 / 20 / 23 s | 17 / 22 / 25 s |
-| Pythons minne (WebAssembly) vid befälet | 44 MB | 44 MB |
+| ordern på fjärrskrivaren | 2,9–5,6 s | 3,6–6,6 s |
+| befälet: `kuba` / `konvoj-kort` / `krig-kort` | 5–15 / 18–20 / 20–23 s | 14–17 / 19–22 / 10–25 s |
+| Pythons minne (WebAssembly), vid befälet och efter 6 min speltid | 44 MB | 44 MB |
+| hinner den med 10×, kaptenens högsta takt? | ja | ja |
 
 Klienten utan workern är nu 0,99 MB på disk (världskartan och mobilvyerna): nästan hela målet är förbrukat.
 
