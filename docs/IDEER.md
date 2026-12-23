@@ -34,8 +34,6 @@ området och fienden, och hörs som besättningens rapporter och förslag.
   klassar bort.
 - **Stjärnfix i skymningen:** navigatören föreslår själv en fix vid nautisk skymning.
 - **Soporna:** tyngda säckar på natten, en transient och ett spår som fienden kan hitta på dagen.
-- **Fraktfartygen mot Kuba:** staben vill veta vilka sovjetiska fartyg som passerat; närma sig, fotografera,
-  rapportera.
 
 ## Scenarier
 

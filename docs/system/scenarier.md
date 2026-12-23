@@ -709,6 +709,25 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     inom ungefär 30 (längs en led om en går inom 5 nm, annars förbi på 1–3 nm); under isen ubåten på väg till drivstationen, högst
     en per 4 h. Bevakningen räknas inte som uppdrag här: på posten ska något komma. Sonar skriver när båten hör något
     (`mission["contact_t"]`), och staben i spelet får aldrig veta det. På väg hem lämnas båten ifred.
+- **Karibiens uppdrag** (9.3, 2026-12-23; `sim/uppdrag.py`, ombord `sim/stations/freighter.py`): tre egna slag utöver 9.2:s, i tur
+  och ordning med dem (det som var längst sedan först, `_given_n`).
+  - *Fraktfartyget* (`frakt`, fred och kris): ett sovjetiskt fartyg mot Kuba (`traffic.MerchantAI.soviet`), i dagsljus minst 75 min till,
+    9–13 nm bort och på väg förbi inom 5 nm; finns inget sådant kommer ett till, från det håll lederna går, så länge Moskva inte
+    beordrat dem att vända. Klart (`rapporterad`) när samma båt fotograferat ett sovjetiskt fartyg (minst god bild) **och sedan** sänt en
+    rapport med det, vilket av dem det än är; missat efter 2 h utan foto (det har gått förbi), 3 h med, eller om det sänks. Slutrapporten säger namnet och om det var på väg mot
+    Kuba, stoppat eller på väg hem. Fotona ligger i `mission["ship_photos"]`, skilda från ankarplatsens.
+    **Ombord:** vakthavande föreslår kursen med förhåll, periskopdjup, titten och `foto`. Flaggan syns på 2,2 nm i dagsljus (0,6 i
+    mörker), namnet (påhittat, `SOVIET_NAMES`) läses på en säker bild, inom 1,2 nm. Klassningen blir "handelsfartyg, sovjetiskt" (`ContactTrack.freighter`),
+    och staben svarar på rapporten ur den kurs vi rapporterat. Ett fartyg med annan flagg sägs en gång.
+  - *Linjen* (`linjen`, Kvadrat 7; kris och krig, när linjen finns): en jagare på linjen inom 12 nm, annars läggs `karantän` ut (9.1).
+    Klart när en rapport bär en jagare inom 15 nm från stabens läge; missat efter 4 h. Navigatören föreslår kursen utan marschfart: vi ska
+    höra dem först. Efter en jakt får jagaren rapporteras i en timme, också på en dålig lösning om läget är känt på 2 nm
+    (`dispatch.reportable`; kvaliteten står med i rapporten).
+  - *Jagad* (`jagad`; kris och krig, aldrig som första order eller på begäran): `jagade` läggs ut och staben varnar. Klart (`undkom`) när ingen haft
+    båten på 20 min, eller 60 om de aldrig fick den (`goals.ShakeGoal`s regel per båt, ytläget räknas inte); missat efter 3 h.
+    Vakthavande föreslår en väg tvärs undan och säger till när vi är fria.
+  - *Ankarplatsen* är basen Guantánamos i telegrammet, och en ny fotouppgift vill ha nya bilder. *Konvojen* är 9.1:s, bara i krig.
+  - Navigatören föreslår inte `anfall S-x` i världens fred och kris, eller medan ordern är ett av stabens andra uppdrag.
 - **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
   flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,
   `start_clear_nm` till fientliga fartyg (12 nm; till en jaktubåt räcker 4 nm, `RETURN_CLEAR_NM`, men det kravet går före

@@ -12,7 +12,7 @@ Tiderna är uppskattningar.
 |---|---|---|
 | i molnet | **V1**, **V2** gemensamt läge och datum (`docs/PLAN_EN_VARLD.md`) | 2–4 h |
 | i molnet | **KN2**, **KN3** knappar på kontakterna och i avdelningarna, **MV1** mobilvyns första etapp (`docs/skisser/UPPDRAG.md`) | 5–7,5 h |
-| 1 | **9.3–9.6** uppdragen i de fyra haven | 4–7 h |
+| 1 | **9.4–9.6** uppdragen i Clyde, Barents och Norska havet | 3–5 h |
 | 2 | **V3** världskartan, **V4** de spelbara passen | 5–10 h |
 | 3 | **MV2**, **MV3** resten av mobilvyn | 5–7 h |
 | 4 | **M10.2–M10.3** medbåtarna i haven | 4–6 h |
@@ -35,7 +35,8 @@ mål åt två båtar.
   runt en båt nu och `lay_out` lägger ut det. Granskad och rättad samma dag.
 - **9.2** är byggt 2026-12-23 (`sim/uppdrag.py`, `docs/ANDRINGAR.md`): begäran, fördelningen, ordern för den som kommer in och takten.
   Menyvalet väntar på kaptenen (`docs/TODO.md`).
-- **9.3** Karibien: Kvadrat 7, Guantánamo, konvojen, Jagade, och fraktfartygen mot Kuba (fotografera och rapportera).
+- **9.3** är byggt 2026-12-23 (`sim/uppdrag.py`, `sim/stations/freighter.py`, `docs/ANDRINGAR.md`): linjen, Guantánamo, konvojen,
+  Jagade och fraktfartygen mot Kuba.
 - **9.4** Clyde: inspelningen av Polarisbåten och fixen vid fyrarna, med ett väntläge vid farleden som navigatören föreslår.
 - **9.5** Barents: under packisen. Provturen är verkstad och blir inget uppdrag.
 - **9.6** Norska havet: Duellen (för två kaptener, annars en amerikansk ubåt) och Svansen. Avslutas med världens riktmärke.

@@ -79,7 +79,7 @@ from .subpatrol import HeldNews, PatrolSSN, SubFleet
 from .traffic import turn_soviet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
-from .uppdrag import OWN_KINDS, PACE_REACH_S, TaskingMixin, TaskReply
+from .uppdrag import FREIGHT, HUNTED, OWN_KINDS, PACE_REACH_S, TaskingMixin, TaskReply
 from .weapons import Torpedo
 
 if TYPE_CHECKING:
@@ -137,7 +137,8 @@ def _peaceful(text: str) -> str:
 
 
 NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen", "ssbn": "polaris",
-        "jagare": "jagarna", "jaktubåt": "jaktubåten", "följ": "målet", "bevakning": "posten"}
+        "jagare": "jagarna", "jaktubåt": "jaktubåten", "följ": "målet", "bevakning": "posten",
+        "frakt": "fraktfartyget", "linjen": "linjejagaren", "jagad": "förföljarna"}
 UNTOLD = ("jagare", "jaktubåt")     # uppläggens jägare (9.1): staben säger inget om dem förrän de blir uppdrag (9.3–9.6)
 PATROL = "patrol"           # i kön: ingen ny uppgift, fortsätt patrullera (ordern blir patrull)
 
@@ -366,7 +367,8 @@ class Assignment:
     # uppdragen (9.2, `uppdrag.py`): slaget kaptenen begärt ("" vilket som helst), det förra slaget, tiden på posten
     asked_task: str | None = None
     last: str = ""
-    post_s: int = 0
+    post_s: int = 0                 # … eller sedan någon hade båten (9.3, jagad)
+    had: bool = False               # jagad: har de haft den sedan ordern?
 
 
 @dataclass
@@ -778,7 +780,8 @@ class WorldTheatre(TaskingMixin, Theatre):
             if t.result is not None:
                 continue
             alive = [v for v in t.targets if not v.sunk]
-            if t.kind in OWN_KINDS and (world.time >= (t.t_done or 0) or alive and alive[0] not in world.contacts):
+            if t.kind in OWN_KINDS and (world.time >= (t.t_done or 0) or t.at is None and alive
+                                        and alive[0] not in world.contacts):      # platsens uppdrag beror inte på fartyget
                 t.result = "borta"
             elif t.at is not None:
                 continue
@@ -1078,6 +1081,9 @@ class WorldTheatre(TaskingMixin, Theatre):
         task, now, o = a.task, world.time, boat.state
         sunk = [v for v in task.targets if v.sunk]
         alive = [v for v in task.targets if not v.sunk]
+        if task.kind == FREIGHT and sunk or task.result == "borta" and task.kind == HUNTED and a.told_t is not None:
+            self._resolve_for(world, a, "missad" if sunk else "undkom")     # ett eget fartyg sänkt är inget löst uppdrag
+            return
         if task.result == "borta":
             self._resolve_for(world, a, "sänkt" if sunk else "missad")
             return
@@ -1324,6 +1330,8 @@ class WorldTheatre(TaskingMixin, Theatre):
         if item.kind in OWN_KINDS:
             return self._own_message(world, boat, a, item)
         m = self._message(world, item, boat, n=a.n, origin=self._origin(world, boat, a))
+        if m is not None and item.kind == "foto" and world.epoch is not None and self.adef.key == "karibien":
+            m = RadioMessage(m.text + " FARTYGEN HÖR TILL BASEN GUANTÁNAMO.", m.flags, m.waypoint, m.motion)
         if m is not None and any(o.task is item for o in self.assignments.values() if o is not a):
             m = RadioMessage(m.text + " EN EGEN UBÅT OPERERAR I OMRÅDET.", m.flags, m.waypoint, m.motion)
         return m

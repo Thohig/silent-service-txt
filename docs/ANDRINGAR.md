@@ -3,6 +3,28 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – 9.3: Karibiens uppdrag
+
+- **I spel (världens Karibien):** staben har tre nya uppdrag.
+  - **Fraktfartygen mot Kuba** (fred och kris, i dagsljus): gå nära ett sovjetiskt fartyg, fotografera det genom periskopet och
+    rapportera. Vakthavande räknar kursen dit och föreslår periskopdjup, titten och fotot. Utkiken ser flaggan, och på en säker
+    bild går namnet att läsa; det står i rapporten, och staben svarar.
+  - **Linjen** (kris och krig): rapportera läget på en jagare vid karantän- eller blockadlinjen. En jagare som jagat oss får rapporteras
+    efteråt också på en dålig lösning, om läget är känt på 2 sjömil.
+  - **Jagad** (kris och krig, aldrig som första order): två jagare är på väg mot oss. Klart när ingen haft oss på 20 minuter.
+- **Guantánamo och konvojen** gavs redan sedan 9.2. Telegrammet säger nu att ankarplatsen hör till basen, och en ny fotouppgift vill ha
+  nya bilder: förut teg vakthavande om båten redan hade en bra bild.
+- **Inget anfall i fred:** navigatören föreslog `anfall S-1` mot konvojer i världens fred, och radion höll då inne rapporten. Nu
+  föreslås det inte i fred och kris, eller medan staben vill ha något annat.
+- **Var:** `sim/uppdrag.py`, `sim/stations/freighter.py` (ny, del av vakthavande), `campaign.WorldTheatre`, `dispatch.reportable`, radions
+  `_wanted_ship`, `headquarters.py`, botkaptenens `Frakt`, `Linjen` och `Undkom`.
+- **Mätt, uppdragen** (`kalibrering/karibiens_uppdrag.py`, ja-boten, 8 frön): fraktfartyget 6 av 8, linjen 4 i kris och 2 i krig, jagad 4 i
+  kris och 8 i krig. I första bygget klarade boten aldrig linjen (0 av 8 i kris, 0 av 4 i krig): den gick i marschfart rakt in i jagarna.
+- **Mätt, takten** (`varld.py takt`, 12 h, 8 frön, i Actions): inom målet i fred, kris och krig med båda botarna. Ja-boten som i 9.2 (p95
+  1,6–2,5 min). **Den passiva boten fick det glesare:** p95 6,0 ⇒ 10,3 min i fred och 8,6 i kris, längsta luckan 31 min, för den som
+  har ett uppdrag och inget gör får ingen trafik mot sig. Scenarierna är oförändrade (fingeravtrycket, `kontroll.py`).
+- **Tester:** `tests/test_karibiens_uppdrag.py` (varje uppdrag med två båtar).
+
 ## 2026-12-23 – 9.2: rättelser efter granskningen
 
 - **Den första ordern** är aldrig ett anfall, också när båten går in strax före ett sambandstillfälle, och ingen styrka läggs ut

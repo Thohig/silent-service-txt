@@ -263,6 +263,11 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         """Bevakningen (9.2) är gjord när vi legat på posten i en timme eller rapporterat därifrån: då är ordern att patrullera,
         och navigatören slutar föreslå kursen dit. Staben ger nästa uppdrag vid sambandstillfället."""
         k = self.game.knowledge
+        task = next((t for t in ("frakt", "linjen") if t in k.order_tasks), None)
+        if task is not None and self.now % POST_STEP_S == 0 and self._wanted_sent():
+            self.say("radio.task_done", {"task": task, "clock": self._next_window_clock()})
+            self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "rapporten"))
+            return
         if "bevakning" not in k.order_tasks:
             self._post_s = 0
             return

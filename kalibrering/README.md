@@ -179,6 +179,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `jagad_djupt.py` | jagad | djupt och fort längs navigatörens väg ut |
 | `jagad_kort.py` | jagad-kort | passiv, ja, fast |
 | `kuba_kort.py` | kuba-kort | passiv, ja |
+| `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
 | `kuba_flyg.py` | kuba | ja; flygets och jagarens kontakter |
 | `kuba_jakt.py` | kuba | ja över 12 frön: upptäckt, sjunkbomber |
 | `sundet.py` | sundet | besättningens verktyg, `--ja`, `--orakel` |
@@ -521,6 +522,34 @@ tid 1 har tio gånger längre luckor i väggtid.
   till 9: ihop 6 ⇒ 13 av 32 (de 24 före den sista ändringen: ordern vid inträdet läggs ut när den ges). Boten går rakt fram i 12 h och gör ingenting; uppläggen och trafiken för troligen fler fartyg förbi den.
   Ja-boten förlorade ingen båt där (0 ⇒ 0 av 8), men en till
   i krig i Karibien (0 ⇒ 1) och i Clyde (1 ⇒ 2).
+
+**Karibiens uppdrag** (9.3, 2026-12-23). Samma mätning av takten efter 9.3 (Karibien, 12 h, frön 1–8, i Actions; median, p95, längsta), 9.2 ⇒ 9.3:
+
+| läge | bot | median, p95, längsta | tomt | uppgifter | förluster av 8 |
+|---|---|---|---|---|---|
+| fred | ja | 0,2 / 2,1 / 5,2 ⇒ 0,2 / 2,2 / 5,7 | 3 ⇒ 4 % | 27 ⇒ 30 | 0 ⇒ 0 |
+| kris | ja | 0,2 / 1,6 / 6,4 ⇒ 0,2 / 1,6 / 5,2 | 1 ⇒ 4 % | 23 ⇒ 27 | 0 ⇒ 0 |
+| krig | ja | 0,3 / 2,5 / 9,0 ⇒ 0,2 / 2,5 / 6,9 | 0 ⇒ 5 % | 24 ⇒ 21 | 1 ⇒ 0 |
+| fred | passiv | 0,6 / 6,0 / 25,8 ⇒ 0,4 / 10,3 / 31,0 | 49 ⇒ 52 % | 14 ⇒ 15 | 0 ⇒ 0 |
+| kris | passiv | 0,9 / 6,0 / 29,0 ⇒ 0,5 / 8,6 / 29,0 | 47 ⇒ 48 % | 13 ⇒ 15 | 0 ⇒ 0 |
+| krig | passiv | 0,5 / 6,0 / 12,0 ⇒ 0,8 / 6,0 / 6,0 | 30 ⇒ 39 % | 10 ⇒ 13 | 2 ⇒ 3 |
+
+Målet (median ≤ 5, p95 ≤ 15) nås i alla sex, men den passiva botens p95 steg i fred och kris: ett uppdrag stänger av trafiken mot båten,
+och den som inte går mot fraktfartyget hör inget. Att ge upp fraktfartyget efter 2 h i stället för 3 tog kris från 10,0 till 8,6
+och ändrade inget i fred.
+
+Uppdragen var för sig (`karibiens_uppdrag.py <frakt|linjen|jagad> [skede=…]`, ja-boten, frön 1–8, lokalt):
+
+| uppdrag | läge | klart | tid i median när det gick |
+|---|---|---|---|
+| fraktfartyget | fred | 6 av 8 | 48 min |
+| linjen | kris | 4 av 8 | 178 min |
+| linjen | krig | 2 av 8 | 122 min |
+| jagad | kris | 4 av 8 | 93 min |
+| jagad | krig | 8 av 8 | 72 min |
+
+Linjen var 0 av 8 i kris och 0 av 4 i krig i första bygget. Det som hjälpte: kursen dit utan marschfart, jagaren får rapporteras i en timme efter
+jakten också på en dålig lösning med känt läge, och uppdraget slutar inte när jagaren går hem.
 
 ## Spela upp en spelares värld
 

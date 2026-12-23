@@ -145,6 +145,26 @@ def turn_soviet(world: World) -> int:
     return n
 
 
+# De sovjetiska fraktfartygens namn (9.3): det som står i fören när vi är nära nog, och hur det uttalas
+SOVIET_NAMES = {
+    "Poltava": "Полтава", "Omsk": "Омск", "Krasnodar": "Краснодар", "Kimovsk": "Кимовск", "Ochotsk": "Охотск",
+    "Divnogorsk": "Дивногорск", "Bratsk": "Братск", "Volgoles": "Волголес", "Labinsk": "Лабинск",
+    "Almetjevsk": "Альметьевск", "Dolmatovo": "Долматово", "Kasimov": "Касимов", "Metallurg Anosov": "Металлург Аносов",
+    "Fizik Vavilov": "Физик Вавилов", "Jurij Gagarin": "Юрий Гагарин", "Leninskij Komsomol": "Ленинский комсомол",
+}
+
+
+def soviet_ai(world: World, vessel: Vessel) -> MerchantAI | None:
+    """Fartygets AI om det är ett sovjetiskt fraktfartyg, annars None."""
+    return next((ai for ai in world.ais if isinstance(ai, MerchantAI) and ai.vessel is vessel and ai.soviet), None)
+
+
+def soviet_name(ai: MerchantAI) -> str:
+    """Namnet i fören: ur farten fartyget fick när det skapades, så att det är detsamma hela resan och inte behöver sparas."""
+    names = tuple(SOVIET_NAMES)
+    return names[int(ai.speed * 10_000) % len(names)]
+
+
 class TrafficGenerator:
     def __init__(self, tdef: TrafficDef, rng: random.Random):
         self.tdef = tdef

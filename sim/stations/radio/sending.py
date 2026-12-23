@@ -4,12 +4,12 @@ from __future__ import annotations
 import math
 
 from ...entities import Emission
-from ...dispatch import SentReport, compose
+from ...dispatch import SentReport, compose, reportable
 from ...geo import angle_diff, distance
 from ...reports import Quality
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
 from .common import (
-    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, LOOK_WAIT_S, LOST_RECENT_S, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
+    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, LOOK_WAIT_S, LOST_RECENT_S, LINE_KEPT_S, LINE_NEAR_NM, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
     RISK_LONG_S, RISK_MID_NM,
     RISK_MID_S, RISK_NEAR_NM, VLF_DEPTH,
 )
@@ -224,6 +224,8 @@ class SendingMixin:
         staben vill ha rapporten och ingen rapport med kontakter har gått sedan uppgiften. Den korta lägesrapporten
         vid sambandstiderna (3.10) bär inga kontakter och räknas inte (`_task_reported_t`)."""
         k = self.game.knowledge
+        if k.order_tasks & {"frakt", "linjen"}:
+            return self._wanted_ship() if self.tx_done_t is None else None
         if self.report_required or "rapport" not in k.order_tasks or self.tx_done_t is not None \
                 or ("bevakning" not in k.order_tasks and self._task_reported_t >= k.order_tasks_t):
             return None
@@ -243,6 +245,36 @@ class SendingMixin:
             if best is None or sol.quality > best[1]:
                 best = (tr.designation, sol.quality)
         return best
+
+    def _wanted(self, tr) -> bool:
+        """Är spåret det staben frågat om (9.3): ett sovjetiskt fraktfartyg vi fotograferat, eller en jagare vid linjen?"""
+        k = self.game.knowledge
+        if "frakt" in k.order_tasks:
+            return tr.freighter and tr.photo_t is not None and tr.photo_t >= k.order_tasks_t
+        wp, sol = k.waypoints.get(k.task_place), tr.solution
+        return "jagare" in tr.classification and wp is not None and sol is not None and not tr.sunk \
+            and distance(sol.x, sol.y, wp.x, wp.y) <= LINE_NEAR_NM
+
+    def _wanted_ship(self) -> tuple[str, Quality] | None:
+        """Fartyget staben frågat om och som inte är rapporterat än (beteckning, lösningens kvalitet)."""
+        k, best = self.game.knowledge, None
+        if self._wanted_sent():
+            return None
+        for tr in k.tracks.values():
+            sol = tr.solution
+            if not reportable(k, tr) or not self._wanted(tr) or \
+                    not tr.held and "linjen" in k.order_tasks and self.now - sol.t > LINE_KEPT_S:
+                continue
+            if best is None or sol.quality > best[1]:
+                best = (tr.designation, sol.quality)
+        return best
+
+    def _wanted_sent(self) -> bool:
+        """Har vi sedan ordern (fraktfartyget: sedan fotot) sänt en rapport med fartyget?"""
+        k = self.game.knowledge
+        return any(r.t >= (tr.photo_t or 0 if "frakt" in k.order_tasks else k.order_tasks_t) for r in self.sent
+                   if r.t >= k.order_tasks_t for c in r.contacts
+                   if (tr := k.tracks.get(c.designation)) is not None and self._wanted(tr))
 
     def _on_post(self) -> bool:
         """Är vi framme vid posten, enligt besticket?"""
@@ -267,7 +299,7 @@ class SendingMixin:
         best = self._task_target()
         if best is None:
             return
-        kind = next(({"task": t} for t in ("följ", "bevakning") if t in k.order_tasks), {})
+        kind = next(({"task": t} for t in ("följ", "bevakning", "frakt", "linjen") if t in k.order_tasks), {})
         i = next((i for i, w0 in enumerate(self.windows) if w0 <= self.now < w0 + self.window_len
                   and self._report_due(i)), None) if self._report_pending() else None
         st = self.own.state

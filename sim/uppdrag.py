@@ -4,8 +4,13 @@
 
 - **Fördelningen** (`_pick`). Ett uppdrag i taget per båt, och aldrig samma mål åt två (`_taken`). Vid ett sambandstillfälle får
   en båt utan uppdrag alltid ett: helst en av kalenderns rörelser som den når på `PACE_REACH_S`, annars i tur och ordning ett
-  upplägg runt båten (9.1, högst ett per `SETUP_EVERY_S`), att **följa** ett av fiendens örlogsfartyg som redan är i närheten
+  upplägg runt båten (9.1, högst ett per `SETUP_EVERY_S`), ett av Karibiens uppdrag (9.3, nedan), att **följa** ett av fiendens örlogsfartyg som redan är i närheten
   (inte under isen), eller att **bevaka** en post vid en led. Inget anfall i fred och kris.
+- **Karibiens uppdrag** (9.3). **Fraktfartyget**: ett av de sovjetiska på väg mot Kuba (`traffic.MerchantAI.soviet`), i dagsljus, ska
+  fotograferas och rapporteras; klart när båda är gjorda för samma fartyg, vilket av dem det än är. **Linjen** (kris och krig):
+  en jagare på karantän- eller blockadlinjen rapporteras (`kuba`); är linjen långt borta läggs scenariots jagare ut.
+  **Jagad** (kris och krig, aldrig som första order): `jagad`s två jagare kommer mot båten; klart när ingen haft den på
+  `HUNT_QUIET_S` (regeln i `goals.ShakeGoal`, per båt, också i ytläge). Ankarplatsen och konvojen är uppläggen från 9.1.
 - **Den som kommer in** (`_entry_task`) får sin order genast (`WorldTheatre.standing_orders`), aldrig ett anfall. Platsen
   (`busy_places`) ligger långt från de andras pågående uppdrag.
 - **Begäran** (`begär uppdrag`): en kapten som är ensam i havet får välja slag, och staben svarar inom någon minut om
@@ -14,7 +19,7 @@
   väg till drivstationen. Bevakningen räknas inte som ett uppdrag här: på posten ska något komma. Att båten hör något vet
   havet av sonar (`mission["contact_t"]`); staben i spelet får aldrig veta det.
 
-Uppdragen "följ" och "bevakning" (`OWN_KINDS`) är båtens egna rörelser: de lägger inget i havet och försvinner med uppdraget.
+Uppdragen i `OWN_KINDS` är båtens egna rörelser: de lägger inget i havet och försvinner med uppdraget.
 All slump kommer ur egna strömmar.
 """
 from __future__ import annotations
@@ -26,11 +31,12 @@ from typing import TYPE_CHECKING, Any
 
 from .entities import Vessel
 from .entry import neighbours
+from .epok import PEACE
 from .geo import bearing_to, distance
 from .radiogram import RadioMessage
 from .ship import ShipState
 from .theatre import STEP_S, Task, _compass
-from .traffic import MerchantAI
+from .traffic import MerchantAI, soviet_ai, soviet_name
 
 if TYPE_CHECKING:
     from .campaign import Assignment
@@ -38,7 +44,22 @@ if TYPE_CHECKING:
     from .world import World
 
 FOLLOW, POST = "följ", "bevakning"
-OWN_KINDS = (FOLLOW, POST)
+FREIGHT, LINE, HUNTED = "frakt", "linjen", "jagad"      # Karibiens (9.3)
+OWN_KINDS = (FOLLOW, POST, FREIGHT, LINE, HUNTED)
+FREIGHT_MAX_S = 3 * 3600        # inte fotograferat och rapporterat på så lång tid: missat …
+FREIGHT_GONE_S = 2 * 3600       # … och utan foto redan här: det har gått förbi, och en ny order är bättre än tystnad
+FREIGHT_SIGMA_NM = 1.0
+FREIGHT_NM = (9.0, 13.0)        # det är så långt bort när ordern ges …
+FREIGHT_OFF_NM = 5.0            # … och går förbi högst så långt från stabens bild av båten
+FREIGHT_SIDE_DEG = 25.0
+FREIGHT_LIGHT_S = 75 * 60       # dagsljus minst så länge till
+LINE_MAX_S = 4 * 3600           # en jakt på vägen tar sin tid
+LINE_SIGMA_NM = 1.5
+LINE_NEAR_NM = 15.0             # en rapporterad jagare så nära stabens läge hör till linjen
+HUNT_QUIET_S = 20 * 60          # ingen har haft båten på så lång tid …
+HUNT_MISSED_S = 60 * 60         # … eller så lång tid efter ordern om de aldrig fick den: undkommen
+HUNT_MAX_S = 3 * 3600
+SHIP_WAY = {"transit": "på väg mot Kuba", "stopped": "stoppat", "homeward": "på väg hem"}
 PACE_REACH_S = 3600             # rörelserna högst så långt bort i patrullfart
 SETUP_EVERY_S = 3 * 3600        # högst ett nytt upplägg per båt och så lång tid
 FOLLOW_NM = 12.0                # fartyget att följa så här nära stabens bild av båten
@@ -122,20 +143,30 @@ class TaskingMixin:
         if t is not None:
             a.last = t.kind
             return t
-        ways = [("upplägg", lambda: self._setup_task(world, boat, kinds, asked=want is not None)),
+        crisis = world.epoch is not None and world.epoch.phase != PEACE
+        ways = [(FREIGHT, lambda: self._freight_task(world, boat, a) if want in (None, "foto") else None),
+                (LINE, lambda: self._line_task(world, boat, a) if want in (None, "spaning") and crisis else None),
+                ("upplägg", lambda: self._setup_task(world, boat, kinds, asked=want is not None)),
+                (HUNTED, lambda: self._hunted_task(world, boat) if want is None and attack and crisis else None),
                 (FOLLOW, lambda: self._follow_task(world, boat, a) if want in (None, "spaning") else None),
                 (POST, lambda: self._post_task(world, boat, a) if want in (None, POST) else None)]
-        ways.sort(key=lambda w: w[0] == a.last)     # inte samma sak två gånger i rad, om det går
+        # inte samma sak två gånger i rad om det går, och det som var längst sedan först
+        ways.sort(key=lambda w: (w[0] == a.last, self._given_n(boat, w[0])))
         for name, make in ways:
             if (t := make()) is not None:
                 a.last = name
                 return t
         return None
 
+    def _given_n(self, boat: OwnShip, way: str) -> int:
+        """Numret på det senaste uppdraget av slaget som båten fått (0: inget)."""
+        return max((t.n for t in self.tasks if t.boat == boat.id and t.kind not in ("jagare", "jaktubåt")
+                    and way == ("upplägg" if t.setup else t.kind)), default=0)
+
     @staticmethod
     def _give(a: Assignment, t: Task) -> None:
         a.n += 1
-        a.task, a.told_t, a.post_s, a.free = t, None, 0, False
+        a.task, a.told_t, a.post_s, a.had, a.free = t, None, 0, False, False
         a.given.append(t.n)
         a.queue.append(t)
 
@@ -167,11 +198,10 @@ class TaskingMixin:
         if self.under_ice:
             return None
         x, y, _ = self._staff_picture(world, boat, a)
-        others = {i for b, o in self.assignments.items() if b != boat.id and o.task is not None and self._at_sea(world, b)
-                  for i in self._ship_ids(o.task)}
+        others = self._others_ships(world, boat)
         reserved = {v.id for t in self.tasks if self._reserved(world, t, boat) for v in t.vessels}
         leaving = {id(ai.vessel) for ai in self._leaving_ais()}
-        had = {v.id for t in self.tasks if t.kind == FOLLOW and t.boat == boat.id for v in t.targets}
+        had = self._had_ships(boat, FOLLOW)
         near = [(distance(x, y, v.state.x, v.state.y), v.id, v) for v in world.enemy_ships
                 if v.kind in FOLLOW_WORDS and not v.sunk and v.id not in others | reserved | had and id(v) not in leaving
                 and self._inside(v.state.x, v.state.y, 0.0)]
@@ -179,6 +209,79 @@ class TaskingMixin:
         if not near:
             return None
         return self._own(world, boat, FOLLOW, [min(near)[2]], world.time + FOLLOW_MAX_S + PACE_REACH_S)
+
+    def _others_ships(self, world: World, boat: OwnShip) -> set[str]:
+        """Fartygen i de andra båtarnas uppdrag."""
+        return {i for b, o in self.assignments.items() if b != boat.id and o.task is not None and self._at_sea(world, b)
+                for i in self._ship_ids(o.task)}
+
+    def _had_ships(self, boat: OwnShip, kind: str) -> set[str]:
+        return {v.id for t in self.tasks if t.kind == kind and t.boat == boat.id for v in t.targets}
+
+    # ------------------------------------------------------------------ Karibiens uppdrag (9.3)
+    def _freight_task(self, world: World, boat: OwnShip, a: Assignment) -> Task | None:
+        """Ett sovjetiskt fraktfartyg som passerar nära båten medan det är dag (flaggan och namnet ska gå att se): ett av dem
+        som redan är på väg, annars kommer ett till, så länge Moskva inte beordrat dem att vända."""
+        now = world.time
+        if self.under_ice or not all(world.env.daylight(t) for t in (now, now + FREIGHT_LIGHT_S)) or not self._soviet_lanes():
+            return None
+        x, y, _ = self._staff_picture(world, boat, a)
+        not_these = self._others_ships(world, boat) | self._had_ships(boat, FREIGHT)
+        near = []
+        for ai in world.ais:
+            if not isinstance(ai, MerchantAI) or not ai.soviet or ai.state not in SHIP_WAY or ai.vessel.sunk \
+                    or ai.vessel.id in not_these:
+                continue
+            s = ai.vessel.state
+            c = math.radians(s.course)
+            ahead = (x - s.x) * math.sin(c) + (y - s.y) * math.cos(c)
+            off = abs((x - s.x) * math.cos(c) - (y - s.y) * math.sin(c))
+            if ai.state == "stopped":
+                ahead, off = 0.0, distance(x, y, s.x, s.y)
+            if 0.0 <= ahead <= FREIGHT_NM[1] + 2.0 and off <= FREIGHT_OFF_NM and (ahead >= FREIGHT_NM[0] or ai.state == "stopped"):
+                near.append((ahead + off, ai.vessel.id, ai.vessel))
+        v = min(near)[2] if near else self._send_freighter(world, boat)
+        return None if v is None else self._own(world, boat, FREIGHT, [v], now + FREIGHT_MAX_S + PACE_REACH_S)
+
+    def _soviet_lanes(self) -> list:
+        traffic = self.adef.traffic if self.adef is not None else None
+        return [lane for lane in traffic.lanes if lane.soviet >= 1.0] if traffic is not None else []
+
+    def _send_freighter(self, world: World, boat: OwnShip) -> Vessel | None:
+        """Ett fraktfartyg till på väg mot Kuba, åt det håll de sovjetiska lederna går och förbi båten."""
+        if self.soviet_turned or any(getattr(s, "soviet_turned", False) for s in world.spawners):
+            return None
+        rng = random.Random(f"frakt:{boat.id}:{world.time}:{boat.state.x:.4f}:{boat.state.y:.4f}")
+        lane = rng.choice(self._soviet_lanes())
+        way = self._line_past(world, boat, rng, FREIGHT_NM, bearing_to(*lane.end, *lane.start))
+        return None if way is None else self._sail_past(world, rng, way, lane.speed, soviet=True)
+
+    def _line_task(self, world: World, boat: OwnShip, a: Assignment) -> Task | None:
+        x, y, _ = self._staff_picture(world, boat, a)
+        not_these = self._others_ships(world, boat) | self._had_ships(boat, LINE)
+        near = [(d, v.id, v) for g in self.pickets for v in g.vessels if not v.sunk and v.id not in not_these
+                and self._inside(v.state.x, v.state.y, 0.0) and (d := distance(x, y, v.state.x, v.state.y)) <= FOLLOW_NM]
+        v = min(near)[2] if near else None
+        if v is None:                       # linjen är långt borta: en av dess jagare i kvadraten kring oss, som i `kuba`
+            setup = self._lay_out(world, boat, "karantän") if self.line is not None else None
+            if setup is None:
+                return None
+            v = setup.targets[0]
+        return self._own(world, boat, LINE, [v], world.time + LINE_MAX_S + PACE_REACH_S, (v.state.x, v.state.y))
+
+    def _hunted_task(self, world: World, boat: OwnShip) -> Task | None:
+        setup = self._lay_out(world, boat, "jagade")
+        return None if setup is None else \
+            self._own(world, boat, HUNTED, list(setup.targets), world.time + HUNT_MAX_S + PACE_REACH_S)
+
+    def _lay_out(self, world: World, boat: OwnShip, key: str) -> Task | None:
+        """Ett upplägg som styrkan i ett av båtens egna uppdrag, inom samma takt som de andra (`SETUP_EVERY_S`)."""
+        from .scenario.varldsupplagg import lay_out
+        if world.time - self.setup_t.get(boat.id, -10**9) < SETUP_EVERY_S:
+            return None
+        if (t := lay_out(self, world, boat, key)) is not None:
+            self.setup_t[boat.id] = world.time
+        return t
 
     def _own(self, world: World, boat: OwnShip, kind: str, targets: list[Vessel], until: int,
              at: tuple[float, float] | None = None) -> Task:
@@ -228,6 +331,27 @@ class TaskingMixin:
             elif now - a.told_t >= FOLLOW_MAX_S:
                 self._resolve_for(world, a, "missad")
             return
+        if task.kind == FREIGHT:
+            self._judge_freight(world, boat, a, sent)
+            return
+        if task.kind == LINE:
+            ids = {v.id for v in world.enemy_ships if v.kind == "destroyer"
+                   and distance(v.state.x, v.state.y, *task.at) <= LINE_NEAR_NM} | {v.id for v in task.targets}
+            if any(c.get("id") in ids for r in sent for c in r["contacts"]):
+                self._resolve_for(world, a, "rapporterad")
+            elif now - a.told_t >= LINE_MAX_S:
+                self._resolve_for(world, a, "missad")
+            return
+        if task.kind == HUNTED:
+            if any(world._hunting_us(ai, boat=boat) for ai in world.ais):
+                a.post_s, a.had = 0, True
+            else:
+                a.post_s += STEP_S
+            if a.post_s >= (HUNT_QUIET_S if a.had else HUNT_MISSED_S):
+                self._resolve_for(world, a, "undkom")
+            elif now - a.told_t >= HUNT_MAX_S:
+                self._resolve_for(world, a, "missad")
+            return
         if distance(boat.state.x, boat.state.y, *task.at) <= POST_NEAR_NM:
             a.post_s += STEP_S
         if any(r["contacts"] and distance(r["pos"][0], r["pos"][1], *task.at) <= POST_NEAR_NM + r["pos"][2]
@@ -237,6 +361,24 @@ class TaskingMixin:
             self._resolve_for(world, a, "genomförd")
         elif now - a.told_t >= POST_MAX_S:
             self._resolve_for(world, a, "missad")
+
+    def _judge_freight(self, world: World, boat: OwnShip, a: Assignment, sent: list[dict]) -> None:
+        """Klart när båten fotograferat ett sovjetiskt fraktfartyg och sedan rapporterat det: vilket det än var."""
+        shot = {p["id"]: p["t"] for p in world.mission.get("ship_photos", [])
+                if p["boat"] == boat.id and p["t"] >= a.told_t}
+        done = next((c["id"] for r in sent for c in r["contacts"] if r["t"] >= shot.get(c.get("id"), 10**9)), None)
+        if done is None:
+            if world.time - a.told_t >= (FREIGHT_MAX_S if shot else FREIGHT_GONE_S):
+                self._resolve_for(world, a, "missad")
+            return
+        v = next((v for v in world.contacts if v.id == done), None)
+        ai = soviet_ai(world, v) if v is not None else None
+        self._resolve_for(world, a, "rapporterad")
+        if ai is not None:                  # till slutrapporten: vilket det var, och vad det gjorde då
+            a.done[-1]["name"] = f"fraktfartyget {soviet_name(ai)}, {SHIP_WAY.get(ai.state, 'framme')} {a.done[-1]['n']}"
+
+    def _line_word(self) -> str:
+        return "BLOCKADLINJEN" if self.at_war else "KARANTÄNLINJEN"
 
     def _own_message(self, world: World, boat: OwnShip, a: Assignment, t: Task) -> RadioMessage | None:
         """Telegrammet om ett följande eller en bevakning, räknat från stabens bild av båtens läge."""
@@ -257,8 +399,30 @@ class TaskingMixin:
             return RadioMessage(head + f"GÅ TILL EN POST {at(mx, my)} OCH BEVAKA DEN EN TIMME, SENAST KL {until}. {what} {fire}",
                                 {"tasks": ("rapport", POST)}, (t.name, mx, my, POST_SIGMA_NM, world.time))
         rng = random.Random(f"{t.n}:{world.time}")          # samma telegram vid samma tid
-        mx, my = mx + rng.gauss(0, FOLLOW_SIGMA_NM), my + rng.gauss(0, FOLLOW_SIGMA_NM)
+        sig = {FREIGHT: FREIGHT_SIGMA_NM, LINE: LINE_SIGMA_NM}.get(t.kind, FOLLOW_SIGMA_NM)
+        mx, my = mx + rng.gauss(0, sig), my + rng.gauss(0, sig)
+        clock, wp = self._clock(world.time), (t.name, mx, my, sig, world.time)
+        if t.kind == LINE:
+            fire = "DE FÅR ANGRIPAS NÄR RAPPORTEN ÄR SÄND." if self.at_war else "ANFALL FÅR INTE SKE."
+            return RadioMessage(
+                head + f"AMERIKANSKA JAGARE BEVAKAR {self._line_word()}. EN AV DEM LÅG KL {clock} {at(mx, my)}. "
+                f"NÄRMA ER UTAN ATT UPPTÄCKAS OCH RAPPORTERA LÄGE, KURS OCH FART. {fire}",
+                {"tasks": ("rapport", LINE), "report_requested": True}, wp)
         c10, v1 = int(round(course / 10.0) * 10) % 360, int(round(speed))
+        moving = f"KL {clock} {at(mx, my)}, KURS CIRKA {c10:03d}, FART {v1} KNOP"
+        motion = (float(c10), float(v1))
+        if t.kind == FREIGHT:
+            what = "OM DE GÅR FRAM" if self.line is None else f"VILKA SOM PASSERAT {self._line_word()} OCH VILKA SOM VÄNT"
+            still = f"KL {clock} {at(mx, my)}, STILLALIGGANDE" if v1 < 2 else moving
+            return RadioMessage(
+                head + f"STABEN VILL VETA OM DE SOVJETISKA FRAKTFARTYGEN MOT KUBA, {what}. ETT AV DEM {still}. "
+                "FOTOGRAFERA DET GENOM PERISKOPET, HELST I DAGSLJUS, OCH RAPPORTERA KURS OCH FART, OCH NAMNET OM DET GÅR ATT LÄSA. ANFALL FÅR INTE SKE.",
+                {"tasks": ("rapport", FREIGHT), "report_requested": True}, wp, motion)
+        if t.kind == HUNTED:
+            fire = "FARTYGEN FÅR ANGRIPAS." if self.at_war else "ANFALL FÅR INTE SKE."
+            return RadioMessage(
+                head + f"AMERIKANSKA JAGARE ÄR PÅ VÄG MOT ERT LÄGE. {moving}. TA ER UNDAN, SKAKA AV DEM OCH SÄND INTE "
+                f"FÖRRÄN NI ÄR FRIA. {fire}", {"tasks": (HUNTED,)}, wp, motion)
         fire = "DEN FÅR ANGRIPAS NÄR RAPPORTEN ÄR SÄND." if self.at_war else "ANFALL FÅR INTE SKE."
         return RadioMessage(
             head + f"{FOLLOW_WORDS[t.targets[0].kind]} KL {self._clock(world.time)} {at(mx, my)}, KURS CIRKA {c10:03d}, "
@@ -344,16 +508,20 @@ class TaskingMixin:
         way = self._lane_past(world, boat, rng) or self._line_past(world, boat, rng)
         if way is None:
             return False
+        self._sail_past(world, rng, way, TRADER_KN)
+        return True
+
+    def _sail_past(self, world: World, rng: random.Random, way: Any, kn: tuple[float, float], soviet: bool = False) -> Vessel:
         (x, y), via, end, moor = way
         first = via[0] if via else end
         self.trader_n += 1
-        speed = rng.uniform(*TRADER_KN)
+        speed = rng.uniform(*kn)
         v = Vessel(f"HT{self.trader_n}", "merchant",
                    ShipState(x=x, y=y, course=bearing_to(x, y, *first), speed=speed, turn_rate=0.5, accel=0.03, max_speed=16),
                    side="neutral")
         world.contacts.append(v)
-        world.ais.append(MerchantAI(v, random.Random(rng.random()), end, (x, y), False, speed, moor=moor, via=via))
-        return True
+        world.ais.append(MerchantAI(v, random.Random(rng.random()), end, (x, y), soviet, speed, moor=moor, via=via))
+        return v
 
     def _free_start(self, world: World, boat: OwnShip, x: float, y: float) -> bool:
         return self._inside(x, y, 3.0) and self._deep(world, x, y, TRADER_DEPTH_M) \
@@ -380,10 +548,13 @@ class TaskingMixin:
                     return pts[i], _ahead((lane.start, *lane.via, lane.end), i * 0.5), lane.end, lane.moor
         return None
 
-    def _line_past(self, world: World, boat: OwnShip, rng: random.Random) -> Any:
+    def _line_past(self, world: World, boat: OwnShip, rng: random.Random, nm: tuple[float, float] = TRADER_NM,
+                   side: float | None = None) -> Any:
+        """Rakt förbi båten, från `nm` bort: från vilket håll som helst, eller från `side` ± `FREIGHT_SIDE_DEG`."""
         o = boat.state
         for _ in range(TRIES):
-            r, b = rng.uniform(*TRADER_NM), rng.uniform(0.0, 360.0)
+            r = rng.uniform(*nm)
+            b = rng.uniform(0.0, 360.0) if side is None else side + rng.uniform(-FREIGHT_SIDE_DEG, FREIGHT_SIDE_DEG)
             x, y = o.x + r * math.sin(math.radians(b)), o.y + r * math.cos(math.radians(b))
             if not self._free_start(world, boat, x, y):
                 continue

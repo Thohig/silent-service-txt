@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from .dispatch import SentReport
 from .events import EventBus, ReportTransmitted
 
+STOPPED_KN = 2.0            # ett fraktfartyg i rapporten som går långsammare ligger stilla (9.3)
 MAX_PER_WINDOW = 3          # fler stabstelegram än så vid ett sambandstillfälle blir det inte
 
 SILENCE = (
@@ -85,6 +86,12 @@ class Headquarters:
             self.expects_report = True
         for c in r.contacts:
             if c.designation in self._warned:
+                continue
+            if "handelsfartyg, sovjetisk" in c.classification:      # fraktfartygen mot Kuba (9.3): ur vår rapport
+                self._warned.add(c.designation)
+                what = "LIGGER STILLA" if c.speed < STOPPED_KN else \
+                    "GÅR VIDARE MOT KUBA" if 90.0 < c.course < 270.0 else "HAR VÄNT"
+                self.queue.append(f"FRÅN HUVUDSTABEN. FRAKTFARTYGET {c.ship.upper() or c.designation} UPPFATTAT. DET {what}.")
                 continue
             if not self.at_war and \
                     any(w in c.classification for w in ("jagare", "bevakningsfartyg", "patrullbåt")):

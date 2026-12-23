@@ -157,6 +157,7 @@ CLASS_RU = {
     "svagt eko (radar)": "слабая отметка на радаре",
     "jagare, amerikansk": "эсминец, американский",
     "handelsfartyg": "транспорт",
+    "handelsfartyg, sovjetiskt": "транспорт, советский",
     "patrullbåt, amerikansk": "сторожевой катер, американский",
     "fartyg till ankars": "судно на якоре",
     "trupptransport, amerikansk": "войсковой транспорт, американский",

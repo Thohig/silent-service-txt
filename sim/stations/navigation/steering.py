@@ -34,6 +34,8 @@ from .common import (
 )
 from .tasks import Attack, Fairway, Follow, Wait
 
+OTHER_TASKS = frozenset({"frakt", "linjen", "jagad", "följ", "bevakning"})   # stabens uppdrag som inte är anfall (9.2, 9.3)
+PEACE_TASKS = frozenset({"patrull", "foto"})       # … och de som är det först när ordern säger krig
 ATTACK_UNHELD_S = 300     # anfallet styr så länge på lösningen efter att kontakten tappats
 
 class SteeringMixin:
@@ -406,6 +408,10 @@ class SteeringMixin:
         from ..officer import is_big_ship
         k = self.game.knowledge
         if k.hunted(self.now) or self.now - self._attack_arrived_t < ATTACK_REST_S:
+            return
+        # inte medan staben vill ha något annat, och inte i världens fred och kris (9.3; världens order har sambandstider)
+        if k.order_tasks & OTHER_TASKS or k.order_tasks & PEACE_TASKS and not k.at_war()[0] \
+                and getattr(self.game.scenario, "report_windows", ()):
             return
         c = k.convoy
         if c is not None:

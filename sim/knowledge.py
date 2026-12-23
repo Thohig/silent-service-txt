@@ -101,6 +101,9 @@ class ContactTrack:
     pruned_own_turned: bool = False    # har vi girat mer än OWN_TURN_DEG från den bland de gallrade
     seen_kind: str = ""                # som utkiken senast såg fartyget, mer än lanternorna (`SightedObject.kind`)
     seen_label: str = ""               # … och hans ord
+    photo_t: int | None = None         # när vi fotograferade fartyget (9.3), bästa bildens kvalitet …
+    photo_quality: Quality | None = None
+    ship_name: str = ""                # … och namnet i fören, om det gick att läsa
 
     def known_type(self) -> tuple[str, str] | None:
         """Typen vi känner när bara lanternorna syns: (slag i bilden, ord). Det utkiken sett tidigare, annars sonars
@@ -218,6 +221,11 @@ class ContactTrack:
         c = self.classification
         return self.class_quality >= Quality.GOD and \
             ("isljud" in c or "isskruvning" in c or "drivstation" in c or "isstation" in c or "fiskebåt" in c or self.civil)
+
+    @property
+    def freighter(self) -> bool:
+        """Ett sovjetiskt fraktfartyg: utkiken har sett flaggan (9.3)."""
+        return "handelsfartyg" in self.classification and "sovjetisk" in self.classification
 
     @property
     def friendly(self) -> bool:
@@ -569,6 +577,10 @@ class Knowledge:
             self.periscope = last
 
     def _on_photo(self, e: PhotoTaken) -> None:
+        if (tr := self.tracks.get(e.target)) is not None:       # ett fartyg till sjöss, inte ankarplatsen (9.3)
+            tr.photo_t, tr.ship_name = e.t, e.ship or tr.ship_name
+            tr.photo_quality = max(e.quality, tr.photo_quality or e.quality)
+            return
         self.photo_t = e.t
         if self.best_photo is None or e.quality > self.best_photo:
             self.best_photo = e.quality

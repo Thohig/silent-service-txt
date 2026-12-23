@@ -36,6 +36,7 @@ from ..russian import ru
 from ..tma import BearingObs
 from .barometer import BarometerMixin
 from .base import Proposal, Station
+from .freighter import FreighterMixin
 from .sonar_room import SonarRoom
 from .sweep import SweepCalls
 
@@ -365,10 +366,11 @@ phrases.register_ru(RU_PHRASES)
 # ordern i översikten (Knowledge.order_tasks)
 TASK_TEXT = {"patrull": "patrullera", "rapport": "rapportera", "anfall": "anfalla", "foto": "fotografera",
              "ut": "ta oss ut", "station": "nå målet", "övning": "övning", "inspelning": "spela in ljudet",
-             "överfart": "gå till ett annat område", "följ": "följa målet", "bevakning": "bevaka posten"}
+             "överfart": "gå till ett annat område", "följ": "följa målet", "bevakning": "bevaka posten",
+             "frakt": "fotografera fraktfartyget", "linjen": "bevaka linjen", "jagad": "undkomma jagarna"}
 
 
-class OfficerStation(BarometerMixin, Station):
+class OfficerStation(FreighterMixin, BarometerMixin, Station):
     REACHES_WORLD = True        # radarn, radarvarnaren och kameran (sensorer)
     role = Role.OFFICER
     MAST_ORDERS = (RadarSweep, Photograph)
@@ -736,6 +738,9 @@ class OfficerStation(BarometerMixin, Station):
         if self.own.state.depth > PERISCOPE_DEPTH + 1:
             self.say("off.photo.aborted")
             return
+        if "frakt" in self.game.knowledge.order_tasks:
+            self._freighter_photo()
+            return
         targets = self._photo_targets()
         if not targets:
             self.say("off.photo.nothing", {"day": world.env.daylight(self.now)})
@@ -789,7 +794,10 @@ class OfficerStation(BarometerMixin, Station):
             return
         r = min(world.true_range(v, boat=self.own) for v in targets)
         q = self._photo_quality(r)
-        best = self.game.knowledge.best_photo
+        k = self.game.knowledge
+        best = k.best_photo
+        if world.epoch is not None and (k.photo_t is None or k.photo_t < k.order_tasks_t):
+            best = None                 # en ny uppgift i världen vill ha sina egna bilder (9.3)
         if q is None or (best is not None and q <= best):
             return
         self.suggest("photo", "off.suggest.photo", {"range": r, "quality": q.label},
@@ -858,6 +866,8 @@ class OfficerStation(BarometerMixin, Station):
         if self.now % CONVOY_STEP_S == 0:
             self._convoy_watch()
             self._photo_task_watch()
+            self._freighter_watch()
+            self._escape_watch()
         if self.photo_done_t is not None and self.now >= self.photo_done_t:
             self.photo_done_t = None
             self._photo_done()

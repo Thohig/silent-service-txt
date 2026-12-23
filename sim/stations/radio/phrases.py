@@ -16,8 +16,10 @@ KIND_RU = {"full": "донесение", "short": "короткое донесе
            "area": "запрос о новом районе", "move": "запрос о переводе лодки",
            "task": "запрос о задании"}
 # det staben vill ha i uppdraget (`radio.suggest.task_report`, 9.2); utan nyckeln styrkans kurs och fart
-TASK_SV = {"följ": "kurs och fart på fartyget vi följer", "bevakning": "fartygen vid vår post"}
-TASK_RU = {"följ": "курс и скорость цели, за которой следим", "bevakning": "донесение с нашего поста"}
+TASK_SV = {"följ": "kurs och fart på fartyget vi följer", "bevakning": "fartygen vid vår post",
+           "frakt": "rapporten om fraktfartyget vi fotograferat", "linjen": "läget på jagarna vid linjen"}
+TASK_RU = {"följ": "курс и скорость цели, за которой следим", "bevakning": "донесение с нашего поста",
+           "frakt": "донесение о транспорте, который мы сняли", "linjen": "донесение об эсминцах на линии"}
 RISK_RU = {"liten": "малый", "måttlig": "умеренный", "stor": "большой"}
 
 
@@ -163,6 +165,10 @@ PHRASES = {
         "Rapporten från posten är sänd, bevakningen är gjord." if d["sent"] else
         "Vi har bevakat posten i en timme, som staben ville.")
     + (f" Nästa order väntas vid sambandstillfället kl {d['clock']}." if d.get("clock") else ""),
+    "radio.task_done": lambda d: "Kapten, radio. " + (
+        "Staben har fått rapporten om fraktfartyget." if d["task"] == "frakt" else
+        "Staben har fått rapporten om jagarna vid linjen.") + " Uppgiften är löst."
+    + (f" Nästa order väntas vid sambandstillfället kl {d['clock']}." if d.get("clock") else ""),
     "radio.sending": lambda d: f"Sänder {KIND_SV[d['kind']]} på kortvåg, {_groups(d['groups'])}, "
     f"cirka {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}.",
     "radio.sent": lambda d: "Begäran sänd och kvitterad. Staben svarar om en minut, om antennen är uppe." if d.get("reply") else
@@ -249,6 +255,9 @@ RU_PHRASES = {
     "radio.post_done": lambda d: f"{R.CAPTAIN}, радист. " + (
         "Донесение с поста передано, задание выполнено." if d["sent"] else
         "Час на посту прошёл, задание выполнено.") + " Ждём нового приказа.",
+    "radio.task_done": lambda d: f"{R.CAPTAIN}, радист. " + (
+        "Штаб получил донесение о транспорте." if d["task"] == "frakt" else
+        "Штаб получил донесение об эсминцах на линии.") + " Задание выполнено.",
     "radio.intercept.start": lambda d: "Есть, слушаем американский трафик, одну минуту.",
     "radio.intercept.lost": lambda d: "Перехват прерван, антенна ушла под воду.",
     "radio.intercept": _intercept_ru,
