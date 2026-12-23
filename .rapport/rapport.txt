@@ -1,0 +1,37 @@
+
+=== haven: 9 spel
+
+## larm råd_vänds: 15 i 7 spel: nord3 krig ja 221, nord3 krig ja 222, nord3 krig ja 224, nord3 krig ja 225, nord3 krig ja 227, nord3 krig ja 228, nord3 krig ja 229
+   2× nav.suggest.task_dive (djup 17 ⇒ 60), 5 min senare nav.suggest.up 'periskopdjup'
+   1× nav.suggest.up (djup 40 ⇒ 0), 2 min senare nav.suggest.lead 'djup 60, sök råk'
+   1× nav.suggest.task (fart 0 ⇒ 8), 3 min senare sonar.suggest.slow 'fart 4'
+   1× nav.suggest.up (djup 60 ⇒ 0), 4 min senare nav.suggest.lead 'djup 60, sök råk'
+   sammanhang (nord3 krig ja 221 23:16:31):
+     23:15:28 nav.speed.ack: Jest, fart 5 knop.
+     23:15:38 nav.suggest.stop_here: Kapten, navigatören. Öppet vatten ovanför oss nu. Bestickets osäkerhet är 1,2 sjömil. Föreslår att vi stoppar här för en fix. [ja: vak]
+     23:15:58 order.executing: Verkställer: vak.
+     23:16:02 nav.vak.here: Vi ligger under öppningen nu, öppet vatten. Stoppar.
+     23:16:30 sonar.ice: Knakande isljud i bäring 332. Isen skruvar sig.
+     23:16:31 nav.suggest.up: Kapten, vi står stilla under öppningen, öppet vatten ovanför. Föreslår periskopdjup. [ja: periskopdjup]
+
+## larm samma_råd: 1 i 1 spel: nord3 krig ja 227
+   1× nav.suggest.lead_stop 'vak' 4 gånger på 32 min, ja varje gång
+   sammanhang (nord3 krig ja 227 01:50:24):
+     01:48:26 nav.vak.too_narrow: Kapten, vi står under nyisen, men för- och akterskeppet har tjock is över sig, råken är cirka 300 meter och vi kommer inte rätt i den. Föres
+     01:48:46 order.executing: Verkställer: fart 5, djup 60.
+     01:48:49 nav.depth.ack: Jest, djup 60 meter.
+     01:48:50 nav.speed.ack: Jest, fart 5 knop.
+     01:50:22 sonar.ice: Knakande isljud i bäring 171. Isen skruvar sig.
+     01:50:24 nav.suggest.lead_stop: Kapten, navigatören. Nyis, cirka 0,4 meter ovanför oss, vid platsen i ordern. Föreslår att vi stoppar här. [ja: vak]
+
+## utfall
+   nord3 krig ja {'pågår': 9}
+
+## kända fynd (`KNOWN`)
+     11 posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)
+      5 plottets ben mot ett annat råd om kursen
+      2 radion vill bort fort, sonar vill lyssna sakta
+      2 sonar ger tillbaka en fart som är för hög (dålig hörsel, kavitation, flytkabeln)
+      1 navigatören vill ha turbinen, maskin smygmotorn
+
+16 nya larm på 108 speltimmar: 2,96 per 20 h
