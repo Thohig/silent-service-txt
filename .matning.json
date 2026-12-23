@@ -1,0 +1,27 @@
+{
+ "läge": "takt",
+ "timmar": 8,
+ "botar": [
+  "ja",
+  "verktyg"
+ ],
+ "frön": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8
+ ],
+ "scenario": "barents-varld",
+ "skede": [
+  "fred",
+  "krig"
+ ],
+ "medbåtar": [
+  0,
+  3
+ ]
+}
