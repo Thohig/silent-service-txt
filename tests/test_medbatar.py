@@ -444,3 +444,29 @@ def test_they_enter_one_at_a_time(tmp_path):
     a.crew.next_poll = 0
     a.crew.poll()
     assert len(a.crew.live()) == 1
+
+
+@pytest.mark.slow
+def test_the_replay_has_the_same_staff_boats(tmp_path):
+    """Journalen (V3): in, hemkallad och uttagen. Uppspelningen ur kopian vid markeringen följer servern."""
+    from tests.test_spela_upp import _Clock, _cmd, _tool
+    up = _tool()
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=11, now=0.0, staff=3)
+    clock = _Clock()
+    a.enter(1, "spelarens-nyckel-0123456789")
+    a.message(1, _cmd("tid 10"))
+    clock.run(a, 90)                                            # den första är inne när markeringen skrivs
+    a.message(1, _cmd("fel prov"))
+    clock.run(a, 700)
+    n = a.crew.live()
+    assert len(n) == 3
+    a.room.staff_recall(n[0])
+    clock.run(a, 60)
+    a.crew.take_out(n[1])
+    clock.run(a, 120)
+    a.save()
+    assert {"medbat", "medbat_hem", "medbat_ut"} <= {r[3] for r in a.room.journal}
+    lines = []
+    up.main([str(path), "--fel", "1", "--tyst"], out=lines.append)
+    assert "uppspelningen följer servern" in "\n".join(lines), "\n".join(lines)

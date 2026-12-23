@@ -17,6 +17,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .geo import distance
+
 if TYPE_CHECKING:
     from .botkapten import Botkapten
     from .campaign import Assignment, WorldTheatre
@@ -24,6 +26,10 @@ if TYPE_CHECKING:
 
 KEY = "staff_boats"
 SILENT_WINDOWS = 2              # en sänkt medbåt: så många sambandstillfällen utan svar innan staben säger det
+NEAR_NM = 10.0                  # en medbåts post helst så långt från närmaste spelare (stabens bild): jakten på henne hörs …
+CLEAR_NM = 8.0                  # … och aldrig närmare, varken båten eller hennes uppdrag
+FAR_NM = 14.0                   # längre bort än så från alla spelare: en post före kalendern
+POST_FAR_NM = 12.0              # så långt får hon gå till den
 WAYS = ("följ", "bevakning")    # stabens egna uppdrag åt dem, utöver kalenderns rörelser
 
 
@@ -62,6 +68,27 @@ def give_way(theatre: WorldTheatre, world: World, a: Assignment) -> None:
             continue
         if o.task is a.task or not ships.isdisjoint(theatre._ship_ids(o.task)):
             theatre.take_back(world, o)
+
+
+def far_off(theatre: WorldTheatre, world: World, boat: Any) -> bool:
+    """Är medbåten långt från alla spelare (stabens bild)? Då får hon en post närmare dem före något ur kalendern."""
+    x, y, _ = theatre._staff_picture(world, boat, theatre.assignment(boat))
+    return min((distance(x, y, *theatre._staff_picture(world, b, theatre.assignment(b))[:2]) for b in players(world)
+                if theatre._at_sea(world, b.id)), default=0.0) > FAR_NM
+
+
+def post_beside(theatre: WorldTheatre, world: World, boat: Any, places: list[tuple[float, float]]) -> tuple[float, float] | None:
+    """Platsen för en medbåts post bland de möjliga: i rutan bredvid en spelares, så att havet hörs vara i bruk, men inte i den."""
+    crowd = [theatre._staff_picture(world, b, theatre.assignment(b))[:2] for b in players(world) if theatre._at_sea(world, b.id)]
+    if not crowd:
+        return None
+    tasks = [(p.state.x, p.state.y) for p in theatre.busy_places(world, boat)]
+    mates = [(b.state.x, b.state.y) for b in world.boats if b is not boat and is_staff(world, b.id)]
+
+    def near(p: tuple[float, float], some: list[tuple[float, float]]) -> float:
+        return min((distance(*p, *o) for o in some), default=NEAR_NM)
+    ok = [p for p in places if min(near(p, crowd), near(p, tasks), near(p, mates)) >= CLEAR_NM]
+    return min(ok, key=lambda p: abs(near(p, crowd) - NEAR_NM), default=None)
 
 
 def weapons_free(theatre: WorldTheatre | None, world: World, boat_id: str) -> bool:
