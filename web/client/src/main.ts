@@ -103,10 +103,9 @@ export class Klient {
     return nu;
   }
 
-  /** Inställningarna gäller: ljudet, talets språk och uppläsningen (fröet läses när ett uppdrag startar). */
+  /** Inställningarna gäller: ljudet och uppläsningen (fröet läses när ett uppdrag startar). */
   private gallande(i: Installning): void {
     this.ljudet(i.ljud);
-    this.m.tal.sprak = i.sprak;
     this.m.tal.niva = i.niva;
     if (this.ljudbord) this.ljudbord.pinglage = i.ping;
     if (this.m.ljud) this.m.ljud.volymer = i.volym;
@@ -200,7 +199,7 @@ export class Klient {
       ljud: this.menyljud,
       sidor: {
         installningar: () => new Installningar({ varde: this.installning, andra: (i) => this.andraInstallning(i),
-          senastFro: this.senastFro, ryskRost: this.m.tal.ryskRost, telefon: this.m.telefon ?? false }),
+          senastFro: this.senastFro, telefon: this.m.telefon ?? false }),
         handbok: () => new Handbok(this.m.telefon ?? false),
       },
     });

@@ -179,7 +179,7 @@ första engelska formen är den som står i handboken och i "Menade ni …?"; re
 | `telegram`, `radiogram` | `signals`, `telegrams` | Inte `messages` (se radion) |
 | `hytt`, `hytten` | `cabin` | – |
 | `ljud`, `ljud av`/`på` | `sound`, `sound off`/`on` | se `ekolod` |
-| `tal ryska`/`tal svenska` | `speech russian`/`speech english` | – |
+| `tal ryska`/`tal svenska` | – | Borta 2026-12-23: talet följer spelarens språk, orden ger bara ett besked |
 | `tal allt`/`viktigt`/`larm`/`av` | `speech all`/`important`/`alarms`/`off` | – |
 
 ### Att se upp med i E2

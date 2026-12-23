@@ -1462,113 +1462,37 @@
   "fot_vanta": "Vakthavande gör klart vakten …",
   "inledning": "Du har befälet. Ubåten går kurs {course}, fart {speed} knop, djup {depth} meter.",
   "hjalp": "Skriv hjälp för en lista över order. Besättningens förslag godkänns med ja, avslås med nej.",
-  "ryska": "Besättningen talar ryska, loggen är på svenska. tal svenska byter språk.",
   "vyer": "Översikten visar allt vi vet. Tab växlar till centralen, sjökort, sonar (vattenfallet), ubåten (djupprofil och systemtavla) och utsikten (periskopet, i ytläge bryggan); Esc tillbaka till översikten.",
   "rum": "Flera båtar i samma hav: tiden går när alla kaptener har tagit befälet, och i den lägsta takt någon av er valt.",
   "loggbok": "PageUp fäller ned loggboken i vilken vy som helst och bläddrar bakåt, PageDown framåt, Esc fäller upp den.",
   "utrop": "Vakthavande i högtalaren: {text}",
   "slut": "Uppdraget är slut – Enter: tillbaka till huvudmenyn",
   "utrop_text": {
-   "arktis": [
-    "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "arktis-kort": [
-    "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "clyde": [
-    "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "clyde-in": [
-    "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "duell": [
-    "Внимание экипажу. Получен боевой приказ. Командир на центральном посту. Боевая тревога. По местам стоять.",
-    "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
-   ],
-   "duell-kort": [
-    "Внимание экипажу. Получен боевой приказ. Командир на центральном посту. Боевая тревога. По местам стоять.",
-    "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
-   ],
-   "duell-ovning": [
-    "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "duell-torped": [
-    "Внимание экипажу. Получен боевой приказ. Командир на центральном посту. Боевая тревога. По местам стоять.",
-    "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
-   ],
-   "jagad": [
-    "Внимание экипажу. Получен боевой приказ. Командир на центральном посту. Боевая тревога. По местам стоять.",
-    "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
-   ],
-   "jagad-kort": [
-    "Внимание экипажу. Получен боевой приказ. Командир на центральном посту. Боевая тревога. По местам стоять.",
-    "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
-   ],
-   "karibien": [
-    "Внимание экипажу. Получен боевой приказ. Командир на центральном посту. Боевая тревога. По местам стоять.",
-    "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
-   ],
-   "konvoj": [
-    "Внимание экипажу. Получен боевой приказ. Командир на центральном посту. Боевая тревога. По местам стоять.",
-    "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
-   ],
-   "konvoj-kort": [
-    "Внимание экипажу. Получен боевой приказ. Командир на центральном посту. Боевая тревога. По местам стоять.",
-    "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
-   ],
-   "konvoj-mot": [
-    "Внимание экипажу. Получен боевой приказ. Командир на центральном посту. Боевая тревога. По местам стоять.",
-    "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
-   ],
-   "krig": [
-    "Внимание экипажу. Получен боевой приказ. Командир на центральном посту. Боевая тревога. По местам стоять.",
-    "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
-   ],
-   "krig-kort": [
-    "Внимание экипажу. Получен боевой приказ. Командир на центральном посту. Боевая тревога. По местам стоять.",
-    "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
-   ],
-   "kuba": [
-    "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "kuba-kort": [
-    "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "ovning": [
-    "Внимание экипажу. Выходим на учения. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: vi går ut på övning. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "ovning-kort": [
-    "Внимание экипажу. Выходим на учения. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: vi går ut på övning. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "provtur": [
-    "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "sundet": [
-    "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "sundet-in": [
-    "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "sundet-ut": [
-    "Внимание экипажу. Получен приказ командования. Командир на центральном посту. По местам стоять.",
-    "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna."
-   ],
-   "svansen-kort": [
-    "Внимание экипажу. Получен боевой приказ. Командир на центральном посту. Боевая тревога. По местам стоять.",
-    "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
-   ]
+   "arktis": "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna.",
+   "arktis-kort": "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna.",
+   "clyde": "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna.",
+   "clyde-in": "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna.",
+   "duell": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
+   "duell-kort": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
+   "duell-ovning": "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna.",
+   "duell-torped": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
+   "jagad": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
+   "jagad-kort": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
+   "karibien": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
+   "konvoj": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
+   "konvoj-kort": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
+   "konvoj-mot": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
+   "krig": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
+   "krig-kort": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna.",
+   "kuba": "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna.",
+   "kuba-kort": "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna.",
+   "ovning": "Till besättningen: vi går ut på övning. Befälhavaren är i centralen. Intag stationerna.",
+   "ovning-kort": "Till besättningen: vi går ut på övning. Befälhavaren är i centralen. Intag stationerna.",
+   "provtur": "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna.",
+   "sundet": "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna.",
+   "sundet-in": "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna.",
+   "sundet-ut": "Till besättningen: order från staben har mottagits. Befälhavaren är i centralen. Intag stationerna.",
+   "svansen-kort": "Till besättningen: stridsorder har mottagits. Befälhavaren är i centralen. Stridslarm. Intag stationerna."
   }
  },
  "platser": {
@@ -1749,8 +1673,6 @@
    "Ljud",
    [
     "ljud",
-    "tal ryska",
-    "tal svenska",
     "tal viktigt",
     "tal allt",
     "tal larm",
@@ -1776,7 +1698,7 @@
    ]
   ],
   "ord_rubrik": "Ryska ord",
-  "ord_inledning": "Besättningen talar ryska när talet är på ryska. Loggen är alltid på svenska.",
+  "ord_inledning": "Fraserna står i besättningens rapporter i loggen. De läses inte upp: besättningen talar svenska.",
   "ord": [
    [
     "Jest",
@@ -1847,10 +1769,9 @@
  },
  "installningar": {
   "rubrik": "Inställningar",
-  "i_menyn": "Ljud, talets språk och slumpfrö.",
+  "i_menyn": "Ljud, uppläsning och slumpfrö.",
   "namn": {
    "ljud": "Ljud",
-   "tal": "Tal",
    "niva": "Uppläsning",
    "fro": "Slumpfrö"
   },
@@ -1858,13 +1779,10 @@
   "tangenter_rad": "↑ ↓ välj · Enter ändra · Esc tillbaka",
   "pa": "på",
   "av": "av",
-  "ryska": "ryska",
-  "svenska": "svenska",
   "slumpat": "slumpat",
   "hjalp": {
    "ljud": "Tal, larm, hydrofonljud och bakgrundsljud. Går också att slå av och på under spelet med ctrl+l.",
-   "tal": "Besättningen kan tala ryska eller svenska. Loggen är alltid på svenska. Under spelet: tal ryska, tal svenska.",
-   "niva": "{level}. Viktigt: larm, förslag, kontakter och svar; kvittenserna bara \"Jest\" och samma sak om samma kontakt högst var 3:e minut. Allt: varje replik. Larm: bara larm och förslag. Loggen har alltid allt. Under spelet: tal viktigt, tal allt, tal larm, tal av.",
+   "niva": "{level}. Viktigt: larm, förslag, kontakter och svar; kvittenserna bara \"Uppfattat\" och samma sak om samma kontakt högst var 3:e minut. Allt: varje replik. Larm: bara larm och förslag. Loggen har alltid allt. Under spelet: tal viktigt, tal allt, tal larm, tal av.",
    "fro": "Samma frö ger samma läge: fiendens start, väder, botten och besättningens slump. Tomt ger ett nytt läge varje gång.",
    "tillbaka": "Tillbaka till huvudmenyn."
   },
@@ -2117,10 +2035,10 @@
   "ljud pa",
   "ljud på"
  ],
- "talord": {
-  "tal ryska": "ru",
-  "tal svenska": "sv"
- },
+ "talord": [
+  "tal ryska",
+  "tal svenska"
+ ],
  "fargord": {
   "färger": "byt",
   "färger ljusa": "ljusa",
@@ -2439,10 +2357,7 @@
  "upprepa_s": 180,
  "komprimerad_takt": 2,
  "snabb_takt": 8,
- "kortkvittens": {
-  "sv": "Jest.",
-  "ru": "Есть."
- },
+ "kortkvittens": "Jest.",
  "max_ko": 4,
  "gammal_s": 12.0,
  "tal_effekt": {

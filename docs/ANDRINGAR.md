@@ -20,6 +20,19 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Mätt:** `kalibrering/README.md`, Norska havets uppdrag. Fingeravtrycket är oförändrat och sparfiler från 8f4df58 går att läsa.
 - **Tester:** `tests/test_norska_uppdrag.py`.
 
+## 2026-12-23 – De ryska rösterna borta, Radio Moskva kvar
+
+- **I spel:** besättningen talar svenska, vilka röster webbläsaren än har. De ryska fraserna står kvar i loggen men läses inte upp:
+  "Jest, kurs 090" hörs som "Kurs noll nio noll", och den korta kvittensen är "Uppfattat". Valet av talets språk är borta ur
+  Inställningar, och `tal ryska` och `tal svenska` svarar att besättningen talar svenska. Skyltar, rubriker, telegram och ordlistan
+  är oförändrade. Radio Moskva sänder på ryska, i menyn (inspelad) och i radiohytten (webbläsarens ryska röst, annars
+  översättningen på svenska). Nytt för den som hade valt svenskt tal: också där hörs radiohyttens sändning nu på ryska.
+- **Var:** `web/client/src/tal.ts` (`BESATTNINGEN`, `RADIO_MOSKVA`, `uttal`), `ryska.ts` (`utanRyska`), `installning.ts`, `sidor.ts`,
+  `orderrad.ts`, `skarm.ts`, och klientens texter i `web/exportera.py`. `sim/`, `ui/` och protokollet är orörda.
+- **Tester:** `test/tal.test.ts`, `ryska.test.ts`, `sidor.test.ts`, `skarm.test.ts`; `e2e/start.spec.ts`, `e2e/mobil.spec.ts`.
+  Klienttesterna får 30 s var (`vitest.config.ts`): de tyngsta tar runt en sekund men slog i standardgränsen 5 s på en
+  belastad dator (`overfart.test.ts`, `varldskarta.test.ts`, `instrumentorder.test.ts`).
+
 ## 2026-12-23 – Mobilvyn: granskningens åtta fynd om trycken
 
 - **Efter kontrollen:** ett drag som börjar brant vrider när fingret går i sidled, skälet döljer inte kurs, fart, djup och befäl, och en

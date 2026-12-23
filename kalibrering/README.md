@@ -565,6 +565,7 @@ väggtid i tid 10; målet är median ≤ 5 och p95 ≤ 15):
 
 Den passiva boten tar emot få order, så dess längsta tystnad (31 min) är havet utan uppdrag. Ja-boten i krig förlorade 0 av 16 före 9.6 (samma
 frön), 5 av 16 med scenariots skjutande ubåt i duellen, 3 och 2 när den väntade 15 och 30 min, och 0 av 16 när den bara skjuter om den hört oss skjuta.
+På nya frön (17–32) i krig förlorade ja-boten 1 av 16: svansen, som hade kvar båten efter fristen. Takten där 0,3 / 1,7 / 7,4.
 
 Uppdragen var för sig (`norska_uppdrag.py`, ja-boten):
 

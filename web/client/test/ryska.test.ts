@@ -1,13 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { delar, fraser, talText } from "../src/ryska";
+import ORD from "../src/ord.json";
+import { fraser, talText, utanRyska } from "../src/ryska";
 
 describe("ryskan i texten", () => {
-  it("delar texten som sim/russian.py", () => {
-    expect(delar("Jest, kurs 090.")).toEqual([["ru", "Есть"], ["sv", "kurs 090."]]);
-    expect(delar("Tovarisjtj komandir, sonar! Ny kontakt.")).toEqual([["ru", "Товарищ командир"], ["sv", "sonar! Ny kontakt."]]);
-    expect(delar("Boevaja trevoga!")).toEqual([["ru", "Боевая тревога!"]]);
-    expect(delar("Torpeda vysjla.")).toEqual([["ru", "Торпеда вышла."]]);
-    expect(delar("Inget ryskt här.")).toEqual([["sv", "Inget ryskt här."]]);
+  it("läses inte upp, och resten låter hel", () => {
+    for (const [text, sagt] of [
+      ["Jest, kurs 090.", "Kurs 090."],
+      ["Jest. Båten är torr.", "Båten är torr."],
+      ["Jest, Malyj nazad, sakta back, 2 knop.", "Sakta back, 2 knop."],
+      ["Tovarisjtj komandir, sonar! Ny kontakt.", "Sonar! Ny kontakt."],
+      ["Torpeda! Torped i vattnet, bäring 090!", "Torped i vattnet, bäring 090!"],
+      ["Torpeda vysjla! Tub 1 avfyrad.", "Tub 1 avfyrad."],
+      ["Kapten, starpom. Komandovanie sdal, ni har befälet.", "Kapten, starpom. Ni har befälet."],
+      ["I högtalaren: Komandir, v tsentralnyj! Kaptenen till centralen.", "I högtalaren: Kaptenen till centralen."],
+      ["Kapten, Jest, vi går.", "Kapten, vi går."],
+      ["Vi går, Jest.", "Vi går."],
+      ["Ropet Torpeda hördes.", "Ropet hördes."],
+      ["Inget ryskt här.", "Inget ryskt här."],
+    ]) expect(utanRyska(text!)).toBe(sagt);
+  });
+
+  it("är hela repliken rysk läses betydelsen, för varje formel i ordlistan", () => {
+    expect(utanRyska("Jest.")).toBe("Uppfattat.");
+    expect(utanRyska("Jest")).toBe("Uppfattat.");
+    expect(utanRyska("Boevaja trevoga!")).toBe("Stridslarm!");
+    expect(utanRyska("Jest. Torpeda vysjla!")).toBe("Uppfattat. Torpeden har lämnat tuben!");
+    for (const latin of Object.keys(ORD.ryska)) {
+      expect(utanRyska(`${latin}!`), latin).toMatch(/^[A-ZÅÄÖ][a-zåäö ]+!$/);
+      expect(utanRyska(`${latin}!`)).not.toContain(latin);
+    }
   });
 
   it("bryter ut fraserna ur texten som den står", () => {

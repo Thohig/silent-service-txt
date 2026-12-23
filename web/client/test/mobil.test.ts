@@ -305,7 +305,7 @@ describe("menyn på telefonen", () => {
 
   it("inställningarna ändras med ett tryck, och fröet gäller när rutan lämnas", () => {
     const andrat: unknown[] = [];
-    const i = new Installningar({ varde: { ...standard() }, andra: (v) => andrat.push(v), senastFro: null, ryskRost: true, telefon: true });
+    const i = new Installningar({ varde: { ...standard() }, andra: (v) => andrat.push(v), senastFro: null, telefon: true });
     document.body.replaceChildren(i.el);
     i.el.querySelector<HTMLElement>("[data-id=ljud]")!.click();
     expect(i.varde.ljud).toBe(!standard().ljud);
