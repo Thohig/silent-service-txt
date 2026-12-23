@@ -118,6 +118,8 @@ class BafflesMixin:
         if nav is not None and nav.heading_for is not None and \
                 abs(angle_diff(st.ordered_course, nav.heading_for[1])) < 5:
             return      # "kurs mot övningsområdet": övningen sa tillbaka dit var tionde minut (frö 51)
+        if self._on_leg():
+            return
         first = 1 if (self.now // CLEAR_COOLDOWN_S) % 2 == 0 else -1
         course = None
         for side in (first, -first):                 # inte mot kortets land eller grund
@@ -138,10 +140,11 @@ class BafflesMixin:
             self._clear_new = False
 
     def _on_leg(self) -> bool:
-        """Går vi ett ben åt plottet i ett pass mellan haven (`PassageStation.on_leg`)? Då bryter sonar det inte."""
+        """Går vi ett ben åt plottet i ett pass mellan haven, eller över hydrofonlinjen? Då föreslår sonar ingen gir."""
         from .passage import PassageStation
         try:
-            return self.game.station(PassageStation).on_leg()
+            p = self.game.station(PassageStation)
+            return p.on_leg() or p.at_line()
         except KeyError:
             return False
 

@@ -62,6 +62,7 @@ GAP_GAIN_NM = 0.5              # en ny fart ska ta oss så mycket närmare farty
 PAST_LINE_NM = 2.0             # så långt förbi linjen föreslår han vanlig fart igen, om luckan bad oss sakta ned
 GAP_TURN = 60                  # kursen skiljer högst så mycket från vägen genom passet
 LEG_S = 10 * 60                # ett ben åt plottet (eller sonar) får gå så länge, sedan kursen tillbaka mot kanten: en plan
+LINE_NEAR_NM = 3.0             # så nära hydrofonlinjen (vars läge är osäkert) gås inga ben: rakt över, kortast tid nära den
 LEG_EVERY_S = 35 * 60          # … och nästa ben tidigast så långt efter det förra: vi ska igenom
 RIDGE_NM = 6.0                 # ryggen: djupet över den tas ur kortet så här långt fram, i ett steg
 RIDGE_NEAR_NM = 0.8            # … och föreslås så här långt innan navigatören annars hade börjat varna (`chart_ahead`)
@@ -244,8 +245,24 @@ class PassageStation(Station):
         """I ett pass föreslår ingen en fix: masterna och ekolodet syns och hörs, och ordern är att gå oupptäckt."""
         return super().vetoes(order) or order in FIXES and self._here() in PASS_AREAS and not self.own.sys.smoke
 
-    def leg_gap(self) -> int:
-        """Så lång tid ska det gå mellan plottets ben i ett pass (annars 0): benet och kursen tillbaka är en plan."""
+    def _to_line(self) -> float | None:
+        """Sjömil kvar till hydrofonlinjen på väg ut ur passet (minus: förbi den), None utan linje."""
+        leg, line = self._leg(), self.game.knowledge.waypoints.get(LINE_MARK)
+        if leg is None or line is None or self._here() not in PASS_AREAS:
+            return None
+        out = math.radians({"N": 0.0, "E": 90.0, "S": 180.0, "W": 270.0}[leg.sides[0]])
+        x, y = self._nav().position_estimate()
+        return (line.x - x) * math.sin(out) + (line.y - y) * math.cos(out)
+
+    def at_line(self) -> bool:
+        """Är vi så nära linjen att ingen ska föreslå en gir (`LINE_NEAR_NM`, tills vi är `PAST_LINE_NM` förbi)?"""
+        left = self._to_line()
+        return left is not None and -PAST_LINE_NM < left < LINE_NEAR_NM
+
+    def leg_gap(self) -> float:
+        """Så lång tid ska det gå mellan plottets ben i ett pass (annars 0): benet och kursen tillbaka är en plan. Inga vid linjen."""
+        if self.at_line():
+            return math.inf
         return LEG_EVERY_S if self._here() in PASS_AREAS else 0
 
     def _off_way(self) -> bool:
@@ -303,7 +320,7 @@ class PassageStation(Station):
             return
         out = {"N": 0.0, "E": 90.0, "S": 180.0, "W": 270.0}[leg.sides[0]]
         x, y = self._nav().position_estimate()
-        left = (line.x - x) * math.sin(math.radians(out)) + (line.y - y) * math.cos(math.radians(out))
+        left = self._to_line()
         top = int(self.own.max_speed())                             # smygmotorn går bara 5 knop
         if left <= -PAST_LINE_NM:                                   # förbi linjen: luckan är inget skäl att gå långsamt längre
             if 1 <= st.ordered_speed < QUIET_KN <= top and not st.ordered_astern:
@@ -420,7 +437,7 @@ class PassageStation(Station):
             return
         course, dist = nav.route_to_edge(leg)
         in_pass = self._here() in PASS_AREAS
-        if self.on_leg():                           # ett ben på gång: kursen tillbaka när det är klart
+        if self.on_leg() and not self.at_line():    # ett ben på gång: kursen tillbaka när det är klart, vid linjen genast
             return
         order, speed = nav.exit_order(course, dist)
         if speed is None and st.ordered_speed < 1:
