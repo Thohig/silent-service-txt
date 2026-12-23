@@ -89,7 +89,7 @@ class PositionFix(NavTask):
         if not self.quiet or err >= BRIDGE_FIX_QUIET_NM:
             nav.say("nav.fix.done", {"error": err, "bearing": b})
         if self.lights:
-            nav.light_fix = (nav.now, self.lights)
+            nav.light_fix = (nav.now, self.lights, (nav.est_x, nav.est_y, nav.uncertainty()))
         return True
 
 

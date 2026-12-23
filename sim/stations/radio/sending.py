@@ -324,16 +324,20 @@ class SendingMixin:
                          cooldown=REPORT_SUGGEST_S, quality=best[1])
 
     def _lights_sent(self) -> bool:
-        k = self.game.knowledge
-        return any(r.t >= k.order_tasks_t and len(r.lights) >= LIGHTS_NEED for r in self.sent)
+        """Har vi sedan ordern sänt en rapport som staben godtar: fyrarna, och läget vid platsen (rapportens, som staben räknar)?"""
+        k, nav = self.game.knowledge, self._nav()
+        return nav is not None and any(r.t >= k.order_tasks_t and len(r.lights) >= LIGHTS_NEED and nav.near_lights_place(r.position)
+                                       for r in self.sent)
 
     def _lights_report_advice(self) -> None:
         """Fyrarna (9.4): när navigatören har sin fix på dem, sänd läget och vilka som lyste."""
         nav = self._nav()
         if nav is None or not nav.lights_done() or self._lights_sent() or self.tx_done_t is not None:
             return
-        now = self.own.state.depth <= PERISCOPE_DEPTH + 0.5
         r = self.draft("short")
+        if not nav.near_lights_place(r.position):
+            return                          # vi har gått från platsen sedan fixen: navigatören föreslår kursen dit
+        now = self.own.state.depth <= PERISCOPE_DEPTH + 0.5
         risk, q = self.risk(r.duration_s)
         self.suggest("lights_report" if now else "lights_report_up", "radio.suggest.lights",
                      {"now": now, "n": len(r.lights), "seconds": r.duration_s, "risk": risk},

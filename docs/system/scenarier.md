@@ -738,7 +738,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     båtvakten, i minst 60 m, med djup hela raka vägen dit och 4,5 nm till andra båtar. Tiden sätts så att båten är framme 25 min före i 6 knop
     (`_passage`). För att väntan inte ska bli tre timmar kan den redan ha lagt ut när ordern ges (`TransitAI.under_way`), aldrig så
     att den dyker upp inom 8 nm från någon båt. Når ordern inte båten i tid drar staben tillbaka den (`_too_late`).
-    Klart (`inspelad`) när båten själv har bandet (`mission["recordings"]`, vem och när), missat en timme efter passagen eller om den
+    Klart (`inspelad`) när båten själv har ett band på en Polarisbåt sedan ordern (`mission["recordings"]`, vem och när), vilken
+    det än är: de ingående går samma väg, och ombord går de inte att skilja åt. Missat en timme efter passagen eller om den
     sänks. Den får ingen underrättelse om samma ubåt. Medan ordern gäller väntar ingen en lägesrapport: den pejlas,
     och i första bygget fällde jaktgrupperna efter den 6 av 16 band i fred.
   - *Väntläget*: telegrammets läge har passagens tid (i framtiden) och kurs. Navigatören föreslår genast `väntläget`, 0,7 nm vid sidan av
@@ -749,7 +750,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     och är oförändrad.
   - *Fyrarna* (`fyrar`): en plats 2,5–5,5 nm bort där minst två fyrar syns. Navigatören föreslår periskopdjup och `fix`, radion den korta
     rapporten, som då säger vilka fyrar som lyser (`SentReport.lights`). Klart (`rapporterad`) när en rapport med två fyrar är
-    sänd inom 4 nm från platsen (och rapportens osäkerhet), missat efter klockslaget i ordern, senast i gryningen.
+    sänd inom 4 nm från platsen (och rapportens osäkerhet). Ombord räknas det likadant (`near_lights_place`): fyrarna syns ofta redan där
+    ordern kommer, men en fix eller rapport därifrån löser inget. Missat efter klockslaget i ordern, senast i gryningen.
 - **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
   flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,
   `start_clear_nm` till fientliga fartyg (12 nm; till en jaktubåt räcker 4 nm, `RETURN_CLEAR_NM`, men det kravet går före

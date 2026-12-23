@@ -7,8 +7,9 @@ import pytest
 from test_karibiens_uppdrag import _judge, _reports, _tell
 from test_uppdrag import _run, _sea
 
-from sim.clyde import POLARIS_ROUTE
+from sim.clyde import POLARIS_ROUTE, TransitAI
 from sim.dispatch import compose, report_text
+from sim.entities import Vessel
 from sim.epok import CRISIS, PEACE, WAR
 from sim.events import RecordingMade, ReportDelivered
 from sim.game import Game
@@ -17,11 +18,12 @@ from sim.scenario import build_scenario
 from sim.scenario.clyde import polaris_boat
 from sim.scenario.varldsupplagg import dark
 from sim.seabed import light_visible
-from sim.stations.navigation import NavigationStation
+from sim.ship import ShipState
+from sim.stations.navigation import NavigationStation, staff_tasks
 from sim.stations.navigation.staff_tasks import RECORD_LATE_S, RECORD_MIN_DEPTH_M, RECORD_SIDE_NM
 from sim.stations.navigation.tasks import Wait
 from sim.stations.radio import RadioStation
-from sim.uppdrag import LIGHTS, RECORD, RECORD_AFTER_S, RECORD_KN, RECORD_LAY_S, RECORD_NEAR_NM
+from sim.uppdrag import LIGHTS, LIGHTS_NEAR_NM, LIGHTS_NEED, RECORD, RECORD_AFTER_S, RECORD_KN, RECORD_LAY_S, RECORD_NEAR_NM
 
 NOON_S = 16 * 3600          # havet öppnar kl 20: då är det mitt på dagen
 
@@ -124,7 +126,7 @@ def test_the_target_is_no_intelligence_for_the_boat_that_has_it():
     assert n not in [i.n for i in mine] and n in [i.n for i in theirs]
 
 
-def test_only_the_own_tape_solves_it_and_the_surface_does_not_end_it():
+def test_only_the_own_tape_since_the_order_solves_it_and_the_surface_does_not_end_it():
     sea, games, th = _two()
     w, g = sea.world, games[0]
     t = _record(sea, g, th)
@@ -134,10 +136,36 @@ def test_only_the_own_tape_solves_it_and_the_surface_does_not_end_it():
     assert a.task is t
     tapes = w.mission.setdefault("recordings", [])
     tapes.append({"id": t.targets[0].id, "boat": games[1].boat.id, "t": w.time})
+    tapes.append({"id": t.targets[0].id, "boat": g.boat.id, "t": a.told_t - 1})
     _judge(th, w, g)
     assert a.task is t
-    tapes.append({"id": t.targets[0].id, "boat": g.boat.id, "t": w.time})
+    tapes.append({"id": "INP1", "boat": g.boat.id, "t": w.time})        # vilken Polarisbåt det än är
     _judge(th, w, g)
+    assert a.task is None and a.done[-1]["result"] == "inspelad"
+
+
+@pytest.mark.slow
+def test_an_inbound_polaris_boat_on_tape_solves_it_for_the_staff_too():
+    """Granskningen av 9.4: radion sa "Uppgiften är löst" om en ingående Polarisbåt, och hos staben blev uppdraget missat."""
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    a, _ = _tell(th, w, g, _record(sea, g, th))
+    o = g.boat.state
+    o.depth = o.ordered_depth = 50.0
+    o.speed = o.ordered_speed = 3.0
+    o.course = o.ordered_course = 90.0          # fören mot dess väg
+    g.command("smygmotor")
+    v = Vessel("INP1", "ssbn", ShipState(x=o.x + 1.0, y=o.y - 1.2, course=0.0, speed=10.0, turn_rate=1.5, accel=0.05, max_speed=16),
+               side="enemy")
+    w.contacts.append(v)
+    w.ais.append(TransitAI(v, ((o.x + 1.0, o.y + 15.0),), w.time))
+    said = _reports(g)
+    for _ in range(30):
+        _run(games, sea, 60)
+        if g.knowledge.order_tasks == frozenset({"patrull"}):
+            break
+    assert w.mission["recordings"][-1]["id"] == "INP1"
+    assert any(r.type == "radio.task_done" for r in said)
     assert a.task is None and a.done[-1]["result"] == "inspelad"
 
 
@@ -299,10 +327,43 @@ def test_the_crew_takes_the_fix_and_the_report_names_the_lights():
     assert a.done and a.done[-1]["result"] == "rapporterad" and k.order_tasks == frozenset({"patrull"})
 
 
+def test_a_fix_far_from_the_place_solves_it_neither_aboard_nor_for_the_staff():
+    """Granskningen av 9.4: fyrarna syns redan där ordern kommer. Radion sa "Uppgiften är löst", och staben godtog inte rapporten."""
+    assert staff_tasks.LIGHTS_NEAR_NM == LIGHTS_NEAR_NM and staff_tasks.LIGHTS_NEED == LIGHTS_NEED
+    far = 0
+    for seed in range(1, 5):
+        sea, games, th = _two(seed=seed)
+        w, g = sea.world, games[0]
+        a, _ = _tell(th, w, g, th._lights_task(w, g.boat, th.assignment(g.boat)))
+        nav, radio, k, s = g.station(NavigationStation), g.station(RadioStation), g.knowledge, g.boat.state
+        s.depth = s.ordered_depth = 17.0
+        s.speed = s.ordered_speed = 3.0
+        if distance(s.x, s.y, *a.task.at) < LIGHTS_NEAR_NM + 0.4 or len(nav.visible_lights()) < LIGHTS_NEED:
+            continue
+        far += 1
+        said = _reports(g)
+        g.command("fix")
+        _run(games, sea, 150)
+        assert len(nav.light_fix[1]) >= LIGHTS_NEED and not nav.lights_done()
+        assert not any(r.type == "radio.suggest.lights" for r in said)
+        g.command("sänd kort rapport")
+        _run(games, sea, 90)
+        assert radio.sent and not radio._lights_sent() and "fyrar" in k.order_tasks and a.task is not None
+        s.x, s.y = nav.est_x, nav.est_y = a.task.at
+        g.command("fix")
+        _run(games, sea, 150)
+        assert nav.lights_done()
+        g.command("sänd kort rapport")
+        _run(games, sea, 90)
+        assert k.order_tasks == frozenset({"patrull"}) and a.done[-1]["result"] == "rapporterad"
+        assert sum(r.type == "radio.task_done" for r in said) == 1
+    assert far
+
+
 def test_the_lights_are_only_in_the_report_when_the_staff_asked():
     sea, games, _ = _two()
     g = games[0]
-    g.station(NavigationStation).light_fix = (g.now, ("Pladda", "Holy Isle"))
+    g.station(NavigationStation).light_fix = (g.now, ("Pladda", "Holy Isle"), (1.0, 2.0, 0.1))
     assert g.station(RadioStation).draft("short").lights == ()
     r = compose(g.knowledge, g.now, (1.0, 2.0, 0.1), "short")
     assert "FYRAR" not in report_text(r) and r.groups == 4

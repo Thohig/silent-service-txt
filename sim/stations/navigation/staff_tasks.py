@@ -39,13 +39,15 @@ LIGHTS_KN = 6                   # periskopet uppe högst i den farten
 LIGHTS_SUGGEST_S = 600
 LIGHTS_UP_S = 900               # upp igen: radarn driver oss ofta ned, och då är samma förslag var tionde minut tjat
 LIGHTS_NEED = 2                 # så många fyrar vill staben ha
+LIGHTS_NEAR_NM = 4.0            # … från högst så långt från platsen, utöver lägets osäkerhet (staben räknar likadant, `uppdrag.py`)
 
 
 class StaffTaskMixin:
     """Del av NavigationStation: väntläget vid Polarisbåtens väg och fyrarna."""
     # i klassen: ett hav sparat före 9.4 har dem inte
     _record_steer = False           # styr vi till väntläget vid Polarisbåtens väg?
-    light_fix: tuple[int, tuple[str, ...]] | None = None        # senaste fixen på fyrar: (tid, fyrarna som lyste)
+    # senaste fixen på fyrar: (tid, fyrarna som lyste, besticket efter den: x, y och osäkerhet)
+    light_fix: tuple[int, tuple[str, ...], tuple[float, float, float]] | None = None
 
     # --- väntläget -----------------------------------------------------------------
     def _record_place(self) -> Waypoint | None:
@@ -169,8 +171,15 @@ class StaffTaskMixin:
                      cooldown=LIGHTS_UP_S if up else LIGHTS_SUGGEST_S)
 
     def lights_done(self) -> bool:
-        """Har vi sedan ordern en fix på så många fyrar som staben vill ha?"""
-        return len(self.lights_seen()) >= LIGHTS_NEED
+        """Har vi sedan ordern en fix på så många fyrar som staben vill ha, tagen vid stabens plats? Fyrarna syns långt: en fix
+        redan där ordern kom duger inte."""
+        return len(self.lights_seen()) >= LIGHTS_NEED and self.near_lights_place(self.light_fix[2])
+
+    def near_lights_place(self, position: tuple[float, float, float]) -> bool:
+        """Är läget (x, y, osäkerhet) så nära platsen i ordern att staben godtar en rapport därifrån?"""
+        k = self.game.knowledge
+        wp = k.waypoints.get(k.task_place)
+        return wp is not None and distance(*position[:2], wp.x, wp.y) <= LIGHTS_NEAR_NM + position[2]
 
     def lights_seen(self) -> tuple[str, ...]:
         """Fyrarna i den senaste fixen sedan ordern att se efter dem; annars inga."""

@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – 9.4: rättelser efter granskningen (Clydes uppdrag)
+
+- **Fyrarna:** besättningen och staben räknar nu likadant. Fyrarna syns ofta redan där ordern kommer, och radion föreslog då rapporten
+  direkt och sa att uppgiften var löst, fast staben ville ha den från platsen och till slut skrev missad. Nu gäller fixen och
+  rapporten bara inom 4 sjömil från platsen, också ombord.
+- **Inspelningen:** ett band på vilken Polarisbåt som helst löser uppdraget, också hos staben. Förut sa radion att uppgiften var löst när
+  bandet var på en ingående båt, medan staben väntade på den utgående. En båt vi redan har på band ges inte som nytt mål.
+- **Var:** `staff_tasks.near_lights_place`, radions `_lights_sent` och `_lights_report_advice`, `uppdrag._judge_own` och `_record_task`.
+- **Mätt** (`clydes_uppdrag.py`, ja-boten, fred, 16 frön): som förut, inspelningen 16 av 16 och fyrarna 16 av 16.
+- **Tester:** `tests/test_clydes_uppdrag.py`.
+
 ## 2026-12-23 – 9.4: Clydes uppdrag
 
 - **I spel (världens Clyde, i fred, kris och krig, bara i mörker):** staben har två nya uppdrag.

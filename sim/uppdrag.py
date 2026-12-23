@@ -13,7 +13,7 @@
   `HUNT_QUIET_S` (regeln i `goals.ShakeGoal`, per båt, också i ytläge). Ankarplatsen och konvojen är uppläggen från 9.1.
 - **Clydes uppdrag** (9.4), bara i mörker. **Inspelningen**: Polarisbåten ut från Holy Loch, kalenderns om den passar, annars en
   som lägger ut nu (`polaris`, 9.1); staben ger platsen den passerar och tiden, så att båten hinner till väntläget
-  (`_record_task`). Klart när båten har sitt band, missat en timme efter passagen. **Fyrarna**: en plats där minst två fyrar
+  (`_record_task`). Klart när båten har ett band på en Polarisbåt, vilken det än är, missat en timme efter passagen. **Fyrarna**: en plats där minst två fyrar
   syns; klart när en rapport därifrån säger vilka som lyser.
 - **Den som kommer in** (`_entry_task`) får sin order genast (`WorldTheatre.standing_orders`), aldrig ett anfall. Platsen
   (`busy_places`) ligger långt från de andras pågående uppdrag.
@@ -312,6 +312,7 @@ class TaskingMixin:
         start = world.time if now else self._window_after(world.time)
         others = self._others_ships(world, boat)
         had = {v.id for t in self.tasks if t.kind == RECORD and t.boat == boat.id and t.result != "inställd" for v in t.targets}
+        had |= {r["id"] for r in world.mission.get("recordings", []) if r["boat"] == boat.id}      # på band redan
         for t in self.tasks:                # en som redan är på väg ut
             if t.kind != "ssbn" or t.result is not None or self._transit_of.get(t.n) != "ut" or not t.ais \
                     or t.targets[0].sunk or t.targets[0].id in others | had:
@@ -492,8 +493,8 @@ class TaskingMixin:
             self._judge_freight(world, boat, a, sent)
             return
         if task.kind == RECORD:             # för sent avgör `_moves_on` (`t_done`)
-            ids = {v.id for v in task.targets}
-            if any(r["boat"] == boat.id and r["t"] >= a.told_t and r["id"] in ids for r in world.mission.get("recordings", [])):
+            # vilken Polarisbåt det än är: också de ingående går den vägen, och ombord går de inte att skilja åt på ljudet
+            if any(r["boat"] == boat.id and r["t"] >= a.told_t for r in world.mission.get("recordings", [])):
                 self._resolve_for(world, a, "inspelad")
             return
         if task.kind == LIGHTS:
