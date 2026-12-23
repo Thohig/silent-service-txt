@@ -227,30 +227,39 @@ def sound() -> dict:
 
 def manual() -> dict:
     """Order och ordlista (ui/manual.py): orderna per roll ur stationernas `COMMANDS`, vyernas och ljudets ord,
-    tangenterna (ljudet med ctrl+l, `ui.keys.CLIENT_SOUND_KEY`) och besättningens ryska ord."""
+    tangenterna (ljudet med ctrl+l, `ui.keys.CLIENT_SOUND_KEY`) och besättningens ryska ord. Talets språk väljs bara i
+    verkstaden: i klienten läses de ryska orden inte upp."""
     from sim.russian import WORDS
-    from ui import manual as m, menu
+    from ui import app, manual as m, menu
     from ui.keys import CLIENT_SOUND_KEY
     return {
         "rubrik": m.TITLE, "tangenter_rad": m.KEYS_LINE, "i_menyn": menu.MANUAL_BRIEF,
         "order_rubrik": m.ORDERS, "order_inledning": m.ORDERS_INTRO,
         "order": [[h, helps] for h, helps in m.order_sections()],
-        "vyer_rubrik": m.VIEWS_SOUND, "vyer": [m.VIEWS, m.VIEW_WORDS], "ljud": [m.SOUND, m.SOUND_WORDS],
+        "vyer_rubrik": m.VIEWS_SOUND, "vyer": [m.VIEWS, m.VIEW_WORDS], "ljud": [m.SOUND, [w for w in m.SOUND_WORDS if w not in app.SPEECH_WORDS]],
         "tangenter": [list(k) for k in m.keys(CLIENT_SOUND_KEY)],
-        "ord_rubrik": m.WORDS_HEADING, "ord_inledning": m.WORDS_INTRO,
+        "ord_rubrik": m.WORDS_HEADING, "ord_inledning": CLIENT_WORDS_INTRO,
         "ord": [[w.latin, w.cyrillic, w.meaning] for w in WORDS.values()],
     }
 
 
+# Klientens besättning talar spelarens språk (2026-12-23); verkstadens texter om ryskt tal gäller inte där.
+CLIENT_WORDS_INTRO = "Fraserna står i besättningens rapporter i loggen. De läses inte upp: besättningen talar svenska."
+CLIENT_SETTINGS_BRIEF = "Ljud, uppläsning och slumpfrö."
+ACK_IN_HELP, CLIENT_ACK_IN_HELP = 'bara "Jest"', 'bara "Uppfattat"'
+
+
 def settings() -> dict:
     """Inställningarna (ui/settings.py): raderna, värdena, hjälptexterna (platshållarna `{key}` … fyller klienten i)
-    och uppläsningens ordning i menyn."""
-    from ui import audio, menu, settings as st
+    och uppläsningens ordning i menyn. Valet av talets språk finns bara i verkstaden."""
+    from ui import audio, settings as st
     from ui.keys import CLIENT_SOUND_KEY
     return {
-        "rubrik": st.TITLE, "i_menyn": menu.SETTINGS_BRIEF, "namn": st.NAMES, "tillbaka": st.BACK_LABEL, "tangenter_rad": st.KEYS_LINE,
-        "pa": st.ON, "av": st.OFF, "ryska": st.RUSSIAN, "svenska": st.SWEDISH, "slumpat": st.RANDOM,
-        "hjalp": {st.SOUND: st.SOUND_HELP.format(key=CLIENT_SOUND_KEY), st.SPEECH: st.SPEECH_HELP, st.LEVEL: st.LEVEL_HELP,
+        "rubrik": st.TITLE, "i_menyn": CLIENT_SETTINGS_BRIEF,
+        "namn": {k: v for k, v in st.NAMES.items() if k != st.SPEECH}, "tillbaka": st.BACK_LABEL, "tangenter_rad": st.KEYS_LINE,
+        "pa": st.ON, "av": st.OFF, "slumpat": st.RANDOM,
+        "hjalp": {st.SOUND: st.SOUND_HELP.format(key=CLIENT_SOUND_KEY),
+                  st.LEVEL: st.LEVEL_HELP.replace(ACK_IN_HELP, CLIENT_ACK_IN_HELP),
                   st.SEED: st.SEED_HELP, st.BACK: st.BACK_HELP},
         "senaste_fro": st.SEED_LAST, "fro_plats": st.SEED_PLACEHOLDER, "fro_fel": st.SEED_BAD,
         "uppl_ordning": list(st.LEVEL_CYCLE), "uppl_text": audio.LEVEL_TEXT,
@@ -272,16 +281,16 @@ def seat_words() -> dict:
 
 def command_taken() -> dict:
     """Fjärrskrivarens fot och raderna när kaptenen tar befälet (ui/app.py _show_footer, _start), med vakthavandes
-    utrop i högtalaren per scenario och rum (ui/telegram.py crew_announcement): [ryska, svenska]. Platshållarna är
+    utrop i högtalaren per scenario och rum (ui/telegram.py crew_announcement), på svenska. Platshållarna är
     Pythons (`{course}` …): klienten fyller i dem."""
     from sim.scenario import ROOMS, SCENARIOS
     from ui import app, telegram
     titles = {**{k: d.title for k, d in SCENARIOS.items()}, **{k: d.title for k, d in ROOMS.items()}}
     return {
         "fot_klar": app.FOOTER_READY, "fot_vanta": app.FOOTER_WAIT, "inledning": app.COMMAND_TAKEN,
-        "hjalp": app.HELP_LINE, "ryska": app.RUSSIAN_LINE, "vyer": app.VIEWS_LINE, "rum": app.ROOM_LINE,
+        "hjalp": app.HELP_LINE, "vyer": app.VIEWS_LINE, "rum": app.ROOM_LINE,
         "loggbok": app.LOGBOOK_LINE, "utrop": app.ANNOUNCE_LINE, "slut": app.OVER_PLACEHOLDER,
-        "utrop_text": {k: list(telegram.crew_announcement(k, t)) for k, t in sorted(titles.items())},
+        "utrop_text": {k: telegram.crew_announcement(k, t)[1] for k, t in sorted(titles.items())},
     }
 
 
@@ -324,7 +333,7 @@ def data() -> dict:
         "ljud": sound(),
         "vyer": vyer,
         "ljudord": sorted(app.SOUND_WORDS),
-        "talord": dict(sorted(app.SPEECH_WORDS.items())),
+        "talord": sorted(app.SPEECH_WORDS),          # inga order: klienten svarar att besättningen talar svenska
         "fargord": COLOUR_WORDS,
         "kortord": CHART_COLOUR_WORDS,
         "mobil": MOBIL,
@@ -336,7 +345,7 @@ def data() -> dict:
         "upprepa_s": audio.REPEAT_S,
         "komprimerad_takt": audio.COMPRESSED_SCALE,
         "snabb_takt": audio.FAST_SCALE,
-        "kortkvittens": {"sv": audio.SHORT_ACK, "ru": audio.SHORT_ACK_RU},
+        "kortkvittens": audio.SHORT_ACK,
         "max_ko": audio.MAX_QUEUE,
         "gammal_s": audio.STALE_S,
         # rösten där kaptenen är (audio.speech_effect): telefonen och tystnaden som volym; det dämpade hörs inte
@@ -497,7 +506,7 @@ def render() -> str:
 
 def client_words() -> list[str]:
     d = data()
-    return [w for v in d["vyer"] for w in v["ord"]] + d["varldskarta"]["ord"] + d["ljudord"] + list(d["talord"]) + \
+    return [w for v in d["vyer"] for w in v["ord"]] + d["varldskarta"]["ord"] + d["ljudord"] + d["talord"] + \
         [f"tal {lv}" for lv in d["talnivaer"]] + list(d["fargord"]) + list(d["kortord"])
 
 

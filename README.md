@@ -9,7 +9,7 @@ Svenska: [README.sv.md](README.sv.md)
 
 ![The overview: instruments, sonar waterfall, chart, contacts with the plot's solutions, depth profile and the log](docs/bilder/oversikt.png)
 
-> **Language:** the game is in Swedish today, with the crew's fixed phrases and speech in Russian. English is
+> **Language:** the game is in Swedish today, with the crew's fixed phrases in Russian. English is
 > planned and designed (steps E1–E6 in [docs/ENGELSKA.md](docs/ENGELSKA.md)) but not built yet.
 
 ## What it is
@@ -31,8 +31,8 @@ position.
   fix.
 - **Real time, with time compression** (up to 10×, dropping back to 1× on an alarm). The executive officer (the
   *starpom*) can take the watch while you rest in your cabin, and calls you when something needs the captain.
-- **Period voices:** the crew speaks Russian through the browser's speech synthesis, with the
-  meaning always written beside it in the log. Music, ambience and the sounds of the boat are pre-rendered.
+- **Voices:** the crew speaks Swedish through the browser's speech synthesis. Their fixed Russian phrases stay in the
+  log, with the meaning beside them, and Radio Moscow still broadcasts in Russian. Music, ambience and the sounds of the boat are pre-rendered.
 
 ## What there is to play
 

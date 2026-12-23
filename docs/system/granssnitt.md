@@ -105,6 +105,12 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   inte vid tyst gång eller jakt (`SoundBoard._ship_bell`). Vid överlämnandet läser vakthavande ett utrop i
   högtalaren (`crew_announcement` i `ui/telegram.py`: övning, operation eller krig efter stämpeln;
   `SoundBoard.announce`, ryska med Milena annars svenska; översättningen i loggen).
+- **Talet i webbklienten** (`web/client/src/tal.ts`, 2026-12-23): besättningen talar svenska; det ryska talet ovan finns bara i
+  verkstaden. `BESATTNINGEN` är rösten (Alva, annars en annan svensk, annars webbläsarens standard med `sv-SE`).
+  `ryska.ts` `utanRyska` tar bort de ryska formlerna ur det som läses, med skiljetecknet som hörde till, och läser
+  ordlistans betydelse när hela repliken är rysk ("Jest." ⇒ "Uppfattat."). `tal ryska` och `tal svenska` ger bara beskedet
+  "Besättningen talar svenska.", och ett sparat `sprak` i inställningarna läses förbi. Radio Moskva: menyns sändningar är
+  inspelade; radiohyttens (`radio.moscow`) läses av webbläsarens ryska röst, annars översättningen på svenska.
 - **Ljudet i webbklienten** (`web/client/src/ljud/`, M6.2): samma ljud förrenderade (`web/ljud.py`, MP3 i
   `ljud/` bredvid sidan) och samma regler i TypeScript: `mal.ts` (`ambient_targets`, provad mot `ljudmal.json`),
   `mixer.ts` (`Ambience` med Web Audio: slingorna loopar exakt slingan inne i det vikta, glidningen med
@@ -212,7 +218,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   mellansteg, utom när de gäller ett fartyg som kan jaga oss, `knowledge.hunter_class`), annars 1. Plottets manöver
   (`plot.maneuver`) är larm bara för jagare, patrullbåtar och ubåtar i undervattensläge (handprovet 2026-12-20).
   `allt` läser 0–2, `viktigt` 1–2, `larm` 2, `av` inget (inte heller högtalarutropen). Utom med `allt`: kvittenserna
-  läses bara "Есть" (`SHORT_ACK_RU`; svenskt tal "Jest"), och samma typ från samma roll om samma kontakt
+  läses bara "Есть" (`SHORT_ACK_RU`; svenskt tal "Jest", i klienten "Uppfattat"), och samma typ från samma roll om samma kontakt
   (`data["designation"]`) läses inte igen inom 3 min speltid (`REPEAT_S`) om inte kvaliteten ändrats; larm och förslag
   upprepas alltid. Tidskomprimering: från ×2 (`COMPRESSED_SCALE`) tystnar rutinen, från ×8 (`FAST_SCALE`) allt utom
   larm och förslag. Mätningen i `kalibrering/README.md` (Siffrorna): viktigt läser upp 42 % mindre än allt (loggen oförändrad).

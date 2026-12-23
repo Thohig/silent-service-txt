@@ -1,4 +1,4 @@
-// De ryska formlerna i besättningens text (sim/russian.py: WORDS, segments) och talets svenska
+// De ryska formlerna i besättningens text (sim/russian.py: WORDS) och talets svenska
 // (ui/audio.py: speech_text). Pythons \b och \w är Unicode; här lookarounds med \p{L}.
 import ORD from "./ord.json";
 
@@ -10,8 +10,6 @@ const MONSTER = new RegExp(
   ORDGRANS + "(" + Object.keys(RYSKA).sort((a, b) => b.length - a.length).map(esc).join("|") + ")" + SLUT + "([!?.]?)",
   "gu",
 );
-
-export type Del = ["sv" | "ru", string];
 
 export interface Fras { latin: string; kyrilliska: string }
 
@@ -28,21 +26,36 @@ export function fraser(text: string): (string | Fras)[] {
   return ut;
 }
 
-/** Texten i svenska och ryska delar i tur och ordning; de ryska med kyrilliska. */
-export function delar(text: string): Del[] {
-  const ut: Del[] = [];
+/** Det svenska ordet för en rysk formel: ordlistans betydelse utan förklaringen, sista ledet ("uppfattat"). */
+const BETYDELSE = new Map((ORD.handbok.ord as [string, string, string][])
+  .map(([latin, , betyder]) => [latin, betyder.replace(/\s*\(.*$/, "").split(", ").at(-1)!]));
+
+const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Texten som den läses upp: utan de ryska formlerna, med skiljetecknen och mellanslagen hela. Är allt ryskt läses
+ *  betydelsen, så att en kvittens aldrig blir tyst. */
+export function utanRyska(text: string): string {
+  const funna = [...text.matchAll(MONSTER)];
+  if (!funna.length) return text;
+  let ut = "";
   let pos = 0;
-  const trim = (s: string) => s.replace(/^[ ,]+|[ ,]+$/g, "");
-  const harInnehall = (s: string) => s.replace(/^[ .!?]+|[ .!?]+$/g, "") !== "";
-  for (const m of text.matchAll(MONSTER)) {
-    const fore = trim(text.slice(pos, m.index));
-    if (harInnehall(fore)) ut.push(["sv", fore]);
-    ut.push(["ru", RYSKA[m[1]!]! + (m[2] ?? "")]);
-    pos = m.index! + m[0].length;
+  let borjan = false;                                         // nästa del börjar en mening
+  const lagg = (s: string) => {
+    ut += borjan ? stor(s) : s;
+    if (s) borjan = false;
+  };
+  for (const m of funna) {
+    lagg(text.slice(pos, m.index));
+    pos = m.index! + m[1]!.length;
+    if (/(^|[.!?:;]\s*)$/.test(ut)) {
+      pos += /^[\s,.!?:;–…]*/.exec(text.slice(pos))![0].length;   // skiljetecknet hörde till formeln
+      borjan = true;
+    } else if (/^\s/.test(text.slice(pos))) pos += /^\s+/.exec(text.slice(pos))![0].length;
+    else ut = ut.replace(/[\s,–]+$/, "");
   }
-  const rest = trim(text.slice(pos));
-  if (harInnehall(rest)) ut.push(["sv", rest]);
-  return ut;
+  lagg(text.slice(pos));
+  if (/[\p{L}\p{N}]/u.test(ut)) return ut.trim();
+  return funna.map((m) => stor(BETYDELSE.get(m[1]!) ?? "") + (m[2] || ".")).join(" ");
 }
 
 const SIFFRA: Record<string, string> = { 0: "noll", 1: "ett", 2: "två", 3: "tre", 4: "fyra", 5: "fem", 6: "sex", 7: "sju", 8: "åtta", 9: "nio" };

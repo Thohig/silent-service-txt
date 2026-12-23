@@ -101,7 +101,7 @@ Som A och B i planen: en punkt där det går att stanna. Allt utom det sista mä
 2. **Webbläsarna.** Samma prov i Chromium, WebKit och Firefox (Playwrights tre). I dag körs bara Chromium. Pyodide i en
    worker i Safari är den punkt där det är mest troligt att något skiljer.
 3. **Det spelaren hade i den gamla webben finns i klienten.** En lista i `web/README.md`: `?scenario=` och `?seed=`,
-   `ctrl+l` och `ljud`, talet med `tal viktigt|allt|larm|av` och `tal ryska|svenska`, loggboken med PageUp och
+   `ctrl+l` och `ljud`, talet med `tal viktigt|allt|larm|av` och `tal ryska|svenska` (valet borttaget 2026-12-23), loggboken med PageUp och
    PageDown, `telegram`, `hjälp`, ordlistan, inställningarna, frågan innan sidan stängs under ett uppdrag, och
    varningen på telefon (i dag bara i den gamla, `mobileWarning`: klienten behöver en egen, enligt beslut 8 ett
    meddelande och ingen layout; sedan MV1, 2026-12-23, en egen mobilvy). Det som avsiktligt saknas står också där: talets telefon- och skotteffekt fanns inte

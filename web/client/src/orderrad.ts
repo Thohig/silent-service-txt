@@ -6,7 +6,7 @@ import { el } from "./dom";
 import { MAX_ORDER } from "./anslutning";
 import { type Pinglage, PINGORD } from "./ljud/pingar";
 import { type Ljudgrupp, volymord } from "./ljud/volym";
-import type { Niva, Sprak } from "./tal";
+import type { Niva } from "./tal";
 import { type Farger, fargord, kortord } from "./tema";
 import { PANELORD } from "./vyer/vyord";
 
@@ -15,7 +15,7 @@ export type Eget =
   | { typ: "ping"; lage: Pinglage | null }
   | { typ: "volym"; grupp: Ljudgrupp; procent: number | null }
   | { typ: "talniva"; niva: Niva }
-  | { typ: "sprak"; sprak: Sprak }
+  | { typ: "sprak" }
   | { typ: "vy"; namn: string }
   | { typ: "farger"; farger: Farger | "byt" }
   | { typ: "kort"; farger: Farger | "byt" };
@@ -34,8 +34,7 @@ export function egetOrd(text: string): Eget | null {
   if (ping) return { typ: "ping", lage: ping };
   const volym = volymord(t);
   if (volym) return { typ: "volym", ...volym };
-  const sprak = (ORD.talord as Record<string, string>)[t];
-  if (sprak) return { typ: "sprak", sprak: sprak as Sprak };
+  if (ORD.talord.includes(t)) return { typ: "sprak" };       // "tal ryska", "tal svenska": valet finns inte längre
   if (t.startsWith("tal ") && ORD.talnivaer.includes(t.slice(4))) return { typ: "talniva", niva: t.slice(4) as Niva };
   const farger = fargord(t);
   if (farger) return { typ: "farger", farger };

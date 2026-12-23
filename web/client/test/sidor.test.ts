@@ -23,8 +23,10 @@ describe("inställningarna", () => {
     m.setItem(INSTALLNING_NYCKEL, "{inte json");
     expect(lasInstallning(m)).toEqual(standard());
     m.setItem(INSTALLNING_NYCKEL, JSON.stringify({ ljud: false, sprak: "sv", niva: "larm", fro: 42 }));
-    expect(lasInstallning(m)).toEqual({ ljud: false, sprak: "sv", niva: "larm", ping: "viktiga",
+    expect(lasInstallning(m)).toEqual({ ljud: false, niva: "larm", ping: "viktiga",
       volym: { larm: 100, hydrofon: 100, bakgrund: 100 }, fro: 42 });
+    m.setItem(INSTALLNING_NYCKEL, JSON.stringify({ sprak: "ru", niva: "allt" }));     // valet av talets språk är borta
+    expect(lasInstallning(m)).toEqual({ ...standard(), niva: "allt" });
     m.setItem(INSTALLNING_NYCKEL, JSON.stringify({ ping: "av" }));
     expect(lasInstallning(m).ping).toBe("av");
     m.setItem(INSTALLNING_NYCKEL, JSON.stringify({ ping: "ibland" }));
@@ -41,16 +43,15 @@ describe("inställningarna", () => {
 
   it("sidan växlar värdena med Enter, i Textual-versionens ordning, och tar ett frö", () => {
     const andrat: unknown[] = [];
-    const s = new Installningar({ varde: standard(), andra: (i) => andrat.push(i), senastFro: 123, ryskRost: false });
+    const s = new Installningar({ varde: standard(), andra: (i) => andrat.push(i), senastFro: 123 });
     document.body.append(s.el);
     expect(s.el.textContent).toContain(ORD.installningar.rubrik);
     expect(s.tangent(tangent("Enter"))).toBe(true);                  // ljud av
     expect(s.varde.ljud).toBe(false);
     s.tangent(tangent("ArrowDown"));
-    s.tangent(tangent("Enter"));                                     // tal svenska
-    expect(s.varde.sprak).toBe("sv");
-    expect(s.el.textContent).toContain("Ingen rysk röst");
-    s.tangent(tangent("ArrowDown"));
+    expect(s.el.querySelector("[data-id=tal]")).toBeNull();          // inget val av talets språk
+    expect(s.el.textContent).not.toMatch(/rysk/i);
+    expect(s.el.textContent).toContain('bara "Uppfattat"');
     s.tangent(tangent("Enter"));                                     // uppläsningen: nästa efter standard
     expect(s.varde.niva).toBe(ORD.installningar.uppl_ordning[1]);
     s.tangent(tangent("ArrowDown"));
@@ -71,7 +72,7 @@ describe("inställningarna", () => {
     s.fro.dispatchEvent(tangent("Enter"));
     expect(s.varde.fro).toBe(77);
     expect(s.fro.hidden).toBe(true);
-    expect(andrat).toHaveLength(5);
+    expect(andrat).toHaveLength(4);
     s.tangent(tangent("ArrowDown"));
     expect(s.tangent(tangent("Enter"))).toBe("stang");
     s.el.remove();
@@ -86,6 +87,8 @@ describe("order och ordlista", () => {
     for (const [roll] of ORD.handbok.order) expect(t).toContain(roll as string);
     expect(t).toContain("ctrl+l");
     expect(t).toContain("Jest");
+    expect(t).toContain("Есть");
+    expect(t).not.toMatch(/tal ryska|tal svenska/);
     expect(t).toContain("ljud ping viktiga");
     expect(t).toContain("ljud bakgrund 50");
     expect(h.tangent(tangent("Escape"))).toBe("stang");
@@ -107,9 +110,10 @@ describe("menyn med sidorna", () => {
     expect(meny.sida).toBeInstanceOf(Installningar);
     expect(root.textContent).toContain(ORD.installningar.tangenter_rad);
     meny.tangent(tangent("ArrowDown"));
-    meny.tangent(tangent("Enter"));                                  // tal svenska
-    expect(tal.sprak).toBe("sv");
-    expect(JSON.parse(minne.getItem(INSTALLNING_NYCKEL)!).sprak).toBe("sv");
+    meny.tangent(tangent("Enter"));                                  // uppläsningen
+    const niva = ORD.installningar.uppl_ordning[1];
+    expect(tal.niva).toBe(niva);
+    expect(JSON.parse(minne.getItem(INSTALLNING_NYCKEL)!).niva).toBe(niva);
     meny.tangent(tangent("Escape"));
     expect(meny.sida).toBeNull();
     expect(meny.markerad).toBe("_installningar");
@@ -122,7 +126,7 @@ describe("menyn med sidorna", () => {
     // en ny klient läser det sparade
     const tal2 = new Tal(tyst);
     new Klient(document.createElement("div"), { adress: null, tal: tal2, kropp: document.body, forvaring: minne });
-    expect(tal2.sprak).toBe("sv");
+    expect(tal2.niva).toBe(niva);
     root.remove();
   });
 });

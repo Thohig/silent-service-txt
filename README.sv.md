@@ -15,8 +15,8 @@ oavsett om datorn kör macOS, Windows eller Linux. Sidan med menyn är mindre ä
 uppdragen hämtar ungefär 9 MB till (Python och numpy, som räknar i webbläsaren), sedan ligger det i webbläsarens cache.
 
 - **Ljud:** på från början: musik, bakgrundsljud och besättningens tal. Webbläsaren släpper fram ljudet
-  först efter en tangent eller ett klick. Ordern `ljud` (eller Inställningar i huvudmenyn) slår av och på. Besättningen talar ryska om webbläsaren har en rysk röst
-  (Safari och Chrome på Mac har Milena), annars svenska; `tal svenska` och `tal ryska` byter. Allt läses inte upp: `tal viktigt` (standard),
+  först efter en tangent eller ett klick. Ordern `ljud` (eller Inställningar i huvudmenyn) slår av och på. Besättningen talar svenska
+  med webbläsarens röst. Allt läses inte upp: `tal viktigt` (standard),
   `tal allt`, `tal larm` och `tal av` väljer hur mycket; loggboken har alltid allt.
 - **Tangenter:** `Tab` förstorar nästa panel, `Esc` går till centralen, pilarna går i båten när orderraden är tom, och `ctrl+l` slår av och på ljudet. Under ett uppdrag frågar
   sidan innan fliken stängs.
@@ -122,11 +122,10 @@ lämnat tuben). Betydelsen framgår alltid av den svenska texten bredvid, och `h
 har en ordlista. Siffror och bedömningar är alltid på svenska. `jest` fungerar som `ja`.
 Efter ett haverilarm rapporterar avdelningarna inom en minut vad de har inspekterat.
 
-Med ljudet på talar besättningen ryska (rösten Milena), medan loggen alltid är
-på svenska. Alla repliker som läses upp har ryskt tal; det som bara står i loggen (hjälpen,
-plottabellen) läses inte. `tal svenska` byter till svenskt tal, `tal ryska` tillbaka. Saknas Milena
-talar besättningen svenska. Allt läses inte upp: `tal viktigt` (standard) läser larm, förslag, kontakter,
-lösningar och svar, men kvittenserna bara som "Jest", inte rutinen (sonarens bäringar, "djupet nått") och inte
+Med ljudet på talar besättningen svenska. De ryska fraserna står i loggen men läses inte upp, och det som bara
+står i loggen (hjälpen, plottabellen) läses inte heller. Radio Moskva sänder på ryska, i huvudmenyn och i radiohytten
+(där bara om webbläsaren har en rysk röst, annars läses översättningen). Allt läses inte upp: `tal viktigt` (standard) läser larm, förslag, kontakter,
+lösningar och svar, men kvittenserna bara som "Uppfattat", inte rutinen (sonarens bäringar, "djupet nått") och inte
 samma sak om samma kontakt mer än var tredje minut. `tal allt` läser varje replik, `tal larm` bara larm och
 förslag och `tal av` inget. Vid tidskomprimering tystnar rutinen. Loggen har alltid allt.
 Ger du själv en order om samma sak (till exempel `fart 6` när besättningen
@@ -170,7 +169,7 @@ De gamla ordformerna (`läge S-1`, `plot S-1`, `skjutlösning S-1`, `stjärnfix`
 | Vakthavande | `läget` (djup, kurs, fart, kontakter och besticket) · `periskop` (svep runt i låg förstoring, 15 s) · `periskop S-3` eller `periskop 047` (kort titt: söker ±16° i låg och mäter i hög förstoring med stadimetern); att hissa, fälla, vrida och byta förstoring görs med tangenterna i periskopbilden · i ytläge med folk på bryggan tittar vakthavande med kikaren i stället, utan mast och fartgräns · `radar` (periskopdjup; radarvarnaren är automatisk) · `foto` (periskopfoto av ankarplatsen) |
 | Radio | `sänd rapport` (allt besättningen vet; periskopdjup, kan pejlas) · `sänd kort rapport` (eget läge och det som hänt, kortast) · `avlyssna` (amerikansk trafik en minut, antenndjup) · `radio moskva` · `radio` |
 | Torped | `torped` (tuberna och torpederna i vattnet) · `eld S-1` (torpedrummet väljer tub: målsökande före raka, aldrig kärnladdningen) · `salva S-1` (raka torpeder i solfjäder efter lösningens osäkerhet) · `eld tub 1 kurs 045` · `ladda tub 7 SET-53` · `kapa tråden` (trådstyrd torped: målsökaren tar över) · `skenmål` · `kärnvapenråd` |
-| Ljud | `ljud` (av och på; också `ctrl+l`), `ljud larm 50`, `ljud hydrofon 50`, `ljud bakgrund 50` (volymen i procent, också i inställningarna; larmen lägst 50): besättningen talar med webbläsarens röster (de ryska fraserna med en rysk röst, Milena på Mac, om den finns), larmen går det sonaren hör spelas i stereo (babord till vänster) och båten låter: reaktor, turbin, skrov, is, brand och kontakternas propellrar |
+| Ljud | `ljud` (av och på; också `ctrl+l`), `ljud larm 50`, `ljud hydrofon 50`, `ljud bakgrund 50` (volymen i procent, också i inställningarna; larmen lägst 50): besättningen talar med webbläsarens röster, larmen går det sonaren hör spelas i stereo (babord till vänster) och båten låter: reaktor, turbin, skrov, is, brand och kontakternas propellrar |
 | Vyer | Huvudskärmen är översikten med loggremsan under. `PageUp` fäller ned hela loggboken över den vy som är öppen (PageUp bläddrar bakåt, PageDown framåt och upp igen, `Esc` upp; order går att ge under tiden), och `logg` gör detsamma. `Tab` förstorar panelerna i tur och ordning (instrumenten → sjökortet → sonar → ubåten → översikten); utsikten är tornet (periskopbilden under ytan och bryggans panorama när folk står på bryggan); `Esc` eller `översikt` går till centralen, översikten (allt kaptenen vet på en skärm: sjökortet, vattenfallet, djupprofilen, kontakterna med plottets lösningar och bäringsdriften, uppdraget med nästa samband och systemtavlan). Orden `central` (centralen på hela skärmen: gyro, roder, telegraf, djup, fart, klocka och på en hög skärm lutning, trim, batteri och läns), `sjökort`, `sonar` (eller `vattenfall`), `ubåt` (eller `profil`, `system`), `utsikt` (eller `periskopbild`, `brygga`) öppnar en vy direkt; `telegram` fäller ned loggboken med bara telegrammen (ordern, stabens radiogram och Radio Moskva, som också står som remsor i loggen), och `logg` växlar till hela loggen. Order kan ges i alla vyer: varje vy har en orderrad, som också visar ett väntande förslag (`ja`/`nej`). Vyns tangenter (pilar, `+`/`-`, mellanslag, `Esc`) styr vyn när orderraden är tom; har den text redigerar de texten och `Esc` tömmer den. I utsikten under ytan hissar ↑ periskopet och ↓ fäller det; medan det är uppe vrider ← → okularet 5°, mellanslag vänder det förut och `+`/`-` byter förstoring när det hålls uppe, när det är nere byter ← → föremål i okularet, och med bryggan bemannad visar utsikten bryggans panorama: ← → vrider blicken 15°, mellanslag tittar rakt förut igen, `+` visar kikaren (7×, 7°) och `-` ögat, ↓ byter till kikarens okular mot det panoramat tittar på (← → byter föremål, ↑ tillbaka); i sonarvyn (vattenfallet: bäring mot tid, bara det sonarrummet hört) vrider ← → 30°, `+`/`-` byter tidsfönster (10, 30, 60 min), ↓ växlar sann och relativ bäring, ↑ döljer eller visar plottets lösning (på från början) och mellanslag sätter norr (eller fören) i mitten; neutrala kontakter (handelsfartyg, isljud) är nedtonade men syns; i ubåtsvyn byter `+`/`-` djupskala och ← → tidsskala, som annars väljs så att historiken fyller profilen, och mellanslag går tillbaka till automatiskt |
 | Centralen | Huvudvyn i stora fönster: instrumenten på väggarna (gyro, sidroder, telegraf, djup, fart, klocka, djuproder). Plottets kontakter står som nummer på gyrots ring (bäringsrepeatern, hot i rött). Julgranen under högra pulpeten visar lucka, periskop, radar, antenn och ventil (rött öppet) och blåsning (gult). När periskopet är uppe vrids okularet dit det ser, och bäringen och förstoringen står under det |
 | Sjökort | Navigatörens sjökort i helskärm; `+`/`-` zoomar, pilarna flyttar, mellanslag centrerar |
@@ -422,7 +421,7 @@ Ställen där spelet kan byggas ut utan att `Game` eller kärnan ändras:
 - **Rapporternas innehåll:** rapportfilter i `ReportQueue.filters` ändrar en rapports `data` innan den formuleras,
   och besättningens skicklighet går genom `CrewMember.effective_skill()`.
 - **Något som ska reagera på rapporterna:** prenumerera på `ReportDelivered` på händelsebussen. Rapporten bär
-  `type`, `data`, sin rang (`rank`, `spoken`) och den ryska repliken (`speech`).
+  `type`, `data`, sin rang (`rank`, `spoken`) och den ryska repliken (`speech`, som bara verkstaden läser upp).
 - **Talet:** i spelet läser webbklienten upp rapporterna med webbläsarens talsyntes (`web/client/src/tal.ts`, efter
   talnivån); i verkstaden i terminalen gör `ui/voices.py` det med macOS `say`.
 - **Stabens order och telegram:** en ny uppgiftstyp är en ny gren i `sim/theatre.py`; världens havsområden är klasser i

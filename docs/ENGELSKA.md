@@ -18,9 +18,11 @@ Kaptenens fråga: spelet på engelska för den som inte har webbläsaren på sve
 
 - Besättningens fasta ryska fraser (`sim/russian.py`, `ru("Jest")`) i texten, med betydelsen bredvid på spelarens
   språk i stället för svenska: `WORDS` får en engelsk betydelse som fjärde fält.
-- Talet: ryskan läses av Milena (och webbläsarens ryska röst) som i dag. Det som i dag läses på svenska (Alva)
-  läses på engelska.
-- Radio Moskva (inspelad rysk röst) och sidhuvudets ryska; översättningen under på spelarens språk.
+- *Ändrat 2026-12-23:* besättningens tal är inte kvar på ryska. Talet följer spelarens språk: svensk röst till svensk
+  text, engelsk röst till engelsk text. Rösten väljs på en plats i klienten (`BESATTNINGEN` i `tal.ts`), och `talText`
+  (kurserna siffra för siffra) behöver en engelsk form. De ryska fraserna läses inte upp (`utanRyska`); betydelsen, när
+  hela repliken är rysk, tas ur ordlistan på spelarens språk.
+- Radio Moskva (inspelad rysk röst i menyn, webbläsarens ryska röst i radiohytten) och sidhuvudets ryska; översättningen under på spelarens språk.
 - Stämplarna (СЕКРЕТНО …), beredskapen (ПОСТОЯННАЯ …), К-114 och ordlistan i handboken.
 
 ## Hur det byggs

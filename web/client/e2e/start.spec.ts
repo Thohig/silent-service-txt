@@ -150,13 +150,15 @@ test("det spelaren hade i den gamla webben", async ({ page }) => {
   await expect(logg).toContainText("Ljudet av.");
   await rad.press("Control+l");
   await expect(logg.locator(".rad.system").last()).toContainText("Ljudet på.");
-  // talet: nivån och språket
+  // talet: nivån, och det gamla valet av språk får ett besked
   await order("tal allt");
   await expect(logg).toContainText("Talet:");
   await order("tal svenska");
-  await expect(logg).toContainText("Besättningen talar svenska.");
+  await expect(logg.locator(".rad.system").last()).toContainText("Besättningen talar svenska.");
+  await order("ljud av");
   await order("tal ryska");
-  await expect(logg.locator(".rad.system").last()).toContainText(/Besättningen talar ryska\.|Ingen rysk röst/);
+  await expect(logg.locator(".rad.system").last()).toContainText("Besättningen talar svenska.");
+  await order("ljud på");
   // loggboken: logg öppnar, PageUp och PageDown bläddrar utan att stänga, logg igen stänger; telegram bara remsorna,
   // logg allt, igen stänger
   const lagret = page.locator(".spel section.logg");
