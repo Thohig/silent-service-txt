@@ -1,0 +1,97 @@
+
+=== haven: 24 spel
+
+## larm råd_vänds: 7 i 7 spel: frakt kris ja 1, frakt kris ja 4, frakt kris ja 5, frakt kris ja 8, frakt kris ja 14, frakt kris ja 23, frakt kris ja 24
+   1× sonar.suggest.depth_change (djup 17 ⇒ 120), 2 min senare off.suggest.convoy_up 'periskopdjup'
+   1× sonar.baffles.speed (fart 4 ⇒ 13), 9 min senare sonar.suggest.clear_baffles 'kurs 246, fart 4'
+   1× radio.suggest.leave (djup 17 ⇒ 100), 3 min senare off.suggest.freight_up 'periskopdjup'
+   1× radio.suggest.leave (djup 17 ⇒ 100), 2 min senare off.suggest.freight_up 'periskopdjup'
+   sammanhang (frakt kris ja 1 15:34:33):
+     15:33:16 trim.suggest: Kapten, trim. Båten är lätt, cirka 1,6 ton (bedömningen säker). Ber att få trimma, pumparna hörs. [ja: trimma]
+     15:33:36 order.executing: Verkställer: trimma.
+     15:33:41 trim.ack: Jest, trimmar. Pumpar in 2,6 ton.
+     15:33:58 sonar.bearing: S-2, bäring 100, stark signal, bäringen drar höger.
+     15:34:17 nav.depth.done: Djup 120 meter, kapten.
+     15:34:33 off.suggest.convoy_up: Kapten, vakthavande. Sonar hör stora fartyg, men bara utkiken ser vart de styr. Föreslår periskopdjup för en titt. [ja: periskopdjup]
+
+## larm samma_råd: 5 i 3 spel: frakt kris ja 6, frakt kris ja 13, frakt kris ja 21
+   1× off.suggest.freight_look 'periskop' 4 gånger på 18 min, ja varje gång
+   1× off.suggest.freight_look 'periskop S-6' 4 gånger på 13 min, ja varje gång
+   1× off.suggest.freight_look 'periskop' 4 gånger på 14 min, ja varje gång
+   1× off.suggest.freight_up 'periskopdjup' 4 gånger på 35 min, ja varje gång
+   sammanhang (frakt kris ja 13 15:40:34):
+     15:40:03 plot.suggest: Kapten, plottet. Lösningen på S-3 är fortfarande dålig. Ett nytt ben skulle hjälpa. Föreslår kurs 005. [ja: kurs 005]
+     15:40:04 nav.suggest.fix_now: Kapten, vi är på periskopdjup. Bestickets osäkerhet är 0,8 sjömil. Föreslår att vi tar en fix nu. [ja: fix]
+     15:40:23 order.executing: Verkställer: fix.
+     15:40:27 nav.fix.start: Tar fix i periskopet, cirka två minuter.
+     15:40:34 sonar.classified: S-3 klassas som jagare, ångturbiner, två axlar.
+     15:40:34 off.suggest.freight_look: Kapten, vakthavande. Föreslår en titt efter fraktfartyget. [ja: periskop]
+
+## larm fara_utan_råd: 3 i 3 spel: frakt kris ja 6, frakt kris ja 7, frakt kris ja 18
+   2× jagare, inget råd på 61 s (djup 220, fart 13, jagade)
+   1× jagare, inget råd på 61 s (djup 260, fart 12, jagade)
+   sammanhang (frakt kris ja 7 16:14:11):
+     16:10:43 sonar.lost: Kapten, sonar. Har tappat S-7, sista bäring 042.
+     16:11:10 sonar.lost: Kapten, sonar. Har tappat S-6, sista bäring 035.
+     16:11:53 sonar.bearing: S-4, bäring 302, svag signal, bäringen drar höger.
+     16:11:56 sonar.lost: Kapten, sonar. Har tappat S-5, sista bäring 222.
+     16:13:24 sonar.explosion: Små detonationer i bäring 170. Troligen signalsjunkbomber, eller skarpa långt bort.
+     16:13:47 sonar.regained: S-5 hörs igen, bäring 235.
+
+## larm tjatar: 3 i 2 spel: frakt kris ja 13, frakt kris ja 21
+   1× off.suggest.freight_look 'periskop' 4 gånger på 15 min
+   1× off.suggest.freight_look 'periskop S-6' 4 gånger på 13 min
+   1× off.suggest.freight_look 'periskop' 4 gånger på 14 min
+   sammanhang (frakt kris ja 13 15:31:35):
+     15:30:55 order.executing: Verkställer: kurs 351.
+     15:30:58 nav.course.ack: Jest, kurs 351.
+     15:31:06 sonar.classified: S-4 klassas som ytfartyg.
+     15:31:34 sonar.bearing: S-2, bäring 234, tydlig signal, bäringen drar vänster.
+     15:31:35 trim.done: Båten är trimmad, pumparna stoppade.
+     15:31:35 off.suggest.freight_look: Kapten, vakthavande. Föreslår en titt efter fraktfartyget. [ja: periskop]
+
+## larm låg_fart_kvar: 1 i 1 spel: frakt kris ja 13
+   1× fart 4 beordrad i 30 min utan jakt eller uppdrag
+   sammanhang (frakt kris ja 13 16:55:00):
+     16:52:29 off.esm.air: Radarvarnare: flygradar i bäring 102, signal medel. Bäringen drar snabbt, det är ett flygplan.
+     16:53:29 sonar.ping.stronger: Tovarisjtj komandir, sonar! Pingarna i bäring 273 från S-4 är starka nu. Pingaren är nära.
+     16:54:01 sonar.ping.first: Kapten, sonar! Aktiv sonar i bäring 274 från S-4. Någon söker. Svaga pingar, troligen långt bort.
+     16:54:01 sonar.suggest.layer: Kapten, sonar. Vi ligger ovanför språngskiktet på 60 meter. Föreslår djup 120, under skiktet hörs vi sämre. [ja: djup 120]
+     16:54:21 order.executing: Verkställer: djup 120.
+     16:54:23 nav.depth.ack: Jest, djup 120 meter.
+
+## larm råd_mot_varandra: 1 i 1 spel: frakt kris ja 23
+   1× nav.suggest.search 'kurs 090' och 43 s senare off.suggest.freight_course 'kurs 012, fart 5'
+   sammanhang (frakt kris ja 23 14:47:32):
+     14:41:51 torp.loaded: Tub 8 laddad med 53-61.
+     14:43:16 sonar.ping.first: Kapten, sonar! Aktiv sonar i bäring 091. Någon söker. Svaga pingar, långt bort.
+     14:46:49 nav.suggest.search: Kapten, navigatören. Inga kontakter på länge. Föreslår nytt sökben, kurs 090. [ja: kurs 090]
+     14:47:09 order.executing: Verkställer: kurs 090.
+     14:47:12 nav.course.ack: Jest, kurs 090.
+     14:47:32 off.suggest.freight_course: Kapten, vakthavande. Fraktfartyget bör vara cirka 5,7 sjömil bort i bäring 024. Föreslår kurs 012, fart 5, så möter vi det. [ja: kurs 012, f
+
+## utfall
+   frakt kris ja {'med kvar, utan kvar': 24}
+
+## kända fynd (`KNOWN`)
+     48 stationerna drar åt var sitt håll (rådens ordning)
+          11 off.suggest.freight_up > sonar.suggest.layer
+          10 plot.suggest > off.suggest.freight_course
+           9 nav.suggest.fix > sonar.suggest.layer
+           3 plot.suggest > sonar.suggest.astern_lost
+           2 sonar.suggest.clear_baffles > off.suggest.freight_course
+           2 sonar.suggest.layer > off.suggest.freight_up
+           2 radio.suggest.leave > off.suggest.freight_up
+           2 sonar.baffles.clear > sonar.suggest.slow
+           2 radio.suggest.leave > sonar.suggest.clear_baffles
+           2 nav.suggest.search > off.suggest.freight_course
+           1 sonar.suggest.depth_change > off.suggest.convoy_up
+           1 off.suggest.convoy_up > sonar.suggest.layer
+           1 off.suggest.freight_course > sonar.suggest.clear_baffles
+           1 sonar.suggest.layer > nav.suggest.fix
+           1 sonar.suggest.clear_baffles > sonar.suggest.astern_lost
+
+## uppdraget mot utan uppdraget, från samma läge
+   frakt kris ja: förlorade 0/24 med uppdraget, 0/24 utan (p 1,000)
+
+20 nya larm på 192 speltimmar: 2,08 per 20 h
