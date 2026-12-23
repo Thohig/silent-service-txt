@@ -11,6 +11,9 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Isen uppifrån** skriver inte längre över ett djupare beordrat djup.
 - **Ur en råk** föreslås djupet först och farten sedan, till nästa uppgift ("kurs mot posten, turbin, fart 8" i ytläge gav en stöt varje gång), efter
   rapporten och med `sök råk`. Efter en stöt grundare än 60 m föreslås inte längre "back 2" eller "fart 5".
+- **Aldrig kvar under isen:** nere ur råken föreslås farten, och ett kursförslag från stillaliggande har alltid en fart (`_still_watch`). Tolv timmar med
+  ja-boten i krig, frön 221, 223–225, 228 och 229: 348 minuter stilla i perioder över fem minuter ⇒ 0, och fler uppdrag hinns med.
+- **`vak` går före sökandet:** en order om `vak` från ytan bryts inte längre av ett väntande `sök råk`.
 - **Grunt djup under vägen:** farten saktar till 3 knop under 45 m.
 - **"Vi hinner inte"** räknar med den beordrade farten om den är över 6 knop, och nämner farten som räcker.
 - **Platsen i ordern** väljs en gång per sambandstillfälle (stympat och helt telegram lika). Staben söker hela ringen, och finns ingen plats blir det

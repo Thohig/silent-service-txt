@@ -668,6 +668,74 @@ def test_the_course_to_a_post_from_the_ice_goes_down_first():
     assert any(r.type == "nav.suggest.task" and r.data["order"].startswith("kurs mot") for r in seen)
 
 
+def test_under_the_keels_the_radio_proposes_the_speed_away():
+    """Bara djupet föreslogs, och båten blev liggande."""
+    sea, games, g, nav, s = _under(depth=0.0)
+    _run(games, sea, 11)
+    g.knowledge.order_tasks = frozenset({"rapport"})
+    g.station(RadioStation)._leave_advice()
+    _run(games, sea, 20)
+    assert g.active_suggestion()[0] == "djup 100"
+    seen = _reports(g)
+    g.command("ja")
+    _run(games, sea, 420)                               # utan fart går det sakta ned
+    assert any(r.type == "radio.suggest.leave" and r.data["order"].startswith("fart") for r in seen)
+    g.command("ja")
+    _run(games, sea, 5)
+    assert s.ordered_speed > 0
+
+
+@pytest.mark.parametrize("away", [3.0, 15.0])
+def test_a_course_from_a_standstill_under_the_ice_always_has_a_speed(away):
+    sea, games, g, nav, s = _under(depth=60.0, thick=3.0)
+    k = g.knowledge
+    k.order_tasks = frozenset({"rapport", "bevakning"})
+    wp = k.waypoints[k.task_place]
+    wp.x, wp.y = nav.est_x + away, nav.est_y
+    _run(games, sea, 11)
+    seen = _reports(g)
+    nav._suggest_task_course(k.task_place, cooldown=0)
+    _run(games, sea, 20)
+    r = next(r for r in seen if r.type == "nav.suggest.task")
+    assert "fart" in r.data["order"] and "knop" in r.text
+
+
+@pytest.mark.parametrize("own, depth", [(False, 60.0), (False, 40.0), (True, 60.0)])
+def test_a_boat_lying_still_under_the_ice_is_offered_a_speed(own, depth):
+    """Upp till 45 minuter stilla fast kaptenen sa ja till allt. Har han själv beordrat fart 0 gäller det."""
+    sea, games, g, nav, s = _under(depth=depth, thick=3.0)
+    g.knowledge.order_tasks = frozenset({"rapport"})
+    g.knowledge.task_place = None
+    if own:
+        g.command("fart 0")
+    nav._suggested["resume"] = g.now                    # sagt nyss: nästa gång om en kvart
+    seen = _reports(g)
+    _run(games, sea, 200)
+    still = [r for r in seen if r.type == "nav.suggest.still"]
+    if own:
+        assert not still
+        return
+    assert still[0].data["order"] == ("fart 5" if depth == 60 else "fart 3")
+    if g.active_suggestion() is not None and g.active_suggestion()[0] == still[0].data["order"]:
+        g.command("nej")
+        _run(games, sea, 600)
+        assert sum(r.type == "nav.suggest.still" for r in seen) == 1     # ett nej får stå
+
+
+def test_a_way_to_an_opening_from_the_surface_is_not_broken_by_the_search():
+    """`sök råk` i ytläge och sedan `vak`: sökandet trodde att det väntade på djupet, och gick ur öppningen i 6 knop."""
+    sea, games, g, nav, s = _far(depth=17.0, thick=0.0)
+    g.command("sök råk")
+    _run(games, sea, 5)
+    assert nav.steer.dive == "order"
+    g.command("vak")
+    _run(games, sea, 5)
+    assert not isinstance(nav.steer, Lead) or nav.steer.dive == ""
+    s.depth = s.ordered_depth = 60.0
+    _run(games, sea, 30)
+    assert s.ordered_speed == 0
+
+
 def test_after_the_report_from_the_ice_the_radio_proposes_the_depth_before_the_speed():
     sea, games, g, nav, s = _under(depth=0.0)
     _run(games, sea, 11)
@@ -818,6 +886,17 @@ def test_a_long_lead_with_ice_over_the_ends_is_not_called_too_narrow():
         render(r, lambda t: "12.00")
         assert ("för- eller akterskeppet har tjock is" in r.text) == cramped and ("för smal" in r.text) != cramped
         assert ("над носом или кормой" in r.speech) == cramped
+
+
+def test_down_from_a_lead_that_closed_the_search_goes_on_at_once():
+    """Ja till djup 60 räknades som en egen order, och båten låg still tio minuter."""
+    sea, games, g, nav, s = _far(depth=17.0)
+    nav.steer = Lead(start_t=g.now, under_way=True, tried=True)
+    _run(games, sea, 10)
+    g.command("djup 60")
+    s.depth = 58.0
+    _run(games, sea, 60)
+    assert s.ordered_speed > 0 and isinstance(nav.steer, Lead)
 
 
 def test_the_report_says_how_the_ice_is_and_ends_the_order():

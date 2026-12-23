@@ -213,6 +213,8 @@ PHRASES = {
        f" På {d['at']:.0f} meter går jag bara i {kn(d['slow'])} knop, för isens kölar." if d.get("slow") else ""),
     "nav.suggest.ice_stop": lambda d: f"Kapten, navigatören! Isen stoppade oss. Föreslår djup {d['depth']}, så att vi kommer under kölarna."
     + (" Sedan går vi vidare." if d.get("goes_on") else ""),
+    "nav.suggest.still": lambda d: "Kapten, navigatören. Vi ligger still under isen. Föreslår "
+    + (f"kurs mot {d['name']}, {nm(d['range'])} sjömil i {fmt_course(d['course'])}, " if d.get("name") else "") + f"fart {d['speed']}.",
     "nav.ice.on": lambda d: "Vi är under kölarna, kapten. Går vidare " + ("till öppningen." if d["opening"] else "och letar en råk."),
     "nav.ice.dropped": lambda d: "Kapten, navigatören. " + ("Isen stoppade oss igen. " if d.get("again") else "")
     + ("Vi släpper öppningen." if d["what"] == "opening" else "Vi slutar leta efter råken så länge."),
@@ -275,7 +277,8 @@ PHRASES = {
     f"{nm(d['range'])} sjömil i kurs {fmt_course(d['course'])}, ± {nm(d['sigma'])}. "
     f"Föreslår kurs mot {d['name']}"
     + (f", på turbinen i {d['speed']} knop, så är vi där om "
-       f"{round(d['range'] / d['speed'] * 60 / 10) * 10} minuter." if d.get("speed") else "."),
+       f"{round(d['range'] / d['speed'] * 60 / 10) * 10} minuter." if d.get("speed") else
+       f", {d['slow']} knop." if d.get("slow") else "."),
     "nav.steer.none": lambda d: f"Kapten, vi har ingen position för {d['name']}."
     + (f" Vi känner till: {', '.join(d['known'])}." if d["known"] else ""),
     "nav.steer.bank": lambda d: f"Kurs {fmt_course(d['course'])} mot banken, {nm(d['range'])} sjömil "
@@ -587,7 +590,8 @@ RU_PHRASES = {
     f"ошибка {R.dec(d['sigma'], R.MILE)}.",
     "nav.suggest.task": lambda d: f"{R.CAPTAIN}, штурман. По данным штаба цель в "
     f"{R.dec(d['range'], R.MILE, "prep")}, курс {R.course(d['course'])}. Предлагаю идти туда"
-    + (f", турбина, {R.count(d['speed'], R.KNOT)}." if d.get("speed") else "."),
+    + (f", турбина, {R.count(d['speed'], R.KNOT)}." if d.get("speed") else
+       f", ход {R.count(d['slow'], R.KNOT)}." if d.get("slow") else "."),
     "nav.steer.none": lambda d: f"{R.CAPTAIN}, места этой точки у нас нет.",
     "nav.ice.report": _ru_ice_report,
     "nav.suggest.keel": lambda d: f"{_NAV} Идём мелко подо льдом, ход {R.dec(d['speed'], R.KNOT)}. "
@@ -762,6 +766,8 @@ RU_PHRASES = {
        f" На этой глубине идём только {R.count(d['slow'], R.KNOT)}." if d.get("slow") else ""),
     "nav.suggest.ice_stop": lambda d: f"{R.CAPTAIN}, штурман! Нас остановил лёд. Предлагаю глубину {R.count(d['depth'], R.METER)}."
     + (" Потом пойдём дальше." if d.get("goes_on") else ""),
+    "nav.suggest.still": lambda d: f"{R.CAPTAIN}, штурман. Стоим подо льдом без хода. Предлагаю "
+    + (f"курс {R.course(d['course'])}, " if d.get("name") else "") + f"ход {R.count(d['speed'], R.KNOT)}.",
     "nav.ice.on": lambda d: "Мы ниже килей, товарищ командир. " + ("Идём к полынье." if d["opening"] else "Продолжаем искать разводье."),
     "nav.ice.dropped": lambda d: f"{R.CAPTAIN}, штурман. " + ("Лёд снова остановил нас. " if d.get("again") else "")
     + ("Полынью оставляем." if d["what"] == "opening" else "Поиск разводья пока прекращаем."),

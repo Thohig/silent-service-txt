@@ -214,7 +214,8 @@ PHRASES = {
     "radio.suggest.look": lambda d: "Kapten, radio. Vi är på periskopdjup för lägesrapporten. Föreslår en "
     "rundblick i periskopet innan vi sänder: flyg eller fartyg nära ser vi först.",
     "radio.suggest.leave": lambda d: "Kapten, radio. Rapporten är sänd. Pejlade de oss söker flyget och jagarna "
-    + (f"här först. Föreslår djup {d['depth']}, under isens kölar, innan vi går härifrån." if d.get("ice") else
+    + (f"här först, och vi är under kölarna. Föreslår att vi lämnar platsen: fart {d['speed']}." if d.get("deep") else
+       f"här först. Föreslår djup {d['depth']}, under isens kölar, innan vi går härifrån." if d.get("ice") else
        f"här först. Djupet är redan beordrat. Föreslår att vi lämnar platsen fortare: fart {d['speed']}."
        if d.get("ordered") else
        f"här först. Föreslår att vi lämnar platsen{'' if d.get('no_layer') else ' under skiktet'}: djup {d['depth']}, "
@@ -269,6 +270,8 @@ def _ru_leave(d: dict) -> str:
         return f"будут здесь. Глубина уже задана. Предлагаю уйти с места быстрее: ход {speed}."
     if d["depth"] is None:
         return f"будут здесь. Глубже перископной здесь нельзя. Предлагаю всё равно уйти с места: ход {speed}."
+    if d.get("deep"):
+        return f"будут здесь, а мы уже ниже килей. Предлагаю уйти с места: ход {speed}."
     depth = R.count(d["depth"], R.METER)
     if d.get("ice"):
         return f"будут здесь. Предлагаю сначала глубину {depth}, ниже килей."

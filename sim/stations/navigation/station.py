@@ -73,7 +73,7 @@ from .common import (
 )
 from .exit_route import ExitMixin
 from .fixes import FixMixin
-from .ice import IceMixin
+from .ice import STILL_KN, IceMixin
 from .ice_task import LEAD_DEEP_M, LEAD_SLOW_KN, LeadMixin
 from .steering import SteeringMixin
 from .staff_tasks import StaffTaskMixin
@@ -243,10 +243,14 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             self.ship.ordered_speed < TASK_TRANSIT_KN - 1 and not self.game.knowledge.threat_held()
         if transit:
             order += f", turbin, fart {TASK_TRANSIT_KN}"
+        # stilla under isen: en kurs utan fart lämnade båten liggande, ofta en halvtimme (9.5)
+        still = not transit and self.ship.ordered_speed == 0 and self.icemap.latest(self.now) is not None
+        if still:
+            order += f", fart {STILL_KN}"
         self.suggest(f"task_{name}", "nav.suggest.task",
                      {"name": name, "course": bearing_to(self.est_x, self.est_y, wx, wy),
                       "range": r, "sigma": wp.sigma(self.now) + self.uncertainty(),
-                      "speed": TASK_TRANSIT_KN if transit else None},
+                      "speed": TASK_TRANSIT_KN if transit else None, **({"slow": STILL_KN} if still else {})},
                      order=order, cooldown=cooldown)
 
     def _task_dive_watch(self) -> None:
@@ -572,6 +576,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 vak = self.vak if astern and self._vak_phase in ("measure", "back") else None
                 self.vak = None
                 self._ice_stop = False          # kaptenen tar farten själv
+                self._own_stop = v == 0
                 if isinstance(self.steer, Wait):
                     self.steer = None           # kaptenen tar över farten: vi håller inte läget
                 if isinstance(self.steer, Lead) and v == 0:
@@ -615,6 +620,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 if self._ice_stop and d < LEAD_DEEP_M:
                     self._ice_drop()
                 self._ice_to = min(d, SAFE_ICE_DEPTH)
+                if isinstance(self.steer, Lead) and self.vak is None and d >= LEAD_DEEP_M and s.ordered_speed == 0:
+                    self.steer.dive = "order"       # han tar oss ned ur råken: sökandet går vidare under kölarna, inte först om tio minuter
                 data = {"depth": d, "below_test": d > self.own.test_depth()}
                 if self._lead_shallow(d):
                     data["lead_slow"] = LEAD_SLOW_KN
@@ -898,6 +905,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         self._unstick_watch()
         self._shoal_watch()
         self._keel_watch()
+        self._still_watch()
         self._steer_to_opening()
         self._steer_step(StationSteer)
         self._steer_step(Lead)

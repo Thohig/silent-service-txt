@@ -163,9 +163,11 @@ class LeadMixin:
             # råken räcker: ytläget är det som återstår (kaptenen sa nej, eller periskopdjup). Inte iväg från den
             latest = self.icemap.latest(self.now)
             if s.ordered_depth >= 5:
+                # isen drev in medan vi steg och är borta igen: det var inte kaptenens nej
+                closed = self._suggested.get("ice_closing", -1) > self._suggested.get("vak_up", -1)
                 self.suggest("vak_up", "nav.suggest.up",
                              {"kind": thickness_words(latest.thickness), "open": latest.open, "station": True, "place": True},
-                             order="ytläge", cooldown=0 if new else LEAD_SUGGEST_S)
+                             order="ytläge", cooldown=0 if new else LEAD_STILL_S if closed else LEAD_SUGGEST_S)
             return
         if not new and self.course_set_t and self.now - self.course_set_t < LEAD_OWN_COURSE_S:
             return                          # kaptenen styr själv just nu

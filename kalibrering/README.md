@@ -600,7 +600,9 @@ Efter rättelserna om stöten i isen (tredje och fjärde granskningen): ja-boten
 p90 76 (frö 740 missades likadant före dem). Grund gång i fred, frön 700–717 eller 700–711, från 22–30 m: ja till allt 12 av 12 rapporterade; nej till
 djup 60 18 av 18 (9 stötar); `djup 26` mitt i sökandet 18 av 18 (5); nödblåsning efter stöten 11 av 12 (6); djup 17 eller ytläge som svar 12 av 12 (2).
 Ingen djuporder utan kaptenens ord. Sex timmar med ja-boten, frön 400–423 i fred och 200–215 i krig: 12 stötar ⇒ 2 när djupet föreslås före farten
-också efter rapporten och med `sök råk`, skrovet orört. Arktis som baslinjen (frön 0–3).
+också efter rapporten och med `sök råk`, skrovet orört. Arktis som baslinjen (frön 0–3). Stilla på över 25 m i perioder över fem minuter, tolv timmar med ja-boten: krig, frön 221, 223–225, 228
+och 229, 348 minuter ⇒ 0; fred, frön 300–305, 0. Efter den sista ändringen: fred och krig 16 av 16 var (744–759), och nej, `djup 26`, nödblåsning och
+djup 17 eller ytläge 8 av 8 var (712–719).
 
 Uppdraget för sig före dem (`barents_uppdrag.py [skede=…]`, lokalt): ja-boten i fred 39 av 39 (frön 40–55 och 60–83), i kris och krig 24 av 24
 var (frön 300–323), median 60 min, p90 78–94 min. Botkaptenen: fred 16 av 16 (frön 1–16), krig 12 av 12 (frön 17–28). På ungefär ett
