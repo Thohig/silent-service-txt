@@ -308,6 +308,12 @@ test("utsikten och sonarn: draget vrider, bilden är störst liggande, och inget
 
   await station(page, "Periskop och brygga");
   await matten(page);
+  expect(await page.locator(".bildknappar").evaluate((e) => {      // knapparna och deras ord ryms i spalten
+    const kant = e.getBoundingClientRect().right;
+    return [...e.querySelectorAll<HTMLElement>("button")].filter((b) => b.offsetParent).filter((b) => b.getBoundingClientRect().right > kant
+      || b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent);
+  })).toEqual([]);
+  if (process.env["BILD"]) await page.screenshot({ path: `${process.env["BILD"]}/utsikt-${page.viewportSize()!.width}.png` });
   const upp = (await page.getByRole("button", { name: "Periskop upp" }).boundingBox())!;
   await page.touchscreen.tap(upp.x + upp.width / 2, upp.y + upp.height / 2);            // för djupt: skälet, ingen order
   await expect(page.locator(".bildknappar .knappkort")).toContainText("periskopdjup");

@@ -1494,7 +1494,7 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .mobilspel svg.utsiktbild, .mobilspel svg.horisontremsa, .mobilspel .sonarskarm { touch-action: none; }
 .mobilspel .bildknappar, .mobilspel .sonarknappar, .mobilspel .sonarkontakt { flex: none; padding: 6px; background: var(--c-tak); }
 .mobilspel .bildknappar { display: flex; flex-direction: column; gap: 6px; }
-.mobilspel .bildknappar .knapppar, .mobilspel .egna, .mobilspel .sonarknappar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mobilspel .bildknappar .knappar.smal .knapppar, .mobilspel .egna, .mobilspel .sonarknappar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .mobilspel .bildknappar .knappar.smal .orderknapp, .mobilspel .egna .orderknapp, .mobilspel .sonarknappar .orderknapp, .mobilspel .sonarkontakt .knappar.smal .orderknapp { padding: 4px 1px; font-size: 12px; color: var(--c-text); border-color: var(--c-lucka); min-width: 0; }
 .mobilspel .sonarknappar .orderknapp[aria-pressed=true] { color: var(--c-order); border-color: var(--c-order); }
 .mobilspel .sonarkontakt { padding-top: 0; }
@@ -1520,7 +1520,8 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
   .mobilspel:not(:has(.fraga > *)) :is(.utsikt .datarad, .sonarom) { width: calc(50% - 50px); }
   .mobilspel .flik.utsikt, .mobilspel .flik.sonar { position: relative; padding-left: 100px; }
   .mobilspel .bildknappar, .mobilspel .sonarknappar { position: absolute; left: 0; top: 0; bottom: 0; width: 100px; box-sizing: border-box; overflow-y: auto; }
-  .mobilspel .bildknappar .knapppar, .mobilspel .egna, .mobilspel .sonarknappar { grid-template-columns: 1fr; align-content: start; gap: 4px; }
+  .mobilspel .bildknappar .knappar.smal .knapppar, .mobilspel .egna, .mobilspel .sonarknappar { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; }
+  .mobilspel .bildknappar { padding: 6px 3px; }     /* "Periskopdjup" ryms */
   .mobilspel .sonarkontakt { padding: 0 0 0 4px; }
 }
 

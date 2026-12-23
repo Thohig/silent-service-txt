@@ -5,6 +5,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 ## 2026-12-23 – Mobilvyn: granskningens åtta fynd om trycken
 
+- **Periskopets knappar** klipps inte längre i liggande läge (`stil.css`; provet i `e2e/mobil.spec.ts`).
 - **I spel (telefonen):** periskopet hoppar inte när en fråga krymper bilden mitt i ett drag, eller när masten kommer upp under fingret.
   Skälet på en nedtonad knapp ligger aldrig över Ja och Nej, och ett tryck på det tar bara bort det. Ett finger som låg kvar när vyn
   byttes glöms. Ett lodrätt svep från horisontremsan vrider inget. Korten i mässen och sonarns tid tar täta tryck. Ringer telefonen i
