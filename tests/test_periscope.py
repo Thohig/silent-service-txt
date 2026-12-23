@@ -530,6 +530,8 @@ def test_crew_suggests_lowering_a_mast_held_up_with_a_threat_in_the_plot():
     g.command("vrid periskop 000")          # jagaren rakt norrut: nu ett hot i plottet
     for _ in range(90):
         g.tick()
+        if (sug := g.active_suggestion()) is not None and sug[0] == "periskop ned":
+            break                               # jagarens pingar ger snart ett råd som går före
     assert any(t.threat for t in g.knowledge.tracks.values())
     assert "off.suggest.mast_down" in types
     assert g.active_suggestion()[0] == "periskop ned"

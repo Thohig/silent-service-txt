@@ -2,7 +2,7 @@
 
 Del av SonarRoom (sonar_room.py). Sonar ropar genast (larm) med bäringen och föreslår att gå
 undan. Hörs torpeden svagt (långt bort): skenmål, kurs bort, högsta fart (turbin om reaktorn går)
-och ett annat djup (`SonarRoom._evasive_target`). Hörs den starkt (`CLOSE_SE`, nära): för nära
+och ett annat djup (`SonarRoom.evasive_target`). Hörs den starkt (`CLOSE_SE`, nära): för nära
 för att springa ifrån, och fart låter mer än skenmålet; då skenmål, smygmotor, tvärs och nytt djup. Därefter var `CALL_EVERY_S` bäringen och hur den drar: står den
 still kommer torpeden rakt mot oss. Tystnar den sägs det. Bara det sonar hör: bäringar och
 styrka, aldrig torpedens läge eller mål.
@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from ..advice import ANY, Level
 from .. import phrases
 from .. import russian as R
 from ..events import HuntSigns, TorpedoInWater
@@ -280,11 +281,12 @@ class IncomingMixin:
         own = self.own
         rel = angle_diff(bearing, own.state.course)
         course = round(norm360(bearing + (-90 if rel > 0 else 90))) % 360    # tvärs, bort
-        depth = self._evasive_target()
+        depth = self.evasive_target()
         if depth is None:
             return
         self.suggest("spoil", "sonar.suggest.spoil", {"course": course, "depth": depth},
-                     order=f"kurs {course:03d}, djup {depth:.0f}", cooldown=120, alarm=True)
+                     order=f"kurs {course:03d}, djup {depth:.0f}", cooldown=120, alarm=True,
+                     level=Level.SAVE, follows=ANY)
 
     def _suggest_evasion(self, bearing: float, again: bool = False, close: bool = False) -> None:
         """Skenmål, bort från torpeden, högsta fart och ett annat djup, i en order. Nära: skenmål,
@@ -302,7 +304,7 @@ class IncomingMixin:
                 parts.append(f"djup {depth:.0f}")
             self.suggest("evade_torpedo" + ("_again" if again else ""), "sonar.suggest.evade_quiet",
                          {"course": course, "depth": depth}, order=", ".join(parts),
-                         cooldown=60, alarm=True)
+                         cooldown=60, alarm=True, level=Level.SAVE, follows=ANY)
             return
         course = round(norm360(bearing + 180)) % 360
         parts = ["skenmål"] if not again else []
@@ -320,7 +322,7 @@ class IncomingMixin:
             parts.append(f"djup {depth:.0f}")
         self.suggest("evade_torpedo" + ("_again" if again else ""), "sonar.suggest.evade",
                      {"course": course, "speed": speed, "depth": depth},
-                     order=", ".join(parts), cooldown=60, alarm=True)
+                     order=", ".join(parts), cooldown=60, alarm=True, level=Level.SAVE, follows=ANY)
 
     def _astern_until(self, h: _Heard, bearing: float | None) -> int | None:
         """Tystnade torpeden akterut i döda sektorn (sista bäringen mot vår kurs) medan den troligen

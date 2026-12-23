@@ -412,8 +412,8 @@ def test_goes_back_to_the_staffs_place():
 def test_follows_the_crew_when_hunted_but_not_upwards():
     u = uppdrag.UPPDRAG[-1]
     jagade = laget(hunted=True)
-    assert omdome.svara(jagade, u, Forslag(0, "sonar.suggest.depth_change", "djup 200", larm=True))
-    assert omdome.svara(jagade, u, Forslag(0, "eng.suggest.sprint", "djup 220, turbin, fart 13"))
+    assert omdome.svara(jagade, u, Forslag(0, "off.suggest.shake", "djup 200", larm=True))
+    assert omdome.svara(jagade, u, Forslag(0, "off.suggest.shake", "djup 220, turbin, fart 13"))
     for order in ("periskopdjup", "sänd kort rapport", "djup 40, periskop"):
         assert not omdome.svara(jagade, u, Forslag(0, "x", order))
         assert omdome.svara(laget(), u, Forslag(0, "x", order))

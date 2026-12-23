@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 
+from ...advice import ANY, Level
 from ...broadcasts import broadcasts_for, day_now, first_day
 from ...headquarters import MAX_PER_WINDOW
 from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported, TasksOrdered, TransferOrdered,
@@ -58,10 +59,10 @@ class ReceptionMixin:
                     self._cable_said.add(i)
                     self.say("radio.cable.out", {"minutes": VLF_RECEIVE_S // 60})
             if st.speed > VLF_SPEED + 0.1:
-                if i not in self._cable_fast:
+                if i not in self._cable_fast and self.suggest(
+                        f"cable_fast{i}", "radio.cable.fast", {}, order=f"fart {VLF_SLOW_KN}", cooldown=120,
+                        level=Level.MISSION, follows="radio.", deadline=self.windows[i] + self.window_len):
                     self._cable_fast.add(i)
-                    self.suggest(f"cable_fast{i}", "radio.cable.fast", {}, order=f"fart {VLF_SLOW_KN}",
-                                 cooldown=120)
                 return
             self._vlf += 1
             if self._vlf >= VLF_RECEIVE_S:
@@ -106,7 +107,7 @@ class ReceptionMixin:
         d = {"why": why, "what": what, "telegram": "?", "telegram_kind": "telegram",
              "text": garble(text, self.game.rng_for("radio"))}
         if what:
-            self.suggest("garbled", "radio.garbled", d, order=what, cooldown=300)
+            self.suggest("garbled", "radio.garbled", d, order=what, cooldown=300, level=Level.MISSION, follows=ANY)
         else:
             self.say("radio.garbled", d)
 

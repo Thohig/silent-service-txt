@@ -10,6 +10,7 @@ navigatören styr (`steer`, `vak`), och inte mot kortets land (`course_safe`, b�
 """
 from __future__ import annotations
 
+from ..advice import ANY, Level, hearing
 from .. import phrases
 from .. import russian as R
 from ..fmt import fmt_course
@@ -130,7 +131,7 @@ class BafflesMixin:
         if self.suggest("clear_baffles", "sonar.suggest.clear_baffles",
                         {"minutes": (self.now - self._straight_since) // 60, "course": course,
                          "speed": CLEAR_KN},
-                        order=f"kurs {course:03d}, fart {CLEAR_KN}", cooldown=CLEAR_COOLDOWN_S):
+                        order=f"kurs {course:03d}, fart {CLEAR_KN}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN):
             self._clear_plan = (course, st.course, self._straight_kn)
             self._clear_asked_t = self.now
             self._clear_t = None
@@ -176,7 +177,8 @@ class BafflesMixin:
             if self.suggest(f"astern_lost{tr.designation}", "sonar.suggest.astern_lost",
                             {"designation": tr.designation, "bearing": b, "course": course,
                              "solution": sol is not None},
-                            order=f"kurs {course:03d}", cooldown=ASTERN_COOLDOWN_S):
+                            order=f"kurs {course:03d}", cooldown=ASTERN_COOLDOWN_S, level=Level.LEARN,
+                            follows=hearing(tr.designation)):
                 self._astern_asked.add((tr.designation, last_t))
                 return
 
@@ -228,7 +230,7 @@ class BafflesMixin:
                 if round(st.ordered_speed) == CLEAR_KN and old_kn > CLEAR_KN:
                     # lyssningsfarten står kvar fast giren är övergiven: den gamla farten igen
                     self.suggest("baffles_speed", "sonar.baffles.speed", {"speed": old_kn},
-                                 order=f"fart {old_kn}", cooldown=CLEAR_COOLDOWN_S)
+                                 order=f"fart {old_kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY)
             return
         if self._clear_t is None:
             self._clear_t = self.now
@@ -253,7 +255,7 @@ class BafflesMixin:
         if back is None:
             # ingen kurs nära den gamla går: tillbaka till farten, navigatören tar kursen
             self.suggest("baffles_back", "sonar.baffles.clear", {"speed": old_kn},
-                         order=f"fart {old_kn}", cooldown=CLEAR_COOLDOWN_S)
+                         order=f"fart {old_kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY)
             return
         self.suggest("baffles_back", "sonar.baffles.clear", {"course": back, "speed": old_kn},
-                     order=f"kurs {back:03d}, fart {old_kn}", cooldown=CLEAR_COOLDOWN_S)
+                     order=f"kurs {back:03d}, fart {old_kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY)

@@ -15,6 +15,7 @@ att dyka. Följer den oss och signalerar med lampan utan att skjuta föreslås i
 """
 from __future__ import annotations
 
+from ..advice import Level
 from .. import phrases, rooms
 from .. import russian as R
 from ..arctic import STATION_LIGHT_NM
@@ -389,7 +390,7 @@ class BridgeWatch(Station):
     def _suggest_dive(self, key: str, reason: str, cooldown: int = 300) -> None:
         if (d := self.down_depth(DIVE_DEPTH)) is not None:
             self.suggest(key, "bridge.suggest.dive", {"reason": reason, "depth": d}, order=f"djup {d}",
-                         cooldown=cooldown, alarm=True, alarm_backoff=True)
+                         cooldown=cooldown, alarm=True, alarm_backoff=True, level=Level.ESCAPE)
 
     def _wake(self, t) -> SightedObject | None:
         """Spåret efter en ångtorped (inte den eldrivna) på nära håll i dagsljus."""
@@ -486,7 +487,7 @@ class BridgeWatch(Station):
         if (d := self.down_depth(DIVE_DEPTH)) is not None:
             self.suggest("bridge_dive_air", "bridge.suggest.dive",
                          {"reason": "Flygplan i sikte.", "depth": d},
-                         order=f"djup {d}", cooldown=300, alarm=True)
+                         order=f"djup {d}", cooldown=300, alarm=True, level=Level.ESCAPE)
         return SightedObject("aircraft", "flygplan", bearing, r_meas, Quality.OSAKER,
                              detail="lågt" if low else "")
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..advice import Level
 from .. import phrases
 from .. import russian as R
 from ..broadcasts import day_now, day_words, first_day
@@ -239,10 +240,10 @@ class PassageStation(Station):
                 depth = self.dive_depth(DIVE_M)
                 if depth is not None:
                     self.suggest("passage_dive", "passage.suggest.dive", {"to": to, "depth": depth},
-                                 order=f"djup {depth}", cooldown=READY_EVERY_S)
+                                 order=f"djup {depth}", cooldown=READY_EVERY_S, level=Level.MISSION, follows="passage.")
                 return
             self.suggest("passage_go", "passage.suggest.go", {"to": to, "edge": leg.edge}, order="överfart",
-                         cooldown=READY_EVERY_S)
+                         cooldown=READY_EVERY_S, level=Level.MISSION, follows="passage.")
             return
         if nav.vak is not None or self.now % 60:        # på väg till en öppning; och vägen räknas en gång i minuten
             return
@@ -254,7 +255,7 @@ class PassageStation(Station):
             return
         self.suggest("passage_course", "passage.suggest.course",
                      {"to": to, "course": round(course) % 360, "dist": dist, "edge": leg.edge, "speed": speed},
-                     order=order, cooldown=COURSE_EVERY_S)
+                     order=order, cooldown=COURSE_EVERY_S, level=Level.MISSION)
 
     def _report_arrival(self) -> None:
         bag = self.game.scenario.arrival

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..advice import GROUND, Level
 from ..fmt import minutes
 from .. import phrases
 from .. import russian as R
@@ -92,6 +93,10 @@ RU_PHRASES = {
     f"{R.count(d['minutes'], R.MINUTE)}.",
 }
 phrases.register_ru(RU_PHRASES)
+
+
+# kursen mot målet prövas mot kortet (`_course_safe`) och följer målet: den väntar inte på grundet vi rundat
+NEXT = (*GROUND, "sonar.suggest.record")
 
 
 class RecordingMixin:
@@ -203,13 +208,13 @@ class RecordingMixin:
             self.suggest("record_close", "sonar.suggest.record_close",
                          {"designation": tr.designation, "bearing": b, "speed": CLOSE_SPEED_KN,
                           "astern": True, "marginal": marginal},
-                         order=f"kurs {b:03d}, fart {CLOSE_SPEED_KN}", cooldown=300)
+                         order=f"kurs {b:03d}, fart {CLOSE_SPEED_KN}", cooldown=300, level=Level.MISSION, follows=NEXT)
             return
         layer = self.layer_depth()
         d = {"designation": tr.designation, "marginal": marginal}
         if layer is not None and st.ordered_depth >= layer:
             self.suggest("record_up", "sonar.suggest.record_up", {**d, "depth": LISTEN_DEPTH_M},
-                         order=f"djup {LISTEN_DEPTH_M}", cooldown=600)
+                         order=f"djup {LISTEN_DEPTH_M}", cooldown=600, level=Level.MISSION, follows=NEXT)
             return
         b = round(obs[-1].bearing) % 360
         if sol is not None and sol.quality >= Quality.OSAKER and sol.speed >= 1.0:
@@ -231,13 +236,13 @@ class RecordingMixin:
             self.suggest("record_close", "sonar.suggest.record_close",
                          {**d, "bearing": b, "course": course, "speed": speed, "lead": True,
                           "meet": meet, **tgt},
-                         order=f"kurs {course:03d}, fart {speed}", cooldown=300)
+                         order=f"kurs {course:03d}, fart {speed}", cooldown=300, level=Level.MISSION, follows=NEXT)
             return
         if not chase_ok or not self._course_safe(b):
             return
         self.suggest("record_close", "sonar.suggest.record_close",
                      {**d, "bearing": b, "speed": CLOSE_SPEED_KN},
-                     order=f"kurs {b:03d}, fart {CLOSE_SPEED_KN}", cooldown=300)
+                     order=f"kurs {b:03d}, fart {CLOSE_SPEED_KN}", cooldown=300, level=Level.MISSION, follows=NEXT)
 
     def _intercept(self, bearing: float, tgt_course: float,
                    tgt_speed: float) -> tuple[int, int, bool] | None:

@@ -127,6 +127,12 @@ def _why_garbled(why: list[str]) -> str:
 
 
 
+# varför sambandet får vänta (`sim/advice.py`)
+WAIT_WHY = {"hunted": "Sambandet får vänta, de jagar oss.", "radar": "Sambandet får vänta, en radar är mycket nära.",
+            "air": "Sambandet får vänta, det finns flyg nära.", "torpedo": "Sambandet får vänta, vi har en torped i vattnet.",
+            "doors": "Sambandet får vänta, de gör klart att skjuta.",
+            "steady": "Sambandet får vänta, vi står fast vid djupet vi nyss tog."}
+
 PHRASES = {
     "radio.prewarn": lambda d: (
         f"Kapten, radio. Sambandstid kl {d['clock']}: staben väntar vår lägesrapport. Vi behöver periskopdjup, "
@@ -230,6 +236,8 @@ PHRASES = {
     "radio.wait_lost": lambda d: f"Kapten, radio. Sambandstillfälle kl {d['clock']}, men plottet tappade "
     f"{d['designation']} för {minutes(d['minutes'])} sedan, och vi vet inte var den är. Där uppe ligger vi över "
     "skiktet och hörs. Föreslår att vi väntar på djupet en stund.",
+    "radio.wait_advice": lambda d: f"Kapten, radio. {WAIT_WHY.get(d['why'], WAIT_WHY['steady'])} Sambandstiden stänger "
+    f"kl {d['close']}, och jag säger till när vi kan gå upp.",
     "radio.clear": lambda d: "Kapten, radio. " + (
         "Anfallet är över" if d.get("attack_over") else
         f"Inget hört av {d['designation']} på {minutes(d['quiet'])}" if d.get("quiet") else
@@ -327,6 +335,7 @@ RU_PHRASES = {
     "Ждём на глубине до залпа.",
     "radio.wait_lost": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}, но "
     f"{R.contact(d['designation'])} потеряли {R.count(d['minutes'], R.MINUTE_ACC)} назад. Предлагаю ждать на глубине.",
+    "radio.wait_advice": lambda d: f"{R.CAPTAIN}, радист. Связь подождёт, наверх пока нельзя. Сеанс до {d['close']}.",
     "radio.clear": lambda d: f"{R.CAPTAIN}, радист. " + (
         "Атака окончена. " if d.get("attack_over") else
         f"{R.contact(d['designation']).capitalize()} не слышно {R.count(d['quiet'], R.MINUTE_ACC)}. "

@@ -219,6 +219,7 @@ class Attack(Steering):
     designation: str
     eta_t: int | None = None            # beräknad ankomst till skjutläget (simtid)
     behind: int = 0                     # så många steg i rad bakom målet
+    own: bool = False                   # kaptenens egen order (inte ett råd han sagt ja till): följdråden väntar inte
 
     def step(self, nav: NavigationStation) -> None:
         nav._attack_step(self)

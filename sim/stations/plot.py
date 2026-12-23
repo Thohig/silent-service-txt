@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import math
 
+from ..advice import Level, hearing
 from ..chart import LAYER_MARK, LAYER_TRACK, Mark, Ray, Ring
 from ..events import (ContactDetected, ContactLost, ConvoyAssessed, EventSighted, OwnActionLogged, OwnSoundMade,
                       ReportDelivered, SoundHeard)
@@ -587,18 +588,25 @@ class PlotTeam(Station):
                   and not self.game.knowledge.hunted(self.now) and not self.game.recalled()
                   and self.now - self._last_suggest.get(tr.designation, -10**9) >= SUGGEST_COOLDOWN
                   and self.now - self._last_leg_t >= LEG_GAP_S):
-                self._last_suggest[tr.designation] = self.now
                 course = self._suggest_course(sol, tr)
                 if course is None:
+                    self._last_suggest[tr.designation] = self.now
                     continue
-                self._last_leg_t = self.now     # ett nytt ben ger avstånd på alla bäringar
-                self.suggest(f"turn{tr.designation}", "plot.suggest",
-                             {"designation": tr.designation, "quality": sol.quality,
-                              "course": course, "first": not sol.own_maneuvered},
-                             order=f"kurs {round(course) % 360:03d}", cooldown=0,
-                             quality=sol.quality)
+                if self.suggest(f"turn{tr.designation}", "plot.suggest",
+                                {"designation": tr.designation, "quality": sol.quality,
+                                 "course": course, "first": not sol.own_maneuvered},
+                                order=f"kurs {round(course) % 360:03d}", cooldown=0,
+                                quality=sol.quality, level=Level.LEARN, follows=self._leg_follows(tr)):
+                    self._last_suggest[tr.designation] = self.now
+                    self._last_leg_t = self.now     # ett nytt ben ger avstånd på alla bäringar
 
         self._assess_convoy()
+
+    def _leg_follows(self, tr: ContactTrack) -> tuple[str, ...]:
+        """Benet är nästa steg efter förra benet om samma kontakt, och efter lyssnandet akterut som gav kontakten (det
+        väntade tio minuter, och i svansen-kort hann ubåten skjuta)."""
+        heard = any(f.mark == "sonar.suggest.clear_baffles" and tr.first_t >= f.t for f in self.game.followed)
+        return (*hearing(tr.designation), *(("sonar.suggest.clear_baffles",) if heard else ()))
 
     # --- konvoj och sicksack ------------------------------------------------------
     def _end_leg(self, tr: ContactTrack) -> None:
@@ -733,7 +741,7 @@ class PlotTeam(Station):
                                 f"kurs {round(course) % 360:03d}",
                                 {"designation": tr.designation, "quality": sol.quality,
                                  "course": course, "first": not sol.own_maneuvered},
-                                quality=sol.quality, cooldown=SUGGEST_COOLDOWN))
+                                quality=sol.quality, cooldown=SUGGEST_COOLDOWN, level=Level.LEARN))
         return out
 
     def _target_turned(self, tr: ContactTrack, sol: Solution) -> bool:

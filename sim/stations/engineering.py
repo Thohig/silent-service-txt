@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..advice import HOLD_S, Concern, Level
 from .. import acoustics, phrases, rooms
 from . import engine_room
 from ..crew import Role
@@ -700,21 +701,19 @@ class EngineeringStation(Station):
         out = []
         if s.flooding > TRIM_RESERVE_T and st.depth > 20 and not s.blowing and s.hp_air > 0:
             out.append(Proposal(1, "idle_blow", "eng.suggest.blow", "nödblåsning",
-                                {"flooding": s.flooding}, cooldown=120))
+                                {"flooding": s.flooding}, cooldown=120, level=Level.SAVE))
         torpedo = self.game.knowledge.torpedo_alarm(self.now, window=TORPEDO_SPEED_S)
         if (cav := self._cavitation_advice()) is not None and not torpedo:
             order, data = cav
             out.append(Proposal(1, "idle_cavitation", "eng.suggest.cavitation", order, data,
-                                cooldown=600))
+                                cooldown=600, level=self._noise_level()))
         if s.reactor in ("scram", "off") and s.battery < 0.5:
-            out.append(Proposal(1, "idle_restart", "eng.suggest.restart", "starta reaktorn"))
+            out.append(Proposal(1, "idle_restart", "eng.suggest.restart", "starta reaktorn",
+                                level=Level.SAVE if s.reactor == "scram" else Level.ROUTINE))
         hunted = self.game.knowledge.hunted(self.now)
-        if hunted and (p := self._sprint()) is not None:
-            order, data = p
-            out.append(Proposal(2, "idle_sprint", "eng.suggest.sprint", order, data, cooldown=600))
-        elif not hunted and s.propulsion == "turbine" and not s.on_bottom and \
+        if not hunted and s.propulsion == "turbine" and not s.on_bottom and \
                 not self.own.surfaced and self.game.knowledge.threat_held() and self._hunt_quiet():
-            out.append(Proposal(2, "idle_creep", "eng.suggest.creep", "smygmotor"))
+            out.append(Proposal(2, "idle_creep", "eng.suggest.creep", "smygmotor", level=Level.ESCAPE))
         return out
 
     def _cavitation_advice(self) -> tuple[str, dict] | None:
@@ -757,53 +756,60 @@ class EngineeringStation(Station):
             self._hunted_t = self.now
         return self.now - getattr(self, "_hunted_t", -10**9) >= CREEP_AFTER_HUNT_S
 
-    def _sprint(self, lift: bool = False) -> tuple[str, dict] | None:
+    def sprint(self, lift: bool = False, depth: float | None = None) -> dict | None:
         """Upptäckta: djupt och så fort det går utan kavitation. None om vi redan gör det.
-        lift: vi ligger på botten och de bombar oss där: lätta och gå."""
+        lift: vi ligger på botten och de bombar oss där: lätta och gå. depth: djupet är redan valt (sonars), räkna bara
+        farten där. Data: farten, djupet, och om vi redan är beordrade till ett som duger (`depth_ok`)."""
         own, s, st = self.own, self.own.sys, self.own.state
         if own.surfaced and self.game.knowledge.followed(self.now):
             return None                 # de följer oss i ytläge utan att skjuta
         if (s.on_bottom or s.settle) and not lift or not own.power and not lift:
             return None
         from .navigation import NavigationStation
-        depth = SPRINT_DEPTH
         try:
             lim = self.game.station(NavigationStation).depth_limit()
         except KeyError:
             lim = None
         lim = self.hull_depth() if lim is None else min(lim, self.hull_depth())    # skrovets skador
-        depth = min(depth, lim)
+        given = depth is not None
+        depth = min(depth if given else SPRINT_DEPTH, lim)
         if depth < SPRINT_MIN_DEPTH:
             return None
-        deepest = min(SPRINT_DEEPEST, lim) if lim is not None else SPRINT_DEEPEST
-        depth_ok = depth - 40 <= st.ordered_depth <= max(deepest, depth)
+        depth_ok = not given and depth - 40 <= st.ordered_depth <= max(min(SPRINT_DEEPEST, lim), depth)
         if depth_ok:
             depth = st.ordered_depth            # djupare duger: farten räknas där vi ska vara
         if not own.power:
             # reaktorn stoppad, på botten och bombade: lätta ändå och smyg bort på elmotorn (krig frö 4:
             # snabbstopp av tryckvågen, och vi låg kvar på botten i 20 min tills de sänkte oss)
             speed = min(int(acoustics.cavitation_speed(depth)) - 1, int(own.max_speed()))
-            if speed < 2:
-                return None
-            parts = [] if depth_ok else [f"djup {depth:.0f}"]
-            return ", ".join(parts + [f"fart {speed}"]), {"speed": speed, "depth": depth, "electric": True}
+            return {"speed": speed, "depth": depth, "depth_ok": depth_ok, "electric": True} if speed >= 2 else None
         # inte fortare än turbinen orkar med skadorna (krig-kort frö 20: fart 11, högsta 9,8)
         speed = min(int(acoustics.cavitation_speed(depth)) - 1, int(own.turbine_max_speed()))
         if speed <= 6:
             return None
         # redan djupt och fort på turbinen: ett par knop till på ett nytt djup är inget nytt förslag
         # (krig-kort: sprint åtta gånger på 90 min, varje gång sonars undanmanöver bytte djup)
-        if s.propulsion == "turbine" and st.ordered_speed >= min(speed - 1, SPRINT_RUNNING_KN) and depth_ok:
+        if s.propulsion == "turbine" and st.ordered_speed >= min(speed - 1, SPRINT_RUNNING_KN) and (depth_ok or given):
             return None
-        parts = [] if depth_ok else [f"djup {depth:.0f}"]
-        # alltid med: förslaget levereras med fördröjning, och smygmotor kan ha
-        # beordrats under tiden
-        parts.append("turbin")
-        parts.append(f"fart {speed}")
-        # "på aktiv sonar" bara när det var deras pingar (duell-kort: ubåten pingade aldrig, den sköt)
+        return {"speed": speed, "depth": depth, "depth_ok": depth_ok}
+
+    def _lift_order(self) -> tuple[str, dict] | None:
+        """Bombade på botten: lätta och gå (det samlade rådet i övrigt är vakthavandes, `stations/evasion.py`)."""
+        if (d := self.sprint(lift=True)) is None:
+            return None
+        parts = [] if d["depth_ok"] else [f"djup {d['depth']:.0f}"]
+        return ", ".join([*parts, *([] if d.get("electric") else ["turbin"]), f"fart {d['speed']}"]), d
+
+    def concerns(self) -> list[Concern]:
+        out = super().concerns()
+        if self.now - self.damage_last_t <= HOLD_S:
+            out.append(Concern(Level.ESCAPE, "damage", self.damage_last_t))
+        return out
+
+    def _noise_level(self) -> Level:
+        """Kavitationen hörs långt: undkomma när någon kan lyssna, annars bara tystare för oss själva."""
         k = self.game.knowledge
-        pinged = k.hunt_t - k.pinged_t <= 0 or self.now - k.pinged_t <= 300
-        return ", ".join(parts), {"speed": speed, "depth": depth, "pinged": pinged}
+        return Level.ESCAPE if k.hunted(self.now) or k.threat_held() else Level.LEARN
 
     def _smoke_advice(self) -> None:
         own, s = self.own, self.own.sys
@@ -812,7 +818,7 @@ class EngineeringStation(Station):
         alarm = s.smoke >= 0.7
         if own.state.depth <= PERISCOPE_DEPTH and self.masts_free:
             self.suggest("vent", "eng.suggest.vent", {"smoke": s.smoke}, order="ventilera",
-                         cooldown=120, alarm=alarm)
+                         cooldown=120, alarm=alarm, level=Level.SAVE)
             return
         from .navigation import NavigationStation
         try:
@@ -828,11 +834,11 @@ class EngineeringStation(Station):
         o = nav.best_opening() if nav.under_ice() else None
         if o is not None:
             self.suggest("vent_vak", "eng.suggest.vent_vak", {"smoke": s.smoke, **nav.opening_data(o)},
-                         order="vak", cooldown=600, alarm=alarm, quality=o.quality(self.now))
+                         order="vak", cooldown=600, alarm=alarm, quality=o.quality(self.now), level=Level.SAVE)
         elif nav.under_ice() and self.now - self._suggested.get("vent_vak", -10**9) > SMOKE_SEARCH_AFTER_VAK_S:
             # (inte strax efter att vi föreslog en öppning: den har bara blivit lite osäkrare sedan dess)
             self.suggest("smoke_search", "eng.smoke_no_opening", {"smoke": s.smoke},
-                         order="fart 5, djup 60", cooldown=900, alarm=alarm)
+                         order="fart 5, djup 60", cooldown=900, alarm=alarm, level=Level.SAVE)
 
     def _charge_felt(self, type: str, data: dict) -> None:
         """Det maskin känner av sjunkbomberna (KV2): skador eller en kraftig tryckväg är en skarp
@@ -927,27 +933,26 @@ class EngineeringStation(Station):
         torpedo = self.game.knowledge.torpedo_alarm(self.now, window=TORPEDO_SPEED_S)
         if (cav := self._cavitation_advice()) is not None and not torpedo:
             order, data = cav
-            self.suggest("cavitation", "eng.suggest.cavitation", data, order=order, cooldown=600)
+            self.suggest("cavitation", "eng.suggest.cavitation", data, order=order, cooldown=600,
+                         level=self._noise_level())
         if s.reactor in ("scram", "off") and (s.battery < 0.5 or s.reactor == "scram"):
             self.suggest("restart", "eng.suggest.restart", order="starta reaktorn",
-                         cooldown=900 if s.reactor == "scram" else 1800)
+                         cooldown=900 if s.reactor == "scram" else 1800,
+                         level=Level.SAVE if s.reactor == "scram" else Level.ROUTINE)
         if s.flooding > TRIM_RESERVE_T and st.depth > 20 and not s.blowing and s.hp_air > 0:
             self.suggest("blow", "eng.suggest.blow", {"flooding": s.flooding},
-                         order="nödblåsning", cooldown=120, alarm=True)
+                         order="nödblåsning", cooldown=120, alarm=True, level=Level.SAVE)
         hunted = self.game.knowledge.hunted(self.now)
         if hunted:
             self._hunted_t = self.now
         if self.game.knowledge.torpedo_alarm(self.now) or self.game.knowledge.doors_t >= self.now - 60:
             pass                            # torped i vattnet: sonars undanmanöver gäller
         elif hunted and s.on_bottom and self.game.knowledge.charged_close(self.now, 120) and \
-                (p := self._sprint(lift=True)) is not None:
+                (p := self._lift_order()) is not None:
             order, data = p
-            self.suggest("lift", "eng.suggest.lift", data, order=order, cooldown=300, alarm=True)
-        elif hunted and (p := self._sprint()) is not None:
-            order, data = p
-            self.suggest("sprint", "eng.suggest.sprint", data, order=order, cooldown=600)
+            self.suggest("lift", "eng.suggest.lift", data, order=order, cooldown=300, alarm=True, level=Level.ESCAPE)
         # i ytläge syns vi ändå: smygmotorn hjälper inte
         elif not hunted and s.propulsion == "turbine" and not s.on_bottom and \
                 not own.surfaced and self.game.knowledge.tracks and \
                 self.game.knowledge.threat_held() and self._hunt_quiet():
-            self.suggest("creep", "eng.suggest.creep", order="smygmotor", cooldown=3600)
+            self.suggest("creep", "eng.suggest.creep", order="smygmotor", cooldown=3600, level=Level.ESCAPE)

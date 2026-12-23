@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..advice import Level
 from .. import phrases
 from .. import russian as R
 from ..broadcasts import day_now, day_words, first_day
@@ -269,18 +270,20 @@ class HarborOfficer(Station):
             self._tour_step()
             return
         if self.game.station(NavigationStation).goal == "fairway":
-            self.suggest("depart_speed", "harbor.suggest.speed", order=DEPART_SPEED, cooldown=DEPART_EVERY_S)
+            self.suggest("depart_speed", "harbor.suggest.speed", order=DEPART_SPEED, cooldown=DEPART_EVERY_S,
+                         level=Level.MISSION)
             return
         if self.offered_t is None:
             self.offered_t = self.now
             self.suggest("tour_offer", "tour.offer", {"boat": self.game.scenario.boat_name}, order="rundtur",
-                         cooldown=3600)
+                         cooldown=3600, level=Level.LESSON)
             return
         if self.briefed_t is None and (self.toured or self.now - self.offered_t >= OFFER_WAIT_S):
             self.briefed_t = self.now
             self.say("brief.quay", self._story(), extra_delay=3)
         if self.briefed_t is not None and self.now - self.briefed_t >= DEPART_S:
-            self.suggest("depart", "harbor.suggest.depart", order=DEPART_ORDER, cooldown=DEPART_EVERY_S)
+            self.suggest("depart", "harbor.suggest.depart", order=DEPART_ORDER, cooldown=DEPART_EVERY_S,
+                         level=Level.MISSION)
 
     def _trials(self) -> ManeuverTrialOfficer:
         return self.game.station(ManeuverTrialOfficer)
@@ -306,7 +309,8 @@ class HarborOfficer(Station):
         if what == TRIAL and not trials.ready():
             return
         offer = "tour.offer" if what == TOUR else "trial.offer"
-        if self.suggest(f"offer{self.offer_n}", offer, {"boat": self.game.scenario.boat_name, "sea": True}, order=what, cooldown=3600):
+        if self.suggest(f"offer{self.offer_n}", offer, {"boat": self.game.scenario.boat_name, "sea": True}, order=what, cooldown=3600,
+                        level=Level.LESSON):
             self.offers, self.offered, self.offer_n = self.offers[1:], (what, self.now), self.offer_n + 1
             # manöverprovet kommer efter rundturen: obesvarad står frågan kvar så länge förslaget gör det
             self.offer_t = self.now + OFFER_STANDS_S
@@ -336,11 +340,11 @@ class HarborOfficer(Station):
             self.answered_t = self.now
         if self.answered_t is None and self.now < said + TRY_WAIT_S:
             self.suggest(f"{key}:try", "tour.try", {"view": stop.view, "try": self._try()}, order=self._try(),
-                         cooldown=3600)
+                         cooldown=3600, level=Level.LESSON)
             return
         if self.answered_t is None or self.now >= self.answered_t + stop.answer_s:
             nxt = STOPS[self.stop + 1].view if self.stop + 1 < len(STOPS) else None
-            self.suggest(f"{key}:next", "tour.next", {"next": nxt}, order="vidare", cooldown=600)
+            self.suggest(f"{key}:next", "tour.next", {"next": nxt}, order="vidare", cooldown=600, level=Level.LESSON)
 
     # --- genomgången -------------------------------------------------------------
     def _story(self) -> dict:

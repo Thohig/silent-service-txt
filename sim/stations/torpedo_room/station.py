@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 
+from ...advice import Level
 from ...chart import LAYER_RAY, Mark, Ray, Track
 from ...crew import Role
 from ...events import CouncilHeld, HuntSigns, OwnSoundMade, OwnTorpedoHeard
@@ -266,7 +267,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
                     self.suggest(f"ready{tr.designation}", "torp.ready",
                                  {"designation": tr.designation, "tube": tube.n,
                                   "type": tube.load, "run_s": aim[1]},
-                                 quality=sol.quality, cooldown=0)
+                                 quality=sol.quality, cooldown=0, level=Level.LESSON)
                     break
 
     # --- omladdning ------------------------------------------------------------------
@@ -303,7 +304,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         n, typ = offer
         self.suggest("reload_now" if urgent else f"reload{n}", "torp.suggest.reload",
                      {"tube": n, "type": typ}, order=f"ladda tub {n} {typ}",
-                     cooldown=RELOAD_URGENT_COOLDOWN_S if urgent else RELOAD_COOLDOWN_S)
+                     cooldown=RELOAD_URGENT_COOLDOWN_S if urgent else RELOAD_COOLDOWN_S, level=Level.ORDER if urgent else Level.ROUTINE)
 
     # --- initiativ vid tystnad -------------------------------------------------------
     def vetoes(self, order: str) -> bool:
@@ -317,7 +318,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
             return []
         n, typ = offer
         return [Proposal(5, f"idle_reload{n}", "torp.suggest.reload",
-                         f"ladda tub {n} {typ}", {"tube": n, "type": typ})]
+                         f"ladda tub {n} {typ}", {"tube": n, "type": typ}, level=Level.ROUTINE)]
 
     # --- avdelningarna och systemtavlan ------------------------------------------------
     def room_items(self, at: str) -> list:
@@ -449,4 +450,4 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
         if self.decoys > 0 and e.reason in ("ping", "splash"):
             # glest: sex skenmål räcker annars en timme i en lång jakt
             self.suggest("decoy", "torp.suggest.decoy", {"left": self.decoys}, order="skenmål",
-                         cooldown=DECOY_SUGGEST_S)
+                         cooldown=DECOY_SUGGEST_S, level=Level.ESCAPE)

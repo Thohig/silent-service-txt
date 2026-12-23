@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from ..advice import EVERYTHING, Concern, Level
 from .. import acoustics, phrases, rooms
 from ..crew import Role
 from ..entities import Transient
@@ -19,7 +20,8 @@ from .. import russian as R
 from ..russian import ru
 from ..geo import angle_diff, circular_mean, norm360
 from ..orders import CommandSpec, Order
-from ..profile import EVENT_PRIO, HeardEvent, Level
+from ..profile import EVENT_PRIO, HeardEvent
+from ..profile import Level as DepthLine
 from ..reports import Quality
 from ..sonar_view import (held_by_kind, KEEP_S as WATERFALL_KEEP_S, SONAR_SOURCES, BearingTrace, ContactLine,
                           HeardMark, LostMark, OwnMark, bearing_drift, track_kind)
@@ -459,6 +461,12 @@ RU_PHRASES = {
 phrases.register_ru(RU_PHRASES)
 
 
+CALL_SOON_S = 20            # en ping så här tätt efter plasken ändrar inte skälet för rådet
+DOORS_S = 60                # torpedluckorna hörda så nyligen
+ECHO_NEWS_S = 600           # ekot borta så här länge: nästa är något nytt (rådens ordning, `sim/advice.py`)
+CHARGES_NEWS_S = 300        # laddningar igen efter så här lång tid: skäl för ett nytt djup
+
+
 class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     REACHES_WORLD = True        # hydrofonerna och aktiv sonar (sensor)
     role = Role.SONAR
@@ -476,6 +484,12 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     _far_told: list | None = None
     # "under skiktet" på väg genom `Game.command`: skiktet och djupet sonar valde (aldrig kvar efter ordern)
     _under: dict | None = None
+    # jakten (`stations/evasion.py`): det sonar senast hörde som ber om ett råd (tid, "ping" eller "charges"), när
+    # laddningarna och ekot började i den här omgången; klassvärden för äldre sparfiler
+    evade_call: tuple[int, str] = (-10**9, "")
+    _charges_t: int = -10**9
+    _echo_t: int = -10**9
+    _echo_last: int = -10**9
     COMMANDS = [
         CommandSpec(r"(?:(?:gå |ga )?(?:ned |ner )?)?under (?:språng|sprang)?skiktet", lambda m: BelowLayer()),
         CommandSpec(r"aktiv sonar|pinga|ping|aktiv", lambda m: ActivePing(), "aktiv sonar"),
@@ -554,7 +568,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         items: list = list(self.heard)
         layer = self.world.env.layer_depth
         if layer is not None:
-            items.append(Level(layer, "språngskikt", "layer", "─"))
+            items.append(DepthLine(layer, "språngskikt", "layer", "─"))
         return items
 
     # --- sonarvyn -----------------------------------------------------------------
@@ -747,7 +761,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                              {"designation": ev.designation, "bearing": ev.bearing,
                               "classification": ev.classification},
                              kind="contact", quality=ev.quality, alarm=True)
-                    self._suggest_layer()
+                    if not self._suggest_layer():
+                        self.later("_suggest_layer")
                 case ClassificationUpdate():
                     tr = self.game.knowledge.tracks.get(ev.designation)
                     if "fiskebåt" in ev.classification and ev.quality >= Quality.GOD and \
@@ -785,8 +800,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                     self._lost_last = self.now
                     if self.own.state.speed > 6 and not self.game.knowledge.hunted(self.now) \
                             and not self.own.bridge_open:   # i ytläge ser bryggan
-                        self.suggest("slow", "sonar.suggest.slow",
-                                     {"speed": self.own.state.speed}, order="fart 4", cooldown=600)
+                        if not self._suggest_slow():
+                            self.later("_suggest_slow")
                 case BearingObs():
                     bus.publish(BearingObserved(self.now, ev))
                     if ev.source == "sonar":
@@ -830,7 +845,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         data = {"designation": ev.designation, "bearing": ev.bearing}
         if depth is not None and st.ordered_depth < depth:
             self.suggest(f"collide:{ev.designation}", "sonar.collision_course", {**data, "depth": depth},
-                         order=f"djup {depth}", cooldown=COLLIDE_EVERY_S, alarm=True)
+                         order=f"djup {depth}", cooldown=COLLIDE_EVERY_S, alarm=True, level=Level.SAVE)
         elif self._dedupe(f"collide:{ev.designation}", COLLIDE_EVERY_S):
             self.say("sonar.collision_course", data, kind="contact", alarm=True)
 
@@ -921,12 +936,12 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         if held and d is not None and st.ordered_depth < env.layer_depth \
                 and not self._up_for_radio() and not self.own.surfaced and not self.own.bridge_open:
             out.append(Proposal(2, "idle_layer", "sonar.suggest.layer",
-                                f"djup {d:.0f}", {"layer": env.layer_depth, "depth": d}))
+                                f"djup {d:.0f}", {"layer": env.layer_depth, "depth": d}, level=self._layer_level()))
         # inte under jakt: då vill maskin springa (Kuba frö 31: fart 4, och 25 s senare fart 16)
         if not held and st.ordered_speed > 6 and not self.own.bridge_open and \
                 not self.game.knowledge.hunted(self.now):
             out.append(Proposal(4, "idle_slow", "sonar.suggest.slow", "fart 4",
-                                {"speed": st.ordered_speed}))
+                                {"speed": st.ordered_speed}, level=Level.LEARN))
         return out
 
     def _depth_limit(self) -> float | None:
@@ -991,19 +1006,33 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         """Språngskiktet som sonar mäter det (badytermografen)."""
         return self.world.env.layer_depth
 
-    def _suggest_layer(self) -> None:
+    def _suggest_slow(self) -> bool:
+        """Vi hör dåligt i farten. Falskt: rådet får vänta (`Station.later`)."""
+        v = self.own.state.speed
+        return v <= 6 or self.own.bridge_open or self.suggest(
+            "slow", "sonar.suggest.slow", {"speed": v}, order="fart 4", cooldown=600, level=Level.LEARN) or \
+            self.waits is None
+
+    def _layer_level(self) -> Level:
+        k = self.game.knowledge
+        return Level.ESCAPE if k.hunted(self.now) or k.threat_held() else Level.LEARN
+
+    def _suggest_layer(self) -> bool:
+        """Falskt: rådet får vänta (`Station.later`), annars givet eller inget att föreslå."""
         env, st = self.world.env, self.own.state
         if "inspelning" in self.game.knowledge.order_tasks:
-            return                  # vi ska lyssna, inte gömma oss: under skiktet hörs målet sämre
+            return True             # vi ska lyssna, inte gömma oss: under skiktet hörs målet sämre
         if self.own.surfaced or self.own.bridge_open:
-            return                  # i ytläge med folk på bryggan: att dyka är vakthavandes och bryggans sak
+            return True             # i ytläge med folk på bryggan: att dyka är vakthavandes och bryggans sak
         if env.layer_depth is not None and st.ordered_depth < env.layer_depth \
                 and not self._up_for_radio():
             d = self._below_layer(env.layer_depth)
             if d is None:
-                return
-            self.suggest("layer", "sonar.suggest.layer", {"layer": env.layer_depth, "depth": d},
-                         order=f"djup {d:.0f}", cooldown=1800)
+                return True
+            return self.suggest("layer", "sonar.suggest.layer", {"layer": env.layer_depth, "depth": d},
+                         order=f"djup {d:.0f}", cooldown=1800, level=self._layer_level()) or \
+                self.waits is None
+        return True
 
     def _dedupe(self, key: str, window: int) -> bool:
         if self.now - self._last_sound.get(key, -10**9) < window:
@@ -1108,7 +1137,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                     self.say("sonar.ping.first", {**d, "far": True, "sure": sure}, kind="contact",
                              quality=Quality.GOD if sure else Quality.OSAKER)
                 if near or not world:
-                    self._suggest_layer()
+                    if not self._suggest_layer():
+                        self.later("_suggest_layer")
             else:
                 interval = self.now - p["last"]
                 # en missad ping ger ett långt mellanrum: minskad takt först efter två i rad
@@ -1131,7 +1161,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                     # snabb takt och starka pingar: de har troligen kontakt med oss
                     p["hunting"], p["hunt_t"] = True, self.now
                     self.say("sonar.ping.fast", d, kind="contact", alarm=True)
-                    self._evasive_depth(cause="ping")
+                    self._call_evade("ping")
             hunted = p["hunting"]
             if p["hunting"]:
                 # svaga pingar i jakten (HUNT_FAR_PINGS, HUNT_FAR_SURE_S ovan)
@@ -1160,7 +1190,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             if self._dedupe("splash", 20):
                 self.say("sonar.splash", {**d, "near": ev.se > 45}, kind="contact", alarm=True)
                 bus.publish(HuntSigns(self.now, "splash"))
-                self._evasive_depth(cooldown=60, cause="charges")
+                self._call_evade("charges")
         elif ev.kind == "explosion":
             # genom skrovet, ur den mottagna nivån utan avdrag för vårt eget buller: tryckvågen är lika stark i full fart
             # (profilens `HeardEvent.near` räknar med bullret och har en tröskel per slag)
@@ -1198,7 +1228,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                 self.say("sonar.dip", {**d, "near": near, **({} if first else {"again": True}),
                                        **({} if alarm else {"routine": True})}, kind="contact", alarm=alarm)
                 self._dip_last = (self.now, ev.bearing, near)
-                self._evasive_depth(cause="ping")
+                self._call_evade("ping")
             if ev.rl >= PING_NEAR_RL:
                 bus.publish(HuntSigns(self.now, "ping"))
         elif ev.kind == "buoy":
@@ -1210,7 +1240,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         elif ev.kind == "buoy_ping":
             if self._dedupe("buoy_ping", 600):
                 self.say("sonar.buoy_ping", d, kind="contact", alarm=True)
-                self._evasive_depth(cause="ping")
+                self._call_evade("ping")
         elif ev.kind == "ice":
             if self._dedupe("ice", ICE_REPORT_S):
                 self.say("sonar.ice", {**d, "near": ev.se > 25}, kind="contact",
@@ -1266,7 +1296,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
 
     def _quiet_for_buoys(self, key: str) -> None:
         if self.own.sys.propulsion == "turbine":
-            self.suggest(key, "sonar.suggest.quiet", order="smygmotor", cooldown=900)
+            self.suggest(key, "sonar.suggest.quiet", order="smygmotor", cooldown=900, level=Level.ESCAPE)
 
     # --- i världen: de avlägsna pingarna (P1) ----------------------------------------
     def _in_world(self) -> bool:
@@ -1356,14 +1386,32 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         level = rl + (PING_LAYER_DB if ld is not None and self.own.state.depth > ld else 0.0)
         return level >= PING_NEAR_RL, abs(level - PING_NEAR_RL) >= PING_LAYER_DB
 
-    def _evasive_depth(self, cooldown: int = 300, cause: str = "ping") -> None:
-        d = self._evasive_target()
-        if d is None:
-            return
-        self.suggest("evade_depth", "sonar.suggest.depth_change", {"depth": d, "cause": cause},
-                     order=f"djup {d:.0f}", cooldown=cooldown, alarm=True)
+    def _call_evade(self, cause: str) -> None:
+        """De har oss: vakthavande väger sonars djup mot maskins fart och ger ett råd (`stations/evasion.py`)."""
+        t, last = self.evade_call
+        if self.now - t <= CALL_SOON_S and last == "charges" and cause == "ping":
+            return                      # plasken strax före väger tyngre
+        if cause == "charges" and self.now - self._charges_t >= CHARGES_NEWS_S:
+            self._charges_t = self.now
+        if cause == "ping" and self.now - self._echo_last > ECHO_NEWS_S:
+            self._echo_t = self.now
+        if cause == "ping":
+            self._echo_last = self.now
+        self.evade_call = (self.now, cause)
 
-    def _evasive_target(self) -> float | None:
+    def concerns(self) -> list[Concern]:
+        k, now, out = self.game.knowledge, self.now, super().concerns()
+        if k.torpedo_alarm(now):
+            out.append(Concern(Level.SAVE, "torpedo", k.torpedo_t, EVERYTHING))
+        elif now - k.doors_t <= DOORS_S:
+            out.append(Concern(Level.SAVE, "doors", k.doors_t, EVERYTHING))
+        if now - self._charges_t <= CHARGES_NEWS_S:
+            out.append(Concern(Level.ESCAPE, "charges", self._charges_t))
+        if now - self._echo_t <= ECHO_NEWS_S:
+            out.append(Concern(Level.ESCAPE, "echo", self._echo_t))
+        return out
+
+    def evasive_target(self) -> float | None:
         """Ett nytt djup att byta till för att gömma sig (skiktet, eller långt från nuvarande)."""
         st = self.own.state
         if self.own.sys.settle or self.own.sys.on_bottom:

@@ -10,6 +10,7 @@ hot är nära. Bara i världen (`Station.on_world_patrol`); scenarierna är som 
 """
 from __future__ import annotations
 
+from ..advice import Level
 from .. import phrases
 from .. import russian as R
 from ..fmt import nm
@@ -119,13 +120,14 @@ class BarometerMixin:
         st = self.own.state
         if st.ordered_depth > PERISCOPE_DEPTH:
             self.suggest("before_weather_up", "off.suggest.before_weather", {**d, "up": True}, order="periskopdjup",
-                         cooldown=AGAIN_S)
+                         cooldown=AGAIN_S, level=Level.MISSION if d["report"] else Level.LEARN)
         elif st.depth <= PERISCOPE_DEPTH + 0.5 and st.depth <= ANTENNA_DEPTH:
             if d["report"]:
                 self.suggest("before_weather_report", "off.suggest.before_weather", d, order="sänd kort rapport",
-                             cooldown=AGAIN_S)
+                             cooldown=AGAIN_S, level=Level.MISSION if d["report"] else Level.LEARN)
             else:
-                self.suggest("before_weather_fix", "off.suggest.before_weather", d, order="fix", cooldown=AGAIN_S)
+                self.suggest("before_weather_fix", "off.suggest.before_weather", d, order="fix", cooldown=AGAIN_S,
+                             level=Level.MISSION if d["report"] else Level.LEARN)
 
     def _fix_is_old(self) -> bool:
         from .navigation import NavigationStation

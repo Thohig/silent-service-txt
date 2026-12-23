@@ -212,7 +212,7 @@ def test_officer_suggests_periscope_depth_and_then_short_looks_at_the_convoy():
     g, reports = _game_with_convoy_estimate(o0.x - 1.0, o0.y + 14.0)
     g.command("djup 80")
     g.world.own.state.depth = 80
-    _ticks(g, 70)
+    _ticks(g, 140)                   # maskins råd om smygmotor, som går före, står först
     assert any(r.type == "off.suggest.convoy_up" and "[ja: periskopdjup]" in r.text
                for r in reports)
     g.command("periskopdjup")
