@@ -19,6 +19,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   var 30:e sekund, och var 10:e när
   den inte svarar (`FRAGA_S`, `FRAGA_NERE_S`); då står `SERVERN_NERE` under sidhuvudet, och inget ensamspel erbjuds.
   Raden **Er båt och det som sparas** (SP2, `flytten.ts`) flyttar båten till en annan webbläsare med en kod, och säger vad servern sparar.
+  Sidan är en egen fil (`flytten.js`, `bygg.mjs`) som hämtas när raden öppnas, och raden syns bara när servern har svarat.
   Hör ett havs platser till frånvarande kaptener säger menyn "fullt" och när nästa tidigast blir ledig (SP3, `nastaPlats`), först i beskrivningen.
   **Utvecklingsläget** (`?utveckling=1`) lägger till uppdragen med sina korta varianter, rummen, att gå med med kod, och hamnen när
   servern har den öppen (`K114_HAMNEN`);

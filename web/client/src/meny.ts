@@ -216,7 +216,7 @@ export interface MenyOpts {
   ljud?: Menyljud | null;               // musiken, hamnen, fjärrskrivaren och radion (6.3)
   sidor?: { installningar: () => Sida; handbok: () => Sida };   // 6.6: Inställningar, Order och ordlista
   varlden?: Varlden;                    // 5.6: världens områden över servern
-  flytt?: () => Sida;                   // SP2: båten till en annan webbläsare, och det servern sparar (flytten.ts)
+  flytt?: () => Promise<() => Sida>;    // SP2: båten till en annan webbläsare, och det servern sparar (flytten.ts, hämtas då)
   inledning?: { sida: (vidare: () => void) => Sida; ny: boolean; sedd: () => void };   // 7.6: ny: visas genast
   utveckling?: boolean;                 // ?utveckling=1: uppdragen och rummen också
   telefon?: boolean;                    // MV1: ett tryck fäller ut raden, och en knapp startar den
@@ -318,6 +318,7 @@ export class Startmeny {
     this.kod.addEventListener("input", () => { this.kod.value = stadaKod(this.kod.value); });
     this.el.classList.toggle("telefon", o.telefon ?? false);
     this.bygg();
+    this.doljFlytt();
     this.el.addEventListener("keydown", (e) => this.tangent(e));
     this.rita();
     this.fraga(0);
@@ -351,8 +352,28 @@ export class Startmeny {
     if (this.sida instanceof Menykarta) this.sida.nyttLage(l);
     this.visaKaptenerna();
     this.doljSlutBat();
+    this.doljFlytt();
     const r = this.rader[this.vald];
     if (r?.typ === "val" && r.omrade && !this.sida) this.beskrivning.replaceChildren(...r.beskrivning());
+  }
+
+  /** Utan servern går det inte att flytta båten: raden syns först när den har svarat, och inte medan den är nere. */
+  private doljFlytt(): void {
+    const i = this.rader.findIndex((r) => r.typ === "val" && r.id === "_flytt");
+    if (i < 0) return;
+    this.noder[i]!.hidden = !this.lage;
+    if (!this.lage && this.vald === i && !this.sida) this.markeraId("_installningar");
+  }
+
+  /** Sidan om båten hämtas nu; har spelaren hunnit gå vidare i menyn öppnas den inte. */
+  private async oppnaFlytt(flytt: () => Promise<() => Sida>): Promise<void> {
+    const kvar = () => this.el.isConnected && !this.sida && (this.rader[this.vald] as { id?: string }).id === "_flytt";
+    try {
+      const sida = await flytt();
+      if (kvar()) this.oppnaSida(sida());
+    } catch {
+      if (kvar()) this.beskrivning.replaceChildren(el("p", "fel", "Sidan gick inte att hämta. Ladda om sidan i webbläsaren och försök igen."));
+    }
   }
 
   /** Båtens rad överst försvinner när servern säger att dess värld har slutat (V2): den går inte att fortsätta med. */
@@ -447,7 +468,7 @@ export class Startmeny {
     if (flytt && server) {
       this.rader.push({ typ: "tom" }, { typ: "val", id: "_flytt", etikett: "Er båt och det som sparas", fet: true,
         beskrivning: () => [el("p", "dim", "Flytta båten till en annan dator eller telefon med en kod, eller hit. Och det servern sparar om er.")],
-        valj: () => this.oppnaSida(flytt()) });
+        valj: () => void this.oppnaFlytt(flytt) });
     }
     if (this.o.sidor) {
       const sidor = this.o.sidor;

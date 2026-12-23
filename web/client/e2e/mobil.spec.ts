@@ -2,6 +2,7 @@
 // emulerad telefon är ingen riktig telefon: tangentbordet, hörnen och batteriet provas för hand.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { JAKT_PORT, SERVER_PORT } from "../playwright.config";
+import { LAGET } from "./fejkvarld";
 import { DOD_SERVER, felPaSidan, stilla } from "./hjalp";
 import { Ledning } from "./ledning";
 
@@ -40,6 +41,7 @@ async function befalet(p: Page): Promise<void> {
 test("flytta båten: koden och rutan på telefonen", async ({ page }) => {
   const fel = felPaSidan(page), fragor: Record<string, unknown>[] = [];
   await page.addInitScript((s) => localStorage.setItem("k114.spelare", JSON.stringify({ [`${s}/k114`]: "en-nyckel-som-prov-00" })), DOD_SERVER);
+  await page.route(/\/k114\/omraden/, (r) => r.fulfill({ json: LAGET, headers: { "access-control-allow-origin": "*" } }));   // utan läget är raden dold
   await page.routeWebSocket(/k114/, (ws) => ws.onMessage((m) => {
     const q = JSON.parse(String(m)) as Record<string, unknown>;
     fragor.push(q);

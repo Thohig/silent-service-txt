@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Forvaring, SPELARE, sparadEpok, sparaEpok, spelarNyckel } from "../src/anslutning";
 import { Flytten, FLYTT_NYCKEL, FlyttSida, SPARAS, visaKod } from "../src/flytten";
 import { Klient } from "../src/main";
+import { type Omradena, Startmeny } from "../src/meny";
 import { BATEN_FLYTTAD, senasteBat, sparaBat } from "../src/minbat";
 import { Tal } from "../src/tal";
 
@@ -173,5 +174,45 @@ describe("den gamla webbläsaren", () => {
     k.varlden("clyde");
     await vanta();
     expect(sockets[1]!.sant[0]!["player"]).not.toBe("min-gamla-nyckel-00");
+  });
+});
+
+describe("menyns rad", () => {
+  const meny = (flytt: () => Promise<() => FlyttSida>) => {
+    const m = new Startmeny({ adress: S, sparad: null, fel: null, val() {}, glom() {}, flytt });
+    document.body.append(m.el);
+    return { m, rad: m.el.querySelector<HTMLElement>("[data-id=_flytt]")! };
+  };
+  const sidan = () => new FlyttSida({ flytten: new Flytten(new Minne(), S, socket), omrade: (k) => k, klar() {}, borta() {} });
+  const LAGE = { omraden: [], kaptener: 0, max: 12 } as Omradena;
+
+  it("syns inte medan servern är nere, och kommer tillbaka med den", () => {
+    const { m, rad } = meny(async () => sidan);
+    expect(rad.hidden).toBe(true);                                            // servern har inte svarat än
+    m.nyttLage(null);
+    expect(rad.hidden).toBe(true);
+    m.nyttLage(LAGE);
+    expect(rad.hidden).toBe(false);
+    m.stopp();
+  });
+
+  it("hämtar sidan först när raden öppnas, och säger om det inte gick", async () => {
+    const hamta = vi.fn(() => Promise.resolve(sidan));
+    const { m } = meny(hamta);
+    m.nyttLage(LAGE);
+    expect(hamta).not.toHaveBeenCalled();
+    m.markeraId("_flytt");
+    m.tangent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await vanta();
+    expect(m.sida).toBeInstanceOf(FlyttSida);
+    m.stopp();
+    const { m: trasig } = meny(() => Promise.reject(new Error("404")));
+    trasig.nyttLage(LAGE);
+    trasig.markeraId("_flytt");
+    trasig.tangent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await vanta();
+    expect(trasig.sida).toBeNull();
+    expect(trasig.el.textContent).toContain("Sidan gick inte att hämta");
+    trasig.stopp();
   });
 });

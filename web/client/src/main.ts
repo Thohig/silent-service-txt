@@ -2,13 +2,12 @@
 import { inbyggdServer, omradenAdress, serverAdress } from "./adress";
 import { Anslutning, type Forvaring, glomSpelarNyckel, iOmradet, type Lyssnare, NYCKEL, sparaEpok, sparadEpok, sparadPlats, spelarNyckel } from "./anslutning";
 import { el } from "./dom";
-import { Flytten, FlyttSida } from "./flytten";
 import { klocka } from "./format";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
 import { hamtaKortfil, type HamtaKort } from "./kortfil";
 import { BATEN_FLYTTAD, glomBat, harErbjudits, kvarAttErbjuda, omplacerad, omplaceradText, PLATSEN_BORTA, senasteBat, sparaBat, sparaOmplacerad } from "./minbat";
-import { Handbok, Inledning, Installningar, LamnaBaten } from "./sidor";
+import { Handbok, Inledning, Installningar, LamnaBaten, type Sida } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
 import type { Pinglage } from "./ljud/pingar";
@@ -309,10 +308,11 @@ export class Klient {
     this.start(omplaceradText(o, omradesNamn));
   }
 
-  /** Båten till en annan webbläsare, och hit (SP2). */
-  private flyttsidan(): FlyttSida {
+  /** Båten till en annan webbläsare, och hit (SP2). Sidan hämtas när raden öppnas (bygg.mjs), så att startsidan hålls liten. */
+  private async flyttsidan(): Promise<() => Sida> {
+    const { Flytten, FlyttSida } = await import("./flytten");
     const adress = this.m.adress!;
-    return new FlyttSida({
+    return () => new FlyttSida({
       flytten: new Flytten(this.m.forvaring, adress, this.m.socket),
       omrade: omradesNamn,
       klar: (b) => {

@@ -14,6 +14,8 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **För spelarna:** menyn har en ny rad, **Er båt och det som sparas**. Där visar den en kod som skrivs in på den andra datorn eller telefonen, och båten
   följer med dit. Den gamla webbläsaren får veta det. Koden gäller en gång i tio minuter. På sidan står också vad servern sparar.
 - **Säkerheten:** `docs/SERVER.md` § 3, med ett test per fall.
+- **Startsidan:** sidan om båten hämtas först när raden öppnas (`flytten.js`), så att klienten håller sig under 1 MB: 4 116 byte kvar.
+- **Rättat under bygget:** en menyrad som skulle vara dold syntes ändå på datorn, t.ex. "Fortsätt i …" när båtens värld hade slutat.
 - **Var:** `server/flytten.py` (`Codes`, `Moves`, `flyttar.json`), `Server._move_code` och `_move_here`, `Guard.code_try`, `web/client/src/flytten.ts`.
   Spelarens märke på servern är detsamma efter flytten (`agare` i meddelandet till havets process). Sparfilernas format är oförändrat.
 

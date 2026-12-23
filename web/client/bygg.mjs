@@ -26,6 +26,11 @@ for (const f of readdirSync(join(here, "fonts"))) {
   if (f.endsWith(".woff2") || f.startsWith("LICENSE")) copyFileSync(join(here, "fonts", f), join(out, "fonts", f));
 }
 
+// menyns sida om båten och det som sparas (src/flytten.ts, SP2): en egen fil, hämtad när raden öppnas och inte med startsidan
+const senare = { name: "senare", setup(b) {
+  b.onResolve({ filter: /^\.\/flytten$/ }, (a) => a.kind === "dynamic-import" ? { path: "./flytten.js", external: true } : null);
+} };
+
 const options = {
   entryPoints: [join(here, "src", "main.ts")],
   bundle: true,
@@ -34,6 +39,7 @@ const options = {
   outfile: join(out, "app.js"),
   sourcemap: true,
   minify: !watch,
+  plugins: [senare],
   charset: "utf8",                                 // å, ä, ö och ryskan som de är, inte som kodpunkter (storleken)
   logLevel: "info",
   // serverns värd (GitHub-variabeln K114_SERVER i pages.yml); tom: bara ?server= och localhost
@@ -43,11 +49,12 @@ const options = {
 };
 // ensamspelets worker (M6.4): ett klassiskt skript (importScripts för Pyodide), inte en modul
 const worker = { ...options, entryPoints: [join(here, "src", "worker.ts")], format: "iife", outfile: join(out, "worker.js") };
+const flytten = { ...options, entryPoints: [join(here, "src", "flytten.ts")], outfile: join(out, "flytten.js") };
 if (watch) {
-  for (const o of [options, worker]) await (await context(o)).watch();
+  for (const o of [options, worker, flytten]) await (await context(o)).watch();
 } else {
   // stilmallen utan kommentarer (storleken: docs/BYTET.md § 4, punkt 8); typsnitten hämtas som förut, var för sig
   const stil = { entryPoints: [join(here, "src", "stil.css")], outfile: join(out, "stil.css"), bundle: true, minify: true, charset: "utf8",
     external: ["*.woff2"], logLevel: "info" };
-  await Promise.all([build(options), build(worker), build(stil)]);
+  await Promise.all([build(options), build(worker), build(flytten), build(stil)]);
 }
