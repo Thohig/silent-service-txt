@@ -160,6 +160,22 @@ describe("utsikten på telefonen", () => {
     expect(order).toHaveLength(1);
   });
 
+  it("ett drag som börjar brant vrider när rörelsen i sidled tar över, räknat därifrån", () => {
+    const { skarm, order, klocka } = telefon(uppe);
+    skarm.byt("utsikt");
+    const bild = skarm.el.querySelector("svg.utsiktbild")!;
+    matt(bild, { width: 360, height: 400 });
+    peka(bild, "pointerdown", 200, 1, 200);
+    peka(bild, "pointermove", 192, 1, 188);
+    expect(order).toEqual([]);
+    for (const x of [180, 160, 140]) { klocka.t += 1; peka(bild, "pointermove", x, 1, 186); }
+    peka(bild, "pointerup", 140, 1, 186);
+    const b = baringar(order);
+    expect(b.length).toBe(3);
+    expect(b[0]).toBeGreaterThan(100);
+    expect(b[2]).toBeGreaterThan(b[0]!);
+  });
+
   it("telefonen ringer i tornet: knappen Svara, och inget om Enter", () => {
     const { skarm, order, lage, knapp } = telefon();
     lage({ captain_at: "torn", bridge: "manned", surfaced: true, depth: 0, command: "starpom", phone: "lamp" });
@@ -179,7 +195,7 @@ describe("utsikten på telefonen", () => {
     const vid = (e: Element, top: number, height: number) => {
       e.getBoundingClientRect = () => ({ left: 0, right: 360, top, bottom: top + height, width: 360, height, x: 0, y: top }) as DOMRect;
     };
-    vid(skarm.el, 0, 640); vid(b, 60, 44); vid(kort, 0, 50); vid(skarm.fraga.el, 460, 120); vid(skarm.el.querySelector(".flikar")!, 588, 52);
+    vid(skarm.el, 0, 640); vid(skarm.el.querySelector(".topp")!, 0, 56); vid(b, 60, 44); vid(kort, 0, 50); vid(skarm.fraga.el, 460, 120); vid(skarm.el.querySelector(".flikar")!, 588, 52);
     b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
     b.click();
     expect(kort.hidden).toBe(false);
@@ -187,6 +203,11 @@ describe("utsikten på telefonen", () => {
     expect(topp >= 104 && topp + 50 <= 460).toBe(true);
     kort.click();
     expect(kort.hidden).toBe(true);
+    vid(b, 120, 44);                             // plats över knappen, men där står kurs, fart, djup och befäl
+    vid(skarm.el.querySelector(".topp")!, 0, 80);
+    b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
+    b.click();
+    expect(parseInt(kort.style.top, 10)).toBeGreaterThanOrEqual(164);
   });
 
   it("två fingrar isär är hög förstoring, en gång per nyp, och vrider aldrig", () => {

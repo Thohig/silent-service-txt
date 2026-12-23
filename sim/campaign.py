@@ -726,14 +726,15 @@ class WorldTheatre(TaskingMixin, Theatre):
 
     def _comrades_told(self, a: Assignment) -> dict[str, list]:
         """Det båten vet om de andra när telegrammen i kön lästs: en som gått in här är här, och en som staben säger har
-        lämnat havet är borta från kartan (`WorldPicture.here`), så att nästa ord om den är nytt."""
+        lämnat havet är borta från kartan, så att nästa ord om den är nytt. Bara den: har staben redan sagt att den är på väg
+        härifrån eller i ett annat hav står den kvar där, som på kartan (`WorldPicture.here`)."""
         told = dict(a.comrades or {})
         for item in a.queue:
             if isinstance(item, FriendlyBoat):
                 if item.present:
                     told[boat_name(item.boat_id)] = [self.adef.key, None]
-                else:
-                    told.pop(boat_name(item.boat_id), None)
+                elif told.get(boat_name(item.boat_id)) == [self.adef.key, None]:
+                    del told[boat_name(item.boat_id)]
         return told
 
     def _missing_comrades(self, world: World) -> None:

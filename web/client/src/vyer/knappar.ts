@@ -87,14 +87,14 @@ export function skiktet(spel: Pick<Spel, "vyer">): number | null {
   return l && l._typ === "Level" ? l.depth : null;
 }
 
-/** Telefonen: skälets överkant nära knappen, aldrig över frågan eller flikarna och helst inte över en annan knapp. */
+/** Telefonen: skälets överkant nära knappen, aldrig över översta raden, frågan eller flikarna och helst inte över en annan knapp. */
 function skalplats(telefon: HTMLElement, knapp: Element, kort: DOMRect): number {
   const spann = (urval: string) => [...telefon.querySelectorAll(urval)].map((e) => e.getBoundingClientRect())
     .filter((q) => q.width > 0 && q.height > 0 && q.left < kort.right && q.right > kort.left).map((q) => [q.top, q.bottom] as const);
   const b = knapp.getBoundingClientRect(), y = (b.top + b.bottom) / 2, t = telefon.getBoundingClientRect();
-  const hojd = kort.height, alltid = [...spann(".fraga, .flikar, .skrivrad"), [b.top, b.bottom] as const];
+  const hojd = kort.height, alltid = [...spann(".topp, .fraga, .flikar, .skrivrad"), [b.top, b.bottom] as const];
   return kortplats(y, hojd, t.top, t.bottom, [...alltid, ...spann("button")])
-    ?? kortplats(y, hojd, t.top, t.bottom, alltid) ?? t.top + 4;
+    ?? kortplats(y, hojd, t.top, t.bottom, alltid) ?? Math.max(t.top, ...spann(".topp").map((q) => q[1])) + 4;
 }
 
 interface Rad { knapp: Knapp; el: HTMLButtonElement; ord: HTMLElement; skal: string | null }

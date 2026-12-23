@@ -23,7 +23,8 @@ export interface Drag {
 export function draBild(bild: Element, d: Drag): () => void {
   const fingrar = new Map<number, { x: number; y: number }>();
   let start = { x: 0, y: 0 }, kant = { left: 0, width: 0, height: 0 }, avstand = 0, nypt = false;
-  /** Vad fingret gör: inget än, drar i sidled, eller sveper lodrätt (som varken är ett drag eller ett tryck). */
+  /** Vad fingret gör: inget än, drar i sidled, eller sveper lodrätt (som inte är ett tryck, och ett drag först när rörelsen
+   *  i sidled tar över: då räknas det därifrån). */
   let gest: "tryck" | "drag" | "lodratt" = "tryck";
   const vag = () => {
     const [a, b] = [...fingrar.values()];
@@ -59,7 +60,10 @@ export function draBild(bild: Element, d: Drag): () => void {
     }
     if (nypt || avstand) return;                 // ett finger kvar efter ett nyp drar inte bilden
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
-    if (gest === "tryck" && Math.hypot(dx, dy) >= TRYCK_PX) gest = Math.abs(dx) >= Math.abs(dy) ? "drag" : "lodratt";
+    if (gest !== "drag" && Math.hypot(dx, dy) >= TRYCK_PX) {
+      gest = Math.abs(dx) >= Math.abs(dy) ? "drag" : "lodratt";
+      if (gest === "lodratt") start = { x: e.clientX, y: e.clientY };
+    }
     if (gest === "drag") d.dra(dx, x(e));
   });
   const slapp = (ev: Event) => {

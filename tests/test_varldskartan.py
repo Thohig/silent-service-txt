@@ -215,9 +215,33 @@ def test_a_boat_that_came_here_and_went_back_is_on_the_map_again(tmp_path):
     a = staff.assignment(g.boat)
     assert a.comrades == {name: ["norska", None]}
     g.knowledge.fleet.here(g.now, name, True)                   # den har varit här, och har gått tillbaka
+    a.comrades[name] = ["karibien", None]
     a.queue.append(FriendlyBoat(boat_id(name), present=False))
     w.hear("karibien", me)
     assert (name, "norska", None) in [(b.name, b.area, b.to) for b in g.world_map().boats]
+
+
+def test_a_mate_said_to_be_leaving_is_missed_when_it_is_sunk_on_the_way(tmp_path):
+    """Lobbyn har sagt överfarten men staben inte räknat än: först "på väg", sedan "har lämnat", och sedan försvinner den."""
+    w, me, _ = _two(tmp_path)
+    name, _ = _mate(w, me)
+    g = w.game("karibien", me)
+    staff = g.world.spawners[0]
+    mate = next(b for b in g.world.all_boats if b.id == boat_id(name))
+
+    def rows():
+        return [(b.area, b.to) for b in g.world_map().boats if b.name == name]
+    mate.sunk = True                                            # borta ur havet (för staben: ute), och lobbyn har den på väg
+    staff.comrades = [*staff.comrades, [name, "karibien", "norska"]]
+    w.hear("karibien", me)
+    assert rows() == [("karibien", "norska")]
+    staff.comrades = [b for b in staff.comrades if b[0] != name]    # sänkt på vägen, före nästa telegram
+    staff._staff(g.world)
+    assert any("HAR LÄMNAT" in t for t in w.hear("karibien", me))
+    staff._staff(g.world)
+    g.world.time += COMRADE_GONE_S
+    assert any(f"INGEN UPPGIFT LÄNGRE OM {name}" in t for t in w.hear("karibien", me))
+    assert rows() == []
 
 
 def test_a_mate_from_our_order_that_is_sunk_gives_one_telegram(tmp_path):

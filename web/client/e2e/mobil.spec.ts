@@ -321,8 +321,10 @@ test("utsikten och sonarn: draget vrider, bilden är störst liggande, och inget
     '<div class="ruta forslaget prov"><div class="text">Förslag</div><div class="val"><button class="ja">Ja</button><button>Nej</button></div></div>'));
   await expect.poll(() => page.evaluate(() => {      // skälet ligger aldrig över Ja och Nej, och ett tryck på det svarar inte
     const k = [...document.querySelectorAll(".knappkort:not(.tryckkort)")].find((e) => !(e as HTMLElement).hidden)?.getBoundingClientRect();
-    const f = document.querySelector(".fraga")!.getBoundingClientRect();
-    return !k || k.bottom <= f.top || k.top >= f.bottom || k.right <= f.left || k.left >= f.right;
+    return !k || [".fraga", ".topp"].every((u) => {
+      const f = document.querySelector(u)!.getBoundingClientRect();
+      return k.bottom <= f.top || k.top >= f.bottom || k.right <= f.left || k.left >= f.right;
+    });
   }), { timeout: 3000 }).toBe(true);
   await page.locator(".prov").evaluate((r) => r.remove());
   await tryck(page, page.getByRole("button", { name: "Periskopdjup" }));
