@@ -25,6 +25,7 @@ LOST_RECENT_S = 900         # ett örlogsfartyg som plottet tappat så nyss: vä
 POOR_NEAR_F = 0.3           # örlogsfartyg med dålig lösning: räknas närmare med högst så stor del av avståndet
 RADIO_SAFE_NM = 5.0          # en hotkontakt närmare än så enligt plottet: vänta med att gå upp
 REPORT_SUGGEST_S = 180       # förslaget att sända upprepas högst så här ofta
+ICE_SUGGEST_S = 600          # rapporten uppifrån isen (9.5): ett nej får stå en stund
 AIR_QUIET_S = 120            # så länge efter flygradar nära innan radion föreslår att gå upp igen
 AIR_LEFT_S = 150             # minst så mycket kvar av fönstret: upp från djupet och trettio sekunder sändning
 INTERCEPT_S = 60             # radiospaning: så länge radiomannen avlyssnar trafiken

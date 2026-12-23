@@ -34,7 +34,7 @@ from .common import (
 )
 from .tasks import Attack, Fairway, Follow, Wait
 
-OTHER_TASKS = frozenset({"frakt", "linjen", "jagad", "följ", "bevakning", "inspelning", "fyrar"})   # stabens uppdrag som inte är anfall (9.2–9.4)
+OTHER_TASKS = frozenset({"frakt", "linjen", "jagad", "följ", "bevakning", "inspelning", "fyrar", "råken"})   # stabens uppdrag som inte är anfall (9.2–9.5)
 PEACE_TASKS = frozenset({"patrull", "foto"})       # … och de som är det först när ordern säger krig
 ATTACK_UNHELD_S = 300     # anfallet styr så länge på lösningen efter att kontakten tappats
 

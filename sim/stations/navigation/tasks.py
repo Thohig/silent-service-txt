@@ -265,3 +265,21 @@ class Station(Steering):
     def step(self, nav: NavigationStation) -> None:
         nav._steer_to_station(self)
 
+
+@dataclass
+class Lead(Steering):
+    """`sök råk`: till platsen där staben vill ha oss upp genom isen (9.5), sedan i en vidgande spiral runt den."""
+    goal: ClassVar[str] = "lead"
+    STEP_S: ClassVar[int] = 5
+    circle: tuple[float, float] | None = None    # spiralens mitt, när vi söker
+    circle_t: int = 0
+    under_way: bool = False             # djupt nog: farten dit är beordrad
+    again: bool = False                 # spiralen har redan gått ett varv ut: säg det inte igen
+    still_t: int = 0                    # då försöket under en råk senast pågick
+    tried: bool = False                 # vi stoppade under en råk (annars var det en fix eller sambandstiden)
+    start_t: int = 0
+    dive: str = ""                      # "order": väntar på att kaptenen tar oss ned; "deep": ned under kölarna efter en stöt
+    hit_t: int = -1                     # stöten vi redan tagit hand om
+
+    def step(self, nav: NavigationStation) -> None:
+        nav._lead_step(self)

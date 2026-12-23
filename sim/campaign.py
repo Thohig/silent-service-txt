@@ -80,6 +80,7 @@ from .subpatrol import HeldNews, PatrolSSN, SubFleet
 from .traffic import turn_soviet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
+from .isuppdrag import ICE
 from .uppdrag import FREIGHT, HUNT_MAX_S, HUNTED, OWN_KINDS, PACE_REACH_S, RECORD, TaskingMixin, TaskReply
 from .weapons import Torpedo
 
@@ -141,7 +142,7 @@ def _peaceful(text: str) -> str:
 NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen", "ssbn": "polaris",
         "jagare": "jagarna", "jaktubåt": "jaktubåten", "följ": "målet", "bevakning": "posten",
         "frakt": "fraktfartyget", "linjen": "linjejagaren", "jagad": "förföljarna",
-        "inspelning": "passagen", "fyrar": "fyrplatsen"}
+        "inspelning": "passagen", "fyrar": "fyrplatsen", "råken": "råkplatsen"}
 UNTOLD = ("jagare", "jaktubåt")     # uppläggens jägare (9.1): staben säger inget om dem förrän de blir uppdrag (9.3–9.6)
 PATROL = "patrol"           # i kön: ingen ny uppgift, fortsätt patrullera (ordern blir patrull)
 
@@ -1504,6 +1505,8 @@ class WorldTheatre(TaskingMixin, Theatre):
         out = []
         comrades = self._comrades_told(a)
         for item in a.queue:
+            if getattr(item, "kind", None) == ICE:
+                self._ice_told(world, boat, item)
             m = self._text(world, boat, a, item)
             if m is None:
                 continue

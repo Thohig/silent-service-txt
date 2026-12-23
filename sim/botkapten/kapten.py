@@ -127,6 +127,8 @@ class Botkapten:
             self.forslag = Forslag(e.t, r.type, r.data["order"], r.alarm, r.data.get("sigma"))
             if r.type == "nav.suggest.task":
                 self.plats, self.plats_nm = r.data["name"], r.data["range"]
+            elif r.type == "nav.suggest.lead" and self.plats is not None:
+                self.plats_nm = r.data["range"]     # råken i ordern (9.5): navigatören säger avståndet när han vill dit
         elif r.type == "nav.steer" and r.data["name"] == self.plats:
             self.plats_nm, self.plats_sigma = r.data["range"], r.data["sigma"]
         elif r.type == "sonar.ping.close":

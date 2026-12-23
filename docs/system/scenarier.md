@@ -752,6 +752,31 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     rapporten, som då säger vilka fyrar som lyser (`SentReport.lights`). Klart (`rapporterad`) när en rapport med två fyrar är
     sänd inom 4 nm från platsen (och rapportens osäkerhet). Ombord räknas det likadant (`near_lights_place`): fyrarna syns ofta redan där
     ordern kommer, men en fix eller rapport därifrån löser inget. Missat efter klockslaget i ordern, senast i gryningen.
+- **Barents uppdrag** (9.5, 2026-12-23; `sim/isuppdrag.py`, ombord `sim/stations/navigation/ice_task.py` och radion): ett eget slag, `råken`,
+  i fred, kris och krig, bara i ett hav under isen. Det går före de andra när båten inte haft det.
+  - *Ordern*: staben vill veta om ubåtarna kan gå upp genom isen. Platsen ligger 4–6 nm bort, minst `apart_nm` från andra båtar och
+    deras uppdrag, där det finns en råk så stor att skrovet ryms hur båten än ligger (0,08 nm åt alla håll, `wide_lead`), räknad dit isen drivit om
+    45 min. Når telegrammet båten när den är närmare än 3 eller längre bort än 7 nm från platsen (stabens bild kan vara timmar gammal) väljs
+    en ny 4–6 nm från båten (`_ice_told`). Ordern gäller fyra timmar. I krig får fiendens ubåtar angripas, annars inte.
+  - *Dit och sökandet*: `sök råk`. Navigatören tar båten till platsen på 60 m eller djupare i 6 knop, 5 om det finns ett hot i plottet, rakt genom
+    den och sedan i en spiral som når 1,2 nm efter 45 min; då börjar han om från mitten, för isen har drivit. Han
+    föreslår att stoppa (`vak`) under öppningar på minst 150 m, eller att gå till en han redan loggat, och ytläge när hela skrovet ryms, som vid
+    drivstationen. Håller råken inte går han vidare själv (`nav.lead.resume`); går båten ner ur den eller ligger tio minuter på
+    periskopdjup utan att vara klar föreslår han `sök råk` igen. Medan han letar föreslår ingen `vak` under en råk under 150 m, och ligger
+    vi i råken föreslår ingen en kurs därifrån (`_lead_vetoes`), utom när fienden har oss: då slutar också sökandet. Säger kaptenen
+    nej till ytläge ligger båten kvar, och frågan kommer igen var tionde minut. Larmet om att isen driver in kräver här en tydligt för tjock
+    lodning (0,3 m över det vi kan bryta) eller tre i rad: nyisen i råken kan vara 0,8 m, och isekolodet visar fel på ett par decimeter.
+  - *Ned först*: på periskopdjup eller i ytläge styr `sök råk` ingen kurs förrän kaptenen tar båten ned, och grundare än 45 m går den i 3 knop;
+    båda sägs i kvittensen, och navigatören föreslår djup 60 (`nav.suggest.lead_dive`). Stoppar en isköl båten går han själv ned till 60 m
+    innan han fortsätter (`nav.lead.hit`; på väg till en öppning `nav.vak.hit`, en gång, sedan släpper han den). Kommer ordern på periskopdjup
+    medan besticket är osäkrare än 0,8 nm är fixen först. Hinner båten inte fram i 6 knop säger han det en gång och föreslår inte vägen
+    (`nav.lead.short`). Har kaptenen svarat nej eller stoppat själv kommer `sök råk` tidigast efter tio minuter.
+  - *Rapporten*: uppe i ytläge vid platsen föreslår radion den korta rapporten när antennen är fri, som då säger hur isen är (`SentReport.ice`). Klart
+    (`rapporterad`) när en sådan rapport är sänd inom 1,5 nm från platsen (och rapportens osäkerhet, högst 0,7) och började sändas före klockslaget.
+    Ombord och hos staben prövas samma villkor (`dispatch.at_ice_place`). Visar en fix att vi är utanför föreslår navigatören att
+    leta närmare. Lägesrapporten vid sambandstiden väntar medan båten stiger i råken. Efter klockslaget är uppdraget missat, och
+    navigatören säger att tiden gått ut. Når ordern båten med mindre än två och en halv timme kvar drar staben tillbaka den (`_too_late`).
+  - `sök råk` står inte i handboken: den ligger i klientens `ord.json`, och navigatören föreslår ordern själv.
 - **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
   flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,
   `start_clear_nm` till fientliga fartyg (12 nm; till en jaktubåt räcker 4 nm, `RETURN_CLEAR_NM`, men det kravet går före

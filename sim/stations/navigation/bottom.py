@@ -19,6 +19,7 @@ from ...seabed import WRECK_ECHO_NM, wreck_near
 from ...reports import Quality
 from ...seabed import contours
 from ..base import Proposal
+from .tasks import Lead
 from .common import (
     CONTOUR_LABEL_SPOTS,
     CONTOUR_MARGIN_NM,
@@ -416,6 +417,8 @@ class BottomMixin:
         if sys.settle or sys.on_bottom or self.now % 5:
             return
         stop = sys.hull_stop
+        if stop is not None and stop[2] == "ice" and not sys.bottom_contact and (self.vak is not None or isinstance(self.steer, Lead)):
+            return                          # navigatören tar oss själv ned under kölen som stoppade oss
         if s.astern and stop is not None and not stop[1] and stop[2] != "bottom" and \
                 not sys.bottom_contact and \
                 UNSTICK_CLEAR_S <= self.now - stop[0] <= 3 * UNSTICK_CLEAR_S:
