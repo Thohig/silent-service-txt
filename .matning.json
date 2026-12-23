@@ -1,0 +1,24 @@
+{
+ "läge": "takt",
+ "timmar": 12,
+ "botar": [
+  "passiv",
+  "ja"
+ ],
+ "frön": [
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16
+ ],
+ "scenario": "barents-varld",
+ "skede": [
+  "fred",
+  "kris",
+  "krig"
+ ]
+}
