@@ -388,6 +388,7 @@ class BridgeWatch(Station):
             self._suggest_dive("bridge_dive_guns", f"{desig} skjuter mot oss.", 60)
 
     def _suggest_dive(self, key: str, reason: str, cooldown: int = 300) -> None:
+        self.note("close")
         if (d := self.down_depth(DIVE_DEPTH)) is not None:
             self.suggest(key, "bridge.suggest.dive", {"reason": reason, "depth": d}, order=f"djup {d}",
                          cooldown=cooldown, alarm=True, alarm_backoff=True, level=Level.ESCAPE)
@@ -484,6 +485,7 @@ class BridgeWatch(Station):
         if self._call_out(v.id):
             self.say("bridge.aircraft", {"bearing": bearing, "range": r_meas, "low": low},
                      kind="contact", alarm=True)
+        self.note("air")
         if (d := self.down_depth(DIVE_DEPTH)) is not None:
             self.suggest("bridge_dive_air", "bridge.suggest.dive",
                          {"reason": "Flygplan i sikte.", "depth": d},

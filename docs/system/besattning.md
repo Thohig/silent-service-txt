@@ -462,16 +462,32 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     Råd på nivå 3–5 väntar då, och ett som redan står dras tillbaka (`Game._drop_vetoed`). Bottenfixen rör inget och går fram.
   - *(b) Ett samlat råd under jakt* (`stations/evasion.py`, `off.suggest.shake`): sonar säger bara vad det hörde (`evade_call`),
     maskin räknar farten (`EngineeringStation.sprint`), och vakthavande ger ett råd: maskins djup när vi kan springa, annars sonars.
-    Nytt djup under samma jakt bara när laddningar faller (`cause="charges"`), högst var 5:e min efter ett följt råd.
+    Torpedrummets skenmål är med i samma order när det är dags (`TorpedoRoom.decoy_due`, var 20:e min); för sig kommer det bara när
+    inget jaktråd står obesvarat. Nytt djup under samma jakt när laddningar faller (`cause="charges"`) och vi är framme på det
+    beordrade djupet (`CHARGES_AT_DEPTH_M`), högst varannan minut (`CHARGES_AGAIN_S`); på väg dit är de inte inställda på det.
+    Snabbstoppar reaktorn medan rådet står kommer det igen utan turbin. Faller laddningar medan en torped kan gå tyst akterut
+    (ohörd i 60 s, `TORPEDO_SILENT_S`) ges ett djup, aldrig en fart.
   - *(c) Stå fast:* `Game.followed` minns det följda rådet per axel (`Followed`, också starpoms beslut). Ett råd på samma eller lägre
     nivå som ändrar det mer än 30 m, 3 kn eller 45° väntar i 10 min (`HOLD_S`), om inget viktigt hänt sedan dess (en ny fara, skada,
-    laddningar; för uppdraget stabens nya order) och ingen frist stänger (`deadline`, sambandstiden). Kaptenens egen order på axeln
+    laddningar; för uppdraget stabens nya order) och ingen frist stänger (`deadline`, sambandstiden, målet tvärs i skjutläget). För ett
+    råd som inte var svaret på jakten ("djup 60" för radarn) är varje nytt jakttecken en nyhet (`Concern.last`, `answers`,
+    `EVASIONS`), för svaret bara en ny jakt. Det periskopet och bryggan ser (`Station.note`: flyg, ett fartyg nära) vänder ett
+    grundråd som tagit oss upp. Botten räknas som fart 0, så den bryter inte turbinen ur jaktens råd. Farten ur jaktens råd står
+    inte fast när vi gått upp till ett djup där den kaviterar; väntar rådet om farten säger maskin ändå att vi kaviterar
+    (`eng.cavitating`). Kaptenens egen order på axeln
     släpper spärren, ett `nej` binder inget, och `förslag` går förbi den. Nästa steg i samma plan (lyssna akterut och tillbaka, vaken,
     plottets ben och sonars gir om samma kontakt, `hearing`) hindras inte (`follows`, `ANY`).
+  - *Minnet:* har en radar, ett flygplan eller jakten avbrutit ett råd som tagit oss upp till masterna (`Game.drives`) väntar samma
+    väg upp: uppdragets råd 30 min, fixens 1 h, 2 h, 3 h för varje gång till inom tre timmar (`driven`, `DRIVEN_S`). Navigatören
+    tar bottenfixen under tiden. Sambandstiderna, som stänger, väntar inte.
   - *(d) Säg varför:* bryts ett följt råd bär rapporten `data["change"]`, och `phrases.render` lägger till vad som avbryts och skälet.
   - *Ett råd som väntar* förbrukar ingen cooldown (`Station.waits` säger varför), inte heller ett som släpps i kön för att ett annat
     gick före (`Station.put_back`). De flesta prövas ändå varje sekund; de som bara ges en gång prövas igen med `Station.later`.
-    Radion säger en gång att en sambandstid väntar och varför (`radio.wait_advice`, `_advise`).
+    Ett obesvarat råd som dras tillbaka (`_drop_vetoed`) får också komma igen. Radion säger en gång att en sambandstid väntar och
+    varför (`radio.wait_advice`, `_advise`), inte när rådet släpper inom 3 min (`WAIT_SOON_S`), och säger till om tiden stängde
+    utan att vi kunde gå upp (`radio.wait_over`). Hördes flyget inte på 2 min och stänger tiden inom 10 föreslår den att gå upp
+    (`Concern.eases`). Navigatören säger i skjutläget vad skottet behöver och varför det får vänta (`nav.attack.arrived`, `waits`).
+    Väntläget i sundet föreslås först när jakten varit tyst i 10 min, som smygmotorn.
   - *Mät* med `kalibrering/radbyten.py`.
 - **Besättningen under jakt** (rättelser efter provspelet 2026-11-21, `tests/test_playtest_fixes.py`):
   - *Djupt och fort:* maskins sprint (`EngineeringStation.sprint`, i det samlade rådet ovan) siktar på `SPRINT_DEPTH` 220 m men

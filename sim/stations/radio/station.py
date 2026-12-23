@@ -45,6 +45,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     role = Role.RADIO
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
     _clear_open: tuple[int, int, str, bool] | None = None
+    _wait_open: int | None = None        # sambandstiden radion lovat säga till om, och inte gjort det än (`_wait_over`)
     _wait_said: tuple[int, ...] = ()     # sambandstider där radion sagt att rådet väntar (klassvärde, som nedan)
     _awake_t: int | None = None     # senaste sekunden båten var i havet (klassvärde, som nedan)
     moscow_t: int | None = None     # klassvärde för äldre sparfiler: okänt tills radion hör Moskva igen
@@ -716,6 +717,11 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 if self._next_msg <= i and self._next_msg < len(self.messages) or \
                         self.theatre is not None and self.theatre.pending(self.world, self.own):
                     self.say("radio.missed", {"next": self._next_window_clock()}, alarm=False)
+                elif self._wait_open == i and i not in self._closing_said and self._reported_t < w0:
+                    # "jag säger till när vi kan gå upp": det blev aldrig så, och det sägs
+                    self.say("radio.wait_over", {"next": self._next_window_clock()})
+                if self._wait_open == i:
+                    self._wait_open = None
 
     def _closing_warning(self, i: int, w0: int) -> None:
         """Ordern kräver en rapport och fönstret stänger snart utan den: säg det, och varför vi inte

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..advice import HOLD_S, Concern, Level
+from ..advice import ANY, HOLD_S, Concern, Level
 from .. import acoustics, phrases, rooms
 from . import engine_room
 from ..crew import Role
@@ -257,6 +257,7 @@ PHRASES = {
     "eng.suggest.cavitation": lambda d: f"Kapten, maskin. Propellern kaviterar akterut, den tål "
     f"mindre bakåt, vi hörs långt. Föreslår back {kn(d['speed'])} knop." if d.get("astern") else
     f"Kapten, maskin. Vi kaviterar, vi hörs långt. Föreslår fart {kn(d['speed'])} knop.",
+    "eng.cavitating": lambda d: f"Kapten, maskin. Vi kaviterar, vi hörs långt. Det går över på väg ned mot {d['depth']:.0f} meter.",
     "eng.suggest.restart": lambda d: "Kapten, maskin. Föreslår omstart av reaktorn.",
     "eng.suggest.blow": lambda d: f"Kapten, maskin! Vi tar in vatten och sjunker, "
     f"{d['flooding']:.0f} ton ombord. Föreslår nödblåsning!",
@@ -441,6 +442,7 @@ RU_PHRASES = {
     "eng.suggest.cavitation": lambda d: f"{R.CAPTAIN}, пульт. Кавитируем, нас слышно далеко. "
     + (f"Предлагаю задний ход {R.count(d['speed'], R.KNOT)}." if d.get("astern") else
        f"Предлагаю ход {R.count(d['speed'], R.KNOT)}."),
+    "eng.cavitating": lambda d: f"{R.CAPTAIN}, пульт. Кавитируем, нас слышно далеко. На глубине пройдёт.",
     "eng.suggest.restart": lambda d: f"{R.CAPTAIN}, пульт. Предлагаю ввести реактор.",
     "eng.suggest.blow": lambda d: f"{R.CAPTAIN}, пульт! Принимаем воду и тонем, "
     f"{round(d['flooding'])} тонн внутри. Предлагаю аварийное продувание!",
@@ -464,6 +466,7 @@ SPRINT_MIN_DEPTH = 100
 SPRINT_RUNNING_KN = 10      # så fort på turbinen: vi springer redan
 SPRINT_DEEPEST = 290        # ett beordrat djup ned hit duger lika bra (sonars undanmanöver går ofta djupare)
 CREEP_AFTER_HUNT_S = 600    # smygmotor föreslås inte förrän jakten varit tyst så här länge
+CAVITATING_SAY_S = 600      # kaviteringen på väg ned, när rådet om farten väntar: högst så här ofta
 SMOKE_SEARCH_AFTER_VAK_S = 300   # röken: "ingen öppning" sägs inte så nyss efter förslaget om en
 
 
@@ -479,6 +482,7 @@ class EngineeringStation(Station):
     damage_series_t = -10**9
     damage_last_t = -10**9          # senaste skadan av en sjunkbomb (skadekontrollen säger provdjupet efter serien)
     _damage_batch: tuple[dict, ...] = ()
+    _cavitating_said: int = -10**9
     groan_t: int = -10**9           # skrovet knakade senast (hörs i alla avdelningar, också när maskin inget säger)
     COMMANDS = [
         CommandSpec(r"smygmotor|elmotor|smyg", lambda m: SetPropulsion("electric"), "smygmotor"),
@@ -732,6 +736,12 @@ class EngineeringStation(Station):
         safe = max(3.0, int(acoustics.cavitation_speed(min(st.depth, st.ordered_depth))))
         return f"fart {safe}", {"speed": safe}
 
+    def _cavitation_follows(self) -> str:
+        """Farten vi följde räknades för ett annat djup: på det beordrade djupet kaviterar den, så den står inte fast
+        (ett grundråd eller kaptenen tog oss uppåt ur jaktens råd)."""
+        st = self.own.state
+        return ANY if st.ordered_speed > acoustics.cavitation_speed(st.ordered_depth) else ""
+
     def order_in_force(self, order: Order) -> bool | None:
         """`starta reaktorn` gäller inte längre när reaktorn snabbstoppat igen efter ordern (förlusterna i
         världspatrullen, 2026-12-20: ett andra snabbstopp under uppstarten, och maskin föreslog aldrig omstart igen,
@@ -933,8 +943,12 @@ class EngineeringStation(Station):
         torpedo = self.game.knowledge.torpedo_alarm(self.now, window=TORPEDO_SPEED_S)
         if (cav := self._cavitation_advice()) is not None and not torpedo:
             order, data = cav
-            self.suggest("cavitation", "eng.suggest.cavitation", data, order=order, cooldown=600,
-                         level=self._noise_level())
+            if not self.suggest("cavitation", "eng.suggest.cavitation", data, order=order, cooldown=600,
+                                level=self._noise_level(), follows=self._cavitation_follows()) and \
+                    self.waits is not None and st.ordered_depth > st.depth + 10 and \
+                    self.now - self._cavitating_said >= CAVITATING_SAY_S:
+                self._cavitating_said = self.now        # rådet väntar, inte varningen
+                self.say("eng.cavitating", {"depth": st.ordered_depth})
         if s.reactor in ("scram", "off") and (s.battery < 0.5 or s.reactor == "scram"):
             self.suggest("restart", "eng.suggest.restart", order="starta reaktorn",
                          cooldown=900 if s.reactor == "scram" else 1800,

@@ -921,8 +921,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 self.suggest("bfix", "nav.suggest.bfix", {"sigma": sigma}, order="bottenfix",
                              cooldown=1800, level=Level.LEARN)
         elif sigma > 1.0 and s.depth > PERISCOPE_DEPTH and \
-                (self.under_ice() or self.game.knowledge.threat_held() or self._periscope_vetoed()) \
-                and self._bfix_worthwhile():
+                (self.under_ice() or self.game.knowledge.threat_held() or self._periscope_vetoed() or
+                 self.game.driven_down()) and self._bfix_worthwhile():
             self.suggest("bfix", "nav.suggest.bfix", {"sigma": sigma}, order="bottenfix",
                          cooldown=1800, level=Level.LEARN)
         elif sigma > 1.0 and s.depth > PERISCOPE_DEPTH:

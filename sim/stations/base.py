@@ -46,6 +46,7 @@ BACKOFF_MAX_S = 3600
 ALARM_BACKOFF_MAX_S = 600   # larm som glesas ut (alarm_backoff): högst så här länge mellan upprepningarna
 DROPPED_RETRY_S = 30        # ett förslag som släpptes i kön (ett annat gick före) prövas igen tidigast efter så här lång tid
 LATER_EVERY_S = 10          # råden som väntar (`Station.later`) prövas så här ofta
+NOTED_S = 300               # det stationen ser eller hör (`note`) gäller så länge, och är något nytt efter ett så långt uppehåll
 CONFIRM_S = 60              # confirm_once: en upprepad order inom så här lång tid verkställs
 
 
@@ -76,6 +77,7 @@ class Station:
     # rådens ordning (`sim/advice.py`); klassens värden gäller också båtar ur äldre sparfiler
     waits: Wait | None = None                 # varför det senaste förslaget väntar, om det gör det
     _put_back: tuple[tuple[str, int], ...] = ()     # förslag som släpptes i kön: (nyckel, tidigast igen)
+    _noted: tuple[tuple[str, int, int], ...] = ()   # faror stationen ser: (vad, sedan när, senast) (`note`)
     _later: tuple[tuple[str, int], ...] = ()        # råd som väntar: (metoden som prövar dem, till när)
     _replay_text: str | None = None           # kaptenens order som stationen kör om nu (frågan gäller den)
 
@@ -162,7 +164,13 @@ class Station:
     def concerns(self) -> list[Concern]:
         """Det som gäller nu och som andras råd får vänta på, eller som är skäl att ändra ett råd
         (`sim/advice.py`): jakten, radarn, torpeden, läckan. Ur stationens kunskap och eget läge."""
-        return []
+        return [Concern(Level.ESCAPE, why, since) for why, since, last in self._noted if self.now - last <= NOTED_S]
+
+    def note(self, why: str) -> None:
+        """Stationen ser en fara nu ("air" flygplan, "close" ett fartyg nära): ett skäl att ändra ett råd."""
+        since = next((s for w, s, last in self._noted if w == why and self.now - last <= NOTED_S), self.now)
+        self._noted = (*(x for x in self._noted if x[0] != why and self.now - x[2] <= NOTED_S), (why, since, self.now))
+        self.game.invalidate_views()
 
     def on_suggestion(self, report) -> bool:
         """Ett förslag har levererats. Sant om stationen beslutat i frågan (starpom

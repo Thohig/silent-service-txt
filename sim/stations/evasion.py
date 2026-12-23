@@ -4,20 +4,22 @@ om djup, fart och motor.
 Förut föreslog sonar ett djup ur vårt nuvarande ("djup 140", så att de tappar ekot) och maskin 21 s senare ett annat
 ("djup 220, turbin, fart 13"), och sonar räknade om från det nya. Nu säger sonar bara vad det hörde (`SonarRoom.evade_call`)
 och vakthavande frågar båda: maskins djup när det går att springa (`EngineeringStation.sprint`), annars sonars
-(`SonarRoom.evasive_target`), och farten för det djup som valts. Faller laddningarna nära byter vi djup, för de är
-inställda på vårt; fortsatta pingar i samma jakt ändrar inget. Torpeden och torpedluckorna är sonars undanmanöver
+(`SonarRoom.evasive_target`), och farten för det djup som valts, och torpedrummets skenmål när det är dags (`decoy_due`).
+Faller laddningarna när vi är framme på djupet byter vi, för de är inställda på vårt; på väg dit, och för fortsatta
+pingar i samma jakt, ändras inget. Torpeden och torpedluckorna är sonars undanmanöver
 (`incoming.py`), och ligger vi bombade på botten lättar maskin (`eng.suggest.lift`)."""
 from __future__ import annotations
 
 from .. import phrases
 from .. import russian as R
-from ..advice import EVERYTHING, HOLD_S, SHALLOW, Concern, Level, differs
+from ..advice import EVASIONS, EVERYTHING, HOLD_S, SHALLOW, Concern, Level, differs
 from .base import Proposal
 
 CALL_S = 60                 # så länge gäller det sonar hörde som skäl för ett råd
 PING_COOLDOWN_S = 300
 CHARGES_COOLDOWN_S = 60     # plask: nytt djup, som sonars råd förut
 RUN_COOLDOWN_S = 600
+TORPEDO_SILENT_S = 60       # torpeden ohörd så länge, medan larmet gäller (döda sektorn): laddningar får ett råd om djupet
 
 
 class EvasionMixin:
@@ -25,12 +27,15 @@ class EvasionMixin:
     _call_seen: int = -10**9            # sonars senaste signal som vakthavande gett ett råd för
     _shake_depth: tuple[int, float | None] = (-10**9, None)     # det senaste rådets djup, och när det gavs
 
+    _shake_decoy: bool = False          # tog det senaste rådet med skenmålet?
+
     def _evasion_watch(self) -> None:
         k, now = self.game.knowledge, self.now
-        if k.torpedo_alarm(now) or k.doors_t >= now - 60:
-            return
         t, cause = self._sonar().evade_call
         fresh = t > self._call_seen and now - t <= CALL_S
+        if k.doors_t >= now - 60 or k.torpedo_alarm(now) and not (
+                fresh and cause == "charges" and now - k.torpedo_t > TORPEDO_SILENT_S):
+            return              # torpeden är sonars sak; har den tystnat akterut gäller laddningarna som faller nu
         # ett samlat råd i taget: det som står obesvarat upprepas inte för att skälet är ett annat
         last = max(self._suggested.get(key, -10**9) for key in ("shake", "shake_ping", "shake_charges"))
         if not fresh and (not k.hunted(now) or now - last < RUN_COOLDOWN_S):
@@ -39,12 +44,37 @@ class EvasionMixin:
         if plan is None:
             return
         order, data = plan
+        if decoy := self._decoy():
+            order, data = f"{order}, skenmål", {**data, "decoy": True}
         charges = fresh and cause == "charges"
         if self.suggest("shake_charges" if charges else "shake_ping" if fresh else "shake", "off.suggest.shake", data,
                         order=order, alarm=fresh, level=Level.ESCAPE,
                         cooldown=CHARGES_COOLDOWN_S if charges else PING_COOLDOWN_S if fresh else RUN_COOLDOWN_S):
             self._call_seen = t
             self._shake_depth = (now, data["depth"])
+            self._shake_decoy = decoy
+            if decoy:
+                self._torpedo_room().take_decoy()
+
+    def _torpedo_room(self):
+        from .torpedo_room import TorpedoRoom
+        return self.game.station(TorpedoRoom)
+
+    def _decoy(self) -> bool:
+        room = self._torpedo_room()
+        return room.decoy_due() or room.decoy_offered()
+
+    def shake_open(self) -> bool:
+        """Är jaktens råd på väg till kaptenen eller obesvarat?"""
+        g = self.game
+        return any(r.type == "off.suggest.shake" for r in g.queue.queued()) or g.active_suggestion() is not None and \
+            (g.suggestion_advice or {}).get("mark") == "off.suggest.shake"
+
+    def put_back(self, advice: dict) -> None:
+        super().put_back(advice)
+        if advice["key"].startswith("shake") and self._shake_decoy:
+            self._shake_decoy = False
+            self._torpedo_room().decoy_back()
 
     def _shake_plan(self, cause: str | None) -> tuple[str, dict] | None:
         """(ordern, data) för det samlade rådet, eller None när vi redan gör det. cause: det sonar nyss hörde
@@ -68,6 +98,13 @@ class EvasionMixin:
             run = eng.sprint()
             if run is not None:
                 depth = None if run["depth_ok"] else run["depth"]
+            elif depth is None and last is not None and self.now - t < HOLD_S and not (
+                    self.own.surfaced and k.followed(self.now)) and \
+                    differs("depth", last, self.own.state.ordered_depth):
+                # rådet drogs tillbaka obesvarat (reaktorn snabbstoppade: ingen turbin): djupet gäller än
+                depth = self.dive_depth(round(last))
+        if k.torpedo_alarm(self.now):
+            run = None                  # farten är torpedens undanmanöver
         if depth is None and run is None:
             return None
         parts = [f"djup {depth:.0f}"] if depth is not None else []
@@ -95,12 +132,14 @@ class EvasionMixin:
     # --- läget de andra råden får vänta på ------------------------------------------------
     def concerns(self) -> list[Concern]:
         from .officer import AIR_HOLD_S, ESM_STRONG_S
+        from .radio.common import AIR_QUIET_S
         k, now, out = self.game.knowledge, self.now, super().concerns()
         if k.hunted(now) and not (self.own.surfaced and k.followed(now)):
-            out.append(Concern(Level.ESCAPE, "hunted", k.hunts[-1].t0 if k.hunts else k.hunt_t, EVERYTHING))
+            out.append(Concern(Level.ESCAPE, "hunted", k.hunts[-1].t0 if k.hunts else k.hunt_t, EVERYTHING,
+                               last=k.hunt_t, answers=EVASIONS))
         if now - self._air_close_t <= AIR_HOLD_S:
             out.append(Concern(Level.ESCAPE, "air", self._air_since, SHALLOW if now - self._air_close_t <= ESM_STRONG_S
-                               else ()))
+                               else (), last=self._air_close_t, eases=AIR_QUIET_S))
         if self._radar_sees_masts():
             out.append(Concern(Level.ESCAPE, "radar", self._radar_since, SHALLOW))
         if k.order_tasks_t > 0:
@@ -108,13 +147,10 @@ class EvasionMixin:
         return out
 
 
-def _speed(d: dict) -> str:
-    return f"turbin och fart {d['speed']}" if d.get("speed") else ""
-
-
 def _shake(d: dict) -> str:
-    what = " och ".join(x for x in (f"djup {d['depth']:.0f}" if d.get("depth") is not None else "", _speed(d)) if x) \
-        if not (d.get("depth") is not None and d.get("speed")) else f"djup {d['depth']:.0f}, {_speed(d)}"
+    parts = (["skenmål"] if d.get("decoy") else []) + ([f"djup {d['depth']:.0f}"] if d.get("depth") is not None else []) + \
+        (["turbin", f"fart {d['speed']}"] if d.get("speed") else [])
+    what = " och ".join(x for x in (", ".join(parts[:-1]), parts[-1]) if x)
     if d.get("cause") == "charges":
         return f"Kapten, vakthavande. Laddningar i vattnet! Föreslår {what}, så att de är inställda på fel djup."
     has = "De har oss på aktiv sonar" if d.get("pinged", True) else "De har oss"
@@ -124,7 +160,8 @@ def _shake(d: dict) -> str:
 
 def _shake_ru(d: dict) -> str:
     parts = ([f"глубину {R.count(d['depth'], R.METER)}"] if d.get("depth") is not None else []) + \
-        ([f"турбину и ход {R.count(d['speed'], R.KNOT)}"] if d.get("speed") else [])
+        ([f"турбину и ход {R.count(d['speed'], R.KNOT)}"] if d.get("speed") else []) + \
+        (["имитатор"] if d.get("decoy") else [])
     why = "Бомбы в воде!" if d.get("cause") == "charges" else \
         "Нас держат гидролокатором." if d.get("pinged", True) else "Нас держат."
     return f"{R.CAPTAIN}, вахтенный офицер. {why} Предлагаю {', '.join(parts)}."

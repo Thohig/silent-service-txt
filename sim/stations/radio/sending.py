@@ -12,7 +12,7 @@ from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
 from .common import (
     AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, LOOK_WAIT_S, LOST_RECENT_S, LINE_KEPT_S, LINE_NEAR_NM, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
     RISK_LONG_S, RISK_MID_NM,
-    RISK_MID_S, RISK_NEAR_NM, VLF_DEPTH,
+    RISK_MID_S, RISK_NEAR_NM, VLF_DEPTH, WAIT_SOON_S,
 )
 
 
@@ -228,11 +228,15 @@ class SendingMixin:
         en gång, och varför: en tid som stänger försvinner inte tyst."""
         end = self.windows[i] + self.window_len
         if self.suggest(key, type, data, level=Level.MISSION, deadline=end, **kw):
+            self._wait_open = None if self._wait_open == i else self._wait_open
             return True
+        if self.waits is not None and self.waits.until is not None and self.waits.until - self.now <= WAIT_SOON_S:
+            return False                # släpper strax: inget "får vänta" och ett råd om att gå upp i samma minut
         why = self.waits.why if self.waits is not None else \
             next((c.why for c in self.game.concerns() if "shallow" in c.blocks and c.level <= Level.ESCAPE), None)
         if why is not None and i not in self._wait_said:
             self._wait_said = (*(j for j in self._wait_said if j >= i - 1), i)
+            self._wait_open = i
             steady = self.waits is not None and self.waits.rule == "steady"
             self.say("radio.wait_advice", {"why": "steady" if steady else why, "close": self.game.clock_str(end)[:5]})
         return False

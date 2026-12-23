@@ -14,6 +14,15 @@ def _minutes(m: float) -> str:
     return f"{n} minut" if n == 1 else f"{n} minuter"
 
 
+def _att_waits(d: dict) -> str:
+    """Besättningens råd för skottet får vänta: säg det, och på vad."""
+    if not d.get("waits"):
+        return ""
+    why = {"hunted": "de jagar oss", "torpedo": "vi har en torped i vattnet", "doors": "de gör klart att skjuta"}.get(
+        d["waits"], "vi står fast vid undanmanövern")
+    return f" För skottet behöver vi {d['advice']}, men det får vänta: {why}."
+
+
 def _att_what(d: dict) -> str:
     return "konvojen" if d["what"] == "konvojen" else d["designation"]
 
@@ -205,7 +214,7 @@ PHRASES = {
     + "Slutar styra mot skjutläget.",
     "nav.attack.arrived": lambda d: f"Kapten, vi är i skjutläge. {_att_what(d).capitalize()} "
     f"är tvärs om ungefär {_minutes(d['passage_min'])}, vi ligger {nm(d['dist'])} "
-    f"sjömil om {'styrbord' if d['side'] > 0 else 'babord'} om {_att_path(d)}.",
+    f"sjömil om {'styrbord' if d['side'] > 0 else 'babord'} om {_att_path(d)}." + _att_waits(d),
     "nav.attack.passed": lambda d: f"Kapten, {_att_what(d)} har redan passerat oss. "
     "Slutar styra mot skjutläget.",
     "nav.suggest.attack_slow": lambda d: "Kapten, navigatören. Föreslår "
@@ -672,7 +681,8 @@ RU_PHRASES = {
     "nav.attack.lost": lambda d: f"{R.CAPTAIN}, решение по {R.contact(d['designation'], True)} "
     "устарело. Прекращаем выход в атаку.",
     "nav.attack.arrived": lambda d: f"{R.CAPTAIN}, мы в точке залпа. Цель пройдёт траверз примерно "
-    f"через {R.count(max(1, round(d['passage_min'])), R.MINUTE_ACC)}.",
+    f"через {R.count(max(1, round(d['passage_min'])), R.MINUTE_ACC)}."
+    + (" К залпу пока не готовимся, сначала уходим." if d.get("waits") else ""),
     "nav.attack.passed": lambda d: f"{R.CAPTAIN}, цель уже прошла. Прекращаем выход в атаку.",
     "nav.suggest.attack_slow": lambda d: f"{R.CAPTAIN}, штурман. Предлагаю "
     + ("ход три узла" if d.get("slow", True) else "")

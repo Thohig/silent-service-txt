@@ -8,7 +8,7 @@ tio minuterna, axel för axel (djup, fart, kurs, framdrivning):
 - **åt samma håll**: ännu en ändring som inte vänder (djup 140 och sedan 220);
 - **kedja**: nästa steg i en plan (lyssna akterut och tillbaka, grundare botten steg för steg, torpedens undanmanöver,
   ned efter sändningen, plottets ben och sonars gir om samma kontakt): räknas inte och ska inte hindras;
-- av de vända: hur många som säger varför (`data["change"]`).
+- av de vända: hur många som säger vad som avbryts eller varför (`data["change"]`; samma råd igen räknas inte).
 
 Användning (från repots rot):
     uv run python kalibrering/radbyten.py [scenarier|alla] [frön] [timmar] [ja|passiv] [--spara fil.json] [--par n]
@@ -152,7 +152,7 @@ def main() -> int:
         for r in R:
             for what, a, b in count(r[4], bot):
                 c[what] += 1
-                c["skäl"] += what == "vänd" and b["skal"] is not None
+                c["skäl"] += what == "vänd" and bool(b["skal"] and (b["skal"]["what"] or b["skal"]["why"]))
                 if what == "vänd":
                     pairs[p := (a["typ"], b["typ"])] += 1
                     example.setdefault(p, (k, r[1], a, b))

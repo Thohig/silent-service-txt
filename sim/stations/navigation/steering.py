@@ -8,6 +8,7 @@ import numpy as np
 from ...advice import Level
 from ...geo import bearing_to, distance, norm360, offset_starboard
 from ...reports import Quality
+from ..engineering import CREEP_AFTER_HUNT_S
 from .common import (
     ATTACK_IN_POSITION_H,
     ATTACK_IN_POSITION_NM,
@@ -86,7 +87,7 @@ class SteeringMixin:
                     max_depth=MAX_LAUNCH_DEPTH, minutes=(self._attack_pass_t - self.now) / 60)
         self.suggest("attack_depth", "nav.suggest.attack_depth", data,
                      order=f"djup {data['fire_depth']}", cooldown=600,
-                     level=self._attack_level(), follows="nav.suggest.attack")
+                     level=self._attack_level(), follows="nav.suggest.attack", deadline=self._attack_pass_t)
 
     def _attack_level(self) -> Level:
         """Har kaptenen själv beordrat anfallet följer råden hans order, också under jakt; är det besättningens
@@ -99,7 +100,8 @@ class SteeringMixin:
         if self.now >= self._attack_pass_t or self.steer is not None or self.ship.ordered_speed <= 3.5:
             return True
         return self.suggest("attack_slow", "nav.suggest.attack_slow", {**self._attack_what, "slow": True}, order="fart 3",
-                            cooldown=120, level=self._attack_level(), follows="nav.suggest.attack")
+                            cooldown=120, level=self._attack_level(), follows="nav.suggest.attack",
+                            deadline=self._attack_pass_t)
 
     def attack_pending(self) -> bool:
         """Styr vi mot skjutläget, eller ligger vi där och väntar på målet (och skottet strax efter)?
@@ -176,7 +178,6 @@ class SteeringMixin:
                 self.steer = None
                 data.update(passage_min=along / v * 60, dist=across,
                             side=1 if (ex - x) * vy - (ey - y) * vx > 0 else -1)
-                self.say("nav.attack.arrived", data, quality=q, alarm=True)
                 self._attack_arrived_t = self.now
                 self._attack_pass_t = self.now + round(along / v * 3600)
                 self._attack_what = {"what": data["what"], "designation": data["designation"]}
@@ -191,11 +192,17 @@ class SteeringMixin:
                     parts.append(f"djup {data['fire_depth']}")
                     # de har oss (krig-kort: sjunkbomber en minut före): kaptenen ska veta vad det kostar
                     data["hunted"] = self.game.knowledge.hunted(self.now)
+                wait = self.game.advice_wait(", ".join(parts), self._attack_level(), "nav.suggest.attack",
+                                             self._attack_pass_t) if parts else None
+                # besättningens anfall väntar på jakten som resten av uppdraget, men inte tyst
+                self.say("nav.attack.arrived", {**data, **({"waits": wait.why, "advice": " och ".join(parts)} if wait else {})},
+                         quality=q, alarm=True)
                 if parts:
                     data["slow"] = s.speed > 3.5
                     if not self.suggest("attack_slow", "nav.suggest.attack_slow", data,
                                         order=", ".join(parts), cooldown=120,
-                                        level=self._attack_level(), follows="nav.suggest.attack") and self.waits:
+                                        level=self._attack_level(), follows="nav.suggest.attack",
+                                        deadline=self._attack_pass_t) and self.waits:
                         self.later("_attack_slow_again", ATTACK_AGAIN_S)
                 return
         if res is None or res[1] > ATTACK_MAX_H:
@@ -264,8 +271,8 @@ class SteeringMixin:
     def _harbor_watch(self) -> None:
         """Före bilderna, utanför nätet: föreslå väntläget (resten upptäcker kaptenen själv)."""
         k = self.game.knowledge
-        if k.best_photo is not None or self.steer is not None or k.hunted(self.now):
-            return
+        if k.best_photo is not None or self.steer is not None or self.now - k.hunt_t < CREEP_AFTER_HUNT_S:
+            return                  # jakten ska ha varit tyst så länge som för smygmotorn (förut turbin igen en minut senare)
         net = next((w for n, w in k.waypoints.items() if n.lower() == "nätet"), None)
         if net is None or distance(self.est_x, self.est_y, net.x, net.y) < WAIT_OUT_NM - 0.3:
             return

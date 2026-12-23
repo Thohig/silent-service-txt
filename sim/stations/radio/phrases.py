@@ -238,6 +238,8 @@ PHRASES = {
     "skiktet och hörs. Föreslår att vi väntar på djupet en stund.",
     "radio.wait_advice": lambda d: f"Kapten, radio. {WAIT_WHY.get(d['why'], WAIT_WHY['steady'])} Sambandstiden stänger "
     f"kl {d['close']}, och jag säger till när vi kan gå upp.",
+    "radio.wait_over": lambda d: "Kapten, radio. Sambandstiden stängde innan vi kunde gå upp." + (
+        f" Nästa är kl {d['next']}." if d.get("next") else ""),
     "radio.clear": lambda d: "Kapten, radio. " + (
         "Anfallet är över" if d.get("attack_over") else
         f"Inget hört av {d['designation']} på {minutes(d['quiet'])}" if d.get("quiet") else
@@ -336,6 +338,8 @@ RU_PHRASES = {
     "radio.wait_lost": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи в {d['clock']}, но "
     f"{R.contact(d['designation'])} потеряли {R.count(d['minutes'], R.MINUTE_ACC)} назад. Предлагаю ждать на глубине.",
     "radio.wait_advice": lambda d: f"{R.CAPTAIN}, радист. Связь подождёт, наверх пока нельзя. Сеанс до {d['close']}.",
+    "radio.wait_over": lambda d: f"{R.CAPTAIN}, радист. Сеанс закончился, подвсплыть не успели."
+    + (f" Следующий в {d['next']}." if d.get("next") else ""),
     "radio.clear": lambda d: f"{R.CAPTAIN}, радист. " + (
         "Атака окончена. " if d.get("attack_over") else
         f"{R.contact(d['designation']).capitalize()} не слышно {R.count(d['quiet'], R.MINUTE_ACC)}. "

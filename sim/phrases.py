@@ -254,7 +254,7 @@ def spoken(r: Report) -> bool:
 BROKEN = (
     ("nav.suggest.fix", "fixen", "обсервацию"), ("nav.suggest.starfix", "stjärnfixen", "обсервацию"),
     ("nav.suggest.bfix", "bottenfixen", "обсервацию"), ("nav.suggest.attack", "anfallet", "атаку"),
-    ("nav.suggest.exit", "vägen ut", "отход"), ("nav.suggest.task", "vägen mot uppgiften", "переход"),
+    ("nav.suggest.wait", "väntan i smyg", "тихое ожидание"), ("nav.suggest.exit", "vägen ut", "отход"), ("nav.suggest.task", "vägen mot uppgiften", "переход"),
     ("passage.", "överfarten", "переход"), ("off.suggest.convoy", "titten mot konvojen", "осмотр конвоя"),
     ("off.suggest.freight", "titten mot fraktfartyget", "осмотр судна"),
     ("off.suggest.photo", "fotograferingen", "съёмку"), ("off.suggest.before_weather", "vägen upp", "всплытие"),
@@ -265,8 +265,8 @@ BROKEN = (
     ("off.suggest.shake", "undanmanövern", "манёвр уклонения"), ("off.suggest.evade", "undanmanövern", "манёвр уклонения"),
     ("sonar.suggest.evade", "undanmanövern", "манёвр уклонения"), ("off.suggest.down", "dykningen undan radarn", "уход от радара"),
     ("eng.suggest.creep", "smygandet", "тихий ход"), ("eng.suggest.lift", "undanmanövern", "манёвр уклонения"))
-BROKEN_AXIS = {"depth": ("djupet vi höll", "прежнюю глубину"), "speed": ("farten vi höll", "прежний ход"),
-               "course": ("kursen vi höll", "прежний курс"), "motor": ("", "")}
+BROKEN_AXIS = {"depth": ("Vi lämnar djupet vi höll.", "Меняем глубину."), "speed": ("Vi ändrar farten vi höll.", "Меняем ход."),
+               "course": ("Vi lämnar kursen vi höll.", "Меняем курс."), "motor": ("Vi byter motor.", "Меняем режим хода.")}
 WHY = {"task": ("Staben har gett en ny uppgift.", "Есть новая задача штаба."),
        "charges": ("Laddningarna faller igen.", "Снова бомбы."), "echo": ("De har fått ekot igen.", "Нас снова нащупали."),
        "hunted": ("De jagar oss nu.", "Нас преследуют."), "damage": ("Vi har nya skador.", "Есть новые повреждения."),
@@ -276,9 +276,10 @@ WHY = {"task": ("Staben har gett en ny uppgift.", "Есть новая зада�
 def _changed(text: str, change: dict, ru: bool) -> str:
     """Skälet och det som avbryts, efter tilltalet ("Kapten, sonar. ") eller sist när repliken saknar ett."""
     what = change["what"]
-    word = next((w[1 + ru] for w in BROKEN if what.startswith(w[0])), BROKEN_AXIS[change["axis"]][ru]) if what else ""
+    word = next((f"Прекращаем {w[2]}." if ru else f"Vi avbryter {w[1]}." for w in BROKEN if what.startswith(w[0])),
+                BROKEN_AXIS[change["axis"]][ru]) if what else ""
     why = WHY.get(change["why"] or "", ("", ""))[ru]
-    line = " ".join(x for x in (why, word and (f"Прекращаем {word}." if ru else f"Vi avbryter {word}.")) if x)
+    line = " ".join(x for x in (why, word) if x)
     if not line:
         return text
     head = re.match(r"(?:Капитан|Товарищ командир|Командир|Kapten)[^.!?]{0,40}[.!] ", text)

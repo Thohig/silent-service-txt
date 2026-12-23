@@ -25,6 +25,7 @@ POOR_NEAR_F = 0.3           # örlogsfartyg med dålig lösning: räknas närmar
 RADIO_SAFE_NM = 5.0          # en hotkontakt närmare än så enligt plottet: vänta med att gå upp
 REPORT_SUGGEST_S = 180       # förslaget att sända upprepas högst så här ofta
 AIR_QUIET_S = 120            # så länge efter flygradar nära innan radion föreslår att gå upp igen
+WAIT_SOON_S = 180           # släpper rådet inom så här kort tid säger radion inte att sambandet får vänta
 AIR_LEFT_S = 150             # minst så mycket kvar av fönstret: upp från djupet och trettio sekunder sändning
 INTERCEPT_S = 60             # radiospaning: så länge radiomannen avlyssnar trafiken
 INTERCEPT_AIR_NM = 150       # flygradion hörs så långt (VHF/UHF från höjd)

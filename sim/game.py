@@ -200,6 +200,7 @@ class Game:
     followed: tuple[Followed, ...] = ()
     suggestion_advice: dict[str, Any] | None = None
     _order_by: str = "captain"          # vem som gav den senaste ordern
+    drives: tuple[int, ...] = ()        # när en fara avbröt ett råd som tagit oss upp till masterna (`advice.driven`)
 
     def _after_load(self) -> None:
         self.registry = build_registry([type(st) for st in self.stations])
@@ -496,6 +497,8 @@ class Game:
             return
         self.suggestion = None
         self.suggestion_alarm = False
+        if (a := self.suggestion_advice) is not None:
+            self._station_put_back(a)       # obesvarat: rådet får komma igen när det går, eller i en annan form
         self._system("order.suggestion_dropped", {"what": sug[0]})
 
     # ------------------------------------------------------------------ rådens ordning (`sim/advice.py`)
@@ -515,8 +518,14 @@ class Game:
         if level in (Level.ORDER, Level.SAVE, Level.LESSON):
             return None
         parts = self._parts(order)
-        return advice.danger(level, parts, self.boat.state.ordered_depth, self.concerns(), follows) or \
-            advice.steady(level, parts, self.followed, self.concerns(), self.now, follows, deadline)
+        depth = self.boat.state.ordered_depth
+        return advice.danger(level, parts, depth, self.concerns(), follows, self.now, deadline) or \
+            advice.steady(level, parts, self.followed, self.concerns(), self.now, follows, deadline) or \
+            advice.driven(level, parts, depth, self.drives, self.now, follows, deadline)
+
+    def driven_down(self) -> bool:
+        """Drev en radar eller ett flygplan nyss ned oss från masterna? Då väntar fixen, och navigatören tar bottnen."""
+        return bool(self.drives) and self.now - self.drives[-1] < advice.driven_hold(Level.LEARN, self.drives, self.now)
 
     def _waits(self, r: Report) -> Wait | None:
         a = _advice(r)
@@ -526,7 +535,7 @@ class Game:
         """Får det väntande förslaget inte stå kvar: en fara har börjat som går före?"""
         a = self.suggestion_advice
         return a is not None and advice.danger(Level(a["level"]), self._parts(order), self.boat.state.ordered_depth,
-                                               self.concerns(), a["follows"]) is not None
+                                               self.concerns(), a["follows"], self.now, a["deadline"]) is not None
 
     def _put_back(self, r: Report) -> None:
         """Förslaget nådde aldrig kaptenen: det förbrukar ingen cooldown, utom när han själv redan beslutat i frågan
@@ -538,6 +547,9 @@ class Game:
         if self.suggestion_redundant(order, made) and \
                 not any(f.t >= made and f.axis in advice.settings(self._parts(order)) for f in self.followed):
             return
+        self._station_put_back(a)
+
+    def _station_put_back(self, a: dict[str, Any]) -> None:
         for st in self.stations:
             if type(st).__name__ == a["by"]:
                 st.put_back(a)
@@ -550,6 +562,9 @@ class Game:
         # grund, land och is steg för steg: rådet säger själv varför
         broken = [f for f in advice.changed(self._parts(r.data["order"]), self.followed, self.now, a["follows"])
                   if not a["level"] == f.level == Level.SAVE]
+        if a["level"] == Level.ESCAPE and any(
+                f.axis == "depth" and f.new <= advice.MASTS_M and Level.MISSION <= f.level <= Level.ROUTINE for f in broken):
+            self.drives = (*(t for t in self.drives if self.now - t < advice.DRIVEN_MAX_S), self.now)
         if broken:
             f, level = min(broken, key=lambda f: list(advice.STEPS).index(f.axis) if f.axis in advice.STEPS else 9), \
                 Level(a["level"])

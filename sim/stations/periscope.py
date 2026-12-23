@@ -689,6 +689,7 @@ class PeriscopeWatch(Station):
             elif v.kind == "merchant" and sil:
                 self.game.station(OfficerStation).see_flag(v, desig_, bearing, r)
         if kind == "destroyer" and r_meas < CLOSE_NM and (d := self.down_depth(100)) is not None:
+            self.note("close")
             self.suggest("down_close", "off.suggest.down",
                          {"reason": f"{desig_} är nära.", "why": "close",
                           "designation": desig_, "depth": d}, order=f"djup {d}",
@@ -721,6 +722,7 @@ class PeriscopeWatch(Station):
             self.say("off.periscope.aircraft", {"bearing": bearing, "range": r_meas, "low": low,
                                                 "helo": getattr(v, "helo", False)},
                      kind="contact", alarm=True)
+        self.note("air")
         if (d := self.down_depth(60)) is not None:
             self.suggest("down_air", "off.suggest.down", {"reason": "Flygplan i sikte.", "why": "aircraft",
                                                            "depth": d},
