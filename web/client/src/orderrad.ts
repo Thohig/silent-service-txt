@@ -70,6 +70,9 @@ export class Orderrad {
   /** Raden tar fokus efter varje order; på telefonen inte (tangentbordet skulle fällas upp av en knapp). */
   behallFokus = true;
 
+  /** Tab byter vy. På telefonen (en platta med tangentbord) går den vidare till nästa fält, som i andra sidor. */
+  tabVy = true;
+
   /** Tipset om båtens pilar; borta när vyn har pilarna själv (utsikten, en förstorad panel). */
   readonly pilarna = el("span", "", "← → ↑ ↓ gå i båten · ");
 
@@ -114,7 +117,7 @@ export class Orderrad {
       }
       this.input.value = "";
       this.sand(t);
-    } else if (e.key === "Tab" && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    } else if (e.key === "Tab" && this.tabVy && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();                       // fokus lämnar aldrig orderraden
       this.nasta();
     } else if (e.key === "Escape") {

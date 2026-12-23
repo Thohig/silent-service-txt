@@ -32,3 +32,6 @@ export async function uppdraget(page: Page, nyckel: string): Promise<Locator> {
   await expect(page.locator(".spel section.logg")).toContainText("Du har befälet.", { timeout: 20_000 });
   return rad;
 }
+
+/** Knapparna har stått still så länge att ett tryck räknas (tryck.ts STILLA_MS). */
+export const stilla = (page: Page) => page.waitForTimeout(650);

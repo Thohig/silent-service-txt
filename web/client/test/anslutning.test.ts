@@ -40,6 +40,7 @@ function upp(oppning: Oppning = { op: "create", room: "duell-ovning" }) {
     hello: () => logg.push("hello"),
     sandning: (_s, h) => logg.push(`push ${h.length}`),
     nere: (skal, igen) => logg.push(`nere ${skal} ${igen}`),
+    ovissa: (o) => logg.push(`ovissa ${o.join("|")}`),
   };
   let tid = 0;
   const a = new Anslutning("ws://x/k114", oppning, lyssnare, minne,
@@ -252,6 +253,56 @@ describe("anslutningen efter granskningen", () => {
     expect(logg.at(-1)).toMatch(/^nere förbindelsen dog/);
     sockets[1]!.oppnas();
     expect(JSON.parse(sockets[1]!.sent[0]!)).toMatchObject({ op: "join", token: "fixturens-nyckel" });
+  });
+
+  const inne = () => {
+    const u = upp();
+    u.a.oppna();
+    u.sockets[0]!.oppnas();
+    u.sockets[0]!.tar(fixtur.hello);
+    const sista = fixtur.pushes.find((p) => p.includes('"kapten"],["K-119","kapten"')) ?? fixtur.pushes.at(-1)!;
+    const tom = sista.replace(/"ev":\s*\[.*?\](?=,"|\})/, '"ev":[]');
+    u.sockets[0]!.tar(sista);
+    return { ...u, sista, tom };
+  };
+
+  it("en order utan en sändning efter sig sägs vara oviss när förbindelsen dör, och skickas inte om", () => {
+    const { a, sockets, logg, vanta, sista } = inne();
+    a.order("kurs 090");
+    vanta(2);
+    sockets[0]!.tar(sista);                        // den kom fram
+    a.order("djup 120");
+    a.order("fart 5");
+    sockets[0]!.close(1006);
+    expect(logg.filter((x) => x.startsWith("ovissa"))).toEqual(["ovissa djup 120|fart 5"]);
+    vanta(1);
+    sockets[1]!.oppnas();
+    sockets[1]!.tar(fixtur.hello);
+    expect(sockets[1]!.sent.some((x) => x.includes("command"))).toBe(false);
+    sockets[1]!.close(1006);
+    expect(logg.filter((x) => x.startsWith("ovissa")).length).toBe(1);
+  });
+
+  it("har det tystnat skickas ingen order in i en död lednings buffert, och förbindelsen prövas", () => {
+    const { a, sockets, vanta } = inne();
+    vanta(6);
+    expect(a.order("kurs 090")).toBe(false);
+    expect(sockets[0]!.sent.some((x) => x.includes("kurs 090"))).toBe(false);
+    vanta(3);
+    expect(sockets.length).toBe(2);
+  });
+
+  it("dör den medan en annan kapten är borta märks det ändå", () => {
+    for (const vaknar of [true, false]) {
+      const { a, sockets, vanta } = inne();
+      a.spel.lage = { ...a.spel.lage!, seats: [["K-114", "kapten"], ["K-119", "borta"]] };
+      vanta(25);
+      expect(sockets.length).toBe(1);              // havet väntar på den andra: tystnaden är i sin ordning
+      expect(a.order("kurs 090")).toBe(true);
+      if (vaknar) a.vakna();
+      vanta(vaknar ? 3 : 120);
+      expect(sockets.length).toBe(2);
+    }
   });
 
   it("en ogiltig adress kraschar inte", () => {

@@ -209,3 +209,16 @@ def test_still_the_clock_waits_for_step():
     a, b = run(), run()
     strip = lambda o: [json.loads(x)["push"]["views"] for x in o]  # noqa: E731
     assert strip(a[0]) == strip(b[0]) and strip(a[1]) == strip(b[1])
+
+
+def test_a_frozen_page_comes_back_to_where_the_captain_left_it():
+    """Telefonen släckt eller fliken i bakgrunden: uppehållet räknas som en bildruta, också i en snabbare takt."""
+    e = Ensam("kuba-kort", 5)
+    e.befal()
+    for _ in range(3):
+        e.frame(e.clock.last + 1.0)
+    now = e.game.now
+    e.frame(e.clock.last + 600.0)
+    assert e.game.now - now <= 1
+    e.frame(e.clock.last + 1.0)                    # och sedan går den som vanligt
+    assert e.game.now > now

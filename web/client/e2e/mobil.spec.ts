@@ -2,10 +2,13 @@
 // emulerad telefon är ingen riktig telefon: tangentbordet, hörnen och batteriet provas för hand.
 import { expect, type Page, test } from "@playwright/test";
 import { JAKT_PORT, SERVER_PORT } from "../playwright.config";
-import { DOD_SERVER, felPaSidan } from "./hjalp";
+import { DOD_SERVER, felPaSidan, stilla } from "./hjalp";
 import { Ledning } from "./ledning";
 
-const flik = (p: Page, namn: string) => p.getByRole("tab", { name: namn }).tap();
+async function flik(p: Page, namn: string): Promise<void> {
+  await p.getByRole("tab", { name: namn }).tap();
+  await stilla(p);
+}
 const logg = (p: Page) => p.locator(".mobilspel section.logg");
 const topp = (p: Page, f: string) => p.locator(`.topp .t-${f}`);
 
@@ -65,12 +68,15 @@ test("ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten", asyn
   await expect(ny).toContainText("Ny order: kurs 090");
   await matten(page);
   await expect(topp(page, "kurs")).not.toContainText("▸");                             // inget givet än
+  await stilla(page);
   await ny.getByRole("button", { name: "Ångra" }).tap();
   await expect(ny).toHaveCount(0);
   await page.touchscreen.tap(u.x + u.width * 0.9, u.y + u.height / 2);
+  await stilla(page);
   await ny.getByRole("button", { name: "Ge order" }).tap();
   await expect(ny).toHaveCount(0);
   await expect(topp(page, "kurs")).toContainText("▸ 090", { timeout: 15_000 });
+  await stilla(page);
   await page.getByRole("button", { name: "Halv 10" }).tap();
   await expect(topp(page, "fart")).toContainText("▸ 10", { timeout: 15_000 });
 
@@ -87,6 +93,7 @@ test("ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten", asyn
   await page.locator(".kontakt > button").first().tap();
   await expect(page.locator(".kontakt.vald .orderknapp")).toHaveCount(4);
   await matten(page);
+  await stilla(page);
   await page.locator(".kontakt.vald").getByRole("button", { name: "Lösning", exact: true }).tap();
   await flik(page, "Läget");
   await expect(logg(page).locator(".rad.kapten").last()).toContainText(/S-\d/);
@@ -100,6 +107,8 @@ test("ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten", asyn
   await expect(topp(page, "befal")).toContainText("Starpom", { timeout: 15_000 });
   await expect(page.locator(".hytt .rader")).toContainText("Ni kan lägga undan telefonen.");
   await matten(page);
+  await page.getByRole("button", { name: "Ta befälet" }).scrollIntoViewIfNeeded();
+  await stilla(page);
   await page.getByRole("button", { name: "Ta befälet" }).tap();
   await expect(topp(page, "befal")).toContainText("Ni", { timeout: 15_000 });
   // eld, salva, kärnladdning och nödblåsning är aldrig knappar
@@ -111,6 +120,72 @@ test("ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten", asyn
   expect(fel).toEqual([]);
 });
 
+test("det som flyttar sig under fingret ger ingen order, och frågan ryms alltid", async ({ page }) => {
+  test.setTimeout(300_000);
+  const staende = page.viewportSize()!.width < page.viewportSize()!.height;
+  await page.setViewportSize(staende ? { width: 360, height: 640 } : { width: 640, height: 360 });
+  await page.goto(`/?scenario=konvoj-kort&seed=5&server=${encodeURIComponent(DOD_SERVER)}`);
+  await befalet(page);
+  const kaptenen = logg(page).locator(".rad.kapten");
+  // två snabba tryck på samma ställe, där det första flyttar det som står där
+  const tva = async (x: number, y: number) => {
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(120);
+    await page.touchscreen.tap(x, y);
+    await stilla(page);
+  };
+  await flik(page, "Styr");
+  const u = (await page.locator(".i-gyro svg.urtavla").boundingBox())!;
+  for (const namn of ["Ångra", "Ge order"]) {
+    await page.touchscreen.tap(u.x + u.width * 0.9, u.y + u.height / 2);
+    await stilla(page);
+    const b = (await page.locator(".ruta.ny").getByRole("button", { name: namn }).boundingBox())!;
+    await tva(b.x + b.width / 2, b.y + b.height / 2);
+  }
+  await flik(page, "Kontakter");
+  for (const i of [0, 1, 2]) {                     // också den som rullas fram när den fälls ut
+    const knapp = page.locator(".kontakt > button").nth(i);
+    await knapp.scrollIntoViewIfNeeded();
+    await stilla(page);
+    const b = (await knapp.boundingBox())!;
+    await tva(b.x + 60, b.y + b.height / 2);
+  }
+  await flik(page, "Läget");
+  await expect(kaptenen).toHaveCount(1);           // bara Ge order, en gång
+  await expect(kaptenen).toContainText("kurs 090");
+
+  // en lång fråga och en order som väntar, utan och med tangentbordet uppe: Ja och Nej syns hela
+  await flik(page, "Styr");
+  await page.touchscreen.tap(u.x + u.width * 0.1, u.y + u.height / 2);
+  await page.locator(".fraga").evaluate((f) => {
+    const r = document.createElement("div");
+    r.className = "ruta forslaget prov";
+    r.innerHTML = `<div class="text"><b>Förslag: </b>${"gå ned till 180 meter, jagaren har oss i bäring 045. ".repeat(3)}</div>
+      <div class="val"><button class="ja">Ja</button><button>Nej</button></div>`;
+    f.append(r);
+  });
+  const syns = async () => {
+    for (const b of await page.locator(".prov button").all()) {
+      await expect(b).toBeInViewport({ ratio: 1 });
+      expect(await b.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return [[r.left + 3, r.top + 3], [r.right - 3, r.bottom - 3]].every(([x, y]) => e.contains(document.elementFromPoint(x!, y!)));
+      })).toBe(true);
+    }
+  };
+  await syns();
+  if (!staende) await expect(page.locator(".ruta.ny button").first()).toBeInViewport({ ratio: 1 });
+  await flik(page, "Läget");
+  await page.locator(".mobilspel").evaluate((e, h) => {       // tangentbordet: bara den synliga ytan krymper (mobil/yta.ts)
+    e.style.setProperty("--yta-hojd", `${h}px`);
+    e.classList.add("skriver");
+  }, staende ? 340 : 170);
+  await syns();
+  const falt = page.getByRole("textbox", { name: "Order" });
+  await expect(falt).toBeInViewport({ ratio: 1 });
+  expect((await falt.boundingBox())!.y + 44).toBeLessThanOrEqual(staende ? 340 : 170);
+});
+
 test("menyn och världen på telefonen", async ({ page }) => {
   const fel = felPaSidan(page);
   await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${SERVER_PORT}`)}`);
@@ -120,6 +195,12 @@ test("menyn och världen på telefonen", async ({ page }) => {
   await page.getByRole("option", { name: /Tal/ }).tap();
   await expect(page.getByRole("option", { name: /Tal/ })).toContainText("svenska");
   await matten(page);
+  await page.getByRole("button", { name: "Tillbaka till menyn" }).tap();
+  await page.getByRole("option", { name: "Order och ordlista" }).tap();
+  await page.getByRole("button", { name: "Öppna" }).tap();
+  const bredd = page.viewportSize()!.width;                    // betydelserna i ordlistan ryms
+  expect(await page.locator(".ordlista > *").evaluateAll((e, b) => e.filter((x) => x.getBoundingClientRect().right > b
+    || x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== "inline").map((x) => x.textContent), bredd)).toEqual([]);
   await page.getByRole("button", { name: "Tillbaka till menyn" }).tap();
   await page.getByRole("option", { name: "Norska havet" }).tap();
   await expect(page.locator(".utfalld .beskrivning")).toContainText("Norska havet");
@@ -166,6 +247,7 @@ test("förbindelsen bryts mitt i en jakt: starpom tar över, och kaptenen kommer
     await expect(topp(page, "befal")).toContainText("Ni", { timeout: 15_000 });
     await expect(andra.locator(".platser")).toContainText("K-114: kapten");
     await expect(page.locator(".mobilspel")).toHaveAttribute("data-flik", "styr");        // där kaptenen var
+    await stilla(page);
     await page.getByRole("button", { name: "Halv 10" }).tap();
     await flik(page, "Läget");
     await expect(logg(page).locator(".rad.kapten").last()).toContainText("fart 10");

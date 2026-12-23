@@ -5,8 +5,6 @@ import ORD from "../ord.json";
 import type { Forslag } from "../orderrad";
 
 const M = ORD.mobil;
-/** Så länge (ms) räknas inga tryck på Ja och Nej när frågan bytts: fingret var på väg till den förra. */
-export const NY_FRAGA_MS = 500;
 
 export interface Val { text: string; gor: () => void; ja?: boolean }
 
@@ -30,7 +28,7 @@ export class Fraga {
   private rutor = new Map<Plats, HTMLElement>();
   private nycklar = new Map<Plats, string>();
 
-  constructor(private svara: (t: string) => void, private nu: () => number = () => performance.now()) {
+  constructor(private svara: (t: string) => void) {
     this.el.setAttribute("role", "status");
   }
 
@@ -49,10 +47,9 @@ export class Fraga {
 
   forslag(f: Forslag | null): void {
     this.satt("forslag", f && `${f.fraga}|${f.text}`, () => {
-      const kom = this.nu();
       let svarat = false;
       const ge = (t: string) => () => {          // ett svar per fråga: ett dubbeltryck får inte svara på nästa
-        if (svarat || this.nu() - kom < NY_FRAGA_MS) return;
+        if (svarat) return;
         svarat = true;
         this.svara(t);
         setTimeout(() => { svarat = false; }, 2000);   // ordern kan ha gått förlorad: frågan står kvar

@@ -11,6 +11,10 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   bilder är oförändrade i Actions. macOS: `npm run bilder:uppdatera` på Macen. Linux: artefakten `bilder` ur `tests/ci.py
   bilder=1` (`referens/linux/` och rapportens nya bilder); molnsessionens nätverk släppte inte fram den.
 
+- **Gamla order i en död förbindelse** (granskningen av MV1, 2026-12-23; servern, kaptenens beslut): en order som skickats strax innan
+  förbindelsen dog kan ligga i nätets buffert och verkställas långt senare. Klienten säger nu att den är osäker. För att stänga hålet
+  helt: ett löpnummer eller en ålder i `command`, så att servern kastar en för gammal order, och gärna ett livstecken var 10:e
+  sekund när rummet står still.
 - **Mobilvyn på en riktig telefon** (MV1, 2026-12-23; provad bara i emulerad telefon): iPhone med Safari och helst en Android med
   Chrome. Tangentbordet mot orderfältet (också med förslagsraden), urtaget och hemstrecket stående och liggande, drag och
   nyp på sjökortet utan att sidan rullar, draget på gyrot, släckt skärm och bytt app i 10 s, 1 min och 10 min mitt i en

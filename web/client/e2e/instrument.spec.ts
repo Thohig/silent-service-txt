@@ -2,7 +2,7 @@
 // loggen och besättningen svarar, i översikten och i den stora instrumentvyn, ensam i workern och mot den riktiga servern.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { SERVER_PORT } from "../playwright.config";
-import { DOD_SERVER, felPaSidan } from "./hjalp";
+import { DOD_SERVER, felPaSidan, stilla } from "./hjalp";
 
 /** Punkten på en mätare vid en kompassvinkel, på 60 % av skalans radie (90 av 200 i urtavlans viewBox). */
 async function punkt(urtavla: Locator, vinkel: number): Promise<{ x: number; y: number }> {
@@ -63,6 +63,7 @@ async function klicken(page: Page): Promise<void> {
   await expect(page.locator(".central .i-djup .avlasning")).toBeVisible();
   await expect(page.locator(".central .i-djup .forhandsorder")).toBeHidden();
   const knappar = page.locator(".central .knappar");
+  await stilla(page);
   const periskop = knappar.getByRole("button", { name: "Periskop", exact: true });
   await expect(periskop).toHaveAttribute("aria-disabled", "true");
   await periskop.hover();

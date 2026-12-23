@@ -195,6 +195,8 @@ export class Knappar {
       const av = String(r.skal !== null);
       // aldrig `disabled`: en nedtonad knapp ska gå att fokusera och säga varför
       if (r.el.getAttribute("aria-disabled") !== av) r.el.setAttribute("aria-disabled", av);
+      const o = r.knapp.order(s);
+      if (r.el.dataset["order"] !== o) r.el.dataset["order"] = o;      // tryck.ts: bytt order under pekaren
       const b = this.besked(r, s);
       if (r.el.getAttribute("aria-description") !== b) r.el.setAttribute("aria-description", b);
       r.el.classList.toggle("galler", r.knapp.galler?.(s, skikt) ?? false);

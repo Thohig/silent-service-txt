@@ -5,6 +5,7 @@ import type { Anslutning } from "./anslutning";
 import { el } from "./dom";
 import { heltal, klocka, knDir, kurs } from "./format";
 import { egetOrd, type Forslag, Orderrad } from "./orderrad";
+import { Tryckvakt } from "./tryck";
 import type { Ljudbord } from "./ljud/ljudbord";
 import { type Pinglage, PINGTEXT } from "./ljud/pingar";
 import { type Ljudgrupp, volymsvar } from "./ljud/volym";
@@ -133,6 +134,9 @@ export class Spelskarm {
     this.el.append(this.batremsa.el, this.huvudrad.el, this.mitt, this.logg.el, this.djup.el, this.platser, this.orderrad.el);
   }
 
+  /** Ingen order ur en knapp som just flyttat sig under pekaren (tryck.ts). */
+  protected readonly tryckvakt = new Tryckvakt(this.el);
+
   /** Orderraden får fokus (på telefonen aldrig av sig själv: tangentbordet skulle fällas upp, mobil/skarm.ts). */
   fokus(): void {
     this.orderrad.input.focus();
@@ -141,6 +145,11 @@ export class Spelskarm {
   /** Knappen som lämnar båten eller uppdraget (Klient). */
   lamnaKnapp(knapp: HTMLElement): void {
     this.huvudrad.el.append(knapp);
+  }
+
+  /** Order som kanske aldrig nådde båten: förbindelsen dog innan något svar kom. De skickas inte om av sig själva. */
+  ovissa(order: readonly string[]): void {
+    this.logg.system(this.nu, `Förbindelsen dog innan båten svarade. Det är osäkert om ordern kom fram: ${order.join(", ")}. Se läget innan ni ger den igen.`);
   }
 
   /** Förbindelsen är nere: igen sekunder till nästa försök (0: nu), eller null: den kommer inte tillbaka. */

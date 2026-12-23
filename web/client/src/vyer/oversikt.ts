@@ -277,6 +277,8 @@ export class Oversikt {
     this.kontaktknappar = vag ? new Kontaktknappar(vag, KOLUMNER.length) : null;
     this.tabell.classList.toggle("fallbar", vag !== null);
     this.kortEl.addEventListener("click", (e) => this.kontaktklick(e));
+    // ett dubbelklick på raden markerar inget ord: markeringen skulle ta fokus från orderraden
+    this.kortEl.addEventListener("mousedown", (e) => { if (e.detail > 1) e.preventDefault(); });
     iakttaStorlek(this.el, () => this.storlek(this.el.getBoundingClientRect().width));
     this.el.addEventListener("click", (e) => {
       if (e.defaultPrevented) return;            // klicket var en order på en mätare eller en knapp

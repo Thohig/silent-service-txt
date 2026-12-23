@@ -43,6 +43,7 @@ for (const [lage, width, height] of LAGEN) {
         await flik("Karta");
         await bild(page, n("karta"));
         await flik("Kontakter");
+        await page.clock.runFor(1000);             // knapparna ska ha stått still (tryck.ts)
         await page.locator(".kontakt > button").first().tap();
         await bild(page, n("kontakter"));
         await flik("Hytten");

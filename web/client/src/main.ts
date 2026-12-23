@@ -261,6 +261,7 @@ export class Klient {
         }
         this.skarm.nere(skal, igen);
       },
+      ovissa: (order) => this.skarm?.ovissa(order),
     };
   }
 

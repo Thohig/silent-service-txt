@@ -14,6 +14,10 @@ const FORSTA_S = 60;                     // så länge försöker en ny anslutni
                                          // en död förbindelse efter ping 20 + 20 s)
 const TYST_S = 20;                       // ingen sändning så länge medan rummet går: förbindelsen är död
 const VAKT_S = 5;
+const GRACE_S = 120;                     // så länge väntar havet på en kapten som försvunnit (sim/net.py GRACE_S): då är tystnad väntan
+const TYST_ORDER_S = 5;                  // har ingen sändning hörts så länge medan rummet går skickas ingen order: den hade legat i nätets
+                                         // buffert och kunnat verkställas långt senare
+const SVAR_S = 1;                        // en sändning som kommer så här långt efter ordern visar att förbindelsen levde
 const PLATSEN_TAGEN = "båten har redan en kapten";
 const PLATSEN_TAGEN_S = 8;               // servern tar emot 10 anslutningar i minuten (server/granser.py)
 const VAKNA_IGEN_S = 8;                  // så långt mellan två försök när telefonen tänds och släcks
@@ -60,6 +64,8 @@ export interface Lyssnare {
   overfart?(o: Overfart, ga?: () => void): void;
   /** Förbindelsen är nere; `igen` sekunder till nästa försök, eller null: slut (felet är skälet). */
   nere(skal: string, igen: number | null): void;
+  /** Orderna som ingen sändning följde innan förbindelsen dog: de kan ha gått förlorade (skickas aldrig om av sig själva). */
+  ovissa?(order: readonly string[]): void;
   /** Spelaren har en båt i ett annat hav (H2): fråga om han lämnar den. Utan: `nere` med serverns text. */
   har?(bat: HarBat): void;
   /** Platsen har gått till en annan kapten medan spelaren var borta (7.10): serverns text, och han väljer hav igen. */
@@ -248,6 +254,8 @@ export class Anslutning {
         }
         this.lyssnare.overfart?.(o);
       } else if (this.spel.senast === "push") {
+        // ett svar från besättningen, eller en sändning en stund efter ordern: den kom fram
+        this.obesvarade = handelser.length ? [] : this.obesvarade.filter((o) => this.nu() - o.t < SVAR_S);
         this.lyssnare.sandning(this.spel, handelser);
       }
     };
@@ -256,6 +264,7 @@ export class Anslutning {
       this.ws = null;
       this.stoppaVakt();
       if (this.stangd) return;
+      this.sagOvissa();
       const skal = slutSkal || e.reason || (e.code === 1006 ? "förbindelsen bröts" : `stängd (${e.code})`);
       const o = this.spel.overfart;
       if (o && skal.startsWith(LAMNAT)) {      // utgången ur området: genast in mot nästa
@@ -308,18 +317,31 @@ export class Anslutning {
       return;
     }
     const ws = this.ws, hord = this.senastHord;
-    if (!this.haftHello || !this.gar) return;
+    if (!this.haftHello || !this.hors) return;
     if (this.prov !== null) clearTimeout(this.prov);
     this.prov = setTimeout(() => {
       this.prov = null;
-      if (this.stangd || this.ws !== ws || this.senastHord !== hord || !this.gar) return;
-      // vänta inte på att den döda förbindelsen stängs (det kan ta minuter): släpp den och gå in igen
-      this.ws = null;
-      this.stoppaVakt();
-      ws.close(4000, "ingen sändning");
-      this.lyssnare.nere("förbindelsen dog medan sidan vilade", 0);
-      this.oppna();
+      if (this.ws === ws && this.senastHord === hord && this.hors) this.slapp(ws, "förbindelsen dog medan sidan vilade");
     }, VAKNA_S * 1000);
+  }
+
+  /** Förbindelsen är död fast ingen sagt det. Vänta inte på att den stängs (det kan ta minuter): släpp den och gå in igen. */
+  private slapp(ws: WebSocket, skal: string): void {
+    this.ws = null;
+    this.stoppaVakt();
+    ws.close(4000, "ingen sändning");
+    this.sagOvissa();
+    this.lyssnare.nere(skal, 0);
+    this.oppna();
+  }
+
+  /** Orderna sedan sändningarna sist hördes, med tiden de skickades. */
+  private obesvarade: { t: number; order: string }[] = [];
+
+  private sagOvissa(): void {
+    const o = this.obesvarade.map((x) => x.order);
+    this.obesvarade = [];
+    if (o.length) this.lyssnare.ovissa?.(o);
   }
 
   /** Nästa försök om `s` sekunder; genast om tiden redan gått. */
@@ -338,17 +360,22 @@ export class Anslutning {
   private nastaForsok = Infinity;
   private prov: ReturnType<typeof setTimeout> | null = null;
 
-  /** Rummet går, så sändningarna ska komma: havet väntar bara på en kapten som nyss försvunnit (sim/net.py `going`;
-   *  lediga båtar och båtar i vila står det inte still för, och i världen finns nästan alltid några). */
-  private get gar(): boolean {
+  /** Spelet är igång, så sändningar ska höras förr eller senare (inte efter slutet eller under en överfart). */
+  private get hors(): boolean {
     const l = this.spel.lage;
-    return !!l && !l.over && !this.spel.overfart && l.seats.every(([, p]) => p !== "borta");
+    return !this.stangd && !!l && !l.over && !this.spel.overfart;
   }
 
-  /** Rummet går (alla båtar har befäl) men inget har hörts: förbindelsen är halvöppen. Stäng och försök igen. */
+  /** Så länge får det vara tyst (s). Havet står still bara för en kapten som nyss försvunnit (sim/net.py `going`; inte för
+   *  lediga båtar och båtar i vila), och högst `GRACE_S`. */
+  private get tystS(): number {
+    return TYST_S + (this.spel.lage!.seats.some(([, p]) => p === "borta") ? GRACE_S : 0);
+  }
+
+  /** Inget har hörts fast det borde: förbindelsen är halvöppen. */
   private vakta(ws: WebSocket): void {
-    if (this.ws !== ws || ws.readyState !== 1 || !this.gar) return;
-    if (this.nu() - this.senastHord > TYST_S) ws.close(4000, "ingen sändning");
+    if (this.ws !== ws || ws.readyState !== 1 || !this.hors) return;
+    if (this.nu() - this.senastHord > this.tystS) this.slapp(ws, "ingen sändning");
   }
 
   private stoppaVakt(): void {
@@ -361,11 +388,16 @@ export class Anslutning {
     const t = text.trim();
     if (!t || t.length > MAX_ORDER || !this.ws || this.ws.readyState !== 1 || !this.haftHello) return false;
     const nu = this.nu();
+    if (this.hors && nu - this.senastHord > this.tystS - TYST_S + TYST_ORDER_S) {
+      this.vakna();                              // pröva den genast
+      return false;
+    }
     this.hink = Math.min(TAKT_FOLJD, this.hink + Math.max(0, nu - this.hinkT) * TAKT_PER_S);
     this.hinkT = nu;
     if (this.hink < 1) return false;
     this.hink -= 1;
     this.ws.send(JSON.stringify({ op: "command", a: [t] }));
+    this.obesvarade.push({ t: nu, order: t });
     this.senastSkickad = nu;
     return true;
   }

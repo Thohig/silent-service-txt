@@ -15,8 +15,13 @@ själv; `step(n)` stegar n spelsekunder när provet ber om det, så att samma fr
 from __future__ import annotations
 
 import random
+import time
 
 from sim.net import FRAME_S, Clock, Room
+
+# Så länge (s) utan en titt på klockan har sidan varit fryst (telefonen släckt, fliken i bakgrunden): kaptenen har inte sett
+# något, och uppdraget ska stå där han lämnade det. Workerns titt kommer annars var FRAME_S, och en tung stund under 2 s.
+FROZEN_S = 5.0
 
 __all__ = ["Ensam", "FRAME_S"]
 
@@ -66,9 +71,13 @@ class Ensam:
         return [self.seat] if self.seat.connected else []
 
     def frame(self, now: float | None = None) -> list[str]:
-        """En titt på klockan: stega havet och ge det som ska sändas."""
+        """En titt på klockan: stega havet och ge det som ska sändas. Efter ett långt uppehåll (`FROZEN_S`) går den som
+        efter en bildruta."""
         if self.clock is None or self.still:
             return []
+        now = time.monotonic() if now is None else now
+        if now - self.clock.last > FROZEN_S:
+            self.clock.last = now - FRAME_S
         return [out for _, out in self.clock.frame(now)]
 
     def step(self, seconds: int) -> list[str]:

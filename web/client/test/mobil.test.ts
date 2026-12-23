@@ -6,7 +6,6 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { StatusSnapshot } from "../src/kontrakt";
 import { Startmeny } from "../src/meny";
-import { NY_FRAGA_MS } from "../src/mobil/fraga";
 import { FLIKAR, type Fliknamn, Mobilskarm } from "../src/mobil/skarm";
 import { foljYtan } from "../src/mobil/yta";
 import ORD from "../src/ord.json";
@@ -14,6 +13,7 @@ import { Installningar } from "../src/sidor";
 import { Spel } from "../src/spel";
 import { standard } from "../src/installning";
 import { Tal } from "../src/tal";
+import { STILLA_MS } from "../src/tryck";
 
 const fixtur = (n: string) => JSON.parse(readFileSync(join(process.cwd(), "test", "fixturer", `${n}.json`), "utf8")) as { hello: string; pushes: string[] };
 const M = ORD.mobil;
@@ -89,6 +89,14 @@ describe("ramen", () => {
   });
 });
 
+it("Tab i orderfältet går vidare till nästa fält och byter inte flik (en platta med tangentbord)", () => {
+  const { skarm } = telefon();
+  const e = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+  skarm.orderrad.input.dispatchEvent(e);
+  expect(e.defaultPrevented).toBe(false);
+  expect(skarm.flik).toBe("laget");
+});
+
 describe("styrningen", () => {
   const dra = (skarm: Mobilskarm, namn: string, x: number, y: number) => {
     const bild = skarm.el.querySelector<SVGElement>(`.i-${namn} svg`)!;
@@ -145,15 +153,17 @@ describe("frågan", () => {
       flik(f);
       expect(skarm.fraga.el.textContent).toContain("Förslag: djup 120");
     }
-    knapp(M.ja)!.click();
-    expect(order).toEqual([]);                    // frågan kom just: trycket var på väg till något annat
-    nu += NY_FRAGA_MS + 1;
-    knapp(M.ja)!.click();
-    knapp(M.ja)!.click();
+    const tryck = (t: string) => knapp(t)!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    tryck(M.ja);
+    expect(order).toEqual([]);                    // frågan kom just: trycket var på väg till något annat (tryck.ts)
+    nu += STILLA_MS;
+    tryck(M.ja);
+    tryck(M.ja);
     expect(order).toEqual(["ja"]);
     visa("kurs 200");
-    nu += NY_FRAGA_MS + 1;
-    knapp(M.nej)!.click();
+    tryck(M.nej);
+    nu += STILLA_MS;
+    tryck(M.nej);
     expect(order).toEqual(["ja", "nej"]);
     spion.mockRestore();
     vi.useRealTimers();
@@ -161,6 +171,13 @@ describe("frågan", () => {
 });
 
 describe("förbindelsen", () => {
+  it("order som kanske inte kom fram står i loggen och skickas inte om", () => {
+    const { skarm, order } = telefon();
+    skarm.ovissa(["kurs 090", "djup 120"]);
+    expect(skarm.logg.rader.at(-1)).toContain("osäkert om ordern kom fram: kurs 090, djup 120");
+    expect(order).toEqual([]);
+  });
+
   it("nere: en ruta och en rad, inga order; tillbaka: borta, och kaptenen är där han var", () => {
     const { skarm, spel, order, flik, knapp } = telefon();
     flik("styr");

@@ -242,6 +242,9 @@ först och klienten under "I klienten".
   ställe (knappen, eller inom 3 bildpunkter på mätaren, `SAMMA_STALLE_PX`) är ett (`DUBBELKLICK_S`), och samma order igen inom 3 s räknas inte (`SAMMA_ORDER_S`), så att ett
   dubbelklick aldrig bekräftar en fråga. Inga klick ger order efter slutet, under överfarten, innan befälet eller när
   kaptenen inte är i centralen (`Spelskarm.klickhinder`). Eld, kärnladdning och nödblåsning blir aldrig knappar.
+  **Tryckspärren** (`tryck.ts`, `Tryckvakt`, 2026-12-23, en för hela skärmen): en orderknapp som kommit fram, flyttat, blottats eller bytt
+  order de senaste 0,5 s ger ingen order, inte heller ett tryck där en annan knapp nyss stod, eller andra klicket i ett dubbelklick. En
+  knapp som stått still går direkt. På telefonen gäller den alla knappar utom flikarna.
   **Knapparna på kontakterna** (KN2, 2026-12-23; `vyer/kontaktknappar.ts`, `Oversikt.fall`): ett klick på en kontakts rad fäller ut en
   rad under den med Lösning (`S-3`), Periskop (`periskop S-3`), Följ (`följ S-3`) och Skjutläge (`anfall S-3`; navigatören tar
   båten dit, inget skjuts). Samma rad igen, ett klick någon annanstans eller en annan vy fäller ihop; högst en är utfälld, och
@@ -304,9 +307,11 @@ först och klienten under "I klienten".
   orderraden, rösten, larmen, fjärrskrivaren, resan) men lägger ut allt i fem flikar: Läget (loggen, lägesraden och
   orderfältet), Styr (`styr.ts`), Karta (`karta.ts`, samma `Sjokort` med drag och nyp), Kontakter (`kontakter.ts`, med
   KN2:s knappar) och Hytten (`hytt.ts`: lämna och ta befälet, svara, sova, mässen). I alla flikar: kurs, fart, djup och befäl överst (`topp`), loggens
-  senaste rad och besättningens fråga med Ja och Nej (`fraga.ts`; de första 0,5 s tar en ny fråga inget tryck).
+  senaste rad och besättningens fråga med Ja och Nej (`fraga.ts`).
+  - *Tryck på det som flyttat sig* (`tryck.ts`, `Tryckvakt`, också på datorn): se Knapparna på kontakterna.
   - *Draget* (`Instrument` med `dragen`): gyrot och djupmätaren visar ordern medan fingret drar, och den går först med Ge order. Bara en väntar; en annan
     flik släpper den. En nedtonad knapp säger varför under 4 s när den trycks.
+  - *Trångt*: med tangentbordet uppe och liggande ryms Ja och Nej alltid; frågan står före den dragna ordern och en lång text rullar.
   - *Ytan* (`yta.ts`): höjden följer `visualViewport`, så att tangentbordet aldrig täcker orderfältet; flikarna viker undan medan kaptenen
     skriver. Liggande står frågan och senaste raden i en egen spalt till höger.
   - *Vyer som inte är byggda* (`VYFLIK`): vyns ord säger det i loggen. MV2 och MV3 lägger sin vy i `VYFLIK` och en flik i

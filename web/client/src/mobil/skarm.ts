@@ -54,6 +54,8 @@ export class Mobilskarm extends Spelskarm {
     this.el.className = "mobilspel";
     this.fotKlar = M.fot_klar;
     this.tips = { hjalp: M.hjalp, vyer: M.vyer, logg: M.logg };
+    this.tryckvakt.utom = ".flikar button";
+    this.orderrad.tabVy = false;
     this.fraga = new Fraga((t) => this.orderrad.sand(t));
     const styr = new Styr(this.klick, (_, m) => this.nyOrder(m));
     const karta = new Karta(this.klick);

@@ -41,6 +41,16 @@ function spela(rader: ContactRow[], status: Partial<StatusSnapshot> = {}) {
 beforeEach(() => document.body.replaceChildren());
 
 describe("utfällningen", () => {
+  it("ett dubbelklick på raden markerar inget ord (markeringen tog fokus från orderraden)", () => {
+    const s = spela([k("S-1")]);
+    const ner = (detail: number) => {
+      const e = new MouseEvent("mousedown", { bubbles: true, cancelable: true, detail });
+      s.rad("S-1").querySelector("td")!.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect([ner(1), ner(2)]).toEqual([false, true]);
+  });
+
   it("klick på raden fäller ut under den, samma rad igen fäller ihop, en annan flyttar den", () => {
     const s = spela([k("S-1"), k("S-2")]);
     const forstora = vi.fn();

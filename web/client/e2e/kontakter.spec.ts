@@ -1,7 +1,7 @@
 // Knapparna på kontakterna (KN2, vyer/kontaktknappar.ts): raden fälls ut under kontakten, orderna är de skrivna och
 // besättningen svarar, ensam i workern med konvojen i plottet; i det stora rutnätet och i ett litet fönster.
 import { expect, test } from "@playwright/test";
-import { felPaSidan, uppdraget } from "./hjalp";
+import { felPaSidan, stilla, uppdraget } from "./hjalp";
 
 for (const [namn, viewport] of [["stort", { width: 1600, height: 1000 }], ["litet", { width: 820, height: 640 }]] as const) {
   test(`knapparna på en kontakt, ${namn} fönster`, async ({ page }) => {
@@ -22,6 +22,7 @@ for (const [namn, viewport] of [["stort", { width: 1600, height: 1000 }], ["lite
     await expect(page.locator(".oversikt")).toBeVisible();        // panelen förstorades inte
     await expect(ute.getByRole("button")).toHaveText(["Lösning", "Periskop", "Följ", "Skjutläge"]);
     for (const b of await ute.getByRole("button").all()) await expect(b).toBeInViewport({ ratio: 0.9 });
+    await stilla(page);
     await ute.getByRole("button", { name: "Lösning" }).dblclick();
     await expect(kaptenen.last()).toContainText(nummer);
     await expect(kaptenen).toHaveCount(1);
@@ -42,5 +43,28 @@ for (const [namn, viewport] of [["stort", { width: 1600, height: 1000 }], ["lite
     await logg.click({ position: { x: 5, y: 5 } });
     await expect(ute).toHaveCount(0);
     expect(fel).toEqual([]);
+  });
+}
+
+// Granskningen: dubbelklicket på raden under den utfällda träffade en knapp när raderna flyttade upp.
+for (const viewport of [{ width: 1280, height: 800 }, { width: 1600, height: 1000 }]) {
+  test(`ett dubbelklick på en rad ger ingen order och låter orderraden ha fokus, ${viewport.width} px`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize(viewport);
+    const rad = await uppdraget(page, "konvoj-kort");
+    const kaptenen = page.locator(".logg .rad.kapten"), rader = page.locator(".kontakter tbody tr:not(.utfalld)");
+    await expect.poll(() => rader.count(), { timeout: 30_000 }).toBeGreaterThan(1);
+    await rader.nth(0).locator("td").nth(1).click();
+    await expect(page.locator(".kontakter tr.utfalld")).toBeVisible();
+    await stilla(page);
+    for (const x of [40, 120, 200, 280]) {         // vilken av knapparna det än är som hamnar under pekaren
+      const b = (await rader.nth(1).boundingBox())!;
+      await page.mouse.dblclick(b.x + x, b.y + b.height / 2, { delay: 40 });
+      await expect(rad).toBeFocused();
+      await stilla(page);
+      await rader.nth(0).locator("td").nth(1).click();
+      await stilla(page);
+    }
+    await expect(kaptenen).toHaveCount(0);
   });
 }
