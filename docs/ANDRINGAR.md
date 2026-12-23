@@ -20,6 +20,64 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Mätt:** `kalibrering/README.md`, Norska havets uppdrag. Fingeravtrycket är oförändrat och sparfiler från 8f4df58 går att läsa.
 - **Tester:** `tests/test_norska_uppdrag.py`.
 
+## 2026-12-23 – Mobilvyn: granskningens åtta fynd om trycken
+
+- **Efter kontrollen:** ett drag som börjar brant vrider när fingret går i sidled, skälet döljer inte kurs, fart, djup och befäl, och en
+  kamrat som sagts vara på väg och sänks försvinner från världskartan efter 30 min.
+- **Periskopets knappar** klipps inte längre i liggande läge (`stil.css`; provet i `e2e/mobil.spec.ts`).
+- **I spel (telefonen):** periskopet hoppar inte när en fråga krymper bilden mitt i ett drag, eller när masten kommer upp under fingret.
+  Skälet på en nedtonad knapp ligger aldrig över Ja och Nej, och ett tryck på det tar bara bort det. Ett finger som låg kvar när vyn
+  byttes glöms. Ett lodrätt svep från horisontremsan vrider inget. Korten i mässen och sonarns tid tar täta tryck. Ringer telefonen i
+  tornet finns knappen Svara.
+- **Var:** `mobil/drag.ts` (ytan låst vid dragets början, `isPrimary`, `lostpointercapture`), `utsikt.ts`, `sonar.ts`, `rummen.ts` (samma
+  kort är samma knapp), `vyer/knappar.ts` (`skalplats`), `Klickorder.ge` (`samma`). Datorns vyer är oförändrade.
+- **Tester:** ett per fel i `test/mobilvyer.test.ts`; draget och skälet också i `e2e/mobil.spec.ts`.
+
+## 2026-12-23 – Världskartan: granskningens nio fynd
+
+- **I spel:** en båt ur en värld sparad före kartan har läget och kamraterna som staben redan sagt. En kamrat som varit i vårt hav och
+  gått tillbaka står på kartan igen. En kamrat i vår order som sänks ger ett telegram, inte två. `Tab` ur kartan går tillbaka till hytten
+  när kaptenen är där och starpom har befälet, och till hytten när överfarten började med kartan öppen. Foten säger tangenterna.
+- **Var:** `Game._recall_world`, `WorldTheatre._comrades_told`, `_missing_comrades`, `phase_told`; klientens `Spelskarm.stoppa` (tidtagaren
+  som blev kvar), `starpomVaktar`.
+- **Tester:** ett per fel i `tests/test_varldskartan.py`, `test/varldskarta.test.ts` och `test/overfart.test.ts`.
+
+## 2026-12-23 – Mobilvyn MV3: alla datorns vyer på telefonen
+
+- **I spel (telefonen):** Centralen är vägen till allt: periskopet, rodret, sonarn, kartbordet, ubåten, avdelningarna, telegrammen och i
+  världen världskartan. **Avdelningarna:** en knapp per rum, och kaptenen går dit. **Mässen:** tryck på ett kort i handen för att lägga
+  eller slå med det. **Ubåten:** djupprofilen eller systemen. **Världskartan** går att öppna också under en överfart.
+- **Inget står längre som "finns inte i mobilvyn än".** Ordet `telegram` visar bara telegrammen under Läget.
+- **Var:** `mobil/centralen.ts`, `rummen.ts`, `ubat.ts`, `varlden.ts`. Ingen ny order, `sim/` är orört, datorns vyer ser ut som förut.
+- **Mätt:** ensamspelets väntan och Pythons minne i emulerad telefon (`web/README.md`, Storleken och starttiden).
+- **Tester:** `test/mobilvyer.test.ts`, `e2e/mobil.spec.ts`. Provat i emulerad telefon, inte på en riktig (`docs/TODO.md`).
+
+## 2026-12-23 – Mobilvyn MV2: utsikten och sonarn
+
+- **I spel (telefonen):** en ny flik, Centralen, med stationerna. **Periskop och brygga:** dra i bilden så vrids periskopet eller blicken
+  med fingret, nyp för hög och låg förstoring, tryck på horisontremsan för att vrida dit; knappar för periskop upp och ned, svep, foto,
+  förut och periskopdjup. **Sonar:** vattenfallet med en bäring som dras eller trycks fram; under det står vem som hörs där och
+  kontaktens fyra knappar. Liggande fyller bilden bredden tills besättningen frågar något.
+- **Draget är kaptenens hand** på periskopet, som datorns pilar: högst fyra order i sekunden, ingen rad i loggen. Aktiv sonar går först
+  efter Ge order, med en varning om vad den kostar. Tornet öppnar utsikten.
+- **Var:** `mobil/centralen.ts`, `utsikt.ts` (ärver `Utsikt`), `sonar.ts` (ärver `Sonar`), `drag.ts`. Ingen ny order, `sim/` är orört, och
+  datorns vyer ser ut som förut.
+- **Tester:** `test/mobilvyer.test.ts`, `e2e/mobil.spec.ts`. Provat i emulerad telefon, inte på en riktig.
+
+## 2026-12-23 – En värld V3: världskartan
+
+- **I spel:** en karta över de fyra haven, vägarna mellan dem och passen, med datum, läge och våra andra båtar vid namn. Den öppnas med
+  `världskartan` (också `världskarta`, `världen`), från skrivbordet i hytten, också under en överfart, och överst under VÄRLDEN i
+  menyn. Under överfarten går den egna båten längs vägen.
+- **Ombord är kartan så gammal som sambandet.** Ordern vid inträdet säger var våra andra båtar är, och ändringarna kommer i högst ett
+  samlat telegram per sambandstillfälle. Kartan skriver när staben sade det. I menyn syns läget nu.
+- **Aldrig på kartan:** fienden, beredskapen, jakter, lägen i havet, vems båten är, eller att en båt omplacerats.
+- **Undantaget** från regeln om inga nya vyer (kaptenens ja 2026-12-22) står i `CLAUDE.md`. Verkstaden `ui/` har den inte.
+- **Var:** `sim/world_map.py` (ny), `Knowledge.fleet`, `campaign.WorldTheatre` (`comrades`), `server/varldslaget.py` (`comrades`,
+  `map_boats`), klientens `varldskarta.ts`, `vyer/varldskarta.ts` och `menykarta.ts`. `PROTOCOL` och sparfilernas version är oförändrade.
+- **Mätt:** ~1 kB per båt med elva andra båtar ute, bara när kartan ändrats (förut inget). Menyns svar öppnar inget stängt hav.
+- **Tester:** `tests/test_varldskartan.py`, `test/varldskarta.test.ts`, `e2e/varldskarta.spec.ts`, bilderna `varldskarta-*`.
+
 ## 2026-12-23 – 9.4: rättelser efter granskningen (Clydes uppdrag)
 
 - **Fyrarna:** besättningen och staben räknar nu likadant. Fyrarna syns ofta redan där ordern kommer, och radion föreslog då rapporten

@@ -12,6 +12,7 @@ import type { Overfart, Spel } from "../spel";
 import { avdelning, rumFor } from "./batremsa";
 import type { Klickorder } from "./instrumentorder";
 import { Rumsknappar } from "./rumsknappar";
+import { iVarlden } from "./varldskarta";
 import type { Vy } from "./vy";
 
 const H = ORD.hytt;
@@ -56,16 +57,22 @@ export class Avdelningar implements Vy {
   readonly samtal = el("div", "samtal");
   readonly lapp = el("div", "lapp");
   private s: StatusSnapshot | null = null;
+  /** Rader om tangenter och skrivna order (telefonen har knappar i stället). */
+  protected tangenter = true;
+  /** I hytten: världskartan på skrivbordet (V3), bara i världen. */
+  readonly kartrad = el("button", "kartrad", ORD.varldskarta.hytten);
 
   /** Knapparna för det kaptenen kan göra i rummet han är i (KN3). */
   readonly knappar: Rumsknappar | null;
 
-  /** svara: kaptenen lyfter luren (`svara` som order, med rad i loggen). vag: klicken på knapparna. */
-  constructor(private svara: () => void = () => {}, vag: Klickorder | null = null) {
+  /** svara: kaptenen lyfter luren (`svara` som order, med rad i loggen). vag: klicken på knapparna. karta: världskartan. */
+  constructor(private svara: () => void = () => {}, vag: Klickorder | null = null, karta: (() => void) | null = null) {
+    this.kartrad.type = "button";
+    this.kartrad.addEventListener("click", () => karta?.());
     this.knappar = vag ? new Rumsknappar(vag) : null;
     this.bord.hidden = true;
     this.lapp.hidden = true;
-    this.el.append(el("div", "tak", this.skylt), this.rubrik, this.rader, ...(this.knappar ? [this.knappar.el] : []), this.bord,
+    this.el.append(el("div", "tak", this.skylt), this.rubrik, this.rader, this.kartrad, ...(this.knappar ? [this.knappar.el] : []), this.bord,
       this.marks, this.lapp, this.fot, this.samtal);
   }
 
@@ -104,8 +111,9 @@ export class Avdelningar implements Vy {
     this.el.dataset["rum"] = rum;
     text(this.skylt, m ? H.skylt_massen : hytt ? H.skylt : `${a.ru} · ${a.namn.toLowerCase()}`);
     this.rubrik.replaceChildren(el("b", "", m ? H.rubrik_massen : hytt ? H.rubrik : `${a.nummer} ${a.namn.toUpperCase()}`.trim()),
-      o ? "" : ` ${m ? H.order_massen : hytt ? H.order : PILARNA}`);
+      o || !this.tangenter ? "" : ` ${m ? H.order_massen : hytt ? H.order : PILARNA}`);
     this.visaRader(s, vy, a.text);
+    this.kartrad.hidden = !hytt || !iVarlden(spel);
     this.el.classList.toggle("med-knappar", this.knappar?.visa(spel) ?? false);
     this.bord.hidden = !m;
     if (m) this.visaBord(s);
@@ -169,16 +177,20 @@ export class Avdelningar implements Vy {
       c.deck > 0 ? kort(c.trump, "trumf") : el("span", "trumffarg", c.trump.slice(-1)),
       el("span", "antal", String(c.deck)));
     const par = c.table.map(([a, f]) => el("div", "par", kort(a!, "anfall"), f ? kort(f, "forsvar") : null));
-    const hand = c.hand.map((namn, i) => el("div", `handkort${c.playable[i] ? " spelbar" : ""}`,
-      el("b", "nummer", String(i + 1)), kort(namn)));
+    const hand = c.hand.map((namn, i) => this.handkort(namn, i, c));
     const mig = marke(0);
     this.bord.replaceChildren(
       el("div", "motspelarna", ...motspelare),
       el("div", "duken", leken, el("div", "omgangen", ...par)),
       el("div", `egen${mig ? ` ${mig}` : ""}`, el("span", "marke", mig === "anfaller" ? "◆" : mig === "forsvarar" ? "◇" : ""),
         el("div", "handen", ...hand)),
-      el("div", "tur", turText(c)),
-      el("div", "givar", `givar ${c.played} · durak ${c.lost}${s.time_scale > 1 ? "" : ` · ${H.langsamt}`}`));
+      el("div", "tur", this.tangenter ? turText(c) : turText(c).replace(/ \((lägg|slå) 3\)/, "")),
+      el("div", "givar", `givar ${c.played} · durak ${c.lost}${s.time_scale > 1 ? "" : ` · ${this.tangenter ? H.langsamt : ORD.mobil.rummen.langsamt}`}`));
+  }
+
+  /** Ett kort i kaptenens hand, med numret han skriver. */
+  protected handkort(namn: string, i: number, c: CardTable): HTMLElement {
+    return el("div", `handkort${c.playable[i] ? " spelbar" : ""}`, el("b", "nummer", String(i + 1)), kort(namn));
   }
 
   // ---------------------------------------------------------------- foten, telefonen och beslutet
@@ -206,13 +218,13 @@ export class Avdelningar implements Vy {
     if (s.command !== "starpom") {               // kaptenen har befälet: vakthavandes kallelse (off.call_room)
       if (kallelse) {
         this.samtal.classList.add("ringer");
-        this.samtal.replaceChildren(el("span", "plat", "☎ CENTRALEN"), ` ${kallelse} (Esc)`);
+        this.samtal.replaceChildren(el("span", "plat", "☎ CENTRALEN"), ` ${kallelse}${this.tangenter ? " (Esc)" : ""}`);
       } else this.samtal.replaceChildren();
       return;
     }
     if (s.phone === "ring") {
       this.samtal.classList.add("ringer");
-      this.samtal.replaceChildren(el("span", "plat", "☎ RINGER"), ` ${H.ringer}`);
+      this.samtal.replaceChildren(el("span", "plat", "☎ RINGER"), ` ${this.tangenter ? H.ringer : ORD.mobil.hytten.ringer}`);
     } else if (s.decision) {
       const [vem, vad] = s.decision.split(" föreslår ");
       this.samtal.replaceChildren(el("span", "plat", "ERT BESLUT"), ` ${s.decision}. `, el("b", "ja", "ja"), " verkställer · ",
@@ -222,7 +234,7 @@ export class Avdelningar implements Vy {
         s.decision_why ? el("div", "citat", `»${s.decision_why}«`) : "", el("div", "vantar", H.beslut));
     } else if (s.phone === "lamp") {
       this.samtal.classList.add("lampan");
-      this.samtal.replaceChildren(` ${H.lampan}`);
+      this.samtal.replaceChildren(` ${this.tangenter ? H.lampan : ORD.mobil.hytten.lampan}`);
     } else {
       this.samtal.replaceChildren();
     }

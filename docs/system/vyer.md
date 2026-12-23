@@ -308,8 +308,8 @@ först och klienten under "I klienten".
   T-5 finns ombord (`stations/council.py`, se `docs/system/besattning.md`). Sonaren säger om sjunkbomberna
   "troligen signalsjunkbomber, eller skarpa långt bort" när den inte kan avgöra (kvaliteten i loggen).
 - **Mobilvyn** (MV1, 2026-12-23; `web/client/src/mobil/`, bara webbklienten på en telefon): `Mobilskarm` ärver `Spelskarm` (loggen,
-  orderraden, rösten, larmen, fjärrskrivaren, resan) men lägger ut allt i fem flikar: Läget (loggen, lägesraden och
-  orderfältet), Styr (`styr.ts`), Karta (`karta.ts`, samma `Sjokort` med drag och nyp), Kontakter (`kontakter.ts`, med
+  orderraden, rösten, larmen, fjärrskrivaren, resan) men lägger ut allt i sex flikar: Läget (loggen, lägesraden och
+  orderfältet), Centralen (`centralen.ts`, stationerna, MV2), Styr (`styr.ts`), Karta (`karta.ts`, samma `Sjokort` med drag och nyp), Kontakter (`kontakter.ts`, med
   KN2:s knappar) och Hytten (`hytt.ts`: lämna och ta befälet, svara, sova, mässen). I alla flikar: kurs, fart, djup och befäl överst (`topp`), loggens
   senaste rad och besättningens fråga med Ja och Nej (`fraga.ts`).
   - *Tryck på det som flyttat sig* (`tryck.ts`, `Tryckvakt`, också på datorn): se Knapparna på kontakterna.
@@ -320,8 +320,21 @@ först och klienten under "I klienten".
   - *Trångt*: med tangentbordet uppe och liggande ryms Ja och Nej alltid; frågan står före den dragna ordern och en lång text rullar.
   - *Ytan* (`yta.ts`): höjden följer `visualViewport`, så att tangentbordet aldrig täcker orderfältet; flikarna viker undan medan kaptenen
     skriver. Liggande står frågan och senaste raden i en egen spalt till höger.
-  - *Vyer som inte är byggda* (`VYFLIK`): vyns ord säger det i loggen. MV2 och MV3 lägger sin vy i `VYFLIK` och en flik i
-    `FLIKAR`, eller öppnar den från en knapp. Stilen står sist i `stil.css` under `.mobilspel`.
+  - *Vyerna under Centralen* (`UNDER`, MV2) har ingen egen flik; fliken går tillbaka till stationerna. Knapparna står överst
+    (liggande: till vänster), så att en fråga aldrig flyttar dem, och liggande tar bilden hela bredden när ingen frågar.
+  - *Utsikten* (`utsikt.ts`, ärver `Utsikt`): draget sätter `malVrid` efter bildens synfält, och bilden följer fingret (`sikte`) tills
+    besättningen svarat, högst 3 s. Vridningen är kaptenens hand (ingen Ge order), ihopslagen till 4/s. Med masten nere byter draget föremål.
+  - *Sonarn* (`sonar.ts`, ärver `Sonar`): bäringen är vyns egen. Den som hörs där är kontaktraden inom 6°, en hållen före en tappad.
+    Kontaktens knappar har fast plats, så att vattenfallet inte flyttar sig.
+  - *Centralen* (MV3) är vägen till alla vyer: utsikten, Styr, sonarn, kartan, ubåten, avdelningarna, telegrammen och i världen världskartan.
+    Datorns vyord fungerar som skrivna order (`VYFLIK`): `hytt` öppnar fliken Hytten, `telegram` visar Läget med bara telegrammen
+    och en knapp till hela loggen, `logg` hela loggen. Loggboken har ingen egen vy här, för Läget är redan loggen över hela ytan.
+  - *Avdelningarna* (`rummen.ts`, ärver `Avdelningar`): en knapp per rum är den skrivna ordern (`gå maskinrummet`). Går kaptenen mellan rummen
+    står vyn kvar; tillbaka i centralen öppnas Centralen. I mässen är korten i handen knappar (`lägg 3`, `slå 3`); ett tryck gäller
+    kortet, inte numret (`data-nyckel`), och bara Ta upp, Klar eller Ny giv som gäller nu syns.
+  - *Ubåten* (`ubat.ts`, ärver `Ubat`): djupprofilen eller hela systemtavlan, en i taget, och knappar för djupskalan och tiden.
+  - *Världskartan* (`varlden.ts`): den smala kartan också liggande (datorns text blir för liten), öppen också under en överfart.
+  - Stilen står sist i `stil.css` under `.mobilspel`.
 - **Utsikten** (`utsikt`, `brygga`, `periskopbild`; `ui/lookout.py`, bryggan och periskopet i `docs/system/utkik.md`).
   I klienten (M4.10–4.13, `web/client/src/vyer/utsikt.ts`, `utsiktritning.ts`, `siluett.ts`, `utkik.ts`) är
   utsikten SVG: okularet (periskopet låg 32°/hög 8°, kikaren 7°) som en rund lins med sikte, gradering och
@@ -336,3 +349,20 @@ först och klienten under "I klienten".
   terminalens ord är desamma (prövade mot Python i `utsikt.json`). Periskopets tangenter är kaptenens hand (order utan
   rad i loggen, vridningen ihopslagen till högst 4/s, en nedhållen tangent en order; mellanslaget och ↓ tar över en
   väntande vridning); blicken, kikaren och valet är vyns egna.
+- **Världskartan** (En värld V3, bara i webbklienten; `web/client/src/varldskarta.ts` ritningen, `vyer/varldskarta.ts` ombord,
+  `menykarta.ts` i menyn): de fyra haven, vägarna och passen över en egen grov kustlinje, "ej i skala", med datum och läge överst. Den
+  egna båten är fylld och flyttas med restiden under en överfart; kamraternas båtar står vid namn i det hav staben skickat dem till,
+  eller på vägen. Det valda havet står också som text, med allt kartan visar där.
+  - *Orden* `världskarta`, `världskartan`, `världen`, raden på skrivbordet i hytten (också på väg) och raden överst under VÄRLDEN i
+    menyn. Inte i Tab-ordningen. `Esc` eller samma ord: vyn kaptenen kom från; `Tab`: översikten
+    (på väg, eller i ett rum medan starpom har befälet: tillbaka dit kaptenen är). ← → väljer hav, som foten på datorn säger; i
+    menyn går Enter till havet i listan. Kaptenen byter inte plats, och servern får inte veta att kartan är öppen.
+  - *Två källor som aldrig blandas.* Ombord: det båten hört. Läget och båtarna står i ordern när kaptenen går in (VÅRA ANDRA BÅTAR),
+    och ändringarna kommer samlade i högst ett telegram per sambandstillfälle; en båt som är borta sägs vara det först när den varit
+    det i 30 min. `Knowledge.fleet` (`sim/world_map.py`) minns det med tiden, och kartan skriver "enligt staben den 26, kl. 14.00": en
+    båt som ligger djupt har en gammal karta. I menyn: `batar` och `pa_vag` i `/k114/omraden`, ur det lobbyn redan vet
+    (`WorldState.map_boats`), utan att öppna något hav. En båt vars kapten är borta är dämpad i ett dygn och sedan inte med.
+  - *Aldrig:* fiendens lägen, beredskapen, jakter, lägen i havet, id:n, ägare, eller att en båt omplacerats (den syns som en överfart).
+  - *Sändningen:* vyn `world_map` skickas bara när den ändrats (~1 kB med elva andra båtar) och bara i världen, som ren JSON utan
+    klassnamn, så att en sida från före kartan läser vidare. `PROTOCOL` är oförändrad.
+  - *Passen* är egna element (`g[data-pass=bjorno|giuk]`, platsen i `PASS`), så att en båt i ett pass (V4) har någonstans att stå.

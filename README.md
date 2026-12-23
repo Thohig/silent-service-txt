@@ -56,6 +56,9 @@ You have **one boat at a time**. Choose another sea and the menu asks once wheth
 it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in
 your cabin; in the guarded passes you choose deep and slow, or fast, and if you were heard the enemy is ready for you.
 
+**The world map** (`världskartan`, on the desk in your cabin, or in the menu) shows the four seas, the routes and where our other
+boats are. On board it knows only what the staff has told you in orders and signals, and says when.
+
 **Tasks:** you get an order as you go in, and the staff sends a new one when it is done: reconnoitre, photograph, follow a ship or
 watch a post, and in war also attack. Alone in a sea you can ask for one yourself (`begär uppdrag`, or `begär uppdrag spaning`).
 
@@ -87,11 +90,12 @@ Firefox) or on a phone. The menu page is under 1 MB; the world runs on the game'
 downloads about 9 MB more (Python and numpy, which it runs in the browser), and after that it is cached.
 
 - `Tab` enlarges the next panel, `Esc` goes back to the control room, `PageUp` scrolls the logbook, `ctrl+l` toggles sound. Alarms, hydrophone and background have separate volumes in the settings.
-- On a phone the same game has its own view with tabs along the bottom: the log and written orders, steering, the chart,
-  contacts and your cabin. Course, speed, depth and who has command are always at the top, and the crew's questions with
+- On a phone the same game has its own view with tabs along the bottom: the log and written orders, the control room (sonar, periscope, the boat,
+  her compartments, the world map), steering, the chart, contacts and your cabin. Course, speed, depth and who has command are always at the top, and the crew's questions with
   yes and no show under every tab. Drag a needle and press "Ge order" to give the order. If the screen goes dark, the first
-  officer takes command in the world, and you are back on board when you return. The sonar waterfall, the lookout, the boat
-  and the compartments are still for the computer only.
+  officer takes command in the world, and you are back on board when you return. Turn the periscope by dragging the
+  picture, and drag a bearing across the sonar waterfall to hear who is there. In the
+  mess, tap a card to play it.
 - You can walk through the boat: with an empty order line `←` `→` take you to the next compartment (torpedo room, bunks and
   mess, control room, radio room, engine room), `↑` up the tower and `↓` back to the control room. Each room has its own life in text and sound: tubes being
   reloaded, the turbine, Morse and Radio Moscow, the hatch and the weather. The boat at the top shows

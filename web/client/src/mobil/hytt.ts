@@ -10,6 +10,7 @@ import type { Klickorder } from "../vyer/instrumentorder";
 import { fast, Knappar } from "../vyer/knappar";
 import { lagesrader } from "../vyer/oversikt";
 import { MASSEN, SOV } from "../vyer/rumsknappar";
+import { iVarlden } from "../vyer/varldskarta";
 
 const H = ORD.mobil.hytten;
 
@@ -18,8 +19,10 @@ export class Hytt {
   private rader = el("div", "rader");
   private knappar: Knappar;
   private s: StatusSnapshot | null = null;
+  private kartan: HTMLButtonElement;
+  private rummet: HTMLButtonElement;
 
-  constructor(vag: Klickorder, lamna: HTMLElement) {
+  constructor(vag: Klickorder, lamna: HTMLElement, karta: () => void, rummet: () => void) {
     const har = (vem: string) => () => this.s?.command === vem;
     const borta = () => this.s?.command !== "starpom" && this.s?.captain_at !== "central";
     this.knappar = new Knappar(vag, true, [{ namn: ORD.mobil.flikar.hytten, knappar: [
@@ -29,7 +32,15 @@ export class Hytt {
       fast("lamna", H.lamna, "starpom har befälet", { visas: () => this.s?.command !== "starpom" }),
       fast("lagesrapport", H.rapport, "lägesrapport"), SOV, MASSEN,
     ] }]);
-    this.el.append(this.rader, this.knappar.el, lamna);
+    const k = (ord: string, gor: () => void) => {
+      const b = el("button", "orderknapp", ord);
+      b.type = "button";
+      b.addEventListener("click", gor);
+      return b;
+    };
+    this.kartan = k(H.kartan, karta);
+    this.rummet = k(H.rummet, rummet);
+    this.el.append(this.rader, this.knappar.el, el("div", "vyknappar", this.kartan, this.rummet), lamna);
   }
 
   lamna(): void {
@@ -38,7 +49,8 @@ export class Hytt {
 
   visa(spel: Spel): void {
     const s = spel.vyer.status, o = spel.overfart;
-    this.knappar.el.hidden = o !== null;
+    this.knappar.el.hidden = this.rummet.hidden = o !== null;
+    this.kartan.hidden = !iVarlden(spel);
     const rader: [string, string, string][] = [];          // tonen, etiketten, texten
     if (o) {
       const vad = o.vantar ? H.vantar : H.pavag;
@@ -60,8 +72,6 @@ export class Hytt {
       if (rum && rum.captain_at === s.captain_at && s.captain_at !== "central") {
         if (s.captain_at !== "cabin" && s.captain_at !== "mess") rader.push(["rubrik", "", avdelning(rumFor(s.captain_at)).namn]);
         for (const l of rum.lines) rader.push([l.tone, "", l.text]);
-        if (s.captain_at === "mess") rader.push(["dim", "", H.bordet]);
-        if (s.captain_at === "torn") rader.push(["dim", "", H.utsikten]);
       }
       this.knappar.visa(spel);
     }

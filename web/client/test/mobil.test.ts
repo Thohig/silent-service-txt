@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Mobilvyn (MV1, src/mobil/): flikarna, Ge order efter ett drag, frågan i alla flikar, avbrottet, hytten, det som inte är
-// byggt än, och att eld, salva, kärnladdning och nödblåsning aldrig är knappar.
+// Mobilvyn (MV1, src/mobil/): flikarna, Ge order efter ett drag, frågan i alla flikar, avbrottet, hytten, vyernas
+// ord, och att eld, salva, kärnladdning och nödblåsning aldrig är knappar.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -82,18 +82,28 @@ describe("ramen", () => {
     expect(skarm.flik).toBe("laget");
   });
 
-  it("vyerna som inte är byggda säger det, de andra öppnar sin flik", () => {
+  it("alla datorns vyer finns: ordet öppnar vyn, och fliken den står under lyser", () => {
     const { skarm, order } = telefon();
-    for (const [ord, namn] of [["sonar", "Sonarns vattenfall"], ["ubåten", "Ubåten"], ["utsikt", "Utsikten"]] as const) {
+    const vyer: [string, Fliknamn, Fliknamn][] = [["sjökort", "karta", "karta"], ["sonar", "sonar", "centralen"], ["ubåten", "ubat", "centralen"],
+      ["utsikt", "utsikt", "centralen"], ["avdelningarna", "rummen", "centralen"], ["hytt", "hytten", "hytten"], ["logg", "laget", "laget"]];
+    for (const [ord, vy, under] of vyer) {
       skarm.order(ord);
-      expect(skarm.logg.rader.at(-1)).toContain(`${namn}`);
-      expect(skarm.logg.rader.at(-1)).toContain("finns inte i mobilvyn än");
+      expect(skarm.flik, ord).toBe(vy);
+      expect(skarm.el.querySelector(`.f-${under}`)!.getAttribute("aria-selected"), ord).toBe("true");
     }
-    skarm.order("sjökort");
-    expect(skarm.flik).toBe("karta");
-    skarm.order("logg");
-    expect(skarm.flik).toBe("laget");
+    skarm.order("världskartan");                 // utanför världen finns den inte
+    expect(skarm.logg.rader.at(-1)).toContain(ORD.varldskarta.utanfor);
     expect(order).toEqual([]);
+  });
+
+  it("telegrammen: Läget med bara remsorna, och knappen tillbaka till hela loggen", () => {
+    const { skarm, knapp } = telefon();
+    skarm.order("telegram");
+    expect(skarm.flik).toBe("laget");
+    expect(skarm.logg.el.classList.contains("bara-telegram")).toBe(true);
+    knapp(M.telegram.allt)!.click();
+    expect(skarm.logg.el.classList.contains("bara-telegram")).toBe(false);
+    expect(knapp(M.telegram.allt)).toBeUndefined();
   });
 });
 

@@ -7,6 +7,7 @@ from ...headquarters import MAX_PER_WINDOW
 from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported, TasksOrdered, TransferOrdered,
                       TelegramReceived)
 from ...ownship import ANTENNA_DEPTH
+from ...world_map import FleetWord
 from .common import (
     RECEIVE_S, VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, garble,
 )
@@ -132,7 +133,7 @@ class ReceptionMixin:
 
     def _radiogram(self, msg, via: str) -> None:
         """Ett radiogram från staben (`radiogram.RadioMessage`): texten och det flaggorna säger."""
-        self._telegram(msg.text, via)
+        self._telegram(msg.text, via, world=msg.world)
         if "nuclear" in msg.flags or "war" in msg.flags:
             self.game.bus.publish(NuclearOrderRead(self.now, msg.flags.get("nuclear"),
                                                    msg.flags.get("war"),
@@ -161,10 +162,10 @@ class ReceptionMixin:
         self.hq.read_order(msg.flags)
         self._radiogram(msg, "mast")
 
-    def _telegram(self, text: str, via: str = "mast", **more) -> None:
+    def _telegram(self, text: str, via: str = "mast", world: FleetWord | None = None, **more) -> None:
         self.delivered.append(text)
         self.received += 1
-        self.game.bus.publish(TelegramReceived(self.now, text, "telegram", self.received))
+        self.game.bus.publish(TelegramReceived(self.now, text, "telegram", self.received, world))
         self.say("radio.message", {"text": text, "telegram": self.received, "via": via,
                                    "telegram_kind": "telegram", "read_aloud": text, **more},
                  kind="info", alarm=True)

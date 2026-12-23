@@ -97,8 +97,8 @@ test("startsidan när servern ligger nere: menyn säger det, försöker igen och
   await expect(page.getByRole("option", { name: HAV.etikett })).toBeVisible();
   expect((Date.now() - start) / 1000, "menyn väntar inte på servern").toBeLessThan(10);
   await expect(page.locator(".startmeny .nere")).toContainText("Servern svarar inte just nu", { timeout: 20_000 });
-  // bara världen, sidorna och färgerna: inga uppdrag och inga rum
-  expect(await page.getByRole("option").count()).toBe(ORD.meny.omraden.length + 4);
+  // bara världen, världskartan (V3), sidorna och färgerna: inga uppdrag och inga rum
+  expect(await page.getByRole("option").count()).toBe(ORD.meny.omraden.length + 5);
   await expect(page.getByRole("option", { name: /nytt rum$/ })).toHaveCount(0);
   const nere = page.getByText(/Kommer inte fram|Det gick inte/);
   await page.getByRole("option", { name: HAV.etikett }).dblclick();

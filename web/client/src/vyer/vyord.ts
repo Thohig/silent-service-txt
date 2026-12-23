@@ -22,11 +22,11 @@ export const PANELORD: Record<string, string> = { instrument: "instrument", inst
 export const VYRAD = "Översikten är centralen: instrumenten, sjökortet, sonar och ubåten. Tab förstorar panelerna i tur "
   + "och ordning (också ett klick eller ordet: instrument, sjökort, sonar, ubåt), Esc tillbaka. Ni kan gå i båten: med tom "
   + "orderrad ← → till nästa avdelning, ↑ till tornet (utsikten), ↓ eller Esc till centralen; också gå radiohytten, gå 4 eller "
-  + "ett klick på båten överst. Pilarna ↑ ↓ hämtar tidigare order när raden har text.";
+  + "ett klick på båten överst. I världen öppnar världskartan kartan över haven och våra andra båtar. Pilarna ↑ ↓ hämtar tidigare order när raden har text.";
 
 /** Handbokens rader om vyerna och tangenterna (ersätter ord.json handbok.vyer och tangenterna Tab och Esc). */
 export const HANDBOK_VYER: [string, string] = ["Vyer", "central (översikten) · instrument · sjökort · sonar · ubåt · "
-  + "utsikt (tornet) · avdelningarna (hytt) · logg (loggboken) · telegram"];
+  + "utsikt (tornet) · avdelningarna (hytt) · världskartan (i världen) · logg (loggboken) · telegram"];
 export const HANDBOK_TANGENTER: Record<string, string> = {
   Tab: "förstora nästa panel i översikten (instrumenten, sjökortet, sonar, ubåten)",
   Esc: "till centralen, översikten (från loggboken till vyn under den)",

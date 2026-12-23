@@ -58,6 +58,8 @@ LEAD_RECENT_S = 24 * 3600.0         # verklig tid: en spelare räknas så länge
 W_SAVE_S = 60.0                     # verklig tid: har bara världstiden ändrats sparas filen högst så ofta (haven har den också)
 SEEN_KEPT = 2000                    # så många mottagna händelsers id minns lobbyn
 RECOVERED_CAPTAINS = 1000           # återskapad ur haven: numren börjar här, så att ingen får ett som redan finns i ett hav
+ABOARD_S = 60.0                      # verklig tid: så länge efter sitt senaste livstecken räknas kaptenen som ombord (V3)
+GONE_HIDDEN_S = 24 * 3600.0          # … och så länge står hans båt kvar på menyns världskarta
 WAR_END, DEPLOYED = "krigsslut", "driftsattning"
 
 
@@ -428,6 +430,29 @@ class WorldState:
         """Båtnamnen som är upptagna i de andra haven och på väg mellan dem."""
         return sorted({n for k in self.boats if k != key for n in self._names(k)} | {name for _, name, _ in self.crossing()})
 
+    def comrades(self, key: str) -> list[list]:
+        """Båtarna i de andra haven och på väg mellan dem, till havet `key` (V3, världskartan): [namnet, havet, målet eller
+        None]. En båt på väg räknas bara där. Aldrig ägaren, läget i havet eller varför båten går."""
+        sailing = {p["owner"]: [p["bag"]["name"], p["bag"]["from"], p["bag"]["to"]] for p in self._posts()}
+        return sorted([*sailing.values(), *([name, k, None] for k, boats in self.boats.items() if k != key
+                                            for h, (name, _) in boats.items() if h not in sailing)], key=lambda b: b[0])
+
+    def _posts(self) -> list[dict]:
+        return list(self.crossings.posts.values()) if self.crossings else []
+
+    def map_boats(self) -> tuple[dict[str, list[dict]], list[dict]]:
+        """Båtarna som menyn visar dem (V3): per hav, och de på väg. `borta`: kaptenen är inte ombord (dämpad på kartan); efter
+        `GONE_HIDDEN_S` står båten inte alls. Bara namnen och haven: `/k114/omraden` läser den som vill."""
+        now, posts = self.clock(), self._posts()
+        sailing = {p["owner"] for p in posts}
+
+        def row(name: str, seen: float) -> dict[str, Any]:
+            return {"namn": name, "slag": "spelare", **({"borta": True} if now - seen > ABOARD_S else {})}
+        seas = {k: sorted((row(name, seen) for h, (name, seen) in self.boats.get(k, {}).items()
+                           if h not in sailing and now - seen <= GONE_HIDDEN_S), key=lambda r: r["namn"]) for k in self.areas}
+        return seas, sorted(({**row(p["bag"]["name"], p["due"]), "fran": p["bag"]["from"], "till": p["bag"]["to"]}
+                             for p in posts if now - p["due"] <= GONE_HIDDEN_S), key=lambda r: r["namn"])
+
     def captain(self, h: str, same: Iterable[str] = ()) -> str:
         """Kaptenens nummer i världen: spelarens (SHA-256), annars det som en annan nyckel från samma nät har, annars ett nytt."""
         who = self.captains.get(h) or next((self.captains[o] for o in same if o in self.captains), None)
@@ -445,7 +470,7 @@ class WorldState:
         ändrats ger ingen ny `rev` och ingen ny order. `namn` (V2) kan ändras utan en ny `rev`."""
         return {"op": "varlden", "rev": self.rev, "nummer": self.number, "w": self.w, "lage": self.phase, "steg": self.steps,
                 "nyheter": [{"id": i, "hav": k} for k, i in self.news.items()], "slut_w": self.end_w,
-                "slut_nara": self.ending, "forra": self.last, "namn": self.names_away(key)}
+                "slut_nara": self.ending, "forra": self.last, "namn": self.names_away(key), "kamrater": self.comrades(key)}
 
     def why(self, h: str) -> str | None:
         """Varför spelarens förra värld slutade, om han hade en båt i den och inte fått veta det."""

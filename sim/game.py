@@ -21,7 +21,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, TypeVar
 
-from . import phrases, russian
+from . import phrases, russian, world_map
 from .chart import ChartView
 from .profile import ProfileView
 from .sonar_view import SonarView
@@ -53,6 +53,7 @@ from .stations import DEFAULT_STATIONS, NavigationStation, Station
 from .goals import NuclearFired, PeaceBroken, council_summary, report_summary
 from .theatre import task_summary
 from .truthlog import TruthLog
+from .world_map import WorldMapView
 
 S = TypeVar("S", bound=Station)
 V = TypeVar("V")
@@ -190,6 +191,20 @@ class Game:
         # en sparfil från före B1 har loggbokens början kvar på havets, fast båten gick in senare
         if self.world.separate and (t := self.world.boarded_t(self.boat.id)):
             self.logbook.start_t = t
+        self._recall_world()
+
+    def _recall_world(self) -> None:
+        """En sparfil från före världskartan (V3): det staben redan sagt läggs in i kunskapen (båtarna som meddelats i havet,
+        läget), med tiden telegrammet kom. Ett hav sparat senare har alltid läget ur ordern, och då görs inget."""
+        fleet, boarded = self.knowledge.fleet, self.world.mission.get("boarded_t", {}).get(self.boat.id)
+        theatre = getattr(self.scenario, "theatre", None)
+        if fleet.phase is not None or boarded is None or self.world.epoch is None or not hasattr(theatre, "phase_told"):
+            return
+        heard = [e for e in self.knowledge.telegrams if e.kind == "telegram"]
+        for name in self.knowledge.friendly_boats:
+            fleet.here(max((e.t for e in heard if f"{name} HAR GÅTT IN" in e.text), default=boarded), name, True)
+        fleet.phase, since = theatre.phase_told(self.world, self.boat)
+        fleet.phase_t = boarded if since <= boarded else min((e.t for e in heard if e.t >= since), default=since)
 
     def to_state(self) -> dict:
         """Spelet som JSON-vänlig dict: hela havet, med världen och alla båtar (`Sea.to_state`)."""
@@ -838,6 +853,15 @@ class Game:
         captain_at = self.status().captain_at
         at = room_of(captain_at)
         return build_rooms(captain_at, [i for st in self.stations for i in st.room_items(at)])
+
+    # ------------------------------------------------------------------ världskartan
+    def world_map(self) -> WorldMapView | None:
+        """Världskartan (V3): det staben sagt om världens läge och våra andra båtar. None utanför världen."""
+        theatre = self.scenario.theatre if self.scenario is not None else None
+        if self.world.epoch is None or theatre is None or theatre.adef is None:
+            return None
+        return world_map.build(self.knowledge.fleet, theatre.adef.key, self.scenario.boat_name,
+                               first_day(self.scenario), self.start_clock, self.now)
 
     # ------------------------------------------------------------------ status
     def status(self) -> StatusSnapshot:
