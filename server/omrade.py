@@ -38,9 +38,10 @@ och ut (med spelarnyckelns och adressens hash, som lobbyn skickar med `enter`), 
 sanningen efter varje steg (skarpa skott, sänkningar, hemkallelser, krisen). `k114-admin batar` frågar processen
 (`AreaProcess.ask`, svaret som ram av sorten `a`), och `starta-om` byter huvudfilen mot en kopia (`Areas.restart`).
 
-Inga namn eller adresser i filen: havet, båtarna och ägarnas nycklar som SHA-256 (`docs/FLERSPEL.md` § 4). Men sedan V3
-står kaptenernas egen text där: orderna som de skrevs (journalen) och `fel`-texten, också i kopiorna och arkivet; om
-det får vara så är ett beslut som väntar (`docs/TODO.md`, Beslut). Fröet går aldrig
+Inga namn eller adresser i filen: havet, båtarna och ägarnas nycklar som SHA-256 (`docs/FLERSPEL.md` § 4). Av
+kaptenernas egen text står där bara det uppspelningen behöver (SP1): orderna i journalen, bara så långt bak som den äldsta
+kopian (`_forget_text`), utan det som inte är order (`CommandRegistry.readable`), och början av `fel`-texten
+(`sim.net.MARK_CHARS`). Arkivet har ingen av dem (`sparande.without_text`). Fröet går aldrig
 till klienten: det bygger havets sanning (kalendern, konvojerna, botten). Hälsningens `seed` är ett eget nummer
 (`Area.public`, telegrammets nummer).
 """
@@ -62,7 +63,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Container, Iterator
 
 from sim.epok import INCIDENT_GAP_S
-from sim.net import IDLE_LEAVE_S, SHARED_SCALE_CAP, Clock, Room, Seat
+from sim.net import IDLE_LEAVE_S, MARK_CHARS, SHARED_SCALE_CAP, Clock, Room, Seat
 from sim.overfart import AREA_NAMES, PASS_AREAS
 from sim.ownship import boat_name
 from sim.sea import Sea
@@ -90,6 +91,7 @@ BEAT_S = 5.0                   # så ofta säger processen att den går, också 
 ALIVE_S = 8.0                  # hörs den inte så länge hänger den: inget livstecken till klienterna (under forbindelse.LIFE_S)
 SAVE_EVERY_GAME_S = 300.0       # området sparas under spelet var 5:e spelminut (en process kan dö utan att hinna spara)
 SAVE_MIN_REAL_S = 30.0          # … men högst var 30:e verklig sekund (i hög tidskomprimering)
+SAVES_GAP_S = 600.0             # så glest antecknas sparningarna i filen (`Area._forget_text`)
 MARK_SAVE_GAP_S = 30.0          # en markering (`fel`) sparar genast, men högst var 30:e verklig sekund: fler går med nästa
 
 
@@ -342,6 +344,8 @@ class Area:
         self.reports: list[dict] = []
         self.counted = [0, 0]
         self._up_t, self._up_w, self._up_boats, self._unsaved = -1e9, -1, {}, False
+        # när området sparades och journalens löpnummer då (glest, `_forget_text`): hur långt bak orderna behövs
+        self.saves: list[list] = []
         self.rebuilt = False                        # havet byggdes om på världens dag när det öppnades (V2, `_rebuild`)
         # ägarna (SHA-256) i tidigare epoker som inte fått veta att deras värld slutat, med skälet ("havet",
         # "driftsattning"): en kapten som är borta under två epoker får veta det när han kommer tillbaka
@@ -463,7 +467,11 @@ class Area:
         self.seen = [s["seen"] for s in seats] + pad
         self._carry(state)
         room.journal, room.journal_seq = list(state["journal"]), state["journal_seq"]
-        room.marks = list(state["marks"])
+        room.marks = [{**m, "text": str(m.get("text", ""))[:MARK_CHARS]} for m in state["marks"]]     # hela texten före SP1
+        for row in room.journal:
+            if row[3] == "fel" and isinstance(row[4], str):
+                row[4] = row[4][:MARK_CHARS]
+        self.saves = [list(x) for x in state.get("sparade") or ()]
         self.counted = list(state["handelser"]["raknade"])
         self.shooters = dict(state.get("skyttar") or {})
         self._gone = [s for s in room.seats if s.claimed and not s.starpom]
@@ -540,6 +548,7 @@ class Area:
                 seat.claimed, seat.starpom, seat.starpom_t = True, True, g.now
                 room.move_out(n, bag["transfer"], bag["moved"])
         room.journal.clear()                        # uppspelningen börjar i det nya havets fil
+        self.saves = []
         self.rebuilt = True
         now = sea_date(self.key, 0, room.games[0].world.epoch.start, room.games[0].start_clock)
         self.events.write("ombyggd", omrade=self.key, epok=self.epoch, fran=began, till=now, batar=len(rows))
@@ -579,7 +588,7 @@ class Area:
         print(f"{self.key}: epok {epoch} slut ({why}){f', arkiverad i {where}' if where else ''}", file=sys.stderr)
         room = self._build(seed)
         self.epoch = epoch + 1 if self.world is None else self.world["nummer"]
-        self.former, self.why, self.reports, self.counted = former, why, [], [0, 0]
+        self.former, self.why, self.reports, self.counted, self.saves = former, why, [], [0, 0], []
         self.last = {"epok": epoch, "skal": why, "datum": date}
         self.ended_t, self.captains, self._addr_captain = None, {}, {}
         self.events.write("epok", omrade=self.key, epok=self.epoch, skal=why, datum=date)
@@ -1286,11 +1295,22 @@ class Area:
                 and real - self._saved_real_t >= SAVE_MIN_REAL_S)
 
     # ------------------------------------------------------------------ sparfilen
+    def _forget_text(self) -> None:
+        """Före varje sparning (SP1): orderna i journalen från före den äldsta filen som en uppspelning kan börja ur stryks
+        (`Store.oldest_start`; en kopia har minst raderna från den senaste sparningen före sin tid)."""
+        now = self.store.now()
+        oldest = self.store.oldest_start()
+        if oldest is not None and (old := [x for x in self.saves if x[0] <= oldest]):
+            self.room.forget_orders(old[-1][1])
+            self.saves = self.saves[len(old) - 1:]
+        if not self.saves or now - self.saves[-1][0] >= SAVES_GAP_S:
+            self.saves.append([now, self.room.journal_seq])
+
     def _head(self) -> dict:
         room, now = self.room, time.time()
         return {"format": FORMAT, "version": VERSION, "key": self.key, "seed": self.room.seed,
                 "saved": now, "public": self.public, "sea_s": room.games[0].world.time,
-                "journal": room.journal or [], "journal_seq": room.journal_seq, "marks": room.marks or [],
+                "journal": room.journal or [], "journal_seq": room.journal_seq, "marks": room.marks or [], "sparade": self.saves,
                 "posts": list(self.posts.values()), "arrived": self.arrived, "fransagna": list(self.taken.values()),
                 "epoch": self.epoch, "code_epoch": EPOCH, "former": self.former, "why": self.why,
                 "omplaceringar": self.moves.state(), "forra": self.last,
@@ -1324,6 +1344,7 @@ class Area:
     def save(self) -> None:
         """Hela området till filen, packat och atomärt (en halv fil blir aldrig kvar), med säkerhetskopior
         (`server/sparande.py`), och läget bredvid."""
+        self._forget_text()
         self.store.save(self.state_parts())
         self._saved_game_t, self._saved_real_t = self.room.games[0].now, time.monotonic()
         self._write_summary()
@@ -1469,6 +1490,10 @@ def _check(state: dict) -> None:
             isinstance(r, dict) and isinstance(r.get("id"), str) and r.get("slag") in ("skott", "lugn")
             and all(isinstance(r.get(k), int) for k in ("i", "t", "rev", "kvitt")) for r in told["rader"]):
         raise bad("handelser")
+    saves = state.get("sparade") or []              # får saknas (före SP1)
+    if not isinstance(saves, list) or not all(isinstance(x, list) and len(x) == 2 and all(
+            isinstance(v, (int, float)) for v in x) for x in saves):
+        raise bad("sparade")
     shooters = state.get("skyttar") or {}           # får saknas (före 2026-12-22)
     if not isinstance(shooters, dict) or not all(
             isinstance(s, dict) and isinstance(s.get("bat"), int) and isinstance(s.get("spelare"), str)
@@ -1580,7 +1605,7 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                     elif op == "close":
                         break
                 except Exception as e:              # en rad som inte går att läsa: nästa
-                    print(f"{area.key}: order {row[:200]!r}: {type(e).__name__}: {e}", file=sys.stderr)
+                    print(f"{area.key}: en order från lobbyn: {type(e).__name__}: {e}", file=sys.stderr)      # aldrig raden
         finally:
             stop.set()                              # stäng, eller lobbyn är borta: alltid sparat
 

@@ -30,6 +30,9 @@ uppspelningen i markeringens egen kopia (`--fel N` utan `--fore`) prövas marker
 
 Hämta filen från servern (agenterna når aldrig servern; kommandot står i `kalibrering/README.md`, Spela upp).
 
+Journalen har orderna så långt bak som den äldsta kopian (SP1, docs/SERVER.md § 3): text som inte var en order står som "…",
+och en fil ur arkivet har ingen text och går inte att spela upp.
+
 Exempel:
     uv run python kalibrering/spela_upp.py ~/.local/state/k114/omraden/karibien.json.gz --lista
     uv run python kalibrering/spela_upp.py karibien.json.gz --fel -1 --fore 10m --efter 5m --orakel --sanning
@@ -192,6 +195,8 @@ class Replay:
         seat: Seat = room.seats[n]
         game = room.games[n]
         if kind == "order":
+            if value is None:
+                raise UppError(f"ordern i rad {row[0]} är struken: texten sparas inte så länge (docs/SERVER.md § 3)")
             game.command(value)
         elif kind == "in":
             seat.connect()
@@ -234,7 +239,7 @@ class Replay:
 
     def mark(self, n: int, t: int, text: str) -> None:
         b = self.room.games[n].boat.state
-        m = next((m for m in self.marks if m["t"] == t and m["boat"] == n and m["text"] == text), None)
+        m = next((m for m in self.marks if m["t"] == t and m["boat"] == n and (m["text"] or None) == (text or None)), None)
         if m is None:
             note = "(markeringen finns inte kvar i filen)"
         else:
@@ -242,7 +247,7 @@ class Replay:
             self.drift.append((m, d))
             note = "följer sparfilen" if d < 1e-4 and abs(b.depth - m["pos"][2]) < 0.05 else \
                 f"AVVIKER: {d:.3f} nm och {b.depth - m['pos'][2]:+.1f} m från det antecknade"
-        self.out(f"{self.prefix(n)} FEL «{text}» — {note}")
+        self.out(f"{self.prefix(n)} FEL «{text or ''}» — {note}")
 
     def tick(self, free: bool = False) -> bool:
         """En sekund i havet, som `Room.advance`; falskt om havet stod still (ingen kapten, `free` utan journal)."""
@@ -350,6 +355,7 @@ def plan(path: Path, mark: int | None = None, before_s: int = 0) -> tuple[AreaFi
         raise UppError(f"ingen markering {mark}: filen har {len(marks)}") from None
     target = m["t"] - before_s
     first = newest.state["journal"][0][0] if newest.state["journal"] else newest.seq + 1
+    first = max([first] + [r[0] + 1 for r in newest.state["journal"] if r[3] == "order" and r[4] is None])     # strukna
     usable = [f for f in files if f.sea_s <= target and f.seq >= first - 1]
     if not usable:
         raise UppError(f"ingen fil bredvid är sparad före t={target} med journalen kvar efter sig (äldsta: "

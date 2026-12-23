@@ -50,6 +50,7 @@ CAPTAIN_TAKES = "jag har befälet"
 # är antecknat. Ordet och svaret går till klienten genom `web/exportera.py` (ord.json `fel`).
 MARK_WORD = "fel"
 MARK_REPLY = "Antecknat."
+MARK_CHARS = 80                # så mycket av kaptenens text sparas (SP1, docs/SERVER.md § 3)
 MARKS_KEPT = 100               # markeringarna i ett område (de äldsta går först)
 JOURNAL_KEPT = 50_000          # rummets journal (`Room.journal`): det som ändrar havet utanför spelets egna steg
 # Mot den som håller havet för de andra (planens A3, kaptenens beslut 2026-12-20), i verklig tid (`Room.real_s`):
@@ -221,7 +222,7 @@ class Seat:
             self.room.note(self.n, note)
             self.noted += 1
             return
-        self.room.record(self.n, "order", text)
+        self.room.record(self.n, "order", self.host.game.registry.readable(text))
         self.host.game.command(text)
 
     def touch(self) -> None:
@@ -304,7 +305,9 @@ class Room:
 
     def record(self, n: int, kind: str, value: Any = None) -> None:
         """En rad i journalen (om rummet för en): [löpnummer, världens tid, plats (-1: rummet), slag, värde].
-        Löpnumret (`journal_seq`, det senaste) räknas genom hela havet: en sparfil vet vilka rader den redan har med."""
+        Löpnumret (`journal_seq`, det senaste) räknas genom hela havet: en sparfil vet vilka rader den redan har med.
+        En order står som `CommandRegistry.readable` skriver den, och bara så länge en uppspelning kan behöva den: sedan är
+        värdet None (`forget_orders`)."""
         if self.journal is None:
             return
         self.journal_seq += 1
@@ -312,9 +315,19 @@ class Room:
         if len(self.journal) > JOURNAL_KEPT:
             del self.journal[:len(self.journal) - JOURNAL_KEPT]
 
+    def forget_orders(self, seq: int) -> None:
+        """Texten i orderna till och med rad `seq` stryks (SP1): ingen sparad fil är så gammal att uppspelningen behöver
+        dem. Raderna står kvar, så att den ser att de saknas."""
+        for row in self.journal or ():
+            if row[0] > seq:
+                break
+            if row[3] == "order":
+                row[4] = None
+
     def note(self, n: int, text: str) -> dict:
         """Kaptenen på plats n skrev `fel <text>`: tiden, båten och texten (och var båten låg, för den som spelar upp
         området: följer uppspelningen sparfilen?). Säger inget till spelet."""
+        text = text[:MARK_CHARS]
         g = self.games[n]
         b = g.boat.state
         mark = {"t": g.world.time, "boat": n, "id": g.boat.id, "clock": g.clock_str(), "text": text,

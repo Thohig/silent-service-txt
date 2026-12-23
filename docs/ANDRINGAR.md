@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – SP1: det kaptenerna skriver sparas bara så länge det behövs
+
+- **För spelarna:** servern glömmer orderna när ingen kopia av havet behöver dem längre (oftast efter ett halvt dygn), sparar inte text som inte är
+  en order, och kortar `fel`-texten till 80 tecken. När en värld är slut sparas havet men inte det kaptenerna skrev. Händelseloggen gallras efter
+  30 dygn. Det står i klarspråk i README på båda språken.
+- **Uppspelningen är som förut:** samma rapporter ur sparfilen (tre frön i `tests/test_spelarnas_text.py`); bara citatet i "förstod inte «…»" på en rad med
+  flera order skiljer. Den når så långt bak som den äldsta kopian, och en arkiverad fil går inte att spela upp förbi en order.
+- **Rättat under bygget:** gick en order inte att läsa skrev områdets process raden till serverns logg, med text och ibland spelarens nyckel. Nu bara felet.
+- **Var:** `CommandRegistry.readable`, `Room.forget_orders`, `Area._forget_text`, `sparande.without_text`, `Store.oldest_start`, `handelser.prune`,
+  `Server.prune_logs`. Att stryka texten ur en fil med åtta båtar tar 0,04 s. Sparfilens format är oförändrat (ett nytt fält, `sparade`, som får saknas).
+- **Gamla arkiv på servern** rensas inte: en fråga till kaptenen i `docs/TODO.md`.
+
 ## 2026-12-23 – 9.6: Norska havets uppdrag
 
 - **I spel (världens Norska hav):** staben har tre nya uppdrag.

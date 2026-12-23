@@ -62,6 +62,12 @@ högst i tid 10; ensam går sömnen och mässen fortare. Ligger ditt hav främst
 så att de andra hinner ikapp. Har ingen varit i havet på åtta timmar kan staben ha flyttat er till världens dag: båten är som du
 lämnade den, men plotten och uppgiften börjar om. Starpom säger det när du kommer ombord.
 
+**Det servern sparar.** Inget namn, ingen e-post och ingen nätadress. Servern känner igen din webbläsare på ett avtryck av nyckeln och
+minns båten. Orderna du skriver sparas så länge de behövs för att räkna om havet efter ett fel, oftast ett halvt dygn, och högst 30 dygn
+i ett hav där någon spelar. Skriver du något som inte är en order sparas det inte. Skriver du `fel …` för att anmäla ett fel sparas de 80
+första tecknen tills världen tar slut: skriv inget privat där. Servern för också en logg över vem som gick in och sköt, med avtryck i
+stället för namn; den gallras efter 30 dygn. När en värld är slut sparas havet, men inte det du skrev.
+
 **En båt åt gången.** Väljer du ett annat hav medan du har en båt ute frågar menyn en gång om du lämnar den; platsen blir
 då ledig, och det går inte att ångra. Vill du ta med båten går du dit med den (Överfarten). Den som sänkts eller gått hem
 väljer hav igen.

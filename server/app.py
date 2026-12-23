@@ -89,6 +89,7 @@ ADMIN_MAX = 1 << 16
 MOVED_REASON = "omplacerad genom omröstning"
 KICKED = "servern tog er ur spelet: starpom har befälet"     # `k114-admin sparka` (klienten försöker inte igen)
 SAILED = "båten har lämnat området"                          # en överfart (7.7): klienten går in i nästa område
+PRUNE_LOGS_S = 3600.0          # så ofta ser lobbyn efter gamla rader i händelseloggen (`handelser.prune`)
 NOTED_EVERY_S = 3600.0         # en rad `nekad` i händelseloggen per spärr och timme
 
 
@@ -233,6 +234,7 @@ class Server:
         self._kicked: set[int] = set()              # anslutningarna i områdena som `k114-admin sparka` tog ut
         self._noted: dict[tuple[str, str], float] = {}
         self._status: tuple[float, tuple, str] | None = None
+        self._pruned = -math.inf
         self.lock = None                            # låset i datamappen (`hold_lobby_lock`), medan `run` går
 
     def health(self) -> dict:
@@ -302,8 +304,23 @@ class Server:
 
     async def life_clock(self) -> None:
         while True:
+            self.prune_logs()
             await asyncio.sleep(LIFE_CHECK_S)
             self.life()
+
+    def prune_logs(self) -> None:
+        """Händelseloggens gamla rader (SP1), högst en gång i timmen: lobbyns egen, och de områdens vars process är borta (en
+        som går gallrar sin egen när den skriver). Inget område startar under tiden: lobbyn gör en sak i taget."""
+        now = time.monotonic()
+        if now - self._pruned < PRUNE_LOGS_S:
+            return
+        self._pruned = now
+        names = {p.name.split(".")[0] for p in handelser.files(self.root)}
+        for name in sorted(names - set(self.areas.open)):
+            try:
+                handelser.prune(self.root, name)
+            except OSError as e:
+                print(f"händelseloggen {name}: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
 
     def _seat_for(self, first: dict, ip: str) -> Seat:
         op = first.get("op")

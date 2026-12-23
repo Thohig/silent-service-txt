@@ -160,8 +160,25 @@ slumpade bitar), sparar den i `localStorage` (`k114.spelare`, en per server) inn
 alltid in med den (`"player"`). Servern skapar aldrig nyckeln: utan en (eller med något som inte ser ut som en) svarar
 den "ingen spelarnyckel: ladda om sidan". Båten hör till nyckeln: samma båt tillbaka, och ingen annan nyckel får den;
 en spelare utan båt får en båt som ingen äger, i ett fullt område en övergiven (nedan), annars "området är fullt". Sparfilen har nyckelns SHA-256 och när
-båten senast hade sin kapten, inga adresser eller namn; sedan V3 också rummets journal med kaptenens order som de
-skrevs och `fel`-texten (ett beslut väntar: `docs/TODO.md`).
+båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skriver bara det uppspelningen behöver
+(Spelarnas text, nedan).
+
+**Spelarnas text** (SP1, 2026-12-23): det en kapten skriver sparas bara så länge havets uppspelning behöver det.
+
+- **Orderna** står i rummets journal så länge en kopia finns att spela upp dem från: när området sparas stryks texten i order äldre än
+  den äldsta kopian (`Area._forget_text`, `Store.oldest_start`; raden står kvar utan text). Med tolv kopior, högst en i timmen, är det
+  oftast ett halvt dygn. Ett hav som går har aldrig order äldre än 30 dygn. Ett hav som ingen öppnar sparas inte om: dess text står kvar
+  tills någon går in eller världen börjar om.
+- **Text som inte är en order** sparas inte: den står som "…" (`CommandRegistry.readable`). "…" får samma svar av besättningen ("Kapten?"), så
+  uppspelningen ger samma rapporter; bara citatet i "förstod inte «…»" på en rad med flera order skiljer. En felskrivning nära en order
+  ("kusr 090") och en order som besättningen frågar om står kvar: svaret beror på den.
+- **`fel`-texten** sparas till de 80 första tecknen (`sim.net.MARK_CHARS`); en längre text från före SP1 kortas när havet öppnas.
+- **Kopiorna** (`kopior/`, `fel/`) följer huvudfilen: en kopia äldre än 30 dygn tas bort när en ny tas (`sparande.TEXT_KEPT_S`), men de tre
+  nyaste säkerhetskopiorna står kvar hur gamla de än är.
+- **Arkivet** har ingen text alls: ordertexten och `fel`-texten stryks när filen läggs där (`sparande.without_text`; epoker, ombyggda och
+  ersatta hav). Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
+  men inte att spela upp förbi en order. Arkiv från före SP1 rensas inte av koden (kaptenens beslut, `docs/TODO.md`).
+- **Prov:** `tests/test_spelarnas_text.py`.
 
 **Flera båtar i ett område** (M5.4, `server/omrade.py`, `sim/net.py`): ett område har 8 båtar (`BOATS`). De som ingen
 haft väntar i vila utanför havet (`Sea.rest`) och kostar inget; den som går in tar en, och dess patrull börjar då
@@ -280,8 +297,8 @@ spelens egna steg (kaptenernas order, kaptenen in och ut, starpom, vilan, nya b�
 50 000 senaste raderna), och den sparas med området (filens version 5). En kapten som skriver `fel <kort text>` får
 "Antecknat." (`noted` i sändningen); rummet antecknar tiden, båten, texten och var båten låg (`Room.note`, de 100
 senaste), området sparas genast (högst var 30:e sekund, `MARK_SAVE_GAP_S`) och en kopia läggs i `omraden/fel/` (de 20
-senaste, följer med epoken till arkivet).
-Inga spelare och inga nycklar i markeringen, bara kaptenens egen text (högst 200 tecken). `spela_upp.py` spelar upp
+senaste, högst 30 dygn; följer med epoken till arkivet, utan texten).
+Inga spelare och inga nycklar i markeringen, bara början av kaptenens egen text (80 tecken). `spela_upp.py` spelar upp
 filen med journalen som servern spelade den; kommandot som hämtar filerna står i `kalibrering/README.md`.
 
 **Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`), och
@@ -365,7 +382,8 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
 - **Händelseloggen** (`server/handelser.py`): en fil per område och en för lobbyn, `$STATE_DIRECTORY/logg/<område>.jsonl`
   och `logg/lobby.jsonl`, en JSON-rad per händelse med tiden (UTC) och havets tid. Varje fil har en skrivare (områdets
   process, eller lobbyn) och roteras vid 2 MB (`<namn>.1.jsonl` … `.5.jsonl`, den äldsta faller bort): högst ~12 MB per
-  fil, och gamla rader försvinner av sig själva. I området: `in` och `ut` (med `sparkad` eller `vantan`), `skott` (en
+  fil. Rader äldre än 30 dygn gallras (SP1, `handelser.prune`, `KEPT_S`), högst en gång per dygn av den som skriver filen och en gång i
+  timmen av lobbyn för de hav som är stängda. I området: `in` och `ut` (med `sparkad` eller `vantan`), `skott` (en
   skarp torped ur en båt, inte övningstorpeder), `sankt` (vems torped), `bat_sankt` (av vem), `hemkallad` (`skal`: `egen_bat`,
   `fredsbrott`, `skott_i_fred`, `karnladdning`), `kris` (ett steg i krisens kalender, och `kris`/`krig` när läget ändras, med
   `tippad`: båtarna och spelarna som tippade det), `fel` (markeringens nummer, aldrig texten), `lamnad` (för ett annat hav), `slut` (en spelares patrull är

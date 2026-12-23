@@ -1,0 +1,250 @@
+"""Det kaptenerna skriver (SP1, docs/SERVER.md § 3): texten sparas bara så länge havets uppspelning behöver den, arkivet har
+den inte, `fel`-texten är kort, och händelseloggens rader är borta efter 30 dygn."""
+import gzip
+import json
+import time
+
+import pytest
+
+from server import handelser, omrade, sparande
+from server.app import Server
+from server.handelser import EventLog
+from server.omrade import Area, area_path
+from server.spelare import new_key
+from sim.net import MARK_CHARS
+from sim.orders import UNREADABLE
+from tests.test_spela_upp import _Clock, _cmd, _Reports, _tool
+
+DAY = 86400.0
+SECRET = "Anna bor i Lund 5"                      # något en kapten kan råka skriva på orderraden
+
+
+@pytest.fixture
+def real(monkeypatch):
+    """Verklig tid åt sparandet."""
+    class T:
+        t = 1_800_000_000.0
+    monkeypatch.setattr(sparande, "_now", lambda: T.t)
+    return T
+
+
+def _all_text(root) -> dict:
+    """Allt i filerna under `root`, uppackat."""
+    out = {}
+    for p in root.rglob("*"):
+        if p.is_file():
+            data = p.read_bytes()
+            out[str(p.relative_to(root))] = (gzip.decompress(data) if data[:2] == b"\x1f\x8b" else data).decode()
+    return out
+
+
+def _orders(state):
+    return [r[4] for r in state["journal"] if r[3] == "order"]
+
+
+def test_text_that_is_no_order_is_not_kept():
+    from sim.net import Room
+    reg = Room.scenario("ovning-kort", 3).games[0].registry
+    for same in ("kurs 090", "djup 60, fart 5", "kurs 90 och fart 4; djup 80", "ja", "kusr 090", "Kurs 090 "):
+        assert reg.readable(same) == same, same              # en order, nästan en, eller en som besättningen frågar om
+    assert reg.readable(SECRET) == UNREADABLE
+    assert reg.readable(f"kurs 090, {SECRET}") == f"kurs 090; {UNREADABLE}"
+    assert reg.readable(UNREADABLE) == UNREADABLE
+
+
+def test_the_journal_forgets_the_orders_older_than_the_oldest_copy(tmp_path, real):
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=3, now=0.0)
+    a.enter(1, new_key())
+    a.message(1, _cmd("kurs 111"))
+    a.save()                                                 # den första kopian: ordern före den behövs inte
+    assert len(a.store.backups()) == 1
+    for n in range(sparande.BACKUPS + 4):
+        real.t += sparande.BACKUP_EVERY_S
+        a.message(1, _cmd(f"djup {60 + n}"))
+        a.save()
+    state = sparande.read(path)
+    assert len(a.store.backups()) == sparande.BACKUPS
+    orders = _orders(state)
+    assert orders[0] is None and orders[-1] == f"djup {60 + sparande.BACKUPS + 3}"
+    kept = [o for o in orders if o is not None]
+    assert sparande.BACKUPS - 1 <= len(kept) <= sparande.BACKUPS + 1
+    # Varje kopia går att spela upp till den sista filen: ingen order efter den är struken.
+    for copy in a.store.backups():
+        seq = sparande.read(copy)["journal_seq"]
+        assert all(r[4] is not None for r in state["journal"] if r[3] == "order" and r[0] > seq), copy.name
+    b = Area("karibien", path, seed=4, now=0.0)              # efter en omstart minns området var kopiorna börjar
+    assert b.saves == a.saves and b.saves
+    b.enter(1, new_key())
+    real.t += 31 * DAY                                       # en vecka utan sparning: kopiorna är för gamla
+    b.save()
+    assert all(o is None for o in _orders(sparande.read(path)))
+
+
+def test_old_copies_are_aged_out_but_the_newest_stay(tmp_path, real):
+    store = sparande.Store(area_path(tmp_path, "karibien"), "karibien")
+    for n in range(6):
+        store.save({"n": n})
+        store.mark_copy()
+        real.t += sparande.BACKUP_EVERY_S
+    assert len(store.backups()) == 6 and len(store.marked()) == 6
+    real.t += sparande.TEXT_KEPT_S
+    assert store.oldest_start() == real.t - sparande.TEXT_KEPT_S
+    store.save({"n": 9})
+    assert [sparande.read(p)["n"] for p in store.backups()] == [9, 5, 4] and store.marked() == []
+    assert store.oldest_start() == real.t
+
+
+def test_an_area_from_before_loses_the_long_text(tmp_path):
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=3, now=0.0)
+    a.enter(1, new_key())
+    a.message(1, _cmd("kurs 090"))
+    a.room.note(0, "x")
+    state = a.to_state()
+    del state["sparade"]
+    long = "å" * 500
+    state["marks"][0]["text"] = long
+    [r for r in state["journal"] if r[3] == "fel"][0][4] = long
+    sparande.write(path, state)
+    b = Area("karibien", path, seed=4, now=0.0)
+    assert b.room.seed == 3 and b.saves == []
+    b.save()
+    assert "å" * (MARK_CHARS + 1) not in _all_text(tmp_path)["omraden/karibien.json.gz"]
+    assert sparande.read(path)["marks"][0]["text"] == "å" * MARK_CHARS
+    b.room.note(0, "ö" * 500)
+    assert b.room.marks[-1]["text"] == b.room.journal[-1][4] == "ö" * MARK_CHARS
+
+
+def _written(path, real):
+    a = Area("karibien", path, seed=3, now=0.0)
+    a.enter(1, new_key())
+    a.message(1, _cmd("kurs 123"))
+    a.message(1, _cmd(f"fel {SECRET}"))
+    a.leave(1)
+    a.save()
+    real.t += sparande.BACKUP_EVERY_S
+    a.save()
+    assert any(SECRET in t for t in _all_text(path.parent).values())
+    return a
+
+
+def _clean(root):
+    texts = _all_text(root)
+    assert texts
+    for name, text in texts.items():
+        assert SECRET not in text and "kurs 123" not in text, name
+        state = json.loads(text)
+        assert state["sea"] and set(_orders(state)) <= {None}, name
+    return texts
+
+
+def test_the_archive_of_an_epoch_has_no_text(tmp_path, real, monkeypatch):
+    path = area_path(tmp_path, "karibien")
+    a = _written(path, real)
+    before = {k: v["sea"] for k, v in {p.name: sparande.read(p) for p in a.store.candidates()}.items()}
+    (path.parent / "arkiv" / "karibien-epok1-x.tmp").mkdir(parents=True)       # en process som dog mitt i
+    monkeypatch.setattr(omrade, "EPOCH", omrade.EPOCH + 1)
+    b = Area("karibien", path, seed=9, now=0.0)
+    assert b.epoch == 2 and b.saves == []
+    (arch,) = (path.parent / "arkiv").iterdir()
+    assert len(_clean(arch)) == 4 and (arch / "fel").is_dir()                   # filen, två kopior och markeringens
+    assert {n: sparande.read(arch / n)["sea"] for n in before} == before        # havet är orört
+
+
+def test_the_archive_of_a_rebuilt_and_of_a_replaced_sea_has_no_text(tmp_path, real):
+    path = area_path(tmp_path, "karibien")
+    a = _written(path, real)
+    whole = path.read_bytes()
+    a.store.keep_rebuilt()
+    assert path.read_bytes() == whole                                           # huvudfilen gäller tills vidare
+    a.store.set_aside(path, "ersatt")
+    assert not path.exists() and len(_clean(path.parent / "arkiv")) == 2
+
+
+def test_a_file_that_cannot_be_read_is_archived_as_it_is(tmp_path, real, capsys):
+    store = sparande.Store(area_path(tmp_path, "karibien"), "karibien")
+    store.save({"n": 1})
+    store.path.write_bytes(b"\x1f\x8b trasig")
+    dst = store.end_epoch(1)
+    assert (dst / store.path.name).read_bytes() == b"\x1f\x8b trasig" and store.files() == []
+    assert "arkiveras som den är" in capsys.readouterr().err
+    odd = json.dumps({"sea": 1, "journal": [[1, 0, 0, "order", SECRET]], "marks": [{"text": SECRET}]}).encode()
+    assert SECRET.encode() not in sparande.without_text(odd)                    # en annan ordning
+
+
+def test_an_archived_file_cannot_be_played_past_its_orders(tmp_path, real):
+    up = _tool()
+    path = area_path(tmp_path, "karibien")
+    a = _written(path, real)
+    dst = a.store.end_epoch(1)
+    with pytest.raises(up.UppError, match="journalen från rad"):
+        up.main([str(dst / path.name), "--fel", "1", "--fore", "1m", "--tyst"], out=lambda _: None)
+
+
+# ---------------------------------------------------------------------- uppspelningen
+@pytest.mark.slow
+@pytest.mark.parametrize("seed", [11, 12, 13])
+def test_the_replay_is_the_same_without_the_text_that_is_no_order(tmp_path, seed):
+    up = _tool()
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=seed, now=0.0)
+    clock = _Clock()
+    a.enter(1, new_key())
+    a.message(1, _cmd("tid 10"))
+    clock.run(a, 120)
+    a.message(1, _cmd("fel"))
+    live = _Reports(a.room)
+    for text in (SECRET, "kurs 090", "kusr 100", "ja", "anfall", f"djup 80, {SECRET}", "hallå där", "fart 6", "nej"):
+        a.message(1, _cmd(text))
+        clock.run(a, 90)
+    a.save()
+    assert SECRET not in json.dumps(sparande.read(path), ensure_ascii=False)
+    lines: list[str] = []
+    rp = up.main([str(path), "--fel", "1", "--tyst"], out=lines.append)
+    assert "uppspelningen följer servern" in "\n".join(lines), lines
+    got = [(t, r.type, r.data) for _, t, r, bid in rp.reports if bid == a.room.games[0].boat.id]
+    want = live.got[a.room.games[0].boat.id]
+    assert [x[:2] for x in got] == [x[:2] for x in want]
+    differ = [(g, w) for g, w in zip(got, want) if g != w]
+    assert len(differ) <= 1 and all(SECRET in str(w) and UNREADABLE in str(g) for g, w in differ), differ    # bara citatet
+
+
+# ---------------------------------------------------------------------- händelseloggen
+def _log(root, name, *ages, now):
+    p = root / "logg" / name
+    p.parent.mkdir(exist_ok=True)
+    p.write_text("".join(json.dumps({"tid": handelser.stamp(now - d * DAY), "slag": "in", "n": d}) + "\n" for d in ages))
+    return p
+
+
+def test_the_event_log_forgets_after_thirty_days(tmp_path):
+    now = time.time()
+    old = _log(tmp_path, "karibien.2.jsonl", 60, 45, now=now)
+    mid = _log(tmp_path, "karibien.1.jsonl", 40, 31, 29, 10, now=now)
+    mid.write_text("{halv\n" + mid.read_text() + "{halv också\n")
+    new = _log(tmp_path, "karibien.jsonl", 5, 1, now=now)
+    inode = new.stat().st_ino
+    assert handelser.prune(tmp_path, "karibien", now) == 5
+    assert not old.exists() and new.stat().st_ino == inode                      # den nya skrivs inte om
+    assert [r["n"] for r in handelser.read(handelser.files(tmp_path, "karibien"))] == [29, 10, 5, 1]
+    assert oct(mid.stat().st_mode & 0o777) == "0o600"
+    assert handelser.prune(tmp_path, "karibien", now) == 0
+
+
+def test_the_writer_and_the_lobby_prune_the_logs(tmp_path):
+    now = time.time()
+    _log(tmp_path, "karibien.jsonl", 40, now=now)
+    log = EventLog(tmp_path, "karibien")
+    log.write("in", omrade="karibien")                                          # den som skriver gallrar sin egen
+    assert [r.get("n") for r in handelser.read(handelser.files(tmp_path, "karibien"))] == [None]
+    _log(tmp_path, "clyde.jsonl", 40, 2, now=now)
+    _log(tmp_path, "norska.jsonl", 40, 2, now=now)
+    srv = Server(data=tmp_path)
+    srv.areas.open["norska"] = object()                                         # processen går: den gallrar själv
+    srv.prune_logs()
+    assert [r["n"] for r in handelser.read(handelser.files(tmp_path, "clyde"))] == [2]
+    assert [r["n"] for r in handelser.read(handelser.files(tmp_path, "norska"))] == [40, 2]
+    srv.areas.open.clear()
+    srv.prune_logs()                                                            # högst en gång i timmen
+    assert len(list(handelser.read(handelser.files(tmp_path, "norska")))) == 2

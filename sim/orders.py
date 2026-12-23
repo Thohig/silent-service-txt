@@ -124,6 +124,10 @@ def desig(s: str | None) -> str | None:
 _ORDER_SEP = re.compile(r"\s*;\s*|\s*,(?!\d)\s*|\s+och\s+", re.IGNORECASE)
 
 
+# det journalen har i stället för text som inte är en order (`CommandRegistry.readable`): går själv inte att tolka
+UNREADABLE = "…"
+
+
 def split_orders(text: str) -> list[str]:
     return [p for p in (part.strip() for part in _ORDER_SEP.split(text)) if p]
 
@@ -191,6 +195,21 @@ class CommandRegistry:
                     and not order.WEAPON and cand != normalize(text):
                 return cand
         return None
+
+    def readable(self, text: str) -> str:
+        """Raden som rummets journal sparar den (SP1): varje del som varken är en order eller nära en ("Menade ni …?") blir
+        `UNREADABLE`. Den svaras lika ("Kapten?"), så uppspelningen (`kalibrering/spela_upp.py`) går som på servern; bara
+        citatet i svaret på en rad med flera order är borta. En del som besättningen svarar på med ett skäl ("vilken
+        station?") står kvar: uppspelningen behöver den."""
+        parts = split_orders(text)
+        if len(parts) <= 1:
+            return UNREADABLE if self._no_order(text) else text
+        kept = [UNREADABLE if self._no_order(p) else p for p in parts]
+        return text if kept == parts else "; ".join(kept)
+
+    def _no_order(self, text: str) -> bool:
+        order = self.parse(text)
+        return isinstance(order, Unknown) and not order.reason and self.guess(text) is None
 
     def help_text(self) -> str:
         return ("Order: " + " · ".join(s.help for s in self._specs if s.help)

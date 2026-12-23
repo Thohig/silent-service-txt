@@ -152,6 +152,8 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   kola öppnas bara med `K114_HAMNEN=1` på en lokal server (aldrig på den riktiga), menyn visar den bara med `?utveckling=1` mot en
   sådan. Ingen övning och inget ensamspel i menyn. Rundturen (`stations/harbor_officer.py`) och manöverprovet
   (`stations/maneuver_trial.py`) erbjuds av starpom ombord, en gång per spelare (klienten minns, `erbjud`).
+- **Spelarnas text** (SP1, `docs/SERVER.md` § 3): journalen har orderna bara så långt bak som den äldsta kopian (`Area._forget_text`), arkivet
+  har ingen text (`sparande.without_text`), händelseloggen gallras efter 30 dygn. Inget nytt som en kapten skriver sparas utan att det står där.
 - **Platserna i världen** (7.10): åtta båtar per område (`omrade.BOATS`, står i sparfilerna: höj aldrig utan migrering, då börjar
   världen om) och tolv kaptener inne på servern (`MAX_WORLD_BOATS`, räknar anslutna kaptener, inte båtar;
   åtta om tjänsten har under 1 GB minne, `Areas.max_boats`). Är ett område fullt tar

@@ -114,6 +114,12 @@ downloads about 9 MB more (Python and numpy, which it runs in the browser), and 
   list of orders and Russian words.
 - `?scenario=kuba-kort&seed=4` in the address jumps straight into a mission with a fixed seed.
 
+**What the server keeps.** No name, no e-mail and no network address. The server knows your browser by a fingerprint of a random key and
+remembers your boat. The orders you type are kept only while they may be needed to recompute the sea after a fault, usually half a day and at
+most 30 days in a sea somebody plays in. Text that is not an order is not kept. If you report a fault with `fel …`, the first 80
+characters are kept until the world ends, so write nothing private there. A log of who came aboard and who fired, with fingerprints
+instead of names, is deleted after 30 days. When a world is over the sea is archived, but not what you typed.
+
 A few orders to start with (the Swedish word, then what it does):
 
 | Order | Meaning |
