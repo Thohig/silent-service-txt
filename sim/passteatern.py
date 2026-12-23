@@ -45,9 +45,10 @@ class PassLine:
     bevakningsfartygen i den ordning de sätts in (sorten och rutan), och hur många de är i varje läge."""
     line: tuple[float, float, float, float]
     ships: tuple[tuple[str, tuple[float, float, float, float]], ...]
-    spacing_nm: float = 2.5
+    spacing_nm: float = 2.0         # smygmotor 5 kn på 200 m hörs på knappt 0,2 nm (`kalibrering/README.md`)
     depth_m: float = 40.0
     floor_db: float = 60.0
+    noise_nm: float = 2.0           # närmare än så dränker ett fartyg hydrofonen; med 5 dövade bevakningen sin egen linje
     guards: tuple[tuple[str, int], ...] = (("fred", 1), ("kris", 1), ("krig", 2))
     mark_sigma_nm: float = 1.5      # så osäkert läge ordern ger
 
@@ -83,7 +84,7 @@ class PassTheatre(WorldTheatre):
         """Linjen och bevakningsfartygen på sina platser."""
         w = self.watch
         self.phones = HydrophoneLine(phone_line(*w.line, w.spacing_nm), random.Random(self.rng.random()), depth_m=w.depth_m,
-                                     per_boat=True, floor_db=w.floor_db)
+                                     per_boat=True, floor_db=w.floor_db, noise_nm=w.noise_nm)
         super().populate(world)
         self._guards(world, in_place=True)
 
@@ -158,7 +159,7 @@ class PassTheatre(WorldTheatre):
 
     def _arrived(self, world: World, boat, a: Assignment, bag: dict) -> None:
         a.transfer, a.bound = bag.get("final") or bag.get("transfer"), bag.get("bound")
-        a.used = bag["fired"]
+        a.used, a.requested = bag["fired"], bool(bag.get("requested"))
         a.recall_queued = True
         if bag.get("detected"):             # följde någon med ut ur havet före är de beredda också här
             self.chased.append(boat.id)

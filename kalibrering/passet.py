@@ -11,13 +11,18 @@ förlorad, eller efter `HOURS`. Botarna: `passiv` gör ingenting (kursen in bär
 passet: framme vid kanten räknas som igenom), `ja` svarar ja på varje förslag, `smyg` går i 5 knop på 200 meter med smygmotorn,
 `fort` 16 knop på turbinen, `verktyg` smyger, tar navigatörens lucka och går undan när den är jagad. `skadad`: båten kommer in med
 skrovet på 60 % och en skadad propelleraxel. `hörd`: av hydrofonlinjen (sanning)."""
-import json
-import random
-import statistics
-import sys
-from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
+import os
+
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"):      # en process per kärna: inga trådar till i varje
+    os.environ.setdefault(_k, "1")
+
+import json  # noqa: E402
+import random  # noqa: E402
+import statistics  # noqa: E402
+import sys  # noqa: E402
+from collections import Counter  # noqa: E402
+from concurrent.futures import ProcessPoolExecutor  # noqa: E402
+from pathlib import Path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "kalibrering")]
@@ -108,7 +113,7 @@ def run(job) -> dict:
         seen["types"][r.type] += 1
         if seen["first"] is None and g.now - t0 > 60 and (r.type in ("sonar.new_contact", "sonar.ping") or r.kind == "suggest"):
             seen["first"] = g.now - t0
-        seen["gap"] += r.type == "passage.suggest.gap"
+        seen["gap"] += r.type in ("passage.suggest.gap", "passage.gap")
         if show:
             print(f"{seed} {g.clock_str()} {r.kind[:3]} {r.type} | {r.text[:260]}")
     g.bus.subscribe(ReportDelivered, heard)

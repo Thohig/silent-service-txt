@@ -3,14 +3,14 @@
 Packningen är en dict av rena JSON-värden: servern för den mellan områdenas processer, och rummets journal har den, så att
 uppspelningen får samma båt. Resan själv (tiden, passet, om vi hördes) är räknad av `overfart.resolve` när båten gick ut.
 Under vägen hinner besättningen med det som går till sjöss: tuberna laddas, vattnet länsas, och skadorna lagas så långt de
-kan (`DamageState.cap`). Skrovet blir inte helt av det, och förbrukade torpeder är förbrukade; bara från hamnen (Kolafjorden,
+kan (`DamageState.cap`) och hinner (`overfart.mend`: halva vägen till ett pass är halva tiden, V4). Skrovet blir inte helt av det, och förbrukade torpeder är förbrukade; bara från hamnen (Kolafjorden,
 där tuberna har övningstorpeder) går båten ut med full stridslast.
 """
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Iterable
 
-from ..overfart import PASS_AREAS, Leg, leg
+from ..overfart import PASS_AREAS, Leg, leg, mend
 from ..ownship import BOAT_NAMES, OwnShip, boat_name
 
 if TYPE_CHECKING:
@@ -28,9 +28,10 @@ def pack(game: Game) -> dict:
     w, boat, sc = game.world, game.boat, game.scenario
     o = w.boat_outcomes[boat.id]
     trip = dict(o["trip"])
-    bag = {**trip, **condition(game, o["t"])}
+    bag = {**trip, **condition(game, o["t"], trip["hours"])}
     if not sc.trial:
-        bag["bound"] = sc.theatre.assignment(boat).bound
+        a = sc.theatre.assignment(boat)
+        bag["bound"], bag["requested"] = a.bound, a.requested
     return bag
 
 
@@ -46,13 +47,19 @@ def rebuilt(game: Game) -> dict:
     a = sc.theatre.assignment(boat)
     entered = w.mission.get("boarded_t", {}).get(boat.id)
     used = w.used_s(boat.id) + (w.time - entered if entered is not None else 0)
-    return {**condition(game, w.time), "rebuilt": True, "bound": a.bound, "transfer": a.transfer,
+    # i ett pass (V4) är båten mitt i en resa: den går in igen vid kanten den kom ifrån, och har fienden märkt den vet de det
+    came = sc.arrival if w.epoch is not None and w.epoch.key in PASS_AREAS and sc.arrival else None
+    trip = {k: came[k] for k in ("from", "to", "final", "mode", "hours", "seed") if k in came} | \
+        {"detected": bool(sc.theatre.detected(w, boat))} if came else {}
+    return {**condition(game, w.time), **trip, "rebuilt": True, "bound": a.bound, "transfer": a.transfer,
+            "requested": a.requested,
             "recalled": a.recalled or "recall" in a.queue, "moved": game.station(PassageStation).moved,
             "used_s": min(used, w.patrol_end - HOME_S) if w.patrol_end is not None else used}
 
 
-def condition(game: Game, t: int) -> dict:
-    """Båtens skick vid `t`: namnet, skadorna så långt de går att laga till sjöss, lasten och tiden till sjöss."""
+def condition(game: Game, t: int, h: float | None = None) -> dict:
+    """Båtens skick vid `t`: namnet, skadorna så långt de går att laga till sjöss på `h` timmar (`overfart.mend`), lasten och
+    tiden till sjöss."""
     from ..stations.council import NuclearCouncil
     from ..stations.torpedo_room import TorpedoRoom
     w, boat, sc = game.world, game.boat, game.scenario
@@ -63,8 +70,7 @@ def condition(game: Game, t: int) -> dict:
            "sea_h": round(before.get("sea_h", 0.0) + (t - w.boarded_t(boat.id)) / 3600, 2),
            "fired": before.get("fired", 0), "bound": None, "armament": None,
            "asked": before.get("asked", False) or game.station(NuclearCouncil).raised_t is not None}   # en gång per patrull (B1)
-    for c, h in boat.sys.health.items():
-        bag["health"][c] = round(max(h, bag["cap"].get(c, 1.0)), 4)
+    bag["health"] = mend(boat.sys.health, bag["cap"], h)
     if not sc.trial:
         bag["fired"] += len(sc.theatre._torpedoes.get(boat.id, ()))
         room = game.station(TorpedoRoom)

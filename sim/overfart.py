@@ -19,6 +19,7 @@ DAY_H = 24.0
 DEEP, FAST = "djupt", "fort"
 DETECT_P = {DEEP: 0.15, FAST: 0.60}     # risken att passets hydrofoner och flyg hör oss
 DEEP_F = 1.5                            # djupt och långsamt: så mycket längre tid tar resan
+MEND_H = 24.0                           # besättningen lagar ett helt förstört system på så lång tid under en överfart
 EDGE_NM = 1.0                           # så nära kanten (besticket) räknas som framme vid den
 AREA, WORLD = "området", "världen"      # vad som är fullt när båten väntar vid kanten (`trip_lines`)
 TASK = "överfart"                       # uppgiften i ordern (`Knowledge.order_tasks`)
@@ -140,6 +141,35 @@ def resolve(frm: str, to: str, mode: str | None, hunted: bool, rng: random.Rando
     heard = way.gate is not None and roll < DETECT_P[mode or DEEP]
     return {"from": frm, "to": to, "mode": mode if way.gate is not None else None, "hours": hours(way, mode),
             "detected": bool(heard or hunted), "seed": rng.randrange(1 << 31)}
+
+
+def pass_between(frm: str, to: str) -> str | None:
+    """Passet som går att spela på vägen från `frm` till `to` (V4), dess område; None: inget, eller det räknas ut."""
+    way = leg(frm, to)
+    area = way.gate.area if way is not None and way.gate is not None else None
+    return area if (frm, area) in PASS_LEGS and (area, to) in PASS_LEGS else None
+
+
+def into(here: str, to: str, hunted: bool, rng: random.Random) -> dict:
+    """Resan till passet på vägen till `to`, som kaptenen ska spela sig igenom (V4). `final`: dit båten är på väg."""
+    area = pass_between(here, to)
+    return {"from": here, "to": area, "final": to, "mode": None, "hours": hours(leg(here, area), None),
+            "detected": hunted, "seed": rng.randrange(1 << 31)}
+
+
+def past(bag: dict) -> dict:
+    """Packningen åt en båt på väg till ett pass som den inte kan spela sig igenom (fullt, eller minnet räcker inte): dagens
+    uträknade pass, djupt och långsamt, hela vägen fram. Samma packning ger samma resa."""
+    trip = resolve(bag["from"], bag["final"], DEEP, bag["detected"], random.Random(f"pass:{bag['seed']}"))
+    rest = trip["hours"] - bag["hours"]
+    return {**{k: v for k, v in bag.items() if k != "final"}, **trip, "health": mend(bag["health"], bag["cap"], rest)}
+
+
+def mend(health: dict[str, float], cap: dict[str, float], h: float | None) -> dict[str, float]:
+    """Systemen efter `h` timmars arbete till sjöss (None: så länge det behövs), så långt de går att laga (`cap`). Hela
+    skadan tar `MEND_H`, så att två halvor av en resa lagar lika mycket som hela."""
+    done = 1.0 if h is None else h / MEND_H
+    return {c: round(max(v, min(cap.get(c, 1.0), v + done)), 4) for c, v in health.items()}
 
 
 def through(here: str, to: str, bag: dict, detected: bool, noticed: bool, rng: random.Random) -> dict:
