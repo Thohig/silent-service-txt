@@ -42,7 +42,7 @@ def test_every_day_has_one_telegram_and_its_readiness(key, seed):
         before = th.readiness.floor
         assert not any(i.kind == "dag" for i in a.queue)
         _step(w, th, d.w)
-        news = [t for t in _news(th, games[0].boat) if t == d.text.format(area=th.area_name.upper())]
+        news = [t for t in _news(th, games[0].boat) if t == d.words(key, th.area_name)]
         assert len(news) == (0 if key in d.not_in else 1) and th.readiness.floor == max(before, d.floor)
         assert ep.phase == CRISIS and th.readiness.at(w.time) >= d.floor
     assert th.notice == 2                       # dagen säger det: ingen `Notice` till
@@ -55,7 +55,7 @@ def test_only_the_newest_day_waits_in_the_queue_and_the_old_ones_are_not_told_af
     for d in DAYS[:3]:
         _step(w, th, d.w)
     days = [i for i in th.assignment(games[0].boat).queue if getattr(i, "kind", "") == "dag"]
-    assert [i.text for i in days] == [DAYS[2].text.format(area=th.area_name.upper())]
+    assert [i.text for i in days] == [DAYS[2].words("norska", th.area_name)]
     sea, games, th = _sea("norska")             # två dagar på en gång
     _step(sea.world, th, CRISIS_W), _step(sea.world, th, DAYS[3].w + 60)
     assert sum(getattr(i, "kind", "") == "dag" for i in th.assignment(games[0].boat).queue) == 1
@@ -135,6 +135,8 @@ def test_the_turning_point_reaches_every_boat_at_once_deep_down(phase, said, wor
     told = {b: [t for t, _, text in rows if words in text] for b, rows in out.items()}
     assert all(len(t) == 1 for t in told.values()) and max(t[0] for t in told.values()) - min(t[0] for t in told.values()) <= 15
     assert all(said in [k for _, k, _ in rows] for rows in out.values())
+    for rows in out.values():                   # starpom talar aldrig före telegrammet
+        assert next(i for i, r in enumerate(rows) if words in r[2]) < next(i for i, r in enumerate(rows) if r[1] == said)
     home = [g.recalled() for g in games]
     assert home == [phase == AGREEMENT] * 3 and all(g.knowledge.fleet.phase == phase for g in games)
     if phase == WAR:
@@ -179,9 +181,22 @@ def test_the_pass_hears_the_turning_point_but_not_the_days():
     assert [m.world.phase for m in th.urgent(w, games[0].boat)] == [AGREEMENT]
 
 
+def test_nobody_sings_while_they_are_after_us(monkeypatch):
+    sea, games, th = _sea("norska", seed=8)
+    w, out = sea.world, _hear(games)
+    monkeypatch.setattr(games[0].knowledge, "hunted", lambda now: True)
+    w.epoch.phase = CRISIS
+    w.epoch._begin(w, th, AGREEMENT, [])
+    for i in range(90):
+        for g in games:
+            g.tick()
+    kinds = {g.boat.id: [k for _, k, _ in out[g.boat.id] if k.startswith("crisis.")] for g in games}
+    assert kinds[games[0].boat.id] == ["crisis.relief_quiet"] and kinds[games[1].boat.id] == ["crisis.relief"]
+
+
 def test_moscow_follows_the_world_and_not_only_the_almanac():
     ep = Epoch.begin("karibien")
-    day = lambda n: ep.at((n, 12 * 3600))
+    day = lambda n: ep.at((n, 18 * 3600))
     assert "skörden" in moscow(ep, day(25))[0].sv                       # fred, vilken dag det än är
     ep.phase, ep.phase_t = CRISIS, ep.at_phase(CRISIS)
     assert "blockad" in moscow(ep, day(22))[0].sv and "spaningsplan" in moscow(ep, day(27))[0].sv
@@ -193,6 +208,32 @@ def test_moscow_follows_the_world_and_not_only_the_almanac():
     assert moscow(ep, day(28)) == list(AGREEMENT_BROADCASTS)
     for b in (*AGREEMENT_BROADCASTS, *(b for rows in CRISIS_BROADCASTS.values() for b in rows)):
         assert b.ru.startswith("Говорит Москва.") and not any("a" <= c.lower() <= "z" for c in b.ru)
+
+
+def test_moscow_changes_at_the_same_moment_in_every_sea_and_not_at_midnight():
+    for w in (*(d.w for d in DAYS), WAR_W, 30 * 86400):
+        for phase, t in ((CRISIS, CRISIS_W), (WAR, WAR_W)):
+            for x in (w - 1, w):
+                said = []
+                for key in WORLD_AREAS:
+                    ep = Epoch.begin(key)
+                    ep.phase, ep.phase_t = phase, t - ep.base_s
+                    said.append(moscow(ep, x - ep.base_s))
+                assert all(s == said[0] for s in said)
+    ep = Epoch.begin("karibien")
+    ep.phase, ep.phase_t = CRISIS, CRISIS_W - ep.base_s
+    for a, b in zip(DAYS, DAYS[1:]):
+        assert moscow(ep, b.w - 1 - ep.base_s) != moscow(ep, b.w - ep.base_s)
+
+
+@pytest.mark.parametrize("key", WORLD_AREAS)
+def test_the_days_promise_nothing_the_sea_does_not_have(key):
+    """Bara haven med jagare och patrullflyg hör om dem (`epok.WAR_EVENTS` har egna texter av samma skäl)."""
+    has = key in ("karibien", "norska")
+    for d in DAYS:
+        text = d.words(key, "HAVET") or ""
+        assert "{" not in text and (has or "JAGARE" not in text and "FLYG" not in text), text
+        assert not text or text.endswith((krisdagar.HOLD, "SKARPA VAPEN."))
 
 
 def test_the_radio_hears_the_news_by_itself_once_when_the_antenna_is_up():

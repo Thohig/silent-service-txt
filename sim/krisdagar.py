@@ -40,6 +40,11 @@ class Day:
     floor: float                    # beredskapens golv från och med nu (karantänens är 1,0, `epok.CRISIS_FLOOR`)
     text: str
     not_in: tuple[str, ...] = ()    # haven där ett annat telegram säger det
+    own: tuple[tuple[str, str], ...] = ()   # (havet, dess egen text): under isen och i Clyde finns varken jagare eller flyg
+
+    def words(self, key: str, area: str) -> str | None:
+        """Telegrammet i havet `key`, eller None där ett annat säger det."""
+        return None if key in self.not_in else dict(self.own).get(key, self.text).format(area=area.upper())
 
 
 HOLD = "VAPEN FÅR ENDAST ANVÄNDAS I SJÄLVFÖRSVAR."
@@ -52,14 +57,24 @@ DAYS = (
         f"UNDVIK KONTAKT MED DEM. {HOLD}", not_in=("karibien",)),       # där säger linjens telegram det
     Day(25, utc(25, 8), 1.5,
         "FRÅN HUVUDSTABEN. USA:S STRATEGISKA STYRKOR ÄR I HÖGSTA BEREDSKAP. RÄKNA MED FLER JAGARE OCH MER FLYG I {area}. "
-        f"FÖRBLI OUPPTÄCKT. {HOLD}"),
+        f"FÖRBLI OUPPTÄCKT. {HOLD}", own=(
+            ("nord3", "FRÅN HUVUDSTABEN. USA:S STRATEGISKA STYRKOR ÄR I HÖGSTA BEREDSKAP. RÄKNA MED ATT AMERIKANSKA UBÅTAR SÖKER UNDER "
+                      f"ISEN I {{area}}. FÖRBLI OUPPTÄCKT. {HOLD}"),
+            ("clyde", "FRÅN HUVUDSTABEN. USA:S STRATEGISKA STYRKOR ÄR I HÖGSTA BEREDSKAP. RÄKNA MED FLER PATRULLBÅTAR I {area}. "
+                      f"FÖRBLI OUPPTÄCKT. {HOLD}"))),
     Day(26, utc(26, 22), 1.5,
         "FRÅN HUVUDSTABEN. REGERINGARNA FÖRHANDLAR. FIENDENS BEREDSKAP ÄR OFÖRÄNDRAD. GÖR INGET SOM KAN TOLKAS SOM ETT "
         f"ANFALL. {HOLD}"),
     Day(27, utc(27, 15, 20), 3.0,
         "FRÅN HUVUDSTABEN. ETT AMERIKANSKT SPANINGSPLAN HAR SKJUTITS NED ÖVER KUBA. KRIG KAN BRYTA UT NÄR SOM HELST. FIENDEN "
         "SÖKER MED ALLA JAGARE OCH ALLT FLYG I {area}. GÅ DJUPT OCH TYST. SÄND BARA DET NÖDVÄNDIGA. ÖPPNA INTE ELD UTAN ATT "
-        "VARA ANGRIPEN MED SKARPA VAPEN."),
+        "VARA ANGRIPEN MED SKARPA VAPEN.", own=(
+            ("nord3", "FRÅN HUVUDSTABEN. ETT AMERIKANSKT SPANINGSPLAN HAR SKJUTITS NED ÖVER KUBA. KRIG KAN BRYTA UT NÄR SOM HELST. FIENDENS "
+                      "UBÅTAR SÖKER UNDER ISEN I {area}. GÅ DJUPT OCH TYST. SÄND BARA DET NÖDVÄNDIGA. ÖPPNA INTE ELD UTAN ATT VARA "
+                      "ANGRIPEN MED SKARPA VAPEN."),
+            ("clyde", "FRÅN HUVUDSTABEN. ETT AMERIKANSKT SPANINGSPLAN HAR SKJUTITS NED ÖVER KUBA. KRIG KAN BRYTA UT NÄR SOM HELST. ALLA "
+                      "PATRULLBÅTAR ÄR UTE I {area}. GÅ DJUPT OCH TYST. SÄND BARA DET NÖDVÄNDIGA. ÖPPNA INTE ELD UTAN ATT VARA "
+                      "ANGRIPEN MED SKARPA VAPEN."))),
 )
 
 
@@ -83,8 +98,7 @@ def step(epoch: Epoch, world: World, theatre: WorldTheatre) -> None:
     new = [d for d in DAYS if epoch.days_w < d.w <= w]
     epoch.days_w = w
     if new:
-        theatre.crisis_day(world, new[-1].floor,
-                           None if epoch.key in new[-1].not_in else new[-1].text.format(area=theatre.area_name.upper()))
+        theatre.crisis_day(world, new[-1].floor, new[-1].words(epoch.key, theatre.area_name))
 
 
 # --------------------------------------------------------------------------- Radio Moskva
@@ -111,15 +125,19 @@ AGREEMENT_BROADCASTS = (
 )
 
 
+def _utc_day(w: int) -> int:
+    return (w + WORLD_UTC_S) // 86400
+
+
 def moscow(epoch: Epoch, now: int) -> list[Broadcast]:
-    """Sändningarna nu, efter världens läge och dag."""
+    """Sändningarna nu, efter världens läge och dag. I krisen och kriget byter de efter världstiden, i alla haven på en gång."""
     from .epok import AGREEMENT, CRISIS, WAR
     day = epoch.day(now)
     if epoch.phase == AGREEMENT:
         return list(AGREEMENT_BROADCASTS)
     if epoch.phase == WAR:              # krigets egna dagar, räknade från utbrottet: först tiger Moskva
-        return broadcasts_for(28 + max(0, day - epoch.day(epoch.phase_t)))
+        return broadcasts_for(28 + max(0, _utc_day(epoch.base_s + now) - _utc_day(epoch.base_s + epoch.phase_t)))
     if epoch.phase == CRISIS:
-        day = min(max(day, 22), 27)
+        day = next((d.day for d in reversed(DAYS) if d.w <= epoch.base_s + now), 22)
         return list(CRISIS_BROADCASTS.get(day) or broadcasts_for(day))
     return broadcasts_for(min(day, 21))

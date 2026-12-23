@@ -440,6 +440,7 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
     deeds: list[Deed] = field(default_factory=list)
     deed_ships: list[str] = field(default_factory=list)
     unreported: list[list] = field(default_factory=list)
+    unsaid: list[list] = field(default_factory=list)    # lösta uppdrag som båten inte rapporterat efter: [båten, när det löstes]
     _deeds_read: int = 0
     silent: list[str] = field(default_factory=list)
     # uppdragen (9.2, `uppdrag.py`), per båt-id: senaste upplägget, och när båten senast hade en kontakt eller ett uppdrag
@@ -1279,7 +1280,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
                  "done": self._clock(world.time), "result": result,
                  "sunk": len(sunk), "tons": sum(TONNAGE.get(v.kind, 5000) for v in sunk)}
         a.done.append(entry)
-        self._solved(world, a.boat_id, result)
+        # sänkt avgörs när det lugnat sig: rapporten kan ha gått innan dess, men efter sänkningen
+        self._solved(world, a.boat_id, result, world.mission.get("last_sink_t") if result == "sänkt" else None)
         world.mission.setdefault("war_tasks", []).append(entry)
         if task in a.queue:
             a.queue.remove(task)
@@ -1551,6 +1553,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         satte den, med osäkerheten som växer), räknat från stabens bild av vårt läge; eller att den lämnat."""
         name, area = boat_name(item.boat_id), self.area_name.upper()
         if not item.present:
+            if name in self._alive(world):      # en ny båt har namnet: den är här
+                return None
             return RadioMessage(FRIEND_BOAT_GONE.format(name=name, area=area), friend=(name, False))
         other = next((b for b in world.all_boats if b.id == item.boat_id), None)
         if other is None:

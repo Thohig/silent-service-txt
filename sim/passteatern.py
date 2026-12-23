@@ -203,6 +203,10 @@ class PassTheatre(WorldTheatre):
         """Båtarna i de andra haven (V3) står i ordern in i passet; här sänds bara det viktiga (`urgent`). Nästa hav säger det nya."""
         return None
 
+    def _deeds_message(self, world: World, boat, a: Assignment) -> None:
+        """Nyheterna om kamraterna (KM1) väntar också till nästa hav: annars kom de ihop med det viktiga."""
+        return None
+
     def new_phase(self, world: World, phase: str, text: str) -> None:
         super().new_phase(world, phase, text)
         self._guards(world)

@@ -100,7 +100,8 @@ class WorldState:
         self.seas: dict[str, int] = {}              # havet → dess senaste världstid
         self.last: dict[str, Any] | None = None     # hur den förra världen slutade: {epok, skal, datum}
         self.boats: dict[str, dict[str, list]] = {}     # havet → ägaren (SHA-256) → [båtens namn, när den senast hade sin kapten]
-        self.deeds: list[dict[str, str]] = []       # båtarnas bragder (KM1): {id, hav, bat, vad, fartyg}
+        self.deeds: list[dict[str, str]] = []       # båtarnas bragder (KM1): {id, hav, bat, vad, fartyg, nr} (nr: vilken av båtarna med namnet)
+        self.quiet: dict[str, list[str]] = {}       # havet → namnen på de förlorade båtarna som staben ännu tror är där (`Area.quiet`)
         self._leads: set[str] = set()               # haven som ligger främst (`pace`)
         self.ending_told = False                    # har haven fått veta att slutet är nära (sparat: `_advance`)
         self._unsaved = False                       # den senaste sparningen misslyckades: inget kvitteras förrän en gått
@@ -138,7 +139,7 @@ class WorldState:
     def _blank() -> dict[str, Any]:
         return {"number": 1, "rev": 1, "w": 0, "phase": PEACE, "steps": [], "events": [], "seen": {}, "news": {},
                 "captains": {}, "_captain_n": 0, "seas": {}, "last": None, "former": {}, "boats": {}, "_leads": set(),
-                "ending_told": False, "deeds": []}
+                "ending_told": False, "deeds": [], "quiet": {}}
 
     def _read(self, raw: Any) -> None:
         if not isinstance(raw, dict) or raw.get("version") != VERSION or raw["lage"] not in LAGEN:
@@ -158,7 +159,7 @@ class WorldState:
             self.last = {"epok": int(self.last["epok"]), "skal": str(self.last["skal"]), "datum": self.last["datum"]}
         self.former = {str(k): str(v) for k, v in raw["former"].items()}
         self.ending_told = bool(raw.get("slut_sagt"))
-        self.deeds = [{k: str(d[k]) for k in ("id", "hav", "bat", "vad", "fartyg")} for d in raw.get("bragder", ())]
+        self.deeds = [{**{k: str(d[k]) for k in ("id", "hav", "bat", "vad", "fartyg")}, "nr": str(d.get("nr", ""))} for d in raw.get("bragder", ())]
         int(raw["kod"])
 
     def _state(self) -> dict[str, Any]:
@@ -251,6 +252,7 @@ class WorldState:
             seen = seen if isinstance(seen, dict) else {}
             self.boats[key] = {str(h): [str(name), seen.get(h) if isinstance(seen.get(h), (int, float)) else 0.0]
                                for h, name in owners.items()}
+        self.quiet[key] = _strings(summary.get("tysta"))
         if world["w"] != self.seas.get(key):
             self._reached(key, world["w"])
             self._advance()
@@ -389,6 +391,7 @@ class WorldState:
         self._reached(key, int(msg["w"]))
         if isinstance(msg.get("batar"), dict):
             self.boats[key] = {str(h): [str(name), float(seen)] for h, (name, seen) in msg["batar"].items()}
+            self.quiet[key] = _strings(msg.get("tysta"))
         acks, new = [], False
         for e in msg.get("handelser") or ():
             id, n = str(e["id"]), int(e["rev"])
@@ -399,7 +402,8 @@ class WorldState:
             self.seen.pop(id, None)
             self.seen[id] = n
             if e["slag"] == "kamrat":               # en bragd, till de andra haven: inget som ändrar läget
-                self.deeds = [*self.deeds, {"id": id, "hav": key, **{k: str(e[k]) for k in ("bat", "vad", "fartyg")}}][-DEEDS_KEPT:]
+                self.deeds = [*self.deeds, {"id": id, "hav": key, **{k: str(e[k]) for k in ("bat", "vad", "fartyg")},
+                                            "nr": str(e.get("nr", ""))}][-DEEDS_KEPT:]
                 self.rev += 1
                 continue
             if e["slag"] == "lugn":
@@ -437,10 +441,13 @@ class WorldState:
 
     def comrades(self, key: str) -> list[list]:
         """Båtarna i de andra haven och på väg mellan dem, till havet `key` (V3, världskartan): [namnet, havet, målet eller
-        None]. En båt på väg räknas bara där. Aldrig ägaren, läget i havet eller varför båten går."""
+        None]. En båt på väg räknas bara där. En förlorad båt står kvar tills staben märkt att den är tyst (`Area.quiet`), om
+        ingen ny har namnet. Aldrig ägaren, läget i havet eller varför båten går."""
         sailing = {p["owner"]: [p["bag"]["name"], p["bag"]["from"], p["bag"]["to"]] for p in self._posts()}
-        return sorted([*sailing.values(), *([name, k, None] for k, boats in self.boats.items() if k != key
-                                            for h, (name, _) in boats.items() if h not in sailing)], key=lambda b: b[0])
+        out = [*sailing.values(), *([name, k, None] for k, boats in self.boats.items() if k != key
+                                    for h, (name, _) in boats.items() if h not in sailing)]
+        out += [[n, k, None] for k, names in self.quiet.items() if k != key for n in names if not any(b[0] == n for b in out)]
+        return sorted(out, key=lambda b: b[0])
 
     def _posts(self) -> list[dict]:
         return list(self.crossings.posts.values()) if self.crossings else []
@@ -455,6 +462,9 @@ class WorldState:
             return {"namn": name, "slag": "spelare", **({"borta": True} if now - seen > ABOARD_S else {})}
         seas = {k: sorted((row(name, seen) for h, (name, seen) in self.boats.get(k, {}).items()
                            if h not in sailing and now - seen <= GONE_HIDDEN_S), key=lambda r: r["namn"]) for k in self.areas}
+        for k, rows in seas.items():            # förlorade utan att staben märkt det: som en båt vars kapten är borta
+            rows += [row(n, 0.0) for n in self.quiet.get(k, ()) if not any(r["namn"] == n for r in rows)]
+            rows.sort(key=lambda r: r["namn"])
         return seas, sorted(({**row(p["bag"]["name"], p["due"]), "fran": p["bag"]["from"], "till": p["bag"]["to"]}
                              for p in posts if now - p["due"] <= GONE_HIDDEN_S), key=lambda r: r["namn"])
 
@@ -501,6 +511,10 @@ class WorldState:
 def _owners(summary: dict) -> list[str]:
     owners = summary.get("owners")
     return [str(h) for h in owners] if isinstance(owners, dict) else []
+
+
+def _strings(v: Any) -> list[str]:
+    return [str(x) for x in v] if isinstance(v, list) else []
 
 
 def _last_ok(last: Any) -> bool:

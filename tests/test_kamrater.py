@@ -1,9 +1,12 @@
 """Nyheterna om kamraterna (KM1, `sim/kamrater.py`): bara det staben kan veta, samlat, högst ett telegram per tillfälle och tre per dygn, i alla hav."""
+import copy
 import json
+from types import SimpleNamespace
 
 import pytest
 
 from server.omrade import WORLD_AREAS
+from sim.campaign import FriendlyBoat
 from sim.dispatch import SentReport
 from sim.epok import CRISIS_W, END_W, WAR
 from sim.kamrater import GAP_S, OLD_S, SILENT, SILENT_S, SUNK, TASK, Deed, news_text
@@ -76,8 +79,134 @@ def test_a_solved_task_is_news_and_a_failed_one_is_not():
     for result in ("missad", "inställd", "utbytt", "förlorad"):
         th._solved(w, a.id, result)
     assert not th.deeds
-    th._solved(w, a.id, "inspelad")
+    th._solved(w, a.id, "rapporterad")
     assert _news(th, w, b) == f"FRÅN HUVUDSTABEN. {boat_name(a.id)} HAR LÖST SITT UPPDRAG I FIRTH OF CLYDE."
+
+
+@pytest.mark.parametrize("result", ("sänkt", "fotograferad", "undkom", "inspelad", "genomförd", "vunnen"))
+def test_a_task_solved_at_sea_is_news_first_when_the_boat_has_reported(result):
+    """Avgörandet är sanning (`campaign._judge_for`): staben vet det först när båten sänt efteråt."""
+    sea, games, th = _sea("norska", seed=4)
+    w, (a, b, _) = sea.world, [g.boat for g in games]
+    _enter(sea, th)
+    w.time = 5000
+    _report(w, a, events=())                        # före: säger inget
+    w.time += 600
+    if result == "sänkt":                           # hela vägen från uppgiften till telegrammet
+        task = SimpleNamespace(kind="anfall", name="konvojen", targets=[SimpleNamespace(sunk=True, kind="transport", id="T1")])
+        asg = th.assignment(a)
+        asg.task, asg.told_t = task, 4000
+        w.mission["last_sink_t"] = w.time
+        th._resolve_for(w, asg, "sänkt")
+    else:
+        th._solved(w, a.id, result)
+    w.time += 60
+    _report(w, b)
+    th._note_deeds(w)
+    assert not th.deeds and _news(th, w, b) is None and th.unsaid
+    assert {r["boat"]: r["text"] for r in th.contributions(w)}[boat_name(a.id)] == "löste ett uppdrag"      # slutrapporten vet det
+    w.time += 600
+    _report(w, a, events=())
+    th._note_deeds(w)
+    assert "HAR LÖST SITT UPPDRAG" in _news(th, w, b) and not th.unsaid
+    th._note_deeds(w)
+    assert len(th.deeds) == 1
+
+
+def test_a_report_between_the_sinking_and_the_verdict_is_enough():
+    sea, games, th = _sea("norska", seed=4)
+    w, a = sea.world, games[0].boat
+    _enter(sea, th)
+    w.time = 5000
+    w.mission["last_sink_t"] = 4000
+    _report(w, a)
+    th._note_deeds(w)
+    th._solved(w, a.id, "sänkt", 4000)
+    assert len(th.deeds) == 1
+
+
+def _renewed(key="norska", seed=9):
+    """Båt a är förlorad, och en ny båt med samma namn går i samma hav."""
+    from sim.scenario.varld import renewed_boat
+    sea, games, th = _sea(key, seed=seed)
+    w, (a, b, _) = sea.world, [g.boat for g in games]
+    _enter(sea, th)
+    w.epoch.led = True
+    w.end("lost", boat=a.id, cause="torpederad")
+    a.sunk = True
+    new = copy.copy(a)
+    new.id, new.sunk = f"{a.id}-2", False
+    assert boat_name(new.id) == boat_name(a.id) and renewed_boat
+    w.boats.append(new)
+    th._friend_boats(w)
+    return sea, games, th, w, a, b, new
+
+
+def test_a_new_boat_with_the_lost_ones_name_is_never_said_to_be_silent():
+    sea, games, th, w, a, b, new = _renewed()
+    name, k = boat_name(a.id), games[1].knowledge
+    asg, said = th.assignment(b), []
+    for _ in range((SILENT_S + 3600) // 60):
+        w.time += 60
+        th._missing_comrades(w)
+        th._tell_boats(b, asg, th._friend_boats(w), th._unheard(w), th.silent)
+        th._note_deeds(w)
+        said += th.deliver(w, b)
+    mine = [m for m in said if name in m.text]
+    assert mine and all(m.friend == (name, True) for m in mine) and not any(m.world and name in m.world.gone for m in said)
+    from sim.stations.radio import RadioStation
+    for m in mine:
+        games[1].station(RadioStation)._radiogram(m, "mast")
+    assert name in k.friendly_boats and a.id in th.silent
+
+
+def test_a_boat_that_left_does_not_take_the_new_ones_name_along():
+    sea, games, th, w, a, b, new = _renewed()
+    m = th._friend_boat_message(w, b, th.assignment(b), FriendlyBoat(a.id, present=False))
+    assert m is None
+    w.end("quit", boat=new.id)
+    assert th._friend_boat_message(w, b, th.assignment(b), FriendlyBoat(a.id, present=False)).friend == (boat_name(a.id), False)
+
+
+def test_the_report_counts_the_lost_boat_and_the_new_one_apart():
+    sea, games, th, w, a, b, new = _renewed()
+    th._solved(w, new.id, "rapporterad")
+    th.hear_deeds(w, [{"id": "x", "hav": "clyde", "bat": "K-3", "vad": SILENT, "fartyg": "", "nr": "OWN5"},
+                      {"id": "y", "hav": "clyde", "bat": "K-3", "vad": TASK, "fartyg": "", "nr": "OWN5-2"}])
+    th.comrades = [["K-3", "clyde", None]]
+    rows = [(r["boat"], r["text"]) for r in th.contributions(w)]
+    for name in (boat_name(a.id), "K-3"):
+        assert sorted(t for n, t in rows if n == name) == ["kom inte hem", "löste ett uppdrag"]
+
+
+def test_a_lost_boat_stays_in_the_other_seas_until_the_staff_misses_it(tmp_path):
+    """Fyra timmar, som i havet självt: förut föll den ur listan genast och ströks ur kartan efter en halvtimme."""
+    w = World(tmp_path, "norska", "clyde")
+    w.enter("norska", 1), w.enter("norska", 2), w.enter("clyde", 3)
+    w.sync(), w.sync()
+    room, n = w.seas["norska"].room, w.seas["norska"].conns[1].n
+    g, th = room.games[n], room.games[n].scenario.theatre
+    name = boat_name(g.boat.id)
+    assert [name, "norska", None] in w.ws.comrades("clyde")
+    g.world.end("lost", boat=g.boat.id, cause="torpederad")
+    g._end()
+    w.sync(), w.sync()
+    assert name not in w.ws._names("norska") and [name, "norska", None] in w.ws.comrades("clyde")
+    assert any(r["namn"] == name and r.get("borta") for r in w.ws.map_boats()[0]["norska"])
+    g.world.boat_outcomes[g.boat.id]["t"] -= SILENT_S
+    th._note_deeds(g.world)
+    w.sync(), w.sync()
+    assert not any(b[0] == name for b in w.ws.comrades("clyde"))
+    assert [d["vad"] for d in w.ws.deeds] == [SILENT]
+
+
+def test_a_pass_has_no_news_about_the_comrades():
+    from sim.passteatern import PassTheatre
+    sea, games, th = _sea("norska")
+    _enter(sea, th)
+    th._solved(sea.world, games[0].boat.id, "rapporterad")
+    b = games[1].boat
+    assert th._deeds_message(sea.world, b, th.assignment(b)) and PassTheatre._deeds_message(th, sea.world, b, th.assignment(b)) is None
 
 
 def test_one_telegram_at_a_time_and_three_a_day():
@@ -153,7 +282,7 @@ def test_the_news_reaches_the_other_seas_through_the_lobby(tmp_path, key):
     assert len(rows) == 1 and rows[0].boat == boat_name(me.boat.id) and rows[0].area == key
     assert "HAR LÖST SITT UPPDRAG" in _news(th2, you.world, you.boat) and len(th.deeds) == 1
     secret = json.dumps(w.ws.message(other)["bragder"])
-    assert not any(k in secret for k in ("kapten", "agare", "owner")) and set(json.loads(secret)[0]) == {"id", "hav", "bat", "vad", "fartyg"}
+    assert not any(k in secret for k in ("kapten", "agare", "owner")) and set(json.loads(secret)[0]) == {"id", "hav", "bat", "vad", "fartyg", "nr"}
     phase = w.ws.phase
     w.sync()
     assert w.ws.phase == phase == "fred" and not w.ws.events and len(w.ws.deeds) == 1     # ingen händelse som tippar något
@@ -169,7 +298,7 @@ def test_a_boat_that_comes_in_gets_no_old_news():
     th._solved(w, a.id, "rapporterad")
     sea.wake(1, fresh=True)
     assert _news(th, w, b) is None
-    th._solved(w, a.id, "sänkt")
+    th._solved(w, a.id, "rapporterad")
     assert _news(th, w, b) is not None
 
 
@@ -210,7 +339,7 @@ def test_the_deeds_are_saved_and_a_sea_from_before_them_can_be_read():
     assert Sea.from_state(state).world.spawners[0].deeds == th.deeds
     for o in state["objects"]:
         if o["c"].endswith(":WorldTheatre"):
-            for k in ("deeds", "deed_ships", "unreported", "_deeds_read", "silent"):
+            for k in ("deeds", "deed_ships", "unreported", "unsaid", "_deeds_read", "silent"):
                 del o["s"][k]
         if o["c"].endswith(":Assignment"):
             for k in ("deeds_n", "deeds_t"):
