@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Världskartan: granskningens nio fynd
+
+- **I spel:** en båt ur en värld sparad före kartan har läget och kamraterna som staben redan sagt. En kamrat som varit i vårt hav och
+  gått tillbaka står på kartan igen. En kamrat i vår order som sänks ger ett telegram, inte två. `Tab` ur kartan går tillbaka till hytten
+  när kaptenen är där och starpom har befälet, och till hytten när överfarten började med kartan öppen. Foten säger tangenterna.
+- **Var:** `Game._recall_world`, `WorldTheatre._comrades_told`, `_missing_comrades`, `phase_told`; klientens `Spelskarm.stoppa` (tidtagaren
+  som blev kvar), `starpomVaktar`.
+- **Tester:** ett per fel i `tests/test_varldskartan.py`, `test/varldskarta.test.ts` och `test/overfart.test.ts`.
+
 ## 2026-12-23 – Mobilvyn MV3: alla datorns vyer på telefonen
 
 - **I spel (telefonen):** Centralen är vägen till allt: periskopet, rodret, sonarn, kartbordet, ubåten, avdelningarna, telegrammen och i

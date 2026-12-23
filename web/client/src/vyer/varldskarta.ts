@@ -1,6 +1,7 @@
 // Världskartan ombord (V3): det staben sagt båten, i ordern och i telegram, med tiden (sim/world_map.py), och den egna båten.
 // Under en överfart flyttas den med restiden. Menyns läge når aldrig hit. Vyn ger ingen order, och servern får inte veta att
 // den är öppen; kaptenen är där han är i båten. Orden, vägen tillbaka och raden i hytten: skarm.ts och avdelningar.ts.
+import { el } from "../dom";
 import type { Overfart, Spel } from "../spel";
 import { type Kartlage, Kartblad, V } from "../varldskarta";
 import type { Vy } from "./vy";
@@ -30,6 +31,8 @@ export class Varldskarta implements Vy {
   readonly namn = VARLDSKARTAN;
   readonly blad = new Kartblad();
   readonly el = this.blad.el;
+  /** Tangenterna, i text under kartan (telefonen har inga: mobil/varlden.ts). */
+  protected fot = el("p", "vk-fot", V.fot);
   private valt: string | null = null;
   private spel: Spel | null = null;
   /** Under överfarten: resan som den kom, och när, så att båten flyttas mellan serverns besked. */
@@ -38,6 +41,7 @@ export class Varldskarta implements Vy {
 
   constructor(private nu: () => number = () => performance.now() / 1000) {
     this.el.classList.add("ombord");
+    this.el.append(this.fot);
     this.blad.vald = (hav) => {
       this.valt = hav;
       if (this.spel) this.visa(this.spel);

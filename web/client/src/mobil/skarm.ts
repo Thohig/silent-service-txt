@@ -158,6 +158,10 @@ export class Mobilskarm extends Spelskarm {
   /** Fingret ger aldrig orderraden fokus: tangentbordet kommer när kaptenen trycker i fältet. */
   override fokus(): void {}
 
+  override stoppa(): void {
+    this.flikar[this.flik].lamna();
+  }
+
   override lamnaKnapp(knapp: HTMLElement): void {
     this.lamnaRad.append(knapp);
   }
@@ -236,6 +240,7 @@ export class Mobilskarm extends Spelskarm {
 
   protected override visaResan(spel: Spel): void {
     // på väg: hytten, eller världskartan på skrivbordet
+    this.under = "hytten";
     if (this.flik !== "varldskarta") this.byt("hytten");
     else this.flikar.varldskarta.visa(spel);
   }

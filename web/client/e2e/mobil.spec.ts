@@ -413,7 +413,7 @@ for (const nyckel of ["konvoj-kort", "kuba", "krig-kort"]) {
       return null;
     };
     const fore = await heap();
-    // besättningens rapporter sänker takten: begär 60× igen tills 40 s gått, och räkna speltiden som hann gå
+    // besättningens rapporter sänker takten: begär 10× igen (den högsta takten) tills 40 s gått, och räkna speltiden som hann gå
     const rad = page.locator(".lagesrad"), nu = async () => {
       const [t, m, sek] = ((await rad.textContent())?.match(/(\d+):(\d+):(\d+)/) ?? []).slice(1).map(Number);
       return t! * 3600 + m! * 60 + sek!;
@@ -421,17 +421,17 @@ for (const nyckel of ["konvoj-kort", "kuba", "krig-kort"]) {
     const spel0 = await nu(), v0 = Date.now();
     let snabbast = 0;
     while (Date.now() - v0 < 40_000) {
-      if (!(await rad.textContent())?.includes("60×")) {
+      if (!(await rad.textContent())?.includes("10×")) {
         await page.locator(".fraga").getByRole("button", { name: "Nej" }).tap({ timeout: 1000 }).catch(() => {});
-        await skriv(page, "tid 60");
-        await expect(rad).toContainText("60×", { timeout: 3000 }).catch(() => {});
+        await skriv(page, "tid 10");
+        await expect(rad).toContainText("10×", { timeout: 3000 }).catch(() => {});
       }
       const s1 = await nu(), v1 = Date.now();
       await page.waitForTimeout(2000);
-      if ((await rad.textContent())?.includes("60×")) snabbast = Math.max(snabbast, (await nu() - s1) / ((Date.now() - v1) / 1000));
+      if ((await rad.textContent())?.includes("10×")) snabbast = Math.max(snabbast, (await nu() - s1) / ((Date.now() - v1) / 1000));
     }
     const efter = await heap(), gick = Math.round((await nu() - spel0) / 60);
-    const rapport = `${info.project.name} ${nyckel}: ordern efter ${ordern} s, befälet efter ${befal} s, Pythons minne ${fore ?? "?"} MB, efter ${gick} min speltid ${efter ?? "?"} MB, i 60× som mest ${snabbast.toFixed(0)}×`;
+    const rapport = `${info.project.name} ${nyckel}: ordern efter ${ordern} s, befälet efter ${befal} s, Pythons minne ${fore ?? "?"} MB, efter ${gick} min speltid ${efter ?? "?"} MB, i 10× som mest ${snabbast.toFixed(1)}×`;
     console.log(`MÄTT ${rapport}`);
     info.annotations.push({ type: "ensamspelet", description: rapport });
     if (efter !== null) expect(efter).toBeLessThan(400);

@@ -1476,6 +1476,7 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .vk-om h3, .startmeny .vk-om h3 { font: inherit; font-weight: 700; margin: 0 0 .3em; }
 .vk-om p, .startmeny .varldskarta p, .vk-not { margin: 0 0 .4em; max-width: none; }
 .vk-not { color: var(--k-text); font-style: italic; }
+.vk-fot { flex: none; margin: 0; }
 .avdelningar .kartrad { align-self: flex-start; font: inherit; color: var(--h-sken); background: none; border: 0; border-bottom: 1px solid var(--h-dim);
   padding: 2px 0; cursor: pointer; }
 .avdelningar .kartrad:hover { color: var(--h-text); }
