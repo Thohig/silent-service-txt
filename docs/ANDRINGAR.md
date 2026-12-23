@@ -10,15 +10,17 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   (`_leave_advice`); den lösningen gäller, molnets egen (`_suggest_leave`) togs inte in.
 - **I spel:** alla fyra går högst så djupt som navigatören går med på (`Station.dive_depth`), och tiger när vi redan är på väg minst
   lika djupt. Starpom säger "gå djupt" bara om 150 meter, annars "gå ned". Är det för grunt säger starpom och vakthavande inget, och
-  trimmaren föreslår högsta farten som hjälper rodren (upp till 7 knop).
-- **Radion** föreslår inte längre `djup 100` när kaptenen redan beordrat djupare, och på för grunt vatten inte en fart vi redan gör.
+  trimmaren föreslår högsta farten utan kavitation och säger att den bara hjälper rodren något.
+- **Trimmaren** föreslår aldrig en fart som kaviterar (förut `fart 7` på 17 m i sjö 6, där gränsen är 6,7 knop, och strax bad maskin om
+  `fart 6`): räcker inte 6 knop blir rådet `djup 25`.
+- **Radion** föreslår inte längre `djup 100` när kaptenen redan beordrat djupare, bara farten, och på för grunt vatten inte en fart vi redan gör.
   "Under skiktet" säger han inte där det inte finns något skikt (under isen).
 - **Oförändrade med fast djup:** isens 60 m (under kölarna, grundare vore farligt; botten i Arktis och Barents ligger under 800 m),
   övningens steg (övningsområdet är över 450 m djupt) och de som bara tar oss uppåt.
 - **Var:** `sim/stations/council.py`, `sim/war.py` (`AWAY`), `stations/daylight.py`, `stations/trim.py`, `radio/station.py`.
   Tester: `tests/test_djupforslag.py`, `tests/test_clyde_varld.py`.
 - **Kalibrering:** fingeravtrycket är oförändrat i alla scenarier (2 frön, 30 min): inget av råden ändras
-  där. Världens hav på servern är inte mätta.
+  där, inte heller av trimmarens fartgräns. Världens hav på servern är inte mätta.
 
 ## 2026-12-23 – 9.2: rättelser efter granskningen
 

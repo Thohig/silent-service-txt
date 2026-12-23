@@ -72,10 +72,27 @@ def test_the_radio_leaves_as_deep_as_the_water_allows(bottom, order):
     assert r.data["order"] == order
 
 
-def test_the_radio_keeps_quiet_when_the_captain_has_ordered_deeper():
+@pytest.mark.parametrize("bottom, deeper", [(DEEP, 120), (60.0, 60)])
+def test_the_radio_still_asks_for_speed_when_the_captain_has_ordered_deeper(bottom, deeper):
+    g, reports = _game(bottom)
+    g.boat.sys.propulsion = "turbine"
+    g.command("sänd kort rapport")
+    _run(g, 20)
+    g.command(f"djup {deeper}")
+    _run(g, 90)
+    assert g.station(RadioStation).sent
+    r, = _got(reports, "radio.suggest.leave")
+    assert r.data["order"] == "fart 8" and "Djupet är redan beordrat" in r.text and "Глубина уже задана" in r.speech
+    g.command("ja")
+    _run(g, 2)
+    assert g.boat.state.ordered_speed == 8.0 and g.boat.state.ordered_depth >= deeper
+
+
+def test_the_radio_keeps_quiet_when_the_captain_has_ordered_deeper_and_faster():
     g, reports = _game(DEEP)
+    g.boat.sys.propulsion = "turbine"
     radio = g.station(RadioStation)
-    g.boat.state.ordered_depth = 150.0
+    g.boat.state.ordered_depth, g.boat.state.ordered_speed = 150.0, 8.0
     radio._leave_advice()
     _run(g, 30)
     assert not _got(reports, "radio.suggest.leave")
@@ -144,7 +161,7 @@ def test_the_officer_waits_for_the_dark_above_the_bottom(bottom, ordered, order)
 
 # --- trimmaren i sjögång ---------------------------------------------------------------------
 @pytest.mark.parametrize("bottom, ordered, order", [
-    (42.0, 17.0, "fart 7"), (DEEP, 17.0, "djup 25"), (DEEP, 25.0, None), (51.0, 20.0, None), (DEEP, 20.0, "djup 25")])
+    (42.0, 17.0, "fart 6"), (DEEP, 17.0, "djup 25"), (DEEP, 25.0, None), (51.0, 20.0, None), (DEEP, 20.0, "djup 25")])
 def test_the_trimmer_goes_down_only_where_there_is_water(bottom, ordered, order):
     g, reports = _game(bottom, ordered=ordered)
     g.boat.sys.propulsion = "turbine"
@@ -166,4 +183,22 @@ def test_the_trimmer_asks_for_speed_when_we_are_as_deep_as_the_water_allows():
     trim = next(s for s in g.stations if type(s).__name__ == "TrimStation")
     trim._heave_advice()
     _run(g, 20)
-    assert _got(reports, "trim.heave")[0].data["order"] == "fart 7"
+    assert _got(reports, "trim.heave")[0].data["order"] == "fart 6"
+
+
+@pytest.mark.parametrize("bottom, sea, order, words", [
+    (42.0, 7, "fart 6", "det hjälper rodren något"),        # ingen fart räcker, och djupare går det inte
+    (DEEP, 6, "djup 25", "där suger det mindre"),           # bara 7 knop hade räckt, och då kaviterar vi
+    (DEEP, 5, "fart 6", "då tar rodren")])                  # farten räcker
+def test_the_trimmer_never_asks_for_a_speed_that_cavitates(bottom, sea, order, words):
+    g, reports = _game(bottom)
+    g.boat.sys.propulsion = "turbine"
+    g.world.weather = None
+    g.world.env.sea_state = sea
+    _run(g, 40)
+    r = _got(reports, "trim.heave")[0]
+    assert r.data["order"] == order and words in r.text
+    assert ("Vi kommer inte djupare" in r.text) == (bottom == 42.0)
+    g.command(order)
+    _run(g, 400)
+    assert not [r for r in reports if r.type.startswith(("wear.cav", "eng.cav", "eng.suggest.cav"))]

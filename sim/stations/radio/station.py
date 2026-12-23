@@ -529,16 +529,20 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     def _leave_advice(self) -> None:
         """Rapporten är sänd: lämna platsen, så djupt botten och skrovet tillåter, och inte fortare än utan kavitation.
         Går det inte att komma under periskopdjup blir det bara farten. (clyde-varld frö 8: "djup 100" över 50 m,
-        på grund 37 s efter ja.) Är vi redan på väg djupare än så, eller ger farten inget mer, föreslår han inget."""
+        på grund 37 s efter ja.) Har kaptenen beordrat ett större djup gäller det, och
+        rådet är bara farten; ger den inget mer föreslår han inget."""
         depth, st = self.dive_depth(LEAVE_DEPTH), self.own.state
-        if st.ordered_depth > (depth or PERISCOPE_DEPTH):
-            return
+        ordered = st.ordered_depth > (depth or PERISCOPE_DEPTH)
         kn = LEAVE_KN if self.own.sys.propulsion == "turbine" else 4
-        kn = min(kn, int(acoustics.cavitation_speed(depth or PERISCOPE_DEPTH)))
+        kn = min(kn, int(acoustics.cavitation_speed(st.ordered_depth if ordered else depth or PERISCOPE_DEPTH)))
+        if ordered:
+            depth = None
         if depth is None and kn <= st.ordered_speed:
             return
         data = {"depth": depth, "speed": kn}
-        if depth != LEAVE_DEPTH:
+        if ordered:
+            data["ordered"] = True
+        elif depth != LEAVE_DEPTH:
             data["shallow"] = True
         elif not self._layer_above(depth):
             data["no_layer"] = True         # under isen: inget skikt att gå under

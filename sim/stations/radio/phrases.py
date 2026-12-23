@@ -200,7 +200,9 @@ PHRASES = {
     "radio.suggest.look": lambda d: "Kapten, radio. Vi är på periskopdjup för lägesrapporten. Föreslår en "
     "rundblick i periskopet innan vi sänder: flyg eller fartyg nära ser vi först.",
     "radio.suggest.leave": lambda d: "Kapten, radio. Rapporten är sänd. Pejlade de oss söker flyget och jagarna "
-    + (f"här först. Föreslår att vi lämnar platsen{'' if d.get('no_layer') else ' under skiktet'}: djup {d['depth']}, "
+    + (f"här först. Djupet är redan beordrat. Föreslår att vi lämnar platsen fortare: fart {d['speed']}."
+       if d.get("ordered") else
+       f"här först. Föreslår att vi lämnar platsen{'' if d.get('no_layer') else ' under skiktet'}: djup {d['depth']}, "
        f"fart {d['speed']}." if not d.get("shallow") else
        "här först. Vi kommer inte djupare än periskopdjup här. Föreslår att vi lämnar platsen ändå: "
        f"fart {d['speed']}." if d["depth"] is None else
@@ -325,7 +327,8 @@ RU_PHRASES = {
     "radio.suggest.look": lambda d: f"{R.CAPTAIN}, радист. Мы на перископной глубине для донесения. Предлагаю "
     "осмотреться в перископ перед передачей.",
     "radio.suggest.leave": lambda d: f"{R.CAPTAIN}, радист. Донесение передано. Если нас запеленговали, искать "
-    + (f"будут здесь. Предлагаю уйти с места{'' if d.get('no_layer') else ' под слой скачка'}: "
+    + ("будут здесь. Глубина уже задана. Предлагаю уйти с места быстрее: ход " if d.get("ordered") else
+       f"будут здесь. Предлагаю уйти с места{'' if d.get('no_layer') else ' под слой скачка'}: "
        f"глубина {R.count(d['depth'], R.METER)}, ход " if not d.get("shallow") else
        "будут здесь. Глубже перископной здесь нельзя. Предлагаю всё равно уйти с места: ход "
        if d["depth"] is None else

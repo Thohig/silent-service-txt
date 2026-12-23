@@ -375,7 +375,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Sjön suger (`_heave_advice`, V3 2026-11-19): trimmaren ser djupmätaren slå i takt med sjön
   (`OwnShip.heave_amp_m`, egna instrument) och räknar om utslaget till det beordrade djupet på väg upp
   (`heave_depth_f`). Blir marginalen mellan kölen och 13 m (`BROACH_DEPTH_M`, tornet i ytan) under 1 m föreslår
-  han minsta fart upp till 7 kn som räcker (`heave_speed_f`), annars `djup 25`, på för grunt vatten högsta farten som hjälper (`trim.heave`, larmförslag, god,
+  han minsta fart upp till 7 kn som räcker utan att propellern kaviterar (`heave_speed_f`; 6 kn på 17 m), annars `djup 25`, på för
+  grunt vatten högsta farten utan kavitation, som då bara hjälper rodren något (`partly`; `trim.heave`, larmförslag, god,
   spärr 10 min; inte på väg upp till beordrat ytläge). Panelen TRIM visar "Sjön suger: djupet slår N m" från
   0,5 m, varning när tornet är nära ytan. Bryter tornet ändå ytan larmar centralen (`broach`, via maskins larmkö;
   inte på väg upp till ytläge, men tornet syns).

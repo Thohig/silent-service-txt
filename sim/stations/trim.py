@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .. import phrases
+from .. import acoustics, phrases
 from .. import russian as R
 from .. import trim as T
 from ..crew import Role
@@ -133,7 +133,8 @@ PHRASES = {
     "trim.heave": lambda d: f"Kapten, trim. Sjön suger oss mot ytan, på periskopdjup slår djupet "
     f"{nm(d['amp'])} meter. "
     "Tornet kan bryta ytan. "
-    + (f"Föreslår fart {d['speed']}, då tar rodren." if d.get("speed") else
+    + (f"Vi kommer inte djupare här. Föreslår fart {d['speed']}, det hjälper rodren något." if d.get("partly") else
+       f"Föreslår fart {d['speed']}, då tar rodren." if d.get("speed") else
        f"Föreslår djup {d['depth']}, där suger det mindre."),
 }
 phrases.register(PHRASES)
@@ -187,7 +188,8 @@ RU_PHRASES = {
     f"{'осушена' if d['weight'] > 0 else 'заполнена'}, больше откачивать нельзя. Держим ходом и рулями.",
     "trim.heave": lambda d: f"{R.CAPTAIN}, трюмный. Волна подсасывает лодку, глубина гуляет на "
     f"{R.dec(d['amp'], R.METER)}. Рубка может показаться. "
-    + ("Предлагаю увеличить ход." if d.get("speed") else "Предлагаю уйти на глубину."),
+    + ("Глубже здесь нельзя. Предлагаю увеличить ход, это немного поможет рулям." if d.get("partly") else
+       "Предлагаю увеличить ход." if d.get("speed") else "Предлагаю уйти на глубину."),
 }
 phrases.register_ru(RU_PHRASES)
 
@@ -431,21 +433,24 @@ class TrimStation(Station):
             return
         now_f = heave_speed_f(st.speed)
         # inte fortare än maskinen går nu (på smygmotorn 5 kn: "fart 6" nekades, konvoj frö 51)
-        top = min(HEAVE_MAX_KN, int(own.max_speed()))
+        # och inte så att propellern kaviterar (på 17 m över 6,7 kn: maskin bad strax om "fart 6")
+        top = min(HEAVE_MAX_KN, int(own.max_speed()), int(acoustics.cavitation_speed(target)))
         speed = next((v for v in range(max(int(st.speed) + 1, 3), top + 1)
                       if target - amp_t * heave_speed_f(v) / now_f - BROACH_DEPTH_M >= HEAVE_MARGIN_M),
                      None)
-        depth = HEAVE_SAFE_DEPTH
+        depth, partly = HEAVE_SAFE_DEPTH, False
         if speed is None:
             depth = self.dive_depth(HEAVE_SAFE_DEPTH)
             if depth is None or depth <= st.ordered_depth:
                 if st.ordered_depth - st.depth > DIVING_M:
                     return                  # på väg ned dit det går
                 # för grunt för att gå djupare: farten som finns hjälper rodren något
-                speed = top
+                speed, partly = top, True
                 if speed <= st.ordered_speed:
                     return
         data = {"amp": amp_t, "speed": speed, "depth": depth}
+        if partly:
+            data["partly"] = True
         self.suggest("heave", "trim.heave", data,
                      order=f"fart {speed}" if speed else f"djup {depth}",
                      cooldown=HEAVE_EVERY_S, quality=Quality.GOD, alarm=True)
