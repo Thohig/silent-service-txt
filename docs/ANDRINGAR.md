@@ -3,6 +3,10 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+<!-- posterna ur docs/andringar/, byggda av docs/andringar/bygg.py: ändra i filerna, inte här -->
+
+<!-- slut på de byggda posterna; härunder orört -->
+
 ## 2026-12-23 – 9.6: Norska havets uppdrag
 
 - **I spel (världens Norska hav):** staben har tre nya uppdrag.

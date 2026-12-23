@@ -1,0 +1,3 @@
+# Ändringsloggen byggs ur docs/andringar/ (docs/andringar/bygg.py). Har två grenar ändå byggt den behåller git bådas rader i
+# stället för att krocka; bygg om efteråt.
+docs/ANDRINGAR.md merge=union

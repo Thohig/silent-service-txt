@@ -112,3 +112,9 @@ def test_flows_write_only_where_the_report_goes():
     assert matning.count("contents: write") == 2 == matning.count("ci_rapport.py commit")
     for other in ("kalibrering.yml", "pages.yml", "sparprov.yml"):
         assert "contents: write" not in (flows / other).read_text()
+
+
+def test_one_seed_per_job_in_the_passes():
+    """`frö=9` i ett jobb är bara 9: förut spelade jobbet 1–9, och de låga fröna räknades flera gånger i sammanslagningen."""
+    import passet
+    assert passet.seeds_of({"frö": "9"}) == [9] and passet.seeds_of({"frön": "3"}) == [1, 2, 3]

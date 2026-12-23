@@ -6,6 +6,9 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 
 ## Köra om
 
+- **Passens siffror ur Actions** (2026-12-23): `passet.py` spelade fröna 1–N i jobbet för frö N, så sammanslagningen räknade låga frön flera
+  gånger. Rättat; andelarna i `kalibrering/README.md` ("De spelade passen") som mätts i Actions är vägda mot de låga fröna och ska
+  mätas om efter rådens ordning. De som mätts lokalt berörs inte.
 
 - **Radions råd efter en djuporder** (2026-12-23): kommer ordern att gå djupare sedan radions råd att lämna platsen skapats men innan
   det sagts, levereras rådet ändå med sitt eget, kanske grundare djup. Pröva det mot det beordrade djupet vid leveransen

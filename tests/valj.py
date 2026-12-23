@@ -7,6 +7,7 @@
 | Ändringen rör | Körs |
 |---|---|
 | bara dokumentation (`*.md`, `docs/`) och arbetsflöden (`.github/`) | inget (CI testar före publiceringen) |
+| ändringsloggen (`docs/andringar/`, `docs/ANDRINGAR.md`) | dess test (`test_andringar.py`) |
 | allt annat | de snabba testerna |
 | `pyproject.toml`, `uv.lock`, `tests/conftest.py` | alla, `--slow` |
 | `ui/`, `main.py` | de långsamma gränssnittstesterna (`-m "slow and ui"`) |
@@ -89,8 +90,10 @@ def doc_only(path: str) -> bool:
 def plan(files: list[str]) -> list[tuple[str, list[str] | str]]:
     """Stegen: (vad, kommando), (vad, "fingeravtryck"), (vad, "klient"), (vad, "kontrakt") eller (vad, "e2e")."""
     code = [f for f in files if not doc_only(f)]
+    log = [("ändringsloggen ur småfilerna", [*PYTEST, "-n0", "tests/test_andringar.py"])] if any(
+        f.startswith("docs/andringar/") or f == "docs/ANDRINGAR.md" for f in files) else []
     if not code:
-        return []
+        return log
     if any(f in EVERYTHING for f in code):
         return [("alla tester (beroenden eller testernas inställning ändrade)", [*PYTEST, "--slow"])]
     steps: list[tuple[str, list[str] | str]] = [("de snabba testerna", PYTEST)]

@@ -24,6 +24,7 @@ python3 -m http.server -d web/dist 8000                 # prova startsidan på l
 cd web/client && npm run check && npm run e2e           # klienten: typer och vitest, Playwright (CI kör dem, tests/ci.py)
 uv run python web/spela_in_radio.py                     # Radio Moskva med Milena till ui/radio (efter ändrade BULLETINS)
 uv run python kalibrering/matning_ci.py [riktmärke] [timmar] [botar] [frön]  # varld.py i GitHub Actions, ett frö per jobb
+python3 docs/andringar/bygg.py                          # ändringsloggen ur småfilerna, efter en hopslagning (inte på en gren)
 uv run python tests/valj.py   # före varje commit: testerna ändringen behöver, valda ur git diff (--visa, --mot REF)
 uv run pytest -q              # snabba tester, parallellt (~18 s på 4 kärnor)
 uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 4 kärnor); större steg
@@ -299,7 +300,9 @@ de andra, se `docs/IDEER.md`, och världskartan i webbklienten, kaptenens ja 202
 Idéer som inte är beställda: `docs/IDEER.md`. Konkreta öppna uppgifter (köra om, prova för hand,
 utreda, beslut som väntar): `docs/TODO.md`. Stryk det som blir gjort där. Det som gjorts står i
 `docs/ANDRINGAR.md` (nyast först: vad det betyder i spel, var det bor, vad kalibreringen visade);
-för in varje färdigt steg där.
+varje färdigt steg är en egen fil, `docs/andringar/ÅÅÅÅ-MM-DD-namn.md` med rubriken `## ÅÅÅÅ-MM-DD – …`. En gren rör
+aldrig `ANDRINGAR.md`; den som slår ihop bygger in filerna med `python3 docs/andringar/bygg.py` (`tests/test_andringar.py`
+vaktar, en pull request mot main ska ha dem inbyggda). De äldre posterna står kvar i filen och rörs inte.
 
 ## Kalibrering (ändra medvetet, kör sedan provspel)
 - Språngskikt 60 m, 7 dB (`Thermocline` i `environment.py`). Arktis (`ArcticProfile`):
@@ -452,18 +455,20 @@ för in varje färdigt steg där.
 - Världspatrullens mätning (`kalibrering/varld.py`) kan köras i GitHub Actions: `kalibrering/matning_ci.py` med samma
   argument gör en commit av arbetsträdet som det är (också ocommittat; grenen, indexet och stashen rörs inte), pushar
   den till en gren `matning/<namn>` (`.github/workflows/matning.yml`, ett frö per jobb, `varld.py ihop` slår ihop till
-  samma rapport som lokalt), väntar, skriver rapporten (sparad i `.matning/`) och tar bort grenen. Grenarna
+  samma rapport som lokalt), väntar, hämtar
+  rapporten med git (jobbet lägger den som en commit överst på mätgrenen, `kalibrering/ci_rapport.py`, och skriver den i loggen: en molnsession når
+  inte artefakterna), sparar den i `.matning/` och tar bort grenen (`behåll=1`: den ligger kvar, `hämta <namn>` senare). `matning_ci.py kontroll` kör `kontroll.py` så. Grenarna
   `matning/*` får pushas för det; aldrig main. Commiten blir offentlig: av ospårade filer kommer bara spelets slag i spelets
   kataloger med (`sim/`, `ui/`, `tests/`, `kalibrering/`, `server/`, `web/`; `.py`, `.json`, `.md` …), aldrig sådant som liknar en hemlighet (`.env`, nycklar; `.gitignore` har dem) eller
   inbäddade repon (`matning_ci.split_untracked`). Ctrl-C, SIGTERM och SIGHUP stoppar körningen och tar bort grenen.
-  `matning.yml` kör bara mätningen (testerna och `kontroll.py` har sina egna flöden, fingeravtrycket körs lokalt):
+  `matning.yml` kör bara mätningarna (testerna har sitt eget flöde, fingeravtrycket körs lokalt):
   Linux och Mac skiljer sig i sista decimalen, så jämför mätningar gjorda på samma ställe.
 - **Testerna i Actions så mycket som möjligt** (beslutat 2026-12-19): `uv run python tests/ci.py [namn=…] [alla=1]` gör en
   commit av arbetsträdet på samma sätt, pushar den till `test/<namn>`, startar `tester.yml` på grenen
   (`workflow_dispatch`: alla tester med `--slow`, klienten och e2e; proven per uppdrag i workern, `@uppdrag`, bara i
   Chromium, där de delas på två jobb med `--shard`, i alla tre webbläsarna med `alla=1` som vid push till main, på
-  natten och inför en utläggning), väntar, skriver de jobb som föll och tar bort
-  grenen. `test/*` får pushas för det; Pages publicerar bara efter main. Lokalt körs bara det som måste köras på
+  natten och inför en utläggning), väntar, skriver de jobb och tester som föll (samma väg som mätrapporten, jobbet `rapport`) och tar bort
+  grenen (`behåll=1`: den ligger kvar). `test/*` får pushas för det; Pages publicerar bara efter main. Lokalt körs bara det som måste köras på
   Macen: fingeravtrycket (`kalibrering/fingeravtryck.py` eller `tests/valj.py`, som också kör de snabba testerna)
   och `kontroll.py`; de långsamma testerna och klientens tester går i Actions. Före commit: fingeravtrycket lokalt och
   `tests/ci.py` gröna.
