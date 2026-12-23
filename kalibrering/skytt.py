@@ -517,6 +517,8 @@ def against(commit: str, argv: list[str]) -> int:
     import subprocess
     import tempfile
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))         # arbetsträdet tas bort också då
+    if subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=ROOT, stderr=subprocess.DEVNULL).returncode:
+        subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", commit], cwd=ROOT, check=True)      # Actions: en grund kopia
     tmp = _Path(tempfile.mkdtemp(prefix="haven-"))
     tree = tmp / "spel"
     subprocess.run(["git", "worktree", "add", "--detach", "-q", str(tree), commit], cwd=ROOT, check=True)
@@ -542,9 +544,9 @@ def sea_main(argv: list[str]) -> int:
             raise SystemExit(f"okänt argument {x!r}: {', '.join(a)}")
         if eq:
             a[k] = v
-    if a["mot"]:
-        return against(a["mot"], [x for x in argv if not x.startswith("mot=")] +
-                       ([] if a["ut"] == "" else [f"ut={_Path(a['ut']).resolve()}"]))
+    if a["mot"] and "ihop" not in argv:
+        return against(a["mot"], [x for x in argv if not x.startswith(("mot=", "ut="))] +
+                       ([f"ut={_Path(a['ut']).resolve()}"] if a["ut"] else []))
     t0 = time.time()
     if "ihop" in argv:
         rows = [r for f in files for r in json.loads(_Path(f).read_text())["rows"]]

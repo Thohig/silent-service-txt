@@ -99,7 +99,7 @@ def pass_plan(config: dict) -> dict[str, str]:
 SEA_ARGS = {"läge": ("snabbt", "fullt"), "hav": ("nord3", "norska", "clyde", "karibien", "bjorno", "giuk"), "skede": EPOCH_PHASES,
             "bot": ("ja", "nej", "passiv", "slump", "borta"),
             "uppdrag": ("svansen", "duell", "inspelning", "fyrar", "frakt", "linjen", "jagad", "råken")}
-SEA_NUMBERS = {"frön": r"\d{1,6}([-,]\d{1,6})*", "timmar": r"\d{1,2}(\.\d)?"}
+SEA_NUMBERS = {"frön": r"\d{1,6}([-,]\d{1,6})*", "timmar": r"\d{1,2}(\.\d)?", "mot": r"[0-9a-f]{40}"}
 SEA_PARTS = {"snabbt": 3, "fullt": 16}
 
 
@@ -342,6 +342,8 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
     if rest[:1] == ["haven"]:
         o = dict(x.split("=", 1) for x in rest[1:] if "=" in x)
         parts = o.pop("delar", None)
+        if "mot" in o:                      # runnern har bara den översta commiten, och hämtar den här med hela sitt namn
+            o["mot"] = git("rev-parse", "--verify", f"{o['mot']}^{{commit}}")
         config = {"läge": "haven", "argument": o, **({"delar": int(parts)} if parts else {})}
         sea_plan(config)
         return config, name
