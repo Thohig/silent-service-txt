@@ -1,0 +1,53 @@
+
+=== haven: 24 spel
+
+## larm råd_vänds: 23 i 15 spel: duell krig ja 1, duell krig ja 2, duell krig ja 4, duell krig ja 5, duell krig ja 6, duell krig ja 7, duell krig ja 8, duell krig ja 9, duell krig ja 15, duell krig ja 17, duell krig ja 18, duell krig ja 20 …
+   1× radio.clear (djup 220 ⇒ 40), 0 min senare off.suggest.duel_search 'kurs 019, djup 120'
+   1× off.suggest.duel_search (djup 40 ⇒ 120), 6 min senare nav.suggest.fix 'periskopdjup'
+   1× nav.suggest.fix (djup 120 ⇒ 17), 1 min senare off.suggest.duel_search 'kurs 072, djup 120'
+   1× off.suggest.convoy_up (djup 120 ⇒ 17), 0 min senare off.suggest.duel_search 'kurs 348, djup 120'
+   sammanhang (duell krig ja 1 22:43:03):
+     22:35:25 nav.speed.done: Fart 4 knop uppnådd.
+     22:38:05 radio.window_open: Sambandstillfället har börjat. Vi lyssnar.
+     22:42:35 radio.clear: Kapten, radio. Inget hört av S-2 på 15 minuter, och sambandstillfället stänger kl 22:58. Föreslår djup 40. [ja: djup 40]
+     22:42:55 order.executing: Verkställer: djup 40.
+     22:42:59 nav.depth.ack: Jest, djup 40 meter.
+     22:43:03 off.suggest.duel_search: Kapten, vakthavande. Föreslår nästa sökben: kurs 019, djup 120. I låg fart under skiktet hör sonar längst. [ja: kurs 019, djup 120]
+
+## larm råd_mot_varandra: 17 i 15 spel: duell krig ja 1, duell krig ja 2, duell krig ja 4, duell krig ja 5, duell krig ja 6, duell krig ja 7, duell krig ja 8, duell krig ja 9, duell krig ja 15, duell krig ja 17, duell krig ja 18, duell krig ja 20 …
+   1× radio.clear 'djup 40' och 28 s senare off.suggest.duel_search 'kurs 019, djup 120'
+   1× nav.suggest.fix 'periskopdjup' och 41 s senare off.suggest.duel_search 'kurs 266, djup 120'
+   1× nav.suggest.fix 'periskopdjup' och 38 s senare off.suggest.duel_search 'kurs 024, djup 120'
+   1× nav.suggest.fix 'periskopdjup' och 37 s senare off.suggest.duel_search 'kurs 045, djup 120'
+   sammanhang (duell krig ja 1 22:43:03):
+     22:35:25 nav.speed.done: Fart 4 knop uppnådd.
+     22:38:05 radio.window_open: Sambandstillfället har börjat. Vi lyssnar.
+     22:42:35 radio.clear: Kapten, radio. Inget hört av S-2 på 15 minuter, och sambandstillfället stänger kl 22:58. Föreslår djup 40. [ja: djup 40]
+     22:42:55 order.executing: Verkställer: djup 40.
+     22:42:59 nav.depth.ack: Jest, djup 40 meter.
+     22:43:03 off.suggest.duel_search: Kapten, vakthavande. Föreslår nästa sökben: kurs 019, djup 120. I låg fart under skiktet hör sonar längst. [ja: kurs 019, djup 120]
+
+## larm fara_utan_råd: 1 i 1 spel: duell krig ja 3
+   1× jagare, inget råd på 61 s (djup 60, fart 4, inte jagade)
+   sammanhang (duell krig ja 3 20:53:11):
+     20:51:04 plot.maneuver: Kapten, plottet! S-4 har troligen ändrat kurs eller fart, bäringarna stämmer inte längre. Vi börjar om lösningen.
+     20:51:23 sonar.bearing: S-2, bäring 028, stark signal, bäringen drar vänster.
+     20:51:39 sonar.bearing: S-4, bäring 318, stark signal, bäringen drar höger.
+     20:52:26 sonar.bearing: S-2, bäring 023, stark signal, bäringen drar vänster.
+     20:52:38 sonar.bearing: S-4, bäring 324, stark signal, bäringen drar höger.
+     20:52:44 sonar.ping.close: Pingarna från S-2 är mycket starka nu, kapten. Jag hör dem genom skrovet.
+
+## utfall
+   duell krig ja {'med kvar, utan kvar': 11, 'med sänkt, utan kvar': 13}
+
+## kända fynd (`KNOWN`)
+     22 sonar vill under skiktet medan en annan station vill upp
+     18 plottets ben mot ett annat råd om kursen
+      1 sonars två girar för döda sektorn
+      1 sonar ger tillbaka en fart där sonar sedan hör dåligt
+
+## uppdraget mot utan uppdraget, från samma läge
+   duell krig ja: förlorade 13/24 med uppdraget, 0/24 utan (p 0,000)
+## larm uppdraget_förlorar: duell krig ja: 13/24 mot 0/24
+
+41 nya larm på 159 speltimmar: 5,17 per 20 h
