@@ -99,7 +99,8 @@ versionen av provet (6 botar, frö 1, 50 min) såg samma fel två gånger av ~19
 när området öppnades igen efter 1 h (hela filen läses innan havet byggs, `docs/SERVER.md`).
 
 ```bash
-uv run python kalibrering/anslutningsprov.py botar=6 timmar=2 paus=90 vägg_min=200
+uv run python kalibrering/anslutningsprov.py botar=6 timmar=2                       # utan pauser: full tid 10
+uv run python kalibrering/anslutningsprov.py botar=6 timmar=2 paus=90 vägg_min=200  # pauserna, utloggningen, vilan
 uv run python kalibrering/sok.py anslutning --larm
 ```
 
@@ -197,7 +198,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `profil.py` | `--scenario KEY` eller `--varld N`, `--minuter`, `--frö`, `--vyer`, `--spara`, `--utan-cprofile`, `--json` | ja-boten med vyerna packade som servern och sparandet; ms per spelsekund och båt för varje del (egen tid) och cProfile (under Profilering) |
 | `omraden_last.py` | båtar per område (`8`, `4,4`), timmar, tid, varm, vägg_min | lasten genom en lokalt startad server: en bot per båt genom lobbyn, minnet och processorn per områdesprocess och lobbyn (5.6) |
 | `fuzzprov.py` | `sekunder=150 minne=256 frö=1` | servern lokalt med gränserna mot missbruk: två ärliga kaptener och angripare med trasiga, överfulla och snabba meddelanden och många anslutningar; larm om kaptenerna märker något, en gräns saknas, en adress står i klartext eller ett sant id går till en klient (A1), utfallet i `logs/skytt/fuzz/` |
-| `anslutningsprov.py` | `botar=6 timmar=2 tid=10 frö=1 paus=60 minne=256 vägg_min=120`, `grace=`/`vila=` kortar `GRACE_S`/`REST_AFTER_S` | botar genom en lokalt startad server som tappar anslutningen, loggar ut, byter nyckel och går alla; larm när rummets regler för kaptenerna bryts (V6), loggen till `logs/skytt/anslutning/` (`sok.py anslutning --larm`) |
+| `anslutningsprov.py` | `botar=6 timmar=2 tid=10 frö=1 paus=0 minne=256 vägg_min=120` (`paus=60` för avbrotten), `grace=`/`vila=` kortar `GRACE_S`/`REST_AFTER_S` | botar genom en lokalt startad server som tappar anslutningen, loggar ut, byter nyckel och går alla; larm när rummets regler för kaptenerna bryts (V6), loggen till `logs/skytt/anslutning/` (`sok.py anslutning --larm`) |
 | `gallring_ab.py` | scenario (karibien), frö, spelminuter | ja-boten med och utan gallrade bäringar (`ContactTrack.prune`): samma rapporter och vyer |
 | `arktis.py` | arktis | ja |
 | `arktis_kort.py` | arktis-kort | passiv, ja |
@@ -474,18 +475,52 @@ Mätt 2026-12-21 (ja-boten, frön 1–2, 6 h, speltid och inom parentes väggtid
 
 Clydes längsta lucka var 78 min speltid (nästan 8 min väggtid) i frö 1, där båten var jagad bara 5 % av tiden.
 
-**Att koppla in dötiden i `varld.py`** (9.2) tar fyra steg:
+**Takten i världen** (9.2, 2026-12-23; `varld.py takt [timmar] [botar] [frön] [scenario] [skede=fred,kris,krig]`, också med
+`matning_ci.py`). Havet öppnas som på servern i valt läge, med en kapten inne av åtta. Måttet är dötiden **utan** rapporterna av
+vikt, i väggtid i tid 10: målet är median ≤ 5 min och p95 ≤ 15 min. "Tomt" är andelen av tiden i stunder över 30 speltidsminuter
+utan både kontakt och uppdrag (handelsfartyg räknas som kontakt, trålare inte). En kapten i
+tid 1 har tio gånger längre luckor i väggtid.
 
-1. I `run` och `run_attention`, efter `cap.begin(g)`, lägg till `dt = dotid.follow(g, start=cap.start)`.
-2. I samma minutslinga som `Captain.step` (`g.knowledge.hunted`), lägg till `dt.busy(t)`.
-3. Lägg `"dotid": dt.summary(g.now - cap.start, boat=g.boat.id)` i raden. Den är JSON-bar, så `--ut` och `ihop`
-   (Actions, ett frö per jobb) slår ihop den utan ändring.
-4. I `report`/`report_attention`, skriv `dotid.fmt(dotid.stats([r["dotid"] for r in mine]))` per bot och
-   `gaps_strict` för raden utan vikt.
+12 h, frön 1–8, i Actions, före ⇒ efter 9.2 (median, p95 och längsta lucka i minuter väggtid):
 
-Flytta också `ROUTINE_SUGGESTIONS`, `_designations` och `percentile` ur `varld.py` och importera dem från `dotid.py`, så
-att riktmärket och dötiden räknar förslagen lika. Med flera båtar i samma hav (`world_patrol_room`) gör man en `follow`
-per `Game`. Det är dötiden per båt.
+| hav | läge | bot | median, p95, längsta | tomt | uppgifter | förluster av 8 |
+|---|---|---|---|---|---|---|
+| karibien | fred | ja | 0,3 / 2,5 / 8,0 ⇒ 0,2 / 2,1 / 5,2 | 10 ⇒ 3 % | 15 ⇒ 27 | 0 ⇒ 0 |
+| karibien | kris | ja | 0,3 / 2,6 / 8,6 ⇒ 0,2 / 1,6 / 6,4 | 19 ⇒ 1 % | 21 ⇒ 23 | 0 ⇒ 0 |
+| karibien | krig | ja | 0,3 / 3,1 / 8,3 ⇒ 0,3 / 2,5 / 9,0 | 24 ⇒ 0 % | 24 ⇒ 24 | 0 ⇒ 1 |
+| karibien | fred | passiv | 0,6 / 21,7 / 41,8 ⇒ 0,6 / 6,0 / 25,8 | 82 ⇒ 49 % | 8 ⇒ 14 | 0 ⇒ 0 |
+| karibien | kris | passiv | 0,9 / 24,9 / 41,0 ⇒ 0,9 / 6,0 / 29,0 | 84 ⇒ 47 % | 8 ⇒ 13 | 0 ⇒ 0 |
+| karibien | krig | passiv | 0,5 / 5,2 / 36,0 ⇒ 0,5 / 6,0 / 12,0 | 72 ⇒ 30 % | 4 ⇒ 10 | 2 ⇒ 2 |
+| clyde | fred | ja | 0,6 / 5,7 / 9,4 ⇒ 0,4 / 3,3 / 10,5 | 11 ⇒ 0 % | 0 ⇒ 37 | 0 ⇒ 0 |
+| clyde | kris | ja | 0,5 / 4,5 / 19,2 ⇒ 0,4 / 2,8 / 9,0 | 14 ⇒ 0 % | 0 ⇒ 33 | 0 ⇒ 0 |
+| clyde | krig | ja | 0,6 / 4,8 / 20,4 ⇒ 0,4 / 4,1 / 9,4 | 18 ⇒ 3 % | 0 ⇒ 25 | 1 ⇒ 2 |
+| clyde | fred | passiv | 0,4 / 6,0 / 22,3 ⇒ 0,5 / 4,5 / 7,3 | 74 ⇒ 31 % | 0 ⇒ 20 | 1 ⇒ 1 |
+| clyde | kris | passiv | 0,4 / 6,0 / 22,3 ⇒ 0,5 / 4,5 / 7,3 | 74 ⇒ 31 % | 0 ⇒ 20 | 1 ⇒ 1 |
+| clyde | krig | passiv | 0,3 / 6,0 / 12,0 ⇒ 0,4 / 4,1 / 7,3 | 70 ⇒ 29 % | 0 ⇒ 19 | 3 ⇒ 2 |
+| nord3 | fred | ja | 0,6 / 5,8 / 17,9 ⇒ 0,5 / 6,0 / 15,1 | 80 ⇒ 36 % | 0 ⇒ 43 | 0 ⇒ 0 |
+| nord3 | kris | ja | 0,5 / 6,3 / 15,6 ⇒ 0,5 / 5,3 / 11,8 | 82 ⇒ 37 % | 0 ⇒ 42 | 0 ⇒ 0 |
+| nord3 | krig | ja | 0,6 / 6,3 / 18,3 ⇒ 0,5 / 5,4 / 11,8 | 83 ⇒ 34 % | 0 ⇒ 43 | 0 ⇒ 0 |
+| nord3 | fred | passiv | 1,2 / 5,7 / 10,5 ⇒ 1,1 / 5,2 / 10,5 | 90 ⇒ 82 % | 0 ⇒ 16 | 0 ⇒ 0 |
+| nord3 | kris | passiv | 1,2 / 5,7 / 10,5 ⇒ 1,1 / 5,2 / 10,5 | 90 ⇒ 82 % | 0 ⇒ 16 | 0 ⇒ 0 |
+| nord3 | krig | passiv | 1,2 / 5,7 / 10,5 ⇒ 1,1 / 5,2 / 10,5 | 90 ⇒ 82 % | 0 ⇒ 16 | 0 ⇒ 0 |
+| norska | fred | ja | 0,3 / 2,7 / 9,4 ⇒ 0,2 / 2,0 / 8,3 | 11 ⇒ 4 % | 20 ⇒ 31 | 0 ⇒ 0 |
+| norska | kris | ja | 0,3 / 3,3 / 9,4 ⇒ 0,2 / 1,5 / 9,0 | 12 ⇒ 1 % | 25 ⇒ 32 | 0 ⇒ 0 |
+| norska | krig | ja | 0,3 / 2,5 / 9,0 ⇒ 0,2 / 1,5 / 6,4 | 16 ⇒ 5 % | 25 ⇒ 29 | 0 ⇒ 0 |
+| norska | fred | passiv | 0,5 / 15,6 / 36,0 ⇒ 0,4 / 6,6 / 31,0 | 84 ⇒ 47 % | 7 ⇒ 15 | 0 ⇒ 0 |
+| norska | kris | passiv | 0,5 / 13,2 / 36,0 ⇒ 0,4 / 5,9 / 31,0 | 77 ⇒ 37 % | 7 ⇒ 15 | 0 ⇒ 0 |
+| norska | krig | passiv | 0,5 / 12,4 / 36,0 ⇒ 0,4 / 5,2 / 14,6 | 80 ⇒ 44 % | 6 ⇒ 11 | 1 ⇒ 4 |
+
+- **Målet nås i alla 24 fallen**; före låg den passiva över det i Karibien (fred, kris) och Norska havet (fred). Med ja-boten låg
+  takten inom målet redan före: det som fattades var uppdragen (Clyde och Barents hade inga) och första timmen.
+- **Den passiva botens tomma tid** är mest tid utanför området: den går rakt ut (frön 1–4 i fred: 76 % av den i Karibien, 90 % i
+  Nord-3), och där kommer ingen trafik. Barents är fortfarande tommast också med ja-boten (34–37 % tomt, p95 5–6 min mot 6 före): under
+  isen finns ingen trafik, bara en ubåt per 4 h.
+- **Uppgifterna klaras sällan av botarna** utom bevakningen: spaning, foto och följ kräver att kaptenen söker upp målet. Att följa en
+  ubåt under isen klarade ja-boten aldrig (0 av 23, första eftermätningen) och staben ger det inte längre där.
+- **Förlusterna** i Norska havet i krig med den passiva boten steg från 1 till 4 av 8, och med frön 9–32 (lokalt, 24 spel) från 5
+  till 9: ihop 6 ⇒ 13 av 32 (de 24 före den sista ändringen: ordern vid inträdet läggs ut när den ges). Boten går rakt fram i 12 h och gör ingenting; uppläggen och trafiken för troligen fler fartyg förbi den.
+  Ja-boten förlorade ingen båt där (0 ⇒ 0 av 8), men en till
+  i krig i Karibien (0 ⇒ 1) och i Clyde (1 ⇒ 2).
 
 ## Spela upp en spelares värld
 

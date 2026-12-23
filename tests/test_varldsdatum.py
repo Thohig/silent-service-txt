@@ -566,10 +566,12 @@ def test_an_ordinary_crossing_gets_the_order_onward_at_the_window_whatever_the_s
     assert any("tills staben kallar hem oss" in r.text for r in reports if r.type == "brief.patrol")
 
 
-def test_no_order_stood_nothing_is_sent_before_the_first_window(tmp_path):
+def test_no_order_stood_only_the_first_task_is_sent_before_the_first_window(tmp_path):
     w = World2(tmp_path, "karibien")
     _, player = w.enter("karibien", 1)
-    assert _telegrams(_boat(w.seas["karibien"], owner(player))) == []
+    got = _telegrams(_boat(w.seas["karibien"], owner(player)))
+    assert sum("UPPGIFT 1." in t for t in got) == 1                     # ordern åt den som går in (9.2)
+    assert not any("ÅTERVÄND" in t or "GÅ TILL " in t and "POST" not in t for t in got)
 
 
 @pytest.mark.parametrize("what", ["own_boat", "neutral", "enemy"])

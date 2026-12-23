@@ -73,7 +73,8 @@ def test_a_bot_does_the_trial_in_every_sea(area):
         assert set(steps) <= set(ICE_STEPS if area == "nord3" else STEPS)
         if area == "nord3":
             assert "periskop" not in steps and "is" in steps
-        assert not g.over and g.world.mission.keys() - before.keys() <= {"boarded_t"}        # provet är inget uppdrag
+        assert not g.over and g.world.mission.keys() - before.keys() <= {
+            "boarded_t", "tasks", "report_requested", "contact_t", "setups"}      # provet är inget uppdrag; stabens första order är det (9.2)
         assert g.scenario.theatre.assignment(g.boat) is not None
         if "trial.done" in types:
             done += 1

@@ -38,6 +38,9 @@ VLF_SPEED = 5.0              # fortare än så dras kabeln under
 VLF_UP_DEPTH = 40            # radiomannen föreslår det här djupet för långvågen
 VLF_SLOW_KN = 3              # och den här farten
 VLF_RECEIVE_S = 300          # långvågen är långsam: så länge tar mottagningen
+POST_NEAR_NM = 3.5           # så nära posten är vi framme (9.2; staben räknar 5, `uppdrag.POST_NEAR_NM`)
+POST_STEP_S = 10             # så ofta räknas tiden på posten
+REPLY_S = 60                 # stabens svar på en begäran om ett uppdrag, så länge antennen är uppe (9.2)
 GARBLE_P = 0.45              # stympad: så stor del av grupperna går förlorade
 
 
@@ -51,6 +54,13 @@ class SendReport(Order):
 class RequestArea(Order):
     """Kaptenen begär ett nytt område av staben (7.7): områdets nyckel, None om orden inte är ett område."""
     area: str | None = None
+
+
+@dataclass(frozen=True)
+class RequestTask(Order):
+    """Kaptenen begär ett uppdrag av staben (9.2): slaget (`dispatch.TASK_WORDS`), "" vilket som helst, None om orden inte är
+    ett slag."""
+    want: str | None = ""
 
 
 @dataclass(frozen=True)

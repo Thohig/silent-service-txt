@@ -160,8 +160,18 @@ def test_the_server_log_skips_only_what_is_known_and_harmless(tmp_path):
 def test_the_arguments():
     a = parse(["botar=4", "timmar=1", "grace=10", "vila=60"])
     assert (a["bots"], a["hours"], a["grace"], a["rest"]) == (4, 1.0, 10.0, 60)
+    assert a["pause"] == 0.0 and parse(["paus=60"])["pause"] == 60.0        # utan pauser om inget annat sägs
     with pytest.raises(SystemExit):
         parse(["botar=9"])
+
+
+@pytest.mark.slow
+def test_without_pauses_the_sea_runs_at_full_speed(tmp_path):
+    """paus=0: ingen bot går ut utom när alla går, och 9 spelminuter tar högst ett par minuter."""
+    r = run(bots=4, hours=0.15, scale=10, seed=1, wall_min=4, grace=6, rest=60, out=tmp_path)
+    assert r["larm"] == [], json.dumps(r["larm"], ensure_ascii=False, indent=1)
+    assert set(r["steg"]) <= {"alla går", "slut"} and r["steg"]["alla går"] == 3
+    assert r["spel_h"] >= 0.15 and r["vägg_min"] <= 3.5
 
 
 @pytest.mark.slow

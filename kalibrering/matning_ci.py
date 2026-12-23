@@ -13,6 +13,7 @@ artefakten `rapport`, skriver rapporten (samma som `varld.py` lokalt) och sparar
 Användning (från repots rot), samma argument som `varld.py`:
   uv run python kalibrering/matning_ci.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [namn=…]
   uv run python kalibrering/matning_ci.py riktmärke [timmar=24] [botar=…] [frön=1-16] [scenario=karibien] [namn=…]
+  uv run python kalibrering/matning_ci.py takt [timmar=24] [botar=…] [frön=…] [scenario=…] [skede=fred,kris,krig] [namn=…]
   python3 kalibrering/matning_ci.py plan .matning.json      # i Actions: matrisen (GITHUB_OUTPUT), bara standardbiblioteket
 
 Slutar med felkod när körningen misslyckades (ett frö som inte gick: sammanslagningen säger vilket). Ctrl-C, SIGTERM och
@@ -57,11 +58,13 @@ def job_timeout(hours: float) -> int:
 
 WORLD_KEYS = ("karibien", "clyde-varld", "barents-varld", "norska-varld")   # världspatrullerna (`sim.scenario.varld.WORLD_SCENARIOS`)
 
+EPOCH_PHASES = ("fred", "kris", "krig")           # `sim.epok.PHASES`; planen har bara standardbiblioteket
+
 
 def plan(config: dict) -> dict[str, str]:
     """Jobbens argument ur `.matning.json`; allt prövas, eftersom det hamnar på en kommandorad."""
     mode = config.get("läge", "varld")
-    if mode not in ("varld", "riktmärke"):
+    if mode not in ("varld", "riktmärke", "takt"):
         raise SystemExit(f"okänt läge {mode!r}")
     hours = config.get("timmar", 24)
     if not isinstance(hours, (int, float)) or not 0 < hours <= 96:
@@ -73,13 +76,16 @@ def plan(config: dict) -> dict[str, str]:
     if not seeds or len(seeds) > MAX_SEEDS or any(not isinstance(s, int) or not 0 <= s < 10 ** 6 for s in seeds):
         raise SystemExit(f"frön {seeds!r}: 1–{MAX_SEEDS} heltal")
     key = config.get("scenario", "karibien")
-    if not re.fullmatch(r"[a-z0-9-]+", key) or (mode == "varld" and key not in WORLD_KEYS):
+    if not re.fullmatch(r"[a-z0-9-]+", key) or (mode != "riktmärke" and key not in WORLD_KEYS):
         raise SystemExit(f"scenario {key!r}")
+    phases = config.get("skede", [])
+    if any(p not in EPOCH_PHASES for p in phases) or phases and mode != "takt":
+        raise SystemExit(f"skede {phases!r}: bland {', '.join(EPOCH_PHASES)}, bara med takt")
     args = f"timmar={hours:g} botar={','.join(bots)}" + (
-        f" scenario={key}" if mode == "riktmärke" or key != "karibien" else "")
-    return {"mode": "riktmärke" if mode == "riktmärke" else "", "args": args,
+        f" scenario={key}" if mode != "varld" or key != "karibien" else "") + (f" skede={','.join(phases)}" if phases else "")
+    return {"mode": "" if mode == "varld" else mode, "args": args,
             "seeds": json.dumps(sorted(set(seeds))), "seeds_csv": ",".join(map(str, sorted(set(seeds)))),
-            "timeout": str(job_timeout(hours))}
+            "timeout": str(job_timeout(hours * max(1, len(phases))))}
 
 
 # --- lokalt ---
@@ -224,8 +230,10 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
         raise SystemExit("matning_ci: läge, timmar, botar, frön, scenario och namn= (inte ihop eller --ut)")
     if len(a["seeds"]) > MAX_SEEDS:
         raise SystemExit(f"högst {MAX_SEEDS} frön")
-    return {"läge": a["mode"], "timmar": a["hours"], "botar": a["bots"], "frön": a["seeds"],
-            "scenario": a["key"]}, name
+    config = {"läge": a["mode"], "timmar": a["hours"], "botar": a["bots"], "frön": a["seeds"], "scenario": a["key"]}
+    if a["mode"] == "takt":
+        config["skede"] = a["phases"]
+    return config, name
 
 
 def measure(argv: list[str]) -> int:

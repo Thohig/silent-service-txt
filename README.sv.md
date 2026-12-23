@@ -79,6 +79,9 @@ Navigatören föreslår kursen mot kanten, och där `överfart`. Är passet på 
 långsamt, eller fort. Medan båten går är du i hytten, en till två minuter, och starpom väcker dig med en lägesrapport när
 ni är framme. Hördes ni i passet är fienden beredd. Är havet fullt väntar båten vid kanten.
 
+**Uppdragen:** du får en order när du går in, och staben ger en ny när den är klar: spana, fotografera, följ ett fartyg eller bevaka
+en post, och i krig också anfall. Är du ensam i havet kan du be om en själv: `begär uppdrag`, eller `begär uppdrag spaning`.
+
 **Förstör någon för er andra?** Är ni minst tre kaptener i havet kan en av er skriva `begär omplacering B-130`. Radion sänder
 det vid nästa sambandstid, och staben frågar de andra, som svarar `staben ja` eller `staben nej` inom tio minuter. Får det
 stöd går båten till ett annat hav, och dess kapten får vänta en timme innan han kommer tillbaka.

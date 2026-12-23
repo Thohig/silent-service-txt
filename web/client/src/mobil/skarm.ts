@@ -257,7 +257,7 @@ export class Mobilskarm extends Spelskarm {
     if (nyckel === this.toppNyckel) return;
     this.toppNyckel = nyckel;
     this.topp.replaceChildren(...falt.map(([id, namn, v, m]) => el("div", `falt t-${id}`, el("span", "etikett", namn), el("b", "varde", v),
-      el("span", "mal", m))), ...(hot.length ? [el("div", "hoten", hot.join(" · "))] : []));
+      el("span", "mal", m))), el("div", "hoten", hot.join(" · ")));
   }
 
   /** Överst i Läget: tiden, takten och maskinen, som datorns huvudrad. */

@@ -18,8 +18,8 @@ levande världen runt en båt, med scenariernas egna byggare (`konvoj.convoy_for
   jagarna går hem (`WorldTheatre.guests`) och ubåtarna går ut (`subpatrol.SubFleet`) efter världens regler; det som
   lämnat havet tas bort när ingen båt är nära. Sänkt är sänkt.
 
-Vem som får vad och när, och orderna som inte finns än (jagarna, ubåtarna), hör till 9.2–9.6. Ingen i spelet anropar det
-här av sig självt i 9.1: prova med lägesbyggaren (`kalibrering/lage.py`, `-a "upplägg konvoj B1"`).
+Vem som får vad och när är stabens sak (9.2, `sim/uppdrag.py`); orderna som inte finns än (jagarna, ubåtarna) hör till
+9.3–9.6. Prova med lägesbyggaren (`kalibrering/lage.py`, `-a "upplägg konvoj B1"`).
 """
 from __future__ import annotations
 
@@ -88,6 +88,7 @@ class Setup:
     war: bool = False
     night: bool = False
     moving: bool = False
+    captains: int = 1               # så många båtar med egna kaptener i havet (9.2): 2 för ett uppdrag åt två
 
 
 @dataclass
@@ -410,13 +411,14 @@ def dark(world: World, t0: int, t1: int) -> bool:
 
 def refusal(theatre: WorldTheatre, world: World, boat: OwnShip, key: str) -> str | None:
     """Varför upplägget inte kan läggas ut runt båten nu: "båten" (inte i havet, eller slut), "pågår" (båten har ett
-    redan), "område", "krig", "natt" eller "fart". None: det går, om det ryms."""
+    redan), "område", "krig", "natt",
+    "fart" eller "kaptener" (för få båtar i havet). None: det går, om det ryms."""
     s = SETUPS[key]
     if theatre.adef is None or theatre.adef.key not in s.areas:
         return "område"
     if not any(b is boat for b in world.boats) or boat.sunk or world.boat_outcome(boat.id) is not None:
         return "båten"
-    if any(t.boat == boat.id and t.result is None for t in theatre.tasks):
+    if any(t.boat == boat.id and t.setup and t.result is None for t in theatre.tasks):
         return "pågår"
     if s.war and not theatre.at_war:
         return "krig"
@@ -424,6 +426,8 @@ def refusal(theatre: WorldTheatre, world: World, boat: OwnShip, key: str) -> str
         return "natt"
     if s.moving and boat.state.speed < TAIL_MIN_KN:
         return "fart"
+    if sum(1 for b in world.boats if not b.sunk and world.boat_outcome(b.id) is None) < s.captains:
+        return "kaptener"
     return None
 
 

@@ -141,18 +141,22 @@ class Dotid:
                 spans.append([a, b])
         return [(a, b) for a, b in spans]
 
-    def gaps(self, end: float, kinds=None) -> list[float]:
-        """Luckorna (s) mellan stunderna från 0 till `end`; tiden då fienden har oss är ingen lucka."""
+    def spans(self, end: float, kinds=None) -> list[tuple[float, float]]:
+        """Luckorna som sträckor (från, till) mellan stunderna från 0 till `end`; tiden då fienden har oss är ingen lucka."""
         busy = [(t, t) for t in self.moments(kinds, end)] + self._busy_spans(end)
         busy.sort()
         out, at = [], 0.0
         for a, b in busy:
             if a > at:
-                out.append(a - at)
+                out.append((at, a))
             at = max(at, b)
         if end > at:
-            out.append(end - at)
+            out.append((at, end))
         return out
+
+    def gaps(self, end: float, kinds=None) -> list[float]:
+        """Luckorna (s), se `spans`."""
+        return [b - a for a, b in self.spans(end, kinds)]
 
     def summary(self, end: float, boat: str = "") -> dict:
         """Det som behövs för `stats` (JSON-bart: kan sparas och slås ihop som `varld.py --ut`)."""

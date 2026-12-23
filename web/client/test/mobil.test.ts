@@ -54,6 +54,14 @@ describe("ramen", () => {
     }
   });
 
+  it("hotraden har sin plats också när den är tom, så att fliken aldrig flyttar sig", () => {
+    const { skarm, lage } = telefon({ cavitating: false });
+    expect(skarm.el.querySelectorAll(".topp > .hoten")).toHaveLength(1);
+    lage({ cavitating: true });
+    expect(skarm.el.querySelectorAll(".topp > .hoten")).toHaveLength(1);
+    expect(skarm.el.querySelector(".topp > .hoten")!.textContent).toContain("KAVITERAR");
+  });
+
   it("eld, salva, kärnladdning och nödblåsning är aldrig knappar", () => {
     const { skarm, flik } = telefon();
     for (const f of FLIKAR) {

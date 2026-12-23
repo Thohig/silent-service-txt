@@ -686,7 +686,29 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   ("EN ANNAN BÅT HAR UPPGIFTEN." i stället för "UTOM RÄCKHÅLL FÖR ER."), också inom räckhåll. Den säger inget om jagarna och
   ubåtarna än (`UNTOLD`). Jagarna är gäster (`guests`): de går hem efter 3 h eller när de bryter jakten; ubåtarna går ut efter
   6 h. Bara en Polarisbåt är på väg i taget: kalenderns utgående som annars gått under tiden blir uppläggets, och skulle en
-  ingående komma under tiden läggs inget ut. Ingen i spelet anropar det än (9.2–9.6); prova med lägesbyggaren.
+  ingående komma under tiden läggs inget ut. Staben lägger ut dem som uppdrag sedan 9.2 (nedan), och ett uppdrag för två (`Setup.captains`) bara när så många
+  kaptener är inne. Prova med lägesbyggaren.
+- **Stabens uppdrag och takten** (9.2, 2026-12-23; `sim/uppdrag.py`, sanning, `TaskingMixin` som `WorldTheatre` ärver; bara i
+  hav med en epok, scenarierna är som förut):
+  - *Fördelningen* (`_pick`): ett uppdrag i taget per båt, aldrig samma mål åt två båtar till sjöss (`_taken`, också fartygen: följer
+    en båt konvojens eskort får ingen annan konvojen); den andra får en
+    underrättelse. Vid ett sambandstillfälle får en båt utan uppdrag ett: en av kalenderns rörelser högst en timmes gång bort
+    (`PACE_REACH_S`, annars i världen 4 h), eller ett upplägg runt båten (9.1, högst ett per 3 h), eller **följ** (närmaste
+    jagare eller patrullbåt inom 12 nm; inte under isen, där ubåten är för tyst och rapporten kräver en öppning) eller **bevakning** (en post vid en led 3–6 nm bort, minst
+    15 nm från de andras uppdrag, i små hav en fjärdedel av havet). Inte samma slag två gånger i rad om det går. Inget anfall i
+    fred och kris.
+  - *Följ* är klart när en rapport vi sänt bär fartyget (`rapporterad`), missat efter 3 h. *Bevakning* är klar när vi
+    rapporterat ett fartyg från posten eller legat där en timme (`genomförd`, stabens radie 5 nm), missad efter 4 h. Ombord
+    räknar radion timmen efter besticket (3,5 nm) och säger till (`radio.post_done`); ordern blir då patrull.
+    En rapport som sänts på väg till posten räknas varken ombord eller hos staben (`_post_reported`).
+  - *Den som kommer in* får sin order genast (`_entry_task`, genom `standing_orders`): spaning, foto, följ eller bevakning, aldrig
+    ett anfall, också strax före ett sambandstillfälle (`_staff` väljer inget så länge `Assignment.entry` gäller). En ny kapten som får båten visad (rundturen, manöverprovet) får den när det är klart, senast efter 20 min
+    (`PassageStation._shown_around`), och styrkan läggs ut först då: annars avbröt dess pingar manöverprovet. Platsen väljs också långt från de andras uppdrag (`busy_places`).
+  - *Begäran* (`begär uppdrag [spaning|foto|anfall|bevakning]`): se Radion i `besattning.md`.
+  - *Takten* (`_pace`): en båt utan kontakt och uppdrag i 20 min får ett handelsfartyg mot sig, som börjar 8–10 nm bort och hörs
+    inom ungefär 30 (längs en led om en går inom 5 nm, annars förbi på 1–3 nm); under isen ubåten på väg till drivstationen, högst
+    en per 4 h. Bevakningen räknas inte som uppdrag här: på posten ska något komma. Sonar skriver när båten hör något
+    (`mission["contact_t"]`), och staben i spelet får aldrig veta det. På väg hem lämnas båten ifred.
 - **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
   flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,
   `start_clear_nm` till fientliga fartyg (12 nm; till en jaktubåt räcker 4 nm, `RETURN_CLEAR_NM`, men det kravet går före

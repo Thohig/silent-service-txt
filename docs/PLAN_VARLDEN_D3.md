@@ -587,7 +587,7 @@ i båten vid kajen i Kolafjorden, före provturen: starpom leder genom vyerna oc
 | Steg | Innehåll | Tid |
 |---|---|---|
 | 9.1 | Scenariots upplägg i världen runt en båt, med tester (fingeravtrycket för scenarierna orört). **Byggt 2026-12-22** (`sim/scenario/varldsupplagg.py`) | 3–4 h |
-| 9.2 | Begäran när man är ensam, stabens fördelning, ordern för den som kommer in, takten och dess mätning | 3–4 h |
+| 9.2 | Begäran när man är ensam, stabens fördelning, ordern för den som kommer in, takten och dess mätning. **Byggt 2026-12-23** (`sim/uppdrag.py`, `varld.py takt`) | 3–4 h |
 | 9.3 | Karibiens uppdrag: Kvadrat 7, Guantánamo, konvojen, Jagade | 3–5 h |
 | 9.4 | Clydes uppdrag: inspelningen, fixen vid fyrarna | 2–3 h |
 | 9.5 | Barents uppdrag: packisen, provturen | 2–3 h |

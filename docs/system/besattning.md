@@ -76,6 +76,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   "vi behöver periskopdjup och sedan sänd rapport" (`held`); "vi är uppe" bara när vi är det.
   En station som frågar om kaptenens egen order visas som FRÅGA i huvudraden ("ja upprepar") och "Fråga: ja =
   … igen" i vyernas orderrad (`StatusSnapshot.question`), förslag som förut (2026-11-26).
+- **Begäran om ett uppdrag** (9.2, 2026-12-23; bara i världen): `begär uppdrag`, eller med ett slag (`begär uppdrag spaning`, foto,
+  anfall, bevakning), sänds som en kort rapport på periskopdjup med samma pejlrisk. Staben svarar om en minut om antennen är uppe,
+  annars vid nästa sambandstillfälle. Den säger ja till en kapten som är ensam i havet; är flera inne fördelar staben. Nej
+  också till anfall i fred och kris, när en uppgift redan gäller (en bevakning får bytas) och efter hemkallelsen. Reglerna är
+  sanning (`sim/uppdrag.py`, `_no_task`); radion vet bara svaret.
 - **Omplaceringen** (`sim/stations/radio/moves.py`, A4 2026-12-22; bara i världen, reglerna i `server/omplacering.py`,
   `docs/SERVER.md` § 3): `begär omplacering B-130` väntar till nästa sambandstid (`radio.move.queued`, raden Begäran i
   översikten). På periskopdjup sänder radion den själv: en kort rapport med läget, en grupp längre än den vanliga, med samma

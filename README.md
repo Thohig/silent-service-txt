@@ -56,6 +56,9 @@ You have **one boat at a time**. Choose another sea and the menu asks once wheth
 it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in
 your cabin; in the guarded passes you choose deep and slow, or fast, and if you were heard the enemy is ready for you.
 
+**Tasks:** you get an order as you go in, and the staff sends a new one when it is done: reconnoitre, photograph, follow a ship or
+watch a post, and in war also attack. Alone in a sea you can ask for one yourself (`begär uppdrag`, or `begär uppdrag spaning`).
+
 If someone spoils a sea for the others and at least three captains are there, one of you can radio the staff
 (`begär omplacering B-130`). The staff asks the others (`staben ja`, `staben nej`), and with enough support that boat is sent
 to another sea and its captain has to wait an hour before returning.

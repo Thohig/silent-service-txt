@@ -106,7 +106,7 @@ class ManeuverTrialOfficer(Station):
         bus.subscribe(ReportDelivered, self._on_report)
 
     def _on_report(self, e: ReportDelivered) -> None:
-        if e.report.alarm:
+        if e.report.alarm and e.report.type != "radio.message":     # ett telegram är ingen fara (9.2: ordern vid inträdet)
             self.alarm_t = e.t
 
     # --- läget ------------------------------------------------------------------

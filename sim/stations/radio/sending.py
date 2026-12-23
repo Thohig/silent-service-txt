@@ -9,7 +9,7 @@ from ...geo import angle_diff, distance
 from ...reports import Quality
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
 from .common import (
-    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, LOOK_WAIT_S, LOST_RECENT_S, POOR_NEAR_F, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
+    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, LOOK_WAIT_S, LOST_RECENT_S, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
     RISK_LONG_S, RISK_MID_NM,
     RISK_MID_S, RISK_NEAR_NM, VLF_DEPTH,
 )
@@ -225,17 +225,36 @@ class SendingMixin:
         vid sambandstiderna (3.10) bär inga kontakter och räknas inte (`_task_reported_t`)."""
         k = self.game.knowledge
         if self.report_required or "rapport" not in k.order_tasks or self.tx_done_t is not None \
-                or self._task_reported_t >= k.order_tasks_t:
+                or ("bevakning" not in k.order_tasks and self._task_reported_t >= k.order_tasks_t):
             return None
         best = None
+        # världens uppdrag (9.2): på posten gäller också handelsfartygen, och det vi ska följa kan vi ha hört redan
+        post, follow = "bevakning" in k.order_tasks, "följ" in k.order_tasks
+        if post and (not self._on_post() or self._post_reported()):
+            return None                     # en rapport på vägen dit räknas inte: staben vill ha den från posten
         for tr in k.tracks.values():
             sol = tr.solution
-            if not tr.held or tr.benign or tr.friendly or sol is None or \
-                    sol.quality < Quality.OSAKER or tr.first_t < k.order_tasks_t:
+            trader = post and "handelsfartyg" in tr.classification
+            if not tr.held or tr.benign and not trader or tr.friendly or sol is None or sol.quality < Quality.OSAKER:
+                continue
+            if follow and not any(w in tr.classification for w in ("jagare", "patrull", "ubåt")) \
+                    or tr.first_t < k.order_tasks_t and not follow and not post:
                 continue
             if best is None or sol.quality > best[1]:
                 best = (tr.designation, sol.quality)
         return best
+
+    def _on_post(self) -> bool:
+        """Är vi framme vid posten, enligt besticket?"""
+        wp = self.game.knowledge.waypoints.get(self.game.knowledge.task_place)
+        return wp is not None and distance(*self.game.own_position_estimate(), *wp.at(self.now)) <= POST_NEAR_NM
+
+    def _post_reported(self) -> bool:
+        """Har vi sedan ordern sänt en rapport med kontakter från posten (rapportens bestick, som staben räknar)?"""
+        k = self.game.knowledge
+        wp = k.waypoints.get(k.task_place)
+        return wp is not None and any(r.contacts and r.t >= k.order_tasks_t
+                                      and distance(*r.position[:2], *wp.at(self.now)) <= POST_NEAR_NM for r in self.sent)
 
     def _task_report_advice(self) -> None:
         """Staben har gett en spaningsuppgift (`rapport` i ordern, krigspatrullen och världspatrullen): när plottet
@@ -248,6 +267,7 @@ class SendingMixin:
         best = self._task_target()
         if best is None:
             return
+        kind = next(({"task": t} for t in ("följ", "bevakning") if t in k.order_tasks), {})
         i = next((i for i, w0 in enumerate(self.windows) if w0 <= self.now < w0 + self.window_len
                   and self._report_due(i)), None) if self._report_pending() else None
         st = self.own.state
@@ -258,10 +278,10 @@ class SendingMixin:
             risk, q = self.risk(full.duration_s)
             self.suggest("task_report", "radio.suggest.task_report",
                          {"now": True, "designation": best[0], "seconds": full.duration_s,
-                          "risk": risk}, order="sänd rapport", cooldown=REPORT_SUGGEST_S, quality=q)
+                          "risk": risk, **kind}, order="sänd rapport", cooldown=REPORT_SUGGEST_S, quality=q)
         else:
             self.suggest("task_report_up", "radio.suggest.task_report",
-                         {"now": False, "designation": best[0]}, order="periskopdjup",
+                         {"now": False, "designation": best[0], **kind}, order="periskopdjup",
                          cooldown=REPORT_SUGGEST_S, quality=best[1])
 
     def _look_first(self, i: int, w0: int) -> bool:

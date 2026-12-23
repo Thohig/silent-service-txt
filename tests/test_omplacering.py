@@ -54,6 +54,9 @@ class Sea:
             assert self.a.conns[i].n == i
             self.heard[i] = []
             self.a.room.games[i].bus.subscribe(ReportDelivered, _Heard(self.heard[i]))
+        self.run(12)                                # ordern vid inträdet (9.2) är framme
+        for h in self.heard.values():
+            h.clear()
         if old:
             self.clock.now += NEW_S
 

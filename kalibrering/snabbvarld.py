@@ -22,19 +22,16 @@ from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))  # repots rot
 
 import json
-import random
 import sys
 import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
 from kalibrering import dotid
-from kalibrering.varld import Captain, Hunts, HUNT_SAMPLE_S, build, hunt_sample, parse_seeds
+from kalibrering.varld import Captain, Hunts, HUNT_SAMPLE_S, build, epoch_game, hunt_sample, parse_seeds
 from sim.events import ReportDelivered
 from sim.game import Game
-from sim.area import AREAS
-from sim.scenario.varld import WORLD_SCENARIOS, world_patrol_room
-from sim.sea import Sea
+from sim.scenario.varld import WORLD_SCENARIOS
 
 DEFAULTS = {"område": "karibien", "frön": "2", "timmar": "6", "bot": "ja"}
 AREA_KEYS = {area: key for key, area in WORLD_SCENARIOS.items()}    # områdets nyckel → världspatrullens ("clyde" …)
@@ -43,17 +40,6 @@ AREA_KEYS = {area: key for key, area in WORLD_SCENARIOS.items()}    # områdets 
 def scenario_key(area: str) -> str:
     """Världspatrullens nyckel för ett område (`clyde` ⇒ `clyde-varld`), annars nyckeln som den är."""
     return AREA_KEYS.get(area, area)
-
-
-def epoch_game(area: str, seed: int, boats: int = 8) -> Game:
-    """Havet i en ny epok som servern öppnar det, med en kapten: den första båten har gått in, de andra vilar."""
-    scs = world_patrol_room(random.Random(seed), AREAS[area], boats=boats, epoch=True)
-    sea = Sea(scs[0].world)
-    games = [Game(sc, seed=seed, sea=sea) for sc in scs]
-    for n in range(boats):
-        sea.rest(n)
-    sea.wake(0, fresh=True)
-    return games[0]
 
 
 def run(args: tuple) -> dict:

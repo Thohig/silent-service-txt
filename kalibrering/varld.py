@@ -12,8 +12,14 @@ Användning (från repots rot):
   uv run python kalibrering/varld.py spara FIL timmar [frö=1] [bot=ja]     # spela, spara, läs in, spela lika länge
                                                                           # till: samma rapporter som utan avbrott?
   uv run python kalibrering/varld.py riktmärke [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien]
+  uv run python kalibrering/varld.py takt [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [scenario=karibien] [skede=fred,kris,krig]
   uv run python kalibrering/varld.py [riktmärke] ... --ut FIL.json          # rådatan också som JSON
   uv run python kalibrering/varld.py ihop FIL.json ... [frön=1-16] [botar=…]  # slå ihop: samma rapport som en körning
+
+`takt` (M9, 9.2) är tiden mellan händelserna i väggtid i tid 10 (`server/dotid.py`: kontakt, order, telegram, förslag, larm)
+i havet som på servern: åtta båtar, en kapten som går in och sju som vilar, och epoken i `skede` (fred, kris, krig; flera ger en mätning var).
+Målen är median högst 5 min och 95:e percentilen högst 15 min, för tiden med och utan uppdrag. Dessutom "tomt": tiden i
+havet utan både kontakt och uppdrag mer än 30 speltidsminuter i sträck.
 
 Argumenten kan också ges med namn i vilken ordning som helst: `timmar=6 botar=ja frön=1-16 scenario=krig`. Fröna: ett
 tal N är 1–N som förut, `3,7,9` en lista, `1-16` ett intervall, `frö=3` bara frö 3. `ihop` läser filerna från `--ut`
@@ -53,12 +59,16 @@ import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
+from kalibrering import dotid
+from sim.area import AREAS
 from sim.botkapten import Botkapten
+from sim.epok import CRISIS, CRISIS_W, END_W, PEACE, PHASES, WAR, WAR_W
 from sim.events import ReportDelivered
 from sim.game import Game
 from sim.reports import Quality
 from sim.scenario import SCENARIOS, build_scenario
-from sim.scenario.varld import WORLD_SCENARIOS, build_world
+from sim.scenario.varld import WORLD_SCENARIOS, build_world, world_patrol_room
+from sim.sea import Sea
 
 KEY = "karibien"
 JA_EFTER_S = 20
@@ -556,6 +566,115 @@ def run_attention(args):
             "subs": subs_summary(g), "crisis": crisis_summary(g), "chases": hunts.finish(g.now - cap.start, lost)}
 
 
+# Takten (M9, 9.2), se modulens text
+TAKT_MEDIAN_S, TAKT_P95_S = 5 * 60, 15 * 60         # målen i väggtid
+EMPTY_S = 30 * 60           # så länge får en båt vara utan kontakt och uppdrag (speltid)
+PHASE_W = {PEACE: 0, CRISIS: CRISIS_W + 86400, WAR: WAR_W + 12 * 3600}      # världstiden där havet börjar
+
+
+def epoch_game(area: str, seed: int, boats: int = 8, phase: str = PEACE) -> Game:
+    """Havet som servern öppnar det i läget `phase`, med en kapten: den första båten har gått in, de andra vilar."""
+    w = PHASE_W[phase]
+    state = {"w": w, "lage": phase, "steg": [], "slut_w": END_W, "nyheter": [], "namn": [], "slut_nara": False} if w else None
+    scs = world_patrol_room(random.Random(seed), AREAS[area], boats=boats, epoch=True, state=state)
+    sea = Sea(scs[0].world)
+    games = [Game(sc, seed=seed, sea=sea) for sc in scs]
+    for n in range(boats):
+        sea.rest(n)
+    sea.wake(0, fresh=True)
+    return games[0]
+
+
+class Quiet:
+    """Minut för minut: har båten ett uppdrag (mottaget, inte avgjort), och hör den någon?"""
+
+    def __init__(self) -> None:
+        self.task: list[bool] = []
+        self.empty: list[bool] = []
+
+    def sample(self, g: Game) -> None:
+        a, k = g.scenario.theatre.assignment(g.boat), g.knowledge
+        task = a.told_t is not None and a.task is not None
+        self.task.append(task)
+        self.empty.append(not task and not k.hunted(g.now) and not any(
+            t.held and (not t.benign or "handelsfartyg" in t.classification) for t in k.tracks.values()))
+
+    def empty_runs(self) -> list[int]:
+        """Sträckorna utan kontakt och uppdrag (s)."""
+        out, n = [], 0
+        for e in [*self.empty, False]:
+            if e:
+                n += 60
+            elif n:
+                out.append(n)
+                n = 0
+        return out
+
+    def split(self, spans: list[tuple[float, float]]) -> tuple[list[float], list[float]]:
+        """Luckorna med uppdrag (när luckan började) och utan."""
+        with_, without = [], []
+        for a, b in spans:
+            i = min(int(a // 60), len(self.task) - 1)
+            (with_ if self.task and self.task[i] else without).append(b - a)
+        return with_, without
+
+
+def run_takt(args):
+    key, bot, seed, hours, phase = args
+    g = epoch_game(WORLD_SCENARIOS[key], seed, phase=phase)
+    cap = Captain(bot)
+    cap.begin(g)
+    g.bus.subscribe(ReportDelivered, lambda e: cap.feed(g, e))
+    dt, quiet = dotid.follow(g, start=cap.start), Quiet()
+    for _ in range(int(hours * 3600)):
+        if g.over:
+            break
+        if (g.now - cap.start) % 60 == 0:
+            quiet.sample(g)
+            if g.knowledge.hunted(g.now):
+                dt.busy(g.now - cap.start)
+        g.tick()
+        cap.step(g)
+    end = g.now - cap.start
+    a = g.scenario.theatre.assignment(g.boat)
+    with_, without = quiet.split(dt.spans(end, dotid.STRICT))
+    return {"seed": seed, "bot": bot, "phase": phase, "hours": round(end / 3600, 1),
+            "out": (g.world.boat_outcome(g.boat.id) or {}).get("outcome") or "pågår",
+            "tasks": [f"{x['kind']}:{x['result']}" for x in a.done], "given": a.n, "dotid": dt.summary(end),
+            "gaps_task": with_, "gaps_free": without, "task_s": 60 * sum(quiet.task), "empty": quiet.empty_runs()}
+
+
+def _fmt_wall(gaps: list[float]) -> str:
+    if not gaps:
+        return "–"
+    w = [g / dotid.TID / 60 for g in gaps]
+    return f"median {statistics.median(w):.1f} min, p95 {percentile(w, 95):.1f} min, längsta {max(w):.1f} min"
+
+
+def report_takt(rows: list[dict], key: str, hours: float) -> None:
+    for phase, b in dict.fromkeys((r["phase"], r["bot"]) for r in rows):
+        mine = [r for r in rows if (r["phase"], r["bot"]) == (phase, b)]
+        gaps = [x for r in mine for x in r["dotid"]["gaps_strict"]]
+        total = sum(r["dotid"]["end"] for r in mine)
+        ok = statistics.median(gaps) / dotid.TID <= TAKT_MEDIAN_S and percentile(gaps, 95) / dotid.TID <= TAKT_P95_S
+        print(f"\n{key} {phase} {b}, {len(mine)} frön, {hours:g} h: "
+              + ", ".join(f"{k} {v}" for k, v in Counter(r["out"] for r in mine).items()))
+        print(f"  takten i väggtid (tid {dotid.TID}): {_fmt_wall(gaps)}; {'inom målet' if ok else 'ÖVER MÅLET'}")
+        print(f"    med uppdrag ({100 * sum(r['task_s'] for r in mine) / total:.0f} % av tiden): "
+              + _fmt_wall([x for r in mine for x in r["gaps_task"]]))
+        print("    utan uppdrag: " + _fmt_wall([x for r in mine for x in r["gaps_free"]]))
+        empty = [x for r in mine for x in r["empty"]]
+        long = [x for x in empty if x > EMPTY_S]
+        print(f"  tomt (ingen kontakt, inget uppdrag) > {EMPTY_S // 60} min: {len(long)} gånger, "
+              f"{100 * sum(long) / total:.0f} % av tiden, längsta {max(empty, default=0) / 60:.0f} speltidsminuter")
+        print(f"  uppgifter {sum(r['given'] for r in mine)} "
+              f"{dict(sorted(Counter(x for r in mine for x in r['tasks']).items()))}")
+        print("  händelser: " + dotid.fmt_counts(dotid.stats([r["dotid"] for r in mine])))
+        for r in mine:
+            print(f"   {r['seed']:2d} {r['out']:12s} {r['hours']:5.1f} h  {_fmt_wall(r['dotid']['gaps_strict'])}; "
+                  f"uppg {r['given']}, tomt längst {max(r['empty'], default=0) / 60:.0f}")
+
+
 def report_attention(rows: list[dict], key: str, hours: float) -> None:
     for b in dict.fromkeys(r["bot"] for r in rows):
         mine = [r for r in rows if r["bot"] == b]
@@ -673,7 +792,7 @@ def parse_args(argv: list[str]) -> dict:
     I `ihop` är de positionella argumenten filerna."""
     a = list(argv)
     mode = "varld"
-    if a and a[0] in ("riktmärke", "ihop"):
+    if a and a[0] in ("riktmärke", "takt", "ihop"):
         mode = a.pop(0)
     out, named, pos = None, {}, []
     while a:
@@ -682,7 +801,7 @@ def parse_args(argv: list[str]) -> dict:
             out = a.pop(0)
         elif x.startswith("--ut="):
             out = x[len("--ut="):]
-        elif "=" in x and x.split("=", 1)[0] in ("timmar", "botar", "frön", "frö", "scenario"):
+        elif "=" in x and x.split("=", 1)[0] in ("timmar", "botar", "frön", "frö", "scenario", "skede"):
             k, v = x.split("=", 1)
             named[k] = v
         else:
@@ -690,7 +809,7 @@ def parse_args(argv: list[str]) -> dict:
     files = pos if mode == "ihop" else []
     if mode == "ihop":
         pos = []
-    names = ["timmar", "botar", "frön", "scenario"] if mode == "riktmärke" else ["timmar", "botar", "frön"]
+    names = ["timmar", "botar", "frön", "scenario"] if mode in ("riktmärke", "takt") else ["timmar", "botar", "frön"]
     if len(pos) > len(names):
         raise SystemExit(f"för många argument: {pos[len(names):]}")
     for k, v in zip(names, pos):
@@ -703,13 +822,16 @@ def parse_args(argv: list[str]) -> dict:
     else:
         seeds = parse_seeds(named.get("frön", "8"))
     key = named.get("scenario", KEY)
-    if mode == "riktmärke" and "botkapten" in named.get("botar", ""):
+    phases = named.get("skede", PEACE).split(",")
+    if any(x not in PHASES for x in phases) or "skede" in named and mode not in ("takt", "ihop"):
+        raise SystemExit(f"skede {named['skede']!r}: {', '.join(PHASES)}, bara med takt")
+    if mode in ("riktmärke", "takt") and "botkapten" in named.get("botar", ""):
         raise SystemExit("botkapten mäts i standardläget (riktmärket står i dess rapport)")
-    if mode == "varld" and key not in WORLD_SCENARIOS:
+    if mode in ("varld", "takt") and key not in WORLD_SCENARIOS:
         raise SystemExit(f"standardläget mäter bara världspatrullerna ({', '.join(WORLD_SCENARIOS)}); "
                          "andra scenarier med riktmärke")
     return {"mode": mode, "hours": hours, "bots": named.get("botar", "passiv,ja,verktyg").split(","),
-            "seeds": seeds, "key": key, "out": out, "files": files,
+            "seeds": seeds, "key": key, "phases": phases, "out": out, "files": files,
             "given": {k for k in named if k != "frö"} | ({"frön"} if "frö" in named else set())}
 
 
@@ -727,6 +849,9 @@ def measure(args: dict, parallel: bool = True) -> list[dict]:
     """Spelen: alla botar mot alla frön (parallellt i processer)."""
     if args["mode"] == "riktmärke":
         fn, jobs = run_attention, [(args["key"], b, s, args["hours"]) for b in args["bots"] for s in args["seeds"]]
+    elif args["mode"] == "takt":
+        fn, jobs = run_takt, [(args["key"], b, s, args["hours"], p) for b in args["bots"] for p in args["phases"]
+                              for s in args["seeds"]]
     else:
         fn, jobs = run, [(b, s, args["hours"], args["key"]) for b in args["bots"] for s in args["seeds"]]
     if parallel and len(jobs) > 1:
@@ -738,6 +863,8 @@ def measure(args: dict, parallel: bool = True) -> list[dict]:
 def print_report(mode: str, rows: list[dict], key: str, hours) -> None:
     if mode == "riktmärke":
         report_attention(rows, key, hours)
+    elif mode == "takt":
+        report_takt(rows, key, hours)
     else:
         report(rows, hours, key)
 
@@ -762,7 +889,7 @@ def merge(files: list[str], expect: dict | None = None) -> tuple[dict, list[dict
             raise SystemExit(f"{f}: okänt format {d.get('format')}")
         metas.append(d)
         for r in d["rows"]:
-            k = (r["bot"], r["seed"])
+            k = (r["bot"], r.get("phase"), r["seed"])
             if k in rows:
                 raise SystemExit(f"{f}: {r['bot']} frö {r['seed']} finns redan i en annan fil")
             rows[k] = r
@@ -780,11 +907,11 @@ def merge(files: list[str], expect: dict | None = None) -> tuple[dict, list[dict
                     raise SystemExit(f"filerna har {name} {meta[k]!r}, argumenten {expect[k]!r}")
         bots = list(expect.get("bots") or bots)
         for s in expect.get("seeds") or []:
-            gone = [b for b in bots if (b, s) not in rows]
+            gone = [b for b in bots if not any((b, p, s) in rows for p in (None, *PHASES))]
             if gone:
                 missing.append(f"frö {s} ({', '.join(gone)})" if len(gone) < len(bots) else f"frö {s}")
     order = {b: i for i, b in enumerate(bots)}
-    merged = sorted((r for r in rows.values() if r["bot"] in order), key=lambda r: (order[r["bot"]], r["seed"]))
+    merged = sorted((r for r in rows.values() if r["bot"] in order), key=lambda r: (order[r["bot"]], PHASES.index(r.get("phase", PEACE)), r["seed"]))
     meta["bots"] = bots
     meta["seeds"] = sorted({r["seed"] for r in merged})
     return meta, _normal(merged), missing

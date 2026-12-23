@@ -1266,7 +1266,9 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .mobilspel .topp .varde { color: var(--c-text); font-size: 18px; line-height: 1.15; }
 .mobilspel .topp .t-befal .varde { font-size: 15px; line-height: 1.4; }
 .mobilspel .topp .mal { color: var(--c-order); font-size: 12px; line-height: 1.2; min-height: 1.2em; }
-.mobilspel .hoten { grid-column: 1 / -1; color: var(--c-hot); font-weight: 700; font-size: 13px; }
+/* hotraden har alltid sin plats: annars flyttar den fliken, och ett avsett tryck räknas inte (tryck.ts) */
+.mobilspel .hoten { grid-column: 1 / -1; color: var(--c-hot); font-weight: 700; font-size: 13px; line-height: 18px; height: 18px;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .mobilspel .yta { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; }
 .mobilspel .flik { min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px; }
 .mobilspel .lit { margin: 8px 0; color: var(--c-namn); font-size: 13px; }

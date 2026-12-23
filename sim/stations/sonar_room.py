@@ -196,6 +196,7 @@ CHARGE_TL_SIGMA_Q = (4.0, 9.0, 17.0)     # osäkerheten i dB under detta: säker
 NEAR_SE = 110                            # så starkt: nära
 SHAKE_RL = 173.0                         # mottagen nivå (dB) då en sjunkbomb skakar båten: en skarp på ~550 m
 
+CONTACT_NOTE_S = 30          # så ofta antecknas att vi hör något (världens takt, 9.2)
 AMBIENT_EVERY_S = 60        # havsbruset läses av så här ofta
 AMBIENT_REPORT_DB = 2.0     # så stor ändring säger sonaren till om
 
@@ -708,6 +709,11 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                 self.world.mission.setdefault("recorded", []).append(v.id)
                 return
 
+    def has_contact(self) -> bool:
+        """Hör vi ett fartyg just nu (också ett handelsfartyg, inte isen eller drivstationen)? Världens takt (`sim/uppdrag.py`)."""
+        return any(t.held and (not t.benign or "handelsfartyg" in t.classification)
+                   for t in self.game.knowledge.tracks.values())
+
     def update(self) -> None:
         bus = self.game.bus
         if self._entry_check() is False and self._entry_until is not None:
@@ -717,6 +723,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             self._ambient_watch()
         self._recording_watch()
         self._baffles_watch()
+        if self.world.epoch is not None and self.now % CONTACT_NOTE_S == 0 and self.has_contact():
+            self.world.mission.setdefault("contact_t", {})[self.own.id] = self.now
         own_xy = self.game.own_position_estimate()
         for ev in self.sensor.update(self.world, own_xy):
             match ev:
