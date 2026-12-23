@@ -5,7 +5,7 @@ och säger ja. Kallas han till centralen är han ja-bot där tills det varit lug
 ger direktivet igen.
 
     uv run python kalibrering/hytten.py [hav=clyde-varld,norska-varld] [skede=kris,krig] [frön=16] [timmar=4]
-                                        [direktiv=inget,posten,…] [kärnor=4]
+                                        [direktiv=inget,posten,…] [kärnor=4] [spara=fil]
 
 Per direktiv: förlorade båtar, tiden jagad, kallelser till centralen, ringningar, hur direktivet följdes (nedan) och
 tiden: hur många val som nåddes, och hur många som gick förbi (ska vara 0).
@@ -18,9 +18,11 @@ tiden: hur många val som nåddes, och hur många som gick förbi (ska vara 0).
 import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))  # repots rot
+import json
 import statistics
 import sys
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
 
 from kalibrering.varld import epoch_game
 from sim.events import ReportDelivered
@@ -146,8 +148,19 @@ def main() -> None:
     whats = opt["direktiv"].split(",") if "direktiv" in opt else ALL
     jobs = [(a, p, s, float(opt.get("timmar", 4)), w) for a in areas for p in phases for w in whats
             for s in range(1, int(opt.get("frön", 16)) + 1)]
+    # spara=fil: en rad per båt när den är klar, och nästa körning med samma fil gör bara resten
+    saved = Path(opt["spara"]) if "spara" in opt else None
+    done = {}
+    if saved is not None and saved.exists():
+        done = {tuple(d["jobb"]): d["rad"] for d in map(json.loads, saved.read_text().splitlines())}
+    left = [j for j in jobs if j not in done]
     with ProcessPoolExecutor(int(opt.get("kärnor", 4))) as ex:
-        rows = list(ex.map(run, jobs, chunksize=1))
+        for f in as_completed(running := {ex.submit(run, j): j for j in left}):
+            done[running[f]] = f.result()
+            if saved is not None:
+                with saved.open("a") as out:
+                    print(json.dumps({"jobb": running[f], "rad": f.result()}, ensure_ascii=False), file=out)
+    rows = [done[j] for j in jobs]
     for a in areas:
         for p in phases:
             print(f"\n{a} {p}")

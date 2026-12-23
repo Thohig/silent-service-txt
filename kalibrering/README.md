@@ -785,7 +785,7 @@ utbredningen per kontakt), sparandet (~7 %) och jagarnas AI.
 och går tillbaka till hytten efter tio lugna minuter i centralen. 4 h per båt, 16 frön; "inget" är starpom utan direktiv, som förut.
 
 ```bash
-uv run python kalibrering/hytten.py hav=norska-varld skede=krig [direktiv=tyst,snabb] [frön=16] [timmar=4] [kärnor=3]
+uv run python kalibrering/hytten.py hav=norska-varld skede=krig [direktiv=tyst,snabb] [frön=16] [timmar=4] [kärnor=3] [spara=fil]
 ```
 
 | Förlorade av 16 | inget | posten | patrullera | följ | håll undan | tyst | normal | snabb |
