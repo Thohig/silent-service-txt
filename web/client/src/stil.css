@@ -1437,3 +1437,45 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .startmeny.telefon input { font-size: 16px; min-height: var(--tryck); box-sizing: border-box; }
 @media (orientation: landscape) { .startmeny.telefon .remsa, .startmeny.telefon .hemlig .sv { display: none; } }
 .telefon .laddar button { min-height: var(--tryck); }
+
+/* ---- världskartan (V3): samma blad ombord, i menyn och på telefonen, i sjökortets färger ---- */
+.varldskarta { display: flex; flex-direction: column; gap: var(--mellan); min-height: 0; height: 100%; box-sizing: border-box; outline: none;
+  background: var(--k-papper); color: var(--k-text); border-radius: var(--radie); padding: var(--luft); overflow: hidden; }
+.varldskarta [hidden] { display: none !important; }
+.vk-rubrik { font-size: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vk-rubrik b { letter-spacing: .06em; margin-right: 1ch; }
+.vk-duk { flex: 1 1 0; min-height: 0; min-width: 0; }
+.vk-ram { fill: none; stroke: var(--k-ram); stroke-width: 1; }
+.vk-karta { display: block; width: 100%; height: 100%; }
+.vk-karta text { font-family: inherit; fill: var(--k-text); stroke: var(--k-papper); stroke-width: 4; paint-order: stroke; stroke-linejoin: round; }
+.vk-land path { fill: var(--k-land); stroke: var(--k-kust); stroke-width: 1.2; stroke-linejoin: round; }
+.vk-vag { fill: none; stroke: var(--k-farled); stroke-width: 2; stroke-dasharray: 9 6; }
+.vk-pass circle { fill: var(--k-papper); stroke: var(--k-punkt); stroke-width: 2; }
+.vk-karta .vk-passnamn { font-size: 13px; font-style: italic; fill: var(--k-punkt); }
+.vk-hav { cursor: pointer; }
+.vk-traff { fill: transparent; }
+.vk-punkt { fill: var(--k-papper); stroke: var(--k-text); stroke-width: 2; }
+.vk-hav.valt .vk-punkt { fill: var(--k-punkt); stroke: var(--k-punkt); }
+.vk-karta .vk-havnamn { font-size: 19px; font-weight: 700; }
+.vk-hav.valt .vk-havnamn { fill: var(--k-punkt); }
+.vk-karta .vk-namn { font-size: 15px; }
+.vk-karta .egen { fill: var(--k-egen); font-weight: 700; }
+.vk-karta .dampad { fill-opacity: .55; }
+.vk-karta .vk-skala { font-size: 13px; font-style: italic; }
+.vk-bat path { fill: var(--k-papper); stroke: var(--k-egen); stroke-width: 1.6; }
+.vk-bat.egen path { fill: var(--k-egen); }
+.vk-bat.dampad path { stroke-opacity: .55; }
+.vk-karta.smal .vk-havnamn, .vk-karta.smal .vk-antal { font-size: 23px; }
+.vk-karta.smal .vk-skala { font-size: 19px; }
+.vk-blad { flex: 1 1 0; min-height: 0; display: flex; gap: calc(2 * var(--luft)); }
+.vk-text { flex: none; width: 36ch; overflow-y: auto; display: flex; flex-direction: column; gap: var(--luft); }
+.vk-val { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.vk-val button { font: inherit; text-align: left; padding: 2px 10px; background: none; color: var(--k-text); border: 1px solid var(--k-ram);
+  border-radius: var(--radie); cursor: pointer; }
+.vk-val button[aria-pressed=true] { background: var(--k-text); color: var(--k-papper); }
+.vk-om h3, .startmeny .vk-om h3 { font: inherit; font-weight: 700; margin: 0 0 .3em; }
+.vk-om p, .startmeny .varldskarta p, .vk-not { margin: 0 0 .4em; max-width: none; }
+.vk-not { color: var(--k-text); font-style: italic; }
+.avdelningar .kartrad { align-self: flex-start; font: inherit; color: var(--h-sken); background: none; border: 0; border-bottom: 1px solid var(--h-dim);
+  padding: 2px 0; cursor: pointer; }
+.avdelningar .kartrad:hover { color: var(--h-text); }

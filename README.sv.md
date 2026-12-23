@@ -79,6 +79,9 @@ Navigatören föreslår kursen mot kanten, och där `överfart`. Är passet på 
 långsamt, eller fort. Medan båten går är du i hytten, en till två minuter, och starpom väcker dig med en lägesrapport när
 ni är framme. Hördes ni i passet är fienden beredd. Är havet fullt väntar båten vid kanten.
 
+**Världskartan:** `världskartan` visar de fyra haven, vägarna och var våra andra båtar är. Den ligger också på skrivbordet i hytten
+och överst under VÄRLDEN i menyn. Ombord vet kartan bara det staben hunnit säga er i order och telegram, och den skriver när.
+
 **Uppdragen:** du får en order när du går in, och staben ger en ny när den är klar: spana, fotografera, följ ett fartyg eller bevaka
 en post, och i krig också anfall. Är du ensam i havet kan du be om en själv: `begär uppdrag`, eller `begär uppdrag spaning`.
 

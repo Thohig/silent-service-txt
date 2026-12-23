@@ -33,6 +33,7 @@ from .chart import Track
 from .events import EventBus
 from .fmt import clock
 from .protocol import UI_EVENTS
+from .world_map import WorldMapView
 
 if TYPE_CHECKING:
     from .chartfile import FixedChart
@@ -41,7 +42,7 @@ Transport = Callable[[str], str]
 
 # frågor som byggs en gång per läge (vyernas version) och därför kan hållas i klienten
 CACHED = frozenset({"status", "chart", "profile", "sonar", "systems", "overview", "rooms", "pictures", "heard",
-                    "clock"})
+                    "world_map", "clock"})
 
 
 class GameHost:
@@ -119,6 +120,9 @@ class GameHost:
 
     def op_rooms(self):
         return self.game.rooms()
+
+    def op_world_map(self):
+        return self.game.world_map()
 
     def op_pictures(self) -> tuple:
         g = self.game
@@ -234,6 +238,9 @@ class RemoteGame:
     def rooms(self):
         return self._cached("rooms")
 
+    def world_map(self):
+        return self._cached("world_map")
+
     @property
     def bridge_picture(self):
         return self._cached("pictures")[0]
@@ -251,7 +258,7 @@ class RemoteGame:
 
 
 # ---------------------------------------------------------------------- push (servern äger klockan)
-VIEWS = ("status", "chart", "profile", "sonar", "systems", "overview", "rooms", "pictures", "heard")
+VIEWS = ("status", "chart", "profile", "sonar", "systems", "overview", "rooms", "pictures", "heard", "world_map")
 PROTOCOL = 6                    # höjs när servern och sidan inte längre förstår varandra
 
 
@@ -659,6 +666,10 @@ class PushGame:
 
     def rooms(self):
         return self._views["rooms"]
+
+    def world_map(self):
+        plain = self._views.get("world_map")    # skickas bara i världen, och bara när den ändrats, som ren JSON
+        return WorldMapView.from_plain(plain) if plain is not None else None
 
     @property
     def bridge_picture(self):

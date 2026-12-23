@@ -143,7 +143,7 @@ describe("världen i menyn", () => {
     const { m, ga } = meny(S, Promise.resolve(lage()), 3);
     const ids = [...m.el.querySelectorAll<HTMLElement>("[data-id]")].map((n) => n.dataset["id"]);
     expect(MENY.omraden.map((a) => a.nyckel)).toEqual(["karibien", "clyde", "nord3", "norska"]);
-    expect(ids).toEqual(["_omrade_karibien", "_omrade_clyde", "_omrade_nord3", "_omrade_norska"]);
+    expect(ids).toEqual(["_varldskarta", "_omrade_karibien", "_omrade_clyde", "_omrade_nord3", "_omrade_norska"]);
     expect(m.markerad).toBe("_omrade_karibien");                  // den som är ny föreslås Karibien
     expect(m.el.textContent).toContain("Frågar servern");
     await Promise.resolve(); await Promise.resolve();

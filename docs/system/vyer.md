@@ -336,3 +336,19 @@ först och klienten under "I klienten".
   terminalens ord är desamma (prövade mot Python i `utsikt.json`). Periskopets tangenter är kaptenens hand (order utan
   rad i loggen, vridningen ihopslagen till högst 4/s, en nedhållen tangent en order; mellanslaget och ↓ tar över en
   väntande vridning); blicken, kikaren och valet är vyns egna.
+- **Världskartan** (En värld V3, bara i webbklienten; `web/client/src/varldskarta.ts` ritningen, `vyer/varldskarta.ts` ombord,
+  `menykarta.ts` i menyn): de fyra haven, vägarna och passen över en egen grov kustlinje, "ej i skala", med datum och läge överst. Den
+  egna båten är fylld och flyttas med restiden under en överfart; kamraternas båtar står vid namn i det hav staben skickat dem till,
+  eller på vägen. Det valda havet står också som text, med allt kartan visar där.
+  - *Orden* `världskarta`, `världskartan`, `världen`, raden på skrivbordet i hytten (också på väg) och raden överst under VÄRLDEN i
+    menyn. Inte i Tab-ordningen. `Esc` eller samma ord: vyn kaptenen kom från; `Tab`: översikten (på väg: hytten). ← → väljer hav; i
+    menyn går Enter till havet i listan. Kaptenen byter inte plats, och servern får inte veta att kartan är öppen.
+  - *Två källor som aldrig blandas.* Ombord: det båten hört. Läget och båtarna står i ordern när kaptenen går in (VÅRA ANDRA BÅTAR),
+    och ändringarna kommer samlade i högst ett telegram per sambandstillfälle; en båt som är borta sägs vara det först när den varit
+    det i 30 min. `Knowledge.fleet` (`sim/world_map.py`) minns det med tiden, och kartan skriver "enligt staben den 26, kl. 14.00": en
+    båt som ligger djupt har en gammal karta. I menyn: `batar` och `pa_vag` i `/k114/omraden`, ur det lobbyn redan vet
+    (`WorldState.map_boats`), utan att öppna något hav. En båt vars kapten är borta är dämpad i ett dygn och sedan inte med.
+  - *Aldrig:* fiendens lägen, beredskapen, jakter, lägen i havet, id:n, ägare, eller att en båt omplacerats (den syns som en överfart).
+  - *Sändningen:* vyn `world_map` skickas bara när den ändrats (~1 kB med elva andra båtar) och bara i världen, som ren JSON utan
+    klassnamn, så att en sida från före kartan läser vidare. `PROTOCOL` är oförändrad.
+  - *Passen* är egna element (`g[data-pass=bjorno|giuk]`, platsen i `PASS`), så att en båt i ett pass (V4) har någonstans att stå.

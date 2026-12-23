@@ -143,7 +143,7 @@ Det som ska vara sant innan klienten tar startsidan (M8, bytet), mätt med Playw
 `tester.yml` (jobbet `e2e`, ett jobb per webbläsare: Chromium, Firefox och WebKit; `npm run e2e -- --project=webkit`).
 Mobilvyn provas i fyra projekt till med pekskärm i telefonstorlek (`telefon-chromium`, `telefon-webkit` och `-liggande` av båda;
 `e2e/mobil.spec.ts`), i samma jobb som sin webbläsare. Avbrottet mitt i en jakt går mot en egen server (`e2e/jaktserver.py`) genom en
-ledning som provet kan bryta, laga och frysa (`e2e/ledning.ts`). En emulerad telefon är ingen riktig telefon: tangentbordet,
+ledning som provet kan bryta, laga och frysa (`e2e/ledning.ts`). Världskartan (V3) prövas mot en inspelad värld (`e2e/fejkvarld.ts`), i e2e och i bilderna. En emulerad telefon är ingen riktig telefon: tangentbordet,
 urtaget och en app i bakgrunden provas för hand (`docs/TODO.md`).
 Servern och rummen (`duell.spec.ts`, `varlden.spec.ts`) provas bara i Chromium, resten i alla tre.
 

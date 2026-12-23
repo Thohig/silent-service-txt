@@ -56,6 +56,9 @@ You have **one boat at a time**. Choose another sea and the menu asks once wheth
 it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in
 your cabin; in the guarded passes you choose deep and slow, or fast, and if you were heard the enemy is ready for you.
 
+**The world map** (`världskartan`, on the desk in your cabin, or in the menu) shows the four seas, the routes and where our other
+boats are. On board it knows only what the staff has told you in orders and signals, and says when.
+
 **Tasks:** you get an order as you go in, and the staff sends a new one when it is done: reconnoitre, photograph, follow a ship or
 watch a post, and in war also attack. Alone in a sea you can ask for one yourself (`begär uppdrag`, or `begär uppdrag spaning`).
 

@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – En värld V3: världskartan
+
+- **I spel:** en karta över de fyra haven, vägarna mellan dem och passen, med datum, läge och våra andra båtar vid namn. Den öppnas med
+  `världskartan` (också `världskarta`, `världen`), från skrivbordet i hytten, också under en överfart, och överst under VÄRLDEN i
+  menyn. Under överfarten går den egna båten längs vägen.
+- **Ombord är kartan så gammal som sambandet.** Ordern vid inträdet säger var våra andra båtar är, och ändringarna kommer i högst ett
+  samlat telegram per sambandstillfälle. Kartan skriver när staben sade det. I menyn syns läget nu.
+- **Aldrig på kartan:** fienden, beredskapen, jakter, lägen i havet, vems båten är, eller att en båt omplacerats.
+- **Undantaget** från regeln om inga nya vyer (kaptenens ja 2026-12-22) står i `CLAUDE.md`. Verkstaden `ui/` har den inte.
+- **Var:** `sim/world_map.py` (ny), `Knowledge.fleet`, `campaign.WorldTheatre` (`comrades`), `server/varldslaget.py` (`comrades`,
+  `map_boats`), klientens `varldskarta.ts`, `vyer/varldskarta.ts` och `menykarta.ts`. `PROTOCOL` och sparfilernas version är oförändrade.
+- **Mätt:** ~1 kB per båt med elva andra båtar ute, bara när kartan ändrats (förut inget). Menyns svar öppnar inget stängt hav.
+- **Tester:** `tests/test_varldskartan.py`, `test/varldskarta.test.ts`, `e2e/varldskarta.spec.ts`, bilderna `varldskarta-*`.
+
 ## 2026-12-23 – 9.3: rättelser efter granskningen (Jagad)
 
 - **Var jagarna är:** staben ger de två jagarnas lägen var för sig, den närmaste först. Förut gavs punkten mitt emellan dem, ofta 1–3

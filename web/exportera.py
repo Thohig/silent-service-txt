@@ -50,7 +50,7 @@ MOBIL = {
     "logg": "Loggen står under Läget: dra i den för att läsa bakåt.",
     "inte_byggd": "{vy} finns inte i mobilvyn än, bara på en dator. Besättningen rapporterar som vanligt.",
     "vynamn": {"sonar": "Sonarns vattenfall", "ubåt": "Ubåten och djupprofilen", "utsikt": "Utsikten",
-               "telegram": "Loggboken med bara telegrammen"},
+               "telegram": "Loggboken med bara telegrammen", "världskarta": "Världskartan"},
     "styr": {"dra": "Dra visaren och släpp. Ordern går när ni trycker Ge order.", "fart": "Fart",
              "stopp": "Stopp", "sakta": "Sakta {n}", "halv": "Halv {n}", "full": "Full {n}"},
     "karta": {"narmare": "Närmare", "langre": "Längre ut", "egen": "Egen båt", "tecken": "Tecken"},
@@ -69,6 +69,28 @@ MOBIL = {
     "meny": {"ombord": "Gå ombord", "starta": "Starta", "oppna": "Öppna", "byt": "Byt", "tillbaka": "Tillbaka till menyn",
              "farger": "Spelets vyer i ljusa eller mörka färger. Orden färger, sjökort ljust och sjökort mörkt gör samma "
                        "sak i spelet."},
+}
+
+# Världskartan (V3): vyns och menysidans texter (`web/client/src/varldskarta.ts`)
+VARLDSKARTA = {
+    "namn": "världskarta", "ord": ["världskarta", "världskartan", "världen"],
+    "rubrik": "VÄRLDSKARTAN", "skala": "ej i skala",
+    "hytten": "Världskartan ligger på skrivbordet.",
+    "utanfor": "Världskartan finns bara i världen.",
+    "fot": "← → väljer hav · Esc tillbaka", "fot_meny": "← → välj hav · Enter till havet i listan · Esc tillbaka",
+    "i_menyn": "Haven, vägarna mellan dem och våra båtar, som staben ser dem nu.", "meny": "Världskartan",
+    "i_menyn_enter": "Enter öppnar kartan.",
+    "lage": "{datum} 1962 · {lage}", "fragar": "Frågar servern om läget …",
+    "nere": "Servern svarar inte just nu: båtarna syns när den gör det.",
+    "lage_nar": "Läget är {lage} enligt staben {nar}.", "lage_okant": "Staben har inte sagt något om läget än.",
+    "har_bat": "Er båt, {bat}, är här.", "egen_vag": "{bat} är på väg hit från {fran}.",
+    "egen_bort": "{bat} är på väg härifrån till {till}.",
+    "bat": "{bat}: enligt staben {nar}.", "bat_nu": "{bat}.", "bat_borta": "Kaptenen är borta: {bat}.",
+    "bat_hit": "{bat} är på väg hit från {fran}", "bat_bort": "{bat} är på väg till {till}",
+    "enligt": "enligt staben {nar}", "borta": "kaptenen är borta",
+    "ingen": "Staben har inte sagt något om någon annan båt här.", "ingen_nu": "Ingen båt här nu.",
+    "antal": ["1 båt", "{n} båtar"], "gar_till": "Härifrån går vägen till {haven}.", "genom": "{hav} genom {passet}",
+    "beskrivning": "Karta över världens fyra hav. Pilarna väljer hav, och texten under kartan säger vad som finns där.",
 }
 
 # Bäringsdriftens provvärden (sim/sonar_view.py drift_words), grader per minut; None: okänd.
@@ -91,6 +113,17 @@ def runs(text) -> list[list[str]]:
         elif seg.text:
             out.append([seg.text, style])
     return out
+
+
+def world_map() -> dict:
+    """Världskartan (V3): haven, vägarna och passen ur `sim/overfart.py`, i vägarnas ordning, med texterna."""
+    from sim import overfart
+    gates = {overfart.BJORNO: "bjorno", overfart.GIUK: "giuk"}
+    ways = [{"mellan": [a, b], "pass": gates[leg.gate] if leg.gate is not None else None}
+            for (a, b), leg in overfart.LEGS.items() if (b, a) not in list(overfart.LEGS)[:list(overfart.LEGS).index((a, b))]]
+    seas = list(dict.fromkeys(k for w in ways for k in w["mellan"]))
+    return {**VARLDSKARTA, "hav": [{"nyckel": k, "namn": overfart.AREA_NAMES[k]} for k in seas], "vagar": ways,
+            "pass": [{"nyckel": k, "namn": g.name} for g, k in gates.items()]}
 
 
 def menu() -> dict:
@@ -278,6 +311,7 @@ def data() -> dict:
         "fargord": COLOUR_WORDS,
         "kortord": CHART_COLOUR_WORDS,
         "mobil": MOBIL,
+        "varldskarta": world_map(),
         "talnivaer": list(audio.LEVELS),
         "talniva_rang": audio.LEVEL_RANK,
         "talniva_standard": audio.DEFAULT_LEVEL,
@@ -446,7 +480,7 @@ def render() -> str:
 
 def client_words() -> list[str]:
     d = data()
-    return [w for v in d["vyer"] for w in v["ord"]] + d["ljudord"] + list(d["talord"]) + \
+    return [w for v in d["vyer"] for w in v["ord"]] + d["varldskarta"]["ord"] + d["ljudord"] + list(d["talord"]) + \
         [f"tal {lv}" for lv in d["talnivaer"]] + list(d["fargord"]) + list(d["kortord"])
 
 

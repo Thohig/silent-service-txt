@@ -2178,7 +2178,8 @@
    "sonar": "Sonarns vattenfall",
    "ubåt": "Ubåten och djupprofilen",
    "utsikt": "Utsikten",
-   "telegram": "Loggboken med bara telegrammen"
+   "telegram": "Loggboken med bara telegrammen",
+   "världskarta": "Världskartan"
   },
   "styr": {
    "dra": "Dra visaren och släpp. Ordern går när ni trycker Ge order.",
@@ -2230,6 +2231,98 @@
    "tillbaka": "Tillbaka till menyn",
    "farger": "Spelets vyer i ljusa eller mörka färger. Orden färger, sjökort ljust och sjökort mörkt gör samma sak i spelet."
   }
+ },
+ "varldskarta": {
+  "namn": "världskarta",
+  "ord": [
+   "världskarta",
+   "världskartan",
+   "världen"
+  ],
+  "rubrik": "VÄRLDSKARTAN",
+  "skala": "ej i skala",
+  "hytten": "Världskartan ligger på skrivbordet.",
+  "utanfor": "Världskartan finns bara i världen.",
+  "fot": "← → väljer hav · Esc tillbaka",
+  "fot_meny": "← → välj hav · Enter till havet i listan · Esc tillbaka",
+  "i_menyn": "Haven, vägarna mellan dem och våra båtar, som staben ser dem nu.",
+  "meny": "Världskartan",
+  "i_menyn_enter": "Enter öppnar kartan.",
+  "lage": "{datum} 1962 · {lage}",
+  "fragar": "Frågar servern om läget …",
+  "nere": "Servern svarar inte just nu: båtarna syns när den gör det.",
+  "lage_nar": "Läget är {lage} enligt staben {nar}.",
+  "lage_okant": "Staben har inte sagt något om läget än.",
+  "har_bat": "Er båt, {bat}, är här.",
+  "egen_vag": "{bat} är på väg hit från {fran}.",
+  "egen_bort": "{bat} är på väg härifrån till {till}.",
+  "bat": "{bat}: enligt staben {nar}.",
+  "bat_nu": "{bat}.",
+  "bat_borta": "Kaptenen är borta: {bat}.",
+  "bat_hit": "{bat} är på väg hit från {fran}",
+  "bat_bort": "{bat} är på väg till {till}",
+  "enligt": "enligt staben {nar}",
+  "borta": "kaptenen är borta",
+  "ingen": "Staben har inte sagt något om någon annan båt här.",
+  "ingen_nu": "Ingen båt här nu.",
+  "antal": [
+   "1 båt",
+   "{n} båtar"
+  ],
+  "gar_till": "Härifrån går vägen till {haven}.",
+  "genom": "{hav} genom {passet}",
+  "beskrivning": "Karta över världens fyra hav. Pilarna väljer hav, och texten under kartan säger vad som finns där.",
+  "hav": [
+   {
+    "nyckel": "nord3",
+    "namn": "Barents hav"
+   },
+   {
+    "nyckel": "norska",
+    "namn": "Norska havet"
+   },
+   {
+    "nyckel": "clyde",
+    "namn": "Firth of Clyde"
+   },
+   {
+    "nyckel": "karibien",
+    "namn": "Karibien"
+   }
+  ],
+  "vagar": [
+   {
+    "mellan": [
+     "nord3",
+     "norska"
+    ],
+    "pass": "bjorno"
+   },
+   {
+    "mellan": [
+     "norska",
+     "clyde"
+    ],
+    "pass": "giuk"
+   },
+   {
+    "mellan": [
+     "clyde",
+     "karibien"
+    ],
+    "pass": null
+   }
+  ],
+  "pass": [
+   {
+    "nyckel": "bjorno",
+    "namn": "Björnöpassagen"
+   },
+   {
+    "nyckel": "giuk",
+    "namn": "passet mellan Grönland, Island och Storbritannien"
+   }
+  ]
  },
  "talnivaer": [
   "allt",

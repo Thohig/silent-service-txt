@@ -62,7 +62,7 @@ from typing import TYPE_CHECKING, Any
 from .area import AreaDef, Calendar, Crisis, Event, Readiness
 from .buoys import BuoySearch
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
-from .epok import CRISIS_FLOOR, WAR
+from .epok import CRISIS_FLOOR, PHASES, WAR
 from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
 from .entities import Vessel
 from .entry import entries_for, neighbours, place
@@ -71,6 +71,7 @@ from .harbor import HarborDefense
 from .geo import bearing_to, distance
 from .ownship import boat_name
 from .overfart import AREA_NAMES, LEGS, ONWARD, TASK, next_step
+from .world_map import FleetBoat, FleetWord, fleet_text
 from .overfart import leg as way
 from .radiogram import RadioMessage
 from .reports import Quality
@@ -103,6 +104,7 @@ DESCRIBE = {"anfall": "KONVOJ MED TRUPPTRANSPORTER OCH TANKER UNDER ESKORT",
 HOME_NM = 0.6               # kustområdena (7.1): så nära sin bas är en jagare eller patrullbåt som gått hem i hamn
 HOME_FAR_NM = 30.0          # öppet hav: så långt utanför området styr den som går hem
 # skarpa skott i ett annat av världens hav (V1): högst ett telegram per så lång tid (i fred och kris, i krig)
+COMRADE_GONE_S = 1800           # så länge måste en båt i ett annat hav saknas innan staben säger att den inget vet (V3)
 ELSEWHERE_GAP_S = {False: 3 * 3600, True: 6 * 3600}
 ELSEWHERE_TEXT = {False: "FRÅN HUVUDSTABEN. SKARPA SKOTT HAR FALLIT I {area}. FIENDENS STRIDSKRAFTER ÄR PÅ SIN VAKT. "
                          "VAPEN FÅR ENDAST ANVÄNDAS I SJÄLVFÖRSVAR.",
@@ -369,6 +371,8 @@ class Assignment:
     last: str = ""
     post_s: int = 0                 # … eller sedan någon hade båten (9.3, jagad)
     had: bool = False               # jagad: har de haft den sedan ordern?
+    # det båten fått veta om båtarna i de andra haven (V3): namnet → [havet, målet eller None]. None: inget än
+    comrades: dict[str, list] | None = None
 
 
 @dataclass
@@ -413,6 +417,10 @@ class WorldTheatre(TaskingMixin, Theatre):
     world_ending: bool = False
     soviet_turned: bool = False     # Moskva hade beordrat fartygen att vända innan havet började (`already`)
     names_away: list[str] = field(default_factory=list)     # båtarna i världens andra hav och på väg mellan dem (V2)
+    # … och var de är (V3, världskartan): [namnet, havet, målet eller None]. `comrades_gone`: namnet → när staben senast
+    # hörde talas om en båt som inte står där längre
+    comrades: list[list] = field(default_factory=list)
+    comrades_gone: dict[str, int] = field(default_factory=dict)
     # uppdragen (9.2, `uppdrag.py`), per båt-id: senaste upplägget, och när båten senast hade en kontakt eller ett uppdrag
     setup_t: dict[str, int] = field(default_factory=dict)
     quiet_t: dict[str, int] = field(default_factory=dict)
@@ -679,7 +687,45 @@ class WorldTheatre(TaskingMixin, Theatre):
             self.world_ending = changed = True
         if (names := list(state.get("namn") or ())) != self.names_away:
             self.names_away, changed = names, True
+        if (boats := [list(b) for b in state.get("kamrater") or ()]) != self.comrades:
+            now = {b[0] for b in boats}
+            self.comrades_gone = {n: t for n, t in self.comrades_gone.items() if n not in now} | \
+                {b[0]: world.time for b in self.comrades if b[0] not in now}
+            self.comrades, changed = boats, True
         return changed
+
+    # ------------------------------------------------------------------ båtarna i de andra haven (V3, `world_map.py`)
+    def _here(self, world: World, boat) -> list[str]:
+        """Namnen på de andra spelarnas båtar i det här havet."""
+        return sorted(boat_name(b) for b in self._friend_boats(world) if b != boat.id)
+
+    def order_word(self, world: World, boat) -> FleetWord:
+        """Det ordern vid inträdet säger om världen: läget och alla våra andra båtar."""
+        here = [FleetBoat(n, self.adef.key) for n in self._here(world, boat)]
+        names = {b.name for b in here} | {boat_name(boat.id)}
+        away = [FleetBoat(*b) for b in self.comrades if b[0] not in names]
+        return FleetWord(world.epoch.phase if world.epoch is not None else None, (*here, *away))
+
+    def _comrades_message(self, world: World, boat, a: Assignment) -> RadioMessage | None:
+        """Det nya om båtarna i de andra haven sedan båten senast hörde något: ett telegram, högst ett per tillfälle. En båt som
+        kommit hit eller gått härifrån har ett eget (`FriendlyBoat`); det här säger vart den gick. En som ingen vet något
+        om nämns först när staben inte hört av den på `COMRADE_GONE_S`: mellan två hav kan den saknas ett ögonblick."""
+        if world.epoch is None or not world.epoch.led:
+            return None
+        told, here = a.comrades or {}, {*self._here(world, boat), boat_name(boat.id)}
+        now = {b[0]: FleetBoat(*b) for b in self.comrades if b[0] not in here}
+        new = tuple(b for n, b in now.items() if told.get(n) != [b.area, b.to])
+        gone = tuple(n for n in told if n not in now and n not in here and
+                     world.time - self.comrades_gone.get(n, -10**9) >= COMRADE_GONE_S)
+        if not new and not gone:
+            return None
+        return RadioMessage(f"FRÅN HUVUDSTABEN. {fleet_text(new, gone, told)}",
+                            world=FleetWord(world.epoch.phase, new, gone))
+
+    @staticmethod
+    def _note_comrades(a: Assignment, word: FleetWord) -> None:
+        told = {**(a.comrades or {}), **{b.name: [b.area, b.to] for b in word.boats}}
+        a.comrades = {n: at for n, at in told.items() if n not in word.gone}
 
     def _tell_elsewhere(self, world: World) -> None:
         """Telegrammet om skotten i ett annat hav, högst ett per `ELSEWHERE_GAP_S`."""
@@ -761,7 +807,8 @@ class WorldTheatre(TaskingMixin, Theatre):
         area = self.area_name.upper()
         if item.kind != "linje":
             flags = {"war": True, "nuclear": "forbidden"} if item.kind == "krig" else {}
-            return RadioMessage((item.text or CRISIS_TEXT[item.kind]).format(area=area), flags)
+            word = FleetWord(item.kind) if item.kind in PHASES else None
+            return RadioMessage((item.text or CRISIS_TEXT[item.kind]).format(area=area), flags, world=word)
         ox, oy, words = self._origin(world, boat, a)
         x0, y0, x1, y1 = item.line
 
@@ -1048,6 +1095,7 @@ class WorldTheatre(TaskingMixin, Theatre):
         a.queue = line
         a.subs_told = []
         a.boats_told = []
+        a.comrades = {b.name: [b.area, b.to] for b in self.order_word(world, boat).boats}      # de står i ordern (V3)
         a.next_at = None
         a.known = (boat.state.x, boat.state.y, 0.0, world.time)
         if (bag := self.arrivals.pop(boat.id, None)) is not None:
@@ -1414,7 +1462,8 @@ class WorldTheatre(TaskingMixin, Theatre):
 
     def pending(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
-        return [m for item in a.queue if (m := self._text(world, boat, a, item)) is not None]
+        out = [m for item in a.queue if (m := self._text(world, boat, a, item)) is not None]
+        return out + ([m] if (m := self._comrades_message(world, boat, a)) is not None else [])
 
     def deliver(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
@@ -1441,6 +1490,9 @@ class WorldTheatre(TaskingMixin, Theatre):
                 if item.kind == HUNTED:         # tiden räknas från telegrammet, också när det kom ett tillfälle för sent
                     item.t_done = world.time + HUNT_MAX_S + PACE_REACH_S
         a.queue = []
+        if (m := self._comrades_message(world, boat, a)) is not None:
+            self._note_comrades(a, m.world)
+            out.append(m)
         return out
 
     # ------------------------------------------------------------------ steget

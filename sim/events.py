@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, Callable, TypeVar
 from .reports import Quality, Report
 
 if TYPE_CHECKING:
+    from .world_map import FleetWord
     from .icemap import IceSoundingObs
     from .periscope import PeriscopePicture
     from .zigzag import ConvoyEstimate
@@ -280,6 +281,7 @@ class TelegramReceived(Event):
     text: str               # svensk text, som loggen och telegramvyn visar den
     kind: str = "telegram"  # telegram (staben), broadcast (Radio Moskva)
     number: int = 0         # mottagningsnummer ombord
+    world: FleetWord | None = None      # det om världen och de andra båtarna (V3); slaget "order": ordern vid inträdet
 
 
 @dataclass(frozen=True)

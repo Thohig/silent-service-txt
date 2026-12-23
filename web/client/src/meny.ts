@@ -9,6 +9,7 @@
 // Uppdragen körs ensamma i en worker (6.4–6.5, main.ts Klient.ensam); utan worker i Textual-versionen.
 import { el } from "./dom";
 import ORD from "./ord.json";
+import { Menykarta } from "./menykarta";
 import type { Sida } from "./sidor";
 import type { Oppning, Plats } from "./anslutning";
 import type { Menyljud } from "./ljud/menyljud";
@@ -43,6 +44,7 @@ export interface OmradesLage {
   forra?: { epok: number; skal: string; datum: string | null } | null;   // hur epoken före (eller den som just slutat) slutade
   gammal_varld?: boolean;                               // kaptenerna där spelar klart den förra världen: ingen annan släpps in
   ny?: boolean; datum?: string; havet_s?: number; havet_slut_s?: number | null;
+  batar?: MenyBat[];                                    // våra båtar i havet (V3)
   dygn?: number; dygn_av?: number | null;               // havets dygn som servern räknat dem, efter datumet
 }
 /** Den gemensamma världen (V1, server/varldslaget.py `WorldState.status`): alla haven har samma läge. */
@@ -50,7 +52,10 @@ export interface Varldslage {
   nummer: number; datum: string; lage: "fred" | "kris" | "krig"; slut_nara: boolean;
   forra: { epok: number; skal: string; datum: string | null } | null;
 }
-export interface Omradena { omraden: OmradesLage[]; kaptener: number; max: number; varlden?: Varldslage }
+/** En båt på menyns världskarta (V3): namnet, och om kaptenen är borta. Aldrig vems den är eller var i havet. */
+export interface MenyBat { namn: string; slag: string; borta?: boolean }
+export interface Omradena { omraden: OmradesLage[]; kaptener: number; max: number; varlden?: Varldslage;
+  pa_vag?: (MenyBat & { fran: string; till: string })[] }
 
 /** Världen i menyn (5.6): läget ur servern, epoken där spelaren senast var (localStorage) och att gå in. */
 export interface Varlden {
@@ -323,6 +328,7 @@ export class Startmeny {
     this.lage = l;
     this.nere.hidden = l !== null;
     if (samma) return;
+    if (this.sida instanceof Menykarta) this.sida.nyttLage(l);
     this.visaKaptenerna();
     this.doljSlutBat();
     const r = this.rader[this.vald];
@@ -392,6 +398,13 @@ export class Startmeny {
       this.rader.push({ typ: "tom" });
     }
     this.rader.push({ typ: "avdelning", namn: "VÄRLDEN", vad: "välj hav" });
+    if (varlden && server) {                     // världskartan (V3): samma ritning som ombord, med stabens läge nu
+      this.rader.push({ typ: "val", id: "_varldskarta", etikett: ORD.varldskarta.meny,
+        beskrivning: () => [el("b", "", ORD.varldskarta.meny), el("p", "dim", ORD.varldskarta.i_menyn),
+          el("p", "dim tangenttips", ORD.varldskarta.i_menyn_enter)],
+        valj: () => this.oppnaSida(new Menykarta(this.lage, () => batINyaVarlden(this.lage, varlden.bat?.() ?? null),
+          ute?.nyckel ?? "karibien", this.o.telefon ?? false)) });
+    }
     MENY.omraden.forEach((a) => hav(a));
     if (this.o.utveckling) MENY.verkstad.forEach((a) => hav(a, { verkstad: true }));
     if (this.o.sparad && server) {
@@ -457,7 +470,7 @@ export class Startmeny {
     const forst = this.o.forst ?? (this.o.fel && this.o.utveckling ? "_ga_med" : this.o.sparad && server ? "_fortsatt"
       : ute ? "_min_bat" : bat ? `_omrade_${bat.omrade}` : null);
     const i = forst ? this.rader.findIndex((r) => r.typ === "val" && r.id === forst) : -1;
-    this.markera(i >= 0 ? i : this.rader.findIndex((r) => r.typ === "val"));
+    this.markera(i >= 0 ? i : this.rader.findIndex((r) => r.typ === "val" && r.id !== "_varldskarta"));
   }
 
   /** Utvecklingsläget (?utveckling=1, 7.6): uppdragen med sina korta varianter, ensamma i workern, och rummen. */
@@ -514,7 +527,7 @@ export class Startmeny {
   private fallUt(n: HTMLElement, r: Extract<Rad, { typ: "val" }>): void {
     const M = ORD.mobil.meny;
     const knapp = el("button", "stor", r.omrade || r.id === "_fortsatt" ? M.ombord : r.id === "_farger" ? M.byt
-      : ["_installningar", "_handbok", "_inledning"].includes(r.id) ? M.oppna : M.starta);
+      : ["_varldskarta", "_installningar", "_handbok", "_inledning"].includes(r.id) ? M.oppna : M.starta);
     knapp.type = "button";
     knapp.addEventListener("click", () => r.valj());
     const kan = r.id !== "_ga_med" && (this.o.adress !== null || !(r.omrade || r.id.startsWith("_rum_")));
@@ -557,11 +570,12 @@ export class Startmeny {
 
   stangSida(): void {
     if (!this.sida) return;
+    const hav = this.sida instanceof Menykarta ? this.sida.marker : null;       // havet kaptenen valde på världskartan
     this.sida = null;
     this.kropp.classList.remove("med-sida");
     this.kropp.replaceChildren(...this.listan);
     this.tangenter.textContent = TANGENTER;
-    const id = this.markerad;
+    const id = hav ? `_omrade_${hav}` : this.markerad;
     if (id) this.markeraId(id);                // listans text kan ha ändrats, och fokus tillbaka
     this.el.focus();
   }

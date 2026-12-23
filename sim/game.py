@@ -21,7 +21,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, TypeVar
 
-from . import phrases, russian
+from . import phrases, russian, world_map
 from .chart import ChartView
 from .profile import ProfileView
 from .sonar_view import SonarView
@@ -53,6 +53,7 @@ from .stations import DEFAULT_STATIONS, NavigationStation, Station
 from .goals import NuclearFired, PeaceBroken, council_summary, report_summary
 from .theatre import task_summary
 from .truthlog import TruthLog
+from .world_map import WorldMapView
 
 S = TypeVar("S", bound=Station)
 V = TypeVar("V")
@@ -838,6 +839,15 @@ class Game:
         captain_at = self.status().captain_at
         at = room_of(captain_at)
         return build_rooms(captain_at, [i for st in self.stations for i in st.room_items(at)])
+
+    # ------------------------------------------------------------------ världskartan
+    def world_map(self) -> WorldMapView | None:
+        """Världskartan (V3): det staben sagt om världens läge och våra andra båtar. None utanför världen."""
+        theatre = self.scenario.theatre if self.scenario is not None else None
+        if self.world.epoch is None or theatre is None or theatre.adef is None:
+            return None
+        return world_map.build(self.knowledge.fleet, theatre.adef.key, self.scenario.boat_name,
+                               first_day(self.scenario), self.start_clock, self.now)
 
     # ------------------------------------------------------------------ status
     def status(self) -> StatusSnapshot:

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import random
 import re
+import textwrap
 
 from ..air import AirPatrol
 from ..arctic import IceCamps
@@ -20,11 +21,12 @@ from ..helo import HeloDef, HeloPatrol
 from ..entities import Vessel
 from ..entry import entries_for, neighbours, place
 from ..overfart import Leg
-from ..ownship import BOAT_NAMES, OwnShip, boat_id, home_names
+from ..ownship import BOAT_NAMES, OwnShip, boat_id, boat_name, home_names
 from ..ship import ShipState
 from ..theatre import TheatreDef
 from ..traffic import TrafficGenerator
 from ..world import World
+from ..world_map import fleet_text
 from .common import Scenario, _crew
 from .hamnen import harbor_room, moored_boat
 from .inpassering import armament, fit, free_name, way_in
@@ -216,6 +218,7 @@ SINCE_CRISIS = "1. KRIS. USA SATTE KUBA I KARANTÄN DEN\n   22 OKTOBER, OCH FIEN
 SINCE_CRISIS_LINE = ("1. KRIS. USA SATTE KUBA I KARANTÄN DEN\n   22 OKTOBER. KARANTÄNLINJEN GÅR SEDAN\n"
                      "   DEN 24 GENOM OMRÅDETS NORRA DEL.\n   JAGARE STOPPAR FARTYG MOT KUBA DÄR.\n   ")
 IN_WAR = "1. KRIG MED USA OCH NATO.\n   "
+ORDER_WIDTH = 44
 CALM = " VID GUANTÁNAMO ÄR DET LUGNT."       # bara i fred
 HOLD_FIRE = "VAPEN FÅR ENDAST ANVÄNDAS I SJÄLVFÖRSVAR."
 OPEN_FIRE = "FIENDENS ÖRLOGSFARTYG FÅR ANGRIPAS."
@@ -316,7 +319,12 @@ def epoch_scenario(world: World, scenario: Scenario) -> Scenario:
     ep = world.epoch
     order = epoch_order(ep, list(scenario.radio_windows), scenario.report_windows, world.time,
                         line=scenario.theatre is not None and scenario.theatre.line_mark(world.time) is not None)
-    return dataclasses.replace(scenario, secret_order=order.replace(ALONE, scenario.boat_name), at_war=ep.at_war,
+    order = order.replace(ALONE, scenario.boat_name)
+    boat = next((b for b in world.all_boats if boat_name(b.id) == scenario.boat_name and not b.sunk), None)
+    if boat is not None and (boats := scenario.theatre.order_word(world, boat).boats):      # världens andra båtar (V3)
+        text = textwrap.fill(fleet_text(boats), ORDER_WIDTH, break_on_hyphens=False)
+        order = order.replace("\nSLUT\n", f"\nVÅRA ANDRA BÅTAR:\n{text}\n\nSLUT\n")
+    return dataclasses.replace(scenario, secret_order=order, at_war=ep.at_war,
                                start_day=ep.day(0))
 
 

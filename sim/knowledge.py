@@ -23,6 +23,7 @@ from .reports import Quality
 from . import tma
 from .geo import angle_diff
 from .tma import HUNTER_MANEUVER_Q, BearingObs, Solution, solve
+from .world_map import WorldPicture
 from .zigzag import ConvoyEstimate, LegFix
 
 
@@ -414,7 +415,7 @@ class Knowledge:
     hunts: list[Hunt] = field(default_factory=list)            # jakterna på oss (B1)
     # de andra av våra båtar som staben meddelat i området (7.0): namnen; läget är positionen med samma namn
     friendly_boats: list[str] = field(default_factory=list)
-
+    fleet: WorldPicture = field(default_factory=WorldPicture)       # världens läge och båtarna enligt staben (V3)
 
     def __post_init__(self) -> None:
         """Kortets vrak är kända platser ("kurs mot vraket"): läget som kortet anger, med kortets fel."""
@@ -464,7 +465,10 @@ class Knowledge:
         self.ice.on_sounding(e.obs)
 
     def _on_telegram(self, e: TelegramReceived) -> None:
-        self.telegrams.append(e)
+        if e.world is not None:
+            self.fleet.hear(e.t, e.world)
+        if e.kind != "order":               # ordern vid inträdet är inget telegram (V3)
+            self.telegrams.append(e)
 
     def _on_charge(self, e: ChargeHeard) -> None:
         self.charges.append(e)
@@ -494,6 +498,7 @@ class Knowledge:
 
     def _on_friendly_boat(self, e: FriendlyBoatReported) -> None:
         """Staben meddelar en annan av våra båtar (7.0): in i området, eller ut (då glöms läget)."""
+        self.fleet.here(e.t, e.name, e.present)
         if e.present:
             if e.name not in self.friendly_boats:
                 self.friendly_boats.append(e.name)
