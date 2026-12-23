@@ -71,6 +71,7 @@ from .overfarter import EDGE_RETRY_S, Crossings
 from .omrade import (HARBOR, HARBOR_CLOSED, IDLE_LEFT, LEFT_BOAT, MONTHS, NO_ANSWER, NO_AREA, ON_ITS_WAY, WORLD_FULL, AreaFull,
                      AreaProcess, Areas, all_areas, data_dir, harbor_open, world_areas)
 from .omplacering import HOUR_S
+from .nybat import Ends
 from .overgivna import Abandoned
 from .sparande import hold_lobby_lock
 from .sparrar import Ban, BanError, Bans, normalize
@@ -117,17 +118,29 @@ class LostPlace(LobbyError):
     väljer hav igen."""
 
     def __init__(self, post: dict) -> None:
-        """post: `overgivna.Abandoned.of`. Med `slut` slutade båten i ett pass medan han var borta (V4): ingen har tagit den."""
+        """post: `overgivna.Abandoned.of`. Med `slut` slutade båten medan han var borta (V4): ingen har tagit den."""
         area, name, end = post["omrade"], post["bat"], post.get("slut")
         where = AREA_NAMES.get(area, area)
         self.lost = {"omrade": area, "bat": name}
         if end is not None:
             how = "gick förlorad" if end == "forlorad" else "är hemkallad"
             self.lost["slut"] = f"{how} i {where} medan ni var borta. Starpom hade befälet."
+            if post.get("facit"):
+                self.lost["facit"] = post["facit"]
             super().__init__(f"{name} {how} i {where} medan ni var borta")
             return
         super().__init__(f"er plats i {where} har gått till en annan kapten: ni var borta i mer än ett "
                          f"dygn och havet var fullt. {name} är hemkallad")
+
+
+class ClosedAfterEnd(LobbyError):
+    """Spelarens båt slutade nyss här, och havet är för litet för att den nya ska gå in långt därifrån (SF1, `server/nybat.py`)."""
+
+    def __init__(self, area: str, until: float) -> None:
+        t = time.gmtime(math.ceil(until / 60) * 60)
+        self.closed = {"omrade": area, "till": until}
+        super().__init__(f"er förra båt slutade nyss i {AREA_NAMES.get(area, area)}, och havet är för litet för en ny på annat håll. "
+                         f"Det öppnar för er kl. {t.tm_hour:02d}.{t.tm_min:02d} (UTC); de andra haven är öppna")
 
 
 class Moved(LobbyError):
@@ -204,6 +217,8 @@ class Server:
         self.areas = Areas(root, self._deliver, rng=random.Random(seed), recalled=self._recalled, departed=self._departed, arrived=self._arrived,
                            taken=self._taken, moved=self._moved, barred=lambda h: self.bans.moved_until(h),
                            same=lambda h: self.guard.same(h), world=self.world)
+        self.ends = Ends(Path(root))                # där spelarnas båtar slutade, för nästa båt (SF1)
+        self.areas.finished, self.areas.avoid = self._finished, self.ends.avoid
         self.abandoned = Abandoned(root)            # de som förlorat sin plats och inte fått veta det (7.10)
         self._entering: dict[int, tuple[str, str, str | None, dict]] = {}   # anslutningen → området, nyckeln, kortet, överfarten
         self.harbor = ClosedHarbor(root)            # hamnen från 7.6, stängd utom i verkstaden (H2)
@@ -395,7 +410,7 @@ class Server:
         except LobbyError as e:
             release()
             more = {"har": e.has} if isinstance(e, HasBoat) else {"borta": e.lost} if isinstance(e, LostPlace) else \
-                {"omplacerad": e.moved} if isinstance(e, Moved) else {}
+                {"omplacerad": e.moved} if isinstance(e, Moved) else {"stangt": e.closed} if isinstance(e, ClosedAfterEnd) else {}
             if await self._error(ws, str(e), **more) and isinstance(e, LostPlace):
                 self.abandoned.told(owner(first["player"]))
         except (ValueError, KeyError, IndexError, TypeError):
@@ -489,6 +504,7 @@ class Server:
                     if (asks := next((e for e in elsewhere if e.has["omrade"] not in leave), None)) is not None:
                         raise asks
                     if crossing is None:
+                        await self._closed_after_end(me, key)
                         area = await self._new_sea(key, c, player, addr, chart, offers, elsewhere)
             except AreaFull as e:                       # den nionde i havet eller den trettonde i världen
                 raise LobbyError(str(e)) from None
@@ -569,6 +585,16 @@ class Server:
             self.abandoned.told(me)
             return
         raise LostPlace(lost)
+
+    async def _closed_after_end(self, me: str, key: str) -> None:
+        """Havet är stängt för spelaren en stund när hans förra båt slutade där och det är för litet (SF1). Aldrig om han har en
+        båt där, och aldrig om inget annat hav är öppet och har plats åt honom: då går han in så långt bort som det går."""
+        until = self.ends.closed_until(me, key)
+        if until is None or await self.areas.boat_of(key, me) is not None:
+            return
+        if self.areas.boats() < self.areas.max_boats and any(
+                k != key and self._takes(k, me) and self.ends.closed_until(me, k) is None for k in world_areas()):
+            raise ClosedAfterEnd(key, until)
 
     def _still_there(self, me: str, key: str) -> None:
         """Sista prövningen, när ordern går till området (`Areas.enter`, check): platsen kan ha gått till en annan medan
@@ -821,7 +847,11 @@ class Server:
 
     def _taken(self, area: str, post: dict) -> bool:
         """Områdets process: en övergiven plats har gått till en annan (7.10)."""
-        return self.abandoned.add(post["id"], post["spelare"], area, post["bat"], post.get("slut"))
+        return self.abandoned.add(post["id"], post["spelare"], area, post["bat"], post.get("slut"), post.get("facit"))
+
+    def _finished(self, area: str, post: dict) -> None:
+        """Områdets process: en båts patrull är slut (SF1). Var och när, för nästa båt (`server/nybat.py`)."""
+        self.ends.add(str(post["spelare"]), area, float(post["x"]), float(post["y"]), str(post["bat"]))
 
     def _refused(self, slag: str, h: str, addr: str, player: str | None = None, area: str | None = None) -> None:
         """En rad `nekad` i händelseloggen: högst en per spärr (eller hemkallelse) och `NOTED_EVERY_S`."""

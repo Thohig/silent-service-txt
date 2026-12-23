@@ -10,7 +10,7 @@ KNOWLEDGE = ("knowledge", "tma", "zigzag", "icemap", "periscope", "chart", "prof
              "systems", "reports", "events", "dispatch", "headquarters", "logbook", "patrol_report")
 
 # Sanningen och det som håller den (bara sensorer och stationer får läsa dem).
-TRUTH = {"world", "entities", "ownship", "enemy", "weapons", "ice", "acoustics", "traffic",
+TRUTH = {"facit", "world", "entities", "ownship", "enemy", "weapons", "ice", "acoustics", "traffic",
          "convoy", "air", "harbor", "arctic", "exercise", "sonar", "ship", "game", "scenario",
          "pilotage", "damage", "collision"}
 

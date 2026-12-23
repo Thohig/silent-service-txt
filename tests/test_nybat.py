@@ -1,0 +1,170 @@
+"""En ny båt efter slutet (SF1, `server/nybat.py`): långt från den förra i samma hav, stängt en stund där det inte går, aldrig
+utelåst, och beskedet till den som var borta när båten slutade."""
+import contextlib
+import json
+import math
+
+import pytest
+from test_byt_hav import _answer, _area, _hello, _ws
+from test_omraden import _until, lobby  # noqa: F401  (fixturen)
+
+from server.app import LostPlace
+from server.nybat import CLEAR_NM, CLOSED_S, FILE, KEPT_S, Ends, can_avoid
+from server.omrade import BOATS, WORLD_AREAS
+from server.overgivna import Abandoned
+from server.spelare import new_key, owner
+from sim.area import AREAS
+
+
+class _Clock:
+    t = 1_000_000.0
+
+    def __call__(self) -> float:
+        return self.t
+
+
+def _frames(a, n: int = 30) -> list:
+    out, t = [], a.clock.last
+    for _ in range(n):
+        t += 0.1
+        out += a.frame(t)
+    return out
+
+
+def _posts(frames, kind: str) -> list[dict]:
+    return [json.loads(text) for _, k, text in frames if k == kind]
+
+
+def _lose(a, n: int, how: str = "lost") -> None:
+    g = a.room.games[n]
+    g.world.end(how, cause="krossad på djupet" if how == "lost" else None, boat=g.boat.id)
+
+
+# ---------------------------------------------------------------------- reglerna och filen
+def test_only_the_big_seas_reach_thirty_miles():
+    mid = {k: AREAS[k].size_nm / 2 for k in WORLD_AREAS}
+    assert can_avoid("karibien", 30.0, 30.0) and can_avoid("norska", 1.0, 1.0)
+    assert not can_avoid("nord3", mid["nord3"], mid["nord3"]) and not can_avoid("clyde", mid["clyde"], 10.0)
+
+
+def test_the_small_sea_is_closed_two_hours_also_after_a_restart(tmp_path):
+    clock = _Clock()
+    e = Ends(tmp_path, clock)
+    e.add("a", "nord3", 10.0, 10.0, "SUB-1")
+    until = clock.t + CLOSED_S
+    assert e.closed_until("a", "nord3") == until and e.closed_until("b", "nord3") is None and e.closed_until("a", "clyde") is None
+    clock.t += 60
+    e.add("a", "nord3", 10.0, 10.0, "SUB-1")                        # samma slut en gång till förlänger inget
+    e = Ends(tmp_path, clock)
+    assert e.closed_until("a", "nord3") == until and (tmp_path / FILE).stat().st_mode & 0o777 == 0o600
+    clock.t = until
+    assert e.closed_until("a", "nord3") is None and e.avoid("a", "nord3") == [10.0, 10.0]
+    clock.t += KEPT_S
+    assert e.avoid("a", "nord3") is None
+    e.add("c", "clyde", 1.0, 1.0, "SUB-2")
+    assert list(json.loads((tmp_path / FILE).read_text())["slut"]) == ["c"]       # glömt i filen också
+
+
+@pytest.mark.parametrize("text", ("{", "[]", '{"slut": []}', '{"slut": {"a": {"omrade": "clyde"}, "b": 3}}'))
+def test_a_broken_file_is_no_ends(tmp_path, text):
+    (tmp_path / FILE).write_text(text)
+    assert Ends(tmp_path).posts == {}
+
+
+# ---------------------------------------------------------------------- områdets process
+@pytest.mark.slow
+@pytest.mark.parametrize("area,seed", [("karibien", 5), ("karibien", 12), ("norska", 5), ("norska", 12)])
+def test_the_new_boat_goes_in_thirty_miles_away_also_in_a_full_sea(tmp_path, area, seed):
+    a, me = _area(tmp_path, area, seed), new_key()
+    for c in range(2, BOATS + 1):
+        a.enter(c, new_key())
+    a.enter(1, me)
+    n = a.conns[1].n
+    _lose(a, n)
+    frames = _frames(a)
+    (end,) = _posts(frames, "n")
+    assert end["spelare"] == owner(me) and not _posts(frames, "t")            # han såg det själv
+    assert not _posts(_frames(a), "n")                                       # en gång
+    a.leave(1)
+    assert not _posts(_frames(a), "t")
+    assert _hello(a.enter(9, me, avoid=[end["x"], end["y"]]))["new_boat"]
+    s = a.room.games[a.conns[9].n].boat.state
+    assert math.hypot(s.x - end["x"], s.y - end["y"]) >= CLEAR_NM
+    assert a.room.games[0].world.mission["avoid"] == {} and any("undvik" in r for r in a.room.journal)
+
+
+@pytest.mark.slow
+def test_a_small_sea_gives_the_place_furthest_away(tmp_path):
+    a = _area(tmp_path, "nord3")
+    a.enter(1, new_key(), avoid=[2.0, 2.0])
+    s = a.room.games[a.conns[1].n].boat.state
+    assert math.hypot(s.x - 2.0, s.y - 2.0) >= 0.6 * AREAS["nord3"].size_nm
+
+
+def test_the_old_boat_is_his_wherever_the_last_one_ended(tmp_path):
+    a, me = _area(tmp_path, "karibien"), new_key()
+    a.enter(1, me)
+    s = a.room.games[a.conns[1].n].boat.state
+    at = (s.x, s.y)
+    a.leave(1)
+    assert not _hello(a.enter(2, me, avoid=[*at]))["new_boat"]
+    s = a.room.games[a.conns[2].n].boat.state
+    assert math.hypot(s.x - at[0], s.y - at[1]) < 1.0
+
+
+@pytest.mark.parametrize("how", ("lost", "patrol_done", "quit"))
+def test_who_was_away_when_the_boat_ended_is_told_once_with_the_facit(tmp_path, how):
+    a, me, other = _area(tmp_path, "karibien"), new_key(), new_key()
+    a.enter(1, me)
+    a.enter(2, other)
+    n = a.conns[1].n
+    a.leave(1, grace=False)
+    _lose(a, n, how)
+    frames = _frames(a)
+    if how == "quit":
+        assert not _posts(frames, "t") and not _posts(frames, "n")
+        return
+    (post,) = _posts(frames, "t")
+    assert post["slut"] == ("forlorad" if how == "lost" else "slut") and post["facit"]["rubrik"] and _posts(frames, "n")
+    assert not _posts(_frames(a), "t")
+    a.save()
+    b = _area(tmp_path, "karibien")                                 # lobbyn hann inte kvittera: samma besked, inget nytt slut
+    assert list(b.taken) == [post["id"]] and not _posts(_frames(b), "n") and len(b.taken) == 1
+    ab = Abandoned(tmp_path)
+    assert ab.add(post["id"], owner(me), "karibien", post["bat"], post["slut"], post["facit"])
+    e = LostPlace(Abandoned(tmp_path).of(owner(me)))
+    assert e.lost["facit"] == post["facit"] and "medan ni var borta" in str(e)
+
+
+def test_a_file_from_before_tells_nothing_old(tmp_path):
+    a, me = _area(tmp_path, "karibien"), new_key()
+    a.enter(1, me)
+    n = a.conns[1].n
+    _lose(a, n)
+    _frames(a)
+    a.leave(1, grace=False)
+    state = a.to_state()
+    del state["slut_sagda"], state["raknade_bragder"]
+    a.store.save(iter([json.dumps(state)]))
+    b = _area(tmp_path, "karibien")
+    assert not [f for f in _frames(b) if f[1] in "nt"] and not b.taken
+
+
+# ---------------------------------------------------------------------- över nätet
+@pytest.mark.slow
+def test_the_lobby_closes_the_small_sea_but_never_locks_anyone_out(lobby, monkeypatch):  # noqa: F811
+    addr, srv, _ = lobby
+    key = new_key()
+    srv.ends.add(owner(key), "nord3", 10.0, 10.0, "SUB-9")
+    with contextlib.ExitStack() as stack:
+        no = _answer(_ws(stack, addr, "nord3", key))
+        assert no["stangt"]["omrade"] == "nord3" and "för litet" in no["error"] and "(UTC)" in no["error"]
+        assert _answer(_ws(stack, addr, "nord3", new_key()))["hello"]["new_boat"]         # bara hans hav är stängt
+        # inget annat hav har plats: han får gå in ändå
+        monkeypatch.setattr(srv.areas, "has_room", lambda k, *a: k == "nord3")
+        ws = _ws(stack, addr, "nord3", key)
+        assert _answer(ws)["hello"]["new_boat"]
+        ws.close()
+        monkeypatch.undo()
+        assert not _answer(_ws(stack, addr, "nord3", key))["hello"]["new_boat"]          # båten han fick är hans
+        assert _until(lambda: srv.ends.avoid(owner(key), "nord3") == [10.0, 10.0])

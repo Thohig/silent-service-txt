@@ -350,6 +350,12 @@ class Room:
             self.record(n, "kapten", who)
             epoch.captains[self.games[n].boat.id] = who
 
+    def avoid(self, n: int, at: list[float]) -> None:
+        """Båten på plats n går in långt från `at` (x, y), där kaptenens förra båt slutade (SF1, `server/nybat.py`). I journalen:
+        uppspelningen väljer samma plats."""
+        self.record(n, "undvik", at)
+        self.games[n].world.mission.setdefault("avoid", {})[self.games[n].boat.id] = at
+
     def world_state(self, state: dict) -> bool:
         """Världens läge ur lobbyn (V1, `campaign.WorldTheatre.world_state`). Ändrade det havet står det i journalen, så att
         uppspelningen byter läge samtidigt."""

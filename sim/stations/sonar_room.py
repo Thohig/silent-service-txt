@@ -615,6 +615,9 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             out.append(rooms.sense("screws"))
         return out
 
+    def heard_as(self, vessel_id: str) -> str | None:
+        return self.sensor.designation_of(vessel_id)
+
     def status_fields(self) -> dict:
         """Kontakterna sonar håller (hot först, ur kunskapens klassning) och bruset i lurarna."""
         held, kinds = held_by_kind(self.held_designations(), self.game.knowledge.track)

@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING
 
-from . import acoustics
+from . import acoustics, facit
 from .enemy import DestroyerAI
 from .entities import Transient
 from .geo import bearing_to, distance, norm360
@@ -82,6 +82,12 @@ class HydrophoneLine:
         """Hydrofonerna mot en av båtarna. True när de larmat (ett larm per lyssning)."""
         if own.sunk:
             return False
+        if self._heard(world, own, alarm):
+            facit.found(world, own, "hydrofon")
+            return True
+        return False
+
+    def _heard(self, world: World, own, alarm) -> bool:
         o = own.state
         lvl = own.radiated_level(world.env)
         noise = max(world.env.noise_at(o.x, o.y), self.floor_db)

@@ -17,7 +17,7 @@ import random
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from . import acoustics
+from . import acoustics, facit
 from .enemy import Datum, DestroyerAI
 from .entities import Emission, Transient, Vessel
 from .geo import NM_IN_M, bearing_to, distance, norm360
@@ -151,6 +151,7 @@ class AircraftAI:
         if r < det_r and self.rng.random() < prob:
             self._detect(world, own.state.x + self.rng.gauss(0, 0.1),
                          own.state.y + self.rng.gauss(0, 0.1), own.state.depth, 0.15, "radar")
+            facit.found(world, own, "ytläge" if own.surfaced else "torn" if own.broached(world.time) else "mast", self.vessel)
 
     def _listen(self, world: World) -> None:
         own = world.nearest_boat(self.vessel.state.x, self.vessel.state.y)
@@ -185,6 +186,7 @@ class AircraftAI:
                             sigma = max(0.2, 0.5 * r)
                         self._detect(world, b.state.x + r * math.sin(a), b.state.y + r * math.cos(a),
                                      own.state.depth, sigma, "aktiv boj")
+                        facit.found(world, own, "aktiv boj", self.vessel)
                 continue
             se = own.radiated_level(world.env) - tl - noise - BUOY_DT + self.rng.gauss(0, 2)
             if se > 0 and (best is None or se > best[1]):
@@ -192,14 +194,17 @@ class AircraftAI:
         if best is not None:
             b = best[0]
             self._detect(world, b.state.x, b.state.y, 100.0, 0.8, "passiv boj")
+            facit.found(world, own, "boj", self.vessel)
 
     def _mad(self, world: World) -> None:
         p = self.vessel.state
-        own = world.nearest_boat(p.x, p.y).state
+        boat = world.nearest_boat(p.x, p.y)
+        own = boat.state
         horiz = distance(p.x, p.y, own.x, own.y) * NM_IN_M
         if math.hypot(horiz, self.vessel.altitude + own.depth) < MAD_RANGE_M:
             self._detect(world, own.x + self.rng.gauss(0, 0.02), own.y + self.rng.gauss(0, 0.02),
                          own.depth, 0.05, "MAD")
+            facit.found(world, boat, "magnet", self.vessel)
 
     # ------------------------------------------------------------------ bojar
     def _drop(self, world: World, x: float, y: float, active: bool) -> None:

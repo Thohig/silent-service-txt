@@ -60,6 +60,7 @@ from dataclasses import dataclass, field
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
+from . import facit
 from .area import AreaDef, Calendar, Crisis, Event, Readiness
 from .buoys import BuoySearch
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
@@ -1174,7 +1175,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         if world.epoch is not None:                         # inte mitt i en annan båts uppdrag heller (9.2)
             others = [*others, *self.busy_places(world, boat)]
         got = place(world, st.x, st.y, st.course, others, rng,
-                    entries_for(self.adef, leg), self.adef.apart_nm, self.adef.start_clear_nm)
+                    entries_for(self.adef, leg), self.adef.apart_nm, self.adef.start_clear_nm,
+                    world.mission.get("avoid", {}).pop(boat.id, None))
         return None if got[:2] == (st.x, st.y) else got
 
     def boarded(self, world: World, boat) -> None:
@@ -1906,6 +1908,8 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             fx, fy = em.x + self.rng.gauss(0, sigma), em.y + self.rng.gauss(0, sigma)
             world.mission["war_df"] = world.mission.get("war_df", 0) + 1
             world.tally("war_df", em.source_id)         # slutrapporten per båt (M5.4)
+            if (sender := next((b for b in world.boats if b.id == em.source_id), None)) is not None:
+                facit.found(world, sender, "sändning", s=em.duration)
             if self.report_windows:
                 r = self.rhythm.setdefault(em.source_id, Rhythm())
                 r.heard.append(em.t)

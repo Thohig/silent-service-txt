@@ -21,7 +21,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, TypeVar
 
-from . import phrases, russian, world_map
+from . import facit, phrases, russian, world_map
 from .chart import ChartView
 from .profile import ProfileView
 from .sonar_view import SonarView
@@ -50,6 +50,7 @@ from .reports import Quality, Report, ReportQueue
 from .scenario import Scenario
 from .sea import Sea
 from .stations import DEFAULT_STATIONS, NavigationStation, Station
+from .kamrater import SOLVED
 from .goals import NuclearFired, PeaceBroken, council_summary, report_summary
 from .theatre import task_summary
 from .truthlog import TruthLog
@@ -183,6 +184,7 @@ class Game:
     # takten havet faktiskt går i, satt av rummet (`sim/net.py`, `Room.advance`: den lägsta bland kaptenerna);
     # None utan rum (terminalen): båtens egen `time_scale`
     room_scale: int | None = None
+    ending: dict | None = None          # slutrapporten när spelet är slut (`_end`); servern tar facit ur den (SF1)
 
     def _after_load(self) -> None:
         self.registry = build_registry([type(st) for st in self.stations])
@@ -695,10 +697,24 @@ class Game:
                     not any(st.keeps_time_scale(r) for st in self.stations):
                 self.set_time_scale(1, "larm")
         self.bus.publish(Tick(self.now))
+        self._note_beliefs()
 
         if self.world.boat_outcome(self.boat.id) is not None:
             self._end()
         return delivered
+
+    def _note_beliefs(self) -> None:
+        """Facit (SF1): bredvid det som nyss hände båten, vad besättningen trodde om samma fartyg i samma sekund. Bara
+        anteckningen i sanningslagret får veta det; inget härifrån når kunskapen."""
+        for r in reversed(facit.rows_of(self.world, self.boat.id)):
+            if r["t"] < self.now - 1:           # antecknat under sekunden som nyss gick
+                break
+            if "sid" not in r or "ombord" in r or r["slag"] in ("aircraft", "helicopter"):
+                continue
+            name = next((d for st in self.stations if (d := st.heard_as(r["sid"]))), None)
+            tr = self.knowledge.track(name) if name else None
+            r["ombord"] = {"som": name, "klass": tr.classification, "nm": round(tr.solution.range_nm, 2) if tr.solution else None} \
+                if tr is not None else {}
 
     def outcome_key(self) -> str:
         """Utfallet för den här båten: världens, eller båtens egen del av det (`per_boat`); gäller
@@ -708,6 +724,9 @@ class Game:
         if o.get("boat") not in (None, self.boat.id):
             key = f"{key}_other"
         return key
+
+    def _clock_at(self, t: int) -> str:
+        return clock(self.start_clock + t)[:5]
 
     def _story(self, key: str) -> list[str]:
         """Starpoms patrullrapport, först i slutrapporten (`sim/patrol_report.py`, bara kunskap)."""
@@ -749,9 +768,14 @@ class Game:
             theatre = self.scenario.theatre
             if key == "epoch_over" or theatre is not None and theatre.world_ending:     # epoken är slut (KM1)
                 summary["fleet"] = theatre.contributions(self.world)
+        done = [f"{t.get('name', 'uppdraget')}: {t['result']}" for t in (summary["war"] or {}).get("tasks", [])
+                if t.get("result") in SOLVED]
+        name = self.scenario.boat_name if self.scenario is not None else "K-114"
+        summary["facit"] = facit.build(self.world, self.boat, name, key, o.get("cause"), self.area_name, self._clock_at, done)
         if c.get("own_boats_sunk"):         # en annan spelares båt sänkt med vår torped (7.0)
             summary["own_sunk"] = c["own_boats_sunk"]
         self.log(f"SLUT {summary}")
+        self.ending = summary
         self.bus.publish(GameEnded(self.now, key, summary))
         self.sea.retire()       # varje båt för sig (`World.separate`): båten ur havet, de andra går vidare
 

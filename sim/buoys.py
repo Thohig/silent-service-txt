@@ -25,7 +25,7 @@ import random
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from . import acoustics
+from . import acoustics, facit
 from .air import BUOY_DEPTH_M, BUOY_LIFE_S, Sonobuoy
 from .enemy import DestroyerAI
 from .entities import Transient
@@ -167,5 +167,6 @@ class BuoySearch:
                 continue
             tl = acoustics.transmission_loss(r, BUOY_DEPTH_M, o.depth, world.env) + world.land_loss(x, y, o.x, o.y)
             if boat.radiated_level(world.env) - tl - noise - FIELD_DT + self.rng.gauss(0.0, 2.0) > 0:
+                facit.found(world, boat, "boj")
                 return True
         return False
