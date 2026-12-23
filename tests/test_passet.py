@@ -269,6 +269,17 @@ def test_over_the_ridge_in_few_steps_and_down_again(way, seed):
         assert len(down) == 1 and int(down[0].split()[1]) >= 180
 
 
+@pytest.mark.slow
+@pytest.mark.parametrize("way,seed", [("ut", 1), ("ut", 9), ("in", 7), ("in", 8)])
+def test_nobody_turns_the_boat_at_the_line(way, seed):
+    """I de fröna låg ja-boten på ett ben snett över eller längs linjen när den hördes: vid linjen går vi rakt över."""
+    g, said, hunted = _yes("bjorno", way, seed)
+    turns = ("plot.suggest", "sonar.suggest.astern_lost", "sonar.suggest.clear_baffles")
+    at = [t for t, typ, _, _ in said if typ in turns and 115 * 60 < t < 160 * 60]
+    assert hunted or not at, [(t // 60, typ) for t, typ, _, _ in said if t in at]
+    assert not g.scenario.theatre.heard
+
+
 def test_no_fix_is_suggested_in_a_pass_but_the_captain_may_order_one():
     from sim.stations.passage import FIXES, LEG_EVERY_S, PassageStation
     g = pass_game("bjorno", 1)
