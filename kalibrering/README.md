@@ -167,7 +167,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `skillnad.py` | ett scenario, ett frö, `--mot COMMIT`, `--bot`, `--minuter`, `--sammanhang` | samma frö med arbetskopian och en äldre commit (utpackad i `logs/skillnad/`); första rapport som skiljer, med sammanhang från båda. `spela.py` spelar och skriver flödet som JSON |
 | `skytt.py` | läge (`ja`, `skjut`, `lyssna`, `nej`), scenarier eller `alla`, frön, minuter | ja-boten, skyttebot (eld/salva på säkra lösningar, går förbi frågorna), lyssnande skyttebot (avstår vid långt skott, tar anfallet, skjuter på god i skjutläget) och nej-boten (nej på varje förslag); oraklet (`orakel.py`) larmar för grund utan varning, skjutläge för djupt, tjat, samma rapport 4 gånger på 60 s (`upprepar`), låg fart kvar, säker men fel, neutral utan varning, textfel, undantag; flödet som JSON till `logs/skytt/<läge>/` |
 | `sok.py` | läge, `--typ`, `--text`, `--roll`, `--scenario`, `--antal`, `--visa`, `--larm` | söker i skytt-loggarna |
-| `varldsorakel.py` | karibien med flera båtar genom rummet (`sim/net.py`): `båtar=4 timmar=12 frön=1-4 bot=ja vila=1` | en bot per båt (passiv, ja, verktyg, undvik ur `varld.py`, skjut som skyttens, eller blandat), kaptener som går och kommer (starpom, vila, väckning) och båtar som slutar och ersätts; larm per regel (sänkt utan utfall, rapport efter slutet, vilande som hörs/rör sig/pejlas, båt utan befäl, tid ute, havet slut, sanningens id, `orakel.py` per båt); loggarna till `logs/skytt/varld-<bot>/` (`sok.py varld-ja --larm`) |
+| `varldsorakel.py` | karibien med flera båtar genom rummet (`sim/net.py`): `båtar=4 timmar=12 frön=1-4 bot=ja vila=1`; `hav=clyde` ett av serverns hav med epoken (9.4) | en bot per båt (passiv, ja, verktyg, undvik ur `varld.py`, skjut som skyttens, eller blandat), kaptener som går och kommer (starpom, vila, väckning) och båtar som slutar och ersätts; larm per regel (sänkt utan utfall, rapport efter slutet, vilande som hörs/rör sig/pejlas, båt utan befäl, tid ute, havet slut, sanningens id, `orakel.py` per båt); loggarna till `logs/skytt/varld-<bot>/` (`sok.py varld-ja --larm`) |
 | `talniva.py` | kommaseparerade, frön, `--typer` | ja-boten med ett `SoundBoard` per talnivå: tecken och repliker per timme som läses upp, larm och förslag för sig; `--typer` listar det som läses mest på nivån viktigt (finjustera `ROUTINE_TYPES` i `ui/audio.py`) |
 | `fingeravtryck.py` | alla | ja-boten, hash av rapporter, läge och vyer: samma frö ⇒ samma spel (omstruktureringar) |
 | `ja_bot.py` | alla (kommaseparerade) | ja-boten, parallellt |
@@ -179,6 +179,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `jagad_djupt.py` | jagad | djupt och fort längs navigatörens väg ut |
 | `jagad_kort.py` | jagad-kort | passiv, ja, fast |
 | `kuba_kort.py` | kuba-kort | passiv, ja |
+| `clydes_uppdrag.py` | världens Clyde (9.4) | ja; ett bestämt uppdrag av staben: inspelningen, fyrarna |
 | `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
 | `kuba_flyg.py` | kuba | ja; flygets och jagarens kontakter |
 | `kuba_jakt.py` | kuba | ja över 12 frön: upptäckt, sjunkbomber |
@@ -551,6 +552,30 @@ Uppdragen var för sig (`karibiens_uppdrag.py <frakt|linjen|jagad> [skede=…]`,
 Linjen var 0 av 8 i kris och 0 av 4 i krig i första bygget. Det som hjälpte: kursen dit utan marschfart, jagaren får rapporteras i en timme efter
 jakten också på en dålig lösning med känt läge, och uppdraget slutar inte när jagaren går hem.
 Jagad efter granskningen (jagarnas lägen var för sig, vägen undan från båda), 16 frön: 9 av 16 i kris och 16 av 16 i krig, som före.
+
+**Clydes uppdrag** (9.4, 2026-12-23). Takten i Clyde (12 h, frön 1–8, i Actions; median, p95, längsta), 9.2 ⇒ 9.4:
+
+| läge | bot | median, p95, längsta | tomt | uppgifter | förluster av 8 |
+|---|---|---|---|---|---|
+| fred | ja | 0,4 / 3,3 / 10,5 ⇒ 0,4 / 4,7 / 9,0 | 0 ⇒ 0 % | 37 ⇒ 36 | 0 ⇒ 0 |
+| kris | ja | 0,4 / 2,8 / 9,0 ⇒ 0,5 / 5,2 / 9,0 | 0 ⇒ 1 % | 33 ⇒ 37 | 0 ⇒ 0 |
+| krig | ja | 0,4 / 4,1 / 9,4 ⇒ 0,7 / 4,7 / 18,9 | 3 ⇒ 2 % | 25 ⇒ 23 | 2 ⇒ 2 |
+| fred | passiv | 0,5 / 4,5 / 7,3 ⇒ 0,4 / 4,9 / 8,7 | 31 ⇒ 26 % | 20 ⇒ 20 | 1 ⇒ 1 |
+| kris | passiv | 0,5 / 4,5 / 7,3 ⇒ 0,4 / 4,9 / 8,7 | 31 ⇒ 26 % | 20 ⇒ 20 | 1 ⇒ 1 |
+| krig | passiv | 0,4 / 4,1 / 7,3 ⇒ 0,4 / 4,4 / 8,4 | 29 ⇒ 28 % | 19 ⇒ 18 | 2 ⇒ 3 |
+
+Målet (median ≤ 5, p95 ≤ 15) nås i alla sex. I krig med ja-boten slutade dessutom två patruller i förtid (`patrol_done`). Med ja-boten gav staben
+inspelningen 24 gånger (23 band) och fyrarna 36 (25 rapporterade, 11 missade). Mätt före den sista ändringen: förslaget om
+periskopdjup vid fyrarna upprepas var 15:e i stället för var 10:e minut (radions var 6:e i stället för var 3:e).
+
+Uppdragen var för sig (`clydes_uppdrag.py <inspelning|fyrar> [skede=…]`, ja-boten, lokalt):
+
+| uppdrag | fred | kris | krig |
+|---|---|---|---|
+| inspelningen, frön 1–32 | 32 | 32 | 32 |
+| fyrarna, frön 1–16 | 16 | 16 | 15 (1 förlorad) |
+
+Inspelningen i första bygget, 16 frön: 10, 11 och 13. Utan lägesrapport före bandet 16, 16 och 15; resten gjorde djupet och fören mot vägen.
 
 ## Spela upp en spelares värld
 

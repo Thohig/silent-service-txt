@@ -53,6 +53,37 @@ class TransitAI:
         self.moor = moor    # vägen slutar i hamn (den ingående i världen, 7.1): förtöjd där, ligger still
 
 
+    def way(self, now: int, step_nm: float = 0.25) -> list[tuple[float, float, int, float]]:
+        """Vägen som är kvar: (x, y, simtid, kurs) med `step_nm` emellan. För staben och uppdragen (9.4), sanning."""
+        s = self.vessel.state
+        x, y, t, out = s.x, s.y, float(max(now, self.depart_t) if self.state == "waiting" else now), []
+        for i, (wx, wy) in enumerate(self.route):
+            d, c = distance(x, y, wx, wy), bearing_to(x, y, wx, wy)
+            kn = self.slow_speed if self.passed + i < self.slow_legs else self.speed
+            for k in range(int(d / step_nm) + 1):
+                f = min(1.0, k * step_nm / d) if d > 0 else 0.0
+                out.append((x + f * (wx - x), y + f * (wy - y), int(t + f * d / kn * 3600.0), c))
+            x, y, t = wx, wy, t + d / kn * 3600.0
+        return out
+
+    def under_way(self, now: int, seconds: int) -> None:
+        """Den lade ut för `seconds` sedan: dit den hunnit på sin väg. Bara innan någon sett den (uppdraget i 9.4)."""
+        pts = self.way(self.depart_t)
+        x, y, t, c = next(((*p,) for p in reversed(pts) if p[2] - self.depart_t <= seconds), pts[0])
+        s = self.vessel.state
+        gone, x0, y0 = 0, s.x, s.y
+        run = sum(distance(p[0], p[1], q[0], q[1]) for p, q in zip(pts, pts[1:]) if q[2] <= t)
+        for wx, wy in self.route:
+            run -= distance(x0, y0, wx, wy)
+            if run < -WAYPOINT_NM:
+                break
+            gone, x0, y0 = gone + 1, wx, wy
+        gone = min(gone, len(self.route) - 1)
+        self.route, self.passed = self.route[gone:], self.passed + gone
+        self.state, self.depart_t = "transit", now - seconds
+        s.x, s.y, s.course, s.ordered_course = x, y, c, c
+        s.speed = s.ordered_speed = self.slow_speed if self.passed < self.slow_legs else self.speed
+
     def aware(self) -> bool:
         return False
 

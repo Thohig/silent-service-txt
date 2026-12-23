@@ -164,6 +164,31 @@ class Undkom(Uppdrag):
         return True if f.typ == "off.suggest.evade" else super().svar(k, lage, f)
 
 
+class Inspelning(Uppdrag):
+    """Polarisbåten på band (9.4): navigatörens väntläge och sonars råd."""
+    ord = "spela in ljudet"
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        if f.typ.startswith(("nav.suggest.record", "sonar.suggest.record")) and not lage.jagade:
+            return True
+        return False if f.typ.startswith("plot.suggest") else super().svar(k, lage, f)
+
+
+class Fyrarna(Uppdrag):
+    """Fixen på fyrarna (9.4): dit staben sagt, upp, fix och rapport."""
+    ord = "ta fix på fyrarna"
+    framme_nm = 1.2
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        return True if f.typ in ("nav.suggest.lights", "radio.suggest.lights") and not lage.jagade else super().svar(k, lage, f)
+
+    def ser_malet(self, lage: Lage) -> bool:
+        return False
+
+    def stannar_uppe(self, k: Botkapten, lage: Lage) -> bool:
+        return k.plats is not None and k.plats_nm <= 2.0
+
+
 class Hem(Uppdrag):
     """Hemkallelsen: ut ur området, och inget annat."""
     ord = "ta oss ut"
@@ -180,7 +205,7 @@ class Overfart(Uppdrag):
         return None
 
 
-UPPDRAG: tuple[Uppdrag, ...] = (Overfart(), Hem(), Undkom(), Anfall(), Frakt(), Foto(), Linjen(), Spaning(), Patrull())
+UPPDRAG: tuple[Uppdrag, ...] = (Overfart(), Hem(), Undkom(), Inspelning(), Fyrarna(), Anfall(), Frakt(), Foto(), Linjen(), Spaning(), Patrull())
 
 
 def tolka(order: tuple[str, ...]) -> Uppdrag:

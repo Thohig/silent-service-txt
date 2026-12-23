@@ -66,6 +66,7 @@ class PositionFix(NavTask):
     quiet: bool = False             # navigatörens egen pejling från bryggan
     bridge: bool = False            # pejlskivan på bryggan, inte periskopet
     sigma: float | None = None      # fyrarna på natten: fixens osäkerhet (annars efter coast)
+    lights: tuple[str, ...] = ()    # fyrarna vi pejlar
 
     def abort(self, nav: NavigationStation) -> Abort | None:
         gone = nav.own.sys.bridge != "manned" if self.bridge \
@@ -87,6 +88,8 @@ class PositionFix(NavTask):
                        COAST_FIX_SIGMA if self.coast else PERISCOPE_FIX_SIGMA)
         if not self.quiet or err >= BRIDGE_FIX_QUIET_NM:
             nav.say("nav.fix.done", {"error": err, "bearing": b})
+        if self.lights:
+            nav.light_fix = (nav.now, self.lights, (nav.est_x, nav.est_y, nav.uncertainty()))
         return True
 
 
@@ -230,6 +233,7 @@ class Wait(Steering):
     goal: ClassVar[str] = "wait"
     STEP_S: ClassVar[int] = WAIT_STEP_S
     arrived: bool = False
+    back: bool = False              # på väg tillbaka: vi har drivit från platsen (väntläget vid Polarisbåtens väg)
 
     def step(self, nav: NavigationStation) -> None:
         nav._wait_step(self)

@@ -31,9 +31,9 @@ en rad per rapport (med `båt`), botens order som `KAPTEN`, rummets händelser s
 utfallen per båt och larmen.
 
 Användning (från repots rot):
-    PYTHONHASHSEED=0 uv run python kalibrering/varldsorakel.py [båtar=4] [timmar=12] [frön=1-4] [bot=ja] [vila=1]
+    PYTHONHASHSEED=0 uv run python kalibrering/varldsorakel.py [båtar=4] [timmar=12] [frön=1-4] [bot=ja] [vila=1] [hav=clyde]
 bot: passiv, ja, verktyg, undvik, skjut, eller blandat (båt k får botarna i tur och ordning). Fröna som i varld.py
-(`4` är 1–4, `3,7`, `1-8`). NPROC=n processer. Felkod 1 när något larmat.
+(`4` är 1–4, `3,7`, `1-8`). hav: ett av världens hav som servern öppnar det (med epoken, 9.4); utan: Karibien utan epok. NPROC=n processer. Felkod 1 när något larmat.
 """
 import sys as _sys
 from pathlib import Path as _Path
@@ -50,6 +50,7 @@ import traceback
 from collections import Counter, defaultdict, deque
 from concurrent.futures import ProcessPoolExecutor
 
+from sim.area import AREAS
 from sim.events import ReportDelivered
 from sim.game import Game
 from sim.net import Room
@@ -337,21 +338,29 @@ class _Maker:
         return Game(self.scenario, seed=self.seed, sea=self.sea)
 
 
-def build_room(seed: int, boats: int) -> Room:
-    scs = world_patrol_room(random.Random(seed), boats=boats)
+def build_room(seed: int, boats: int, area: str = "") -> Room:
+    """Karibien utan epok, eller med `area` havet som på servern: epoken från fred, och varje båt går in med en order."""
+    scs = world_patrol_room(random.Random(seed), AREAS[area], boats=boats, epoch=True) if area \
+        else world_patrol_room(random.Random(seed), boats=boats)
     sea = Sea(scs[0].world)
     games = [Game(sc, seed=seed, sea=sea) for sc in scs]
-    return Room("karibien", seed, games=games)
+    if area:
+        for n in range(boats):
+            sea.rest(n)
+        for n in range(boats):
+            sea.wake(n, fresh=True)
+    return Room(area or "karibien", seed, games=games)
 
 
 def run(args) -> dict:
-    boats, hours, seed, bot, sessions, write = args
+    boats, hours, seed, bot, sessions, write, *rest = args
+    area = rest[0] if rest else ""
     mode = f"varld-{bot}"
     log = None
     if write:
         (OUT / mode).mkdir(parents=True, exist_ok=True)
-        log = open(OUT / mode / f"karibien{boats}b-{seed}.jsonl", "w")
-    room = build_room(seed, boats)
+        log = open(OUT / mode / f"{area or 'karibien'}{boats}b-{seed}.jsonl", "w")
+    room = build_room(seed, boats, area)
     plan = random.Random(f"plan:{seed}")
     orakel = WorldOrakel(room, log)
     w = room.games[0].world
@@ -494,7 +503,7 @@ def summary(rows: list[dict], bot: str) -> None:
 
 
 def parse(argv: list[str]) -> dict:
-    a = {"båtar": 4, "timmar": 12.0, "frön": "1-4", "bot": "ja", "vila": 1}
+    a = {"båtar": 4, "timmar": 12.0, "frön": "1-4", "bot": "ja", "vila": 1, "hav": ""}
     for x in argv:
         k, _, v = x.partition("=")
         if k not in a:
@@ -504,13 +513,13 @@ def parse(argv: list[str]) -> dict:
     if bot not in (*BOTS, "blandat"):
         raise SystemExit(f"okänd bot {bot!r}: {', '.join((*BOTS, 'blandat'))}")
     return {"boats": int(a["båtar"]), "hours": float(a["timmar"]), "seeds": parse_seeds(str(a["frön"])),
-            "bot": bot, "sessions": bool(int(a["vila"]))}
+            "bot": bot, "sessions": bool(int(a["vila"])), "area": a["hav"]}
 
 
 def main(argv: list[str]) -> int:
     p = parse(argv)
     t0 = time.time()
-    jobs = [(p["boats"], p["hours"], s, p["bot"], p["sessions"], True) for s in p["seeds"]]
+    jobs = [(p["boats"], p["hours"], s, p["bot"], p["sessions"], True, p["area"]) for s in p["seeds"]]
     with ProcessPoolExecutor(int(os.environ.get("NPROC", os.cpu_count() or 4))) as ex:
         rows = list(ex.map(run, jobs, chunksize=1))
     summary(rows, p["bot"])

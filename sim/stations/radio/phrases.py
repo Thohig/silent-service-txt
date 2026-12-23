@@ -167,8 +167,13 @@ PHRASES = {
     + (f" Nästa order väntas vid sambandstillfället kl {d['clock']}." if d.get("clock") else ""),
     "radio.task_done": lambda d: "Kapten, radio. " + (
         "Staben har fått rapporten om fraktfartyget." if d["task"] == "frakt" else
+        "Bandet med Polarisbåten är det staben ville ha." if d["task"] == "inspelning" else
+        "Staben har fått vårt läge och vet vilka fyrar som lyser." if d["task"] == "fyrar" else
         "Staben har fått rapporten om jagarna vid linjen.") + " Uppgiften är löst."
     + (f" Nästa order väntas vid sambandstillfället kl {d['clock']}." if d.get("clock") else ""),
+    "radio.suggest.lights": lambda d: f"Kapten, radio. Navigatören har {d['n']} fyrar, och staben väntar på rapporten. Föreslår "
+    + (f"kort rapport nu, {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}." if d["now"]
+       else "periskopdjup för att sända den."),
     "radio.sending": lambda d: f"Sänder {KIND_SV[d['kind']]} på kortvåg, {_groups(d['groups'])}, "
     f"cirka {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}.",
     "radio.sent": lambda d: "Begäran sänd och kvitterad. Staben svarar om en minut, om antennen är uppe." if d.get("reply") else
@@ -259,7 +264,11 @@ RU_PHRASES = {
         "Час на посту прошёл, задание выполнено.") + " Ждём нового приказа.",
     "radio.task_done": lambda d: f"{R.CAPTAIN}, радист. " + (
         "Штаб получил донесение о транспорте." if d["task"] == "frakt" else
+        "Запись ракетоносца готова." if d["task"] == "inspelning" else
+        "Штаб получил донесение о маяках." if d["task"] == "fyrar" else
         "Штаб получил донесение об эсминцах на линии.") + " Задание выполнено.",
+    "radio.suggest.lights": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт донесение о маяках. Предлагаю "
+    + ("передать короткое донесение." if d["now"] else "всплыть под перископ для передачи."),
     "radio.intercept.start": lambda d: "Есть, слушаем американский трафик, одну минуту.",
     "radio.intercept.lost": lambda d: "Перехват прерван, антенна ушла под воду.",
     "radio.intercept": _intercept_ru,
