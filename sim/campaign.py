@@ -75,7 +75,7 @@ from .overfart import AREA_NAMES, LEGS, ONWARD, TASK, next_step
 from .world_map import FleetBoat, FleetWord, fleet_text
 from .overfart import leg as way
 from .radiogram import RadioMessage
-from .medbatar import SILENT_WINDOWS, give_way, is_staff, players
+from .medbatar import SILENT_WINDOWS, beside, give_way, is_staff, players
 from .reports import Quality
 from .ship import ShipState
 from .subpatrol import HeldNews, PatrolSSN, SubFleet
@@ -1137,8 +1137,10 @@ class WorldTheatre(TaskingMixin, Theatre):
         others = neighbours(world, boat)
         if world.epoch is not None:                         # inte mitt i en annan båts uppdrag heller (9.2)
             others = [*others, *self.busy_places(world, boat)]
-        got = place(world, st.x, st.y, st.course, others, rng,
-                    entries_for(self.adef, leg), self.adef.apart_nm, self.adef.start_clear_nm)
+        rest = (others, rng, entries_for(self.adef, leg), self.adef.apart_nm, self.adef.start_clear_nm)
+        got = place(world, st.x, st.y, st.course, *rest)
+        if is_staff(world, boat.id):                        # en medbåt i rutan bredvid en spelares, inte i andra änden av havet
+            got = beside(world, got, rest)
         return None if got[:2] == (st.x, st.y) else got
 
     def boarded(self, world: World, boat) -> None:

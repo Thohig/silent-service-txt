@@ -5,9 +5,9 @@ femte, och en ny en halvtimme efter en som sänkts eller gått hem, så länge d
 som förut. Här räknas hur ofta spelaren märker av en medbåt (målet 1–3 gånger i timmen):
 
 - `telegram`: staben nämner en av dem (inne, borta, tyst, eller hennes rapport);
-- `hörd`: sonar får henne, eller hennes torped (igen efter minst en halvtimme utan);
-- `jakten`: fienden pingar eller fäller laddningar mot en medbåt medan spelaren hör det (sonars egna rapporter, högst en
-  gång i halvtimmen).
+- `hörd`: sonar får henne (igen efter minst en halvtimme utan);
+- `jakten`: besättningen rapporterar pingar eller explosioner medan en medbåt är jagad och spelaren inte är det (högst en gång i
+  halvtimmen).
 
 En stund (`MOMENT_S`) räknas en gång. Sanningen läses bara här, aldrig av spelet."""
 from __future__ import annotations
@@ -40,6 +40,7 @@ class Rigg:
         self.marks: list[tuple[float, str]] = []
         self.last: dict[str, float] = {}
         self.names: set[str] = set()
+        self.held: dict[int, float] = {}            # platsen → när spelarens sonar senast hade henne
         game.bus.subscribe(TelegramReceived, self._telegram)
         game.bus.subscribe(ReportDelivered, self._report)
 
@@ -47,14 +48,14 @@ class Rigg:
         now = self.game.now
         if now - self.last.get(key, -1e9) >= again:
             self.marks.append((now - self.t0, kind))
-        self.last[key] = now
+            self.last[key] = now
 
     def _telegram(self, e) -> None:
         if any(n in e.text for n in self.names):
             self._mark("telegram", "telegram", 0)
 
     def _report(self, e) -> None:
-        if any(w in e.report.type for w in NOISE) and self._hunted():
+        if any(w in e.report.type for w in NOISE) and not self.game.knowledge.hunted(self.game.now) and self._hunted():
             self._mark("jakten", "jakten", AGAIN_S)
 
     def live(self) -> list[int]:
@@ -83,7 +84,9 @@ class Rigg:
         if now % 10 == 0:
             for n in self.live():
                 if medbatar.held_by(self.game, self.sea.games[n].boat.id):
-                    self._mark("hörd", f"b{n}", AGAIN_S)
+                    if now - self.held.get(n, -1e9) >= AGAIN_S:
+                        self._mark("hörd", f"b{n}", 0)
+                    self.held[n] = now
 
     def summary(self) -> dict:
         moments: list[float] = []

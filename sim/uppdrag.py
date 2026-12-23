@@ -42,7 +42,7 @@ from .epok import PEACE
 from .duellen import DUEL, EXERCISE, TAIL
 from .geo import bearing_to, distance
 from .isuppdrag import ICE, ICE_LEFT_S, IceTaskMixin
-from .medbatar import WAYS as STAFF_WAYS, give_way, is_staff, players, ranks
+from .medbatar import POST_FAR_NM, WAYS as STAFF_WAYS, far_off, give_way, is_staff, players, post_beside, ranks
 from .norska import NORSKA_KINDS, NorskaMixin
 from .radiogram import RadioMessage, second_place
 from .seabed import light_visible
@@ -171,6 +171,9 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
     def _pick(self, world: World, boat: OwnShip, a: Assignment, want: str | None = None, attack: bool = True,
               skip: str | None = None) -> Task | None:
         """Nästa uppdrag åt båten (`want`: slaget kaptenen begärt; `attack`: får det vara ett anfall; `skip`: inte det här slaget)."""
+        if is_staff(world, boat.id) and far_off(self, world, boat) and (t := self._post_task(world, boat, a)) is not None:
+            a.last = POST
+            return t
         kinds = (want,) if want is not None else ("anfall", "spaning", "foto")
         if not attack or not self.at_war:
             kinds = tuple(k for k in kinds if k != "anfall")
@@ -491,6 +494,12 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
         for _ in range(TRIES):
             r, b = rng.uniform(*POST_NM), math.radians(rng.uniform(0.0, 360.0))
             ring.append((x + r * math.sin(b), y + r * math.cos(b)))
+        if is_staff(world, boat.id):        # medbåtens post ligger i rutan bredvid en spelares (M10.2)
+            far = [(x + 2 * (px - x), y + 2 * (py - y)) for px, py in ring]
+            at = post_beside(self, world, boat, [p for p in (*lanes, *ring, *far) if POST_NM[0] <= distance(x, y, *p) <= POST_FAR_NM
+                                                 and self._inside(*p, -1.0) and self._deep(world, *p, POST_DEPTH_M)])
+            if at is not None:
+                return self._own(world, boat, POST, [], world.time + POST_MAX_S + PACE_REACH_S, at)
         for px, py in [*lanes, *ring]:
             if POST_NM[0] <= distance(x, y, px, py) <= POST_NM[1] and self._inside(px, py, -1.0) \
                     and self._deep(world, px, py, POST_DEPTH_M) \

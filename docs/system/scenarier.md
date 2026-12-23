@@ -912,6 +912,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - **De sägs vara det de är.** Staben samlar det nya om dem i ett telegram: "UNDER STABENS BEFÄL PATRULLERAR I …", "… HAR LÄMNAT …"
     (`campaign.StaffBoats`). En som sänkts sägs först när hon missat två sambandstillfällen: "… HAR INTE SVARAT VID TVÅ
     SAMBANDSTILLFÄLLEN". De har läge i plottet som andra båtar, men står inte på världskartan och inte bland kaptenerna i menyn.
+  - **I rutan bredvid.** Staben lägger dem så att havet hörs vara i bruk: av de inträdesplatser som duger tar en medbåt den närmast en
+    spelare (minst 1,2 gånger områdets avstånd mellan båtar, `beside`), och hennes poster ligger helst 10 nm från stabens bild av
+    närmaste spelare, aldrig under 8 (`post_beside`). Är hon längre bort än 14 nm får hon en sådan post före något ur kalendern (`far_off`).
   - **In och ut:** inträdesplatserna som för alla; hemkallade går de ut själva och följer aldrig med till ett annat hav. Antalet, platserna
     och lasten är serverns sak (`docs/SERVER.md`, Medbåtarna).
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
