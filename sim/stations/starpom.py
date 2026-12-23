@@ -136,7 +136,7 @@ ALARM_LEVELS = {
     "sonar.ping.first": "question", "nav.wait.arrived": "question",
     "nav.attack.arrived": "danger", "nav.attack.passed": "question",
     "nav.follow.lost": "question", "nav.settle.not_reached": "question",
-    "off.esm": "question", "off.esm.air": "question",
+    "off.esm": "question", "off.esm.air": "question", "off.ready": "question",
 }
 # order som tar över styrningen (avbryter navigatörens anfall eller följande)
 STEERING: tuple[type[Order], ...] = (SetCourse, SteerTo, GoToWait, GoToStation, GoToOpening,
@@ -706,7 +706,7 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
     def _on_report(self, e: ReportDelivered) -> None:
         r = e.report
         self._call_to_central(r)
-        if not self.in_command or not r.alarm or r.role == self.role.value or r.kind == "suggest":
+        if not self.in_command or not (r.alarm or r.type == "off.ready") or r.role == self.role.value or r.kind == "suggest":
             return
         level = alarm_level(r.type)
         if level is None:

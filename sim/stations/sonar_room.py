@@ -1360,6 +1360,11 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             self.say("sonar.buoy", {**d, "high": True}, kind="contact", alarm=True)
             self._quiet_for_buoys("quiet")
 
+    def buoys_near_t(self) -> int:
+        """Senast bojar sagts nära oss: ringen kring ett läge, eller pingande bojar (inte sökfältet från hög höjd)."""
+        keys = ("buoy_ring", "buoy_ping") if self.on_world_patrol else ("buoy", "buoy_ping")
+        return max(self._last_sound.get(key, -10**9) for key in keys)
+
     def _quiet_for_buoys(self, key: str) -> None:
         if self.own.sys.propulsion == "turbine":
             self.suggest(key, "sonar.suggest.quiet", order="smygmotor", cooldown=900, level=Level.ESCAPE)
