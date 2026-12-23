@@ -85,7 +85,7 @@ test("hytten i ett uppdrag: tiden i 60× tills telefonen ringer", async ({ page 
     const [h, m, s] = t.split(":").map(Number);
     return h! * 3600 + m! * 60 + s!;
   };
-  await rad.fill("tid till samband");
+  await rad.fill("tid till 05:30");                // sambandet är för nära: dit går det i 10×
   await rad.press("Enter");
   await expect(page.locator(".huvudrad")).toContainText("60×", { timeout: 20_000 });
   const fran = await tid();
