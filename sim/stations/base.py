@@ -28,6 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from ..advice import ANY, ASKED, HOLD_S, Concern, Level, MastRisk, Wait, mark
 from ..crew import CrewMember, Role
 from ..events import EventBus, OrderIssued
 from ..orders import CommandSpec, Order
@@ -43,6 +44,9 @@ if TYPE_CHECKING:
 BACKOFF_BASE_S = 420
 BACKOFF_MAX_S = 3600
 ALARM_BACKOFF_MAX_S = 600   # larm som glesas ut (alarm_backoff): högst så här länge mellan upprepningarna
+DROPPED_RETRY_S = 30        # ett förslag som släpptes i kön (ett annat gick före) prövas igen tidigast efter så här lång tid
+LATER_EVERY_S = 10          # råden som väntar (`Station.later`) prövas så här ofta
+NOTED_S = 300               # det stationen ser eller hör (`note`) gäller så länge, och är något nytt efter ett så långt uppehåll
 CONFIRM_S = 60              # confirm_once: en upprepad order inom så här lång tid verkställs
 
 
@@ -50,8 +54,8 @@ CONFIRM_S = 60              # confirm_once: en upprepad order inom så här lån
 class Proposal:
     """Ett förslag en station kan ge när kaptenen varit tyst en längre stund.
 
-    priority: 1 är viktigast (säkerhet), högre tal är rutin. Avfyring får
-    aldrig vara ett Proposal.
+    level är rådets nivå (`sim/advice.py`), priority ordningen inom nivån: 1 är viktigast. Avfyring
+    får aldrig vara ett Proposal.
     """
     priority: int
     key: str
@@ -60,6 +64,8 @@ class Proposal:
     data: dict[str, Any] = field(default_factory=dict)
     quality: Quality | None = None
     cooldown: int = 1800
+    level: Level = Level.LESSON
+    needed: bool = False
 
 
 class Station:
@@ -69,6 +75,11 @@ class Station:
     # order som kräver masterna uppe: föreslås inte när kaptenen beordrat djupare än periskopdjup
     # (t.ex. ett "sänd rapport" som väntat bakom ett larm om att dyka, Game.held)
     MAST_ORDERS: ClassVar[tuple[type[Order], ...]] = ()
+    # rådens ordning (`sim/advice.py`); klassens värden gäller också båtar ur äldre sparfiler
+    waits: Wait | None = None                 # varför det senaste förslaget väntar, om det gör det
+    _put_back: tuple[tuple[str, int], ...] = ()     # förslag som släpptes i kön: (nyckel, tidigast igen)
+    _noted: tuple[tuple[str, int, int], ...] = ()   # faror stationen ser: (vad, sedan när, senast) (`note`)
+    _later: tuple[tuple[str, int], ...] = ()        # råd som väntar: (metoden som prövar dem, till när)
     _replay_text: str | None = None           # kaptenens order som stationen kör om nu (frågan gäller den)
 
     def __init__(self, game: Game):
@@ -150,6 +161,22 @@ class Station:
         self._ask(type)                         # ja upprepar ordern
         self.say(type, data or {}, alarm=True)
         return True
+
+    def concerns(self) -> list[Concern]:
+        """Det som gäller nu och som andras råd får vänta på, eller som är skäl att ändra ett råd
+        (`sim/advice.py`): jakten, radarn, torpeden, läckan. Ur stationens kunskap och eget läge."""
+        return [Concern(Level.ESCAPE, why, since) for why, since, last in self._noted if self.now - last <= NOTED_S]
+
+    def mast_risks(self) -> list[MastRisk]:
+        """De senaste tecknen, som stationen vet dem, på att fienden kan se eller höra oss vid ytan här: vägen upp till
+        masterna får vänta tills det varit tyst (`sim/advice.py`, regel e)."""
+        return []
+
+    def note(self, why: str) -> None:
+        """Stationen ser en fara nu ("air" flygplan, "close" ett fartyg nära): ett skäl att ändra ett råd."""
+        since = next((s for w, s, last in self._noted if w == why and self.now - last <= NOTED_S), self.now)
+        self._noted = (*(x for x in self._noted if x[0] != why and self.now - x[2] <= NOTED_S), (why, since, self.now))
+        self.game.invalidate_views()
 
     def on_suggestion(self, report) -> bool:
         """Ett förslag har levererats. Sant om stationen beslutat i frågan (starpom
@@ -234,7 +261,7 @@ class Station:
 
     def propose(self, p: Proposal) -> bool:
         return self.suggest(p.key, p.type, p.data, order=p.order, cooldown=p.cooldown,
-                            quality=p.quality)
+                            quality=p.quality, level=p.level, needed=p.needed)
 
     # --- vägen till sanningen ---------------------------------------------------
     @property
@@ -282,7 +309,8 @@ class Station:
     def suggest(self, key: str, type: str, data: dict[str, Any] | None = None, *,
                 order: str | None = None, cooldown: int = 600,
                 quality: Quality | None = None, alarm: bool = False,
-                alarm_backoff: bool = False) -> bool:
+                alarm_backoff: bool = False, level: Level = Level.LESSON, follows: str | tuple[str, ...] = "",
+                deadline: int | None = None, needed: bool = False, about: str = "") -> bool:
         """Föreslå en åtgärd. order är texten som utförs om kaptenen svarar ja.
 
         Samma förslag (key) upprepas inte inom cooldown sekunder. Ett förslag
@@ -293,10 +321,23 @@ class Station:
         väntetiden fördubblas för varje obesvarad upprepning (larm undantagna). Med alarm_backoff
         glesas också ett larm ut, från dess egen cooldown och högst till ALARM_BACKOFF_MAX_S
         (vakthavandes "djup 60" för radarn kom en gång i minuten medan kaptenen teg).
+
+        level är rådets nivå (`sim/advice.py`): ett lägre väntar medan en fara pågår, och ett råd
+        kaptenen följt vänds inte inom tio minuter utan skäl. Falskt också då, och ingen cooldown
+        förbrukas: `self.waits` säger varför. follows: typen (och kontakten) rådet är nästa steg
+        efter, en eller flera, `ANY` när det alltid ska fram. deadline: när fristen stänger (sambandstiden).
+        needed: uppdraget eller båten kräver det (rapporten i ordern, fixen före farligt vatten): väntar inte på att
+        området tystnat, men säger risken. about: fartyget staben vill ha rapporten om; då väntar vägen upp bara
+        en kort stund (`advice.masts_hold`).
+        Har kaptenen sagt nej till samma råd med samma order väntar det en halvtimme (nivå 3–5, inte en frist eller en plan).
         """
+        self.waits = None
         if order and self.game.suggestion_redundant(order, self.now):
             return False
         if order and any(st.vetoes(order) for st in self.game.stations):
+            return False
+        if order and deadline is None and follows not in (ANY, ASKED) and \
+                self.game.declined_wait(mark(type, data or {}), order, level):
             return False
         last = self._suggested.get(key)
         n = 0
@@ -308,16 +349,47 @@ class Station:
             wait = min(cooldown * 2 ** n, max(cooldown, ALARM_BACKOFF_MAX_S))
         else:
             wait = min(max(cooldown, BACKOFF_BASE_S) * 2 ** n, BACKOFF_MAX_S)
-        if last is not None and self.now - last < wait:
+        if last is not None and self.now - last < wait or \
+                any(k == key and self.now < t for k, t in self._put_back):
             return False
+        if order and (w := self.game.advice_wait(order, level, follows, deadline, needed, about)) is not None:
+            self.waits = w
+            return False
+        before = [last, self._unanswered.get(key)]
         self._suggested[key] = self.now
         self._unanswered[key] = n
         d = dict(data or {})
         if order:
             d["order"] = order
             d["made_t"] = self.now
+            d["advice"] = {"by": self.__class__.__name__, "key": key, "level": int(level), "follows": follows,
+                           "deadline": deadline, "needed": needed, "about": about, "before": before}
         self.say(type, d, kind="suggest", quality=quality, alarm=alarm)
         return True
+
+    def put_back(self, advice: dict[str, Any]) -> None:
+        """Förslaget nådde aldrig kaptenen (ett annat gick före): dess cooldown räknas inte."""
+        key, (t, n) = advice["key"], advice["before"]
+        for book, old in ((self._suggested, t), (self._unanswered, n)):
+            if old is None:
+                book.pop(key, None)
+            else:
+                book[key] = old
+        self._put_back = (*((k, x) for k, x in self._put_back if k != key and x > self.now),
+                          (key, self.now + DROPPED_RETRY_S))
+
+    def later(self, method: str, for_s: int = HOLD_S) -> None:
+        """Rådet fick inte ges nu och kommer inte av sig självt igen: pröva `method` (namnet, så att det kan
+        sparas) var LATER_EVERY_S, tills den ger sant (givet, eller inte längre aktuellt) eller tiden gått."""
+        self._later = (*(x for x in self._later if x[0] != method), (method, self.now + for_s))
+
+    def try_later(self) -> None:
+        """Råden som väntar (`later`); `Game` anropar efter `update`."""
+        if self._later and self.now % LATER_EVERY_S == 0:
+            waiting = self._later
+            self._later = ()
+            left = tuple(x for x in waiting if self.now <= x[1] and not getattr(self, x[0])())
+            self._later = (*left, *(x for x in self._later if x[0] not in [y[0] for y in left]))
 
     def say(self, type: str, data: dict[str, Any] | None = None, *, kind: str = "info",
             quality: Quality | None = None, alarm: bool = False, extra_delay: int = 0) -> None:

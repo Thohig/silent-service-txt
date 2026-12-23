@@ -151,7 +151,7 @@ def test_the_navigator_finds_the_gap_whichever_way_the_ship_goes(west):
             g.now, g.now, (sx, y, v, 0.0), sx, y, 270.0 if west else 90.0, 10.0, abs(sx - x), 270.0, 0.5, 5, 1, Quality.OSAKER, 40, 1200, True, 0.5))
     ship("S-7", 7.0)
     st._gap()
-    for _ in range(30):
+    for _ in range(45):                 # maskins "smygmotor" (att undkomma) kan stå före den första halvminuten
         g.tick()
     assert g.active_suggestion()[0] == "fart 7"
     x, y = st._nav().position_estimate()

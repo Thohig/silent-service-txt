@@ -845,7 +845,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     inom 10 nm från platsen; staben svarar inom en minut, också när det är fel ubåt. Missat efter 3 h. I krig får den sänkas, men den skjuter bara om den hört
     oss skjuta, som områdets andra jaktubåtar.
   - *Övningsduellen* (`övningsduell`; fred och kris, två kaptener inne utan uppdrag, 6–24 nm isär): båda får ordern vid samma tillfälle, med
-    den andras namn och en mötesplats mitt emellan. Den som först rapporterar den andra har vunnit. En "trolig ubåt" räcker där, och staben, som vet var
+    den andras namn och en mötesplats mitt emellan. (Ett undantag från regeln att kamraters lägen aldrig visas ombord, bara för övningsduellen: kaptenens beslut 2026-12-23.) Den som först rapporterar den andra har vunnit. En "trolig ubåt" räcker där, och staben, som vet var
     dess egna båtar är, säger till om det är fel ubåt. Oavgjort efter 4 h; inställd när kriget kommer eller den andra kaptenen varit borta i 15 min. Inga vapen.
   - Ordern säger hur länge den gäller (`Knowledge.order_until`). Då säger vakthavande själv att tiden är ute och ordern blir patrull
     (`off.task_time_out`); stabens telegram hörs först vid ett sambandstillfälle.

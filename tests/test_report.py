@@ -299,7 +299,7 @@ def test_a_vetoed_closing_suggestion_is_tried_again_and_never_says_we_are_up_on_
     assert len(closing) == 1 and closing[0]["why"] == "poor"
     assert closing[0].get("order") == "periskopdjup"            # förslaget kom när nejet hävdes
     assert g.boat.state.depth > 30                              # och vi var inte uppe
-    # nekat ända till slutet: radion säger att vi behöver gå upp, inte att vi är uppe
+    # nekat tills vi inte hinner upp: radion säger det, inte att vi är uppe
     g2, types2 = _game()
     _far(g2)
     r2 = g2.station(RadioStation)
@@ -309,10 +309,10 @@ def test_a_vetoed_closing_suggestion_is_tried_again_and_never_says_we_are_up_on_
     for _ in range(60 + 300):
         g2.tick()
     closing = [d for t, d in types2 if t == "radio.closing"]
-    assert len(closing) == 1 and closing[0].get("held") and closing[0]["what"] == "periskopdjup"
+    assert len(closing) == 1 and closing[0].get("late") and "order" not in closing[0]
     from sim import phrases
     text = phrases.PHRASES["radio.closing"](closing[0])
-    assert "vi är uppe" not in text and "vi behöver periskopdjup" in text
+    assert "vi är uppe" not in text and "vi hinner inte upp" in text
 
 
 def _cleared(g, types):

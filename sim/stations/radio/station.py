@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 
+from ...advice import Concern, Level
 from ... import acoustics, rooms
 from ...crew import Role
 from ...broadcasts import broadcasts_for, first_day
@@ -16,7 +17,8 @@ from ...orders import DESIG, CommandSpec, Order, desig
 from ...overview import Line
 from ...reports import Quality
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
-from ...profile import Cable, Level
+from ...profile import Cable
+from ...profile import Level as DepthLine
 from ...systems import INFO, OK, WARN, Gauge
 from ...duellen import TAIL, awaits_answer
 from ...uppdrag import POST_S
@@ -44,6 +46,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     role = Role.RADIO
     # radio.clear som väntar på svar: (fönster, när, ordern, kaptenens förslag nu); klassvärde för äldre sparfiler
     _clear_open: tuple[int, int, str, bool] | None = None
+    _wait_open: int | None = None        # sambandstiden radion lovat säga till om, och inte gjort det än (`_wait_over`)
+    _wait_said: tuple[int, ...] = ()     # sambandstider där radion sagt att rådet väntar (klassvärde, som nedan)
     _awake_t: int | None = None     # senaste sekunden båten var i havet (klassvärde, som nedan)
     moscow_t: int | None = None     # klassvärde för äldre sparfiler: okänt tills radion hör Moskva igen
     news_heard: str = ""            # Moskvas inslag vi senast hörde i världen (E3), och när antennen kom upp
@@ -249,6 +253,21 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             return "vi väntar redan på stabens svar"
         return None
 
+    def busy_up(self) -> bool:
+        """Är vi uppe, eller på väg upp, för sambandet: ett tillfälle som pågår och inte är avklarat, eller stabens svar?"""
+        i = self.window_pending()
+        return self.awaits_reply() or self._report_pending() or i is not None and i not in self._waiting and \
+            self.windows[i] <= self.now
+
+    def awaits_reply(self) -> bool:
+        """Har vi bett staben om svar, med antennen uppe? Då ligger vi kvar tills svaret kommit eller väntetiden är ute."""
+        return self._reply_t is not None and self._antenna_up()
+
+    def concerns(self) -> list[Concern]:
+        """Stabens svar kommer om en minut: råden på en lägre nivå tar oss inte ned under tiden."""
+        return super().concerns() + ([Concern(Level.MISSION, "answer", self._reply_t - REPLY_S, ("down",))]
+                                     if self.awaits_reply() else [])
+
     def _staff_reply(self) -> None:
         """Stabens svar på vår begäran, på samma frekvens medan antennen är uppe; går den ned kommer svaret vid nästa
         sambandstillfälle."""
@@ -397,7 +416,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         """Flytkabelns djup medan ett sambandstillfälle väntar, och kabeln när den är ute."""
         items: list = []
         if self.window_pending() is not None and not self.report_required and not self._report_pending():
-            items.append(Level(VLF_DEPTH, "flytkabel", "cable", "┄"))
+            items.append(DepthLine(VLF_DEPTH, "flytkabel", "cable", "┄"))
         if self.cable:
             items.append(Cable())
         return items
@@ -452,7 +471,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             if self._intercept_until is None and self.masts_free and \
                     (k.intercept is None or self.now - k.intercept.t > INTERCEPT_AGAIN_S):
                 return [Proposal(5, "idle_intercept", "radio.suggest.intercept", "avlyssna",
-                                 cooldown=INTERCEPT_AGAIN_S)]
+                                 cooldown=INTERCEPT_AGAIN_S, level=Level.LEARN)]
             return []
         for i, w0 in enumerate(self.windows):
             # påminnelse: förvarningen är redan given men vi är kvar på djupet
@@ -464,13 +483,13 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                     if not opening:
                         return []
                     return [Proposal(3, f"idle_window{i}", "radio.prewarn_ice", "vak",
-                                     {**d, **opening}, cooldown=900)]
+                                     {**d, **opening}, cooldown=900, level=Level.MISSION, needed=True)]
                 up, how = self._up_order()
                 if up is None or i in self._waiting or self._threat_near() is not None or self._attacking() or \
                         self._threat_lost() is not None or self.game.knowledge.hunted(self.now):
                     return []           # vi väntar på djupet för ett hot (radio.wait): ingen påminnelse
                 return [Proposal(3, f"idle_window{i}", self._prewarn_type(), up,
-                                 {**d, **how, "what": up, **self._report_data(i)}, cooldown=900)]
+                                 {**d, **how, "what": up, **self._report_data(i)}, cooldown=900, level=Level.MISSION, needed=True)]
         return []
 
     def _prewarn_type(self) -> str:
@@ -556,7 +575,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         elif st.depth >= SAFE_ICE_DEPTH - 1 and not self.game.queue.has_kind("suggest"):
             self._leave_t = None
             self.suggest("leave", "radio.suggest.leave", {"depth": round(st.depth), "speed": self._leave_kn, "deep": True},
-                         order=f"fart {self._leave_kn}", cooldown=0)
+                         order=f"fart {self._leave_kn}", cooldown=0, level=Level.ESCAPE, follows=("radio.", "nav."))
 
     def _leave_advice(self) -> None:
         """Rapporten är sänd: lämna platsen, så djupt botten och skrovet tillåter, och inte fortare än utan kavitation.
@@ -584,11 +603,13 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         from ..navigation.common import SAFE_ICE_DEPTH as ICE_DEPTH
         if depth is not None and depth >= ICE_DEPTH and self.game.station(NavigationStation).ice_first():
             # uppe i en råk: djupet först, ur den i fart tog vi i iskanten (9.5)
-            self.suggest("leave", "radio.suggest.leave", {**data, "ice": True}, order=f"djup {depth}", cooldown=0)
+            self.suggest("leave", "radio.suggest.leave", {**data, "ice": True}, order=f"djup {depth}", cooldown=0,
+                         level=Level.ESCAPE, follows=("radio.", "nav."))
             self._leave_t, self._leave_kn = self.now, kn
             return
         self.suggest("leave", "radio.suggest.leave", data,
-                     order=f"fart {kn}" if depth is None else f"djup {depth}, fart {kn}", cooldown=0)
+                     order=f"fart {kn}" if depth is None else f"djup {depth}, fart {kn}", cooldown=0,
+                     level=Level.ESCAPE, follows="radio.")
 
     def _layer_above(self, depth: int) -> bool:
         """Kommer vi under språngskiktet, som sonar mätt det?"""
@@ -639,7 +660,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             self.suggest(f"open_now{i}", "radio.opening_now",
                          {"kind": thickness_words(latest.thickness),
                           "clock": self.game.clock_str(self.windows[i])[:5]},
-                         order="vak", cooldown=300)
+                         order="vak", cooldown=300, level=Level.MISSION, needed=True, follows="nav.",
+                         deadline=self.windows[i] + self.window_len)
         if self.tx_done_t is not None:
             if st.depth > PERISCOPE_DEPTH + 1:
                 self.tx_done_t = None
@@ -712,7 +734,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 ice, opening = self._ice_route()
                 if ice and opening:
                     self.suggest(f"window{i}", "radio.prewarn_ice", {**d, **opening}, order="vak",
-                                 cooldown=0)
+                                 cooldown=0, level=Level.MISSION, needed=True, follows="nav.", deadline=w0 + self.window_len)
                 elif ice:
                     self.say("radio.prewarn_ice", d)
                 elif self._up_order()[0] is not None and self._attacking():
@@ -731,10 +753,11 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                     self._lost_wait[i] = lost[0]
                 elif up[0] is not None:
                     rep = self._report_data(i)
-                    if not self.suggest(f"window{i}", self._prewarn_type(), {**d, **up[1], "what": up[0], **rep},
-                                        order=up[0], cooldown=0) and rep and self.now < w0 + self.window_len:
-                        # sambandstiden (3.10): förslaget fick inte ges nu (kaptenen beordrade just oss ned,
-                        # `DOWN_ORDER_HOLD_S`): försök igen, annars kom det först med vakthavandes initiativ
+                    if not self._advise(i, f"window{i}", self._prewarn_type(), {**d, **up[1], "what": up[0], **rep},
+                                        order=up[0], cooldown=0) and self.now < w0 + self.window_len and \
+                            (rep or self.waits is not None):
+                        # förslaget fick inte ges nu (kaptenen beordrade just oss ned, `DOWN_ORDER_HOLD_S`, eller det
+                        # väntar, `sim/advice.py`): försök igen, annars kom det först med vakthavandes initiativ
                         self._prewarned.discard(i)
                 else:
                     self.say(self._prewarn_type(), {**d, **self._report_data(i)})
@@ -752,6 +775,11 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 if self._next_msg <= i and self._next_msg < len(self.messages) or \
                         self.theatre is not None and self.theatre.pending(self.world, self.own):
                     self.say("radio.missed", {"next": self._next_window_clock()}, alarm=False)
+                elif self._wait_open == i and i not in self._closing_said and self._reported_t < w0:
+                    # "jag säger till när vi kan gå upp": det blev aldrig så, och det sägs
+                    self.say("radio.wait_over", {"next": self._next_window_clock()})
+                if self._wait_open == i:
+                    self._wait_open = None
 
     def _closing_warning(self, i: int, w0: int) -> None:
         """Ordern kräver en rapport och fönstret stänger snart utan den: säg det, och varför vi inte
@@ -777,7 +805,11 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             if up is None:
                 self.say("radio.closing", d)    # uppe redan: sändningsförslaget kommer (`_report_advice`)
                 return
-            if self.suggest(f"closing{i}", "radio.closing", {**d, "what": up}, order=up, cooldown=0):
+            if self._too_late(w0 + self.window_len, up):
+                self.say("radio.closing", {**d, "late": True})
+                return
+            if self.suggest(f"closing{i}", "radio.closing", {**d, "what": up}, order=up, cooldown=0,
+                            level=Level.MISSION, deadline=w0 + self.window_len):
                 return
             if left > CLOSING_RETRY_LEFT_S:
                 # förslaget fick inte ges nu (en station säger nej, t.ex. kaptenen beordrade just oss ned,

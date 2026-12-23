@@ -686,6 +686,7 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
             self.say("xo.accept", {"who": report.speaker.split(" (")[0], "proposed": order},
                      kind="ack", extra_delay=-1)
             self.game.log(f"STARPOM beslutar: {order!r}")
+            self.game.follow(order, self.game.suggestion_advice)    # rådet står fast som när kaptenen svarat ja
             self.game.command(order, by="starpom")
             if report.alarm:
                 # larmet är hanterat: tiden står kvar (keeps_time_scale) och lampan säger att något hänt

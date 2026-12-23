@@ -6,6 +6,7 @@ from collections import deque
 
 import numpy as np
 
+from ...advice import Level
 from ...fmt import fmt_course
 from ...geo import angle_diff, bearing_to, distance
 from ...overfart import at_edge
@@ -193,7 +194,8 @@ class ExitMixin:
                      {"course": c, "dist": dist, "clear": clear, "area": self.game.area_name,
                       "via": self.exit_via, **({"speed": speed} if speed else {}),
                       **({"depth": deep} if deep else {})},
-                     order=order, cooldown=600 if self.exit_via else 1200)
+                     order=order, cooldown=600 if self.exit_via else 1200,
+                     level=Level.ESCAPE if self.game.knowledge.hunted(self.now) else Level.MISSION)
 
     def exit_depth(self) -> int | None:
         """Under isen och grundare än kölarna (7.2): djupet vägen ut ska gå på. Förut föreslog navigatören vägen ut på

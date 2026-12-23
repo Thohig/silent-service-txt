@@ -118,7 +118,7 @@ def test_the_radio_names_no_layer_where_there_is_none():
     assert g.world.env.layer_depth is None
     g.boat.state.depth = g.boat.state.ordered_depth = 17.0
     g.station(RadioStation)._leave_advice()
-    _run(g, 30)
+    _run(g, 40)                 # efter navigatörens råd om kölarna under isen, som går före (`sim/advice.py`)
     r, = _got(reports, "radio.suggest.leave")
     assert r.data["depth"] == 100 and "skiktet" not in r.text and "слой" not in r.speech
     assert "глубина 100 метров" in r.speech

@@ -148,6 +148,13 @@ ett obesvarat förslag redan tar oss djupare. När fienden har oss föreslås in
 för att lyssna. Plottet föreslår inget nytt ben medan navigatören styr ett anfall, följer ett fartyg eller
 går till en öppning i isen.
 
+Råden har en ordning. Först det som räddar båten (grund, is, torped, läcka), sedan att undkomma (jakt, radar,
+flyg), sedan uppdraget och sambandet, sedan att veta mer (fix, ett ben för plottet) och sist rutinen. Medan fienden
+jagar oss väntar de lägre råden och kommer när faran är över; varningar och rapporter kommer alltid. Under jakten ger
+vakthavande ett samlat råd om djup, fart och motor. Ett råd du följt står fast i tio minuter om inget viktigt händer, och
+vänder besättningen ändå säger den vad som avbryts: "Vi avbryter fixen. Flygradar, nära … Föreslår djup 60." Får en
+sambandstid vänta säger radion det. Det du själv beordrar gäller som förut.
+
 Är kaptenen tyst i tio minuter (simtid) och ingen annan har föreslagit något,
 tar vakthavande initiativ och låter den station som har det viktigaste
 förslaget säga det: omstart av reaktorn, gå under skiktet, smygmotor, nytt
