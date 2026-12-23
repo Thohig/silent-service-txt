@@ -7,6 +7,7 @@ ut eller variera fraserna här utan att stationerna ändras.
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Callable
 
 from . import russian
@@ -248,12 +249,52 @@ def spoken(r: Report) -> bool:
         and bool(r.text.strip())
 
 
+# --- ett råd som vänder på ett följt (`sim/advice.py`, regel d): vad som avbryts, och varför ------------------------
+# rapporttypens början -> det som avbryts (svenska, ryska: "прекращаем …")
+BROKEN = (
+    ("nav.suggest.fix", "fixen", "обсервацию"), ("nav.suggest.starfix", "stjärnfixen", "обсервацию"),
+    ("nav.suggest.bfix", "bottenfixen", "обсервацию"), ("nav.suggest.attack", "anfallet", "атаку"),
+    ("nav.suggest.wait", "väntan i smyg", "тихое ожидание"), ("nav.suggest.exit", "vägen ut", "отход"), ("nav.suggest.task", "vägen mot uppgiften", "переход"),
+    ("passage.", "överfarten", "переход"), ("off.suggest.convoy", "titten mot konvojen", "осмотр конвоя"),
+    ("off.suggest.freight", "titten mot fraktfartyget", "осмотр судна"),
+    ("off.suggest.photo", "fotograferingen", "съёмку"), ("off.suggest.before_weather", "vägen upp", "всплытие"),
+    ("radio.suggest.leave", "vägen ned", "погружение"), ("radio.", "sambandet", "сеанс связи"),
+    ("sonar.suggest.record", "inspelningen", "запись"), ("sonar.suggest.clear_baffles", "lyssnandet akterut", "прослушивание"),
+    ("sonar.suggest.astern_lost", "lyssnandet akterut", "прослушивание"), ("sonar.baffles", "lyssnandet", "прослушивание"),
+    ("sonar.suggest.slow", "lyssnandet", "прослушивание"), ("plot.suggest", "plottets ben", "галс"),
+    ("off.suggest.shake", "undanmanövern", "манёвр уклонения"), ("off.suggest.evade", "undanmanövern", "манёвр уклонения"),
+    ("sonar.suggest.evade", "undanmanövern", "манёвр уклонения"), ("off.suggest.down", "dykningen undan radarn", "уход от радара"),
+    ("eng.suggest.creep", "smygandet", "тихий ход"), ("eng.suggest.lift", "undanmanövern", "манёвр уклонения"))
+BROKEN_AXIS = {"depth": ("Vi lämnar djupet vi höll.", "Меняем глубину."), "speed": ("Vi ändrar farten vi höll.", "Меняем ход."),
+               "course": ("Vi lämnar kursen vi höll.", "Меняем курс."), "motor": ("Vi byter motor.", "Меняем режим хода.")}
+WHY = {"task": ("Staben har gett en ny uppgift.", "Есть новая задача штаба."),
+       "charges": ("Laddningarna faller igen.", "Снова бомбы."), "echo": ("De har fått ekot igen.", "Нас снова нащупали."),
+       "hunted": ("De jagar oss nu.", "Нас преследуют."), "damage": ("Vi har nya skador.", "Есть новые повреждения."),
+       "radar": ("Ny radar, nära.", "Радар рядом."), "air": ("Flyg nära.", "Самолёт рядом.")}
+
+
+def _changed(text: str, change: dict, ru: bool) -> str:
+    """Skälet och det som avbryts, efter tilltalet ("Kapten, sonar. ") eller sist när repliken saknar ett."""
+    what = change["what"]
+    word = next((f"Прекращаем {w[2]}." if ru else f"Vi avbryter {w[1]}." for w in BROKEN if what.startswith(w[0])),
+                BROKEN_AXIS[change["axis"]][ru]) if what else ""
+    why = WHY.get(change["why"] or "", ("", ""))[ru]
+    line = " ".join(x for x in (why, word) if x)
+    if not line:
+        return text
+    head = re.match(r"(?:Капитан|Товарищ командир|Командир|Kapten)[^.!?]{0,40}[.!] ", text)
+    return f"{text[:head.end()]}{line} {text[head.end():]}" if head else f"{text} {line}"
+
+
 def render(report: Report, clock: Callable[[int], str]) -> Report:
     """Fyll i text (och tabell) från rapportens typ och data."""
     phrase = PHRASES.get(report.type)
     report.text = phrase(report.data) if phrase else f"[{report.type}] {report.data}"
     ru_phrase = RU_PHRASES.get(report.type)
     report.speech = ru_phrase(report.data) if ru_phrase else russian.fallback(report.role, report.kind)
+    if (change := report.data.get("change")) is not None:
+        report.text = _changed(report.text, change, False)
+        report.speech = _changed(report.speech, change, True)
     if report.data.get("order"):
         report.text += f" [ja: {report.data['order']}]"
     if report.type == "plot.table":

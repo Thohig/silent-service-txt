@@ -163,7 +163,8 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 
 | Skript | Scenario | Botar |
 |---|---|---|
-| `kontroll.py` (också i Actions: `kalibrering.yml`, söndagar och för hand) | alla utom världspatrullen (`UTAN`, mäts med `varld.py`) | passiv och ja-boten, 8 frön (16 där slumpen avgör, `FLER_FRÖN`), mot `baslinje.json` (`--spara` skriver den, med commit och utfall per frö, och visar först vad som flyttat mot den förra); listar fröna som bytt utfall och kommandot för `skillnad.py` |
+| `kontroll.py` (också i Actions: `kalibrering.yml`, söndagar och för hand) | alla utom världspatrullen (`UTAN`, mäts med `varld.py`) | passiv och ja-boten, 8 frön (16 där slumpen avgör, `FLER_FRÖN`), mot `baslinje.json` (`--par n` processer; `--spara` skriver den, med commit och utfall per frö, och visar först vad som flyttat mot den förra); listar fröna som bytt utfall och kommandot för `skillnad.py` |
+| `radbyten.py` | scenarier eller `alla`, frön, timmar, `ja`/`passiv`, `--spara`, `--par` | hur ofta besättningen vänder på ett råd kaptenen följt, och vilka par |
 | `skillnad.py` | ett scenario, ett frö, `--mot COMMIT`, `--bot`, `--minuter`, `--sammanhang` | samma frö med arbetskopian och en äldre commit (utpackad i `logs/skillnad/`); första rapport som skiljer, med sammanhang från båda. `spela.py` spelar och skriver flödet som JSON |
 | `skytt.py` | läge (`ja`, `skjut`, `lyssna`, `nej`), scenarier eller `alla`, frön, minuter | ja-boten, skyttebot (eld/salva på säkra lösningar, går förbi frågorna), lyssnande skyttebot (avstår vid långt skott, tar anfallet, skjuter på god i skjutläget) och nej-boten (nej på varje förslag); oraklet (`orakel.py`) larmar för grund utan varning, skjutläge för djupt, tjat, samma rapport 4 gånger på 60 s (`upprepar`), låg fart kvar, säker men fel, neutral utan varning, textfel, undantag; flödet som JSON till `logs/skytt/<läge>/` |
 | `sok.py` | läge, `--typ`, `--text`, `--roll`, `--scenario`, `--antal`, `--visa`, `--larm` | söker i skytt-loggarna |
@@ -808,6 +809,38 @@ maskins råd om turbin när den är jagad och ligger i 3 knop; ja-boten följer 
 levde men var kvar efter nio timmar. Hydrofonens `noise_nm` är 2 i passen: med hamnlinjernas 5 dövade bevakningsfartygen linjen (smyg hörd 0 av 64).
 
 ## Siffrorna
+
+**Rådbyten (2026-12-23, `radbyten.py`, `sim/advice.py`).** Hur ofta besättningen vänder på ett råd kaptenen följt de senaste tio
+minuterna (minst 30 m, 3 kn, 45° eller annan motor; nästa steg i samma plan räknas inte). Ja-boten, frön 0–3, högst 2 h, 8f4df58 ⇒ efter,
+vända per timme:
+
+| | före | efter |
+|---|---|---|
+| karibien | 1,8 | 0,4 |
+| kuba-kort | 4,7 | 2,3 |
+| konvoj-kort | 9,7 | 0,7 |
+| krig-kort | 5,8 | 1,6 |
+| jagad-kort | 0 | 0 |
+| sundet | 2,9 | 2,5 |
+| clyde-in | 3,2 | 2,9 |
+| arktis-kort | 0 | 0 |
+| svansen-kort | 2,0 | 2,0 |
+| duell-kort | 1,8 | 0,4 |
+| alla | 3,50 (131) | 1,34 (51, varav 44 med skäl) |
+
+Åt samma håll 1,47 ⇒ 0,45, råd per timme 15,3 ⇒ 13,5. Karibien, frön 4–15, 6 h: 2,96 ⇒ 1,11. Den passiva kaptenen följer inget och
+räknas på alla par: 1,65 ⇒ 1,86 (jagad-kort 4,1 ⇒ 10,8: djupgränsen krymper med skrovets skador, 220, 210 … 140 m).
+
+Utfallen, ja-boten, frön 16–47, före ⇒ efter: clyde-in inspelad 21 ⇒ 20; konvoj-kort missad 5 ⇒ 4; duell-kort förlorad 11 ⇒ 11; jagad-kort
+undkommen 29 ⇒ 30; svansen-kort förlorad 5 ⇒ 5, avskakad 17 ⇒ 17; krig-kort klar 5 ⇒ 19; kuba-kort rapporterad 10 ⇒ 12. Mätta strax före
+de sista rättelserna: krig (frön 16–39) klar 21 ⇒ 23; clyde klar 9 ⇒ 6 på frön 0–39 men 6 ⇒ 7 på 40–71 (slump, boten går utan plan).
+**konvoj-mot är lägre:** anfallen och undan 14 ⇒ 13 av 32 (frön 16–47) och, strax före de sista rättelserna, 27 ⇒ 23 av 48 (48–95); resten
+får slut på tid med en jagare efter sig. Ingen förlorad i något av fallen. Förut var maskins sprint spärrad efter uppvärmningen och kom
+3–5 min sent (utan den spärren ger den gamla koden också färre). Nu går båten djupt genast och håller dubbla avståndet till jagaren
+(median 0,79 nm mot 0,38, frön 16–63), men utfallet kräver ett ögonblick då jagaren tappat oss, och det kommer oftare rakt under den.
+Skrovet i medel 0,95 mot 0,98. Inget ändrat för det.
+**Övningens skott** (ovning-kort, frön 1–32, en kapten som skjuter på god lösning): 18 ⇒ 17 av 32. Med en spärr mellan plottets ben och
+sonars gir om samma kontakt blev det 6: `advice.hearing` gör dem till en plan. Utfallen i `kontroll.py` visade det inte.
 
 **Aldrig slut i ytläge (2026-12-22, `enemy.DestroyerAI._against_surfaced`).** `kontroll.py`, alla scenarier, 294f41b ⇒
 07faea1: det enda som flyttat är sundet med passiva boten.
@@ -1829,7 +1862,7 @@ botarna är inte omkörda. `baslinje.json` är efter bytet.
   min per pingare. Krig ja, 24 frön: förlorad 2 ⇒ 4 på olika frön (brus), stridslarm 67 ⇒ 60; övriga
   scenarier som baslinjen.
 - Sonar publicerar `HuntSigns` vid snabb pingtakt med starka pingar och plask; `Knowledge.hunted()` (5 min). Då
-  föreslår maskin `eng.suggest.sprint` (turbin, djup ≤ 220 m, fart = kavitationsfart − 1)
+  föreslår vakthavande `off.suggest.shake` (maskins turbin, djup ≤ 220 m, fart = kavitationsfart − 1; före 2026-12-23 `eng.suggest.sprint`)
   i stället för smygmotor, och sonar föreslår inte fart 4 när en kontakt tappas.
 - Jagade (`jagad`, `hunted_scenario`): ubåten börjar 45 m, 6 kn, 1,3 nm från bankens
   300-meterskurva på djupt vatten; DD1 2,2–3 nm i norr med färsk kontakt (`start_hunt`), DD2

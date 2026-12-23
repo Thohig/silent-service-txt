@@ -207,10 +207,11 @@ def test_plot_does_not_ask_for_tma_legs_while_hunted():
 
 def test_sprint_proposal_always_orders_the_turbine():
     """Förslaget levereras sent; har kaptenen hunnit beordra smygmotor ska ja ändå ge turbin."""
-    from sim.stations.engineering import EngineeringStation
+    from sim.events import HuntSigns
+    from sim.stations.officer import OfficerStation
     g = Game(build_scenario("jagad", random.Random(0)), seed=0)
-    eng = g.station(EngineeringStation)
-    order, data = eng._sprint()
+    g.bus.publish(HuntSigns(g.now, "ping"))
+    order, data = g.station(OfficerStation)._shake_plan("ping")
     assert "turbin" in order and f"fart {data['speed']}" in order
 
 

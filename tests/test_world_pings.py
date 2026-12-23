@@ -165,7 +165,7 @@ def test_several_far_pingers_in_one_bearing_are_no_faster_rate():
         _ping(room, g, sonar, t, 80.0 + (t % 2))
     _run_to(room, g, 220)
     assert [r.type for _, r in _pings(reports)] == ["sonar.ping.summary"]
-    assert not any(r.type in ("off.battle_stations", "sonar.suggest.depth_change") for _, r in reports)
+    assert not any(r.type in ("off.battle_stations", "off.suggest.shake") for _, r in reports)
 
 
 def test_a_near_pinger_alarms_at_once_also_while_sonar_listens():

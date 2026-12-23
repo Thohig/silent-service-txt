@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Rådens ordning: besättningen står fast
+
+- **I spel:** besättningens råd har fem nivåer: rädda båten, undkomma, uppdraget, veta mer, rutinen.
+  - **Lägre råd väntar** medan fienden jagar oss, eller medan en nära radar eller ett flygplan stänger vägen upp till masterna, och
+    kommer när faran är över. Varningar och rapporter kommer alltid. Får en sambandstid vänta säger radion det en gång, och varför.
+  - **Ett samlat råd under jakt:** vakthavande väger ihop sonar och maskin ("djup 220, turbin och fart 13"). Förut sa sonar 120 meter och
+    maskin 220 en stund senare.
+  - **Rådet står fast i tio minuter** om inget viktigt händer. Kaptenens egen order gäller genast, och `förslag` går förbi spärren.
+  - **Vänder de säger de varför:** "Vi avbryter fixen. Flygradar, nära … Föreslår djup 60."
+- **Rättat på vägen:** ett förslag som släpptes i kön räknades som givet och kom inte igen på flera minuter; radions råd efter ett väntat
+  hot försvann om det nekades; lyssningsgiren kunde lämna båten i 4 knop.
+- **Var:** `sim/advice.py` (nivåerna och reglerna), `sim/stations/evasion.py` (`off.suggest.shake`), `Station.suggest(level=…, follows=…,
+  deadline=…)`, `Station.concerns`, `later`, `Game.followed`. Äldre sparfiler läses som förut (`EPOCH` orörd).
+- **Mätt** (`kalibrering/radbyten.py`, ja-boten, 10 scenarier, 4 frön): 3,5 ⇒ 1,3 vända råd per timme, och 44 av de 51 som är kvar säger
+  varför. Karibien, 12 andra frön i 6 h: 3,0 ⇒ 1,1, ingen båt förlorad varken före eller efter. Förluster och uppdrag på 32 nya frön per
+  kort scenario som förut eller bättre (krig-kort klarar 19 av 32, förut 5). Undantaget är konvoj-mot, se `kalibrering/README.md`.
+- **Tester:** `tests/test_advice.py`.
+
 ## 2026-12-23 – 9.6: Norska havets uppdrag
 
 - **I spel (världens Norska hav):** staben har tre nya uppdrag.

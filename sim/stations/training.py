@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..advice import Level
 from .. import phrases
 from .. import russian as R
 from ..crew import Role
@@ -212,7 +213,7 @@ class TrainingOfficer(Station):
             if a is not None and self.done and not heading_there:   # utanför området, styr inte dit
                 self.suggest("train_area", "train.suggest.area",
                              {"name": a.name, "course": bearing_to(x, y, a.x, a.y), "range": d},
-                             order=f"kurs mot {a.name.lower()}", cooldown=SUGGEST_S)
+                             order=f"kurs mot {a.name.lower()}", cooldown=SUGGEST_S, level=Level.LESSON)
             return
         data: dict = {}
         order = step.order
@@ -222,18 +223,18 @@ class TrainingOfficer(Station):
         if key == "upp":
             if self.own.state.depth > 18:
                 self.suggest("train_pd", "train.suggest.pd", {}, order="periskopdjup",
-                             cooldown=SUGGEST_S)
+                             cooldown=SUGGEST_S, level=Level.LESSON)
                 return
             pic = self.game.knowledge.periscope
             if pic is None or self.now - pic.t > LOOK_FRESH_S or pic.t < self.started_t:
                 self.suggest("train_look", "train.suggest.look", {}, order="periskop",
-                             cooldown=LOOK_FRESH_S)
+                             cooldown=LOOK_FRESH_S, level=Level.LESSON)
                 return
             near = [o for o in pic.ships() if o.range_nm < SURFACE_CLEAR_NM]
             if near:
                 self.suggest("train_wait", "train.wait_ship",
                              {"designation": near[0].designation, "range": near[0].range_nm},
-                             cooldown=LOOK_FRESH_S)
+                             cooldown=LOOK_FRESH_S, level=Level.LESSON)
                 return
         if key == "djup100":
             data["layer"] = self.world.env.layer_depth
@@ -254,7 +255,7 @@ class TrainingOfficer(Station):
                                  {"depth": round(cd, -1), "name": a.name,
                                   "course": bearing_to(x, y, a.x, a.y),
                                   "range": distance(x, y, a.x, a.y)},
-                                 order=f"kurs mot {a.name.lower()}", cooldown=SUGGEST_S)
+                                 order=f"kurs mot {a.name.lower()}", cooldown=SUGGEST_S, level=Level.LESSON)
                 return
             data["depth"] = round(TEST_DEPTH)
         if key == "torped":
@@ -264,13 +265,13 @@ class TrainingOfficer(Station):
                 self.game.bus.publish(TorpedoExercise(self.now, True))
             if self._fired_t is None or self._fired_t < self._torp_t:
                 self.suggest("train_torped", "train.torpedo.brief", self._torp_brief(),
-                             cooldown=TORP_BRIEF_S)
+                             cooldown=TORP_BRIEF_S, level=Level.LESSON)
             return
         if key == "lyssna" and self._listen_t is None:
             self._listen_t = self.now
             self.game.bus.publish(ListeningExercise(self.now, True))
         self.suggest(f"train_{key}", f"train.suggest.{key}", data, order=order,
-                     cooldown=SUGGEST_S)
+                     cooldown=SUGGEST_S, level=Level.LESSON)
 
     def _partner_check(self, data: dict, tr) -> None:
         """Bevakningsfartyget meddelar kurs, fart och läge på undervattenstelefonen; vi

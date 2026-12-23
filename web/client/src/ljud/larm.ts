@@ -23,7 +23,7 @@ export const SAMMA_ORDER_S = 60;
 export type Fara = "torped" | "karnladdning" | "laddningar" | "jakt" | "ping";
 
 /** Larm som upprepas utan att betyda fara i sig. Bara de här glesas; allt annat hörs varje gång. */
-export const RUTINLARM = new Set(["sonar.new_contact", "sonar.suggest.depth_change", "sonar.buoy_ping", "sonar.dip",
+export const RUTINLARM = new Set(["sonar.new_contact", "sonar.suggest.depth_change", "off.suggest.shake", "sonar.buoy_ping", "sonar.dip",
   "plot.maneuver", "off.esm", "radio.message", "sonar.ping.first", "sonar.splash", "sonar.explosion"]);
 
 const data = (r: Report) => r.data as Record<string, unknown>;

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ...advice import Level
 from ...environment import CLOUD_STARS
 from ...events import OwnActionLogged
 from ...ownship import PERISCOPE_DEPTH
@@ -200,7 +201,7 @@ class FixMixin:
             lt = self.game.knowledge.almanac.light(self.now)
             self.suggest("starfix", "nav.suggest.starfix",
                          {"sigma": sigma, "when": "gryning" if lt.morning else "skymning"},
-                         order="stjärnfix", cooldown=4 * 3600)
+                         order="stjärnfix", cooldown=4 * 3600, level=Level.LEARN)
 
     def _land_in_sight(self, day: bool) -> bool:
         """Visar kortet land inom synhåll? Då tas fixen med bäringar på landmärken."""

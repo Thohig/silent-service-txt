@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 
+from ...advice import Level
 from ...overfart import PASS_AREAS
 from ...overview import Line
 from ...ownship import PERISCOPE_DEPTH
@@ -70,7 +71,7 @@ class MovesMixin:
             self._transmit(dataclasses.replace(self.draft("short"), kind="move", events=(), move=self._move))
         elif st.ordered_depth > PERISCOPE_DEPTH and self.now >= w0 + RECEIVE_S:
             self.suggest("move_up", "radio.move.up", {"boat": self._move}, order="periskopdjup",
-                         cooldown=REPORT_SUGGEST_S)
+                         cooldown=REPORT_SUGGEST_S, level=Level.MISSION)
 
     # --- frågan ---------------------------------------------------------------------
     def staff_asks(self, boat: str | None) -> None:
