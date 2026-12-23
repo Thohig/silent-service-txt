@@ -17,7 +17,8 @@ const VAKT_S = 5;
 const GRACE_S = 120;                     // så länge väntar havet på en kapten som försvunnit (sim/net.py GRACE_S): då är tystnad väntan
 const TYST_ORDER_S = 5;                  // har ingen sändning hörts så länge medan rummet går skickas ingen order: den hade legat i nätets
                                          // buffert och kunnat verkställas långt senare
-const SVAR_S = 1;                        // en sändning som kommer så här långt efter ordern visar att förbindelsen levde
+const SVAR_S = 10;                       // en sändning som kommer så här långt efter ordern visar att den kom fram. Servern säger inte vilken
+                                         // order den svarar på, och på ett långsamt nät är sändningar på väg som gick före ordern
 const PLATSEN_TAGEN = "båten har redan en kapten";
 const PLATSEN_TAGEN_S = 8;               // servern tar emot 10 anslutningar i minuten (server/granser.py)
 const VAKNA_IGEN_S = 8;                  // så långt mellan två försök när telefonen tänds och släcks
@@ -254,8 +255,7 @@ export class Anslutning {
         }
         this.lyssnare.overfart?.(o);
       } else if (this.spel.senast === "push") {
-        // ett svar från besättningen, eller en sändning en stund efter ordern: den kom fram
-        this.obesvarade = handelser.length ? [] : this.obesvarade.filter((o) => this.nu() - o.t < SVAR_S);
+        this.obesvarade = this.obesvarade.filter((o) => this.nu() - o.t < SVAR_S);
         this.lyssnare.sandning(this.spel, handelser);
       }
     };
@@ -318,6 +318,8 @@ export class Anslutning {
     }
     const ws = this.ws, hord = this.senastHord;
     if (!this.haftHello || !this.hors) return;
+    // havet väntar på en annan kapten, och då sänder servern inget: en kort tystnad är ingen död förbindelse
+    if (this.vantasPa && this.nu() - this.senastHord <= TYST_S) return;
     if (this.prov !== null) clearTimeout(this.prov);
     this.prov = setTimeout(() => {
       this.prov = null;
@@ -369,7 +371,11 @@ export class Anslutning {
   /** Så länge får det vara tyst (s). Havet står still bara för en kapten som nyss försvunnit (sim/net.py `going`; inte för
    *  lediga båtar och båtar i vila), och högst `GRACE_S`. */
   private get tystS(): number {
-    return TYST_S + (this.spel.lage!.seats.some(([, p]) => p === "borta") ? GRACE_S : 0);
+    return TYST_S + (this.vantasPa ? GRACE_S : 0);
+  }
+
+  private get vantasPa(): boolean {
+    return this.spel.lage!.seats.some(([, p]) => p === "borta");
   }
 
   /** Inget har hörts fast det borde: förbindelsen är halvöppen. */

@@ -159,6 +159,24 @@ test("det som flyttar sig under fingret ger ingen order, och frågan ryms alltid
   await expect(kaptenen).toHaveCount(1);           // bara Ge order, en gång
   await expect(kaptenen).toContainText("kurs 090");
 
+  // avsiktliga tryck går fram: en rad vars siffror ändras i tid 10, och en knapp långt från fliken strax efter flikbytet
+  await skriv(page, "tid 10");
+  await flik(page, "Kontakter");
+  const forsta = page.locator(".kontakt > button").first();
+  let ute = await forsta.getAttribute("aria-expanded") === "true";
+  for (let i = 0; i < 12; i++) {
+    await forsta.tap();
+    ute = !ute;
+    await expect(forsta).toHaveAttribute("aria-expanded", String(ute), { timeout: 300 });
+    await page.waitForTimeout(560 + 37 * i);
+  }
+  await page.getByRole("tab", { name: "Styr" }).tap();
+  await page.waitForTimeout(150);
+  const stopp = (await page.getByRole("button", { name: "Stopp", exact: true }).boundingBox())!;
+  await page.touchscreen.tap(stopp.x + stopp.width / 2, stopp.y + stopp.height / 2);
+  await flik(page, "Läget");
+  await expect(kaptenen.last()).toContainText("stopp");
+
   // en lång fråga och en order som väntar, utan och med tangentbordet uppe: Ja och Nej syns hela
   await flik(page, "Styr");
   await page.touchscreen.tap(u.x + u.width * 0.1, u.y + u.height / 2);

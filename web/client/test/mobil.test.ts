@@ -191,7 +191,7 @@ describe("förbindelsen", () => {
   it("order som kanske inte kom fram står i loggen och skickas inte om", () => {
     const { skarm, order } = telefon();
     skarm.ovissa(["kurs 090", "djup 120"]);
-    expect(skarm.logg.rader.at(-1)).toContain("osäkert om ordern kom fram: kurs 090, djup 120");
+    expect(skarm.logg.rader.at(-1)).toContain("osäkert om de senaste orderna kom fram: kurs 090, djup 120");
     expect(order).toEqual([]);
   });
 

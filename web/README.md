@@ -88,9 +88,10 @@ förbindelse, sändningar och order. Datorns vy är orörd, också i ett litet f
 Tänds skärmen eller kommer nätet tillbaka (`Klient.vakna`) försöker den genast, högst var 8:e sekund (servern tar emot 10
 anslutningar i minuten och adress), och en förbindelse som ser öppen ut men inte svarar inom 3 s byts. Servern
 märker en förbindelse som dött tyst först efter upp till ~40 s och nekar platsen så länge; klienten fortsätter försöka. Har ingen sändning hörts på 5 s medan rummet går skickas ingen order, och
-orderna som ingen sändning följde innan förbindelsen dog står i loggen som osäkra; klienten skickar aldrig om dem. Medan havet
+orderna från de sista 10 sekunderna (`SVAR_S`) innan förbindelsen dog står i loggen som osäkra, för servern säger inte vilken order den
+svarar på; klienten skickar aldrig om dem. Medan havet
 väntar på en annan kapten som försvunnit (`borta`, `GRACE_S` 120 s) är tystnaden i sin ordning, så då dröjer vakten längre, men
-`vakna` prövar alltid. Servern kan fortfarande verkställa en order som legat i nätets buffert (`docs/TODO.md`).
+`vakna` prövar när det varit tyst i mer än 20 s (servern sänder inget när havet står still). Servern kan fortfarande verkställa en order som legat i nätets buffert (`docs/TODO.md`).
 
 ### Ensamspelet i klienten (M6.4)
 

@@ -146,9 +146,9 @@ export class Spelskarm {
     this.huvudrad.el.append(knapp);
   }
 
-  /** Order som kanske aldrig nådde båten: förbindelsen dog innan något svar kom. De skickas inte om av sig själva. */
+  /** Order som kanske aldrig nådde båten: förbindelsen dog strax efteråt. De skickas inte om av sig själva. */
   ovissa(order: readonly string[]): void {
-    this.logg.system(this.nu, `Förbindelsen dog innan båten svarade. Det är osäkert om ordern kom fram: ${order.join(", ")}. Se läget innan ni ger den igen.`);
+    this.logg.system(this.nu, `Förbindelsen bröts. Det är osäkert om de senaste orderna kom fram: ${order.join(", ")}. Se läget innan ni ger dem igen.`);
   }
 
   /** Förbindelsen är nere: igen sekunder till nästa försök (0: nu), eller null: den kommer inte tillbaka. */

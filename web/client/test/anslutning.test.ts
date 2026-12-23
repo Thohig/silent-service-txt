@@ -269,8 +269,7 @@ describe("anslutningen efter granskningen", () => {
   it("en order utan en sändning efter sig sägs vara oviss när förbindelsen dör, och skickas inte om", () => {
     const { a, sockets, logg, vanta, sista } = inne();
     a.order("kurs 090");
-    vanta(2);
-    sockets[0]!.tar(sista);                        // den kom fram
+    for (let i = 0; i < 6; i++) { vanta(2); sockets[0]!.tar(sista); }      // den kom fram
     a.order("djup 120");
     a.order("fart 5");
     sockets[0]!.close(1006);
@@ -281,6 +280,24 @@ describe("anslutningen efter granskningen", () => {
     expect(sockets[1]!.sent.some((x) => x.includes("command"))).toBe(false);
     sockets[1]!.close(1006);
     expect(logg.filter((x) => x.startsWith("ovissa")).length).toBe(1);
+  });
+
+  it("en sändning som gick före ordern på ett långsamt nät stryker den inte ur de osäkra", () => {
+    const { a, sockets, logg, vanta, sista } = inne();
+    a.order("fart 7");
+    vanta(2);
+    sockets[0]!.tar(sista);
+    vanta(2);
+    sockets[0]!.tar(sista);
+    sockets[0]!.close(1006);
+    expect(logg).toContain("ovissa fart 7");
+  });
+
+  it("havet väntar på en annan kapten: sidan som visas igen byter inte en levande förbindelse", () => {
+    const { a, sockets, vanta } = inne();
+    a.spel.lage = { ...a.spel.lage!, seats: [["K-114", "kapten"], ["K-119", "borta"]] };
+    for (let i = 0; i < 4; i++) { a.vakna(); vanta(4); }
+    expect(sockets.length).toBe(1);
   });
 
   it("har det tystnat skickas ingen order in i en död lednings buffert, och förbindelsen prövas", () => {

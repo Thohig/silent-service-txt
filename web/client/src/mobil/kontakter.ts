@@ -36,6 +36,7 @@ export class Kontakter {
     const namn = el("b", "namn"), matt = el("span", "matt"), klass = el("span", "klass");
     const knapp = el("button", "", namn, matt, klass);
     knapp.type = "button";
+    knapp.dataset["nyckel"] = nummer;            // texten är läget nu: bäringen ändras hela tiden (tryck.ts)
     knapp.addEventListener("click", () => {
       this.vald = this.vald === nummer ? null : nummer;
       if (this.spel) this.visa(this.spel);

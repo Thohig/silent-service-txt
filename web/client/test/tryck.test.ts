@@ -114,4 +114,34 @@ describe("spärren", () => {
     s.tryck("b");
     expect(s.gav).toEqual(["A"]);
   });
+
+  it("en text som ändras hela tiden spärrar inte, när knappen gör samma sak", () => {
+    const s = upp(".flikar button");
+    s.b("a").dataset["nyckel"] = "S-1";
+    s.ner("a");
+    s.ga(STILLA_MS);
+    for (let i = 0; i < 5; i++) {
+      s.b("a").textContent = `S-1 bäring 04${i}`;
+      s.tryck("a");
+      s.ga(100);
+    }
+    expect(s.gav).toHaveLength(5);
+  });
+
+  it("det kaptenens eget tryck flyttade spärras bara nära det trycket, och kortet säger det", () => {
+    const s = upp(".flikar button");
+    // fliken (y 150) visar två nya knappar: en under fingret, en långt bort
+    s.b("flik").addEventListener("click", () => { s.stall(s.b("a"), 160); s.stall(s.b("b"), 400); });
+    s.tryck("flik");
+    s.ga(100);
+    s.tryck("a");
+    expect(s.gav).toEqual(["Styr"]);
+    expect(s.el.querySelector(".knappkort")!.textContent).toContain("Tryck igen");
+    s.tryck("b");
+    expect(s.gav).toEqual(["Styr", "B"]);
+    // flyttar servern den sedan gäller spärren var kaptenen än tryckte
+    s.stall(s.b("b"), 500);
+    s.tryck("b");
+    expect(s.gav).toEqual(["Styr", "B"]);
+  });
 });

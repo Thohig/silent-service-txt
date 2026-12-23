@@ -243,7 +243,9 @@ först och klienten under "I klienten".
   dubbelklick aldrig bekräftar en fråga. Inga klick ger order efter slutet, under överfarten, innan befälet eller när
   kaptenen inte är i centralen (`Spelskarm.klickhinder`). Eld, kärnladdning och nödblåsning blir aldrig knappar.
   **Tryckspärren** (`tryck.ts`, `Tryckvakt`, 2026-12-23, en för hela skärmen): en orderknapp som kommit fram, flyttat, blottats eller bytt
-  order de senaste 0,5 s ger ingen order, inte heller ett tryck där en annan knapp nyss stod, eller andra klicket i ett dubbelklick. En
+  order de senaste 0,5 s ger ingen order, inte heller ett tryck där en annan knapp nyss stod, eller andra klicket i ett dubbelklick. Flyttade
+  kaptenens eget tryck det (en flik, en utfälld rad) spärras bara 40 px kring trycket. Ett kort säger "Tryck igen". Knappen jämförs på det den
+  gör (`data-order`, `data-nyckel`), inte på siffrorna den visar. En
   knapp som stått still går direkt. På telefonen gäller den alla knappar utom flikarna.
   **Knapparna på kontakterna** (KN2, 2026-12-23; `vyer/kontaktknappar.ts`, `Oversikt.fall`): ett klick på en kontakts rad fäller ut en
   rad under den med Lösning (`S-3`), Periskop (`periskop S-3`), Följ (`följ S-3`) och Skjutläge (`anfall S-3`; navigatören tar
