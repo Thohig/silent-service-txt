@@ -1,7 +1,8 @@
 // Världen ur menyn (planens 5.6) genom den riktiga servern: raden, läget före inträdet (en ny värld, epok 1),
 // inträdet med ordern på fjärrskrivaren, och tillbaka i menyn med en kapten mindre och spelarens epok ihågkommen.
+import { haven } from "./menyn";
 import { expect, test } from "@playwright/test";
-import { SERVER_PORT } from "../playwright.config";
+import { JAKT_PORT, SERVER_PORT } from "../playwright.config";
 
 const sida = `/?server=${encodeURIComponent(`ws://127.0.0.1:${SERVER_PORT}`)}`;
 
@@ -13,6 +14,7 @@ test("världen ur menyn", async ({ page }) => {
   const ramar: string[] = [];                     // … och det servern skickar
   page.on("websocket", (ws) => ws.on("framereceived", (f) => ramar.push(String(f.payload))));
   await page.goto(sida);
+  await haven(page);
   const rad = page.getByRole("option", { name: "Karibien", exact: true });
   await rad.click();
   const beskrivning = page.locator(".beskrivning");
@@ -33,6 +35,7 @@ test("världen ur menyn", async ({ page }) => {
   await order.press("Enter");
   await expect(page.locator(".s-contour").first()).toBeAttached();
   await page.getByRole("button", { name: "Till menyn" }).click();
+  await haven(page);
   await page.getByRole("option", { name: "Karibien", exact: true }).click();
   await expect(page.locator(".beskrivning")).toContainText("Ni har varit här förut");
   await expect(page.locator(".beskrivning")).toContainText(/Världen \(epok 1\): fred/);
@@ -46,7 +49,8 @@ test("direkt in i ett hav: rundturen och manöverprovet erbjuds en gång, och et
   page.on("pageerror", (e) => fel.push(e.message));
   await page.goto(sida);
   const in_ = async (namn: string) => {
-    await page.getByRole("option", { name: namn }).dblclick();
+    if (!namn.startsWith("Fortsätt")) await haven(page);
+    await page.getByRole("option", { name: namn, exact: true }).dblclick();
   };
   const order = page.getByRole("textbox", { name: "Order" });
   const befalet = async () => {
@@ -93,5 +97,21 @@ test("direkt in i ett hav: rundturen och manöverprovet erbjuds en gång, och et
   await in_("Fortsätt i Firth of Clyde");                                                  // samma båt, ingen fråga
   await expect(order).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".fjarrskrivare")).toHaveCount(0);
+  expect(fel).toEqual([]);
+});
+
+test("gå in i världen: staben väljer havet, säger varför, och skälet står i ordern", async ({ page }) => {
+  const fel: string[] = [];
+  page.on("pageerror", (e) => fel.push(e.message));
+  await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
+  const rad = page.getByRole("option", { name: "Gå in i världen" });
+  await expect(rad).toHaveClass(/markerad/);
+  await expect(page.getByRole("option", { name: "Karibien", exact: true })).toBeHidden();
+  await expect(page.locator(".beskrivning")).toContainText("I Karibien börjar nya kaptener.");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".fjarrskrivare")).toContainText("I KARIBIEN BÖRJAR NYA", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Till menyn" }).click();
+  await expect(page.getByRole("option", { name: "Fortsätt i Karibien" })).toHaveClass(/markerad/);
+  await expect(rad).toBeHidden();
   expect(fel).toEqual([]);
 });

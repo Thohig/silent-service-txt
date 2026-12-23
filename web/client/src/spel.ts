@@ -21,6 +21,8 @@ export interface Hello {
   epoch?: number; epoch_end?: "havet" | "driftsattning" | "hamnen" | "krigsslut" | "karnladdning";
   /** Det fasta kort som servern räknar med att klienten har (kortfil.ts, 7.5): dess delar skickas inte. */
   kort?: string;
+  /** Havet i menyn gick inte längre, och staben valde ett annat (IN1): varför. */
+  bytt?: string;
 }
 
 /** Raden i loggen när spelarens förra värld har slutat sedan sist (M5.5). */

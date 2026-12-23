@@ -213,6 +213,8 @@ class Replay:
             room.give_up(n)
         elif kind == "erbjud":              # H2: rundturen och manöverprovet har inte erbjudits kaptenen förut
             room.offer(n, value)
+        elif kind == "staben":              # IN1: staben valde havet, och skälet står i ordern
+            room.sent_here(n, value)
         elif kind == "omplacering":         # A4: serverns besked om kaptenens begäran, stabens fråga, och ordern ut
             room.move_rule(n, value)
         elif kind == "fraga":

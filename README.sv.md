@@ -32,15 +32,17 @@ uppdragen hämtar ungefär 9 MB till (Python och numpy, som räknar i webbläsar
   clyde, clyde-in, konvoj, konvoj-kort, konvoj-mot, arktis, arktis-kort, duell, duell-kort, duell-torped,
   svansen-kort, krig, krig-kort, ovning, ovning-kort, provtur, karibien. Utan `scenario` börjar spelet i huvudmenyn.
 
-Första gången visar spelet en kort inledning om oktober 1962. Huvudmenyn visar sedan VÄRLDEN med dess fyra hav; har du
-en båt ute står den överst (`Fortsätt i …`). Sist står inställningar (ljud och volymer, tal, uppläsning, slumpfrö), en lista över alla order och ryska
+Första gången visar spelet en kort inledning om oktober 1962. Huvudmenyn börjar sedan med **Gå in i världen**; har du
+en båt ute står den överst i stället (`Fortsätt i …`). Sist står inställningar (ljud och volymer, tal, uppläsning, slumpfrö), en lista över alla order och ryska
 ord, inledningen igen och färgerna (ljusa eller mörka). Med ljudet på spelar
 menyn egen musik, hamnen i Poljarnyj och ibland Radio Moskva; fjärrskrivaren längst ned skriver flottans meddelanden
 fram mot den 28 oktober.
 
 ### Världen
 
-Allt spel sker på spelets server. Välj ett hav i menyn, så är du ombord direkt i en ny båt:
+Allt spel sker på spelets server. Välj **Gå in i världen** i menyn, så är du ombord direkt i en ny båt. Staben väljer havet: helst där
+det redan finns några kaptener, och första gången i Karibien. Menyn säger vilket hav och varför, och skälet står i ordern. Hinner havet
+bli fullt får du det näst bästa och får veta det. **Välj hav själv** visar de fyra haven och världskartan:
 
 - **Karibien**: kvadraterna norr om Kuba. Amerikanska flottan, karantänen, sedan blockaden, konvojer och jakten.
 - **Firth of Clyde**: Skottlands västkust. Polarisbåtarna går ut, och du lyssnar och rapporterar.

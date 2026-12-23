@@ -70,7 +70,7 @@ from sim.sea import Sea
 from sim.state import EPOCH
 from sim.weapons import Torpedo
 
-from . import forbindelse, handelser, sparande
+from . import forbindelse, handelser, intradet, sparande
 from .handelser import EventLog, Stay, Watch, short
 from .omplacering import Moves
 from .spelare import NO_KEY, owner, valid_key
@@ -788,7 +788,8 @@ class Area:
               chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
               offers: list[str] | None = None, tell: bool = True,
               barred: float | None = None, same: list[str] | None = None,
-              captain: str | None = None, me: str | None = None) -> list[tuple[int, str, str]]:
+              captain: str | None = None, me: str | None = None,
+              staff: dict | None = None) -> list[tuple[int, str, str]]:
         """En spelare går in med sin nyckel (`spelare.py`), som klienten skapat och sparat innan. Båten som hör till
         nyckeln, annars en båt som ingen äger, som då blir spelarens. Ingen annan nyckel får en båt som har en ägare.
         Utan nyckel (eller en som inte ser ut som en) går ingen in: servern skapar aldrig nyckeln själv, för en båt
@@ -800,6 +801,7 @@ class Area:
         offers: det starpom inte erbjudit spelaren förut (klienten minns, H2).
         same: spelarna (nycklarnas SHA-256) som gått in från samma nät, för epoken en och samma kapten (`_captain`).
         me: ägaren, när lobbyn vet att båten flyttats till nyckeln (SP2, `server/flytten.py`); utan: nyckelns SHA-256.
+        staff: staben valde havet (IN1, `intradet.py`): `skal` står i en ny båts order, `bytt` säger att menyns hav inte gick.
         captain: kaptenens nummer i den gemensamma världen (lobbyn, V1); utan det räknar området själv.
         barred: när den som staben nyss omplacerat får begära och rösta igen (unix-tid, lobbyns spärrlista, A4).
         Har hans plats gått till en annan (`taken`) och lobbyn inte kvitterat får han ingen ny båt utan att veta varför:
@@ -878,9 +880,11 @@ class Area:
                           adress=short(addr), ny=True if new else None)
         self.stays[c] = Stay(g)
         ended = self.former.pop(h, None) or ended
+        if staff and new and not g.over:
+            self.room.sent_here(n, str(staff["skal"]))
         if offers and not g.over:
             self.room.offer(n, offers)
-        out.append((c, "o", self._hello(seat, key, new, ended)))
+        out.append((c, "o", self._hello(seat, key, new, ended, staff.get("bytt") if staff else None)))
         if first := seat.push():
             out.append((c, "o", first))
         return out
@@ -1119,7 +1123,7 @@ class Area:
             return now + ABANDONED_S
         return min(self.last_seen(i, now) or now for i in range(len(games))) + ABANDONED_S
 
-    def _hello(self, seat: Seat, key: str, new: bool, ended: str | None = None) -> str:
+    def _hello(self, seat: Seat, key: str, new: bool, ended: str | None = None, changed: str | None = None) -> str:
         msg = json.loads(seat.hello())
         msg["hello"]["area"] = self.key
         msg["hello"]["seed"] = self.public                  # fröet bygger havets sanning: aldrig till klienten
@@ -1129,6 +1133,8 @@ class Area:
         msg["hello"]["epoch"] = self.epoch
         if ended:                                           # spelarens båt var i en värld som slutat sedan sist
             msg["hello"]["epoch_end"] = ended
+        if changed:                                         # havet i menyn gick inte längre (IN1)
+            msg["hello"]["bytt"] = changed
         return json.dumps(msg)
 
     def message(self, c: int, text: str, lop: int | None = None, got: float | None = None) -> list[tuple[int, str, str]]:
@@ -1577,7 +1583,7 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                         emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr"), msg.get("kort"),
                                         msg.get("overfart"), msg.get("slut"), msg.get("erbjud"),
                                         bool(msg.get("besked", True)), msg.get("omplacerad"), msg.get("samma"), msg.get("kapten"),
-                                        msg.get("agare")))
+                                        msg.get("agare"), msg.get("staben")))
                     elif op == "varlden":           # världens läge (V1)
                         emit(area.world_state(msg))
                     elif op == "varldstakt":        # taket för takten (V2)
@@ -1804,12 +1810,14 @@ class AreaProcess:
 
     def enter(self, c: int, player: str | None, addr: str | None = None, chart: str | None = None,
               crossing: dict | None = None, ended: str | None = None, offers: list[str] | None = None,
-              tell: bool = True, me: str | None = None) -> None:
+              tell: bool = True, me: str | None = None, staff: dict | None = None) -> None:
         """me: ägaren (SP2, `Area.enter`). addr: adressens saltade hash (`Guard.address`), för händelseloggen. chart: klientens fasta kort. crossing: båten
         som kommer från ett annat område (7.7). ended, offers, tell: `Area.enter`."""
         self.conns.add(c)
         msg = {"op": "enter", "c": c, "player": player, "addr": addr, "kort": chart, "slut": ended, "erbjud": offers,
                "besked": tell}
+        if staff is not None:
+            msg["staben"] = staff
         if valid_key(player):
             if me is None:
                 me = owner(player)
@@ -1916,7 +1924,8 @@ class Areas:
     async def enter(self, key: str, c: int, player: str | None, addr: str | None = None,
                     chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
                     offers: list[str] | None = None, tell: bool = True,
-                    check: Callable[[], None] | None = None, me: str | None = None) -> AreaProcess:
+                    check: Callable[[], None] | None = None, me: str | None = None,
+                    staff: dict | None = None) -> AreaProcess:
         """AreaFull: området har `BOATS` kaptener ombord, eller världen `max_boats` anslutna. De som väntar vid områdets kant
         efter en överfart har ingen båt där och räknas inte mot områdets: annars stängde de ute en ägare från hans egen båt.
         Resten avgör området (`Area.enter`: egna båtar, lediga och övergivna). tell, me: `Area.enter`. check: anropas när
@@ -1936,7 +1945,7 @@ class Areas:
             except BaseException:
                 await self._idle_closed(key, p)
                 raise
-            p.enter(c, player, addr, chart, crossing, ended, offers, tell, me)
+            p.enter(c, player, addr, chart, crossing, ended, offers, tell, me, staff)
             return p
 
     async def _opened(self, key: str) -> AreaProcess:
@@ -2140,6 +2149,7 @@ class Areas:
         `varlden` (V1, `WorldState.status`): den gemensamma världens nummer, datum och läge, om den snart är slut och hur den
         förra slutade. `gammal_varld`: kaptenerna i havet spelar klart den förra världen, och ingen annan släpps in.
         Ett stängt hav har världens läge; hör det till en värld som är slut är det tomt (`ny`).
+        `staben` (IN1, `intradet.offer`): haven i den ordning staben helst skickar en ny båt dit, med skälet.
         `batar`, `pa_vag` och `i_pass` (V3, V4, `WorldState.map_boats`): båtarnas namn per hav, på väg och i passen, till menyns
         världskarta."""
         from sim.epok import EPOCH_AREAS, next_start
@@ -2186,14 +2196,18 @@ class Areas:
                     row["datum"] = sea_date(key, 0)
             out.append(row)
         if self.world is None:
-            return {"omraden": out, "kaptener": self.boats(), "max": self.max_boats}
+            return self._with_staff({"omraden": out, "kaptener": self.boats(), "max": self.max_boats})
         seas, sailing = self.world.map_boats()          # världskartan (V3): ur det lobbyn redan vet, inget hav öppnas
         for row in out:
             if row["nyckel"] in seas:
                 row["batar"] = seas[row["nyckel"]]
         passes = [{"nyckel": k, "batar": seas[k]} for k in PASS_AREAS if seas.get(k)]       # de är inga hav att välja (V4)
-        return {"omraden": out, "kaptener": self.boats(), "max": self.max_boats, "varlden": self.world.status(),
-                "pa_vag": sailing, **({"i_pass": passes} if passes else {})}
+        return self._with_staff({"omraden": out, "kaptener": self.boats(), "max": self.max_boats, "varlden": self.world.status(),
+                                 "pa_vag": sailing, **({"i_pass": passes} if passes else {})})
+
+    @staticmethod
+    def _with_staff(status: dict[str, Any]) -> dict[str, Any]:
+        return status | {"staben": intradet.offer(status)}
 
     def health(self) -> dict[str, Any]:
         live = [p for p in self.open.values() if not p.done.is_set()]

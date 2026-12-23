@@ -376,6 +376,15 @@ class Room:
         self.record(n, "erbjud", list(what))
         self.games[n].station(HarborOfficer).welcome(what)
 
+    def sent_here(self, n: int, why: str) -> None:
+        """Staben valde havet åt den nya båten på plats n (IN1, `server/intradet.py`): skälet står i ordern."""
+        import dataclasses
+        from .scenario.varld import with_reason
+        self.record(n, "staben", why)
+        game = self.games[n]
+        game.scenario = dataclasses.replace(game.scenario, secret_order=with_reason(game.scenario.secret_order, why))
+        game.secret_order = game.scenario.secret_order
+
     # --- omplaceringen (A4): serverns beslut (`server/omplacering.py`) når båtarna här, i journalen för uppspelningen
     def _radio(self, n: int):
         from .stations.radio import RadioStation

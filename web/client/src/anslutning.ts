@@ -32,7 +32,7 @@ const RUMMET_BORTA = ["inget rum med den koden", "det finns inget sådant rum"];
 const SLUTGILTIGA = [
   ...RUMMET_BORTA, "rummet är fullt", "servern är full", "för många nya rum", "okänt meddelande",
   "felaktigt meddelande", "för många eller för långa meddelanden", "servern har en annan version",
-  "området är fullt", "det finns inget sådant område", "ingen spelarnyckel",
+  "området är fullt", "inget hav har plats", "det finns inget sådant område", "ingen spelarnyckel",
   // "servern tog er ur spelet" är också början på beskedet att båten flyttats till en annan webbläsare (SP2, Lyssnare.flyttad)
   "Omplacerad från",                                            // planens A4 (server/app.py Moved, Lyssnare.omplacerad)
   "ni har redan en båt i",                                      // en båt åt gången (H2): menyn frågar (Lyssnare.har)
@@ -57,7 +57,12 @@ export interface Plats { code: string; token: string; room: string; boat: number
 export interface Forvaring { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 
 export type Oppning = { op: "create"; room: string } | { op: "join"; code: string; token?: string }
-  | { op: "enter"; area: string; player?: string; kort?: string; lamna?: string[]; erbjud?: string[]; igen?: true };
+  | { op: "enter"; area: string; player?: string; kort?: string; lamna?: string[]; erbjud?: string[]; igen?: true } & Partial<Stabensfraga>;
+
+/** `area` när staben väljer havet (IN1, server/intradet.py), och det klienten vet: spelaren har aldrig haft en båt, havet där den
+ * förra var, och havet menyn visade. */
+export const STABEN = "staben";
+export interface Stabensfraga { ny: boolean; senast: string | null; forslag: string | null }
 
 /** En order som servern inte gav båten, och hur många sekunder sedan. */
 export interface Kastad { order: string; sedan: number }
@@ -285,8 +290,8 @@ export class Anslutning {
         this.haftHello = true;
         this.halsad = true;
         if (this.oppning.op === "enter") {       // båten lämnad och erbjudandena framme: inte igen efter ett avbrott
-          const { lamna: _, erbjud: __, ...utan } = this.oppning;
-          this.oppning = utan;
+          const { lamna: _, erbjud: __, ny: _n, senast: _s, forslag: _f, ...utan } = this.oppning;
+          this.oppning = { ...utan, area: utan.area === STABEN ? this.spel.hello!.area ?? STABEN : utan.area };   // havet staben valde
         }
         this.sparaPlats();
         this.lyssnare.hello(this.spel);
