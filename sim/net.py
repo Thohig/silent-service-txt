@@ -101,6 +101,11 @@ def is_presence(line: str | bytes) -> bool:
     return isinstance(msg, dict) and msg.get("op") == PRESENCE_OP
 
 
+def languages(journal: Any) -> dict[int, str]:
+    """Språket kaptenen på varje plats valt senast ("en", "sv"), ur journalen."""
+    return {n: value for _, _, n, kind, value in journal if kind == "sprak"}
+
+
 def mark_text(order: str) -> str | None:
     """Texten i `fel <text>` (tom med bara `fel`), eller None: ingen markering."""
     t = order.strip()
@@ -215,10 +220,10 @@ class Seat:
         """Språket kaptenen valt (`sprak` i klientens första meddelande); okänt eller inget är svenska. Rör bara
         texten på väg till klienten."""
         self.tolk = Tolk(self.host) if giltigt(sprak) == "en" else None
-        registry = self.host.game.registry
-        if registry.engelska != (self.tolk is not None):        # gissningen är spelets: uppspelningen behöver veta det
-            registry.engelska = self.tolk is not None
-            self.room.record(self.n, "sprak", "en" if registry.engelska else "sv")
+        valt = "en" if self.tolk is not None else "sv"
+        self.host.game.registry.engelska = valt == "en"         # gissningen är spelets: uppspelningen behöver veta det
+        if valt != languages(self.room.journal or ()).get(self.n, "sv"):
+            self.room.record(self.n, "sprak", valt)
 
     def handle(self, line: str) -> None:
         """Ett meddelande från klienten. Bara order: klockan och vyerna är rummets."""

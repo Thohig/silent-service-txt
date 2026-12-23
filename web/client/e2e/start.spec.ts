@@ -67,6 +67,23 @@ test("menyns rubriker ryms i listan", async ({ page }) => {
   }
 });
 
+test("menyn på engelska: ingen rad klipps i kolumnen", async ({ page }) => {
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/?sprak=en&${NERE}`);
+    await expect(page.getByRole("option", { name: /Introduction: October 1962/ })).toBeVisible();
+    const klippta = await page.locator(".startmeny .val .etikett").evaluateAll((e) => e.filter((x) => x.scrollWidth > x.clientWidth)
+      .map((x) => x.textContent));
+    expect(klippta, `${width} px`).toEqual([]);
+    const luft = await page.locator(".startmeny .val.fet .etikett").evaluateAll((e) => e.map((x) => {
+      const r = document.createRange();
+      r.selectNodeContents(x);
+      return x.getBoundingClientRect().right - r.getBoundingClientRect().right;
+    }));
+    expect(Math.min(...luft), "inte precis lika bred som kolumnen").toBeGreaterThan(4);
+  }
+});
+
 test("storleken och starttiden", async ({ page }, info) => {
   test.setTimeout(240_000);
   const fel = felPaSidan(page);

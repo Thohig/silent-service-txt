@@ -112,7 +112,7 @@ export class Mobilskarm extends Spelskarm {
       const t = i.value.trim();
       if (!t) return;
       i.value = "";
-      this.orderrad.sand(t);
+      this.orderrad.sand(t, true);
     });
     return el("div", "skrivrad", i, ge);
   }

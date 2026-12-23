@@ -251,6 +251,32 @@ ORD: dict[str, str] = {
     "▸{n} m": "▸{} m", "▸ B {n}": "▸ BK {}", "~ {n} ton vatten": "~ {} tons of water", "≈ {n} ton vatten": "≈ {} tons of water",
     "~ 1 ton vatten": "~ 1 ton of water", "≈ 1 ton vatten": "≈ 1 ton of water",
     "ja (upprepa)": "yes (repeat)", "… och {n} till": "… and {} more", "kaptenens hytt": "the captain's cabin",
+    "spärrad från servern till den {n} januari kl. {n} (UTC): hemkallad två gånger på ett dygn":
+        "barred from the server until {} January at {} (UTC): recalled twice in one day",
+    "spärrad från servern till den {n} februari kl. {n} (UTC): hemkallad två gånger på ett dygn":
+        "barred from the server until {} February at {} (UTC): recalled twice in one day",
+    "spärrad från servern till den {n} mars kl. {n} (UTC): hemkallad två gånger på ett dygn":
+        "barred from the server until {} March at {} (UTC): recalled twice in one day",
+    "spärrad från servern till den {n} april kl. {n} (UTC): hemkallad två gånger på ett dygn":
+        "barred from the server until {} April at {} (UTC): recalled twice in one day",
+    "spärrad från servern till den {n} maj kl. {n} (UTC): hemkallad två gånger på ett dygn":
+        "barred from the server until {} May at {} (UTC): recalled twice in one day",
+    "spärrad från servern till den {n} juni kl. {n} (UTC): hemkallad två gånger på ett dygn":
+        "barred from the server until {} June at {} (UTC): recalled twice in one day",
+    "spärrad från servern till den {n} juli kl. {n} (UTC): hemkallad två gånger på ett dygn":
+        "barred from the server until {} July at {} (UTC): recalled twice in one day",
+    "spärrad från servern till den {n} augusti kl. {n} (UTC): hemkallad två gånger på ett dygn":
+        "barred from the server until {} August at {} (UTC): recalled twice in one day",
+    "spärrad från servern till den {n} september kl. {n} (UTC): hemkallad två gånger på ett dygn":
+        "barred from the server until {} September at {} (UTC): recalled twice in one day",
+    "spärrad från servern till den {n} oktober kl. {n} (UTC): hemkallad två gånger på ett dygn":
+        "barred from the server until {} October at {} (UTC): recalled twice in one day",
+    "spärrad från servern till den {n} november kl. {n} (UTC): hemkallad två gånger på ett dygn":
+        "barred from the server until {} November at {} (UTC): recalled twice in one day",
+    "spärrad från servern till den {n} december kl. {n} (UTC): hemkallad två gånger på ett dygn":
+        "barred from the server until {} December at {} (UTC): recalled twice in one day",
+    "(staben, Norra flottan, Severomorsk)": "(Staff, Northern Fleet, Severomorsk)",
+    "fart back {n} kn": "speed astern {} kn", "amerikanskt": "American", "sovjetiskt": "Soviet", "trålare med antenner": "trawler with antennas",
     "Eld ges alltid som skriven order": "Firing is always a typed order",
     "för många anslutningar från samma adress": "too many connections from the same address",
     "servern är full, försök senare": "the server is full, try again later",

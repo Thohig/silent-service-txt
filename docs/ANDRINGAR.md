@@ -12,9 +12,9 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `sim/en/` (fraser och ordbok), `net.Seat`, `web/client/src/ordbok.ts` och `sprak.ts`. Allt om bygget i `docs/ENGELSKA.md`.
 - **Mätt:** fingeravtrycket oförändrat; 23 hela spel med engelsk plats (alla scenarier och haven i världen) utan svensk text.
 - **Tester:** `tests/test_engelska.py` faller på varje ny text för spelaren som saknar engelska.
-- **Rättat efter granskningen:** "Menade ni …?" gissar på engelska bara för den som valt engelska (den svenske kaptenen fick
+- **Rättat efter granskningen (två varv):** "Menade ni …?" gissar på engelska bara för den som valt engelska (den svenske kaptenen fick
   förslag på "land", "tanken" och "isen"); stympade telegram saknar samma ord på båda språken; starpom ser att `course 090` är hans
-  `kurs 090`; text satt ihop av flera värden, versaler och skärmläsarens ord har engelska. Klienten provas på engelska genom alla
+  `kurs 090`, och känner nu också igen svenska skrivsätt av samma order (`f 5`, `djup 100 m`, `stopp` mot `fart 0`); text satt ihop av flera värden, versaler och skärmläsarens ord har engelska. Klienten provas på engelska genom alla
   vyer (`web/client/test/engelska.test.ts`).
 
 ## 2026-12-23 – 9.4: rättelser efter granskningen (Clydes uppdrag)
@@ -315,7 +315,7 @@ tryck räknades inte.
   `damage.shell_hit`, `epok.Epoch.went_up`, `stations/bridge.py` (`bridge.closing`, `bridge.shells`, `bridge.lamp`),
   `Knowledge.shelled_t` (torpedrummet frågar inte om skarpt skott när vi beskjuts). Utfallet `forced` går fortfarande att läsa ur
   äldre sparfiler. Tester: `tests/test_ytlage.py`.
-- **Rättat efter granskningen:** jagaren som följer oss håller undan när vi girar (förut kunde den köra in i oss: 2 av 8 frön,
+- **Rättat efter granskningen (två varv):** jagaren som följer oss håller undan när vi girar (förut kunde den köra in i oss: 2 av 8 frön,
   nu minst 0,38 sjömil i 56 prov). Inskjutningen börjar om när båten dykt och kommit upp igen, och för varje ny båt. En jagare
   som brutit jakten bryr sig åter om en båt som går upp i dess åsyn. Träffar sägs som träffar också i fart, lampan gäller bara
   båten den riktas mot, och medan jagaren följer oss utan att skjuta föreslår ingen dykning, sprint eller skenmål för dess skull
@@ -366,7 +366,7 @@ tryck räknades inte.
 - **Var:** `sim/scenario/varldsupplagg.py` (ny), byggarna i `sim/scenario/` (utbrutna, samma dragningar), `Theatre._track` och
   `_sail`, `Task.setup` och `boat`, `WorldTheatre.guests`, `_reserved` och `world_rules`, `kalibrering/lage.py`. Tester:
   `tests/test_varldsupplagg.py`, `tests/test_lage.py`.
-- **Rättat efter granskningen:** bara en Polarisbåt är på väg i taget (kalenderns avgång blir uppläggets). En annan båt inom räckhåll
+- **Rättat efter granskningen (två varv):** bara en Polarisbåt är på väg i taget (kalenderns avgång blir uppläggets). En annan båt inom räckhåll
   får veta av staben att konvojen finns: "EN ANNAN BÅT HAR UPPGIFTEN." Avståndskraven gäller varje fartyg, också eskorten och
   patrullbåten. Svansen går aldrig djupare än 280 m. Testet av hemgången prövar den nu i varje spel.
 - **Mätt:** siffrorna i `kalibrering/README.md` (Uppläggen i världen).
@@ -576,7 +576,7 @@ tryck räknades inte.
   `Game._story`, `ui/widgets.py`, klientens `remsor.ts`. Berättelsen sparas inte. Tester: `tests/test_patrol_report.py`.
 - **Tid i befäl** räknas nu från inträdet för en båt som går in i ett hav som redan pågår, inte från havets början. En
   sparfil från före B1 får starten ur `World.boarded_t` vid inläsningen (`Game._after_load`).
-- **Rättat efter granskningen:** `ytläge` och `djup 0` efter zampolitens fråga räknas som att vi gick upp, inte bara
+- **Rättat efter granskningen (två varv):** `ytläge` och `djup 0` efter zampolitens fråga räknas som att vi gick upp, inte bara
   nödblåsningen (förut stod det "vi höll ut").
 
 ## 2026-12-22 – B1: Archipov-ögonblicket
@@ -2160,7 +2160,7 @@ Kaptenens beslut: gränsen för svaga pingar i webbklientens ljud höjs från 10
   `hjälp` och frågan innan sidan stängs. Luckan: varningen på telefon, som redan är en del av 8.2. Klienten utan
   workern är 0,65 MB; menyn syns på 0,1–0,3 s och första uppdragets order på 2,5–4,2 s lokalt (Pyodide och numpy 8,1 MB).
 - Spelet (`sim/`) och klientens kod är oförändrade.
-- **Rättat efter granskningen:** proven hade inte gått i Actions före commiten. Nu gröna i alla tre webbläsarna
+- **Rättat efter granskningen (två varv):** proven hade inte gått i Actions före commiten. Nu gröna i alla tre webbläsarna
   (Chromium 11,7 min, Firefox 12,0, WebKit 12,1, under 40 min-gränsen; Firefox för första gången). `?seed=` provas nu
   också: efter `ovning-kort` visar Inställningarna "Senaste uppdraget hade frö 5" (fröet ur workerns `hello`) medan
   fröets inställning är slumpad, så att en trasig läsning av adressen i `main.ts` faller.

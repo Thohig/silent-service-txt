@@ -57,7 +57,7 @@ export function Ti(s: string, sammanhang: string): string {
   return bok === null ? s : bok.tr(`${s}|${sammanhang}`);
 }
 
-/** Kaptenens order som loggen visar den: en knapps svenska order på spelarens språk, det han skrivit själv som det står. */
+/** En knapps eller ett förslags svenska order som loggen visar den, på spelarens språk (det kaptenen skrivit själv går aldrig hit). */
 export function ordern(s: string): string {
   return bok?.kan(s) ? bok.tr(s) : s;
 }

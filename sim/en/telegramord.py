@@ -84,7 +84,7 @@ egen  own
 egna  own
 ej  not|no
 eller  or
-en  a|an|one
+en  a|an|one|another
 endast  only
 enligt  according|by|as|per
 er  you
@@ -179,11 +179,14 @@ höjd  raised|higher|off|height|increased|altitude
 höjt  raised|increased
 hör  hear|listen|belong
 höra  heard|hear
+i  in|into|at|on
+i natt  tonight
+i kväll  this evening
 igen  again|return
 in  in|into|enter|return
 indrag  cancel|withdrawn|suspend
 inga  no
-ingen  no|none
+ingen  no|none|nobody
 inget  no|nothing|not|none
 ingångsläge  start|entry position
 inlopp  entrance
@@ -194,7 +197,7 @@ inspelning  record
 inställd  cancel|suspend
 instämmer  concur|agree
 inta  take
-inte  not|no|n't|never
+inte  not|no|cannot|never
 intill  next|close|beside|alongside|up|until
 isen  ice
 isle  isle
@@ -390,7 +393,7 @@ satte  set|put|place
 sedan  since|then|after|ago
 sektor  sector
 senare  later
-senast  no later|last|latest
+senast  not later|no later|last|latest|by
 sett  seen|sight
 severomorsk  severomorsk
 sicksacka  zigzag
@@ -476,7 +479,8 @@ tar  take|tak
 tas  taken|made|is|are
 tidigar  earlier|previous
 tiden  time
-till  to|for|until|of|another|more|at|into|on
+till  to|for|until|at|into|another|more|of|on
+till ankars  at
 tillfälle  opportunit|schedule|occasion|chance
 tills  until
 tilltagande  increas|grow|freshen|ris
@@ -582,6 +586,7 @@ depåfartyg  tender|depot ship
 hålls  held
 finnas  be
 upptäckas  undetected
+ö  e
 över  over|across|more|above
 övning  exercise
 övningsduell  practice duel|exercise duel|duel
@@ -594,6 +599,10 @@ upptäckas  undetected
 ORD: dict[str, tuple[tuple[str, ...], ...]] = {
     sv: () if en.strip() == "-" else tuple(tuple(a.upper().split()) for a in en.split("|"))
     for sv, en in (rad.split("  ", 1) for rad in _TABELL.strip().splitlines())}
+
+
+# Småord som bara är sig själva: "for" är inte början av "force", eller "a" av "about"
+HELA = frozenset("A AN AS AT BE BY DF FOR FROM GO IF IN IS IT NM NO NOT OF ON OR OUT PER THE TO UP US WE WAS YOU".split())
 
 
 def engelska(svenskt: str) -> tuple[tuple[str, ...], ...] | None:

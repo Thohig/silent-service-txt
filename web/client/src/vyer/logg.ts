@@ -4,7 +4,7 @@ import type { Report } from "../kontrakt";
 import { el, type Barn } from "../dom";
 import { kvalitet } from "../format";
 import { fraser } from "../ryska";
-import { ordern, ra } from "../sprak";
+import { ra } from "../sprak";
 import ORD from "../ord.json";
 import { remsa } from "./remsor";
 
@@ -119,7 +119,7 @@ export class Logg {
   }
 
   kapten(klocka: string, order: string): void {
-    this.skriv(el("div", "rad kapten", el("span", "tid", klocka), el("span", "vem", "Kapten:"), el("span", "text", ra(ordern(order)))));
+    this.skriv(el("div", "rad kapten", el("span", "tid", klocka), el("span", "vem", "Kapten:"), el("span", "text", ra(order))));
   }
 
   system(klocka: string, t: string): void {

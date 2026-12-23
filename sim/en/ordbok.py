@@ -20,7 +20,7 @@ from functools import lru_cache
 HAL = re.compile(r"\{([a-z]?)\}")
 PLATS = re.compile(r"\{(\d?)\}")
 TYP = {"n": r"(-?\d(?:[\d.,:]| (?=\d{3}(?!\d)))*)", "b": r"([A-ZÅÄÖ]{1,3}-?\d+)", "k": r"([A-Z0-9]{2,8})"}   # ett tal, en beteckning, ett rums kod
-TUSENTAL = re.compile(r"[1-9]\d{0,2}(?: \d{3})+")
+TUSENTAL = re.compile(r"[~▶↓↑]? ?[1-9]\d{0,2}(?: \d{3})+")
 KOMMA = re.compile(r"(?<=\d),(?=\d)")
 BOKSTAV = re.compile(r"[^\W\d_]")
 # Lika på båda språken: beteckningarna (S-1, K-114, SET-53) och ryskan
@@ -37,7 +37,7 @@ STYCKE = re.compile(r"\n(?=\s*\n|\d+\. |[A-ZÅÄÖ][A-ZÅÄÖ ]{2,24}[:,] |SLUT\
 def tal(s: str) -> str:
     """Decimalkomma till punkt ("6,2" → "6.2"), och ett tusentals mellanslag till komma ("9 000" → "9,000")."""
     if TUSENTAL.fullmatch(s):
-        return s.replace(" ", ",")
+        return re.sub(r"(?<=\d) (?=\d)", ",", s)
     return KOMMA.sub(".", s)
 
 
@@ -78,6 +78,8 @@ class Ordbok:
             return text[:i] + ut + text[i + len(kort):], brist
         if (hit := self._hel(text)) is not None:
             return hit
+        if text[-1] in ".!?:…," and (hit := self._hel(text[:-1]) if len(text) > 1 else None) is not None:
+            return hit[0] + text[-1], ()                # före mönstren: "{} ges alltid …" tar inte en hel text med punkt
         for fore, efter in (("· ", ""), ("", " ·")):    # en bit av en rad med punkter: " · fart 5 kn"
             if text.startswith(fore) and text.endswith(efter):
                 ut, brist = self.tr(text[len(fore):len(text) - len(efter)])

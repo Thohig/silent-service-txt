@@ -15,7 +15,7 @@ import { Spelskarm } from "../src/skarm";
 import { Spel } from "../src/spel";
 import { sattOrdbok, T } from "../src/sprak";
 import { Tal } from "../src/tal";
-import { slutrader, slutrapport } from "../src/vyer/remsor";
+import { orderhuvud, slutrader, slutrapport } from "../src/vyer/remsor";
 import { PANELVYER, VYER } from "../src/vyer/vy";
 import { decode, type Json } from "../src/wire";
 
@@ -71,14 +71,19 @@ function spelet(namn: string): Spel {
 
 const LAGEN: Partial<StatusSnapshot>[] = [
   { hunted: true, cavitating: true, on_bottom: true, hull: 0.5, flooding: 12, reactor: "scram" as StatusSnapshot["reactor"], battery: 0.2 },
-  { surfaced: true, depth: 0, astern: true, speed: 2 }, { periscope_depth: true, surfaced: false, masts_up: true, depth: 15 },
+  { surfaced: true, depth: 0, astern: true, speed: 2.4 }, { periscope_depth: true, surfaced: false, masts_up: true, depth: 15 },
   { periscope_depth: true, masts_up: false, hunted: false, cavitating: false }, { command: "starpom", sleeping: true, captain_at: "hytt" },
   { command: "captain", sleeping: false, suggestion: "kurs 090", question: true }, { question: false, changing: ["course", "speed", "depth"] },
 ];
 // ur sonarns stadier (sim/sonar.py; alla prövas i tests/test_engelska.py)
 const KLASSER = ["okänd kontakt", "ytfartyg", "ytfartyg, tvåskruv, trolig jagare", "jagare, ångturbiner, två axlar",
   "ytfartyg, tvåskruv, snabbgående, trolig patrullbåt", "stort fartyg, ångturbiner, två axlar, trolig trupptransport", "trolig ubåt",
-  "ubåt, diesel-elektrisk, tre axlar, sovjetisk (Projekt 641)", "ubåt, amerikansk"];
+  "ubåt, diesel-elektrisk, tre axlar, sovjetisk (Projekt 641)", "ubåt, amerikansk",
+  // det utkiken sett (sim/stations/officer.py SIGHTED)
+  "jagare, amerikansk", "handelsfartyg", "patrullbåt, amerikansk", "bevakningsfartyg, sovjetiskt", "fartyg till ankars",
+  "trupptransport, amerikansk", "tankfartyg, amerikanskt", "Polarisubåt i ytläge, amerikansk", "fiskebåt",
+  "trålare med antenner, sovjetisk", "sovjetisk trålare med antenner", "ubåt i ytläge, sovjetisk (Projekt 641)",
+  "ubåt på snorkeldjup", "ubåt på periskopdjup", "ubåt i ytläge, sovjetisk (Projekt 627)"];
 
 /** Kontakter med varje klass, lös och tappad, med och utan avstånd. */
 function kontakter(ov: OverviewView): OverviewView {
@@ -149,9 +154,17 @@ it("kaptenens order i loggen: knappens på engelska, det han skrivit själv som 
   const skickat: string[] = [];
   const skarm = new Spelskarm({ order: (t: string) => { skickat.push(t); return true; } }, new Tal(tyst), document.body);
   skarm.hello(spel);
-  for (const t of ["smygmotor", "ja", "kurs 090", "come to 090 pleese"]) skarm.order(t);
-  expect([...skarm.el.querySelectorAll(".rad.kapten .text")].map((e) => e.textContent)).toEqual(["creep motor", "yes", "course 090", "come to 090 pleese"]);
-  expect(skickat.slice(0, 2)).toEqual(["smygmotor", "ja"]);
+  document.body.replaceChildren(skarm.el);
+  // knapparna och förslagen skickar svenska order; det kaptenen skriver står kvar, också när det råkar stå i ordboken
+  for (const t of ["smygmotor", "ja", "kurs 090"]) skarm.orderrad.sand(t);
+  const skriv = (t: string) => {
+    skarm.orderrad.input.value = t;
+    skarm.orderrad.input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  };
+  for (const t of ["trim", "back 3", "come to 090 pleese"]) skriv(t);
+  expect([...skarm.el.querySelectorAll(".rad.kapten .text")].map((e) => e.textContent))
+    .toEqual(["creep motor", "yes", "course 090", "trim", "back 3", "come to 090 pleese"]);
+  expect(skickat).toEqual(["smygmotor", "ja", "kurs 090", "trim", "back 3", "come to 090 pleese"]);
 });
 
 it("slutrapporten, med tonnage över tusen och varje utfall", () => {
@@ -261,4 +274,25 @@ it("havens namn och beskrivningar börjar med stor bokstav: ::first-letter gäll
   const css = readFileSync(join(process.cwd(), "src", "stil.css"), "utf8");
   expect(css).toMatch(/:lang\(en\) \.startmeny \.val \.etikett, [^{]*\{ display: inline-block; \}/);
   expect(css).toMatch(/:lang\(en\) \.startmeny \.beskrivning p::first-letter/);
+});
+
+it("orderns huvud, stab för stab, på engelska", () => {
+  for (const [nyckel] of ORD.loggbok.staber as string[][]) {
+    document.body.replaceChildren(orderhuvud("ovning", `FRÅN: ${nyckel}`, 1));
+    allt(document.body);
+  }
+  expect(document.body.textContent).toContain("(Staff, Northern Fleet, Severomorsk)");
+});
+
+it("ubåtsvyns rubrik i back", () => {
+  const spel = spelet("duell");
+  Object.assign(spel.vyer, ANDRA["ubåten jagad"]!());
+  spel.vyer.profile = { ...spel.vyer.profile!, astern: true, speed: 2.4 };
+  const skarm = new Spelskarm({ order: () => true }, new Tal(tyst), document.body);
+  document.body.replaceChildren(skarm.el);
+  skarm.hello(spel);
+  skarm.sandning(spel, []);
+  skarm.oppna("ubåt");
+  expect(skarm.el.textContent).toContain("speed astern 2.4 kn");
+  allt(skarm.el);
 });

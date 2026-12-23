@@ -270,6 +270,14 @@ def test_a_garbled_signal_loses_the_same_word_in_english(hel, bort, borta, kvar)
     assert "░" in text and borta not in text and kvar in text and not en.saknas(hel)
 
 
+def test_small_words_take_their_own_word():
+    """TILL i "till ankars" är AT, inte ABOUT eller OF, och FÖR är FOR, inte FORCE."""
+    text = _stympa("FIENTLIGA FARTYG TILL ANKARS KL 14.05 NORR OM ER", "TILL")
+    assert text == en.tr("FIENTLIGA FARTYG TILL ANKARS KL 14.05 NORR OM ER").replace("AT ANCHOR", "░░ ANCHOR"), text
+    hel = "FRÅN HUVUDSTABEN. HUVUDSTYRKAN FÖR LANDSTIGNINGEN PÅ KUBA HAR LÄMNAT SINA HAMNAR"
+    assert _stympa(hel, "FÖR") == en.tr(hel).replace(" FOR ", " ░░░ "), _stympa(hel, "FÖR")
+
+
 # småorden som ofta inte har något eget ord i den engelska meningen
 SMAORD = set("FÖR OM DET DEN VIDARE KL IN HAR TA TILL EFTER MED OCH ER UPP GÅR GÅ PÅ ÄR MOT VID".split())
 
@@ -287,7 +295,7 @@ def test_every_word_of_every_signal_is_known_in_english():
             from sim.en.telegramord import engelska
             if w not in SMAORD and engelska(w) != () and not en._samma_ord(w, ord_, 0.5, set()):
                 saknas.add((w, sv[:70], eng[:70]))
-    assert not saknas
+    assert not saknas, sorted(saknas)
 
 
 def test_the_radio_keeps_the_whole_signal_until_it_is_delivered():
@@ -338,9 +346,7 @@ def test_a_swedish_seat_guesses_only_in_swedish():
 
 
 def test_the_journal_replays_the_language_of_the_guesses():
-    """En gissning på engelska ändrar spelet: journalen har språket, en rad när det byts, och uppspelningen följer den."""
-    from pathlib import Path
-
+    """En gissning på engelska ändrar spelet: journalen har språket, en rad när det byts (uppspelningen: test_spela_upp.py)."""
     from sim.net import Room
     from sim.scenario import ROOMS
     room = Room(next(iter(ROOMS)), 1)
@@ -349,7 +355,6 @@ def test_the_journal_replays_the_language_of_the_guesses():
     for sprak in (None, "en", "en", None):
         seat.speak(sprak)
     assert [r[3:] for r in room.journal] == [["sprak", "en"], ["sprak", "sv"]]
-    assert 'kind == "sprak"' in (Path(__file__).parent.parent / "kalibrering/spela_upp.py").read_text(encoding="utf-8")
 
 
 def test_the_lines_when_the_world_starts_over():
@@ -362,9 +367,39 @@ def test_the_lines_when_the_world_starts_over():
         assert not en.saknas(t), (t, en.saknas(t))
 
 
+def test_whole_lines_as_the_game_writes_them():
+    """Hela raden ur spelet, inte nyckeln: en nyckel som slutar för tidigt träffar aldrig."""
+    from sim.en.fras_allmant import PHRASES
+    from sim.knowledge import Hunt
+    from sim.patrol_report import _hunt
+    from sim.stations.officer import SIGHTED
+    from server.app import banned_text
+    from server.hemkallade import BAN_REASON
+    from types import SimpleNamespace
+
+    from sim import russian
+    hjalp = PHRASES["system.help"]({"text": _register().help_text() + " " + russian.glossary()})
+    assert hjalp.startswith("Orders: time 1|2|5"), hjalp[:40]
+    for signals, real in ((0, 0), (2, 0), (1, 3)):
+        h = Hunt(0, 720, [[60, False, 3, True]] * signals + [[90, True, 3, True]] * real)
+        for n, slut in ((2, "it was the longer of two"), (3, "it was the longest of three hunts")):
+            rad = f"klockan 14.05 {_hunt(h, n)}"
+            assert not en.saknas(rad) and en.tr(rad).endswith(slut), (rad, en.tr(rad))
+    for till in (1.8e9, 1.8e9 + 90 * 86400):
+        nej = banned_text(SimpleNamespace(till=till, skal=BAN_REASON))
+        assert not en.saknas(nej) and " den " not in en.tr(nej), en.tr(nej)
+    for lang, kort in SIGHTED.values():
+        forsta, _, rest = lang.partition(", ")
+        for t in (lang, kort, rest or forsta, f"S-3 {forsta}", f"Klassning god: {rest or forsta}"):
+            assert not en.saknas(t), t
+
+
 def test_the_smaller_corrections_of_the_review():
-    assert en.tr("Order:").startswith("Orders")
+    assert en.tr("Eld ges alltid som skriven order.") == "Firing is always a typed order."
     assert en.tr("den 22 oktober kl. 14.00 (UTC)") == "22 October at 14.00 (UTC)"
+    assert en.tr("fart back 2,4 kn") == "speed astern 2.4 kn"
+    assert en.tr("~2 559") == "~2,559" and en.tr("▶ 2 559") == "▶ 2,559"
+
 
 
 @pytest.mark.parametrize("sagt, tonnage", [("9 000", "9,000"), ("999", "999"), ("12 500", "12,500")])

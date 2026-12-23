@@ -102,7 +102,7 @@ def same_world(a: AreaFile, b: AreaFile) -> bool:
 def open_room(f: AreaFile):
     """Rummet som `Area._resume` bygger det, och kaptenerna som var ombord när filen sparades (ur journalen)."""
     from server.omrade import SHARED_SCALE_CAP
-    from sim.net import Room
+    from sim.net import Room, languages
     from sim.sea import Sea
     st = f.state
     sea = Sea.from_state(st["sea"])
@@ -115,6 +115,9 @@ def open_room(f: AreaFile):
     for _, _, n, kind, _ in st["journal"]:
         if kind in ("in", "ut"):
             aboard[n] = kind == "in"
+    for n, sprak in languages(st["journal"]).items():           # gissningarna på engelska, åt den som valt det
+        if n < len(room.games):
+            room.games[n].registry.engelska = sprak == "en"
     for n, on in aboard.items():
         if on and n < len(room.seats):
             room.seats[n].connected = True          # kaptenen var ombord (filen sparad under spelet)

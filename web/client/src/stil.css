@@ -1443,5 +1443,6 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 :lang(en) .startmeny .val .etikett::first-letter, :lang(en) .startmeny .beskrivning > :first-child::first-letter,
 :lang(en) .startmeny .beskrivning p::first-letter { text-transform: uppercase; }
 :lang(en) .startmeny .val .etikett, :lang(en) .startmeny .beskrivning > b:first-child { display: inline-block; }   /* ::first-letter gäller inte inline */
+:lang(en) .startmeny:not(.telefon) .val.fet .etikett { width: auto; flex: 1; }   /* "Introduction: October 1962" fyller kolumnen */
 :lang(en) .tavla .instr { grid-template-columns: 1.4em 11em auto minmax(0, 1fr); }
 :lang(en) .profil text { letter-spacing: -.06em; }

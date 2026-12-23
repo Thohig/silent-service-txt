@@ -94,11 +94,13 @@ def _stympat(text: str, spel: Any) -> str:
     bara = [m[0].strip(".,:;()?!").upper() for m in traffar]
     n = len(hel.split(" "))
     borta: set[int] = set()
-    for i, (w, o) in enumerate(zip(text.split(" "), hel.split(" "))):
+    svenska = hel.split(" ")
+    for i, (w, o) in enumerate(zip(text.split(" "), svenska)):
         if w == o:
             continue
         for d in o.split("\n"):
-            borta.update(_samma_ord(d.strip(".,:;()?!").upper(), bara, i / n, borta))
+            borta.update(_samma_ord(d.strip(".,:;()?!").upper(), bara, i / n, borta,
+                                    svenska[i + 1].strip(".,:;()?!") if i + 1 < n else ""))
     if not borta and traffar:           # bara småord utan motsvarighet: något ska ändå märkas av bruset
         i = next(i for i, (w, o) in enumerate(zip(text.split(" "), hel.split(" "))) if w != o)
         kvar = [j for j, w in enumerate(bara) if not any(c.isdigit() for c in w)] or [0]
@@ -109,19 +111,20 @@ def _stympat(text: str, spel: Any) -> str:
     return en
 
 
-def _samma_ord(svenskt: str, engelska: list[str], lage: float, tagna: set[int]) -> tuple[int, ...]:
-    """Platserna där det svenska ordet står i den engelska texten, närmast samma läge i meningen (0–1)."""
-    from .telegramord import engelska as slag
+def _samma_ord(svenskt: str, engelska: list[str], lage: float, tagna: set[int], nasta: str = "") -> tuple[int, ...]:
+    """Platserna där det svenska ordet står i den engelska texten, närmast samma läge i meningen (0–1).
+    `nasta`: ordet efter, för det som heter olika före olika ord ("till ankars" är "at anchor")."""
+    from .telegramord import HELA, ORD as PAR, engelska as slag
     if not svenskt:
         return ()
-    prov = [((svenskt,), True), *((alt, False) for alt in slag(svenskt) or ())]
+    prov = [((svenskt,), True), *((alt, False) for alt in PAR.get(f"{svenskt} {nasta}".lower()) or slag(svenskt) or ())]
     if not any(c.isalpha() for c in svenskt):
         prov = prov[:1]
         prov.append(((tr(svenskt),), True))                      # decimalkommat
     for alt, exakt in prov:
         platser = [j for j in range(len(engelska) - len(alt) + 1)
                    if not tagna & set(range(j, j + len(alt)))
-                   and all(engelska[j + k] == a if exakt else engelska[j + k].startswith(a) for k, a in enumerate(alt))]
+                   and all(engelska[j + k] == a if exakt or a in HELA else engelska[j + k].startswith(a) for k, a in enumerate(alt))]
         if platser:
             j = min(platser, key=lambda j: abs(j / len(engelska) - lage))
             return tuple(range(j, j + len(alt)))

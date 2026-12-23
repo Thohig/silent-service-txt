@@ -33,9 +33,9 @@ _HANDE = {
         "the enemy gained contact on us and hunted us for {}; it was the longest of {}",
     "fick fienden kontakt med oss och jagade oss i {}, med {}; det var den längsta av {}":
         "the enemy gained contact on us and hunted us for {}, with {}; it was the longest of {}",
-    "fick fienden kontakt med oss och jagade oss i {}; det var den längsta av två":
+    "fick fienden kontakt med oss och jagade oss i {}; det var den längsta av två jakter":
         "the enemy gained contact on us and hunted us for {}; it was the longer of two",
-    "fick fienden kontakt med oss och jagade oss i {}, med {}; det var den längsta av två":
+    "fick fienden kontakt med oss och jagade oss i {}, med {}; det var den längsta av två jakter":
         "the enemy gained contact on us and hunted us for {}, with {}; it was the longer of two",
     "sände vi en rapport till staben": "we sent a report to the staff",
     "sände vi den senaste av {} till staben": "we sent the last of {} to the staff",

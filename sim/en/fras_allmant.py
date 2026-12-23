@@ -73,7 +73,8 @@ def _help(d: dict[str, Any]) -> str:
     """Hjälpen byggs som svensk text av registret: orderna mellan punkterna, sist de ryska orden."""
     order, skilje, ryska = d["text"].partition("Ryska: ")
     ord_ = [" = ".join((ru, tr(sv))) for ru, _, sv in (o.partition(" = ") for o in ryska.rstrip(".").split(" · ")) if sv]
-    return tr(order.rstrip()) + (" Russian: " + " · ".join(ord_) + "." if skilje else "")
+    bara = order.rstrip().removeprefix("Order: ")
+    return "Orders: " + tr(order.rstrip().removeprefix("Order: ")) + (" Russian: " + " · ".join(ord_) + "." if skilje else "")
 
 
 PHRASES = {

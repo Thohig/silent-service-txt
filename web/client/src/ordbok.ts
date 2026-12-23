@@ -2,7 +2,7 @@
 // Ett eget skript, ordbok.js (bygg.mjs): hämtas med ord.en.json bara av den som spelar på engelska (main.ts).
 const HAL = /\{([a-z]?)\}/;
 const TYP: Record<string, string> = { n: "(-?\\d(?:[\\d.,:]| (?=\\d{3}(?!\\d)))*)", b: "([A-ZÅÄÖ]{1,3}-?\\d+)", k: "([A-Z0-9]{2,8})" };   // ett tal, en beteckning, ett rums kod
-const TUSENTAL = /^[1-9]\d{0,2}(?: \d{3})+$/;
+const TUSENTAL = /^[~▶↓↑]? ?[1-9]\d{0,2}(?: \d{3})+$/;
 const KOMMA = /(?<=\d),(?=\d)/g;
 const BOKSTAV = /\p{L}/u;
 const KOD = /^(?=.*\d)[A-ZА-Я0-9.-]+$/;
@@ -15,7 +15,7 @@ const MINNE = 8192;
 type Svar = readonly [string, boolean];             // texten, och om allt i den fanns
 
 function tal(s: string): string {
-  return TUSENTAL.test(s) ? s.replace(/ /g, ",") : s.replace(KOMMA, ".");
+  return TUSENTAL.test(s) ? s.replace(/(?<=\d) (?=\d)/g, ",") : s.replace(KOMMA, ".");
 }
 
 function storBokstav(s: string): string {
@@ -79,6 +79,10 @@ export class Ordbok {
     }
     const hel = this.hel(text);
     if (hel !== null) return [hel, true];
+    if (text.length > 1 && ".!?:…,".includes(text.at(-1)!)) {     // före mönstren: "{} ges alltid …" tar inte en hel text med punkt
+      const utan = this.hel(text.slice(0, -1));
+      if (utan !== null) return [utan + text.at(-1)!, true];
+    }
     if (text.startsWith("· ")) return this.punkten(text, "· ", "");
     if (text.endsWith(" ·")) return this.punkten(text, "", " ·");
     if (text.length === 1) return [text, true];       // ett tecken på kortet eller i loggen: "P", "Ö"

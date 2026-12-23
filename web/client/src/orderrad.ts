@@ -95,7 +95,7 @@ export class Orderrad {
   /** Det kaptenen skrivit innan han bläddrade bakåt bland orderna. */
   private utkast = "";
 
-  constructor(private skicka: (text: string) => void) {
+  constructor(private skicka: (text: string, skriven: boolean) => void) {
     this.input.maxLength = MAX_ORDER;
     this.input.placeholder = T("order …");
     this.input.autocomplete = "off";
@@ -132,7 +132,7 @@ export class Orderrad {
         return;
       }
       this.input.value = "";
-      this.sand(t);
+      this.sand(t, true);
     } else if (e.key === "Tab" && this.tabVy && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();                       // fokus lämnar aldrig orderraden
       this.nasta();
@@ -161,12 +161,13 @@ export class Orderrad {
     }
   }
 
-  /** En order som kaptenen gett den: skriven, ja och nej, eller ett klick på instrumenten. Raden behåller sin text. */
-  sand(t: string): void {
+  /** En order som kaptenen gett den: skriven, ja och nej, eller ett klick på instrumenten. Raden behåller sin text.
+   *  `skriven`: kaptenens egna ord, som loggen visar som de står (på engelska översätts bara knapparnas svenska order). */
+  sand(t: string, skriven = false): void {
     if (this.historik.at(-1) !== t) this.historik.push(t);
     if (this.historik.length > 100) this.historik.shift();
     this.plats = this.historik.length;
-    this.skicka(t);
+    this.skicka(t, skriven);
     if (this.behallFokus) this.input.focus();
   }
 }
