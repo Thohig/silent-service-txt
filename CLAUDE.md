@@ -229,8 +229,9 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 - **Ryska** (`sim/russian.py`): fasta fraser i `WORDS` (translitterering, kyrilliska, svensk
   betydelse). Skriv dem med `ru("Jest")` i fraserna; betydelsen ska framgå av svensk text bredvid,
   aldrig siffror eller bedömningar på ryska. `segments()` delar texten; verkstadens tal läser ryskan med
-  `RU_VOICE` (Milena) och resten med Alva (klienten läser inte upp ryskan, se nedan). Ordlistan visas i `hjälp`. Stridslarm (`off.battle_stations`,
-  revun) när jakttecken kommer efter 30 min lugn (snabb pingtakt räknas bara med starka pingar,
+  `RU_VOICE` (Milena) och resten med Alva (klienten läser inte upp ryskan, se nedan). Ordlistan visas i `hjälp`. Beredskap (`off.ready`, lugn rapport)
+  och stridslarm (`off.battle_stations`, revun) i två steg ur plottet och hörseln (`stations/alert.py`, samma steg igen efter 30 min lugn; mät med
+  `kalibrering/stridslarm.py`; snabb pingtakt räknas bara med starka pingar,
   ≥ 142 dB mottaget, ~8 nm: `PING_NEAR_RL`; svagare ger `sonar.ping.fast_far` utan larm); avdelningarna rapporterar (`eng.inspected`)
   60 s efter haverilarm eller kraftig tryckvåg.
 - **Ryskt tal** (bara verkstaden sedan 2026-12-23; replikerna ska städas, `docs/TODO.md`): varje station registrerar `RU_PHRASES` med `phrases.register_ru()` ur samma `data`;

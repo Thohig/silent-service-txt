@@ -4,6 +4,10 @@ IN1 (staben väljer havet), SP2 (båten till en annan webbläsare), krisen (E3, 
 medbåtarna (M10.2)."""
 import contextlib
 import json
+import re
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from test_intradet import _in, _many, _rows  # noqa: F401  (fixturen)
@@ -14,6 +18,7 @@ from server.intradet import STAFF, offer
 from server.nybat import CLOSED_S
 from server.spelare import new_key, owner
 
+ROOT = Path(__file__).resolve().parents[1]
 FACIT = {"rubrik": "B-4 är förlorad", "rader": [], "ledde": [], "sista": []}
 
 
@@ -108,3 +113,55 @@ def test_the_words_of_the_lost_boat_carry_the_closed_sea():
     post = {"omrade": "clyde", "bat": "B-4", "slut": "forlorad", "facit": FACIT}
     assert "stangt" not in LostPlace(post).lost
     assert LostPlace(post, {"omrade": "clyde", "till": 5.0}).lost["stangt"]["till"] == 5.0
+
+
+# ---------------------------------------------------------------------- samma namn i två delar
+_DUBBLA = """
+import sys
+from sim import phrases
+seen, bad = {}, []
+def wrap(name):
+    real = getattr(phrases, name)
+    def register(d):
+        who = sys._getframe(1).f_globals["__name__"]
+        for k in d:
+            if seen.setdefault((name, k), who) != who:
+                bad.append((k, seen[name, k], who))
+        real(d)
+    setattr(phrases, name, register)
+wrap("register"); wrap("register_ru")
+import sim.game, sim.campaign, sim.scenario, sim.net  # noqa
+assert len(seen) > 500
+print(bad)
+"""
+
+
+def test_no_two_modules_have_the_same_phrase():
+    out = subprocess.run([sys.executable, "-c", _DUBBLA], capture_output=True, text=True, cwd=ROOT, check=True)
+    assert out.stdout.strip() == "[]"
+
+
+def test_no_order_word_belongs_to_two_stations():
+    from sim.game import DEFAULT_STATIONS, build_registry
+    from sim.orders import normalize
+    specs = build_registry(DEFAULT_STATIONS)._specs
+    words = {normalize(w) for s in specs for w in re.findall(r"[a-zåäö]+(?: [a-zåäö]+)*", f"{s.pattern} | {s.help}")}
+    twice = {w: [s.help for s in specs if s.regex.fullmatch(w)] for w in words}
+    # "begär <hav>" tar det som blir över och prövas sist
+    assert not {w: h for w, h in twice.items() if len(h) > 1 and not w.startswith("begär ")}
+    # rummets egna ord (KM4, markeringen) når aldrig båten: ingen station får heta så
+    for word in ("be om tid", "tid ja", "tid nej"):
+        assert not any(s.regex.fullmatch(word) for s in specs), word
+
+
+# ---------------------------------------------------------------------- stridslarmet och rådens ordning (SL1)
+def test_the_alert_is_a_report_and_never_holds_an_advice_back():
+    """Beredskapen är en lugn rapport (rang 1), stridslarmet ett larm (2), inget av dem ett råd med nivå (`sim/advice.py`)."""
+    from sim import phrases
+    from sim.reports import Report
+    from sim.stations.starpom import alarm_level
+    text = {k: phrases.PHRASES[k]({"why": "sub", "designation": "S-1"}) for k in ("off.ready", "off.battle_stations")}
+    ready = Report(0, "Vakthavande", "off.ready", role="officer", text=text["off.ready"])
+    battle = Report(0, "Vakthavande", "off.battle_stations", role="officer", text=text["off.battle_stations"], alarm=True)
+    assert (phrases.speech_rank(ready), phrases.speech_rank(battle)) == (1, 2)
+    assert alarm_level("off.ready") == "question" and alarm_level("off.battle_stations") == "danger"

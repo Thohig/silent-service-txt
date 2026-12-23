@@ -35,6 +35,7 @@ from ..reports import Quality
 from .. import russian as R
 from ..russian import ru
 from ..tma import BearingObs
+from .alert import AlertMixin
 from .barometer import BarometerMixin
 from .base import Proposal, Station
 from .evasion import EvasionMixin
@@ -58,6 +59,7 @@ ESM_REPEAT_S = 1800        # radarvarnaren ropar ut samma radar igen först efte
 ESM_MOVED_DEG = 15.0       # eller när styrkan ändrats eller den flyttat sig så här mycket i bäring
 AIR_ESM_NM = 40.0          # flygradar hörs så här långt
 AIR_STRENGTHS = ("svag", "medel", "stark", "mycket stark")
+READY_SHOWN_S = 300        # översikten: beredskapens hot gällde så nyss
 QUIET_S = 600              # tystnad från kaptenen innan besättningen tar initiativ
 IDLE_RETRY_S = 60          # om ingen station hade något att föreslå
 REPEAT_S = 1200            # samma order föreslås inte igen inom denna tid
@@ -192,8 +194,6 @@ def situation(d: dict) -> list[str]:
     return out
 
 
-BATTLE_CALM_S = 1800        # så länge utan jakttecken innan nytt stridslarm
-BATTLE_DELAY_S = 6          # vakthavande ropar efter sonars rapport
 
 PHRASES = {
     "off.hush": lambda d: "Tystnad i båten. Inga verktyg, inga luckor, bara det nödvändiga. "
@@ -209,8 +209,6 @@ PHRASES = {
     "off.no_salvo": lambda d: "Kapten, vakthavande. Salvan blev inte skjuten: "
     + ("ett neutralt fartyg låg i banan när vi hade lösning" if d.get("neutral")
        else "vi fick ingen skjutlösning") + ". Inga torpeder i vattnet.",
-    "off.battle_stations": lambda d: f"{ru('Boevaja trevoga')}! Stridslarm, alla man till "
-    "stridsstationerna. Fienden har troligen kontakt med oss.",
     "off.periscope.net": lambda d: f"Periskop: rad av små bojar tvärs farleden, närmast i bäring "
     f"{fmt_course(d['bearing'])}, cirka {nm(d['range'])} sjömil. Ett nät! Grinden i bäring "
     f"{fmt_course(d['gate_bearing'])} är " + ("öppen." if d["gate_open"] else "stängd."),
@@ -353,8 +351,6 @@ RU_PHRASES = {
     "off.suggest.none": _none_ru,
     "off.briefing": _briefing_ru,
     "off.situation": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Докладываю обстановку.",
-    "off.battle_stations": lambda d: "Боевая тревога! Боевая тревога! Противник, видимо, "
-    "обнаружил нас.",
     "off.suggest.convoy_up": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Слышим большие суда. "
     "Предлагаю всплыть на перископную глубину и посмотреть.",
     "off.suggest.convoy_look": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Предлагаю короткий "
@@ -376,7 +372,7 @@ TASK_TEXT = {"patrull": "patrullera", "rapport": "rapportera", "anfall": "anfall
              "duell": "söka upp ubåten", "övningsduell": "övningsduell"}
 
 
-class OfficerStation(EvasionMixin, FreighterMixin, TailMixin, DuelMixin, BarometerMixin, Station):
+class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMixin, BarometerMixin, Station):
     REACHES_WORLD = True        # radarn, radarvarnaren och kameran (sensorer)
     role = Role.OFFICER
     MAST_ORDERS = (RadarSweep, Photograph)
@@ -402,7 +398,7 @@ class OfficerStation(EvasionMixin, FreighterMixin, TailMixin, DuelMixin, Baromet
         self._next_esm = 0
         self._esm_fresh = True      # första svepet efter att vi kommit upp: sammanfatta de kända
         self._idle_t = -10**9       # senaste initiativ (eller försök) vid tystnad
-        self._hunt_seen = -10**9    # senaste jakttecken vakthavande har tagit ställning till
+        self._hunt_seen = -10**9    # senast stridslarmets hot gällde (`alert.py`)
         self.hushed = False         # tystnad i båten: jagade och vi smyger
         self._hush_off_t: int | None = None
 
@@ -491,6 +487,7 @@ class OfficerStation(EvasionMixin, FreighterMixin, TailMixin, DuelMixin, Baromet
 
     # --- överlämnandet efter vakten före kaptenen ---------------------------------
     def _on_handover(self, e: Handover) -> None:
+        self._alert_handover()
         self.say("off.briefing", self.briefing_data(e.warm_s // 60))
 
     def situation_report(self) -> None:
@@ -566,15 +563,6 @@ class OfficerStation(EvasionMixin, FreighterMixin, TailMixin, DuelMixin, Baromet
                 self.world.emit_em(Emission("radar", o.x, o.y, self.own.id, self.now))
                 self.radar_done_t = self.now + RADAR_S
                 self.say("off.radar.start", kind="ack")
-
-    def _battle_watch(self) -> None:
-        """Stridslarm när sonar hör att fienden har oss, om det var lugnt en halvtimme."""
-        ht = self.game.knowledge.hunt_t
-        if ht <= self._hunt_seen:
-            return
-        if ht - self._hunt_seen > BATTLE_CALM_S:
-            self.say("off.battle_stations", kind="info", alarm=True, extra_delay=BATTLE_DELAY_S)
-        self._hunt_seen = ht
 
     # --- initiativ när kaptenen är tyst ------------------------------------------
     def _idle_watch(self) -> None:
@@ -874,6 +862,8 @@ class OfficerStation(EvasionMixin, FreighterMixin, TailMixin, DuelMixin, Baromet
                               "varning" if left < 30 else "info"))
         if k.hunted(self.now):
             items.append(Line("UPPDRAG", "Läget", "fienden har oss", "fara"))
+        elif self.now - self._ready_t <= READY_SHOWN_S:
+            items.append(Line("UPPDRAG", "Läget", "klart till strid", "varning"))
         elif k.threat_held():
             items.append(Line("UPPDRAG", "Läget", "fiende i närheten", "varning"))
         return items

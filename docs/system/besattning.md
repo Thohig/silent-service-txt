@@ -505,6 +505,20 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     (`Concern.eases`). Navigatören säger i skjutläget vad skottet behöver och varför det får vänta (`nav.attack.arrived`, `waits`).
     Väntläget i sundet föreslås först när jakten varit tyst i 10 min, som smygmotorn.
   - *Mät* med `kalibrering/radbyten.py`.
+- **Beredskap och stridslarm** (SL1, `stations/alert.py`, `AlertMixin` i vakthavandes station, `tests/test_stridslarm.py`): två steg ur kunskapen.
+  - *Beredskap* (`off.ready`): lugn rapport utan larmljud med skälet och minuterna; tiden går till 1×, som för en ny fientlig kontakt (inte för
+    kaptenens egen `anfall`). Jagare eller patrullbåt högst `READY_MIN` (10) minuter från `NEAR_NM` (1,5 nm), fientlig ubåt inom `SUB_NM` (4 nm),
+    stark flygradar eller bojar nära, `anfall` beordrat.
+  - *Stridslarm* (`off.battle_stations`, revun): samma fartyg högst `BATTLE_MIN` (5) minuter bort, patrullbåt inom 1,5 nm, i skjutläge, och genast
+    på torped, luckor, plask, skarpa laddningar nära, eld och snabba nära pingar (`_alert_sign`).
+  - *På väg mot oss:* fartygets egen fart för det närmare och närmandet är över `CLOSING_KN` (4 kn), två prövningar i rad (`STEP_S` 10 s). Lösningen
+    ska vara minst osäker; blir den sämre räknas den senaste användbara fram i högst `SOLUTION_S` (10 min, `_usable`).
+  - *Samma steg* igen först när hotet varit borta i `CALM_S` (30 min). Höjningen kommer när som helst; efter ett stridslarm är beredskap ingen nyhet.
+    Vid överlämnandet nollställs stegen (`_alert_handover`): det som gick under vakten före hörde kaptenen aldrig.
+  - *Undantag:* civila, sovjetiska och båtar staben meddelat (`FRIEND_NM`), ubåten under `inspelning`, fartyget navigatören följer eller anfaller,
+    övningens mål, och i fred en jagare som bara följer oss med lampan (`_shadowed`).
+  - *Starpom i befälet:* beredskap ringer telefonen (`ALARM_LEVELS`), stridslarmet kallar till centralen.
+  - Det är rapporter: råden följer sina egna nivåer (`sim/advice.py`).
 - **Besättningen under jakt** (rättelser efter provspelet 2026-11-21, `tests/test_playtest_fixes.py`):
   - *Djupt och fort:* maskins sprint (`EngineeringStation.sprint`, i det samlade rådet ovan) siktar på `SPRINT_DEPTH` 220 m men
     godtar ett beordrat djup från 180 m ned till `SPRINT_DEEPEST` 290 m (eller navigatörens djupgräns) och

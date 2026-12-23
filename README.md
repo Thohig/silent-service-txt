@@ -28,6 +28,8 @@ position.
   Saving the boat comes first, then evading, then the mission. Advice you have followed stands for ten minutes unless
   something important happens, and the crew says why when it changes its mind.
   Firing a weapon is never offered as a yes-order: that is always the captain's own decision.
+- **The crew sees trouble coming.** The watch officer reports readiness calmly, with the reason and the minutes left, when
+  a destroyer closes in, and sounds battle stations (*Boevaja trevoga*) when it is close, when they have you, or in firing position.
 - **Truth and knowledge are kept apart.** Only the sensors read the real world. The chart, the plot and the reports
   are built from what the crew has observed, so the chart is exactly as wrong as the dead reckoning until the next
   fix.

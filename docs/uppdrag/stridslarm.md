@@ -25,4 +25,4 @@ duell-kort, sundet, clyde-in, jagad-kort, svansen-kort, konvoj-mot (8 frön, 2 h
 Utgångsläge: sjunkbomber median 294 s, < 5 min i 18 av 36; torped 20 s; 0,52 larm/h. Mål: beredskap median ≥ 10 min före
 sjunkbomber, högst 0,7 stridslarm/h, inget larm för egna uppdragets mål, inga fler förluster. Hela sviten alla=1, README på båda språken.
 
-Mätskriptet från förslaget ligger bredvid: `stridslarm_mat.py` och `stridslarm_las.py`. Gör `kalibrering/stridslarm.py` av dem och ta bort dem härifrån.
+Mätskriptet är `kalibrering/stridslarm.py`.

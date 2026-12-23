@@ -389,6 +389,7 @@ class Knowledge:
     recorded: set = field(default_factory=set)   # kontakter sonar har en färdig inspelning av
     recorded_t: int = -10**9             # när den senaste inspelningen blev klar
     hunt_t: int = -10**9                 # senast sonar hörde att fienden har oss
+    hunt_why: str = ""                    # … och på vad: "ping", "splash", "torpedo", "doors" eller "guns"
     pinged_t: int = -10**9               # senast det tecknet var deras aktiva sonar (snabb pingtakt)
     torpedo_t: int = -10**9              # senaste bäringen på en fientlig torped
     torpedo_astern_until: int = -10**9   # en torped tappad i döda sektorn: troligen kvar till dess
@@ -595,7 +596,7 @@ class Knowledge:
             self.best_photo = e.quality
 
     def _on_hunt(self, e: HuntSigns) -> None:
-        self.hunt_t = e.t
+        self.hunt_t, self.hunt_why = e.t, e.reason
         if e.reason == "ping":
             self.pinged_t = e.t
         if e.reason == "doors":
