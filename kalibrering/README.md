@@ -22,6 +22,57 @@ PYTHONHASHSEED=0 uv run python kalibrering/skytt.py lyssna alla 0-7 180
 uv run python kalibrering/sok.py lyssna --larm
 ```
 
+**Provköraren för haven (VK1, 2026-12-23).** `skytt.py haven` spelar världens hav och passen som servern öppnar dem, med epoken i
+fred, kris eller krig, och `orakel.HavsOrakel` larmar mot sanningen med reglerna ur det granskarna hittade för hand 22–23 december
+(modulens text räknar upp dem). Botarna: `ja`, `nej`, `passiv`, `slump` (kaptenens egna order och ja på vartannat råd) och `borta`
+(två båtar i rummet, kaptenerna loggar ut och in, starpom har befälet: `varldsorakel.py`, som har samma regler per båt).
+
+```bash
+PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven                              # snabbt: 30 spel à 3 h, ~3,5 min på 4 kärnor
+PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven hav=nord3 skede=krig bot=ja frön=221-224 timmar=12
+PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven … mot=02d7c5b               # samma prov på en äldre commit
+PYTHONHASHSEED=0 uv run python kalibrering/skytt.py haven uppdrag=duell frön=1-24     # med uppdraget mot utan, från samma läge
+uv run python kalibrering/matning_ci.py haven läge=snabbt [delar=3] [mot=…] namn=prov  # samma ord, i Actions
+uv run python kalibrering/sok.py haven --larm                                          # flödet per spel i logs/skytt/haven/
+```
+
+- **I Actions** (`provkorare.yml`): snabbt läge på en pull request som rör `sim/`, fullt läge (alla skeden, 6 h, två frön, och
+  uppdragen mot utan uppdrag i 24 frön) varje natt på main. Pages väntar inte på den.
+- **Felkoden** är 1 när något **nytt** larmat. Äkta fynd som väntar på sin rättelse står i `skytt.KNOWN` med skälet, räknas för sig
+  och skrivs ut i varje rapport. Rättar man ett: stryk raden. Ett falskt larm: undantaget hör hemma i `orakel.py` (`PLANNED`,
+  `SAME_OK`, `SAFETY`, `REASONS`), aldrig i `KNOWN`.
+- **Uppdraget mot utan**: staben ger uppdraget i ett sparat läge (`Game.to_state`), och samma läge spelas också utan. Larmet
+  `uppdraget_förlorar` kommer när förlusterna skiljer mer än slumpen gör (parvis teckentest, p < 0,01).
+
+**Beviset (2026-12-23, i Actions, ja-boten, samma frön före och efter rättelsen):**
+
+| fel | prov | före | efter |
+|---|---|---|---|
+| 9.5, stilla under isen | nord3 i krig, frön 221–229, 12 h | `02d7c5b`: 25 `stilla` i 8 av 9 spel | `3738fb8`: 0 |
+| 9.6, skuggaren vid inträdet | Norska havet i fred och kris, frön 1–16, 1 h | `c7e1b53`: `fiende_vid_inträdet` i 22 av 32 spel | `7c74c55`: 0 |
+| 9.6, duellen i krig | `uppdrag=duell`, frön 1–24, 4 h | `c7e1b53`: förlorade 13/24 mot 0/24 utan (p < 0,001) | `7c74c55`: 0/24 mot 0/24 |
+
+**Larmen på dagens version** (alla hav, skeden och botar, 3 h, 180 spel, ~648 h). Varje rad är mätt på frön som ingen regel ställts in på,
+med reglerna som de var då, och ingenting är omräknat efteråt. Alla nya larm är med, äkta och falska:
+
+| frön | nya larm | per 20 h | reglerna |
+|---|---|---|---|
+| 21–22 | 59 | 1,82 | de första (0,71, som stod här förut, var omräknat efter att undantagen ändrats) |
+| 41–42 | 33 | 1,02 | efter granskningen: råden par för par, faran kräver ett råd som svarar, starpom följer råden. Lästa ett och ett: 5 falska |
+| 51–52 | 23 | 0,71 | före version 6 (undanmanövern som pågår, sprintens upprepning, paren från 41–42). Minst 3 falska: nyisen och klassningarna |
+
+| 81–82 | 76 | 2,35 | version 6 (rådens ordning), alla undantag för råd som krockar borttagna. Lästa: äkta krockar och åtta slag som är rätt |
+| 83–84 | 37 | 1,14 | nivån i rådens ordning läst, plottets ben och den smala råken undantagna |
+| 91–92 | 19 | 0,59 | de slutliga. Med de kända rådkrockarna och `samma_råd` inräknade: 33, 1,02; bara rådkrockarna: 31, 0,96 |
+
+**Råden som krockar (version 6).** Frön 51–52 före rådens ordning: 123 råd åt var sitt håll. Frön 91–92 med den: 23 (11 nya larm, 12 kända).
+Ett råd som räddar båten eller låter oss undkomma får vända ett på lägre nivå (`Game.suggestion_advice`), och ett råd som själv säger varför det
+vänder (`data["change"]["why"]`) har ett skäl. Det som är rätt beteende står par för par i `orakel.PLANNED` (plottets ben, grundets gir,
+kanten av havet …). De äkta krockarna står par för par och i sin ordning i `skytt.KNOWN`, så att nattens körning blir röd bara av nytt, och
+i `docs/TODO.md` med hav, skede, bot, frö och tid.
+**`frakt`** prövas i kris (i krig har Moskva vänt fartygen): förlorade 0/24 med uppdraget, 0/24 utan. Går ett uppdrag inte att ge säger
+rapporten "n av m gick att ge".
+
 **Världsoraklet (2026-12-20).** Skytten och oraklet spelar en båt; världen med flera båtar (`karibien`, `Sea`, ett
 `Game` per båt) har sitt eget orakel, `varldsorakel.py`. Det kör 2–8 båtar genom rummet (`sim/net.py`, `Room`) som
 servern gör: en bot per båt (`bot=blandat` ger båtarna passiv, ja, verktyg, undvik och skjut i tur och ordning), och
@@ -43,6 +94,9 @@ kända felet (en egen torped sänker en annan båt med `_sink` utan utfall, köa
 PYTHONHASHSEED=0 uv run python kalibrering/varldsorakel.py båtar=4 timmar=12 frön=1-4 bot=blandat
 uv run python kalibrering/sok.py varld-blandat --larm
 ```
+
+Sedan VK1 har varje båt också havens regler (`orakel.HavsOrakel`), och världsoraklet räknar alla larm: de kända fynden (`skytt.KNOWN`)
+skiljs ut bara av `skytt.py haven`.
 
 Första körningen (2026-12-20, 4 båtar, 12 h, frön 1–4, `blandat` 23 min och `skjut` 20 min med 4 processer var):
 kaptenerna gick ut 9–11 gånger per frö, båtarna vilade och vaknade 7–9 gånger, 1–3 båtar per frö förlorades (`lost`)
@@ -167,6 +221,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `radbyten.py` | scenarier eller `alla`, frön, timmar, `ja`/`passiv`, `--spara`, `--par` | hur ofta besättningen vänder på ett råd kaptenen följt, och vilka par |
 | `skillnad.py` | ett scenario, ett frö, `--mot COMMIT`, `--bot`, `--minuter`, `--sammanhang` | samma frö med arbetskopian och en äldre commit (utpackad i `logs/skillnad/`); första rapport som skiljer, med sammanhang från båda. `spela.py` spelar och skriver flödet som JSON |
 | `skytt.py` | läge (`ja`, `skjut`, `lyssna`, `nej`), scenarier eller `alla`, frön, minuter | ja-boten, skyttebot (eld/salva på säkra lösningar, går förbi frågorna), lyssnande skyttebot (avstår vid långt skott, tar anfallet, skjuter på god i skjutläget) och nej-boten (nej på varje förslag); oraklet (`orakel.py`) larmar för grund utan varning, skjutläge för djupt, tjat, samma rapport 4 gånger på 60 s (`upprepar`), låg fart kvar, säker men fel, neutral utan varning, textfel, undantag; flödet som JSON till `logs/skytt/<läge>/` |
+| `skytt.py haven` | `läge=snabbt` eller `fullt`, `hav=`, `skede=`, `bot=`, `frön=`, `timmar=`, `uppdrag=`, `mot=<commit>`, `ihop` | provköraren för haven (VK1, ovan): ja, nej, passiv, slump och borta i världens hav och passen, med havens regler ur `orakel.py` |
 | `sok.py` | läge, `--typ`, `--text`, `--roll`, `--scenario`, `--antal`, `--visa`, `--larm` | söker i skytt-loggarna |
 | `varldsorakel.py` | karibien med flera båtar genom rummet (`sim/net.py`): `båtar=4 timmar=12 frön=1-4 bot=ja vila=1`; `hav=clyde` ett av serverns hav med epoken (9.4) | en bot per båt (passiv, ja, verktyg, undvik ur `varld.py`, skjut som skyttens, eller blandat), kaptener som går och kommer (starpom, vila, väckning) och båtar som slutar och ersätts; larm per regel (sänkt utan utfall, rapport efter slutet, vilande som hörs/rör sig/pejlas, båt utan befäl, tid ute, havet slut, sanningens id, `orakel.py` per båt); loggarna till `logs/skytt/varld-<bot>/` (`sok.py varld-ja --larm`) |
 | `talniva.py` | kommaseparerade, frön, `--typer` | ja-boten med ett `SoundBoard` per talnivå: tecken och repliker per timme som läses upp, larm och förslag för sig; `--typer` listar det som läses mest på nivån viktigt (finjustera `ROUTINE_TYPES` i `ui/audio.py`) |

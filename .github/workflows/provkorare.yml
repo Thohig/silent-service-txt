@@ -1,0 +1,87 @@
+# Provköraren för haven (`kalibrering/skytt.py haven`, VK1): botar i världens hav och passen med epoken, och larm mot sanningen
+# (`kalibrering/orakel.py`, `HavsOrakel`). Snabbt läge (varje hav och pass med varje bot, högst 5 min) på en pull request som rör
+# spelet, och för hand; fullt läge (alla skeden, fler frön, uppdragen mot utan uppdrag) varje natt på main och för hand.
+# Röd när något nytt larmat; de kända fynden (`skytt.KNOWN`) räknas för sig. Pages väntar bara på tester.yml, aldrig på den här.
+# Från en gren, med egna argument: `matning_ci.py haven …`.
+name: provkorare
+
+on:
+  pull_request:
+    paths:
+      - "sim/**"
+      - "kalibrering/orakel.py"
+      - "kalibrering/skytt.py"
+      - "kalibrering/varldsorakel.py"
+      - ".github/workflows/provkorare.yml"
+  schedule:
+    - cron: "20 1 * * *"       # 01.20 UTC, på main, före testernas nattkörning
+  workflow_dispatch:
+    inputs:
+      fullt:
+        description: "Fullt läge (som på natten)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: provkorare-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  LAGE: ${{ (github.event_name == 'schedule' || inputs.fullt) && 'fullt' || 'snabbt' }}
+
+jobs:
+  spel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        del: ${{ (github.event_name == 'schedule' || inputs.fullt) && fromJSON('[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]') || fromJSON('[1,2,3]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
+        with:
+          enable-cache: true
+      - name: Installera Python och beroenden
+        run: |
+          uv python install 3.12
+          uv sync --locked
+      - name: Botarna i haven, del ${{ matrix.del }} av ${{ strategy.job-total }}
+        env:
+          PYTHONHASHSEED: "0"
+        run: uv run python kalibrering/skytt.py haven "läge=$LAGE" "delar=${{ strategy.job-total }}" "frö=${{ matrix.del }}" "ut=ut/del-${{ matrix.del }}.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: del-${{ matrix.del }}
+          path: ut/
+          retention-days: 3
+
+  larm:
+    needs: spel
+    if: ${{ always() && needs.spel.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3   # setup-uv har inga flyttande huvudtaggar
+        with:
+          enable-cache: true
+      - name: Installera Python och beroenden
+        run: |
+          uv python install 3.12
+          uv sync --locked
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: del-*
+          path: ut
+          merge-multiple: true
+      - name: Larmen
+        run: |
+          set -o pipefail
+          uv run python kalibrering/skytt.py haven ihop ut/*.json | tee rapport.txt
+      - name: Alla delar kom fram
+        run: test "${{ needs.spel.result }}" = success
+      - name: Sammanfattningen
+        if: always()
+        run: |
+          { echo '```text'; cat rapport.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

@@ -29,4 +29,10 @@ jobs:
       - name: Kontrollen mot baslinjen
         env:
           PYTHONHASHSEED: "0"
-        run: uv run python kalibrering/kontroll.py
+        run: |                               # i loggen och i sammanfattningen; från en gren: matning_ci.py kontroll
+          set -o pipefail
+          uv run python kalibrering/kontroll.py 2>&1 | tee rapport.txt
+      - name: Sammanfattningen
+        if: always()
+        run: |
+          { echo '```text'; cat rapport.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
