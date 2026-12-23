@@ -48,6 +48,36 @@ def test_the_caps_are_said_without_a_name():
     assert room.tempo.view(1) == {"skal": "framst", "batar": [], "fragbar": False}
 
 
+def test_nobody_is_asked_for_more_than_the_sea_can_go():
+    """Kaptenen vill 60×, taket är 10×: de andra blir ombedda om 10×, och med alla i 10× är det taket som håller."""
+    room, (a, b) = _room()
+    room.shared_cap = 10
+    room.games[0].time_scale, room.games[1].time_scale = 60, 5
+    assert room.tempo.view(0) == {"skal": "vald", "batar": [b.name], "fragbar": True}
+    _say(a, ASK)
+    assert room.tempo.view(1)["fraga"] == {"bat": a.name, "tid": 10}
+    _say(b, YES)
+    assert room.scale() == 10 and {k: room.tempo.view(0)[k] for k in ("skal", "batar", "fragbar")} == {"skal": "delat", "batar": [], "fragbar": False}
+    room, (a, b) = _room()                          # taket är nått: b går i det, och ett ja hade inget ändrat
+    room.world_cap = 5
+    room.games[0].time_scale, room.games[1].time_scale = 30, 5
+    assert room.tempo.view(0) == {"skal": "framst", "batar": [], "fragbar": False}
+    _say(a, ASK)
+    assert room.tempo.asked is None
+    room, (a, b) = _room()                          # utan tak: högst 10×
+    room.games[0].time_scale, room.games[1].time_scale = 60, 1
+    _say(a, ASK)
+    assert room.tempo.asked.scale == 10
+
+
+def test_a_question_that_could_not_raise_the_tempo_is_never_asked():
+    room, (a, b) = _room()
+    room.tempo.hunted = lambda n: n == 1
+    room.tempo._holding = lambda n: [1, 2]          # en jagad och en lugn båt håller takten: ett ja hade inget höjt
+    room.games[0].time_scale = 10
+    assert not room.tempo.can_ask(0)
+
+
 def test_yes_is_the_captains_own_order():
     room, (a, b) = _room()
     _say(a, "tid 10"), _say(a, ASK)

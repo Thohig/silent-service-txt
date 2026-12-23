@@ -57,9 +57,9 @@ export class Taktrad {
       delar.push(el("span", "taktfraga", taktfraga(t.fraga)), knapp("Ja", TID_JA, "ja"), knapp("Nej", TID_NEJ));
     } else {
       const s = skal(t, l.room_scale), v = svar(t);
-      if (s && !(t?.svar?.lage === "ja")) delar.push(el("span", "taktskal", s));
-      if (v) delar.push(el("span", "taktsvar", v));
-      else if (t?.fragbar) delar.push(knapp("Be om fortare tid", BE_OM_TID));
+      if (s) delar.push(el("span", "taktskal", s));
+      if (v && !(s && t?.svar?.lage === "ja")) delar.push(el("span", "taktsvar", v));
+      if (!v && t?.fragbar) delar.push(knapp("Be om fortare tid", BE_OM_TID));
     }
     this.el.replaceChildren(...delar);
     this.el.hidden = delar.length === 0;

@@ -47,6 +47,10 @@ describe("tiden i ett delat hav", () => {
     expect(rad.querySelector("button")).toBeNull();
     med({ skal: "jagad", batar: ["B-4"], fragbar: false });
     expect(rad.textContent).toBe("B-4 är jagad. Tiden går i 1×.");
+    med({ svar: { lage: "ja", batar: [] } });
+    expect(rad.textContent).toBe("De andra säger ja.");
+    med({ skal: "jagad", batar: ["B-4"], fragbar: false, svar: { lage: "ja", batar: [] } });       // hålls nere igen, strax efter ett ja
+    expect(rad.textContent).toBe("B-4 är jagad. Tiden går i 1×.");
     med(undefined);
     expect(rad.hidden).toBe(true);
   });
