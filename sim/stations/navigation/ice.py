@@ -120,8 +120,11 @@ class IceMixin:
         # ytläge räcker det att för- eller akterskeppet fått tjock is över sig
         rising = s.ordered_depth <= ANTENNA_DEPTH and s.ordered_depth < s.depth - 1
         hull_blocked = s.ordered_depth == 0 and max(ends) > BREAKABLE_M
-        if (self._prev_usable and not obs.usable and (s.depth <= ANTENNA_DEPTH + 2 or rising)) \
-                or (hull_blocked and rising and obs.usable):
+        closing = (self._prev_usable and not obs.usable and (s.depth <= ANTENNA_DEPTH + 2 or rising)) \
+            or (hull_blocked and rising and obs.usable)
+        if self.lead_here() and not self.own.surfaced:      # nyisen är nära det vi kan bryta: inget larm på en enda lodning (9.5)
+            closing = self._lead_closing(max([obs.thickness, *(ends if hull_blocked else ())]), rising or s.depth <= ANTENNA_DEPTH + 2)
+        if closing:
             # ytläget genom öppningen gick inte: den räknas som för smal, ingen föreslår den igen
             # (arktis frö 13: samma nyis tre gånger medan röken tätnade)
             if self._surfacing_through is not None and s.ordered_depth == 0:

@@ -299,7 +299,7 @@ def test_the_search_goes_on_by_itself_after_a_lead_that_did_not_hold():
     s.depth = s.ordered_depth = 60.0
     s.speed = s.ordered_speed = 0.0
     w.env.ice.thickness_at = lambda x, y: 3.0
-    nav.steer = Lead()
+    nav.steer = Lead(still_t=g.now)
     seen = _reports(g)
     _run(games, sea, 90)
     assert s.ordered_speed > 0 and [r.type for r in seen].count("nav.lead.resume") == 1
@@ -332,6 +332,75 @@ def test_after_ten_minutes_at_the_masts_the_navigator_wants_on():
         if g.active_suggestion() is not None and "sök råk" not in g.active_suggestion()[0]:
             g.command("nej")
     assert any(r.type == "nav.suggest.lead" and "djup 60, sök råk" in r.text for r in seen)
+
+
+# ------------------------------------------------------------------ granskningen
+def _under(phase=PEACE, thick=0.0, depth=60.0):
+    """Stilla under en råk vid platsen, med ordern given och det första förslaget besvarat med nej."""
+    sea, games, th = _two(phase)
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    _tell(th, w, g, t)
+    _run(games, sea, 30)
+    g.command("nej")
+    nav = _move(g, *t.at)
+    s = g.boat.state
+    s.depth = s.ordered_depth = depth
+    s.speed = s.ordered_speed = 0.0
+    w.env.ice.thickness_at = lambda x, y: thick
+    return sea, games, g, nav, s
+
+
+def test_one_bad_sounding_is_no_alarm_but_thick_ice_is():
+    """Frö 70: isen var 0,78 m och gick att bryta, men lodningens fel gav arton larm och uppdraget missades."""
+    sea, games, g, nav, s = _under(thick=0.8)
+    assert [nav._lead_closing(x, True) for x in (0.8, 1.1, 0.9, 1.2, 1.1, 0.8)] == [False] * 6
+    assert [nav._lead_closing(x, True) for x in (0.8, 1.1, 1.1, 1.1, 1.1)] == [False, False, False, True, False]
+    assert [nav._lead_closing(x, True) for x in (0.0, 2.5, 2.5)] == [False, True, False]
+
+
+@pytest.mark.parametrize("depth", [60.0, 17.0])
+def test_a_no_to_the_surface_is_not_an_order_to_leave_the_lead(depth):
+    """Frö 1–3: efter nej, eller periskopdjup, föreslog navigatören att leta en råk fast vi låg i en, eller ingenting alls."""
+    sea, games, g, nav, s = _under(depth=depth)
+    seen = _reports(g)
+    for _ in range(1300):
+        _run(games, sea, 1)
+        if g.active_suggestion() is not None:
+            g.command("nej")
+    ups = [r for r in seen if r.type == "nav.suggest.up"]
+    assert 1 <= len(ups) <= 3 and all("ytläge" in r.text for r in ups)
+    assert not any(r.type in ("nav.suggest.lead", "nav.lead.resume") for r in seen)
+
+
+def test_the_search_ends_when_they_have_us():
+    """Frö 1: maskins väg undan blev en cirkel runt platsen, för spiralen styrde vidare."""
+    sea, games, g, nav, s = _under(thick=3.0)
+    nav.steer = Lead()
+    s.speed = s.ordered_speed = 5.0
+    _run(games, sea, 10)
+    assert isinstance(nav.steer, Lead)
+    g.knowledge.hunted = lambda now: True
+    _run(games, sea, 10)
+    assert nav.steer is None
+
+
+def test_no_report_is_proposed_while_the_mast_is_under_the_ice():
+    sea, games, g, nav, s = _under(thick=3.0, depth=17.0)
+    nav.ice_up = (g.now, "öppet vatten")            # uppe nyss, nu under isen igen
+    seen = _reports(g)
+    _run(games, sea, 60)
+    assert nav.ice_word() and not any(r.type == "radio.suggest.ice" for r in seen)
+
+
+def test_a_no_stands_for_a_while_before_the_search_goes_on():
+    sea, games, g, nav, s = _under(thick=3.0)
+    nav.steer = Lead()
+    nav._lead_step(nav.steer)
+    nav.steer.still_t = g.now - 30
+    g.command("nej")
+    _run(games, sea, 120)
+    assert s.ordered_speed == 0
 
 
 def test_the_report_says_how_the_ice_is_and_ends_the_order():
@@ -394,7 +463,7 @@ def test_after_the_deadline_the_navigator_says_so_once():
     nav, seen = g.station(NavigationStation), _reports(g)
     nav.steer = Lead()
     nav.lead_place().t = g.now - 1
-    _run(games, sea, 200)
+    _run(games, sea, 300)
     assert [r.type for r in seen].count("nav.lead.late") == 1 and nav.steer is None
     assert not any(r.type == "nav.suggest.lead" for r in seen)
 

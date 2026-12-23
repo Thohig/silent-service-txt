@@ -9,7 +9,7 @@ from ...geo import angle_diff, distance
 from ...reports import Quality
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
 from .common import (
-    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, LOOK_WAIT_S, LOST_RECENT_S, LIGHTS_NEED, LINE_KEPT_S, LINE_NEAR_NM, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
+    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, ICE_SUGGEST_S, LOOK_WAIT_S, LOST_RECENT_S, LIGHTS_NEED, LINE_KEPT_S, LINE_NEAR_NM, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
     RISK_LONG_S, RISK_MID_NM,
     RISK_MID_S, RISK_NEAR_NM, VLF_DEPTH,
 )
@@ -364,14 +364,14 @@ class SendingMixin:
 
     def _ice_report_advice(self) -> None:
         """Uppe i råken (9.5): sänd läget och isen. Är antennen under isen är det navigatören som tar oss dit igen."""
-        if self.tx_done_t is not None or self.own.state.depth > PERISCOPE_DEPTH + 0.5 or self._ice_sent() or self._nav().lead_late():
+        if self.tx_done_t is not None or self.own.state.depth > PERISCOPE_DEPTH + 0.5 or not self.masts_free or self._ice_sent() or self._nav().lead_late():
             return
         r, nav = self.draft("short"), self._nav()
         if not r.ice or not nav.near_lead_place(r.position):
             return
         risk, q = self.risk(r.duration_s)
         self.suggest("ice_report", "radio.suggest.ice", {"seconds": r.duration_s, "risk": risk}, order="sänd kort rapport",
-                     cooldown=REPORT_SUGGEST_S, quality=q)
+                     cooldown=ICE_SUGGEST_S, quality=q)
 
     def _look_first(self, i: int, w0: int) -> bool:
         """Vid sambandstiden (3.10): en rundblick i periskopet före sändningen (flyg eller fartyg nära ser vi först).
