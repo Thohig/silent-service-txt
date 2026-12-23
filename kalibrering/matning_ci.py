@@ -14,6 +14,7 @@ Användning (från repots rot), samma argument som `varld.py`:
   uv run python kalibrering/matning_ci.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [namn=…]
   uv run python kalibrering/matning_ci.py riktmärke [timmar=24] [botar=…] [frön=1-16] [scenario=karibien] [namn=…]
   uv run python kalibrering/matning_ci.py takt [timmar=24] [botar=…] [frön=…] [scenario=…] [skede=fred,kris,krig] [namn=…]
+      [medbatar=0,3]                                         # medbåtarna (M10.3), `kalibrering/medbatar.py`
   uv run python kalibrering/matning_ci.py passet [pass=bjorno|giuk|hela] [håll=ut,in] [skede=fred,kris,krig] [botar=…] [frön=1-16] \
       [skadad=1] [namn=…]                                    # passen mellan haven (V4), `kalibrering/passet.py`
   python3 kalibrering/matning_ci.py plan .matning.json      # i Actions: matrisen (GITHUB_OUTPUT), bara standardbiblioteket
@@ -107,11 +108,14 @@ def plan(config: dict) -> dict[str, str]:
     phases = config.get("skede", [])
     if any(p not in EPOCH_PHASES for p in phases) or phases and mode != "takt":
         raise SystemExit(f"skede {phases!r}: bland {', '.join(EPOCH_PHASES)}, bara med takt")
+    crews = config.get("medbåtar", [])
+    if crews and (mode != "takt" or any(not isinstance(n, int) or not 0 <= n <= 6 for n in crews)):
+        raise SystemExit(f"medbåtar {crews!r}: 0–6, bara med takt")
     args = f"timmar={hours:g} botar={','.join(bots)}" + (
-        f" scenario={key}" if mode != "varld" or key != "karibien" else "") + (f" skede={','.join(phases)}" if phases else "")
+        f" scenario={key}" if mode != "varld" or key != "karibien" else "") + (f" skede={','.join(phases)}" if phases else "") + (f" medbatar={','.join(map(str, crews))}" if crews else "")
     return {"script": "varld", "mode": "" if mode == "varld" else mode, "args": args,
             "seeds": json.dumps(seeds), "seeds_csv": ",".join(map(str, seeds)),
-            "timeout": str(job_timeout(hours * max(1, len(phases))))}
+            "timeout": str(job_timeout(hours * max(1, len(phases)) * (1 + sum(1 + n / 2 for n in crews))))}
 
 
 # --- lokalt ---
@@ -265,6 +269,8 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
     config = {"läge": a["mode"], "timmar": a["hours"], "botar": a["bots"], "frön": a["seeds"], "scenario": a["key"]}
     if a["mode"] == "takt":
         config["skede"] = a["phases"]
+        if a["crews"] != [None]:
+            config["medbåtar"] = a["crews"]
     return config, name
 
 

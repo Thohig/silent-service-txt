@@ -22,6 +22,7 @@ from . import acoustics
 from .entities import Emission, Transient, Vessel
 from .environment import Environment
 from .geo import angle_diff, bearing_to, distance
+from .medbatar import players
 from .goals import Goal
 from .ice import ice_contact, ice_sounds
 from .collision import ship_contact
@@ -93,8 +94,10 @@ class World:
 
     def some_boat(self) -> OwnShip:
         """Båten som det som händer kring ubåten (isljud, trafik) läggs ut runt: den enda, annars en
-        dragen ur världens ström (en båt drar inget, så att fröna inte flyttas)."""
-        return self.boats[0] if len(self.boats) == 1 else self.rng.choice(self.boats)
+        dragen ur världens ström (en båt drar inget, så att fröna inte flyttas). Spelarnas om det finns medbåtar (M10.2):
+        trafiken är till för dem."""
+        boats = players(self) or self.boats
+        return boats[0] if len(boats) == 1 else self.rng.choice(boats)
 
     def boat_by_id(self, boat_id: str | None) -> OwnShip:
         """Båten med id:t (None: den första, som för torpeder från före `owner_id`)."""

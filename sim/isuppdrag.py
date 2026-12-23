@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 from .dispatch import ICE_REPORT_NM, at_ice_place
 from .entry import neighbours
 from .geo import distance
+from .medbatar import give_way
 from .radiogram import RadioMessage
 
 if TYPE_CHECKING:
@@ -87,6 +88,7 @@ class IceTaskMixin:
         other = self._pick(world, boat, a, attack=a.n > 0, skip=ICE)
         if other is not None:
             self._give(a, other)
+            give_way(self, world, a)
         else:
             from .campaign import PATROL
             a.queue.append(PATROL)

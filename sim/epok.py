@@ -40,6 +40,7 @@ from .area import AREAS, AreaDef, Crisis, date_day
 from .overfart import AREA_NAMES
 from .ownship import boat_name
 from .weapons import Torpedo
+from .medbatar import is_staff
 
 if TYPE_CHECKING:
     from .campaign import WorldTheatre
@@ -282,7 +283,7 @@ class Epoch:
         """En jagare är framme vid båten i ytläge och skjuter inte (`enemy.DestroyerAI._against_surfaced`, varje sekund;
         prövas en gång per uppstigning): den har gått upp på fiendens signaler, om övningsladdningar fallit nära den nyss och
         den inte själv skjutit skarpt det senaste dygnet, inte heller i självförsvar. Gäller i fred och kris."""
-        if boat_id in self._met:
+        if boat_id in self._met or is_staff(world, boat_id):    # en medbåt lugnar inte läget för spelarna (M10.2)
             return
         self._met.add(boat_id)
         shot = any(i.boat == boat_id and world.time - i.last_t <= CHAIN_S for i in self.incidents) or \

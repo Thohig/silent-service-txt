@@ -32,6 +32,7 @@ from ..enemy import RingSearch, DestroyerAI
 from ..entities import Vessel
 from ..entry import neighbours
 from ..geo import bearing_to, distance, norm360
+from ..medbatar import players
 from ..subpatrol import SSN_DEPTH_M, PatrolSSN
 from ..theatre import HUNT_BOX_NM, HUNT_LEASH_NM, HunterGroup, Task
 from .arktis import ARCTIC_SUB_NM, sub_bound_for
@@ -432,7 +433,7 @@ def refusal(theatre: WorldTheatre, world: World, boat: OwnShip, key: str) -> str
         return "natt"
     if s.moving and boat.state.speed < TAIL_MIN_KN:
         return "fart"
-    if sum(1 for b in world.boats if not b.sunk and world.boat_outcome(b.id) is None) < s.captains:
+    if sum(1 for b in players(world) if not b.sunk and world.boat_outcome(b.id) is None) < s.captains:
         return "kaptener"
     return None
 

@@ -20,7 +20,8 @@ Delarna:
   och sedan texten, sorterna `o` (skicka till anslutningen), `e` (fel: stäng anslutningen), `f` och `k` (en båt har lämnat området, eller kommit in,
   `server/overfarter.py`), `t` (en frånvarande kaptens plats har gått till en annan, `server/overgivna.py`), `b` (kaptenen på
   anslutningen har förlorat sin plats och inte fått veta det: ingen ny båt, lobbyn säger det), `w` (området är
-  fullt: båten väntar vid kanten), `l` (området är laddat: lobbyn startar nästa), `p` (pulsen, var `BEAT_S`: processen går), `q` och `s` (en order är
+  fullt: båten väntar vid kanten), `l` (området är laddat: lobbyn startar nästa), `p` (pulsen, var `BEAT_S`: processen går, med
+  dess last och antalet medbåtar, `server/medbatar.py`), `q` och `s` (en order är
   verkställd, eller låg för länge i röret och gavs inte, `server/forbindelse.py`), `m` (kaptenerna har röstat för att en båt omplaceras, `server/omplacering.py`) och `x` (sparat, stänger).
   Allt annat som skrivs till stdout går till stderr. Tar stdin slut (lobbyn borta) eller kommer SIGTERM/SIGINT:
   spara och sluta. Området sparas också när en kapten går och var 5:e spelminut (`SAVE_EVERY_GAME_S`), så att en
@@ -71,6 +72,7 @@ from sim.weapons import Torpedo
 
 from . import forbindelse, handelser, sparande
 from .handelser import EventLog, Stay, Watch, short
+from .medbatar import Crew, Governor, Meter, from_env
 from .omplacering import Moves
 from .spelare import NO_KEY, owner, valid_key
 from .varldslaget import REBUILD_AWAY_S, REBUILD_BEHIND_S
@@ -326,9 +328,11 @@ class _GameMaker:
 class Area:
     """Ett område: rummet med båtarna, anslutningarna (nummer från lobbyn) och sparfilen."""
 
-    def __init__(self, key: str, path: Path, seed: int, now: float | None = None, world: dict | None = None) -> None:
+    def __init__(self, key: str, path: Path, seed: int, now: float | None = None, world: dict | None = None,
+                 staff: int = 0) -> None:
         """world: världens läge ur lobbyn (`varldslaget.WorldState.message`): havet är då ett av dem i den gemensamma världen
-        (V1), och `epoch` är dess nummer. None: havet är för sig och avgör sitt läge själv (testerna, hamnen)."""
+        (V1), och `epoch` är dess nummer. None: havet är för sig och avgör sitt läge själv (testerna, hamnen). staff: medbåtarna
+        åt en ensam kapten (M10.2, processen: `medbatar.from_env`), bara i världens hav."""
         if key not in all_areas():
             raise KeyError(f"okänt område {key!r}")
         self.key, self.path = key, Path(path)
@@ -390,6 +394,7 @@ class Area:
         self._mark_saved_t = -1e9
         self._write_summary()
         self.watch = Watch(self)
+        self.crew = Crew(self, staff if key not in (*PASS_AREAS, HARBOR) else 0)
         if self.rebuilt:                            # sist: tills det nya havet är skrivet gäller den gamla filen
             try:
                 self.store.keep_rebuilt()
@@ -892,8 +897,11 @@ class Area:
             return None
         free = None
         if self.room.games[0].world.outcome is None:        # världen går: en båt som ingen haft
-            free = next((i for i, o in enumerate(self.owners) if o is None and not self.room.games[i].over), None)
+            free = next((i for i, o in enumerate(self.owners) if o is None and not self.room.games[i].over
+                         and i not in self.room.bots), None)
             if free is None:
+                free = self._renew(mine)
+            if free is None and self.crew.make_room() is not None:      # en medbåt lämnar plats (M10.2)
                 free = self._renew(mine)
             if free is None and not mine:
                 free = self._reclaim()
@@ -938,12 +946,14 @@ class Area:
         games = self.room.games
         if games[0].world.outcome is not None:
             return None
-        idle = [i for i, o in enumerate(self.owners) if o is None and not games[i].over]
+        idle = [i for i, o in enumerate(self.owners) if o is None and not games[i].over and i not in self.room.bots]
         done = [i for i, g in enumerate(games)
                 if g.over and not self.room.seats[i].connected and i in g.sea.resting]
         n = next((i for i in idle if games[i].scenario.boat_name == bag["name"]), None)
         if n is None:
             n = idle[-1] if idle else min(done, key=lambda i: self.seen[i] or 0.0) if done else None
+        if n is None:
+            n = self.crew.make_room()               # en medbåt lämnar plats före en frånvarande kapten (M10.2)
         if n is None and self.key not in PASS_AREAS and (n := self._abandoned()) is not None:
             self._evict(n)
         if n is not None:
@@ -1232,6 +1242,7 @@ class Area:
         for n, seat in enumerate(self.room.seats):
             g = self.room.games[n]
             out.append({"bat": n, "id": g.boat.id, "lage": seat.who, "slut": bool(g.over) or None,
+                        "medbat": True if seat.staffed else None,
                         "spelare": short(self.owners[n]), "adress": short(self.addr_of(n)),
                         "sedd": handelser.stamp(self.last_seen(n)) if self.last_seen(n) else None,
                         "anslutning": next((c for c, s in self.conns.items() if s.n == n), None)})
@@ -1262,6 +1273,7 @@ class Area:
             self._captains_gone()
         by_seat = {id(s): c for c, s in self.conns.items()}
         out = [(by_seat[id(seat)], "o", out) for seat, out in self.clock.frame(now) if id(seat) in by_seat]
+        self.crew.poll()                            # medbåtarna (M10.2)
         self.watch.poll()                           # händelseloggen: skott, sänkningar, hemkallelser, krisen
         for stay in self.stays.values():
             stay.poll()
@@ -1514,7 +1526,7 @@ async def _run(key: str, path: Path, seed: int, out) -> None:
             first, world = b"", msg
     except (ValueError, AttributeError):
         pass
-    await _serve(Area(key, path, seed, world=world), out, reader, first)
+    await _serve(Area(key, path, seed, world=world, staff=from_env()), out, reader, first)
 
 
 async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b"") -> None:
@@ -1554,6 +1566,8 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                         emit(area.world_state(msg))
                     elif op == "varldstakt":        # taket för takten (V2)
                         area.pace(msg["tak"])
+                    elif op == "medbatar":          # taket för medbåtarna när lasten är hög (M10.3)
+                        area.crew.cap = msg["tak"]
                     elif op == "kvitto_handelser":  # lobbyn har händelserna
                         area.acked(msg["handelser"])
                     elif op == "omplacera":         # lobbyn har spärrat kaptenen och valt området (A4)
@@ -1587,13 +1601,17 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
     emit([(-1, "l", "")])                           # laddat: lobbyn får starta nästa
 
     async def clock() -> None:
-        beat = time.monotonic()
+        beat = last = time.monotonic()
+        meter = Meter()
         try:
             while True:
                 await asyncio.sleep(0.05)
-                if time.monotonic() - beat >= BEAT_S:
-                    beat = time.monotonic()
-                    emit([(-1, "p", "")])
+                now = time.monotonic()
+                meter.gap(now - last)
+                last = now
+                if now - beat >= BEAT_S:
+                    beat = now
+                    emit([(-1, "p", json.dumps({**meter.read(), "medbatar": len(area.crew.live())}))])
                 emit(area.frame())
                 if area.save_due():
                     save()
@@ -1644,6 +1662,8 @@ class AreaProcess:
         world (`varldslaget.WorldState`), heard(området, ramen `v`): den gemensamma världen (V1); None: havet är för sig."""
         self.world, self.heard = world, heard
         self.cap: int | None = None                 # taket för takten som processen fick det senast (V2)
+        self.beat: Callable[[str, dict], None] | None = None    # pulsens innehåll: lasten och medbåtarna (M10.3)
+        self.staff = 0                              # medbåtarna i havet, som pulsen senast sade det
         self.loaded = asyncio.Event()               # processen har läst eller byggt sitt hav (V2), eller är borta
         self.number: int | None = None              # världens nummer i havet, som processen sade det senast
         self.key, self.path, self.seed, self.deliver = key, path, seed, deliver
@@ -1683,6 +1703,10 @@ class AreaProcess:
             self.cap = cap
             self._send({"op": "varldstakt", "tak": cap})
 
+    def tell_staff(self, cap: int | None) -> None:
+        """Ordern `medbatar`: taket för dem (`medbatar.Governor`), None: inget."""
+        self._send({"op": "medbatar", "tak": cap})
+
     @property
     def alive(self) -> bool:
         """Processen går: den har hörts av nyss (`BEAT_S`)."""
@@ -1705,6 +1729,11 @@ class AreaProcess:
                         fut.set_result(json.loads(text))
                 elif kind == "l":
                     self.loaded.set()
+                elif kind == "p" and text:
+                    row = json.loads(text)
+                    self.staff = int(row.get("medbatar", 0))
+                    if self.beat is not None:
+                        self.beat(self.key, row)
                 elif kind == "v":
                     try:
                         self.number = json.loads(text)["nummer"]
@@ -1865,6 +1894,7 @@ class Areas:
         self.rng = rng or random.Random()
         self.open: dict[str, AreaProcess] = {}
         self._lock = asyncio.Lock()
+        self.governor = Governor(from_env())        # lasten (M10.3): taket för medbåtarna i alla hav
         self._loading: AreaProcess | None = None    # processen som startades senast: nästa väntar tills den är laddad (V2)
         limit = memory_limit()
         self.low_memory = limit is not None and limit < WORLD_MEMORY
@@ -1927,7 +1957,10 @@ class Areas:
             p = AreaProcess(key, area_path(self.root, key), self.rng.randrange(1_000_000), self.deliver,
                             self.recalled, self.departed, self.arrived, self.taken, self.moved, self.barred, self.same,
                             world, self._heard)
+            p.beat = self._beat
             await p.start()
+            if self.governor.cap is not None:
+                p.tell_staff(self.governor.cap)
             self._loading = p
             self.open[key] = p
             p.tell_pace()
@@ -1937,6 +1970,20 @@ class Areas:
     def _shared(self, key: str):
         """Världen, om området är ett av dess hav."""
         return self.world if self.world is not None and key in self.world.areas else None
+
+    def _beat(self, key: str, row: dict) -> None:
+        """Ett havs puls (M10.3): lasten, och ett nytt tak för medbåtarna till alla när det ändras."""
+        for k in [k for k in self.governor.load if not self._is_open(k)]:
+            self.governor.closed(k)
+        self.governor.heard(key, row)
+        if self.governor.step():
+            for p in self.open.values():
+                if not p.done.is_set():
+                    p.tell_staff(self.governor.cap)
+
+    def staff(self) -> int:
+        """Medbåtarna i alla öppna hav."""
+        return sum(p.staff for p in self.open.values() if not p.done.is_set())
 
     def plays(self, key: str) -> bool:
         """Går passet att spela på den här servern (V4)? Inte om tjänsten har för lite minne: då räknas det ut."""
@@ -2116,6 +2163,8 @@ class Areas:
             p = self.open.get(key)
             inne = len(p.aboard) if p is not None and not p.done.is_set() else 0
             row: dict[str, Any] = {"nyckel": key, "kaptener": inne, "platser": BOATS}
+            if p is not None and not p.done.is_set() and p.staff:     # datorstyrda (M10.2): aldrig bland kaptenerna
+                row["medbatar"] = p.staff
             if (k := area_def_key(key)) in EPOCH_AREAS:
                 row["nasta"] = dict(zip(("datum", "lage"), next_start()))
             if self.in_old_world(key):              # de som är inne spelar klart den förra världen: ingen annan får en båt
@@ -2162,7 +2211,7 @@ class Areas:
 
     def health(self) -> dict[str, Any]:
         live = [p for p in self.open.values() if not p.done.is_set()]
-        return {"omraden": len(live), "i_omraden": sum(len(p.conns) for p in live)}
+        return {"omraden": len(live), "i_omraden": sum(len(p.conns) for p in live), "medbatar": self.staff()}
 
 
 if __name__ == "__main__":

@@ -206,6 +206,12 @@ class Replay:
             game.log("VILA: båten tas ur havet tills kaptenen kommer tillbaka")
         elif kind == "lamnad":              # H2: kaptenen lämnade båten för ett annat hav
             room.give_up(n)
+        elif kind == "medbat":              # M10.2: en medbåt går ut, kallas hem, eller tas ur havet
+            room.staff_in(n, value)
+        elif kind == "medbat_hem":
+            room.staff_recall(n)
+        elif kind == "medbat_ut":
+            room.staff_out(n)
         elif kind == "erbjud":              # H2: rundturen och manöverprovet har inte erbjudits kaptenen förut
             room.offer(n, value)
         elif kind == "omplacering":         # A4: serverns besked om kaptenens begäran, stabens fråga, och ordern ut
@@ -255,6 +261,7 @@ class Replay:
                 g.room_scale = self.scale
                 g.tick()
                 moved = True
+        room.step_bots()
         if moved and self.orakel is not None:
             self.orakel.after_step()
         return moved

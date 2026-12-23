@@ -1,0 +1,109 @@
+"""Medbåtarna i haven (M10.2): våra båtar under stabens befäl, när det är få kaptener i havet.
+
+En medbåt är en hel ubåt med eget `Game`, stationer och besättning, och en botkapten i stället för en spelare
+(`sim/botkapten/`). Servern bestämmer hur många och när (`server/medbatar.py`); här står det havet behöver veta om dem.
+
+- **Vilka de är:** båtens id i `World.mission["staff_boats"]`. Id:t är unikt i havet, och en kapten tar aldrig över en
+  medbåt (hennes plats får en ny båt, `Sea.renew`), så listan växer bara. Ett hav från en äldre version saknar den.
+- **Spelarna går före:** staben räknar medbåtarna som luft när den väljer uppdrag åt en spelare (`others`), och tar tillbaka
+  uppgiften från en medbåt som har samma mål (`give_way`).
+- **De skjuter** bara i krig, på en egen anfallsorder som ingen spelare har (`weapons_free`).
+- **De får** det som blir över ur kalendern, och de lugna uppdragen (`WAYS`): aldrig ett upplägg eller ett fartyg som staben
+  lägger ut för en båts skull.
+
+Rena funktioner: rummet (`net.Room`) för in dem, stegar botkaptenerna och kallar hem dem, i journalen.
+"""
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .botkapten import Botkapten
+    from .campaign import Assignment, WorldTheatre
+    from .world import World
+
+KEY = "staff_boats"
+SILENT_WINDOWS = 2              # en sänkt medbåt: så många sambandstillfällen utan svar innan staben säger det
+WAYS = ("följ", "bevakning")    # stabens egna uppdrag åt dem, utöver kalenderns rörelser
+
+
+def ids(world: World) -> tuple[str, ...]:
+    return tuple(world.mission.get(KEY, ()))
+
+
+def is_staff(world: World, boat_id: str | None) -> bool:
+    """Är båten en medbåt (nu, eller var den det)?"""
+    return boat_id in world.mission.get(KEY, ())
+
+
+def mark(world: World, boat_id: str) -> None:
+    if not is_staff(world, boat_id):
+        world.mission.setdefault(KEY, []).append(boat_id)
+
+
+def players(world: World) -> list[Any]:
+    """Båtarna i havet som är spelarnas."""
+    staff = world.mission.get(KEY, ())
+    return [b for b in world.boats if b.id not in staff]
+
+
+def ranks(world: World, boat_id: str, other_id: str) -> bool:
+    """Räknas `other_id` när staben väljer åt `boat_id`? En medbåt räknas inte för en spelare; allt annat räknas."""
+    return is_staff(world, boat_id) or not is_staff(world, other_id)
+
+
+def give_way(theatre: WorldTheatre, world: World, a: Assignment) -> None:
+    """Spelaren `a` har fått en uppgift: medbåtarna som har samma rörelse eller något av dess fartyg lämnar sin."""
+    if a.task is None or is_staff(world, a.boat_id):
+        return
+    ships = theatre._ship_ids(a.task)
+    for bid, o in theatre.assignments.items():
+        if o.task is None or o is a or not is_staff(world, bid):
+            continue
+        if o.task is a.task or not ships.isdisjoint(theatre._ship_ids(o.task)):
+            theatre.take_back(world, o)
+
+
+def weapons_free(theatre: WorldTheatre | None, world: World, boat_id: str) -> bool:
+    """Får medbåten skjuta nu? I krig, på en anfallsorder den hört, vars mål ingen spelare har order om."""
+    a = theatre.assignments.get(boat_id) if theatre is not None else None
+    if a is None or not theatre.at_war or a.task is None or a.task.kind != "anfall" or a.told_t is None:
+        return False
+    ships = theatre._ship_ids(a.task)
+    return not any(o.task is not None and not is_staff(world, bid) and theatre._at_sea(world, bid)
+                   and (o.task is a.task or not ships.isdisjoint(theatre._ship_ids(o.task)))
+                   for bid, o in theatre.assignments.items())
+
+
+# ------------------------------------------------------------------ rummets steg (`net.Room`)
+def board(game: Any, n: int, seed: int | str) -> Botkapten:
+    """Båten på plats n, ledig och i vila, går ut under stabens befäl. Märkt innan den går in, så att staben vet det."""
+    from .botkapten import Botkapten
+    world, bid = game.world, game.boat.id
+    mark(world, bid)
+    game.sea.wake(n, fresh=True)
+    bot = Botkapten.ny(seed, bid)
+    bot.vapen = False
+    bot.ta_befal(game)
+    return bot
+
+
+def step(bot: Botkapten, game: Any) -> None:
+    """Botkaptenen efter en sekund i havet."""
+    bot.vapen = weapons_free(game.scenario.theatre, game.world, game.boat.id)
+    bot.step(game)
+
+
+def recall(game: Any) -> None:
+    """Staben kallar hem medbåten: ordern genast på radion, och den går ut själv."""
+    from .stations.radio import RadioStation
+    theatre = game.scenario.theatre
+    for msg in theatre.recall_now(game.world, game.boat):
+        game.station(RadioStation).relayed(msg)
+
+
+def held_by(game: Any, boat_id: str) -> bool:
+    """Har båtens sonar medbåten nu? Serverns fråga innan den tas ur havet."""
+    from .stations.sonar_room import SonarRoom
+    track = game.station(SonarRoom).sensor._tracks.get(boat_id)
+    return track is not None and track.held
