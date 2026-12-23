@@ -66,6 +66,7 @@ class HydrophoneLine:
     depth_m: float = HYDROPHONE_DEPTH
     per_boat: bool = False
     floor_db: float = COASTAL_NOISE_DB      # brusgolvet vid linjen: kusten i ett inlopp
+    noise_nm: float = SHIP_NOISE_NM         # så nära höjer ett fartyg bruset (en matris som lyssnar i lober: bara det nära)
 
     def listen(self, world: World, alarm) -> None:
         if world.time < self.next_t:
@@ -112,7 +113,7 @@ class HydrophoneLine:
             if not v.is_ship or v.sunk or any(v is b for b in world.boats):
                 continue
             r = distance(hx, hy, v.state.x, v.state.y)
-            if r < SHIP_NOISE_NM:
+            if r < self.noise_nm:
                 levels.append(v.radiated_level(world.env)
                               - world.env.transmission_loss(max(r, 0.02), self.depth_m, 5.0))
         return acoustics.power_sum(*levels)

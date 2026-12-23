@@ -122,3 +122,52 @@ def test_the_water_is_deep_enough_where_the_boats_go(key):
     x0, y0, x1, y1 = LINES[key].line
     deep = [sb.depth_at(x0 + (x1 - x0) * i / 20, y0 + (y1 - y0) * i / 20) for i in range(21)]
     assert sum(d > 260 for d in deep) >= 7         # rännan: 200 meter med marginal
+
+
+@pytest.mark.parametrize("west", [True, False])
+def test_the_navigator_finds_the_gap_whichever_way_the_ship_goes(west):
+    """Ett handelsfartyg som är över linjen när vi är där i 7 knop: farten föreslås. Är det där i vår fart: håll den."""
+    from sim.knowledge import ContactTrack
+    from sim.reports import Quality
+    from sim.stations.passage import PassageStation
+    from sim.tma import Solution
+    g = pass_game("bjorno", 1)                  # på väg västerut
+    for _ in range(60):
+        g.tick()
+    g.command("nej")
+    g.command("kurs 270, fart 3")
+    for _ in range(120):
+        g.tick()
+    said, st = heard(g), g.station(PassageStation)
+    x, y = st._nav().position_estimate()
+    left = x - g.knowledge.waypoints["hydrofonlinjen"].x
+
+    def ship(name: str, kn: float) -> None:
+        """Över linjen, mitt för oss, när vi går dit i `kn`."""
+        t, v = left / kn, -10.0 if west else 10.0
+        sx = x - left - v * t
+        g.knowledge.tracks.clear()
+        g.knowledge.tracks[name] = ContactTrack(name, g.now, "ytfartyg, enskruv, troligt handelsfartyg", solution=Solution(
+            g.now, g.now, (sx, y, v, 0.0), sx, y, 270.0 if west else 90.0, 10.0, abs(sx - x), 270.0, 0.5, 5, 1, Quality.OSAKER, 40, 1200, True, 0.5))
+    ship("S-7", 7.0)
+    st._gap()
+    for _ in range(30):
+        g.tick()
+    assert g.active_suggestion()[0] == "fart 7"
+    x, y = st._nav().position_estimate()
+    left = x - g.knowledge.waypoints["hydrofonlinjen"].x
+    ship("S-8", 3.0)
+    st._gap()
+    for _ in range(90):
+        g.tick()
+    got = {r.type: r for r in said}
+    assert "osäker" in got["passage.suggest.gap"].text and "S-7" in got["passage.suggest.gap"].text
+    assert got["passage.gap"].data["contact"] == "S-8" and got["passage.gap"].speech
+
+
+def test_the_guards_do_not_deafen_their_own_line():
+    """Bara fartyg nära en hydrofon höjer dess brus i ett pass; sundet och Clyde har kvar sina 5 sjömil."""
+    from sim.harbor import SHIP_NOISE_NM, HydrophoneLine
+    assert HydrophoneLine([], random.Random(1)).noise_nm == SHIP_NOISE_NM == 5.0
+    th = pass_game("bjorno", 1).scenario.theatre
+    assert th.phones.noise_nm == LINES["bjorno"].noise_nm == 2.0

@@ -416,7 +416,7 @@ def test_every_phrase_is_spoken_in_russian_without_latin():
     base = {"from": "norska", "to": "clyde", "hours": 72, "mode": "djupt", "heard": True, "deep_h": 72, "fast_h": 48,
             "course": 180, "dist": 3.0, "edge": "södra kanten", "speed": 8, "depth": 50, "boat": "B-59", "renamed": "B-4",
             "armed": True, "bound": "karibien", "waited": True, "why": "far", "day": 33,
-            "area": "bjorno", "gate": "bjorno", "contact": "S-3", "mins": 25}
+            "area": "bjorno", "gate": "bjorno", "contact": "S-3", "mins": 25, "quality": "osäker"}
     for why in ("order", "far", "shallow", "torpedo", "hunted"):
         for key in PHRASES:
             sv, ru = PHRASES[key]({**base, "why": why}), RU_PHRASES[key]({**base, "why": why})

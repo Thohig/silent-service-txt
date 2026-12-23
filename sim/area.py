@@ -913,8 +913,8 @@ BJORNO = AreaDef(
     start_clock=6 * 3600, date="28 OKTOBER 1962",
     sea_state=3, weather=(2, 5, 3), rain_per_h=0.2, fog_per_h=0.05,
     traffic=TrafficDef(lanes=(
-        Lane("leden västerut", start=(28.0, 10.5), end=(-4.0, 8.0), per_hour=0.5),
-        Lane("leden österut", start=(-4.0, 6.0), end=(28.0, 8.5), per_hour=0.5),
+        Lane("leden västerut", start=(28.0, 10.5), end=(-4.0, 8.0), per_hour=1.0),
+        Lane("leden österut", start=(-4.0, 6.0), end=(28.0, 8.5), per_hour=1.0),
     ), initial=2, width_nm=1.0, remove_out_nm=OUT_OF_AREA_NM),
     # spaningsflyget kommer söderifrån, från Nordnorge
     air=AirDef(first_s=(60 * 60, 3 * 3600), on_station_s=(45 * 60, 75 * 60), gap_s=(3 * 3600, 5 * 3600),
