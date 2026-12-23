@@ -562,8 +562,10 @@ class Server:
             kicked, closed = self._kicked.pop(c, None), c in self._area_closed
             self._area_closed.discard(c)
             if area is not None:
-                if kicked:                              # `k114-admin sparka`, eller flyttad: starpom tar befälet genast
-                    await self.areas.leave(area, c, False, kicked)
+                if kicked == "flyttad":                 # båten har flyttats till en annan webbläsare (SP2): starpom tar befälet genast
+                    await self.areas.leave(area, c, False, "flyttad")
+                elif kicked:                            # `k114-admin sparka`: detsamma
+                    await self.areas.leave(area, c, False, "sparkad")
                 elif closed:                            # området stängde den (A3: ingen tangent på 20 min): ingen väntan
                     await self.areas.leave(area, c, False)
                 else:

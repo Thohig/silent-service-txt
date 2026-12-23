@@ -1,9 +1,10 @@
 // Båten till en annan webbläsare (SP2) genom den riktiga servern: två webbläsare, koden från den ena i den andra. Den som satt ombord
 // kommer ut i menyn och får veta varför, och båten är densamma i den nya.
+// Servern är jaktens (utan gränserna per adress): annars tog provet en av de tre nya spelarna i timmen från varlden.spec.ts.
 import { expect, type Page, test } from "@playwright/test";
-import { SERVER_PORT } from "../playwright.config";
+import { JAKT_PORT } from "../playwright.config";
 
-const sida = `/?server=${encodeURIComponent(`ws://127.0.0.1:${SERVER_PORT}`)}`;
+const sida = `/?server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`;
 const bat = (p: Page) => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem("k114.hamn") ?? "{}") as Record<string, { senast: { bat: string } }>)[0]?.senast.bat ?? null);
 
 test("båten flyttas med en kod till en annan webbläsare", async ({ page, browser }) => {

@@ -175,7 +175,7 @@ def test_the_lobby_says_no_to_the_ninth_boat(tmp_path, monkeypatch):
             done = asyncio.Event()
             conns = aboard = set(range(BOATS))
 
-            def enter(self, c, player, addr=None, chart=None, crossing=None, ended=None, offers=None, tell=True):
+            def enter(self, c, player, addr=None, chart=None, crossing=None, ended=None, offers=None, tell=True, me=None):
                 self.conns.add(c)
         areas.open["karibien"] = Fake()
         with pytest.raises(AreaFull, match=AREA_FULL):
