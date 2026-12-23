@@ -42,8 +42,9 @@ from ..orders import (REST_SCALE, AcceptSuggestion, CommandSpec, DeclineSuggesti
 from ..reports import Quality
 from ..russian import ru
 from .base import Station
-from . import mess
+from . import cabin, mess
 from . import rooms as walk
+from .cabin import CabinMixin
 from .mess import MessMixin
 from .mess_talk import TalkMixin
 from .rooms import RoomsMixin
@@ -364,7 +365,7 @@ RU_PHRASES = {
 phrases.register_ru(RU_PHRASES)
 
 
-class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
+class FirstOfficer(CabinMixin, MessMixin, TalkMixin, RoomsMixin, Station):
     role = Role.XO
     # båten kom tillbaka ur vilan på en annan plats (sjömil, kurs dit), till lägesrapporten; klassens värde:
     # en sparfil från före flytten
@@ -385,6 +386,7 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         CommandSpec(r"(?:sov|sova|vila|gå och lägg dig|ga och lagg dig)", lambda m: Sleep(), "sov"),
         CommandSpec(r"väck mig (?:vid |klockan |kl\.? )?(\d{1,2})(?:[:.](\d{2}))?",
                     _wake_at, "väck mig 04:30"),
+        *cabin.COMMANDS,
         *mess.COMMANDS,
         *walk.COMMANDS,
     ]
@@ -450,7 +452,7 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
                 "sleeping": self.sleeping, "order_day": self.order_day, "date": self._date(), "door": self._door(),
                 "decision": self._decision(),
                 "decision_why": suggestion_why(self.asking.get("why")) if self._decision() else None,
-                **self._mess_fields()}
+                **self._mess_fields(), **self._cabin_fields()}
 
     def _date(self) -> str | None:
         """Dagens datum i almanackan."""
@@ -511,13 +513,14 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
                 return True
             self.sleeping = self.sleeping and order.scale > REST_SCALE
             self.scale_before = None        # kaptenen väljer själv: centralen ändrar den inte tillbaka
+            self.spool = None
         if isinstance(order, (AcceptSuggestion, DeclineSuggestion)) and self.in_command and \
                 self.ring_t is not None:
             self._answer()                  # ja eller nej: kaptenen lyfter luren först
         return False
 
     def on_order(self, order: Order) -> None:
-        if self._mess_order(order) or self._room_order(order):
+        if self._cabin_order(order) or self._mess_order(order) or self._room_order(order):
             return
         match order:
             case HandOver():
@@ -585,6 +588,8 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         self.pending = []
         self.asking = None
         self.lamp = False
+        self.spool = None
+        self.notes = ()
         if self.wake_at is not None and self.wake_at <= self.now:
             self.wake_at = None         # en väckningstid som redan passerat gäller inte
         self._mark_seen()
@@ -727,12 +732,14 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
                 self._asked[key] = self.now
         self.pending.append(reason)
         self.game.log(f"STARPOM väcker ({level}): {reason}")
+        self._note(reason_text(reason))
         if level == "info":
             self.lamp = True
             if self.captain_at != "cabin":  # i mässen avbryter också sonar kortspelet, och i rummen likaså
                 self.game.set_time_scale(1, "mässen")
             return
         self.sleeping = False
+        self._pause_spool()
         self.game.set_time_scale(1, "starpom")
         if level == "danger":
             d = {"reasons": [reason]}
@@ -826,6 +833,7 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         if self.now % WATCH_S == 0:
             self._watch()
         self._mess_update()
+        self._cabin_update()
 
     def _arrive(self, first: dict | None = None) -> None:
         """Kaptenen är i centralen: befälet tillbaka och lägesrapport. first: larmet som kallade
@@ -839,6 +847,7 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         self.in_command = False
         self.captain_at = "central"
         self.sleeping = False
+        self.spool = None
         self._clear_calls()
         self.decisions = []
         self.game.set_time_scale(1, "kaptenen")

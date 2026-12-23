@@ -49,7 +49,7 @@ def _alarm(g):
 # ------------------------------------------------------------------ gå
 @pytest.mark.parametrize("order,room", [
     ("gå 1", "torpedrum"), ("gå torpedrummet", "torpedrum"), ("ga till torpedrummet", "torpedrum"),
-    ("gå 2", "kojer"), ("gå till kojerna", "kojer"), ("gå 4", "radiohytt"), ("gå radiohytten", "radiohytt"),
+    ("gå 4", "radiohytt"), ("gå radiohytten", "radiohytt"),
     ("gå avdelning 5", "maskinrum"), ("gå till maskinrummet", "maskinrum"), ("gå tornet", "torn"), ("gå upp i tornet", "torn"),
 ])
 def test_the_captain_goes_to_a_room_and_keeps_the_command(order, room):
@@ -95,7 +95,7 @@ def test_go_to_the_mess_is_the_mess_order_and_the_old_words_still_mean_the_repor
 
 def test_orders_and_the_phone_work_in_every_room():
     g, reports = _game()
-    for room in ("gå 1", "gå 2", "gå 4", "gå 5", "gå tornet"):
+    for room in ("gå 1", "gå 4", "gå 5", "gå tornet"):
         g.command(room)
         g.command("kurs 090")
         assert g.boat.state.ordered_course == 90

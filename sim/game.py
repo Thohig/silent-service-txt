@@ -137,6 +137,10 @@ class StatusSnapshot:
     cards: CardTable | None = field(default=None, repr=False)
     # högsta fart nu med skadorna, läckan och driften (`OwnShip.max_speed`): mätarnas order i klienten; utanför repr som ovan
     max_speed: float = field(default=28.0, repr=False)
+    # hytten (`sim/stations/cabin.py`): det tiden går till, om en fråga avbrutit det, och lapparna (klockslag, text)
+    spool: str | None = field(default=None, repr=False)
+    spool_paused: bool = field(default=False, repr=False)
+    notes: tuple[tuple[str, str], ...] = field(default=(), repr=False)
     tour: str | None = field(default=None, repr=False)   # starpoms rundtur vid kajen (7.6): vyn steget gäller
 
 

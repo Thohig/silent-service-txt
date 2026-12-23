@@ -46,7 +46,7 @@ def _numbered(m: re.Match) -> Order:
 
 GO = r"(?:gå|ga) (?:till |upp i |upp till )?"
 COMMANDS = [
-    CommandSpec(GO + r"(?:avdelning )?([0-24-9])", _numbered, "gå 1 (torpedrummet, 2 kojerna, 4 radiohytten, 5 maskin)"),
+    CommandSpec(GO + r"(?:avdelning )?([0-24-9])", _numbered, "gå 1 (torpedrummet, 2 hytten, 4 radiohytten, 5 maskin)"),
     CommandSpec(GO + r"torpedrum(?:met)?", lambda m: GoTo("torpedrum"), "gå torpedrummet"),
     CommandSpec(GO + r"(?:kojerna|kojen|hytten)", lambda m: GoTo("kojer")),
     CommandSpec(GO + r"radio(?:hytten|rummet|n)?", lambda m: GoTo("radiohytt")),
@@ -82,17 +82,20 @@ class RoomsMixin:
     def _room_order(self, order: Order) -> bool:
         if not isinstance(order, GoTo):
             return False
-        # med starpom i befäl är avdelning 2 hytten, där kaptenen vilar
-        to = "cabin" if order.room == "kojer" and self.in_command else order.room
+        to = "cabin" if order.room == "kojer" else order.room
         if to == "central":
             return False
-        if to != self.captain_at:
+        if to == "cabin" and not self.in_command:       # avdelning 2 är hytten: starpom har befälet där
+            self._take_command()
+            self.say("xo.took", self._situation(), kind="ack", extra_delay=-1)
+        elif to != self.captain_at:
             self._walk(to)
         return True
 
     def _walk(self, to: str) -> None:
         was, self.captain_at = self.captain_at, to
         self.sleeping = False
+        self.spool = None
         g = self.game
         if to == "central":
             self.called_t = self.call_data = self.call_order = None
