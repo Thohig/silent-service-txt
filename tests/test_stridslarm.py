@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from sim.events import AirRadarHeard, ChargeHeard, HuntSigns, LampSeen, NuclearOrderRead, ReportDelivered, TorpedoInWater
+from sim.events import AirRadarHeard, ChargeHeard, Handover, HuntSigns, LampSeen, NuclearOrderRead, ReportDelivered, TorpedoInWater
 from sim.game import Game
 from sim.knowledge import ContactTrack, Waypoint
 from sim.reports import Quality
@@ -246,3 +246,31 @@ def test_the_state_survives_a_save():
     g = Game.from_state(sea.g.to_state())
     off = g.station(OfficerStation)
     assert off._ready_t == sea.off._ready_t > 0 and off._hunt_seen == sea.off._hunt_seen > 0
+
+
+def test_the_last_usable_solution_carries_on_when_the_plot_loses_it():
+    sea = Sea()
+    sea.place("S-1", DD, 5.6, 20.0)                     # tolv minuter bort: inget än
+    assert sea.run().steps == []
+    old = sea.g.knowledge.tracks["S-1"].solution
+    sea.placed.clear()
+    sea.g.knowledge.tracks["S-1"].solution = None
+    for _ in range(4 * 60):
+        sea.g.knowledge.tracks["S-1"].solution = None
+        sea.g.tick()
+    assert sea.steps == [(READY, "destroyer")] and old.quality == Quality.OSAKER
+
+
+def test_the_captain_hears_what_the_watch_before_him_knew():
+    """Steget sades under uppvärmningen (konvoj-mot, krig-kort): det som gäller sägs på nytt, gamla tecken gör det inte."""
+    sea = Sea()
+    sea.place("S-1", DD, 2.8, 20.0)
+    sea.g.bus.publish(HuntSigns(sea.g.now, "ping"))
+    sea.run()
+    n = len(sea.steps)
+    sea.placed.clear()
+    del sea.g.knowledge.tracks["S-1"]
+    sea.g.bus.publish(Handover(sea.g.now, 2400))
+    assert len(sea.run().steps) == n
+    sea.place("S-2", DD, 2.8, 20.0)
+    assert sea.run().steps[n:] == [(BATTLE, "destroyer")]

@@ -27,7 +27,7 @@ NEAR_NM = 1.5               # hit räknas minuterna: anfallsavstånd
 READY_MIN, BATTLE_MIN = 10.0, 5.0
 CLOSING_KN = 4.0            # långsammare närmande än så är inte "på väg mot oss"
 SUB_NM = 4.0
-SOLUTION_S = 180            # en äldre lösning säger inget om var de är nu
+SOLUTION_S = 600            # blir lösningen dålig när de närmar sig räknas den sista användbara fram, högst så länge
 FRIEND_NM = 2.0             # en av våra båtar som staben meddelat ligger så nära: det är troligen den
 AIR_S = 60                  # så länge efter radarvarnaren eller bojen gäller hotet från luften
 WARSHIPS = ("jagare", "örlog", "krigs", "eskort", "fregatt", "korvett")
@@ -36,16 +36,32 @@ WARSHIPS = ("jagare", "örlog", "krigs", "eskort", "fregatt", "korvett")
 class AlertMixin:
     # klassvärden för äldre sparfiler (`_hunt_seen`, senast stridslarmets hot gällde, sätts i `OfficerStation.__init__`)
     _ready_t: int = -10**9                      # senast beredskapens hot gällde
+    _heard_from_t: int = -10**9                 # tecken från vakten före kaptenen larmar inte
+    _alert_sols: dict | None = None             # plottets senaste användbara lösning per kontakt
     _alert_prev: tuple[tuple[str, int], ...] = ()   # förra prövningens hot: (vem, steg)
 
+    def _alert_handover(self) -> None:
+        """Kaptenen tar över: stegen under vakten före hörde kaptenen aldrig. Det som ännu gäller sägs på nytt."""
+        self._heard_from_t = self.now
+        self._hunt_seen = self._ready_t = -10**9
+
+    def _usable(self, tr):
+        """Plottets lösning när den är minst osäker, annars den senaste som var det (högst `SOLUTION_S` gammal)."""
+        sols = self._alert_sols if self._alert_sols is not None else {}
+        self._alert_sols = sols
+        if tr.solution is not None and tr.solution.quality >= Quality.OSAKER:
+            sols[tr.designation] = tr.solution
+        sol = sols.get(tr.designation)
+        return sol if sol is not None and self.now - sol.t <= SOLUTION_S else None
+
     def _battle_watch(self) -> None:
-        if (sign := self._alert_sign()) is not None and sign[0] > self._hunt_seen:
+        if (sign := self._alert_sign()) is not None and sign[0] > max(self._hunt_seen, self._heard_from_t):
             self._raise(BATTLE, *sign, delay=SIGN_DELAY_S)
         if (own := self._own_attack()) is not None:
             self._raise(own[0], self.now, own[1])
         if self.now % STEP_S:
             return
-        if (air := self._air_t()) > self._ready_t and self.now - air <= AIR_S:
+        if (air := self._air_t()) > max(self._ready_t, self._heard_from_t) and self.now - air <= AIR_S:
             self._raise(READY, air, "air")
         prev = dict(self._alert_prev)
         threats = self._plot_threats()
@@ -118,11 +134,11 @@ class AlertMixin:
         out: list[tuple[int, float, str, dict]] = []
         shadowed = self._shadowed()
         for tr in k.tracks.values():
-            sol, label = tr.solution, tr.classification
+            label = tr.classification
             sub, patrol = submerged_submarine(label), "patrullbåt" in label
             if not sub and (shadowed or not patrol and not any(w in label for w in WARSHIPS)):
                 continue
-            if not tr.threat or sol is None or sol.quality < Quality.OSAKER or now - sol.t > SOLUTION_S or self._ours(tr):
+            if not tr.threat or (sol := self._usable(tr)) is None or self._ours(tr):
                 continue
             vx, vy = sol.state[2], sol.state[3]
             x, y = sol.x + vx * (now - sol.t) / 3600.0, sol.y + vy * (now - sol.t) / 3600.0

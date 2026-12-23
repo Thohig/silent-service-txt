@@ -487,6 +487,7 @@ class OfficerStation(AlertMixin, EvasionMixin, FreighterMixin, TailMixin, DuelMi
 
     # --- överlämnandet efter vakten före kaptenen ---------------------------------
     def _on_handover(self, e: Handover) -> None:
+        self._alert_handover()
         self.say("off.briefing", self.briefing_data(e.warm_s // 60))
 
     def situation_report(self) -> None:
