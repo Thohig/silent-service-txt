@@ -1,0 +1,209 @@
+"""Spaningsuppgiften i världen: titten mot styrkan och rapporten är uppdraget, och risken sägs. Och farten efter botten."""
+import dataclasses
+import random
+
+import pytest
+
+from sim import phrases
+from sim.advice import SIGN_NEEDED_S
+from sim.events import HuntSigns
+from sim.game import Game
+from sim.knowledge import ContactTrack
+from sim.reports import Quality
+from sim.scenario import build_scenario
+from sim.stations import NavigationStation, SonarRoom
+from sim.stations.navigation.bottom import LIFTED_ASK_S
+from sim.stations.officer import OfficerStation
+from sim.stations.radio import RadioStation
+from sim.stations.radio.common import SCOUT_KEPT_S, SCOUT_SAFE_NM
+from sim.tma import Solution
+
+TRANSPORT, DESTROYER = "stort fartyg, trolig trupptransport", "jagare, ångturbiner"
+
+
+def _game(depth=100.0, tasks=("rapport",)):
+    g = Game(build_scenario("krig", random.Random(3)), seed=3)
+    g.world.ais.clear()
+    g.world.contacts.clear()
+    g.scenario.theatre = g.station(RadioStation).theatre = None
+    st = g.boat.state
+    st.depth = st.ordered_depth = depth
+    st.speed = st.ordered_speed = 4.0
+    for _ in range(5):
+        g.tick()
+    k = g.knowledge
+    k.order_tasks, k.order_tasks_t = frozenset(tasks), g.now
+    return g
+
+
+def _track(g, name, what, nm, quality=Quality.GOD, held=True):
+    """Ett spår plottet har rakt norrut på `nm` sjömil."""
+    x, y = g.own_position_estimate()
+    sol = Solution(g.now, g.now, (x, y + nm, 10.0, 0.0), x, y + nm, 90.0, 10.0, nm, 0.0, 0.1 * nm, 5, 1, quality, 40, 1200, True, 0.5)
+    g.knowledge.tracks[name] = tr = ContactTrack(name, g.now, what, Quality.GOD, solution=sol, held=held)
+    g.invalidate_views()
+    return tr
+
+
+def _asked(st, call):
+    """Råden stationen ger när `call` körs: (typ, data)."""
+    out = []
+    say = st.say
+    st.say = lambda type, data=None, **kw: out.append((type, data or {}))
+    try:
+        call()
+    finally:
+        st.say = say
+    return out
+
+
+def _pinged(g):
+    g.station(SonarRoom)._near_ping_t = g.now
+    g.invalidate_views()
+
+
+def test_the_look_at_the_force_does_not_wait_for_the_escorts_pings():
+    """Titten väntade en kvart efter varje nära ping, och eskorten pingar hela tiden: styrkan hann förbi (4 av 69 rapporterade)."""
+    g = _game()
+    off = g.station(OfficerStation)
+    _track(g, "S-1", TRANSPORT, 7.0)
+    _pinged(g)
+    out = _asked(off, off._convoy_watch)
+    assert [t for t, _ in out] == ["off.suggest.convoy_up"] and out[0][1]["scout"]
+    assert g.mast_risk().why == "ping"                      # och risken sägs i samma råd (`Game._note_change`)
+
+
+def test_without_the_scouting_task_the_look_waits_for_the_pings():
+    g = _game(tasks=("patrull",))
+    off = g.station(OfficerStation)
+    _track(g, "S-1", TRANSPORT, 7.0)
+    _pinged(g)
+    assert not _asked(off, off._convoy_watch) and off.waits.why == "ping"
+
+
+def test_no_look_at_the_force_near_a_destroyer_or_under_strong_radar_or_right_after_a_hunt():
+    g = _game()
+    off = g.station(OfficerStation)
+    _track(g, "S-1", TRANSPORT, 7.0)
+    _track(g, "S-2", DESTROYER, 4.5)
+    assert not _asked(off, off._convoy_watch)
+    del g.knowledge.tracks["S-2"]
+    off._esm_last = {"r": ("mycket stark", g.now)}
+    g.invalidate_views()
+    assert not _asked(off, off._convoy_watch)
+    off._esm_last = {}
+    g.bus.publish(HuntSigns(g.now, "ping"))
+    g.invalidate_views()
+    assert not _asked(off, off._convoy_watch)
+
+
+def test_driven_down_once_the_next_way_up_waits_like_the_necessary():
+    """Tre minuter efter varje dykning upp igen gav 66 vändor av 99: en gång till är ingen kort chansning."""
+    g = _game()
+    off, radio = g.station(OfficerStation), g.station(RadioStation)
+    _track(g, "S-1", TRANSPORT, 7.0)
+    _pinged(g)
+    g.drives, g.drives_at = (g.now,), g.own_position_estimate()
+    assert g.driven_lately()
+    assert not _asked(off, off._convoy_watch) and off.waits.why == "ping"
+    assert not _asked(radio, radio._task_report_advice) and radio.waits.why == "ping"
+    g.world.time += SIGN_NEEDED_S + 1
+    assert _asked(radio, radio._task_report_advice)
+
+
+def test_the_transports_are_no_reason_to_keep_the_report_on_the_depth_but_a_destroyer_is():
+    g = _game(depth=17.0)
+    radio = g.station(RadioStation)
+    radio._look_first = lambda i, w0: False
+    _track(g, "S-1", TRANSPORT, 2.5)
+    assert [t for t, _ in _asked(radio, radio._task_report_advice)] == ["radio.suggest.task_report"]
+    g = _game(depth=17.0)
+    radio = g.station(RadioStation)
+    _track(g, "S-1", TRANSPORT, 6.0)
+    _track(g, "S-2", DESTROYER, SCOUT_SAFE_NM - 0.5)
+    assert not _asked(radio, radio._task_report_advice)
+
+
+def test_the_report_with_the_escort_some_miles_off_says_the_risk():
+    g = _game(depth=17.0)
+    radio = g.station(RadioStation)
+    _track(g, "S-1", TRANSPORT, 6.0)
+    _track(g, "S-2", DESTROYER, 4.0)
+    (type, data), = _asked(radio, radio._task_report_advice)
+    assert data["escort"] == "S-2"
+    text = phrases.PHRASES[type](data)
+    assert "Obs, S-2 på 4,0 sjömil" in text
+
+
+def test_the_solution_is_kept_until_it_is_calm_enough_to_send():
+    g = _game(depth=17.0)
+    radio, k = g.station(RadioStation), g.knowledge
+    _track(g, "S-1", TRANSPORT, 6.0)
+    _track(g, "S-2", DESTROYER, 1.5)
+    assert not _asked(radio, radio._task_report_advice)     # för nära: men lösningen antecknas
+    seen = g.now
+    for name in ("S-1", "S-2"):                             # de har gått, och plottets lösning duger inte längre
+        k.tracks[name].held = False
+        k.tracks[name].solution = dataclasses.replace(k.tracks[name].solution, quality=Quality.DALIG)
+    g.world.time = seen + 20 * 60
+    (type, data), = _asked(radio, radio._task_report_advice)
+    assert data["age"] == 20 and "20 minuter gammal" in phrases.PHRASES[type](data)
+    assert "S-1" in [c.designation for c in radio.draft("full").contacts]
+    assert not radio.draft("short").contacts
+    g.world.time = seen + SCOUT_KEPT_S + 60                 # för gammal: ingen rapport om det
+    radio._suggested.clear()
+    assert not _asked(radio, radio._task_report_advice) and not radio.draft("full").contacts
+
+
+def test_the_attack_waits_for_the_report_the_order_puts_first():
+    """Ordern: ANFALL FÅR SKE FÖRST NÄR RAPPORTEN ÄR SÄND. Rådet om anfall trängde undan rapporten (karibien frö 605)."""
+    g = _game(depth=17.0)
+    nav, radio = g.station(NavigationStation), g.station(RadioStation)
+    _track(g, "S-1", TRANSPORT, 6.0)
+    nav._attack_target = lambda d: (*g.own_position_estimate()[:1], g.own_position_estimate()[1] + 6.0, 0.0, -10.0, "målet", "", Quality.GOD)
+    assert not _asked(nav, nav._convoy_watch)
+    radio._task_reported_t = g.now
+    assert [t for t, _ in _asked(nav, nav._convoy_watch)] == ["nav.suggest.attack"]
+
+
+# --- från botten ----------------------------------------------------------------------------------
+def _lifted(order):
+    g = _game()
+    nav, s = g.station(NavigationStation), g.boat.state
+    g.knowledge.order_tasks = frozenset({"patrull"})
+    s.halt()
+    g.boat.sys.on_bottom = g.boat.sys.bottom_contact = True
+    g.command(order)
+    assert not g.boat.sys.on_bottom
+    return g, nav
+
+
+def test_the_navigator_asks_for_speed_when_we_lie_still_after_the_bottom():
+    """Clyde i krig, frö 70: periskopdjup från botten på besättningens råd, och sedan 85 minuter i fart 0."""
+    g, nav = _lifted("djup 60")
+    assert not _asked(nav, nav._lifted_watch)               # kaptenen får en stund på sig
+    g.world.time += LIFTED_ASK_S
+    (type, data), = _asked(nav, nav._lifted_watch)
+    assert type == "nav.suggest.way" and data["order"] == "fart 4"
+    g.command("fart 4")
+    nav._suggested.clear()
+    assert not _asked(nav, nav._lifted_watch) and nav._lifted_t < 0
+
+
+@pytest.mark.parametrize("order", ["djup 60, fart 6", "djup 60, fart 0"])
+def test_no_question_about_speed_the_captain_has_given(order):
+    g, nav = _lifted(order)
+    g.world.time += LIFTED_ASK_S
+    assert not _asked(nav, nav._lifted_watch)
+
+
+def test_a_stop_before_the_bottom_does_not_count_after_it():
+    g = _game()
+    nav = g.station(NavigationStation)
+    g.command("fart 0")
+    assert nav._own_stop
+    g.boat.sys.on_bottom = True
+    g.command("djup 60")
+    g.boat.state.speed = 0.0
+    g.world.time += LIFTED_ASK_S
+    assert [t for t, _ in _asked(nav, nav._lifted_watch)] == ["nav.suggest.way"]

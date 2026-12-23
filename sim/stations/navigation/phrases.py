@@ -155,6 +155,7 @@ PHRASES = {
     "nav.suggest.settle": lambda d: "Kapten, navigatören. Vi är över grunt vatten, kortet visar "
     f"{BOTTOM_WORDS[d['kind']]} på cirka {d['depth']:.0f} meter. Ligger vi stilla på botten "
     "drunknar vårt eko i bottenekot. Föreslår att vi lägger oss på botten.",
+    "nav.suggest.way": lambda d: f"Kapten, navigatören. Vi har lättat från botten men ligger utan fart. Föreslår fart {kn(d['speed'])}.",
     "nav.bfix.start": lambda d: f"{ru('Jest')}, fix mot botten. Lodar {d['n']} gånger under "
     f"{d['minutes']} minuter. Håll kurs och fart, ekolodet hörs.",
     "nav.bfix.refused": lambda d: f"Kapten, {d['reason']}.",
@@ -820,6 +821,7 @@ RU_PHRASES = {
     "nav.suggest.settle": lambda d: f"{R.CAPTAIN}, штурман. Мы над мелководьем, по карте около "
     f"{R.count(d['depth'], R.METER, "gen")}. Если ляжем на грунт, наше эхо утонет в донном. "
     "Предлагаю лечь на грунт.",
+    "nav.suggest.way": lambda d: f"{_NAV} Снялись с грунта, но хода нет. Предлагаю ход {R.count(d['speed'], R.KNOT)}.",
     "nav.suggest.test_depth": lambda d: f"{R.CAPTAIN}, мы на глубине {R.count(d['depth'], R.METER)}, "
     f"ниже рабочей глубины. Предлагаю глубину {R.count(d.get('to', 280), R.METER)}.",
     "nav.ice.passed": lambda d: f"Эхоледомер: прошли полынью, около {R.count(d['length'], R.METER, "gen")}. "

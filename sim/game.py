@@ -545,6 +545,11 @@ class Game:
     def _drives_now(self) -> tuple[int, ...]:
         return tuple(t for t in self.drives if self.now - t < advice.DRIVEN_MAX_S)
 
+    def driven_lately(self) -> bool:
+        """Har de drivit ned oss från masterna här (inom `DRIVEN_MAX_S`)? Då är nästa väg upp ingen kort chansning till: spaningen väntar
+        som det nödvändiga."""
+        return bool(self._drives_now()) and not self._moved()
+
     def _moved(self) -> bool:
         """Har vi flyttat oss från platsen där de senast drev ned oss?"""
         return self.drives_at is not None and distance(*self.drives_at, *self.own_position_estimate()) >= advice.MOVED_NM

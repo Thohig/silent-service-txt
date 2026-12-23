@@ -7,7 +7,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from ...advice import Level
+from ...advice import ANY, Level
 from ... import acoustics
 from ...chart import LAYER_CONTOUR, Mark, Track
 from ...entities import Transient
@@ -96,12 +96,18 @@ def light_items(lights) -> tuple:
     return tuple(Mark(light.x, light.y, "✶", "light", light.name) for light in lights)
 
 
+LIFTED_ASK_S = 30           # lättat från botten utan fart: så länge har kaptenen på sig att ge den själv …
+LIFTED_AGAIN_S = 300        # … och så ofta ber navigatören om den
+LIFTED_KN = 4               # tyst, och nog för att rodren ska bära
+
+
 class BottomMixin:
     """Del av NavigationStation (station.py)."""
 
     # djupet navigatören höll oss kvar på under jakt fast det är grundare framåt (`_shoal_guard`); i klassen, så att
     # äldre sparfiler utan fältet går att läsa
     _stay_down_depth: int | None = None
+    _lifted_t: int = -1                         # när vi lättade från botten utan fart (`_lifted_watch`)
     _stay_down_course: float | None = None      # kursen då: girar kaptenen gäller de vanliga varningarna
 
     def _contours(self) -> tuple:
@@ -242,9 +248,23 @@ class BottomMixin:
                 if abs(s.depth - safe) > 1:
                     self._pending.add("depth")
         if lying:
+            self._lifted_t, self._own_stop = self.now, False       # ett fart 0 före nedläggningen gäller inte längre
             self.say("nav.settle.lift", data, kind="ack")
         elif not new_depth:
             self.say("nav.settle.aborted", data, kind="ack")
+
+    def _lifted_watch(self) -> None:
+        """Vi har lättat på en djuporder (ofta besättningens eget råd: periskopdjup för en fix) och har ingen fart: båten blev liggande
+        i en timme medan kaptenen sa ja till allt (clyde i krig, frö 70). Navigatören ber om den. Kaptenens eget fart 0 gäller."""
+        s, sys, k = self.ship, self.own.sys, self.game.knowledge
+        if self._lifted_t < 0:
+            return
+        if s.ordered_speed > 0 or sys.on_bottom or sys.settle or self.own.surfaced or self._own_stop or sys.trim.hover or self.steer is not None \
+                or self.vak is not None or self.icemap.latest(self.now) is not None:
+            self._lifted_t = -1             # farten är given, vi ligger där igen, eller så ska vi vara stilla (isen: `_still_watch`)
+        elif self.now - self._lifted_t >= LIFTED_ASK_S and not k.hunted(self.now) and not k.torpedo_alarm(self.now):
+            self.suggest("lifted", "nav.suggest.way", {"speed": LIFTED_KN}, order=f"fart {LIFTED_KN}", cooldown=LIFTED_AGAIN_S,
+                         level=Level.LEARN, follows=ANY)
 
     def _forget_lift_depth(self) -> None:
         """Kaptenen gav ett eget djup innan navigatören hunnit säga sitt ("fart 4, djup 60"): det sägs inte."""

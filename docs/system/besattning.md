@@ -488,7 +488,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     2 h och 3 h när de drivit ned oss igen inom tre timmar (`Game.drives`), 30 min efter en nära ping (uppdragets råd 15). Har båten flyttat
     sig 5 nm räcker 30 min. Det nödvändiga (`needed=True`: rapporten ordern kräver, fyrarna, fotot, fixen som inte får vänta) väntar 10 min,
     30 när vi drivits ned. Rapporten om ett fartyg (`about`, `radio.suggest.task_report`) väntar 3 min efter jakt, radar och flyg och inte alls på
-    pingar (`SIGN_REPORT_S`): målet är ofta självt ett örlogsfartyg som pingar, och lösningen åldras. En sambandstid som stänger (`deadline`) väntar inte. Rådet säger risken själv (`data["mast_risk"]`).
+    pingar (`SIGN_REPORT_S`): målet är ofta självt ett örlogsfartyg som pingar, och lösningen åldras. Har vi drivits ned härifrån de
+    senaste tre timmarna (`Game.driven_lately`) väntar spaningens titt och rapport som det nödvändiga. En sambandstid som stänger (`deadline`) väntar inte. Rådet säger risken själv (`data["mast_risk"]`).
+  - *Spaningen* (`RadioStation.scouting`: `rapport` i ordern och inget sänt): eskorten pingar hela tiden, så titten mot styrkan (`convoy_up`)
+    väntar som rapporten om den, inte på pingarna, men bara när plottet inte har ett örlogsfartyg inom 5 nm (`warship_near`). Rapporten går
+    med eskorten ned till 3 nm (`SCOUT_SAFE_NM`), och rådet säger vem och hur långt bort; transporterna själva räknas inte som hot. Stark
+    radar, flyget och jakten stänger som förut. Radion antecknar lösningarna (`_keep_force`) och sänder dem upp till en timme senare
+    (`SCOUT_KEPT_S`, "12 minuter gammal"). Anfall föreslås först när rapporten är sänd, som ordern säger (`_report_first`).
   - *Fixen som inte får vänta* (`fix_must`): σ ≥ 1,2 nm med vatten under 21 m inom räckhåll de närmaste 45 min, eller σ ≥ 3 nm var som helst.
     Den tas före fartygsradarn (`fix_first`: på väg upp, högst 7 min, medan fixen tas, och 60 s uppe så att den hinner börja, `FIX_ASK_S`);
     `nav.suggest.fix_now` är då nivå 3 och kursen mot uppgiften väntar på fixen. Flyget, en ping och jakten avbryter den.

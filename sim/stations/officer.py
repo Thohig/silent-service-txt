@@ -252,7 +252,8 @@ PHRASES = {
     "off.suggest.look": lambda d: "Kapten, vakthavande. Vi är på periskopdjup och har inte "
     "tittat på en stund. Föreslår ett periskopsvep.",
     "off.suggest.convoy_up": lambda d: "Kapten, vakthavande. Sonar hör stora fartyg, men bara "
-    "utkiken ser vart de styr. Föreslår periskopdjup för en titt.",
+    "utkiken ser vart de styr" + (", och staben väntar på kurs och fart på styrkan" if d.get("scout") else "")
+    + ". Föreslår periskopdjup för en titt.",
     "off.suggest.convoy_look": lambda d: f"Kapten, vakthavande. Föreslår en kort titt mot "
     f"{d['designation']}, så att plottet får kursen ur vinkeln på bogen.",
     "off.suggest.fire_look": lambda d: f"Kapten, vakthavande. {d['designation']} är "
@@ -356,6 +357,7 @@ RU_PHRASES = {
     "off.battle_stations": lambda d: "Боевая тревога! Боевая тревога! Противник, видимо, "
     "обнаружил нас.",
     "off.suggest.convoy_up": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Слышим большие суда. "
+    + ("Штаб ждёт курс и скорость отряда. " if d.get("scout") else "") +
     "Предлагаю всплыть на перископную глубину и посмотреть.",
     "off.suggest.convoy_look": lambda d: f"{R.CAPTAIN}, вахтенный офицер. Предлагаю короткий "
     f"взгляд в перископ на {R.contact(d['designation'], True)}.",
@@ -632,9 +634,14 @@ class OfficerStation(EvasionMixin, FreighterMixin, TailMixin, DuelMixin, Baromet
         if self._fog_hides(big):
             return
         if st.depth > PERISCOPE_DEPTH + 1:
-            if not held_back:
-                self.suggest("convoy_up", "off.suggest.convoy_up", order="periskopdjup",
-                             cooldown=600, level=Level.MISSION)
+            # spaningen: eskorten pingar hela tiden, och väntan på tystnad (`advice.masts_hold`) höll oss nere tills styrkan gått
+            # förbi. Titten är uppdraget: vi går upp när plottet inte har ett örlogsfartyg nära, och säger risken
+            radio = self._radio()
+            scout = radio.scouting()
+            if not held_back and not (scout and radio.warship_near() is not None):
+                self.suggest("convoy_up", "off.suggest.convoy_up", {"scout": True} if scout else None, order="periskopdjup",
+                             cooldown=600, level=Level.MISSION, needed=scout,
+                             about="styrkan" if scout and not self.game.driven_lately() else "")
             return
         if self._periscope().busy or st.speed > 7:
             return

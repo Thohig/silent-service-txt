@@ -450,6 +450,8 @@ class SteeringMixin:
         if k.order_tasks & OTHER_TASKS or k.order_tasks & PEACE_TASKS and not k.at_war()[0] \
                 and getattr(self.game.scenario, "report_windows", ()):
             return
+        if self._report_first():
+            return                              # stabens order: anfall först när rapporten är sänd
         c = k.convoy
         if c is not None:
             tracks = [t for m in c.members if (t := k.track(m)) is not None]
@@ -477,6 +479,13 @@ class SteeringMixin:
                       != "okänd kontakt" else ""},
                      order=f"anfall {best.designation}", cooldown=ATTACK_SUGGEST_S, quality=q, level=Level.MISSION,
                      follows=(*hearing(best.designation), "nav.suggest.task"))       # lösningen är klar, eller vi är framme
+
+    def _report_first(self) -> bool:
+        from ..radio import RadioStation
+        try:
+            return self.game.station(RadioStation).scouting()
+        except KeyError:
+            return False
 
     def _steer_to(self, name: str) -> None:
         wps = self.game.knowledge.waypoints

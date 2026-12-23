@@ -104,7 +104,7 @@ def reportable(k: Knowledge, tr: ContactTrack) -> bool:
     return asked and sol.range_sigma <= TASK_REPORT_SIGMA_NM
 
 
-def _contacts(k: Knowledge, target: str | None) -> list[ReportedContact]:
+def contacts_of(k: Knowledge, target: str | None = None) -> list[ReportedContact]:
     out = []
     for tr in k.tracks.values():
         sol = tr.solution
@@ -139,7 +139,7 @@ def compose(k: Knowledge, now: int, position: tuple[float, float, float], kind: 
     kontakt, `target`)."""
     if kind == "short":
         return SentReport(now, kind, position, events=events, number=number, lights=lights, ice=ice)
-    contacts = tuple(_contacts(k, target if kind == "contact" else None))
+    contacts = tuple(contacts_of(k, target if kind == "contact" else None))
     convoy = _convoy(k, now) if kind == "full" else None
     return SentReport(now, kind, position, contacts, convoy, events if kind == "full" else (),
                       number, lights=lights if kind == "full" else (), ice=ice if kind == "full" else "")
