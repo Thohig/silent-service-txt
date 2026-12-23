@@ -1,6 +1,7 @@
 // Slutet på datorn (SF1): tangentbordet hela vägen, en ny båt i samma hav, lugn skärm, och beskedet till den som var borta.
 import { expect, test } from "@playwright/test";
 import { FACIT, FEJK, fejkvarld, LAGET } from "./fejkvarld";
+import { SERVER_PORT } from "../playwright.config";
 import { tillSlutet } from "./slutet";
 
 for (const farger of ["ljusa", "morka"] as const) {
@@ -55,4 +56,33 @@ test("båten slutade medan kaptenen var borta: beskedet i menyn, och ett stängt
   await expect(page.locator("body")).toContainText("Det öppnar för er kl. 16.32");
   await page.waitForTimeout(3000);                 // klienten försöker inte igen av sig själv
   await expect(page.locator("body")).toContainText("Det öppnar för er kl. 16.32");
+});
+
+test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, facit, och sedan en ny båt eller varför hen får vänta", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${SERVER_PORT}`)}`);
+  await page.getByRole("option", { name: "Karibien", exact: true }).dblclick();
+  const order = page.getByRole("textbox", { name: "Order" }), logg = page.locator(".spel section.logg"), blad = page.locator(".slutblad");
+  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
+  await order.press("Enter");
+  await order.press("Enter");
+  await expect(page.locator(".fjarrskrivare")).toHaveCount(0);
+  const ge = async (t: string) => { await order.fill(t); await order.press("Enter"); };
+  await ge("fart 4");
+  await ge("eld tub 1 kurs 090");
+  await expect(logg).toContainText("Svara ja om vi ska skjuta", { timeout: 60_000 });
+  await ge("ja");
+  await expect(async () => {                       // torpeden går klart, och staben kallar hem båten
+    if (await blad.count()) return;
+    await ge("tid 10");
+    expect(await blad.count()).toBe(1);
+  }).toPass({ timeout: 180_000, intervals: [5000] });
+  await expect(blad).toContainText("är hemkallad");
+  await page.keyboard.press("Enter");
+  await expect(blad).toContainText("sköt en torped");
+  await page.keyboard.press("Enter");
+  await expect(blad).toHaveCount(0);
+  await page.locator(".slutrapport").last().getByRole("button", { name: "Ny båt" }).click();
+  await expect(page.locator(".fjarrskrivare .orderhuvud, .meny, .beskrivning").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("body")).toContainText(/ШИФРОГРАММА|hemkallad till Poljarnyj/, { timeout: 30_000 });
 });
