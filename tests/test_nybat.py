@@ -3,6 +3,7 @@ utelåst, och beskedet till den som var borta när båten slutade."""
 import contextlib
 import json
 import math
+import threading
 import time
 
 import pytest
@@ -276,3 +277,20 @@ def test_the_notice_waits_until_the_captain_has_read_it(lobby):  # noqa: F811
         assert _answer(ws)["borta"]
         ws.close()
         assert _until(lambda: srv.abandoned.of(owner(old)) is None)
+
+
+@pytest.mark.slow
+def test_a_quick_reload_waits_for_the_notice(lobby):  # noqa: F811
+    """Provet i Actions 2026-12-23: sidan laddades om fortare än havet hann lämna beskedet, och spärren svarade i stället för facit."""
+    addr, srv, _ = lobby
+    key = new_key()
+    me, facit = owner(key), {"rubrik": "B-4 är hemkallad", "rader": [], "ledde": [], "sista": []}
+    with contextlib.ExitStack() as stack:
+        assert _answer(_ws(stack, addr, "karibien", key, kvitterar=True))["hello"]
+        srv.recalls.wait_until = lambda h: time.time() + 600 if h == me else None
+        srv._finished("karibien", {"spelare": me, "x": 1.0, "y": 1.0, "id": "s1", "epok": srv.world.number})
+        assert srv._reading[me][0] == "karibien"
+        late = threading.Timer(1.0, srv._taken, ("karibien", {"id": "t1", "spelare": me, "bat": "B-4", "slut": "slut", "facit": facit}))
+        late.start()                                # den gamla anslutningen är kvar: servern har inte märkt att sidan laddats om
+        assert _answer(_ws(stack, addr, "clyde", key, kvitterar=True))["borta"]["facit"] == facit
+        assert me not in srv._reading
