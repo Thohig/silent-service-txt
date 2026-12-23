@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
 
 from orakel import HavsOrakel, Orakel, truth_ids  # noqa: E402
+from sim.events import ReportDelivered
 from sim.game import Game  # noqa: E402
 from sim.reports import Quality, Report  # noqa: E402
 from sim.scenario import build_scenario  # noqa: E402
@@ -244,15 +245,29 @@ def test_a_danger_may_turn_a_lower_advice_and_a_told_reason_is_a_reason():
         o.followed["djup"] = (*o.followed["djup"][:4], 4)
         g.world.time += 240
         o.tick()
-        data = {"order": "djup 120", "made_t": g.now, "layer": 60, "depth": 120, "advice": {"level": level}}
+        data = {"order": "djup 120", "made_t": g.now, "layer": 60, "depth": 120}
+        g.suggestion_advice = {"level": level, "mark": "sonar.suggest.layer"}      # som `Game._deliver`: nivån är inte i rapporten
         o._advice(Report(g.now, "Test", "sonar.suggest.layer", {**data, "change": change}, role="sonar", kind="suggest"), "djup 120")
         assert ("råd_vänds" in _kinds(o)) is flagged, (level, change)
+
+
+def test_the_level_is_read_from_a_real_suggestion():
+    """Nivån tas ur rapporten innan den levereras: läses den på fel ställe är regeln om rådens ordning tyst utan verkan."""
+    from sim.advice import Level
+    from sim.stations.sonar_room import SonarRoom
+    g, o = _sea()
+    levels = []
+    g.bus.subscribe(ReportDelivered, lambda e: levels.append(o._level(e.report)) if e.report.type == "sonar.suggest.slow" else None)
+    g.station(SonarRoom).suggest("prov", "sonar.suggest.slow", {"speed": 10}, order="fart 4", level=Level.LEARN)
+    for _ in range(30):
+        g.tick()
+    assert levels == [4]
 
 
 def test_the_next_leg_and_a_turn_from_the_shoal_are_no_reversal():
     for first, then in (("plot.suggest", "plot.suggest"), ("sonar.suggest.astern_lost", "nav.suggest.shoal_turn")):
         g, o = _sea()
-        assert o._planned("kurs", first, then) and not o._planned("kurs", then, "sonar.suggest.astern_lost")
+        assert o._planned("kurs", first, then) and not o._planned("kurs", then, "nav.suggest.search")
 
 
 def test_tasks_the_staff_could_not_give_are_told(capsys):

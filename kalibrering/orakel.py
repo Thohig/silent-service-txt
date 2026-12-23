@@ -251,7 +251,7 @@ SAME_OK = (*NAG_OK, "sonar.suggest.depth_change", "eng.suggest.sprint", "off.sug
 # rapporter som är ett skäl att ändra ett råd (utöver larmen, jakten, torpederna och nya order, `_state`)
 REASONS = ("sonar.new_contact", "sonar.classified", "plot.maneuver", "nav.shoal", "nav.echo", "off.esm", "radio.message",
            "sonar.lost", "sonar.regained")
-SAFETY = ("nav.suggest.land", "nav.suggest.shoal", "nav.suggest.shoal_turn", "nav.suggest.chart_land", "nav.suggest.ice_stop", "nav.suggest.ice_closing",
+SAFETY = ("off.suggest.shake", "nav.suggest.land", "nav.suggest.shoal", "nav.suggest.shoal_turn", "nav.suggest.chart_land", "nav.suggest.ice_stop", "nav.suggest.ice_closing",
           "sonar.suggest.depth_change")
 # råd som hör ihop: (axeln, det första rådets typ, det som tar tillbaka det). Ett tomt namn är vilket råd som helst
 PLANNED: tuple[tuple[str, str, str], ...] = (
@@ -264,6 +264,9 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
     ("kurs", "sonar.baffles.", "nav.suggest.area"),                             # kanten av havet kommer när den kommer
     ("kurs", "", "nav.suggest.shoal_turn"),                                     # grundet också
     ("kurs", "plot.suggest", "plot.suggest"),                                   # nästa ben i sicksacken
+    ("kurs", "plot.suggest", "sonar.suggest.astern_lost"), ("kurs", "sonar.suggest.astern_lost", "plot.suggest"),
+    # … benet lägger kontakten akterut, och giren som hämtar den är nästa ben (`advice.hearing`)
+    ("djup", "nav.vak.narrow_station", "nav.suggest.up"),                       # råken var för smal, nästa duger
     ("djup", "", "radio.prewarn"), ("djup", "", "radio.clear"), ("djup", "", "radio.closing"),      # klockan: sambandstillfället
     ("djup", "radio.", "nav.suggest.resume"), ("djup", "radio.suggest.leave", "nav.suggest.up"),
     ("fart", "eng.suggest.cavitation", "eng.suggest.sprint"),                   # djupare kaviterar vi inte i den farten
@@ -398,7 +401,7 @@ class HavsOrakel(Orakel):
         g, key = self.g, (r.type, order)
         if r.type.startswith(ANSWERS):
             self.answered_t = g.now
-        self.pending, self.pending_level = key, _level(r)
+        self.pending, self.pending_level = key, self._level(r)
         self._possible(r, order)
         # samma råd igen fast kaptenen sagt ja till det förra
         ts = [t for t in self.same.get(key, []) if g.now - t <= SAME_S] + [g.now]
@@ -414,7 +417,7 @@ class HavsOrakel(Orakel):
                 t, before, after, typ, level = f
                 first = self._way(axis, before, after)
                 back = self._way(axis, after, new)
-                if made - t <= TURNED_S and first * back < 0 and self.reason_t <= t and not self._planned(axis, typ, r.type) \
+                if made - t < TURNED_S and first * back < 0 and self.reason_t <= t and not self._planned(axis, typ, r.type) \
                         and not self._saves(r, level) and not (r.data.get("change") or {}).get("why"):
                     self.flag("råd_vänds", f"{typ} ({axis} {_val(before)} ⇒ {_val(after)}), {(made - t) // 60} min senare {r.type} "
                               f"'{order}'", once_key=f"{typ}>{r.type}")
@@ -425,12 +428,19 @@ class HavsOrakel(Orakel):
                     self.flag("råd_mot_varandra", f"{typ} '{order0}' och {g.now - t} s senare {r.type} '{order}'",
                               once_key=f"{typ}>{r.type}{axis}")
             if way:
-                self.advice[axis] = (g.now, way, r.type, order, _level(r))
+                self.advice[axis] = (g.now, way, r.type, order, self._level(r))
 
-    @staticmethod
-    def _saves(r, level: int) -> bool:
+    def _level(self, r) -> int:
+        """Rådets nivå i rådens ordning (1 är viktigast), som spelet minns den: ur rapporten är den borta vid leveransen. Commits
+        före ordningen, och råd utan nivå, har `NO_LEVEL`."""
+        a = getattr(self.g, "suggestion_advice", None)
+        if not a or a.get("mark", "").split(":")[0] != r.type:
+            return NO_LEVEL
+        return int(a["level"]) or NO_LEVEL          # 0: följdrådet på kaptenens egen order
+
+    def _saves(self, r, level: int) -> bool:
         """Rådens ordning (`sim/advice.py`): att rädda båten (1) eller undkomma (2) är skälet mot ett råd på en lägre nivå."""
-        return _level(r) <= 2 and _level(r) < level
+        return self._level(r) <= 2 and self._level(r) < level
 
     def _planned(self, axis: str, first: str, then: str) -> bool:
         if then == "eng.suggest.cavitation" and "djup" in self.followed:        # grundare, på besättningens eget råd: farten är för hög nu
@@ -643,12 +653,6 @@ class HavsOrakel(Orakel):
         return what == "jagare" and layer is not None and o.depth > layer and o.ordered_speed <= 6 or \
             what == "jagare" and self.escape == (o.ordered_depth, o.ordered_speed) or \
             self.evaded_t >= since
-
-
-def _level(r) -> int:
-    """Rådets nivå i rådens ordning (1 är viktigast); commits före den, och råd utan nivå, har `NO_LEVEL`."""
-    a = r.data.get("advice")
-    return int(a["level"]) or NO_LEVEL if a else NO_LEVEL       # 0: följdrådet på kaptenens egen order
 
 
 def _val(x) -> str:
