@@ -11,7 +11,9 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Äldre sparfiler:** båtar i hav sparade före ytlägets regler får nu veta att jagaren följer dem, så att besättningen inte tjatar om
   dykning (sparformat 6, `state._v5_to_v6`). Prövat mot sparfiler gjorda med det utlagda 2ce4b13.
 - **Botten:** en fart som navigatören nekar lättar inte och avbryter inte nedläggningen. Ett bottenförslag som står eller väntar dras
-  tillbaka när jakten börjar, utom vid ett vrak. Jagade går vi inte upp genom skiktet för ett grund framåt när en gir räcker.
+  tillbaka när jakten börjar, utom vid ett vrak. Jagade går vi inte upp genom skiktet för ett grund framåt om djupet räcker där vi är.
+  Navigatören föreslår en gir (`_hunted_turn`, under all jakt när grundet kräver 50 m eller grundare), och tiger kaptenen stoppar
+  han båten före grundet med ett larm (`_shoal_guard`). Har kaptenen girat gäller de vanliga varningarna.
   Med fart och djup på samma rad säger navigatören inte ett djup som kaptenen redan bytt ut (`stations/navigation/bottom.py`).
 - **Botkaptenen** (inte inkopplad än) lämnar ytläget själv: genast när de har oss eller ett hot är nära, annars efter 5 minuter. Han
   ligger kvar vid vatten, eld eller rök i båten, utan reaktor, och för sambandet när ingen är nära (`Botkapten._fran_ytan`).

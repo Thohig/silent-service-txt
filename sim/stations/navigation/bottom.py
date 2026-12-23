@@ -99,6 +99,7 @@ class BottomMixin:
     # djupet navigatören höll oss kvar på under jakt fast det är grundare framåt (`_shoal_guard`); i klassen, så att
     # äldre sparfiler utan fältet går att läsa
     _stay_down_depth: int | None = None
+    _stay_down_course: float | None = None      # kursen då: girar kaptenen gäller de vanliga varningarna
 
     def _contours(self) -> tuple:
         """Sjökortets djupkurvor, beräknade en gång ur det gamla kortet."""
@@ -265,6 +266,7 @@ class BottomMixin:
             safe = int(min(depth, self._over(min(here))))
             if safe > limit:
                 self._stay_down_depth = safe
+                self._stay_down_course = self.ship.ordered_course
                 return safe
         return int(max(PERISCOPE_DEPTH, min(depth, limit)))
 
@@ -281,6 +283,10 @@ class BottomMixin:
             return
         if s.ordered_depth != held or self.own.sys.blowing:
             self._stay_down_depth = None        # ett annat djup är beordrat: det gäller
+            return
+        if self.steer is None and s.ordered_course is not None and self._stay_down_course is not None \
+                and abs(angle_diff(s.ordered_course, self._stay_down_course)) > 10:
+            self._stay_down_depth = None        # kaptenen har girat: `_shoal_watch` varnar för det nya
             return
         if s.ordered_speed <= 0:
             return

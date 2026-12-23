@@ -202,6 +202,23 @@ def test_hunted_we_stay_under_the_layer_and_turn_away_from_the_shoal(bank):
     assert g.boat.sys.hull == 1.0 and not any(r.type.startswith("bottom.") for r in reports)
 
 
+@pytest.mark.parametrize("bank", [40.0, 80.0])
+def test_a_captain_who_turned_away_in_speed_is_not_stopped(bank):
+    """Vakten är för den som tiger: på kursen navigatören själv föreslog ligger vi inte stilla under jagaren."""
+    g, reports = _bank_ahead(True, bank)
+    g.command("turbin, fart 12")
+    turned = False
+    for _ in range(900):
+        g.knowledge.hunt_t = g.now
+        g.tick()
+        if (sug := g.active_suggestion()) is not None and sug[0].startswith("kurs"):
+            g.command("ja")
+            turned = True
+    types = {r.type for r in reports}
+    assert turned and "nav.settle.shoal_stop" not in types and g.boat.state.speed > 8
+    assert g.boat.sys.hull == 1.0 and not any(t.startswith("bottom.") for t in types)
+
+
 def test_backing_away_from_the_shoal_keeps_us_under_the_layer_too():
     g, _ = _bank_ahead(True)
     g.command("back 2")
