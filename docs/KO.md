@@ -14,7 +14,7 @@ Tiderna är uppskattningar.
 | i molnet | **KN2**, **KN3** knappar på kontakterna och i avdelningarna, **MV1** mobilvyns första etapp (`docs/skisser/UPPDRAG.md`) | 5–7,5 h |
 | 2 | **V3** världskartan, **V4** de spelbara passen | 5–10 h |
 | 3 | **MV2**, **MV3** resten av mobilvyn | 5–7 h |
-| 4 | **M10.2–M10.3** medbåtarna i haven | 4–6 h |
+| 4 | ~~**M10.2–M10.3** medbåtarna i haven~~ (byggt 2026-12-23, väntar på hela sviten och sammanslagning) | – |
 | 5 | **E1–E6** engelskan | 3–5 h |
 
 ## KN2, KN3 och MV1–MV3, knapparna och mobilvyn
@@ -60,9 +60,9 @@ där minst en riktig kapten är inne. Fyra regler:
 
 - **M10.1** botkaptenen (byggd 2026-12-22, `sim/botkapten/`, inte inkopplad): bara `GameView` och de vanliga orderna, aldrig `World`; följer stabens order, flyr jakt, anfaller
   sällan, aldrig kärnladdningen. Mål: högst 1 förlust av 8, inga grundstötningar.
-- **M10.2** medbåtarna i haven: ungefär fyra båtar ute per hav (1 kapten ⇒ 3 medbåtar, 4 ⇒ 0), in och ut som riktiga båtar,
+- **M10.2** (byggd 2026-12-23, `sim/medbatar.py`, `server/medbatar.py`) medbåtarna i haven: ungefär fyra båtar ute per hav (1 kapten ⇒ 3 medbåtar, 4 ⇒ 0), in och ut som riktiga båtar,
   aldrig bort inom syn- eller hörhåll. Kan stängas av på servern.
-- **M10.3** lasten och känslan: märks 1–3 gånger i timmen utan att öka spelarens förluster. Räcker inte processorn minskar
+- **M10.3** (mätt 2026-12-23, `kalibrering/README.md`, Medbåtarna) lasten och känslan: märks 1–3 gånger i timmen utan att öka spelarens förluster. Räcker inte processorn minskar
   servern själv antalet. Processorgränsen är 150 % sedan 2026-12-22 och höjs inte utan kaptenens ja.
 
 Att veta inför **M10.2** (ur M10.1):

@@ -914,7 +914,11 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     SAMBANDSTILLFÄLLEN". De har läge i plottet som andra båtar, men står inte på världskartan och inte bland kaptenerna i menyn.
   - **I rutan bredvid.** Staben lägger dem så att havet hörs vara i bruk: av de inträdesplatser som duger tar en medbåt den närmast en
     spelare (minst 1,2 gånger områdets avstånd mellan båtar, `beside`), och hennes poster ligger helst 10 nm från stabens bild av
-    närmaste spelare, aldrig under 8 (`post_beside`). Är hon längre bort än 14 nm får hon en sådan post före något ur kalendern (`far_off`).
+    närmaste spelare, aldrig under 8 (under isen 7 och 5,5, där drar hon inga jagare dit; `post_beside`). Är hon längre bort än 14 nm får hon en sådan post före något ur kalendern (`far_off`).
+  - **Jaktgruppen kommer inte till spelaren för hennes skull.** En medbåts pejlade sändning kallar dit jaktgruppen och flyget bara i de stora
+    haven och minst 10 nm från spelarna (`draws_hunters`). I Clyde gjorde den annars att spelaren jagades 47 % av tiden i stället för 20.
+  - **Staben säger var hon har sin post** ("NY POST UNDER STABENS BEFÄL: … CIRKA 8 SJÖMIL NORR OM ER."), en gång per post och allt nytt i ett
+    telegram vid sambandstillfället (`StaffBoats.posts`, `Assignment.posts_told`). Läget går till plottet.
   - **In och ut:** inträdesplatserna som för alla; hemkallade går de ut själva och följer aldrig med till ett annat hav. Antalet, platserna
     och lasten är serverns sak (`docs/SERVER.md`, Medbåtarna).
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
