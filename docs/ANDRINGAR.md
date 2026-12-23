@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – En värld V2: ett datum i alla haven
+
+- **I spel:** ett hav där ingen varit på åtta timmar, och som ligger minst ett halvt dygn efter världen, flyttas till världens dag
+  när det öppnas. Båten är kvar med namn, skrov, skador, torpeder och patrulltid; plotten, loggboken och uppgiften börjar om, och
+  starpom säger: "Staben har flyttat oss medan ni var borta. Det är den 27 oktober." Den som är borta en kvart eller en
+  kväll märker ingenting. En skarp torped i vattnet, eller en hemkallelse på väg, skjuter upp flytten.
+- **Takten:** det hav som ligger främst går högst 10× när en annan kapten är med i världen. Platsraden säger varför. Den som är ensam, och de
+  som ligger efter, har 60× som förut.
+- **Överfarten** räknas inte i dygn längre: båten kommer fram på världens dag. Starpom säger vägen och passet, och frågan om djupt
+  eller fort säger att djupt hörs mindre.
+- **Namnen:** 48 båtnamn, tolv per hav. Två båtar i världen heter aldrig likadant, och en båt behåller sitt namn på vägen.
+- **Datumen:** almanackan i hytten skriver "2 november" i stället för "33 oktober". Menyns stridsberedskap och fjärrskrivare
+  följer världens läge och datum när servern svarar.
+- **Sonar:** en avlägsen pingare i kanten av en riktning som redan sagts efter inträdet sägs inte en gång till.
+- **Var:** `Area._behind` och `_rebuild` (`server/omrade.py`), `WorldState.pace` och `names_away` (`server/varldslaget.py`),
+  `Epoch.begin(state=…)` och `open` (`sim/epok.py`), `WorldTheatre.already`, `inpassering.rebuilt`, `World.used_s`,
+  `ownship.home_names`. `docs/SERVER.md` (Den gemensamma världen), `docs/system/scenarier.md`. Tester: `tests/test_varldsdatum.py`.
+- **Vid en omstart** läses ett hav i taget in. Siffrorna: `docs/SERVER.md` och `kalibrering/README.md`.
+- **Vid utläggningen** börjar världarna om en gång (`sim.state.EPOCH` 2). Scenariernas fingeravtryck är oförändrat.
+
 ## 2026-12-23 – En värld V1: ett läge i alla haven
 
 - **I spel:** de fyra haven har samma läge. Världen börjar den 21 oktober 1962 i fred (kl 19.00 UTC, lokal tid i varje hav),

@@ -249,7 +249,8 @@ class Seat:
             views["sonar"] = self._sonar.pack(views["sonar"])
             views["profile"] = self._profile.pack(views["profile"])
             self._sent_v, self._views_t = v, now
-        state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats}
+        state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats,
+                 **({"tak": self.room.world_cap} if self.room.world_cap is not None else {})}
         push: dict[str, Any] = {"ev": events, "s": state, "views": views}
         if self.noted:
             push["noted"], self.noted = self.noted, 0
@@ -265,6 +266,7 @@ class Room:
         shared_cap: takten högst så här när mer än en båt är i havet (servern: `SHARED_SCALE_CAP`)."""
         self.key, self.seed, self.code = key, seed, code
         self.shared_cap = shared_cap
+        self.world_cap: int | None = None       # det främsta havet i världen (V2, `omrade.Area.pace`): takten högst så här
         self.games = games if games is not None else open_room(key, seed)
         # verkliga sekunder som rummets klocka gått (summan av `advance`:s dt): kaptenernas order och närvaro räknas
         # i den (planens A3), inte i speltid, som går tio gånger fortare för den ene än för den andre
@@ -518,6 +520,8 @@ class Room:
         scale = min(live) if live else 1
         if self.shared_cap is not None and self.in_sea > 1:
             scale = min(scale, self.shared_cap)
+        if self.world_cap is not None:
+            scale = min(scale, self.world_cap)
         return scale
 
     def advance(self, dt: float) -> int:

@@ -110,7 +110,7 @@ export class Avdelningar implements Vy {
     const rader: [string, string][] = har ? vy.lines.map((l) => [l.tone, l.text])
       : s.captain_at === "mess" ? [] : [["dim", reserv]];
     if (s.captain_at === "cabin") {              // i hytten: almanackan, repeatrarna och dörren, som text
-      if (s.order_day !== null) rader.push(["", `Almanackan: ${s.order_day + s.days} oktober.`]);
+      if (s.date) rader.push(["", `Almanackan: ${s.date}.`]);
       rader.push(["", `Repeatrarna: kurs ${kurs(s.course)}, djup ${heltal(s.depth)} m.`]);
       if (s.door === "steps") rader.push(["warn", "Steg utanför dörren."]);
       if (s.door === "ajar") rader.push(["warn", "Dörren på glänt, ordonnansen i gången."]);
@@ -124,17 +124,14 @@ export class Avdelningar implements Vy {
     text(this.marks, kannas.join(" "));
   }
 
-  /** Överfarten: lappen på skrivbordet om resan, och foten med dygnet. `dag` räknas av resans verkliga tid (satt av
-   *  skärmens klocka, `Spelskarm.resan`). */
-  dag = 1;
-
+  /** Överfarten: lappen på skrivbordet om resan. Inga dygn: båten kommer fram på världens dag (V2). */
   private visaResa(o: Overfart): void {
     this.samtal.className = "samtal";
     this.samtal.replaceChildren();
     delete this.samtal.dataset["n"];
     delete this.fot.dataset["n"];
     this.fot.replaceChildren(el("span", "durkskylt", STARPOM),
-      o.vantar ? ` ${o.bat} väntar vid kanten` : ` ${o.bat} · dygn ${Math.min(this.dag, o.dygn)} av ${o.dygn}`);
+      o.vantar ? ` ${o.bat} väntar vid kanten` : ` ${o.bat} · på väg`);
     this.lapp.hidden = false;
     this.lapp.replaceChildren(el("div", "lapprubrik", "ÖVERFARTEN"), ...o.rader.map((r) => el("div", "resrad", r)));
   }

@@ -400,6 +400,7 @@ class WorldTheatre(Theatre):
     news_held: str | None = None
     news_t: int = -10**9
     world_ending: bool = False
+    names_away: list[str] = field(default_factory=list)     # båtarna i världens andra hav och på väg mellan dem (V2)
 
     @property
     def under_ice(self) -> bool:
@@ -523,7 +524,9 @@ class WorldTheatre(Theatre):
         (`_broken_off`); i scenarierna har den inga sådana gränser."""
         for b in self._guard_boats(world):
             b.give_up_s, b.patterns = self._give_up_s(), PATTERNS
-            if not self.at_war:
+            if self.at_war:
+                b.roe = self._roe()
+            else:
                 b.practice_counts = False   # fred: signalladdningar för inte jakten framåt
 
     def _gone_home(self, world: World, g: HunterGroup) -> bool:
@@ -571,11 +574,7 @@ class WorldTheatre(Theatre):
             world.mission["crisis_turned"] = world.mission.get("crisis_turned", 0) + turn_soviet(world)
             news = CrisisNews("vänd")
         elif c.kind == "beredskap":
-            level = self.readiness.raise_floor(world.time, c.level)
-            state = self.notice     # stabens telegram om beredskapen: det här säger det, ingen `Notice` till
-            while state + 1 < len(NOTICES) and level >= NOTICE_AT[state]:
-                state += 1
-            self.notice = state
+            self._raise_notice(self.readiness.raise_floor(world.time, c.level))
             news = CrisisNews("beredskap", text=c.text)
         elif c.kind == "styrka":
             r = next(r for r in self.adef.routes if r.name == c.route)
@@ -585,22 +584,27 @@ class WorldTheatre(Theatre):
             if news is not None and not b.sunk:
                 self.assignment(b).queue.append(news)
 
+    def _raise_notice(self, level: float) -> None:
+        """Stabens telegram om beredskapen: krisens händelse säger det, ingen `Notice` till."""
+        while self.notice + 1 < len(NOTICES) and level >= NOTICE_AT[self.notice]:
+            self.notice += 1
+
     def crisis_event(self, world: World, c: Crisis, t: int, seed: float) -> None:
         """En händelse ur epokens kalender (7.8, `epok.Epoch.step`): som krisens kalender i ett hav utan epok."""
         self._crisis(world, Event(t, "kris", c.name, seed), c)
 
     def already(self, world: World, name: str, c: Crisis | None = None, seed: float = 0.0) -> None:
-        """Det som skett innan ett hav med epok börjar mitt i krisen (`epok.Epoch.open`, K1): krisen själv (beredskapens golv),
-        eller en av dess händelser `c` (karantänlinjen: jagarna är på plats). Inga telegram: ordern säger det, och linjen
-        står på kortet (`line_mark`)."""
+        """Det som skett innan ett hav med epok börjar mitt i krisen eller kriget (`epok.Epoch.open`, K1, V2): läget själv
+        (beredskapens golv), eller en av dess händelser `c`: linjens jagare är på plats och beredskapen höjd; styrkor som gått
+        in och fartyg som vänt är borta sedan länge. Inga telegram: ordern säger det, och linjen står på kortet (`line_mark`)."""
         self.crisis_log.append((world.time, name))
         world.mission.setdefault("crisis", []).append(name)
         if c is None:
             self.readiness.raise_floor(world.time, CRISIS_FLOOR)
         elif c.kind == "linje":
             self._draw_line(world, c.line, seed, in_place=True)
-        else:
-            raise ValueError(f"krisens händelse {name} ({c.kind}) kan inte ha skett före havets början")
+        elif c.kind == "beredskap":
+            self._raise_notice(self.readiness.raise_floor(world.time, c.level))
 
     def line_mark(self, now: int) -> tuple | None:
         """Blockad- eller karantänlinjen på kortet: (namn, mitten x, y, osäkerheten, tiden), som telegrammet ger den."""
@@ -654,6 +658,8 @@ class WorldTheatre(Theatre):
         self._tell_elsewhere(world)
         if state["slut_nara"] and not self.world_ending:
             self.world_ending = changed = True
+        if (names := list(state.get("namn") or ())) != self.names_away:
+            self.names_away, changed = names, True
         return changed
 
     def _tell_elsewhere(self, world: World) -> None:
@@ -713,6 +719,8 @@ class WorldTheatre(Theatre):
             if i < len(self.pickets):
                 for ai in self.pickets[i].ais:
                     ai.box = box
+                    if in_place:                    # linjen flyttades innan havet började: de har hunnit dit
+                        ai.vessel.state.x, ai.vessel.state.y = (ax + bx) / 2, (ay + by) / 2
                     if ai.datum is None:
                         ai.state = "patrol"
                 continue
@@ -968,6 +976,8 @@ class WorldTheatre(Theatre):
         höjd och en jaktubåt ligger akter om den."""
         a.bound = bag.get("bound")
         a.used = bag["fired"]
+        if (to := bag.get("transfer")) is not None:         # havet byggdes om med ordern given (V2): den ges igen
+            self._transfer(a, to, a.bound or to)
         if bag.get("detected"):
             self.readiness.rise(world.time, "pejlad")
             if not self.sub_searches:           # under isen söker jaktubåtarna redan (7.2)
@@ -976,7 +986,7 @@ class WorldTheatre(Theatre):
     def _recall_at(self, world: World, boat) -> int:
         """När staben kallar hem båten: `recall_after_s` efter båtens inträde (M5.4; 0 för de som började med havet),
         och så långt före båtens tidsgräns som patrullen annars har (havets sluttid, `World.boat_patrol_end`)."""
-        at = world.boarded_t(boat.id) + self.tdef.recall_after_s
+        at = world.boarded_t(boat.id) + self.tdef.recall_after_s - world.used_s(boat.id)
         end = world.boat_patrol_end(boat.id)
         if end is not None and world.patrol_end is not None:
             at = min(at, end - (world.patrol_end - self.tdef.recall_after_s))
@@ -986,7 +996,7 @@ class WorldTheatre(Theatre):
         """Där en båt som ingen haft går in nu (`Sea.wake`, 7.9): (x, y, kurs), None där den ligger. Platsen valdes när
         havet eller båten skapades, och sedan dess har de andra båtarna och fienden gått någon annanstans."""
         st, bag = boat.state, self.arrivals.get(boat.id)
-        leg = way(bag["from"], bag["to"]) if bag is not None else None
+        leg = way(bag["from"], bag["to"]) if bag is not None and "from" in bag else None
         rng = random.Random(f"inträde:{boat.id}:{world.time}:{st.x:.4f}:{st.y:.4f}")     # rubbar ingen annans slump
         got = place(world, st.x, st.y, st.course, neighbours(world, boat), rng,
                     entries_for(self.adef, leg), self.adef.apart_nm, self.adef.start_clear_nm)

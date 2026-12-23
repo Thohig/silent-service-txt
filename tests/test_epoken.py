@@ -18,6 +18,7 @@ from sim.enemy import DestroyerAI
 from sim.epok import (CHAIN_S, CRISIS, CRISIS_FLOOR, CRISIS_W, DEFENCE_S, END_W, EPOCH_AREAS, INCIDENT_GAP_S, PEACE, WAR, WAR_LASTS_S,
                       WAR_W, Epoch, local_time, next_start, phase_on, tips)
 from sim.game import Game
+from sim.ownship import boat_name, home_names
 from sim.scenario.varld import PEACE_ORDERS, world_patrol_room
 from sim.sea import Sea
 from sim.weapons import (MK37, TORPEDO_TYPES, DepthCharge, Torpedo, _step_charges, launch_enemy_torpedo,
@@ -257,7 +258,7 @@ def test_two_captains_tip_it_and_the_telegram_and_the_debrief_say_so():
     _step(w, th)
     assert ep.phase == CRISIS and set(ep.steps[0]["boats"]) == {a.id, b.id, c.id}
     assert all(any("SKARPA SKOTT HAR FALLIT" in t for t in _news(th, g.boat)) for g in games)
-    assert not any("B-59" in t or "B-130" in t for g in games for t in _news(th, g.boat))
+    assert not any(boat_name(x.id) in t for x in (a, b, c) for g in games for t in _news(th, g.boat))
     _step(w, th, 1500)
     assert ep.phase == CRISIS                               # det som tippade krisen räknas inte en gång till
     _shoot(w, a, 4000), _shoot(w, c, 4000)
@@ -267,12 +268,13 @@ def test_two_captains_tip_it_and_the_telegram_and_the_debrief_say_so():
     _shoot(w, a, later), _shoot(w, c, later)
     _step(w, th, later)
     assert ep.phase == WAR and th.at_war and w.sea_end == min(END_W, later + WAR_LASTS_S)
+    names = [boat_name(b.id) for b in (a, b, c)]
     (kris, krig) = ep.debrief(games[1].scenario, "patrol_end", {})["epoch"]
-    assert (kris["phase"], kris["boats"], kris["shots"], kris["day"]) == ("kris", ["B-59", "B-130", "B-4"], 3, 21)
-    assert (krig["phase"], krig["boats"]) == ("krig", ["B-59", "B-4"])
+    assert (kris["phase"], kris["boats"], kris["shots"], kris["day"]) == ("kris", names, 3, 21)
+    assert (krig["phase"], krig["boats"]) == ("krig", [names[0], names[2]])
     from ui.widgets import epoch_rows
     rows = epoch_rows([kris, krig])
-    assert rows[1][0] == "Kriget kom" and "utlöst av B-59 och B-4 (skarpa skott: 4, sänkta fartyg: 0)" in rows[1][1]
+    assert rows[1][0] == "Kriget kom" and f"utlöst av {names[0]} och {names[2]} (skarpa skott: 4, sänkta fartyg: 0)" in rows[1][1]
 
 
 def test_a_chain_of_three_from_one_captain_tips_it_but_not_spread_over_days():
@@ -428,7 +430,7 @@ def test_the_order_follows_the_epoch_when_a_boat_comes_in(key):
     sea.wake(1, fresh=True)
     order = games[1].secret_order
     assert "1. KRIS. USA HAR UTLYST" in order                       # samma dag: nyss
-    assert "DATUM: 22 OKTOBER" in order and "B-130" in order
+    assert "DATUM: 22 OKTOBER" in order and home_names(key)[1] in order
     assert "LUGNT" not in order and "K-114" not in order and "SJÄLVFÖRSVAR" in order and not games[1].scenario.at_war
     _step(w, th, ep.at((31, 23 * 3600)))
     _step(w, th, ep.at((32, 12 * 3600)))

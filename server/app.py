@@ -192,6 +192,7 @@ class Server:
                            same=lambda h: self.guard.same(h), world=self.world)
         self.abandoned = Abandoned(root)            # de som förlorat sin plats och inte fått veta det (7.10)
         self.crossings = Crossings(root)            # båtarna på väg mellan områdena (7.7)
+        self.world.crossing = lambda: [(p["owner"], p["bag"]["name"], p["left"]) for p in self.crossings.posts.values()]
         self._entering: dict[int, tuple[str, str, str | None, dict]] = {}   # anslutningen → området, nyckeln, kortet, överfarten
         self.harbor = ClosedHarbor(root)            # hamnen från 7.6, stängd utom i verkstaden (H2)
         if not harbor_open():

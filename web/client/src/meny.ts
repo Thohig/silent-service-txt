@@ -15,7 +15,7 @@ import type { Menyljud } from "./ljud/menyljud";
 import { bild, type Ruta } from "./menybild";
 import { batRad, omplaceradText, type Senast } from "./minbat";
 import type { Omplacerad } from "./spel";
-import { MENY, meddelande, radioVid, remsaVid, sandning, stilCss } from "./menytext";
+import { hunna, MENY, meddelande, radioVid, remsaVid, sandning, stilCss, VARLDSNIVA } from "./menytext";
 import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
 
 export interface MenyVal { oppning: Oppning }
@@ -538,16 +538,18 @@ export class Startmeny {
 
   /** En bildruta: beredskapen, remsan och bilden, t sekunder efter att menyn visades. */
   rita(t: number = this.tid.nu() - this.t0): void {
-    const remsa = remsaVid(t);
+    const v = this.lage?.varlden;                // världens datum och läge när servern svarar (V2), annars hela kalendern
+    const remsa = remsaVid(t, v ? hunna(v.datum, v.lage) : undefined);
     const radio = radioVid(t);
     const lit = Math.floor(t / MENY.blink_s) % 2 === 0;
     if (t >= this.nastaFraga && this.lage !== undefined) this.fraga(t);
     this.o.ljud?.ruta(remsa.skriver && !remsa.tom, radio?.nummer ?? null);
     const m = meddelande(remsa);
     const B = MENY.beredskap;
-    const [ru, sv, blink] = B.nivaer[m.niva] as [string, string, boolean];
+    const niva = v ? VARLDSNIVA[v.lage] : m.niva;
+    const [ru, sv, blink] = B.nivaer[niva] as [string, string, boolean];
     this.beredskap.replaceChildren(el("span", "dim", `${B.ru} · `),
-      el("span", `niva niva${m.niva}${blink && !lit ? " slackt" : ""}`, ` ${ru} `),
+      el("span", `niva niva${niva}${blink && !lit ? " slackt" : ""}`, ` ${ru} `),
       el("span", "oversatt", `  ${B.sv}: ${sv} `));
 
     if (radio) {

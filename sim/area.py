@@ -300,8 +300,9 @@ _FIXED_SEABEDS: dict[tuple, tuple] = {}         # områdets nyckel → (definiti
 
 
 def date_day(date: str) -> int:
-    """Dagen i månaden ur områdets datum ("28 OKTOBER 1962" ⇒ 28)."""
-    return int(date.split()[0])
+    """Dagen räknad från oktober ur områdets datum ("28 OKTOBER 1962" ⇒ 28, "2 NOVEMBER 1962" ⇒ 33)."""
+    day, month = date.split()[:2]
+    return int(day) + (31 if month == "NOVEMBER" else 0)
 
 
 @dataclass(frozen=True)

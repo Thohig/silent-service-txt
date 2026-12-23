@@ -357,7 +357,8 @@ def test_the_world_ends_and_the_closed_seas_start_over(tmp_path):
     areas = Areas(tmp_path, nothing, world=w.ws)
     assert asyncio.run(areas.boat_of("clyde", owner(key))) is None and areas.place_free("clyde") and areas.has_room("clyde")
     r = next(r for r in areas.status()["omraden"] if r["nyckel"] == "clyde")
-    assert r["ny"] and r["epok"] == number + 1 and r["datum"] == "21 oktober"
+    assert r["ny"] and r["epok"] == number + 1 and "datum" not in r         # världens datum gäller (V2)
+    assert areas.status()["varlden"]["datum"] == "21 oktober"
     assert areas.status()["varlden"]["forra"]["skal"] == "krigsslut"
     # han som är inne i Norska havet ser slutet; en ny kapten får vänta, och sedan börjar havet om
     sea = w.seas["norska"]
@@ -464,7 +465,7 @@ def test_the_replay_changes_the_phase_at_the_same_time(tmp_path):
     w.ws._advance()
     w.tell()
     rows = [r for r in a.room.journal if r[3] == "varlden"]
-    twin = Area("clyde", tmp_path / "tvilling.json.gz", 3, now=0.0, world={**w.ws.message(), "lage": PEACE, "steg": [], "nyheter": []})
+    twin = Area("clyde", tmp_path / "tvilling.json.gz", 3, now=0.0, world={**w.ws.message(), "w": 0, "lage": PEACE, "steg": [], "nyheter": []})
     assert twin.room.world_state(rows[-1][4]) and twin.room.games[0].world.epoch == a.room.games[0].world.epoch
     assert not twin.room.world_state(rows[-1][4])
 

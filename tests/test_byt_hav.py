@@ -129,6 +129,7 @@ def test_a_harbour_that_cannot_be_read_is_put_away(tmp_path):
 
 def test_the_open_harbour_is_left_alone(tmp_path, monkeypatch):
     _old(tmp_path)
+    monkeypatch.setattr("server.omrade.EPOCH", 1)           # hamnens fil är från kodens första epok
     monkeypatch.setenv(HARBOR_ENV, "1")
     Server(data=tmp_path)
     a = _area(tmp_path, "kola")

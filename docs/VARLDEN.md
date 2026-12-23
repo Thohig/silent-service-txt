@@ -92,7 +92,8 @@ Det här är vad en bestående värld ger som scenarierna inte kan:
 ## 6. Fred, kris och krig: epoken
 
 *Byggt i planens 7.8 (2026-12-22): `docs/system/scenarier.md`, Epoken. Ett enda skott tippar aldrig krisen.
-Sedan V1 (`docs/PLAN_EN_VARLD.md`, kaptenens beslut 2026-12-22) har alla haven ett läge: världen börjar den 21 oktober i fred.*
+Sedan V1 (`docs/PLAN_EN_VARLD.md`, kaptenens beslut 2026-12-22) har alla haven ett läge: världen börjar den 21 oktober i fred. Sedan V2 har de
+också ett datum: ett hav där ingen varit på länge flyttas till världens dag när det öppnas, med sina båtar.*
 
 - **Världens tillstånd** är fred, kris eller krig, inte scenariots. Kalendern för krisen framåt (som
   oktober 1962), och det spelarna gör flyttar den: en sänkt fiende i fred höjer krisen kraftigt för alla;

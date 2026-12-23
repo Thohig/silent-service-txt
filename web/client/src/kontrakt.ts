@@ -512,6 +512,7 @@ export interface StatusSnapshot {
   sleeping: boolean;
   order_day: number | null;
   days: number;
+  date: string | null;
   decision: string | null;
   decision_why: string | null;
   door: string | null;

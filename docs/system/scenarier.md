@@ -454,7 +454,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   gammal, högst en timme (`FRIEND_CONTACT_MAX_S`). En ubåt som inte är säkert klassad som främmande nämns inte när den kan
   vara en av våra så långt staben vet (`_may_be_ours`: 5 nm eller 2σ från stabens bild av en spelares båt, B-36:s ruta eller
   väg). Namnen följer platsen
-  (`ownship.boat_name`: OWN är B-59, OWN2 B-130, OWN3 B-4 … sedan 7.6; en ensam båt är K-114). **Sonar** klassar en annan spelares båt som en ubåt ("möjlig
+  (`ownship.boat_name`: OWN är B-59, OWN2 B-130, OWN3 B-4 … sedan 7.6; en ensam båt är K-114). Sedan V2 finns 48 namn, tolv
+  per hav i världen (`home_names`), och ingen ny båt får ett namn som finns i ett annat hav eller på väg (`names_away`). **Sonar** klassar en annan spelares båt som en ubåt ("möjlig
   undervattenskontakt", "trolig ubåt") och känner igen den först i sista steget: "ubåt, atomdriven, sovjetisk (Projekt
   627)" (`sonar._CLASS_STAGES["sub627"]`), och då är den vänlig i plottet som B-36 (inget hot, inga förslag om undanmanöver
   eller anfall). Jaktubåten klassas som förut. **Torpedrummet** frågar en gång (`confirm_once`) före ett skarpt skott mot
@@ -505,9 +506,21 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   *Skott i ett annat hav:* ett telegram utan båtens namn ("SKARPA SKOTT HAR FALLIT I NORSKA HAVET", `ElsewhereNews`), högst
   var tredje timme (i krig var sjätte), och beredskapen stiger något (`Readiness.hear`): för sig, aldrig över 1,4 (`FAR_CAP`), så
   att det ensamt varken ger aktiv ping eller fler patruller, och utan att flytta tiden för lugnet i det egna havet.
+  *Ett datum i alla haven* (V2): världens datum är det längst fram. Ett hav som ligger minst 12 h efter, och där ingen kapten
+  varit på 8 h verklig tid, byggs om på världens dag när det öppnas (`omrade.Area._behind`, `_rebuild`; kanterna i
+  `server/varldslaget.py`). Epoken börjar då mitt i läget (`Epoch.begin(state=…)`, `Epoch.open`): krisens och krigets händelser
+  räknas från när läget började, som i ett hav som var öppet då, och det som redan skett är gjort utan telegram
+  (`WorldTheatre.already`): linjens jagare på plats, beredskapens golv höjt, styrkor som gått in och fartyg som vänt är borta.
+  Båtarna börjar på områdets inträdesplatser med samma namn, skrov, skador, last, timmar till sjöss och använda patrulltid
+  (`inpassering.rebuilt`, `World.used_s`; `boat_patrol_end` och `_recall_at` drar av den), och stabens order om ett annat område
+  ges igen. Plotten, loggbokens rader, uppgiften och kontakterna börjar om. Starpom säger bara: "Staben har flyttat oss medan
+  ni var borta. Det är den 27 oktober." (`passage.rebuilt`). Det skjuts upp medan en spelares skarpa torped går, och medan
+  staben är på väg att kalla hem en båt för ett skott eller kärnladdningen.
+  *Takten* (V2): det hav som ligger främst (mindre än 1 h efter datumet, tills det är mer än 2 h efter) går högst 10× när en
+  annan spelare har en båt i världen och varit inne det senaste dygnet (`WorldState.pace`, `Room.world_cap`).
   *Överfarten* till ett hav med ett annat datum: båten får havets dag, läge, order och två dygns patrull från inträdet, också
-  när datumet där är tidigare. Resan berättas bara som en längd (dygn), och dygnen till sjöss räknas båtens egna timmar, så
-  inget går bakåt; ordern i det nya havet säger datumet.
+  när datumet där är tidigare. Resan berättas med vägen och passet, aldrig i dygn, och dygnen till sjöss räknar bara timmarna i
+  haven; ordern i det nya havet säger datumet.
   *Spelarna kan tippa den.* En händelse är en båts skarpa skott och det de sänker; skott tätare än 30 min är samma händelse.
   Händelser från två kaptener, eller tre händelser, inom ett dygn och sedan läget ändrades ger krisen eller kriget i förtid.
   Ett enda skott eller en enda sänkning gör det aldrig, och spelarna tippar högst ett steg per dygn (världstid). Händelserna i
@@ -632,7 +645,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
 - **Överfarten** (7.7, 2026-12-21; `sim/overfart.py` tabellerna, `stations/passage.py`, `scenario/inpassering.py`,
   `campaign.WorldTheatre`, `server/overfarter.py`): vägen Barents – Norska havet – Firth of Clyde – Karibien, och från verkstadens
   hamn till Norska havet (`HARBOR_LEGS`;
-  `LEGS`: dygnen 1, 2 och 9, passet, kanten ut och rutan in). Bara i världen med flera båtar (`World.separate`);
+  `LEGS`: dygnen 1, 2 och 9 (bara för väntan, inget spelaren ser), passet, kanten ut och rutan in). Bara i världen med flera båtar (`World.separate`);
   ensamma patruller och scenarier är orörda.
   **Staben** (`Assignment.transfer`): efter provturen (telegrammet kommer genom SKR-112), när patrulltiden i området är ute
   (`ONWARD`; från Karibien, eller med för skadad eller tom båt, hem som förut), eller på kaptenens begäran: `begär clyde`
@@ -641,12 +654,12 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   **Navigatören** föreslår kursen till kanten (`route_to_edge`, var 15:e min), dykning om vi är uppe, och `överfart` när
   besticket är inom 1 nm från kanten. Inte i ytläge, under jakt eller med en torped i vattnet.
   **Passet** (Björnöpassagen; Grönland–Island–Storbritannien): starpom frågar en gång, `ja`/`djupt` eller `nej`/`fort`.
-  Djupt tar 1,5 gånger så lång tid och hörs i 15 %, fort i 60 % (`DETECT_P`); har någon oss när vi går ut följer de med.
+  Djupt hörs i 15 %, fort i 60 % (`DETECT_P`); har någon oss när vi går ut följer de med.
   Räknat ur valet och fröet, inget simuleras. Hörda: beredskapen i målet höjs och en jaktubåt ligger 2–3 nm akterut
   (`SubFleet.shadow`); starpom säger vad som märktes. Mellan Clyde och Karibien finns inget pass.
   **Packningen** (`pack`/`fit`): namnet (nytt nummer om någon i målet har det), skrovet, systemen (reparerade till det de
-  går att reparera till), torpederna och skenmålen (tomma tuber laddas på vägen), och timmarna till sjöss, som loggboken
-  visar som "Dygn till sjöss". Patrullens tid börjar om. Båten kommer in vid målets eget datum, vid kanten den kom från.
+  går att reparera till), torpederna och skenmålen (tomma tuber laddas på vägen), och timmarna till sjöss i haven (inte resan, V2),
+  som loggboken visar som "Dygn till sjöss". Patrullens tid börjar om. Båten kommer in vid målets eget datum, vid kanten den kom från.
 
 - **Scenariernas upplägg i världen** (9.1, 2026-12-22; `sim/scenario/varldsupplagg.py`, sanning): ett scenarios styrkor läggs
   ut runt en båt i det levande havet med scenariernas egna byggare, som en rörelse bland de andra (`Theatre.tasks`, `Task.setup`,

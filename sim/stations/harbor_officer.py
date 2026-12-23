@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 from .. import phrases
 from .. import russian as R
-from ..broadcasts import day_now, first_day
+from ..broadcasts import day_now, day_words, first_day
 from ..crew import Role
 from ..crisis_story import FACTS, FOXTROTS, facts_for
 from ..events import Boarded, OrderIssued
@@ -408,7 +408,7 @@ def _crew(d: dict) -> str:
 
 
 def _dated(day: int | None) -> str:
-    return f"den {day} oktober" if day else "oktober 1962"
+    return f"den {day_words(day)}" if day else "oktober 1962"
 
 
 def _facts(d: dict) -> str:

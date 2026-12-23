@@ -42,12 +42,14 @@ def old(built, tmp_path):
     return root, json.loads((root / "karibien.plan.json").read_text())
 
 
-def test_a_sea_from_before_the_shared_world_is_kept_aside(prov, tmp_path):
+def test_a_sea_from_before_the_shared_world_is_kept_aside(prov, tmp_path, monkeypatch):
     """Filen från före V1 går att läsa, och en lobby börjar en ny värld av den: med meningen, kopian och arkivet."""
     path = omrade.area_path(tmp_path, "karibien")
     path.parent.mkdir(parents=True)
     shutil.copy(DATA / "karibien.json.gz", path)
     plan = json.loads((DATA / "karibien.plan.json").read_text())
+    for m in (importlib.import_module("sim.state"), omrade, varldslaget):      # samma epok i koden: bara den gemensamma världen är ny
+        monkeypatch.setattr(m, "EPOCH", plan["kodens_epok"])
     alone = omrade.Area("karibien", path, seed=1, now=0.0)
     alone.save()                                    # läget bredvid: det är där lobbyn läser ägarna
     row = prov.check_area(tmp_path, plan, 0.01)

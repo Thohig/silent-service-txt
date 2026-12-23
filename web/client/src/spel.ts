@@ -42,6 +42,8 @@ export type Plats = "kapten" | "starpom" | "borta" | "vila" | "ledig" | "slut";
 export interface Lage {
   over: boolean; time_scale: number; now: number; warmup_pending: boolean;
   room_scale: number; seats: [string, Plats][];
+  /** Havet ligger främst i världen (V2, server/varldslaget.py `pace`): takten är högst så här. */
+  tak?: number;
 }
 
 export interface Vyer {
@@ -54,10 +56,10 @@ export interface Vyer {
 
 export type Handelse = ReportDelivered | SoundHeard | OwnSoundMade | TimeScaleChanged | GameEnded;
 
-/** Båten är på väg till ett annat område (7.7, server/overfarter.py `message`): raderna till hytten, resans dygn i
- * spelets tid, och hur länge den tar i verklig tid. `vantar`: området eller världen är full, båten väntar vid kanten. */
+/** Båten är på väg till ett annat område (7.7, server/overfarter.py `message`): raderna till hytten,
+ * och hur länge den tar i verklig tid. `vantar`: området eller världen är full, båten väntar vid kanten. */
 export interface Overfart {
-  fran: string; till: string; bat: string; dygn: number; resa_s: number; kvar_s: number; vantar: boolean; rader: string[];
+  fran: string; till: string; bat: string; resa_s: number; kvar_s: number; vantar: boolean; rader: string[];
   omplacerad?: Omplacerad;                              // staben skickade båten dit (planens A4)
 }
 

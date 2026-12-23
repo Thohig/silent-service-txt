@@ -49,7 +49,8 @@ the war on the 28th, or sooner if captains open fire, in whichever sea, but neve
 A sea keeps going while you are not aboard: up to eight captains, one boat each (twelve across all four seas), with convoys, task forces and the enemy's
 hunt following their own schedule, and staff orders written from the situation. A patrol lasts two days of game time from
 when you go in. No login: the browser remembers your boat, and if you log out the starpom takes command and the boat waits
-for you. In a full sea your place can go to another captain once you have been away for more than a day. The world ends a week after the war breaks out, and then a new one starts.
+for you. If nobody has been in a sea for eight hours the staff may have moved your boat to the world's current day: the boat is as you
+left it, but the plot and the task start afresh. In a full sea your place can go to another captain once you have been away for more than a day. The world ends a week after the war breaks out, and then a new one starts.
 
 You have **one boat at a time**. Choose another sea and the menu asks once whether you leave the boat you have. To bring
 it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in

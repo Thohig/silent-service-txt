@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import FIX from "./fixturer/meny.json";
 import { avrunda, bild } from "../src/menybild";
-import { MENY, pmod, radioVid, remsaVid, stilCss } from "../src/menytext";
+import { hunna, MENY, pmod, radioVid, remsaVid, stilCss } from "../src/menytext";
 
 describe("fjärrskrivaren och radion", () => {
   it("skriver kalendern i samma takt som Textual-menyn", () => {
@@ -64,5 +64,17 @@ describe("hjälparna", () => {
     expect(stilCss("bold #f4e6c4 on #b8281c")).toBe("font-weight:700;color:#f4e6c4;background:#b8281c");
     expect(stilCss("italic #8a7a5c")).toBe("font-style:italic;color:#8a7a5c");
     expect(stilCss("")).toBe("");
+  });
+});
+
+describe("fjärrskrivaren i den gemensamma världen (V2)", () => {
+  it("skriver bara det som hänt på världens datum och i dess läge", () => {
+    const sista = (n: number) => MENY.fjarrskrivare.meddelanden[n - 1]![0];
+    expect(sista(hunna("21 oktober", "fred"))).toBe("20.10 22:40");
+    expect(sista(hunna("25 oktober", "kris"))).toBe("25.10 21:10");
+    expect(sista(hunna("28 oktober", "kris"))).toBe("28.10 02:30");
+    expect(hunna("2 november", "krig")).toBe(MENY.fjarrskrivare.meddelanden.length);
+    const n = hunna("21 oktober", "fred");
+    for (let t = 0; t < 200; t += 0.7) expect(remsaVid(t, n).index).toBeLessThan(n);
   });
 });

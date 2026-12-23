@@ -219,6 +219,19 @@ slutade. Haven talar aldrig med varandra:
   första gemensamma världen får ett nummer över alla havens. Är filen borta eller trasig senare läggs den undan
   (`varldslaget.json.olasbar-<tid>`), och läget tas ur havens `lage.json`: högsta numret, längsta världstiden, skarpaste läget.
   Världen börjar aldrig om av det.
+- **Datumet** (V2): när ett hav öppnas som ligger minst 12 h efter världens datum, och ingen kapten varit där på 8 h verklig tid
+  (`REBUILD_BEHIND_S`, `REBUILD_AWAY_S`), byggs det om på världens dag (`Area._rebuild`): ett nytt hav med de levande båtarna,
+  deras ägare och när ägarna senast var inne. `seen` ändras aldrig av det, så en övergiven plats går vidare som förut. Filen
+  från före läggs i `omraden/arkiv/<nyckel>-ombyggd-<tid>` (de 3 senaste) och gäller tills den nya är skriven: dör processen
+  innan dess byggs samma hav igen. Journalen börjar om. Raden `ombyggd` i händelseloggen; `oppnas` i `varld` säger hur långt varje
+  hav ligger efter. Är kaptenerna inne eller nyss borta rörs havet aldrig, hur långt efter det än är.
+- **Takten** (V2, ordern `varldstakt`): lobbyn sätter taket 10× på det hav som ligger främst när minst två spelare varit inne
+  det senaste dygnet och har en levande båt (`WorldState.pace`). Taket står inte i filen eller journalen; klienten får det som
+  `tak` och säger varför på platsraden.
+- **Namnen** (V2): ramen `v` bär havets båtar (`batar`: ägarens hash, namnet, senast inne) och `varlden` namnen som är upptagna
+  i de andra haven och på väg (`namn`), utan en ny `rev` när bara de ändrats.
+- **Ett hav i taget läses in** (V2): processen säger `l` när havet är laddat, och lobbyn startar nästa först då
+  (högst `START_TIMEOUT_S`). Toppen när alla hav öppnas på en gång efter en omstart: siffrorna under Kapaciteten.
 - **Tillbaka till versionen före V1:** stoppa tjänsten, flytta undan `omraden/`, `overfarter.json` och `varldslaget.json`, flytta
   `fore-varlden/omraden` och `fore-varlden/overfarter.json` till datamappen, lägg ut den gamla versionen och starta. Det som
   spelats i den gemensamma världen följer inte med. Kopian tas bara en gång: ta bort den när vägen tillbaka inte behövs.
@@ -250,7 +263,7 @@ världen (`varlden`: numret, datumet, läget, om slutet är nära och hur den f�
 per område epoken, om världen börjar om (`borjar_om`: `havet` eller `driftsattning`; ett hav som är slut med kaptener
 inne har `borjar_om_kl`, unix-tiden då det senast börjar om, och menyn visar klockslaget), läget (`lage`: fred, kris, krig),
 hur den förra epoken slutade (`forra`: epoken, skälet, datumet), hur en ny värld börjar (`nasta`: datumet och läget), havets tid, dygn (`dygn`, `dygn_av`,
-räknade som datumet) och datum och kaptenerna inne, och kaptenerna i alla områdena mot `MAX_WORLD_BOATS`. Lobbyn öppnar inget område
+räknade som datumet) och datum (inte för ett stängt hav: det kan byggas om på världens dag, V2) och kaptenerna inne, och kaptenerna i alla områdena mot `MAX_WORLD_BOATS`. Lobbyn öppnar inget område
 för det: processen skriver läget bredvid sparfilen (`omraden/<nyckel>.lage.json`) när området öppnas och varje gång
 det sparas. Inga spelare och inga nycklar; läsbar från `origins` (CORS, `Access-Control-Allow-Origin`). Klienten
 minns epoken där spelaren senast gick in (`k114.epoker` i `localStorage`) och säger i menyn om den världen har slutat.

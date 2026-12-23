@@ -22,7 +22,12 @@ på servern).
 Med `öppna` går kaptenerna i det första området ut när mätningen är klar (området sparas och stängs), och en kapten går
 in igen medan de andra spelar: minnet var `FAST_S` medan processen läser filen (toppen i området och i hela tjänsten).
 
+Med `omstart` stängs servern när mätningen är klar och startas igen med samma filer, och kaptenerna, högst 3 per hav, går in på en gång:
+minnet var `FAST_S` tills alla fått sin hälsning (V2). Med `ombyggd` är filerna då från i går: världens datum är 13 h
+längre fram och kaptenerna borta i 9 h, så att haven byggs om på världens dag när de öppnas.
+
     uv run python kalibrering/omraden_last.py [båtar per område=8] [timmar=6] [tid=10] [varm=10] [vägg_min=90] [kopior] [öppna]
+                                              [omstart] [ombyggd]
     uv run python kalibrering/omraden_last.py 4,4 6 10 10 90 kopior      # två områden med 4 båtar var, båda Karibien
     uv run python kalibrering/omraden_last.py 8,4 6 10 10 90 öppna       # tolv kaptener i två hav (7.10)
 
@@ -48,8 +53,10 @@ from pathlib import Path
 from websockets.asyncio.client import connect
 
 from kalibrering.server_matning import ORIGIN, free_port, ps
-from server.omrade import PROV_ENV, PROV_PREFIX, area_def_key
+from server import sparande
+from server.omrade import PROV_ENV, PROV_PREFIX, area_def_key, area_path
 from server.spelare import new_key
+from server.varldslaget import FILE
 from sim.chartfile import fixed_chart
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -149,9 +156,12 @@ def area_of(pid: int) -> str | None:
 
 
 async def measure(per_area: list[int], hours: float, scale: int, warm_min: float, wall_min: float,
-                  url: str, server_pid: int, copies: bool = False, reopen: bool = False) -> dict:
+                  url: str, server_pid: int, copies: bool = False, reopen: bool = False,
+                  keep: list[Bot] | None = None) -> dict:
     keys = area_keys(len(per_area), copies)
     bots = [Bot(k, i, scale) for k, n in zip(keys, per_area) for i in range(n)]
+    if keep is not None:
+        keep.extend(bots)
     until = time.monotonic() + wall_min * 60
     tasks = []
     for b in bots:                              # en i taget: lobbyn startar processen för den första
@@ -189,15 +199,58 @@ async def measure(per_area: list[int], hours: float, scale: int, warm_min: float
     return out
 
 
+def total_rss(server_pid: int) -> float:
+    """Lobbyns och områdenas minne tillsammans (MB)."""
+    out = subprocess.run(["ps", "-o", "rss=", "-p", ",".join(map(str, [server_pid, *children(server_pid)]))],
+                         capture_output=True, text=True).stdout.split()
+    return sum(map(int, out)) / 1024
+
+
+def age(data: Path, keys: list[str], hours: float = 13.0, away: float = 9.0) -> None:
+    """Filerna som om kaptenerna gått för `away` timmar sedan och världen gått `hours` timmar i ett annat hav."""
+    for k in keys:
+        path = area_path(data, k)
+        state = sparande.read(path)
+        for seat in state["seats"]:
+            if seat["seen"] is not None:
+                seat["seen"] -= away * 3600
+        sparande.write(path, state)
+    path = data / FILE
+    world = json.loads(path.read_text())
+    world["w"] += int(hours * 3600)
+    path.write_text(json.dumps(world))
+
+
+async def restart(bots: list[Bot], url: str, server_pid: int) -> dict:
+    """Alla kaptener går in samtidigt i en nystartad server: minnet som högst, och hur länge den siste väntade."""
+    bots = [b for b in bots if b.n < 3]
+    before = {id(b): b.boats for b in bots}
+    t0 = time.monotonic()
+    tasks = [asyncio.ensure_future(b.play(url, t0 + 180)) for b in bots]
+    top, hello = 0.0, {}
+    while time.monotonic() - t0 < 150:
+        top = max(top, await asyncio.to_thread(total_rss, server_pid))
+        for b in bots:
+            if b.boats > before[id(b)]:
+                hello.setdefault(id(b), time.monotonic() - t0)
+        if len(hello) == len(bots) and time.monotonic() - t0 > max(hello.values()) + 10:
+            break
+        await asyncio.sleep(FAST_S)
+    after = await asyncio.to_thread(total_rss, server_pid)
+    for t in tasks:
+        t.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+    return {"topp_allt_mb": round(top), "efter_mb": round(after), "inne": len(hello),
+            "hälsning_s": [round(x, 1) for x in sorted(hello.values())]}
+
+
 async def opening(key: str, bots: list[Bot], tasks: list, url: str, server_pid: int) -> dict:
     """Området `key` stängs (dess botar går) och öppnas ur sin fil av en av kaptenerna, medan de andra spelar."""
     def pid_of() -> int | None:
         return next((p for p in children(server_pid) if area_of(p) == key), None)
 
     def total() -> float:
-        out = subprocess.run(["ps", "-o", "rss=", "-p", ",".join(map(str, [server_pid, *children(server_pid)]))],
-                             capture_output=True, text=True).stdout.split()
-        return sum(map(int, out)) / 1024
+        return total_rss(server_pid)
 
     mine = [t for b, t in zip(bots, tasks) if b.area == key]
     first = next(b for b in bots if b.area == key)
@@ -267,7 +320,7 @@ def report(per_area, keys, scale, samples, warm, wall, bots) -> dict:
 
 
 def main() -> int:
-    flags = {"kopior", "öppna"} & set(sys.argv[1:])
+    flags = {"kopior", "öppna", "omstart", "ombyggd"} & set(sys.argv[1:])
     args = [a for a in sys.argv[1:] if a not in flags]
     per_area = [int(x) for x in (args[0] if args else "8").split(",")]
     hours = float(args[1]) if len(args) > 1 else 6.0
@@ -278,22 +331,35 @@ def main() -> int:
     data = tempfile.mkdtemp(prefix="k114-omraden-")
     start = ("import asyncio, server.granser as G\n"
              "G.lift()\n"
+             "import server.omrade as O, server.varldslaget as V\n"
+             f"O.MAX_WORLD_BOATS = max(O.MAX_WORLD_BOATS, {sum(per_area)})\n"
+             f"V.LEAD_CAP = {max(10, scale)}\n"               # mätningens takt gäller, också i det främsta havet (V2)
              "from pathlib import Path\n"
              "from server.app import run\n"
              f"asyncio.run(run('127.0.0.1', {port}, ready=lambda p: print('lyssnar', flush=True), data=Path({data!r})))\n")
     env = {**os.environ, PROV_ENV: str(len(per_area) - 1) if "kopior" in flags else "0"}
-    proc = subprocess.Popen([sys.executable, "-c", start], cwd=ROOT, env=env,
-                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    try:
-        proc.stdout.readline()                                   # "lyssnar"
-        out = asyncio.run(measure(per_area, hours, scale, warm, wall, f"ws://127.0.0.1:{port}/k114", proc.pid,
-                                  "kopior" in flags, "öppna" in flags))
-    finally:
-        proc.terminate()
+
+    def served(run) -> dict:
+        proc = subprocess.Popen([sys.executable, "-c", start], cwd=ROOT, env=env,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         try:
-            proc.wait(60)                                        # områdena sparas innan lobbyn går
-        except subprocess.TimeoutExpired:
-            proc.kill()
+            proc.stdout.readline()                               # "lyssnar"
+            return asyncio.run(run(proc.pid))
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(60)                                    # områdena sparas innan lobbyn går
+            except subprocess.TimeoutExpired:
+                proc.kill()
+
+    bots: list[Bot] = []
+    url = f"ws://127.0.0.1:{port}/k114"
+    out = served(lambda pid: measure(per_area, hours, scale, warm, wall, url, pid, "kopior" in flags, "öppna" in flags, bots))
+    for how in ("omstart", "ombyggd"):
+        if how in flags:
+            if how == "ombyggd":
+                age(Path(data), area_keys(len(per_area), "kopior" in flags))
+            out[how] = served(lambda pid: restart(bots, url, pid))
     shutil.rmtree(data, ignore_errors=True)
     print(json.dumps(out, ensure_ascii=False))
     return 0

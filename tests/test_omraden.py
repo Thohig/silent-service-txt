@@ -195,7 +195,8 @@ def test_without_a_key_nobody_gets_a_boat_and_the_area_stays_open(tmp_path):
     assert a.enter(2, KEY)[0][1] == "o" and a.owners[0] == owner(KEY)
 
 
-def test_an_area_saved_before_the_players_key_is_migrated(tmp_path):
+def test_an_area_saved_before_the_players_key_is_migrated(tmp_path, monkeypatch):
+    monkeypatch.setattr("server.omrade.EPOCH", 1)           # filen är från kodens första epok, som migreringen skriver
     path = area_path(tmp_path, "karibien")
     a = Area("karibien", path, seed=5, now=0.0)
     a.enter(1, KEY)
