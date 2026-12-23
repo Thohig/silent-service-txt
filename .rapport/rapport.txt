@@ -1,0 +1,4 @@
+sundet-in    passiv {'patrol_end': 1}  median min {'patrol_end': 45}
+sundet-in    ja     {'patrol_end': 1}  median min {'patrol_end': 45}
+13 s
+som baslinjen
