@@ -12,8 +12,8 @@ test("båten går till nästa område medan kaptenen är i hytten", async ({ pag
     const h = JSON.parse(f.hello) as { hello: Record<string, unknown> };
     return JSON.stringify({ hello: { ...h.hello, name: "B-59", code: "", token: "", area, new_boat: ny, epoch: 1 } });
   };
-  const resa = (kvar: number) => JSON.stringify({ overfart: { fran: "nord3", till: "norska", bat: "B-59", dygn: 2, resa_s: 68,
-    kvar_s: kvar, vantar: false, rader: ["B-59 går från Barents hav till Norska havet, ett och ett halvt dygn.",
+  const resa = (kvar: number) => JSON.stringify({ overfart: { fran: "nord3", till: "norska", bat: "B-59", resa_s: 68,
+    kvar_s: kvar, vantar: false, rader: ["B-59 går från Barents hav till Norska havet.",
       "Djupt och långsamt genom Björnöpassagen.", "Starpom har befälet och väcker er när vi är framme."] } });
   const inne: string[] = [];
   let framme = () => {};
@@ -37,7 +37,7 @@ test("båten går till nästa område medan kaptenen är i hytten", async ({ pag
   const lapp = page.locator(".avdelningar .lapp");
   await expect(lapp).toContainText("genom Björnöpassagen");
   await expect.poll(() => inne).toEqual(["nord3", "norska"]);
-  await expect(page.locator(".avdelningar .rumsfot")).toContainText("dygn 2 av 2");
+  await expect(page.locator(".avdelningar .rumsfot")).toContainText("B-59 · på väg");
   await expect(lapp).toBeInViewport({ ratio: 1 });
   if (process.env["BILD"]) await page.screenshot({ path: process.env["BILD"] });
   framme();

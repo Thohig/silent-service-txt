@@ -118,6 +118,7 @@ class StatusSnapshot:
     sleeping: bool = False          # kaptenen sover (snabbspolat tills han väcks)
     order_day: int | None = None    # orderns dag i oktober 1962 (almanackan i hytten)
     days: int = 0                   # midnätter sedan starten (clock är redan inom dygnet)
+    date: str | None = None         # dagens datum, färdigt: "2 november" (almanackan i webbklientens hytt)
     decision: str | None = None     # förslaget starpom bett kaptenen besluta om (hytten)
     decision_why: str | None = None   # ... som stationen sa det (utan tilltal och ja-order)
     door: str | None = None         # hyttdörren: steps (någon utanför), ajar (ordonnansen), open (kaptenen går)
@@ -231,7 +232,7 @@ class Game:
             env.showers.rng = self.rng_for("showers")
         if env.date is None:                 # datumet ur orderns DATUM-rad (solen och månen)
             day = order_day(scenario.secret_order or "")
-            env.date = (1962, 10, day) if day else None
+            env.date = (1962, 10, day) if day and day <= 31 else (1962, 11, day - 31) if day else None
         self.crew: dict[Role, CrewMember] = scenario.crew
         self.start_clock = scenario.start_clock
         self.secret_order = scenario.secret_order

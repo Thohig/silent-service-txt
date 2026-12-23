@@ -27,8 +27,8 @@ interface Sock {
   skickat: Record<string, unknown>[]; readyState: number; send(t: string): void; close(code?: number, reason?: string): void;
 }
 
-const resa = (over: Partial<Overfart> = {}): Overfart => ({ fran: "nord3", till: "norska", bat: "B-59", dygn: 2, resa_s: 60,
-  kvar_s: 60, vantar: false, rader: ["B-59 går från Barents hav till Norska havet, ett och ett halvt dygn.",
+const resa = (over: Partial<Overfart> = {}): Overfart => ({ fran: "nord3", till: "norska", bat: "B-59", resa_s: 60,
+  kvar_s: 60, vantar: false, rader: ["B-59 går från Barents hav till Norska havet.",
     "Djupt och långsamt genom Björnöpassagen.", "Starpom har befälet och väcker er när vi är framme."], ...over });
 
 function halsning(area: string, ny: boolean): string {
@@ -71,7 +71,7 @@ describe("överfarten", () => {
     const v = forsta.vy as Avdelningar;
     expect(v.lapp.hidden).toBe(false);
     expect(v.lapp.textContent).toContain("genom Björnöpassagen");
-    expect(v.fot.textContent).toContain("dygn 1 av 2");
+    expect(v.fot.textContent).toContain("B-59 · på väg");
     expect(v.el.textContent).not.toMatch(/S-\d/);
     expect(senasteBat(minne, S)).toMatchObject({ omrade: "norska", pavag: true });
     sockets[0]!.close(1000, "båten har lämnat området");
@@ -81,7 +81,7 @@ describe("överfarten", () => {
     expect(sockets[1]!.skickat[0]).toMatchObject({ op: "enter", area: "norska" });
     ta(sockets[1]!, { overfart: resa({ kvar_s: 59 }) });
     vi.advanceTimersByTime(35_000);
-    expect(v.fot.textContent).toContain("dygn 2 av 2");
+    expect(v.fot.textContent).toContain("B-59 · på väg");
     forsta.order("kurs 90");
     expect(sockets[1]!.skickat.length).toBe(1);                              // ingen order under resan
     expect(forsta.logg.el.textContent).toContain("Starpom har befälet under överfarten");

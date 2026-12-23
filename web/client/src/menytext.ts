@@ -20,10 +20,23 @@ export interface Remsa {
   tom: boolean;       // mellanrummet mellan meddelandena
 }
 
-/** Fjärrskrivaren t sekunder efter att menyn visades (ticker_at). Börjar om efter sista meddelandet. */
-export function remsaVid(t: number): Remsa {
-  t = t % F.varv_s;
-  for (let i = 0; i < F.meddelanden.length; i++) {
+/** Beredskapens nivå i den gemensamma världens läge (V2). */
+export const VARLDSNIVA = { fred: 0, kris: 2, krig: 3 } as const;
+
+/** Hur många av fjärrskrivarens meddelanden som har kommit på världens datum ("27 oktober") och i dess läge (V2). */
+export function hunna(datum: string, lage: keyof typeof VARLDSNIVA): number {
+  const dag = parseInt(datum, 10) + (datum.endsWith("november") ? 31 : 0);
+  const n = F.meddelanden.findIndex(([stampel, niva]) =>
+    parseInt(stampel as string, 10) > dag || (niva as number) > Math.max(1, VARLDSNIVA[lage]));
+  return n < 0 ? F.meddelanden.length : Math.max(1, n);
+}
+
+/** Fjärrskrivaren t sekunder efter att menyn visades (ticker_at). Börjar om efter sista meddelandet. `antal`: bara de
+ *  första så många (`hunna`); utan världen hela kalendern. */
+export function remsaVid(t: number, antal = F.meddelanden.length): Remsa {
+  t = t % (antal < F.meddelanden.length
+    ? F.meddelanden.slice(0, antal).reduce((s, m) => s + (m[3] as number), 0) : F.varv_s);
+  for (let i = 0; i < antal; i++) {
     const [, , text, d] = F.meddelanden[i] as [string, number, string, number];
     if (t < d) {
       const n = text.length;
@@ -32,7 +45,7 @@ export function remsaVid(t: number): Remsa {
     }
     t -= d;
   }
-  return { index: F.meddelanden.length - 1, tecken: 0, skriver: false, tom: true };
+  return { index: antal - 1, tecken: 0, skriver: false, tom: true };
 }
 
 export function meddelande(r: Remsa): { stampel: string; niva: number; text: string } {

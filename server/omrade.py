@@ -20,7 +20,7 @@ Delarna:
   och sedan texten, sorterna `o` (skicka till anslutningen), `e` (fel: stäng anslutningen), `f` och `k` (en båt har lämnat området, eller kommit in,
   `server/overfarter.py`), `t` (en frånvarande kaptens plats har gått till en annan, `server/overgivna.py`), `b` (kaptenen på
   anslutningen har förlorat sin plats och inte fått veta det: ingen ny båt, lobbyn säger det), `w` (området är
-  fullt: båten väntar vid kanten), `m` (kaptenerna har röstat för att en båt omplaceras, `server/omplacering.py`) och `x` (sparat, stänger).
+  fullt: båten väntar vid kanten), `l` (området är laddat: lobbyn startar nästa), `m` (kaptenerna har röstat för att en båt omplaceras, `server/omplacering.py`) och `x` (sparat, stänger).
   Allt annat som skrivs till stdout går till stderr. Tar stdin slut (lobbyn borta) eller kommer SIGTERM/SIGINT:
   spara och sluta. Området sparas också när en kapten går och var 5:e spelminut (`SAVE_EVERY_GAME_S`), så att en
   process som dödas (minnet, systemd) bara förlorar det senaste. En rad som inte går att läsa hoppas över; faller
@@ -46,6 +46,8 @@ till klienten: det bygger havets sanning (kalendern, konvojerna, botten). Hälsn
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import gc
 import json
 import math
 import os
@@ -63,11 +65,13 @@ from sim.net import IDLE_LEAVE_S, SHARED_SCALE_CAP, Clock, Room, Seat
 from sim.ownship import boat_name
 from sim.sea import Sea
 from sim.state import EPOCH
+from sim.weapons import Torpedo
 
 from . import handelser, sparande
 from .handelser import EventLog, Stay, Watch, short
 from .omplacering import Moves
 from .spelare import NO_KEY, owner, valid_key
+from .varldslaget import REBUILD_AWAY_S, REBUILD_BEHIND_S
 
 FORMAT = "k114-omrade"
 VERSION = 9                     # 2 (M5.2): båten hör till spelarens nyckel (`owner`), inte till platsens; 3 (M5.5): epoken;
@@ -78,7 +82,7 @@ VERSION = 9                     # 2 (M5.2): båten hör till spelarens nyckel (`
                                 # nummer i epoken (`kaptener`); 9 (V1): händelserna till världens läge (`handelser`), och
                                 # `epoch` är världens nummer (`server/varldslaget.py`)
 CLOSE_TIMEOUT_S = 20.0          # så länge väntar lobbyn på att ett område sparat och stängt
-START_TIMEOUT_S = 30.0
+START_TIMEOUT_S = 60.0          # så länge väntar lobbyn högst på att ett område laddats innan den startar nästa (V2)
 ASK_TIMEOUT_S = 60.0            # lobbyns fråga om en spelares båt: processen kan behöva starta och läsa filen först
 SAVE_EVERY_GAME_S = 300.0       # området sparas under spelet var 5:e spelminut (en process kan dö utan att hinna spara)
 SAVE_MIN_REAL_S = 30.0          # … men högst var 30:e verklig sekund (i hög tidskomprimering)
@@ -101,7 +105,8 @@ HARBOR_ENV = "K114_HAMNEN"
 # Epoken, havets datum och kaptenerna inne frågar menyn servern om (`Areas.status`, `/k114/omraden`).
 SEA_RULES = ("Upp till åtta kaptener, en båt var, och havet går vidare också när ni inte är ombord. Loggar ni ut tar starpom "
              "befälet, och båten väntar på er; är havet fullt kan er plats gå till en annan kapten när ni varit borta i ett "
-             "dygn. Patrullen är två dygn från det ni går in. ")
+             "dygn. Har ingen varit i havet på åtta timmar kan staben ha flyttat er till världens dag. "
+             "Patrullen är två dygn från det ni går in. ")
 # hur världen börjar, samma för alla haven (V1, `epok.WORLD_DAY`; testet jämför)
 FROM_PEACE = ("Alla hav har samma läge: världen börjar i fred den 21 oktober, krisen kommer den 22 och kriget den 28, eller "
               "tidigare om kaptenerna skjuter, i vilket hav det än är.")
@@ -159,6 +164,8 @@ ENDS = {"epoch_over": "krigsslut"}
 RESTARTING = "området startas om: gå in igen om en stund"          # `k114-admin starta-om` (klienten försöker igen)
 # planens A3: en kapten som inte rört något på `IDLE_LEAVE_S` (klienten försöker inte igen: `web/client/src/anslutning.ts`)
 IDLE_LEFT = f"ingen order och ingen tangent på {int(IDLE_LEAVE_S // 60)} minuter: starpom har befälet, och båten väntar på er"
+# till den som inte går in igen genast (V2): när staben flyttar båten (`Area._behind`)
+IDLE_LEFT += (f". Är alla borta i {int(REBUILD_AWAY_S // 3600)} timmar kan staben flytta den till världens dag")
 
 # det som kan gå fel i en sparfil som går att läsa men har fel form (en bugg i det som skrev den)
 SHAPE_ERRORS = (ValueError, KeyError, TypeError, AttributeError)
@@ -238,14 +245,15 @@ class AreaFull(Exception):
     """Lobbyns nej: området eller världen har så många båtar som servern bär."""
 
 
-def build_area(key: str, rng: random.Random, led: bool = False) -> list:
-    """Områdets scenarier, ett per båt i samma värld: världspatrullen (`sim/scenario/varld.py`). `led`: lobbyn bestämmer
-    världens läge (V1)."""
+def build_area(key: str, rng: random.Random, state: dict | None = None) -> list:
+    """Områdets scenarier, ett per båt i samma värld: världspatrullen (`sim/scenario/varld.py`). `state`: världens läge ur
+    lobbyn (V1), som havet följer; det börjar på världens dag (V2)."""
     from sim.area import AREAS
     from sim.epok import EPOCH_AREAS
     from sim.scenario.varld import world_patrol_room
     k = area_def_key(key)
-    return world_patrol_room(rng, AREAS[k], boats=BOATS, epoch=k in EPOCH_AREAS and BOATS > 1, led=led)
+    return world_patrol_room(rng, AREAS[k], boats=BOATS, epoch=k in EPOCH_AREAS and BOATS > 1, led=state is not None,
+                             state=state)
 
 
 def data_dir() -> Path:
@@ -304,7 +312,8 @@ class Area:
         # epokens händelser och uppgångar som gåtts igenom. Sparas innan de skickas
         self.reports: list[dict] = []
         self.counted = [0, 0]
-        self._up_t, self._up_w, self._unsaved = -1e9, -1, False
+        self._up_t, self._up_w, self._up_boats, self._unsaved = -1e9, -1, {}, False
+        self.rebuilt = False                        # havet byggdes om på världens dag när det öppnades (V2, `_rebuild`)
         # ägarna (SHA-256) i tidigare epoker som inte fått veta att deras värld slutat, med skälet ("havet",
         # "driftsattning"): en kapten som är borta under två epoker får veta det när han kommer tillbaka
         self.former: dict[str, str] = {}
@@ -351,6 +360,12 @@ class Area:
         self._mark_saved_t = -1e9
         self._write_summary()
         self.watch = Watch(self)
+        if self.rebuilt:                            # sist: tills det nya havet är skrivet gäller den gamla filen
+            try:
+                self.store.keep_rebuilt()
+                self.save()
+            except OSError as e:                    # den gamla filen gäller än: nästa sparning, eller nästa öppning
+                print(f"{key}: kunde inte spara det ombyggda havet: {e}", file=sys.stderr)
 
     def addr_of(self, n: int) -> str | None:
         """Adressen (hashen) till kaptenen som är inne på båt n, eller None."""
@@ -394,6 +409,12 @@ class Area:
                 for bad in store.files():           # huvudfilen gick inte att läsa: den står kvar i arkivet
                     print(f"{bad}: läst ur kopian {path.name} i stället", file=sys.stderr)
                     store.set_aside(bad, "olasbar")
+            if self._behind(sea, state):
+                rows = self._boats_to_move(sea, state)
+                began = sea_date(self.key, state.get("sea_s") or 0, state.get("start"), _began_clock(self.key, state))
+                raw = first = sea = state["sea"] = None     # det gamla havet ur minnet innan det nya byggs
+                gc.collect()
+                return self._rebuild(state, rows, began)
             return self._resume(state, sea)
         if not tried:                               # ett område som aldrig funnits (eller vars fil tagits bort)
             self.epoch = max(store.epochs(), default=0) + 1 if self.world is None else self.world["nummer"]
@@ -410,17 +431,82 @@ class Area:
         pad = [None] * (len(room.seats) - len(seats))        # fler båtar än filen kände
         self.owners = [s["owner"] for s in seats] + pad
         self.seen = [s["seen"] for s in seats] + pad
-        self.public = state.get("public", self.public)
-        self.epoch, self.former, self.why = state["epoch"], dict(state["former"]), state["why"]
-        self.last, self.captains = state["forra"], dict(state["kaptener"])
+        self._carry(state)
         room.journal, room.journal_seq = list(state["journal"]), state["journal_seq"]
         room.marks = list(state["marks"])
-        self._crossings(state)
-        self.reports, self.counted = [dict(r) for r in state["handelser"]["rader"]], list(state["handelser"]["raknade"])
-        self.moves.load(state.get("omplaceringar"))
+        self.counted = list(state["handelser"]["raknade"])
         self.shooters = dict(state.get("skyttar") or {})
         self._gone = [s for s in room.seats if s.claimed and not s.starpom]
         self.store.backup(sparande.BACKUP_OPEN_GAP_S)        # filen som lästes, innan den skrivs om
+        return room
+
+    def _carry(self, state: dict) -> None:
+        """Det i filen som inte är havet: samma område, också när havet byggs om (V2)."""
+        self.public = state.get("public", self.public)
+        self.epoch, self.former, self.why = state["epoch"], dict(state["former"]), state["why"]
+        self.last, self.captains = state["forra"], dict(state["kaptener"])
+        self._crossings(state)
+        self.reports = [dict(r) for r in state["handelser"]["rader"]]
+        self.moves.load(state.get("omplaceringar"))
+
+    # ------------------------------------------------------------------ på världens dag (V2)
+    def _behind(self, sea: Sea, state: dict) -> bool:
+        """Ska havet byggas om på världens dag? När det ligger minst `REBUILD_BEHIND_S` efter världens datum och ingen kapten
+        varit där på `REBUILD_AWAY_S` (verklig tid), och inget står kvar att avgöra i det: en spelares skarpa torped i
+        vattnet, en båt som staben är på väg att kalla hem (`goals.PeaceShot`, `NuclearFired`: kaptenen ska se sin
+        slutrapport), eller en som just lämnat havet och inte är packad (`_departures`). Då byggs det om nästa gång."""
+        world = sea.world
+        ep = world.epoch
+        if self.world is None or ep is None or world.outcome is not None or \
+                self.world["w"] - ep.base_s - world.time < REBUILD_BEHIND_S:
+            return False
+        if time.time() - max((s["seen"] for s in state["seats"] if s["seen"] is not None), default=0.0) < REBUILD_AWAY_S:
+            return False
+        if any(isinstance(v, Torpedo) and v.side == "own" and not v.spec.exercise and not v.done for v in world.contacts):
+            return False
+        tried = {*ep.peace_shots, *world.mission.get("nuclear_by", {})}
+        return not any(s["owner"] is not None and (
+            g.boat.id in tried and not g.over or (world.boat_outcome(g.boat.id) or {}).get("outcome") == "transferred")
+            for s, g in zip(state["seats"], sea.games))
+
+    @staticmethod
+    def _boats_to_move(sea: Sea, state: dict) -> list[tuple[str, float | None, dict]]:
+        """De levande båtarna med ägare: (ägaren, när den senast hade sin kapten, packningen)."""
+        from sim.scenario.inpassering import rebuilt
+        return [(s["owner"], s["seen"], rebuilt(g)) for s, g in zip(state["seats"], sea.games)
+                if s["owner"] is not None and not g.over]
+
+    def _rebuild(self, state: dict, rows: list[tuple[str, float | None, dict]], began: str) -> Room:
+        """Ett nytt hav på världens dag, med båtarna på områdets inträdesplatser (V2). Skick, last, namn, patrulltid och stabens
+        order om ett annat område följer med (`inpassering.rebuilt`), och `seen` är oförändrad: annars räknades en
+        frånvarande aldrig som borta (`_abandoned`). Plotten, loggboken, uppgiften och journalen börjar om. Fröet följer av
+        det gamla och av dagen: dör processen innan filen är skriven blir det samma hav nästa gång. Sparas sist i `__init__`."""
+        world = self.world
+        seed = random.Random(f"{state['seed']}:ombyggd:{world['w']}").randrange(1_000_000)
+        room = self._build(seed)
+        self._carry(state)
+        for r in self.reports:                      # händelserna är från det gamla havet: bara att skicka klart
+            r["i"] = -1
+        self.reports = [r for r in self.reports if r["kvitt"] < r["rev"]]
+        home = [g.scenario.boat_name for g in room.games]
+        rows = sorted(rows, key=lambda row: row[2]["name"] not in home)     # först de som har en plats med sitt namn
+        for h, seen, bag in rows:
+            free = [i for i, o in enumerate(self.owners) if o is None]
+            n = next((i for i in free if home[i] == bag["name"]), free[-1])
+            renew_boat(room, n, bag)
+            self.owners[n], self.seen[n] = h, seen
+        for n, g in enumerate(room.games):          # omplacerad (A4) och inte ute än: starpom för den dit staben sagt
+            bag = g.scenario.arrival
+            if bag is not None and bag.get("moved") and bag.get("transfer"):
+                seat = room.seats[n]
+                g.sea.wake(n, fresh=True)
+                seat.claimed, seat.starpom, seat.starpom_t = True, True, g.now
+                room.move_out(n, bag["transfer"], bag["moved"])
+        room.journal.clear()                        # uppspelningen börjar i det nya havets fil
+        self.rebuilt = True
+        now = sea_date(self.key, 0, room.games[0].world.epoch.start, room.games[0].start_clock)
+        self.events.write("ombyggd", omrade=self.key, epok=self.epoch, fran=began, till=now, batar=len(rows))
+        print(f"{self.key}: ombyggt från {began} till {now}, {len(rows)} båtar", file=sys.stderr)
         return room
 
     def _new_epoch(self, seed: int, old: dict | None, why: str, world=None) -> Room:
@@ -476,12 +562,16 @@ class Area:
     @staticmethod
     def _orders(msg: dict) -> dict:
         """Det i världens läge som ändrar havet, för rummet och dess journal."""
-        return {k: msg[k] for k in ("lage", "steg", "nyheter", "slut_w", "slut_nara")}
+        return {**{k: msg[k] for k in ("lage", "steg", "nyheter", "slut_w", "slut_nara")}, "namn": list(msg.get("namn") or ())}
 
     def world_state(self, msg: dict) -> list[tuple[int, str, str]]:
-        """Ordern `varlden`: hela läget. Samma eller äldre `rev` gör inget. Är det en ny värld (`nummer`) hör havet till den
+        """Ordern `varlden`: hela läget. Samma eller äldre `rev` gör inget, utom att namnen i de andra haven kan vara nya. Är det en ny värld (`nummer`) hör havet till den
         gamla: är någon inne spelar han klart (`_ending`), annars börjar det om nu."""
         if self.world is None or msg["rev"] <= (self.next_world or self.world)["rev"]:
+            if self.world is not None and self.next_world is None and msg["rev"] == self.world["rev"] and \
+                    msg.get("namn") != self.world.get("namn"):
+                self.world = msg
+                self.room.world_state(self._orders(msg))
             return []
         if msg["nummer"] > self.epoch:
             self.next_world = msg
@@ -510,7 +600,7 @@ class Area:
                                  "rev": 1, "kvitt": 0})
         self.counted = [len(ep.incidents), len(ep.calms)]
         for r in self.reports:
-            if r["slag"] == "skott":
+            if r["slag"] == "skott" and r["i"] >= 0:            # -1: ur havet före en ombyggnad (V2)
                 x = ep.incidents[r["i"]]
                 now = {"skott": x.shots, "sankt": x.sunk, "vikt": x.weight}
                 if any(r[k] != v for k, v in now.items()):
@@ -518,11 +608,11 @@ class Area:
                     new = True
         t, last = self.room.games[0].world.time, {x.boat: i for i, x in enumerate(ep.incidents)}     # det som kan växa än
         self.reports = [r for r in self.reports if r["kvitt"] < r["rev"] or r["slag"] == "skott"
-                        and last[ep.incidents[r["i"]].boat] == r["i"] and t - ep.incidents[r["i"]].last_t <= 2 * INCIDENT_GAP_S]
+                        and r["i"] >= 0 and last[ep.incidents[r["i"]].boat] == r["i"] and t - ep.incidents[r["i"]].last_t <= 2 * INCIDENT_GAP_S]
         return new
 
     def world_up(self, now: bool = False) -> list[tuple[int, str, str]]:
-        """Ramen `v` till lobbyn: världens nummer, havets världstid och händelserna som inte är kvitterade, högst var
+        """Ramen `v` till lobbyn: världens nummer, havets världstid, båtarna som har en ägare (V2) och händelserna som inte är kvitterade, högst var
         `WORLD_EVERY_S` (`now`: genast). En ny händelse sparas med havet innan den skickas."""
         real = time.monotonic()
         if self.world is None or self.next_world is not None or not now and real - self._up_t < WORLD_EVERY_S:
@@ -538,11 +628,25 @@ class Area:
             self._unsaved = False
         waiting = sorted((r for r in self.reports if r["kvitt"] < r["rev"]), key=lambda r: r["t"])
         w = self._world_t()
-        if not waiting and w == self._up_w:
+        boats = self.owners_live()
+        if not waiting and w == self._up_w and boats == self._up_boats:
             return []
-        self._up_w = w
+        self._up_w, self._up_boats = w, boats
+        seen = self._seen_live(boats)
         return [(-1, "v", json.dumps({"nummer": self.epoch, "w": w, "handelser": [
-            {k: v for k, v in r.items() if k not in ("i", "kvitt", "t")} for r in waiting]}, ensure_ascii=False))]
+            {k: v for k, v in r.items() if k not in ("i", "kvitt", "t")} for r in waiting],
+            "batar": {h: [name, seen[h]] for h, name in boats.items()}}, ensure_ascii=False))]
+
+    def _seen_live(self, boats: dict[str, str]) -> dict[str, float]:
+        """När ägarna till `boats` (`owners_live`) senast var ombord (unix-tid); en båt på väg ut: nu."""
+        now = time.time()
+        return {h: now for h in boats} | {o: self.last_seen(n, now) or 0.0 for n, (o, g) in
+                                          enumerate(zip(self.owners, self.room.games)) if o in boats and not g.over}
+
+    def pace(self, cap: int | None) -> None:
+        """Ordern `varldstakt` (V2): så fort får havet gå högst, eller None. Varken i journalen eller i filen: takten som
+        havet gick i står där (`takt`), och lobbyn säger taket igen när området öppnas."""
+        self.room.world_cap = cap
 
     def _world_t(self) -> int:
         """Havets världstid W."""
@@ -569,6 +673,7 @@ class Area:
         self.conns.clear()
         self.addrs.clear()
         self.save()
+        cap = self.room.world_cap
         seed = random.Random(f"{self.room.seed}:epok{self.epoch}").randrange(1_000_000)
         world = self.room.games[0].world
         why = _why_over(world)
@@ -578,6 +683,7 @@ class Area:
         self.room = self._end_epoch(seed, self.epoch, self.former, self.owners, why, _ended_date(self.key, world))
         if self.world is not None:
             self.room.world_state(self._orders(self.world))
+        self.room.world_cap = cap
         self.moves.restart()
         self.clock = Clock(self.room.step, self.conns.values, now=self.clock.last)
         self._saved_game_t = self.room.games[0].now
@@ -616,7 +722,7 @@ class Area:
 
     def _build(self, seed: int) -> Room:
         from sim.game import Game
-        scenarios = build_area(self.key, random.Random(seed), self.world is not None)
+        scenarios = build_area(self.key, random.Random(seed), self.world)
         sea = Sea(scenarios[0].world)
         room = Room(self.key, seed, games=[Game(sc, seed=seed, sea=sea) for sc in scenarios],
                     shared_cap=SHARED_SCALE_CAP)
@@ -1144,7 +1250,7 @@ class Area:
         world, over = self.room.games[0].world, self._sea_over()
         last = {"epok": self.epoch, "skal": _why_over(world), "datum": _ended_date(self.key, world)} if over else self.last
         return {"epoch": self.epoch, "code_epoch": EPOCH, "sea_s": int(world.time), "sea_end_s": world.sea_end,
-                "over": over, "owners": self.owners_live(), "plats_fran": self.place_from(),
+                "over": over, "owners": (owners := self.owners_live()), "sedda": self._seen_live(owners), "plats_fran": self.place_from(),
                 "vilar": self._captains_rest(), "start": self._start(), "start_klocka": self._start_clock(), "forra": last,
                 **({"varld": {"w": self._world_t(), **{k: self.world[k] for k in ("rev", "lage", "steg")}}}
                    if self.world is not None else {}),
@@ -1358,6 +1464,8 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                                         bool(msg.get("besked", True)), msg.get("omplacerad"), msg.get("samma"), msg.get("kapten")))
                     elif op == "varlden":           # världens läge (V1)
                         emit(area.world_state(msg))
+                    elif op == "varldstakt":        # taket för takten (V2)
+                        area.pace(msg["tak"])
                     elif op == "kvitto_handelser":  # lobbyn har händelserna
                         area.acked(msg["handelser"])
                     elif op == "omplacera":         # lobbyn har spärrat kaptenen och valt området (A4)
@@ -1387,6 +1495,8 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                     print(f"{area.key}: order {row[:200]!r}: {type(e).__name__}: {e}", file=sys.stderr)
         finally:
             stop.set()                              # stäng, eller lobbyn är borta: alltid sparat
+
+    emit([(-1, "l", "")])                           # laddat: lobbyn får starta nästa
 
     async def clock() -> None:
         try:
@@ -1441,6 +1551,8 @@ class AreaProcess:
         komma tillbaka; barred(ägaren): när den som omplacerats får begära och rösta igen.
         world (`varldslaget.WorldState`), heard(området, ramen `v`): den gemensamma världen (V1); None: havet är för sig."""
         self.world, self.heard = world, heard
+        self.cap: int | None = None                 # taket för takten som processen fick det senast (V2)
+        self.loaded = asyncio.Event()               # processen har läst eller byggt sitt hav (V2), eller är borta
         self.number: int | None = None              # världens nummer i havet, som processen sade det senast
         self.key, self.path, self.seed, self.deliver = key, path, seed, deliver
         self.recalled, self.departed, self.arrived, self.taken = recalled, departed, arrived, taken
@@ -1469,7 +1581,14 @@ class AreaProcess:
         if self.world is not None:
             if self.number is None:
                 self.number = self.world.number     # havet byggs i den här världen
-            self._send(self.world.message())
+            self._send(self.world.message(self.key))
+
+    def tell_pace(self) -> None:
+        """Ordern `varldstakt`, bara när taket ändrats."""
+        cap = self.world.pace(self.key) if self.world is not None and not self.old_world else None
+        if cap != self.cap:
+            self.cap = cap
+            self._send({"op": "varldstakt", "tak": cap})
 
     @property
     def old_world(self) -> bool:
@@ -1485,6 +1604,8 @@ class AreaProcess:
                     fut = self._asks.pop(c, None)
                     if fut is not None and not fut.done():
                         fut.set_result(json.loads(text))
+                elif kind == "l":
+                    self.loaded.set()
                 elif kind == "v":
                     try:
                         self.number = json.loads(text)["nummer"]
@@ -1542,6 +1663,7 @@ class AreaProcess:
             self.conns.clear()
             self.aboard.clear()
             self.done.set()
+            self.loaded.set()
 
     def _send(self, msg: dict) -> None:
         if self.proc is None or self.proc.stdin is None or self.proc.stdin.is_closing():
@@ -1641,6 +1763,7 @@ class Areas:
         self.rng = rng or random.Random()
         self.open: dict[str, AreaProcess] = {}
         self._lock = asyncio.Lock()
+        self._loading: AreaProcess | None = None    # processen som startades senast: nästa väntar tills den är laddad (V2)
         limit = memory_limit()
         self.low_memory = limit is not None and limit < WORLD_MEMORY
         if self.low_memory:
@@ -1695,11 +1818,17 @@ class Areas:
                 world.read_sea(key, sparande.Store(area_path(self.root, key), key).read_summary())
                 if world.rev != rev:
                     self.tell_world()
+                world.note_gap("oppnas", key)
+            if self._loading is not None:           # ett hav i taget läses in: minnet är som störst då
+                with contextlib.suppress(asyncio.TimeoutError):
+                    await asyncio.wait_for(self._loading.loaded.wait(), START_TIMEOUT_S)
             p = AreaProcess(key, area_path(self.root, key), self.rng.randrange(1_000_000), self.deliver,
                             self.recalled, self.departed, self.arrived, self.taken, self.moved, self.barred, self.same,
                             world, self._heard)
             await p.start()
+            self._loading = p
             self.open[key] = p
+            p.tell_pace()
         return p
 
     # ------------------------------------------------------------------ den gemensamma världen (V1)
@@ -1712,6 +1841,9 @@ class Areas:
         acks, changed = self.world.heard(key, msg)
         if changed:
             self.tell_world()
+        for p in self.open.values():
+            if not p.done.is_set():
+                p.tell_pace()
         return acks
 
     def tell_world(self) -> None:
@@ -1882,13 +2014,17 @@ class Areas:
                         "forra": s.get("forra")}
                 if world is not None and not self._is_open(key):
                     row["lage"] = world.phase
+                    for k in ("datum", "dygn", "dygn_av"):      # havet flyttas till världens dag: dess gamla säger inget (V2)
+                        del row[k]
                 if restart == "havet" and inne and isinstance(s.get("omstart_t"), (int, float)):
                     row["borjar_om_kl"] = int(s["omstart_t"])       # unix-tid: klienten visar klockslaget (7.8)
             elif store.candidates() and not self._old(key, store.read_summary()):                # en fil från före 5.6, utan läge: epoken syns när någon gått in
                 row |= {"epok": None, "borjar_om": None}
             else:                                   # ingen har varit här (eller filen är borta): en ny värld
                 row |= {"epok": world.number if world is not None else max(store.epochs(), default=0) + 1, "borjar_om": None, "ny": True, "ledig": True,
-                        "vilar": True, "datum": sea_date(key, 0)}
+                        "vilar": True}
+                if world is None:
+                    row["datum"] = sea_date(key, 0)
             out.append(row)
         return {"omraden": out, "kaptener": self.boats(), "max": self.max_boats,
                 **({"varlden": self.world.status()} if self.world is not None else {})}

@@ -171,10 +171,16 @@ class Epoch:
     defended: dict[str, int] = field(default_factory=dict)  # båtens id → dess senaste skott i självförsvar
 
     @classmethod
-    def begin(cls, key: str, led: bool = False) -> Epoch:
-        """Havet i en ny värld: den 21 oktober, i fred."""
-        a = EPOCH_AREAS[key]
-        return cls(key, start=a.date, start_clock=a.start_clock, led=led)
+    def begin(cls, key: str, led: bool = False, state: dict[str, Any] | None = None) -> Epoch:
+        """Havet i en ny värld: den 21 oktober, i fred. `state` (V2, ordern `varlden`): havet börjar på världens dag (`w`, hela
+        minuter), med dess läge och steg; krisen eller kriget kan ha gått länge (`phase_t` är då negativ)."""
+        w = int(state["w"]) // 60 * 60 if state is not None else 0
+        day, clock = local_time(key, w)
+        ep = cls(key, start=date_text(day), start_clock=clock, led=led)
+        if state is not None:
+            ep.phase, ep.steps = state["lage"], ep._steps(state)
+            ep.phase_t = min(0, ep._began(ep.phase))
+        return ep
 
     # ------------------------------------------------------------------ tiden
     @property
@@ -214,25 +220,41 @@ class Epoch:
     def at_war(self) -> bool:
         return self.phase == WAR
 
+    def _steps(self, state: dict[str, Any]) -> list[dict[str, Any]]:
+        """Världens steg i havets tid."""
+        base = self.base_s
+        return [{"phase": s["lage"], "t": s["w"] - base, "boats": [list(b) for b in s["batar"]], "shots": s["skott"],
+                 "sunk": s["sankt"]} for s in state["steg"]]
+
+    def _began(self, phase: str) -> int:
+        """När läget började, i havets tid: steget dit, annars kalenderns."""
+        if phase == PEACE:
+            return 0
+        return next((s["t"] for s in self.steps if s["phase"] == phase), self.at_phase(phase))
+
     def quarantine_known(self, now: int) -> bool:
         """Kom karantänen efter kalendern, den 22, och är det en senare dag? Då säger ordern till en båt som går in när det var."""
         tipped = any(s["phase"] == CRISIS and s["boats"] for s in self.steps)
         return self.phase == CRISIS and not tipped and self.day(now) > CRISIS_DAY
 
     def open(self, world: World, theatre: WorldTheatre) -> None:
-        """Havet börjar (innan båtarna läggs ut): i kris är beredskapen höjd, det av krisens händelser som redan skett är
-        gjort, tyst (`WorldTheatre.already`), och resten kommer på sin tid."""
-        if self.phase != CRISIS:
+        """Havet börjar (innan båtarna läggs ut): i kris och krig är beredskapen höjd, det av lägenas händelser som redan skett
+        är gjort, tyst (`WorldTheatre.already`), och resten kommer på sin tid. Dagarna räknas från när läget började, som i
+        ett hav som var öppet då (`_turn`); krisens händelser som kriget hann före blev aldrig av."""
+        if self.phase == PEACE:
             return
         rng = random.Random(theatre.rng.random())
-        theatre.already(world, CRISIS)
-        for c in self.events(CRISIS):
-            t, seed = self.at((c.day, c.clock)), rng.random()
-            if t <= 0:
-                theatre.already(world, c.name, c, seed)
-            else:
-                self.due.append((t, c.name, seed))
-        self.due.sort()
+        war_t = self._began(WAR) if self.at_war else None
+        for phase, day in ((CRISIS, CRISIS_DAY), (WAR, WAR_DAY)):
+            if PHASES.index(phase) > PHASES.index(self.phase):
+                break
+            theatre.already(world, phase)
+            events = {c.name: c for c in self.events(phase)}
+            for t, name, seed in self._schedule(tuple(events.values()), day, self._began(phase), rng):
+                if t <= 0 and (phase == WAR or war_t is None or t < war_t):
+                    theatre.already(world, name, events[name], seed)
+                elif phase == self.phase:
+                    self.due.append((t, name, seed))
 
     # ------------------------------------------------------------------ steget
     def step(self, world: World, theatre: WorldTheatre) -> None:
@@ -366,10 +388,7 @@ class Epoch:
         """Världens läge ur lobbyn (`campaign.WorldTheatre.world_state`): läget, stegen (i alla haven, med båtens hav och
         namn) och när världen slutar. Sant om något ändrades. Går världen två steg medan havet stod still är det bara det
         sista som gäller, med ett telegram."""
-        base = self.base_s
-        steps = [{"phase": s["lage"], "t": s["w"] - base, "boats": [list(b) for b in s["batar"]], "shots": s["skott"],
-                  "sunk": s["sankt"]} for s in state["steg"]]
-        end = state["slut_w"] - base
+        steps, end = self._steps(state), state["slut_w"] - self.base_s
         changed = steps != self.steps or end != world.sea_end
         self.steps, world.sea_end = steps, end
         if PHASES.index(state["lage"]) > PHASES.index(self.phase):

@@ -20,15 +20,14 @@ from ..helo import HeloDef, HeloPatrol
 from ..entities import Vessel
 from ..entry import entries_for, neighbours, place
 from ..overfart import Leg
-from ..overfart import leg as way
-from ..ownship import BOAT_NAMES, OwnShip
+from ..ownship import BOAT_NAMES, OwnShip, boat_id, home_names
 from ..ship import ShipState
 from ..theatre import TheatreDef
 from ..traffic import TrafficGenerator
 from ..world import World
 from .common import Scenario, _crew
 from .hamnen import harbor_room, moored_boat
-from .inpassering import armament, fit, free_name
+from .inpassering import armament, fit, free_name, way_in
 
 PATROL_S = 48 * 3600                # två dygn: sedan kallar staben hem oss
 LIMIT_S = PATROL_S + 12 * 3600      # tiden är ute (har vi inte gått hem)
@@ -341,24 +340,36 @@ def epoch_outcomes(name: str, boat: str, adef: AreaDef, at_war: bool) -> dict[st
 
 
 def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int = 2, epoch: bool = False,
-                      led: bool = False) -> list[Scenario]:
+                      led: bool = False, state: dict | None = None) -> list[Scenario]:
     """Världspatrullen med flera båtar i samma område (ett `Scenario` per båt, samma `World`; `sim/sea.py`).
     Staben ger var och en sina order (`campaign.Assignment`), och patrullen slutar för var och en för sig
     (`goals.PatrolGoal`). Inte i menyn och inte ett rum än (M5): provas i `tests/test_campaign.py`. `epoch` (7.8, haven på
     servern): havet börjar när världen gör det, i fred, och följer epoken (`sim/epok.py`) i stället för områdets dag i
-    scenarierna. `led`: lobbyn bestämmer läget (`Epoch.led`)."""
+    scenarierna. `led`: lobbyn bestämmer läget (`Epoch.led`). `state` (V2, ordern `varlden`): havet börjar på världens dag,
+    med dess läge och steg, och båtarna får namn som ingen har i världens andra hav."""
     if adef.key == "kola":                          # hamnen och provturen (7.6): ingen patrull, ingen fiende
         return harbor_room(rng, boats)
     ground = adef                                   # botten och kortet är desamma i epoken (och byggda en gång)
-    ep = Epoch.begin(adef.key, led=led) if epoch else None
+    ep = Epoch.begin(adef.key, led=led, state=state) if epoch else None
     if ep is not None:
         if boats < 2:
             raise ValueError("epoken finns bara i ett hav med flera båtar")
-        adef = EPOCH_AREAS[adef.key]
+        adef = ep.adef
     size = adef.size_nm
     separate = boats > 1                            # varje båt slutar för sig (M5.4)
     # havet räcker för en båt som går in sent
     horizon = ep.horizon() if ep is not None else SEA_S if separate else LIMIT_S
+    sea_end = horizon
+    if state is not None:                           # är världen nästan slut har havet ändå en dags kalender
+        sea_end = state["slut_w"] - ep.base_s
+        horizon = max(sea_end, 86400)
+    at_war = ep.at_war if ep is not None else AT_WAR and adef.at_war
+    away = list((state or {}).get("namn") or ())
+    if ep is not None:
+        free = [n for n in dict.fromkeys((*home_names(adef.key), *BOAT_NAMES)) if n not in away]
+        names = tuple(sorted(free[:boats], key=BOAT_NAMES.index))
+    else:
+        names = BOAT_NAMES if separate else (ALONE,)
     # kustområdena (7.1, Clyde): botten och kortet (fast kort), tidvattnet och molnen ur området, först; Karibiens
     # botten (fast kort sedan 7.3) dras sist, som förut
     coast = bool(adef.seabed) and not adef.seabed_last
@@ -372,9 +383,9 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
         if adef.ice is not None:                    # packisen (7.2, Nord-3)
             extra["ice"] = adef.ice.draw(rng)
     env = adef.environment(**extra)
-    own = [OwnShip(_start_state(adef, rng), id="OWN" if k == 0 else f"OWN{k + 1}") for k in range(boats)]
+    own = [OwnShip(_start_state(adef, rng), id=boat_id(names[k]) if separate else "OWN") for k in range(boats)]
     world = World(boats=own, env=env, rng=random.Random(rng.random()), size_nm=size,
-                  patrol_end=LIMIT_S, open_ended=True, separate=separate, sea_end=horizon if separate else None,
+                  patrol_end=LIMIT_S, open_ended=True, separate=separate, sea_end=sea_end if separate else None,
                   epoch=ep)
     windows = list(range(WINDOW_FIRST_S, horizon, WINDOW_EVERY_S))
     reports = tuple(windows[::REPORT_EVERY])
@@ -382,7 +393,8 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     calendar = adef.calendar(random.Random(rng.random()), horizon)
     theatre = WorldTheatre(TheatreDef(recall_after_s=PATROL_S), random.Random(rng.random()), size,
                            adef.name, adef.start_clock, windows, air, adef=adef, calendar=calendar,
-                           report_windows=reports, at_war=AT_WAR and adef.at_war)
+                           report_windows=reports, at_war=at_war, names_away=away,
+                           news_read=[i["id"] for i in (state or {}).get("nyheter", ())])     # från före havets början
     theatre.populate(world)
     if ep is not None:
         ep.open(world, theatre)
@@ -432,10 +444,9 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     else:
         order = _order_text(WORLD_ORDERS.get(adef.key, WORLD_ORDER), adef, adef.date, windows, reports)
     name = adef.name
-    names = BOAT_NAMES if separate else (ALONE,)
     return [Scenario(world, _crew(), order.replace("K-114", names[k]), adef.start_clock,
                      radio_windows=windows, report_windows=reports, chart_seabed=chart, area_name=name, boat_name=names[k],
-                     tasks=("patrull",), nuclear_order="forbidden", at_war=AT_WAR and adef.at_war,
+                     tasks=("patrull",), nuclear_order="forbidden", at_war=at_war,
                      escape_margin_nm=ESCAPE_NM, escape_task="ut", theatre=theatre,
                      known_positions=list(known), tide_table=tide_table, light_list=adef.lights,
                      outcome_text=_outcomes(name, names[k], adef))
@@ -483,9 +494,10 @@ def renewed_boat(scenario: Scenario, rng: random.Random, n: int, old: OwnShip | 
     import dataclasses
     world = scenario.world
     # hamnens båtar har platsernas namn: dit kommer ingen från ett annat område
-    name = BOAT_NAMES[n] if scenario.trial else free_name(world, arrival["name"] if arrival is not None else BOAT_NAMES[n], old)
-    i = BOAT_NAMES.index(name)                      # namnet följer av id:t (`ownship.boat_name`)
-    base = "OWN" if i == 0 else f"OWN{i + 1}"
+    home = home_names(scenario.theatre.adef.key) if world.epoch is not None else BOAT_NAMES
+    name = BOAT_NAMES[n] if scenario.trial else free_name(world, arrival["name"] if arrival is not None else home[n], old, home,
+                                                          scenario.theatre.names_away, own=arrival is not None)
+    base = boat_id(name)                            # namnet följer av id:t (`ownship.boat_name`)
     taken = {b.id for b in world.all_boats} | set(world.boat_outcomes) | set(world.mission.get("boarded_t", {}))
     k = 2
     while f"{base}-{k}" in taken:
@@ -493,13 +505,15 @@ def renewed_boat(scenario: Scenario, rng: random.Random, n: int, old: OwnShip | 
     if scenario.trial:                              # en ny båt vid kajen, på sin plats (7.6)
         return moored_boat(world.env.seabed, n, f"{base}-{k}"), dataclasses.replace(scenario, crew=_crew())
     adef = scenario.theatre.adef if scenario.theatre is not None and scenario.theatre.adef is not None else KARIBIEN
-    leg = way(arrival["from"], arrival["to"]) if arrival is not None else None
+    leg = way_in(arrival)
     boat = OwnShip(_start_state(adef, rng, leg), id=f"{base}-{k}")
     _clear_start(boat, world, rng, neighbours(world, boat), adef, leg)
     if arrival is not None:
         fit(boat, arrival)
         arrival = {**arrival, "renamed": arrival["name"] if arrival["name"] != name else None}
         scenario.theatre.arrivals[boat.id] = arrival        # staben läser den när båten går in (`WorldTheatre.boarded`)
+        if arrival.get("used_s"):
+            world.mission.setdefault("used_s", {})[boat.id] = arrival["used_s"]
     known = scenario.known_positions
     if any(isinstance(sp, IceCamps) for sp in world.spawners):     # stationerna har drivit sedan havet började (7.2)
         names = {c.name for c in adef.stations}

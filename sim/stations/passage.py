@@ -5,8 +5,8 @@ bevakningsfartyget när provturen är anmäld) föreslår navigatören kursen mo
 vägen genom ett bevakat pass frågar starpom en gång: djupt och långsamt (ja), eller fort (nej). Sedan lämnar båten havet
 (utfallet `transferred`, bara för den båten) med starpom i befälet, och servern för den till nästa område.
 
-Framme (`Boarded` med `Scenario.arrival`, packningen) håller starpom lägesrapporten: hur lång resan var, hur det gick i
-passet och var vi är. Genomgången inför patrullen (`brief.patrol`, `harbor_officer.py`) kommer efter den, som annars.
+Framme (`Boarded` med `Scenario.arrival`, packningen) håller starpom lägesrapporten: hur det gick i passet och var vi är.
+Har havet byggts om på världens dag medan kaptenen var borta (V2, `inpassering.rebuilt`) säger han bara det. Genomgången inför patrullen (`brief.patrol`, `harbor_officer.py`) kommer efter den, som annars.
 
 Utanför världens områden (`World.separate`) gör stationen ingenting, utom att `överfart` svarar att vi inte har order om det.
 """
@@ -16,13 +16,14 @@ from dataclasses import dataclass
 
 from .. import phrases
 from .. import russian as R
+from ..broadcasts import day_now, day_words, first_day
 from ..crew import Role
 from ..events import Boarded
 from ..fmt import fmt_course, nm
 from ..geo import angle_diff
 from ..goals import TrialGoal
 from ..orders import CommandSpec, DeclineSuggestion, Order
-from ..overfart import AREA_NAMES, AREA_RU, DEEP, FAST, TASK, Leg, at_edge, days_text, hours, leg, resolve
+from ..overfart import AREA_NAMES, AREA_RU, DEEP, FAST, TASK, Leg, at_edge, leg, resolve
 from ..overview import Line
 from ..ownship import PERISCOPE_DEPTH
 from ..radiogram import RadioMessage
@@ -141,15 +142,14 @@ class PassageStation(Station):
         return None
 
     def _ask_gate(self) -> None:
-        leg, to = self._leg(), self.game.knowledge.transfer
-        self.game.say(Role.XO, "passage.ask", {"to": to, "deep_h": hours(leg, DEEP), "fast_h": hours(leg, FAST),
-                                               "order": ASK_ORDER, "made_t": self.now}, kind="suggest")
+        self.game.say(Role.XO, "passage.ask", {"to": self.game.knowledge.transfer, "order": ASK_ORDER, "made_t": self.now},
+                      kind="suggest")
 
     def _leave(self, mode: str | None) -> None:
         leg, to = self._leg(), self.game.knowledge.transfer
         mode = mode if leg.gate is not None else None
         self.leaving = (self.now + LEAVE_S, mode)
-        self.game.say(Role.XO, "passage.leaving", {"to": to, "mode": mode, "hours": hours(leg, mode)}, kind="ack")
+        self.game.say(Role.XO, "passage.leaving", {"to": to, "mode": mode}, kind="ack")
 
     # --- varje sekund -------------------------------------------------------------
     def update(self) -> None:
@@ -182,8 +182,7 @@ class PassageStation(Station):
             "PATRULLEN FORTSÄTTER DÄR.", {"tasks": (TASK,), "transfer": to}))
         mode = DEEP if self._leg().gate is not None else None
         self.leaving = (self.now + MOVED_S, mode)
-        self.game.say(Role.XO, "passage.leaving", {"to": to, "mode": mode, "hours": hours(self._leg(), mode),
-                                                   "moved": True}, kind="ack")
+        self.game.say(Role.XO, "passage.leaving", {"to": to, "mode": mode, "moved": True}, kind="ack")
 
     def _depart(self, mode: str | None) -> None:
         """Ut ur havet: utfallet är båtens eget, och resan räknas ur valet och fröet (`overfart.resolve`)."""
@@ -240,9 +239,14 @@ class PassageStation(Station):
 
     def _report_arrival(self) -> None:
         bag = self.game.scenario.arrival
+        if bag.get("rebuilt"):                  # havet byggdes om på världens dag (V2): ingen överfart
+            day = day_now(first_day(self.game.scenario), self.game.start_clock, self.now)
+            self.game.say(Role.XO, "passage.rebuilt", {"day": day, "boat": self.game.scenario.boat_name,
+                                                       "renamed": bag.get("renamed")})
+            return
         gate = leg(bag["from"], bag["to"]).gate
         self.game.say(Role.XO, "passage.arrived", {
-            "from": bag["from"], "to": bag["to"], "hours": bag["hours"], "mode": bag["mode"] if gate else None,
+            "from": bag["from"], "to": bag["to"], "mode": bag["mode"] if gate else None,
             "heard": bag["detected"], "boat": self.game.scenario.boat_name, "renamed": bag.get("renamed"),
             "armed": bag["from"] == "kola", "bound": bag.get("bound"), "waited": bool(bag.get("waited"))})
 
@@ -277,19 +281,19 @@ def _refused(d: dict) -> str:
 
 
 def _ask(d: dict) -> str:
-    return (f"Kapten, starpom. Passet är bevakat. Djupt och långsamt, eller fort? Djupt tar {days_text(d['deep_h'])}, fort "
-            f"{days_text(d['fast_h'])}. Jag föreslår djupt och långsamt; nej betyder fort.")
+    return (f"Kapten, starpom. Passet är bevakat. Djupt och långsamt, eller fort? Djupt hörs vi mindre. Jag föreslår "
+            "djupt och långsamt; nej betyder fort.")
 
 
 def _leaving(d: dict) -> str:
     how = {DEEP: " Vi går djupt och långsamt genom passet.", FAST: " Vi går fort genom passet."}.get(d["mode"], "")
     start = "Kapten, starpom. Staben omplacerar oss." if d.get("moved") else "Uppfattat, kapten."
-    return (f"{start} Vi lämnar området och går mot {AREA_NAMES[d['to']]}, {days_text(d['hours'])}.{how} Jag tar "
+    return (f"{start} Vi lämnar området och går mot {AREA_NAMES[d['to']]}.{how} Jag tar "
             "befälet, gå ni och vila.")
 
 
 def _arrived(d: dict) -> str:
-    parts = [f"Kapten, starpom. Lägesrapport. Överfarten från {AREA_NAMES[d['from']]} tog {days_text(d['hours'])}."]
+    parts = [f"Kapten, starpom. Lägesrapport. Överfarten från {AREA_NAMES[d['from']]} är klar."]
     if d["mode"] is not None:
         how = "djupt och långsamt" if d["mode"] == DEEP else "fort"
         parts.append(f"Vi gick {how} genom {_gate(d).name}.")
@@ -309,11 +313,17 @@ def _arrived(d: dict) -> str:
     return " ".join(parts)
 
 
+def _rebuilt(d: dict) -> str:
+    return (f"Kapten, starpom. Staben har flyttat oss medan ni var borta. Det är den {day_words(d['day'])}."
+            + (f" Vi har fått nytt nummer: vi är {d['boat']}, för det finns redan en {d['renamed']}." if d["renamed"] else ""))
+
+
 PHRASES = {
     "passage.refused": _refused,
     "passage.ask": _ask,
     "passage.leaving": _leaving,
     "passage.arrived": _arrived,
+    "passage.rebuilt": _rebuilt,
     "passage.suggest.course": lambda d: f"Kapten, navigatören. Vägen till {AREA_NAMES[d['to']]} går ut vid {d['edge']}, "
     f"{nm(d['dist'])} sjömil bort. Föreslår kurs {fmt_course(d['course'])}"
     + (f", fart {d['speed']} knop." if d["speed"] else "."),
@@ -325,11 +335,6 @@ PHRASES = {
 phrases.register(PHRASES)
 
 
-def _hours_ru(h: float) -> str:
-    n = max(1, round(h / 24.0))
-    return "около суток" if n == 1 else f"около {n} суток"
-
-
 def _refused_ru(d: dict) -> str:
     return {"order": f"{R.CAPTAIN}, приказа о переходе в другой район нет.",
             "far": f"{R.CAPTAIN}, штурман. До границы района ещё идти.",
@@ -339,7 +344,7 @@ def _refused_ru(d: dict) -> str:
 
 
 def _arrived_ru(d: dict) -> str:
-    return (f"{R.CAPTAIN}, старпом. Докладываю обстановку. Переход окончен, шли {_hours_ru(d['hours'])}. "
+    return (f"{R.CAPTAIN}, старпом. Докладываю обстановку. Переход окончен. "
             + ("В пути нас, вероятно, обнаружили." if d["heard"] else "Признаков обнаружения нет.")
             + f" Район: {AREA_RU[d['to']]}.")
 
@@ -348,9 +353,10 @@ RU_PHRASES = {
     "passage.refused": _refused_ru,
     "passage.ask": lambda d: f"{R.CAPTAIN}, старпом. Рубеж охраняется. Глубоко и медленно, или полным ходом? Предлагаю "
     "глубоко и медленно.",
-    "passage.leaving": lambda d: f"Есть. Начинаем переход, {_hours_ru(d['hours'])}. Командование принял, отдыхайте, "
+    "passage.leaving": lambda d: f"Есть. Начинаем переход. Командование принял, отдыхайте, "
     "товарищ командир.",
     "passage.arrived": _arrived_ru,
+    "passage.rebuilt": lambda d: f"{R.CAPTAIN}, старпом. Пока вас не было, штаб перевёл нас в другую точку района.",
     "passage.suggest.course": lambda d: f"{R.CAPTAIN}, штурман. Предлагаю курс {R.course(d['course'])} к границе района.",
     "passage.suggest.dive": lambda d: f"{R.CAPTAIN}, штурман. Граница района. Предлагаю погружение на глубину "
     f"{R.count(d['depth'], R.METER, 'acc')}.",

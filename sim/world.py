@@ -125,11 +125,15 @@ class World:
         """När båten gick in i havet (en ledig båt i ett område, `Sea.wake`); 0 för de som började med havet."""
         return self.mission.get("boarded_t", {}).get(boat_id, 0)
 
+    def used_s(self, boat_id: str) -> int:
+        """Patrulltiden båten använt i det här området innan havet byggdes om på världens dag (V2, `inpassering.rebuilt`)."""
+        return self.mission.get("used_s", {}).get(boat_id, 0)
+
     def boat_patrol_end(self, boat_id: str) -> int | None:
         """Båtens tidsgräns: `patrol_end` räknat från inträdet, högst havets egen sluttid (`sea_end`)."""
         if self.patrol_end is None:
             return None
-        end = self.boarded_t(boat_id) + self.patrol_end
+        end = self.boarded_t(boat_id) + self.patrol_end - self.used_s(boat_id)
         return min(end, self.sea_end) if self.sea_end is not None else end
 
     def tally(self, key: str, boat_id: str | None, n: int = 1) -> None:

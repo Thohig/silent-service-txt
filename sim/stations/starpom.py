@@ -31,7 +31,7 @@ from typing import Any
 
 from .. import phrases
 from .. import russian as R
-from ..broadcasts import first_day
+from ..broadcasts import day_now, day_words, first_day
 from ..crew import Role
 from ..events import BY_ROOM, Boarded, OrderIssued, Relocated, ReportDelivered
 from ..fmt import clock, count, fmt_course, kn, minutes, nm
@@ -447,10 +447,15 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         return {"command": "starpom" if self.in_command else "captain",
                 "captain_at": self.captain_at,
                 "phone": "ring" if self.ring_t is not None else "lamp" if self.lamp else None,
-                "sleeping": self.sleeping, "order_day": self.order_day, "door": self._door(),
+                "sleeping": self.sleeping, "order_day": self.order_day, "date": self._date(), "door": self._door(),
                 "decision": self._decision(),
                 "decision_why": suggestion_why(self.asking.get("why")) if self._decision() else None,
                 **self._mess_fields()}
+
+    def _date(self) -> str | None:
+        """Dagens datum i almanackan."""
+        day = day_now(self.order_day, self.game.start_clock, self.now)
+        return day_words(day) if day else None
 
     def room_items(self, at: str) -> list:
         return self._room_items() + (self._mess_cues() if at == "kojer" else [])

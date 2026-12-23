@@ -126,11 +126,11 @@ def resolve(frm: str, to: str, mode: str | None, hunted: bool, rng: random.Rando
 
 
 def trip_lines(bag: dict, waiting: str | None = None) -> list[str]:
-    """Raderna om resan i hytten medan båten är på väg (servern skickar dem till klienten). Inget om vad som hänt i
-    passet: det säger starpom framme. waiting: varför båten väntar vid kanten, `AREA` (alla platser i området är tagna) eller
+    """Raderna om resan i hytten medan båten är på väg (servern skickar dem till klienten). Inget om hur
+    många dygn den tar (haven har samma datum, och båten kommer fram på världens dag, V2), och inget om vad som hänt i passet: det säger starpom framme. waiting: varför båten väntar vid kanten, `AREA` (alla platser i området är tagna) eller
     `WORLD` (så många kaptener ombord i hela världen som servern bär)."""
     way, to = leg(bag["from"], bag["to"]), AREA_NAMES[bag["to"]]
-    out = [f"{bag['name']} går från {AREA_NAMES[bag['from']]} till {to}, {days_text(bag['hours'])}."]
+    out = [f"{bag['name']} går från {AREA_NAMES[bag['from']]} till {to}."]
     if way.gate is not None and bag.get("mode"):
         out.append(f"{'Djupt och långsamt' if bag['mode'] == DEEP else 'Fort'} genom {way.gate.name}.")
     if bag.get("moved"):
@@ -143,13 +143,3 @@ def trip_lines(bag: dict, waiting: str | None = None) -> list[str]:
     else:
         out.append("Starpom har befälet och väcker er när vi är framme.")
     return out
-
-
-def days_text(h: float) -> str:
-    """Timmarna som besättningen säger dem: "ett dygn", "ett och ett halvt dygn", "9 dygn"."""
-    half = round(h / 12.0)
-    n, rest = divmod(half, 2)
-    word = {0: "noll", 1: "ett", 2: "två", 3: "tre", 4: "fyra"}.get(n, str(n))
-    if n == 0:
-        return "ett halvt dygn" if rest else "några timmar"
-    return f"{word} och ett halvt dygn" if rest else f"{word} dygn"

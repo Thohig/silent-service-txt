@@ -48,9 +48,14 @@ BROADCASTS = [
 
 
 def order_day(order: str) -> int | None:
-    """Dagen i oktober ur orderns DATUM-rad ("DATUM: 24 OKTOBER 1962" ⇒ 24)."""
-    m = re.search(r"DATUM:\s*(\d+)\s+OKTOBER", order.upper())
-    return int(m.group(1)) if m else None
+    """Dagen räknad från oktober ur orderns DATUM-rad ("DATUM: 24 OKTOBER 1962" ⇒ 24, "2 NOVEMBER 1962" ⇒ 33)."""
+    m = re.search(r"DATUM:\s*(\d+)\s+(OKTOBER|NOVEMBER)", order.upper())
+    return int(m.group(1)) + (31 if m.group(2) == "NOVEMBER" else 0) if m else None
+
+
+def day_words(day: int) -> str:
+    """Dagen räknad från oktober som den skrivs: "27 oktober", "2 november" för 33."""
+    return f"{day} oktober" if day <= 31 else f"{day - 31} november"
 
 
 def first_day(scenario) -> int | None:

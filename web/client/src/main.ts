@@ -308,13 +308,11 @@ export class Klient {
       const framme = this.pavag;                   // hälsningen efter en överfart (7.7): nästa område, en ny skärm
       this.pavag = false;
       if (framme) {
-        this.skarm?.stoppaResan();
         this.skarm = null;
       }
       if (!this.skarm) {
         const lamna = () => {
           if (v.oppning.op === "enter") this.minnsBaten(a.spel, v.oppning.area);
-          this.skarm?.stoppaResan();
           this.pavag = false;
           a.lamna();
           this.m.tal.tyst();
