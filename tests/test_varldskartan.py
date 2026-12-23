@@ -355,3 +355,48 @@ def test_boats_from_an_older_world_are_not_on_the_menus_map(tmp_path):
     assert all(not b for b in w.ws.map_boats()[0].values())
     again = WorldState(tmp_path, WORLD_AREAS)                    # och lobbyn som startar om läser bara världens egna
     assert again.number == w.ws.number and all(not b for b in again.map_boats()[0].values())
+
+
+# ---------------------------------------------------------------------- passen (V4)
+def _up(v, key):
+    """Det havet säger lobbyn: tiden, händelserna och båtarna."""
+    for _, _, text in v.area(key).world_up(now=True):
+        v.world.heard(key, json.loads(text))
+
+
+def test_a_boat_in_a_pass_goes_through_it_and_the_menu_has_it(tmp_path):
+    from test_passen_pa_servern import Voyage, _sail
+    v, me, other = Voyage(tmp_path), new_key(), new_key()
+    v.enter("norska", other)
+    _up(v, "norska")
+    _, c = v.enter("nord3", me)
+    _sail(v, "nord3", c, "norska")
+    _, c = v.enter("bjorno", me, v.crossings.of(owner(me))[0])
+    a = v.area("bjorno")
+    g = a.room.games[a.conns[c].n]
+    _up(v, "bjorno")
+    mate = v.area("norska").room.games[v.area("norska")._boat_for(owner(other))].scenario.boat_name
+
+    # ordern in i passet säger var de andra är, och kartan ombord visar det och passet vi är i
+    assert f"VÅRA ANDRA BÅTAR:\n{mate} PATRULLERAR NORSKA HAVET." in g.secret_order
+    m = g.world_map()
+    assert (m.area, [(b.name, b.area) for b in m.boats]) == ("bjorno", [(mate, "norska")])
+
+    # inget samlat telegram på långvåg: bara det viktiga
+    theatre = g.scenario.theatre
+    theatre.comrades = [[mate, "norska", "clyde"]]
+    assert theatre.urgent(g.world, g.boat) == [] and theatre.pending(g.world, g.boat) == []
+
+    # de andra får veta att vi går genom passet, inte att vi patrullerar det
+    name = g.scenario.boat_name
+    assert [name, "bjorno", None] in v.world.comrades("norska")
+    # … och menyns karta har båten i passet, som inte är ett hav i listan
+    out = _areas(tmp_path, v.world).status()
+    assert out["i_pass"] == [{"nyckel": "bjorno", "batar": [{"namn": name, "slag": "spelare"}]}]
+    assert "bjorno" not in {r["nyckel"] for r in out["omraden"]}
+
+
+def test_the_words_about_a_boat_in_a_pass():
+    boats = (FleetBoat("B-59", "bjorno"), FleetBoat("B-4", "bjorno", "norska"))
+    assert fleet_text(boats, told={"B-59": ["nord3", "bjorno"]}) == (
+        "B-4 ÄR PÅ VÄG FRÅN BJÖRNÖPASSAGEN TILL NORSKA HAVET. B-59 GÅR GENOM BJÖRNÖPASSAGEN.")

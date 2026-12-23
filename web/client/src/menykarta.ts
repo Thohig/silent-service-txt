@@ -3,10 +3,11 @@
 import type { Omradena } from "./meny";
 import type { Senast } from "./minbat";
 import type { Sida } from "./sidor";
-import { type Kartbat, type Kartlage, Kartblad, V } from "./varldskarta";
+import { type Kartbat, type Kartlage, Kartblad, passvag, V } from "./varldskarta";
 
 /** Kartan ur menyns läge. `egen`: spelarens senaste båt, som webbläsaren minns den. */
 export function menylage(alla: Omradena | null | undefined, egen: Senast | null, valt: string): Kartlage {
+  const pa = (h: string) => V.hav.some((x) => x.nyckel === h) || passvag(h) !== undefined;
   const v = alla?.varlden, min = egen && !egen.slut ? egen.bat : null;
   const rad = (b: { namn: string; borta?: boolean }, hav: string, till: string | null): Kartbat =>
     ({ namn: b.namn, hav, till, ...(b.borta ? { borta: true } : {}), ...(b.namn === min ? { egen: true } : {}) });
@@ -14,8 +15,9 @@ export function menylage(alla: Omradena | null | undefined, egen: Senast | null,
     rubrik: v ? V.lage.replace("{datum}", v.datum).replace("{lage}", v.lage) : "",
     ...(alla === undefined ? { not: V.fragar } : alla === null ? { not: V.nere } : {}),
     batar: [...(alla?.omraden ?? []).flatMap((o) => (o.batar ?? []).map((b) => rad(b, o.nyckel, null))),
+      ...(alla?.i_pass ?? []).flatMap((o) => o.batar.map((b) => rad(b, o.nyckel, null))),
       ...(alla?.pa_vag ?? []).map((b) => rad(b, b.fran, b.till))]
-      .filter((b) => V.hav.some((h) => h.nyckel === b.hav) && (b.till === null || V.hav.some((h) => h.nyckel === b.till))),
+      .filter((b) => pa(b.hav) && (b.till === null || pa(b.till))),
     valt, ombord: false,
   };
 }

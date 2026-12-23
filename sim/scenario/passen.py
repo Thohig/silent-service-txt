@@ -63,11 +63,11 @@ def pass_order(epoch: Epoch, to: str | None, now: int) -> str:
 
 def pass_scenario(world: World, scenario: Scenario) -> Scenario:
     """Scenariot åt en båt som går in nu (`PassTheatre.brief`)."""
-    from .varld import ALONE
+    from .varld import ALONE, with_comrades
     ep, bag = world.epoch, scenario.arrival or {}
     order = pass_order(ep, bag.get("final") or bag.get("transfer"), world.time)
-    return dataclasses.replace(scenario, secret_order=order.replace(ALONE, scenario.boat_name), at_war=ep.at_war,
-                               start_day=ep.day(0))
+    return dataclasses.replace(scenario, secret_order=with_comrades(world, scenario, order.replace(ALONE, scenario.boat_name)),
+                               at_war=ep.at_war, start_day=ep.day(0))
 
 
 def pass_room(rng: random.Random, adef: AreaDef, boats: int = BOATS, led: bool = False,

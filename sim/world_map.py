@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .broadcasts import day_now, day_words
-from .overfart import AREA_NAMES
+from .overfart import AREA_NAMES, PASS_AREAS
 
 YEAR = 1962
 
@@ -92,6 +92,8 @@ def fleet_text(boats: tuple[FleetBoat, ...], gone: tuple[str, ...] = (), told: d
         before = told.get(b.name)
         if b.to is not None:
             key = f"ÄR PÅ VÄG FRÅN {AREA_NAMES[b.area]} TILL {AREA_NAMES[b.to]}"
+        elif b.area in PASS_AREAS:                  # ett pass (V4) är inget hav att patrullera
+            key = f"GÅR GENOM {AREA_NAMES[b.area]}"
         elif before is not None and before[1] == b.area:
             key = f"ÄR FRAMME I {AREA_NAMES[b.area]}"
         elif before is not None and before[0] != b.area:

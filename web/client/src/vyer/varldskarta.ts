@@ -3,7 +3,7 @@
 // den är öppen; kaptenen är där han är i båten. Orden, vägen tillbaka och raden i hytten: skarm.ts och avdelningar.ts.
 import { el } from "../dom";
 import type { Overfart, Spel } from "../spel";
-import { type Kartlage, Kartblad, V } from "../varldskarta";
+import { type Kartlage, Kartblad, passvag, V } from "../varldskarta";
 import type { Vy } from "./vy";
 
 export const VARLDSKARTAN = V.namn;
@@ -23,7 +23,7 @@ export function kartlage(spel: Spel, valt: string | null, sedan = 0): Kartlage {
   return {
     rubrik: m ? [m.date, m.phase].filter(Boolean).join(" · ") : "",
     not: m?.phase ? V.lage_nar.replace("{lage}", m.phase).replace("{nar}", m.phase_told) : V.lage_okant,
-    batar: [egen, ...andra], valt: valt ?? (o ? o.till : egen.hav), ombord: true,
+    batar: [egen, ...andra], valt: valt ?? (o ? (passvag(o.till) ? o.fran : o.till) : egen.hav), ombord: true,
   };
 }
 

@@ -101,6 +101,7 @@ VARLDSKARTA = {
     "egen_bort": "{bat} är på väg härifrån till {till}.",
     "bat": "{bat}: enligt staben {nar}.", "bat_nu": "{bat}.", "bat_borta": "Kaptenen är borta: {bat}.",
     "bat_hit": "{bat} är på väg hit från {fran}", "bat_bort": "{bat} är på väg till {till}",
+    "egen_pass": "Er båt, {bat}, är i {passet}.", "bat_pass": "{bat} går genom {passet}",
     "enligt": "enligt staben {nar}", "borta": "kaptenen är borta",
     "ingen": "Staben har inte sagt något om någon annan båt här.", "ingen_nu": "Ingen båt här nu.",
     "antal": ["1 båt", "{n} båtar"], "gar_till": "Härifrån går vägen till {haven}.", "genom": "{hav} genom {passet}",

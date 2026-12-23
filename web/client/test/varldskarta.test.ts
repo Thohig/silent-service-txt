@@ -57,6 +57,32 @@ describe("ritningen", () => {
     expect(pavagen(vag, undefined)).toEqual([10, 0]);
   });
 
+  it("har båtarna i passen och på halva vägen dit eller därifrån (V4)", () => {
+    const batar = [bat("B-59", "bjorno", { egen: true }), bat("B-36", "bjorno", { nar: "den 26, kl. 14.00" }), bat("B-4", "giuk", { till: "clyde" }),
+      bat("B-7", "nord3", { till: "bjorno" })];
+    for (const smal of [false, true]) {
+      const k = ritaKartan(lage(batar), smal);
+      expect(k.outerHTML).not.toMatch(/NaN|undefined/);
+      expect(k.querySelectorAll(".vk-bat").length).toBe(2);
+      expect(k.querySelectorAll(".vk-bat.egen").length).toBe(1);
+      expect(k.textContent).toContain(smal ? "B-59 +2" : "B-7 → Björnöpassagen");
+    }
+    expect(ritaKartan(lage(batar)).textContent).toContain("B-4 → Firth of Clyde");
+    const rader = ["Er båt, B-59, är i Björnöpassagen.", "B-36 går genom Björnöpassagen, enligt staben den 26, kl. 14.00."];
+    expect(havrader(lage(batar), "norska").slice(0, 2)).toEqual(rader);
+    expect(havrader(lage(batar), "nord3").slice(0, 2)).toEqual(rader);
+    expect(havrader(lage(batar), "clyde")[0]).toBe("B-4 är på väg hit från Färö-Islandspassagen.");
+    expect(havrader(lage(batar), "karibien")[0]).toBe(V.ingen);
+    // den egna båten på halva vägen: från havet till passet, och från passet till nästa hav
+    const x = (b: Kartbat) => Number(/translate\(([\d.]+)/.exec(ritaKartan(lage([b])).querySelector(".vk-bat.egen")!.getAttribute("transform")!)![1]);
+    const steg = [0, 0.5, 1].map((del) => x(bat("B-59", "nord3", { till: "bjorno", egen: true, del })));
+    const sen = [0, 0.5, 1].map((del) => x(bat("B-59", "bjorno", { till: "norska", egen: true, del })));
+    expect(steg[0]).toBeGreaterThan(steg[1]!);
+    expect(steg[1]).toBeGreaterThan(steg[2]!);
+    expect(steg[2]).toBe(sen[0]);
+    expect(sen[1]).toBeGreaterThan(sen[2]!);
+  });
+
   it("säger allt om det valda havet i text", () => {
     const k = lage([bat("B-59", "norska", { egen: true }), bat("B-36", "norska", { nar: "den 26, kl. 14.00" }),
       bat("B-4", "nord3", { till: "norska", nar: "den 27, kl. 02.00" })]);
@@ -173,6 +199,19 @@ describe("vyn ombord", () => {
     expect(egen(500).del).toBe(1);
     expect(kartlage(spel, null).valt).toBe("norska");
   });
+
+  it("visar båten i passet, och på väg dit och därifrån (V4)", () => {
+    const { skarm, spel } = ombord({ ...KARTA!, area: "bjorno" });
+    skarm.order("världskartan");
+    expect(skarm.vy!.el.querySelectorAll(".vk-bat.egen").length).toBe(1);
+    expect(skarm.vy!.el.querySelector(".vk-om")!.textContent).toContain("Er båt, B-59, är i Björnöpassagen.");
+    for (const [fran, till, valt] of [["nord3", "bjorno", "nord3"], ["bjorno", "norska", "norska"]] as const) {
+      spel.overfart = { ...RESA, fran, till };
+      expect(kartlage(spel, null).valt).toBe(valt);
+      skarm.resan(spel);
+      expect(skarm.vy!.el.querySelectorAll(".vk-bat.egen").length).toBe(1);
+    }
+  });
 });
 
 const alla: Omradena = { kaptener: 1, max: 12, varlden: { nummer: 1, datum: "26 oktober", lage: "kris", slut_nara: false, forra: null },
@@ -188,6 +227,11 @@ describe("menysidan", () => {
     expect(havrader(k).slice(0, 3)).toEqual(["Er båt, B-59, är här.", "Kaptenen är borta: B-36.", "B-4 är på väg hit från Karibien."]);
     expect(menylage(null, min, "clyde").not).toBe(V.nere);
     expect(menylage(undefined, null, "clyde").not).toBe(V.fragar);
+  });
+
+  it("visar båtarna i passen (V4)", () => {
+    const k = menylage({ ...alla, i_pass: [{ nyckel: "giuk", batar: [{ namn: "B-59", slag: "spelare" }, { namn: "B-7", slag: "spelare", borta: true }] }] }, min, "clyde");
+    expect(havrader(k)).toEqual(expect.arrayContaining(["Er båt, B-59, är i Färö-Islandspassagen.", "B-7 går genom Färö-Islandspassagen, kaptenen är borta."]));
   });
 
   it("Enter går till listan med markören på havet, Esc dit kaptenen var", async () => {
