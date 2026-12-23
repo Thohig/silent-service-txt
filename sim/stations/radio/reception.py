@@ -141,7 +141,7 @@ class ReceptionMixin:
         self.world.mission.update(msg.flags)
         if "tasks" in msg.flags:
             self.game.bus.publish(TasksOrdered(self.now, tuple(msg.flags["tasks"]),
-                                               f"telegram {self.received}"))
+                                               f"telegram {self.received}", msg.flags.get("task_until")))
         if msg.flags.get("transfer"):       # till ett annat område (7.7)
             self.game.bus.publish(TransferOrdered(self.now, msg.flags["transfer"]))
         if msg.flags.get("report_requested"):

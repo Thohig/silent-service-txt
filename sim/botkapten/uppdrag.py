@@ -208,6 +208,32 @@ class Raken(Uppdrag):
         return k.plats is not None and k.plats_nm <= 2.0
 
 
+class Svansen(Uppdrag):
+    """Skuggaren akterut (9.6): vakthavandes väg undan, och upp först när vi är fria."""
+    ord = "skaka av skuggaren"
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        return True if f.typ.startswith("off.suggest.tail") and not lage.jagade else super().svar(k, lage, f)
+
+
+class Duell(Uppdrag):
+    """Den amerikanska ubåten i sin ruta (9.6): vakthavandes sökben och radions rapport."""
+    ord = "söka upp ubåten"
+    framme_nm = 3.0
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        if f.typ.startswith(("off.suggest.duel", "radio.suggest.task_report")) and not lage.jagade:
+            return True
+        return super().svar(k, lage, f)
+
+    def ser_malet(self, lage: Lage) -> bool:
+        return False                # fartygen vi möter är inte ubåten
+
+
+class Ovningsduell(Duell):
+    ord = "övningsduell"
+
+
 class Hem(Uppdrag):
     """Hemkallelsen: ut ur området, och inget annat."""
     ord = "ta oss ut"
@@ -224,7 +250,8 @@ class Overfart(Uppdrag):
         return None
 
 
-UPPDRAG: tuple[Uppdrag, ...] = (Overfart(), Hem(), Undkom(), Inspelning(), Fyrarna(), Raken(), Anfall(), Frakt(), Foto(), Linjen(), Spaning(), Patrull())
+UPPDRAG: tuple[Uppdrag, ...] = (Overfart(), Hem(), Undkom(), Svansen(), Duell(), Ovningsduell(), Inspelning(), Fyrarna(),
+                                 Raken(), Anfall(), Frakt(), Foto(), Linjen(), Spaning(), Patrull())
 
 
 def tolka(order: tuple[str, ...]) -> Uppdrag:

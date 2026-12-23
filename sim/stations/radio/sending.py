@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 
+from ...duellen import DUELS, KEPT_S, is_quarry
 from ...entities import Emission
 from ...dispatch import SentReport, compose, reportable
 from ...geo import angle_diff, distance
@@ -69,8 +70,9 @@ class SendingMixin:
         if r.ice:
             out["ice"], out["ice_t"] = r.ice, r.t
         sensor = next((st.sensor for st in self.game.stations if isinstance(st, SonarRoom)), None)
+        others = [b for b in w.all_boats if b is not self.own] if w.epoch is not None else []      # de andra spelarnas båtar (9.6)
         for c in r.contacts:
-            v = next((v for v in w.contacts if sensor is not None
+            v = next((v for v in (*w.contacts, *others) if sensor is not None
                       and sensor.designation_of(v.id) == c.designation), None)
             if v is None:
                 continue
@@ -101,13 +103,14 @@ class SendingMixin:
         st = self.own.state
         self.world.emit_em(Emission("hf", st.x, st.y, self.own.id, self.now, duration=seconds))
 
-    def _threat_near(self, sure_only: bool = False) -> tuple[str, float] | None:
+    def _threat_near(self, sure_only: bool = False, but: str = "") -> tuple[str, float] | None:
         """Närmaste hotkontakt som plottet har inom RADIO_SAFE_NM (beteckning, sjömil). sure_only: bara de med en
-        lösning som är minst osäker (inte örlogsfartygen på en dålig lösning)."""
+        lösning som är minst osäker (inte örlogsfartygen på en dålig lösning). but: inte den här kontakten."""
         best = None
         for tr in self.game.knowledge.tracks.values():
             sol = tr.solution
-            if not tr.threat or not tr.held or sol is None or sure_only and sol.quality < Quality.OSAKER:
+            if not tr.threat or not tr.held or sol is None or sure_only and sol.quality < Quality.OSAKER \
+                    or tr.designation == but:
                 continue
             # ett örlogsfartyg räknas också på en dålig lösning (konvoj-kort frö 5: jagaren var säker på
             # 4,1 nm, plottet började om efter en manöver och radion föreslog djup 40; två minuter senare
@@ -233,6 +236,8 @@ class SendingMixin:
             return None                     # staben vill veta om fyrarna, inte om fartygen (`_lights_report_advice`)
         if k.order_tasks & {"frakt", "linjen"}:
             return self._wanted_ship() if self.tx_done_t is None else None
+        if k.order_tasks & DUELS:
+            return self._quarry() if self.tx_done_t is None else None
         if self.report_required or "rapport" not in k.order_tasks or self.tx_done_t is not None \
                 or ("bevakning" not in k.order_tasks and self._task_reported_t >= k.order_tasks_t):
             return None
@@ -248,6 +253,28 @@ class SendingMixin:
                 continue
             if follow and not any(w in tr.classification for w in ("jagare", "patrull", "ubåt")) \
                     or tr.first_t < k.order_tasks_t and not follow and not post:
+                continue
+            if best is None or sol.quality > best[1]:
+                best = (tr.designation, sol.quality)
+        return best
+
+    def quarry_sent(self) -> set[str]:
+        """Kontakterna vi sedan ordern rapporterat som ubåten staben söker."""
+        k = self.game.knowledge
+        wp = k.waypoints.get(k.task_place)
+        return {c.designation for kind in k.order_tasks & DUELS for r in self.sent if r.t >= k.order_tasks_t for c in r.contacts
+                if is_quarry(kind, c.classification, c.x, c.y, (wp.x, wp.y))} if wp is not None else set()
+
+    def _quarry(self) -> tuple[str, Quality] | None:
+        """Ubåten staben söker i duellerna (9.6), klassad och med en lösning, och inte redan rapporterad sedan ordern: svarade
+        staben att det inte var den, rapporterar vi inte samma kontakt en gång till."""
+        k, best = self.game.knowledge, None
+        kind, wp, sent = next(iter(k.order_tasks & DUELS)), k.waypoints.get(k.task_place), self.quarry_sent()
+        for tr in k.tracks.values():
+            sol = tr.solution
+            if wp is None or tr.sunk or tr.designation in sent or sol is None or not reportable(k, tr) \
+                    or not tr.held and self.now - sol.t > KEPT_S \
+                    or not is_quarry(kind, tr.classification, sol.x, sol.y, (wp.x, wp.y)):
                 continue
             if best is None or sol.quality > best[1]:
                 best = (tr.designation, sol.quality)
@@ -301,7 +328,10 @@ class SendingMixin:
         oss), först periskopdjup om vi är djupt. Under en sambandstid gäller den också som lägesrapport, och då
         föreslås den i stället för den korta (efter rundblicken, `_report_advice`)."""
         k = self.game.knowledge
-        if k.hunted(self.now) or self._threat_near() is not None or k.air_close_now() or self._attacking():
+        # duellerna (9.6): ubåten vi ska rapportera är själv hotet i närheten
+        quarry = self._quarry() if k.order_tasks & DUELS else None
+        if k.hunted(self.now) or (self._threat_near(but=quarry[0]) if quarry else self._threat_near()) is not None or k.air_close_now() \
+                or self._attacking():
             return
         if "fyrar" in k.order_tasks:
             self._lights_report_advice()
@@ -312,7 +342,7 @@ class SendingMixin:
         best = self._task_target()
         if best is None:
             return
-        kind = next(({"task": t} for t in ("följ", "bevakning", "frakt", "linjen") if t in k.order_tasks), {})
+        kind = next(({"task": t} for t in ("följ", "bevakning", "frakt", "linjen", *DUELS) if t in k.order_tasks), {})
         i = next((i for i, w0 in enumerate(self.windows) if w0 <= self.now < w0 + self.window_len
                   and self._report_due(i)), None) if self._report_pending() else None
         st = self.own.state

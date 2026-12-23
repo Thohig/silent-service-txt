@@ -179,6 +179,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `jagad_djupt.py` | jagad | djupt och fort längs navigatörens väg ut |
 | `jagad_kort.py` | jagad-kort | passiv, ja, fast |
 | `kuba_kort.py` | kuba-kort | passiv, ja |
+| `norska_uppdrag.py` | världens Norska hav (9.6), två båtar | ja; ett bestämt uppdrag av staben: `svansen`, `duell`, `övningsduell` |
 | `clydes_uppdrag.py` | världens Clyde (9.4) | ja; ett bestämt uppdrag av staben: inspelningen, fyrarna |
 | `barents_uppdrag.py` | världens Barents (9.5) | ja (`bot=botkapten`: medbåtarnas kapten); upp genom isen vid platsen i ordern och rapporten därifrån |
 | `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
@@ -553,6 +554,33 @@ Uppdragen var för sig (`karibiens_uppdrag.py <frakt|linjen|jagad> [skede=…]`,
 Linjen var 0 av 8 i kris och 0 av 4 i krig i första bygget. Det som hjälpte: kursen dit utan marschfart, jagaren får rapporteras i en timme efter
 jakten också på en dålig lösning med känt läge, och uppdraget slutar inte när jagaren går hem.
 Jagad efter granskningen (jagarnas lägen var för sig, vägen undan från båda), 16 frön: 9 av 16 i kris och 16 av 16 i krig, som före.
+
+**Norska havets uppdrag** (9.6, 2026-12-23; lokalt i molnets container, Linux). Takten i Norska havet (12 h; median, p95, längsta i minuter
+väggtid i tid 10; målet är median ≤ 5 och p95 ≤ 15):
+
+| skede | passiv (frön 1–8) | ja-boten | tomt > 30 min, passiv / ja | förlorade, passiv / ja |
+|---|---|---|---|---|
+| fred | 0,4 / 6,8 / 31,0 | 0,2 / 1,6 / 8,3 (frön 1–8) | 50 % / 3 % | 0 av 8 / 0 av 8 |
+| kris | 0,4 / 6,1 / 31,0 | 0,2 / 1,4 / 9,0 (frön 1–8) | 39 % / 2 % | 0 av 8 / 0 av 8 |
+| krig | 0,4 / 5,0 / 14,6 | 0,3 / 1,7 / 7,2 (frön 1–16) | 42 % / 6 % | 4 av 8 / 0 av 16 |
+
+Den passiva boten tar emot få order, så dess längsta tystnad (31 min) är havet utan uppdrag. Ja-boten i krig förlorade 0 av 16 före 9.6 (samma
+frön), 5 av 16 med scenariots skjutande ubåt i duellen, 3 och 2 när den väntade 15 och 30 min, och 0 av 16 när den bara skjuter om den hört oss skjuta.
+På nya frön (17–32) i krig förlorade ja-boten 1 av 16: svansen, som hade kvar båten efter fristen. Takten där 0,3 / 1,7 / 7,4.
+
+Uppdragen var för sig (`norska_uppdrag.py`, ja-boten):
+
+| uppdrag | fred | kris | krig |
+|---|---|---|---|
+| svansen, undkom (frön 17–32) | 16 av 16 | 16 av 16 | 13 av 16, 2 missade, 1 förlorad |
+| duellen, rapporterad | 15 av 16 (frön 1–16) | 9 av 16 (frön 1–16) | 17 av 24, 0 förlorade (frön 17–40) |
+| övningsduellen (frön 1–16) | 3 avgjorda, 2 oavgjorda | 2 avgjorda, 3 oavgjorda | ges inte |
+
+Övningsduellen kunde inte ges i 11 av 16 frön: de två båtarna låg längre isär än 24 nm. Världsoraklet (`varldsorakel.py hav=norska`, fyra båtar som
+vilar och går in igen, 8 h, frön 1–4): inga larm.
+
+Världens riktmärke för Norska havet (`varld.py riktmärke timmar=24 scenario=norska-varld`, frön 1–8): i luckor > 30 min passiv 89 %, ja-boten 29 %,
+verktygsboten 18 %; vägd lucka 297, 27 och 16 min; förlorade 1, 0 och 0 av 8.
 
 **Clydes uppdrag** (9.4, 2026-12-23). Takten i Clyde (12 h, frön 1–8, i Actions; median, p95, längsta), 9.2 ⇒ 9.4:
 

@@ -591,7 +591,7 @@ i båten vid kajen i Kolafjorden, före provturen: starpom leder genom vyerna oc
 | 9.3 | Karibiens uppdrag: Kvadrat 7, Guantánamo, konvojen, Jagade, fraktfartygen mot Kuba. **Byggt 2026-12-23** (`sim/uppdrag.py`, `sim/stations/freighter.py`) | 3–5 h |
 | 9.4 | Clydes uppdrag: inspelningen, fixen vid fyrarna. **Byggt 2026-12-23** (`sim/uppdrag.py`, `sim/stations/navigation/staff_tasks.py`) | 2–3 h |
 | 9.5 | Barents uppdrag: packisen (provturen är verkstad). **Byggt 2026-12-23** (`sim/isuppdrag.py`, `sim/stations/navigation/ice_task.py`) | 2–3 h |
-| 9.6 | Norska havets uppdrag: Duellen (två kaptener), Svansen | 2–4 h |
+| 9.6 | Norska havets uppdrag: Duellen (två kaptener), Svansen. **Byggt 2026-12-23** (`sim/norska.py`) | 2–4 h |
 
 ### M7b, engelskan (6 steg, beslutat 2026-12-19)
 

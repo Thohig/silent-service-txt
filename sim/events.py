@@ -338,6 +338,7 @@ class TasksOrdered(Event):
     """Ett telegram byter det ordern kräver (`Knowledge.order_tasks`): krigspatrullens uppgifter."""
     tasks: tuple[str, ...]
     source: str = "telegram"
+    until: int | None = None        # ordern gäller så länge (9.6)
 
 
 @dataclass(frozen=True)
