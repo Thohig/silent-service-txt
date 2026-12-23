@@ -10,6 +10,11 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
   gånger. Rättat; andelarna i `kalibrering/README.md` ("De spelade passen") som mätts i Actions är vägda mot de låga fröna och ska
   mätas om efter rådens ordning. De som mätts lokalt berörs inte.
 
+- **Uppdragsråd mellan två jaktlarm** (2026-12-23, inte rättat): kursen mot uppgiften, sambandet eller fixen kan komma i luckan när jaktfönstret just gått ut och dras
+  undan samma minut (18 gånger på 1 237 h). Pröva att låta faran "hunted" hålla nivå 3–5 i några minuter till, och mät om rapporterna då uteblir oftare.
+- **Rapporten om fartyget efter rådens ordning** (2026-12-23): ja-boten rapporterar i 53 av 128 spel mot 60 före (karibien och duellen i krig). Regel (e) är rättad; resten
+  är inte förklarat. Fler frön, och jämför varför målet är "jagad" eller för nära oftare. Samtidigt: fler råd upp blir ned i karibien i krig (12 av 25 mot 6 av 20).
+- **`kontroll.py` mot baslinjen** efter rådens ordning och rättelserna: inte kört efter de sista ändringarna (~30 min).
 - **Radions råd efter en djuporder** (2026-12-23): kommer ordern att gå djupare sedan radions råd att lämna platsen skapats men innan
   det sagts, levereras rådet ändå med sitt eget, kanske grundare djup. Pröva det mot det beordrade djupet vid leveransen
   (`Game._suggestion_stale`).
@@ -106,13 +111,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Beslut som väntar på kaptenen
 
-- **Radio Moskva i radiohytten** (2026-12-23): bara menyns sex sändningar är inspelade. I radiohytten läser webbläsarens ryska
-  röst, och utan en sådan hörs den svenska översättningen. Ska patrullens tolv sändningar (`sim/broadcasts.py`) också spelas in, så
-  att alla hör dem? Tre har samma text som en inspelning i menyn. Inspelningarna görs med Milena, och Apples licens gäller
-  personligt bruk (`web/README.md`, `spela_in_radio.py`).
-- **Uppdraget ur menyn** (9.2, 2026-12-23): den som är ensam i ett hav ber om ett uppdrag i radion (`begär uppdrag spaning`), och
-  alla får en order vid inträdet. Planen (M9) vill ha det också i menyn, under havet. Det är inte byggt: ett nytt val i menyn syns
-  för spelarna, och menyn byggs om i molnet (KN2, KN3, MV1). Ska det in efter dem, eller räcker radion?
 - **Omplaceringen** (A4, 2026-12-22, `docs/SERVER.md` § 3; ja från två nätadresser är beslutat och byggt samma dag): (1) den som begärt
   räknas som ett ja, för med tre kaptener går det annars aldrig; (2) orden `staben ja` och `staben nej` i
   stället för `ja` och `nej`; (3) "fullt överallt" är grannområdena, för överfarterna går bara dit (från Karibien bara till
@@ -131,21 +129,13 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   också till menyn, och väcks då inte av telefonen; ska den som sover undantas? (Han håller inte takten: han räknas
   inte efter 5 min utan order.) (4) `hemkallade.json` håller ägarens hela SHA-256 i ett dygn, som områdets sparfil.
 
-- **Händelseloggen och spärrarna** (A2, 2026-12-20, `docs/SERVER.md` § 3): (1) loggen knyter spelarnyckelns hash till
-  adressens hash, och raderna står kvar tills rotationen tar dem (2 MB per fil, fem gamla, ingen tidsgräns): räcker
-  det, eller ska raderna gallras efter en tid (t.ex. 30 dygn) och det skrivas i `docs/FLERSPEL.md` § 4? (2) Det
+- **Händelseloggen och spärrarna** (A2, 2026-12-20, `docs/SERVER.md` § 3): (1) loggen gallras efter 30 dygn (beslutat 2026-12-23,
+  `docs/uppdrag/spelarna.md`). (2) Det
   spelarna ser på ett nytt sätt: "spärrad från servern till den … (UTC)" och "servern tog er ur spelet: starpom har
   befälet"; ska skälet visas för den spärrade? (3) `sparka` håller ingen ute (en omladdad sida går in igen): ska den
   ge en kort spärr av sig själv? (4) `deploy/k114-admin` (systemd-run med
   tjänstens dynamiska användare) installerades för hand på servern 2026-12-21: är kommandot provat där?
 
-- **Spelarnas text i områdets sparfil** (V3, 2026-12-20): journalen (`Room.journal`, högst 50 000 rader) håller varje
-  order som kaptenen skrev, ordagrant (upp till 200 tecken, också text som inte är en order), och `fel` sparar
-  kaptenens text. Det står i huvudfilen, kopiorna, `fel/` och epokens arkiv, knutet till båten och genom ägaren till
-  nyckelns SHA-256. Får spelarnas egen text sparas på servern, och hur länge? Vägar: godkänn (och skriv det i
-  `docs/FLERSPEL.md` § 4 och `docs/SERVER.md`), eller begränsa: bara order som går att tolka i journalen, `fel`-texten
-  kortad eller utan, journalen bort ur arkiverade epoker. Uppspelningen behöver orderna som de skrevs (en order som
-  inte förstods ger också en rapport).
 - Flerspel via en Hetzner-server (`docs/FLERSPEL.md`): vilken väg, delad båt eller båt mot båt, och ska
   steg 1 (gränssnittets protokoll, utan nät) göras ändå? Flera ubåtar i samma hav (`docs/FLERA_UBATAR.md`):
   läge A (samma hav, egna order) eller B (övningsduell) först, och tiden som rummets lägsta önskan?
@@ -153,9 +143,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   avslaget tjänsteblad), finns en egen värld lokalt som reserv, och ska steg 3–4 där (spara världen, Norska
   havet som värld för en båt) provas före nätet?
 
-- Världens båt och nyckeln (M5.2, 2026-12-20): ska nyckeln gå att flytta till en annan webbläsare (visa den och klistra
-  in), eller räcker det att den följer webbläsaren? (Hur länge båten hör till en nyckel som inte kommer tillbaka är
-  beslutat i 7.10: ett dygn i ett fullt hav.)
 - Tiden i världens hytt (M5.3, 2026-12-20): planens beslut 5 säger "tak 10×, hytten och sömnen i 60× bara lokalt",
   men `VARLDEN.md` § 2 och 5.3 säger 1–60× med en ombord. Byggt: ensam i området går sömnen och mässen i 60× också på
   servern (havet väntar ändå på den enda båten); sedan 5.4 högst 10× med mer än en båt i havet. Gäller det, eller ska
@@ -185,9 +172,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   kvar i menyn.
 - Överfarten (7.7, 2026-12-21), beslut som väntar: väntan vid kanten har ingen övre gräns (men sedan 7.10 ger en kapten som
   varit borta ett dygn sin plats).
-- Menyn och ett hav fullt av frånvarande (7.10, 2026-12-22): menyn räknar kaptenerna som är inne. Hör alla åtta båtarna till
-  kaptener som varit borta kortare än ett dygn visar den "0 av 8", och en ny kapten får "området är fullt". Ska menyn säga det
-  före (servern vet när en plats tidigast blir ledig, `Area.place_from`)?
 - **Första utläggningen med provet** (U2, 2026-12-22): läs jobbet `prov` i `pages` och bekräfta att boten var inne och att
   hälsan sade att servern sparar. Provet är bara kört mot en lokal server och ett lokalt bygge.
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör

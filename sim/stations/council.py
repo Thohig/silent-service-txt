@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..advice import Level
 from ..fmt import count, hours, minutes
 from .. import phrases
 from .. import russian as R
@@ -345,7 +346,8 @@ class NuclearCouncil(Station):
                 if depth is None or depth <= self.own.state.ordered_depth:
                     return                              # för grunt, eller redan så djupt
                 order = f"djup {depth}"
-            fo.suggest("council_instead", "council.suggest", {"why": s.why}, order=order, cooldown=60)
+            fo.suggest("council_instead", "council.suggest", {"why": s.why}, order=order, cooldown=60,
+                       level=Level.ORDER)
 
     # --- systemtavlan ---------------------------------------------------------------
     def system_items(self) -> list:

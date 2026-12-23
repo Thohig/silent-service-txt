@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 
+from ..advice import Level
 from .. import acoustics, phrases
 from .. import russian as R
 from ..events import PhotoTaken, TasksOrdered
@@ -135,7 +136,7 @@ class FreighterMixin:
             if wanted and not self._photographed():
                 self.suggest("freight_photo", "off.suggest.freight_photo",
                              {"designation": designation, "range": r * self.rng.uniform(0.9, 1.1), "quality": q.label},
-                             order="foto", cooldown=120, quality=q)
+                             order="foto", cooldown=120, quality=q, level=Level.MISSION)
         elif wanted and designation not in self._other_flags:
             self._other_flags = (*self._other_flags, designation)
             self.say("off.flag", {"designation": designation, "soviet": False}, kind="contact", quality=Quality.GOD)
@@ -210,16 +211,18 @@ class FreighterMixin:
             if way is not None and (abs(angle_diff(way[0], st.ordered_course)) > COURSE_OFF_DEG or way[1] > st.ordered_speed):
                 turbine = "" if way[1] <= APPROACH_KN[0] or self.own.sys.propulsion == "turbine" else "turbin, "
                 if self.suggest("freight_course", "off.suggest.freight_course", {**data, "course": way[0], "speed": way[1]},
-                                order=f"kurs {way[0]:03d}, {turbine}fart {way[1]}", cooldown=COURSE_EVERY_S):
+                                order=f"kurs {way[0]:03d}, {turbine}fart {way[1]}", cooldown=COURSE_EVERY_S,
+                                level=Level.MISSION, follows=("off.suggest.freight", "nav.suggest.task")):
                     return
         if r > LOOK_NM or k.threat_held() and self._escort_close() is not None:
             return
         if st.ordered_depth > PERISCOPE_DEPTH:
-            self.suggest("freight_up", "off.suggest.freight_up", data, order="periskopdjup", cooldown=600)
+            self.suggest("freight_up", "off.suggest.freight_up", data, order="periskopdjup", cooldown=600,
+                         level=Level.MISSION, needed=True)
         elif st.depth <= PERISCOPE_DEPTH + 0.5 and self._periscope().mode is None and self.photo_done_t is None and \
                 self.now - self._periscope().last_look_t >= LOOK_EVERY_S:
             self.suggest("freight_look", "off.suggest.freight_look", data,
-                         order=f"periskop {d}" if d else "periskop", cooldown=LOOK_EVERY_S)
+                         order=f"periskop {d}" if d else "periskop", cooldown=LOOK_EVERY_S, level=Level.MISSION)
 
     # --- jagade ------------------------------------------------------------------------
     def _escape_watch(self) -> None:
@@ -245,7 +248,8 @@ class FreighterMixin:
         turbine = "" if self.own.sys.propulsion == "turbine" else "turbin, "
         order = f"kurs {course:03d}" + (f", djup {depth}" if depth is not None else "") + f", {turbine}fart {EVADE_KN}"
         self.suggest("evade", "off.suggest.evade", {"bearing": b, "range": r, "course": course, "depth": depth,
-                                                    "speed": EVADE_KN, **more}, order=order, cooldown=EVADE_WITHIN_S)
+                                                    "speed": EVADE_KN, **more}, order=order, cooldown=EVADE_WITHIN_S,
+                     level=Level.ESCAPE)
 
     def _way_out(self, bearings: list[float]) -> int | None:
         """Tvärs undan: `EVADE_OFF_DEG` från den jagare som ligger närmast kursen, eller så långt det går när de kommer från

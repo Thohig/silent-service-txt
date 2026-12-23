@@ -48,6 +48,12 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
    kaptenen svarar `ja`/`nej` (`j`/`n`). **Vapenavfyring föreslås aldrig som ja-order** (`Order.WEAPON`, också
    inte som "Menade ni …?", `CommandRegistry.guess`). Frågar en station om kaptenens egen order (`Game.asked()`)
    verkställer `ja` den som en upprepad order (`Game.active_question`); kärnladdningen kräver upprepad order.
+   **Råden har en ordning** (`sim/advice.py`, `docs/system/besattning.md`): varje förslag anger sin nivå (`level=Level.SAVE`, `ESCAPE`,
+   `MISSION`, `LEARN`, `ROUTINE`; `ORDER` för följdråd på kaptenens egen order; testet kräver det). Lägre väntar medan en fara pågår
+   (`Station.concerns`), ett följt råd vänds inte inom 10 min utan skäl (`Game.followed`), och vänds det säger rapporten varför
+   (`data["change"]`). Ett råd som väntar förbrukar ingen cooldown: `suggest` ger False och `self.waits` säger varför, så sätt egna
+   spärrar först när den gett True. Vägen upp till masterna väntar när fienden nyss kunde se dem (`Station.mast_risks`); är rådet
+   nödvändigt: `needed=True`, då säger det risken själv. Under jakt ger vakthavande ett samlat råd (`stations/evasion.py`), inte sonar och maskin var för sig.
    Förslag om sådant kaptenen redan beordrat släpps (`Game.suggestion_redundant`,
    `Order.STANDING`). Ett larmförslag står 30 s mot vanliga förslag (`ALARM_HOLD_S`): ett vanligt
    förslag väntar då i `Game.held` (det nyaste vinner) och kommer när larmet är besvarat, om det inte

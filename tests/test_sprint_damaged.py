@@ -15,12 +15,11 @@ def _eng():
 def test_sprint_speed_is_capped_by_damage():
     g, eng = _eng()
     g.world.own.sys.health["propulsion"] = 0.35        # turbinen högst 9,8 kn
-    order, data = eng._sprint()
+    data = eng.sprint()
     assert data["speed"] <= g.world.own.turbine_max_speed()
-    assert f"fart {data['speed']}" in order
 
 
 def test_sprint_speed_undamaged_is_the_cavitation_limit():
     g, eng = _eng()
-    order, data = eng._sprint()
+    data = eng.sprint()
     assert data["speed"] > 10

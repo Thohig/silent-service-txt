@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import statistics
 
+from ...advice import ANY, Level
 from ...acoustics import cavitation_speed
 from ...dispatch import ICE_REPORT_NM, at_ice_place
 from ...geo import bearing_to, distance
@@ -125,7 +126,7 @@ class LeadMixin:
                 or self.game.knowledge.hunted(self.now) or self.ship.ordered_depth <= PERISCOPE_DEPTH:
             return
         self.suggest("lead_stop", "nav.suggest.lead_stop", {"kind": thickness_words(self.icemap.latest(self.now).thickness)},
-                     order="vak", cooldown=LEAD_STOP_S)
+                     order="vak", cooldown=LEAD_STOP_S, level=Level.MISSION, follows="nav.")
 
     def _ice_words(self) -> str:
         cur = self.icemap.current
@@ -167,7 +168,8 @@ class LeadMixin:
                 closed = self._suggested.get("ice_closing", -1) > self._suggested.get("vak_up", -1)
                 self.suggest("vak_up", "nav.suggest.up",
                              {"kind": thickness_words(latest.thickness), "open": latest.open, "station": True, "place": True},
-                             order="ytläge", cooldown=0 if new else LEAD_STILL_S if closed else LEAD_SUGGEST_S)
+                             order="ytläge", cooldown=0 if new else LEAD_STILL_S if closed else LEAD_SUGGEST_S,
+                             level=Level.MISSION, follows=ANY)
             return
         if not new and self.course_set_t and self.now - self.course_set_t < LEAD_OWN_COURSE_S:
             return                          # kaptenen styr själv just nu
@@ -183,7 +185,8 @@ class LeadMixin:
         self.suggest("lead", "nav.suggest.lead",
                      {"range": r, "course": bearing_to(self.est_x, self.est_y, wp.x, wp.y), "here": r <= LEAD_SEARCH_NM, "depth": depth,
                       **({"outside": True} if outside else {})},
-                     order=(f"djup {depth}, " if depth else "") + "sök råk", cooldown=0 if new else LEAD_STILL_S if drifted else LEAD_SUGGEST_S)
+                     order=(f"djup {depth}, " if depth else "") + "sök råk", cooldown=0 if new else LEAD_STILL_S if drifted else LEAD_SUGGEST_S,
+                     level=Level.MISSION, follows=("nav.", "radio."))
 
     def _lead_too_far(self, r: float | None) -> bool:
         """Hinner vi omöjligt fram, upp och sända före klockslaget? Sägs en gång per order, och då föreslår vi inte vägen."""
@@ -247,7 +250,8 @@ class LeadMixin:
         self.say("nav.lead.ack", {"range": r, "course": bearing_to(self.est_x, self.est_y, wp.x, wp.y), "here": r <= LEAD_SEARCH_NM, **d},
                  kind="ack")
         if d:
-            self.suggest("lead_dive", "nav.suggest.lead_dive", {"depth": SAFE_ICE_DEPTH, **d}, order=f"djup {SAFE_ICE_DEPTH}", cooldown=0)
+            self.suggest("lead_dive", "nav.suggest.lead_dive", {"depth": SAFE_ICE_DEPTH, **d}, order=f"djup {SAFE_ICE_DEPTH}", cooldown=0,
+                         level=Level.MISSION, follows="nav.")
         self._vak_hits = 0
         if self._ice_stop and s.ordered_depth >= LEAD_DEEP_M:
             return                          # isen stoppade oss: vi går när vi är under kölarna
@@ -351,4 +355,4 @@ class LeadMixin:
         if o is not self.best_opening() and o is not self.just_passed_opening():
             return False                    # `vak` skulle gå någon annanstans
         return self.suggest("lead_known", "nav.vak.next", self.opening_data(o), order="vak", cooldown=LEAD_STOP_S,
-                            quality=o.quality(self.now))
+                            quality=o.quality(self.now), level=Level.MISSION, follows="nav.")

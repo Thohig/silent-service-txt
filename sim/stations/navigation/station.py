@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 import re
 
+from ...advice import DRIVEN_S, HOLD_S, Level
 from ... import acoustics
 from ...chart import LAYER_CONTOUR, LAYER_ICE, LAYER_OWN, LAYER_TRACK, Mark, Note, Ray, Ring, Track
 from ...crew import Role
@@ -21,7 +22,8 @@ from ...orders import NUM, CommandSpec, Order, Unknown, num
 from ...overfart import TASK
 from ...ownship import ANTENNA_DEPTH, CRUSH_DEPTH, PERISCOPE_DEPTH
 from ...reports import Quality
-from ...profile import BottomSounding, ChartBottom, DepthTrace, IceSounding, Level
+from ...profile import BottomSounding, ChartBottom, DepthTrace, IceSounding
+from ...profile import Level as DepthLine
 from ...sonar_view import KEEP_S as SONAR_KEEP_S
 from ...sonar_view import OwnHeading, own_turns
 from ...systems import DANGER, INFO, OK, WARN, Gauge
@@ -112,6 +114,7 @@ TASK_PLACE_TASKS = frozenset({"anfall", "rapport", "foto"})   # uppgifter med en
 TASK_NEAR_NM = 3.0          # så nära uppgiftens plats slutar navigatören föreslå kursen dit
 TASK_OFF_DEG = 30.0         # och föreslår den igen när vi gått så här långt ifrån den
 TASK_SUGGEST_S = 900
+TASK_AGAIN_S = 1800         # kursen mot en ny uppgift som fick vänta prövas så länge
 TASK_TRANSIT_NM = 6.0       # så långt bort föreslår navigatören marschfart dit
 TASK_TRANSIT_KN = 8
 SURFACE_THREAT_NM = 6.0     # ytläge med en fiende så nära i plottet: navigatören frågar en gång
@@ -122,6 +125,11 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                         Station):
     REACHES_WORLD = True        # ekolodet, isekolodet och dagsljuset för landmärken
     role = Role.NAVIGATOR
+    _attack_own: bool = False       # anfallet är kaptenens egen order (`_attack_level`); klassvärden för äldre sparfiler
+    _must_t: tuple[int, bool] | None = None     # farligt vatten inom räckhåll? (`fix_must`)
+    _must_up_t: int = -10**9                    # … och när vi kom upp på periskopdjup för den
+    _must_fix_t: int | None = None              # när fixen som inte får vänta föreslogs (`fix_first`)
+    _task_name: str = ""            # uppgiftens plats, medan rådet om kursen dit får vänta (`_task_course_again`)
     SAVE_SKIP = {"_contour_items": None}    # sjökortets djupkurvor: ritas igen ur kortet (Clyde-in ~5 MB)
     COMMANDS = [
         CommandSpec(rf"(?:kurs|k|styr)\s+{NUM}", _course, "kurs 090"),
@@ -202,14 +210,28 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             self._lead_advice(new=True)             # dit under isen, och leta en råk (9.5)
         elif e.task and not self.game.knowledge.order_tasks & {"jagad", "frakt"}:
             self._suggest_task_course(e.name, cooldown=0)
+            if self.waits is not None or self.game.knowledge.hunted(self.now):
+                self._task_name = e.name
+                self.later("_task_course_again", TASK_AGAIN_S)
+
+    def _task_course_again(self) -> bool:
+        """Kursen mot stabens nya uppgift fick vänta (jakten, fixen, eller ett råd vi nyss följt)."""
+        if self.game.knowledge.hunted(self.now) or self.fix_first():
+            return False
+        if self._task_name not in self.game.knowledge.waypoints or self.steer is not None:
+            return True
+        self._suggest_task_course(self._task_name, cooldown=0)
+        return self.waits is None
 
     def _task_watch(self) -> None:
         """På väg mot uppgiftens fasta plats (ankarplatsen): föreslå kursen igen om vi gått ifrån
         den (sökben, undanmanöver), tills vi är nära eller plottet har ett hot."""
         k = self.game.knowledge
         if k.task_place is None or not (k.order_tasks & TASK_PLACE_TASKS) or \
-                self.steer is not None or k.threat_held() or "råken" in k.order_tasks:
+                self.steer is not None or self.vak is not None or k.threat_held() or "råken" in k.order_tasks:
             return
+        if any(f.axis == "course" and f.level == Level.LEARN and self.now - f.t < HOLD_S for f in self.game.followed):
+            return                  # plottets ben, lyssnandet eller fixen i råken: först det, sedan vägen igen
         wp = k.waypoints.get(k.task_place)
         if wp is None or wp.motion is not None:
             return                  # ett mål som rör sig (konvojen) kommer själv: inget tjat
@@ -226,13 +248,17 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         wp = self.game.knowledge.waypoints.get(name)
         if wp is None:
             return
+        if self.fix_first():        # kursrådet trängde undan fixen, och båten låg kvar uppe utan den
+            self._task_name = name
+            self.later("_task_course_again", TASK_AGAIN_S)
+            return
         wx, wy = wp.at(self.now)
         r = distance(self.est_x, self.est_y, wx, wy)
         if self.ice_first():
             # i isen: först ned under kölarna, sedan kursen och farten (ur råken i 8 knop tog vi i isen varje gång)
             if self.suggest(f"task_dive_{name}", "nav.suggest.task_dive",
                             {"name": name, "range": r, "course": bearing_to(self.est_x, self.est_y, wx, wy), "depth": SAFE_ICE_DEPTH},
-                            order=f"djup {SAFE_ICE_DEPTH}", cooldown=cooldown):
+                            order=f"djup {SAFE_ICE_DEPTH}", cooldown=cooldown, level=Level.MISSION, follows=("nav.", "radio.")):
                 self._task_dive = name
             elif self.ship.ordered_depth >= SAFE_ICE_DEPTH:
                 self._task_dive = name          # redan på väg ned
@@ -253,7 +279,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                      {"name": name, "course": bearing_to(self.est_x, self.est_y, wx, wy),
                       "range": r, "sigma": wp.sigma(self.now) + self.uncertainty(),
                       "speed": TASK_TRANSIT_KN if transit else None, **({"slow": STILL_KN} if still else {})},
-                     order=order, cooldown=cooldown)
+                     order=order, cooldown=cooldown, level=Level.MISSION, follows="nav.suggest.task")
 
     def _task_dive_watch(self) -> None:
         """Under kölarna på väg till uppgiften: nu kursen och farten."""
@@ -446,10 +472,10 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     # --- djupprofilen ------------------------------------------------------------
     def profile_items(self) -> list:
         items: list = [
-            Level(0.0, "yta", "surface", "≈"),
-            Level(PERISCOPE_DEPTH, "periskopdjup", "periscope", "┄"),
-            Level(self.own.test_depth(), "provdjup", "test", "╌"),
-            Level(self.own.crush_depth(), "krossdjup", "crush", "━"),
+            DepthLine(0.0, "yta", "surface", "≈"),
+            DepthLine(PERISCOPE_DEPTH, "periskopdjup", "periscope", "┄"),
+            DepthLine(self.own.test_depth(), "provdjup", "test", "╌"),
+            DepthLine(self.own.crush_depth(), "krossdjup", "crush", "━"),
             DepthTrace(tuple(self.depth_log) + ((self.now, self.ship.depth),)),
         ]
         if self.chart_depth_log:
@@ -771,13 +797,19 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         in från kanten vi ska ut vid, inte ligga stilla på botten, och upp för en fix bara när den behövs."""
         return TASK in self.game.knowledge.order_tasks
 
+    def _idle_fix_sigma(self) -> float:
+        """Söker någon i närheten, också långt bort, är en fix för säkerhets skull inte värd att visa masterna för."""
+        from ..sonar_room import SonarRoom
+        t = self.game.station(SonarRoom).heard_ping_t
+        return IDLE_FIX_SIGMA_NM if t < 0 or self.now - t > DRIVEN_S else 1.0
+
     def idle_proposals(self) -> list[Proposal]:
         s = self.ship
         out = []
         if s.depth > self.own.test_depth() + 5:
             up = self.hull_depth()
             out.append(Proposal(1, "idle_test_depth", "nav.suggest.test_depth", f"djup {up}",
-                                {"depth": s.depth, "to": up}, cooldown=300))
+                                {"depth": s.depth, "to": up}, cooldown=300, level=Level.SAVE))
         size = self.area_nm
         if self.game.escape_nm is not None:
             if self.game.escape_ready() and (route := self.exit_route()) is not None:
@@ -789,11 +821,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                                      "area": self.game.area_name, "via": self.exit_via,
                                      **({"speed": speed} if speed else {}),
                                      **({"depth": deep} if deep else {})},
-                                    cooldown=900))
+                                    cooldown=900,
+                                    level=Level.ESCAPE if self.game.knowledge.hunted(self.now) else Level.MISSION))
         elif not self.crossing() and not (0.5 <= self.est_x <= size - 0.5 and 0.5 <= self.est_y <= size - 0.5):
             c = bearing_to(self.est_x, self.est_y, size / 2, size / 2)
             out.append(Proposal(3, "idle_area", "nav.suggest.area", f"kurs {fmt_course(c)}",
-                                {"course": c, "area": self.game.area_name}, cooldown=900))
+                                {"course": c, "area": self.game.area_name}, cooldown=900, level=Level.MISSION))
         if (p := self._settle_proposal()) is not None:
             out.append(p)
         held = self.game.knowledge.threat_held()
@@ -805,16 +838,16 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                     self.opening_data(o)["range"] <= FIX_VAK_MAX_M:
                 out.append(Proposal(4, "idle_fix_vak", "nav.suggest.fix_vak", "vak",
                                     {"sigma": sigma, **self.opening_data(o)},
-                                    quality=o.quality(self.now)))
-        elif not held and sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else IDLE_FIX_SIGMA_NM) \
+                                    quality=o.quality(self.now), level=Level.LEARN))
+        elif not held and sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else self._idle_fix_sigma()) \
                 and "fix" not in self.tasks and self.lights_expected() is not False:
             if s.depth <= PERISCOPE_DEPTH and s.speed <= 7:
                 out.append(Proposal(4, "idle_fix_now", "nav.suggest.fix_now", "fix",
-                                    {"sigma": sigma}, cooldown=900))
+                                    {"sigma": sigma}, cooldown=900, level=Level.LEARN))
             elif s.depth > PERISCOPE_DEPTH:
                 # samma nyckel som det vanliga fixförslaget: en spärr för båda
                 out.append(Proposal(4, "fix", "nav.suggest.fix", "periskopdjup",
-                                    {"sigma": sigma}, cooldown=1800))
+                                    {"sigma": sigma}, cooldown=1800, level=Level.LEARN))
         if self.game.escape_nm is None and not self.crossing() and self._quiet_contact_picture() \
                 and self.now - self.course_set_t >= SEARCH_LEG_S \
                 and self.vak is None and self.goal is None and s.ordered_speed > 0:
@@ -824,7 +857,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             c = min((norm360(s.ordered_course + 90), norm360(s.ordered_course - 90)),
                     key=lambda k: abs(angle_diff(k, to_mid)))
             out.append(Proposal(6, "idle_search", "nav.suggest.search",
-                                f"kurs {fmt_course(c)}", {"course": c}))
+                                f"kurs {fmt_course(c)}", {"course": c}, level=Level.LEARN))
         return out
 
     # --- löpande -----------------------------------------------------------------
@@ -937,6 +970,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
 
         fixing = "fix" in self.tasks
         self._run_task("fix")
+        if self._must_fix_t is not None and self._must_up_t < self._must_fix_t and s.depth <= PERISCOPE_DEPTH + 0.5:
+            self._must_up_t = self.now
         if not fixing and self.now - self.last_fix_t >= BRIDGE_FIX_EVERY_S and self.now % 10 == 0 \
                 and self._bridge_bearings():
             self._start_fix(quiet=True)       # navigatören pejlar landmärken från bryggan
@@ -948,38 +983,40 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         if no_lights and sigma > 1.0 and s.depth > PERISCOPE_DEPTH and self._bfix_worthwhile():
             # natt och ingen fyr att vänta sig enligt kortet: lodningarna i stället för en titt
             self.suggest("bfix", "nav.suggest.bfix", {"sigma": sigma}, order="bottenfix",
-                         cooldown=1800)
+                         cooldown=1800, level=Level.LEARN)
         elif no_lights:
             pass
         elif s.depth <= PERISCOPE_DEPTH and s.ordered_depth <= PERISCOPE_DEPTH and sigma > 0.8 \
                 and "fix" not in self.tasks and s.speed <= 7 and "depth" not in changing:
             self.suggest("fix_now", "nav.suggest.fix_now", {"sigma": sigma}, order="fix",
-                         cooldown=900)
+                         cooldown=900, level=Level.MISSION if self.fix_first() or self.fix_must() else Level.LEARN)
         elif sigma > 1.0 and s.depth > PERISCOPE_DEPTH and self.icemap.soundings:
             o = self.best_opening() if self.under_ice() else None
             if o is not None and self.vak is None and \
                     self.opening_data(o)["range"] <= FIX_VAK_MAX_M:
                 self.suggest("fix_vak", "nav.suggest.fix_vak", {"sigma": sigma, **self.opening_data(o)},
-                             order="vak", cooldown=1800, quality=o.quality(self.now))
+                             order="vak", cooldown=1800, quality=o.quality(self.now), level=Level.LEARN)
             elif self.under_ice() and self._bfix_worthwhile():
                 self.suggest("bfix", "nav.suggest.bfix", {"sigma": sigma}, order="bottenfix",
-                             cooldown=1800)
+                             cooldown=1800, level=Level.LEARN)
         elif sigma > 1.0 and s.depth > PERISCOPE_DEPTH and \
-                (self.under_ice() or self.game.knowledge.threat_held() or self._periscope_vetoed()) \
-                and self._bfix_worthwhile():
+                (self.under_ice() or self.game.knowledge.threat_held() or self._periscope_vetoed() or
+                 self.game.driven_down()) and self._bfix_worthwhile():
             self.suggest("bfix", "nav.suggest.bfix", {"sigma": sigma}, order="bottenfix",
-                         cooldown=1800)
+                         cooldown=1800, level=Level.LEARN)
         elif sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else 1.0) and s.depth > PERISCOPE_DEPTH:
-            self.suggest("fix", "nav.suggest.fix", {"sigma": sigma}, order="periskopdjup",
-                         cooldown=1800)
+            must = self.fix_must()
+            if self.suggest("fix", "nav.suggest.fix", {"sigma": sigma, **({"must": must} if must else {})}, order="periskopdjup",
+                            cooldown=1800, level=Level.LEARN, needed=must is not None):
+                self._must_fix_t = self.now if must else None
         size = self.area_nm
         if self.game.escape_nm is not None:
             self._escape_watch()
         elif not self.crossing() and not (0.5 <= self.est_x <= size - 0.5 and 0.5 <= self.est_y <= size - 0.5):
             c = bearing_to(self.est_x, self.est_y, size / 2, size / 2)
             self.suggest("area", "nav.suggest.area", {"course": c, "area": self.game.area_name},
-                         order=f"kurs {fmt_course(c)}", cooldown=900)
+                         order=f"kurs {fmt_course(c)}", cooldown=900, level=Level.MISSION)
         if s.depth > self.own.test_depth() + 5:
             up = self.hull_depth()
             self.suggest("test_depth", "nav.suggest.test_depth", {"depth": s.depth, "to": up},
-                         order=f"djup {up}", cooldown=300)
+                         order=f"djup {up}", cooldown=300, level=Level.SAVE)
