@@ -350,7 +350,7 @@ def _ice_sub(g: Ground) -> Task | None:
     return None
 
 
-def _duel(g: Ground) -> Task | None:
+def _duel(g: Ground, provoked: bool = True) -> Task | None:
     camp = next((c for c in g.world.contacts if c.kind == "station" and c.id.startswith("T3")
                  and distance(c.state.x, c.state.y, g.o.x, g.o.y) <= 2 * ISLAND_NM[1]), None)
     vid = f"SSN-{g.theatre.subs.n + 1}"
@@ -367,8 +367,13 @@ def _duel(g: Ground) -> Task | None:
             ix, iy = g.o.x + r * math.sin(b), g.o.y + r * math.cos(b)
         if g.free(us.state.x, us.state.y, SUB_NEAR_NM, SSN_DEPTH_M + SUB_KEEL_M):
             g.sub_id()
-            return g.submarine(us, g.box(ix, iy, SUB_BOX_NM), provoked=True)[0]
+            return g.submarine(us, g.box(ix, iy, SUB_BOX_NM), provoked=provoked)[0]
     return None
+
+
+def _sub_guard(g: Ground) -> Task | None:
+    """Duellens ubåt utan order att skjuta (9.6: fred och kris)."""
+    return _duel(g, provoked=False)
 
 
 def _tail(g: Ground) -> Task | None:
@@ -397,6 +402,7 @@ SETUPS: dict[str, Setup] = {s.key: s for s in (
     Setup("polaris", "clyde", "ssbn", ("clyde",), _polaris, night=True),
     Setup("packisen", "arktis", "jaktubåt", ("nord3",), _ice_sub),
     Setup("duellen", "duell", "jaktubåt", ("norska", "nord3"), _duel, war=True),
+    Setup("jakten", "duell", "jaktubåt", ("norska",), _sub_guard),
     Setup("svansen", "svansen", "jaktubåt", ("norska",), _tail, moving=True),
 )}
 

@@ -62,6 +62,7 @@ from typing import TYPE_CHECKING, Any
 from .area import AreaDef, Calendar, Crisis, Event, Readiness
 from .buoys import BuoySearch
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
+from .duellen import TAIL
 from .epok import CRISIS_FLOOR, WAR
 from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
 from .entities import Vessel
@@ -139,7 +140,8 @@ def _peaceful(text: str) -> str:
 NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen", "ssbn": "polaris",
         "jagare": "jagarna", "jaktubåt": "jaktubåten", "följ": "målet", "bevakning": "posten",
         "frakt": "fraktfartyget", "linjen": "linjejagaren", "jagad": "förföljarna",
-        "inspelning": "passagen", "fyrar": "fyrplatsen"}
+        "inspelning": "passagen", "fyrar": "fyrplatsen",
+        "svansen": "skuggaren", "duell": "jaktrutan", "övningsduell": "mötesplatsen"}
 UNTOLD = ("jagare", "jaktubåt")     # uppläggens jägare (9.1): staben säger inget om dem förrän de blir uppdrag (9.3–9.6)
 PATROL = "patrol"           # i kön: ingen ny uppgift, fortsätt patrullera (ordern blir patrull)
 
@@ -1086,7 +1088,7 @@ class WorldTheatre(TaskingMixin, Theatre):
         if task.kind in (FREIGHT, RECORD) and sunk:
             self._resolve_for(world, a, "missad")       # ett eget fartyg sänkt, eller målet före bandet: inget löst uppdrag
             return
-        if task.kind == HUNTED and alive and a.told_t is not None:
+        if task.kind in (HUNTED, TAIL) and alive and a.told_t is not None:
             self._judge_own(world, boat, a)     # så länge en av dem finns kvar gäller jakten, också om den andra är sänkt
             return
         if task.result == "borta":
@@ -1314,6 +1316,8 @@ class WorldTheatre(TaskingMixin, Theatre):
                                 f"{self.area_name.upper()}.", {"tasks": ("patrull",)})
         if isinstance(item, Transfer):
             return self._transfer_message(item)
+        if isinstance(item, TaskReply) and item.tasks:
+            return RadioMessage(item.text, {"tasks": item.tasks})
         if isinstance(item, (Notice, StaffWarning, AreaReply, TaskReply, ElsewhereNews)):
             return RadioMessage(item.text)
         if isinstance(item, FriendlySub):
@@ -1443,6 +1447,8 @@ class WorldTheatre(TaskingMixin, Theatre):
                 a.told_t = world.time
                 if item.kind == HUNTED:         # tiden räknas från telegrammet, också när det kom ett tillfälle för sent
                     item.t_done = world.time + HUNT_MAX_S + PACE_REACH_S
+                elif item.kind == TAIL:
+                    self._tail_told(world, item)
         a.queue = []
         return out
 
