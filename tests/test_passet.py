@@ -1,0 +1,124 @@
+"""Ett spelat pass mellan haven (V4, `sim/passteatern.py`, `sim/scenario/passen.py`)."""
+import random
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
+
+from passet import WAYS, pass_game  # noqa: E402
+
+from sim.area import AREAS  # noqa: E402
+from sim.events import ReportDelivered  # noqa: E402
+from sim.overfart import AREA_WORDS, LEGS, ONWARD, PASS_AREAS, PASS_LEGS, leg, next_step  # noqa: E402
+from sim.passteatern import LINES, REACT_S, PassTheatre  # noqa: E402
+from sim.sea import Sea  # noqa: E402
+
+KEYS = [(k, w) for k in WAYS for w in WAYS[k]]
+
+
+def heard(g):
+    out = []
+    g.bus.subscribe(ReportDelivered, lambda e: out.append(e.report))
+    return out
+
+
+def test_the_passes_are_steps_on_the_way_and_never_a_destination():
+    assert not set(PASS_AREAS) & ({a for way in LEGS for a in way} | set(ONWARD) | set(ONWARD.values()) | set(AREA_WORDS.values()))
+    assert next_step("nord3", "karibien") == "norska" and next_step("norska", "nord3") == "nord3"
+    assert all(next_step("nord3", p) is None for p in PASS_AREAS)
+    for (a, b), half in PASS_LEGS.items():
+        if b in PASS_AREAS:             # in vid samma kant som hela resan går ut vid
+            to = next(y for (x, y) in PASS_LEGS if x == b and y != a)
+            whole = leg(a, to)
+            assert (half.sides, half.edge) == (whole.sides, whole.edge) and half.days * 2 == whole.days
+
+
+@pytest.mark.parametrize("key,way", KEYS)
+def test_the_order_and_the_map_from_the_first_second(key, way):
+    g = pass_game(key, 1, way)
+    to = WAYS[key][way][1]
+    said = heard(g)
+    for _ in range(60):
+        g.tick()
+    assert g.knowledge.transfer == to and "överfart" in g.knowledge.order_tasks
+    assert "hydrofonlinjen" in g.knowledge.waypoints
+    assert "HYDROFONER" in g.secret_order and leg(key, to).edge.upper() in g.secret_order
+    assert "passage.pass_in" in [r.type for r in said] and "passage.suggest.quiet" in [r.type for r in said]
+    assert all(r.speech for r in said if r.type.startswith("passage."))
+    assert not g.scenario.radio_windows and g.world.boat_patrol_end(g.boat.id) is None
+
+
+@pytest.mark.parametrize("phase,ships", [("fred", 1), ("kris", 1), ("krig", 2)])
+def test_never_more_than_two_ships_and_one_plane(phase, ships):
+    g = pass_game("bjorno", 2, phase=phase)
+    th = g.scenario.theatre
+    assert isinstance(th, PassTheatre) and len(th.pickets) == ships
+    assert all(ai.roe == ("lethal" if phase == "krig" else "signal") for p in th.pickets for ai in p.ais)
+    for k in range(3 * 360):
+        g.tick()
+        if k % 60 == 0:
+            th.alarm(g.world, g.boat.state.x, g.boat.state.y, 80.0, 0.5, "hydrofon", boat=g.boat)
+            assert len([v for v in g.world.contacts if v.side == "enemy" and v.is_ship and v.kind != "sonobuoy"]) <= 2
+            assert len([v for v in g.world.contacts if v.kind == "aircraft"]) <= 1
+    a = th.assignment(g.boat)
+    assert a.task is None and not a.done and not th.tasks and not th.hunters and not th.patrols
+
+
+def test_being_heard_sends_the_ships_and_is_remembered():
+    g = pass_game("bjorno", 3, phase="fred")
+    th = g.scenario.theatre
+    assert not th.detected(g.world, g.boat)
+    o = g.boat.state
+    o.x, o.y = 12.0, 8.0                    # på linjen, i hög fart
+    g.command("turbin, fart 16")
+    for _ in range(REACT_S + 120):
+        g.tick()
+    assert g.boat.id in th.heard and th.detected(g.world, g.boat)
+    assert any(ai.datum is not None for p in th.pickets for ai in p.ais)
+    assert g.world.mission["pass_heard"] == 1
+
+
+def test_war_breaks_out_and_the_captain_is_told_without_the_mast():
+    g = pass_game("bjorno", 4, phase="kris")
+    th, said = g.scenario.theatre, heard(g)
+    for _ in range(30):
+        g.tick()
+    th.world_state(g.world, {"rev": 2, "nummer": 1, "w": 0, "lage": "krig", "steg": [], "nyheter": [], "slut_w": 10**7,
+                             "slut_nara": False, "namn": []}) if g.world.epoch.led else \
+        g.world.epoch._begin(g.world, th, "krig", [])
+    assert all(ai.roe == "lethal" for p in th.pickets for ai in p.ais) and len(th.pickets) == 2
+    for _ in range(40):
+        g.tick()
+    assert g.boat.state.depth > 30
+    told = next(r for r in said if r.type == "radio.message")
+    assert told.data["via"] == "vlf" and "KRIG" in told.data["text"] and g.knowledge.at_war()[0]
+
+
+def test_saved_in_the_middle_it_goes_on_the_same():
+    g = pass_game("bjorno", 5, phase="krig")
+    g.command("turbin, fart 14")
+    for _ in range(1500):
+        g.tick()
+    back = Sea.from_state(g.sea.to_state()).games[0]
+    a, b = heard(g), heard(back)
+    for _ in range(1200):
+        g.tick()
+        back.tick()
+    assert [r.text for r in a] == [r.text for r in b]
+    assert (g.boat.state.x, g.boat.state.y) == (back.boat.state.x, back.boat.state.y)
+    assert g.scenario.theatre.heard == back.scenario.theatre.heard
+
+
+@pytest.mark.parametrize("key", list(LINES))
+def test_the_water_is_deep_enough_where_the_boats_go(key):
+    adef = AREAS[key]
+    sb = adef.make_seabed(random.Random(1))[0]
+    assert (key, "in") in KEYS
+    for (a, b), half in PASS_LEGS.items():
+        if b == key:
+            assert all(sb.depth_at(e.x, e.y) > 100 for e in half.entries) and len(half.entries) == 4
+    x0, y0, x1, y1 = LINES[key].line
+    deep = [sb.depth_at(x0 + (x1 - x0) * i / 20, y0 + (y1 - y0) * i / 20) for i in range(21)]
+    assert sum(d > 260 for d in deep) >= 7         # rännan: 200 meter med marginal
