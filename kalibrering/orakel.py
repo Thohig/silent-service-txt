@@ -245,7 +245,7 @@ HOSTILE = ("destroyer", "patrol", "submarine")
 GOOD = ("genomförd", "rapporterad", "inspelad", "sänkt", "undkom", "fotograferad")
 # det besättningen själv vet när det är gjort (staben räknar likadant, 9.2–9.6): uppdraget är då borta ur ordern ombord
 CREW_KNOWS = ("bevakning", "frakt", "linjen", "inspelning", "fyrar", "råken")
-SAME_OK = (*NAG_OK, "sonar.suggest.depth_change")          # sonarens steg i djup medan de pingar oss är undanmanövern själv
+SAME_OK = (*NAG_OK, "sonar.suggest.depth_change", "trim.suggest", "torp.suggest.decoy")      # undanmanövern i steg, och det som ska göras om
 # rapporter som är ett skäl att ändra ett råd (utöver larmen, jakten, torpederna och nya order, `_state`)
 REASONS = ("sonar.new_contact", "sonar.classified", "plot.maneuver", "nav.shoal", "nav.echo", "off.esm", "radio.message",
            "sonar.lost", "sonar.regained")
