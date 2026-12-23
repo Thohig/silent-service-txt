@@ -590,7 +590,13 @@ Inspelningen i första bygget, 16 frön: 10, 11 och 13. Utan lägesrapport före
 Målet (median ≤ 5, p95 ≤ 15) nås i alla sex, och ingen båt förlorades. Med ja-boten rapporterades råken 45 gånger av 47 (två missade, en i fred och
 en i kris). Nya frön, 9–16: fred 0,5 / 5,0 / 16,3 och krig 0,5 / 4,5 / 15,9, råken 32 av 32. Den passiva missar alltid råken.
 
-Uppdraget för sig (`barents_uppdrag.py [skede=…]`, lokalt, med den färdiga koden): ja-boten i fred 39 av 39 (frön 40–55 och 60–83), i kris och krig 24 av 24
+På 30 andra frön (100–129, krig, ja-boten) missades råken 4 gånger av 73 med samma kod. Tomtiden i krig, 34 ⇒ 37 %, är brus: på de fröna gick den
+från 45 till 41 % med granskarens mått.
+
+Efter rättelserna i den andra granskningen, samma frön 100–129 i krig (12 h, i Actions): takten 0,5 / 4,3 / 20,9, tomt 26 %, ingen båt förlorad och råken
+rapporterad 72 av 72. Uppdraget för sig på nya frön: fred 54 av 54 (400–415, 500–515 och 524–547), krig 46 av 46 (500–547), median 57–60 min, p90 73–82.
+
+Uppdraget för sig före dem (`barents_uppdrag.py [skede=…]`, lokalt): ja-boten i fred 39 av 39 (frön 40–55 och 60–83), i kris och krig 24 av 24
 var (frön 300–323), median 60 min, p90 78–94 min. Botkaptenen: fred 16 av 16 (frön 1–16), krig 12 av 12 (frön 17–28). På ungefär ett
 frö av fyrtio finns ingen plats nära nog (frö 50, 137); då ger staben något annat.
 
