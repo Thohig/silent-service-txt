@@ -180,6 +180,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `jagad_kort.py` | jagad-kort | passiv, ja, fast |
 | `kuba_kort.py` | kuba-kort | passiv, ja |
 | `clydes_uppdrag.py` | världens Clyde (9.4) | ja; ett bestämt uppdrag av staben: inspelningen, fyrarna |
+| `barents_uppdrag.py` | världens Barents (9.5) | ja; upp genom isen vid platsen i ordern och rapporten därifrån |
 | `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
 | `kuba_flyg.py` | kuba | ja; flygets och jagarens kontakter |
 | `kuba_jakt.py` | kuba | ja över 12 frön: upptäckt, sjunkbomber |

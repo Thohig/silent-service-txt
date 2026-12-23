@@ -44,6 +44,7 @@ from .common import (
     VAK_SPEED,
     VAK_TIMEOUT_S,
 )
+from .tasks import Lead
 from .tasks import Station as StationSteer
 
 VAK_TRIES = 2                   # så många gånger lägger vi om mot mitten innan vi tar det vi har
@@ -251,7 +252,8 @@ class IceMixin:
         # stilla: vad säger isekolodet?
         self.vak, self._vak_stopping = None, False
         latest = self.icemap.latest(self.now)
-        near = self.near_station()
+        place = "" if (near := self.near_station()) else self.lead_here()     # platsen i stabens order (9.5)
+        near = near or bool(place)
         # ytläge (vid stationen, eller genom nyis) kräver hela skrovet under öppningen; tornet kan
         # stå i kanten eller på tvären. Isekolodet för och akter säger det (periskopdjup räcker med
         # tornet)
@@ -275,23 +277,25 @@ class IceMixin:
                     self._narrow_at_station.add(o.no)
                     self._narrow_station_t = self.now
                     self.suggest("vak_narrow_station", "nav.vak.narrow_station",
-                                 {"length": round_m(o.length_m), "name": STATION_NAME,
-                                  "depth": SAFE_ICE_DEPTH},
+                                 {"length": round_m(o.length_m), "name": place or STATION_NAME,
+                                  "depth": SAFE_ICE_DEPTH, **({"place": True} if place else {})},
                                  order=f"fart 4, djup {SAFE_ICE_DEPTH}", cooldown=0)
                     return
                 # redan sagt att den är för smal: vi stoppade här för masterna (fix, radio)
                 near = False
-            if near and isinstance(self.steer, StationSteer):
+            if near and isinstance(self.steer, (StationSteer, Lead)):
                 # framme: annars startar sökspiralen nästa sekund och kör oss ur öppningen
                 self.steer = None
             surface = near and not (smoky and (o.length_m < MIN_SURFACE_LEN_M or cramped))
             self.suggest("vak_up", "nav.suggest.up",
-                         {"kind": "öppet vatten", "open": True, "station": surface},
+                         {"kind": "öppet vatten", "open": True, "station": surface, **({"place": True} if place else {})},
                          order="ytläge" if surface else "periskopdjup", cooldown=0)
             return
         if latest is not None and latest.usable:
             if o.length_m >= MIN_SURFACE_LEN_M and not cramped:
                 self._surfacing_through = o.no
+                if isinstance(self.steer, Lead):
+                    self.steer = None       # framme: spiralen letar inte vidare medan vi stiger
                 self.suggest("vak_up", "nav.suggest.up",
                              {"kind": thickness_words(latest.thickness), "open": False},
                              order="ytläge", cooldown=0)
@@ -455,14 +459,14 @@ class IceMixin:
         d = STATION_SEARCH_R_NM * 0.6
         return self.est_x + d * math.sin(b), self.est_y + d * math.cos(b)
 
-    def _steer_circle(self, task: StationSteer) -> None:
+    def _steer_circle(self, task: StationSteer | Lead, grow: float = STATION_SEARCH_GROW_NM_PER_H) -> None:
         cx, cy = task.circle
         s = self.ship
         r = distance(cx, cy, self.est_x, self.est_y)
         out = bearing_to(cx, cy, self.est_x, self.est_y)
         # medurs runt mitten i en växande spiral; styr in eller ut mot banan
         want = min(STATION_SEARCH_MAX_NM, STATION_SEARCH_R_NM
-                   + STATION_SEARCH_GROW_NM_PER_H * (self.now - task.circle_t) / 3600)
+                   + grow * (self.now - task.circle_t) / 3600)
         corr = max(-45.0, min(45.0, (r - want) / want * 60.0))
         s.order_course(norm360(out + 90 + corr))
 

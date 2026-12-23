@@ -37,7 +37,8 @@ class SendingMixin:
         x, y = self.game.own_position_estimate()
         sigma = nav.uncertainty() if nav is not None else 0.0
         lights = nav.lights_seen() if nav is not None else ()
-        return compose(self.game.knowledge, self.now, (x, y, sigma), kind, target, self._events(), number=len(self.sent) + 1, lights=lights)
+        return compose(self.game.knowledge, self.now, (x, y, sigma), kind, target, self._events(), number=len(self.sent) + 1, lights=lights,
+                       ice=nav.ice_word() if nav is not None else "")
 
     def risk(self, seconds: float) -> tuple[str, Quality]:
         """Radiomannens bedömning av pejlrisken: sändningens längd och hotet i plottet."""
@@ -65,6 +66,8 @@ class SendingMixin:
                "boat": self.own.id, "pos": [x, y, r.position[2]]}      # det staben fick veta om vårt läge
         if r.lights:
             out["lights"] = list(r.lights)
+        if r.ice:
+            out["ice"], out["ice_t"] = r.ice, r.t
         sensor = next((st.sensor for st in self.game.stations if isinstance(st, SonarRoom)), None)
         for c in r.contacts:
             v = next((v for v in w.contacts if sensor is not None
@@ -226,7 +229,7 @@ class SendingMixin:
         staben vill ha rapporten och ingen rapport med kontakter har gått sedan uppgiften. Den korta lägesrapporten
         vid sambandstiderna (3.10) bär inga kontakter och räknas inte (`_task_reported_t`)."""
         k = self.game.knowledge
-        if "fyrar" in k.order_tasks:
+        if k.order_tasks & {"fyrar", "råken"}:
             return None                     # staben vill veta om fyrarna, inte om fartygen (`_lights_report_advice`)
         if k.order_tasks & {"frakt", "linjen"}:
             return self._wanted_ship() if self.tx_done_t is None else None
@@ -303,6 +306,9 @@ class SendingMixin:
         if "fyrar" in k.order_tasks:
             self._lights_report_advice()
             return
+        if "råken" in k.order_tasks:
+            self._ice_report_advice()
+            return
         best = self._task_target()
         if best is None:
             return
@@ -344,6 +350,29 @@ class SendingMixin:
                      order="sänd kort rapport" if now else "periskopdjup",
                      cooldown=REPORT_SUGGEST_S if now else 2 * REPORT_SUGGEST_S, quality=q)
 
+    def _ice_sent(self) -> bool:
+        """Har vi sedan ordern sänt en rapport som staben godtar (9.5): uppe genom isen, vid platsen i ordern?"""
+        k, nav = self.game.knowledge, self._nav()
+        wp = nav.lead_place() if nav is not None else None
+        return wp is not None and any(k.order_tasks_t <= r.t <= wp.t and r.ice and nav.near_lead_place(r.position) for r in self.sent)
+
+    def _ice_soon(self) -> bool:
+        """Är vi på väg upp, eller uppe, i råken vid platsen i ordern, och rapporten därifrån inte sänd (9.5)?"""
+        nav = self._nav()
+        return nav is not None and bool(nav.lead_here()) and not nav.lead_late() and not self._ice_sent() \
+            and self.own.state.ordered_depth <= PERISCOPE_DEPTH
+
+    def _ice_report_advice(self) -> None:
+        """Uppe i råken (9.5): sänd läget och isen. Är antennen under isen är det navigatören som tar oss dit igen."""
+        if self.tx_done_t is not None or self.own.state.depth > PERISCOPE_DEPTH + 0.5 or self._ice_sent() or self._nav().lead_late():
+            return
+        r, nav = self.draft("short"), self._nav()
+        if not r.ice or not nav.near_lead_place(r.position):
+            return
+        risk, q = self.risk(r.duration_s)
+        self.suggest("ice_report", "radio.suggest.ice", {"seconds": r.duration_s, "risk": risk}, order="sänd kort rapport",
+                     cooldown=REPORT_SUGGEST_S, quality=q)
+
     def _look_first(self, i: int, w0: int) -> bool:
         """Vid sambandstiden (3.10): en rundblick i periskopet före sändningen (flyg eller fartyg nära ser vi först).
         Sant så länge vi väntar på den: ett svep eller en titt pågår, eller förslaget är yngre än `LOOK_WAIT_S`.
@@ -373,6 +402,8 @@ class SendingMixin:
         if not self._report_due(i) or self.tx_done_t is not None:
             return
         position_only = not self.report_required
+        if position_only and self._ice_soon():
+            return                              # rapporten uppifrån isen är också lägesrapporten (`_ice_report_advice`)
         poor_closing = self._closing_time(i, w0) and self._only_poor_holds() is not None
         if self.game.knowledge.hunted(self.now) or self._threat_near() is not None and not poor_closing or \
                 self._attacking():

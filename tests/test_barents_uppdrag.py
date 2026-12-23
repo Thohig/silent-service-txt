@@ -1,0 +1,352 @@
+"""Barents uppdrag (9.5, `sim/isuppdrag.py`, `sim/stations/navigation/ice_task.py`): under isen till platsen, upp genom en råk,
+och rapporten därifrån."""
+import json
+import random
+
+import pytest
+from test_karibiens_uppdrag import _judge, _reports, _tell
+from test_uppdrag import _run, _sea
+
+from sim.dispatch import ICE_REPORT_NM, ICE_REPORT_SIGMA_NM, at_ice_place, compose, report_text
+from sim.epok import CRISIS, PEACE, WAR
+from sim.events import ReportDelivered
+from sim.game import Game
+from sim.geo import distance
+from sim.isuppdrag import ICE, ICE_AHEAD_S, ICE_GRACE_S, ICE_MAX_S, ICE_NM, ICE_SIGMA_NM, ICE_THIN_M, ICE_WIDE_NM
+from sim.scenario import build_scenario
+from sim.stations.navigation import NavigationStation
+from sim.stations.navigation.tasks import Lead
+from sim.stations.radio import RadioStation
+
+
+def _two(phase=PEACE, seed=1):
+    """Två båtar inne i Nord-3, utan uppdrag."""
+    sea, games, th = _sea("nord3", seed=seed, boats=2, phase=phase, awake=2)
+    for g in games:
+        a = th.assignment(g.boat)
+        a.task, a.told_t, a.entry, a.stands, a.queue, a.given = None, None, False, False, [], []
+    th.tasks.clear()
+    return sea, games, th
+
+
+def _ice(sea, g, th):
+    t = th._ice_task(sea.world, g.boat, th.assignment(g.boat))
+    assert t is not None and t.kind == ICE
+    return t
+
+
+def _move(g, x, y):
+    """Båten och besticket dit, utan fel."""
+    nav = g.station(NavigationStation)
+    g.boat.state.x, g.boat.state.y, nav.est_x, nav.est_y = x, y, x, y
+    nav.last_fix_t, nav.fix_sigma = g.now, 0.1
+    return nav
+
+
+def _surface(g, w, x, y):
+    """Uppe i ytläge vid (x, y), i öppet vatten."""
+    nav = _move(g, x, y)
+    s = g.boat.state
+    s.depth = s.ordered_depth = 0.0
+    s.speed = s.ordered_speed = 0.0
+    w.env.ice.thickness_at = lambda x, y: 0.0
+    assert g.boat.surfaced
+    return nav
+
+
+def _send(g, sea, games):
+    radio = g.station(RadioStation)
+    n = len(radio.sent)
+    g.command("sänd kort rapport")
+    for _ in range(90):
+        _run(games, sea, 1)
+        if len(radio.sent) > n:
+            return radio.sent[-1]
+    raise AssertionError("rapporten gick aldrig")
+
+
+# ------------------------------------------------------------------ ordern
+@pytest.mark.parametrize("phase", [PEACE, CRISIS, WAR])
+def test_the_place_has_a_lead_that_takes_the_boat_and_is_apart_from_the_other(phase):
+    sea, games, th = _two(phase)
+    w, g, other = sea.world, games[0], games[1].boat.state
+    t = _ice(sea, g, th)
+    o = g.boat.state
+    assert ICE_NM[0] <= distance(o.x, o.y, *t.at) <= ICE_NM[1] + 0.6 and not t.targets
+    assert distance(other.x, other.y, *t.at) >= th.adef.apart_nm and th._inside(*t.at, -ICE_REPORT_NM)
+    vx, vy = w.env.ice.drift_velocity()
+    x, y = t.at[0] - vx * ICE_AHEAD_S, t.at[1] - vy * ICE_AHEAD_S
+    for dx, dy in ((0, 0), (ICE_WIDE_NM, 0), (-ICE_WIDE_NM, 0), (0, ICE_WIDE_NM), (0, -ICE_WIDE_NM)):
+        assert w.env.ice.thickness_at(x + dx, y + dy) <= ICE_THIN_M
+    assert t.t_done == w.time + ICE_MAX_S + ICE_GRACE_S
+
+
+@pytest.mark.parametrize("phase", [PEACE, CRISIS, WAR])
+def test_the_order_says_where_and_when_and_no_attack_in_peace(phase):
+    sea, games, th = _two(phase)
+    g = games[0]
+    t = _ice(sea, g, th)
+    _, m = _tell(th, sea.world, g, t)
+    k = g.knowledge
+    assert "RÅKAR" in m.text and "GENOM ISEN" in m.text and k.order_tasks == frozenset({"rapport", ICE})
+    assert ("ANGRIPAS" in m.text) == (phase == WAR) and ("ANFALL FÅR INTE SKE" in m.text) == (phase != WAR)
+    wp = k.waypoints[k.task_place]
+    assert distance(wp.x, wp.y, *t.at) < 0.05 and wp.sigma(g.now + 3600) == ICE_SIGMA_NM     # platsen driver inte
+    assert g.clock_str(wp.t)[:5].replace(":", ".") in m.text.replace(":", ".")
+
+
+def test_two_boats_get_places_apart():
+    sea, games, th = _two()
+    ts = []
+    for g in games:
+        ts.append(_ice(sea, g, th))
+        th._give(th.assignment(g.boat), ts[-1])
+    assert distance(*ts[0].at, *ts[1].at) >= th.adef.apart_nm
+
+
+@pytest.mark.parametrize("key", ["karibien", "clyde", "norska"])
+def test_only_under_the_ice(key):
+    sea, games, th = _sea(key, boats=2)
+    assert th._ice_task(sea.world, games[0].boat, th.assignment(games[0].boat)) is None
+
+
+@pytest.mark.parametrize("phase", [PEACE, CRISIS, WAR])
+def test_the_one_who_enters_can_get_it_and_then_something_else(phase):
+    sea, games, th = _sea("nord3", boats=2, phase=phase)
+    w, g = sea.world, games[0]
+    a = th.assignment(g.boat)
+    assert a.task.kind == ICE
+    th._resolve_for(w, a, "rapporterad")
+    a.entry = False
+    nxt = th._pick(w, g.boat, a)
+    assert nxt is not None and nxt.kind != ICE
+
+
+# ------------------------------------------------------------------ avgörandet
+def test_only_a_report_from_a_lead_at_the_place_solves_it():
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    a, _ = _tell(th, w, g, t)
+    r = {"boat": g.boat.id, "contacts": [], "ice": "öppet vatten"}
+
+    def sent(**kw):
+        w.mission.setdefault("report_truth", []).append({"t": w.time, "ice_t": w.time, "pos": [*t.at, 0.2], **r, **kw})
+        _judge(th, w, g)
+        return a.task is None
+    x, y = t.at
+    assert not sent(ice="")                                         # inte uppe genom isen
+    assert not sent(pos=[x + ICE_REPORT_NM + 0.3, y, 0.2])          # inte där
+    assert not sent(pos=[x + ICE_REPORT_NM + ICE_REPORT_SIGMA_NM + 0.1, y, 3.0])     # osäkerheten ursäktar bara så mycket
+    assert not sent(boat=games[1].boat.id)                          # en annan båt
+    assert not sent(t=a.told_t - 60)                                # före ordern
+    assert sent() and a.done[-1]["result"] == "rapporterad"
+
+
+def test_to_lie_surfaced_does_not_end_it_and_the_time_does():
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    a, _ = _tell(th, w, g, t)
+    _surface(g, w, *t.at)
+    for _ in range(5):
+        _judge(th, w, g)
+        th._moves_on(w)
+    assert a.task is t and w.outcome is None
+    w.time = t.t_done
+    th._moves_on(w)
+    _judge(th, w, g)
+    assert a.done[-1]["result"] == "missad"
+
+
+@pytest.mark.parametrize("late", [False, True])
+def test_the_crew_and_the_staff_count_the_same_at_the_deadline(late):
+    """Mätningen (frö 115): rapporten började sändas i tid men var framme efter klockslaget. Radion sa att uppgiften var löst,
+    staben att den var missad."""
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    a, _ = _tell(th, w, g, t)
+    nav, radio = _surface(g, w, *t.at), g.station(RadioStation)
+    _run(games, sea, 2)
+    wp = nav.lead_place()
+    k = g.knowledge
+    r = compose(k, wp.t + (1 if late else -1), (*t.at, 0.2), "short", ice="öppet vatten")
+    radio.sent.append(r)
+    w.time = wp.t + 25
+    w.mission.setdefault("report_truth", []).append(radio._truth_of(r) | {"boat": g.boat.id})
+    th._moves_on(w)
+    _judge(th, w, g)
+    assert radio._ice_sent() == (not late) and (a.task is None) == (not late)
+
+
+# ------------------------------------------------------------------ ombord
+def test_the_navigator_takes_us_there_and_searches_from_the_middle():
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    seen = _reports(g)
+    _tell(th, w, g, t)
+    _run(games, sea, 30)
+    assert any(r.type == "nav.suggest.lead" and "sök råk" in r.text for r in seen)
+    g.command("ja")
+    _run(games, sea, 5)
+    nav = g.station(NavigationStation)
+    assert isinstance(nav.steer, Lead) and nav.goal == "lead"
+    _move(g, t.at[0] - 0.4, t.at[1])
+    g.boat.state.depth = g.boat.state.ordered_depth = 80.0
+    near, start = 9.0, None
+    for _ in range(1200):
+        _run(games, sea, 1)
+        near = min(near, nav._lead_range())
+        if start is None and nav.steer is not None and nav.steer.circle is not None:
+            start = near
+    assert start is not None and start <= 0.06          # rakt genom platsen, där råken är troligast (frö 107 gick runt den)
+
+
+def test_search_without_an_order_says_so():
+    sea, games, th = _two()
+    g = games[0]
+    seen = _reports(g)
+    g.command("sök råk")
+    _run(games, sea, 10)
+    assert any(r.type == "nav.lead.none" for r in seen) and g.station(NavigationStation).steer is None
+
+
+def test_no_new_opening_while_we_stand_under_a_good_one():
+    """Mätningen (frö 127): "gå till öppning 11" kom sekunden efter "ytläge", och ett ja tog oss därifrån."""
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    _tell(th, w, g, t)
+    nav = _move(g, *t.at)
+    s = g.boat.state
+    s.depth = s.ordered_depth = 60.0
+    s.speed = s.ordered_speed = 4.0
+    nav.steer = Lead()
+    w.env.ice.thickness_at = lambda x, y: 0.4       # nyis överallt: skrovet ryms
+    seen = _reports(g)
+    for _ in range(900):
+        _run(games, sea, 1)
+        if any(r.type == "nav.suggest.lead_stop" for r in seen) and nav.vak is None and s.ordered_speed:
+            g.command("vak")
+        if any(r.type == "nav.suggest.up" for r in seen):
+            break
+    up = [r for r in seen if r.type == "nav.suggest.up"]
+    assert up and nav.steer is None
+    n = len(seen)
+    _run(games, sea, 60)
+    assert not any(r.type in ("nav.vak.next", "nav.suggest.lead") for r in seen[n:])
+
+
+def test_the_report_says_how_the_ice_is_and_ends_the_order():
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    a, _ = _tell(th, w, g, t)
+    seen = _reports(g)
+    _surface(g, w, *t.at)
+    _run(games, sea, 45)
+    assert any(r.type == "radio.suggest.ice" for r in seen) and not any(r.type == "radio.suggest.report" for r in seen)
+    r = _send(g, sea, games)
+    assert "GENOM ISEN" in report_text(r) and r.ice.startswith("öppet vatten") and r.kind == "short"
+    _run(games, sea, 30)
+    assert a.done[-1]["result"] == "rapporterad" and any(x.type == "radio.task_done" for x in seen)
+    assert g.knowledge.order_tasks == frozenset({"patrull"})
+    assert compose(g.knowledge, g.now, (0.0, 0.0, 0.1), "short", ice=g.station(NavigationStation).ice_word()).ice == ""
+
+
+def test_a_report_far_from_the_place_solves_it_neither_aboard_nor_for_the_staff():
+    """Lärdomen från 9.4: det besättningen räknar som löst ombord är det staben godtar."""
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    a, _ = _tell(th, w, g, t)
+    seen = _reports(g)
+    _surface(g, w, t.at[0] + ICE_REPORT_NM + 1.0, t.at[1])
+    _run(games, sea, 30)
+    r = _send(g, sea, games)
+    _run(games, sea, 30)
+    assert not r.ice and not g.station(RadioStation)._ice_sent() and a.task is t
+    assert not any(x.type in ("radio.task_done", "radio.suggest.ice") for x in seen)
+
+
+def test_a_fix_that_moves_us_outside_sends_us_closer():
+    """Uppe vid platsen enligt besticket, men fixen visar att vi är utanför: rapporten därifrån godtas inte av någon."""
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    a, _ = _tell(th, w, g, t)
+    nav = _surface(g, w, *t.at)
+    _run(games, sea, 3)
+    assert nav.ice_up is not None and nav.ice_word()
+    _move(g, t.at[0] + ICE_REPORT_NM + 0.5, t.at[1])
+    seen = _reports(g)
+    r = _send(g, sea, games)
+    _run(games, sea, 30)
+    assert r.ice and not at_ice_place(r.position, t.at) and a.task is t and not g.station(RadioStation)._ice_sent()
+    _run(games, sea, 200)
+    assert any(x.type == "nav.suggest.lead" for x in seen)
+
+
+def test_after_the_deadline_the_navigator_says_so_once():
+    sea, games, th = _two()
+    w, g = sea.world, games[0]
+    t = _ice(sea, g, th)
+    _tell(th, w, g, t)
+    _run(games, sea, 40)
+    g.command("nej")
+    nav, seen = g.station(NavigationStation), _reports(g)
+    nav.steer = Lead()
+    nav.lead_place().t = g.now - 1
+    _run(games, sea, 200)
+    assert [r.type for r in seen].count("nav.lead.late") == 1 and nav.steer is None
+    assert not any(r.type == "nav.suggest.lead" for r in seen)
+
+
+def test_the_scenarios_under_the_ice_know_nothing_of_it():
+    g = Game(build_scenario("arktis", random.Random(1)), seed=1)
+    nav = g.station(NavigationStation)
+    assert nav.lead_place() is None and nav.lead_here() == "" and nav.ice_word() == ""
+
+
+# ------------------------------------------------------------------ hela vägen
+def _ja(g, seen):
+    """Kaptenen som svarar ja på förslagen efter tjugo sekunder."""
+    if g.active_suggestion() is not None and seen and g.now - seen[-1] >= 20:
+        seen.clear()
+        g.command("ja")
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("seed", range(1, 5))
+def test_the_crew_goes_up_through_the_ice_and_reports(seed):
+    sea, games, th = _two(seed=seed)
+    w, g = sea.world, games[0]
+    sea.rest(1)
+    a, _ = _tell(th, w, g, _ice(sea, g, th))
+    seen, asked = _reports(g), []
+    g.bus.subscribe(ReportDelivered, lambda e: asked.append(g.now) if e.report.kind == "suggest" else None)
+    for _ in range(ICE_MAX_S):
+        _run(games[:1], sea, 1)
+        _ja(g, asked)
+        if a.done:
+            break
+    _run(games[:1], sea, 30)
+    assert a.done[-1]["result"] == "rapporterad" and any(r.type == "radio.task_done" for r in seen)
+
+
+@pytest.mark.slow
+def test_saved_in_the_middle_it_goes_on_the_same():
+    sea, games, th = _two(seed=2)
+    g = games[0]
+    _tell(th, sea.world, g, _ice(sea, g, th))
+    _run(games, sea, 30)
+    g.command("sök råk")
+    _run(games, sea, 1200)
+    copy = Game.from_state(json.loads(json.dumps(g.to_state())))
+    a, b = _reports(g), _reports(copy)
+    _run(games, sea, 1200)
+    _run(copy.sea.games, copy.sea, 1200)
+    assert [r.text for r in a] == [r.text for r in b]
+    assert (g.boat.state.x, g.boat.state.y) == (copy.boat.state.x, copy.boat.state.y)
