@@ -145,7 +145,8 @@ class FixMixin:
             return
         sigma = LIGHTS_FIX_SIGMA if len(seen) >= 2 else ONE_LIGHT_FIX_SIGMA
         own.sys.periscope_until = max(own.sys.periscope_until, self.now + COAST_FIX_NIGHT_S)
-        self.tasks["fix"] = PositionFix(self.now + COAST_FIX_NIGHT_S, coast=True, sigma=sigma)
+        self.tasks["fix"] = PositionFix(self.now + COAST_FIX_NIGHT_S, coast=True, sigma=sigma,
+                                        lights=tuple(l.name for l in seen))
         self.game.bus.publish(OwnActionLogged(self.now, "periscope"))
         self.say("nav.fix.start", {"coast": True, "day": False,
                                    "lights": [l.name for l in seen[:3]]}, kind="ack")

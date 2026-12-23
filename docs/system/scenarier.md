@@ -731,6 +731,25 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     det går, aldrig under 60°) och säger till när vi är fria. Till dess väntar ingen en lägesrapport (`RadioStation._report_due`).
   - *Ankarplatsen* är basen Guantánamos i telegrammet, och en ny fotouppgift vill ha nya bilder. *Konvojen* är 9.1:s, bara i krig.
   - Navigatören föreslår inte `anfall S-x` i världens fred och kris, eller medan ordern är ett av stabens andra uppdrag.
+- **Clydes uppdrag** (9.4, 2026-12-23; `sim/uppdrag.py`, ombord `sim/stations/navigation/staff_tasks.py` och radion): två egna slag,
+  bara i mörker, i fred, kris och krig. De går före de andra när båten inte haft dem.
+  - *Inspelningen* (`inspelning`): Polarisbåten på väg ut från Holy Loch. En av kalenderns tas om den passar, annars lägger en ut
+    (`polaris`, 9.1), högst en per 6 h i hela havet. Staben väljer platsen på dess väg närmast båten: söder om hydrofonerna och
+    båtvakten, i minst 60 m, med djup hela raka vägen dit och 4,5 nm till andra båtar. Tiden sätts så att båten är framme 25 min före i 6 knop
+    (`_passage`). För att väntan inte ska bli tre timmar kan den redan ha lagt ut när ordern ges (`TransitAI.under_way`), aldrig så
+    att den dyker upp inom 8 nm från någon båt. Når ordern inte båten i tid drar staben tillbaka den (`_too_late`).
+    Klart (`inspelad`) när båten själv har bandet (`mission["recordings"]`, vem och när), missat en timme efter passagen eller om den
+    sänks. Den får ingen underrättelse om samma ubåt. Medan ordern gäller väntar ingen en lägesrapport: den pejlas,
+    och i första bygget fällde jaktgrupperna efter den 6 av 16 band i fred.
+  - *Väntläget*: telegrammets läge har passagens tid (i framtiden) och kurs. Navigatören föreslår genast `väntläget`, 0,7 nm vid sidan av
+    vägen på 50 m, på smygmotorn om vi hinner och annars på turbinen under kavitationen. Framme hålls läget med **fören mot dess
+    väg**: med aktern dit låg den i döda sektorn de sista tio minuterna. De sista 25 min föreslår han djup 50 om radarn drivit oss under skiktet
+    eller en fix hållit oss uppe, och sonar jagar inte bäringen medan den är på väg hit (`expects_target`). Hörs den inte 45 min efter
+    tiden säger han att den gått förbi (`nav.record.gone`), och ordern blir patrull. Scenariernas inspelning har ingen sådan plats
+    och är oförändrad.
+  - *Fyrarna* (`fyrar`): en plats 2,5–5,5 nm bort där minst två fyrar syns. Navigatören föreslår periskopdjup och `fix`, radion den korta
+    rapporten, som då säger vilka fyrar som lyser (`SentReport.lights`). Klart (`rapporterad`) när en rapport med två fyrar är
+    sänd inom 4 nm från platsen (och rapportens osäkerhet), missat efter klockslaget i ordern, senast i gryningen.
 - **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
   flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,
   `start_clear_nm` till fientliga fartyg (12 nm; till en jaktubåt räcker 4 nm, `RETURN_CLEAR_NM`, men det kravet går före

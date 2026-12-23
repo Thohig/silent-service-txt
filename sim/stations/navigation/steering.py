@@ -34,7 +34,7 @@ from .common import (
 )
 from .tasks import Attack, Fairway, Follow, Wait
 
-OTHER_TASKS = frozenset({"frakt", "linjen", "jagad", "följ", "bevakning"})   # stabens uppdrag som inte är anfall (9.2, 9.3)
+OTHER_TASKS = frozenset({"frakt", "linjen", "jagad", "följ", "bevakning", "inspelning", "fyrar"})   # stabens uppdrag som inte är anfall (9.2–9.4)
 PEACE_TASKS = frozenset({"patrull", "foto"})       # … och de som är det först när ordern säger krig
 ATTACK_UNHELD_S = 300     # anfallet styr så länge på lösningen efter att kontakten tappats
 
@@ -213,6 +213,8 @@ class SteeringMixin:
     def _wait_point(self) -> tuple[float, float, float] | None:
         """Väntläget utanför nätet: ut längs farleden (dit kortet visar djupast vatten), åt vår sida."""
         k = self.game.knowledge
+        if self._record_place() is not None:
+            return self._record_wait_point()        # vid Polarisbåtens väg (9.4)
         net = next((w for n, w in k.waypoints.items() if n.lower() == "nätet"), None)
         chart = k.bathymetry
         if net is None or chart is None:
@@ -281,9 +283,16 @@ class SteeringMixin:
         s.order_course(round(bearing_to(self.est_x, self.est_y, wp.x, wp.y)) % 360)
         if d <= WAIT_ARRIVED_NM and not task.arrived:
             task.arrived = True
-            self.say("nav.wait.arrived", {"sigma": self.uncertainty()}, alarm=True)
-        if task.arrived:
+            if self._record_place() is not None:
+                self._record_arrived()
+            else:
+                self.say("nav.wait.arrived", {"sigma": self.uncertainty()}, alarm=True)
+        if task.arrived and self._record_place() is not None:
+            self._record_hold(task, d)
+        elif task.arrived:
             self._order_ahead(1.0 if d <= WAIT_ARRIVED_NM else 2.0)
+        elif self._record_place() is not None:
+            self._order_ahead(self._record_speed(d))
         else:
             # fortare långt ute; tyst genom patrullbåtens skärm (1,5–2,5 nm ut) och sista biten
             net = next((w for n, w in self.game.knowledge.waypoints.items()

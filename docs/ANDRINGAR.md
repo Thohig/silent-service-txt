@@ -3,6 +3,28 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – 9.4: Clydes uppdrag
+
+- **I spel (världens Clyde, i fred, kris och krig, bara i mörker):** staben har två nya uppdrag.
+  - **Inspelningen av Polarisbåten:** telegrammet säger var och när den går förbi på väg ut från Holy Loch, och uppdraget ges bara om
+    båten hinner dit. Navigatören föreslår ett **väntläge** vid sidan av dess väg, säger när vi är framme och när den väntas, och
+    föreslår smygmotorn och djup 50. Sonar spelar in 10 minuter när den går förbi. Radion tiger tills bandet är klart.
+  - **Fyrarna:** gå till en plats där minst två fyrar syns, ta fix på dem och sänd en kort rapport. Rapporten säger vilka fyrar som lyser.
+- **Handprovet 2026-12-20** (Polarisbåten hördes aldrig i 6 av 8 spel i hela Clyde) är löst i världen. Scenariot `clyde` är oförändrat.
+- **Det som avgjorde bandet**, i tur och ordning: ingen lägesrapport före passagen (den pejlades, och jaktgrupperna kom: 10 av 16 i fred),
+  djupet i väntläget (radarn hade drivit båten under skiktet), och fören mot Polarisbåtens väg i väntläget (med aktern dit låg den i döda
+  sektorn före passagen).
+- **Var:** `sim/uppdrag.py` (`_record_task`, `_lights_task`), `sim/stations/navigation/staff_tasks.py` (ny, del av navigatören),
+  `TransitAI.way`, `SentReport.lights`, radions `_lights_report_advice`, botkaptenens `Inspelning` och `Fyrarna`.
+  `kalibrering/varldsorakel.py` tar nu `hav=clyde`.
+- **Mätt, uppdragen** (`kalibrering/clydes_uppdrag.py`, ja-boten): inspelningen 32 av 32 i fred, i kris och i krig; fyrarna 16 av 16 i fred
+  och i kris, 15 av 16 i krig (en båt förlorad).
+- **Mätt, takten** (`varld.py takt`, 12 h, 8 frön, i Actions): inom målet i alla sex fallen, p95 4,4–5,2 min. Ja-botens p95 steg från
+  3,3 till 4,7 i fred och från 2,8 till 5,2 i kris, och den längsta luckan i krig från 9 till 19 min. Den passiva boten förlorade 3 av 8 i krig (förut 2).
+- **Mätt, övrigt:** scenarierna oförändrade (fingeravtrycket, `kontroll.py`), sparfiler från 8f4df58 går att läsa (`sparprov.py`), världsoraklet
+  i Clyde (6 frön, 4 båtar, 8 h) utan larm från uppdragen.
+- **Tester:** `tests/test_clydes_uppdrag.py`.
+
 ## 2026-12-23 – 9.3: rättelser efter granskningen (Jagad)
 
 - **Var jagarna är:** staben ger de två jagarnas lägen var för sig, den närmaste först. Förut gavs punkten mitt emellan dem, ofta 1–3
