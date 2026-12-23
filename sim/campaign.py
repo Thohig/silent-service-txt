@@ -62,7 +62,7 @@ from typing import TYPE_CHECKING, Any
 from .area import AreaDef, Calendar, Crisis, Event, Readiness
 from .buoys import BuoySearch
 from .convoy import Convoy, ConvoyDef, ConvoyShip, make_convoy, make_escorts
-from .duellen import TAIL
+from .duellen import DUEL, TAIL
 from .epok import CRISIS_FLOOR, PHASES, WAR
 from .enemy import DestroyerAI, RingSearch, df_probability, df_sigma
 from .entities import Vessel
@@ -344,6 +344,9 @@ class AreaReply:
     text: str
 
 
+AT_BOAT = (HUNTED, TAIL)        # läggs ut vid båten: nåbara också när tillfället missades (`_missed`)
+
+
 @dataclass
 class Assignment:
     """Stabens order till en båt (sanning: staben här är krigsskådeplatsens, inte `headquarters.py`)."""
@@ -353,6 +356,7 @@ class Assignment:
     told_t: int | None = None       # när radion tog emot den
     queue: list[Any] = field(default_factory=list)     # Task eller "recall": sänds vid nästa tillfälle
     next_at: int | None = None
+    slot: int | None = None         # sambandstillfället som uppgiften i kön väntar på (`_staff`)
     given: list[int] = field(default_factory=list)     # rörelserna båten haft (Task.n)
     done: list[dict] = field(default_factory=list)
     recall_queued: bool = False
@@ -1232,9 +1236,20 @@ class WorldTheatre(TaskingMixin, Theatre):
         a.task, a.told_t = None, None
         a.free = result != "inställd"       # säg "fortsätt patrullera" om inget nytt finns vid nästa
 
-    @staticmethod
-    def _withdraw(a: Assignment) -> None:
+    def _missed(self, world: World, a: Assignment) -> bool:
+        """Har tillfället som ordern väntade på gått förbi? Den läggs ut `PREP_S` före, och prövades förut igen vart 10:e s ända till
+        tillfället: Svansen och "följ" drogs då tillbaka innan båten kunnat höra dem. Det som läggs ut vid båten prövas aldrig (staben
+        vet inte var båten är nu, men styrkan är där). Bara med en epok: scenarierna är som förut."""
+        if world.epoch is None:
+            return True
+        slot = self._window_after(world.time)
+        passed, a.slot = a.slot is not None and slot > a.slot, slot
+        return passed and a.task.kind not in AT_BOAT
+
+    def _withdraw(self, a: Assignment) -> None:
         """Uppgiften har inte nått båten: staben drar tillbaka den utan ett ord (numret återanvänds)."""
+        if a.task.kind == DUEL:             # ubåten går hem (`_norska_home`): försöket räknas inte i takten
+            self.setup_t.pop(a.boat_id, None)
         if a.task in a.queue:
             a.queue.remove(a.task)
         if a.task.n in a.given:
@@ -1291,6 +1306,8 @@ class WorldTheatre(TaskingMixin, Theatre):
                     self._withdraw(a)
                 a.queue.append("recall")
                 continue
+            if a.task is not None and a.told_t is None and a.slot is None:
+                a.slot = self._window_after(now)
             if a.next_at is None:
                 a.next_at = self._next_slot(now)
             if a.next_at is not None and now >= a.next_at:
@@ -1299,7 +1316,7 @@ class WorldTheatre(TaskingMixin, Theatre):
                     # tillfället missades: hinner båten inte längre fram dras uppgiften tillbaka (och blir en
                     # underrättelse nedan), annars sänds den igen med nytt läge
                     x, y, _ = self._staff_picture(world, boat, a)
-                    if self._reach(world, a.task, (x, y), self._window_after(now)) is None \
+                    if self._missed(world, a) and self._reach(world, a.task, (x, y), self._window_after(now)) is None \
                             or self._too_late(world, a.task, (x, y), self._window_after(now)):
                         self._withdraw(a)
                 if a.task is None and not a.entry:      # den som gått in får sin första order av `standing_orders` (9.2)

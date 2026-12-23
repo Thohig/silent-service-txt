@@ -206,7 +206,7 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
     @staticmethod
     def _give(a: Assignment, t: Task) -> None:
         a.n += 1
-        a.task, a.told_t, a.post_s, a.had, a.free = t, None, 0, False, False
+        a.task, a.told_t, a.slot, a.post_s, a.had, a.free = t, None, None, 0, False, False
         a.given.append(t.n)
         a.queue.append(t)
 

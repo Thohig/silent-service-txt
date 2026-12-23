@@ -13,13 +13,13 @@ from sim.epok import CRISIS, PEACE, WAR
 from sim.events import TasksOrdered
 from sim.game import Game
 from sim.geo import distance
-from sim.norska import DUEL_MAX_S, EXERCISE_MAX_S, RIVAL_AWAY_S, TAIL_ATTACK_MIN, TAIL_MAX_S
+from sim.norska import DUEL_MAX_S, EXERCISE_MAX_S, RIVAL_AWAY_S, TAIL_ATTACK_MIN, TAIL_EVERY_S, TAIL_MAX_S
 from sim.ownship import boat_name
 from sim.reports import Quality
 from sim.stations.officer import OfficerStation
 from sim.stations.radio import RadioStation
 from sim.stations.tail import FREE_S
-from sim.theatre import STEP_S
+from sim.theatre import PREP_S, STEP_S
 from sim.uppdrag import TaskReply
 
 PHASES = [PEACE, CRISIS, WAR]
@@ -390,6 +390,102 @@ def test_no_submarine_is_laid_out_for_the_one_who_just_came_in(phase):
     for seed in range(1, 9):
         _, games, th = _sea("norska", seed=seed, boats=2, phase=phase, awake=1)
         assert th.assignment(games[0].boat).task.kind not in (TAIL, DUEL, EXERCISE)
+
+
+def _before_the_window(th, w, a, t):
+    """Ordern `t` ligger i kön, utlagd `PREP_S` före nästa sambandstillfälle. Ger tillfället."""
+    slot = next(x for x in th.windows if x > w.time + 2 * PREP_S)
+    w.time = slot - PREP_S
+    th._give(a, t)
+    return slot
+
+
+@pytest.mark.parametrize("make", [_tail, _duel])
+def test_an_order_is_not_withdrawn_before_the_boat_could_hear_it(make):
+    sea, games, th, t = make(WAR)
+    w, a = sea.world, th.assignment(games[0].boat)
+    x, y, _, _ = a.known or (games[0].boat.state.x, games[0].boat.state.y, 0, 0)
+    a.known = (x + 40.0 if x < 32 else x - 40.0, y, 0.2, w.time)      # staben tror att båten är långt borta
+    slot = _before_the_window(th, w, a, t)
+    assert th._reach(w, t, a.known[:2], slot) is None
+    while w.time <= slot:
+        th._staff(w)
+        assert a.task is t and t in a.queue
+        w.time += STEP_S
+    w.time = a.next_at = next(x for x in th.windows if x > slot) - PREP_S      # tillfället gick förbi ohört
+    th._staff(w)
+    if t.kind == TAIL:                          # skuggaren ligger vid båten, var den än är
+        assert a.task is t
+    else:
+        assert t.result == "inställd" and a.task is not t
+
+
+def test_an_order_never_heard_does_not_count_against_the_next_one():
+    for make, again in ((_tail, "_tail_task"), (_duel, "_duel_task")):
+        sea, games, th, t = make()
+        w, boat = sea.world, games[0].boat
+        a = th.assignment(boat)
+        th._give(a, t)
+        th._withdraw(a)
+        th._norska_home(w)
+        t.targets[0].state.x += 25.0            # ubåten har gått hem
+        for _ in range(30):                     # platsen dras på nytt varje gång
+            w.time += STEP_S
+            if (new := getattr(th, again)(w, boat)) is not None:
+                break
+        assert new is not None
+        th._give(a, new)
+        a.told_t = w.time
+        th._resolve_for(w, a, "missad")         # men en order som gällt räknas
+        w.time += TAIL_EVERY_S - 60
+        assert make is _duel or getattr(th, again)(w, boat) is None
+
+
+@pytest.mark.parametrize("make", [_tail, _duel])
+@pytest.mark.parametrize("how", ["sänkt", "omplacerad"])
+def test_the_submarine_goes_home_when_its_boat_is_gone(make, how):
+    sea, games, th, t = make(WAR)
+    w, g = sea.world, games[0]
+    ai, = th._tail_ais(w, t)
+    _tell(th, w, g, t)
+    ai.provoked, ai.roe = True, "attack"
+    if how == "sänkt":
+        g.boat.sunk = True
+    else:
+        th.moved_out(g.boat, "clyde")
+    th._moves_on(w)
+    assert t.result == "inställd" and ai.until <= w.time and ai.roe == "observe" and not ai.provoked and ai.datum is None
+    th.subs.step(w, False)
+    assert ai.roe == "observe"
+
+
+def test_the_crew_repeats_an_advice_less_and_less_when_the_captain_goes_his_own_way():
+    sea, games, th, t = _tail()
+    w, g = sea.world, games[0]
+    _tell(th, w, g, t)
+    g.boat.sys.propulsion = "turbine"
+    off, said = g.station(OfficerStation), []
+    off.say = lambda type_, data, **kw: said.append(w.time)
+    g.knowledge.hunt_t = -10**9
+    for _ in range(3 * 360):
+        w.time += STEP_S
+        n = len(said)
+        off._suggest_sneak(turbine=True)
+        if len(said) > n:
+            g.last_command_t = w.time + 1       # ett nej eller en egen order: båda nollställde spärren förut
+    assert 3 <= len(said) <= 6
+    gaps = [b - a for a, b in zip(said, said[1:])]
+    assert gaps == sorted(gaps) and gaps[0] >= 600
+    off._heeded("tail_sneak")                   # vi gjorde som den sa, och sedan inte: vanlig takt igen
+    w.time += 5 * 60
+    off._suggest_sneak(turbine=True)
+    assert said[-1] == w.time
+
+
+def test_the_report_about_the_submarine_is_acknowledged_as_a_report():
+    for kind, sv, ru in (("rapport", "Rapport sänd", "Донесение передано"), ("begäran", "Begäran sänd", "Запрос передан")):
+        d = {"contacts": 1, "reply": kind}
+        assert phrases.PHRASES["radio.sent"](d).startswith(sv) and phrases.RU_PHRASES["radio.sent"](d).startswith(ru)
 
 
 def test_other_seas_have_none_of_them():

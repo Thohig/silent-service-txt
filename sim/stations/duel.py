@@ -103,8 +103,10 @@ class DuelMixin:
                 dt = (now - sol.t) / 3600.0
                 course = bearing_to(ex, ey, sol.x + sol.state[2] * dt, sol.y + sol.state[3] * dt)
             c = round(course) % 360
-            if abs(angle_diff(c, s.ordered_course)) > OFF_DEG and nav.course_safe(c):
-                self.suggest("duel_chase", "off.suggest.duel_chase", {"designation": tr.designation, "course": c, "solution": solved,
+            if abs(angle_diff(c, s.ordered_course)) <= OFF_DEG:
+                self._heeded("duel_chase")
+            elif nav.course_safe(c):
+                self._suggest_task("duel_chase", "off.suggest.duel_chase", {"designation": tr.designation, "course": c, "solution": solved,
                                                                        "exercise": exercise}, order=f"kurs {c:03d}", cooldown=CHASE_EVERY_S)
             return
         r = distance(ex, ey, wp.x, wp.y)
@@ -120,10 +122,13 @@ class DuelMixin:
         c = round(bearing_to(ex, ey, px, py)) % 360
         fast = s.ordered_speed > SEARCH_KN + 1 or s.ordered_speed < SEARCH_KN - 1 or self.own.sys.propulsion == "turbine"
         depth = self.dive_depth(SEARCH_DEPTH) if s.ordered_depth < SHALLOW_M else None
-        if abs(angle_diff(c, s.ordered_course)) <= OFF_DEG and not fast and depth is None or not nav.course_safe(c):
+        if abs(angle_diff(c, s.ordered_course)) <= OFF_DEG and not fast and depth is None:
+            self._heeded("duel_search")
+            return
+        if not nav.course_safe(c):
             return
         parts = [f"kurs {c:03d}", *(["smygmotor", f"fart {SEARCH_KN}"] if fast else []), *([f"djup {depth}"] if depth else [])]
-        self.suggest("duel_search", "off.suggest.duel_search",
+        self._suggest_task("duel_search", "off.suggest.duel_search",
                      {"course": c, "speed": SEARCH_KN if fast else None, "depth": depth, "exercise": exercise, "first": self._duel_leg == 0},
                      order=", ".join(parts), cooldown=SEARCH_EVERY_S)
 
@@ -132,9 +137,12 @@ class DuelMixin:
         jämt ett: utan det här kom ja-boten aldrig fram."""
         s = self.own.state
         fast = r > TRANSIT_NM and s.ordered_speed < TRANSIT_KN - 1
-        if self.now - self.game.knowledge.order_tasks_t < GO_EVERY_S or abs(angle_diff(course, s.ordered_course)) <= OFF_DEG and not fast:
+        if abs(angle_diff(course, s.ordered_course)) <= OFF_DEG and not fast:
+            self._heeded("duel_go")
             return
-        self.suggest("duel_go", "off.suggest.duel_go",
+        if self.now - self.game.knowledge.order_tasks_t < GO_EVERY_S:
+            return
+        self._suggest_task("duel_go", "off.suggest.duel_go",
                      {"range": r, "course": course, "speed": TRANSIT_KN if fast else None, "exercise": exercise},
                      order=f"kurs mot {name}" + (f", turbin, fart {TRANSIT_KN}" if fast else ""), cooldown=GO_EVERY_S)
 
