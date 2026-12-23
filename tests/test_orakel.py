@@ -233,6 +233,22 @@ def test_a_boat_still_running_on_the_crews_advice_needs_no_new_one_for_a_destroy
         assert o._evading("jagare", g.now) is not own and not o._evading("sjunkbomb", g.now)
 
 
+def test_a_danger_may_turn_a_lower_advice_and_a_told_reason_is_a_reason():
+    """Rådens ordning: undkomma går före fixen, inte tvärtom; och säger rådet självt varför det vänder är det ett skäl."""
+    for level, change, flagged in ((2, None, False), (4, None, True), (4, {"why": "radar"}, False), (4, {"why": None}, True)):
+        g, o = _sea()
+        g.command("djup 60")
+        g.world.time += 700
+        o.tick()
+        _advise(g, o, "nav.suggest.fix", "periskopdjup")
+        o.followed["djup"] = (*o.followed["djup"][:4], 4)
+        g.world.time += 240
+        o.tick()
+        data = {"order": "djup 120", "made_t": g.now, "layer": 60, "depth": 120, "advice": {"level": level}}
+        o._advice(Report(g.now, "Test", "sonar.suggest.layer", {**data, "change": change}, role="sonar", kind="suggest"), "djup 120")
+        assert ("råd_vänds" in _kinds(o)) is flagged, (level, change)
+
+
 def test_the_next_leg_and_a_turn_from_the_shoal_are_no_reversal():
     for first, then in (("plot.suggest", "plot.suggest"), ("sonar.suggest.astern_lost", "nav.suggest.shoal_turn")):
         g, o = _sea()
@@ -257,9 +273,8 @@ def test_truth_ids_in_a_reports_data_are_flagged_but_not_designations():
 
 def test_the_known_faults_are_counted_apart_and_a_loss_needs_more_than_chance():
     import skytt
-    assert skytt.known({"typ": "råd_mot_varandra", "text": "nav.suggest.fix 'periskopdjup' och 50 s senare sonar.suggest.layer 'djup 120'"})
-    assert skytt.known({"typ": "råd_vänds", "text": "sonar.suggest.layer (djup 60 ⇒ 120), 2 min senare nav.suggest.fix 'periskopdjup'"})
-    assert skytt.known({"typ": "råd_vänds", "text": "nav.suggest.fix (djup 60 ⇒ 17), 2 min senare off.suggest.nytt 'djup 90'"}) is None
+    assert skytt.known({"typ": "råd_mot_varandra", "text": "nav.suggest.fix 'periskopdjup' och 50 s senare sonar.suggest.layer 'djup 120'"}) is None
+    assert skytt.known({"typ": "samma_råd", "text": "nav.suggest.record_wait 'väntläget' 4 gånger"})
     assert skytt.known({"typ": "stilla", "text": "nav.suggest.fix sonar.suggest.layer"}) is None
     assert skytt.known({"typ": "oense_om_uppdraget", "text": "staben avgjorde uppdrag 2 (frakt: rapporterad)"}) is None
     rows = [{"key": "duell krig ja", "med": i < 12, "utan": False} for i in range(24)]
