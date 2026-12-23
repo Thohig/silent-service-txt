@@ -170,8 +170,10 @@ def _v6_to_v7(state: dict) -> dict:
     blir tiden till det klockslaget (`cabin.Spool`). Platsen (mässen, kojerna ⇒ hytten) rättar `CabinMixin.load_state`."""
     objects = list(state["objects"])
     for i, o in enumerate(objects):
-        if o["c"] in _GONE_CLASSES or o["c"].startswith("sim.stations.mess:"):
+        if _gone(o["c"]):
             objects[i] = {"c": "sim.orders:Unknown", "s": {"text": "", "reason": ""}}
+        elif o["c"] == "sim.game:Game" and "_ordered" in o["s"]:        # senaste ordern av varje slag, med klassen som nyckel
+            _put(objects, i, "_ordered", lambda v: {"$d": [p for p in v["$d"] if not _gone(p[0].get("$c", ""))]} if "$d" in v else v)
         elif o["c"] == "sim.reports:ReportQueue":
             _put(objects, i, "_heap", lambda heap: sorted(
                 (e for e in heap if not str(_fields(objects, e["$t"][3])["type"]).startswith(_GONE_REPORTS)),
@@ -191,6 +193,10 @@ _GONE_CLASSES = frozenset({"sim.durak:Durak", "sim.stations.starpom:Sleep", "sim
 _GONE_REPORTS = ("mess.", "xo.mess", "xo.sleep", "xo.wake_at")
 _GONE_FIELDS = frozenset({"cards", "cards_played", "cards_lost", "dealt_t", "cards_wait_s", "sleeping", "wake_at",
                           "talk_wait_s", "talk_seat_s", "talk_said", "talk_count", "up_t"})
+
+
+def _gone(tag: str) -> bool:
+    return tag in _GONE_CLASSES or tag.startswith("sim.stations.mess:")
 
 
 def _fields(objects: list, ref: dict) -> dict:

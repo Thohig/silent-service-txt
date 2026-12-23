@@ -342,9 +342,16 @@ def _old(g, at, in_command, **fields):
     objects = state["objects"]
     report = next(o for o in objects if o["c"] == "sim.reports:Report" and o["s"]["speaker"] == "Mässen")
     report["s"]["type"] = "mess.talk"
+    leken = len(objects)
     objects.append({"c": "sim.durak:Durak", "s": {"deck": [1, 2], "phase": "attack"}})
+    for i, tag in enumerate(("sim.stations.mess:GoToMess", "sim.stations.starpom:WakeAt")):     # orderna, med klassen som nyckel
+        objects.append({"c": tag, "s": {}})
+        game = next(o for o in objects if o["c"] == "sim.game:Game")["s"]
+        v = game["_ordered"]
+        box = objects[v["$r"]]["box"] if "$r" in v else v
+        box.setdefault("$d", []).append([{"$c": tag}, {"$t": [{"$r": len(objects) - 1}, i]}])
     me = next(o for o in objects if o["c"] == f"{XO.__module__}:FirstOfficer")
-    me["s"].update(cards={"$r": len(objects) - 1}, cards_played=2, sleeping=False, wake_at=None, talk_wait_s=3.0,
+    me["s"].update(cards={"$r": leken}, cards_played=2, sleeping=False, wake_at=None, talk_wait_s=3.0,
                    captain_at=at, in_command=in_command, **fields)
     return state
 
