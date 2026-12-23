@@ -289,6 +289,8 @@ def test_truth_ids_in_a_reports_data_are_flagged_but_not_designations():
 def test_the_known_faults_are_counted_apart_and_a_loss_needs_more_than_chance():
     import skytt
     assert skytt.known({"typ": "råd_mot_varandra", "text": "nav.suggest.fix 'periskopdjup' och 50 s senare sonar.suggest.layer 'djup 120'"}) is None
+    assert skytt.known({"typ": "råd_vänds", "text": "nav.suggest.fix (djup 50 ⇒ 17), 0 min senare nav.suggest.record_ready 'djup 50'"})
+    assert skytt.known({"typ": "råd_vänds", "text": "nav.suggest.record_ready (djup 17 ⇒ 50), 0 min senare nav.suggest.fix 'periskopdjup'"}) is None
     assert skytt.known({"typ": "samma_råd", "text": "nav.suggest.record_wait 'väntläget' 4 gånger"})
     assert skytt.known({"typ": "stilla", "text": "nav.suggest.fix sonar.suggest.layer"}) is None
     assert skytt.known({"typ": "oense_om_uppdraget", "text": "staben avgjorde uppdrag 2 (frakt: rapporterad)"}) is None

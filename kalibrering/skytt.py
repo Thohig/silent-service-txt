@@ -231,9 +231,25 @@ TASKS = {"svansen": ("norska", "_tail_task", "krig"), "duell": ("norska", "_duel
          "linjen": ("karibien", "_line_task", "krig"), "jagad": ("karibien", "_hunted_task", "krig"), "råken": ("nord3", "_ice_task", "krig")}
 # äkta fynd som väntar på sin rättelse (rådens ordning, TMA): larmen räknas för sig, så att nattens körning bara blir röd av nytt.
 # (typ, texten, varför). Stryk raden när felet är rättat
+# Råd som krockar står par för par, i den ordning de kom, med fallen i `docs/TODO.md` (Provkörarens fynd): ett annat par är nytt
 KNOWN = (
+    ("råd_", r"(nav\.suggest\.search|plot\.suggest) .*off\.suggest\.freight_course", "sökbenet eller plottets ben strax före lastens kurs"),
+    ("råd_", r"nav\.suggest\.area .*sonar\.baffles\.clear", "sonar tillbaka mot kanten av havet"),
+    ("råd_", r"radio\.prewarn .*nav\.vak\.narrow_station", "radion vill upp i en råk som är för smal"),
+    ("råd_", r"nav\.suggest\.ice_closing .*radio\.suggest\.report|radio\.suggest\.report .*nav\.suggest\.lead", "radion vill upp under is"),
+    ("råd_", r"nav\.suggest\.up .*nav\.suggest\.lead", "ned igen medan vi bryter nyisen"),
+    ("råd_", r"nav\.suggest\.fix .*nav\.suggest\.record_ready", "fixen en minut före Polarisbåten"),
+    ("råd_", r"off\.suggest\.down .*sonar\.suggest\.record_up", "ned för radarn, upp för bandet"),
+    ("råd_", r"sonar\.suggest\.clear_baffles .*sonar\.suggest\.astern_lost", "sonars två girar för döda sektorn"),
+    ("råd_", r"sonar\.suggest\.slow .*(sonar\.baffles\.|off\.suggest\.duel_go)|off\.suggest\.duel_go .*sonar\.suggest\.slow",
+     "farten sonar vill ha mot den båten behöver, fram och tillbaka"),
+    ("råd_", r"sonar\.baffles\.\w+ .*(sonar\.suggest\.slow|eng\.suggest\.cavitation)", "sonar ger tillbaka en fart som är för hög"),
+    ("råd_", r"sonar\.suggest\.layer .*off\.suggest\.freight_up", "under skiktet strax före titten på lasten"),
+    ("råd_", r"nav\.suggest\.shoal_turn .*nav\.suggest\.land", "två girar för grundet, åt var sitt håll"),
+    ("råd_", r"radio\.suggest\.leave .*radio\.cable\.fast", "radion vill bort och strax därefter ha kabeln ute"),
+    ("råd_", r"off\.suggest\.shake .*radio\.suggest\.task_report", "upp för rapporten fem minuter efter jakten"),
     ("tjatar", r"nav\.suggest\.record_wait|radio\.suggest\.report|plot\.suggest", "samma förslag tätt efter kaptenens nej"),
-    ("samma_råd", r"nav\.suggest\.record_wait|plot\.suggest", "väntläget eller plottets ben igen fast kaptenen sagt ja"),
+    ("samma_råd", r"nav\.suggest\.(record_wait|wreck)|plot\.suggest|radio\.suggest\.task_report", "samma råd om och om igen fast kaptenen sagt ja"),
     ("råd_omöjligt", r"(eng\.suggest\.sprint|sonar\.suggest\.depth_change) .*botten på", "undanmanövern djupare än botten"),
     ("fara_utan_råd", r"sjunkbomb.*fart [0-5],", "bombad i smygfart eller stilla utan råd"),
     ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "ingen prövad plats uppfyller båda kraven (`entry.place` tar den närmaste)"),

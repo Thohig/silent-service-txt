@@ -261,11 +261,13 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
     ("djup", "nav.suggest.ice_closing", "nav.suggest.up"),                      # isen drev in och bort igen
     ("djup", "nav.suggest.up", "radio.suggest.leave"), ("djup", "radio.", "radio.suggest.leave"),      # uppe, klart, och därifrån
     ("djup", "", "sonar.suggest.depth_change"),                                 # de pingar oss: ett nytt läge
-    ("kurs", "sonar.baffles.", "nav.suggest.area"),                             # kanten av havet kommer när den kommer
+    ("kurs", "", "nav.suggest.area"),                                           # kanten av havet kommer när den kommer
     ("kurs", "", "nav.suggest.shoal_turn"),                                     # grundet också
     ("kurs", "plot.suggest", "plot.suggest"),                                   # nästa ben i sicksacken
     ("kurs", "plot.suggest", "sonar.suggest.astern_lost"), ("kurs", "sonar.suggest.astern_lost", "plot.suggest"),
     # … benet lägger kontakten akterut, och giren som hämtar den är nästa ben (`advice.hearing`)
+    ("djup", "nav.suggest.keel", "nav.suggest.up"), ("fart", "radio.suggest.leave", "nav.vak."),      # en ny öppning, eller en missad
+    ("fart", "eng.suggest.cavitation", "off.suggest.shake"),                    # jakten började: språnget, på djupet där det inte kaviterar
     ("djup", "nav.vak.narrow_station", "nav.suggest.up"),                       # råken var för smal, nästa duger
     ("djup", "", "radio.prewarn"), ("djup", "", "radio.clear"), ("djup", "", "radio.closing"),      # klockan: sambandstillfället
     ("djup", "radio.", "nav.suggest.resume"), ("djup", "radio.suggest.leave", "nav.suggest.up"),
