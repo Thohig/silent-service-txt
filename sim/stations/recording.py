@@ -96,7 +96,7 @@ phrases.register_ru(RU_PHRASES)
 
 
 # kursen mot målet prövas mot kortet (`_course_safe`) och följer målet: den väntar inte på grundet vi rundat
-NEXT = (*GROUND, "sonar.suggest.record")
+NEXT = (*GROUND, "sonar.suggest.record", "nav.suggest.record", "nav.suggest.task")
 
 
 class RecordingMixin:

@@ -830,6 +830,37 @@ Fixen, titten mot konvojen och radions "fritt nu": 360 av 650 (55 %) ⇒ 150 av 
 **Inte bättre:** kuba-kort (39 av 45 före och efter: sambandet är uppdraget, radarn står där), sundet 72 ⇒ 64 % (men 126 ⇒ 54 till antalet), och krig-kort klarar
 19 av 48 mot 23 (tio frön sämre, sex bättre: kan vara slump, inte visat).
 
+**Vägen upp, rättelserna efter granskningen (2026-12-23).** Ja-boten; "före rådens ordning" är e2be8f0, "före" db9a7a1a.
+
+| | före rådens ordning | före | efter |
+|---|---|---|---|
+| karibien i krig, 4 h, spel med rapporterat uppdrag, frön 180–211 | 12 av 32 | 5 | 10 |
+| … frön 212–243 | 11 | – | 9 |
+| Norska havets duell i krig, 3 h, frön 180–211 | 22 av 32 | 15 | 18 |
+| … frön 212–243 | 15 | – | 16 |
+
+En båt förlorad, i duellen på 212–243 (0 före rådens ordning). Regel (e) var en del av tappet: målet pingade och väntan började om. Tröskeln valdes på 180–211;
+212–243 användes en gång tidigare, för ett mellansteg. Det som är kvar (60 av 128 före rådens ordning, 53 nu) ryms i slumpen men är inte bevisat borta: första målet
+att rapportera kommer lika ofta (30 och 31 av 32 spel). Varför resten uteblir är inte utrett färdigt.
+
+Samma elva lägen som ovan på nya frön, 400–415 (haven 400–407), 300 h, före ⇒ efter:
+
+| | före | efter |
+|---|---|---|
+| råd upp, ned inom 10 min | 135, 65 (48 %) | 138, 74 (54 %) |
+| … utan att ärendet blev gjort | 26 | 37 |
+| vända råd per timme | 0,88 | 0,97 |
+| råd per timme | 10,1 | 10,0 |
+| förlorade båtar | 2 | 2 |
+| styrbyten inom 10 min med ett mål (kurs mot X, anfall, väntläget) | 166 (2 med skäl) | 67 (61 med skäl) |
+| … uppdragets kurs mot plottets ben | 45 | 8 |
+
+**Priset:** fler råd upp blir ned, mest i karibien i krig (6 av 20 ⇒ 12 av 25), där rapporten nu går före väntan. Nej-boten, frön 180–187
+(karibien, norska och krig-kort): 1 265 ⇒ 1 132 nej, samma råd inom 30 min 834 ⇒ 598. Turbinen efter att jakten börjat (styrt prov): 548, 488 och 38 s ⇒ 6, 6 och 5 s.
+Under isen (norra Barents i krig, frön 180–195): råken, annan kurs, råken igen inom en halvtimme 17 ⇒ 9, styrbyten 93 ⇒ 24.
+**konvoj-mot, 112 frön (180–291):** anfallen och undan 71 (före rådens ordning) ⇒ 59, ingen förlorad. Med ett kort steg (sonars djup, ingen sprint) när jakten börjar över
+skiktet: 62, men 2 förlorade. Vakthavandes sprint står kvar.
+
 **Rådbyten (2026-12-23, `radbyten.py`, `sim/advice.py`).** Hur ofta besättningen vänder på ett råd kaptenen följt de senaste tio
 minuterna (minst 30 m, 3 kn, 45° eller annan motor; nästa steg i samma plan räknas inte). Ja-boten, frön 0–3, högst 2 h, 8f4df58 ⇒ efter,
 vända per timme:

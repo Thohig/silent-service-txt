@@ -28,7 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from ..advice import HOLD_S, Concern, Level, MastRisk, Wait
+from ..advice import ANY, ASKED, HOLD_S, Concern, Level, MastRisk, Wait, mark
 from ..crew import CrewMember, Role
 from ..events import EventBus, OrderIssued
 from ..orders import CommandSpec, Order
@@ -306,7 +306,7 @@ class Station:
                 order: str | None = None, cooldown: int = 600,
                 quality: Quality | None = None, alarm: bool = False,
                 alarm_backoff: bool = False, level: Level = Level.LESSON, follows: str | tuple[str, ...] = "",
-                deadline: int | None = None, needed: bool = False) -> bool:
+                deadline: int | None = None, needed: bool = False, about: str = "") -> bool:
         """Föreslå en åtgärd. order är texten som utförs om kaptenen svarar ja.
 
         Samma förslag (key) upprepas inte inom cooldown sekunder. Ett förslag
@@ -323,12 +323,17 @@ class Station:
         förbrukas: `self.waits` säger varför. follows: typen (och kontakten) rådet är nästa steg
         efter, en eller flera, `ANY` när det alltid ska fram. deadline: när fristen stänger (sambandstiden).
         needed: uppdraget eller båten kräver det (rapporten i ordern, fixen före farligt vatten): väntar inte på att
-        området tystnat, men säger risken.
+        området tystnat, men säger risken. about: fartyget staben vill ha rapporten om; då väntar vägen upp bara
+        en kort stund (`advice.masts_hold`).
+        Har kaptenen sagt nej till samma råd med samma order väntar det en halvtimme (nivå 3–5, inte en frist eller en plan).
         """
         self.waits = None
         if order and self.game.suggestion_redundant(order, self.now):
             return False
         if order and any(st.vetoes(order) for st in self.game.stations):
+            return False
+        if order and deadline is None and follows not in (ANY, ASKED) and \
+                self.game.declined_wait(mark(type, data or {}), order, level):
             return False
         last = self._suggested.get(key)
         n = 0
@@ -343,7 +348,7 @@ class Station:
         if last is not None and self.now - last < wait or \
                 any(k == key and self.now < t for k, t in self._put_back):
             return False
-        if order and (w := self.game.advice_wait(order, level, follows, deadline, needed)) is not None:
+        if order and (w := self.game.advice_wait(order, level, follows, deadline, needed, about)) is not None:
             self.waits = w
             return False
         before = [last, self._unanswered.get(key)]
@@ -354,7 +359,7 @@ class Station:
             d["order"] = order
             d["made_t"] = self.now
             d["advice"] = {"by": self.__class__.__name__, "key": key, "level": int(level), "follows": follows,
-                           "deadline": deadline, "needed": needed, "before": before}
+                           "deadline": deadline, "needed": needed, "about": about, "before": before}
         self.say(type, d, kind="suggest", quality=quality, alarm=alarm)
         return True
 

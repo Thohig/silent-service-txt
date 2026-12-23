@@ -202,6 +202,7 @@ class Game:
     followed: tuple[Followed, ...] = ()
     suggestion_advice: dict[str, Any] | None = None
     _order_by: str = "captain"          # vem som gav den senaste ordern
+    declined: tuple[tuple[str, str, int], ...] = ()     # råden kaptenen sagt nej till: (typ och kontakt, ordern, när)
     drives: tuple[int, ...] = ()        # när en fara drev ned oss från masterna (`advice.masts`)
     drives_at: tuple[float, float] | None = None        # … och var, enligt besticket
 
@@ -531,7 +532,7 @@ class Game:
         return [self.registry.parse(p) for p in split_orders(order)]
 
     def advice_wait(self, order: str, level: Level, follows: str | tuple[str, ...] = "", deadline: int | None = None,
-                    needed: bool = False) -> Wait | None:
+                    needed: bool = False, about: str = "") -> Wait | None:
         """Ska rådet vänta, och på vad? En fara går före (a), eller ett råd kaptenen nyss följt står fast (c)."""
         if level in (Level.ORDER, Level.SAVE, Level.LESSON):
             return None
@@ -539,7 +540,7 @@ class Game:
         depth = self.boat.state.ordered_depth
         return advice.danger(level, parts, depth, self.concerns(), follows, self.now, deadline) or \
             advice.steady(level, parts, self.followed, self.concerns(), self.now, follows, deadline) or \
-            advice.masts(level, parts, depth, self.mast_risks(), len(self._drives_now()), self.now, follows, deadline, needed, self._moved())
+            advice.masts(level, parts, depth, self.mast_risks(), len(self._drives_now()), self.now, follows, deadline, needed, self._moved(), about)
 
     def _drives_now(self) -> tuple[int, ...]:
         return tuple(t for t in self.drives if self.now - t < advice.DRIVEN_MAX_S)
@@ -565,7 +566,7 @@ class Game:
     def _waits(self, r: Report) -> Wait | None:
         a = _advice(r)
         return self.advice_wait(r.data["order"], Level(a["level"]), a["follows"], a["deadline"],
-                                a.get("needed", False)) if a else None
+                                a.get("needed", False), a.get("about", "")) if a else None
 
     def _danger(self, order: str) -> bool:
         """Får det väntande förslaget inte stå kvar: en fara har börjat som går före?"""
@@ -614,6 +615,20 @@ class Game:
             # råden om en fara säger själva vilken; samma råd igen avbryter inget
             r.data["change"] = {"what": what if what != r.type else None, "axis": f.axis,
                                 "why": advice.reason(f, level, self.concerns()) if level > Level.ESCAPE else None}
+
+    def _decline(self) -> None:
+        """Kaptenen säger nej: samma råd kommer inte igen på en stund (`declined_wait`)."""
+        a = self.suggestion_advice
+        if self.active_suggestion() is not None and a is not None and Level.MISSION <= a["level"] <= Level.ROUTINE:
+            self.declined = (*(d for d in self.declined if self.now - d[2] < advice.DECLINED_S),
+                             (a["mark"], self.suggestion[0], self.now))
+
+    def declined_wait(self, mark: str, order: str, level: Level) -> bool:
+        """Har kaptenen nyss sagt nej till samma råd med samma order, och har inget nytt hänt som är skäl för det?"""
+        if not Level.MISSION <= level <= Level.ROUTINE:
+            return False
+        return any(m == mark and o == order and self.now - t < advice.DECLINED_S and
+                   not any(c.level <= level and c.since > t for c in self.concerns()) for m, o, t in self.declined)
 
     def follow(self, order: str, by: dict[str, Any] | None, type: str = "") -> None:
         """Kaptenen (eller starpom med befälet) följer rådet `by` (`Report.data["advice"]`): det står fast."""
@@ -784,6 +799,7 @@ class Game:
                 self.say(Role.NAVIGATOR, "order.declined", {})
                 return
             case DeclineSuggestion():
+                self._decline()
                 self.suggestion = None
                 self.say(Role.NAVIGATOR, "order.declined", {})
                 return

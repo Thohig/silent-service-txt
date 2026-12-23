@@ -18,6 +18,7 @@ from .common import (
     BFIX_RELIEF_M_PER_NM,
     COAST_FIX_NIGHT_S,
     COAST_FIX_S,
+    FIX_ASK_S,
     FIX_FIRST_S,
     FIX_MUST_LOOK_S,
     FIX_MUST_NM,
@@ -101,9 +102,12 @@ class FixMixin:
 
     def fix_first(self) -> bool:
         """Är vi på väg upp för, eller tar, fixen som inte får vänta? Då räcker en fartygsradar inte för att vända på halva
-        vägen: kaptenen har sagt ja till risken, och utan fixen måste vi upp en gång till. Flyget, en ping och jakten räcker."""
+        vägen: kaptenen har sagt ja till risken, och utan fixen måste vi upp en gång till. Flyget, en ping och jakten räcker.
+        Uppe gäller det medan fixen tas, och den första minuten så att den hinner börja: tas ingen fix ligger vi annars under
+        radarn till ingen nytta."""
         t, k = self._must_fix_t, self.game.knowledge
-        return t is not None and self.now - t < FIX_FIRST_S and self.last_fix_t < t and self.ship.ordered_depth <= PERISCOPE_DEPTH \
+        up = self._must_up_t if t is not None and self._must_up_t >= t else None        # när vi kom upp
+        return t is not None and (up is None or "fix" in self.tasks or self.now - up < FIX_ASK_S) and self.now - t < FIX_FIRST_S and self.last_fix_t < t and self.ship.ordered_depth <= PERISCOPE_DEPTH \
             and not k.hunted(self.now) and not k.air_close_now()
 
     def fix_taken(self) -> bool:

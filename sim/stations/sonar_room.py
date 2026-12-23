@@ -83,6 +83,7 @@ PING_DOUBLE_DB = 2.0        # nytt datum, på samma nivå och bäring: två ping
 # Så starka pingar (mottagen nivå, dB) kommer från en jagare nära nog att jaga oss: en jagarping
 # på 230 dB når hit på ~8 nm (~5,5 nm genom skiktet). Svagare pingar i snabb takt jagar något
 # långt bort: sonar säger det, men inget stridslarm (HuntSigns) och inget förslag om att undvika.
+SLOW_AFTER_BACK_S = 1800        # sonar föreslog den gamla farten igen: så länge ber den inte om låg fart
 PING_NEAR_RL = 142.0
 # Svaga pingar (under PING_NEAR_RL) i en jakt: är pingaren långt bort har den inte oss längre. Styrkan ensam säger
 # inte det: hamnens patrullbåt (196 dB) är lika svag på 0,3 nm som jagaren på 8 nm, och den svänger ut ur sitt anfall
@@ -503,6 +504,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     _under: dict | None = None
     heard_ping_t: int = -1      # senaste pingen, också från en avlägsen pingare
     _near_ping_t: int = -1     # senaste pingen från en nära pingare (`mast_risks`; klassvärde)
+    _back_t: int = -10**9      # när sonar senast föreslog den gamla farten efter lyssnandet akterut (`baffles.py`)
     _layer_for: str = ""       # det nya som fick sonar att föreslå skiktet (`_suggest_layer`; klassvärde)
     # jakten (`stations/evasion.py`): det sonar senast hörde som ber om ett råd (tid, "ping" eller "charges"), när
     # laddningarna och ekot började i den här omgången; klassvärden för äldre sparfiler
@@ -1030,6 +1032,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
 
     def _suggest_slow(self) -> bool:
         """Vi hör dåligt i farten. Falskt: rådet får vänta (`Station.later`)."""
+        if self.now - self._back_t < SLOW_AFTER_BACK_S:
+            return True             # sonar bad själv om den gamla farten efter lyssnandet
         v = self.own.state.speed
         return v <= 6 or self.own.bridge_open or self.suggest(
             "slow", "sonar.suggest.slow", {"speed": v}, order="fart 4", cooldown=600, level=Level.LEARN) or \

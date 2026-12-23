@@ -27,6 +27,7 @@ class EvasionMixin:
     _call_seen: int = -10**9            # sonars senaste signal som vakthavande gett ett råd för
     _shake_depth: tuple[int, float | None] = (-10**9, None)     # det senaste rådets djup, och när det gavs
 
+    _shake_ran: bool = True             # sade det senaste rådet något om farten?
     _shake_decoy: bool = False          # tog det senaste rådet med skenmålet?
 
     def _evasion_watch(self) -> None:
@@ -34,24 +35,30 @@ class EvasionMixin:
         t, cause = self._sonar().evade_call
         fresh = t > self._call_seen and now - t <= CALL_S
         if k.doors_t >= now - 60 or k.torpedo_alarm(now) and not (
-                fresh and cause == "charges" and now - k.torpedo_t > TORPEDO_SILENT_S):
-            return              # torpeden är sonars sak; har den tystnat akterut gäller laddningarna som faller nu
+                fresh and now - k.torpedo_t > TORPEDO_SILENT_S):
+            return              # torpeden är sonars sak; har den tystnat akterut gäller laddningarna och ekot nu
         # ett samlat råd i taget: det som står obesvarat upprepas inte för att skälet är ett annat
-        last = max(self._suggested.get(key, -10**9) for key in ("shake", "shake_ping", "shake_charges"))
-        if not fresh and (not k.hunted(now) or now - last < RUN_COOLDOWN_S):
+        last = max(self._suggested.get(key, -10**9) for key in ("shake", "shake_ping", "shake_charges", "shake_run"))
+        # rådet gavs innan de hade oss (helikoptern doppade, en boj pingade) och gällde bara djupet: farten har ingen spärr
+        run_now = k.hunted(now) and not self._shake_ran and bool(k.hunts) and k.hunts[-1].t0 >= last > 0
+        if not fresh and (not k.hunted(now) or now - last < RUN_COOLDOWN_S and not run_now):
             return
         plan = self._shake_plan(cause if fresh else None)
         if plan is None:
             return
         order, data = plan
+        run_now = run_now and "speed" in data
+        if not fresh and now - last < RUN_COOLDOWN_S and not run_now:
+            return
         if decoy := self._decoy():
             order, data = f"{order}, skenmål", {**data, "decoy": True}
         charges = fresh and cause == "charges"
-        if self.suggest("shake_charges" if charges else "shake_ping" if fresh else "shake", "off.suggest.shake", data,
-                        order=order, alarm=fresh, level=Level.ESCAPE,
+        if self.suggest("shake_run" if run_now else "shake_charges" if charges else "shake_ping" if fresh else "shake", "off.suggest.shake", data,
+                        order=order, alarm=fresh or run_now, level=Level.ESCAPE,
                         cooldown=CHARGES_COOLDOWN_S if charges else PING_COOLDOWN_S if fresh else RUN_COOLDOWN_S):
             self._call_seen = t
             self._shake_depth = (now, data["depth"])
+            self._shake_ran = "speed" in data
             self._shake_decoy = decoy
             if decoy:
                 self._torpedo_room().take_decoy()
@@ -92,9 +99,10 @@ class EvasionMixin:
             if limit is not None and (limit > depth or not differs("depth", limit, last)):
                 depth = limit           # vårt förra råd står obesvarat: samma djup (så djupt skrovet och bottnen låter
                 #                         oss), inte ett nytt varje minut
+        torpedo = k.torpedo_alarm(self.now)     # då är farten torpedens undanmanöver, och rådet bara djupet
         if cause == "charges" and depth is not None:
             run = eng.sprint(depth=depth)
-        elif hunted:
+        elif hunted and not (torpedo and depth is not None):
             run = eng.sprint()
             if run is not None:
                 depth = None if run["depth_ok"] else run["depth"]
@@ -103,8 +111,8 @@ class EvasionMixin:
                     differs("depth", last, self.own.state.ordered_depth):
                 # rådet drogs tillbaka obesvarat (reaktorn snabbstoppade: ingen turbin): djupet gäller än
                 depth = self.dive_depth(round(last))
-        if k.torpedo_alarm(self.now):
-            run = None                  # farten är torpedens undanmanöver
+        if torpedo:
+            run = None
         if depth is None and run is None:
             return None
         parts = [f"djup {depth:.0f}"] if depth is not None else []

@@ -5,7 +5,7 @@ import math
 
 import numpy as np
 
-from ...advice import Level
+from ...advice import Level, hearing
 from ...geo import bearing_to, distance, norm360, offset_starboard
 from ...reports import Quality
 from ..engineering import CREEP_AFTER_HUNT_S
@@ -475,7 +475,8 @@ class SteeringMixin:
                       "course": norm360(math.degrees(math.atan2(vx, vy))),
                       "classification": best.classification if best.classification
                       != "okänd kontakt" else ""},
-                     order=f"anfall {best.designation}", cooldown=ATTACK_SUGGEST_S, quality=q, level=Level.MISSION)
+                     order=f"anfall {best.designation}", cooldown=ATTACK_SUGGEST_S, quality=q, level=Level.MISSION,
+                     follows=(*hearing(best.designation), "nav.suggest.task"))       # lösningen är klar, eller vi är framme
 
     def _steer_to(self, name: str) -> None:
         wps = self.game.knowledge.waypoints

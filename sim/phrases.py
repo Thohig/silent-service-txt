@@ -254,7 +254,8 @@ def spoken(r: Report) -> bool:
 BROKEN = (
     ("nav.suggest.fix", "fixen", "обсервацию"), ("nav.suggest.starfix", "stjärnfixen", "обсервацию"),
     ("nav.suggest.bfix", "bottenfixen", "обсервацию"), ("nav.suggest.attack", "anfallet", "атаку"),
-    ("nav.suggest.wait", "väntan i smyg", "тихое ожидание"), ("nav.suggest.exit", "vägen ut", "отход"), ("nav.suggest.task", "vägen mot uppgiften", "переход"),
+    ("nav.suggest.wait", "väntan i smyg", "тихое ожидание"), ("nav.suggest.exit", "vägen ut", "отход"), ("nav.suggest.record", "inspelningen", "запись"),
+    ("nav.suggest.wreck", "vägen mot vraket", "переход"), ("nav.suggest.fairway", "farleden", "переход"), ("nav.suggest.task", "vägen mot uppgiften", "переход"),
     ("passage.", "överfarten", "переход"), ("off.suggest.convoy", "titten mot konvojen", "осмотр конвоя"),
     ("off.suggest.freight", "titten mot fraktfartyget", "осмотр судна"),
     ("off.suggest.photo", "fotograferingen", "съёмку"), ("off.suggest.before_weather", "vägen upp", "всплытие"),

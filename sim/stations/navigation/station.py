@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import re
 
-from ...advice import DRIVEN_S, Level
+from ...advice import DRIVEN_S, HOLD_S, Level
 from ... import acoustics
 from ...chart import LAYER_CONTOUR, LAYER_ICE, LAYER_OWN, LAYER_TRACK, Mark, Note, Ray, Ring, Track
 from ...crew import Role
@@ -127,6 +127,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     role = Role.NAVIGATOR
     _attack_own: bool = False       # anfallet är kaptenens egen order (`_attack_level`); klassvärden för äldre sparfiler
     _must_t: tuple[int, bool] | None = None     # farligt vatten inom räckhåll? (`fix_must`)
+    _must_up_t: int = -10**9                    # … och när vi kom upp på periskopdjup för den
     _must_fix_t: int | None = None              # när fixen som inte får vänta föreslogs (`fix_first`)
     _task_name: str = ""            # uppgiftens plats, medan rådet om kursen dit får vänta (`_task_course_again`)
     SAVE_SKIP = {"_contour_items": None}    # sjökortets djupkurvor: ritas igen ur kortet (Clyde-in ~5 MB)
@@ -214,8 +215,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 self.later("_task_course_again", TASK_AGAIN_S)
 
     def _task_course_again(self) -> bool:
-        """Kursen mot stabens nya uppgift fick vänta (jakten, eller ett råd vi nyss följt)."""
-        if self.game.knowledge.hunted(self.now):
+        """Kursen mot stabens nya uppgift fick vänta (jakten, fixen, eller ett råd vi nyss följt)."""
+        if self.game.knowledge.hunted(self.now) or self.fix_first():
             return False
         if self._task_name not in self.game.knowledge.waypoints or self.steer is not None:
             return True
@@ -227,8 +228,10 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         den (sökben, undanmanöver), tills vi är nära eller plottet har ett hot."""
         k = self.game.knowledge
         if k.task_place is None or not (k.order_tasks & TASK_PLACE_TASKS) or \
-                self.steer is not None or k.threat_held() or "råken" in k.order_tasks:
+                self.steer is not None or self.vak is not None or k.threat_held() or "råken" in k.order_tasks:
             return
+        if any(f.axis == "course" and f.level == Level.LEARN and self.now - f.t < HOLD_S for f in self.game.followed):
+            return                  # plottets ben, lyssnandet eller fixen i råken: först det, sedan vägen igen
         wp = k.waypoints.get(k.task_place)
         if wp is None or wp.motion is not None:
             return                  # ett mål som rör sig (konvojen) kommer själv: inget tjat
@@ -244,6 +247,10 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             return
         wp = self.game.knowledge.waypoints.get(name)
         if wp is None:
+            return
+        if self.fix_first():        # kursrådet trängde undan fixen, och båten låg kvar uppe utan den
+            self._task_name = name
+            self.later("_task_course_again", TASK_AGAIN_S)
             return
         wx, wy = wp.at(self.now)
         r = distance(self.est_x, self.est_y, wx, wy)
@@ -963,6 +970,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
 
         fixing = "fix" in self.tasks
         self._run_task("fix")
+        if self._must_fix_t is not None and self._must_up_t < self._must_fix_t and s.depth <= PERISCOPE_DEPTH + 0.5:
+            self._must_up_t = self.now
         if not fixing and self.now - self.last_fix_t >= BRIDGE_FIX_EVERY_S and self.now % 10 == 0 \
                 and self._bridge_bearings():
             self._start_fix(quiet=True)       # navigatören pejlar landmärken från bryggan
@@ -980,7 +989,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         elif s.depth <= PERISCOPE_DEPTH and s.ordered_depth <= PERISCOPE_DEPTH and sigma > 0.8 \
                 and "fix" not in self.tasks and s.speed <= 7 and "depth" not in changing:
             self.suggest("fix_now", "nav.suggest.fix_now", {"sigma": sigma}, order="fix",
-                         cooldown=900, level=Level.LEARN)
+                         cooldown=900, level=Level.MISSION if self.fix_first() or self.fix_must() else Level.LEARN)
         elif sigma > 1.0 and s.depth > PERISCOPE_DEPTH and self.icemap.soundings:
             o = self.best_opening() if self.under_ice() else None
             if o is not None and self.vak is None and \

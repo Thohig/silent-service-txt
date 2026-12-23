@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Rådens ordning: rättelser efter granskningen
+
+- **I spel:**
+  - **Turbinen kommer genast** när jakten börjar strax efter ett råd som bara gällde djupet (helikoptern doppade, en boj pingade). Förut upp till nio minuter.
+  - **Kursen mot uppgiften och plottets ben** vänder inte varandra: vägen står i tio minuter, och bryts ett ben säger navigatören det.
+    Han ber inte heller om vägen igen medan benet eller fixen i råken pågår.
+  - **Fixen som inte får vänta** tas innan navigatören föreslår nästa kurs. Tas den inte inom en minut uppe gäller radarn igen.
+  - **Rapporten om ett fartyg** väntar inte på att målet slutat pinga, och tre minuter efter en jakt i stället för tio till trettio.
+  - **Ett nej gäller:** samma råd om uppdraget, fixen eller rutinen kommer inte igen på en halvtimme. Det som räddar båten kommer som förut.
+  - **Mindre:** djupråd också när de pingar medan en torped kan gå tyst akterut; radion föreslår inte att gå upp när tiden inte räcker; sonar ber inte om 4 knop
+    strax efter att själv ha bett om högre fart.
+- **Beslut, konvoj-mot:** vakthavandes sprint till 220 m genast står kvar, fast ja-boten klarar scenariot mer sällan (71 ⇒ 59 av 112). Med ett kort steg till
+  sonars djup först blev det 62, men två båtar förlorades (0 utan), och turbinen skulle åter dröja.
+- **Var:** `sim/advice.py` (`_goal`, `differs`, `masts_hold`, `SIGN_REPORT_S`, `DECLINED_S`), `Game.declined`, `suggest(about=…)`, `evasion.py` (`shake_run`),
+  `FixMixin.fix_first`, `NavigationStation._task_watch`, `radio/sending.py` (`_too_late`).
+- **Mätt:** `kalibrering/README.md`, Vägen upp, rättelserna. **Kvar:** `docs/TODO.md`.
+- **Tester:** `tests/test_advice.py`, `tests/test_report.py`.
+
 ## 2026-12-23 – Besättningen minns varför vi gick ned
 
 - **I spel:**

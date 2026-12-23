@@ -7,6 +7,11 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 ## Köra om
 
 
+- **Uppdragsråd mellan två jaktlarm** (2026-12-23, inte rättat): kursen mot uppgiften, sambandet eller fixen kan komma i luckan när jaktfönstret just gått ut och dras
+  undan samma minut (18 gånger på 1 237 h). Pröva att låta faran "hunted" hålla nivå 3–5 i några minuter till, och mät om rapporterna då uteblir oftare.
+- **Rapporten om fartyget efter rådens ordning** (2026-12-23): ja-boten rapporterar i 53 av 128 spel mot 60 före (karibien och duellen i krig). Regel (e) är rättad; resten
+  är inte förklarat. Fler frön, och jämför varför målet är "jagad" eller för nära oftare. Samtidigt: fler råd upp blir ned i karibien i krig (12 av 25 mot 6 av 20).
+- **`kontroll.py` mot baslinjen** efter rådens ordning och rättelserna: inte kört efter de sista ändringarna (~30 min).
 - **Radions råd efter en djuporder** (2026-12-23): kommer ordern att gå djupare sedan radions råd att lämna platsen skapats men innan
   det sagts, levereras rådet ändå med sitt eget, kanske grundare djup. Pröva det mot det beordrade djupet vid leveransen
   (`Game._suggestion_stale`).

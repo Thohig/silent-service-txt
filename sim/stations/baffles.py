@@ -265,5 +265,6 @@ class BafflesMixin:
             self.suggest("baffles_back", "sonar.baffles.clear", {"speed": old_kn},
                          order=f"fart {old_kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY)
             return
-        self.suggest("baffles_back", "sonar.baffles.clear", {"course": back, "speed": old_kn},
-                     order=f"kurs {back:03d}, fart {old_kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY)
+        if self.suggest("baffles_back", "sonar.baffles.clear", {"course": back, "speed": old_kn},
+                     order=f"kurs {back:03d}, fart {old_kn}", cooldown=CLEAR_COOLDOWN_S, level=Level.LEARN, follows=ANY):
+            self._back_t = self.now

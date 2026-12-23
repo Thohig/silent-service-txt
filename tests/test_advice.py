@@ -313,11 +313,11 @@ def test_an_older_save_without_the_new_fields_is_read():
     _run(g, 5)
     g.command("ja")
     assert Game.from_state(json.loads(json.dumps(g.to_state()))).followed == g.followed
-    for name in ("followed", "suggestion_advice", "_order_by"):
+    for name in ("followed", "suggestion_advice", "_order_by", "declined"):
         g.__dict__.pop(name, None)
     for st in g.stations:
         for name in ("waits", "_put_back", "_later", "evade_call", "_call_seen", "_shake_depth", "_wait_said",
-                     "_attack_own", "_task_name", "_air_since", "_radar_since"):
+                     "_attack_own", "_task_name", "_air_since", "_radar_since", "_must_up_t", "_shake_ran", "_back_t"):
             st.__dict__.pop(name, None)
     old = Game.from_state(json.loads(json.dumps(g.to_state())))
     assert old.followed == ()
@@ -859,3 +859,181 @@ def test_the_layer_after_a_near_ping_is_a_way_to_escape_and_stands_when_the_hunt
     g.bus.publish(HuntSigns(g.now, "ping"))
     _run(g, 3)
     assert "order.suggestion_dropped" not in [r.type for r in reports]
+
+
+# --- andra granskningen 2026-12-23: ett test per fel ------------------------------------------------------
+def test_the_turbine_comes_at_once_when_the_hunt_begins_after_an_advice_about_the_depth_only():
+    """karibien frö 149: helikoptern doppade, "djup 200", och rådet om turbinen dröjde nio minuter in i jakten."""
+    g, reports = _game(depth=120.0)
+    g.command("smygmotor")
+    g.command("fart 4")
+    _run(g, 30)
+    g.station(SonarRoom)._call_evade("ping")
+    for _ in range(60):
+        g.tick()
+        if g.active_suggestion():
+            g.command("ja")
+    assert [("speed" in r.data) for r in _shakes(reports)] == [False]
+    t = g.now
+    _hunt(g, 15, every=5)
+    r = _shakes(reports)[-1]
+    assert "turbin, fart" in r.data["order"] and r.alarm and g.active_suggestion()[2] - t < 15
+    g.command("ja")
+    _hunt(g, 300)
+    assert len(_shakes(reports)) == 2                           # och sedan står det
+
+
+def test_the_radar_drives_us_down_when_the_necessary_fix_is_never_taken():
+    """clyde frö 150: uppe för fixen, kursrådet trängde undan den, och båten låg fyra minuter under en stark radar."""
+    from sim.stations.navigation.common import FIX_ASK_S
+    g, _ = _game(depth=17.0)
+    nav = g.station(NavigationStation)
+    nav.last_fix_t, nav._must_fix_t = -1, g.now
+    g.command("djup 17")
+    _run(g, 5)
+    assert nav.fix_first()
+    asked = []
+    nav.suggest = lambda key, *a, **kw: asked.append((key, kw.get("level"))) or True
+    nav.uncertainty = lambda: 1.5
+    g.knowledge.waypoints["platsen"] = _waypoint(g, 8.0)
+    nav._suggest_task_course("platsen", cooldown=0)
+    assert not asked and "_task_course_again" in [m for m, _ in nav._later]      # kursen väntar på fixen
+    nav.update()
+    assert ("fix_now", Level.MISSION) in asked
+    _run(g, FIX_ASK_S)
+    assert not nav.fix_first()                                  # ingen fix: radarn gäller igen
+    nav.tasks["fix"] = object()
+    assert nav.fix_first()                                      # tas den, tas den klart
+    del nav.tasks["fix"]
+
+
+def _waypoint(g, away):
+    from sim.knowledge import Waypoint
+    x, y = g.own_position_estimate()
+    return Waypoint("platsen", x + away, y, 0.1, g.now)
+
+
+def test_pings_while_a_silent_torpedo_may_be_astern_give_a_depth():
+    from sim.events import TorpedoInWater
+    g, reports = _game(depth=60.0)
+    g.bus.publish(TorpedoInWater(g.now, 1, "astern", 180.0, until=g.now + 700))
+    _run(g, 70)
+    g.station(SonarRoom)._call_evade("ping")
+    _hunt(g, 15)
+    r = _shakes(reports)[-1]
+    assert r.data["depth"] > 60 and "fart" not in r.data["order"]
+
+
+def test_the_report_about_a_ship_does_not_wait_for_its_pings():
+    """karibien och norska: målet pingade, väntan började om för varje ping, och lösningen blev för gammal."""
+    g, _ = _game()
+    _run(g, 5)
+    sonar = g.station(SonarRoom)
+    sonar._near_ping_t = g.now
+    g.invalidate_views()
+    up = "periskopdjup"
+    assert g.advice_wait(up, Level.MISSION, needed=True).why == "ping"
+    assert g.advice_wait(up, Level.MISSION, needed=True, about="S-1") is None
+    sonar._near_ping_t = -1
+    g.bus.publish(HuntSigns(g.now, "ping"))
+    g.invalidate_views()
+    assert g.advice_wait(up, Level.MISSION, needed=True, about="S-1").rule == "danger"      # jakten håller den
+    risk = g.mast_risk()
+    from sim.advice import masts
+    parts = _parse(g, up)
+    assert masts(Level.MISSION, parts, 100, [risk], 0, risk.t + 170, needed=True, about="S-1").why == "hunted"
+    assert masts(Level.MISSION, parts, 100, [risk], 0, risk.t + 181, needed=True, about="S-1") is None
+    assert masts(Level.MISSION, parts, 100, [risk], 1, risk.t + 181, needed=True)                   # det andra väntar längre
+
+
+def test_the_way_to_a_place_stands_like_a_course_and_says_when_it_is_broken_off():
+    """karibien frö 182: plottets ben, sonars kurs och "kurs mot linjejagaren 7" inom fyra minuter, utan ett ord om varför."""
+    from sim.advice import settings
+    g, reports = _game()
+    nav, plot = g.station(NavigationStation), g.station(PlotTeam)
+    assert settings(_parse(g, "kurs mot Linjejagaren 7, turbin")) == {"course": "linjejagaren 7", "motor": "turbine"}
+    f = [Followed("course", "linjejagaren 7", 1000, Level.MISSION, "nav.suggest.task")]
+    leg = _parse(g, "kurs 131")
+    assert steady(Level.LEARN, leg, f, [], 1100).why == "nav.suggest.task"
+    assert steady(Level.LEARN, _parse(g, "vak"), f, [], 1100).rule == "steady"      # inte råken för en fix mitt i vägen dit
+    assert changed(_parse(g, "kurs mot linjejagaren 7"), f, 1100) == [] and changed(_parse(g, "väntläget"), f, 1100) == f
+    # tvärtom: uppdraget får avbryta benet, och säger det
+    g.knowledge.waypoints["platsen"] = _waypoint(g, 8.0)
+    _suggest(plot, "kurs 131", Level.LEARN, type="plot.suggest", data={"designation": "S-1", "quality": 1, "course": 131, "first": True})
+    _run(g, 5)
+    g.command("ja")
+    _run(g, 1)
+    nav._suggest_task_course("platsen", cooldown=0)
+    _run(g, 6)
+    r = next(r for r in reports if r.type == "nav.suggest.task")
+    assert "Vi avbryter plottets ben." in r.text and "Прекращаем галс." in r.speech
+
+
+def test_the_navigator_does_not_ask_for_the_way_again_while_the_leg_runs():
+    g, _ = _game()
+    nav, k = g.station(NavigationStation), g.knowledge
+    k.waypoints["platsen"] = _waypoint(g, 8.0)
+    k.order_tasks, k.task_place = frozenset({"rapport"}), "platsen"
+    nav.ship.ordered_course = 270.0
+    asked = []
+    nav.suggest = lambda key, *a, **kw: asked.append(key) or True
+    g.followed = (Followed("course", 270.0, g.now, Level.LEARN, "plot.suggest:S-1"),)
+    nav._task_watch()
+    assert not asked
+    g.followed = ()
+    nav._task_watch()
+    assert asked == ["task_platsen"]
+
+
+def test_an_attack_on_the_contact_of_the_leg_is_the_next_step():
+    from sim.advice import hearing
+    g, _ = _game()
+    f = [Followed("course", 131.0, 1000, Level.LEARN, "plot.suggest:S-1")]
+    attack = _parse(g, "anfall S-1")
+    assert changed(attack, f, 1100, hearing("S-1")) == [] and changed(attack, f, 1100, hearing("S-2")) == f
+
+
+def test_a_no_is_remembered_for_the_same_advice():
+    from sim.advice import DECLINED_S
+    g, _ = _game()
+    nav = g.station(NavigationStation)
+    _suggest(nav, "kurs 090", Level.LEARN, cooldown=0)
+    _run(g, 5)
+    g.command("nej")
+    _run(g, 60)
+    assert not _suggest(nav, "kurs 090", Level.LEARN, cooldown=0)
+    assert _suggest(nav, "kurs 120", Level.LEARN, key="annan", cooldown=0)          # en annan order
+    assert _suggest(nav, "kurs 090", Level.ESCAPE, key="undan", cooldown=0)         # det som räddar oss kommer som förut
+    assert _suggest(nav, "kurs 090", Level.LEARN, key="fråga", cooldown=0, follows=ASKED)
+    assert Game.from_state(json.loads(json.dumps(g.to_state()))).declined == g.declined
+    g.world.time += DECLINED_S
+    g.invalidate_views()
+    assert _suggest(nav, "kurs 090", Level.LEARN, cooldown=0)
+
+
+def test_the_radio_does_not_send_us_up_when_there_is_no_time():
+    """krig-kort frö 198: "föreslår antenndjup" på 180 meter, fyrtio sekunder innan tiden stängde."""
+    g, _ = _game("kuba", depth=180.0)
+    radio = g.station(RadioStation)
+    radio.windows[0], radio.window_len = g.now - 100, 140
+    for name in ("_threat_near", "_threat_lost"):
+        setattr(radio, name, lambda *a, **k: None)
+    asked = []
+    radio._advise = lambda i, key, *a, **kw: asked.append(key) or True
+    radio._clear_advice(0, radio.windows[0])
+    assert not asked
+    radio.window_len = 1000
+    radio._clear_advice(0, radio.windows[0])
+    assert asked == ["clear0"]
+
+
+def test_sonar_does_not_take_back_the_speed_it_just_asked_for():
+    g, _ = _game()
+    sonar = g.station(SonarRoom)
+    g.boat.state.speed = 13.0
+    asked = []
+    sonar.suggest = lambda key, *a, **kw: asked.append(key) or True
+    sonar._back_t = g.now
+    assert sonar._suggest_slow() and not asked
+    g.world.time += 1801
+    assert sonar._suggest_slow() and asked == ["slow"]

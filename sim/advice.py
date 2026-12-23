@@ -21,7 +21,10 @@ Reglerna (`Game.advice_wait` prövar dem när förslaget görs, när det leverer
 (d) bryts ett följt råd ändå säger rapporten vad som avbryts och varför (`data["change"]`, texten i `sim/phrases.py`);
 (e) besättningen minns (`masts`): har radarn, flyget eller jakten nyss drivit ned oss, eller pingar någon nära, föreslås
     vägen upp till masterna först när det varit tyst (`Station.mast_risk`), eller när båten flyttat sig. Det nödvändiga
-    (`needed`, eller en frist) får gå, och säger då risken i samma råd (`data["mast_risk"]`).
+    (`needed`, eller en frist) får gå, och säger då risken i samma råd (`data["mast_risk"]`). Rapporten om ett fartyg
+    (`about`) väntar inte på pingar, och kortast efter jakt, radar och flyg.
+
+Ett nej minns besättningen också (`Game.declined`, `DECLINED_S`): samma råd med samma order på nivå 3–5 väntar.
 
 Bara råden väntar, aldrig varningar och rapporter. Ett råd som väntar förbrukar ingen cooldown. Kunskap: inget här ser
 världen; läget kommer ur det stationerna vet.
@@ -32,12 +35,14 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Any, Iterable
 
+DECLINED_S = 1800           # ett nej: samma råd med samma order på nivå 3–5 kommer inte igen inom så här lång tid
 HOLD_S = 600                # så länge står ett följt råd fast
 DRIVEN_S = 3600             # nedjagade från masterna, eller jagade: så länge ska området ha varit tyst innan vi föreslår vägen upp
 DRIVEN_MAX_S = 10800        # … dubbelt så länge för varje gång till, högst så här länge
 DRIVEN_NEEDED_S = 1800      # det nödvändiga (rapporten ordern kräver), och båten som flyttat sig
 SIGN_S = 1800               # en nära ping, eller ett örlogsfartyg i plottet: fixen och det andra som kan vänta …
 SIGN_NEEDED_S = 600         # … och det nödvändiga: aldrig upp minuten efter en nära ping
+SIGN_REPORT_S = 180         # … och rapporten om ett fartyg (`about`): lösningen åldras, och risken sägs i rådet
 SIGN_MISSION_S = 900        # … och titten mot konvojen
 MOVED_NM = 5.0              # så långt från platsen där de drev ned oss: det är inte samma område
 DROVE = ("hunted", "radar", "air")
@@ -54,7 +59,9 @@ EVERYTHING = ("depth", "speed", "course", "motor", "up", "shallow", "mast")
 MASTS_M = 30.0              # så grunt går vi för masterna och antennen (`ownship.ANTENNA_DEPTH`, sanningen: testet jämför)
 SHALLOW = ("shallow",)       # radarn och flyget: bara vägen upp till masterna, inte den till långvågsdjupet
 # vad ordern rör utöver det den ställer in (klassnamn: modulen känner inga stationer)
-_STEERS = frozenset({"SteerTo", "GoToWait", "FollowFairway", "FollowContact", "AttackApproach", "GoToStation", "TurnBy"})
+# styrorderna: målet är deras plats på kursaxeln (`settings`), så att två olika mål, eller ett mål och en siffra, är ett byte
+_STEERS = frozenset({"SteerTo", "GoToWait", "FollowFairway", "FollowContact", "AttackApproach", "GoToStation", "GoToOpening",
+                     "SearchLead", "TurnBy"})
 _MASTS = frozenset({"PeriscopeLook", "PeriscopeHold", "RadarSweep", "Photograph", "SendReport", "Intercept"})
 _FIXES = frozenset({"TakeFix", "StarFix"})
 
@@ -128,8 +135,13 @@ def mark(type: str, data: dict[str, Any]) -> str:
     return f"{type}:{d}" if d else type
 
 
+def _goal(o: Any) -> str:
+    """Målet en styrorder går mot: platsen, kontakten eller orderns namn (väntläget, farleden, råken)."""
+    return str(getattr(o, "name", None) or getattr(o, "designation", None) or type(o).__name__).strip().lower()
+
+
 def settings(orders: Iterable[Any]) -> dict[str, float | str]:
-    """Det orderna ställer in: axel -> värde."""
+    """Det orderna ställer in: axel -> värde (kursen: grader, eller målet för en styrorder)."""
     out: dict[str, float | str] = {}
     for o in orders:
         match type(o).__name__:
@@ -143,6 +155,8 @@ def settings(orders: Iterable[Any]) -> dict[str, float | str]:
                 out["motor"] = o.mode
             case "SettleOnBottom":
                 out["speed"] = 0.0          # stilla på botten: tvärt emot "turbin, fart 11" ur jaktens råd
+            case name if name in _STEERS:
+                out["course"] = _goal(o)
     return out
 
 
@@ -155,10 +169,8 @@ def touches(orders: Iterable[Any], ordered_depth: float) -> set[str]:
         out |= {"down"} if d >= ordered_depth else {"up", "shallow"} if d <= MASTS_M else {"up"}
     for o in orders:
         name = type(o).__name__
-        if name in _STEERS:
-            out.add("course")
-        elif name == "GoToOpening":
-            out |= {"course", "up", "shallow"}
+        if name == "GoToOpening":
+            out |= {"up", "shallow"}
         elif name in _FIXES:
             out |= {"up", "shallow", "mast"}
         elif name in _MASTS:
@@ -170,7 +182,7 @@ def touches(orders: Iterable[Any], ordered_depth: float) -> set[str]:
 
 def differs(axis: str, a: float | str, b: float | str) -> bool:
     """Är det en ändring värd att kalla ett byte?"""
-    if axis == "motor":
+    if axis == "motor" or isinstance(a, str) or isinstance(b, str):
         return a != b
     if axis == "course":
         return abs((a - b + 180) % 360 - 180) > STEPS[axis]
@@ -235,10 +247,14 @@ def goes_up(orders: Iterable[Any], ordered_depth: float) -> bool:
     return ordered_depth > MASTS_M and "shallow" in touches(orders, ordered_depth)
 
 
-def masts_hold(level: Level, why: str, drives: int, needed: bool = False) -> int:
+def masts_hold(level: Level, why: str, drives: int, needed: bool = False, report: bool = False) -> int:
     """Så länge väntar vägen upp till masterna efter det senaste tecknet på att fienden kan se dem (`MastRisk`). Det
     nödvändiga väntar tio minuter, en halvtimme när vi drivits ned, och aldrig längre för varje gång; det andra dubbelt så länge för
-    varje gång till."""
+    varje gång till. report: rapporten om ett fartyg, vars lösning blir för gammal medan vi väntar: tre minuter efter jakten,
+    radarn eller flyget. Pingen håller den inte: fartyget är ofta själv ett örlogsfartyg som pingar, med
+    fler i sällskap, och väntan började om för varje ping. Radion prövar att inget hot är inom fem sjömil, och risken sägs."""
+    if report:
+        return SIGN_REPORT_S if why in DROVE else 0
     if needed:
         return DRIVEN_NEEDED_S if why in DROVE and drives else 0 if why == "ship" else SIGN_NEEDED_S
     if why in DROVE:
@@ -248,12 +264,12 @@ def masts_hold(level: Level, why: str, drives: int, needed: bool = False) -> int
 
 def masts(level: Level, orders: Iterable[Any], ordered_depth: float, risks: Iterable[MastRisk], drives: int, now: int,
           follows: str | tuple[str, ...] = "", deadline: int | None = None, needed: bool = False,
-          moved: bool = False) -> Wait | None:
+          moved: bool = False, about: str = "") -> Wait | None:
     """Regel (e), minnet: området är inte tyst. moved: båten har flyttat sig därifrån, och då räcker den kortaste
-    väntan. En sambandstid stänger och väntar inte."""
+    väntan. En sambandstid stänger och väntar inte. about: fartyget rapporten gäller (`masts_hold`)."""
     if not Level.MISSION <= level <= Level.ROUTINE or deadline is not None or follows in (ANY, ASKED) \
             or not goes_up(orders, ordered_depth):
         return None
-    until = {r.t + min(masts_hold(level, r.why, drives, needed), DRIVEN_NEEDED_S if moved else DRIVEN_MAX_S): r.why for r in risks}
+    until = {r.t + min(masts_hold(level, r.why, drives, needed, bool(about)), DRIVEN_NEEDED_S if moved else DRIVEN_MAX_S): r.why for r in risks}
     last = max(until, default=now)
     return Wait("driven", until[last], last) if last > now else None

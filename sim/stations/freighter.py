@@ -212,7 +212,7 @@ class FreighterMixin:
                 turbine = "" if way[1] <= APPROACH_KN[0] or self.own.sys.propulsion == "turbine" else "turbin, "
                 if self.suggest("freight_course", "off.suggest.freight_course", {**data, "course": way[0], "speed": way[1]},
                                 order=f"kurs {way[0]:03d}, {turbine}fart {way[1]}", cooldown=COURSE_EVERY_S,
-                                level=Level.MISSION, follows="off.suggest.freight"):
+                                level=Level.MISSION, follows=("off.suggest.freight", "nav.suggest.task")):
                     return
         if r > LOOK_NM or k.threat_held() and self._escort_close() is not None:
             return

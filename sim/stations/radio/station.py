@@ -656,7 +656,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             self.suggest(f"open_now{i}", "radio.opening_now",
                          {"kind": thickness_words(latest.thickness),
                           "clock": self.game.clock_str(self.windows[i])[:5]},
-                         order="vak", cooldown=300, level=Level.MISSION, needed=True)
+                         order="vak", cooldown=300, level=Level.MISSION, needed=True, follows="nav.",
+                         deadline=self.windows[i] + self.window_len)
         if self.tx_done_t is not None:
             if st.depth > PERISCOPE_DEPTH + 1:
                 self.tx_done_t = None
@@ -729,7 +730,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 ice, opening = self._ice_route()
                 if ice and opening:
                     self.suggest(f"window{i}", "radio.prewarn_ice", {**d, **opening}, order="vak",
-                                 cooldown=0, level=Level.MISSION, needed=True)
+                                 cooldown=0, level=Level.MISSION, needed=True, follows="nav.", deadline=w0 + self.window_len)
                 elif ice:
                     self.say("radio.prewarn_ice", d)
                 elif self._up_order()[0] is not None and self._attacking():
@@ -799,6 +800,9 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             up = self._up_order()[0]
             if up is None:
                 self.say("radio.closing", d)    # uppe redan: sändningsförslaget kommer (`_report_advice`)
+                return
+            if self._too_late(w0 + self.window_len, up):
+                self.say("radio.closing", {**d, "late": True})
                 return
             if self.suggest(f"closing{i}", "radio.closing", {**d, "what": up}, order=up, cooldown=0,
                             level=Level.MISSION, deadline=w0 + self.window_len):
