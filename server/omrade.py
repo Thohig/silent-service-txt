@@ -453,8 +453,8 @@ class Area:
     def _behind(self, sea: Sea, state: dict) -> bool:
         """Ska havet byggas om på världens dag? När det ligger minst `REBUILD_BEHIND_S` efter världens datum och ingen kapten
         varit där på `REBUILD_AWAY_S` (verklig tid), och inget står kvar att avgöra i det: en spelares skarpa torped i
-        vattnet, en båt som staben är på väg att kalla hem (`goals.PeaceShot`, `NuclearFired`: kaptenen ska se sin
-        slutrapport), eller en som just lämnat havet och inte är packad (`_departures`). Då byggs det om nästa gång."""
+        vattnet, en båt som staben är på väg att kalla hem (`goals.PeaceShot`, `NuclearFired`, `PeaceBroken`, `OwnBoatSunk`, eller
+        ett sänkt neutralt fartyg: kaptenen ska se sin slutrapport), eller en som just lämnat havet och inte är packad (`_departures`). Då byggs det om nästa gång."""
         world = sea.world
         ep = world.epoch
         if self.world is None or ep is None or world.outcome is not None or \
@@ -464,7 +464,10 @@ class Area:
             return False
         if any(isinstance(v, Torpedo) and v.side == "own" and not v.spec.exercise and not v.done for v in world.contacts):
             return False
-        tried = {*ep.peace_shots, *world.mission.get("nuclear_by", {})}
+        m, neutral = world.mission, {v.id for v in world.neutral_ships if v.sunk}
+        tried = {*ep.peace_shots, *m.get("nuclear_by", {}), *m.get("peace_broken_by", {}),
+                 *(shooter for shooter, _ in m.get("boats_torpedoed", {}).values()),
+                 *(boat for vid, boat in m.get("sunk_by", {}).items() if vid in neutral)}
         return not any(s["owner"] is not None and (
             g.boat.id in tried and not g.over or (world.boat_outcome(g.boat.id) or {}).get("outcome") == "transferred")
             for s, g in zip(state["seats"], sea.games))
@@ -568,7 +571,10 @@ class Area:
         """Ordern `varlden`: hela läget. Samma eller äldre `rev` gör inget, utom att namnen i de andra haven kan vara nya. Är det en ny värld (`nummer`) hör havet till den
         gamla: är någon inne spelar han klart (`_ending`), annars börjar det om nu."""
         if self.world is None or msg["rev"] <= (self.next_world or self.world)["rev"]:
-            if self.world is not None and self.next_world is None and msg["rev"] == self.world["rev"] and \
+            if self.next_world is not None:
+                if msg["rev"] == self.next_world["rev"]:        # samma nya värld, som gått vidare medan de här spelar klart:
+                    self.next_world = msg                       # havet byggs på dess dag när de är färdiga
+            elif self.world is not None and msg["rev"] == self.world["rev"] and \
                     msg.get("namn") != self.world.get("namn"):
                 self.world = msg
                 self.room.world_state(self._orders(msg))
@@ -1245,12 +1251,13 @@ class Area:
         """Läget som menyn visar innan man går in (planens 5.6): epoken, kodens epok, havets tid och slut, och om
         havet är slut (världen börjar då om, `_restart_due`; `forra` är då epoken som just slutat). `owners` är för lobbyn (`Areas.boat_of`)
         och `plats_fran` (`place_from`) för `Areas.place_free`: de går aldrig ut (`Areas.status` säger bara om en plats är ledig nu).
+        `pa_vag`: båtarna som lämnat havet och som lobbyn inte kvitterat (`WorldState._collect_posts`).
         `vilar`: `_captains_rest`, för provet efter utläggningen (U2). `varld` (V1): havets världstid och världens läge som det
         senast hörde det: ur det återskapar lobbyn en `varldslaget.json` som försvunnit."""
         world, over = self.room.games[0].world, self._sea_over()
         last = {"epok": self.epoch, "skal": _why_over(world), "datum": _ended_date(self.key, world)} if over else self.last
         return {"epoch": self.epoch, "code_epoch": EPOCH, "sea_s": int(world.time), "sea_end_s": world.sea_end,
-                "over": over, "owners": (owners := self.owners_live()), "sedda": self._seen_live(owners), "plats_fran": self.place_from(),
+                "over": over, "owners": (owners := self.owners_live()), "pa_vag": list(self.posts.values()), "sedda": self._seen_live(owners), "plats_fran": self.place_from(),
                 "vilar": self._captains_rest(), "start": self._start(), "start_klocka": self._start_clock(), "forra": last,
                 **({"varld": {"w": self._world_t(), **{k: self.world[k] for k in ("rev", "lage", "steg")}}}
                    if self.world is not None else {}),
@@ -1844,6 +1851,8 @@ class Areas:
         for p in self.open.values():
             if not p.done.is_set():
                 p.tell_pace()
+                if p.old_world and not changed:     # det byggs om på världens dag när kaptenerna spelat klart: dagen nu
+                    p.tell()
         return acks
 
     def tell_world(self) -> None:
@@ -1857,7 +1866,7 @@ class Areas:
 
     def in_old_world(self, key: str) -> bool:
         """Spelar kaptenerna i det öppna havet klart i en värld som är slut (`Area._ending`)?"""
-        return self._is_open(key) and self.open[key].old_world
+        return self._shared(key) is not None and self._is_open(key) and self.open[key].old_world
 
     def _summary(self, key: str) -> dict | None:
         """Läget bredvid områdets fil; None också när området är stängt och hör till en värld som är slut (`_old`)."""
@@ -1967,6 +1976,8 @@ class Areas:
             tmp = store.path.with_name(store.path.name + ".tmp")
             shutil.copy2(src, tmp)
             os.replace(tmp, store.path)
+            if (world := self._shared(key)) is not None:
+                world.forget(key)                          # kopian är äldre: havet ligger inte främst längre
             store.summary_path.unlink(missing_ok=True)     # läget hör till den gamla filen: menyn ser det när någon gått in
         return {"omrade": key, "kopia": src.name, "arkiverad": aside, "kaptener": kicked}
 
@@ -1986,7 +1997,8 @@ class Areas:
         `lage` (7.8): fred, kris eller krig; `forra`: hur den förra epoken slutade ({epok, skal, datum}); `borjar_om_kl`: när
         ett slutat hav med kaptener kvar senast börjar om; `nasta`: hur en ny värld börjar ({datum, lage}). Ur läget bredvid sparfilen (`Area.summary`), utan att öppna området. Inga spelare och inga nycklar.
         `varlden` (V1, `WorldState.status`): den gemensamma världens nummer, datum och läge, om den snart är slut och hur den
-        förra slutade. Ett stängt hav har världens läge; hör det till en värld som är slut är det tomt (`ny`)."""
+        förra slutade. `gammal_varld`: kaptenerna i havet spelar klart den förra världen, och ingen annan släpps in.
+        Ett stängt hav har världens läge; hör det till en värld som är slut är det tomt (`ny`)."""
         from sim.epok import EPOCH_AREAS, next_start
         out = []
         for key in world_areas():
@@ -1996,9 +2008,11 @@ class Areas:
             row: dict[str, Any] = {"nyckel": key, "kaptener": inne, "platser": BOATS}
             if (k := area_def_key(key)) in EPOCH_AREAS:
                 row["nasta"] = dict(zip(("datum", "lage"), next_start()))
+            if self.in_old_world(key):              # de som är inne spelar klart den förra världen: ingen annan får en båt
+                row["gammal_varld"] = True
             s, world = self._summary(key), self._shared(key)
             if s is not None and "plats_fran" in s:
-                row["ledig"] = inne < BOATS and s["plats_fran"] == 0
+                row["ledig"] = inne < BOATS and s["plats_fran"] == 0 and not self.in_old_world(key)
                 closed = p is None or p.done.is_set()       # är området öppet är läget i filen äldre än havet
                 row["vilar"] = closed and s.get("vilar", not s.get("owners")) is True
             if s is not None and isinstance(s.get("epoch"), int):

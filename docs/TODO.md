@@ -135,9 +135,10 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   att havets slut räknas som epok är valda utan beslut. Kopiorna: 12, högst en i timmen, och 3 arkiverade epoker per
   område (~0,7 MB per fil med 8 båtar efter en timme): rätt, eller fler/färre? Ingen kopia lämnar servern.
 - Epoken (7.8, 2026-12-22), valt utan beslut: gränserna för att tippa (två kaptener, eller tre händelser med 30 min emellan inom ett dygn);
-  att en ensam kapten så kan tippa med tre båtar; att självförsvar räknas som en händelse men inte kallar hem; att samma
-  nätadress är en kapten; att en ensam kapten kan avsluta epoken med kärnladdningen (kärnvapenrådet och upprepad order
-  gäller); och att epoken är per hav, så att krig i Karibien inte är krig i Clyde. Ska haven följas åt?
+  att en ensam kapten så kan tippa med tre båtar; och att samma nätadress är en kapten. (Haven följs åt, självförsvar är
+  ingen händelse och kärnladdningen avslutar bara skyttens patrull sedan V1, `docs/PLAN_EN_VARLD.md`.)
+- `dygn` i överfartens meddelande (`server/overfarter.py`, `Crossings.message`): bara för sidor som laddades före V2. Ta bort
+  fältet när V2 varit utlagt en utläggning.
 - Världen i menyn (M5.6, 2026-12-20): raden "Världen – norr om Kuba" först i flerspelet, med en beskrivning och
   läget ur servern (epoken, havets dygn och datum, att världen börjar om, kaptenerna inne just nu, fullt), och om
   spelarens förra värld har slutat (webbläsaren minns epoken). Texterna är valda utan beslut, och antalet kaptener inne

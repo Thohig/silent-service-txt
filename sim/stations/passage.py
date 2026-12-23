@@ -6,7 +6,8 @@ vägen genom ett bevakat pass frågar starpom en gång: djupt och långsamt (ja)
 (utfallet `transferred`, bara för den båten) med starpom i befälet, och servern för den till nästa område.
 
 Framme (`Boarded` med `Scenario.arrival`, packningen) håller starpom lägesrapporten: hur det gick i passet och var vi är.
-Har havet byggts om på världens dag medan kaptenen var borta (V2, `inpassering.rebuilt`) säger han bara det. Genomgången inför patrullen (`brief.patrol`, `harbor_officer.py`) kommer efter den, som annars.
+Har havet byggts om på världens dag medan kaptenen var borta (V2, `inpassering.rebuilt`) säger han bara det. Var båten redan
+hemkallad eller på väg till ett annat område ger radion den ordern genast efter det (`WorldTheatre.standing_orders`). Genomgången inför patrullen (`brief.patrol`, `harbor_officer.py`) kommer efter den, som annars.
 
 Utanför världens områden (`World.separate`) gör stationen ingenting, utom att `överfart` svarar att vi inte har order om det.
 """
@@ -36,6 +37,7 @@ STEP_S = 10                     # så ofta ses vägen över
 MOVED_S = 30                    # omplacerad (A4): så länge har kaptenen på sig att läsa ordern innan båten lämnar havet
 LEAVE_S = 12                    # efter ordern: starpoms rad hinner fram innan båten lämnar havet
 ARRIVED_S = 2                   # lägesrapporten så snart efter inträdet (genomgången kommer efter 5 s)
+ORDERS_S = 3                    # hemkallelsen eller ordern vidare, om den gällde redan: efter lägesrapporten
 COURSE_OFF = 15                 # kursen mot kanten föreslås när den beordrade är längre ifrån
 COURSE_EVERY_S = 900
 READY_EVERY_S = 600
@@ -66,6 +68,7 @@ class PassageStation(Station):
 
     moved: float | None = None  # staben omplacerar båten (A4): när kaptenen får gå in i området igen (unix-tid)
     trial_told = False          # stabens order efter provturen är lämnad (en gång; på klassen: hav sparade före fältet)
+    orders_t: int | None = None     # när ordern som redan gällde vid inträdet ges (`WorldTheatre.standing_orders`)
 
     def __init__(self, game):
         super().__init__(game)
@@ -78,6 +81,7 @@ class PassageStation(Station):
 
     def _on_boarded(self, e: Boarded) -> None:
         bag = self.game.scenario.arrival
+        self.orders_t = e.t + ORDERS_S
         if bag is not None:
             self.arrived_t = e.t
             self.game.logbook.sea = (bag["sea_h"], e.t)
@@ -156,6 +160,11 @@ class PassageStation(Station):
         if self.arrived_t is not None and self.now >= self.arrived_t + ARRIVED_S:
             self.arrived_t = None
             self._report_arrival()
+        if self.orders_t is not None and self.now >= self.orders_t:
+            self.orders_t = None
+            staff = getattr(self.game.scenario.theatre, "standing_orders", None)
+            for msg in staff(self.world, self.own) if staff is not None else ():
+                self.game.station(RadioStation).relayed(msg)
         if self.leaving is not None:
             if self.now >= self.leaving[0]:
                 self._depart(self.leaving[1])

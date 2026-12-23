@@ -92,6 +92,15 @@ describe("världens rader i beskrivningen", () => {
     expect(ny.at(-1)).toBe("Er båt var i epok 4, som har slutat: ni får en ny båt.");
   });
 
+  it("ett hav som spelar klart den förra världen lovar ingen båt (V1)", () => {
+    const varlden = { nummer: 4, datum: "21 oktober", lage: "fred" as const, slut_nara: false, forra: null };
+    const rader = omradesRader("karibien", { ...lage({ kaptener: 2, gammal_varld: true }), varlden }, null, true).join(" ");
+    expect(rader).toContain("spelar klart den förra världen, i högst en timme. Välj ett annat hav så länge.");
+    expect(rader).not.toContain("ledig båt");
+    expect(omradesRader("karibien", { ...lage({ kaptener: 2, gammal_varld: true }), varlden }, 3, true).at(-1))
+      .toContain("Er båt är med tills dess");
+  });
+
   it("en spelare med nyckel men utan sparad epok (in före 5.6, eller ett läge utan epok) får inget löfte om en ledig båt", () => {
     const neutral = "Har ni en båt här väntar den där ni lämnade den, om den inte har slutat; annars får ni en ledig båt.";
     expect(omradesRader("karibien", lage(), null, true).at(-1)).toBe(neutral);
@@ -177,6 +186,21 @@ describe("spelarens båt i menyn (H2)", () => {
     expect(m.markerad).toBe("_omrade_karibien");
     expect(omradesRader("karibien", lage(), null, true, hamn).at(-1)).toBe(HAMNEN_STANGD);
     expect(epokSlut({ epoch_end: "hamnen" } as never)).toContain("Hamnen i Poljarnyj är stängd");
+  });
+
+  it("en båt i en värld som slutat är borta, med samma epok i webbläsaren som havet var i (V2)", async () => {
+    const varlden5 = { nummer: 5, datum: "21 oktober", lage: "fred" as const, slut_nara: false, forra: null };
+    const l = { ...lage({ ny: true, epok: 5 }), varlden: varlden5 };
+    const gammal = { ...ute, epok: 4 };
+    expect(omradesRader("karibien", l, null, true, gammal).at(-1)).toBe("Ni får en ny båt när ni går in.");
+    expect(omradesRader("karibien", l, null, true, { ...ute, epok: 5 }).at(-1)).toContain("Ni har en båt åt gången");
+    expect(omradesRader("karibien", l, null, true, { ...gammal, pavag: true }).at(-1)).toContain("på väg till");
+    const m = new Startmeny({ ...bas, adress: S, varlden: varlden(gammal, async () => l) });
+    expect(m.markerad).toBe("_min_bat");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(m.markerad).toBe("_omrade_clyde");
+    expect(m.el.querySelector<HTMLElement>('[data-id="_min_bat"]')!.hidden).toBe(true);
+    expect(m.el.textContent).toContain("Lägesrapport från B-59: världen den var i har slutat");
   });
 
   it("ett annat hav säger att menyn frågar om båten", () => {

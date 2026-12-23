@@ -444,6 +444,20 @@ uv run python kalibrering/snabbvarld.py område=norska frön=1-4 timmar=12 --epo
 Order är stabens uppgifter; Clyde och Barents har inga under patrullen, bara patrullordern vid inträdet. Första telegrammet
 kom efter 1–6 timmar. Fyra frön räcker inte för skillnader av den här storleken.
 
+**Världens första 12 timmar i fred** (V2, 2026-12-23; `snabbvarld.py --epok`, ja-boten, frön 1–4, en kapten inne). Sedan V1 börjar
+alla haven den 21 oktober i fred, så det här och inte tabellen ovan är utgångsläget för 9.2:
+
+| hav | median, p95, längsta (min) | i luckor > 30 min | utan vikt: median, p95, längsta | utan vikt: i luckor | jagade | kontakter | order | jakter med anfall |
+|---|---|---|---|---|---|---|---|---|
+| karibien | 2, 11, 25 | 0 % | 3, 27, 66 | 17 % | 43 % | 71 | 10 | 9 |
+| clyde | 3, 15, 54 | 7 % | 4, 41, 93 | 38 % | 15 % | 58 | 0 | – |
+| norska | 2, 9, 26 | 0 % | 3, 28, 70 | 19 % | 45 % | 65 | 12 | 10 |
+| nord3 | 3, 16, 31 | 1 % | 6, 56, 163 | 53 % | 0 % | 35 | 0 | 0 |
+
+Inga förluster i Karibien och Norska havet. I Barents kom den första kontakten efter 12–402 min. Norska havet gav 10 uppgifter, varav 8 missades. Barents och
+Clyde är tommast: ingen order alls. Inte mätt: `varld.py` i fred, processorn på servern, och hur länge en värld varar i verklig tid
+med spelare i flera hav.
+
 **Dötiden** (`dotid.py`, för 9.2; koden bor i `server/dotid.py` sedan S1, så att serverns statistik räknar likadant) är tiden mellan händelser per båt. Händelserna är en ny kontakt, en order från staben
 (`TasksOrdered`), ett telegram, ett förslag som inte är skötsel eller tjat (samma `ROUTINE_SUGGESTIONS` och samma regel
 som riktmärket), ett larm och en rapport av vikt (`Report.rank` ≥ 1, inte svar på kaptenens order eller systemrader).

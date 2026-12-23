@@ -318,6 +318,11 @@ def _new_epoch(area, ws, plan: dict, fel: list[str], varning: list[str]) -> None
         fel.append(f"den nya epoken är {area.epoch} ({area.why}), arkivet {area.store.epochs()}")
     if not plan.get("varlden") and not (ws.root / BEFORE / "omraden" / area.path.name).exists():
         fel.append(f"havet från före den gemensamma världen finns inte i {BEFORE}/")
+    for r in plan["okvitterade"]:                   # båten är på väg fast lobbyn aldrig kvitterade: annars får kaptenen två
+        if r["id"] not in ws.crossings.posts and r["id"] not in ws.crossings.done:
+            fel.append("en båt på väg som lobbyn inte kvitterat är borta när världen börjat om")
+        elif ws.why(ws.crossings.posts[r["id"]]["owner"]) is not None:
+            fel.append("kaptenen med en båt på väg får veta att den är borta")
     b = plan["batar"][0]
     frames = area.enter(1, b["spelare"], ended=ws.why(owner(b["spelare"])))
     hello = _hello(frames, 1)
@@ -331,6 +336,7 @@ def check_area(root: Path, plan: dict, hours: float) -> dict:
     """Området ur den gamla filen i `root` (ändras), med koden här. {"fel": [...], "varning": [...], "text": …}."""
     from server import sparande
     from server.omrade import Area, area_path
+    from server.overfarter import Crossings
     from server.varldslaget import WorldState
     key = plan["nyckel"]
     fel, varning, err = [], [], io.StringIO()
@@ -338,7 +344,7 @@ def check_area(root: Path, plan: dict, hours: float) -> dict:
     path = area_path(root, key)
     try:
         with contextlib.redirect_stderr(err):
-            ws = WorldState(root, old_areas())
+            ws = WorldState(root, old_areas(), crossings=Crossings(root))
             area = Area(key, path, seed=77, now=0.0, world=ws.message())
             if area.epoch != plan["epok"] or area.why is not None:       # planens hav hade aldrig börjat om
                 _new_epoch(area, ws, plan, fel, varning)

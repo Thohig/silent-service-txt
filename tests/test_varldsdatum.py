@@ -496,3 +496,87 @@ def test_the_calendar_in_the_cabin_in_november(tmp_path):
 def test_the_limits_are_the_plans():
     assert (REBUILD_BEHIND_S, REBUILD_AWAY_S) == (12 * H, 8 * H)
     assert (varldslaget.LEAD_S, varldslaget.LEAD_OFF_S, LEAD_CAP) == (H, 2 * H, 10)
+
+
+# ---------------------------------------------------------------------- granskningen 2026-12-23
+def _telegrams(g, seconds=60):
+    return [r.data["text"] for r in _reports(g, seconds) if r.type == "radio.message"]
+
+
+@pytest.mark.parametrize("order", ["recall", "transfer"])
+def test_the_order_that_stood_is_given_at_once_after_a_rebuilding_with_time_to_obey_it(tmp_path, order):
+    w = World2(tmp_path, "karibien")
+    a = w.seas["karibien"]
+    _, player = w.enter("karibien", 1)
+    g = _boat(a, owner(player))
+    th = g.scenario.theatre
+    if order == "recall":
+        g.world.time += 58 * H                      # två timmar kvar av hans tid
+        th.assignment(g.boat).recall_queued = True
+        th.assignment(g.boat).queue.append("recall")
+        th.deliver(g.world, g.boat)
+        assert g.boat.id in g.world.mission["recalled_boats"]
+    else:
+        th._transfer(th.assignment(g.boat), "clyde", "clyde")
+        th.deliver(g.world, g.boat)
+    a.leave(1)
+    _away(a, 9)
+    w.reach(80 * H)
+    b = w.open("karibien")
+    assert b.rebuilt
+    b.enter(1, player)
+    g = _boat(b, owner(player))
+    left = g.world.boat_patrol_end(g.boat.id) - g.now
+    assert left >= 12 * H
+    texts = _telegrams(g)
+    assert len(texts) == 1
+    if order == "recall":
+        assert g.recalled() and g.boat.id in g.world.mission["recalled_boats"] and "ÅTERVÄND" in texts[0]
+    else:
+        assert g.knowledge.transfer == "clyde" and "GÅ TILL" in texts[0]
+    assert not g.scenario.theatre.assignment(g.boat).queue
+
+
+def test_a_boat_that_goes_in_when_the_world_is_ending_is_called_home_at_once(tmp_path):
+    w = World2(tmp_path)
+    w.reach(END_W - 12 * H)
+    a = w.open("karibien")
+    _, player = w.enter("karibien", 1)
+    g = _boat(a, owner(player))
+    assert any("ÅTERVÄND" in t for t in _telegrams(g)) and g.boat.id in g.world.mission["recalled_boats"]
+
+
+def test_no_order_stood_nothing_is_sent_before_the_first_window(tmp_path):
+    w = World2(tmp_path, "karibien")
+    _, player = w.enter("karibien", 1)
+    assert _telegrams(_boat(w.seas["karibien"], owner(player))) == []
+
+
+@pytest.mark.parametrize("what", ["own_boat", "neutral", "enemy"])
+def test_the_one_who_is_about_to_be_called_home_for_a_sinking_sees_it(tmp_path, what):
+    w = World2(tmp_path, "karibien")
+    a = w.seas["karibien"]
+    _, player = w.enter("karibien", 1)
+    g = _boat(a, owner(player))
+    m = g.world.mission
+    if what == "own_boat":
+        m["boats_torpedoed"] = {"B-59": (g.boat.id, g.world.time)}
+    elif what == "neutral":
+        ship = g.world.neutral_ships[0]
+        ship.sunk, m["sunk_by"] = True, {ship.id: g.boat.id}
+    else:
+        m["peace_broken_by"] = {g.boat.id: g.world.time}
+    a.leave(1)
+    _away(a, 9)
+    w.reach(30 * H)
+    assert not w.open("karibien").rebuilt
+
+
+@pytest.mark.parametrize("seed", range(1, 5))
+def test_the_soviet_ships_have_turned_in_a_sea_that_starts_after_the_order(tmp_path, seed):
+    from sim.traffic import MerchantAI, TrafficGenerator
+    w = World2(tmp_path)
+    w.reach(WAR_W + 20 * H)                         # den 29 oktober: Moskvas order kom den 28 klockan 12
+    world = w.open("karibien", seed=seed).room.games[0].world
+    assert all(s.soviet_turned for s in world.spawners if isinstance(s, TrafficGenerator))
+    assert not any(ai.soviet for ai in world.ais if isinstance(ai, MerchantAI))
