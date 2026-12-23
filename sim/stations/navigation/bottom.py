@@ -12,6 +12,7 @@ from ...chart import LAYER_CONTOUR, Mark, Track
 from ...entities import Transient
 from ...fmt import fmt_course
 from ...geo import angle_diff, bearing_to, distance, norm360
+from ...orders import split_orders
 from ...ownship import PERISCOPE_DEPTH
 from ...profile import BottomSounding
 from ...seabed import WRECK_ECHO_NM, wreck_near
@@ -21,6 +22,7 @@ from ..base import Proposal
 from .common import (
     CONTOUR_LABEL_SPOTS,
     CONTOUR_MARGIN_NM,
+    DECEL_M_PER_S2,
     LAND_CLEAR_M,
     LAND_MARK_STEP_NM,
     LAND_SAFE_NM,
@@ -42,8 +44,11 @@ from .common import (
     UNSTICK_KN,
     UNSTICK_WINDOW_S,
     WATER_LOOK_NM,
+    SettleOnBottom,
 )
 
+GUARD_AHEAD_NM = 0.05       # så långt före stoppsträckan stoppar `_shoal_guard`
+GUARD_SIGMA_NM = 0.25       # och bestickets osäkerhet, men inte mer: annars stoppar han genast
 WRECK_FIX_NM = 0.8          # ett vrak på kortet så nära besticket: det är det vi lodade
 WRECK_FIX_SIGMA_NM = 0.05
 WRECK_SUGGEST_NM = 2.0      # jagade: ett vrak på kortet så nära föreslås att gömma sig vid
@@ -90,6 +95,10 @@ def light_items(lights) -> tuple:
 
 class BottomMixin:
     """Del av NavigationStation (station.py)."""
+
+    # djupet navigatören höll oss kvar på under jakt fast det är grundare framåt (`_shoal_guard`); i klassen, så att
+    # äldre sparfiler utan fältet går att läsa
+    _stay_down_depth: int | None = None
 
     def _contours(self) -> tuple:
         """Sjökortets djupkurvor, beräknade en gång ur det gamla kortet."""
@@ -161,9 +170,12 @@ class BottomMixin:
     def depth_limit(self) -> float | None:
         """Djupaste djup navigatören går med på här, eller None om botten är okänd."""
         kb = self.known_bottom()
-        if kb is None:
-            return None
-        return max(PERISCOPE_DEPTH, math.floor((kb[0] - SHOAL_MARGIN_M) / 10) * 10)
+        return None if kb is None else self._over(kb[0])
+
+    @staticmethod
+    def _over(bottom: float) -> float:
+        """Djupet med marginalen över en botten, i hela tiotal och aldrig över periskopdjup."""
+        return max(PERISCOPE_DEPTH, math.floor((bottom - SHOAL_MARGIN_M) / 10) * 10)
 
     # --- ligga på botten -----------------------------------------------------------
     def bottom_here(self) -> tuple[float, str | None, bool] | None:
@@ -211,6 +223,8 @@ class BottomMixin:
         (`SETTLE_EXTRA_M`): utan ett nytt djup från kaptenen (`new_depth`) går vi till ett säkert, annars bar det
         i grunden med fart utan att någon sade något (clyde-varld frö 13)."""
         s, sys = self.ship, self.own.sys
+        if new_depth:
+            self._forget_lift_depth()
         lying = sys.on_bottom
         if not (sys.settle or lying):
             return
@@ -228,12 +242,73 @@ class BottomMixin:
         elif not new_depth:
             self.say("nav.settle.aborted", data, kind="ack")
 
+    def _forget_lift_depth(self) -> None:
+        """Kaptenen gav ett eget djup innan navigatören hunnit säga sitt ("fart 4, djup 60"): det sägs inte."""
+        for r in self.game.queue.queued():
+            if r.type in ("nav.settle.lift", "nav.settle.aborted"):
+                r.data.pop("depth", None)
+
     def _depth_off_bottom(self, lying: bool) -> int:
         """Djupet när vi lämnar botten eller vägen dit: där vi är, men med marginalen över botten vi känner till
-        (kortet, en färsk lodning, och ligger vi på den vår egen djupmätare)."""
+        (kortet, en färsk lodning, och ligger vi på den vår egen djupmätare). Har fienden oss går vi inte upp i
+        skiktet eller genom det för det som ligger framåt, om djupet räcker där vi är: då håller `_shoal_guard` oss
+        från grundet."""
+        from ..officer import HUNTED_UP_DEPTH       # här: vakthavandes modul läser navigatörens
         depth = self.ship.depth - (SHOAL_MARGIN_M if lying else 0)
         limit = self.depth_limit()
-        return int(max(PERISCOPE_DEPTH, depth if limit is None else min(depth, limit)))
+        self._stay_down_depth = None
+        if limit is None:
+            return int(max(PERISCOPE_DEPTH, depth))
+        if self.game.knowledge.hunted(self.now) and limit <= max(HUNTED_UP_DEPTH, self._layer()):
+            here = [self.chart_depth_at(self.est_x, self.est_y)]
+            here += [b.depth for b in self.bottom_soundings[-1:] if self.now - b.t <= SOUNDING_TRUST_S]
+            safe = int(min(depth, self._over(min(here))))
+            if safe > limit:
+                self._stay_down_depth = safe
+                return safe
+        return int(max(PERISCOPE_DEPTH, min(depth, limit)))
+
+    def _layer(self) -> float:
+        """Språngskiktet som sonar mäter det, 0 utan skikt."""
+        from ..sonar_room import SonarRoom
+        return self.game.station(SonarRoom).layer_depth() or 0.0
+
+    def _shoal_guard(self) -> None:
+        """Navigatören höll oss kvar under skiktet när vi lättade (`_depth_off_bottom`), och kaptenen har varken
+        girat undan eller gett ett djup: stoppa före grundet, hellre än att gå upp till dem eller på grund."""
+        s, held = self.ship, self._stay_down_depth
+        if held is None:
+            return
+        if s.ordered_depth != held or self.own.sys.blowing:
+            self._stay_down_depth = None        # ett annat djup är beordrat: det gäller
+            return
+        if s.ordered_speed <= 0:
+            return
+        v = s.speed * 1852 / 3600
+        reach = v * v / (2 * DECEL_M_PER_S2) / 1852 + min(self.uncertainty(), GUARD_SIGMA_NM) + GUARD_AHEAD_NM
+        # mitt i en gir gäller kursen vi går till
+        b = math.radians(s.track if s.astern or s.ordered_course is None else s.ordered_course)
+        dist = np.arange(0.0, reach + 0.02, 0.02)
+        z = self.game.knowledge.bathymetry.depths(self.est_x + dist * math.sin(b), self.est_y + dist * math.cos(b))
+        near = np.nonzero(z < held + SHOAL_MARGIN_M / 2)[0]
+        if not len(near):
+            return
+        self._stay_down_depth = None
+        self.steer = None
+        s.order_speed(0)
+        self._pending.discard("speed")
+        self.say("nav.settle.shoal_stop", {"shoal": max(0.0, round(float(z.min()), -1)), "dist": float(dist[near[0]]),
+                                           "depth": held, "astern": bool(s.astern)}, alarm=True)
+
+    def _hunted_turn(self, limit: float, depth: float) -> float | None:
+        """Jagade på `depth`, och grundet framåt kräver `limit`, så grunt att vakthavande säger nej till det:
+        giren dit vi kan gå kvar under det. None om vi inte är jagade, farleden styr eller ingen gir räcker."""
+        from ..officer import HUNTED_UP_DEPTH
+        need = min(HUNTED_UP_DEPTH + 10, depth)
+        if limit > HUNTED_UP_DEPTH or limit >= need or self.goal == "fairway" or \
+                not self.game.knowledge.hunted(self.now):
+            return None
+        return self._deep_turn(max(SHOAL_TURN_DEPTH_M, need))
 
     def _order_ahead(self, v: float) -> None:
         """Fart framåt ur ett styruppdrag (följ, väntläget, vaken, stationen): på botten lättar vi först,
@@ -243,6 +318,7 @@ class BottomMixin:
         self.ship.order_speed(v)
 
     def _settle_watch(self) -> None:
+        self._shoal_guard()
         s, sys = self.ship, self.own.sys
         if sys.blowing and (sys.settle or sys.on_bottom):
             sys.settle = sys.on_bottom = False
@@ -284,6 +360,15 @@ class BottomMixin:
         return Proposal(2, "settle", "nav.suggest.settle", "botten",
                         {"depth": round(here[0], -1), "kind": here[1]},
                         quality=self._shoal_quality(), cooldown=1200)
+
+    def _bottom_vetoed(self, order: str) -> bool:
+        """Botten medan de har oss: nej, också till ett förslag som gjordes innan jakten började (det står
+        obesvarat eller väntar bakom ett larm). Vid ett vrak gäller botten än."""
+        if not self.game.knowledge.hunted(self.now) or \
+                not any(isinstance(self.game.registry.parse(p), SettleOnBottom) for p in split_orders(order)):
+            return False
+        p = self._wreck_proposal()
+        return p is None or p.key != "wreck_settle"
 
     def _wreck_proposal(self) -> Proposal | None:
         """Ett vrak på kortet nära, på ett djup vi kan ligga på: kurs dit, och vid det botten (vårt eko
@@ -377,8 +462,13 @@ class BottomMixin:
         limit = self.depth_limit()
         if s.ordered_depth <= limit:
             return                          # på väg upp, eller redan grunt nog
-        if not sounded and not s.astern and limit < SHOAL_TURN_DEPTH_M and self.steer is None and \
-                (turn := self._deep_turn()) is not None:
+        turn = None
+        if not sounded and not s.astern:
+            # jagade säger vakthavande nej till djupet: då är giren det enda som håller oss från grundet
+            turn = self._hunted_turn(limit, s.ordered_depth)
+            if turn is None and limit < SHOAL_TURN_DEPTH_M and self.steer is None:
+                turn = self._deep_turn()
+        if turn is not None:
             # hellre en gir än upp på periskopdjup för en bank (clyde-in frö 11: "djup 18" för 40 m
             # framåt, fartygsradarn "mycket stark" och ned igen en minut senare)
             self.suggest("shoal_turn", "nav.suggest.shoal_turn",
@@ -394,19 +484,19 @@ class BottomMixin:
                      quality=Quality.SAKER if sounded else self._shoal_quality(),
                      alarm=minutes < 3)
 
-    def keeps_depth(self, course: float) -> bool:
-        """Går kursen utan att kortet tvingar oss grundare än SHOAL_TURN_DEPTH_M? För andra stationers
+    def keeps_depth(self, course: float, depth: float = SHOAL_TURN_DEPTH_M) -> bool:
+        """Går kursen utan att kortet tvingar oss grundare än `depth`? För andra stationers
         kursförslag (bandet i Clyde) när navigatören hellre girar än går upp för en bank."""
         ahead = self.chart_ahead(course)
-        return ahead is None or ahead[0] - SHOAL_MARGIN_M >= SHOAL_TURN_DEPTH_M
+        return ahead is None or ahead[0] - SHOAL_MARGIN_M >= depth
 
-    def _deep_turn(self) -> float | None:
-        """Närmaste gir (LAND_TURNS) där kortet framåt låter oss stanna på minst SHOAL_TURN_DEPTH_M."""
+    def _deep_turn(self, depth: float = SHOAL_TURN_DEPTH_M) -> float | None:
+        """Närmaste gir (LAND_TURNS) där kortet framåt låter oss stanna på minst `depth`."""
         s = self.ship
         for a in LAND_TURNS:
             for sgn in (1, -1):
                 c = norm360(s.course + sgn * a)
-                if self.keeps_depth(c):
+                if self.keeps_depth(c, depth):
                     return round(c) % 360
         return None
 

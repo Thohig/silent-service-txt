@@ -140,6 +140,8 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   grundare än 30 m (`SHOAL_TURN_DEPTH_M`) och navigatören inte styr föreslår han hellre närmaste gir där kortet
   låter oss stanna djupare (`_deep_turn`, `keeps_depth`, `nav.suggest.shoal_turn`); bandets kursförslag i Clyde
   prövas mot samma sak (2026-11-26, clyde-in frö 11: "djup 18" för en bank på 40 m och fartygsradarn).
+  Jagade säger vakthavande nej till djup på 50 m eller grundare (`HUNTED_UP_DEPTH`): då föreslår navigatören giren till en kurs
+  där vi kan gå kvar på 60 m eller djupare (`_hunted_turn`), också under ett styruppdrag men inte i farleden.
   Står besticket på kortets land (kortets strand ligger fel, upp till `accuracy_nm`) föreslår
   navigatören kursen med kortaste väg till kortets vatten (`water_dist`, `nav.suggest.chart_land`,
   larm). Plottets ben prövas mot kortet (`course_safe`: inget land närmare än `LAND_SAFE_NM` 0,5 nm,
@@ -153,14 +155,19 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `kurs mot banken` (`SteeringMixin._steer_to_bank`, i scenarier vars sjökort har en `Bank`): kurs mot
   närmaste punkt där kortet visar `BANK_MIN_M`–`BANK_MAX_M` (60–250 m, att lägga sig på), sökt var 5:e grad
   ut till `BANK_LOOK_NM`; står vi redan där säger navigatören det (`nav.steer.bank_here`). Navigatören
-  föreslår botten medan hotet är hållet men inte har oss: aldrig när vi är jagade (`Knowledge.hunted`, se Besättningen under jakt).
+  föreslår botten medan hotet är hållet men inte har oss: aldrig när vi är jagade (`Knowledge.hunted`, se Besättningen under jakt), och ett sådant förslag som redan står
+  eller väntar dras tillbaka när jakten börjar (`_bottom_vetoed`). Vid ett vrak gäller botten också under jakt.
   Ligga på botten (`botten`, `OwnSystems.settle`/`on_bottom`): saktar till 1 kn, går ned först
   under 1,5 kn, sätter sig vid kontakt; World flyttar oss inte. Vi lättar med `fart` > 0, `djup` eller back,
   och när ett styruppdrag (följ, väntläget, vaken, stationen) beordrar fart (`_order_ahead`). Nedläggningen beordrar ett djup
   60 m under kortets botten (`SETTLE_EXTRA_M`); den som lättar eller avbryter den utan ett eget djup får därför ett säkert
   (`_lift`, `_depth_off_bottom`): djupet vi är på, men 30 m över den botten vi känner till, och har vi legat på den räknat från
   vår egen djupmätare. Navigatören säger det ("Vi avbryter vägen ned till botten och går på 90 meter", `nav.settle.aborted`;
-  "Vi lättar från botten, upp till 90 meter", `nav.settle.lift`). Ett djup som navigatören nekar avbryter inte nedläggningen. Ljud: maskin 100 + pumpar 112 dB
+  "Vi lättar från botten, upp till 90 meter", `nav.settle.lift`). Ett djup eller en fart som navigatören nekar avbryter inte nedläggningen och lättar inte.
+  Ger kaptenen ett eget djup på samma rad efter farten säger navigatören inte sitt (`_forget_lift_depth`). Har fienden oss, och grundet
+  framåt skulle ta oss upp i skiktet eller över det, räknas djupet i stället mot botten där vi är. Navigatören föreslår
+  giren undan, och svarar kaptenen inte stoppar han båten före grundet (`_shoal_guard`, `nav.settle.shoal_stop`), så länge
+  djupet är hans eget. Finns inget säkert djup här gäller gränsen framåt som annars. Ljud: maskin 100 + pumpar 112 dB
   (mot 112/128 + 120). Ekoavdrag (`bottom_clutter`): 25 dB stilla på botten, 10 dB inom 20 m.
   Jagare 3 nm bort med datum 1 nm fel: hittar oss i 10 av 12 (12 av 12 svävande), första
   kontakt efter ~11 min (~6), 45 % färre ekon. Bottentyp: klippa vid berg/rygg och brantare
