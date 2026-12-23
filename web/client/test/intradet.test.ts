@@ -12,11 +12,12 @@ const lage = (van: Stabensval[], ny: Stabensval[] = van, o: Partial<OmradesLage>
   omraden: HAV.map((nyckel) => ({ nyckel, kaptener: 0, platser: 8, epok: 3, borjar_om: null, ...o })), kaptener: 0, max: 12, staben: { ny, van } });
 const slut: Senast = { omrade: "clyde", bat: "B-59", nar: "", slut: "Båten är sänkt." };
 
-const meny = async (l: Omradena | null, over: { bat?: Senast; epok?: number; telefon?: boolean; stangt?: string } = {}) => {
+const meny = async (l: Omradena | null, over: { bat?: Senast; epok?: number; telefon?: boolean; stangt?: string; slutat?: string } = {}) => {
   const ga = vi.fn(), staben = vi.fn<(f: Stabensfraga) => void>();
   const m = new Startmeny({ adress: S, sparad: null, fel: null, val() {}, glom() {}, telefon: over.telefon ?? false,
     varlden: { lage: async () => l, epok: () => over.epok ?? null, ga, staben, bat: () => over.bat ?? null,
-      omplacerad: () => over.stangt ? { omrade: over.stangt, till: Date.now() / 1000 + 3600 } : null } });
+      omplacerad: () => over.stangt ? { omrade: over.stangt, till: Date.now() / 1000 + 3600 } : null,
+      stangt: () => over.slutat ? { omrade: over.slutat, till: Date.now() / 1000 + 3600 } : null } });
   await new Promise((r) => setTimeout(r, 0));
   const syns = () => [...m.el.querySelectorAll<HTMLElement>("[data-id]")].filter((n) => !n.hidden).map((n) => n.dataset["id"]);
   return { m, ga, staben, syns, enter: () => m.tangent(new KeyboardEvent("keydown", { key: "Enter" })) };
@@ -85,6 +86,20 @@ describe("raderna", () => {
     expect(m.el.textContent).toContain("Omplacerad från Norska havet");
     enter();
     expect(staben).toHaveBeenCalledWith({ ny: false, senast: null, forslag: "clyde" });
+  });
+
+  it("havet där hans båt nyss slutade är stängt: aldrig dit, och menyn säger varför (SF1)", async () => {
+    const { m, staben, enter } = await meny(lage([v("clyde"), v("norska")]), { bat: { ...slut, omrade: "karibien" }, slutat: "clyde" });
+    expect(m.el.textContent).toContain("Er förra båt slutade nyss i Firth of Clyde, och havet är för litet");
+    enter();
+    expect(staben).toHaveBeenCalledWith({ ny: false, senast: "karibien", forslag: "norska" });
+    m.markeraId("_valj_hav");
+    enter();
+    m.markeraId("_omrade_clyde");
+    expect(m.el.textContent).toContain("Det öppnar för er kl.");
+    const enda = await meny(lage([v("clyde")]), { bat: slut, slutat: "clyde" });           // inget annat har plats: ingen blir utelåst
+    enda.enter();
+    expect(enda.staben).toHaveBeenCalledWith({ ny: false, senast: "clyde", forslag: "clyde" });
   });
 
   it("servern nere: raden säger det; en äldre server utan stabens val: kaptenen väljer själv", async () => {

@@ -11,7 +11,7 @@ import random
 
 from ..air import AirPatrol
 from ..area import AreaDef
-from ..epok import Epoch, date_text
+from ..epok import CRISIS, PEACE, Epoch, date_text
 from ..goals import OwnBoatSunk, PeaceShot
 from ..overfart import AREA_NAMES, TASK, leg
 from ..ownship import BOAT_NAMES, OwnShip, boat_id
@@ -24,7 +24,8 @@ from .common import Scenario, _crew
 BOATS = 4                           # båtar i ett pass samtidigt
 AWAY = 10**9                        # ingen patrulltid: staben kallar aldrig hem från ett pass
 
-PHASE_LINE = {"fred": "FRED.", "kris": "KRIS. USA HAR SATT KUBA I KARANTÄN.", "krig": "KRIG MED USA OCH NATO."}
+PHASE_LINE = {"fred": "FRED.", "kris": "KRIS. USA HAR SATT KUBA I KARANTÄN.", "krig": "KRIG MED USA OCH NATO.",
+              "avtal": "KRISEN ÄR LÖST. BÅTARNA KALLAS HEM."}
 PASS_ORDER = """\
 STRÄNGT HEMLIGT — ENDAST FÖR BEFÄLHAVAREN
 FRÅN: MARINENS HUVUDSTAB, MOSKVA
@@ -76,8 +77,8 @@ def pass_room(rng: random.Random, adef: AreaDef, boats: int = BOATS, led: bool =
     from .varld import _clear_start, _outcomes, _start_state
     ep = Epoch.begin(adef.key, led=led, state=state)
     ground, adef = adef, ep.adef
-    end = ep.horizon() if state is None else state["slut_w"] - ep.base_s
-    horizon = max(end, 86400)
+    end = ep.end() if state is None else state["slut_w"] - ep.base_s
+    horizon = max(ep.horizon() if ep.phase in (PEACE, CRISIS) else end, 86400)      # som i haven (`world_patrol_room`)
     seabed, chart = ground.make_seabed(random.Random(rng.random()))
     # ingen börjar i ett pass: de lediga platserna har namn som ingen båt på väg hit har
     away = set((state or {}).get("namn") or ())

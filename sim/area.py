@@ -612,6 +612,10 @@ class Readiness:
         self.log.append((t, "lugn", round(self.level, 3)))
         return self.level
 
+    def lower_floor(self, floor: float) -> None:
+        """Golvet sjunker till högst `floor` (krisen är löst, eller blev krig, E3); nivån klingar av därifrån."""
+        self.floor = min(self.floor, floor)
+
     def raise_floor(self, t: int, floor: float) -> float:
         """Krisens kalender (3.13): beredskapen höjs till minst `floor` och sjunker inte under den igen."""
         self.floor = max(self.floor, floor)

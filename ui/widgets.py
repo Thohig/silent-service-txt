@@ -277,7 +277,7 @@ def epoch_rows(steps: list[dict] | None) -> list[tuple[str, str]]:
         text = f"den {day} kl {s['clock']}"
         if s["boats"]:
             text += f", utlöst av {' och '.join(s['boats'])} (skarpa skott: {s['shots']}, sänkta fartyg: {s['sunk']})"
-        rows.append(("Krisen kom" if s["phase"] == "kris" else "Kriget kom", text))
+        rows.append(({"kris": "Krisen kom", "avtal": "Krisen löstes"}.get(s["phase"], "Kriget kom"), text))
     return rows
 
 

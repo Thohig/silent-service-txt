@@ -103,7 +103,8 @@ def _set(st: RadioStation) -> list:
 
 def _on_air(st: RadioStation):
     """Inslaget i högtalaren just nu (utan tal: bara bärvågen)."""
-    on = broadcasts_for(day_now(_first(st), st.game.start_clock, st.now))
+    epoch = st.world.epoch
+    on = moscow(epoch, st.now) if epoch is not None else broadcasts_for(day_now(_first(st), st.game.start_clock, st.now))
     return on[st.now // MOSCOW_EVERY_S % len(on)]
 
 

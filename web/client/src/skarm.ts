@@ -9,7 +9,7 @@ import { Tryckvakt } from "./tryck";
 import type { Ljudbord } from "./ljud/ljudbord";
 import { type Pinglage, PINGTEXT } from "./ljud/pingar";
 import { type Ljudgrupp, volymsvar } from "./ljud/volym";
-import { epokSlut, type Handelse, type Spel } from "./spel";
+import { epokSlut, type Handelse, type Lage, type Spel } from "./spel";
 import type { Tal } from "./tal";
 import { laddaKonturer } from "./vyer/siluett";
 import { Djupmatare } from "./vyer/djup";
@@ -18,12 +18,14 @@ import { Fjarrskrivare } from "./vyer/fjarrskrivare";
 import { avdelning, AVDELNINGAR, Batremsa, rumFor, type Rumsnamn } from "./vyer/batremsa";
 import { Logg } from "./vyer/logg";
 import { Loggbok } from "./vyer/loggbok";
+import { arFacit, Slutblad } from "./vyer/slutet";
 import { remsa, slutrapport, stampel, telegramNummer } from "./vyer/remsor";
 import { Klickorder } from "./vyer/instrumentorder";
 import { Oversikt } from "./vyer/oversikt";
 import { PANELVYER, tabOrdning, type Vy, VYER } from "./vyer/vy";
 import { iVarlden, VARLDSKARTAN } from "./vyer/varldskarta";
 import { LOGGRAD, PANELRUBRIK, VYRAD } from "./vyer/vyord";
+import { Taktrad } from "./vyer/takt";
 import ORD from "./ord.json";
 import { aktuella, bytKort, type Kortfarger, KORT_TANGENT, KORTNAMN, type Kropp, type Lager, NAMN, sattFarger, sattKort } from "./tema";
 
@@ -62,6 +64,8 @@ export class Spelskarm {
   fjarr: Fjarrskrivare | null = null;
   readonly orderrad: Orderrad;
   private platser = el("div", "platser");
+  /** Tiden i ett delat hav (KM4): orden når rummet, inte båten, och står inte i loggen. */
+  protected taktrad = new Taktrad((t) => this.hand(t));
   readonly mitt = el("div", "mitt");
   /** Den öppna vyn, eller null: översikten. Vyerna behåller sitt läge (zoom, mitt) när de stängs. */
   vy: Vy | null = null;
@@ -81,6 +85,12 @@ export class Spelskarm {
   fjarrljud: ((l: "skriver" | "klar" | "stangd") => void) | null = null;
   /** Efter slutet: Enter på en tom rad går tillbaka till menyn (ui/app.py OVER_PLACEHOLDER). */
   efterSlut: (() => void) | null = null;
+  /** I världen: en ny båt i samma hav (SF1). Går det inte säger menyn varför. */
+  nyBat: (() => void) | null = null;
+  /** De sista sekunderna, beskedet och facit, medan de står framme (vyer/slutet.ts). */
+  slutblad: Slutblad | null = null;
+  /** Kaptenen har läst slutet till sista bladet: servern behöver inte säga det igen. */
+  slutLast: (() => void) | null = null;
   /** Kaptenen tar befälet (fjärrskrivaren stängs): ensamspelets klocka börjar (LokalAnslutning.befal). */
   befal: (() => void) | null = null;
   /** Vakten före kaptenen är inte klar än (ensamspelet): fjärrskrivarens fot säger det. */
@@ -131,7 +141,7 @@ export class Spelskarm {
       if (typeof getSelection === "function" && getSelection()?.toString()) return;
       this.fokus();
     });
-    this.el.append(this.batremsa.el, this.huvudrad.el, this.mitt, this.logg.el, this.djup.el, this.platser, this.orderrad.el);
+    this.el.append(this.batremsa.el, this.huvudrad.el, this.mitt, this.logg.el, this.djup.el, el("div", "havsrad", this.platser, this.taktrad.el), this.orderrad.el);
   }
 
   /** Ingen order ur en knapp som just flyttat sig under pekaren (tryck.ts). */
@@ -519,21 +529,27 @@ export class Spelskarm {
     this.orderrad.pilarna.hidden = !this.harPilar;
   }
 
+  /** Varför havet går långsammare, och frågan om fortare tid (KM4). */
+  protected visaTakt(l: Lage): void {
+    this.taktrad.visa(l);
+  }
+
   private visaPlatser(spel: Spel): void {
     const l = spel.lage!;
     const egen = spel.hello?.boat ?? -1;
     // i ett område (M5.4) står de lediga båtarna inte på raden: bara de som någon haft
     const visas = l.seats.map((s, i) => [s, i] as const)
       .filter(([[, plats], i]) => !spel.hello?.area || plats !== "ledig" || i === egen);
+    this.visaTakt(l);
     if (visas.length < 2 && !l.tak) {                      // ensam (workern, eller ensam i området): ingen annan båt att visa
       if (this.platser.dataset["n"]) this.platser.replaceChildren();
       this.platser.dataset["n"] = "";
       return;
     }
-    const nyckel = JSON.stringify([visas, l.room_scale, l.tak]);
+    const nyckel = JSON.stringify([visas, l.room_scale, l.tak, l.takt?.skal === "framst"]);
     if (this.platser.dataset["n"] === nyckel) return;
     this.platser.dataset["n"] = nyckel;
-    const tak = l.tak ? [el("span", "plats tak", `högst ${l.tak}×: ni ligger främst i världen`)] : [];
+    const tak = l.tak && l.takt?.skal !== "framst" ? [el("span", "plats tak", `högst ${l.tak}×: ni ligger främst i världen`)] : [];
     this.platser.replaceChildren(...visas.map(([[namn, plats], i]) =>
       el("span", `plats ${plats}${i === egen ? " egen" : ""}`, `${namn}: ${(ORD.platser as Record<string, string>)[plats] ?? plats}`)), ...tak);
   }
@@ -691,8 +707,33 @@ export class Spelskarm {
     const h = this.spel?.hello;
     this.stangFjarr();                           // ordern är en remsa före донесение, och tidtagaren står
     if (this.vy) this.oppna(null);
-    this.logg.skriv(slutrapport(h?.room ?? "", h?.secret_order ?? "", e.summary));
+    const rapport = slutrapport(h?.room ?? "", h?.secret_order ?? "", e.summary);
+    const vidare = this.slutknappar();
+    if (vidare) rapport.append(vidare);
+    this.logg.skriv(rapport);
     this.visaSlutet();
+    const f = e.summary["facit"];
+    if (!arFacit(f)) { this.slutLast?.(); return; }
+    this.tal.tyst();
+    this.slutblad = new Slutblad(f, String(e.summary["text"] ?? ""), () => {
+      this.slutblad = null;
+      this.slutLast?.();
+      this.fokus();
+    }, (namn) => this.ljudbord?.avdelningsljud(namn), undefined, this.orderrad.input.value.trim() !== "");
+    this.el.append(this.slutblad.el);
+    this.slutblad.fokus();
+  }
+
+  /** Under slutrapporten: en ny båt (i världen) och menyn. */
+  private slutknappar(): HTMLElement | null {
+    const knapp = (ord: string, gor: () => void) => {
+      const b = el("button", "", ord);
+      b.type = "button";
+      b.addEventListener("click", gor);
+      return b;
+    };
+    const ut = [this.nyBat && knapp("Ny båt", this.nyBat), this.efterSlut && knapp("Till menyn", this.efterSlut)].filter((b) => b !== null);
+    return ut.length ? el("div", "slutknappar", ...ut) : null;
   }
 
   /** Slutrapporten framme, och vägen tillbaka till menyn. */

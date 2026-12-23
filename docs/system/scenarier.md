@@ -495,12 +495,30 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   **Epoken** (7.8, `sim/epok.py`, `World.epoch`; bara haven på servern, `world_patrol_room(…, epoch=True)`): alla fyra haven hör
   till en värld (V1, `docs/PLAN_EN_VARLD.md`) som börjar den 21 oktober 1962 kl 19.00 UTC i **fred**. *Världstiden W* är
   sekunderna sedan dess; havets W är `Epoch.base_s + World.time`. **Krisen** kommer vid W 86 400 (22 oktober 19.00 UTC): staben
-  telegraferar karantänen, och beredskapen sjunker inte under 1,0; i Karibien dras karantänlinjen den 24 kl 10.00. **Kriget**
-  kommer vid W 559 800 (28 oktober 06.30 UTC): staben telegraferar, jagarna fäller skarpt, jaktubåtarna får krigets regler, och
-  krisens kalender ovan börjar (Clyde och Barents: högsta beredskap den 28 kl 18.00). Världen slutar en vecka efter
-  krigsutbrottet, senast den 4 november. I fred och kris är konvojerna örlogsstyrkor som staben vill ha rapporter om, aldrig
+  telegraferar karantänen, och beredskapen sjunker inte under 1,0; i Karibien dras karantänlinjen den 24 kl 10.00. Sedan följer den
+  de verkliga dagarna (nedan), och den 28 oktober 14.00 UTC (`AGREEMENT_W`) är den **löst**: läget blir `avtal`, beredskapen sjunker
+  till noll, staben kallar hem alla båtar, och ett dygn senare slutar världen. **Kriget** kommer bara av spelarna (E3, 2026-12-23;
+  förut kom det av kalendern den 28): staben telegraferar, jagarna fäller skarpt, jaktubåtarna får krigets regler, och
+  krisens kalender ovan börjar (Clyde och Barents: högsta beredskap första kvällen). Då slutar världen en vecka efter
+  krigsutbrottet, senast den 4 november (`epok.end_at`). I fred och kris är konvojerna örlogsstyrkor som staben vill ha rapporter om, aldrig
   mål. Klockorna i haven är lokala (`epok.local_time`: `AreaDef.utc_offset_h`, annars longituden/15): världen börjar 20.00 i
   Clyde, 19.40 i Barents, 19.08 i Norska havet och 14.16 i Karibien.
+  *Krisen dag för dag* (E3, `sim/krisdagar.py`, `DAYS`, världstid): den 23 avvisar Moskva karantänen, den 24 träder den i kraft (i Karibien
+  säger linjens telegram det), den 25 är USA i högsta beredskap (golvet 1,5: en jagare till och aktiv ping), den 26 kommer Chrusjtjovs brev,
+  och den 27, den svarta lördagen, skjuts ett U-2 ned (golvet 3,0: ännu en jagare, och ordern att gå djupt och tyst). Telegrammen väntar på
+  sambandstillfället, och bara den nyaste dagens ligger i kön. Ett hav som öppnas mitt i krisen har dagens beredskap utan telegram
+  (`Epoch.days_w`). Ett krig den 27 tar inte med sig den dagens golv: krigets beredskap är dess egen.
+  *Vändpunkten är gemensam:* kriget och överenskommelsen sänds på långvåg till alla båtar i havet i samma stund, vilket djup de än har
+  (`WorldTheatre.urgent`, `stations/passage.py`), hemkallelsen med överenskommelsen, och starpom säger ett ord. Resten av kön väntar som vanligt.
+  *Radio Moskva* följer världens läge (`krisdagar.moscow`), och radion hör dagens nyhet av sig själv en gång när antennen varit uppe en minut.
+  *Kamraterna* (KM1, `sim/kamrater.py`): staben samlar de andra spelarnas bragder (`Deed`: `sänkt`, `uppdrag`, `tyst`) i ett telegram,
+  högst ett per tillfälle och tre per dygn. En sänkning är känd när båten sänt en rapport som nämner den, en förlorad båt när den varit
+  tyst i 4 h (`SILENT_S`); dessförinnan säger staben inget om den. Lobbyn för dem vidare (`bragder` i ordern `varlden`): namnet, havet, vad.
+  Slutrapporten vid epokens slut har raden per båt (`contributions`), där också det orapporterade i det egna havet räknas.
+  *Slutet* (SF1, `sim/facit.py`): sanningslagret antecknar per båt vem som fann den (hur, avstånd, djup, fart, kavitation, mast), sköt på och
+  träffade den, provdjupet, grunden och de egna skotten (`note`, högst 80, samma fynd inom 15 min är ett). Bredvid antecknar `Game` vad plottet
+  trodde i samma sekund. `build` väljer högst fyra händelser efter utfallet: kedjan före en förlust, det egna skottet och målet, eller
+  det närmaste fienden kom. Bara vår båts läge, som havets del; en annan spelares båt nämns med båtens namn.
   *Ett läge i alla haven:* på servern bestämmer lobbyn läget (`server/varldslaget.py`), och epoken är *ledd* (`Epoch.led`): den
   byter bara läge på världens order (`WorldTheatre.world_state`, `Epoch.follow`; genom `Room.world_state`, i rummets journal).
   Utan lobby (testerna, `snabbvarld.py --epok`) avgör epoken själv, med samma regel (`epok.tips`).

@@ -44,10 +44,12 @@ export function sparaBat(f: Forvaring, adress: string | null, senast: Senast): v
 
 /** Båten hör till en annan webbläsare nu (SP2): menyn har ingen att visa. */
 export function glomBat(f: Forvaring, adress: string | null): void {
-  const { [adress ?? ""]: _, ...kvar } = alla(f, BAT_NYCKEL);
-  try {
-    f.setItem(BAT_NYCKEL, JSON.stringify(kvar));
-  } catch { /* privat läge: inget att glömma */ }
+  for (const nyckel of [BAT_NYCKEL, OMPLACERAD_NYCKEL, STANGT_NYCKEL]) {     // spärrarna följer märket, inte webbläsaren
+    const { [adress ?? ""]: _, ...kvar } = alla(f, nyckel);
+    try {
+      if (f.getItem(nyckel) !== null) f.setItem(nyckel, JSON.stringify(kvar));
+    } catch { /* privat läge: inget att glömma */ }
+  }
 }
 
 /** Menyns besked när båten flyttats härifrån. */
@@ -68,24 +70,36 @@ export function harErbjudits(f: Forvaring, adress: string | null, vad: string): 
 }
 
 export const OMPLACERAD_NYCKEL = "k114.omplacerad";
+/** Detsamma om havet som är stängt en stund efter att spelarens båt slutade där (SF1). */
+export const STANGT_NYCKEL = "k114.stangt";
 
 /** Staben har omplacerat spelaren (planens A4): menyn säger det om området tills han får komma tillbaka. */
-export function sparaOmplacerad(f: Forvaring, adress: string | null, o: Omplacerad): void {
-  if (adress) spara(f, OMPLACERAD_NYCKEL, adress, { omrade: o.omrade, till: o.till });
+export function sparaOmplacerad(f: Forvaring, adress: string | null, o: Omplacerad, nyckel = OMPLACERAD_NYCKEL): void {
+  if (adress) spara(f, nyckel, adress, { omrade: o.omrade, till: o.till });
 }
 
 /** Omplaceringen som gäller vid `nu` (unix-tid i sekunder), eller null. */
-export function omplacerad(f: Forvaring, adress: string | null, nu = Date.now() / 1000): Omplacerad | null {
-  const o = adress ? alla(f, OMPLACERAD_NYCKEL)[adress] as Omplacerad | undefined : undefined;
+export function omplacerad(f: Forvaring, adress: string | null, nu = Date.now() / 1000, nyckel = OMPLACERAD_NYCKEL): Omplacerad | null {
+  const o = adress ? alla(f, nyckel)[adress] as Omplacerad | undefined : undefined;
   return o && typeof o.omrade === "string" && typeof o.till === "number" && nu < o.till ? o : null;
+}
+
+function klockan(till: number): string {
+  const t = new Date(Math.ceil(till / 60) * 60_000);
+  const tva = (n: number) => String(n).padStart(2, "0");
+  return `${tva(t.getHours())}.${tva(t.getMinutes())}`;
 }
 
 /** Menyns besked, med klockslaget i spelarens egen tid. */
 export function omplaceradText(o: Omplacerad, namn: (omrade: string) => string): string {
-  const t = new Date(Math.ceil(o.till / 60) * 60_000);
-  const tva = (n: number) => String(n).padStart(2, "0");
-  return `Omplacerad från ${namn(o.omrade)}, åter tidigast ${tva(t.getHours())}.${tva(t.getMinutes())}.`
+  return `Omplacerad från ${namn(o.omrade)}, åter tidigast ${klockan(o.till)}.`
     + (o.bat && o.vart ? ` ${o.bat} väntar vid kanten till ${namn(o.vart)} med starpom.` : "");
+}
+
+/** Havet är stängt för spelaren en stund efter att hans båt slutade där (SF1), med klockslaget i hans egen tid. */
+export function stangtText(o: Omplacerad, namn: (omrade: string) => string): string {
+  return `Er förra båt slutade nyss i ${namn(o.omrade)}, och havet är för litet för en ny på annat håll. Det öppnar för er kl. `
+    + `${klockan(o.till)}; de andra haven är öppna.`;
 }
 
 /** Lägesrapporten om båten i menyn. */

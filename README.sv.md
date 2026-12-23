@@ -49,19 +49,27 @@ bli fullt får du det näst bästa och får veta det. **Välj hav själv** visar
 - **Barents hav – under isen**: Nord-3 under packisen, med amerikanska atomubåtar.
 - **Norska havet**: NATO:s styrkor mot Nordnorge, konvojer när kriget kommer, och jaktubåtar akterut.
 
-Haven hör ihop: samma läge i alla fyra. Världen börjar den 21 oktober 1962 i fred. Karantänen kommer den 22 och kriget den 28.
-Skjuter kaptenerna skarpt kan det gå fortare, i vilket hav det än är, men aldrig på ett enda skott, och den som skjuter i fred utan
-att vara angripen, eller avfyrar en kärnladdning, kallas hem och får vänta på en ny båt. Världen slutar en vecka efter
-krigsutbrottet. Då kallas alla båtar hem, en ny värld börjar, och menyn säger hur den förra slutade.
+Haven hör ihop: samma läge i alla fyra. Världen börjar den 21 oktober 1962 i fred. Karantänen kommer den 22, och sedan
+följer krisen de verkliga dagarna: varje dag har ett telegram från staben och en nyhet på Radio Moskva, och den 27 söker fienden med allt.
+Den 28 är krisen löst och alla kallas hem, om kaptenerna inte har skjutit världen in i krig före dess. Det räcker aldrig med ett enda
+skott, men det spelar ingen roll i vilket hav de faller. Den som skjuter i fred utan att vara angripen, eller avfyrar en kärnladdning, kallas
+hem och får vänta på en ny båt. Ett krig pågår i en vecka. När världen är slut börjar en ny, och menyn säger hur den förra slutade.
+
+**När båten är slut** säger ett besked var och när, och sedan vad som ledde dit ur facit: vem som fann er, hur, på vilket avstånd och vad båten
+gjorde, bredvid vad besättningen trodde. Sedan slutrapporten och en ny båt. I samma hav börjar den minst 30 sjömil från platsen. Firth of Clyde
+och Barents hav är för små för det: de är stängda för dig i två timmar, och menyn säger till när. Är inget annat hav ledigt får du gå in ändå.
+Slutade patrullen medan du var borta väntar beskedet i menyn.
 
 Havet går vidare också när du inte är ombord. Upp till åtta kaptener, en båt var, i samma hav, och tolv i alla haven; konvojer, styrkor och
 fiendens jakt går efter sin egen tidtabell, och staben ger order ur läget. Patrullen är två dygn från det du går in. Menyn
 visar världens datum och läge, hur många kaptener som är inne, om havet eller världen är full, och när ett hav fullt av frånvarande kaptener tidigast får en ledig plats. Ingen inloggning:
 webbläsaren minns din båt (en slumpad nyckel, inga personuppgifter), och kommer du tillbaka ligger båten där du lämnade
 den. Loggar du ut tar starpom befälet en stund, sedan väntar båten utanför havet. Är havet fullt kan platsen gå till en
-annan kapten när du varit borta i mer än ett dygn; menyn säger det, och du får en ny båt. Med andra kaptener i havet går tiden
+annan kapten när du varit borta i mer än ett dygn; menyn säger det, och du får en ny båt. Staben berättar vad
+de andra båtarna gjort, aldrig vem kaptenen är. Med andra kaptener i havet går tiden
 högst i tid 10; ensam går sömnen och mässen fortare. Ligger ditt hav främst i världen och någon annan är med går det också högst i tid 10,
-så att de andra hinner ikapp. Har ingen varit i havet på åtta timmar kan staben ha flyttat er till världens dag: båten är som du
+så att de andra hinner ikapp. Går det långsammare än du valt säger en rad varför och för vem, och du kan be de andra om fortare tid med
+en knapp; de svarar ja eller nej, och den som är jagad frågas inte. Har ingen varit i havet på åtta timmar kan staben ha flyttat er till världens dag: båten är som du
 lämnade den, men plotten och uppgiften börjar om. Starpom säger det när du kommer ombord.
 
 **Det servern sparar.** Inget namn, ingen e-post och ingen nätadress i klartext. Servern känner igen din webbläsare på ett avtryck av nyckeln och
@@ -277,8 +285,8 @@ kanoner: de första salvorna missar, så dyk när bryggan varnar. I fred och kri
 
 Spelet slutar om ubåten förloras, sänker jagaren,
 när patrullen är slut kl 08:00 eller när kaptenen skriver `avsluta`. Då visas
-en kort rapport: först starpoms berättelse om patrullen i tre till fem meningar, sedan tid i befäl, order, kontakter, torpeder, sjunkbomber,
-skador, radio och de viktigaste händelserna. Rapporten bygger på
+en kort rapport: först vad som ledde dit ur facit, sedan starpoms berättelse om patrullen i tre till fem meningar, sedan tid i befäl, order, kontakter, torpeder, sjunkbomber,
+skador, radio och de viktigaste händelserna. Resten av rapporten bygger på
 loggboken (`sim/logbook.py`), alltså på vad besättningen rapporterat. Under
 den står sambandet: hur många sambandstillfällen som fick en rapport, och hur
 fel det vi rapporterade var mot sanningen (eget läge, kontakternas läge och

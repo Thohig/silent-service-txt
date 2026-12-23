@@ -18,7 +18,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
-from . import damage
+from . import damage, facit
 from .entities import Transient
 from .weapons import HULL_DEFAULT_M, HULL_M
 
@@ -191,6 +191,7 @@ def _collide(world: World, own, v, where: str, frac: float) -> None:
             own.scram("kollisionen")
     damage.shock(own, 1.0 if rel >= REL_WELD_KN else 0.5)
     s.dmg.last_collision_t = now
+    facit.note(world, own, "träff", "kollision", v)
     # båtarna studsar isär: farten går ned, en träff uppifrån trycker oss ned några meter
     o.speed *= 0.5
     if where == "sail" and surface:

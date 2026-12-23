@@ -346,6 +346,8 @@ describe("epoken och läget", () => {
   it("ett svar som inte ser ut som läget är inget läge", async () => {
     expect(await hamtaLage(async () => lage(), S)).toEqual(lage());
     expect(await hamtaLage(async () => ({ error: "x" }), S)).toBeNull();
+    const varlden = { nummer: 1, datum: "28 oktober", lage: "kris" as const, skede: "avtal" as const, slut_nara: true, forra: null };
+    expect((await hamtaLage(async () => ({ ...lage(), varlden }), S))?.varlden?.lage).toBe("avtal");     // `lage` är för en äldre sida
     expect(await hamtaLage(async () => { throw new Error("nere"); }, S)).toBeNull();
   });
 

@@ -145,8 +145,14 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   `arktis`, `duell`, och världen `barents-varld`: under isen styr beredskapen jaktubåtarna, inga jagare eller flyg).
   Norska havet (7.4) är `area.NORSKA` (världen `norska-varld`, i krig), med svansens hav (`area.NORSKA_SVANSEN`) i mitten.
 - **Epoken** (7.8, `sim/epok.py`, `World.epoch`, bara haven på servern): alla haven börjar när
-  världen gör det (W 0: 21 oktober 19.00 UTC, i fred; lokal klocka `local_time`), sedan kris och krig efter kalendern eller tippat av spelarna (`tips`: aldrig på ett enda skott), och slutet. `World.epoch` är None i scenarierna: allt nytt i
+  världen gör det (W 0: 21 oktober 19.00 UTC, i fred; lokal klocka `local_time`), sedan krisen dag för dag (E3, `sim/krisdagar.py`) till överenskommelsen
+  den 28 (läget `avtal`, `LAGEN`), eller kriget, som bara spelarna tippar (`tips`: aldrig på ett enda skott), och slutet (`end_at`). Vändpunkten når alla på en gång (`WorldTheatre.urgent`). `World.epoch` är None i scenarierna: allt nytt i
   epoken villkoras med det. Omstarten av ett slutat hav bor i `server/omrade.py` (`Area._ending`, `RESTART_AFTER_S`).
+- **Kamraterna och tiden** (KM1, KM4): `sim/kamrater.py` (stabens nyheter om de andra båtarna, bara det staben kan veta; bara båtnamnen) och
+  `sim/taktfragan.py` (`Room.tempo`: varför havet går långsammare, och frågan om fortare tid; orden når rummet, aldrig båten).
+- **Slutet** (SF1): `sim/facit.py` (sanning) antecknar vem som fann, sköt på och träffade varje båt (`note`, `found`, i `World.mission["facit"]`) och skriver
+  slutrapportens `summary["facit"]` (`build`, bara i `Game._end`; `Knowledge` når det aldrig). Aldrig id:n, bäringar eller var någon annan är nu. Nytt
+  vapen, ny sensor eller nytt utfall: anteckna där det händer och ge det ord i `facit.py`. Klienten: `vyer/slutet.ts`. En ny båt efter slutet: `server/nybat.py`.
 - **Den gemensamma världen** (V1, `docs/PLAN_EN_VARLD.md`): lobbyn äger läget (`server/varldslaget.py`, `varldslaget.json`), haven rapporterar
   (ramen `v`, `Area.world_up`) och lyder (`varlden`, `Area.world_state` → `Room.world_state` → `WorldTheatre.world_state`). En epok är då
   ledd (`Epoch.led`) och byter aldrig läge själv. Ett datum (V2): ett hav som legat stilla byggs om på världens dag när det

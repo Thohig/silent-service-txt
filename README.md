@@ -47,14 +47,23 @@ and why. **Välj hav själv** ("Choose a sea yourself") shows all four and the w
 - **The Barents Sea – under the ice:** beneath the pack ice, with American nuclear submarines.
 - **The Norwegian Sea:** NATO forces off northern Norway, convoys once the war comes, and hunter submarines astern.
 
-The four seas are one world and share one situation. It starts on 21 October 1962, at peace. The quarantine comes on the 22nd and
-the war on the 28th, or sooner if captains open fire, in whichever sea, but never on a single shot.
+The four seas are one world and share one situation. It starts on 21 October 1962, at peace. The quarantine comes on the 22nd, and the
+crisis then follows the real days, with a telegram from headquarters and news on Radio Moscow for each. On the 28th it is resolved and every
+boat is called home, unless captains have opened fire and tipped the world into war, in whichever sea, but never on a single shot.
 
 A sea keeps going while you are not aboard: up to eight captains, one boat each (twelve across all four seas), with convoys, task forces and the enemy's
 hunt following their own schedule, and staff orders written from the situation. A patrol lasts two days of game time from
 when you go in. No login: the browser remembers your boat, and if you log out the starpom takes command and the boat waits
 for you. If nobody has been in a sea for eight hours the staff may have moved your boat to the world's current day: the boat is as you
-left it, but the plot and the task start afresh. In a full sea your place can go to another captain once you have been away for more than a day. The world ends a week after the war breaks out, and then a new one starts.
+left it, but the plot and the task start afresh. In a full sea your place can go to another captain once you have been away for more than a day. The world ends a day after the agreement, or a week after a war breaks out, and then a new one starts.
+
+**When a boat is lost or its patrol ends** a notice says where and when, and then what really led to it: who found you, how, at what range and what
+the boat was doing, next to what the crew believed. Then the final report, and a new boat. In the same sea it starts at least 30 nautical miles
+away. The Firth of Clyde and the Barents Sea are too small for that, so they stay closed to you for two hours and the menu says until when; if no other sea
+has room you may go in anyway. If it ended while you were away, the notice waits in the menu.
+
+Headquarters tells you what the other boats have done, never who commands them. When the sea runs slower than you chose, a line says why and for
+whom, and one button asks the others for faster time; a hunted captain is never asked.
 
 You have **one boat at a time**. Choose another sea and the menu asks once whether you leave the boat you have. To bring
 it along, take it there: the crossing (Barents Sea – Norwegian Sea – Firth of Clyde – Caribbean) takes a minute or two in

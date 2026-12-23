@@ -21,7 +21,7 @@ export interface Remsa {
 }
 
 /** Beredskapens nivå i den gemensamma världens läge (V2). */
-export const VARLDSNIVA = { fred: 0, kris: 2, krig: 3 } as const;
+export const VARLDSNIVA = { fred: 0, kris: 2, krig: 3, avtal: 1 } as const;
 
 const KRISENS_DAG = "22.10";                          // karantänen: krisen i kalendern
 
@@ -31,7 +31,7 @@ export function hunna(datum: string, lage: keyof typeof VARLDSNIVA): number {
   // i fred slutar listan före krisens första meddelande (karantänen), vilket datum det än är: krisen kommer på världens klocka
   const kris = F.meddelanden.findIndex(([stampel]) => (stampel as string).startsWith(KRISENS_DAG));
   const n = F.meddelanden.findIndex(([stampel, niva], i) => parseInt(stampel as string, 10) > dag
-    || (lage === "fred" ? i >= kris : (niva as number) > Math.max(1, VARLDSNIVA[lage])));
+    || (lage === "fred" ? i >= kris : (niva as number) > (lage === "avtal" ? 2 : Math.max(1, VARLDSNIVA[lage]))));
   return n < 0 ? F.meddelanden.length : Math.max(1, n);
 }
 

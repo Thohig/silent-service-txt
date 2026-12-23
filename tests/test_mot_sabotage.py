@@ -14,7 +14,7 @@ import pytest
 from websockets.sync.client import connect as ws_connect
 
 from server import handelser
-from server.app import Server, banned_text, recalled_text, run
+from server.app import BOAT_ENDED, Server, banned_text, recalled_text, run
 from server.hemkallade import BAN_REASON, BAN_S, WAIT_S, WINDOW_S, Recalls
 from server.omrade import IDLE_LEFT, SEA_OVER, Area, area_path
 from server.spelare import new_key, owner
@@ -284,6 +284,7 @@ def test_the_automatic_ban_never_shortens_a_longer_ban_by_the_administrator(tmp_
 
 
 class _Ws:
+    close_code = 1008
     def __init__(self):
         self.sent, self.closed = [], None
 
@@ -308,7 +309,7 @@ def test_the_client_gives_up_on_these_answers_and_does_not_retry():
     src = (ROOT / "web/client/src/anslutning.ts").read_text()
     block = src[src.index("const SLUTGILTIGA"):src.index("];", src.index("const SLUTGILTIGA"))]
     prefixes = re.findall(r'"([^"]+)"', block)
-    for text in (recalled_text(1_000_000.0), IDLE_LEFT):
+    for text in (recalled_text(1_000_000.0), IDLE_LEFT, BOAT_ENDED):
         assert any(text.startswith(p) for p in prefixes), text
 
 

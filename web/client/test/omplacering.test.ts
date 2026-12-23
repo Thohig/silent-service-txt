@@ -2,7 +2,7 @@
 // Omplaceringen genom omröstning (planens A4): menyn säger varifrån kaptenen är omplacerad och när han får komma igen.
 import { beforeEach, describe, expect, it } from "vitest";
 import { Klient } from "../src/main";
-import { omplacerad, omplaceradText, senasteBat, sparaOmplacerad } from "../src/minbat";
+import { omplacerad, omplaceradText, senasteBat, sparaOmplacerad, stangtText } from "../src/minbat";
 import { omradesNamn } from "../src/meny";
 import { Tal } from "../src/tal";
 
@@ -37,6 +37,7 @@ describe("omplaceringen (A4)", () => {
   it("säger tiden i spelarens egen klocka, uppåt till hel minut, och glömmer den när den gått ut", () => {
     const till = new Date(2026, 11, 22, 14, 4, 20).getTime() / 1000;
     expect(omplaceradText({ omrade: "karibien", till }, omradesNamn)).toBe("Omplacerad från Karibien, åter tidigast 14.05.");
+    expect(stangtText({ omrade: "karibien", till }, omradesNamn)).toContain("Det öppnar för er kl. 14.05; de andra");      // lokal tid
     sparaOmplacerad(minne, S, { omrade: "karibien", till });
     expect(omplacerad(minne, S, till - 1)).toEqual({ omrade: "karibien", till });
     expect(omplacerad(minne, S, till)).toBeNull();

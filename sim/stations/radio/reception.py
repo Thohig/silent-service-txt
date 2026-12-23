@@ -5,12 +5,14 @@ from __future__ import annotations
 from ...advice import ANY, Level
 from ...broadcasts import broadcasts_for, day_now, first_day
 from ...headquarters import MAX_PER_WINDOW
+from ...krisdagar import moscow
+from ...epok import PEACE
 from ...events import (FriendlyBoatReported, NuclearOrderRead, PositionReported, TasksOrdered, TransferOrdered,
                       TelegramReceived)
 from ...ownship import ANTENNA_DEPTH
 from ...world_map import FleetWord
 from .common import (
-    RECEIVE_S, VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, garble,
+    LISTEN_S, NEWS_UP_S, RECEIVE_S, VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, garble,
 )
 
 
@@ -22,12 +24,17 @@ class ReceptionMixin:
         self._listen_until = None
         sc = self.game.scenario
         day = day_now(first_day(sc) if sc else None, self.game.start_clock, self.now)
-        if day is not None and day != self._broadcast_day:      # en ny dag: dagens sändningar (3.13)
+        epoch = self.world.epoch
+        if epoch is not None:                                   # världens läge och dag (E3)
+            if (now := moscow(epoch, self.now)) != self.broadcasts:
+                self.broadcasts, self._broadcast_n = now, 0
+        elif day is not None and day != self._broadcast_day:      # en ny dag: dagens sändningar (3.13)
             self._broadcast_day = day
             self.broadcasts = broadcasts_for(day)
         if not self.broadcasts:
             return
         self.moscow_t = self.now
+        self.news_heard = self.broadcasts[0].sv
         b = self.broadcasts[self._broadcast_n % len(self.broadcasts)]
         self._broadcast_n += 1
         self.received += 1
@@ -37,6 +44,23 @@ class ReceptionMixin:
             self.say("radio.moscow", {**strip, "ru": b.ru, "read_aloud": b.sv}, kind="info")
         else:
             self.say("radio.moscow.silent", strip, kind="info")
+
+    def _moscow_news(self) -> None:
+        """Krisens nyheter (E3): har antennen varit uppe en stund hör radiomannen dagens första inslag av sig själv, en gång per
+        dag och läge. Inte i fred, inte medan vi sänder, lyssnar efter staben eller är jagade."""
+        epoch = self.world.epoch
+        if epoch is None or epoch.phase == PEACE or not self._antenna_up() or self.own.sys.health["radio"] < 0.3:
+            self.news_wait = None
+            return
+        if self.news_wait is None:
+            self.news_wait = self.now
+        i = self.window_pending()
+        if self.now - self.news_wait < NEWS_UP_S or self.tx_done_t is not None or self._listen_until is not None \
+                or i is not None and self.windows[i] <= self.now + LISTEN_S or self.game.knowledge.hunted(self.now) \
+                or self.game.knowledge.torpedo_alarm(self.now):
+            return
+        if moscow(epoch, self.now)[0].sv != self.news_heard:
+            self._broadcast()
 
     def _receive(self, i: int) -> None:
         """Sambandstillfället är öppet: masten på antenndjup, annars flytkabeln på långvåg."""

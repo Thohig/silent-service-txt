@@ -50,6 +50,66 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
   `Server.prune_logs`. Att stryka texten ur en fil med åtta båtar tar 0,04 s. Sparfilens format är oförändrat (ett nytt fält, `sparade`, som får saknas).
 - **Gamla arkiv på servern** rensas med `k114-admin rensa-arkiv --ja` (kaptenens beslut), en gång efter utläggningen: `docs/TODO.md`.
 
+## 2026-12-23 – Rättelser efter granskningen av krisen, kamraterna, tiden och slutet
+
+- **Facit** jämför bara med det plottet verkligen visade, med kvaliteten ("4,0 sjömil (osäker lösning)"), och "Fienden fann er aldrig" sägs bara när det gick bra.
+- **Slutet går inte förlorat:** laddas sidan om eller bryts förbindelsen under de sista sekunderna ligger beskedet med facit kvar i menyn tills
+  kaptenen läst det till sista bladet. Klienten går aldrig in igen av sig själv efter slutet, och servern ger då ingen ny båt.
+- **En ny värld:** båtarna har samma id:n i varje värld, så nästa förlust gav varken besked eller regeln om platsen. Nu gäller varje slut sin
+  värld. Regeln är också en per hav: ett slut i Clyde öppnar inte packisen.
+- **Den som skriver en order när båten förloras** stänger inte längre bladen: tangenterna är låsta 1,5 s på varje blad (`LAS_S`), och blanksteget
+  gäller bara om orderraden var tom.
+- **Kamraterna:** ett löst uppdrag sägs först när båten rapporterat det. Tyst blir aldrig en båt med samma namn som en som är till sjöss, och epokens slutrapport räknar per båt.
+- **Krisen:** nord3 och Clyde har egna ord den 25 och 27, Radio Moskva byter med världens tid i alla hav, och starpom talar om vändpunkten först när telegrammet är läst.
+- **Tiden:** ingen ombeds om mer än havet kan gå, och frågan finns bara när ett ja höjer takten.
+- **Smått:** skrovet visas lägst som 0 %, en sänkt båt har aldrig "Skador: inga", ett stängt hav har klockslaget i spelarens egen tid, båtnamn bryts
+  inte vid bindestrecket, och en sida öppnad före E3 klarar läget `avtal` (servern skickar det i `skede`).
+- **Tester:** ett eller flera per fel, i `tests/test_nybat.py`, `test_facit.py`, `test_kamrater.py`, `test_krisdagar.py`, `test_taktfragan.py` och klientens.
+
+## 2026-12-23 – SF1: slutet, och en ny båt efter det
+
+- **I spel:** förloras båten hörs de sista sekunderna: avdelningarna rapporterar och tystnar en efter en medan djupet ökar (Enter eller ett tryck
+  hoppar över). Sedan beskedet för sig på en mörk skärm, och **vad som ledde dit ur facit**: vem som hörde båten, hur, när och på vilket avstånd, vad
+  båten gjorde då, och bredvid vad besättningen trodde ("Plottet sa 4,0 sjömil, sant 1,5"). Alla slags slut har beskedet och facit, också de goda.
+  Därefter slutrapporten som förut, med knapparna Ny båt (i världen) och Till menyn.
+- **Rätt orsak:** en båt vars skrov brast av en sjunkbomb är nu "sänkt av sjunkbomber" i slutrapporten, inte bara "skrovet brast".
+- **Utloggad när båten slutade:** beskedet och facit möter kaptenen i menyn när hen kommer tillbaka, en gång, i alla hav (förut bara i passen).
+- **En ny båt** i samma hav börjar minst 30 nm från platsen där den förra slutade. Clyde och packisen är för små: de är stängda för kaptenen i två
+  timmar (verklig tid), och menyn säger varför och till när. Är inget annat hav öppet eller ledigt får hen gå in ändå, så långt bort som möjligt.
+- **Var:** `sim/facit.py` (anteckningarna och orden, sanning), `server/nybat.py` (reglerna, `slut.json`), `sim/entry.py` (`AVOID_NM`), `web/client/src/vyer/slutet.ts`.
+- **Rättat på vägen:** områdets sparfil med KM1:s tredje räknare gick inte att läsa igen, så havet hade börjat om vid nästa omstart. Aldrig utlagt.
+- **Kontroller:** fingeravtrycket är oförändrat. **Tester:** `tests/test_facit.py`, `tests/test_nybat.py`, `web/client/test/slutet.test.ts`, `e2e/slutet*.spec.ts`.
+
+## 2026-12-23 – KM4: tiden i ett delat hav
+
+- **I spel:** går havet långsammare än kaptenen valt säger en rad varför och för vem ("B-59 är jagad. Tiden går i 1×."), aldrig var båten är.
+- **Be om fortare tid:** en knapp frågar de kaptener som håller takten. De svarar Ja eller Nej; ett ja är deras egen order. Ingen tvingas, den
+  som är jagad frågas aldrig, och havet får en fråga högst var femte verkliga minut. Orden `be om tid`, `tid ja` och `tid nej` går också att skriva.
+- **Var:** `sim/taktfragan.py` (`Room.tempo`, `s.takt` i sändningen), `web/client/src/vyer/takt.ts`. Protokollets nummer är oförändrat.
+- **Tester:** `tests/test_taktfragan.py`, `web/client/test/takt.test.ts`.
+
+## 2026-12-23 – KM1: nyheterna om kamraterna
+
+- **I spel (alla fyra haven):** staben berättar om de andra spelarnas båtar: ett sänkt örlogsfartyg eller konvojfartyg, ett löst uppdrag, och en båt som
+  staben inte längre hör av. Allt nytt samlas vid sambandstiden, högst ett telegram per tillfälle och tre per dygn. Bara båtens namn och havet.
+- **Bara det staben kan veta:** en sänkning först när båten rapporterat den, en förlorad båt först när den varit tyst i fyra timmar. Förut sade
+  staben genast att en sänkt båt "lämnat" havet.
+- **Epokens slutrapport** säger vad varje båt bidrog med, i alla hav.
+- **Var:** `sim/kamrater.py` (`ComradesMixin` i `WorldTheatre`), händelsen `kamrat` och `bragder` i `server/varldslaget.py`.
+- **Tester:** `tests/test_kamrater.py`.
+
+## 2026-12-23 – E3: krisen dag för dag
+
+- **I spel (världens hav och passen):** krisen följer de verkliga dagarna 22–28 oktober. Varje dag har ett kort telegram från staben vid sambandstillfället och en
+  nyhet på Radio Moskva när antennen är uppe. Beredskapen stiger mot den 27, den svarta lördagen, och den 28 är krisen löst.
+- **Kriget kommer bara av spelarna.** Förut bröt det ut av kalendern den 28. Nu slutar världen i fred ett dygn efter överenskommelsen, om inte
+  kaptenerna tippat den till krig före dess. Regeln för det är oförändrad. Ett hav som redan är i krig när versionen läggs ut förblir det.
+- **Vändpunkten är gemensam:** kriget eller överenskommelsen når alla båtar i alla hav i samma stund, på långvåg, och starpom säger ett ord om det.
+- **Var:** `sim/krisdagar.py` (dagarna, Radio Moskva), `sim/epok.py` (`AGREEMENT`, `end_at`), `WorldTheatre.crisis_day`, `stand_down`, `urgent`,
+  `server/varldslaget.py`.
+- **Att spela in:** `docs/TODO.md`. Radio Moskvas nya inslag läses tills vidare av webbläsarens ryska röst.
+- **Tester:** `tests/test_krisdagar.py`.
+
 ## 2026-12-23 – Rådens ordning: rättelser efter granskningen
 
 - **I spel:**

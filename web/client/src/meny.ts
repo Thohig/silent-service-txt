@@ -7,14 +7,14 @@
 // (?utveckling=1), hamnen bara när servern har den öppen.
 // Texterna kommer ur ord.json.
 // Uppdragen körs ensamma i en worker (6.4–6.5, main.ts Klient.ensam); utan worker i Textual-versionen.
-import { el } from "./dom";
+import { medNamn, el } from "./dom";
 import ORD from "./ord.json";
 import { Menykarta } from "./menykarta";
 import type { Sida } from "./sidor";
 import type { Oppning, Plats, Stabensfraga } from "./anslutning";
 import type { Menyljud } from "./ljud/menyljud";
 import { bild, type Ruta } from "./menybild";
-import { batRad, omplaceradText, type Senast, VARLDEN_SLUT } from "./minbat";
+import { batRad, omplaceradText, type Senast, stangtText, VARLDEN_SLUT } from "./minbat";
 import type { Omplacerad } from "./spel";
 import { hunna, MENY, meddelande, radioVid, remsaVid, sandning, stilCss, VARLDSNIVA } from "./menytext";
 import { aktuella, type Kropp, type Lager, NAMN, sattFarger } from "./tema";
@@ -41,16 +41,18 @@ export interface OmradesLage {
   nasta?: { datum: string; lage: "fred" | "kris" };     // hur en ny värld börjar (sim/epok.py next_start)
   borjar_om_kl?: number;                                // unix-tid: med kaptener kvar i ett slutat hav börjar det om senast då (7.8)
   plats_kl?: number;                                    // unix-tid: platserna hör till frånvarande kaptener, och nästa blir ledig tidigast då (SP3)
-  lage?: "fred" | "kris" | "krig" | null;               // världens epok (7.8, sim/epok.py)
+  lage?: "fred" | "kris" | "krig" | "avtal" | null;     // världens epok (7.8, sim/epok.py)
   forra?: { epok: number; skal: string; datum: string | null } | null;   // hur epoken före (eller den som just slutat) slutade
   gammal_varld?: boolean;                               // kaptenerna där spelar klart den förra världen: ingen annan släpps in
   ny?: boolean; datum?: string; havet_s?: number; havet_slut_s?: number | null;
   batar?: MenyBat[];                                    // våra båtar i havet (V3)
   dygn?: number; dygn_av?: number | null;               // havets dygn som servern räknat dem, efter datumet
 }
+export type Skede = "fred" | "kris" | "krig" | "avtal";
 /** Den gemensamma världen (V1, server/varldslaget.py `WorldState.status`): alla haven har samma läge. */
 export interface Varldslage {
-  nummer: number; datum: string; lage: "fred" | "kris" | "krig"; slut_nara: boolean;
+  nummer: number; datum: string; lage: Skede; slut_nara: boolean;
+  skede?: Skede;                                        // läget när en äldre sida inte känner det; `hamtaLage` lägger det i `lage`
   forra: { epok: number; skal: string; datum: string | null } | null;
 }
 /** En båt på menyns världskarta (V3): namnet, och om kaptenen är borta. Aldrig vems den är eller var i havet. */
@@ -69,6 +71,7 @@ export interface Varlden {
   ga: (area: string) => void;
   staben?: (f: Stabensfraga) => void;                   // staben väljer havet (IN1)
   omplacerad?: () => Omplacerad | null;                 // staben har omplacerat spelaren (planens A4), tills han får komma igen
+  stangt?: () => Omplacerad | null;                     // havet är stängt en stund efter att hans båt slutade där (SF1)
   bat?: () => Senast | null;                            // spelarens senaste båt (minbat.ts)
 }
 
@@ -96,7 +99,7 @@ export function nastaPlats(o: OmradesLage | undefined, nu = Date.now() / 1000): 
 
 /** Varför epoken slutade (server/omrade.py ENDS). */
 const SLUTADE: Record<string, string> = {
-  krigsslut: "kriget hade pågått i en vecka", karnladdning: "en kärnladdning avfyrades",
+  krigsslut: "kriget hade pågått i en vecka", avtal: "krisen löstes, och alla båtar kallades hem", karnladdning: "en kärnladdning avfyrades",
   havet: "havets tid var slut", driftsattning: "spelet hade ändrats, och staben kallade hem alla båtar",
 };
 
@@ -239,9 +242,11 @@ export function stabensVal(alla: Omradena | null | undefined, ny: boolean, senas
   return hav.find((o) => o.grupp === hav[0]!.grupp && o.hav !== senast) ?? hav[0] ?? null;
 }
 
-/** Haven som är stängda för just den här spelaren, som menyn vet det (servern: `Server._shut`). Det enda stället: nya skäl läggs till här. */
-function stangdaHav(v: Varlden): string[] {
-  return [v.omplacerad?.()?.omrade].filter((h) => h !== undefined);
+/** Haven som är stängda för just den här spelaren, som menyn vet det (servern: `Server._shut`). Det enda stället: nya skäl läggs till här.
+ * Ett hav som är stängt efter slutet (SF1) gäller inte när det är det enda med plats: ingen blir utelåst (`Server._closed_until`). */
+function stangdaHav(v: Varlden, alla: Omradena | null | undefined, ny: boolean): string[] {
+  const alltid = [v.omplacerad?.()?.omrade].filter((h) => h !== undefined), slutat = v.stangt?.()?.omrade;
+  return slutat && stabensVal(alla, ny, null, [...alltid, slutat]) ? [...alltid, slutat] : alltid;
 }
 
 /** Inget hav tar emot: varför, och när nästa plats blir ledig (SP3). */
@@ -423,7 +428,7 @@ export class Startmeny {
 
   private sidhuvud(): HTMLElement {
     const S = MENY.sidhuvud;
-    const fel = this.o.fel ? el("p", "fel", this.o.fel) : null;
+    const fel = this.o.fel ? el("p", "fel", ...medNamn(this.o.fel)) : null;
     const h = el("header", "sidhuvud",
       el("div", "hemlig",
         el("div", "rad ru", el("span", "", S.ru[0]!), el("span", "", S.ru[1]!)),
@@ -445,8 +450,9 @@ export class Startmeny {
     const ute = bat && !bat.slut ? [...MENY.omraden, ...MENY.passen].find((a) => a.nyckel === bat.omrade) : undefined;
     const hav = (a: (typeof MENY.omraden)[number], over: { id?: string; etikett?: string; verkstad?: boolean } = {}) => {
       const flyttad = () => {
-        const o = varlden?.omplacerad?.() ?? null;
-        return o?.omrade === a.nyckel ? [el("p", "", omplaceradText(o, omradesNamn))] : [];
+        const o = varlden?.omplacerad?.() ?? null, s = varlden?.stangt?.() ?? null;
+        return [...(o?.omrade === a.nyckel ? [el("p", "", omplaceradText(o, omradesNamn))] : []),
+          ...(s?.omrade === a.nyckel ? [el("p", "", stangtText(s, omradesNamn))] : [])];
       };
       const rapport = () => {
         const b = batINyaVarlden(this.lage, varlden?.bat?.() ?? null);
@@ -476,7 +482,7 @@ export class Startmeny {
         if (!server || !varlden) return;
         if (!varlden.staben || this.lage && !this.lage.staben) return this.visaHaven(true);      // en äldre server: kaptenen väljer
         const f = this.fraganTillStaben(varlden);
-        varlden.staben({ ...f, forslag: stabensVal(this.lage, f.ny, f.senast, stangdaHav(varlden))?.hav ?? null });
+        varlden.staben({ ...f, forslag: stabensVal(this.lage, f.ny, f.senast, stangdaHav(varlden, this.lage, f.ny))?.hav ?? null });
       } },
     { typ: "val", id: "_valj_hav", etikett: "Välj hav själv", langd: "visa",
       beskrivning: () => [el("p", "dim", "De fyra haven, vilka som är där, och världskartan."),
@@ -601,13 +607,15 @@ export class Startmeny {
   /** "Gå in i världen": havet staben föreslår och varför. Servern väljer på nytt när spelaren går in. */
   private gaInText(v: Varlden): Node[] {
     const { ny, senast } = this.fraganTillStaben(v), flyttad = v.omplacerad?.() ?? null, bat = batINyaVarlden(this.lage, v.bat?.() ?? null);
-    const val = stabensVal(this.lage, ny, senast, stangdaHav(v));
+    const val = stabensVal(this.lage, ny, senast, stangdaHav(v, this.lage, ny));
     const varld = this.lage?.varlden;
     const ut = !this.lage ? [el("p", "dim", this.lage === null ? "Servern svarar inte just nu. Menyn försöker igen av sig själv." : "Frågar servern om läget …")]
       : !this.lage.staben ? [el("p", "", "Välj ett av haven.")]
       : val ? [el("b", "", omradesNamn(val.hav)), el("p", "", val.skal)] : [el("p", "", ingenPlats(this.lage, ny))];
     if (bat) ut.push(el("p", "", bat.omrade === HAMNEN && !bat.slut ? HAMNEN_STANGD : batRad(bat, omradesNamn)));
     if (flyttad) ut.push(el("p", "", omplaceradText(flyttad, omradesNamn)));
+    const stangt = v.stangt?.();
+    if (stangt) ut.push(el("p", "", stangtText(stangt, omradesNamn)));
     if (varld) ut.push(el("p", "dim", `Världen (epok ${varld.nummer}): ${varld.lage}, den ${varld.datum}.${varld.slut_nara ? " Den är snart slut: staben kallar hem alla båtar." : ""}`));
     if (val || !this.lage?.staben) ut.push(el("p", "dim tangenttips", "Enter går ombord."));
     return ut;
@@ -757,7 +765,7 @@ export class Startmeny {
     this.o.ljud?.ruta(remsa.skriver && !remsa.tom, radio?.nummer ?? null);
     const m = meddelande(remsa);
     const B = MENY.beredskap;
-    const niva = v ? VARLDSNIVA[v.lage] : m.niva;
+    const niva = v ? VARLDSNIVA[v.lage] ?? m.niva : m.niva;
     const [ru, sv, blink] = B.nivaer[niva] as [string, string, boolean];
     this.beredskap.replaceChildren(el("span", "dim", `${B.ru} · `),
       el("span", `niva niva${niva}${blink && !lit ? " slackt" : ""}`, ` ${ru} `),

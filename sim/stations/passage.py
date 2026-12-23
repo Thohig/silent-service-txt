@@ -23,7 +23,8 @@ from .. import phrases
 from .. import russian as R
 from ..broadcasts import day_now, day_words, first_day
 from ..crew import Role
-from ..events import Boarded, TransferOrdered
+from ..epok import AGREEMENT, WAR
+from ..events import Boarded, ReportDelivered, TransferOrdered
 from ..fmt import fmt_course, nm
 from ..geo import angle_diff, distance
 from ..goals import TrialGoal
@@ -39,6 +40,7 @@ from .navigation import NavigationStation
 from .radio import RadioStation
 from .starpom import FirstOfficer
 
+TURNED = {AGREEMENT: "crisis.relief", WAR: "crisis.war"}      # vändpunkten (E3): starpoms ord efter telegrammet
 ASK_ORDER = "överfart djupt"    # ja på starpoms fråga; nej är `överfart fort`
 STEP_S = 10                     # så ofta ses vägen över
 MOVED_S = 30                    # omplacerad (A4): så länge har kaptenen på sig att läsa ordern innan båten lämnar havet
@@ -105,6 +107,8 @@ class PassageStation(Station):
     deep_m = 0                      # så djupt har kaptenen gått i passet (högst `QUIET_M`): dit föreslås djupet igen efter ryggen
     orders_t: int | None = None     # när ordern som redan gällde vid inträdet ges (`WorldTheatre.standing_orders`)
 
+    turned: tuple | None = None     # (läget, telegrammets nummer): vändpunkten som starpom säger något om när den är läst (E3)
+
     def __init__(self, game):
         super().__init__(game)
         self.leaving: tuple[int, str | None] | None = None      # (när vi lämnar havet, valet i passet)
@@ -113,6 +117,7 @@ class PassageStation(Station):
     def attach(self, bus) -> None:
         super().attach(bus)
         bus.subscribe(Boarded, self._on_boarded)
+        bus.subscribe(ReportDelivered, self._on_delivered)
 
     def _on_boarded(self, e: Boarded) -> None:
         bag = self.game.scenario.arrival
@@ -219,6 +224,7 @@ class PassageStation(Station):
         if self.now % STEP_S or self._here() is None:
             return
         self._trial_done()
+        self._urgent()
         if self._here() in PASS_AREAS:
             self._in_pass()
         leg = self._leg()
@@ -226,10 +232,28 @@ class PassageStation(Station):
             self._steer(leg)
 
     # --- i ett spelat pass (V4) -----------------------------------------------------
+    def _urgent(self) -> None:
+        """Det viktiga från staben genast, på långvåg: i ett pass, och i haven vändpunkten (kriget eller överenskommelsen, E3),
+        som når alla båtar i samma stund. Starpom säger vad den betyder ombord."""
+        staff = getattr(self.game.scenario.theatre, "urgent", None)
+        for msg in staff(self.world, self.own) if staff is not None else ():
+            radio = self.game.station(RadioStation)
+            radio.relayed(msg, via="vlf")
+            phase = msg.world.phase if msg.world is not None else None
+            if phase in TURNED:
+                self.turned = (phase, radio.received)
+
+    def _on_delivered(self, e: ReportDelivered) -> None:
+        """Telegrammet om vändpunkten är läst: först nu säger starpom vad det betyder. Ingen sjunger medan de har oss."""
+        if self.turned is None or e.report.data.get("telegram") != self.turned[1]:
+            return
+        phase, self.turned = self.turned[0], None
+        k = self.game.knowledge
+        tense = phase == AGREEMENT and (k.hunted(self.now) or k.torpedo_alarm(self.now))
+        self.game.say(Role.XO, "crisis.relief_quiet" if tense else TURNED[phase], {}, kind="info")
+
     def _in_pass(self) -> None:
-        """Det viktiga från staben genast (långvåg), starpoms förslag om djupet och farten, och navigatörens lucka."""
-        for msg in self.game.scenario.theatre.urgent(self.world, self.own):
-            self.game.station(RadioStation).relayed(msg, via="vlf")
+        """Starpoms förslag om djupet och farten, och navigatörens lucka."""
         k = self.game.knowledge
         hunted = k.hunted(self.now)
         self.chased = self.chased or hunted
@@ -595,6 +619,12 @@ def _rebuilt(d: dict) -> str:
 
 
 PHRASES = {
+    "crisis.relief": lambda d: "Kapten, starpom. Då blir det inget krig. Karlarna sjunger i förliga avdelningen, och jag låter "
+    "dem hållas. Vi går hem.",
+    "crisis.relief_quiet": lambda d: "Kapten, starpom. Då blir det inget krig. Men de söker efter oss än. Jag säger det tyst till "
+    "avdelningarna.",
+    "crisis.war": lambda d: "Kapten, starpom. Det är krig. Jag har sagt det till besättningen, och ingen sade ett ord. Från och "
+    "med nu skjuter de för att sänka oss.",
     "passage.refused": _refused,
     "passage.ask": _ask,
     "passage.leaving": _leaving,
@@ -641,6 +671,9 @@ def _arrived_ru(d: dict) -> str:
 
 
 RU_PHRASES = {
+    "crisis.relief": lambda d: f"{R.CAPTAIN}, старпом. Войны не будет. Идём домой.",
+    "crisis.relief_quiet": lambda d: f"{R.CAPTAIN}, старпом. Войны не будет. Но нас ещё ищут.",
+    "crisis.war": lambda d: f"{R.CAPTAIN}, старпом. Война. Экипаж оповещён.",
     "passage.refused": _refused_ru,
     "passage.ask": lambda d: f"{R.CAPTAIN}, старпом. Рубеж охраняется. Глубоко и медленно, или полным ходом? Предлагаю "
     "глубоко и медленно.",

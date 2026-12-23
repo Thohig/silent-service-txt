@@ -193,7 +193,7 @@ def test_two_for_the_last_place_get_a_sea_each_and_the_second_is_told(lobby, mon
 def test_a_sea_shut_to_the_player_is_passed_over_and_he_is_told(lobby, monkeypatch):  # noqa: F811
     """`Server._shut`: menyn kan ha föreslagit havet utan att veta det."""
     addr, srv, _ = lobby
-    monkeypatch.setattr(srv, "_shut", lambda me, key: key == "norska")
+    monkeypatch.setattr(srv, "_shut", lambda me, key: "tar inte emot er just nu" if key == "norska" else None)
     with contextlib.ExitStack() as st:
         h = _in(st, addr, new_key(), senast="norska", forslag="norska")["hello"]
     assert h["area"] == "karibien" and h["bytt"] == "Norska havet tar inte emot er just nu: staben skickar er till Karibien i stället."

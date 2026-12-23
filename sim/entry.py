@@ -27,6 +27,7 @@ RETURN_CLEAR_NM = 4.0               # inget fientligt fartyg, ingen jaktubåt oc
                                     # tillbaka ur vilan (`sea.Sea.safe_place`); en ny båt: ingen jaktubåt närmare
 MARGIN_NM = 10.0                    # områden utan inträdesplatser (Karibien): så långt innanför kanten
 MARGIN_SHARED_NM = 5.0              # … och med andra båtar i havet, så att de får plats
+AVOID_NM = 30.0                     # så långt från platsen där kaptenens förra båt slutade (SF1, `server/nybat.py`)
 ROUNDS = 6                          # så många försök per inträdesplats, sedan runt dem
 TRIES = 150
 
@@ -72,13 +73,16 @@ def neighbours(world: World, boat: OwnShip) -> list[OwnShip]:
 
 
 def place(world: World, x: float, y: float, course: float, others: list[OwnShip], rng: random.Random,
-          entries: tuple[Entry, ...], apart_nm: float, clear_nm: float) -> tuple[float, float, float]:
+          entries: tuple[Entry, ...], apart_nm: float, clear_nm: float,
+          avoid: list[float] | None = None) -> tuple[float, float, float]:
     """(x, y, kurs) där båten går in: där den står om det går bra, annars en slumpad inträdesplats (utan sådana var som
     helst i området) med `clear_nm` till närmaste fientliga fartyg och `apart_nm` till närmaste båt. Går det inte, den av de
     prövade platserna som är närmast att uppfylla båda, alltid i djupt vatten om något prövat är det.
     Jaktubåten (3.12) räknas inte i `clear_nm`: den tysta ubåten i närheten är inget båten börjar mitt i. Men den är aldrig
     närmare än `RETURN_CLEAR_NM` (som när en båt kommer tillbaka ur vilan) om något prövat är längre bort, hur det än är med
-    de andra kraven: annars började patrullen inom skotthåll innan sonar hört något."""
+    de andra kraven: annars började patrullen inom skotthåll innan sonar hört något.
+    avoid: (x, y) där kaptenens förra båt slutade (SF1): minst `AVOID_NM` därifrån går före fienden och de andra båtarna, och
+    når havet inte så långt blir det den plats som ligger längst bort."""
     enemies = [v.state for v in world.enemy_ships if v.kind != "submarine" and not v.sunk]
     subs = [v.state for v in world.enemy_ships if v.kind == "submarine" and not v.sunk]
     n = world.size_nm
@@ -89,13 +93,15 @@ def place(world: World, x: float, y: float, course: float, others: list[OwnShip]
         sub = min((distance(x, y, s.x, s.y) for s in subs), default=math.inf)
         if sub < RETURN_CLEAR_NM:
             return sub / RETURN_CLEAR_NM - 1.0          # sämre än varje plats fri från jaktubåten
+        if avoid is not None and (off := distance(x, y, *avoid)) < AVOID_NM:
+            return 0.001 * off / AVOID_NM               # sämre än varje plats långt nog bort, bättre ju längre
         enemy = min((distance(x, y, s.x, s.y) for s in enemies), default=math.inf)
         apart = min((distance(x, y, b.state.x, b.state.y) for b in others), default=math.inf)
         return min(1.0, enemy / clear_nm, apart / apart_nm)
 
     best = (score(x, y), x, y, course)
     order = rng.sample(entries, len(entries))
-    m = MARGIN_SHARED_NM if others else MARGIN_NM
+    m = MARGIN_SHARED_NM if others or avoid is not None else MARGIN_NM
     for i in range(TRIES):
         if best[0] >= 1.0:
             break

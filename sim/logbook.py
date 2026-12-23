@@ -83,7 +83,7 @@ class Logbook:
                 self.events.append((e.t, r.type, r.text))
 
     # --- rapporten ------------------------------------------------------------
-    def report(self, now: int, knowledge) -> dict:
+    def report(self, now: int, knowledge, lost: bool = False) -> dict:
         c = self.counts
         dur = now - self.start_t
         at_sea = []
@@ -111,8 +111,8 @@ class Logbook:
         if practice or real:
             rows.append(("Sjunkbomber hörda", f"{_n(practice, 'signalladdning', 'signalladdningar')}, "
                                               f"{real} skarpa"))
-        rows.append(("Skador", _n(c["damage"], "skaderapport", "skaderapporter")
-                     if c["damage"] else "inga"))
+        rows.append(("Skador", _n(c["damage"], "skaderapport", "skaderapporter") if c["damage"]
+                     else "båten förlorad" if lost else "inga"))
         if c["radio.sent"] or c["radio.message"]:
             rows.append(("Radio", f"{_n(c['radio.sent'], 'rapport', 'rapporter')} sända, "
                                   f"{_n(c['radio.message'], 'meddelande', 'meddelanden')} mottagna"))

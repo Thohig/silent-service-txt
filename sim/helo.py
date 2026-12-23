@@ -18,7 +18,7 @@ import random
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from . import acoustics
+from . import acoustics, facit
 from .air import Aircraft
 from .enemy import Datum, DestroyerAI
 from .entities import Transient
@@ -117,6 +117,7 @@ class HelicopterAI:
         x, y = own.state.x + self.rng.gauss(0, sigma), own.state.y + self.rng.gauss(0, sigma)
         self.datum = Datum(x, y, own.state.depth, sigma, world.time)
         self._heard = True
+        facit.found(world, own, "doppsonar", self.vessel)
         world.mission.setdefault("helo_log", []).append((world.time, round(r, 2)))
         for ai in world.ais:                     # jagarna får läget över radio
             if isinstance(ai, DestroyerAI) and not ai.vessel.sunk:

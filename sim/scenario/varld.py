@@ -15,7 +15,7 @@ from ..air import AirPatrol
 from ..arctic import IceCamps
 from ..area import KARIBIEN, AreaDef
 from ..campaign import LINE_NAME, WorldTheatre
-from ..epok import CRISIS, EPOCH_AREAS, Epoch, date_text, next_start
+from ..epok import AGREEMENT, CRISIS, EPOCH_AREAS, PEACE, Epoch, date_text, next_start
 from ..goals import OwnBoatSunk, PatrolGoal, PeaceShot
 from ..helo import HeloDef, HeloPatrol
 from ..entities import Vessel
@@ -218,6 +218,7 @@ IN_CRISIS = "1. KRIS. USA HAR UTLYST KARANTÄN MOT KUBA.\n   "
 SINCE_CRISIS = "1. KRIS. USA SATTE KUBA I KARANTÄN DEN\n   22 OKTOBER, OCH FIENDENS STRIDSKRAFTER\n   HAR HÖJT BEREDSKAPEN.\n   "
 SINCE_CRISIS_LINE = ("1. KRIS. USA SATTE KUBA I KARANTÄN DEN\n   22 OKTOBER. KARANTÄNLINJEN GÅR SEDAN\n"
                      "   DEN 24 GENOM OMRÅDETS NORRA DEL.\n   JAGARE STOPPAR FARTYG MOT KUBA DÄR.\n   ")
+AFTER = "1. KRISEN ÄR LÖST. BÅTARNA KALLAS HEM.\n   "          # överenskommelsen den 28 (E3)
 IN_WAR = "1. KRIG MED USA OCH NATO.\n   "
 ORDER_WIDTH = 44
 CALM = " VID GUANTÁNAMO ÄR DET LUGNT."       # bara i fred
@@ -308,6 +309,8 @@ def epoch_order(epoch: Epoch, windows: list[int], reports: tuple[int, ...], now:
         text = PEACE_ORDERS[key]
         if epoch.at_war:
             text = text.replace(IN_PEACE, IN_WAR).replace(HOLD_FIRE, OPEN_FIRE)
+        elif epoch.phase == AGREEMENT:
+            text = text.replace(IN_PEACE, AFTER)
         elif epoch.phase == CRISIS:
             since = SINCE_CRISIS_LINE if line else SINCE_CRISIS
             text = text.replace(IN_PEACE, since if epoch.quarantine_known(now) else IN_CRISIS).replace(CALM, "")
@@ -339,8 +342,8 @@ def with_reason(order: str, why: str) -> str:
     return order.replace("\nSLUT\n", f"\nVARFÖR HIT:\n{text}\n\nSLUT\n")
 
 
-def epoch_outcomes(name: str, boat: str, adef: AreaDef, at_war: bool) -> dict[str, str]:
-    """Sluttexterna i ett hav med en epok (7.8), efter läget när patrullen slutade."""
+def epoch_outcomes(name: str, boat: str, adef: AreaDef, at_war: bool, agreed: bool = False) -> dict[str, str]:
+    """Sluttexterna i ett hav med en epok (7.8), efter läget när patrullen slutade. `agreed`: krisen löstes (E3)."""
     import dataclasses
     out = _outcomes(name, boat, dataclasses.replace(adef, at_war=False))
     if at_war:
@@ -353,7 +356,9 @@ def epoch_outcomes(name: str, boat: str, adef: AreaDef, at_war: bool) -> dict[st
                    f"ingen sköt. Patrullen är slut för {boat}, men läget i havet är lugnare.",
         "nuclear": f"{boat} har avfyrat en kärnladdning i {name}, mot stabens uttryckliga order. Eldklotet syntes på många "
                    f"sjömils håll. Staben har kallat hem {boat} till Poljarnyj; befälhavaren ska stå till svars.",
-        "epoch_over": f"Kriget har pågått i en vecka. Staben kallar hem alla båtar i alla hav, {boat} i {name} med dem. "
+        "epoch_over": f"Krisen är löst och freden bevarad. Staben har kallat hem alla båtar i alla hav, {boat} i {name} med "
+                      f"dem. Världen börjar om den {day}, i {phase}." if agreed else
+                      f"Kriget har pågått i en vecka. Staben kallar hem alla båtar i alla hav, {boat} i {name} med dem. "
                       f"Världen börjar om den {day}, i {phase}.",
     }
 
@@ -380,10 +385,11 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
     separate = boats > 1                            # varje båt slutar för sig (M5.4)
     # havet räcker för en båt som går in sent
     horizon = ep.horizon() if ep is not None else SEA_S if separate else LIMIT_S
-    sea_end = horizon
+    sea_end = ep.end() if ep is not None else horizon
     if state is not None:                           # är världen nästan slut har havet ändå en dags kalender
         sea_end = state["slut_w"] - ep.base_s
-        horizon = max(sea_end, 86400)
+        # ett krig som spelarna tippar flyttar fram slutet (`Epoch.end`): kalendern och sambandstiderna räcker dit
+        horizon = max(ep.horizon() if ep.phase in (PEACE, CRISIS) else sea_end, 86400)
     at_war = ep.at_war if ep is not None else AT_WAR and adef.at_war
     away = list((state or {}).get("namn") or ())
     if ep is not None:
@@ -416,6 +422,7 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
                            adef.name, adef.start_clock, windows, air, adef=adef, calendar=calendar,
                            report_windows=reports, at_war=at_war, names_away=away,
                            news_read=[i["id"] for i in (state or {}).get("nyheter", ())])     # från före havets början
+    theatre.hear_deeds(world, (state or {}).get("bragder") or [], own=True)      # för epokens slutrapport: ingen får dem som nyheter
     theatre.populate(world)
     if ep is not None:
         ep.open(world, theatre)

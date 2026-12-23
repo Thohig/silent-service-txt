@@ -25,7 +25,7 @@ FIRST = "karibien"              # den som är ny börjar här …
 FIRST_ELSE = ("norska", "clyde")    # … eller, om det inte går, här (aldrig i Barents hav, under isen)
 COMPANY_MAX = 3                 # så många kaptener är gott sällskap; med fler är havet trångt
 # så många slags uppdrag kan staben ge i havet (`sim/uppdrag.py`, uppläggen i `sim/scenario/varldsupplagg.py`), i fred, kris och krig
-TASKS = {"karibien": (3, 5, 6), "norska": (4, 4, 5), "clyde": (2, 2, 2), "nord3": (1, 1, 1)}
+TASKS = {"karibien": (3, 5, 6), "norska": (4, 4, 5), "clyde": (2, 2, 2), "nord3": (1, 1, 1)}      # efter överenskommelsen (avtal) som i fred
 PHASES = ("fred", "kris", "krig")
 NUMBERS = ("Ingen", "En", "Två", "Tre", "Fyra", "Fem", "Sex", "Sju", "Åtta")
 
@@ -88,7 +88,8 @@ def offer(status: dict[str, Any]) -> dict[str, Any]:
     """Det menyn behöver (`Areas.status`): ordningen åt den som är ny och åt de andra. Tomma när världen är full."""
     if status["kaptener"] >= status["max"]:
         return {"ny": [], "van": []}
-    phase = (status.get("varlden") or {}).get("lage")
+    world = status.get("varlden") or {}
+    phase = world.get("skede") or world.get("lage")             # `lage` är för sidor från före överenskommelsen (E3)
     return {"ny": ranked(status["omraden"], phase, True), "van": ranked(status["omraden"], phase)}
 
 

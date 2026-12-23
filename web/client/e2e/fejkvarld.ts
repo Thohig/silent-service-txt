@@ -19,7 +19,16 @@ export const KARTAN = { area: "norska", own: "K-8", date: "26 oktober 1962", pha
   { name: "B-36", area: "karibien", to: null, told: "den 26, kl. 14.00" }, { name: "B-59", area: "karibien", to: null, told: "den 26, kl. 14.00" },
   { name: "K-14", area: "norska", to: null, told: "den 26, kl. 14.00" }, { name: "K-21", area: "norska", to: "clyde", told: "den 26, kl. 17.30" }] };
 
-export interface Fejk { order: string[]; resa(kvar: number): void }
+/** Slutrapportens facit (SF1), som `sim/facit.py` skriver det. */
+export const FACIT = { rubrik: "K-8 är förlorad", plats: "Norska havet, sydvästra delen", tid: "14:32", orsak: "sänkt av sjunkbomber", forlust: true, ledde: [],
+  rader: [
+    { kl: "13:41", text: "En jagare hörde K-8 med sin sonar, på 3,9 sjömil. Båten gick på 60 meter, 14 knop, och propellern kaviterade.", trodde: "Hördes aldrig ombord dittills." },
+    { kl: "14:02", text: "Jagaren fick eko på K-8 med sin sonar, på 1,5 sjömil. Båten gick på 120 meter, 6 knop.", trodde: "Ombord var det S-1, jagare, ångturbiner, två axlar. Plottet sa 4,0 sjömil, sant 1,5." },
+    { kl: "14:31", text: "En sjunkbomb gick av fem meter från skrovet, på 120 meter. Sex sjunkbomber hade då skadat skrovet.", trodde: "Plottet sa 0,9 sjömil, sant 0,1." }],
+  sista: [{ s: 0.5, djup: 180, text: "Sjunde: vattnet är över durken. Vi stänger luckan.", ljud: "knak" }, { s: 2, djup: 320, text: "Femte svarar inte.", ljud: "knak" },
+    { s: 3.5, djup: 510, text: "", ljud: "" }] };
+
+export interface Fejk { order: string[]; resa(kvar: number): void; sluta(facit?: unknown): void }
 
 /** mer: ändrar sändningens vyer innan den går (ett annat läge ombord). */
 export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => void = () => {}): Promise<Fejk> {
@@ -40,6 +49,14 @@ export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => 
       ws.send(JSON.stringify(p));
     });
   });
-  return { order, resa: (kvar) => skicka(JSON.stringify({ overfart: { fran: "norska", till: "clyde", bat: "K-8", resa_s: 60, kvar_s: kvar,
+  const sluta = (facit: unknown = FACIT) => {
+    const p = JSON.parse(f.pushes[1]!) as { push: Record<string, any> };
+    p.push["ev"] = [{ __c: "sim.events:GameEnded", f: { t: 100, outcome: "lost", summary: { outcome: "lost", text: "Båten är borta. Ingen kom upp.",
+      story: ["Den 26 oktober började K-8 patrullen."], cause: "sänkt av sjunkbomber", clock: "14:32:00", detected: 1, charges: 6, reports_sent: 0, torpedoes: 0,
+      nuclear: false, hull: 0, session: { rows: [], events: [] }, radio: null, council: [], war: null, facit } } }];
+    p.push["s"] = { ...p.push["s"], over: true };
+    skicka(JSON.stringify(p));
+  };
+  return { order, sluta, resa: (kvar) => skicka(JSON.stringify({ overfart: { fran: "norska", till: "clyde", bat: "K-8", resa_s: 60, kvar_s: kvar,
     vantar: false, rader: ["K-8 går från Norska havet till Firth of Clyde.", "Starpom har befälet och väcker er när vi är framme."] } })) };
 }

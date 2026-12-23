@@ -233,6 +233,15 @@ till den. Inget nytt sparas om spelaren: klienten minns om han haft en båt och 
 - Kaptenen får veta det en gång, nästa gång han går in i något hav: `{"error": "er plats i Karibien har gått till en annan
   kapten …", "borta": {"omrade", "bat"}}`. Klienten visar det i menyn, och han väljer hav. Området säger till med ramen `t`
   när havet är sparat, och lobbyn minns det i `$STATE_DIRECTORY/overgivna.json` (0600, nyckelns SHA-256, högst 500).
+- Samma besked, med `slut` och `facit`, får den vars båt slutade medan han var borta (SF1, i passen sedan V4; `Area._lost_away`), en gång.
+  Också den som var ombord men inte läst klart: klienten kvitterar sista bladet (`{"op": "sedd", "sedd": n, "slut": true}`, `Area.end_seen`), och beskedet i
+  menyn med `sett: true` nästa gång hen går in. Klienter som inte skickar `kvitterar: true` i `enter` (äldre) räknas som förut.
+  Den som kommer tillbaka efter ett avbrott (`igen`) till en båt som slutat får ingen ny (`app.BOAT_ENDED`).
+  Laddas sidan om medan slutet visas väntar lobbyn på havets besked (högst 8 s, `Server._settled`) innan den svarar något annat, också en hemkallad kapten.
+- **En ny båt efter slutet** (SF1, `server/nybat.py`): området säger var en båt slutade (ramen `n`), och lobbyn minns det i `slut.json` (0600: nyckelns
+  SHA-256, havet, platsen, tiden) i 24 h. I samma hav går den nya båten in minst 30 nm därifrån (`undvik` till området, `entry.AVOID_NM`, i journalen
+  som `undvik`). Når havet inte så långt (Clyde, packisen) är det stängt för honom i 2 h: `{"error": …, "stangt": {"omrade", "till"}}`. Är inget
+  annat hav öppet med plats åt honom släpps han in ändå, så långt bort som möjligt. Gäller inte en lämnad eller övergiven båt, en överfart eller världens slut.
 - Beskedet prövas när spelaren väljer hav, igen när ordern går till området, och av området självt (ramen `b`): tas platsen
   medan han är på väg in får han beskedet och ingen ny båt. Har han en levande båt någonstans är beskedet gammalt, till
   exempel när området inte hann skicka det förrän det öppnades nästa gång. Då stryks det och stoppar honom inte.

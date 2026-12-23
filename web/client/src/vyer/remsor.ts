@@ -2,6 +2,7 @@
 // (ui/telegram.py): rubriken på rött fält med ryskan till vänster och svenskan till höger, texten under som
 // maskinskrivet papper. Stäben, stämplarna och stämpeln per scenario och rum står i ord.json (web/exportera.py);
 // test/loggbok.test.ts prövar texterna mot terminalens i fixturen.
+import { arFacit, facitrader } from "./slutet";
 import ORD from "../ord.json";
 import { el } from "../dom";
 import { heltal, nm } from "../format";
@@ -107,7 +108,7 @@ export function slutrader(s: Sammanfattning): Rad[] {
     ["Sjunkbomber som detonerade", String(s["charges"])],
     ["Rapporter sända till Moskva", String(s["reports_sent"])],
     ["Torpeder avfyrade", String(s["torpedoes"])],
-    ["Skrovets skick", procent(Number(s["hull"]))],
+    ["Skrovets skick", procent(Math.max(0, Number(s["hull"])))],
   ];
   if (s["nuclear"]) rader.push(["Kärnladdning", "använd"]);
   if (s["own_sunk"]) rader.push(["Egna ubåtar sänkta", String(s["own_sunk"])]);
@@ -147,7 +148,7 @@ export function slutrader(s: Sammanfattning): Rad[] {
     | null | undefined) ?? []) {
     const dag = e.day <= 31 ? `${e.day} oktober` : `${e.day - 31} november`;
     const vem = e.boats.length ? `, utlöst av ${e.boats.join(" och ")} (skarpa skott: ${e.shots}, sänkta fartyg: ${e.sunk})` : "";
-    rader.push([e.phase === "kris" ? "Krisen kom" : "Kriget kom", `den ${dag} kl ${e.clock}${vem}`]);
+    rader.push([e.phase === "kris" ? "Krisen kom" : e.phase === "avtal" ? "Krisen löstes" : "Kriget kom", `den ${dag} kl ${e.clock}${vem}`]);
   }
   // båtarna som gick upp på jagarnas övningsladdningar (B1)
   for (const c of (s["calms"] as { day: number; clock: string; boat: string }[] | null | undefined) ?? []) {
@@ -161,12 +162,17 @@ export function slutrader(s: Sammanfattning): Rad[] {
 export function slutrapport(nyckel: string, order: string, s: Sammanfattning): HTMLElement {
   const tabell = (rader: Rad[], cls = "") => el("table", cls, ...rader.map(([a, b]) => el("tr", "", el("th", "", `${a}:`), el("td", "", b))));
   const del = el("div", "slutrapport", donesenie(nyckel, order), el("div", "slutlinje"));
+  if (arFacit(s["facit"])) del.append(facitrader(s["facit"]));         // vad som ledde dit (SF1)
   const berattelse = s["story"] as string[] | undefined;            // starpoms patrullrapport (B1)
   const vem = s["outcome"] === "lost" ? "Ur loggboken" : "Starpoms rapport";
   if (berattelse?.length) del.append(el("div", "patrullrapport", `${vem}: ${berattelse.join(" ")}`));
   del.append(el("div", "sluttext", String(s["text"] ?? "Spelet är slut.")));
   if (s["cause"]) del.append(el("div", "orsak", `Orsak: ${s["cause"]}.`));
   del.append(tabell(slutrader(s), "slutrader"));
+  const kamrater = s["fleet"] as { boat: string; area: string; text: string }[] | undefined;       // epokens slut (KM1)
+  if (kamrater?.length) {
+    del.append(el("div", "slutrubrik", "Båtarna i epoken"), tabell(kamrater.map((k) => [`${k.boat}, ${k.area}`, k.text]), "kamrater"));
+  }
   const session = s["session"] as { rows?: Rad[]; events?: Rad[] } | undefined;
   if (session?.rows?.length) del.append(el("div", "slutrubrik", "Patrullens förlopp"), tabell(session.rows, "forlopp"));
   if (session?.events?.length) {

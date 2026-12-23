@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 
 import numpy as np
 
-from . import acoustics
+from . import acoustics, facit
 from .entities import Emission, Transient, Vessel
 from .environment import Environment
 from .geo import angle_diff, bearing_to, distance
@@ -206,7 +206,10 @@ class World:
                 ice_contact(self, b, prev, dt)
             ice_sounds(self)
         for b, prev in zip(self.boats, prevs):
+            speed = b.state.speed
             bottom_contact(self, b, prev)
+            if b.sys.hull_stop is not None and b.sys.hull_stop[0] == self.time and b.sys.hull_stop[2] == "bottom":
+                facit.note(self, b, "grund", kn=round(speed, 1))        # farten in: båten står still nu
         for b in self.boats:
             ship_contact(self, b)
 

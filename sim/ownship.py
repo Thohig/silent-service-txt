@@ -10,7 +10,7 @@ import math
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from . import acoustics, damage, trim
+from . import acoustics, damage, facit, trim
 from .damage import DamageState
 from .entities import Transient, Vessel
 from .periscope import wave_height_m, wave_period_s
@@ -623,6 +623,8 @@ class OwnShip(Vessel):
         self._groan_step(world, st, s, now, dt)
         # skrovet nöts under det konstruerade provdjupet (inte det sänkta: det gav en ond cirkel, jagad frö 63:
         # en träff sänkte provdjupet till 180 m under oss på 237, skrovet nöttes, provdjupet sjönk och skrovet brast)
+        if st.depth > self.test_depth() and not self.sunk:
+            facit.note(world, self, "djup", prov=round(self.test_depth()))
         if st.depth > TEST_DEPTH:
             s.hull -= (st.depth - TEST_DEPTH) / 100.0 * 0.0015 * dt
             if now - s._last_creak >= 60:
@@ -655,6 +657,6 @@ class OwnShip(Vessel):
                      else "sänkt av jagarens kanoner" if s.hull <= 0 and now - s.dmg.last_shell_t <= 10
                      else "torpederad" if s.hull <= 0 and self.id in world.mission.get("boats_torpedoed", {})
                      else "skrovet brast" if s.hull <= 0 else "vattenfylld")
-            world.end("lost", cause=cause, boat=self.id)
+            world.end("lost", cause=facit.lost_cause(world, self, cause), boat=self.id)
         elif s.smoke >= 1.0:
             world.end("lost", cause="besättningen kvävd av röken", boat=self.id)

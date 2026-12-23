@@ -30,7 +30,7 @@ import random
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from . import acoustics
+from . import acoustics, facit
 from .entities import Vessel
 from .geo import bearing_to, distance, norm360
 from .ship import ShipState
@@ -228,6 +228,7 @@ class SubmarineAI:
                                   own.state.y + self.rng.gauss(0, err),
                                   own.depth + self.rng.gauss(0, 15), err, now)
             self.datums = [d for d in self.datums if now - d.t <= 180] + [self.datum]
+            facit.found(world, own, "hörde", self.vessel)
             if self.state not in ("trail", "shadow"):
                 world.mission["us_sub_contact"] = world.mission.get("us_sub_contact", 0) + 1
                 self.state = "trail"

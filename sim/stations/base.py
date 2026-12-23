@@ -246,6 +246,10 @@ class Station:
         """Systemtavlans element (sim.systems) ur stationens egna instrument."""
         return []
 
+    def heard_as(self, vessel_id: str) -> str | None:
+        """Beteckningen stationen gett ljudkällan, eller None (sonar). Bara för facit (`sim/facit.py`, `Game._note_beliefs`)."""
+        return None
+
     def overview_items(self) -> list:
         """Översiktens element (sim.overview) ur stationens kunskap och egna instrument."""
         return []
