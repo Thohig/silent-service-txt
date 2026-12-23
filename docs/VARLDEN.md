@@ -92,16 +92,14 @@ Det här är vad en bestående värld ger som scenarierna inte kan:
 ## 6. Fred, kris och krig: epoken
 
 *Byggt i planens 7.8 (2026-12-22): `docs/system/scenarier.md`, Epoken. Ett enda skott tippar aldrig krisen.
-Haven börjar på olika dagar sedan K1: Clyde den 20 oktober i fred, Barents den 24, Karibien den 26 och Norska havet den 27 i
-kris (kaptenens beslut 2026-12-22).*
+Sedan V1 (`docs/PLAN_EN_VARLD.md`, kaptenens beslut 2026-12-22) har alla haven ett läge: världen börjar den 21 oktober i fred.*
 
 - **Världens tillstånd** är fred, kris eller krig, inte scenariots. Kalendern för krisen framåt (som
   oktober 1962), och det spelarna gör flyttar den: en sänkt fiende i fred höjer krisen kraftigt för alla;
   en avslöjad båt nära Kuba likaså.
 - **Krig** är när staben säger det. Då gäller `anfall`, och fredens fråga före skarpt skott faller bort.
-- **Kärnladdningen avslutar epoken** för alla. Världen börjar om på havets startdag i oktober med nya frön. Ett tydligt slut
-  för alla är ärligt mot 1962, och det står i menyn innan man går in. Detsamma om krisen löses: epoken tar
-  slut, och nästa börjar.
+- **Kärnladdningen** avslutar bara skyttens patrull (V1; förut epoken för alla): i en värld med fyra hav skulle en spelare annars
+  ta slut på allas. Den räknas som en allvarlig händelse, som aldrig tippar läget ensam.
 - **Inte slumpat:** krisens kalender är fast per epok och flyttas bara av vad som händer (riktlinjen mot
   slumpade kriser håller).
 

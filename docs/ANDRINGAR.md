@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – En värld V1: ett läge i alla haven
+
+- **I spel:** de fyra haven har samma läge. Världen börjar den 21 oktober 1962 i fred (kl 19.00 UTC, lokal tid i varje hav),
+  krisen kommer den 22 och kriget den 28. Skjuter kaptenerna skarpt kan det gå fortare, i vilka hav de än är: två kaptener eller
+  tre händelser inom ett dygn, aldrig ett enda skott, och högst ett steg per dygn. Självförsvar räknas inte längre.
+- **Skott i ett annat hav** kommer som ett telegram utan båtens namn, högst var tredje timme. Slutrapporten säger vilka som
+  utlöste krisen och kriget, och i vilket hav ("K-114 i Norska havet").
+- **Kärnladdningen** avslutar bara skyttens patrull, inte världen. **Världens slut** är en vecka efter krigsutbrottet, för alla
+  haven: ett dygn före kallar staben hem alla båtar. Kaptener i ett öppet hav får spela klart i högst en timme. Den vars båt låg i ett stängt hav får veta varför den är
+  borta, vart han än går. Att alla båtar i ett hav slutat avslutar inte världen.
+- **Menyn** säger världens läge och datum, om slutet är nära och hur den förra världen slutade.
+- **Var:** `server/varldslaget.py` (ny: läget, filen, första gången, återskapandet), `server/omrade.py` (ramen `v`, ordern
+  `varlden`, områdesfil 9), `sim/epok.py` (världstiden, `tips`, ledda epoker), `campaign.WorldTheatre.world_state`,
+  `Readiness.hear`, `kalibrering/spela_upp.py`, `sparprov.py`. `docs/SERVER.md` (Den gemensamma världen).
+- **Vid utläggningen:** haven från förut kopieras till `fore-varlden/` och börjar om i den nya världen; båtar på väg mellan hav
+  följer med. Scenariernas fingeravtryck är oförändrat.
+
 ## 2026-12-22 – Order med ett klick: mätarna och åtta knappar
 
 - **I spel (webbklienten):** gyrot, djupmätaren, fartmätaren och telegrafen tar order med ett klick, i översikten och i den stora
