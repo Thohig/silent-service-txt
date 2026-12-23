@@ -876,6 +876,7 @@ class OfficerStation(FreighterMixin, TailMixin, DuelMixin, BarometerMixin, Stati
             self._photo_task_watch()
             self._freighter_watch()
             self._escape_watch()
+            self._task_time_watch()
             self._tail_watch()
             self._duel_watch()
         if self.photo_done_t is not None and self.now >= self.photo_done_t:

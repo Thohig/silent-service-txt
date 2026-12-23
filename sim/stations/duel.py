@@ -9,7 +9,8 @@ import math
 
 from .. import phrases
 from .. import russian as R
-from ..duellen import DUELS, EXERCISE
+from ..duellen import DUELS, EXERCISE, TAIL
+from ..events import TasksOrdered
 from ..fmt import fmt_course, nm
 from ..geo import angle_diff, bearing_to, distance
 from ..reports import Quality
@@ -42,6 +43,9 @@ PHRASES = {
     + ("båten vi övar mot" if d["exercise"] else "ubåten vi söker") + ". "
     + ("Enligt plottet bör den ligga" if d["solution"] else "Sista bäringen var")
     + f" {'i ' if d['solution'] else ''}{fmt_course(d['course'])}. Föreslår att vi går dit.",
+    "off.task_time_out": lambda d: "Kapten, vakthavande. Tiden i ordern är ute. "
+    + {EXERCISE: "Övningen är slut.", TAIL: "Vi söker inte efter skuggaren längre."}.get(d["task"], "Vi avbryter sökandet efter ubåten.")
+    + " Vi patrullerar tills staben hör av sig vid nästa sambandstillfälle.",
 }
 phrases.register(PHRASES)
 
@@ -52,12 +56,22 @@ RU_PHRASES = {
     "off.suggest.duel_search": lambda d: f"{_OFF} Предлагаю следующий галс поиска, курс {R.course(d['course'])}.",
     "off.suggest.duel_chase": lambda d: f"{_OFF} Потеряли {R.contact(d['designation'])}. Предлагаю идти к ней, "
     f"курс {R.course(d['course'])}.",
+    "off.task_time_out": lambda d: f"{_OFF} Срок по приказу истёк. " + ("Учение окончено. " if d["task"] == EXERCISE else "")
+    + "Продолжаем патрулирование до следующего сеанса связи.",
 }
 phrases.register_ru(RU_PHRASES)
 
 
 class DuelMixin:
     """Del av `OfficerStation`."""
+    def _task_time_watch(self) -> None:
+        """Tiden i ordern är ute: staben har avslutat uppgiften, och dess telegram hör vi först vid ett sambandstillfälle."""
+        k = self.game.knowledge
+        kind = next(iter(k.order_tasks & (DUELS | {TAIL})), None)
+        if kind is not None and k.order_until is not None and self.now >= k.order_until:
+            self.say("off.task_time_out", {"task": kind})
+            self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "vakthavande"))
+
     # i klassen: ett hav sparat före 9.6 har dem inte
     _duel_order_t = -1              # ordern sökbenen gäller
     _duel_leg = 0

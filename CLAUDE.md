@@ -167,6 +167,8 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   den som inget hör). Mät med `varld.py takt`.
   Karibiens egna (9.3): `frakt`, `linjen`, `jagad`; ombord `stations/freighter.py`, mät med `kalibrering/karibiens_uppdrag.py`.
   Clydes egna (9.4): `inspelning`, `fyrar`; ombord `stations/navigation/staff_tasks.py` (väntläget), mät med `kalibrering/clydes_uppdrag.py`.
+  Norska havets egna (9.6, `sim/norska.py`): `svansen`, `duell`, `övningsduell` (två kaptener, `Task.rival`); ombord `stations/tail.py`,
+  `stations/duel.py`; rätt ubåt avgörs ombord och hos staben av samma funktion (`sim/duellen.py`), mät med `kalibrering/norska_uppdrag.py`.
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i
   `campaign.WorldTheatre` (`Assignment.transfer`), order och frågan i passet i `stations/passage.py`, packningen (rena
   JSON-värden) i `scenario/inpassering.py`, och båtarna på väg i `server/overfarter.py`. Bara i `World.separate`. Nytt som ska

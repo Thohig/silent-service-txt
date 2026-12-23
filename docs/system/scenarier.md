@@ -752,6 +752,25 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     rapporten, som då säger vilka fyrar som lyser (`SentReport.lights`). Klart (`rapporterad`) när en rapport med två fyrar är
     sänd inom 4 nm från platsen (och rapportens osäkerhet). Ombord räknas det likadant (`near_lights_place`): fyrarna syns ofta redan där
     ordern kommer, men en fix eller rapport därifrån löser inget. Missat efter klockslaget i ordern, senast i gryningen.
+- **Norska havets uppdrag** (9.6, 2026-12-23; `sim/norska.py`, ombord `sim/stations/tail.py`, `sim/stations/duel.py` och radion): tre
+  egna slag. Rätt ubåt avgörs av samma funktion ombord och hos staben (`sim/duellen.is_quarry`), på det som står i rapporten.
+  - *Svansen* (`svansen`; fred, kris och krig, aldrig som första order eller på begäran, högst en per 3 h): en amerikansk atomubåt läggs i
+    vår döda sektor, om vi går minst 3,5 knop. Vakthavande föreslår en gir på 100° och smygmotorn (djup 50, fart 3), en ny gir efter 10 min, och
+    bort från en ubåt vi hör. Klart (`undkom`) när vakthavande säger att vi är fria: tysta i 20 min (35 i krig) utan att höra den eller vara
+    jagade, och girat minst 45° sedan ordern. Staben går efter det beskedet (`mission["shaken"]`) och räknar inget själv; missat efter 3 h.
+    I krig anfaller den om den har oss 25–35 min efter att ordern nått båten (eller efter krigsutbrottet), i fred och kris aldrig.
+    Medan ordern gäller väntar ingen en lägesrapport.
+  - *Duellen* (`duell`; fred, kris och krig, aldrig som första order: den som just gått in ska hinna orientera sig): en amerikansk atomubåt vaktar en ruta på ± 2 nm (scenariots är ± 4: den hörs på ~1,5). Vakthavande
+    föreslår vägen dit, sökben runt platsen på smygmotorn under skiktet, och kursen till en ubåt vi tappat; radion föreslår rapporten, också på en
+    dålig lösning om läget är känt på 2 nm, och på ett fynd som är högst 2 h gammalt. Klart (`rapporterad`) när rapporten bär en ubåt klassad "atomdriven", inte sovjetisk,
+    inom 10 nm från platsen; staben svarar inom en minut, också när det är fel ubåt. Missat efter 3 h. I krig får den sänkas, men den skjuter bara om den hört
+    oss skjuta, som områdets andra jaktubåtar.
+  - *Övningsduellen* (`övningsduell`; fred och kris, två kaptener inne utan uppdrag, 6–24 nm isär): båda får ordern vid samma tillfälle, med
+    den andras namn och en mötesplats mitt emellan. Den som först rapporterar den andra har vunnit. En "trolig ubåt" räcker där, och staben, som vet var
+    dess egna båtar är, säger till om det är fel ubåt. Oavgjort efter 4 h; inställd när kriget kommer eller den andra kaptenen varit borta i 15 min. Inga vapen.
+  - Ordern säger hur länge den gäller (`Knowledge.order_until`). Då säger vakthavande själv att tiden är ute och ordern blir patrull
+    (`off.task_time_out`); stabens telegram hörs först vid ett sambandstillfälle.
+  - När ett uppdrag är avgjort går ubåten hem utan att skjuta och upplägget är slut (`_norska_home`).
 - **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
   flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,
   `start_clear_nm` till fientliga fartyg (12 nm; till en jaktubåt räcker 4 nm, `RETURN_CLEAR_NM`, men det kravet går före

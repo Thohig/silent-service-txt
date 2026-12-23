@@ -124,6 +124,18 @@ def test_the_tail_starts_counting_when_the_radio_takes_the_order():
     assert t.t_done >= w.time + TAIL_MAX_S
 
 
+def test_when_the_war_comes_the_tail_waits_as_long_as_after_an_order():
+    sea, games, th, t = _tail()
+    w, g = sea.world, games[0]
+    _tell(th, w, g, t)
+    th._tail_told(w, t)
+    w.time += 3600
+    th.at_war = True
+    _judge(th, w, g)
+    ai, = th._tail_ais(w, t)
+    assert not ai.provoked and ai.shadow_until >= w.time + TAIL_ATTACK_MIN[0] * 60
+
+
 def test_the_crew_decides_when_we_are_free_and_the_staff_agrees():
     """Samma villkor ombord och hos staben: staben räknar inte själv, och den andra båten löser inget."""
     sea, games, th, t = _tail()
@@ -226,6 +238,43 @@ def test_the_report_of_the_submarine_solves_the_duel(phase):
     assert _result(th, g) == "rapporterad"
     text = [th._text(w, g.boat, a, m) for m in a.queue if isinstance(m, TaskReply)]
     assert text[-1].flags == {"tasks": ("patrull",)}
+
+
+@pytest.mark.parametrize("phase", PHASES)
+def test_the_submarine_in_the_duel_does_not_shoot_first(phase):
+    sea, games, th, t = _duel(phase)
+    w, g = sea.world, games[0]
+    ai, = th._tail_ais(w, t)
+    _tell(th, w, g, t)
+    ai.trail_t = w.time
+    w.time += 2 * 3600
+    _judge(th, w, g)
+    th.subs.step(w, False)
+    assert ai.roe == "observe" and not ai.provoked
+    ai.roe = "evade"                            # den hörde oss skjuta
+    th.subs.step(w, False)
+    assert ai.roe == "attack"
+
+
+@pytest.mark.parametrize("make", [_tail, _duel, None])
+def test_the_crew_ends_the_task_when_the_time_in_the_order_is_out(make):
+    """Staben avslutar på samma klockslag, men dess telegram når oss först vid ett sambandstillfälle."""
+    sea, games, th = make()[:3] if make else _exercise()
+    w, g = sea.world, games[0]
+    a = th.assignment(g.boat)
+    if a.task is None:
+        _tell(th, w, g, next(t for t in th.tasks if t.kind in (TAIL, DUEL)))
+    k, off, out = g.knowledge, g.station(OfficerStation), []
+    off.say = lambda type_, data, **kw: out.append(type_)
+    tasks, until = k.order_tasks, k.order_until
+    w.time = until - 1
+    off._task_time_watch()
+    assert k.order_tasks == tasks and not out and a.task is not None
+    w.time = until
+    off._task_time_watch()
+    assert k.order_tasks == {"patrull"} and k.order_until is None and out == ["off.task_time_out"]
+    th._judge_for(w, g.boat, a)
+    assert _result(th, g) in ("missad", "oavgjord")
 
 
 def test_another_boats_report_does_not_solve_our_duel_and_time_ends_it():
@@ -336,6 +385,13 @@ def test_the_war_calls_off_the_exercise():
 
 
 # ------------------------------------------------------------------ allmänt
+@pytest.mark.parametrize("phase", PHASES)
+def test_no_submarine_is_laid_out_for_the_one_who_just_came_in(phase):
+    for seed in range(1, 9):
+        _, games, th = _sea("norska", seed=seed, boats=2, phase=phase, awake=1)
+        assert th.assignment(games[0].boat).task.kind not in (TAIL, DUEL, EXERCISE)
+
+
 def test_other_seas_have_none_of_them():
     sea, games, th = _sea("clyde", boats=2, awake=2)
     w, g = sea.world, games[0]
@@ -360,6 +416,7 @@ CASES = [
     ("off.suggest.duel_search", {"exercise": True, "first": False, "course": 5, "speed": None, "depth": None}),
     ("off.suggest.duel_chase", {"exercise": True, "designation": "S-5", "solution": True, "course": 193}),
     ("off.suggest.duel_chase", {"exercise": False, "designation": "S-5", "solution": False, "course": 193}),
+    *(("off.task_time_out", {"task": t}) for t in (TAIL, DUEL, EXERCISE)),
     ("off.tail_free", {"minutes": 21, "heard": True}), ("off.tail_free", {"minutes": 21, "heard": False}),
 ]
 
