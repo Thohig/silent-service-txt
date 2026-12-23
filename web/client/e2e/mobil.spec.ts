@@ -1,6 +1,6 @@
 // Mobilvyn (MV1) med pekskärm i telefonstorlek, i Chromium och WebKit, stående och liggande (projekten telefon-*). En
 // emulerad telefon är ingen riktig telefon: tangentbordet, hörnen och batteriet provas för hand.
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { JAKT_PORT, SERVER_PORT } from "../playwright.config";
 import { DOD_SERVER, felPaSidan, stilla } from "./hjalp";
 import { Ledning } from "./ledning";
@@ -11,6 +11,14 @@ async function flik(p: Page, namn: string): Promise<void> {
 }
 const logg = (p: Page) => p.locator(".mobilspel section.logg");
 const topp = (p: Page, f: string) => p.locator(`.topp .t-${f}`);
+
+/** Rulla fram knappen, låt den stå still och tryck. Playwright rullar annars i samma ögonblick som den trycker, och ett tryck
+ *  på det som just flyttat räknas inte (tryck.ts). */
+async function tryck(p: Page, knapp: Locator): Promise<void> {
+  await knapp.scrollIntoViewIfNeeded();
+  await stilla(p);
+  await knapp.tap();
+}
 
 async function skriv(p: Page, t: string): Promise<void> {
   await flik(p, "Läget");
@@ -76,8 +84,7 @@ test("ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten", asyn
   await ny.getByRole("button", { name: "Ge order" }).tap();
   await expect(ny).toHaveCount(0);
   await expect(topp(page, "kurs")).toContainText("▸ 090", { timeout: 15_000 });
-  await stilla(page);
-  await page.getByRole("button", { name: "Halv 10" }).tap();
+  await tryck(page, page.getByRole("button", { name: "Halv 10" }));
   await expect(topp(page, "fart")).toContainText("▸ 10", { timeout: 15_000 });
 
   await flik(page, "Karta");
@@ -103,13 +110,11 @@ test("ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten", asyn
 
   await flik(page, "Hytten");
   await expect(page.locator(".hytt .rader")).toContainText("Ni har befälet.");
-  await page.getByRole("button", { name: "Lämna befälet" }).tap();
+  await tryck(page, page.getByRole("button", { name: "Lämna befälet" }));
   await expect(topp(page, "befal")).toContainText("Starpom", { timeout: 15_000 });
   await expect(page.locator(".hytt .rader")).toContainText("Ni kan lägga undan telefonen.");
   await matten(page);
-  await page.getByRole("button", { name: "Ta befälet" }).scrollIntoViewIfNeeded();
-  await stilla(page);
-  await page.getByRole("button", { name: "Ta befälet" }).tap();
+  await tryck(page, page.getByRole("button", { name: "Ta befälet" }));
   await expect(topp(page, "befal")).toContainText("Ni", { timeout: 15_000 });
   // eld, salva, kärnladdning och nödblåsning är aldrig knappar
   for (const f of ["Läget", "Styr", "Karta", "Kontakter", "Hytten"]) {
@@ -207,7 +212,7 @@ test("menyn och världen på telefonen", async ({ page }) => {
   await page.getByRole("button", { name: "Gå ombord" }).tap();
   await befalet(page);
   await flik(page, "Hytten");
-  await page.getByRole("button", { name: "Till menyn" }).tap();
+  await tryck(page, page.getByRole("button", { name: "Till menyn" }));
   await expect(page.getByRole("option", { name: "Fortsätt i Norska havet" })).toBeVisible();
   // världens läge i beskrivningen, och frågan om båten i ett annat hav, ryms
   await page.getByRole("option", { name: "Firth of Clyde", exact: true }).tap();
@@ -254,8 +259,7 @@ test("förbindelsen bryts mitt i en jakt: starpom tar över, och kaptenen kommer
     await expect(topp(page, "befal")).toContainText("Ni", { timeout: 15_000 });
     await expect(andra.locator(".platser")).toContainText("K-114: kapten");
     await expect(page.locator(".mobilspel")).toHaveAttribute("data-flik", "styr");        // där kaptenen var
-    await stilla(page);
-    await page.getByRole("button", { name: "Halv 10" }).tap();
+    await tryck(page, page.getByRole("button", { name: "Halv 10" }));
     await flik(page, "Läget");
     await expect(logg(page).locator(".rad.kapten").last()).toContainText("fart 10");
 
