@@ -24,7 +24,7 @@ sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 pe
 | Ordning | Steg | Uppdrag | Tid |
 |---|---|---|---|
 | 1 | **VK1–VK3** provköraren för haven, mätrapporter på grenen, ändringsloggen i småfiler | `uppdrag/verktyg.md` | 2–3 h |
-| 2 | **SL1** beredskap och stridslarm; **H1–H4** kaptenens hytt (ersätter kojen, sömnen, mässen och kortspelet) | `uppdrag/stridslarm.md`, `uppdrag/hytten.md` | 3–5 h |
+| 2 | **H1–H4** kaptenens hytt (ersätter kojen, sömnen, mässen och kortspelet) | `uppdrag/hytten.md` | 3–5 h |
 | 2 | Radio Moskvas tolv sändningar inspelade i radiohytten: inspelningen på en Mac (`web/spela_in_radio.py`, rösten finns bara där), resten med hytten | | 1 h |
 | 2 | **IN1** "Gå in i världen": ett enda val på startmenyn, staben väljer havet; efter SP1–SP3 | `uppdrag/intradet.md` | 1–2 h |
 | 3 | **E3** krisen dag för dag, **KM1** nyheter om kamraterna, **KM4** tiden, **SF1** slutet ur facit | `uppdrag/kamraterna.md`, `uppdrag/slutet.md` | 5–7 h |
