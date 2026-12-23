@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 
+from ..advice import Level
 from .. import phrases
 from .. import russian as R
 from ..duellen import DUELS, EXERCISE, TAIL
@@ -29,6 +30,8 @@ OFF_DEG = 25.0
 ANSWER_S = 10 * 60               # så länge väntar vi på stabens svar på rapporten
 CHASE_S = 25 * 60               # en ubåt tappad så nyss söker vi upp
 CHASE_EVERY_S, SEARCH_EVERY_S, GO_EVERY_S = 5 * 60, 8 * 60, 10 * 60
+
+PLAN = ("off.suggest.duel", "nav.suggest.task")       # `follows`: vägen till rutan, sökbenen där och efterföljandet är en plan
 
 PHRASES = {
     "off.suggest.duel_go": lambda d: f"Kapten, vakthavande. {'Mötesplatsen' if d['exercise'] else 'Rutan'} i ordern ligger "
@@ -105,7 +108,8 @@ class DuelMixin:
             c = round(course) % 360
             if abs(angle_diff(c, s.ordered_course)) > OFF_DEG and nav.course_safe(c):
                 self.suggest("duel_chase", "off.suggest.duel_chase", {"designation": tr.designation, "course": c, "solution": solved,
-                                                                       "exercise": exercise}, order=f"kurs {c:03d}", cooldown=CHASE_EVERY_S)
+                                                                       "exercise": exercise}, order=f"kurs {c:03d}", cooldown=CHASE_EVERY_S,
+                             level=Level.MISSION, follows=PLAN)
             return
         r = distance(ex, ey, wp.x, wp.y)
         if r > SEARCH_NM:
@@ -125,7 +129,7 @@ class DuelMixin:
         parts = [f"kurs {c:03d}", *(["smygmotor", f"fart {SEARCH_KN}"] if fast else []), *([f"djup {depth}"] if depth else [])]
         self.suggest("duel_search", "off.suggest.duel_search",
                      {"course": c, "speed": SEARCH_KN if fast else None, "depth": depth, "exercise": exercise, "first": self._duel_leg == 0},
-                     order=", ".join(parts), cooldown=SEARCH_EVERY_S)
+                     order=", ".join(parts), cooldown=SEARCH_EVERY_S, level=Level.MISSION, follows=PLAN)
 
     def _duel_go(self, name: str, r: float, course: float, exercise: bool) -> None:
         """Navigatören föreslår vägen när ordern kommer, men tiger så länge plottet har ett hot, och i det här havet har det nästan
@@ -136,7 +140,8 @@ class DuelMixin:
             return
         self.suggest("duel_go", "off.suggest.duel_go",
                      {"range": r, "course": course, "speed": TRANSIT_KN if fast else None, "exercise": exercise},
-                     order=f"kurs mot {name}" + (f", turbin, fart {TRANSIT_KN}" if fast else ""), cooldown=GO_EVERY_S)
+                     order=f"kurs mot {name}" + (f", turbin, fart {TRANSIT_KN}" if fast else ""), cooldown=GO_EVERY_S,
+                     level=Level.MISSION, follows=PLAN)
 
     def _duel_point(self, wp, exercise: bool) -> tuple[float, float]:
         i = self._duel_leg % POINTS

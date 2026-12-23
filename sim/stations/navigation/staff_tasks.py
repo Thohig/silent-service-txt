@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 
+from ...advice import Level
 from ...events import TasksOrdered
 from ...geo import distance, norm360
 from ...knowledge import Waypoint
@@ -110,7 +111,7 @@ class StaffTaskMixin:
                      {"range": r, "side": RECORD_SIDE_NM, "minutes": round(-late / 60), "quiet": quiet,
                       "depth": RECORD_DEPTH_M},
                      order=f"{'smygmotor' if quiet else 'turbin'}, djup {RECORD_DEPTH_M}, väntläget",
-                     cooldown=0 if new else RECORD_SUGGEST_S)
+                     cooldown=0 if new else RECORD_SUGGEST_S, level=Level.MISSION)
 
     def _record_speed(self, d: float) -> float:
         """Farten dit: i tid, tyst, och aldrig så att propellern kaviterar."""
@@ -150,7 +151,7 @@ class StaffTaskMixin:
         parts = (["smygmotor"] if turbine else []) + ([f"djup {RECORD_DEPTH_M}"] if deep or shallow else [])
         self.suggest("record_ready", "nav.suggest.record_ready",
                      {"creep": turbine, "depth": RECORD_DEPTH_M if deep or shallow else None},
-                     order=", ".join(parts), cooldown=RECORD_SUGGEST_S)
+                     order=", ".join(parts), cooldown=RECORD_SUGGEST_S, level=Level.MISSION, follows="nav.suggest.record")
 
     # --- fyrarna -------------------------------------------------------------------
     def _lights_watch(self) -> None:
@@ -168,7 +169,8 @@ class StaffTaskMixin:
             return                          # på väg upp
         self.suggest("lights_up" if up else "lights_fix", "nav.suggest.lights", {"up": up},
                      order=slow + ("periskopdjup" if up else "fix"),
-                     cooldown=LIGHTS_UP_S if up else LIGHTS_SUGGEST_S)
+                     cooldown=LIGHTS_UP_S if up else LIGHTS_SUGGEST_S, level=Level.MISSION,
+                     follows="nav.suggest.lights")
 
     def lights_done(self) -> bool:
         """Har vi sedan ordern en fix på så många fyrar som staben vill ha, tagen vid stabens plats? Fyrarna syns långt: en fix

@@ -385,7 +385,7 @@ class IceMixin:
             if s.ordered_depth < self._ice_to and not (self.own.surfaced and self.lead_here()):
                 doing = self.vak is not None or isinstance(self.steer, Lead)
                 self.suggest("ice_stop", "nav.suggest.ice_stop", {"depth": SAFE_ICE_DEPTH, "goes_on": doing},
-                             order=f"djup {SAFE_ICE_DEPTH}", cooldown=120, alarm=True, alarm_backoff=True)
+                             order=f"djup {SAFE_ICE_DEPTH}", cooldown=120, alarm=True, alarm_backoff=True, level=Level.SAVE)
 
     def ice_first(self) -> bool:
         """Ligger vi i isen grundare än kölarna, med vatten nog att gå under dem? Då djupet först och farten sedan."""
@@ -465,7 +465,7 @@ class IceMixin:
                 d = {"name": wp.name, "range": r, "course": bearing_to(self.est_x, self.est_y, x, y)}
         kn = STILL_SLOW_KN if s.depth < LEAD_DEEP_M or wp is not None and not d else STILL_KN
         order = (f"kurs mot {d['name']}, " if d else "") + f"fart {kn}"
-        if self.suggest("still", "nav.suggest.still", {"speed": kn, **d}, order=order, cooldown=180):
+        if self.suggest("still", "nav.suggest.still", {"speed": kn, **d}, order=order, cooldown=180, level=Level.ROUTINE, follows="nav."):
             self._still_order = order
 
     def _vak_stop(self) -> None:

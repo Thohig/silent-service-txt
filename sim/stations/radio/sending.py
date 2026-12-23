@@ -401,7 +401,7 @@ class SendingMixin:
         self.suggest("lights_report" if now else "lights_report_up", "radio.suggest.lights",
                      {"now": now, "n": len(r.lights), "seconds": r.duration_s, "risk": risk},
                      order="sänd kort rapport" if now else "periskopdjup",
-                     cooldown=REPORT_SUGGEST_S if now else 2 * REPORT_SUGGEST_S, quality=q)
+                     cooldown=REPORT_SUGGEST_S if now else 2 * REPORT_SUGGEST_S, quality=q, level=Level.MISSION)
 
     def _ice_sent(self) -> bool:
         """Har vi sedan ordern sänt en rapport som staben godtar (9.5): uppe genom isen, vid platsen i ordern?"""
@@ -424,7 +424,7 @@ class SendingMixin:
             return
         risk, q = self.risk(r.duration_s)
         self.suggest("ice_report", "radio.suggest.ice", {"seconds": r.duration_s, "risk": risk}, order="sänd kort rapport",
-                     cooldown=ICE_SUGGEST_S, quality=q)
+                     cooldown=ICE_SUGGEST_S, quality=q, level=Level.MISSION, follows=("nav.", "radio."))
 
     def _look_first(self, i: int, w0: int) -> bool:
         """Vid sambandstiden (3.10): en rundblick i periskopet före sändningen (flyg eller fartyg nära ser vi först).

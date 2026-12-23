@@ -249,7 +249,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             # i isen: först ned under kölarna, sedan kursen och farten (ur råken i 8 knop tog vi i isen varje gång)
             if self.suggest(f"task_dive_{name}", "nav.suggest.task_dive",
                             {"name": name, "range": r, "course": bearing_to(self.est_x, self.est_y, wx, wy), "depth": SAFE_ICE_DEPTH},
-                            order=f"djup {SAFE_ICE_DEPTH}", cooldown=cooldown):
+                            order=f"djup {SAFE_ICE_DEPTH}", cooldown=cooldown, level=Level.MISSION, follows=("nav.", "radio.")):
                 self._task_dive = name
             elif self.ship.ordered_depth >= SAFE_ICE_DEPTH:
                 self._task_dive = name          # redan på väg ned
@@ -270,7 +270,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                      {"name": name, "course": bearing_to(self.est_x, self.est_y, wx, wy),
                       "range": r, "sigma": wp.sigma(self.now) + self.uncertainty(),
                       "speed": TASK_TRANSIT_KN if transit else None, **({"slow": STILL_KN} if still else {})},
-                     order=order, cooldown=cooldown, level=Level.MISSION)
+                     order=order, cooldown=cooldown, level=Level.MISSION, follows="nav.suggest.task")
 
     def _task_dive_watch(self) -> None:
         """Under kölarna på väg till uppgiften: nu kursen och farten."""

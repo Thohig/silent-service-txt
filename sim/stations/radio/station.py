@@ -558,7 +558,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         elif st.depth >= SAFE_ICE_DEPTH - 1 and not self.game.queue.has_kind("suggest"):
             self._leave_t = None
             self.suggest("leave", "radio.suggest.leave", {"depth": round(st.depth), "speed": self._leave_kn, "deep": True},
-                         order=f"fart {self._leave_kn}", cooldown=0)
+                         order=f"fart {self._leave_kn}", cooldown=0, level=Level.ESCAPE, follows=("radio.", "nav."))
 
     def _leave_advice(self) -> None:
         """Rapporten är sänd: lämna platsen, så djupt botten och skrovet tillåter, och inte fortare än utan kavitation.
@@ -586,7 +586,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         from ..navigation.common import SAFE_ICE_DEPTH as ICE_DEPTH
         if depth is not None and depth >= ICE_DEPTH and self.game.station(NavigationStation).ice_first():
             # uppe i en råk: djupet först, ur den i fart tog vi i iskanten (9.5)
-            self.suggest("leave", "radio.suggest.leave", {**data, "ice": True}, order=f"djup {depth}", cooldown=0)
+            self.suggest("leave", "radio.suggest.leave", {**data, "ice": True}, order=f"djup {depth}", cooldown=0,
+                         level=Level.ESCAPE, follows=("radio.", "nav."))
             self._leave_t, self._leave_kn = self.now, kn
             return
         self.suggest("leave", "radio.suggest.leave", data,
