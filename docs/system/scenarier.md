@@ -789,10 +789,16 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     nej till ytläge ligger båten kvar, och frågan kommer igen var tionde minut. Larmet om att isen driver in kräver här en tydligt för tjock
     lodning (0,3 m över det vi kan bryta) eller tre i rad: nyisen i råken kan vara 0,8 m, och isekolodet visar fel på ett par decimeter.
   - *Ned först*: på periskopdjup eller i ytläge styr `sök råk` ingen kurs förrän kaptenen tar båten ned, och grundare än 45 m går den i 3 knop;
-    båda sägs i kvittensen, och navigatören föreslår djup 60 (`nav.suggest.lead_dive`). Stoppar en isköl båten går han själv ned till 60 m
-    och ligger stilla tills han är där (`_keel_watch`, en väg för `sök råk` och `vak`; `nav.lead.hit`, `nav.vak.hit`: dit igen en gång, sedan
-    släpper han öppningen). Isen trycker också ned det beordrade djupet, och då ger han djupordern på nytt. Uppe vid masterna, i ytläge eller när
-    djup 60 redan är föreslaget går han inte själv, han föreslår det (igen efter tio minuter). Kaptenens eget djup under tiden gäller. Kommer ordern på periskopdjup
+    båda sägs i kvittensen, och navigatören föreslår djup 60 (`nav.suggest.lead_dive`). Tar kaptenen båten grundare än 45 m under vägen saktar den
+    till 3 knop, och det sägs. Ur en råk eller från periskopdjup går båten inte framåt förrän den är under kölarna.
+  - *Stöten i isen* (`_keel_watch`, alla hav med is, alla lägen på 0–59 m): båten stoppar, och navigatören föreslår djup 60 som larm
+    (`nav.suggest.ice_stop`). Han ger aldrig djupordern själv. Vid ja går det som pågick (`sök råk`, `vak`) vidare under kölarna (`nav.ice.on`). Ett
+    nej, ett eget grunt djup eller nödblåsning gäller: han släpper det och säger det (`nav.ice.dropped`), och `sök råk` kommer igen efter
+    tio minuter. Har fienden oss, eller tar isen emot en gång till på väg till samma öppning, släpps det också. Varken "back 2" eller "fart 5"
+    föreslås efter en stöt i isen. Trycker isen uppifrån medan båten är beordrad djupare gäller ordern (`ice.ice_contact`).
+  - *Vidare ur råken*: kursen till nästa uppgift (`nav.suggest.task_dive`) och att lämna platsen efter rapporten (`radio.suggest.leave`) föreslås
+    med djupet först och farten när båten är under kölarna (`ice_first`).
+  - *Fixen och tiden*: Kommer ordern på periskopdjup
     medan besticket är osäkrare än 0,8 nm är fixen först. Hinner båten inte fram i 6 knop, eller i den högre
     fart den har, säger han det en gång med farten som räcker om båten klarar den, och föreslår inte vägen (`nav.lead.short`). En högre
     fart som kaptenen satt behålls av `sök råk` när den krävs. Har kaptenen svarat nej eller stoppat själv kommer `sök råk` tidigast efter tio minuter.

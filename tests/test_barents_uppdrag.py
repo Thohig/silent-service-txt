@@ -451,7 +451,10 @@ def test_search_at_periscope_depth_says_we_must_go_down_and_steers_when_we_do():
     assert any(r.type == "nav.suggest.lead_dive" for r in seen)
     g.command("djup 60")
     _run(games, sea, 10)
-    assert s.ordered_speed > 0 and abs(s.ordered_course - 90) < 3        # platsen ligger rakt öster ut
+    assert s.ordered_speed == 0                         # först under kölarna
+    _until_speed(games, sea, s)
+    _run(games, sea, 10)
+    assert s.depth >= 58 and s.ordered_speed > 0 and abs(s.ordered_course - 90) < 3     # platsen ligger rakt öster ut
     assert not any(r.type == "nav.lead.resume" for r in seen)
 
 
@@ -473,70 +476,208 @@ def _hit(g):
     g.boat.sys.hull_stop = (g.now, False, "ice")
 
 
-def test_after_a_collision_we_go_down_first_and_no_lead_is_blamed():
-    sea, games, g, nav, s = _far(depth=50.0)
-    g.command("sök råk")
-    _run(games, sea, 30)
-    seen = _reports(g)
-    _hit(g)
-    _run(games, sea, 3)
-    assert s.ordered_depth == 60 and s.ordered_speed == 0
-    s.ordered_depth, s.depth = 30.0, 25.0               # isen trycker ned oss, och med det det beordrade djupet
-    for _ in range(400):
+def _opening(g, nav, away=0.6):
+    """En öppning längre fram, och navigatören på väg dit (`vak`)."""
+    track = [IceSoundingObs(g.now, nav.est_x + away + i * 0.02, nav.est_y, 0.0, 0.0) for i in range(6)]
+    nav.vak = Opening(7, track[0], track[-1], active=False, track=track)
+    nav._vak_hits = 0
+    nav._steer_for(nav.vak)
+
+
+def _until_speed(games, sea, s, n=500):
+    for _ in range(n):
         _run(games, sea, 1)
         if s.ordered_speed:
-            break
-    assert s.depth >= 58.5 and s.ordered_depth == 60 and s.ordered_speed > 0 and isinstance(nav.steer, Lead)
+            return
+
+
+@pytest.mark.parametrize("vak", [False, True])
+@pytest.mark.parametrize("depth", [17.0, 30.0, 50.0])
+def test_after_a_collision_the_navigator_proposes_and_never_dives_himself(depth, vak):
+    """Samma förslag i alla lägen, som larm; vid ja går båten ned, och det som pågick går vidare under kölarna."""
+    sea, games, g, nav, s = _far(depth=depth)
+    if vak:
+        _opening(g, nav)
+    else:
+        nav.steer = Lead(start_t=g.now)
+    _run(games, sea, 3)
+    seen = _reports(g)
+    _hit(g)
+    _run(games, sea, 40)
+    r = [r for r in seen if r.type == "nav.suggest.ice_stop"]
+    assert len(r) == 1 and "Isen stoppade oss" in r[0].text and "Sedan går vi vidare" in r[0].text and r[0].alarm
+    assert s.ordered_depth == depth and s.ordered_speed == 0 and g.active_suggestion()[0] == "djup 60"
+    g.command("ja")
+    _until_speed(games, sea, s)
+    assert s.depth >= 58.5 and s.ordered_speed > 0
+    assert nav.vak is not None if vak else isinstance(nav.steer, Lead)
+    _run(games, sea, 20)
     kinds = [r.type for r in seen]
-    assert kinds.count("nav.lead.hit") == 1 and "nav.lead.resume" not in kinds and "nav.suggest.unstick" not in kinds
+    assert kinds.count("nav.ice.on") == 1 and not {"nav.suggest.unstick", "nav.lead.resume"} & set(kinds)
 
 
-@pytest.mark.parametrize("depth", [17.0, 30.0])
-def test_from_the_masts_or_after_a_no_the_navigator_proposes_and_does_not_dive(depth):
-    sea, games, g, nav, s = _far(depth=depth, thick=0.0 if depth < 20 else 3.0)
-    if depth < 20:
-        nav.steer = Lead(start_t=g.now - 1)
-    else:
-        g.command("sök råk")
-        _run(games, sea, 30)
-        g.command("nej")                                # till djup 60
+def test_an_unanswered_collision_is_proposed_again():
+    sea, games, g, nav, s = _far(depth=30.0)
+    nav.steer = Lead(start_t=g.now)
+    seen = _reports(g)
+    _hit(g)
+    _run(games, sea, 600)
+    assert sum(r.type == "nav.suggest.ice_stop" for r in seen) >= 2 and s.ordered_depth == 30
+
+
+@pytest.mark.parametrize("answer", ["nej", "djup 30", "djup 17", "ytläge"])
+def test_the_captains_word_after_a_collision_stands(answer):
+    """Han dök till 60 m mot kaptenens djup 30, och efter djup 17 låg båten still en halvtimme utan ett ord."""
+    sea, games, g, nav, s = _far(depth=25.0)
+    _opening(g, nav)
     _run(games, sea, 3)
     seen = _reports(g)
     _hit(g)
-    _run(games, sea, 60)
-    assert s.ordered_depth == depth and s.ordered_speed == 0
-    r = [r for r in seen if r.type == "nav.suggest.lead_dive"]
-    assert len(r) == 1 and "Isen stoppade oss" in r[0].text and not any(x.type == "nav.lead.hit" for x in seen)
-    if g.active_suggestion() is None or g.active_suggestion()[0] != "djup 60":
-        g.command("nej")
-        g.command("djup 60")
-    else:
-        g.command("ja")
+    _run(games, sea, 40)
+    g.command(answer)
+    wanted = s.ordered_depth
+    _run(games, sea, 300)
+    assert nav.vak is None and any(r.type == "nav.ice.dropped" and "släpper öppningen" in r.text for r in seen)
+    assert s.ordered_depth == wanted or wanted == 0 and s.ordered_depth < 30      # ytläge: isen tar emot
+    assert sum(r.type == "nav.suggest.ice_stop" for r in seen) == 1
+
+
+def test_the_search_is_proposed_again_ten_minutes_after_a_no():
+    sea, games, g, nav, s = _far(depth=30.0)
+    nav.steer = Lead(start_t=g.now)
+    _run(games, sea, 3)
+    _hit(g)
+    _run(games, sea, 40)
+    g.command("nej")
+    seen = _reports(g)
+    _run(games, sea, 500)
+    assert nav.steer is None and not any(r.type == "nav.suggest.lead" for r in seen) and s.ordered_depth == 30
+    assert not any(r.kind == "suggest" and "djup 60" in r.data.get("order", "") for r in seen)
+    for _ in range(300):
+        _run(games, sea, 1)
+        if g.active_suggestion() is not None and "sök råk" not in g.active_suggestion()[0]:
+            g.command("nej")
+    assert any(r.type == "nav.suggest.lead" and "djup 60" in r.data["order"] for r in seen)
+
+
+def test_blowing_the_tanks_after_a_collision_is_never_undone():
+    """Djup 60 beordrades varje sekund också medan nödblåsningen tog båten upp: den dök igen med tom högtrycksluft."""
+    sea, games, g, nav, s = _far(depth=50.0)
+    sea.world.env.ice.draft_at = lambda x, y: 0.0
+    sea.world.env.ice.is_open = lambda x, y: True
+    nav.steer = Lead(start_t=g.now)
+    _run(games, sea, 3)
+    _hit(g)
+    _run(games, sea, 40)
+    g.command("djup 60")
+    _run(games, sea, 3)
+    assert g.boat.emergency_blow()
     for _ in range(400):
         _run(games, sea, 1)
-        assert s.ordered_speed == 0 or s.depth >= 58.5  # ingen fart förrän vi är under kölarna
-        if s.ordered_speed:
-            break
-    assert s.ordered_speed > 0
+        assert s.ordered_depth in (0, 60) and (s.ordered_depth == 0 or g.boat.sys.blowing or s.depth > 40)
+    assert g.boat.surfaced and s.ordered_depth == 0 and nav.steer is None
 
 
-def test_one_collision_is_handled_once_by_the_opening_and_the_search():
-    """Stöten på väg till öppningen togs om hand en gång till av sökandet när båten låg i öppningen, och den gick ur den i 6 knop."""
+def test_a_collision_while_they_hunt_us_lets_go_of_the_opening_and_says_so():
+    sea, games, g, nav, s = _far(depth=30.0)
+    _opening(g, nav)
+    _run(games, sea, 3)
+    seen = _reports(g)
+    g.knowledge.hunted = lambda now, *a: True
+    _hit(g)
+    _run(games, sea, 30)
+    kinds = [r.type for r in seen]
+    assert nav.vak is None and "nav.ice.dropped" in kinds and any(r.kind == "suggest" for r in seen) and s.ordered_depth == 30
+
+
+def test_a_second_collision_on_the_way_to_the_opening_lets_go_of_it():
+    sea, games, g, nav, s = _far(depth=30.0)
+    _opening(g, nav)
+    _run(games, sea, 3)
+    seen = _reports(g)
+    _hit(g)
+    _run(games, sea, 40)
+    assert nav.vak is not None
+    g.command("ja")
+    _run(games, sea, 5)
+    _hit(g)                                             # på väg ned
+    _run(games, sea, 20)
+    assert nav.vak is None and s.ordered_depth == 60 and sum(r.type == "nav.ice.dropped" for r in seen) == 1
+
+
+def test_a_deeper_order_survives_the_ice_above():
+    """Isen uppifrån skrev över djup 60 med fem meter under isen, och båten gick kvar där utan styrning."""
+    from sim.ice import ice_contact
+    sea, games, g, nav, s = _far(depth=20.0)
+    ice = sea.world.env.ice
+    ice.draft_at, ice.is_open = (lambda x, y: 15.0), (lambda x, y: False)
+    s.ordered_depth, s.speed = 60.0, 3.0
+    ice_contact(sea.world, g.boat, (s.x - 0.001, s.y, 20.0))
+    assert s.ordered_depth == 60.0
+    s.ordered_depth, s.depth, g.boat.sys.ice_contact = 17.0, 20.0, False
+    ice_contact(sea.world, g.boat, (s.x - 0.001, s.y, 20.0))
+    assert s.ordered_depth == s.depth + 5
+
+
+def test_a_shallow_order_on_the_way_slows_the_boat_down():
     sea, games, g, nav, s = _far(depth=60.0)
     g.command("sök råk")
     _run(games, sea, 30)
-    track = [IceSoundingObs(g.now, nav.est_x + 0.6 + i * 0.02, nav.est_y, 0.0, 0.0) for i in range(6)]
-    nav.vak = Opening(7, track[0], track[-1], active=False, track=track)
-    nav._steer_for(nav.vak)
-    _run(games, sea, 5)
+    assert s.ordered_speed == 6
     seen = _reports(g)
-    _hit(g)
+    g.command("djup 30")
+    _run(games, sea, 60)
+    assert s.ordered_speed == 3 and any(r.type == "nav.depth.ack" and "3 knop" in r.text for r in seen)
+    g.command("djup 60")
+    _run(games, sea, 200)
+    assert s.ordered_speed == 6
+
+
+def test_the_course_to_a_post_from_the_ice_goes_down_first():
+    """"kurs mot posten, turbin, fart 8" ur råken i ytläge gav en stöt i isen varje gång."""
+    from sim.stations.navigation.common import SAFE_ICE_DEPTH
+    sea, games, g, nav, s = _under(depth=0.0)
+    k = g.knowledge
+    k.order_tasks = frozenset({"rapport", "bevakning"})
+    wp = nav.lead_place() or k.waypoints[k.task_place]
+    wp.x, wp.y = nav.est_x + 15.0, nav.est_y
+    seen = _reports(g)
+    _run(games, sea, 11)
+    nav._suggest_task_course(k.task_place, cooldown=0)
     _run(games, sea, 20)
-    assert [r.type for r in seen].count("nav.vak.hit") == 1
+    orders = [r.data.get("order") for r in seen if r.type.startswith("nav.suggest.task")]
+    assert orders == [f"djup {SAFE_ICE_DEPTH}"]
+    s.depth = s.ordered_depth = 60.0
+    _run(games, sea, 90)
+    assert any(r.type == "nav.suggest.task" and r.data["order"].startswith("kurs mot") for r in seen)
+
+
+def test_after_the_report_from_the_ice_the_radio_proposes_the_depth_before_the_speed():
+    sea, games, g, nav, s = _under(depth=0.0)
+    _run(games, sea, 11)
+    g.knowledge.order_tasks = frozenset({"rapport"})
+    seen = _reports(g)
+    g.station(RadioStation)._leave_advice()
+    _run(games, sea, 20)
+    r = next(r for r in seen if r.type == "radio.suggest.leave")
+    assert r.data["order"].startswith("djup") and "fart" not in r.data["order"] and "kölar" in r.text
+
+
+def test_one_collision_under_the_opening_is_not_taken_up_again_by_the_search():
+    sea, games, g, nav, s = _far(depth=30.0)
+    nav.steer = Lead(start_t=g.now)
+    _opening(g, nav)
+    _run(games, sea, 3)
+    _hit(g)
+    _run(games, sea, 40)
+    g.command("ja")
+    _until_speed(games, sea, s)
+    _run(games, sea, 15)
+    seen = _reports(g)
     s.speed = s.ordered_speed = 0.0
     nav.vak = None                                      # framme under öppningen
     _run(games, sea, 30)
-    assert not any(r.type == "nav.lead.hit" for r in seen) and s.ordered_speed == 0
+    assert not any(r.type in ("nav.suggest.ice_stop", "nav.ice.on") for r in seen) and s.ordered_speed == 0
 
 
 def test_the_same_edge_aboard_as_for_the_staff():
@@ -565,7 +706,7 @@ def test_a_place_we_cannot_reach_in_time_is_said_once_and_not_proposed():
 def test_the_speed_the_captain_keeps_is_the_one_that_counts():
     sea, games, g, nav, s = _far(off=-5.0)
     nav.lead_place().t = g.now + 30 * 60
-    s.speed = s.ordered_speed = 14.0
+    s.speed, s.ordered_speed = 5.0, 14.0                # den beordrade farten, också medan vi ökar
     assert not nav._lead_too_far(nav._lead_range())
     g.command("sök råk")
     _run(games, sea, 60)
@@ -652,29 +793,6 @@ def test_a_place_within_reach_is_kept():
     th._give(th.assignment(g.boat), t)
     th.deliver(sea.world, g.boat)
     assert t.at == old
-
-
-def test_a_collision_on_the_way_to_an_opening_does_not_leave_us_lying():
-    """Båten låg still i upp till en halvtimme: navigatören styrde kursen till öppningen men farten var noll."""
-    sea, games, g, nav, s = _far(depth=30.0)
-    track = [IceSoundingObs(g.now, nav.est_x + 0.6 + i * 0.02, nav.est_y, 0.0, 0.0) for i in range(6)]
-    nav.vak = Opening(7, track[0], track[-1], active=False, track=track)
-    nav._steer_for(nav.vak)
-    nav._vak_hits = 0
-    _run(games, sea, 60)
-    seen = _reports(g)
-    _hit(g)
-    _run(games, sea, 10)
-    assert s.ordered_depth == 60 and s.ordered_speed == 0 and nav.vak is not None
-    for _ in range(400):
-        _run(games, sea, 1)
-        if s.ordered_speed:
-            break
-    assert s.depth >= 58 and s.ordered_speed > 0 and nav.vak is not None
-    _run(games, sea, 20)
-    _hit(g)                                             # en gång till: då släpper vi den
-    _run(games, sea, 5)
-    assert nav.vak is None and [r.type for r in seen].count("nav.vak.hit") == 2
 
 
 def test_a_long_lead_with_ice_over_the_ends_is_not_called_too_narrow():
