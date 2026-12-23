@@ -1,21 +1,26 @@
 // Besättningens tal med webbläsarens talsyntes, som ui/audio.py: rangen kommer färdig från servern
-// (Report.rank, Report.spoken), talnivån väljer, en replik i taget, larm och förslag går först.
+// (Report.rank, Report.spoken), talnivån väljer, en replik i taget, larm och förslag går först. Besättningen talar
+// spelarens språk; de ryska formlerna i texten läses inte upp (ryska.ts utanRyska). Bara Radio Moskva hörs på ryska.
 import type { Report, StatusSnapshot } from "./kontrakt";
 import ORD from "./ord.json";
 import { franCentralen, talEffekt } from "./ljud/ljudbord";
-import { delar, talText } from "./ryska";
+import { talText, utanRyska } from "./ryska";
 
 export type Niva = "allt" | "viktigt" | "larm" | "av";
-export type Sprak = "ru" | "sv";
-type Bit = [Sprak, string];
 
-interface Replik { bitar: Bit[]; roll: string; bradskande: boolean; t: number; styrka: number }
+/** En röst: namnet vi helst tar, annars en annan röst på språket. */
+export interface Rost { namn: string; kod: string }
+/** Besättningens röst: den enda platsen som avgör språket de talar (texten görs om av `talText`). */
+export const BESATTNINGEN: Rost = { namn: "Alva", kod: "sv-SE" };
+/** Hallåmannen i Radio Moskva ur radiohyttens högtalare. Menyns sändningar är inspelade (ljud/menyljud.ts). */
+export const RADIO_MOSKVA: Rost = { namn: "Milena", kod: "ru-RU" };
+
+interface Uttal { text: string; rost: Rost }
+interface Replik extends Uttal { roll: string; bradskande: boolean; t: number; styrka: number }
 
 const RANG = ORD.talniva_rang as Record<Niva, number>;
 const TAKT = ORD.roll_takt as Record<string, number>;
 const EFFEKT = ORD.tal_effekt as Record<string, number>;
-const ROSTNAMN: Record<Sprak, string> = { sv: "Alva", ru: "Milena" };
-const SPRAKKOD: Record<Sprak, string> = { sv: "sv-SE", ru: "ru-RU" };
 
 export interface Talare {
   speak(u: SpeechSynthesisUtterance): void;
@@ -25,7 +30,6 @@ export interface Talare {
 
 export class Tal {
   niva: Niva;
-  sprak: Sprak = "ru";
   pa = true;
   private sagt = new Map<string, [number, number | null]>();
   private ko: Replik[] = [];
@@ -40,16 +44,14 @@ export class Tal {
     this.niva = niva ?? (ORD.talniva_standard as Niva);
   }
 
-  rost(sprak: Sprak): SpeechSynthesisVoice | null {
+  /** Webbläsarens röst, eller null: då läser standardrösten. */
+  rost(r: Rost): SpeechSynthesisVoice | null {
     const v = this.talare?.getVoices() ?? [];
-    return v.find((r) => r.name.startsWith(ROSTNAMN[sprak]))
-      ?? v.find((r) => r.lang.replace("_", "-").startsWith(SPRAKKOD[sprak]) && r.localService)
-      ?? v.find((r) => r.lang.replace("_", "-").startsWith(SPRAKKOD[sprak].slice(0, 2)))
+    const kod = (x: SpeechSynthesisVoice) => x.lang.replace("_", "-");
+    return v.find((x) => x.name.startsWith(r.namn))
+      ?? v.find((x) => kod(x).startsWith(r.kod) && x.localService)
+      ?? v.find((x) => kod(x).startsWith(r.kod.slice(0, 2)))
       ?? null;
-  }
-
-  get ryskRost(): boolean {
-    return this.rost("ru") !== null;
   }
 
   /** Ska repliken läsas upp (ui/audio.py Speaker.wanted)? */
@@ -69,21 +71,16 @@ export class Tal {
     return true;
   }
 
-  /** Vad som sägs, i delar per röst. */
-  bitar(r: Report): Bit[] {
-    const rysk = this.sprak === "ru" && this.ryskRost;
-    if (r.kind === "ack" && this.niva !== "allt") {
-      return rysk ? [["ru", ORD.kortkvittens.ru]] : this.svenska(ORD.kortkvittens.sv, this.ryskRost);
+  /** Vad som sägs, och med vilken röst. */
+  uttal(r: Report): Uttal {
+    const data = r.data as Record<string, unknown>;
+    if (r.type === "radio.moscow" && typeof data["ru"] === "string" && this.rost(RADIO_MOSKVA)) {
+      return { text: data["ru"], rost: RADIO_MOSKVA };          // utan rysk röst: översättningen (read_aloud)
     }
-    if (rysk && r.speech) return [["ru", r.speech]];
-    const extra = (r.data as Record<string, unknown>)["read_aloud"];
-    return this.svenska(r.text + (typeof extra === "string" ? ` ${extra}` : ""), this.ryskRost);
-  }
-
-  private svenska(text: string, ryskRost: boolean): Bit[] {
-    if (!ryskRost) return [["sv", talText(text)]];
-    const d = delar(text).map(([l, t]): Bit => [l, l === "ru" ? t : talText(t)]);
-    return d.length ? d : [["sv", talText(text)]];
+    const extra = data["read_aloud"];
+    const text = r.kind === "ack" && this.niva !== "allt" ? ORD.kortkvittens
+      : r.text + (typeof extra === "string" ? ` ${extra}` : "");
+    return { text: talText(utanRyska(text)), rost: BESATTNINGEN };
   }
 
   /** Nästa replik börjar tidigast om så många sekunder (larmet som just gick nästan avklingat). */
@@ -94,13 +91,13 @@ export class Tal {
   rapport(r: Report, s: StatusSnapshot | undefined): void {
     if (!this.talare || franCentralen(r, s) || !this.onskad(r, s)) return;
     const effekt = talEffekt(r, s);
-    this.lagg({ bitar: this.bitar(r), roll: r.role, bradskande: r.alarm || r.kind === "suggest", t: this.nu(),
+    this.lagg({ ...this.uttal(r), roll: r.role, bradskande: r.alarm || r.kind === "suggest", t: this.nu(),
       styrka: effekt ? EFFEKT[effekt] ?? 1 : 1 });
   }
 
-  sag(text: string, sprak: Sprak = "sv"): void {
+  sag(text: string): void {
     if (!this.talare || !this.pa || this.niva === "av") return;
-    this.lagg({ bitar: [[sprak, text]], roll: "", bradskande: true, t: this.nu(), styrka: 1 });
+    this.lagg({ text: talText(utanRyska(text)), rost: BESATTNINGEN, roll: "", bradskande: true, t: this.nu(), styrka: 1 });
   }
 
   private lagg(r: Replik): void {
@@ -133,40 +130,33 @@ export class Tal {
       return;
     }
     this.talar = true;
-    this.bit(r, 0, this.generation);
+    this.las(r, this.generation);
   }
 
-  private bit(r: Replik, i: number, gen: number): void {
-    if (gen !== this.generation) return;                     // avbruten: resten av repliken sägs inte
-    const b = r.bitar[i];
-    if (!b || !this.talare) {
-      this.nasta();
-      return;
-    }
-    if (typeof SpeechSynthesisUtterance === "undefined") {      // webbläsaren har ingen talsyntes
+  private las(r: Replik, gen: number): void {
+    if (!this.talare || typeof SpeechSynthesisUtterance === "undefined") {      // webbläsaren har ingen talsyntes
       this.ko = [];
       this.talar = false;
       return;
     }
-    const [sprak, text] = b;
-    const u = new SpeechSynthesisUtterance(text);
-    const rost = this.rost(sprak);
+    const u = new SpeechSynthesisUtterance(r.text);
+    const rost = this.rost(r.rost);
     if (rost) u.voice = rost;
-    u.lang = SPRAKKOD[sprak];
+    u.lang = r.rost.kod;
     u.rate = Math.min(2, Math.max(0.5, (TAKT[r.roll] ?? ORD.standard_takt) / 180));
     u.volume = r.styrka;                                       // telefonen och tystnaden (talEffekt)
     let klar = false;
     const vidare = () => {
       if (klar) return;
       klar = true;
-      if (gen !== this.generation) return;
+      if (gen !== this.generation) return;                     // avbruten: nästa replik är en annans sak
       if (this.vakt) clearTimeout(this.vakt);
-      this.bit(r, i + 1, gen);
+      this.nasta();
     };
     u.onend = vidare;
     u.onerror = vidare;
     this.aktiv = u;
-    this.vakt = setTimeout(vidare, (3 + text.length * 0.12 / u.rate) * 1000);   // onend uteblir ibland
+    this.vakt = setTimeout(vidare, (3 + r.text.length * 0.12 / u.rate) * 1000);   // onend uteblir ibland
     this.talare.speak(u);
   }
 

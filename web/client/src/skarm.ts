@@ -432,16 +432,13 @@ export class Spelskarm {
     this.logg.system(nu, BEFAL.inledning.replace("{course}", kurs(s.course)).replace("{speed}", knDir(s.speed, s.astern))
       .replace("{depth}", heltal(s.depth)));
     this.logg.system(nu, this.tips.hjalp);
-    const ryska = this.tal.pa && this.tal.sprak === "ru" && this.tal.ryskRost;
-    if (ryska) this.logg.system(nu, BEFAL.ryska);
     this.logg.system(nu, this.tips.vyer);
     if (h.boats > 1) this.logg.system(nu, BEFAL.rum);
     this.logg.system(nu, this.tips.logg);
-    const utrop = (BEFAL.utrop_text as Record<string, string[]>)[h.room];
+    const utrop = (BEFAL.utrop_text as Record<string, string>)[h.room];
     if (utrop) {
-      const [ru, sv] = utrop as [string, string];
-      this.logg.system(nu, BEFAL.utrop.replace("{text}", sv));
-      this.tal.sag(ryska ? ru : sv, ryska ? "ru" : "sv");
+      this.logg.system(nu, BEFAL.utrop.replace("{text}", utrop));
+      this.tal.sag(utrop);
     }
   }
 
@@ -620,9 +617,7 @@ export class Spelskarm {
         if (e.niva === "av") this.tal.tyst();
         return `Talet: ${NIVATEXT[e.niva]}.`;
       case "sprak":
-        this.tal.sprak = e.sprak;
-        return e.sprak === "ru" ? (this.tal.ryskRost ? "Besättningen talar ryska." : "Ingen rysk röst i webbläsaren: svenska tills vidare.")
-          : "Besättningen talar svenska.";
+        return "Besättningen talar svenska.";
       case "farger": {
         const f = e.farger === "byt" ? (aktuella(this.kropp) === "ljusa" ? "morka" : "ljusa") : e.farger;
         sattFarger(this.kropp, f, this.lager);
