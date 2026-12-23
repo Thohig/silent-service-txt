@@ -7,8 +7,10 @@ stashen rörs (en tillfällig indexfil, `commit-tree` på HEAD). Commiten blir o
 med sin SHA också när grenen är borta), så andra ospårade filer, allt som liknar en hemlighet (`.env`, nycklar …) och
 inbäddade git-repon kommer aldrig med: skriptet säger vilka (`git add` en fil för att ta med den). Commiten får `.matning.json` med
 argumenten och pushas till `refs/heads/matning/<namn>`; skriptet väntar på körningen för just den commiten, hämtar
-artefakten `rapport`, skriver rapporten (samma som `varld.py` lokalt) och sparar den i `.matning/<namn>/`
-(`rapport.txt`, rådatan `alla.json`). Grenen tas bort på GitHub efteråt, också när något går fel.
+rapporten (samma som `varld.py` lokalt), skriver den och sparar den i `.matning/<namn>/` (`rapport.txt`, rådatan
+`alla.json`). Rapporten kommer med git, som en commit överst på grenen (`ci_rapport.py`: en molnsession når inte
+artefakterna), och står också i loggen för jobbet `ihop`; artefakten `rapport` är reserven. Grenen tas bort på GitHub
+efteråt, också när något går fel; `behåll=1` låter den ligga, och då kan rapporten hämtas igen med `hämta`.
 
 Användning (från repots rot), samma argument som `varld.py`:
   uv run python kalibrering/matning_ci.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [namn=…]
@@ -16,6 +18,9 @@ Användning (från repots rot), samma argument som `varld.py`:
   uv run python kalibrering/matning_ci.py takt [timmar=24] [botar=…] [frön=…] [scenario=…] [skede=fred,kris,krig] [namn=…]
   uv run python kalibrering/matning_ci.py passet [pass=bjorno|giuk|hela] [håll=ut,in] [skede=fred,kris,krig] [botar=…] [frön=1-16] \
       [skadad=1] [namn=…]                                    # passen mellan haven (V4), `kalibrering/passet.py`
+  uv run python kalibrering/matning_ci.py kontroll [scenarier=kuba,…] [frön=N] [namn=…]    # `kontroll.py` mot baslinjen, ett jobb
+  uv run python kalibrering/matning_ci.py hämta <namn>      # rapporten från en gren som ligger kvar
+  Alla lägen: behåll=1 (grenen får ligga kvar)
   python3 kalibrering/matning_ci.py plan .matning.json      # i Actions: matrisen (GITHUB_OUTPUT), bara standardbiblioteket
 
 Slutar med felkod när körningen misslyckades (ett frö som inte gick: sammanslagningen säger vilket). Ctrl-C, SIGTERM och
@@ -36,6 +41,9 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_rapport  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ".matning.json"
@@ -87,9 +95,22 @@ def pass_plan(config: dict) -> dict[str, str]:
             "seeds_csv": ",".join(map(str, seeds)), "timeout": "60"}
 
 
+def check_plan(config: dict) -> dict[str, str]:
+    """`plan` för `kontroll.py` (VK2): ett enda jobb (det går parallellt inom sig), inga frön i matrisen."""
+    keys, n = config.get("scenarier", []), config.get("antal")
+    if any(not isinstance(k, str) or not re.fullmatch(r"[a-z0-9-]+", k) for k in keys):
+        raise SystemExit(f"scenarier {keys!r}")
+    if n is not None and (not isinstance(n, int) or not 0 < n <= MAX_SEEDS):
+        raise SystemExit(f"frön {n!r}: ett antal, 1–{MAX_SEEDS}")
+    args = ([f"--bara {','.join(keys)}"] if keys else []) + ([f"--frön {n}"] if n else [])
+    return {"script": "kontroll", "mode": "", "args": " ".join(args), "seeds": "[0]", "seeds_csv": "0", "timeout": "90"}
+
+
 def plan(config: dict) -> dict[str, str]:
     """Jobbens argument ur `.matning.json`; allt prövas, eftersom det hamnar på en kommandorad."""
     mode = config.get("läge", "varld")
+    if mode == "kontroll":
+        return check_plan(config)
     if mode == "passet":
         return pass_plan(config)
     if mode not in ("varld", "riktmärke", "takt"):
@@ -223,6 +244,40 @@ def failed_jobs(run_id: int) -> list[str]:
             if j.get("conclusion") not in ("success", "skipped", None)]
 
 
+def conclusion(run_id: int, tries: int = 90, poll_s: float = 20) -> str:
+    """Körningens utfall ur GitHub, med omförsök: väntar medan den går och tål tillfälliga fel (502)."""
+    for _ in range(tries):
+        r = gh("run", "view", str(run_id), "--json", "status,conclusion", check=False)
+        if r.returncode == 0:
+            d = json.loads(r.stdout)
+            if d.get("status") == "completed":
+                return d.get("conclusion") or ""
+        time.sleep(poll_s)
+    return ""
+
+
+def succeeded(run_id: int) -> bool:
+    """Väntar ut körningen. `gh run watch` svarar fel också när GitHub ger 502 medan jobben går (2026-12-20: körningen var
+    grön, skriptet sa misslyckat): fråga då efter körningens eget utfall."""
+    return watch(run_id) == 0 or conclusion(run_id) == "success"
+
+
+def fetch_report(run_id: int | None, branch: str, sha: str | None, out: Path) -> bool:
+    """Rapporten till `out`: ur commiten på grenen (`ci_rapport.fetch`), annars ur artefakten `rapport`."""
+    if out.exists():
+        shutil.rmtree(out)
+    if ci_rapport.fetch(ROOT, branch, sha, out):
+        return True
+    if run_id is None:
+        return False
+    out.mkdir(parents=True, exist_ok=True)
+    d = gh("run", "download", str(run_id), "--name", "rapport", "--dir", str(out), check=False)
+    if d.returncode:
+        say(f"  ingen rapport på grenen, och artefakten gick inte att hämta: {d.stderr.strip()[:200]}\n"
+            f"  den står i loggen: gh run view {run_id} --log")
+    return not d.returncode
+
+
 STOP_SIGNALS = tuple(getattr(signal, n) for n in ("SIGINT", "SIGTERM", "SIGHUP") if hasattr(signal, n))
 
 
@@ -257,6 +312,12 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
             raise SystemExit(f"passet: {', '.join(PASS_ARGS)}, frön och namn=")
         return {"läge": "passet", **{k: o[k].split(",") for k in PASS_ARGS if k in o},
                 "frön": parse_seeds(o.get("frön", "1-16"))}, name
+    if rest[:1] == ["kontroll"]:
+        o = dict(x.split("=", 1) for x in rest[1:])
+        if set(o) - {"scenarier", "frön"} or not o.get("frön", "1").isdigit():
+            raise SystemExit("kontroll: scenarier=…, frön=<antal> och namn=")
+        return {"läge": "kontroll", "scenarier": o["scenarier"].split(",") if "scenarier" in o else [],
+                "antal": int(o["frön"]) if "frön" in o else None}, name
     a = parse_args(rest)
     if a["mode"] == "ihop" or a["out"] or a["files"]:
         raise SystemExit("matning_ci: läge, timmar, botar, frön, scenario och namn= (inte ihop eller --ut)")
@@ -270,7 +331,8 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
 
 def measure(argv: list[str]) -> int:
     t0 = time.monotonic()
-    config, name = to_config(argv)
+    keep = "behåll=1" in argv
+    config, name = to_config([x for x in argv if x != "behåll=1"])
     plan(config)                                     # samma prövning som i Actions, före pushen
     if name is not None and not NAME.match(name):
         raise SystemExit(f"namn {name!r}: bokstäver, siffror, . _ -")
@@ -294,17 +356,12 @@ def measure(argv: list[str]) -> int:
         run = find_run(branch, sha)
         run_id = run["databaseId"]
         say(f"  körningen {run['url']}")
-        status = 0 if watch(run_id) == 0 else 1
+        status = 0 if succeeded(run_id) else 1
         if status:
             for j in failed_jobs(run_id):
                 say(f"  misslyckat: {j}")
-        if out.exists():
-            shutil.rmtree(out)
-        out.mkdir(parents=True)
-        d = gh("run", "download", str(run_id), "--name", "rapport", "--dir", str(out), check=False)
         rapport = out / "rapport.txt"
-        if d.returncode or not rapport.exists():
-            say(f"  ingen rapport att hämta: {d.stderr.strip()}")
+        if not fetch_report(run_id, branch, sha, out) or not rapport.exists():
             status = 1
         else:
             sys.stdout.write(rapport.read_text())
@@ -330,7 +387,9 @@ def measure(argv: list[str]) -> int:
         status = 130 if interrupted else 1
     finally:
         handler.hit = True
-        if pushed:
+        if pushed and keep:
+            say(f"  grenen {branch} ligger kvar (hämta {name})")
+        elif pushed:
             r = subprocess.run(["git", "push", "--quiet", "origin", "--delete", branch], cwd=ROOT,
                                capture_output=True, text=True)
             if r.returncode:
@@ -347,6 +406,12 @@ def main(argv: list[str]) -> int:
         p = plan(json.loads(Path(argv[1] if len(argv) > 1 else CONFIG).read_text()))
         for k, v in p.items():
             print(f"{k}={v}")
+        return 0
+    if argv[:1] == ["hämta"] and len(argv) == 2 and NAME.match(argv[1]):
+        out = ROOT / ".matning" / argv[1]
+        if not fetch_report(None, f"matning/{argv[1]}", None, out):
+            raise SystemExit(f"ingen rapport på matning/{argv[1]} (än)")
+        print((out / "rapport.txt").read_text())
         return 0
     return measure(argv)
 

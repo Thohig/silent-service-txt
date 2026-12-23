@@ -208,3 +208,22 @@ jobs:
             web/client/bilder-rapport/
             web/client/bilder/referens/linux/
           retention-days: 7
+
+  # De fallna testerna kort, i loggen och som en commit på grenen (`kalibrering/ci_rapport.py`): bara när grenen är test/…,
+  # som tests/ci.py gör. En molnsession når varken artefakterna eller sammanfattningen, men den når git.
+  rapport:
+    needs: [pytest, sparprov, klient, e2e, bilder]
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/test/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: De fallna testerna
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 kalibrering/ci_rapport.py fallna rapport/fallna.txt
+      - name: Rapporten till grenen
+        run: python3 kalibrering/ci_rapport.py commit rapport
