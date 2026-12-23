@@ -270,10 +270,11 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             return
         # Clydes (9.4): bandet är klart, eller fyrarna rapporterade. Scenariernas inspelning har sina egna mål
         done = "fyrar" if "fyrar" in k.order_tasks and self._lights_sent() else \
+            "råken" if "råken" in k.order_tasks and self._ice_sent() else \
             "inspelning" if self.world.epoch is not None and "inspelning" in k.order_tasks and k.recorded_t >= k.order_tasks_t else None
         if done is not None and self.now % POST_STEP_S == 0:
             self.say("radio.task_done", {"task": done, "clock": self._next_window_clock()})
-            self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "rapporten" if done == "fyrar" else "bandet"))
+            self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "bandet" if done == "inspelning" else "rapporten"))
             return
         if "bevakning" not in k.order_tasks:
             self._post_s = 0
@@ -545,6 +546,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         Går det inte att komma under periskopdjup blir det bara farten. (clyde-varld frö 8: "djup 100" över 50 m,
         på grund 37 s efter ja.) Har kaptenen beordrat ett större djup gäller det, och
         rådet är bara farten; ger den inget mer föreslår han inget."""
+        if self._ice_soon():
+            return                              # inte förrän staben fått rapporten uppifrån isen (9.5)
         depth, st = self.dive_depth(LEAVE_DEPTH), self.own.state
         ordered = st.ordered_depth > (depth or PERISCOPE_DEPTH)
         kn = LEAVE_KN if self.own.sys.propulsion == "turbine" else 4

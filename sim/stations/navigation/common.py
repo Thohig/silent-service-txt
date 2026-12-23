@@ -224,6 +224,11 @@ class GoToStation(Order):
 
 
 @dataclass(frozen=True)
+class SearchLead(Order):
+    """Till platsen där staben vill ha oss upp genom isen (9.5), och leta en råk där."""
+
+
+@dataclass(frozen=True)
 class SettleOnBottom(Order):
     pass
 
