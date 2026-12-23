@@ -18,7 +18,9 @@ Ett område (`server/omrade.py`) sparas var 5:e spelminut, när en kapten går o
   Arkivet har inte kaptenernas text (SP1): ordertexten i journalen och `fel`-texten stryks när filen läggs där
   (`without_text`). En fil som inte går att läsa går inte att stryka i: den ligger som den är.
 - **Åldern** (SP1): en kopia äldre än `TEXT_KEPT_S` tas bort när en ny tas (av säkerhetskopiorna står de `BACKUPS_KEPT`
-  nyaste kvar ändå), och journalen håller orderna bara så långt bak som den äldsta kopian (`oldest_start`).
+  nyaste kvar ändå). Redan efter halva tiden (`COPY_TEXT_S`) stryks kaptenernas text ur den, och journalen håller orderna bara så
+  långt bak som den äldsta kopian med text (`oldest_start`): ingen order blir äldre än `TEXT_KEPT_S`. Åldern är havets, också när
+  en gammal fil kopieras på nytt (`_age`).
 
 - **Markeringarna** (planens V3): när en kapten skriver `fel` sparas området genast och en kopia läggs i
   `omraden/fel/<nyckel>-<tid>.json.gz` (`mark_copy`): läget när det skrevs, som `kalibrering/spela_upp.py` kan börja
@@ -52,6 +54,7 @@ BACKUP_OPEN_GAP_S = 600.0           # en kopia när området öppnas, om den sen
 MARK_COPIES = 20                    # kopior vid markeringarna (`fel`) per område
 BACKUPS_KEPT = 3                    # … så många står kvar hur gamla de än är
 TEXT_KEPT_S = 30 * 86400.0          # verklig tid: äldre kopior tas bort, och händelseloggens rader (`handelser.KEPT_S`)
+COPY_TEXT_S = TEXT_KEPT_S / 2        # äldre kopior har ingen text: huvudfilens order går högst så långt bak, och kopian av den blir högst så gammal
 REBUILT_KEPT = 3                    # filerna från före de senaste ombyggnaderna (V2) per område
 ARCHIVED_EPOCHS = 3                 # avslutade epoker per område som står kvar i arkivet
 
@@ -235,6 +238,7 @@ class Store:
         self.copies = self.dir / "kopior"
         self.archive = self.dir / "arkiv"
         self.marked_dir = self.dir / "fel"
+        self._cleaned: set[Path] = set()            # kopiorna som redan strukits (eller inte går att läsa)
 
     def now(self) -> float:
         return self.clock() if self.clock is not None else _now()
@@ -275,19 +279,43 @@ class Store:
         if dst.exists():
             return None
         shutil.copy2(src, dst)
-        for p in self.marked()[MARK_COPIES:] + self._too_old(self.marked()):
-            p.unlink(missing_ok=True)
+        self._age_out()
         return dst
 
-    def _too_old(self, copies: list[Path]) -> list[Path]:
-        return [p for p in copies if self.now() - (_when(p.name) or 0.0) >= TEXT_KEPT_S]
+    def _age(self, p: Path) -> float:
+        """Så gammalt är havet i kopian: tiden i namnet, eller filens egen om den är äldre (en kopia av en fil som legat)."""
+        t = _when(p.name) or 0.0
+        try:
+            t = min(t, p.stat().st_mtime)
+        except OSError:
+            pass
+        return self.now() - t
+
+    def _too_old(self, copies: list[Path], age_s: float = TEXT_KEPT_S) -> list[Path]:
+        return [p for p in copies if self._age(p) >= age_s]
+
+    def _age_out(self) -> None:
+        """Kopiorna som är för många eller för gamla tas bort, och de som är äldre än `COPY_TEXT_S` men står kvar mister texten."""
+        for p in self.backups()[BACKUPS:] + self._too_old(self.backups()[BACKUPS_KEPT:]) \
+                + self.marked()[MARK_COPIES:] + self._too_old(self.marked()):
+            p.unlink(missing_ok=True)
+        for p in self._too_old(self.backups() + self.marked(), COPY_TEXT_S):
+            if p in self._cleaned:
+                continue
+            try:
+                data, n = _stripped(p.read_bytes())
+                if n:
+                    _replace(p, data, p)            # en ny fil: huvudfilen kan vara samma fil på disken
+            except (*READ_ERRORS, RecursionError) as e:
+                print(f"{p}: texten går inte att stryka ({type(e).__name__})", file=sys.stderr, flush=True)
+            self._cleaned.add(p)
 
     def oldest_start(self) -> float | None:
         """Tiden för den äldsta kopian som en uppspelning kan börja ur (`kalibrering/spela_upp.py`), av dem som inte är äldre
-        än `TEXT_KEPT_S`; None: ingen kopia."""
+        än `COPY_TEXT_S`; None: ingen kopia."""
         copies = self.backups() + self.marked()
-        old = self._too_old(copies)
-        return min((_when(p.name) or 0.0 for p in copies if p not in old), default=self.now() - TEXT_KEPT_S if old else None)
+        old = self._too_old(copies, COPY_TEXT_S)
+        return min((_when(p.name) or 0.0 for p in copies if p not in old), default=self.now() - COPY_TEXT_S if old else None)
 
     @property
     def summary_path(self) -> Path:
@@ -344,6 +372,8 @@ class Store:
         """Spara, och ta en kopia om den senaste är äldre än `BACKUP_EVERY_S`; filens storlek. `state` är en dict, eller
         JSON-texten i bitar (`write_parts`)."""
         n = write(self.path, state) if isinstance(state, dict) else write_parts(self.path, state)
+        now = self.now()
+        os.utime(self.path, (now, now))             # filens ålder på samma klocka som kopiornas (`_age`)
         if self.legacy.exists():
             self.legacy.unlink()                    # den packade har tagit över
         self.backup(BACKUP_EVERY_S, link=False)
@@ -373,8 +403,7 @@ class Store:
                 os.link(src, dst)
             except OSError:
                 shutil.copy2(src, dst)
-        for p in self.backups()[BACKUPS:] + self._too_old(self.backups()[BACKUPS_KEPT:]) + self._too_old(self.marked()):
-            p.unlink(missing_ok=True)
+        self._age_out()
         return dst
 
     def set_aside(self, path: Path, why: str) -> Path:

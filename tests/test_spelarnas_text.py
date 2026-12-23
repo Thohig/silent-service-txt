@@ -13,7 +13,7 @@ from server.handelser import EventLog
 from server.omrade import Area, area_path
 from server.spelare import new_key
 from sim.net import MARK_CHARS
-from sim.orders import UNREADABLE
+from sim.orders import UNREADABLE, split_orders
 from tests.test_spela_upp import _Clock, _cmd, _Reports, _tool
 
 DAY = 86400.0
@@ -51,6 +51,29 @@ def test_text_that_is_no_order_is_not_kept():
     assert reg.readable(SECRET) == UNREADABLE
     assert reg.readable(f"kurs 090, {SECRET}") == f"kurs 090; {UNREADABLE}"
     assert reg.readable(UNREADABLE) == UNREADABLE
+    # fria ord efter en order: bara de den känner står kvar
+    world = Room.scenario("karibien", 3).games[0].registry
+    for same in ("begär norska havet", "begär uppdrag spaning", "förslag sonar", "ladda tub 7 SET-53", "begär omplacering B-130", "kurs mot kuba"):
+        assert world.readable(same) == same, same
+    for text, kept in ((f"begär {SECRET}", "begär …"), (f"begär uppdrag {SECRET}", "begär uppdrag …"), ("förslag anna", "förslag …"),
+                       ("ladda tub 7 anna", "ladda tub 7 …"), (f"begärr {SECRET}", "begärr …"),
+                       (f"kurs 090, begär {SECRET}", "kurs 090; begär …")):
+        assert world.readable(text) == kept and world.readable(kept) == kept, text
+        for a, b in zip(split_orders(text), split_orders(kept)):                # samma order, så uppspelningen går som förut
+            x, y = world.parse(a), world.parse(b)
+            assert type(x) is type(y) and getattr(x, "reason", x) == getattr(y, "reason", y), text
+
+
+def test_the_sea_does_not_remember_the_words_of_a_refused_course():
+    from sim.net import Room
+    room = Room.scenario("karibien", 3)
+    g = room.games[0]
+    g.command(f"kurs mot {SECRET}")
+    g.command(f"kurs 090, {SECRET}")
+    for _ in range(60):                                                         # citatet i svaret är borta när det är läst
+        g.tick()
+    text = json.dumps(g.sea.to_state(), ensure_ascii=False).lower()
+    assert SECRET.lower() not in text and "steerto" in text
 
 
 def test_the_journal_forgets_the_orders_older_than_the_oldest_copy(tmp_path, real):
@@ -90,10 +113,52 @@ def test_old_copies_are_aged_out_but_the_newest_stay(tmp_path, real):
         real.t += sparande.BACKUP_EVERY_S
     assert len(store.backups()) == 6 and len(store.marked()) == 6
     real.t += sparande.TEXT_KEPT_S
-    assert store.oldest_start() == real.t - sparande.TEXT_KEPT_S
+    assert store.oldest_start() == real.t - sparande.COPY_TEXT_S
     store.save({"n": 9})
     assert [sparande.read(p)["n"] for p in store.backups()] == [9, 5, 4] and store.marked() == []
     assert store.oldest_start() == real.t
+
+
+def test_no_order_is_kept_longer_than_thirty_days_in_a_sea_that_is_opened(tmp_path, real):
+    """De tre nyaste kopiorna står kvar hur gamla de än är, men utan text; och en ny kopia av en gammal fil är lika gammal som den."""
+    path = area_path(tmp_path, "karibien")
+    first = real.t
+    a = _written(path, real)                                                    # order, en kopia vid `fel`, två säkerhetskopior
+    n = len(a.store.backups())
+    real.t = first + 20 * DAY
+    b = Area("karibien", path, seed=4, now=0.0)                                 # öppnas: en ny kopia av den gamla filen
+    assert len(b.store.backups()) == n + 1 and len(b.store.marked()) == 1
+    for p in b.store.backups() + b.store.marked():
+        state = json.loads(gzip.decompress(p.read_bytes()))
+        assert state["sea"] and set(_orders(state)) <= {None} and SECRET not in json.dumps(state, ensure_ascii=False), p.name
+    b.save()
+    assert set(_orders(sparande.read(path))) <= {None}
+    # Ett hav som bara öppnas ibland: aldrig en order äldre än 30 dygn någonstans, och kopiorna går att öppna
+    given = {}
+    for k in range(12):
+        real.t += 7 * DAY
+        c = Area("karibien", path, seed=5, now=0.0)
+        c.enter(1, new_key())
+        c.message(1, _cmd(f"djup {60 + k}"))
+        given[f"djup {60 + k}"] = real.t
+        c.save()
+        for p in c.store.candidates() + c.store.marked():
+            for o in _orders(sparande.read(p)):
+                assert o is None or real.t - given[o] <= sparande.TEXT_KEPT_S, (p.name, o)
+    assert len(c.store.backups()) >= sparande.BACKUPS_KEPT
+
+
+def test_a_copy_is_cleaned_once_and_the_main_file_is_never_touched(tmp_path, real, monkeypatch):
+    path = area_path(tmp_path, "karibien")
+    a = _written(path, real)
+    whole = path.read_bytes()
+    real.t += 16 * DAY
+    store = sparande.Store(path, "karibien")
+    link = store.backup(0.0)                                                    # en hård länk till huvudfilen
+    assert path.read_bytes() == whole and link.read_bytes() != whole
+    assert sparande.read(link)["sea"] == sparande.read(path)["sea"] and a is not None
+    monkeypatch.setattr(sparande, "_stripped", lambda data: pytest.fail("läst en gång till"))
+    store._age_out()
 
 
 def test_an_area_from_before_loses_the_long_text(tmp_path):
@@ -237,7 +302,7 @@ def test_the_replay_is_the_same_without_the_text_that_is_no_order(tmp_path, seed
     clock.run(a, 120)
     a.message(1, _cmd("fel"))
     live = _Reports(a.room)
-    for text in (SECRET, "kurs 090", "kusr 100", "ja", "anfall", f"djup 80, {SECRET}", "hallå där", "fart 6", "nej"):
+    for text in (SECRET, "kurs 090", f"begär {SECRET}", "förslag anna", "ladda tub 7 anna", "kusr 100", "ja", "anfall", f"djup 80, {SECRET}", "hallå där", "fart 6", "nej"):
         a.message(1, _cmd(text))
         clock.run(a, 90)
     a.save()

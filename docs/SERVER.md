@@ -167,15 +167,21 @@ båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skr
 
 - **Orderna** står i rummets journal så länge en kopia finns att spela upp dem från: när området sparas stryks texten i order äldre än
   den äldsta kopian (`Area._forget_text`, `Store.oldest_start`; raden står kvar utan text). Med tolv kopior, högst en i timmen, är det
-  oftast ett halvt dygn. Ett hav som går har aldrig order äldre än 30 dygn. Ett hav som ingen öppnar sparas inte om: dess text står kvar
+  oftast ett halvt dygn. Huvudfilens order går högst 15 dygn bak (`sparande.COPY_TEXT_S`), så ett hav som går har aldrig order äldre än
+  30 dygn, inte heller i kopiorna (nedan). Ett hav som ingen öppnar sparas inte om: dess text står kvar
   tills någon går in eller världen börjar om.
 - **Text som inte är en order** sparas inte: den står som "…" (`CommandRegistry.readable`). "…" får samma svar av besättningen ("Kapten?"), så
-  uppspelningen ger samma rapporter; bara citatet i "förstod inte «…»" på en rad med flera order skiljer. En felskrivning nära en order
-  ("kusr 090") och en order som besättningen frågar om står kvar: svaret beror på den.
+  uppspelningen ger samma rapporter; bara citatet i "förstod inte «…»" på en rad med flera order skiljer. Fria ord som en order inte
+  känner blir också "…" ("begär …", "förslag …", "ladda tub 7 …"): svaret är detsamma. En felskrivning nära en order ("kusr 090") står kvar,
+  och likaså platsen i `kurs mot <plats>`: vilka platser som finns vet bara havet.
 - **`fel`-texten** sparas till de 80 första tecknen (`sim.net.MARK_CHARS`); en längre text från före SP1 kortas när havet öppnas.
 - **Kopiorna** (`kopior/`, `fel/`) följer huvudfilen: en kopia äldre än 30 dygn tas bort när en ny tas (`sparande.TEXT_KEPT_S`), men de tre
-  nyaste säkerhetskopiorna står kvar hur gamla de än är.
-- **Arkivet** har ingen text alls: ordertexten och `fel`-texten stryks när filen läggs där (`sparande.without_text`; epoker, ombyggda och
+  nyaste säkerhetskopiorna står kvar hur gamla de än är. Efter 15 dygn (`COPY_TEXT_S`) stryks ordertexten och `fel`-texten ur en kopia: havet i den går
+  att öppna men inte att spela upp. En kopia av en fil som legat räknas från när filen skrevs, inte från när den kopierades.
+- **Havet självt** minns vilka order som getts men inte platsen i `kurs mot` (`Order.remembered`). Undantaget är en rapport som inte är levererad
+  när filen skrivs: den kan citera kaptenen ("vi har ingen position för …", "förstod inte «…»") och är borta ur havet några sekunder senare. Fångas den
+  av den sista filen före ett arkiv står citatet där. I hav från före rättelsen står en plats kvar tills nästa `kurs mot`.
+- **Arkivet** har ingen text utom de två undantagen ovan: ordertexten och `fel`-texten stryks när filen läggs där (`sparande.without_text`; epoker, ombyggda och
   ersatta hav). Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
   men inte att spela upp förbi en order. Arkiven från före SP1, och `fore-varlden/`,
   rensas en gång med `k114-admin rensa-arkiv --ja` (kaptenens beslut 2026-12-23; `sparande.clean_archives`): haven står kvar, och haven som spelas rörs inte.
@@ -451,7 +457,8 @@ den gamla webbläsaren visar på begäran en kod, den nya löser in den. Nyckeln
 - **Ägaren byts inte.** Överallt annars på servern (havens filer, spärrar, hemkallelser, överfarter, kaptensnummer, loggen) är spelaren
   fortfarande den första nyckelns SHA-256. En spärr följer alltså med båten, och `k114-admin` hittar spelaren med vilken som helst av nycklarna.
 - **Har den nya webbläsaren redan en båt** frågar menyn först; ja (`lamna`) skickar hem den. Kom svaret aldrig fram frågar sidan igen med samma nyckel
-  och får samma svar, utan kod.
+  och får samma svar, utan kod. Har han fått en ny båt där under tiden frågas han också då, innan något byts. Säger servern nej (`nej`: inget
+  är flyttat) glömmer sidan den väntande nyckeln.
 - **Läggs en äldre version tillbaka** läser den inte `flyttar.json`: den gamla nyckeln gäller då igen, och den nya webbläsaren får en ny båt. Filen står kvar.
   Är filen oläslig sätts den åt sidan (`flyttar-olasbar-<tid>.json`), och serverns logg säger det; samma sak gäller då.
 
@@ -459,9 +466,10 @@ den gamla webbläsaren visar på begäran en kod, den nya löser in den. Nyckeln
 
 | hot | vad som stoppar det |
 |---|---|
-| gissning | 2^100 koder. Högst 5 försök på 10 minuter per adress (`CODE_TRIES`), räknade innan koden prövas, och högst 10 begärda i timmen. Felet säger aldrig varför koden inte gäller |
+| gissning | 2^100 koder. Högst 5 försök på 10 minuter per adress (`CODE_TRIES`), räknade innan koden prövas (det som inte kan vara en kod prövas aldrig och räknas inte), och högst 10 begärda i timmen. Felet säger aldrig varför koden inte gäller |
 | återspelning | koden stryks i samma steg som flytten. En gång använd nyckel går aldrig att ge en båt igen, och en gammal ger varken inträde eller ny kod |
 | två som löser in samtidigt | spelarens lås (`_chooses`), och koden prövas på nytt därinne; mellan prövningen och skrivningen väntar inget. Den andra får "koden gäller inte" |
+| ett tappat svar | samma nyckel får samma svar, och en fråga till med den väntar tills den första är klar. En båt han fått sedan dess lämnas bara på hans ja, också efter en omstart |
 | loggning | loggen har `flyttkod` och `flytt` med hasharnas början. Ett oväntat fel skrivs bara med sin klass. Testet söker koden och nycklarna i alla filer, uppackade, och i stdout och stderr |
 | omstart mitt i flytten | en enda atomär skrivning: före den gäller den gamla nyckeln, efter den den nya. Koden överlever inte omstarten. En full disk flyttar inget, och koden gäller då fortfarande |
 

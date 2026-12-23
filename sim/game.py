@@ -644,7 +644,7 @@ class Game:
                 self._system("order.suggestion_repeat", {"text": self.active_suggestion()[1]})
                 return
         if not isinstance(order, (Unknown, Help, SetTimeScale, AskSuggestion, Quit)):
-            self._ordered[type(order)] = (order, self.now)
+            self._ordered[type(order)] = (order.remembered(), self.now)
             if self.suggestion and self.suggestion_redundant(self.suggestion[0], self.suggestion[2]):
                 self.suggestion = None          # kaptenen har själv beslutat i frågan (varje del)
         self.bus.publish(OrderIssued(self.now, text, order, by))

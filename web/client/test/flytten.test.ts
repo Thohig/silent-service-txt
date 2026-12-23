@@ -72,6 +72,25 @@ describe("flytten", () => {
     expect(sockets[1]!.sant[0]).toMatchObject({ kod: "", player: "nyckel-nummer-0-000" });
   });
 
+  it("glömmer den väntande nyckeln när servern säger nej, men inte vid andra fel", async () => {
+    const f = new Minne();
+    let n = 0;
+    const fl = new Flytten(f, S, socket, () => `nyckel-nummer-${n++}-000`);
+    const forsok = async (svar: object) => {
+      const p = fl.losIn(KOD).catch((e: Error) => e.message);
+      await vanta();
+      sockets.at(-1)!.svara(svar);
+      await p;
+      return sockets.at(-1)!.sant[0]!["player"];
+    };
+    expect(await forsok({ error: "för många försök" })).toBe("nyckel-nummer-0-000");
+    expect(fl.vantar).toBe(true);
+    expect(await forsok({ error: "koden gäller inte", nej: true })).toBe("nyckel-nummer-0-000");
+    expect(fl.vantar).toBe(false);
+    expect(await forsok({ error: "ni har redan en båt", har: { omrade: "clyde", bat: "B-130" } })).toBe("nyckel-nummer-1-000");
+    expect(fl.vantar).toBe(true);
+  });
+
   it("i en webbläsare som inte sparar något frågar den aldrig servern", async () => {
     const f = new Minne();
     f.setItem = () => { throw new Error("privat läge"); };
@@ -148,6 +167,42 @@ describe("sidan", () => {
     knapp("Lämna B-130").click();
     await vanta();
     expect(sockets[1]!.sant[0]).toMatchObject({ op: "los_in", kod: KOD, lamna: true });
+  });
+});
+
+describe("ett tappat svar", () => {
+  it("frågar om båten han fått sedan dess, innan den väntande flytten tar över", async () => {
+    const f = new Minne();
+    f.setItem(FLYTT_NYCKEL, JSON.stringify({ [S]: "den-nya-nyckeln-0000" }));
+    f.setItem(SPELARE, JSON.stringify({ [S]: "nyckeln-sedan-dess-0" }));
+    const klar = vi.fn();
+    const s = new FlyttSida({ flytten: new Flytten(f, S, socket), omrade: (k) => `[${k}]`, klar, borta() {} });
+    document.body.append(s.el);
+    await vanta();
+    expect(sockets[0]!.sant[0]).toEqual({ op: "los_in", kod: "", player: "den-nya-nyckeln-0000", forra: "nyckeln-sedan-dess-0" });
+    sockets[0]!.svara({ error: "ni har redan en båt", har: { omrade: "clyde", bat: "B-130", pavag: false } });
+    await vanta();
+    expect(klar).not.toHaveBeenCalled();
+    expect(spelarNyckel(f, S)).toBe("nyckeln-sedan-dess-0");                  // inget är bytt
+    expect(s.el.querySelector(".svar")!.textContent).toContain("Båten ni flyttade hit väntar på er. Den här webbläsaren har redan en båt: B-130 i [clyde].");
+    [...s.el.querySelectorAll("button")].find((k) => k.textContent!.includes("Lämna B-130"))!.click();
+    await vanta();
+    expect(sockets[1]!.sant[0]).toMatchObject({ kod: "", player: "den-nya-nyckeln-0000", forra: "nyckeln-sedan-dess-0", lamna: true });
+    sockets[1]!.svara({ flytt: { omrade: "karibien", bat: "B-59" } });
+    await vanta();
+    expect(klar).toHaveBeenCalledWith({ omrade: "karibien", bat: "B-59" });
+    expect(spelarNyckel(f, S)).toBe("den-nya-nyckeln-0000");
+  });
+
+  it("säger inget om det inte fanns någon flytt", async () => {
+    const f = new Minne();
+    f.setItem(FLYTT_NYCKEL, JSON.stringify({ [S]: "den-nya-nyckeln-0000" }));
+    const s = new FlyttSida({ flytten: new Flytten(f, S, socket), omrade: (k) => k, klar() {}, borta() {} });
+    await vanta();
+    sockets[0]!.svara({ error: "koden gäller inte", nej: true });
+    await vanta();
+    expect(s.el.querySelector(".svar")!.textContent).toBe("");
+    expect(f.getItem(FLYTT_NYCKEL)).toBeNull();
   });
 });
 

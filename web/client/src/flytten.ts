@@ -14,9 +14,9 @@ const KODENS_TECKEN = 20;
 export interface Flyttad { omrade?: string; bat?: string; epok?: number; pavag?: boolean }
 export interface Kod { kod: string; gar_ut_s: number; bat: string }
 
-/** Serverns nej: texten, och båten i den här webbläsaren som han först måste lämna. */
+/** Serverns nej: texten, och båten i den här webbläsaren som han först måste lämna. `nej`: inget flyttades, och den nya nyckeln har ingen båt. */
 export class FlyttFel extends Error {
-  constructor(text: string, readonly har: HarBat | null = null, readonly flyttad = false) {
+  constructor(text: string, readonly har: HarBat | null = null, readonly flyttad = false, readonly nej = false) {
     super(text);
   }
 }
@@ -51,7 +51,7 @@ function fraga(url: string, socket: Socket, fraga: Record<string, unknown>): Pro
         fel(new FlyttFel("servern svarade obegripligt"));
         return;
       }
-      if ("error" in svar) fel(new FlyttFel(String(svar["error"]), (svar["har"] as HarBat | undefined) ?? null, svar["flyttad"] === true));
+      if ("error" in svar) fel(new FlyttFel(String(svar["error"]), (svar["har"] as HarBat | undefined) ?? null, svar["flyttad"] === true, svar["nej"] === true));
       else klar(svar);
     });
     ws.onclose = (e: CloseEvent) => stang(() => fel(new FlyttFel(e.reason || "servern svarar inte")));
@@ -96,11 +96,21 @@ export class Flytten {
     this.spara({ ...alla, [this.server]: player });
     if (vantande(this.f)[this.server] !== player) throw new FlyttFel("webbläsaren sparar inget (privat läge?): båten går inte att flytta hit");
     const forra = spelarNyckel(this.f, this.server);
-    const s = await fraga(this.server, this.socket, { op: "los_in", kod, player, ...(forra ? { forra } : {}), ...(lamna ? { lamna: true } : {}) });
+    let s: Record<string, unknown>;
+    try {
+      s = await fraga(this.server, this.socket, { op: "los_in", kod, player, ...(forra ? { forra } : {}), ...(lamna ? { lamna: true } : {}) });
+    } catch (e) {
+      if (e instanceof FlyttFel && e.nej) this.glomVantande();              // bara då: ett tappat svar kan ha flyttat båten
+      throw e;
+    }
     if (!sattSpelarNyckel(this.f, this.server, player)) throw new FlyttFel("webbläsaren sparar inget: försök igen med samma kod");
+    this.glomVantande();
+    return s["flytt"] as Flyttad;
+  }
+
+  private glomVantande(): void {
     const { [this.server]: _, ...kvar } = vantande(this.f);
     this.spara(kvar);
-    return s["flytt"] as Flyttad;
   }
 
   private spara(v: Record<string, string>): void {
@@ -123,11 +133,11 @@ function mening(t: string): string {
 
 /** Det servern sparar (SP1), i klarspråk. */
 export const SPARAS = [
-  "Inget namn, ingen e-post och ingen nätadress. Servern känner igen webbläsaren på ett avtryck av en slumpad nyckel och minns båten.",
+  "Inget namn, ingen e-post och ingen nätadress i klartext. Servern känner igen webbläsaren på ett avtryck av en slumpad nyckel och minns båten.",
   "Orderna ni skriver sparas så länge de behövs för att räkna om havet efter ett fel: oftast ett halvt dygn, och högst 30 dygn i ett hav där "
     + "någon spelar. Text som inte är en order sparas inte.",
   "Skriver ni fel och en text sparas de 80 första tecknen tills världen tar slut: skriv inget privat där.",
-  "En logg över vem som gick in och vem som sköt har avtryck i stället för namn, och gallras efter 30 dygn. När en värld är slut "
+  "En logg över vem som gick in och vem som sköt har avtryck i stället för både namn och nätadress, och gallras efter 30 dygn. När en värld är slut "
     + "sparas havet, men inte det ni skrev.",
 ];
 
@@ -251,13 +261,13 @@ export class FlyttSida implements Sida {
       this.slapp();
       this.o.klar(b);
     } catch (e) {
-      if (igen) return;
       const har = e instanceof FlyttFel ? e.har : null;
+      if (igen && !har) return;
       this.sag(mening((e as Error).message), true);
       if (har) {
-        this.sag(`Den här webbläsaren har redan en båt: ${har.bat} ${har.pavag ? "på väg till" : "i"} ${this.o.omrade(har.omrade)}. En kapten har en båt åt gången. `
+        this.sag(`${igen ? "Båten ni flyttade hit väntar på er. " : ""}Den här webbläsaren har redan en båt: ${har.bat} ${har.pavag ? "på väg till" : "i"} ${this.o.omrade(har.omrade)}. En kapten har en båt åt gången. `
           + `Flyttar ni hit den andra går ${har.bat} hem med starpom, och det går inte att ångra. `);
-        this.svar.append(this.knapp(`Lämna ${har.bat} och flytta hit den andra`, () => void this.losIn(false, true)));
+        this.svar.append(this.knapp(`Lämna ${har.bat} och flytta hit den andra`, () => void this.losIn(igen, true)));
       }
     } finally {
       this.upptagen = false;

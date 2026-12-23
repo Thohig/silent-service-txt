@@ -13,7 +13,7 @@ import pytest
 from websockets.sync.client import connect as ws_connect
 
 from server import admin, flytten, granser, handelser
-from server.app import Server
+from server.app import HasBoat, NotMoved, Server
 from server.flytten import (ALPHABET, BAD_CODE, CODE_S, MOVED_AWAY, NO_BOAT, NOT_SAVED, SAME_BROWSER, Codes, MovedKey, Moves, clean)
 from server.granser import CODE_TRIES, CODE_TRY_S, CODES_PER_HOUR, TOO_MANY_CODES, TOO_MANY_TRIES, Guard
 from server.lobby import LobbyError
@@ -196,7 +196,7 @@ def test_a_guessed_code_gets_nothing_and_the_address_is_stopped(boat):
     code = _code(addr, key)
     for i in range(CODE_TRIES):
         guess = "-".join([ALPHABET[i] * 5] * 4)
-        assert _ask(addr, op="los_in", kod=guess, player=new_key())["error"] == BAD_CODE
+        assert _ask(addr, op="los_in", kod=guess, player=new_key()) == {"error": BAD_CODE, "nej": True}
     late = new_key()
     assert _ask(addr, op="los_in", kod=code, player=late)["error"] == TOO_MANY_TRIES    # också den rätta koden, härifrån
     assert srv.keys.rows == {} and srv.codes.whose(code) == owner(key)          # … men koden gäller, från en annan adress
@@ -335,6 +335,81 @@ def test_a_browser_with_a_boat_of_its_own_is_asked_first(boat):
     async def left():
         return await srv.areas.boat_of("clyde", owner(mine))
     assert asyncio.run(left()) is None
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_a_lost_answer_never_takes_the_boat_he_got_since(tmp_path, monkeypatch, restart):
+    """Svaret på flytten kom aldrig fram (eller servern dog efter skrivningen), och spelaren tog en ny båt under tiden: han frågas."""
+    old, new, since = new_key(), new_key(), new_key()
+
+    async def run():
+        srv = Server(data=tmp_path)
+        srv.codes.issue(owner(old))
+        srv.keys.move(owner(old), new)                                          # flytten är skriven, svaret borta
+        if restart:
+            srv = Server(data=tmp_path)
+        left, cleared = [], []
+        boats = {owner(old): ("karibien", "B-59"), owner(since): ("clyde", "B-130")}
+
+        async def elsewhere(me, key):
+            return [HasBoat(*boats[me], False)] if me in boats else []
+
+        async def give_up(key, me):
+            left.append((key, me))
+
+        async def clear(me, text, **more):
+            cleared.append(me)
+        monkeypatch.setattr(srv, "_elsewhere", elsewhere)
+        monkeypatch.setattr(srv.areas, "give_up", give_up)
+        monkeypatch.setattr(srv, "_clear", clear)
+        ask = {"player": new, "kod": "", "forra": since}
+        with pytest.raises(HasBoat) as e:
+            await srv._move_here(ask, "a", "n")
+        assert e.value.has["bat"] == "B-130" and left == cleared == []          # frågan rör inget
+        out = await srv._move_here({**ask, "lamna": True}, "a", "n")
+        assert out["flytt"]["bat"] == "B-59" and left == [("clyde", owner(since))] and cleared == [owner(since)]
+        # utan båt, eller med samma nyckel redan bytt i webbläsaren: svaret genast
+        for forra in (new_key(), new, old):
+            assert (await srv._move_here({**ask, "forra": forra}, "a", "n"))["flytt"]["bat"] == "B-59"
+        assert len(left) == 1
+    asyncio.run(run())
+
+
+def test_what_cannot_be_a_code_is_no_try_and_the_key_is_told_it_has_nothing(tmp_path):
+    async def run():
+        srv = Server(data=tmp_path)
+        for kod in ["", "ABCDE", None, {"kod": 1}] * CODE_TRIES:
+            with pytest.raises(NotMoved, match=BAD_CODE):
+                await srv._move_here({"player": new_key(), "kod": kod}, "a", "n")
+        for _ in range(CODE_TRIES):
+            with pytest.raises(NotMoved, match=BAD_CODE):
+                await srv._move_here({"player": new_key(), "kod": "ABCDE" * 4}, "a", "n")
+        with pytest.raises(LobbyError, match=TOO_MANY_TRIES) as e:
+            await srv._move_here({"player": new_key(), "kod": "ABCDE" * 4}, "a", "n")
+        assert not isinstance(e.value, NotMoved)
+    asyncio.run(run())
+
+
+def test_a_second_question_with_the_same_key_waits_for_the_first(tmp_path, monkeypatch):
+    """Sidan slutade vänta och frågar igen medan flytten pågår: nej då hade fått webbläsaren att glömma nyckeln som strax har båten."""
+    old, new = new_key(), new_key()
+
+    async def run():
+        srv = Server(data=tmp_path)
+        code, slow = srv.codes.issue(owner(old)), asyncio.Event()
+
+        async def elsewhere(me, key):
+            await slow.wait()
+            return [HasBoat("clyde", "B-59", False)]
+        monkeypatch.setattr(srv, "_elsewhere", elsewhere)
+        first = asyncio.create_task(srv._move_here({"player": new, "kod": code}, "a", "n"))
+        await asyncio.sleep(0.01)
+        again = asyncio.create_task(srv._move_here({"player": new, "kod": ""}, "a", "n"))
+        await asyncio.sleep(0.01)
+        assert not again.done()
+        slow.set()
+        assert (await first) == (await again) and srv.keys.me(new) == owner(old) and not srv._choosing
+    asyncio.run(run())
 
 
 def test_the_file_survives_an_older_server_and_says_nothing_about_the_player(tmp_path):
