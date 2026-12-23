@@ -432,6 +432,18 @@ def test_one_late_pulse_is_nothing():
     assert g.cap is None
 
 
+def test_the_load_is_the_mean_and_not_the_sum_of_the_peaks():
+    """Mätt 2026-12-23: fyra hav som tog 0,8 kärna tillsammans lästes som 1,14, eftersom medelvärdet steg fortare än det sjönk."""
+    t = [0.0]
+    g = Governor(3, clock=lambda: t[0])
+    for i in range(400):
+        t[0] += 5.0
+        for n, key in enumerate(("karibien", "clyde", "nord3", "norska")):
+            g.heard(key, {"cpu": 0.55 if i % 4 == n else 0.12, "sen": 0.0, "medbatar": 3})      # i snitt 0,91 tillsammans
+        assert not g.step()
+    assert g.cap is None and 0.8 < g.cpu < 1.0
+
+
 def test_the_cap_is_written_in_the_lobbys_log(tmp_path):
     from server.app import Server
     srv = Server(None, data=tmp_path)

@@ -183,7 +183,7 @@ class Crew:
 HIGH_CPU = 1.1                  # kärnor i alla hav tillsammans: däröver färre medbåtar (`CPUQuota` är 1,5) …
 LOW_CPU = 0.85                  # … och därunder så småningom fler igen (en båt till i varje hav kostar ~0,15)
 HIGH_LATE = 0.25                # andel av tiden som ett havs klocka ligger efter
-FAST, SLOW = 0.3, 0.1           # utjämningen per puls (`omrade.BEAT_S`): uppåt och nedåt
+SMOOTH = 0.15                   # utjämningen per puls (`omrade.BEAT_S`), lika uppåt och nedåt: medellasten, inte topparna
 HOLD_S = 15.0                   # så länge ska det vara för mycket: en enstaka sen puls (sparandet, datorn) räknas inte
 DOWN_S = 30.0                   # verklig tid mellan två steg ned
 UP_S = 10 * 60.0                # … och så länge lugnt före ett steg upp, dubbelt efter varje bakslag
@@ -223,7 +223,7 @@ class Governor:
 
     def heard(self, key: str, beat: dict[str, float]) -> None:
         old = self.load.get(key)
-        self.load[key] = {k: (o := (old or {}).get(k, 0.0)) + (v - o) * (FAST if v > o else SLOW)
+        self.load[key] = {k: (o := (old or {}).get(k, 0.0)) + (v - o) * SMOOTH
                           for k in ("cpu", "sen") for v in (float(beat.get(k, 0.0)),)}
         self.staff[key] = int(beat.get("medbatar", 0))
 
