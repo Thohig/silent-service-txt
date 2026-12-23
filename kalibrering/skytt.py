@@ -229,14 +229,24 @@ TASKS = {"svansen": ("norska", "_tail_task"), "duell": ("norska", "_duel_task"),
          "jagad": ("karibien", "_hunted_task"), "råken": ("nord3", "_ice_task")}
 # äkta fynd som väntar på sin rättelse (rådens ordning, TMA): larmen räknas för sig, så att nattens körning bara blir röd av nytt.
 # (typ, texten, varför). Stryk raden när felet är rättat
-_UP = r"(nav\.suggest\.fix|off\.suggest\.\w+|radio\.suggest\.\w+|sonar\.suggest\.record_up|nav\.suggest\.record_ready|nav\.suggest\.attack_depth)"
+_UP = r"(nav\.suggest\.(fix|record_ready|attack_depth)|off\.suggest\.\w+|radio\.\w+|sonar\.suggest\.record_up)"
 KNOWN = (
-    ("råd_", rf"sonar\.suggest\.layer .*{_UP}|{_UP} .*sonar\.suggest\.layer", "sonar vill under skiktet medan en annan station vill upp"),
-    ("råd_", r"plot\.suggest .*(plot\.suggest|sonar\.suggest\.\w+|off\.suggest\.\w+)|(sonar|off)\.suggest\.\w+ .*plot\.suggest",
+    ("råd_", rf"sonar\.suggest\.(layer|depth_change) .*{_UP}|{_UP}.* .*sonar\.suggest\.layer",
+     "sonar vill ned medan en annan station vill upp"),
+    ("råd_", r"(off\.suggest\.down .*(nav\.suggest\.fix|radio\.suggest\.task_report))|nav\.suggest\.fix .*nav\.suggest\.record_ready",
+     "ned och strax upp igen (radarn, fixen, bandet)"),
+    ("råd_", r"plot\.suggest .*(plot\.suggest|(sonar|off|nav|passage)\.suggest\.\w+)|(sonar|off)\.suggest\.\w+ .*plot\.suggest",
      "plottets ben mot ett annat råd om kursen"),
-    ("råd_", r"sonar\.suggest\.(clear_baffles|astern_lost) .*sonar\.suggest\.(clear_baffles|astern_lost)", "sonars två girar för döda sektorn"),
-    ("råd_", r"sonar\.baffles\.\w+ .*sonar\.suggest\.slow", "sonar ger tillbaka en fart där sonar sedan hör dåligt"),
-    ("tjatar", r"nav\.suggest\.record_wait", "väntläget föreslås var 5:e min också efter kaptenens nej"),
+    ("råd_", r"(nav\.suggest\.(land|chart_land) .*sonar\.suggest\.record_close)|(sonar\.suggest\.record_close .*nav\.suggest\.(land|chart_land))",
+     "sonar vill närmare Polarisbåten, mot land"),
+    ("råd_", r"sonar\.(baffles\.\w+|suggest\.(clear_baffles|astern_lost)) .*sonar\.suggest\.(clear_baffles|astern_lost)", "sonars girar för döda sektorn"),
+    ("råd_", r"radio\.suggest\.leave .*sonar\.suggest\.clear_baffles", "radion vill bort fort, sonar vill lyssna sakta"),
+    ("råd_", r"sonar\.baffles\.\w+ .*(sonar\.suggest\.slow|eng\.suggest\.cavitation|radio\.cable\.fast)",
+     "sonar ger tillbaka en fart som är för hög (dålig hörsel, kavitation, flytkabeln)"),
+    ("tjatar", r"nav\.suggest\.record_wait|radio\.suggest\.report|plot\.suggest", "samma förslag tätt efter kaptenens nej"),
+    ("samma_råd", r"nav\.suggest\.record_wait", "väntläget föreslås igen fast vi är på väg dit"),
+    ("råd_omöjligt", r"(eng\.suggest\.sprint|sonar\.suggest\.depth_change) .*botten på", "undanmanövern djupare än botten"),
+    ("fara_utan_råd", r"sjunkbomb.*fart [0-3],", "bombad i smygfart eller stilla utan råd"),
     ("fiende_vid_inträdet", r"(destroyer|patrol) på 5[.,]", "ingen prövad plats uppfyller båda kraven (`entry.place` tar den närmaste)"),
     ("råd_", r"nav\.suggest\.task .*eng\.suggest\.creep", "navigatören vill ha turbinen, maskin smygmotorn"),
     ("oense_om_uppdraget", r"\(bevakning: genomförd\)", "posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)"),
