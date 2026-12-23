@@ -279,7 +279,7 @@ def test_starpom_says_that_the_boat_waited_whatever_was_full(tmp_path, monkeypat
     async def pause(ws, seconds):
         pass
 
-    async def enter(key, c, player, addr, chart, crossing):
+    async def enter(key, c, player, addr, chart, crossing, acks=False):
         tries.append(crossing["bag"].get("waited"))
         if len(tries) == 1:
             raise AreaFull(full)

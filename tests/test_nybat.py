@@ -3,6 +3,7 @@ utelåst, och beskedet till den som var borta när båten slutade."""
 import contextlib
 import json
 import math
+import time
 
 import pytest
 from test_byt_hav import _answer, _area, _hello, _ws
@@ -267,6 +268,10 @@ def test_the_notice_waits_until_the_captain_has_read_it(lobby):  # noqa: F811
         assert _until(lambda: srv.abandoned.of(owner(new)) is not None)
         assert _answer(_ws(stack, addr, "clyde", new, kvitterar=True, sett=True))["hello"]["new_boat"]
         assert srv.abandoned.of(owner(new)) is None
+        srv.abandoned.add("id9", owner(new), "clyde", "B-4", "slut", facit)
+        srv.recalls.wait_until = lambda h: time.time() + 600 if h == owner(new) else None      # hemkallad för ett skott: facit först
+        assert _answer(_ws(stack, addr, "clyde", new, kvitterar=True))["borta"]["facit"] == facit
+        assert _answer(_ws(stack, addr, "clyde", new, kvitterar=True, sett=True))["error"].startswith("hemkallad till Poljarnyj")
         ws = _ws(stack, addr, "clyde", old)         # en äldre klient säger inget: stängningen räcker
         assert _answer(ws)["borta"]
         ws.close()

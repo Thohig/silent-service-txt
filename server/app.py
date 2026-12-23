@@ -470,7 +470,11 @@ class Server:
         if (ban := self.bans.match("spelare", owner(player))) is not None:
             self._refused(ban.slag, ban.hash, addr, owner(player), key)
             raise LobbyError(banned_text(ban))
+        if first.get("sett") is True:                   # han har läst beskedet om sin förra båt till sista bladet (SF1)
+            self.abandoned.told(owner(player))
         if (until := self.recalls.wait_until(owner(player))) is not None:
+            if (lost := self.abandoned.of(owner(player))) is not None and lost.get("facit"):     # först vad som hände, sedan väntan
+                raise LostPlace(lost)
             self._refused("hemkallad", short(owner(player)) or "", addr, owner(player), key)
             raise LobbyError(recalled_text(until))
         self.guard.player(addr, owner(player), net)
@@ -485,8 +489,6 @@ class Server:
         link.alive = lambda: self.areas.alive(key)      # `key` som den är då: en båt på överfart byter område nedan
         if ws in self.who:
             self.who[ws].update(spelare=me, omrade=key, c=c, kvitterar=first.get("kvitterar") is True)
-        if first.get("sett") is True:                   # han har läst beskedet om sin förra båt till sista bladet (SF1)
-            self.abandoned.told(me)
         area: AreaProcess | None = None
         since = time.monotonic()
         try:
