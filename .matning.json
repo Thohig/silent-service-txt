@@ -1,0 +1,10 @@
+{
+ "läge": "haven",
+ "argument": {
+  "uppdrag": "frakt",
+  "bot": "ja",
+  "frön": "1-24",
+  "timmar": "4"
+ },
+ "delar": 6
+}
