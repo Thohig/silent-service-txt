@@ -5,6 +5,7 @@
 import json
 import random
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -15,6 +16,7 @@ from server.spelare import new_key, owner
 from sim import medbatar
 from sim.area import AREAS
 from sim.campaign import StaffBoats
+from sim.entities import Emission
 from sim.epok import END_W, PEACE, WAR, WAR_W
 from sim.events import GameEnded
 from sim.game import Game
@@ -188,6 +190,43 @@ def test_d_every_telegram_says_who_commands_them_and_they_are_not_on_the_captain
     for item in (StaffBoats(here=ids), StaffBoats(gone=ids), StaffBoats(silent=ids)):
         assert "UNDER STABENS BEFÄL" in th._staff_boats_message(w, g.boat, th.assignment(g.boat), item).text
     assert th._here(w, g.boat) == []
+
+
+@pytest.mark.parametrize("off, comes", [(4.0, False), (25.0, True)])
+def test_a_a_staff_boats_radio_never_brings_the_hunters_to_a_player(off, comes, monkeypatch):
+    """Mätt i Clyde 2026-12-23: en medbåts pejlade rapport drog dit jaktgruppen, och spelaren jagades 47 % av tiden i stället för 20."""
+    sea, games, th, bots = _sea()
+    w, me, bot = sea.world, games[0].boat, games[1].boat
+    monkeypatch.setattr("sim.campaign.df_probability", lambda s: 1.0)
+    monkeypatch.setattr("sim.campaign.df_sigma", lambda s: 0.1)
+    for boat, sent in ((bot, comes), (me, True)):           # spelarens egen rapport som förut
+        calls = []
+        monkeypatch.setattr(th, "_search", lambda *a, calls=calls: calls.append(a))
+        x = me.state.x + (off if boat is bot else 0.0) * (1 if me.state.x < w.size_nm / 2 else -1)
+        w.emissions = [Emission("hf", x, me.state.y, boat.id, w.time, 30.0)]
+        w.time += 1
+        th._hunt_consequences(w)
+        assert bool(calls) == sent
+
+
+def test_the_staff_tells_a_new_post_once():
+    sea, games, th, bots = _sea(boats=2)
+    w, g, bid = sea.world, games[0], games[1].boat.id
+    a, o = th.assignment(g.boat), th.assignment(games[1].boat)
+    a.queue, a.boats_told = [], [bid]
+    x, y = g.boat.state.x, g.boat.state.y + 9.0
+    o.task, o.told_t = SimpleNamespace(kind="bevakning", at=(x, y), result=None, targets=[], vessels=[]), w.time
+    for _ in range(2):
+        th._tell_boats(w, g.boat, a, th._friend_boats(w))
+        assert [i for i in a.queue if isinstance(i, StaffBoats)] == [StaffBoats(posts=(bid,))]
+    msg = th._staff_boats_message(w, g.boat, a, a.queue[-1])
+    assert "NY POST UNDER STABENS BEFÄL" in msg.text and "9 SJÖMIL" in msg.text and msg.staff[0][2][:2] == (x, y)
+    a.queue = []                                            # sagt
+    th._tell_boats(w, g.boat, a, th._friend_boats(w))
+    assert not a.queue
+    o.told_t += 3600                                        # nästa post
+    th._tell_boats(w, g.boat, a, th._friend_boats(w))
+    assert a.queue == [StaffBoats(posts=(bid,))]
 
 
 def test_recalled_it_goes_out_by_itself():

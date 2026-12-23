@@ -75,7 +75,7 @@ from .overfart import AREA_NAMES, LEGS, ONWARD, TASK, next_step
 from .world_map import FleetBoat, FleetWord, fleet_text
 from .overfart import leg as way
 from .radiogram import RadioMessage
-from .medbatar import SILENT_WINDOWS, beside, give_way, is_staff, players
+from .medbatar import SILENT_WINDOWS, WAYS as STAFF_WAYS, beside, draws_hunters, give_way, is_staff, players
 from .reports import Quality
 from .ship import ShipState
 from .subpatrol import HeldNews, PatrolSSN, SubFleet
@@ -195,6 +195,8 @@ FRIEND_BOAT_TEXT = ("FRÅN HUVUDSTABEN. {name} HAR GÅTT IN I {area} OCH PATRULL
 FRIEND_BOAT_GONE = "FRÅN HUVUDSTABEN. {name} HAR LÄMNAT {area}."
 # medbåtarna (M10.2, `medbatar.py`): ett telegram om allt nytt om dem, och aldrig utan att det står vem som för dem
 STAFF_BOATS_HERE = "UNDER STABENS BEFÄL PATRULLERAR I {area}: {boats}. SKJUT EJ PÅ OIDENTIFIERADE UBÅTAR."
+STAFF_BOATS_POST = "NY POST UNDER STABENS BEFÄL: {boats} {words}."
+POST_TOLD_SIGMA_NM = 1.5            # så nära sin post är en medbåt, för plottet
 STAFF_BOATS_GONE = "{names} UNDER STABENS BEFÄL HAR LÄMNAT {area}."
 STAFF_BOATS_SILENT = "{names} UNDER STABENS BEFÄL HAR INTE SVARAT VID TVÅ SAMBANDSTILLFÄLLEN."
 # och när en av dem rapporterat en kontakt (7.6 (g)): det båten sänt (`dispatch.SentReport`), aldrig sanningen
@@ -309,6 +311,7 @@ class StaffBoats:
     here: tuple[str, ...] = ()
     gone: tuple[str, ...] = ()
     silent: tuple[str, ...] = ()
+    posts: tuple[str, ...] = ()         # … och de som fått en ny post (rutornas uppdelning)
 
 
 @dataclass(frozen=True)
@@ -379,6 +382,7 @@ class Assignment:
     known: tuple[float, float, float, int] | None = None
     told_of: list[int] = field(default_factory=list)   # rörelserna båten fått en underrättelse om (Task.n)
     subs_told: list[str] = field(default_factory=list) # B-36 som staben meddelat båten (fartygets id, 3.12)
+    posts_told: dict[str, int] = field(default_factory=dict)    # medbåtens id → när hon fick posten båten hört om (M10.3)
     boats_told: list[str] = field(default_factory=list)  # de andra spelarnas båtar staben meddelat (båtens id, 7.0)
     asked: str | None = None        # området kaptenen begärt och staben inte svarat om (7.7)
     transfer: str | None = None     # området staben skickat båten till (ordern kan ligga i kön)
@@ -1152,6 +1156,7 @@ class WorldTheatre(TaskingMixin, Theatre):
         a.queue = line
         a.subs_told = []
         a.boats_told = []
+        a.posts_told = {}
         a.comrades = {b.name: [b.area, b.to] for b in self.order_word(world, boat).boats}      # de står i ordern (V3)
         a.next_at = None
         a.known = (boat.state.x, boat.state.y, 0.0, world.time)
@@ -1428,13 +1433,20 @@ class WorldTheatre(TaskingMixin, Theatre):
         """Medbåtarna: allt nytt i ett telegram (`StaffBoats`). En som sänkts säger staben inget om förrän den missat två
         sambandstillfällen (`medbatar.SILENT_WINDOWS`)."""
         old = next((i for i in a.queue if isinstance(i, StaffBoats)), StaffBoats())
-        here, gone, silent = list(old.here), list(old.gone), list(old.silent)
+        here, gone, silent, posts = list(old.here), list(old.gone), list(old.silent), list(old.posts)
         for bid in staff:
             if bid in friends:
                 if bid not in a.boats_told:
                     a.boats_told.append(bid)
                     here.append(bid)
+                told = self._post_told(bid)
+                if told is not None and a.posts_told.get(bid) != told:
+                    a.posts_told[bid] = told
+                    if bid not in posts:
+                        posts.append(bid)
                 continue
+            if bid in posts:
+                posts.remove(bid)
             if bid not in a.boats_told:
                 continue
             if bid in here:                             # inte sagt än: inte ett ord
@@ -1447,9 +1459,14 @@ class WorldTheatre(TaskingMixin, Theatre):
             else:
                 gone.append(bid)
             a.boats_told.remove(bid)
-        new = StaffBoats(tuple(here), tuple(gone), tuple(silent))
+        new = StaffBoats(tuple(here), tuple(gone), tuple(silent), tuple(posts))
         if new != old:
             a.queue = [i for i in a.queue if not isinstance(i, StaffBoats)] + ([new] if new != StaffBoats() else [])
+
+    def _post_told(self, bid: str) -> int | None:
+        """När medbåten fick posten hon har nu (None: ingen)."""
+        o = self.assignments.get(bid)
+        return o.told_t if o is not None and o.task is not None and o.task.kind == STAFF_WAYS[1] and o.task.at is not None else None
 
     def recall_now(self, world: World, boat) -> list[RadioMessage]:
         """Staben kallar hem en medbåt (M10.2, `medbatar.recall`): ordern genast, och inget annat i kön."""
@@ -1573,10 +1590,21 @@ class WorldTheatre(TaskingMixin, Theatre):
             if (other := by_id.get(bid)) is None:
                 continue
             x, y, sig = self._staff_picture(world, other, self.assignment(other))
+            if self._post_told(bid) is not None:                # på väg till sin post: den säger mer
+                (x, y), sig = self.assignments[bid].task.at, POST_TOLD_SIGMA_NM
             here.append(f"{boat_name(bid)} CIRKA {round(distance(ox, oy, x, y))} SJÖMIL {_compass(bearing_to(ox, oy, x, y))}")
             staff.append((boat_name(bid), True, (x, y, max(sig, 1.0), world.time)))
         if here:
             out.append(STAFF_BOATS_HERE.format(area=area, boats=f"{', '.join(here)} {words}"))
+        posts = []
+        for bid in item.posts:
+            if bid in item.here or self._post_told(bid) is None:        # redan sagt, eller avlöst innan telegrammet kom fram
+                continue
+            x, y = self.assignments[bid].task.at
+            posts.append(f"{boat_name(bid)} CIRKA {round(distance(ox, oy, x, y))} SJÖMIL {_compass(bearing_to(ox, oy, x, y))}")
+            staff.append((boat_name(bid), True, (x, y, POST_TOLD_SIGMA_NM, world.time)))
+        if posts:
+            out.append(STAFF_BOATS_POST.format(boats=", ".join(posts), words=words))
         for which, text in ((item.gone, STAFF_BOATS_GONE), (item.silent, STAFF_BOATS_SILENT)):
             if which:
                 names = [boat_name(b) for b in which]
@@ -1931,8 +1959,9 @@ class WorldTheatre(TaskingMixin, Theatre):
             level = self.readiness.at(now)              # före pejlingen: så redo var de
             if not is_staff(world, em.source_id):
                 self.readiness.rise(now, "pejlad")
-            self._cue_air(world, fx, fy, sigma + 0.5)
-            self._search(world, fx, fy, sigma, level)
+            if draws_hunters(world, em.source_id, fx, fy):
+                self._cue_air(world, fx, fy, sigma + 0.5)
+                self._search(world, fx, fy, sigma, level)
         self._air_follow(world)
 
     def _sinkings(self, world: World) -> None:

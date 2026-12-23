@@ -78,6 +78,12 @@ def far_off(theatre: WorldTheatre, world: World, boat: Any) -> bool:
                 if theatre._at_sea(world, b.id)), default=0.0) > FAR_NM
 
 
+def draws_hunters(world: World, boat_id: str, x: float, y: float) -> bool:
+    """Får en pejling på (x, y) kalla dit jaktgruppen och flyget? En medbåts bara långt från spelarna: i ett litet hav fick
+    de annars jaktgruppen på halsen för en rapport de inte sänt (mätt i Clyde 2026-12-23)."""
+    return not is_staff(world, boat_id) or all(distance(x, y, b.state.x, b.state.y) >= NEAR_NM for b in players(world))
+
+
 def beside(world: World, got: tuple[float, float, float], rest: tuple) -> tuple[float, float, float]:
     """Var en medbåt går in: bland några platser som `entry.place` godtar, den närmast en spelares båt."""
     from .entry import place
@@ -97,11 +103,13 @@ def post_beside(theatre: WorldTheatre, world: World, boat: Any, places: list[tup
         return None
     tasks = [(p.state.x, p.state.y) for p in theatre.busy_places(world, boat)]
     mates = [(b.state.x, b.state.y) for b in world.boats if b is not boat and is_staff(world, b.id)]
+    clear = min(CLEAR_NM, theatre.adef.apart_nm) if theatre.under_ice else CLEAR_NM     # under isen drar hon inga jagare dit
+    best = NEAR_NM * clear / CLEAR_NM
 
     def near(p: tuple[float, float], some: list[tuple[float, float]]) -> float:
-        return min((distance(*p, *o) for o in some), default=NEAR_NM)
-    ok = [p for p in places if min(near(p, crowd), near(p, tasks), near(p, mates)) >= CLEAR_NM]
-    return min(ok, key=lambda p: abs(near(p, crowd) - NEAR_NM), default=None)
+        return min((distance(*p, *o) for o in some), default=best)
+    ok = [p for p in places if min(near(p, crowd), near(p, tasks), near(p, mates)) >= clear]
+    return min(ok, key=lambda p: abs(near(p, crowd) - best), default=None)
 
 
 def weapons_free(theatre: WorldTheatre | None, world: World, boat_id: str) -> bool:
