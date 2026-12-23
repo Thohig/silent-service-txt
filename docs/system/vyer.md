@@ -365,4 +365,6 @@ först och klienten under "I klienten".
   - *Aldrig:* fiendens lägen, beredskapen, jakter, lägen i havet, id:n, ägare, eller att en båt omplacerats (den syns som en överfart).
   - *Sändningen:* vyn `world_map` skickas bara när den ändrats (~1 kB med elva andra båtar) och bara i världen, som ren JSON utan
     klassnamn, så att en sida från före kartan läser vidare. `PROTOCOL` är oförändrad.
-  - *Passen* är egna element (`g[data-pass=bjorno|giuk]`, platsen i `PASS`), så att en båt i ett pass (V4) har någonstans att stå.
+  - *Passen* är egna element (`g[data-pass=bjorno|giuk]`, platsen i `PASS`), där en båt i ett pass (V4) ritas,
+    den egna och kamraterna. En halv väg (hav till pass) ritas på den halvan av vägen (`passvag`). Haven på båda sidor nämner båten i
+    text. I menyn kommer de ur `i_pass` i `/k114/omraden`, som bara finns när någon är i ett pass.

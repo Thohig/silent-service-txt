@@ -3,6 +3,15 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Båten i ett pass på världskartan (hopslagningen av V3 och V4)
+
+- **I spel:** en båt i Björnöpassagen eller Färö-Islandspassagen står på världskartan, både ombord och i menyn: egna båten och kamraterna i
+  passets ring, och under halva vägen dit på den halvan av linjen. Havet på vardera sidan har raden "X går genom Björnöpassagen".
+- **Stabens ord:** "GÅR GENOM BJÖRNÖPASSAGEN" om en båt i ett pass, och ordern in i passet har också VÅRA ANDRA BÅTAR.
+- **Var:** `web/client/src/varldskarta.ts` (`passvag`, `vagen`), `menykarta.ts` (`i_pass`), `sim/world_map.py`, `varld.with_comrades`,
+  `Areas.status` (`i_pass` bara när någon är i ett pass). Telefonen ritar samma blad.
+- **Tester:** `tests/test_varldskartan.py`, `web/client/test/varldskarta.test.ts`.
+
 ## 2026-12-23 – V4 b–e: de spelade passen, Björnöpassagen och Färö-Islandspassagen
 
 - **I spel:** begär kaptenen resan till nästa hav går halva vägen i hytten, sedan väcker starpom: båten är vid passet. Kaptenen för den ungefär
@@ -13,7 +22,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Att bli hörd kostar en jakt, inte båten:** fartygen bryter efter tre fällningar och vilar fyra timmar (`GUARD_PATTERNS`, `GUARD_REST_S`).
 - **Servern:** två listor (`all_areas`, `world_areas`), fyra platser i varje pass, in bara med en överfart. Fullt pass eller knappt minne: uträknat.
   Passet kastas när sista båten lämnat det. Haven börjar inte om.
-- **Klienten:** "Fortsätt i Björnöpassagen" och "Fortsätt i Färö-Islandspassagen" i menyn. Båten på världskartan är inte byggd (kartan byggs för sig).
+- **Klienten:** "Fortsätt i Björnöpassagen" och "Fortsätt i Färö-Islandspassagen" i menyn.
 - **Var:** `sim/passteatern.py`, `scenario/passen.py`, `area.BJORNO`, `area.GIUK`, `overfart.PASS_LEGS`, `stations/passage.py`, `server/omrade.py`, `app.py`.
 - **Kalibrering:** `kalibrering/README.md`, "De spelade passen". **Tester:** `tests/test_passet.py`, `test_passen_pa_servern.py`, `test_overfart.py`.
 
