@@ -30,6 +30,7 @@ FREE_WAR_S = 35 * 60
 SUGGEST_S = 5 * 60
 AWAY_EVERY_S = 10 * 60
 PLAN = "off.suggest.tail"       # `follows`: smyget, nästa gir och kursen undan är en plan
+UNHEEDED_MAX_S = 2 * 3600        # längsta väntan mellan förslag som kaptenen inte följer
 
 PHRASES = {
     "off.suggest.tail_sneak": lambda d: "Kapten, vakthavande. "
@@ -73,6 +74,23 @@ class TailMixin:
     _tail_leg: tuple[int, float] | None = None      # sedan när, och vilken kurs, vi går nu
     _tail_turned_t = -1             # senast vi girade minst `TURNED_DEG`
 
+    _unheeded: tuple[int, dict[str, int]] | None = None     # (ordern, förslag → gånger givet utan att vi gjort så)
+
+    def _suggest_task(self, key: str, type_: str, data: dict, order: str, cooldown: int, *, level: Level, follows: str) -> None:
+        """Ett förslag i uppdraget. Går kaptenen sin egen väg, med eller utan ett nej, dubblas väntan för varje gång: `suggest` glesar
+        bara ut det som inte besvarats alls. `_heeded` börjar om när vi gjort som förslaget sa."""
+        t = self.game.knowledge.order_tasks_t
+        if self._unheeded is None or self._unheeded[0] != t:
+            self._unheeded = (t, {})
+        n = self._unheeded[1].get(key, 0)
+        if self.suggest(key, type_, data, order=order, cooldown=min(cooldown * 2 ** n, max(cooldown, UNHEEDED_MAX_S)),
+                        level=level, follows=follows):
+            self._unheeded[1][key] = n + 1
+
+    def _heeded(self, key: str) -> None:
+        if self._unheeded is not None:
+            self._unheeded[1].pop(key, None)
+
     def _tail_watch(self) -> None:
         k, now, s = self.game.knowledge, self.now, self.own.state
         if TAIL not in k.order_tasks:
@@ -87,6 +105,8 @@ class TailMixin:
             if self._tail_leg is not None:
                 self._tail_turned_t = now
             self._tail_leg = (now, s.course)
+            self._heeded("tail_turn")
+            self._heeded("tail_away")
         subs = [t for t in k.tracks.values() if _submarine(t.classification) and not t.friendly and not t.sunk and t.observations
                 and t.observations[-1].t >= k.order_tasks_t]
         heard_t = max((now if t.held else t.observations[-1].t for t in subs), default=-1)
@@ -101,16 +121,17 @@ class TailMixin:
         if not quiet:
             self._suggest_sneak(turbine=not creeping)
             return
+        self._heeded("tail_sneak")
         near = min((t for t in subs if t.held), key=lambda t: abs(angle_diff(t.last_bearing, s.ordered_course)), default=None)
         if near is not None:
             off = abs(angle_diff(near.last_bearing, s.ordered_course))
             course = self._tail_course(near.last_bearing, 120.0) if off < AWAY_DEG else None
             if course is not None:
-                self.suggest("tail_away", "off.suggest.tail_away", {"designation": near.designation, "bearing": near.last_bearing,
+                self._suggest_task("tail_away", "off.suggest.tail_away", {"designation": near.designation, "bearing": near.last_bearing,
                                                                      "course": course}, order=f"kurs {course:03d}", cooldown=AWAY_EVERY_S,
                              level=Level.ESCAPE, follows=PLAN)
         elif now - self._tail_leg[0] >= SECOND_S and (course := self._tail_course(s.course, TURN_DEG)) is not None:
-            self.suggest("tail_turn", "off.suggest.tail_turn", {"minutes": (now - self._tail_leg[0]) // 60, "course": course},
+            self._suggest_task("tail_turn", "off.suggest.tail_turn", {"minutes": (now - self._tail_leg[0]) // 60, "course": course},
                          order=f"kurs {course:03d}", cooldown=SECOND_S, level=self._tail_level(), follows=PLAN)
 
     def _tail_level(self) -> Level:
@@ -123,7 +144,7 @@ class TailMixin:
         depth = self.dive_depth(SNEAK_DEPTH) if abs(s.ordered_depth - SNEAK_DEPTH) > DEPTH_OFF_M else None
         order = ", ".join([*([f"kurs {course:03d}"] if course is not None else []), "smygmotor",
                            *([f"djup {depth}"] if depth is not None else []), f"fart {SNEAK_KN}"])
-        self.suggest("tail_sneak", "off.suggest.tail_sneak",
+        self._suggest_task("tail_sneak", "off.suggest.tail_sneak",
                      {"turbine": turbine, "course": course, "depth": depth, "speed": SNEAK_KN}, order=order, cooldown=SUGGEST_S,
                      level=self._tail_level(), follows=PLAN)
 

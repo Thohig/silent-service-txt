@@ -692,7 +692,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                     self._task_reported_t = self.now
                 self.sent.append(r)
                 self.say("radio.sent", {"contacts": len(r.contacts), "telegram": r.number,
-                                        "telegram_kind": "outgoing", "text": report_text(r), **({"reply": True} if r.task is not None or answers else {})})
+                                        "telegram_kind": "outgoing", "text": report_text(r), **({"reply": "begäran" if r.task is not None else "rapport"} if r.task is not None or answers else {})})
                 self.game.bus.publish(ReportTransmitted(self.now, r))
                 self.game.bus.publish(OwnActionLogged(self.now, "report"))
                 if self.report_windows and r.task is None and not answers:

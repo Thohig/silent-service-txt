@@ -187,7 +187,8 @@ PHRASES = {
     f"Föreslår kort rapport nu, {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}.",
     "radio.sending": lambda d: f"Sänder {KIND_SV[d['kind']]} på kortvåg, {_groups(d['groups'])}, "
     f"cirka {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}.",
-    "radio.sent": lambda d: "Begäran sänd och kvitterad. Staben svarar om en minut, om antennen är uppe." if d.get("reply") else
+    "radio.sent": lambda d: ("Rapport" if d["reply"] == "rapport" else "Begäran")
+    + " sänd och kvitterad. Staben svarar om en minut, om antennen är uppe." if d.get("reply") else
     "Rapport sänd och kvitterad"
     + (f", {_contacts_sv(d['contacts'])} rapporterade." if d["contacts"] else "."),
     "radio.aborted": lambda d: "Sändningen avbröts, antennen kom under ytan.",
@@ -363,7 +364,8 @@ RU_PHRASES = {
     "radio.sending": lambda d: f"Есть, передаём {KIND_RU[d['kind']]} на коротких волнах, "
     f"{R.count(d['groups'], ('группа', 'группы', 'групп'))}, около {R.count(d['seconds'], R.SECOND, "gen")}. "
     f"Риск пеленгации {RISK_RU[d['risk']]}.",
-    "radio.sent": lambda d: "Запрос передан. Ждём ответа штаба, антенну не опускать." if d.get("reply") else
+    "radio.sent": lambda d: ("Донесение передано" if d["reply"] == "rapport" else "Запрос передан")
+    + ". Ждём ответа штаба, антенну не опускать." if d.get("reply") else
     "Донесение передано, квитанция получена.",
     "radio.aborted": lambda d: "Передача прервана, антенна ушла под воду.",
     "radio.closing": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи закончится через "

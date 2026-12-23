@@ -33,10 +33,11 @@ NORSKA_KINDS = (TAIL, DUEL, EXERCISE)
 AREA = "norska"
 TAIL_MAX_S = 3 * 3600
 TAIL_EVERY_S = 3 * 3600
-TAIL_ATTACK_MIN = (25, 35)      # i krig, efter ordern: scenariots 12–16 räcker inte för att höra om den och skaka av den (ja-boten sänkt i 7 av 16)
+# i krig, efter ordern: scenariots 12–16 räcker inte för att höra om den och skaka av den (ja-boten sänkt i 7 av 16), och fri blir
+# man i krig först efter 35 tysta minuter (`tail.FREE_WAR_S`): med 25–35 förlorade den 9 av 48, med 40–50 5 av 48
+TAIL_ATTACK_MIN = (40, 50)
 DUEL_MAX_S = 3 * 3600
 DUEL_SIGMA_NM = 1.0
-DUEL_PATIENCE_S = 30 * 60       # i krig: så länge följer den oss innan den skjuter, räknat tidigast från ordern
 DUEL_BOX_NM = 2.0               # upplägget har ± 4: den hörs på 1,5 och hittades då i 5 av 16 (ja-boten, fred och kris)
 EXERCISE_MAX_S = 4 * 3600
 EXERCISE_NM = (6.0, 24.0)       # så långt mellan båtarna: nära nog för en timmes väg var, inte redan inom hörhåll
@@ -53,9 +54,14 @@ class NorskaMixin:
 
     def _norska_home(self, world: World) -> None:
         """Uppdraget är avgjort (eller tillbakadraget): ubåten som låg ute för det går hem utan att skjuta, och upplägget är slut.
-        Annars låg den kvar i timmar, i krig med order att skjuta, och båten fick inget nytt upplägg under tiden."""
+        Annars låg den kvar i timmar, i krig med order att skjuta, och båten fick inget nytt upplägg under tiden. Avgjort är det också
+        när båten är sänkt, omplacerad eller har en annan uppgift: annars gick ubåten på närmaste båt i stället."""
         for t in self.tasks:
-            if t.kind not in (TAIL, DUEL) or t.result is None:
+            if t.kind not in (TAIL, DUEL):
+                continue
+            if t.result is None and (not self._at_sea(world, t.boat) or (a := self.assignments.get(t.boat)) is None or a.task is not t):
+                t.result = "inställd"
+            if t.result is None:
                 continue
             for s in self.tasks:
                 if s.setup and s.result is None and s.targets == t.targets:
@@ -68,7 +74,8 @@ class NorskaMixin:
     def _tail_task(self, world: World, boat: OwnShip) -> Task | None:
         from .scenario.varldsupplagg import lay_out
         # egen takt, inte uppläggens (`SETUP_EVERY_S`): duellen kommer före, och svansen fick då nästan aldrig plats
-        if not self._in_norska() or world.time - max((t.t_spawn for t in self.tasks if t.kind == TAIL and t.boat == boat.id),
+        if not self._in_norska() or world.time - max((t.t_spawn for t in self.tasks if t.kind == TAIL and t.boat == boat.id
+                                                      and t.result != "inställd"),
                                                      default=-10**9) < TAIL_EVERY_S \
                 or (setup := lay_out(self, world, boat, "svansen")) is None:
             return None

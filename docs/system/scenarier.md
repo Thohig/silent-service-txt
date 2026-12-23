@@ -680,7 +680,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (3–7 knop) som tar oss över inom 2 nm från fartyget, eller ber oss hålla farten, och säger hur säker bedömningen är. På djupet hörs fartygen sent, så det blir av i ungefär vart
   femte till tionde pass. Farten är aldrig högre än framdrivningen klarar (smygmotorn 5 knop), och 2 nm förbi linjen föreslår han 5 knop igen om vi saktat.
   **Besättningens råd i passet:** ingen föreslår en fix (`FIXES`; kaptenen får beordra en). Plottets ben är en plan: tio minuter, inget från sonar emot, sedan
-  "Tillbaka på vår väg" från navigatören, och nästa ben tidigast 35 min efter det förra (`on_leg`, `leg_gap`). Ryggen i Färö-Islandspassagen
+  "Tillbaka på vår väg" från navigatören, och nästa ben tidigast 35 min efter det förra (`on_leg`, `leg_gap`). Inom 3 nm från hydrofonlinjen, eller där kortet är för grunt för djupet, föreslår ingen en gir (`at_line`, `_shoal_near`), och sonar följer samma plan (`hold_course`). Ryggen i Färö-Islandspassagen
   tas i ett steg ur kortet 6 nm framåt, och djupet föreslås igen när den är passerad (`_ridge`).
   **Vad som märks sedan:** har linjen, fartygen eller flyget haft oss är vi väntade i nästa hav (sanning, `detected`). Starpom säger det bara om besättningen
   märkt det (`noticed`).
@@ -819,7 +819,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     vår döda sektor, om vi går minst 3,5 knop. Vakthavande föreslår en gir på 100° och smygmotorn (djup 50, fart 3), en ny gir efter 10 min, och
     bort från en ubåt vi hör. Klart (`undkom`) när vakthavande säger att vi är fria: tysta i 20 min (35 i krig) utan att höra den eller vara
     jagade, och girat minst 45° sedan ordern. Staben går efter det beskedet (`mission["shaken"]`) och räknar inget själv; missat efter 3 h.
-    I krig anfaller den om den har oss 25–35 min efter att ordern nått båten (eller efter krigsutbrottet), i fred och kris aldrig.
+    I krig anfaller den om den har oss 40–50 min efter att ordern nått båten (eller efter krigsutbrottet), i fred och kris aldrig.
     Medan ordern gäller väntar ingen en lägesrapport.
   - *Duellen* (`duell`; fred, kris och krig, aldrig som första order: den som just gått in ska hinna orientera sig): en amerikansk atomubåt vaktar en ruta på ± 2 nm (scenariots är ± 4: den hörs på ~1,5). Vakthavande
     föreslår vägen dit, sökben runt platsen på smygmotorn under skiktet, och kursen till en ubåt vi tappat; radion föreslår rapporten, också på en
@@ -831,6 +831,9 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     dess egna båtar är, säger till om det är fel ubåt. Oavgjort efter 4 h; inställd när kriget kommer eller den andra kaptenen varit borta i 15 min. Inga vapen.
   - Ordern säger hur länge den gäller (`Knowledge.order_until`). Då säger vakthavande själv att tiden är ute och ordern blir patrull
     (`off.task_time_out`); stabens telegram hörs först vid ett sambandstillfälle.
+  - Råd som kaptenen inte följer, med eller utan ett nej, kommer allt glesare (`_suggest_task`, högst 2 h emellan) tills vi gjort som de säger.
+  - Staben prövar om båten hinner fram först när ett tillfälle gått förbi (`WorldTheatre._missed`), aldrig för det som läggs ut vid båten, och
+    ett försök som aldrig nådde båten räknas inte i takten. Är båten sänkt eller omplacerad är uppdraget slut.
   - När ett uppdrag är avgjort går ubåten hem utan att skjuta och upplägget är slut (`_norska_home`).
 - **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
   flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,

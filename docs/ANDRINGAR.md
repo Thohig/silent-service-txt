@@ -60,7 +60,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 - **I spel (världens Norska hav):** staben har tre nya uppdrag.
   - **Svansen:** en amerikansk atomubåt följer oss i vårt eget kölvatten. Vakthavande föreslår en gir och smygmotorn, lyssnar åt flera håll och
-    säger till när vi är fria. I krig anfaller den om den har oss 25–35 minuter efter ordern, i fred och kris aldrig.
+    säger till när vi är fria. I krig anfaller den om den har oss 40–50 minuter efter ordern, i fred och kris aldrig.
   - **Duellen:** en amerikansk atomubåt vaktar en ruta. Vakthavande föreslår sökben, radion rapporten, och staben svarar inom en minut.
     I krig får den angripas, men den skjuter bara om den hört oss skjuta.
   - **Övningsduellen:** två kaptener utan uppdrag får samma mötesplats. Den som först rapporterar den andra vinner. Inga vapen, aldrig i krig.
@@ -68,6 +68,9 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Samma villkor ombord och hos staben:** `sim/duellen.is_quarry` läses av båda. För svansen går staben efter vakthavandes besked.
 - **Rättat under bygget:** scenariots ubåt i krig fällde ja-boten i 5 av 16 spel (0 före 9.6), en gång innan ordern nått båten; ubåten låg kvar i timmar efter
   uppdraget och spärrade nästa; duellen lades ut 4–6 nm från den som just gått in; besättningen fortsatte söka efter att staben avslutat uppdraget.
+- **Rättat efter granskningen:** staben drog tillbaka Svansen, duellen och "följ" innan sambandstillfället kommit; skuggaren jagade vidare en
+  annan båt när dess egen var sänkt eller omplacerad; råd som kaptenen avböjt upprepades i full takt; rapporten om ubåten kvitterades som en
+  begäran; skuggarens frist i krig var kortare än de 35 tysta minuter som krävs för att vara fri.
 - **Var:** `sim/norska.py`, `sim/duellen.py`, `sim/stations/tail.py`, `sim/stations/duel.py`, upplägget `jakten`, `Task.rival`,
   `Knowledge.order_until`, botkaptenens `Svansen`, `Duell` och `Ovningsduell`.
 - **Mätt:** `kalibrering/README.md`, Norska havets uppdrag. Fingeravtrycket är oförändrat och sparfiler från 8f4df58 går att läsa.
@@ -84,6 +87,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Ingen fix i passen.** Navigatören bad om periskopdjup efter knappt tre timmar, mot ordern att gå oupptäckt och starpoms 200 meter.
 - **Ett ben och kursen tillbaka är en plan.** Plottets ben går i tio minuter, sedan säger navigatören "Tillbaka på vår väg", och nästa ben kommer
   tidigast 35 minuter efter det förra. Sonar bryter det inte för en kontakt som hamnat akterut. Förut 8–14 av varje per pass, ofta inom en minut.
+- **Rakt över linjen:** ingen föreslår ett ben eller en gir inom tre sjömil från hydrofonlinjen. Ja-boten hördes oftast mitt i ett ben längs den.
 - **Ryggen i Färö-Islandspassagen tas i ett steg:** navigatören läser kortet sex sjömil framåt, föreslår djupet över hela ryggen och djupet
   tillbaka när den är passerad. Förut fem steg upp och inget förslag ned.
 - **Var:** `server/omrade.py` (`_arrive`, `_lost_away`, `Areas.boat_of`), `server/app.py` (`LostPlace`), `stations/passage.py` (`vetoes`, `on_leg`,
