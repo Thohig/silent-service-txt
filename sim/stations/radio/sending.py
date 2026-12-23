@@ -104,14 +104,20 @@ class SendingMixin:
         st = self.own.state
         self.world.emit_em(Emission("hf", st.x, st.y, self.own.id, self.now, duration=seconds))
 
-    def _threat_near(self, sure_only: bool = False, but: str = "") -> tuple[str, float] | None:
+    def _sought(self, tr) -> bool:
+        """Ubåten duellernas order (9.6) säger att vi ska söka upp och rapportera: den är inget skäl att vänta på djupet. Förut
+        "vi väntar på djupet för S-1" och strax "gå upp och rapportera S-1"."""
+        return bool(self.game.knowledge.order_tasks & DUELS) and "ubåt" in tr.classification and "ytläge" not in tr.classification \
+            and tr.designation not in self.quarry_sent()
+
+    def _threat_near(self, sure_only: bool = False) -> tuple[str, float] | None:
         """Närmaste hotkontakt som plottet har inom RADIO_SAFE_NM (beteckning, sjömil). sure_only: bara de med en
-        lösning som är minst osäker (inte örlogsfartygen på en dålig lösning). but: inte den här kontakten."""
+        lösning som är minst osäker (inte örlogsfartygen på en dålig lösning). Ubåten ordern säger att vi ska rapportera räknas inte (`_sought`)."""
         best = None
         for tr in self.game.knowledge.tracks.values():
             sol = tr.solution
             if not tr.threat or not tr.held or sol is None or sure_only and sol.quality < Quality.OSAKER \
-                    or tr.designation == but:
+                    or self._sought(tr):
                 continue
             # ett örlogsfartyg räknas också på en dålig lösning (konvoj-kort frö 5: jagaren var säker på
             # 4,1 nm, plottet började om efter en manöver och radion föreslog djup 40; två minuter senare
@@ -134,7 +140,7 @@ class SendingMixin:
         sure_only: inte de som bara har en dålig lösning (de räknas som den dåliga lösningen, `_only_poor_holds`)."""
         best = None
         for tr in self.game.knowledge.tracks.values():
-            if tr.held or tr.sunk or tr.benign or tr.friendly or not tr.observations:
+            if tr.held or tr.sunk or tr.benign or tr.friendly or not tr.observations or self._sought(tr):
                 continue
             c = tr.classification
             if "jagare" not in c and "ubåt" not in c:
@@ -350,9 +356,7 @@ class SendingMixin:
         oss), först periskopdjup om vi är djupt. Under en sambandstid gäller den också som lägesrapport, och då
         föreslås den i stället för den korta (efter rundblicken, `_report_advice`)."""
         k = self.game.knowledge
-        # duellerna (9.6): ubåten vi ska rapportera är själv hotet i närheten
-        quarry = self._quarry() if k.order_tasks & DUELS else None
-        if k.hunted(self.now) or (self._threat_near(but=quarry[0]) if quarry else self._threat_near()) is not None or k.air_close_now() \
+        if k.hunted(self.now) or self._threat_near() is not None or k.air_close_now() \
                 or self._attacking():
             return
         if "fyrar" in k.order_tasks:
@@ -380,7 +384,7 @@ class SendingMixin:
         else:
             self.suggest("task_report_up", "radio.suggest.task_report",
                          {"now": False, "designation": best[0], **kind}, order="periskopdjup",
-                         cooldown=REPORT_SUGGEST_S, quality=best[1], level=Level.MISSION)
+                         cooldown=REPORT_SUGGEST_S, quality=best[1], level=Level.MISSION, needed=True)
 
     def _lights_sent(self) -> bool:
         """Har vi sedan ordern sänt en rapport som staben godtar: fyrarna, och läget vid platsen (rapportens, som staben räknar)?"""
@@ -401,7 +405,8 @@ class SendingMixin:
         self.suggest("lights_report" if now else "lights_report_up", "radio.suggest.lights",
                      {"now": now, "n": len(r.lights), "seconds": r.duration_s, "risk": risk},
                      order="sänd kort rapport" if now else "periskopdjup",
-                     cooldown=REPORT_SUGGEST_S if now else 2 * REPORT_SUGGEST_S, quality=q, level=Level.MISSION)
+                     cooldown=REPORT_SUGGEST_S if now else 2 * REPORT_SUGGEST_S, quality=q, level=Level.MISSION,
+                     needed=True)
 
     def _ice_sent(self) -> bool:
         """Har vi sedan ordern sänt en rapport som staben godtar (9.5): uppe genom isen, vid platsen i ordern?"""

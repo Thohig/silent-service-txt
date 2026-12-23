@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import re
 
-from ...advice import Level
+from ...advice import DRIVEN_S, Level
 from ... import acoustics
 from ...chart import LAYER_CONTOUR, LAYER_ICE, LAYER_OWN, LAYER_TRACK, Mark, Note, Ray, Ring, Track
 from ...crew import Role
@@ -126,6 +126,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     REACHES_WORLD = True        # ekolodet, isekolodet och dagsljuset för landmärken
     role = Role.NAVIGATOR
     _attack_own: bool = False       # anfallet är kaptenens egen order (`_attack_level`); klassvärden för äldre sparfiler
+    _must_t: tuple[int, bool] | None = None     # farligt vatten inom räckhåll? (`fix_must`)
+    _must_fix_t: int | None = None              # när fixen som inte får vänta föreslogs (`fix_first`)
     _task_name: str = ""            # uppgiftens plats, medan rådet om kursen dit får vänta (`_task_course_again`)
     SAVE_SKIP = {"_contour_items": None}    # sjökortets djupkurvor: ritas igen ur kortet (Clyde-in ~5 MB)
     COMMANDS = [
@@ -788,6 +790,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         in från kanten vi ska ut vid, inte ligga stilla på botten, och upp för en fix bara när den behövs."""
         return TASK in self.game.knowledge.order_tasks
 
+    def _idle_fix_sigma(self) -> float:
+        """Söker någon i närheten, också långt bort, är en fix för säkerhets skull inte värd att visa masterna för."""
+        from ..sonar_room import SonarRoom
+        t = self.game.station(SonarRoom).heard_ping_t
+        return IDLE_FIX_SIGMA_NM if t < 0 or self.now - t > DRIVEN_S else 1.0
+
     def idle_proposals(self) -> list[Proposal]:
         s = self.ship
         out = []
@@ -824,7 +832,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 out.append(Proposal(4, "idle_fix_vak", "nav.suggest.fix_vak", "vak",
                                     {"sigma": sigma, **self.opening_data(o)},
                                     quality=o.quality(self.now), level=Level.LEARN))
-        elif not held and sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else IDLE_FIX_SIGMA_NM) \
+        elif not held and sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else self._idle_fix_sigma()) \
                 and "fix" not in self.tasks and self.lights_expected() is not False:
             if s.depth <= PERISCOPE_DEPTH and s.speed <= 7:
                 out.append(Proposal(4, "idle_fix_now", "nav.suggest.fix_now", "fix",
@@ -988,8 +996,10 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             self.suggest("bfix", "nav.suggest.bfix", {"sigma": sigma}, order="bottenfix",
                          cooldown=1800, level=Level.LEARN)
         elif sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else 1.0) and s.depth > PERISCOPE_DEPTH:
-            self.suggest("fix", "nav.suggest.fix", {"sigma": sigma}, order="periskopdjup",
-                         cooldown=1800, level=Level.LEARN)
+            must = self.fix_must()
+            if self.suggest("fix", "nav.suggest.fix", {"sigma": sigma, **({"must": must} if must else {})}, order="periskopdjup",
+                            cooldown=1800, level=Level.LEARN, needed=must is not None):
+                self._must_fix_t = self.now if must else None
         size = self.area_nm
         if self.game.escape_nm is not None:
             self._escape_watch()

@@ -71,7 +71,7 @@ class MovesMixin:
             self._transmit(dataclasses.replace(self.draft("short"), kind="move", events=(), move=self._move))
         elif st.ordered_depth > PERISCOPE_DEPTH and self.now >= w0 + RECEIVE_S:
             self.suggest("move_up", "radio.move.up", {"boat": self._move}, order="periskopdjup",
-                         cooldown=REPORT_SUGGEST_S, level=Level.MISSION)
+                         cooldown=REPORT_SUGGEST_S, level=Level.MISSION, needed=True)
 
     # --- frågan ---------------------------------------------------------------------
     def staff_asks(self, boat: str | None) -> None:

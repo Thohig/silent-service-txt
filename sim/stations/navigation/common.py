@@ -8,6 +8,10 @@ from ...orders import Order
 
 FIX_TIME_S = 120
 CROSSING_FIX_SIGMA_NM = 1.5 # på väg genom ett pass eller mot kanten: upp för en fix först vid denna osäkerhet
+FIX_MUST_SHOAL_NM = 1.2     # farligt vatten inom räckhåll: så osäkert får besticket vara innan fixen inte får vänta längre
+FIX_MUST_NM = 3.0           # … och på öppet djupt vatten
+FIX_MUST_LOOK_S = 2700      # så långt fram räknas farligt vatten
+FIX_FIRST_S = 420           # fixen som inte får vänta: så länge tar vi den före fartygsradarn, vars risk redan är sagd
 IDLE_FIX_SIGMA_NM = 0.5     # vid tystnad: föreslå fix redan vid denna osäkerhet
 SEARCH_LEG_S = 1800         # utan kontakt: nytt sökben efter så här lång rak kurs
 DR_GROWTH_NM_PER_H = 0.5

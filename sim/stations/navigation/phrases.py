@@ -117,6 +117,10 @@ def _where(d: dict) -> str:
     return "här" if dist < 0.2 else f"{nm(dist)} sjömil framåt"
 
 
+# varför fixen inte kan vänta längre (`FixMixin.fix_must`)
+_FIX_WHY = {"shoal": "Vi närmar oss grunt vatten och måste veta var vi är. ", "blind": "Vi har gått länge utan fix. "}
+_FIX_WHY_RU = {"shoal": "Впереди мелководье, нужно знать место. ", "blind": "Давно идём без обсервации. "}
+
 PHRASES = {
     "nav.course.ack": lambda d: f"{ru('Jest')}, kurs {fmt_course(d['course'])}."
     + (" Vi ligger på den." if d.get("already") else ""),
@@ -382,7 +386,7 @@ PHRASES = {
     "vårt eko ihop med vrakets.",
     "nav.suggest.wreck_settle": lambda d: "Kapten, navigatören. Vi är vid vraket. Föreslår att vi lägger "
     "oss på botten bredvid det.",
-    "nav.suggest.fix": lambda d: f"Kapten, navigatören. Bestickets osäkerhet är "
+    "nav.suggest.fix": lambda d: f"Kapten, navigatören. {_FIX_WHY.get(d.get('must'), '')}Bestickets osäkerhet är "
     f"{nm(d['sigma'])} sjömil. Föreslår fix på periskopdjup.",
     "nav.suggest.fix_now": lambda d: f"Kapten, vi är på periskopdjup. Bestickets osäkerhet är "
     f"{nm(d['sigma'])} sjömil. Föreslår att vi tar en fix nu.",
@@ -796,7 +800,7 @@ RU_PHRASES = {
     "Предлагаю остановиться здесь.",
     "nav.follow.lost": lambda d: f"{R.CAPTAIN}, мы потеряли {R.contact(d['designation'])}. "
     "Прекращаем следование.",
-    "nav.suggest.fix": lambda d: f"{R.CAPTAIN}, штурман. Ошибка счисления {R.dec(d['sigma'], R.MILE)}. "
+    "nav.suggest.fix": lambda d: f"{R.CAPTAIN}, штурман. {_FIX_WHY_RU.get(d.get('must'), '')}Ошибка счисления {R.dec(d['sigma'], R.MILE)}. "
     "Предлагаю определиться на перископной глубине.",
     "nav.suggest.fix_now": lambda d: f"{R.CAPTAIN}, мы на перископной глубине. Ошибка счисления "
     f"{R.dec(d['sigma'], R.MILE)}. Предлагаю определиться сейчас.",

@@ -218,7 +218,7 @@ class FreighterMixin:
             return
         if st.ordered_depth > PERISCOPE_DEPTH:
             self.suggest("freight_up", "off.suggest.freight_up", data, order="periskopdjup", cooldown=600,
-                         level=Level.MISSION)
+                         level=Level.MISSION, needed=True)
         elif st.depth <= PERISCOPE_DEPTH + 0.5 and self._periscope().mode is None and self.photo_done_t is None and \
                 self.now - self._periscope().last_look_t >= LOOK_EVERY_S:
             self.suggest("freight_look", "off.suggest.freight_look", data,

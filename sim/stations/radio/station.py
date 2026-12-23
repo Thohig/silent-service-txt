@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 
-from ...advice import Level
+from ...advice import Concern, Level
 from ... import acoustics, rooms
 from ...crew import Role
 from ...broadcasts import broadcasts_for, first_day
@@ -251,6 +251,21 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             return "vi väntar redan på stabens svar"
         return None
 
+    def busy_up(self) -> bool:
+        """Är vi uppe, eller på väg upp, för sambandet: ett tillfälle som pågår och inte är avklarat, eller stabens svar?"""
+        i = self.window_pending()
+        return self.awaits_reply() or self._report_pending() or i is not None and i not in self._waiting and \
+            self.windows[i] <= self.now
+
+    def awaits_reply(self) -> bool:
+        """Har vi bett staben om svar, med antennen uppe? Då ligger vi kvar tills svaret kommit eller väntetiden är ute."""
+        return self._reply_t is not None and self._antenna_up()
+
+    def concerns(self) -> list[Concern]:
+        """Stabens svar kommer om en minut: råden på en lägre nivå tar oss inte ned under tiden."""
+        return super().concerns() + ([Concern(Level.MISSION, "answer", self._reply_t - REPLY_S, ("down",))]
+                                     if self.awaits_reply() else [])
+
     def _staff_reply(self) -> None:
         """Stabens svar på vår begäran, på samma frekvens medan antennen är uppe; går den ned kommer svaret vid nästa
         sambandstillfälle."""
@@ -466,13 +481,13 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                     if not opening:
                         return []
                     return [Proposal(3, f"idle_window{i}", "radio.prewarn_ice", "vak",
-                                     {**d, **opening}, cooldown=900, level=Level.MISSION)]
+                                     {**d, **opening}, cooldown=900, level=Level.MISSION, needed=True)]
                 up, how = self._up_order()
                 if up is None or i in self._waiting or self._threat_near() is not None or self._attacking() or \
                         self._threat_lost() is not None or self.game.knowledge.hunted(self.now):
                     return []           # vi väntar på djupet för ett hot (radio.wait): ingen påminnelse
                 return [Proposal(3, f"idle_window{i}", self._prewarn_type(), up,
-                                 {**d, **how, "what": up, **self._report_data(i)}, cooldown=900, level=Level.MISSION)]
+                                 {**d, **how, "what": up, **self._report_data(i)}, cooldown=900, level=Level.MISSION, needed=True)]
         return []
 
     def _prewarn_type(self) -> str:
@@ -641,7 +656,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             self.suggest(f"open_now{i}", "radio.opening_now",
                          {"kind": thickness_words(latest.thickness),
                           "clock": self.game.clock_str(self.windows[i])[:5]},
-                         order="vak", cooldown=300, level=Level.MISSION)
+                         order="vak", cooldown=300, level=Level.MISSION, needed=True)
         if self.tx_done_t is not None:
             if st.depth > PERISCOPE_DEPTH + 1:
                 self.tx_done_t = None
@@ -714,7 +729,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 ice, opening = self._ice_route()
                 if ice and opening:
                     self.suggest(f"window{i}", "radio.prewarn_ice", {**d, **opening}, order="vak",
-                                 cooldown=0, level=Level.MISSION)
+                                 cooldown=0, level=Level.MISSION, needed=True)
                 elif ice:
                     self.say("radio.prewarn_ice", d)
                 elif self._up_order()[0] is not None and self._attacking():

@@ -22,7 +22,8 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, TypeVar
 
 from . import advice, phrases, russian, world_map
-from .advice import Concern, Followed, Level, Wait
+from .advice import Concern, Followed, Level, MastRisk, Wait
+from .geo import distance
 from .chart import ChartView
 from .profile import ProfileView
 from .sonar_view import SonarView
@@ -201,7 +202,8 @@ class Game:
     followed: tuple[Followed, ...] = ()
     suggestion_advice: dict[str, Any] | None = None
     _order_by: str = "captain"          # vem som gav den senaste ordern
-    drives: tuple[int, ...] = ()        # när en fara avbröt ett råd som tagit oss upp till masterna (`advice.driven`)
+    drives: tuple[int, ...] = ()        # när en fara drev ned oss från masterna (`advice.masts`)
+    drives_at: tuple[float, float] | None = None        # … och var, enligt besticket
 
     def _after_load(self) -> None:
         self.registry = build_registry([type(st) for st in self.stations])
@@ -528,7 +530,8 @@ class Game:
     def _parts(self, order: str) -> list[Order]:
         return [self.registry.parse(p) for p in split_orders(order)]
 
-    def advice_wait(self, order: str, level: Level, follows: str | tuple[str, ...] = "", deadline: int | None = None) -> Wait | None:
+    def advice_wait(self, order: str, level: Level, follows: str | tuple[str, ...] = "", deadline: int | None = None,
+                    needed: bool = False) -> Wait | None:
         """Ska rådet vänta, och på vad? En fara går före (a), eller ett råd kaptenen nyss följt står fast (c)."""
         if level in (Level.ORDER, Level.SAVE, Level.LESSON):
             return None
@@ -536,15 +539,33 @@ class Game:
         depth = self.boat.state.ordered_depth
         return advice.danger(level, parts, depth, self.concerns(), follows, self.now, deadline) or \
             advice.steady(level, parts, self.followed, self.concerns(), self.now, follows, deadline) or \
-            advice.driven(level, parts, depth, self.drives, self.now, follows, deadline)
+            advice.masts(level, parts, depth, self.mast_risks(), len(self._drives_now()), self.now, follows, deadline, needed, self._moved())
+
+    def _drives_now(self) -> tuple[int, ...]:
+        return tuple(t for t in self.drives if self.now - t < advice.DRIVEN_MAX_S)
+
+    def _moved(self) -> bool:
+        """Har vi flyttat oss från platsen där de senast drev ned oss?"""
+        return self.drives_at is not None and distance(*self.drives_at, *self.own_position_estimate()) >= advice.MOVED_NM
+
+    def mast_risks(self) -> list[MastRisk]:
+        """Tecknen på att fienden kan se masterna här, enligt stationerna: det senaste av varje slag."""
+        return self._view("mast_risks", lambda: [r for st in self.stations for r in st.mast_risks()])
+
+    def mast_risk(self) -> MastRisk | None:
+        """Risken att säga när vi ändå ska upp: det som senast drev ned eller jagade oss den senaste timmen, annars det nyaste."""
+        new = [r for r in self.mast_risks() if self.now - r.t < (advice.DRIVEN_S if r.why in advice.DROVE else advice.SIGN_S)]
+        return max(new, key=lambda r: (r.why in advice.DROVE, r.t), default=None)
 
     def driven_down(self) -> bool:
-        """Drev en radar eller ett flygplan nyss ned oss från masterna? Då väntar fixen, och navigatören tar bottnen."""
-        return bool(self.drives) and self.now - self.drives[-1] < advice.driven_hold(Level.LEARN, self.drives, self.now)
+        """Är vägen upp för en vanlig fix stängd av det vi minns? Då tar navigatören bottnen."""
+        return advice.masts(Level.LEARN, self._parts("periskopdjup"), advice.MASTS_M + 1, self.mast_risks(),
+                            len(self._drives_now()), self.now, moved=self._moved()) is not None
 
     def _waits(self, r: Report) -> Wait | None:
         a = _advice(r)
-        return self.advice_wait(r.data["order"], Level(a["level"]), a["follows"], a["deadline"]) if a else None
+        return self.advice_wait(r.data["order"], Level(a["level"]), a["follows"], a["deadline"],
+                                a.get("needed", False)) if a else None
 
     def _danger(self, order: str) -> bool:
         """Får det väntande förslaget inte stå kvar: en fara har börjat som går före?"""
@@ -577,9 +598,15 @@ class Game:
         # grund, land och is steg för steg: rådet säger själv varför
         broken = [f for f in advice.changed(self._parts(r.data["order"]), self.followed, self.now, a["follows"])
                   if not a["level"] == f.level == Level.SAVE]
-        if a["level"] == Level.ESCAPE and any(
-                f.axis == "depth" and f.new <= advice.MASTS_M and Level.MISSION <= f.level <= Level.ROUTINE for f in broken):
-            self.drives = (*(t for t in self.drives if self.now - t < advice.DRIVEN_MAX_S), self.now)
+        parts, depth = self._parts(r.data["order"]), self.boat.state.ordered_depth
+        if a["level"] == Level.ESCAPE and depth <= advice.MASTS_M and "down" in advice.touches(parts, depth) and \
+                not self.boat.surfaced and r.type in advice.DRIVES:
+            old = self._drives_now()            # upprepat, eller ännu en fara i samma stund: samma gång
+            self.drives = (*(old[:-1] if old and self.now - old[-1] < advice.HOLD_S else old), self.now)
+            self.drives_at = self.own_position_estimate()
+        if Level.MISSION <= a["level"] <= Level.ROUTINE and advice.goes_up(parts, depth) and r.type not in advice.TELLS_RISK \
+                and (risk := self.mast_risk()) is not None:
+            r.data["mast_risk"] = {"why": risk.why, "minutes": round((self.now - risk.t) / 60)}
         if broken:
             f, level = min(broken, key=lambda f: list(advice.STEPS).index(f.axis) if f.axis in advice.STEPS else 9), \
                 Level(a["level"])

@@ -1,6 +1,8 @@
 """Fixar: periskopfix, bäringar från bryggan, stjärnfix och fix mot botten."""
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from ...advice import Level
@@ -16,7 +18,12 @@ from .common import (
     BFIX_RELIEF_M_PER_NM,
     COAST_FIX_NIGHT_S,
     COAST_FIX_S,
+    FIX_FIRST_S,
+    FIX_MUST_LOOK_S,
+    FIX_MUST_NM,
+    FIX_MUST_SHOAL_NM,
     FIX_TIME_S,
+    LAND_CLEAR_M,
     LANDMARK_DAY_NM,
     LANDMARK_NIGHT_NM,
     LIGHTS_FIX_SIGMA,
@@ -74,6 +81,34 @@ class FixMixin:
         self.tasks["bfix"] = BottomFixTask(next_t=self.now)
         self.say("nav.bfix.start", {"n": BFIX_N,
                                     "minutes": round(BFIX_N * BFIX_INTERVAL_S / 60)}, kind="ack")
+
+    def fix_must(self) -> str | None:
+        """Får fixen inte vänta på att området tystnar (`sim/advice.py`, regel e)? "shoal": besticket är så osäkert att vi
+        kan komma för nära land eller grund, där vi är eller på vägen fram; "blind": för osäkert också på djupt vatten."""
+        sigma = self.uncertainty()
+        if sigma >= FIX_MUST_NM:
+            return "blind"
+        chart, s = self.game.knowledge.bathymetry, self.ship
+        if sigma < FIX_MUST_SHOAL_NM or chart is None:
+            return None
+        if self._must_t is None or self.now - self._must_t[0] >= 60:        # kortet läses en gång i minuten
+            run = s.speed * FIX_MUST_LOOK_S / 3600
+            b = math.radians(s.ordered_course if s.ordered_course is not None else s.course)
+            dd, ss = np.meshgrid(np.arange(-sigma, run + sigma + 0.1, 0.2), np.array([-2, -1, 0, 1, 2]) * sigma)
+            z = chart.depths(self.est_x + dd * math.sin(b) + ss * math.cos(b), self.est_y + dd * math.cos(b) - ss * math.sin(b))
+            self._must_t = (self.now, float(z.min()) < LAND_CLEAR_M)
+        return "shoal" if self._must_t[1] else None
+
+    def fix_first(self) -> bool:
+        """Är vi på väg upp för, eller tar, fixen som inte får vänta? Då räcker en fartygsradar inte för att vända på halva
+        vägen: kaptenen har sagt ja till risken, och utan fixen måste vi upp en gång till. Flyget, en ping och jakten räcker."""
+        t, k = self._must_fix_t, self.game.knowledge
+        return t is not None and self.now - t < FIX_FIRST_S and self.last_fix_t < t and self.ship.ordered_depth <= PERISCOPE_DEPTH \
+            and not k.hunted(self.now) and not k.air_close_now()
+
+    def fix_taken(self) -> bool:
+        """Är fixen vi nyss gick upp för tagen? Då är vägen ned nästa steg, inget avbrott."""
+        return any(f.axis == "depth" and f.mark == "nav.suggest.fix" and self.last_fix_t > f.t for f in self.game.followed)
 
     def _bfix_worthwhile(self) -> bool:
         """Kan en fix mot botten hjälpa här: kort med djup, brant botten, bestick sämre än kortet."""

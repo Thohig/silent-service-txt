@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import math
 
-from ..advice import Level, hearing
+from ..advice import Level, MastRisk, hearing
 from ..chart import LAYER_MARK, LAYER_TRACK, Mark, Ray, Ring
 from ..events import (ContactDetected, ContactLost, ConvoyAssessed, EventSighted, OwnActionLogged, OwnSoundMade,
                       ReportDelivered, SoundHeard)
@@ -33,6 +33,7 @@ PLOT_INTERVAL = 30              # sekunder mellan omräkningar
 LOOK_TURN_MIN_DEG = 20.0        # periskopets kurs så här långt från lösningens: målet har girat
 LOOK_TURN_SIGMAS = 3.0
 SUGGEST_COOLDOWN = 420
+SHIP_NEAR_NM = 6.0          # ett örlogsfartyg så nära: fixen och det andra som kan vänta väntar (`mast_risks`)
 LEG_GAP_S = 300                 # ett benförslag (för vilken kontakt som helst) högst så här ofta
 SUGGEST_MIN_LEG_S = 300         # rak kurs så här länge innan nytt förslag
 TABLE_ROWS = 15
@@ -726,6 +727,13 @@ class PlotTeam(Station):
     def _plots_friends(self) -> bool:
         """Vill vi ha en lösning på en av våra egna? Lyssningsövningen, och övningsduellen (9.6)."""
         return self.game.knowledge.listening or EXERCISE in self.game.knowledge.order_tasks
+
+    def mast_risks(self) -> list[MastRisk]:
+        """Ett örlogsfartyg som inte ligger till ankars, så nära enligt lösningen att det kan se masterna eller höra oss komma upp."""
+        k = self.game.knowledge
+        near = any(t.threat and any(w in t.classification for w in ("jagare", "patrull")) and "ankar" not in t.classification
+                   and t.solution is not None and t.solution.range_nm < SHIP_NEAR_NM for t in k.tracks.values())
+        return super().mast_risks() + ([MastRisk("ship", self.now)] if near else [])
 
     def idle_proposals(self) -> list[Proposal]:
         out = []

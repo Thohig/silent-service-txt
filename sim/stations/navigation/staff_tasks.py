@@ -169,7 +169,7 @@ class StaffTaskMixin:
             return                          # på väg upp
         self.suggest("lights_up" if up else "lights_fix", "nav.suggest.lights", {"up": up},
                      order=slow + ("periskopdjup" if up else "fix"),
-                     cooldown=LIGHTS_UP_S if up else LIGHTS_SUGGEST_S, level=Level.MISSION,
+                     cooldown=LIGHTS_UP_S if up else LIGHTS_SUGGEST_S, level=Level.MISSION, needed=True,
                      follows="nav.suggest.lights")
 
     def lights_done(self) -> bool:

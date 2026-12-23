@@ -417,7 +417,7 @@ class OfficerStation(EvasionMixin, FreighterMixin, TailMixin, DuelMixin, Baromet
         öppningen i isen och ventilation väntar tills jakten är över (nödblåsning och tät rök undantagna)."""
         if super().vetoes(order):
             return True
-        if self._radar_sees_masts() and self._goes_to_periscope(order):
+        if self._radar_sees_masts() and self._goes_to_periscope(order) and not self._nav().fix_first():
             return True     # mycket stark radar nyss: masterna syns (fixen tas mot botten i stället)
         if not self.game.knowledge.hunted(self.now) or self.own.sys.smoke >= SMOKE_MUST_VENT:
             return False
@@ -432,6 +432,10 @@ class OfficerStation(EvasionMixin, FreighterMixin, TailMixin, DuelMixin, Baromet
             if isinstance(o, SetDepth) and o.depth <= HUNTED_UP_DEPTH and o.depth < ordered:
                 return True
         return False
+
+    def _nav(self):
+        from .navigation import NavigationStation
+        return self.game.station(NavigationStation)
 
     def _radar_sees_masts(self) -> bool:
         """En radar har varit mycket stark de senaste ESM_STRONG_S: masterna kan ses."""
@@ -794,7 +798,8 @@ class OfficerStation(EvasionMixin, FreighterMixin, TailMixin, DuelMixin, Baromet
         st = self.own.state
         d = {"range": r, "day": self.world.env.daylight(self.now)}
         if st.ordered_depth > PERISCOPE_DEPTH:
-            self.suggest("photo_up", "off.suggest.photo_up", d, order="periskopdjup", cooldown=600, level=Level.MISSION)
+            self.suggest("photo_up", "off.suggest.photo_up", d, order="periskopdjup", cooldown=600, level=Level.MISSION,
+                         needed=True)
         elif st.depth <= PERISCOPE_DEPTH + 0.5 and self._periscope().mode is None and \
                 self.now - self._periscope().last_look_t >= PHOTO_LOOK_S:
             self.suggest("photo_look", "off.suggest.photo_look", d, order="periskop", cooldown=300, level=Level.MISSION)
@@ -846,7 +851,8 @@ class OfficerStation(EvasionMixin, FreighterMixin, TailMixin, DuelMixin, Baromet
                 # minuten medan kaptenen teg); ett annat skäl har egen nyckel och kommer fram
                 self.suggest("down_air", "off.suggest.down",
                              {"reason": "Flygradar, nära. De kan se våra master.", "why": "air", "depth": d},
-                             order=f"djup {d}", cooldown=120, alarm=True, alarm_backoff=True, level=Level.ESCAPE)
+                             order=f"djup {d}", cooldown=120, alarm=True, alarm_backoff=True, level=Level.ESCAPE,
+                             follows="nav.suggest.fix" if self._nav().fix_taken() else "")
         self.game.bus.publish(AirRadarHeard(self.now, strongest))
 
     def _surface_ships(self):
@@ -945,12 +951,13 @@ class OfficerStation(EvasionMixin, FreighterMixin, TailMixin, DuelMixin, Baromet
                              alarm=strength == "mycket stark")
                 if strength == "mycket stark" and (d := self.down_depth(60)) is not None and \
                         self._suggested.get("down_air", -10**9) < self.now - 5 and \
-                        not (self.own.surfaced and self.game.knowledge.followed(self.now)):
+                        not self._nav().fix_first() and not (self.own.surfaced and self.game.knowledge.followed(self.now)):
                     # (följer de oss i ytläge utan att skjuta är radarn ingen nyhet)
                     # (inte samma sekund som flygradarns förslag om samma djup: ett räcker)
                     self.suggest("down_esm", "off.suggest.down",
                                  {"reason": "Radarn är mycket stark.", "why": "esm", "depth": d},
-                                 order=f"djup {d}", cooldown=300, alarm=True, alarm_backoff=True, level=Level.ESCAPE)
+                                 order=f"djup {d}", cooldown=300, alarm=True, alarm_backoff=True, level=Level.ESCAPE,
+                                 follows="nav.suggest.fix" if self._nav().fix_taken() else "")
             if self._esm_fresh and known:
                 self.say("off.esm.same", {"n": known}, kind="contact")
             self._esm_fresh = False

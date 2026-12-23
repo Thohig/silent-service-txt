@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 
-from ..advice import Level
+from ..advice import HOLD_S, Level
 from .. import phrases
 from .. import russian as R
 from ..duellen import DUELS, EXERCISE, TAIL
@@ -90,6 +90,10 @@ class DuelMixin:
         sent = radio.quarry_sent()          # sade staben att det inte var den söker vi vidare, utan den
         if radio._quarry() is not None or sent and now - max(r.t for r in radio.sent) < ANSWER_S:
             return                          # rapporten är nästa steg, eller stabens svar
+        if radio.busy_up() or self._sonar().mast_errand():
+            return                          # sambandstiden, eller stabens svar: eller fixen vi just gick upp för: sökbenet väntar
+        if any(f.axis == "course" and f.mark.startswith(("plot.suggest", "sonar.")) and now - f.t < HOLD_S for f in self.game.followed):
+            return                          # plottets ben ger lösningen: först det, sedan nästa sökben
         exercise = EXERCISE in k.order_tasks
         if self._duel_order_t != k.order_tasks_t:
             self._duel_order_t, self._duel_leg, self._duel_from = k.order_tasks_t, 0, bearing_to(wp.x, wp.y, *self.game.own_position_estimate())
@@ -115,8 +119,6 @@ class DuelMixin:
         if r > SEARCH_NM:
             self._duel_go(k.task_place, r, bearing_to(ex, ey, wp.x, wp.y), exercise)
             return
-        if radio._report_pending():
-            return                          # sambandstiden: uppe ändå
         px, py = self._duel_point(wp, exercise)
         if distance(ex, ey, px, py) < AT_NM:
             self._duel_leg += 1

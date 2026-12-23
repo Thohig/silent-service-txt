@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from .. import phrases
 from .. import russian as R
-from ..advice import EVASIONS, EVERYTHING, HOLD_S, SHALLOW, Concern, Level, differs
+from ..advice import EVASIONS, EVERYTHING, HOLD_S, SHALLOW, Concern, Level, MastRisk, differs
 from .base import Proposal
 
 CALL_S = 60                 # så länge gäller det sonar hörde som skäl för ett råd
@@ -129,6 +129,12 @@ class EvasionMixin:
         order, data = plan
         return [Proposal(2, "idle_shake", "off.suggest.shake", order, data, cooldown=600, level=Level.ESCAPE)]
 
+    def mast_risks(self) -> list[MastRisk]:
+        k = self.game.knowledge
+        radar = max((t for strength, t in self._esm_last.values() if strength == "mycket stark"), default=None)
+        seen = (("hunted", k.hunts[-1].last if k.hunts else None), ("radar", radar), ("air", self._air_close_t))
+        return super().mast_risks() + [MastRisk(why, t) for why, t in seen if t is not None and t >= 0]
+
     # --- läget de andra råden får vänta på ------------------------------------------------
     def concerns(self) -> list[Concern]:
         from .officer import AIR_HOLD_S, ESM_STRONG_S
@@ -141,7 +147,8 @@ class EvasionMixin:
             out.append(Concern(Level.ESCAPE, "air", self._air_since, SHALLOW if now - self._air_close_t <= ESM_STRONG_S
                                else (), last=self._air_close_t, eases=AIR_QUIET_S))
         if self._radar_sees_masts():
-            out.append(Concern(Level.ESCAPE, "radar", self._radar_since, SHALLOW))
+            out.append(Concern(Level.ESCAPE, "radar", self._radar_since,
+                               () if self._nav().fix_first() else SHALLOW))
         if k.order_tasks_t > 0:
             out.append(Concern(Level.MISSION, "task", k.order_tasks_t))
         return out

@@ -273,6 +273,20 @@ WHY = {"task": ("Staben har gett en ny uppgift.", "Есть новая зада�
        "radar": ("Ny radar, nära.", "Радар рядом."), "air": ("Flyg nära.", "Самолёт рядом.")}
 
 
+# vägen upp till masterna när besättningen minns en fara där (`sim/advice.py`, regel e)
+MAST_RISK = {"radar": ("Radarn var mycket stark", "Радар был очень сильным"), "air": ("Flyget var nära", "Самолёт был рядом"),
+             "hunted": ("De jagade oss", "Нас преследовали"), "ping": ("Någon pingade nära", "Рядом работал гидролокатор")}
+
+
+def _mast_risk(d: dict, ru: bool) -> str:
+    if d["why"] == "ship":
+        return "Рядом боевой корабль, поднимемся ненадолго." if ru else "Plottet har ett örlogsfartyg nära: en kort titt."
+    m = max(1, d["minutes"])
+    if ru:
+        return f"{MAST_RISK[d['why']][1]} {russian.count(m, russian.MINUTE_ACC)} назад, поднимемся ненадолго."
+    return f"{MAST_RISK[d['why']][0]} för {m} minut{'er' if m != 1 else ''} sedan: en kort titt."
+
+
 def _changed(text: str, change: dict, ru: bool) -> str:
     """Skälet och det som avbryts, efter tilltalet ("Kapten, sonar. ") eller sist när repliken saknar ett."""
     what = change["what"]
@@ -292,6 +306,9 @@ def render(report: Report, clock: Callable[[int], str]) -> Report:
     report.text = phrase(report.data) if phrase else f"[{report.type}] {report.data}"
     ru_phrase = RU_PHRASES.get(report.type)
     report.speech = ru_phrase(report.data) if ru_phrase else russian.fallback(report.role, report.kind)
+    if (risk := report.data.get("mast_risk")) is not None:
+        report.text = f"{report.text} {_mast_risk(risk, False)}"
+        report.speech = f"{report.speech} {_mast_risk(risk, True)}"
     if (change := report.data.get("change")) is not None:
         report.text = _changed(report.text, change, False)
         report.speech = _changed(report.speech, change, True)

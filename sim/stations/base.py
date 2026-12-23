@@ -28,7 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from ..advice import HOLD_S, Concern, Level, Wait
+from ..advice import HOLD_S, Concern, Level, MastRisk, Wait
 from ..crew import CrewMember, Role
 from ..events import EventBus, OrderIssued
 from ..orders import CommandSpec, Order
@@ -65,6 +65,7 @@ class Proposal:
     quality: Quality | None = None
     cooldown: int = 1800
     level: Level = Level.LESSON
+    needed: bool = False
 
 
 class Station:
@@ -166,6 +167,11 @@ class Station:
         (`sim/advice.py`): jakten, radarn, torpeden, läckan. Ur stationens kunskap och eget läge."""
         return [Concern(Level.ESCAPE, why, since) for why, since, last in self._noted if self.now - last <= NOTED_S]
 
+    def mast_risks(self) -> list[MastRisk]:
+        """De senaste tecknen, som stationen vet dem, på att fienden kan se eller höra oss vid ytan här: vägen upp till
+        masterna får vänta tills det varit tyst (`sim/advice.py`, regel e)."""
+        return []
+
     def note(self, why: str) -> None:
         """Stationen ser en fara nu ("air" flygplan, "close" ett fartyg nära): ett skäl att ändra ett råd."""
         since = next((s for w, s, last in self._noted if w == why and self.now - last <= NOTED_S), self.now)
@@ -251,7 +257,7 @@ class Station:
 
     def propose(self, p: Proposal) -> bool:
         return self.suggest(p.key, p.type, p.data, order=p.order, cooldown=p.cooldown,
-                            quality=p.quality, level=p.level)
+                            quality=p.quality, level=p.level, needed=p.needed)
 
     # --- vägen till sanningen ---------------------------------------------------
     @property
@@ -300,7 +306,7 @@ class Station:
                 order: str | None = None, cooldown: int = 600,
                 quality: Quality | None = None, alarm: bool = False,
                 alarm_backoff: bool = False, level: Level = Level.LESSON, follows: str | tuple[str, ...] = "",
-                deadline: int | None = None) -> bool:
+                deadline: int | None = None, needed: bool = False) -> bool:
         """Föreslå en åtgärd. order är texten som utförs om kaptenen svarar ja.
 
         Samma förslag (key) upprepas inte inom cooldown sekunder. Ett förslag
@@ -316,6 +322,8 @@ class Station:
         kaptenen följt vänds inte inom tio minuter utan skäl. Falskt också då, och ingen cooldown
         förbrukas: `self.waits` säger varför. follows: typen (och kontakten) rådet är nästa steg
         efter, en eller flera, `ANY` när det alltid ska fram. deadline: när fristen stänger (sambandstiden).
+        needed: uppdraget eller båten kräver det (rapporten i ordern, fixen före farligt vatten): väntar inte på att
+        området tystnat, men säger risken.
         """
         self.waits = None
         if order and self.game.suggestion_redundant(order, self.now):
@@ -335,7 +343,7 @@ class Station:
         if last is not None and self.now - last < wait or \
                 any(k == key and self.now < t for k, t in self._put_back):
             return False
-        if order and (w := self.game.advice_wait(order, level, follows, deadline)) is not None:
+        if order and (w := self.game.advice_wait(order, level, follows, deadline, needed)) is not None:
             self.waits = w
             return False
         before = [last, self._unanswered.get(key)]
@@ -346,7 +354,7 @@ class Station:
             d["order"] = order
             d["made_t"] = self.now
             d["advice"] = {"by": self.__class__.__name__, "key": key, "level": int(level), "follows": follows,
-                           "deadline": deadline, "before": before}
+                           "deadline": deadline, "needed": needed, "before": before}
         self.say(type, d, kind="suggest", quality=quality, alarm=alarm)
         return True
 

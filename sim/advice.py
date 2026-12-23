@@ -17,9 +17,11 @@ Reglerna (`Game.advice_wait` prövar dem när förslaget görs, när det leverer
     nivå 3–5 om det faran rör (`blocks`);
 (b) jaktens råd är ett: vakthavande väger ihop sonars och maskins (`stations/evasion.py`);
 (c) stå fast: ett råd kaptenen följt (`Followed`) vänds inte inom `HOLD_S` av ett råd på samma eller en lägre nivå, om
-    inget viktigt hänt sedan dess (`_news`), och inte om en frist stänger under tiden (`deadline`); och har radarn eller
-    flyget nyss drivit ned oss från masterna föreslås inte samma väg upp igen genast (`driven`);
-(d) bryts ett följt råd ändå säger rapporten vad som avbryts och varför (`data["change"]`, texten i `sim/phrases.py`).
+    inget viktigt hänt sedan dess (`_news`), och inte om en frist stänger under tiden (`deadline`);
+(d) bryts ett följt råd ändå säger rapporten vad som avbryts och varför (`data["change"]`, texten i `sim/phrases.py`);
+(e) besättningen minns (`masts`): har radarn, flyget eller jakten nyss drivit ned oss, eller pingar någon nära, föreslås
+    vägen upp till masterna först när det varit tyst (`Station.mast_risk`), eller när båten flyttat sig. Det nödvändiga
+    (`needed`, eller en frist) får gå, och säger då risken i samma råd (`data["mast_risk"]`).
 
 Bara råden väntar, aldrig varningar och rapporter. Ett råd som väntar förbrukar ingen cooldown. Kunskap: inget här ser
 världen; läget kommer ur det stationerna vet.
@@ -31,13 +33,20 @@ from enum import IntEnum
 from typing import Any, Iterable
 
 HOLD_S = 600                # så länge står ett följt råd fast
-DRIVEN_S = {3: 1800, 4: 3600, 5: 3600}     # nedjagade från masterna: så länge innan samma väg upp föreslås igen, per nivå
-DRIVEN_MAX_S = 10800        # fixen och det andra som kan vänta: dubbelt så länge för varje gång till, högst så här länge
+DRIVEN_S = 3600             # nedjagade från masterna, eller jagade: så länge ska området ha varit tyst innan vi föreslår vägen upp
+DRIVEN_MAX_S = 10800        # … dubbelt så länge för varje gång till, högst så här länge
+DRIVEN_NEEDED_S = 1800      # det nödvändiga (rapporten ordern kräver), och båten som flyttat sig
+SIGN_S = 1800               # en nära ping, eller ett örlogsfartyg i plottet: fixen och det andra som kan vänta …
+SIGN_MISSION_S = 900        # … och titten mot konvojen
+MOVED_NM = 5.0              # så långt från platsen där de drev ned oss: det är inte samma område
+DROVE = ("hunted", "radar", "air")
 EVASIONS = ("off.suggest.shake", "sonar.suggest.evade", "sonar.suggest.spoil", "eng.suggest.lift")     # svaren på en jakt
 DEADLINE_LEFT_S = 300       # en frist: skulle vänta till senare än så här lång tid före den, vänta inte
 STEPS = {"depth": 30.0, "speed": 3.0, "course": 45.0}   # en mindre ändring än så vänder inget
 ANY = "*"                   # `follows`: nästa steg i en plan kaptenen redan valt; väntar aldrig
 GROUND = ("nav.suggest.shoal", "nav.suggest.land")     # `follows`: kursen är prövad mot kortet, grundet är rundat
+DRIVES = ("off.suggest.down", "off.suggest.shake", "bridge.suggest.dive")     # råden som driver ned oss från masterna
+TELLS_RISK = ("radio.suggest.air_clear",)       # säger redan själva när flyget hördes
 ASKED = "?"                 # `follows`: kaptenen bad om förslag; får vända på ett tidigare råd
 
 EVERYTHING = ("depth", "speed", "course", "motor", "up", "shallow", "mast")
@@ -68,7 +77,7 @@ def hearing(designation: str) -> tuple[str, ...]:
 @dataclass(frozen=True)
 class Concern:
     """Något som gäller nu, så som en station vet det. since: när det började (nyare än ett följt råd: något viktigt har
-    hänt). blocks: det råden på nivå 3–5 inte får röra medan det gäller (tomt: bara en nyhet). last: när det senast
+    hänt). blocks: det råden på nivå 3–5 (och under farans egen) inte får röra medan det gäller (tomt: bara en nyhet). last: när det senast
     märktes. answers: råden som redan är svaret på det; för ett följt råd om något annat ("djup 60" för radarn) är varje
     nytt tecken en nyhet, för svaret bara en ny omgång. eases: så länge efter `last` räcker det att vänta för ett råd vars
     frist annars går ut."""
@@ -85,6 +94,13 @@ class Concern:
         if self.last is None or not self.answers or f.mark.startswith(self.answers):
             return self.since
         return self.last + 1        # tecknet som kom samma sekund som rådet följdes räknas
+
+
+@dataclass(frozen=True)
+class MastRisk:
+    """Det senaste tecknet på att fienden kan se masterna här: "hunted", "radar", "air", "ping" eller "ship"."""
+    why: str
+    t: int
 
 
 @dataclass(frozen=True)
@@ -175,7 +191,7 @@ def danger(level: Level, orders: Iterable[Any], ordered_depth: float, concerns: 
     for c in sorted(concerns, key=lambda c: c.level):
         if c.eases and c.last is not None and deadline is not None and now - c.last >= c.eases and deadline - now <= HOLD_S:
             continue            # flyget hördes inte de senaste minuterna, och sambandstiden stänger
-        if c.level <= Level.ESCAPE and what & set(c.blocks):
+        if (c.level <= Level.ESCAPE or c.level < level) and what & set(c.blocks):
             return Wait("danger", c.why)
     return None
 
@@ -218,20 +234,25 @@ def goes_up(orders: Iterable[Any], ordered_depth: float) -> bool:
     return ordered_depth > MASTS_M and "shallow" in touches(orders, ordered_depth)
 
 
-def driven(level: Level, orders: Iterable[Any], ordered_depth: float, drives: tuple[int, ...], now: int,
-           follows: str | tuple[str, ...] = "", deadline: int | None = None) -> Wait | None:
-    """Regel (c), minnet: radarn eller flyget drev nyss ned oss från masterna, och är troligen kvar. En sambandstid
-    stänger och väntar inte."""
-    if level not in DRIVEN_S or not drives:
-        return None
-    hold = driven_hold(level, drives, now)
-    if deadline is not None or follows in (ANY, ASKED) or now - drives[-1] >= hold or \
-            not goes_up(orders, ordered_depth):
-        return None
-    return Wait("driven", "radar", drives[-1] + hold)
+def masts_hold(level: Level, why: str, drives: int, needed: bool = False) -> int:
+    """Så länge väntar vägen upp till masterna efter det senaste tecknet på att fienden kan se dem (`MastRisk`). Det
+    nödvändiga väntar bara efter att vi drivits ned, och aldrig längre för varje gång; det andra dubbelt så länge för
+    varje gång till."""
+    if needed:
+        return DRIVEN_NEEDED_S if why in DROVE and drives else 0
+    if why in DROVE:
+        return min(DRIVEN_S * 2 ** max(0, drives - 1), DRIVEN_MAX_S)
+    return SIGN_S if level >= Level.LEARN else 0 if why == "ship" else SIGN_MISSION_S
 
 
-def driven_hold(level: Level, drives: tuple[int, ...], now: int) -> int:
-    """Så länge väntar vägen upp efter det senaste av `drives` (när farorna drev ned oss)."""
-    n = sum(now - t < DRIVEN_MAX_S for t in drives)
-    return DRIVEN_S[level] if level == Level.MISSION else min(DRIVEN_S[level] * 2 ** max(0, n - 1), DRIVEN_MAX_S)
+def masts(level: Level, orders: Iterable[Any], ordered_depth: float, risks: Iterable[MastRisk], drives: int, now: int,
+          follows: str | tuple[str, ...] = "", deadline: int | None = None, needed: bool = False,
+          moved: bool = False) -> Wait | None:
+    """Regel (e), minnet: området är inte tyst. moved: båten har flyttat sig därifrån, och då räcker den kortaste
+    väntan. En sambandstid stänger och väntar inte."""
+    if not Level.MISSION <= level <= Level.ROUTINE or deadline is not None or follows in (ANY, ASKED) \
+            or not goes_up(orders, ordered_depth):
+        return None
+    until = {r.t + min(masts_hold(level, r.why, drives, needed), DRIVEN_NEEDED_S if moved else DRIVEN_MAX_S): r.why for r in risks}
+    last = max(until, default=now)
+    return Wait("driven", until[last], last) if last > now else None

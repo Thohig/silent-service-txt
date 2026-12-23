@@ -579,20 +579,151 @@ def test_the_radar_that_drove_us_down_is_remembered():
     _suggest(off, "djup 60", Level.ESCAPE, key="ned", type="off.suggest.down", data={"reason": "Prov.", "why": "esm", "depth": 60})
     _run(g, 5)
     g.command("ja")
-    assert g.driven_down()
     t = g.drives[-1]
+    off._esm_last["prov"] = ("mycket stark", t)     # radarn som drev ned oss
+    g.invalidate_views()
     up, course = "periskopdjup", "kurs 090"
     g.followed = ()                                 # bara minnet, inte de tio minuterna
-    assert g.advice_wait(up, Level.LEARN).rule == "driven" and g.advice_wait(up, Level.MISSION).rule == "driven"
-    assert g.advice_wait(up, Level.MISSION, deadline=g.now + 900) is None       # sambandstiden stänger
-    assert g.advice_wait(course, Level.LEARN) is None and g.advice_wait(up, Level.LEARN, "?") is None
-    g.world.time = t + 1800
-    assert g.advice_wait(up, Level.MISSION) is None and g.advice_wait(up, Level.LEARN)
-    g.world.time = t + 3600
-    assert g.advice_wait(up, Level.LEARN) is None
-    g.drives = (t, t + 3600)                        # en gång till: dubbelt så länge, och navigatören tar bottnen
-    g.world.time = t + 3600 + 5000
-    assert g.advice_wait(up, Level.LEARN) and g.driven_down() and g.advice_wait(up, Level.MISSION) is None
+
+    def wait(level, *a, **k):
+        return g.advice_wait(up, level, *a, **k)
+
+    def at(s):
+        g.world.time = t + s
+        g.invalidate_views()
+    at(400)                                         # fara (a) är över: bara minnet
+    assert g.driven_down() and wait(Level.LEARN).rule == "driven" and wait(Level.MISSION).why == "radar"
+    assert wait(Level.MISSION, deadline=g.now + 900) is None        # sambandstiden stänger
+    assert g.advice_wait(course, Level.LEARN) is None and wait(Level.LEARN, "?") is None
+    at(1900)                                        # det nödvändiga väntar en halvtimme, det andra en timme
+    assert wait(Level.LEARN, needed=True) is None and wait(Level.MISSION, needed=True) is None and wait(Level.MISSION)
+    at(3601)
+    assert wait(Level.LEARN) is None and not g.driven_down()
+    g.drives = (t - 4000, t)                        # en gång till: dubbelt så länge
+    at(5000)
+    assert wait(Level.LEARN) and wait(Level.MISSION) and wait(Level.LEARN, needed=True) is None
+    x, y = g.own_position_estimate()
+    g.drives_at = (x + 6.0, y)                      # båten har flyttat sig: det är inte samma område
+    assert wait(Level.LEARN) is None
+
+
+def test_a_necessary_way_up_says_the_risk_in_the_same_breath():
+    g, reports = _game()
+    off, nav = g.station(OfficerStation), g.station(NavigationStation)
+    _run(g, 1300)
+    off._esm_last["prov"] = ("mycket stark", g.now - 1200)
+    g.invalidate_views()
+    assert not _suggest(nav, "periskopdjup", Level.LEARN) and nav.waits.rule == "driven"
+    assert _suggest(nav, "periskopdjup", Level.LEARN, needed=True)
+    _run(g, 6)
+    r = next(r for r in reports if r.type == "nav.suggest.fix")
+    assert "Radarn var mycket stark för 20 minuter sedan: en kort titt." in r.text and "20 минут назад" in r.speech
+
+
+def test_a_near_ping_holds_the_fix_and_a_far_one_does_not():
+    g, _ = _game()
+    nav, sonar = g.station(NavigationStation), g.station(SonarRoom)
+    _run(g, 5)
+    sonar.heard_ping_t = g.now
+    g.invalidate_views()
+    assert g.advice_wait("periskopdjup", Level.LEARN) is None and nav._idle_fix_sigma() == 1.0
+    sonar._near_ping_t = g.now
+    g.invalidate_views()
+    assert g.advice_wait("periskopdjup", Level.LEARN).why == "ping"
+    assert g.advice_wait("periskopdjup", Level.LEARN, needed=True) is None
+
+
+def test_the_fix_that_cannot_wait_is_taken_before_the_boat_dives_for_the_radar():
+    g, _ = _game()
+    nav, off = g.station(NavigationStation), g.station(OfficerStation)
+    _run(g, 5)
+    off._esm_last["prov"] = ("mycket stark", g.now)
+    nav._must_fix_t = g.now
+    nav.last_fix_t = 0
+    g.command("djup 17")
+    g.invalidate_views()
+    assert nav.fix_first() and not off.vetoes("fix") and g.advice_wait("fix", Level.LEARN) is None
+    g.bus.publish(HuntSigns(g.now, "ping"))                     # jakten räcker för att vända
+    g.invalidate_views()
+    assert not nav.fix_first() and off.vetoes("fix")
+
+
+def test_the_fix_must_be_taken_before_shoal_water_or_when_we_are_blind():
+    g, _ = _game("sundet")
+    nav = g.station(NavigationStation)
+    nav.fix_sigma = 0.3
+    assert nav.fix_must() is None
+    nav.fix_sigma = 3.2
+    assert nav.fix_must() == "blind"
+    nav.fix_sigma = 1.5                                         # djupt vatten åt alla håll: fixen kan vänta
+    assert nav.fix_must() is None
+    chart = g.knowledge.bathymetry                              # samma osäkerhet, men grund inom räckhåll
+    x, y = next((x, float(y)) for y in range(0, 40) for x in (nav.est_x,) if float(chart.depths(x, float(y))) < 21)
+    nav.est_x, nav.est_y, nav._must_t = x, y - 1.0, None
+    assert nav.fix_must() == "shoal"
+
+
+def test_the_boat_stays_up_for_the_staffs_answer():
+    from sim.stations.radio.common import REPLY_S
+    g, _ = _game(depth=17.0)
+    radio, sonar = g.station(RadioStation), g.station(SonarRoom)
+    radio._reply_t = g.now + REPLY_S
+    g.invalidate_views()
+    assert radio.awaits_reply() and g.advice_wait("djup 120", Level.LEARN).why == "answer"
+    assert g.advice_wait("djup 120", Level.ESCAPE) is None
+    sonar._layer_for = "S-9"
+    assert sonar._layer_level() == Level.LEARN
+    sonar._layer_for = "ping"
+    assert sonar._layer_level() == Level.ESCAPE
+    radio._reply_t = None
+    g.invalidate_views()
+    assert g.advice_wait("djup 120", Level.LEARN) is None
+
+
+def test_the_submarine_we_are_to_report_is_no_reason_to_stay_deep():
+    from sim.duellen import DUEL
+    from sim.knowledge import ContactTrack
+    from sim.reports import Quality
+    from sim.tma import Solution
+    g, _ = _game()
+    radio, k = g.station(RadioStation), g.knowledge
+    k.tracks["S-1"] = ContactTrack("S-1", g.now, "ubåt, atomdriven", solution=Solution(
+        g.now, g.now, (2.0, 0.0, 5.0, 0.0), 2.0, 0.0, 90.0, 5.0, 2.0, 90.0, 0.3, 5, 1, Quality.OSAKER, 40, 1200, True, 0.5))
+    k.tracks["S-1"].held = True
+    assert radio._threat_near()[0] == "S-1"
+    k.order_tasks = frozenset({DUEL})
+    assert radio._threat_near() is None
+
+
+def test_sonar_does_not_ask_for_the_layer_while_we_sneak_from_the_shadower():
+    from sim.duellen import TAIL
+    g, _ = _game(depth=50.0)
+    sonar = g.station(SonarRoom)
+    asked = []
+    sonar.suggest = lambda key, *a, **kw: asked.append(key) or True
+    g.knowledge.order_tasks = frozenset({TAIL})
+    assert sonar._suggest_layer("S-1") and not asked
+    g.knowledge.order_tasks = frozenset({"patrull"})
+    assert sonar._suggest_layer("S-1") and asked == ["layer"]
+
+
+def test_the_search_leg_waits_for_the_plots_leg():
+    from sim.duellen import DUEL
+    from sim.knowledge import Waypoint
+    g, _ = _game()
+    off, k = g.station(OfficerStation), g.knowledge
+    _run(g, 5)
+    x, y = g.own_position_estimate()
+    k.order_tasks, k.task_place = frozenset({DUEL}), "rutan"
+    k.waypoints["rutan"] = Waypoint("rutan", x, y, 0.1, g.now)
+    asked = []
+    off.suggest = lambda key, *a, **kw: asked.append(key) or True
+    g.followed = (Followed("course", 90.0, g.now, Level.LEARN, "plot.suggest:S-1"),)
+    off._duel_watch()
+    assert not asked
+    g.followed = ()
+    off._duel_watch()
+    assert asked == ["duel_search"]
 
 
 def test_the_bottom_does_not_break_off_the_evasion():

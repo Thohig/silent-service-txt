@@ -9,10 +9,11 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from ..advice import EVASIONS, EVERYTHING, Concern, Level
+from ..advice import EVASIONS, EVERYTHING, HOLD_S, MASTS_M, Concern, Level, MastRisk
 from .. import acoustics, phrases, rooms
 from ..crew import Role
 from ..entities import Transient
+from ..duellen import TAIL
 from ..events import (BearingObserved, ChargeHeard, ClassificationChanged, ContactDetected, ContactSunk, HuntSigns,
                       ContactLost, OwnSoundMade, OwnTorpedoHeard, SoundHeard)
 from ..fmt import fmt_course, nm
@@ -500,6 +501,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
     _far_told: list | None = None
     # "under skiktet" på väg genom `Game.command`: skiktet och djupet sonar valde (aldrig kvar efter ordern)
     _under: dict | None = None
+    heard_ping_t: int = -1      # senaste pingen, också från en avlägsen pingare
+    _near_ping_t: int = -1     # senaste pingen från en nära pingare (`mast_risks`; klassvärde)
     _layer_for: str = ""       # det nya som fick sonar att föreslå skiktet (`_suggest_layer`; klassvärde)
     # jakten (`stations/evasion.py`): det sonar senast hörde som ber om ett råd (tid, "ping" eller "charges"), när
     # laddningarna och ekot började i den här omgången; klassvärden för äldre sparfiler
@@ -953,7 +956,7 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         out = []
         d = self._below_layer(env.layer_depth) if env.layer_depth is not None else None
         if held and d is not None and st.ordered_depth < env.layer_depth \
-                and not self._up_for_radio() and not self.own.surfaced and not self.own.bridge_open:
+                and not self._up_for_radio() and not self.own.surfaced and not self.own.bridge_open and not self._layer_unwanted():
             out.append(Proposal(2, "idle_layer", "sonar.suggest.layer",
                                 f"djup {d:.0f}", {"layer": env.layer_depth, "depth": d}, level=self._layer_level()))
         # inte under jakt: då vill maskin springa (Kuba frö 31: fart 4, och 25 s senare fart 16)
@@ -1032,12 +1035,39 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             "slow", "sonar.suggest.slow", {"speed": v}, order="fart 4", cooldown=600, level=Level.LEARN) or \
             self.waits is None
 
+    def mast_risks(self) -> list[MastRisk]:
+        return super().mast_risks() + ([MastRisk("ping", self._near_ping_t)] if self._near_ping_t >= 0 else [])
+
+    def mast_errand(self) -> str:
+        """Rådet som tog oss upp och vars ärende pågår (fixen, titten, sambandet), annars tomt: en ny kontakt som inte har oss
+        är inget skäl att vända på halva vägen. När fixen är tagen får vi gå ned igen."""
+        from .navigation import NavigationStation
+        up = next((f for f in self.game.followed if f.axis == "depth" and f.new <= MASTS_M and self.now - f.t < HOLD_S
+                   and f.level >= Level.MISSION), None)
+        return "" if up is None or self.game.station(NavigationStation).fix_taken() else up.mark
+
+    def _awaits_staff(self) -> bool:
+        """Väntar radion på stabens svar, med antennen uppe?"""
+        from .radio import RadioStation
+        try:
+            return self.game.station(RadioStation).awaits_reply()
+        except KeyError:
+            return False
+
+    def _layer_unwanted(self) -> bool:
+        """Vill uppdraget ha oss över skiktet? Inspelningen: under det hörs målet sämre. Svansen: vakthavande smyger på 50 meter,
+        där skuggaren på djupet hör oss sämst (9.6)."""
+        k = self.game.knowledge
+        return "inspelning" in k.order_tasks or TAIL in k.order_tasks and not k.hunted(self.now)
+
     def _layer_level(self) -> Level:
         """Skiktet är ett sätt att komma undan den som jagar oss, pingar nära eller är ett hot; för en avlägsen sökare
         eller en kontakt utan hot avbryter vi inte fixen."""
         k, new = self.game.knowledge, self._layer_for
         if k.hunted(self.now) or new == "ping":
             return Level.ESCAPE
+        if self.mast_errand() or self._awaits_staff():
+            return Level.LEARN
         tr = k.tracks.get(new)
         threat = tr.threat if tr is not None else new != "far" and k.threat_held()
         return Level.ESCAPE if threat else Level.LEARN
@@ -1048,8 +1078,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         if cause is not None:
             self._layer_for = cause
         env, st = self.world.env, self.own.state
-        if "inspelning" in self.game.knowledge.order_tasks:
-            return True             # vi ska lyssna, inte gömma oss: under skiktet hörs målet sämre
+        if self._layer_unwanted():
+            return True             # vi ska lyssna, inte gömma oss
         if self.own.surfaced or self.own.bridge_open:
             return True             # i ytläge med folk på bryggan: att dyka är vakthavandes och bryggans sak
         if env.layer_depth is not None and st.ordered_depth < env.layer_depth \
@@ -1058,7 +1088,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
             if d is None:
                 return True
             return self.suggest("layer", "sonar.suggest.layer", {"layer": env.layer_depth, "depth": d, "new": self._layer_for},
-                         order=f"djup {d:.0f}", cooldown=1800, level=self._layer_level()) or \
+                         order=f"djup {d:.0f}", cooldown=1800, level=self._layer_level(),
+                         follows="" if self.mast_errand() else "nav.suggest.fix") or \
                 self.waits is None
         return True
 
@@ -1148,6 +1179,9 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
                     p["rate"] = max(-PING_RATE_MAX, min(PING_RATE_MAX, rate))
                 p["bearing"] = new
             near, sure = self._ping_near(ev.rl)
+            self.heard_ping_t = self.now
+            if near:
+                self._near_ping_t = self.now
             world = self._in_world()
             # lyssnar ännu: också i sekunden då lyssnandet slutar, innan `update` sagt sammanfattningen (världens tick
             # går före stationerna), annars kom pingen både ensam och i sammanfattningen
