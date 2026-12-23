@@ -1,0 +1,92 @@
+<style>
+.m{max-width:360px;height:690px;margin:0 auto;background:#121914;color:#dfe3c6;border:1px solid #46523f;border-radius:26px;display:flex;flex-direction:column;overflow:hidden;font-family:var(--font-mono);font-size:13px;line-height:1.45}
+.m *{box-sizing:border-box}
+.m button{font:inherit;color:#dfe3c6;background:#1f2a21;border:1px solid #46523f;border-radius:8px;min-height:44px;padding:6px 8px;cursor:pointer}
+.m button:disabled{border-style:dashed;color:#87907a;cursor:default}
+.m .topp{display:grid;grid-template-columns:repeat(4,1fr);padding:14px 12px 8px;border-bottom:1px solid #333d30;text-align:center}
+.m .topp span{display:block;font-size:11px;color:#9aa38b}.m .topp b{font-size:17px;font-weight:500}
+.m .yta{flex:1;overflow:auto;padding:10px 12px;min-height:0}
+.m .rad{padding:6px 0;border-bottom:1px solid #263025}.m .rad i{font-style:normal;color:#9aa38b}
+.m .vikt{color:#f0c266}
+.m .fraga{padding:8px 12px;background:#2a2a18;border-top:1px solid #6d5f2e}
+.m .tva{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.m button.ja{background:#d9b04c;color:#17190f;border-color:#d9b04c}
+.m .flikar{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #333d30}
+.m .flikar button{border:0;border-radius:0;background:none;font-size:11px;min-height:54px;padding:2px;color:#9aa38b;border-top:2px solid transparent}
+.m .flikar button[aria-pressed=true]{color:#f0c266;border-top-color:#f0c266}
+.m .matare{display:grid;grid-template-columns:1fr 1fr;gap:8px}.m svg{display:block;width:100%;touch-action:none}
+.m .fyra{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.m .fyra button{font-size:12px;padding:4px 2px}
+.m .lit{font-size:11px;color:#9aa38b;margin:0}
+.m input{font:inherit;width:100%;height:44px;background:#0c110d;color:#dfe3c6;border:1px solid #46523f;border-radius:8px;padding:0 10px;margin-top:10px}
+</style>
+<h2 class="sr-only">Klickbar skiss av K-114 på telefon med fem flikar, mätare att dra i och svarsknappar</h2>
+<div class="m">
+<div class="topp"><div><span>Kurs</span><b id="tk">045</b></div><div><span>Fart</span><b id="tf">5</b></div><div><span>Djup</span><b id="td">60</b></div><div><span>Befäl</span><b id="tb">Ni</b></div></div>
+<div class="yta" id="yta"></div>
+<div class="fraga" id="fraga"></div>
+<div class="flikar" id="flikar"></div>
+</div>
+<script>
+(function(){
+var q=function(i){return document.getElementById(i)},s={k:45,f:5,d:60,smyg:false,xo:false,oppen:'S-1',z:1,px:0,py:0};
+var flik='Läget',vant=null,forslag={t:'Sonar föreslår: djup 100, under skiktet.',o:'djup 100'};
+var logg=[['04.12','Sonar: ny kontakt S-3, bäring 310.',0],['04.15','Plottet: S-1 är en jagare, cirka 8 sjömil.',1],['04.16','Navigatören: besticket är gott.',0]];
+var kon=[['S-1','Jagare','072','8 nm'],['S-2','Handelsfartyg','190','11 nm'],['S-3','Okänd','310','–']];
+function tre(n){return String(n).padStart(3,'0')}
+function order(o){
+ var m;if(m=o.match(/^kurs (\d+)$/))s.k=+m[1]%360;else if(m=o.match(/^djup (\d+)$/))s.d=+m[1];else if(m=o.match(/^fart (\d+)$/))s.f=+m[1];
+ else if(o==='stopp'||o==='ligg still')s.f=0;else if(o==='periskopdjup')s.d=18;else if(o==='under skiktet')s.d=100;
+ else if(o==='smygmotor')s.smyg=true;else if(o==='turbin')s.smyg=false;else if(o==='starpom har befälet')s.xo=true;else if(o==='jag har befälet')s.xo=false;
+ logg.push(['04.17','> '+o,0],['04.17','Besättningen: Jest, '+o+'.',0]);vant=null;rita();
+}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function kn(t,o,av){return '<button '+(av?'disabled title="'+av+'"':'data-o="'+o+'"')+'>'+t+'</button>'}
+function p(r,g){var a=g*Math.PI/180;return[80+r*Math.sin(a),80-r*Math.cos(a)]}
+function matare(id,v,max,steg,namn,span,start){
+ var h='<svg id="'+id+'" viewBox="0 0 160 160" role="img" aria-label="'+namn+'"><circle cx="80" cy="80" r="76" fill="#0c110d" stroke="#46523f"/>';
+ for(var i=0;i<=max;i+=steg){if(span===360&&i===max)break;var g=start+i/max*span,a=p(74,g),b=p(66,g),c=p(54,g);
+ h+='<path d="M'+a+'L'+b+'" stroke="#9aa38b"/><text x="'+c[0]+'" y="'+(c[1]+4)+'" fill="#9aa38b" font-size="11" text-anchor="middle">'+i+'</text>'}
+ var e=p(60,start+v/max*span);
+ return h+'<path class="vis" d="M80 80L'+e+'" stroke="#dfe3c6" stroke-width="4" stroke-linecap="round"/><path class="ny" stroke="#f0c266" stroke-width="3" stroke-dasharray="5 4"/><circle cx="80" cy="80" r="5" fill="#dfe3c6"/><text x="80" y="118" fill="#dfe3c6" font-size="12" text-anchor="middle">'+namn+'</text></svg>'}
+function dra(id,max,avr,span,start,gor){
+ var el=q(id),pa=false,o=null;
+ function flytta(e){var r=el.getBoundingClientRect(),g=Math.atan2(e.clientX-r.left-r.width/2,r.height/2-(e.clientY-r.top))*180/Math.PI;
+  var x=((g-start)%360+360)%360;if(x>span)x=x>span+(360-span)/2?0:span;
+  var v=Math.round(x/span*max/avr)*avr;if(span===360)v=v%360;
+  o=gor(v);el.querySelector('.ny').setAttribute('d','M80 80L'+p(60,start+v/max*span));vant=o;fraga()}
+ el.onpointerdown=function(e){pa=true;el.setPointerCapture(e.pointerId);flytta(e)};
+ el.onpointermove=function(e){if(pa)flytta(e)};el.onpointerup=el.onpointercancel=function(){pa=false};
+}
+function fraga(){
+ var h='';
+ if(vant)h='<div class="vikt">Ny order: '+esc(vant)+'</div><div class="tva"><button class="ja" id="ge">Ge order</button><button id="av">Ångra</button></div>';
+ else if(forslag)h='<div>'+forslag.t+'</div><div class="tva"><button class="ja" id="ja">Ja</button><button id="nej">Nej</button></div>';
+ q('fraga').innerHTML=h;q('fraga').style.display=h?'':'none';
+ if(q('ge'))q('ge').onclick=function(){order(vant)};if(q('av'))q('av').onclick=function(){vant=null;rita()};
+ if(q('ja'))q('ja').onclick=function(){var o=forslag.o;forslag=null;order(o)};
+ if(q('nej'))q('nej').onclick=function(){forslag=null;logg.push(['04.17','> nej',0]);rita()};
+}
+function karta(){q('kg').setAttribute('transform','translate('+(150+s.px)+' '+(170+s.py)+') scale('+s.z+')')}
+function rita(){
+ q('tk').textContent=tre(s.k);q('tf').textContent=s.f;q('td').textContent=s.d;q('tb').textContent=s.xo?'Starpom':'Ni';
+ q('flikar').innerHTML=['Läget','Styr','Karta','Kontakter','Hytten'].map(function(f){return '<button aria-pressed="'+(f===flik)+'">'+f+'</button>'}).join('');
+ [].forEach.call(q('flikar').children,function(b){b.onclick=function(){flik=b.textContent;vant=null;rita()}});
+ var y=q('yta'),h='',djupt=s.d>18?'Djupare än 18 meter':'';
+ if(flik==='Läget')h=logg.map(function(r){return '<div class="rad'+(r[2]?' vikt':'')+'"><i>'+r[0]+'</i> '+esc(r[1])+'</div>'}).join('')+'<input id="skriv" placeholder="Skriv en order" aria-label="Skriv en order" autocomplete="off">';
+ if(flik==='Styr')h='<div class="matare">'+matare('mk',s.k,360,45,'Kurs',360,0)+matare('md',s.d,300,50,'Djup',270,-135)+'</div><p class="lit">Dra visaren och släpp. Ordern går när du trycker Ge order.</p><div class="fyra">'+kn('Stopp','stopp')+kn('Sakta 5','fart 5')+kn('Halv 10','fart 10')+kn('Full 20','fart 20')+'</div><div class="tva">'+kn('Periskopdjup','periskopdjup')+kn('Under skiktet','under skiktet')+kn(s.smyg?'Turbin':'Smygmotor',s.smyg?'turbin':'smygmotor')+kn('Ligg still','ligg still')+kn('Periskop','periskop',djupt)+kn('Fix','fix')+kn('Läget','läget')+kn('Sänd rapport','sänd rapport',s.d>30?'Djupare än antenndjup':'')+'</div>';
+ if(flik==='Karta')h='<svg id="kt" viewBox="0 0 300 340" role="img" aria-label="Sjökort med egen båt och tre kontakter" style="background:#0c110d;border-radius:8px"><g id="kg"><path d="M-260 -190L-90 -170L-120 -90L-170 -40L-260 -20Z" fill="#2b3324" stroke="#46523f"/><path d="M-200 60Q-60 20 60 90T260 60M-200 100Q-60 70 60 140T260 110" fill="none" stroke="#2c3b3c"/><circle r="70" fill="none" stroke="#333d30" stroke-dasharray="3 4"/><g transform="rotate('+s.k+')"><path d="M0 -12L6 9L-6 9Z" fill="#dfe3c6"/><path d="M0 -14V-44" stroke="#dfe3c6"/></g><g fill="none" stroke="#f0c266"><path d="M95 -38l8 8l-8 8l-8 -8z"/><path d="M-22 108l8 8l-8 8l-8 -8z"/><path d="M0 0L-85 -72" stroke-dasharray="5 5"/></g><g fill="#f0c266" font-size="12"><text x="107" y="-26">S-1</text><text x="-10" y="120">S-2</text><text x="-84" y="-78">S-3</text></g></g></svg><div class="fyra"><button id="zin">Närmare</button><button id="zut">Längre ut</button><button id="egen">Egen båt</button>'+kn('Fix','fix')+'</div><p class="lit">Dra i kartan för att flytta den.</p>';
+ if(flik==='Kontakter')h=kon.map(function(c){var o=c[0]===s.oppen;return '<button data-k="'+c[0]+'" aria-expanded="'+o+'" style="width:100%;text-align:left;margin-top:6px'+(c[0]==='S-1'?';border-color:#d9b04c':'')+'">'+c[0]+' '+c[1]+'<br><span class="lit">Bäring '+c[2]+', avstånd '+c[3]+'</span></button>'+(o?'<div class="tva">'+kn('Lösning',c[0])+kn('Periskop','periskop '+c[0],djupt)+kn('Följ','följ '+c[0])+kn('Skjutläge','anfall '+c[0])+'</div>':'')}).join('')+'<p class="lit" style="margin-top:10px">Eld ges alltid som skriven order.</p>';
+ if(flik==='Hytten')h='<div class="rad">'+(s.xo?'Starpom har befälet. Ni kan lägga undan telefonen.':'Ni har befälet. Lämna över innan ni lägger undan telefonen.')+'</div><div class="rad"><i>Ordern:</i> Patrullera kvadrat 14 och rapportera konvojer.</div><div class="rad"><i>Nästa samband:</i> 06.00</div><div class="tva" style="margin-top:10px">'+(s.xo?kn('Ta befälet','jag har befälet'):kn('Lämna befälet','starpom har befälet'))+kn('Lägesrapport','lägesrapport')+kn('Sov','sov',s.xo?'':'Lämna befälet först')+kn('Mässen','mässen')+'</div>';
+ y.innerHTML=h;fraga();
+ [].forEach.call(y.querySelectorAll('[data-o]'),function(b){b.onclick=function(){order(b.dataset.o)}});
+ [].forEach.call(y.querySelectorAll('[data-k]'),function(b){b.onclick=function(){s.oppen=s.oppen===b.dataset.k?'':b.dataset.k;rita()}});
+ if(flik==='Läget'){y.scrollTop=y.scrollHeight;q('skriv').onkeydown=function(e){if(e.key==='Enter'&&this.value.trim())order(this.value.trim().toLowerCase())}}
+ if(flik==='Styr'){dra('mk',360,5,360,0,function(v){return 'kurs '+tre(v)});dra('md',300,10,270,-135,function(v){return 'djup '+v})}
+ if(flik==='Karta'){karta();var g=null,k=q('kt');
+  k.onpointerdown=function(e){g=[e.clientX-s.px,e.clientY-s.py];k.setPointerCapture(e.pointerId)};
+  k.onpointermove=function(e){if(g){s.px=e.clientX-g[0];s.py=e.clientY-g[1];karta()}};k.onpointerup=k.onpointercancel=function(){g=null};
+  q('zin').onclick=function(){s.z=Math.min(3,s.z*1.3);karta()};q('zut').onclick=function(){s.z=Math.max(.5,s.z/1.3);karta()};q('egen').onclick=function(){s.z=1;s.px=s.py=0;karta()}}
+}
+rita();
+})();
+</script>
