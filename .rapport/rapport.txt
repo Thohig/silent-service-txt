@@ -1,0 +1,50 @@
+
+=== haven: 9 spel
+
+## larm stilla: 25 i 8 spel: nord3 krig ja 221, nord3 krig ja 222, nord3 krig ja 224, nord3 krig ja 225, nord3 krig ja 226, nord3 krig ja 227, nord3 krig ja 228, nord3 krig ja 229
+   9× still på 60 m i 10 min, beordrad fart 0, uppdrag bevakning, rapport
+   7× still på 60 m i 10 min, beordrad fart 0, uppdrag patrull
+   7× still på 100 m i 10 min, beordrad fart 0, uppdrag patrull
+   1× still på 100 m i 10 min, beordrad fart 0, uppdrag bevakning, rapport
+   sammanhang (nord3 krig ja 221 20:46:40):
+     20:42:25 order.executing: Verkställer: kurs 221.
+     20:42:27 nav.course.ack: Jest, kurs 221.
+     20:42:30 sonar.classified: S-1 klassas som trolig ubåt.
+     20:43:21 sonar.ice: Knakande isljud i bäring 060. Isen skruvar sig.
+     20:43:29 nav.course.done: Kapten, kurs 221 påkommen.
+     20:44:51 sonar.bearing: S-1, bäring 091, svag signal.
+
+## larm råd_vänds: 12 i 8 spel: nord3 krig ja 221, nord3 krig ja 222, nord3 krig ja 223, nord3 krig ja 224, nord3 krig ja 225, nord3 krig ja 227, nord3 krig ja 228, nord3 krig ja 229
+   3× nav.suggest.task (fart 0 ⇒ 8), 10 min senare sonar.suggest.slow 'fart 4'
+   1× nav.suggest.task_dive (djup 0 ⇒ 60), 6 min senare nav.suggest.up 'periskopdjup'
+   1× nav.vak.too_narrow (djup 40 ⇒ 60), 5 min senare nav.suggest.up 'ytläge'
+   1× nav.suggest.resume (djup 40 ⇒ 60), 5 min senare nav.suggest.up 'periskopdjup'
+   sammanhang (nord3 krig ja 221 05:18:27):
+     05:17:26 eng.propulsion: Jest, turbindrift.
+     05:17:26 nav.speed.ack: Jest, fart 8 knop.
+     05:17:35 nav.suggest.stop_here: Kapten, navigatören. Öppet vatten ovanför oss nu. Bestickets osäkerhet är 1,4 sjömil. Föreslår att vi stoppar här för en fix. [ja: vak]
+     05:17:55 order.executing: Verkställer: vak.
+     05:17:57 nav.vak.here: Vi ligger under öppningen nu, nyis, cirka 0,8 meter. Stoppar.
+     05:18:27 nav.suggest.up: Kapten, vi står stilla under öppningen, öppet vatten ovanför. Föreslår periskopdjup. [ja: periskopdjup]
+
+## larm samma_råd: 3 i 2 spel: nord3 krig ja 222, nord3 krig ja 226
+   1× nav.suggest.ice_closing 'djup 60' 4 gånger på 31 min, ja varje gång
+   1× nav.suggest.resume 'fart 5, djup 60' 4 gånger på 57 min, ja varje gång
+   1× nav.suggest.task 'kurs mot posten 2' 4 gånger på 51 min, ja varje gång
+   sammanhang (nord3 krig ja 222 02:32:30):
+     02:30:35 nav.vak.ack: Går till öppning 35, bäring 270, cirka 50 meter. Fart 3 knop.
+     02:30:36 nav.suggest.up: Kapten, vi står stilla under öppningen, nyis, cirka 0,5 meter ovanför. Föreslår ytläge, vi bryter igenom nyisen. [ja: ytläge]
+     02:30:45 nav.depth.done: Djup 60 meter, kapten.
+     02:30:56 order.executing: Verkställer: ytläge.
+     02:31:00 nav.depth.ack: Jest, upp till ytan. Det är is ovanför, kapten, masterna kommer inte upp här.
+     02:32:30 nav.suggest.ice_closing: Kapten! Isekolodet visar tjock is ovanför, isen driver in över oss. Föreslår djup 60. [ja: djup 60]
+
+## utfall
+   nord3 krig ja {'pågår': 9}
+
+## kända fynd (`KNOWN`)
+     12 posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)
+      5 plottets ben mot ett annat råd om kursen
+      1 navigatören vill ha turbinen, maskin smygmotorn
+
+40 nya larm på 108 speltimmar: 7,41 per 20 h
