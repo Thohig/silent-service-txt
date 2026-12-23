@@ -1,0 +1,30 @@
+
+=== haven: 24 spel
+inga larm
+
+## utfall
+   duell krig ja {'med kvar, utan kvar': 24}
+
+## kända fynd (`KNOWN`)
+     86 stationerna drar åt var sitt håll (rådens ordning)
+      2 väntläget eller plottets ben igen fast kaptenen sagt ja
+          19 nav.suggest.fix > off.suggest.duel_search
+          15 nav.suggest.fix > sonar.suggest.layer
+           8 plot.suggest > off.suggest.duel_chase
+           6 radio.suggest.task_report > sonar.suggest.layer
+           5 sonar.baffles.clear > sonar.suggest.slow
+           4 plot.suggest > off.suggest.duel_search
+           4 plot.suggest > plot.suggest
+           4 sonar.suggest.layer > radio.suggest.task_report
+           2 off.suggest.duel_search > plot.suggest
+           2 sonar.suggest.clear_baffles > nav.suggest.task
+           2 sonar.suggest.clear_baffles > plot.suggest
+           2 off.suggest.duel_search > eng.suggest.cavitation
+           2 sonar.suggest.clear_baffles > eng.suggest.cavitation
+           1 sonar.baffles.clear > plot.suggest
+           1 off.suggest.duel_chase > sonar.suggest.astern_lost
+
+## uppdraget mot utan uppdraget, från samma läge
+   duell krig ja: förlorade 0/24 med uppdraget, 0/24 utan (p 1,000)
+
+0 nya larm på 192 speltimmar: 0,00 per 20 h
