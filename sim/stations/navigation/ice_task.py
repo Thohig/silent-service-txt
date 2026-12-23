@@ -41,6 +41,9 @@ LEAD_THICK_N = 3                # … så många för tjocka lodningar i rad är
 LEAD_LATE_S = 60                # en sändning som började i tid hinner klart innan vi säger att tiden gått ut
 LEAD_OWN_COURSE_S = 300         # efter kaptenens egen kurs
 LEAD_MASTS_S = 600              # så länge på periskopdjup (en fix, sambandstiden) innan vi föreslår att gå vidare
+LEAD_FIX_SIGMA_NM = 0.8         # på periskopdjup: så osäkert besticket får vara innan fixen går före ordern dit (`fix_now`) …
+LEAD_FIX_WAIT_S = 120           # … och så länge väntar vi på svaret om den
+LEAD_UP_S = 600                 # stoppa, ytläge, rapporten: så mycket tid måste finnas kvar när vi är framme
 LEAD_NARROW_S = 120             # efter "för smal": inget nytt stopp strax intill
 LEAD_AROUND_M = 1.0             # tjockare is än så är isen runt råken
 
@@ -52,6 +55,8 @@ class LeadMixin:
 
     _lead_thick_n: int = -1                     # lodningar i rad som är för tjocka; −1: larmet är givet (eller ingen råk än)
     _lead_masts_t: int = 0                      # då vi senast inte låg på periskopdjup
+    _lead_wait_t: int | None = None             # ordern kom medan fixen på periskopdjup väntade: vi föreslår vägen efter den
+    _lead_short_t: int | None = None            # ordern vars tid vi sagt inte räcker
     _lead_late_t: int | None = None             # ordern vars klockslag vi sagt har gått
 
     def lead_place(self) -> Waypoint | None:
@@ -75,8 +80,11 @@ class LeadMixin:
 
     def lead_here(self) -> str:
         """Platsens namn om en öppning här är värd ett ytläge för stabens skull, annars tomt."""
-        r = self._lead_range()
-        return self.lead_place().name if r is not None and r <= ICE_REPORT_NM and not self.lead_late() else ""
+        return self.lead_place().name if self._near_lead() and not self.lead_late() else ""
+
+    def _near_lead(self) -> bool:
+        """Godtar staben en rapport härifrån? Ett villkor för allt ombord: stoppet, ytläget, rapporten."""
+        return self.near_lead_place((self.est_x, self.est_y, self.uncertainty()))
 
     def _lead_closing(self, thickest: float, high: bool) -> bool:
         """Driver tjock is in över råken vid platsen? En lodning kan slå fel på ett par decimeter: tydligt för tjockt, eller några i rad."""
@@ -107,7 +115,7 @@ class LeadMixin:
         if self.lead_place() is None or self.lead_late():
             return
         if self.own.surfaced:
-            if self.near_lead_place((self.est_x, self.est_y, self.uncertainty())):
+            if self._near_lead():
                 self.ice_up = (self.now, self._ice_words())
             return
         cur = self.opening_now()
@@ -134,6 +142,11 @@ class LeadMixin:
                 if isinstance(self.steer, Lead):
                     self.steer = None
             return
+        if self._lead_too_far(r):
+            return
+        if self._lead_waits_for_fix(new):
+            return
+        new = new or self._lead_wait_t is not None
         up, outside = s.ordered_depth <= PERISCOPE_DEPTH, False
         if not up or self.own.surfaced or s.ordered_depth < 5:
             self._lead_masts_t = self.now
@@ -142,27 +155,64 @@ class LeadMixin:
         if r is None or busy or self.vak is not None or k.hunted(self.now) or "fix" in self.tasks \
                 or not new and (self.game.queue.has_kind("suggest") or self.game.active_suggestion() is not None):
             return
-        if not new and self._under_lead():
+        self._lead_wait_t = None
+        if self.own.surfaced and self._near_lead():
+            return                          # uppe vid platsen: rapporten är radions sak
+        if self._under_lead():
             # råken räcker: ytläget är det som återstår (kaptenen sa nej, eller periskopdjup). Inte iväg från den
             latest = self.icemap.latest(self.now)
             if s.ordered_depth >= 5:
                 self.suggest("vak_up", "nav.suggest.up",
                              {"kind": thickness_words(latest.thickness), "open": latest.open, "station": True, "place": True},
-                             order="ytläge", cooldown=LEAD_SUGGEST_S)
+                             order="ytläge", cooldown=0 if new else LEAD_SUGGEST_S)
             return
         if not new and self.course_set_t and self.now - self.course_set_t < LEAD_OWN_COURSE_S:
             return                          # kaptenen styr själv just nu
         if up and not new and not idle:
             # uppe: vänta på rapporten, eller på fixen som visar var vi är; duger inte läget går vi ned och letar närmare
-            if not self.own.surfaced or self.near_lead_place((self.est_x, self.est_y, self.uncertainty())):
+            if not self.own.surfaced or self._near_lead():
                 return
             outside = r <= 2 * ICE_REPORT_NM
         wp = self.lead_place()
         depth = SAFE_ICE_DEPTH if s.ordered_depth < SAFE_ICE_DEPTH else None
+        # isen drev in över oss: snart. Har kaptenen svarat nej, eller stoppat själv, får det stå som i fart
+        drifted = s.speed < 0.3 and not up and self.game.last_command_t <= self._suggested.get("lead", 0)
         self.suggest("lead", "nav.suggest.lead",
                      {"range": r, "course": bearing_to(self.est_x, self.est_y, wp.x, wp.y), "here": r <= LEAD_SEARCH_NM, "depth": depth,
                       **({"outside": True} if outside else {})},
-                     order=(f"djup {depth}, " if depth else "") + "sök råk", cooldown=0 if new else LEAD_STILL_S if s.speed < 0.3 and not up else LEAD_SUGGEST_S)
+                     order=(f"djup {depth}, " if depth else "") + "sök råk", cooldown=0 if new else LEAD_STILL_S if drifted else LEAD_SUGGEST_S)
+
+    def _lead_too_far(self, r: float | None) -> bool:
+        """Hinner vi omöjligt fram, upp och sända före klockslaget? Sägs en gång per order, och då föreslår vi inte vägen."""
+        k = self.game.knowledge
+        if r is None or self._near_lead():
+            return False
+        need = (r - ICE_REPORT_NM) / LEAD_KN * 3600 + LEAD_UP_S
+        left = self.lead_place().t - self.now
+        if need <= left:
+            return False
+        if self._lead_short_t != k.order_tasks_t:
+            self._lead_short_t = k.order_tasks_t
+            self.say("nav.lead.short", {"range": r, "speed": LEAD_KN, "need": round(need / 60), "left": round(left / 60)})
+        return True
+
+    def _lead_waits_for_fix(self, new: bool) -> bool:
+        """Kom ordern på periskopdjup medan besticket är osäkert är fixen först: ett förslag om vägen skulle tränga undan den."""
+        s = self.ship
+        fixing = "fix" in self.tasks
+        if new:
+            self._lead_wait_t = None
+            if fixing or s.ordered_depth <= PERISCOPE_DEPTH and s.depth <= PERISCOPE_DEPTH + 1 and s.speed <= 7 \
+                    and self.uncertainty() > LEAD_FIX_SIGMA_NM and self.lights_expected() is not False:
+                self._lead_wait_t = self.now
+                return True
+            return False
+        if self._lead_wait_t is None:
+            return False
+        if fixing:
+            return True
+        asked = self.game.active_suggestion() is not None or self.game.queue.has_kind("suggest")
+        return self.uncertainty() > LEAD_FIX_SIGMA_NM and (asked or self.now - self._lead_wait_t < LEAD_FIX_WAIT_S)
 
     def _search_lead(self) -> None:
         r, wp = self._lead_range(), self.lead_place()
@@ -170,11 +220,37 @@ class LeadMixin:
             self.say("nav.lead.none")
             return
         self.vak = None
-        self.steer = task = Lead()
-        self.say("nav.lead.ack", {"range": r, "course": bearing_to(self.est_x, self.est_y, wp.x, wp.y), "here": r <= LEAD_SEARCH_NM},
+        self.steer = task = Lead(start_t=self.now)
+        s, d = self.ship, {}
+        if s.ordered_depth <= PERISCOPE_DEPTH:
+            d = {"first": True}             # masterna är uppe, eller vi ligger i ytläge: ingen kurs förrän vi är på väg ned
+            task.dive = "order"
+        elif s.ordered_depth < LEAD_DEEP_M:
+            d = {"slow": LEAD_SLOW_KN, "at": s.ordered_depth}
+        self.say("nav.lead.ack", {"range": r, "course": bearing_to(self.est_x, self.est_y, wp.x, wp.y), "here": r <= LEAD_SEARCH_NM, **d},
                  kind="ack")
-        self._order_ahead(min(LEAD_SLOW_KN, self.own.max_speed()))
-        self._lead_step(task, quiet=True)
+        if d:
+            self.suggest("lead_dive", "nav.suggest.lead_dive", {"depth": SAFE_ICE_DEPTH, **d}, order=f"djup {SAFE_ICE_DEPTH}", cooldown=0)
+        if not task.dive:
+            self._order_ahead(min(LEAD_SLOW_KN, self.own.max_speed()))
+            self._lead_step(task, quiet=True)
+
+    def _lead_speed(self, task: Lead) -> None:
+        """Djupt nog: farten dit, eller spiralens."""
+        s = self.ship
+        task.under_way = True
+        most = LEAD_SPIRAL_KN if task.circle is not None else LEAD_QUIET_KN if self.game.knowledge.threat_held() else LEAD_KN
+        self._order_ahead(min(most, int(cavitation_speed(s.depth)), self.own.max_speed()))
+
+    def _lead_hit(self, task: Lead) -> bool:
+        """Stoppade en isköl oss? Ned under kölarna först, stilla, och sedan vidare."""
+        stop, s = self.own.sys.hull_stop, self.ship
+        if stop is not None and stop[2] == "ice" and stop[0] > task.start_t and stop[0] != task.hit_t and s.ordered_speed == 0:
+            task.hit_t, task.dive = stop[0], "deep"
+            depth = max(SAFE_ICE_DEPTH, s.ordered_depth)
+            s.order_depth(depth)
+            self.say("nav.lead.hit", {"depth": depth})
+        return task.dive == "deep"
 
     def _lead_step(self, task: Lead, quiet: bool = False) -> None:
         r, wp, s = self._lead_range(), self.lead_place(), self.ship
@@ -184,28 +260,40 @@ class LeadMixin:
         if self.game.knowledge.hunted(self.now):
             self.steer = None               # undan går före: vi föreslår platsen igen när de tappat oss
             return
-        if self.vak is not None or s.ordered_depth <= PERISCOPE_DEPTH:
+        if self.vak is not None:
+            task.still_t, task.tried = self.now, True
+            return
+        if self._lead_hit(task) and s.ordered_depth > PERISCOPE_DEPTH:
+            if s.depth < min(LEAD_DEEP_M, s.ordered_depth - 1):
+                return
+            task.dive, task.under_way = "", True
+            self._lead_speed(task)
+        if s.ordered_depth <= PERISCOPE_DEPTH:
             task.still_t = self.now
             return
+        if task.dive == "order":            # kaptenen tar oss ned: nu går vi
+            task.dive = ""
+            self._order_ahead(min(LEAD_SLOW_KN, self.own.max_speed()))
         if s.ordered_speed == 0 and not quiet:
             # råken höll inte: vidare av oss själva när ingen fråga om en annan väntar
             # (har kaptenen svarat nej eller gett en order sedan dess väntar vi längre)
             wait = LEAD_SUGGEST_S if self.game.last_command_t > task.still_t else LEAD_RESUME_S
             if self.now - task.still_t >= wait and self.game.active_suggestion() is None \
                     and not self.game.queue.has_kind("suggest"):
-                self._order_ahead(min(LEAD_SPIRAL_KN, self.own.max_speed()))
-                self.say("nav.lead.resume", {"here": r <= ICE_REPORT_NM})
+                task.under_way = False      # grunt: sakta tills vi är under kölarna
+                self._order_ahead(min(LEAD_SLOW_KN, self.own.max_speed()))
+                self.say("nav.lead.resume", {"here": self._near_lead(), "tried": task.tried})
+                task.tried = False
             return
+        if not task.under_way and s.depth >= LEAD_DEEP_M:
+            self._lead_speed(task)
         if task.circle is None and r > LEAD_CENTER_NM:
             s.order_course(bearing_to(self.est_x, self.est_y, wp.x, wp.y))
-            if not task.under_way and s.depth >= LEAD_DEEP_M:
-                task.under_way = True
-                most = LEAD_QUIET_KN if self.game.knowledge.threat_held() else LEAD_KN
-                self._order_ahead(min(most, int(cavitation_speed(s.depth)), self.own.max_speed()))
             return
         if task.circle is None:
             task.circle, task.circle_t = (wp.x, wp.y), self.now
-            self._order_ahead(min(LEAD_SPIRAL_KN, self.own.max_speed()))
+            if task.under_way:
+                self._order_ahead(min(LEAD_SPIRAL_KN, self.own.max_speed()))
             if not quiet and not task.again:
                 self.say("nav.lead.search")
         self._steer_circle(task, LEAD_GROW_NM_PER_H)
@@ -230,7 +318,7 @@ class LeadMixin:
     def _known_lead(self) -> bool:
         """Isekolodet har redan sett en råk som duger vid platsen: föreslå den hellre än att leta vidare."""
         good = [o for o in self.icemap.candidates(self.now) if not o.active and o.length_m >= LEAD_MIN_M and o.no not in self._narrow_at_station
-                and o.quality(self.now) >= Quality.OSAKER and self.near_lead_place((*o.center, 0.0))]
+                and o.quality(self.now) >= Quality.OSAKER and self.near_lead_place((*o.center, self.uncertainty()))]
         if not good or self.game.active_suggestion() is not None or self.game.queue.has_kind("suggest") or self.game.knowledge.hunted(self.now):
             return False
         o = min(good, key=lambda o: distance(self.est_x, self.est_y, *o.center))

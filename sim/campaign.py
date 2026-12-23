@@ -79,6 +79,7 @@ from .subpatrol import HeldNews, PatrolSSN, SubFleet
 from .traffic import turn_soviet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
+from .isuppdrag import ICE
 from .uppdrag import FREIGHT, HUNT_MAX_S, HUNTED, OWN_KINDS, PACE_REACH_S, RECORD, TaskingMixin, TaskReply
 from .weapons import Torpedo
 
@@ -1423,6 +1424,8 @@ class WorldTheatre(TaskingMixin, Theatre):
         boat, a = self._for(world, boat)
         out = []
         for item in a.queue:
+            if getattr(item, "kind", None) == ICE:
+                self._ice_told(world, boat, item)
             m = self._text(world, boat, a, item)
             if m is None:
                 continue

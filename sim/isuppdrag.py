@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
 ICE = "råken"
 ICE_NM = (4.0, 6.0)             # platsen så långt från stabens bild av båten
+ICE_TOLD_NM = (3.0, 7.0)        # … och så långt från båten när telegrammet når den: annars en ny plats
 ICE_MAX_S = 4 * 3600            # så länge gäller ordern från att den skrivs
 ICE_LEFT_S = int(2.5 * 3600)    # når ordern båten med mindre tid än så kvar hinner den knappast: staben drar tillbaka den
 ICE_GRACE_S = 120               # efter klockslaget i ordern: en rapport som började sändas i tid hinner fram
@@ -58,10 +59,23 @@ class IceTaskMixin:
     """Del av `uppdrag.TaskingMixin`."""
 
     def _ice_task(self, world: World, boat: OwnShip, a: Assignment) -> Task | None:
-        ice = world.env.ice
-        if not self.under_ice or ice is None:
+        if not self.under_ice or world.env.ice is None:
             return None
         x, y, _ = self._staff_picture(world, boat, a)
+        spot = self._ice_spot(world, boat, x, y)
+        return None if spot is None else self._own(world, boat, ICE, [], world.time + ICE_MAX_S + ICE_GRACE_S, spot)
+
+    def _ice_told(self, world: World, boat: OwnShip, t: Task) -> None:
+        """Telegrammet når båten nu. Stabens bild kan vara timmar gammal, och platsen kan då ligga under båten eller för långt bort
+        för tiden: välj en ny på rätt avstånd. Bara den här båten får platsen, och ingen annan får veta något av det."""
+        x, y = boat.state.x, boat.state.y
+        if ICE_TOLD_NM[0] <= distance(x, y, *t.at) <= ICE_TOLD_NM[1]:
+            return
+        t.at = self._ice_spot(world, boat, x, y) or t.at
+
+    def _ice_spot(self, world: World, boat: OwnShip, x: float, y: float) -> tuple[float, float] | None:
+        """En plats 4–6 nm från (x, y) med en stor råk, långt från de andra båtarna och deras uppdrag."""
+        ice = world.env.ice
         rng = random.Random(f"råken:{boat.id}:{world.time}")
         others = [*(b.state for b in neighbours(world, boat)), *(p.state for p in self.busy_places(world, boat))]
         for _ in range(ICE_TRIES):
@@ -72,7 +86,7 @@ class IceTaskMixin:
             spot = wide_lead(ice, px, py, ICE_AHEAD_S)
             if spot is not None and self._inside(*spot, -ICE_REPORT_NM) and distance(x, y, *spot) >= ICE_NM[0] \
                     and all(distance(*spot, s.x, s.y) >= self.adef.apart_nm for s in others):
-                return self._own(world, boat, ICE, [], world.time + ICE_MAX_S + ICE_GRACE_S, spot)
+                return spot
         return None
 
     def _judge_ice(self, world: World, a: Assignment, sent: list[dict]) -> None:

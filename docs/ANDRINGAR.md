@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – 9.5: rättelser efter den andra granskningen (Barents uppdrag)
+
+- **Råden:** ett nej medan båten ligger still får stå i tio minuter (frågan kom varannan). Når ordern båten i en råk som duger föreslås ytläge, eller
+  rapporten om den redan är uppe. Kommer ordern på periskopdjup med osäkert bestick går fixen först. Räcker tiden inte sägs det en gång.
+- **Djupet:** `sök råk` på periskopdjup säger att båten måste ned först, och på 19–44 m att det bara går i 3 knop; djup 60 föreslås.
+- **Efter en stöt i isen** går navigatören ned under kölarna och sedan vidare, också på väg till en öppning (`vak`), där båten förut kunde
+  ligga still i en halvtimme. Det gäller alla hav med is.
+- **Vid kanten** räknas platsen med bestickets osäkerhet i allt ombord, som hos staben (`_near_lead`).
+- **Platsen** väljs om när telegrammet når båten närmare än 3 eller längre bort än 7 nm (`ICE_TOLD_NM`).
+- **"För smal"** heter det inte längre om en lång råk där för- eller akterskeppet har is över sig.
+- **Tester:** ett per punkt i `tests/test_barents_uppdrag.py`; alla faller på koden före. Scenarierna oförändrade (fingeravtrycket).
+
 ## 2026-12-23 – 9.5: Barents uppdrag
 
 - **I spel (världens Barents, i fred, kris och krig):** staben har ett nytt uppdrag under packisen. Telegrammet ger en plats där isflyget sett
