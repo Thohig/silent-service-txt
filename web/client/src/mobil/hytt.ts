@@ -61,7 +61,6 @@ export class Hytt {
         if (s.captain_at !== "cabin" && s.captain_at !== "mess") rader.push(["rubrik", "", avdelning(rumFor(s.captain_at)).namn]);
         for (const l of rum.lines) rader.push([l.tone, "", l.text]);
         if (s.captain_at === "mess") rader.push(["dim", "", H.bordet]);
-        if (s.captain_at === "torn") rader.push(["dim", "", H.utsikten]);
       }
       this.knappar.visa(spel);
     }

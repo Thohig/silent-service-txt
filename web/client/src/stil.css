@@ -1479,3 +1479,43 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .avdelningar .kartrad { align-self: flex-start; font: inherit; color: var(--h-sken); background: none; border: 0; border-bottom: 1px solid var(--h-dim);
   padding: 2px 0; cursor: pointer; }
 .avdelningar .kartrad:hover { color: var(--h-text); }
+
+/* ---- mobilvyn, MV2: sex flikar, centralen, utsikten och sonarn. Knapparna står överst (liggande: till vänster), så att
+   en fråga som kommer aldrig flyttar dem ---- */
+.mobilspel .flikar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.mobilspel .flikar button { font-size: min(13px, 3.1vw); padding: 0 1px; }
+.mobilspel .stationer { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.mobilspel .station { min-height: 64px; font: 600 15px/1.2 var(--mono); background: var(--c-vagg); color: var(--c-text); border-color: var(--c-lucka); }
+.mobilspel .flik.utsikt, .mobilspel .flik.sonar { padding: 0; border-radius: 0; overflow: hidden; }
+.mobilspel .flik [hidden] { display: none !important; }
+.mobilspel svg.utsiktbild, .mobilspel svg.horisontremsa, .mobilspel .sonarskarm { touch-action: none; }
+.mobilspel .bildknappar, .mobilspel .sonarknappar, .mobilspel .sonarkontakt { flex: none; padding: 6px; background: var(--c-tak); }
+.mobilspel .bildknappar { display: flex; flex-direction: column; gap: 6px; }
+.mobilspel .bildknappar .knapppar, .mobilspel .egna, .mobilspel .sonarknappar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mobilspel .bildknappar .knappar.smal .orderknapp, .mobilspel .egna .orderknapp, .mobilspel .sonarknappar .orderknapp, .mobilspel .sonarkontakt .knappar.smal .orderknapp { padding: 4px 1px; font-size: 12px; color: var(--c-text); border-color: var(--c-lucka); min-width: 0; }
+.mobilspel .sonarknappar .orderknapp[aria-pressed=true] { color: var(--c-order); border-color: var(--c-order); }
+.mobilspel .sonarkontakt { padding-top: 0; }
+.mobilspel .sonarkontakt .knappar.smal .knapppar { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mobilspel .sonarkontakt.ingen > * { visibility: hidden; }
+.mobilspel .utsiktrubrik .hjalp, .mobilspel .sonarrubrik .tangentrad, .mobilspel .sonarrader { display: none; }
+.mobilspel .utsiktrubrik, .mobilspel .sonarrubrik { flex: none; }
+.mobilspel .utsiktrubrik .rubrik, .mobilspel .sonarrubrik .rubrik { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mobilspel .utsikt .datarad, .mobilspel .sonarom { flex: none; box-sizing: border-box; height: 44px; padding: 4px 10px; background: var(--falt); color: var(--ljus); font-size: 13px;
+  line-height: 18px; overflow: hidden; }
+.mobilspel .utsikt .tornet { max-height: 3em; overflow-y: auto; font-size: 13px; }
+.mobilspel .sonar footer { display: none; }
+.mobilspel .sonar.med-tecken footer { display: flex; max-height: 35%; overflow-y: auto; }
+.baringsstreck line { stroke: var(--s-fora); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.baringsstreck text { font-weight: 700; paint-order: stroke; stroke: var(--s-skarm); stroke-width: 4px; }
+@media (orientation: landscape) {
+  /* den breda bilden: spalten till höger bara när besättningen frågar, och den senaste raden bredvid texten under bilden */
+  .mobilspel:is([data-flik=utsikt], [data-flik=sonar]):not(:has(.fraga > *)) { grid-template-columns: minmax(0, 1fr) 0; }
+  .mobilspel:is([data-flik=utsikt], [data-flik=sonar]):not(:has(.fraga > *)) > .senaste { grid-row: 4; grid-column: 1; align-self: end; justify-self: end; width: 50%; height: 44px;
+    min-height: 44px; padding: 3px 8px; font-size: 12px; z-index: 1; overflow: hidden; }
+  .mobilspel:is([data-flik=utsikt], [data-flik=sonar]):not(:has(.fraga > *)) > .senaste > span { -webkit-line-clamp: 2; }
+  .mobilspel:not(:has(.fraga > *)) :is(.utsikt .datarad, .sonarom) { width: calc(50% - 50px); }
+  .mobilspel .flik.utsikt, .mobilspel .flik.sonar { position: relative; padding-left: 100px; }
+  .mobilspel .bildknappar, .mobilspel .sonarknappar { position: absolute; left: 0; top: 0; bottom: 0; width: 100px; box-sizing: border-box; overflow-y: auto; }
+  .mobilspel .bildknappar .knapppar, .mobilspel .egna, .mobilspel .sonarknappar { grid-template-columns: 1fr; align-content: start; gap: 4px; }
+  .mobilspel .sonarkontakt { padding: 0 0 0 4px; }
+}

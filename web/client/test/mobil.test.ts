@@ -84,13 +84,18 @@ describe("ramen", () => {
 
   it("vyerna som inte är byggda säger det, de andra öppnar sin flik", () => {
     const { skarm, order } = telefon();
-    for (const [ord, namn] of [["sonar", "Sonarns vattenfall"], ["ubåten", "Ubåten"], ["utsikt", "Utsikten"]] as const) {
+    for (const [ord, namn] of [["ubåten", "Ubåten"]] as const) {
       skarm.order(ord);
       expect(skarm.logg.rader.at(-1)).toContain(`${namn}`);
       expect(skarm.logg.rader.at(-1)).toContain("finns inte i mobilvyn än");
     }
     skarm.order("sjökort");
     expect(skarm.flik).toBe("karta");
+    for (const v of ["sonar", "utsikt"] as const) {
+      skarm.order(v);
+      expect(skarm.flik).toBe(v);
+      expect(skarm.el.querySelector(".f-centralen")!.getAttribute("aria-selected")).toBe("true");
+    }
     skarm.order("logg");
     expect(skarm.flik).toBe("laget");
     expect(order).toEqual([]);

@@ -42,6 +42,18 @@ for (const [lage, width, height] of LAGEN) {
         if (!hela) return;
         await flik("Karta");
         await bild(page, n("karta"));
+        const station = async (namn: string) => {
+          await flik("Centralen");
+          await page.clock.runFor(1000);           // knapparna ska ha stått still (tryck.ts)
+          await page.getByRole("button", { name: namn, exact: true }).tap();
+        };
+        await station("Sonar");
+        const fall = (await page.locator(".sonarskarm").boundingBox())!;
+        await page.touchscreen.tap(fall.x + fall.width * 0.6, fall.y + fall.height / 2);
+        await page.clock.runFor(200);
+        await bild(page, n("sonar"));
+        await station("Periskop och brygga");
+        await bild(page, n("utsikt"));
         await flik("Kontakter");
         await page.clock.runFor(1000);             // knapparna ska ha stått still (tryck.ts)
         await page.locator(".kontakt > button").first().tap();

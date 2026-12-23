@@ -15,19 +15,25 @@ import type { Kropp, Lager } from "../tema";
 import { flaggor, matare } from "../vyer/huvudrad";
 import type { Mal } from "../vyer/instrumentorder";
 import { Fraga, ruta } from "./fraga";
+import { Centralen } from "./centralen";
 import { Hytt } from "./hytt";
 import { Karta } from "./karta";
 import { Kontakter } from "./kontakter";
+import { Sonarflik } from "./sonar";
 import { Styr } from "./styr";
+import { Utsiktsflik } from "./utsikt";
 import { foljYtan } from "./yta";
 
 const M = ORD.mobil;
-export const FLIKAR = ["laget", "styr", "karta", "kontakter", "hytten"] as const;
-export type Fliknamn = typeof FLIKAR[number];
+export const FLIKAR = ["laget", "centralen", "styr", "karta", "kontakter", "hytten"] as const;
+type Flikknapp = typeof FLIKAR[number];
+/** Vyerna utan egen flik, och fliken de står under (MV2). */
+const UNDER = { utsikt: "centralen", sonar: "centralen" } as const satisfies Record<string, Flikknapp>;
+export type Fliknamn = Flikknapp | keyof typeof UNDER;
 
 /** Vyernas ord och rundturens steg → fliken; det som saknas här är inte byggt än. */
 const VYFLIK: Record<string, Fliknamn> = { "översikt": "laget", central: "laget", logg: "laget", instrument: "styr",
-  "sjökort": "karta", avdelningarna: "hytten", hytt: "hytten" };
+  "sjökort": "karta", avdelningarna: "hytten", hytt: "hytten", utsikt: "utsikt", sonar: "sonar" };
 
 interface Flik { el: HTMLElement; visa(spel: Spel): void; lamna(): void }
 
@@ -63,7 +69,10 @@ export class Mobilskarm extends Spelskarm {
     const lista = new Kontakter(this.klick);
     const hytt = this.hytt = new Hytt(this.rumsklick, this.lamnaRad);
     const laget = el("section", "flik laget", this.lagesrad, this.logg.el, this.skrivraden());
-    this.flikar = { laget: { el: laget, visa: (spel) => this.visaLagesrad(spel), lamna: () => {} }, styr, karta, kontakter: lista, hytten: hytt };
+    this.flikar = { laget: { el: laget, visa: (spel) => this.visaLagesrad(spel), lamna: () => {} }, styr, karta, kontakter: lista, hytten: hytt,
+      centralen: new Centralen((n) => this.oppna(n)),
+      utsikt: new Utsiktsflik(this.rumsklick, (t) => this.hand(t), klocka, () => this.order("svara")),
+      sonar: new Sonarflik(this.rumsklick, () => this.nyOrder({ order: "aktiv sonar", vinkel: 0 })) };
     this.flikrad.setAttribute("role", "tablist");
     this.flikrad.setAttribute("aria-label", M.flikarna);
     for (const f of FLIKAR) {
@@ -94,6 +103,7 @@ export class Mobilskarm extends Spelskarm {
   }
 
   private hytt: Hytt;
+  private itornet = false;
 
   /** Orderfältet med telefonens tangentbord: gemener utan rättstavning, och en knapp som ger ordern. */
   private skrivraden(): HTMLElement {
@@ -123,7 +133,7 @@ export class Mobilskarm extends Spelskarm {
     this.flik = f;
     this.el.dataset["flik"] = f;
     this.yta.replaceChildren(this.flikar[f].el);
-    [...this.flikrad.children].forEach((b, i) => b.setAttribute("aria-selected", String(FLIKAR[i] === f)));
+    [...this.flikrad.children].forEach((b, i) => b.setAttribute("aria-selected", String(FLIKAR[i] === ((UNDER as Record<string, Flikknapp>)[f] ?? f))));
     this.sistaRad.hidden = f === "laget" || !this.sistaRad.childElementCount;
     if (this.spel) this.flikar[f].visa(this.spel);
     if (f === "laget") this.logg.tillSlutet();
@@ -158,8 +168,11 @@ export class Mobilskarm extends Spelskarm {
     if (s.captain_at === this.plats) return;
     const forst = this.plats === null;
     this.plats = s.captain_at;
-    if (s.captain_at !== "central") this.byt("hytten");
-    else if (!forst && this.flik === "hytten") this.byt("laget");
+    const tornet = this.itornet;
+    this.itornet = s.captain_at === "torn";
+    if (this.itornet) this.byt("utsikt");
+    else if (s.captain_at !== "central") this.byt("hytten");
+    else if (!forst && (this.flik === "hytten" || (tornet && this.flik === "utsikt"))) this.byt("laget");
   }
 
   private steg: string | null = null;
@@ -239,7 +252,9 @@ export class Mobilskarm extends Spelskarm {
   private visaNy(): void {
     const m = this.ny;
     const hinder = m && this.klick.hinder();
-    this.fraga.satt("order", m && `${m.order}|${hinder ?? ""}`, () => ruta("ny", M.ny_order, hinder ? `${m!.order} (${hinder})` : m!.order, [
+    const varning = m && (M.varning as Record<string, string>)[m.order];
+    this.fraga.satt("order", m && `${m.order}|${hinder ?? ""}`, () => ruta("ny", M.ny_order,
+      [m!.order, hinder ? ` (${hinder})` : "", varning ? `. ${varning}` : ""].join(""), [
       ...(hinder ? [] : [{ text: M.ge_order, ja: true, gor: () => { if (this.klick.ge("dragen", m!.order)) this.nyOrder(null); } }]),
       { text: M.angra, gor: () => this.nyOrder(null) }]));
   }

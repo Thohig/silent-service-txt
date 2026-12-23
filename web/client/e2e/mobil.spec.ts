@@ -105,8 +105,8 @@ test("ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten", asyn
   await flik(page, "Läget");
   await expect(logg(page).locator(".rad.kapten").last()).toContainText(/S-\d/);
 
-  await skriv(page, "sonar");                                                          // MV2: inte byggd än
-  await expect(logg(page)).toContainText("Sonarns vattenfall finns inte i mobilvyn än");
+  await skriv(page, "sonar");                                                          // vyernas ord öppnar dem (MV2)
+  await expect(page.locator(".mobilspel")).toHaveAttribute("data-flik", "sonar");
 
   await flik(page, "Hytten");
   await expect(page.locator(".hytt .rader")).toContainText("Ni har befälet.");
@@ -117,7 +117,7 @@ test("ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten", asyn
   await tryck(page, page.getByRole("button", { name: "Ta befälet" }));
   await expect(topp(page, "befal")).toContainText("Ni", { timeout: 15_000 });
   // eld, salva, kärnladdning och nödblåsning är aldrig knappar
-  for (const f of ["Läget", "Styr", "Karta", "Kontakter", "Hytten"]) {
+  for (const f of ["Läget", "Centralen", "Styr", "Karta", "Kontakter", "Hytten"]) {
     await flik(page, f);
     const ord = (await page.locator(".mobilspel button:not(.senaste)").allTextContents()).join("|");
     expect(ord).not.toMatch(/eld|skjut\b|salva|kärn|nödblås/i);
@@ -258,6 +258,91 @@ test("det som flyttar sig under fingret ger ingen order, och frågan ryms alltid
   const falt = page.getByRole("textbox", { name: "Order" });
   await expect(falt).toBeInViewport({ ratio: 1 });
   expect((await falt.boundingBox())!.y + 44).toBeLessThanOrEqual(staende ? 340 : 170);
+});
+
+/** Ett rum på den lokala servern (menyns utvecklingsläge), med kaptenen ombord. */
+async function rummet(page: Page): Promise<void> {
+  await page.goto(`/?utveckling=1&server=${encodeURIComponent(`ws://127.0.0.1:${SERVER_PORT}`)}`);
+  await page.getByRole("option", { name: "Övningsduellen – nytt rum" }).tap();
+  await page.getByRole("button", { name: "Starta" }).tap();
+  await befalet(page);
+}
+async function station(page: Page, namn: string): Promise<void> {
+  await flik(page, "Centralen");
+  await page.getByRole("button", { name: namn, exact: true }).tap();
+  await stilla(page);
+}
+/** Ett drag i sidled mitt i bilden, i steg som ett finger. */
+async function dra(page: Page, bild: Locator, dx: number): Promise<void> {
+  const b = (await bild.boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(x + (dx * i) / 10, y);
+  await page.mouse.up();
+}
+
+test("utsikten och sonarn: draget vrider, bilden är störst liggande, och inget flyttar sig när frågan kommer", async ({ page }) => {
+  test.setTimeout(240_000);
+  const fel = felPaSidan(page);
+  const staende = page.viewportSize()!.width < page.viewportSize()!.height;
+  await page.setViewportSize(staende ? { width: 360, height: 640 } : { width: 640, height: 360 });
+  await rummet(page);
+  const kaptenen = logg(page).locator(".rad.kapten");
+
+  await station(page, "Sonar");
+  await matten(page);
+  const om = page.locator(".sonarom"), fall = page.locator(".sonarskarm");
+  const b = (await fall.boundingBox())!;
+  await page.touchscreen.tap(b.x + b.width * 0.6, b.y + b.height / 2);
+  await expect(om).toContainText(/^Bäring \d{3}:/);
+  const fore = await om.textContent();
+  await dra(page, fall, 60);
+  await expect(om).not.toHaveText(fore!);
+  await tryck(page, page.getByRole("button", { name: "Aktiv sonar …" }));
+  await expect(page.locator(".ruta.ny")).toContainText("Pingen hörs långt");
+  await stilla(page);
+  await page.locator(".ruta.ny").getByRole("button", { name: "Ångra" }).tap();
+  await flik(page, "Läget");
+  await expect(logg(page)).toContainText("Du har befälet.");
+  await expect(kaptenen).toHaveCount(0);           // draget, trycket och ångrat: ingen order
+
+  await station(page, "Periskop och brygga");
+  await matten(page);
+  const upp = (await page.getByRole("button", { name: "Periskop upp" }).boundingBox())!;
+  await page.touchscreen.tap(upp.x + upp.width / 2, upp.y + upp.height / 2);            // för djupt: skälet, ingen order
+  await expect(page.locator(".knappkort:not(.tryckkort)")).toContainText("periskopdjup");
+  await tryck(page, page.getByRole("button", { name: "Periskopdjup" }));
+  await flik(page, "Läget");
+  await expect(kaptenen).toHaveCount(1);
+  await expect(kaptenen).toContainText("periskopdjup");
+  await skriv(page, "tid 10");
+  await station(page, "Periskop och brygga");
+  await expect(page.locator(".bildknappar button:not([aria-disabled=true])", { hasText: "Periskop upp" })).toBeVisible({ timeout: 120_000 });
+  await skriv(page, "tid 1");
+  await station(page, "Periskop och brygga");
+  await tryck(page, page.getByRole("button", { name: "Periskop upp" }));
+  await expect(page.getByRole("button", { name: "Periskop ned" })).toBeVisible({ timeout: 60_000 });
+  const rubrik = page.locator(".utsiktrubrik .rubrik"), okular = async () => /okular (\d{3})/.exec((await rubrik.textContent()) ?? "")?.[1];
+  await expect(page.locator(".utsikt:not(.utan-bild)")).toBeVisible({ timeout: 30_000 });
+  await expect.poll(okular).toBeTruthy();
+  const stod = await okular();
+  await dra(page, page.locator("svg.utsiktbild"), -60);
+  await expect.poll(okular, { timeout: 20_000 }).not.toBe(stod);
+  await page.waitForTimeout(4000);                 // bilden står kvar där fingret släppte: besättningen har svarat
+  const slutade = await okular();
+  expect(slutade).not.toBe(stod);
+  await matten(page);
+  // en fråga som kommer flyttar inte knapparna
+  const plats = () => page.getByRole("button", { name: "Periskop ned" }).boundingBox();
+  const innan = await plats();
+  await page.locator(".fraga").evaluate((f) => f.insertAdjacentHTML("beforeend",
+    '<div class="ruta forslaget prov"><div class="text">Förslag: gå ned</div><div class="val"><button class="ja">Ja</button><button>Nej</button></div></div>'));
+  expect(await plats()).toEqual(innan);
+  await expect(page.locator(".prov .ja")).toBeInViewport({ ratio: 1 });
+  await page.locator(".prov").evaluate((r) => r.remove());
+  const vy = (await page.locator("svg.utsiktbild").boundingBox())!;
+  if (!staende && await page.locator(".fraga > *").count() === 0) expect(vy.width).toBeGreaterThan(500);
+  expect(fel).toEqual([]);
 });
 
 test("menyn och världen på telefonen", async ({ page }) => {

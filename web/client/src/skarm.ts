@@ -544,7 +544,7 @@ export class Spelskarm {
   }
 
   /** Kaptenens hand på periskopet (utsikten): en order utan rad i loggen; säger till bara om den inte gick fram. */
-  private hand(text: string): boolean {
+  protected hand(text: string): boolean {
     if (this.spel?.lage?.over) return false;
     const ok = this.anslutning.order(text);
     if (!ok) this.logg.system(this.nu, "Ordern gick inte fram: ingen förbindelse, eller för många order i rad.");

@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Mobilvyn MV2: utsikten och sonarn
+
+- **I spel (telefonen):** en ny flik, Centralen, med stationerna. **Periskop och brygga:** dra i bilden så vrids periskopet eller blicken
+  med fingret, nyp för hög och låg förstoring, tryck på horisontremsan för att vrida dit; knappar för periskop upp och ned, svep, foto,
+  förut och periskopdjup. **Sonar:** vattenfallet med en bäring som dras eller trycks fram; under det står vem som hörs där och
+  kontaktens fyra knappar. Liggande fyller bilden bredden tills besättningen frågar något.
+- **Draget är kaptenens hand** på periskopet, som datorns pilar: högst fyra order i sekunden, ingen rad i loggen. Aktiv sonar går först
+  efter Ge order, med en varning om vad den kostar. Tornet öppnar utsikten.
+- **Var:** `mobil/centralen.ts`, `utsikt.ts` (ärver `Utsikt`), `sonar.ts` (ärver `Sonar`), `drag.ts`. Ingen ny order, `sim/` är orört, och
+  datorns vyer ser ut som förut.
+- **Tester:** `test/mobilvyer.test.ts`, `e2e/mobil.spec.ts`. Provat i emulerad telefon, inte på en riktig.
+
 ## 2026-12-23 – En värld V3: världskartan
 
 - **I spel:** en karta över de fyra haven, vägarna mellan dem och passen, med datum, läge och våra andra båtar vid namn. Den öppnas med

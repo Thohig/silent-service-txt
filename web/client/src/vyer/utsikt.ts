@@ -55,13 +55,13 @@ export class Utsikt implements Vy {
   valt: string | null = null;
   private picT: number | null = null;
   private visat: Lage | null = null;
-  private spel: Spel | null = null;
+  protected spel: Spel | null = null;
   private mottagen = 0;
   /** Sändningens speltid när `mottagen` sattes: Spel byter status på plats, så objektet säger inget. */
   private mottagenTid: number | null = null;
-  private malVrid: number | null = null;
+  protected malVrid: number | null = null;
   private skickatVrid = -Infinity;
-  private vridTimer: ReturnType<typeof setTimeout> | null = null;
+  protected vridTimer: ReturnType<typeof setTimeout> | null = null;
   private loopar = false;
   private ritad = -1;
   private observator: ResizeObserver | null = null;
@@ -77,7 +77,7 @@ export class Utsikt implements Vy {
     }
   }
 
-  private get status(): StatusSnapshot | null {
+  protected get status(): StatusSnapshot | null {
     return this.spel?.vyer.status ?? null;
   }
 
@@ -162,13 +162,16 @@ export class Utsikt implements Vy {
     this.delaBlick();
   }
 
-  private delaBlick(): void {
+  /** Hur blicken vrids, efter "Inget i sikte" (telefonen har inga pilar). */
+  protected pilhjalp = " ← → vrider blicken.";
+
+  protected delaBlick(): void {
     const st = this.status;
     if (st) this.blick = norm360(st.course + this.blickRel);
   }
 
   /** ←/→: vrid periskopet när det är uppe (5° i taget, ihopslaget), annars byt föremål i bilden. */
-  private valj(steg: number): void {
+  protected valj(steg: number): void {
     const st = this.status;
     if (st && st.periscope !== null && this.lage() === "periscope") {
       const fran = this.malVrid ?? st.periscope_train;
@@ -183,7 +186,7 @@ export class Utsikt implements Vy {
     this.valt = nyckel(objs[i]!);
   }
 
-  private skickaVrid(): void {
+  protected skickaVrid(): void {
     if (this.malVrid === null) return;
     const nu = this.nu();
     const vanta = this.skickatVrid + VRID_S - nu;
@@ -196,7 +199,7 @@ export class Utsikt implements Vy {
   }
 
   // --- valet -------------------------------------------------------------------------------
-  private bilden(): PeriscopePicture | null {
+  protected bilden(): PeriscopePicture | null {
     const [brygga, periskop] = this.bilder;
     return this.lage() === "glass" ? brygga : this.lage() === "bridge" ? brygga : periskop;
   }
@@ -337,13 +340,18 @@ export class Utsikt implements Vy {
     }
     this.el.dataset["valt"] = fok ? nyckel(fok) : "";
     if (fok) this.visaDatarad(dataRad(fok));
-    else this.visaDatarad([["Inget i sikte mitt i blicken. ← → vrider blicken.", "dim"]]);
+    else this.visaDatarad([[`Inget i sikte mitt i blicken.${this.pilhjalp}`, "dim"]]);
+  }
+
+  /** Bäringen okularet ritas mot när masten är uppe (telefonen: dit fingret drar det), annars null. */
+  protected sikte(): number | null {
+    return this.status?.periscope != null ? this.status.periscope_train : null;
   }
 
   private ritaOkularet(st: StatusSnapshot, m: Lage, w: number, h: number, rw: number, t: number): void {
     const glas = m === "glass";
     const pic = glas ? this.bilder[0] : this.bilder[1];
-    const sikte = !glas && st.periscope !== null ? st.periscope_train : null;
+    const sikte = glas ? null : this.sikte();
     const alder = pic ? st.sim_time - pic.t : 0;
     const power = glas || st.periscope_optic === "kikare" ? null : sikte !== null ? st.periscope_power : null;
     const blockerad = this.bilder[2];

@@ -34,6 +34,7 @@ const options = {
   outfile: join(out, "app.js"),
   sourcemap: true,
   minify: !watch,
+  charset: "utf8",                                 // å, ä, ö och ryskan som de är, inte som kodpunkter (storleken)
   logLevel: "info",
   // serverns värd (GitHub-variabeln K114_SERVER i pages.yml); tom: bara ?server= och localhost
   // commiten (K114_COMMIT i pages.yml) först i app.js och worker.js: provet efter utläggningen (U2) ser att sidan är den nya
@@ -46,7 +47,7 @@ if (watch) {
   for (const o of [options, worker]) await (await context(o)).watch();
 } else {
   // stilmallen utan kommentarer (storleken: docs/BYTET.md § 4, punkt 8); typsnitten hämtas som förut, var för sig
-  const stil = { entryPoints: [join(here, "src", "stil.css")], outfile: join(out, "stil.css"), bundle: true, minify: true,
+  const stil = { entryPoints: [join(here, "src", "stil.css")], outfile: join(out, "stil.css"), bundle: true, minify: true, charset: "utf8",
     external: ["*.woff2"], logLevel: "info" };
   await Promise.all([build(options), build(worker), build(stil)]);
 }
