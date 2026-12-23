@@ -344,7 +344,7 @@ class HarborOfficer(Station):
         day = day_now(self.order_day, self.game.start_clock, self.now)
         k = self.game.knowledge
         onward = "hem" if self.game.recalled() else k.transfer      # ordern gällde redan när vi gick in (V2)
-        return {"onward": onward, "boat": sc.boat_name, "day": day, "facts": facts_for(day), "area": sc.area_name, "at_war": sc.at_war,
+        return {**({"onward": onward} if onward else {}), "boat": sc.boat_name, "day": day, "facts": facts_for(day), "area": sc.area_name, "at_war": sc.at_war,
                 "no_nuclear": sc.nuclear_order == "forbidden",
                 "exercise": "övning" in self.game.knowledge.order_tasks}
 
