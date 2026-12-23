@@ -3,6 +3,53 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – 9.5: stöten i isen (Barents uppdrag, tredje och fjärde granskningen)
+
+- **Stöten i isen** (`IceMixin._keel_watch`, alla hav med is): navigatören ger aldrig själv en djuporder. Han föreslår djup 60 som larm, likadant i alla
+  lägen, och det som pågick går vidare under kölarna. Kaptenens nej, eget djup och nödblåsning gäller. Förut dök han mot kaptenens djup, och upphävde en
+  nödblåsning.
+- **Isen uppifrån** skriver inte längre över ett djupare beordrat djup.
+- **Ur en råk** föreslås djupet först och farten sedan, till nästa uppgift ("kurs mot posten, turbin, fart 8" i ytläge gav en stöt varje gång), efter
+  rapporten och med `sök råk`. Efter en stöt grundare än 60 m föreslås inte längre "back 2" eller "fart 5".
+- **Aldrig kvar under isen:** nere ur råken föreslås farten, och ett kursförslag från stillaliggande har alltid en fart (`_still_watch`). Tolv timmar med
+  ja-boten i krig, frön 221, 223–225, 228 och 229: 348 minuter stilla i perioder över fem minuter ⇒ 0, och fler uppdrag hinns med.
+- **`vak` går före sökandet:** en order om `vak` från ytan bryts inte längre av ett väntande `sök råk`.
+- **Grunt djup under vägen:** farten saktar till 3 knop under 45 m.
+- **"Vi hinner inte"** räknar med den beordrade farten om den är över 6 knop, och nämner farten som räcker.
+- **Platsen i ordern** väljs en gång per sambandstillfälle (stympat och helt telegram lika). Staben söker hela ringen, och finns ingen plats blir det
+  ett annat uppdrag i stället för en plats som ligger under båten.
+- **Frasen** om den långa råken: för- eller akterskeppet.
+
+## 2026-12-23 – 9.5: rättelser efter den andra granskningen (Barents uppdrag)
+
+- **Råden:** ett nej medan båten ligger still får stå i tio minuter (frågan kom varannan). Når ordern båten i en råk som duger föreslås ytläge, eller
+  rapporten om den redan är uppe. Kommer ordern på periskopdjup med osäkert bestick går fixen först. Räcker tiden inte sägs det en gång.
+- **Djupet:** `sök råk` på periskopdjup säger att båten måste ned först, och på 19–44 m att det bara går i 3 knop; djup 60 föreslås.
+- **Efter en stöt i isen** går navigatören ned under kölarna och sedan vidare, också på väg till en öppning (`vak`), där båten förut kunde
+  ligga still i en halvtimme. Det gäller alla hav med is.
+- **Vid kanten** räknas platsen med bestickets osäkerhet i allt ombord, som hos staben (`_near_lead`).
+- **Platsen** väljs om när telegrammet når båten närmare än 3 eller längre bort än 7 nm (`ICE_TOLD_NM`).
+- **"För smal"** heter det inte längre om en lång råk där för- eller akterskeppet har is över sig.
+- **Tester:** ett per punkt i `tests/test_barents_uppdrag.py`; alla faller på koden före. Scenarierna oförändrade (fingeravtrycket).
+
+## 2026-12-23 – 9.5: Barents uppdrag
+
+- **I spel (världens Barents, i fred, kris och krig):** staben har ett nytt uppdrag under packisen. Telegrammet ger en plats där isflyget sett
+  råkar, 4–6 sjömil bort. Navigatören föreslår **`sök råk`**: han tar båten dit under isen, letar med isekolodet i en spiral, föreslår att
+  stoppa under en råk som räcker och sedan ytläge. Uppe föreslår radion en kort rapport, som säger hur isen är. Ordern gäller fyra timmar.
+- **Samma villkor ombord och hos staben:** rapporten ska vara sänd från en råk inom 1,5 sjömil från platsen, uppe genom isen, och ha börjat
+  sändas före klockslaget i ordern (`dispatch.at_ice_place`).
+- **Det som avgjorde**, i tur och ordning: platsen läggs vid en råk som rymmer skrovet hur båten än ligger, räknad dit isen drivit; spiralen går
+  rakt genom platsen och börjar om efter 45 min (den gick först runt råken); och isekolodets fel ger inte larm om att isen driver in när
+  nyisen nätt och jämnt går att bryta (ett frö fick arton larm och missade uppdraget).
+- **Granskningen** rättade också: ett nej till ytläge eller ett periskopdjup i råken ger inget förslag om att gå därifrån, sökandet slutar när fienden
+  har oss, och rapporten föreslås bara när antennen är fri.
+- **Var:** `sim/isuppdrag.py` och `sim/stations/navigation/ice_task.py` (nya), `SentReport.ice`, radions `_ice_report_advice`, botkaptenens
+  `Raken`. `sök råk` står inte i handboken än: den ligger i klientens `ord.json`.
+- **Mätt:** se `kalibrering/README.md`, Barents uppdrag. Scenarierna oförändrade (fingeravtrycket), sparfiler från 8f4df58 går att läsa
+  (`sparprov.py`), världsoraklet i Barents (4 frön, 4 båtar, 4 h) utan larm.
+- **Tester:** `tests/test_barents_uppdrag.py`.
+
 ## 2026-12-23 – De ryska rösterna borta, Radio Moskva kvar
 
 - **I spel:** besättningen talar svenska, vilka röster webbläsaren än har. De ryska fraserna står kvar i loggen men läses inte upp:

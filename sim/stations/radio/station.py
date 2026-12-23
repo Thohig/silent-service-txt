@@ -23,7 +23,7 @@ from ..base import Proposal, Station
 from ..navigation import NavigationStation
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
-    ANSWER_S, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
+    ANSWER_S, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, LEAVE_WAIT_S, Intercept, LISTEN_S, ListenBroadcast, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
     VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, TELEGRAM_GLOW_S,
 )
 from . import cabin
@@ -270,10 +270,11 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             return
         # Clydes (9.4): bandet är klart, eller fyrarna rapporterade. Scenariernas inspelning har sina egna mål
         done = "fyrar" if "fyrar" in k.order_tasks and self._lights_sent() else \
+            "råken" if "råken" in k.order_tasks and self._ice_sent() else \
             "inspelning" if self.world.epoch is not None and "inspelning" in k.order_tasks and k.recorded_t >= k.order_tasks_t else None
         if done is not None and self.now % POST_STEP_S == 0:
             self.say("radio.task_done", {"task": done, "clock": self._next_window_clock()})
-            self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "rapporten" if done == "fyrar" else "bandet"))
+            self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "bandet" if done == "inspelning" else "rapporten"))
             return
         if "bevakning" not in k.order_tasks:
             self._post_s = 0
@@ -540,11 +541,27 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
 
     air_t: int | None = None        # när masten senast var uppe (klassens standardvärde: äldre sparfiler läses)
 
+    _leave_t: int | None = None     # djupet föreslaget ur råken: farten när vi är nere
+    _leave_kn: int = 4
+
+    def _leave_deep(self) -> None:
+        """Under kölarna efter rapporten ur råken: nu farten därifrån, om ingen annan redan satt den."""
+        from ..navigation.common import SAFE_ICE_DEPTH
+        st = self.own.state
+        if self.now - self._leave_t > LEAVE_WAIT_S or st.ordered_speed > 0 or self.game.knowledge.hunted(self.now):
+            self._leave_t = None
+        elif st.depth >= SAFE_ICE_DEPTH - 1 and not self.game.queue.has_kind("suggest"):
+            self._leave_t = None
+            self.suggest("leave", "radio.suggest.leave", {"depth": round(st.depth), "speed": self._leave_kn, "deep": True},
+                         order=f"fart {self._leave_kn}", cooldown=0)
+
     def _leave_advice(self) -> None:
         """Rapporten är sänd: lämna platsen, så djupt botten och skrovet tillåter, och inte fortare än utan kavitation.
         Går det inte att komma under periskopdjup blir det bara farten. (clyde-varld frö 8: "djup 100" över 50 m,
         på grund 37 s efter ja.) Har kaptenen beordrat ett större djup gäller det, och
         rådet är bara farten; ger den inget mer föreslår han inget."""
+        if self._ice_soon():
+            return                              # inte förrän staben fått rapporten uppifrån isen (9.5)
         depth, st = self.dive_depth(LEAVE_DEPTH), self.own.state
         ordered = st.ordered_depth > (depth or PERISCOPE_DEPTH)
         kn = LEAVE_KN if self.own.sys.propulsion == "turbine" else 4
@@ -560,6 +577,13 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             data["shallow"] = True
         elif not self._layer_above(depth):
             data["no_layer"] = True         # under isen: inget skikt att gå under
+        from ..navigation import NavigationStation
+        from ..navigation.common import SAFE_ICE_DEPTH as ICE_DEPTH
+        if depth is not None and depth >= ICE_DEPTH and self.game.station(NavigationStation).ice_first():
+            # uppe i en råk: djupet först, ur den i fart tog vi i iskanten (9.5)
+            self.suggest("leave", "radio.suggest.leave", {**data, "ice": True}, order=f"djup {depth}", cooldown=0)
+            self._leave_t, self._leave_kn = self.now, kn
+            return
         self.suggest("leave", "radio.suggest.leave", data,
                      order=f"fart {kn}" if depth is None else f"djup {depth}, fart {kn}", cooldown=0)
 
@@ -576,6 +600,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         if self.moscow_t is not None and self._awake_t is not None and self.now > self._awake_t + 1:
             self.moscow_t += self.now - self._awake_t       # båten vilade (`Sea.rest`): den tiden är ingen tystnad
         self._awake_t = self.now
+        if self._leave_t is not None:
+            self._leave_deep()
         if self._antenna_up():
             self.air_t = self.now
             if cabin.hears_moscow(self):

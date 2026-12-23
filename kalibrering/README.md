@@ -180,6 +180,7 @@ och arbetsträdets ospårade fil följde med i commiten medan HEAD, indexet och 
 | `jagad_kort.py` | jagad-kort | passiv, ja, fast |
 | `kuba_kort.py` | kuba-kort | passiv, ja |
 | `clydes_uppdrag.py` | världens Clyde (9.4) | ja; ett bestämt uppdrag av staben: inspelningen, fyrarna |
+| `barents_uppdrag.py` | världens Barents (9.5) | ja (`bot=botkapten`: medbåtarnas kapten); upp genom isen vid platsen i ordern och rapporten därifrån |
 | `karibiens_uppdrag.py` | världens Karibien (9.3) | ja; ett bestämt uppdrag av staben: fraktfartyget, linjen, jagad |
 | `kuba_flyg.py` | kuba | ja; flygets och jagarens kontakter |
 | `kuba_jakt.py` | kuba | ja över 12 frön: upptäckt, sjunkbomber |
@@ -576,6 +577,36 @@ Uppdragen var för sig (`clydes_uppdrag.py <inspelning|fyrar> [skede=…]`, ja-b
 | fyrarna, frön 1–16 | 16 | 16 | 15 (1 förlorad) |
 
 Inspelningen i första bygget, 16 frön: 10, 11 och 13. Utan lägesrapport före bandet 16, 16 och 15; resten gjorde djupet och fören mot vägen.
+
+**Barents uppdrag** (9.5, 2026-12-23). Takten i Barents (12 h, frön 1–8, i Actions; median, p95, längsta), 9.2 ⇒ 9.5:
+
+| läge | bot | median, p95, längsta | tomt |
+|---|---|---|---|
+| fred | ja | 0,5 / 6,0 / 15,1 ⇒ 0,6 / 4,8 / 16,8 | 36 ⇒ 27 % |
+| kris | ja | 0,5 / 5,3 / 11,8 ⇒ 0,6 / 4,6 / 14,1 | 37 ⇒ 27 % |
+| krig | ja | 0,5 / 5,4 / 11,8 ⇒ 0,5 / 4,7 / 14,1 | 34 ⇒ 37 % |
+| fred, kris, krig | passiv | 1,1 / 5,2 / 10,5 ⇒ 1,0 / 5,3 / 10,5 | 82 ⇒ 59 % |
+
+Målet (median ≤ 5, p95 ≤ 15) nås i alla sex, och ingen båt förlorades. Med ja-boten rapporterades råken 45 gånger av 47 (två missade, en i fred och
+en i kris). Nya frön, 9–16: fred 0,5 / 5,0 / 16,3 och krig 0,5 / 4,5 / 15,9, råken 32 av 32. Den passiva missar alltid råken.
+
+På 30 andra frön (100–129, krig, ja-boten) missades råken 4 gånger av 73 med samma kod. Tomtiden i krig, 34 ⇒ 37 %, är brus: på de fröna gick den
+från 45 till 41 % med granskarens mått.
+
+Efter rättelserna i den andra granskningen, samma frön 100–129 i krig (12 h, i Actions): takten 0,5 / 4,3 / 20,9, tomt 26 %, ingen båt förlorad och råken
+rapporterad 72 av 72. Uppdraget för sig på nya frön: fred 54 av 54 (400–415, 500–515 och 524–547), krig 46 av 46 (500–547), median 57–60 min, p90 73–82.
+
+Efter rättelserna om stöten i isen (tredje och fjärde granskningen): ja-boten på nya frön 720–743 23 av 24 i fred och 23 av 24 i krig, median 60 min,
+p90 76 (frö 740 missades likadant före dem). Grund gång i fred, frön 700–717 eller 700–711, från 22–30 m: ja till allt 12 av 12 rapporterade; nej till
+djup 60 18 av 18 (9 stötar); `djup 26` mitt i sökandet 18 av 18 (5); nödblåsning efter stöten 11 av 12 (6); djup 17 eller ytläge som svar 12 av 12 (2).
+Ingen djuporder utan kaptenens ord. Sex timmar med ja-boten, frön 400–423 i fred och 200–215 i krig: 12 stötar ⇒ 2 när djupet föreslås före farten
+också efter rapporten och med `sök råk`, skrovet orört. Arktis som baslinjen (frön 0–3). Stilla på över 25 m i perioder över fem minuter, tolv timmar med ja-boten: krig, frön 221, 223–225, 228
+och 229, 348 minuter ⇒ 0; fred, frön 300–305, 0. Efter den sista ändringen: fred och krig 16 av 16 var (744–759), och nej, `djup 26`, nödblåsning och
+djup 17 eller ytläge 8 av 8 var (712–719).
+
+Uppdraget för sig före dem (`barents_uppdrag.py [skede=…]`, lokalt): ja-boten i fred 39 av 39 (frön 40–55 och 60–83), i kris och krig 24 av 24
+var (frön 300–323), median 60 min, p90 78–94 min. Botkaptenen: fred 16 av 16 (frön 1–16), krig 12 av 12 (frön 17–28). På ungefär ett
+frö av fyrtio finns ingen plats nära nog (frö 50, 137); då ger staben något annat.
 
 ## Spela upp en spelares värld
 

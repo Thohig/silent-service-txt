@@ -189,6 +189,25 @@ class Fyrarna(Uppdrag):
         return k.plats is not None and k.plats_nm <= 2.0
 
 
+class Raken(Uppdrag):
+    """Upp genom isen (9.5): navigatören letar råken vid platsen, upp i ytläge och rapport."""
+    ord = "gå upp genom isen"
+    framme_nm = 1.5
+
+    def vagen(self, k: Botkapten, lage: Lage) -> str | None:
+        return None                 # `sök råk` tar oss dit och letar: en kursorder skulle avbryta den
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        ja = ("nav.suggest.lead", "nav.suggest.lead_stop", "nav.suggest.up", "nav.vak.next", "radio.suggest.ice")
+        return True if f.typ in ja and not lage.jagade else super().svar(k, lage, f)
+
+    def ser_malet(self, lage: Lage) -> bool:
+        return False
+
+    def stannar_uppe(self, k: Botkapten, lage: Lage) -> bool:
+        return k.plats is not None and k.plats_nm <= 2.0
+
+
 class Hem(Uppdrag):
     """Hemkallelsen: ut ur området, och inget annat."""
     ord = "ta oss ut"
@@ -205,7 +224,7 @@ class Overfart(Uppdrag):
         return None
 
 
-UPPDRAG: tuple[Uppdrag, ...] = (Overfart(), Hem(), Undkom(), Inspelning(), Fyrarna(), Anfall(), Frakt(), Foto(), Linjen(), Spaning(), Patrull())
+UPPDRAG: tuple[Uppdrag, ...] = (Overfart(), Hem(), Undkom(), Inspelning(), Fyrarna(), Raken(), Anfall(), Frakt(), Foto(), Linjen(), Spaning(), Patrull())
 
 
 def tolka(order: tuple[str, ...]) -> Uppdrag:

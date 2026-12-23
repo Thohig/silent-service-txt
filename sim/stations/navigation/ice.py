@@ -19,6 +19,7 @@ from ...icemap import (
     round_m,
     thickness_words,
 )
+from ...orders import DeclineSuggestion, Order
 from ...ownship import ANTENNA_DEPTH, BRAKE_KN_PER_S, PERISCOPE_DEPTH
 from .common import (
     DECEL_M_PER_S2,
@@ -44,6 +45,8 @@ from .common import (
     VAK_SPEED,
     VAK_TIMEOUT_S,
 )
+from .ice_task import LEAD_DEEP_M
+from .tasks import Lead
 from .tasks import Station as StationSteer
 
 VAK_TRIES = 2                   # så många gånger lägger vi om mot mitten innan vi tar det vi har
@@ -52,9 +55,29 @@ NARROW_STATION_S = 600          # så länge efter "för smal vid stationen" fö
 
 
 SMOKE_VENT_FIRST = 0.15    # så mycket rök: masterna upp och ventilera före ytläget vid stationen
+STILL_S = 90                    # så länge ligger båten still under isen innan vi föreslår fart …
+STILL_KN = 5                    # … så här fort
+STILL_SLOW_KN = 3               # … grundare än kölarna, eller på posten
+STILL_DEPTH_M = 25.0            # grundare ligger vi uppe vid masterna
+STILL_NEAR_NM = 2.0             # så nära posten är vi framme
+STILL_NO_S = 1800               # efter kaptenens nej
+ICE_NO_S = 600                  # så länge får kaptenens nej efter en stöt stå innan vi föreslår att gå vidare
+
 
 class IceMixin:
     """Del av NavigationStation (station.py)."""
+    # i klassen: ett hav sparat före rättelsen har dem inte
+    _vak_hits: int = 0                          # iskölar som stoppat oss på väg till öppningen
+    _ice_hit_t: int = -1                        # stöten i isen som redan är sedd
+    _still_t: int | None = None                 # då båten blev liggande still under isen (`_still_watch`)
+    _still_order: str = ""                      # förslaget om farten
+    _still_no_t: int = -10**9
+    _own_stop: bool = False                     # kaptenen har själv beordrat fart 0
+    _ice_shallow_t: int = -1                    # stöten som djup 60 hjälper mot (djupare: `_unstick_watch`)
+    _ice_no_t: int = -10**9                     # kaptenens nej till djup 60 (eller ett eget djup) efter stöten
+    _ice_to: float = SAFE_ICE_DEPTH             # … så här djupt (eller kaptenens eget djup, minst `LEAD_DEEP_M`)
+    _task_dive: str | None = None               # uppgiften vars kurs vi föreslår när vi är under kölarna
+    _ice_stop: bool = False                     # stoppade av isen: det som pågår väntar tills vi är under kölarna
 
     @property
     def icemap(self) -> IceMap:
@@ -119,8 +142,11 @@ class IceMixin:
         # ytläge räcker det att för- eller akterskeppet fått tjock is över sig
         rising = s.ordered_depth <= ANTENNA_DEPTH and s.ordered_depth < s.depth - 1
         hull_blocked = s.ordered_depth == 0 and max(ends) > BREAKABLE_M
-        if (self._prev_usable and not obs.usable and (s.depth <= ANTENNA_DEPTH + 2 or rising)) \
-                or (hull_blocked and rising and obs.usable):
+        closing = (self._prev_usable and not obs.usable and (s.depth <= ANTENNA_DEPTH + 2 or rising)) \
+            or (hull_blocked and rising and obs.usable)
+        if self.lead_here() and not self.own.surfaced:      # nyisen är nära det vi kan bryta: inget larm på en enda lodning (9.5)
+            closing = self._lead_closing(max([obs.thickness, *(ends if hull_blocked else ())]), rising or s.depth <= ANTENNA_DEPTH + 2)
+        if closing:
             # ytläget genom öppningen gick inte: den räknas som för smal, ingen föreslår den igen
             # (arktis frö 13: samma nyis tre gånger medan röken tätnade)
             if self._surfacing_through is not None and s.ordered_depth == 0:
@@ -150,7 +176,10 @@ class IceMixin:
 
     def _go_to_opening(self) -> None:
         s = self.ship
-        self._vak_tries = 0
+        self._vak_tries = self._vak_hits = 0
+        self._ice_stop = False
+        if isinstance(self.steer, Lead):
+            self.steer.dive = ""               # kaptenens `vak` går före: sökandet väntar, och går inte ur öppningen när båten går ned
         cur = self.icemap.current
         if cur is not None and not cur.open and cur.length_m < MIN_SURFACE_LEN_M and \
                 s.speed <= VAK_MEASURE_KN + 0.3:
@@ -216,7 +245,7 @@ class IceMixin:
 
     def _steer_to_opening(self) -> None:
         o, s = self.vak, self.ship
-        if o is None:
+        if o is None or self._ice_stop:
             return
         if self.now - self._vak_t > VAK_TIMEOUT_S:
             self.vak = None
@@ -251,7 +280,8 @@ class IceMixin:
         # stilla: vad säger isekolodet?
         self.vak, self._vak_stopping = None, False
         latest = self.icemap.latest(self.now)
-        near = self.near_station()
+        place = "" if (near := self.near_station()) else self.lead_here()     # platsen i stabens order (9.5)
+        near = near or bool(place)
         # ytläge (vid stationen, eller genom nyis) kräver hela skrovet under öppningen; tornet kan
         # stå i kanten eller på tvären. Isekolodet för och akter säger det (periskopdjup räcker med
         # tornet)
@@ -275,23 +305,26 @@ class IceMixin:
                     self._narrow_at_station.add(o.no)
                     self._narrow_station_t = self.now
                     self.suggest("vak_narrow_station", "nav.vak.narrow_station",
-                                 {"length": round_m(o.length_m), "name": STATION_NAME,
-                                  "depth": SAFE_ICE_DEPTH},
+                                 {"length": round_m(o.length_m), "name": place or STATION_NAME,
+                                  "depth": SAFE_ICE_DEPTH, **({"place": True} if place else {}),
+                                  **({"cramped": True} if o.length_m >= MIN_SURFACE_LEN_M else {})},
                                  order=f"fart 4, djup {SAFE_ICE_DEPTH}", cooldown=0)
                     return
                 # redan sagt att den är för smal: vi stoppade här för masterna (fix, radio)
                 near = False
-            if near and isinstance(self.steer, StationSteer):
+            if near and isinstance(self.steer, (StationSteer, Lead)):
                 # framme: annars startar sökspiralen nästa sekund och kör oss ur öppningen
                 self.steer = None
             surface = near and not (smoky and (o.length_m < MIN_SURFACE_LEN_M or cramped))
             self.suggest("vak_up", "nav.suggest.up",
-                         {"kind": "öppet vatten", "open": True, "station": surface},
+                         {"kind": "öppet vatten", "open": True, "station": surface, **({"place": True} if place else {})},
                          order="ytläge" if surface else "periskopdjup", cooldown=0)
             return
         if latest is not None and latest.usable:
             if o.length_m >= MIN_SURFACE_LEN_M and not cramped:
                 self._surfacing_through = o.no
+                if isinstance(self.steer, Lead):
+                    self.steer = None       # framme: spiralen letar inte vidare medan vi stiger
                 self.suggest("vak_up", "nav.suggest.up",
                              {"kind": thickness_words(latest.thickness), "open": False},
                              order="ytläge", cooldown=0)
@@ -318,6 +351,121 @@ class IceMixin:
         else:
             self.suggest("vak_search", "nav.vak.search", {"depth": SAFE_ICE_DEPTH},
                          order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=0)
+
+    # --- stöten i isen ---------------------------------------------------------------
+    def _keel_watch(self) -> None:
+        """En isköl stoppade oss: föreslå djup 60, under kölarna, likadant i alla lägen. Navigatören ger aldrig djupordern själv.
+        Det som pågår (`vak`, `sök råk`) väntar, och går vidare när båten är där."""
+        s, sys = self.ship, self.own.sys
+        stop = sys.hull_stop
+        if stop is not None and stop[2] == "ice" and stop[0] != self._ice_hit_t:
+            self._ice_hit_t = stop[0]
+            if self.now - stop[0] <= 5 and s.depth < SAFE_ICE_DEPTH - 1 and self._keels_below():
+                self._ice_stop, self._ice_to, self._ice_shallow_t = True, SAFE_ICE_DEPTH, stop[0]
+                if self.vak is not None:
+                    self._vak_hits += 1
+                    self._vak_phase, self._vak_stopping = "", False
+                    if self._vak_hits > 1:
+                        self.game.bus.publish(OpeningNotFound(self.now, self.vak.no))
+                        self.vak = None
+                        self.say("nav.ice.dropped", {"what": "opening", "again": True})
+        if sys.blowing and (self._ice_stop or self.vak is not None or isinstance(self.steer, Lead)):
+            self._ice_drop()
+        if not self._ice_stop:
+            return
+        if s.depth >= self._ice_to - 1:
+            self._ice_stop = False
+            self._ice_go_on()
+        elif s.ordered_speed > 0:
+            self._ice_stop = False          # kaptenen går vidare som vi ligger
+        else:
+            if self.game.knowledge.hunted(self.now) and (what := self._ice_let_go()):      # undan går före
+                self.say("nav.ice.dropped", {"what": what})
+            if s.ordered_depth < self._ice_to and not (self.own.surfaced and self.lead_here()):
+                doing = self.vak is not None or isinstance(self.steer, Lead)
+                self.suggest("ice_stop", "nav.suggest.ice_stop", {"depth": SAFE_ICE_DEPTH, "goes_on": doing},
+                             order=f"djup {SAFE_ICE_DEPTH}", cooldown=120, alarm=True, alarm_backoff=True)
+
+    def ice_first(self) -> bool:
+        """Ligger vi i isen grundare än kölarna, med vatten nog att gå under dem? Då djupet först och farten sedan."""
+        return self.icemap.latest(self.now) is not None and self.ship.depth < SAFE_ICE_DEPTH - 1 and self._keels_below()
+
+    def _lead_wait_deep(self) -> bool:
+        """Stilla i isen och på väg ned: sökandet börjar när vi är under kölarna (3 knop ur råken tog i kanten)."""
+        s = self.ship
+        if s.ordered_depth < LEAD_DEEP_M or s.depth >= LEAD_DEEP_M or s.speed > 0.5 or s.ordered_speed > 0:
+            return False
+        self._ice_stop, self._ice_to = True, min(SAFE_ICE_DEPTH, s.ordered_depth)
+        return True
+
+    def _keels_below(self) -> bool:
+        """Är vattnet så djupt att vi kan gå under kölarna här?"""
+        limit = self.depth_limit()
+        return limit is None or limit >= SAFE_ICE_DEPTH
+
+    def _ice_go_on(self) -> None:
+        """Under kölarna: vidare dit vi var på väg."""
+        if self.vak is not None:
+            self._steer_for(self.vak, quiet=True)
+        elif isinstance(self.steer, Lead):
+            self.steer.dive = ""
+            self._lead_speed(self.steer)
+        else:
+            return
+        self.say("nav.ice.on", {"opening": self.vak is not None})
+
+    def _ice_let_go(self) -> str:
+        """Släpp öppningen eller sökandet; ger vad det var, eller tomt."""
+        what = "opening" if self.vak is not None else "search" if isinstance(self.steer, Lead) else ""
+        self.vak, self._vak_phase, self._vak_stopping = None, "", False
+        if isinstance(self.steer, Lead):
+            self.steer = None
+        return what
+
+    def _ice_drop(self) -> None:
+        """Kaptenen vill något annat (nej, ett grunt djup, nödblåsning): hans order gäller, och det som pågick är slut. `sök råk`
+        föreslås igen om tio minuter."""
+        self._ice_stop, self._ice_no_t = False, self.now
+        if (what := self._ice_let_go()):
+            self._suggested["lead"] = self.now - 1
+            self.say("nav.ice.dropped", {"what": what})
+
+    def _ice_declined(self, order: Order) -> None:
+        """Nej till djup 60 efter stöten."""
+        sug = self.game.active_suggestion()
+        if self._ice_stop and isinstance(order, DeclineSuggestion) and sug is not None and sug[0] == f"djup {SAFE_ICE_DEPTH}" \
+                and self.game.active_question() is None:
+            self._ice_drop()
+        elif isinstance(order, DeclineSuggestion) and sug is not None and sug[0] == self._still_order:
+            self._still_no_t = self.now
+
+    def _still_watch(self) -> None:
+        """Världens hav under isen: djupet är nått och båten ligger still utan att kaptenen bett om det (ned ur en råk, undan isen, på
+        långvågsdjup). Föreslå fart, mot uppgiften om det finns en: annars låg den där en halvtimme medan kaptenen sa ja till allt."""
+        s, k, sys = self.ship, self.game.knowledge, self.own.sys
+        if s.ordered_speed > 0:
+            self._own_stop = False
+        if self.world.epoch is None or s.ordered_speed > 0 or s.speed > 0.3 or self._own_stop or self.vak is not None or self._ice_stop \
+                or self.steer is not None or s.depth <= STILL_DEPTH_M or abs(s.depth - s.ordered_depth) > 1 or sys.on_bottom or sys.settle \
+                or self.icemap.latest(self.now) is None or k.hunted(self.now) or k.torpedo_alarm(self.now) or self._under_lead():
+            self._still_t = None
+            return
+        if self._still_t is None:
+            self._still_t = self.now
+        if self.now - self._still_t < STILL_S or self.now - self._still_no_t < STILL_NO_S or self.now - self._ice_no_t < ICE_NO_S \
+                or self.game.active_suggestion() is not None or self.game.queue.has_kind("suggest"):
+            return
+        wp = k.waypoints.get(k.task_place) if k.task_place is not None and "råken" not in k.order_tasks else None
+        d: dict = {}
+        if wp is not None:
+            x, y = wp.at(self.now)
+            r = distance(self.est_x, self.est_y, x, y)
+            if r > STILL_NEAR_NM:
+                d = {"name": wp.name, "range": r, "course": bearing_to(self.est_x, self.est_y, x, y)}
+        kn = STILL_SLOW_KN if s.depth < LEAD_DEEP_M or wp is not None and not d else STILL_KN
+        order = (f"kurs mot {d['name']}, " if d else "") + f"fart {kn}"
+        if self.suggest("still", "nav.suggest.still", {"speed": kn, **d}, order=order, cooldown=180):
+            self._still_order = order
 
     def _vak_stop(self) -> None:
         self._vak_phase, self._vak_stopping = "", True
@@ -455,14 +603,14 @@ class IceMixin:
         d = STATION_SEARCH_R_NM * 0.6
         return self.est_x + d * math.sin(b), self.est_y + d * math.cos(b)
 
-    def _steer_circle(self, task: StationSteer) -> None:
+    def _steer_circle(self, task: StationSteer | Lead, grow: float = STATION_SEARCH_GROW_NM_PER_H) -> None:
         cx, cy = task.circle
         s = self.ship
         r = distance(cx, cy, self.est_x, self.est_y)
         out = bearing_to(cx, cy, self.est_x, self.est_y)
         # medurs runt mitten i en växande spiral; styr in eller ut mot banan
         want = min(STATION_SEARCH_MAX_NM, STATION_SEARCH_R_NM
-                   + STATION_SEARCH_GROW_NM_PER_H * (self.now - task.circle_t) / 3600)
+                   + grow * (self.now - task.circle_t) / 3600)
         corr = max(-45.0, min(45.0, (r - want) / want * 60.0))
         s.order_course(norm360(out + 90 + corr))
 
@@ -541,12 +689,12 @@ class IceMixin:
                          order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=600)
         if not self.under_ice():
             return
-        if s.speed < 0.3 and s.ordered_speed == 0 and self.vak is None \
-                and "depth" not in s.changing() and not self.game.queue.has_kind("suggest") \
+        if s.speed < 0.3 and s.ordered_speed == 0 and self.vak is None and not isinstance(self.steer, Lead) \
+                and not self._ice_stop and self.now - self._ice_no_t >= ICE_NO_S and "depth" not in s.changing() and not self.game.queue.has_kind("suggest") \
                 and self.game.active_suggestion() is None:
             # (inte när ett förslag står obesvarat: arktis-kort frö 3 fick "öppning 6, 80 meter" och 6 s
             # senare "sök vidare")
-            # stilla under isen: gå till en känd öppning eller fortsätt söka
+            # stilla under isen (medan vi letar råken vid platsen går navigatören vidare själv, `_lead_step`): gå till en känd öppning eller fortsätt söka
             o = self.best_opening()
             d = self.opening_data(o) if o is not None else None
             if d is not None and d["range"] > 150:

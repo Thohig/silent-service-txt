@@ -141,7 +141,7 @@ def _peaceful(text: str) -> str:
 NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen", "ssbn": "polaris",
         "jagare": "jagarna", "jaktubåt": "jaktubåten", "följ": "målet", "bevakning": "posten",
         "frakt": "fraktfartyget", "linjen": "linjejagaren", "jagad": "förföljarna",
-        "inspelning": "passagen", "fyrar": "fyrplatsen"}
+        "inspelning": "passagen", "fyrar": "fyrplatsen", "råken": "råkplatsen"}
 UNTOLD = ("jagare", "jaktubåt")     # uppläggens jägare (9.1): staben säger inget om dem förrän de blir uppdrag (9.3–9.6)
 PATROL = "patrol"           # i kön: ingen ny uppgift, fortsätt patrullera (ordern blir patrull)
 
@@ -375,6 +375,7 @@ class Assignment:
     had: bool = False               # jagad: har de haft den sedan ordern?
     # det båten fått veta om båtarna i de andra haven (V3): namnet → [havet, målet eller None]. None: inget än
     comrades: dict[str, list] | None = None
+    ice_told_t: int = -10**9        # då platsen i ordern om råken senast prövades mot båtens läge (9.5)
 
 
 @dataclass
@@ -1499,11 +1500,13 @@ class WorldTheatre(TaskingMixin, Theatre):
 
     def pending(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
+        self._ice_due(world, boat, a)
         out = [m for item in a.queue if (m := self._text(world, boat, a, item)) is not None]
         return out + ([m] if (m := self._comrades_message(world, boat, a)) is not None else [])
 
     def deliver(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
+        self._ice_due(world, boat, a)
         out = []
         comrades = self._comrades_told(a)
         for item in a.queue:

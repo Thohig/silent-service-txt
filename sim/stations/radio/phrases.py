@@ -169,11 +169,14 @@ PHRASES = {
         "Staben har fått rapporten om fraktfartyget." if d["task"] == "frakt" else
         "Bandet med Polarisbåten är det staben ville ha." if d["task"] == "inspelning" else
         "Staben har fått vårt läge och vet vilka fyrar som lyser." if d["task"] == "fyrar" else
+        "Staben har fått rapporten om isen." if d["task"] == "råken" else
         "Staben har fått rapporten om jagarna vid linjen.") + " Uppgiften är löst."
     + (f" Nästa order väntas vid sambandstillfället kl {d['clock']}." if d.get("clock") else ""),
     "radio.suggest.lights": lambda d: f"Kapten, radio. Navigatören har {d['n']} fyrar, och staben väntar på rapporten. Föreslår "
     + (f"kort rapport nu, {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}." if d["now"]
        else "periskopdjup för att sända den."),
+    "radio.suggest.ice": lambda d: "Kapten, radio. Vi är uppe genom isen vid platsen i ordern, och staben väntar på rapporten. "
+    f"Föreslår kort rapport nu, {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}.",
     "radio.sending": lambda d: f"Sänder {KIND_SV[d['kind']]} på kortvåg, {_groups(d['groups'])}, "
     f"cirka {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}.",
     "radio.sent": lambda d: "Begäran sänd och kvitterad. Staben svarar om en minut, om antennen är uppe." if d.get("reply") else
@@ -211,7 +214,9 @@ PHRASES = {
     "radio.suggest.look": lambda d: "Kapten, radio. Vi är på periskopdjup för lägesrapporten. Föreslår en "
     "rundblick i periskopet innan vi sänder: flyg eller fartyg nära ser vi först.",
     "radio.suggest.leave": lambda d: "Kapten, radio. Rapporten är sänd. Pejlade de oss söker flyget och jagarna "
-    + (f"här först. Djupet är redan beordrat. Föreslår att vi lämnar platsen fortare: fart {d['speed']}."
+    + (f"här först, och vi är under kölarna. Föreslår att vi lämnar platsen: fart {d['speed']}." if d.get("deep") else
+       f"här först. Föreslår djup {d['depth']}, under isens kölar, innan vi går härifrån." if d.get("ice") else
+       f"här först. Djupet är redan beordrat. Föreslår att vi lämnar platsen fortare: fart {d['speed']}."
        if d.get("ordered") else
        f"här först. Föreslår att vi lämnar platsen{'' if d.get('no_layer') else ' under skiktet'}: djup {d['depth']}, "
        f"fart {d['speed']}." if not d.get("shallow") else
@@ -257,6 +262,24 @@ PHRASES = {
 }
 phrases.register(PHRASES)
 
+
+def _ru_leave(d: dict) -> str:
+    """Lämna platsen efter en sändning: djupet och farten."""
+    speed = R.count(d["speed"], R.KNOT)
+    if d.get("ordered"):
+        return f"будут здесь. Глубина уже задана. Предлагаю уйти с места быстрее: ход {speed}."
+    if d["depth"] is None:
+        return f"будут здесь. Глубже перископной здесь нельзя. Предлагаю всё равно уйти с места: ход {speed}."
+    if d.get("deep"):
+        return f"будут здесь, а мы уже ниже килей. Предлагаю уйти с места: ход {speed}."
+    depth = R.count(d["depth"], R.METER)
+    if d.get("ice"):
+        return f"будут здесь. Предлагаю сначала глубину {depth}, ниже килей."
+    if d.get("shallow"):
+        return f"будут здесь. Предлагаю уйти с места, глубже здесь нельзя: глубина {depth}, ход {speed}."
+    return f"будут здесь. Предлагаю уйти с места{'' if d.get('no_layer') else ' под слой скачка'}: глубина {depth}, ход {speed}."
+
+
 RU_PHRASES = {
     "radio.refused": lambda d: f"{R.CAPTAIN}, радист. Выполнить не могу.",
     "radio.post_done": lambda d: f"{R.CAPTAIN}, радист. " + (
@@ -266,9 +289,12 @@ RU_PHRASES = {
         "Штаб получил донесение о транспорте." if d["task"] == "frakt" else
         "Запись ракетоносца готова." if d["task"] == "inspelning" else
         "Штаб получил донесение о маяках." if d["task"] == "fyrar" else
+        "Штаб получил донесение о льде." if d["task"] == "råken" else
         "Штаб получил донесение об эсминцах на линии.") + " Задание выполнено.",
     "radio.suggest.lights": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт донесение о маяках. Предлагаю "
     + ("передать короткое донесение." if d["now"] else "всплыть под перископ для передачи."),
+    "radio.suggest.ice": lambda d: f"{R.CAPTAIN}, радист. Мы всплыли во льдах на заданном месте, штаб ждёт донесения. "
+    "Предлагаю передать короткое донесение.",
     "radio.intercept.start": lambda d: "Есть, слушаем американский трафик, одну минуту.",
     "radio.intercept.lost": lambda d: "Перехват прерван, антенна ушла под воду.",
     "radio.intercept": _intercept_ru,
@@ -345,13 +371,7 @@ RU_PHRASES = {
     "radio.suggest.look": lambda d: f"{R.CAPTAIN}, радист. Мы на перископной глубине для донесения. Предлагаю "
     "осмотреться в перископ перед передачей.",
     "radio.suggest.leave": lambda d: f"{R.CAPTAIN}, радист. Донесение передано. Если нас запеленговали, искать "
-    + ("будут здесь. Глубина уже задана. Предлагаю уйти с места быстрее: ход " if d.get("ordered") else
-       f"будут здесь. Предлагаю уйти с места{'' if d.get('no_layer') else ' под слой скачка'}: "
-       f"глубина {R.count(d['depth'], R.METER)}, ход " if not d.get("shallow") else
-       "будут здесь. Глубже перископной здесь нельзя. Предлагаю всё равно уйти с места: ход "
-       if d["depth"] is None else
-       f"будут здесь. Предлагаю уйти с места, глубже здесь нельзя: глубина {R.count(d['depth'], R.METER)}, ход ")
-    + f"{R.count(d['speed'], R.KNOT)}.",
+    + _ru_leave(d),
     "radio.suggest.task_report": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт "
     f"{TASK_RU.get(d.get('task'), 'курс и скорость отряда')}. Есть решение: {R.contact(d['designation'])}. " + (
         f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "

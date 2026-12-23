@@ -63,6 +63,7 @@ from .common import (
     GoToWait,
     IceReport,
     ReportPosition,
+    SearchLead,
     SetCourse,
     TurnBy,
     SetDepth,
@@ -74,10 +75,11 @@ from .common import (
 )
 from .exit_route import ExitMixin
 from .fixes import FixMixin
-from .ice import IceMixin
+from .ice import STILL_KN, IceMixin
+from .ice_task import LEAD_DEEP_M, LEAD_SLOW_KN, LeadMixin
 from .steering import SteeringMixin
 from .staff_tasks import StaffTaskMixin
-from .tasks import Attack, Fairway, Follow, NavTask, Steering, Wait
+from .tasks import Attack, Fairway, Follow, Lead, NavTask, Steering, Wait
 from .tasks import Station as StationSteer
 
 
@@ -116,7 +118,7 @@ SURFACE_THREAT_NM = 6.0     # ytläge med en fiende så nära i plottet: navigat
 PENDING_ORDER = ("course", "speed", "depth")   # ordningen för "klar" när flera order blir klara i samma sekund
 
 
-class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringMixin, ExitMixin, StaffTaskMixin,
+class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringMixin, ExitMixin, StaffTaskMixin, LeadMixin,
                         Station):
     REACHES_WORLD = True        # ekolodet, isekolodet och dagsljuset för landmärken
     role = Role.NAVIGATOR
@@ -150,6 +152,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                     lambda m: GoToOpening(), "vak"),
         CommandSpec(r"(?:gå till |ga till |kurs mot |mot )?(?:drivstationen|stationen|nord-?7)",
                     lambda m: GoToStation(), "drivstationen"),
+        CommandSpec(r"(?:sök|sok|leta|leta efter) (?:en )?(?:råk|rak)(?:en)?", lambda m: SearchLead()),    # inte i handboken: den står i klientens ord.json, och navigatören föreslår ordern
         CommandSpec(r"anfall (?:mot )?(s-?\d+)|anfallsläge (s-?\d+)|anfallslage (s-?\d+)",
                     lambda m: AttackApproach(m.group(1) or m.group(2) or m.group(3)),
                     "anfall S-1"),
@@ -195,6 +198,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         # inte mot jagarna vi ska undan, och mot fraktfartyget räknar vakthavande förhållet (9.3, `freighter.py`)
         if e.task and "inspelning" in self.game.knowledge.order_tasks:
             self._record_watch(new=True)            # väntläget vid dess väg, inte platsen den passerar (9.4)
+        elif e.task and "råken" in self.game.knowledge.order_tasks:
+            self._lead_advice(new=True)             # dit under isen, och leta en råk (9.5)
         elif e.task and not self.game.knowledge.order_tasks & {"jagad", "frakt"}:
             self._suggest_task_course(e.name, cooldown=0)
 
@@ -203,7 +208,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         den (sökben, undanmanöver), tills vi är nära eller plottet har ett hot."""
         k = self.game.knowledge
         if k.task_place is None or not (k.order_tasks & TASK_PLACE_TASKS) or \
-                self.steer is not None or k.threat_held():
+                self.steer is not None or k.threat_held() or "råken" in k.order_tasks:
             return
         wp = k.waypoints.get(k.task_place)
         if wp is None or wp.motion is not None:
@@ -223,6 +228,15 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             return
         wx, wy = wp.at(self.now)
         r = distance(self.est_x, self.est_y, wx, wy)
+        if self.ice_first():
+            # i isen: först ned under kölarna, sedan kursen och farten (ur råken i 8 knop tog vi i isen varje gång)
+            if self.suggest(f"task_dive_{name}", "nav.suggest.task_dive",
+                            {"name": name, "range": r, "course": bearing_to(self.est_x, self.est_y, wx, wy), "depth": SAFE_ICE_DEPTH},
+                            order=f"djup {SAFE_ICE_DEPTH}", cooldown=cooldown):
+                self._task_dive = name
+            elif self.ship.ordered_depth >= SAFE_ICE_DEPTH:
+                self._task_dive = name          # redan på väg ned
+            return
         order = f"kurs mot {name}"
         # en fast plats långt bort och inget hot i plottet: marschfart på turbinen (under
         # kavitationen på 60 m). Mot ett mål som rör sig (en konvoj) väntar vi hellre in det.
@@ -231,11 +245,26 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
             self.ship.ordered_speed < TASK_TRANSIT_KN - 1 and not self.game.knowledge.threat_held()
         if transit:
             order += f", turbin, fart {TASK_TRANSIT_KN}"
+        # stilla under isen: en kurs utan fart lämnade båten liggande, ofta en halvtimme (9.5)
+        still = not transit and self.ship.ordered_speed == 0 and self.icemap.latest(self.now) is not None
+        if still:
+            order += f", fart {STILL_KN}"
         self.suggest(f"task_{name}", "nav.suggest.task",
                      {"name": name, "course": bearing_to(self.est_x, self.est_y, wx, wy),
                       "range": r, "sigma": wp.sigma(self.now) + self.uncertainty(),
-                      "speed": TASK_TRANSIT_KN if transit else None},
+                      "speed": TASK_TRANSIT_KN if transit else None, **({"slow": STILL_KN} if still else {})},
                      order=order, cooldown=cooldown)
+
+    def _task_dive_watch(self) -> None:
+        """Under kölarna på väg till uppgiften: nu kursen och farten."""
+        k, name = self.game.knowledge, self._task_dive
+        if name is None:
+            return
+        if k.task_place != name or k.hunted(self.now):
+            self._task_dive = None
+        elif self.ship.depth >= SAFE_ICE_DEPTH - 1:
+            self._task_dive = None
+            self._suggest_task_course(name, cooldown=0)
 
     def __init__(self, game):
         super().__init__(game)
@@ -484,6 +513,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     # --- order -------------------------------------------------------------------
     def intercept(self, order: Order) -> bool:
         """Dykning i fjorden och ytläge med en fiende nära: fråga en gång (`confirm_once`)."""
+        self._ice_declined(order)
         if not isinstance(order, SetDepth) or order.depth > self.ship.max_depth:
             return False
         if order.depth > 0 and self._dive_forbidden_here():
@@ -547,8 +577,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 # back medan vi mäter upp råken: kaptenen bromsar själv, navigatören stoppar oss i mitten
                 vak = self.vak if astern and self._vak_phase in ("measure", "back") else None
                 self.vak = None
+                self._ice_stop = False          # kaptenen tar farten själv
+                self._own_stop = v == 0
                 if isinstance(self.steer, Wait):
                     self.steer = None           # kaptenen tar över farten: vi håller inte läget
+                if isinstance(self.steer, Lead) and v == 0:
+                    self.steer = None           # kaptenen stoppar: vi letar inte vidare av oss själva
                 if isinstance(self.steer, Follow):
                     self.steer.hold_speed = False   # kaptenen sätter farten själv
                 if astern:
@@ -585,7 +619,14 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 if d > s.ordered_depth and d > ANTENNA_DEPTH:
                     self.down_ordered_t = self.now
                 s.order_depth(d)
+                if self._ice_stop and d < LEAD_DEEP_M:
+                    self._ice_drop()
+                self._ice_to = min(d, SAFE_ICE_DEPTH)
+                if isinstance(self.steer, Lead) and self.vak is None and d >= LEAD_DEEP_M and s.ordered_speed == 0:
+                    self.steer.dive = "order"       # han tar oss ned ur råken: sökandet går vidare under kölarna, inte först om tio minuter
                 data = {"depth": d, "below_test": d > self.own.test_depth()}
+                if self._lead_shallow(d):
+                    data["lead_slow"] = LEAD_SLOW_KN
                 if self._steep() and d - s.depth > 10:
                     data["steep"] = True                # brant vinkel ned: det brådskar
                 latest = self.icemap.latest(self.now)
@@ -618,6 +659,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 self._go_to_opening()
             case GoToStation():
                 self._go_to_station()
+            case SearchLead():
+                self._search_lead()
             case SteerTo(name=name):
                 self._steer_to(name)
             case GoToWait():
@@ -680,7 +723,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         """Ingen i besättningen föreslår dykning där ordern förbjuder det, och ingen föreslår en fix
         i periskopet när kaptenen just beordrat oss ned. Vid kajen förbereds ett djup bara (7.6). Botten
         väntar medan fienden har oss, också ett förslag som redan står (`_bottom_vetoed`)."""
-        if self._bottom_vetoed(order):
+        if self._bottom_vetoed(order) or self._lead_vetoes(order):
             return True
         if bool(DIVE_ORDER.search(order.lower())) and self._dive_forbidden_here() and not self.own.sys.moored:
             return True
@@ -788,7 +831,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     # --- pågående uppdrag (tasks.py) --------------------------------------------------
     @property
     def goal(self) -> str | None:
-        """Styruppdragets namn: follow, attack, wait, fairway, station eller circle."""
+        """Styruppdragets namn: follow, attack, wait, fairway, station, circle eller lead."""
         return self.steer.goal if self.steer is not None else None
 
     @property
@@ -846,8 +889,10 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         self._dead_reckon()
         if self.now % 60 == 0:
             self._task_watch()
+            self._task_dive_watch()
             self._record_watch()
             self._lights_watch()
+            self._lead_advice()
         if (self.game.start_clock + self.now) % DR_TICK_S == 0:
             self.dr_ticks.append((self.now, self.est_x, self.est_y))
         self._steer_step(Follow)
@@ -866,8 +911,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         self._settle_watch()
         self._unstick_watch()
         self._shoal_watch()
+        self._keel_watch()
+        self._still_watch()
         self._steer_to_opening()
         self._steer_step(StationSteer)
+        self._steer_step(Lead)
+        self._lead_watch()
         self._ice_advice()
         s = self.ship
         reversing = s.reversing

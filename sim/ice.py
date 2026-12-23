@@ -299,15 +299,17 @@ def ice_contact(world: World, own, prev: tuple[float, float, float], dt: int = 1
             else:
                 own.alert("ice.broke_through", damaged=[])
         return
+    # en beordrad dykning djupare än så gäller: annars försvann kaptenens djup 60, och båten blev kvar under isen
+    back_to = max(st.ordered_depth, st.depth + BUMP_BACKOFF_M)
     if not sys.ice_contact:
         own.alert("ice.bump", thin=thickest <= BREAK_MAX_M, too_fast=st.speed > BREAK_MAX_SPEED,
-                  back_to=round(st.depth + BUMP_BACKOFF_M), blow=sys.blowing)
+                  back_to=round(back_to), blow=sys.blowing)
     sys.ice_contact = True
     sys.ice_press = 0
     # nödblåsningen tar slut mot isen som inte går att bryta: luften är ute, tankarna vädras och
     # trimmen tar oss några meter ned från isen igen (blåste vi vidare låg vi fast under isen)
     sys.blowing = False
-    st.ordered_depth = st.depth + BUMP_BACKOFF_M
+    st.ordered_depth = back_to
 
 
 def masts_clear(world: World, boat=None) -> bool:
