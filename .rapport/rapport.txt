@@ -1,0 +1,52 @@
+
+=== haven: 24 spel
+
+## larm råd_vänds: 16 i 13 spel: duell krig ja 4, duell krig ja 6, duell krig ja 7, duell krig ja 9, duell krig ja 10, duell krig ja 14, duell krig ja 15, duell krig ja 18, duell krig ja 19, duell krig ja 20, duell krig ja 21, duell krig ja 23 …
+   1× sonar.suggest.clear_baffles (fart 13 ⇒ 4), 0 min senare nav.suggest.task 'kurs mot jaktrutan 5, turbin, fart 8'
+   1× nav.suggest.area (kurs 149 ⇒ 221), 3 min senare sonar.suggest.astern_lost 'kurs 145'
+   1× nav.suggest.fix (djup 80 ⇒ 17), 0 min senare off.suggest.duel_search 'kurs 027, smygmotor, fart 4, djup 120'
+   1× nav.suggest.fix (djup 220 ⇒ 17), 0 min senare off.suggest.duel_search 'kurs 171, smygmotor, fart 4, djup 120'
+   sammanhang (duell krig ja 9 21:43:03):
+     21:42:28 nav.course.ack: Jest, kurs 342.
+     21:42:29 nav.speed.ack: Jest, fart 4 knop.
+     21:42:33 radio.suggest.task_report: Kapten, radio. Staben vill ha läget på den amerikanska ubåten, och plottet har en lösning på S-6. Vi måste upp på periskopdjup för att sända
+     21:42:53 order.executing: Verkställer: periskopdjup.
+     21:42:56 nav.depth.ack: Jest, djup 17 meter.
+     21:43:03 nav.suggest.task: Kapten, navigatören. Enligt staben ligger jaktrutan 5 17,5 sjömil i kurs 096, ± 3,5. Föreslår kurs mot jaktrutan 5, på turbinen i 8 knop, så
+
+## larm råd_mot_varandra: 14 i 11 spel: duell krig ja 1, duell krig ja 4, duell krig ja 6, duell krig ja 7, duell krig ja 9, duell krig ja 15, duell krig ja 18, duell krig ja 19, duell krig ja 20, duell krig ja 23, duell krig ja 24
+   1× sonar.baffles.clear 'kurs 034, fart 13' och 0 s senare plot.suggest 'kurs 196'
+   1× off.suggest.duel_chase 'kurs 051' och 1 s senare sonar.suggest.astern_lost 'kurs 292'
+   1× sonar.suggest.clear_baffles 'kurs 342, fart 4' och 53 s senare nav.suggest.task 'kurs mot jaktrutan 5, turbin, fart 8'
+   1× nav.suggest.fix 'periskopdjup' och 42 s senare off.suggest.duel_search 'kurs 027, smygmotor, fart 4, djup 120'
+   sammanhang (duell krig ja 1 20:36:39):
+     20:34:38 nav.course.done: Kapten, kurs 334 påkommen.
+     20:36:27 sonar.ping.close: Pingarna från S-2 är mycket starka nu, kapten. Jag hör dem genom skrovet.
+     20:36:37 sonar.regained: S-2 hörs igen, bäring 341.
+     20:36:39 nav.speed.done: Fart 4 knop uppnådd.
+     20:36:39 sonar.baffles.clear: Kapten, sonar. Akterut är tomt, ingenting i kölvattnet. Föreslår kurs 034 och fart 13 igen. [ja: kurs 034, fart 13]
+     20:36:39 plot.suggest: Kapten, plottet. Lösningen på S-2 är fortfarande dålig. Ett nytt ben skulle hjälpa. Föreslår kurs 196. [ja: kurs 196]
+
+## larm samma_råd: 1 i 1 spel: duell krig ja 2
+   1× plot.suggest 'kurs 102' 4 gånger på 54 min, ja varje gång
+   sammanhang (duell krig ja 2 20:21:03):
+     20:17:45 sonar.bearing: S-4, bäring 345, tydlig signal, bäringen drar vänster.
+     20:18:46 sonar.lost: Kapten, sonar. Har tappat S-3, sista bäring 190.
+     20:19:06 sonar.bearing: S-4, bäring 340, stark signal, bäringen drar vänster.
+     20:20:10 sonar.bearing: S-4, bäring 335, tydlig signal, bäringen drar vänster.
+     20:20:33 plot.maneuver: Kapten, plottet! S-4 har troligen ändrat kurs eller fart, bäringarna stämmer inte längre. Vi börjar om lösningen.
+     20:21:03 plot.suggest: Kapten, plottet. Lösningen på S-4 är dålig, på rak kurs får vi inget avstånd. Föreslår kursändring till 102. [ja: kurs 102]
+
+## utfall
+   duell krig ja {'med kvar, utan kvar': 24}
+
+## kända fynd (`KNOWN`)
+     27 sonar vill under skiktet medan en annan station vill upp
+     21 plottets ben mot ett annat råd om kursen
+      5 sonar ger tillbaka en fart där sonar sedan hör dåligt
+      1 sonars två girar för döda sektorn
+
+## uppdraget mot utan uppdraget, från samma läge
+   duell krig ja: förlorade 0/24 med uppdraget, 0/24 utan (p 1,000)
+
+31 nya larm på 192 speltimmar: 3,23 per 20 h
