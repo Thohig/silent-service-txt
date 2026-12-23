@@ -308,6 +308,9 @@ Datorstyrda båtar under stabens befäl i världens hav (`server/medbatar.py`; r
 - **Lasten:** varje hav säger sin processortid och hur sen klockan är i pulsen (ramen `p`). Går haven tillsammans över 1,1 kärna, eller ligger något
   efter mer än en fjärdedel av tiden, sänker lobbyn taket för medbåtarna ett steg i halvminuten, när det varat i en kvarts minut (`Governor`; en rad i journalen och `medbat_tak` i
   händelseloggen), och höjer det igen efter tio lugna minuter under 0,85 kärna. Det rör aldrig spelarnas båtar.
+- **Uppmätt** (i molnet på en Linuxmaskin, inte på servern; `kalibrering/README.md`, Medbåtarna): fyra kaptener och tolv medbåtar i tid 10 0,88 kärna
+  och 489 MB efter 6 h; tolv kaptener och fyra medbåtar 1,08 kärna och 533 MB, och då tar servern hem medbåtarna; tolv och tolv i tid 5 0,94 kärna
+  och 567 MB (`MemoryMax` 1536 MB).
 - **Ärligt:** `/k114/omraden` och `/k114/halsa` har `medbatar` för sig, `k114-admin batar` skriver `staben`, händelseloggen har `medbat` (in, hem,
   slut, ut) och `medbat: true` på deras skott och förluster, och statistiken räknar dem på en egen rad.
 - **Rummets journal** har `medbat`, `medbat_hem` och `medbat_ut`, så att `kalibrering/spela_upp.py` spelar upp dem likadant.

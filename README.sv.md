@@ -63,7 +63,7 @@ så att de andra hinner ikapp. Har ingen varit i havet på åtta timmar kan stab
 lämnade den, men plotten och uppgiften börjar om. Starpom säger det när du kommer ombord.
 
 **Båtar under stabens befäl.** Är ni få kaptener i havet skickar staben ut några av sina egna båtar, så att det inte är tomt: tre när
-du är ensam, ingen när ni är fyra. De styrs av datorn, och det står överallt: i telegrammen ("under stabens befäl") och i menyn, som räknar dem för sig.
+du är ensam (en i Clyde), ingen när ni är fyra. De styrs av datorn, och det står överallt: i telegrammen ("under stabens befäl") och i menyn, som räknar dem för sig.
 De tar aldrig din plats, din uppgift eller ditt mål. Skjut inte på dem: de är våra, precis som de andra kaptenernas.
 
 **En båt åt gången.** Väljer du ett annat hav medan du har en båt ute frågar menyn en gång om du lämnar den; platsen blir

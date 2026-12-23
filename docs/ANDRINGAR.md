@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – M10.2 och M10.3: medbåtarna i haven
+
+- **I spel:** är ni få kaptener i ett av världens hav skickar staben ut egna båtar dit, styrda av datorn: tre när du är ensam (en i Clyde), ingen när
+  ni är fyra. Telegrammen säger "under stabens befäl", vilken ruta de har, när de lämnat havet och när de inte svarat vid två
+  sambandstillfällen. Menyn visar dem för sig. En jakt på dem hörs på håll.
+- **Spelarna går före:** en medbåt lämnar sin plats genast när en kapten behöver den, räknas inte mot de tolv, och får aldrig ett mål som en
+  spelare har order om. Skjuter någon på dem gäller samma varningar och följder som för en spelares båt.
+- **De drar inte fienden till dig:** en medbåts pejlade sändning kallar aldrig dit jaktgruppen eller flyget nära en spelare.
+- **Servern:** `K114_MEDBATAR` (standard 3, 0 stänger av). Blir lasten för hög tar servern hem medbåtar stegvis, spelarna rörs aldrig.
+- **Var:** `sim/medbatar.py`, `server/medbatar.py` (`Crew`, `Governor`), `campaign.StaffBoats`, `AreaDef.staff_most`, `net.Room.staff_in`.
+- **Mätt:** `kalibrering/README.md`, Medbåtarna. Fingeravtrycket är oförändrat och sparfiler från 967438b6 går att läsa.
+- **Kvar:** målet att märka dem 1–3 gånger i timmen nås i Karibien och nästan i Norska havet, men inte i Clyde och Barents (godtaget).
+- **Tester:** `tests/test_medbatar.py`, `web/client/e2e/medbatar.spec.ts`.
+
 ## 2026-12-23 – Rådens ordning: rättelser efter granskningen
 
 - **I spel:**

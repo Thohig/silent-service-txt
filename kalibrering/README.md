@@ -829,6 +829,38 @@ levde men var kvar efter nio timmar. Hydrofonens `noise_nm` är 2 i passen: med 
 
 ## Siffrorna
 
+**Medbåtarna (M10.2–M10.3, 2026-12-23).** `varld.py takt timmar=8 botar=ja,verktyg skede=fred,krig medbatar=0,3` i Actions, på version 6
+(rådens ordning). Frön 1–8 ställde in dem, de här är nya (41–48, 64 h per ruta; Clyde 49–64, se nedan). Utan ⇒ med medbåtar:
+
+| hav, bot | jagad tid, fred | jagad tid, krig | förluster | uppgifter | märks per timme |
+|---|---|---|---|---|---|
+| Karibien, ja | 52 ⇒ 37 % | 33 ⇒ 25 % | 0 ⇒ 0 | 40 ⇒ 37 | 1,0 och 1,0 |
+| Karibien, verktyg | 39 ⇒ 29 % | 44 ⇒ 34 % | 0 ⇒ 0 | 47 ⇒ 58 | 1,3 och 1,2 |
+| Norska havet, ja | 33 ⇒ 28 % | 26 ⇒ 27 % | 0 ⇒ 0 | 44 ⇒ 40 | 0,8 och 1,0 |
+| Norska havet, verktyg | 42 ⇒ 43 % | 52 ⇒ 36 % | 0 ⇒ 0 | 43 ⇒ 50 | 1,1 och 0,9 |
+| Barents, ja | 0 ⇒ 0 % | 0 ⇒ 0 % | 0 ⇒ 0 | 65 ⇒ 71 | 0,3 och 0,4 |
+| Barents, verktyg | 0 ⇒ 0 % | 0 ⇒ 0 % | 0 ⇒ 0 | 50 ⇒ 53 | 0,3 och 0,3 |
+
+Medbåtarna sänkte inget och ingen egen båt. **Målet 1–3 gånger i timmen nås inte i Barents och Clyde** (godtaget: det kräver jägare nära
+spelaren). Under isen finns ingen jakt att höra; där är det telegrammen.
+
+Clyde med tre medbåtar höll inte (frön 41–48): jagad tid 17 ⇒ 32, 31 ⇒ 39 (fred), 9 ⇒ 14 och 17 ⇒ 19 % (krig), förluster 3 ⇒ 5. Två orsaker: en medbåts
+pejlade sändning kallade dit jaktgruppen (rättat, `medbatar.draws_hunters`), och gruppen som kom för spelarens egen sändning stannade längre
+med fyra båtar att hitta (ja-boten i fred, 5 h: jagad enligt besättningen 14 % utan, 19 med en, 28 med tre). Därför högst en där (`AreaDef.staff_most`).
+Med en medbåt, frön 49–64: mäts.
+
+Lasten (`omraden_last.py`, Linux i molnet, fyra kärnor, inte servern):
+
+| | processor | minne | takt |
+|---|---|---|---|
+| 4 kaptener + 12 medbåtar, tid 10, 6 h | 0,88 kärna | 489 MB | 9,7–10 (regulatorn tog hem en per hav en gång) |
+| 12 kaptener + 4 medbåtar, tid 10, 2 h | 1,08 kärna | 533 MB | 9,5–9,9; regulatorn tog hem alla fyra |
+| 12 kaptener + 12 medbåtar (`K114_MEDBATAR=5`), tid 5, 2 h | 0,94 kärna | 567 MB | 4,9–5,0 |
+| 4 kaptener + 12 medbåtar, tid 1 | mäts | | |
+
+Mätt med tre medbåtar också i Clyde: med en där är det mindre. Tolv och tolv i tid 10 skulle ta omkring 1,9 kärnor (räknat ur raden för tid 5):
+med två kärnor för tjänsten behövde ingen medbåt tas hem. Minnet är ingen gräns.
+
 **Vägen upp (2026-12-23, `sim/advice.py`, regel e).** Ett följt råd om periskopdjup som följs av ett råd ned till minst 50 m inom tio
 minuter. Ja-boten: åtta scenarier (sundet, kuba-kort, konvoj-kort, krig-kort, clyde-in, konvoj-mot, jagad-kort, svansen-kort) och tre av världens hav
 (karibien och norska i krig, clyde i fred, 6 h var). Frön 200–223 (haven 200–211) användes när reglerna ställdes in; på 300–323 (300–311)

@@ -55,7 +55,7 @@ for you. If nobody has been in a sea for eight hours the staff may have moved yo
 left it, but the plot and the task start afresh. In a full sea your place can go to another captain once you have been away for more than a day. The world ends a week after the war breaks out, and then a new one starts.
 
 **Boats under the staff's command.** When there are few captains in a sea the staff sends out a few boats of its own, so that it isn't empty:
-three when you are alone, none when you are four. They are run by the computer, and the game says so: in the telegrams and in the menu, which
+three when you are alone (one in the Clyde), none when you are four. They are run by the computer, and the game says so: in the telegrams and in the menu, which
 counts them separately. They never take your place, your task or your target. Don't shoot at them: they are ours, like the other captains' boats.
 
 You have **one boat at a time**. Choose another sea and the menu asks once whether you leave the boat you have. To bring
