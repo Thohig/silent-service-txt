@@ -136,9 +136,14 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   bygger sitt hav ur. Barents (7.2) är två områden: `area.KOLA` (Kolafjorden, `ovning`) och `area.NORD3` (packisen,
   `arktis`, `duell`, och världen `barents-varld`: under isen styr beredskapen jaktubåtarna, inga jagare eller flyg).
   Norska havet (7.4) är `area.NORSKA` (världen `norska-varld`, i krig), med svansens hav (`area.NORSKA_SVANSEN`) i mitten.
-- **Epoken** (7.8, `sim/epok.py`, `World.epoch`, bara haven på servern): havets startdag (`AreaDef.epoch_start`, K1: clyde 20 oktober i
-  fred, nord3 24, karibien 26, norska 27 i kris), sedan kris och krig efter kalendern eller tippat av spelarna (aldrig på ett enda skott), och slutet. `World.epoch` är None i scenarierna: allt nytt i
+- **Epoken** (7.8, `sim/epok.py`, `World.epoch`, bara haven på servern): alla haven börjar när
+  världen gör det (W 0: 21 oktober 19.00 UTC, i fred; lokal klocka `local_time`), sedan kris och krig efter kalendern eller tippat av spelarna (`tips`: aldrig på ett enda skott), och slutet. `World.epoch` är None i scenarierna: allt nytt i
   epoken villkoras med det. Omstarten av ett slutat hav bor i `server/omrade.py` (`Area._ending`, `RESTART_AFTER_S`).
+- **Den gemensamma världen** (V1, `docs/PLAN_EN_VARLD.md`): lobbyn äger läget (`server/varldslaget.py`, `varldslaget.json`), haven rapporterar
+  (ramen `v`, `Area.world_up`) och lyder (`varlden`, `Area.world_state` → `Room.world_state` → `WorldTheatre.world_state`). En epok är då
+  ledd (`Epoch.led`) och byter aldrig läge själv. Ett datum (V2): ett hav som legat stilla byggs om på världens dag när det
+  öppnas (`Area._behind`, `_rebuild`, `inpassering.rebuilt`; nytt som ska följa med båten: `condition` och `fit`), det
+  främsta havet går högst 10× (`WorldState.pace`), och varje hav har tolv egna båtnamn (`ownship.home_names`). `Area(world=None)` är ett hav för sig (testerna).
 - **Haven öppnas direkt** (H2): en ny båt börjar i det hav spelaren väljer (`server/omrade.py` `WORLD_AREAS`: karibien, clyde, nord3,
   norska), en båt per spelare i hela världen (`app.Server._elsewhere`, `lamna`). Hamnen (`kola`, 7.6) och provturen är verkstad:
   kola öppnas bara med `K114_HAMNEN=1` på en lokal server (aldrig på den riktiga), menyn visar den bara med `?utveckling=1` mot en

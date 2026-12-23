@@ -182,9 +182,9 @@ export class Mobilskarm extends Spelskarm {
     this.flikar[this.flik].visa(spel);
   }
 
-  protected override visaResan(spel: Spel, dag: number): void {
-    this.hytt.dag = dag;
-    if (this.flik === "hytten") this.hytt.visa(spel);
+  protected override visaResan(spel: Spel): void {
+    if (this.flik !== "hytten") this.byt("hytten");
+    this.hytt.visa(spel);
   }
 
   protected override fjarrbyte(): void {

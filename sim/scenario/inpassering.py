@@ -8,8 +8,9 @@ där tuberna har övningstorpeder) går båten ut med full stridslast.
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Iterable
 
+from ..overfart import Leg, leg
 from ..ownship import BOAT_NAMES, OwnShip, boat_name
 
 if TYPE_CHECKING:
@@ -19,42 +20,73 @@ if TYPE_CHECKING:
 # tomma tuber laddas som från början, så långt förrådet räcker (7 och 8 är tomma då också)
 TUBE_TYPE = {1: "53-61", 2: "53-61", 3: "53-61", 4: "53-61", 5: "SET-53", 6: "SET-53"}
 STOCK = ("53-61", "SET-53", "53-62T")       # kärnladdningen laddas aldrig av sig själv
+HOME_S = 12 * 3600      # så lång tid har båten kvar av patrullen efter en ombyggnad: den ligger långt från kanten igen
 
 
 def pack(game: Game) -> dict:
-    """Packningen för en båt vars utfall är `transferred`."""
-    from ..stations.council import NuclearCouncil
-    from ..stations.torpedo_room import TorpedoRoom
+    """Packningen för en båt vars utfall är `transferred`: skicket (`condition`) och resan."""
     w, boat, sc = game.world, game.boat, game.scenario
     o = w.boat_outcomes[boat.id]
     trip = dict(o["trip"])
+    bag = {**trip, **condition(game, o["t"])}
+    if not sc.trial:
+        bag["bound"] = sc.theatre.assignment(boat).bound
+    return bag
+
+
+def rebuilt(game: Game) -> dict:
+    """Packningen för en båt vars hav byggs om på världens dag (V2, `server/omrade.py`): samma skick, och ingen resa.
+    Patrulltiden den använt räknas av i det nya havet (`World.used_s`), men minst `HOME_S` är kvar, och hemkallelsen eller
+    ordern om ett annat område ges igen, genast (`WorldTheatre.standing_orders`). En båt vars
+    kapten inte varit inne sedan den förra ombyggnaden har det packningen sade då."""
+    from ..stations.passage import PassageStation
+    w, boat, sc = game.world, game.boat, game.scenario
+    if boat.id in (waiting := sc.theatre.arrivals):
+        return {**{k: v for k, v in waiting[boat.id].items() if k != "renamed"}, "rebuilt": True}
+    a = sc.theatre.assignment(boat)
+    entered = w.mission.get("boarded_t", {}).get(boat.id)
+    used = w.used_s(boat.id) + (w.time - entered if entered is not None else 0)
+    return {**condition(game, w.time), "rebuilt": True, "bound": a.bound, "transfer": a.transfer,
+            "recalled": a.recalled or "recall" in a.queue, "moved": game.station(PassageStation).moved,
+            "used_s": min(used, w.patrol_end - HOME_S) if w.patrol_end is not None else used}
+
+
+def condition(game: Game, t: int) -> dict:
+    """Båtens skick vid `t`: namnet, skadorna så långt de går att laga till sjöss, lasten och tiden till sjöss."""
+    from ..stations.council import NuclearCouncil
+    from ..stations.torpedo_room import TorpedoRoom
+    w, boat, sc = game.world, game.boat, game.scenario
     before = sc.arrival or {}
-    bag = {**trip, "name": sc.boat_name, "hull": round(boat.sys.hull, 4),
+    bag = {"name": sc.boat_name, "hull": round(boat.sys.hull, 4),
            "health": {}, "cap": dict(boat.sys.dmg.cap), "eroded_db": boat.sys.dmg.eroded_db,
-           "sea_h": round(before.get("sea_h", 0.0) + (o["t"] - w.boarded_t(boat.id)) / 3600 + trip["hours"], 2),
+           # resan räknas inte: haven har samma datum, och båten är framme på världens dag (V2)
+           "sea_h": round(before.get("sea_h", 0.0) + (t - w.boarded_t(boat.id)) / 3600, 2),
            "fired": before.get("fired", 0), "bound": None, "armament": None,
            "asked": before.get("asked", False) or game.station(NuclearCouncil).raised_t is not None}   # en gång per patrull (B1)
     for c, h in boat.sys.health.items():
         bag["health"][c] = round(max(h, bag["cap"].get(c, 1.0)), 4)
     if not sc.trial:
-        theatre = sc.theatre
-        bag["bound"] = theatre.assignment(boat).bound
-        bag["fired"] += len(theatre._torpedoes.get(boat.id, ()))
+        bag["fired"] += len(sc.theatre._torpedoes.get(boat.id, ()))
         room = game.station(TorpedoRoom)
         stock = dict(room.inventory)
         tubes = []
-        for t in room.tubes:
-            if t.loading is not None:
-                stock[t.loading] = stock.get(t.loading, 0) + 1
-            load = t.load
-            if load is None and t.n in TUBE_TYPE:
-                want = (TUBE_TYPE[t.n], *STOCK)
+        for tube in room.tubes:
+            if tube.loading is not None:
+                stock[tube.loading] = stock.get(tube.loading, 0) + 1
+            load = tube.load
+            if load is None and tube.n in TUBE_TYPE:
+                want = (TUBE_TYPE[tube.n], *STOCK)
                 load = next((k for k in want if stock.get(k, 0) > 0), None)
                 if load is not None:
                     stock[load] -= 1
-            tubes.append([t.n, load])
+            tubes.append([tube.n, load])
         bag["armament"] = {"tubes": tubes, "inventory": stock, "decoys": room.decoys}
     return bag
+
+
+def way_in(bag: dict | None) -> Leg | None:
+    """Vägen båten kom (None: ingen, den går in på områdets vanliga platser)."""
+    return leg(bag["from"], bag["to"]) if bag is not None and "from" in bag else None
 
 
 def fit(boat: OwnShip, bag: dict) -> None:
@@ -73,9 +105,14 @@ def armament(bag: dict) -> dict | None:
                                    "decoys": a["decoys"]}
 
 
-def free_name(world: World, want: str, old: OwnShip | None) -> str:
-    """Båtens namn i det här havet: sitt eget, om ingen annan båt här har det, annars det första lediga. `old`: båten
-    på platsen, som försvinner."""
+def free_name(world: World, want: str, old: OwnShip | None, home: tuple[str, ...] = BOAT_NAMES,
+              away: Iterable[str] = (), own: bool = False) -> str:
+    """Båtens namn i det här havet: `want`, om ingen annan båt har det, annars det första lediga, helst ett av havets egna
+    (`home`). `away`: namnen i världens andra hav och på väg (V2); `own`: `want` är namnet båten redan har. `old`: båten på
+    platsen, som försvinner."""
     taken = {boat_name(b.id) for b in world.all_boats
              if b is not old and not b.sunk and b.id not in world.boat_outcomes}
-    return want if want not in taken else next(n for n in BOAT_NAMES if n not in taken)
+    if want not in taken and (own or want not in away):
+        return want
+    names = [n for n in (*home, *BOAT_NAMES) if n not in taken]
+    return next((n for n in names if n not in away), names[0])

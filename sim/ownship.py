@@ -142,8 +142,26 @@ def heave_depth_f(depth: float) -> float:
 # vidare; en ny båt på samma plats (`varld.renewed_boat`, OWN2-2) har samma namn. Staben och slutrapporten säger namnet,
 # aldrig id:t. De första är tre av de fyra Foxtrot-båtar som gick mot Kuba i oktober 1962; den fjärde, B-36, är besättningens
 # granne i kvadraten (`subpatrol.PatrolFoxtrot`), liksom B-94 i Norska havet, och är ingen spelares. Resten är ur samma
-# serie. En ensam båt (scenarierna, `kalibrering/varld.py`) är K-114.
-BOAT_NAMES = ("B-59", "B-130", "B-4", "B-57", "B-85", "B-133", "B-139", "B-116", "B-135", "B-156", "B-21", "B-26")
+# serie; nya namn läggs sist, för id:t följer av platsen i listan. En ensam båt (scenarierna, `kalibrering/varld.py`) är K-114.
+BOAT_NAMES = ("B-59", "B-130", "B-4", "B-57", "B-85", "B-133", "B-139", "B-116", "B-135", "B-156", "B-21", "B-26",
+              "B-2", "B-6", "B-7", "B-8", "B-9", "B-15", "B-18", "B-25", "B-28", "B-29", "B-31", "B-33",
+              "B-34", "B-37", "B-38", "B-39", "B-40", "B-41", "B-46", "B-49", "B-50", "B-53", "B-55", "B-95",
+              "B-98", "B-101", "B-103", "B-105", "B-107", "B-109", "B-112", "B-143", "B-153", "B-164", "B-205", "B-213")
+# i den gemensamma världen har varje hav tolv egna namn (V2), i den här ordningen: en båt heter likadant var den än går
+NAMES_PER_SEA = 12
+NAMED_SEAS = ("karibien", "clyde", "nord3", "norska")
+
+
+def home_names(area: str) -> tuple[str, ...]:
+    """Namnen på båtarna som börjar i världens hav `area`."""
+    i = NAMED_SEAS.index(area) * NAMES_PER_SEA if area in NAMED_SEAS else 0
+    return BOAT_NAMES[i:i + NAMES_PER_SEA]
+
+
+def boat_id(name: str) -> str:
+    """Id:t på den första båten med namnet (`boat_name` baklänges)."""
+    i = BOAT_NAMES.index(name)
+    return "OWN" if i == 0 else f"OWN{i + 1}"
 
 
 def boat_name(boat_id: str) -> str:

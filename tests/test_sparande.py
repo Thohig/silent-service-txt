@@ -82,7 +82,8 @@ def test_backups_are_spaced_and_the_newest_are_kept(tmp_path, clock):
     assert all(p.stat().st_ino != path.stat().st_ino for p in store.backups())   # ingen kopia är huvudfilen på disken
 
 
-def test_an_area_reads_an_unpacked_file_from_before_and_packs_it(tmp_path, clock):
+def test_an_area_reads_an_unpacked_file_from_before_and_packs_it(tmp_path, clock, monkeypatch):
+    monkeypatch.setattr(omrade, "EPOCH", 1)                  # filen är från kodens första epok, som migreringen skriver
     path = area_path(tmp_path, "karibien")
     a = Area("karibien", path, seed=3, now=0.0)
     key = new_key()
@@ -139,7 +140,7 @@ def test_a_deploy_that_cannot_migrate_ends_the_epoch_and_the_old_captains_are_to
     a.save()
     assert len(a.store.backups()) == 2
 
-    monkeypatch.setattr(omrade, "EPOCH", 2)                  # en ändring i sim/ som inte går att migrera
+    monkeypatch.setattr(omrade, "EPOCH", omrade.EPOCH + 1)   # en ändring i sim/ som inte går att migrera
     clock.t += 60
     b = Area("karibien", path, seed=9, now=0.0)
     assert b.room.seed == 9 and b.epoch == 2 and b.why == "driftsattning" and b.former == {owner(key): "driftsattning"}
@@ -237,7 +238,7 @@ def test_a_captain_away_for_two_epochs_is_still_told(tmp_path, clock, monkeypatc
     a.enter(1, key)
     a.leave(1)
     a.save()
-    monkeypatch.setattr(omrade, "EPOCH", 2)                  # epok 1 slutar vid en driftsättning
+    monkeypatch.setattr(omrade, "EPOCH", omrade.EPOCH + 1)   # epok 1 slutar vid en driftsättning
     b = Area("karibien", path, seed=9, now=0.0)
     b.enter(2, other)                                        # en annan kapten i epok 2; den förste är borta
     b.leave(2)

@@ -209,6 +209,13 @@ test("menyn och världen på telefonen", async ({ page }) => {
   await flik(page, "Hytten");
   await page.getByRole("button", { name: "Till menyn" }).tap();
   await expect(page.getByRole("option", { name: "Fortsätt i Norska havet" })).toBeVisible();
+  // världens läge i beskrivningen, och frågan om båten i ett annat hav, ryms
+  await page.getByRole("option", { name: "Firth of Clyde", exact: true }).tap();
+  await expect(page.locator(".utfalld .beskrivning")).toContainText(/Världen \(epok 1\): (fred|kris|krig)/);
+  await matten(page);
+  await page.getByRole("button", { name: "Gå ombord" }).tap();
+  await expect(page.getByRole("button", { name: "Lämna båten och gå in i Firth of Clyde" })).toBeInViewport({ ratio: 1 });
+  await matten(page);
   expect(fel).toEqual([]);
 });
 

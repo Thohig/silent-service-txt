@@ -125,11 +125,15 @@ class World:
         """När båten gick in i havet (en ledig båt i ett område, `Sea.wake`); 0 för de som började med havet."""
         return self.mission.get("boarded_t", {}).get(boat_id, 0)
 
+    def used_s(self, boat_id: str) -> int:
+        """Patrulltiden båten använt i det här området innan havet byggdes om på världens dag (V2, `inpassering.rebuilt`)."""
+        return self.mission.get("used_s", {}).get(boat_id, 0)
+
     def boat_patrol_end(self, boat_id: str) -> int | None:
         """Båtens tidsgräns: `patrol_end` räknat från inträdet, högst havets egen sluttid (`sea_end`)."""
         if self.patrol_end is None:
             return None
-        end = self.boarded_t(boat_id) + self.patrol_end
+        end = self.boarded_t(boat_id) + self.patrol_end - self.used_s(boat_id)
         return min(end, self.sea_end) if self.sea_end is not None else end
 
     def tally(self, key: str, boat_id: str | None, n: int = 1) -> None:
@@ -222,14 +226,14 @@ class World:
             return
         neutral_sunk = [v for v in self.neutral_ships if v.sunk]
         by = self.mission.get("sunk_by", {})
-        if neutral_sunk and self.separate and all(by.get(v.id) for v in neutral_sunk):
-            # världens områden (M5.4): patrullen avbryts för båten vars torped sänkte det civila fartyget
-            for v in neutral_sunk:
+        if neutral_sunk and self.separate and (self.epoch is not None or all(by.get(v.id) for v in neutral_sunk)):
+            # världens områden (M5.4): patrullen avbryts för båten vars torped sänkte det civila fartyget (ett som ingen båt
+            # sänkte avslutar inget i världen, V1: läget är alla havens)
+            for v in (v for v in neutral_sunk if by.get(v.id)):
                 t0 = self.mission.setdefault("neutral_sunk_ts", {}).setdefault(v.id, self.time)
                 if self.time - t0 >= SINK_ENDING_DELAY:
                     self.end("neutral_sunk", boat=by[v.id])
-        elif neutral_sunk and not (self.epoch is not None and "nuclear_t" in self.mission):
-            # (en kärnladdning avslutar epoken med sitt eget utfall, 7.8: `goals.NuclearFired`)
+        elif neutral_sunk:
             self.mission.setdefault("neutral_sunk_t", self.time)
             if self.time - self.mission["neutral_sunk_t"] >= SINK_ENDING_DELAY:
                 self.end("neutral_sunk")

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from server import omrade
+from server import omrade, varldslaget
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "tests" / "data" / "sparprov"         # byggda 2026-12-21 (områdets version 6, sim.state 4): byts aldrig
@@ -25,16 +25,39 @@ def prov():
     return mod
 
 
+@pytest.fixture(scope="module")
+def built(prov, tmp_path_factory):
+    """Ett hav i den gemensamma världen (V1), sparat av koden här: den gamla filen i `tests/data/` är från före den, och en
+    lobby arkiverar den."""
+    root = tmp_path_factory.mktemp("sparprov")
+    prov.build("karibien", root, 21)
+    return root
+
+
 @pytest.fixture
-def old(tmp_path):
+def old(built, tmp_path):
     """Datamappen med den sparade filen, och planen över vad som finns i den."""
+    root = tmp_path / "data"
+    shutil.copytree(built, root)
+    return root, json.loads((root / "karibien.plan.json").read_text())
+
+
+def test_a_sea_from_before_the_shared_world_is_kept_aside(prov, tmp_path, monkeypatch):
+    """Filen från före V1 går att läsa, och en lobby börjar en ny värld av den: med meningen, kopian och arkivet."""
     path = omrade.area_path(tmp_path, "karibien")
     path.parent.mkdir(parents=True)
     shutil.copy(DATA / "karibien.json.gz", path)
-    return tmp_path, json.loads((DATA / "karibien.plan.json").read_text())
+    plan = json.loads((DATA / "karibien.plan.json").read_text())
+    for m in (importlib.import_module("sim.state"), omrade, varldslaget):      # samma epok i koden: bara den gemensamma världen är ny
+        monkeypatch.setattr(m, "EPOCH", plan["kodens_epok"])
+    alone = omrade.Area("karibien", path, seed=1, now=0.0)
+    alone.save()                                    # läget bredvid: det är där lobbyn läser ägarna
+    row = prov.check_area(tmp_path, plan, 0.01)
+    assert not row["fel"] and "den första gemensamma världen" in row["varning"][0], row
 
 
 def _rewrite(root: Path, change) -> None:
+    shutil.rmtree(root / "omraden" / "kopior", ignore_errors=True)      # annars läses en äldre kopia i stället
     path = omrade.area_path(root, "karibien")
     path.write_bytes(gzip.compress(change(gzip.decompress(path.read_bytes()).decode()).encode()))
 
@@ -72,6 +95,7 @@ def test_a_raised_epoch_is_meant(prov, old, monkeypatch):
     root, plan = old
     monkeypatch.setattr(state, "EPOCH", plan["kodens_epok"] + 1)
     monkeypatch.setattr(omrade, "EPOCH", plan["kodens_epok"] + 1)
+    monkeypatch.setattr(varldslaget, "EPOCH", plan["kodens_epok"] + 1)
     row = prov.check_area(root, plan, 0.01)
     assert not row["fel"] and "med meningen" in row["varning"][0], row
 

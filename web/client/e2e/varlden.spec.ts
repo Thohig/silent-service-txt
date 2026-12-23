@@ -17,7 +17,7 @@ test("världen ur menyn", async ({ page }) => {
   await rad.click();
   const beskrivning = page.locator(".beskrivning");
   await expect(beskrivning).toContainText("Karibien: kvadraterna norr om Kuba");
-  await expect(beskrivning).toContainText(/En ny värld \(epok 1\)|Epok 1\./);
+  await expect(beskrivning).toContainText(/Världen \(epok 1\): (fred|kris|krig)/);
   await expect(beskrivning).toContainText("Ni får en ledig båt när ni går in.");
   await rad.dblclick();
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
@@ -35,7 +35,7 @@ test("världen ur menyn", async ({ page }) => {
   await page.getByRole("button", { name: "Till menyn" }).click();
   await page.getByRole("option", { name: "Karibien", exact: true }).click();
   await expect(page.locator(".beskrivning")).toContainText("Ni har varit här förut");
-  await expect(page.locator(".beskrivning")).toContainText(/Epok 1, kris\./);
+  await expect(page.locator(".beskrivning")).toContainText(/Världen \(epok 1\): fred/);
   expect(await page.evaluate(() => localStorage.getItem("k114.epoker"))).toContain('"karibien":1');
   expect(fel).toEqual([]);
 });

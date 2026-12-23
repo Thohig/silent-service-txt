@@ -64,7 +64,7 @@ MOBIL = {
                "lampan": "Lampan på snabbtelefonen lyser: starpom har något att säga.", "beslut": "Ert beslut",
                "bordet": "Kortbordet finns inte i mobilvyn än. Korten spelas som skrivna order under Läget.",
                "utsikten": "Utsikten finns inte i mobilvyn än. Utkiken rapporterar i loggen.",
-               "almanackan": "Almanackan: {dag} oktober.", "overfart": "Överfarten", "dygn": "{bat}, dygn {dag} av {dygn}",
+               "almanackan": "Almanackan: {datum}.", "overfart": "Överfarten", "pavag": "{bat} är på väg", "tak": "Högst {tak}×: ni ligger främst i världen.",
                "vantar": "{bat} väntar vid kanten"},
     "meny": {"ombord": "Gå ombord", "starta": "Starta", "oppna": "Öppna", "byt": "Byt", "tillbaka": "Tillbaka till menyn",
              "farger": "Spelets vyer i ljusa eller mörka färger. Orden färger, sjökort ljust och sjökort mörkt gör samma "

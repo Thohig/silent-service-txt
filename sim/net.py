@@ -249,7 +249,8 @@ class Seat:
             views["sonar"] = self._sonar.pack(views["sonar"])
             views["profile"] = self._profile.pack(views["profile"])
             self._sent_v, self._views_t = v, now
-        state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats}
+        state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats,
+                 **({"tak": self.room.world_cap} if self.room.world_cap is not None else {})}
         push: dict[str, Any] = {"ev": events, "s": state, "views": views}
         if self.noted:
             push["noted"], self.noted = self.noted, 0
@@ -265,6 +266,7 @@ class Room:
         shared_cap: takten högst så här när mer än en båt är i havet (servern: `SHARED_SCALE_CAP`)."""
         self.key, self.seed, self.code = key, seed, code
         self.shared_cap = shared_cap
+        self.world_cap: int | None = None       # det främsta havet i världen (V2, `omrade.Area.pace`): takten högst så här
         self.games = games if games is not None else open_room(key, seed)
         # verkliga sekunder som rummets klocka gått (summan av `advance`:s dt): kaptenernas order och närvaro räknas
         # i den (planens A3), inte i speltid, som går tio gånger fortare för den ene än för den andre
@@ -331,6 +333,20 @@ class Room:
         if (epoch := self.games[0].world.epoch) is not None:
             self.record(n, "kapten", who)
             epoch.captains[self.games[n].boat.id] = who
+
+    def world_state(self, state: dict) -> bool:
+        """Världens läge ur lobbyn (V1, `campaign.WorldTheatre.world_state`). Ändrade det havet står det i journalen, så att
+        uppspelningen byter läge samtidigt."""
+        theatre = self.games[0].scenario.theatre
+        if theatre is None or not theatre.world_state(self.games[0].world, state):
+            return False
+        self.record(-1, "varlden", state)
+        return True
+
+    def end_world(self) -> None:
+        """Den gemensamma världen är slut (V1), och havet med den: alla båtar kallas hem (utfallet `epoch_over`)."""
+        self.record(-1, "varldsslut")
+        self.games[0].world.end("epoch_over")
 
     def offer(self, n: int, what: list[str]) -> None:
         """Starpom får erbjuda kaptenen på plats n det klienten säger att han inte erbjudits förut (H2,
@@ -504,6 +520,8 @@ class Room:
         scale = min(live) if live else 1
         if self.shared_cap is not None and self.in_sea > 1:
             scale = min(scale, self.shared_cap)
+        if self.world_cap is not None:
+            scale = min(scale, self.world_cap)
         return scale
 
     def advance(self, dt: float) -> int:

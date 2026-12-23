@@ -15,7 +15,6 @@ import { laddaKonturer } from "./vyer/siluett";
 import { Djupmatare } from "./vyer/djup";
 import { Huvudrad } from "./vyer/huvudrad";
 import { Fjarrskrivare } from "./vyer/fjarrskrivare";
-import type { Avdelningar } from "./vyer/avdelningar";
 import { avdelning, AVDELNINGAR, Batremsa, rumFor, type Rumsnamn } from "./vyer/batremsa";
 import { Logg } from "./vyer/logg";
 import { Loggbok } from "./vyer/loggbok";
@@ -455,35 +454,20 @@ export class Spelskarm {
     this.orderrad.visaForslag(f);
   }
 
-  /** Båten är på väg till ett annat område (7.7): hytten, med dygnen, tills hälsningen från nästa område. */
+  /** Båten är på väg till ett annat område (7.7): hytten, tills hälsningen från nästa område. */
   resan(spel: Spel): void {
-    this.stoppaResan();
     this.spel = spel;
-    const o = spel.overfart;
-    if (!o) return;
-    const start = this.klockan() - (o.resa_s - o.kvar_s);
-    const rita = () => this.visaResan(spel, 1 + Math.floor(Math.max(0, this.klockan() - start) / o.resa_s * o.dygn));
+    if (!spel.overfart) return;
     this.kropp.classList.remove("rott");
     this.visaForslag(null);
     this.visaBatremsa(spel);
+    this.visaResan(spel);
+  }
+
+  /** Resan i hytten. */
+  protected visaResan(spel: Spel): void {
     if (this.vy?.namn !== "avdelningarna") this.oppna("avdelningarna");
-    rita();
-    this.resa = setInterval(rita, 1000);
-  }
-
-  /** Resans dygn i hytten. */
-  protected visaResan(spel: Spel, dag: number): void {
-    if (this.vy?.namn !== "avdelningarna") return;
-    (this.vy as Avdelningar).dag = dag;
-    this.vy.visa(spel);
-  }
-
-  private resa: ReturnType<typeof setInterval> | null = null;
-
-  /** Resan är slut eller skärmen lämnas. */
-  stoppaResan(): void {
-    if (this.resa !== null) clearInterval(this.resa);
-    this.resa = null;
+    if (this.vy?.namn === "avdelningarna") this.vy.visa(spel);
   }
 
   private rapport(r: Report, t: number): void {
@@ -510,16 +494,17 @@ export class Spelskarm {
     // i ett område (M5.4) står de lediga båtarna inte på raden: bara de som någon haft
     const visas = l.seats.map((s, i) => [s, i] as const)
       .filter(([[, plats], i]) => !spel.hello?.area || plats !== "ledig" || i === egen);
-    if (visas.length < 2) {                      // ensam (workern, eller ensam i området): ingen annan båt att visa
+    if (visas.length < 2 && !l.tak) {                      // ensam (workern, eller ensam i området): ingen annan båt att visa
       if (this.platser.dataset["n"]) this.platser.replaceChildren();
       this.platser.dataset["n"] = "";
       return;
     }
-    const nyckel = JSON.stringify([visas, l.room_scale]);
+    const nyckel = JSON.stringify([visas, l.room_scale, l.tak]);
     if (this.platser.dataset["n"] === nyckel) return;
     this.platser.dataset["n"] = nyckel;
+    const tak = l.tak ? [el("span", "plats tak", `högst ${l.tak}×: ni ligger främst i världen`)] : [];
     this.platser.replaceChildren(...visas.map(([[namn, plats], i]) =>
-      el("span", `plats ${plats}${i === egen ? " egen" : ""}`, `${namn}: ${(ORD.platser as Record<string, string>)[plats] ?? plats}`)));
+      el("span", `plats ${plats}${i === egen ? " egen" : ""}`, `${namn}: ${(ORD.platser as Record<string, string>)[plats] ?? plats}`)), ...tak);
   }
 
   /** Varför ett klick på instrumenten inte ger order nu, eller null: de står i centralen. */

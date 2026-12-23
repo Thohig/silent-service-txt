@@ -1281,17 +1281,20 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         inget sagt."""
         heard, self._entry_heard = self._entry_heard or [], None
         dirs: list[list] = []           # [bäring, nivå, säker]
+        group = []                      # riktningen varje ping räknades till
         for b, rl, sure in heard:
             got = next((x for x in dirs if abs(angle_diff(b, x[0])) <= FAR_SAME_DEG), None)
             if got is None:
-                dirs.append([b, rl, sure])
+                dirs.append(got := [b, rl, sure])
             else:
                 got[1], got[2] = max(got[1], rl), got[2] and sure
+            group.append(got)
         if not dirs:
             return
         dirs.sort(key=lambda x: x[0])
         sure = all(x[2] for x in dirs)
-        self._far_told = [[x[0], x[1], self.now] for x in dirs]
+        # varje hörd bäring är sagd, inte bara riktningens första: en eskort i riktningens kant blev annars "ny" av bruset
+        self._far_told = [[b, x[1], self.now, x[0]] for (b, _, _), x in zip(heard, group)]
         self.say("sonar.ping.summary", {"bearings": [round(x[0]) for x in dirs], "sure": sure},
                  kind="contact", quality=Quality.GOD if sure else Quality.OSAKER)
         self._suggest_layer()
@@ -1320,14 +1323,19 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         got = min((x for x in told if abs(angle_diff(ev.bearing, x[0])) <= FAR_SAME_DEG),
                   key=lambda x: abs(angle_diff(ev.bearing, x[0])), default=None)
         if got is None:
-            told.append([ev.bearing, ev.rl, self.now])
+            told.append([ev.bearing, ev.rl, self.now, ev.bearing])
             self.say("sonar.ping.first", {**d, "far": True, "sure": sure}, kind="contact",
                      quality=Quality.GOD if sure else Quality.OSAKER)
             self._suggest_layer()
             return
-        got[2] = self.now                   # bäringen står kvar: pingar strax utanför skulle annars dra den med sig
+        # hela riktningen (bäringarna som sades som en, x[3]): bruset gör att nästa ping kan ligga närmast en annan av dem.
+        # Bäringarna står kvar: pingar strax utanför skulle annars dra dem med sig
+        same = [x for x in told if x[3] == got[3] or abs(angle_diff(ev.bearing, x[0])) <= FAR_SAME_DEG]
+        for x in same:
+            x[2] = self.now
         if ev.rl >= got[1] + FAR_STRONGER_DB:
-            got[1] = ev.rl
+            for x in same:
+                x[1] = max(x[1], ev.rl)
             self.say("sonar.ping.stronger", {**d, "sure": sure}, kind="contact",
                      quality=Quality.GOD if sure else Quality.OSAKER)
             self._suggest_layer()

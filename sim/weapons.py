@@ -410,8 +410,8 @@ def _detonate(world: World, t: Torpedo, target: Vessel | None) -> None:
                              t.id, world.time))
         world.mission["nuclear_used"] = True
         world.mission.setdefault("nuclear_t", world.time)
-        if world.epoch is not None:                 # världens epok slutar (7.8): vem som gjorde det
-            world.mission.setdefault("nuclear_by", t.owner_id)
+        if world.epoch is not None and t.owner_id is not None:      # världens hav (V1): skyttens patrull slutar
+            world.mission.setdefault("nuclear_by", {}).setdefault(t.owner_id, world.time)
         for v in world.contacts:
             if v.side != "own" and v.is_ship and not v.sunk and \
                     distance(ts.x, ts.y, v.state.x, v.state.y) <= t.spec.kill_radius_nm:

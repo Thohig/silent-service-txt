@@ -44,6 +44,7 @@ BACKUPS = 12                        # säkerhetskopior per område
 BACKUP_EVERY_S = 3600.0             # verklig tid mellan två kopior när området sparas
 BACKUP_OPEN_GAP_S = 600.0           # en kopia när området öppnas, om den senaste är äldre än så
 MARK_COPIES = 20                    # kopior vid markeringarna (`fel`) per område
+REBUILT_KEPT = 3                    # filerna från före de senaste ombyggnaderna (V2) per område
 ARCHIVED_EPOCHS = 3                 # avslutade epoker per område som står kvar i arkivet
 
 _GZIP = b"\x1f\x8b"
@@ -190,6 +191,16 @@ class Store:
             return None
         return s if isinstance(s, dict) else None
 
+    def posts(self) -> list:
+        """Båtarna som lämnat området och inte kvitterats (`Area.posts`), ur filen själv: för ett läge utan dem."""
+        for path in self.candidates():
+            try:
+                raw = read(path)
+            except READ_ERRORS:
+                continue
+            return list(raw["posts"]) if isinstance(raw, dict) and isinstance(raw.get("posts"), list) else []
+        return []
+
     def older_backup(self) -> Path | None:
         """Den nyaste kopian som inte är huvudfilen som den står (`k114-admin starta-om` utan kopia): att spara tar en
         kopia om den senaste är äldre än `BACKUP_EVERY_S`, och den nyaste kopian är då ofta samma hav som huvudfilen.
@@ -253,6 +264,22 @@ class Store:
         self.archive.mkdir(parents=True, exist_ok=True)
         dst = self.archive / f"{self.key}-{why}-{_stamp(self.now())}{''.join(path.suffixes)}"
         os.replace(path, dst)
+        return dst
+
+    def keep_rebuilt(self) -> Path | None:
+        """Huvudfilen från före en ombyggnad (V2, `omrade.Area._rebuild`) till arkivet (`<nyckel>-ombyggd-<tid>`), de
+        `REBUILT_KEPT` senaste. En länk: filen står kvar och gäller tills det nya havet är skrivet."""
+        src = next(iter(self.files()), None)
+        if src is None:
+            return None
+        self.archive.mkdir(parents=True, exist_ok=True)
+        dst = self.archive / f"{self.key}-ombyggd-{_stamp(self.now())}{''.join(src.suffixes)}"
+        try:
+            os.link(src, dst)
+        except OSError:
+            shutil.copy2(src, dst)
+        for p in sorted(self.archive.glob(f"{self.key}-ombyggd-*"))[:-REBUILT_KEPT]:
+            p.unlink(missing_ok=True)
         return dst
 
     def epochs(self) -> list[int]:

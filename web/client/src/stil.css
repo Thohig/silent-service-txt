@@ -1416,6 +1416,11 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .startmeny.telefon .kropp > .tillbaka { flex: none; margin-bottom: 6px; background: none; color: var(--m-ink); border-color: var(--m-rule); }
 .startmeny.telefon .sida .rad { flex-wrap: wrap; }
 .startmeny.telefon .sida .rad button { width: 100%; white-space: normal; line-height: 1.2; }
+/* liggande: svaren bredvid varandra, och kvar längst ned medan texten rullar */
+@media (orientation: landscape) {
+  .startmeny.telefon .sida.inledning > .rad { position: sticky; bottom: 0; flex-wrap: nowrap; background: var(--m-bg); }
+  .startmeny.telefon .sida.inledning > .rad button { flex: 1; width: auto; padding: 4px 8px; font-size: 14px; }
+}
 .startmeny.telefon .handbok .rutnat { grid-template-columns: minmax(0, 1fr); }
 .startmeny.telefon .handbok .rutnat > span { margin-bottom: .6em; overflow-wrap: anywhere; }
 .startmeny.telefon .handbok .ordlista { grid-template-columns: auto minmax(0, 1fr); font-size: 13px; }

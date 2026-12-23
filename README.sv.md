@@ -47,19 +47,20 @@ Allt spel sker på spelets server. Välj ett hav i menyn, så är du ombord dire
 - **Barents hav – under isen**: Nord-3 under packisen, med amerikanska atomubåtar.
 - **Norska havet**: NATO:s styrkor mot Nordnorge, konvojer när kriget kommer, och jaktubåtar akterut.
 
-Varje hav har en epok i taget, med sin egen första dag i oktober 1962: Clyde den 20, i fred, Barents hav den 24, Karibien
-den 26 och Norska havet den 27, i kris. Karantänen kom den 22 och kriget kommer den 28. Skjuter
-kaptenerna skarpt kan det gå fortare, men aldrig på ett enda skott, och den som skjuter i fred utan att vara angripen
-kallas hem och får vänta på en ny båt. Epoken slutar en vecka efter krigsutbrottet, eller genast om någon avfyrar en
-kärnladdning. Sedan börjar havet om på sin första dag, och menyn säger hur den förra epoken slutade.
+Haven hör ihop: samma läge i alla fyra. Världen börjar den 21 oktober 1962 i fred. Karantänen kommer den 22 och kriget den 28.
+Skjuter kaptenerna skarpt kan det gå fortare, i vilket hav det än är, men aldrig på ett enda skott, och den som skjuter i fred utan
+att vara angripen, eller avfyrar en kärnladdning, kallas hem och får vänta på en ny båt. Världen slutar en vecka efter
+krigsutbrottet. Då kallas alla båtar hem, en ny värld börjar, och menyn säger hur den förra slutade.
 
 Havet går vidare också när du inte är ombord. Upp till åtta kaptener, en båt var, i samma hav, och tolv i alla haven; konvojer, styrkor och
 fiendens jakt går efter sin egen tidtabell, och staben ger order ur läget. Patrullen är två dygn från det du går in. Menyn
-visar havets dygn och datum, hur många kaptener som är inne och om havet eller världen är full. Ingen inloggning:
+visar världens datum och läge, hur många kaptener som är inne och om havet eller världen är full. Ingen inloggning:
 webbläsaren minns din båt (en slumpad nyckel, inga personuppgifter), och kommer du tillbaka ligger båten där du lämnade
 den. Loggar du ut tar starpom befälet en stund, sedan väntar båten utanför havet. Är havet fullt kan platsen gå till en
 annan kapten när du varit borta i mer än ett dygn; menyn säger det, och du får en ny båt. Med andra kaptener i havet går tiden
-högst i tid 10; ensam går sömnen och mässen fortare. Ett hav går sju dygn och börjar sedan om, och menyn säger det.
+högst i tid 10; ensam går sömnen och mässen fortare. Ligger ditt hav främst i världen och någon annan är med går det också högst i tid 10,
+så att de andra hinner ikapp. Har ingen varit i havet på åtta timmar kan staben ha flyttat er till världens dag: båten är som du
+lämnade den, men plotten och uppgiften börjar om. Starpom säger det när du kommer ombord.
 
 **En båt åt gången.** Väljer du ett annat hav medan du har en båt ute frågar menyn en gång om du lämnar den; platsen blir
 då ledig, och det går inte att ångra. Vill du ta med båten går du dit med den (Överfarten). Den som sänkts eller gått hem

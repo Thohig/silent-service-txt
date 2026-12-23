@@ -184,6 +184,11 @@ class Replay:
             if not self.quiet and (self.only is None or n in self.only):
                 self.out(f"{self.prefix(n)} RUM lyft till tid {value}")
             return
+        if kind in ("varlden", "varldsslut"):       # V1: världens läge ur lobbyn, och dess slut
+            room.world_state(value) if kind == "varlden" else room.end_world()
+            if not self.quiet:
+                self.out(f"{self.prefix(0)} RUM {kind}" + (f" {value['lage']}" if kind == "varlden" else ""))
+            return
         seat: Seat = room.seats[n]
         game = room.games[n]
         if kind == "order":

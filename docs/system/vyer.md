@@ -277,7 +277,7 @@ först och klienten under "I klienten".
   (`RoomsView.lines`, tonen dim/warn/alarm), en kursiv rad med det man märker och hör (`senses`: lutning över 8°, knak,
   turbinen eller smygmotorn, mörkret, sjön, tystnaden, starka pingar, sjunkbomber, propellrar, eget skott; aldrig bäringar
   eller siffror), vem som har befälet, och telefonen: vakthavandes kallelse (`call`) eller starpoms samtal. Hytten
-  (`cabin`) och mässen (`mess`) är avdelning 2: i hytten almanackan, repeatrarna och dörren som rader, ERT BESLUT som en
+  (`cabin`) och mässen (`mess`) är avdelning 2: i hytten almanackan (`StatusSnapshot.date`, "2 november"), repeatrarna och dörren som rader, ERT BESLUT som en
   lapp, Enter svarar när det ringer; i mässen kortbordet (duken, motspelarnas baksidor med ◆ anfaller och ◇ försvarar,
   leken med trumfen, omgångens par, handen numrerad, turen och givarna) med färgerna `--h-*`. Under en överfart
   lappen om resan. Kärnan är `Station.room_items(at)` → `Game.rooms()` (`sim/rooms.py`; se `docs/system/besattning.md`).

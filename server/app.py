@@ -72,6 +72,7 @@ from .overgivna import Abandoned
 from .sparande import hold_lobby_lock
 from .sparrar import Ban, BanError, Bans, normalize
 from .spelare import NO_KEY, owner, valid_key
+from .varldslaget import WorldState
 from .lobby import Lobby, LobbyError
 
 PREFIX = "/k114"
@@ -101,10 +102,11 @@ class HasBoat(LobbyError):
     """Spelaren har redan en båt i ett annat hav (H2). Klienten frågar honom en gång, och går in igen med `lamna`: området
     han lämnar den i, och de han svarat om förut."""
 
-    def __init__(self, area: str, name: str, crossing: bool) -> None:
+    def __init__(self, area: str, name: str, crossing: bool, epoch: int | None = None) -> None:
+        """epoch: världen båten är i (V2): menyn minns den, och ser när den världen slutat. None: ett hav för sig."""
         super().__init__(f"ni har redan en båt i {AREA_NAMES.get(area, area)}: {name}"
                          + (", på väg dit" if crossing else ""))
-        self.has = {"omrade": area, "bat": name, "pavag": crossing}
+        self.has = {"omrade": area, "bat": name, "pavag": crossing, **({"epok": epoch} if epoch is not None else {})}
 
 
 class LostPlace(LobbyError):
@@ -183,11 +185,15 @@ class Server:
         self.origins = origins
         self.conns: dict[Seat, ServerConnection] = {}
         root = data if data is not None else data_dir()
+        self.events = EventLog(Path(root), handelser.LOBBY)
+        self.crossings = Crossings(root)            # båtarna på väg mellan områdena (7.7)
+        # den gemensamma världen (V1): före haven, för första gången kopierar den undan dem och överfarterna
+        self.world = WorldState(Path(root), [k for k in world_areas() if k != HARBOR], log=self.events.write,
+                                crossings=self.crossings)
         self.areas = Areas(root, self._deliver, rng=random.Random(seed), recalled=self._recalled, departed=self._departed, arrived=self._arrived,
                            taken=self._taken, moved=self._moved, barred=lambda h: self.bans.moved_until(h),
-                           same=lambda h: self.guard.same(h))
+                           same=lambda h: self.guard.same(h), world=self.world)
         self.abandoned = Abandoned(root)            # de som förlorat sin plats och inte fått veta det (7.10)
-        self.crossings = Crossings(root)            # båtarna på väg mellan områdena (7.7)
         self._entering: dict[int, tuple[str, str, str | None, dict]] = {}   # anslutningen → området, nyckeln, kortet, överfarten
         self.harbor = ClosedHarbor(root)            # hamnen från 7.6, stängd utom i verkstaden (H2)
         if not harbor_open():
@@ -211,7 +217,6 @@ class Server:
         self.bans = Bans(self.root)                 # spärrlistan (planens A2): överlever en omstart
         self.recalls = Recalls(self.root)           # hemkallade för en sänkt egen båt (planens A3): också
         self._area_closed: set[int] = set()         # anslutningarna i områdena som området självt stängt (A3)
-        self.events = EventLog(self.root, handelser.LOBBY)
         self.who: dict[ServerConnection, dict] = {}  # anslutningarna: adressens hash, och i världen ägaren och området
         self._kicked: set[int] = set()              # anslutningarna i områdena som `k114-admin sparka` tog ut
         self._noted: dict[tuple[str, str], float] = {}
@@ -472,9 +477,13 @@ class Server:
         out = []
         for k in world_areas():
             if k != key and (name := await self.areas.boat_of(k, me)) is not None:
-                out.append(HasBoat(k, name, False))
-        out += [HasBoat(p["bag"]["to"], p["bag"]["name"], True) for p in self.crossings.of(me) if p["bag"]["to"] != key]
+                out.append(HasBoat(k, name, False, self._world_number(k)))
+        out += [HasBoat(p["bag"]["to"], p["bag"]["name"], True, self.world.number) for p in self.crossings.of(me) if p["bag"]["to"] != key]
         return out
+
+    def _world_number(self, key: str) -> int | None:
+        """Världen som en båt i havet hör till: den förra medan kaptenerna där spelar klart. Hamnen är ingen del av den."""
+        return None if key not in self.world.areas else self.world.number - self.areas.in_old_world(key)
 
     async def _lost_place(self, me: str, key: str, elsewhere: list[HasBoat]) -> None:
         """Har spelarens plats gått till en annan medan han var borta (7.10) får han veta det i stället för en ny båt. Har han
@@ -501,11 +510,14 @@ class Server:
         inte förlorat något."""
         me = owner(player)
         why = self.harbor.why(me)
+        if why is None and not self.areas.in_old_world(key):        # hans värld är slut (V1): han får veta det med den nya båten
+            why = self.world.why(me)
         area = await self.areas.enter(key, c, player, addr, chart, None, why, offers, tell=not leaves,
                                       check=None if leaves else lambda: self._still_there(me, key))
         try:
             if (leaves or why is not None) and await self.areas.boat_of(key, me) is not None:
                 self.harbor.told(me)
+                self.world.told(me)
                 await self._give_up(me, leaves)
         except BaseException:                       # anslutningen är inne: den går ut som vanligt
             await self.areas.leave(area, c, False)
@@ -590,6 +602,11 @@ class Server:
             pass
 
     def _arrived(self, id: str) -> None:
+        if (post := self.crossings.posts.get(id)) is not None:
+            if self.areas.in_old_world(post["bag"]["to"]):      # världen slutade medan havet lästes in: båten går med den
+                self.world.lost(post["owner"])
+            else:
+                self.world.told(post["owner"])      # båten finns kvar, fast världen den lämnade är slut (V1)
         self.crossings.arrived(id)
         for c, (crossing, key, me, leaves) in list(self._leaving.items()):
             if crossing == id:

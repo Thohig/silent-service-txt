@@ -151,7 +151,9 @@ class Crossings:
         """Det klienten får medan båten är på väg: inget om vad som hänt i passet, det säger starpom framme."""
         b = post["bag"]
         return json.dumps({"overfart": {
-            "fran": b["from"], "till": b["to"], "bat": b["name"], "dygn": math.ceil(b["hours"] / 24.0),
+            "fran": b["from"], "till": b["to"], "bat": b["name"],
+            # för en sida som laddades före V2 (samma PROTOCOL): den räknar resans dygn. Tas bort en utläggning senare
+            "dygn": math.ceil(b["hours"] / 24.0),
             "resa_s": round(max(1.0, post["due"] - post["left"]), 1), "kvar_s": round(self.left_s(post), 1),
             **({"omplacerad": {"omrade": b["from"], "till": b["moved"]}} if b.get("moved") else {}),      # A4
             "vantar": waiting is not None, "rader": trip_lines(b, waiting)}}, ensure_ascii=False)

@@ -15,9 +15,10 @@ from server.omrade import (BOATS, RESTART_AFTER_S, SEA_ENDING, SEA_OVER, VERSION
 from server.spelare import new_key, owner
 from sim.area import AREAS, Event
 from sim.enemy import DestroyerAI
-from sim.epok import (CRISIS, CRISIS_AT, CRISIS_FLOOR, DEFENCE_S, EPOCH_AREAS, INCIDENT_GAP_S, PEACE, WAR, WAR_AT, WAR_LASTS_S, Epoch,
-                      next_start, phase_on)
+from sim.epok import (CHAIN_S, CRISIS, CRISIS_FLOOR, CRISIS_W, DEFENCE_S, END_W, EPOCH_AREAS, INCIDENT_GAP_S, PEACE, WAR, WAR_LASTS_S,
+                      WAR_W, Epoch, local_time, next_start, phase_on, tips)
 from sim.game import Game
+from sim.ownship import boat_name, home_names
 from sim.scenario.varld import PEACE_ORDERS, world_patrol_room
 from sim.sea import Sea
 from sim.weapons import (MK37, TORPEDO_TYPES, DepthCharge, Torpedo, _step_charges, launch_enemy_torpedo,
@@ -25,8 +26,8 @@ from sim.weapons import (MK37, TORPEDO_TYPES, DepthCharge, Torpedo, _step_charge
 
 ROOT = Path(__file__).resolve().parents[1]
 SHARP = TORPEDO_TYPES["53-61"]
-# kaptenens beslut 2026-12-22 (K1): (dagen, läget då epoken börjar, dygnen i havet)
-STARTS = {"clyde": (20, PEACE, 15), "nord3": (24, CRISIS, 12), "karibien": (26, CRISIS, 10), "norska": (27, CRISIS, 9)}
+# världens start (V1): den 21 oktober 19.00 UTC, i fred; klockslaget är havets eget
+STARTS = {"clyde": "20.00", "nord3": "19.40", "karibien": "14.16", "norska": "19.08"}
 
 
 def _sea(key="karibien", boats=3, seed=3):
@@ -67,79 +68,54 @@ def test_only_the_servers_seas_have_an_epoch():
 
 
 @pytest.mark.parametrize("key", WORLD_AREAS)
-def test_every_sea_starts_on_its_own_day_and_follows_the_calendar(key):
-    day, phase, days = STARTS[key]
+def test_every_sea_starts_when_the_world_does_and_follows_the_calendar(key):
     sea, games, th = _sea(key)
     w, ep, order = sea.world, sea.world.epoch, games[0].secret_order
-    assert (ep.start, ep.day(0), ep.phase) == (f"{day} OKTOBER 1962", day, phase)
-    assert not th.at_war and not games[0].scenario.at_war and w.env.date == (1962, 10, day)
-    assert f"DATUM: {day} OKTOBER 1962" in order and f"1. {phase.upper()}." in order
-    assert "SJÄLVFÖRSVAR" in order and w.sea_end == ep.at(WAR_AT) + WAR_LASTS_S
-    if phase == PEACE:
-        _step(w, th, ep.at(CRISIS_AT) - 10)
-        assert ep.phase == PEACE
-        _step(w, th, ep.at(CRISIS_AT))
-        assert all(any("KARANTÄN" in t for t in _news(th, g.boat)) for g in games)
+    assert (ep.start, ep.day(0), ep.phase, ep._clock(0), ep.base_s) == ("21 OKTOBER 1962", 21, PEACE, STARTS[key], 0)
+    assert not th.at_war and not games[0].scenario.at_war and w.env.date == (1962, 10, 21)
+    assert games[0].start_clock == ep.clock0 == EPOCH_AREAS[key].start_clock
+    assert "DATUM: 21 OKTOBER 1962" in order and "1. FRED." in order
+    assert "SJÄLVFÖRSVAR" in order and w.sea_end == END_W == ep.at_phase(WAR) + WAR_LASTS_S
+    _step(w, th, CRISIS_W - 10)
+    assert ep.phase == PEACE
+    _step(w, th, CRISIS_W)
+    assert all(any("KARANTÄN" in t for t in _news(th, g.boat)) for g in games)
     assert ep.phase == CRISIS and not th.at_war and th.readiness.floor == CRISIS_FLOOR
-    _step(w, th, ep.at(WAR_AT) - 10)
+    _step(w, th, WAR_W - 10)
     assert ep.phase == CRISIS
-    _step(w, th, ep.at(WAR_AT))
+    _step(w, th, WAR_W)
     assert ep.phase == WAR and th.at_war and all(any("KRIG MED USA" in t for t in _news(th, g.boat)) for g in games)
     assert all(ai.roe == "lethal" for ai in w.ais if isinstance(ai, DestroyerAI))
     assert [s["boats"] for s in ep.steps] == [[], []]
     assert not any("SKARPA SKOTT" in t for t in _news(th, games[0].boat))       # kalendern, ingen har skjutit
     rows = ep.debrief(games[0].scenario, "epoch_over", w.outcome or {})
-    assert [(r["phase"], r["day"], r["clock"]) for r in rows["epoch"]] == [("kris", 22, "19.00"), ("krig", 28, "06.30")]
-    assert f"börjar om den {day} oktober, i {phase}" in rows["text"]
+    assert [(r["phase"], r["day"], r["clock"]) for r in rows["epoch"]] == [
+        ("kris", 22, STARTS[key]), ("krig", local_time(key, WAR_W)[0], ep._clock(WAR_W))]
+    assert "börjar om den 21 oktober, i fred" in rows["text"]
     # krigets händelser kommer på samma dagar och klockslag som i krisens kalender (3.13)
     for c in AREAS[key].crisis:
         t = next(t for t, name, _ in ep.due if name == c.name)
-        assert (ep.day(t), (ep.adef.start_clock + t) % 86400) == (c.day, c.clock)
+        assert (ep.day(t), (ep.clock0 + t) % 86400) == (c.day, c.clock)
     assert w.sea_end == ep.horizon()
 
 
-@pytest.mark.parametrize("key", [k for k, (_, phase, _) in STARTS.items() if phase == CRISIS])
-def test_a_sea_that_starts_in_the_crisis_has_it_from_the_first_second_and_no_old_telegrams(key):
-    sea, games, th = _sea(key)
-    w, ep, order = sea.world, sea.world.epoch, " ".join(games[0].secret_order.split())
-    assert th.readiness.at(0) == CRISIS_FLOOR and w.mission["crisis"][0] == "kris"
-    assert "USA SATTE KUBA I KARANTÄN DEN 22 OKTOBER" in order and "LUGNT" not in order
-    assert all(len(line) <= 60 for line in games[0].secret_order.splitlines())
-    for g in games:
-        for _ in range(60):
-            g.tick()
-    for t in (3600, 12 * 3600):
-        _step(w, th, t)
-        texts = [m.text for g in games for m in th.pending(w, g.boat)]
-        assert not any("KARANTÄN" in x for x in texts), texts
-    for i in range(3):
-        sea.rest(i)
-    sea.wake(1, fresh=True)                                 # den som går in ett halvt dygn senare
-    assert "DEN 22 OKTOBER" in " ".join(games[1].secret_order.split())
-    assert not any("KARANTÄN" in m.text for m in th.pending(w, games[1].boat))
-
-
-def test_the_quarantine_line_is_already_there_in_the_caribbean():
-    sea, games, th = _sea("karibien")
-    line = (24.0, 46.0, 60.0, 46.0)
-    assert th.line == line and sea.world.mission["crisis"] == ["kris", "karantänlinjen"] and not sea.world.epoch.due
-    ships = [v.state for p in th.pickets for v in p.vessels]
-    assert len(ships) == 2 and all(line[0] <= s.x <= line[2] and s.y == line[1] for s in ships)     # på plats
-    assert all(ai.roe == "signal" and ai.practice_counts is False for p in th.pickets for ai in p.ais)
-    assert "KARANTÄNLINJEN" in games[0].secret_order
-    wp = games[0].knowledge.waypoints["blockadlinjen"]
-    assert (wp.x, wp.y, wp.sigma0) == (42.0, 46.0, 18.0)
-    for key in ("nord3", "norska", "clyde"):
-        sea, games, th = _sea(key)
-        assert th.line is None and "KARANTÄNLINJEN" not in games[0].secret_order
-        assert "blockadlinjen" not in games[0].knowledge.waypoints
+def test_the_same_moment_has_one_utc_time_in_every_sea():
+    """Haven byter läge i samma ögonblick, var och en med sin klocka."""
+    for key in WORLD_AREAS:
+        ep = Epoch.begin(key)
+        assert ep.at_phase(CRISIS) == CRISIS_W and ep.at_phase(WAR) == WAR_W and ep.horizon() == END_W
+        day, clock = local_time(key, 0)
+        assert (ep.day(0), ep.clock0) == (day, clock)
+    assert phase_on(0) == PEACE and phase_on(CRISIS_W - 1) == PEACE and phase_on(CRISIS_W) == CRISIS
+    assert phase_on(WAR_W - 1) == CRISIS and phase_on(WAR_W) == WAR
+    assert next_start() == ("21 oktober", PEACE)
 
 
 def test_a_new_boat_gets_the_line_where_it_is_now():
     from sim.scenario.varld import renewed_boat
     sea, games, th = _sea("karibien")
     w = sea.world
-    w.time = 3 * 86400
+    w.time, w.epoch.phase = 3 * 86400, CRISIS
     th.line = (20.0, 22.0, 60.0, 22.0)                      # flyttad den 29
     _, sc = renewed_boat(games[0].scenario, random.Random(1), 0, old=games[0].boat)
     assert [k for k in sc.known_positions if k[0] == "blockadlinjen"] == [("blockadlinjen", 40.0, 22.0, 20.0, w.time)]
@@ -149,14 +125,18 @@ def test_a_boat_nobody_has_had_gets_the_line_where_it_is_when_it_goes_in():
     for seed in (3, 4, 5):
         sea, games, th = _sea("karibien", seed=seed)
         w = sea.world
+        assert th.line is None and "KARANTÄNLINJEN" not in games[0].secret_order       # i fred finns ingen
         for i in range(3):
             sea.rest(i)
-        w.time = 29 * 3600                                  # linjen ligger kvar: samma märke, med orderns datum
+        for t in (CRISIS_W, w.epoch.at((24, 10 * 3600))):
+            _step(w, th, (t // 30 + 1) * 30)
         sea.wake(1, fresh=True)
         wp = games[1].knowledge.waypoints["blockadlinjen"]
-        assert (wp.x, wp.y, wp.t, wp.source) == (42.0, 46.0, w.time, "order")
+        assert (wp.x, wp.y, wp.sigma0, wp.t, wp.source) == (42.0, 46.0, 18.0, w.time, "order")
+        assert "KARANTÄNLINJEN" in games[1].secret_order
+        _step(w, th, WAR_W)
         for when in ((28, 24000), (28, 30000), (28, 45000), (29, 3600), (29, 46000)):
-            _step(w, th, (w.epoch.at(when) // 30 + 1) * 30)
+            _step(w, th, max(w.time, (w.epoch.at(when) // 30 + 1) * 30))
         assert th.line == (20.0, 22.0, 60.0, 22.0)          # flyttad av epokens kalender
         w.time += 3600
         sea.wake(2, fresh=True)
@@ -164,24 +144,13 @@ def test_a_boat_nobody_has_had_gets_the_line_where_it_is_when_it_goes_in():
         assert (wp.x, wp.y, wp.sigma0, wp.t, wp.source) == (40.0, 22.0, 20.0, w.time, "order")
 
 
-def test_the_start_day_is_the_areas_and_never_in_the_war():
-    assert {k: (int(a.date.split()[0]), phase_on(a.date, a.start_clock)) for k, a in EPOCH_AREAS.items()} == \
-        {k: v[:2] for k, v in STARTS.items()}
-    assert next_start("karibien") == ("26 oktober", CRISIS)
-    assert phase_on("22 OKTOBER 1962", 19 * 3600 - 1) == PEACE and phase_on("22 OKTOBER 1962", 19 * 3600) == CRISIS
-    with pytest.raises(ValueError):
-        phase_on("28 OKTOBER 1962", 7 * 3600)
-
-
 @pytest.mark.parametrize("key", WORLD_AREAS)
-def test_the_menu_says_how_the_sea_starts(key, tmp_path):
-    from server.omrade import AREA_MENU, FROM_CRISIS, FROM_PEACE, sea_date, sea_day
-    day, phase, days = STARTS[key]
-    about = AREA_MENU[key][2]
-    assert about.endswith((FROM_PEACE if phase == PEACE else FROM_CRISIS).format(day=day))
+def test_the_menu_says_how_the_world_starts(key, tmp_path):
+    from server.omrade import AREA_MENU, FROM_PEACE, sea_date, sea_day
+    assert AREA_MENU[key][2].endswith(FROM_PEACE)
     r = next(r for r in _status(tmp_path).status()["omraden"] if r["nyckel"] == key)
-    assert r["nasta"] == {"datum": f"{day} oktober", "lage": phase} and r["datum"] == f"{day} oktober"
-    assert sea_date(key, 0) == f"{day} oktober" and sea_day(key, Epoch.begin(key).horizon() - 1) == days + (key == "clyde")
+    assert r["nasta"] == {"datum": "21 oktober", "lage": PEACE} and r["datum"] == "21 oktober"
+    assert sea_date(key, 0) == "21 oktober" and sea_day(key, Epoch.begin(key).horizon() - 1) == 15
 
 
 @pytest.mark.parametrize("key", STARTS)
@@ -190,19 +159,16 @@ def test_two_captains_tip_the_sea_to_its_next_phase_from_the_start(key):
     w, ep = sea.world, sea.world.epoch
     _shoot(w, games[0].boat, 10)
     _step(w, th, 10)
-    assert ep.phase == STARTS[key][1]                       # ett skott aldrig
+    assert ep.phase == PEACE                                # ett skott aldrig
     _shoot(w, games[1].boat, 20)
     _step(w, th, 20)
-    assert ep.phase == (CRISIS if STARTS[key][1] == PEACE else WAR) and ep.steps[-1]["t"] == 20
+    assert ep.phase == CRISIS and ep.steps[-1]["t"] == 20
 
 
-def test_the_calendar_in_the_sea_follows_the_date():
-    """Månen, ljuset och krigets händelser: tiden från starten till kriget är havets egen."""
-    left = {k: Epoch.begin(k).at(WAR_AT) / 3600 for k in STARTS}
-    assert left == {"clyde": 7 * 24 + 9, "nord3": 4 * 24 + 4.5, "karibien": 48, "norska": 24}
+def test_the_calendar_in_the_sea_covers_the_whole_world():
     for key in STARTS:
         sea, games, th = _sea(key, boats=2)
-        assert max(e.t for e in th.calendar.events) > sea.world.epoch.at(WAR_AT)
+        assert max(e.t for e in th.calendar.events) > WAR_W
         assert not any(e.kind == "kris" for e in th.calendar.events)        # krisen är epokens, inte kalenderns
 
 
@@ -211,11 +177,13 @@ def test_a_sea_saved_with_the_old_start_keeps_its_days():
     sea, games, th = _sea("karibien")
     state = json.loads(json.dumps(sea.to_state()))
     (raw,) = [o["s"] for o in state["objects"] if o["c"] == "sim.epok:Epoch"]
-    del raw["start"]
+    for k in ("start", "start_clock", "led", "defended"):
+        del raw[k]
     raw |= {"phase": PEACE, "phase_t": 0}
     ep = Sea.from_state(state).world.epoch
     assert (ep.start, ep.day(0), ep.adef.date, ep.phase) == ("20 OKTOBER 1962", 20, "20 OKTOBER 1962", PEACE)
-    assert ep.at(WAR_AT) == 8 * 86400
+    assert ep.clock0 == AREAS["karibien"].start_clock and not ep.led
+    assert ep.at((28, ep.clock0)) == 8 * 86400
 
 
 @pytest.mark.parametrize("key", WORLD_AREAS)
@@ -223,13 +191,13 @@ def test_a_war_tipped_early_keeps_the_calendars_order_and_distances(key):
     for hour in (1, 7, 9, 14, 19, 23):
         sea, _, th = _sea(key, boats=2)
         w, ep = sea.world, sea.world.epoch
-        now = w.time = max(1, ep.at((max(21, ep.day(0)), hour * 3600)))
+        now = w.time = max(1, ep.at((22, hour * 3600)))
         ep._begin(w, th, WAR, [])
         cal = sorted((c.day * 86400 + c.clock, c.name) for c in ep.events(WAR))
         assert [n for _, n, _ in ep.due] == [n for _, n in cal], hour
         assert {t - c for (t, _, _), (c, _) in zip(ep.due, cal)} == {ep.due[0][0] - cal[0][0]}
         assert now <= ep.due[0][0] < now + 86400 + 24 * 3600
-        assert (ep.adef.start_clock + ep.due[0][0]) % 86400 == cal[0][0] % 86400      # samma klockslag
+        assert (ep.clock0 + ep.due[0][0]) % 86400 == cal[0][0] % 86400      # samma klockslag
 
 
 def test_a_destroyer_holding_b36_down_when_the_war_comes_gets_the_wars_orders_afterwards():
@@ -256,9 +224,8 @@ def test_a_destroyer_holding_b36_down_when_the_war_comes_gets_the_wars_orders_af
 
 def test_the_quarantine_line_is_drawn_in_the_crisis_and_the_blockade_in_the_war():
     sea, games, th = _sea()
-    w, ep = sea.world, Epoch("karibien")                    # som i 7.8: havet började den 20 oktober
-    w.epoch, th.line, th.pickets, w.mission["crisis"] = ep, None, [], []
-    _step(w, th, ep.at(CRISIS_AT))
+    w, ep = sea.world, sea.world.epoch
+    _step(w, th, CRISIS_W)
     _step(w, th, ep.at((24, 10 * 3600)))
     assert th.line is not None and w.mission["crisis"] == ["kris", "karantänlinjen"]
     assert any("KARANTÄNLINJEN" in m.text and "{" not in m.text for m in th.pending(w, games[0].boat))
@@ -291,28 +258,33 @@ def test_two_captains_tip_it_and_the_telegram_and_the_debrief_say_so():
     _step(w, th)
     assert ep.phase == CRISIS and set(ep.steps[0]["boats"]) == {a.id, b.id, c.id}
     assert all(any("SKARPA SKOTT HAR FALLIT" in t for t in _news(th, g.boat)) for g in games)
-    assert not any("B-59" in t or "B-130" in t for g in games for t in _news(th, g.boat))
+    assert not any(boat_name(x.id) in t for x in (a, b, c) for g in games for t in _news(th, g.boat))
     _step(w, th, 1500)
     assert ep.phase == CRISIS                               # det som tippade krisen räknas inte en gång till
     _shoot(w, a, 4000), _shoot(w, c, 4000)
     _step(w, th, 4000)
-    assert ep.phase == WAR and th.at_war and w.sea_end == 4000 + WAR_LASTS_S
+    assert ep.phase == CRISIS                               # spelarna tippar högst ett steg per dygn
+    later = 1000 + CHAIN_S
+    _shoot(w, a, later), _shoot(w, c, later)
+    _step(w, th, later)
+    assert ep.phase == WAR and th.at_war and w.sea_end == min(END_W, later + WAR_LASTS_S)
+    names = [boat_name(b.id) for b in (a, b, c)]
     (kris, krig) = ep.debrief(games[1].scenario, "patrol_end", {})["epoch"]
-    assert (kris["phase"], kris["boats"], kris["shots"], kris["day"]) == ("kris", ["B-59", "B-130", "B-4"], 3, 20)
-    assert (krig["phase"], krig["boats"]) == ("krig", ["B-59", "B-4"])
+    assert (kris["phase"], kris["boats"], kris["shots"], kris["day"]) == ("kris", names, 3, 21)
+    assert (krig["phase"], krig["boats"]) == ("krig", [names[0], names[2]])
     from ui.widgets import epoch_rows
     rows = epoch_rows([kris, krig])
-    assert rows[1][0] == "Kriget kom" and "utlöst av B-59 och B-4 (skarpa skott: 2, sänkta fartyg: 0)" in rows[1][1]
+    assert rows[1][0] == "Kriget kom" and f"utlöst av {names[0]} och {names[2]} (skarpa skott: 4, sänkta fartyg: 0)" in rows[1][1]
 
 
 def test_a_chain_of_three_from_one_captain_tips_it_but_not_spread_over_days():
-    for gap, phase in ((INCIDENT_GAP_S + 60, CRISIS), (13 * 3600, PEACE)):
+    for gap, tipped in ((INCIDENT_GAP_S + 60, True), (13 * 3600, False)):
         sea, games, th = _sea("clyde")
         w, ep, a = sea.world, sea.world.epoch, games[0].boat
         for i in range(3):
             _shoot(w, a, 1000 + i * gap)
             _step(w, th, 1000 + i * gap)
-        assert ep.phase == phase, gap
+        assert any(s["boats"] for s in ep.steps) is tipped, gap      # (krisen den 22 kommer ändå)
 
 
 def test_the_shooter_in_peace_is_called_home_and_the_others_go_on():
@@ -330,7 +302,7 @@ def test_the_shooter_in_peace_is_called_home_and_the_others_go_on():
     assert "B-59" in text and "hem" in text
 
 
-def test_self_defence_is_allowed_but_still_counts_towards_the_chain():
+def test_self_defence_is_allowed_and_does_not_count():
     sea, games, th = _sea("clyde")
     w, ep, a, b = sea.world, sea.world.epoch, games[0].boat, games[1].boat
     w.time = 1000
@@ -342,12 +314,25 @@ def test_self_defence_is_allowed_but_still_counts_towards_the_chain():
     w.time = 2000
     w._check_outcome()
     assert not ep.peace_shots and not w.boat_outcomes       # varken peace_shot eller peace_broken
+    assert not ep.incidents and a.id in ep.defended         # varken skottet eller det det sänkte (V1)
     _shoot(w, b, 2000)
     _step(w, th, 2000)
-    assert ep.phase == CRISIS and set(ep.peace_shots) == {b.id}
+    assert ep.phase == PEACE and set(ep.peace_shots) == {b.id}
     _shoot(w, a, 900 + DEFENCE_S + 10)
     _step(w, th, 900 + DEFENCE_S + 10)
-    assert a.id in ep.peace_shots
+    assert a.id in ep.peace_shots and ep.phase == CRISIS
+
+
+def test_the_rule_the_lobby_and_the_sea_share():
+    from collections import namedtuple
+    E = namedtuple("E", "t who weight")
+    assert not tips([E(0, "A", 1)], 0) and not tips([E(0, "A", 2)], 0)          # en ensam aldrig, inte ens en tung
+    assert not tips([E(0, "A", 1), E(1, "A", 1)], 1)
+    assert len(tips([E(0, "A", 1), E(1, "B", 1)], 1)) == 2 and len(tips([E(0, "A", 1), E(1, "A", 2)], 1)) == 2
+    assert len(tips([E(0, "A", 1), E(1, "A", 1), E(2, "A", 1)], 2)) == 3
+    two = [E(0, "A", 1), E(CHAIN_S, "B", 1)]
+    assert tips(two, CHAIN_S) and not tips(two, CHAIN_S + 1)                    # för gammalt
+    assert not tips(two, CHAIN_S, tipped_t=1) and tips(two, CHAIN_S, tipped_t=0)      # ett steg per dygn
 
 
 def test_a_sharp_charge_or_torpedo_near_is_an_attack_and_a_practice_charge_is_not():
@@ -378,7 +363,8 @@ def test_a_real_shot_from_the_tube_is_seen_as_the_boats():
 def test_in_war_shots_are_no_crime():
     sea, games, th = _sea()
     w, ep, a = sea.world, sea.world.epoch, games[0].boat
-    _step(w, th, ep.at(WAR_AT))
+    _step(w, th, CRISIS_W), _step(w, th, WAR_W)
+    assert ep.phase == WAR
     _shoot(w, a)
     ship = next(v for v in w.contacts if v.side == "enemy")
     ship.sunk, w.mission["sunk_by"] = True, {ship.id: a.id}
@@ -388,43 +374,57 @@ def test_in_war_shots_are_no_crime():
 
 
 # ---------------------------------------------------------------------- slutet
-def test_a_nuclear_shot_ends_the_epoch_for_everyone_and_says_who():
-    sea, games, th = _sea()
-    w, a = sea.world, games[0].boat
-    w.mission |= {"nuclear_used": True, "nuclear_t": 100, "nuclear_by": a.id}
-    w.time = 200
-    w._check_outcome()
-    assert w.outcome["outcome"] == "nuclear" and w.outcome["by"] == a.id
-    assert [g.outcome_key() for g in games] == ["nuclear", "nuclear_other", "nuclear_other"]
-    texts = [w.epoch.debrief(g.scenario, g.outcome_key(), w.outcome)["text"] for g in games]
-    assert all("B-59 har avfyrat en kärnladdning" in t and "börjar om den 26 oktober, i kris" in t for t in texts)
-
-
-def test_a_nuclear_shot_near_a_neutral_ship_is_still_the_nuclear_ending():
+def test_a_nuclear_shot_ends_only_the_shooters_patrol_and_never_tips_alone():
     from sim.weapons import _detonate
     sea, games, th = _sea()
-    w, a = sea.world, games[0].boat
+    w, ep, a = sea.world, sea.world.epoch, games[0].boat
     ship = w.neutral_ships[0]
     w.time = 100
     t = Torpedo("T1", TORPEDO_TYPES["T-5"], ship.state.x + 0.5, ship.state.y, 0.0, 60)
     t.owner_id = a.id
     w.contacts.append(t)
     _detonate(w, t, None)
-    assert ship.sunk and w.mission["sunk_by"][ship.id] == a.id
-    for w.time in range(100, 160):
+    assert ship.sunk and w.mission["sunk_by"][ship.id] == a.id and w.mission["nuclear_by"] == {a.id: 100}
+    _step(w, th)
+    assert ep.phase == PEACE and len(ep.incidents) == 1 and ep.incidents[0].weight == 2
+    for w.time in range(100, 300):
         w._check_outcome()
-    assert w.outcome["outcome"] == "nuclear" and w.outcome["by"] == a.id
-    assert [g.outcome_key() for g in games] == ["nuclear", "nuclear_other", "nuclear_other"]
+    assert w.outcome is None and set(w.boat_outcomes) == {a.id}
+    assert w.boat_outcomes[a.id]["outcome"] == "neutral_sunk" or games[0].outcome_key() == "nuclear"
+    assert not games[1].over
+    _shoot(w, a, 100 + INCIDENT_GAP_S + 10)
+    _step(w, th, 100 + INCIDENT_GAP_S + 10)
+    assert ep.phase == CRISIS                               # tung: två händelser räcker, en aldrig
 
 
-def test_a_neutral_sunk_by_nobody_does_not_hide_the_nuclear_shot():
-    sea, games, _ = _sea()
-    w = sea.world
+def test_a_nuclear_shot_is_never_self_defence():
+    sea, games, th = _sea("clyde")
+    w, ep, a = sea.world, sea.world.epoch, games[0].boat
+    w.time = 1000
+    ep.hit(a.id, 900)
+    t = Torpedo("T1", TORPEDO_TYPES["T-5"], a.state.x, a.state.y, 0.0, 1000)
+    t.owner_id = a.id
+    w.contacts.append(t)
+    assert ep.broke_peace(w, a.id)
+    _step(w, th)
+    assert len(ep.incidents) == 1 and ep.incidents[0].weight == 2 and a.id in ep.peace_shots and ep.phase == PEACE
+    t.done, w.mission["nuclear_by"] = True, {a.id: 1100}
+    for w.time in range(1100, 1300):
+        w._check_outcome()
+    assert w.outcome is None and set(w.boat_outcomes) == {a.id} and w.boat_outcomes[a.id]["outcome"] == "nuclear"
+
+
+def test_the_nuclear_shooter_reads_his_own_ending_and_the_others_play_on():
+    sea, games, th = _sea()
+    w, a = sea.world, games[0].boat
+    w.mission |= {"nuclear_used": True, "nuclear_t": 100, "nuclear_by": {a.id: 100}}
     w.neutral_ships[0].sunk = True                          # ingen av båtarna sänkte det
-    w.mission |= {"nuclear_used": True, "nuclear_t": 100, "nuclear_by": games[1].boat.id}
     for w.time in range(100, 160):
         w._check_outcome()
-    assert w.outcome["outcome"] == "nuclear" and w.outcome["by"] == games[1].boat.id
+    assert w.outcome is None and w.boat_outcomes[a.id]["outcome"] == "nuclear"
+    assert games[0].outcome_key() == "nuclear" and not games[1].over
+    text = w.epoch.debrief(games[0].scenario, "nuclear", w.boat_outcomes[a.id])["text"]
+    assert "B-59 har avfyrat en kärnladdning" in text and "börjar om" not in text
 
 
 def test_the_epoch_ends_a_week_after_the_war():
@@ -443,21 +443,18 @@ def test_the_order_follows_the_epoch_when_a_boat_comes_in(key):
     w, ep = sea.world, sea.world.epoch
     for i in range(3):
         sea.rest(i)
-    if ep.phase == PEACE:
-        _step(w, th, ep.at(CRISIS_AT) + 3600)
-    else:
-        w.time = 3600
+    _step(w, th, CRISIS_W + 3600)
     sea.wake(1, fresh=True)
     order = games[1].secret_order
-    assert ("1. KRIS. USA HAR UTLYST" if key == "clyde" else "1. KRIS. USA SATTE KUBA") in order
-    assert f"DATUM: {max(22, STARTS[key][0])} OKTOBER" in order and "B-130" in order
+    assert "1. KRIS. USA HAR UTLYST" in order                       # samma dag: nyss
+    assert "DATUM: 22 OKTOBER" in order and home_names(key)[1] in order
     assert "LUGNT" not in order and "K-114" not in order and "SJÄLVFÖRSVAR" in order and not games[1].scenario.at_war
     _step(w, th, ep.at((31, 23 * 3600)))
     _step(w, th, ep.at((32, 12 * 3600)))
     sea.wake(2, fresh=True)
     g = games[2]
     assert "1. KRIG" in g.secret_order and "DATUM: 1 NOVEMBER 1962" in g.secret_order and "SJÄLVFÖRSVAR" not in g.secret_order
-    assert g.scenario.at_war and g.scenario.start_day == STARTS[key][0]
+    assert g.scenario.at_war and g.scenario.start_day == 21
     from sim.stations.radio import RadioStation
     assert g.station(RadioStation).hq.at_war
     assert all(len(line) <= 60 for line in g.secret_order.splitlines())
@@ -477,7 +474,7 @@ def test_the_epoch_is_saved_and_goes_on():
     _shoot(w, games[0].boat), _shoot(w, games[1].boat)
     _step(w, th)
     back = Sea.from_state(json.loads(json.dumps(sea.to_state()))).world
-    assert back.epoch == ep and back.epoch.phase == WAR and back.spawners[0].adef is EPOCH_AREAS["karibien"]
+    assert back.epoch == ep and back.epoch.phase == CRISIS and back.spawners[0].adef is EPOCH_AREAS["karibien"]
 
 
 # ---------------------------------------------------------------------- servern
@@ -515,7 +512,7 @@ def test_a_captain_who_stays_is_sent_to_the_menu_after_fifteen_minutes(tmp_path)
     a.ended_t = time.time() - RESTART_AFTER_S
     assert (1, "e", SEA_OVER) in a.frame(4.0)
     w = a.room.games[0].world
-    assert a.epoch == 2 and not a.conns and w.outcome is None and w.epoch.phase == CRISIS and w.epoch.start == "26 OKTOBER 1962" and a.room.seed != 3
+    assert a.epoch == 2 and not a.conns and w.outcome is None and w.epoch.phase == PEACE and w.epoch.start == "21 OKTOBER 1962" and a.room.seed != 3
     assert a.last["skal"] == "krigsslut" and a.last["epok"] == 1 and a.ended_t is None and not a.captains
     hello = json.loads(a.enter(2, key)[0][2])["hello"]
     assert hello["epoch"] == 2 and hello["epoch_end"] == "krigsslut" and hello["new_boat"]
@@ -524,21 +521,21 @@ def test_a_captain_who_stays_is_sent_to_the_menu_after_fifteen_minutes(tmp_path)
 def test_with_nobody_left_the_world_starts_over_at_the_next_entry(tmp_path):
     a = _area(tmp_path)
     a.enter(1, new_key())
-    a.room.games[0].world.end("nuclear", by="OWN")
+    a.room.games[0].world.end("epoch_over")
     a.frame(1.0)
     (_, kind, why), = a.enter(2, new_key())                 # en annan får vänta medan kaptenen läser
     assert kind == "e" and why == SEA_ENDING.format(n=15)
     a.leave(1)
     hello = json.loads(next(t for c, k, t in a.enter(3, new_key()) if k == "o"))["hello"]
-    assert hello["epoch"] == 2 and a.last["skal"] == "karnladdning"
+    assert hello["epoch"] == 2 and a.last["skal"] == "krigsslut"
     (row,) = _rows(tmp_path, "epok")
-    assert row["skal"] == "karnladdning" and row["epok"] == 2 and row["datum"] == "26 oktober"
+    assert row["skal"] == "krigsslut" and row["epok"] == 2 and row["datum"] == "21 oktober"
 
 
 def test_the_menu_gets_the_time_and_how_the_last_epoch_ended(tmp_path):
     a = _area(tmp_path)
     a.enter(1, new_key())
-    a.room.games[0].world.end("nuclear", by="OWN")
+    a.room.games[0].world.end("epoch_over")
     a.frame(1.0)
     areas = _status(tmp_path)
 
@@ -548,7 +545,7 @@ def test_the_menu_gets_the_time_and_how_the_last_epoch_ended(tmp_path):
     areas.open["karibien"] = Open()
     r = next(r for r in areas.status()["omraden"] if r["nyckel"] == "karibien")
     assert r["borjar_om"] == "havet" and r["borjar_om_kl"] == int(a.ended_t + RESTART_AFTER_S)
-    assert r["forra"] == {"epok": 1, "skal": "karnladdning", "datum": "26 oktober"}
+    assert r["forra"] == {"epok": 1, "skal": "krigsslut", "datum": "21 oktober"}
     areas.open.clear()                                      # ingen kvar: genast vid nästa inträde, inget klockslag
     r = next(r for r in areas.status()["omraden"] if r["nyckel"] == "karibien")
     assert "borjar_om_kl" not in r
@@ -800,7 +797,7 @@ def test_the_client_goes_to_the_menu_on_the_new_answers():
 
 
 @pytest.mark.slow
-def test_a_day_in_the_epoch_runs_through_the_crisis():
+def test_a_day_in_the_epoch_runs_in_the_peace():
     scs = build_area("karibien", random.Random(5))
     assert len(scs) == BOATS and scs[0].world.epoch is not None
     sea = Sea(scs[0].world)
@@ -812,8 +809,8 @@ def test_a_day_in_the_epoch_runs_through_the_crisis():
         g.tick()
         if g.now % 30 == 0 and g.active_suggestion():
             g.command("ja")
-    assert g.world.epoch.phase == CRISIS and (g.over is False or g.outcome_key() != "lost"), g.outcome_key()
+    assert g.world.epoch.phase == PEACE and (g.over is False or g.outcome_key() != "lost"), g.outcome_key()
 
 
 def test_omrade_constants():
-    assert RESTART_AFTER_S == 15 * 60 and omrade.ENDS == {"epoch_over": "krigsslut", "nuclear": "karnladdning"}
+    assert RESTART_AFTER_S == 15 * 60 and omrade.ENDS == {"epoch_over": "krigsslut"}

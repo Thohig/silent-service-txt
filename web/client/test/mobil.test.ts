@@ -89,6 +89,23 @@ describe("ramen", () => {
   });
 });
 
+it("hytten: almanackans datum, taket för takten, och resan utan dygn", () => {
+  const { skarm, spel } = telefon();
+  skarm.byt("hytten");
+  spel.vyer.status = { ...spel.vyer.status!, date: "2 november" };
+  spel.lage = { ...spel.lage!, tak: 10 };
+  skarm.sandning(spel, []);
+  const t = () => skarm.el.querySelector(".hytt .rader")!.textContent;
+  expect(t()).toContain("Almanackan: 2 november.");
+  expect(t()).toContain("Högst 10×: ni ligger främst i världen.");
+  skarm.byt("styr");
+  spel.overfart = { fran: "nord3", till: "norska", bat: "B-59", resa_s: 60, kvar_s: 60, vantar: false, rader: ["Djupt och långsamt."] };
+  skarm.resan(spel);
+  expect(skarm.flik).toBe("hytten");
+  expect(t()).toContain("B-59 är på väg");
+  expect(t()).not.toMatch(/dygn|\{/);
+});
+
 it("Tab i orderfältet går vidare till nästa fält och byter inte flik (en platta med tangentbord)", () => {
   const { skarm } = telefon();
   const e = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });

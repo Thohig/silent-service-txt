@@ -18,8 +18,6 @@ export class Hytt {
   private rader = el("div", "rader");
   private knappar: Knappar;
   private s: StatusSnapshot | null = null;
-  /** Resans dygn (Spelskarm.resan). */
-  dag = 1;
 
   constructor(vag: Klickorder, lamna: HTMLElement) {
     const har = (vem: string) => () => this.s?.command === vem;
@@ -43,9 +41,8 @@ export class Hytt {
     this.knappar.el.hidden = o !== null;
     const rader: [string, string, string][] = [];          // tonen, etiketten, texten
     if (o) {
-      const vad = o.vantar ? H.vantar : H.dygn;
-      rader.push(["rubrik", "", H.overfart], ["", "", vad.replace("{bat}", o.bat).replace("{dag}", String(Math.min(this.dag, o.dygn)))
-        .replace("{dygn}", String(o.dygn))], ...o.rader.map((r): [string, string, string] => ["", "", r]));
+      const vad = o.vantar ? H.vantar : H.pavag;
+      rader.push(["rubrik", "", H.overfart], ["", "", vad.replace("{bat}", o.bat)], ...o.rader.map((r): [string, string, string] => ["", "", r]));
     } else if (s) {
       this.s = s;
       const starpom = s.command === "starpom";
@@ -58,7 +55,8 @@ export class Hytt {
       const rum = spel.vyer.rooms;
       if (rum && !starpom && rum.call) rader.push(["alarm", "", rum.call]);
       if (spel.vyer.overview) for (const l of lagesrader(spel.vyer.overview)) rader.push([l.state === "fara" ? "alarm" : "", `${l.label}:`, l.text]);
-      if (s.order_day !== null) rader.push(["dim", "", H.almanackan.replace("{dag}", String(s.order_day + s.days))]);
+      if (spel.lage?.tak) rader.push(["dim", "", H.tak.replace("{tak}", String(spel.lage.tak))]);
+      if (s.date) rader.push(["dim", "", H.almanackan.replace("{datum}", s.date)]);
       if (rum && rum.captain_at === s.captain_at && s.captain_at !== "central") {
         if (s.captain_at !== "cabin" && s.captain_at !== "mess") rader.push(["rubrik", "", avdelning(rumFor(s.captain_at)).namn]);
         for (const l of rum.lines) rader.push([l.tone, "", l.text]);

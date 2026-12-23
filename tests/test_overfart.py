@@ -98,7 +98,6 @@ def test_the_chain_of_areas():
 def test_the_length_of_the_voyage():
     assert O.hours(O.LEGS[("norska", "clyde")], O.FAST) == 48 and O.hours(O.LEGS[("norska", "clyde")], O.DEEP) == 72
     assert O.hours(O.LEGS[("clyde", "karibien")], None) == 9 * 24
-    assert [O.days_text(h) for h in (24, 36, 48, 216)] == ["ett dygn", "ett och ett halvt dygn", "två dygn", "9 dygn"]
 
 
 def test_deep_and_slow_is_heard_less_often():
@@ -320,7 +319,7 @@ def test_the_boat_is_itself_in_the_next_area():
     g.command("överfart djupt")
     _ticks(g, 30)
     bag = json.loads(json.dumps(pack(g)))                           # mellan processerna
-    assert bag["fired"] == 2 and bag["sea_h"] == pytest.approx(72, abs=0.1)
+    assert bag["fired"] == 2 and bag["sea_h"] == pytest.approx(g.now / 3600, abs=0.1)     # resan räknas inte (V2)
     new, out = _arrive(bag, CLYDE)
     r2, s2 = new.station(TorpedoRoom), new.boat.sys
     assert new.scenario.boat_name == boat_name(new.boat.id)
@@ -329,10 +328,10 @@ def test_the_boat_is_itself_in_the_next_area():
     assert new.scenario.theatre.assignment(new.boat).used == 2
     _ticks(new, 40)
     arrived = next(r for r in out if r.type == "passage.arrived")
-    assert "Överfarten från Norska havet tog tre dygn" in arrived.text and "Firth of Clyde" in arrived.text
+    assert "Norska havet" in arrived.text and "dygn" not in arrived.text and "Firth of Clyde" in arrived.text
     assert _types(out).index("passage.arrived") < _types(out).index("brief.patrol")
     rows = dict(new.logbook.report(new.now + 86400, new.knowledge)["rows"])
-    assert rows["Dygn till sjöss"] == "4,0"
+    assert rows["Dygn till sjöss"] == "1,0"
 
 
 @pytest.mark.parametrize("frm,to", list(O.LEGS))
@@ -345,7 +344,7 @@ def test_the_boat_comes_in_at_the_edge_it_came_from(frm, to):
 
 
 def test_a_boat_from_a_later_sea_gets_the_date_order_and_patrol_of_the_new_one():
-    """Haven har var sin dag (K1): från Norska havet (27 okt) till Clyde (20 okt) är datumet tidigare, men båtens egen tid
+    """Haven kan ha hunnit olika långt: från Norska havet till ett Clyde som nyss börjat är datumet tidigare, men båtens egen tid
     räknas bara framåt (dygnen till sjöss, patrullen från inträdet) och ordern är det nya havets."""
     scs = world_patrol_room(random.Random(5), CLYDE, boats=3, epoch=True)
     sea = Sea(scs[0].world)
@@ -357,7 +356,7 @@ def test_a_boat_from_a_later_sea_gets_the_date_order_and_patrol_of_the_new_one()
     g = sea.renew(1, boat, lambda: Game(sc, seed=5, sea=sea), idle=True)
     sea.wake(1, fresh=True)
     w = g.world
-    assert "DATUM: 20 OKTOBER 1962" in g.secret_order and "1. FRED." in g.secret_order
+    assert "DATUM: 21 OKTOBER 1962" in g.secret_order and "1. FRED." in g.secret_order
     assert w.boarded_t(g.boat.id) == 7200 and w.boat_patrol_end(g.boat.id) == 7200 + w.patrol_end
     assert g.scenario.theatre.assignment(g.boat).transfer is None
     for _ in range(3600):
@@ -415,7 +414,7 @@ def test_every_phrase_is_spoken_in_russian_without_latin():
     assert set(PHRASES) == set(RU_PHRASES)
     base = {"from": "norska", "to": "clyde", "hours": 72, "mode": "djupt", "heard": True, "deep_h": 72, "fast_h": 48,
             "course": 180, "dist": 3.0, "edge": "södra kanten", "speed": 8, "depth": 50, "boat": "B-59", "renamed": "B-4",
-            "armed": True, "bound": "karibien", "waited": True, "why": "far"}
+            "armed": True, "bound": "karibien", "waited": True, "why": "far", "day": 33}
     for why in ("order", "far", "shallow", "torpedo", "hunted"):
         for key in PHRASES:
             sv, ru = PHRASES[key]({**base, "why": why}), RU_PHRASES[key]({**base, "why": why})

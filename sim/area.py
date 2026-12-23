@@ -300,8 +300,9 @@ _FIXED_SEABEDS: dict[tuple, tuple] = {}         # områdets nyckel → (definiti
 
 
 def date_day(date: str) -> int:
-    """Dagen i månaden ur områdets datum ("28 OKTOBER 1962" ⇒ 28)."""
-    return int(date.split()[0])
+    """Dagen räknad från oktober ur områdets datum ("28 OKTOBER 1962" ⇒ 28, "2 NOVEMBER 1962" ⇒ 33)."""
+    day, month = date.split()[:2]
+    return int(day) + (31 if month == "NOVEMBER" else 0)
 
 
 @dataclass(frozen=True)
@@ -369,9 +370,8 @@ class AreaDef:
     # ur Karibiens; och om botten dras sist i världen (Karibien: fröets ordning som förut)
     window: tuple[str, float, float] | None = None
     seabed_last: bool = False
-    # världens epok på servern (7.8, K1): dagen då en ny epok börjar i det här havet ("26 OKTOBER 1962"; klockan är
-    # `start_clock`), och ur den om det är fred eller kris (`epok.phase_on`). Tomt: havet har ingen epok. Ändras den gäller det
-    # nästa epok: ett hav som pågår minns sin egen dag (`epok.Epoch.start`)
+    # havet hör till världen på servern (7.8, V1): dagen då den börjar, samma för alla haven (`epok.WORLD_DAY`; klockan är
+    # där världens, inte `start_clock`). Tomt: havet har ingen epok. Ett hav som pågår minns sin egen dag (`epok.Epoch.start`)
     epoch_start: str = ""
 
     def crisis_t(self, c: Crisis) -> int:
@@ -555,6 +555,7 @@ READINESS_HALF_LIFE_S = 6 * 3600    # beredskapen halveras på så lång tid uta
 READINESS_QUIET_S = 3 * 3600        # … och efter så många lugna timmar fortare, mot golvet (2026-12-20: förut stannade
 READINESS_QUIET_HALF_LIFE_S = 90 * 60   # den kring 3,5 hela andra halvan av dygnet)
 READINESS_MAX = 5.0
+FAR_RISE, FAR_CAP = 0.5, 1.4      # striden i världens andra hav (V1): under `campaign.NOTICE_AT[0]`, där patrullerna pingar
 RISE = {                            # så mycket stiger den för varje tecken på oss
     "sedd": 0.5,                    # en jagare eller eskort har oss (blir medveten)
     "flyg": 0.5,                    # flyget har hittat oss
@@ -573,31 +574,48 @@ class Readiness:
     level: float = 0.0
     t: int = 0                          # då `level` gällde
     floor: float = 0.0                  # krisens kalender (3.13): nivån sjunker aldrig under den här
+    far: float = 0.0                    # striden i världens andra hav (V1, `hear`), för sig: den flyttar inte `t`
+    far_t: int = 0                      # då `far` gällde
     log: list[tuple[int, str, float]] = field(default_factory=list)   # (tid, varför, nivån efteråt)
 
     def at(self, t: int) -> float:
         """Nivån vid tiden t (efter `t`), med avklingningen sedan senast: halveringstiden `READINESS_HALF_LIFE_S` de
         första `READINESS_QUIET_S`, sedan `READINESS_QUIET_HALF_LIFE_S` (fienden slappnar av efter lugna timmar)."""
-        dt = max(0, t - self.t)
+        own = self._own(t)
+        return max(own, min(FAR_CAP, own + self._fading(self.far, t - self.far_t))) if self.far else own
+
+    @staticmethod
+    def _fading(level: float, dt: int) -> float:
+        dt = max(0, dt)
         slow, fast = min(dt, READINESS_QUIET_S), max(0, dt - READINESS_QUIET_S)
-        return max(self.floor, self.level * 0.5 ** (slow / READINESS_HALF_LIFE_S + fast / READINESS_QUIET_HALF_LIFE_S))
+        return level * 0.5 ** (slow / READINESS_HALF_LIFE_S + fast / READINESS_QUIET_HALF_LIFE_S)
+
+    def _own(self, t: int) -> float:
+        """Det som hänt i det här havet."""
+        return max(self.floor, self._fading(self.level, t - self.t))
+
+    def hear(self, t: int) -> None:
+        """Skarpa skott i ett annat av världens hav (V1): något högre beredskap, som ensam aldrig når dit patrullerna
+        pingar och blir fler (`FAR_CAP`), och som inte flyttar tiden för lugnet här."""
+        self.far, self.far_t = min(FAR_CAP, self._fading(self.far, t - self.far_t) + FAR_RISE), t
+        self.log.append((t, "annat hav", round(self.at(t), 3)))
 
     def rise(self, t: int, why: str, times: int = 1) -> float:
-        self.level = min(READINESS_MAX, self.at(t) + RISE[why] * times)
+        self.level = min(READINESS_MAX, self._own(t) + RISE[why] * times)
         self.t = t
         self.log.append((t, why, round(self.level, 3)))
         return self.level
 
     def calm(self, t: int) -> float:
         """En båt gick upp på fiendens signaler (B1, `epok.Epoch.went_up`): beredskapen sjunker till golvet."""
-        self.level, self.t = min(self.floor, self.at(t)), t
+        self.level, self.t, self.far = min(self.floor, self._own(t)), t, 0.0
         self.log.append((t, "lugn", round(self.level, 3)))
         return self.level
 
     def raise_floor(self, t: int, floor: float) -> float:
         """Krisens kalender (3.13): beredskapen höjs till minst `floor` och sjunker inte under den igen."""
         self.floor = max(self.floor, floor)
-        self.level, self.t = min(READINESS_MAX, max(self.floor, self.at(t))), t
+        self.level, self.t = min(READINESS_MAX, max(self.floor, self._own(t))), t
         self.log.append((t, "kris", round(self.level, 3)))
         return self.level
 
@@ -714,7 +732,7 @@ KARIBIEN = AreaDef(
         Crisis("huvudstyrkan", 29, 30 * 60, "styrka", route="norr"),
         Crisis("linjen flyttas", 29, 12 * 3600, "linje", line=(20.0, 22.0, 60.0, 22.0)),
     ),
-    epoch_start="26 OKTOBER 1962",      # kris: karantänlinjen ligger där sedan den 24, två dygn till kriget
+    epoch_start="21 OKTOBER 1962",      # världens första dag (V1), i fred
 )
 
 # ------------------------------------------------------------------ Firth of Clyde, fred 20 oktober
@@ -764,7 +782,7 @@ CLYDE = AreaDef(
         (25.0, 7.5, 340.0), (17.0, 12.0, 90.0), (22.5, 12.0, 270.0))),
     apart_nm=4.5, start_clear_nm=5.0,
     helos=False,
-    epoch_start="20 OKTOBER 1962",      # fred: två dygn till krisen
+    epoch_start="21 OKTOBER 1962",      # världens första dag (V1), i fred
 )
 
 # ------------------------------------------------------------------ Barents: Kolafjorden, fred 8 oktober
@@ -811,7 +829,7 @@ NORD3 = AreaDef(
         (1.5, 4.5, 60.0), (7.0, 1.5, 20.0), (12.5, 4.5, 340.0), (18.5, 2.0, 315.0), (6.5, 8.0, 45.0),
         (1.5, 11.5, 90.0), (6.5, 15.0, 120.0), (1.5, 18.5, 135.0))),
     apart_nm=5.5,
-    epoch_start="24 OKTOBER 1962",      # kris, fyra dygn till kriget
+    epoch_start="21 OKTOBER 1962",      # världens första dag (V1), i fred
 )
 
 # ------------------------------------------------------------------ Norska havet, krig 28 oktober
@@ -870,7 +888,7 @@ NORSKA = AreaDef(
     seabed="arctic", window=("norska-svansen", -15.0, -15.0), chart_err_nm=0.8,
     entries=NORTHEAST,
     helos=False,
-    epoch_start="27 OKTOBER 1962",      # kris, ett dygn till kriget
+    epoch_start="21 OKTOBER 1962",      # världens första dag (V1), i fred
 )
 
 # Norska havet på väg mot patrullområdet (`scenario/svansen.py`, 30 × 30 nm): mitten av världens område, natt, sjö 3. Inga

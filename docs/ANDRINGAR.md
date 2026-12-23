@@ -50,6 +50,60 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `web/client/src/vyer/kontaktknappar.ts` (ny), `oversikt.ts`, `knappar.ts` (andra grupper än instrumentens), `stil.css`.
   Tester: `test/kontaktknappar.test.ts`, `e2e/kontakter.spec.ts`, bilden `konvoj-kort-*-kontakt`. `docs/system/vyer.md`.
 
+## 2026-12-23 – En värld V1 och V2: rättelser efter granskningen
+
+- **Hemkallelsen och ordern om ett annat område** följer med när havet flyttas till världens dag. De kommer genast vid inträdet, och
+  båten har minst 12 timmar på sig. Den som går in när världen snart är slut kallas också hem genast.
+- **Världens slut** når haven som är öppna också när kriget redan pågår. En båt på väg mellan två hav när världen byts är
+  kvar, och kaptenen får inte två. Den som redan fått veta om en gammal värld får det inte igen.
+- **Kärnladdningen** är aldrig självförsvar: ordern förbjuder den.
+- **Flytten skjuts upp** också för den som sänkt en annan spelares båt eller ett civilt fartyg, eller brutit freden, och inte hunnit kallas hem.
+- **Karibien:** i ett hav som börjar efter att Moskva vänt handelsfartygen finns inga sovjetiska leder.
+- **Sonar:** en avlägsen pingare som blivit starkare sägs en gång, också när bäringarna spretar.
+- **Menyn** lovar ingen båt i ett hav som spelar klart den förra världen, och säger inte att en båt i en värld som slutat ligger kvar.
+  Fjärrskrivaren visar inte krisen innan den kommit.
+- **Starpoms genomgång** säger att vi är hemkallade, eller skickade vidare, när ordern redan gällde. En vanlig genomresa får ordern vidare
+  vid sambandstillfället som förut. Går en båt in i ett hav just när världen slutar får kaptenen veta det sedan.
+- **Var:** `server/varldslaget.py`, `server/omrade.py`, `campaign.WorldTheatre.standing_orders`, `inpassering.HOME_S`,
+  `sim/epok.py`, `sonar_room.py`, `meny.ts`, `menytext.ts`. `sparprov.py` prövar nu okvitterade överfarter i en värld som börjar om.
+
+## 2026-12-23 – En värld V2: ett datum i alla haven
+
+- **I spel:** ett hav där ingen varit på åtta timmar, och som ligger minst ett halvt dygn efter världen, flyttas till världens dag
+  när det öppnas. Båten är kvar med namn, skrov, skador, torpeder och patrulltid; plotten, loggboken och uppgiften börjar om, och
+  starpom säger: "Staben har flyttat oss medan ni var borta. Det är den 27 oktober." Den som är borta en kvart eller en
+  kväll märker ingenting. En skarp torped i vattnet, eller en hemkallelse på väg, skjuter upp flytten.
+- **Takten:** det hav som ligger främst går högst 10× när en annan kapten är med i världen. Platsraden säger varför. Den som är ensam, och de
+  som ligger efter, har 60× som förut.
+- **Överfarten** räknas inte i dygn längre: båten kommer fram på världens dag. Starpom säger vägen och passet, och frågan om djupt
+  eller fort säger att djupt hörs mindre.
+- **Namnen:** 48 båtnamn, tolv per hav. Två båtar i världen heter aldrig likadant, och en båt behåller sitt namn på vägen.
+- **Datumen:** almanackan i hytten skriver "2 november" i stället för "33 oktober". Menyns stridsberedskap och fjärrskrivare
+  följer världens läge och datum när servern svarar.
+- **Sonar:** en avlägsen pingare i kanten av en riktning som redan sagts efter inträdet sägs inte en gång till.
+- **Var:** `Area._behind` och `_rebuild` (`server/omrade.py`), `WorldState.pace` och `names_away` (`server/varldslaget.py`),
+  `Epoch.begin(state=…)` och `open` (`sim/epok.py`), `WorldTheatre.already`, `inpassering.rebuilt`, `World.used_s`,
+  `ownship.home_names`. `docs/SERVER.md` (Den gemensamma världen), `docs/system/scenarier.md`. Tester: `tests/test_varldsdatum.py`.
+- **Vid en omstart** läses ett hav i taget in. Siffrorna: `docs/SERVER.md` och `kalibrering/README.md`.
+- **Vid utläggningen** börjar världarna om en gång (`sim.state.EPOCH` 2). Scenariernas fingeravtryck är oförändrat.
+
+## 2026-12-23 – En värld V1: ett läge i alla haven
+
+- **I spel:** de fyra haven har samma läge. Världen börjar den 21 oktober 1962 i fred (kl 19.00 UTC, lokal tid i varje hav),
+  krisen kommer den 22 och kriget den 28. Skjuter kaptenerna skarpt kan det gå fortare, i vilka hav de än är: två kaptener eller
+  tre händelser inom ett dygn, aldrig ett enda skott, och högst ett steg per dygn. Självförsvar räknas inte längre.
+- **Skott i ett annat hav** kommer som ett telegram utan båtens namn, högst var tredje timme. Slutrapporten säger vilka som
+  utlöste krisen och kriget, och i vilket hav ("K-114 i Norska havet").
+- **Kärnladdningen** avslutar bara skyttens patrull, inte världen. **Världens slut** är en vecka efter krigsutbrottet, för alla
+  haven: ett dygn före kallar staben hem alla båtar. Kaptener i ett öppet hav får spela klart i högst en timme. Den vars båt låg i ett stängt hav får veta varför den är
+  borta, vart han än går. Att alla båtar i ett hav slutat avslutar inte världen.
+- **Menyn** säger världens läge och datum, om slutet är nära och hur den förra världen slutade.
+- **Var:** `server/varldslaget.py` (ny: läget, filen, första gången, återskapandet), `server/omrade.py` (ramen `v`, ordern
+  `varlden`, områdesfil 9), `sim/epok.py` (världstiden, `tips`, ledda epoker), `campaign.WorldTheatre.world_state`,
+  `Readiness.hear`, `kalibrering/spela_upp.py`, `sparprov.py`. `docs/SERVER.md` (Den gemensamma världen).
+- **Vid utläggningen:** haven från förut kopieras till `fore-varlden/` och börjar om i den nya världen; båtar på väg mellan hav
+  följer med. Scenariernas fingeravtryck är oförändrat.
+
 ## 2026-12-23 – Rättelser efter hopslagningen av ytläget, knapparna och råden
 
 - **Förslag att gå ned** ges inte när vi redan är på väg djupare: efter `under skiktet` sade vakthavande "djup 60" för radarn, och ett
