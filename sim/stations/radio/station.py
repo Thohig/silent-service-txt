@@ -18,6 +18,7 @@ from ...reports import Quality
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
 from ...profile import Cable, Level
 from ...systems import INFO, OK, WARN, Gauge
+from ...duellen import TAIL, awaits_answer
 from ...uppdrag import POST_S
 from ..base import Proposal, Station
 from ..navigation import NavigationStation
@@ -487,7 +488,7 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         if self.report_required:
             return self._reported_t < w0
         return w0 in self.report_windows and not self.hq.recalled \
-            and not self.game.knowledge.order_tasks & {"jagad", "inspelning"} and self._reported_t < self._report_from(i)
+            and not self.game.knowledge.order_tasks & {"jagad", "inspelning", TAIL} and self._reported_t < self._report_from(i)
 
     def _report_pending(self) -> bool:
         """En sambandstid som snart börjar eller pågår och väntar en rapport som inte är sänd, eller en begäran om
@@ -639,14 +640,17 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 self._reported_t = self.moscow_t = self.now         # kvitterad
                 if r.move is not None:              # stabens sak är serverns (`server/omplacering.py`)
                     self._move, self._move_sent = None, r.move
+                answers = awaits_answer(self.game.knowledge.order_tasks, r.contacts)
+                if answers:                         # duellerna (9.6): staben säger genast om det var den
+                    self._reply_t = self.now + REPLY_S
                 if r.kind not in ("short", "area", "move", "task"):
                     self._task_reported_t = self.now
                 self.sent.append(r)
                 self.say("radio.sent", {"contacts": len(r.contacts), "telegram": r.number,
-                                        "telegram_kind": "outgoing", "text": report_text(r), **({"reply": True} if r.task is not None else {})})
+                                        "telegram_kind": "outgoing", "text": report_text(r), **({"reply": True} if r.task is not None or answers else {})})
                 self.game.bus.publish(ReportTransmitted(self.now, r))
                 self.game.bus.publish(OwnActionLogged(self.now, "report"))
-                if self.report_windows and r.task is None:
+                if self.report_windows and r.task is None and not answers:
                     # sambandstiderna (3.10): pejlades vi söker de här först, så lämna platsen under skiktet
                     self._leave_advice()
 

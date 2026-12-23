@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .duellen import DUELS
 from .fmt import fmt_course, nm
 from .geo import distance
 from .knowledge import ContactTrack, Knowledge
@@ -98,7 +99,8 @@ def reportable(k: Knowledge, tr: ContactTrack) -> bool:
     if sol is None or sol.quality >= REPORT_MIN_QUALITY:
         return sol is not None
     asked = "linjen" in k.order_tasks and "jagare" in tr.classification or \
-        "frakt" in k.order_tasks and tr.photo_t is not None and tr.photo_t >= k.order_tasks_t
+        "frakt" in k.order_tasks and tr.photo_t is not None and tr.photo_t >= k.order_tasks_t or \
+        bool(k.order_tasks & DUELS) and "ubåt" in tr.classification        # duellerna (9.6): den hörs bara på någon sjömil
     return asked and sol.range_sigma <= TASK_REPORT_SIGMA_NM
 
 

@@ -10,6 +10,7 @@ from ..chart import LAYER_MARK, LAYER_TRACK, Mark, Ray, Ring
 from ..events import (ContactDetected, ContactLost, ConvoyAssessed, EventSighted, OwnActionLogged, OwnSoundMade,
                       ReportDelivered, SoundHeard)
 from ..crew import Role
+from ..duellen import EXERCISE
 from ..fmt import count, fmt_course, minutes
 from ..geo import angle_diff, norm360
 from ..knowledge import OBS_KEEP_S, ContactTrack, hunter_class
@@ -582,7 +583,7 @@ class PlotTeam(Station):
                           **({} if loud else {"routine": True})},
                          kind="solution", quality=sol.quality)
             elif (sol.quality < Quality.GOD and sol.n_obs >= 12 and sol.span_s >= 120
-                  and (tr.threat or self.game.knowledge.listening)
+                  and (tr.threat or self._plots_friends())
                   and not self._leg_blocked(tr)
                   and not self.game.knowledge.hunted(self.now) and not self.game.recalled()
                   and self.now - self._last_suggest.get(tr.designation, -10**9) >= SUGGEST_COOLDOWN
@@ -714,6 +715,10 @@ class PlotTeam(Station):
         if e.report.type == "plot.suggest":
             self._last_leg_t = e.t
 
+    def _plots_friends(self) -> bool:
+        """Vill vi ha en lösning på en av våra egna? Lyssningsövningen, och övningsduellen (9.6)."""
+        return self.game.knowledge.listening or EXERCISE in self.game.knowledge.order_tasks
+
     def idle_proposals(self) -> list[Proposal]:
         out = []
         if self.game.knowledge.hunted(self.now) or self.game.recalled() or \
@@ -721,7 +726,7 @@ class PlotTeam(Station):
             return out          # jagade eller hemkallade: kursen behövs för att komma ut, inte för TMA
         for tr in self.game.knowledge.tracks.values():
             sol = tr.solution
-            if not (tr.threat or tr.held and tr.friendly and self.game.knowledge.listening) \
+            if not (tr.threat or tr.held and tr.friendly and self._plots_friends()) \
                     or sol is None or sol.quality >= Quality.GOD:
                 continue
             if self._leg_blocked(tr):
