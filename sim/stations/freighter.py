@@ -17,6 +17,7 @@ from ..events import PhotoTaken, TasksOrdered
 from ..fmt import fmt_course, nm
 from ..geo import angle_diff, bearing_to, distance, norm360
 from ..ownship import PERISCOPE_DEPTH
+from ..radiogram import second_place
 from ..reports import Quality
 from ..traffic import SOVIET_NAMES, soviet_ai, soviet_name
 
@@ -31,6 +32,8 @@ APPROACH_KN = (5, 9)        # tyst fart, annars högst så här fort under kavit
 CLOSING_KN = 1.5            # avståndet ska minska minst så fort
 LOST_NM = 4.0               # stabens läge osäkrare än så: ingen idé att gå på det
 EVADE_DEPTH, EVADE_KN, EVADE_NM = 100, 8, 4.0
+EVADE_OFF_DEG = 110.0       # tvärs undan: så långt från jagarnas bäring räcker …
+EVADE_MIN_DEG = 60.0        # … och närmare någon av dem än så är ingen väg undan
 EVADE_WITHIN_S = 20 * 60    # vägen undan föreslås så länge efter ordern
 FREE_S = 20 * 60            # inga jakttecken på så lång tid: vi är fria (staben räknar likadant, `uppdrag.HUNT_QUIET_S`) …
 NEVER_S = 60 * 60           # … eller så länge efter ordern om de aldrig hade oss
@@ -59,7 +62,9 @@ PHRASES = {
     "off.suggest.freight_photo": lambda d: f"Kapten, vakthavande. {d['designation']} är det sovjetiska fraktfartyget, cirka "
     f"{nm(d['range'])} sjömil bort, nära nog för {d['quality']} bild. Föreslår fotografering.",
     "off.suggest.evade": lambda d: f"Kapten, vakthavande. Jagarna väntas i bäring {fmt_course(d['bearing'])}, cirka "
-    f"{nm(d['range'])} sjömil bort. Föreslår att vi går undan tvärs deras väg innan de är här: kurs {fmt_course(d['course'])}"
+    f"{nm(d['range'])} sjömil bort" + (f", och i bäring {fmt_course(d['bearing2'])}, cirka {nm(d['range2'])} sjömil bort"
+                                       if "bearing2" in d else "")
+    + f". Föreslår att vi går undan tvärs deras väg innan de är här: kurs {fmt_course(d['course'])}"
     + (f", djup {d['depth']}" if d.get("depth") else "") + f", fart {d['speed']}.",
     "off.shaken": lambda d: "Kapten, vakthavande. " + (
         f"Inga jakttecken på {d['minutes']} minuter. Vi har skakat av dem." if d["had"] else
@@ -82,7 +87,9 @@ RU_PHRASES = {
     "off.suggest.freight_photo": lambda d: f"{_OFF} {R.contact(d['designation']).capitalize()}, советский транспорт, "
     "достаточно близко. Предлагаю фотографировать.",
     "off.suggest.evade": lambda d: f"{_OFF} Эсминцы ожидаются по пеленгу {R.course(d['bearing'])}, около "
-    f"{R.dec(d['range'], R.MILE, 'gen')}. Предлагаю уйти в сторону, курс {R.course(d['course'])}.",
+    f"{R.dec(d['range'], R.MILE, 'gen')}" + (f", и по пеленгу {R.course(d['bearing2'])}, около "
+                                             f"{R.dec(d['range2'], R.MILE, 'gen')}" if "bearing2" in d else "")
+    + f". Предлагаю уйти в сторону, курс {R.course(d['course'])}.",
     "off.shaken": lambda d: f"{_OFF} " + ("Мы оторвались от противника." if d["had"] else
                                           "Эсминцы нас не нашли.") + " Задание выполнено.",
 }
@@ -225,28 +232,34 @@ class FreighterMixin:
             self.say("off.shaken", {"had": had, "minutes": quiet // 60})
             self.game.bus.publish(TasksOrdered(now, ("patrull",), "vakthavande"))
             return
-        wp = k.waypoints.get(k.task_place)
-        if had or wp is None or now - k.order_tasks_t > EVADE_WITHIN_S:
+        places = [wp for name in (k.task_place, second_place(k.task_place or "")) if (wp := k.waypoints.get(name)) is not None]
+        if had or not places or now - k.order_tasks_t > EVADE_WITHIN_S:
             return
         ex, ey = self.game.own_position_estimate()
-        b, r = bearing_to(ex, ey, *wp.at(now)), distance(ex, ey, *wp.at(now))
-        course = self._way_out(b)
+        near = sorted((distance(ex, ey, *wp.at(now)), bearing_to(ex, ey, *wp.at(now))) for wp in places)
+        (r, b), more = near[0], {"range2": near[1][0], "bearing2": near[1][1]} if len(near) > 1 else {}
+        course = self._way_out([b for _, b in near])
         if course is None:
             return
         depth = self.down_depth(EVADE_DEPTH)
         turbine = "" if self.own.sys.propulsion == "turbine" else "turbin, "
         order = f"kurs {course:03d}" + (f", djup {depth}" if depth is not None else "") + f", {turbine}fart {EVADE_KN}"
         self.suggest("evade", "off.suggest.evade", {"bearing": b, "range": r, "course": course, "depth": depth,
-                                                    "speed": EVADE_KN}, order=order, cooldown=EVADE_WITHIN_S)
+                                                    "speed": EVADE_KN, **more}, order=order, cooldown=EVADE_WITHIN_S)
 
-    def _way_out(self, bearing: float) -> int | None:
-        """Tvärs undan (110° från jagarna), åt det håll som kräver minst gir och där kortet är fritt."""
+    def _way_out(self, bearings: list[float]) -> int | None:
+        """Tvärs undan: `EVADE_OFF_DEG` från den jagare som ligger närmast kursen, eller så långt det går när de kommer från
+        var sitt håll; helst med liten gir, och där kortet är fritt. None: ingen väg som inte går mot någon av dem."""
         from .navigation import NavigationStation
         nav = self.game.station(NavigationStation)
         ex, ey = self.game.own_position_estimate()
         cur = self.own.state.ordered_course
-        for off in sorted((110.0, -110.0), key=lambda o: abs(angle_diff(bearing + o, cur))) + [150.0, -150.0, 180.0]:
-            c = norm360(bearing + off)
+        ways = []
+        for c in range(0, 360, 5):
+            off = min(abs(angle_diff(c, b)) for b in bearings)
+            if off >= EVADE_MIN_DEG:
+                ways.append((-min(off, EVADE_OFF_DEG), abs(angle_diff(c, cur)), c))
+        for _, _, c in sorted(ways):
             if nav.path_clear(ex + EVADE_NM * math.sin(math.radians(c)), ey + EVADE_NM * math.cos(math.radians(c))):
-                return round(c) % 360
+                return c
         return None

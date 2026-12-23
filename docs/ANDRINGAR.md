@@ -3,6 +3,19 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – 9.3: rättelser efter granskningen (Jagad)
+
+- **Var jagarna är:** staben ger de två jagarnas lägen var för sig, den närmaste först. Förut gavs punkten mitt emellan dem, ofta 1–3
+  sjömil från båten, och vakthavande kunde föreslå en kurs rakt mot en av dem. Nu går vägen undan från båda. Prov med 16 frön: minst 76°
+  från den närmaste jagarens sanna bäring (förut 1° i frö 16, 5° i frö 10).
+- **En sänkt jagare löser inte uppdraget** medan den andra jagar. Det är klart när ingen haft båten på 20 minuter.
+- **Tyst betyder tyst:** radion väntar ingen lägesrapport och föreslår ingen sändning medan ordern är att skaka av jagarna, och staben
+  klagar inte på att den saknas.
+- **Tiden räknas från telegrammet.** Kom det ett tillfälle för sent blev uppdraget "undkom" fast jagarna hade båten.
+- **Var:** `uppdrag._hunted_message`, `RadioMessage.also`, `freighter._way_out`, `campaign._judge_for`, radions `_report_due`.
+- **Mätt** (`karibiens_uppdrag.py jagad`, ja-boten, 16 frön, före och efter): oförändrat, 9 av 16 i kris och 16 av 16 i krig.
+- **Tester:** `tests/test_karibiens_uppdrag.py`.
+
 ## 2026-12-23 – 9.3: Karibiens uppdrag
 
 - **I spel (världens Karibien):** staben har tre nya uppdrag.

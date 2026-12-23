@@ -20,6 +20,13 @@ class RadioMessage:
     waypoint: tuple[str, float, float, float, int] | None = None
     # (kurs, fart i knop) för en position som rör sig (en konvoj), annars None
     motion: tuple[float, float] | None = None
+    # en position till, som `waypoint` och `motion`: den andra av två jagare (9.3)
+    also: tuple[tuple[str, float, float, float, int], tuple[float, float] | None] | None = None
     # en annan spelares båt i området (7.0): (namn, i området); radion lägger den i kunskapen
     # (`events.FriendlyBoatReported`, `Knowledge.friendly_boats`)
     friend: tuple[str, bool] | None = None
+
+
+def second_place(name: str) -> str:
+    """Namnet på den andra positionen i samma uppgift (`RadioMessage.also`)."""
+    return f"{name}, andra"

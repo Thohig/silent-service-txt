@@ -550,6 +550,7 @@ Uppdragen var för sig (`karibiens_uppdrag.py <frakt|linjen|jagad> [skede=…]`,
 
 Linjen var 0 av 8 i kris och 0 av 4 i krig i första bygget. Det som hjälpte: kursen dit utan marschfart, jagaren får rapporteras i en timme efter
 jakten också på en dålig lösning med känt läge, och uppdraget slutar inte när jagaren går hem.
+Jagad efter granskningen (jagarnas lägen var för sig, vägen undan från båda), 16 frön: 9 av 16 i kris och 16 av 16 i krig, som före.
 
 ## Spela upp en spelares värld
 
