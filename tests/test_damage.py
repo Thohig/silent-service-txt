@@ -459,7 +459,7 @@ def test_sonars_evasive_dive_stays_above_the_lowered_test_depth():
     own = g.world.own
     own.sys.hull = 0.1                               # provdjupet 165 m
     own.state.depth = own.state.ordered_depth = 100
-    d = g.station(SonarRoom)._evasive_target()
+    d = g.station(SonarRoom).evasive_target()
     assert d is None or d <= own.test_depth() - 20
 
 

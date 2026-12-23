@@ -132,12 +132,13 @@ def test_sprint_accepts_a_deeper_ordered_depth():
     st, s = g.world.own.state, g.world.own.sys
     s.propulsion = "turbine"
     st.ordered_depth, st.ordered_speed = 280, 5
-    order, data = eng._sprint()
-    assert "djup" not in order and data["depth"] == 280      # förut "djup 220" tillbaka upp
+    data = eng.sprint()
+    assert data["depth_ok"] and data["depth"] == 280      # förut "djup 220" tillbaka upp
     st.ordered_speed = data["speed"]
-    assert eng._sprint() is None
+    assert eng.sprint() is None
     st.ordered_depth = 60
-    assert eng._sprint()[0].startswith("djup 220")
+    data = eng.sprint()
+    assert not data["depth_ok"] and data["depth"] == 220
 
 
 def test_no_new_sprint_when_we_already_run_fast_on_the_turbine():
@@ -148,9 +149,9 @@ def test_no_new_sprint_when_we_already_run_fast_on_the_turbine():
     st, s = g.world.own.state, g.world.own.sys
     s.propulsion = "turbine"
     st.ordered_depth, st.ordered_speed = 280, 13
-    assert eng._sprint() is None
+    assert eng.sprint() is None
     st.ordered_speed = 6
-    assert eng._sprint() is not None
+    assert eng.sprint() is not None
 
 
 def test_attack_slow_says_what_going_up_costs_when_they_have_us():
@@ -165,12 +166,12 @@ def test_evasive_depth_names_its_cause_and_stays_under_the_layer():
     sonar = g.station(SonarRoom)
     st = g.world.own.state
     st.ordered_depth, st.ordered_speed = 200, 4
-    d = sonar._evasive_target()
+    d = sonar.evasive_target()
     assert d >= g.world.env.layer_depth + 60
-    sonar._evasive_depth(cause="charges")
+    sonar._call_evade("charges")
     _run(g, 10)
-    r = next(r for r in reports if r.type == "sonar.suggest.depth_change")
-    assert r.text.startswith("Kapten, sonar.") and "laddningarna" in r.text
+    r = next(r for r in reports if r.type == "off.suggest.shake")
+    assert r.text.startswith("Kapten, vakthavande.") and "Laddningar" in r.text
 
 
 def test_underwater_telephone_is_reported_ever_more_seldom():
@@ -303,16 +304,16 @@ def test_no_settling_under_attack_and_lift_off_when_bombed_on_the_bottom():
     s = g.world.own.sys
     s.on_bottom = True
     g.world.own.state.speed = g.world.own.state.ordered_speed = 0
-    order, data = g.station(EngineeringStation)._sprint(lift=True)
+    order, data = g.station(EngineeringStation)._lift_order()
     assert "fart" in order and "turbin" in order
     # reaktorn snabbstoppad av tryckvågen: lätta ändå, på elmotorn (krig frö 4 låg kvar och sänktes)
     s.reactor = "scram"
     s.propulsion = "electric"
     assert not g.world.own.power
-    order, data = g.station(EngineeringStation)._sprint(lift=True)
+    order, data = g.station(EngineeringStation)._lift_order()
     assert "turbin" not in order and data["electric"] and 2 <= data["speed"] <= g.world.own.max_speed()
     s.on_bottom = False
-    assert g.station(EngineeringStation)._sprint() is None      # utan botten: ingen sprint på batteriet
+    assert g.station(EngineeringStation).sprint() is None      # utan botten: ingen sprint på batteriet
 
 
 def test_cavitation_advice_uses_the_depth_we_are_going_to():

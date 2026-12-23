@@ -25,6 +25,8 @@ position.
   covariance of the target motion solution), never rolled at random. A good solution can still be wrong, and the
   crew says how sure it is.
 - **The crew recommends.** Stations propose actions ("Recommend speed 4"), and you answer yes or no (`ja`/`nej`).
+  Saving the boat comes first, then evading, then the mission. Advice you have followed stands for ten minutes unless
+  something important happens, and the crew says why when it changes its mind.
   Firing a weapon is never offered as a yes-order: that is always the captain's own decision.
 - **Truth and knowledge are kept apart.** Only the sensors read the real world. The chart, the plot and the reports
   are built from what the crew has observed, so the chart is exactly as wrong as the dead reckoning until the next

@@ -8,6 +8,7 @@ vi går ned och väntar på mörkret: i dagsljus ser en jagare oss på tio sjöm
 """
 from __future__ import annotations
 
+from ..advice import Level
 from .. import phrases
 from .. import russian as R
 from ..crew import Role
@@ -129,7 +130,7 @@ class LightWatch(Station):
                     (d := self.dive_depth(WAIT_DARK_DEPTH)) is not None and d > own.state.ordered_depth:
                 self.suggest("wait_dark", "light.suggest.wait_dark",
                              {"minutes": m, "depth": d},
-                             order=f"djup {d}", cooldown=3600)
+                             order=f"djup {d}", cooldown=3600, level=Level.ESCAPE)
         else:
             m = self._minutes_until(alm, True, SOON_S)
             if m is not None and self._once("sunrise_soon", day):

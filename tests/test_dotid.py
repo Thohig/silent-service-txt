@@ -30,13 +30,13 @@ def test_kinds():
 
 def test_repeated_suggestion_counts_once():
     d = Dotid()
-    s = R("sonar.suggest.depth_change", {"order": "djup 200"}, kind="suggest", rank=2)
+    s = R("off.suggest.shake", {"order": "djup 200"}, kind="suggest", rank=2)
     d.report(0, s)
     d.report(300, s)                    # inom 30 min
     d.report(2200, s)                   # efter 30 min, men tjatet: inget annat har hänt sedan
     d.event(2300, "order")
     d.report(4300, s)                   # efter 30 min och något annat hände emellan
-    d.report(4400, R("sonar.suggest.depth_change", {"order": "djup 100"}, kind="suggest", rank=2))
+    d.report(4400, R("off.suggest.shake", {"order": "djup 100"}, kind="suggest", rank=2))
     assert [k for _, k in d.events] == ["förslag", "order", "förslag", "förslag"]
 
 

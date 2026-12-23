@@ -3,6 +3,59 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Rådens ordning: rättelser efter granskningen
+
+- **I spel:**
+  - **Turbinen kommer genast** när jakten börjar strax efter ett råd som bara gällde djupet (helikoptern doppade, en boj pingade). Förut upp till nio minuter.
+  - **Kursen mot uppgiften och plottets ben** vänder inte varandra: vägen står i tio minuter, och bryts ett ben säger navigatören det.
+    Han ber inte heller om vägen igen medan benet eller fixen i råken pågår.
+  - **Fixen som inte får vänta** tas innan navigatören föreslår nästa kurs. Tas den inte inom en minut uppe gäller radarn igen.
+  - **Rapporten om ett fartyg** väntar inte på att målet slutat pinga, och tre minuter efter en jakt i stället för tio till trettio.
+  - **Ett nej gäller:** samma råd om uppdraget, fixen eller rutinen kommer inte igen på en halvtimme. Det som räddar båten kommer som förut.
+  - **Mindre:** djupråd också när de pingar medan en torped kan gå tyst akterut; radion föreslår inte att gå upp när tiden inte räcker; sonar ber inte om 4 knop
+    strax efter att själv ha bett om högre fart.
+- **Beslut, konvoj-mot:** vakthavandes sprint till 220 m genast står kvar, fast ja-boten klarar scenariot mer sällan (71 ⇒ 59 av 112). Med ett kort steg till
+  sonars djup först blev det 62, men två båtar förlorades (0 utan), och turbinen skulle åter dröja.
+- **Var:** `sim/advice.py` (`_goal`, `differs`, `masts_hold`, `SIGN_REPORT_S`, `DECLINED_S`), `Game.declined`, `suggest(about=…)`, `evasion.py` (`shake_run`),
+  `FixMixin.fix_first`, `NavigationStation._task_watch`, `radio/sending.py` (`_too_late`).
+- **Mätt:** `kalibrering/README.md`, Vägen upp, rättelserna. **Kvar:** `docs/TODO.md`.
+- **Tester:** `tests/test_advice.py`, `tests/test_report.py`.
+
+## 2026-12-23 – Besättningen minns varför vi gick ned
+
+- **I spel:**
+  - **Upp till masterna:** har radar, flyg eller jakt drivit ned oss, eller någon pingat nära, väntar fixen, titten och annat som kan vänta
+    tills det varit tyst en stund. Väntan växer för varje gång och blir kort om båten har flyttat sig.
+  - **Det nödvändiga går ändå** (rapporten ordern kräver, sambandstiden, fixen före grunt vatten) och säger risken: "Radarn var mycket stark
+    för 20 minuter sedan: en kort titt."
+  - **Fixen före grunt vatten tas klart** innan vi dyker för en fartygsradar. Flyg, en ping eller jakt avbryter den som förut.
+  - **Inte till botten** när vi just gått upp för en fix, eller när staben väntar på fyrarna.
+  - **Ur granskningen av 9.6:** båten ligger kvar uppe tills stabens svar kommit, duellens sökben väntar på plottets ben, ubåten vi ska rapportera
+    är inget skäl att vänta på djupet, och sonar ber inte om 120 meter medan vakthavande smyger på 50 under Svansen.
+- **De nya råden** (9.4–9.6 och passen) har nivå och kedjor som de andra.
+- **Var:** `sim/advice.py` (`masts`, `MastRisk`), `Station.mast_risks`, `suggest(needed=…)`, `FixMixin.fix_must`/`fix_first`, `SonarRoom.mast_errand`.
+- **Mätt** (ja-boten, 900 h, två omgångar frön): råd upp som blev ned inom 10 min 405 ⇒ 180. Siffrorna och det som inte blev bättre:
+  `kalibrering/README.md`, Vägen upp.
+- **Tester:** `tests/test_advice.py`.
+
+## 2026-12-23 – Rådens ordning: besättningen står fast
+
+- **I spel:** besättningens råd har fem nivåer: rädda båten, undkomma, uppdraget, veta mer, rutinen.
+  - **Lägre råd väntar** medan fienden jagar oss, eller medan en nära radar eller ett flygplan stänger vägen upp till masterna, och
+    kommer när faran är över. Varningar och rapporter kommer alltid. Får en sambandstid vänta säger radion det en gång, och varför.
+  - **Ett samlat råd under jakt:** vakthavande väger ihop sonar och maskin ("djup 220, turbin och fart 13"). Förut sa sonar 120 meter och
+    maskin 220 en stund senare.
+  - **Rådet står fast i tio minuter** om inget viktigt händer. Kaptenens egen order gäller genast, och `förslag` går förbi spärren.
+  - **Vänder de säger de varför:** "Vi avbryter fixen. Flygradar, nära … Föreslår djup 60."
+- **Rättat på vägen:** ett förslag som släpptes i kön räknades som givet och kom inte igen på flera minuter; radions råd efter ett väntat
+  hot försvann om det nekades; lyssningsgiren kunde lämna båten i 4 knop.
+- **Var:** `sim/advice.py` (nivåerna och reglerna), `sim/stations/evasion.py` (`off.suggest.shake`), `Station.suggest(level=…, follows=…,
+  deadline=…)`, `Station.concerns`, `later`, `Game.followed`. Äldre sparfiler läses som förut (`EPOCH` orörd).
+- **Mätt** (`kalibrering/radbyten.py`, ja-boten, 10 scenarier, 4 frön): 3,5 ⇒ 1,3 vända råd per timme, och 44 av de 51 som är kvar säger
+  varför. Karibien, 12 andra frön i 6 h: 3,0 ⇒ 1,1, ingen båt förlorad varken före eller efter. Förluster och uppdrag på 32 nya frön per
+  kort scenario som förut eller bättre (krig-kort klarar 19 av 32, förut 5). Undantaget är konvoj-mot, se `kalibrering/README.md`.
+- **Tester:** `tests/test_advice.py`.
+
 ## 2026-12-23 – 9.6: Norska havets uppdrag
 
 - **I spel (världens Norska hav):** staben har tre nya uppdrag.
