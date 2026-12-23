@@ -217,6 +217,20 @@ def total_rss(server_pid: int) -> float:
     return sum(map(int, out)) / 1024
 
 
+def total_pss(server_pid: int) -> float | None:
+    """Samma summa där delat minne räknas en gång (Linux, PSS; MB): närmare det tjänstens `MemoryMax` räknar. None: inte Linux."""
+    kb = 0
+    for pid in (server_pid, *children(server_pid)):
+        try:
+            rows = Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines()
+        except OSError:
+            if not Path("/proc/self/smaps_rollup").exists():
+                return None
+            continue                                    # processen hann sluta
+        kb += next(int(x.split()[1]) for x in rows if x.startswith("Pss:"))
+    return kb / 1024
+
+
 def age(data: Path, keys: list[str], hours: float = 13.0, away: float = 9.0) -> None:
     """Filerna som om kaptenerna gått för `away` timmar sedan och världen gått `hours` timmar i ett annat hav."""
     for k in keys:
@@ -253,9 +267,10 @@ async def restart(bots: list[Bot], url: str, server_pid: int) -> dict:
     before = {id(b): b.boats for b in bots}
     t0 = time.monotonic()
     tasks = [asyncio.ensure_future(b.play(url, t0 + 180)) for b in bots]
-    top, hello = 0.0, {}
+    top, top_pss, hello = 0.0, 0.0, {}
     while time.monotonic() - t0 < 150:
         top = max(top, await asyncio.to_thread(total_rss, server_pid))
+        top_pss = max(top_pss, await asyncio.to_thread(total_pss, server_pid) or 0.0)
         for b in bots:
             if b.boats > before[id(b)]:
                 hello.setdefault(id(b), time.monotonic() - t0)
@@ -266,7 +281,7 @@ async def restart(bots: list[Bot], url: str, server_pid: int) -> dict:
     for t in tasks:
         t.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
-    return {"topp_allt_mb": round(top), "efter_mb": round(after), "inne": len(hello),
+    return {"topp_allt_mb": round(top), "topp_pss_mb": round(top_pss), "efter_mb": round(after), "inne": len(hello),
             "hälsning_s": [round(x, 1) for x in sorted(hello.values())]}
 
 
