@@ -109,6 +109,39 @@ describe("vyn ombord", () => {
     expect(skickat).toEqual([]);
   });
 
+  it("skriver tangenterna under kartan", () => {
+    const { skarm } = ombord();
+    skarm.order("världskartan");
+    expect(skarm.vy!.el.querySelector(".vk-fot")!.textContent).toBe(V.fot);
+  });
+
+  it("Tab går tillbaka till hytten när kaptenen är där och starpom har befälet, utan ett råd om centralen", () => {
+    const { skarm, spel, skickat } = ombord();
+    Object.assign(spel.vyer.status!, { captain_at: "cabin", command: "starpom" });
+    skarm.sandning(spel, []);
+    expect(skarm.vy?.namn).toBe("avdelningarna");
+    skarm.order("världskartan");
+    const rader = skarm.logg.rader.length;
+    skickat.length = 0;
+    skarm.nasta();
+    expect(skarm.vy?.namn).toBe("avdelningarna");
+    expect(skarm.logg.rader.length).toBe(rader);
+    expect(skickat).toEqual([]);
+  });
+
+  it("går till hytten med Esc och Tab när överfarten började med kartan öppen från översikten", () => {
+    for (const ut of ["esc", "tab"]) {
+      const { skarm, spel, esc } = ombord();
+      skarm.order("världskartan");
+      spel.overfart = RESA;
+      skarm.resan(spel);
+      expect(skarm.vy?.namn).toBe("världskarta");
+      if (ut === "esc") esc();
+      else skarm.nasta();
+      expect(skarm.vy?.namn).toBe("avdelningarna");
+    }
+  });
+
   it("finns bara i världen", () => {
     const { skarm } = ombord(null);
     skarm.order("världskartan");

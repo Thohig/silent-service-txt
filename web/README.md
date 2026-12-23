@@ -80,9 +80,9 @@ adressen går före, och på localhost ansluter sidan till `ws://localhost:8802/
 Sidan sparar platsen i rummet och spelarens nyckel i världen (per server), inställningarna och färgerna i
 `localStorage`, och inget annat.
 
-**Telefoner** (MV1, 2026-12-23; planens beslut 8): `telefon.ts` avgör när sidan läses in om det är en telefon (pekskärm och en
+**Telefoner** (MV1–MV3, 2026-12-23; planens beslut 8): `telefon.ts` avgör när sidan läses in om det är en telefon (pekskärm och en
 kort sida under 500 px, eller pekskärm utan mus, så att också en platta får den), och `main.ts` gör då `mobil/skarm.ts` (`Mobilskarm`) i stället för `Spelskarm`, med samma
-förbindelse, sändningar och order. Datorns vy är orörd, också i ett litet fönster. Se `docs/system/vyer.md`, Mobilvyn.
+förbindelse, sändningar och order. Datorns vy är orörd, också i ett litet fönster, och alla datorns vyer finns på telefonen. Se `docs/system/vyer.md`, Mobilvyn.
 
 **Avbrott** (`anslutning.ts`): har klienten en gång varit inne försöker den så länge det behövs, efter 1, 2, 4, 8, 15 och 30 s.
 Tänds skärmen eller kommer nätet tillbaka (`Klient.vakna`) försöker den genast, högst var 8:e sekund (servern tar emot 10
@@ -194,6 +194,18 @@ ny webbläsarprofil utan cache). Siffrorna på Pages står under tabellen (8.6).
 
 Målet < 1 MB för klienten utan workern håller provet (`expect`). Firefox gick inte att starta lokalt (Playwrights
 Firefox på den här Macen: "Could not find profile folder"); den mäts i Actions.
+
+**Ensamspelet på en telefon** (MV3, provet "ensamspelets starttid och minne" i `mobil.spec.ts`, som skriver siffrorna). Mätt
+2026-12-23 i Actions, stående och liggande, i emulerad telefon: datorns processor, nät och minne. Tiderna är ett golv, inte
+vad en riktig telefon tar; det provas för hand (`docs/TODO.md`).
+
+| | Chromium | WebKit |
+|---|---|---|
+| ordern på fjärrskrivaren | 5,5–5,6 s | 5,9–6,6 s |
+| befälet: `kuba` / `konvoj-kort` / `krig-kort` | 15 / 20 / 23 s | 17 / 22 / 25 s |
+| Pythons minne (WebAssembly) vid befälet | 44 MB | 44 MB |
+
+Klienten utan workern är nu 0,99 MB på disk (världskartan och mobilvyerna): nästan hela målet är förbrukat.
 
 **På Pages** (8.6, `node mat_pages.mjs [adress] [--webblasare chromium,webkit] [--varv 3]` i `web/client/`). Mätt
 2026-12-20 mot startsidan (utlagd från `a4b6ac4`), från Sverige över fast bredband, tre kalla varv (ny profil) och ett

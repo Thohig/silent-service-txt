@@ -201,6 +201,11 @@ export class Spelskarm {
     this.logg.tillSlutet();
   }
 
+  /** Skärmen tas bort (menyn, ett nytt hav): vyn som är öppen stannar sina tidtagare. */
+  stoppa(): void {
+    this.vy?.lamna?.();
+  }
+
   /** Vyn världskartan öppnades från (null: översikten), och tillbaka dit; true om kartan stod framme (V3). */
   private underKartan: string | null = null;
   protected stangKartan(): boolean {
@@ -214,7 +219,8 @@ export class Spelskarm {
   nasta(): void {
     this.loggbok.stang();
     const ordning = tabOrdning();
-    if (this.spel?.overfart && this.stangKartan()) return;       // på väg: tillbaka till hytten, där kaptenen är
+    // på väg, eller i ett rum medan starpom har befälet: från kartan tillbaka dit kaptenen är, inte till instrumenten
+    if ((this.spel?.overfart || this.starpomVaktar) && this.stangKartan()) return;
     const i = ordning.indexOf(this.vy?.namn ?? "översikt");
     if (i < 0) {
       this.tillInstrumenten(null);
@@ -262,11 +268,16 @@ export class Spelskarm {
     return true;
   }
 
+  /** Kaptenen är i ett annat rum och starpom har befälet: Tab tar honom inte till instrumenten. */
+  private get starpomVaktar(): boolean {
+    return this.kanGa && this.rum !== "central" && this.spel?.vyer.status?.command === "starpom";
+  }
+
   /** En panel eller översikten (null) ur en avdelning: instrumenten finns i centralen, så kaptenen går dit. Har starpom
    *  befälet tar kaptenen inte tillbaka det av ett Tab: då säger vi vägen. */
   private tillInstrumenten(namn: string | null): void {
     if (this.kanGa && this.rum !== "central") {
-      if (this.spel?.vyer.status?.command === "starpom") {
+      if (this.starpomVaktar) {
         this.logg.system(this.nu, "Instrumenten finns i centralen. Starpom har befälet: Esc eller gå centralen, så tar ni över det.");
         return;
       }
@@ -488,6 +499,7 @@ export class Spelskarm {
   /** Resan i hytten. */
   protected visaResan(spel: Spel): void {
     if (this.vy?.namn !== "avdelningarna" && this.vy?.namn !== VARLDSKARTAN) this.oppna("avdelningarna");
+    this.underKartan = "avdelningarna";          // också när kartan öppnades från översikten: nu är han i hytten
     this.vy?.visa(spel);
   }
 

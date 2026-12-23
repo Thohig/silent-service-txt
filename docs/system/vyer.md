@@ -354,7 +354,8 @@ först och klienten under "I klienten".
   egna båten är fylld och flyttas med restiden under en överfart; kamraternas båtar står vid namn i det hav staben skickat dem till,
   eller på vägen. Det valda havet står också som text, med allt kartan visar där.
   - *Orden* `världskarta`, `världskartan`, `världen`, raden på skrivbordet i hytten (också på väg) och raden överst under VÄRLDEN i
-    menyn. Inte i Tab-ordningen. `Esc` eller samma ord: vyn kaptenen kom från; `Tab`: översikten (på väg: hytten). ← → väljer hav; i
+    menyn. Inte i Tab-ordningen. `Esc` eller samma ord: vyn kaptenen kom från; `Tab`: översikten
+    (på väg, eller i ett rum medan starpom har befälet: tillbaka dit kaptenen är). ← → väljer hav, som foten på datorn säger; i
     menyn går Enter till havet i listan. Kaptenen byter inte plats, och servern får inte veta att kartan är öppen.
   - *Två källor som aldrig blandas.* Ombord: det båten hört. Läget och båtarna står i ordern när kaptenen går in (VÅRA ANDRA BÅTAR),
     och ändringarna kommer samlade i högst ett telegram per sambandstillfälle; en båt som är borta sägs vara det först när den varit

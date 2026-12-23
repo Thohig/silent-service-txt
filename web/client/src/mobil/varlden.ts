@@ -7,5 +7,6 @@ export class Varldsflik extends Varldskarta {
     super(nu);
     this.el.classList.add("flik");
     this.blad.smal = true;
+    this.fot.remove();
   }
 }

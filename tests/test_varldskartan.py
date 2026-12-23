@@ -9,7 +9,8 @@ from server.overfarter import Crossings
 from server.spelare import new_key, owner
 from server.varldslaget import GONE_HIDDEN_S, WorldState
 from sim import remote, state, wire, world_map
-from sim.campaign import COMRADE_GONE_S
+from sim.campaign import COMRADE_GONE_S, FriendlyBoat
+from sim.ownship import boat_id
 from sim.stations import RadioStation
 from sim.overfart import AREA_NAMES
 from sim.world_map import FleetBoat, FleetWord, WorldPicture, fleet_text
@@ -164,11 +165,92 @@ def test_a_save_from_before_the_map_opens_and_the_next_telegram_fills_it(tmp_pat
     back = state.load(raw)
     games = back.games if hasattr(back, "games") else [back]
     old = games[n] if len(games) > n else games[0]
-    assert old.world_map().boats == () and old.world_map().phase is None
+    assert old.world_map().boats == () and old.world_map().phase == "fred"      # läget står i ordern
     theatre = old.world.spawners[0]
     theatre.comrades = [list(b) for b in g.world.spawners[0].comrades]
     old.station(RadioStation)._deliver(-1)
     assert [b.area for b in old.world_map().boats] == ["norska"] and old.world_map().phase == "fred"
+
+
+def _old_save(sea):
+    """Havet sparat och läst som en fil från före V3 (utan `fleet` och `comrades`)."""
+    raw = json.loads(json.dumps(sea.to_state()))
+    for o in raw["objects"]:
+        if isinstance(s := o.get("s"), dict):
+            if "names_away" in s or "boats_told" in s:
+                s.pop("comrades", None), s.pop("comrades_gone", None)
+            if "friendly_boats" in s:
+                s.pop("fleet", None)
+    return state.load(raw)
+
+
+def _mate(w, me):
+    """En kamrat som går in i samma hav, och telegrammet om den. Namnet och spelarens nyckel."""
+    _, mate = w.enter("karibien", 2)
+    w.sync(), w.tell()
+    g = w.game("karibien", me)
+    g.world.spawners[0]._staff(g.world)
+    w.hear("karibien", me)
+    return w.game("karibien", mate).scenario.boat_name, mate
+
+
+def test_an_old_save_remembers_what_the_staff_had_already_said(tmp_path):
+    w, me, _ = _two(tmp_path)
+    name, _ = _mate(w, me)
+    g = w.game("karibien", me)
+    n = w.seas["karibien"].room.games.index(g)
+    told = {b.name: b.told for b in g.world_map().boats}[name]
+    w.ws._step("kris", 100, []), w.tell()
+    waiting = _old_save(g.sea).games[n].world_map()             # kristelegrammet har inte kommit än
+    assert waiting.phase == "fred" and (name, "karibien", told) in [(b.name, b.area, b.told) for b in waiting.boats]
+    w.hear("karibien", me)
+    m = _old_save(g.sea).games[n].world_map()
+    assert (m.phase, m.phase_told) == ("kris", g.world_map().phase_told)
+
+
+def test_a_boat_that_came_here_and_went_back_is_on_the_map_again(tmp_path):
+    w, me, far = _two(tmp_path)
+    g, name = w.game("karibien", me), w.game("norska", far).scenario.boat_name
+    staff = g.world.spawners[0]
+    a = staff.assignment(g.boat)
+    assert a.comrades == {name: ["norska", None]}
+    g.knowledge.fleet.here(g.now, name, True)                   # den har varit här, och har gått tillbaka
+    a.queue.append(FriendlyBoat(boat_id(name), present=False))
+    w.hear("karibien", me)
+    assert (name, "norska", None) in [(b.name, b.area, b.to) for b in g.world_map().boats]
+
+
+def test_a_mate_from_our_order_that_is_sunk_gives_one_telegram(tmp_path):
+    w, me, _ = _two(tmp_path)
+    _, mate = _mate(w, me)
+    g, other = w.game("karibien", me), w.game("karibien", mate)
+    staff = g.world.spawners[0]
+    hers = staff.assignment(other.boat)                         # den som gick in sist har den första i sin order
+    first = g.scenario.boat_name
+    assert hers.comrades[first] == ["karibien", None]
+    g.world.time += 60
+    staff._staff(g.world), w.hear("karibien", mate)
+    g.boat.sunk = True
+    staff._staff(g.world)
+    texts = [t for t in w.hear("karibien", mate) if first in t]
+    assert len(texts) == 1 and "HAR LÄMNAT" in texts[0]
+    g.world.time += COMRADE_GONE_S
+    assert not any(first in t for t in w.hear("karibien", mate))
+
+
+def test_a_mate_from_our_order_lost_before_its_telegram_is_missed_only_after_a_while(tmp_path):
+    w, me, _ = _two(tmp_path)
+    _, mate = w.enter("karibien", 2)
+    w.sync(), w.tell()
+    g, first = w.game("karibien", me), w.game("karibien", me).scenario.boat_name
+    staff = g.world.spawners[0]
+    g.boat.sunk = True                                          # innan staben hunnit skriva att den är här
+    staff._staff(g.world)
+    assert not any("INGEN UPPGIFT" in t for t in w.hear("karibien", mate))
+    g.world.time += COMRADE_GONE_S
+    staff._staff(g.world)
+    assert any(f"INGEN UPPGIFT LÄNGRE OM {first}" in t for t in w.hear("karibien", mate))
+    assert first not in [b.name for b in w.game("karibien", mate).world_map().boats]
 
 
 def test_the_words_of_the_telegram():
