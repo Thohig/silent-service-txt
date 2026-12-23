@@ -12,7 +12,7 @@ Tiderna är uppskattningar.
 |---|---|---|
 | i molnet | **V1**, **V2** gemensamt läge och datum (`docs/PLAN_EN_VARLD.md`) | 2–4 h |
 | i molnet | **KN2**, **KN3** knappar på kontakterna och i avdelningarna, **MV1** mobilvyns första etapp (`docs/skisser/UPPDRAG.md`) | 5–7,5 h |
-| 1 | **9.2–9.6** takten och uppdragen i de fyra haven, efter V1 och V2 | 6–10 h |
+| 1 | **9.3–9.6** uppdragen i de fyra haven | 4–7 h |
 | 2 | **V3** världskartan, **V4** de spelbara passen | 5–10 h |
 | 3 | **MV2**, **MV3** resten av mobilvyn | 5–7 h |
 | 4 | **M10.2–M10.3** medbåtarna i haven | 4–6 h |
@@ -33,9 +33,8 @@ mål åt två båtar.
 
 - **9.1** är byggt 2026-12-22 (`sim/scenario/varldsupplagg.py`, `docs/ANDRINGAR.md`): `possible` säger vad som kan läggas ut
   runt en båt nu och `lay_out` lägger ut det. Granskad och rättad samma dag.
-- **9.2** begäran om uppdrag när man är ensam, fördelningen, ordern för den som kommer in, och takten: en båt utan kontakt
-  och uppdrag i 30 speltidsminuter får en ny order eller trafik mot sig. Mål i väggtid, tid 10: median ≤ ~5 min mellan
-  händelser, 95:e percentilen ≤ ~15 min.
+- **9.2** är byggt 2026-12-23 (`sim/uppdrag.py`, `docs/ANDRINGAR.md`): begäran, fördelningen, ordern för den som kommer in och takten.
+  Menyvalet väntar på kaptenen (`docs/TODO.md`).
 - **9.3** Karibien: Kvadrat 7, Guantánamo, konvojen, Jagade, och fraktfartygen mot Kuba (fotografera och rapportera).
 - **9.4** Clyde: inspelningen av Polarisbåten och fixen vid fyrarna, med ett väntläge vid farleden som navigatören föreslår.
 - **9.5** Barents: under packisen. Provturen är verkstad och blir inget uppdrag.

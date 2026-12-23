@@ -311,6 +311,10 @@ class HarborOfficer(Station):
             # manöverprovet kommer efter rundturen: obesvarad står frågan kvar så länge förslaget gör det
             self.offer_t = self.now + OFFER_STANDS_S
 
+    def showing(self) -> bool:
+        """Har starpom något kvar att erbjuda den nya kaptenen, eller visar han båten just nu? Stabens första uppgift väntar."""
+        return bool(self.offers) or self.offered is not None or self.stop is not None or self._trials().active
+
     def _answered(self) -> None:
         """Frågan är besvarad, eller har stått länge nog; gick ett annat förslag före den nyss kommer den en gång till."""
         if self.offered is None:

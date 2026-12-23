@@ -6,9 +6,9 @@ import dataclasses
 from ... import acoustics, rooms
 from ...crew import Role
 from ...broadcasts import broadcasts_for, first_day
-from ...dispatch import SentReport, report_text
+from ...dispatch import TASK_WORDS, SentReport, report_text
 from ...headquarters import Headquarters
-from ...events import (Boarded, ContactSunk, Handover, InterceptHeard, NuclearOrderRead, OwnActionLogged, PhotoTaken, ReportTransmitted)
+from ...events import (Boarded, ContactSunk, Handover, InterceptHeard, NuclearOrderRead, OwnActionLogged, PhotoTaken, ReportTransmitted, TasksOrdered)
 from ...icemap import thickness_words
 from ...fmt import duration
 from ...overfart import AREA_NAMES, AREA_WORDS
@@ -18,17 +18,24 @@ from ...reports import Quality
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
 from ...profile import Cable, Level
 from ...systems import INFO, OK, WARN, Gauge
+from ...uppdrag import POST_S
 from ..base import Proposal, Station
 from ..navigation import NavigationStation
 from .common import (
     INTERCEPT_AGAIN_S, INTERCEPT_AIR_NM, INTERCEPT_HUNT_S, INTERCEPT_S, INTERCEPT_SHIP_NM,
-    ANSWER_S, RequestMove, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
+    ANSWER_S, REPLY_S, RequestMove, RequestTask, StaffAnswer, CLOSING_RETRY_LEFT_S, CLOSING_WARN_S, LEAVE_DEPTH, LEAVE_KN, Intercept, LISTEN_S, ListenBroadcast, POST_STEP_S, PREWARN_S, RADIO_VAK_MAX_M, RadioStatus, RequestArea, SendReport,
     VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH, TELEGRAM_GLOW_S,
 )
 from . import cabin
 from .reception import ReceptionMixin
 from .moves import MovesMixin
 from .sending import SendingMixin
+
+
+def _task_word(text: str | None) -> str | None:
+    """Slaget i `begär uppdrag …`: "" utan ord, None om det inte är ett slag."""
+    word = (text or "").strip().lower()
+    return word if word == "" or word in TASK_WORDS else None
 
 
 class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
@@ -38,7 +45,10 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     _clear_open: tuple[int, int, str, bool] | None = None
     _awake_t: int | None = None     # senaste sekunden båten var i havet (klassvärde, som nedan)
     moscow_t: int | None = None     # klassvärde för äldre sparfiler: okänt tills radion hör Moskva igen
-    MAST_ORDERS = (SendReport, RequestArea)
+    _reply_t: int | None = None     # när staben svarar på begäran om ett uppdrag (9.2)
+    _post_s = 0                     # så länge vi bevakat posten, enligt besticket (9.2)
+    _post_order_t = 0               # ordern tiden gäller: en ny post räknas från början
+    MAST_ORDERS = (SendReport, RequestArea, RequestTask)
     COMMANDS = [
         CommandSpec(r"(?:sänd |sand )?kort rapport|rapportera kort",
                     lambda m: SendReport("short"), "sänd kort rapport"),
@@ -48,6 +58,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         CommandSpec(r"(?:begär|begar) (?:omplacering|omplacera)(?: av)?(?: [bk]?[- ]?(\d+))?",
                     lambda m: RequestMove(f"B-{int(m[1])}" if m[1] else None), "begär omplacering B-130 (i världen)"),
         CommandSpec(r"staben (ja|nej)", lambda m: StaffAnswer(m[1] == "ja"), "staben ja, staben nej (stabens fråga)"),
+        CommandSpec(r"(?:begär|begar) (?:nytt |ett )?uppdrag(?: (.+))?", lambda m: RequestTask(_task_word(m[1])),
+                    "begär uppdrag, begär uppdrag spaning (ensam i havet, i världen)"),
         CommandSpec(r"(?:begär|begar)(?: (?:nytt )?(?:område|omrade)(?: i)?)?(?: (.+))?",
                     lambda m: RequestArea(AREA_WORDS.get((m[1] or "").strip().lower())),
                     "begär norska havet (nytt område, i världen)"),
@@ -154,7 +166,9 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 self._answer_staff(order.yes)
             case RequestArea() if (why := self._no_request(order.area)) is not None:
                 self.say("radio.refused", {"reason": why})
-            case SendReport() | RequestArea():
+            case RequestTask() if (why := self._no_task_request(order.want)) is not None:
+                self.say("radio.refused", {"reason": why})
+            case SendReport() | RequestArea() | RequestTask():
                 st, sys = self.own.state, self.own.sys
                 if st.depth > PERISCOPE_DEPTH:
                     self.say("radio.refused", {"reason": "vi måste upp på periskopdjup för att sända"})
@@ -167,6 +181,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 else:
                     if isinstance(order, RequestArea):
                         r = dataclasses.replace(self.draft("short"), kind="area", events=(), area=order.area)
+                    elif isinstance(order, RequestTask):
+                        r = dataclasses.replace(self.draft("short"), kind="task", events=(), task=order.want)
                     else:
                         r = self.draft(order.kind, order.target)
                     if r.kind == "contact" and not r.contacts:
@@ -217,6 +233,49 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
         if self.game.knowledge.transfer is not None:
             return f"vi har redan order till {AREA_NAMES[self.game.knowledge.transfer]}"
         return None
+
+    def _no_task_request(self, want: str | None) -> str | None:
+        """Varför begäran om ett uppdrag inte går att sända (None: den går). Om staben säger ja vet vi först av svaret."""
+        if self.world.epoch is None or self.theatre is None:
+            return "staben ger bara uppdrag på begäran i världens hav"
+        if want is None:
+            return "jag känner inte igen uppdraget. Staben har spaning, foto, bevakning och anfall"
+        if self.game.knowledge.transfer is not None:
+            return f"vi har order till {AREA_NAMES[self.game.knowledge.transfer]}"
+        if self._reply_t is not None:
+            return "vi väntar redan på stabens svar"
+        return None
+
+    def _staff_reply(self) -> None:
+        """Stabens svar på vår begäran, på samma frekvens medan antennen är uppe; går den ned kommer svaret vid nästa
+        sambandstillfälle."""
+        if self._reply_t is None:
+            return
+        if not self._antenna_up():
+            self._reply_t = None
+        elif self.now >= self._reply_t:
+            self._reply_t = None
+            for msg in self.theatre.deliver(self.world, self.own):
+                self.relayed(msg)
+            self._leave_advice()
+
+    def _post_watch(self) -> None:
+        """Bevakningen (9.2) är gjord när vi legat på posten i en timme eller rapporterat därifrån: då är ordern att patrullera,
+        och navigatören slutar föreslå kursen dit. Staben ger nästa uppdrag vid sambandstillfället."""
+        k = self.game.knowledge
+        if "bevakning" not in k.order_tasks:
+            self._post_s = 0
+            return
+        if self._post_order_t != k.order_tasks_t:
+            self._post_order_t, self._post_s = k.order_tasks_t, 0
+        if self.now % POST_STEP_S or not self._on_post():
+            return
+        self._post_s += POST_STEP_S
+        sent = self._task_reported_t >= k.order_tasks_t and bool(self.sent) and bool(self.sent[-1].contacts)
+        if sent or self._post_s >= POST_S:
+            self._post_s = 0
+            self.say("radio.post_done", {"sent": sent, "clock": self._next_window_clock()})
+            self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "posten"))
 
     def _status_data(self) -> dict:
         """Radions läge: ett sambandstillfälle som pågår och inte är avklarat, annars nästa som inte
@@ -537,20 +596,25 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
                 w.mission.setdefault("report_truth", []).append(self._truth_of(r))
                 if r.area is not None:              # staben svarar vid nästa tillfälle (`campaign._staff`)
                     w.mission.setdefault("area_requests", []).append({"boat": self.own.id, "t": self.now, "area": r.area})
+                if r.task is not None:              # staben svarar på frekvensen (`_staff_reply`)
+                    w.mission.setdefault("task_requests", []).append({"boat": self.own.id, "t": self.now, "want": r.task})
+                    self._reply_t = self.now + REPLY_S
                 self._reported_t = self.moscow_t = self.now         # kvitterad
                 if r.move is not None:              # stabens sak är serverns (`server/omplacering.py`)
                     self._move, self._move_sent = None, r.move
-                if r.kind not in ("short", "area", "move"):
+                if r.kind not in ("short", "area", "move", "task"):
                     self._task_reported_t = self.now
                 self.sent.append(r)
                 self.say("radio.sent", {"contacts": len(r.contacts), "telegram": r.number,
-                                        "telegram_kind": "outgoing", "text": report_text(r)})
+                                        "telegram_kind": "outgoing", "text": report_text(r), **({"reply": True} if r.task is not None else {})})
                 self.game.bus.publish(ReportTransmitted(self.now, r))
                 self.game.bus.publish(OwnActionLogged(self.now, "report"))
-                if self.report_windows:
+                if self.report_windows and r.task is None:
                     # sambandstiderna (3.10): pejlades vi söker de här först, så lämna platsen under skiktet
                     self._leave_advice()
 
+        self._staff_reply()
+        self._post_watch()
         if self.now % 30 == 0:
             self._task_report_advice()
         if self.report_windows:

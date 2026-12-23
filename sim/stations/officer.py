@@ -365,7 +365,7 @@ phrases.register_ru(RU_PHRASES)
 # ordern i översikten (Knowledge.order_tasks)
 TASK_TEXT = {"patrull": "patrullera", "rapport": "rapportera", "anfall": "anfalla", "foto": "fotografera",
              "ut": "ta oss ut", "station": "nå målet", "övning": "övning", "inspelning": "spela in ljudet",
-             "överfart": "gå till ett annat område"}
+             "överfart": "gå till ett annat område", "följ": "följa målet", "bevakning": "bevaka posten"}
 
 
 class OfficerStation(BarometerMixin, Station):
@@ -749,7 +749,9 @@ class OfficerStation(BarometerMixin, Station):
             return
         n = sum(1 for v in targets if world.true_range(v, boat=self.own) <= r + 1.0)
         world.mission["best_photo"] = max(world.mission.get("best_photo", -1), int(q))
-        world.mission.setdefault("photos", []).append((self.now, int(q)))
+        # i haven på servern också vems foto det är: en annan båts bild avgör inte vår uppgift (9.2)
+        world.mission.setdefault("photos", []).append(
+            (self.now, int(q)) if world.epoch is None else (self.now, int(q), self.own.id))
         self.game.bus.publish(PhotoTaken(self.now, q, "ankarplatsen"))
         self.say("off.photo.done", {"range": r * self.rng.uniform(0.9, 1.1), "count": n,
                                     "quality": q.label, "day": world.env.daylight(self.now)},

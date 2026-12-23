@@ -3,6 +3,30 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – 9.2: stabens uppdrag, den som kommer in, och takten
+
+- **I spel (världen):** du får en order när du går in: spana, fotografera, följ en jagare eller bevaka en post vid en led. En ny
+  kapten som får båten visad får den efteråt. När uppgiften är klar ger staben en ny vid nästa sambandstillfälle, högst ungefär en
+  timmes gång bort. Två båtar får aldrig samma mål, och inget anfall beordras i fred och kris.
+- **`begär uppdrag`** (eller `begär uppdrag spaning`, foto, anfall, bevakning): den som är ensam i havet får svar om en minut, om
+  antennen är uppe. Är flera inne fördelar staben, och svaret är nej. Sändningen kan pejlas som varje rapport.
+- **Takten:** hör du ingen och saknar uppdrag i 20 minuter kommer ett handelsfartyg förbi, under isen ubåten på väg till
+  drivstationen.
+- **Var:** `sim/uppdrag.py` (`TaskingMixin`), `campaign.WorldTheatre`, radion (`RequestTask`, `_staff_reply`, `_post_watch`),
+  `PassageStation._shown_around`, `dispatch.SentReport.task`. Bara i hav med en epok. Ett telegram räknas inte längre som ett larm
+  som avbryter rundturen och manöverprovet (`maneuver_trial`).
+- **Mätt** (`varld.py takt`, 12 h, 8 frön, fred, kris och krig, i Actions): tiden mellan händelser i väggtid i tid 10 är inom målet i
+  alla haven med båda botarna, median 0,2–1,1 min och p95 1,5–6,6 min. Före hade den passiva boten p95 22–25 min i Karibien i fred och kris och 16
+  i Norska havet i fred. Clyde och Barents hade inga uppgifter, nu 25–43 på 8 spel med ja-boten. Hela tabellen:
+  `kalibrering/README.md`. Scenarierna är oförändrade (fingeravtrycket, `kontroll.py`).
+- **Snabbare prov:** `anslutningsprov.py` går utan pauser om inget annat sägs (`paus=0`): en halv speltimme på 3,5 min väggtid. V6 tog
+  2 h 50 min för två speltimmar. `paus=60` när avbrotten provas.
+- **Inte byggt:** uppdraget ur menyn (`docs/TODO.md`, beslut), och inget upplägg kräver två båtar än (`Setup.captains` finns, 9.6).
+- **Farligare för den som inget gör:** i Norska havet i krig förlorade den passiva boten 13 av 32 båtar mot 6 före; ja-boten ingen.
+  Barents är fortfarande tommast: en tredjedel av tiden utan både kontakt och uppdrag.
+- **Bildjämförelsen:** menyns två referensbilder för Mac är förnyade. Det som skilde är havets text från V1 och V2, inte 9.2.
+- **Tester:** `tests/test_uppdrag.py`, `test_varld_matning.py`, `test_anslutningsprov.py`.
+
 ## 2026-12-23 – En värld V1 och V2: rättelser efter granskningen
 
 - **Hemkallelsen och ordern om ett annat område** följer med när havet flyttas till världens dag. De kommer genast vid inträdet, och

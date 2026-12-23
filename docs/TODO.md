@@ -77,6 +77,9 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Beslut som väntar på kaptenen
 
+- **Uppdraget ur menyn** (9.2, 2026-12-23): den som är ensam i ett hav ber om ett uppdrag i radion (`begär uppdrag spaning`), och
+  alla får en order vid inträdet. Planen (M9) vill ha det också i menyn, under havet. Det är inte byggt: ett nytt val i menyn syns
+  för spelarna, och menyn byggs om i molnet (KN2, KN3, MV1). Ska det in efter dem, eller räcker radion?
 - **Omplaceringen** (A4, 2026-12-22, `docs/SERVER.md` § 3; ja från två nätadresser är beslutat och byggt samma dag): (1) den som begärt
   räknas som ett ja, för med tre kaptener går det annars aldrig; (2) orden `staben ja` och `staben nej` i
   stället för `ja` och `nej`; (3) "fullt överallt" är grannområdena, för överfarterna går bara dit (från Karibien bara till

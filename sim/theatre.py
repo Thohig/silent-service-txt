@@ -100,6 +100,7 @@ class Task:
     # världens upplägg (M9, `scenario/varldsupplagg.py`): vilket scenario, och båten det lades ut för
     setup: str = ""
     boat: str | None = None
+    at: tuple[float, float] | None = None       # en plats utan fartyg (9.2: bevakningens post)
 
     def guard(self) -> str:
         """Ankarplatsens vakt i telegrammet: jagaren, i världens upplägg en patrullbåt som i sundet."""

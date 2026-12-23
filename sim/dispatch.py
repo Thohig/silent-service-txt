@@ -55,7 +55,7 @@ class ReportedConvoy:
 class SentReport:
     """Det vi sänt (eller börjat sända) till staben."""
     t: int
-    kind: str                           # "full", "short", "contact", "area" (begäran om ett nytt område, 7.7), "move" (A4)
+    kind: str                           # "full", "short", "contact", "area" (begäran om ett nytt område, 7.7), "move" (A4), "task" (9.2)
     position: tuple[float, float, float]   # bestick x, y, σ nm
     contacts: tuple[ReportedContact, ...] = ()
     convoy: ReportedConvoy | None = None
@@ -63,12 +63,13 @@ class SentReport:
     number: int = 0                     # utgående nummer ombord
     area: str | None = None             # begäran: områdets nyckel (`overfart.AREA_NAMES`)
     move: str | None = None             # begäran om omplacering: båtens namn (A4)
+    task: str | None = None             # begäran om ett uppdrag: slaget (`TASK_WORDS`), "" vilket som helst (9.2)
 
     @property
     def groups(self) -> int:
         return (HEADER_GROUPS + POSITION_GROUPS + CONTACT_GROUPS * len(self.contacts)
                 + (CONVOY_GROUPS if self.convoy else 0) + EVENT_GROUPS * len(self.events)
-                + (AREA_GROUPS if self.area or self.move else 0))
+                + (AREA_GROUPS if self.area or self.move or self.task is not None else 0))
 
     @property
     def duration_s(self) -> int:
@@ -118,6 +119,9 @@ def compose(k: Knowledge, now: int, position: tuple[float, float, float], kind: 
 EVENT_TEXT = {"photo": "SPANINGSFOTO TAGET", "hit": "FARTYG SÄNKT, BRYTNINGSLJUD HÖRT",
               "hunted": "VI HAR VARIT JAGADE"}
 
+# slagen i kaptenens begäran om ett uppdrag (9.2)
+TASK_WORDS = {"spaning": "SPANING", "foto": "FOTO", "anfall": "ANFALL", "bevakning": "BEVAKNING"}
+
 
 def report_text(r: SentReport) -> str:
     """Rapportens klartext, som remsan i loggboken visar den (versaler, som telegrammen)."""
@@ -137,6 +141,8 @@ def report_text(r: SentReport) -> str:
         parts.append(f"BEGÄR NYTT OMRÅDE: {AREA_NAMES[r.area].upper()}.")
     if r.move is not None:
         parts.append(f"BEGÄR OMPLACERING AV {r.move}.")
+    if r.task is not None:
+        parts.append(f"BEGÄR UPPDRAG: {TASK_WORDS[r.task]}." if r.task else "BEGÄR UPPDRAG.")
     if r.kind == "short" and not r.events:
         parts.append("INGET ATT RAPPORTERA.")
     return " ".join(parts)

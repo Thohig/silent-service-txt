@@ -162,6 +162,9 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
 - **Uppläggen** (9.1, `sim/scenario/varldsupplagg.py`): ett scenarios styrkor runt en båt i världen, med scenariernas byggare
   (ändra dem inte utan fingeravtrycket): `possible`, `refusal`, `lay_out`. En rörelse med `Task.setup` och `Task.boat`, som staben
   bara ger den båten. Nytt upplägg = ny `Setup` i `SETUPS`.
+- **Stabens uppdrag** (9.2, `sim/uppdrag.py`, `TaskingMixin` i `WorldTheatre`, bara med `World.epoch`): `_pick` väljer (kalendern,
+  ett upplägg, "följ", "bevakning"), aldrig samma mål åt två; ordern vid inträdet, `begär uppdrag` och takten (`_pace`: trafik mot
+  den som inget hör). Mät med `varld.py takt`.
 - **Överfarten** (7.7, `docs/system/scenarier.md`): vägen mellan världens områden står i `sim/overfart.py` (`LEGS`), stabens order i
   `campaign.WorldTheatre` (`Assignment.transfer`), order och frågan i passet i `stations/passage.py`, packningen (rena
   JSON-värden) i `scenario/inpassering.py`, och båtarna på väg i `server/overfarter.py`. Bara i `World.separate`. Nytt som ska

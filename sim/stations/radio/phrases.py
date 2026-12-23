@@ -10,9 +10,14 @@ from .common import VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEP
 
 
 KIND_SV = {"full": "rapporten", "short": "kort rapport", "contact": "rapport om kontakten",
-           "area": "begäran om ett nytt område", "move": "begäran om omplacering"}
+           "area": "begäran om ett nytt område", "move": "begäran om omplacering",
+           "task": "begäran om ett uppdrag"}
 KIND_RU = {"full": "донесение", "short": "короткое донесение", "contact": "донесение о цели",
-           "area": "запрос о новом районе", "move": "запрос о переводе лодки"}
+           "area": "запрос о новом районе", "move": "запрос о переводе лодки",
+           "task": "запрос о задании"}
+# det staben vill ha i uppdraget (`radio.suggest.task_report`, 9.2); utan nyckeln styrkans kurs och fart
+TASK_SV = {"följ": "kurs och fart på fartyget vi följer", "bevakning": "fartygen vid vår post"}
+TASK_RU = {"följ": "курс и скорость цели, за которой следим", "bevakning": "донесение с нашего поста"}
 RISK_RU = {"liten": "малый", "måttlig": "умеренный", "stor": "большой"}
 
 
@@ -154,9 +159,14 @@ PHRASES = {
         f"Staben sänder om radiogrammen vid nästa, kl {d['next']}." if d.get("next") else
         "Det finns inget fler inplanerat, så det staben sänt når oss inte."),
     "radio.refused": lambda d: f"Kapten, {d['reason']}.",
+    "radio.post_done": lambda d: "Kapten, radio. " + (
+        "Rapporten från posten är sänd, bevakningen är gjord." if d["sent"] else
+        "Vi har bevakat posten i en timme, som staben ville.")
+    + (f" Nästa order väntas vid sambandstillfället kl {d['clock']}." if d.get("clock") else ""),
     "radio.sending": lambda d: f"Sänder {KIND_SV[d['kind']]} på kortvåg, {_groups(d['groups'])}, "
     f"cirka {d['seconds']} sekunder. Risken att de pejlar oss är {d['risk']}.",
-    "radio.sent": lambda d: "Rapport sänd och kvitterad"
+    "radio.sent": lambda d: "Begäran sänd och kvitterad. Staben svarar om en minut, om antennen är uppe." if d.get("reply") else
+    "Rapport sänd och kvitterad"
     + (f", {_contacts_sv(d['contacts'])} rapporterade." if d["contacts"] else "."),
     "radio.aborted": lambda d: "Sändningen avbröts, antennen kom under ytan.",
     "radio.prewarn_ice": lambda d: f"Kapten, radio. Sambandstillfälle kl {d['clock']}. Det är is "
@@ -195,8 +205,8 @@ PHRASES = {
        "här först. Vi kommer inte djupare än periskopdjup här. Föreslår att vi lämnar platsen ändå: "
        f"fart {d['speed']}." if d["depth"] is None else
        f"här först. Föreslår att vi lämnar platsen så djupt vi kan här: djup {d['depth']}, fart {d['speed']}."),
-    "radio.suggest.task_report": lambda d: f"Kapten, radio. Staben vill ha kurs och fart på "
-    f"styrkan, och plottet har en lösning på {d['designation']}. " + (
+    "radio.suggest.task_report": lambda d: f"Kapten, radio. Staben vill ha "
+    f"{TASK_SV.get(d.get('task'), 'kurs och fart på styrkan')}, och plottet har en lösning på {d['designation']}. " + (
         f"Föreslår att vi sänder rapporten nu. Det tar cirka {d['seconds']} sekunder, och risken "
         f"att de pejlar oss är {d['risk']}." if d["now"] else
         "Vi måste upp på periskopdjup för att sända. Föreslår periskopdjup."),
@@ -236,6 +246,9 @@ phrases.register(PHRASES)
 
 RU_PHRASES = {
     "radio.refused": lambda d: f"{R.CAPTAIN}, радист. Выполнить не могу.",
+    "radio.post_done": lambda d: f"{R.CAPTAIN}, радист. " + (
+        "Донесение с поста передано, задание выполнено." if d["sent"] else
+        "Час на посту прошёл, задание выполнено.") + " Ждём нового приказа.",
     "radio.intercept.start": lambda d: "Есть, слушаем американский трафик, одну минуту.",
     "radio.intercept.lost": lambda d: "Перехват прерван, антенна ушла под воду.",
     "radio.intercept": _intercept_ru,
@@ -292,7 +305,8 @@ RU_PHRASES = {
     "radio.sending": lambda d: f"Есть, передаём {KIND_RU[d['kind']]} на коротких волнах, "
     f"{R.count(d['groups'], ('группа', 'группы', 'групп'))}, около {R.count(d['seconds'], R.SECOND, "gen")}. "
     f"Риск пеленгации {RISK_RU[d['risk']]}.",
-    "radio.sent": lambda d: "Донесение передано, квитанция получена.",
+    "radio.sent": lambda d: "Запрос передан. Ждём ответа штаба, антенну не опускать." if d.get("reply") else
+    "Донесение передано, квитанция получена.",
     "radio.aborted": lambda d: "Передача прервана, антенна ушла под воду.",
     "radio.closing": lambda d: f"{R.CAPTAIN}, радист. Сеанс связи закончится через "
     f"{R.count(d['minutes'], R.MINUTE_ACC)}, донесение не передано. " + _closing_why_ru(d),
@@ -317,8 +331,8 @@ RU_PHRASES = {
        if d["depth"] is None else
        f"будут здесь. Предлагаю уйти с места, глубже здесь нельзя: глубина {R.count(d['depth'], R.METER)}, ход ")
     + f"{R.count(d['speed'], R.KNOT)}.",
-    "radio.suggest.task_report": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт курс и скорость "
-    f"отряда. Есть решение: {R.contact(d['designation'])}. " + (
+    "radio.suggest.task_report": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт "
+    f"{TASK_RU.get(d.get('task'), 'курс и скорость отряда')}. Есть решение: {R.contact(d['designation'])}. " + (
         f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "
         f"{RISK_RU[d['risk']]}." if d["now"] else
         "Для передачи нужна перископная глубина. Предлагаю всплыть под перископ."),

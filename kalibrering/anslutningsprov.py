@@ -42,10 +42,13 @@ Loggen i skyttens form (`sok.py anslutning --larm`): `logs/skytt/anslutning/kari
 och per händelse i rummet (`RUM`: in, ut, platsernas byten, provets steg), sist utfallet och larmen; serverns logg
 bredvid (`karibien-<frö>.server.log`).
 
-    uv run python kalibrering/anslutningsprov.py [botar=6] [timmar=2] [tid=10] [frö=1] [paus=60] [minne=256]
+    uv run python kalibrering/anslutningsprov.py [botar=6] [timmar=2] [tid=10] [frö=1] [paus=0] [minne=256]
                                                  [vägg_min=120] [grace=] [vila=]
 
-`timmar` är speltid i havet (botarnas tid). `grace` (verkliga sekunder) och `vila` (spelsekunder) kortar `GRACE_S` och
+`timmar` är speltid i havet (botarnas tid). `paus` är sekunderna mellan avbrotten (×0,5–1,5). Med 0, som är standard
+(kaptenen 2026-12-21), spelar alla hela tiden: inga avbrott, havet går i tid 10 och två speltimmar tar ~12 min; båtar som
+slutat, stängningen och öppnandet (mitt i och sist) prövas ändå. Ange `paus=60` när det är pauserna, utloggningen, starpom
+eller vilan som provas (V6: 2 h 50 min för två speltimmar). Takten i världen mäts med `varld.py takt` (matning_ci.py), inte här. `grace` (verkliga sekunder) och `vila` (spelsekunder) kortar `GRACE_S` och
 `REST_AFTER_S` i provets egen server (områdets process startas då genom `omrade` här), för testet
 (`tests/test_anslutningsprov.py`); utan dem gäller spelets. Felkod 1 när något larmat.
 """
@@ -675,19 +678,22 @@ class Prov:
                 await asyncio.sleep(0.5)
             target = self.hours * 3600
             middle = target / 2
-            wall0 = time.monotonic()
+            wall0, said = time.monotonic(), 0.0
             while self.game < target and time.monotonic() < self.until:
-                await asyncio.sleep(self.rng.uniform(0.5, 1.5) * self.pause)
+                await asyncio.sleep(self.rng.uniform(0.5, 1.5) * self.pause if self.pause else 1.0)
                 self.watch.tick(self.game, time.monotonic(), True)
                 if middle is not None and self.game >= middle:
                     middle = None
                     await self.all_leave(reopen=True)
                     continue
                 await self.handle_over()        # en båt som slutat: ut och in igen, en ny båt
-                pick = self.choose()
+                pick = self.choose() if self.pause else None        # paus=0: inga avbrott, havet i full takt
                 if pick is not None:
                     bot, kind = pick
                     self.spawn(self.action(bot, kind))
+                if not self.pause and time.monotonic() - said < 30:
+                    continue
+                said = time.monotonic()
                 print(json.dumps({"vägg_s": round(time.monotonic() - wall0), "spel_h": round(self.game / 3600, 2),
                                   "minne_mb": round(self.mem_last), "steg": dict(self.done),
                                   "larm": len(self.larm.items)}, ensure_ascii=False), flush=True)
@@ -743,7 +749,7 @@ def area_main(argv: list[str]) -> None:
     main(argv)
 
 
-def run(bots: int = 6, hours: float = 2.0, scale: int = 10, seed: int = 1, pause: float = 60.0,
+def run(bots: int = 6, hours: float = 2.0, scale: int = 10, seed: int = 1, pause: float = 0.0,
         mem_cap: float = 256.0, wall_min: float = 120.0, grace: float | None = None, rest: int | None = None,
         out: Path | None = OUT) -> dict:
     """Provet; utfallet med larmen (`larm`), stegen (`steg`), platsernas byten och minnet."""
@@ -820,7 +826,7 @@ def summary(r: dict) -> None:
 
 
 def parse(argv: list[str]) -> dict:
-    a: dict = {"botar": "6", "timmar": "2", "tid": "10", "frö": "1", "paus": "60", "minne": "256", "vägg_min": "120",
+    a: dict = {"botar": "6", "timmar": "2", "tid": "10", "frö": "1", "paus": "0", "minne": "256", "vägg_min": "120",
                "grace": None, "vila": None}
     for x in argv:
         k, _, v = x.partition("=")

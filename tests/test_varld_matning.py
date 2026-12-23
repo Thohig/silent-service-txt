@@ -104,6 +104,41 @@ def test_plan_for_actions():
             matning_ci.plan(bad)
 
 
+def test_takt_plan_and_arguments():
+    """Takten (9.2): skedena går med till jobben, och bara till dem."""
+    import matning_ci
+    config, _ = matning_ci.to_config(["takt", "timmar=12", "botar=ja", "frön=2", "scenario=clyde-varld", "skede=fred,krig"])
+    p = matning_ci.plan(config)
+    assert p["mode"] == "takt" and p["args"] == "timmar=12 botar=ja scenario=clyde-varld skede=fred,krig"
+    a = parse_args(["takt", *p["args"].split(), "frö=2"])
+    assert (a["phases"], a["key"], a["seeds"]) == (["fred", "krig"], "clyde-varld", [2])
+    assert parse_args(["ihop", "a.json", *p["args"].split()])["mode"] == "ihop"
+    for bad in (["takt", "skede=vapenvila"], ["riktmärke", "skede=fred"], ["takt", "scenario=krig"]):
+        with pytest.raises(SystemExit):
+            matning_ci.plan(matning_ci.to_config(bad)[0])
+
+
+def test_quiet_splits_gaps_and_counts_empty_runs():
+    q = varld.Quiet()
+    q.task = [False, False, True, True]
+    q.empty = [True, True, False, True]
+    assert q.empty_runs() == [120, 60]
+    assert q.split([(0, 100), (130, 200), (500, 510)]) == ([70, 10], [100])
+
+
+@pytest.mark.slow
+def test_takt_split_and_merged(tmp_path):
+    whole = text(varld.main, ["takt", "0.3", "ja", "1,2", "clyde-varld", "skede=fred,kris"], parallel=False)
+    assert "clyde-varld fred ja, 2 frön" in whole and "clyde-varld kris ja, 2 frön" in whole
+    files = []
+    for s in (2, 1):
+        f = str(tmp_path / f"frö-{s}.json")
+        text(varld.main, ["takt", "0.3", "ja", f"frö={s}", "scenario=clyde-varld", "skede=fred,kris", "--ut", f],
+             parallel=False)
+        files.append(f)
+    assert text(varld.main, ["ihop", *files, "frön=1,2", "skede=fred,kris"]) == whole
+
+
 def test_ctrl_c_only_once():
     """Ctrl-C når python två gånger (terminalen och `uv run`); den andra får inte avbryta städningen (`gh run cancel`,
     grenen bort), som i provet i Actions 2026-12-18."""

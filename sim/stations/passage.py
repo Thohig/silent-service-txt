@@ -7,7 +7,8 @@ vägen genom ett bevakat pass frågar starpom en gång: djupt och långsamt (ja)
 
 Framme (`Boarded` med `Scenario.arrival`, packningen) håller starpom lägesrapporten: hur det gick i passet och var vi är.
 Har havet byggts om på världens dag medan kaptenen var borta (V2, `inpassering.rebuilt`) säger han bara det. Var båten redan
-hemkallad eller på väg till ett annat område ger radion den ordern genast efter det (`WorldTheatre.standing_orders`). Genomgången inför patrullen (`brief.patrol`, `harbor_officer.py`) kommer efter den, som annars.
+hemkallad eller på väg till ett annat område ger radion den ordern genast efter det (`WorldTheatre.standing_orders`), och
+annars den första uppgiften (9.2), som väntar medan starpom visar en ny kapten båten. Genomgången inför patrullen (`brief.patrol`, `harbor_officer.py`) kommer efter den, som annars.
 
 Utanför världens områden (`World.separate`) gör stationen ingenting, utom att `överfart` svarar att vi inte har order om det.
 """
@@ -38,6 +39,7 @@ MOVED_S = 30                    # omplacerad (A4): så länge har kaptenen på s
 LEAVE_S = 12                    # efter ordern: starpoms rad hinner fram innan båten lämnar havet
 ARRIVED_S = 2                   # lägesrapporten så snart efter inträdet (genomgången kommer efter 5 s)
 ORDERS_S = 3                    # hemkallelsen eller ordern vidare, om den gällde redan: efter lägesrapporten
+SHOWN_S = 20 * 60               # så länge kan den första uppgiften vänta på rundturen och manöverprovet
 COURSE_OFF = 15                 # kursen mot kanten föreslås när den beordrade är längre ifrån
 COURSE_EVERY_S = 900
 READY_EVERY_S = 600
@@ -160,7 +162,7 @@ class PassageStation(Station):
         if self.arrived_t is not None and self.now >= self.arrived_t + ARRIVED_S:
             self.arrived_t = None
             self._report_arrival()
-        if self.orders_t is not None and self.now >= self.orders_t:
+        if self.orders_t is not None and self.now >= self.orders_t and not self._shown_around():
             self.orders_t = None
             staff = getattr(self.game.scenario.theatre, "standing_orders", None)
             for msg in staff(self.world, self.own) if staff is not None else ():
@@ -175,6 +177,14 @@ class PassageStation(Station):
         leg = self._leg()
         if leg is not None:
             self._steer(leg)
+
+    def _shown_around(self) -> bool:
+        """Den nya kaptenen får båten visad (rundturen, manöverprovet): stabens första uppgift (9.2) väntar tills det är klart,
+        högst `SHOWN_S`."""
+        from .harbor_officer import HarborOfficer
+        may_wait = getattr(self.game.scenario.theatre, "order_may_wait", None)
+        return may_wait is not None and self.now < self.orders_t + SHOWN_S and may_wait(self.own) \
+            and self.game.station(HarborOfficer).showing()
 
     def move_out(self, to: str, until: float) -> None:
         """Staben omplacerar båten (A4, `sim.net.Room.move_out`): ordern på radion genast, och starpom för den ut därifrån

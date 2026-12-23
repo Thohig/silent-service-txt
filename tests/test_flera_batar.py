@@ -61,6 +61,8 @@ def test_the_time_scale_is_the_lowest_wish_and_at_most_ten_with_more_than_one_bo
     assert a.room.scale() == 60
     a.enter(2, new_key())
     gb = a.room.games[1]
+    _run(a, 15)                                      # stabens första order (9.2) är framme och sänkte takten, som varje telegram
+    ga.set_time_scale(60, "sömn")
     gb.set_time_scale(5, "order")
     assert a.room.in_sea == 2 and a.room.scale() == 5                # den lägsta önskan
     gb.set_time_scale(30, "sömn")
