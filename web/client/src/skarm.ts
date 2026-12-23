@@ -373,6 +373,7 @@ export class Spelskarm {
       if (h.code) this.logg.system(klocka(h.start_clock), `${h.name}, rum ${h.code}. Ge koden till den andra kaptenen.`);
       const slut = epokSlut(h);
       if (slut) this.logg.system(klocka(h.start_clock), slut);
+      if (h.bytt) this.logg.system(klocka(h.start_clock), h.bytt);
       if (utskrift) {
         this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed);
         this.fjarr.vidKlar = () => { this.fjarrljud?.("klar"); this.fjarrbyte(); };

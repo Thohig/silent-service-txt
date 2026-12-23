@@ -1,5 +1,6 @@
 // Mobilvyn (MV1) med pekskärm i telefonstorlek, i Chromium och WebKit, stående och liggande (projekten telefon-*). En
 // emulerad telefon är ingen riktig telefon: tangentbordet, hörnen och batteriet provas för hand.
+import { haven } from "./menyn";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { JAKT_PORT, SERVER_PORT } from "../playwright.config";
 import { LAGET } from "./fejkvarld";
@@ -504,6 +505,25 @@ for (const nyckel of ["konvoj-kort", "kuba", "krig-kort"]) {
   });
 }
 
+test("gå in i världen på telefonen: ett tryck, med havet och skälet under", async ({ page }) => {      // den riktiga servern tar tre nya nycklar i timmen
+  const fel = felPaSidan(page);
+  await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${JAKT_PORT}`)}`);
+  await expect(page.locator(".utfalld .beskrivning")).toContainText("I Karibien börjar nya kaptener.");
+  await expect(page.getByRole("option", { name: "Norska havet" })).toBeHidden();
+  await matten(page);
+  await page.getByRole("option", { name: "Välj hav själv" }).tap();
+  await page.getByRole("button", { name: "Öppna" }).tap();
+  await expect(page.getByRole("option", { name: "Norska havet" })).toBeVisible();
+  await matten(page);
+  await page.getByRole("option", { name: "Gå in i världen" }).tap();
+  await page.getByRole("button", { name: "Gå ombord" }).tap();
+  await befalet(page);
+  await flik(page, "Hytten");
+  await tryck(page, page.getByRole("button", { name: "Till menyn" }));
+  await expect(page.getByRole("option", { name: "Fortsätt i Karibien" })).toBeVisible();
+  expect(fel).toEqual([]);
+});
+
 test("menyn och världen på telefonen", async ({ page }) => {
   const fel = felPaSidan(page);
   await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${SERVER_PORT}`)}`);
@@ -520,6 +540,7 @@ test("menyn och världen på telefonen", async ({ page }) => {
   expect(await page.locator(".ordlista > *").evaluateAll((e, b) => e.filter((x) => x.getBoundingClientRect().right > b
     || x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== "inline").map((x) => x.textContent), bredd)).toEqual([]);
   await page.getByRole("button", { name: "Tillbaka till menyn" }).tap();
+  await haven(page);
   await page.getByRole("option", { name: "Norska havet" }).tap();
   await expect(page.locator(".utfalld .beskrivning")).toContainText("Norska havet");
   await page.getByRole("button", { name: "Gå ombord" }).tap();
@@ -528,6 +549,7 @@ test("menyn och världen på telefonen", async ({ page }) => {
   await tryck(page, page.getByRole("button", { name: "Till menyn" }));
   await expect(page.getByRole("option", { name: "Fortsätt i Norska havet" })).toBeVisible();
   // världens läge i beskrivningen, och frågan om båten i ett annat hav, ryms
+  await haven(page);
   await page.getByRole("option", { name: "Firth of Clyde", exact: true }).tap();
   await expect(page.locator(".utfalld .beskrivning")).toContainText(/Världen \(epok 1\): (fred|kris|krig)/);
   await matten(page);

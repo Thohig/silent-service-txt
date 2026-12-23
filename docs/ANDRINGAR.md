@@ -7,6 +7,15 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 
 <!-- slut på de byggda posterna; härunder orört -->
 
+## 2026-12-23 – IN1: ett val för att gå in i världen
+
+- **För spelarna:** menyn börjar med **Gå in i världen**. Staben väljer havet, menyn säger vilket och varför ("Staben behöver er i Karibien. Två
+  kaptener är där."), och skälet står i ordern. Hinner havet bli fullt får spelaren det näst bästa och får veta det. **Välj hav själv** fäller ut
+  de fyra haven och världskartan. Den som har en båt ute ser "Fortsätt i …" i stället.
+- **Reglerna** (`server/intradet.py`): aldrig ett hav som är fullt, slutar, spelar klart en gammal värld eller är stängt för spelaren; en ny kapten till
+  Karibien, aldrig under isen; helst där en till tre kaptener är; inte samma hav som sist om två är lika bra; annars där staben har flest slags uppdrag.
+- **Var:** `Server._staff_sends`, `Areas.status` (`staben`), `Room.sent_here`, `varld.with_reason`, `stabensVal` och `gaInText` i `meny.ts`.
+
 ## 2026-12-23 – SP3: menyn säger när ett fullt hav får en plats
 
 - **För spelarna:** hör platserna till kaptener som är borta står det "fullt" i listan, och beskrivningen börjar med att alla platser är tagna och när

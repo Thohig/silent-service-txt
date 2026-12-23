@@ -1,5 +1,6 @@
 // Kontrollpunkt C (docs/BYTET.md § 4, steg 8.1): startsidan utan servern (punkt 6), det spelaren hade i den gamla
 // webben (punkt 3, listan i web/README.md) och storleken och starttiden (punkt 8). I alla tre webbläsarna.
+import { GA_IN } from "./menyn";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +11,6 @@ import { DOD_SERVER, felPaSidan } from "./hjalp";
 const DIST = fileURLToPath(new URL("../dist-e2e/", import.meta.url));
 const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
 const FORSTA = ORD.meny.uppdrag[0]!.varianter[0]!;             // i utvecklingsläget (7.6)
-const HAV = ORD.meny.omraden[0]!;
 
 /** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten).
  * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen, och fartygens konturer
@@ -46,7 +46,7 @@ function hamtat(page: Page): Map<string, number> {
 async function tillMenyn(page: Page): Promise<void> {
   const knapp = page.getByRole("button", { name: "Tillbaka till menyn" });
   if (await knapp.isVisible()) await knapp.click();
-  await expect(page.getByRole("option", { name: HAV.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
 }
 
 const mb = (n: number) => `${(n / 1e6).toFixed(2)} MB`;
@@ -55,7 +55,7 @@ test("menyns rubriker ryms i listan", async ({ page }) => {
   for (const width of [1000, 1200, 1600]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`/?utveckling=1&${NERE}`);                   // alla avdelningar, också uppdragens
-    await expect(page.locator(".startmeny .avdelning").first()).toContainText("VÄRLDEN · välj hav");
+    await expect(page.locator(".startmeny .avdelning").first()).toContainText("VÄRLDEN · fyra hav");
     const klippta = await page.locator(".startmeny .avdelning").evaluateAll((rader) => rader
       .filter((r) => r.scrollWidth > r.clientWidth || r.scrollHeight > r.clientHeight + 1
         || r.firstElementChild!.getBoundingClientRect().right > r.parentElement!.getBoundingClientRect().right)
@@ -99,14 +99,14 @@ test("startsidan när servern ligger nere: menyn säger det, försöker igen och
   const fel = felPaSidan(page);
   const start = Date.now();
   await page.goto(`/?${NERE}`);
-  await expect(page.getByRole("option", { name: HAV.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
   expect((Date.now() - start) / 1000, "menyn väntar inte på servern").toBeLessThan(10);
   await expect(page.locator(".startmeny .nere")).toContainText("Servern svarar inte just nu", { timeout: 20_000 });
-  // bara världen, världskartan (V3), sidorna och färgerna: inga uppdrag och inga rum
-  expect(await page.getByRole("option").count()).toBe(ORD.meny.omraden.length + 5);
+  // stabens val, "Välj hav själv" (IN1), sidorna och färgerna: inga uppdrag och inga rum
+  expect(await page.getByRole("option").count()).toBe(6);
   await expect(page.getByRole("option", { name: /nytt rum$/ })).toHaveCount(0);
   const nere = page.getByText(/Kommer inte fram|Det gick inte/);
-  await page.getByRole("option", { name: HAV.etikett }).dblclick();
+  await page.getByRole("option", { name: GA_IN }).dblclick();
   await expect(nere).toBeVisible({ timeout: 30_000 });
   await tillMenyn(page);
   expect(fel).toEqual([]);
@@ -122,7 +122,7 @@ test.describe("första gången", () => {
     await page.keyboard.press("Enter");
     await expect(sida).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole("option", { name: HAV.etikett })).toBeVisible();
+    await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
     await expect(sida).toHaveCount(0);
     await page.getByRole("option", { name: /^Inledningen/ }).dblclick();
     await expect(sida).toContainText("B-59");

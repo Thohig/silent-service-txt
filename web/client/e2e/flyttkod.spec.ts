@@ -1,6 +1,7 @@
 // Båten till en annan webbläsare (SP2) genom den riktiga servern: två webbläsare, koden från den ena i den andra. Den som satt ombord
 // kommer ut i menyn och får veta varför, och båten är densamma i den nya.
 // Servern är jaktens (utan gränserna per adress): annars tog provet en av de tre nya spelarna i timmen från varlden.spec.ts.
+import { haven } from "./menyn";
 import { expect, type Page, test } from "@playwright/test";
 import { JAKT_PORT } from "../playwright.config";
 
@@ -11,6 +12,7 @@ test("båten flyttas med en kod till en annan webbläsare", async ({ page, brows
   const fel: string[] = [];
   page.on("pageerror", (e) => fel.push(e.message));
   await page.goto(sida);
+  await haven(page);
   await page.getByRole("option", { name: /Clyde/ }).dblclick();
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
   await expect.poll(() => bat(page)).not.toBeNull();
@@ -43,6 +45,7 @@ test("båten flyttas med en kod till en annan webbläsare", async ({ page, brows
 
 test("ett tappat svar på flytten tar aldrig båten han fått sedan dess", async ({ page }) => {
   await page.goto(sida);
+  await haven(page);
   await page.getByRole("option", { name: /Clyde/ }).dblclick();
   await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
   await expect.poll(() => bat(page)).not.toBeNull();
@@ -63,6 +66,7 @@ test("ett tappat svar på flytten tar aldrig båten han fått sedan dess", async
     ws.onopen = () => ws.send(JSON.stringify({ op: "los_in", kod: k, player: nyckel }));
     ws.onclose = () => klar();
   }), [`ws://127.0.0.1:${JAKT_PORT}/k114`, kod]);
+  await haven(ny);
   await ny.getByRole("option", { name: /Karibien/ }).first().dblclick();
   await expect(ny.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
   await expect.poll(() => bat(ny)).not.toBeNull();

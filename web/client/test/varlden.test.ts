@@ -163,8 +163,12 @@ describe("världen i menyn", () => {
     const { m, ga } = meny(S, Promise.resolve(lage()), 3);
     const ids = [...m.el.querySelectorAll<HTMLElement>("[data-id]")].map((n) => n.dataset["id"]);
     expect(MENY.omraden.map((a) => a.nyckel)).toEqual(["karibien", "clyde", "nord3", "norska"]);
-    expect(ids).toEqual(["_varldskarta", "_omrade_karibien", "_omrade_clyde", "_omrade_nord3", "_omrade_norska"]);
-    expect(m.markerad).toBe("_omrade_karibien");                  // den som är ny föreslås Karibien
+    expect(ids).toEqual(["_ga_in", "_valj_hav", "_varldskarta", "_omrade_karibien", "_omrade_clyde", "_omrade_nord3", "_omrade_norska"]);
+    expect(m.markerad).toBe("_ga_in");
+    expect(m.el.querySelector<HTMLElement>("[data-id=_omrade_karibien]")!.hidden).toBe(true);
+    m.markeraId("_valj_hav");
+    m.tangent(new KeyboardEvent("keydown", { key: "Enter" }));
+    m.markeraId("_omrade_karibien");
     expect(m.el.textContent).toContain("Frågar servern");
     await Promise.resolve(); await Promise.resolve();
     expect(m.el.textContent).toContain("Epok 3. Havet är inne på dygn 2 av 8, 29 oktober.");
@@ -225,11 +229,12 @@ describe("spelarens båt i menyn (H2)", () => {
   it("en båt som slutat eller låg i hamnen: välj hav igen", () => {
     const slut = new Startmeny({ ...bas, adress: S, varlden: varlden({ ...ute, slut: "Båten är sänkt." }) });
     expect(slut.el.querySelector('[data-id="_min_bat"]')).toBeNull();
-    expect(slut.markerad).toBe("_omrade_clyde");
+    expect(slut.markerad).toBe("_ga_in");
     expect(slut.el.textContent).toContain("Lägesrapport från B-59: Båten är sänkt.");
     const hamn = { ...ute, omrade: "kola" };
     const m = new Startmeny({ ...bas, adress: S, varlden: varlden(hamn) });
-    expect(m.markerad).toBe("_omrade_karibien");
+    expect(m.markerad).toBe("_ga_in");
+    expect(m.el.textContent).toContain(HAMNEN_STANGD);
     expect(omradesRader("karibien", lage(), null, true, hamn).at(-1)).toBe(HAMNEN_STANGD);
     expect(epokSlut({ epoch_end: "hamnen" } as never)).toContain("Hamnen i Poljarnyj är stängd");
   });
@@ -244,7 +249,7 @@ describe("spelarens båt i menyn (H2)", () => {
     const m = new Startmeny({ ...bas, adress: S, varlden: varlden(gammal, async () => l) });
     expect(m.markerad).toBe("_min_bat");
     await new Promise((r) => setTimeout(r, 0));
-    expect(m.markerad).toBe("_omrade_clyde");
+    expect(m.markerad).toBe("_ga_in");
     expect(m.el.querySelector<HTMLElement>('[data-id="_min_bat"]')!.hidden).toBe(true);
     expect(m.el.textContent).toContain("Lägesrapport från B-59: världen den var i har slutat");
   });

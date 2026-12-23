@@ -1,5 +1,6 @@
 // Världskartan (V3) i webbläsaren: ombord med ordet, raden i hytten, pilarna och Esc, och i menyn. Ingen order går till
 // servern, och kartan ryms utan att rulla. BILD=mapp skriver skärmbilder.
+import { haven } from "./menyn";
 import { expect, type Page, test } from "@playwright/test";
 import { felPaSidan } from "./hjalp";
 import { FEJK, fejkvarld, LAGET } from "./fejkvarld";
@@ -67,7 +68,8 @@ test("i menyn: båtarna nu, och Enter till havet i listan", async ({ page }) => 
   const fel = felPaSidan(page);
   await fejkvarld(page);
   await page.goto(`/?server=${server}`);
-  await expect(page.getByRole("option", { name: "Karibien", exact: true })).toHaveClass(/markerad/);
+  await expect(page.locator("[data-id=_ga_in]")).toHaveClass(/markerad/);
+  await haven(page);
   await page.getByRole("option", { name: "Världskartan" }).dblclick();
   const karta = page.locator(".varldskarta");
   await expect(karta).toContainText("B-130");
@@ -114,6 +116,7 @@ const passIMenyn = async (page: Page) => {
 test("i menyn: båtarna i passen", async ({ page }) => {
   const fel = felPaSidan(page), karta = page.locator(".varldskarta");
   await passIMenyn(page);
+  await haven(page);
   await page.getByRole("option", { name: "Världskartan" }).dblclick();
   await expect(karta.locator(".vk-karta")).toContainText("B-7");
   await expect(karta.locator(".vk-karta")).toContainText("K-19");
@@ -128,6 +131,7 @@ test.describe("på telefonen", () => {
   test("i menyn och ombord i ett pass", async ({ page }) => {
     const fel = felPaSidan(page), karta = page.locator(".varldskarta");
     await passIMenyn(page);
+    await haven(page);
     await page.getByRole("option", { name: "Världskartan" }).tap();
     await page.getByRole("button", { name: "Öppna" }).tap();
     await bild(page, "karta-pass-telefon-meny");

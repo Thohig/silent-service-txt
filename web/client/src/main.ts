@@ -1,6 +1,6 @@
 // K-114 i webbläsaren (M1, M6). Startpunkten: menyn, sedan spelet över servern (flerspel) eller i en worker (ensam).
 import { inbyggdServer, omradenAdress, serverAdress } from "./adress";
-import { Anslutning, type Forvaring, glomSpelarNyckel, iOmradet, type Lyssnare, NYCKEL, sparaEpok, sparadEpok, sparadPlats, spelarNyckel } from "./anslutning";
+import { Anslutning, type Forvaring, glomSpelarNyckel, iOmradet, type Lyssnare, NYCKEL, sparaEpok, sparadEpok, sparadPlats, STABEN, type Stabensfraga, spelarNyckel } from "./anslutning";
 import { el } from "./dom";
 import { klocka } from "./format";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
@@ -187,6 +187,7 @@ export class Klient {
         epok: (area: string) => sparadEpok(this.m.forvaring, this.m.adress, area),
         nyckel: () => spelarNyckel(this.m.forvaring, this.m.adress) !== null,
         ga: (area: string) => this.varlden(area),
+        staben: (f) => this.varlden(STABEN, [], f),
         omplacerad: () => omplacerad(this.m.forvaring, this.m.adress),
         bat: () => {                    // en båt sparad före V2 har epoken där spelaren senast gick in
           const b = senasteBat(this.m.forvaring, this.m.adress);
@@ -272,16 +273,16 @@ export class Klient {
   }
 
   /** Världens område över servern (M5, menyns rad sedan 5.6; också `?omrade=karibien`): båten som hör till
-   * spelarens nyckel, eller en ny. `lamna`: haven där han lämnar sin båt för den här (H2). */
-  varlden(area: string, lamna: string[] = []): void {
-    this.valdRad = `_omrade_${area}`;
+   * spelarens nyckel, eller en ny. `lamna`: haven där han lämnar sin båt för den här (H2). `fraga`: staben väljer havet (IN1). */
+  varlden(area: string, lamna: string[] = [], fraga?: Stabensfraga): void {
+    this.valdRad = fraga ? "_ga_in" : `_omrade_${area}`;
     const oppning = iOmradet(this.m.forvaring, this.m.adress, area);
     if (!oppning) {           // utan sparad nyckel skulle båten höra till en nyckel som ingen har
       this.vanta("Webbläsaren sparar inte spelarens nyckel (localStorage är avstängt): världen går inte att spela utan den.");
       return;
     }
     const erbjud = kvarAttErbjuda(this.m.forvaring, this.m.adress);
-    this.anslut({ oppning: { ...oppning, ...(lamna.length ? { lamna } : {}), ...(erbjud.length ? { erbjud } : {}) } as typeof oppning });
+    this.anslut({ oppning: { ...oppning, ...fraga, ...(lamna.length ? { lamna } : {}), ...(erbjud.length ? { erbjud } : {}) } as typeof oppning });
   }
 
   /** Spelaren har en båt i ett annat hav (H2): menyn frågar en gång om han lämnar den. `lamnat`: haven han redan svarat om
@@ -290,6 +291,7 @@ export class Klient {
     sparaBat(this.m.forvaring, this.m.adress, { omrade: har.omrade, bat: har.bat, nar: "", slut: null, epok: har.epok ?? null,
       ...(har.pavag ? { pavag: true } : {}) });
     this.start();
+    if (area === STABEN) return this.varlden(har.omrade);      // båtar i flera hav (före H2): till en av dem, och frågan där
     const meny = this.menyn!;
     meny.oppnaSida(new LamnaBaten({ bat: har.bat, dar: omradesNamn(har.omrade), hit: omradesNamn(area), pavag: har.pavag,
       stanna: () => this.varlden(har.omrade), lamna: () => this.varlden(area, [...lamnat, har.omrade]), tillbaka: () => meny.stangSida() }));
@@ -398,7 +400,7 @@ export class Klient {
       a.oppna();
       return;
     }
-    void hamtaKortfil(this.m.hamtaKort, v.oppning.area).then((k) => {
+    void hamtaKortfil(this.m.hamtaKort, v.oppning.forslag ?? v.oppning.area).then((k) => {
       if (this.anslutning !== a) return;           // tillbaka till menyn medan kortet hämtades
       if (k) a.medKort(k);
       a.oppna();

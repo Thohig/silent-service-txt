@@ -11,7 +11,7 @@ import { el } from "./dom";
 import ORD from "./ord.json";
 import { Menykarta } from "./menykarta";
 import type { Sida } from "./sidor";
-import type { Oppning, Plats } from "./anslutning";
+import type { Oppning, Plats, Stabensfraga } from "./anslutning";
 import type { Menyljud } from "./ljud/menyljud";
 import { bild, type Ruta } from "./menybild";
 import { batRad, omplaceradText, type Senast, VARLDEN_SLUT } from "./minbat";
@@ -55,7 +55,10 @@ export interface Varldslage {
 }
 /** En båt på menyns världskarta (V3): namnet, och om kaptenen är borta. Aldrig vems den är eller var i havet. */
 export interface MenyBat { namn: string; slag: string; borta?: boolean }
+/** Ett hav som tar emot, och varför staben vill ha spelaren där (server/intradet.py `ranked`); samma `grupp`: lika bra. */
+export interface Stabensval { hav: string; grupp: number; skal: string }
 export interface Omradena { omraden: OmradesLage[]; kaptener: number; max: number; varlden?: Varldslage;
+  staben?: { ny: Stabensval[]; van: Stabensval[] };       // IN1: haven i den ordning staben helst skickar en ny båt dit
   pa_vag?: (MenyBat & { fran: string; till: string })[]; i_pass?: { nyckel: string; batar: MenyBat[] }[] }
 
 /** Världen i menyn (5.6): läget ur servern, epoken där spelaren senast var (localStorage) och att gå in. */
@@ -64,6 +67,7 @@ export interface Varlden {
   epok: (area: string) => number | null;
   nyckel?: () => boolean;                               // spelaren har en nyckel för servern (kanske en båt i världen)
   ga: (area: string) => void;
+  staben?: (f: Stabensfraga) => void;                   // staben väljer havet (IN1)
   omplacerad?: () => Omplacerad | null;                 // staben har omplacerat spelaren (planens A4), tills han får komma igen
   bat?: () => Senast | null;                            // spelarens senaste båt (minbat.ts)
 }
@@ -229,6 +233,25 @@ export function omradesNamn(nyckel: string): string {
   return [...MENY.omraden, ...MENY.passen].find((a) => a.nyckel === nyckel)?.etikett.split(" – ")[0] ?? nyckel;
 }
 
+/** Havet staben föreslår (IN1), som servern väljer det (server/intradet.py `choose`); null: inget tar emot en ny båt. */
+export function stabensVal(alla: Omradena | null | undefined, ny: boolean, senast: string | null, stangda: string[]): Stabensval | null {
+  const hav = (alla?.staben?.[ny ? "ny" : "van"] ?? []).filter((o) => !stangda.includes(o.hav));
+  return hav.find((o) => o.grupp === hav[0]!.grupp && o.hav !== senast) ?? hav[0] ?? null;
+}
+
+/** Haven som är stängda för just den här spelaren, som menyn vet det (servern: `Server._shut`). Det enda stället: nya skäl läggs till här. */
+function stangdaHav(v: Varlden): string[] {
+  return [v.omplacerad?.()?.omrade].filter((h) => h !== undefined);
+}
+
+/** Inget hav tar emot: varför, och när nästa plats blir ledig (SP3). */
+export function ingenPlats(alla: Omradena, ny: boolean, nu = Date.now() / 1000): string {
+  if (alla.kaptener >= alla.max) return `Världen är full just nu (${alla.max} kaptener på servern). Försök senare.`;
+  const nasta = alla.omraden.filter((o) => nastaPlats(o, nu) && !(ny && o.nyckel === "nord3")).sort((a, b) => a.plats_kl! - b.plats_kl!)[0];
+  return `${ny ? "Haven där en ny kapten börjar" : "Alla hav"} är fulla just nu. `
+    + (nasta ? `Nästa plats blir ledig tidigast ${nastaPlats(nasta, nu)}, i ${omradesNamn(nasta.nyckel)}.` : "Försök igen om en stund.");
+}
+
 /** Radens högra kolumn: kaptenerna i havet nu, eller att det inte finns någon plats för en ny (`har`: spelaren har en båt där). */
 export function kaptenerna(nyckel: string, alla: Omradena | null | undefined, har = false, nu = Date.now() / 1000): string {
   const o = alla?.omraden.find((x) => x.nyckel === nyckel);
@@ -283,6 +306,7 @@ export class Startmeny {
   private rader: Rad[] = [];
   private noder: HTMLElement[] = [];
   private vald = 0;
+  private havOppna = false;
   private t0: number;
   private id: unknown = null;
   private tid: Tidtagare;
@@ -354,7 +378,7 @@ export class Startmeny {
     this.doljSlutBat();
     this.doljFlytt();
     const r = this.rader[this.vald];
-    if (r?.typ === "val" && r.omrade && !this.sida) this.beskrivning.replaceChildren(...r.beskrivning());
+    if (r?.typ === "val" && (r.omrade || r.id === "_ga_in") && !this.sida) this.beskrivning.replaceChildren(...r.beskrivning());
   }
 
   /** Utan servern går det inte att flytta båten: raden syns först när den har svarat, och inte medan den är nere. */
@@ -383,7 +407,8 @@ export class Startmeny {
     if (i < 0 || !bat) return;
     const slut = !!batINyaVarlden(this.lage, bat)?.slut;
     for (const k of [i - 1, i, i + 1]) this.noder[k]!.hidden = slut;
-    if (slut && this.vald === i) this.markera(this.rader.findIndex((r) => r.typ === "val" && r.id === `_omrade_${bat.omrade}`));
+    this.doljHaven();
+    if (slut && this.vald === i) this.markeraId("_ga_in");
   }
 
   /** Kaptenerna på varje havs rad; hamnens rad bara när servern har den öppen (utvecklingsläget). */
@@ -444,7 +469,19 @@ export class Startmeny {
       hav(ute, { id: "_min_bat", etikett: `Fortsätt i ${omradesNamn(ute.nyckel)}` });
       this.rader.push({ typ: "tom" });
     }
-    this.rader.push({ typ: "avdelning", namn: "VÄRLDEN", vad: "välj hav" });
+    this.rader.push({ typ: "avdelning", namn: "VÄRLDEN", vad: "fyra hav" });
+    this.rader.push({ typ: "val", id: "_ga_in", etikett: "Gå in i världen", fet: true,
+      beskrivning: () => server && varlden ? this.gaInText(varlden) : ingenServer(),
+      valj: () => {
+        if (!server || !varlden) return;
+        if (!varlden.staben || this.lage && !this.lage.staben) return this.visaHaven(true);      // en äldre server: kaptenen väljer
+        const f = this.fraganTillStaben(varlden);
+        varlden.staben({ ...f, forslag: stabensVal(this.lage, f.ny, f.senast, stangdaHav(varlden))?.hav ?? null });
+      } },
+    { typ: "val", id: "_valj_hav", etikett: "Välj hav själv", langd: "visa",
+      beskrivning: () => [el("p", "dim", "De fyra haven, vilka som är där, och världskartan."),
+        el("p", "dim tangenttips", this.havOppna ? "Enter döljer haven." : "Enter visar haven.")],
+      valj: () => this.visaHaven(!this.havOppna) });
     if (varlden && server) {                     // världskartan (V3): samma ritning som ombord, med stabens läge nu
       this.rader.push({ typ: "val", id: "_varldskarta", etikett: ORD.varldskarta.meny,
         beskrivning: () => [el("b", "", ORD.varldskarta.meny), el("p", "dim", ORD.varldskarta.i_menyn),
@@ -519,11 +556,61 @@ export class Startmeny {
 
     this.visaKaptenerna();
 
-    // efter ett fel raden som valdes; annars rummet som väntar, spelarens båt, havet där den slutade, och för en ny Karibien
+    // efter ett fel raden som valdes; annars rummet som väntar, spelarens båt, och utan båt stabens val (IN1)
     const forst = this.o.forst ?? (this.o.fel && this.o.utveckling ? "_ga_med" : this.o.sparad && server ? "_fortsatt"
-      : ute ? "_min_bat" : bat ? `_omrade_${bat.omrade}` : null);
-    const i = forst ? this.rader.findIndex((r) => r.typ === "val" && r.id === forst) : -1;
-    this.markera(i >= 0 ? i : this.rader.findIndex((r) => r.typ === "val" && r.id !== "_varldskarta"));
+      : ute ? "_min_bat" : "_ga_in");
+    this.havOppna = this.o.utveckling || forst.startsWith("_omrade_");
+    this.doljHaven();
+    const i = this.rader.findIndex((r, k) => r.typ === "val" && r.id === forst && !this.noder[k]!.hidden);
+    this.markera(i >= 0 ? i : this.forstaRaden());
+  }
+
+  private forstaRaden(): number {
+    return this.rader.findIndex((r, i) => r.typ === "val" && !this.noder[i]!.hidden);
+  }
+
+  /** Haven och världskartan under "Välj hav själv". */
+  private visaHaven(oppna: boolean): void {
+    this.havOppna = oppna;
+    this.doljHaven();
+    this.markeraId("_valj_hav");
+  }
+
+  /** Raderna som syns: haven när de är utfällda, och "Gå in i världen" när spelaren inte har en båt ute. */
+  private doljHaven(): void {
+    const bat = batINyaVarlden(this.lage, this.o.varlden?.bat?.() ?? null);
+    const ute = !!bat && !bat.slut && this.rader.some((r) => r.typ === "val" && r.id === "_min_bat");
+    for (const [i, r] of this.rader.entries()) {
+      if (r.typ !== "val") continue;
+      const n = this.noder[i]!;
+      if (r.id === "_ga_in") n.hidden = ute;
+      else if (r.id === "_varldskarta" || r.id.startsWith("_omrade_") && !r.verkstad) n.hidden = !this.havOppna;
+      else if (r.id === "_valj_hav") {
+        n.setAttribute("aria-expanded", String(this.havOppna));
+        n.querySelector(".langd")!.textContent = this.havOppna ? "dölj" : "visa";
+      }
+    }
+  }
+
+  /** Det klienten vet om spelaren: har han haft en båt, och var var den sist. */
+  private fraganTillStaben(v: Varlden): { ny: boolean; senast: string | null } {
+    const bat = v.bat?.() ?? null;
+    return { ny: !bat && MENY.omraden.every((a) => v.epok(a.nyckel) === null), senast: bat?.omrade ?? null };
+  }
+
+  /** "Gå in i världen": havet staben föreslår och varför. Servern väljer på nytt när spelaren går in. */
+  private gaInText(v: Varlden): Node[] {
+    const { ny, senast } = this.fraganTillStaben(v), flyttad = v.omplacerad?.() ?? null, bat = batINyaVarlden(this.lage, v.bat?.() ?? null);
+    const val = stabensVal(this.lage, ny, senast, stangdaHav(v));
+    const varld = this.lage?.varlden;
+    const ut = !this.lage ? [el("p", "dim", this.lage === null ? "Servern svarar inte just nu. Menyn försöker igen av sig själv." : "Frågar servern om läget …")]
+      : !this.lage.staben ? [el("p", "", "Välj ett av haven.")]
+      : val ? [el("b", "", omradesNamn(val.hav)), el("p", "", val.skal)] : [el("p", "", ingenPlats(this.lage, ny))];
+    if (bat) ut.push(el("p", "", bat.omrade === HAMNEN && !bat.slut ? HAMNEN_STANGD : batRad(bat, omradesNamn)));
+    if (flyttad) ut.push(el("p", "", omplaceradText(flyttad, omradesNamn)));
+    if (varld) ut.push(el("p", "dim", `Världen (epok ${varld.nummer}): ${varld.lage}, den ${varld.datum}.${varld.slut_nara ? " Den är snart slut: staben kallar hem alla båtar." : ""}`));
+    if (val || !this.lage?.staben) ut.push(el("p", "dim tangenttips", "Enter går ombord."));
+    return ut;
   }
 
   /** Utvecklingsläget (?utveckling=1, 7.6): uppdragen med sina korta varianter, ensamma i workern, och rummen. */
@@ -579,11 +666,11 @@ export class Startmeny {
   /** Beskrivningen under raden, och knappen som gör det Enter gör på en dator. */
   private fallUt(n: HTMLElement, r: Extract<Rad, { typ: "val" }>): void {
     const M = ORD.mobil.meny;
-    const knapp = el("button", "stor", r.omrade || r.id === "_fortsatt" ? M.ombord : r.id === "_farger" ? M.byt
-      : ["_varldskarta", "_flytt", "_installningar", "_handbok", "_inledning"].includes(r.id) ? M.oppna : M.starta);
+    const knapp = el("button", "stor", r.omrade || r.id === "_fortsatt" || r.id === "_ga_in" ? M.ombord : r.id === "_farger" ? M.byt
+      : ["_valj_hav", "_varldskarta", "_flytt", "_installningar", "_handbok", "_inledning"].includes(r.id) ? M.oppna : M.starta);
     knapp.type = "button";
     knapp.addEventListener("click", () => r.valj());
-    const kan = r.id !== "_ga_med" && (this.o.adress !== null || !(r.omrade || r.id.startsWith("_rum_")));
+    const kan = r.id !== "_ga_med" && (this.o.adress !== null || !(r.omrade || r.id === "_ga_in" || r.id.startsWith("_rum_")));
     // knappen först: beskrivningen kan vara längre än skärmen
     this.utfalld.replaceChildren(...(kan ? [knapp] : []), this.beskrivning);
     n.after(this.utfalld);
@@ -642,7 +729,7 @@ export class Startmeny {
     }
     if (e.key === "ArrowDown") this.steg(1);
     else if (e.key === "ArrowUp") this.steg(-1);
-    else if (e.key === "Home") this.markera(this.rader.findIndex((r, i) => r.typ === "val" && !this.noder[i]!.hidden));
+    else if (e.key === "Home") this.markera(this.forstaRaden());
     else if (e.key === "Enter") {
       const r = this.rader[this.vald];
       if (r?.typ === "val") r.valj();

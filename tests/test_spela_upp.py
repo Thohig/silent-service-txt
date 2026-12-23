@@ -245,7 +245,7 @@ def test_the_replay_follows_a_boat_left_for_another_sea(tmp_path):
     path = area_path(tmp_path, "karibien")
     a = Area("karibien", path, seed=13, now=0.0)
     clock = _Clock()
-    a.enter(1, KEY, offers=["rundtur", "manöverprov"])
+    a.enter(1, KEY, offers=["rundtur", "manöverprov"], staff={"skal": "Staben behöver er i Karibien."})
     a.enter(2, KEY2)
     clock.run(a, 60)
     a.message(2, _cmd("fel här börjar det"))
@@ -254,7 +254,7 @@ def test_the_replay_follows_a_boat_left_for_another_sea(tmp_path):
     a.give_up(owner(KEY))
     clock.run(a, 200)
     a.save()
-    assert {"erbjud", "lamnad", "ny"} <= {r[3] for r in a.room.journal}
+    assert {"erbjud", "staben", "lamnad", "ny"} <= {r[3] for r in a.room.journal}
     lines: list[str] = []
     rp = up.main([str(path), "--fel", "1", "--tyst"], out=lines.append)
     assert "uppspelningen följer servern" in "\n".join(lines), lines

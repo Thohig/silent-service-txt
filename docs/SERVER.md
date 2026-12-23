@@ -210,6 +210,13 @@ område. Är världen full är alla tolv alltså anslutna, och ingen av dem kan 
 Har tjänsten mindre än 1 GB (`memory.max` i dess cgroup, läst när lobbyn startar) är taket åtta som före 7.10
 (`Areas.max_boats`), och journalen säger det.
 
+**Staben väljer havet** (IN1, `server/intradet.py`, där reglerna och konstanterna står): klienten går in med `"area": "staben"`, `ny`,
+`senast` och `forslag` (havet menyn visade). `Areas.status` har ordningen i `staben` (`ny` och `van`, med skälet), menyn visar den
+första som gäller spelaren, och lobbyn väljer på nytt (`Server._staff_sends`): förslaget om det fortfarande tar emot, annars nästa.
+Säger havet självt nej, två om den sista platsen, prövas nästa utan att klienten ser felet (`_refusals`). Skälet till bytet står i
+hälsningens `bytt`, och skälet till havet i en ny båts order (`Room.sent_here`, `staben` i journalen). Den som redan har en båt kommer
+till den. Inget nytt sparas om spelaren: klienten minns om han haft en båt och var. En spärr från ett hav (omplaceringen) gäller också här.
+
 **Övergivna båtar** (7.10, kaptenens beslut 2026-12-21; `Area._abandoned`, `_evict`): vill en kapten in i ett område där alla
 åtta platser hör till någon får han platsen vars kapten varit borta längst, om det är minst 24 timmar i verklig tid
 (`ABANDONED_S`). Det gäller en ny kapten och den som kommer med sin båt över en överfart och väntar vid kanten.

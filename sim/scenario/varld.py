@@ -333,6 +333,12 @@ def with_comrades(world: World, scenario: Scenario, order: str) -> str:
     return order.replace("\nSLUT\n", f"\nVÅRA ANDRA BÅTAR:\n{text}\n\nSLUT\n")
 
 
+def with_reason(order: str, why: str) -> str:
+    """Ordern med stabens skäl till att båten är i just det här havet (IN1), sist före SLUT."""
+    text = textwrap.fill(why.upper(), ORDER_WIDTH, break_on_hyphens=False)
+    return order.replace("\nSLUT\n", f"\nVARFÖR HIT:\n{text}\n\nSLUT\n")
+
+
 def epoch_outcomes(name: str, boat: str, adef: AreaDef, at_war: bool) -> dict[str, str]:
     """Sluttexterna i ett hav med en epok (7.8), efter läget när patrullen slutade."""
     import dataclasses

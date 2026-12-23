@@ -38,7 +38,9 @@ position.
 
 ## What there is to play
 
-Everything is played on the game's server. Pick a sea in the menu and you are aboard a new boat at once:
+Everything is played on the game's server. Choose **Gå in i världen** ("Enter the world") in the menu and you are aboard a new boat at
+once. The staff picks the sea: preferably one where a few captains already are, and the Caribbean the first time. The menu says which
+and why. **Välj hav själv** ("Choose a sea yourself") shows all four and the world map:
 
 - **The Caribbean:** north of Cuba. The US Navy, the quarantine, then the blockade, convoys and the hunt.
 - **The Firth of Clyde:** Scotland's west coast. Polaris boats go out; you listen and report.
