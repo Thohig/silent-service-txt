@@ -105,7 +105,7 @@ def test_decoy_only_when_the_hunt_is_for_us():
     assert not any(r.type == "torp.suggest.decoy" for r in reports)
     g.bus.publish(HuntSigns(g.now, "ping"))
     _run(g, 10)
-    assert any(r.type == "torp.suggest.decoy" for r in reports)
+    assert any("skenmål" in r.data.get("order", "") for r in reports)       # i jaktens samlade råd
     assert g.station(TorpedoRoom).decoys > 0
 
 

@@ -254,13 +254,13 @@ def test_sprint_says_active_sonar_only_when_they_pinged():
     """Duell-kort frö 202: "De har oss redan på aktiv sonar" fast ubåten aldrig pingade (den öppnade rören)."""
     from sim import phrases
     from sim.events import HuntSigns
-    from sim.stations import EngineeringStation
+    from sim.stations.officer import OfficerStation
     g, _ = _game(depth=100, speed=4)
-    eng = g.station(EngineeringStation)
+    off = g.station(OfficerStation)
     g.bus.publish(HuntSigns(g.now, "doors"))
-    _, data = eng._sprint()
+    _, data = off._shake_plan(None)
     assert data["pinged"] is False
-    assert "aktiv sonar" not in phrases.PHRASES["eng.suggest.sprint"](data)
-    assert "гидролокатором" not in phrases.RU_PHRASES["eng.suggest.sprint"](data)
+    assert "aktiv sonar" not in phrases.PHRASES["off.suggest.shake"](data)
+    assert "гидролокатором" not in phrases.RU_PHRASES["off.suggest.shake"](data)
     g.bus.publish(HuntSigns(g.now, "ping"))
-    assert eng._sprint()[1]["pinged"] is True
+    assert off._shake_plan(None)[1]["pinged"] is True

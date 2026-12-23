@@ -9,6 +9,7 @@ utan jakttecken, och girat under tiden. Allt ur kunskapen. Staben räknar uppdra
 (`mission["shaken"]`, `norska.py`), så de kan aldrig tycka olika. Om den hade oss ändå vet ingen ombord."""
 from __future__ import annotations
 
+from ..advice import Level
 from .. import phrases
 from .. import russian as R
 from ..duellen import TAIL
@@ -28,6 +29,7 @@ FREE_S = 20 * 60
 FREE_WAR_S = 35 * 60
 SUGGEST_S = 5 * 60
 AWAY_EVERY_S = 10 * 60
+PLAN = "off.suggest.tail"       # `follows`: smyget, nästa gir och kursen undan är en plan
 UNHEEDED_MAX_S = 2 * 3600        # längsta väntan mellan förslag som kaptenen inte följer
 
 PHRASES = {
@@ -74,14 +76,15 @@ class TailMixin:
 
     _unheeded: tuple[int, dict[str, int]] | None = None     # (ordern, förslag → gånger givet utan att vi gjort så)
 
-    def _suggest_task(self, key: str, type_: str, data: dict, order: str, cooldown: int) -> None:
+    def _suggest_task(self, key: str, type_: str, data: dict, order: str, cooldown: int, *, level: Level, follows: str) -> None:
         """Ett förslag i uppdraget. Går kaptenen sin egen väg, med eller utan ett nej, dubblas väntan för varje gång: `suggest` glesar
         bara ut det som inte besvarats alls. `_heeded` börjar om när vi gjort som förslaget sa."""
         t = self.game.knowledge.order_tasks_t
         if self._unheeded is None or self._unheeded[0] != t:
             self._unheeded = (t, {})
         n = self._unheeded[1].get(key, 0)
-        if self.suggest(key, type_, data, order=order, cooldown=min(cooldown * 2 ** n, max(cooldown, UNHEEDED_MAX_S))):
+        if self.suggest(key, type_, data, order=order, cooldown=min(cooldown * 2 ** n, max(cooldown, UNHEEDED_MAX_S)),
+                        level=level, follows=follows):
             self._unheeded[1][key] = n + 1
 
     def _heeded(self, key: str) -> None:
@@ -125,10 +128,15 @@ class TailMixin:
             course = self._tail_course(near.last_bearing, 120.0) if off < AWAY_DEG else None
             if course is not None:
                 self._suggest_task("tail_away", "off.suggest.tail_away", {"designation": near.designation, "bearing": near.last_bearing,
-                                                                     "course": course}, order=f"kurs {course:03d}", cooldown=AWAY_EVERY_S)
+                                                                     "course": course}, order=f"kurs {course:03d}", cooldown=AWAY_EVERY_S,
+                             level=Level.ESCAPE, follows=PLAN)
         elif now - self._tail_leg[0] >= SECOND_S and (course := self._tail_course(s.course, TURN_DEG)) is not None:
             self._suggest_task("tail_turn", "off.suggest.tail_turn", {"minutes": (now - self._tail_leg[0]) // 60, "course": course},
-                         order=f"kurs {course:03d}", cooldown=SECOND_S)
+                         order=f"kurs {course:03d}", cooldown=SECOND_S, level=self._tail_level(), follows=PLAN)
+
+    def _tail_level(self) -> Level:
+        """I krig anfaller den om den får ha oss: då är det att undkomma, annars uppdraget."""
+        return Level.ESCAPE if self.game.knowledge.at_war()[0] else Level.MISSION
 
     def _suggest_sneak(self, turbine: bool) -> None:
         s = self.own.state
@@ -137,7 +145,8 @@ class TailMixin:
         order = ", ".join([*([f"kurs {course:03d}"] if course is not None else []), "smygmotor",
                            *([f"djup {depth}"] if depth is not None else []), f"fart {SNEAK_KN}"])
         self._suggest_task("tail_sneak", "off.suggest.tail_sneak",
-                     {"turbine": turbine, "course": course, "depth": depth, "speed": SNEAK_KN}, order=order, cooldown=SUGGEST_S)
+                     {"turbine": turbine, "course": course, "depth": depth, "speed": SNEAK_KN}, order=order, cooldown=SUGGEST_S,
+                     level=self._tail_level(), follows=PLAN)
 
     def _tail_course(self, from_deg: float, off: float) -> int | None:
         """`off` grader från en riktning, åt det håll som är närmast vår kurs och fritt på kortet."""

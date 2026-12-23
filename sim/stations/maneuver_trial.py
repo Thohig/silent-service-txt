@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..advice import Level
 from .. import phrases
 from .. import russian as R
 from ..crew import Role
@@ -257,7 +258,7 @@ class ManeuverTrialOfficer(Station):
         name = self.steps[self.step]
         self.suggest(f"trial{self.started_t}:{self.step}{':igen' if again else ''}", "trial.step",
                      {"step": name, "n": self.step + 1, "of": len(self.steps), "try": self.order}, order=self.order,
-                     cooldown=3600)
+                     cooldown=3600, level=Level.LESSON)
 
     def _order_for(self, name: str) -> str | None:
         """Ordern till momentet, ur läget nu (None: det går inte här)."""

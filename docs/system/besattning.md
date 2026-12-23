@@ -452,13 +452,66 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     signal (≥ 28 dB) stigit 3 dB på en minut med bäringen inom 6° ("han kommer rakt över oss") och föreslår
     `djup 40` (larmförslag, en gång per kontakt och 5 min); ett fartyg som passerar vid sidan drar i bäring och ger
     ingen varning. Ubåtar i undervattensläge räknas inte (de hörs inte så).
+- **Rådens ordning** (`sim/advice.py`, kaptenens beslut 2026-12-23, `tests/test_advice.py`):
+  - *Fem nivåer* (`Level`), angivna vid varje förslag (`suggest(..., level=…)`, `Proposal.level`; ett test kräver det): 1 `SAVE`
+    rädda båten, 2 `ESCAPE` undkomma, 3 `MISSION` uppdraget och sambandet, 4 `LEARN` veta mer, 5 `ROUTINE`. Utanför ordningen:
+    `ORDER` (följdrådet på kaptenens egen order: `anfall`, omladdningen efter hans skott) och `LESSON` (övningen, rundturen).
+    Några beror på läget: kavitationen och skiktet är 2 med ett hot i plottet, annars 4; vägen ut är 2 när vi är jagade.
+  - *(a) Lägre väntar på högre:* stationerna säger vad som pågår (`Station.concerns`, `Concern`: jakt, flyg, stark radar, torped,
+    torpedluckor) och vad det spärrar (`blocks`: jakten allt som rör djup, fart, kurs, motor och master; radarn och flyget bara vägen upp till masterna).
+    Råd på nivå 3–5 väntar då, och ett som redan står dras tillbaka (`Game._drop_vetoed`). Bottenfixen rör inget och går fram.
+  - *(b) Ett samlat råd under jakt* (`stations/evasion.py`, `off.suggest.shake`): sonar säger bara vad det hörde (`evade_call`),
+    maskin räknar farten (`EngineeringStation.sprint`), och vakthavande ger ett råd: maskins djup när vi kan springa, annars sonars.
+    Torpedrummets skenmål är med i samma order när det är dags (`TorpedoRoom.decoy_due`, var 20:e min); för sig kommer det bara när
+    inget jaktråd står obesvarat. Nytt djup under samma jakt när laddningar faller (`cause="charges"`) och vi är framme på det
+    beordrade djupet (`CHARGES_AT_DEPTH_M`), högst varannan minut (`CHARGES_AGAIN_S`); på väg dit är de inte inställda på det.
+    Snabbstoppar reaktorn medan rådet står kommer det igen utan turbin. Faller laddningar, eller får de ekot, medan en torped kan
+    gå tyst akterut (ohörd i 60 s, `TORPEDO_SILENT_S`) ges ett djup, aldrig en fart. Gavs rådet innan de hade oss (helikoptern
+    doppade, en boj pingade) gällde det bara djupet: börjar jakten sedan kommer turbinen genast (`shake_run`, `_shake_ran`).
+  - *(c) Stå fast:* `Game.followed` minns det följda rådet per axel (`Followed`, också starpoms beslut). Ett råd på samma eller lägre
+    nivå som ändrar det mer än 30 m, 3 kn eller 45° väntar i 10 min (`HOLD_S`), om inget viktigt hänt sedan dess (en ny fara, skada,
+    laddningar; för uppdraget stabens nya order) och ingen frist stänger (`deadline`, sambandstiden, målet tvärs i skjutläget). För ett
+    råd som inte var svaret på jakten ("djup 60" för radarn) är varje nytt jakttecken en nyhet (`Concern.last`, `answers`,
+    `EVASIONS`), för svaret bara en ny jakt. Det periskopet och bryggan ser (`Station.note`: flyg, ett fartyg nära) vänder ett
+    grundråd som tagit oss upp. Botten räknas som fart 0, så den bryter inte turbinen ur jaktens råd. Farten ur jaktens råd står
+    inte fast när vi gått upp till ett djup där den kaviterar; väntar rådet om farten säger maskin ändå att vi kaviterar
+    (`eng.cavitating`). Kaptenens egen order på axeln
+    släpper spärren, och `förslag` går förbi den. Nästa steg i samma plan (lyssna akterut och tillbaka, vaken,
+    plottets ben och sonars gir om samma kontakt, `hearing`) hindras inte (`follows`, `ANY`).
+    Styrorderna har sin plats på kursaxeln (`settings`: "kurs mot linjejagaren 7", väntläget, `anfall S-1`, `vak`): två olika mål, eller ett
+    mål och en siffra, är ett byte. Plottets och sonars ben vänder alltså inte vägen mot uppgiften inom 10 min, och vägen säger vilket ben
+    den avbryter. Navigatören ber inte om vägen igen medan ett ben, lyssnandet eller fixen i råken gäller (`_task_watch`).
+  - *Ett nej* minns besättningen (`Game.declined`): samma råd med samma order på nivå 3–5 kommer inte igen på 30 min (`DECLINED_S`), om inget
+    nytt hänt. Inte det som räddar båten eller undkommer, en frist, nästa steg i en plan eller `förslag`.
+  - *(e) Minnet* (`masts`, `Game.mast_risks`): stationerna säger när fienden senast kunde se masterna (`Station.mast_risks`, `MastRisk`: jakten,
+    stark radar, flyget, en nära ping, ett örlogsfartyg inom 6 nm). Vägen upp från djupet väntar sedan dess: 1 h efter radar, flyg eller jakt,
+    2 h och 3 h när de drivit ned oss igen inom tre timmar (`Game.drives`), 30 min efter en nära ping (uppdragets råd 15). Har båten flyttat
+    sig 5 nm räcker 30 min. Det nödvändiga (`needed=True`: rapporten ordern kräver, fyrarna, fotot, fixen som inte får vänta) väntar 10 min,
+    30 när vi drivits ned. Rapporten om ett fartyg (`about`, `radio.suggest.task_report`) väntar 3 min efter jakt, radar och flyg och inte alls på
+    pingar (`SIGN_REPORT_S`): målet är ofta självt ett örlogsfartyg som pingar, och lösningen åldras. En sambandstid som stänger (`deadline`) väntar inte. Rådet säger risken själv (`data["mast_risk"]`).
+  - *Fixen som inte får vänta* (`fix_must`): σ ≥ 1,2 nm med vatten under 21 m inom räckhåll de närmaste 45 min, eller σ ≥ 3 nm var som helst.
+    Den tas före fartygsradarn (`fix_first`: på väg upp, högst 7 min, medan fixen tas, och 60 s uppe så att den hinner börja, `FIX_ASK_S`);
+    `nav.suggest.fix_now` är då nivå 3 och kursen mot uppgiften väntar på fixen. Flyget, en ping och jakten avbryter den.
+  - *Ärendet uppe* (`SonarRoom.mast_errand`): medan fixen, titten eller sambandet pågår är en ny kontakt inget skäl att gå ned, och botten
+    föreslås inte. Stabens svar håller oss uppe (`RadioStation.concerns`, "answer").
+  - *Duellen och Svansen:* sökbenen väntar på sambandet, fixen och plottets ben (10 min); ubåten som ska rapporteras är inget hot för
+    radion förrän den är rapporterad (`_sought`); under Svansen föreslår sonar inte skiktet om vi inte är jagade (`_layer_unwanted`).
+  - *(d) Säg varför:* bryts ett följt råd bär rapporten `data["change"]`, och `phrases.render` lägger till vad som avbryts och skälet.
+  - *Ett råd som väntar* förbrukar ingen cooldown (`Station.waits` säger varför), inte heller ett som släpps i kön för att ett annat
+    gick före (`Station.put_back`). De flesta prövas ändå varje sekund; de som bara ges en gång prövas igen med `Station.later`.
+    Ett obesvarat råd som dras tillbaka (`_drop_vetoed`) får också komma igen. Radion säger en gång att en sambandstid väntar och
+    varför (`radio.wait_advice`, `_advise`), inte när rådet släpper inom 3 min (`WAIT_SOON_S`), och säger till om tiden stängde
+    utan att vi kunde gå upp (`radio.wait_over`). Hinner vi inte upp innan tiden stänger föreslår den det inte (`_too_late`). Hördes flyget inte på 2 min och stänger tiden inom 10 föreslår den att gå upp
+    (`Concern.eases`). Navigatören säger i skjutläget vad skottet behöver och varför det får vänta (`nav.attack.arrived`, `waits`).
+    Väntläget i sundet föreslås först när jakten varit tyst i 10 min, som smygmotorn.
+  - *Mät* med `kalibrering/radbyten.py`.
 - **Besättningen under jakt** (rättelser efter provspelet 2026-11-21, `tests/test_playtest_fixes.py`):
-  - *Djupt och fort:* maskins sprint (`EngineeringStation._sprint`) siktar på `SPRINT_DEPTH` 220 m men
+  - *Djupt och fort:* maskins sprint (`EngineeringStation.sprint`, i det samlade rådet ovan) siktar på `SPRINT_DEPTH` 220 m men
     godtar ett beordrat djup från 180 m ned till `SPRINT_DEEPEST` 290 m (eller navigatörens djupgräns) och
     räknar kavitationsfarten där; så drar den inte upp båten igen efter sonars undanmanöver (förut pendlade
     ja-boten 220 ↔ 280 m med skrovknak). Smygmotor (`eng.suggest.creep`) föreslås först
     `CREEP_AFTER_HUNT_S` (10 min) efter senaste jakttecknet (`_hunt_quiet`, `_hunted_t`).
-  - *Sonars undanmanöver* (`SonarRoom._evasive_depth(cause=…)`): "laddningarna inställda på fel djup" bara
+  - *Sonars undanmanöver* (`SonarRoom.evasive_target`, `_call_evade(cause)`): "laddningarna inställda på fel djup" bara
     efter plask (`cause="charges"`), annars "så att de tappar ekot" (pingtakt, aktiv sonoboj); uppåt bara
     till skiktet + 60 m.
   - *Glesare upprepningar:* undervattenstelefonen 2, 4, 8 … högst 30 min emellan (`UWT_*`, "De sänder
@@ -490,7 +543,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     knop under jagaren och lättade igen när bomberna föll (Karibien: förlorad 9 av 30 gånger inom 4 h med ja, 0 med nej). Vid ett
     vrak (`wreck_settle`) föreslås det än, men inte när skarpa laddningar fallit nära de senaste
     5 min (`Knowledge.charged_close`). Kaptenens egen `botten` gäller alltid. Ligger vi på botten och de bombar oss där föreslår maskin att lätta
-    (`eng.suggest.lift`, larm: turbin och sprintfart, `_sprint(lift=True)`).
+    (`eng.suggest.lift`, larm: turbin och sprintfart, `sprint(lift=True)`).
     Har de bombat oss på botten föreslås den inte igen under jakten på `SETTLE_AFTER_BOMBED_S` (30 min;
     jagad frö 61 la sig igen 9 min efter lyftet och sänktes där).
   - *För nära för att skjuta:* träffpunkten närmare än `ARM_DISTANCE_NM` + `TOO_CLOSE_MARGIN_NM` (0,25 +

@@ -8,6 +8,11 @@ from ...orders import Order
 
 FIX_TIME_S = 120
 CROSSING_FIX_SIGMA_NM = 1.5 # på väg genom ett pass eller mot kanten: upp för en fix först vid denna osäkerhet
+FIX_MUST_SHOAL_NM = 1.2     # farligt vatten inom räckhåll: så osäkert får besticket vara innan fixen inte får vänta längre
+FIX_MUST_NM = 3.0           # … och på öppet djupt vatten
+FIX_MUST_LOOK_S = 2700      # så långt fram räknas farligt vatten
+FIX_ASK_S = 60              # … uppe på periskopdjup: så länge på att fixen börjar, sedan gäller radarn som vanligt
+FIX_FIRST_S = 420           # fixen som inte får vänta: så länge tar vi den före fartygsradarn, vars risk redan är sagd
 IDLE_FIX_SIGMA_NM = 0.5     # vid tystnad: föreslå fix redan vid denna osäkerhet
 SEARCH_LEG_S = 1800         # utan kontakt: nytt sökben efter så här lång rak kurs
 DR_GROWTH_NM_PER_H = 0.5
@@ -104,6 +109,7 @@ ATTACK_IN_POSITION_H = 8 / 60   # målet tvärs inom så här lång tid ...
 ATTACK_IN_POSITION_NM = 2.5     # ... och vi så här nära dess väg: i skjutläge
 ATTACK_PASSED_NM = 0.3          # vi ligger så här långt bakom målet: det har passerat
 ATTACK_MAX_H = 1.5         # längre bort än så: vi hinner inte i praktiken
+ATTACK_AGAIN_S = 1800       # rådet i skjutläget som fick vänta prövas högst så länge (och tills målet är tvärs)
 ATTACK_DEPTH_MARGIN_M = 10  # i skjutläget: upp till så här mycket grundare än torpedrummets största skjutdjup
 ATTACK_SUGGEST_S = 300     # mål känt: föreslå anfall så här ofta (obesvarat glesas ut)
 ATTACK_SHOT_S = 300        # efter att målet skulle vara tvärs räknas anfallet som pågående så här länge

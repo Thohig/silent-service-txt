@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 
+from ...advice import ANY, Level
 from ...events import IceSounded, OpeningNotFound
 from ...acoustics import ASTERN_TRANSIENT_MIN_KN
 from ...geo import NM_IN_M, angle_diff, bearing_to, distance, norm360
@@ -153,7 +154,7 @@ class IceMixin:
                 self.game.bus.publish(OpeningNotFound(self.now, self._surfacing_through))
                 self._surfacing_through = None
             self.suggest("ice_closing", "nav.suggest.ice_closing", {"depth": SAFE_ICE_DEPTH},
-                         order=f"djup {SAFE_ICE_DEPTH}", cooldown=120, alarm=True)
+                         order=f"djup {SAFE_ICE_DEPTH}", cooldown=120, alarm=True, level=Level.SAVE)
         self._prev_usable = obs.usable
 
     def hull_clear(self) -> bool:
@@ -308,7 +309,7 @@ class IceMixin:
                                  {"length": round_m(o.length_m), "name": place or STATION_NAME,
                                   "depth": SAFE_ICE_DEPTH, **({"place": True} if place else {}),
                                   **({"cramped": True} if o.length_m >= MIN_SURFACE_LEN_M else {})},
-                                 order=f"fart 4, djup {SAFE_ICE_DEPTH}", cooldown=0)
+                                 order=f"fart 4, djup {SAFE_ICE_DEPTH}", cooldown=0, level=Level.MISSION, follows=ANY)
                     return
                 # redan sagt att den är för smal: vi stoppade här för masterna (fix, radio)
                 near = False
@@ -318,7 +319,7 @@ class IceMixin:
             surface = near and not (smoky and (o.length_m < MIN_SURFACE_LEN_M or cramped))
             self.suggest("vak_up", "nav.suggest.up",
                          {"kind": "öppet vatten", "open": True, "station": surface, **({"place": True} if place else {})},
-                         order="ytläge" if surface else "periskopdjup", cooldown=0)
+                         order="ytläge" if surface else "periskopdjup", cooldown=0, level=Level.MISSION, follows=ANY)
             return
         if latest is not None and latest.usable:
             if o.length_m >= MIN_SURFACE_LEN_M and not cramped:
@@ -327,7 +328,7 @@ class IceMixin:
                     self.steer = None       # framme: spiralen letar inte vidare medan vi stiger
                 self.suggest("vak_up", "nav.suggest.up",
                              {"kind": thickness_words(latest.thickness), "open": False},
-                             order="ytläge", cooldown=0)
+                             order="ytläge", cooldown=0, level=Level.MISSION, follows=ANY)
             else:
                 # bara tornet ryms: för- och akterskeppet skulle stöta i tjock is (råken är för
                 # smal, eller lång nog men vi står snett i den)
@@ -335,7 +336,7 @@ class IceMixin:
                 self.suggest("vak_narrow", "nav.vak.too_narrow",
                              {"length": round_m(o.length_m), "depth": SAFE_ICE_DEPTH,
                               "cramped": o.length_m >= MIN_SURFACE_LEN_M},
-                             order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=0)
+                             order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=0, level=Level.MISSION, follows=ANY)
             return
         if self._vak_here:
             # vi stoppade när vi var under öppningen men gled förbi: backa tillbaka
@@ -347,10 +348,10 @@ class IceMixin:
         nxt = self.best_opening()
         if nxt is not None:
             self.suggest("vak_next", "nav.vak.next", self.opening_data(nxt), order="vak",
-                         cooldown=0, quality=nxt.quality(self.now))
+                         cooldown=0, quality=nxt.quality(self.now), level=Level.MISSION, follows=ANY)
         else:
             self.suggest("vak_search", "nav.vak.search", {"depth": SAFE_ICE_DEPTH},
-                         order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=0)
+                         order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=0, level=Level.MISSION, follows=ANY)
 
     # --- stöten i isen ---------------------------------------------------------------
     def _keel_watch(self) -> None:
@@ -384,7 +385,7 @@ class IceMixin:
             if s.ordered_depth < self._ice_to and not (self.own.surfaced and self.lead_here()):
                 doing = self.vak is not None or isinstance(self.steer, Lead)
                 self.suggest("ice_stop", "nav.suggest.ice_stop", {"depth": SAFE_ICE_DEPTH, "goes_on": doing},
-                             order=f"djup {SAFE_ICE_DEPTH}", cooldown=120, alarm=True, alarm_backoff=True)
+                             order=f"djup {SAFE_ICE_DEPTH}", cooldown=120, alarm=True, alarm_backoff=True, level=Level.SAVE)
 
     def ice_first(self) -> bool:
         """Ligger vi i isen grundare än kölarna, med vatten nog att gå under dem? Då djupet först och farten sedan."""
@@ -464,7 +465,7 @@ class IceMixin:
                 d = {"name": wp.name, "range": r, "course": bearing_to(self.est_x, self.est_y, x, y)}
         kn = STILL_SLOW_KN if s.depth < LEAD_DEEP_M or wp is not None and not d else STILL_KN
         order = (f"kurs mot {d['name']}, " if d else "") + f"fart {kn}"
-        if self.suggest("still", "nav.suggest.still", {"speed": kn, **d}, order=order, cooldown=180):
+        if self.suggest("still", "nav.suggest.still", {"speed": kn, **d}, order=order, cooldown=180, level=Level.ROUTINE, follows="nav."):
             self._still_order = order
 
     def _vak_stop(self) -> None:
@@ -646,14 +647,14 @@ class IceMixin:
             self.steer = None
             self.suggest("station_arrived", "nav.station.arrived",
                          {"name": STATION_NAME, "sigma": d["sigma"]},
-                         order="fart 3, smygmotor", cooldown=0)
+                         order="fart 3, smygmotor", cooldown=0, level=Level.MISSION, follows=ANY)
 
     def _ice_advice(self) -> None:
         # stöten känns i hela båten: i fart under isen ska vi ned
         touching = self.own.sys.ice_contact
         if touching and not self._touching and self.ship.speed > 1.0:
             self.suggest("bumped", "nav.suggest.bumped", {"depth": SAFE_ICE_DEPTH},
-                         order=f"djup {SAFE_ICE_DEPTH}", cooldown=60, alarm=True)
+                         order=f"djup {SAFE_ICE_DEPTH}", cooldown=60, alarm=True, level=Level.SAVE)
         self._touching = touching
         cur = self.opening_now()
         if cur is not None and self.near_station() and \
@@ -663,13 +664,13 @@ class IceMixin:
             latest = self.icemap.latest(self.now)
             self.suggest("station_stop", "nav.suggest.station_stop",
                          {"kind": thickness_words(latest.thickness), "name": STATION_NAME},
-                         order="vak", cooldown=300)
+                         order="vak", cooldown=300, level=Level.MISSION, follows="nav.suggest.")
         sigma = self.uncertainty()
         if sigma > ICE_FIX_SIGMA_NM and self.opening_now() is not None and "fix" not in self.tasks:
             latest = self.icemap.latest(self.now)
             self.suggest("stop_here", "nav.suggest.stop_here",
                          {"kind": thickness_words(latest.thickness), "sigma": sigma},
-                         order="vak", cooldown=600)
+                         order="vak", cooldown=600, level=Level.LEARN)
         wp = self.game.knowledge.waypoints.get(STATION_NAME)
         if wp is not None and self.steer is None and self.vak is None and self.station_task() and \
                 self.ship.depth > PERISCOPE_DEPTH + 1:
@@ -677,7 +678,7 @@ class IceMixin:
             if aim is not None and aim[0] == "wp" and aim[2] > 2 * STATION_ARRIVE_NM:
                 self.suggest("station_go", "nav.suggest.station_go",
                              {"name": STATION_NAME, "course": aim[1], "range": aim[2]},
-                             order="drivstationen", cooldown=900)
+                             order="drivstationen", cooldown=900, level=Level.MISSION, follows="nav.suggest.")
         s = self.ship
         if self.goal == "station" and s.speed < 0.3 and s.ordered_speed == 0 and self.vak is None \
                 and not self.under_ice() and self.icemap.soundings and "fix" not in self.tasks \
@@ -686,7 +687,8 @@ class IceMixin:
                 and not self.near_station() and not self.game.queue.has_kind("suggest"):
             self.suggest("station_continue", "nav.suggest.station_continue",
                          {"name": STATION_NAME, "depth": SAFE_ICE_DEPTH},
-                         order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=600)
+                         order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=600,
+                         level=Level.MISSION, follows="nav.suggest.")
         if not self.under_ice():
             return
         if s.speed < 0.3 and s.ordered_speed == 0 and self.vak is None and not isinstance(self.steer, Lead) \
@@ -699,10 +701,11 @@ class IceMixin:
             d = self.opening_data(o) if o is not None else None
             if d is not None and d["range"] > 150:
                 self.suggest("resume_vak", "nav.vak.next", d, order="vak", cooldown=900,
-                             quality=o.quality(self.now))
+                             quality=o.quality(self.now), level=Level.MISSION, follows=ANY)
             else:
                 self.suggest("resume", "nav.suggest.resume", {"depth": SAFE_ICE_DEPTH},
-                             order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=900)
+                             order=f"fart 5, djup {SAFE_ICE_DEPTH}", cooldown=900,
+                             level=Level.MISSION, follows="nav.suggest.")
         if s.ordered_depth < SAFE_ICE_DEPTH and s.speed > VAK_SPEED + 0.5 and self.vak is None:
             self.suggest("keel", "nav.suggest.keel", {"speed": s.speed, "depth": SAFE_ICE_DEPTH},
-                         order=f"djup {SAFE_ICE_DEPTH}", cooldown=900)
+                         order=f"djup {SAFE_ICE_DEPTH}", cooldown=900, level=Level.SAVE)
