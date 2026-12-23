@@ -71,7 +71,7 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 ## Utreda
 
 - **Provkörarens fynd** (VK1, 2026-12-23, `skytt.KNOWN`; `skytt.py haven`, `sok.py haven --larm`). Stryk raden i `KNOWN` när ett är rättat.
-  - **Råden som ännu krockar med rådens nya ordning** (version 6, frön 80–84; hav skede bot frö, kl. i spelet). Varje par är en rad i `KNOWN`:
+  - **Råden som ännu krockar med rådens nya ordning** (version 6, frön 80–84 och 91–92; hav skede bot frö, kl. i spelet). Varje par är en rad i `KNOWN`:
     - Sökbenet (`nav.suggest.search`) eller plottets ben, och under en minut senare lastens kurs åt andra hållet: karibien fred borta 81
       14.48.34 och 82 14.48.32, fred ja 82 14.48.32, fred borta 83 14.45.32 (likadant i kris).
     - Kanten av havet: navigatören tar oss tillbaka, 23 s senare vill sonar ha den gamla kursen: nord3 fred ja 81 21.02.50.
@@ -95,10 +95,14 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
     21.52.23) och rapporten uppe (karibien krig borta 84 15.45.35).
   - `off.suggest.shake` fyra gånger på 7–14 min till en kapten som säger nej eller tiger: norska krig nej och passiv 81 (21.04.02), bjorno
     krig nej 82, giuk krig nej 81 och kris passiv 80 (20.50.47). Inget undantag: larmar som nytt.
-  - Fart 4 kvar i 30 min efter att sonar hört klart: norska fred borta 83 21.16.00. Ligger still på 40 m i 10 min vid fyrarna och posten:
-    clyde krig ja 83 22.20.30, fred borta 84 22.50.30. Inget undantag.
+  - Fart 4 kvar i 30 min efter att sonar hört klart: norska fred borta 83 21.16.00. Inget undantag.
+  - Nya i frön 91–92, inget undantag: plottets ben och 29 s senare passets kurs åt andra hållet (bjorno fred och kris borta 91 21.53.04); upp i en
+    öppning och 52 s senare ned till 60 m för nästa post (nord3 krig och kris ja 91 22.07.04); `anfall S-2` fem gånger på 56 min, ja varje gång
+    (norska krig borta 91 20.19.02).
   - Båten blir liggande i fart 0: den ligger på botten, navigatören föreslår periskopdjup för en fix och båten lättar, radarn driver
     ned den till 60 m, och ingen föreslår fart (clyde krig ja frö 62 kl. 21.47 och 71 kl. 21.09; karibien krig ja frö 71 kl. 15.44).
+    I version 6 också mitt i uppgiften: `kurs mot fyrplatsen 3` läggs med fart 0, och båten ligger still på 40 m (clyde krig ja 91 kl. 22.05–22.20;
+    larmet kom också i clyde fred, kris och krig ja 92, kris borta 91 och krig ja 83, som inte är lästa hela vägen).
   - `frakt`: titten i periskopet föreslås var femte minut fast sikten är 0,3 nm (karibien kris ja frö 13 och 21), och `sök`-kursen kommer
     en minut före lastens kurs åt andra hållet (frö 41, 42 och 23).
   - Bombad i smygfart eller stilla i fem minuter utan ett råd (clyde krig ja frö 1, 22.15–22.20).

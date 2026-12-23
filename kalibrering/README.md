@@ -59,10 +59,17 @@ med reglerna som de var då, och ingenting är omräknat efteråt. Alla nya larm
 |---|---|---|---|
 | 21–22 | 59 | 1,82 | de första (0,71, som stod här förut, var omräknat efter att undantagen ändrats) |
 | 41–42 | 33 | 1,02 | efter granskningen: råden par för par, faran kräver ett råd som svarar, starpom följer råden. Lästa ett och ett: 5 falska |
-| 51–52 | 23 | 0,71 | de slutliga (undanmanövern som pågår, sprintens upprepning, paren från 41–42). Minst 3 falska: nyisen och klassningarna |
+| 51–52 | 23 | 0,71 | före version 6 (undanmanövern som pågår, sprintens upprepning, paren från 41–42). Minst 3 falska: nyisen och klassningarna |
 
-**Kända fynd** i frön 51–52: 143, varav 110 är råd som drar åt var sitt håll. De står par för par i `skytt.PAIRS` (sedda minst två gånger;
-vanligast navigatörens fix mot sonars `under skiktet`), och ett par som inte står där är ett nytt larm. Stryk paren när rådens ordning är inne.
+| 81–82 | 76 | 2,35 | version 6 (rådens ordning), alla undantag för råd som krockar borttagna. Lästa: äkta krockar och åtta slag som är rätt |
+| 83–84 | 37 | 1,14 | nivån i rådens ordning läst, plottets ben och den smala råken undantagna |
+| 91–92 | 19 | 0,59 | de slutliga. Med de kända rådkrockarna och `samma_råd` inräknade: 33, 1,02; bara rådkrockarna: 31, 0,96 |
+
+**Råden som krockar (version 6).** Frön 51–52 före rådens ordning: 123 råd åt var sitt håll. Frön 91–92 med den: 23 (11 nya larm, 12 kända).
+Ett råd som räddar båten eller låter oss undkomma får vända ett på lägre nivå (`Game.suggestion_advice`), och ett råd som själv säger varför det
+vänder (`data["change"]["why"]`) har ett skäl. Det som är rätt beteende står par för par i `orakel.PLANNED` (plottets ben, grundets gir,
+kanten av havet …). De äkta krockarna står par för par och i sin ordning i `skytt.KNOWN`, så att nattens körning blir röd bara av nytt, och
+i `docs/TODO.md` med hav, skede, bot, frö och tid.
 **`frakt`** prövas i kris (i krig har Moskva vänt fartygen): förlorade 0/24 med uppdraget, 0/24 utan. Går ett uppdrag inte att ge säger
 rapporten "n av m gick att ge".
 
