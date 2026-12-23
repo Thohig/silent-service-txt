@@ -139,6 +139,31 @@ class Anfall(Uppdrag):
         return lage.ser_fartyg
 
 
+class Frakt(Uppdrag):
+    """Ett sovjetiskt fraktfartyg (9.3): vakthavande räknar vägen, periskopet och bilden, radion rapporten."""
+    ord = "fotografera fraktfartyget"
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        return True if f.typ.startswith("off.suggest.freight") and not lage.jagade else super().svar(k, lage, f)
+
+    def stannar_uppe(self, k: Botkapten, lage: Lage) -> bool:
+        return True
+
+
+class Linjen(Spaning):
+    ord = "bevaka linjen"
+    rorligt = False             # jagaren har sin bit av linjen
+    framme_nm = 6.0
+
+
+class Undkom(Uppdrag):
+    """Jagarna kommer mot oss (9.3): besättningens väg undan, och tyst."""
+    ord = "undkomma jagarna"
+
+    def svar(self, k: Botkapten, lage: Lage, f: Forslag) -> bool | None:
+        return True if f.typ == "off.suggest.evade" else super().svar(k, lage, f)
+
+
 class Hem(Uppdrag):
     """Hemkallelsen: ut ur området, och inget annat."""
     ord = "ta oss ut"
@@ -155,7 +180,7 @@ class Overfart(Uppdrag):
         return None
 
 
-UPPDRAG: tuple[Uppdrag, ...] = (Overfart(), Hem(), Anfall(), Foto(), Spaning(), Patrull())
+UPPDRAG: tuple[Uppdrag, ...] = (Overfart(), Hem(), Undkom(), Anfall(), Frakt(), Foto(), Linjen(), Spaning(), Patrull())
 
 
 def tolka(order: tuple[str, ...]) -> Uppdrag:

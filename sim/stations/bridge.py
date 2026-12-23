@@ -36,7 +36,7 @@ from ..tma import BearingObs
 from . import tower
 from .base import Station
 from .lookout import masts_show, plot_type, ship_type, visible_events
-from .officer import PHOTO_TARGET_KIND, SIGHTED, _view_object
+from .officer import PHOTO_TARGET_KIND, SIGHTED, OfficerStation, _view_object
 from .sonar_room import SonarRoom
 from .sweep import SweepCalls
 
@@ -448,6 +448,8 @@ class BridgeWatch(Station):
                                                      "course": None if moored else course,
                                                      "speed": speed, "lights": list(ls)},
                                   kind="contact", quality=range_quality(r_meas, r_sig))
+            if v.kind == "merchant" and sil:
+                self.game.station(OfficerStation).see_flag(v, desig, bearing, r)
         warship = kind in ("destroyer", "patrol")
         if warship and sil and abs(aob) <= CLOSING_AOB and speed >= CLOSING_KN:
             if self._call_out(f"closing{v.id}"):

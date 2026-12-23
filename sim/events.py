@@ -99,9 +99,11 @@ class RecordingMade(Event):
 
 @dataclass(frozen=True)
 class PhotoTaken(Event):
-    """Periskopfoto av ett spaningsmål, med bildens kvalitet."""
+    """Periskopfoto av ett spaningsmål, med bildens kvalitet. `target`: "ankarplatsen", eller plottets beteckning på ett
+    fartyg (9.3), då med namnet i fören (`ship`) om det gick att läsa."""
     quality: Quality
     target: str
+    ship: str = ""
 
 
 @dataclass(frozen=True)

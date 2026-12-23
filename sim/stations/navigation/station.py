@@ -188,7 +188,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
 
     def _on_task_position(self, e: PositionReported) -> None:
         """Staben ger en ny uppgift med en position (krigspatrullen): föreslå kurs dit."""
-        if e.task:
+        # inte mot jagarna vi ska undan, och mot fraktfartyget räknar vakthavande förhållet (9.3, `freighter.py`)
+        if e.task and not self.game.knowledge.order_tasks & {"jagad", "frakt"}:
             self._suggest_task_course(e.name, cooldown=0)
 
     def _task_watch(self) -> None:
@@ -219,7 +220,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         order = f"kurs mot {name}"
         # en fast plats långt bort och inget hot i plottet: marschfart på turbinen (under
         # kavitationen på 60 m). Mot ett mål som rör sig (en konvoj) väntar vi hellre in det.
-        transit = wp.motion is None and r > TASK_TRANSIT_NM and \
+        # mot linjens jagare (9.3) går vi tyst: vi ska höra dem först
+        transit = wp.motion is None and r > TASK_TRANSIT_NM and "linjen" not in self.game.knowledge.order_tasks and \
             self.ship.ordered_speed < TASK_TRANSIT_KN - 1 and not self.game.knowledge.threat_held()
         if transit:
             order += f", turbin, fart {TASK_TRANSIT_KN}"

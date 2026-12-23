@@ -685,6 +685,8 @@ class PeriscopeWatch(Station):
                                       kind="contact", quality=Quality.GOD)
             if v.kind == PHOTO_TARGET_KIND:
                 self.game.station(OfficerStation)._suggest_photo()
+            elif v.kind == "merchant" and sil:
+                self.game.station(OfficerStation).see_flag(v, desig_, bearing, r)
         if kind == "destroyer" and r_meas < CLOSE_NM and (d := self.down_depth(100)) is not None:
             self.suggest("down_close", "off.suggest.down",
                          {"reason": f"{desig_} är nära.", "why": "close",

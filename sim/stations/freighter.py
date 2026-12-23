@@ -1,0 +1,252 @@
+"""Vakthavande i Karibiens uppdrag (9.3): fraktfartygen mot Kuba, och jagarna som kommer mot oss. Bara i världen.
+
+**Fraktfartyget** (`frakt` i ordern). Vakthavande räknar vägen dit med förhåll, först ur stabens läge och sedan ur plottets
+lösning, och föreslår periskopdjup, en titt och bilden. Nära nog (en god bild) ser utkiken flaggan, och på nära håll i
+dagsljus läser kameran namnet i fören. Ett fartyg med annan flagga lämnar vi. Rapporten är radions (`radio/sending.py`).
+
+**Jagade** (`jagad`): en väg tvärs undan jagarna medan de ännu är långt borta, och beskedet när vi är fria. Under jakten
+gäller besättningens vanliga undanmanövrar.
+"""
+from __future__ import annotations
+
+import math
+
+from .. import acoustics, phrases
+from .. import russian as R
+from ..events import PhotoTaken, TasksOrdered
+from ..fmt import fmt_course, nm
+from ..geo import angle_diff, bearing_to, distance, norm360
+from ..ownship import PERISCOPE_DEPTH
+from ..reports import Quality
+from ..traffic import SOVIET_NAMES, soviet_ai, soviet_name
+
+SOVIET = "handelsfartyg, sovjetiskt"
+CLOSE_NM = 1.0              # så nära vill vi passera: bilden blir säker, och namnet går att läsa
+FLAG_NM = 2.0               # flaggan sedd och så här nära: fotografera
+LOOK_NM = 4.0               # så nära: upp och titta
+LOOK_EVERY_S = 240
+COURSE_EVERY_S = 480
+COURSE_OFF_DEG = 15.0
+APPROACH_KN = (5, 9)        # tyst fart, annars högst så här fort under kavitationsfarten
+CLOSING_KN = 1.5            # avståndet ska minska minst så fort
+LOST_NM = 4.0               # stabens läge osäkrare än så: ingen idé att gå på det
+EVADE_DEPTH, EVADE_KN, EVADE_NM = 100, 8, 4.0
+EVADE_WITHIN_S = 20 * 60    # vägen undan föreslås så länge efter ordern
+FREE_S = 20 * 60            # inga jakttecken på så lång tid: vi är fria (staben räknar likadant, `uppdrag.HUNT_QUIET_S`) …
+NEVER_S = 60 * 60           # … eller så länge efter ordern om de aldrig hade oss
+
+
+def _ship_ru(d: dict) -> str:
+    return f", «{SOVIET_NAMES[d['ship']]}»" if d.get("ship") else ""
+
+
+PHRASES = {
+    "off.flag": lambda d: f"Periskop: {d['designation']} för " + (
+        "sovjetisk flagg. Ett av fraktfartygen mot Kuba." if d["soviet"] else "inte sovjetisk flagg. Inte fartyget vi söker."),
+    "off.photo.ship": lambda d: f"Bilder tagna på {d['designation']}, kapten, på cirka {nm(d['range'])} sjömil. "
+    + ("Sovjetiskt fraktfartyg" if d["soviet"] else "Ingen sovjetisk flagg")
+    + (f", {d['ship']} i fören" if d.get("ship") else "") + f". Bildkvaliteten är {d['quality']}. Periskop ner.",
+    "off.photo.ship_nothing": lambda d: "Kapten, bilderna visar inget fartyg så att det går att känna igen. "
+    + ("Vi måste närmare." if d["day"] else "I mörkret måste vi nära."),
+    "off.suggest.freight_course": lambda d: "Kapten, vakthavande. Fraktfartyget "
+    + (f"är {d['designation']}" if d.get("designation") else "bör vara")
+    + f" cirka {nm(d['range'])} sjömil bort i bäring {fmt_course(d['bearing'])}. Föreslår kurs {fmt_course(d['course'])}, "
+    f"fart {d['speed']}, så möter vi det.",
+    "off.suggest.freight_up": lambda d: f"Kapten, vakthavande. Fraktfartyget bör vara cirka {nm(d['range'])} sjömil bort. "
+    "Föreslår periskopdjup för en titt.",
+    "off.suggest.freight_look": lambda d: "Kapten, vakthavande. Föreslår en titt efter fraktfartyget"
+    + (f", {d['designation']}." if d.get("designation") else "."),
+    "off.suggest.freight_photo": lambda d: f"Kapten, vakthavande. {d['designation']} är det sovjetiska fraktfartyget, cirka "
+    f"{nm(d['range'])} sjömil bort, nära nog för {d['quality']} bild. Föreslår fotografering.",
+    "off.suggest.evade": lambda d: f"Kapten, vakthavande. Jagarna väntas i bäring {fmt_course(d['bearing'])}, cirka "
+    f"{nm(d['range'])} sjömil bort. Föreslår att vi går undan tvärs deras väg innan de är här: kurs {fmt_course(d['course'])}"
+    + (f", djup {d['depth']}" if d.get("depth") else "") + f", fart {d['speed']}.",
+    "off.shaken": lambda d: "Kapten, vakthavande. " + (
+        f"Inga jakttecken på {d['minutes']} minuter. Vi har skakat av dem." if d["had"] else
+        "Jagarna har inte hittat oss. Vi är fria.") + " Uppgiften är löst.",
+}
+phrases.register(PHRASES)
+
+_OFF = f"{R.CAPTAIN}, вахтенный офицер."
+RU_PHRASES = {
+    "off.flag": lambda d: f"Перископ: {R.contact(d['designation'])}, " + (
+        "флаг советский. Наш транспорт на Кубу." if d["soviet"] else "флаг не советский. Не тот."),
+    "off.photo.ship": lambda d: f"Снимки сделаны, {R.CAPTAIN.lower()}. {R.contact(d['designation']).capitalize()}, "
+    + ("советский транспорт" if d["soviet"] else "флаг не советский") + _ship_ru(d) + ". Перископ опустить.",
+    "off.photo.ship_nothing": lambda d: f"{_OFF} На снимках судно не опознать. Надо подойти ближе.",
+    "off.suggest.freight_course": lambda d: f"{_OFF} До транспорта около {R.dec(d['range'], R.MILE, 'gen')}. "
+    f"Предлагаю курс {R.course(d['course'])}, пойдём ему навстречу.",
+    "off.suggest.freight_up": lambda d: f"{_OFF} До транспорта около {R.dec(d['range'], R.MILE, 'gen')}. "
+    "Предлагаю всплыть под перископ и осмотреться.",
+    "off.suggest.freight_look": lambda d: f"{_OFF} Предлагаю осмотреться в перископ, поискать транспорт.",
+    "off.suggest.freight_photo": lambda d: f"{_OFF} {R.contact(d['designation']).capitalize()}, советский транспорт, "
+    "достаточно близко. Предлагаю фотографировать.",
+    "off.suggest.evade": lambda d: f"{_OFF} Эсминцы ожидаются по пеленгу {R.course(d['bearing'])}, около "
+    f"{R.dec(d['range'], R.MILE, 'gen')}. Предлагаю уйти в сторону, курс {R.course(d['course'])}.",
+    "off.shaken": lambda d: f"{_OFF} " + ("Мы оторвались от противника." if d["had"] else
+                                          "Эсминцы нас не нашли.") + " Задание выполнено.",
+}
+phrases.register_ru(RU_PHRASES)
+
+
+def meeting(bearing: float, course: float, speed: float, speeds) -> tuple[int, int] | None:
+    """Kursen med förhåll och lägsta farten av `speeds` som för oss mot ett fartyg i `bearing` som går `course` i `speed`
+    knop. None: det går ifrån oss."""
+    rel = math.radians(course - bearing)
+    across, away = speed * math.sin(rel), speed * math.cos(rel)
+    for v in speeds:
+        if abs(across) < v and v * math.cos(lead := math.asin(across / v)) - away >= CLOSING_KN:
+            return round(norm360(bearing + math.degrees(lead))) % 360, v
+    return None
+
+
+def passing(dx: float, dy: float, vx: float, vy: float) -> tuple[float, float]:
+    """Närmaste passage: (avstånd nm, timmar dit; 0 om den varit) för ett mål i (dx, dy) med relativ fart (vx, vy)."""
+    v2 = vx * vx + vy * vy
+    t = max(0.0, -(dx * vx + dy * vy) / v2) if v2 > 1e-6 else 0.0
+    return math.hypot(dx + vx * t, dy + vy * t), t
+
+
+class FreighterMixin:
+    """Delen av `OfficerStation`."""
+    REACHES_WORLD = True        # utkiken och kameran ser flaggan och namnet i periskopet (sensorer)
+    _other_flags: tuple[str, ...] = ()      # de vi sett med annan flagga (standardvärde: äldre sparfiler läses)
+
+    # --- utkiken och kameran (sensorer) ---------------------------------------------
+    def see_flag(self, v, designation: str, bearing: float, r: float) -> None:
+        """Utkiken har fartygets siluett: nära nog för en god bild syns flaggan. Bara i världen."""
+        k = self.game.knowledge
+        q = self._photo_quality(r) if self.world.epoch is not None else None
+        if q is None or q < Quality.GOD:
+            return
+        from .lookout import plot_type          # den läser `officer`, som ärver den här
+        wanted, tr = "frakt" in k.order_tasks, k.track(designation)
+        if soviet_ai(self.world, v) is not None:
+            if tr is None or not tr.freighter:
+                plot_type(self, designation, bearing, SOVIET, True, True)
+                self.say("off.flag", {"designation": designation, "soviet": True}, kind="contact", quality=Quality.GOD)
+            if wanted and not self._photographed():
+                self.suggest("freight_photo", "off.suggest.freight_photo",
+                             {"designation": designation, "range": r * self.rng.uniform(0.9, 1.1), "quality": q.label},
+                             order="foto", cooldown=120, quality=q)
+        elif wanted and designation not in self._other_flags:
+            self._other_flags = (*self._other_flags, designation)
+            self.say("off.flag", {"designation": designation, "soviet": False}, kind="contact", quality=Quality.GOD)
+
+    def _freighter_photo(self) -> None:
+        """Bilden på fraktfartyget: helst ett med sovjetisk flagg, annars det närmaste handelsfartyget."""
+        from .lookout import plot_type
+        world, sonar = self.world, self._sonar().sensor
+        seen = []
+        for v in self._surface_ships():
+            r = world.true_range(v, boat=self.own)
+            q = self._photo_quality(r) if v.kind == "merchant" else None
+            if q is not None and q >= Quality.GOD:
+                seen.append((soviet_ai(world, v) is None, r, v.id, v, q))
+        if not seen:
+            self.say("off.photo.ship_nothing", {"day": world.env.daylight(self.now)})
+            return
+        other, r, _, v, q = min(seen)
+        d = sonar.designate(v.id)
+        ship = soviet_name(soviet_ai(world, v)) if q >= Quality.SAKER and not other else ""
+        if not other:
+            plot_type(self, d, norm360(world.true_bearing(v, boat=self.own)), SOVIET, True, True)
+            world.mission.setdefault("ship_photos", []).append({"t": self.now, "q": int(q), "boat": self.own.id, "id": v.id})
+            self.game.bus.publish(PhotoTaken(self.now, q, d, ship))
+        elif d not in self._other_flags:
+            self._other_flags = (*self._other_flags, d)
+        self.say("off.photo.ship", {"designation": d, "range": r * self.rng.uniform(0.9, 1.1), "soviet": not other,
+                                    "ship": ship, "quality": q.label}, quality=q)
+
+    # --- vägen dit (kunskap) ----------------------------------------------------------
+    def _photographed(self) -> bool:
+        k = self.game.knowledge
+        return any(t.freighter and t.photo_t is not None and t.photo_t >= k.order_tasks_t for t in k.tracks.values())
+
+    def _freighter_place(self) -> tuple[str | None, float, float, float, float] | None:
+        """Fraktfartyget nu: (beteckning, x, y, kurs, fart) ur plottets bästa handelsfartyg, annars ur stabens läge."""
+        k = self.game.knowledge
+        wp, best = k.waypoints.get(k.task_place), None
+        for tr in k.tracks.values():
+            r = self._predicted_range(tr, Quality.OSAKER)
+            if r is None or tr.sunk or tr.designation in self._other_flags or "handelsfartyg" not in tr.classification:
+                continue
+            dt = (self.now - tr.solution.t) / 3600.0
+            sx, sy, vx, vy = tr.solution.state
+            x, y = tr.solution.x + vx * dt, tr.solution.y + vy * dt
+            off = distance(x, y, *wp.at(self.now)) if wp is not None else r
+            if best is None or (not tr.freighter, off) < best[0]:
+                best = ((not tr.freighter, off), (tr.designation, x, y, tr.solution.course, tr.solution.speed))
+        if best is not None:
+            return best[1]
+        if wp is None or wp.motion is None or wp.sigma(self.now) > LOST_NM:
+            return None
+        return None, *wp.at(self.now), *wp.motion
+
+    def _freighter_watch(self) -> None:
+        k, st = self.game.knowledge, self.own.state
+        if "frakt" not in k.order_tasks or k.hunted(self.now) or self._photographed() or \
+                (place := self._freighter_place()) is None:
+            return
+        d, x, y, course, speed = place
+        ex, ey = self.game.own_position_estimate()
+        r, b = distance(ex, ey, x, y), bearing_to(ex, ey, x, y)
+        data = {"range": r, "bearing": b, **({"designation": d} if d else {})}
+        near, hours = passing(x - ex, y - ey,
+                              speed * math.sin(math.radians(course)) - st.ordered_speed * math.sin(math.radians(st.ordered_course)),
+                              speed * math.cos(math.radians(course)) - st.ordered_speed * math.cos(math.radians(st.ordered_course)))
+        flagged = d is not None and k.tracks[d].freighter and r <= FLAG_NM      # nära nog redan: bilden, inte vägen
+        if r > CLOSE_NM and not flagged and (near > CLOSE_NM or hours > 2.0):
+            deep = max(st.ordered_depth, PERISCOPE_DEPTH)
+            fast = min(APPROACH_KN[1], int(acoustics.cavitation_speed(deep) - 0.5))
+            way = meeting(b, course, speed, sorted({APPROACH_KN[0], max(APPROACH_KN[0], fast)}))
+            if way is not None and (abs(angle_diff(way[0], st.ordered_course)) > COURSE_OFF_DEG or way[1] > st.ordered_speed):
+                turbine = "" if way[1] <= APPROACH_KN[0] or self.own.sys.propulsion == "turbine" else "turbin, "
+                if self.suggest("freight_course", "off.suggest.freight_course", {**data, "course": way[0], "speed": way[1]},
+                                order=f"kurs {way[0]:03d}, {turbine}fart {way[1]}", cooldown=COURSE_EVERY_S):
+                    return
+        if r > LOOK_NM or k.threat_held() and self._escort_close() is not None:
+            return
+        if st.ordered_depth > PERISCOPE_DEPTH:
+            self.suggest("freight_up", "off.suggest.freight_up", data, order="periskopdjup", cooldown=600)
+        elif st.depth <= PERISCOPE_DEPTH + 0.5 and self._periscope().mode is None and self.photo_done_t is None and \
+                self.now - self._periscope().last_look_t >= LOOK_EVERY_S:
+            self.suggest("freight_look", "off.suggest.freight_look", data,
+                         order=f"periskop {d}" if d else "periskop", cooldown=LOOK_EVERY_S)
+
+    # --- jagade ------------------------------------------------------------------------
+    def _escape_watch(self) -> None:
+        k, now = self.game.knowledge, self.now
+        if "jagad" not in k.order_tasks:
+            return
+        had = k.hunt_t >= k.order_tasks_t
+        quiet = now - max(k.hunt_t, k.order_tasks_t)
+        if quiet >= (FREE_S if had else NEVER_S):
+            self.say("off.shaken", {"had": had, "minutes": quiet // 60})
+            self.game.bus.publish(TasksOrdered(now, ("patrull",), "vakthavande"))
+            return
+        wp = k.waypoints.get(k.task_place)
+        if had or wp is None or now - k.order_tasks_t > EVADE_WITHIN_S:
+            return
+        ex, ey = self.game.own_position_estimate()
+        b, r = bearing_to(ex, ey, *wp.at(now)), distance(ex, ey, *wp.at(now))
+        course = self._way_out(b)
+        if course is None:
+            return
+        depth = self.down_depth(EVADE_DEPTH)
+        turbine = "" if self.own.sys.propulsion == "turbine" else "turbin, "
+        order = f"kurs {course:03d}" + (f", djup {depth}" if depth is not None else "") + f", {turbine}fart {EVADE_KN}"
+        self.suggest("evade", "off.suggest.evade", {"bearing": b, "range": r, "course": course, "depth": depth,
+                                                    "speed": EVADE_KN}, order=order, cooldown=EVADE_WITHIN_S)
+
+    def _way_out(self, bearing: float) -> int | None:
+        """Tvärs undan (110° från jagarna), åt det håll som kräver minst gir och där kortet är fritt."""
+        from .navigation import NavigationStation
+        nav = self.game.station(NavigationStation)
+        ex, ey = self.game.own_position_estimate()
+        cur = self.own.state.ordered_course
+        for off in sorted((110.0, -110.0), key=lambda o: abs(angle_diff(bearing + o, cur))) + [150.0, -150.0, 180.0]:
+            c = norm360(bearing + off)
+            if nav.path_clear(ex + EVADE_NM * math.sin(math.radians(c)), ey + EVADE_NM * math.cos(math.radians(c))):
+                return round(c) % 360
+        return None

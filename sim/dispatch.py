@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .fmt import fmt_course, nm
-from .knowledge import Knowledge
+from .knowledge import ContactTrack, Knowledge
 from .overfart import AREA_NAMES
 from .reports import Quality
 
@@ -26,6 +26,7 @@ EVENT_GROUPS = 1
 AREA_GROUPS = 1                     # begäran om ett nytt område (7.7), eller om att staben omplacerar en annan båt (A4)
 MAX_CONTACTS = 5            # fler än så får inte plats i en rapport: de viktigaste först
 REPORT_MIN_QUALITY = Quality.OSAKER
+TASK_REPORT_SIGMA_NM = 2.0      # fartyget staben frågat om (9.3): också en dålig lösning, om läget är känt så här väl
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,7 @@ class ReportedContact:
     speed: float
     quality: Quality
     t: int                  # tid lösningen avser
+    ship: str = ""          # namnet i fören, om vi läst det (9.3)
 
 
 @dataclass(frozen=True)
@@ -76,20 +78,31 @@ class SentReport:
         return BASE_S + GROUP_S * self.groups
 
 
+def reportable(k: Knowledge, tr: ContactTrack) -> bool:
+    """Är lösningen bra nog för rapporten? För linjens jagare och det fotograferade fraktfartyget (9.3) räcker det att
+    läget är känt på `TASK_REPORT_SIGMA_NM`: jagaren som jagat oss girar jämt, men han var nära. Kvaliteten står med."""
+    sol = tr.solution
+    if sol is None or sol.quality >= REPORT_MIN_QUALITY:
+        return sol is not None
+    asked = "linjen" in k.order_tasks and "jagare" in tr.classification or \
+        "frakt" in k.order_tasks and tr.photo_t is not None and tr.photo_t >= k.order_tasks_t
+    return asked and sol.range_sigma <= TASK_REPORT_SIGMA_NM
+
+
 def _contacts(k: Knowledge, target: str | None) -> list[ReportedContact]:
     out = []
     for tr in k.tracks.values():
         sol = tr.solution
-        if sol is None or sol.quality < REPORT_MIN_QUALITY:
+        if not reportable(k, tr):
             continue
         if target is not None and tr.designation != target:
             continue
         if target is None and (tr.benign and "handelsfartyg" not in tr.classification):
             continue            # isljud och drivstationen hör inte hemma i rapporten
         out.append(ReportedContact(tr.designation, tr.classification, sol.x, sol.y, sol.course,
-                                   sol.speed, sol.quality, sol.t))
-    # hot först, sedan bästa lösningen
-    out.sort(key=lambda c: (not any(w in c.classification for w in ("jagare", "ubåt", "patrull",
+                                   sol.speed, sol.quality, sol.t, tr.ship_name))
+    # det fotograferade fraktfartyget staben frågat om (9.3), hot, sedan bästa lösningen
+    out.sort(key=lambda c: (k.tracks[c.designation].photo_t is None, not any(w in c.classification for w in ("jagare", "ubåt", "patrull",
                                                                        "bevakning")),
                             -int(c.quality)))
     return out[:MAX_CONTACTS]
@@ -128,7 +141,8 @@ def report_text(r: SentReport) -> str:
     x, y, sigma = r.position
     parts = [f"TILL HUVUDSTABEN. EGET LÄGE {nm(x)} Ö {nm(y)} N I KVADRATEN, ± {nm(sigma)} NM."]
     for c in r.contacts:
-        parts.append(f"{c.designation} {c.classification.upper()} I {nm(c.x)} Ö {nm(c.y)} N, "
+        ship = f", {c.ship.upper()}," if c.ship else ""
+        parts.append(f"{c.designation} {c.classification.upper()}{ship} I {nm(c.x)} Ö {nm(c.y)} N, "
                      f"KURS {fmt_course(c.course)}, {c.speed:.0f} KNOP ({c.quality.label.upper()}).")
     if r.convoy is not None:
         cv = r.convoy
