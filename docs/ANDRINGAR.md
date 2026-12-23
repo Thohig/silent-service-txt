@@ -3,6 +3,17 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – KN3: knappar i avdelningarna
+
+- **I spel (webbklienten):** i rummet där kaptenen är står knappar för det han kan göra där. Torpedrummet: Ladda för varje tom tub,
+  med den torped minören själv skulle välja, och Skenmål. Radiohytten: Sänd rapport, Avlyssna, Radio Moskva. Maskinrummet:
+  Smygmotor eller Turbin, Länsa, Reparera. Kojerna: Mässen, Sov. De står i den tomma ytan under rummets rader, och inget trängs undan.
+- **Ett klick är den skrivna ordern,** också när starpom har befälet. Kärnladdningen laddas aldrig med en knapp. Vid kortbordet står
+  inga knappar: korten behöver ytan.
+- **Var:** `web/client/src/vyer/rumsknappar.ts` (ny), `avdelningar.ts`, `knappar.ts`, `instrumentorder.ts` (`Klickorder.med`), `skarm.ts`,
+  `vy.ts`, `stil.css`; `antenn_m` och `torr_t` i `ord.json` ur `web/exportera.py`; fixturen `omladdning.json`. Tester:
+  `test/rumsknappar.test.ts`, `e2e/rumsknappar.spec.ts`. `docs/system/vyer.md`.
+
 ## 2026-12-23 – KN2: knappar på kontakterna
 
 - **I spel (webbklienten):** ett klick på en kontakts rad i översikten fäller ut fyra knappar under den: Lösning, Periskop, Följ

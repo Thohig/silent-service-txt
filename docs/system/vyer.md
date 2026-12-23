@@ -250,6 +250,15 @@ först och klienten under "I klienten".
   Skälen: periskopets gränser som i instrumenten, Följ kräver att kontakten hålls, och Skjutläge är nedtonad bara när det är
   säkert: ingen lösning och ingen annan kontakt i plottet. Med flera kan den höra till en konvoj, som navigatören anfaller på
   baskursen utan egen lösning, och det vet inte klienten: då svarar han själv.
+  **Knapparna i avdelningarna** (KN3, 2026-12-23; `vyer/rumsknappar.ts`, `Avdelningar`): i den tomma ytan under rummets rader står
+  det kaptenen kan göra där han är. Torpedrummet: Ladda för varje tom tub (`ladda tub 7 SET-53`) och Skenmål; radiohytten:
+  Sänd rapport, Avlyssna, Radio Moskva; maskinrummet: Smygmotor/Turbin, Länsa, Reparera; kojerna och hytten: Mässen, Sov. Vid
+  bordet i mässen står inga knappar: korten behöver ytan. Typen i tuben är minörens eget val (`minorensVal`: en 53-62T när ingen
+  tub har en, annars det mesta av SET-53 och 53-61, aldrig kärnladdningen), räknad ur systemtavlans förråd och prövad mot
+  `TorpedoRoom._reload_offer` med fixturen `omladdning.json` (`web/fixturer.py` `RELOADS`). Knapparna gäller också när starpom har
+  befälet, som de skrivna orderna, men aldrig efter slutet eller under en överfart. De delar minnet av de senaste klicken med
+  instrumenten (`Klickorder.med`). Skälen: periskop- och antenndjupet, radion under 30 %, torr båt, inget att laga, inga skenmål
+  eller torpeder kvar, och Sov kräver att starpom har befälet.
   Ordern `under skiktet` (`sim/stations/sonar_room.py`, `BelowLayer`): sonar väljer djupet ur skiktet, bottnen och skrovet
   (`_layer_order`, samma djup som sonars eget förslag, `_below_layer`) och `resolve` gör den till en vanlig djuporder, så att navigatören svarar och frågar som för `djup 120` (nekar han, som under nödblåsningen, är sonar tyst). Utan skikt, med
   för grund botten eller när vi redan ligger under svarar sonar i stället.

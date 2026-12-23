@@ -193,7 +193,8 @@ def command_taken() -> dict:
 
 def data() -> dict:
     from sim import fmt, overview, profile, rooms, systems
-    from sim.ownship import PERISCOPE_DEPTH, TEST_DEPTH, TURBINE_KN
+    from sim.damage import DRY_T
+    from sim.ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH, TEST_DEPTH, TURBINE_KN
     from sim.stations.officer import MAST_MAX_KN
     from sim.stations.sonar_room import LAYER_CLEAR_M
     from sim.reports import Quality
@@ -326,7 +327,9 @@ def data() -> dict:
             # orderna med ett klick (klientens vyer/instrumentorder.ts och knappar.ts): gränserna ur egen båt
             "order": {"provdjup": TEST_DEPTH, "turbin_kn": TURBINE_KN,
                       "periskop_m": PERISCOPE_DEPTH, "periskopdjup_m": PERISCOPE_DEPTH - 1, "master_kn": MAST_MAX_KN,
-                      "skikt_fritt_m": LAYER_CLEAR_M},
+                      "skikt_fritt_m": LAYER_CLEAR_M,
+                      # knapparna i avdelningarna (rumsknappar.ts): radion och länspumparna
+                      "antenn_m": ANTENNA_DEPTH, "torr_t": DRY_T},
         },
         # hytten och mässen (ui/cabin.py, ui/cabin_render.py, sim/durak.py): skyltarna, rubrikerna, raderna om telefonen
         # och beslutet, och vems tur det är vid kortbordet

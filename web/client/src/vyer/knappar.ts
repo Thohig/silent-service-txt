@@ -23,6 +23,8 @@ export interface Knapp {
   galler?: (s: StatusSnapshot, skikt: number | null) => boolean;
   /** Vad dubbelklicket räknas på när samma knapp byter mål (kontaktens nummer, tubens): utan är det knappen. */
   kalla?: () => string;
+  /** Står knappen framme nu? Utan: alltid. */
+  visas?: () => boolean;
 }
 
 export interface Grupp { namn: string; knappar: readonly Knapp[] }
@@ -34,6 +36,17 @@ export const fast = (id: string, ord: string, order: string, mer: Partial<Knapp>
 const djupt = (s: StatusSnapshot) => s.depth > G.periskop_m;
 const drar = (s: StatusSnapshot) => s.propulsion === "turbine";
 
+/** Drivknappen och rapporten står också i maskinrummet och radiohytten (rumsknappar.ts). */
+export const DRIFT: Knapp = {
+  id: "drift", ord: (s) => (drar(s) ? "Smygmotor" : "Turbin"), order: (s) => (drar(s) ? "smygmotor" : "turbin"),
+  skal: (s) => (!drar(s) && s.reactor !== "online" ? "reaktorn är inte i drift, turbinen kan inte köras" : null),
+};
+export const RAPPORT: Knapp = fast("rapport", "Sänd rapport", "sänd rapport", {
+  skal: (s) => (djupt(s) ? `vi måste upp på periskopdjup för att sända (högst ${heltal(G.periskop_m)} m, nu ${heltal(Math.ceil(s.depth))} m)`
+    : s.transmitting ? "vi sänder redan" : null),
+  galler: (s) => s.transmitting,
+});
+
 export const GRUPPER: readonly Grupp[] = [
   { namn: "Djup", knappar: [
     fast("periskopdjup", "Periskopdjup", "periskopdjup", { galler: (s) => s.ordered_depth === G.periskopdjup_m }),
@@ -43,8 +56,7 @@ export const GRUPPER: readonly Grupp[] = [
     }),
   ] },
   { namn: "Drift", knappar: [
-    { id: "drift", ord: (s) => (drar(s) ? "Smygmotor" : "Turbin"), order: (s) => (drar(s) ? "smygmotor" : "turbin"),
-      skal: (s) => (!drar(s) && s.reactor !== "online" ? "reaktorn är inte i drift, turbinen kan inte köras" : null) },
+    DRIFT,
     fast("still", "Ligg still", "ligg still", { skal: (s) => (s.on_bottom ? "vi ligger på botten" : null) }),
   ] },
   { namn: "Se och höra", knappar: [
@@ -53,11 +65,7 @@ export const GRUPPER: readonly Grupp[] = [
   ] },
   { namn: "Läge", knappar: [
     fast("laget", "Läget", "läget"),
-    fast("rapport", "Sänd rapport", "sänd rapport", {
-      skal: (s) => (djupt(s) ? `vi måste upp på periskopdjup för att sända (högst ${heltal(G.periskop_m)} m, nu ${heltal(Math.ceil(s.depth))} m)`
-        : s.transmitting ? "vi sänder redan" : null),
-      galler: (s) => s.transmitting,
-    }),
+    RAPPORT,
   ] },
 ];
 
@@ -168,6 +176,7 @@ export class Knappar {
     this.skikt = skikt;
     const hinder = this.vag.hinder();
     for (const r of this.rader) {
+      r.el.hidden = r.knapp.visas?.() === false;
       r.skal = hinder ?? r.knapp.skal?.(s) ?? null;
       text(r.ord, r.knapp.ord(s));
       const av = String(r.skal !== null);
@@ -176,6 +185,11 @@ export class Knappar {
       const b = this.besked(r, s);
       if (r.el.getAttribute("aria-description") !== b) r.el.setAttribute("aria-description", b);
       r.el.classList.toggle("galler", r.knapp.galler?.(s, skikt) ?? false);
+    }
+    if (this.pekad?.el.hidden) {                 // tuben laddas nu: fokus går till en knapp som står kvar
+      const hade = this.pekad.el.ownerDocument.activeElement === this.pekad.el;
+      this.peka(null);
+      if (hade) this.rader.find((r) => !r.el.hidden)?.el.focus();
     }
     if (this.pekad) this.visaKort();
   }

@@ -108,22 +108,28 @@ export const SAMMA_ORDER_S = 3;
 /** Vägen från ett klick till orderraden. `hinder` säger varför inga klick ger order nu (spelet är slut, kaptenen är inte
  *  i centralen), eller null. */
 export class Klickorder {
-  private senast = new Map<string, { t: number; vid: Punkt | null }>();
-  private forra: { order: string; t: number } | null = null;
+  private minne = { senast: new Map<string, { t: number; vid: Punkt | null }>(), forra: null as { order: string; t: number } | null };
 
   constructor(private skicka: (order: string) => void, readonly hinder: () => string | null = () => null,
               private nu: () => number = () => performance.now() / 1000) {}
+
+  /** Samma väg och samma minne av de senaste klicken, men med ett annat hinder (knapparna i avdelningarna). */
+  med(hinder: () => string | null): Klickorder {
+    const k = new Klickorder(this.skicka, hinder, this.nu);
+    k.minne = this.minne;
+    return k;
+  }
 
   /** Klicket på `kalla` (mätaren eller knappen), på en mätare vid punkten `vid`: true om ordern gavs. */
   ge(kalla: string, order: string, vid: Punkt | null = null): boolean {
     if (this.hinder() !== null) return false;
     const nu = this.nu();
-    const f = this.senast.get(kalla);
+    const m = this.minne, f = m.senast.get(kalla);
     const dubbel = f !== undefined && nu - f.t < DUBBELKLICK_S
       && !(vid && f.vid && Math.hypot(vid.x - f.vid.x, vid.y - f.vid.y) > SAMMA_STALLE_PX);
-    if (dubbel || (this.forra?.order === order && nu - this.forra.t < SAMMA_ORDER_S)) return false;
-    this.senast.set(kalla, { t: nu, vid });
-    this.forra = { order, t: nu };
+    if (dubbel || (m.forra?.order === order && nu - m.forra.t < SAMMA_ORDER_S)) return false;
+    m.senast.set(kalla, { t: nu, vid });
+    m.forra = { order, t: nu };
     this.skicka(order);
     return true;
   }

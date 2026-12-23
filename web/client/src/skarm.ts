@@ -52,6 +52,8 @@ export class Spelskarm {
   readonly oversikt: Oversikt;
   /** Klicken på mätarna och knapparna (instrumentorder.ts): samma väg som en skriven order. */
   private readonly klick: Klickorder;
+  /** Samma väg för knapparna i avdelningarna (rumsknappar.ts): de gäller där kaptenen är, också när starpom har befälet. */
+  private readonly rumsklick: Klickorder;
   readonly djup = new Djupmatare();
   readonly logg = new Logg();
   readonly loggbok: Loggbok;
@@ -97,6 +99,7 @@ export class Spelskarm {
     void laddaKonturer();                        // fartygen i utsikten, innan den öppnas
     this.orderrad = new Orderrad((t) => this.order(t));
     this.klick = new Klickorder((t) => this.orderrad.sand(t), () => this.klickhinder(), this.klockan);
+    this.rumsklick = this.klick.med(() => this.orderhinder());
     this.oversikt = new Oversikt(this.klick);
     this.loggbok = new Loggbok(this.logg, this.el);
     this.orderrad.bladdra = (r) => { this.stangFjarr(); this.loggbok.bladdra(r); };
@@ -140,7 +143,7 @@ export class Spelskarm {
     if (namn && fabrik) {
       vy = this.vyer.get(namn) ?? null;
       if (!vy) {
-        const ny = fabrik((t) => this.hand(t), (t) => this.order(t));
+        const ny = fabrik((t) => this.hand(t), (t) => this.order(t), this.rumsklick);
         for (const { r, t, nar } of this.senaste.values()) ny.rapport?.(r, t, nar);
         vy = ny;
       }
@@ -475,14 +478,18 @@ export class Spelskarm {
       el("span", `plats ${plats}${i === egen ? " egen" : ""}`, `${namn}: ${(ORD.platser as Record<string, string>)[plats] ?? plats}`)));
   }
 
-  /** Varför ett klick på instrumenten inte ger order nu, eller null: de står i centralen, och efter slutet, under en
-   *  överfart och innan kaptenen tagit befälet finns ingen att ge dem till. */
+  /** Varför ett klick på instrumenten inte ger order nu, eller null: de står i centralen. */
   private klickhinder(): string | null {
+    return this.orderhinder() ?? (this.spel!.vyer.status!.captain_at !== "central" ? "ni är inte i centralen" : null);
+  }
+
+  /** Varför inget klick ger order nu, eller null: efter slutet, under en överfart och innan kaptenen tagit befälet finns
+   *  ingen att ge den till. */
+  private orderhinder(): string | null {
     const s = this.spel?.vyer.status;
     if (this.slut || this.spel?.lage?.over || s?.over) return "uppdraget är slut";
     if (this.spel?.overfart) return "starpom har befälet under överfarten";
     if (!s || this.fjarr) return "ni har inte tagit befälet än";
-    if (s.captain_at !== "central") return "ni är inte i centralen";
     return null;
   }
 

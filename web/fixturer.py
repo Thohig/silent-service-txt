@@ -434,6 +434,44 @@ SOUND_HEARD = (
 )
 
 
+# Omladdningen (KN3): minörens eget val (`TorpedoRoom._reload_offer`) för en rad förråd och tuber, så att klientens knapp
+# "ladda" i torpedrummet (`vyer/rumsknappar.ts`) väljer detsamma ur systemtavlan. Filen är `{"fall": [{"systems":
+# torpedrummets del av SystemsView wire-kodad, "ladda": [tuben, typen] eller null}]}`. (tuberna, förrådet): en tub är tom
+# (""), laddad ("53-61") eller laddas ("+53-61").
+RELOADS = (("omladdning",),)
+RELOAD_CASES = (
+    (("53-61", "SET-53", "", ""), {"53-61": 6, "SET-53": 4, "53-62T": 2, "T-5": 2}),
+    (("53-61", "53-62T", "", ""), {"53-61": 6, "SET-53": 4, "53-62T": 1, "T-5": 2}),
+    (("", "+53-62T", "", ""), {"53-61": 3, "SET-53": 4, "53-62T": 1, "T-5": 2}),
+    (("", "53-61", "", ""), {"53-61": 3, "SET-53": 3, "53-62T": 0, "T-5": 2}),
+    (("53-61", "53-61", "", ""), {"53-61": 0, "SET-53": 1, "53-62T": 0, "T-5": 2}),
+    (("53-61", "", "53-61", ""), {"53-61": 0, "SET-53": 0, "53-62T": 0, "T-5": 2}),
+    (("", "", "", ""), {}),
+    (("53-61", "53-61", "SET-53", "+SET-53"), {"53-61": 6, "SET-53": 4, "53-62T": 2, "T-5": 2}),
+)
+
+
+def record_reloads() -> dict:
+    import random
+
+    from sim import wire
+    from sim.game import Game
+    from sim.scenario import build_scenario
+    from sim.stations.torpedo_room import TorpedoRoom
+    from sim.systems import SystemsView
+    g = Game(build_scenario("ovning", random.Random(1)), seed=1)
+    room = next(s for s in g.stations if isinstance(s, TorpedoRoom))
+    fall = []
+    for tubes, stock in RELOAD_CASES:
+        for tube, what in zip(room.tubes, (*tubes, *["53-61"] * len(room.tubes))):
+            tube.load = what if what and not what.startswith("+") else None
+            tube.loading = what[1:] if what.startswith("+") else None
+            tube.ready_t = 100
+        room.inventory = dict(stock)
+        fall.append({"systems": wire.encode(SystemsView("", room.system_items())), "ladda": room._reload_offer()})
+    return {"fall": fall}
+
+
 def record_sound_targets() -> dict:
     from types import SimpleNamespace
     from ui.ambience import ambient_targets
@@ -475,6 +513,8 @@ def record(room_key: str, seed: int, seconds: int, every: int, orders: dict[int,
 def render(case: tuple) -> str:
     if case in MENUS:
         data = record_menu()
+    elif case in RELOADS:
+        data = record_reloads()
     elif case in SOUNDS:
         data = record_sound_targets()
     elif case in SONARS:
@@ -548,7 +588,7 @@ def main() -> int:
     check = "--kolla" in sys.argv
     OUT.mkdir(parents=True, exist_ok=True)
     stale = []
-    for case in (*CASES, *CHARTS, *SONARS, *BOATS, *CENTRALS, *LOOKOUTS, *LOGBOOKS, *MENUS, *SOUNDS):
+    for case in (*CASES, *CHARTS, *SONARS, *BOATS, *CENTRALS, *LOOKOUTS, *LOGBOOKS, *MENUS, *SOUNDS, *RELOADS):
         path = OUT / f"{case[0]}.json"
         text = render(case)
         if check:

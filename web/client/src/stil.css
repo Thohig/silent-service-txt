@@ -1188,6 +1188,14 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .avdelningar .rumsrader .t-warn { color: var(--h-lampa-pa); }
 .avdelningar .rumsrader .t-alarm { color: var(--h-lampa-ring); font-weight: 700; }
 .avdelningar .marks { font-style: italic; }
+/* knapparna i rummet (KN3, rumsknappar.ts): direkt under raderna, i den tomma ytan */
+.avdelningar.med-knappar .rumsrader { flex: 0 1 auto; }
+.avdelningar.med-knappar .rumsknappar { flex: none; margin-bottom: auto; }
+.avdelningar .knappar.smal { margin-block: 0; }
+.avdelningar .knapppar { flex-wrap: wrap; gap: var(--mellan); }
+.avdelningar .knappar.smal .orderknapp { flex: none; padding: 8px 14px; background: var(--h-golv); color: var(--h-text); border-color: var(--h-dim); }
+.avdelningar .knappar.smal .orderknapp.galler { color: var(--h-lampa-pa); border-color: var(--h-lampa-pa); }
+.avdelningar .knappar.smal .orderknapp[aria-disabled=true] { background: none; color: var(--h-dim); border-color: var(--h-dim); }
 @media (prefers-reduced-motion: reduce) { .avdelningar .samtal.ringer .plat { animation: none; } }
 .avdelningar .rumsfot { font-size: var(--text-liten); color: var(--h-dim); white-space: nowrap; overflow: hidden; }
 .avdelningar .rumsfot b { color: var(--h-text); }

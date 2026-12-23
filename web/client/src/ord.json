@@ -3063,7 +3063,9 @@
    "periskop_m": 18.0,
    "periskopdjup_m": 17.0,
    "master_kn": 7.0,
-   "skikt_fritt_m": 20.0
+   "skikt_fritt_m": 20.0,
+   "antenn_m": 30.0,
+   "torr_t": 0.05
   }
  },
  "hytt": {

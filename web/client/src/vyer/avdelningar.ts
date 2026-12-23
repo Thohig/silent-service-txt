@@ -10,6 +10,8 @@ import { heltal, klocka, knDir, kurs } from "../format";
 import ORD from "../ord.json";
 import type { Overfart, Spel } from "../spel";
 import { avdelning, rumFor } from "./batremsa";
+import type { Klickorder } from "./instrumentorder";
+import { Rumsknappar } from "./rumsknappar";
 import type { Vy } from "./vy";
 
 const H = ORD.hytt;
@@ -55,12 +57,21 @@ export class Avdelningar implements Vy {
   readonly lapp = el("div", "lapp");
   private s: StatusSnapshot | null = null;
 
-  /** svara: kaptenen lyfter luren (`svara` som order, med rad i loggen). */
-  constructor(private svara: () => void = () => {}) {
+  /** Knapparna för det kaptenen kan göra i rummet han är i (KN3). */
+  readonly knappar: Rumsknappar | null;
+
+  /** svara: kaptenen lyfter luren (`svara` som order, med rad i loggen). vag: klicken på knapparna. */
+  constructor(private svara: () => void = () => {}, vag: Klickorder | null = null) {
+    this.knappar = vag ? new Rumsknappar(vag) : null;
     this.bord.hidden = true;
     this.lapp.hidden = true;
-    this.el.append(el("div", "tak", this.skylt), this.rubrik, this.rader, this.bord, this.marks, this.lapp, this.fot,
-      this.samtal);
+    this.el.append(el("div", "tak", this.skylt), this.rubrik, this.rader, ...(this.knappar ? [this.knappar.el] : []), this.bord,
+      this.marks, this.lapp, this.fot, this.samtal);
+  }
+
+  /** Vyn lämnas: glöm var kaptenen pekade. */
+  lamna(): void {
+    this.knappar?.lamna();
   }
 
   /** Enter (tom rad): svara när telefonen ringer. */
@@ -95,6 +106,7 @@ export class Avdelningar implements Vy {
     this.rubrik.replaceChildren(el("b", "", m ? H.rubrik_massen : hytt ? H.rubrik : `${a.nummer} ${a.namn.toUpperCase()}`.trim()),
       o ? "" : ` ${m ? H.order_massen : hytt ? H.order : PILARNA}`);
     this.visaRader(s, vy, a.text);
+    this.el.classList.toggle("med-knappar", this.knappar?.visa(spel) ?? false);
     this.bord.hidden = !m;
     if (m) this.visaBord(s);
     if (o) {
