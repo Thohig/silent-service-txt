@@ -63,6 +63,7 @@ class IceMixin:
     # i klassen: ett hav sparat före rättelsen har dem inte
     _vak_hits: int = 0                          # iskölar som stoppat oss på väg till öppningen
     _ice_hit_t: int = -1                        # stöten i isen som redan är sedd
+    _ice_shallow_t: int = -1                    # stöten som djup 60 hjälper mot (djupare: `_unstick_watch`)
     _ice_no_t: int = -10**9                     # kaptenens nej till djup 60 (eller ett eget djup) efter stöten
     _ice_to: float = SAFE_ICE_DEPTH             # … så här djupt (eller kaptenens eget djup, minst `LEAD_DEEP_M`)
     _task_dive: str | None = None               # uppgiften vars kurs vi föreslår när vi är under kölarna
@@ -348,7 +349,7 @@ class IceMixin:
         if stop is not None and stop[2] == "ice" and stop[0] != self._ice_hit_t:
             self._ice_hit_t = stop[0]
             if self.now - stop[0] <= 5 and s.depth < SAFE_ICE_DEPTH - 1 and self._keels_below():
-                self._ice_stop, self._ice_to = True, SAFE_ICE_DEPTH
+                self._ice_stop, self._ice_to, self._ice_shallow_t = True, SAFE_ICE_DEPTH, stop[0]
                 if self.vak is not None:
                     self._vak_hits += 1
                     self._vak_phase, self._vak_stopping = "", False

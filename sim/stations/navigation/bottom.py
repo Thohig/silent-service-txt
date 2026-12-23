@@ -24,6 +24,7 @@ from .common import (
     CONTOUR_LABEL_SPOTS,
     CONTOUR_MARGIN_NM,
     DECEL_M_PER_S2,
+    SAFE_ICE_DEPTH,
     LAND_CLEAR_M,
     LAND_MARK_STEP_NM,
     LAND_SAFE_NM,
@@ -417,7 +418,8 @@ class BottomMixin:
         if sys.settle or sys.on_bottom or self.now % 5:
             return
         stop = sys.hull_stop
-        if stop is not None and stop[2] == "ice" and not sys.bottom_contact and self._keels_below():
+        if stop is not None and stop[2] == "ice" and not sys.bottom_contact and \
+                (stop[0] == self._ice_shallow_t or s.depth < SAFE_ICE_DEPTH - 1 and self._keels_below()):
             return                          # ned under kölen som stoppade oss (`_keel_watch`): back och fart gav nya stötar
         if s.astern and stop is not None and not stop[1] and stop[2] != "bottom" and \
                 not sys.bottom_contact and \

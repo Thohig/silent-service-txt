@@ -516,6 +516,22 @@ def test_after_a_collision_the_navigator_proposes_and_never_dives_himself(depth,
     assert kinds.count("nav.ice.on") == 1 and not {"nav.suggest.unstick", "nav.lead.resume"} & set(kinds)
 
 
+@pytest.mark.parametrize("depth, order", [(30.0, "djup 60"), (100.0, "back 2")])
+def test_a_stop_against_the_ice_always_gets_advice_that_helps(depth, order):
+    """Under kölarna hjälper inte djup 60: där backar vi. Grundare gav back nya stötar."""
+    sea, games, g, nav, s = _far(depth=depth)
+    g.command("nej")
+    seen = _reports(g)
+    _hit(g)
+    _run(games, sea, 40)
+    orders = [r.data.get("order") for r in seen if r.type in ("nav.suggest.ice_stop", "nav.suggest.unstick")]
+    assert orders == [order]
+    if depth < 60:
+        g.command("ja")
+        _run(games, sea, 120)                           # nere: inget råd om back för den gamla stöten
+        assert s.depth >= 59 and not any(r.type == "nav.suggest.unstick" for r in seen)
+
+
 def test_an_unanswered_collision_is_proposed_again():
     sea, games, g, nav, s = _far(depth=30.0)
     nav.steer = Lead(start_t=g.now)
