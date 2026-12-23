@@ -75,9 +75,11 @@ vanligt. `ja` ger momentets order, `nej` hoppar över det, `manöverprov slut` a
 
 **Överfarten:** vägen går från Barents hav till Norska havet, Firth of Clyde och Karibien. När patrullen i ett hav är slut
 får du order till nästa, och med `begär norska havet` (clyde, karibien, barents hav) ber du själv staben om ett.
-Navigatören föreslår kursen mot kanten, och där `överfart`. Är passet på vägen bevakat frågar starpom en gång: djupt och
-långsamt, eller fort. Medan båten går är du i hytten, en till två minuter, och starpom väcker dig med en lägesrapport när
-ni är framme. Hördes ni i passet är fienden beredd. Är havet fullt väntar båten vid kanten.
+Navigatören föreslår kursen mot kanten, och där `överfart`. Medan båten går är du i hytten, en till två minuter, och starpom
+väcker dig med en lägesrapport när ni är framme. Har du själv begärt resan för du båten genom de bevakade passen på vägen,
+**Björnöpassagen** och **Färö-Islandspassagen**: ungefär 21 sjömil förbi hydrofoner, bevakningsfartyg och flyg, oftast
+25–30 minuter i tid 10. Djupt och långsamt hörs ni minst. Skickar staben er vidare tar starpom båten igenom och frågar bara en
+gång: djupt och långsamt, eller fort. Hördes ni i passet är fienden beredd. Är havet fullt väntar båten vid kanten.
 
 **Världskartan:** `världskartan` visar de fyra haven, vägarna och var våra andra båtar är. Den ligger också på skrivbordet i hytten
 och överst under VÄRLDEN i menyn. Ombord vet kartan bara det staben hunnit säga er i order och telegram, och den skriver när.
