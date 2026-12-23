@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Iterable
 
-from ..overfart import Leg, leg
+from ..overfart import PASS_AREAS, Leg, leg
 from ..ownship import BOAT_NAMES, OwnShip, boat_name
 
 if TYPE_CHECKING:
@@ -112,6 +112,10 @@ def free_name(world: World, want: str, old: OwnShip | None, home: tuple[str, ...
     platsen, som försvinner."""
     taken = {boat_name(b.id) for b in world.all_boats
              if b is not old and not b.sunk and b.id not in world.boat_outcomes}
+    if world.epoch is not None and world.epoch.key in PASS_AREAS:       # i ett pass seglar ingen ledig båt: dess namn är fritt
+        had = world.mission.get("boarded_t", {})
+        taken = {boat_name(b.id) for b in world.all_boats if b is not old and not b.sunk and b.id in had
+                 and b.id not in world.boat_outcomes}
     if want not in taken and (own or want not in away):
         return want
     names = [n for n in (*home, *BOAT_NAMES) if n not in taken]

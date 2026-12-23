@@ -348,7 +348,7 @@ class BottomMixin:
             return None
         if "inspelning" in k.order_tasks and not k.hunted(self.now):
             return None                 # vi ska höra målet, inte gömma oss för det
-        if self.game.recalled() and not k.hunted(self.now):
+        if (self.game.recalled() or self.crossing()) and not k.hunted(self.now):
             return None                 # hemkallade: vi ska ut, inte ligga still
         if not k.hunted(self.now) and self._radio_window_pending():
             return None                 # radion ska upp och ta emot: lägg oss inte på botten nu
