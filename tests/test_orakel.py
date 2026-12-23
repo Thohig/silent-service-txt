@@ -220,6 +220,18 @@ def test_only_advice_that_answers_the_danger_counts_and_an_old_order_does_not():
     assert "fara_utan_råd" not in _kinds(o)
 
 
+def test_a_boat_still_running_on_the_crews_advice_needs_no_new_one_for_a_destroyer():
+    for own in (False, True):
+        g, o = _sea()
+        _advise(g, o, "sonar.suggest.depth_change", "djup 200", yes=True)
+        g.world.time += 700
+        o.tick()
+        if own:
+            g.command("djup 50")                        # kaptenen bröt undanmanövern, över skiktet
+            g.world.time += 700
+        assert o._evading("jagare", g.now) is not own and not o._evading("sjunkbomb", g.now)
+
+
 def test_the_next_leg_and_a_turn_from_the_shoal_are_no_reversal():
     for first, then in (("plot.suggest", "plot.suggest"), ("sonar.suggest.astern_lost", "nav.suggest.shoal_turn")):
         g, o = _sea()

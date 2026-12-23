@@ -247,7 +247,7 @@ HOSTILE = ("destroyer", "patrol", "submarine")
 GOOD = ("genomförd", "rapporterad", "inspelad", "sänkt", "undkom", "fotograferad")
 # det besättningen själv vet när det är gjort (staben räknar likadant, 9.2–9.6): uppdraget är då borta ur ordern ombord
 CREW_KNOWS = ("bevakning", "frakt", "linjen", "inspelning", "fyrar", "råken")
-SAME_OK = (*NAG_OK, "sonar.suggest.depth_change", "trim.suggest", "torp.suggest.decoy", "nav.suggest.up")      # undanmanövern i steg, och det som ska göras om
+SAME_OK = (*NAG_OK, "sonar.suggest.depth_change", "eng.suggest.sprint", "trim.suggest", "torp.suggest.decoy", "nav.suggest.up")      # undanmanövern i steg, och det som ska göras om
 # rapporter som är ett skäl att ändra ett råd (utöver larmen, jakten, torpederna och nya order, `_state`)
 REASONS = ("sonar.new_contact", "sonar.classified", "plot.maneuver", "nav.shoal", "nav.echo", "off.esm", "radio.message",
            "sonar.lost", "sonar.regained")
@@ -301,6 +301,7 @@ class HavsOrakel(Orakel):
         self.followed: dict[str, tuple] = {}    # axeln → (tid, före, efter, rådets typ) för det senast följda rådet
         self.advice: dict[str, tuple] = {}      # axeln → (tid, åt vilket håll, typ, order) för det senast givna rådet
         self.answered_t = -10**9                # när ett råd som svarar på en fara (`ANSWERS`) senast kom
+        self.escape: tuple[float, float] | None = (-1.0, -1.0)      # (djup, fart) beordrade på ett sådant råd: undanmanövern som pågår
         self.evaded_t = -10**9                  # när båten senast fick order djupare eller upp i språngfart
         self.reason_t = -10**9                  # när något senast hände som kan ändra ett råd
         self.same: dict[tuple[str, str], list[int]] = {}
@@ -464,6 +465,8 @@ class HavsOrakel(Orakel):
         if not followed and e.by == "captain" and not type(e.order).__name__.startswith(("Accept", "Decline", "Ask")):
             self.same.clear()                       # kaptenen gör något annat: samma råd igen är då inget tjat
             self.suggested.clear()
+        if followed and self.pending is not None and self.pending[0].startswith(ANSWERS):
+            self.escape = None                      # det beordrade läget läses när ordern är verkställd (`tick`)
         if axis is None:
             return
         name, new = axis[0], getattr(e.order, axis[1])
@@ -484,6 +487,8 @@ class HavsOrakel(Orakel):
         super().tick()
         g, b = self.g, self.g.boat
         now, o = g.now, b.state
+        if self.escape is None:
+            self.escape = (o.ordered_depth, o.ordered_speed)
         self.prev = {"kurs": o.ordered_course, "fart": o.ordered_speed, "djup": o.ordered_depth, "drivning": b.sys.propulsion}
         if (st := self._state()) != self.state:
             self.state, self.reason_t = st, now
@@ -624,9 +629,11 @@ class HavsOrakel(Orakel):
         return tr is not None and tr.held
 
     def _evading(self, what: str, since: int) -> bool:
-        """Båten undviker: order djupare eller språng sedan faran började, eller (en jagare) tyst under skiktet."""
+        """Båten undviker: order djupare eller språng sedan faran började, eller (en jagare) tyst under skiktet, eller mitt i
+        undanmanövern besättningen föreslog (samma beordrade djup och fart som då)."""
         o, layer = self.g.boat.state, getattr(self.g.world.env.profile, "layer_depth", None)
         return what == "jagare" and layer is not None and o.depth > layer and o.ordered_speed <= 6 or \
+            what == "jagare" and self.escape == (o.ordered_depth, o.ordered_speed) or \
             self.evaded_t >= since
 
 
