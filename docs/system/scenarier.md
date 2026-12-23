@@ -762,12 +762,15 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     föreslår att stoppa (`vak`) under öppningar på minst 150 m, eller att gå till en han redan loggat, och ytläge när hela skrovet ryms, som vid
     drivstationen. Håller råken inte går han vidare själv (`nav.lead.resume`); går båten ner ur den eller ligger tio minuter på
     periskopdjup utan att vara klar föreslår han `sök råk` igen. Medan han letar föreslår ingen `vak` under en råk under 150 m, och ligger
-    vi i råken föreslår ingen en kurs därifrån (`_lead_vetoes`), utom när fienden har oss.
-  - *Rapporten*: uppe i ytläge vid platsen föreslår radion den korta rapporten, som då säger hur isen är (`SentReport.ice`). Klart
+    vi i råken föreslår ingen en kurs därifrån (`_lead_vetoes`), utom när fienden har oss: då slutar också sökandet. Säger kaptenen
+    nej till ytläge ligger båten kvar, och frågan kommer igen var tionde minut. Larmet om att isen driver in kräver här en tydligt för tjock
+    lodning (0,3 m över det vi kan bryta) eller tre i rad: nyisen i råken kan vara 0,8 m, och isekolodet visar fel på ett par decimeter.
+  - *Rapporten*: uppe i ytläge vid platsen föreslår radion den korta rapporten när antennen är fri, som då säger hur isen är (`SentReport.ice`). Klart
     (`rapporterad`) när en sådan rapport är sänd inom 1,5 nm från platsen (och rapportens osäkerhet, högst 0,7) och började sändas före klockslaget.
     Ombord och hos staben prövas samma villkor (`dispatch.at_ice_place`). Visar en fix att vi är utanför föreslår navigatören att
     leta närmare. Lägesrapporten vid sambandstiden väntar medan båten stiger i råken. Efter klockslaget är uppdraget missat, och
-    navigatören säger att tiden gått ut.
+    navigatören säger att tiden gått ut. Når ordern båten med mindre än två och en halv timme kvar drar staben tillbaka den (`_too_late`).
+  - `sök råk` står inte i handboken: den ligger i klientens `ord.json`, och navigatören föreslår ordern själv.
 - **Inträdet i världens områden** (7.9, 2026-12-21; `sim/entry.py`, `AreaDef.entries`, `Leg.entries`): varje område har
   flera inträdesplatser, var och en med sin kurs in. Platsen kräver minst 100 m vatten också en sjömil runt om,
   `start_clear_nm` till fientliga fartyg (12 nm; till en jaktubåt räcker 4 nm, `RETURN_CLEAR_NM`, men det kravet går före

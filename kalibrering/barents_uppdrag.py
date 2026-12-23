@@ -1,7 +1,7 @@
 """Barents uppdrag (9.5) för sig: en bot får uppdraget att gå upp genom isen när den går in, och vi ser hur det går.
 
 Användning (från repots rot):
-    PYTHONHASHSEED=0 uv run python kalibrering/barents_uppdrag.py [skede=fred|kris|krig] [bot=ja] [frön=8 | 17-32] [visa=1]
+    PYTHONHASHSEED=0 uv run python kalibrering/barents_uppdrag.py [skede=fred|kris|krig] [bot=ja|botkapten] [frön=8 | 17-32] [visa=1]
 
 Havet är Nord-3 med en epok och en kapten av två. Raden per frö: utfallet, minuterna till det (speltid), minuterna till att båten
 var uppe i ytläge vid platsen, hur långt platsen var från båten när ordern kom, och om radion och staben räknat olika."""
@@ -15,6 +15,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "kalibrering")]
 
 from varld import Captain, epoch_game, parse_seeds  # noqa: E402
 
+from sim.botkapten import Botkapten  # noqa: E402
 from sim.events import ReportDelivered  # noqa: E402
 from sim.geo import distance  # noqa: E402
 
@@ -37,6 +38,9 @@ def run(job):
     cap, n, t0, up, said = Captain(bot), len(a.done), g.now, None, []
     away = distance(g.boat.state.x, g.boat.state.y, *t.at)
     cap.begin(g)
+    mate = Botkapten.ny(seed) if bot == "botkapten" else None         # medbåtarnas kapten (M10)
+    if mate is not None:
+        mate.ta_befal(g)
     if show:
         g.bus.subscribe(ReportDelivered, lambda e: print(seed, g.clock_str(), e.report.type, "|", e.report.text[:400]))
     g.bus.subscribe(ReportDelivered, lambda e: said.append(e.report.type) if e.report.type == "radio.task_done" else None)
@@ -44,6 +48,8 @@ def run(job):
     while g.now - t0 < HOURS * 3600 and not g.over and len(a.done) == n:
         g.tick()
         cap.step(g)
+        if mate is not None:
+            mate.step(g)
         if up is None and g.boat.surfaced and distance(g.boat.state.x, g.boat.state.y, *t.at) < 2.2:
             up = (g.now - t0) // 60
     for _ in range(60):
