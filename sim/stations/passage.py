@@ -59,6 +59,7 @@ GAP_NEAR_NM = 2.0              # fartyget är så nära när vi går över: dess
 GAP_AHEAD_S = 5 * 60           # tidigast så långt innan vi är vid linjen
 GAP_KN = (3, 7)                # farten dit: tyst
 GAP_GAIN_NM = 0.5              # en ny fart ska ta oss så mycket närmare fartyget för att vara värd en order
+PAST_LINE_NM = 2.0             # så långt förbi linjen föreslår han vanlig fart igen, om luckan bad oss sakta ned
 GAP_TURN = 60                  # kursen skiljer högst så mycket från vägen genom passet
 
 
@@ -238,11 +239,16 @@ class PassageStation(Station):
         if leg is None or line is None:
             return
         out = {"N": 0.0, "E": 90.0, "S": 180.0, "W": 270.0}[leg.sides[0]]
+        x, y = self._nav().position_estimate()
+        left = (line.x - x) * math.sin(math.radians(out)) + (line.y - y) * math.cos(math.radians(out))
+        top = int(self.own.max_speed())                             # smygmotorn går bara 5 knop
+        if left <= -PAST_LINE_NM:                                   # förbi linjen: luckan är inget skäl att gå långsamt längre
+            if 1 <= st.ordered_speed < QUIET_KN <= top and not st.ordered_astern:
+                self.suggest("pass_on", "passage.suggest.on", {"speed": QUIET_KN}, order=f"fart {QUIET_KN}", cooldown=1800)
+            return
         turn = angle_diff(st.ordered_course, out)
         if abs(turn) > GAP_TURN:
             return
-        x, y = self._nav().position_estimate()
-        left = (line.x - x) * math.sin(math.radians(out)) + (line.y - y) * math.cos(math.radians(out))
         run = left / math.cos(math.radians(turn))                   # så långt har vi kvar till linjen på kursen vi håller
         px, py = x + run * math.sin(math.radians(st.ordered_course)), y + run * math.cos(math.radians(st.ordered_course))
         best = None
@@ -259,7 +265,7 @@ class PassageStation(Station):
                 """Avståndet till fartyget när vi är vid linjen i farten `kn`."""
                 return distance(px, py, sx + vx * run / kn, sy + vy * run / kn)
             now_nm = near(st.ordered_speed) if st.ordered_speed >= 1 else math.inf
-            for kn in range(GAP_KN[0], GAP_KN[1] + 1):
+            for kn in range(GAP_KN[0], min(GAP_KN[1], top) + 1):
                 if run / kn * 3600 >= GAP_AHEAD_S and (d := near(kn)) <= GAP_NEAR_NM and (best is None or d < best[0]):
                     best = (d, tr.designation, kn, sol.quality, now_nm)
         if best is None:
@@ -490,6 +496,8 @@ PHRASES = {
     "passage.suggest.gap": lambda d: f"Kapten, navigatören. Går vi {d['speed']} knop är handelsfartyget {d['contact']} nära oss "
     f"när vi går över platsen för hydrofonlinjen, om {d['mins']} minuter: då drunknar vi i dess buller. Bedömningen är "
     f"{d['quality']}. Föreslår fart {d['speed']} knop.",
+    "passage.suggest.on": lambda d: "Kapten, navigatören. Vi är förbi platsen för hydrofonlinjen. "
+    f"Föreslår fart {d['speed']} knop, så kommer vi fortare ur passet.",
     "passage.suggest.course": lambda d: f"Kapten, navigatören. Vägen till {AREA_NAMES[d['to']]} går ut vid {d['edge']}, "
     f"{nm(d['dist'])} sjömil bort. Föreslår kurs {fmt_course(d['course'])}"
     + (f", fart {d['speed']} knop." if d["speed"] else "."),
@@ -534,6 +542,8 @@ RU_PHRASES = {
     f"линией гидрофонов. Предлагаю держать скорость.",
     "passage.suggest.gap": lambda d: f"{R.CAPTAIN}, штурман. Торговое судно, {R.contact(d['contact'])}, пройдёт рядом с нами над "
     f"линией гидрофонов. Предлагаю скорость {R.count(d['speed'], R.KNOT)}, пройти под его шумом.",
+    "passage.suggest.on": lambda d: f"{R.CAPTAIN}, штурман. Прошли линию гидрофонов. "
+    f"Предлагаю скорость {R.count(d['speed'], R.KNOT)}.",
     "passage.suggest.course": lambda d: f"{R.CAPTAIN}, штурман. Предлагаю курс {R.course(d['course'])} к границе района.",
     "passage.suggest.dive": lambda d: f"{R.CAPTAIN}, штурман. Граница района. Предлагаю погружение на глубину "
     f"{R.count(d['depth'], R.METER, 'acc')}.",

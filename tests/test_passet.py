@@ -165,6 +165,58 @@ def test_the_navigator_finds_the_gap_whichever_way_the_ship_goes(west):
     assert got["passage.gap"].data["contact"] == "S-8" and got["passage.gap"].speech
 
 
+def test_the_gap_never_asks_for_more_than_the_boat_can_do_and_gives_the_speed_back():
+    """På smygmotorn (högst 5 knop) föreslås aldrig 7, och förbi linjen i 3 knop föreslår navigatören 5 igen."""
+    from sim.knowledge import ContactTrack
+    from sim.reports import Quality
+    from sim.stations.passage import PassageStation
+    from sim.tma import Solution
+    g = pass_game("bjorno", 1)
+    for _ in range(60):
+        g.tick()
+    g.command("nej")
+    g.command("smygmotor, kurs 270, fart 3")
+    for _ in range(60):
+        g.tick()
+    said, st = heard(g), g.station(PassageStation)
+    x, y = st._nav().position_estimate()
+    mark = g.knowledge.waypoints["hydrofonlinjen"]
+    left = x - mark.x
+    sx = x - left - 10.0 * left / 7.0               # över linjen när vi är där i 7 knop
+    g.knowledge.tracks.clear()
+    g.knowledge.tracks["S-7"] = ContactTrack("S-7", g.now, "troligt handelsfartyg", solution=Solution(
+        g.now, g.now, (sx, y, 10.0, 0.0), sx, y, 90.0, 10.0, abs(sx - x), 270.0, 0.5, 5, 1, Quality.OSAKER, 40, 1200, True, 0.5))
+    st._gap()
+    for _ in range(30):
+        g.tick()
+    assert not any(r.type == "passage.suggest.gap" and r.data["speed"] > 5 for r in said)
+    g.knowledge.tracks.clear()
+    mark.x = st._nav().position_estimate()[0] + 2.5
+    st._gap()
+    for _ in range(30):
+        g.tick()
+    on = next(r for r in said if r.type == "passage.suggest.on")
+    assert g.active_suggestion()[0] == "fart 5" and on.speech
+
+
+@pytest.mark.parametrize("key", ["bjorno", "giuk"])
+def test_the_guards_break_off_after_three_patterns_also_after_a_rest(key):
+    """Att bli hörd kostar en jakt, inte båten: fartygen har tre fällningar med skarpa, också när de vilat och börjar om."""
+    from sim.campaign import PATTERNS, PICKET_REST_S
+    from sim.passteatern import GUARD_PATTERNS, GUARD_REST_S
+    g = pass_game(key, 2, "ut", "krig")
+    w = g.world
+    th = g.scenario.theatre
+    ais = [ai for p in th.pickets for ai in p.ais]
+    assert len(ais) == 2 and GUARD_PATTERNS < PATTERNS and all(ai.patterns == GUARD_PATTERNS for ai in ais)
+    ais[0].gave_up_t, ais[0].patterns = w.time - PICKET_REST_S, 0
+    th._broken_off(w)
+    assert ais[0].patterns == 0                     # efter havens timme anfaller det inte samma båt igen
+    ais[0].gave_up_t = w.time - GUARD_REST_S
+    th._broken_off(w)
+    assert ais[0].gave_up_t is None and ais[0].patterns == GUARD_PATTERNS
+
+
 def test_the_guards_do_not_deafen_their_own_line():
     """Bara fartyg nära en hydrofon höjer dess brus i ett pass; sundet och Clyde har kvar sina 5 sjömil."""
     from sim.harbor import SHIP_NOISE_NM, HydrophoneLine

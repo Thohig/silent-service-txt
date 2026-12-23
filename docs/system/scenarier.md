@@ -664,6 +664,27 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   går att reparera till), torpederna och skenmålen (tomma tuber laddas på vägen), och timmarna till sjöss i haven (inte resan, V2),
   som loggboken visar som "Dygn till sjöss". Patrullens tid börjar om. Båten kommer in vid målets eget datum, vid kanten den kom från.
 
+- **De spelade passen** (V4, 2026-12-23; `sim/passteatern.py`, `scenario/passen.py`, `area.BJORNO` och `area.GIUK`): Björnöpassagen
+  och Färö-Islandspassagen är egna områden, 24 × 24 nm, som kaptenen för båten igenom. De är mellansteg på överfarten, aldrig mål:
+  `LEGS`, `next_step`, `ONWARD` och `begär` känner dem inte, och resan delas i två halvor (`PASS_LEGS`; packningens `final` är havet båten ska till).
+  **När passet spelas** (kaptenens beslut): när han själv begärt resan (`Assignment.requested`). Skickar staben båten vidare på egen hand tar
+  starpom den igenom med det uträknade passet, som förut (`resolve`). Så också för omplacerade båtar, ett fullt pass, för lite minne (`overfart.past`)
+  och båtar som redan var på väg.
+  **Passet:** ordern gäller från första sekunden. Inga uppgifter, konvojer, patrulltid, hemkallelser eller omplaceringar (`PassTheatre`).
+  Starpom föreslår smygmotor, 200 meter och 5 knop. Krigsutbrottet kommer på långvåg, utan mast (`urgent`).
+  **Linjen** (`PassLine`): en hydrofon var 2,0 nm på 40 m djup tvärs passet. Smygande båt hörs på knappt 0,2 nm, 16 knop på turbinen på drygt 5.
+  Bara fartyg inom 2 nm från en hydrofon höjer dess brus (`noise_nm`): med hamnlinjernas 5 nm dövade bevakningsfartygen sin egen linje.
+  Hör den oss får fartygen veta det efter 3 min och på nytt var 5:e min, och flyget sätts in dit. Ett bevakningsfartyg i fred och kris, två i krig; ett flygplan i taget.
+  Ett fartyg bryter jakten efter tre fällningar med skarpa (`GUARD_PATTERNS`; i haven sex) och vilar fyra timmar (`GUARD_REST_S`; i haven en): att bli hörd ska kosta en jakt, inte båten.
+  **Luckan:** går ett handelsfartyg över linjen nära oss drunknar vi i dess buller. Navigatören räknar det ur plottets lösning, föreslår en fart
+  (3–7 knop) som tar oss över inom 2 nm från fartyget, eller ber oss hålla farten, och säger hur säker bedömningen är. På djupet hörs fartygen sent, så det blir av i ungefär vart
+  femte till tionde pass. Farten är aldrig högre än framdrivningen klarar (smygmotorn 5 knop), och 2 nm förbi linjen föreslår han 5 knop igen om vi saktat.
+  **Vad som märks sedan:** har linjen, fartygen eller flyget haft oss är vi väntade i nästa hav (sanning, `detected`). Starpom säger det bara om besättningen
+  märkt det (`noticed`).
+  **Vad som är historia:** enligt sökträffar (sidorna är inte lästa i sin helhet) kom den norska anläggningen vid Andøya i drift 1963 och
+  linjerna mellan Grönland, Island och Storbritannien 1966, från Keflavik; en brittisk station på Shetland nämns från 1955. Att hydrofoner låg tvärs just de här passen i oktober 1962 är **spelets antagande**, liksom
+  antalet fartyg, bottnen och trösklarna; därför säger ordern att uppgiften är osäker. Spaningsflyg från Nordnorge (333-skvadronen) och Keflavik 1962 finns i samma sökträffar.
+
 - **Scenariernas upplägg i världen** (9.1, 2026-12-22; `sim/scenario/varldsupplagg.py`, sanning): ett scenarios styrkor läggs
   ut runt en båt i det levande havet med scenariernas egna byggare, som en rörelse bland de andra (`Theatre.tasks`, `Task.setup`,
   `Task.boat`). `refusal` säger varför det inte går nu (område, båten, pågår, krig, natt, fart), `possible` vad som går, och

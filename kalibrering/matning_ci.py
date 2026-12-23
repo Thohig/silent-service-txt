@@ -14,7 +14,7 @@ Användning (från repots rot), samma argument som `varld.py`:
   uv run python kalibrering/matning_ci.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [namn=…]
   uv run python kalibrering/matning_ci.py riktmärke [timmar=24] [botar=…] [frön=1-16] [scenario=karibien] [namn=…]
   uv run python kalibrering/matning_ci.py takt [timmar=24] [botar=…] [frön=…] [scenario=…] [skede=fred,kris,krig] [namn=…]
-  uv run python kalibrering/matning_ci.py passet [pass=bjorno] [håll=ut,in] [skede=fred,kris,krig] [botar=…] [frön=1-16] \
+  uv run python kalibrering/matning_ci.py passet [pass=bjorno|giuk|hela] [håll=ut,in] [skede=fred,kris,krig] [botar=…] [frön=1-16] \
       [skadad=1] [namn=…]                                    # passen mellan haven (V4), `kalibrering/passet.py`
   python3 kalibrering/matning_ci.py plan .matning.json      # i Actions: matrisen (GITHUB_OUTPUT), bara standardbiblioteket
 
@@ -63,7 +63,7 @@ WORLD_KEYS = ("karibien", "clyde-varld", "barents-varld", "norska-varld")   # v�
 EPOCH_PHASES = ("fred", "kris", "krig")           # `sim.epok.PHASES`; planen har bara standardbiblioteket
 
 
-PASS_ARGS = {"pass": ("bjorno", "giuk"), "håll": ("ut", "in"), "skede": EPOCH_PHASES,      # `kalibrering/passet.py`
+PASS_ARGS = {"pass": ("bjorno", "giuk", "hela"), "håll": ("ut", "in"), "skede": EPOCH_PHASES,      # `kalibrering/passet.py`
              "botar": ("passiv", "ja", "smyg", "fort", "verktyg"), "skadad": ("0", "1")}
 
 

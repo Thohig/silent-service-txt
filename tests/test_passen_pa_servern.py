@@ -18,13 +18,14 @@ from sim.events import TransferOrdered
 from sim.overfart import AREA_NAMES, PASS_AREAS, leg, mend, past
 
 ORIGIN = "https://thohig.github.io"
-SEAS = ("nord3", "bjorno", "norska")
+SEAS = ("nord3", "bjorno", "norska", "giuk", "clyde")
 
 
 class Voyage:
     """Lobbyns sida utan nät: världens läge, överfarterna och områdena som `Area`. `die`: allt ur minnet, bara filerna är kvar."""
 
-    def __init__(self, root):
+    def __init__(self, root, seas=SEAS[:3]):
+        self.seas = seas
         self.root, self.c, self.open = root, 0, {}
         self._load()
 
@@ -54,7 +55,7 @@ class Voyage:
     def boats(self, h) -> list[str]:
         """Var spelaren har en båt: i områdena (också på väg ut och inte kvitterad) och hos lobbyn, samma nummer en gång."""
         out = []
-        for key in SEAS:
+        for key in self.seas:
             a = self.area(key)
             out += [key for o, g in zip(a.owners, a.room.games) if o == h and not g.over]
         on_way = {i: p["bag"]["to"] for a in self.open.values() for i, p in a.posts.items() if p["owner"] == h}
@@ -117,6 +118,26 @@ def test_there_is_always_exactly_one_boat(tmp_path, kill):
         v.die()
         v.enter("norska", player, v.crossings.find(h, "norska"))
     assert v.boats(h) == ["norska"] and not v.crossings.posts
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("way", [("norska", "giuk", "clyde"), ("clyde", "giuk", "norska")])
+def test_the_other_pass_both_ways(tmp_path, way):
+    """Färö-Islandspassagen: in vid kanten man kom från, ut vid den andra, och på Norska havets södra kant norrut."""
+    v, player = Voyage(tmp_path, way), new_key()
+    h = owner(player)
+    _, c = v.enter(way[0], player)
+    v.area(way[0]).save()
+    _sail(v, way[0], c, way[2])
+    assert v.boats(h) == ["till giuk"]
+    _, c = v.enter("giuk", player, v.crossings.of(h)[0])
+    st = v.area("giuk").room.games[v.area("giuk").conns[c].n].boat.state
+    assert (st.y > 20) == (way[0] == "norska") and v.boats(h) == ["giuk"]
+    _sail(v, "giuk", c, way[2])
+    _, c = v.enter(way[2], player, v.crossings.of(h)[0])
+    assert v.boats(h) == [way[2]] and not v.crossings.posts
+    if way[2] == "norska":
+        assert v.area("norska").room.games[v.area("norska").conns[c].n].boat.state.y < 25
 
 
 def test_without_a_request_starpom_takes_the_boat_through(tmp_path):

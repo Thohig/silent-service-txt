@@ -35,7 +35,7 @@ class Pass:
 
 
 BJORNO = Pass("Björnöpassagen", "Медвежинский проход", "bjorno")
-GIUK = Pass("passet mellan Grönland, Island och Storbritannien", "Фареро-Исландский рубеж")
+GIUK = Pass("passet mellan Grönland, Island och Storbritannien", "Фареро-Исландский рубеж", "giuk")
 
 
 @dataclass(frozen=True)
@@ -71,14 +71,21 @@ LEGS: dict[tuple[str, str], Leg] = {
 # i rännan, söder om banken: plats för fyra båtar, drygt 4 nm emellan
 _EAST = tuple(Entry(x, y, 270.0, 0.3) for x, y in ((22.6, 2.0), (22.6, 6.3), (22.6, 10.6), (22.6, 14.9)))
 _WEST = tuple(Entry(x, y, 90.0, 0.3) for x, y in ((1.4, 2.0), (1.4, 6.3), (1.4, 10.6), (1.4, 14.9)))
+# … och i passet söderut (`giuk`) längs den norra och den södra kanten, mitt för rännan genom ryggen
+_NORTH = tuple(Entry(x, y, 180.0, 0.3) for x, y in ((5.6, 22.6), (9.9, 22.6), (14.2, 22.6), (18.5, 22.6)))
+_SOUTH = tuple(Entry(x, y, 0.0, 0.3) for x, y in ((5.6, 1.4), (9.9, 1.4), (14.2, 1.4), (18.5, 1.4)))
 PASS_LEGS: dict[tuple[str, str], Leg] = {
     ("nord3", "bjorno"): Leg(0.5, None, "S", (10.0, 0.0), "södra kanten", _EAST),
     ("bjorno", "norska"): Leg(0.5, None, "W", (0.0, 9.0), "västra kanten"),
     ("norska", "bjorno"): Leg(0.5, None, "NE", (56.0, 60.0), "nordöstra kanten", _WEST),
     ("bjorno", "nord3"): Leg(0.5, None, "E", (24.0, 9.0), "östra kanten"),
+    ("norska", "giuk"): Leg(1, None, "S", (18.0, 0.0), "södra kanten", _NORTH),
+    ("giuk", "clyde"): Leg(1, None, "S", (12.0, 0.0), "södra kanten"),
+    ("clyde", "giuk"): Leg(1, None, "S", (17.0, 0.0), "södra kanten", _SOUTH),
+    ("giuk", "norska"): Leg(1, None, "N", (12.0, 24.0), "norra kanten", SOUTH),
 }
 LINE_MARK = "hydrofonlinjen"            # på kortet, som ordern in i passet säger den (osäker)
-PASS_AREAS = ("bjorno",)                # områdena som är pass (`area.AREAS`, `passteatern.PassTheatre`)
+PASS_AREAS = ("bjorno", "giuk")                # områdena som är pass (`area.AREAS`, `passteatern.PassTheatre`)
 
 # verkstadens hamn (`server.omrade.HARBOR_ENV`): ut ur fjorden, ingen väg tillbaka. Spelarnas väg är `LEGS`
 HARBOR_LEGS: dict[tuple[str, str], Leg] = {
@@ -90,9 +97,9 @@ ONWARD = {"nord3": "norska", "norska": "clyde", "clyde": "karibien"}
 
 # namnen: som mål ("till …"), i telegram (versaler görs där), och på ryska (ackusativ: "в …")
 AREA_NAMES = {"kola": "Kolafjorden", "nord3": "Barents hav", "norska": "Norska havet", "clyde": "Firth of Clyde",
-              "karibien": "Karibien", "bjorno": "Björnöpassagen"}
+              "karibien": "Karibien", "bjorno": "Björnöpassagen", "giuk": "Färö-Islandspassagen"}
 AREA_RU = {"kola": "Кольский залив", "nord3": "Баренцево море", "norska": "Норвежское море",
-           "clyde": "залив Ферт-оф-Клайд", "karibien": "Карибское море", "bjorno": "Медвежинский проход"}
+           "clyde": "залив Ферт-оф-Клайд", "karibien": "Карибское море", "bjorno": "Медвежинский проход", "giuk": "Фареро-Исландский проход"}
 # det kaptenen kan skriva i `begär …`
 AREA_WORDS = {
     "norska": "norska", "norska havet": "norska", "norge": "norska",

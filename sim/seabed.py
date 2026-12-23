@@ -653,6 +653,16 @@ def bjorno_seabed(rng: random.Random, size: float = 24.0) -> Seabed:
                   rough=_rough(rng, 6, 0.05))
 
 
+def giuk_seabed(rng: random.Random, size: float = 24.0) -> Seabed:
+    """Passet mellan Island och Färöarna (V4): ryggen tvärs i öst–väst, och en bred ränna genom den, djup nog för 200 meter."""
+    ridge = Ridge(x=size / 2, y=size / 2 + rng.uniform(-1.0, 1.0), bearing=rng.uniform(84, 96), crest=rng.uniform(205, 225),
+                  half_width=rng.uniform(2.5, 3.5), wave_amp=rng.uniform(8, 15), wave_nm=rng.uniform(6, 9),
+                  wave_phase=rng.uniform(0, 2 * math.pi))
+    channel = Canyon(x=rng.uniform(11.0, 13.0), y=size / 2, bearing=rng.uniform(-5, 5), deepen=rng.uniform(260, 320),
+                     half_width=rng.uniform(5.0, 6.0))
+    return Seabed(base=rng.uniform(480, 540), gradient=(0.0, rng.uniform(-3, 3)), features=(ridge, channel), rough=_rough(rng, 6, 0.04))
+
+
 SHORE_STEP_DEG = 3          # stranden: en riktning var 3:e grad
 SHORE_STEP_NM = 0.1
 
@@ -986,5 +996,5 @@ def _kuba_area(rng: random.Random, size: float, start: tuple[float, float] = (10
 
 
 # Områdenas bottnar (`area.AreaDef.seabed`, 7.1–7.3): byggs ur fröet och havets storlek
-AREA_SEABEDS = {"clyde": clyde_seabed, "kola": kola_seabed, "bjorno": bjorno_seabed, "arctic": arctic_seabed, "kuba": _kuba_area,
+AREA_SEABEDS = {"clyde": clyde_seabed, "kola": kola_seabed, "bjorno": bjorno_seabed, "giuk": giuk_seabed, "arctic": arctic_seabed, "kuba": _kuba_area,
                 "karibien": karibien_seabed}

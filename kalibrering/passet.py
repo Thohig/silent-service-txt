@@ -1,7 +1,7 @@
 """Ett pass mellan haven (V4, `sim/passteatern.py`): botar går igenom det, och vi ser vad det kostade.
 
 Användning (från repots rot):
-    PYTHONHASHSEED=0 uv run python kalibrering/passet.py [pass=bjorno] [håll=ut,in] [skede=fred,kris,krig]
+    PYTHONHASHSEED=0 uv run python kalibrering/passet.py [pass=bjorno|giuk|hela] [håll=ut,in] [skede=fred,kris,krig]
         [botar=passiv,ja,smyg,fort,verktyg] [frön=1-16] [skadad=1] [visa=1] [--ut fil.json]
     uv run python kalibrering/passet.py ihop fil.json … [frön=…] [--ut fil.json]
     uv run python kalibrering/matning_ci.py passet [samma argument]          # hela matrisen i Actions
@@ -10,7 +10,11 @@ Båten kommer in med en packning som på servern (`varld.renewed_boat`, `Sea.wak
 förlorad, eller efter `HOURS`. Botarna: `passiv` gör ingenting (kursen in bär den mot andra kanten, men den lämnar aldrig
 passet: framme vid kanten räknas som igenom), `ja` svarar ja på varje förslag, `smyg` går i 5 knop på 200 meter med smygmotorn,
 `fort` 16 knop på turbinen, `verktyg` smyger, tar navigatörens lucka och går undan när den är jagad. `skadad`: båten kommer in med
-skrovet på 60 % och en skadad propelleraxel. `hörd`: av hydrofonlinjen (sanning)."""
+skrovet på 60 % och en skadad propelleraxel. `hörd`: av hydrofonlinjen (sanning).
+
+`pass=hela`: hela vägen Barents–Clyde (`ut`) eller tillbaka (`in`) genom båda passen i följd, med samma båt: skadorna så långt
+besättningen hinner laga dem under halvorna till sjöss (`overfart.mend`), vapnen, och är den hörd i det första är den väntad i
+det andra. Norska havet emellan spelas inte. En rad per resa: `hörd`, `jagad`, `anfall` och `lucka` i något av passen, tiden är båda."""
 import os
 
 for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"):      # en process per kärna: inga trådar till i varje
@@ -33,12 +37,15 @@ from sim.area import AREAS  # noqa: E402
 from sim.epok import END_W  # noqa: E402
 from sim.events import ReportDelivered  # noqa: E402
 from sim.game import Game  # noqa: E402
-from sim.overfart import at_edge, leg  # noqa: E402
+from sim.overfart import at_edge, into, leg, mend  # noqa: E402
+from sim.scenario.inpassering import condition, pack  # noqa: E402
 from sim.scenario.varld import renewed_boat, world_patrol_room  # noqa: E402
 from sim.sea import Sea  # noqa: E402
 
 HOURS = 9
-WAYS = {"bjorno": {"ut": ("nord3", "norska"), "in": ("norska", "nord3")}}
+WAYS = {"bjorno": {"ut": ("nord3", "norska"), "in": ("norska", "nord3")},
+        "giuk": {"ut": ("norska", "clyde"), "in": ("clyde", "norska")}}
+WHOLE = "hela"
 BOTS = ("passiv", "ja", "smyg", "fort", "verktyg")
 PHASES = ("fred", "kris", "krig")
 
@@ -51,8 +58,9 @@ def bag_of(key: str, frm: str, to: str, damaged: bool = False) -> dict:
             "fired": 0, "bound": None, "armament": None, "asked": False}
 
 
-def pass_game(key: str, seed: int, way: str = "ut", phase: str = "fred", damaged: bool = False) -> Game:
-    """Passet som servern öppnar det i läget `phase`, med en båt som just gått in."""
+def pass_game(key: str, seed: int, way: str = "ut", phase: str = "fred", damaged: bool = False,
+              bag: dict | None = None) -> Game:
+    """Passet som servern öppnar det i läget `phase`, med en båt som just gått in (`bag`: dess packning, annars `bag_of`)."""
     w = PHASE_W[phase]
     state = {"w": w, "lage": phase, "steg": [], "slut_w": END_W, "nyheter": [], "namn": [], "slut_nara": False}
     scs = world_patrol_room(random.Random(seed), AREAS[key], boats=4, epoch=True, state=state)
@@ -61,7 +69,7 @@ def pass_game(key: str, seed: int, way: str = "ut", phase: str = "fred", damaged
     for n in range(len(games)):
         sea.rest(n)
     boat, sc = renewed_boat(scs[0], random.Random(f"in:{seed}"), 0, old=games[0].boat,
-                            arrival=bag_of(key, *WAYS[key][way], damaged))
+                            arrival=bag or bag_of(key, *WAYS[key][way], damaged))
     g = sea.renew(0, boat, lambda: Game(sc, seed=seed, sea=sea), idle=True)
     sea.wake(0, fresh=True)
     return g
@@ -103,8 +111,31 @@ class Bot:
 
 
 def run(job) -> dict:
+    """Ett pass, eller hela vägen (`WHOLE`): raden för tabellen."""
     key, way, phase, kind, seed, damaged, show = job
-    g = pass_game(key, seed, way, phase, damaged)
+    if key != WHOLE:
+        return play(*job)[0]
+    row, bag = None, None
+    for k in (WAYS if way == "ut" else reversed(WAYS)):
+        if bag is not None:                         # genom Norska havet, och in i nästa pass
+            frm, to = WAYS[k][way]
+            trip = into(frm, to, bag["detected"], random.Random(f"{seed}:{k}"))
+            bag = {**bag, **trip, "health": mend(bag["health"], bag["cap"], trip["hours"])}
+        r, bag = play(k, way, phase, kind, seed, damaged, show, bag)
+        if row is None:
+            row = r
+        else:
+            row = {**r, "min": row["min"] + r["min"], "nm": row["nm"] + r["nm"], "first": row["first"],
+                   **{x: row[x] + r[x] for x in ("ground", "attacks", "gap")}, **{x: row[x] or r[x] for x in ("heard", "known", "chased")}}
+        if bag is None:                             # sänkt, eller inte igenom
+            break
+    return {**row, "key": key}
+
+
+def play(key: str, way: str, phase: str, kind: str, seed: int, damaged: bool, show: bool,
+         arrival: dict | None = None) -> tuple[dict, dict | None]:
+    """Botens väg genom ett pass: raden, och packningen när båten kommit igenom."""
+    g = pass_game(key, seed, way, phase, damaged, arrival)
     bot, seen, t0 = Bot(kind), {"first": None, "gap": 0, "types": Counter()}, g.now
 
     def heard(e):
@@ -136,11 +167,17 @@ def run(job) -> dict:
     out = out or ("igenom" if kind == "passiv" and at_edge(way_out, g.boat.state.x, g.boat.state.y, g.world.size_nm) else "kvar")
     chases = hunts.finish(g.now - t0, out == "lost")
     h = th.heard.get(g.boat.id)
-    return {"key": key, "way": way, "phase": phase, "bot": kind, "seed": seed, "damaged": damaged,
+    bag = None
+    if out == "transferred":
+        bag = pack(g)
+    elif out == "igenom":                           # den passiva lämnar aldrig passet själv: som om den gjort det
+        bag = {**condition(g, g.now, 12.0), "detected": th.detected(g.world, g.boat)}
+    row = {"key": key, "way": way, "phase": phase, "bot": kind, "seed": seed, "damaged": damaged,
             "out": "igenom" if out == "transferred" else out, "min": (g.now - t0) / 60, "nm": run_nm, "ground": stops,
             "heard": h is not None, "at_nm": round(h.x, 1) if h else None, "known": th.detected(g.world, g.boat),
             "chased": g.boat.id in th.chased, "attacks": len(chases), "gap": seen["gap"], "first": seen["first"],
             "hull": round(g.boat.sys.hull, 2)}
+    return row, bag
 
 
 def table(rows: list[dict]) -> str:

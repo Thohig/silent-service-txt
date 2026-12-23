@@ -152,6 +152,9 @@ PASS_MENU = {
     "bjorno": ("Björnöpassagen", "Björnöpassagen: mellan Barents hav och Norska havet, oktober 1962",
                "Er båt är på väg genom passet. Fienden kan ha hydrofoner tvärs det, och bevakningsfartyg och flyg finns där. Djupt och "
                "långsamt hörs ni minst. Loggar ni ut tar starpom befälet, och båten väntar på er."),
+    "giuk": ("Färö-Islandspassagen", "Färö-Islandspassagen: mellan Norska havet och Atlanten, oktober 1962",
+             "Er båt är på väg genom passet mellan Island och Färöarna. Fienden kan ha hydrofoner på ryggen tvärs det, och "
+             "bevakningsfartyg och flyg finns där. Djupt och långsamt hörs ni minst. Loggar ni ut tar starpom befälet, och båten väntar på er."),
 }
 AREA_FULL = "området är fullt"
 NO_AREA = "det finns inget sådant område"

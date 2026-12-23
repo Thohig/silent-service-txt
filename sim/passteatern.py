@@ -1,4 +1,5 @@
-"""Skådeplatsen i ett pass mellan världens hav (V4, sanning): Björnöpassagen (`area.BJORNO`).
+"""Skådeplatsen i ett pass mellan världens hav (V4, sanning): Björnöpassagen (`area.BJORNO`) och
+passagen mellan Island och Färöarna (`area.GIUK`).
 
 Passet är ett mellansteg på överfarten (`overfart.PASS_LEGS`), inget hav att patrullera. `PassTheatre` är
 `campaign.WorldTheatre` utan staben: inga uppgifter, inga konvojer, ingen patrulltid, ingen hemkallelse och ingen
@@ -38,6 +39,9 @@ REPEAT_S = 300                      # … och så ofta får de ett nytt läge me
 GUARD_KN = 12.0
 GUARD_LEASH_NM = 7.0                # fartygen släpper en jakt så här långt från sin ruta: linjen är det de bevakar
 
+GUARD_PATTERNS = 3                  # så många fällningar med skarpa gör ett fartyg innan det bryter: att bli hörd ska kosta en jakt, inte båten
+GUARD_REST_S = 4 * 3600             # … och så länge är det borta från jakten: ungefär så lång tid tar det att gå igenom
+
 
 @dataclass(frozen=True)
 class PassLine:
@@ -55,6 +59,7 @@ class PassLine:
 
 LINES: dict[str, PassLine] = {
     "bjorno": PassLine((12.0, 0.5, 12.0, 23.5), (("patrol", (8.0, 3.0, 16.0, 13.0)), ("destroyer", (7.0, 8.0, 17.0, 20.0)))),
+    "giuk": PassLine((0.5, 12.0, 23.5, 12.0), (("patrol", (3.0, 8.0, 13.0, 16.0)), ("destroyer", (8.0, 7.0, 20.0, 17.0)))),
 }
 
 
@@ -111,6 +116,18 @@ class PassTheatre(WorldTheatre):
             world.contacts.append(v)
             world.ais.append(ai)
             self.pickets.append(HunterGroup([v], [ai], 10**9))
+
+    def world_rules(self, ai: DestroyerAI) -> None:
+        super().world_rules(ai)
+        ai.patterns = GUARD_PATTERNS
+
+    def _broken_off(self, world: World) -> None:
+        """Ett fartyg som brutit jakten tar upp nya efter `GUARD_REST_S`, med passets förråd. Med havens timme anföll det
+        samma skadade båt en gång till, och det var där båtarna gick förlorade."""
+        for g in self.pickets:
+            for ai in g.ais:
+                if ai.gave_up_t is not None and world.time - ai.gave_up_t >= GUARD_REST_S:
+                    ai.gave_up_t, ai.patterns = None, GUARD_PATTERNS
 
     # ------------------------------------------------------------------ larmet
     def alarm(self, world: World, x: float, y: float, depth: float, sigma: float, source: str, boat=None) -> None:

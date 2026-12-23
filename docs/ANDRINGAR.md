@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – V4 b–e: de spelade passen, Björnöpassagen och Färö-Islandspassagen
+
+- **I spel:** begär kaptenen resan till nästa hav går halva vägen i hytten, sedan väcker starpom: båten är vid passet. Kaptenen för den ungefär
+  21 sjömil förbi hydrofoner, ett eller två bevakningsfartyg och ett flygplan, och resten går i hytten igen. Barents till Clyde går genom
+  båda passen. Skickar staben båten vidare på egen hand tar starpom den igenom som förut, uträknat.
+- **Besättningen:** starpom föreslår smygmotor, 200 meter och 5 knop. Navigatören säger när ett handelsfartyg går över linjen nära oss
+  (luckan) och vilken fart som tar oss över under dess buller, aldrig mer än framdrivningen klarar, och ger tillbaka farten 2 sjömil förbi linjen.
+- **Att bli hörd kostar en jakt, inte båten:** fartygen bryter efter tre fällningar och vilar fyra timmar (`GUARD_PATTERNS`, `GUARD_REST_S`).
+- **Servern:** två listor (`all_areas`, `world_areas`), fyra platser i varje pass, in bara med en överfart. Fullt pass eller knappt minne: uträknat.
+  Passet kastas när sista båten lämnat det. Haven börjar inte om.
+- **Klienten:** "Fortsätt i Björnöpassagen" och "Fortsätt i Färö-Islandspassagen" i menyn. Båten på världskartan är inte byggd (kartan byggs för sig).
+- **Var:** `sim/passteatern.py`, `scenario/passen.py`, `area.BJORNO`, `area.GIUK`, `overfart.PASS_LEGS`, `stations/passage.py`, `server/omrade.py`, `app.py`.
+- **Kalibrering:** `kalibrering/README.md`, "De spelade passen". **Tester:** `tests/test_passet.py`, `test_passen_pa_servern.py`, `test_overfart.py`.
+
 ## 2026-12-23 – V4 a: hydrofonlinjen kan ligga åt valfritt håll
 
 - **I spel:** ingenting än. Det är grunden för de spelbara passen mellan haven (`docs/PLAN_EN_VARLD.md`, V4).
