@@ -47,6 +47,8 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     moscow_t: int | None = None     # klassvärde för äldre sparfiler: okänt tills radion hör Moskva igen
     _reply_t: int | None = None     # när staben svarar på begäran om ett uppdrag (9.2)
     _post_s = 0                     # så länge vi bevakat posten, enligt besticket (9.2)
+    # stympad text ⇒ den hela, som den lät då (klockslagen ändras medan den väntar): för engelskan (`en._stympat`)
+    _garbled_whole: dict[str, str] = {}
     _post_order_t = 0               # ordern tiden gäller: en ny post räknas från början
     MAST_ORDERS = (SendReport, RequestArea, RequestTask)
     COMMANDS = [

@@ -96,7 +96,7 @@ ORD: dict[str, str] = {
 
     # --- vår rapport -------------------------------------------------------------------
     "TILL HUVUDSTABEN": "TO THE MAIN STAFF",
-    "EGET LÄGE {n} Ö {n} N I KVADRATEN, ± {n} NM": "OWN POSITION {} E {} N IN THE GRID SQUARE, ± {} NM",
+    "EGET LÄGE {n} Ö {n} N I KVADRATEN, ± {n} NM": "OWN POSITION {} E {} N IN THE SQUARE, ± {} NM",
     "{} {} I {n} Ö {n} N, KURS {n}, {n} KNOP ({})": "{} {} AT {} E {} N, COURSE {}, {} KNOTS ({})",
     "KONVOJ {n} FARTYG, {n} ESKORT, I {n} Ö {n} N, BASKURS {n}, {n} KNOP ({})":
         "CONVOY {} SHIPS, {} ESCORT, AT {} E {} N, BASE COURSE {}, {} KNOTS ({})",
@@ -130,9 +130,9 @@ ORD: dict[str, str] = {
         "On 22 October the President of the United States announced that the missiles in Cuba have been discovered and "
         "that the island is being placed under quarantine",
     "Sedan den 24 oktober stoppar amerikanska örlogsfartyg fartyg på väg mot Kuba":
-        "Since October 24 American warships have been stopping ships bound for Cuba",
+        "Since 24 October American warships have been stopping ships bound for Cuba",
     "Den 27 oktober sköts ett amerikanskt spaningsplan ned över Kuba":
-        "On October 27 an American reconnaissance plane was shot down over Cuba",
+        "On 27 October an American reconnaissance plane was shot down over Cuba",
 
     # --- radiohytten (rooms.register i cabin.py) ---------------------------------------
     "Morse i hörlurarna: {}. Pennan följer med.": "Morse in the headphones: {}. The pencil keeps up.",

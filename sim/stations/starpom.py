@@ -648,10 +648,11 @@ class FirstOfficer(MessMixin, TalkMixin, RoomsMixin, Station):
         if report.alarm or self.game.knowledge.hunted(self.now):
             return None
         for part in split_orders(order):
-            for slot in order_slots(self.game.registry.parse(part)):
+            wanted = self.game.registry.parse(part)
+            for slot in order_slots(wanted):
                 if slot in self.phone_orders:
                     t, text = self.phone_orders[slot]
-                    if self.now - t <= PHONE_ORDER_S and text != _canon(part):
+                    if self.now - t <= PHONE_ORDER_S and self.game.registry.parse(text) != wanted:
                         return {"ordered": text, "clock": self.game.clock_str(t)[:5]}
         return None
 

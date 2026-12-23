@@ -7,7 +7,7 @@ from ..stations import damage_control as D
 from ..stations import engineering as E
 from . import tr
 from .fras_allmant import cap, quality
-from .tal import fmt_course, kn, knots, minutes, nm
+from .tal import fmt_course, kn, knots, minutes, nm, plural
 
 COMPONENT = {"sonar": "sonar", "planes": "planes", "propulsion": "propulsion", "tubes": "torpedo tubes",
              "periscope": "periscope", "radio": "radio"}
@@ -35,7 +35,7 @@ def _comps(d: dict) -> str:
 
 
 def _tons(w: float) -> str:
-    return f"{nm(abs(w))} tons"
+    return f"{nm(abs(w))} tons" if nm(abs(w)) != "1.0" else "1 ton"
 
 
 def _status(d: dict) -> str:
@@ -47,7 +47,7 @@ def _status(d: dict) -> str:
         parts.append("leak in the steam generator")
     parts.append(f"hull {d['hull']:.0%}")
     if d["flooding"] > 0.5:
-        parts.append(f"{d['flooding']:.0f} tons of water aboard")
+        parts.append(f"{plural(round(d['flooding']), 'ton')} of water aboard")
     if d.get("fire"):
         parts.append(f"fire in {tr(E.FIRE_ROOM[d.get('fire_room', 6)])}")
     if d.get("smoke", 0) > 0.05:
@@ -214,7 +214,7 @@ ENGINEERING = {
     f"Captain, engine room. We're cavitating, we can be heard a long way off. Recommend speed {knots(d['speed'])}.",
     "eng.suggest.restart": lambda d: "Captain, engine room. Recommend restarting the reactor.",
     "eng.suggest.blow": lambda d: "Captain, engine room! We're taking on water and sinking, "
-    f"{d['flooding']:.0f} tons aboard. Recommend emergency blow!",
+    f"{plural(round(d['flooding']), 'ton')} aboard. Recommend emergency blow!",
     "eng.suggest.lift": _lift,
     "eng.blow_confirm": lambda d: "Captain, engine room. We're not taking on water and the depth is in order. An "
     "emergency blow empties the high-pressure air and takes us straight up to the surface. Answer yes if we are to blow.",

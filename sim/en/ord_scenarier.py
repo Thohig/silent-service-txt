@@ -396,7 +396,7 @@ ORD: dict[str, str] = med_punkt({
     "Jagarna har fortfarande K-114 inne i kvadrat 7": "The destroyers still have K-114 inside Square 7",
     "Fler fartyg är på väg": "More ships are on the way", "Sjunkbomberna har krossat skrovet": "The depth charges have "
     "crushed the hull",
-    "K-114 har sänkt fartyg ur konvojen och brutit kontakten": "K-114 has sunk ships from the convoy and broken contact",
+    "K-114 har sänkt fartyg ur konvojen och brutit kontakten": "K-114 has sunk shipping in the convoy and broken contact",
     "Bakom er brinner det på horisonten": "Behind you there are fires on the horizon",
     "Konvojen har passerat": "The convoy has passed", "K-114 kom aldrig till skott": "K-114 never got a shot off",
     "Trupperna når Kuba": "The troops will reach Cuba",

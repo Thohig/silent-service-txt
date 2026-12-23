@@ -193,6 +193,8 @@ class Replay:
         game = room.games[n]
         if kind == "order":
             game.command(value)
+        elif kind == "sprak":               # den som spelar på engelska får också gissningar på engelska
+            game.registry.engelska = value == "en"
         elif kind == "in":
             seat.connect()
         elif kind == "kapten":              # 7.8: vem som är samma kapten (världens epok)

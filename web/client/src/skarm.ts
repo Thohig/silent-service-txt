@@ -419,7 +419,7 @@ export class Spelskarm {
     if (utrop) {
       const [ru, sv] = utrop as [string, string];
       this.logg.system(nu, BEFAL.utrop.replace("{text}", sv));
-      this.tal.sag(ryska ? ru : sv, ryska ? "ru" : "sv");
+      this.tal.sag(ryska ? ru : T(sv), ryska ? "ru" : "sv");
     }
   }
 

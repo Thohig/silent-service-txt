@@ -12,6 +12,10 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `sim/en/` (fraser och ordbok), `net.Seat`, `web/client/src/ordbok.ts` och `sprak.ts`. Allt om bygget i `docs/ENGELSKA.md`.
 - **Mätt:** fingeravtrycket oförändrat; 23 hela spel med engelsk plats (alla scenarier och haven i världen) utan svensk text.
 - **Tester:** `tests/test_engelska.py` faller på varje ny text för spelaren som saknar engelska.
+- **Rättat efter granskningen:** "Menade ni …?" gissar på engelska bara för den som valt engelska (den svenske kaptenen fick
+  förslag på "land", "tanken" och "isen"); stympade telegram saknar samma ord på båda språken; starpom ser att `course 090` är hans
+  `kurs 090`; text satt ihop av flera värden, versaler och skärmläsarens ord har engelska. Klienten provas på engelska genom alla
+  vyer (`web/client/test/engelska.test.ts`).
 
 ## 2026-12-23 – 9.4: rättelser efter granskningen (Clydes uppdrag)
 

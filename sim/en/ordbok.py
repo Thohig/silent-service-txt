@@ -1,7 +1,7 @@
 """Ordboken: svensk text som inte är en rapport (vyernas ord, orderna, scenariernas text, skälen i `data`) på engelska.
 
 Spelet formulerar allt på svenska, som förut; översättningen görs när texten ska visas för en engelsk spelare. Nyckeln
-är den svenska texten så som den står i källan, med `{}` där värdet står i f-strängen (`{n}`: bara ett tal), och den
+är den svenska texten så som den står i källan, med `{}` där värdet står i f-strängen (`{n}`: bara ett tal, `{b}`: en beteckning som S-3, `{k}`: ett rums kod), och den
 engelska har `{}` i samma ordning eller `{0}`, `{1}` … när ordningen byts:
 
     "djup {} m": "depth {} m"
@@ -19,6 +19,8 @@ from functools import lru_cache
 
 HAL = re.compile(r"\{([a-z]?)\}")
 PLATS = re.compile(r"\{(\d?)\}")
+TYP = {"n": r"(-?\d(?:[\d.,:]| (?=\d{3}(?!\d)))*)", "b": r"([A-ZÅÄÖ]{1,3}-?\d+)", "k": r"([A-Z0-9]{2,8})"}   # ett tal, en beteckning, ett rums kod
+TUSENTAL = re.compile(r"[1-9]\d{0,2}(?: \d{3})+")
 KOMMA = re.compile(r"(?<=\d),(?=\d)")
 BOKSTAV = re.compile(r"[^\W\d_]")
 # Lika på båda språken: beteckningarna (S-1, K-114, SET-53) och ryskan
@@ -26,31 +28,33 @@ KOD = re.compile(r"(?=.*\d)[A-ZА-Я0-9.\-]+")
 ROMERSK = re.compile(r"[IVX]+")                 # avdelningarnas nummer, inte "i" och "vi"
 RYSKA = re.compile(r"(?=.*[А-Яа-яЁё])[^A-Za-zÅÄÖåäö]+")
 # Delarna när hela texten inte finns: i den här ordningen
-DELARE = ("\n", " · ", "; ", ". ", "! ", "? ", ": ", " – ", ", ", " och ")
+DELARE = ("\n", "   ", " · ", "; ", ". ", "! ", "? ", ": ", " – ", ", ", " och ")
 ENGELSK_DELARE = {" och ": " and "}
 # en rad i en maskinskriven order som börjar ett nytt stycke: "2. …", "FRÅN: …"
 STYCKE = re.compile(r"\n(?=\s*\n|\d+\. |[A-ZÅÄÖ][A-ZÅÄÖ ]{2,24}[:,] |SLUT\b)")
 
 
 def tal(s: str) -> str:
-    """Decimalkomma till punkt ("6,2" → "6.2")."""
+    """Decimalkomma till punkt ("6,2" → "6.2"), och ett tusentals mellanslag till komma ("9 000" → "9,000")."""
+    if TUSENTAL.fullmatch(s):
+        return s.replace(" ", ",")
     return KOMMA.sub(".", s)
 
 
 class Ordbok:
     def __init__(self, ord: dict[str, str]) -> None:
         self.hela: dict[str, str] = {}
-        monster: list[tuple[int, int, str, str, re.Pattern, str]] = []
+        monster: list[tuple[int, int, str, str, re.Pattern, str, tuple[bool, ...]]] = []
         for sv, en in ord.items():
             if not HAL.search(sv):
                 self.hela[sv] = en
                 continue
             bitar = HAL.split(sv)                       # text, typ, text, typ, text …
-            rx = "".join(re.escape(b) if i % 2 == 0 else r"(-?\d[\d.,:]*)" if b == "n" else r"(.+?)"
+            rx = "".join(re.escape(b) if i % 2 == 0 else TYP.get(b, r"(.+?)")
                          for i, b in enumerate(bitar))
             # mest egen text först, sedan färst hål
             monster.append((-sum(len(b) for b in bitar[::2]), len(bitar) // 2, sv, max(bitar[::2], key=len),
-                            re.compile(rx, re.DOTALL), en))
+                            re.compile(rx, re.DOTALL), en, tuple(b == "k" for b in bitar[1::2])))
         monster.sort(key=lambda m: m[:3])
         self.monster = [m[3:] for m in monster]
         self.tr = lru_cache(maxsize=8192)(self._tr)
@@ -78,6 +82,8 @@ class Ordbok:
             if text.startswith(fore) and text.endswith(efter):
                 ut, brist = self.tr(text[len(fore):len(text) - len(efter)])
                 return fore + ut + efter, brist
+        if len(text) == 1:                              # ett tecken på kortet eller i loggen: "P", "Ö"
+            return text, ()
         if "\n" in text:
             return self._dokument(text)
         halv = self._monster(text)                      # ett mönster som har allt; annars delarna först
@@ -118,14 +124,14 @@ class Ordbok:
     def _monster(self, text: str) -> tuple[str, tuple[str, ...]] | None:
         lagt = text[0].lower() + text[1:]
         basta = None
-        for ankare, rx, en in self.monster:
+        for ankare, rx, en, som_den_ar in self.monster:
             if ankare in text and (m := rx.fullmatch(text)):
                 stor = False
             elif lagt != text and ankare in lagt and (m := rx.fullmatch(lagt)):
                 stor = True
             else:
                 continue
-            varden = [self.tr(g) for g in m.groups()]
+            varden = [(g, ()) if k else self.tr(g) for g, k in zip(m.groups(), som_den_ar)]
             brist = tuple(x for v in varden for x in v[1])
             nasta = iter(range(len(varden)))
             ut = PLATS.sub(lambda h: varden[int(h[1]) if h[1] else next(nasta)][0], en)

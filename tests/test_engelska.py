@@ -155,12 +155,16 @@ def test_several_english_orders_on_a_line():
 
 def test_a_misspelled_english_order_is_guessed_but_never_a_weapon():
     r = _register()
+    r.engelska = True
     for skrivet, order in {"coarse 090": "kurs 090", "periscope dept": "periskopdjup", "creap motor": "smygmotor",
                            "decoi": "skenmål"}.items():
         assert r.guess(skrivet) == order
     for skrivet in ("fier at s-1", "fire tueb 1 at s-1", "salvvo s-1", "nuclear councill", "spred s-1", "shoott s-1", "abotr mission"):
         assert r.guess(skrivet) is None, skrivet
-    # felstavad svenska gissas som förut
+    # felstavad svenska gissas som förut, och den som spelar på svenska får aldrig en gissning på engelska
+    r.engelska = False
+    for skrivet in ("land", "tanken", "isen", "coarse 090", "decoi"):
+        assert r.guess(skrivet) is None, skrivet
     assert r.guess("krus 090") == "kurs 090" and r.guess("djpu 100") == "djup 100"
 
 
@@ -245,21 +249,65 @@ def _rapport(typ: str, **data):
     return r
 
 
-def test_a_garbled_signal_loses_the_same_parts_in_english():
-    """Orden som bruset tog är borta också på engelska, och originalet går aldrig till klienten."""
+def _stympa(hel: str, bort: str) -> str:
+    """Telegrammet på engelska när bruset tagit ett ord."""
+    from types import SimpleNamespace
+    g = " ".join("░" * len(w) if w.strip(".,") == bort else w for w in hel.split(" "))
+    assert g != hel, bort
+    return en._stympat(g, SimpleNamespace(stations=[SimpleNamespace(_garbled_whole={g: hel})]))
+
+
+@pytest.mark.parametrize("hel, bort, borta, kvar", [
+    ("RAPPORTERA LÄGE VID NÄSTA SAMBANDSTID", "LÄGE", "POSITION", "REPORT"),
+    ("KURS CIRKA 210, FART 9 KNOP", "210", "210", "9"),
+    ("KURS CIRKA 210, FART 9 KNOP", "9", "9", "210"),
+    ("GÅ UNDER PACKISEN TILL NORD-7", "NORD-7", "NORTH-7", "PROCEED"),
+    ("AMERIKANSK ATOMUBÅT TROLIGEN PÅ VÄG MOT NORD-7", "ATOMUBÅT", "NUCLEAR SUBMARINE", "NORTH-7"),
+    ("AMERIKANSK ATOMUBÅT TROLIGEN PÅ VÄG MOT NORD-7", "TROLIGEN", "PROBABLY", "NUCLEAR SUBMARINE"),
+])
+def test_a_garbled_signal_loses_the_same_word_in_english(hel, bort, borta, kvar):
+    text = _stympa(hel, bort)
+    assert "░" in text and borta not in text and kvar in text and not en.saknas(hel)
+
+
+# småorden som ofta inte har något eget ord i den engelska meningen
+SMAORD = set("FÖR OM DET DEN VIDARE KL IN HAR TA TILL EFTER MED OCH ER UPP GÅR GÅ PÅ ÄR MOT VID".split())
+
+
+def test_every_word_of_every_signal_is_known_in_english():
+    """Ett ord som saknas i `telegramord.py` skulle stå kvar läsbart på engelska när bruset tagit det på svenska."""
+    import re
+    saknas = set()
+    for sv, eng in en.ord().items():
+        mall = re.sub(r"\{.?\}", " ", sv)
+        if mall.upper() != mall or len(mall.split()) < 2:
+            continue
+        ord_ = [t.strip(".,:;()?!").upper() for t in re.sub(r"\{.?\}", " ", eng).split()]
+        for w in re.findall(r"[A-ZÅÄÖÁ][A-ZÅÄÖÁ0-9-]+", mall):
+            from sim.en.telegramord import engelska
+            if w not in SMAORD and engelska(w) != () and not en._samma_ord(w, ord_, 0.5, set()):
+                saknas.add((w, sv[:70], eng[:70]))
+    assert not saknas
+
+
+def test_the_radio_keeps_the_whole_signal_until_it_is_delivered():
+    """Klockslagen i det staben sänder ändras medan rapporten väntar: engelskan görs ur texten som den var."""
     from types import SimpleNamespace
 
-    from sim.en import Tolk
-    hel = "RAPPORTERA LÄGE VID NÄSTA SAMBANDSTID"
-    kurs = "KURS CIRKA 210, FART 9 KNOP"
-    radio = SimpleNamespace(messages=[], _pending_texts=lambda upto: [hel, kurs])
-    tolk = Tolk(SimpleNamespace(game=SimpleNamespace(stations=[radio])))
-    text = en._stympat("RAPPORTERA ░░░░ VID NÄSTA SAMBANDSTID", tolk.vard.game)
-    assert "░" in text and text.startswith("REPORT ") and "POSITION" not in text
-    for bort, kvar in (("210", "9"), ("9", "210")):                     # siffran som är borta är den som är borta
-        s = en._stympat(" ".join("░" * len(w) if w.strip(",") == bort else w for w in kurs.split(" ")), tolk.vard.game)
-        assert bort not in s and kvar in s and "░" in s
-    assert "░" in en._stympat("RAPPORTERA ░░░░ ANNAT", SimpleNamespace(stations=[]))     # originalet borta: inget gissas
+    from sim.game import Game
+    from sim.scenario import build_scenario
+    from sim.stations.radio import RadioStation
+    import random
+    g = Game(build_scenario("kuba", random.Random(1)), seed=1, warm_up=False)
+    radio = g.station(RadioStation)
+    hel = "FIENTLIGA FARTYG TILL ANKARS KL 14.20 I KVADRAT 7"
+    radio._say_garbled(hel, ["day"])
+    (stympad, sparad), = radio._garbled_whole.items()
+    assert sparad == hel and "░" in stympad
+    text = en._stympat(stympad, g)
+    assert "░" in text and any(w in text for w in ("ENEMY", "SHIPS", "ANCHOR", "14.20", "SQUARE"))
+    # originalet borta: inget gissas, och ingen svenska slipper igenom
+    assert set(en._stympat("RAPPORTERA ░░░░ ANNAT", SimpleNamespace(stations=[]))) == {"░", " "}
 
 
 def test_a_quoted_report_is_worded_in_english():
@@ -274,3 +322,87 @@ def test_a_quoted_report_is_worded_in_english():
 
 def test_the_room_numbers_are_not_words():
     assert [en.tr(x) for x in ("I", "VI", "vi")] == ["I", "VI", "us"]
+
+
+def test_a_swedish_seat_guesses_only_in_swedish():
+    """`net.Seat.speak` säger till orderna, och en ny kapten i båten har sitt eget språk."""
+    from sim.net import Room
+    from sim.scenario import ROOMS
+    seat = Room(next(iter(ROOMS)), 1).seats[0]
+    registry = seat.host.game.registry
+    assert not registry.engelska
+    seat.speak("en")
+    assert registry.engelska
+    seat.speak(None)
+    assert not registry.engelska
+
+
+def test_the_journal_replays_the_language_of_the_guesses():
+    """En gissning på engelska ändrar spelet: journalen har språket, en rad när det byts, och uppspelningen följer den."""
+    from pathlib import Path
+
+    from sim.net import Room
+    from sim.scenario import ROOMS
+    room = Room(next(iter(ROOMS)), 1)
+    room.journal = []
+    seat = room.seats[0]
+    for sprak in (None, "en", "en", None):
+        seat.speak(sprak)
+    assert [r[3:] for r in room.journal] == [["sprak", "en"], ["sprak", "sv"]]
+    assert 'kind == "sprak"' in (Path(__file__).parent.parent / "kalibrering/spela_upp.py").read_text(encoding="utf-8")
+
+
+def test_the_lines_when_the_world_starts_over():
+    for t in ("Kriget har pågått i en vecka och epoken är slut: världen har börjat om (epok 4), och ni har en ny båt.",
+              "En kärnladdning avfyrades och epoken är slut: världen har börjat om (epok 4), och ni har en ny båt.",
+              "Havets tid är slut: världen har börjat om (epok 4), och er förra båt är hemkallad.",
+              "Staben har kallat hem alla båtar: världen har börjat om (epok 4) efter en ändring som inte gick att föra över.",
+              "Epok 3 slutade den 29 oktober: kriget hade pågått i en vecka.", "Epok 3 slutade: havets tid var slut.",
+              "Förbindelsen bröts (förbindelsen bröts). Försöker igen om 5 s …", "Förbindelsen bröts (stängd (1011)). Försöker igen nu …"):
+        assert not en.saknas(t), (t, en.saknas(t))
+
+
+def test_the_smaller_corrections_of_the_review():
+    assert en.tr("Order:").startswith("Orders")
+    assert en.tr("den 22 oktober kl. 14.00 (UTC)") == "22 October at 14.00 (UTC)"
+
+
+@pytest.mark.parametrize("sagt, tonnage", [("9 000", "9,000"), ("999", "999"), ("12 500", "12,500")])
+def test_numbers_and_designations(sagt, tonnage):
+    assert en.tr(f"3, cirka {sagt} ton") == f"3, about {tonnage} tons"
+    assert en.tr("kurs 090 120") != "course 090,120"
+
+
+def test_values_joined_in_one_text():
+    from sim.sonar import _CLASS_STAGES
+    for klass in {k for steg in _CLASS_STAGES.values() for k in steg}:
+        forsta, _, rest = klass.partition(", ")                             # som klientens tabell och telefonens lista
+        for t in (f"S-3 {forsta}", f"Klassning god: {rest or forsta}", f"{klass} · god"):
+            assert not en.saknas(t), t
+
+
+def test_every_refusal_of_the_server_has_english():
+    import time as _t
+    from server.app import _when, recalled_text
+    for m in range(12):
+        t = f"spärrad från servern till {_when(_t.mktime((2026, m + 1, 5, 12, 0, 0, 0, 0, 0)))}"
+        assert not en.saknas(t), t
+    nej = en.tr(recalled_text(1.8e9))
+    assert not en.saknas(recalled_text(1.8e9)) and nej.endswith("for a day") and "at the earliest. Twice" in nej
+
+
+def test_the_phone_order_and_the_same_order_in_english_are_one():
+    """Starpom ringer inte om ett förslag som är ordern kaptenen just gav, på vilket språk och hur kort han än skrev den."""
+    import random
+    from types import SimpleNamespace
+
+    from sim.events import OrderIssued
+    from sim.game import Game
+    from sim.scenario import build_scenario
+    from sim.stations.starpom import FirstOfficer
+    g = Game(build_scenario("kuba", random.Random(1)), seed=1, warm_up=False)
+    st = g.station(FirstOfficer)
+    st.in_command = True
+    for skrivet, forslag, samma in (("course 090", "kurs 090", True), ("f 4", "fart 4", True), ("course 090", "kurs 100", False)):
+        st._on_issued(OrderIssued(g.now, skrivet, g.registry.parse(skrivet), "captain"))
+        assert (st._against_phone_order(SimpleNamespace(alarm=False), forslag) is None) == samma, skrivet

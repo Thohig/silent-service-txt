@@ -150,6 +150,7 @@ class CommandRegistry:
     def __init__(self, specs: Iterable[CommandSpec] = ()):
         self._specs: list[CommandSpec] = []
         self._vocab: list[str] | None = None
+        self.engelska = False           # kaptenen spelar på engelska (`net.Seat.speak`): felstavade engelska ord gissas
         self.register(*specs)
 
     def register(self, *specs: CommandSpec) -> None:
@@ -183,6 +184,8 @@ class CommandRegistry:
                                   for w in re.findall(r"[a-zåäö]{3,}", s.pattern + " " + s.help)})
         if (cand := self._guess(words, self._vocab)) is not None:
             return cand
+        if not self.engelska:           # en svensk spelare får aldrig en gissning på engelska
+            return None
         cand = self._guess(words, ordforrad())                  # ett engelskt ord felskrivet: den svenska ordern
         return cand and (svensk_order(cand) or cand)
 

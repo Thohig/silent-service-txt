@@ -238,4 +238,31 @@ ORD: dict[str, str] = {
     "── {}": "── {}", "Hela uppdraget": "Full mission", "hela uppdraget": "full mission", "Uppdraget i sin helhet": "The full mission", "flera timmar": "several hours", "Andra varianter: {}": "Other versions: {}", "Andra varianter": "Other versions", "Enter tar dig till den hemliga ordern": "Enter takes you to the secret order", "Language / Språk": "Language / Språk",
     "hemkallad till Poljarnyj för skott mot stabens order: en ny båt i världen tidigast {}. Två gånger på ett dygn spärrar er från servern ett dygn.":
         "recalled to Polyarny for firing against the staff's orders: a new boat in the world {} at the earliest. Twice in a day bars you from the server for a day.",
+    # --- ihopsatt av flera värden, och ord i versaler (granskningen 2026-12-23) --------
+    "{b} {}": "{} {}", "{}°/min": "{}°/min", "drar {} {}°/min": "drawing {} {}°/min", "Drift|baring": "Drift", "stilla|baring": "steady", "Avstånd {n} nm": "Range {} nm",
+    "Klassning {}": "Classification {}", "amerikansk": "American", "cirka {n} ton": "about {} tons", "sänkt": "sunk",
+    "inställd vid hemkallelsen": "canceled at the recall", "Ni": "You", "Ge": "Give", "JAGADE": "HUNTED",
+    "UPPE {n}": "UP {}", "I HAND {n}": "IN HAND {}", "dagsljus": "daylight", "topp": "masthead", "röd": "red", "grön": "green", "nät": "net",
+    "KOD": "CODE", "brygga": "bridge",
+    "{} (epok {n}), och ni har en ny båt": "{} (epoch {}), and you have a new boat", "TORP": "TORP", "HUVUDSTAB": "MAIN STAFF",
+    "AVDELNINGAR": "COMPARTMENTS", "förbindelsen bröts": "the connection was lost", "stängd ({n})": "closed ({})",
+    "steady": "steady", "{}, rum {k}. Ge koden till den andra kaptenen": "{}, room {}. Give the code to the other captain",
+    "kapten": "captain", "{n}° sb": "{}° stbd", "{n}° bb": "{}° port", "B {n}": "BK {}", "P {n}": "P {}", "{n} t": "{} t",
+    "▸{n} m": "▸{} m", "▸ B {n}": "▸ BK {}", "~ {n} ton vatten": "~ {} tons of water", "≈ {n} ton vatten": "≈ {} tons of water",
+    "~ 1 ton vatten": "~ 1 ton of water", "≈ 1 ton vatten": "≈ 1 ton of water",
+    "ja (upprepa)": "yes (repeat)", "… och {n} till": "… and {} more", "kaptenens hytt": "the captain's cabin",
+    "Eld ges alltid som skriven order": "Firing is always a typed order",
+    "för många anslutningar från samma adress": "too many connections from the same address",
+    "servern är full, försök senare": "the server is full, try again later",
+    "för många nya rum från samma adress, försök om en stund": "too many new rooms from the same address, try again in a while",
+    "den {n} oktober kl. {n} (UTC)": "{} October at {} (UTC)", "den {n} november kl. {n} (UTC)": "{} November at {} (UTC)",
+    "den {n} december kl. {n} (UTC)": "{} December at {} (UTC)", "den {n} januari kl. {n} (UTC)": "{} January at {} (UTC)",
+    "den {n} februari kl. {n} (UTC)": "{} February at {} (UTC)", "den {n} mars kl. {n} (UTC)": "{} March at {} (UTC)",
+    "den {n} april kl. {n} (UTC)": "{} April at {} (UTC)", "den {n} maj kl. {n} (UTC)": "{} May at {} (UTC)",
+    "den {n} juni kl. {n} (UTC)": "{} June at {} (UTC)", "den {n} juli kl. {n} (UTC)": "{} July at {} (UTC)",
+    "den {n} augusti kl. {n} (UTC)": "{} August at {} (UTC)", "den {n} september kl. {n} (UTC)": "{} September at {} (UTC)",
+    "hemkallad till Poljarnyj för skott mot stabens order: en ny båt i världen tidigast {}. "
+    "Två gånger på ett dygn spärrar er från servern ett dygn":
+        "recalled to Polyarny for firing against the staff's orders: a new boat in the world {} at the earliest. "
+        "Twice in one day bars you from the server for a day",
 }

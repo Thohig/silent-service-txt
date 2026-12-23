@@ -69,6 +69,11 @@ def _frasernas(tree: ast.Module) -> set[int]:
         med -= bort
 
 
+def _till_spelaren(n: ast.Raise) -> bool:
+    """Lobbyns nej når spelaren (`LobbyError`); andra undantag är för den som felsöker."""
+    return isinstance(n.exc, ast.Call) and getattr(n.exc.func, "id", "") == "LobbyError"
+
+
 def python_text(p: Path) -> list[tuple[int, str]]:
     tree = ast.parse(p.read_text(encoding="utf-8"))
     bort = _frasernas(tree)
@@ -83,7 +88,7 @@ def python_text(p: Path) -> list[tuple[int, str]]:
                 bort.add(id(v))
                 if isinstance(v, ast.FormattedValue) and v.format_spec is not None:
                     bort |= {id(x) for x in ast.walk(v.format_spec)}
-        elif isinstance(n, (ast.Raise, ast.Assert)):
+        elif isinstance(n, ast.Assert) or isinstance(n, ast.Raise) and not _till_spelaren(n):
             bort |= {id(x) for x in ast.walk(n)}
         elif isinstance(n, ast.Call):
             f = getattr(n.func, "attr", None) or getattr(n.func, "id", "")
@@ -104,12 +109,14 @@ def python_text(p: Path) -> list[tuple[int, str]]:
 
 def synlig(s: str) -> bool:
     """Ser strängen ut som text för spelaren? Inte nycklar, vägar, mönster och ryska."""
-    if RYSKA.search(s) or not ORD.search(s.replace("{}", " ")):
+    if not ORD.search(s.replace("{}", " ")):                 # också det som bara är ryska; ryska med svenska bredvid är text
         return False
+    if RYSKA.search(s):
+        return True
     if re.fullmatch(r"[\w.:-]*\{\}[\w.:{}-]*", s) and not re.search(r"[A-ZÅÄÖåäö]", s):
         return False                                    # "window{}": en nyckel
     if re.fullmatch(r"[\w./:*#%@-]+", s) and not re.search(r"[åäöÅÄÖ]", s):
-        return bool(re.fullmatch(r"[A-ZÅÄÖ][a-zåäö]{2,}\.?", s))    # ett ord med stor bokstav: en etikett
+        return bool(re.fullmatch(r"[A-ZÅÄÖ](?:[a-zåäö]+|[A-ZÅÄÖ]+)\.?", s))    # stor bokstav eller versaler: en etikett
     return not re.search(r"\(\?|\\[dwsb]|\[\^|^[-\w]+(=|/)|^#|^sim[.:]", s)
 
 

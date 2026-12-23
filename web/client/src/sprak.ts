@@ -52,6 +52,16 @@ export function T(s: string): string {
   return bok === null || s === "" ? s : bok.tr(s);
 }
 
+/** Ett ord som heter olika på engelska efter var det står ("Drift": framdrivningen, eller bäringens). */
+export function Ti(s: string, sammanhang: string): string {
+  return bok === null ? s : bok.tr(`${s}|${sammanhang}`);
+}
+
+/** Kaptenens order som loggen visar den: en knapps svenska order på spelarens språk, det han skrivit själv som det står. */
+export function ordern(s: string): string {
+  return bok?.kan(s) ? bok.tr(s) : s;
+}
+
 /** Ett citat med språkets citattecken. */
 export function citat(s: string): string {
   return bok === null ? `»${s}«` : `“${s}”`;

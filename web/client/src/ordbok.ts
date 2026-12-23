@@ -1,19 +1,21 @@
 // Den engelska ordboken i klienten, samma regler som sim/en/ordbok.py (provvärdena i test/ord.en.prov.json håller dem lika).
 // Ett eget skript, ordbok.js (bygg.mjs): hämtas med ord.en.json bara av den som spelar på engelska (main.ts).
 const HAL = /\{([a-z]?)\}/;
+const TYP: Record<string, string> = { n: "(-?\\d(?:[\\d.,:]| (?=\\d{3}(?!\\d)))*)", b: "([A-ZÅÄÖ]{1,3}-?\\d+)", k: "([A-Z0-9]{2,8})" };   // ett tal, en beteckning, ett rums kod
+const TUSENTAL = /^[1-9]\d{0,2}(?: \d{3})+$/;
 const KOMMA = /(?<=\d),(?=\d)/g;
 const BOKSTAV = /\p{L}/u;
 const KOD = /^(?=.*\d)[A-ZА-Я0-9.-]+$/;
 const ROMERSK = /^[IVX]+$/;                        // avdelningarnas nummer, inte "i" och "vi"
 const RYSKA = /^(?=[^]*[А-Яа-яЁё])[^A-Za-zÅÄÖåäö]+$/;
-const DELARE = ["\n", " · ", "; ", ". ", "! ", "? ", ": ", " – ", ", ", " och "];
+const DELARE = ["\n", "   ", " · ", "; ", ". ", "! ", "? ", ": ", " – ", ", ", " och "];
 const STYCKE = /\n(?=\s*\n|\d+\. |[A-ZÅÄÖ][A-ZÅÄÖ ]{2,24}[:,] |SLUT\b)/;
 const MINNE = 8192;
 
 type Svar = readonly [string, boolean];             // texten, och om allt i den fanns
 
 function tal(s: string): string {
-  return s.replace(KOMMA, ".");
+  return TUSENTAL.test(s) ? s.replace(/ /g, ",") : s.replace(KOMMA, ".");
 }
 
 function storBokstav(s: string): string {
@@ -22,13 +24,13 @@ function storBokstav(s: string): string {
 
 export class Ordbok {
   private hela = new Map<string, string>();
-  private monster: { ankare: string; rx: RegExp; en: string }[] = [];
+  private monster: { ankare: string; rx: RegExp; en: string; raa: boolean[] }[] = [];
   private minne = new Map<string, Svar>();
   /** Texterna som inte finns i ordboken: `k114Ordbok.saknade` i webbläsarens konsol, när något står på svenska. */
   readonly saknade = new Set<string>();
 
   constructor(ord: Record<string, string>) {
-    const m: { ankare: string; rx: RegExp; en: string; egen: number; n: number; kalla: string }[] = [];
+    const m: { ankare: string; rx: RegExp; en: string; raa: boolean[]; egen: number; n: number; kalla: string }[] = [];
     for (const [sv, en] of Object.entries(ord)) {
       if (!HAL.test(sv)) {
         this.hela.set(sv, en);
@@ -37,8 +39,9 @@ export class Ordbok {
       const bitar = sv.split(HAL);                  // text, typ, text, typ, text …
       const text = bitar.filter((_, i) => i % 2 === 0);
       const kalla = bitar.map((b, i) => (i % 2 === 0 ? b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-        : b === "n" ? "(-?\\d[\\d.,:]*)" : "([^]+?)")).join("");
+        : TYP[b!] ?? "([^]+?)")).join("");
       m.push({ ankare: text.reduce((a, b) => (b.length > a.length ? b : a), ""), rx: new RegExp(`^${kalla}$`), en,
+        raa: bitar.filter((_, i) => i % 2 === 1).map((b) => b === "k"),
         egen: text.reduce((a, b) => a + b.length, 0), n: (bitar.length - 1) / 2, kalla: sv });
     }
     this.monster = m.sort((a, b) => b.egen - a.egen || a.n - b.n || (a.kalla < b.kalla ? -1 : a.kalla > b.kalla ? 1 : 0));
@@ -78,6 +81,7 @@ export class Ordbok {
     if (hel !== null) return [hel, true];
     if (text.startsWith("· ")) return this.punkten(text, "· ", "");
     if (text.endsWith(" ·")) return this.punkten(text, "", " ·");
+    if (text.length === 1) return [text, true];       // ett tecken på kortet eller i loggen: "P", "Ö"
     if (text.includes("\n")) return this.dokument(text);
     const halv = this.monstret(text);                 // ett mönster som har allt; annars delarna först
     if (halv?.[1]) return halv;
@@ -129,12 +133,12 @@ export class Ordbok {
   private monstret(text: string): Svar | null {
     const lagt = text[0]!.toLowerCase() + text.slice(1);
     let basta: Svar | null = null;
-    for (const { ankare, rx, en } of this.monster) {
+    for (const { ankare, rx, en, raa } of this.monster) {
       let m = text.includes(ankare) ? rx.exec(text) : null;
       const stor = !m && lagt !== text && lagt.includes(ankare);
       if (stor) m = rx.exec(lagt);
       if (!m) continue;
-      const varden = m.slice(1).map((g) => this.sla(g));
+      const varden = m.slice(1).map((g, i): Svar => (raa[i] ? [g, true] : this.sla(g)));
       let nasta = 0;
       let ut = en.replace(/\{(\d?)\}/g, (_, i: string) => varden[i ? Number(i) : nasta++]![0]);
       if (stor) ut = storBokstav(ut);

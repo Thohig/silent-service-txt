@@ -13,7 +13,8 @@ const FORSTA = ORD.meny.uppdrag[0]!.varianter[0]!;             // i utvecklingsl
 const HAV = ORD.meny.omraden[0]!;
 
 /** Hämtas inte med startsidan: konturerna när spelet börjar, engelskan bara av den som spelar på engelska. */
-const SENARE = new Set(["siluetter.json", "ord.en.json", "ordbok.js"]);
+const SENARE = new Set(["siluetter.json", "ord.en.json", "ordbok.js",
+  "social-preview.png"]);     // bara länkens bild (og:image): sidan hämtar den aldrig, så den är inte klientens storlek
 
 /** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten).
  * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen, och fartygens konturer

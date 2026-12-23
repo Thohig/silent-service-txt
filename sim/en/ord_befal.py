@@ -91,7 +91,7 @@ ORD: dict[str, str] = {
     "fiende i närheten": "enemy nearby",
 
     # --- avdelningarna (sim/rooms.py, engine_room.py, tower.py) -------------------------
-    "avdelningarna är 1–{n} och tornet": "the compartments are 1–{} and the sail",
+    "avdelningarna är 1–{n} och tornet": "the compartments are 1–{} and the tower",
     "Längst förut. Tuberna i två rader, durken fet av olja.":
         "Farthest forward. The tubes in two rows, the deck greasy with oil.",
     "Kojerna i tre våningar, gardinerna fördragna. Längst in mässen med sitt bord.":

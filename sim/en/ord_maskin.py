@@ -36,7 +36,7 @@ ORD: dict[str, str] = {
     "i drift": "on line", "snabbstoppad": "scrammed", "avställd": "shut down", "under uppstart": "starting up",
     "klar om {n} min": "ready in {} min", "framdrivning": "propulsion", "elmotor (smyg)": "electric motor (creep)",
     "högst {n} kn": "max {} kn", "tryckluft": "HP air", "förbrukad": "spent", "skrov": "hull",
-    "{n} ton ombord": "{} tons aboard", "torrt": "dry", "koldioxid": "carbon dioxide",
+    "1 ton ombord": "1 ton aboard", "{n} ton ombord": "{} tons aboard", "torrt": "dry", "koldioxid": "carbon dioxide",
     "besvärande": "irritating", "tät": "dense", "mycket tät": "very dense", "livsfarlig": "deadly",
     "ventilerar": "ventilating", "pågår": "under way", "läckor": "leaks", "t/min": "t/min",
     **{f"{r} {{n}}": f"{r} {{}}" for r in ROMERSKA}, **{f"{r} {{n}} t/min": f"{r} {{}} t/min" for r in ROMERSKA},

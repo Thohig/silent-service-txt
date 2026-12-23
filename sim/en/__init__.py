@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import importlib
+import re
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Callable
 
@@ -82,30 +83,49 @@ def formulera(r: Report) -> None:
 
 
 def _stympat(text: str, spel: Any) -> str:
-    """Ett stympat telegram (`radio.common.garble`): originalet hos radion på engelska, utan samma ord. Ett ord eller en
-    siffra som bruset tog är borta också på engelska; annars det som står på samma plats i meningen (men aldrig en siffra
-    som hörs på svenska). Bara det färdiga går till klienten."""
-    ord_ = text.split(" ")
-    radio = next((st for st in spel.stations if hasattr(st, "_pending_texts")), None)
-    for hel in radio._pending_texts(upto=len(radio.messages)) if radio else ():
-        o = hel.split(" ")
-        if len(o) != len(ord_) or not all(a == b or set(a) == {"░"} for a, b in zip(ord_, o)):
+    """Ett stympat telegram (`radio.common.garble`) på engelska: originalet hos radion, utan samma ord. Orden hittas med
+    `telegramord.py`; siffror och namn som de står. Det ordet inte har på engelska (att, en) lämnar inget efter sig. Bara det
+    färdiga går till klienten."""
+    hel = next((h for st in spel.stations if (h := getattr(st, "_garbled_whole", {}).get(text))), None)
+    if hel is None:                     # originalet borta: inget gissas
+        return re.sub(r"[^\s░]+", lambda m: "░" * len(m[0]), text)
+    en = tr(hel)
+    traffar = list(re.finditer(r"\S+", en))
+    bara = [m[0].strip(".,:;()?!").upper() for m in traffar]
+    n = len(hel.split(" "))
+    borta: set[int] = set()
+    for i, (w, o) in enumerate(zip(text.split(" "), hel.split(" "))):
+        if w == o:
             continue
-        en = tr(hel).split(" ")
-        bara = [w.strip(".,:;()\n").upper() for w in en]
-        borta: set[int] = set()
-        for i, w in enumerate(ord_):
-            if set(w) != {"░"}:
-                continue
-            nara = sorted(range(len(en)), key=lambda j: abs(j / len(en) - i / len(ord_)))
-            samma = [next((j for j in nara if j not in borta and bara[j] == d), None)
-                     for d in tr(o[i].strip(".,:;()\n")).upper().split(" ")]
-            if any(j is not None for j in samma):
-                borta.update(j for j in samma if j is not None)
-            elif (j := next((j for j in nara if j not in borta and not any(c.isdigit() for c in en[j])), None)) is not None:
-                borta.add(j)
-        return " ".join("\n".join("░" * len(r) for r in w.split("\n")) if i in borta else w for i, w in enumerate(en))
-    return "\n".join("░" * len(r) if any("å" <= c.lower() <= "ö" for c in r) else r for r in tr(text).split("\n"))
+        for d in o.split("\n"):
+            borta.update(_samma_ord(d.strip(".,:;()?!").upper(), bara, i / n, borta))
+    if not borta and traffar:           # bara småord utan motsvarighet: något ska ändå märkas av bruset
+        i = next(i for i, (w, o) in enumerate(zip(text.split(" "), hel.split(" "))) if w != o)
+        kvar = [j for j, w in enumerate(bara) if not any(c.isdigit() for c in w)] or [0]
+        borta.add(min(kvar, key=lambda j: abs(j / len(bara) - i / n)))
+    for j in sorted(borta, reverse=True):
+        m = traffar[j]
+        en = en[:m.start()] + "░" * len(m[0]) + en[m.end():]
+    return en
+
+
+def _samma_ord(svenskt: str, engelska: list[str], lage: float, tagna: set[int]) -> tuple[int, ...]:
+    """Platserna där det svenska ordet står i den engelska texten, närmast samma läge i meningen (0–1)."""
+    from .telegramord import engelska as slag
+    if not svenskt:
+        return ()
+    prov = [((svenskt,), True), *((alt, False) for alt in slag(svenskt) or ())]
+    if not any(c.isalpha() for c in svenskt):
+        prov = prov[:1]
+        prov.append(((tr(svenskt),), True))                      # decimalkommat
+    for alt, exakt in prov:
+        platser = [j for j in range(len(engelska) - len(alt) + 1)
+                   if not tagna & set(range(j, j + len(alt)))
+                   and all(engelska[j + k] == a if exakt else engelska[j + k].startswith(a) for k, a in enumerate(alt))]
+        if platser:
+            j = min(platser, key=lambda j: abs(j / len(engelska) - lage))
+            return tuple(range(j, j + len(alt)))
+    return ()
 
 
 class Tolk:

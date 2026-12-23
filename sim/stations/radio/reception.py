@@ -105,6 +105,7 @@ class ReceptionMixin:
         what = " och ".join(parts) or None
         d = {"why": why, "what": what, "telegram": "?", "telegram_kind": "telegram",
              "text": garble(text, self.game.rng_for("radio"))}
+        self._garbled_whole = dict([*self._garbled_whole.items(), (d["text"], text)][-2:])
         if what:
             self.suggest("garbled", "radio.garbled", d, order=what, cooldown=300)
         else:

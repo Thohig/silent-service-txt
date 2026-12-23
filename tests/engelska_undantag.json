@@ -15,6 +15,7 @@
   "ljud ping"
  ],
  "sim/air.py": [
+  "MAD",
   "aktiv boj",
   "passiv boj"
  ],
@@ -59,9 +60,9 @@
   "OM ERT LÄGE KL 7",
   "RAPPORTERA INTE FÖRRÄN NI ÄR FRAMME.",
   "RAPPORTERAR KL 7",
+  "TRANSPORTFARTYG",
   "inställd",
   "jaktubåt",
-  "sänkt",
   "vänd"
  ],
  "sim/collision.py": [
@@ -74,6 +75,7 @@
   "rör"
  ],
  "sim/durak.py": [
+  "Kn",
   "försvar",
   "lägg på",
   "vänta"
@@ -91,9 +93,6 @@
   "två",
   "åtta"
  ],
- "sim/harbor.py": [
-  "nät"
- ],
  "sim/headquarters.py": [
   "DET 7.",
   "FRÅN ER",
@@ -107,6 +106,7 @@
   "Mk 44 (målsökande, från helikopter)"
  ],
  "sim/ice.py": [
+  "ICE",
   "rör"
  ],
  "sim/knowledge.py": [
@@ -123,10 +123,12 @@
   "[a-zåäö]{3,}"
  ],
  "sim/overfart.py": [
+  "NE",
   "genom 7.",
   "världen"
  ],
  "sim/ownship.py": [
+  "OWN",
   "rör"
  ],
  "sim/patrol_report.py": [
@@ -171,16 +173,30 @@
   "vi sköt"
  ],
  "sim/periscope.py": [
-  "grön",
-  "röd",
   "överbyggnad"
  ],
  "sim/phrases.py": [
   "[ja"
  ],
+ "sim/russian.py": [
+  "SET"
+ ],
+ "sim/scenario/clyde.py": [
+  "SSBN"
+ ],
+ "sim/scenario/duell_ovning.py": [
+  "OWN"
+ ],
+ "sim/scenario/hamnen.py": [
+  "OWN"
+ ],
+ "sim/scenario/svansen.py": [
+  "PAT"
+ ],
  "sim/scenario/varld.py": [
   "Kriget har pågått i en vecka",
   "OCH",
+  "OWN",
   "Staben kallar hem alla båtar i alla hav, 7 i 7 med dem",
   "Världen börjar om den 7, i 7.",
   "norr om Kuba",
@@ -194,9 +210,6 @@
  ],
  "sim/seabed.py": [
   "rör"
- ],
- "sim/sonar_view.py": [
-  "drar 7 7°/min"
  ],
  "sim/stations/__init__.py": [
   "Station"
@@ -337,7 +350,9 @@
   "mycket stark"
  ],
  "sim/stations/plot.py": [
-  "(7 min)"
+  "(7 min)",
+  "BP",
+  "PP"
  ],
  "sim/stations/radio/phrases.py": [
   "begäran om ett nytt område",
@@ -386,14 +401,16 @@
  "sim/stations/torpedo_room/wire.py": [
   "längd"
  ],
+ "sim/subpatrol.py": [
+  "PAT"
+ ],
  "sim/theatre.py": [
   "FIENTLIGA FARTYG TILL ANKARS 7, BEVAKADE AV 7",
   "KL 7 CIRKA 7 SJÖMIL 7 7",
   "KONVOJ MED TRUPPTRANSPORTER OCH TANKER UNDER ESKORT 7",
   "LANDSTIGNINGSSTYRKA UNDER ESKORT 7",
   "OM ER",
-  "inställd",
-  "sänkt"
+  "inställd"
  ],
  "sim/uppdrag.py": [
   "AMERIKANSKA JAGARE BEVAKAR 7",
@@ -418,6 +435,9 @@
   "båtar",
   "båtar i världen"
  ],
+ "server/lobby.py": [
+  "ACDEFHJKLMNPRTUVWXY"
+ ],
  "server/omrade.py": [
   ",\"sea\":",
   "sparfilen har fel form"
@@ -432,9 +452,6 @@
  "web/client/src/anslutning.ts": [
   "Omplacerad från",
   "ni har redan en båt i"
- ],
- "web/client/src/format.ts": [
-  "drar 7 7°/min"
  ],
  "web/client/src/kortfil.ts": [
   "Mark",
@@ -483,6 +500,9 @@
  ],
  "web/client/src/mobil/kontakter.ts": [
   "kontakt slag-777"
+ ],
+ "web/client/src/mobil/skarm.ts": [
+  "TABLE"
  ],
  "web/client/src/orderrad.ts": [
   "Enter",
@@ -546,7 +566,6 @@
   "rad kapten"
  ],
  "web/client/src/vyer/oversikt.ts": [
-  "7°/min",
   "Line"
  ],
  "web/client/src/vyer/profilritning.ts": [
@@ -557,9 +576,7 @@
  ],
  "web/client/src/vyer/remsor.ts": [
   "inställd",
-  "inställd vid hemkallelsen",
   "och",
-  "sänkt",
   "sänkta",
   "sänkta fartyg",
   "utlöst av 7 (skarpa skott",
@@ -574,8 +591,7 @@
   "Flooding"
  ],
  "web/client/src/vyer/sonar.ts": [
-  "mellanslag 7 i mitten",
-  "till"
+  "mellanslag 7 i mitten"
  ],
  "web/client/src/vyer/systemtavla.ts": [
   "Compartment",
@@ -593,9 +609,6 @@
   "nej avslår.7"
  ],
  "web/client/src/vyer/utsiktritning.ts": [
-  "grön",
-  "nät",
-  "röd",
   "url(#7)",
   "överbyggnad"
  ],

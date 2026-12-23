@@ -215,6 +215,10 @@ class Seat:
         """Språket kaptenen valt (`sprak` i klientens första meddelande); okänt eller inget är svenska. Rör bara
         texten på väg till klienten."""
         self.tolk = Tolk(self.host) if giltigt(sprak) == "en" else None
+        registry = self.host.game.registry
+        if registry.engelska != (self.tolk is not None):        # gissningen är spelets: uppspelningen behöver veta det
+            registry.engelska = self.tolk is not None
+            self.room.record(self.n, "sprak", "en" if registry.engelska else "sv")
 
     def handle(self, line: str) -> None:
         """Ett meddelande från klienten. Bara order: klockan och vyerna är rummets."""

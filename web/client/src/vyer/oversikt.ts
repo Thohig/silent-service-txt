@@ -8,6 +8,7 @@ import { el, svg } from "../dom";
 import { kn, kurs, kvalitet, nm } from "../format";
 import ORD from "../ord.json";
 import type { Spel } from "../spel";
+import { ra, Ti } from "../sprak";
 import { ritaMatare } from "./central";
 import { type Klass, repeater } from "./instrument";
 import { autoDjup, autoTid, DJUPSKALOR, kandBotten, nivaer, HOGER_PX, KOLUMN_PX, LJUD_PX, ProfilRam, ritaProfil, TID_PX, TIDSSKALOR,
@@ -54,7 +55,7 @@ export function kontaktCeller(r: ContactRow): string[] {
   const klass = r.classification.split(",")[0]!.trim();
   let drift = "";
   if (!r.held) drift = "tappad";
-  else if (r.drift !== null) drift = Math.abs(r.drift) < DRIFT_STILLA ? "stilla"
+  else if (r.drift !== null) drift = Math.abs(r.drift) < DRIFT_STILLA ? Ti("stilla", "baring")
     : `${r.drift > 0 ? "▸" : "◂"} ${nm(Math.abs(r.drift))}°/min`;
   let avstand = r.range_nm !== null ? `${nm(r.range_nm)} nm` : "";
   if (r.range_nm === null && r.bearing_age_s >= 60) avstand = `bäring ${Math.floor(r.bearing_age_s / 60)} min`;
@@ -250,7 +251,7 @@ export class Tavla {
 export class Oversikt {
   readonly el = el("section", "oversikt");
   private kortEl = el("tbody");
-  private tabell = el("table", "kontakter", el("thead", "", el("tr", "", ...KOLUMNER.map((k) => el("th", "", k)))), this.kortEl);
+  private tabell = el("table", "kontakter", el("thead", "", el("tr", "", ...KOLUMNER.map((k) => el("th", "", k === "Drift" ? ra(Ti(k, "baring")) : k)))), this.kortEl);
   private tomEl = el("p", "tom", "inga kontakter");
   private lageEl = el("div", "laget");
   readonly kort = new Minikort();
