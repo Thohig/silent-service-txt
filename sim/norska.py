@@ -33,7 +33,9 @@ NORSKA_KINDS = (TAIL, DUEL, EXERCISE)
 AREA = "norska"
 TAIL_MAX_S = 3 * 3600
 TAIL_EVERY_S = 3 * 3600
-TAIL_ATTACK_MIN = (25, 35)      # i krig, efter ordern: scenariots 12–16 räcker inte för att höra om den och skaka av den (ja-boten sänkt i 7 av 16)
+# i krig, efter ordern: scenariots 12–16 räcker inte för att höra om den och skaka av den (ja-boten sänkt i 7 av 16), och fri blir
+# man i krig först efter 35 tysta minuter (`tail.FREE_WAR_S`): med 25–35 förlorade den 9 av 48, med 40–50 5 av 48
+TAIL_ATTACK_MIN = (40, 50)
 DUEL_MAX_S = 3 * 3600
 DUEL_SIGMA_NM = 1.0
 DUEL_BOX_NM = 2.0               # upplägget har ± 4: den hörs på 1,5 och hittades då i 5 av 16 (ja-boten, fred och kris)

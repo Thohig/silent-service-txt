@@ -579,6 +579,12 @@ Uppdragen var för sig (`norska_uppdrag.py`, ja-boten):
 Övningsduellen kunde inte ges i 11 av 16 frön: de två båtarna låg längre isär än 24 nm. Världsoraklet (`varldsorakel.py hav=norska`, fyra båtar som
 vilar och går in igen, 8 h, frön 1–4): inga larm.
 
+**Efter granskningens rättelser (2026-12-23, ordern dras inte tillbaka före tillfället):** hur ofta uppdragen når båten i krig (ja-boten, 12 h, frön
+33–48), före ⇒ efter: duellen 5 ⇒ 15 (indragna 10 ⇒ 0), svansen 1 ⇒ 7 (8 ⇒ 0), följ 3 ⇒ 3 (11 ⇒ 3), bevakning 21 ⇒ 9; förlorade 1 ⇒ 1 av 16.
+Svansens frist i krig 25–35 ⇒ 40–50 min: förlorade 5 ⇒ 3 av 24 (frön 41–64) och 4 ⇒ 2 av 24 (nya, 65–88). Duellen i krig: 12 av 24 rapporterade,
+0 förlorade (frön 41–64). Takten med ja-boten: fred 0,2 / 1,4 / 8,3, kris 0,2 / 1,5 / 9,0 (frön 1–8), krig 0,3 / 1,7 / 7,2 (frön 1–16, 1 förlorad).
+Tabellerna ovan och riktmärket nedan är från före rättelserna.
+
 Världens riktmärke för Norska havet (`varld.py riktmärke timmar=24 scenario=norska-varld`, frön 1–8): i luckor > 30 min passiv 89 %, ja-boten 29 %,
 verktygsboten 18 %; vägd lucka 297, 27 och 16 min; förlorade 1, 0 och 0 av 8.
 
