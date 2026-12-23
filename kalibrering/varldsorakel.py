@@ -135,9 +135,9 @@ class WorldOrakel:
     `attach(n)` för varje spel (också nya båtar efter `renew`); `after_step()` efter varje sekund havet gått;
     `larm` är listan (dict: typ, båt, t, klocka, text, sammanhang)."""
 
-    def __init__(self, room: Room, log=None, context: int = 8, says_yes: bool = False):
+    def __init__(self, room: Room, log=None, context: int = 8):
         self.room = room
-        self.says_yes = says_yes
+        self.yes: set[int] = set()              # platserna vars kapten säger ja till allt; starpom följer alltid råden
         self.log = log
         self.context = context
         self.larm: list[dict] = []
@@ -173,7 +173,7 @@ class WorldOrakel:
         g = self.room.games[n]
         bid = g.boat.id
         self.recent[bid] = deque(maxlen=self.context)
-        self.orakel[bid] = BoatOrakel(g, context=self.context, says_yes=self.says_yes, ids_too=False)
+        self.orakel[bid] = BoatOrakel(g, context=self.context, says_yes=False, ids_too=False)
         g.bus.subscribe(ReportDelivered, _OnReport(self, g))
         self._learn_ids()
 
@@ -265,6 +265,7 @@ class WorldOrakel:
                     self.flag("hör_sig_själv", bid, f"sonar har {sensor.designation_of(bid)} på båten själv", key="")
             # regel 7
             if not g.over and not resting:
+                self.orakel[bid].says_yes = seat.who == "starpom" or n in self.yes
                 self.orakel[bid].tick()
         # regel 5
         if w.sea_end is not None and t >= w.sea_end + GRACE and \
@@ -366,7 +367,7 @@ def run(args) -> dict:
         log = open(OUT / mode / f"{area or 'karibien'}{boats}b-{seed}.jsonl", "w")
     room = build_room(seed, boats, area, phase)
     plan = random.Random(f"plan:{seed}")
-    orakel = WorldOrakel(room, log, says_yes=bot == "ja" and not sessions)
+    orakel = WorldOrakel(room, log)
     w = room.games[0].world
     bots = [make_bot(bot, k) for k in range(boats)]
     switch = [plan.randint(*ONLINE_S) for _ in range(boats)]    # nästa byte (världens tid)
@@ -460,6 +461,7 @@ def run(args) -> dict:
             room.advance(1.0 / scale)
             if w.time == t0:
                 continue
+            orakel.yes = {n for n, (_, name) in enumerate(bots) if name == "ja"}
             orakel.after_step()
             for n, seat in enumerate(room.seats):
                 g = room.games[n]

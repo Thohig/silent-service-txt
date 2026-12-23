@@ -262,10 +262,15 @@ PLANNED: tuple[tuple[str, str, str], ...] = (
     ("djup", "nav.suggest.up", "radio.suggest.leave"), ("djup", "radio.", "radio.suggest.leave"),      # uppe, klart, och därifrån
     ("djup", "", "sonar.suggest.depth_change"),                                 # de pingar oss: ett nytt läge
     ("kurs", "sonar.baffles.", "nav.suggest.area"),                             # kanten av havet kommer när den kommer
+    ("kurs", "", "nav.suggest.shoal_turn"),                                     # grundet också
+    ("kurs", "plot.suggest", "plot.suggest"),                                   # nästa ben i sicksacken
     ("djup", "", "radio.prewarn"), ("djup", "", "radio.clear"), ("djup", "", "radio.closing"),      # klockan: sambandstillfället
     ("djup", "radio.", "nav.suggest.resume"), ("djup", "radio.suggest.leave", "nav.suggest.up"),
     ("fart", "eng.suggest.cavitation", "eng.suggest.sprint"),                   # djupare kaviterar vi inte i den farten
 )
+# råden som svarar på en fara (`fara_utan_råd`): undan, ned, tyst eller skenmål. Alla andra råd räknas inte
+ANSWERS = ("sonar.suggest.depth_change", "sonar.suggest.evade", "sonar.suggest.spoil", "sonar.suggest.layer", "off.suggest.evade",
+           "off.suggest.down", "eng.suggest.sprint", "eng.suggest.creep", "torp.suggest.decoy")
 WAIT_S = 1200                   # ett följt råd om sambandet: så länge får båten ligga still och vänta på det
 _ID = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?")
 _DESIGNATION = re.compile(r"^S-\d+$")
@@ -289,14 +294,14 @@ class HavsOrakel(Orakel):
     def __init__(self, game, context: int = 8, says_yes: bool = True, ids_too: bool = True):
         super().__init__(game, context)
         self.says_yes, self.ids_too = says_yes, ids_too
-        self.warn_s = WARN_S if says_yes else 2 * WARN_S        # den som inte lyssnar hör varningen glesare
         self.entered_t = game.now
         self.still_t: int | None = None
         self.wait_until = -10**9                # … väntar på sambandet
         self.own_stop = False                   # kaptenen har själv beordrat fart 0
         self.followed: dict[str, tuple] = {}    # axeln → (tid, före, efter, rådets typ) för det senast följda rådet
         self.advice: dict[str, tuple] = {}      # axeln → (tid, åt vilket håll, typ, order) för det senast givna rådet
-        self.advised_t = -10**9                 # när ett råd senast kom (eller följdes)
+        self.answered_t = -10**9                # när ett råd som svarar på en fara (`ANSWERS`) senast kom
+        self.evaded_t = -10**9                  # när båten senast fick order djupare eller upp i språngfart
         self.reason_t = -10**9                  # när något senast hände som kan ändra ett råd
         self.same: dict[tuple[str, str], list[int]] = {}
         self.accepted: dict[tuple[str, str], int] = {}
@@ -312,6 +317,11 @@ class HavsOrakel(Orakel):
         self.charge_t = -10**9
         game.bus.subscribe(OrderIssued, self._ordered)
         game.bus.subscribe(ChargeHeard, self._charge)
+
+    @property
+    def warn_s(self) -> int:
+        """Den som inte lyssnar hör varningen glesare. `says_yes` byts under spelet när befälet gör det (`varldsorakel.py`)."""
+        return WARN_S if self.says_yes else 2 * WARN_S
 
     def _may_nag(self, type_: str, order: str) -> bool:
         """En kapten som säger nej (eller tiger) med land, grund eller pingar över sig ska få höra det igen; varje öppning i
@@ -383,7 +393,8 @@ class HavsOrakel(Orakel):
 
     def _advice(self, r, order: str) -> None:
         g, key = self.g, (r.type, order)
-        self.advised_t = g.now
+        if r.type.startswith(ANSWERS):
+            self.answered_t = g.now
         self.pending = key
         self._possible(r, order)
         # samma råd igen fast kaptenen sagt ja till det förra
@@ -456,6 +467,8 @@ class HavsOrakel(Orakel):
         if axis is None:
             return
         name, new = axis[0], getattr(e.order, axis[1])
+        if name == "djup" and new >= g.boat.state.depth + 20 or name == "fart" and new >= 18 and not getattr(e.order, "astern", False):
+            self.evaded_t = g.now
         if name == "fart":
             self.own_stop = new == 0 and not followed
             new = -new if getattr(e.order, "astern", False) else new
@@ -579,7 +592,7 @@ class HavsOrakel(Orakel):
                 continue
             if what == "jagare" and not self.says_yes:           # tiger han eller säger nej glesas råden ut: bara torpeden och bomberna
                 del self.danger[what]
-            elif self.advised_t >= t - (DANGER_S if what == "torped" else NEAR_S) or self._evading(what):
+            elif self.answered_t >= t - (DANGER_S if what == "torped" else NEAR_S) or self._evading(what, t):
                 del self.danger[what]
             elif now - t > DANGER_S:
                 del self.danger[what]
@@ -610,11 +623,11 @@ class HavsOrakel(Orakel):
         tr = self.g.knowledge.track(d) if d else None
         return tr is not None and tr.held
 
-    def _evading(self, what: str) -> bool:
-        """Båten undviker redan: på väg ned, djupt, springer, eller (en jagare) tyst under skiktet."""
+    def _evading(self, what: str, since: int) -> bool:
+        """Båten undviker: order djupare eller språng sedan faran började, eller (en jagare) tyst under skiktet."""
         o, layer = self.g.boat.state, getattr(self.g.world.env.profile, "layer_depth", None)
         return what == "jagare" and layer is not None and o.depth > layer and o.ordered_speed <= 6 or \
-            o.ordered_depth > o.depth + 20 or o.ordered_depth >= 150 or o.ordered_speed >= 18
+            self.evaded_t >= since
 
 
 def _val(x) -> str:

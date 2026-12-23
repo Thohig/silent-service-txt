@@ -14,10 +14,10 @@ _spec.loader.exec_module(bygg)
 
 
 def test_the_log_is_in_step():
-    """Det byggda är precis vad filerna säger. En post som väntar på hopslagningen är som det ska på en gren; en pull request
-    mot main ska ha den inbyggd."""
+    """Det byggda är precis vad filerna säger. En post som väntar på hopslagningen är som det ska på en gren; main och en pull
+    request dit ska ha den inbyggd."""
     left = bygg.waiting()
-    if os.environ.get("GITHUB_BASE_REF") == "main":
+    if os.environ.get("GITHUB_BASE_REF") == "main" or os.environ.get("GITHUB_REF") == "refs/heads/main":
         assert not left, "kör python3 docs/andringar/bygg.py och ta med docs/ANDRINGAR.md"
     elif left:
         warnings.warn(f"{len(left)} poster i docs/andringar/ byggs in vid hopslagningen: python3 docs/andringar/bygg.py")
@@ -117,12 +117,35 @@ def two_branches_again(repo, by_hand) -> int:
 
 
 def test_both_built_anyway(docs):
-    """Har båda byggt loggen, mot reglerna: `merge=union` i .gitattributes ger ingen krock, och en ombyggnad ger rätt logg."""
-    (docs.parent / ".gitattributes").write_text((ROOT / ".gitattributes").read_text())
-
+    """Har båda byggt loggen, mot reglerna: git säger till (ingen rad försvinner tyst), och ena sidan ombyggd ger rätt logg."""
     def with_post(name):
         return lambda: (post(docs, name), bygg.build(docs))
-    assert two_branches(docs.parent, with_post("2026-12-24-ett"), with_post("2026-12-25-tva")) == 0
+    assert two_branches(docs.parent, with_post("2026-12-24-ett"), with_post("2026-12-25-tva")) != 0
+    with pytest.raises(bygg.Fel):
+        bygg.waiting(docs)
+    git(docs.parent, "checkout", "--ours", "docs/ANDRINGAR.md")
     bygg.build(docs)
     assert bygg.waiting(docs) == []
-    assert (docs / "ANDRINGAR.md").read_text().count("2026-12-25 – tva") == 1
+    text = (docs / "ANDRINGAR.md").read_text()
+    assert text.count("2026-12-24 – ett") == text.count("2026-12-25 – tva") == 1
+
+
+def test_the_log_is_never_merged_line_by_line():
+    """`merge=union` tappade tyst rader som två handskrivna poster hade gemensamma."""
+    out = git(ROOT, "check-attr", "merge", "--", "docs/ANDRINGAR.md").stdout
+    assert out.strip().endswith("unspecified")
+
+
+def test_a_built_post_can_get_a_new_heading(docs):
+    post(docs, "2026-12-24-a")
+    post(docs, "2026-12-24-b")
+    bygg.build(docs)
+    post(docs, "2026-12-24-a", "## 2026-12-24 – rättad\n\n- rad\n")
+    with pytest.raises(bygg.Fel, match="stämmer inte"):
+        bygg.waiting(docs)
+    assert bygg.build(docs) and bygg.waiting(docs) == []
+    text = (docs / "ANDRINGAR.md").read_text()
+    assert "– rättad" in text and "2026-12-24 – a" not in text
+    (docs / "andringar" / "2026-12-24-a.md").unlink()           # en borttagen fil: posten kastas inte tyst
+    with pytest.raises(bygg.Fel, match="2026-12-24-a.md"):
+        bygg.build(docs)

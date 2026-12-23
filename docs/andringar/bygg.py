@@ -4,8 +4,9 @@
     python3 docs/andringar/bygg.py --prova    # säg vilka poster som väntar och om något är fel, skriv inget
 
 En post är `ÅÅÅÅ-MM-DD-namn.md` och börjar med rubriken `## ÅÅÅÅ-MM-DD – Vad det gäller`, samma datum. Nyast först, samma dag i
-filnamnens ordning. En gren lägger till sin fil och rör aldrig `ANDRINGAR.md`: därför kan två grenar inte krocka. Den som slår
-ihop dem bygger. Allt under märket `SLUT` skrevs för hand till och med 2026-12-23 och rörs aldrig.
+filnamnens ordning. Filens namn är postens: rubriken och texten får rättas efteråt, bygg då om. En gren lägger till sin fil och rör aldrig `ANDRINGAR.md`: därför kan två grenar inte krocka. Den som slår
+ihop dem bygger. Krockar loggen ändå har någon byggt på sin gren: ta ena sidan hel (`git checkout --ours docs/ANDRINGAR.md`) och
+bygg om. Allt under märket `SLUT` skrevs för hand till och med 2026-12-23 och rörs aldrig.
 
 `tests/test_andringar.py` vaktar. Bara standardbiblioteket.
 """
@@ -19,6 +20,7 @@ DOCS = Path(__file__).resolve().parents[1]
 START = "<!-- posterna ur docs/andringar/, byggda av docs/andringar/bygg.py: ändra i filerna, inte här -->"
 SLUT = "<!-- slut på de byggda posterna; härunder orört -->"
 NAME = re.compile(r"^(\d{4}-\d\d-\d\d)-[a-z0-9][a-z0-9-]*\.md$")
+TAG = re.compile(r"^<!-- (\d{4}-\d\d-\d\d-[a-z0-9-]+\.md) -->$")
 HEAD = re.compile(r"^## (\d{4}-\d\d-\d\d) – \S")
 
 
@@ -53,17 +55,24 @@ def parts(text: str) -> tuple[str, str, str]:
     return text[:a], text[a:b].strip(), text[b:]
 
 
-def body(of: list[str]) -> str:
-    return "\n\n".join(of)
+def body(ps: dict[str, str]) -> str:
+    """Posterna under varandra, var och en med sitt filnamn i en kommentar över rubriken: så hittas en post vars rubrik rättats."""
+    return "\n\n".join(f"<!-- {n} -->\n{t}" for n, t in ps.items())
+
+
+def tags(built: str) -> tuple[list[str], list[str]]:
+    """Det byggda: filnamnen i kommentarerna, och rubrikerna som ingen kommentar står över (skrivna för hand)."""
+    lines = built.splitlines()
+    names = [m[1] for x in lines if (m := TAG.match(x))]
+    return names, [x for i, x in enumerate(lines) if x.startswith("## ") and not (i and TAG.match(lines[i - 1]))]
 
 
 def waiting(docs: Path = DOCS) -> list[str]:
     """Posterna som inte är inbyggda än. Fel om det byggda inte är precis vad skriptet skriver ur de andra."""
     ps = posts(docs)
     built = parts((docs / "ANDRINGAR.md").read_text(encoding="utf-8"))[1]
-    heads = set(re.findall(r"^## .*$", built, re.M))
-    inside = [n for n, t in ps.items() if t.splitlines()[0] in heads]
-    if built != body([ps[n] for n in inside]):
+    inside = set(tags(built)[0])
+    if built != body({n: t for n, t in ps.items() if n in inside}):
         raise Fel("docs/ANDRINGAR.md: det byggda stämmer inte med filerna i docs/andringar/ (en post skriven för hand, eller en "
                   "ändrad fil): lägg texten i en fil och kör python3 docs/andringar/bygg.py")
     return [n for n in ps if n not in inside]
@@ -74,11 +83,11 @@ def build(docs: Path = DOCS) -> bool:
     ps, log = posts(docs), docs / "ANDRINGAR.md"
     text = log.read_text(encoding="utf-8")
     before, built, after = parts(text)
-    known = {t.splitlines()[0] for t in ps.values()}
-    lost = [h for h in re.findall(r"^## .*$", built, re.M) if h not in known]
+    names, by_hand = tags(built)
+    lost = by_hand + [n for n in names if n not in ps]
     if lost:
         raise Fel(f"docs/ANDRINGAR.md: {lost[0]!r} har ingen fil i docs/andringar/: lägg posten i en fil först")
-    new = before + "\n\n" + (body(list(ps.values())) + "\n\n" if ps else "") + after
+    new = before + "\n\n" + (body(ps) + "\n\n" if ps else "") + after
     if new == text:
         return False
     log.write_text(new, encoding="utf-8")

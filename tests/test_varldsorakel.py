@@ -109,3 +109,14 @@ def test_the_time_at_rest_is_not_time_at_low_speed():
 def test_the_same_low_speed_is_flagged_once_also_after_a_rest():
     first, larm, _ = _slow_then_rest(SLOW_S)
     assert first == larm == ["låg_fart_kvar"]
+
+
+def test_the_rules_follow_whoever_has_the_command():
+    """Starpom följer råden också när kaptenen inte gör det: då prövas `stilla` och jagaren (`says_yes`)."""
+    room, orakel = _room()
+    for who, yes, want in (("kapten", set(), False), ("starpom", set(), True), ("kapten", {0}, True)):
+        orakel.yes = yes
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(type(room.seats[0]), "who", property(lambda s, w=who: w))
+            orakel.after_step()
+        assert orakel.orakel[room.games[0].boat.id].says_yes is want

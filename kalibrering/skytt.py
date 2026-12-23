@@ -223,15 +223,15 @@ PASSES = ("bjorno", "giuk")
 PHASES = ("fred", "kris", "krig")
 SEA_BOTS = ("ja", "nej", "passiv", "slump", "borta")
 FORE_S, OFFER_S = 20 * 60, 3 * 3600         # uppdraget mot utan: så länge patrull före, och så länge försöker staben
-# uppdragen per hav (`uppdrag.py`, `norska.py`, `isuppdrag.py`): metoden i skådeplatsen som lägger ut det
-TASKS = {"svansen": ("norska", "_tail_task"), "duell": ("norska", "_duel_task"), "inspelning": ("clyde", "_record_task"),
-         "fyrar": ("clyde", "_lights_task"), "frakt": ("karibien", "_freight_task"), "linjen": ("karibien", "_line_task"),
-         "jagad": ("karibien", "_hunted_task"), "råken": ("nord3", "_ice_task")}
+# uppdragen per hav (`uppdrag.py`, `norska.py`, `isuppdrag.py`): metoden i skådeplatsen som lägger ut det, och skedet det prövas i när
+# inget annat sägs: krig, eller det farligaste där staben kan ge det
+TASKS = {"svansen": ("norska", "_tail_task", "krig"), "duell": ("norska", "_duel_task", "krig"),
+         "inspelning": ("clyde", "_record_task", "krig"), "fyrar": ("clyde", "_lights_task", "krig"),
+         "frakt": ("karibien", "_freight_task", "kris"),            # i krig har Moskva vänt fraktfartygen
+         "linjen": ("karibien", "_line_task", "krig"), "jagad": ("karibien", "_hunted_task", "krig"), "råken": ("nord3", "_ice_task", "krig")}
 # äkta fynd som väntar på sin rättelse (rådens ordning, TMA): larmen räknas för sig, så att nattens körning bara blir röd av nytt.
 # (typ, texten, varför). Stryk raden när felet är rättat
 KNOWN = (
-    ("råd_vänds", "", "stationerna drar åt var sitt håll (rådens ordning)"),
-    ("råd_mot_varandra", "", "stationerna drar åt var sitt håll (rådens ordning)"),
     ("tjatar", r"nav\.suggest\.record_wait|radio\.suggest\.report|plot\.suggest", "samma förslag tätt efter kaptenens nej"),
     ("samma_råd", r"nav\.suggest\.record_wait|plot\.suggest", "väntläget eller plottets ben igen fast kaptenen sagt ja"),
     ("råd_omöjligt", r"(eng\.suggest\.sprint|sonar\.suggest\.depth_change) .*botten på", "undanmanövern djupare än botten"),
@@ -240,6 +240,29 @@ KNOWN = (
     ("oense_om_uppdraget", r"\(bevakning: genomförd\)", "posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)"),
     ("säker_men_fel", "", "TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)"),
 )
+# råden som drar åt var sitt håll och väntar på rådens ordning (`råd_vänds`, `råd_mot_varandra`), par för par, åt båda hållen: varje par
+# är sett minst två gånger. Ett par som inte står här är nytt
+PAIRS = {frozenset(p.split(" - ")) for p in (
+    # under skiktet mot upp till masterna eller bandets djup
+    "nav.suggest.fix - sonar.suggest.layer", "off.suggest.freight_up - sonar.suggest.layer", "off.suggest.convoy_up - sonar.suggest.layer",
+    "radio.suggest.task_report - sonar.suggest.layer", "nav.suggest.record_ready - sonar.suggest.layer",
+    "nav.suggest.record_wait - sonar.suggest.layer", "sonar.suggest.record_up - sonar.suggest.layer", "nav.suggest.fix - off.suggest.duel_search",
+    "nav.suggest.fix - sonar.suggest.depth_change", "off.suggest.down - nav.suggest.fix", "nav.suggest.fix - nav.suggest.record_ready",
+    # farten sonar ger tillbaka eller vill ha, mot den andra stationers råd behöver
+    "sonar.baffles.clear - sonar.suggest.slow", "sonar.baffles.speed - sonar.suggest.slow", "sonar.baffles.clear - eng.suggest.cavitation",
+    "radio.suggest.leave - sonar.suggest.clear_baffles", "nav.suggest.task - sonar.suggest.slow", "nav.suggest.task - eng.suggest.creep",
+    "off.suggest.freight_course - sonar.suggest.slow", "sonar.suggest.clear_baffles - nav.suggest.task",
+    # kursen: plottets ben, döda sektorn, duellen, lasten och bandet
+    "plot.suggest - sonar.suggest.astern_lost", "plot.suggest - sonar.suggest.clear_baffles", "plot.suggest - off.suggest.duel_chase",
+    "plot.suggest - off.suggest.duel_search", "plot.suggest - off.suggest.freight_course", "plot.suggest - nav.suggest.area",
+    "sonar.suggest.clear_baffles - sonar.suggest.astern_lost", "sonar.suggest.astern_lost - sonar.baffles.clear",
+    "sonar.suggest.astern_lost - sonar.suggest.astern_lost", "sonar.suggest.clear_baffles - off.suggest.freight_course",
+    "nav.suggest.land - sonar.suggest.record_close", "nav.suggest.chart_land - sonar.suggest.record_close",
+    # under isen
+    "nav.suggest.task_dive - nav.suggest.up", "nav.suggest.up - nav.suggest.lead", "nav.suggest.ice_closing - radio.suggest.report",
+    # undanmanövern
+    "sonar.suggest.depth_change - eng.suggest.sprint",
+)}
 _TYPE = re.compile(r"\b(?:nav|sonar|plot|off|radio|eng|torp|dc|trim|passage)\.[a-z_.]+")
 LOSS_P = 0.01                               # så osannolik ska förlustskillnaden vara av slump för ett larm
 FALSE_PER_H = 20
@@ -307,8 +330,15 @@ def sea_bot(bot: str, seed: int):
     return Whims(seed) if bot == "slump" else Answer(bot)
 
 
+def _pair(a: dict) -> list[str]:
+    """De två råden i ett larm om råd som krockar."""
+    return _TYPE.findall(a["text"])[:2]
+
+
 def known(a: dict) -> str | None:
     """Varför larmet är ett känt fynd (None: det är nytt)."""
+    if a["typ"] in ("råd_vänds", "råd_mot_varandra"):
+        return "stationerna drar åt var sitt håll (rådens ordning)" if frozenset(_pair(a)) in PAIRS else None
     return next((why for typ, text, why in KNOWN if a["typ"].startswith(typ) and re.search(text, a["text"])), None)
 
 
@@ -388,8 +418,9 @@ def offer(g: Game, kind: str):
     return t
 
 
-def run_pair(job) -> dict | None:
-    """Samma läge med uppdraget och utan (`job`: uppdrag, skede, bot, frö, timmar): förlorades båten? None: uppdraget gick aldrig."""
+def run_pair(job) -> dict:
+    """Samma läge med uppdraget och utan (`job`: uppdrag, skede, bot, frö, timmar): förlorades båten? Raden säger också när staben
+    aldrig kunde ge det (`ej_givet`)."""
     kind, phase, bot, seed, hours = job
     g = sea_game(TASKS[kind][0], seed, phase)
 
@@ -412,14 +443,14 @@ def run_pair(job) -> dict | None:
         state = None
         _play(g, cap, None, 300, keep=keep)
         waited += 300
-    if state is None:
-        return None
     row = {"key": f"{kind} {phase} {bot}", "seed": seed, "mins": 0, "larm": [], "shots": []}
+    if state is None:
+        return {**row, "out": "gick inte att ge", "ej_givet": True}
     for name in ("med", "utan"):
         x = Game.from_state(json.loads(state))
         keep = alone(x)
         if name == "med" and offer(x, kind) is None:
-            return None
+            return {**row, "out": "gick inte att ge", "ej_givet": True}
         oracle, cap = HavsOrakel(x, says_yes=bot == "ja"), sea_bot(bot, seed)
         oracle.entered_t = -10**9
         cap.begin(x)
@@ -443,12 +474,17 @@ def pair_verdict(rows: list[dict]) -> tuple[int, int, float]:
 
 
 def pair_larm(rows: list[dict]) -> list[str]:
-    by = defaultdict(list)
+    by, tried = defaultdict(list), Counter(r["key"] for r in rows if "med" in r or r.get("ej_givet"))
     for r in rows:
         if "med" in r:
             by[r["key"]].append(r)
     out = []
-    for key, items in sorted(by.items()):
+    for key, n in sorted(tried.items()):
+        items = by[key]
+        if len(items) < n:
+            print(f"   {key}: {len(items)} av {n} gick att ge")
+        if not items:
+            continue
         a, b, p = pair_verdict(items)
         print(f"   {key}: förlorade {a}/{len(items)} med uppdraget, {b}/{len(items)} utan (p {p:.3f})".replace(".", ","))
         if a > b and p < LOSS_P:
@@ -462,12 +498,12 @@ def sea_plan(a: dict) -> list[tuple]:
     seeds = seeds_of(a["frön"]) if a["frön"] else None
     hours = float(a["timmar"]) if a["timmar"] else None
     if a["uppdrag"]:
-        return [("par", k, ph, b, s, hours or 4.0) for k in words("uppdrag") for ph in words("skede") or ["krig"]
+        return [("par", k, ph, b, s, hours or 4.0) for k in words("uppdrag") for ph in words("skede") or [TASKS[k][2]]
                 for b in words("bot") or ["ja"] for s in seeds or range(1, 25)]
     areas, phases, bots = words("hav") or [*SEAS, *PASSES], words("skede"), words("bot") or list(SEA_BOTS)
     if a["läge"] == "fullt":
         plan = [("spel", ar, ph, b, s, hours or 6.0) for ar in areas for ph in phases or PHASES for b in bots for s in seeds or (1, 2)]
-        return plan if a["bot"] else plan + [("par", k, "krig", "ja", s, 4.0) for k, (ar, _) in TASKS.items() if ar in areas for s in range(1, 25)]
+        return plan if a["bot"] else plan + [("par", k, ph, "ja", s, 4.0) for k, (ar, _, ph) in TASKS.items() if ar in areas for s in range(1, 25)]
     plan = []
     for i, ar in enumerate(areas):
         for j, b in enumerate(bots):
@@ -478,7 +514,7 @@ def sea_plan(a: dict) -> list[tuple]:
     return sorted(plan, key=lambda j: (order.get(j[1], 2), j[3] != "borta"))
 
 
-def _job(j) -> dict | None:
+def _job(j) -> dict:
     try:
         return run_pair(j[1:]) if j[0] == "par" else run_sea(j[1:])
     except Exception:                       # havet gick inte att bygga: ett larm, och de andra spelen går vidare
@@ -497,13 +533,13 @@ def sea_report(rows: list[dict]) -> int:
         print("\n## kända fynd (`KNOWN`)")
         for why, n in old.most_common():
             print(f"   {n:4} {why}")
-        pairs = Counter(" > ".join(_TYPE.findall(a["text"])[:2]) for r in every for a in r["larm"] if a["typ"] in ("råd_vänds", "råd_mot_varandra"))
+        pairs = Counter(" > ".join(_pair(a)) for r in every for a in r["larm"] if a["typ"] in ("råd_vänds", "råd_mot_varandra"))
         for pair, n in pairs.most_common(15):
             print(f"        {n:4} {pair}")
     hours = sum(r["mins"] for r in rows) / 60
     n = sum(len(r["larm"]) for r in rows)
     pairs = []
-    if any("med" in r for r in rows):
+    if any("med" in r or r.get("ej_givet") for r in rows):
         print("\n## uppdraget mot utan uppdraget, från samma läge")
         pairs = pair_larm(rows)
         for text in pairs:
@@ -561,7 +597,7 @@ def sea_main(argv: list[str]) -> int:
         if a["delar"] and a["frö"]:                 # Actions: jobbet `frö` av `delar` (`matning_ci.sea_plan`)
             plan = plan[int(a["frö"]) - 1::int(a["delar"])]
         with ProcessPoolExecutor(int(os.environ.get("NPROC", os.cpu_count() or 4))) as ex:
-            rows = [r for r in ex.map(_job, plan, chunksize=1) if r is not None]
+            rows = list(ex.map(_job, plan, chunksize=1))
     n = sea_report(rows)
     if a["ut"]:
         _Path(a["ut"]).parent.mkdir(parents=True, exist_ok=True)

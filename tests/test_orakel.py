@@ -191,6 +191,49 @@ def test_a_torpedo_without_advice_is_flagged():
         assert ("fara_utan_råd" in _kinds(o)) is not advised
 
 
+def test_only_advice_that_answers_the_danger_counts_and_an_old_order_does_not():
+    for advice, order, before, silent in (("nav.suggest.fix", "periskopdjup", None, False), ("sonar.suggest.depth_change", "djup 160", None, True),
+                                          ("", "", "djup 200", False), ("", "", "fart 20", False)):
+        g, o = _sea()
+        if before:                                      # djupt eller fort sedan förut: det svarar inte på det nya
+            g.command(before)
+            g.boat.state.depth = g.boat.state.ordered_depth
+        g.world.time += 400
+        o.tick()
+        g.knowledge.torpedo_t = g.now
+        o.tick()
+        g.world.time += 20
+        if advice:
+            _advise(g, o, advice, order, yes=False)
+        for _ in range(50):
+            g.world.time += 1
+            o.tick()
+        assert ("fara_utan_råd" not in _kinds(o)) is silent, (advice, before)
+    g, o = _sea()                                       # kaptenens egen order efter att faran började räknas
+    g.knowledge.torpedo_t = g.now
+    o.tick()
+    g.world.time += 5
+    g.command("djup 160")
+    for _ in range(70):
+        g.world.time += 1
+        o.tick()
+    assert "fara_utan_råd" not in _kinds(o)
+
+
+def test_the_next_leg_and_a_turn_from_the_shoal_are_no_reversal():
+    for first, then in (("plot.suggest", "plot.suggest"), ("sonar.suggest.astern_lost", "nav.suggest.shoal_turn")):
+        g, o = _sea()
+        assert o._planned("kurs", first, then) and not o._planned("kurs", then, "sonar.suggest.astern_lost")
+
+
+def test_tasks_the_staff_could_not_give_are_told(capsys):
+    import skytt
+    rows = [{"key": "frakt krig ja", "seed": s, "mins": 0, "larm": [], "shots": [], "out": "", "ej_givet": True} for s in range(3)]
+    assert skytt.sea_report(rows) == 0 and "frakt krig ja: 0 av 3 gick att ge" in capsys.readouterr().out
+    plan = skytt.sea_plan({"läge": "fullt", **dict.fromkeys(("hav", "skede", "bot", "frön", "timmar", "uppdrag"), "")})
+    assert {j[1] for j in plan if j[0] == "par"} == set(skytt.TASKS) and {j[2] for j in plan if j[1] == "frakt"} == {"kris"}
+
+
 def test_truth_ids_in_a_reports_data_are_flagged_but_not_designations():
     assert truth_ids({"a": ["S-1", {"b": "DD1"}], "c": "mot SS2."}, {"DD1", "SS2", "S1"}) == {"DD1", "SS2"}
     g, o = _sea()
@@ -202,6 +245,8 @@ def test_truth_ids_in_a_reports_data_are_flagged_but_not_designations():
 def test_the_known_faults_are_counted_apart_and_a_loss_needs_more_than_chance():
     import skytt
     assert skytt.known({"typ": "råd_mot_varandra", "text": "nav.suggest.fix 'periskopdjup' och 50 s senare sonar.suggest.layer 'djup 120'"})
+    assert skytt.known({"typ": "råd_vänds", "text": "sonar.suggest.layer (djup 60 ⇒ 120), 2 min senare nav.suggest.fix 'periskopdjup'"})
+    assert skytt.known({"typ": "råd_vänds", "text": "nav.suggest.fix (djup 60 ⇒ 17), 2 min senare off.suggest.nytt 'djup 90'"}) is None
     assert skytt.known({"typ": "stilla", "text": "nav.suggest.fix sonar.suggest.layer"}) is None
     assert skytt.known({"typ": "oense_om_uppdraget", "text": "staben avgjorde uppdrag 2 (frakt: rapporterad)"}) is None
     rows = [{"key": "duell krig ja", "med": i < 12, "utan": False} for i in range(24)]
