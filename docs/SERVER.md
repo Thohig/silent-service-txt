@@ -306,8 +306,8 @@ Datorstyrda båtar under stabens befäl i världens hav (`server/medbatar.py`; r
   den genast, före en frånvarande kaptens båt; helst en som ingen spelare hör. Fullt beror aldrig på dem. De räknas inte heller mot
   60×-taket: den som är ensam kapten i havet behåller mässens och sömnens takt.
 - **Lasten:** varje hav säger sin processortid och hur sen klockan är i pulsen (ramen `p`). Går haven tillsammans över 1,1 kärna, eller ligger något
-  efter mer än en fjärdedel av tiden, sänker lobbyn taket för medbåtarna ett steg i halvminuten (`Governor`; en rad i journalen och `medbat_tak` i
-  händelseloggen), och höjer det igen efter tio lugna minuter under 0,6 kärna. Det rör aldrig spelarnas båtar.
+  efter mer än en fjärdedel av tiden, sänker lobbyn taket för medbåtarna ett steg i halvminuten, när det varat i en kvarts minut (`Governor`; en rad i journalen och `medbat_tak` i
+  händelseloggen), och höjer det igen efter tio lugna minuter under 0,85 kärna. Det rör aldrig spelarnas båtar.
 - **Ärligt:** `/k114/omraden` och `/k114/halsa` har `medbatar` för sig, `k114-admin batar` skriver `staben`, händelseloggen har `medbat` (in, hem,
   slut, ut) och `medbat: true` på deras skott och förluster, och statistiken räknar dem på en egen rad.
 - **Rummets journal** har `medbat`, `medbat_hem` och `medbat_ut`, så att `kalibrering/spela_upp.py` spelar upp dem likadant.

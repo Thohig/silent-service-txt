@@ -9,7 +9,7 @@ import time
 import pytest
 
 from server import handelser, statistik
-from server.medbatar import DOWN_S, GAP_S, REPLACE_S, SURPLUS_S, UP_S, Governor, from_env
+from server.medbatar import GAP_S, REPLACE_S, SURPLUS_S, UP_S, Governor, from_env
 from server.omrade import ABANDONED_S, BOATS, Area, Areas, area_path
 from server.spelare import new_key, owner
 from sim import medbatar
@@ -390,8 +390,8 @@ def test_d_the_menu_and_the_health_have_them_for_themselves(tmp_path):
     assert row["kaptener"] == 1 and row["medbatar"] == 3 and areas.status()["kaptener"] == 1
     assert areas.health() == {"omraden": 1, "i_omraden": 1, "medbatar": 3} and areas.boats() == 1
     assert "medbatar" not in next(o for o in areas.status()["omraden"] if o["nyckel"] == "clyde")
-    areas.governor.clock = lambda: 1000.0
-    for _ in range(20):
+    for t in range(1000, 1025):
+        areas.governor.clock = lambda t=t: float(t)
         areas._beat("karibien", {"cpu": 1.6, "sen": 0.5, "medbatar": 3})
     assert p.said == [2]                                        # ett steg, sedan väntar den
 
@@ -408,17 +408,41 @@ def test_the_governor_goes_down_in_steps_and_up_after_a_calm():
             g.step()
     beats(100, 1.0, 3)
     assert g.cap is None                                        # under gränsen: inget
-    beats(int(DOWN_S / 5), 1.5, 3)
+    beats(8, 1.5, 3)
     assert g.cap == 2
     beats(200, 1.5, 2)
     assert g.cap == 0
-    beats(100, 0.8, 0)
+    beats(100, 1.0, 0)
     assert g.cap == 0                                           # mellan gränserna: kvar
     beats(int(4 * UP_S / 5) + 200, 0.3, 0)
     assert g.cap in (1, 2, None) and rows and rows[0][1]["tak"] == 2
     g.closed("karibien")
     g.closed("norska")
     assert g.cpu == 0
+
+
+def test_one_late_pulse_is_nothing():
+    """Mätt 2026-12-23: en sen puls skickade hem en båt ur varje hav fast processorn låg på 0,75 kärna."""
+    t = [0.0]
+    g = Governor(3, clock=lambda: t[0])
+    for i in range(200):
+        t[0] += 5.0
+        g.heard("clyde", {"cpu": 0.75, "sen": 1.0 if i % 40 == 0 else 0.0, "medbatar": 3})
+        assert not g.step()
+    assert g.cap is None
+
+
+def test_the_cap_is_written_in_the_lobbys_log(tmp_path):
+    from server.app import Server
+    srv = Server(None, data=tmp_path)
+    srv.areas._is_open = lambda key: True
+    t = [0.0]
+    srv.areas.governor.clock = lambda: t[0]
+    for _ in range(20):
+        t[0] += 5.0
+        srv.areas._beat("karibien", {"cpu": 1.5, "sen": 0.0, "medbatar": 3})
+    rows = [r for r in handelser.read(handelser.files(tmp_path)) if r["slag"] == "medbat_tak"]
+    assert rows and rows[0]["tak"] == 2
 
 
 def test_the_load_takes_out_only_one_nobody_hears(tmp_path):

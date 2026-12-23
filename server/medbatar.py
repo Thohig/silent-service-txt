@@ -181,9 +181,10 @@ class Crew:
 
 # ---------------------------------------------------------------------- lasten
 HIGH_CPU = 1.1                  # kärnor i alla hav tillsammans: däröver färre medbåtar (`CPUQuota` är 1,5) …
-LOW_CPU = 0.6                   # … och därunder så småningom fler igen
+LOW_CPU = 0.85                  # … och därunder så småningom fler igen (en båt till i varje hav kostar ~0,15)
 HIGH_LATE = 0.25                # andel av tiden som ett havs klocka ligger efter
 FAST, SLOW = 0.3, 0.1           # utjämningen per puls (`omrade.BEAT_S`): uppåt och nedåt
+HOLD_S = 15.0                   # så länge ska det vara för mycket: en enstaka sen puls (sparandet, datorn) räknas inte
 DOWN_S = 30.0                   # verklig tid mellan två steg ned
 UP_S = 10 * 60.0                # … och så länge lugnt före ett steg upp, dubbelt efter varje bakslag
 UP_MAX_S = 2 * 3600.0
@@ -217,11 +218,12 @@ class Governor:
         self.staff: dict[str, int] = {}
         self._changed = -math.inf
         self._calm: float | None = None
+        self._high: float | None = None
         self._wait = UP_S
 
     def heard(self, key: str, beat: dict[str, float]) -> None:
         old = self.load.get(key)
-        self.load[key] = {k: v if old is None and k == "sen" else (o := (old or {}).get(k, 0.0)) + (v - o) * (FAST if v > o else SLOW)
+        self.load[key] = {k: (o := (old or {}).get(k, 0.0)) + (v - o) * (FAST if v > o else SLOW)
                           for k in ("cpu", "sen") for v in (float(beat.get(k, 0.0)),)}
         self.staff[key] = int(beat.get("medbatar", 0))
 
@@ -240,10 +242,12 @@ class Governor:
         out = max(self.staff.values(), default=0)
         if self.cpu > HIGH_CPU or late > HIGH_LATE:
             self._calm = None
-            if cap > 0 and out > 0 and now - self._changed >= DOWN_S:
+            self._high = now if self._high is None else self._high
+            if now - self._high >= HOLD_S and cap > 0 and out > 0 and now - self._changed >= DOWN_S:
                 self._wait = min(UP_MAX_S, self._wait * 2) if self.cap is not None or self._changed > -math.inf else UP_S
                 return self._set(max(0, min(cap, out) - 1), now, late)
             return False
+        self._high = None
         if self.cap is None or self.cpu > LOW_CPU or late > HIGH_LATE / 2:
             self._calm = None
             return False
