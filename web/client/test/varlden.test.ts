@@ -188,6 +188,20 @@ describe("spelarens båt i menyn (H2)", () => {
     expect(v.ga).toHaveBeenCalledWith("clyde");
   });
 
+  it("en båt i ett pass (V4): fortsätt där, men passet går aldrig att välja", async () => {
+    const l = { ...lage(), varlden: { nummer: 5, datum: "23 oktober", lage: "kris" as const, slut_nara: false, forra: null } };
+    const v = varlden({ ...ute, omrade: "bjorno", epok: 5 }, async () => l);
+    const m = new Startmeny({ ...bas, adress: S, varlden: v });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(forsta(m).textContent).toContain("Fortsätt i Björnöpassagen");
+    expect(m.el.textContent).toContain("Världen (epok 5): kris, den 23 oktober.");
+    m.tangent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(v.ga).toHaveBeenCalledWith("bjorno");
+    const tom = new Startmeny({ ...bas, adress: S, varlden: varlden(null) });
+    expect(tom.el.querySelector('[data-id="_omrade_bjorno"]')).toBeNull();
+    expect(tom.el.textContent).not.toContain("Björnöpassagen");
+  });
+
   it("en båt som slutat eller låg i hamnen: välj hav igen", () => {
     const slut = new Startmeny({ ...bas, adress: S, varlden: varlden({ ...ute, slut: "Båten är sänkt." }) });
     expect(slut.el.querySelector('[data-id="_min_bat"]')).toBeNull();

@@ -33,9 +33,7 @@ def process(what: str, files: list[str], phase: str, hours: float) -> None:
     from server.varldslaget import WorldState  # noqa: F401  (samma moduler som områdets process)
     from sim.chartfile import fixed_chart
     out = {"moduler": memory()}
-    omrade.BOATS = CAPTAINS
     keys = [Path(f).name.split(".")[0].split("-")[0] for f in files]
-    omrade.WORLD_AREAS += tuple(k for k in dict.fromkeys(keys) if k not in omrade.WORLD_AREAS)
     from passet import WAYS, bag_of
     from sim.epok import END_W
     from sim.ownship import BOAT_NAMES
