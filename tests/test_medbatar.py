@@ -473,6 +473,19 @@ def test_the_governor_goes_down_in_steps_and_up_after_a_calm():
     assert g.cpu == 0
 
 
+def test_a_small_sea_has_fewer(tmp_path):
+    """Clyde: en medbåt hur många servern än vill ha, och ingen med fyra kaptener."""
+    a = _area(tmp_path, "clyde", staff=5)
+    a.enter(0, new_key())
+    assert a.crew.wanted() == 1
+    _fill(a)
+    assert len(a.crew.live()) == 1
+    b = _area(tmp_path / "b", "clyde", staff=3)
+    for n in range(4):
+        b.enter(n, new_key())
+    assert b.crew.wanted() == 0
+
+
 def test_one_late_pulse_is_nothing():
     """Mätt 2026-12-23: en sen puls skickade hem en båt ur varje hav fast processorn låg på 0,75 kärna."""
     t = [0.0]

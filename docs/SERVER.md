@@ -299,7 +299,7 @@ minns epoken där spelaren senast gick in (`k114.epoker` i `localStorage`) och s
 Datorstyrda båtar under stabens befäl i världens hav (`server/medbatar.py`; reglerna i havet: `docs/system/scenarier.md`).
 
 - **Antalet:** `K114_MEDBATAR` på servern, så många som en ensam kapten får omkring sig (standard 3, högst 6, **0 stänger av dem**: de som är
-  ute kallas hem). Med fler kaptener blir de färre: båtarna är tillsammans antalet + 1. De går in en i taget (den första efter en
+  ute kallas hem). Med fler kaptener blir de färre: båtarna är tillsammans antalet + 1. I Clyde högst en (`AreaDef.staff_most`). De går in en i taget (den första efter en
   minut, sedan var femte), blir de för många kallas en hem efter tio minuter, och en som sänkts eller gått hem ersätts efter en halvtimme (speltid).
   Aldrig i passen, i hamnen eller på den sista lediga platsen. Är ingen inne står havet stilla, och de med det.
 - **Platserna:** en medbåt har ingen ägare och räknas inte mot de tolv. Behöver en kapten platsen (ny, tillbaka eller från ett annat hav) tas

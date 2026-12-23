@@ -902,7 +902,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   honom efter en inläsning. Siffrorna i `kalibrering/README.md`.
 - **Medbåtarna i haven** (M10.2, 2026-12-23; `sim/medbatar.py`, `server/medbatar.py`, bara i världen): båtar under stabens befäl med
   botkaptenen, så att havet inte är tomt när det är få kaptener. Spelarnas båtar och medbåtarna är ungefär fyra tillsammans: en
-  kapten har tre omkring sig, fyra kaptener ingen. En medbåt är en hel ubåt med eget `Game`; vilka de är står i `World.mission["staff_boats"]`.
+  kapten har tre omkring sig, fyra kaptener ingen. I Clyde är det högst en (`AreaDef.staff_most`): med tre blev jaktgruppen kvar längre i det lilla havet och fick tag i spelaren också. En medbåt är en hel ubåt med eget `Game`; vilka de är står i `World.mission["staff_boats"]`.
   - **Spelarna går före.** Staben räknar medbåtarna som luft när den väljer uppdrag åt en spelare (`medbatar.ranks`) och tar tillbaka uppgiften
     från en medbåt som har samma rörelse eller något av dess fartyg ("UPPGIFT n INSTÄLLD. EN ANNAN BÅT HAR DEN", `give_way`). De får
     det som blir över ur kalendern, "följ" och "bevakning", aldrig ett upplägg eller ett fartyg som läggs ut för deras skull.

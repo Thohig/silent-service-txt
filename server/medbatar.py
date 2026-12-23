@@ -23,6 +23,7 @@ import time
 from typing import Any, Callable
 
 from sim import medbatar as sea
+from sim.area import AREAS
 from sim.geo import distance
 
 ENV = "K114_MEDBATAR"
@@ -93,6 +94,8 @@ class Crew:
         world = self.room.games[0].world
         most = self.most if self.cap is None else min(self.most, self.cap)
         theatre = self.room.games[0].scenario.theatre
+        if theatre is not None and (here := AREAS[theatre.adef.key].staff_most) is not None:     # inte ur sparfilens områdesdefinition
+            most = min(most, here)
         if most <= 0 or self.area.next_world is not None or theatre is None or theatre.world_ending or world.outcome is not None:
             return 0
         n = len(self.live())
