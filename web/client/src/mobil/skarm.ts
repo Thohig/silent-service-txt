@@ -9,11 +9,12 @@ import { knDir, kurs, nm } from "../format";
 import ORD from "../ord.json";
 import type { Forslag } from "../orderrad";
 import { Spelskarm } from "../skarm";
-import type { Spel } from "../spel";
+import type { Lage, Spel } from "../spel";
 import type { Tal } from "../tal";
 import type { Kropp, Lager } from "../tema";
 import { flaggor, matare } from "../vyer/huvudrad";
 import type { Mal } from "../vyer/instrumentorder";
+import { TID_JA, TID_NEJ, taktfraga } from "../vyer/takt";
 import { iVarlden, VARLDSKARTAN } from "../vyer/varldskarta";
 import { Fraga, ruta } from "./fraga";
 import { Centralen } from "./centralen";
@@ -74,7 +75,7 @@ export class Mobilskarm extends Spelskarm {
     const karta = new Karta(this.klick);
     const lista = new Kontakter(this.klick);
     const hytt = new Hytt(this.rumsklick, this.lamnaRad, () => this.vyord(VARLDSKARTAN), () => this.byt("rummen"));
-    const laget = el("section", "flik laget", this.lagesrad, this.filterrad, this.logg.el, this.skrivraden());
+    const laget = el("section", "flik laget", this.lagesrad, this.taktrad.el, this.filterrad, this.logg.el, this.skrivraden());
     this.flikar = { laget: { el: laget, visa: (spel) => this.visaLagesrad(spel), lamna: () => {} }, styr, karta, kontakter: lista, hytten: hytt,
       centralen: new Centralen((n) => (n === "telegram" ? this.telegrammen(true) : n === "varldskarta" ? this.vyord(VARLDSKARTAN) : this.byt(n))),
       ubat: new Ubatsflik(), varldskarta: new Varldsflik(klocka),
@@ -225,6 +226,17 @@ export class Mobilskarm extends Spelskarm {
     this.steg = steg;
     this.fraga.satt("rundtur", steg === null ? null : "pa", () => ruta("rundtur", null, M.rundtur,
       [{ text: M.vidare, gor: () => this.order("vidare"), ja: true }, { text: M.rundtur_slut, gor: () => this.order("rundtur slut") }]));
+  }
+
+  /** Frågan om fortare tid (KM4) syns i alla flikar, som besättningens; skälet och svaret står i Läget. */
+  protected override visaTakt(l: Lage): void {
+    const f = l.over ? undefined : l.takt?.fraga;
+    this.taktrad.visa({ ...l, takt: l.takt && { ...l.takt, fraga: undefined } });
+    this.fraga.satt("tid", f ? `${f.bat} ${f.tid}` : null, () => {
+      let svarat = false;                                  // ett svar per fråga: ett dubbeltryck ger ett ord
+      const ge = (t: string) => () => { if (!svarat) svarat = this.hand(t); };
+      return ruta("tidfraga", null, taktfraga(f!), [{ text: "Ja", gor: ge(TID_JA), ja: true }, { text: "Nej", gor: ge(TID_NEJ) }]);
+    });
   }
 
   protected override visaForslag(f: Forslag | null): void {

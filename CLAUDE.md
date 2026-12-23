@@ -140,6 +140,8 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   världen gör det (W 0: 21 oktober 19.00 UTC, i fred; lokal klocka `local_time`), sedan krisen dag för dag (E3, `sim/krisdagar.py`) till överenskommelsen
   den 28 (läget `avtal`, `LAGEN`), eller kriget, som bara spelarna tippar (`tips`: aldrig på ett enda skott), och slutet (`end_at`). Vändpunkten når alla på en gång (`WorldTheatre.urgent`). `World.epoch` är None i scenarierna: allt nytt i
   epoken villkoras med det. Omstarten av ett slutat hav bor i `server/omrade.py` (`Area._ending`, `RESTART_AFTER_S`).
+- **Kamraterna och tiden** (KM1, KM4): `sim/kamrater.py` (stabens nyheter om de andra båtarna, bara det staben kan veta; bara båtnamnen) och
+  `sim/taktfragan.py` (`Room.tempo`: varför havet går långsammare, och frågan om fortare tid; orden når rummet, aldrig båten).
 - **Den gemensamma världen** (V1, `docs/PLAN_EN_VARLD.md`): lobbyn äger läget (`server/varldslaget.py`, `varldslaget.json`), haven rapporterar
   (ramen `v`, `Area.world_up`) och lyder (`varlden`, `Area.world_state` → `Room.world_state` → `WorldTheatre.world_state`). En epok är då
   ledd (`Epoch.led`) och byter aldrig läge själv. Ett datum (V2): ett hav som legat stilla byggs om på världens dag när det

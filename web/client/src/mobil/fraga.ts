@@ -20,8 +20,8 @@ export function ruta(klass: string, vad: string | null, t: string, val: readonly
     knappar.length ? el("div", "val", ...knappar) : null);
 }
 
-export type Plats = "nere" | "order" | "forslag" | "rundtur" | "slut";
-const ORDNING: Plats[] = ["nere", "order", "forslag", "rundtur", "slut"];
+export type Plats = "nere" | "order" | "forslag" | "tid" | "rundtur" | "slut";
+const ORDNING: Plats[] = ["nere", "order", "forslag", "tid", "rundtur", "slut"];
 
 export class Fraga {
   readonly el = el("div", "fraga");

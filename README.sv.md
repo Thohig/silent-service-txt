@@ -58,9 +58,11 @@ fiendens jakt går efter sin egen tidtabell, och staben ger order ur läget. Pat
 visar världens datum och läge, hur många kaptener som är inne och om havet eller världen är full. Ingen inloggning:
 webbläsaren minns din båt (en slumpad nyckel, inga personuppgifter), och kommer du tillbaka ligger båten där du lämnade
 den. Loggar du ut tar starpom befälet en stund, sedan väntar båten utanför havet. Är havet fullt kan platsen gå till en
-annan kapten när du varit borta i mer än ett dygn; menyn säger det, och du får en ny båt. Med andra kaptener i havet går tiden
+annan kapten när du varit borta i mer än ett dygn; menyn säger det, och du får en ny båt. Staben berättar vad
+de andra båtarna gjort, aldrig vem kaptenen är. Med andra kaptener i havet går tiden
 högst i tid 10; ensam går sömnen och mässen fortare. Ligger ditt hav främst i världen och någon annan är med går det också högst i tid 10,
-så att de andra hinner ikapp. Har ingen varit i havet på åtta timmar kan staben ha flyttat er till världens dag: båten är som du
+så att de andra hinner ikapp. Går det långsammare än du valt säger en rad varför och för vem, och du kan be de andra om fortare tid med
+en knapp; de svarar ja eller nej, och den som är jagad frågas inte. Har ingen varit i havet på åtta timmar kan staben ha flyttat er till världens dag: båten är som du
 lämnade den, men plotten och uppgiften börjar om. Starpom säger det när du kommer ombord.
 
 **En båt åt gången.** Väljer du ett annat hav medan du har en båt ute frågar menyn en gång om du lämnar den; platsen blir

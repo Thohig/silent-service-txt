@@ -29,6 +29,7 @@ from .events import BY_ROOM
 from .game import QUIT_CONFIRMED
 from .remote import PROTOCOL, ChartItems, GameHost, ProfileItems, PushGame, SonarItems
 from .sea import open_room
+from .taktfragan import Tempo, tempo_text
 
 DEFAULT_PORT = 8714
 MAX_LINE = 64 * 1024 * 1024
@@ -133,6 +134,7 @@ class Seat:
         self.starpom_t: int | None = None   # speltiden när starpom tog befälet (båten som kaptenen lämnat)
         self._sent_v: list | None = None
         self._sent_seats: list | None = None
+        self._sent_takt: dict = {}
         self._sent_map = None                   # världskartan som den senast skickades (V3)
         self._views_t = -1e9
         self.fixed: chartfile.FixedChart | None = None      # områdets fasta kort som anslutningen redan har (7.5)
@@ -215,6 +217,9 @@ class Seat:
         text = order_text(line)
         note = mark_text(text)
         self.touch_real = self.room.real_s
+        if (tempo := tempo_text(text)) is not None:     # tiden i havet (KM4): till rummet, aldrig till båten
+            self.room.tempo.order(self.n, tempo)
+            return
         if note is None or self.room.marks is None:     # en order till båten (inte en markering)
             self.order_real = self.room.real_s
         if note is not None and self.room.marks is not None:
@@ -239,11 +244,12 @@ class Seat:
         v = self.host.version()
         events = self.host.drain()
         seats = [[s.name, s.who] for s in self.room.seats]
+        takt = self.room.tempo.view(self.n)
         now = time.monotonic()
         send_views = v != self._sent_v and now - self._views_t >= min_gap
-        if not send_views and not events and seats == self._sent_seats and not self.noted:
+        if not send_views and not events and seats == self._sent_seats and takt == self._sent_takt and not self.noted:
             return None
-        self._sent_seats = seats
+        self._sent_seats, self._sent_takt = seats, takt
         views: dict[str, Any] = {}
         if send_views:
             views = self.host.views()
@@ -258,7 +264,8 @@ class Seat:
                 views["world_map"] = dataclasses.asdict(world)
             self._sent_v, self._views_t = v, now
         state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats,
-                 **({"tak": self.room.world_cap} if self.room.world_cap is not None else {})}
+                 **({"tak": self.room.world_cap} if self.room.world_cap is not None else {}),
+                 **({"takt": takt} if takt else {})}
         push: dict[str, Any] = {"ev": events, "s": state, "views": views}
         if self.noted:
             push["noted"], self.noted = self.noted, 0
@@ -274,6 +281,7 @@ class Room:
         shared_cap: takten högst så här när mer än en båt är i havet (servern: `SHARED_SCALE_CAP`)."""
         self.key, self.seed, self.code = key, seed, code
         self.shared_cap = shared_cap
+        self.tempo = Tempo(self)                # varför takten är som den är, och frågan om fortare tid (KM4)
         self.world_cap: int | None = None       # det främsta havet i världen (V2, `omrade.Area.pace`): takten högst så här
         self.games = games if games is not None else open_room(key, seed)
         # verkliga sekunder som rummets klocka gått (summan av `advance`:s dt): kaptenernas order och närvaro räknas
@@ -536,6 +544,7 @@ class Room:
         """Så här många verkliga sekunder har gått: stega havet; antalet spelsekunder."""
         self.real_s += max(0.0, dt)
         self._judge()
+        self.tempo.tend()
         if not self.manned or self.over:
             self._acc = 0.0
             return 0

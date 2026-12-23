@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – KM4: tiden i ett delat hav
+
+- **I spel:** går havet långsammare än kaptenen valt säger en rad varför och för vem ("B-59 är jagad. Tiden går i 1×."), aldrig var båten är.
+- **Be om fortare tid:** en knapp frågar de kaptener som håller takten. De svarar Ja eller Nej; ett ja är deras egen order. Ingen tvingas, den
+  som är jagad frågas aldrig, och havet får en fråga högst var femte verkliga minut. Orden `be om tid`, `tid ja` och `tid nej` går också att skriva.
+- **Var:** `sim/taktfragan.py` (`Room.tempo`, `s.takt` i sändningen), `web/client/src/vyer/takt.ts`. Protokollets nummer är oförändrat.
+- **Tester:** `tests/test_taktfragan.py`, `web/client/test/takt.test.ts`.
+
+## 2026-12-23 – KM1: nyheterna om kamraterna
+
+- **I spel (alla fyra haven):** staben berättar om de andra spelarnas båtar: ett sänkt örlogsfartyg eller konvojfartyg, ett löst uppdrag, och en båt som
+  staben inte längre hör av. Allt nytt samlas vid sambandstiden, högst ett telegram per tillfälle och tre per dygn. Bara båtens namn och havet.
+- **Bara det staben kan veta:** en sänkning först när båten rapporterat den, en förlorad båt först när den varit tyst i fyra timmar. Förut sade
+  staben genast att en sänkt båt "lämnat" havet.
+- **Epokens slutrapport** säger vad varje båt bidrog med, i alla hav.
+- **Var:** `sim/kamrater.py` (`ComradesMixin` i `WorldTheatre`), händelsen `kamrat` och `bragder` i `server/varldslaget.py`.
+- **Tester:** `tests/test_kamrater.py`.
+
 ## 2026-12-23 – E3: krisen dag för dag
 
 - **I spel (världens hav och passen):** krisen följer de verkliga dagarna 22–28 oktober. Varje dag har ett kort telegram från staben vid sambandstillfället och en

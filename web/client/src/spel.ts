@@ -45,6 +45,14 @@ export interface Lage {
   room_scale: number; seats: [string, Plats][];
   /** Havet ligger främst i världen (V2, server/varldslaget.py `pace`): takten är högst så här. */
   tak?: number;
+  /** Varför havet går långsammare än vi valt, och frågan om fortare tid (KM4, sim/taktfragan.py). */
+  takt?: Taktlage;
+}
+
+export interface Taktlage {
+  skal?: "jagad" | "vald" | "delat" | "framst"; batar?: string[]; fragbar?: boolean;
+  fraga?: { bat: string; tid: number };
+  svar?: { lage: "vantar" | "ja" | "nej" | "tyst"; batar: string[] };
 }
 
 export interface Vyer {

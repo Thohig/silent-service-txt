@@ -1,0 +1,133 @@
+"""Tiden i ett delat hav (KM4, `sim/taktfragan.py`): vem som håller takten, och frågan som ingen tvingas till."""
+import json
+
+import pytest
+
+from sim import wire
+from sim.net import Room
+from sim.taktfragan import ANSWER_S, ASK, ASK_GAP_S, NO, SHOWN_S, YES, tempo_text
+
+
+def _room(n=2, key="duell-ovning"):
+    room = Room(key, 1)
+    seats = [room.take() for _ in range(n)]
+    return room, seats
+
+
+def _say(seat, text):
+    seat.handle(json.dumps({"op": "command", "a": [text]}))
+
+
+def _hunt(room, n):
+    k = room.games[n].knowledge
+    k.hunt_t = room.games[n].now
+
+
+def test_only_the_three_words_are_taken():
+    assert [tempo_text(t) for t in ("Be om  tid", "tid ja", "TID NEJ", "tid 10", "ja", "be om tid 10")] == [ASK, YES, NO, None, None, None]
+
+
+def test_the_line_says_why_and_for_whom():
+    room, (a, b) = _room()
+    assert room.tempo.view(0) == {} == room.tempo.view(1)
+    _say(a, "tid 10")
+    assert room.tempo.view(0) == {"skal": "vald", "batar": [b.name], "fragbar": True} and room.tempo.view(1) == {}
+    _hunt(room, 1)
+    assert room.tempo.view(0) == {"skal": "jagad", "batar": [b.name], "fragbar": False}
+    push = wire.loads(a.push())["push"]
+    assert push["s"]["takt"]["skal"] == "jagad" and "takt" not in wire.loads(b.push())["push"]["s"]
+
+
+def test_the_caps_are_said_without_a_name():
+    room, (a, b) = _room()
+    room.shared_cap = 10
+    for g in room.games:
+        g.time_scale = 30
+    assert room.tempo.view(0) == {"skal": "delat", "batar": [], "fragbar": False}
+    room.world_cap = 5
+    assert room.tempo.view(1) == {"skal": "framst", "batar": [], "fragbar": False}
+
+
+def test_yes_is_the_captains_own_order():
+    room, (a, b) = _room()
+    _say(a, "tid 10"), _say(a, ASK)
+    assert room.tempo.view(1) == {"fraga": {"bat": a.name, "tid": 10}} and room.tempo.view(0)["svar"] == {"lage": "vantar", "batar": [b.name]}
+    before = len(room.journal) if getattr(room, "journal", None) is not None else None
+    _say(b, YES)
+    assert room.games[1].time_scale == 10 and room.scale() == 10 and room.tempo.view(1) == {}
+    assert room.tempo.view(0) == {"svar": {"lage": "ja", "batar": []}}
+    if before is not None:
+        assert len(room.journal) > before
+    room.advance(0.1)
+    room.real_s += SHOWN_S
+    room.advance(0.1)
+    assert room.tempo.view(0) == {}
+
+
+def test_no_and_silence_change_nothing():
+    for answer in (NO, None):
+        room, (a, b) = _room()
+        _say(a, "tid 10"), _say(a, ASK)
+        if answer:
+            _say(b, answer)
+        else:
+            room.real_s += ANSWER_S
+            room.advance(0.1)
+        assert room.scale() == 1 and room.games[1].time_scale == 1
+        assert room.tempo.view(0)["svar"] == {"lage": "nej" if answer else "tyst", "batar": [b.name]} and "fraga" not in room.tempo.view(1)
+
+
+def test_one_question_in_five_minutes():
+    room, (a, b) = _room()
+    _say(a, "tid 10"), _say(a, ASK), _say(b, NO)
+    for _ in range(5):
+        _say(a, ASK)
+    assert "fraga" not in room.tempo.view(1) and not room.tempo.can_ask(0)
+    room.real_s = room.tempo.last_t + ASK_GAP_S - 1
+    room.tempo.tend()
+    assert not room.tempo.can_ask(0)
+    room.real_s += 1
+    b.order_real = a.order_real = room.real_s
+    _say(a, ASK)
+    assert "fraga" in room.tempo.view(1)
+
+
+def test_the_hunted_is_never_asked_and_a_question_falls_when_he_is():
+    room, (a, b) = _room()
+    _say(a, "tid 10"), _hunt(room, 1), _say(a, ASK)
+    assert room.tempo.asked is None
+    room, (a, b) = _room()
+    _say(a, "tid 10"), _say(a, ASK), _hunt(room, 1)
+    assert "fraga" not in room.tempo.view(1)
+    _say(b, YES)                                    # ett ja som kom fram för sent
+    assert room.games[1].time_scale == 1
+    room.advance(0.1)
+    assert room.tempo.view(0)["svar"]["lage"] == "tyst"
+
+
+def test_the_question_falls_when_the_asker_leaves_or_slows_down():
+    for how in ("ut", "tid 1"):
+        room, (a, b) = _room()
+        _say(a, "tid 10"), _say(a, ASK)
+        room.release(a) if how == "ut" else _say(a, how)
+        room.advance(0.1)
+        assert room.tempo.asked is None and "fraga" not in room.tempo.view(1)
+
+
+def test_an_answer_without_a_question_does_nothing():
+    room, (a, b) = _room()
+    for s in (a, b):
+        for t in (YES, NO, ASK):
+            _say(s, t)
+    assert room.scale() == 1 and room.tempo.asked is None
+    assert not any("tid" in e.text for g in room.games for e in getattr(g.logbook, "entries", []) if hasattr(e, "text"))
+
+
+@pytest.mark.parametrize("phase", ["hunted", "calm"])
+def test_the_line_never_says_where_or_who(phase):
+    room, (a, b) = _room()
+    room.captain(1, "K7") if hasattr(room.games[0].world.epoch, "captains") else None
+    _say(a, "tid 10")
+    if phase == "hunted":
+        _hunt(room, 1)
+    assert set(room.tempo.view(0)) <= {"skal", "batar", "fragbar", "svar", "fraga"} and "K7" not in json.dumps(room.tempo.view(0))
