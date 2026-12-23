@@ -5,7 +5,9 @@
   i fred och kris aldrig. Klart när besättningen konstaterar att vi är fria (`stations/tail.py`, `mission["shaken"]`): staben har inget annat att
   gå på, och räknar därför aldrig annorlunda än de. Hade den oss ändå står det i `mission["tails"]`, för mätningen.
 - **Duellen mot den amerikanska ubåten** (`_duel_task`). Den vaktar en ruta; vi ska finna och rapportera den. I krig får den
-  sänkas, och den skjuter. Klart när en rapport bär den (`duellen.is_quarry`, samma fråga som radion ställer), eller den är sänkt.
+  sänkas, men den skjuter bara
+  om den hört oss skjuta, som områdets andra jaktubåtar (`subpatrol.py`): scenariots skjuter så fort den hör oss, och i världen följde den
+  oss osedd medan jagarna jagade och fällde ja-boten i 5 av 16 spel. Klart när en rapport bär den (`duellen.is_quarry`, samma fråga som radion ställer), eller den är sänkt.
 - **Övningsduellen** (`_exercise_task`, bara utan krig, bara med två kaptener utan uppdrag). Båda får ordern vid samma
   tillfälle, samma mötesplats och varandras namn. Den som först rapporterar den andra, klassad, vinner. Staben svarar på rapporten
   (`TaskReply`): den vet var båtarna är, besättningen kan inte skilja två av våra åt på ljudet. En kapten som lämnar ställer in den.
@@ -34,6 +36,7 @@ TAIL_EVERY_S = 3 * 3600
 TAIL_ATTACK_MIN = (25, 35)      # i krig, efter ordern: scenariots 12–16 räcker inte för att höra om den och skaka av den (ja-boten sänkt i 7 av 16)
 DUEL_MAX_S = 3 * 3600
 DUEL_SIGMA_NM = 1.0
+DUEL_PATIENCE_S = 30 * 60       # i krig: så länge följer den oss innan den skjuter, räknat tidigast från ordern
 DUEL_BOX_NM = 2.0               # upplägget har ± 4: den hörs på 1,5 och hittades då i 5 av 16 (ja-boten, fred och kris)
 EXERCISE_MAX_S = 4 * 3600
 EXERCISE_NM = (6.0, 24.0)       # så långt mellan båtarna: nära nog för en timmes väg var, inte redan inom hörhåll
@@ -78,7 +81,11 @@ class NorskaMixin:
         now = world.time
         t.t_done = now + TAIL_MAX_S + 3600
         for ai in self._tail_ais(world, t):
-            ai.shadow_until = now + 60 * random.Random(f"svans:{t.n}:{now}").randint(*TAIL_ATTACK_MIN) if self.at_war else None
+            ai.shadow_until = self._attack_from(t, now) if self.at_war else None
+
+    @staticmethod
+    def _attack_from(t: Task, now: int) -> int:
+        return now + 60 * random.Random(f"svans:{t.n}:{now}").randint(*TAIL_ATTACK_MIN)
 
     @staticmethod
     def _tail_ais(world: World, t: Task) -> list[Any]:
@@ -87,7 +94,9 @@ class NorskaMixin:
     def _judge_tail(self, world: World, boat: OwnShip, a: Assignment) -> None:
         t, now, ais = a.task, world.time, self._tail_ais(world, a.task)
         for ai in ais:                      # skakad av i tid anfaller den inte; hittar den oss igen efter det gör den det
-            ai.provoked = ai.provoked or self.at_war and now >= (ai.shadow_until or a.told_t) and ai.aware()
+            if self.at_war and ai.shadow_until is None:         # kriget kom medan den följde oss: tiden räknas härifrån
+                ai.shadow_until = self._attack_from(t, now)
+            ai.provoked = ai.provoked or self.at_war and now >= ai.shadow_until and ai.aware()
         free = any(r["boat"] == boat.id and r["t"] >= a.told_t for r in world.mission.get("shaken", []))
         if free or not ais:
             world.mission.setdefault("tails", []).append(
@@ -98,7 +107,7 @@ class NorskaMixin:
 
     # ------------------------------------------------------------------ duellen mot den amerikanska ubåten
     def _duel_task(self, world: World, boat: OwnShip) -> Task | None:
-        if not self._in_norska() or (setup := self._lay_out(world, boat, "duellen" if self.at_war else "jakten")) is None:
+        if not self._in_norska() or (setup := self._lay_out(world, boat, "jakten")) is None:
             return None
         ai = setup.ais[0]
         x, y = (ai.box[0] + ai.box[2]) / 2, (ai.box[1] + ai.box[3]) / 2
@@ -203,10 +212,11 @@ class NorskaMixin:
             return None
         head = f"FRÅN HUVUDSTABEN. UPPGIFT {a.n}. "
         if t.kind == TAIL:
+            until = world.time + TAIL_MAX_S
             fire = "DEN FÅR ANGRIPAS, OCH DEN KAN ANFALLA." if self.at_war else "ANFALL FÅR INTE SKE."
             return RadioMessage(
                 head + "EN AMERIKANSK ATOMUBÅT SKUGGAR ER TROLIGEN AKTERIFRÅN, I ERT EGET KÖLVATTEN. LYSSNA AKTERUT, SKAKA AV DEN "
-                f"OCH SÄND INTE FÖRRÄN NI ÄR FRIA. {fire}", {"tasks": (TAIL,)})
+                f"OCH SÄND INTE FÖRRÄN NI ÄR FRIA. UPPGIFTEN GÄLLER TILL KL {self._clock(until)}. {fire}", {"tasks": (TAIL,), "task_until": until})
         ox, oy, words = self._origin(world, boat, a)
 
         def at(x: float, y: float) -> str:
@@ -216,7 +226,7 @@ class NorskaMixin:
             return RadioMessage(
                 head + f"EN AMERIKANSK ATOMUBÅT PATRULLERAR EN RUTA {at(*t.at)}. SÖK UPP DEN UTAN ATT UPPTÄCKAS OCH RAPPORTERA DESS "
                 f"LÄGE, KURS OCH FART SENAST KL {self._clock(world.time + DUEL_MAX_S)}. {fire}",
-                {"tasks": ("rapport", DUEL), "report_requested": True}, (t.name, *t.at, DUEL_SIGMA_NM, world.time))
+                {"tasks": ("rapport", DUEL), "report_requested": True, "task_until": world.time + DUEL_MAX_S}, (t.name, *t.at, DUEL_SIGMA_NM, world.time))
         other = next((b for b in world.all_boats if b.id == t.rival), None)
         if other is None:
             return None
@@ -226,4 +236,4 @@ class NorskaMixin:
             head + f"ÖVNING MOT {name}, SOM NU LIGGER {at(x, y)} OCH HAR SAMMA ORDER. GÅ I UNDERVATTENSLÄGE TILL MÖTESPLATSEN "
             f"{at(*t.at)}. DEN SOM FÖRST RAPPORTERAR DEN ANDRES LÄGE, KURS OCH FART HAR VUNNIT. ÖVNINGEN SLUTAR KL "
             f"{self._clock(t.t_spawn + EXERCISE_MAX_S)}. INGA VAPEN FÅR ANVÄNDAS.",
-            {"tasks": ("rapport", EXERCISE), "report_requested": True}, (t.name, *t.at, EXERCISE_SIGMA_NM, world.time))
+            {"tasks": ("rapport", EXERCISE), "report_requested": True, "task_until": t.t_spawn + EXERCISE_MAX_S}, (t.name, *t.at, EXERCISE_SIGMA_NM, world.time))

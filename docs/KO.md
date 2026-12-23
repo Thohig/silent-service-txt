@@ -12,7 +12,6 @@ Tiderna är uppskattningar.
 |---|---|---|
 | i molnet | **V1**, **V2** gemensamt läge och datum (`docs/PLAN_EN_VARLD.md`) | 2–4 h |
 | i molnet | **KN2**, **KN3** knappar på kontakterna och i avdelningarna, **MV1** mobilvyns första etapp (`docs/skisser/UPPDRAG.md`) | 5–7,5 h |
-| 1 | **9.6** uppdragen i Norska havet | 1–2 h |
 | 2 | **V3** världskartan, **V4** de spelbara passen | 5–10 h |
 | 3 | **MV2**, **MV3** resten av mobilvyn | 5–7 h |
 | 4 | **M10.2–M10.3** medbåtarna i haven | 4–6 h |
@@ -46,7 +45,8 @@ mål åt två båtar.
   Polarisbåten med väntläget, och fixen vid fyrarna.
 - **9.5** är byggt 2026-12-23 (`sim/isuppdrag.py`, `sim/stations/navigation/ice_task.py`, `docs/ANDRINGAR.md`): under packisen till en plats
   med råkar, upp genom isen och rapport därifrån. Provturen är verkstad och blev inget uppdrag.
-- **9.6** Norska havet: Duellen (för två kaptener, annars en amerikansk ubåt) och Svansen. Avslutas med världens riktmärke.
+- **9.6** är byggt 2026-12-23 (`sim/norska.py`, `sim/stations/tail.py`, `sim/stations/duel.py`, `docs/ANDRINGAR.md`): Svansen, Duellen mot den
+  amerikanska ubåten och övningsduellen mellan två kaptener.
 
 ## M10.1–M10.3, medbåtarna
 

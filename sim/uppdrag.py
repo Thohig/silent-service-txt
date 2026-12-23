@@ -16,6 +16,7 @@
   (`_record_task`). Klart när båten har ett band på en Polarisbåt, vilken det än är, missat en timme efter passagen. **Fyrarna**: en plats där minst två fyrar
   syns; klart när en rapport därifrån säger vilka som lyser.
 - **Barents uppdrag** (9.5, `isuppdrag.py`): upp genom isen vid platsen i ordern, och en kort rapport därifrån.
+- **Norska havets uppdrag** (9.6): Svansen, Duellen och övningsduellen mellan två kaptener, i `norska.py`.
 - **Den som kommer in** (`_entry_task`) får sin order genast (`WorldTheatre.standing_orders`), aldrig ett anfall. Platsen
   (`busy_places`) ligger långt från de andras pågående uppdrag.
 - **Begäran** (`begär uppdrag`): en kapten som är ensam i havet får välja slag, och staben svarar inom någon minut om
@@ -183,7 +184,7 @@ class TaskingMixin(IceTaskMixin, NorskaMixin):
                 (FREIGHT, lambda: self._freight_task(world, boat, a) if want in (None, "foto") else None),
                 (LINE, lambda: self._line_task(world, boat, a) if want in (None, "spaning") and crisis else None),
                 (EXERCISE, lambda: self._exercise_task(world, boat, a) if want is None and attack else None),
-                (DUEL, lambda: self._duel_task(world, boat) if want in (None, "spaning") and (attack or not self.at_war) else None),
+                (DUEL, lambda: self._duel_task(world, boat) if want in (None, "spaning") and attack else None),
                 (TAIL, lambda: self._tail_task(world, boat) if want is None and attack else None),
                 ("upplägg", lambda: self._setup_task(world, boat, kinds, asked=want is not None)),
                 (HUNTED, lambda: self._hunted_task(world, boat) if want is None and attack and crisis else None),
