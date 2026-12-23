@@ -45,16 +45,16 @@ def _closing_why(d: dict) -> str:
         return f"Plot holds {d['designation']} at {nm(d['range'])} miles, too close to transmit: they'd DF it."
     if why == "poor":
         return (f"Plot holds {d['designation']} at perhaps {nm(d['range'])} miles, but the solution is poor. Time is "
-                "running out: " + (f"we need {tr(d['what'])} and then send report." if d.get("held")
-                                   else f"recommend {tr(d['what'])} and then send report." if d.get("what")
-                                   else "we're up; order send report and it goes."))
+                "running out: " + (f"we need {tr(d['what'])}; then order `send report`." if d.get("held")
+                                   else f"recommend {tr(d['what'])}; then order `send report`." if d.get("what")
+                                   else "we're up; order `send report` and it goes."))
     if why == "attack":
         return "We're attacking: I recommend no transmission until the shot is away; they'd DF it."
     if why == "air":
         return "Aircraft are close, they'd see the antenna."
     if why == "depth":
-        return f"We need periscope depth, {PD}, and then send report."
-    return "We're at periscope depth: order send report and it goes."
+        return f"We need periscope depth, {PD}; then order `send report`."
+    return "We're at periscope depth: order `send report` and it goes."
 
 
 def _after(d: dict) -> str:
@@ -124,7 +124,7 @@ def _clear(d: dict) -> str:
 def _status(d: dict) -> str:
     txt = (f"The radio schedule is open, from {d['open']} to {d['until']}. " if d.get("open") else
            f"Next radio schedule at {d['next']}. " if d.get("next") else "No more radio schedules planned. ")
-    txt += "No messages received." if d["received"] == 0 else f"{plural(d['received'], 'message')} received."
+    txt += "No signals received." if d["received"] == 0 else f"{plural(d['received'], 'signal')} received."
     return txt + (f" Latest: {tr(d['last'])}" if d.get("last") else "")
 
 
@@ -152,14 +152,14 @@ PHRASES = {
     "radio.move.up": lambda d: f"Captain, radio. The radio schedule is open and the request about {d['boat']} is not sent. "
     "Recommend periscope depth.",
     "radio.vote": lambda d: f"Understood, Captain. I'm answering the staff {'yes' if d['yes'] else 'no'} on {d['boat']}.",
-    "radio.nothing": lambda d: "Radio schedule: no new messages for us.",
+    "radio.nothing": lambda d: "Radio schedule: no new signals for us.",
     "radio.missed": lambda d: "Captain, we missed the radio schedule. " + (
         f"The staff repeats the signals at the next one, at {d['next']}." if d.get("next") else
         "There are no more planned, so whatever the staff sent won't reach us."),
     "radio.refused": lambda d: f"Captain, {tr(d['reason'])}.",
     "radio.post_done": lambda d: "Captain, radio. " + (
         "The report from the post is sent, the watch there is done." if d["sent"] else
-        "We've watched the post for an hour, as the staff wanted.") + _next_order(d),
+        "We've kept watch at the post for an hour, as the staff wanted.") + _next_order(d),
     "radio.task_done": lambda d: "Captain, radio. " + (
         "The staff has the report on the freighter." if d["task"] == "frakt" else
         "The tape of the Polaris boat is what the staff wanted." if d["task"] == "inspelning" else
@@ -211,7 +211,7 @@ PHRASES = {
     "radio.clear": _clear,
     "radio.listen": lambda d: "Searching HF for Moscow.",
     "radio.listen.lost": lambda d: "Lost Moscow, the antenna went under.",
-    "radio.moscow": lambda d: f"Captain, radio. Radio Moscow coming in, strip number {d['telegram']}.",
+    "radio.moscow": lambda d: f"Captain, radio. Radio Moscow coming in, broadcast number {d['telegram']}.",
     "radio.moscow.silent": lambda d: "Captain, radio. Moscow is silent, only the carrier.",
     "radio.status": _status,
 }

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from . import tr
-from .tal import count, fmt_course, kn, minutes, nm, plural
+from .tal import count, fmt_course, kn, knots, minutes, nm, plural
 
 SEA_WORDS = ((0, "Flat calm"), (2, "Calm sea"), (4, "Moderate sea"), (6, "Rough sea"), (99, "Heavy sea"))
 
@@ -19,7 +19,7 @@ def _at(d: dict) -> str:
 
 
 def _depth_charges(d: dict) -> str:
-    return "Depth charges" + (", practice charges." if d["practice"] else "!")
+    return "Signal charges." if d["practice"] else "Depth charges!"
 
 
 def _burst(d: dict) -> str:
@@ -29,11 +29,11 @@ def _burst(d: dict) -> str:
 # --- periskopet och kikaren -----------------------------------------------------------
 def _contact(d: dict) -> str:
     how = "by stadimeter" if d.get("power") == "hög" else "about"
-    out = f"{d['designation']}: {tr(d['label'])}, bearing {fmt_course(d['bearing'])}, range {how} {nm(d['range'])} miles."
+    out = f"{d['designation']}, {tr(d['label'])}, bearing {fmt_course(d['bearing'])}, range {how} {nm(d['range'])} miles."
     if d.get("course") is None:             # till ankars
         return out + " Lying still."
     return out + (f" Angle on the bow gives course roughly {fmt_course(d['course'])}, "
-                  f"speed about {kn(d['speed'])} knots.")
+                  f"speed about {knots(d['speed'])}.")
 
 
 def _lights_contact(d: dict) -> str:
@@ -112,7 +112,7 @@ def _bridge_contact(d: dict) -> str:
     if d.get("course") is None:
         out += " Lying still."
     elif d["visible"] != "mastoppar":
-        out += f" Heading roughly {fmt_course(round(d['course'] / 5) * 5)}, speed about {kn(d['speed'])} knots."
+        out += f" Heading roughly {fmt_course(round(d['course'] / 5) * 5)}, speed about {knots(d['speed'])}."
     return out
 
 
@@ -130,7 +130,7 @@ BRIDGE = {
     "bridge.aircraft": lambda d: f"Bridge: aircraft {_at(d)}, " + ("low over the water!" if d["low"] else "high up."),
     "bridge.station": lambda d: f"Bridge: lights on the ice {_at(d)}. It's the station!",
     "bridge.closing": lambda d: f"Bridge: {d['designation']} is heading straight for us, {_at(d)}, speed about "
-    f"{kn(d['speed'])} knots!",
+    f"{knots(d['speed'])}!",
     "bridge.shells": lambda d: f"Bridge: {d['designation']} is{' still' if d['again'] else ''} firing on us, {_at(d)}! "
     + (f"Fall of shot about {d['off']} meters from us." if d["off"] is not None else "We're hit!"),
     "bridge.lamp": lambda d: f"Bridge: {d['designation']} is following us, about {nm(d['range'])} miles, bearing "
@@ -160,13 +160,13 @@ def _summary(d: dict) -> str:
 LIGHTS = {
     "light.sunset_soon": lambda d: f"Captain, officer of the watch. Sunset in {minutes(d['minutes'])}.",
     "light.sunrise_soon": lambda d: f"Captain, officer of the watch. Sunrise in {minutes(d['minutes'])}.",
-    "light.sunset": lambda d: "The sun is down. For another half hour ships will show as silhouettes, farthest off against "
+    "light.sunset": lambda d: "The sun is down. For another half hour ships will show as silhouettes, visible farthest against "
     f"the bright sky toward {fmt_course(d['sun'])}.",
     "light.dark": lambda d: f"It's dark. Only running lights show now. {tr(d['moon'])}",
     "light.dawn": lambda d: f"Dawn is breaking toward {fmt_course(d['sun'])}. Ships in that direction will soon show as "
     "silhouettes against the bright sky.",
     "light.sunrise": lambda d: "The sun is up.",
-    "light.moonrise": lambda d: f"The moon is rising, bearing {fmt_course(d['bearing'])}, {d['frac']:.0f} percent. The sea "
+    "light.moonrise": lambda d: f"The moon is rising, bearing {fmt_course(d['bearing'])}, {d['frac']:.0f} percent lit. The sea "
     "is getting lighter in that direction.",
     "light.suggest.wait_dark": lambda d: f"Captain, officer of the watch. Sunset in {minutes(d['minutes'])}, and we have a "
     "threat on the plot. In daylight they see us on the surface at ten miles, in the dark at six. Recommend we go down to "

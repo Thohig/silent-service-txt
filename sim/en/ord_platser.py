@@ -16,7 +16,7 @@ ORD: dict[str, str] = {
     "{} vid start": "{} at the start", "Poljarnyj": "Polyarny",
     "Kolafjorden": "the Kola Inlet", "Barents hav": "the Barents Sea", "Norska havet": "the Norwegian Sea",
     "norska havet": "the Norwegian Sea", "Karibien": "the Caribbean", "Karibiska havet": "the Caribbean Sea",
-    "kvadrat {n}": "square {}", "område Nord-3": "area North-3", "kvadraterna norr om Kuba": "the squares north of Cuba",
+    "kvadrat {n}": "Square {}", "område Nord-3": "area North-3", "kvadraterna norr om Kuba": "the squares north of Cuba",
     "inloppet": "the entrance", "området": "the area", "drivstationen Nord-7": "drift station North-7",
 }
 

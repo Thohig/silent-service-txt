@@ -31,7 +31,7 @@ def _and(items: list) -> str:
 def _tubes(d: dict) -> str:
     parts = [f"{t['n']}: loading {_type(t['loading'])}" if t["loading"] else
              f"{t['n']}: {_type(t['load']) if t['load'] else 'empty'}" for t in d["tubes"]]
-    inv = ", ".join(f"{_type(k)} {v}" for k, v in d["inventory"].items())
+    inv = ", ".join(f"{v} × {_type(k)}" for k, v in d["inventory"].items())
     return "Tubes – " + ", ".join(parts) + f". In reserve: {inv}. Decoys: {d['decoys']}."
 
 
@@ -87,7 +87,7 @@ def _solution(d: dict) -> str:
 def _confirm(d: dict) -> str:
     c = tr(d["classification"])
     return ("Captain, " + (f"{d['designation']} is classified as {c}. " if d["civil"] else
-                           f"{d['designation']} is not firmly classified as a warship, only as {c}. ")
+                           f"{d['designation']} is not firmly classified as a warship, only as: {c}. ")
             + "Answer yes if we are to fire.")
 
 
@@ -112,7 +112,7 @@ def _neutral(d: dict) -> str:
     if d.get("target_class"):
         c = tr(d["target_class"])
         txt += (f" And {d['target']} itself is classified as {c}." if d.get("target_civil") else
-                f" And {d['target']} itself is not firmly classified as a warship, only as {c}.")
+                f" And {d['target']} itself is not firmly classified as a warship, only as: {c}.")
     return txt + ("" if d.get("preview") else " Answer yes if we are to fire.")
 
 
@@ -209,12 +209,12 @@ TORPEDO_ROOM = {
     "torp.long_shot": _long_shot,
     "torp.suggest.close": lambda d: f"Captain, torpedo room. Recommend an attack on {d['designation']}: the navigator "
     "takes us to a firing position beside its track, where the run time is short.",
-    "torp.time": lambda d: f"Time for the {_from_tubes(d)}" + (f" at {d['designation']}" if d.get("designation") else "")
+    "torp.time": lambda d: f"Run time is up for the {_from_tubes(d)}" + (f" at {d['designation']}" if d.get("designation") else "")
     + "!",
     "torp.too_close": lambda d: f"Captain, torpedo room! {d['designation']} is too close, about {nm(d['range'])} miles "
     "to the point of impact. The torpedo doesn't arm until it has run a quarter of a mile and won't explode. Answer yes "
     "if we are to fire all the same.",
-    "torp.time.sunk": lambda d: f"Time for the {_from_tubes(d)}, but {d['designation']} has already gone down. "
+    "torp.time.sunk": lambda d: f"Run time is up for the {_from_tubes(d)}, but {d['designation']} has already gone down. "
     + ("They run on to the end of their range." if d.get("tubes") else "It runs on to the end of its range."),
     "torp.loading": lambda d: f"Loading tube {d['tube']} with {_type(d['type'], art=True)}. "
     + ("We'll take it carefully, eight minutes. There's still a clank when the torpedo goes in." if d.get("quiet") else

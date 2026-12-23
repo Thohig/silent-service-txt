@@ -1,6 +1,6 @@
-# Engelska ordlistan (underlag för E1–E6)
+# Engelska ordlistan
 
-Underlag för engelskan i `docs/ENGELSKA.md`, skrivet 2026-12-20 innan något är byggt. Ordlistan gör översättningen
+Underlag för engelskan i `docs/ENGELSKA.md`, skrivet 2026-12-20 innan något var byggt; E1–E5 följer den. Ordlistan gör översättningen
 enhetlig: samma svenska ord blir alltid samma engelska ord, i orderna, fraserna, handboken och menyn. Ändras ett val
 här under E2–E5 ändras det här först.
 
@@ -330,6 +330,38 @@ fair", "Quality good".
 | verkställer | carrying out | |
 | uppfattat | understood | Inte "roger" eller "copy" |
 | kapten? (förstod inte) | Captain? | |
+
+### Val gjorda i E3–E5 (2026-12-23)
+
+| svenska | engelska | anmärkning |
+|---|---|---|
+| signalladdning, övningsladdning (jagarens) | signal charge | aldrig "practice charge"; övningstorped = exercise torpedo, skarp = war-shot |
+| uppdrag (stabens) / uppgift (numrerad) | mission / task | |
+| bevakning (uppdraget) | surveillance | `barrier` förstås också |
+| Kvadrat 7, 12, 14 | Square 7 | aldrig "Grid Square"; "area North-3", "North-7" |
+| telegram | signal | "Signal number 3 from the staff" |
+| Kolafjorden, fjorden / mynningen | the Kola Inlet, the inlet / the mouth | Guantánamos inlopp: the entrance |
+| kajen | the pier | |
+| bilder | pictures | |
+| tornet | the tower (rummet, `go to the tower`) / the sail (skrovdelen, luckan) | |
+| depåfartyg | depot ship (sovjetiskt) / tender (Holy Loch) | |
+| packisen | the pack ice | |
+| 22 oktober | 22 October | |
+| provtur / manöverprov | sea trial / handling trials | |
+| lägesrapport till staben / starpoms läge | position report / status report | |
+| (jagaren) har er | holds contact on you | |
+| marinens huvudstab | Naval Main Staff; the staff i löptext | |
+| flytkabel, långvåg, pejla | floating wire, VLF, DF | |
+| sambandstillfälle | radio schedule | "Schedule" på instrumenten |
+| isskruvning, isbrus | ice ridging, ice noise | |
+| packbox, tätning | packing gland | |
+| djuproder, sidoroder | planes, rudder | |
+| framdrivning (telegrafens mätare) | DRIVE | ryms i mätaren |
+| julgranen | Christmas tree | luckornas lampor |
+| provdjup, krossdjup | test depth, crush depth | |
+
+Ryska namn i löpande text skrivs på engelskt vis (Shcherbakov, Zaytsev, Polyarny); de fasta fraserna behåller den svenska
+translittereringen. Klockslag i telegram har punkt (07.30), annars kolon. Stavningen är amerikansk (canceled, harbor).
 
 ### Kvittenser
 

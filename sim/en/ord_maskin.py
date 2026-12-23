@@ -53,7 +53,7 @@ ORD: dict[str, str] = {
     "tung {n} ±{n} t ({})": "heavy {} ±{} t ({})", "lätt {n} ±{n} t ({})": "light {} ±{} t ({})",
     "lutning": "angle", "rak": "level",
     "{n}° förlig": "{}° bow down", "{n}° akterlig": "{}° stern down",
-    "utjämningstank": "trim tank", "{n} av {n} t": "{} of {} t", "pumpar": "pumps", "hörs": "can be heard",
+    "utjämningstank": "comp. tank", "{n} av {n} t": "{} of {} t", "pumpar": "pumps", "hörs": "can be heard",
     "stoppade (kaptenen)": "stopped (captain)", "stilla": "idle", "på {n} m": "at {} m",
     "sjön suger": "sea suction", "djupet slår {n} m": "depth swings {} m", "tornet nära ytan": "sail near the surface",
     # hur båten gick förlorad (slutrapporten)

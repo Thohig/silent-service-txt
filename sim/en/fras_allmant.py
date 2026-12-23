@@ -5,7 +5,7 @@ from typing import Any
 
 from ..reports import Quality
 from . import tr
-from .tal import fmt_course, kn, minutes, nm
+from .tal import fmt_course, knots, minutes, nm
 
 QUALITY = {Quality.DALIG: "poor", Quality.OSAKER: "fair", Quality.GOD: "good", Quality.SAKER: "firm"}
 
@@ -32,10 +32,10 @@ def solution_sentence(sol: dict[str, Any]) -> str:
     if sol["course_sigma"] > 40 or sol["speed_sigma"] > 8:
         motion = "course and speed not yet known"
     elif q >= Quality.GOD:
-        motion = f"course {fmt_course(sol['course'])}, speed {kn(round(sol['speed']))} knots"
+        motion = f"course {fmt_course(sol['course'])}, speed {knots(round(sol['speed']))}"
     else:
         motion = (f"course about {fmt_course(round(sol['course'] / 5) * 5)}, "
-                  f"speed about {kn(round(sol['speed']))} knots")
+                  f"speed about {knots(round(sol['speed']))}")
     return f"bearing {fmt_course(sol['bearing'])}, {rng}, {motion}."
 
 

@@ -82,20 +82,20 @@ def _record_close(d: dict[str, Any]) -> str:
 
 PHRASES = {
     "sonar.rain": lambda d: (f"Captain, sonar. Rain on the surface, it's rattling in the headphones: sea noise is up about "
-                             f"{abs(d['db']):.0f} dB. We hear less well; contacts carry a shorter way.") if d["on"] else
+                             f"{abs(d['db']):.0f} dB. We hear less well; contacts won't carry as far.") if d["on"] else
     "Captain, sonar. The rain has stopped, we can hear farther again.",
     "sonar.trawling": lambda d: f"Captain, sonar. {d['designation']} is trawling, we can hear the winches and the wires. "
     "The trawl hangs a few hundred meters astern of it, some way down: keep clear astern of it.",
     "sonar.foghorn": lambda d: f"Captain, sonar. Foghorn, bearing {fmt_course(d['bearing'])}"
     + (f", from {d['designation']}" if d.get("designation") else "") + ". A ship in the fog up there.",
     "sonar.ambient": lambda d: f"Captain, sonar. Sea noise is {'up' if d['db'] > 0 else 'down'} about "
-    f"{abs(d['db']):.0f} dB. " + ("We hear less well; contacts carry a shorter way." if d["db"] > 0 else
+    f"{abs(d['db']):.0f} dB. " + ("We hear less well; contacts won't carry as far." if d["db"] > 0 else
                                   "We can hear farther now."),
     "sonar.new_contact": lambda d: f"{ru('Tovarisjtj komandir')}, sonar! New contact, bearing {fmt_course(d['bearing'])}. "
     f"Designated {d['designation']}. {cap(tr(d['classification']))}.",
     "sonar.classified": lambda d: f"{d['designation']} classified as {tr(d['classification'])}.",
-    "sonar.classified.many": lambda d: "Captain, sonar. Classified: " + "; ".join(
-        f"{_and(g['designations'])} as {tr(g['classification'])}" for g in d["groups"]) + ".",
+    "sonar.classified.many": lambda d: "Captain, sonar. Classified. " + "; ".join(
+        f"{_and(g['designations'])}: {tr(g['classification'])}" for g in d["groups"]) + ".",
     "sonar.bearing": lambda d: f"{d['designation']}, bearing {fmt_course(d['bearing'])}, {STRENGTH[d['strength']]} signal"
     + DRIFT.get(d.get("drift", 0), "") + ".",
     "sonar.lost": lambda d: f"Captain, sonar. Lost contact on {d['designation']}"
@@ -118,7 +118,7 @@ PHRASES = {
     "sonar.ping.fast": lambda d: f"{ru('Tovarisjtj komandir')}, sonar! The ping rate{_src(d)} has gone up sharply. "
     "They probably have contact on us!" + _only_pings(d),
     "sonar.ping.fast_far": lambda d: f"Captain, sonar. The ping rate{_src(d)} has gone up, but the pings are weak. "
-    f"They're hunting something {_far(d)}, not us." + _only_pings(d),
+    f"They're hunting something else, {_far(d)}." + _only_pings(d),
     "sonar.ping.slow": lambda d: f"The ping rate{_src(d)} has gone down again." + _only_pings(d),
     "sonar.ping.summary": lambda d: "Captain, sonar. Since we came in I've been hearing active sonar on "
     f"{'bearing' if len(d['bearings']) == 1 else 'bearings'} {_and([fmt_course(b) for b in d['bearings']])}. "
@@ -146,7 +146,7 @@ PHRASES = {
     "sonar.buoy": _buoy,
     "sonar.buoy.ring": lambda d: f"Captain, sonar! Light splash, bearing {fmt_course(d['bearing'])}, dropped low. The "
     "aircraft is laying sonobuoys around a position: they think they have a submarine here.",
-    "sonar.buoy.field": lambda d: "Captain, sonar. More splashes, bearing "
+    "sonar.buoy.field": lambda d: "Captain, sonar. More splashes, " + ("bearings " if len(d["bearings"]) > 1 else "bearing ")
     + _and([fmt_course(b) for b in d["bearings"]]) + ". The aircraft is laying sonobuoys in a pattern"
     + ("." if d.get("hunted") else ": they're searching for a submarine here. If a buoy hears us they'll call in the "
        "destroyers."),
@@ -186,7 +186,7 @@ PHRASES = {
     f"{minutes(d['minutes'])} of good sound, the screw and the machinery are clear.",
     # akterut (baffles.py)
     "sonar.suggest.clear_baffles": lambda d: f"Captain, sonar. We've held a steady course for {d['minutes']} minutes and "
-    "hear nothing in the baffles, where the hull and the screw mask us. Recommend course "
+    "hear nothing astern, where our own hull and screw mask the sound. Recommend course "
     f"{fmt_course(d['course'])} and speed {d['speed']} for a while, to listen in our wake.",
     "sonar.baffles.clear": lambda d: "Captain, sonar. Baffles clear, nothing in our wake. Recommend "
     + (f"course {fmt_course(d['course'])} and speed {d['speed']} again." if d.get("course") is not None else
@@ -194,6 +194,6 @@ PHRASES = {
     "sonar.baffles.speed": lambda d: "Captain, sonar. We've finished listening astern. Recommend "
     f"speed {d['speed']} again.",
     "sonar.suggest.astern_lost": lambda d: f"Captain, sonar. {d['designation']} is in the baffles now, "
-    f"{'by the plot' if d.get('solution') else 'last bearing'} {fmt_course(d['bearing'])}, where the hull and the screw "
+    f"{'by the plot on' if d.get('solution') else 'last bearing'} {fmt_course(d['bearing'])}, where the hull and the screw "
     f"mask it. Recommend course {fmt_course(d['course'])}, and we'll hear it again.",
 }

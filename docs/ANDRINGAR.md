@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Engelskan, E1–E5 (avstängd för spelarna)
+
+- **I spel:** med `?sprak=en` i adressen är hela spelet på engelska: rapporterna, orderna (`course 090`, `depth 60`), menyn,
+  handboken, scenarierna, telegrammen, slutrapporten, vyerna och serverns besked. Ryskan är kvar i texten och talet; det som
+  lästes på svenska läses av webbläsarens engelska röst. Utan `?sprak=en` märks ingenting (`ENGELSKAN_FOR_ALLA` i `sprak.ts`).
+- Två kaptener i samma hav kan ha var sitt språk, och orderraden förstår båda språken.
+- **Var:** `sim/en/` (fraser och ordbok), `net.Seat`, `web/client/src/ordbok.ts` och `sprak.ts`. Allt om bygget i `docs/ENGELSKA.md`.
+- **Mätt:** fingeravtrycket oförändrat; 23 hela spel med engelsk plats (alla scenarier och haven i världen) utan svensk text.
+- **Tester:** `tests/test_engelska.py` faller på varje ny text för spelaren som saknar engelska.
+
 ## 2026-12-23 – 9.4: rättelser efter granskningen (Clydes uppdrag)
 
 - **Fyrarna:** besättningen och staben räknar nu likadant. Fyrarna syns ofta redan där ordern kommer, och radion föreslog då rapporten

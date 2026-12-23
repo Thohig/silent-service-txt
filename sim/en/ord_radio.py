@@ -30,7 +30,7 @@ ORD: dict[str, str] = {
     "vi har ett uppdrag här, staben ger inget annat område":
         "we have a mission here, the staff won't give us another area",
     "staben ger oss nästa område när provturen är anmäld":
-        "the staff gives us the next area when the trial run is reported",
+        "the staff gives us the next area when the sea trial is reported",
     "jag känner inte igen området": "I don't recognize that area",
     "Staben har {}, {} och {}": "The staff has {}, {} and {}",
     "vi är redan i {}": "we're already in {}",
@@ -63,7 +63,7 @@ ORD: dict[str, str] = {
     "Nästa samband": "Next schedule",
     "inget planerat": "none planned",
     "Mottaget": "Received",
-    "{n} meddelanden": "{} messages",
+    "{n} meddelanden": "{} signals",
     "flytkabel": "floating wire",
 
     # --- huvudstaben -------------------------------------------------------------------
@@ -127,7 +127,7 @@ ORD: dict[str, str] = {
     "Sedan i somras för våra fartyg trupper och materiel till Kuba, Operation Anadyr":
         "Since the summer our ships have been carrying troops and equipment to Cuba, Operation Anadyr",
     "Den 22 oktober förklarade USA:s president att robotarna på Kuba är upptäckta och att ön sätts i karantän":
-        "On October 22 the President of the United States announced that the missiles in Cuba have been discovered and "
+        "On 22 October the President of the United States announced that the missiles in Cuba have been discovered and "
         "that the island is being placed under quarantine",
     "Sedan den 24 oktober stoppar amerikanska örlogsfartyg fartyg på väg mot Kuba":
         "Since October 24 American warships have been stopping ships bound for Cuba",

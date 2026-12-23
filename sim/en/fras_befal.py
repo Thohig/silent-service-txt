@@ -9,7 +9,7 @@ from ..russian import ru
 from ..war import AWAY
 from . import fraser, tr
 from .fras_allmant import cap, quality
-from .tal import count, fmt_course, hours, kn, minutes, nm, plural
+from .tal import count, fmt_course, hours, knots, minutes, nm, plural
 
 
 # --- starpom --------------------------------------------------------------------------
@@ -26,15 +26,15 @@ def reason_text(d: dict[str, Any]) -> str:
     if k == "hunted":
         return "Sonar hears signs that the enemy probably has contact on us."
     if k == "alarm":
-        return f"Alarm: {d['text']}"
+        return f"Alarm: {utan_tilltal(d['text'])}"
     if k == "convoy":
         return "Plot holds a convoy."
     if k == "big":
         return f"Sonar hears a large ship, {d['designation']}."
     if k == "telegram":
-        return f"Signal from the staff, reception number {d['number']}."
+        return f"Signal number {d['number']} from the staff."
     if k == "time":
-        return f"By the order there {'is' if d['minutes'] == 1 else 'are'} {minutes(d['minutes'])} left."
+        return f"By the order, {minutes(d['minutes'])} left."
     if k == "wake_at":
         return f"It's {d['clock']}, you asked to be called."
     if k == "attack":
@@ -46,14 +46,21 @@ def reason_text(d: dict[str, Any]) -> str:
     if k == "window":
         return f"Radio schedule at {d['clock']}. The order requires the report."
     if k == "suggestion":
-        return f"{tr(d['who'])} recommends {tr(d['proposed'])}.{_quoted(d)} That decision is yours."
+        return f"{tr(d['who'])} recommends: {tr(d['proposed'])}.{_quoted(d)} That decision is yours."
     if k == "phone_order":
-        return (f"{tr(d['who'])} recommends {tr(d['proposed'])}.{_quoted(d)} You ordered {tr(d['ordered'])} "
+        return (f"{tr(d['who'])} recommends: {tr(d['proposed'])}.{_quoted(d)} You ordered {tr(d['ordered'])} "
                 f"at {d['clock']}. That decision is yours.")
     return ""
 
 
-_ADDRESS = re.compile(r"^(?:Captain|Tovarisjtj komandir)[,!]\s*[^.!]*[.!]\s*")
+_ADDRESS = re.compile(r"^(?:Captain|Tovarisjtj komandir)[,!]\s*(?:(?:sonar|plot|navigator|engine room|trim|radio|torpedo room|"
+                      r"officer of the watch|starpom|control|damage control)[.!:,]\s*)?", re.I)
+
+
+def utan_tilltal(text: str) -> str:
+    """Rapporten utan "Captain, sonar.": när någon annan citerar den."""
+    ut = _ADDRESS.sub("", text).strip()
+    return ut[:1].upper() + ut[1:]
 
 
 def suggestion_why(why: dict | None) -> str:
@@ -61,7 +68,7 @@ def suggestion_why(why: dict | None) -> str:
     if not why:
         return ""
     phrase = STARPOM.get(why["type"]) or fraser().get(why["type"])
-    return _ADDRESS.sub("", phrase(why["data"])).strip() if phrase else ""
+    return utan_tilltal(phrase(why["data"])) if phrase else ""
 
 
 def _quoted(d: dict) -> str:
@@ -86,7 +93,7 @@ def _reasons(d: dict) -> str:
 
 
 def _standing(d: dict) -> str:
-    return f"depth {d['depth']:.0f} meters, course {fmt_course(d['course'])}, speed {kn(d['speed'])} knots"
+    return f"depth {d['depth']:.0f} meters, course {fmt_course(d['course'])}, speed {knots(d['speed'])}"
 
 
 def _decisions(d: dict) -> str:
@@ -128,13 +135,13 @@ STARPOM = {
     "I'll call you if anything happens.",
     "xo.already": lambda d: "Captain, I already have the conn.",
     "xo.captain_has": lambda d: "Captain, you have the conn.",
-    "xo.not_in_command": lambda d: "Captain, you have the conn yourself. Hand over to me first.",
+    "xo.not_in_command": lambda d: "Captain, you still have the conn. Hand it over to me first.",
     "xo.time_refused": lambda d: "Captain, the watch only goes that fast when I have the conn and you're resting.",
-    "xo.accept": lambda d: f"{tr(d['who'])} recommends {tr(d['proposed'])}. Carry it out.",
-    "xo.decline": lambda d: f"{tr(d['who'])} recommends {tr(d['proposed'])}. No. {_why_not(d)}",
+    "xo.accept": lambda d: f"{tr(d['who'])} recommends: {tr(d['proposed'])}. Carry it out.",
+    "xo.decline": lambda d: f"{tr(d['who'])} recommends: {tr(d['proposed'])}. No. {_why_not(d)}",
     "xo.report": _report,
     "xo.handback": _handback,
-    "xo.ring": lambda d: "The phone is ringing from the control room (answer).",
+    "xo.ring": lambda d: "The phone is ringing: the control room (`answer`).",
     "xo.call": lambda d: "Captain, starpom. " + _reasons(d),
     "xo.orderly": lambda d: "A knock at the door. The messenger: Comrade Captain, the starpom asks you to call the control "
     "room. " + _reasons(d),
@@ -180,7 +187,7 @@ STARPOM_WHY = {
     "condition_unsure": lambda d: f"The condition requires live depth charges, and we don't know that for certain: "
     f"{_charges(d)}.",
     "no_order": lambda d: f"We have no order from Moscow, and {_no_charges_clause(d)}.",
-    "signals": lambda d: "They're dropping practice charges. That is no attack, and we have no order from Moscow.",
+    "signals": lambda d: "They're dropping signal charges. That is no attack, and we have no order from Moscow.",
     "attack_unsure": lambda d: f"We have no order, and we don't know for certain that the charges are live: {_charges(d)}.",
     "ask_staff": lambda d: "We're under live attack, but we can reach the staff. It's for Moscow to answer, not for us to "
     "guess.",
@@ -204,8 +211,8 @@ def _held(d: dict) -> str:
 
 
 def _held_answer(d: dict) -> str:
-    what = ("They're dropping practice charges. It's no attack, they want us up." if d["sure"] else
-            "They sound like practice charges. I don't think it's an attack, they want us up.")
+    what = ("They're dropping signal charges. It's no attack, they want us up." if d["sure"] else
+            "They sound like signal charges. I don't think it's an attack, they want us up.")
     return (f"Comrade Captain, starpom. {what} If we go up the patrol is over, but no one has fired. If we fire, it can't "
             "be taken back. We can also hold out. You choose, Captain.")
 
@@ -254,11 +261,11 @@ def situation(d: dict) -> list[str]:
                 + (f", with escort {_names(c['escorts'])}" if c["escorts"] else "")
                 + f". Center bearing {fmt_course(c['bearing'])}, about {nm(c['range'])} miles")
         if c["quality"] is not None:
-            line += (f", base course {fmt_course(c['course'])}, speed {kn(round(c['speed']))} knots, "
+            line += (f", base course {fmt_course(c['course'])}, speed {knots(round(c['speed']))}, "
                      f"solution {quality(c['quality'])}.")
         else:
             line += (f", present leg course about {fmt_course(round(c['course'] / 5) * 5)}, "
-                     f"speed about {kn(round(c['speed']))} knots. We don't have the base course yet.")
+                     f"speed about {knots(round(c['speed']))}. We don't have the base course yet.")
         out.append(line)
     for t in d["contacts"]:
         where = f"bearing {fmt_course(t['bearing'])}"
@@ -305,7 +312,7 @@ def _none(d: dict) -> str:
 def _fire_look(d: dict) -> str:
     age = "" if d["age"] is None else minutes(max(1, round(d["age"] / 60)))
     return (f"Captain, officer of the watch. {d['designation']} is {nm(d['range'])} miles off, soon in firing position. "
-            + (f"The last look at it is {age} old. " if age else "We haven't seen it through the periscope. ")
+            + (f"Our last look at it was {age} ago. " if age else "We haven't seen it through the periscope. ")
             + "Recommend a look before the shot, so the solution is fresh."
             + (f" Note, destroyer {d['escort']} at {nm(d['escort_range'])} miles: the mast may be seen."
                if d.get("escort") else ""))
@@ -349,7 +356,7 @@ OFFICER = {
                                                             f"same {d['n']} radars as before."),
     "off.esm": _esm,
     "off.esm.air": lambda d: f"Radar warning receiver: aircraft radar bearing {fmt_course(d['bearing'])}, signal "
-    f"{STRENGTH[d['strength']]}. The bearing is drawing fast, it's an aircraft."
+    f"{STRENGTH[d['strength']]}. The bearing is changing fast: it's an aircraft."
     + (" It's close, Captain!" if d["strength"] == "mycket stark" else ""),
     "off.suggest.down": lambda d: f"Captain, officer of the watch. {tr(d['reason'])} Recommend depth {d['depth']:.0f}.",
     "off.suggest.none": _none,
@@ -377,7 +384,7 @@ MESS = {
         "not_turn": "It's not your turn.",
         "cannot_add": f"{_card(d.get('card'))} can't be played now.",
         "cannot_beat": f"{_card(d.get('card'))} doesn't beat {_card(d.get('on'))}.",
-        "cannot_take": "Only the one defending takes.",
+        "cannot_take": "Only the defender takes.",
         "cannot_pass": "You lead first; say done when you don't want to add any more.",
         "over": "The deal is over (new deal).",
     }.get(d["why"], ""),

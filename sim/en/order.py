@@ -29,7 +29,7 @@ SYSTEM = {"rudder": "roder", "planes": "djuproder", "propulsion": "framdrivning"
           "propeller": "propeller", "screw": "propeller", "sonar": "sonar", "hydrophones": "hydrofon", "tubes": "tuber",
           "torpedo tubes": "tuber", "periscope": "periskop", "radio": "radio", "antenna": "antenn"}
 UPPDRAG = {"attack": "anfall", "reconnaissance": "spaning", "recon": "spaning", "photo": "foto", "trail": "följ",
-           "barrier": "bevakning"}
+           "surveillance": "bevakning", "barrier": "bevakning"}
 
 
 def _alt(d: dict[str, str]) -> str:
@@ -50,7 +50,7 @@ ORDER: list[tuple[str, object]] = [
     (r"(?:(?:abort|end)(?: the)? (?:mission|patrol|game|exercise)|quit) confirmed", "avbryt uppdraget bekräftat"),
     (r"help|orders", "hjälp"),
     # rundturen, manöverprovet, överfarten
-    (r"(?:handling|maneuvering|manoeuvring) trials?|sea trials?", "manöverprov"),
+    (r"(?:handling|maneuvering|manoeuvring) trials?", "manöverprov"),
     (r"(?:end|stop)(?: the)? (?:handling|maneuvering|manoeuvring|sea) trials?|(?:handling|maneuvering|manoeuvring|sea) trials? over",
      "manöverprov slut"),
     (r"(?:passage|transit)", "överfart"),
@@ -95,7 +95,7 @@ ORDER: list[tuple[str, object]] = [
     # maskin
     (r"(?:shift to (?:the )?)?creep(?: motors?)?|electric motors?", "smygmotor"),
     (r"(?:shift to (?:the )?)?turbines?|main engines?", "turbin"),
-    (r"start(?: up)? the reactor|start reactor|reactor (?:start|startup|on)", "starta reaktorn"),
+    (r"(?:re)?start(?: up)? the reactor|start reactor|reactor (?:start|startup|on)", "starta reaktorn"),
     (r"shut ?down (?:the )?reactor|shut (?:the )?reactor down|reactor (?:shutdown|off)", "stäng reaktorn"),
     (r"emergency blow|blow all (?:main ballast|tanks|ballast)", "nödblåsning"),
     (r"engine room(?: report)?|engineering(?: report)?|damage(?: report)?", "maskin"),

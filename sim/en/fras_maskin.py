@@ -7,7 +7,7 @@ from ..stations import damage_control as D
 from ..stations import engineering as E
 from . import tr
 from .fras_allmant import cap, quality
-from .tal import fmt_course, kn, minutes, nm
+from .tal import fmt_course, kn, knots, minutes, nm
 
 COMPONENT = {"sonar": "sonar", "planes": "planes", "propulsion": "propulsion", "tubes": "torpedo tubes",
              "periscope": "periscope", "radio": "radio"}
@@ -41,7 +41,7 @@ def _tons(w: float) -> str:
 def _status(d: dict) -> str:
     parts = [f"reactor {tr(E.REACTOR_LABEL[d['reactor']])}",
              "on the turbine" if d["propulsion"] == "turbine" else "on the electric motor (creep motor)",
-             f"top speed {kn(d['max_speed'])} knots",
+             f"top speed {knots(d['max_speed'])}",
              f"battery {d['battery']:.0%}"]
     if d["steam_leak"]:
         parts.append("leak in the steam generator")
@@ -83,7 +83,7 @@ def _inspected(d: dict) -> str:
 def _damage(d: dict) -> str:
     txt = f"{ru('Avarijnaja trevoga')}! {cap(tr(d['severity']))} damage"
     if d.get("compartment"):
-        txt += f" at {_compartments([d['compartment']])}"
+        txt += f" in {_compartments([d['compartment']])}"
     if d["components"]:
         txt += f": {_comps(d)}"
     if d.get("leak"):
@@ -96,7 +96,7 @@ def _damage_more(d: dict) -> str:
     nos = d.get("compartments") or []
     txt = f"More damage! {cap(tr(d['severity']))} damage"
     if nos:
-        txt += f" at {_compartments(nos)}"
+        txt += f" in {_compartments(nos)}"
     if d["components"]:
         txt += f": {_comps(d)}"
     if d.get("leak"):
@@ -105,7 +105,7 @@ def _damage_more(d: dict) -> str:
 
 
 def _clatter(d: dict) -> str:
-    txt = (f"Loose gear is sliding across the deck plates, Captain, we're at {abs(d['pitch'])}° "
+    txt = (f"Loose gear is sliding across the deck plates, Captain, we have {abs(d['pitch'])}° of "
            + ("down" if d["pitch"] > 0 else "up") + " angle. It can be heard in the water.")
     if d.get("steep"):
         txt += " That's the steep angle: it gets us away fast, but they may hear it."
@@ -188,8 +188,8 @@ ENGINEERING = {
     + (" The periscope took a knock." if d.get("damaged") else " No damage."),
     "repaired": lambda d: f"Repairs to {THE[d['component']]} are complete"
     + (", as far as they can be done at sea." if d.get("partly") else "."),
-    "shock": lambda d: "Explosions close by, no damage. Small charges." if d.get("practice") else
-    "Heavy shock wave! No damage." if d["strength"] == "kraftig" else "Detonation at a distance. No damage.",
+    "shock": lambda d: "Explosions close by, no damage. Signal charges." if d.get("practice") else
+    "Heavy shock wave! No damage." if d["strength"] == "kraftig" else "Distant detonation. No damage.",
     "fire": lambda d: f"{ru('Avarijnaja trevoga')}! Fire in {tr(d['compartment'])}! Compartment evacuated and shut. "
     + ("Salt water in the battery, it has shorted. We've lost part of the charge. Fire party on the way in."
        if d.get("room") == 2 else "The turbine is stopped, we're on the electric motor. Fire party on the way in."),
@@ -209,9 +209,9 @@ ENGINEERING = {
     "Recommend we go there.",
     "eng.smoke_no_opening": lambda d: f"Captain, engine room. The smoke is {_smoke(d['smoke'])} and we have to "
     "ventilate, but we have no opening in the ice. We must find open water.",
-    "eng.suggest.cavitation": lambda d: "Captain, engine room. The propeller is cavitating going astern, it stands less "
-    f"in reverse, we can be heard a long way off. Recommend astern {kn(d['speed'])} knots." if d.get("astern") else
-    f"Captain, engine room. We're cavitating, we can be heard a long way off. Recommend speed {kn(d['speed'])} knots.",
+    "eng.suggest.cavitation": lambda d: "Captain, engine room. The propeller is cavitating; it cavitates sooner going "
+    f"astern, and we can be heard a long way off. Recommend astern {knots(d['speed'])}." if d.get("astern") else
+    f"Captain, engine room. We're cavitating, we can be heard a long way off. Recommend speed {knots(d['speed'])}.",
     "eng.suggest.restart": lambda d: "Captain, engine room. Recommend restarting the reactor.",
     "eng.suggest.blow": lambda d: "Captain, engine room! We're taking on water and sinking, "
     f"{d['flooding']:.0f} tons aboard. Recommend emergency blow!",
@@ -259,7 +259,7 @@ def _collision(d: dict) -> str:
         "Collision! A ship has run into us" if d.get("surface") else
         "Collision under water! We've run into another submarine")
     if not sail:
-        txt += f" at {_compartments([d['compartment']])}" + (f": {_comps(d)}" if d["components"] else "")
+        txt += f" in {_compartments([d['compartment']])}" + (f": {_comps(d)}" if d["components"] else "")
     if d.get("leak"):
         txt += f". Taking on water in the {tr(E.ORDINAL[3 if sail else d['compartment']])}, bulkheads shut"
     return txt + "."
@@ -349,16 +349,16 @@ def _state(d: dict) -> str:
 
 
 def _heave(d: dict) -> str:
-    return ("Captain, trim. The sea is sucking us toward the surface; at periscope depth we're swinging "
+    return ("Captain, trim. The sea is sucking us toward the surface; at periscope depth we're heaving "
             f"{nm(d['amp'])} meters. The sail may break the surface. "
             + (f"We can't get deeper here. Recommend speed {d['speed']}, it helps the planes a "
             "little." if d.get("partly") else
-               f"Recommend speed {d['speed']}, then the planes will bite." if d.get("speed") else
+               f"Recommend speed {d['speed']}, so the planes will bite." if d.get("speed") else
                f"Recommend depth {d['depth']}, where the suction is less."))
 
 
 TRIM = {
-    "trim.report": lambda d: f"Trim: {_state(d)}. " + ("Pumps running." if d["pumping"] else "Pumps stopped.")
+    "trim.report": lambda d: f"Trim report: the {_state(d)[4:]}. " + ("Pumps running." if d["pumping"] else "Pumps stopped.")
     + (" The captain has stopped the trimming." if d.get("hold") else ""),
     "trim.ack": lambda d: f"{ru('Jest')}, trimming. {cap(_pump_text(d))}.",
     "trim.nothing": lambda d: f"The boat is in trim, Captain (estimate {quality(d['quality'])}). Nothing to pump.",

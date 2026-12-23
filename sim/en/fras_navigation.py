@@ -6,7 +6,7 @@ from ..russian import ru
 from ..stations.navigation.common import WAIT_SIDE_NM
 from . import tr
 from .fras_allmant import cap
-from .tal import fmt_course, kn, nm, plural
+from .tal import fmt_course, knots, nm, plural
 
 BOTTOM = {"lera": "mud", "sand": "sand", "klippa": "rock"}
 _LEVEL = {"sakta": ("Malyj nazad", "slow astern"), "halv": ("Srednij nazad", "half astern"),
@@ -40,15 +40,15 @@ def _speed_ack(d: dict) -> str:
     if d.get("astern"):
         if d.get("level"):
             word, en = _LEVEL[d["level"]]
-            txt = f"{ru('Jest')}, {ru(word)}, {en}, {kn(d['speed'])} knots."
+            txt = f"{ru('Jest')}, {ru(word)}, {en}, {knots(d['speed'])}."
         else:
-            txt = f"{ru('Jest')}, engine astern, {kn(d['speed'])} knots."
+            txt = f"{ru('Jest')}, engine astern, {knots(d['speed'])}."
         if d.get("from_ahead"):
-            txt += f" Engine reversing, braking from {kn(d['from_ahead'])} knots ahead."
+            txt += f" Engine reversing, braking from {knots(d['from_ahead'])} ahead."
         return txt + loud
     if d["speed"] == 0:
         return f"{ru('Jest')}, all stop."
-    txt = f"{ru('Jest')}, speed {kn(d['speed'])} knots."
+    txt = f"{ru('Jest')}, speed {knots(d['speed'])}."
     if d.get("from_astern"):
         txt += " Engine reversing to ahead."
     return txt + loud
@@ -57,11 +57,11 @@ def _speed_ack(d: dict) -> str:
 def _limit(d: dict) -> str:
     match d["what"]:
         case "speed":
-            return f"Captain, best speed right now is {kn(d['limit'])} knots."
+            return f"Captain, best speed right now is {knots(d['limit'])}."
         case "astern" if d["limit"] <= 0:
             return "Captain, the engine can't go astern now, we have no power."
         case "astern":
-            return f"Captain, best speed astern right now is {kn(d['limit'])} knots."
+            return f"Captain, best speed astern right now is {knots(d['limit'])}."
         case "astern_zero":
             return "Captain, astern at zero knots is all stop. Say astern and the speed, or all stop."
     return f"Captain, maximum depth is {d['limit']:.0f} meters."
@@ -78,6 +78,14 @@ def _lights(names: list[str]) -> str:
 def _where(d: dict) -> str:
     dist = d.get("shoal_nm") or 0.0
     return "here" if dist < 0.2 else f"{nm(dist)} miles ahead"
+
+
+def _name(s: str) -> str:
+    return s.upper() if s.lower().startswith("s-") else tr(s)
+
+
+def _bottom(d: dict) -> str:
+    return "land" if d["shoal"] <= 0 else f"{d['shoal']:.0f} meters"
 
 
 def _shoal(d: dict, ahead: str = "ahead") -> str:
@@ -213,7 +221,7 @@ PHRASES = {
     "through the periscope. The chart shows a steep bottom here. Recommend a bottom fix, nine soundings.",
     "nav.suggest.shoal": lambda d: "Captain, navigator. "
     + (f"The echo sounder showed bottom at {d['shoal']:.0f} meters here" if d.get("sounded") else
-       f"The chart shows {d['shoal']:.0f} meters " + ("here" if d["dist"] < 0.15 else
+       f"The chart shows {_bottom(d)} " + ("here" if d["dist"] < 0.15 else
                                                       f"within {nm(d['dist'])} miles {'astern' if d.get('astern') else 'ahead'}"))
     + f". Recommend depth {d['depth']:.0f}.",
     "nav.follow": lambda d: f"Trailing {d['designation']} in its wake, course {fmt_course(d['course'])}"
@@ -231,8 +239,8 @@ PHRASES = {
     "nav.wait.none": lambda d: "Captain, we don't know where the net and the anchorage are, so I can't lay out a waiting "
     "position.",
     "nav.attack": lambda d: f"Attack on {_what(d)}. Firing position {nm(d['offset'])} miles to {_side(d)} of {_path(d)}. "
-    f"Course {fmt_course(d['course'])}, there in {_minutes(d['minutes'])} at {kn(d['speed'])} knots.",
-    "nav.attack.speed": lambda d: f"Attack on {_what(d)}. At {kn(d['speed'])} knots we won't make it. At {d['need']} knots "
+    f"Course {fmt_course(d['course'])}, there in {_minutes(d['minutes'])} at {knots(d['speed'])}.",
+    "nav.attack.speed": lambda d: f"Attack on {_what(d)}. At {knots(d['speed'])} we won't make it. At {d['need']} knots "
     f"we're in firing position in {_minutes(d['minutes'])}, course {fmt_course(d['course'])}."
     + (" That takes the turbine." if d.get("turbine") else ""),
     "nav.suggest.attack_speed": lambda d: f"Captain, navigator. Recommend speed {d['need']} to make the firing position.",
@@ -254,21 +262,21 @@ PHRASES = {
     f"{_minutes(d['minutes'])}. Recommend depth {d['fire_depth']}: the torpedoes won't leave the tubes deeper than "
     f"{d['max_depth']} meters.",
     "nav.suggest.attack": lambda d: f"Captain, navigator. Plot holds {'the convoy' if d.get('convoy') else d['designation']} "
-    f"on course {fmt_course(d['course'])}, and we're ahead of it. Recommend we move to a firing position beside its track, "
-    f"against {d['designation']}" + (f", {tr(d['classification'])}" if d.get("classification") else "") + ".",
+    f"on course {fmt_course(d['course'])}, and we're ahead of it. Recommend we move to a firing position beside its track. "
+    f"Target {d['designation']}" + (f": {tr(d['classification'])}" if d.get("classification") else "") + ".",
     "nav.steer": lambda d: f"Course {fmt_course(d['course'])} for {tr(d['name'])}, {nm(d['range'])} miles, "
     f"± {nm(d['sigma'])}.",
     "nav.suggest.task": lambda d: f"Captain, navigator. According to the staff, {tr(d['name'])} lies {nm(d['range'])} miles "
     f"off on course {fmt_course(d['course'])}, ± {nm(d['sigma'])}. Recommend course for {tr(d['name'])}"
     + (f", on the turbine at {d['speed']} knots; that puts us there in "
        f"{round(d['range'] / d['speed'] * 60 / 10) * 10} minutes." if d.get("speed") else "."),
-    "nav.steer.none": lambda d: f"Captain, we have no position for {tr(d['name'])}."
+    "nav.steer.none": lambda d: f"Captain, we have no position for {_name(d['name'])}."
     + (f" We know of: {', '.join(tr(k) for k in d['known'])}." if d["known"] else ""),
     "nav.steer.bank": lambda d: f"Course {fmt_course(d['course'])} for the bank, {nm(d['range'])} miles to "
     f"{d['depth']:.0f} meters by the chart, ± {nm(d['sigma'])}.",
     "nav.steer.bank_here": lambda d: "Captain, we're already over the bank. The chart shows about "
     f"{d['depth']:.0f} meters here.",
-    "nav.suggest.shoal_turn": lambda d: f"Captain, navigator. The chart shows {d['shoal']:.0f} meters "
+    "nav.suggest.shoal_turn": lambda d: f"Captain, navigator. The chart shows {_bottom(d)} "
     + ("here" if d["dist"] < 0.15 else f"within {nm(d['dist'])} miles ahead")
     + f"; there we'd have to come up to {d['depth']:.0f} meters. Recommend course {fmt_course(d['course'])}, where it's "
     "deep enough.",
@@ -276,16 +284,16 @@ PHRASES = {
     "nav.suggest.land_astern": lambda d: f"Captain, navigator! {_shoal(d, 'astern of us')}, and we're going astern. "
     "Recommend all stop.",
     "nav.suggest.unstick": lambda d: f"Captain, navigator. The {'stern' if d['stern'] else 'bow'} is resting "
-    + ("against the ice" if d["ice"] else "against the bottom") + ". Recommend " + (f"speed {kn(d['speed'])} knots ahead" if d["stern"] else f"slow astern, {kn(d['speed'])} knots")
+    + ("against the ice" if d["ice"] else "against the bottom") + ". Recommend " + (f"speed {knots(d['speed'])} ahead" if d["stern"] else f"slow astern, {knots(d['speed'])}")
     + " to work us free.",
     "nav.suggest.unstuck": lambda d: "Captain, navigator. We've backed clear, the bow is free. Recommend course "
-    f"{fmt_course(d['course'])}, speed {kn(d['speed'])} knots, away from the shoal.",
+    f"{fmt_course(d['course'])}, speed {knots(d['speed'])}, away from the shoal.",
     "nav.suggest.chart_land": lambda d: "Captain, navigator! The chart shows land where the DR puts us, but we're afloat: "
     "the chart is off here, and the shore is close. Nearest charted water is on course "
     f"{fmt_course(d['course'])}, {nm(d['dist'])} miles. Recommend course {fmt_course(d['course'])}.",
     "nav.course.done": lambda d: f"Captain, steady on course {fmt_course(d['course'])}.",
-    "nav.speed.done": lambda d: f"Astern {kn(d['speed'])} knots, Captain, we have sternway." if d.get("astern") else
-    f"Making {kn(d['speed'])} knots.",
+    "nav.speed.done": lambda d: f"Astern {knots(d['speed'])}, Captain, we have sternway." if d.get("astern") else
+    f"Making {knots(d['speed'])}.",
     "nav.speed.stopped": lambda d: "The boat is stopped, Captain. Now going astern." if d["astern"] else
     "The boat is stopped, Captain. Now going ahead.",
     "nav.depth.done": lambda d: "We're on the surface, Captain." if d["depth"] < 1 else
@@ -300,12 +308,12 @@ PHRASES = {
     "nav.fairway.done": lambda d: "Captain, we're clear of the fairway"
     + (f", {d['depth']:.0f} meters of water by the chart" if d.get("depth") else "")
     + (". Clear to dive here." if d.get("surfaced") else ".") + (f" {cap(tr(d['to']))} lies ahead." if d.get("to") else ""),
-    "nav.fjord_dive": lambda d: "Captain, navigator! We're inside the fjord. The order forbids diving inside the entrance! "
+    "nav.fjord_dive": lambda d: "Captain, navigator! We're inside the inlet. The order forbids diving inside the mouth! "
     "Answer yes if we are to dive all the same.",
     "nav.surface_confirm": lambda d: f"Captain, navigator! Plot holds {d['designation']}, {tr(d['classification'])}"
     + (f", about {nm(d['range'])} miles off" if d.get("range") is not None else ", range unknown")
     + ". On the surface they'll see us. Answer yes if we are to go up.",
-    "nav.fairway.none": lambda d: "Captain, we've already run the fairway out." if d["done"] else
+    "nav.fairway.none": lambda d: "Captain, we've already followed the fairway out." if d["done"] else
     "Captain, there's no fairway ahead of us on the chart.",
     "nav.suggest.fairway": lambda d: "Captain, navigator. I recommend we follow the fairway out"
     + (f" toward {tr(d['to'].lower())}" if d.get("to") else "")
@@ -352,9 +360,9 @@ PHRASES = {
     "nav.suggest.test_depth": lambda d: f"Captain, we're at {d['depth']:.0f} meters, below test depth. Recommend depth "
     f"{d.get('to', 280)}.",
     "nav.ice.report": _ice_report,
-    "nav.ice.passed": lambda d: f"Ice sounder: we passed {tr(d['kind'])}, about {d['length']} meters. Logged as opening "
+    "nav.ice.passed": lambda d: f"Ice sounder: we passed {tr(d['kind'])}, about {d['length']} meters across. Logged as opening "
     f"{d['no']}.",
-    "nav.suggest.keel": lambda d: f"Captain, navigator. We're running shallow under the ice at {kn(d['speed'])} knots. "
+    "nav.suggest.keel": lambda d: f"Captain, navigator. We're running shallow under the ice at {knots(d['speed'])}. "
     f"The ice keels can reach 40–45 meters. Recommend depth {d['depth']}.",
     "nav.suggest.ice_closing": lambda d: "Captain! The ice sounder shows thick ice overhead, the ice is drifting in over us. "
     f"Recommend depth {d['depth']}.",
@@ -363,9 +371,9 @@ PHRASES = {
     "nav.vak.none": lambda d: "Captain, we have no opening in the ice logged that we can find again. We'll have to search: "
     "the ice sounder will tell us when we pass one.",
     "nav.vak.ack": lambda d: f"Going to opening {d['no']}, bearing {fmt_course(d['bearing'])}, about {d['range']} meters. "
-    f"Speed {kn(d['speed'])} knots" + (f", depth {d['depth']}" if d.get("depth") else "") + ".",
+    f"Speed {knots(d['speed'])}" + (f", depth {d['depth']}" if d.get("depth") else "") + ".",
     "nav.vak.here": lambda d: f"We're under the opening now, {tr(d['kind'])}. Stopping.",
-    "nav.vak.measure": lambda d: f"We're under the opening now, {tr(d['kind'])}. Slowing to {kn(d['speed'])} knots to measure "
+    "nav.vak.measure": lambda d: f"We're under the opening now, {tr(d['kind'])}. Slowing to {knots(d['speed'])} to measure "
     "it, then astern to the middle. Going astern now stops us sooner, but reversing the engine can be heard.",
     "nav.vak.too_short": lambda d: f"Ice sounder: the opening ends here, only about {d['length']} meters of new ice, too short "
     "to break through." + (f" Going to opening {d['next']} instead." if d["next"] else
@@ -373,7 +381,7 @@ PHRASES = {
     "nav.vak.back_ordered": lambda d: f"Navigator. I'll say stop in the middle of the opening, about {d['range']} meters "
     "astern." if d["end"] else "Navigator. The opening continues ahead; I'll say stop when we're lying still.",
     "nav.vak.measured": lambda d: f"Ice sounder: the opening ends here, about {d['length']} meters long. Astern "
-    f"{kn(d['speed'])} knots to the middle, about {d['range']} meters.",
+    f"{knots(d['speed'])} to the middle, about {d['range']} meters.",
     "nav.suggest.up": lambda d: f"Captain, we're stopped under the opening, {tr(d['kind'])} overhead. "
     + ("We're at North-7. Recommend surfacing." if d.get("station") else "Recommend periscope depth." if d["open"] else
        "Recommend surfacing; we'll break through the new ice."),

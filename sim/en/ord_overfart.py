@@ -59,7 +59,7 @@ ORD: dict[str, str] = {
         "Last step: back to the speed, course and depth we had.",
     "Framåt igen. Här är det för grunt för ett nytt djup, så vi håller det vi har.":
         "Ahead again. It's too shallow here for a new depth, so we keep the one we have.",
-    "vi ligger vid kajen. Manöverprovet tar vi till sjöss": "we're alongside the quay. We run the handling trials at sea",
+    "vi ligger vid kajen. Manöverprovet tar vi till sjöss": "we're alongside the pier. We run the handling trials at sea",
     "manöverprovet tar vi på patrull i världens hav, inte under det här uppdraget":
         "we run the handling trials on patrol in the world's seas, not on this mission",
     "jag har befälet. Ta tillbaka det först, med `jag har befälet`":

@@ -14,6 +14,11 @@ def kn(v: float) -> str:
     return f"{v:.0f}" if abs(v - round(v)) < 0.05 else nm(v)
 
 
+def knots(v: float) -> str:
+    """Fart med enhet: "1 knot", "2.5 knots"."""
+    return f"{kn(v)} knot" + ("" if kn(v) == "1" else "s")
+
+
 def kn_dir(v: float, astern: bool) -> str:
     """Fart med riktning: "astern 3" när båten går (eller ska gå) akterut, annars "3"."""
     return f"astern {kn(v)}" if astern and v > 0 else kn(v)

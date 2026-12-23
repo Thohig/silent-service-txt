@@ -25,7 +25,7 @@ ORD: dict[str, str] = {
     "staben nej": "staff no", "begär uppdrag": "request mission", "begär {}": "request {}",
     "begär uppdrag spaning": "request mission reconnaissance", "begär uppdrag anfall": "request mission attack",
     "begär uppdrag foto": "request mission photo", "begär uppdrag följ": "request mission trail",
-    "begär uppdrag bevakning": "request mission barrier",
+    "begär uppdrag bevakning": "request mission surveillance",
     "radio": "radio", "avlyssna": "monitor traffic", "radio moskva": "radio moscow", "lösning {}": "solution {}", "läge {}": "solution {}",
     "plott": "plot", "plott {}": "plot {}", "eld {}": "fire at {}", "eld tub {n} mot {}": "fire tube {} at {}", "eld tub {n} kurs {n}": "fire tube {} course {}",
     "eld tub {n}-{n} mot {}": "fire tubes {}-{} at {}", "salva {}": "salvo {}", "ladda tub {n} {}": "load tube {} {}", "ladda tub {n} med {}": "load tube {} with {}",

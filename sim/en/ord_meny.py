@@ -88,7 +88,7 @@ ORD: dict[str, str] = {
         "earlier if the captains open fire, in whichever sea it may be",
     "Firth of Clyde: Skottlands västkust, oktober 1962": "Firth of Clyde: the west coast of Scotland, October 1962",
     "Polarisbåtarna går ut från Holy Loch och in igen, och patrullbåtarna vaktar firthen":
-        "The Polaris boats go out from Holy Loch and in again, and the patrol boats guard the firth",
+        "The Polaris boats sail from Holy Loch and return, and the patrol boats guard the firth",
     "Så länge det är fred lyssnar ni och rapporterar, och avfyrar inget": "As long as there is peace you listen and report, and fire nothing",
     "under isen": "under the ice", "kvadraten Nord-3 under packisen, oktober 1962": "square North-3 under the pack ice, October 1962",
     "Isen ligger över er hela tiden": "The ice is over you the whole time",
@@ -101,7 +101,7 @@ ORD: dict[str, str] = {
     "Hamnen: kajen i Poljarnyj och Kolafjorden, oktober 1962": "The harbor: the pier at Polyarny and the Kola Inlet, October 1962",
     "Här börjar en ny båt": "A new boat begins here", "Starpom visar er runt vid kajen om ni vill": "The starpom shows you round at the pier if you wish",
     "Sedan går ni ut genom fjorden, dyker, tar en fix, går till provdjup och tar kontakt med ett eget bevakningsfartyg: ungefär två timmar i spelets tid, fortare med tidskomprimering":
-        "Then you go out through the fjord, dive, take a fix, go to test depth and gain contact on a friendly patrol vessel: about two "
+        "Then you go out through the inlet, dive, take a fix, go to test depth and gain contact on a friendly patrol vessel: about two "
         "hours of game time, faster with time compression",
     "Bara övningstorpeder ombord, och inga fiender": "Only exercise torpedoes aboard, and no enemies",
     "Upp till åtta kaptener, en båt var vid samma kaj": "Up to eight captains, one boat each at the same pier",

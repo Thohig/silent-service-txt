@@ -62,7 +62,7 @@ TRY = {
     "maskin": "Try asking the engine room.",
     "fix": "Try a fix; from the bridge the navigator takes it on the landmarks.",
     "plott": "Try asking the plot.",
-    "djup 30": "Try a depth order. At the quay it is only prepared.",
+    "djup 30": "Try a depth order. At the pier it is only prepared.",
     "periskop": "Try the periscope.",
     "lägesrapport": "Try asking for the status report.",
     "radio": "Try asking the radio room.",
@@ -70,7 +70,7 @@ TRY = {
 # samma ordning som `crisis_story.FACTS`
 FACTS = (
     "Since this summer our ships have been carrying troops and equipment to Cuba, Operation Anadyr",
-    "On 22 October the President of the United States declared that the missiles on Cuba have been discovered and that the "
+    "On 22 October the President of the United States declared that the missiles in Cuba have been discovered and that the "
     "island is being placed under quarantine",
     "Since 24 October American warships have been stopping ships bound for Cuba",
     "On 27 October an American reconnaissance aircraft was shot down over Cuba",
@@ -80,7 +80,7 @@ FACTS = (
 def _crew(d: dict[str, Any]) -> str:
     sea, key = d.get("sea"), (d["role"], d["view"])
     text = CREW_SEA.get((*key, sea)) or CREW_SEA.get((*key, "hav")) if sea else None
-    return (text or CREW[key]).format(name=d["name"])
+    return (text or CREW[key]).format(name=tr(d["name"]))
 
 
 def _dated(day: int | None) -> str:
@@ -94,10 +94,10 @@ def _facts(d: dict[str, Any]) -> str:
 
 
 def _quay(d: dict[str, Any]) -> str:
-    ours = "we are one of them" if d["boat"] in FOXTROTS else "we follow after them"
-    return (f"Captain, starpom. Briefing at the quay, {_dated(d['day'])}. {_facts(d)} Four of the fleet's boats, "
+    ours = "we are one of them" if d["boat"] in FOXTROTS else "we follow them"
+    return (f"Captain, starpom. Briefing at the pier, {_dated(d['day'])}. {_facts(d)} Four of the fleet's boats, "
             f"{', '.join(FOXTROTS[:-1])} and {FOXTROTS[-1]}, have been picked to go to Cuba; {ours}. "
-            "First a sea trial as ordered: out through the fjord on the surface, a dive outside the entrance, a fix, test "
+            "First a sea trial as ordered: out through the inlet on the surface, a dive outside the mouth, a fix, test "
             "depth and contact with our patrol vessel. After that the Norwegian Sea is waiting, and the passage to the "
             "Caribbean.")
 
@@ -116,7 +116,7 @@ PHRASES = {
     "tour.offer": lambda d: f"{ru('Zdravija zjelaju')}, Captain. Welcome aboard {d['boat']}. I'm your starpom. "
     + ("Shall I show you around the boat? If anything happens we'll break off. Answer yes or no; `tour` will start it "
        "later too." if d.get("sea") else
-       "We're lying at the quay in Polyarny. Shall I show you around the boat before we put to sea? Answer yes, or no to "
+       "We're lying at the pier in Polyarny. Shall I show you around the boat before we put to sea? Answer yes, or no to "
        "go straight to the order."),
     "tour.stop": lambda d: f"{STOP[d['view']]} (The tour, {d['n']} of {d['of']}.)",
     "tour.crew": _crew,
@@ -133,8 +133,8 @@ PHRASES = {
     "`end handling trials` ends the trials." if d.get("trial") else
     "Captain, not now, we have other things to do. We'll take the tour when things are quiet.",
     "harbor.prepared": lambda d: f"{ru('Jest')}. Depth {d['depth']} meters is prepared: the planes and the tanks have been "
-    "tested. We're lying at the quay, so we'll dive only on a new order outside the fjord.",
-    "harbor.at_quay": lambda d: f"Captain, we're moored at the quay. First we cast off: {tr(DEPART_ORDER)}.",
+    "tested. We're lying at the pier, so we'll dive only on a new order outside the inlet.",
+    "harbor.at_quay": lambda d: f"Captain, we're moored at the pier. First we cast off: {tr(DEPART_ORDER)}.",
     "harbor.cast_off": lambda d: "All lines off. We're leaving Polyarny.",
     "harbor.suggest.depart": lambda d: "Captain, starpom. The boat is ready for sea. I recommend we cast off and follow "
     "the fairway out at 8 knots.",

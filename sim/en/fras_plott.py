@@ -25,7 +25,7 @@ def _base(b: dict[str, Any] | None) -> str:
 
 
 def _hunter(d: dict[str, Any]) -> str:
-    out = [f"Captain, plot. On the destroyer {d['designation']}:"]
+    out = [f"Captain, plot. Destroyer {d['designation']}:"]
     v = d.get("speed")
     if v is not None:
         if v >= HUNTER_FAST_KN:
@@ -37,15 +37,19 @@ def _hunter(d: dict[str, Any]) -> str:
     p = d.get("ping_s")
     if p is not None:
         word = "rapidly" if p <= HUNTER_PING_TIGHT_S else "at long intervals" if p >= HUNTER_PING_SPARSE_S else "steadily"
-        out.append(f"He's pinging {word}, every {p} seconds.")
+        out.append(f"{'He' if len(out) > 1 else 'he'}'s pinging {word}, every {p} seconds.")
     if d.get("long"):
-        out.append(f"He has hunted us for {minutes(d['minutes'])} and isn't giving up.")
+        out.append(f"{'He' if len(out) > 1 else 'he'} has hunted us for {minutes(d['minutes'])} and isn't giving up.")
     return " ".join(out)
+
+
+def _and(m: list[str]) -> str:
+    return ", ".join(m[:-1]) + " and " + m[-1] if len(m) > 1 else m[0]
 
 
 def _found(d: dict[str, Any]) -> str:
     escort = f" with {count(d['escorts'], 'destroyer')} as escort" if d["escorts"] else ""
-    return (f"Captain, plot! {', '.join(d['members'])} are moving together, same course and speed. It's a convoy{escort}. "
+    return (f"Captain, plot! {_and(d['members'])} are moving together, same course and speed. It's a convoy{escort}. "
             f"Right now course {fmt_course(d['course'])}, {d['speed']:.0f} knots.")
 
 

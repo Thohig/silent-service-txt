@@ -8,7 +8,7 @@ from ..stations.maneuver_trial import _shallow
 from ..stations.training import LISTEN_DEPTH, PD_SPEED
 from . import tr
 from .fras_allmant import cap
-from .tal import fmt_course, kn, minutes, nm
+from .tal import fmt_course, knots, minutes, nm
 
 OOW = "Captain, officer of the watch."
 UWT = "Sonar: the patrol vessel on the underwater telephone."
@@ -22,7 +22,7 @@ def _area(key: str) -> str:
 def _refused(d: dict) -> str:
     match d["why"]:
         case "order":
-            return ("Captain, we have no order to another area. The staff gives it, or you request it: "
+            return ("Captain, we have no orders for another area. The staff gives it, or you request it: "
                     "`request norwegian sea`.")
         case "far":
             return (f"Captain, we haven't reached {tr(d['edge'])} yet. It's {nm(d['dist'])} miles off, course "
@@ -72,8 +72,8 @@ def _rebuilt(d: dict) -> str:
 
 PASSAGE = {
     "passage.refused": _refused,
-    "passage.ask": lambda d: "Captain, starpom. The passage is watched. Deep and slow, or fast? Deep, we're heard less. "
-    "I recommend deep and slow; no means fast.",
+    "passage.ask": lambda d: "Captain, starpom. The passage is watched. Deep and slow, or fast? Deep, we're harder to hear. "
+    "I recommend deep and slow: yes means that, no means fast.",
     "passage.leaving": _leaving,
     "passage.arrived": _arrived,
     "passage.rebuilt": _rebuilt,
@@ -94,11 +94,11 @@ FREIGHTER = {
         "not flying the Soviet flag. Not the ship we're looking for."),
     "off.photo.ship": lambda d: f"Photographs taken of {d['designation']}, Captain, at about {nm(d['range'])} miles. "
     + ("Soviet freighter" if d["soviet"] else "No Soviet flag") + (f", {d['ship']} on the bow" if d.get("ship") else "")
-    + f". Picture quality is {tr(d['quality'])}. Periscope down.",
-    "off.photo.ship_nothing": lambda d: "Captain, the photographs show no ship that can be recognized. "
+    + f". Picture quality is {tr(d['quality'])}. Down periscope.",
+    "off.photo.ship_nothing": lambda d: "Captain, the pictures show no ship that can be recognized. "
     + ("We have to get closer." if d["day"] else "In the dark we have to be close."),
     "off.suggest.freight_course": lambda d: f"{OOW} The freighter "
-    + (f"is {d['designation']}" if d.get("designation") else "should be")
+    + (f"is {d['designation']}," if d.get("designation") else "should be")
     + f" about {nm(d['range'])} miles off, bearing {fmt_course(d['bearing'])}. Recommend course "
     f"{fmt_course(d['course'])}, speed {d['speed']}, to meet it.",
     "off.suggest.freight_up": lambda d: f"{OOW} The freighter should be about {nm(d['range'])} miles off. Recommend "
@@ -124,7 +124,7 @@ def _partner(d: dict) -> str:
     if d.get("designation") is None:
         return head
     ok = d["d_course"] < 20 and d["d_speed"] < 4 and d["d_pos"] < max(0.5, 0.3 * d["range"])
-    off = (f"course by {d['d_course']:.0f}°, speed by {kn(d['d_speed'])} knots and position by {nm(d['d_pos'])} miles.")
+    off = (f"course by {d['d_course']:.0f}°, speed by {knots(d['d_speed'])} and position by {nm(d['d_pos'])} miles.")
     return head + (f" Plot's solution on {d['designation']} fits: off in {off}" if ok else
                    f" Plot's solution on {d['designation']} was wrong: off in {off} More and larger turns give a better "
                    "range.")
@@ -133,10 +133,10 @@ def _partner(d: dict) -> str:
 def _torpedo_brief(d: dict) -> str:
     n = d["tubes"]
     target = d["designation"] or "the patrol vessel"
-    tubes = ("Tube –" if not n else f"Tube {n[0]}" if len(n) == 1 else "Tubes " + " and ".join(str(t) for t in n))
+    tubes = ("We load" if not n else f"Tube {n[0]} holds" if len(n) == 1 else "Tubes " + " and ".join(str(t) for t in n))
     return (f"{OOW} Next exercise: an exercise torpedo at the patrol vessel. {tubes} "
-            + ("hold exercise torpedoes" if len(n) > 1 else "holds exercise torpedoes")
-            + " without a warhead; they run at 12 meters, under the keel. "
+            + ("hold exercise torpedoes without a warhead; they run" if len(n) > 1 else "an exercise torpedo without a warhead; it runs")
+            + " at 12 meters, under the keel. "
             + (f"Plot's solution on {target} is good. " if d["good"] else
                f"Wait until plot's solution on {target} is good. ")
             + f"You give the order yourself: fire tube {n[0] if n else 1} at {target}"
@@ -161,7 +161,7 @@ def _step_done(d: dict) -> str:
         if d.get("designation") is None:
             return "Listening exercise broken off: plot got no good solution on the patrol vessel."
         return (f"Listening exercise complete. Plot has {d['designation']}, the patrol vessel, at {nm(d['range'])} "
-        f"miles, course {fmt_course(d['course'])}, speed {kn(d['speed'])} knots, {tr(d['quality'])}.")
+        f"miles, course {fmt_course(d['course'])}, speed {knots(d['speed'])}, solution {tr(d['quality'])}.")
     if d["step"] == "provdjup":
         return (f"Test depth, {d['depth']} meters. "
                 + ("Leaks, pumping under way!" if d["leak"] else "Compartments report: no leaks."))
@@ -169,7 +169,7 @@ def _step_done(d: dict) -> str:
 
 
 TRAINING = {
-    "train.suggest.dyk": lambda d: f"{OOW} We're clear of the fjord. First exercise: diving. The bridge is cleared and "
+    "train.suggest.dyk": lambda d: f"{OOW} We're clear of the inlet. First exercise: diving. The bridge is cleared and "
     "the hatch shut, then we go to periscope depth and trim the boat. "
     f"We slow to {PD_SPEED} knots, or the propeller cavitates and the periscope vibrates.",
     "train.suggest.svep": lambda d: f"{OOW} Next exercise: periscope sweep. "
@@ -218,7 +218,7 @@ def _trial_step(d: dict) -> str:
 TRIAL = {
     "trial.offer": lambda d: "Captain, starpom. Shall we run handling trials where we are? One step at a time, for "
     "about ten minutes, while the patrol goes on as usual. Answer yes or no; `handling trials` starts them later as well.",
-    "trial.start": lambda d: f"Handling trials, {d['n']} steps. I give you the order for each: answer yes, or type it "
+    "trial.start": lambda d: f"Handling trials, {d['n']} steps. I'll give you the order for each: answer yes, or type it "
     "yourself. `no` skips a step, `end handling trials` ends them.",
     "trial.step": _trial_step,
     "trial.done": lambda d: "Handling trials complete, Captain. The boat answers as she should, and she's yours.",

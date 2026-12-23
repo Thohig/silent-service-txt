@@ -176,9 +176,6 @@
   "överbyggnad"
  ],
  "sim/phrases.py": [
-  "Avvikelse",
-  "Egen kurs",
-  "Tid",
   "[ja"
  ],
  "sim/scenario/varld.py": [
@@ -409,8 +406,6 @@
   "VILKA SOM PASSERAT 7 OCH VILKA SOM VÄNT",
   "följ",
   "karantän",
-  "på väg hem",
-  "på väg mot Kuba",
   "upplägg"
  ],
  "server/app.py": [
@@ -423,18 +418,12 @@
   "båtar",
   "båtar i världen"
  ],
- "server/hemkallade.py": [
-  "hemkallad två gånger på ett dygn"
- ],
  "server/omrade.py": [
   ",\"sea\":",
   "sparfilen har fel form"
  ],
  "server/sparande.py": [
   "7-ombyggd-*"
- ],
- "server/spelare.py": [
-  "ladda om sidan"
  ],
  "web/client/src/adress.ts": [
   "ws://7:88027",

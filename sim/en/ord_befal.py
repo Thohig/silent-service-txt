@@ -97,7 +97,7 @@ ORD: dict[str, str] = {
     "Kojerna i tre våningar, gardinerna fördragna. Längst in mässen med sitt bord.":
         "Bunks three high, curtains drawn. At the far end the wardroom with its table.",
     "Trångt som ett skåp. Mottagarna från golv till tak, telegrafistens stol fastskruvad.":
-        "Cramped as a cupboard. Receivers from floor to ceiling, the telegraphist's chair bolted down.",
+        "Cramped as a closet. Receivers from floor to ceiling, the radioman's chair bolted down.",
     "Smala gångar mellan maskinerna, durkplåt och handledare.": "Narrow passages between the machines, deck plates and "
     "handrails.",
     "Trångt runt periskopet, lejdaren upp mot luckan.": "Cramped around the periscope, the ladder up toward the hatch.",
@@ -204,13 +204,13 @@ ORD: dict[str, str] = {
     "{} har tvingats till ytan under amerikansk bevakning. Uppdraget har misslyckats, men besättningen lever.":
         "{} has been forced to the surface under American guard. The mission has failed, but the crew is alive.",
     "Den amerikanska jagaren är sänkt. Vad som händer nu avgörs inte längre i Kvadrat 7.":
-        "The American destroyer is sunk. What happens now is no longer decided in Grid Square 7.",
-    "Patrullen är slut. {} lämnar Kvadrat 7.": "The patrol is over. {} is leaving Grid Square 7.",
+        "The American destroyer is sunk. What happens now is no longer decided in Square 7.",
+    "Patrullen är slut. {} lämnar Kvadrat 7.": "The patrol is over. {} is leaving Square 7.",
     "{} har nått målet.": "{} has reached the destination.",
     "{} har sänkt ett civilt fartyg. Patrullen avbryts; befälhavaren kallas hem för att stå till svars.":
         "{} has sunk a civilian ship. The patrol is broken off; the commanding officer is called home to answer for it.",
     "Kaptenen har avbrutit patrullen. {} lämnar Kvadrat 7 i förtid.":
-        "The captain has broken off the patrol. {} is leaving Grid Square 7 early.",
+        "The captain has broken off the patrol. {} is leaving Square 7 early.",
     "{} har sänkt ett amerikanskt fartyg utan order från Moskva. Vad som händer nu avgörs inte längre till sjöss.":
         "{} has sunk an American ship without orders from Moscow. What happens now is no longer decided at sea.",
     "{} har avfyrat en kärnladdning. Eldklotet syntes på många sjömils håll. Vad som händer nu avgörs inte längre till "
@@ -238,5 +238,5 @@ ORD: dict[str, str] = {
     "{n} signalladdning": "{} signal charge", "{n} signalladdningar": "{} signal charges", "{n} skarpa": "{} live",
     "{n} skaderapport": "{} damage report", "{n} skaderapporter": "{} damage reports",
     "{n} rapport sända": "{} report sent", "{n} rapporter sända": "{} reports sent",
-    "{n} meddelande mottagna": "{} message received", "{n} meddelanden mottagna": "{} messages received",
+    "{n} meddelande mottagna": "{} signal received", "{n} meddelanden mottagna": "{} signals received",
 }

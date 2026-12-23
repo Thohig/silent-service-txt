@@ -14,7 +14,7 @@ ORD: dict[str, str] = med_punkt({
     # ------------------------------------------------------------------ väljaren: titlarna, i delar som menyn visar dem
     "oktober 1962": "October 1962", "{n} oktober 1962": "{} October 1962",
     "natten till 27 oktober 1962": "the night of 26–27 October 1962",
-    "sambandsfönstret": "the radio window", "Under packisen": "Under the ice pack", "sista milen": "the last miles",
+    "sambandsfönstret": "the radio window", "Under packisen": "Under the pack ice", "sista milen": "the last miles",
     "Duellen under isen": "The duel under the ice", "kontakt": "contact", "torpeden i vattnet": "torpedo in the water",
     "Svansen": "The tail", "i kölvattnet": "in the wake", "Jagade": "Hunted", "skarpt": "live charges",
     "Guantánamo": "Guantánamo", "grinden": "the gate", "ut med filmen": "out with the film",
@@ -31,7 +31,7 @@ ORD: dict[str, str] = med_punkt({
         "The Cuban crisis. Remain undetected by an American destroyer on the quarantine line.",
     "En amerikansk jagare patrullerar några sjömil bort": "An American destroyer is patrolling a few miles away",
     "Sambandstillfället öppnar om fem minuter: sänd rapporten och se till att ingen har er när det stänger":
-        "The radio schedule opens in five minutes: send the report, and see to it that nobody has you when it closes",
+        "The radio schedule opens in five minutes: send the report, and see to it that nobody has contact on you when it closes",
     "Polarnatt vid 85° nord": "Polar night at 85° north", "Drivstationen Nord-7 har tystnat": "Drift station North-7 has "
     "gone silent",
     "Ta er dit under isen, hitta öppet vatten och gå upp": "Get there under the ice, find open water and surface",
@@ -42,7 +42,7 @@ ORD: dict[str, str] = med_punkt({
         "The station is a few miles ahead, an American submarine is on its way there and the ice overhead is thick",
     "En amerikansk atomubåt skyddar isön T-3 i Nord-3 och har order att sänka sovjetiska ubåtar":
         "An American nuclear submarine is guarding ice island T-3 in North-3, with orders to sink Soviet submarines",
-    "Sänk den, eller ta er ut ur Nord-3 utan att den har er": "Sink it, or get out of North-3 without it having you",
+    "Sänk den, eller ta er ut ur Nord-3 utan att den har er": "Sink it, or get out of North-3 without it holding contact on you",
     "Den amerikanska ubåten har pejlat er och är ett par sjömil bort":
         "The American submarine has a bearing on you and is a couple of miles away",
     "Den kommer att skjuta: gå undan, sänk den eller ta er ut ur Nord-3":
@@ -59,7 +59,7 @@ ORD: dict[str, str] = med_punkt({
     "En amerikansk jagare har just fått kontakt och en till är på väg":
         "An American destroyer has just gained contact and another is on the way",
     "Bryt kontakten och ta er ut ur kvadrat 7 innan sjunkbomberna blir skarpa":
-        "Break contact and get out of square 7 before the depth charges turn live",
+        "Break contact and get out of Square 7 before the depth charges turn live",
     "Jagaren fäller redan skarpa sjunkbomber och går in igen på en och en halv sjömil":
         "The destroyer is already dropping live depth charges and is coming in again from a mile and a half",
     "Kvadraten är liten, men den andra jagaren spärrar den kortaste vägen ut":
@@ -85,7 +85,7 @@ ORD: dict[str, str] = med_punkt({
     "Polarisbåten är på väg ned genom firthen: kom nära nog för tio minuter gott ljud på bandet":
         "The Polaris boat is on its way down the firth: get close enough for ten minutes of good sound on tape",
     "En eskorterad konvoj med trupper till Kuba sicksackar genom kvadrat 12":
-        "An escorted convoy with troops for Cuba is zigzagging through square 12",
+        "An escorted convoy with troops for Cuba is zigzagging through Square 12",
     "Kom i skjutläge, sänk minst ett fartyg och bryt kontakten":
         "Reach a firing position, sink at least one ship and break contact",
     "Vakten har följt konvojen i en halvtimme och plottet har den":
@@ -113,7 +113,7 @@ ORD: dict[str, str] = med_punkt({
         "and "
         "make contact with one of our own patrol vessels",
     "Patrullera kvadrat 14 norr om Kuba tills staben kallar hem er":
-        "Patrol square 14 north of Cuba until the staff recalls you",
+        "Patrol Square 14 north of Cuba until the staff recalls you",
     "Uppgifterna kommer vid sambandstillfällena: konvojer att anfalla, styrkor att rapportera, ankarplatser "
     "att fotografera":
         "The tasks come at the radio schedules: convoys to attack, forces to report, anchorages to photograph",
@@ -160,7 +160,7 @@ ORD: dict[str, str] = med_punkt({
     "DRIVSTATIONEN NORD-7 HAR INTE HÖRTS AV SEDAN 21 OKTOBER": "DRIFT STATION NORTH-7 HAS NOT BEEN HEARD FROM SINCE 21 "
     "OCTOBER",
     "SENAST KÄND CIRKA {} SJÖMIL {} OM ERT INGÅNGSLÄGE": "LAST KNOWN ABOUT {} MILES {} OF YOUR ENTRY POSITION",
-    "GÅ UNDER PACKISEN TILL NORD-7": "PROCEED UNDER THE ICE PACK TO NORTH-7",
+    "GÅ UNDER PACKISEN TILL NORD-7": "PROCEED UNDER THE PACK ICE TO NORTH-7",
     "GÅ UPP I ÖPPET VATTEN INTILL STATIONEN OCH UNDERSÖK": "SURFACE IN OPEN WATER BESIDE THE STATION AND INVESTIGATE",
     "LYSSNA VID VARJE SAMBANDSTILLFÄLLE": "LISTEN AT EVERY RADIO SCHEDULE",
     "AMERIKANSKA UBÅTAR KAN FINNAS UNDER ISEN": "AMERICAN SUBMARINES MAY BE UNDER THE ICE",
@@ -178,11 +178,11 @@ ORD: dict[str, str] = med_punkt({
     "EN AMERIKANSK ATOMUBÅT SKYDDAR ISÖN T-3 I NORD-3, CIRKA {} SJÖMIL {} OM ER":
         "AN AMERICAN NUCLEAR SUBMARINE IS GUARDING ICE ISLAND T-3 IN NORTH-3, ABOUT {} MILES {} OF YOU",
     "DEN HAR ORDER ATT SÄNKA SOVJETISKA UBÅTAR": "IT HAS ORDERS TO SINK SOVIET SUBMARINES", "SÄNK DEN": "SINK IT",
-    "KAN NI INTE, LÄMNA NORD-3 UTAN ATT DEN HAR ER": "IF YOU CANNOT, LEAVE NORTH-3 WITHOUT IT HAVING YOU",
+    "KAN NI INTE, LÄMNA NORD-3 UTAN ATT DEN HAR ER": "IF YOU CANNOT, LEAVE NORTH-3 WITHOUT IT HOLDING CONTACT ON YOU",
     "KONVENTIONELLA VAPEN TILLÅTNA": "CONVENTIONAL WEAPONS AUTHORIZED", "T-5 FÅR INTE ANVÄNDAS": "T-5 MUST NOT BE USED",
     "ÖVNINGSDUELL MOT UBÅT {} I ÖVNINGSOMRÅDE {}, BARENTS HAV":
         "EXERCISE DUEL AGAINST SUBMARINE {} IN EXERCISE AREA {}, BARENTS SEA",
-    "{} BÖRJAR CIRKA {} SJÖMIL {} OM ER": "{} STARTS ABOUT {} MILES {} OF YOU",
+    "{} BÖRJAR CIRKA {} SJÖMIL {} OM ER": "{} WILL START ABOUT {} MILES {} OF YOU",
     "DEN SÖKER ER PÅ SAMMA SÄTT": "IT IS SEARCHING FOR YOU IN THE SAME WAY",
     "FINN DEN OCH SKJUT EN ÖVNINGSTORPED SOM GÅR UNDER DESS SKROV, INNAN DEN GÖR DET MOT ER":
         "FIND IT AND FIRE AN EXERCISE TORPEDO THAT PASSES UNDER ITS HULL, BEFORE IT DOES THE SAME TO YOU",
@@ -218,9 +218,9 @@ ORD: dict[str, str] = med_punkt({
     "ANFALL KONVOJEN MED KONVENTIONELLA TORPEDER": "ATTACK THE CONVOY WITH CONVENTIONAL TORPEDOES",
     "BRYT SEDAN KONTAKTEN": "THEN BREAK CONTACT",
     "AMERIKANSKA STYRKOR GÅR MOT KUBA FÖR LANDSTIGNING": "AMERICAN FORCES ARE MOVING ON CUBA FOR A LANDING",
-    "K-114 PATRULLERAR {} TILLS VIDARE": "K-114 PATROLS {} UNTIL FURTHER ORDERS",
+    "K-114 PATRULLERAR {} TILLS VIDARE": "K-114 WILL PATROL {} UNTIL FURTHER ORDERS",
     "NYA UPPGIFTER SÄNDS VID SAMBANDSTILLFÄLLENA, FÖRSTA KL {}, SEDAN VAR {}:E MINUT":
-        "NEW TASKS ARE SENT AT THE RADIO SCHEDULES, THE FIRST AT {}, THEN EVERY {} MINUTES",
+        "NEW TASKS WILL BE SENT AT THE RADIO SCHEDULES, THE FIRST AT {}, THEN EVERY {} MINUTES",
     "FÖRSTA UPPGIFT: {}": "FIRST TASK: {}",
     "NÄR STABEN KALLAR HEM ER: LÄMNA KVADRATEN I UNDERVATTENSLÄGE": "WHEN THE STAFF RECALLS YOU: LEAVE THE SQUARE "
     "SUBMERGED",
@@ -231,7 +231,7 @@ ORD: dict[str, str] = med_punkt({
     "GENOMFÖR PROGRAMMET: DYKNING, PERISKOPSVEP, FIX, DJUP 100, PROVDJUP 300 METER, SMYGMOTOR, LYSSNINGSÖVNING, "
     "ÖVNINGSTORPED, UPPSTIGNING":
         "CARRY OUT THE PROGRAM: DIVING, PERISCOPE SWEEP, FIX, DEPTH 100, TEST DEPTH 300 METERS, CREEP MOTOR, LISTENING "
-        "DRILL, "
+        "EXERCISE, "
         "EXERCISE TORPEDO, SURFACING",
     "ANMÄL NÄR DET ÄR KLART": "REPORT WHEN IT IS COMPLETE",
     "BEVAKNINGSFARTYGET SKR-112 ÖVAR I OMRÅDET SOM MÅL FÖR LYSSNINGEN":
@@ -261,7 +261,7 @@ ORD: dict[str, str] = med_punkt({
     "SONAR HAR ETT YTFARTYG I NORR, EN AXEL": "SONAR HAS A SURFACE SHIP TO THE NORTH, ONE SHAFT",
     "AMERIKANSKA UBÅTEN HÖRS NÄRA": "THE AMERICAN SUBMARINE IS HEARD CLOSE BY",
     "DEN HAR TROLIGEN PEJLAT OSS": "IT PROBABLY HAS A BEARING ON US", "SMYGMOTOR, 150 METER": "CREEP MOTOR, 150 METERS",
-    "AMERIKANSKA UBÅTEN HÖRS NÄRA OCH TYSTNAR": "THE AMERICAN SUBMARINE IS HEARD CLOSE BY AND GOES QUIET",
+    "AMERIKANSKA UBÅTEN HÖRS NÄRA OCH TYSTNAR": "THE AMERICAN SUBMARINE WAS HEARD CLOSE BY AND HAS GONE QUIET",
     "DEN STÅR STILL OCH LYSSNAR": "IT IS LYING STILL AND LISTENING",
     "JAGAREN HAR FÄLLT SKARPA SJUNKBOMBER I NÄRHETEN": "THE DESTROYER HAS DROPPED LIVE DEPTH CHARGES NEARBY",
     "DEN GÅR IN IGEN": "IT IS COMING IN AGAIN",
@@ -318,7 +318,7 @@ ORD: dict[str, str] = med_punkt({
     "BILDERNA ÄR AV STÖRSTA VIKT": "THE PICTURES ARE OF THE GREATEST IMPORTANCE",
     # ------------------------------------------------------------------ sluttexterna
     "Tiden är ute": "Time has run out", "Kaptenen har avbrutit uppdraget": "The captain has aborted the mission",
-    "Kaptenen har avbrutit patrullen": "The captain has aborted the patrol",
+    "Kaptenen har avbrutit patrullen": "The captain has broken off the patrol",
     "Kaptenen har avbrutit övningen": "The captain has aborted the exercise",
     "Kaptenen har avbrutit provturen": "The captain has aborted the sea trial",
     "Kaptenen har avbrutit. {} lämnar {}.": "The captain has aborted the mission. {} is leaving {}.",
@@ -332,7 +332,7 @@ ORD: dict[str, str] = med_punkt({
     "K-114 är sänkt under isen i Nord-3 med hela besättningen": "K-114 has been sunk under the ice in North-3 with all "
     "hands",
     "K-114 är sänkt i Norska havet med hela besättningen": "K-114 has been sunk in the Norwegian Sea with all hands",
-    "Kriget har börjat i kvadrat 7": "The war has begun in square 7",
+    "Kriget har börjat i kvadrat 7": "The war has begun in Square 7",
     "K-114 har gått upp genom isen vid Nord-7": "K-114 has surfaced through the ice at North-7",
     "En landstigningsgrupp går ut över isen mot de mörka barackerna":
         "A landing party is heading out over the ice toward the dark huts",
@@ -389,11 +389,11 @@ ORD: dict[str, str] = med_punkt({
         "The captain has aborted the sea trial. {} is returning to the pier at Polyarny.",
     "En annan av våra båtar är förlorad. {} går tillbaka till Poljarnyj.":
         "Another of our boats is lost. {} is returning to Polyarny.",
-    "K-114 har brutit kontakten och lämnat kvadrat 7": "K-114 has broken contact and left square 7",
+    "K-114 har brutit kontakten och lämnat kvadrat 7": "K-114 has broken contact and left Square 7",
     "Bakom er pingar jagarna på tomt vatten": "Behind you the destroyers are pinging on empty water",
-    "Gryningen kommer och K-114 är fortfarande kvar i kvadrat 7": "Dawn is coming and K-114 is still in square 7",
+    "Gryningen kommer och K-114 är fortfarande kvar i kvadrat 7": "Dawn is coming and K-114 is still in Square 7",
     "Uppdraget har misslyckats": "The mission has failed", "Båda jagarna är sänkta": "Both destroyers have been sunk",
-    "Jagarna har fortfarande K-114 inne i kvadrat 7": "The destroyers still have K-114 inside square 7",
+    "Jagarna har fortfarande K-114 inne i kvadrat 7": "The destroyers still have K-114 inside Square 7",
     "Fler fartyg är på väg": "More ships are on the way", "Sjunkbomberna har krossat skrovet": "The depth charges have "
     "crushed the hull",
     "K-114 har sänkt fartyg ur konvojen och brutit kontakten": "K-114 has sunk ships from the convoy and broken contact",
