@@ -2,11 +2,12 @@
 // vyer/kontaktknappar.ts). Kvaliteten står i ord, som på datorn.
 import type { ContactRow } from "../kontrakt";
 import { el, text } from "../dom";
+import { kvalitet } from "../format";
 import ORD from "../ord.json";
 import type { Spel } from "../spel";
 import type { Klickorder } from "../vyer/instrumentorder";
 import { Kontaktknappar } from "../vyer/kontaktknappar";
-import { klassning, kontaktCeller, kontakter } from "../vyer/oversikt";
+import { klassresten, kontaktCeller, kontakter } from "../vyer/oversikt";
 
 const K = ORD.mobil.kontakter;
 
@@ -34,7 +35,7 @@ export class Kontakter {
     let r = this.rader.get(nummer);
     if (r) return r;
     const namn = el("b", "namn"), matt = el("span", "matt"), klass = el("span", "klass");
-    const knapp = el("button", "", namn, matt, klass);
+    const knapp = el("button", "", namn, klass, matt);
     knapp.type = "button";
     knapp.dataset["nyckel"] = nummer;            // texten är läget nu: bäringen ändras hela tiden (tryck.ts)
     knapp.addEventListener("click", () => {
@@ -52,8 +53,9 @@ export class Kontakter {
     text(r.namn, namn);
     text(r.matt, [`${K.baring} ${baring}`, drift, avstand && (k.range_nm !== null ? `${K.avstand} ${avstand}` : avstand), kursFart,
       losning && `${K.losning} ${losning}`].filter(Boolean).join(" · "));
-    const klass = klassning(k);
-    text(r.klass, klass && `${K.klassning}: ${klass}`);
+    // kvaliteten först: en lång klassning kortas på raden och står hel när den är utfälld
+    const klass = klassresten(k), saker = kvalitet(k.class_quality);
+    text(r.klass, klass || saker ? [K.klassning + (saker && ` ${saker}`), klass].filter(Boolean).join(": ") : "");
     const vald = this.vald === k.designation;
     r.el.className = `kontakt slag-${k.kind}${k.held ? "" : " tappad"}${vald ? " vald" : ""}`;
     r.knapp.setAttribute("aria-expanded", String(vald));

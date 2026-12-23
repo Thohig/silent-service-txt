@@ -42,9 +42,11 @@ export const KOLUMNER = ["Kontakt", "Bäring", "Drift", "Avstånd", "Kurs · far
 
 /** Sonars klassning bortom första ledet och hur säker den är: "tvåskruv, trolig jagare · god" (Ö3). */
 export function klassning(r: ContactRow): string {
-  const resten = r.classification.split(",").slice(1).map((d) => d.trim()).filter(Boolean).join(", ");
-  const q = kvalitet(r.class_quality);
-  return [resten, q].filter(Boolean).join(" · ");
+  return [klassresten(r), kvalitet(r.class_quality)].filter(Boolean).join(" · ");
+}
+
+export function klassresten(r: ContactRow): string {
+  return r.classification.split(",").slice(1).map((d) => d.trim()).filter(Boolean).join(", ");
 }
 
 /** Tabellens celler för en kontakt, i KOLUMNER:s ordning. */

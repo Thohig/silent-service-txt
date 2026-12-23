@@ -65,6 +65,18 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 1600, height: 100
       await rader.nth(0).locator("td").nth(1).click();
       await stilla(page);
     }
+    // två klick 45 och 60 bildpunkter isär: det andra hamnar på en annan knapp i raden som just fällts ut
+    for (const isar of [45, 60]) for (const x of [40, 120, 200]) {
+      const b = (await rader.nth(1).boundingBox())!;
+      await page.mouse.click(b.x + x, b.y + b.height / 2);
+      await page.waitForTimeout(90);
+      await page.mouse.click(b.x + x + isar, b.y + b.height / 2);
+      await stilla(page);
+      if (await page.locator(".kontakter tr.utfalld").count() === 0 || !(await rader.nth(0).evaluate((r) => r.classList.contains("vald")))) {
+        await rader.nth(0).locator("td").nth(1).click();
+        await stilla(page);
+      }
+    }
     await expect(kaptenen).toHaveCount(0);
   });
 }

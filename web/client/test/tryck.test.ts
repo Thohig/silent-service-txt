@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Spärren mot tryck på något som nyss flyttat sig (tryck.ts): knappen under pekaren ska ha stått still.
 import { beforeEach, describe, expect, it } from "vitest";
-import { STILLA_MS, Tryckvakt } from "../src/tryck";
+import { kortplats, STILLA_MS, Tryckvakt } from "../src/tryck";
 
 function upp(utom: string | null = null) {
   const el = document.createElement("div");
@@ -136,12 +136,121 @@ describe("spärren", () => {
     s.ga(100);
     s.tryck("a");
     expect(s.gav).toEqual(["Styr"]);
-    expect(s.el.querySelector(".knappkort")!.textContent).toContain("Tryck igen");
+    expect(s.el.querySelector(".knappkort")!.textContent).toContain("Se efter vad som står där nu");
     s.tryck("b");
     expect(s.gav).toEqual(["Styr", "B"]);
     // flyttar servern den sedan gäller spärren var kaptenen än tryckte
     s.stall(s.b("b"), 500);
     s.tryck("b");
     expect(s.gav).toEqual(["Styr", "B"]);
+  });
+
+  // granskningen av ed9cfad: 45 till 60 bildpunkter isär gick förbi undantaget för avståndet
+  for (const [namn, html] of [
+    ["telefonens rad", `<div class="kontakt"><button class="rad" data-nyckel="S-1">S-1</button></div>`],
+    ["tabellraden", `<table class="kontakter"><tbody><tr class="rad"><td>S-1</td></tr></tbody></table>`],
+  ] as const) {
+    it(`knapparna under ${namn} är spärrade överallt i en halv sekund, också 45 och 60 px från trycket`, () => {
+      const el = document.createElement("div");
+      el.innerHTML = html;
+      document.body.replaceChildren(el);
+      let nu = 10_000;
+      const v = new Tryckvakt(el, () => nu);
+      v.utom = ".flikar button";
+      const gav: string[] = [];
+      const rad = el.querySelector<HTMLElement>(".rad")!;
+      rad.getBoundingClientRect = () => ({ left: 0, right: 360, top: 0, bottom: 96 }) as DOMRect;
+      const klick = (e: Element, x: number, y: number) => {
+        e.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+        e.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }));
+      };
+      const knapp = document.createElement("button");
+      knapp.className = "orderknapp";
+      knapp.dataset["order"] = "anfall S-1";
+      knapp.getBoundingClientRect = () => ({ left: 0, right: 360, top: 100, bottom: 400 }) as DOMRect;
+      knapp.addEventListener("click", () => gav.push("anfall S-1"));
+      rad.addEventListener("click", () => {
+        const under = document.createElement(rad.tagName === "TR" ? "tr" : "div");
+        under.className = rad.tagName === "TR" ? "utfalld" : "knappar";
+        const inre = rad.tagName === "TR" ? under.appendChild(document.createElement("td")) : under;
+        const k = inre === under ? under : inre.appendChild(document.createElement("div"));
+        k.className = "knappar";
+        k.append(knapp);
+        rad.after(under);
+      });
+      rad.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      nu += STILLA_MS;
+      klick(rad, 50, 80);
+      for (const d of [45, 60, 200]) {
+        nu += 90;
+        klick(knapp, 50, 80 + d);
+        expect(gav).toEqual([]);
+      }
+      nu += STILLA_MS;                              // och sedan går den direkt
+      klick(knapp, 50, 140);
+      expect(gav).toEqual(["anfall S-1"]);
+    });
+  }
+
+  it("ett dubbeltryck 45 och 60 px isär på något annat ger inte heller en knapp som just kom", () => {
+    for (const d of [45, 60]) {
+      const s = upp(".flikar button");
+      s.b("flik").addEventListener("click", () => s.stall(s.b("a"), 150 + d));
+      s.tryck("flik");
+      s.ga(100);
+      s.tryck("a");
+      expect(s.gav).toEqual(["Styr"]);
+    }
+  });
+
+  it("en rad med fast nyckel räknas inte som flyttad när trycket ligger där samma rad stod", () => {
+    const s = upp(".flikar button");
+    s.b("a").dataset["nyckel"] = "S-1";
+    s.ner("a");
+    s.ga(STILLA_MS);
+    s.ner("a");
+    s.stall(s.b("a"), 10);                         // sköts 10 px, trycket mitt på: samma rad stod där
+    s.tryck("a");
+    expect(s.gav).toEqual(["A"]);
+    s.stall(s.b("a"), 200);                        // långt bort: någon annans plats
+    s.tryck("a");
+    expect(s.gav).toEqual(["A"]);
+    s.b("b").dataset["order"] = "följ S-1";        // en orderknapp får inget undantag
+    s.b("b").dataset["nyckel"] = "b";
+    s.ga(STILLA_MS);
+    s.ner("b");
+    s.ga(STILLA_MS);
+    s.ner("b");
+    s.stall(s.b("b"), 60);
+    s.tryck("b");
+    expect(s.gav).toEqual(["A"]);
+  });
+});
+
+describe("kortet", () => {
+  it("står strax över trycket, annars under, annars på närmaste fria ställe, och aldrig över ett hinder", () => {
+    expect(kortplats(400, 40, 0, 640, [])).toBe(330);
+    expect(kortplats(400, 40, 0, 640, [[320, 380]])).toBe(430);
+    expect(kortplats(550, 40, 0, 640, [[480, 640]])).toBe(436);         // frågan längst ned: strax över den
+    expect(kortplats(100, 40, 0, 200, [[0, 200]])).toBeNull();
+    for (let y = 0; y <= 640; y += 20) {
+      const t = kortplats(y, 40, 0, 640, [[100, 250], [470, 640]])!;
+      expect(t + 40 <= 100 || (t >= 250 && t + 40 <= 470)).toBe(true);
+    }
+  });
+
+  it("täcker inte frågan på telefonen, och ber kaptenen inte trycka igen", () => {
+    const s = upp(".flikar button");
+    const fraga = document.createElement("div");
+    fraga.className = "fraga";
+    fraga.getBoundingClientRect = () => ({ left: 0, right: 100, top: 250, bottom: 400 }) as DOMRect;
+    s.el.append(fraga);
+    s.el.getBoundingClientRect = () => ({ left: 0, right: 100, top: 0, bottom: 640 }) as DOMRect;
+    s.stall(s.b("a"), 420);
+    s.tryck("a");                                   // 440: strax över ligger frågan
+    const kort = s.el.querySelector<HTMLElement>(".tryckkort")!;
+    const topp = parseFloat(kort.style.top);
+    expect(topp >= 400 || topp <= 250).toBe(true);
+    expect(kort.textContent).not.toContain("Tryck igen");
   });
 });

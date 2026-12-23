@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Tryckspärren: knapparna under en kontakt, kortet och raden
+
+- **I spel:** två snabba tryck på en kontakt gav en order (också Skjutläge) när det andra hamnade 45–60 bildpunkter från det första.
+  Nu tar knapparna som just fällts ut inget tryck på en halv sekund, var på dem man än trycker, på telefon och dator.
+- **Kortet** om att ett tryck inte räknades låg på telefonen över Ja, Nej och Ge order och bad kaptenen trycka igen. Nu täcker det
+  aldrig frågan eller en orderknapp, och ber honom se efter vad som står där nu.
+- **Telefonens kontaktrader** har fast höjd, med klassningen under namnet. I tid 10 sväljs inga tryck längre för att siffrorna radbryts;
+  bara när en annan kontakt just tagit radens plats (1–2 av 92 tryck i proven).
+- **Datorns utseende** är oförändrat, utom kortets text och att det flyttar sig undan orderknappar.
+- **Var:** `web/client/src/tryck.ts`, `stil.css`, `mobil/kontakter.ts`. Tester: `test/tryck.test.ts`, `e2e/mobil.spec.ts`, `e2e/kontakter.spec.ts`.
+- **Fixturen** `sjokort-konvoj.json` är gjord om på macOS: V2:s (b86a861) var gjord på Linux, och plottets lägen skilde i åttonde decimalen.
+
 ## 2026-12-23 – En order som legat i en död förbindelse gäller inte
 
 - **I spel:** en order skriven strax innan nätet försvann kunde verkställas när det kom tillbaka, också `eld`. Nu kastar servern den om

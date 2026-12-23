@@ -155,6 +155,22 @@ test("det som flyttar sig under fingret ger ingen order, och frågan ryms alltid
     const b = (await knapp.boundingBox())!;
     await tva(b.x + 60, b.y + b.height / 2);
   }
+  // 45 och 60 bildpunkter isär: det andra trycket hamnar på knapparna som just fällts ut (granskningen av ed9cfad)
+  let provade = 0;
+  for (const isar of [45, 60]) for (const fx of [0.2, 0.6]) {
+    const ute = page.locator(".kontakt.vald > button");
+    if (await ute.count()) await tryck(page, ute);
+    const knapp = page.locator(".kontakt > button").first();
+    await knapp.scrollIntoViewIfNeeded();
+    await stilla(page);
+    const b = (await knapp.boundingBox())!, x = b.x + b.width * fx, y = b.y + b.height - 6;
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(120);
+    if (await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest(".orderknapp"), [x, y + isar])) provade++;
+    await page.touchscreen.tap(x, y + isar);
+    await stilla(page);
+  }
+  if (staende) expect(provade).toBe(4);
   await flik(page, "Läget");
   await expect(kaptenen).toHaveCount(1);           // bara Ge order, en gång
   await expect(kaptenen).toContainText("kurs 090");
@@ -164,12 +180,23 @@ test("det som flyttar sig under fingret ger ingen order, och frågan ryms alltid
   await flik(page, "Kontakter");
   const forsta = page.locator(".kontakt > button").first();
   let ute = await forsta.getAttribute("aria-expanded") === "true";
+  // raderna som inte är utfällda har samma höjd vad siffrorna än är
+  await page.evaluate(() => {
+    const h = new Set<number>(), w = window as unknown as { hojder: Set<number> };
+    w.hojder = h;
+    const mat = () => {
+      for (const e of document.querySelectorAll(".kontakt:not(.vald) > button")) h.add(Math.round(e.getBoundingClientRect().height));
+      requestAnimationFrame(mat);
+    };
+    mat();
+  });
   for (let i = 0; i < 12; i++) {
     await forsta.tap();
     ute = !ute;
     await expect(forsta).toHaveAttribute("aria-expanded", String(ute), { timeout: 300 });
     await page.waitForTimeout(560 + 37 * i);
   }
+  expect(await page.evaluate(() => [...(window as unknown as { hojder: Set<number> }).hojder])).toHaveLength(1);
   await page.getByRole("tab", { name: "Styr" }).tap();
   await page.waitForTimeout(150);
   const stopp = (await page.getByRole("button", { name: "Stopp", exact: true }).boundingBox())!;
@@ -187,6 +214,30 @@ test("det som flyttar sig under fingret ger ingen order, och frågan ryms alltid
       <div class="val"><button class="ja">Ja</button><button>Nej</button></div>`;
     f.append(r);
   });
+  // Ja har just kommit fram: trycket räknas inte, och kortet som säger det täcker varken frågan eller en orderknapp
+  await stilla(page);
+  await page.locator(".prov").evaluate((r) => { r.remove(); });
+  await stilla(page);
+  await page.evaluate(() => {
+    const r = document.createElement("div");
+    r.className = "ruta forslaget prov";
+    r.innerHTML = `<div class="text"><b>Förslag: </b>${"gå ned till 180 meter, jagaren har oss i bäring 045. ".repeat(3)}</div>
+      <div class="val"><button class="ja">Ja</button><button>Nej</button></div>`;
+    document.querySelector(".fraga")!.append(r);
+  });
+  const ja = (await page.locator(".prov .ja").boundingBox())!;
+  await page.touchscreen.tap(ja.x + ja.width / 2, ja.y + ja.height / 2);
+  const kort = page.locator(".tryckkort");
+  await expect(kort).toBeVisible();
+  await expect(kort).toContainText("Se efter vad som står där nu");
+  expect(await kort.evaluate((e) => {
+    const k = e.getBoundingClientRect(), f = document.querySelector(".flik")!.getBoundingClientRect();
+    return [...document.querySelectorAll<HTMLElement>(".fraga, .orderknapp")].filter((b) => {
+      const r = b.getBoundingClientRect(), flik = b.closest(".flik");
+      const topp = flik ? Math.max(r.top, f.top) : r.top, botten = flik ? Math.min(r.bottom, f.bottom) : r.bottom;
+      return b.offsetParent && botten > topp && k.top < botten && k.bottom > topp && k.left < r.right && k.right > r.left;
+    }).map((b) => b.textContent);
+  })).toEqual([]);
   const syns = async () => {
     for (const b of await page.locator(".prov button").all()) {
       await expect(b).toBeInViewport({ ratio: 1 });

@@ -244,9 +244,11 @@ först och klienten under "I klienten".
   kaptenen inte är i centralen (`Spelskarm.klickhinder`). Eld, kärnladdning och nödblåsning blir aldrig knappar.
   **Tryckspärren** (`tryck.ts`, `Tryckvakt`, 2026-12-23, en för hela skärmen): en orderknapp som kommit fram, flyttat, blottats eller bytt
   order de senaste 0,5 s ger ingen order, inte heller ett tryck där en annan knapp nyss stod, eller andra klicket i ett dubbelklick. Flyttade
-  kaptenens eget tryck det (en flik, en utfälld rad) spärras bara 40 px kring trycket. Ett kort säger "Tryck igen". Knappen jämförs på det den
-  gör (`data-order`, `data-nyckel`), inte på siffrorna den visar. En
-  knapp som stått still går direkt. På telefonen gäller den alla knappar utom flikarna.
+  kaptenens eget tryck det (en flik) spärras bara 64 px kring trycket (`NARA_PX`); knapparna under en kontaktrad som trycket fällde ut
+  är spärrade var på dem han än trycker. Ett kort (2,5 s) säger att trycket inte räknades och ber honom se efter vad som står där nu;
+  det täcker aldrig frågerutan eller en orderknapp (`kortplats`, flyttas om de kommer medan det står, göms om inget ställe finns).
+  Knappen jämförs på det den gör (`data-order`, `data-nyckel`), inte på siffrorna den visar, och en rad med `data-nyckel` räknas inte
+  som flyttad när trycket ligger där samma rad stod nyss. En knapp som stått still går direkt. På telefonen gäller den alla knappar utom flikarna.
   **Knapparna på kontakterna** (KN2, 2026-12-23; `vyer/kontaktknappar.ts`, `Oversikt.fall`): ett klick på en kontakts rad fäller ut en
   rad under den med Lösning (`S-3`), Periskop (`periskop S-3`), Följ (`följ S-3`) och Skjutläge (`anfall S-3`; navigatören tar
   båten dit, inget skjuts). Samma rad igen, ett klick någon annanstans eller en annan vy fäller ihop; högst en är utfälld, och
@@ -311,6 +313,8 @@ först och klienten under "I klienten".
   KN2:s knappar) och Hytten (`hytt.ts`: lämna och ta befälet, svara, sova, mässen). I alla flikar: kurs, fart, djup och befäl överst (`topp`), loggens
   senaste rad och besättningens fråga med Ja och Nej (`fraga.ts`).
   - *Tryck på det som flyttat sig* (`tryck.ts`, `Tryckvakt`, också på datorn): se Knapparna på kontakterna.
+  - *Kontaktraden* har fast höjd: namnet, en rad klassning (kvaliteten först; en lång kortas och står hel när raden är utfälld) och två
+    rader mått, så att siffrorna inte flyttar raderna i hög takt.
   - *Draget* (`Instrument` med `dragen`): gyrot och djupmätaren visar ordern medan fingret drar, och den går först med Ge order. Bara en väntar; en annan
     flik släpper den. En nedtonad knapp säger varför under 4 s när den trycks.
   - *Trångt*: med tangentbordet uppe och liggande ryms Ja och Nej alltid; frågan står före den dragna ordern och en lång text rullar.
