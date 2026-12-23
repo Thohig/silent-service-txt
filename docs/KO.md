@@ -24,8 +24,8 @@ sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 pe
 | Ordning | Steg | Uppdrag | Tid |
 |---|---|---|---|
 | 1 | **VK1–VK3** provköraren för haven, mätrapporter på grenen, ändringsloggen i småfiler | `uppdrag/verktyg.md` | 2–3 h |
-| 2 | **SL1** beredskap och stridslarm; **H1–H4** kaptenens hytt (ersätter kojen, sömnen, mässen och kortspelet) | `uppdrag/stridslarm.md`, `uppdrag/hytten.md` | 3–5 h |
-| 2 | Radio Moskvas tolv sändningar inspelade i radiohytten: inspelningen på en Mac (`web/spela_in_radio.py`, rösten finns bara där), resten med hytten | | 1 h |
+| 2 | **SL1** beredskap och stridslarm (**H1–H4** kaptenens hytt är byggd, med kortare `hjälp`) | `uppdrag/stridslarm.md` | 2–3 h |
+| 2 | Radio Moskvas tolv sändningar inspelade i radiohytten: uppspelningen är byggd; kvar är inspelningen på en Mac (`web/spela_in_radio.py`, rösten finns bara där), sedan `web/exportera.py` | | 1 h |
 | 2 | **IN1** "Gå in i världen": ett enda val på startmenyn, staben väljer havet; efter SP1–SP3 | `uppdrag/intradet.md` | 1–2 h |
 | 3 | **E3** krisen dag för dag, **KM1** nyheter om kamraterna, **KM4** tiden, **SF1** slutet ur facit | `uppdrag/kamraterna.md`, `uppdrag/slutet.md` | 5–7 h |
 | 4 | **M10.2–M10.3** medbåtarna i haven, samtidigt med 3 | nedan | 4–6 h |
@@ -36,7 +36,7 @@ sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 pe
 | för sig | Farligare full fart genom passen (28 knop i krig: 15–30 % förlorade, den som smyger märker inget) | egen gren i molnet | |
 | för sig | `CLAUDE.md` kortas: kalibreringshistoriken till `kalibrering/README.md`, lärdomarna av arbetssättet in | | 1 h |
 
-Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions, kortare `hjälp`.
+Föreslaget men inte beslutat: en provserver bredvid den riktiga, referensbilder bara från Actions.
 
 ## 9.1–9.6, scenarierna i världen
 

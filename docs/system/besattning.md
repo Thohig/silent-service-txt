@@ -85,7 +85,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   `docs/SERVER.md` § 3): `begär omplacering B-130` väntar till nästa sambandstid (`radio.move.queued`, raden Begäran i
   översikten). På periskopdjup sänder radion den själv: en kort rapport med läget, en grupp längre än den vanliga, med samma
   pejlrisk. Är vi djupare föreslår radion periskopdjup (`radio.move.up`); aldrig medan de har oss eller ett hot är nära, då
-  väntar den till nästa sambandstid. Stabens fråga om en annan båt är ett telegram som väcker i hytten, och raden Staben
+  väntar den till nästa sambandstid. Stabens fråga om en annan båt är ett telegram som ringer i hytten, och raden Staben
   frågar står i översikten tills den är besvarad eller tiden är ute. Svaret är egna ord, `staben ja` och `staben nej`, så
   att ett `ja` till ett förslag aldrig blir en röst; det sänds inte på kortvåg. Den som omplaceras får bara ordern
   (`PassageStation.move_out`): starpom tar befälet och båten lämnar området efter 30 s, utan ett ord om vem som begärt det.
@@ -176,26 +176,24 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   telefonen ringer i stället (`phone_order`: "Sonar föreslår djup 150. Ni beordrade djup 50 klockan …"); larm och jakt går före.
   Ordern sparas och jämförs i besättningens form (`_canon`: "kurs 0" ⇒ "kurs 000", gemener, ett mellanslag). Med anfallsorder ropas kaptenen (fara) 2 min före
   navigatörens `attack_eta_t` och när ett klassat stort fartyg med färsk lösning ≥ osäker är < 3,5 nm
-  (`_target_watch`); `nav.attack.arrived` är fara; radions förvarning ringer när ordern kräver rapport. Väckning (`_wake`): info = lampan (civil kontakt, `plot.maneuver`, ny kontakt),
+  (`_target_watch`); `nav.attack.arrived` är fara; radions förvarning ringer när ordern kräver rapport. Så hör han av sig (`_wake`): info = lampan (civil kontakt, `plot.maneuver`, ny kontakt),
   fråga = telefonen ringer (hotkontakt med lösning ≥ osäker, stort fartyg, konvoj, telegram, förslag utanför
-  mandatet, tidsgränsen 15 min, `väck mig`, larm i `ALARM_LEVELS`; samma fråga högst var 10:e min; ordonnansen
+  mandatet, tidsgränsen 15 min, larm i `ALARM_LEVELS`; samma fråga högst var 10:e min; ordonnansen
   efter 20 s), fara = högtalaren (`alarm_level` "danger": övriga larm, jakttecken) ⇒ 1× och kaptenen är i centralen direkt
   (`_arrive`, samma tick som `jag har befälet`; ingen gång sedan 2026-11-19, telefonen tystnar) och får
   lägesrapport (`xo.handback`, `officer.situation`); larmet som kallade honom i högtalaren står först bland
   skälen (`_arrive(first=…)`; förut kom ett senare plottlarm först).
-  En väckningstid som passerat innan överlämnandet släpps vid överlämnandet.
-  `tid 30`/`60` bara med starpom i befäl; `sov` ⇒ 60×, och larm som bara tänder lampan (info/None i
+  `tid 30`/`60` bara med starpom i befäl; larm som bara tänder lampan (info/None i
   `ALARM_LEVELS`) sänker inte tiden (`keeps_time_scale`); frågor och fara sänker han själv i `_wake`. Ett larmförslag
   han själv verkställer inom mandatet (vakthavandes `djup 60` när radarn är mycket stark) sänker inte heller tiden: det
   tänder lampan (skälet `alarm`) och står bland besluten i lägesrapporten (`_decided`, 2026-12-20). Status: `StatusSnapshot.command`, `captain_at` (central/cabin),
-  `phone`, `sleeping` (via `Station.status_fields`). Vyn `hytt` (`ui/cabin.py`, `ui/cabin_render.py`: från 64 × 18 sedd från kudden i perspektiv,
+  `phone` (via `Station.status_fields`). Vyn `hytt` (`ui/cabin.py`, `ui/cabin_render.py`: från 64 × 18 sedd från kudden i perspektiv,
   dörren längst bort till höger, `_Room`; på skottet rivkalendern för orderns dag
   (`StatusSnapshot.order_day` via starpom, nästa blad vid midnatt), fotot av hans första ubåt, diplomet,
   medaljerna och familjen så långt platsen räcker; under dem, när platsen räcker (minst 16 × 6), kortet på
   väggen (`_wall_chart`, ur `Game.chart()`: land, kust, besticket, vi och kontakternas tecken, utan text) och
   under repeatrarna krängningsmätaren (`_clinometer`, кренометр, ur `sway_of`); ljuset (`_shade` färgar om varje ruta: natt ⇒ bara
-  nattlampan, telefonens sken gult/rött på skottet, rök dämpar), ögonlocken när han sover (`lids_of`, öppna när
-  det ringer), andningen, taklampan och mössan svänger (`sway_of`: jagade, sjön nära ytan, krängning i gir),
+  nattlampan, telefonens sken gult/rött på skottet, rök dämpar), andningen, taklampan och mössan svänger (`sway_of`: jagade, sjön nära ytan, krängning i gir),
   damm från rören när vi är jagade och dis av rök; dörren (`StatusSnapshot.door` ur starpom: `steps` fötter i
   ljusstrimman 4 s före ordonnansens knackning, `ajar` 12 s med honom i springan); mindre fönster den enkla bilden) öppnas
   av sig själv (`SubApp._follow_command`) och står först i Tab-ordningen; visar bara starpoms och telefonens
@@ -214,38 +212,34 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   när starpom ber om hans beslut): kuba-kort rapporten i 5 (ja-boten 4; förut 0, ingen sände), med `salva`
   (kaptenen skjuter bara i centralen) konvoj 3 sänkt och 1 neutral (vaken salvakapten 3), konvoj-kort 1 (1);
   utan starpoms rop före skjutläget och vid stort fartyg < 3,5 nm var konvoj 0. Nej i 5 av 40 körningar (1–4 st).
-- **Mässen och kortspelet** (5.3, 2026-12-20; `stations/mess.py`, `MessMixin` i `FirstOfficer`, reglerna i
-  `sim/durak.py`): hyttens andra läge, ingen ny vy. `mässen` (också `spela kort`): starpom tar befälet om han inte
-  redan har det (`_take_command`, samma som `starpom har befälet`), `captain_at` blir `mess` och tiden går i 60×
-  (`MESS_SCALE`, som sömnen). Kaptenen spelar podkidnoj durak med 36 kort mot två platser som bara är kort på bordet:
-  inga figurer, inga namn (replikerna runt bordet kom med R6, se Kaptenen går i båten; regeln mot besättningsfigurer står kvar). Orderna: `lägg 3` (lägg ut eller lägg
-  på kort nummer 3 på handen), `slå 3`, `ta upp`, `klar` (inget mer att lägga på), `ny giv`, `spela vidare` (60× igen),
-  `lämna mässen` (till hytten); `sov` går till kojen. Ett kort som inte går säger en systemrad (`mess.refused`, aldrig
-  uppläst, `phrases.NO_SPEECH`), och given slutar med `mess.result`. Motspelarna lägger efter fasta regler
-  (`Durak.move`: lägsta kortet som duger, trumf helst inte, tar hellre upp än slår med kung eller ess i trumf medan
-  leken räcker) med `PACE_REAL_S` = 2 verkliga sekunder emellan (`cards_wait_s`, räknat i den takt havet faktiskt
-  går, `Game.real_scale`: i ett rum rummets takt, den lägsta bland kaptenerna, som `Room.advance` sätter i
-  `Game.room_scale`; i mässen medan en annan kapten spelar i 1× alltså 2 spelsekunder), och bara medan
-  kaptenen sitter vid bordet och telefonen är tyst. Slumpen är blandningen och vem som börjar när ingen har trumf, ur
-  kortspelets egen ström (`rng_for("mässen")`), aldrig världens. Avbrotten: allt som väcker i hytten, och mer: i mässen
-  sänker också det som bara tänder lampan (en ny kontakt, sonar) tiden till 1× (`_wake`, `keeps_time_scale` gäller bara
-  hytten); telefonen hänger i mässen, och ringer den spelas inga kort förrän kaptenen svarat (ingen ordonnans knackar:
-  telefonen är där); fara tar honom till centralen och korten ligger kvar till nästa gång. Status:
-  `StatusSnapshot.cards` (`CardTable`: handen, vilka kort som går, bordets par, trumfkortet, leken, motspelarnas antal,
-  vems tur, utfallet, givarna; utanför `repr` så att fingeravtrycket är detsamma), bara i mässen. Kortspelet sparas med
-  starpom (`Durak` är vanliga tal och listor; en sparfil från före mässen har klassens standardvärden). Tester:
-  `tests/test_massen.py` (reglerna, att en giv alltid tar slut i 43 frön, orderna, avbrotten, slumpströmmen, sparandet).
+- **Kaptenens hytt** (H1–H4, 2026-12-23; avdelning 2, `captain_at` = `cabin`): här leder kaptenen patrullen, i centralen manövrerar han
+  båten. `gå hytten` (`gå 2`, `starpom har befälet`): starpom har alltid befälet. `gå centralen` (`jag har befälet`): kaptenen har det.
+  *Tiden* (`stations/cabin.py`, `CabinMixin`, `Spool`): `tid till samband`, `målet`, `kontakt` eller `04:30`. 60× (`SPOOL_SCALE`), 10× de sista
+  fem minuterna (`SLOW_S`) och 1× en minut före (`STOP_S`), aldrig förbi. Fara: 1× och kaptenen är i centralen, och valet är borta. En fråga: 1×
+  och telefonen; `fortsätt` tar upp valet igen. Allt annat nytt är en lapp på skrivbordet (`_note`, högst `NOTES_MAX`), och tiden går.
+  Målet är navigatörens väg eller orderns plats; kommer vi inte närmare det säger starpom det (`goal_missed`). Med flera kaptener i havet gäller
+  den lägsta takten, och hytten säger varför det går långsamt.
+  *Direktiven* (`stations/directives.py`, `DirectiveMixin`): uppgiften (`direktiv posten`, `patrullera`, `följ S-3`, `håll undan`, `inget`),
+  försiktigheten (`tyst` 4 kn på smygmotorn, `normal` 8 kn, `snabb` 14 kn på 150 m; alltid en knop under kavitationsfarten) och när han ringer
+  (`ring alltid`, `ring örlog` från början, `ring fara`). Starpom ger dem som vanliga order (`by="starpom"`, var 30:e s) efter rådens ordning:
+  en fara går alltid före, och ett råd han just följt står i tio minuter. Därför lyssnar han bakåt i 4 kn ungefär halva tiden också med `snabb`.
+  En kurs per telefon avslutar uppgiften, en fart gäller till nästa direktiv. Uppgiften slutar när kaptenen tar befälet; försiktigheten och ringandet
+  består. Framme vid posten patrullerar vi där. `ring fara` ringer ändå för tidsgränsen och sambandet (`ALWAYS_RINGS`).
+  *Skrivbordet* (`web/client/src/vyer/skrivbord.ts`, också mobilens flik Hytten): ordern, direktiven, tiden, lapparna, telefonen, och knappar för
+  rapporten, uppdrag, byta hav, telegrammen, loggboken, sjökortet och världskartan. Varje knapp är en skriven order. Inte eld, periskop, radar
+  eller mätarna; en skriven order rings till starpom och han behåller befälet.
+  *Äldre sparfiler* (`sim/state.py`, version 7): kaptenen i mässen eller vid kojerna är i hytten, och `väck mig 04:30` är `tid till 04:30`.
+  Mätt med `kalibrering/hytten.py` (siffrorna i `kalibrering/README.md`, Direktiven). Tester: `tests/test_hytten.py`.
 - **Kaptenen går i båten** (R1, 2026-12-22; `stations/rooms.py`, `RoomsMixin` i `FirstOfficer`, vyn i `sim/rooms.py`):
-  `gå torpedrummet`, `gå 1` … `gå 5`, `gå avdelning 4`, `gå tornet`, `gå centralen`. `captain_at` är central, cabin, mess
+  `gå torpedrummet`, `gå 1` … `gå 5`, `gå avdelning 4`, `gå tornet`, `gå centralen`. `captain_at` är central, cabin
   eller ett av `WALKS`. Att gå lämnar inte över befälet: order och snabbtelefon fungerar överallt. Har starpom befälet
-  är avdelning 2 hytten, och `gå centralen` tar tillbaka befälet som förut. **Tiden** går i `REST_SCALE` (10×, det högsta
-  utan starpom; sömnen och mässen 60× som förut) utanför centralen när läget är lugnt (`_calm`: ingen jakt, torped, läcka,
+  är han i hytten, och `gå centralen` tar tillbaka befälet; `gå hytten` lämnar det till starpom. **Tiden** går i `REST_SCALE` (10×, det högsta
+  utan starpom; från hytten 60×, `tid till …`) utanför centralen när läget är lugnt (`_calm`: ingen jakt, torped, läcka,
   brand, sändning eller fråga), och blir i centralen den kaptenen hade. I tornet på periskopdjup och uppåt ändras den
   inte: där arbetar han. **Kallelsen** `off.call_room`: ett larm, ett förslag eller ett telegram medan han är borta sänker
   till 1×, och vakthavande kallar till centralen, högst varannan minut; kaptenen går själv. Varje station lämnar det som
   märks i rummet med `room_items(at)`: `Glow` (remsan), `RoomLine` (raden), `Sense` (det man märker överallt) och `Cue`
-  (ljudets läge, namnen i `AVDELNINGSLJUD`), med mallar per nyckel i `rooms.TEXT`. Tystnad i båten stoppar kortspelet
-  (`mess.refused` why `hush`). Platsen sparas med starpom; fälten är klassens standardvärden, så en äldre sparfil läses
+  (ljudets läge, namnen i `AVDELNINGSLJUD`), med mallar per nyckel i `rooms.TEXT`. Platsen sparas med starpom; fälten är klassens standardvärden, så en äldre sparfil läses
   utan migrering med kaptenen i centralen. Fingeravtrycket är oförändrat (vyn `rooms` hashas inte). Tester:
   `tests/test_avdelningarna.py`.
   *Torpedrummet* (R2, `stations/torpedo_room/compartment.py`): tuberna (`Tube`) och ställen; laddningen i steg efter
@@ -265,18 +259,13 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   grupper; från 10 s ser alla på klockan, från 25 s har pejlstationerna haft tid (`DF_MIN_S`, `DF_SURE_S`). På antenndjup går dagens
   Radio Moskva i högtalaren (`broadcasts.py`, som ordern `radio moskva` skriver i loggen). Tavlan har krisen
   (`crisis_story.FACTS`) till den dag vi senast hörde något, och kriget när ordern eller ett telegram sagt det
-  (`Knowledge.at_war`), aldrig epokens läge ur världen. Tester: `tests/test_radiohytten.py`.
+  (`Knowledge.at_war`), aldrig epokens läge ur världen. En inspelad
+  sändning hörs i klienten (`ljud/moskva.ts`, `docs/system/granssnitt.md`). Tester: `tests/test_radiohytten.py`.
   *Tornet* (R5, `stations/tower.py`): på djupet mörkt, kondens och under 120 m iskall plåt; på periskopdjup sjön mot tornet
   och ljuset ur periskopet när det är uppe; i ytläge vattnet som rinner av (30 s), luckan (`OwnSystems.bridge`), ljuset
   efter dygnet, regnet, dimman, och stänk från Beaufort 5; `broach` när sjön drar upp oss. Klienten skriver raderna överst i
   utsikten (`Utsikt.tornet`), med vakthavandes kallelse när han är borta från instrumenten på djupet. Aldrig vad som
   finns därute. Tester: `tests/test_tornet.py`.
-  *Mässens repliker* (R6, `stations/mess_talk.py`, `TalkMixin`, rapporten `mess.talk`): det besättningen vet, en gång per
-  händelse och inom 3 h: vår torped som träffade (`Running.end` hit, inte övning) och fartyget sonar sedan hörde sjunka, jakten
-  när den är över (`hunted` falskt), telegrammet (inte vad som står i det), kriget när ett telegram sagt det, och var 12:e
-  timme på djupet att det är länge sedan vi var uppe. Högst en på 5 min **verklig** tid (`TALK_REAL_S`; i 60× vore fem
-  spelminuter fem sekunder), 10 s efter att kaptenen satt sig, aldrig under jakt, i tystnad eller när telefonen ringer. Avsändaren
-  är "Mässen", utan namn. Rutin i talet (läses med `tal allt`). Tester: `tests/test_massens_repliker.py`.
 - **Hytten som utloggning och vilan** (5.3, 2026-12-20; `sim/net.py`, `sim/sea.py`, `server/omrade.py`; `docs/VARLDEN.md`
   § 7): att logga ut är att gå till hytten. Ensam i området tar starpom befälet genast (`Area.leave`, `Seat.hand_over`;
   hade kaptenen redan lämnat över behåller starpom det) och havet står still tills någon kommer; lobbyn sparar och

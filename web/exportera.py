@@ -47,8 +47,7 @@ SKRIVBORD = {
 
 MOBIL = {
     "flikar": {"laget": "Läget", "centralen": "Centralen", "styr": "Styr", "karta": "Karta", "kontakter": "Kontakter", "hytten": "Hytten"},
-    "topp": {"kurs": "Kurs", "fart": "Fart", "djup": "Djup", "befal": "Befäl", "ni": "Ni", "starpom": "Starpom",
-             "sover": "ni sover"},
+    "topp": {"kurs": "Kurs", "fart": "Fart", "djup": "Djup", "befal": "Befäl", "ni": "Ni", "starpom": "Starpom"},
     "flikarna": "Flikarna",
     "skriv": "Skriv en order", "ge_skriven": "Ge",
     "ny_order": "Ny order:", "ge_order": "Ge order", "angra": "Ångra",
@@ -73,8 +72,7 @@ MOBIL = {
                                 "sonar": ["Sonar", "vattenfallet"], "karta": ["Kartbordet", "sjökortet"],
                                 "ubat": ["Ubåten", "djupprofilen och systemen"], "rummen": ["Avdelningarna", "gå i båten"],
                                 "varldskarta": ["Världskartan", "haven och våra båtar"], "telegram": ["Telegrammen", "loggboken"]}},
-    "rummen": {"hemma": "Ni är i centralen. Tryck på ett rum för att gå dit.", "ga": "Gå till", "kojer": "Kojerna", "bordet": "Kortbordet", "ta_upp": "Ta upp", "klar": "Klar", "ny_giv": "Ny giv",
-               "vidare": "Spela vidare", "lamna": "Lämna mässen", "lagg": "Lägg", "sla": "Slå med", "langsamt": "tiden går i 1×"},
+    "rummen": {"hemma": "Ni är i centralen. Tryck på ett rum för att gå dit.", "ga": "Gå till", "hytten": "Hytten"},
     "ubat": {"profil": "Djupprofil", "tavla": "Systemen", "auto": "Automatiskt", "grundare": "Djup +", "djupare": "Djup −", "langre": "Längre tid"},
     "telegram": {"bara": "Bara telegrammen visas.", "allt": "Visa hela loggen"},
     "utsikt": {"dra": "Dra i bilden för att vrida blicken.", "namn": "Periskopet", "upp": "Periskop upp", "ned": "Periskop ned", "svep": "Svep runt", "hog": "Hög förstoring",
@@ -89,7 +87,6 @@ MOBIL = {
                   "eld": "Eld ges alltid som skriven order."},
     "hytten": {"ni": "Ni har befälet. Lämna över innan ni lägger undan telefonen.",
                "starpom": "Starpom har befälet. Ni kan lägga undan telefonen.",
-               "sover": "Ni sover. Starpom har befälet och väcker er.",
                "lamna": "Lämna befälet", "ta": "Ta befälet", "rapport": "Lägesrapport", "svara": "Svara i telefonen",
                "centralen": "Till centralen", "ringer": "Snabbtelefonen från centralen ringer.",
                "lampan": "Lampan på snabbtelefonen lyser: starpom har något att säga.", "beslut": "Ert beslut",
@@ -218,6 +215,8 @@ def sound() -> dict:
     """Ljudets tabeller (ui/audio.py, ui/ambience.py, ui/menu_audio.py) för klientens mixer (6.2–6.3); ljuden själva
     förrenderas av `web/ljud.py`. Bakgrundsljudets regler (`ambient_targets`) är kod i klienten, provad mot
     fixturen `ljudmal.json` (`web/fixturer.py`)."""
+    from sim import rooms
+    from sim.broadcasts import BROADCASTS
     from sim.stations.torpedo_room import RELOAD_CLANK_S, RELOAD_QUIET_S, RELOAD_S
     from ui import ambience, audio, menu_audio
     return {
@@ -237,6 +236,10 @@ def sound() -> dict:
         "meny": {"volym": menu_audio.GAIN, "under_radio": menu_audio.MUSIC_UNDER_RADIO,
                  "telegraf": menu_audio.TELEGRAPH_GAIN, "ratt": menu_audio.TUNING_GAIN, "rost": menu_audio.RADIO_GAIN,
                  "efter_s": menu_audio.OFF_AIR_S},
+        # Radio Moskva ombord (ljud/moskva.ts): radiohyttens rad före och efter texten, och de sändningar som är inspelade
+        "moskva": {"rad": rooms.text("radio.moscow", {"text": "|"}).split("|"),
+                   "inslag": [[b.sv, menu_audio.recording_path(b.ru).stem] for b in BROADCASTS
+                              if b.ru and menu_audio.recording_path(b.ru).is_file()]},
     }
 
 
@@ -324,7 +327,6 @@ def data() -> dict:
     from sim.scenario import ROOMS, SCENARIOS
     from ui import logdrawer, menutext, strips, telegram, teletype
     from ui import cabin, cabin_render
-    from sim import durak
 
     vyer = []
     for v in views.REGISTRY:
@@ -451,16 +453,11 @@ def data() -> dict:
                       # knapparna i avdelningarna (rumsknappar.ts): radion och länspumparna
                       "antenn_m": ANTENNA_DEPTH, "torr_t": DRY_T},
         },
-        # hytten och mässen (ui/cabin.py, ui/cabin_render.py, sim/durak.py): skyltarna, rubrikerna, raderna om telefonen
-        # och beslutet, och vems tur det är vid kortbordet
+        # hytten (ui/cabin.py, ui/cabin_render.py): skylten, rubriken, raderna om telefonen och beslutet
         "hytt": {
             "skylt": f"{cabin_render.CABIN_RU} · kaptenens hytt",
-            "skylt_massen": f"{cabin_render.MESS_RU} · mässen",
             "rubrik": cabin.CABIN_TITLE, "order": cabin.CABIN_HINT,
-            "rubrik_massen": cabin.MESS_TITLE, "order_massen": cabin.MESS_HINT,
             "ringer": cabin_render.CALL_RING, "lampan": cabin_render.CALL_LAMP, "beslut": cabin_render.DECISION_WAITS,
-            "tur": cabin_render.TURNS, "utfall": cabin_render.OUTCOMES, "langsamt": cabin_render.MESS_SLOW,
-            "roda": [s for s in durak.SUITS if s in "♥♦"],
         },
         # skrivbordet i hytten (H3, vyer/skrivbord.ts): knapparna för tiden, direktiven till starpom, staben och papperen
         "skrivbord": SKRIVBORD,

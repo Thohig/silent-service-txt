@@ -200,7 +200,7 @@ def test_a_captain_who_already_handed_over_leaves_starpom_in_command_without_a_s
     g = area.room.games[0]
     heard = []
     g.bus.subscribe(ReportDelivered, lambda e: heard.append(e.report.type))
-    area.message(1, json.dumps({"op": "command", "a": ["mässen"]}))
+    area.message(1, json.dumps({"op": "command", "a": ["gå hytten"]}))
     area.leave(1)
     area.enter(2, KEY)
     for _ in range(30):

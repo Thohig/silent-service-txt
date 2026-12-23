@@ -76,7 +76,7 @@ svaret (ingen blockerande websocket i Pyodide). Därför:
   utan spelare stängs efter 10 min, ett rum stängs efter 3 timmar.
 - **Tappad anslutning:** båten väntar (havet står) i 2 min; sedan tar **starpom** befälet med spelets egen
   överlämning (`starpom har befälet`, `stations/starpom.py`: håller orderna, beslutar inom sitt mandat, skjuter
-  aldrig, väcker kaptenen vid fara) tills kaptenen ansluter igen med koden och platsens nyckel (i hälsningen;
+  aldrig, kallar kaptenen vid fara) tills kaptenen ansluter igen med koden och platsens nyckel (i hälsningen;
   webbläsaren sparar den i `localStorage`), och då `jag har befälet`. Ingen kapten ansluten på 10 min: rummet
   stängs.
 - *Byggt 2026-12-17:* `server/lobby.py` (koderna, gränserna, stängningen, hälsan), `server/app.py` (websocket,
@@ -166,7 +166,7 @@ skrevs och `fel`-texten (ett beslut väntar: `docs/TODO.md`).
 **Flera båtar i ett område** (M5.4, `server/omrade.py`, `sim/net.py`): ett område har 8 båtar (`BOATS`). De som ingen
 haft väntar i vila utanför havet (`Sea.rest`) och kostar inget; den som går in tar en, och dess patrull börjar då
 (`events.Boarded`: inga missade sambandstider, besticket från inträdet). Takten är den lägsta önskan bland kaptenerna,
-och med mer än en båt i havet högst 10× (`SHARED_SCALE_CAP`, beslut 5; ensam i havet går sömnen och mässen i 60× som i
+och med mer än en båt i havet högst 10× (`SHARED_SCALE_CAP`, beslut 5; ensam i havet går tiden från hytten i 60× som i
 5.3). Samma tak gäller lobbyns övningsrum. Varje båt slutar för sig (`World.separate`): en sänkt båt, en kapten som
 avbryter, en båt som sänkt ett civilt fartyg, eller en båt som gått hem är slut och tas ur havet
 (`Sea.retire`, platsen `slut`), och spelarens nyckel får en ny ledig båt i samma hav. Finns ingen ledig ersätts en båt

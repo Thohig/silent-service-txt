@@ -31,6 +31,8 @@ export interface Talare {
 export class Tal {
   niva: Niva;
   pa = true;
+  /** Är rapportens röst inspelad, och hörs den nu (Ljudbord.inspelad)? */
+  inspelad: ((r: Report) => boolean) | null = null;
   private sagt = new Map<string, [number, number | null]>();
   private ko: Replik[] = [];
   private talar = false;
@@ -89,7 +91,7 @@ export class Tal {
   }
 
   rapport(r: Report, s: StatusSnapshot | undefined): void {
-    if (!this.talare || franCentralen(r, s) || !this.onskad(r, s)) return;
+    if (franCentralen(r, s) || !this.onskad(r, s) || this.inspelad?.(r) || !this.talare) return;
     const effekt = talEffekt(r, s);
     this.lagg({ ...this.uttal(r), roll: r.role, bradskande: r.alarm || r.kind === "suggest", t: this.nu(),
       styrka: effekt ? EFFEKT[effekt] ?? 1 : 1 });

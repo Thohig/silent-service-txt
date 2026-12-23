@@ -34,6 +34,7 @@ class TorpedoRoom(FiringMixin, WireMixin, Station):
     _decoy_ask: int = -10**9       # senaste jakttecknet som gör ett skenmål aktuellt (klassvärden för äldre sparfiler)
     _decoy_before: int = -10**9    # föregående skenmålsråd, om vakthavandes råd med det dras tillbaka
     role = Role.TORPEDO
+    HELP_GROUP = "vapen"
     COMMANDS = [
         CommandSpec(rf"(?:eld|avfyra|fyr|skjut)\s+(?:mot\s+)?{DESIG}",
                     lambda m: FireAt(desig(m[1])), "eld S-1 (torpedrummet väljer tub)"),

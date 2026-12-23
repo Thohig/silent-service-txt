@@ -149,7 +149,7 @@ def aboard() -> list[dict]:
 # rummens lägen: (rummet, vad som pågår, båten, rummets cues som sim/ ger dem)
 ROOM_STATES = [
     ("torpedrum", "lugnt", {}, {"torpedrum": 0.5}), ("torpedrum", "tråden löper", {}, {"torpedrum": 0.5, "tradtrumma": 0.6}),
-    ("kojer", "lugnt", {}, {"sorl": 1.0}), ("kojer", "tystnad", BACKGROUNDS["smygmotor 3 kn, jagad"], {}),
+    ("kojer", "tystnad", BACKGROUNDS["smygmotor 3 kn, jagad"], {}),
     ("radiohytt", "för djupt", {}, {"kortvagsbrus": 0.2}), ("radiohytt", "sambandet", {}, {"morse": 1.0}),
     ("radiohytt", "vi sänder", {}, {"sandare": 1.0}),
     ("maskinrum", "smygmotor 3 kn", BACKGROUNDS["smygmotor 3 kn, jagad"], {"smygmotor": 0.6, "reaktorpumpar": 0.5}),
@@ -159,7 +159,7 @@ ROOM_STATES = [
     ("maskinrum", "25 kn, läcka 2 t/min", {"speed": 25.0, "leak_rate": 2.0}, {"turbin_full": 1.0, "reaktorpumpar": 0.5, "lacka": 1.0}),
     ("torn", "på djupet", {}, {"kondens": 0.6}), ("torn", "ytläge, sjö 6", {"depth": 0.0}, {"sjo": 1.0, "vind": 1.0}),
 ]
-ROOM_SHOTS = ("katting", "baklucka", "skott_inne", "ratten", "avrinning", "kort_blandas", "kort_laggs")
+ROOM_SHOTS = ("katting", "baklucka", "skott_inne", "ratten", "avrinning")
 ALARM_SOUNDS = ("general", "attention", "phone", "suggest")
 
 

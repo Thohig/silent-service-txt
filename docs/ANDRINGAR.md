@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Kaptenens hytt (H1–H4), kortare hjälp och Radio Moskva i radiohytten
+
+- **I spel:**
+  - **Avdelning 2 är kaptenens hytt.** `gå hytten` lämnar befälet till starpom, `gå centralen` tar tillbaka det. Kojen, sömnen, mässen och kortspelet är borta.
+  - **Tiden går till något:** `tid till samband`, `målet`, `kontakt` eller `04:30`, högst 60×, och saktar i tid. En fråga ringer, `fortsätt` tar upp det
+    igen, vid fara är kaptenen i centralen. Annat nytt är en lapp på skrivbordet.
+  - **Direktiv till starpom:** vart (`posten`, `patrullera`, `följ S-1`, `håll undan`), hur (`tyst`, `normal`, `snabb`) och när han ringer (`ring alltid`,
+    `örlog`, `fara`). Att rädda båten går alltid före.
+  - **Skrivbordet**, också i telefonen: ordern, direktiven, lapparna, och knappar för rapporten, uppdrag, byta hav, telegrammen, loggboken och korten.
+  - **`hjälp` är kort:** de vanligaste orderna, och resten i grupper (`hjälp vapen`). Ordlistan är `hjälp ryska`.
+  - **Radio Moskva hörs i radiohytten** när sändningen är inspelad. Tills filerna finns är den text som förut.
+- **Äldre sparfiler:** sparformat 7. Kaptenen i mässen eller kojen är i hytten, och en väckningstid blir tiden till det klockslaget. `EPOCH` är orörd.
+- **Var:** `sim/stations/cabin.py`, `directives.py`, `rooms.py`, `starpom.py`; `sim/state.py` (`_v6_to_v7`); `sim/orders.py` (`help_text`, `HELP_GROUPS`),
+  `Station.HELP_GROUP`; klientens `vyer/skrivbord.ts`, `ljud/moskva.ts`, `mobil/hytt.ts`; `web/exportera.py` (`ljud.moskva`), `web/spela_in_radio.py`.
+- **Mätt:** `kalibrering/hytten.py`, siffrorna i `kalibrering/README.md`, Direktiven.
+- **Tester:** `tests/test_hytten.py`, `tests/test_orders.py`, `tests/test_radiohytten.py`, klientens `skrivbord.test.ts`, `moskva.test.ts`, e2e `skrivbord*.spec.ts`.
+
 ## 2026-12-23 – Rådens ordning: rättelser efter granskningen
 
 - **I spel:**

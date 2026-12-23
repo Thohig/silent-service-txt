@@ -90,6 +90,7 @@ class PassChoice(Order):
 class PassageStation(Station):
     REACHES_WORLD = True        # lämnar havet (utfallet), och sanningen om någon följer efter oss ut
     role = Role.NAVIGATOR
+    HELP_GROUP = "radion"
     COMMANDS = [
         CommandSpec(r"överfart|overfart", lambda m: Transit(),
                     "överfart (vid kanten, när staben skickar oss till nästa område)"),
@@ -541,7 +542,7 @@ def _ask(d: dict) -> str:
 def _leaving(d: dict) -> str:
     how = {DEEP: " Vi går djupt och långsamt genom passet.", FAST: " Vi går fort genom passet."}.get(d["mode"], "")
     if d.get("gate"):
-        how = f" Jag väcker er vid {AREA_NAMES[d['gate']]}."
+        how = f" Jag ringer er vid {AREA_NAMES[d['gate']]}."
     start = "Kapten, starpom. Staben omplacerar oss." if d.get("moved") else "Uppfattat, kapten."
     return (f"{start} Vi lämnar området och går mot {AREA_NAMES[d['to']]}.{how} Jag tar "
             "befälet, gå ni och vila.")

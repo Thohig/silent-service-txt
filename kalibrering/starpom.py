@@ -1,4 +1,4 @@
-"""Starpom har befälet: kaptenen lämnar över direkt och sover; väckt svarar han. Ber starpom
+"""Starpom har befälet: kaptenen lämnar över direkt och går till hytten; när det ringer svarar han. Ber starpom
 om ett beslut utanför mandatet går han till centralen; ropas han dit kommer han. I
 centralen är han ja-bot tills det varit lugnt i 10 min, då lämnar han över igen.
 Jämförs med ja-boten utan starpom.
@@ -73,7 +73,7 @@ def run(args):
     central_since = 0
     if starpom:
         g.command("starpom har befälet")
-        g.command("sov")
+        g.command("tid 60")
     while not g.over and g.now < LIMIT_S:
         st = g.status()
         if st.command == "starpom":
@@ -94,7 +94,7 @@ def run(args):
                 central_since = g.now
             elif g.now - central_since >= CALM_S:
                 g.command("starpom har befälet")
-                g.command("sov")
+                g.command("tid 60")
         elif not starpom:
             if g.active_suggestion():
                 g.command("ja")

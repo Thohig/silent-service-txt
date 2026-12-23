@@ -203,6 +203,7 @@ class NuclearCouncil(Station):
     role = Role.ZAMPOLIT
     # B1, på klassen: en sparfil från före fälten har standardvärdena
     raised_t: int | None = None              # zampoliten har tagit upp frågan själv (en gång per patrull)
+    HELP_GROUP = "vapen"
     COMMANDS = [
         CommandSpec(r"kärnvapenråd(?:et)?|karnvapenrad(?:et)?|förbered kärnladdningen|"
                     r"forbered karnladdningen|vrid nycklarna",

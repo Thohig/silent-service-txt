@@ -23,7 +23,7 @@ function ombord() {
   skickat.length = 0;
   /** Läget säger att kaptenen är här. */
   const ar = (plats: string, rum: Partial<RoomsView> = {}, status: Record<string, unknown> = {}) => {
-    const at = plats === "cabin" || plats === "mess" ? "kojer" : plats;
+    const at = plats === "cabin" ? "kojer" : plats;
     spel.vyer = { ...spel.vyer, status: { ...spel.vyer.status!, captain_at: plats, ...status },
       rooms: { _typ: "RoomsView", at, captain_at: plats, glows: [], lines: [], senses: [], cues: [], call: null, ...rum } as RoomsView };
     skarm.sandning(spel, []);
@@ -53,7 +53,7 @@ describe("båtremsan", () => {
       skarm.oppna(vy);
       expect(skarm.batremsa.el.hidden).toBe(false);
     }
-    ar("mess");
+    ar("cabin");
     expect(har()).toContain("r-kojer");
     expect(skarm.batremsa.el.querySelectorAll(".forkortningar .har").length).toBe(1);
   });
@@ -83,7 +83,7 @@ describe("båtremsan", () => {
 describe("kaptenens steg", () => {
   it("← förut, → akterut, ↑ tornet, ↓ och Esc centralen, med stopp i ändarna", () => {
     const { ar, steg } = ombord();
-    expect(steg("ArrowLeft")).toBe("gå kojerna");
+    expect(steg("ArrowLeft")).toBe("gå hytten");
     ar("kojer");
     expect(steg("ArrowLeft")).toBe("gå torpedrummet");
     ar("torpedrum");
@@ -167,7 +167,7 @@ describe("kaptenens steg", () => {
     ar("maskinrum", {}, { command: "starpom" });
     skickat.length = 0;
     skarm.order("hytt");
-    expect(skickat).toEqual(["gå kojerna"]);
+    expect(skickat).toEqual(["gå hytten"]);
     ar("cabin", {}, { command: "starpom" });
     expect(skarm.vy?.namn).toBe("avdelningarna");
   });

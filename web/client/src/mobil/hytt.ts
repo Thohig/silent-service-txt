@@ -71,7 +71,7 @@ export class Hytt {
       if (spel.lage?.tak && !rader.some(([, , t]) => t.includes("främst"))) rader.push(["dim", "", H.tak.replace("{tak}", String(spel.lage.tak))]);
       if (s.date) rader.push(["dim", "", H.almanackan.replace("{datum}", s.date)]);
       if (rum && rum.captain_at === s.captain_at && s.captain_at !== "central") {
-        if (s.captain_at !== "cabin" && s.captain_at !== "mess") rader.push(["rubrik", "", avdelning(rumFor(s.captain_at)).namn]);
+        if (s.captain_at !== "cabin") rader.push(["rubrik", "", avdelning(rumFor(s.captain_at)).namn]);
         for (const l of rum.lines) rader.push([l.tone, "", l.text]);
       }
       this.knappar.visa(spel);

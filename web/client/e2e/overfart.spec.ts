@@ -14,7 +14,7 @@ test("båten går till nästa område medan kaptenen är i hytten", async ({ pag
   };
   const resa = (kvar: number) => JSON.stringify({ overfart: { fran: "nord3", till: "norska", bat: "B-59", resa_s: 68,
     kvar_s: kvar, vantar: false, rader: ["B-59 går från Barents hav till Norska havet.",
-      "Djupt och långsamt genom Björnöpassagen.", "Starpom har befälet och väcker er när vi är framme."] } });
+      "Djupt och långsamt genom Björnöpassagen.", "Starpom har befälet och ringer när vi är framme."] } });
   const inne: string[] = [];
   let framme = () => {};
   await page.routeWebSocket(/k114/, (ws) => {

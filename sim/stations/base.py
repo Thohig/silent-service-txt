@@ -71,6 +71,7 @@ class Proposal:
 class Station:
     role: ClassVar[Role]
     COMMANDS: ClassVar[list[CommandSpec]] = []
+    HELP_GROUP: ClassVar[str] = "båten"       # var orderna står i `hjälp` (`orders.HELP_GROUPS`)
     REACHES_WORLD: ClassVar[bool] = False     # sensor eller vapen: får använda self.world
     # order som kräver masterna uppe: föreslås inte när kaptenen beordrat djupare än periskopdjup
     # (t.ex. ett "sänd rapport" som väntat bakom ett larm om att dyka, Game.held)

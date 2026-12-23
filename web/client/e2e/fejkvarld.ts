@@ -41,7 +41,7 @@ export async function fejkvarld(page: Page, mer: (vyer: Record<string, any>) => 
     });
   });
   return { order, resa: (kvar) => skicka(JSON.stringify({ overfart: { fran: "norska", till: "clyde", bat: "K-8", resa_s: 60, kvar_s: kvar,
-    vantar: false, rader: ["K-8 går från Norska havet till Firth of Clyde.", "Starpom har befälet och väcker er när vi är framme."] } })) };
+    vantar: false, rader: ["K-8 går från Norska havet till Firth of Clyde.", "Starpom har befälet och ringer när vi är framme."] } })) };
 }
 
 /** Kaptenen i hytten med direktiv, lappar och en tid vald (`mer` till fejkvarld). */

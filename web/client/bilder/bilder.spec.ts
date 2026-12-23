@@ -78,14 +78,11 @@ async function allaVyer(page: Page, n: (v: string) => string, f: Farger): Promis
   await order(page, "logg");
   await bild(page, n("loggbok"));
   await page.keyboard.press("Escape");
-  // hytten: starpom tar befälet; och mässen
+  // hytten: starpom tar befälet
   await order(page, "starpom har befälet");
   await stega(page, 5);
   await tills(page, async () => (await page.locator("[data-vy]").getAttribute("data-vy")) === "avdelningarna", 20_000);
   await bild(page, n("hytt"));
-  await order(page, "mässen");
-  await stega(page, 5);
-  await bild(page, n("massen"));
 }
 
 interface Fall {

@@ -33,7 +33,7 @@ function telefon(status: Partial<StatusSnapshot> = {}, namn = "duell") {
     spel.vyer.status = { ...spel.vyer.status!, ...mer };
     skarm.sandning(spel, []);
   };
-  lage({ over: false, command: "captain", captain_at: "central", sleeping: false, suggestion: null, depth: 60, flooding: 0, ...status });
+  lage({ over: false, command: "captain", captain_at: "central", suggestion: null, depth: 60, flooding: 0, ...status });
   const flik = (n: Fliknamn) => skarm.el.querySelector<HTMLButtonElement>(`.flikar .f-${n}`)!.click();
   const knapp = (t: string) => [...skarm.el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === t && !b.closest("[hidden]"));
   return { skarm, spel, order, klocka, lage, flik, knapp };

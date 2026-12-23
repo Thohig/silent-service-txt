@@ -46,7 +46,7 @@ describe("huvudskärmen över en hel duell", () => {
     skarm.order("logg");
     expect(skickat).toEqual(["kurs 120"]);
     skarm.order("hytten");
-    expect(skickat).toEqual(["kurs 120", "gå kojerna"]);       // avdelning 2: kaptenen går dit (R1)
+    expect(skickat).toEqual(["kurs 120", "gå hytten"]);       // avdelning 2: kaptenen går dit (R1)
     expect(skarm.vy?.namn).toBe("avdelningarna");                      // och vyn öppnas genast
     expect(skarm.logg.rader.some((r) => r.includes("Kapten:kurs 120") || r.includes("Kapten: kurs 120") || /Kapten:\s*kurs 120/.test(r))).toBe(true);
   });

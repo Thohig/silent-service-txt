@@ -310,7 +310,7 @@ export class Mobilskarm extends Spelskarm {
       ["kurs", T.kurs, kurs(s.course), mal("course", kurs(s.ordered_course))],
       ["fart", T.fart, `${s.astern && s.speed > 0 ? "−" : ""}${nm(s.speed)}`, mal("speed", knDir(s.ordered_speed, s.ordered_astern))],
       ["djup", T.djup, String(Math.round(s.depth)), mal("depth", String(Math.round(s.ordered_depth)))],
-      ["befal", T.befal, s.command === "starpom" ? T.starpom : T.ni, s.sleeping ? T.sover : ""]];
+      ["befal", T.befal, s.command === "starpom" ? T.starpom : T.ni, ""]];
     const hot = flaggor(s).filter((f) => f.ton === "hot").map((f) => f.text);
     const nyckel = JSON.stringify([falt, hot]);
     if (nyckel === this.toppNyckel) return;

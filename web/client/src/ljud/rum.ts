@@ -13,7 +13,7 @@ import { dampat, iHytten, type Mal } from "./mal";
 import type { Mixer } from "./mixer";
 import MIX from "./rumsmix.json";
 
-interface Blandning { styrka: number; golv?: number; ersatter?: string; efter?: number }
+interface Blandning { styrka: number; golv?: number; ersatter?: string }
 export const RUMSMIX: Readonly<Record<string, Blandning>> = MIX;
 
 /** Namnen som inte har något eget i blandningen, och var ljudet kommer ifrån. */
@@ -102,10 +102,9 @@ export class Rumsljuden {
       if (!m || t - c.t > Math.max(FARSKT_S, FARSKT_VERKLIGT_S * takt)) continue;
       if (c.t < this.hortTill || (c.t === this.hortTill && GENOM_SKOTTEN.has(c.name))) continue;
       if (forra && (c.t <= forra.t || nu < forra.slut)) continue;
-      const efter = m.efter ?? 0;
       const langd = this.mixer.spela(AVDELNINGSLJUD[c.name as AvdelningsljudNamn].ljud, this.styrka * m.styrka * c.level, 0,
-        RUMSMARKE, Infinity, nu + efter);
-      if (langd > 0) this.spelat.set(c.name, { t: c.t, slut: nu + efter + langd });
+        RUMSMARKE, Infinity, nu);
+      if (langd > 0) this.spelat.set(c.name, { t: c.t, slut: nu + langd });
     }
   }
 

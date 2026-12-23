@@ -132,6 +132,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     _must_fix_t: int | None = None              # när fixen som inte får vänta föreslogs (`fix_first`)
     _task_name: str = ""            # uppgiftens plats, medan rådet om kursen dit får vänta (`_task_course_again`)
     SAVE_SKIP = {"_contour_items": None}    # sjökortets djupkurvor: ritas igen ur kortet (Clyde-in ~5 MB)
+    HELP_GROUP = "styrning"
     COMMANDS = [
         CommandSpec(rf"(?:kurs|k|styr)\s+{NUM}", _course, "kurs 090"),
         CommandSpec(rf"(?:gira\s+)?(babord|bb|styrbord|sb)\s+{NUM}(?:\s*(?:grader|°))?", _turn,

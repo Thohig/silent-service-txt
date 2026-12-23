@@ -40,7 +40,7 @@ function spela(status: Partial<StatusSnapshot>, sv = tavla()) {
     skarm.sandning(spel, []);
   };
   lage({ command: "captain", over: false, depth: 12, flooding: 0, leak_rate: 0, repairing: null, hull: 1, pumps: null,
-    propulsion: "turbine", reactor: "online", transmitting: false, sleeping: false, cards: null, ...status }, sv);
+    propulsion: "turbine", reactor: "online", transmitting: false, ...status }, sv);
   const v = () => skarm.vy as Avdelningar;
   const synliga = () => (v().knappar!.el.hidden ? [] : [...v().knappar!.el.querySelectorAll<HTMLButtonElement>("button")]
     .filter((b) => !b.closest("[hidden]")));

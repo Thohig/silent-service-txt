@@ -83,12 +83,12 @@ export class Rumsknappar {
     return s.repairing === null && s.hull >= 1 && skador.length > 0 && skador.every((g) => g.level === null && g.state === ORD.tillstand.ok);
   }
 
-  /** Knapparna för rummet kaptenen är i; true om några står framme. I mässen har bordet hela ytan, och efter slutet och
+  /** Knapparna för rummet kaptenen är i; true om några står framme. Efter slutet och
    *  under en överfart finns ingen att ge order till. */
   visa(spel: Spel): boolean {
     const s = spel.vyer.status;
     this.sv = spel.vyer.systems ?? null;
-    const har = s && !s.over && !spel.lage?.over && !spel.overfart && this.sv && s.captain_at !== "mess" && s.captain_at !== "central"
+    const har = s && !s.over && !spel.lage?.over && !spel.overfart && this.sv && s.captain_at !== "central"
       ? this.rum[rumFor(s.captain_at)] ?? null : null;
     this.el.hidden = har === null;
     for (const k of Object.values(this.rum)) {

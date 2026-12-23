@@ -194,9 +194,14 @@ def build(key: str, out: Path, minutes: float) -> None:
         total = minutes * 60
         bots.play(max(60.0, total - 1200))
         if len(roles) > 2:
+            a.message(3, _cmd("gå kojerna"))        # avdelning 2 som den hette före hytten (H4)
+            bots.play(5)
             a.leave(3, grace=False)                 # vilar efter en kvart med starpom i befälet
         bots.play(1080)
         if len(roles) > 2:
+            for text in ("starpom har befälet", "väck mig 04:30", "sov"):      # före hytten: kaptenen sover i kojen
+                a.message(2, _cmd(text))
+            bots.play(5)
             a.leave(2, grace=False)
         # en båt på väg till varje granne, och en till den första som lobbyn inte kvitterat
         posts, unsent = [], []
@@ -227,6 +232,7 @@ def build(key: str, out: Path, minutes: float) -> None:
                 a.message(1, _cmd(f"eld {tr}"))
         for text in ("skenmål", "periskopdjup", "kurs 200", "fel provets markering"):
             a.message(1, _cmd(text))
+        a.message(0, _cmd("mässen"))                # före hytten: vid kortbordet, mitt i given (en senare version säger nej)
         bots.play(5)
         a.save()
     finally:

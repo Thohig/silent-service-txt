@@ -33,7 +33,7 @@ DEFAULTS = {"område": "karibien,norska,clyde,nord3", "frön": "1,2", "timmar": 
 FAST = 10                  # tidskomprimeringen kaptenen vill ha
 RAISE_AFTER_S = 120        # ett larm sänker till tid 1; så länge dröjer det innan kaptenen höjer igen
 STATUS_EVERY_S = 10
-WALK = {"torpedrum": "torpedrummet", "kojer": "kojerna", "radiohytt": "radiohytten", "maskinrum": "maskinrummet", "torn": "tornet"}
+WALK = {"torpedrum": "torpedrummet", "kojer": "hytten", "radiohytt": "radiohytten", "maskinrum": "maskinrummet", "torn": "tornet"}
 
 
 def record(args: tuple) -> str:

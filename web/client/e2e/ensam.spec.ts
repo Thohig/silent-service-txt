@@ -41,9 +41,9 @@ test("inställningarna och handboken i menyn", async ({ page }) => {
   await expect(page.locator(".handbok")).toHaveCount(0);
 });
 
-// M6.7–6.8: hytten i ett uppdrag i workern. Starpom tar befälet och hytten öppnas, kaptenen sover och tiden går i 60× i
+// M6.7–6.8: hytten i ett uppdrag i workern. Starpom tar befälet och hytten öppnas, kaptenen låter tiden gå i 60× i
 // Pyodide tills starpom ringer; Enter svarar, och "jag har befälet" stänger hytten.
-test("hytten i ett uppdrag: sömnen i 60× tills telefonen ringer", async ({ page }) => {
+test("hytten i ett uppdrag: tiden i 60× tills telefonen ringer", async ({ page }) => {
   test.setTimeout(240_000);
   const fel: string[] = [];
   page.on("pageerror", (e) => fel.push(e.message));
@@ -85,7 +85,7 @@ test("hytten i ett uppdrag: sömnen i 60× tills telefonen ringer", async ({ pag
     const [h, m, s] = t.split(":").map(Number);
     return h! * 3600 + m! * 60 + s!;
   };
-  await rad.fill("sov");
+  await rad.fill("tid till samband");
   await rad.press("Enter");
   await expect(page.locator(".huvudrad")).toContainText("60×", { timeout: 20_000 });
   const fran = await tid();

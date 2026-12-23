@@ -110,7 +110,9 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   `ryska.ts` `utanRyska` tar bort de ryska formlerna ur det som läses, med skiljetecknet som hörde till, och läser
   ordlistans betydelse när hela repliken är rysk ("Jest." ⇒ "Uppfattat."). `tal ryska` och `tal svenska` ger bara beskedet
   "Besättningen talar svenska.", och ett sparat `sprak` i inställningarna läses förbi. Radio Moskva: menyns sändningar är
-  inspelade; radiohyttens (`radio.moscow`) läses av webbläsarens ryska röst, annars översättningen på svenska.
+  inspelade. Radiohyttens (`broadcasts.py`) spelas ur sin inspelning när den finns (`ljud/moskva.ts`, `Moskva`; `ord.json` `ljud.moskva.inslag` säger vilka):
+  ur högtalaren när kaptenen sitter där, och när radiomannen fått in dem (`radio.moscow`). Annars står de som text, och rapporten läses av webbläsarens
+  ryska röst eller i översättning. Nya filer: `web/spela_in_radio.py` på en Mac, sedan `web/exportera.py`.
 - **Ljudet i webbklienten** (`web/client/src/ljud/`, M6.2): samma ljud förrenderade (`web/ljud.py`, MP3 i
   `ljud/` bredvid sidan) och samma regler i TypeScript: `mal.ts` (`ambient_targets`, provad mot `ljudmal.json`),
   `mixer.ts` (`Ambience` med Web Audio: slingorna loopar exakt slingan inne i det vikta, glidningen med
@@ -186,8 +188,7 @@ syntesen bor där, och klienten annars; Textual-versionen får inga nya funktion
   nedan. Nya: torpedrummets bakgrund (hydraulik, droppar), kättingen och vinschen (4 s), bakluckan
   (1,6 s), skottet inifrån (3,2 s), trådtrumman; turbinen nära i tre farter att blanda (`turbin_lag`/`halv`/`full`),
   ånga och värme; morse som tas emot (en femsiffergrupp, takten med lagrets `takt`) och sändarens sidoton med relä;
-  vinden och sjön vid luckan, vattnet som rinner av (6 s), kondensdroppar; mässens sorl utan ord, korten som blandas
-  (1,9 s) och läggs (1,6 s), muggen som glider (1,2 s); sjunkbomben inifrån (`dan`, 3,8 s). Gamla under nya namn:
+  vinden och sjön vid luckan, vattnet som rinner av (6 s), kondensdroppar; muggen som glider (1,2 s); sjunkbomben inifrån (`dan`, 3,8 s). Gamla under nya namn:
   smygmotorn (`ombord/electric`), reaktorpumparna (`reactor`), läckan (`flooding`), reparationen (`repair`,
   `repair_quiet`), länspumpen (`pumps`), sjön (`waves`), skrovknak och stön (`creak`, `groan`), ventilationen
   (`aircon`), kortvågsbruset (`meny/static`) och ratten (`larm/shortwave`). ~0,5 MB, hämtat

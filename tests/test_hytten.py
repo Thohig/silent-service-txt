@@ -328,3 +328,53 @@ def test_direktiven_sparas(g):
     g.command("direktiv patrullera")
     g2 = Game.from_state(json.loads(json.dumps(g.to_state())))
     assert xo(g2).directives == xo(g).directives
+
+
+# --- äldre sparfiler (H4) ------------------------------------------------------------------
+def _old(g, at, in_command, **fields):
+    """Sparfilen som version 6 skrev den: med kortleken, sömnen och en rapport från mässen i kön."""
+    import json
+    from sim.reports import Report
+    from sim.stations.starpom import FirstOfficer as XO
+    g.queue.submit(Report(g.now + 50, "Mässen", "xo.phone.silent", {"about": "hunt", "n": 0}, kind="info"))
+    state = json.loads(json.dumps(g.to_state()))
+    state["version"] = 6
+    objects = state["objects"]
+    report = next(o for o in objects if o["c"] == "sim.reports:Report" and o["s"]["speaker"] == "Mässen")
+    report["s"]["type"] = "mess.talk"
+    objects.append({"c": "sim.durak:Durak", "s": {"deck": [1, 2], "phase": "attack"}})
+    me = next(o for o in objects if o["c"] == f"{XO.__module__}:FirstOfficer")
+    me["s"].update(cards={"$r": len(objects) - 1}, cards_played=2, sleeping=False, wake_at=None, talk_wait_s=3.0,
+                   captain_at=at, in_command=in_command, **fields)
+    return state
+
+
+@pytest.mark.parametrize("at,in_command", [("mess", True), ("kojer", False), ("kojer", True), ("cabin", True)])
+def test_en_kapten_i_massen_eller_kojen_hamnar_i_hytten(g, at, in_command):
+    run(g, 5)
+    g2 = Game.from_state(_old(g, at, in_command))
+    s = g2.status()
+    assert (s.captain_at, s.command) == ("cabin", "starpom")
+    x = xo(g2)
+    assert not any(hasattr(x, f) for f in ("cards", "sleeping", "wake_at", "talk_wait_s"))
+    seen = []
+    g2.bus.subscribe(ReportDelivered, lambda e: seen.append(e.report))
+    run(g2, 120)                                 # kön med mässens replik går att läsa upp utan den
+    assert not [r for r in seen if r.type.startswith("mess")]
+    g2.command("gå centralen")
+    assert g2.status().command == "captain"
+
+
+def test_den_som_bett_bli_vackt_far_tiden_till_klockslaget(g):
+    state = _old(g, "cabin", True)
+    next(o for o in state["objects"] if o["c"].endswith(":FirstOfficer"))["s"].update(wake_at=g.now + 1200, sleeping=True)
+    g2 = Game.from_state(state)
+    assert xo(g2).spool.what == "clock" and xo(g2).spool.t == g.now + 1200
+    run(g2, 3)
+    assert g2.time_scale == 60
+
+
+@pytest.mark.parametrize("text", ["sov", "mässen", "lägg 3", "ny giv", "väck mig 04:30", "spela vidare"])
+def test_orden_for_massen_och_somnen_ar_borta(g, text):
+    from sim.orders import Unknown
+    assert isinstance(g.registry.parse(text), Unknown)

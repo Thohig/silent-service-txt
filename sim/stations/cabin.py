@@ -108,7 +108,7 @@ class CabinMixin:
     """Hytten i `FirstOfficer`. Fälten är klassens standardvärden, så att äldre sparfiler läses utan migrering."""
     spool: Spool | None = None
     notes: tuple[tuple[int, str], ...] = ()     # lapparna: (när, texten), den nyaste sist
-    _settle: bool = False                       # läst ur en sparfil där kaptenen var i mässen eller vid kojerna
+    _settle: bool = False                       # läst ur en äldre sparfil där kaptenen var i mässen eller vid kojerna
 
     def load_state(self, state: dict) -> None:
         """Mässen och kojerna finns inte längre: den som var där är i hytten, och starpom har befälet."""
@@ -169,7 +169,6 @@ class CabinMixin:
 
     def _start_spool(self, s: Spool) -> None:
         self.spool = s
-        self.sleeping = False
         self.say("cabin.spool", {"until": spool_words(s, self.game.clock_str)}, kind="ack", extra_delay=-1)
         self._spool_step()
 

@@ -580,7 +580,7 @@ export class Spelskarm {
       return;
     }
     if (this.spel?.overfart) {
-      this.logg.system(this.nu, "Starpom har befälet under överfarten. Han väcker er när båten är framme.");
+      this.logg.system(this.nu, "Starpom har befälet under överfarten. Han ringer när båten är framme.");
       return;
     }
     if (this.spel?.lage?.over) {

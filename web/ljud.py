@@ -57,7 +57,6 @@ HANDELSER = {
     "ombord/repair": ([f"handelser/slag{i}" for i in range(1, 6)], (0.35, 3.5), 1.0),
     "ombord/repair_quiet": ([f"handelser/grepp{i}" for i in range(1, 5)], (0.8, 4.0), 1.0),
     "ombord/crew": ([f"handelser/replik{i}" for i in range(1, 7)] + ["handelser/klirr"], (0.2, 2.5), 0.9),
-    "avdelning/sorl": ([f"handelser/replik{i}" for i in range(1, 7)] + ["handelser/sked"], (0.1, 1.8), 0.8),
     "avdelning/torpedrum": ([f"handelser/dropp{i}" for i in range(1, 6)], (0.5, 4.0), 0.45),
     "avdelning/kondens": ([f"handelser/dropp{i}" for i in range(1, 6)], (0.5, 4.5), 1.0),
     "avdelning/anga": ([f"handelser/tick{i}" for i in range(1, 5)], (0.1, 1.8), 0.5),
@@ -87,9 +86,10 @@ TARGET = {"meny1": "meny", "avdelning1": "avdelning"}     # engångsljuden i sam
 def radio() -> dict[str, np.ndarray]:
     """Sändningarna med inspelning, genom kortvågsmottagaren (`radio_voice`). Utan inspelning: bara brus i klienten,
     som i Textual-versionen utan Milena."""
+    from sim.broadcasts import BROADCASTS
     from ui import menu_audio, menutext
     out = {}
-    for i, b in enumerate(menutext.BULLETINS):
+    for i, b in enumerate([*menutext.BULLETINS, *(b for b in BROADCASTS if b.ru)]):       # menyns, och radiohyttens
         x = menu_audio.recorded(b.ru)
         if x is not None and len(x):
             out[menu_audio.recording_path(b.ru).stem] = menu_audio.radio_voice(x, seed=i + 1)
@@ -301,13 +301,9 @@ def synth_avdelning() -> dict[str, np.ndarray]:
     # kondens på djupet: ett tyst torn (dropparna mot plåten strös ut)
     kondens = 0.05 * _norm(_shaped(172, 100, 1200, -6))
 
-    # mässen: sorl utan ord, en matta av röster (replikerna och skeden mot muggen strös ut)
-    sorl = 0.45 * _norm(_shaped(181, 220, 650, -2) * _lfo(1 / 3, 0.4) * _lfo(11 / 6, 0.3) * _lfo(17 / 6, 0.3, 1.0)
-                        + 0.5 * _shaped(182, 850, 1400, 0) * _lfo(7 / 6, 0.5) + 0.2 * _shaped(187, 100, 2000, -3))
-
     return {"torpedrum": torpedrum, "trad": trad, "turbin_lag": turbin_lag, "turbin_halv": turbin_halv,
             "turbin_full": turbin_full, "anga": anga, "morse": morse, "sandare": sandare,
-            "vind": vind, "kondens": kondens, "sorl": sorl}
+            "vind": vind, "kondens": kondens}
 
 
 def synth_avdelning1() -> dict[str, np.ndarray]:
@@ -359,29 +355,6 @@ def synth_avdelning1() -> dict[str, np.ndarray]:
         _at(drips, np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-tt / 0.02) * rng.uniform(0.2, 0.6), at)
     avrinning = _ends(_pk(_pk(pour) + 0.5 * _pk(gurgle) + 0.4 * drips, 0.8), 0.2, 1.0)
 
-    # korten: leken blandas (riffle, två gånger) och läggs ut, kort för kort mot bordet
-    def riffle(seconds: float, seed: int) -> np.ndarray:
-        rr = np.random.default_rng(seed)
-        out = np.zeros(int(RATE * seconds))
-        n = int(RATE * 0.006)
-        for at in np.sort(rr.uniform(0, seconds - 0.01, 45)):
-            _at(out, rr.standard_normal(n) * np.exp(-np.arange(n) / 30) * rr.uniform(0.4, 1.0), at)
-        return _fband(out, 1500, 9000, -1)
-
-    def slap(seed: int) -> np.ndarray:
-        n = int(RATE * 0.06)
-        return _fband(_rnd(0.06, seed), 400, 6000, -2) * np.exp(-np.arange(n) / (RATE * 0.008))
-
-    kort_blandas = np.zeros(int(RATE * 1.9))
-    _at(kort_blandas, riffle(0.55, 250), 0.05)
-    _at(kort_blandas, riffle(0.5, 251), 0.9)
-    _at(kort_blandas, slap(252) * 0.6, 1.55)                     # leken knackas ihop
-    kort_blandas = _ends(_pk(kort_blandas, 0.6), fade_out=0.1)
-    kort_laggs = np.zeros(int(RATE * 1.6))
-    for i, at in enumerate((0.0, 0.32, 0.6, 0.95, 1.25)):
-        _at(kort_laggs, slap(260 + i) * (0.6 + 0.1 * (i % 2)), at)
-    kort_laggs = _ends(_pk(kort_laggs, 0.55), fade_out=0.1)
-
     # muggen glider på bordet när båten lutar: skrap av emalj mot linoleum, ett litet stopp mot kanten
     secs = 1.2
     t = _tt(secs)
@@ -408,7 +381,7 @@ def synth_avdelning1() -> dict[str, np.ndarray]:
     dan = _ends(_with_mid(low, mid, 0.35, punch=True), 0.003, 0.6)
 
     return {"katting": katting, "lucka": lucka, "skott": skott, "avrinning": avrinning,
-            "kort_blandas": kort_blandas, "kort_laggs": kort_laggs, "mugg": mugg, "dan": dan}
+            "mugg": mugg, "dan": dan}
 
 
 def encode(x: np.ndarray, rate: int) -> bytes:

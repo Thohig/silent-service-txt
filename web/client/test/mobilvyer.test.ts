@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-// Vyerna på telefonen (MV2, MV3): draget som vrider, bäringen som dras, rummen, kortbordet, ubåten och världskartan, och att
+// Vyerna på telefonen (MV2, MV3): draget som vrider, bäringen som dras, rummen, ubåten och världskartan, och att
 // inget av det ger fel order.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CardTable, ContactLine, ContactRow, StatusSnapshot } from "../src/kontrakt";
+import type { ContactLine, ContactRow, StatusSnapshot } from "../src/kontrakt";
 import { Mobilskarm } from "../src/mobil/skarm";
 import { NARA_GRADER, type Sonarflik } from "../src/mobil/sonar";
 import ORD from "../src/ord.json";
@@ -29,7 +29,7 @@ function telefon(status: Partial<StatusSnapshot> = {}) {
     spel.vyer.status = { ...spel.vyer.status!, ...mer };
     skarm.sandning(spel, []);
   };
-  lage({ over: false, command: "captain", captain_at: "central", sleeping: false, suggestion: null, depth: 60, flooding: 0,
+  lage({ over: false, command: "captain", captain_at: "central", suggestion: null, depth: 60, flooding: 0,
     bridge: "shut", periscope: null, surfaced: false, speed: 4, course: 90, ...status });
   const knapp = (t: string) => [...skarm.el.querySelectorAll<HTMLButtonElement>(".yta button")].find((b) => b.textContent === t && !b.closest("[hidden]"));
   return { skarm, spel, order, klocka, lage, knapp };
@@ -324,7 +324,7 @@ describe("sonarn på telefonen", () => {
   });
 });
 
-describe("avdelningarna och kortbordet på telefonen", () => {
+describe("avdelningarna på telefonen", () => {
   it("knapparna går mellan rummen, vyn står kvar på vägen, och tillbaka i centralen öppnas Centralen", () => {
     const { skarm, order, lage, knapp } = telefon();
     skarm.byt("rummen");
@@ -333,7 +333,7 @@ describe("avdelningarna och kortbordet på telefonen", () => {
     expect(order).toEqual(["gå maskinrummet"]);
     lage({ captain_at: "maskinrum" as StatusSnapshot["captain_at"] });
     expect(skarm.flik).toBe("rummen");
-    lage({ captain_at: "cabin" });               // kojerna: vyn står kvar när han kom gående
+    lage({ captain_at: "cabin" });               // hytten: vyn står kvar när han kom gående
     expect(skarm.flik).toBe("rummen");
     lage({ captain_at: "central" });
     expect(skarm.flik).toBe("centralen");
@@ -342,50 +342,6 @@ describe("avdelningarna och kortbordet på telefonen", () => {
     expect(skarm.yta.textContent).not.toMatch(/Esc|Enter|[←→]/);
   });
 
-  const BORD: CardTable = { _typ: "CardTable", hand: ["6♠", "9♥", "K♦"], playable: [false, true, true], table: [], trump: "7♣", deck: 12, others: [6, 6, 6],
-    attacker: 0, defender: 1, turn: "anfall", durak: null, played: 1, lost: 0 };
-
-  it("ett tryck lägger kortet, ett dubbeltryck bara ett, och ett kort som inte går att lägga gör inget", () => {
-    const { skarm, order, lage, klocka } = telefon();
-    lage({ captain_at: "mess", command: "starpom", cards: BORD, time_scale: 1 });
-    expect(skarm.flik).toBe("rummen");
-    const korten = () => [...skarm.el.querySelectorAll<HTMLButtonElement>("button.handkort")];
-    expect(korten().map((k) => k.textContent)).toEqual(["6♠", "9♥", "K♦"]);
-    korten()[0]!.click();
-    expect(order).toEqual([]);
-    korten()[1]!.click();
-    korten()[1]!.click();
-    expect(order).toEqual(["lägg 2"]);
-    klocka.t += 5;
-    lage({ cards: { ...BORD, turn: "försvar", attacker: 1, defender: 0, table: [["8♦"]] } });
-    korten()[2]!.click();
-    expect(order).toEqual(["lägg 2", "slå 3"]);
-    expect(skarm.el.querySelector(".bord")!.textContent).not.toContain("(slå 3)");
-  });
-
-  it("samma kort är samma knapp när handen ritas om, och nästa kort med samma nummer får läggas genast", () => {
-    const { skarm, order, lage, klocka } = telefon();
-    lage({ captain_at: "mess", command: "starpom", cards: BORD, time_scale: 1 });
-    const kortet = (n: string) => skarm.el.querySelector<HTMLButtonElement>(`button.handkort[data-nyckel="${n}"]`)!;
-    const kung = kortet("K♦");
-    kortet("9♥").click();
-    kung.click();                                // bordet har inte ändrats än: numren är gamla
-    expect(order).toEqual(["lägg 2"]);
-    klocka.t += 0.5;
-    lage({ cards: { ...BORD, hand: ["6♠", "K♦"], playable: [false, true], table: [["9♥"]] } });
-    expect(kortet("K♦")).toBe(kung);
-    kung.click();
-    expect(order).toEqual(["lägg 2", "lägg 2"]);
-  });
-
-  it("bara knapparna som gäller står vid bordet", () => {
-    const { lage, knapp } = telefon();
-    const T = M.rummen;
-    lage({ captain_at: "mess", command: "starpom", cards: { ...BORD, turn: "lägg på" }, time_scale: 60 });
-    expect([T.klar, T.ta_upp, T.ny_giv, T.vidare, T.lamna].map((t) => knapp(t) !== undefined)).toEqual([true, false, false, false, true]);
-    lage({ cards: { ...BORD, turn: "slut", durak: 0 }, time_scale: 1 });
-    expect([T.klar, T.ta_upp, T.ny_giv, T.vidare, T.lamna].map((t) => knapp(t) !== undefined)).toEqual([false, false, true, true, true]);
-  });
 });
 
 describe("ubåten och världskartan på telefonen", () => {

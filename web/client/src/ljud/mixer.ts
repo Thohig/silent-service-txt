@@ -23,8 +23,8 @@ const L = ORD.ljud;
 const ROT2 = Math.SQRT2;
 const BEGRANS = 4;                       // tanh(x) för |x| ≤ 4; WaveShaper tar [-1, 1]
 const TYST = 1e-3;
-/** Rummens engångsljud (rum.ts) räknas inte mot taket på samtidiga ljud. */
-const UTOM_TAKET = "rum";
+/** Rummens engångsljud (rum.ts) och Radio Moskva (moskva.ts) räknas inte mot taket på samtidiga ljud. */
+const UTOM_TAKET: ReadonlySet<string | null> = new Set(["rum", "moskva"]);
 /** Så fort en ändrad volym slår igenom (tidskonstanten, s). */
 const VOLYM_GLID_S = 0.05;
 /** Slingans slut tonar över i det som står före dess början i filen, så att MP3:ans kodningsfel inte blir ett klick (s). */
@@ -381,7 +381,7 @@ export class Mixer {
    *  Finns varianter väljs en annan än den förra; de hämtas första gången ljudet spelas. */
   spela(namn: string, styrka = 1, pan: number | null = null, markning: string | null = null,
         max = Infinity, vid?: number, klang: Klang | null = null, grupp: Ljudgrupp | null = ljudgrupp(namn)): number {
-    if (this.stangd || this.skott.filter((s) => s.markning !== UTOM_TAKET).length >= max) return 0;
+    if (this.stangd || this.skott.filter((s) => !UTOM_TAKET.has(s.markning)).length >= max) return 0;
     if (!this.bank.buffert(namn)) return 0;
     const varianter = this.bank.info(namn)?.varianter;
     const buf = this.bank.buffert(varianter ? this.valj(namn, [namn, ...varianter]) ?? namn : namn);
