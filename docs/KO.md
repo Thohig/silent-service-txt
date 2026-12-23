@@ -30,6 +30,7 @@ sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 pe
 | 3 | **E3** krisen dag för dag, **KM1** nyheter om kamraterna, **KM4** tiden, **SF1** slutet ur facit | `uppdrag/kamraterna.md`, `uppdrag/slutet.md` | 5–7 h |
 | 4 | **M10.2–M10.3** medbåtarna i haven, samtidigt med 3 | nedan | 4–6 h |
 | 5 | **KM2** gemensamma uppdrag, **KM3** färdiga signaler och signallampan | `uppdrag/kamraterna.md` | 5–6 h |
+| 5 | **ÖT** övningstorpeder i övningsduellen i Norska havet (kaptenen 2026-12-23), som i rummet `duell-ovning`: en träff avgör, ingen skada, aldrig skarpt mot en kamrat; att först rapportera den andra räknas fortfarande | | 1–2 h |
 | 6 | **E6** engelskan: grenen slås ihop, de sista texterna | nedan | 2–3 h |
 | för sig | Farligare full fart genom passen (28 knop i krig: 15–30 % förlorade, den som smyger märker inget) | egen gren i molnet | |
 | för sig | `CLAUDE.md` kortas: kalibreringshistoriken till `kalibrering/README.md`, lärdomarna av arbetssättet in | | 1 h |
