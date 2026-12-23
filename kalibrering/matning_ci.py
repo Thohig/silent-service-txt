@@ -95,6 +95,31 @@ def pass_plan(config: dict) -> dict[str, str]:
             "seeds_csv": ",".join(map(str, seeds)), "timeout": "60"}
 
 
+# `kalibrering/skytt.py haven` (VK1): spelen delas på lika många jobb som `delar`, och numret i matrisen är delen
+SEA_ARGS = {"läge": ("snabbt", "fullt"), "hav": ("nord3", "norska", "clyde", "karibien", "bjorno", "giuk"), "skede": EPOCH_PHASES,
+            "bot": ("ja", "nej", "passiv", "slump", "borta"),
+            "uppdrag": ("svansen", "duell", "inspelning", "fyrar", "frakt", "linjen", "jagad", "råken")}
+SEA_NUMBERS = {"frön": r"\d{1,6}([-,]\d{1,6})*", "timmar": r"\d{1,2}(\.\d)?"}
+SEA_PARTS = {"snabbt": 3, "fullt": 16}
+
+
+def sea_plan(config: dict) -> dict[str, str]:
+    """`plan` för provköraren för haven (VK1)."""
+    args, given = [], config.get("argument", {})
+    for k, v in given.items():
+        if k in SEA_ARGS and v and all(x in SEA_ARGS[k] for x in v.split(",")) \
+                or k in SEA_NUMBERS and re.fullmatch(SEA_NUMBERS[k], v):
+            args.append(f"{k}={v}")
+        else:
+            raise SystemExit(f"haven: {k}={v}")
+    parts = config.get("delar") or SEA_PARTS[given.get("läge", "snabbt")]
+    if not isinstance(parts, int) or not 0 < parts <= 20:
+        raise SystemExit(f"delar {parts!r}: 1–20")
+    numbers = list(range(1, parts + 1))
+    return {"script": "skytt", "mode": "haven", "args": " ".join([*args, f"delar={parts}"]), "seeds": json.dumps(numbers),
+            "seeds_csv": ",".join(map(str, numbers)), "timeout": "120"}
+
+
 def check_plan(config: dict) -> dict[str, str]:
     """`plan` för `kontroll.py` (VK2): ett enda jobb (det går parallellt inom sig), inga frön i matrisen."""
     keys, n = config.get("scenarier", []), config.get("antal")
@@ -113,6 +138,8 @@ def plan(config: dict) -> dict[str, str]:
         return check_plan(config)
     if mode == "passet":
         return pass_plan(config)
+    if mode == "haven":
+        return sea_plan(config)
     if mode not in ("varld", "riktmärke", "takt"):
         raise SystemExit(f"okänt läge {mode!r}")
     hours = config.get("timmar", 24)
@@ -312,6 +339,12 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
             raise SystemExit(f"passet: {', '.join(PASS_ARGS)}, frön och namn=")
         return {"läge": "passet", **{k: o[k].split(",") for k in PASS_ARGS if k in o},
                 "frön": parse_seeds(o.get("frön", "1-16"))}, name
+    if rest[:1] == ["haven"]:
+        o = dict(x.split("=", 1) for x in rest[1:] if "=" in x)
+        parts = o.pop("delar", None)
+        config = {"läge": "haven", "argument": o, **({"delar": int(parts)} if parts else {})}
+        sea_plan(config)
+        return config, name
     if rest[:1] == ["kontroll"]:
         o = dict(x.split("=", 1) for x in rest[1:])
         if set(o) - {"scenarier", "frön"} or not o.get("frön", "1").isdigit():

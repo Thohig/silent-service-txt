@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kalibrering"))
 
-from orakel import Orakel  # noqa: E402
+from orakel import HavsOrakel, Orakel, truth_ids  # noqa: E402
 from sim.game import Game  # noqa: E402
 from sim.reports import Quality, Report  # noqa: E402
 from sim.scenario import build_scenario  # noqa: E402
@@ -83,3 +83,128 @@ def test_text_checks():
     _deliver(g, "system.text", {"text": "Avstånd 2.5 nm, kurs 45 och None"})
     kinds = [a[2] for a in o.larm if a[0] == "text"]
     assert any("None" in k for k in kinds) and any("punktdecimal" in k for k in kinds)
+
+
+# ---------------------------------------------------------------------- haven (VK1)
+def _sea(says_yes=True):
+    g = Game(build_scenario("kuba", random.Random(1)), seed=1, warm_up=False)
+    o = HavsOrakel(g, says_yes=says_yes)
+    o.tick()
+    return g, o
+
+
+def _advise(g, o, type_, order, role="sonar", yes=True, after=20):
+    """Ett råd, och kaptenens ja `after` sekunder senare."""
+    _deliver(g, type_, {"order": order, "made_t": g.now, "sigma": 1.0, "depth": 100, "course": 10, "layer": 60, "speed": 5,
+                        "minutes": 5, "designation": "S-1", "now": False, "reason": "Radar."}, kind="suggest", role=role)
+    if yes:
+        g.world.time += after
+        o.tick()
+        g.suggestion = (order, "", g.now)
+        g.command("ja")
+        o.tick()
+
+
+def _kinds(o):
+    return [a[0] for a in o.larm]
+
+
+def test_advice_taken_back_without_a_reason_is_flagged_and_with_one_not():
+    for reason in (False, True):
+        g, o = _sea()
+        g.command("djup 60")
+        g.world.time += 700
+        o.tick()
+        _advise(g, o, "sonar.suggest.layer", "djup 120")
+        g.world.time += 240
+        o.tick()
+        if reason:
+            o.reason_t = g.now
+        g.world.time += 5
+        _advise(g, o, "radio.suggest.task_report", "djup 60", yes=False)
+        assert ("råd_vänds" in _kinds(o)) is not reason
+        assert "råd_mot_varandra" not in _kinds(o)
+
+
+def test_two_stations_pulling_each_way_within_a_minute_are_flagged():
+    g, o = _sea()
+    g.command("djup 60")
+    g.world.time += 700
+    o.tick()
+    _advise(g, o, "sonar.suggest.layer", "djup 120", yes=False)
+    g.world.time += 30
+    _advise(g, o, "nav.suggest.fix", "periskopdjup", yes=False)
+    assert _kinds(o) == ["råd_mot_varandra"]
+    g, o = _sea()                                       # samma håll, och en och samma station: inget
+    _advise(g, o, "sonar.suggest.layer", "djup 120", yes=False)
+    g.world.time += 30
+    _advise(g, o, "off.suggest.down", "djup 150", yes=False)
+    assert not o.larm
+
+
+def test_the_same_advice_four_times_an_hour_although_the_captain_said_yes():
+    for yes in (True, False):
+        g, o = _sea()
+        for _ in range(4):
+            g.world.time += 900
+            o.tick()
+            _advise(g, o, "nav.suggest.fix", "fix", yes=yes)
+        assert ("samma_råd" in _kinds(o)) is yes
+
+
+def test_advice_that_cannot_be_followed_is_flagged():
+    g, o = _sea()
+    _advise(g, o, "sonar.suggest.layer", "djup 420", yes=False)
+    assert _kinds(o) == ["råd_omöjligt"]
+    for order, bad in (("periskop", True), ("periskopdjup, periskop", False)):
+        g, o = _sea()
+        g.command("djup 100")
+        o._possible(Report(g.now, "Test", "off.suggest.look", {}, role="officer", kind="suggest"), order)     # spelet släpper det redan
+        assert _kinds(o) == (["råd_omöjligt"] if bad else [])
+
+
+def test_a_boat_left_lying_still_is_flagged_unless_the_captain_stopped_it():
+    for own in (False, True):
+        g, o = _sea()
+        st = g.boat.state
+        if own:
+            g.command("fart 0")
+        st.speed = st.ordered_speed = 0.0
+        st.depth = st.ordered_depth = 60.0
+        for _ in range(70):
+            g.world.time += 10
+            o.tick()
+        assert _kinds(o) == ([] if own else ["stilla"])
+
+
+def test_a_torpedo_without_advice_is_flagged():
+    for advised in (False, True):
+        g, o = _sea()
+        g.knowledge.torpedo_t = g.now
+        o.tick()
+        g.world.time += 30
+        if advised:
+            _advise(g, o, "sonar.suggest.evade", "kurs 090", yes=False)
+        for _ in range(40):
+            g.world.time += 1
+            o.tick()
+        assert ("fara_utan_råd" in _kinds(o)) is not advised
+
+
+def test_truth_ids_in_a_reports_data_are_flagged_but_not_designations():
+    assert truth_ids({"a": ["S-1", {"b": "DD1"}], "c": "mot SS2."}, {"DD1", "SS2", "S1"}) == {"DD1", "SS2"}
+    g, o = _sea()
+    vid = next(iter(o.ids - {g.boat.id}))
+    _deliver(g, "nav.suggest.fix", {"sigma": 1.2, "order": "periskopdjup", "target": vid}, kind="suggest")
+    assert "sanningsid" in _kinds(o)
+
+
+def test_the_known_faults_are_counted_apart_and_a_loss_needs_more_than_chance():
+    import skytt
+    assert skytt.known({"typ": "råd_mot_varandra", "text": "nav.suggest.fix 'periskopdjup' och 50 s senare sonar.suggest.layer 'djup 120'"})
+    assert skytt.known({"typ": "stilla", "text": "nav.suggest.fix sonar.suggest.layer"}) is None
+    rows = [{"key": "duell krig ja", "med": i < 12, "utan": False} for i in range(24)]
+    assert skytt.pair_verdict(rows)[:2] == (12, 0) and skytt.pair_verdict(rows)[2] < skytt.LOSS_P
+    assert skytt.pair_verdict(rows[10:14])[2] == 0.25                       # två förluster av fyra: kan vara slump
+    plan = skytt.sea_plan({"läge": "snabbt", **dict.fromkeys(("hav", "skede", "bot", "frön", "timmar", "uppdrag"), "")})
+    assert {j[1] for j in plan} == {*skytt.SEAS, *skytt.PASSES} and {j[3] for j in plan} == set(skytt.SEA_BOTS)

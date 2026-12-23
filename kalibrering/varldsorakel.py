@@ -31,7 +31,7 @@ en rad per rapport (med `båt`), botens order som `KAPTEN`, rummets händelser s
 utfallen per båt och larmen.
 
 Användning (från repots rot):
-    PYTHONHASHSEED=0 uv run python kalibrering/varldsorakel.py [båtar=4] [timmar=12] [frön=1-4] [bot=ja] [vila=1] [hav=clyde]
+    PYTHONHASHSEED=0 uv run python kalibrering/varldsorakel.py [båtar=4] [timmar=12] [frön=1-4] [bot=ja] [vila=1] [hav=clyde] [skede=krig]
 bot: passiv, ja, verktyg, undvik, skjut, eller blandat (båt k får botarna i tur och ordning). Fröna som i varld.py
 (`4` är 1–4, `3,7`, `1-8`). hav: ett av världens hav som servern öppnar det (med epoken, 9.4); utan: Karibien utan epok. NPROC=n processer. Felkod 1 när något larmat.
 """
@@ -43,7 +43,6 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parent))
 import json
 import os
 import random
-import re
 import sys
 import time
 import traceback
@@ -60,8 +59,8 @@ from sim.sea import Sea
 from sim.stations.sonar_room import SonarRoom
 from sim.weapons import Torpedo
 
-from orakel import Orakel
-from varld import Captain, parse_seeds
+from orakel import HavsOrakel, truth_ids
+from varld import END_W, PHASE_W, Captain, parse_seeds
 
 OUT = ROOT / "logs" / "skytt"
 BOTS = ("passiv", "ja", "verktyg", "undvik", "skjut")
@@ -70,8 +69,6 @@ ONLINE_S = (60 * 60, 4 * 3600)       # kaptenen spelar så här länge (speltid)
 OFFLINE_S = (20 * 60, 3 * 3600)      # … och är borta så här länge
 RENEW_AFTER_S = 20 * 60              # en båt som slutat ersätts efter så här lång tid
 SHOT_GAP_S = 240
-_TOKEN = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?")
-_DESIGNATION = re.compile(r"^S-\d+$")
 
 
 # ---------------------------------------------------------------------- botarna
@@ -118,8 +115,8 @@ def make_bot(bot: str, k: int):
 
 
 # ---------------------------------------------------------------------- oraklet per båt (regel 7)
-class BoatOrakel(Orakel):
-    """`orakel.py` för en båt bland flera: grundstötningen är båtens egen, och bara det neutrala fartyg båtens egen
+class BoatOrakel(HavsOrakel):
+    """`orakel.py` (havens regler, VK1) för en båt bland flera: grundstötningen är båtens egen, och bara det neutrala fartyg båtens egen
     torped sänkt räknas (världens `grounded_t` och sänkta gäller alla båtar)."""
 
     def _grounded(self) -> bool:
@@ -137,8 +134,9 @@ class WorldOrakel:
     `attach(n)` för varje spel (också nya båtar efter `renew`); `after_step()` efter varje sekund havet gått;
     `larm` är listan (dict: typ, båt, t, klocka, text, sammanhang)."""
 
-    def __init__(self, room: Room, log=None, context: int = 8):
+    def __init__(self, room: Room, log=None, context: int = 8, says_yes: bool = False):
         self.room = room
+        self.says_yes = says_yes
         self.log = log
         self.context = context
         self.larm: list[dict] = []
@@ -174,7 +172,7 @@ class WorldOrakel:
         g = self.room.games[n]
         bid = g.boat.id
         self.recent[bid] = deque(maxlen=self.context)
-        self.orakel[bid] = BoatOrakel(g, context=self.context)
+        self.orakel[bid] = BoatOrakel(g, context=self.context, says_yes=self.says_yes, ids_too=False)
         g.bus.subscribe(ReportDelivered, _OnReport(self, g))
         self._learn_ids()
 
@@ -196,18 +194,9 @@ class WorldOrakel:
         elif bid in self.sunk_t and g.now - self.sunk_t[bid] > 1:
             self.flag("rapport_efter_slut", bid, f"{r.type} {g.now - self.sunk_t[bid]} s efter att båten sänkts: "
                       f"{txt[:120]}", key="sunk")
-        bad = self._truth_ids(txt) | self._truth_ids(r.data)
+        bad = truth_ids(txt, self.ids) | truth_ids(r.data, self.ids)
         if bad:
             self.flag("sanningsid", bid, f"{', '.join(sorted(bad))} i {r.type}: {txt[:140]}", key=r.type)
-
-    def _truth_ids(self, x) -> set[str]:
-        if isinstance(x, str):
-            return {tok for tok in _TOKEN.findall(x) if tok in self.ids and not _DESIGNATION.match(tok)}
-        if isinstance(x, dict):
-            return set().union(*(self._truth_ids(v) for v in x.values())) if x else set()
-        if isinstance(x, (list, tuple)):
-            return set().union(*(self._truth_ids(v) for v in x)) if x else set()
-        return set()
 
     # --- varje sekund ---------------------------------------------------------------
     def after_step(self) -> None:
@@ -338,15 +327,28 @@ class _Maker:
         return Game(self.scenario, seed=self.seed, sea=self.sea)
 
 
-def build_room(seed: int, boats: int, area: str = "") -> Room:
-    """Karibien utan epok, eller med `area` havet som på servern: epoken från fred, och varje båt går in med en order."""
-    scs = world_patrol_room(random.Random(seed), AREAS[area], boats=boats, epoch=True) if area \
+def world_state(phase: str) -> dict | None:
+    """Lobbyns läge åt ett hav som öppnas i `phase` (fred: havet börjar när världen gör det)."""
+    w = PHASE_W[phase]
+    return {"w": w, "lage": phase, "steg": [], "slut_w": END_W, "nyheter": [], "namn": [], "slut_nara": False} if w else None
+
+
+def build_room(seed: int, boats: int, area: str = "", phase: str = "fred") -> Room:
+    """Karibien utan epok, eller med `area` havet som på servern: epoken i läget `phase`, och varje båt går in med en order."""
+    scs = world_patrol_room(random.Random(seed), AREAS[area], boats=boats, epoch=True, state=world_state(phase)) if area \
         else world_patrol_room(random.Random(seed), boats=boats)
     sea = Sea(scs[0].world)
     games = [Game(sc, seed=seed, sea=sea) for sc in scs]
     if area:
         for n in range(boats):
             sea.rest(n)
+        if AREAS[area].key in ("bjorno", "giuk"):       # passen (V4): båtarna är på genomresa, med sin packning
+            from passet import WAYS, bag_of
+            ways = list(WAYS[area].values())
+            for n in range(boats):
+                boat, sc = renewed_boat(scs[0], random.Random(f"in:{seed}:{n}"), n, old=games[n].boat,
+                                        arrival={**bag_of(area, *ways[(seed + n) % 2]), "name": f"B-{59 + n}"})
+                games[n] = sea.renew(n, boat, _Maker(sc, seed, sea), idle=True)
         for n in range(boats):
             sea.wake(n, fresh=True)
     return Room(area or "karibien", seed, games=games)
@@ -355,14 +357,15 @@ def build_room(seed: int, boats: int, area: str = "") -> Room:
 def run(args) -> dict:
     boats, hours, seed, bot, sessions, write, *rest = args
     area = rest[0] if rest else ""
+    phase = rest[1] if len(rest) > 1 else "fred"
     mode = f"varld-{bot}"
     log = None
     if write:
         (OUT / mode).mkdir(parents=True, exist_ok=True)
         log = open(OUT / mode / f"{area or 'karibien'}{boats}b-{seed}.jsonl", "w")
-    room = build_room(seed, boats, area)
+    room = build_room(seed, boats, area, phase)
     plan = random.Random(f"plan:{seed}")
-    orakel = WorldOrakel(room, log)
+    orakel = WorldOrakel(room, log, says_yes=bot == "ja" and not sessions)
     w = room.games[0].world
     bots = [make_bot(bot, k) for k in range(boats)]
     switch = [plan.randint(*ONLINE_S) for _ in range(boats)]    # nästa byte (världens tid)
@@ -503,7 +506,7 @@ def summary(rows: list[dict], bot: str) -> None:
 
 
 def parse(argv: list[str]) -> dict:
-    a = {"båtar": 4, "timmar": 12.0, "frön": "1-4", "bot": "ja", "vila": 1, "hav": ""}
+    a = {"båtar": 4, "timmar": 12.0, "frön": "1-4", "bot": "ja", "vila": 1, "hav": "", "skede": "fred"}
     for x in argv:
         k, _, v = x.partition("=")
         if k not in a:
@@ -513,13 +516,13 @@ def parse(argv: list[str]) -> dict:
     if bot not in (*BOTS, "blandat"):
         raise SystemExit(f"okänd bot {bot!r}: {', '.join((*BOTS, 'blandat'))}")
     return {"boats": int(a["båtar"]), "hours": float(a["timmar"]), "seeds": parse_seeds(str(a["frön"])),
-            "bot": bot, "sessions": bool(int(a["vila"])), "area": a["hav"]}
+            "bot": bot, "sessions": bool(int(a["vila"])), "area": a["hav"], "phase": a["skede"]}
 
 
 def main(argv: list[str]) -> int:
     p = parse(argv)
     t0 = time.time()
-    jobs = [(p["boats"], p["hours"], s, p["bot"], p["sessions"], True, p["area"]) for s in p["seeds"]]
+    jobs = [(p["boats"], p["hours"], s, p["bot"], p["sessions"], True, p["area"], p["phase"]) for s in p["seeds"]]
     with ProcessPoolExecutor(int(os.environ.get("NPROC", os.cpu_count() or 4))) as ex:
         rows = list(ex.map(run, jobs, chunksize=1))
     summary(rows, p["bot"])
