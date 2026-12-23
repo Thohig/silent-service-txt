@@ -61,6 +61,15 @@ GAP_KN = (3, 7)                # farten dit: tyst
 GAP_GAIN_NM = 0.5              # en ny fart ska ta oss så mycket närmare fartyget för att vara värd en order
 PAST_LINE_NM = 2.0             # så långt förbi linjen föreslår han vanlig fart igen, om luckan bad oss sakta ned
 GAP_TURN = 60                  # kursen skiljer högst så mycket från vägen genom passet
+LEG_S = 10 * 60                # ett ben åt plottet (eller sonar) får gå så länge, sedan kursen tillbaka mot kanten: en plan
+LEG_EVERY_S = 35 * 60          # … och nästa ben tidigast så långt efter det förra: vi ska igenom
+RIDGE_NM = 6.0                 # ryggen: djupet över den tas ur kortet så här långt fram, i ett steg
+RIDGE_NEAR_NM = 0.8            # … och föreslås så här långt innan navigatören annars hade börjat varna (`chart_ahead`)
+RIDGE_SIDE_NM = 1.0            # minst så brett åt sidorna läses kortet
+RIDGE_SPARE_M = 10             # marginal över ryggen: besticket hinner bli osäkrare på vägen
+DEEP_NEAR_M = 20               # ned igen först när det nästan går att gå så djupt som förut
+DEEP_GAIN_M = 40               # så mycket djupare ska det gå att gå för att vara värt en order
+FIXES = ("periskopdjup", "fix", "bottenfix")      # föreslås inte i ett pass: vi ska igenom oupptäckta, och besticket räcker
 
 
 @dataclass(frozen=True)
@@ -88,6 +97,7 @@ class PassageStation(Station):
     quiet_t: int | None = None      # när starpom föreslår djupet och farten genom passet (V4)
     gap_told: str | None = None     # handelsfartyget som navigatören sagt att vi går över linjen med
     chased = False                  # besättningen har märkt att fienden haft oss i passet (kunskap: `Knowledge.hunted`)
+    deep_m = 0                      # så djupt har kaptenen gått i passet (högst `QUIET_M`): dit föreslås djupet igen efter ryggen
     orders_t: int | None = None     # när ordern som redan gällde vid inträdet ges (`WorldTheatre.standing_orders`)
 
     def __init__(self, game):
@@ -227,8 +237,61 @@ class PassageStation(Station):
                 self.game.station(FirstOfficer).suggest(
                     "pass_quiet", "passage.suggest.quiet", {"depth": depth, "speed": QUIET_KN},
                     order=f"smygmotor, djup {depth}, fart {QUIET_KN}", cooldown=1800)
-        elif self.now % GAP_CHECK_S == 0:
+        elif self.now % GAP_CHECK_S == 0 and not self._ridge():
             self._gap()
+
+    def vetoes(self, order: str) -> bool:
+        """I ett pass föreslår ingen en fix: masterna och ekolodet syns och hörs, och ordern är att gå oupptäckt."""
+        return super().vetoes(order) or order in FIXES and self._here() in PASS_AREAS and not self.own.sys.smoke
+
+    def leg_gap(self) -> int:
+        """Så lång tid ska det gå mellan plottets ben i ett pass (annars 0): benet och kursen tillbaka är en plan."""
+        return LEG_EVERY_S if self._here() in PASS_AREAS else 0
+
+    def _off_way(self) -> bool:
+        """Går vi vid sidan av vägen mot kanten i ett pass (`COURSE_OFF`)?"""
+        if self._here() not in PASS_AREAS or (leg := self._leg()) is None:
+            return False
+        nav, st = self._nav(), self.own.state
+        return st.ordered_speed >= 1 and nav.course_set_t > 0 and \
+            abs(angle_diff(nav.route_to_edge(leg)[0], st.ordered_course)) > COURSE_OFF
+
+    def on_leg(self) -> bool:
+        """Går vi ett ben vid sidan av vägen genom passet? Det får gå `LEG_S`, och sedan föreslås kursen tillbaka."""
+        return self._off_way() and self.now - self._nav().course_set_t < LEG_S
+
+    def _ridge(self) -> bool:
+        """Djupet över en rygg i ett steg, ur kortet `RIDGE_NM` framåt, och ned igen när den är passerad. Navigatörens vanliga
+        varning ser bara någon sjömil och hade tagit oss upp fem gånger. Sant om något föreslogs."""
+        nav, st = self._nav(), self.own.state
+        chart = self.game.knowledge.bathymetry
+        self.deep_m = min(QUIET_M, max(self.deep_m, st.ordered_depth))
+        if chart is None or st.ordered_depth <= PERISCOPE_DEPTH or st.ordered_astern:
+            return False
+        sigma = nav.uncertainty()
+        near = max(0.6, st.speed / 10) + sigma + RIDGE_NEAR_NM
+        x, y = nav.position_estimate()
+        side, b = max(RIDGE_SIDE_NM, sigma), math.radians(st.ordered_course)
+        ahead = []                                  # (djupet, avståndet) längs kursen, det grundaste på bredden
+        for i in range(int(RIDGE_NM / 0.2) + 1):
+            d = i * 0.2
+            px, py = x + d * math.sin(b), y + d * math.cos(b)
+            if not (0 <= px <= self.area_nm and 0 <= py <= self.area_nm):
+                break
+            ahead.append((min(chart.depth_at(px + s * math.cos(b), py - s * math.sin(b)) for s in (-side, 0.0, side)), d))
+        if not ahead:
+            return False
+        shoal, dist = min(ahead)
+        clear = int(min(nav._over(shoal), self.hull_depth()))
+        up = max(clear - RIDGE_SPARE_M, PERISCOPE_DEPTH)
+        if nav._over(min(ahead[:int(near / 0.2) + 1])[0]) < st.ordered_depth:
+            return up > PERISCOPE_DEPTH and self.suggest(
+                "pass_ridge", "passage.suggest.ridge", {"shoal": round(shoal, -1), "dist": dist, "depth": up},
+                order=f"djup {up}", cooldown=1200)
+        deep = min(self.deep_m, clear)
+        if not self._off_way() and deep >= max(st.ordered_depth + DEEP_GAIN_M, self.deep_m - DEEP_NEAR_M):       # i ett steg, inte vartefter
+            return self.suggest("pass_deep", "passage.suggest.deep", {"depth": deep}, order=f"djup {deep}", cooldown=1200)
+        return False
 
     def _gap(self) -> None:
         """Luckan: ett handelsfartyg nära oss när vi går över hydrofonlinjen dränker den i sitt buller, åt vilket håll det än
@@ -356,14 +419,18 @@ class PassageStation(Station):
         if nav.vak is not None or self.now % 60:        # på väg till en öppning; och vägen räknas en gång i minuten
             return
         course, dist = nav.route_to_edge(leg)
+        in_pass = self._here() in PASS_AREAS
+        if self.on_leg():                           # ett ben på gång: kursen tillbaka när det är klart
+            return
         order, speed = nav.exit_order(course, dist)
         if speed is None and st.ordered_speed < 1:
             order, speed = f"{order}, fart {START_KN}", START_KN
         if speed is None and abs(angle_diff(course, st.ordered_course)) <= COURSE_OFF:
             return
         self.suggest("passage_course", "passage.suggest.course",
-                     {"to": to, "course": round(course) % 360, "dist": dist, "edge": leg.edge, "speed": speed},
-                     order=order, cooldown=COURSE_EVERY_S)
+                     {"to": to, "course": round(course) % 360, "dist": dist, "edge": leg.edge, "speed": speed,
+                      **({"back": True} if in_pass and nav.course_set_t > 0 else {})},
+                     order=order, cooldown=LEG_S if in_pass else COURSE_EVERY_S)
 
     def _report_arrival(self) -> None:
         bag = self.game.scenario.arrival
@@ -498,7 +565,11 @@ PHRASES = {
     f"{d['quality']}. Föreslår fart {d['speed']} knop.",
     "passage.suggest.on": lambda d: "Kapten, navigatören. Vi är förbi platsen för hydrofonlinjen. "
     f"Föreslår fart {d['speed']} knop, så kommer vi fortare ur passet.",
-    "passage.suggest.course": lambda d: f"Kapten, navigatören. Vägen till {AREA_NAMES[d['to']]} går ut vid {d['edge']}, "
+    "passage.suggest.ridge": lambda d: f"Kapten, navigatören. En rygg ligger tvärs vår väg: kortet visar {d['shoal']:.0f} meter som "
+    f"grundast, {nm(d['dist'])} sjömil framåt. Föreslår djup {d['depth']} meter över hela ryggen.",
+    "passage.suggest.deep": lambda d: "Kapten, navigatören. Kortet visar djupt vatten igen. "
+    f"Föreslår djup {d['depth']} meter, där hörs vi minst.",
+    "passage.suggest.course": lambda d: f"Kapten, navigatören. {'Tillbaka på vår väg. ' if d.get('back') else ''}Vägen till {AREA_NAMES[d['to']]} går ut vid {d['edge']}, "
     f"{nm(d['dist'])} sjömil bort. Föreslår kurs {fmt_course(d['course'])}"
     + (f", fart {d['speed']} knop." if d["speed"] else "."),
     "passage.suggest.dive": lambda d: f"Kapten, navigatören. Vi är vid kanten mot {AREA_NAMES[d['to']]} men måste gå ut i "
@@ -544,6 +615,10 @@ RU_PHRASES = {
     f"линией гидрофонов. Предлагаю скорость {R.count(d['speed'], R.KNOT)}, пройти под его шумом.",
     "passage.suggest.on": lambda d: f"{R.CAPTAIN}, штурман. Прошли линию гидрофонов. "
     f"Предлагаю скорость {R.count(d['speed'], R.KNOT)}.",
+    "passage.suggest.ridge": lambda d: f"{R.CAPTAIN}, штурман. Впереди подводный хребет. Предлагаю глубину "
+    f"{R.count(d['depth'], R.METER)}.",
+    "passage.suggest.deep": lambda d: f"{R.CAPTAIN}, штурман. Впереди снова глубоко. Предлагаю глубину "
+    f"{R.count(d['depth'], R.METER)}.",
     "passage.suggest.course": lambda d: f"{R.CAPTAIN}, штурман. Предлагаю курс {R.course(d['course'])} к границе района.",
     "passage.suggest.dive": lambda d: f"{R.CAPTAIN}, штурман. Граница района. Предлагаю погружение на глубину "
     f"{R.count(d['depth'], R.METER, 'acc')}.",

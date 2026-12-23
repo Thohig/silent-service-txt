@@ -586,7 +586,7 @@ class PlotTeam(Station):
                   and not self._leg_blocked(tr)
                   and not self.game.knowledge.hunted(self.now) and not self.game.recalled()
                   and self.now - self._last_suggest.get(tr.designation, -10**9) >= SUGGEST_COOLDOWN
-                  and self.now - self._last_leg_t >= LEG_GAP_S):
+                  and self.now - self._last_leg_t >= self._leg_gap()):
                 self._last_suggest[tr.designation] = self.now
                 course = self._suggest_course(sol, tr)
                 if course is None:
@@ -717,7 +717,7 @@ class PlotTeam(Station):
     def idle_proposals(self) -> list[Proposal]:
         out = []
         if self.game.knowledge.hunted(self.now) or self.game.recalled() or \
-                self.now - self._last_leg_t < LEG_GAP_S:
+                self.now - self._last_leg_t < self._leg_gap():
             return out          # jagade eller hemkallade: kursen behövs för att komma ut, inte för TMA
         for tr in self.game.knowledge.tracks.values():
             sol = tr.solution
@@ -803,6 +803,14 @@ class PlotTeam(Station):
         except KeyError:
             return False
         return nav.steer is not None or nav.vak is not None
+
+    def _leg_gap(self) -> int:
+        """Tiden mellan två benförslag; längre i ett pass mellan haven (`PassageStation.leg_gap`)."""
+        from .passage import PassageStation
+        try:
+            return max(LEG_GAP_S, self.game.station(PassageStation).leg_gap())
+        except KeyError:
+            return LEG_GAP_S
 
     def _suggest_course(self, sol: Solution, tr: ContactTrack) -> float | None:
         """Nästa ben. Navigatören säger om kortet har land åt det hållet; då giren åt andra

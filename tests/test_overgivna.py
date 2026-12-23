@@ -474,7 +474,7 @@ def test_the_old_memory_limit_keeps_the_old_ceiling(tmp_path, monkeypatch, capsy
         assert Areas(tmp_path, deliver).status()["max"] == most
         assert ("installera.sh" in capsys.readouterr().err) == (most == 8)
     unit_file = (Path(__file__).parents[1] / "deploy" / "k114.service").read_text()
-    assert "MemoryMax=1G\n" in unit_file and omrade.WORLD_MEMORY == 1 << 30
+    assert "MemoryMax=1536M\n" in unit_file and omrade.WORLD_MEMORY == 1 << 30
 
 
 # ---------------------------------------------------------------------- stängningsramen

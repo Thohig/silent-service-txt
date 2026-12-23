@@ -295,7 +295,7 @@ export class Klient {
 
   /** Platsen gick till en annan kapten medan spelaren var borta (7.10): menyn säger det en gång, och båten är inte hans. */
   private platsenBorta(plats: Borta, text: string): void {
-    sparaBat(this.m.forvaring, this.m.adress, { omrade: plats.omrade, bat: plats.bat, nar: "", slut: PLATSEN_BORTA });
+    sparaBat(this.m.forvaring, this.m.adress, { omrade: plats.omrade, bat: plats.bat, nar: "", slut: plats.slut ?? PLATSEN_BORTA });
     this.start(`${text.charAt(0).toUpperCase()}${text.slice(1)}. Välj hav, så får ni en ny båt.`);
   }
 

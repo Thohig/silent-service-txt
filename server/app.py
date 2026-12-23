@@ -116,10 +116,18 @@ class LostPlace(LobbyError):
     """Spelarens plats har gått till en annan kapten medan han var borta (7.10). Han får veta det en gång, i menyn, och
     väljer hav igen."""
 
-    def __init__(self, area: str, name: str) -> None:
-        super().__init__(f"er plats i {AREA_NAMES.get(area, area)} har gått till en annan kapten: ni var borta i mer än ett "
-                         f"dygn och havet var fullt. {name} är hemkallad")
+    def __init__(self, post: dict) -> None:
+        """post: `overgivna.Abandoned.of`. Med `slut` slutade båten i ett pass medan han var borta (V4): ingen har tagit den."""
+        area, name, end = post["omrade"], post["bat"], post.get("slut")
+        where = AREA_NAMES.get(area, area)
         self.lost = {"omrade": area, "bat": name}
+        if end is not None:
+            how = "gick förlorad" if end == "forlorad" else "är hemkallad"
+            self.lost["slut"] = f"{how} i {where} medan ni var borta. Starpom hade befälet."
+            super().__init__(f"{name} {how} i {where} medan ni var borta")
+            return
+        super().__init__(f"er plats i {where} har gått till en annan kapten: ni var borta i mer än ett "
+                         f"dygn och havet var fullt. {name} är hemkallad")
 
 
 class Moved(LobbyError):
@@ -541,7 +549,7 @@ class Server:
         dog mitt i ett byte eller båtarna är från före H2: då frågas han om en i taget (`lamna` är en lista)."""
         out = []
         for k in all_areas():
-            if k != key and (name := await self.areas.boat_of(k, me)) is not None:
+            if k != key and (name := await self.areas.boat_of(k, me, self.crossings)) is not None:
                 out.append(HasBoat(k, name, False, self._world_number(k)))
         out += [HasBoat(p["bag"]["to"], p["bag"]["name"], True, self.world.number) for p in self.crossings.of(me) if p["bag"]["to"] != key]
         return out
@@ -560,14 +568,14 @@ class Server:
         if elsewhere or self.crossings.of(me) or await self.areas.boat_of(key, me) is not None:
             self.abandoned.told(me)
             return
-        raise LostPlace(lost["omrade"], lost["bat"])
+        raise LostPlace(lost)
 
     def _still_there(self, me: str, key: str) -> None:
         """Sista prövningen, när ordern går till området (`Areas.enter`, check): platsen kan ha gått till en annan medan
         spelaren väntade på att processen startade. Tas den ännu senare säger området det (ramen `b`)."""
         lost = self.abandoned.of(me)
         if lost is not None and lost["omrade"] == key:
-            raise LostPlace(lost["omrade"], lost["bat"])
+            raise LostPlace(lost)
 
     async def _new_sea(self, key: str, c: int, player: str, addr: str, chart: str | None, offers: list[str] | None,
                        leaves: list[HasBoat]) -> AreaProcess:
@@ -762,7 +770,7 @@ class Server:
         if lost is None:
             await self._error(ws, NO_ANSWER)
             return
-        e = LostPlace(lost["omrade"], lost["bat"])
+        e = LostPlace(lost)
         if await self._error(ws, str(e), borta=e.lost):
             self.abandoned.told(me)
 
@@ -813,7 +821,7 @@ class Server:
 
     def _taken(self, area: str, post: dict) -> bool:
         """Områdets process: en övergiven plats har gått till en annan (7.10)."""
-        return self.abandoned.add(post["id"], post["spelare"], area, post["bat"])
+        return self.abandoned.add(post["id"], post["spelare"], area, post["bat"], post.get("slut"))
 
     def _refused(self, slag: str, h: str, addr: str, player: str | None = None, area: str | None = None) -> None:
         """En rad `nekad` i händelseloggen: högst en per spärr (eller hemkallelse) och `NOTED_EVERY_S`."""

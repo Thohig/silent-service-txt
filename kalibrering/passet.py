@@ -2,14 +2,14 @@
 
 Användning (från repots rot):
     PYTHONHASHSEED=0 uv run python kalibrering/passet.py [pass=bjorno|giuk|hela] [håll=ut,in] [skede=fred,kris,krig]
-        [botar=passiv,ja,smyg,fort,verktyg] [frön=1-16] [skadad=1] [visa=1] [--ut fil.json]
+        [botar=passiv,ja,smyg,fort,rusa,verktyg] [frön=1-16] [skadad=1] [visa=1] [--ut fil.json]
     uv run python kalibrering/passet.py ihop fil.json … [frön=…] [--ut fil.json]
     uv run python kalibrering/matning_ci.py passet [samma argument]          # hela matrisen i Actions
 
 Båten kommer in med en packning som på servern (`varld.renewed_boat`, `Sea.wake`) och spelet slutar när den lämnat passet, är
 förlorad, eller efter `HOURS`. Botarna: `passiv` gör ingenting (kursen in bär den mot andra kanten, men den lämnar aldrig
 passet: framme vid kanten räknas som igenom), `ja` svarar ja på varje förslag, `smyg` går i 5 knop på 200 meter med smygmotorn,
-`fort` 16 knop på turbinen, `verktyg` smyger, tar navigatörens lucka och går undan när den är jagad. `skadad`: båten kommer in med
+`fort` 16 knop på turbinen, `rusa` 28, `verktyg` smyger, tar navigatörens lucka och går undan när den är jagad. `skadad`: båten kommer in med
 skrovet på 60 % och en skadad propelleraxel. `hörd`: av hydrofonlinjen (sanning).
 
 `pass=hela`: hela vägen Barents–Clyde (`ut`) eller tillbaka (`in`) genom båda passen i följd, med samma båt: skadorna så långt
@@ -46,7 +46,7 @@ HOURS = 9
 WAYS = {"bjorno": {"ut": ("nord3", "norska"), "in": ("norska", "nord3")},
         "giuk": {"ut": ("norska", "clyde"), "in": ("clyde", "norska")}}
 WHOLE = "hela"
-BOTS = ("passiv", "ja", "smyg", "fort", "verktyg")
+BOTS = ("passiv", "ja", "smyg", "fort", "rusa", "verktyg")
 PHASES = ("fred", "kris", "krig")
 
 
@@ -88,6 +88,8 @@ class Bot:
             g.command("smygmotor, djup 200, fart 5")
         elif self.kind == "fort":
             g.command("turbin, djup 100, fart 16")
+        elif self.kind == "rusa":
+            g.command("turbin, djup 100, fart 28")
 
     def step(self, g: Game) -> None:
         if self.due and g.now >= self.due[0][0]:

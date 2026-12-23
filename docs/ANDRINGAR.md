@@ -3,6 +3,26 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – V4: rättelser efter granskningen av passen
+
+- **Ett fullt pass tar aldrig en frånvarande kaptens båt.** Förut gick platsen till den femte båten när en av de fyra varit borta mer än ett dygn.
+  Nu räknar lobbyn ut vägen åt den femte, som i ett fullt pass annars.
+- **Fast i menyn:** dog passets process mellan avfärden och kvittensen sade Norska havet att båten var i passet, och passet att den var i Norska havet.
+  Lobbyn litar nu på sin egen fil när överfarten redan står där (gäller alla hav).
+- **Förlorad medan kaptenen var borta:** menyn säger att båten gick förlorad i passet medan starpom hade befälet, och "Fortsätt i …" försvinner.
+  Förut var svaret "det finns inget sådant område". Var kaptenen ombord såg han slutet själv och får inget extra besked.
+- **Ingen fix i passen.** Navigatören bad om periskopdjup efter knappt tre timmar, mot ordern att gå oupptäckt och starpoms 200 meter.
+- **Ett ben och kursen tillbaka är en plan.** Plottets ben går i tio minuter, sedan säger navigatören "Tillbaka på vår väg", och nästa ben kommer
+  tidigast 35 minuter efter det förra. Sonar bryter det inte för en kontakt som hamnat akterut. Förut 8–14 av varje per pass, ofta inom en minut.
+- **Ryggen i Färö-Islandspassagen tas i ett steg:** navigatören läser kortet sex sjömil framåt, föreslår djupet över hela ryggen och djupet
+  tillbaka när den är passerad. Förut fem steg upp och inget förslag ned.
+- **Var:** `server/omrade.py` (`_arrive`, `_lost_away`, `Areas.boat_of`), `server/app.py` (`LostPlace`), `stations/passage.py` (`vetoes`, `on_leg`,
+  `leg_gap`, `_ridge`), `plot.py`, `baffles.py`, `web/client/src/main.ts`.
+- **Minnesgränsen på servern** höjs från 1 till 1,5 GB (`deploy/k114.service`, kaptenens beslut): värsta omstarten med passen är 917–937 MB.
+  **Tjänstfilen läggs in för hand** (`deploy/installera.sh` som root) före utläggningen (`docs/SERVER.md`).
+- **Kalibrering:** `kalibrering/README.md`, "De spelade passen"; `passet.py` har en bot till, `rusa` (28 knop på 100 m).
+  **Tester:** `tests/test_passet.py`, `test_passen_pa_servern.py`, `web/client/test/varlden.test.ts`.
+
 ## 2026-12-23 – V4 b–e: de spelade passen, Björnöpassagen och Färö-Islandspassagen
 
 - **I spel:** begär kaptenen resan till nästa hav går halva vägen i hytten, sedan väcker starpom: båten är vid passet. Kaptenen för den ungefär
