@@ -810,6 +810,26 @@ levde men var kvar efter nio timmar. Hydrofonens `noise_nm` är 2 i passen: med 
 
 ## Siffrorna
 
+**Vägen upp (2026-12-23, `sim/advice.py`, regel e).** Ett följt råd om periskopdjup som följs av ett råd ned till minst 50 m inom tio
+minuter. Ja-boten: åtta scenarier (sundet, kuba-kort, konvoj-kort, krig-kort, clyde-in, konvoj-mot, jagad-kort, svansen-kort) och tre av världens hav
+(karibien och norska i krig, clyde i fred, 6 h var). Frön 200–223 (haven 200–211) användes när reglerna ställdes in; på 300–323 (300–311)
+syntes två fel som sedan rättades, så ingen av omgångarna är helt orörd.
+
+| 451 h per omgång | 200– före | 200– efter | 300– före | 300– efter |
+|---|---|---|---|---|
+| råd upp | 369 | 236 | 351 | 188 |
+| … ned inom 10 min | 200 (54 %) | 99 (42 %) | 205 (58 %) | 81 (43 %) |
+| … utan att ärendet blev gjort | 178 | 48 | 180 | 29 |
+| vända råd per timme | 1,20 | 0,97 | 1,19 | 0,94 |
+| råd per timme | 11,6 | 10,7 | 11,6 | 10,5 |
+| förlorade båtar | 6 | 6 | 3 | 3 |
+| världens uppdrag, utförda | 24 | 29 | 30 | 31 |
+
+Fixen, titten mot konvojen och radions "fritt nu": 360 av 650 (55 %) ⇒ 150 av 356 (42 %). Av de 106 fixar som ännu följs av ett råd ned
+är 70 tagna först; före var det 10 av 219. Upp och sedan till botten: 44 ⇒ 0. Ingen grundstötning, besticket högst σ 3,1 ⇒ 3,3 nm och 2,7 ⇒ 3,1 nm fel.
+**Inte bättre:** kuba-kort (39 av 45 före och efter: sambandet är uppdraget, radarn står där), sundet 72 ⇒ 64 % (men 126 ⇒ 54 till antalet), och krig-kort klarar
+19 av 48 mot 23 (tio frön sämre, sex bättre: kan vara slump, inte visat).
+
 **Rådbyten (2026-12-23, `radbyten.py`, `sim/advice.py`).** Hur ofta besättningen vänder på ett råd kaptenen följt de senaste tio
 minuterna (minst 30 m, 3 kn, 45° eller annan motor; nästa steg i samma plan räknas inte). Ja-boten, frön 0–3, högst 2 h, 8f4df58 ⇒ efter,
 vända per timme:

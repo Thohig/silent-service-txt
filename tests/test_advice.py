@@ -630,7 +630,10 @@ def test_a_near_ping_holds_the_fix_and_a_far_one_does_not():
     sonar._near_ping_t = g.now
     g.invalidate_views()
     assert g.advice_wait("periskopdjup", Level.LEARN).why == "ping"
-    assert g.advice_wait("periskopdjup", Level.LEARN, needed=True) is None
+    assert g.advice_wait("periskopdjup", Level.LEARN, needed=True).why == "ping"        # inte minuten efter
+    g.world.time += 601
+    g.invalidate_views()
+    assert g.advice_wait("periskopdjup", Level.LEARN, needed=True) is None and g.advice_wait("periskopdjup", Level.LEARN)
 
 
 def test_the_fix_that_cannot_wait_is_taken_before_the_boat_dives_for_the_radar():
@@ -705,6 +708,26 @@ def test_sonar_does_not_ask_for_the_layer_while_we_sneak_from_the_shadower():
     assert sonar._suggest_layer("S-1") and not asked
     g.knowledge.order_tasks = frozenset({"patrull"})
     assert sonar._suggest_layer("S-1") and asked == ["layer"]
+
+
+def test_the_boat_that_just_went_up_for_a_fix_is_not_asked_to_the_bottom():
+    g, _ = _game(depth=60.0)
+    nav, k = g.station(NavigationStation), g.knowledge
+    _run(g, 5)
+    k.threat_held = lambda *a, **kw: True
+    nav._wreck_proposal = lambda: None
+    nav.bottom_here = lambda: (110.0, "sand")
+    nav._dive_forbidden_here = lambda: False
+    nav._radio_window_pending = lambda: False
+    nav.last_fix_t = 0
+    assert nav._settle_proposal() is not None
+    g.followed = (Followed("depth", 17.0, g.now, Level.LEARN, "nav.suggest.fix"),)
+    assert nav._settle_proposal() is None
+    nav.last_fix_t = g.now + 1                                  # fixen är tagen
+    assert nav._settle_proposal() is not None
+    k.order_tasks = frozenset({"fyrar"})
+    nav.lights_done = lambda: False
+    assert nav._settle_proposal() is None
 
 
 def test_the_search_leg_waits_for_the_plots_leg():

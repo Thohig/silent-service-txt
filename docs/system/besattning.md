@@ -477,9 +477,17 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
     (`eng.cavitating`). Kaptenens egen order på axeln
     släpper spärren, ett `nej` binder inget, och `förslag` går förbi den. Nästa steg i samma plan (lyssna akterut och tillbaka, vaken,
     plottets ben och sonars gir om samma kontakt, `hearing`) hindras inte (`follows`, `ANY`).
-  - *Minnet:* har en radar, ett flygplan eller jakten avbrutit ett råd som tagit oss upp till masterna (`Game.drives`) väntar samma
-    väg upp: uppdragets råd 30 min, fixens 1 h, 2 h, 3 h för varje gång till inom tre timmar (`driven`, `DRIVEN_S`). Navigatören
-    tar bottenfixen under tiden. Sambandstiderna, som stänger, väntar inte.
+  - *(e) Minnet* (`masts`, `Game.mast_risks`): stationerna säger när fienden senast kunde se masterna (`Station.mast_risks`, `MastRisk`: jakten,
+    stark radar, flyget, en nära ping, ett örlogsfartyg inom 6 nm). Vägen upp från djupet väntar sedan dess: 1 h efter radar, flyg eller jakt,
+    2 h och 3 h när de drivit ned oss igen inom tre timmar (`Game.drives`), 30 min efter en nära ping (uppdragets råd 15). Har båten flyttat
+    sig 5 nm räcker 30 min. Det nödvändiga (`needed=True`: rapporten ordern kräver, fyrarna, fotot, fixen som inte får vänta) väntar 10 min,
+    30 när vi drivits ned. En sambandstid som stänger (`deadline`) väntar inte. Rådet säger risken själv (`data["mast_risk"]`).
+  - *Fixen som inte får vänta* (`fix_must`): σ ≥ 1,2 nm med vatten under 21 m inom räckhåll de närmaste 45 min, eller σ ≥ 3 nm var som helst.
+    Den tas före fartygsradarn (`fix_first`, högst 7 min); flyget, en ping och jakten avbryter den.
+  - *Ärendet uppe* (`SonarRoom.mast_errand`): medan fixen, titten eller sambandet pågår är en ny kontakt inget skäl att gå ned, och botten
+    föreslås inte. Stabens svar håller oss uppe (`RadioStation.concerns`, "answer").
+  - *Duellen och Svansen:* sökbenen väntar på sambandet, fixen och plottets ben (10 min); ubåten som ska rapporteras är inget hot för
+    radion förrän den är rapporterad (`_sought`); under Svansen föreslår sonar inte skiktet om vi inte är jagade (`_layer_unwanted`).
   - *(d) Säg varför:* bryts ett följt råd bär rapporten `data["change"]`, och `phrases.render` lägger till vad som avbryts och skälet.
   - *Ett råd som väntar* förbrukar ingen cooldown (`Station.waits` säger varför), inte heller ett som släpps i kön för att ett annat
     gick före (`Station.put_back`). De flesta prövas ändå varje sekund; de som bara ges en gång prövas igen med `Station.later`.

@@ -37,6 +37,7 @@ DRIVEN_S = 3600             # nedjagade från masterna, eller jagade: så länge
 DRIVEN_MAX_S = 10800        # … dubbelt så länge för varje gång till, högst så här länge
 DRIVEN_NEEDED_S = 1800      # det nödvändiga (rapporten ordern kräver), och båten som flyttat sig
 SIGN_S = 1800               # en nära ping, eller ett örlogsfartyg i plottet: fixen och det andra som kan vänta …
+SIGN_NEEDED_S = 600         # … och det nödvändiga: aldrig upp minuten efter en nära ping
 SIGN_MISSION_S = 900        # … och titten mot konvojen
 MOVED_NM = 5.0              # så långt från platsen där de drev ned oss: det är inte samma område
 DROVE = ("hunted", "radar", "air")
@@ -236,10 +237,10 @@ def goes_up(orders: Iterable[Any], ordered_depth: float) -> bool:
 
 def masts_hold(level: Level, why: str, drives: int, needed: bool = False) -> int:
     """Så länge väntar vägen upp till masterna efter det senaste tecknet på att fienden kan se dem (`MastRisk`). Det
-    nödvändiga väntar bara efter att vi drivits ned, och aldrig längre för varje gång; det andra dubbelt så länge för
+    nödvändiga väntar tio minuter, en halvtimme när vi drivits ned, och aldrig längre för varje gång; det andra dubbelt så länge för
     varje gång till."""
     if needed:
-        return DRIVEN_NEEDED_S if why in DROVE and drives else 0
+        return DRIVEN_NEEDED_S if why in DROVE and drives else 0 if why == "ship" else SIGN_NEEDED_S
     if why in DROVE:
         return min(DRIVEN_S * 2 ** max(0, drives - 1), DRIVEN_MAX_S)
     return SIGN_S if level >= Level.LEARN else 0 if why == "ship" else SIGN_MISSION_S

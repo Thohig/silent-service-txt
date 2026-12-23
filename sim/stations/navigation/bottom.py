@@ -351,6 +351,8 @@ class BottomMixin:
             return None
         if "inspelning" in k.order_tasks and not k.hunted(self.now):
             return None                 # vi ska höra målet, inte gömma oss för det
+        if not k.hunted(self.now) and ("fyrar" in k.order_tasks and not self.lights_done() or self._mast_errand()):
+            return None                 # staben väntar på fyrarna, eller vi gick just upp för en fix eller titt: inte till botten nu
         if (self.game.recalled() or self.crossing()) and not k.hunted(self.now):
             return None                 # hemkallade: vi ska ut, inte ligga still
         if not k.hunted(self.now) and self._radio_window_pending():
@@ -369,6 +371,10 @@ class BottomMixin:
         return Proposal(2, "settle", "nav.suggest.settle", "botten",
                         {"depth": round(here[0], -1), "kind": here[1]},
                         quality=self._shoal_quality(), cooldown=1200, level=Level.ESCAPE)
+
+    def _mast_errand(self) -> str:
+        from ..sonar_room import SonarRoom
+        return self.game.station(SonarRoom).mast_errand()
 
     def _bottom_vetoed(self, order: str) -> bool:
         """Botten medan de har oss: nej, också till ett förslag som gjordes innan jakten började (det står

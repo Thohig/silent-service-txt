@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Besättningen minns varför vi gick ned
+
+- **I spel:**
+  - **Upp till masterna:** har radar, flyg eller jakt drivit ned oss, eller någon pingat nära, väntar fixen, titten och annat som kan vänta
+    tills det varit tyst en stund. Väntan växer för varje gång och blir kort om båten har flyttat sig.
+  - **Det nödvändiga går ändå** (rapporten ordern kräver, sambandstiden, fixen före grunt vatten) och säger risken: "Radarn var mycket stark
+    för 20 minuter sedan: en kort titt."
+  - **Fixen före grunt vatten tas klart** innan vi dyker för en fartygsradar. Flyg, en ping eller jakt avbryter den som förut.
+  - **Inte till botten** när vi just gått upp för en fix, eller när staben väntar på fyrarna.
+  - **Ur granskningen av 9.6:** båten ligger kvar uppe tills stabens svar kommit, duellens sökben väntar på plottets ben, ubåten vi ska rapportera
+    är inget skäl att vänta på djupet, och sonar ber inte om 120 meter medan vakthavande smyger på 50 under Svansen.
+- **De nya råden** (9.4–9.6 och passen) har nivå och kedjor som de andra.
+- **Var:** `sim/advice.py` (`masts`, `MastRisk`), `Station.mast_risks`, `suggest(needed=…)`, `FixMixin.fix_must`/`fix_first`, `SonarRoom.mast_errand`.
+- **Mätt** (ja-boten, 900 h, två omgångar frön): råd upp som blev ned inom 10 min 405 ⇒ 180. Siffrorna och det som inte blev bättre:
+  `kalibrering/README.md`, Vägen upp.
+- **Tester:** `tests/test_advice.py`.
+
 ## 2026-12-23 – Rådens ordning: besättningen står fast
 
 - **I spel:** besättningens råd har fem nivåer: rädda båten, undkomma, uppdraget, veta mer, rutinen.
