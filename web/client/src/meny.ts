@@ -40,6 +40,7 @@ export interface OmradesLage {
   borjar_om: "havet" | "driftsattning" | null;          // havet är slut: världen börjar om
   nasta?: { datum: string; lage: "fred" | "kris" };     // hur en ny värld börjar (sim/epok.py next_start)
   borjar_om_kl?: number;                                // unix-tid: med kaptener kvar i ett slutat hav börjar det om senast då (7.8)
+  plats_kl?: number;                                    // unix-tid: platserna hör till frånvarande kaptener, och nästa blir ledig tidigast då (SP3)
   lage?: "fred" | "kris" | "krig" | null;               // världens epok (7.8, sim/epok.py)
   forra?: { epok: number; skal: string; datum: string | null } | null;   // hur epoken före (eller den som just slutat) slutade
   gammal_varld?: boolean;                               // kaptenerna där spelar klart den förra världen: ingen annan släpps in
@@ -82,6 +83,13 @@ function kl(unix: number): string {
   return `${String(t.getHours()).padStart(2, "0")}.${String(t.getMinutes()).padStart(2, "0")}`;
 }
 
+/** Nästa plats i ett hav där frånvarande kaptener har dem alla, i spelarens tid ("i morgon kl 14.05"); null: det finns en nu (SP3). */
+export function nastaPlats(o: OmradesLage | undefined, nu = Date.now() / 1000): string | null {
+  if (!o || typeof o.plats_kl !== "number" || o.plats_kl <= nu || o.borjar_om || o.gammal_varld || o.ny) return null;
+  const da = new Date(Math.ceil(o.plats_kl / 60) * 60_000), idag = new Date(nu * 1000);
+  return `${da.toDateString() === idag.toDateString() ? "" : "i morgon "}kl ${kl(o.plats_kl)}`;
+}
+
 /** Varför epoken slutade (server/omrade.py ENDS). */
 const SLUTADE: Record<string, string> = {
   krigsslut: "kriget hade pågått i en vecka", karnladdning: "en kärnladdning avfyrades",
@@ -114,7 +122,7 @@ export function batINyaVarlden(alla: Omradena | null | undefined, bat: Senast | 
  * och kan ha en båt där fast epoken inte är sparad (gick in före 5.6, eller ett läge utan epok). Allt som räknas
  * (epoken, dygnet, datumet) kommer färdigt ur servern. `bat`: spelarens senaste båt, var den än är. */
 export function omradesRader(nyckel: string, alla: Omradena | null | undefined, egen: number | null,
-  harNyckel = false, bat: Senast | null = null): string[] {
+  harNyckel = false, bat: Senast | null = null, nu = Date.now() / 1000): string[] {
   bat = batINyaVarlden(alla, bat);
   if (alla === undefined) return ["Frågar servern om läget …"];
   if (alla?.varlden && MENY.passen.some((x) => x.nyckel === nyckel)) {      // ett pass (V4) står inte i serverns lista
@@ -128,6 +136,7 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
   const kvar = o.borjar_om === "havet" && o.kaptener > 0;
   const nyVarld = !!o.ny || (o.borjar_om !== null && !kvar);   // alla som går in får en båt i en ny värld
   const v = alla.varlden;
+  const plats = bat && !bat.slut && bat.omrade === nyckel ? null : nastaPlats(o, nu);       // den som har en båt här har sin plats
   if (v) {
     ut.push(`Världen (epok ${v.nummer}): ${v.lage}, den ${v.datum}. Läget är detsamma i alla hav.`);
     if (v.slut_nara) ut.push("Världen är snart slut: staben kallar hem alla båtar.");
@@ -157,6 +166,11 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
   else if (!o.borjar_om) {
     if (o.kaptener >= o.platser) ut.push(`Området är fullt just nu: alla ${o.platser} båtar har sin kapten.`);
     else if (alla.kaptener >= alla.max) ut.push(`Världen är full just nu (${alla.max} kaptener på servern). Försök senare.`);
+    else if (plats) {
+      ut.push(`Alla ${o.platser} platser är tagna: ${o.kaptener === 0 ? "ingen kapten är inne just nu, och båtarna"
+        : `${o.kaptener === 1 ? "en kapten är" : `${o.kaptener} kaptener är`} inne just nu, och de andra båtarna`} väntar på kaptener som är borta. `
+        + `Nästa plats blir ledig tidigast ${plats}.`);
+    }
     else ut.push(o.kaptener === 0 ? "Ingen kapten i havet just nu." : o.kaptener === 1 ? "En kapten i havet just nu."
       : `${o.kaptener} kaptener i havet just nu.`);
   }
@@ -164,6 +178,8 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
   else if (bat && !bat.slut && bat.omrade !== nyckel) {
     ut.push(`${bat.bat} är ${bat.pavag ? "på väg till" : "i"} ${omradesNamn(bat.omrade)}. Ni har en båt åt gången: menyn frågar om ni vill lämna den.`);
   } else if (bat?.pavag && !bat.slut) ut.push("Er båt är på väg hit. Är alla platser tagna väntar den vid kanten med starpom.");
+  else if (plats) ut.push(egen !== null || harNyckel ? "Har ni en båt här går ni in som vanligt. Annars: välj ett annat hav så länge."
+    : "Välj ett annat hav så länge.");
   else if (bat?.slut && !kvar && !o.gammal_varld) ut.push("Ni får en ny båt när ni går in.");
   else if (!o.gammal_varld || kvar) ut.push(spelarensRad(o, egen, harNyckel, kvar, nyVarld));
   return ut;
@@ -200,6 +216,7 @@ export interface MenyOpts {
   ljud?: Menyljud | null;               // musiken, hamnen, fjärrskrivaren och radion (6.3)
   sidor?: { installningar: () => Sida; handbok: () => Sida };   // 6.6: Inställningar, Order och ordlista
   varlden?: Varlden;                    // 5.6: världens områden över servern
+  flytt?: () => Sida;                   // SP2: båten till en annan webbläsare, och det servern sparar (flytten.ts)
   inledning?: { sida: (vidare: () => void) => Sida; ny: boolean; sedd: () => void };   // 7.6: ny: visas genast
   utveckling?: boolean;                 // ?utveckling=1: uppdragen och rummen också
   telefon?: boolean;                    // MV1: ett tryck fäller ut raden, och en knapp startar den
@@ -212,10 +229,10 @@ export function omradesNamn(nyckel: string): string {
   return [...MENY.omraden, ...MENY.passen].find((a) => a.nyckel === nyckel)?.etikett.split(" – ")[0] ?? nyckel;
 }
 
-/** Radens högra kolumn: kaptenerna i havet nu. */
-export function kaptenerna(nyckel: string, alla: Omradena | null | undefined): string {
+/** Radens högra kolumn: kaptenerna i havet nu, eller att det inte finns någon plats för en ny (`har`: spelaren har en båt där). */
+export function kaptenerna(nyckel: string, alla: Omradena | null | undefined, har = false, nu = Date.now() / 1000): string {
   const o = alla?.omraden.find((x) => x.nyckel === nyckel);
-  return !o ? "" : o.kaptener >= o.platser ? "fullt" : `${o.kaptener} av ${o.platser}`;
+  return !o ? "" : o.kaptener >= o.platser || (!har && nastaPlats(o, nu)) ? "fullt" : `${o.kaptener} av ${o.platser}`;
 }
 
 /** Koden som spelaren skriver: versaler, bara bokstäver och siffror. */
@@ -350,9 +367,10 @@ export class Startmeny {
 
   /** Kaptenerna på varje havs rad; hamnens rad bara när servern har den öppen (utvecklingsläget). */
   private visaKaptenerna(): void {
+    const bat = batINyaVarlden(this.lage, this.o.varlden?.bat?.() ?? null);
     for (const [i, r] of this.rader.entries()) {
       if (r.typ !== "val" || !r.omrade) continue;
-      this.noder[i]!.querySelector(".langd")!.textContent = kaptenerna(r.omrade, this.lage);
+      this.noder[i]!.querySelector(".langd")!.textContent = kaptenerna(r.omrade, this.lage, !!bat && !bat.slut && bat.omrade === r.omrade);
       if (r.verkstad) this.noder[i]!.hidden = !this.lage?.omraden.some((o) => o.nyckel === r.omrade);
     }
   }
@@ -389,10 +407,15 @@ export class Startmeny {
         return b?.omrade === a.nyckel ? [el("p", "", batRad(b, omradesNamn))] : [];
       };
       this.rader.push({ typ: "val", id: `_omrade_${a.nyckel}`, etikett: a.etikett, ...over, omrade: a.nyckel,
-        beskrivning: () => server && varlden ? [el("b", "", a.titel), el("p", "", a.om), ...flyttad(), ...rapport(),
-          ...omradesRader(a.nyckel, this.lage, varlden.epok(a.nyckel), varlden.nyckel?.() ?? false, varlden.bat?.() ?? null)
-            .map((t) => el("p", "dim", t)),
-          el("p", "dim tangenttips", "Enter går ombord.")] : ingenServer(),
+        beskrivning: () => {
+          if (!server || !varlden) return ingenServer();
+          const bat = varlden.bat?.() ?? null, om = el("p", "", a.om);
+          const rader = omradesRader(a.nyckel, this.lage, varlden.epok(a.nyckel), varlden.nyckel?.() ?? false, bat).map((t) => el("p", "dim", t));
+          // är alla platser tagna står det före beskrivningen: på en telefon hamnar det annars under kanten (SP3)
+          const fullt = !(bat && !bat.slut && bat.omrade === a.nyckel) && nastaPlats(this.lage?.omraden.find((o) => o.nyckel === a.nyckel)) !== null;
+          return [el("b", "", a.titel), ...flyttad(), ...(fullt ? [...rader, om] : [om, ...rapport(), ...rader]),
+            el("p", "dim tangenttips", "Enter går ombord.")];
+        },
         valj: () => { if (server) varlden?.ga(a.nyckel); } });
     };
     if (ute) {
@@ -420,9 +443,15 @@ export class Startmeny {
       }, valj: ga({ op: "join", code: p.code, token: p.token }) });
     }
     if (this.o.utveckling) this.byggUtveckling(ga, server, ingenServer);
+    const flytt = this.o.flytt;
+    if (flytt && server) {
+      this.rader.push({ typ: "tom" }, { typ: "val", id: "_flytt", etikett: "Er båt och det som sparas", fet: true,
+        beskrivning: () => [el("p", "dim", "Flytta båten till en annan dator eller telefon med en kod, eller hit. Och det servern sparar om er.")],
+        valj: () => this.oppnaSida(flytt()) });
+    }
     if (this.o.sidor) {
       const sidor = this.o.sidor;
-      this.rader.push({ typ: "tom" },
+      this.rader.push(...(flytt && server ? [] : [{ typ: "tom" } as Rad]),
         { typ: "val", id: "_installningar", etikett: ORD.installningar.rubrik, fet: true,
           beskrivning: () => [el("p", "dim", ORD.installningar.i_menyn)],
           valj: () => this.oppnaSida(sidor.installningar()) },
@@ -530,7 +559,7 @@ export class Startmeny {
   private fallUt(n: HTMLElement, r: Extract<Rad, { typ: "val" }>): void {
     const M = ORD.mobil.meny;
     const knapp = el("button", "stor", r.omrade || r.id === "_fortsatt" ? M.ombord : r.id === "_farger" ? M.byt
-      : ["_varldskarta", "_installningar", "_handbok", "_inledning"].includes(r.id) ? M.oppna : M.starta);
+      : ["_varldskarta", "_flytt", "_installningar", "_handbok", "_inledning"].includes(r.id) ? M.oppna : M.starta);
     knapp.type = "button";
     knapp.addEventListener("click", () => r.valj());
     const kan = r.id !== "_ga_med" && (this.o.adress !== null || !(r.omrade || r.id.startsWith("_rum_")));

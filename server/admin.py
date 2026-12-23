@@ -37,6 +37,7 @@ import time
 from pathlib import Path
 
 from . import handelser, sparande, sparrar, statistik
+from .flytten import Moves
 from .omrade import area_path, data_dir, migrate, all_areas
 from .spelare import owner, valid_key
 
@@ -81,14 +82,15 @@ def files_free(root: Path) -> None:
                       "ändrar inga filer under den. Starta om lobbyn med --data, eller stoppa den först.")
 
 
-def who_hash(text: str) -> str:
-    """HASH ur kommandoraden: hashens början, eller en spelarnyckel gjord om till sin hash."""
+def who_hash(text: str, root: Path | None = None) -> str:
+    """HASH ur kommandoraden: hashens början, eller en spelarnyckel gjord om till sin hash (är båten flyttad till den, till ägarens:
+    `flytten.Moves.mark`)."""
     t = text.strip()
     try:
         return sparrar.normalize(t)
     except sparrar.BanError:
         if (key := valid_key(t)) is not None:
-            return owner(key)
+            return owner(key) if root is None else Moves(root, tool=True).mark(owner(key))
         raise
 
 
@@ -156,7 +158,7 @@ def _row_text(row: dict) -> str:
 
 
 def cmd_logg(args) -> int:
-    who = who_hash(args.vem)[:handelser.PREFIX] if args.vem else None
+    who = who_hash(args.vem, args.data)[:handelser.PREFIX] if args.vem else None
     rows = handelser.recent(args.data, args.n, area=args.omrade, slag=args.slag, who=who)
     for row in rows:
         print(json.dumps(row, ensure_ascii=False) if args.json else _row_text(row))
@@ -184,7 +186,7 @@ def _reply(r: dict) -> int:
 
 def cmd_sparka(args) -> int:
     try:
-        r = ask(args.socket, {"op": "sparka", "vem": who_hash(args.vem)})
+        r = ask(args.socket, {"op": "sparka", "vem": who_hash(args.vem, args.data)})
     except NoServer:
         print("Servern går inte: ingen är inne.", file=sys.stderr)
         return 1
@@ -200,7 +202,7 @@ def _ban_line(b: dict) -> str:
 
 
 def cmd_sparra(args) -> int:
-    h = who_hash(args.vem)
+    h = who_hash(args.vem, args.data)
     s = sparrar.parse_duration(args.tid)
     try:
         r = ask(args.socket, {"op": "sparra", "slag": args.slag, "vem": h, "s": s, "skal": args.skal or ""})
@@ -218,7 +220,7 @@ def cmd_sparra(args) -> int:
 
 
 def cmd_hav(args) -> int:
-    h = who_hash(args.vem)
+    h = who_hash(args.vem, args.data)
     try:
         r = ask(args.socket, {"op": "hav", "vem": h})
     except NoServer:

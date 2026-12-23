@@ -35,6 +35,35 @@ async function befalet(p: Page): Promise<void> {
   await expect(logg(p)).toContainText("Du har befälet.", { timeout: 20_000 });
 }
 
+/** Båten till en annan webbläsare (SP2) på en telefon: koden ryms på en rad, och rutan och knapparna går att trycka på. Servern är
+ *  påhittad (den riktiga prövas i flyttkod.spec.ts), så att proven i fyra projekt inte räknas som gissningar. */
+test("flytta båten: koden och rutan på telefonen", async ({ page }) => {
+  const fel = felPaSidan(page), fragor: Record<string, unknown>[] = [];
+  await page.addInitScript((s) => localStorage.setItem("k114.spelare", JSON.stringify({ [`${s}/k114`]: "en-nyckel-som-prov-00" })), DOD_SERVER);
+  await page.routeWebSocket(/k114/, (ws) => ws.onMessage((m) => {
+    const q = JSON.parse(String(m)) as Record<string, unknown>;
+    fragor.push(q);
+    if (q["op"] === "flyttkod") ws.send(JSON.stringify({ flyttkod: { kod: "WWWWW-WWWWW-WWWWW-WWWWW", gar_ut_s: 600, bat: "B-59" } }));
+    else if (q["op"] === "los_in") ws.send(JSON.stringify({ flytt: { omrade: "clyde", bat: "B-130" } }));
+  }));
+  await page.goto(`/?server=${encodeURIComponent(DOD_SERVER)}`);
+  await tryck(page, page.getByRole("option", { name: "Er båt och det som sparas" }));
+  await tryck(page, page.getByRole("button", { name: "Öppna" }));
+  await matten(page);
+  await tryck(page, page.getByRole("button", { name: "Visa en kod" }));
+  const kod = page.locator(".flytt .koden");
+  await expect(kod).toHaveText("WWWWW-WWWWW-WWWWW-WWWWW");
+  const r = (await kod.boundingBox())!;
+  expect(r.height).toBeLessThan(50);                                      // en rad
+  expect(r.x + r.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await matten(page);
+  await page.getByRole("textbox", { name: /kod/i }).fill("abcde fgh01 23456 789jk");
+  await tryck(page, page.getByRole("button", { name: "Flytta hit båten" }));
+  await expect(page.locator(".startmeny")).toContainText("B-130 hör till den här webbläsaren nu.");
+  expect(fragor.at(-1)).toMatchObject({ op: "los_in", forra: "en-nyckel-som-prov-00" });
+  expect(fel).toEqual([]);
+});
+
 /** Inget går utanför skärmen, och allt att trycka på är minst 44 px. */
 async function matten(p: Page): Promise<void> {
   const fel = await p.evaluate(() => {

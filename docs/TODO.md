@@ -132,9 +132,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   avslaget tjänsteblad), finns en egen värld lokalt som reserv, och ska steg 3–4 där (spara världen, Norska
   havet som värld för en båt) provas före nätet?
 
-- Världens båt och nyckeln (M5.2, 2026-12-20): ska nyckeln gå att flytta till en annan webbläsare (visa den och klistra
-  in), eller räcker det att den följer webbläsaren? (Hur länge båten hör till en nyckel som inte kommer tillbaka är
-  beslutat i 7.10: ett dygn i ett fullt hav.)
 - Tiden i världens hytt (M5.3, 2026-12-20): planens beslut 5 säger "tak 10×, hytten och sömnen i 60× bara lokalt",
   men `VARLDEN.md` § 2 och 5.3 säger 1–60× med en ombord. Byggt: ensam i området går sömnen och mässen i 60× också på
   servern (havet väntar ändå på den enda båten); sedan 5.4 högst 10× med mer än en båt i havet. Gäller det, eller ska
@@ -164,9 +161,6 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   kvar i menyn.
 - Överfarten (7.7, 2026-12-21), beslut som väntar: väntan vid kanten har ingen övre gräns (men sedan 7.10 ger en kapten som
   varit borta ett dygn sin plats).
-- Menyn och ett hav fullt av frånvarande (7.10, 2026-12-22): menyn räknar kaptenerna som är inne. Hör alla åtta båtarna till
-  kaptener som varit borta kortare än ett dygn visar den "0 av 8", och en ny kapten får "området är fullt". Ska menyn säga det
-  före (servern vet när en plats tidigast blir ledig, `Area.place_from`)?
 - **Första utläggningen med provet** (U2, 2026-12-22): läs jobbet `prov` i `pages` och bekräfta att boten var inne och att
   hälsan sade att servern sparar. Provet är bara kört mot en lokal server och ett lokalt bygge.
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör

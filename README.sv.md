@@ -54,7 +54,7 @@ krigsutbrottet. Då kallas alla båtar hem, en ny värld börjar, och menyn säg
 
 Havet går vidare också när du inte är ombord. Upp till åtta kaptener, en båt var, i samma hav, och tolv i alla haven; konvojer, styrkor och
 fiendens jakt går efter sin egen tidtabell, och staben ger order ur läget. Patrullen är två dygn från det du går in. Menyn
-visar världens datum och läge, hur många kaptener som är inne och om havet eller världen är full. Ingen inloggning:
+visar världens datum och läge, hur många kaptener som är inne, om havet eller världen är full, och när ett hav fullt av frånvarande kaptener tidigast får en ledig plats. Ingen inloggning:
 webbläsaren minns din båt (en slumpad nyckel, inga personuppgifter), och kommer du tillbaka ligger båten där du lämnade
 den. Loggar du ut tar starpom befälet en stund, sedan väntar båten utanför havet. Är havet fullt kan platsen gå till en
 annan kapten när du varit borta i mer än ett dygn; menyn säger det, och du får en ny båt. Med andra kaptener i havet går tiden
@@ -67,6 +67,9 @@ minns båten. Orderna du skriver sparas så länge de behövs för att räkna om
 i ett hav där någon spelar. Skriver du något som inte är en order sparas det inte. Skriver du `fel …` för att anmäla ett fel sparas de 80
 första tecknen tills världen tar slut: skriv inget privat där. Servern för också en logg över vem som gick in och sköt, med avtryck i
 stället för namn; den gallras efter 30 dygn. När en värld är slut sparas havet, men inte det du skrev.
+
+**Till en annan dator eller telefon.** Välj "Er båt och det som sparas" i menyn och visa en kod. Skriv in den på samma sida på den andra enheten, så
+följer båten med dit, och den första webbläsaren har den inte längre. Koden gäller en gång i tio minuter: ge den aldrig till någon annan.
 
 **En båt åt gången.** Väljer du ett annat hav medan du har en båt ute frågar menyn en gång om du lämnar den; platsen blir
 då ledig, och det går inte att ångra. Vill du ta med båten går du dit med den (Överfarten). Den som sänkts eller gått hem

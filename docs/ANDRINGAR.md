@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – SP3: menyn säger när ett fullt hav får en plats
+
+- **För spelarna:** hör platserna till kaptener som är borta står det "fullt" i listan, och beskrivningen börjar med att alla platser är tagna och när
+  nästa tidigast blir ledig, i spelarens egen tid. Aldrig vems. Den som har en båt i havet ser det som förut.
+- **Var:** `plats_kl` i `Areas.status` (`/k114/omraden`), `nastaPlats`, `omradesRader` och `kaptenerna` i `meny.ts`. En äldre server skickar inte fältet.
+
+## 2026-12-23 – SP2: båten till en annan webbläsare
+
+- **För spelarna:** menyn har en ny rad, **Er båt och det som sparas**. Där visar den en kod som skrivs in på den andra datorn eller telefonen, och båten
+  följer med dit. Den gamla webbläsaren får veta det. Koden gäller en gång i tio minuter. På sidan står också vad servern sparar.
+- **Säkerheten:** `docs/SERVER.md` § 3, med ett test per fall.
+- **Var:** `server/flytten.py` (`Codes`, `Moves`, `flyttar.json`), `Server._move_code` och `_move_here`, `Guard.code_try`, `web/client/src/flytten.ts`.
+  Spelarens märke på servern är detsamma efter flytten (`agare` i meddelandet till havets process). Sparfilernas format är oförändrat.
+
 ## 2026-12-23 – SP1: det kaptenerna skriver sparas bara så länge det behövs
 
 - **För spelarna:** servern glömmer orderna när ingen kopia av havet behöver dem längre (oftast efter ett halvt dygn), sparar inte text som inte är

@@ -1,12 +1,13 @@
 // K-114 i webbläsaren (M1, M6). Startpunkten: menyn, sedan spelet över servern (flerspel) eller i en worker (ensam).
 import { inbyggdServer, omradenAdress, serverAdress } from "./adress";
-import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, sparadEpok, sparadPlats, spelarNyckel } from "./anslutning";
+import { Anslutning, type Forvaring, glomSpelarNyckel, iOmradet, type Lyssnare, NYCKEL, sparaEpok, sparadEpok, sparadPlats, spelarNyckel } from "./anslutning";
 import { el } from "./dom";
+import { Flytten, FlyttSida } from "./flytten";
 import { klocka } from "./format";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
 import { hamtaKortfil, type HamtaKort } from "./kortfil";
-import { harErbjudits, kvarAttErbjuda, omplacerad, omplaceradText, PLATSEN_BORTA, senasteBat, sparaBat, sparaOmplacerad } from "./minbat";
+import { BATEN_FLYTTAD, glomBat, harErbjudits, kvarAttErbjuda, omplacerad, omplaceradText, PLATSEN_BORTA, senasteBat, sparaBat, sparaOmplacerad } from "./minbat";
 import { Handbok, Inledning, Installningar, LamnaBaten } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
@@ -181,6 +182,7 @@ export class Klient {
       val: (v) => this.anslut(v),
       glom: () => { this.m.forvaring.removeItem(NYCKEL); this.start(); },
       uppdrag: (nyckel) => this.uppdrag(nyckel),
+      ...(this.m.adress ? { flytt: () => this.flyttsidan() } : {}),
       ...(this.m.hamta && this.m.adress ? { varlden: {
         lage: () => hamtaLage(this.m.hamta!, this.m.adress!),
         epok: (area: string) => sparadEpok(this.m.forvaring, this.m.adress, area),
@@ -307,6 +309,30 @@ export class Klient {
     this.start(omplaceradText(o, omradesNamn));
   }
 
+  /** Båten till en annan webbläsare, och hit (SP2). */
+  private flyttsidan(): FlyttSida {
+    const adress = this.m.adress!;
+    return new FlyttSida({
+      flytten: new Flytten(this.m.forvaring, adress, this.m.socket),
+      omrade: omradesNamn,
+      klar: (b) => {
+        glomBat(this.m.forvaring, adress);
+        if (b.omrade && b.bat) {
+          sparaBat(this.m.forvaring, adress, { omrade: b.omrade, bat: b.bat, nar: "", slut: null, epok: b.epok ?? null, ...(b.pavag ? { pavag: true } : {}) });
+          if (typeof b.epok === "number") sparaEpok(this.m.forvaring, adress, b.omrade, b.epok);
+        }
+        this.start(b.bat ? `${b.bat} hör till den här webbläsaren nu.` : "Flytten är klar, men båten finns inte längre. Välj hav, så får ni en ny.");
+      },
+      borta: () => this.flyttadBort(spelarNyckel(this.m.forvaring, adress) ?? ""),
+    });
+  }
+
+  /** Båten har flyttats till en annan webbläsare (SP2): menyn säger det en gång, och nyckeln glöms, så att nästa inträde ger en ny båt. */
+  private flyttadBort(player: string): void {
+    if (glomSpelarNyckel(this.m.forvaring, this.m.adress!, player)) glomBat(this.m.forvaring, this.m.adress);
+    this.start(BATEN_FLYTTAD);
+  }
+
   private anslut(v: MenyVal): void {
     if (v.oppning.op !== "enter") this.valdRad = null;
     this.menyn?.stopp();
@@ -350,6 +376,7 @@ export class Klient {
       ...lyss,
       omplacerad: (o) => this.omplacerad(o),
       borta: (plats, text) => this.platsenBorta(plats, text),
+      flyttad: (player) => this.flyttadBort(player),
       har: (bat) => { if (v.oppning.op === "enter") this.lamnaBaten(v.oppning.area, bat, v.oppning.lamna ?? []); },
       overfart: (o, ga) => {
         this.pavag = true;

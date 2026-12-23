@@ -394,6 +394,24 @@ def test_the_mark_of_a_full_sea_goes_when_a_place_is_free(tmp_path):
     assert Crossings(tmp_path).find("h", "norska") is not None
 
 
+def test_the_menu_says_when_the_next_place_is_free_but_never_whose(tmp_path):
+    """SP3: alla platser hör till frånvarande kaptener. Menyn får tiden då den som varit borta längst tidigast mister sin."""
+    srv = Server(data=tmp_path)
+    a, keys = _full(tmp_path, [20, 23, 1, 2, 3, 4, 5, 6], key="clyde")
+    a.save()
+
+    def rows():
+        return {o["nyckel"]: o for o in srv.areas.status()["omraden"]}
+    row = rows()["clyde"]
+    assert abs(row["plats_kl"] - (time.time() + 1 * H)) < 5                 # 23 timmar borta: en timme kvar till dygnet
+    text = json.dumps(row)
+    assert not any(k in text or owner(k)[:16] in text for k in keys)
+    assert all("plats_kl" not in o for k, o in rows().items() if k != "clyde")
+    a.seen[1] -= 2 * H                                                      # någon har varit borta ett dygn: det finns en plats
+    a.save()
+    assert "plats_kl" not in rows()["clyde"]
+
+
 def test_a_boat_between_two_seas_is_never_taken(tmp_path):
     now = [0.0]
     c = Crossings(tmp_path, clock=lambda: now[0])

@@ -7,7 +7,7 @@ import { omradenAdress } from "../src/adress";
 import { Anslutning, EPOKER, type Forvaring, sparaEpok, sparadEpok } from "../src/anslutning";
 import { hamtaLage, Klient } from "../src/main";
 import { BAT_NYCKEL, batRad, harErbjudits, kvarAttErbjuda, type Senast, senasteBat, sparaBat } from "../src/minbat";
-import { HAMNEN_STANGD, type Omradena, omradesNamn, omradesRader, Startmeny } from "../src/meny";
+import { HAMNEN_STANGD, kaptenerna, nastaPlats, type Omradena, omradesNamn, omradesRader, Startmeny } from "../src/meny";
 import { epokSlut } from "../src/spel";
 import { MENY } from "../src/menytext";
 import { Tal } from "../src/tal";
@@ -46,6 +46,26 @@ describe("världens rader i beskrivningen", () => {
     expect(omradesRader("karibien", lage({ borjar_om: "driftsattning" }), null)[0]).toContain("Staben har kallat hem alla båtar");
     expect(omradesRader("karibien", lage(), 2).at(-1)).toBe("Er båt var i epok 2, som har slutat: ni får en ny båt.");
     expect(omradesRader("karibien", lage(), 3).at(-1)).toContain("Ni har varit här förut");
+  });
+
+  it("platserna hör till frånvarande kaptener: menyn säger det och när nästa tidigast blir ledig (SP3)", () => {
+    const nu = new Date(2026, 11, 22, 20, 0, 0).getTime() / 1000;
+    const full = (min: number, kaptener = 0) => lage({ kaptener, plats_kl: nu + min * 60 + 1 });
+    expect(omradesRader("karibien", full(59), null, false, null, nu)).toEqual([
+      "Epok 3. Havet är inne på dygn 2 av 8, 29 oktober.",
+      "Alla 8 platser är tagna: ingen kapten är inne just nu, och båtarna väntar på kaptener som är borta. Nästa plats blir ledig tidigast kl 21.00.",
+      "Välj ett annat hav så länge."]);
+    expect(omradesRader("karibien", full(300, 1), null, false, null, nu)[1])
+      .toBe("Alla 8 platser är tagna: en kapten är inne just nu, och de andra båtarna väntar på kaptener som är borta. Nästa plats blir ledig tidigast i morgon kl 01.01.");
+    expect(kaptenerna("karibien", full(59), false, nu)).toBe("fullt");
+    // den som har en båt här har sin plats, och efter tiden finns det en för alla
+    const bat = { omrade: "karibien", bat: "B-59", nar: "", slut: null } as Senast;
+    expect(omradesRader("karibien", full(59), 3, true, bat, nu).join(" ")).not.toContain("platser är tagna");
+    expect(kaptenerna("karibien", full(59), true, nu)).not.toBe("fullt");
+    expect(omradesRader("karibien", full(59), 3, true, null, nu).at(-1)).toContain("Har ni en båt här går ni in som vanligt.");
+    expect(nastaPlats(full(59).omraden[0], nu + 3600)).toBeNull();
+    expect(nastaPlats({ ...full(59).omraden[0]!, borjar_om: "havet" }, nu)).toBeNull();
+    expect(omradesRader("karibien", lage(), null, false, null, nu).join(" ")).not.toContain("tagna");      // en äldre server
   });
 
   it("ett hav som är slut med kaptener kvar: den som har en båt där ser slutet, världen börjar om för andra", () => {
