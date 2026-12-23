@@ -162,7 +162,12 @@ PHRASES = {
         "We've watched the post for an hour, as the staff wanted.") + _next_order(d),
     "radio.task_done": lambda d: "Captain, radio. " + (
         "The staff has the report on the freighter." if d["task"] == "frakt" else
+        "The tape of the Polaris boat is what the staff wanted." if d["task"] == "inspelning" else
+        "The staff has our position and knows which lights are lit." if d["task"] == "fyrar" else
         "The staff has the report on the destroyers at the line.") + " That task is done." + _next_order(d),
+    "radio.suggest.lights": lambda d: f"Captain, radio. The navigator has {plural(d['n'], 'light')}, and the staff is waiting for the "
+    "report. Recommend " + (f"a short report now, {d['seconds']} seconds. The risk that they DF us is {_risk(d)}." if d["now"]
+                            else "periscope depth to send it."),
     "radio.sending": lambda d: f"Sending {KIND[d['kind']]} on HF, {plural(d['groups'], 'group')}, about {d['seconds']} "
     f"seconds. The risk that they DF us is {_risk(d)}.",
     "radio.sent": lambda d: "Request sent and acknowledged. The staff answers in a minute, if the antenna is up."

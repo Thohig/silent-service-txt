@@ -326,6 +326,9 @@
   "»Sonar hörde den gå ned.« Ingen svarar",
   "»Telegram från staben, säger de.« Alla ser på kaptenen och sedan på korten."
  ],
+ "sim/stations/navigation/staff_tasks.py": [
+  "navigatören"
+ ],
  "sim/stations/navigation/station.py": [
   "enligt kortet"
  ],

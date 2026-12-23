@@ -176,6 +176,19 @@ PHRASES = {
     f"Stopping, and staying at {d['depth']} meters.",
     "nav.settle.not_reached": lambda d: f"Captain, we're at {d['depth']:.0f} meters and haven't found the bottom. "
     "The chart is wrong here. Recommend a sounding.",
+    "nav.suggest.record_wait": lambda d: f"Captain, navigator. The Polaris boat is expected in {_minutes(d['minutes'])}. Recommend we "
+    f"wait {nm(d['side'])} miles off its track at {d['depth']} meters and let it come to us. "
+    f"{nm(d['range'])} miles to go, " + ("we'll make it on the creep motor." if d["quiet"] else "on the turbine, to make it in time."),
+    "nav.record.arrived": lambda d: "Captain, we're at the waiting position by the Polaris boat's track, holding position at low speed. "
+    + (f"It's expected in {_minutes(d['minutes'])}. " if d["minutes"] > 0 else "It's expected any minute. ")
+    + f"The DR is good to {nm(d['sigma'])} miles.",
+    "nav.suggest.record_ready": lambda d: "Captain, navigator. The Polaris boat will be here soon. Recommend "
+    + " and ".join((["the creep motor"] if d["creep"] else []) + ([f"depth {d['depth']}"] if d["depth"] else []))
+    + "; that's how sonar hears it best.",
+    "nav.record.gone": lambda d: f"Captain, navigator. The Polaris boat was expected at {d['clock']} and must have gone by. "
+    "We'll patrol until the staff gives a new order.",
+    "nav.suggest.lights": lambda d: "Captain, navigator. We're at the place where the staff wants to know which lights are lit. Recommend "
+    + ("periscope depth." if d["up"] else "a fix on them through the periscope."),
     "nav.suggest.settle": lambda d: "Captain, navigator. We're over shallow water; the chart shows "
     f"{BOTTOM[d['kind']]} at about {d['depth']:.0f} meters. Lying still on the bottom, our echo drowns in the bottom "
     "echo. Recommend settling on the bottom.",
