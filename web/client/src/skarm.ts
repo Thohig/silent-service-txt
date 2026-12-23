@@ -521,9 +521,10 @@ export class Spelskarm {
   private visaPlatser(spel: Spel): void {
     const l = spel.lage!;
     const egen = spel.hello?.boat ?? -1;
-    // i ett område (M5.4) står de lediga båtarna inte på raden: bara de som någon haft
+    // i ett område (M5.4) står de lediga båtarna inte på raden: bara de som någon haft. Inte medbåtarna heller (M10.2):
+    // raden är kaptenerna, och att en medbåt gått in eller sänkts säger staben
     const visas = l.seats.map((s, i) => [s, i] as const)
-      .filter(([[, plats], i]) => !spel.hello?.area || plats !== "ledig" || i === egen);
+      .filter(([[, plats], i]) => !spel.hello?.area || plats !== "ledig" && plats !== "staben" || i === egen);
     if (visas.length < 2 && !l.tak) {                      // ensam (workern, eller ensam i området): ingen annan båt att visa
       if (this.platser.dataset["n"]) this.platser.replaceChildren();
       this.platser.dataset["n"] = "";

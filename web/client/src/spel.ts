@@ -37,7 +37,7 @@ export function epokSlut(h: Hello): string | null {
     : `Staben har kallat hem alla båtar: världen har börjat om${ny} efter en ändring som inte gick att föra över.`;
 }
 
-export type Plats = "kapten" | "starpom" | "borta" | "vila" | "ledig" | "slut";
+export type Plats = "kapten" | "starpom" | "borta" | "vila" | "ledig" | "slut" | "staben";
 
 export interface Lage {
   over: boolean; time_scale: number; now: number; warmup_pending: boolean;

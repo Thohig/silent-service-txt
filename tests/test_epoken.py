@@ -541,7 +541,7 @@ def test_the_menu_gets_the_time_and_how_the_last_epoch_ended(tmp_path):
     areas = _status(tmp_path)
 
     class Open:
-        aboard = conns = {1}
+        aboard, conns, staff = {1}, {1}, 0
         done = type("D", (), {"is_set": staticmethod(lambda: False)})
     areas.open["karibien"] = Open()
     r = next(r for r in areas.status()["omraden"] if r["nyckel"] == "karibien")

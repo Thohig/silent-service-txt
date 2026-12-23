@@ -331,6 +331,7 @@ class FriendlyBoatReported(Event):
     annars att den lämnat området. Läget kommer som en vanlig position (`PositionReported`) med båtens namn."""
     name: str
     present: bool = True
+    staff: bool = False         # en medbåt, under stabens befäl (M10.2): ingen kapten, och inte på världskartan
 
 
 @dataclass(frozen=True)
