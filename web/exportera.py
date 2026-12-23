@@ -30,7 +30,7 @@ CHART_COLOUR_WORDS = {"sjökort färger": "byt", "sjökort ljust": "ljusa", "sj�
 # Mobilvyn (MV1, web/client/src/mobil/): telefonens egna texter. De finns bara i klienten, men står här med de andra, så
 # att allt spelaren läser går att översätta på ett ställe.
 MOBIL = {
-    "flikar": {"laget": "Läget", "styr": "Styr", "karta": "Karta", "kontakter": "Kontakter", "hytten": "Hytten"},
+    "flikar": {"laget": "Läget", "centralen": "Centralen", "styr": "Styr", "karta": "Karta", "kontakter": "Kontakter", "hytten": "Hytten"},
     "topp": {"kurs": "Kurs", "fart": "Fart", "djup": "Djup", "befal": "Befäl", "ni": "Ni", "starpom": "Starpom",
              "sover": "ni sover"},
     "flikarna": "Flikarna",
@@ -45,15 +45,30 @@ MOBIL = {
     "rundtur": "Starpom visar runt i båten.", "vidare": "Vidare", "rundtur_slut": "Avsluta rundturen",
     "slut": "Uppdraget är slut. Slutrapporten står under Läget.", "till_menyn": "Till menyn",
     "hjalp": "Skriv hjälp för en lista över order. Besättningens frågor står under alla flikar, med Ja och Nej.",
-    "vyer": "Flikarna längst ned: Läget (loggen och skrivna order), Styr (mätarna och knapparna), Karta, Kontakter och "
-            "Hytten. Eld, salva, kärnladdning och nödblåsning skrivs alltid.",
+    "vyer": "Flikarna längst ned: Läget (loggen och skrivna order), Centralen (stationerna: sonar, periskop, ubåten, avdelningarna), "
+            "Styr (mätarna och knapparna), Karta, Kontakter och Hytten. Eld, salva, kärnladdning och nödblåsning skrivs alltid.",
     "logg": "Loggen står under Läget: dra i den för att läsa bakåt.",
-    "inte_byggd": "{vy} finns inte i mobilvyn än, bara på en dator. Besättningen rapporterar som vanligt.",
-    "vynamn": {"sonar": "Sonarns vattenfall", "ubåt": "Ubåten och djupprofilen", "utsikt": "Utsikten",
-               "telegram": "Loggboken med bara telegrammen"},
     "styr": {"dra": "Dra visaren och släpp. Ordern går när ni trycker Ge order.", "fart": "Fart",
              "stopp": "Stopp", "sakta": "Sakta {n}", "halv": "Halv {n}", "full": "Full {n}"},
     "karta": {"narmare": "Närmare", "langre": "Längre ut", "egen": "Egen båt", "tecken": "Tecken"},
+    "varning": {"aktiv sonar": "Pingen hörs långt och avslöjar oss."},
+    "centralen": {"ni_ar": "ni är i {rum}", "uppe": "periskopet är uppe", "om": "Tryck på en station för att öppna den. Tryck på Centralen längst ned för att komma tillbaka hit.",
+                  "stationer": {"utsikt": ["Periskop och brygga", "det utkiken ser"], "styr": ["Rodret", "kurs, fart och djup"],
+                                "sonar": ["Sonar", "vattenfallet"], "karta": ["Kartbordet", "sjökortet"],
+                                "ubat": ["Ubåten", "djupprofilen och systemen"], "rummen": ["Avdelningarna", "gå i båten"],
+                                "varldskarta": ["Världskartan", "haven och våra båtar"], "telegram": ["Telegrammen", "loggboken"]}},
+    "rummen": {"hemma": "Ni är i centralen. Tryck på ett rum för att gå dit.", "ga": "Gå till", "kojer": "Kojerna", "bordet": "Kortbordet", "ta_upp": "Ta upp", "klar": "Klar", "ny_giv": "Ny giv",
+               "vidare": "Spela vidare", "lamna": "Lämna mässen", "lagg": "Lägg", "sla": "Slå med", "langsamt": "tiden går i 1×"},
+    "ubat": {"profil": "Djupprofil", "tavla": "Systemen", "auto": "Automatiskt", "grundare": "Djup +", "djupare": "Djup −", "langre": "Längre tid"},
+    "telegram": {"bara": "Bara telegrammen visas.", "allt": "Visa hela loggen"},
+    "utsikt": {"dra": "Dra i bilden för att vrida blicken.", "namn": "Periskopet", "upp": "Periskop upp", "ned": "Periskop ned", "svep": "Svep runt", "hog": "Hög förstoring",
+               "lag": "Låg förstoring", "forut": "Förut", "foto": "Foto", "periskopdjup": "Periskopdjup",
+               "nere": "periskopet är nere", "hall": "förstoringen byts när periskopet hålls uppe",
+               "framme": "djupet räcker redan", "forra": "◂ Förra", "nasta": "Nästa ▸", "kikare": "Kikaren", "ogat": "Ögat",
+               "okular": "Okularet", "panoramat": "Panoramat"},
+    "sonar": {"minuter": "{n} min", "relativ": "Relativ", "vrid": "Vrid 90°", "losning": "Lösning", "aktiv": "Aktiv sonar …",
+              "dra": "Dra i sidled eller tryck i vattenfallet för att ställa bäringen.", "baring": "Bäring {b}: {vad}",
+              "inget": "inget spår", "tappad": "tappad"},
     "kontakter": {"inga": "Inga kontakter.", "baring": "Bäring", "avstand": "Avstånd", "losning": "Lösning", "klassning": "Klassning",
                   "eld": "Eld ges alltid som skriven order."},
     "hytten": {"ni": "Ni har befälet. Lämna över innan ni lägger undan telefonen.",
@@ -62,13 +77,34 @@ MOBIL = {
                "lamna": "Lämna befälet", "ta": "Ta befälet", "rapport": "Lägesrapport", "svara": "Svara i telefonen",
                "centralen": "Till centralen", "ringer": "Snabbtelefonen från centralen ringer.",
                "lampan": "Lampan på snabbtelefonen lyser: starpom har något att säga.", "beslut": "Ert beslut",
-               "bordet": "Kortbordet finns inte i mobilvyn än. Korten spelas som skrivna order under Läget.",
-               "utsikten": "Utsikten finns inte i mobilvyn än. Utkiken rapporterar i loggen.",
+               "rummet": "Avdelningarna", "kartan": "Världskartan",
                "almanackan": "Almanackan: {datum}.", "overfart": "Överfarten", "pavag": "{bat} är på väg", "tak": "Högst {tak}×: ni ligger främst i världen.",
                "vantar": "{bat} väntar vid kanten"},
     "meny": {"ombord": "Gå ombord", "starta": "Starta", "oppna": "Öppna", "byt": "Byt", "tillbaka": "Tillbaka till menyn",
              "farger": "Spelets vyer i ljusa eller mörka färger. Orden färger, sjökort ljust och sjökort mörkt gör samma "
                        "sak i spelet."},
+}
+
+# Världskartan (V3): vyns och menysidans texter (`web/client/src/varldskarta.ts`)
+VARLDSKARTA = {
+    "namn": "världskarta", "ord": ["världskarta", "världskartan", "världen"],
+    "rubrik": "VÄRLDSKARTAN", "skala": "ej i skala",
+    "hytten": "Världskartan ligger på skrivbordet.",
+    "utanfor": "Världskartan finns bara i världen.",
+    "fot": "← → väljer hav · Esc tillbaka", "fot_meny": "← → välj hav · Enter till havet i listan · Esc tillbaka",
+    "i_menyn": "Haven, vägarna mellan dem och våra båtar, som staben ser dem nu.", "meny": "Världskartan",
+    "i_menyn_enter": "Enter öppnar kartan.",
+    "lage": "{datum} 1962 · {lage}", "fragar": "Frågar servern om läget …",
+    "nere": "Servern svarar inte just nu: båtarna syns när den gör det.",
+    "lage_nar": "Läget är {lage} enligt staben {nar}.", "lage_okant": "Staben har inte sagt något om läget än.",
+    "har_bat": "Er båt, {bat}, är här.", "egen_vag": "{bat} är på väg hit från {fran}.",
+    "egen_bort": "{bat} är på väg härifrån till {till}.",
+    "bat": "{bat}: enligt staben {nar}.", "bat_nu": "{bat}.", "bat_borta": "Kaptenen är borta: {bat}.",
+    "bat_hit": "{bat} är på väg hit från {fran}", "bat_bort": "{bat} är på väg till {till}",
+    "enligt": "enligt staben {nar}", "borta": "kaptenen är borta",
+    "ingen": "Staben har inte sagt något om någon annan båt här.", "ingen_nu": "Ingen båt här nu.",
+    "antal": ["1 båt", "{n} båtar"], "gar_till": "Härifrån går vägen till {haven}.", "genom": "{hav} genom {passet}",
+    "beskrivning": "Karta över världens fyra hav. Pilarna väljer hav, och texten under kartan säger vad som finns där.",
 }
 
 # Bäringsdriftens provvärden (sim/sonar_view.py drift_words), grader per minut; None: okänd.
@@ -91,6 +127,17 @@ def runs(text) -> list[list[str]]:
         elif seg.text:
             out.append([seg.text, style])
     return out
+
+
+def world_map() -> dict:
+    """Världskartan (V3): haven, vägarna och passen ur `sim/overfart.py`, i vägarnas ordning, med texterna."""
+    from sim import overfart
+    gates = {overfart.BJORNO: "bjorno", overfart.GIUK: "giuk"}
+    ways = [{"mellan": [a, b], "pass": gates[leg.gate] if leg.gate is not None else None}
+            for (a, b), leg in overfart.LEGS.items() if (b, a) not in list(overfart.LEGS)[:list(overfart.LEGS).index((a, b))]]
+    seas = list(dict.fromkeys(k for w in ways for k in w["mellan"]))
+    return {**VARLDSKARTA, "hav": [{"nyckel": k, "namn": overfart.AREA_NAMES[k]} for k in seas], "vagar": ways,
+            "pass": [{"nyckel": k, "namn": g.name} for g, k in gates.items()]}
 
 
 def menu() -> dict:
@@ -278,6 +325,7 @@ def data() -> dict:
         "fargord": COLOUR_WORDS,
         "kortord": CHART_COLOUR_WORDS,
         "mobil": MOBIL,
+        "varldskarta": world_map(),
         "talnivaer": list(audio.LEVELS),
         "talniva_rang": audio.LEVEL_RANK,
         "talniva_standard": audio.DEFAULT_LEVEL,
@@ -446,7 +494,7 @@ def render() -> str:
 
 def client_words() -> list[str]:
     d = data()
-    return [w for v in d["vyer"] for w in v["ord"]] + d["ljudord"] + list(d["talord"]) + \
+    return [w for v in d["vyer"] for w in v["ord"]] + d["varldskarta"]["ord"] + d["ljudord"] + list(d["talord"]) + \
         [f"tal {lv}" for lv in d["talnivaer"]] + list(d["fargord"]) + list(d["kortord"])
 
 

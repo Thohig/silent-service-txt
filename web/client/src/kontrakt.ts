@@ -232,6 +232,15 @@ export interface LostMark {
   bearing: number;
 }
 
+/** sim.world_map:MapBoat */
+export interface MapBoat {
+  _typ: "MapBoat";
+  name: string;
+  area: string;
+  to: string | null;
+  told: string;
+}
+
 /** sim.chart:Mark */
 export interface Mark {
   _typ: "Mark";
@@ -585,6 +594,17 @@ export interface TubeRack {
   tubes: ([number, string | null, string | null, number])[];
 }
 
+/** sim.world_map:WorldMapView */
+export interface WorldMapView {
+  _typ: "WorldMapView";
+  area: string;
+  own: string;
+  date: string;
+  phase: string | null;
+  phase_told: string;
+  boats: MapBoat[];
+}
+
 /** Klassnamnet på tråden (`modul:Klass`) → `_typ`. */
 export const KLASSER: Record<string, string> = {
   "sim.sonar_view:BearingTrace": "BearingTrace",
@@ -611,6 +631,7 @@ export const KLASSER: Record<string, string> = {
   "sim.profile:Level": "Level",
   "sim.overview:Line": "Line",
   "sim.sonar_view:LostMark": "LostMark",
+  "sim.world_map:MapBoat": "MapBoat",
   "sim.chart:Mark": "Mark",
   "sim.chart:Note": "Note",
   "sim.overview:OverviewView": "OverviewView",
@@ -640,4 +661,5 @@ export const KLASSER: Record<string, string> = {
   "sim.chart:Track": "Track",
   "sim.systems:TrimTanks": "TrimTanks",
   "sim.systems:TubeRack": "TubeRack",
+  "sim.world_map:WorldMapView": "WorldMapView",
 };

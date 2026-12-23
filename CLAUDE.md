@@ -144,6 +144,9 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   ledd (`Epoch.led`) och byter aldrig läge själv. Ett datum (V2): ett hav som legat stilla byggs om på världens dag när det
   öppnas (`Area._behind`, `_rebuild`, `inpassering.rebuilt`; nytt som ska följa med båten: `condition` och `fit`), det
   främsta havet går högst 10× (`WorldState.pace`), och varje hav har tolv egna båtnamn (`ownship.home_names`). `Area(world=None)` är ett hav för sig (testerna).
+- **Världskartan** (En värld V3, `docs/system/vyer.md`, bara webbklienten): ett blad (`web/client/src/varldskarta.ts`) med två källor som
+  aldrig blandas: ombord det staben sagt båten (`sim/world_map.py`, `Knowledge.fleet`, `Game.world_map`), i menyn lobbyns läge
+  (`batar`, `pa_vag` i `/k114/omraden`). Bara namn, hav och väg; aldrig läge, ägare, omplacering eller fienden. Passen har sin plats (`data-pass`).
 - **Haven öppnas direkt** (H2): en ny båt börjar i det hav spelaren väljer (`server/omrade.py` `WORLD_AREAS`: karibien, clyde, nord3,
   norska), en båt per spelare i hela världen (`app.Server._elsewhere`, `lamna`). Hamnen (`kola`, 7.6) och provturen är verkstad:
   kola öppnas bara med `K114_HAMNEN=1` på en lokal server (aldrig på den riktiga), menyn visar den bara med `?utveckling=1` mot en
@@ -230,9 +233,10 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   https://thohig.github.io/silent-service-txt/ av sig själv när testerna för en push till main gått igenom
   (`.github/workflows/pages.yml` startar efter `tester.yml`, `workflow_run`, och bygger den testade commiten; för hand
   `workflow_dispatch`, utan att vänta på testerna). `web/README.md`.
-- **Mobilvyn** (MV1, `web/client/src/mobil/`): på en telefon gör `main.ts` `Mobilskarm` (ärver `Spelskarm`) med flikar i stället för
+- **Mobilvyn** (MV1–MV3, `web/client/src/mobil/`): på en telefon gör `main.ts` `Mobilskarm` (ärver `Spelskarm`) med flikar i stället för
   datorns vyer; samma rum, order och kunskap. En ändring i `Spelskarm` eller en vy gäller båda: kör också
-  `e2e/mobil.spec.ts`. Datorns utseende ändras aldrig av mobilvyn. En vy utan mobil form står som inte byggd (`VYFLIK`).
+  `e2e/mobil.spec.ts`. Datorns utseende ändras aldrig av mobilvyn. Fliken Centralen öppnar
+  vyerna (`UNDER`); alla datorns vyer finns, och en ny vy behöver sin mobila form där (`VYFLIK`).
 - **Båtarna och havet** (`sim/sea.py`, `World.boats`): `Sea` äger världen och ett `Game` per båt; `Game.boat` är
   båtens `OwnShip` och `Station.own`. `sim/` tar båten som argument (`boat=`) och går aldrig genom `world.own`
   (bara tester och verktyg; `tests/test_boats.py` vaktar). Med flera båtar är `Game.tick()` en begäran och världen
@@ -269,7 +273,7 @@ Systemen i detalj (läs filen för det system du ändrar, och uppdatera den där
 - `docs/system/besattning.md`: Skadekontrollen (läckor, avdelningar, länspumpar, reparation, belastning), Radion och telegrammen, Rapporten till staben, Huvudstaben,
   Slutrapportens samband, Radiospaning, Kärnvapenrådet, Starpom, Mässen och kortspelet, Hytten som utloggning och vilan, Trim och flytkraft, Lutningen (stampvinkeln), Back i maskin,
   Trimmaren, Besättningen under jakt, Fråga en gång
-- `docs/system/vyer.md`: Huvudskärmen, Loggboken, Loggen, Översikten, Sjökortet, Sonarvyn, Huvudraden och sjögången, Ubåten, Djupprofilen, Centralen, Hytten i webbklienten, Systemtavlan
+- `docs/system/vyer.md`: Huvudskärmen, Loggboken, Loggen, Översikten, Sjökortet, Sonarvyn, Huvudraden och sjögången, Ubåten, Djupprofilen, Centralen, Hytten i webbklienten, Världskartan, Systemtavlan
 - `docs/system/granssnitt.md`: Huvudmenyn, Ljud
 
 Avslagna förslag (föreslå inte igen): tal på Linux (piper/espeak-ng), animering på sjökortet, bilder i
@@ -280,8 +284,8 @@ moral; starpom räcker), scenarierna Haveri (K-19), Räddningen, Spaningen och A
 kriser, svårighet via besättningens kunskap, ljuskulor, undervattenstelefon i fler scenarier,
 primärkrets och strålningsdos, nödutrymning, tjänsteblad (spelade uppdrag sparade mellan körningar), luften som system (syre, regenereringspatroner), huvudbarlast och hydraulik som system, tröghets- och
 radionavigering i Arktis. Riktlinje: realismen ligger hos besättningen (rapporter, förslag, fel som
-märks), högst en ny order per system, inga nya vyer (översikten, 2026-11-24, är undantaget: den samlar
-de andra; se `docs/IDEER.md`).
+märks), högst en ny order per system, inga nya vyer (undantagen: översikten, 2026-11-24, som samlar
+de andra, se `docs/IDEER.md`, och världskartan i webbklienten, kaptenens ja 2026-12-22; `ui/` får den inte).
 
 Idéer som inte är beställda: `docs/IDEER.md`. Konkreta öppna uppgifter (köra om, prova för hand,
 utreda, beslut som väntar): `docs/TODO.md`. Stryk det som blir gjort där. Det som gjorts står i

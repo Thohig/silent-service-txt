@@ -1,7 +1,7 @@
 // Spelet som klienten ser det: hälsningen, läget och vyerna ur serverns sändningar (som sim/remote.py PushGame).
 import type {
-  ChartView, GameEnded, HeardContact, OverviewView, OwnSoundMade, PeriscopePicture, ProfileView, RoomsView,
-  ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, TimeScaleChanged,
+  ChartView, GameEnded, HeardContact, OverviewView, MapBoat, OwnSoundMade, PeriscopePicture, ProfileView, RoomsView,
+  ReportDelivered, SonarView, SoundHeard, StatusSnapshot, SystemsView, TimeScaleChanged, WorldMapView,
 } from "./kontrakt";
 import type { Kortfil } from "./kortfil";
 import { ChartTable, type ChartPacket, ProfileTable, type ProfilePacket, SonarTable, type SonarPacket } from "./tabeller";
@@ -52,6 +52,8 @@ export interface Vyer {
   heard: HeardContact[];
   /** Rummet kaptenen är i och skenen på båtremsan (R1); saknas från en äldre server. */
   rooms: RoomsView;
+  /** Världskartan (V3): bara i världen, och bara när den ändrats, som ren JSON utan `_typ`. */
+  world_map: Omit<WorldMapView, "_typ" | "boats"> & { boats: Omit<MapBoat, "_typ">[] };
 }
 
 export type Handelse = ReportDelivered | SoundHeard | OwnSoundMade | TimeScaleChanged | GameEnded;

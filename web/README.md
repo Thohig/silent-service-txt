@@ -80,9 +80,9 @@ adressen går före, och på localhost ansluter sidan till `ws://localhost:8802/
 Sidan sparar platsen i rummet och spelarens nyckel i världen (per server), inställningarna och färgerna i
 `localStorage`, och inget annat.
 
-**Telefoner** (MV1, 2026-12-23; planens beslut 8): `telefon.ts` avgör när sidan läses in om det är en telefon (pekskärm och en
+**Telefoner** (MV1–MV3, 2026-12-23; planens beslut 8): `telefon.ts` avgör när sidan läses in om det är en telefon (pekskärm och en
 kort sida under 500 px, eller pekskärm utan mus, så att också en platta får den), och `main.ts` gör då `mobil/skarm.ts` (`Mobilskarm`) i stället för `Spelskarm`, med samma
-förbindelse, sändningar och order. Datorns vy är orörd, också i ett litet fönster. Se `docs/system/vyer.md`, Mobilvyn.
+förbindelse, sändningar och order. Datorns vy är orörd, också i ett litet fönster, och alla datorns vyer finns på telefonen. Se `docs/system/vyer.md`, Mobilvyn.
 
 **Avbrott** (`anslutning.ts`): har klienten en gång varit inne försöker den så länge det behövs, efter 1, 2, 4, 8, 15 och 30 s.
 Tänds skärmen eller kommer nätet tillbaka (`Klient.vakna`) försöker den genast, högst var 8:e sekund (servern tar emot 10
@@ -143,7 +143,7 @@ Det som ska vara sant innan klienten tar startsidan (M8, bytet), mätt med Playw
 `tester.yml` (jobbet `e2e`, ett jobb per webbläsare: Chromium, Firefox och WebKit; `npm run e2e -- --project=webkit`).
 Mobilvyn provas i fyra projekt till med pekskärm i telefonstorlek (`telefon-chromium`, `telefon-webkit` och `-liggande` av båda;
 `e2e/mobil.spec.ts`), i samma jobb som sin webbläsare. Avbrottet mitt i en jakt går mot en egen server (`e2e/jaktserver.py`) genom en
-ledning som provet kan bryta, laga och frysa (`e2e/ledning.ts`). En emulerad telefon är ingen riktig telefon: tangentbordet,
+ledning som provet kan bryta, laga och frysa (`e2e/ledning.ts`). Världskartan (V3) prövas mot en inspelad värld (`e2e/fejkvarld.ts`), i e2e och i bilderna. En emulerad telefon är ingen riktig telefon: tangentbordet,
 urtaget och en app i bakgrunden provas för hand (`docs/TODO.md`).
 Servern och rummen (`duell.spec.ts`, `varlden.spec.ts`) provas bara i Chromium, resten i alla tre.
 
@@ -194,6 +194,19 @@ ny webbläsarprofil utan cache). Siffrorna på Pages står under tabellen (8.6).
 
 Målet < 1 MB för klienten utan workern håller provet (`expect`). Firefox gick inte att starta lokalt (Playwrights
 Firefox på den här Macen: "Could not find profile folder"); den mäts i Actions.
+
+**Ensamspelet på en telefon** (MV3, provet "ensamspelets starttid och minne" i `mobil.spec.ts`, som skriver siffrorna). Mätt
+2026-12-23 i Actions, två körningar, stående och liggande, i emulerad telefon: datorns processor, nät och minne. Tiderna är ett golv, inte
+vad en riktig telefon tar; det provas för hand (`docs/TODO.md`).
+
+| | Chromium | WebKit |
+|---|---|---|
+| ordern på fjärrskrivaren | 2,9–5,6 s | 3,6–6,6 s |
+| befälet: `kuba` / `konvoj-kort` / `krig-kort` | 5–15 / 18–20 / 20–23 s | 14–17 / 19–22 / 10–25 s |
+| Pythons minne (WebAssembly), vid befälet och efter 6 min speltid | 44 MB | 44 MB |
+| hinner den med 10×, kaptenens högsta takt? | ja | ja |
+
+Klienten utan workern är nu 0,99 MB på disk (världskartan och mobilvyerna): nästan hela målet är förbrukat.
 
 **På Pages** (8.6, `node mat_pages.mjs [adress] [--webblasare chromium,webkit] [--varv 3]` i `web/client/`). Mätt
 2026-12-20 mot startsidan (utlagd från `a4b6ac4`), från Sverige över fast bredband, tre kalla varv (ny profil) och ett

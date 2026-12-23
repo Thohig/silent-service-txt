@@ -163,6 +163,7 @@ export class Klient {
   }
 
   start(fel: string | null = null): void {
+    this.skarm?.stoppa();
     this.m.kropp.classList.remove("rott");
     this.menyn?.stopp();
     this.stangSpeletsLjud();
@@ -222,6 +223,7 @@ export class Klient {
     const avbryt = el("button", "liten", "Tillbaka till menyn");
     avbryt.addEventListener("click", () => { this.anslutning?.stang(); this.anslutning = null; this.start(); });
     this.root.replaceChildren(el("div", "laddar", status, avbryt));
+    this.skarm?.stoppa();
     this.skarm = null;
     return status;
   }
@@ -317,6 +319,7 @@ export class Klient {
       const framme = this.pavag;                   // hälsningen efter en överfart (7.7): nästa område, en ny skärm
       this.pavag = false;
       if (framme) {
+        this.skarm?.stoppa();
         this.skarm = null;
       }
       if (!this.skarm) {

@@ -15,6 +15,7 @@ och botarna: inget lösenord, ingen kryptering. Servern hos Hetzner tar samma ru
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import queue
 import secrets
@@ -132,6 +133,7 @@ class Seat:
         self.starpom_t: int | None = None   # speltiden när starpom tog befälet (båten som kaptenen lämnat)
         self._sent_v: list | None = None
         self._sent_seats: list | None = None
+        self._sent_map = None                   # världskartan som den senast skickades (V3)
         self._views_t = -1e9
         self.fixed: chartfile.FixedChart | None = None      # områdets fasta kort som anslutningen redan har (7.5)
         self._items = ChartItems()
@@ -200,7 +202,7 @@ class Seat:
             self.starpom_t = None
             if not game.over:
                 game.command(CAPTAIN_TAKES)
-        self._sent_v = self._sent_seats = None
+        self._sent_v = self._sent_seats = self._sent_map = None
         self._views_t = -1e9
         self.fixed = chartfile.for_game(chart, game)
         self._items = ChartItems(self.fixed)
@@ -248,6 +250,12 @@ class Seat:
             views["chart"] = self._items.pack(views["chart"])
             views["sonar"] = self._sonar.pack(views["sonar"])
             views["profile"] = self._profile.pack(views["profile"])
+            # världskartan (V3) ändras sällan: med bara när den gjort det, och aldrig utanför världen. Som ren JSON: en sida
+            # som laddades före den känner inte klassen, och PROTOCOL står
+            world = views.pop("world_map")
+            if world is not None and world != self._sent_map:
+                self._sent_map = world
+                views["world_map"] = dataclasses.asdict(world)
             self._sent_v, self._views_t = v, now
         state = {**self.host.state(), "room_scale": self.room.scale(), "seats": seats,
                  **({"tak": self.room.world_cap} if self.room.world_cap is not None else {})}

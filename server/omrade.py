@@ -568,7 +568,8 @@ class Area:
     @staticmethod
     def _orders(msg: dict) -> dict:
         """Det i världens läge som ändrar havet, för rummet och dess journal."""
-        return {**{k: msg[k] for k in ("lage", "steg", "nyheter", "slut_w", "slut_nara")}, "namn": list(msg.get("namn") or ())}
+        return {**{k: msg[k] for k in ("lage", "steg", "nyheter", "slut_w", "slut_nara")}, "namn": list(msg.get("namn") or ()),
+                "kamrater": list(msg.get("kamrater") or ())}
 
     def world_state(self, msg: dict) -> list[tuple[int, str, str]]:
         """Ordern `varlden`: hela läget. Samma eller äldre `rev` gör inget, utom att namnen i de andra haven kan vara nya. Är det en ny värld (`nummer`) hör havet till den
@@ -578,7 +579,7 @@ class Area:
                 if msg["rev"] == self.next_world["rev"]:        # samma nya värld, som gått vidare medan de här spelar klart:
                     self.next_world = msg                       # havet byggs på dess dag när de är färdiga
             elif self.world is not None and msg["rev"] == self.world["rev"] and \
-                    msg.get("namn") != self.world.get("namn"):
+                    any(msg.get(k) != self.world.get(k) for k in ("namn", "kamrater")):
                 self.world = msg
                 self.room.world_state(self._orders(msg))
             return []
@@ -2028,7 +2029,8 @@ class Areas:
         ett slutat hav med kaptener kvar senast börjar om; `nasta`: hur en ny värld börjar ({datum, lage}). Ur läget bredvid sparfilen (`Area.summary`), utan att öppna området. Inga spelare och inga nycklar.
         `varlden` (V1, `WorldState.status`): den gemensamma världens nummer, datum och läge, om den snart är slut och hur den
         förra slutade. `gammal_varld`: kaptenerna i havet spelar klart den förra världen, och ingen annan släpps in.
-        Ett stängt hav har världens läge; hör det till en värld som är slut är det tomt (`ny`)."""
+        Ett stängt hav har världens läge; hör det till en värld som är slut är det tomt (`ny`).
+        `batar` och `pa_vag` (V3, `WorldState.map_boats`): båtarnas namn per hav och på väg, till menyns världskarta."""
         from sim.epok import EPOCH_AREAS, next_start
         out = []
         for key in world_areas():
@@ -2070,8 +2072,14 @@ class Areas:
                 if world is None:
                     row["datum"] = sea_date(key, 0)
             out.append(row)
-        return {"omraden": out, "kaptener": self.boats(), "max": self.max_boats,
-                **({"varlden": self.world.status()} if self.world is not None else {})}
+        if self.world is None:
+            return {"omraden": out, "kaptener": self.boats(), "max": self.max_boats}
+        seas, sailing = self.world.map_boats()          # världskartan (V3): ur det lobbyn redan vet, inget hav öppnas
+        for row in out:
+            if row["nyckel"] in seas:
+                row["batar"] = seas[row["nyckel"]]
+        return {"omraden": out, "kaptener": self.boats(), "max": self.max_boats, "varlden": self.world.status(),
+                "pa_vag": sailing}
 
     def health(self) -> dict[str, Any]:
         live = [p for p in self.open.values() if not p.done.is_set()]

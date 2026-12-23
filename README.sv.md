@@ -21,12 +21,12 @@ uppdragen hämtar ungefär 9 MB till (Python och numpy, som räknar i webbläsar
 - **Tangenter:** `Tab` förstorar nästa panel, `Esc` går till centralen, pilarna går i båten när orderraden är tom, och `ctrl+l` slår av och på ljudet. Under ett uppdrag frågar
   sidan innan fliken stängs.
 - **Skärm:** texten följer webbläsarens förstoring (`ctrl` eller `cmd` med `+`/`-`/`0`).
-- **På telefonen:** samma sida och samma spel, i en egen vy med flikar längst ned: Läget (loggen och skrivna order), Styr,
+- **På telefonen:** samma sida och samma spel, i en egen vy med flikar längst ned: Läget (loggen och skrivna order), Centralen (sonarn, periskopet, ubåten, avdelningarna och världskartan), Styr,
   Karta, Kontakter och Hytten. Kurs, fart, djup och befäl står alltid överst, och besättningens frågor med Ja och Nej syns
   under alla flikar. Dra visaren på gyrot eller djupmätaren och tryck Ge order. Sjökortet dras med ett finger och förstoras med
   två. Eld, salva, kärnladdning och nödblåsning skrivs alltid. Släcks skärmen eller byter ni app tar starpom befälet i havet på
-  servern; när ni kommer tillbaka är ni ombord igen, och `jag har befälet` tar tillbaka det. Sonarns vattenfall, utsikten, ubåten och rummen finns än så
-  länge bara på datorn.
+  servern; när ni kommer tillbaka är ni ombord igen, och `jag har befälet` tar tillbaka det. I utsikten vrider ni periskopet genom att dra i bilden, och
+  i sonarn drar ni en bäring och får veta vem som hörs där. I mässen trycker ni på ett kort för att lägga det.
 - **Direkt till ett scenario:** lägg till `?scenario=kuba-kort` i adressen, och `&seed=4` för ett
   reproducerbart frö. Scenarierna: kuba, kuba-kort, jagad, jagad-kort, sundet, sundet-in, sundet-ut,
   clyde, clyde-in, konvoj, konvoj-kort, konvoj-mot, arktis, arktis-kort, duell, duell-kort, duell-torped,
@@ -78,6 +78,9 @@ får du order till nästa, och med `begär norska havet` (clyde, karibien, baren
 Navigatören föreslår kursen mot kanten, och där `överfart`. Är passet på vägen bevakat frågar starpom en gång: djupt och
 långsamt, eller fort. Medan båten går är du i hytten, en till två minuter, och starpom väcker dig med en lägesrapport när
 ni är framme. Hördes ni i passet är fienden beredd. Är havet fullt väntar båten vid kanten.
+
+**Världskartan:** `världskartan` visar de fyra haven, vägarna och var våra andra båtar är. Den ligger också på skrivbordet i hytten
+och överst under VÄRLDEN i menyn. Ombord vet kartan bara det staben hunnit säga er i order och telegram, och den skriver när.
 
 **Uppdragen:** du får en order när du går in, och staben ger en ny när den är klar: spana, fotografera, följ ett fartyg eller bevaka
 en post, och i krig också anfall. Är du ensam i havet kan du be om en själv: `begär uppdrag`, eller `begär uppdrag spaning`.

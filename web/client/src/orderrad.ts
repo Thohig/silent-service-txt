@@ -23,6 +23,7 @@ export type Eget =
 const VYORD = new Map<string, string>();
 for (const v of ORD.vyer) for (const w of v.ord) VYORD.set(w, v.namn ?? v.ord[0]!);
 for (const [w, n] of Object.entries(PANELORD)) VYORD.set(w, n);
+for (const w of ORD.varldskarta.ord) VYORD.set(w, ORD.varldskarta.namn);
 
 /** Klientens eget ord, eller null: en order till båten. */
 export function egetOrd(text: string): Eget | null {
