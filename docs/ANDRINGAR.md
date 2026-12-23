@@ -3,6 +3,23 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Djupförslagen håller sig ovanför botten: starpom, vakthavande och trimmaren, och radion
+
+- **Felet:** tre förslag hade fast djup, också på grunt vatten: starpoms `djup 150` efter kärnvapenrådet, vakthavandes `djup 40` i
+  väntan på mörkret och trimmarens `djup 25` när sjön suger. Radions `djup 100` efter en sänd rapport rättades 2026-12-22
+  (`_leave_advice`); den lösningen gäller, molnets egen (`_suggest_leave`) togs inte in.
+- **I spel:** alla fyra går högst så djupt som navigatören går med på (`Station.dive_depth`), och tiger när vi redan är på väg minst
+  lika djupt. Starpom säger "gå djupt" bara om 150 meter, annars "gå ned". Är det för grunt säger starpom och vakthavande inget, och
+  trimmaren föreslår högsta farten som hjälper rodren (upp till 7 knop).
+- **Radion** föreslår inte längre `djup 100` när kaptenen redan beordrat djupare, och på för grunt vatten inte en fart vi redan gör.
+  "Under skiktet" säger han inte där det inte finns något skikt (under isen).
+- **Oförändrade med fast djup:** isens 60 m (under kölarna, grundare vore farligt; botten i Arktis och Barents ligger under 800 m),
+  övningens steg (övningsområdet är över 450 m djupt) och de som bara tar oss uppåt.
+- **Var:** `sim/stations/council.py`, `sim/war.py` (`AWAY`), `stations/daylight.py`, `stations/trim.py`, `radio/station.py`.
+  Tester: `tests/test_djupforslag.py`, `tests/test_clyde_varld.py`.
+- **Kalibrering:** fingeravtrycket är oförändrat i alla scenarier (2 frön, 30 min): inget av råden ändras
+  där. Världens hav på servern är inte mätta.
+
 ## 2026-12-23 – 9.2: rättelser efter granskningen
 
 - **Den första ordern** är aldrig ett anfall, också när båten går in strax före ett sambandstillfälle, och ingen styrka läggs ut

@@ -26,7 +26,7 @@ from ..events import CouncilHeld
 from ..orders import CommandSpec, Order
 from ..reports import Quality
 from ..systems import DANGER, INFO, OK, WARN, Gauge
-from ..war import WarAssessment, assess, held_down, starpom_vote, zampolit_vote
+from ..war import AWAY, AWAY_DEPTH, WarAssessment, assess, held_down, starpom_vote, zampolit_vote
 from .base import Station
 
 GATHER_S = 30                # zampoliten och starpom kommer till centralen
@@ -129,7 +129,7 @@ PHRASES = {
     "council.expired": lambda d: "Torped. Tiden för nycklarna har gått ut. Kärnladdningen är säkrad igen.",
     "council.suggest": lambda d: "Kapten, starpom. I stället: "
     + ("sänd en kort rapport och fråga staben." if d["why"] == "ask_staff"
-       else f"gå djupt och bryt kontakten, {d['order']}."),
+       else f"gå {'djupt' if d['order'] == AWAY else 'ned'} och bryt kontakten, {d['order']}."),
 }
 phrases.register(PHRASES)
 
@@ -337,9 +337,15 @@ class NuclearCouncil(Station):
         if not s.yes and s.suggest:
             from .starpom import FirstOfficer
             fo = self.game.station(FirstOfficer)
-            if fo is not None:
-                fo.suggest("council_instead", "council.suggest", {"why": s.why},
-                           order=s.suggest, cooldown=60)
+            if fo is None:
+                return
+            order = s.suggest
+            if order == AWAY:
+                depth = fo.dive_depth(AWAY_DEPTH)       # navigatörens gräns: botten, skrovet
+                if depth is None or depth <= self.own.state.ordered_depth:
+                    return                              # för grunt, eller redan så djupt
+                order = f"djup {depth}"
+            fo.suggest("council_instead", "council.suggest", {"why": s.why}, order=order, cooldown=60)
 
     # --- systemtavlan ---------------------------------------------------------------
     def system_items(self) -> list:

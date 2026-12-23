@@ -529,15 +529,30 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     def _leave_advice(self) -> None:
         """Rapporten är sänd: lämna platsen, så djupt botten och skrovet tillåter, och inte fortare än utan kavitation.
         Går det inte att komma under periskopdjup blir det bara farten. (clyde-varld frö 8: "djup 100" över 50 m,
-        på grund 37 s efter ja.)"""
-        depth = self.dive_depth(LEAVE_DEPTH)
+        på grund 37 s efter ja.) Är vi redan på väg djupare än så, eller ger farten inget mer, föreslår han inget."""
+        depth, st = self.dive_depth(LEAVE_DEPTH), self.own.state
+        if st.ordered_depth > (depth or PERISCOPE_DEPTH):
+            return
         kn = LEAVE_KN if self.own.sys.propulsion == "turbine" else 4
         kn = min(kn, int(acoustics.cavitation_speed(depth or PERISCOPE_DEPTH)))
+        if depth is None and kn <= st.ordered_speed:
+            return
         data = {"depth": depth, "speed": kn}
         if depth != LEAVE_DEPTH:
             data["shallow"] = True
+        elif not self._layer_above(depth):
+            data["no_layer"] = True         # under isen: inget skikt att gå under
         self.suggest("leave", "radio.suggest.leave", data,
                      order=f"fart {kn}" if depth is None else f"djup {depth}, fart {kn}", cooldown=0)
+
+    def _layer_above(self, depth: int) -> bool:
+        """Kommer vi under språngskiktet, som sonar mätt det?"""
+        from ..sonar_room import SonarRoom
+        try:
+            layer = self.game.station(SonarRoom).layer_depth()
+        except KeyError:
+            return False
+        return layer is not None and depth > layer
 
     def update(self) -> None:
         if self.moscow_t is not None and self._awake_t is not None and self.now > self._awake_t + 1:

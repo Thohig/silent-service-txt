@@ -125,10 +125,11 @@ class LightWatch(Station):
             if m <= SOON_S // 60 and self._once("sunset_soon", day):
                 self.say("light.sunset_soon", {"minutes": m})
             own = self.own
-            if own.surfaced and self.game.knowledge.threat_held():
+            if own.surfaced and self.game.knowledge.threat_held() and \
+                    (d := self.dive_depth(WAIT_DARK_DEPTH)) is not None and d > own.state.ordered_depth:
                 self.suggest("wait_dark", "light.suggest.wait_dark",
-                             {"minutes": m, "depth": WAIT_DARK_DEPTH},
-                             order=f"djup {WAIT_DARK_DEPTH}", cooldown=3600)
+                             {"minutes": m, "depth": d},
+                             order=f"djup {d}", cooldown=3600)
         else:
             m = self._minutes_until(alm, True, SOON_S)
             if m is not None and self._once("sunrise_soon", day):

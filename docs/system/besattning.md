@@ -132,7 +132,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - **Rösterna** (fasta regler, ingen slump): förbud ⇒ båda nej; tillstånd ⇒ båda ja. Zampoliten: ja med
     uppfyllt villkor eller utan order vid skarpt angrepp med minst god kvalitet. Starpom (Archipovs plats):
     villkoret bara med säker kvalitet; utan order bara om angreppet är säkert, staben avskuren och skrovet
-    skadat (B-59-regeln); annars nej, och han föreslår `djup 150` eller `sänd kort rapport` (aldrig att skjuta).
+    skadat (B-59-regeln); annars nej, och han föreslår `djup 150` (högst navigatörens gräns, inget på för grunt vatten) eller `sänd kort rapport` (aldrig att skjuta).
   - **Rådet** (KV4, `stations/council.py`, `NuclearCouncil`, roll `Role.ZAMPOLIT`, Gromov, kapten 3:e rang):
     `kärnvapenråd` (även `förbered kärnladdningen`) kräver T-5 i en tub. Zampoliten och starpom svarar efter
     30 s med bedömningen och skälen; torpedrummet ger beskedet 10 s senare. Tre nycklar ⇒ skarp i 10 min
@@ -375,7 +375,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   Sjön suger (`_heave_advice`, V3 2026-11-19): trimmaren ser djupmätaren slå i takt med sjön
   (`OwnShip.heave_amp_m`, egna instrument) och räknar om utslaget till det beordrade djupet på väg upp
   (`heave_depth_f`). Blir marginalen mellan kölen och 13 m (`BROACH_DEPTH_M`, tornet i ytan) under 1 m föreslår
-  han minsta fart upp till 7 kn som räcker (`heave_speed_f`), annars `djup 25` (`trim.heave`, larmförslag, god,
+  han minsta fart upp till 7 kn som räcker (`heave_speed_f`), annars `djup 25`, på för grunt vatten högsta farten som hjälper (`trim.heave`, larmförslag, god,
   spärr 10 min; inte på väg upp till beordrat ytläge). Panelen TRIM visar "Sjön suger: djupet slår N m" från
   0,5 m, varning när tornet är nära ytan. Bryter tornet ändå ytan larmar centralen (`broach`, via maskins larmkö;
   inte på väg upp till ytläge, men tornet syns).

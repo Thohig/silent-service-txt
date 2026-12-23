@@ -219,7 +219,7 @@ def test_no_order_and_no_attack_both_refuse_and_starpom_suggests_another_way():
     for _ in range(30):
         g.tick()
     sug = [r for r in reports if r.kind == "suggest" and r.type == "council.suggest"]
-    assert sug and "skjut" not in sug[-1].data["order"] and "salva" not in sug[-1].data["order"]
+    assert sug and sug[-1].data["order"] == "djup 150"           # djupt vatten, och aldrig att skjuta
 
 
 def test_sure_attack_cut_off_turns_all_keys_for_a_while():

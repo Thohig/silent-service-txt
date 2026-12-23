@@ -12,12 +12,14 @@ from sim.area import CLYDE, Calendar, Event
 from sim.campaign import ASSIGNABLE, WorldTheatre
 from sim.enemy import DestroyerAI
 from sim.entities import Emission
+from sim.events import ReportDelivered
 from sim.game import Game
 from sim.geo import distance
 from sim.goals import PeaceBroken
 from sim.harbor import HarborDefense, PatrolBoatAI
 from sim.scenario import SCENARIOS, build_scenario
 from sim.scenario.varld import WORLD_SCENARIOS, build_world, world_patrol_room
+from sim.stations.navigation import NavigationStation
 
 DAY = 24 * 3600
 STEP = 10
@@ -329,3 +331,45 @@ def test_a_night_in_the_clyde_world_brings_contacts_and_a_polaris_boat(seed):
         if v.kind in ("patrol", "destroyer") and not v.sunk:
             assert sb.depth_at(v.state.x, v.state.y) > -5.0 or not th._inside(v.state.x, v.state.y, 0.0), \
                 f"frö {seed}: {v.id} på land"
+
+
+def _shallow(g: Game, lo: float, hi: float) -> None:
+    """Lägg båten på periskopdjup där navigatören går med på lo–hi meter, ur kortet (och besticket där båten är)."""
+    nav, st, sb = g.station(NavigationStation), g.boat.state, g.world.env.seabed
+    st.depth = st.ordered_depth = 17.0
+    st.speed = st.ordered_speed = 2.0
+    for i in range(4, 80):
+        for j in range(4, 80):
+            x, y = i * g.world.size_nm / 84, j * g.world.size_nm / 84
+            if sb.depth_at(x, y) < 45.0:
+                continue
+            st.x, st.y = nav.est_x, nav.est_y = x, y
+            limit = nav.depth_limit()
+            if limit is not None and lo <= limit <= hi:
+                return
+    raise AssertionError("inget sådant vatten i Clyde")
+
+
+def _leave_after_report(g: Game):
+    """Sänd den korta rapporten; radions förslag att lämna platsen, eller None."""
+    log: list = []
+    g.bus.subscribe(ReportDelivered, lambda e: log.append(e.report))
+    g.command("sänd kort rapport")
+    for _ in range(90):
+        g.tick()
+    assert any(r.type == "radio.sent" for r in log)
+    return next((r for r in log if r.type == "radio.suggest.leave"), None)
+
+
+def test_the_radio_never_sends_us_into_the_bottom_after_the_report():
+    """Frö 8 (botkaptenen, M10.1): "djup 100, fart 4" på 50 m vatten, och 37 s efter ja gick båten på grund."""
+    g = _game(8)
+    _shallow(g, 18, 30)                       # under antenndjupet kommer vi inte: bara farten
+    r = _leave_after_report(g)
+    assert r is not None and r.data["depth"] is None
+    assert r.data["order"].startswith("fart ") and "djup" not in r.data["order"]
+    assert "skiktet" not in r.text and "inte djupare än periskopdjup" in r.text and "скачка" not in r.speech
+    g.command("ja")
+    for _ in range(120):
+        g.tick()
+    assert g.boat.state.depth < 20.0 and not g.over

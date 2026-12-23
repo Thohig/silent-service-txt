@@ -49,6 +49,7 @@ HEAVE_SHOW_M = 0.5             # så stort utslag visas på tavlan
 HEAVE_SENSE_M = 0.05           # mindre utslag än så syns inte på djupmätaren
 HEAVE_MARGIN_M = 1.0           # marginal till ytan som räcker
 HEAVE_MAX_KN = 7               # fortare går inte med masten uppe
+DIVING_M = 2.0                 # så mycket kvar till det beordrade djupet: vi är på väg ned
 HEAVE_SAFE_DEPTH = 25
 HEAVE_EVERY_S = 600
 CARRY_EVERY_S = 300            # förslaget om fart när rodren inte bär vikten, högst så ofta
@@ -434,9 +435,19 @@ class TrimStation(Station):
         speed = next((v for v in range(max(int(st.speed) + 1, 3), top + 1)
                       if target - amp_t * heave_speed_f(v) / now_f - BROACH_DEPTH_M >= HEAVE_MARGIN_M),
                      None)
-        data = {"amp": amp_t, "speed": speed, "depth": HEAVE_SAFE_DEPTH}
+        depth = HEAVE_SAFE_DEPTH
+        if speed is None:
+            depth = self.dive_depth(HEAVE_SAFE_DEPTH)
+            if depth is None or depth <= st.ordered_depth:
+                if st.ordered_depth - st.depth > DIVING_M:
+                    return                  # på väg ned dit det går
+                # för grunt för att gå djupare: farten som finns hjälper rodren något
+                speed = top
+                if speed <= st.ordered_speed:
+                    return
+        data = {"amp": amp_t, "speed": speed, "depth": depth}
         self.suggest("heave", "trim.heave", data,
-                     order=f"fart {speed}" if speed else f"djup {HEAVE_SAFE_DEPTH}",
+                     order=f"fart {speed}" if speed else f"djup {depth}",
                      cooldown=HEAVE_EVERY_S, quality=Quality.GOD, alarm=True)
 
     def idle_proposals(self) -> list[Proposal]:
