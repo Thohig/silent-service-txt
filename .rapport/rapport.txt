@@ -1,0 +1,167 @@
+
+=== haven: 180 spel
+
+## larm råd_vänds: 7 i 7 spel: bjorno fred borta 91, bjorno kris borta 91, nord3 fred slump 91, nord3 krig ja 91, nord3 krig slump 91, nord3 kris ja 91, nord3 kris slump 91
+   3× nav.suggest.resume (djup 17 ⇒ 60), 9 min senare nav.suggest.up 'ytläge'
+   2× OWN-2: plot.suggest (kurs 73 ⇒ 13), 0 min senare passage.suggest.course 'kurs 073'
+   2× nav.suggest.up (djup 40 ⇒ 17), 0 min senare nav.suggest.task_dive 'djup 60'
+   sammanhang (bjorno fred borta 91 21:53:04):
+     21:50:46 sonar.classified: S-1 klassas som ytfartyg.
+     21:51:33 sonar.bearing: S-1, bäring 124, svag signal, bäringen drar vänster.
+     21:52:35 plot.suggest: Kapten, plottet. Lösningen på S-1 är dålig, på rak kurs får vi inget avstånd. Föreslår kursändring till 013. [ja: kurs 013]
+     21:52:55 order.executing: Verkställer: kurs 013.
+     21:52:57 nav.course.ack: Jest, kurs 013.
+     21:53:04 passage.suggest.course: Kapten, navigatören. Tillbaka på vår väg. Vägen till Barents hav går ut vid östra kanten, 15,7 sjömil bort. Föreslår kurs 073. [ja: kurs 073
+
+## larm stilla: 5 i 5 spel: clyde fred ja 92, clyde krig ja 91, clyde krig ja 92, clyde kris borta 91, clyde kris ja 92
+   3× still på 60 m i 10 min, beordrad fart 0, uppdrag fyrar, rapport
+   1× still på 40 m i 10 min, beordrad fart 0, uppdrag fyrar, rapport
+   1× OWN13: still på 100 m i 10 min, beordrad fart 0, uppdrag fyrar, rapport
+   sammanhang (clyde kris ja 92 21:14:40):
+     21:07:25 order.executing: Verkställer: trimma.
+     21:07:29 trim.ack: Jest, trimmar. Pumpar in 1,2 ton.
+     21:08:12 sonar.lost: Kapten, sonar. Har tappat S-1, sista bäring 192.
+     21:08:41 trim.done: Båten är trimmad, pumparna stoppade.
+     21:08:51 sonar.lost: Kapten, sonar. Har tappat S-2, sista bäring 177.
+     21:09:22 sonar.lost: Kapten, sonar. Har tappat S-3, sista bäring 005.
+
+## larm råd_mot_varandra: 4 i 4 spel: bjorno fred borta 91, bjorno kris borta 91, nord3 krig ja 91, nord3 kris ja 91
+   2× OWN-2: plot.suggest 'kurs 013' och 29 s senare passage.suggest.course 'kurs 073'
+   2× nav.suggest.up 'periskopdjup' och 52 s senare nav.suggest.task_dive 'djup 60'
+   sammanhang (bjorno fred borta 91 21:53:04):
+     21:50:46 sonar.classified: S-1 klassas som ytfartyg.
+     21:51:33 sonar.bearing: S-1, bäring 124, svag signal, bäringen drar vänster.
+     21:52:35 plot.suggest: Kapten, plottet. Lösningen på S-1 är dålig, på rak kurs får vi inget avstånd. Föreslår kursändring till 013. [ja: kurs 013]
+     21:52:55 order.executing: Verkställer: kurs 013.
+     21:52:57 nav.course.ack: Jest, kurs 013.
+     21:53:04 passage.suggest.course: Kapten, navigatören. Tillbaka på vår väg. Vägen till Barents hav går ut vid östra kanten, 15,7 sjömil bort. Föreslår kurs 073. [ja: kurs 073
+
+## larm fara_utan_råd: 2 i 2 spel: clyde krig borta 92, clyde kris borta 92
+   1× OWN14: jagare, inget råd på 61 s (djup 70, fart 8, jagade)
+   1× OWN13: jagare, inget råd på 61 s (djup 50, fart 1, inte jagade)
+   sammanhang (clyde kris borta 92 22:26:41):
+     22:23:11 sonar.ping.fast: Tovarisjtj komandir, sonar! Pingtakten från S-2 har ökat kraftigt. De har troligen kontakt med oss!
+     22:24:34 plot.maneuver: Kapten, plottet! S-3 har troligen ändrat kurs eller fart, bäringarna stämmer inte längre. Vi börjar om lösningen.
+     22:25:04 sonar.bearing: S-5, bäring 213, svag signal.
+     22:25:06 sonar.lost.many: Kapten, sonar. Har tappat S-2 (154) och S-3 (156).
+     22:26:02 sonar.regained: S-3 hörs igen, bäring 157.
+     22:26:41 sonar.bearing: S-3, bäring 148, svag signal, bäringen drar vänster.
+
+## larm samma_råd: 1 i 1 spel: norska krig borta 91
+   1× OWN37: nav.suggest.attack 'anfall S-2' 5 gånger på 56 min, ja varje gång
+   sammanhang (norska krig borta 91 20:19:02):
+     20:12:57 sonar.convoy.lost: Kapten, sonar. Har tappat konvojen, sista bäring 071.
+     20:13:03 sonar.suggest.astern_lost: Kapten, sonar. S-2 ligger akterut nu, sista bäringen 078, där skymmer skrovet och skruven. Föreslår kurs 168, så hör vi den igen. [ja: kurs 
+     20:13:23 order.executing: Verkställer: kurs 168.
+     20:13:26 nav.course.ack: Jest, kurs 168.
+     20:14:34 nav.course.done: Kapten, kurs 168 påkommen.
+     20:19:02 nav.suggest.attack: Kapten, navigatören. Plottet har konvojen på kurs 162, och vi ligger framför. Föreslår att vi går till skjutläge vid sidan av dess väg, mot 
+
+## utfall
+   clyde fred borta {'pågår': 2}
+   clyde fred nej {'pågår': 2}
+   clyde fred slump {'pågår': 2}
+   karibien fred borta {'pågår': 2}
+   norska fred nej {'pågår': 2}
+   norska fred slump {'pågår': 2}
+   karibien fred nej {'pågår': 2}
+   karibien fred slump {'pågår': 2}
+   bjorno fred borta {'pågår': 2}
+   nord3 fred ja {'pågår': 2}
+   nord3 fred passiv {'pågår': 2}
+   bjorno fred ja {'pågår': 2}
+   bjorno fred passiv {'pågår': 2}
+   giuk fred ja  {'pågår': 2}
+   giuk fred passiv {'pågår': 2}
+   clyde kris ja {'pågår': 2}
+   clyde kris passiv {'pågår': 2}
+   norska kris borta {'pågår': 2}
+   norska kris ja {'pågår': 2}
+   norska kris passiv {'pågår': 2}
+   karibien kris ja {'pågår': 2}
+   karibien kris passiv {'pågår': 2}
+   nord3 kris borta {'pågår': 2}
+   giuk kris borta {'pågår': 2}
+   nord3 kris nej {'pågår': 2}
+   nord3 kris slump {'pågår': 2}
+   bjorno kris nej {'pågår': 2}
+   bjorno kris slump {'pågår': 2}
+   giuk kris nej {'pågår': 2}
+   giuk kris slump {'pågår': 2}
+   clyde krig ja {'pågår': 1, 'lost': 1}
+   clyde krig passiv {'pågår': 2}
+   norska krig borta {'pågår': 2}
+   norska krig ja {'pågår': 2}
+   norska krig passiv {'pågår': 2}
+   karibien krig ja {'pågår': 2}
+   karibien krig passiv {'pågår': 2}
+   nord3 krig borta {'pågår': 2}
+   giuk krig borta {'pågår': 2}
+   nord3 krig nej {'pågår': 2}
+   nord3 krig slump {'pågår': 2}
+   bjorno krig nej {'pågår': 2}
+   bjorno krig slump {'pågår': 2}
+   giuk krig nej {'pågår': 2}
+   giuk krig slump {'pågår': 2}
+   clyde kris borta {'pågår': 2}
+   clyde kris nej {'pågår': 2}
+   clyde kris slump {'pågår': 2}
+   karibien kris borta {'pågår': 2}
+   norska kris nej {'pågår': 2}
+   norska kris slump {'pågår': 2}
+   karibien kris nej {'pågår': 2}
+   karibien kris slump {'pågår': 2}
+   bjorno kris borta {'pågår': 2}
+   nord3 kris ja {'pågår': 2}
+   nord3 kris passiv {'pågår': 2}
+   bjorno kris ja {'pågår': 2}
+   bjorno kris passiv {'pågår': 2}
+   giuk kris ja  {'pågår': 2}
+   giuk kris passiv {'pågår': 2}
+   clyde krig borta {'pågår': 2}
+   clyde krig nej {'pågår': 2}
+   clyde krig slump {'pågår': 2}
+   karibien krig borta {'pågår': 2}
+   norska krig nej {'pågår': 2}
+   norska krig slump {'pågår': 2}
+   karibien krig nej {'pågår': 2}
+   karibien krig slump {'pågår': 2}
+   bjorno krig borta {'pågår': 2}
+   nord3 krig ja {'pågår': 2}
+   nord3 krig passiv {'pågår': 2}
+   bjorno krig ja {'pågår': 2}
+   bjorno krig passiv {'pågår': 2}
+   giuk krig ja  {'pågår': 2}
+   giuk krig passiv {'pågår': 2}
+   clyde fred ja {'pågår': 2}
+   clyde fred passiv {'pågår': 2}
+   norska fred borta {'pågår': 2}
+   norska fred ja {'pågår': 2}
+   norska fred passiv {'pågår': 2}
+   karibien fred ja {'pågår': 2}
+   karibien fred passiv {'pågår': 2}
+   nord3 fred borta {'pågår': 2}
+   giuk fred borta {'pågår': 2}
+   nord3 fred nej {'pågår': 2}
+   nord3 fred slump {'pågår': 2}
+   bjorno fred nej {'pågår': 2}
+   bjorno fred slump {'pågår': 2}
+   giuk fred nej {'pågår': 2}
+   giuk fred slump {'pågår': 2}
+
+## råden som krockar, par för par
+      4 plot.suggest > passage.suggest.course
+      4 nav.suggest.up > nav.suggest.task_dive
+      3 nav.suggest.resume > nav.suggest.up
+
+## kända fynd (`KNOWN`)
+      7 ned för radarn, upp för bandet
+      6 TMA:s kända andel säkra lösningar som är fel (CLAUDE.md, ~0,5 %)
+      6 posten: staben räknar 5 nm från sanningen, radion 3,5 efter besticket (upp till 20 min)
+      4 bombad i smygfart eller stilla utan råd
+      4 samma förslag tätt efter kaptenens nej
+      4 sökbenet eller plottets ben strax före lastens kurs
+      2 samma råd om och om igen fast kaptenen sagt ja
+      1 två girar för grundet, åt var sitt håll
+
+19 nya larm på 648 speltimmar: 0,59 per 20 h
