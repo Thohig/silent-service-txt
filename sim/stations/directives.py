@@ -1,7 +1,7 @@
 """Direktiven till starpom (H2): kaptenen säger från hytten vad patrullen ska göra, hur försiktigt och när han vill bli ringd.
 
     direktiv posten | patrullera | följ S-3 | håll undan | inget      uppgiften
-    direktiv tyst | normal | snabb                                    försiktigheten: farten (och smygmotorn)
+    direktiv tyst | normal | snabb                                    försiktigheten: farten (tyst: smygmotorn, snabbt: djupare)
     direktiv ring alltid | örlog | fara                               när starpom ringer
 
 Starpom ger vanliga order inom sitt mandat (`FirstOfficer`, `by="starpom"`), var `STEP_S`. Rådens ordning gäller: har
@@ -27,7 +27,8 @@ from ..reports import Quality
 STEP_S = 30
 AGAIN_S = 300                   # samma order igen (den gick inte att utföra) tidigast så här långt efter
 QUIET_KN, NORMAL_KN, FAST_KN = 4, 8, 14
-CAVITATION_MARGIN_KN = 1        # snabbt: så långt under farten där propellern kaviterar
+CAVITATION_MARGIN_KN = 1        # aldrig närmare farten där propellern kaviterar
+FAST_DEPTH_M = 150              # snabbt: så djupt, där propellern tål mer
 CREEP_BATTERY = 0.6             # tyst: smygmotorn när batteriet räcker
 POST_NEAR_NM = 2.0              # framme vid posten: då patrullerar vi där
 AREA_NM = 3.0                   # patrullera: så långt från mitten vänder vi
@@ -103,7 +104,7 @@ phrases.register({
         "task": {"post": "Vi går till posten.", "area": "Vi patrullerar här.", "evade": "Vi håller undan från fartygen.",
                  "follow": f"Vi följer {d.get('designation')}.", None: "Vi håller kursen vi har."},
         "care": {"quiet": "Vi går tyst.", "normal": "Vi går normal fart.",
-                 "fast": "Vi går fort, så länge propellern inte kaviterar."},
+                 "fast": "Vi går djupt och fort, så länge propellern inte kaviterar."},
         "ring": {"contacts": "Jag ringer vid varje kontakt.", "warships": "Jag ringer när vi får ett örlogsfartyg i plottet.",
                  "danger": "Jag ringer bara vid fara och när en tid i ordern går ut. Resten läggs på skrivbordet."},
     }[d["axis"]][d["value"]],
@@ -305,12 +306,15 @@ class DirectiveMixin:
         if nav.goal in ("follow", "attack", "wait", "lead", "circle") and \
                 not (d.care == "quiet" and nav.goal == "follow" and st.ordered_speed > QUIET_KN):
             return None
-        want = {"quiet": QUIET_KN, "normal": NORMAL_KN,
-                "fast": min(FAST_KN, math.floor(acoustics.cavitation_speed(st.depth)) - CAVITATION_MARGIN_KN)}[d.care]
+        want = {"quiet": QUIET_KN, "normal": NORMAL_KN, "fast": FAST_KN}[d.care]
         if d.task == "area" and d.care == "normal":
             want = AREA_KN
-        want = max(2, min(want, math.floor(own.max_speed())))
+        quiet_limit = math.floor(acoustics.cavitation_speed(min(st.depth, st.ordered_depth))) - CAVITATION_MARGIN_KN
+        want = max(2, min(want, quiet_limit, math.floor(own.max_speed())))
         parts = []
+        if d.care == "fast" and not self._phoned("depth", d.care_t) and st.ordered_depth < FAST_DEPTH_M - 20 and \
+                (deep := self.dive_depth(FAST_DEPTH_M)) and deep >= st.ordered_depth + 20:
+            parts.append(f"djup {deep}")
         if d.care == "quiet" and own.sys.propulsion == "turbine" and own.sys.battery > CREEP_BATTERY:
             parts.append("smygmotor")
         elif d.care != "quiet" and own.sys.propulsion != "turbine" and own.sys.reactor == "online":
