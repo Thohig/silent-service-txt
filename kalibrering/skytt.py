@@ -480,7 +480,12 @@ def sea_plan(a: dict) -> list[tuple]:
 
 
 def _job(j) -> dict | None:
-    return run_pair(j[1:]) if j[0] == "par" else run_sea(j[1:])
+    try:
+        return run_pair(j[1:]) if j[0] == "par" else run_sea(j[1:])
+    except Exception:                       # havet gick inte att bygga: ett larm, och de andra spelen går vidare
+        lines = traceback.format_exc().splitlines()
+        return {"key": " ".join(j[1:4]), "seed": j[4], "shots": [], "out": "undantag", "mins": 0,
+                "larm": _larm([("undantag", "00:00:00", lines[-1], lines[-12:])])}
 
 
 def sea_report(rows: list[dict]) -> int:
@@ -569,8 +574,8 @@ def seeds_of(arg: str) -> list[int]:
 
 def main() -> int:
     a = sys.argv[1:]
-    if a and a[0] == "haven":
-        return sea_main(a[1:])
+    if a[:1] in (["haven"], ["ihop"]):
+        return sea_main(a if a[0] == "ihop" else a[1:])
     mode = a[0] if a else "skjut"
     keys = list(SCENARIOS) if len(a) < 2 or a[1] == "alla" else a[1].split(",")
     seeds = seeds_of(a[2]) if len(a) > 2 else list(range(8))

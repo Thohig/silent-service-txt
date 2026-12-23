@@ -53,6 +53,7 @@ from sim.area import AREAS
 from sim.events import ReportDelivered
 from sim.game import Game
 from sim.net import Room
+from sim.ownship import BOAT_NAMES
 from sim.reports import Quality
 from sim.scenario.varld import renewed_boat, world_patrol_room
 from sim.sea import Sea
@@ -347,7 +348,7 @@ def build_room(seed: int, boats: int, area: str = "", phase: str = "fred") -> Ro
             ways = list(WAYS[area].values())
             for n in range(boats):
                 boat, sc = renewed_boat(scs[0], random.Random(f"in:{seed}:{n}"), n, old=games[n].boat,
-                                        arrival={**bag_of(area, *ways[(seed + n) % 2]), "name": f"B-{59 + n}"})
+                                        arrival={**bag_of(area, *ways[(seed + n) % 2]), "name": BOAT_NAMES[n]})
                 games[n] = sea.renew(n, boat, _Maker(sc, seed, sea), idle=True)
         for n in range(boats):
             sea.wake(n, fresh=True)
