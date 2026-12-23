@@ -198,6 +198,10 @@ class PassTheatre(WorldTheatre):
         a.queue = [i for i in a.queue if isinstance(i, CrisisNews)]
         return self.deliver(world, boat) if a.queue else []
 
+    def _comrades_message(self, world: World, boat, a: Assignment) -> None:
+        """Båtarna i de andra haven (V3) står i ordern in i passet; här sänds bara det viktiga (`urgent`). Nästa hav säger det nya."""
+        return None
+
     def new_phase(self, world: World, phase: str, text: str) -> None:
         super().new_phase(world, phase, text)
         self._guards(world)

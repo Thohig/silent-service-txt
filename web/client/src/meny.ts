@@ -55,7 +55,7 @@ export interface Varldslage {
 /** En båt på menyns världskarta (V3): namnet, och om kaptenen är borta. Aldrig vems den är eller var i havet. */
 export interface MenyBat { namn: string; slag: string; borta?: boolean }
 export interface Omradena { omraden: OmradesLage[]; kaptener: number; max: number; varlden?: Varldslage;
-  pa_vag?: (MenyBat & { fran: string; till: string })[] }
+  pa_vag?: (MenyBat & { fran: string; till: string })[]; i_pass?: { nyckel: string; batar: MenyBat[] }[] }
 
 /** Världen i menyn (5.6): läget ur servern, epoken där spelaren senast var (localStorage) och att gå in. */
 export interface Varlden {

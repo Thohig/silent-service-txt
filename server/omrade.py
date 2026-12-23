@@ -2070,7 +2070,8 @@ class Areas:
         `varlden` (V1, `WorldState.status`): den gemensamma världens nummer, datum och läge, om den snart är slut och hur den
         förra slutade. `gammal_varld`: kaptenerna i havet spelar klart den förra världen, och ingen annan släpps in.
         Ett stängt hav har världens läge; hör det till en värld som är slut är det tomt (`ny`).
-        `batar` och `pa_vag` (V3, `WorldState.map_boats`): båtarnas namn per hav och på väg, till menyns världskarta."""
+        `batar`, `pa_vag` och `i_pass` (V3, V4, `WorldState.map_boats`): båtarnas namn per hav, på väg och i passen, till menyns
+        världskarta."""
         from sim.epok import EPOCH_AREAS, next_start
         out = []
         for key in world_areas():
@@ -2118,8 +2119,9 @@ class Areas:
         for row in out:
             if row["nyckel"] in seas:
                 row["batar"] = seas[row["nyckel"]]
+        passes = [{"nyckel": k, "batar": seas[k]} for k in PASS_AREAS if seas.get(k)]       # de är inga hav att välja (V4)
         return {"omraden": out, "kaptener": self.boats(), "max": self.max_boats, "varlden": self.world.status(),
-                "pa_vag": sailing}
+                "pa_vag": sailing, **({"i_pass": passes} if passes else {})}
 
     def health(self) -> dict[str, Any]:
         live = [p for p in self.open.values() if not p.done.is_set()]
