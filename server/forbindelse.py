@@ -60,6 +60,12 @@ def seen_text(msg) -> int | None:
     return nr if type(nr) is int and nr >= 0 else None
 
 
+def seen_end(msg) -> bool:
+    """Säger klientens kvittens också att kaptenen läst slutet till sista bladet (`{"op": "sedd", "sedd": 12, "slut": true}`, SF1)?
+    En äldre server läser den som en vanlig kvittens."""
+    return seen_text(msg) is not None and json.loads(msg).get("slut") is True
+
+
 class Dropped:
     """En kastad order, och i vilken sändning på vilken förbindelse kaptenen fick veta det."""
 

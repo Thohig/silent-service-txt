@@ -375,7 +375,9 @@ class Area:
         self.taken: dict[str, dict] = {}
         self._ends: list[dict] = []                 # båtarna som slutat, till lobbyn (ramen `n`, SF1)
         self._end_told: set[str] = set()            # … och båtarna (id) den fått dem för; sparas (`slut_sagda`)
-        self._saw_end: set[int] = set()             # platserna i ett pass vars kapten var ombord när båten slutade (`_lost_away`)
+        # båtarna (id) vars slut kaptenen läst till sista bladet, eller som lobbyn har ett besked om (`_lost_away`; sparas, `slut_klara`)
+        self._end_done: set[str] = set()
+        self.acks: set[int] = set()                 # anslutningarna vars klient säger till när slutet är läst (`end_seen`)
         # skyttarna med skarpa torpeder i vattnet när filen sparades (`Watch.shooters`): `Watch` läser dem när den börjar
         self.shooters: dict[str, dict] = {}
         self.moves = Moves(self)                    # omplaceringarna (planens A4)
@@ -470,6 +472,7 @@ class Area:
         self.shooters = dict(state.get("skyttar") or {})
         # en fil från före SF1 säger inget: de som redan slutat har setts, eller sagts på annat sätt
         self._end_told = set(state.get("slut_sagda", [g.boat.id for g in room.games if g.over]))
+        self._end_done = set(state.get("slut_klara", self._end_told))
         self._gone = [s for s in room.seats if s.claimed and not s.starpom]
         self.store.backup(sparande.BACKUP_OPEN_GAP_S)        # filen som lästes, innan den skrivs om
         return room
@@ -525,6 +528,7 @@ class Area:
         world = self.world
         seed = random.Random(f"{state['seed']}:ombyggd:{world['w']}").randrange(1_000_000)
         room = self._build(seed)
+        self._end_told, self._end_done = set(), set()       # båtarna i det nya havet har samma id:n
         self._carry(state)
         for r in self.reports:                      # händelserna är från det gamla havet: bara att skicka klart
             r["i"] = -1
@@ -586,6 +590,7 @@ class Area:
         self.former, self.why, self.reports, self.counted = former, why, [], [0, 0, 0]
         self.last = {"epok": epoch, "skal": why, "datum": date}
         self.ended_t, self.captains, self._addr_captain = None, {}, {}
+        self._ends, self._end_told, self._end_done = [], set(), set()      # samma id:n i den nya världen, andra båtar
         self.events.write("epok", omrade=self.key, epok=self.epoch, skal=why, datum=date)
         return room
 
@@ -648,7 +653,7 @@ class Area:
             if not d.id:                            # havets egna; de andras kom från lobbyn
                 new = True
                 self.reports.append({"id": secrets.token_hex(8), "slag": "kamrat", "i": i, "t": d.t, "bat": d.boat, "vad": d.what,
-                                     "fartyg": d.ship, "rev": 1, "kvitt": 0})
+                                     "fartyg": d.ship, "nr": d.boat_id, "rev": 1, "kvitt": 0})
         self.counted = [len(ep.incidents), len(ep.calms), len(deeds)]
         for r in self.reports:
             if r["slag"] == "skott" and r["i"] >= 0:            # -1: ur havet före en ombyggnad (V2)
@@ -679,14 +684,20 @@ class Area:
             self._unsaved = False
         waiting = sorted((r for r in self.reports if r["kvitt"] < r["rev"]), key=lambda r: r["t"])
         w = self._world_t()
-        boats = self.owners_live()
-        if not waiting and w == self._up_w and boats == self._up_boats:
+        boats, quiet = self.owners_live(), self.quiet()
+        if not waiting and w == self._up_w and (boats, quiet) == self._up_boats:
             return []
-        self._up_w, self._up_boats = w, boats
+        self._up_w, self._up_boats = w, (boats, quiet)
         seen = self._seen_live(boats)
         return [(-1, "v", json.dumps({"nummer": self.epoch, "w": w, "handelser": [
             {k: v for k, v in r.items() if k not in ("i", "kvitt", "t")} for r in waiting],
-            "batar": {h: [name, seen[h]] for h, name in boats.items()}}, ensure_ascii=False))]
+            "batar": {h: [name, seen[h]] for h, name in boats.items()}, "tysta": quiet}, ensure_ascii=False))]
+
+    def quiet(self) -> list[str]:
+        """Båtarna som är förlorade utan att staben märkt det än (KM1): för de andra haven är de kvar här till dess."""
+        world = self.room.games[0].world
+        th = self.room.games[0].scenario.theatre
+        return sorted({boat_name(b) for b in th._unheard(world)}) if th is not None and world.epoch is not None else []
 
     def _seen_live(self, boats: dict[str, str]) -> dict[str, float]:
         """När ägarna till `boats` (`owners_live`) senast var ombord (unix-tid); en båt på väg ut: nu."""
@@ -994,32 +1005,34 @@ class Area:
 
     def _lost_away(self) -> None:
         """Båtarna vars patrull slutat medan kaptenen var borta (V4 i passen, SF1 i alla haven): lobbyn får beskedet (`taken`,
-        med `slut` och facit). Var kaptenen ombord såg han det själv. Lobbyn får också veta var varje båt slutade (ramen `n`,
+        med `slut` och facit), eller innan han läst slutet till sista bladet: laddar han om sidan ligger det kvar i menyn. Klienten
+        kvitterar det (`end_seen`); en äldre klient har sett det om han var ombord. Lobbyn får också veta var varje båt slutade (ramen `n`,
         `server/nybat.py`; inte den som själv avbrutit). Slutar hela havet på en gång (världen börjar om) säger lobbyn det på
         annat sätt (`WorldState.why`). I ett pass har platsen sedan ingen ägare: passet kastas när den sista båten lämnat det.
         I haven står ägaren kvar tills platsen får en ny båt, som förut."""
         in_pass = self.key in PASS_AREAS
         if not in_pass and self.room.games[0].world.outcome is not None:
             return
-        gone = False
+        gone, ids = False, {g.boat.id for g in self.room.games}
+        old = {s.n for c, s in self.conns.items() if c not in self.acks}        # platserna med en äldre klient
         for n, g in enumerate(self.room.games):
             if self.owners[n] is None or not g.over:
-                self._saw_end.discard(n)
                 continue
             how = (g.world.boat_outcome(g.boat.id) or {}).get("outcome")
             if how == "transferred":                    # `_departures`
                 continue
-            new = g.boat.id not in self._end_told
-            if new and how != "quit":
-                self._ends.append({"spelare": self.owners[n], "x": g.boat.state.x, "y": g.boat.state.y, "bat": g.boat.id})
-            if new:
-                self._end_told = {*self._end_told, g.boat.id} & {g.boat.id for g in self.room.games}
+            if g.boat.id not in self._end_told:
+                self._end_told = {*self._end_told, g.boat.id} & ids
+                if how != "quit":
+                    self._ends.append({"id": secrets.token_hex(8), "epok": self.epoch, "spelare": self.owners[n],
+                                       "x": g.boat.state.x, "y": g.boat.state.y, "bat": g.boat.id})
+            seen = g.boat.id in self._end_done or n in old or how == "quit" and not in_pass
+            if self.room.seats[n].connected and not seen:
+                continue                                # han läser det: klienten säger till, annars går han
+            self._end_done = {*self._end_done, g.boat.id} & ids
             if self.room.seats[n].connected:
-                self._saw_end.add(n)
                 continue
-            if not in_pass and not new:
-                continue
-            if n not in self._saw_end and (in_pass or how != "quit"):
+            if not seen:
                 id = secrets.token_hex(8)
                 self.taken[id] = {"id": id, "spelare": self.owners[n], "bat": g.scenario.boat_name,
                                   "slut": "forlorad" if how == "lost" else "slut",
@@ -1034,6 +1047,11 @@ class Area:
             except OSError as e:
                 print(f"{self.key}: kunde inte spara den förlorade båten: {e}", file=sys.stderr)
 
+    def end_seen(self, c: int) -> None:
+        """Kaptenen har läst slutet till sista bladet (`forbindelse.seen_end`)."""
+        if (seat := self.conns.get(c)) is not None and (g := self.room.games[seat.n]).over:
+            self._end_done.add(g.boat.id)
+
     def received(self, id: str) -> None:
         """Lobbyn har överfarten i sin fil."""
         self.posts.pop(id, None)
@@ -1047,6 +1065,11 @@ class Area:
         out = [(-1, "n", json.dumps(p)) for p in self._ends]
         self._ends = []
         return out
+
+    def unread(self) -> list[tuple[int, str, str]]:
+        """Kaptenen gick: läste han inte klart slutet får lobbyn beskedet."""
+        self._lost_away()
+        return self.ends() + self._notices()
 
     def _notices(self) -> list[tuple[int, str, str]]:
         """Beskeden till lobbyn om platserna som gått till en annan (ramen `t`), en gång var."""
@@ -1237,6 +1260,9 @@ class Area:
         if seat is not None:
             self._log_out(c, seat, why, grace=grace)
         self.addrs.pop(c, None)
+        if seat is not None and self.room.games[seat.n].over and c not in self.acks:
+            self._end_done.add(self.room.games[seat.n].boat.id)     # en äldre klient visade det
+        self.acks.discard(c)
         if seat is not None and seat not in self.conns.values():
             self.room.release(seat)
             self.seen[seat.n] = time.time()
@@ -1324,6 +1350,7 @@ class Area:
                 "saved": now, "public": self.public, "sea_s": room.games[0].world.time,
                 "journal": room.journal or [], "journal_seq": room.journal_seq, "marks": room.marks or [],
                 "posts": list(self.posts.values()), "arrived": self.arrived, "fransagna": list(self.taken.values()), "slut_sagda": sorted(self._end_told),
+                "slut_klara": sorted(self._end_done),
                 "epoch": self.epoch, "code_epoch": EPOCH, "former": self.former, "why": self.why,
                 "omplaceringar": self.moves.state(), "forra": self.last,
                 "handelser": {"rader": [r for r in self.reports if r["slag"] != "kamrat"], "raknade": self.counted[:2]},
@@ -1372,7 +1399,8 @@ class Area:
         world, over = self.room.games[0].world, self._sea_over()
         last = {"epok": self.epoch, "skal": _why_over(world), "datum": _ended_date(self.key, world)} if over else self.last
         return {"epoch": self.epoch, "code_epoch": EPOCH, "sea_s": int(world.time), "sea_end_s": world.sea_end,
-                "over": over, "owners": (owners := self.owners_live()), "pa_vag": list(self.posts.values()), "sedda": self._seen_live(owners), "plats_fran": self.place_from(),
+                "over": over, "owners": (owners := self.owners_live()), "pa_vag": list(self.posts.values()), "sedda": self._seen_live(owners), "tysta": self.quiet(),
+                "plats_fran": self.place_from(),
                 "vilar": self._captains_rest(), "start": self._start(), "start_klocka": self._start_clock(), "forra": last,
                 **({"varld": {"w": self._world_t(), **{k: self.world[k] for k in ("rev", "lage", "steg")}}}
                    if self.world is not None else {}),
@@ -1588,6 +1616,8 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                     msg = json.loads(row)
                     op = msg.get("op")
                     if op == "enter":
+                        if msg.get("kvitterar"):
+                            area.acks.add(int(msg["c"]))
                         emit(area.enter(int(msg["c"]), msg.get("player"), msg.get("addr"), msg.get("kort"),
                                         msg.get("overfart"), msg.get("slut"), msg.get("erbjud"),
                                         bool(msg.get("besked", True)), msg.get("omplacerad"), msg.get("samma"), msg.get("kapten"), msg.get("undvik")))
@@ -1605,10 +1635,13 @@ async def _serve(area: Area, out, reader: asyncio.StreamReader, first: bytes = b
                         area.told(str(msg["id"]))
                     elif op == "msg":
                         emit(area.message(int(msg["c"]), str(msg["text"]), msg.get("lop"), msg.get("t")))
+                    elif op == "slutsett":          # kaptenen har läst slutet (SF1)
+                        area.end_seen(int(msg["c"]))
                     elif op == "touch":
                         area.touch(int(msg["c"]))
                     elif op == "leave":
                         area.leave(int(msg["c"]), bool(msg.get("grace", True)), msg.get("why"))
+                        emit(area.unread())         # nu: ett tomt område stänger direkt
                         save()                      # kaptenen gick: det han gjort är sparat
                     elif op == "batar":                # k114-admin: svaret går till frågan (q < 0)
                         emit([(int(msg["q"]), "a", json.dumps(area.boats(), ensure_ascii=False))])
@@ -1827,12 +1860,12 @@ class AreaProcess:
 
     def enter(self, c: int, player: str | None, addr: str | None = None, chart: str | None = None,
               crossing: dict | None = None, ended: str | None = None, offers: list[str] | None = None,
-              tell: bool = True) -> None:
+              tell: bool = True, acks: bool = False) -> None:
         """addr: adressens saltade hash (`Guard.address`), för händelseloggen. chart: klientens fasta kort. crossing: båten
-        som kommer från ett annat område (7.7). ended, offers, tell: `Area.enter`."""
+        som kommer från ett annat område (7.7). ended, offers, tell: `Area.enter`. acks: `Area.acks`."""
         self.conns.add(c)
         msg = {"op": "enter", "c": c, "player": player, "addr": addr, "kort": chart, "slut": ended, "erbjud": offers,
-               "besked": tell}
+               "besked": tell, **({"kvitterar": True} if acks else {})}
         if self.barred is not None and valid_key(player) and (until := self.barred(owner(player))) is not None:
             msg["omplacerad"] = until
         if self.avoid is not None and valid_key(player) and (at := self.avoid(owner(player), self.key)) is not None:
@@ -1871,6 +1904,10 @@ class AreaProcess:
     def touch(self, c: int) -> None:
         """Klientens närvaro (planens A3)."""
         self._send({"op": "touch", "c": c})
+
+    def end_seen(self, c: int) -> None:
+        """Kaptenen har läst slutet till sista bladet (SF1)."""
+        self._send({"op": "slutsett", "c": c})
 
     def leave(self, c: int, grace: bool = True, why: str | None = None) -> bool:
         """Anslutningen är borta; True om den var den sista (lobbyn stänger då området). grace, why: `Area.leave`."""
@@ -1940,7 +1977,7 @@ class Areas:
     async def enter(self, key: str, c: int, player: str | None, addr: str | None = None,
                     chart: str | None = None, crossing: dict | None = None, ended: str | None = None,
                     offers: list[str] | None = None, tell: bool = True,
-                    check: Callable[[], None] | None = None) -> AreaProcess:
+                    check: Callable[[], None] | None = None, acks: bool = False) -> AreaProcess:
         """AreaFull: området har `BOATS` kaptener ombord, eller världen `max_boats` anslutna. De som väntar vid områdets kant
         efter en överfart har ingen båt där och räknas inte mot områdets: annars stängde de ute en ägare från hans egen båt.
         Resten avgör området (`Area.enter`: egna båtar, lediga och övergivna). tell: `Area.enter`. check: anropas när
@@ -1960,7 +1997,7 @@ class Areas:
             except BaseException:
                 await self._idle_closed(key, p)
                 raise
-            p.enter(c, player, addr, chart, crossing, ended, offers, tell)
+            p.enter(c, player, addr, chart, crossing, ended, offers, tell, acks)
             return p
 
     async def _opened(self, key: str) -> AreaProcess:

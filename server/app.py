@@ -62,7 +62,7 @@ from sim.overfart import AREA, AREA_NAMES, DEEP, PASS_AREAS, WORLD, hours, leg
 from sim.remote import PROTOCOL
 
 from . import granser, handelser
-from .forbindelse import LIFE_CHECK_S, Link, Links, order_fields, seen_text
+from .forbindelse import LIFE_CHECK_S, Link, Links, order_fields, seen_end, seen_text
 from .granser import MAX_MESSAGE, TOO_FAST, Guard, load_salt
 from .handelser import EventLog, short
 from .hamnen import ClosedHarbor
@@ -131,6 +131,10 @@ class LostPlace(LobbyError):
             return
         super().__init__(f"er plats i {where} har gått till en annan kapten: ni var borta i mer än ett "
                          f"dygn och havet var fullt. {name} är hemkallad")
+
+
+# tillbaka efter ett avbrott, men båten har slutat: början är ett av klientens slutgiltiga skäl, också i de äldre klienterna
+BOAT_ENDED = "servern tog er ur spelet: er båts patrull är slut"
 
 
 class ClosedAfterEnd(LobbyError):
@@ -217,7 +221,7 @@ class Server:
         self.areas = Areas(root, self._deliver, rng=random.Random(seed), recalled=self._recalled, departed=self._departed, arrived=self._arrived,
                            taken=self._taken, moved=self._moved, barred=lambda h: self.bans.moved_until(h),
                            same=lambda h: self.guard.same(h), world=self.world)
-        self.ends = Ends(Path(root))                # där spelarnas båtar slutade, för nästa båt (SF1)
+        self.ends = Ends(Path(root), world=lambda: self.world.number)       # där spelarnas båtar slutade, för nästa båt (SF1)
         self.areas.finished, self.areas.avoid = self._finished, self.ends.avoid
         self.abandoned = Abandoned(root)            # de som förlorat sin plats och inte fått veta det (7.10)
         self._entering: dict[int, tuple[str, str, str | None, dict]] = {}   # anslutningen → området, nyckeln, kortet, överfarten
@@ -411,8 +415,9 @@ class Server:
             release()
             more = {"har": e.has} if isinstance(e, HasBoat) else {"borta": e.lost} if isinstance(e, LostPlace) else \
                 {"omplacerad": e.moved} if isinstance(e, Moved) else {"stangt": e.closed} if isinstance(e, ClosedAfterEnd) else {}
-            if await self._error(ws, str(e), **more) and isinstance(e, LostPlace):
-                self.abandoned.told(owner(first["player"]))
+            read = await self._error(ws, str(e), **more)
+            if isinstance(e, LostPlace) and read and first.get("kvitterar") is not True:
+                self.abandoned.told(owner(first["player"]))     # en äldre klient; den nya säger till när han läst det (`sett`)
         except (ValueError, KeyError, IndexError, TypeError):
             release()
             await self._error(ws, "felaktigt meddelande")
@@ -479,7 +484,9 @@ class Server:
         link = self.links.enter(ws, me)
         link.alive = lambda: self.areas.alive(key)      # `key` som den är då: en båt på överfart byter område nedan
         if ws in self.who:
-            self.who[ws].update(spelare=me, omrade=key, c=c)
+            self.who[ws].update(spelare=me, omrade=key, c=c, kvitterar=first.get("kvitterar") is True)
+        if first.get("sett") is True:                   # han har läst beskedet om sin förra båt till sista bladet (SF1)
+            self.abandoned.told(me)
         area: AreaProcess | None = None
         since = time.monotonic()
         try:
@@ -504,8 +511,12 @@ class Server:
                     if (asks := next((e for e in elsewhere if e.has["omrade"] not in leave), None)) is not None:
                         raise asks
                     if crossing is None:
+                        # tillbaka efter ett avbrott, till en båt som slutat: aldrig en ny under slutrapporten
+                        if first.get("igen") is True and self.ends.avoid(me, key) is not None and \
+                                await self.areas.boat_of(key, me) is None:
+                            raise LobbyError(BOAT_ENDED)
                         await self._closed_after_end(me, key)
-                        area = await self._new_sea(key, c, player, addr, chart, offers, elsewhere)
+                        area = await self._new_sea(key, c, player, addr, chart, offers, elsewhere, first.get("kvitterar") is True)
             except AreaFull as e:                       # den nionde i havet eller den trettonde i världen
                 raise LobbyError(str(e)) from None
             if crossing is not None:
@@ -519,6 +530,8 @@ class Server:
                     area.touch(c)
                     continue
                 if self._seen(bucket, msg, link):
+                    if seen_end(msg):
+                        area.end_seen(c)
                     continue
                 text = self._limit(bucket, msg)
                 sedd, lop = order_fields(msg)
@@ -604,7 +617,7 @@ class Server:
             raise LostPlace(lost)
 
     async def _new_sea(self, key: str, c: int, player: str, addr: str, chart: str | None, offers: list[str] | None,
-                       leaves: list[HasBoat]) -> AreaProcess:
+                       leaves: list[HasBoat], acks: bool = False) -> AreaProcess:
         """In i havet. Lämnar spelaren en båt i ett annat hav är den kvar tills han har en här: är havet fullt har han
         inte förlorat något."""
         me = owner(player)
@@ -612,7 +625,7 @@ class Server:
         if why is None and not self.areas.in_old_world(key):        # hans värld är slut (V1): han får veta det med den nya båten
             why = self.world.why(me)
         area = await self.areas.enter(key, c, player, addr, chart, None, why, offers, tell=not leaves,
-                                      check=None if leaves else lambda: self._still_there(me, key))
+                                      check=None if leaves else lambda: self._still_there(me, key), acks=acks)
         try:
             if (leaves or why is not None) and await self.areas.boat_of(key, me) is not None:
                 self.harbor.told(me)
@@ -656,7 +669,8 @@ class Server:
                 async with self._chooses(owner(player)):
                     if crossing["id"] not in self.crossings.posts:      # lämnad från en annan flik, eller redan inne
                         raise LobbyError(ON_ITS_WAY if crossing["id"] in self.crossings.done else LEFT_BOAT)
-                    area = await self.areas.enter(key, c, player, addr, chart, crossing)
+                    area = await self.areas.enter(key, c, player, addr, chart, crossing,
+                                                  acks=bool(self.who.get(ws, {}).get("kvitterar")))
             except AreaFull as e:
                 why = WORLD if str(e) == WORLD_FULL else AREA
                 if why == AREA and key in PASS_AREAS:       # fyra kaptener är inne, och han är ingen av dem
@@ -751,7 +765,8 @@ class Server:
             if crossing["id"] not in self.crossings.posts:      # han lämnade båten från en annan flik (H2)
                 await self._error(ws, LEFT_BOAT)
             elif self._entering.get(c) is entering and p is not None and c in p.conns:
-                p.enter(c, player, self.who.get(ws, {}).get("adress"), chart, crossing)
+                p.enter(c, player, self.who.get(ws, {}).get("adress"), chart, crossing,
+                        acks=bool(self.who.get(ws, {}).get("kvitterar")))
 
     def _grace(self, area: AreaProcess, c: int, player: str, connected_s: float) -> bool:
         """Ska havet vänta på kaptenen vars anslutning `c` just bröts (`Guard.grace`)? Frågan ställs bara när väntan
@@ -797,18 +812,19 @@ class Server:
             await self._error(ws, NO_ANSWER)
             return
         e = LostPlace(lost)
-        if await self._error(ws, str(e), borta=e.lost):
+        if await self._error(ws, str(e), borta=e.lost) and not self.who.get(ws, {}).get("kvitterar"):
             self.abandoned.told(me)
 
     async def _error(self, ws: ServerConnection, text: str, **more) -> bool:
-        """Felet till klienten, och anslutningen stängs. Sant om det gick att skicka."""
+        """Felet till klienten, och anslutningen stängs. Sant om klienten svarade på stängningen, som kommer efter felet: då
+        fick den det. Att det gick att skicka säger inget: en sida som stängts läser det aldrig."""
         try:
             await self._send(ws, json.dumps({"error": text, **more}))
         except (ConnectionClosed, asyncio.TimeoutError):
             return False
         with contextlib.suppress(ConnectionClosed, asyncio.TimeoutError):
             await ws.close(1008, close_reason(text))
-        return True
+        return ws.close_code not in (None, 1006)
 
     # ------------------------------------------------------------------ spärrarna och k114-admin (planens A2)
     def _recalled(self, h: str) -> None:
@@ -851,7 +867,7 @@ class Server:
 
     def _finished(self, area: str, post: dict) -> None:
         """Områdets process: en båts patrull är slut (SF1). Var och när, för nästa båt (`server/nybat.py`)."""
-        self.ends.add(str(post["spelare"]), area, float(post["x"]), float(post["y"]), str(post["bat"]))
+        self.ends.add(str(post["spelare"]), area, float(post["x"]), float(post["y"]), str(post["id"]), int(post["epok"]))
 
     def _refused(self, slag: str, h: str, addr: str, player: str | None = None, area: str | None = None) -> None:
         """En rad `nekad` i händelseloggen: högst en per spärr (eller hemkallelse) och `NOTED_EVERY_S`."""

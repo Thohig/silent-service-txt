@@ -18,6 +18,7 @@ import math
 import os
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from sim.entry import AVOID_NM as CLEAR_NM      # så långt från slutet går den nya båten in i samma hav
@@ -40,13 +41,18 @@ def can_avoid(key: str, x: float, y: float, clear_nm: float = CLEAR_NM) -> bool:
 
 
 class Ends:
-    def __init__(self, root: Path, clock=time.time) -> None:
+    def __init__(self, root: Path, clock=time.time, world: Callable[[], int] | None = None) -> None:
+        """world: världens nummer nu. Ett slut i en tidigare värld säger inget om den här."""
         self.path = Path(root) / FILE
-        self.clock = clock
-        self.posts: dict[str, dict] = {}            # ägaren → {omrade, x, y, tid, bat}: det senaste slutet
+        self.clock, self.world = clock, world
+        self.posts: dict[str, dict[str, dict]] = {}     # ägaren → havet → {omrade, x, y, tid, bat, epok}: det senaste slutet där
         try:
             raw = json.loads(self.path.read_text())
-            self.posts = {h: p for h, p in (raw.get("slut", {}) if isinstance(raw, dict) else {}).items() if self._valid(p)}
+            for h, p in (raw.get("slut", {}) if isinstance(raw, dict) else {}).items():
+                # före 2026-12-23 ett slut per ägare: {omrade, x, y, tid, bat}
+                rows = [p] if self._valid(p) else [r for r in p.values() if self._valid(r)] if isinstance(p, dict) else []
+                if rows:
+                    self.posts[h] = {r["omrade"]: r for r in rows}
         except FileNotFoundError:
             pass
         except (OSError, ValueError, AttributeError) as e:
@@ -57,19 +63,23 @@ class Ends:
         return isinstance(p, dict) and isinstance(p.get("omrade"), str) and isinstance(p.get("bat"), str) and \
             all(isinstance(p.get(k), (int, float)) and math.isfinite(p[k]) for k in ("x", "y", "tid"))
 
-    def add(self, h: str, area: str, x: float, y: float, boat: str) -> None:
-        """Ägaren `h`:s båt (`boat`, sanningens id) slutade här nu. Samma båt en gång till ändrar inget."""
-        now = self.clock()
-        self.posts = {k: p for k, p in self.posts.items() if now - p["tid"] < KEPT_S}
-        old = self.posts.get(h)
-        if old is not None and (old["omrade"], old["bat"]) == (area, boat):
+    def _counts(self, p: dict) -> bool:
+        return self.clock() - p["tid"] < KEPT_S and \
+            (self.world is None or not isinstance(p.get("epok"), int) or p["epok"] >= self.world())
+
+    def add(self, h: str, area: str, x: float, y: float, end: str, epoch: int | None = None) -> None:
+        """Ägaren `h`:s båt slutade här nu, i världen `epoch`. `end`: slutets eget nummer (samma en gång till ändrar inget);
+        båtens id duger inte, för nästa värld har samma."""
+        self.posts = {k: kept for k, rows in self.posts.items() if (kept := {a: p for a, p in rows.items() if self._counts(p)})}
+        rows = self.posts.setdefault(h, {})
+        if area in rows and rows[area]["bat"] == end:
             return
-        self.posts[h] = {"omrade": area, "x": round(float(x), 2), "y": round(float(y), 2), "tid": now, "bat": boat}
+        rows[area] = {"omrade": area, "x": round(float(x), 2), "y": round(float(y), 2), "tid": self.clock(), "bat": end, "epok": epoch}
         self._save()
 
     def _of(self, h: str, area: str) -> dict | None:
-        p = self.posts.get(h)
-        return p if p is not None and p["omrade"] == area and self.clock() - p["tid"] < KEPT_S else None
+        p = self.posts.get(h, {}).get(area)
+        return p if p is not None and self._counts(p) else None
 
     def avoid(self, h: str, area: str) -> list[float] | None:
         """Platsen den nya båten ska ligga långt från i havet: [x, y], eller None."""
