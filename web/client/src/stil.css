@@ -1560,16 +1560,16 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .mobilspel .avdelningar .lapp { position: static; transform: none; max-width: none; }
 .mobilspel .avdelningar .bord { flex: none; }
 .mobilspel .avdelningar .handkort { background: none; border: 0; padding: 4px 2px; min-width: 46px; min-height: 60px; }
-.mobilspel .vk-blad { flex-direction: column; overflow-y: auto; }
-.mobilspel .vk-duk { flex: none; height: 48%; min-height: 170px; }
-.mobilspel .vk-text { width: auto; overflow: visible; }
-.mobilspel .vk-val button { min-height: var(--tryck); }
+.mobilspel .vk-blad, .startmeny.telefon .vk-blad { flex-direction: column; overflow-y: auto; }
+.mobilspel .vk-duk, .startmeny.telefon .vk-duk { flex: none; height: 48%; min-height: 170px; }
+.mobilspel .vk-text, .startmeny.telefon .vk-text { width: auto; overflow: visible; }
+.mobilspel .vk-val button, .startmeny.telefon .vk-val button { min-height: var(--tryck); }
 @media (orientation: landscape) {
   .mobilspel .stationer { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .mobilspel .st-utsikt { grid-column: auto; }
-  .mobilspel .vk-blad { flex-direction: row; overflow: hidden; }
-  .mobilspel .vk-duk { flex: 1 1 0; height: auto; min-height: 0; }
-  .mobilspel .vk-text { width: 40%; overflow-y: auto; }
+  .mobilspel .vk-blad, .startmeny.telefon .vk-blad { flex-direction: row; overflow: hidden; }
+  .mobilspel .vk-duk, .startmeny.telefon .vk-duk { flex: 1 1 0; height: auto; min-height: 0; }
+  .mobilspel .vk-text, .startmeny.telefon .vk-text { width: 40%; overflow-y: auto; }
   .mobilspel .flik.ubat { position: relative; padding-left: 104px; }
   .mobilspel .ubatknappar { position: absolute; left: 0; top: 0; bottom: 0; width: 104px; box-sizing: border-box; grid-template-columns: 1fr; align-content: start; gap: 4px; overflow-y: auto; }
   .mobilspel .ubatknappar { grid-template-columns: 1fr 1fr; }

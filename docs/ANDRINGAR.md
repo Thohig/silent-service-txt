@@ -10,7 +10,8 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Stabens ord:** "GÅR GENOM BJÖRNÖPASSAGEN" om en båt i ett pass, och ordern in i passet har också VÅRA ANDRA BÅTAR.
 - **Var:** `web/client/src/varldskarta.ts` (`passvag`, `vagen`), `menykarta.ts` (`i_pass`), `sim/world_map.py`, `varld.with_comrades`,
   `Areas.status` (`i_pass` bara när någon är i ett pass). Telefonen ritar samma blad.
-- **Tester:** `tests/test_varldskartan.py`, `web/client/test/varldskarta.test.ts`.
+- **Rättat:** i menyn på en telefon syntes bara kartans text, inte bilden: telefonens uppställning gällde bara ombord (`stil.css`).
+- **Tester:** `tests/test_varldskartan.py`, `web/client/test/varldskarta.test.ts`, `e2e/varldskarta.spec.ts` (dator och telefon).
 
 ## 2026-12-23 – V4 b–e: de spelade passen, Björnöpassagen och Färö-Islandspassagen
 

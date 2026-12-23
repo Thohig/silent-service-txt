@@ -2,7 +2,7 @@
 // servern, och kartan ryms utan att rulla. BILD=mapp skriver skärmbilder.
 import { expect, type Page, test } from "@playwright/test";
 import { felPaSidan } from "./hjalp";
-import { FEJK, fejkvarld } from "./fejkvarld";
+import { FEJK, fejkvarld, LAGET } from "./fejkvarld";
 
 const bild = async (page: Page, namn: string) => {
   if (process.env["BILD"]) await page.screenshot({ path: `${process.env["BILD"]}/${namn}.png` });
@@ -78,4 +78,72 @@ test("i menyn: båtarna nu, och Enter till havet i listan", async ({ page }) => 
   await expect(karta).toHaveCount(0);
   await expect(page.locator("[data-id=_omrade_clyde]")).toHaveClass(/markerad/);
   expect(fel).toEqual([]);
+});
+
+// V4: båtarna i de bevakade passen, som kom med hopslagningen av kartan och passen
+const iPasset = (v: Record<string, any>) => { v["world_map"] = { ...v["world_map"], area: "bjorno", boats: [
+  { name: "B-36", area: "bjorno", to: null, told: "den 26, kl. 14.00" }, { name: "K-14", area: "norska", to: null, told: "den 26, kl. 14.00" },
+  { name: "K-21", area: "giuk", to: "clyde", told: "den 26, kl. 17.30" }, { name: "B-59", area: "nord3", to: "bjorno", told: "den 26, kl. 17.30" }] }; };
+
+test("ombord i ett pass: båten och kamraterna i ringen", async ({ page }) => {
+  const fel = felPaSidan(page);
+  await fejkvarld(page, iPasset);
+  await page.goto(`/?server=${server}&omrade=norska`);
+  const rad = page.getByRole("textbox", { name: "Order" }), karta = page.locator(".varldskarta");
+  await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА");
+  await rad.press("Enter");
+  await rad.press("Enter");
+  await expect(page.locator(".fjarrskrivare")).toHaveCount(0);
+  await rad.fill("världskartan");
+  await rad.press("Enter");
+  await expect(karta.locator(".vk-bat.egen")).toHaveCount(1);
+  await expect(karta.locator(".vk-om")).toContainText("Er båt, K-8, är i Björnöpassagen.");
+  await expect(karta.locator(".vk-om")).toContainText("B-36 går genom Björnöpassagen, enligt staben den 26, kl. 14.00.");
+  await utanKrock(page);
+  await bild(page, "karta-pass-ombord");
+  expect(fel).toEqual([]);
+});
+
+const passIMenyn = async (page: Page) => {
+  await fejkvarld(page);
+  await page.route(/\/k114\/omraden/, (r) => r.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { ...LAGET,
+    i_pass: [{ nyckel: "bjorno", batar: [{ namn: "B-7", slag: "spelare" }] }, { nyckel: "giuk", batar: [{ namn: "K-19", slag: "spelare", borta: true }] }] } }));
+  await page.goto(`/?server=${server}`);
+};
+
+test("i menyn: båtarna i passen", async ({ page }) => {
+  const fel = felPaSidan(page), karta = page.locator(".varldskarta");
+  await passIMenyn(page);
+  await page.getByRole("option", { name: "Världskartan" }).dblclick();
+  await expect(karta.locator(".vk-karta")).toContainText("B-7");
+  await expect(karta.locator(".vk-karta")).toContainText("K-19");
+  await utanKrock(page);
+  await bild(page, "karta-pass-meny");
+  expect(fel).toEqual([]);
+});
+
+test.describe("på telefonen", () => {
+  test.use({ viewport: { width: 360, height: 740 }, screen: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+
+  test("i menyn och ombord i ett pass", async ({ page }) => {
+    const fel = felPaSidan(page), karta = page.locator(".varldskarta");
+    await passIMenyn(page);
+    await page.getByRole("option", { name: "Världskartan" }).tap();
+    await page.getByRole("button", { name: "Öppna" }).tap();
+    await bild(page, "karta-pass-telefon-meny");
+    await karta.locator("g[data-hav=nord3]").tap();
+    await expect(karta.locator(".vk-om")).toContainText("B-7 går genom Björnöpassagen.");
+    await utanKrock(page);
+    await bild(page, "karta-pass-telefon-meny");
+    await fejkvarld(page, iPasset);
+    await page.goto(`/?server=${server}&omrade=norska`);
+    await page.getByRole("button", { name: "Visa hela ordern" }).tap();
+    await page.getByRole("button", { name: "Ta befälet" }).tap();
+    await page.getByRole("tab", { name: "Centralen" }).tap();
+    await page.locator(".station", { hasText: "Världskartan" }).tap();
+    await expect(karta.locator(".vk-om")).toContainText("Er båt, K-8, är i Björnöpassagen.");
+    await utanKrock(page);
+    await bild(page, "karta-pass-telefon");
+    expect(fel).toEqual([]);
+  });
 });
