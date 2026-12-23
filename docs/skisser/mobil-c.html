@@ -1,0 +1,73 @@
+<style>
+.c{margin:0 auto;background:#121914;color:#dfe3c6;border:1px solid #46523f;border-radius:26px;display:grid;overflow:hidden;font-family:var(--font-mono);font-size:13px;line-height:1.45;max-width:360px;height:690px;grid-template:auto 1fr auto auto/1fr;grid-template-areas:"t" "y" "f" "n"}
+.c.l{max-width:680px;height:370px;grid-template:auto 1fr auto/minmax(0,1fr) 190px;grid-template-areas:"t t" "y f" "n n"}
+.c *{box-sizing:border-box}
+.c button{font:inherit;color:#dfe3c6;background:#1f2a21;border:1px solid #46523f;border-radius:8px;min-height:44px;padding:4px 8px;cursor:pointer}
+.c button:disabled{border-style:dashed;color:#87907a;cursor:default}.c button.ja{background:#d9b04c;color:#17190f}
+.c .t{grid-area:t;display:grid;grid-template-columns:repeat(4,1fr) 56px;padding:8px 12px;border-bottom:1px solid #333d30;text-align:center;align-items:center}
+.c .t span{font-size:11px;color:#9aa38b;display:block}.c .t b{font-weight:500;font-size:16px}
+.c.l .t span{display:inline;margin-right:6px}
+.c .y{grid-area:y;overflow:auto;min-height:0;min-width:0;padding:8px 10px}
+.c .f{grid-area:f;padding:8px 12px;background:#1a2119;border-top:1px solid #333d30}
+.c.l .f{border-left:1px solid #333d30;overflow:auto}
+.c .n{grid-area:n;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #333d30}
+.c .n button{border:0;border-radius:0;background:none;font-size:11px;min-height:50px;padding:2px;color:#9aa38b;border-top:2px solid transparent}
+.c.l .n button{min-height:44px}
+.c .n button[aria-pressed=true]{color:#f0c266;border-top-color:#f0c266}
+.c .tva{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.c .rad{padding:6px 0;border-bottom:1px solid #263025}.c .lit{font-size:11px;color:#9aa38b;margin:6px 0 0}
+.c svg{display:block;width:100%;background:#0c110d;border-radius:8px}.c .dr{touch-action:none;cursor:grab}
+.c.l svg{max-height:225px}.c .g{color:#f0c266}
+.c g[data-v],.c g[data-a]{cursor:pointer}
+</style>
+<h2 class="sr-only">Klickbar skiss av K-114 på telefon med alla datorns vyer, i stående och liggande läge</h2>
+<div class="c" id="c"><div class="t"><div><span>Kurs</span><b id="k"></b></div><div><span>Fart</span><b id="s"></b></div><div><span>Djup</span><b id="d"></b></div><div><span>Befäl</span><b>Ni</b></div><button id="vrid" style="font-size:11px;padding:2px">Vrid</button></div><div class="y" id="y"></div><div class="f" id="f"></div><div class="n" id="n"></div></div>
+<script>
+(function(){
+var q=function(i){return document.getElementById(i)},st={k:45,s:5,d:15},v='Central',brg=72,zoom=1,sb=72,kx=0,ky=0,kz=1,avd='Centralen',rum='Centralen',sista='04.16 Sonar: S-1, jagare, bäring 072.',fr=true;
+var mer=['Översikt','Styr','Utsikt','Ubåten','Avdelningar','Kontakter','Loggbok','Världskarta','Hytten'];
+function tre(n){n=((Math.round(n)%360)+360)%360;return String(n).padStart(3,'0')}
+function kn(t,o,av){return '<button '+(av?'disabled title="'+av+'"':'data-o="'+o+'"')+'>'+t+'</button>'}
+function order(o){var m;if(m=o.match(/^kurs (\d+)/))st.k=+m[1];if(m=o.match(/^djup (\d+)/))st.d=+m[1];if(m=o.match(/^fart (\d+)/))st.s=+m[1];if(o==='periskopdjup')st.d=15;sista='04.17 Besättningen: Jest, '+o+'.';rita()}
+function dra(id,cb){var e=q(id),p=null;if(!e)return;e.onpointerdown=function(a){p=[a.clientX,a.clientY];e.setPointerCapture(a.pointerId)};e.onpointermove=function(a){if(p){cb(a.clientX-p[0],a.clientY-p[1]);p=[a.clientX,a.clientY]}};e.onpointerup=e.onpointercancel=function(){p=null}}
+function zon(vy,x,y,b,h,t,inre){return '<g data-v="'+vy+'" role="button" aria-label="'+t+'"><rect x="'+x+'" y="'+y+'" width="'+b+'" height="'+h+'" rx="6" fill="#1b251d" stroke="#46523f"/>'+(inre||'')+'<text x="'+(x+b/2)+'" y="'+(y+h-8)+'" fill="#dfe3c6" font-size="11" text-anchor="middle">'+t+'</text></g>'}
+function ur(x,y,a){return '<circle cx="'+x+'" cy="'+y+'" r="19" fill="#0c110d" stroke="#9aa38b"/><path d="M'+x+' '+y+'l'+14*Math.sin(a)+' '+-14*Math.cos(a)+'" stroke="#dfe3c6" stroke-width="3"/>'}
+var V={
+Central:function(){return '<svg viewBox="0 0 340 215" role="img" aria-label="Centralen med stationer att trycka på">'+zon('Styr',8,8,150,92,'Rodret',ur(45,40,st.k/57.3)+ur(110,40,st.d/60))+zon('Sonar',182,8,150,92,'Sonar','<path d="M200 60L214 34L226 58L240 22L254 60L270 40L290 62L312 50" fill="none" stroke="#7fb08a" stroke-width="2"/>')+zon('Karta',8,112,120,95,'Kartbordet','<path d="M24 170Q50 130 70 150T114 134" fill="none" stroke="#9aa38b"/><path d="M60 160l5 -12l5 12z" fill="#dfe3c6"/>')+zon('Utsikt',138,112,64,95,'Periskop','<path d="M170 112V160M156 160H184V172H156Z" stroke="#9aa38b" stroke-width="5" fill="#0c110d"/>')+zon('Ubåten',212,112,120,95,'Tavlan','<path d="M228 156Q234 142 254 142H304Q318 150 304 162H254Q236 164 228 156Z" fill="none" stroke="#9aa38b"/><circle cx="260" cy="152" r="3" fill="#7fb08a"/><circle cx="276" cy="152" r="3" fill="#7fb08a"/><circle cx="292" cy="152" r="3" fill="#f0c266"/>')+'</svg><p class="lit">Tryck på en station för att öppna dess vy.</p>'},
+Karta:function(){return '<svg id="kt" class="dr" viewBox="0 0 340 330" role="img" aria-label="Sjökort"><g id="kg"><path d="M-300 -220L-90 -170L-120 -90L-190 -40L-300 -20Z" fill="#2b3324" stroke="#46523f"/><path d="M-220 60Q-60 20 60 90T300 60M-220 110Q-60 70 60 140T300 110" fill="none" stroke="#2f4244"/><g transform="rotate('+st.k+')"><path d="M0 -12L6 9L-6 9Z" fill="#dfe3c6"/><path d="M0 -14V-44" stroke="#dfe3c6"/></g><path d="M95 -38l8 8l-8 8l-8 -8zM-22 108l8 8l-8 8l-8 -8zM0 0L-85 -72" fill="none" stroke="#f0c266"/><g fill="#f0c266" font-size="12"><text x="107" y="-26">S-1</text><text x="-10" y="120">S-2</text><text x="-84" y="-78">S-3</text></g></g></svg><div class="tva"><button id="zi">Närmare</button><button id="zu">Längre ut</button></div>'},
+Sonar:function(){var h='<svg id="so" class="dr" viewBox="0 0 340 250" role="img" aria-label="Sonarns vattenfall">',i,j;for(i=0;i<34;i++)for(j=0;j<3;j++){var x=[72+i*.5,190-i*.2,310-i*.9][j]*.94;h+='<rect x="'+(x+Math.sin(i*3+j)*1.5)+'" y="'+(24+i*6)+'" width="'+[5,4,2][j]+'" height="5" fill="'+['#d9e3a8','#8fae78','#55704f'][j]+'"/>'}
+for(i=0;i<4;i++)h+='<text x="'+(i*90*.94+2)+'" y="14" fill="#9aa38b" font-size="11">'+tre(i*90)+'</text>';return h+'<path id="sl" stroke="#f0c266" d="M0 20V230"/></svg><p id="st"></p><div class="tva">'+kn('Aktiv sonar','aktiv sonar')+kn('Lösning S-1','S-1')+'</div><p class="lit">Dra i sidled för att flytta bäringen.</p>'},
+Utsikt:function(){return st.d>18?'<p>Periskopet når inte upp. Båten ligger på '+st.d+' meter.</p>'+kn('Periskopdjup','periskopdjup'):'<svg id="ut" class="dr" viewBox="0 0 340 '+(liggande?190:300)+'" role="img" aria-label="Periskopbild"><g id="ub"></g></svg><div class="tva"><button id="fs">Förstoring '+(zoom>1?'6':'1,5')+'×</button>'+kn('Foto','foto')+'</div><p class="lit">Dra för att vrida periskopet. Vrid telefonen för en bredare bild.</p>'},
+'Ubåten':function(){var r=['Torpedrum','Kojerna','Centralen','Reaktor','Turbin','Akterrum'],h='<svg viewBox="0 0 340 130" role="img" aria-label="Ubåtens avdelningar"><path d="M10 70Q20 40 60 40H140V20H175V40H280Q315 45 332 70Q315 98 280 100H60Q20 98 10 70Z" fill="none" stroke="#9aa38b"/>';r.forEach(function(a,i){h+='<g data-a="'+a+'" role="button" aria-label="'+a+'"><rect x="'+(38+i*45)+'" y="46" width="42" height="48" fill="'+(a===avd?'#4a4322':'#1b251d')+'" stroke="'+(a===avd?'#f0c266':'#46523f')+'"/><circle cx="'+(59+i*45)+'" cy="70" r="5" fill="'+(i===4?'#f0c266':'#7fb08a')+'"/></g>'});return h+'</svg><p class="g" style="margin:8px 0 0">'+avd+'</p><div class="rad">'+(avd==='Turbin'?'Packboxen läcker lite. Länspumpen håller undan.':'Torrt och utan skador.')+'</div><div class="tva">'+kn('Länsa','länsa',avd==='Turbin'?'':'Inget vatten')+kn('Reparera','reparera',avd==='Turbin'?'':'Inget att laga')+'</div>'},
+Styr:function(){return '<p class="lit" style="margin-top:0">Kurs, djup och fart. Mätarna från skiss B ligger här.</p><div class="tva">'+kn('Babord 30','kurs '+tre(st.k-30))+kn('Styrbord 30','kurs '+tre(st.k+30))+kn('Periskopdjup','periskopdjup')+kn('Under skiktet','djup 100')+kn('Fart 5','fart 5')+kn('Fart 10','fart 10')+kn('Smygmotor','smygmotor')+kn('Ligg still','fart 0')+'</div>'},
+'Översikt':function(){return '<div class="rad g">S-1 Jagare, 072, 8 nm</div><div class="rad">S-2 Handelsfartyg, 190, 11 nm</div><div class="rad">S-3 Okänd, 310</div><div class="rad">Botten 320 m, skiktet 60 m</div><div class="rad">Nästa samband 06.00</div>'},
+Avdelningar:function(){var r={Torpedrummet:[['Ladda tub 3','ladda tub 3'],['Skenmål','skenmål']],Radiohytten:[['Avlyssna','avlyssna'],['Radio Moskva','radio moskva']],Centralen:[['Läget','läget'],['Fix','fix']],Maskinrummet:[['Smygmotor','smygmotor'],['Länsa','länsa']],Kojerna:[['Mässen','mässen'],['Sov','sov']]};return Object.keys(r).map(function(a){return '<button data-r="'+a+'" aria-expanded="'+(a===rum)+'" style="width:100%;text-align:left;margin-top:6px">'+a+(a===rum?' <span class="g">ni är här</span>':'')+'</button>'+(a===rum?'<div class="tva">'+r[a].map(function(x){return kn(x[0],x[1])}).join('')+'</div>':'')}).join('')},
+Kontakter:function(){return '<p class="g" style="margin:0">S-1 Jagare, bäring 072, 8 nm</p><div class="tva">'+kn('Lösning','S-1')+kn('Periskop','periskop S-1',st.d>18?'För djupt':'')+kn('Följ','följ S-1')+kn('Skjutläge','anfall S-1')+'</div>'},
+Loggbok:function(){return ['04.02 Nya order från staben.','04.09 Djup 15, periskopet uppe.','04.12 Sonar: ny kontakt S-3, bäring 310.',sista].map(function(r){return '<div class="rad">'+r+'</div>'}).join('')},
+'Världskarta':function(){return '<svg viewBox="0 0 340 230" role="img" aria-label="Världskarta, ej i skala"><path d="M285 45L225 85L175 135L55 195" fill="none" stroke="#9aa38b" stroke-dasharray="4 4"/>'+[[285,45,'Barents hav'],[225,85,'Norska havet'],[175,135,'Clyde'],[55,195,'Karibien']].map(function(a,i){return '<circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+(i===3?9:6)+'" fill="'+(i===3?'#f0c266':'#46523f')+'"/><text x="'+(a[0]-(i<3?12:-14))+'" y="'+(a[1]-12)+'" fill="#dfe3c6" font-size="12" text-anchor="'+(i<3?'end':'start')+'">'+a[2]+'</text>'}).join('')+'</svg><p>26 oktober 1962, kris</p><div class="rad">Karibien: ni och B-36</div><div class="rad">Norska havet: B-130</div>'},
+Hytten:function(){return '<div class="rad">Ni har befälet.</div><div class="tva">'+kn('Lämna befälet','starpom har befälet')+kn('Lägesrapport','lägesrapport')+'</div>'},
+Mer:function(){return '<div class="tva" style="margin-top:0">'+mer.map(function(m){return '<button data-v="'+m+'">'+m+'</button>'}).join('')+'</div>'}
+};
+var liggande=false;
+function utsikt(){var g=q('ub');if(!g)return;var H=liggande?190:300,hz=H*.55,w=60/zoom,h='<rect width="340" height="'+hz+'" fill="#4d5a55"/><rect y="'+hz+'" width="340" height="'+(H-hz)+'" fill="#1d2b2c"/>';
+[[72,1],[190,.7]].forEach(function(b){var dx=((b[0]-brg+540)%360)-180,x=170+dx/w*340,k=b[1]*zoom;h+='<path transform="translate('+x+' '+hz+') scale('+k+')" d="M-26 0L-30 -7H-12V-15H-6V-24H-3V-15H8V-10H14V-7H30L26 0Z" fill="#141b18"/>'});
+h+='<path d="M170 0V'+H+'M0 '+hz+'H340" stroke="#0c110d"/><text x="170" y="18" fill="#f0c266" font-size="14" text-anchor="middle">'+tre(brg)+'</text>';g.innerHTML=h}
+function kart(){q('kg').setAttribute('transform','translate('+(170+kx)+' '+(165+ky)+') scale('+kz+')')}
+function son(){q('sl').setAttribute('d','M'+sb*.94+' 20V230');q('st').textContent='Bäring '+tre(sb)+': '+(sb>66&&sb<94?'S-1, snabba propellrar':sb>180&&sb<196?'S-2, ett långsamt skruvljud':sb>276&&sb<316?'S-3, svagt':'bara havet')}
+function rita(){
+q('c').className='c'+(liggande?' l':'');q('k').textContent=tre(st.k);q('s').textContent=st.s;q('d').textContent=st.d;q('vrid').onclick=function(){liggande=!liggande;rita()};
+q('n').innerHTML=['Central','Karta','Sonar','Utsikt','Mer'].map(function(a){return '<button data-v="'+a+'" aria-pressed="'+(a===v||(a==='Mer'&&v!=='Utsikt'&&mer.indexOf(v)>=0))+'">'+a+'</button>'}).join('');
+q('y').innerHTML=(mer.indexOf(v)>=0&&v!=='Utsikt'?'<p class="g" style="margin:0 0 6px">'+v+'</p>':'')+V[v]();
+q('f').innerHTML='<div class="lit" style="margin:0">'+sista+'</div>'+(fr?'<div style="margin-top:4px">Sonar föreslår: djup 100.</div><div class="tva"><button class="ja" id="ja">Ja</button><button id="nej">Nej</button></div>':'');
+if(fr){q('ja').onclick=function(){fr=false;order('djup 100')};q('nej').onclick=function(){fr=false;rita()}}
+[].forEach.call(q('c').querySelectorAll('[data-v]'),function(e){e.onclick=function(){v=e.getAttribute('data-v');rita()}});
+[].forEach.call(q('c').querySelectorAll('[data-a]'),function(e){e.onclick=function(){avd=e.getAttribute('data-a');rita()}});
+[].forEach.call(q('c').querySelectorAll('[data-r]'),function(e){e.onclick=function(){rum=e.dataset.r;rita()}});
+[].forEach.call(q('c').querySelectorAll('[data-o]'),function(e){e.onclick=function(){order(e.dataset.o)}});
+if(v==='Karta'){kart();dra('kt',function(x,y){kx+=x;ky+=y;kart()});q('zi').onclick=function(){kz=Math.min(3,kz*1.3);kart()};q('zu').onclick=function(){kz=Math.max(.5,kz/1.3);kart()}}
+if(v==='Sonar'){son();dra('so',function(x){sb=Math.max(0,Math.min(359,sb+x*1.1));son()})}
+if(v==='Utsikt'&&q('ut')){utsikt();dra('ut',function(x){brg=(brg-x*60/zoom/340+360)%360;utsikt()});q('fs').onclick=function(){zoom=zoom>1?1:4;rita()}}
+}
+rita();
+})();
+</script>
