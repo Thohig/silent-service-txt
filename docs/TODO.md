@@ -65,6 +65,14 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 
 ## Utreda
 
+- **Provkörarens fynd** (VK1, 2026-12-23, `skytt.KNOWN`; `skytt.py haven`, `sok.py haven --larm`). Stryk raden i `KNOWN` när ett är rättat.
+  - Råden drar åt var sitt håll, 125 par på 648 speltimmar (rådens ordning). När den är inne: stryk `råd_vänds` och `råd_mot_varandra` i
+    `KNOWN` och mät om. Till dess ger ett nytt sådant fel ingen felkod.
+  - Bombad i smygfart eller stilla i fem minuter utan ett råd (clyde krig ja frö 1, 22.15–22.20).
+  - Undanmanövern föreslår `djup 220` och `djup 250` där botten är 210 och 206 m (karibien fred borta frö 12, 17.12).
+  - Posten (`bevakning`): staben räknar 5 nm från båtens sanna läge, radion 3,5 nm efter besticket. De är oense i upp till 20 min.
+  - Väntläget, `sänd kort rapport` och plottets ben kommer tätt efter kaptenens nej.
+  - Inträdet: en jagare 5–6 nm bort när ingen prövad plats uppfyller båda kraven (`entry.place`).
 - **Städa de ryska replikerna** (2026-12-23): klienten läser inte längre `Report.speech`. Kvar är `RU_PHRASES` i varje station,
   `phrases.register_ru`, `russian.fallback` och böjningarna, testet som kräver en rysk fras per rapport, `Report.speech` i
   protokollet, och `tal ryska` i verkstaden. Ordlistan (`WORDS`, `ru()`), all rysk text och Radio Moskvas `ru` ska stå kvar.

@@ -44,7 +44,20 @@ uv run python kalibrering/sok.py haven --larm                                   
 - **Uppdraget mot utan**: staben ger uppdraget i ett sparat läge (`Game.to_state`), och samma läge spelas också utan. Larmet
   `uppdraget_förlorar` kommer när förlusterna skiljer mer än slumpen gör (parvis teckentest, p < 0,01).
 
-@@SIFFROR@@
+**Beviset (2026-12-23, i Actions, ja-boten, samma frön före och efter rättelsen):**
+
+| fel | prov | före | efter |
+|---|---|---|---|
+| 9.5, stilla under isen | nord3 i krig, frön 221–229, 12 h | `02d7c5b`: 25 `stilla` i 8 av 9 spel | `3738fb8`: 0 |
+| 9.6, skuggaren vid inträdet | Norska havet i fred och kris, frön 1–16, 1 h | `c7e1b53`: `fiende_vid_inträdet` i 22 av 32 spel | `7c74c55`: 0 |
+| 9.6, duellen i krig | `uppdrag=duell`, frön 1–24, 4 h | `c7e1b53`: förlorade 13/24 mot 0/24 utan (p < 0,001) | `7c74c55`: 0/24 mot 0/24 |
+
+**Larmen på dagens version** (alla hav, skeden och botar, 3 h): frön 11–12, som reglerna ställdes in på, 22 nya på 647 h (0,68 per 20 h, räknat
+om med de slutliga kända fynden); frön 21–22, som ingen regel ställts in på, 23 nya på 648 h (0,71 per 20 h). Alla nya är med i talet, falska
+eller inte.
+**Kända fynd** i frön 21–22: 140, varav 125 är råd som drar åt var sitt håll (`råd_vänds`, `råd_mot_varandra`; vanligast navigatörens fix
+mot sonars `under skiktet`). De är lästa som par, inte ett och ett. **De två reglerna står hela i `KNOWN` tills rådens ordning är inne**: ett
+nytt sådant fel syns i rapporten men ger ingen felkod. Stryk raderna då, och mät om.
 
 **Världsoraklet (2026-12-20).** Skytten och oraklet spelar en båt; världen med flera båtar (`karibien`, `Sea`, ett
 `Game` per båt) har sitt eget orakel, `varldsorakel.py`. Det kör 2–8 båtar genom rummet (`sim/net.py`, `Room`) som
