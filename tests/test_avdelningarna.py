@@ -429,7 +429,7 @@ def test_a_boat_saved_before_the_rooms_goes_on():
     text = __import__("json").dumps(state)
     for name in ("scale_before", "called_t", "call_data", "groan_t"):
         assert f'"{name}"' not in text, name            # orörda fält skrivs inte: filen ser ut som en äldre
-    assert state["version"] == st.FORMAT_VERSION == 5
+    assert state["version"] == st.FORMAT_VERSION
     b = Game.from_state(state)
     assert _at(b) == "central"
     b.command("gå 1")

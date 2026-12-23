@@ -1,9 +1,8 @@
 # Kön: det som återstår
 
-Läget 2026-12-22 kl. 11.50: den lokala kön är **pausad före L2**. Utläggning 2 är gjord (`6f078d5`: 7.8, G2–G4, A4, U1, U2,
-S1 och K1), och L1 är byggd, granskad och rättad lokalt (`1a48875`, `ad624a7`); hela sviten i Actions återstår för L1.
-Sedan dess är också L2 (`150bf7b`) och L3 byggda lokalt.
-B1, D1, R1–R6 och M10.1 byggdes i molnet och är hopslagna med lokala main.
+Läget 2026-12-23: utläggning 1–3 är gjorda (den senaste `2ce4b13`, ljuden). Byggt och hopslaget sedan dess, inte utlagt: 9.1, B1,
+D1, R1–R6, M10.1, aldrig slut i ytläge, mätarna och knapparna i instrumenten, och tre rättade råd (`docs/ANDRINGAR.md`).
+I molnet, på egna grenar från `bygg/varlden`: V1 och V2 i en session, KN2, KN3 och MV1 i en annan.
 Stegen byggs i den här ordningen, ett i taget: bygg, granska, rätta, hela testsviten i Actions. Det som blir gjort förs in
 i `docs/ANDRINGAR.md` och stryks här. De fullständiga uppdragen till den som bygger står i köns skript
 (`.claude/workflows/ko-fran-k1.js`, bara på utvecklarens dator); den här filen ska räcka för att skriva dem på nytt.
@@ -11,10 +10,13 @@ Tiderna är uppskattningar.
 
 | Ordning | Steg | Tid |
 |---|---|---|
-| | *Utläggning 3* (L1–L3 är byggda) | |
-| 2 | **9.2–9.6** takten och uppdragen i de fyra haven | 8 h |
-| 3 | **M10.2–M10.3** medbåtarna i haven | 4–5 h |
-| 4 | **E1–E6** engelskan | 7 h |
+| i molnet | **V1**, **V2** gemensamt läge och datum (`docs/PLAN_EN_VARLD.md`) | 2–4 h |
+| i molnet | **KN2**, **KN3** knappar på kontakterna och i avdelningarna, **MV1** mobilvyns första etapp (`docs/skisser/UPPDRAG.md`) | 5–7,5 h |
+| 1 | **9.2–9.6** takten och uppdragen i de fyra haven, efter V1 och V2 | 6–10 h |
+| 2 | **V3** världskartan, **V4** de spelbara passen | 5–10 h |
+| 3 | **MV2**, **MV3** resten av mobilvyn | 5–7 h |
+| 4 | **M10.2–M10.3** medbåtarna i haven | 4–6 h |
+| 5 | **E1–E6** engelskan | 3–5 h |
 
 ## KN2, KN3 och MV1–MV3, knapparna och mobilvyn
 
@@ -23,40 +25,11 @@ Uppdragen står i `docs/skisser/UPPDRAG.md`. Byggs i molnet på en egen gren fr�
 
 ## Beslutade utläggningar
 
-Main pushas bara på kaptenens ord, ett ja per utläggning. Godkänd men inte gjord:
-
-- **Utläggning 3** efter L3 (ja 2026-12-22). Molnets grenar ingår inte i jaet: fråga kaptenen om någon av dem ska med.
+Main pushas bara på kaptenens ord, ett ja per utläggning. Inget är godkänt just nu. När V1, V2 och 9.2 läggs ut tillsammans börjar
+världarna om en gång (godkänt 2026-12-22); själva utläggningen frågas för sig.
 
 Villkor: hela sviten grön på exakt den commit som ska ut, `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, och
 ingen sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 per hav.
-
-## L3, ljuden (byggt)
-
-Bara ljudet ändras; loggen, rapporterna och `sim/` är desamma, och ljudet säger aldrig mer än besättningen vet. Resultatet
-visas i siffror, ingen har lyssnat.
-
-L3 är byggt 2026-12-22 (`docs/ANDRINGAR.md`); granskningen och hela sviten i Actions återstår. Namnen i `AVDELNINGSLJUD` är
-oförändrade och hålls stabila för R1–R6.
-
-## R1–R6, båten som karta
-
-Byggs i molnet på en egen gren från main efter utläggning 2 (kaptenen 2026-12-22). Ljudkoden rörs inte där förrän L3 är
-på main; rumsljuden kopplas in sist. Grenen slås ihop med main på kaptenens dator, senast före E1.
-
-Kaptenen befinner sig någonstans i båten: 1 torpedrummet, 2 kojerna och mässen, 3 centralen (översikten), 4 radiohytten,
-5 maskinrummet, och tornet (utsikten). Ingen avdelning 6.
-
-**Beslutat:** avdelningarna är **text och ljud**, inga bilder av rummen, inga figurer. Bara båtremsan ritas. Ingen ny vy (hyttens
-vy med rum), inga personligheter, ingen moral eller trötthet, ingen reaktorpanel. Allt ur båtens tillstånd och kunskapen.
-Tiden går fortare utanför centralen tills något händer, och vakthavande kallar vid larm, förslag och telegram.
-
-- **R1** båtremsan i alla vyer (var kaptenen är och var något händer; klick går dit), rörelserna med pilarna på tom orderrad,
-  `gå <rum>`, `avdelningarna` (`hytt` kvar), Esc till centralen; platsen sparas med båten; de färdiga rumsljuden kopplas in.
-- **R2** torpedrummet: tuberna, omladdningen steg för steg, skottet, trådens trumma.
-- **R3** maskinrummet: turbinen, pumparna, skadorna ur skadekontrollen.
-- **R4** radiohytten: morsen, femsiffergrupperna, rapporten som sänds, Radio Moskva i ytläge, krisens nyheter.
-- **R5** kommandotornet: vattnet, ljuset och sjön uppe; mörker och kondens på djupet.
-- **R6** mässens repliker ur det besättningen vet, utan namn, högst var 5:e minut, aldrig mer än loggboken säger.
 
 ## 9.1–9.6, scenarierna i världen
 
@@ -64,7 +37,7 @@ Grunden står i `docs/PLAN_VARLDEN_D3.md`, avsnittet M9. Scenarierna är parkera
 mål åt två båtar.
 
 - **9.1** är byggt 2026-12-22 (`sim/scenario/varldsupplagg.py`, `docs/ANDRINGAR.md`): `possible` säger vad som kan läggas ut
-  runt en båt nu och `lay_out` lägger ut det. Granskad och rättad samma dag; hela sviten i Actions återstår.
+  runt en båt nu och `lay_out` lägger ut det. Granskad och rättad samma dag.
 - **9.2** begäran om uppdrag när man är ensam, fördelningen, ordern för den som kommer in, och takten: en båt utan kontakt
   och uppdrag i 30 speltidsminuter får en ny order eller trafik mot sig. Mål i väggtid, tid 10: median ≤ ~5 min mellan
   händelser, 95:e percentilen ≤ ~15 min.

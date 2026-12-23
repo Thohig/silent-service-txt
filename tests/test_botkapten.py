@@ -43,7 +43,7 @@ class BaraSnittet:
 def laget(order=("patrullera",), kontakter=(), samband=False, now=10_000, **status) -> Lage:
     s = dict(hunted=False, periscope_depth=False, surfaced=False, ordered_depth=100, under_ice=False, masts_up=False,
              speed=4, ordered_speed=4, depth=100, test_depth=300, ordered_astern=False, reactor="online", on_bottom=False, command="captain", course=90.0,
-             suggestion=None, question=False)
+             suggestion=None, question=False, blowing=False, flooding=0.0, fire=False, smoke=0.0, ventilating=False)
     assert not set(status) - set(s)
     return Lage(now, SimpleNamespace(**{**s, **status}), tuple(order), tuple(kontakter), samband)
 
@@ -425,6 +425,35 @@ def test_leaves_periscope_depth_when_there_is_nothing_to_do_there():
     svar = [k.ned(laget(now=t, **uppe)) for t in range(0, 3600, TANKE_S)]
     assert svar.count("djup 60") == 3
     assert not any(k.ned(laget(now=t, samband=True, **uppe)) for t in range(4000, 9000, TANKE_S))
+
+
+def test_leaves_the_surface_when_there_is_nothing_to_do_there():
+    k = Botkapten.ny(1)
+    u, yta = uppdrag.UPPDRAG[0], dict(surfaced=True, periscope_depth=True, ordered_depth=0, depth=0)
+    assert "djup" not in (k._sjalv(laget(now=0, **yta), u) or "")           # en kort stund får han ligga
+    assert k._sjalv(laget(now=300, **yta), u) == "djup 60"
+    assert k._sjalv(laget(now=305, **yta), u) != "djup 60"                  # inte samma order var femte sekund
+    k = Botkapten.ny(1)
+    assert k._sjalv(laget(hunted=True, **yta), u) == "djup 120"             # de har oss: genast
+    k = Botkapten.ny(1)
+    assert k._sjalv(laget(kontakter=[jagare(0.6, 270.0)], **yta), u) == "djup 120"
+    for skal in (dict(blowing=True), dict(flooding=30.0), dict(fire=True), dict(smoke=0.5), dict(ventilating=True),
+                 dict(reactor="scram"), dict(samband=True)):
+        k = Botkapten.ny(1)
+        assert not any("djup" in (k._sjalv(laget(now=t, **yta, **skal), u) or "") for t in (0, 300, 900)), skal
+
+
+def test_dives_from_a_destroyer_that_follows_us():
+    from test_ytlage import _game, _run
+    g, _, _ = _game(0.6, "signal")
+    _run(g, 400)
+    assert g.knowledge.followed(g.now) and g.boat.surfaced
+    k = Botkapten.ny(3)
+    k.ta_befal(g)
+    for _ in range(300):
+        g.tick()
+        k.step(g)
+    assert g.boat.state.depth > 25 and g.boat.state.ordered_depth >= 60
 
 
 def test_styles_come_from_the_seed_and_the_boat():

@@ -132,6 +132,10 @@ PHRASES = {
     "nav.settle.lift": lambda d: "Vi lättar från botten" + (f", upp till {d['depth']} meter." if "depth" in d else "."),
     "nav.settle.aborted": lambda d: "Vi avbryter vägen ned till botten"
     + (f" och går på {d['depth']} meter." if "depth" in d else "."),
+    "nav.settle.shoal_stop": lambda d: "Kapten, navigatören! "
+    + ("Land" if d["shoal"] <= 0 else f"Bara {d['shoal']:.0f} meter vatten")
+    + (" här enligt kortet" if d["dist"] < 0.15 else f" inom {nm(d['dist'])} sjömil {'akterut' if d['astern'] else 'framåt'}")
+    + f". Vi stoppar och ligger kvar på {d['depth']} meter.",
     "nav.settle.not_reached": lambda d: f"Kapten, vi är på {d['depth']:.0f} meter och har inte "
     "nått botten. Kortet stämmer inte här. Föreslår ekolod.",
     "nav.suggest.settle": lambda d: "Kapten, navigatören. Vi är över grunt vatten, kortet visar "
@@ -493,6 +497,9 @@ RU_PHRASES = {
     "nav.settle.refused": lambda d: f"{_NAV} Выполнить не могу.",
     "nav.bfix.refused": lambda d: f"{_NAV} Определиться по глубинам сейчас не могу.",
     "nav.fix.refused": lambda d: f"{_NAV} Определиться сейчас не могу.",
+    "nav.settle.shoal_stop": lambda d: f"{R.CAPTAIN}, штурман! "
+    + ("Земля" if d["shoal"] <= 0 else f"Всего {R.count(d['shoal'], R.METER)} воды")
+    + f" {_ru_ahead(d)} по карте. Стопорим ход, остаёмся на глубине {R.count(d['depth'], R.METER)}.",
     "nav.settle.not_reached": lambda d: f"{R.CAPTAIN}, мы на {R.count(d['depth'], R.METER)}, а грунта "
     "нет. Карта здесь врёт. Предлагаю эхолот.",
     "nav.bfix.aborted": lambda d: "Определение по глубинам прервано, мы почти остановились.",

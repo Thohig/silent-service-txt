@@ -99,6 +99,8 @@ downloads about 9 MB more (Python and numpy, which it runs in the browser), and 
   small window shows only figures there). Click a contact's row in the overview for four buttons on that contact: its
   solution, the periscope, follow it, and move into firing position (nothing is fired). Each compartment has buttons
   for what you can do there: load a tube, listen to Radio Moscow, switch to the quiet motor, go to bed. A click is the same as typing the order; weapons are always typed.
+- Being on the surface never ends a patrol, but in wartime a destroyer that sees you opens fire. The first salvos miss: dive
+  when the bridge warns you. In peace and in the crisis it follows you and signals without shooting.
 - Answer recommendations with `ja` (`j`) or `nej` (`n`); `hjälp` lists the orders, and the main menu has the full
   list of orders and Russian words.
 - `?scenario=kuba-kort&seed=4` in the address jumps straight into a mission with a fixed seed.

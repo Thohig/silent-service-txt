@@ -37,6 +37,22 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Var:** `web/client/src/vyer/kontaktknappar.ts` (ny), `oversikt.ts`, `knappar.ts` (andra grupper än instrumentens), `stil.css`.
   Tester: `test/kontaktknappar.test.ts`, `e2e/kontakter.spec.ts`, bilden `konvoj-kort-*-kontakt`. `docs/system/vyer.md`.
 
+## 2026-12-23 – Rättelser efter hopslagningen av ytläget, knapparna och råden
+
+- **Förslag att gå ned** ges inte när vi redan är på väg djupare: efter `under skiktet` sade vakthavande "djup 60" för radarn, och ett
+  ja stannade båten i skiktet. Gäller radarn, flyget, bryggan och periskopet (`Station.down_depth`). Förslag som tar oss djupare än
+  ordern kommer som förut.
+- **Äldre sparfiler:** båtar i hav sparade före ytlägets regler får nu veta att jagaren följer dem, så att besättningen inte tjatar om
+  dykning (sparformat 6, `state._v5_to_v6`). Prövat mot sparfiler gjorda med det utlagda 2ce4b13.
+- **Botten:** en fart som navigatören nekar lättar inte och avbryter inte nedläggningen. Ett bottenförslag som står eller väntar dras
+  tillbaka när jakten börjar, utom vid ett vrak. Jagade går vi inte upp genom skiktet för ett grund framåt om djupet räcker där vi är.
+  Navigatören föreslår en gir (`_hunted_turn`, under all jakt när grundet kräver 50 m eller grundare), och tiger kaptenen stoppar
+  han båten före grundet med ett larm (`_shoal_guard`). Har kaptenen girat gäller de vanliga varningarna.
+  Med fart och djup på samma rad säger navigatören inte ett djup som kaptenen redan bytt ut (`stations/navigation/bottom.py`).
+- **Botkaptenen** (inte inkopplad än) lämnar ytläget själv: genast när de har oss eller ett hot är nära, annars efter 5 minuter. Han
+  ligger kvar vid vatten, eld eller rök i båten, utan reaktor, och för sambandet när ingen är nära (`Botkapten._fran_ytan`).
+- **Tester:** `test_ytlage.py`, `test_state.py`, `test_botkapten.py`, `test_tre_fel.py`.
+
 ## 2026-12-22 – Order med ett klick: mätarna och åtta knappar
 
 - **I spel (webbklienten):** gyrot, djupmätaren, fartmätaren och telegrafen tar order med ett klick, i översikten och i den stora
@@ -251,8 +267,8 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Kalibrering:** 24 h i de fyra haven, 72 båtdygn på den slutliga koden: ingen båt förlorad, ingen på grund, ingen sänkning. 24
   av dem är på frön ingen rättelse gjorts mot. Tidigare omgångar hade förluster och grundstötningar, var och en med sin rättelse
   (`kalibrering/README.md`). Få uppgifter utförda: 5 av 209. Spelet och de gamla botarna är oförändrade (samma fingeravtryck).
-- **Hittat på vägen, inte rättat** (`docs/TODO.md`): radions "lämna platsen" föreslår 100 m också där kortet visar 50, navigatören
-  föreslår botten medan de har oss, och `fart` efter `botten` låter djupordern stå.
+- **Hittat på vägen, rättat samma dag** (se avsnitten ovan): radions "lämna platsen" föreslog 100 m också där kortet visar 50, navigatören
+  föreslog botten medan de har oss, och `fart` efter `botten` lät djupordern stå.
 
 ## 2026-12-22 – L3: ljuden som saknades, och skilda volymer
 

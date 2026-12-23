@@ -14,6 +14,7 @@ from sim.scenario import build_scenario
 from sim.area import AREAS
 from sim.scenario.varld import world_patrol_room
 from sim.sea import Sea
+from sim.stations.officer import OfficerStation
 
 
 def _game(dist=3.0, roe="signal", seed=3, key="kuba", depth=0.0):
@@ -212,6 +213,31 @@ def test_the_following_destroyer_keeps_clear_of_a_turning_boat(seed):
         g.world.tick()
         near = min(near, _range(g, ai))
     assert near > FOLLOW_NM / 2 and g.world.own.sys.hull == 1.0 and _range(g, ai) < 2 * FOLLOW_NM
+
+
+def test_no_shallower_dive_is_suggested_on_the_way_down():
+    """Fynd 5: följda i ytläge sade vakthavande "djup 60" först när kaptenen redan beordrat 120, och ja stannade
+    båten i skiktet."""
+    g, _, reports = _game(2.5, "signal")
+    _run(g, 900)
+    assert g.knowledge.followed(g.now)
+    g.command("under skiktet")
+    ordered = g.boat.state.ordered_depth
+    assert ordered > 60
+    said = len(reports)
+    _run(g, 300)
+    orders = [r.data["order"] for r in reports[said:] if r.kind == "suggest" and r.data.get("order")]
+    assert not {"djup 60", "djup 50"} & set(orders)
+    assert g.boat.state.ordered_depth == ordered
+
+
+def test_the_down_suggestion_stands_when_it_goes_deeper_than_the_order():
+    g, _, _ = _game(30.0)
+    officer, st = g.station(OfficerStation), g.boat.state
+    for depth, ordered, want in ((14.0, 120.0, None), (14.0, 40.0, 60), (14.0, 14.0, 60), (0.0, 0.0, 60), (0.0, 120.0, None),
+                                 (14.0, 0.0, 60)):
+        st.depth, st.ordered_depth = depth, ordered
+        assert officer.down_depth(60) == want, (depth, ordered)
 
 
 def test_a_boat_that_cannot_dive_keeps_its_patrol_until_time_is_up():

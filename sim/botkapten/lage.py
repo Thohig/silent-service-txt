@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
 PERISKOPDJUP_M = 18.5           # masterna når upp (status.periscope_depth gäller djupet nu)
 GANGDJUP_M = 60
+YTLAGE_M = 10                   # grundare beordrat än så: ytläge
 FIENDE = ("threat", "contact")  # översiktens slag (`sonar_view.KINDS`): inte civila, ofarliga och egna
 SNART_MIN = 10
 NARA_NM = 5.0                   # ett hot så här nära: då är vi inte på väg någonstans
@@ -41,6 +42,11 @@ class Lage:
         """På periskopdjup och beordrade att stanna där."""
         s = self.status
         return s.periscope_depth and not s.surfaced and s.ordered_depth <= PERISKOPDJUP_M and not s.under_ice
+
+    @property
+    def i_ytlage(self) -> bool:
+        """I ytläge och beordrade att stanna där."""
+        return self.status.surfaced and self.status.ordered_depth < YTLAGE_M
 
     def hotet(self, inom_nm: float) -> ContactRow | None:
         """Närmaste hållna hotet inom avståndet som inte drar bort från oss (kursen räknas när lösningen duger)."""

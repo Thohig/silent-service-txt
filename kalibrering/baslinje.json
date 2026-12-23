@@ -180,22 +180,20 @@
   },
   "ja": {
    "utfall": {
-    "escaped": 6,
-    "lost": 2
+    "escaped": 8
    },
    "frön": {
     "0": "escaped",
     "1": "escaped",
-    "2": "lost",
-    "3": "lost",
+    "2": "escaped",
+    "3": "escaped",
     "4": "escaped",
     "5": "escaped",
     "6": "escaped",
     "7": "escaped"
    },
    "minuter": {
-    "escaped": 40,
-    "lost": 58
+    "escaped": 45
    }
   }
  },
@@ -961,5 +959,5 @@
    }
   }
  },
- "_commit": "07faea1"
+ "_commit": "866f538"
 }

@@ -549,12 +549,12 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                     if vak is not None and s.ordered_astern:
                         self._vak_back_ordered(vak)
                     return
-                if v > 0:
-                    self._lift()
                 limit = self.own.max_speed()
                 if v > limit:
                     self.say("nav.limit", {"what": "speed", "limit": limit})
                     return
+                if v > 0:
+                    self._lift()                # först när farten går: en nekad order lättar inte
                 s.max_speed = limit             # turbinen kan just ha kopplats in på samma rad
                 was_astern = s.astern and s.speed > 0
                 s.order_speed(v)
@@ -670,7 +670,10 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
 
     def vetoes(self, order: str) -> bool:
         """Ingen i besättningen föreslår dykning där ordern förbjuder det, och ingen föreslår en fix
-        i periskopet när kaptenen just beordrat oss ned. Vid kajen förbereds ett djup bara (7.6)."""
+        i periskopet när kaptenen just beordrat oss ned. Vid kajen förbereds ett djup bara (7.6). Botten
+        väntar medan fienden har oss, också ett förslag som redan står (`_bottom_vetoed`)."""
+        if self._bottom_vetoed(order):
+            return True
         if bool(DIVE_ORDER.search(order.lower())) and self._dive_forbidden_here() and not self.own.sys.moored:
             return True
         if self.vak is not None and order.strip() == f"fart 5, djup {SAFE_ICE_DEPTH}":
