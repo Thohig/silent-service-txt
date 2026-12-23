@@ -4,6 +4,8 @@
   lyssnar var och en efter ubåten (passivt, landstationens operatörer) och efter
   transienter. Hör de oss får patrullbåtarna ett datum kring den hydrofon som hörde,
   med en osäkerhet som växer med avståndet. Handelsfartyg i samma bäring maskerar.
+  Linjen kan ligga åt vilket håll som helst (`phone_line`), på eget djup (`depth_m`) och med
+  larm för varje båt för sig (`per_boat`): passen mellan haven (V4, `sim/passteatern.py`).
 - `Net`: ett nät från ytan till botten tvärs farleden, med en grind i mitten som
   öppnas när ett fartyg ska igenom och stängs några minuter efter. Korsar vi nätlinjen
   utanför en öppen grind fastnar vi: ubåten stoppas, propellern skadas och nätets
@@ -22,6 +24,7 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass, field
+from functools import partial
 from typing import TYPE_CHECKING
 
 from . import acoustics
@@ -55,16 +58,23 @@ NET_SPOT_NIGHT_NM = 0.5
 
 @dataclass
 class HydrophoneLine:
+    """`per_boat`: varje båt hörs för sig, i samma lyssning, och larmet säger vilken (`alarm(..., boat=)`).
+    Annars ett larm per lyssning, för den första som hörs (hamnskydden)."""
     points: list[tuple[float, float]]
     rng: random.Random
     next_t: int = 0
+    depth_m: float = HYDROPHONE_DEPTH
+    per_boat: bool = False
+    floor_db: float = COASTAL_NOISE_DB      # brusgolvet vid linjen: kusten i ett inlopp
 
     def listen(self, world: World, alarm) -> None:
         if world.time < self.next_t:
             return
         self.next_t = world.time + HYDROPHONE_INTERVAL
         for own in world.boats:
-            if self._listen_to(world, own, alarm):
+            if self.per_boat:
+                self._listen_to(world, own, partial(alarm, boat=own))
+            elif self._listen_to(world, own, alarm):
                 return
 
     def _listen_to(self, world: World, own, alarm) -> bool:
@@ -73,11 +83,11 @@ class HydrophoneLine:
             return False
         o = own.state
         lvl = own.radiated_level(world.env)
-        noise = max(world.env.noise_at(o.x, o.y), COASTAL_NOISE_DB)
+        noise = max(world.env.noise_at(o.x, o.y), self.floor_db)
         for hx, hy in self.points:
             r = max(0.02, distance(hx, hy, o.x, o.y))
             n = self._noise(world, hx, hy, noise)
-            se = lvl - world.env.transmission_loss(r, HYDROPHONE_DEPTH, o.depth) - n - HYDROPHONE_DT
+            se = lvl - world.env.transmission_loss(r, self.depth_m, o.depth) - n - HYDROPHONE_DT
             if se + self.rng.gauss(0, 2) > 0:
                 alarm(world, o.x, o.y, o.depth, HYDROPHONE_SIGMA_BASE + HYDROPHONE_SIGMA_PER_NM * r,
                       "hydrofon")
@@ -87,7 +97,7 @@ class HydrophoneLine:
                 continue
             for hx, hy in self.points:
                 r = max(0.02, distance(hx, hy, tr.x, tr.y))
-                se = tr.level - world.env.transmission_loss(r, HYDROPHONE_DEPTH, tr.depth) \
+                se = tr.level - world.env.transmission_loss(r, self.depth_m, tr.depth) \
                     - self._noise(world, hx, hy, noise) - HYDROPHONE_DT
                 if se > 0:
                     alarm(world, tr.x, tr.y, tr.depth,
@@ -95,9 +105,7 @@ class HydrophoneLine:
                     return True
         return False
 
-
-    @staticmethod
-    def _noise(world: World, hx: float, hy: float, base: float) -> float:
+    def _noise(self, world: World, hx: float, hy: float, base: float) -> float:
         """Rundstrålande hydrofon: alla fartyg i närheten höjer brusgolvet, åt alla håll."""
         levels = [base]
         for v in world.contacts:
@@ -106,7 +114,7 @@ class HydrophoneLine:
             r = distance(hx, hy, v.state.x, v.state.y)
             if r < SHIP_NOISE_NM:
                 levels.append(v.radiated_level(world.env)
-                              - world.env.transmission_loss(max(r, 0.02), HYDROPHONE_DEPTH, 5.0))
+                              - world.env.transmission_loss(max(r, 0.02), self.depth_m, 5.0))
         return acoustics.power_sum(*levels)
 
 
@@ -240,7 +248,7 @@ class HarborDefense:
     last_alarm: tuple[int, str] | None = None
 
     def alarm(self, world: World, x: float, y: float, depth: float, sigma: float,
-              source: str) -> None:
+              source: str, boat=None) -> None:
         self.alarms += 1
         self.last_alarm = (world.time, source)
         world.mission["harbor_alarms"] = self.alarms
@@ -286,3 +294,9 @@ class HarborDefense:
 def hydrophone_points(x0: float, x1: float, y: float, spacing: float) -> list[tuple[float, float]]:
     n = max(2, int(math.floor((x1 - x0) / spacing)) + 1)
     return [(x0 + i * (x1 - x0) / (n - 1), y) for i in range(n)]
+
+
+def phone_line(x0: float, y0: float, x1: float, y1: float, spacing: float) -> list[tuple[float, float]]:
+    """Hydrofonerna längs en linje åt valfritt håll, från ände till ände, högst `spacing` nm isär."""
+    n = max(2, math.ceil(round(math.hypot(x1 - x0, y1 - y0) / spacing, 6)) + 1)
+    return [(x0 + i * (x1 - x0) / (n - 1), y0 + i * (y1 - y0) / (n - 1)) for i in range(n)]

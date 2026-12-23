@@ -3,6 +3,14 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – V4 a: hydrofonlinjen kan ligga åt valfritt håll
+
+- **I spel:** ingenting än. Det är grunden för de spelbara passen mellan haven (`docs/PLAN_EN_VARLD.md`, V4).
+- **Linjen** (`harbor.HydrophoneLine`) kan ligga åt vilket håll som helst (`phone_line`), på eget djup (`depth_m`, 40 m som förut), och höra
+  varje båt för sig (`per_boat`: ett larm per båt i samma lyssning, med båten i larmet). Hamnskydden i Sundet och Clyde har kvar ett larm per
+  lyssning och samma dragningar.
+- **Kalibrering:** fingeravtrycket är oförändrat. **Tester:** `tests/test_harbor.py`.
+
 ## 2026-12-23 – 9.3: rättelser efter granskningen (Jagad)
 
 - **Var jagarna är:** staben ger de två jagarnas lägen var för sig, den närmaste först. Förut gavs punkten mitt emellan dem, ofta 1–3
