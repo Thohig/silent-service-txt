@@ -1843,7 +1843,8 @@ class WorldTheatre(TaskingMixin, Theatre):
             return
         for boat in world.boats:
             r = self.rhythm.get(boat.id)
-            if r is not None and r.n >= RHYTHM_N and r.datum is not None and not boat.sunk:
+            if r is not None and r.n >= RHYTHM_N and r.datum is not None and not boat.sunk \
+                    and draws_hunters(self, world, boat.id, *r.datum):
                 if self.air_cue is None or now < self.air_cue[0]:
                     self.air_cue = (now, *r.datum, RHYTHM_SIGMA_NM)
                 world.mission["war_rhythm_air"] = world.mission.get("war_rhythm_air", 0) + 1

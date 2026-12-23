@@ -209,6 +209,19 @@ def test_a_a_staff_boats_radio_never_brings_the_hunters_to_a_player(key, off, co
         assert bool(calls) == sent
 
 
+@pytest.mark.parametrize("n, comes", [(0, True), (1, False)])
+def test_a_the_aircraft_never_waits_for_a_staff_boat_beside_a_player(n, comes):
+    """Flyget sätts in strax före sambandstiden mot en båt fienden lärt känna: spelarens, inte medbåtens intill."""
+    from sim.campaign import RHYTHM_LEAD_S, RHYTHM_N, Rhythm
+    sea, games, th, bots = _sea()
+    w, me = sea.world, games[0].boat
+    assert th.air is not None
+    th.air_cue, th._rhythm_i, th.report_windows = None, 0, (w.time + RHYTHM_LEAD_S,)
+    th.rhythm = {games[n].boat.id: Rhythm(n=RHYTHM_N, datum=(me.state.x + 3.0, me.state.y), warned=True)}
+    th._rhythm_acts(w)
+    assert (th.air_cue is not None) == comes
+
+
 def test_the_staff_tells_a_new_post_once():
     sea, games, th, bots = _sea(boats=2)
     w, g, bid = sea.world, games[0], games[1].boat.id
