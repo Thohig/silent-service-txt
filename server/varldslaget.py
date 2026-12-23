@@ -57,6 +57,7 @@ LEAD_RECENT_S = 24 * 3600.0         # verklig tid: en spelare räknas så länge
 W_SAVE_S = 60.0                     # verklig tid: har bara världstiden ändrats sparas filen högst så ofta (haven har den också)
 SEEN_KEPT = 2000                    # så många mottagna händelsers id minns lobbyn
 RECOVERED_CAPTAINS = 1000           # återskapad ur haven: numren börjar här, så att ingen får ett som redan finns i ett hav
+DEEDS_KEPT = 200                     # båtarnas bragder i världen (KM1): så många som epokens slutrapport kan behöva
 ABOARD_S = 60.0                      # verklig tid: så länge efter sitt senaste livstecken räknas kaptenen som ombord (V3)
 GONE_HIDDEN_S = 24 * 3600.0          # … och så länge står hans båt kvar på menyns världskarta
 WAR_END, PEACE_END, DEPLOYED = "krigsslut", "avtal", "driftsattning"
@@ -99,6 +100,7 @@ class WorldState:
         self.seas: dict[str, int] = {}              # havet → dess senaste världstid
         self.last: dict[str, Any] | None = None     # hur den förra världen slutade: {epok, skal, datum}
         self.boats: dict[str, dict[str, list]] = {}     # havet → ägaren (SHA-256) → [båtens namn, när den senast hade sin kapten]
+        self.deeds: list[dict[str, str]] = []       # båtarnas bragder (KM1): {id, hav, bat, vad, fartyg}
         self._leads: set[str] = set()               # haven som ligger främst (`pace`)
         self.ending_told = False                    # har haven fått veta att slutet är nära (sparat: `_advance`)
         self._unsaved = False                       # den senaste sparningen misslyckades: inget kvitteras förrän en gått
@@ -136,7 +138,7 @@ class WorldState:
     def _blank() -> dict[str, Any]:
         return {"number": 1, "rev": 1, "w": 0, "phase": PEACE, "steps": [], "events": [], "seen": {}, "news": {},
                 "captains": {}, "_captain_n": 0, "seas": {}, "last": None, "former": {}, "boats": {}, "_leads": set(),
-                "ending_told": False}
+                "ending_told": False, "deeds": []}
 
     def _read(self, raw: Any) -> None:
         if not isinstance(raw, dict) or raw.get("version") != VERSION or raw["lage"] not in LAGEN:
@@ -156,13 +158,14 @@ class WorldState:
             self.last = {"epok": int(self.last["epok"]), "skal": str(self.last["skal"]), "datum": self.last["datum"]}
         self.former = {str(k): str(v) for k, v in raw["former"].items()}
         self.ending_told = bool(raw.get("slut_sagt"))
+        self.deeds = [{k: str(d[k]) for k in ("id", "hav", "bat", "vad", "fartyg")} for d in raw.get("bragder", ())]
         int(raw["kod"])
 
     def _state(self) -> dict[str, Any]:
         return {"version": VERSION, "nummer": self.number, "kod": EPOCH, "rev": self.rev, "w": self.w, "lage": self.phase,
                 "steg": self.steps, "handelser": self.events, "mottagna": self.seen, "nyheter": self.news,
                 "kaptener": self.captains, "kapten_n": self._captain_n, "haven": self.seas, "forra": self.last,
-                "former": self.former, "slut_sagt": self.ending_told}
+                "former": self.former, "slut_sagt": self.ending_told, "bragder": self.deeds}
 
     def save(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -395,6 +398,10 @@ class WorldState:
             known, new = id in self.seen, True
             self.seen.pop(id, None)
             self.seen[id] = n
+            if e["slag"] == "kamrat":               # en bragd, till de andra haven: inget som ändrar läget
+                self.deeds = [*self.deeds, {"id": id, "hav": key, **{k: str(e[k]) for k in ("bat", "vad", "fartyg")}}][-DEEDS_KEPT:]
+                self.rev += 1
+                continue
             if e["slag"] == "lugn":
                 self.events = [x for x in self.events if x["hav"] != key]
                 continue
@@ -468,7 +475,8 @@ class WorldState:
         ändrats ger ingen ny `rev` och ingen ny order. `namn` (V2) kan ändras utan en ny `rev`."""
         return {"op": "varlden", "rev": self.rev, "nummer": self.number, "w": self.w, "lage": self.phase, "steg": self.steps,
                 "nyheter": [{"id": i, "hav": k} for k, i in self.news.items()], "slut_w": self.end_w,
-                "slut_nara": self.ending, "forra": self.last, "namn": self.names_away(key), "kamrater": self.comrades(key)}
+                "slut_nara": self.ending, "forra": self.last, "namn": self.names_away(key), "kamrater": self.comrades(key),
+                "bragder": self.deeds}
 
     def why(self, h: str) -> str | None:
         """Varför spelarens förra värld slutade, om han hade en båt i den och inte fått veta det."""

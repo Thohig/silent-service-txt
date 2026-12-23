@@ -416,6 +416,7 @@ def world_patrol_room(rng: random.Random, adef: AreaDef = KARIBIEN, boats: int =
                            adef.name, adef.start_clock, windows, air, adef=adef, calendar=calendar,
                            report_windows=reports, at_war=at_war, names_away=away,
                            news_read=[i["id"] for i in (state or {}).get("nyheter", ())])     # från före havets början
+    theatre.hear_deeds(world, (state or {}).get("bragder") or [], own=True)      # för epokens slutrapport: ingen får dem som nyheter
     theatre.populate(world)
     if ep is not None:
         ep.open(world, theatre)

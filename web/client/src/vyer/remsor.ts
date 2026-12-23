@@ -167,6 +167,10 @@ export function slutrapport(nyckel: string, order: string, s: Sammanfattning): H
   del.append(el("div", "sluttext", String(s["text"] ?? "Spelet är slut.")));
   if (s["cause"]) del.append(el("div", "orsak", `Orsak: ${s["cause"]}.`));
   del.append(tabell(slutrader(s), "slutrader"));
+  const kamrater = s["fleet"] as { boat: string; area: string; text: string }[] | undefined;       // epokens slut (KM1)
+  if (kamrater?.length) {
+    del.append(el("div", "slutrubrik", "Båtarna i epoken"), tabell(kamrater.map((k) => [`${k.boat}, ${k.area}`, k.text]), "kamrater"));
+  }
   const session = s["session"] as { rows?: Rad[]; events?: Rad[] } | undefined;
   if (session?.rows?.length) del.append(el("div", "slutrubrik", "Patrullens förlopp"), tabell(session.rows, "forlopp"));
   if (session?.events?.length) {

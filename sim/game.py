@@ -746,6 +746,9 @@ class Game:
         }
         if self.world.epoch is not None:    # världens epok (7.8): texten efter läget nu, och vem som tippade
             summary |= self.world.epoch.debrief(self.scenario, key, o)
+            theatre = self.scenario.theatre
+            if key == "epoch_over" or theatre is not None and theatre.world_ending:     # epoken är slut (KM1)
+                summary["fleet"] = theatre.contributions(self.world)
         if c.get("own_boats_sunk"):         # en annan spelares båt sänkt med vår torped (7.0)
             summary["own_sunk"] = c["own_boats_sunk"]
         self.log(f"SLUT {summary}")

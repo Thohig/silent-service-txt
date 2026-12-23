@@ -340,7 +340,7 @@ class Area:
         # händelserna till lobbyn (`world_up`): {id, slag, i, t, bat, kapten, skott, sankt, vikt, rev, kvitt}, och hur många av
         # epokens händelser och uppgångar som gåtts igenom. Sparas innan de skickas
         self.reports: list[dict] = []
-        self.counted = [0, 0]
+        self.counted = [0, 0, 0]     # epokens händelser, uppgångarna och kamraternas bragder (KM1)
         self._up_t, self._up_w, self._up_boats, self._unsaved = -1e9, -1, {}, False
         self.rebuilt = False                        # havet byggdes om på världens dag när det öppnades (V2, `_rebuild`)
         # ägarna (SHA-256) i tidigare epoker som inte fått veta att deras värld slutat, med skälet ("havet",
@@ -464,7 +464,7 @@ class Area:
         self._carry(state)
         room.journal, room.journal_seq = list(state["journal"]), state["journal_seq"]
         room.marks = list(state["marks"])
-        self.counted = list(state["handelser"]["raknade"])
+        self.counted = [*state["handelser"]["raknade"], 0][:3]
         self.shooters = dict(state.get("skyttar") or {})
         self._gone = [s for s in room.seats if s.claimed and not s.starpom]
         self.store.backup(sparande.BACKUP_OPEN_GAP_S)        # filen som lästes, innan den skrivs om
@@ -579,7 +579,7 @@ class Area:
         print(f"{self.key}: epok {epoch} slut ({why}){f', arkiverad i {where}' if where else ''}", file=sys.stderr)
         room = self._build(seed)
         self.epoch = epoch + 1 if self.world is None else self.world["nummer"]
-        self.former, self.why, self.reports, self.counted = former, why, [], [0, 0]
+        self.former, self.why, self.reports, self.counted = former, why, [], [0, 0, 0]
         self.last = {"epok": epoch, "skal": why, "datum": date}
         self.ended_t, self.captains, self._addr_captain = None, {}, {}
         self.events.write("epok", omrade=self.key, epok=self.epoch, skal=why, datum=date)
@@ -600,7 +600,7 @@ class Area:
     def _orders(msg: dict) -> dict:
         """Det i världens läge som ändrar havet, för rummet och dess journal."""
         return {**{k: msg[k] for k in ("lage", "steg", "nyheter", "slut_w", "slut_nara")}, "namn": list(msg.get("namn") or ()),
-                "kamrater": list(msg.get("kamrater") or ())}
+                "kamrater": list(msg.get("kamrater") or ()), "bragder": list(msg.get("bragder") or ())}
 
     def world_state(self, msg: dict) -> list[tuple[int, str, str]]:
         """Ordern `varlden`: hela läget. Samma eller äldre `rev` gör inget, utom att namnen i de andra haven kan vara nya. Är det en ny värld (`nummer`) hör havet till den
@@ -639,7 +639,13 @@ class Area:
             c, new = ep.calms[i], True
             self.reports.append({"id": secrets.token_hex(8), "slag": "lugn", "i": i, "t": c["t"], "bat": boat_name(c["boat"]),
                                  "rev": 1, "kvitt": 0})
-        self.counted = [len(ep.incidents), len(ep.calms)]
+        deeds = self.room.games[0].scenario.theatre.deeds
+        for i, d in enumerate(deeds[self.counted[2]:], self.counted[2]):
+            if not d.id:                            # havets egna; de andras kom från lobbyn
+                new = True
+                self.reports.append({"id": secrets.token_hex(8), "slag": "kamrat", "i": i, "t": d.t, "bat": d.boat, "vad": d.what,
+                                     "fartyg": d.ship, "rev": 1, "kvitt": 0})
+        self.counted = [len(ep.incidents), len(ep.calms), len(deeds)]
         for r in self.reports:
             if r["slag"] == "skott" and r["i"] >= 0:            # -1: ur havet före en ombyggnad (V2)
                 x = ep.incidents[r["i"]]
