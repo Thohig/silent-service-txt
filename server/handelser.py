@@ -18,7 +18,10 @@ En rad: `{"tid": "2026-12-20T14:03:05Z", "slag": …, "omrade": …, "hav": <hav
   (platsen gick till en annan kapten efter `borta_h` timmar, 7.10), `omplacering` (planens A4, `vad`: `begaran` med
   `nekad` om staben inte prövar den, `rost` med `svar`, `utfall` med `ja` och `nej`, och `skal` när det inte räckte: `roster`
   eller `samma_adress`, `utford` med `till`; `mot` är den utpekade kaptenen) och `epok` (världen började om);
-- i lobbyn (`server/app.py`): `varld` (V1, `server/varldslaget.py`: världens nummer, `vad`: `lage` med läget, världstiden och
+- `medbat` (M10.2, `server/medbatar.py`): en datorstyrd båt under stabens befäl, `vad`: `in`, `hem` (kallad hem), `slut` med
+  `utfall`, eller `ut` med `skal` (`plats`: en kapten behövde platsen, `last`: servern hade för mycket att göra); `ute` är
+  hur många som är ute sedan. Raderna `skott`, `sankt`, `bat_sankt` och `hemkallad` om en medbåt har `medbat: true`;
+- i lobbyn (`server/app.py`): `medbat_tak` (lastens tak för medbåtarna, `medbatar.Governor`), `varld` (V1, `server/varldslaget.py`: världens nummer, `vad`: `lage` med läget, världstiden och
   vilka som tippade det, eller `slut` med skälet och datumet), `sparr` och `sparr_hav` (spärrlistan, `server/sparrar.py`; `auto` när servern själv
   spärrat, planens A3), `nekad` (en spärrad eller en hemkallad som väntar försökte komma in; högst en rad per timme
   och spärr), `sparkad` och `starta_om` (`k114-admin`).
@@ -298,7 +301,7 @@ class Watch:
         if n is None:
             return {}
         return {"bat": n, "spelare": short(self.area.owners[n] if n < len(self.area.owners) else None),
-                "adress": short(self.area.addr_of(n))}
+                "adress": short(self.area.addr_of(n)), "medbat": True if self.room.seats[n].staffed else None}
 
     def poll(self) -> None:
         if self.room is not self.area.room or self.area.room.games[0].world is not self.room.games[0].world:

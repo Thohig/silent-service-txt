@@ -900,6 +900,27 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   **Stilen** (`stil.py`) är försiktig eller rak ur fröet: svarstid, hur ofta han tittar, skottavstånd. Slumpen är hans egen
   ström. Han sparas med havet, eftersom han prenumererar på bussen med vanliga metoder; `botkapten_i(game)` hittar
   honom efter en inläsning. Siffrorna i `kalibrering/README.md`.
+- **Medbåtarna i haven** (M10.2, 2026-12-23; `sim/medbatar.py`, `server/medbatar.py`, bara i världen): båtar under stabens befäl med
+  botkaptenen, så att havet inte är tomt när det är få kaptener. Spelarnas båtar och medbåtarna är ungefär fyra tillsammans: en
+  kapten har tre omkring sig, fyra kaptener ingen. I Clyde är det högst en (`AreaDef.staff_most`): med tre blev jaktgruppen kvar längre i det lilla havet och fick tag i spelaren också. En medbåt är en hel ubåt med eget `Game`; vilka de är står i `World.mission["staff_boats"]`.
+  - **Spelarna går före.** Staben räknar medbåtarna som luft när den väljer uppdrag åt en spelare (`medbatar.ranks`) och tar tillbaka uppgiften
+    från en medbåt som har samma rörelse eller något av dess fartyg ("UPPGIFT n INSTÄLLD. EN ANNAN BÅT HAR DEN", `give_way`). De får
+    det som blir över ur kalendern, "följ" och "bevakning", aldrig ett upplägg eller ett fartyg som läggs ut för deras skull.
+  - **De tar inte äran.** De skjuter bara i krig, på en anfallsorder de hört och som ingen spelare har mål i (`weapons_free`).
+    De tippar inte krisen, och att de pejlas eller jagas höjer inte fiendens beredskap.
+  - **De är våra båtar.** Torpedrummets fråga, sonars klassning, hemkallelsen av den som sänker en av dem: allt som för en spelares båt.
+  - **De sägs vara det de är.** Staben samlar det nya om dem i ett telegram: "UNDER STABENS BEFÄL PATRULLERAR I …", "… HAR LÄMNAT …"
+    (`campaign.StaffBoats`). En som sänkts sägs först när hon missat två sambandstillfällen: "… HAR INTE SVARAT VID TVÅ
+    SAMBANDSTILLFÄLLEN". De har läge i plottet som andra båtar, men står inte på världskartan och inte bland kaptenerna i menyn.
+  - **I rutan bredvid.** Staben lägger dem så att havet hörs vara i bruk: av de inträdesplatser som duger tar en medbåt den närmast en
+    spelare (minst 1,2 gånger områdets avstånd mellan båtar, `beside`), och hennes poster ligger helst 10 nm från stabens bild av
+    närmaste spelare, aldrig under 8 (under isen 7 och 5,5, där drar hon inga jagare dit; `post_beside`). Är hon längre bort än 14 nm får hon en sådan post före något ur kalendern (`far_off`).
+  - **Jaktgruppen kommer inte till spelaren för hennes skull.** En medbåts pejlade sändning kallar dit jaktgruppen och flyget bara i de stora
+    haven och minst 10 nm från spelarna (`draws_hunters`). I Clyde gjorde den annars att spelaren jagades 47 % av tiden i stället för 20.
+  - **Staben säger var hon har sin post** ("NY POST UNDER STABENS BEFÄL: … CIRKA 8 SJÖMIL NORR OM ER."), en gång per post och allt nytt i ett
+    telegram vid sambandstillfället (`StaffBoats.posts`, `Assignment.posts_told`). Läget går till plottet.
+  - **In och ut:** inträdesplatserna som för alla; hemkallade går de ut själva och följer aldrig med till ett annat hav. Antalet, platserna
+    och lasten är serverns sak (`docs/SERVER.md`, Medbåtarna).
 - **Kärnvapenordern per scenario** (`Scenario.nuclear_order`, `at_war`; 2026-11-19): kuba, jagad, sundet och
   arktis "bara på order från Moskva" (rådet kan häva det vid skarpt angrepp, se Kärnvapenrådet i
   `docs/system/besattning.md`); jagads andra telegram villkorat (skarpa sjunkbomber); konvojen, duellen och

@@ -294,6 +294,27 @@ för det: processen skriver läget bredvid sparfilen (`omraden/<nyckel>.lage.jso
 det sparas. Inga spelare och inga nycklar; läsbar från `origins` (CORS, `Access-Control-Allow-Origin`). Klienten
 minns epoken där spelaren senast gick in (`k114.epoker` i `localStorage`) och säger i menyn om den världen har slutat.
 
+### Medbåtarna (M10.2–M10.3, 2026-12-23)
+
+Datorstyrda båtar under stabens befäl i världens hav (`server/medbatar.py`; reglerna i havet: `docs/system/scenarier.md`).
+
+- **Antalet:** `K114_MEDBATAR` på servern, så många som en ensam kapten får omkring sig (standard 3, högst 6, **0 stänger av dem**: de som är
+  ute kallas hem). Med fler kaptener blir de färre: båtarna är tillsammans antalet + 1. I Clyde högst en (`AreaDef.staff_most`). De går in en i taget (den första efter en
+  minut, sedan var femte), blir de för många kallas en hem efter tio minuter, och en som sänkts eller gått hem ersätts efter en halvtimme (speltid).
+  Aldrig i passen, i hamnen eller på den sista lediga platsen. Är ingen inne står havet stilla, och de med det.
+- **Platserna:** en medbåt har ingen ägare och räknas inte mot de tolv. Behöver en kapten platsen (ny, tillbaka eller från ett annat hav) tas
+  den genast, före en frånvarande kaptens båt; helst en som ingen spelare hör. Fullt beror aldrig på dem. De räknas inte heller mot
+  60×-taket: den som är ensam kapten i havet behåller mässens och sömnens takt.
+- **Lasten:** varje hav säger sin processortid och hur sen klockan är i pulsen (ramen `p`). Går haven tillsammans över 1,1 kärna, eller ligger något
+  efter mer än en fjärdedel av tiden, sänker lobbyn taket för medbåtarna ett steg i halvminuten, när det varat i en kvarts minut (`Governor`; en rad i journalen och `medbat_tak` i
+  händelseloggen), och höjer det igen efter tio lugna minuter under 0,85 kärna. Det rör aldrig spelarnas båtar.
+- **Uppmätt** (i molnet på en Linuxmaskin, inte på servern; `kalibrering/README.md`, Medbåtarna): fyra kaptener och tolv medbåtar i tid 10 0,88 kärna
+  och 489 MB efter 6 h; tolv kaptener och fyra medbåtar 1,08 kärna och 533 MB, och då tar servern hem medbåtarna; tolv och tolv i tid 5 0,94 kärna
+  och 567 MB (`MemoryMax` 1536 MB).
+- **Ärligt:** `/k114/omraden` och `/k114/halsa` har `medbatar` för sig, `k114-admin batar` skriver `staben`, händelseloggen har `medbat` (in, hem,
+  slut, ut) och `medbat: true` på deras skott och förluster, och statistiken räknar dem på en egen rad.
+- **Rummets journal** har `medbat`, `medbat_hem` och `medbat_ut`, så att `kalibrering/spela_upp.py` spelar upp dem likadant.
+
 ### Gränserna mot missbruk (A1, 2026-12-20)
 
 Mot en spelare som medvetet saboterar spelet för andra (kaptenens beslut 2026-12-20). Allt i `server/granser.py`

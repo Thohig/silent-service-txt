@@ -586,6 +586,8 @@ def test_the_lobby_tells_the_day_to_a_sea_in_the_old_world(tmp_path):
     ws = WorldState(tmp_path, WORLD_AREAS)
 
     class Sea:
+        staff = 0
+
         def __init__(self, old):
             self.old_world, self.told, self.done, self.aboard, self.conns = old, 0, asyncio.Event(), {1}, {1}
 

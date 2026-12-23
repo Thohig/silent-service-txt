@@ -7,7 +7,7 @@ import { omradenAdress } from "../src/adress";
 import { Anslutning, EPOKER, type Forvaring, sparaEpok, sparadEpok } from "../src/anslutning";
 import { hamtaLage, Klient } from "../src/main";
 import { BAT_NYCKEL, batRad, harErbjudits, kvarAttErbjuda, type Senast, senasteBat, sparaBat } from "../src/minbat";
-import { HAMNEN_STANGD, type Omradena, omradesNamn, omradesRader, Startmeny } from "../src/meny";
+import { HAMNEN_STANGD, kaptenerna, type Omradena, omradesNamn, omradesRader, Startmeny } from "../src/meny";
 import { epokSlut } from "../src/spel";
 import { MENY } from "../src/menytext";
 import { Tal } from "../src/tal";
@@ -46,6 +46,15 @@ describe("världens rader i beskrivningen", () => {
     expect(omradesRader("karibien", lage({ borjar_om: "driftsattning" }), null)[0]).toContain("Staben har kallat hem alla båtar");
     expect(omradesRader("karibien", lage(), 2).at(-1)).toBe("Er båt var i epok 2, som har slutat: ni får en ny båt.");
     expect(omradesRader("karibien", lage(), 3).at(-1)).toContain("Ni har varit här förut");
+  });
+
+  it("medbåtarna står för sig, aldrig bland kaptenerna (M10.2)", () => {
+    expect(omradesRader("karibien", lage({ kaptener: 1, medbatar: 3 }, 1), null)).toEqual(expect.arrayContaining([
+      "En kapten i havet just nu.", "3 båtar under stabens befäl, styrda av datorn."]));
+    expect(omradesRader("karibien", lage({ kaptener: 3, medbatar: 1 }, 3), null).join(" "))
+      .toContain("3 kaptener i havet just nu. En båt under stabens befäl, styrd av datorn.");
+    expect(kaptenerna("karibien", lage({ kaptener: 1, medbatar: 3 }, 1))).toBe("1 av 8");
+    expect(omradesRader("karibien", lage({ kaptener: 1 }, 1), null).join(" ")).not.toContain("datorn");
   });
 
   it("ett hav som är slut med kaptener kvar: den som har en båt där ser slutet, världen börjar om för andra", () => {

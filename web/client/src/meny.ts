@@ -45,6 +45,7 @@ export interface OmradesLage {
   gammal_varld?: boolean;                               // kaptenerna där spelar klart den förra världen: ingen annan släpps in
   ny?: boolean; datum?: string; havet_s?: number; havet_slut_s?: number | null;
   batar?: MenyBat[];                                    // våra båtar i havet (V3)
+  medbatar?: number;                                    // datorstyrda båtar under stabens befäl (M10.2), aldrig kaptener
   dygn?: number; dygn_av?: number | null;               // havets dygn som servern räknat dem, efter datumet
 }
 /** Den gemensamma världen (V1, server/varldslaget.py `WorldState.status`): alla haven har samma läge. */
@@ -159,6 +160,8 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
     else if (alla.kaptener >= alla.max) ut.push(`Världen är full just nu (${alla.max} kaptener på servern). Försök senare.`);
     else ut.push(o.kaptener === 0 ? "Ingen kapten i havet just nu." : o.kaptener === 1 ? "En kapten i havet just nu."
       : `${o.kaptener} kaptener i havet just nu.`);
+    if (o.medbatar) ut.push(o.medbatar === 1 ? "En båt under stabens befäl, styrd av datorn."
+      : `${o.medbatar} båtar under stabens befäl, styrda av datorn.`);
   }
   if (bat && !bat.slut && bat.omrade === HAMNEN && nyckel !== HAMNEN) ut.push(HAMNEN_STANGD);
   else if (bat && !bat.slut && bat.omrade !== nyckel) {

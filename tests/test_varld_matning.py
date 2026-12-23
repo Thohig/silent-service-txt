@@ -113,7 +113,9 @@ def test_takt_plan_and_arguments():
     a = parse_args(["takt", *p["args"].split(), "frö=2"])
     assert (a["phases"], a["key"], a["seeds"]) == (["fred", "krig"], "clyde-varld", [2])
     assert parse_args(["ihop", "a.json", *p["args"].split()])["mode"] == "ihop"
-    for bad in (["takt", "skede=vapenvila"], ["riktmärke", "skede=fred"], ["takt", "scenario=krig"]):
+    crew = matning_ci.plan(matning_ci.to_config(["takt", "timmar=2", "botar=ja", "frön=2", "medbatar=0,3"])[0])["args"]     # M10.3
+    assert crew.endswith("medbatar=0,3") and parse_args(["takt", *crew.split(), "frö=2"])["crews"] == [0, 3]
+    for bad in (["takt", "skede=vapenvila"], ["riktmärke", "medbatar=3"], ["riktmärke", "skede=fred"], ["takt", "scenario=krig"]):
         with pytest.raises(SystemExit):
             matning_ci.plan(matning_ci.to_config(bad)[0])
 

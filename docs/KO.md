@@ -28,7 +28,7 @@ sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 pe
 | 2 | Radio Moskvas tolv sändningar inspelade i radiohytten: inspelningen på en Mac (`web/spela_in_radio.py`, rösten finns bara där), resten med hytten | | 1 h |
 | 2 | **IN1** "Gå in i världen": ett enda val på startmenyn, staben väljer havet; efter SP1–SP3 | `uppdrag/intradet.md` | 1–2 h |
 | 3 | **E3** krisen dag för dag, **KM1** nyheter om kamraterna, **KM4** tiden, **SF1** slutet ur facit | `uppdrag/kamraterna.md`, `uppdrag/slutet.md` | 5–7 h |
-| 4 | **M10.2–M10.3** medbåtarna i haven, samtidigt med 3 | nedan | 4–6 h |
+| 4 | ~~**M10.2–M10.3** medbåtarna i haven~~ (byggt 2026-12-23, väntar på granskning och sammanslagning) | nedan | – |
 | 4 | **SP1–SP3** spelarnas text gallras, båten flyttas till en annan webbläsare med en kod, fullt hav syns i menyn | `uppdrag/spelarna.md` | 2–3 h |
 | 5 | **KM2** gemensamma uppdrag, **KM3** färdiga signaler och signallampan | `uppdrag/kamraterna.md` | 5–6 h |
 | 5 | **ÖT** övningstorpeder i övningsduellen i Norska havet (kaptenen 2026-12-23), som i rummet `duell-ovning`: en träff avgör, ingen skada, aldrig skarpt mot en kamrat; att först rapportera den andra räknas fortfarande | | 1–2 h |
@@ -68,9 +68,9 @@ där minst en riktig kapten är inne. Fyra regler:
 
 - **M10.1** botkaptenen (byggd 2026-12-22, `sim/botkapten/`, inte inkopplad): bara `GameView` och de vanliga orderna, aldrig `World`; följer stabens order, flyr jakt, anfaller
   sällan, aldrig kärnladdningen. Mål: högst 1 förlust av 8, inga grundstötningar.
-- **M10.2** medbåtarna i haven: ungefär fyra båtar ute per hav (1 kapten ⇒ 3 medbåtar, 4 ⇒ 0), in och ut som riktiga båtar,
+- **M10.2** (byggd 2026-12-23, `sim/medbatar.py`, `server/medbatar.py`) medbåtarna i haven: ungefär fyra båtar ute per hav (1 kapten ⇒ 3 medbåtar, 4 ⇒ 0), in och ut som riktiga båtar,
   aldrig bort inom syn- eller hörhåll. Kan stängas av på servern.
-- **M10.3** lasten och känslan: märks 1–3 gånger i timmen utan att öka spelarens förluster. Räcker inte processorn minskar
+- **M10.3** (mätt 2026-12-23, `kalibrering/README.md`, Medbåtarna) lasten och känslan: märks 1–3 gånger i timmen utan att öka spelarens förluster. Räcker inte processorn minskar
   servern själv antalet. Processorgränsen är 150 % sedan 2026-12-22 och höjs inte utan kaptenens ja.
 
 Att veta inför **M10.2** (ur M10.1):

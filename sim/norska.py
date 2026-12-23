@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 
 from .duellen import DUEL, EXERCISE, TAIL, is_quarry
 from .geo import bearing_to, distance
+from .medbatar import is_staff
 from .ownship import boat_name
 from .radiogram import RadioMessage
 from .theatre import STEP_S, Task, _compass
@@ -148,7 +149,7 @@ class NorskaMixin:
         x, y, _ = self._staff_picture(world, boat, a)
         for other in world.boats:
             o = self.assignments.get(other.id)
-            if other is boat or o is None or not self._may_exercise(world, other, o):
+            if other is boat or o is None or is_staff(world, other.id) or not self._may_exercise(world, other, o):
                 continue
             ox, oy, _ = self._staff_picture(world, other, o)
             at = (x + ox) / 2, (y + oy) / 2
