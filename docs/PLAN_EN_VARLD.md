@@ -22,7 +22,7 @@ I dag är haven fyra skilda världar med varsitt datum och varsin kris. Efter V1
 | Läget tippar aldrig på ett enda skott | Två kaptener, eller tre händelser, inom 24 h. Nu räknat över alla hav |
 | Ny vy för världskartan | Bara i webbklienten. `ui/` får den inte |
 | Kärnladdningen är förbjuden | Gäller också i passen. Vad som händer om någon ändå skjuter: se frågorna |
-| 12 kaptener, 8 båtar per hav, 1 GB, 150 % processor | Oförändrat. `BOATS` höjs inte |
+| 12 kaptener, 8 båtar per hav, 1,5 GB (1 GB före 2026-12-23), 150 % processor | `BOATS` höjs inte |
 | Världarna får börja om, efter en fråga | V1 och V2 läggs ut tillsammans, med **en** omstart |
 
 **Ordningen:** V1 → V2 → 9.2 → utläggning med omstart → 9.3–9.6 → V3 → V4.

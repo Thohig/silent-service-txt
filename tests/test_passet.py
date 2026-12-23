@@ -223,3 +223,56 @@ def test_the_guards_do_not_deafen_their_own_line():
     assert HydrophoneLine([], random.Random(1)).noise_nm == SHIP_NOISE_NM == 5.0
     th = pass_game("bjorno", 1).scenario.theatre
     assert th.phones.noise_nm == LINES["bjorno"].noise_nm == 2.0
+
+
+# ---------------------------------------------------------------------- besättningens råd i passet (granskningen 2026-12-23)
+def _yes(key, way, seed, hours=9.0):
+    """Ja-botens väg i fred: förslagen (tiden, typen, ordern), spelet."""
+    from passet import Bot
+    g, bot, out = pass_game(key, seed, way), Bot("ja"), []
+
+    def on(e):
+        bot.feed(g, e.report)
+        if e.report.kind == "suggest":
+            out.append((g.now, e.report.type, e.report.data.get("order"), e.report.data))
+    g.bus.subscribe(ReportDelivered, on)
+    hunted = False
+    while g.now < hours * 3600 and not g.over:
+        g.tick()
+        bot.step(g)
+        hunted = hunted or g.knowledge.hunted(g.now)
+    return g, out, hunted
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("key,way,seed", [("giuk", "ut", 3), ("giuk", "in", 5), ("bjorno", "ut", 3), ("bjorno", "in", 5)])
+def test_the_advice_holds_together_all_the_way(key, way, seed):
+    """Ingen fix i passet, och ett ben får gå klart innan kursen tillbaka föreslås; inget nytt ben på en stund."""
+    g, said, hunted = _yes(key, way, seed)
+    assert (g.world.boat_outcomes.get(g.boat.id) or {}).get("outcome") == "transferred"
+    types = [t for _, t, _, _ in said]
+    assert not [t for t in types if t.startswith("nav.suggest.fix") or t in ("nav.suggest.bfix", "nav.suggest.starfix")]
+    legs = [t for t, typ, _, _ in said if typ == "plot.suggest"]
+    back = [t for t, typ, _, d in said if typ == "passage.suggest.course" and d.get("back")]
+    assert len(legs) <= 9 and all(b - a >= 34 * 60 for a, b in zip(legs, legs[1:]))
+    assert not [(a, b) for a in legs for b in back if 0 <= b - a < 9 * 60]
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("way,seed", [("ut", 3), ("in", 3), ("ut", 12)])
+def test_over_the_ridge_in_few_steps_and_down_again(way, seed):
+    g, said, hunted = _yes("giuk", way, seed)
+    up = [o for _, t, o, _ in said if t in ("passage.suggest.ridge", "nav.suggest.shoal")]
+    assert 1 <= len(up) <= 2, up
+    if not hunted:
+        down = [o for _, t, o, _ in said if t == "passage.suggest.deep"]
+        assert len(down) == 1 and int(down[0].split()[1]) >= 180
+
+
+def test_no_fix_is_suggested_in_a_pass_but_the_captain_may_order_one():
+    from sim.stations.passage import FIXES, LEG_EVERY_S, PassageStation
+    g = pass_game("bjorno", 1)
+    p = g.station(PassageStation)
+    assert all(p.vetoes(o) for o in FIXES) and not p.vetoes("djup 120") and p.leg_gap() == LEG_EVERY_S
+    g.boat.sys.smoke = 0.9                      # röken måste ut
+    assert not p.vetoes("periskopdjup")

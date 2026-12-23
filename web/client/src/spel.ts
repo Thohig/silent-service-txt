@@ -69,7 +69,7 @@ export interface Overfart {
 export interface HarBat { omrade: string; bat: string; pavag: boolean; epok?: number }     // epok: världen den är i (V2)
 
 /** Spelarens plats har gått till en annan kapten medan han var borta (7.10, server/app.py LostPlace). */
-export interface Borta { omrade: string; bat: string }
+export interface Borta { omrade: string; bat: string; slut?: string }     // slut: båten slutade i ett pass medan han var borta (V4)
 /** Staben har omplacerat spelaren från `omrade`, dit han får komma igen `till` (unix-tid i sekunder; planens A4,
  * server/app.py Moved). `bat`, `vart`: båten väntar vid kanten till ett fullt område. */
 export interface Omplacerad { omrade: string; till: number; bat?: string; vart?: string }

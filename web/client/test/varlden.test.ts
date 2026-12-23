@@ -435,4 +435,30 @@ describe("epoken och läget", () => {
     expect(senasteBat(minne, S)!.slut).toContain("hemkallad");
     k.menyn?.stopp();
   });
+
+  it("båten gick förlorad i ett pass medan kaptenen var borta: menyn säger det, och raden Fortsätt är borta (V4)", () => {
+    const sockets: { onopen?: () => void; onmessage?: (e: { data: string }) => void; onclose?: (e: { code: number; reason: string }) => void;
+      send(t: string): void; close(code?: number, reason?: string): void }[] = [];
+    const minne = new Minne();
+    sparaBat(minne, S, { omrade: "bjorno", bat: "B-59", nar: "klockan 08:00", slut: null });
+    minne.setItem("k114.inledning", "1");
+    const k = new Klient(document.createElement("div"), { adress: S, tal: new Tal({ speak() {}, cancel() {}, getVoices: () => [] } as never),
+      kropp: document.body, forvaring: minne, hamta: async () => lage(),
+      socket: () => {
+        const s: (typeof sockets)[number] = { send() {}, close(code = 1000, reason = "") { s.onclose?.({ code, reason }); } };
+        sockets.push(s);
+        return s as unknown as WebSocket;
+      } });
+    k.start();
+    expect(k.menyn!.el.textContent).toContain("Fortsätt i Björnöpassagen");
+    k.varlden("bjorno");
+    sockets[0]!.onopen?.();
+    sockets[0]!.onmessage?.({ data: JSON.stringify({ error: "B-59 gick förlorad i Björnöpassagen medan ni var borta",
+      borta: { omrade: "bjorno", bat: "B-59", slut: "gick förlorad i Björnöpassagen medan ni var borta. Starpom hade befälet." } }) });
+    const text = k.menyn!.el.textContent;
+    expect(text).toContain("B-59 gick förlorad i Björnöpassagen medan ni var borta. Välj hav, så får ni en ny båt.");
+    expect(text).not.toContain("Fortsätt i");
+    expect(senasteBat(minne, S)!.slut).toContain("gick förlorad");
+    k.menyn?.stopp();
+  });
 });

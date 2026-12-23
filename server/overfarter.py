@@ -112,6 +112,10 @@ class Crossings:
             self.done = [*self.done, *gone][-DONE_KEPT:]
             self._saved()
 
+    def __contains__(self, id: str) -> bool:
+        """Har lobbyn överfarten, på väg eller framme?"""
+        return id in self.posts or id in self.done
+
     def of(self, owner: str) -> list[dict]:
         """Ägarens överfarter."""
         return [p for p in self.posts.values() if p["owner"] == owner]
