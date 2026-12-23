@@ -779,6 +779,28 @@ Det som är kvar: i scenarierna TMA (själva LM-räkningen) och paketen; i värl
 ~1300 + 2100 delar per båt och sändning), sonarens svep (spritt på många små funktioner: tröskeln, döda sektorn,
 utbredningen per kontakt), sparandet (~7 %) och jagarnas AI.
 
+## Direktiven
+
+`hytten.py` (H2, 2026-12-23): kaptenen går till hytten, ger ett direktiv och låter tiden gå till sambandet; han svarar i telefonen, säger ja,
+och går tillbaka till hytten efter tio lugna minuter i centralen. 4 h per båt, 16 frön; "inget" är starpom utan direktiv, som förut.
+
+```bash
+uv run python kalibrering/hytten.py hav=norska-varld skede=krig [direktiv=tyst,snabb] [frön=16] [timmar=4] [kärnor=3]
+```
+
+| Förlorade av 16 | inget | posten | patrullera | följ | håll undan | tyst | normal | snabb |
+|---|---|---|---|---|---|---|---|---|
+| Norska havet, krig | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 1 |
+| Norska havet, kris | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Firth of Clyde, krig | mäts | | | | | | | |
+| Firth of Clyde, kris | mäts | | | | | | | |
+
+- **Tiden:** aldrig förbi händelsen, och aldrig över 1× den sista minuten, i någon körning.
+- **Direktivet följs:** patrullera är inom området 94–99 % av tiden; följ följer 75–90 % av tiden kontakten hålls; tyst går i 4 kn; håll undan
+  håller fienden längre bort (närmaste 4,5–4,9 nm mot 3,7–3,9) och är jagad kortast tid.
+- **Posten i Norska havet** är oftast en styrka som går fortare än vi: kursen hålls dit, men den går ifrån oss (framme 1 av 32).
+- **Snabb** är språng och lyssning: 11 kn, och 4 kn ungefär halva tiden när sonar ber att få lyssna bakåt (medianen 5 kn). Med flit: rådens ordning.
+
 ## De spelade passen
 
 `passet.py` (V4, 2026-12-23) låter botar gå igenom ett pass, eller hela vägen Barents–Clyde genom båda (`pass=hela`). Körs lokalt eller i Actions
