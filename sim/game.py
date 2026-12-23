@@ -141,6 +141,8 @@ class StatusSnapshot:
     spool: str | None = field(default=None, repr=False)
     spool_paused: bool = field(default=False, repr=False)
     notes: tuple[tuple[str, str], ...] = field(default=(), repr=False)
+    # direktiven till starpom i ord (`sim/stations/directives.py`): uppgiften, försiktigheten, när han ringer
+    directives: tuple[str, str, str] | None = field(default=None, repr=False)
     tour: str | None = field(default=None, repr=False)   # starpoms rundtur vid kajen (7.6): vyn steget gäller
 
 

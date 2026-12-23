@@ -195,3 +195,136 @@ def test_valet_sparas(g):
     g.command("tid till samband")
     g2 = Game.from_state(json.loads(json.dumps(g.to_state())))
     assert xo(g2).spool == xo(g).spool
+
+
+# --- direktiven (H2) -----------------------------------------------------------------
+from sim.advice import Concern, Level  # noqa: E402
+from sim.events import PositionReported  # noqa: E402
+from sim.geo import angle_diff, bearing_to, distance  # noqa: E402
+from sim.stations.directives import AREA_NM, STEP_S, Directive  # noqa: E402
+from sim.stations.navigation import NavigationStation  # noqa: E402
+
+
+def place(g, dx, dy, task=True):
+    nav = g.station(NavigationStation)
+    g.bus.publish(PositionReported(g.now, "Posten", nav.est_x + dx, nav.est_y + dy, 0.1, g.now, "test", task=task))
+    return nav.est_x + dx, nav.est_y + dy
+
+
+@pytest.mark.parametrize("text,want", [
+    ("direktiv posten", Directive("task", "post")), ("starpom gå till posten", Directive("task", "post")),
+    ("direktiv patrullera här", Directive("task", "area")), ("direktiv följ s-3", Directive("task", "follow", "S-3")),
+    ("direktiv håll undan", Directive("task", "evade")), ("direktiv inget", Directive("task", None)),
+    ("direktiv tyst", Directive("care", "quiet")), ("direktiv snabbt", Directive("care", "fast")),
+    ("direktiv ring bara vid fara", Directive("ring", "danger")), ("direktiv ring alltid", Directive("ring", "contacts"))])
+def test_direktivens_ord(g, text, want):
+    assert g.registry.parse(text) == want
+
+
+def test_direktiven_galler_bara_med_starpom_i_befal(g):
+    g.command("direktiv tyst")
+    run(g, 5)
+    assert said(g, "xo.directive.refused") and xo(g).directives.care is None
+
+
+def test_till_posten_och_sedan_patrull_dar(g, monkeypatch):
+    quiet(g, monkeypatch)
+    x, y = place(g, 0.0, 4.0)
+    g.command("djup 60, kurs 180, fart 6")
+    g.command("gå hytten")
+    g.command("direktiv posten")
+    assert abs(angle_diff(g.boat.state.ordered_course, 0)) < 2
+    nav = g.station(NavigationStation)
+    far = 0.0
+    for _ in range(4 * 3600):
+        g.tick()
+        if xo(g).directives.task == "area":
+            far = max(far, distance(nav.est_x, nav.est_y, x, y))
+    assert xo(g).directives.task == "area" and 0 < far < AREA_NM + 2
+    assert any("framme vid posten" in t for _, t in xo(g).notes)
+
+
+def test_utan_post_sager_starpom_nej(g):
+    g.knowledge.task_place = None
+    g.command("gå hytten")
+    g.command("direktiv posten")
+    run(g, 3)
+    assert "ingen post" in said(g, "xo.directive.refused")[0].text
+
+
+@pytest.mark.parametrize("care,top", [("tyst", 4), ("normal", 8), ("snabb", 14)])
+def test_forsiktigheten_ar_farten(g, care, top):
+    g.command("djup 60, fart 6, turbin")
+    run(g, 300)
+    g.command("gå hytten")
+    g.command(f"direktiv {care}")
+    assert g.boat.state.ordered_speed <= top and (care != "tyst" or g.boat.state.ordered_speed == 4)
+    from sim.acoustics import cavitation_speed
+    assert g.boat.state.ordered_speed < cavitation_speed(g.boat.state.depth)
+
+
+def test_radda_baten_gar_fore_direktivet(g, monkeypatch):
+    place(g, 0.0, 6.0)
+    g.command("kurs 180, fart 6")
+    g.command("gå hytten")
+    monkeypatch.setattr(g, "concerns", lambda: [Concern(Level.SAVE, "torpedo", g.now, ("course",))])
+    g.command("direktiv posten")
+    run(g, 2 * STEP_S)
+    assert g.boat.state.ordered_course == 180
+
+
+def test_kaptenens_kurs_per_telefon_avslutar_uppgiften(g, monkeypatch):
+    quiet(g, monkeypatch)
+    place(g, 0.0, 8.0)
+    g.command("gå hytten")
+    g.command("direktiv posten")
+    run(g, 5)
+    g.command("kurs 200")
+    run(g, 2 * STEP_S)
+    assert g.boat.state.ordered_course == 200 and xo(g).directives.task is None
+
+
+def test_hall_undan_vander_bort_fran_fartyget(g, monkeypatch):
+    class Kontakt:
+        threat, last_bearing, solution, designation, held = True, 10.0, None, "S-1", True
+    g.command("kurs 010, fart 5, djup 60")
+    g.command("gå hytten")
+    monkeypatch.setattr(xo(g), "_in_danger", lambda: False)
+    monkeypatch.setattr(g.knowledge, "tracks", {99: Kontakt()})
+    order = xo(g)._away() if xo(g).directives.task else None
+    xo(g).directives = xo(g).directives.__class__(task="evade")
+    order = xo(g)._away()
+    c = float(order.split(",")[0].split()[1])
+    assert abs(angle_diff(c, 190)) <= 60
+
+
+@pytest.mark.parametrize("ring,kind,level,rings", [
+    ("alltid", "civil", "info", True), ("örlog", "civil", "info", False), ("örlog", "contact", "question", True),
+    ("fara", "contact", "question", False), ("fara", "telegram", "question", False), ("fara", "window", "question", True)])
+def test_nar_starpom_ringer(g, ring, kind, level, rings):
+    g.command("gå hytten")
+    g.command(f"direktiv ring {ring}")
+    data = {"civil": {"designation": "S-1", "label": "x"}, "telegram": {"number": 1}, "window": {"clock": "10:00"},
+            "contact": {"designation": "S-1", "label": "x", "bearing": 3.0}}[kind]
+    xo(g)._wake(level, {"kind": kind, **data})
+    assert (g.status().phone == "ring") == rings
+    assert g.status().notes                 # lappen ligger där i alla fall
+
+
+def test_uppgiften_slutar_i_centralen_och_resten_star_kvar(g):
+    g.command("gå hytten")
+    g.command("direktiv patrullera")
+    g.command("direktiv tyst")
+    g.command("direktiv ring fara")
+    assert g.status().directives == ("patrullera här", "tyst", "bara fara")
+    g.command("gå centralen")
+    d = xo(g).directives
+    assert (d.task, d.care, d.ring) == (None, "quiet", "danger")
+
+
+def test_direktiven_sparas(g):
+    import json
+    g.command("gå hytten")
+    g.command("direktiv patrullera")
+    g2 = Game.from_state(json.loads(json.dumps(g.to_state())))
+    assert xo(g2).directives == xo(g).directives

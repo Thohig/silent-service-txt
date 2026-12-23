@@ -42,9 +42,11 @@ from ..orders import (REST_SCALE, AcceptSuggestion, CommandSpec, DeclineSuggesti
 from ..reports import Quality
 from ..russian import ru
 from .base import Station
-from . import cabin, mess
+from . import cabin, directives, mess
 from . import rooms as walk
 from .cabin import CabinMixin
+from .directives import STEP_S as DIRECT_S
+from .directives import DirectiveMixin
 from .mess import MessMixin
 from .mess_talk import TalkMixin
 from .rooms import RoomsMixin
@@ -248,6 +250,9 @@ def _why_not(d: dict) -> str:
         return f"Vi håller kursen mot skjutläget för {d['designation']}, enligt ordern."
     if w == "follow":
         return f"Vi följer {d['designation']}; navigatören styr."
+    if w == "directive":
+        return {"post": "Vi går till posten, enligt ert direktiv.", "evade": "Vi håller undan, enligt ert direktiv.",
+                "follow": f"Vi följer {d['designation']}, enligt ert direktiv."}[d["task"]]
     if w == "report":
         return "Radion behöver masten vid sambandstillfället; ordern kräver rapporten."
     return ""
@@ -365,7 +370,7 @@ RU_PHRASES = {
 phrases.register_ru(RU_PHRASES)
 
 
-class FirstOfficer(CabinMixin, MessMixin, TalkMixin, RoomsMixin, Station):
+class FirstOfficer(CabinMixin, DirectiveMixin, MessMixin, TalkMixin, RoomsMixin, Station):
     role = Role.XO
     # båten kom tillbaka ur vilan på en annan plats (sjömil, kurs dit), till lägesrapporten; klassens värde:
     # en sparfil från före flytten
@@ -387,6 +392,7 @@ class FirstOfficer(CabinMixin, MessMixin, TalkMixin, RoomsMixin, Station):
         CommandSpec(r"väck mig (?:vid |klockan |kl\.? )?(\d{1,2})(?:[:.](\d{2}))?",
                     _wake_at, "väck mig 04:30"),
         *cabin.COMMANDS,
+        *directives.COMMANDS,
         *mess.COMMANDS,
         *walk.COMMANDS,
     ]
@@ -520,7 +526,7 @@ class FirstOfficer(CabinMixin, MessMixin, TalkMixin, RoomsMixin, Station):
         return False
 
     def on_order(self, order: Order) -> None:
-        if self._cabin_order(order) or self._mess_order(order) or self._room_order(order):
+        if self._cabin_order(order) or self._directive_order(order) or self._mess_order(order) or self._room_order(order):
             return
         match order:
             case HandOver():
@@ -637,6 +643,8 @@ class FirstOfficer(CabinMixin, MessMixin, TalkMixin, RoomsMixin, Station):
         if nav is not None and nav.goal in ("attack", "follow") and \
                 report.role != Role.NAVIGATOR.value and any(isinstance(o, STEERING) for o in parts):
             return {"why": nav.goal, "designation": nav.steer.designation}
+        if self._steers_against(report, any(isinstance(o, STEERING) for o in parts)):
+            return {"why": "directive", "task": self.directives.task, "designation": self.directives.designation}
         # ordern kräver en rapport och radion behöver masten: inte djupare än antenndjup
         radio = self._radio()
         if "rapport" in self.game.knowledge.order_tasks and radio is not None and \
@@ -724,6 +732,7 @@ class FirstOfficer(CabinMixin, MessMixin, TalkMixin, RoomsMixin, Station):
         """level: info (lampan), question (telefonen ringer) eller danger (högtalaren)."""
         if not self.in_command:
             return
+        level = self._ring_level(level, reason["kind"])
         if level == "question":
             key = f"{reason['kind']}:{reason.get('type') or reason.get('proposed') or ''}"
             if reason["kind"] in ("suggestion", "alarm", "phone_order"):
@@ -832,6 +841,8 @@ class FirstOfficer(CabinMixin, MessMixin, TalkMixin, RoomsMixin, Station):
             self.say("xo.orderly", d, kind="system", extra_delay=-1)
         if self.now % WATCH_S == 0:
             self._watch()
+        if self.now % DIRECT_S == 0:
+            self._direct()
         self._mess_update()
         self._cabin_update()
 
@@ -848,6 +859,7 @@ class FirstOfficer(CabinMixin, MessMixin, TalkMixin, RoomsMixin, Station):
         self.captain_at = "central"
         self.sleeping = False
         self.spool = None
+        self._end_task()
         self._clear_calls()
         self.decisions = []
         self.game.set_time_scale(1, "kaptenen")

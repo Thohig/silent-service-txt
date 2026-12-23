@@ -18,6 +18,7 @@ from .. import phrases
 from .. import russian as R
 from ..fmt import clock
 from ..orders import CommandSpec, Order, Unknown
+from .directives import words as directive_words
 
 SPOOL_SCALE = 60        # tiden till en vald händelse
 NEAR_SCALE = 10         # … när den är nära
@@ -223,6 +224,7 @@ class CabinMixin:
         s = self.spool
         return {"spool": spool_words(s, self.game.clock_str) if s is not None else None,
                 "spool_paused": s is not None and s.paused,
+                "directives": directive_words(self.directives),
                 "notes": tuple((self.game.clock_str(t)[:5], text) for t, text in self.notes) if self.in_command else ()}
 
     def _cabin_update(self) -> None:
