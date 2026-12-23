@@ -1,7 +1,7 @@
 // Mobilvyn (MV1, docs/skisser/mobil-b.html, liggande som mobil-c.html): datorns skärm (Spelskarm) med telefonens ram. Rummet,
 // orderna, loggen, talet och ljudet är desamma; här byts bara ytan: kurs, fart, djup och befäl överst, en flik i taget,
 // besättningens fråga med Ja och Nej över flikarna i alla vyer, och flikarna längst ned. En ny vy (MV2, MV3) är en
-// flik i FLIKAR och ett ord i VYFLIK. Vyer som inte är byggda säger det i loggen.
+// flik i FLIKAR och ett ord i VYFLIK.
 import type { StatusSnapshot } from "../kontrakt";
 import type { Anslutning } from "../anslutning";
 import { el, text } from "../dom";
@@ -14,26 +14,30 @@ import type { Tal } from "../tal";
 import type { Kropp, Lager } from "../tema";
 import { flaggor, matare } from "../vyer/huvudrad";
 import type { Mal } from "../vyer/instrumentorder";
+import { iVarlden, VARLDSKARTAN } from "../vyer/varldskarta";
 import { Fraga, ruta } from "./fraga";
 import { Centralen } from "./centralen";
 import { Hytt } from "./hytt";
 import { Karta } from "./karta";
 import { Kontakter } from "./kontakter";
+import { Rumsflik } from "./rummen";
 import { Sonarflik } from "./sonar";
 import { Styr } from "./styr";
+import { Ubatsflik } from "./ubat";
 import { Utsiktsflik } from "./utsikt";
+import { Varldsflik } from "./varlden";
 import { foljYtan } from "./yta";
 
 const M = ORD.mobil;
 export const FLIKAR = ["laget", "centralen", "styr", "karta", "kontakter", "hytten"] as const;
 type Flikknapp = typeof FLIKAR[number];
 /** Vyerna utan egen flik, och fliken de står under (MV2). */
-const UNDER = { utsikt: "centralen", sonar: "centralen" } as const satisfies Record<string, Flikknapp>;
+const UNDER = { utsikt: "centralen", sonar: "centralen", ubat: "centralen", rummen: "centralen", varldskarta: "centralen" } as const satisfies Record<string, Flikknapp>;
 export type Fliknamn = Flikknapp | keyof typeof UNDER;
 
-/** Vyernas ord och rundturens steg → fliken; det som saknas här är inte byggt än. */
-const VYFLIK: Record<string, Fliknamn> = { "översikt": "laget", central: "laget", logg: "laget", instrument: "styr",
-  "sjökort": "karta", avdelningarna: "hytten", hytt: "hytten", utsikt: "utsikt", sonar: "sonar" };
+/** Vyernas ord och rundturens steg → fliken: alla datorns vyer (MV3). */
+const VYFLIK: Record<string, Fliknamn> = { "översikt": "laget", central: "centralen", logg: "laget", instrument: "styr",
+  "sjökort": "karta", avdelningarna: "rummen", hytt: "hytten", utsikt: "utsikt", sonar: "sonar", "ubåt": "ubat", [VARLDSKARTAN]: "varldskarta" };
 
 interface Flik { el: HTMLElement; visa(spel: Spel): void; lamna(): void }
 
@@ -52,6 +56,8 @@ export class Mobilskarm extends Spelskarm {
   private utan = false;                          // förbindelsen är nere
   private lamnaRad = el("div", "lamnarad");
   private lagesrad = el("div", "lagesrad");
+  /** Läget visar bara telegrammen, och knappen tillbaka till hela loggen. */
+  private filterrad = el("div", "filterrad");
   private klarNar = 0;
 
   constructor(anslutning: Pick<Anslutning, "order">, tal: Tal, kropp: Kropp, lager: Lager | null = null,
@@ -67,12 +73,19 @@ export class Mobilskarm extends Spelskarm {
     const styr = new Styr(this.klick, (_, m) => this.nyOrder(m));
     const karta = new Karta(this.klick);
     const lista = new Kontakter(this.klick);
-    const hytt = this.hytt = new Hytt(this.rumsklick, this.lamnaRad);
-    const laget = el("section", "flik laget", this.lagesrad, this.logg.el, this.skrivraden());
+    const hytt = new Hytt(this.rumsklick, this.lamnaRad, () => this.vyord(VARLDSKARTAN), () => this.byt("rummen"));
+    const laget = el("section", "flik laget", this.lagesrad, this.filterrad, this.logg.el, this.skrivraden());
     this.flikar = { laget: { el: laget, visa: (spel) => this.visaLagesrad(spel), lamna: () => {} }, styr, karta, kontakter: lista, hytten: hytt,
-      centralen: new Centralen((n) => this.oppna(n)),
+      centralen: new Centralen((n) => (n === "telegram" ? this.telegrammen(true) : n === "varldskarta" ? this.vyord(VARLDSKARTAN) : this.byt(n))),
+      ubat: new Ubatsflik(), varldskarta: new Varldsflik(klocka),
+      rummen: new Rumsflik(this.rumsklick, () => this.order("svara"), () => this.vyord(VARLDSKARTAN)),
       utsikt: new Utsiktsflik(this.rumsklick, (t) => this.hand(t), klocka, () => this.order("svara")),
       sonar: new Sonarflik(this.rumsklick, () => this.nyOrder({ order: "aktiv sonar", vinkel: 0 })) };
+    const allt = el("button", "orderknapp", M.telegram.allt);
+    allt.type = "button";
+    allt.addEventListener("click", () => this.telegrammen(false));
+    this.filterrad.append(el("span", "", M.telegram.bara), allt);
+    this.filterrad.hidden = true;
     this.flikrad.setAttribute("role", "tablist");
     this.flikrad.setAttribute("aria-label", M.flikarna);
     for (const f of FLIKAR) {
@@ -102,8 +115,9 @@ export class Mobilskarm extends Spelskarm {
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(folj);
   }
 
-  private hytt: Hytt;
   private itornet = false;
+  /** Fliken världskartan öppnades från. */
+  private under: Fliknamn = "laget";
 
   /** Orderfältet med telefonens tangentbord: gemener utan rättstavning, och en knapp som ger ordern. */
   private skrivraden(): HTMLElement {
@@ -128,6 +142,7 @@ export class Mobilskarm extends Spelskarm {
 
   /** Öppna en flik. En dragen visare som inte blivit en order släpps. */
   byt(f: Fliknamn): void {
+    if (f === "varldskarta" && this.flik !== f) this.under = this.flik;
     this.nyOrder(null);
     this.flikar[this.flik].lamna();
     this.flik = f;
@@ -152,18 +167,38 @@ export class Mobilskarm extends Spelskarm {
     if (f) this.byt(f);
   }
 
+  /** `hytt` är fliken Hytten här; på datorn avdelningarna, som bara har en vy. */
+  override order(t: string): void {
+    this.hyttord = /^(hytt|kajuta)n?(en)?$/i.test(t.trim());
+    super.order(t);
+    this.hyttord = false;
+  }
+
+  private hyttord = false;
+
   protected override vyord(namn: string): string | null {
-    const f = VYFLIK[namn];
-    if (!f) return this.inteByggd(namn);
-    this.byt(f);
+    if (this.hyttord) namn = "hytt";
+    if (namn === "telegram" || namn === "logg") this.telegrammen(namn === "telegram" && !(this.flik === "laget" && this.baraTelegram));
+    else if (namn === VARLDSKARTAN && !iVarlden(this.spel)) return ORD.varldskarta.utanfor;
+    else if (namn === VARLDSKARTAN && this.flik === "varldskarta") this.byt(this.under);       // samma ord igen: tillbaka
+    else this.oppna(namn);
     return null;
   }
 
-  private inteByggd(namn: string): string {
-    return M.inte_byggd.replace("{vy}", (M.vynamn as Record<string, string>)[namn] ?? `${namn.charAt(0).toUpperCase()}${namn.slice(1)}`);
+  private get baraTelegram(): boolean {
+    return this.logg.el.classList.contains("bara-telegram");
   }
 
-  /** Kaptenen är på en ny plats: rummet står i fliken Hytten, och tillbaka i centralen lämnar han den. */
+  /** Läget med bara telegrammen, eller med hela loggen (datorns ord telegram och logg). */
+  private telegrammen(bara: boolean): void {
+    this.logg.el.classList.toggle("bara-telegram", bara);
+    this.logg.el.classList.toggle("utan-remsor", this.logg.remsor === 0);
+    this.filterrad.hidden = !bara;
+    this.byt("laget");
+  }
+
+  /** Kaptenen är på en ny plats: hytten har sin flik och tornet utsikten, de andra rummen står i Avdelningarna. Går han där
+   *  mellan rummen står vyn kvar; tillbaka i centralen lämnar han rummet. */
   protected override platsbyte(s: Pick<StatusSnapshot, "captain_at">): void {
     if (s.captain_at === this.plats) return;
     const forst = this.plats === null;
@@ -171,8 +206,11 @@ export class Mobilskarm extends Spelskarm {
     const tornet = this.itornet;
     this.itornet = s.captain_at === "torn";
     if (this.itornet) this.byt("utsikt");
-    else if (s.captain_at !== "central") this.byt("hytten");
-    else if (!forst && (this.flik === "hytten" || (tornet && this.flik === "utsikt"))) this.byt("laget");
+    else if (s.captain_at === "cabin") { if (this.flik !== "rummen") this.byt("hytten"); }
+    else if (s.captain_at !== "central") this.byt("rummen");
+    else if (forst) return;
+    else if (this.flik === "hytten") this.byt("laget");
+    else if (this.flik === "rummen" || (tornet && this.flik === "utsikt")) this.byt("centralen");
   }
 
   private steg: string | null = null;
@@ -197,8 +235,9 @@ export class Mobilskarm extends Spelskarm {
   }
 
   protected override visaResan(spel: Spel): void {
-    if (this.flik !== "hytten") this.byt("hytten");
-    this.hytt.visa(spel);
+    // på väg: hytten, eller världskartan på skrivbordet
+    if (this.flik !== "varldskarta") this.byt("hytten");
+    else this.flikar.varldskarta.visa(spel);
   }
 
   protected override fjarrbyte(): void {

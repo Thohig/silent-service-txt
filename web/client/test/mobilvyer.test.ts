@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
-// Utsikten och sonarn på telefonen (MV2): draget som vrider, bäringen som dras, och att inget av det ger fel order.
+// Vyerna på telefonen (MV2, MV3): draget som vrider, bäringen som dras, rummen, kortbordet, ubåten och världskartan, och att
+// inget av det ger fel order.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ContactLine, ContactRow, StatusSnapshot } from "../src/kontrakt";
+import type { CardTable, ContactLine, ContactRow, StatusSnapshot } from "../src/kontrakt";
 import { Mobilskarm } from "../src/mobil/skarm";
 import { NARA_GRADER, type Sonarflik } from "../src/mobil/sonar";
 import ORD from "../src/ord.json";
@@ -90,12 +91,12 @@ describe("utsikten på telefonen", () => {
     expect(order).toEqual(["periskopdjup"]);
   });
 
-  it("kaptenen går upp i tornet: utsikten, och ned igen till Läget", () => {
+  it("kaptenen går upp i tornet: utsikten, och ned igen till Centralen", () => {
     const { skarm, lage } = telefon();
     lage({ captain_at: "torn", bridge: "manned", surfaced: true, depth: 0 });
     expect(skarm.flik).toBe("utsikt");
     lage({ captain_at: "central" });
-    expect(skarm.flik).toBe("laget");
+    expect(skarm.flik).toBe("centralen");
   });
 });
 
@@ -164,5 +165,92 @@ describe("sonarn på telefonen", () => {
     knapp(M.sonar.losning)!.click();
     expect(flik.visarLosning).toBe(false);
     expect(order).toEqual([]);
+  });
+});
+
+describe("avdelningarna och kortbordet på telefonen", () => {
+  it("knapparna går mellan rummen, vyn står kvar på vägen, och tillbaka i centralen öppnas Centralen", () => {
+    const { skarm, order, lage, knapp } = telefon();
+    skarm.byt("rummen");
+    expect(skarm.yta.textContent).toContain(M.rummen.hemma);
+    knapp("Maskinrummet")!.click();
+    expect(order).toEqual(["gå maskinrummet"]);
+    lage({ captain_at: "maskinrum" as StatusSnapshot["captain_at"] });
+    expect(skarm.flik).toBe("rummen");
+    lage({ captain_at: "cabin" });               // kojerna: vyn står kvar när han kom gående
+    expect(skarm.flik).toBe("rummen");
+    lage({ captain_at: "central" });
+    expect(skarm.flik).toBe("centralen");
+    lage({ captain_at: "cabin", command: "starpom" });
+    expect(skarm.flik).toBe("hytten");
+    expect(skarm.yta.textContent).not.toMatch(/Esc|Enter|[←→]/);
+  });
+
+  const BORD: CardTable = { _typ: "CardTable", hand: ["6♠", "9♥", "K♦"], playable: [false, true, true], table: [], trump: "7♣", deck: 12, others: [6, 6, 6],
+    attacker: 0, defender: 1, turn: "anfall", durak: null, played: 1, lost: 0 };
+
+  it("ett tryck lägger kortet, ett dubbeltryck bara ett, och ett kort som inte går att lägga gör inget", () => {
+    const { skarm, order, lage, klocka } = telefon();
+    lage({ captain_at: "mess", command: "starpom", cards: BORD, time_scale: 1 });
+    expect(skarm.flik).toBe("rummen");
+    const korten = () => [...skarm.el.querySelectorAll<HTMLButtonElement>("button.handkort")];
+    expect(korten().map((k) => k.textContent)).toEqual(["6♠", "9♥", "K♦"]);
+    korten()[0]!.click();
+    expect(order).toEqual([]);
+    korten()[1]!.click();
+    korten()[1]!.click();
+    expect(order).toEqual(["lägg 2"]);
+    klocka.t += 5;
+    lage({ cards: { ...BORD, turn: "försvar", attacker: 1, defender: 0, table: [["8♦"]] } });
+    korten()[2]!.click();
+    expect(order).toEqual(["lägg 2", "slå 3"]);
+    expect(skarm.el.querySelector(".bord")!.textContent).not.toContain("(slå 3)");
+  });
+
+  it("bara knapparna som gäller står vid bordet", () => {
+    const { lage, knapp } = telefon();
+    const T = M.rummen;
+    lage({ captain_at: "mess", command: "starpom", cards: { ...BORD, turn: "lägg på" }, time_scale: 60 });
+    expect([T.klar, T.ta_upp, T.ny_giv, T.vidare, T.lamna].map((t) => knapp(t) !== undefined)).toEqual([true, false, false, false, true]);
+    lage({ cards: { ...BORD, turn: "slut", durak: 0 }, time_scale: 1 });
+    expect([T.klar, T.ta_upp, T.ny_giv, T.vidare, T.lamna].map((t) => knapp(t) !== undefined)).toEqual([false, false, true, true, true]);
+  });
+});
+
+describe("ubåten och världskartan på telefonen", () => {
+  it("profilen eller hela tavlan, och ingen order ur skalorna", () => {
+    const { skarm, order, knapp } = telefon();
+    skarm.byt("ubat");
+    knapp(M.ubat.grundare)!.click();
+    knapp(M.ubat.langre)!.click();
+    knapp(M.ubat.auto)!.click();
+    knapp(M.ubat.tavla)!.click();
+    expect(skarm.el.querySelector(".flik.ubat")!.classList.contains("visar-tavlan")).toBe(true);
+    expect(skarm.el.querySelectorAll(".hela .panel").length).toBeGreaterThan(4);
+    expect(knapp(M.ubat.auto)).toBeUndefined();
+    expect(order).toEqual([]);
+  });
+
+  it("i världen: kartan ur Centralen, ordet igen går tillbaka, och på väg står den kvar bredvid hytten", () => {
+    const { skarm, spel, knapp } = telefon();
+    skarm.byt("centralen");
+    const station = () => skarm.el.querySelector<HTMLButtonElement>(".st-varldskarta")!;
+    expect(station().hidden).toBe(true);
+    spel.vyer.world_map = { area: "norska", own: "K-8", date: "26 oktober 1962", phase: "kris", phase_told: "den 24, kl. 02.00", boats: [] };
+    skarm.sandning(spel, []);
+    expect(station().hidden).toBe(false);
+    station().click();
+    expect(skarm.flik).toBe("varldskarta");
+    skarm.order("världskartan");
+    expect(skarm.flik).toBe("centralen");
+    spel.overfart = { fran: "nord3", till: "norska", bat: "K-8", resa_s: 60, kvar_s: 60, vantar: false, rader: ["Djupt."] };
+    skarm.resan(spel);
+    expect(skarm.flik).toBe("hytten");
+    knapp(M.hytten.kartan)!.click();
+    skarm.resan(spel);
+    expect(skarm.flik).toBe("varldskarta");
+    skarm.byt("styr");                           // på väg finns inga mätare
+    skarm.resan(spel);
+    expect(skarm.flik).toBe("hytten");
   });
 });

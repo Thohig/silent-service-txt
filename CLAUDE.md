@@ -230,9 +230,10 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   https://thohig.github.io/silent-service-txt/ av sig själv när testerna för en push till main gått igenom
   (`.github/workflows/pages.yml` startar efter `tester.yml`, `workflow_run`, och bygger den testade commiten; för hand
   `workflow_dispatch`, utan att vänta på testerna). `web/README.md`.
-- **Mobilvyn** (MV1, `web/client/src/mobil/`): på en telefon gör `main.ts` `Mobilskarm` (ärver `Spelskarm`) med flikar i stället för
+- **Mobilvyn** (MV1–MV3, `web/client/src/mobil/`): på en telefon gör `main.ts` `Mobilskarm` (ärver `Spelskarm`) med flikar i stället för
   datorns vyer; samma rum, order och kunskap. En ändring i `Spelskarm` eller en vy gäller båda: kör också
-  `e2e/mobil.spec.ts`. Datorns utseende ändras aldrig av mobilvyn. En vy utan mobil form står som inte byggd (`VYFLIK`).
+  `e2e/mobil.spec.ts`. Datorns utseende ändras aldrig av mobilvyn. Fliken Centralen öppnar
+  vyerna (`UNDER`); alla datorns vyer finns, och en ny vy behöver sin mobila form där (`VYFLIK`).
 - **Båtarna och havet** (`sim/sea.py`, `World.boats`): `Sea` äger världen och ett `Game` per båt; `Game.boat` är
   båtens `OwnShip` och `Station.own`. `sim/` tar båten som argument (`boat=`) och går aldrig genom `world.own`
   (bara tester och verktyg; `tests/test_boats.py` vaktar). Med flera båtar är `Game.tick()` en begäran och världen

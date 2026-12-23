@@ -326,7 +326,15 @@ först och klienten under "I klienten".
     besättningen svarat, högst 3 s. Vridningen är kaptenens hand (ingen Ge order), ihopslagen till 4/s. Med masten nere byter draget föremål.
   - *Sonarn* (`sonar.ts`, ärver `Sonar`): bäringen är vyns egen. Den som hörs där är kontaktraden inom 6°, en hållen före en tappad.
     Kontaktens knappar har fast plats, så att vattenfallet inte flyttar sig.
-  - *Vyer som inte är byggda* (`VYFLIK`): vyns ord säger det i loggen. Stilen står sist i `stil.css` under `.mobilspel`.
+  - *Centralen* (MV3) är vägen till alla vyer: utsikten, Styr, sonarn, kartan, ubåten, avdelningarna, telegrammen och i världen världskartan.
+    Datorns vyord fungerar som skrivna order (`VYFLIK`): `hytt` öppnar fliken Hytten, `telegram` visar Läget med bara telegrammen
+    och en knapp till hela loggen, `logg` hela loggen. Loggboken har ingen egen vy här, för Läget är redan loggen över hela ytan.
+  - *Avdelningarna* (`rummen.ts`, ärver `Avdelningar`): en knapp per rum är den skrivna ordern (`gå maskinrummet`). Går kaptenen mellan rummen
+    står vyn kvar; tillbaka i centralen öppnas Centralen. I mässen är korten i handen knappar (`lägg 3`, `slå 3`); ett tryck gäller
+    kortet, inte numret (`data-nyckel`), och bara Ta upp, Klar eller Ny giv som gäller nu syns.
+  - *Ubåten* (`ubat.ts`, ärver `Ubat`): djupprofilen eller hela systemtavlan, en i taget, och knappar för djupskalan och tiden.
+  - *Världskartan* (`varlden.ts`): den smala kartan också liggande (datorns text blir för liten), öppen också under en överfart.
+  - Stilen står sist i `stil.css` under `.mobilspel`.
 - **Utsikten** (`utsikt`, `brygga`, `periskopbild`; `ui/lookout.py`, bryggan och periskopet i `docs/system/utkik.md`).
   I klienten (M4.10–4.13, `web/client/src/vyer/utsikt.ts`, `utsiktritning.ts`, `siluett.ts`, `utkik.ts`) är
   utsikten SVG: okularet (periskopet låg 32°/hög 8°, kikaren 7°) som en rund lins med sikte, gradering och

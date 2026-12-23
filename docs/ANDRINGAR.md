@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Mobilvyn MV3: alla datorns vyer på telefonen
+
+- **I spel (telefonen):** Centralen är vägen till allt: periskopet, rodret, sonarn, kartbordet, ubåten, avdelningarna, telegrammen och i
+  världen världskartan. **Avdelningarna:** en knapp per rum, och kaptenen går dit. **Mässen:** tryck på ett kort i handen för att lägga
+  eller slå med det. **Ubåten:** djupprofilen eller systemen. **Världskartan** går att öppna också under en överfart.
+- **Inget står längre som "finns inte i mobilvyn än".** Ordet `telegram` visar bara telegrammen under Läget.
+- **Var:** `mobil/centralen.ts`, `rummen.ts`, `ubat.ts`, `varlden.ts`. Ingen ny order, `sim/` är orört, datorns vyer ser ut som förut.
+- **Mätt:** ensamspelets väntan och Pythons minne i emulerad telefon (`web/README.md`, Storleken och starttiden).
+- **Tester:** `test/mobilvyer.test.ts`, `e2e/mobil.spec.ts`. Provat i emulerad telefon, inte på en riktig (`docs/TODO.md`).
+
 ## 2026-12-23 – Mobilvyn MV2: utsikten och sonarn
 
 - **I spel (telefonen):** en ny flik, Centralen, med stationerna. **Periskop och brygga:** dra i bilden så vrids periskopet eller blicken

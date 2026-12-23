@@ -2172,14 +2172,8 @@
   "slut": "Uppdraget är slut. Slutrapporten står under Läget.",
   "till_menyn": "Till menyn",
   "hjalp": "Skriv hjälp för en lista över order. Besättningens frågor står under alla flikar, med Ja och Nej.",
-  "vyer": "Flikarna längst ned: Läget (loggen och skrivna order), Centralen (sonarn och periskopet), Styr (mätarna och knapparna), Karta, Kontakter och Hytten. Eld, salva, kärnladdning och nödblåsning skrivs alltid.",
+  "vyer": "Flikarna längst ned: Läget (loggen och skrivna order), Centralen (stationerna: sonar, periskop, ubåten, avdelningarna), Styr (mätarna och knapparna), Karta, Kontakter och Hytten. Eld, salva, kärnladdning och nödblåsning skrivs alltid.",
   "logg": "Loggen står under Läget: dra i den för att läsa bakåt.",
-  "inte_byggd": "{vy} finns inte i mobilvyn än, bara på en dator. Besättningen rapporterar som vanligt.",
-  "vynamn": {
-   "ubåt": "Ubåten och djupprofilen",
-   "telegram": "Loggboken med bara telegrammen",
-   "världskarta": "Världskartan"
-  },
   "styr": {
    "dra": "Dra visaren och släpp. Ordern går när ni trycker Ge order.",
    "fart": "Fart",
@@ -2198,11 +2192,69 @@
    "aktiv sonar": "Pingen hörs långt och avslöjar oss."
   },
   "centralen": {
+   "ni_ar": "ni är i {rum}",
+   "uppe": "periskopet är uppe",
    "om": "Tryck på en station för att öppna den. Tryck på Centralen längst ned för att komma tillbaka hit.",
    "stationer": {
-    "sonar": "Sonar",
-    "utsikt": "Periskop och brygga"
+    "utsikt": [
+     "Periskop och brygga",
+     "det utkiken ser"
+    ],
+    "styr": [
+     "Rodret",
+     "kurs, fart och djup"
+    ],
+    "sonar": [
+     "Sonar",
+     "vattenfallet"
+    ],
+    "karta": [
+     "Kartbordet",
+     "sjökortet"
+    ],
+    "ubat": [
+     "Ubåten",
+     "djupprofilen och systemen"
+    ],
+    "rummen": [
+     "Avdelningarna",
+     "gå i båten"
+    ],
+    "varldskarta": [
+     "Världskartan",
+     "haven och våra båtar"
+    ],
+    "telegram": [
+     "Telegrammen",
+     "loggboken"
+    ]
    }
+  },
+  "rummen": {
+   "hemma": "Ni är i centralen. Tryck på ett rum för att gå dit.",
+   "ga": "Gå till",
+   "kojer": "Kojerna",
+   "bordet": "Kortbordet",
+   "ta_upp": "Ta upp",
+   "klar": "Klar",
+   "ny_giv": "Ny giv",
+   "vidare": "Spela vidare",
+   "lamna": "Lämna mässen",
+   "lagg": "Lägg",
+   "sla": "Slå med",
+   "langsamt": "tiden går i 1×"
+  },
+  "ubat": {
+   "profil": "Djupprofil",
+   "tavla": "Systemen",
+   "auto": "Automatiskt",
+   "grundare": "Djup +",
+   "djupare": "Djup −",
+   "langre": "Längre tid"
+  },
+  "telegram": {
+   "bara": "Bara telegrammen visas.",
+   "allt": "Visa hela loggen"
   },
   "utsikt": {
    "dra": "Dra i bilden för att vrida blicken.",
@@ -2256,7 +2308,8 @@
    "ringer": "Snabbtelefonen från centralen ringer.",
    "lampan": "Lampan på snabbtelefonen lyser: starpom har något att säga.",
    "beslut": "Ert beslut",
-   "bordet": "Kortbordet finns inte i mobilvyn än. Korten spelas som skrivna order under Läget.",
+   "rummet": "Avdelningarna",
+   "kartan": "Världskartan",
    "almanackan": "Almanackan: {datum}.",
    "overfart": "Överfarten",
    "pavag": "{bat} är på väg",

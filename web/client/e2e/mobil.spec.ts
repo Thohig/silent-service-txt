@@ -105,7 +105,7 @@ test("ett uppdrag på telefonen: flikarna, draget, kontakterna och hytten", asyn
   await flik(page, "Läget");
   await expect(logg(page).locator(".rad.kapten").last()).toContainText(/S-\d/);
 
-  await skriv(page, "sonar");                                                          // vyernas ord öppnar dem (MV2)
+  await skriv(page, "sonar");                                                          // vyernas ord öppnar dem
   await expect(page.locator(".mobilspel")).toHaveAttribute("data-flik", "sonar");
 
   await flik(page, "Hytten");
@@ -269,7 +269,7 @@ async function rummet(page: Page): Promise<void> {
 }
 async function station(page: Page, namn: string): Promise<void> {
   await flik(page, "Centralen");
-  await page.getByRole("button", { name: namn, exact: true }).tap();
+  await page.locator(".station", { hasText: namn }).tap();
   await stilla(page);
 }
 /** Ett drag i sidled mitt i bilden, i steg som ett finger. */
@@ -344,6 +344,84 @@ test("utsikten och sonarn: draget vrider, bilden är störst liggande, och inget
   if (!staende && await page.locator(".fraga > *").count() === 0) expect(vy.width).toBeGreaterThan(500);
   expect(fel).toEqual([]);
 });
+
+test("centralen öppnar allt: ubåten, avdelningarna, kortbordet och telegrammen", async ({ page }) => {
+  test.setTimeout(150_000);
+  const fel = felPaSidan(page);
+  await page.setViewportSize(page.viewportSize()!.width < page.viewportSize()!.height ? { width: 360, height: 640 } : { width: 640, height: 360 });
+  await rummet(page);
+  const vy = (v: string) => expect(page.locator(".mobilspel")).toHaveAttribute("data-flik", v, { timeout: 15_000 });
+  const oppna = async (klass: string) => { await flik(page, "Centralen"); await tryck(page, page.locator(`.station.st-${klass}`)); await stilla(page); };
+  await flik(page, "Centralen");
+  await matten(page);
+  await oppna("ubat");
+  await vy("ubat");
+  await matten(page);
+  await expect(page.locator("svg.profil .p-own").first()).toBeAttached();
+  await tryck(page, page.getByRole("button", { name: "Systemen" }));
+  await expect(page.locator(".ubat .hela .panel").first()).toBeVisible();
+  await matten(page);
+  await oppna("telegram");
+  await vy("laget");
+  await tryck(page, page.getByRole("button", { name: "Visa hela loggen" }));
+  await expect(logg(page)).toContainText("Du har befälet.");
+  await oppna("rummen");
+  await matten(page);
+  await tryck(page, page.getByRole("button", { name: "Maskinrummet" }));
+  await expect(page.locator(".rumsrubrik")).toContainText("MASKINRUMMET", { timeout: 15_000 });
+  await matten(page);
+  await tryck(page, page.getByRole("button", { name: "Tornet" }));
+  await vy("utsikt");
+  await oppna("rummen");
+  await tryck(page, page.getByRole("button", { name: "Centralen" }));
+  await vy("centralen");
+  // mässen: starpom har befälet, och korten är knappar
+  await flik(page, "Hytten");
+  await tryck(page, page.getByRole("button", { name: "Lämna befälet" }));
+  await expect(topp(page, "befal")).toContainText("Starpom", { timeout: 15_000 });
+  await tryck(page, page.getByRole("button", { name: "Mässen" }));
+  await vy("rummen");
+  await expect(page.locator("button.handkort").first()).toBeVisible({ timeout: 15_000 });
+  await matten(page);
+  if (process.env["BILD"]) await page.screenshot({ path: `${process.env["BILD"]}/massen-${page.viewportSize()!.width}.png` });
+  await tryck(page, page.getByRole("button", { name: "Lämna mässen" }));
+  await vy("rummen");
+  expect(fel).toEqual([]);
+});
+
+// Ensamspelet på en telefon (MV3): hur länge kaptenen väntar och hur mycket minne Python tar. Emuleringen har datorns processor,
+// nät och minne: tiderna är ett golv, och om telefonen stänger sidan när minnet tryter syns bara på en riktig (docs/TODO.md).
+for (const nyckel of ["konvoj-kort", "kuba", "krig-kort"]) {
+  test(`ensamspelets starttid och minne: ${nyckel}`, async ({ page }, info) => {
+    test.setTimeout(240_000);
+    // Pythons minne syns bara inifrån workern: behåll det som loadPyodide ger
+    await page.context().route(/\/pyodide\.js$/, async (r) => {
+      const svar = await r.fetch();
+      await r.fulfill({ response: svar, body: `${await svar.text()}\n;{const l=self.loadPyodide;self.loadPyodide=async(o)=>(self.__py=await l(o));}` });
+    });
+    const t0 = Date.now(), sek = () => ((Date.now() - t0) / 1000).toFixed(1);
+    await page.goto(`/?scenario=${nyckel}&seed=5&server=${encodeURIComponent(DOD_SERVER)}`);
+    await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 180_000 });
+    const ordern = sek();
+    await befalet(page);
+    const befal = sek();
+    const heap = async () => {
+      for (const w of page.workers()) {
+        const n = await w.evaluate(() => (self as any).__py?._module?.HEAP8?.length ?? 0).catch(() => 0);
+        if (n) return Math.round(n / 1e6);
+      }
+      return null;
+    };
+    const fore = await heap();
+    await skriv(page, "tid 60");
+    await page.waitForTimeout(20_000);
+    const efter = await heap(), klocka = (await page.locator(".lagesrad").textContent())?.trim();
+    const rapport = `${info.project.name} ${nyckel}: ordern efter ${ordern} s, befälet efter ${befal} s, Pythons minne ${fore ?? "?"} MB, efter 20 s i 60× ${efter ?? "?"} MB (${klocka})`;
+    console.log(`MÄTT ${rapport}`);
+    info.annotations.push({ type: "ensamspelet", description: rapport });
+    if (efter !== null) expect(efter).toBeLessThan(400);
+  });
+}
 
 test("menyn och världen på telefonen", async ({ page }) => {
   const fel = felPaSidan(page);
