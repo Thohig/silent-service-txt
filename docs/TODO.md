@@ -7,7 +7,8 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 ## Köra om
 
 - **Referensbilderna efter KN2, KN3 och MV1** (2026-12-23): nya och ändrade på både macOS och Linux. Ändrade: `*-torpedrum` (KN3:s
-  knappar; kuba-kort mörka, konvoj-kort båda). Nya: `konvoj-kort-*-kontakt` (KN2) och `mobil-*` (MV1, 18 bilder). Datorns andra
+  knappar; kuba-kort mörka, konvoj-kort båda). `meny-*` skiljer sig av världens nya text (V2), inte av knapparna:
+  menyn är bit för bit densamma på `bygg/varlden`. Nya: `konvoj-kort-*-kontakt` (KN2) och `mobil-*` (MV1, 18 bilder). Datorns andra
   bilder är oförändrade i Actions. macOS: `npm run bilder:uppdatera` på Macen. Linux: artefakten `bilder` ur `tests/ci.py
   bilder=1` (`referens/linux/` och rapportens nya bilder); molnsessionens nätverk släppte inte fram den.
 
