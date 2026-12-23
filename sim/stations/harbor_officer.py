@@ -27,7 +27,7 @@ from ..crew import Role
 from ..crisis_story import FACTS, FOXTROTS, facts_for
 from ..events import Boarded, OrderIssued
 from ..orders import CommandSpec, DeclineSuggestion, Order, Quit, Unknown
-from ..overfart import AREA_NAMES
+from ..overfart import AREA_NAMES, PASS_AREAS
 from ..russian import ru
 from .base import Station
 from .engineering import EmergencyBlow
@@ -132,7 +132,8 @@ class HarborOfficer(Station):
         bus.subscribe(Boarded, self._on_boarded)
 
     def _on_boarded(self, e: Boarded) -> None:
-        if not self.own.sys.moored and self.game.scenario.theatre is not None:
+        th = self.game.scenario.theatre
+        if not self.own.sys.moored and th is not None and th.adef.key not in PASS_AREAS:    # i ett pass: `passage.pass_in`
             self._patrol_t = e.t
 
     def welcome(self, what: list[str]) -> None:

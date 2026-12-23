@@ -18,6 +18,7 @@ from ...geo import angle_diff, bearing_to, distance, norm360, velocity
 from ...ice import SAIL_TOP_M
 from ...icemap import Opening
 from ...orders import NUM, CommandSpec, Order, Unknown, num
+from ...overfart import TASK
 from ...ownship import ANTENNA_DEPTH, CRUSH_DEPTH, PERISCOPE_DEPTH
 from ...reports import Quality
 from ...profile import BottomSounding, ChartBottom, DepthTrace, IceSounding, Level
@@ -43,6 +44,7 @@ from .common import (
     DR_TRACK_INTERVAL_S,
     FIX_VAK_MAX_M,
     ICE_FIX_SIGMA_NM,
+    CROSSING_FIX_SIGMA_NM,
     IDLE_FIX_SIGMA_NM,
     OWN_VECTOR_S,
     PERISCOPE_FIX_SIGMA,
@@ -717,6 +719,11 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         last = max((t.observations[-1].t for t in tracks if t.observations), default=-10**9)
         return self.now - last >= SEARCH_LEG_S
 
+    def crossing(self) -> bool:
+        """Staben har skickat oss till nästa område (7.7), eller vi är i ett pass på vägen dit (V4): inga sökben, inte tillbaka
+        in från kanten vi ska ut vid, inte ligga stilla på botten, och upp för en fix bara när den behövs."""
+        return TASK in self.game.knowledge.order_tasks
+
     def idle_proposals(self) -> list[Proposal]:
         s = self.ship
         out = []
@@ -736,7 +743,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                                      **({"speed": speed} if speed else {}),
                                      **({"depth": deep} if deep else {})},
                                     cooldown=900))
-        elif not (0.5 <= self.est_x <= size - 0.5 and 0.5 <= self.est_y <= size - 0.5):
+        elif not self.crossing() and not (0.5 <= self.est_x <= size - 0.5 and 0.5 <= self.est_y <= size - 0.5):
             c = bearing_to(self.est_x, self.est_y, size / 2, size / 2)
             out.append(Proposal(3, "idle_area", "nav.suggest.area", f"kurs {fmt_course(c)}",
                                 {"course": c, "area": self.game.area_name}, cooldown=900))
@@ -752,8 +759,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 out.append(Proposal(4, "idle_fix_vak", "nav.suggest.fix_vak", "vak",
                                     {"sigma": sigma, **self.opening_data(o)},
                                     quality=o.quality(self.now)))
-        elif not held and sigma > IDLE_FIX_SIGMA_NM and "fix" not in self.tasks and \
-                self.lights_expected() is not False:
+        elif not held and sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else IDLE_FIX_SIGMA_NM) \
+                and "fix" not in self.tasks and self.lights_expected() is not False:
             if s.depth <= PERISCOPE_DEPTH and s.speed <= 7:
                 out.append(Proposal(4, "idle_fix_now", "nav.suggest.fix_now", "fix",
                                     {"sigma": sigma}, cooldown=900))
@@ -761,7 +768,7 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 # samma nyckel som det vanliga fixförslaget: en spärr för båda
                 out.append(Proposal(4, "fix", "nav.suggest.fix", "periskopdjup",
                                     {"sigma": sigma}, cooldown=1800))
-        if self.game.escape_nm is None and self._quiet_contact_picture() \
+        if self.game.escape_nm is None and not self.crossing() and self._quiet_contact_picture() \
                 and self.now - self.course_set_t >= SEARCH_LEG_S \
                 and self.vak is None and self.goal is None and s.ordered_speed > 0:
             # gir 90° åt den sida som pekar mest mot kvadratens mitt
@@ -907,13 +914,13 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
                 and self._bfix_worthwhile():
             self.suggest("bfix", "nav.suggest.bfix", {"sigma": sigma}, order="bottenfix",
                          cooldown=1800)
-        elif sigma > 1.0 and s.depth > PERISCOPE_DEPTH:
+        elif sigma > (CROSSING_FIX_SIGMA_NM if self.crossing() else 1.0) and s.depth > PERISCOPE_DEPTH:
             self.suggest("fix", "nav.suggest.fix", {"sigma": sigma}, order="periskopdjup",
                          cooldown=1800)
         size = self.area_nm
         if self.game.escape_nm is not None:
             self._escape_watch()
-        elif not (0.5 <= self.est_x <= size - 0.5 and 0.5 <= self.est_y <= size - 0.5):
+        elif not self.crossing() and not (0.5 <= self.est_x <= size - 0.5 and 0.5 <= self.est_y <= size - 0.5):
             c = bearing_to(self.est_x, self.est_y, size / 2, size / 2)
             self.suggest("area", "nav.suggest.area", {"course": c, "area": self.game.area_name},
                          order=f"kurs {fmt_course(c)}", cooldown=900)

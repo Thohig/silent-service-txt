@@ -643,6 +643,16 @@ def arctic_seabed(rng: random.Random, size: float = 20.0) -> Seabed:
                   features=(ridge,), rough=_rough(rng, 6, 0.03))
 
 
+def bjorno_seabed(rng: random.Random, size: float = 24.0) -> Seabed:
+    """Björnöpassagen (V4): Björnöbanken i norr, och rännan i öst–västlig riktning i söder, djup nog för 200 meter."""
+    bank = Bank(bearing=180.0, edge=-(size - rng.uniform(5.0, 6.0)), width=rng.uniform(4.0, 5.0), depth=rng.uniform(90, 120))
+    channel = Canyon(x=size / 2, y=rng.uniform(8.0, 10.0), bearing=rng.uniform(85, 95), deepen=rng.uniform(110, 140),
+                     half_width=rng.uniform(3.5, 4.5))
+    knoll = Seamount(rng.uniform(5, 8), rng.uniform(1.5, 3.0), peak=rng.uniform(230, 260), radius=rng.uniform(1.0, 1.6))
+    return Seabed(base=rng.uniform(340, 370), gradient=(rng.uniform(-3, 0), 0.0), features=(channel, bank, knoll),
+                  rough=_rough(rng, 6, 0.05))
+
+
 SHORE_STEP_DEG = 3          # stranden: en riktning var 3:e grad
 SHORE_STEP_NM = 0.1
 
@@ -976,5 +986,5 @@ def _kuba_area(rng: random.Random, size: float, start: tuple[float, float] = (10
 
 
 # Områdenas bottnar (`area.AreaDef.seabed`, 7.1–7.3): byggs ur fröet och havets storlek
-AREA_SEABEDS = {"clyde": clyde_seabed, "kola": kola_seabed, "arctic": arctic_seabed, "kuba": _kuba_area,
+AREA_SEABEDS = {"clyde": clyde_seabed, "kola": kola_seabed, "bjorno": bjorno_seabed, "arctic": arctic_seabed, "kuba": _kuba_area,
                 "karibien": karibien_seabed}

@@ -18,6 +18,7 @@ from sim.enemy import DestroyerAI
 from sim.epok import (CHAIN_S, CRISIS, CRISIS_FLOOR, CRISIS_W, DEFENCE_S, END_W, EPOCH_AREAS, INCIDENT_GAP_S, PEACE, WAR, WAR_LASTS_S,
                       WAR_W, Epoch, local_time, next_start, phase_on, tips)
 from sim.game import Game
+from sim.overfart import PASS_AREAS
 from sim.ownship import boat_name, home_names
 from sim.scenario.varld import PEACE_ORDERS, world_patrol_room
 from sim.sea import Sea
@@ -62,7 +63,7 @@ def _news(theatre, boat):
 # ---------------------------------------------------------------------- freden och kalendern
 def test_only_the_servers_seas_have_an_epoch():
     assert world_patrol_room(random.Random(1), AREAS["karibien"], boats=2)[0].world.epoch is None
-    assert set(EPOCH_AREAS) == set(WORLD_AREAS)
+    assert set(EPOCH_AREAS) == set(WORLD_AREAS) | set(PASS_AREAS)       # haven, och passen mellan dem (V4)
     with pytest.raises(ValueError):
         world_patrol_room(random.Random(1), AREAS["karibien"], boats=1, epoch=True)
 
