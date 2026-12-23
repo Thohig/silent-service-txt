@@ -3,6 +3,24 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – 9.5: Barents uppdrag
+
+- **I spel (världens Barents, i fred, kris och krig):** staben har ett nytt uppdrag under packisen. Telegrammet ger en plats där isflyget sett
+  råkar, 4–6 sjömil bort. Navigatören föreslår **`sök råk`**: han tar båten dit under isen, letar med isekolodet i en spiral, föreslår att
+  stoppa under en råk som räcker och sedan ytläge. Uppe föreslår radion en kort rapport, som säger hur isen är. Ordern gäller fyra timmar.
+- **Samma villkor ombord och hos staben:** rapporten ska vara sänd från en råk inom 1,5 sjömil från platsen, uppe genom isen, och ha börjat
+  sändas före klockslaget i ordern (`dispatch.at_ice_place`).
+- **Det som avgjorde**, i tur och ordning: platsen läggs vid en råk som rymmer skrovet hur båten än ligger, räknad dit isen drivit; spiralen går
+  rakt genom platsen och börjar om efter 45 min (den gick först runt råken); och isekolodets fel ger inte larm om att isen driver in när
+  nyisen nätt och jämnt går att bryta (ett frö fick arton larm och missade uppdraget).
+- **Granskningen** rättade också: ett nej till ytläge eller ett periskopdjup i råken ger inget förslag om att gå därifrån, sökandet slutar när fienden
+  har oss, och rapporten föreslås bara när antennen är fri.
+- **Var:** `sim/isuppdrag.py` och `sim/stations/navigation/ice_task.py` (nya), `SentReport.ice`, radions `_ice_report_advice`, botkaptenens
+  `Raken`. `sök råk` står inte i handboken än: den ligger i klientens `ord.json`.
+- **Mätt:** se `kalibrering/README.md`, Barents uppdrag. Scenarierna oförändrade (fingeravtrycket), sparfiler från 8f4df58 går att läsa
+  (`sparprov.py`), världsoraklet i Barents (4 frön, 4 båtar, 4 h) utan larm.
+- **Tester:** `tests/test_barents_uppdrag.py`.
+
 ## 2026-12-23 – 9.4: rättelser efter granskningen (Clydes uppdrag)
 
 - **Fyrarna:** besättningen och staben räknar nu likadant. Fyrarna syns ofta redan där ordern kommer, och radion föreslog då rapporten
