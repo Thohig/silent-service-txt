@@ -81,7 +81,6 @@ from .subpatrol import HeldNews, PatrolSSN, SubFleet
 from .traffic import turn_soviet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
-from .isuppdrag import ICE
 from .uppdrag import FREIGHT, HUNT_MAX_S, HUNTED, OWN_KINDS, PACE_REACH_S, RECORD, TaskingMixin, TaskReply
 from .weapons import Torpedo
 
@@ -378,6 +377,7 @@ class Assignment:
     had: bool = False               # jagad: har de haft den sedan ordern?
     # det båten fått veta om båtarna i de andra haven (V3): namnet → [havet, målet eller None]. None: inget än
     comrades: dict[str, list] | None = None
+    ice_told_t: int = -10**9        # då platsen i ordern om råken senast prövades mot båtens läge (9.5)
 
 
 @dataclass
@@ -1505,16 +1505,16 @@ class WorldTheatre(TaskingMixin, Theatre):
 
     def pending(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
+        self._ice_due(world, boat, a)
         out = [m for item in a.queue if (m := self._text(world, boat, a, item)) is not None]
         return out + ([m] if (m := self._comrades_message(world, boat, a)) is not None else [])
 
     def deliver(self, world: World, boat=None) -> list[RadioMessage]:
         boat, a = self._for(world, boat)
+        self._ice_due(world, boat, a)
         out = []
         comrades = self._comrades_told(a)
         for item in a.queue:
-            if getattr(item, "kind", None) == ICE:
-                self._ice_told(world, boat, item)
             m = self._text(world, boat, a, item)
             if m is None:
                 continue

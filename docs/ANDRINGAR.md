@@ -3,6 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – 9.5: stöten i isen (Barents uppdrag, tredje granskningen)
+
+- **En väg för stöten** (`IceMixin._keel_watch`, för `vak` och `sök råk`): ned till 60 m, stilla tills båten är där, sedan vidare. Förut togs samma
+  stöt om hand två gånger (ur öppningen i 6 knop), en andra stöt på väg ned kunde lämna båten stilla, och den kunde gå vidare på 16–47 m.
+- **Uppe vid masterna eller efter ett nej** till djup 60 föreslår navigatören det efter stöten, han dyker inte själv.
+- **"Vi hinner inte"** räknar med farten båten har om den är över 6 knop, och nämner farten som räcker.
+- **Platsen i ordern** väljs en gång per sambandstillfälle (stympat och helt telegram lika). Staben söker hela ringen, och finns ingen plats blir det
+  ett annat uppdrag i stället för en plats som ligger under båten.
+- **Frasen** om den långa råken: för- eller akterskeppet.
+
 ## 2026-12-23 – V4 b–e: de spelade passen, Björnöpassagen och Färö-Islandspassagen
 
 - **I spel:** begär kaptenen resan till nästa hav går halva vägen i hytten, sedan väcker starpom: båten är vid passet. Kaptenen för den ungefär

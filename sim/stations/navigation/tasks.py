@@ -278,8 +278,7 @@ class Lead(Steering):
     still_t: int = 0                    # då försöket under en råk senast pågick
     tried: bool = False                 # vi stoppade under en råk (annars var det en fix eller sambandstiden)
     start_t: int = 0
-    dive: str = ""                      # "order": väntar på att kaptenen tar oss ned; "deep": ned under kölarna efter en stöt
-    hit_t: int = -1                     # stöten vi redan tagit hand om
+    dive: str = ""                      # "order": väntar på att kaptenen tar oss ned
 
     def step(self, nav: NavigationStation) -> None:
         nav._lead_step(self)
