@@ -62,6 +62,8 @@ GAP_GAIN_NM = 0.5              # en ny fart ska ta oss så mycket närmare farty
 PAST_LINE_NM = 2.0             # så långt förbi linjen föreslår han vanlig fart igen, om luckan bad oss sakta ned
 GAP_TURN = 60                  # kursen skiljer högst så mycket från vägen genom passet
 LEG_S = 10 * 60                # ett ben åt plottet (eller sonar) får gå så länge, sedan kursen tillbaka mot kanten: en plan
+LEG_CLEAR_NM = 3.0             # ett ben åt plottet föreslås bara där det är djupt nog så långt åt alla håll
+LINE_NEAR_NM = 3.0             # så nära hydrofonlinjen (vars läge är osäkert) gås inga ben: rakt över, kortast tid nära den
 LEG_EVERY_S = 35 * 60          # … och nästa ben tidigast så långt efter det förra: vi ska igenom
 RIDGE_NM = 6.0                 # ryggen: djupet över den tas ur kortet så här långt fram, i ett steg
 RIDGE_NEAR_NM = 0.8            # … och föreslås så här långt innan navigatören annars hade börjat varna (`chart_ahead`)
@@ -97,6 +99,7 @@ class PassageStation(Station):
     quiet_t: int | None = None      # när starpom föreslår djupet och farten genom passet (V4)
     gap_told: str | None = None     # handelsfartyget som navigatören sagt att vi går över linjen med
     chased = False                  # besättningen har märkt att fienden haft oss i passet (kunskap: `Knowledge.hunted`)
+    shoal_seen: tuple = (-1, 0, False)      # (minuten, djupet, svaret) senast `_shoal_near` läste kortet
     deep_m = 0                      # så djupt har kaptenen gått i passet (högst `QUIET_M`): dit föreslås djupet igen efter ryggen
     orders_t: int | None = None     # när ordern som redan gällde vid inträdet ges (`WorldTheatre.standing_orders`)
 
@@ -244,8 +247,39 @@ class PassageStation(Station):
         """I ett pass föreslår ingen en fix: masterna och ekolodet syns och hörs, och ordern är att gå oupptäckt."""
         return super().vetoes(order) or order in FIXES and self._here() in PASS_AREAS and not self.own.sys.smoke
 
-    def leg_gap(self) -> int:
-        """Så lång tid ska det gå mellan plottets ben i ett pass (annars 0): benet och kursen tillbaka är en plan."""
+    def _shoal_near(self) -> bool:
+        """Visar kortet inom `LEG_CLEAR_NM` åt något håll för grunt för djupet vi går på?"""
+        chart, nav, key = self.game.knowledge.bathymetry, self._nav(), (self.now // 60, self.own.state.ordered_depth)
+        if chart is None or self._here() not in PASS_AREAS:
+            return False
+        if self.shoal_seen[:2] == key:              # plottet frågar varje sekund: kortet läses en gång i minuten
+            return self.shoal_seen[2]
+        x, y = nav.position_estimate()
+        points = ((x + r * math.sin(math.radians(b)), y + r * math.cos(math.radians(b)))
+                  for r in (LEG_CLEAR_NM / 2, LEG_CLEAR_NM) for b in range(0, 360, 30))
+        depths = [chart.depth_at(px, py) for px, py in points if 0 <= px <= self.area_nm and 0 <= py <= self.area_nm]
+        self.shoal_seen = (*key, bool(depths) and nav._over(min(depths)) < key[1])
+        return self.shoal_seen[2]
+
+    def _to_line(self) -> float | None:
+        """Sjömil kvar till hydrofonlinjen på väg ut ur passet (minus: förbi den), None utan linje."""
+        leg, line = self._leg(), self.game.knowledge.waypoints.get(LINE_MARK)
+        if leg is None or line is None or self._here() not in PASS_AREAS:
+            return None
+        out = math.radians({"N": 0.0, "E": 90.0, "S": 180.0, "W": 270.0}[leg.sides[0]])
+        x, y = self._nav().position_estimate()
+        return (line.x - x) * math.sin(out) + (line.y - y) * math.cos(out)
+
+    def at_line(self) -> bool:
+        """Är vi så nära linjen att ingen ska föreslå en gir (`LINE_NEAR_NM`, tills vi är `PAST_LINE_NM` förbi)?"""
+        left = self._to_line()
+        return left is not None and -PAST_LINE_NM < left < LINE_NEAR_NM
+
+    def leg_gap(self) -> float:
+        """Så lång tid ska det gå mellan plottets ben i ett pass (annars 0): benet och kursen tillbaka är en plan. Inga vid linjen,
+        eller där benet skulle ta oss in över en rygg vi måste upp för."""
+        if self.at_line() or self._shoal_near():
+            return math.inf
         return LEG_EVERY_S if self._here() in PASS_AREAS else 0
 
     def _off_way(self) -> bool:
@@ -259,6 +293,12 @@ class PassageStation(Station):
     def on_leg(self) -> bool:
         """Går vi ett ben vid sidan av vägen genom passet? Det får gå `LEG_S`, och sedan föreslås kursen tillbaka."""
         return self._off_way() and self.now - self._nav().course_set_t < LEG_S
+
+    def hold_course(self) -> bool:
+        """I ett pass: ska ingen annan än plottet och navigatören föreslå en gir nu? Sonar följer samma plan som plottets ben: inte
+        förrän vi är tillbaka på vägen och hållit den lika länge, och inte vid linjen eller en rygg."""
+        return self._here() in PASS_AREAS and (self._off_way() or self.leg_gap() == math.inf
+                                               or self.now - self._nav().course_set_t < LEG_EVERY_S)
 
     def _ridge(self) -> bool:
         """Djupet över en rygg i ett steg, ur kortet `RIDGE_NM` framåt, och ned igen när den är passerad. Navigatörens vanliga
@@ -303,7 +343,7 @@ class PassageStation(Station):
             return
         out = {"N": 0.0, "E": 90.0, "S": 180.0, "W": 270.0}[leg.sides[0]]
         x, y = self._nav().position_estimate()
-        left = (line.x - x) * math.sin(math.radians(out)) + (line.y - y) * math.cos(math.radians(out))
+        left = self._to_line()
         top = int(self.own.max_speed())                             # smygmotorn går bara 5 knop
         if left <= -PAST_LINE_NM:                                   # förbi linjen: luckan är inget skäl att gå långsamt längre
             if 1 <= st.ordered_speed < QUIET_KN <= top and not st.ordered_astern:
@@ -420,7 +460,7 @@ class PassageStation(Station):
             return
         course, dist = nav.route_to_edge(leg)
         in_pass = self._here() in PASS_AREAS
-        if self.on_leg():                           # ett ben på gång: kursen tillbaka när det är klart
+        if self.on_leg() and not self.at_line():    # ett ben på gång: kursen tillbaka när det är klart, vid linjen genast
             return
         order, speed = nav.exit_order(course, dist)
         if speed is None and st.ordered_speed < 1:

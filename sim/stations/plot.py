@@ -809,7 +809,7 @@ class PlotTeam(Station):
             return False
         return nav.steer is not None or nav.vak is not None
 
-    def _leg_gap(self) -> int:
+    def _leg_gap(self) -> float:
         """Tiden mellan två benförslag; längre i ett pass mellan haven (`PassageStation.leg_gap`)."""
         from .passage import PassageStation
         try:

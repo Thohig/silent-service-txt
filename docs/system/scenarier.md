@@ -680,7 +680,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   (3–7 knop) som tar oss över inom 2 nm från fartyget, eller ber oss hålla farten, och säger hur säker bedömningen är. På djupet hörs fartygen sent, så det blir av i ungefär vart
   femte till tionde pass. Farten är aldrig högre än framdrivningen klarar (smygmotorn 5 knop), och 2 nm förbi linjen föreslår han 5 knop igen om vi saktat.
   **Besättningens råd i passet:** ingen föreslår en fix (`FIXES`; kaptenen får beordra en). Plottets ben är en plan: tio minuter, inget från sonar emot, sedan
-  "Tillbaka på vår väg" från navigatören, och nästa ben tidigast 35 min efter det förra (`on_leg`, `leg_gap`). Ryggen i Färö-Islandspassagen
+  "Tillbaka på vår väg" från navigatören, och nästa ben tidigast 35 min efter det förra (`on_leg`, `leg_gap`). Inom 3 nm från hydrofonlinjen, eller där kortet är för grunt för djupet, föreslår ingen en gir (`at_line`, `_shoal_near`), och sonar följer samma plan (`hold_course`). Ryggen i Färö-Islandspassagen
   tas i ett steg ur kortet 6 nm framåt, och djupet föreslås igen när den är passerad (`_ridge`).
   **Vad som märks sedan:** har linjen, fartygen eller flyget haft oss är vi väntade i nästa hav (sanning, `detected`). Starpom säger det bara om besättningen
   märkt det (`noticed`).

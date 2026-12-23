@@ -234,7 +234,7 @@ def _yes(key, way, seed, hours=9.0):
     def on(e):
         bot.feed(g, e.report)
         if e.report.kind == "suggest":
-            out.append((g.now, e.report.type, e.report.data.get("order"), e.report.data))
+            out.append((g.now, e.report.type, e.report.data.get("order"), {**e.report.data, "at_x": g.boat.state.x}))
     g.bus.subscribe(ReportDelivered, on)
     hunted = False
     while g.now < hours * 3600 and not g.over:
@@ -267,6 +267,18 @@ def test_over_the_ridge_in_few_steps_and_down_again(way, seed):
     if not hunted:
         down = [o for _, t, o, _ in said if t == "passage.suggest.deep"]
         assert len(down) == 1 and int(down[0].split()[1]) >= 180
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("way,seed", [("ut", 1), ("ut", 9), ("in", 7), ("in", 8)])
+def test_nobody_turns_the_boat_at_the_line(way, seed):
+    """I de fröna låg ja-boten på ett ben snett över eller längs linjen när den hördes: vid linjen går vi rakt över."""
+    g, said, hunted = _yes("bjorno", way, seed)
+    turns = ("plot.suggest", "sonar.suggest.astern_lost", "sonar.suggest.clear_baffles")
+    ahead = 1 if way == "in" else -1                 # linjen ligger på x = 12, besticket är säkert på någon tiondel
+    at = [(t // 60, typ) for t, typ, _, d in said if typ in turns and -1.7 < (12.0 - d["at_x"]) * ahead < 2.7]
+    assert hunted or not at, at
+    assert not g.scenario.theatre.heard
 
 
 def test_no_fix_is_suggested_in_a_pass_but_the_captain_may_order_one():

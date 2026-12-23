@@ -31,6 +31,7 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Ingen fix i passen.** Navigatören bad om periskopdjup efter knappt tre timmar, mot ordern att gå oupptäckt och starpoms 200 meter.
 - **Ett ben och kursen tillbaka är en plan.** Plottets ben går i tio minuter, sedan säger navigatören "Tillbaka på vår väg", och nästa ben kommer
   tidigast 35 minuter efter det förra. Sonar bryter det inte för en kontakt som hamnat akterut. Förut 8–14 av varje per pass, ofta inom en minut.
+- **Rakt över linjen:** ingen föreslår ett ben eller en gir inom tre sjömil från hydrofonlinjen. Ja-boten hördes oftast mitt i ett ben längs den.
 - **Ryggen i Färö-Islandspassagen tas i ett steg:** navigatören läser kortet sex sjömil framåt, föreslår djupet över hela ryggen och djupet
   tillbaka när den är passerad. Förut fem steg upp och inget förslag ned.
 - **Var:** `server/omrade.py` (`_arrive`, `_lost_away`, `Areas.boat_of`), `server/app.py` (`LostPlace`), `stations/passage.py` (`vetoes`, `on_leg`,

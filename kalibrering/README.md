@@ -789,6 +789,19 @@ inom 1,1 verkliga minuter. Luckan kom i 13 av 480 pass.
 **Färö-Islandspassagen** (samma 480 pass): ingen förlorad och ingen på grund, en passiv båt kvar efter nio timmar. Hörd: smyg 6–19 %, ja 0–12 %,
 verktyg 0–19 %, fort 100 %, passiv 38 %. Mediantid 25–31 min, fort 8–9. Luckan i 12 av 480 pass.
 
+**Efter granskningens rättelser** (2026-12-23: ingen fix i passen, ben och kursen tillbaka som en plan, ryggen i ett steg, ingen gir vid linjen).
+Ingen förlorad och ingen på grund, varken i de 512 passen före den sista rättelsen (frön 1–16, fred och krig) eller i ja-botens 128 efter den.
+Hörd av linjen i krig:
+
+| Bot | Björnö | Färö-Island | Frön |
+|---|---|---|---|
+| ja, slutlig kod | 12–19 % (25 % innan ingen gir föreslogs vid linjen) | 3–6 % | 1–32 |
+| smyg (rör inga råd) | 6–12 % | 6–19 % | 1–16 |
+| verktyg, före de två sista rättelserna av råden | 9–12 % | 6–9 % | 1–32 |
+| rusa (28 knop på 100 m) | 100 %, igenom på 6 min i tid 10 | 100 %, 6 min | 1–16 |
+
+I de flesta av de 8 pass av 32 där ja-boten först hördes vid Björnö låg den på ett ben snett över eller längs linjen. Mediantiden är som förut 27–30 min.
+
 **Skadad båt i krig** (skrovet 60 %, framdrivningen skadad; båda passen, båda hållen, 64 pass per bot; inget mål): förlorade ja 0, smyg 1, verktyg 3,
 passiv 7, fort 7. Många är "kvar" vid mätningens tak på nio timmar, eftersom de går runt 3 knop. Med 16 timmar kom 11 av 12 prövade ut (en
 sänktes) på ungefär en timme i tid 10: de sitter inte fast.
