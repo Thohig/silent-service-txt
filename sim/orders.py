@@ -34,6 +34,10 @@ class Order:
     INSTRUMENT: ClassVar[bool] = False
     WEAPON: ClassVar[bool] = False      # vapen (eld, salva, kärnvapenrådet): föreslås aldrig, inte heller som "menade ni"
 
+    def remembered(self) -> Order:
+        """Ordern som spelet minns att den getts (`Game._ordered`, sparfilen): utan kaptenens egna ord (SP1)."""
+        return self
+
 
 @dataclass(frozen=True)
 class Unknown(Order):
@@ -124,6 +128,10 @@ def desig(s: str | None) -> str | None:
 _ORDER_SEP = re.compile(r"\s*;\s*|\s*,(?!\d)\s*|\s+och\s+", re.IGNORECASE)
 
 
+# det journalen har i stället för text som inte är en order (`CommandRegistry.readable`): går själv inte att tolka
+UNREADABLE = "…"
+
+
 def split_orders(text: str) -> list[str]:
     return [p for p in (part.strip() for part in _ORDER_SEP.split(text)) if p]
 
@@ -191,6 +199,47 @@ class CommandRegistry:
                     and not order.WEAPON and cand != normalize(text):
                 return cand
         return None
+
+    def readable(self, text: str) -> str:
+        """Raden som rummets journal sparar den (SP1): varje del som varken är en order eller nära en ("Menade ni …?") blir
+        `UNREADABLE`. Den svaras lika ("Kapten?"), så uppspelningen (`kalibrering/spela_upp.py`) går som på servern; bara
+        citatet i svaret på en rad med flera order är borta. Fria ord efter en order ("begär …", "förslag …", "ladda tub 7 …")
+        som den inte känner blir också `UNREADABLE`: svaret är detsamma utan dem."""
+        parts = split_orders(text)
+        if len(parts) <= 1:
+            return self._readable(text)
+        kept = [self._readable(p) for p in parts]
+        return text if kept == parts else "; ".join(kept)
+
+    def _readable(self, text: str) -> str:
+        order = self.parse(text)
+        if not isinstance(order, Unknown) or order.reason:
+            return self._without_words(text)
+        if (guess := self.guess(text)) is None:
+            return UNREADABLE
+        if self._without_words(guess) == guess:
+            return text
+        # "begärr <fria ord>": nära en order, men orden säger inget ("Menade ni …?" frågar likadant utan dem)
+        words = normalize(text).split()
+        for n in range(1, len(words)):
+            cut = " ".join([*words[:n], UNREADABLE])
+            if (g := self.guess(cut)) is not None and self.parse(g) == self.parse(guess):
+                return cut
+        return UNREADABLE
+
+    def _without_words(self, text: str) -> str:
+        """Ordern utan de fria ord som den inte känner: står det något annat där blir den ändå densamma."""
+        t = normalize(text)
+        found = next(((s, m) for s in self._specs if (m := s.regex.fullmatch(t))), None)
+        if found is None:
+            return text
+        spec, m = found
+        for i in range(1, spec.regex.groups + 1):
+            if m[i] and m[i] != UNREADABLE:
+                cut = t[:m.start(i)] + UNREADABLE + t[m.end(i):]
+                if (c := spec.regex.fullmatch(cut)) and spec.build(c) == spec.build(m):
+                    return cut
+        return text
 
     def help_text(self) -> str:
         return ("Order: " + " · ".join(s.help for s in self._specs if s.help)

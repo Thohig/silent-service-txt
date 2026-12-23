@@ -20,6 +20,7 @@ områdena läser det direkt ur datamappen.
     k114-admin kopior OMRADE                  områdets säkerhetskopior (och kopiorna vid `fel`), nyast först
     k114-admin starta-om OMRADE [KOPIA]       starta om området från en kopia (utan: den nyaste som inte är samma
                                               hav som huvudfilen)
+    k114-admin rensa-arkiv [--ja]             stryk kaptenernas text ur arkiven från före SP1 (utan --ja: visa bara)
 
 HASH är början av en hash som i loggen (minst 12 tecken): en spelare (spelarnyckelns SHA-256) eller en adress (den
 saltade hashen). En spelarnyckel som någon själv lämnat (22 tecken, `k114.spelare` i webbläsaren) går också för en
@@ -37,6 +38,7 @@ import time
 from pathlib import Path
 
 from . import handelser, sparande, sparrar, statistik
+from .flytten import Moves
 from .omrade import area_path, data_dir, migrate, all_areas
 from .spelare import owner, valid_key
 
@@ -81,14 +83,15 @@ def files_free(root: Path) -> None:
                       "ändrar inga filer under den. Starta om lobbyn med --data, eller stoppa den först.")
 
 
-def who_hash(text: str) -> str:
-    """HASH ur kommandoraden: hashens början, eller en spelarnyckel gjord om till sin hash."""
+def who_hash(text: str, root: Path | None = None) -> str:
+    """HASH ur kommandoraden: hashens början, eller en spelarnyckel gjord om till sin hash (är båten flyttad till den, till ägarens:
+    `flytten.Moves.mark`)."""
     t = text.strip()
     try:
         return sparrar.normalize(t)
     except sparrar.BanError:
         if (key := valid_key(t)) is not None:
-            return owner(key)
+            return owner(key) if root is None else Moves(root, tool=True).mark(owner(key))
         raise
 
 
@@ -156,7 +159,7 @@ def _row_text(row: dict) -> str:
 
 
 def cmd_logg(args) -> int:
-    who = who_hash(args.vem)[:handelser.PREFIX] if args.vem else None
+    who = who_hash(args.vem, args.data)[:handelser.PREFIX] if args.vem else None
     rows = handelser.recent(args.data, args.n, area=args.omrade, slag=args.slag, who=who)
     for row in rows:
         print(json.dumps(row, ensure_ascii=False) if args.json else _row_text(row))
@@ -184,7 +187,7 @@ def _reply(r: dict) -> int:
 
 def cmd_sparka(args) -> int:
     try:
-        r = ask(args.socket, {"op": "sparka", "vem": who_hash(args.vem)})
+        r = ask(args.socket, {"op": "sparka", "vem": who_hash(args.vem, args.data)})
     except NoServer:
         print("Servern går inte: ingen är inne.", file=sys.stderr)
         return 1
@@ -200,7 +203,7 @@ def _ban_line(b: dict) -> str:
 
 
 def cmd_sparra(args) -> int:
-    h = who_hash(args.vem)
+    h = who_hash(args.vem, args.data)
     s = sparrar.parse_duration(args.tid)
     try:
         r = ask(args.socket, {"op": "sparra", "slag": args.slag, "vem": h, "s": s, "skal": args.skal or ""})
@@ -218,7 +221,7 @@ def cmd_sparra(args) -> int:
 
 
 def cmd_hav(args) -> int:
-    h = who_hash(args.vem)
+    h = who_hash(args.vem, args.data)
     try:
         r = ask(args.socket, {"op": "hav", "vem": h})
     except NoServer:
@@ -284,6 +287,26 @@ def cmd_starta_om(args) -> int:
     return 0
 
 
+def cmd_rensa_arkiv(args) -> int:
+    """Rör bara arkiven, som lobbyn aldrig skriver om: servern får gå."""
+    try:
+        found, unread = sparande.clean_archives(args.data, args.ja)
+    except OSError as e:
+        print(f"Det gick inte: {e}. Det som hunnit rensas är rensat; kör igen.", file=sys.stderr)
+        return 1
+    _out([f"{p.relative_to(args.data)}  {n} texter" for p, n in found])
+    if not found:
+        print("Ingen text från kaptenerna i arkiven.")
+    elif args.ja:
+        print(f"Texten är struken ur {len(found)} filer. Haven står kvar.")
+    else:
+        print(f"{len(found)} filer har text. Inget är ändrat: kör igen med --ja för att stryka den. Det går inte att ångra.")
+    if unread:
+        _out([f"{p.relative_to(args.data)}  går inte att läsa" for p in unread])
+        print(f"{len(unread)} filer gick inte att läsa och är orörda: de kan ha text kvar.")
+    return 1 if unread else 0
+
+
 def _days(text: str) -> float:
     n = float(text.replace(",", "."))
     if not 0 < n <= 3650:
@@ -332,6 +355,9 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("omrade")
     s.add_argument("kopia", nargs="?")
     s.set_defaults(go=cmd_starta_om)
+    s = sub.add_parser("rensa-arkiv", help="stryk kaptenernas text ur arkiven från före SP1")
+    s.add_argument("--ja", action="store_true", help="gör det (utan: visa bara vilka filer)")
+    s.set_defaults(go=cmd_rensa_arkiv)
     return p
 
 

@@ -160,8 +160,32 @@ slumpade bitar), sparar den i `localStorage` (`k114.spelare`, en per server) inn
 alltid in med den (`"player"`). Servern skapar aldrig nyckeln: utan en (eller med något som inte ser ut som en) svarar
 den "ingen spelarnyckel: ladda om sidan". Båten hör till nyckeln: samma båt tillbaka, och ingen annan nyckel får den;
 en spelare utan båt får en båt som ingen äger, i ett fullt område en övergiven (nedan), annars "området är fullt". Sparfilen har nyckelns SHA-256 och när
-båten senast hade sin kapten, inga adresser eller namn; sedan V3 också rummets journal med kaptenens order som de
-skrevs och `fel`-texten (ett beslut väntar: `docs/TODO.md`).
+båten senast hade sin kapten, inga adresser eller namn, och av det kaptenen skriver bara det uppspelningen behöver
+(Spelarnas text, nedan).
+
+**Spelarnas text** (SP1, 2026-12-23): det en kapten skriver sparas bara så länge havets uppspelning behöver det.
+
+- **Orderna** står i rummets journal så länge en kopia finns att spela upp dem från: när området sparas stryks texten i order äldre än
+  den äldsta kopian (`Area._forget_text`, `Store.oldest_start`; raden står kvar utan text). Med tolv kopior, högst en i timmen, är det
+  oftast ett halvt dygn. Huvudfilens order går högst 15 dygn bak (`sparande.COPY_TEXT_S`), så ett hav som går har aldrig order äldre än
+  30 dygn, inte heller i kopiorna (nedan). Ett hav som ingen öppnar sparas inte om: dess text står kvar
+  tills någon går in eller världen börjar om.
+- **Text som inte är en order** sparas inte: den står som "…" (`CommandRegistry.readable`). "…" får samma svar av besättningen ("Kapten?"), så
+  uppspelningen ger samma rapporter; bara citatet i "förstod inte «…»" på en rad med flera order skiljer. Fria ord som en order inte
+  känner blir också "…" ("begär …", "förslag …", "ladda tub 7 …"): svaret är detsamma. En felskrivning nära en order ("kusr 090") står kvar,
+  och likaså platsen i `kurs mot <plats>`: vilka platser som finns vet bara havet.
+- **`fel`-texten** sparas till de 80 första tecknen (`sim.net.MARK_CHARS`); en längre text från före SP1 kortas när havet öppnas.
+- **Kopiorna** (`kopior/`, `fel/`) följer huvudfilen: en kopia äldre än 30 dygn tas bort när en ny tas (`sparande.TEXT_KEPT_S`), men de tre
+  nyaste säkerhetskopiorna står kvar hur gamla de än är. Efter 15 dygn (`COPY_TEXT_S`) stryks ordertexten och `fel`-texten ur en kopia: havet i den går
+  att öppna men inte att spela upp. En kopia av en fil som legat räknas från när filen skrevs, inte från när den kopierades.
+- **Havet självt** minns vilka order som getts men inte platsen i `kurs mot` (`Order.remembered`). Undantaget är en rapport som inte är levererad
+  när filen skrivs: den kan citera kaptenen ("vi har ingen position för …", "förstod inte «…»") och är borta ur havet några sekunder senare. Fångas den
+  av den sista filen före ett arkiv står citatet där. I hav från före rättelsen står en plats kvar tills nästa `kurs mot`.
+- **Arkivet** har ingen text utom de två undantagen ovan: ordertexten och `fel`-texten stryks när filen läggs där (`sparande.without_text`; epoker, ombyggda och
+  ersatta hav). Undantaget är en fil som inte går att läsa: den går inte att stryka i och ligger som den är. En arkiverad fil går att öppna
+  men inte att spela upp förbi en order. Arkiven från före SP1, och `fore-varlden/`,
+  rensas en gång med `k114-admin rensa-arkiv --ja` (kaptenens beslut 2026-12-23; `sparande.clean_archives`): haven står kvar, och haven som spelas rörs inte.
+- **Prov:** `tests/test_spelarnas_text.py`.
 
 **Flera båtar i ett område** (M5.4, `server/omrade.py`, `sim/net.py`): ett område har 8 båtar (`BOATS`). De som ingen
 haft väntar i vila utanför havet (`Sea.rest`) och kostar inget; den som går in tar en, och dess patrull börjar då
@@ -280,8 +304,8 @@ spelens egna steg (kaptenernas order, kaptenen in och ut, starpom, vilan, nya b�
 50 000 senaste raderna), och den sparas med området (filens version 5). En kapten som skriver `fel <kort text>` får
 "Antecknat." (`noted` i sändningen); rummet antecknar tiden, båten, texten och var båten låg (`Room.note`, de 100
 senaste), området sparas genast (högst var 30:e sekund, `MARK_SAVE_GAP_S`) och en kopia läggs i `omraden/fel/` (de 20
-senaste, följer med epoken till arkivet).
-Inga spelare och inga nycklar i markeringen, bara kaptenens egen text (högst 200 tecken). `spela_upp.py` spelar upp
+senaste, högst 30 dygn; följer med epoken till arkivet, utan texten).
+Inga spelare och inga nycklar i markeringen, bara början av kaptenens egen text (80 tecken). `spela_upp.py` spelar upp
 filen med journalen som servern spelade den; kommandot som hämtar filerna står i `kalibrering/README.md`.
 
 **Världen i menyn** (5.6): `GET /k114/omraden` ger områdena som menyn visar dem innan man går in (`Areas.status`), och
@@ -365,7 +389,8 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
 - **Händelseloggen** (`server/handelser.py`): en fil per område och en för lobbyn, `$STATE_DIRECTORY/logg/<område>.jsonl`
   och `logg/lobby.jsonl`, en JSON-rad per händelse med tiden (UTC) och havets tid. Varje fil har en skrivare (områdets
   process, eller lobbyn) och roteras vid 2 MB (`<namn>.1.jsonl` … `.5.jsonl`, den äldsta faller bort): högst ~12 MB per
-  fil, och gamla rader försvinner av sig själva. I området: `in` och `ut` (med `sparkad` eller `vantan`), `skott` (en
+  fil. Rader äldre än 30 dygn gallras (SP1, `handelser.prune`, `KEPT_S`), högst en gång per dygn av den som skriver filen och en gång i
+  timmen av lobbyn för de hav som är stängda. I området: `in` och `ut` (med `sparkad` eller `vantan`), `skott` (en
   skarp torped ur en båt, inte övningstorpeder), `sankt` (vems torped), `bat_sankt` (av vem), `hemkallad` (`skal`: `egen_bat`,
   `fredsbrott`, `skott_i_fred`, `karnladdning`), `kris` (ett steg i krisens kalender, och `kris`/`krig` när läget ändras, med
   `tippad`: båtarna och spelarna som tippade det), `fel` (markeringens nummer, aldrig texten), `lamnad` (för ett annat hav), `slut` (en spelares patrull är
@@ -373,7 +398,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   gick till en annan, `borta_h`), `omplacering` (A4) och `epok`. Skotten, sänkningarna, hemkallelserna
   och krisen läser områdets process ur sanningen efter varje steg (`Watch`): det ändrar inte spelet (ingen dragning,
   ingen prenumeration, inget som sparas). I lobbyn: `sparr`, `sparr_hav`, `nekad` (en spärrad försökte komma in, högst
-  en rad per spärr och timme), `sparkad` och `starta_om`. Personerna står som `spelare` (spelarnyckelns SHA-256) och
+  en rad per spärr och timme), `sparkad`, `starta_om`, `flyttkod` och `flytt` (SP2, aldrig koden). Personerna står som `spelare` (spelarnyckelns SHA-256) och
   `adress` (adressens saltade hash), de 16 första tecknen: aldrig nyckeln eller adressen själv.
 - **Spärrlistan** (`server/sparrar.py`) i `$STATE_DIRECTORY/sparrar.json` (0600), som överlever en omstart: en spelare
   (nyckelns hash) eller en adress (den saltade hashen, IPv4-adressen eller IPv6-nätet /64), som hashens början (minst 12
@@ -396,6 +421,7 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
   | `hav HASH` | häv spärren |
   | `sparrar` | spärrarna som gäller |
   | `kopior OMRADE` | områdets säkerhetskopior och kopiorna vid `fel`, nyast först |
+  | `rensa-arkiv [--ja]` | stryk kaptenernas text ur arkiven från före SP1 och `fore-varlden/`; utan `--ja` visas bara filerna. Servern får gå |
   | `starta-om OMRADE [KOPIA]` | starta om området från en kopia (utan: den nyaste som inte är samma hav som huvudfilen efter stängningen; att spara tar en kopia varje timme, och den vore samma hav): kaptenerna inne får "området startas om" (klienten går in igen av sig själv), området sparas och stängs, huvudfilen går till arkivet (`karibien-ersatt-<tid>`) och kopian blir huvudfil |
 
   HASH är hashens början som i loggen. En spelare som själv lämnat sin nyckel (`k114.spelare` i webbläsaren) kan anges
@@ -417,6 +443,38 @@ den som sköter servern kunna se och göra något åt. Inga namn och ingen chatt
 - **Proven:** `tests/test_admin.py` (loggen och rotationen, vad den skriver och aldrig skriver, sanningens händelser,
   spärrarna efter en omstart, verktyget utan server, och mot en lokalt startad server: sparka, spärra, nekad, häv och
   starta om från en kopia).
+
+### Båten till en annan webbläsare (SP2, 2026-12-23)
+
+Utan konton hör en båt till en slumpad nyckel i webbläsaren. Menyns sida **Er båt och det som sparas** (`web/client/src/flytten.ts`) flyttar den:
+den gamla webbläsaren visar på begäran en kod, den nya löser in den. Nyckeln själv visas aldrig och lämnar aldrig sin webbläsare.
+
+- **Koden** (`server/flytten.py`, `Codes`): 20 tecken (100 slumpade bitar, `secrets`), en gång, i 10 minuter, en per spelare (en ny ersätter den
+  förra). Servern har den bara i minnet och bara som SHA-256. Den ges bara den som har nyckeln, en båt och ingen spärr.
+- **Flytten** (`Server._move_here`): den nya webbläsaren gör en egen ny nyckel, sparar den som väntande (`k114.flytt`) och skickar den med koden. Servern
+  skriver `flyttar.json` (0600: per spelare SHA-256 av nyckeln som gäller och av dem som gällt), glömmer koden och tar ut den gamla webbläsaren,
+  där starpom tar befälet genast. Den som kommer med en gammal nyckel får `flyttad` och beskedet en gång; menyn glömmer nyckeln, och nästa inträde ger en ny båt.
+- **Ägaren byts inte.** Överallt annars på servern (havens filer, spärrar, hemkallelser, överfarter, kaptensnummer, loggen) är spelaren
+  fortfarande den första nyckelns SHA-256. En spärr följer alltså med båten, och `k114-admin` hittar spelaren med vilken som helst av nycklarna.
+- **Har den nya webbläsaren redan en båt** frågar menyn först; ja (`lamna`) skickar hem den. Kom svaret aldrig fram frågar sidan igen med samma nyckel
+  och får samma svar, utan kod. Har han fått en ny båt där under tiden frågas han också då, innan något byts. Säger servern nej (`nej`: inget
+  är flyttat) glömmer sidan den väntande nyckeln.
+- **Läggs en äldre version tillbaka** läser den inte `flyttar.json`: den gamla nyckeln gäller då igen, och den nya webbläsaren får en ny båt. Filen står kvar.
+  Är filen oläslig sätts den åt sidan (`flyttar-olasbar-<tid>.json`), och serverns logg säger det; samma sak gäller då.
+
+**Säkerhetsgenomgången** (ett test per fall i `tests/test_flytten.py`):
+
+| hot | vad som stoppar det |
+|---|---|
+| gissning | 2^100 koder. Högst 5 försök på 10 minuter per adress (`CODE_TRIES`), räknade innan koden prövas (det som inte kan vara en kod prövas aldrig och räknas inte), och högst 10 begärda i timmen. Felet säger aldrig varför koden inte gäller |
+| återspelning | koden stryks i samma steg som flytten. En gång använd nyckel går aldrig att ge en båt igen, och en gammal ger varken inträde eller ny kod |
+| två som löser in samtidigt | spelarens lås (`_chooses`), och koden prövas på nytt därinne; mellan prövningen och skrivningen väntar inget. Den andra får "koden gäller inte" |
+| ett tappat svar | samma nyckel får samma svar, och en fråga till med den väntar tills den första är klar. En båt han fått sedan dess lämnas bara på hans ja, också efter en omstart |
+| loggning | loggen har `flyttkod` och `flytt` med hasharnas början. Ett oväntat fel skrivs bara med sin klass. Testet söker koden och nycklarna i alla filer, uppackade, och i stdout och stderr |
+| omstart mitt i flytten | en enda atomär skrivning: före den gäller den gamla nyckeln, efter den den nya. Koden överlever inte omstarten. En full disk flyttar inget, och koden gäller då fortfarande |
+
+**Det som är kvar:** den som får se koden inom tio minuter kan ta båten (menyn säger det), och då är den gamla webbläsaren utan den. Den som kan läsa
+webbläsarens `localStorage` har nyckeln, som förut. Många adresser ger fler försök, men mot 2^100 betyder det inget.
 
 ### Statistiken (S1, 2026-12-22)
 

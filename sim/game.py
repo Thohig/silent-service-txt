@@ -807,7 +807,7 @@ class Game:
                 self._system("order.suggestion_repeat", {"text": self.active_suggestion()[1]})
                 return
         if not isinstance(order, (Unknown, Help, SetTimeScale, AskSuggestion, Quit)):
-            self._ordered[type(order)] = (order, self.now)
+            self._ordered[type(order)] = (order.remembered(), self.now)
             if by == "captain" and not self.accepting and self.followed:
                 # kaptenen har själv bestämt: besättningens råd om samma sak binder ingen
                 own = advice.touches([order], self.boat.state.ordered_depth)

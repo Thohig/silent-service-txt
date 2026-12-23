@@ -114,13 +114,14 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   också till menyn, och väcks då inte av telefonen; ska den som sover undantas? (Han håller inte takten: han räknas
   inte efter 5 min utan order.) (4) `hemkallade.json` håller ägarens hela SHA-256 i ett dygn, som områdets sparfil.
 
-- **Händelseloggen och spärrarna** (A2, 2026-12-20, `docs/SERVER.md` § 3): (1) loggen gallras efter 30 dygn (beslutat 2026-12-23,
-  `docs/uppdrag/spelarna.md`). (2) Det
+- **Händelseloggen och spärrarna** (A2, 2026-12-20, `docs/SERVER.md` § 3): (1) Det
   spelarna ser på ett nytt sätt: "spärrad från servern till den … (UTC)" och "servern tog er ur spelet: starpom har
-  befälet"; ska skälet visas för den spärrade? (3) `sparka` håller ingen ute (en omladdad sida går in igen): ska den
-  ge en kort spärr av sig själv? (4) `deploy/k114-admin` (systemd-run med
+  befälet"; ska skälet visas för den spärrade? (2) `sparka` håller ingen ute (en omladdad sida går in igen): ska den
+  ge en kort spärr av sig själv? (3) `deploy/k114-admin` (systemd-run med
   tjänstens dynamiska användare) installerades för hand på servern 2026-12-21: är kommandot provat där?
 
+- **Rensa arkiven från före SP1** (kaptenens beslut 2026-12-23), när versionen med SP1–SP3 är ute: `ssh <administratören>@<servern> sudo k114-admin rensa-arkiv`
+  visar filerna, och med `--ja` stryks texten. Filer som inte går att läsa nämns och rörs inte: titta på dem för hand.
 - Flerspel via en Hetzner-server (`docs/FLERSPEL.md`): vilken väg, delad båt eller båt mot båt, och ska
   steg 1 (gränssnittets protokoll, utan nät) göras ändå? Flera ubåtar i samma hav (`docs/FLERA_UBATAR.md`):
   läge A (samma hav, egna order) eller B (övningsduell) först, och tiden som rummets lägsta önskan?
@@ -159,6 +160,9 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
   varit borta ett dygn sin plats).
 - **Första utläggningen med provet** (U2, 2026-12-22): läs jobbet `prov` i `pages` och bekräfta att boten var inne och att
   hälsan sade att servern sparar. Provet är bara kört mot en lokal server och ett lokalt bygge.
+- Menyns referensbilder för Mac (SP2, 2026-12-23): den nya raden "Er båt och det som sparas" ändrar `meny-morka`, `meny-ljusa` och mobilvyns
+  två menybilder. `npm run bilder:uppdatera` på Macen.
+- Flytta båten på en riktig telefon (SP2, 2026-12-23): klistra in koden, och tangentbordet över rutan.
 - Menyns bilder för Linux (`meny-morka`, `meny-ljusa`, `meny-inledning`) saknas sedan 7.6: `tests/ci.py bilder=1` gör
   dem, och de läggs i `web/client/bilder/referens/linux/`.
 - Lasten på servern med tolv kaptener (7.10, mätt på Macen, `docs/SERVER.md` § 6; `MemoryMax=1536M` sedan V4, läggs in för hand före

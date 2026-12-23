@@ -684,6 +684,9 @@ Prova lokalt utan servern: starta lobbyn (`uv run python -m server`), gå in i V
 läs filen ur `~/.local/state/k114/omraden/` (eller `$STATE_DIRECTORY`). Testerna (`tests/test_spela_upp.py`) gör ett
 område med `server/omrade.py` direkt.
 
+Orderna har sin text så långt bak som den äldsta kopian (SP1, `docs/SERVER.md` § 3): `--fore` når alltså till den, text som inte var en
+order står som "…", och en fil ur arkivet har ingen text (verktyget säger nej vid den första ordern).
+
 Gränserna: journalen har de 50 000 senaste raderna, så en fil som sparats före journalens första rad går inte att
 spela vidare ur (verktyget säger det), och en fil från före V3 har ingen journal (den börjar när området öppnas med
 den nya koden). Uppspelningen förutsätter att spelet är deterministiskt ur sparfilen (`tests/test_state.py`); går den

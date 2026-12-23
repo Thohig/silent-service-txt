@@ -76,7 +76,7 @@ export interface Omplacerad { omrade: string; till: number; bat?: string; vart?:
 
 export class ServerFel extends Error {
   constructor(text: string, readonly har: HarBat | null = null, readonly borta: Borta | null = null,
-    readonly omplacerad: Omplacerad | null = null) {
+    readonly omplacerad: Omplacerad | null = null, readonly flyttad = false) {
     super(text);
   }
 }
@@ -114,7 +114,8 @@ export class Spel {
     this.kvitto = (msg["kvitto"] as number[] | undefined) ?? [];
     this.kastade = (msg["kastade"] as [number | null, string, number?][] | undefined) ?? [];
     if ("error" in msg) throw new ServerFel(String(msg["error"]), (msg["har"] as unknown as HarBat | undefined) ?? null,
-      (msg["borta"] as unknown as Borta | undefined) ?? null, (msg["omplacerad"] as unknown as Omplacerad | undefined) ?? null);
+      (msg["borta"] as unknown as Borta | undefined) ?? null, (msg["omplacerad"] as unknown as Omplacerad | undefined) ?? null,
+      msg["flyttad"] === true);
     if ("overfart" in msg) {
       this.overfart = msg["overfart"] as unknown as Overfart;
       this.senast = "overfart";

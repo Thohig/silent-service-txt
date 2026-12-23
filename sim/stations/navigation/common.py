@@ -147,6 +147,9 @@ CONTOUR_LABEL_SPOTS = ((5, 5), (15, 5), (5, 15), (15, 15), (10, 10))   # andelar
 class SteerTo(Order):
     name: str
 
+    def remembered(self) -> Order:
+        return SteerTo("")          # platsen skriver kaptenen fritt; vart vi styr vet `heading_for`
+
 
 @dataclass(frozen=True)
 class GoToWait(Order):

@@ -3,6 +3,40 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – SP3: menyn säger när ett fullt hav får en plats
+
+- **För spelarna:** hör platserna till kaptener som är borta står det "fullt" i listan, och beskrivningen börjar med att alla platser är tagna och när
+  nästa tidigast blir ledig, i spelarens egen tid. Aldrig vems. Den som har en båt i havet ser det som förut.
+- **Var:** `plats_kl` i `Areas.status` (`/k114/omraden`), `nastaPlats`, `omradesRader` och `kaptenerna` i `meny.ts`. En äldre server skickar inte fältet.
+
+## 2026-12-23 – SP2: båten till en annan webbläsare
+
+- **För spelarna:** menyn har en ny rad, **Er båt och det som sparas**. Där visar den en kod som skrivs in på den andra datorn eller telefonen, och båten
+  följer med dit. Den gamla webbläsaren får veta det. Koden gäller en gång i tio minuter. På sidan står också vad servern sparar.
+- **Säkerheten:** `docs/SERVER.md` § 3, med ett test per fall.
+- **Startsidan:** sidan om båten hämtas först när raden öppnas (`flytten.js`), så att klienten håller sig under 1 MB: 4 116 byte kvar.
+- **Rättat efter granskningen:** kom svaret på flytten aldrig fram, och kaptenen fick en ny båt innan sidan öppnades igen, tog den väntande flytten
+  över och den nya båten var förlorad. Nu frågas han först. En felskriven kod lämnar ingen väntande nyckel, och det som inte kan vara en kod räknas
+  inte som ett försök.
+- **Rättat under bygget:** en menyrad som skulle vara dold syntes ändå på datorn, t.ex. "Fortsätt i …" när båtens värld hade slutat.
+- **Var:** `server/flytten.py` (`Codes`, `Moves`, `flyttar.json`), `Server._move_code` och `_move_here`, `Guard.code_try`, `web/client/src/flytten.ts`.
+  Spelarens märke på servern är detsamma efter flytten (`agare` i meddelandet till havets process). Sparfilernas format är oförändrat.
+
+## 2026-12-23 – SP1: det kaptenerna skriver sparas bara så länge det behövs
+
+- **För spelarna:** servern glömmer orderna när ingen kopia av havet behöver dem längre (oftast efter ett halvt dygn), sparar inte text som inte är
+  en order, och kortar `fel`-texten till 80 tecken. När en värld är slut sparas havet men inte det kaptenerna skrev. Händelseloggen gallras efter
+  30 dygn. Det står i klarspråk i README på båda språken.
+- **Rättat efter granskningen:** de 30 dygnen gäller nu också kopiorna: texten stryks ur en kopia efter 15 dygn, räknat från när havet skrevs
+  (`COPY_TEXT_S`), och huvudfilens order går högst 15 dygn bak. Fria ord efter `begär`, `förslag` och `ladda tub` sparas inte, och havet minns inte
+  platsen i en `kurs mot`. Menyn och README säger att loggen har avtryck av både namn och nätadress.
+- **Uppspelningen är som förut:** samma rapporter ur sparfilen (tre frön i `tests/test_spelarnas_text.py`); bara citatet i "förstod inte «…»" på en rad med
+  flera order skiljer. Den når så långt bak som den äldsta kopian, och en arkiverad fil går inte att spela upp förbi en order.
+- **Rättat under bygget:** gick en order inte att läsa skrev områdets process raden till serverns logg, med text och ibland spelarens nyckel. Nu bara felet.
+- **Var:** `CommandRegistry.readable`, `Room.forget_orders`, `Area._forget_text`, `sparande.without_text`, `Store.oldest_start`, `handelser.prune`,
+  `Server.prune_logs`. Att stryka texten ur en fil med åtta båtar tar 0,04 s. Sparfilens format är oförändrat (ett nytt fält, `sparade`, som får saknas).
+- **Gamla arkiv på servern** rensas med `k114-admin rensa-arkiv --ja` (kaptenens beslut), en gång efter utläggningen: `docs/TODO.md`.
+
 ## 2026-12-23 – Rådens ordning: rättelser efter granskningen
 
 - **I spel:**
