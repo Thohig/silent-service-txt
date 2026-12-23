@@ -25,11 +25,11 @@ const meny = async (l: Omradena | null, over: { bat?: Senast; epok?: number; tel
 describe("stabens val", () => {
   it("det första, men inte samma hav som sist om ett annat är lika bra, och aldrig ett stängt", () => {
     const l = lage([v("karibien"), v("norska"), v("clyde", 1)]);
-    expect(stabensVal(l, false, null, null)?.hav).toBe("karibien");
-    expect(stabensVal(l, false, "karibien", null)?.hav).toBe("norska");
-    expect(stabensVal(l, false, "karibien", "norska")?.hav).toBe("karibien");       // Clyde är sämre
-    expect(stabensVal(lage([]), false, null, null)).toBeNull();
-    expect(stabensVal(null, false, null, null)).toBeNull();
+    expect(stabensVal(l, false, null, [])?.hav).toBe("karibien");
+    expect(stabensVal(l, false, "karibien", [])?.hav).toBe("norska");
+    expect(stabensVal(l, false, "karibien", ["norska"])?.hav).toBe("karibien");       // Clyde är sämre
+    expect(stabensVal(lage([]), false, null, [])).toBeNull();
+    expect(stabensVal(null, false, null, [])).toBeNull();
   });
 
   it("inget hav: varför, och när nästa plats blir ledig", () => {

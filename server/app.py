@@ -762,6 +762,11 @@ class Server:
             raise
         return area
 
+    def _shut(self, me: str, key: str) -> bool:
+        """Är havet stängt för just den här spelaren, så att staben aldrig väljer det (IN1)? Det enda stället: omplaceringens
+        spärr (A4) nu, och ett hav som stängs en stund efter ett slut (SF1) läggs till här."""
+        return self.bans.match("spelare", me, key) is not None
+
     async def _staff_sends(self, c: int, me: str, player: str, addr: str, chart: str | None, offers: list[str] | None,
                            first: dict) -> tuple[str, AreaProcess | None]:
         """Staben väljer havet åt spelaren (IN1, reglerna i `intradet.py`), och han går in där. Har han redan en båt är svaret
@@ -778,7 +783,7 @@ class Server:
             status = self.areas.status()
             if status["kaptener"] >= status["max"]:
                 raise LobbyError(WORLD_FULL)
-            shut = {k for k in seas if self.bans.match("spelare", me, k) is not None} | no.keys()
+            shut = {k for k in seas if self._shut(me, k)} | no.keys()
             order = status["staben"]["ny" if new else "van"]
             pick = next((o for o in order if o["hav"] == shown and shown not in shut), None) or intradet.choose(order, last, shut)
             if pick is None:

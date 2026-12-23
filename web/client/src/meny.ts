@@ -234,9 +234,14 @@ export function omradesNamn(nyckel: string): string {
 }
 
 /** Havet staben föreslår (IN1), som servern väljer det (server/intradet.py `choose`); null: inget tar emot en ny båt. */
-export function stabensVal(alla: Omradena | null | undefined, ny: boolean, senast: string | null, stangt: string | null): Stabensval | null {
-  const hav = (alla?.staben?.[ny ? "ny" : "van"] ?? []).filter((o) => o.hav !== stangt);
+export function stabensVal(alla: Omradena | null | undefined, ny: boolean, senast: string | null, stangda: string[]): Stabensval | null {
+  const hav = (alla?.staben?.[ny ? "ny" : "van"] ?? []).filter((o) => !stangda.includes(o.hav));
   return hav.find((o) => o.grupp === hav[0]!.grupp && o.hav !== senast) ?? hav[0] ?? null;
+}
+
+/** Haven som är stängda för just den här spelaren, som menyn vet det (servern: `Server._shut`). Det enda stället: nya skäl läggs till här. */
+function stangdaHav(v: Varlden): string[] {
+  return [v.omplacerad?.()?.omrade].filter((h) => h !== undefined);
 }
 
 /** Inget hav tar emot: varför, och när nästa plats blir ledig (SP3). */
@@ -471,7 +476,7 @@ export class Startmeny {
         if (!server || !varlden) return;
         if (!varlden.staben || this.lage && !this.lage.staben) return this.visaHaven(true);      // en äldre server: kaptenen väljer
         const f = this.fraganTillStaben(varlden);
-        varlden.staben({ ...f, forslag: stabensVal(this.lage, f.ny, f.senast, varlden.omplacerad?.()?.omrade ?? null)?.hav ?? null });
+        varlden.staben({ ...f, forslag: stabensVal(this.lage, f.ny, f.senast, stangdaHav(varlden))?.hav ?? null });
       } },
     { typ: "val", id: "_valj_hav", etikett: "Välj hav själv", langd: "visa",
       beskrivning: () => [el("p", "dim", "De fyra haven, vilka som är där, och världskartan."),
@@ -596,7 +601,7 @@ export class Startmeny {
   /** "Gå in i världen": havet staben föreslår och varför. Servern väljer på nytt när spelaren går in. */
   private gaInText(v: Varlden): Node[] {
     const { ny, senast } = this.fraganTillStaben(v), flyttad = v.omplacerad?.() ?? null, bat = batINyaVarlden(this.lage, v.bat?.() ?? null);
-    const val = stabensVal(this.lage, ny, senast, flyttad?.omrade ?? null);
+    const val = stabensVal(this.lage, ny, senast, stangdaHav(v));
     const varld = this.lage?.varlden;
     const ut = !this.lage ? [el("p", "dim", this.lage === null ? "Servern svarar inte just nu. Menyn försöker igen av sig själv." : "Frågar servern om läget …")]
       : !this.lage.staben ? [el("p", "", "Välj ett av haven.")]

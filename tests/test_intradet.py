@@ -190,6 +190,17 @@ def test_two_for_the_last_place_get_a_sea_each_and_the_second_is_told(lobby, mon
 
 @pytest.mark.slow
 @pytest.mark.usefixtures("_many")
+def test_a_sea_shut_to_the_player_is_passed_over_and_he_is_told(lobby, monkeypatch):  # noqa: F811
+    """`Server._shut`: menyn kan ha föreslagit havet utan att veta det."""
+    addr, srv, _ = lobby
+    monkeypatch.setattr(srv, "_shut", lambda me, key: key == "norska")
+    with contextlib.ExitStack() as st:
+        h = _in(st, addr, new_key(), senast="norska", forslag="norska")["hello"]
+    assert h["area"] == "karibien" and h["bytt"] == "Norska havet tar inte emot er just nu: staben skickar er till Karibien i stället."
+
+
+@pytest.mark.slow
+@pytest.mark.usefixtures("_many")
 def test_when_no_sea_takes_him_the_player_is_told(lobby, monkeypatch):  # noqa: F811
     addr, srv, _ = lobby
     monkeypatch.setattr(srv.bans, "match", lambda slag, h, area=None: object() if area is not None else None)
