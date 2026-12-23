@@ -641,6 +641,10 @@ class DestroyerAI:
         s.order_speed(self.SPEED_SEARCH + self.temper.search_add + 3.0)
         s.order_course(bearing_to(s.x, s.y, tx, ty))
 
+    def _aim(self, now: int) -> tuple[float, float]:
+        """Punkten jagaren går mot och fäller på: där den tror att ubåten är nu (i passen med förhåll, `passteatern`)."""
+        return self.datum.predict(now)
+
     def _giving_up(self, world: World) -> bool:
         """`give_up_s`/`patterns` (världspatrullen): har jagaren haft ubåten så länge utan att komma in och fälla, eller
         fällt sina skarpa, bryter den jakten. Tiden räknas från första anfallet (färsk kontakt; en jaktgrupp som söker
@@ -700,7 +704,7 @@ class DestroyerAI:
             if fresh and self.datum.sigma < self.temper.attack_sigma:
                 self.state = "attack"
             else:
-                px, py = self.datum.predict(now)
+                px, py = self._aim(now)
                 d = distance(s.x, s.y, px, py)
                 if d > 1.0:
                     s.order_speed(self.SPEED_CLOSE + self.temper.close_add)
@@ -721,7 +725,7 @@ class DestroyerAI:
             if now - self.last_contact_t > 90:
                 self.state = "prosecute"
                 return
-            px, py = self.datum.predict(now)
+            px, py = self._aim(now)
             s.order_speed(self._attack_speed(now))
             s.order_course(bearing_to(s.x, s.y, px, py))
             if self.roe == "signal" and now >= self.next_uwt:
