@@ -1,0 +1,35 @@
+{
+ "läge": "takt",
+ "timmar": 8,
+ "botar": [
+  "ja",
+  "verktyg"
+ ],
+ "frön": [
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64
+ ],
+ "scenario": "clyde-varld",
+ "skede": [
+  "fred",
+  "krig"
+ ],
+ "medbåtar": [
+  0,
+  1
+ ]
+}
