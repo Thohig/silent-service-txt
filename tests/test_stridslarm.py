@@ -239,6 +239,26 @@ def test_starpom_rings_for_ready_and_calls_to_central_for_battle_stations():
     assert not xo.in_command and xo.captain_at == "central"
 
 
+def test_the_clock_slows_in_the_cabin_only_when_the_phone_rings():
+    """Beredskapen sänkte tiden när den sades, före telefonen, och också när starpom nyss frågat och inte ringde."""
+    sea = Sea()
+    xo = sea.g.station(FirstOfficer)
+    sea.g.command("starpom har befälet")
+    sea.g.command("sov")
+    sea.run(3)
+    assert sea.g.time_scale == 60
+    xo._asked["alarm:off.ready"] = sea.g.now             # nyss frågat: ingen ny signal
+    sea.off._raise(1, sea.g.now, "air")
+    sea.run(20)
+    assert xo.ring_t is None and sea.g.time_scale == 60
+    xo._asked.clear()
+    sea.off._ready_t = -10**9
+    sea.off._raise(1, sea.g.now, "air")
+    assert sea.g.time_scale == 60
+    sea.run(8)
+    assert xo.ring_t is not None and sea.g.time_scale == 1
+
+
 def test_the_state_survives_a_save():
     sea = Sea()
     sea.place("S-1", DD, 2.8, 20.0)

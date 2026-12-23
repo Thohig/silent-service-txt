@@ -83,8 +83,10 @@ class AlertMixin:
             return
         calm, self._ready_t = t - self._ready_t > CALM_S, max(t, self._ready_t)
         if calm:
+            from .starpom import FirstOfficer
             self.say("off.ready", data, kind="info")
-            if why != "attack" and self.game.time_scale > 1:    # som en ny kontakt; kaptenens egen order rör inte tiden
+            # Som en ny kontakt. Kaptenens egen order rör inte tiden, och har starpom befälet sänker starpom den med telefonen.
+            if why != "attack" and self.game.time_scale > 1 and not self.game.station(FirstOfficer).in_command:
                 self.game.set_time_scale(1, "beredskap")
 
     # --- hoten ur kunskapen -------------------------------------------------------
