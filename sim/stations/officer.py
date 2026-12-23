@@ -367,7 +367,8 @@ phrases.register_ru(RU_PHRASES)
 TASK_TEXT = {"patrull": "patrullera", "rapport": "rapportera", "anfall": "anfalla", "foto": "fotografera",
              "ut": "ta oss ut", "station": "nå målet", "övning": "övning", "inspelning": "spela in ljudet",
              "överfart": "gå till ett annat område", "följ": "följa målet", "bevakning": "bevaka posten",
-             "frakt": "fotografera fraktfartyget", "linjen": "bevaka linjen", "jagad": "undkomma jagarna"}
+             "frakt": "fotografera fraktfartyget", "linjen": "bevaka linjen", "jagad": "undkomma jagarna",
+             "fyrar": "ta fix på fyrarna"}
 
 
 class OfficerStation(FreighterMixin, BarometerMixin, Station):

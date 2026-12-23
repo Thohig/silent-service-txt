@@ -386,6 +386,7 @@ class Knowledge:
     fairway_to: str | None = None
     best_photo: Quality | None = None    # bästa spaningsfotot hittills
     recorded: set = field(default_factory=set)   # kontakter sonar har en färdig inspelning av
+    recorded_t: int = -10**9             # när den senaste inspelningen blev klar
     hunt_t: int = -10**9                 # senast sonar hörde att fienden har oss
     pinged_t: int = -10**9               # senast det tecknet var deras aktiva sonar (snabb pingtakt)
     torpedo_t: int = -10**9              # senaste bäringen på en fientlig torped
@@ -476,6 +477,7 @@ class Knowledge:
 
     def _on_recording(self, e: RecordingMade) -> None:
         self.recorded.add(e.designation)
+        self.recorded_t = e.t
 
     def _on_convoy(self, e: ConvoyAssessed) -> None:
         self.convoy = e.estimate

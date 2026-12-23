@@ -9,7 +9,7 @@ from ...geo import angle_diff, distance
 from ...reports import Quality
 from ...ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
 from .common import (
-    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, LOOK_WAIT_S, LOST_RECENT_S, LINE_KEPT_S, LINE_NEAR_NM, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
+    AIR_LEFT_S, AIR_QUIET_S, CLEAR_REPEAT_S, CLOSING_WARN_S, LOOK_WAIT_S, LOST_RECENT_S, LIGHTS_NEED, LINE_KEPT_S, LINE_NEAR_NM, POOR_NEAR_F, POST_NEAR_NM, PREWARN_S, RADIO_SAFE_NM, REPORT_SUGGEST_S,
     RISK_LONG_S, RISK_MID_NM,
     RISK_MID_S, RISK_NEAR_NM, VLF_DEPTH,
 )
@@ -36,8 +36,8 @@ class SendingMixin:
         nav = self._nav()
         x, y = self.game.own_position_estimate()
         sigma = nav.uncertainty() if nav is not None else 0.0
-        return compose(self.game.knowledge, self.now, (x, y, sigma), kind, target,
-                       self._events(), number=len(self.sent) + 1)
+        lights = nav.lights_seen() if nav is not None else ()
+        return compose(self.game.knowledge, self.now, (x, y, sigma), kind, target, self._events(), number=len(self.sent) + 1, lights=lights)
 
     def risk(self, seconds: float) -> tuple[str, Quality]:
         """Radiomannens bedömning av pejlrisken: sändningens längd och hotet i plottet."""
@@ -63,6 +63,8 @@ class SendingMixin:
         x, y, _ = r.position
         out = {"t": self.now, "own_err_nm": distance(x, y, own.x, own.y), "contacts": [],
                "boat": self.own.id, "pos": [x, y, r.position[2]]}      # det staben fick veta om vårt läge
+        if r.lights:
+            out["lights"] = list(r.lights)
         sensor = next((st.sensor for st in self.game.stations if isinstance(st, SonarRoom)), None)
         for c in r.contacts:
             v = next((v for v in w.contacts if sensor is not None
@@ -224,6 +226,8 @@ class SendingMixin:
         staben vill ha rapporten och ingen rapport med kontakter har gått sedan uppgiften. Den korta lägesrapporten
         vid sambandstiderna (3.10) bär inga kontakter och räknas inte (`_task_reported_t`)."""
         k = self.game.knowledge
+        if "fyrar" in k.order_tasks:
+            return None                     # staben vill veta om fyrarna, inte om fartygen (`_lights_report_advice`)
         if k.order_tasks & {"frakt", "linjen"}:
             return self._wanted_ship() if self.tx_done_t is None else None
         if self.report_required or "rapport" not in k.order_tasks or self.tx_done_t is not None \
@@ -296,6 +300,9 @@ class SendingMixin:
         k = self.game.knowledge
         if k.hunted(self.now) or self._threat_near() is not None or k.air_close_now() or self._attacking():
             return
+        if "fyrar" in k.order_tasks:
+            self._lights_report_advice()
+            return
         best = self._task_target()
         if best is None:
             return
@@ -315,6 +322,27 @@ class SendingMixin:
             self.suggest("task_report_up", "radio.suggest.task_report",
                          {"now": False, "designation": best[0], **kind}, order="periskopdjup",
                          cooldown=REPORT_SUGGEST_S, quality=best[1])
+
+    def _lights_sent(self) -> bool:
+        """Har vi sedan ordern sänt en rapport som staben godtar: fyrarna, och läget vid platsen (rapportens, som staben räknar)?"""
+        k, nav = self.game.knowledge, self._nav()
+        return nav is not None and any(r.t >= k.order_tasks_t and len(r.lights) >= LIGHTS_NEED and nav.near_lights_place(r.position)
+                                       for r in self.sent)
+
+    def _lights_report_advice(self) -> None:
+        """Fyrarna (9.4): när navigatören har sin fix på dem, sänd läget och vilka som lyste."""
+        nav = self._nav()
+        if nav is None or not nav.lights_done() or self._lights_sent() or self.tx_done_t is not None:
+            return
+        r = self.draft("short")
+        if not nav.near_lights_place(r.position):
+            return                          # vi har gått från platsen sedan fixen: navigatören föreslår kursen dit
+        now = self.own.state.depth <= PERISCOPE_DEPTH + 0.5
+        risk, q = self.risk(r.duration_s)
+        self.suggest("lights_report" if now else "lights_report_up", "radio.suggest.lights",
+                     {"now": now, "n": len(r.lights), "seconds": r.duration_s, "risk": risk},
+                     order="sänd kort rapport" if now else "periskopdjup",
+                     cooldown=REPORT_SUGGEST_S if now else 2 * REPORT_SUGGEST_S, quality=q)
 
     def _look_first(self, i: int, w0: int) -> bool:
         """Vid sambandstiden (3.10): en rundblick i periskopet före sändningen (flyg eller fartyg nära ser vi först).

@@ -707,6 +707,8 @@ class SonarRoom(IncomingMixin, RecordingMixin, BafflesMixin, Station):
         for v in self.world.contacts:
             if self.sensor.designation_of(v.id) == designation:
                 self.world.mission.setdefault("recorded", []).append(v.id)
+                if self.world.epoch is not None:        # stabens uppdrag (9.4): vems band, och när
+                    self.world.mission.setdefault("recordings", []).append({"id": v.id, "boat": self.own.id, "t": self.now})
                 return
 
     def has_contact(self) -> bool:

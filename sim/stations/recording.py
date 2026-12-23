@@ -182,6 +182,8 @@ class RecordingMixin:
         if self.now - tr.first_t < HELD_BEFORE_SUGGEST_S or k.hunted(self.now) or \
                 k.torpedo_alarm(self.now):
             return
+        nav = self._navigator()
+        coming = nav is not None and nav.expects_target()       # väntläget (9.4): målet är på väg till oss, vi ligger tyst
         st = self.own.state
         sol = tr.solution
         # "vi hinner inte ikapp" nyss och plottet har ingen lösning (har tappat den efter en manöver): ingen förföljelse
@@ -190,7 +192,7 @@ class RecordingMixin:
         chase_ok = self.now - self._outrun_said.get(tr.designation, -10**9) >= OUTRUN_REPEAT_S or \
             sol is not None and sol.quality >= Quality.OSAKER
         if not obs:
-            if not chase_ok:
+            if not chase_ok or coming:
                 return
             # ingen färsk bäring: ligger den akterut i döda sektorn går vi mot sista bäringen
             b = tr.last_bearing
@@ -210,6 +212,8 @@ class RecordingMixin:
         if layer is not None and st.ordered_depth >= layer:
             self.suggest("record_up", "sonar.suggest.record_up", {**d, "depth": LISTEN_DEPTH_M},
                          order=f"djup {LISTEN_DEPTH_M}", cooldown=600)
+            return
+        if coming:
             return
         b = round(obs[-1].bearing) % 360
         if sol is not None and sol.quality >= Quality.OSAKER and sol.speed >= 1.0:

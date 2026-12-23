@@ -185,6 +185,19 @@ PHRASES = {
        else "") + ". Sonar lyssnar efter fartyg på väg in.",
     "nav.wait.none": lambda d: "Kapten, vi känner inte nätets och ankarplatsens läge, "
     "så jag kan inte lägga ut något väntläge.",
+    "nav.suggest.record_wait": lambda d: f"Kapten, navigatören. Polarisbåten väntas om {_minutes(d['minutes'])}. Föreslår att vi "
+    f"väntar {nm(d['side'])} sjömil vid sidan av dess väg på {d['depth']} meter och låter den komma till oss. "
+    f"{nm(d['range'])} sjömil dit, " + ("vi hinner på smygmotorn." if d["quiet"] else "på turbinen, för att hinna."),
+    "nav.record.arrived": lambda d: "Kapten, vi ligger i väntläget vid Polarisbåtens väg och håller läget i låg fart. "
+    + (f"Den väntas om {_minutes(d['minutes'])}. " if d["minutes"] > 0 else "Den väntas när som helst. ")
+    + f"Bestickets osäkerhet är {nm(d['sigma'])} sjömil.",
+    "nav.suggest.record_ready": lambda d: "Kapten, navigatören. Polarisbåten kommer snart. Föreslår "
+    + " och ".join((["smygmotorn"] if d["creep"] else []) + ([f"djup {d['depth']}"] if d["depth"] else []))
+    + ", så hör sonar den bäst.",
+    "nav.record.gone": lambda d: f"Kapten, navigatören. Polarisbåten väntades kl {d['clock']} och måste ha gått förbi. "
+    "Vi patrullerar tills staben ger en ny order.",
+    "nav.suggest.lights": lambda d: "Kapten, navigatören. Vi är på platsen där staben vill veta vilka fyrar som lyser. Föreslår "
+    + ("periskopdjup." if d["up"] else "en fix på dem i periskopet."),
     "nav.attack": lambda d: f"Anfall mot {_att_what(d)}. Skjutläge {nm(d['offset'])} sjömil om "
     f"{_att_side(d)} om {_att_path(d)}. Kurs {fmt_course(d['course'])}, framme om "
     f"{_minutes(d['minutes'])} i {kn(d['speed'])} knop.",
@@ -691,6 +704,15 @@ RU_PHRASES = {
     "nav.wait.arrived": lambda d: f"{R.CAPTAIN}, мы в точке ожидания. Держим место малым ходом.",
     "nav.wait.none": lambda d: f"{R.CAPTAIN}, место сети неизвестно. Точку ожидания "
     "назначить не могу.",
+    "nav.suggest.record_wait": lambda d: f"{R.CAPTAIN}, штурман. Ракетоносец ждём через {R.count(d['minutes'], R.MINUTE, 'acc')}. "
+    "Предлагаю ждать в стороне от его пути и слушать.",
+    "nav.record.arrived": lambda d: f"{R.CAPTAIN}, мы в точке ожидания у пути ракетоносца. Держим место малым ходом.",
+    "nav.suggest.record_ready": lambda d: f"{R.CAPTAIN}, штурман. Ракетоносец скоро подойдёт. Предлагаю "
+    + " и ".join((["электродвигатель"] if d["creep"] else [])
+                 + ([f"глубину {R.count(d['depth'], R.METER)}"] if d["depth"] else [])) + ".",
+    "nav.record.gone": lambda d: f"{R.CAPTAIN}, штурман. Ракетоносец, видимо, уже прошёл. Продолжаем патрулирование.",
+    "nav.suggest.lights": lambda d: f"{R.CAPTAIN}, штурман. Мы на месте, штаб спрашивает о маяках. Предлагаю "
+    + ("всплыть под перископ." if d["up"] else "определить место по маякам."),
     "nav.follow.lost": lambda d: f"{R.CAPTAIN}, мы потеряли {R.contact(d['designation'])}. "
     "Прекращаем следование.",
     "nav.suggest.fix": lambda d: f"{R.CAPTAIN}, штурман. Ошибка счисления {R.dec(d['sigma'], R.MILE)}. "

@@ -79,7 +79,7 @@ from .subpatrol import HeldNews, PatrolSSN, SubFleet
 from .traffic import turn_soviet
 from .theatre import (AIR_SINK_SIGMA_NM, CLEAR_S, FOTO_MAX_S, HULL_RECALL, HUNT_FAR_NM, HUNT_GAP_S, REMOVE_NM, SIGMA_NM, STEP_S,
                       TASK_MAX_S, TONNAGE, TORPEDO_RESERVE, HunterGroup, Task, Theatre, _compass)
-from .uppdrag import FREIGHT, HUNT_MAX_S, HUNTED, OWN_KINDS, PACE_REACH_S, TaskingMixin, TaskReply
+from .uppdrag import FREIGHT, HUNT_MAX_S, HUNTED, OWN_KINDS, PACE_REACH_S, RECORD, TaskingMixin, TaskReply
 from .weapons import Torpedo
 
 if TYPE_CHECKING:
@@ -138,7 +138,8 @@ def _peaceful(text: str) -> str:
 
 NAME = {"anfall": "konvoj", "spaning": "styrkan", "foto": "ankarplatsen", "ssbn": "polaris",
         "jagare": "jagarna", "jaktubåt": "jaktubåten", "följ": "målet", "bevakning": "posten",
-        "frakt": "fraktfartyget", "linjen": "linjejagaren", "jagad": "förföljarna"}
+        "frakt": "fraktfartyget", "linjen": "linjejagaren", "jagad": "förföljarna",
+        "inspelning": "passagen", "fyrar": "fyrplatsen"}
 UNTOLD = ("jagare", "jaktubåt")     # uppläggens jägare (9.1): staben säger inget om dem förrän de blir uppdrag (9.3–9.6)
 PATROL = "patrol"           # i kön: ingen ny uppgift, fortsätt patrullera (ordern blir patrull)
 
@@ -415,6 +416,7 @@ class WorldTheatre(TaskingMixin, Theatre):
     names_away: list[str] = field(default_factory=list)     # båtarna i världens andra hav och på väg mellan dem (V2)
     # uppdragen (9.2, `uppdrag.py`), per båt-id: senaste upplägget, och när båten senast hade en kontakt eller ett uppdrag
     setup_t: dict[str, int] = field(default_factory=dict)
+    record_t: int = -10**9      # när staben senast lät en Polarisbåt lägga ut för ett uppdrags skull (9.4)
     quiet_t: dict[str, int] = field(default_factory=dict)
     trader_n: int = 0
     _task_asked_n: int = 0                      # så många begäran om uppdrag har staben läst
@@ -909,7 +911,7 @@ class WorldTheatre(TaskingMixin, Theatre):
         out = []
         for t in self.tasks:
             if t.result is not None or t.n in a.given or t.n in a.told_of or t is a.task \
-                    or t.kind in UNTOLD or t.kind in OWN_KINDS:
+                    or t.kind in UNTOLD or t.kind in OWN_KINDS or self._recording(boat, t):
                 continue
             if self._leaving(world, t, start):
                 continue
@@ -1081,8 +1083,8 @@ class WorldTheatre(TaskingMixin, Theatre):
         task, now, o = a.task, world.time, boat.state
         sunk = [v for v in task.targets if v.sunk]
         alive = [v for v in task.targets if not v.sunk]
-        if task.kind == FREIGHT and sunk:
-            self._resolve_for(world, a, "missad")       # ett eget fartyg sänkt är inget löst uppdrag
+        if task.kind in (FREIGHT, RECORD) and sunk:
+            self._resolve_for(world, a, "missad")       # ett eget fartyg sänkt, eller målet före bandet: inget löst uppdrag
             return
         if task.kind == HUNTED and alive and a.told_t is not None:
             self._judge_own(world, boat, a)     # så länge en av dem finns kvar gäller jakten, också om den andra är sänkt
@@ -1211,7 +1213,8 @@ class WorldTheatre(TaskingMixin, Theatre):
                     # tillfället missades: hinner båten inte längre fram dras uppgiften tillbaka (och blir en
                     # underrättelse nedan), annars sänds den igen med nytt läge
                     x, y, _ = self._staff_picture(world, boat, a)
-                    if self._reach(world, a.task, (x, y), self._window_after(now)) is None:
+                    if self._reach(world, a.task, (x, y), self._window_after(now)) is None \
+                            or self._too_late(world, a.task, (x, y), self._window_after(now)):
                         self._withdraw(a)
                 if a.task is None and not a.entry:      # den som gått in får sin första order av `standing_orders` (9.2)
                     t = self._choose(world, boat, a) if world.epoch is None else self._pick(world, boat, a)

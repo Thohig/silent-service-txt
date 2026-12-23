@@ -268,6 +268,13 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             self.say("radio.task_done", {"task": task, "clock": self._next_window_clock()})
             self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "rapporten"))
             return
+        # Clydes (9.4): bandet är klart, eller fyrarna rapporterade. Scenariernas inspelning har sina egna mål
+        done = "fyrar" if "fyrar" in k.order_tasks and self._lights_sent() else \
+            "inspelning" if self.world.epoch is not None and "inspelning" in k.order_tasks and k.recorded_t >= k.order_tasks_t else None
+        if done is not None and self.now % POST_STEP_S == 0:
+            self.say("radio.task_done", {"task": done, "clock": self._next_window_clock()})
+            self.game.bus.publish(TasksOrdered(self.now, ("patrull",), "rapporten" if done == "fyrar" else "bandet"))
+            return
         if "bevakning" not in k.order_tasks:
             self._post_s = 0
             return
@@ -474,12 +481,12 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
     def _report_due(self, i: int) -> bool:
         """Ordern väntar en rapport vid tillfälle i, och den är inte sänd: vid varje tillfälle (`report_required`),
         eller vid sambandstiderna (`report_windows`) om ingen rapport gått sedan förra (inte hemkallade, och inte medan
-        ordern är att skaka av jagarna: då ska vi vara tysta, 9.3)."""
+        ordern är att skaka av jagarna, 9.3, eller spela in Polarisbåten, 9.4: då ska vi vara tysta)."""
         w0 = self.windows[i]
         if self.report_required:
             return self._reported_t < w0
-        return w0 in self.report_windows and not self.hq.recalled and "jagad" not in self.game.knowledge.order_tasks \
-            and self._reported_t < self._report_from(i)
+        return w0 in self.report_windows and not self.hq.recalled \
+            and not self.game.knowledge.order_tasks & {"jagad", "inspelning"} and self._reported_t < self._report_from(i)
 
     def _report_pending(self) -> bool:
         """En sambandstid som snart börjar eller pågår och väntar en rapport som inte är sänd, eller en begäran om
