@@ -566,7 +566,8 @@ def _pass_in(d: dict) -> str:
     return (f"Kapten, starpom. Lägesrapport. Vi är framme vid {AREA_NAMES[d['area']]}, på 80 meter. "
             + ("Vi fick vänta vid kanten tills staben släppte in oss. " if d["waited"] else "")
             + f"Vi ska igenom till {AREA_NAMES[d['to']]}, ut vid {d['edge']}, {nm(d['dist'])} sjömil härifrån. Fienden kan ha "
-            "hydrofoner tvärs passet ungefär halvvägs, men staben är inte säker.")
+            "hydrofoner tvärs passet ungefär halvvägs, men staben är inte säker. Går vi fort hörs vi på flera sjömil, och då hinner "
+            "de lägga sig framför oss. Hör de oss: sakta, gå djupt och byt kurs.")
 
 
 def _passed(d: dict) -> str:
@@ -643,7 +644,7 @@ RU_PHRASES = {
     "passage.arrived": _arrived_ru,
     "passage.rebuilt": lambda d: f"{R.CAPTAIN}, старпом. Пока вас не было, штаб перевёл нас в другую точку района.",
     "passage.pass_in": lambda d: f"{R.CAPTAIN}, старпом. Докладываю обстановку. Подошли к рубежу. Противник, возможно, "
-    "поставил гидрофоны поперёк прохода.",
+    "поставил гидрофоны поперёк прохода. На большой скорости нас услышат издалека и перехватят.",
     "passage.passed": lambda d: f"{R.CAPTAIN}, старпом. Докладываю обстановку. Рубеж пройден. "
     + ("Нас преследовали: противник, вероятно, знает о нас." if d["heard"] else "Признаков обнаружения нет.")
     + f" Район: {AREA_RU[d['to']]}.",

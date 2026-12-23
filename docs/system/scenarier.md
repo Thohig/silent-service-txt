@@ -679,6 +679,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   **Luckan:** går ett handelsfartyg över linjen nära oss drunknar vi i dess buller. Navigatören räknar det ur plottets lösning, föreslår en fart
   (3–7 knop) som tar oss över inom 2 nm från fartyget, eller ber oss hålla farten, och säger hur säker bedömningen är. På djupet hörs fartygen sent, så det blir av i ungefär vart
   femte till tionde pass. Farten är aldrig högre än framdrivningen klarar (smygmotorn 5 knop), och 2 nm förbi linjen föreslår han 5 knop igen om vi saktat.
+  **Full fart** (kaptenens beslut 2026-12-23): hörs båten i minst 12 knop (`FAST_KN`) i en minut räknar landstationen ut kurs och fart (`_velocity`), på nytt varje
+  minut. Fartygen (`_Ahead`) går i full fart till en plats framför båten, saktar till 10 knop när den är inom 3 nm på väg mot dem, och fäller med
+  förhåll för laddningarnas sjunktid. Håller båten kurs, fart och djup väger varje nytt eko mindre och felet krymper; ändrar den något släpar beräkningen.
+  Mot en snabb båt är mattan längre (`CARPET_F`), och fem fällningar räknas inte av förrådet (`FAST_FREE`). Under 12 knop gäller allt som förut.
   **Besättningens råd i passet:** ingen föreslår en fix (`FIXES`; kaptenen får beordra en). Plottets ben är en plan: tio minuter, inget från sonar emot, sedan
   "Tillbaka på vår väg" från navigatören, och nästa ben tidigast 35 min efter det förra (`on_leg`, `leg_gap`). Inom 3 nm från hydrofonlinjen, eller där kortet är för grunt för djupet, föreslår ingen en gir (`at_line`, `_shoal_near`), och sonar följer samma plan (`hold_course`). Ryggen i Färö-Islandspassagen
   tas i ett steg ur kortet 6 nm framåt, och djupet föreslås igen när den är passerad (`_ridge`).

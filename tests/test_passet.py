@@ -12,7 +12,7 @@ from passet import WAYS, pass_game  # noqa: E402
 from sim.area import AREAS  # noqa: E402
 from sim.events import ReportDelivered  # noqa: E402
 from sim.overfart import AREA_WORDS, LEGS, ONWARD, PASS_AREAS, PASS_LEGS, leg, next_step  # noqa: E402
-from sim.passteatern import LINES, REACT_S, PassTheatre  # noqa: E402
+from sim.passteatern import FAST_KN, LINES, REACT_S, PassTheatre  # noqa: E402
 from sim.sea import Sea  # noqa: E402
 
 KEYS = [(k, w) for k in WAYS for w in WAYS[k]]
@@ -288,3 +288,51 @@ def test_no_fix_is_suggested_in_a_pass_but_the_captain_may_order_one():
     assert all(p.vetoes(o) for o in FIXES) and not p.vetoes("djup 120") and p.leg_gap() == LEG_EVERY_S
     g.boat.sys.smoke = 0.9                      # röken måste ut
     assert not p.vetoes("periskopdjup")
+
+
+# ---------------------------------------------------------------------- full fart (kaptenens beslut 2026-12-23)
+def _tracked(speed, seed=1):
+    """Linjen hör en båt i `speed` knop på väg rakt mot ett bevakningsfartyg: bevakningsfartygens datum, båten."""
+    g = pass_game("bjorno", seed, phase="krig")
+    th, st = g.scenario.theatre, g.boat.state
+    for k in range(30):
+        g.world.time += 10
+        st.x -= speed * 10 / 3600
+        th.alarm(g.world, st.x, st.y, 100.0, 1.0, "hydrofon", boat=g.boat)
+        th._pass_on(g.world)
+    return g, th
+
+
+def test_a_fast_boat_is_met_further_on_and_a_slow_one_is_sought_where_it_was():
+    g, th = _tracked(28.0)
+    ais = [ai for p in th.pickets for ai in p.ais]
+    assert all(ai._fast() for ai in ais)
+    for ai in ais:
+        assert ai.datum.vx < -20 and abs(ai.datum.vy) < 12
+        x, _ = ai._aim(g.world.time)
+        assert x < ai.datum.predict(g.world.time)[0] - 0.1            # framför båten
+    g, th = _tracked(8.0)
+    for ai in (ai for p in th.pickets for ai in p.ais):
+        assert not ai._fast() and not (ai.datum.vx or ai.datum.vy) and ai._aim(g.world.time) == (ai.datum.x, ai.datum.y)
+    assert 8 < FAST_KN < 16
+
+
+def test_the_boat_that_slows_down_is_no_longer_met():
+    g, th = _tracked(28.0)
+    st = g.boat.state
+    for k in range(60):
+        g.world.time += 10
+        st.x -= 5 * 10 / 3600
+        th.alarm(g.world, st.x, st.y, 200.0, 1.0, "hydrofon", boat=g.boat)
+        th._pass_on(g.world)
+    assert not th.heard[g.boat.id].fast
+    assert not any(ai._fast() for p in th.pickets for ai in p.ais)
+
+
+def test_starpom_says_what_speed_costs():
+    g = pass_game("bjorno", 1)
+    said = heard(g)
+    for _ in range(60):
+        g.tick()
+    text = next(r.text for r in said if r.type == "passage.pass_in")
+    assert "Går vi fort hörs vi på flera sjömil" in text and "lägga sig framför oss" in text

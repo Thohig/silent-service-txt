@@ -3,6 +3,18 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Full fart genom passen är farligt (kaptenens beslut)
+
+- **I spel:** i krig hörs en båt i hög fart på flera sjömil. Fartygen får då kurs och fart, lägger sig framför båten, saktar så att sonaren hör
+  och fäller med förhåll. De följer den som håller farten, och beräkningen blir säkrare för varje eko. Den som saktar, går djupt och byter
+  kurs när jakten märks tappar de. En smygande båt som inte hörs märker ingen skillnad.
+- **I fred och kris** kostar farten en jakt med signalladdningar, aldrig båten, och beredskapen i nästa hav: båten är väntad där, med en jaktubåt
+  akterut (inte under isen i Barents). Det gällde redan.
+- **Starpom** säger vid passet att hög fart hörs långt, och vad man gör om de hör oss.
+- **Var:** `sim/passteatern.py` (`_Ahead`, `PassDestroyer`, `PassPatrol`, `PassTheatre._velocity`, `_meet`; siffrorna från `FAST_KN`), `enemy.DestroyerAI._aim`
+  (förhållet; oförändrat för alla andra jagare). Scenariernas fingeravtryck är oförändrat.
+- **Kalibrering:** `kalibrering/README.md`, "Full fart". **Tester:** `tests/test_passet.py`.
+
 ## 2026-12-23 – V4: rättelser efter granskningen av passen
 
 - **Ett fullt pass tar aldrig en frånvarande kaptens båt.** Förut gick platsen till den femte båten när en av de fyra varit borta mer än ett dygn.
