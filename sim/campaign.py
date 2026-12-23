@@ -780,6 +780,7 @@ class WorldTheatre(TaskingMixin, Theatre):
 
     def _moves_on(self, world: World) -> None:
         """Rörelser som är slut: allt sänkt, konvojen ute ur området, ankarplatsens tid ute."""
+        self._norska_home(world)
         for t in self.tasks:
             if t.result is not None:
                 continue

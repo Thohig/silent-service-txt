@@ -30,6 +30,7 @@ if TYPE_CHECKING:
 NORSKA_KINDS = (TAIL, DUEL, EXERCISE)
 AREA = "norska"
 TAIL_MAX_S = 3 * 3600
+TAIL_EVERY_S = 3 * 3600
 TAIL_ATTACK_MIN = (25, 35)      # i krig, efter ordern: scenariots 12–16 räcker inte för att höra om den och skaka av den (ja-boten sänkt i 7 av 16)
 DUEL_MAX_S = 3 * 3600
 DUEL_SIGMA_NM = 1.0
@@ -47,9 +48,26 @@ class NorskaMixin:
     def _in_norska(self) -> bool:
         return self.adef is not None and self.adef.key == AREA
 
+    def _norska_home(self, world: World) -> None:
+        """Uppdraget är avgjort (eller tillbakadraget): ubåten som låg ute för det går hem utan att skjuta, och upplägget är slut.
+        Annars låg den kvar i timmar, i krig med order att skjuta, och båten fick inget nytt upplägg under tiden."""
+        for t in self.tasks:
+            if t.kind not in (TAIL, DUEL) or t.result is None:
+                continue
+            for s in self.tasks:
+                if s.setup and s.result is None and s.targets == t.targets:
+                    s.result = "borta"
+                    for ai in self._tail_ais(world, t):
+                        ai.until, ai.roe, ai.provoked, ai.shadow_until = min(ai.until, world.time), "observe", False, None
+                        ai.state, ai.datum, ai.datums = "patrol", None, []
+
     # ------------------------------------------------------------------ svansen
     def _tail_task(self, world: World, boat: OwnShip) -> Task | None:
-        if not self._in_norska() or (setup := self._lay_out(world, boat, "svansen")) is None:
+        from .scenario.varldsupplagg import lay_out
+        # egen takt, inte uppläggens (`SETUP_EVERY_S`): duellen kommer före, och svansen fick då nästan aldrig plats
+        if not self._in_norska() or world.time - max((t.t_spawn for t in self.tasks if t.kind == TAIL and t.boat == boat.id),
+                                                     default=-10**9) < TAIL_EVERY_S \
+                or (setup := lay_out(self, world, boat, "svansen")) is None:
             return None
         ai = setup.ais[0]
         ai.provoked, ai.roe, ai.shadow_until = False, "observe", None       # den väntar med anfallet tills ordern nått båten

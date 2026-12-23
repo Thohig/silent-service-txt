@@ -166,6 +166,22 @@ def test_the_surface_does_not_end_the_tail_but_time_does():
     assert _result(th, g) == "missad"
 
 
+@pytest.mark.parametrize("make", [_tail, _duel])
+def test_when_it_is_over_the_submarine_goes_home_without_shooting(make):
+    sea, games, th, t = make(WAR)
+    w, g = sea.world, games[0]
+    _tell(th, w, g, t)
+    ai, = th._tail_ais(w, t)
+    ai.provoked, ai.roe = True, "attack"
+    setup = next(s for s in th.tasks if s.setup)
+    th._moves_on(w)
+    assert ai.roe == "attack" and setup.result is None      # inte medan uppdraget pågår
+    th._resolve_for(w, th.assignment(g.boat), "missad")
+    th._moves_on(w)
+    assert ai.leaving(w.time) and ai.roe == "observe" and not ai.provoked and ai.shadow_until is None
+    assert setup.result == "borta"
+
+
 def test_no_position_report_while_we_shake_off_the_tail():
     sea, games, th, t = _tail()
     g, radio = games[0], games[0].station(RadioStation)
