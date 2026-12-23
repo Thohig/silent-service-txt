@@ -5,6 +5,7 @@
 import ORD from "../ord.json";
 import { el } from "../dom";
 import { heltal, nm } from "../format";
+import { ra } from "../sprak";
 
 const L = ORD.loggbok;
 
@@ -171,7 +172,7 @@ export function slutrapport(nyckel: string, order: string, s: Sammanfattning): H
   if (session?.rows?.length) del.append(el("div", "slutrubrik", "Patrullens förlopp"), tabell(session.rows, "forlopp"));
   if (session?.events?.length) {
     del.append(el("div", "slutrubrik", "Viktiga händelser"),
-      ...session.events.map(([k, t]) => el("div", "handelse", el("span", "tid", k), el("span", "", t))));
+      ...session.events.map(([k, t]) => el("div", "handelse", el("span", "tid", k), el("span", "", ra(t)))));
   }
   del.append(el("div", "slutlinje"));
   return del;

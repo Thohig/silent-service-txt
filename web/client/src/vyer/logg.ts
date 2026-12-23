@@ -119,7 +119,7 @@ export class Logg {
   }
 
   kapten(klocka: string, order: string): void {
-    this.skriv(el("div", "rad kapten", el("span", "tid", klocka), el("span", "vem", "Kapten:"), el("span", "text", order)));
+    this.skriv(el("div", "rad kapten", el("span", "tid", klocka), el("span", "vem", "Kapten:"), el("span", "text", ra(order))));
   }
 
   system(klocka: string, t: string): void {

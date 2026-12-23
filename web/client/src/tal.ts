@@ -4,6 +4,7 @@ import type { Report, StatusSnapshot } from "./kontrakt";
 import ORD from "./ord.json";
 import { franCentralen, talEffekt } from "./ljud/ljudbord";
 import { delar, talText } from "./ryska";
+import { engelska } from "./sprak";
 
 export type Niva = "allt" | "viktigt" | "larm" | "av";
 export type Sprak = "ru" | "sv";
@@ -16,6 +17,8 @@ const TAKT = ORD.roll_takt as Record<string, number>;
 const EFFEKT = ORD.tal_effekt as Record<string, number>;
 const ROSTNAMN: Record<Sprak, string> = { sv: "Alva", ru: "Milena" };
 const SPRAKKOD: Record<Sprak, string> = { sv: "sv-SE", ru: "ru-RU" };
+/** Spelarens språk på engelska: den svenska rösten ("sv") är då en engelsk, helst brittisk eller amerikansk och på datorn. */
+const ENGELSKA = /^en[-_](GB|US)/i;
 
 export interface Talare {
   speak(u: SpeechSynthesisUtterance): void;
@@ -42,6 +45,10 @@ export class Tal {
 
   rost(sprak: Sprak): SpeechSynthesisVoice | null {
     const v = this.talare?.getVoices() ?? [];
+    if (sprak === "sv" && engelska()) {
+      const en = v.filter((r) => /^en\b/i.test(r.lang));
+      return en.find((r) => ENGELSKA.test(r.lang) && r.localService) ?? en.find((r) => ENGELSKA.test(r.lang)) ?? en[0] ?? null;
+    }
     return v.find((r) => r.name.startsWith(ROSTNAMN[sprak]))
       ?? v.find((r) => r.lang.replace("_", "-").startsWith(SPRAKKOD[sprak]) && r.localService)
       ?? v.find((r) => r.lang.replace("_", "-").startsWith(SPRAKKOD[sprak].slice(0, 2)))
@@ -152,7 +159,7 @@ export class Tal {
     const u = new SpeechSynthesisUtterance(text);
     const rost = this.rost(sprak);
     if (rost) u.voice = rost;
-    u.lang = SPRAKKOD[sprak];
+    u.lang = sprak === "sv" && engelska() ? rost?.lang ?? "en-GB" : SPRAKKOD[sprak];
     u.rate = Math.min(2, Math.max(0.5, (TAKT[r.roll] ?? ORD.standard_takt) / 180));
     u.volume = r.styrka;                                       // telefonen och tystnaden (talEffekt)
     let klar = false;

@@ -1,7 +1,10 @@
 """Den svenska texten som spelaren kan se, ur källan: underlaget för `tests/test_engelska.py`.
 
-    uv run python tests/engelska_kalla.py              # det som saknar engelska, per fil
-    uv run python tests/engelska_kalla.py fil [...]    # all text i filerna
+    uv run python tests/engelska_kalla.py fil [...]             # all text i filerna (.py, .ts, .json)
+    uv run python tests/engelska_kalla.py --saknas fil [...]    # det ordboken saknar, som nycklar till sim/en/ord_*.py
+
+`tests/engelska_undantag.json` har det som ordboken saknar och ska sakna: interna nycklar och jämförelser, och bitar av en
+mening som ordboken bara har hel. En ny text ⇒ engelska i `sim/en/ord_*.py`; bara det som aldrig visas hör dit.
 
 Python läses med `ast`: varje sträng och f-sträng (värdena blir `{}`), utom kommentarer, undantagens texter, loggen
 (`log`, `note`) och de svenska och ryska fraserna (de har egna engelska fraser, `sim/en/`). Klientens TypeScript läses
@@ -15,14 +18,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+for _p in (str(ROOT), str(ROOT / "tests")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 RYSKA = re.compile(r"[а-яёА-ЯЁ]")
 ORD = re.compile(r"[A-Za-zÅÄÖåäö]{2,}")
 # anrop vars strängar aldrig når spelaren
 TYSTA = {"log", "note", "print", "compile", "getLogger", "add_argument", "ArgumentParser", "rng_for", "_rng", "ru",
          "write", "warn", "strftime", "NewType", "getattr", "setattr", "hasattr", "TypeVar", "Random", "import_module"}
+NYCKLAR = {"suggest", "get", "pop", "setdefault", "startswith", "endswith", "once", "_cool", "issue", "command"}
 FRASBOCKER = re.compile(r"^(RU_)?(\w+_)?PHRASES$|^RU_\w+$|^PHRASES_\w+$")
 
 
@@ -82,12 +87,18 @@ def python_text(p: Path) -> list[tuple[int, str]]:
             bort |= {id(x) for x in ast.walk(n)}
         elif isinstance(n, ast.Call):
             f = getattr(n.func, "attr", None) or getattr(n.func, "id", "")
+            if f in NYCKLAR and n.args:                 # förslagets nyckel, tabellens fält
+                bort |= {id(x) for x in ast.walk(n.args[0])}
             if f in TYSTA:
                 bort |= {id(x) for x in ast.walk(n)} - {id(n)}
             elif f == "CommandSpec" and n.args:
                 bort |= {id(x) for x in ast.walk(n.args[0])}
         elif isinstance(n, ast.Subscript):
             bort.add(id(n.slice))
+        elif isinstance(n, ast.Compare):                # jämförelser och mängder av nycklar
+            bort |= {id(x) for x in ast.walk(n) if isinstance(x, (ast.Constant, ast.JoinedStr))}
+        elif isinstance(n, ast.Dict):
+            bort |= {id(k) for k in n.keys}
     return sorted({(n.lineno, s) for n in ast.walk(tree) if id(n) not in bort and (s := skelett(n)) and synlig(s)})
 
 
@@ -95,6 +106,8 @@ def synlig(s: str) -> bool:
     """Ser strängen ut som text för spelaren? Inte nycklar, vägar, mönster och ryska."""
     if RYSKA.search(s) or not ORD.search(s.replace("{}", " ")):
         return False
+    if re.fullmatch(r"[\w.:-]*\{\}[\w.:{}-]*", s) and not re.search(r"[A-ZÅÄÖåäö]", s):
+        return False                                    # "window{}": en nyckel
     if re.fullmatch(r"[\w./:*#%@-]+", s) and not re.search(r"[åäöÅÄÖ]", s):
         return bool(re.fullmatch(r"[A-ZÅÄÖ][a-zåäö]{2,}\.?", s))    # ett ord med stor bokstav: en etikett
     return not re.search(r"\(\?|\\[dwsb]|\[\^|^[-\w]+(=|/)|^#|^sim[.:]", s)
@@ -153,16 +166,74 @@ def ts_text(p: Path) -> list[tuple[int, str]]:
         else:
             ut.append((src.count("\n", 0, m.start()) + 1, s))
             forra = (i, len(ut) - 1)
-    return sorted({(r, s) for r, s in ut if synlig(s)})
+    return sorted({(r, s) for r, s in ut if synlig(s) and not _klass(s)})
+
+
+def _klass(s: str) -> bool:
+    """CSS-klasser, väljare och nycklar i klienten: små bokstäver utan ett enda svenskt ord."""
+    from engelska_falt import svenska
+    return bool(re.fullmatch(r"[a-z0-9_ .>:,()\-{}]+", s)) and not svenska(s)
+
+
+def brister(s: str) -> tuple[str, ...]:
+    """Det i strängen som ordboken saknar; ett värde (`{}`) prövas som ett ord, ett tal och en beteckning."""
+    from sim import en
+    hal = re.compile(r"\{[a-z]*\}")
+    prov = [en.saknas(hal.sub(v, s)) for v in ("{}", "7", "S-7")] if hal.search(s) else [en.saknas(s)]
+    return min(prov, key=lambda b: (len(b), sum(map(len, b))))
+
+
+def text_i(p: Path) -> list[tuple[int, str]]:
+    return ts_text(p) if p.suffix == ".ts" else python_text(p)
+
+
+def ordets_text(d: object) -> list[str]:
+    """Varje synlig sträng i klientens ord.json (också ur ui/), nycklarna inte."""
+    if isinstance(d, str):
+        return [d] if synlig(d) else []
+    if isinstance(d, dict):
+        return [s for v in d.values() for s in ordets_text(v)]
+    return [s for v in d for s in ordets_text(v)] if isinstance(d, list) else []
+
+
+def spelarens_kallor() -> list[Path]:
+    """Filerna som har text för spelaren: spelet, servern och klienten. Inte engelskan själv, sanningsloggen, fiendens AI,
+    botkaptenen och serverns verktyg."""
+    ut = [p for m in ("sim/**/*.py", "server/*.py", "web/client/src/**/*.ts") for p in sorted(ROOT.glob(m))]
+    return [ROOT / "web/client/src/ord.json"] + [p for p in ut if not re.search(
+        r"/sim/(en|botkapten)/|/sim/(truthlog|sonar|enemy|state)\.py|/server/(__main__|admin|dotid|statistik)\.py|"
+        r"/src/(kontrakt|ordbok|sprak)\.ts", str(p))]
+
+
+def utan_engelska() -> dict[str, list[str]]:
+    """Det som ordboken saknar, per fil."""
+    import json
+    ut: dict[str, list[str]] = {}
+    for p in spelarens_kallor():
+        texter = ordets_text(json.loads(p.read_text(encoding="utf-8"))) if p.suffix == ".json" else \
+            [s for _, s in text_i(p)]
+        if b := sorted({x for s in texter for x in brister(s)}):
+            ut[str(p.relative_to(ROOT))] = b
+    return ut
 
 
 def main() -> int:
-    for a in sys.argv[1:]:
+    import json
+    saknas = "--saknas" in sys.argv
+    n = 0
+    for a in [x for x in sys.argv[1:] if not x.startswith("--")]:
         p = Path(a)
         print(f"== {a}")
-        for rad, s in ts_text(p) if p.suffix == ".ts" else python_text(p):
-            print(f"{rad}: {s!r}")
-    return 0
+        for rad, s in [(0, s) for s in ordets_text(json.loads(p.read_text()))] if p.suffix == ".json" else text_i(p):
+            if saknas:
+                for b in brister(s):
+                    n += 1
+                    print(f"{rad}: {b!r}")
+            else:
+                print(f"{rad}: {s!r}")
+    if saknas:
+        print(f"{n} saknas")
+    return 1 if n else 0
 
 
 if __name__ == "__main__":

@@ -1437,3 +1437,9 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
 .startmeny.telefon input { font-size: 16px; min-height: var(--tryck); box-sizing: border-box; }
 @media (orientation: landscape) { .startmeny.telefon .remsa, .startmeny.telefon .hemlig .sv { display: none; } }
 .telefon .laddar button { min-height: var(--tryck); }
+
+/* Engelskan (sprak.ts, <html lang="en">): bara det som längre ord kräver; svenskan ser ut som förut */
+:lang(en) .startmeny .installningar .val .namn { width: 18ch; }
+:lang(en) .startmeny .val .etikett::first-letter, :lang(en) .startmeny .beskrivning > :first-child::first-letter { text-transform: uppercase; }
+:lang(en) .tavla .instr { grid-template-columns: 1.4em 11em auto minmax(0, 1fr); }
+:lang(en) .profil text { letter-spacing: -.06em; }

@@ -10,6 +10,7 @@ import type { PeriscopePicture, SightedObject, StatusSnapshot } from "../kontrak
 import { el, svg, text } from "../dom";
 import { klocka, kurs } from "../format";
 import ORD from "../ord.json";
+import { T, citat } from "../sprak";
 import type { Spel } from "../spel";
 import { ritaOkular, ritaPanorama, ritaRemsa } from "./utsiktritning";
 import {
@@ -269,7 +270,7 @@ export class Utsikt implements Vy {
     if (s?.command !== "starpom") return kallelse ? ["alarm", kallelse] : null;
     if (s.phone === "ring") return ["alarm", `☎ RINGER ${ORD.hytt.ringer}.`];
     if (s.decision) {
-      return ["alarm", `ERT BESLUT ${s.decision}. ja verkställer · nej avslår.${s.decision_why ? ` »${s.decision_why}«` : ""}`];
+      return ["alarm", `ERT BESLUT ${s.decision}. ja verkställer · nej avslår.${s.decision_why ? ` ${citat(s.decision_why)}` : ""}`];
     }
     return s.phone === "lamp" ? ["dim", `${ORD.hytt.lampan}.`] : null;
   }
@@ -313,7 +314,7 @@ export class Utsikt implements Vy {
   }
 
   private visaDatarad(delar: Del[], extra: string | null = null): void {
-    this.datarad.replaceChildren(...delar.map(([t, k]) => (k ? el("span", k, t) : t)), ...(extra ? [el("span", "sett", extra)] : []));
+    this.datarad.replaceChildren(...delar.map(([t, k]) => (k ? el("span", k, t) : T(t))), ...(extra ? [el("span", "sett", extra)] : []));
   }
 
   private ritaBryggan(st: StatusSnapshot, w: number, h: number, rw: number, t: number): void {

@@ -7,6 +7,7 @@
 // ett klick (instrumentorder.ts); siffrorna i ett litet fönster gör det inte.
 import type { Report, StatusSnapshot } from "../kontrakt";
 import { el } from "../dom";
+import { T } from "../sprak";
 import type { Spel } from "../spel";
 import { avlasning, Instrument, LAMPORD, LAMPTECKEN, TALA_S, TELEFON } from "./central";
 import { liggande, type Matare, type MatarNamn, matarna, oppningar, Visare } from "./instrument";
@@ -123,7 +124,7 @@ export class Instrumentband {
     const nyckel = vem ?? "";
     if (this.telefon.dataset["n"] === nyckel && this.telefon.childElementCount) return;
     this.telefon.dataset["n"] = nyckel;
-    this.telefon.replaceChildren(el("b", "", vem ? "●" : "○"), " snabbtelefonen",
+    this.telefon.replaceChildren(el("b", "", vem ? "●" : "○"), T(" snabbtelefonen"),
       el("span", "talar", vem ? ` talar: ${vem}` : " tyst"));
   }
 
@@ -132,7 +133,7 @@ export class Instrumentband {
     if (e.dataset["n"] === nyckel) return;
     e.dataset["n"] = nyckel;
     e.className = `lampa l-${l}`;
-    e.replaceChildren(el("b", "", LAMPTECKEN[l]), ` ${namn} `, el("span", "lampord synlig", ord));
+    e.replaceChildren(el("b", "", LAMPTECKEN[l]), T(` ${namn} `), el("span", "lampord synlig", ord));
   }
 }
 

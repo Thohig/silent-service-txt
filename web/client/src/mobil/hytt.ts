@@ -4,6 +4,7 @@
 import type { StatusSnapshot } from "../kontrakt";
 import { el } from "../dom";
 import ORD from "../ord.json";
+import { citat } from "../sprak";
 import type { Spel } from "../spel";
 import { avdelning, rumFor } from "../vyer/batremsa";
 import type { Klickorder } from "../vyer/instrumentorder";
@@ -50,7 +51,7 @@ export class Hytt {
       if (starpom && s.phone === "ring") rader.push(["warn", "", H.ringer]);
       else if (starpom && s.decision) {
         rader.push(["warn", `${H.beslut}:`, s.decision]);
-        if (s.decision_why) rader.push(["dim", "", `»${s.decision_why}«`]);
+        if (s.decision_why) rader.push(["dim", "", citat(s.decision_why)]);
       } else if (starpom && s.phone === "lamp") rader.push(["warn", "", H.lampan]);
       const rum = spel.vyer.rooms;
       if (rum && !starpom && rum.call) rader.push(["alarm", "", rum.call]);

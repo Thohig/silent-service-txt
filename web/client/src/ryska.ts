@@ -1,6 +1,7 @@
 // De ryska formlerna i besättningens text (sim/russian.py: WORDS, segments) och talets svenska
 // (ui/audio.py: speech_text). Pythons \b och \w är Unicode; här lookarounds med \p{L}.
 import ORD from "./ord.json";
+import { engelska } from "./sprak";
 
 const RYSKA: Record<string, string> = ORD.ryska;
 const ORDGRANS = "(?<![\\p{L}\\p{N}_])";
@@ -48,8 +49,19 @@ export function delar(text: string): Del[] {
 const SIFFRA: Record<string, string> = { 0: "noll", 1: "ett", 2: "två", 3: "tre", 4: "fyra", 5: "fem", 6: "sex", 7: "sju", 8: "åtta", 9: "nio" };
 const KURS = new RegExp(ORDGRANS + "(kurs|bäring|bäringen|kursen|bäringarna|riktning)( [\\p{L}\\p{N}_]+)?? (\\d{3})" + SLUT, "giu");
 
+// "niner" och "zero" som i sjöspråket: hörs isär i högtalaren
+const DIGIT = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "niner"];
+const COURSE = /\b(course|bearing|toward|bears|legs?|eyepiece)( about)? (\d{3})\b/gi;
+
+function talEngelska(t: string): string {
+  return t
+    .replace(COURSE, (_m, ord: string, mellan: string | undefined, d: string) => `${ord}${mellan ?? ""} ${[...d].map((c) => DIGIT[Number(c)]).join(" ")}`)
+    .replace(/±\s*/g, "plus or minus ").replaceAll("–", ",").replaceAll("…", ".");
+}
+
 /** Lätt att läsa upp: kurser siffra för siffra, som till sjöss. */
 export function talText(t: string): string {
+  if (engelska()) return talEngelska(t);
   return t
     .replace(KURS, (_m, ord: string, mellan: string | undefined, d: string) => `${ord}${mellan ?? ""} ${[...d].map((c) => SIFFRA[c]).join(" ")}`)
     .replace(new RegExp(ORDGRANS + "aye" + SLUT, "giu"), "aj")

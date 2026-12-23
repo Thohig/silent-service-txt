@@ -211,6 +211,17 @@ def test_the_english_reports_say_what_the_swedish_ones_do():
         assert [t for t in texter(e) if svenska(t)] == [], typ
 
 
+def test_every_text_for_the_player_has_english():
+    """Vyernas ord, orderna, scenarierna, telegrammen, serverns besked och klientens texter: allt i ordboken, utom det i
+    engelska_undantag.json (nycklar och delar av meningar som ordboken har hela)."""
+    from pathlib import Path
+
+    from engelska_kalla import utan_engelska
+    undantag = json.loads(Path(__file__).with_name("engelska_undantag.json").read_text(encoding="utf-8"))
+    nya = {f: n for f, b in utan_engelska().items() if (n := sorted(set(b) - set(undantag.get(f, ()))))}
+    assert nya == {}, "text utan engelska: lägg den i sim/en/ord_*.py och kör web/exportera.py"
+
+
 def test_the_dictionary_is_english_and_each_text_stands_once():
     import importlib
 
