@@ -5,6 +5,7 @@
 // slutrapporten och Enter tillbaka till menyn, där inställningarna visar att fröet ur adressen (?seed=) gällde.
 // Servern pekar på en port där ingen lyssnar (punkt 6): uppdragen frågar aldrig servern. I alla tre webbläsarna
 // (playwright.config.ts, projekten) i Actions; märkta @uppdrag, så att tests/valj.py kan låta bli dem lokalt.
+import { GA_IN } from "./menyn";
 import { expect, type Page, test } from "@playwright/test";
 import ORD from "../src/ord.json" with { type: "json" };
 import { DOD_SERVER, felPaSidan } from "./hjalp";
@@ -84,7 +85,7 @@ test("ett kort uppdrag till slutet: slutrapporten och Enter till menyn", { tag: 
   }
   await expect(rad).toHaveAttribute("placeholder", /Uppdraget är slut/);
   await rad.press("Enter");                       // tillbaka till menyn
-  await expect(page.getByRole("option", { name: ORD.meny.omraden[0]!.etikett })).toBeVisible();
+  await expect(page.getByRole("option", { name: GA_IN })).toBeVisible();
   // fröet ur adressen (?seed=) nådde spelet: inställningarna visar det senaste uppdragets frö (hello.seed ur workern),
   // och fröets inställning är fortfarande slumpad (fröet kom inte därifrån)
   await page.getByRole("option", { name: "Inställningar" }).dblclick();
