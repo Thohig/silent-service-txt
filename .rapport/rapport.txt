@@ -1,0 +1,47 @@
+
+=== haven: 32 spel
+
+## larm fiende_vid_inträdet: 22 i 22 spel: norska fred ja 1, norska fred ja 4, norska fred ja 5, norska fred ja 6, norska fred ja 8, norska fred ja 10, norska fred ja 11, norska fred ja 12, norska fred ja 13, norska fred ja 14, norska fred ja 15, norska kris ja 1 …
+   4× submarine på 4.0 nm 0 min efter inträdet
+   2× submarine på 4.2 nm 0 min efter inträdet
+   2× submarine på 4.7 nm 0 min efter inträdet
+   2× submarine på 4.8 nm 0 min efter inträdet
+   sammanhang (norska fred ja 1 19:08:10):
+     19:08:08 radio.message: Kapten, radio. Radiogram nummer 1 från huvudstaben.
+     19:08:08 radio.message: Kapten, radio. Radiogram nummer 2 från huvudstaben.
+     19:08:08 brief.patrol: Kapten, starpom. Genomgång inför patrullen, den 21 oktober. Sedan i somras för våra fartyg trupper och materiel till Kuba, Operation Anadyr.
+     19:08:08 nav.suggest.task: Kapten, navigatören. Enligt staben ligger jaktrutan 4 2,4 sjömil i kurs 031, ± 1,1. Föreslår kurs mot jaktrutan 4. [ja: kurs mot jaktrutan 4
+
+## larm råd_vänds: 6 i 6 spel: norska fred ja 10, norska fred ja 13, norska fred ja 14, norska kris ja 10, norska kris ja 13, norska kris ja 14
+   2× nav.suggest.search (kurs 42 ⇒ 312), 0 min senare off.suggest.duel_search 'kurs 045'
+   2× nav.suggest.search (kurs 357 ⇒ 87), 0 min senare off.suggest.duel_search 'kurs 354'
+   2× nav.suggest.fix (djup 80 ⇒ 17), 0 min senare off.suggest.duel_search 'kurs 321, djup 120'
+   sammanhang (norska fred ja 13 19:46:33):
+     19:35:46 torp.loading: Laddar tub 8 med 53-61. Vi tar det försiktigt, åtta minuter. Det slamrar ändå när torpeden går in.
+     19:43:47 torp.loaded: Tub 8 laddad med 53-61.
+     19:45:46 nav.suggest.search: Kapten, navigatören. Inga kontakter på länge. Föreslår nytt sökben, kurs 312. [ja: kurs 312]
+     19:46:06 order.executing: Verkställer: kurs 312.
+     19:46:08 nav.course.ack: Jest, kurs 312.
+     19:46:33 off.suggest.duel_search: Kapten, vakthavande. Vi är i rutan där ubåten patrullerar. Föreslår nästa sökben: kurs 045. [ja: kurs 045]
+
+## larm råd_mot_varandra: 6 i 6 spel: norska fred ja 10, norska fred ja 13, norska fred ja 14, norska kris ja 10, norska kris ja 13, norska kris ja 14
+   2× nav.suggest.search 'kurs 312' och 47 s senare off.suggest.duel_search 'kurs 045'
+   2× nav.suggest.search 'kurs 087' och 51 s senare off.suggest.duel_search 'kurs 354'
+   2× nav.suggest.fix 'periskopdjup' och 39 s senare off.suggest.duel_search 'kurs 321, djup 120'
+   sammanhang (norska fred ja 13 19:46:33):
+     19:35:46 torp.loading: Laddar tub 8 med 53-61. Vi tar det försiktigt, åtta minuter. Det slamrar ändå när torpeden går in.
+     19:43:47 torp.loaded: Tub 8 laddad med 53-61.
+     19:45:46 nav.suggest.search: Kapten, navigatören. Inga kontakter på länge. Föreslår nytt sökben, kurs 312. [ja: kurs 312]
+     19:46:06 order.executing: Verkställer: kurs 312.
+     19:46:08 nav.course.ack: Jest, kurs 312.
+     19:46:33 off.suggest.duel_search: Kapten, vakthavande. Vi är i rutan där ubåten patrullerar. Föreslår nästa sökben: kurs 045. [ja: kurs 045]
+
+## utfall
+   norska fred ja {'pågår': 16}
+   norska kris ja {'pågår': 16}
+
+## kända fynd (`KNOWN`)
+     38 sonar vill ned medan en annan station vill upp
+     15 plottets ben mot ett annat råd om kursen
+
+34 nya larm på 32 speltimmar: 21,25 per 20 h
