@@ -1,5 +1,6 @@
-// Inställningarna (6.6, ui/settings.py): ljudet, uppläsningen och slumpfröt. Talets språk väljs inte här (ett sparat `sprak` från före 2026-12-23 läses förbi). I Textual-versionen gäller
-// de tills programmet stängs; här sparas de i localStorage, som färgerna (tema.ts).
+// Inställningarna (6.6, ui/settings.py): ljudet, uppläsningen och slumpfröt. I Textual-versionen gäller de tills
+// programmet stängs; här sparas de i localStorage, som färgerna (tema.ts). Talets språk väljs inte här (ett sparat
+// `sprak` från före 2026-12-23 läses förbi).
 import type { Forvaring } from "./anslutning";
 import ORD from "./ord.json";
 import { type Pinglage, PINGLAGE_STANDARD, PINGLAGEN } from "./ljud/pingar";

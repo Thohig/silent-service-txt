@@ -217,7 +217,7 @@ uv run pytest -q --slow       # alla, även hela spel och statistik (~4 min på 
   läses upp: systemrader och tabeller). Svensk fritext i `data` (t.ex. `reason`) läses inte på ryska:
   lägg en nyckel bredvid (`why`) eller säg det allmänt ("Выполнить не могу").
   Talsyntesen i terminalen bor bara i `ui/voices.py` (`backend()`, `MacSay`: röst per språk, `start`, `render`); `say`
-  utanför den filen fångas av `tests/test_voices.py`. 
+  utanför den filen fångas av `tests/test_voices.py`.
 - **Talet i webbklienten** (`web/client/src/tal.ts`, webbläsarens talsyntes): besättningen talar svenska, med och utan rysk röst i
   webbläsaren. `BESATTNINGEN` är enda platsen för röstens språk. De ryska formlerna i texten läses inte upp (`ryska.ts`
   `utanRyska`; är hela repliken rysk läses betydelsen, kvittensen "Uppfattat"). `Report.speech` används inte. Rysk text står kvar
