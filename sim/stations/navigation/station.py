@@ -74,6 +74,7 @@ from .exit_route import ExitMixin
 from .fixes import FixMixin
 from .ice import IceMixin
 from .steering import SteeringMixin
+from .staff_tasks import StaffTaskMixin
 from .tasks import Attack, Fairway, Follow, NavTask, Steering, Wait
 from .tasks import Station as StationSteer
 
@@ -113,7 +114,8 @@ SURFACE_THREAT_NM = 6.0     # ytläge med en fiende så nära i plottet: navigat
 PENDING_ORDER = ("course", "speed", "depth")   # ordningen för "klar" när flera order blir klara i samma sekund
 
 
-class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringMixin, ExitMixin, Station):
+class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringMixin, ExitMixin, StaffTaskMixin,
+                        Station):
     REACHES_WORLD = True        # ekolodet, isekolodet och dagsljuset för landmärken
     role = Role.NAVIGATOR
     SAVE_SKIP = {"_contour_items": None}    # sjökortets djupkurvor: ritas igen ur kortet (Clyde-in ~5 MB)
@@ -189,7 +191,9 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
     def _on_task_position(self, e: PositionReported) -> None:
         """Staben ger en ny uppgift med en position (krigspatrullen): föreslå kurs dit."""
         # inte mot jagarna vi ska undan, och mot fraktfartyget räknar vakthavande förhållet (9.3, `freighter.py`)
-        if e.task and not self.game.knowledge.order_tasks & {"jagad", "frakt"}:
+        if e.task and "inspelning" in self.game.knowledge.order_tasks:
+            self._record_watch(new=True)            # väntläget vid dess väg, inte platsen den passerar (9.4)
+        elif e.task and not self.game.knowledge.order_tasks & {"jagad", "frakt"}:
             self._suggest_task_course(e.name, cooldown=0)
 
     def _task_watch(self) -> None:
@@ -835,6 +839,8 @@ class NavigationStation(CurrentMixin, BottomMixin, FixMixin, IceMixin, SteeringM
         self._dead_reckon()
         if self.now % 60 == 0:
             self._task_watch()
+            self._record_watch()
+            self._lights_watch()
         if (self.game.start_clock + self.now) % DR_TICK_S == 0:
             self.dr_ticks.append((self.now, self.est_x, self.est_y))
         self._steer_step(Follow)

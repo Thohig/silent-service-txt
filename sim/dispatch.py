@@ -23,6 +23,7 @@ POSITION_GROUPS = 2
 CONTACT_GROUPS = 3          # klass, läge, kurs och fart
 CONVOY_GROUPS = 2
 EVENT_GROUPS = 1
+LIGHT_GROUPS = 1            # fyrarna som lyser (9.4), alla i en grupp
 AREA_GROUPS = 1                     # begäran om ett nytt område (7.7), eller om att staben omplacerar en annan båt (A4)
 MAX_CONTACTS = 5            # fler än så får inte plats i en rapport: de viktigaste först
 REPORT_MIN_QUALITY = Quality.OSAKER
@@ -65,12 +66,13 @@ class SentReport:
     number: int = 0                     # utgående nummer ombord
     area: str | None = None             # begäran: områdets nyckel (`overfart.AREA_NAMES`)
     move: str | None = None             # begäran om omplacering: båtens namn (A4)
+    lights: tuple[str, ...] = ()        # fyrarna vi sett lysa, när staben frågat (9.4)
     task: str | None = None             # begäran om ett uppdrag: slaget (`TASK_WORDS`), "" vilket som helst (9.2)
 
     @property
     def groups(self) -> int:
         return (HEADER_GROUPS + POSITION_GROUPS + CONTACT_GROUPS * len(self.contacts)
-                + (CONVOY_GROUPS if self.convoy else 0) + EVENT_GROUPS * len(self.events)
+                + (CONVOY_GROUPS if self.convoy else 0) + EVENT_GROUPS * len(self.events) + (LIGHT_GROUPS if self.lights else 0)
                 + (AREA_GROUPS if self.area or self.move or self.task is not None else 0))
 
     @property
@@ -118,15 +120,16 @@ def _convoy(k: Knowledge, now: int) -> ReportedConvoy | None:
 
 
 def compose(k: Knowledge, now: int, position: tuple[float, float, float], kind: str = "full",
-            target: str | None = None, events: tuple[str, ...] = (), number: int = 0) -> SentReport:
+            target: str | None = None, events: tuple[str, ...] = (), number: int = 0,
+            lights: tuple[str, ...] = ()) -> SentReport:
     """Rapporten ur kunskapen. kind: full (allt), short (läge och det som hänt), contact (en
     kontakt, `target`)."""
     if kind == "short":
-        return SentReport(now, kind, position, events=events, number=number)
+        return SentReport(now, kind, position, events=events, number=number, lights=lights)
     contacts = tuple(_contacts(k, target if kind == "contact" else None))
     convoy = _convoy(k, now) if kind == "full" else None
     return SentReport(now, kind, position, contacts, convoy, events if kind == "full" else (),
-                      number)
+                      number, lights=lights if kind == "full" else ())
 
 
 EVENT_TEXT = {"photo": "SPANINGSFOTO TAGET", "hit": "FARTYG SÄNKT, BRYTNINGSLJUD HÖRT",
@@ -151,12 +154,14 @@ def report_text(r: SentReport) -> str:
                      f"({cv.quality.label.upper()}).")
     for e in r.events:
         parts.append(EVENT_TEXT.get(e, e.upper()) + ".")
+    if r.lights:
+        parts.append(f"FYRAR TÄNDA: {', '.join(r.lights).upper()}.")
     if r.area is not None:
         parts.append(f"BEGÄR NYTT OMRÅDE: {AREA_NAMES[r.area].upper()}.")
     if r.move is not None:
         parts.append(f"BEGÄR OMPLACERING AV {r.move}.")
     if r.task is not None:
         parts.append(f"BEGÄR UPPDRAG: {TASK_WORDS[r.task]}." if r.task else "BEGÄR UPPDRAG.")
-    if r.kind == "short" and not r.events:
+    if r.kind == "short" and not r.events and not r.lights:
         parts.append("INGET ATT RAPPORTERA.")
     return " ".join(parts)

@@ -17,6 +17,7 @@ LEAVE_DEPTH = 100            # efter en sändning i världen: radiomannen föres
 LEAVE_KN = 8                 # … i den här farten på turbinen (4 på smygmotorn), aldrig så att propellern kaviterar
 LOOK_WAIT_S = 120            # rundblicken före lägesrapporten (3.10): så länge väntar sändningsförslaget på den
 ANSWER_S = 3600             # flyget eller jagarna inom så här lång tid efter en sändning: radiomannen minns det
+LIGHTS_NEED = 2              # så många fyrar vill staben ha i rapporten (9.4)
 CLOSING_WARN_S = 300        # fönstret stänger om så här länge utan rapport: radion säger det (högst halva fönstret)
 CLOSING_RETRY_LEFT_S = 60   # stängningsförslaget nekat: försök igen så länge mer än så här är kvar, sedan säg det
 CLEAR_REPEAT_S = 120        # "föreslår periskopdjup" (radio.clear) obesvarat så länge: en gång till

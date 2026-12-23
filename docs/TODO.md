@@ -44,7 +44,7 @@ Handproven i terminalen och i den gamla webben (Textual i Pyodide) är strukna i
 som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spelet, som gäller i klienten:
 - ~~Bandet i Clyde (2026-11-26)~~ Besvarat huvudlöst 2026-12-20 och rättat i H1 (2): "hinner inte ikapp" är rätt mot
   sanningen (Polarisbåten har redan passerat tvärs), förföljelsen efter den och fixen under bandet är borta. Väntläget
-  vid farleden i hela Clyde (6 av 8 spel hörde aldrig Polarisbåten) hör till Clydes uppdrag i världen, planens 9.4.
+  (6 av 8 spel i hela Clyde hörde aldrig Polarisbåten) är byggt i världens Clyde, 9.4; scenariot är oförändrat.
 - ~~Torpedlarmet (2026-11-26): för länge i 28 knop?~~ Besvarat huvudlöst 2026-12-20: lagom, Mk 37 går nästan alltid
   hela gångtiden (11,6 min), 1,8 % av larmtiden utan torped i vattnet; ingen ändring.
 - ~~Radion i kuba-kort och konvoj-kort (2026-11-25)~~ Besvarat huvudlöst 2026-12-20 och rättat i H1 (3): lagom i

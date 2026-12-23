@@ -61,7 +61,7 @@ def test_the_one_who_enters_gets_an_order_at_once(key, phase):
     got = _telegrams(g)
     _run(games, sea, 5)
     assert a.told_t is not None and any("UPPGIFT 1." in t for t in got)
-    assert "rapport" in g.knowledge.order_tasks or "foto" in g.knowledge.order_tasks
+    assert g.knowledge.order_tasks & {"rapport", "foto", "inspelning"}
     if phase != WAR:
         assert not any("FÅR ANGRIPAS" in t for t in got)
 
