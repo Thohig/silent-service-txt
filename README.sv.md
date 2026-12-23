@@ -328,6 +328,7 @@ sim/                 ren Python, ingen Textual
   periscope.py       periskopbilden: synlig del, vinkel på bogen, lanternor (kunskap)
   convoy.py          SANNING: konvojens ledpunkt, sicksack, formation och nödgir
   theatre.py         SANNING: krigsskådeplatsen: krigspatrullens uppgifter, telegrammen, hemkallelsen, följderna
+  botkapten/         botkaptenen, medbåtarnas kapten: spelar genom GameView, aldrig sanningen (inte inkopplad än)
   radiogram.py       ett radiogram från staben: text, flaggor, position (scenarierna och krigsskådeplatsen)
   stations/          ett system ombord per modul
     base.py          Station: COMMANDS, on_order, update, say, suggest

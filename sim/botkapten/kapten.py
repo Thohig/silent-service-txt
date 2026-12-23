@@ -38,6 +38,8 @@ PING_S = 60                     # en stark ping gäller så länge
 VAJ_GRADER = 110                # från hotets bäring: ur hans väg, och hellre bort
 VAJ_SAMMA_S = 60 * 60           # samma hot väjer han för igen först efter så lång tid (vaktjagaren cirklar)
 UPPE_S = 15 * 60                # så länge ligger vi på periskopdjup utan skäl
+YTAN_S = 5 * 60                 # ... och i ytläge, när ingen är nära
+YTAN_IGEN_S = 5 * 60            # kom båten inte ned: samma order igen
 
 
 @dataclass
@@ -70,6 +72,8 @@ class Botkapten:
     mot_botten: bool = False            # han har sagt ja till att lägga båten på botten, och inget djup har beordrats sedan
     vaj_hot: str = ""                   # ... och för vilket
     uppe_t: int | None = None           # på periskopdjup utan skäl sedan dess
+    ytan_t: int | None = None           # i ytläge utan skäl sedan dess
+    dyk_t: int = LANGE_SEDAN            # senaste egna ordern att dyka från ytan
     skjuter: bool = False               # skjuter han på den här anfallsordern, eller skuggar han?
     skott: int = 0                      # avfyrade torpeder på ordern
     forsok: int = 0                     # skottorder på ordern
@@ -93,8 +97,8 @@ class Botkapten:
     def ta_befal(self, game: GameView) -> None:
         """Han tar befälet i ett spel. Tiderna är havets: i ett nytt hav börjar de om."""
         self.nasta_t = game.now + self.nasta_t % TANKE_S
-        self.fraga_sedd_t = self.skott_t = self.vagen_t = self.vaj_t = self.lage_t = self.titt_t = LANGE_SEDAN
-        self.forslag = self.fraga = self.fraga_t = self.uppe_t = self.stilla_t = None
+        self.fraga_sedd_t = self.skott_t = self.vagen_t = self.vaj_t = self.lage_t = self.titt_t = self.dyk_t = LANGE_SEDAN
+        self.forslag = self.fraga = self.fraga_t = self.uppe_t = self.ytan_t = self.stilla_t = None
         self.undan, self.ping, self.mot_botten = "", None, False
         for typ, hor in self._lyssnar():
             game.bus.subscribe(typ, hor)
@@ -256,6 +260,9 @@ class Botkapten:
 
     # --- det han gör själv ----------------------------------------------------------
     def _sjalv(self, lage: Lage, uppdrag: Uppdrag) -> str | None:
+        dyk = self._fran_ytan(lage)     # också när de har oss: följer de oss i ytläge föreslår besättningen inget
+        if dyk is not None:
+            return dyk
         if lage.jagade:
             self.stilla_t = None
             return None                 # besättningens råd gäller
@@ -268,6 +275,22 @@ class Botkapten:
             self.undan = "bort"
             return f"kurs {self.bort_kurs:03d}, djup {BORT_M}, turbin, fart {BORT_KN}"
         return self._vaj(lage, uppdrag) or self._stilla(lage) or uppdrag.handla(self, lage)
+
+    def _fran_ytan(self, lage: Lage) -> str | None:
+        """Vi ligger i ytläge: ned igen, genast när de har oss eller ett hot är nära, annars efter en stund. Skälen att
+        stanna är vatten, eld eller rök i båten, reaktorn, och sambandet när ingen är nära."""
+        s = lage.status
+        brattom = lage.jagade or lage.hot_nara
+        if not lage.i_ytlage or s.blowing or s.flooding >= 1 or s.fire or s.smoke > 0 or s.ventilating or \
+                s.reactor != "online" or lage.samband and not brattom:
+            self.ytan_t = None
+            return None
+        if self.ytan_t is None:
+            self.ytan_t = lage.now
+        if not brattom and lage.now - self.ytan_t < YTAN_S or lage.now - self.dyk_t < YTAN_IGEN_S:
+            return None
+        self.dyk_t = lage.now
+        return f"djup {BORT_M if brattom else NED_M}"
 
     def _vaj(self, lage: Lage, uppdrag: Uppdrag) -> str | None:
         """En jagare på väg mot oss som inte har oss än: ur vägen, djupt och tyst. När han har oss är det för sent."""

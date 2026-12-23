@@ -92,6 +92,8 @@ downloads about 9 MB more (Python and numpy, which it runs in the browser), and 
   shows the order first), and use the eight buttons below them for the most common orders. The overview has the gauges in
   a window from about 1400 pixels wide and the buttons from 900; otherwise open the large view with `instrument` (a very
   small window shows only figures there). A click is the same as typing the order; weapons are always typed.
+- Being on the surface never ends a patrol, but in wartime a destroyer that sees you opens fire. The first salvos miss: dive
+  when the bridge warns you. In peace and in the crisis it follows you and signals without shooting.
 - Answer recommendations with `ja` (`j`) or `nej` (`n`); `hjälp` lists the orders, and the main menu has the full
   list of orders and Russian words.
 - `?scenario=kuba-kort&seed=4` in the address jumps straight into a mission with a fixed seed.

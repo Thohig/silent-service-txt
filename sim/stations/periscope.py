@@ -685,7 +685,7 @@ class PeriscopeWatch(Station):
                                       kind="contact", quality=Quality.GOD)
             if v.kind == PHOTO_TARGET_KIND:
                 self.game.station(OfficerStation)._suggest_photo()
-        if kind == "destroyer" and r_meas < CLOSE_NM and (d := self.dive_depth(100)) is not None:
+        if kind == "destroyer" and r_meas < CLOSE_NM and (d := self.down_depth(100)) is not None:
             self.suggest("down_close", "off.suggest.down",
                          {"reason": f"{desig_} är nära.", "why": "close",
                           "designation": desig_, "depth": d}, order=f"djup {d}",
@@ -718,7 +718,7 @@ class PeriscopeWatch(Station):
             self.say("off.periscope.aircraft", {"bearing": bearing, "range": r_meas, "low": low,
                                                 "helo": getattr(v, "helo", False)},
                      kind="contact", alarm=True)
-        if (d := self.dive_depth(60)) is not None:
+        if (d := self.down_depth(60)) is not None:
             self.suggest("down_air", "off.suggest.down", {"reason": "Flygplan i sikte.", "why": "aircraft",
                                                            "depth": d},
                          order=f"djup {d}", cooldown=300, alarm=True, alarm_backoff=True)

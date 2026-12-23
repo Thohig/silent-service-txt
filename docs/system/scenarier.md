@@ -740,7 +740,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   mycket starka" från någon utan avstånd). Hans egna djuporder håller 30 m till det grundaste kortet visat de senaste fem
   minuterna, och föreslår någon ett djup närmare än 10 m från det svarar han nej och ger samma order på ett djup som går. Avbryter
   han vägen till botten, eller lättar från den, ger han sitt eget djup med farten; är det för grunt för det går han på ordern
-  som den är (också undanmanövern för en torped) och navigatören tar båten till ett säkert djup. I jakten följer han besättningens råd, utom att lägga sig på botten. **Anfall:** bara på stabens order, och bara på en del av dem (försiktig 35 %, rak
+  som den är (också undanmanövern för en torped) och navigatören tar båten till ett säkert djup. I ytläge utan skäl
+  dyker han själv (`_fran_ytan`): genast till 120 m när de har oss eller ett hot är inom 5 sjömil, annars till 60 m efter 5 min;
+  vatten, eld eller rök i båten, ventilation, reaktorn och sambandet (när ingen är nära) håller honom uppe.
+  I jakten följer han besättningens råd, utom att lägga sig på botten. **Anfall:** bara på stabens order, och bara på en del av dem (försiktig 35 %, rak
   60 %; `Stil.anfaller`), högst två torpeder per order, på ett klassat transport- eller tankfartyg med god lösning inom 3 eller
   4 sjömil, sedan bort. Av torpedrummets frågor får bara "är ni säker?" om ett icke-civilt mål ja; efter en fråga väntar han 90 s, och
   varnar det för ett annat fartyg i banan eller en egen båt skjuter han inte mer på det målet på den ordern. `Botkapten.vapen = False` tar ifrån honom vapnen helt.

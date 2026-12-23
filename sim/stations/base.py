@@ -193,6 +193,12 @@ class Station:
         depth = min(depth, self.hull_depth())
         return depth if depth > PERISCOPE_DEPTH else None
 
+    def down_depth(self, want: int) -> int | None:
+        """Som `dive_depth`, för ett förslag att gå ned undan något: None också när vi redan är på väg ned djupare än så
+        (kaptenen har sagt 120 meter, och "djup 60" hade stannat båten i skiktet)."""
+        depth, st = self.dive_depth(want), self.own.state
+        return None if depth is not None and st.depth < st.ordered_depth and depth < st.ordered_depth else depth
+
     def hull_depth(self) -> int:
         """Djupaste besättningen föreslår med skrovet som det är: provdjupet (sänkt av skadorna) − 20 m."""
         return int((self.own.test_depth() - 20) // 10 * 10)
