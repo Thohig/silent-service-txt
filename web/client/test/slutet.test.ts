@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { arFacit, facitrader, Slutblad, type Facit } from "../src/vyer/slutet";
+import { arFacit, facitrader, LAS_S, Slutblad, type Facit } from "../src/vyer/slutet";
 
 const FACIT: Facit = { rubrik: "K-114 är förlorad", plats: "Karibien, sydvästra delen", tid: "14.32", orsak: "sänkt av sjunkbomber",
   forlust: true, ledde: ["Båten höll 180 meter."],
@@ -29,8 +29,10 @@ describe("slutbladet", () => {
 
   it("Enter hoppar vidare, ett steg i taget, och sista steget stänger en gång", () => {
     const klar = vi.fn(), b = new Slutblad(FACIT, "", klar);
+    vi.advanceTimersByTime(LAS_S * 1000);
     tangent(b, "Enter");
     expect(b.steg).toBe("beskedet");
+    vi.advanceTimersByTime(LAS_S * 1000);
     tangent(b, "Enter", { repeat: true });
     expect(b.steg).toBe("beskedet");
     b.el.querySelector("button")!.click();
@@ -39,6 +41,29 @@ describe("slutbladet", () => {
     b.el.click();
     b.el.click();
     expect(klar).toHaveBeenCalledTimes(1);
+  });
+
+  it("den som skrev en order när båten förlorades stänger inte bladen med det han skriver", () => {
+    const klar = vi.fn(), b = new Slutblad({ ...FACIT, sista: [] }, "", klar, null, "", true);
+    for (const key of ["Enter", " ", "Escape"]) tangent(b, key);
+    expect(b.steg).toBe("beskedet");
+    vi.advanceTimersByTime(LAS_S * 1000);
+    tangent(b, " ");
+    expect(b.steg).toBe("beskedet");
+    tangent(b, "Enter");
+    tangent(b, "Enter");                          // nästa blad är låst igen
+    expect(b.steg).toBe("facit");
+    expect(klar).not.toHaveBeenCalled();
+    const c = new Slutblad({ ...FACIT, sista: [] }, "", () => {});      // orderraden var tom: blanksteget går vidare
+    vi.advanceTimersByTime(LAS_S * 1000);
+    tangent(c, " ");
+    expect(c.steg).toBe("facit");
+  });
+
+  it("båtnamnen bryts inte vid bindestrecket", () => {
+    const b = new Slutblad({ ...FACIT, sista: [] }, "B-59 och S-1.", () => {});
+    expect([...b.el.querySelectorAll(".batnamn")].map((n) => n.textContent)).toEqual(["K-114", "B-59", "S-1"]);
+    expect(b.el.textContent).toContain("K-114 är förlorad");
   });
 
   it("lugn skärm: allt på en gång, inget ljud och ingen klocka", () => {

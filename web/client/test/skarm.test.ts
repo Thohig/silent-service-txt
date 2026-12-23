@@ -156,6 +156,8 @@ describe("ett område med flera båtar (M5.4)", () => {
     expect(skarm.huvudrad.innehall).not.toContain("▸ " + `${s.time_scale}×`);
     skarm.huvudrad.visa({ ...(skarm as unknown as { spel: Spel }).spel.vyer.status!, time_scale: 60 }, 10);
     expect(skarm.huvudrad.innehall).toContain("10× ▸ 60×");
+    skarm.huvudrad.visa({ ...(skarm as unknown as { spel: Spel }).spel.vyer.status!, hull: -1.8 }, 10);
+    expect(skarm.huvudrad.innehall).toContain("SKROV 0 %");
   });
 });
 

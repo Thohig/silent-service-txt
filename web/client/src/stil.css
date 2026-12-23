@@ -507,6 +507,7 @@ table.kontakter { width: 100%; border-collapse: collapse; background: var(--papp
 /* tiden i ett delat hav (KM4): varför den går långsammare, och frågan om fortare */
 .taktrad { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--text-liten); color: var(--dim); }
 .taktrad[hidden] { display: none; }
+.batnamn { white-space: nowrap; }
 .taktrad .taktfraga { color: var(--ljus); font-weight: 700; }
 .taktknapp { font: var(--text-liten) var(--sans); padding: 2px 10px; }
 .mobilspel .taktrad { padding: 4px 12px; }

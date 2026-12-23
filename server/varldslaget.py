@@ -503,9 +503,10 @@ class WorldState:
             self._saved()
 
     def status(self) -> dict[str, Any]:
-        """Världen i menyn (`/k114/omraden`): inga spelare och inga händelser."""
-        return {"nummer": self.number, "datum": date_words(self.w), "lage": self.phase, "slut_nara": self.ending,
-                "forra": self.last}
+        """Världen i menyn (`/k114/omraden`): inga spelare och inga händelser. `skede` är läget; `lage` är vad en sida öppnad före
+        E3 känner till (den kraschar på `avtal`)."""
+        return {"nummer": self.number, "datum": date_words(self.w), "lage": CRISIS if self.phase == AGREEMENT else self.phase,
+                "skede": self.phase, "slut_nara": self.ending, "forra": self.last}
 
 
 def _owners(summary: dict) -> list[str]:

@@ -20,7 +20,7 @@ export function flaggor(s: StatusSnapshot): Flagga[] {
   if (s.hunted) ut.push({ text: "JAGADE", ton: "hot" });
   if (s.on_bottom) ut.push({ text: "PÅ BOTTEN", ton: "info" });
   if (s.cavitating) ut.push({ text: "KAVITERAR", ton: "hot" });
-  if (s.hull < 1) ut.push({ text: `SKROV ${Math.round(s.hull * 100)} %`, ton: s.hull < 0.6 ? "hot" : "order" });
+  if (s.hull < 1) ut.push({ text: `SKROV ${Math.max(0, Math.round(s.hull * 100))} %`, ton: s.hull < 0.6 ? "hot" : "order" });
   if (s.flooding > 0.5) ut.push({ text: `VATTEN ${Math.round(s.flooding)} t`, ton: "hot" });
   if (s.surfaced) ut.push({ text: "YTLÄGE", ton: "info" });
   else if (s.periscope_depth) ut.push({ text: s.masts_up ? "MASTER UPPE" : "PERISKOPDJUP", ton: s.masts_up ? "hot" : "order" });

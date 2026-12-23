@@ -7,7 +7,7 @@
 // (?utveckling=1), hamnen bara när servern har den öppen.
 // Texterna kommer ur ord.json.
 // Uppdragen körs ensamma i en worker (6.4–6.5, main.ts Klient.ensam); utan worker i Textual-versionen.
-import { el } from "./dom";
+import { medNamn, el } from "./dom";
 import ORD from "./ord.json";
 import { Menykarta } from "./menykarta";
 import type { Sida } from "./sidor";
@@ -47,9 +47,11 @@ export interface OmradesLage {
   batar?: MenyBat[];                                    // våra båtar i havet (V3)
   dygn?: number; dygn_av?: number | null;               // havets dygn som servern räknat dem, efter datumet
 }
+export type Skede = "fred" | "kris" | "krig" | "avtal";
 /** Den gemensamma världen (V1, server/varldslaget.py `WorldState.status`): alla haven har samma läge. */
 export interface Varldslage {
-  nummer: number; datum: string; lage: "fred" | "kris" | "krig" | "avtal"; slut_nara: boolean;
+  nummer: number; datum: string; lage: Skede; slut_nara: boolean;
+  skede?: Skede;                                        // läget när en äldre sida inte känner det; `hamtaLage` lägger det i `lage`
   forra: { epok: number; skal: string; datum: string | null } | null;
 }
 /** En båt på menyns världskarta (V3): namnet, och om kaptenen är borta. Aldrig vems den är eller var i havet. */
@@ -359,7 +361,7 @@ export class Startmeny {
 
   private sidhuvud(): HTMLElement {
     const S = MENY.sidhuvud;
-    const fel = this.o.fel ? el("p", "fel", this.o.fel) : null;
+    const fel = this.o.fel ? el("p", "fel", ...medNamn(this.o.fel)) : null;
     const h = el("header", "sidhuvud",
       el("div", "hemlig",
         el("div", "rad ru", el("span", "", S.ru[0]!), el("span", "", S.ru[1]!)),
@@ -620,7 +622,7 @@ export class Startmeny {
     this.o.ljud?.ruta(remsa.skriver && !remsa.tom, radio?.nummer ?? null);
     const m = meddelande(remsa);
     const B = MENY.beredskap;
-    const niva = v ? VARLDSNIVA[v.lage] : m.niva;
+    const niva = v ? VARLDSNIVA[v.lage] ?? m.niva : m.niva;
     const [ru, sv, blink] = B.nivaer[niva] as [string, string, boolean];
     this.beredskap.replaceChildren(el("span", "dim", `${B.ru} · `),
       el("span", `niva niva${niva}${blink && !lit ? " slackt" : ""}`, ` ${ru} `),

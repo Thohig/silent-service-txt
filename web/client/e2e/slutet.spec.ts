@@ -15,7 +15,7 @@ for (const farger of ["ljusa", "morka"] as const) {
       await order.press("Enter");
       await expect(page.locator(".fjarrskrivare")).toHaveCount(0);
     };
-    await tillSlutet(page, `dator-${farger}`, () => page.keyboard.press("Enter"), ga);
+    await tillSlutet(page, `dator-${farger}`, async () => { await page.waitForTimeout(1600); await page.keyboard.press("Enter"); }, ga);
     await page.locator(".slutrapport").last().getByRole("button", { name: "Ny båt" }).click();
     await expect(page.locator(".fjarrskrivare .orderhuvud")).toContainText("ШИФРОГРАММА", { timeout: 30_000 });
     await expect(page.locator(".slutblad")).toHaveCount(0);
@@ -35,6 +35,8 @@ test("lugn skärm: de sista sekunderna står stilla tills kaptenen går vidare",
   await expect(blad).toHaveAttribute("data-steg", "sista");
   await page.keyboard.press("Enter");
   await expect(blad).toHaveAttribute("data-steg", "beskedet");
+  await page.keyboard.press("Enter");              // låst en stund: den som skrev en order hinner se beskedet
+  await expect(blad).toHaveAttribute("data-steg", "beskedet");
 });
 
 test("båten slutade medan kaptenen var borta: beskedet i menyn, och ett stängt hav säger varför", async ({ page }) => {
@@ -51,14 +53,15 @@ test("båten slutade medan kaptenen var borta: beskedet i menyn, och ett stängt
   while (await blad.count()) await page.keyboard.press("Enter");
   await expect(page.locator("body")).toContainText("Välj hav, så får ni en ny båt.");
   svar = { error: "er förra båt slutade nyss i Norska havet, och havet är för litet för en ny på annat håll. Det öppnar för er kl. 16.32 (UTC); de andra haven är öppna",
-    stangt: { omrade: "norska", till: 1 } };
+    stangt: { omrade: "norska", till: 3600 } };
+  const oppnar = await page.evaluate(() => `Det öppnar för er kl. ${new Date(3600_000).toTimeString().slice(0, 5).replace(":", ".")}`);
   await page.getByRole("option", { name: "Norska havet", exact: true }).dblclick();
-  await expect(page.locator("body")).toContainText("Det öppnar för er kl. 16.32");
+  await expect(page.locator("body")).toContainText(oppnar);              // spelarens egen tid, ur `till`
   await page.waitForTimeout(3000);                 // klienten försöker inte igen av sig själv
-  await expect(page.locator("body")).toContainText("Det öppnar för er kl. 16.32");
+  await expect(page.locator("body")).toContainText(oppnar);
 });
 
-test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, facit, och sedan en ny båt eller varför hen får vänta", async ({ page }) => {
+test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, sidan laddad om mitt i, facit i menyn, och sedan en ny båt eller varför hen får vänta", async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto(`/?server=${encodeURIComponent(`ws://127.0.0.1:${SERVER_PORT}`)}`);
   await page.getByRole("option", { name: "Karibien", exact: true }).dblclick();
@@ -78,11 +81,16 @@ test("ett riktigt slut över servern: skarpt skott i fred, hemkallad, facit, och
     expect(await blad.count()).toBe(1);
   }).toPass({ timeout: 180_000, intervals: [5000] });
   await expect(blad).toContainText("är hemkallad");
+  await page.reload();                             // inte läst än: beskedet ligger kvar hos servern
+  await page.getByRole("option", { name: "Karibien", exact: true }).dblclick();
+  await expect(blad).toContainText("är hemkallad", { timeout: 30_000 });
+  await page.waitForTimeout(1600);
   await page.keyboard.press("Enter");
   await expect(blad).toContainText("sköt en torped");
+  await page.waitForTimeout(1600);
   await page.keyboard.press("Enter");
   await expect(blad).toHaveCount(0);
-  await page.locator(".slutrapport").last().getByRole("button", { name: "Ny båt" }).click();
+  await page.getByRole("option", { name: "Karibien", exact: true }).dblclick();     // läst: nu gäller nästa båt
   await expect(page.locator(".fjarrskrivare .orderhuvud, .meny, .beskrivning").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("body")).toContainText(/ШИФРОГРАММА|hemkallad till Poljarnyj/, { timeout: 30_000 });
 });

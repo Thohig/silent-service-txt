@@ -3,6 +3,22 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – Rättelser efter granskningen av krisen, kamraterna, tiden och slutet
+
+- **Facit** jämför bara med det plottet verkligen visade, med kvaliteten ("4,0 sjömil (osäker lösning)"), och "Fienden fann er aldrig" sägs bara när det gick bra.
+- **Slutet går inte förlorat:** laddas sidan om eller bryts förbindelsen under de sista sekunderna ligger beskedet med facit kvar i menyn tills
+  kaptenen läst det till sista bladet. Klienten går aldrig in igen av sig själv efter slutet, och servern ger då ingen ny båt.
+- **En ny värld:** båtarna har samma id:n i varje värld, så nästa förlust gav varken besked eller regeln om platsen. Nu gäller varje slut sin
+  värld. Regeln är också en per hav: ett slut i Clyde öppnar inte packisen.
+- **Den som skriver en order när båten förloras** stänger inte längre bladen: tangenterna är låsta 1,5 s på varje blad (`LAS_S`), och blanksteget
+  gäller bara om orderraden var tom.
+- **Kamraterna:** ett löst uppdrag sägs först när båten rapporterat det. Tyst blir aldrig en båt med samma namn som en som är till sjöss, och epokens slutrapport räknar per båt.
+- **Krisen:** nord3 och Clyde har egna ord den 25 och 27, Radio Moskva byter med världens tid i alla hav, och starpom talar om vändpunkten först när telegrammet är läst.
+- **Tiden:** ingen ombeds om mer än havet kan gå, och frågan finns bara när ett ja höjer takten.
+- **Smått:** skrovet visas lägst som 0 %, en sänkt båt har aldrig "Skador: inga", ett stängt hav har klockslaget i spelarens egen tid, båtnamn bryts
+  inte vid bindestrecket, och en sida öppnad före E3 klarar läget `avtal` (servern skickar det i `skede`).
+- **Tester:** ett eller flera per fel, i `tests/test_nybat.py`, `test_facit.py`, `test_kamrater.py`, `test_krisdagar.py`, `test_taktfragan.py` och klientens.
+
 ## 2026-12-23 – SF1: slutet, och en ny båt efter det
 
 - **I spel:** förloras båten hörs de sista sekunderna: avdelningarna rapporterar och tystnar en efter en medan djupet ökar (Enter eller ett tryck

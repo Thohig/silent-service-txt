@@ -1,6 +1,6 @@
 // Tiden i ett delat hav (KM4, sim/taktfragan.py): en rad som säger varför havet går långsammare än kaptenen valt och för vem, knappen
 // att be om fortare tid, och frågan när någon annan ber om det. Bara båtens namn, aldrig var den är.
-import { el } from "../dom";
+import { el, medNamn } from "../dom";
 import type { Lage, Taktlage } from "../spel";
 
 export const BE_OM_TID = "be om tid", TID_JA = "tid ja", TID_NEJ = "tid nej";
@@ -54,11 +54,11 @@ export class Taktrad {
     };
     const delar: Node[] = [];
     if (t?.fraga) {
-      delar.push(el("span", "taktfraga", taktfraga(t.fraga)), knapp("Ja", TID_JA, "ja"), knapp("Nej", TID_NEJ));
+      delar.push(el("span", "taktfraga", ...medNamn(taktfraga(t.fraga))), knapp("Ja", TID_JA, "ja"), knapp("Nej", TID_NEJ));
     } else {
       const s = skal(t, l.room_scale), v = svar(t);
-      if (s) delar.push(el("span", "taktskal", s));
-      if (v && !(s && t?.svar?.lage === "ja")) delar.push(el("span", "taktsvar", v));
+      if (s) delar.push(el("span", "taktskal", ...medNamn(s)));
+      if (v && !(s && t?.svar?.lage === "ja")) delar.push(el("span", "taktsvar", ...medNamn(v)));
       if (!v && t?.fragbar) delar.push(knapp("Be om fortare tid", BE_OM_TID));
     }
     this.el.replaceChildren(...delar);

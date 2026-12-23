@@ -1,7 +1,7 @@
 // Slutet (SF1, `sim/facit.py`): de sista sekunderna när båten förloras, beskedet för sig på en mörk skärm, och vad som ledde
 // dit ur facit, bredvid vad besättningen trodde. Därefter slutrapporten i loggen som förut. Text och ljud, inga bilder. Enter
-// eller ett tryck går vidare när som helst. Bladet hindrar bara den här kaptenen: havet går vidare för de andra.
-import { el } from "../dom";
+// eller ett tryck går vidare; tangenterna först efter `LAS_S` på varje blad, för den som mitt i en order. Bladet hindrar bara den här kaptenen: havet går vidare för de andra.
+import { el, medNamn } from "../dom";
 import type { AvdelningsljudNamn } from "../ljud/avdelning";
 
 export interface Slutrad { kl: string; text: string; trodde: string }
@@ -22,11 +22,13 @@ export function arFacit(f: unknown): f is Facit {
 /** Facits rader, på bladet och i slutrapporten: klockslaget, det som hände, och det besättningen trodde. */
 export function facitrader(f: Facit): HTMLElement {
   return el("div", "facit", el("div", "slutrubrik", FACIT_RUBRIK[f.forlust ? "true" : "false"]),
-    ...f.ledde.map((t) => el("div", "facitrad", el("span", "tid"), el("div", "", t))),
+    ...f.ledde.map((t) => el("div", "facitrad", el("span", "tid"), el("div", "", ...medNamn(t)))),
     ...f.rader.map((r) => el("div", "facitrad", el("span", "tid", r.kl),
-      el("div", "", el("div", "", r.text), r.trodde ? el("div", "trodde", r.trodde) : null))));
+      el("div", "", el("div", "", ...medNamn(r.text)), r.trodde ? el("div", "trodde", ...medNamn(r.trodde)) : null))));
 }
 
+/** Så länge är tangenterna låsta på varje blad (s): den som skrev en order när båten förlorades hinner se vad som hände. */
+export const LAS_S = 1.5;
 const stilla = (): boolean => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export class Slutblad {
@@ -34,10 +36,12 @@ export class Slutblad {
   steg: Slutsteg;
   private timrar: ReturnType<typeof setTimeout>[] = [];
   private stangd = false;
+  private visad = 0;
 
-  /** `text`: slutrapportens mening om utfallet. `klar`: bladet är stängt. `sista`: knappens ord på sista bladet. */
+  /** `text`: slutrapportens mening om utfallet. `klar`: bladet är stängt. `sista`: knappens ord på sista bladet.
+   * `skrev`: kaptenen höll på att skriva en order, och då går blanksteget inte vidare. */
   constructor(private f: Facit, private text: string, private klar: () => void,
-              private ljud: ((namn: AvdelningsljudNamn) => void) | null = null, private sista = "Slutrapporten") {
+              private ljud: ((namn: AvdelningsljudNamn) => void) | null = null, private sista = "Slutrapporten", private skrev = false) {
     this.el.tabIndex = -1;
     this.el.setAttribute("role", "dialog");
     this.el.setAttribute("aria-modal", "true");
@@ -49,7 +53,8 @@ export class Slutblad {
       if (e.key === "Tab") { e.preventDefault(); return; }
       if (e.key !== "Enter" && e.key !== " " && e.key !== "Escape") return;
       e.preventDefault();
-      if (!e.repeat) this.vidare();
+      if (e.repeat || (e.key === " " && this.skrev) || Date.now() - this.visad < LAS_S * 1000) return;
+      this.vidare();
     });
     this.steg = f.sista.length ? "sista" : "beskedet";
     this.visa();
@@ -83,6 +88,7 @@ export class Slutblad {
 
   private visa(): void {
     this.stoppa();
+    this.visad = Date.now();
     this.el.dataset["steg"] = this.steg;
     this.el.replaceChildren(this.steg === "sista" ? this.sekunderna() : this.steg === "beskedet" ? this.beskedet() : this.facit());
     this.el.scrollTop = 0;
@@ -116,8 +122,8 @@ export class Slutblad {
 
   private beskedet(): HTMLElement {
     const f = this.f;
-    return el("div", "blad besked", el("div", "rubrik", f.rubrik), el("div", "", `${f.plats}, klockan ${f.tid}.`),
-      f.orsak ? el("div", "orsak", `${f.orsak.charAt(0).toUpperCase()}${f.orsak.slice(1)}.`) : null, el("div", "sluttext", this.text),
+    return el("div", "blad besked", el("div", "rubrik", ...medNamn(f.rubrik)), el("div", "", `${f.plats}, klockan ${f.tid}.`),
+      f.orsak ? el("div", "orsak", `${f.orsak.charAt(0).toUpperCase()}${f.orsak.slice(1)}.`) : null, el("div", "sluttext", ...medNamn(this.text)),
       this.knapp(FACIT_RUBRIK[f.forlust ? "true" : "false"]));
   }
 

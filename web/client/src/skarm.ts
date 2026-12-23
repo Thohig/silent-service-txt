@@ -89,6 +89,8 @@ export class Spelskarm {
   nyBat: (() => void) | null = null;
   /** De sista sekunderna, beskedet och facit, medan de står framme (vyer/slutet.ts). */
   slutblad: Slutblad | null = null;
+  /** Kaptenen har läst slutet till sista bladet: servern behöver inte säga det igen. */
+  slutLast: (() => void) | null = null;
   /** Kaptenen tar befälet (fjärrskrivaren stängs): ensamspelets klocka börjar (LokalAnslutning.befal). */
   befal: (() => void) | null = null;
   /** Vakten före kaptenen är inte klar än (ensamspelet): fjärrskrivarens fot säger det. */
@@ -710,12 +712,13 @@ export class Spelskarm {
     this.logg.skriv(rapport);
     this.visaSlutet();
     const f = e.summary["facit"];
-    if (!arFacit(f)) return;
+    if (!arFacit(f)) { this.slutLast?.(); return; }
     this.tal.tyst();
     this.slutblad = new Slutblad(f, String(e.summary["text"] ?? ""), () => {
       this.slutblad = null;
+      this.slutLast?.();
       this.fokus();
-    }, (namn) => this.ljudbord?.avdelningsljud(namn));
+    }, (namn) => this.ljudbord?.avdelningsljud(namn), undefined, this.orderrad.input.value.trim() !== "");
     this.el.append(this.slutblad.el);
     this.slutblad.fokus();
   }

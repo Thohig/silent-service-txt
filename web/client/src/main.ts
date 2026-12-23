@@ -2,13 +2,13 @@
 import { arFacit, Slutblad } from "./vyer/slutet";
 import { MENY } from "./menytext";
 import { inbyggdServer, omradenAdress, serverAdress } from "./adress";
-import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, sparadEpok, sparadPlats, spelarNyckel } from "./anslutning";
+import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, slutLast, sparadEpok, sparadPlats, spelarNyckel } from "./anslutning";
 import { el } from "./dom";
 import { klocka } from "./format";
 import { LokalAnslutning, type WorkerLik } from "./ensam";
 import { type Installning, lasInstallning, sparaInstallning } from "./installning";
 import { hamtaKortfil, type HamtaKort } from "./kortfil";
-import { harErbjudits, kvarAttErbjuda, omplacerad, omplaceradText, PLATSEN_BORTA, senasteBat, sparaBat, sparaOmplacerad } from "./minbat";
+import { harErbjudits, kvarAttErbjuda, omplacerad, omplaceradText, PLATSEN_BORTA, stangtText, senasteBat, sparaBat, sparaOmplacerad } from "./minbat";
 import { Handbok, Inledning, Installningar, LamnaBaten } from "./sidor";
 import { Ljud } from "./ljud/ljud";
 import { Ljudbord } from "./ljud/ljudbord";
@@ -53,7 +53,8 @@ export async function hamtaLage(hamta: (url: string) => Promise<unknown>, adress
   const svar = await Promise.race([hamta(omradenAdress(adress)),
     new Promise((r) => setTimeout(() => r(null), LAGE_S * 1000))]).catch(() => null);
   const o = svar as Omradena | null;
-  return o && Array.isArray(o.omraden) && typeof o.kaptener === "number" && typeof o.max === "number" ? o : null;
+  if (!o || !Array.isArray(o.omraden) || typeof o.kaptener !== "number" || typeof o.max !== "number") return null;
+  return o.varlden?.skede ? { ...o, varlden: { ...o.varlden, lage: o.varlden.skede } } : o;
 }
 
 /** Frågan innan ett pågående uppdrag lämnas (det går inte att fortsätta). */
@@ -300,8 +301,9 @@ export class Klient {
   private platsenBorta(plats: Borta, text: string): void {
     sparaBat(this.m.forvaring, this.m.adress, { omrade: plats.omrade, bat: plats.bat, nar: "", slut: plats.slut ?? PLATSEN_BORTA });
     this.start(`${text.charAt(0).toUpperCase()}${text.slice(1)}. Välj hav, så får ni en ny båt.`);
-    if (!arFacit(plats.facit)) return;             // båten slutade medan han var borta (SF1): beskedet först, en gång, utan de sista sekunderna
-    const blad = new Slutblad({ ...plats.facit, sista: [] }, `${plats.bat} ${plats.slut}`, () => {}, null, "Till menyn");
+    if (!arFacit(plats.facit)) { slutLast(this.m.forvaring, this.m.adress); return; }     // båten slutade medan han var borta (SF1): beskedet först, en gång, utan de sista sekunderna
+    const blad = new Slutblad({ ...plats.facit, sista: [] }, `${plats.bat} ${plats.slut}`,
+      () => slutLast(this.m.forvaring, this.m.adress), null, "Till menyn");
     this.root.append(blad.el);
     blad.fokus();
   }
@@ -339,6 +341,7 @@ export class Klient {
         this.skarm.efterSlut = lamna;
         if (v.oppning.op === "enter") {
           const omrade = v.oppning.area;
+          this.skarm.slutLast = () => { slutLast(this.m.forvaring, this.m.adress); a.slutLast(); };
           this.skarm.vidSlut = () => this.minnsBaten(a.spel, omrade);       // också om fliken stängs här
           const hav = spel.hello?.area ?? omrade;
           if (!MENY.passen.some((p) => p.nyckel === hav)) this.skarm.nyBat = () => {     // SF1: samma hav igen; säger servern nej står
@@ -360,6 +363,7 @@ export class Klient {
     const a: Anslutning = new Anslutning(this.m.adress!, v.oppning, {
       ...lyss,
       omplacerad: (o) => this.omplacerad(o),
+      stangt: (o) => this.start(stangtText(o, omradesNamn)),
       borta: (plats, text) => this.platsenBorta(plats, text),
       har: (bat) => { if (v.oppning.op === "enter") this.lamnaBaten(v.oppning.area, bat, v.oppning.lamna ?? []); },
       overfart: (o, ga) => {

@@ -8,6 +8,11 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", ...b
   return e;
 }
 
+/** Texten med båtnamnen ("B-59") i egna led som aldrig bryts vid bindestrecket (telefonen). Bara i vanlig löptext. */
+export function medNamn(s: string): Barn[] {
+  return s.split(/(?<![\p{L}\p{N}])(\p{Lu}{1,3}-\d+)(?![\p{L}\p{N}])/u).map((d, i) => (i % 2 ? el("span", "batnamn", d) : d));
+}
+
 export function text(e: HTMLElement, s: string): void {
   if (e.textContent !== s) e.textContent = s;
 }

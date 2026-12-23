@@ -108,7 +108,7 @@ export function slutrader(s: Sammanfattning): Rad[] {
     ["Sjunkbomber som detonerade", String(s["charges"])],
     ["Rapporter sända till Moskva", String(s["reports_sent"])],
     ["Torpeder avfyrade", String(s["torpedoes"])],
-    ["Skrovets skick", procent(Number(s["hull"]))],
+    ["Skrovets skick", procent(Math.max(0, Number(s["hull"])))],
   ];
   if (s["nuclear"]) rader.push(["Kärnladdning", "använd"]);
   if (s["own_sunk"]) rader.push(["Egna ubåtar sänkta", String(s["own_sunk"])]);

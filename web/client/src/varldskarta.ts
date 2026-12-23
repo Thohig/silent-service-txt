@@ -3,7 +3,7 @@
 // (vyer/varldskarta.ts), i menyn stabens läge nu (menykarta.ts), och de två blandas aldrig. Kustlinjen är egen och grov, och
 // kartan är inte i skala: en båt står i ett hav eller på en väg, aldrig på ett läge i havet. Haven, vägarna, passen och
 // texterna kommer ur sim/overfart.py och web/exportera.py (ord.json).
-import { el, svg } from "./dom";
+import { el, medNamn, svg } from "./dom";
 import ORD from "./ord.json";
 
 export const V = ORD.varldskarta;
@@ -318,7 +318,7 @@ export class Kartblad {
     const rader = [havnamn(k.valt), ...havrader(k)];
     if (this.om.dataset["n"] !== JSON.stringify(rader)) {        // bara när texten är ny: annars läses den om
       this.om.dataset["n"] = JSON.stringify(rader);
-      this.om.replaceChildren(el("h3", "", rader[0]!), ...rader.slice(1).map((r) => el("p", "", r)));
+      this.om.replaceChildren(el("h3", "", rader[0]!), ...rader.slice(1).map((r) => el("p", "", ...medNamn(r))));
     }
     this.not.hidden = !k.not;
     this.not.textContent = k.not ?? "";

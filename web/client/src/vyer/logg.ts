@@ -1,7 +1,7 @@
 // Loggen som maskinskriven remsa (ui/widgets.py ReportLog): klockslaget, vem, texten och kvaliteten i
 // ord. Ryskan i texten får den kyrilliska och betydelsen som titel, aldrig ensam (beslut 9, regel 6).
 import type { Report } from "../kontrakt";
-import { el, type Barn } from "../dom";
+import { medNamn, el, type Barn } from "../dom";
 import { kvalitet } from "../format";
 import { fraser } from "../ryska";
 import ORD from "../ord.json";
@@ -27,8 +27,8 @@ export function rapportRad(klocka: string, r: Report): HTMLElement {
 }
 
 function textMedRyska(t: string): Barn[] {
-  return fraser(t).map((f) => {
-    if (typeof f === "string") return f;
+  return fraser(t).flatMap((f) => {
+    if (typeof f === "string") return medNamn(f);
     const span = el("span", "ru", f.latin);
     span.title = f.kyrilliska;
     return span;

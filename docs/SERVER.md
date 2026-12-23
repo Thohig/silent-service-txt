@@ -203,6 +203,9 @@ Har tjänsten mindre än 1 GB (`memory.max` i dess cgroup, läst när lobbyn sta
   kapten …", "borta": {"omrade", "bat"}}`. Klienten visar det i menyn, och han väljer hav. Området säger till med ramen `t`
   när havet är sparat, och lobbyn minns det i `$STATE_DIRECTORY/overgivna.json` (0600, nyckelns SHA-256, högst 500).
 - Samma besked, med `slut` och `facit`, får den vars båt slutade medan han var borta (SF1, i passen sedan V4; `Area._lost_away`), en gång.
+  Också den som var ombord men inte läst klart: klienten kvitterar sista bladet (`{"op": "sedd", "sedd": n, "slut": true}`, `Area.end_seen`), och beskedet i
+  menyn med `sett: true` nästa gång hen går in. Klienter som inte skickar `kvitterar: true` i `enter` (äldre) räknas som förut.
+  Den som kommer tillbaka efter ett avbrott (`igen`) till en båt som slutat får ingen ny (`app.BOAT_ENDED`).
 - **En ny båt efter slutet** (SF1, `server/nybat.py`): området säger var en båt slutade (ramen `n`), och lobbyn minns det i `slut.json` (0600: nyckelns
   SHA-256, havet, platsen, tiden) i 24 h. I samma hav går den nya båten in minst 30 nm därifrån (`undvik` till området, `entry.AVOID_NM`, i journalen
   som `undvik`). Når havet inte så långt (Clyde, packisen) är det stängt för honom i 2 h: `{"error": …, "stangt": {"omrade", "till"}}`. Är inget

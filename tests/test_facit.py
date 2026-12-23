@@ -318,3 +318,12 @@ def test_the_notes_are_saved_with_the_sea_and_never_more_than_kept():
     rows = facit.rows_of(w, b.id)
     assert len(rows) == facit.KEPT and json.loads(json.dumps(rows)) == rows
     assert facit.rows_of(w, games[1].boat.id) == []
+
+
+def test_a_lost_boat_has_no_negative_hull_and_not_no_damage():
+    g = Game(build_scenario("kuba", random.Random(3)), seed=3)
+    g.boat.sys.hull = -1.8
+    assert g.status().hull == 0.0
+    g.world.end("lost", cause="krossad på djupet")
+    g._end()
+    assert g.ending["hull"] == 0.0 and dict(g.ending["session"]["rows"])["Skador"] == "båten förlorad"

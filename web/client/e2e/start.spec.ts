@@ -14,7 +14,8 @@ const HAV = ORD.meny.omraden[0]!;
 
 /** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten).
  * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen, och fartygens konturer
- * (`siluetter.json`) när spelets skärm öppnas: provet nedan ser att startsidan inte hämtar dem. */
+ * (`siluetter.json`) när spelets skärm öppnas: provet nedan ser att startsidan inte hämtar dem.
+ * `social-preview.png` hämtar spelaren aldrig: bara länken till bilden står i sidans `og:image`, för andra sidors förhandsvisning. */
 function klientensStorlek(): { byte: number; filer: string[] } {
   const filer: string[] = [];
   const ga = (dir: string, rel: string) => {
@@ -22,7 +23,8 @@ function klientensStorlek(): { byte: number; filer: string[] } {
       const p = join(dir, f);
       if (statSync(p).isDirectory()) {
         if (f !== "py" && f !== "ljud" && f !== "kort") ga(p, `${rel}${f}/`);
-      } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE") && f !== "siluetter.json") filer.push(`${rel}${f}`);
+      } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE") && f !== "siluetter.json"
+        && f !== "social-preview.png") filer.push(`${rel}${f}`);
     }
   };
   ga(DIST, "");

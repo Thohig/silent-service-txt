@@ -283,7 +283,10 @@ def test_the_seas_from_before_are_copied_and_their_captains_are_told_why(tmp_pat
 def test_an_empty_server_starts_the_first_world_without_a_copy(tmp_path):
     ws = WorldState(tmp_path, WORLD_AREAS)
     assert ws.number == 1 and ws.last is None and not (tmp_path / BEFORE).exists()
-    assert ws.status() == {"nummer": 1, "datum": "21 oktober", "lage": PEACE, "slut_nara": False, "forra": None}
+    assert ws.status() == {"nummer": 1, "datum": "21 oktober", "lage": PEACE, "skede": PEACE, "slut_nara": False, "forra": None}
+    ws.phase = AGREEMENT                        # en sida öppnad före E3 kraschar på "avtal"
+    assert (ws.status()["lage"], ws.status()["skede"]) == (CRISIS, AGREEMENT)
+    ws.phase = PEACE
 
 
 def test_the_worlds_dates():

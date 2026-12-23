@@ -80,6 +80,8 @@ export interface Lyssnare {
   borta?(plats: Borta, text: string): void;
   /** Staben har omplacerat spelaren från området (planens A4): menyn säger när han får komma tillbaka. */
   omplacerad?(o: Omplacerad): void;
+  /** Havet är stängt för spelaren en stund efter att hans båt slutade där (SF1). Utan: `nere` med serverns text. */
+  stangt?(o: Omplacerad): void;
 }
 
 type SocketFabrik = (url: string) => WebSocket;
@@ -136,6 +138,16 @@ export function iOmradet(f: Forvaring, server: string | null, area: string, ny: 
   return { op: "enter", area, player };
 }
 
+/** Servrarna där spelaren läst beskedet om sin förra båt, men servern kanske inte fått veta det: nästa gång hen går in sägs det. */
+const LAST = "k114.slutlast";
+const lasta = new Set<string>();                 // också utan förvaring, annars kom beskedet om och om igen
+
+export function slutLast(f: Forvaring, server: string | null): void {
+  if (server === null) return;
+  lasta.add(server);
+  try { f.setItem(LAST, server); } catch { /* minnet räcker tills sidan laddas om */ }
+}
+
 /** Epoken i världens områden där spelaren senast gick in, per server och område (`{server: {område: epok}}`, 5.6):
  * menyn säger innan spelaren går in om den världen har slutat. Bara epokens nummer, inget om båten. */
 export const EPOKER = "k114.epoker";
@@ -188,6 +200,7 @@ export class Anslutning {
   private start: number | null = null;          // första försöket, tills en hälsning kommit
   private senastHord = 0;
   private haftHello = false;                    // någon gång
+  private slut = false;                         // båtens patrull är slut: aldrig in igen av sig själv, det vore en ny båt
   private halsad = false;                       // på den här förbindelsen: först då vet vi numret som ordern ska bära
   private senastSkickad = -Infinity;            // en order eller närvaron
   private sedd: number | null = null;           // numret på den senaste sändningen; null: en äldre server
@@ -230,12 +243,16 @@ export class Anslutning {
     let har: HarBat | null = null;
     let tagen: Borta | null = null;
     let flyttad: Omplacerad | null = null;
+    let stangt: Omplacerad | null = null;
     ws.onopen = () => {
       this.senastHord = this.nu();
       // `igen`: tillbaka efter ett avbrott, till båten där den är nu (har den gått på en överfart följer vi med)
       const igen = this.oppning.op === "enter" && this.haftHello;
       const ersatter = this.forb !== null ? { ersatter: this.forb } : {};     // det som ännu kommer på den gamla gäller inte
-      ws.send(JSON.stringify({ ...this.oppning, ...(igen ? { igen: true } : {}), ...ersatter }));
+      // `kvitterar`: klienten säger till när slutet är läst; `sett`: det förra är läst (server/app.py)
+      const slutet = this.oppning.op !== "enter" ? {}
+        : { kvitterar: true, ...(lasta.has(this.url) || this.forvaring.getItem(LAST) === this.url ? { sett: true } : {}) };
+      ws.send(JSON.stringify({ ...this.oppning, ...slutet, ...(igen ? { igen: true } : {}), ...ersatter }));
     };
     ws.onmessage = (e: MessageEvent) => {
       if (this.ws !== ws) return;
@@ -248,6 +265,7 @@ export class Anslutning {
         har = err instanceof ServerFel ? err.har : null;
         tagen = err instanceof ServerFel ? err.borta : null;
         flyttad = err instanceof ServerFel ? err.omplacerad : null;
+        stangt = err instanceof ServerFel ? err.stangt : null;
         ws.close(1000, "fel");               // onclose säger varför och bestämmer om vi försöker igen
         return;
       }
@@ -263,6 +281,8 @@ export class Anslutning {
         if (this.oppning.op === "enter") {       // båten lämnad och erbjudandena framme: inte igen efter ett avbrott
           const { lamna: _, erbjud: __, ...utan } = this.oppning;
           this.oppning = utan;
+          lasta.delete(this.url);
+          if (this.forvaring.getItem(LAST) === this.url) this.forvaring.removeItem(LAST);
         }
         this.sparaPlats();
         this.lyssnare.hello(this.spel);
@@ -277,6 +297,7 @@ export class Anslutning {
         this.lyssnare.overfart?.(o);
       } else if (this.spel.senast === "push") {
         if (this.sedd === null) this.obesvarade = this.obesvarade.filter((o) => this.nu() - o.t < SVAR_S);
+        if (handelser.some((h) => h._typ === "GameEnded" && h.outcome !== "transferred")) this.slut = true;
         this.lyssnare.sandning(this.spel, handelser);
       }
       this.sagKastade();
@@ -285,7 +306,7 @@ export class Anslutning {
       if (this.ws !== ws) return;
       this.ws = null;
       this.stoppaVakt();
-      if (this.stangd) return;
+      if (this.stangd || this.slut) return;      // slutrapporten står kvar, och en ny båt väljer han själv
       this.sagOvissa();
       const skal = slutSkal || e.reason || (e.code === 1006 ? "förbindelsen bröts" : `stängd (${e.code})`);
       const o = this.spel.overfart;
@@ -301,6 +322,10 @@ export class Anslutning {
       }
       if (flyttad && this.lyssnare.omplacerad) {
         this.lyssnare.omplacerad(flyttad);
+        return;
+      }
+      if (stangt && this.lyssnare.stangt) {
+        this.lyssnare.stangt(stangt);
         return;
       }
       const borta = RUMMET_BORTA.some((s) => skal.startsWith(s));
@@ -466,6 +491,12 @@ export class Anslutning {
     this.ws.send(JSON.stringify({ op: "narvaro" }));
     this.senastSkickad = nu;
     return true;
+  }
+
+  /** Kaptenen har läst slutet till sista bladet (SF1): servern lägger inget besked till menyn (`Area.end_seen`). */
+  slutLast(): void {
+    if (this.oppning.op !== "enter" || this.ws?.readyState !== 1 || this.sedd === null) return;
+    this.ws.send(JSON.stringify({ op: "sedd", sedd: this.sedd, slut: true }));
   }
 
   stang(): void {
