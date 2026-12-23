@@ -1,23 +1,13 @@
 # Kön: det som återstår
 
-Läget 2026-12-23 kl. 15.35: utläggning 1–5 är gjorda (den senaste `8f4df58`). 9.4 ligger i lokala main. Uppdragen till den som bygger
-står i `docs/uppdrag/` (de som startades i molnet före utläggning 6 på grenen `bygg/varlden`). Varje steg byggs, granskas på nya frön,
-rättas och provas med hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här. Tiderna är uppskattningar.
+Läget 2026-12-23 kl. 22.20: utläggning 1–6 är gjorda (den senaste `967438b6`: världskartan, resten av mobilvyn, passen, 9.5, 9.6,
+rådens ordning, svenskt tal; tjänstens minne 1,5 GB). Uppdragen till den som bygger står i `docs/uppdrag/`. Varje steg byggs, granskas på
+nya frön, rättas och provas med hela testsviten i Actions. Det som blir gjort förs in i `docs/ANDRINGAR.md` och stryks här. Tiderna är
+uppskattningar.
 
-## Utläggning 6 (godkänd av kaptenen 2026-12-23)
-
-| Del | Läge |
-|---|---|
-| **V3**, **MV2**, **MV3** världskartan och resten av mobilvyn | klara |
-| Besättningen talar svenska, inga ryska röster; Radio Moskva och all rysk text kvar | klar |
-| **V4** de spelbara passen | klara |
-| **9.5**, **9.6** Barents och Norska havet | klara |
-| Rådens ordning (fem nivåer, ett samlat råd under jakt, besättningen står fast) | klar |
-
-Medbåtarna och engelskan följer inte med. Main pushas bara på kaptenens ord, ett ja per utläggning. Villkor: hela sviten med bilderna grön
-på exakt den commit som ska ut, `kalibrering/sparprov.py` mot den utlagda commiten felkod 0, säkerhetskopia av sparfilerna, och ingen
-sparad värld börjar om (annars frågas kaptenen först). `BOATS` förblir 8 per hav. Tjänstens minne höjs från 1 till 1,5 GB (godkänt
-2026-12-23): `deploy/k114.service` läggs in för hand före utläggningen (`docs/SERVER.md`). Processorgränsen är 150 % och ändras inte.
+Main pushas bara på kaptenens ord, ett ja per utläggning. Villkor: hela sviten med bilderna grön på exakt den commit som ska ut,
+`kalibrering/sparprov.py` mot den utlagda commiten felkod 0, säkerhetskopia av sparfilerna, och ingen sparad värld börjar om (annars
+frågas kaptenen först). `BOATS` förblir 8 per hav. Processorgränsen är 150 % och ändras inte.
 
 ## Efter utläggning 6
 

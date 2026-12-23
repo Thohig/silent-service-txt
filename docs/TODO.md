@@ -174,3 +174,12 @@ som text, huvudskärmens remsa) gäller inte längre. Kvar är frågorna om spel
 ## Små brister i bilden
 
 Inget just nu.
+
+### Efter omprovet av rådens ordning (2026-12-23, frön 600–619, 654 h per sida)
+
+- **Spaningsuppdragen löses mer sällan** av den som följer råden: rapporterade 8 av 36 ⇒ 2 av 35 i Karibien och Norska havet
+  (upp-och-ned 477 ⇒ 252, förluster 5 ⇒ 3). Packisen är oförändrat orolig (upp-och-ned 51 ⇒ 58 på 60 h).
+- **Lättar från botten på eget råd och blir liggande** i fart 0 utan att någon föreslår fart (provköraren: clyde krig frö 62 och 71,
+  karibien krig frö 71).
+- **Bryts förbindelsen vid slutskärmen** går klienten in igen av sig själv och får en ny båt under den gamla rapporten. Rättas med
+  krisens gren (PR 20).
