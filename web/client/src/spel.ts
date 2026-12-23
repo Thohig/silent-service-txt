@@ -64,7 +64,7 @@ export interface Overfart {
 }
 
 /** Spelarens båt i ett annat hav än det han valde (H2, server/app.py HasBoat). */
-export interface HarBat { omrade: string; bat: string; pavag: boolean }
+export interface HarBat { omrade: string; bat: string; pavag: boolean; epok?: number }     // epok: världen den är i (V2)
 
 /** Spelarens plats har gått till en annan kapten medan han var borta (7.10, server/app.py LostPlace). */
 export interface Borta { omrade: string; bat: string }

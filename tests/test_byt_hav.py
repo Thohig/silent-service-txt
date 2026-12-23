@@ -189,7 +189,7 @@ def test_changing_sea_asks_once_and_frees_the_place(lobby):  # noqa: F811
         ws = _ws(stack, addr, "karibien", key)
         name = _answer(ws)["hello"]["name"]
         no = _answer(_ws(stack, addr, "clyde", key))                # samma nyckel i en annan flik: bara en fråga
-        assert no["har"] == {"omrade": "karibien", "bat": name, "pavag": False} and name in no["error"]
+        assert no["har"] == {"omrade": "karibien", "bat": name, "pavag": False, "epok": srv.world.number} and name in no["error"]
         ws.close()
         assert _until(lambda: "karibien" not in srv.areas.open)
         assert "har" in _answer(_ws(stack, addr, "clyde", key))     # också när havet är stängt
@@ -222,7 +222,7 @@ def test_a_boat_between_two_seas_can_be_left(lobby):  # noqa: F811
     key = new_key()
     srv.crossings.add({"id": "x", "owner": owner(key), "bag": _bag("norska", "clyde")})
     with contextlib.ExitStack() as stack:
-        assert _answer(_ws(stack, addr, "karibien", key))["har"] == {"omrade": "clyde", "bat": "B-59", "pavag": True}
+        assert _answer(_ws(stack, addr, "karibien", key))["har"] == {"omrade": "clyde", "bat": "B-59", "pavag": True, "epok": srv.world.number}
         assert _answer(_ws(stack, addr, "karibien", key, lamna="clyde"))["hello"]["new_boat"]
         assert _until(lambda: not srv.crossings.posts)
 
@@ -286,7 +286,7 @@ def test_the_sea_the_boat_just_left_asks_when_chosen_and_follows_on_reconnect(lo
         ws = _ws(stack, addr, "norska", key, igen=True)             # ett avbrott: dit båten går
         assert _answer(ws)["overfart"]["till"] == "clyde"
         ws.close()
-        assert _answer(_ws(stack, addr, "norska", key))["har"] == {"omrade": "clyde", "bat": "B-59", "pavag": True}
+        assert _answer(_ws(stack, addr, "norska", key))["har"] == {"omrade": "clyde", "bat": "B-59", "pavag": True, "epok": srv.world.number}
         assert _answer(_ws(stack, addr, "norska", key, lamna=["clyde"]))["hello"]["new_boat"]
         assert _until(lambda: not srv.crossings.posts)
 

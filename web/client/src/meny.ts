@@ -142,9 +142,9 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
   }
   const forra = forraRad(v ? v.forra : o.forra);
   if (forra) ut.push(forra);
-  if (o.gammal_varld) {
+  if (o.gammal_varld && !kvar) {
     ut.push("Kaptenerna i det här havet spelar klart den förra världen, i högst en timme."
-      + (egen !== null && egen === o.epok ? " Er båt är med tills dess, om den inte har slutat." : " Välj ett annat hav så länge."));
+      + (egen !== null && egen === o.epok && !(bat?.slut && bat.omrade === nyckel) ? " Er båt är med tills dess, om den inte har slutat." : " Välj ett annat hav så länge."));
   }
   else if (!o.borjar_om) {
     if (o.kaptener >= o.platser) ut.push(`Området är fullt just nu: alla ${o.platser} båtar har sin kapten.`);
@@ -156,8 +156,8 @@ export function omradesRader(nyckel: string, alla: Omradena | null | undefined, 
   else if (bat && !bat.slut && bat.omrade !== nyckel) {
     ut.push(`${bat.bat} är ${bat.pavag ? "på väg till" : "i"} ${omradesNamn(bat.omrade)}. Ni har en båt åt gången: menyn frågar om ni vill lämna den.`);
   } else if (bat?.pavag && !bat.slut) ut.push("Er båt är på väg hit. Är alla platser tagna väntar den vid kanten med starpom.");
-  else if (bat?.slut && !kvar) ut.push("Ni får en ny båt när ni går in.");
-  else if (!o.gammal_varld) ut.push(spelarensRad(o, egen, harNyckel, kvar, nyVarld));
+  else if (bat?.slut && !kvar && !o.gammal_varld) ut.push("Ni får en ny båt när ni går in.");
+  else if (!o.gammal_varld || kvar) ut.push(spelarensRad(o, egen, harNyckel, kvar, nyVarld));
   return ut;
 }
 

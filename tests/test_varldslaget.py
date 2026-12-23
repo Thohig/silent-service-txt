@@ -661,3 +661,31 @@ def test_the_captains_in_unopened_seas_are_told_also_when_the_lobbys_file_is_gon
     ws = WorldState(tmp_path, WORLD_AREAS)
     assert ws.number == 2 and ws.last["skal"] == "krigsslut" and ws.last["epok"] == 1
     assert ws.why(owner(gone)) == "krigsslut" and ws.why(owner(both)) is None
+
+
+def test_the_world_that_ends_while_it_is_recovered_is_the_last_one(tmp_path):
+    w = World(tmp_path, "norska")
+    w.step("norska", END_W), w.sync()
+    w.close("norska")
+    w.open("norska")
+    _, key = w.enter("norska", 1)
+    w.seas["norska"].leave(1)
+    w.step("norska", END_W + 60)                                    # lobbyn hann aldrig höra det
+    w.close("norska")
+    (tmp_path / FILE).unlink(missing_ok=True)
+    ws = WorldState(tmp_path, WORLD_AREAS)
+    assert ws.number == 3 and ws.last == {"epok": 2, "skal": "krigsslut", "datum": "4 november"}
+    assert ws.why(owner(key)) == "krigsslut"
+
+
+@pytest.mark.parametrize("old", [True, False])
+def test_a_boat_that_came_in_while_the_world_ended_goes_with_it(tmp_path, monkeypatch, old):
+    from server.app import Server
+    srv, h = Server(data=tmp_path), owner(new_key())
+    srv.world.last = {"epok": 1, "skal": "krigsslut", "datum": "4 november"}
+    srv.world.former = {} if old else {h: "krigsslut"}
+    srv.crossings.posts["x1"] = {"id": "x1", "owner": h, "bag": {"to": "clyde", "name": "B-4"}, "left": 0, "due": 0}
+    monkeypatch.setattr(srv.areas, "in_old_world", lambda key: old and key == "clyde")
+    srv._arrived("x1")
+    assert srv.world.why(h) == ("krigsslut" if old else None) and "x1" not in srv.crossings.posts
+    assert srv._world_number("clyde") == srv.world.number - old and srv._world_number("kola") is None

@@ -279,7 +279,7 @@ export class Klient {
   /** Spelaren har en båt i ett annat hav (H2): menyn frågar en gång om han lämnar den. `lamnat`: haven han redan svarat om
    * (den som har båtar i flera frågas om en i taget). */
   private lamnaBaten(area: string, har: HarBat, lamnat: string[]): void {
-    sparaBat(this.m.forvaring, this.m.adress, { omrade: har.omrade, bat: har.bat, nar: "", slut: null, epok: null,
+    sparaBat(this.m.forvaring, this.m.adress, { omrade: har.omrade, bat: har.bat, nar: "", slut: null, epok: har.epok ?? null,
       ...(har.pavag ? { pavag: true } : {}) });
     this.start();
     const meny = this.menyn!;

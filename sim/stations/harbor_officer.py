@@ -27,6 +27,7 @@ from ..crew import Role
 from ..crisis_story import FACTS, FOXTROTS, facts_for
 from ..events import Boarded, OrderIssued
 from ..orders import CommandSpec, DeclineSuggestion, Order, Quit, Unknown
+from ..overfart import AREA_NAMES
 from ..russian import ru
 from .base import Station
 from .engineering import EmergencyBlow
@@ -341,7 +342,9 @@ class HarborOfficer(Station):
     def _story(self) -> dict:
         sc = self.game.scenario
         day = day_now(self.order_day, self.game.start_clock, self.now)
-        return {"boat": sc.boat_name, "day": day, "facts": facts_for(day), "area": sc.area_name, "at_war": sc.at_war,
+        k = self.game.knowledge
+        onward = "hem" if self.game.recalled() else k.transfer      # ordern gällde redan när vi gick in (V2)
+        return {"onward": onward, "boat": sc.boat_name, "day": day, "facts": facts_for(day), "area": sc.area_name, "at_war": sc.at_war,
                 "no_nuclear": sc.nuclear_order == "forbidden",
                 "exercise": "övning" in self.game.knowledge.order_tasks}
 
@@ -429,8 +432,12 @@ def _quay(d: dict) -> str:
 
 def _patrol(d: dict) -> str:
     war = ("Ordern säger krig." if d["at_war"] else "Ordern säger fred: vapen bara i självförsvar.")
-    return (f"Kapten, starpom. Genomgång inför patrullen, {_dated(d['day'])}. {_facts(d)} {war} "
-            f"{'Kärnvapen får inte användas. ' if d['no_nuclear'] else ''}Vi patrullerar {d['area']} tills staben kallar hem oss.")
+    to = d.get("onward")
+    what = ("Patrullen är slut: staben har kallat hem oss." if to == "hem"
+            else f"Patrullen här är slut: staben skickar oss vidare till {AREA_NAMES[to]}." if to
+            else f"Vi patrullerar {d['area']} tills staben kallar hem oss.")
+    return (f"Kapten, starpom. Genomgång{'' if to else ' inför patrullen'}, {_dated(d['day'])}. {_facts(d)} {war} "
+            f"{'Kärnvapen får inte användas. ' if d['no_nuclear'] else ''}{what}")
 
 
 PHRASES = {

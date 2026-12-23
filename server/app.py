@@ -102,10 +102,11 @@ class HasBoat(LobbyError):
     """Spelaren har redan en båt i ett annat hav (H2). Klienten frågar honom en gång, och går in igen med `lamna`: området
     han lämnar den i, och de han svarat om förut."""
 
-    def __init__(self, area: str, name: str, crossing: bool) -> None:
+    def __init__(self, area: str, name: str, crossing: bool, epoch: int | None = None) -> None:
+        """epoch: världen båten är i (V2): menyn minns den, och ser när den världen slutat. None: ett hav för sig."""
         super().__init__(f"ni har redan en båt i {AREA_NAMES.get(area, area)}: {name}"
                          + (", på väg dit" if crossing else ""))
-        self.has = {"omrade": area, "bat": name, "pavag": crossing}
+        self.has = {"omrade": area, "bat": name, "pavag": crossing, **({"epok": epoch} if epoch is not None else {})}
 
 
 class LostPlace(LobbyError):
@@ -476,9 +477,13 @@ class Server:
         out = []
         for k in world_areas():
             if k != key and (name := await self.areas.boat_of(k, me)) is not None:
-                out.append(HasBoat(k, name, False))
-        out += [HasBoat(p["bag"]["to"], p["bag"]["name"], True) for p in self.crossings.of(me) if p["bag"]["to"] != key]
+                out.append(HasBoat(k, name, False, self._world_number(k)))
+        out += [HasBoat(p["bag"]["to"], p["bag"]["name"], True, self.world.number) for p in self.crossings.of(me) if p["bag"]["to"] != key]
         return out
+
+    def _world_number(self, key: str) -> int | None:
+        """Världen som en båt i havet hör till: den förra medan kaptenerna där spelar klart. Hamnen är ingen del av den."""
+        return None if key not in self.world.areas else self.world.number - self.areas.in_old_world(key)
 
     async def _lost_place(self, me: str, key: str, elsewhere: list[HasBoat]) -> None:
         """Har spelarens plats gått till en annan medan han var borta (7.10) får han veta det i stället för en ny båt. Har han
@@ -598,7 +603,10 @@ class Server:
 
     def _arrived(self, id: str) -> None:
         if (post := self.crossings.posts.get(id)) is not None:
-            self.world.told(post["owner"])          # båten finns kvar, fast världen den lämnade är slut (V1)
+            if self.areas.in_old_world(post["bag"]["to"]):      # världen slutade medan havet lästes in: båten går med den
+                self.world.lost(post["owner"])
+            else:
+                self.world.told(post["owner"])      # båten finns kvar, fast världen den lämnade är slut (V1)
         self.crossings.arrived(id)
         for c, (crossing, key, me, leaves) in list(self._leaving.items()):
             if crossing == id:

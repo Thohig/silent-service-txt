@@ -221,12 +221,14 @@ class WorldState:
         """Haven som inte öppnats i den här världen än hör till en som är slut: deras kaptener får beskedet, också de som
         kanske redan fått det (det går inte att veta), men inte den som har en båt i den här världen."""
         mine = [s for s in summaries.values() if s["epoch"] == number]
-        self.last = next((s["forra"] for s in mine if _last_ok(s.get("forra"))), None)
+        last = next((s["forra"] for s in mine if _last_ok(s.get("forra"))), None)
+        if self.number == number:                   # annars slutade också den världen nu (`_recover`), och `last` är den
+            self.last = last
         old = {k: s for k, s in summaries.items() if s["epoch"] != number}
         if not old:
             return
         here = {h for s in mine for h in _owners(s)} | self._collect_posts()
-        why = self.last["skal"] if self.last is not None else WAR_END if all(
+        why = last["skal"] if last is not None else WAR_END if all(
             s.get("code_epoch") == EPOCH for s in old.values()) else DEPLOYED
         self._former(why, old, here)
 
@@ -451,6 +453,12 @@ class WorldState:
 
     def told(self, h: str) -> None:
         if self.former.pop(h, None) is not None:
+            self._saved()
+
+    def lost(self, h: str) -> None:
+        """Spelarens båt gick in i ett hav ur världen som just slutat (`app.Server._arrived`): han får veta det sedan."""
+        if self.last is not None and h not in self.former:
+            self.former[h] = self.last["skal"]
             self._saved()
 
     def status(self) -> dict[str, Any]:

@@ -15,6 +15,8 @@ visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/READM
 - **Sonar:** en avlägsen pingare som blivit starkare sägs en gång, också när bäringarna spretar.
 - **Menyn** lovar ingen båt i ett hav som spelar klart den förra världen, och säger inte att en båt i en värld som slutat ligger kvar.
   Fjärrskrivaren visar inte krisen innan den kommit.
+- **Starpoms genomgång** säger att vi är hemkallade, eller skickade vidare, när ordern redan gällde. En vanlig genomresa får ordern vidare
+  vid sambandstillfället som förut. Går en båt in i ett hav just när världen slutar får kaptenen veta det sedan.
 - **Var:** `server/varldslaget.py`, `server/omrade.py`, `campaign.WorldTheatre.standing_orders`, `inpassering.HOME_S`,
   `sim/epok.py`, `sonar_room.py`, `meny.ts`, `menytext.ts`. `sparprov.py` prövar nu okvitterade överfarter i en värld som börjar om.
 

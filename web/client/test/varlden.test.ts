@@ -99,6 +99,18 @@ describe("världens rader i beskrivningen", () => {
     expect(rader).not.toContain("ledig båt");
     expect(omradesRader("karibien", { ...lage({ kaptener: 2, gammal_varld: true }), varlden }, 3, true).at(-1))
       .toContain("Er båt är med tills dess");
+    // båten har slutat: ingen ny där
+    const slut: Senast = { omrade: "karibien", bat: "B-59", nar: "", slut: "Sänkt." };
+    const nej = omradesRader("karibien", { ...lage({ kaptener: 2, gammal_varld: true }), varlden }, 3, true, slut).join(" ");
+    expect(nej).toContain("Välj ett annat hav så länge.");
+    expect(nej).not.toContain("Ni får en ny båt");
+    expect(nej).not.toContain("Er båt är med");
+    // slutrapportens kvart: bara det ena beskedet
+    const kvart = omradesRader("karibien",
+      { ...lage({ kaptener: 2, gammal_varld: true, borjar_om: "havet", borjar_om_kl: 1000 }), varlden }, 3, true).join(" ");
+    expect(kvart).toContain("börjar om senast kl");
+    expect(kvart).not.toContain("spelar klart");
+    expect(kvart).toContain("ni ser slutet när ni går in");
   });
 
   it("en spelare med nyckel men utan sparad epok (in före 5.6, eller ett läge utan epok) får inget löfte om en ledig båt", () => {
@@ -350,14 +362,14 @@ describe("epoken och läget", () => {
         sockets.push(s);
         return s as unknown as WebSocket;
       } });
-    const nej = JSON.stringify({ error: "ni har redan en båt i Firth of Clyde: B-59", har: { omrade: "clyde", bat: "B-59", pavag: false } });
+    const nej = JSON.stringify({ error: "ni har redan en båt i Firth of Clyde: B-59", har: { omrade: "clyde", bat: "B-59", pavag: false, epok: 7 } });
     k.varlden("karibien");
     sockets[0]!.onopen?.();
     expect(sockets[0]!.skickat[0]).toMatchObject({ area: "karibien", erbjud: ["rundtur", "manöverprov"] });
     sockets[0]!.onmessage?.({ data: nej });
     const sida = k.menyn!.sida!;
     expect(sida.el.textContent).toContain("Lämna B-59?");
-    expect(senasteBat(minne, S)).toMatchObject({ omrade: "clyde", bat: "B-59", slut: null });
+    expect(senasteBat(minne, S)).toMatchObject({ omrade: "clyde", bat: "B-59", slut: null, epok: 7 });
     const knappar = [...sida.el.querySelectorAll("button")];
     expect(knappar.map((b) => b.textContent)).toEqual(["Fortsätt i Firth of Clyde", "Lämna båten och gå in i Karibien", "Tillbaka till menyn"]);
     knappar[1]!.click();

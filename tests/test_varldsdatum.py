@@ -528,8 +528,12 @@ def test_the_order_that_stood_is_given_at_once_after_a_rebuilding_with_time_to_o
     g = _boat(b, owner(player))
     left = g.world.boat_patrol_end(g.boat.id) - g.now
     assert left >= 12 * H
-    texts = _telegrams(g)
+    reports = _reports(g, 60)
+    texts = [r.data["text"] for r in reports if r.type == "radio.message"]
     assert len(texts) == 1
+    brief = next(r.text for r in reports if r.type == "brief.patrol")
+    assert "tills staben kallar hem oss" not in brief                       # genomgången säger inte emot telegrammet
+    assert ("har kallat hem oss" if order == "recall" else "vidare till Firth of Clyde") in brief
     if order == "recall":
         assert g.recalled() and g.boat.id in g.world.mission["recalled_boats"] and "ÅTERVÄND" in texts[0]
     else:
@@ -544,6 +548,22 @@ def test_a_boat_that_goes_in_when_the_world_is_ending_is_called_home_at_once(tmp
     _, player = w.enter("karibien", 1)
     g = _boat(a, owner(player))
     assert any("ÅTERVÄND" in t for t in _telegrams(g)) and g.boat.id in g.world.mission["recalled_boats"]
+
+
+@pytest.mark.parametrize("second", range(10))
+def test_an_ordinary_crossing_gets_the_order_onward_at_the_window_whatever_the_second(tmp_path, second):
+    """Staben lägger ordern vidare i kön var tionde sekund: det är ingen order som redan gällde vid inträdet."""
+    w = World2(tmp_path, "norska")
+    w.sea("norska").time = 3600 + second
+    bag = {"from": "clyde", "to": "norska", "mode": "djupt", "hours": 36.0, "detected": False, "seed": 3, "name": "B-59",
+           "hull": 1.0, "health": {}, "cap": {}, "eroded_db": 0.0, "sea_h": 38.0, "fired": 0, "bound": "karibien",
+           "armament": None}
+    _, player = w.enter("norska", 1, crossing={"id": "x1", "bag": bag})
+    g = _boat(w.seas["norska"], owner(player))
+    reports = _reports(g, 60)
+    assert not [r for r in reports if r.type == "radio.message"]
+    assert g.scenario.theatre.assignment(g.boat).transfer is not None       # den ligger i kön
+    assert any("tills staben kallar hem oss" in r.text for r in reports if r.type == "brief.patrol")
 
 
 def test_no_order_stood_nothing_is_sent_before_the_first_window(tmp_path):

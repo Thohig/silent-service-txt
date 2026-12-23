@@ -358,6 +358,7 @@ class Assignment:
     transfer: str | None = None     # området staben skickat båten till (ordern kan ligga i kön)
     used: int = 0                   # torpederna som gått åt före det här området (7.7)
     bound: str | None = None        # målet längre bort: ordern vidare ges i nästa område
+    stands: bool = False            # hemkallelsen eller ordern vidare gällde redan vid inträdet (`standing_orders`)
 
 
 @dataclass
@@ -981,8 +982,9 @@ class WorldTheatre(Theatre):
         a.used = bag["fired"]
         if (to := bag.get("transfer")) is not None:         # havet byggdes om med ordern given (V2): den ges igen
             self._transfer(a, to, a.bound or to)
+            a.stands = True
         elif bag.get("recalled"):                           # och hemkallelsen
-            a.recall_queued = True
+            a.recall_queued = a.stands = True
             a.queue.append("recall")
         if bag.get("detected"):
             self.readiness.rise(world.time, "pejlad")
@@ -1023,12 +1025,15 @@ class WorldTheatre(Theatre):
             self._arrived(world, boat, a, bag)
         if self.world_ending:
             self._world_ends(a)
+            a.stands = True
 
     def standing_orders(self, world: World, boat) -> list[RadioMessage]:
         """Hemkallelsen, eller ordern om ett annat område, som gällde redan när båten gick in (havet byggdes om, eller världen
-        är snart slut): telegrammen genast (`passage.py`), inte vid första sambandstillfället en timme senare."""
+        är snart slut): telegrammen genast (`passage.py`), inte vid första sambandstillfället en timme senare. Avgjort vid inträdet: en
+        order som staben ger efter det (genomresan, `bound`) kommer vid sambandstillfället som alltid."""
         a = self.assignment(boat)
-        return self.deliver(world, boat) if any(i == "recall" or isinstance(i, Transfer) for i in a.queue) else []
+        stands, a.stands = a.stands, False
+        return self.deliver(world, boat) if stands else []
 
     def _judge_for(self, world: World, boat, a: Assignment) -> None:
         """Krigspatrullens avgörande (`Theatre._judge`) för båtens uppgift."""
