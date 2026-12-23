@@ -1,6 +1,7 @@
 """Den gemensamma världen (V1, `server/varldslaget.py`): ett läge i alla fyra haven, spelarnas tippning mellan haven, slutet,
 och att inget räknas två gånger eller försvinner när en process eller lobbyn dör."""
 import asyncio
+import gzip
 import json
 import shutil
 import time
@@ -466,3 +467,20 @@ def test_the_replay_changes_the_phase_at_the_same_time(tmp_path):
     twin = Area("clyde", tmp_path / "tvilling.json.gz", 3, now=0.0, world={**w.ws.message(), "lage": PEACE, "steg": [], "nyheter": []})
     assert twin.room.world_state(rows[-1][4]) and twin.room.games[0].world.epoch == a.room.games[0].world.epoch
     assert not twin.room.world_state(rows[-1][4])
+
+
+def test_a_sea_that_could_not_be_read_tells_its_captains(tmp_path):
+    """Går världen vidare men en ny kod inte kan läsa ett hav vet bara området att det börjat om: kaptenen får veta det där."""
+    ws = WorldState(tmp_path, WORLD_AREAS)
+    path = area_path(tmp_path, "clyde")
+    a = Area("clyde", path, seed=3, now=0.0, world=ws.message())
+    key = new_key()
+    a.enter(1, key)
+    a.leave(1)
+    a.save()
+    for f in (path, *(path.parent / "kopior").glob("*")):
+        f.write_bytes(gzip.compress(gzip.decompress(f.read_bytes()).replace(b"sim.ownship:OwnShip", b"sim.ownship:Borta")))
+    b = Area("clyde", path, seed=4, now=0.0, world=ws.message())
+    assert b.epoch == ws.number and b.why == "driftsattning"
+    frames = b.enter(1, key)
+    assert any('"epoch_end": "driftsattning"' in text for _, _, text in frames)

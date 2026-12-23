@@ -340,7 +340,7 @@ def check_area(root: Path, plan: dict, hours: float) -> dict:
         with contextlib.redirect_stderr(err):
             ws = WorldState(root, old_areas())
             area = Area(key, path, seed=77, now=0.0, world=ws.message())
-            if area.epoch != plan["epok"]:
+            if area.epoch != plan["epok"] or area.why is not None:       # planens hav hade aldrig börjat om
                 _new_epoch(area, ws, plan, fel, varning)
             else:
                 _play(area, plan, hours, fel, varning)

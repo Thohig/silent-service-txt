@@ -448,8 +448,9 @@ class Area:
     def _end_epoch(self, seed: int, epoch: int, former: dict[str, str], owners: list[str | None],
                    why: str, date: str | None = None) -> Room:
         """Epoken `epoch` är slut: arkivet, och kaptenerna (`owners`) får veta det med skälet; i den gemensamma världen säger
-        lobbyn det, var de än går in (`WorldState.why`)."""
-        if self.world is None:
+        lobbyn det, var de än går in (`WorldState.why`). Går världen vidare utan det här havet (filen gick inte att läsa) vet
+        bara området det."""
+        if self.world is None or epoch >= self.world["nummer"]:
             former = {**former, **{o: why for o in owners if o}}
         where = self.store.end_epoch(epoch)
         print(f"{self.key}: epok {epoch} slut ({why}){f', arkiverad i {where}' if where else ''}", file=sys.stderr)
