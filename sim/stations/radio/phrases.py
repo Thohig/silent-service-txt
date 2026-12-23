@@ -214,7 +214,8 @@ PHRASES = {
     "radio.suggest.look": lambda d: "Kapten, radio. Vi är på periskopdjup för lägesrapporten. Föreslår en "
     "rundblick i periskopet innan vi sänder: flyg eller fartyg nära ser vi först.",
     "radio.suggest.leave": lambda d: "Kapten, radio. Rapporten är sänd. Pejlade de oss söker flyget och jagarna "
-    + (f"här först. Djupet är redan beordrat. Föreslår att vi lämnar platsen fortare: fart {d['speed']}."
+    + (f"här först. Föreslår djup {d['depth']}, under isens kölar, innan vi går härifrån." if d.get("ice") else
+       f"här först. Djupet är redan beordrat. Föreslår att vi lämnar platsen fortare: fart {d['speed']}."
        if d.get("ordered") else
        f"här först. Föreslår att vi lämnar platsen{'' if d.get('no_layer') else ' under skiktet'}: djup {d['depth']}, "
        f"fart {d['speed']}." if not d.get("shallow") else
@@ -259,6 +260,22 @@ PHRASES = {
     + (f" Senaste: {d['last']}" if d.get("last") else ""),
 }
 phrases.register(PHRASES)
+
+
+def _ru_leave(d: dict) -> str:
+    """Lämna platsen efter en sändning: djupet och farten."""
+    speed = R.count(d["speed"], R.KNOT)
+    if d.get("ordered"):
+        return f"будут здесь. Глубина уже задана. Предлагаю уйти с места быстрее: ход {speed}."
+    if d["depth"] is None:
+        return f"будут здесь. Глубже перископной здесь нельзя. Предлагаю всё равно уйти с места: ход {speed}."
+    depth = R.count(d["depth"], R.METER)
+    if d.get("ice"):
+        return f"будут здесь. Предлагаю сначала глубину {depth}, ниже килей."
+    if d.get("shallow"):
+        return f"будут здесь. Предлагаю уйти с места, глубже здесь нельзя: глубина {depth}, ход {speed}."
+    return f"будут здесь. Предлагаю уйти с места{'' if d.get('no_layer') else ' под слой скачка'}: глубина {depth}, ход {speed}."
+
 
 RU_PHRASES = {
     "radio.refused": lambda d: f"{R.CAPTAIN}, радист. Выполнить не могу.",
@@ -351,13 +368,7 @@ RU_PHRASES = {
     "radio.suggest.look": lambda d: f"{R.CAPTAIN}, радист. Мы на перископной глубине для донесения. Предлагаю "
     "осмотреться в перископ перед передачей.",
     "radio.suggest.leave": lambda d: f"{R.CAPTAIN}, радист. Донесение передано. Если нас запеленговали, искать "
-    + ("будут здесь. Глубина уже задана. Предлагаю уйти с места быстрее: ход " if d.get("ordered") else
-       f"будут здесь. Предлагаю уйти с места{'' if d.get('no_layer') else ' под слой скачка'}: "
-       f"глубина {R.count(d['depth'], R.METER)}, ход " if not d.get("shallow") else
-       "будут здесь. Глубже перископной здесь нельзя. Предлагаю всё равно уйти с места: ход "
-       if d["depth"] is None else
-       f"будут здесь. Предлагаю уйти с места, глубже здесь нельзя: глубина {R.count(d['depth'], R.METER)}, ход ")
-    + f"{R.count(d['speed'], R.KNOT)}.",
+    + _ru_leave(d),
     "radio.suggest.task_report": lambda d: f"{R.CAPTAIN}, радист. Штаб ждёт "
     f"{TASK_RU.get(d.get('task'), 'курс и скорость отряда')}. Есть решение: {R.contact(d['designation'])}. " + (
         f"Предлагаю передать сейчас, около {R.count(d['seconds'], R.SECOND, "gen")}. Риск пеленгации "

@@ -3,12 +3,16 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
-## 2026-12-23 – 9.5: stöten i isen (Barents uppdrag, tredje granskningen)
+## 2026-12-23 – 9.5: stöten i isen (Barents uppdrag, tredje och fjärde granskningen)
 
-- **En väg för stöten** (`IceMixin._keel_watch`, för `vak` och `sök råk`): ned till 60 m, stilla tills båten är där, sedan vidare. Förut togs samma
-  stöt om hand två gånger (ur öppningen i 6 knop), en andra stöt på väg ned kunde lämna båten stilla, och den kunde gå vidare på 16–47 m.
-- **Uppe vid masterna eller efter ett nej** till djup 60 föreslår navigatören det efter stöten, han dyker inte själv.
-- **"Vi hinner inte"** räknar med farten båten har om den är över 6 knop, och nämner farten som räcker.
+- **Stöten i isen** (`IceMixin._keel_watch`, alla hav med is): navigatören ger aldrig själv en djuporder. Han föreslår djup 60 som larm, likadant i alla
+  lägen, och det som pågick går vidare under kölarna. Kaptenens nej, eget djup och nödblåsning gäller. Förut dök han mot kaptenens djup, och upphävde en
+  nödblåsning.
+- **Isen uppifrån** skriver inte längre över ett djupare beordrat djup.
+- **Ur en råk** föreslås djupet först och farten sedan, till nästa uppgift ("kurs mot posten, turbin, fart 8" i ytläge gav en stöt varje gång), efter
+  rapporten och med `sök råk`. Efter en stöt i isen föreslås inte längre "back 2" eller "fart 5".
+- **Grunt djup under vägen:** farten saktar till 3 knop under 45 m.
+- **"Vi hinner inte"** räknar med den beordrade farten om den är över 6 knop, och nämner farten som räcker.
 - **Platsen i ordern** väljs en gång per sambandstillfälle (stympat och helt telegram lika). Staben söker hela ringen, och finns ingen plats blir det
   ett annat uppdrag i stället för en plats som ligger under båten.
 - **Frasen** om den långa råken: för- eller akterskeppet.

@@ -563,6 +563,12 @@ class RadioStation(ReceptionMixin, SendingMixin, MovesMixin, Station):
             data["shallow"] = True
         elif not self._layer_above(depth):
             data["no_layer"] = True         # under isen: inget skikt att gå under
+        from ..navigation import NavigationStation
+        from ..navigation.common import SAFE_ICE_DEPTH as ICE_DEPTH
+        if depth is not None and depth >= ICE_DEPTH and self.game.station(NavigationStation).ice_first():
+            # uppe i en råk: djupet först, ur den i fart tog vi i iskanten (9.5)
+            self.suggest("leave", "radio.suggest.leave", {**data, "ice": True}, order=f"djup {depth}", cooldown=0)
+            return
         self.suggest("leave", "radio.suggest.leave", data,
                      order=f"fart {kn}" if depth is None else f"djup {depth}, fart {kn}", cooldown=0)
 
