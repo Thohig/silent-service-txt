@@ -6,6 +6,11 @@ och för in det i rätt dokument (CLAUDE.md, `docs/system/`, `kalibrering/README
 
 ## Köra om
 
+- **Referensbilderna efter KN2, KN3 och MV1** (2026-12-23): nya och ändrade på både macOS och Linux. Ändrade: `*-torpedrum` (KN3:s
+  knappar; kuba-kort mörka, konvoj-kort båda). Nya: `konvoj-kort-*-kontakt` (KN2) och `mobil-*` (MV1, 18 bilder). Datorns andra
+  bilder är oförändrade i Actions. macOS: `npm run bilder:uppdatera` på Macen. Linux: artefakten `bilder` ur `tests/ci.py
+  bilder=1` (`referens/linux/` och rapportens nya bilder); molnsessionens nätverk släppte inte fram den.
+
 - **Mobilvyn på en riktig telefon** (MV1, 2026-12-23; provad bara i emulerad telefon): iPhone med Safari och helst en Android med
   Chrome. Tangentbordet mot orderfältet (också med förslagsraden), urtaget och hemstrecket stående och liggande, drag och
   nyp på sjökortet utan att sidan rullar, draget på gyrot, släckt skärm och bytt app i 10 s, 1 min och 10 min mitt i en
