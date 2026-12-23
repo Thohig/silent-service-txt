@@ -17,6 +17,7 @@ Ett tick:
 """
 from __future__ import annotations
 
+import math
 import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, TypeVar
@@ -882,8 +883,16 @@ class Game:
                 continue
             name = next((d for st in self.stations if (d := st.heard_as(r["sid"]))), None)
             tr = self.knowledge.track(name) if name else None
-            r["ombord"] = {"som": name, "klass": tr.classification, "nm": round(tr.solution.range_nm, 2) if tr.solution else None} \
-                if tr is not None else {}
+            r["ombord"] = {"som": name, "klass": tr.classification, **self._plotted(tr)} if tr is not None else {}
+
+    def _plotted(self, tr) -> dict[str, Any]:
+        """Avståndet som plottet visade just nu (`plot.overview_items`): bara ur en minst osäker lösning, framräknad till nu."""
+        sol = tr.solution
+        if sol is None or sol.quality < Quality.OSAKER:
+            return {"nm": None}
+        x, y = self.own_position_estimate()
+        dt = (self.now - sol.t) / 3600.0
+        return {"nm": round(math.hypot(sol.x + sol.state[2] * dt - x, sol.y + sol.state[3] * dt - y), 2), "kval": sol.quality.label}
 
     def outcome_key(self) -> str:
         """Utfallet för den här båten: världens, eller båtens egen del av det (`per_boat`); gäller

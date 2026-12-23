@@ -2,7 +2,7 @@
 
 Sanningslagret antecknar för varje båt när någon fann den, hur och på vilket avstånd, vad båten gjorde just då, och vem
 som sköt (`note`, i `World.mission["facit"]`, rena JSON-värden som sparas med havet). `Game` skriver bredvid vad
-besättningen trodde i samma sekund (`Game._note_beliefs`: beteckningen och plottets avstånd). Vid slutet väljer `build` de
+besättningen trodde i samma sekund (`Game._note_beliefs`: beteckningen, och plottets avstånd om lösningen var minst osäker). Vid slutet väljer `build` de
 tre–fyra händelserna som ledde dit. Kunskapen, stationerna och råden når aldrig det här: bara `Game._end` läser det
 (`tests/test_import_boundaries.py`).
 
@@ -179,18 +179,17 @@ def _belief(r: Row, said_of: set[str], heard: set[str]) -> str:
             return ""
         said_of.add(r["sid"])
         return "Hördes aldrig ombord dittills."
-    if r["sid"] in heard and b.get("nm") is None:
-        return ""
-    if r["sid"] in heard and b.get("nm") is not None and "nm" in r:
-        return f"Plottet sa {nm(b['nm'])} sjömil, sant {nm(r['nm'])}."
+    # ett avstånd bara om besättningen hade ett (minst osäker lösning); anteckningar utan kvalitet är från före den regeln
+    had = b["nm"] if b.get("nm") is not None and b.get("kval") else None
+    plot = f"Plottet sa {nm(had)} sjömil ({b['kval']} lösning)" if had is not None else ""
+    if r["sid"] in heard:
+        return f"{plot}, sant {nm(r['nm'])}." if plot and "nm" in r else ""
     said_of.add(r["sid"])
     heard.add(r["sid"])
     said = f"Ombord var det {b['som']}, {b['klass']}"
-    if b.get("nm") is None:
+    if not plot:
         return f"{said}. Avståndet var okänt."
-    if "nm" in r:
-        return f"{said}. Plottet sa {nm(b['nm'])} sjömil, sant {nm(r['nm'])}."
-    return f"{said}, på {nm(b['nm'])} sjömil enligt plottet."
+    return f"{said}. {plot}, sant {nm(r['nm'])}." if "nm" in r else f"{said}. {plot}."
 
 
 def _text(r: Row, boat: str, known: set[str]) -> str:
@@ -274,7 +273,28 @@ def _closest(rows: list[Row]) -> list[Row]:
     return [min(near, key=lambda r: r.get("narmast", r["nm"]))] if near else _finds(rows)[-1:]
 
 
-OWN_ENDS = ("neutral_sunk", "peace_broken", "peace_shot", "own_boat_sunk", "nuclear", "sank", "duel")
+OWN_ENDS = ("neutral_sunk", "peace_broken", "peace_shot", "own_boat_sunk", "nuclear", "sank", "duel_won")
+# de goda sluten: bara de säger "Fienden fann er aldrig". `patrol_end` är ett gott slut i världen, men i scenarierna är tiden ute
+GOOD_ENDS = ("epoch_over", "patrol_done", "escaped", "shaken", "station_reached", "convoy_attacked", "reported", "recorded",
+             "clyde_done", "recon_done", "photo_taken", "training_done", "trial_done")
+# de andra: det som avgjorde, i ord
+WHY = {
+    "report_missed": "Sambandstillfället stängde innan rapporten var sänd.",
+    "record_missed": "Polarisbåten gick förbi innan bandet var klart.",
+    "convoy_missed": "Konvojen gick förbi utan att ett konvojfartyg sänkts.",
+    "dived_in_fjord": "Båten dök i fjorden, mot ordern.",
+    "duel_lost": "Den andra båtens övningstorped gick under er.",
+    "forced": "Båten låg i ytläge med fienden intill.",
+    "patrol_end": "Tiden var ute innan uppdraget var löst.",
+}
+
+
+def _failed(rows: list[Row], key: str) -> list[Row]:
+    """Uppdraget misslyckades: grundstötningen, annars det vi själva sköt och när de senast hade oss."""
+    if key == "grounded":
+        return [r for r in rows if r["vad"] == "grund"][-1:]
+    last = max(_finds(rows), key=lambda r: r["sist"], default=None)
+    return [*_own(rows)[-(MOST - 1):], *([last] if last is not None else [])]
 
 
 def _area_part(world: World, boat) -> str:
@@ -309,9 +329,12 @@ def build(world: World, boat, name: str, key: str, cause: str | None, area: str,
         out["sista"] = last_seconds(world, boat, cause or "")
     elif key in OWN_ENDS:
         chosen = _own(rows)
+    elif key in GOOD_ENDS or key == "patrol_end" and world.epoch is not None:
+        chosen = [*[r for r in rows if r["vad"] == "sänkte"][-2:], *_closest(rows)]
+        out["ledde"] = list(done) + ([] if _finds(rows) else ["Fienden fann er aldrig."])
     else:
-        chosen = _closest(rows)
-        out["ledde"] = list(done) + ([] if chosen else ["Fienden fann er aldrig."])
+        chosen = _failed(rows, key)
+        out["ledde"] = list(done) + ([WHY[key]] if key in WHY else [])
     known: set[str] = set()
     said_of: set[str] = set()
     heard: set[str] = set()

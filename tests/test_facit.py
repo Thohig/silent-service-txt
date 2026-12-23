@@ -3,6 +3,7 @@ vad som ledde dit, i klarspråk, utan id:n och utan var någon annan är nu."""
 import json
 import random
 import re
+from types import SimpleNamespace
 
 import pytest
 
@@ -11,6 +12,8 @@ from sim.area import AREAS
 from sim.enemy import DestroyerAI
 from sim.events import GameEnded
 from sim.game import Game
+from sim.reports import Quality
+from sim.scenario import build_scenario
 from sim.scenario.varld import world_patrol_room
 from sim.sea import Sea
 from sim.weapons import MK37, TORPEDO_TYPES, DepthCharge, fire_guns, launch_enemy_torpedo, launch_torpedo
@@ -227,6 +230,77 @@ def test_grounding_is_told_with_the_speed_it_came_in_at():
     facit.note(w, g.boat, "grund", kn=9.4)
     f = facit.build(w, g.boat, "K-7", "lost", "skrovet brast", "Karibien", lambda t: "04.10", [])
     assert "K-7 gick på grund i 9,4 knop" in f["rader"][-1]["text"]
+
+
+# ---------------------------------------------------------------------- det besättningen visste
+@pytest.mark.parametrize("quality,range_told", ((None, False), (Quality.DALIG, False), (Quality.OSAKER, True), (Quality.GOD, True)))
+def test_the_plots_range_is_what_the_plot_showed_and_with_its_quality(quality, range_told, monkeypatch):
+    """Bara en minst osäker lösning gav ett avstånd ombord, och plottet räknade fram den till nu."""
+    w, games, _ = _sea()
+    g = games[0]
+    x, y = g.own_position_estimate()
+    sol = SimpleNamespace(quality=quality, t=g.now - 1800, x=x, y=y + 5.0, state=(0, 0, 0.0, -6.0)) if quality is not None else None
+    monkeypatch.setattr(g.knowledge, "track", lambda name: SimpleNamespace(classification="jagare", solution=sol))
+    monkeypatch.setattr(g.stations[0], "heard_as", lambda sid: "S-1")
+    facit.found(w, g.boat, "eko", SimpleNamespace(id="DD1", kind="destroyer", state=SimpleNamespace(x=g.boat.state.x, y=g.boat.state.y + 1.1)))
+    g._note_beliefs()
+    said = facit.build(w, g.boat, "K-7", "lost", "torpederad", "Karibien", lambda t: "04.10", [])
+    r = facit.rows_of(w, g.boat.id)[-1]
+    text = facit._belief(r, set(), set())
+    assert said is not None and "S-1, jagare" in text
+    if range_told:                                  # 5 nm för en halvtimme sedan, 6 knop mot oss: 2 nm nu
+        assert f"Plottet sa 2,0 sjömil ({quality.label} lösning), sant 1,1." in text
+    else:
+        assert "Avståndet var okänt." in text and "Plottet" not in text and r["ombord"]["nm"] is None
+
+
+def test_a_note_from_before_the_quality_was_kept_says_no_range():
+    r = {"sid": "DD1", "nm": 1.1, "ombord": {"som": "S-1", "klass": "jagare", "nm": 5.4}}
+    assert facit._belief(r, set(), set()).endswith("Avståndet var okänt.") and facit._belief(r, set(), {"DD1"}) == ""
+
+
+# ---------------------------------------------------------------------- sluten i scenarierna
+def _ended(key, outcome, *notes):
+    g = Game(build_scenario(key, random.Random(1)), seed=1, warm_up=False)
+    end = []
+    g.bus.subscribe(GameEnded, end.append)
+    for what, how, more in notes:
+        facit.note(g.world, g.boat, what, how, next(v for v in g.world.contacts if v.is_ship) if more.pop("by", False) else None, **more)
+    g.world.end(outcome)
+    g._end()
+    f = end[0].summary["facit"]
+    return f, " ".join([*f["ledde"], *(r["text"] for r in f["rader"])])
+
+
+@pytest.mark.parametrize("key,outcome,notes,word", [
+    ("clyde", "grounded", [("grund", "", {"kn": 7.0})], "gick på grund i 7 knop"),
+    ("ovning", "dived_in_fjord", [], "dök i fjorden"),
+    ("kuba-kort", "report_missed", [], "innan rapporten var sänd"),
+    ("clyde", "record_missed", [], "innan bandet var klart"),
+    ("konvoj-kort", "convoy_missed", [("eget", "torped", {})], "sköt en torped"),
+    ("konvoj-kort", "patrol_end", [("eget", "torped", {}), ("sänkte", "torped", {"by": True})], "torped träffade"),
+    ("jagad", "patrol_end", [("funnen", "eko", {"by": True})], "fick eko"),
+    ("jagad", "sank", [("eget", "torped", {}), ("sänkte", "torped", {"by": True})], "torped träffade")])
+def test_a_failed_mission_says_what_decided_it(key, outcome, notes, word):
+    f, text = _ended(key, outcome, *notes)
+    assert word in text and "fann er aldrig" not in text, text
+
+
+@pytest.mark.parametrize("key,outcome", [("jagad", "escaped"), ("kuba-kort", "reported"), ("clyde", "clyde_done")])
+def test_only_a_good_end_says_that_they_never_found_the_boat(key, outcome):
+    assert "Fienden fann er aldrig." in _ended(key, outcome)[1]
+    f, text = _ended(key, outcome, ("funnen", "eko", {"by": True}))
+    assert "fann er aldrig" not in text and "fick eko" in text
+
+
+def test_every_outcome_in_the_scenarios_has_its_place():
+    from sim.game import OUTCOME_TEXT
+    from sim.scenario import SCENARIOS
+    keys = set(OUTCOME_TEXT)
+    for name in SCENARIOS:
+        keys |= set(build_scenario(name, random.Random(1)).outcome_text)
+    left = {k for k in keys if not k.endswith("_other")} - {"transferred", "quit", "lost", "grounded"}
+    assert left <= {*facit.OWN_ENDS, *facit.GOOD_ENDS, *facit.WHY}, left
 
 
 @pytest.mark.parametrize("key", ("transferred", "quit"))
