@@ -53,6 +53,11 @@ when you go in. No login: the browser remembers your boat, and if you log out th
 for you. If nobody has been in a sea for eight hours the staff may have moved your boat to the world's current day: the boat is as you
 left it, but the plot and the task start afresh. In a full sea your place can go to another captain once you have been away for more than a day. The world ends a day after the agreement, or a week after a war breaks out, and then a new one starts.
 
+**When a boat is lost or its patrol ends** a notice says where and when, and then what really led to it: who found you, how, at what range and what
+the boat was doing, next to what the crew believed. Then the final report, and a new boat. In the same sea it starts at least 30 nautical miles
+away. The Firth of Clyde and the Barents Sea are too small for that, so they stay closed to you for two hours and the menu says until when; if no other sea
+has room you may go in anyway. If it ended while you were away, the notice waits in the menu.
+
 Headquarters tells you what the other boats have done, never who commands them. When the sea runs slower than you chose, a line says why and for
 whom, and one button asks the others for faster time; a hunted captain is never asked.
 

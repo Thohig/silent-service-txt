@@ -9,7 +9,7 @@ import { hydrofonklang, type Klang } from "./klang";
 import { bakgrund, HYTT_STYRKA, iHytten, type Mal, plottetsFarter } from "./mal";
 import type { Mixer } from "./mixer";
 import { Larmgles } from "./larm";
-import { AVDELNINGSLJUD, type Rum } from "./avdelning";
+import { AVDELNINGSLJUD, type AvdelningsljudNamn, type Rum } from "./avdelning";
 import { bakomSkott, egetIRummet, rummet, Rumsljuden } from "./rum";
 import { type Pinglage, Pinggles, PINGSLAG } from "./pingar";
 import { Transientgles } from "./transienter";
@@ -135,6 +135,11 @@ export class Ljudbord {
     }
     this.halvtimme = halv;
     if (this.pa && s.propulsion !== "electric" && !s.hunted) this.spela(`bells${glas(s.clock)}`, 0, L.klocka_volym);
+  }
+
+  /** De sista sekunderna (vyer/slutet.ts): skrovet, en gång. Havets eget ljud har tystnat. */
+  avdelningsljud(namn: AvdelningsljudNamn): void {
+    this.mixer.spela(AVDELNINGSLJUD[namn].ljud, this.styrka * 0.6, 0, "cue");
   }
 
   private spela(larm: string, pan: number, volym: number, mapp = "larm", fara = false, klang: Klang | null = null): number {

@@ -1587,3 +1587,26 @@ body.rott .ut-scen.gammal-bild { filter: none; }   /* gråtoner bryter det röda
   .mobilspel .avdelningar .knappar.smal .knapppar { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
   .mobilspel .avdelningar .rumsknappar .knappar.smal .knapppar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ---- slutet (SF1, vyer/slutet.ts): de sista sekunderna, beskedet och facit. Alltid mörkt, i båda färgerna ---- */
+.slutblad { position: fixed; inset: 0; z-index: 40; overflow: auto; background: var(--skarm); color: var(--ljus);
+  font: 400 var(--text)/1.6 var(--mono); outline: none; cursor: pointer; display: flex;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.slutblad .blad { margin: auto; width: 100%; max-width: 76ch; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.slutblad .besked { text-align: center; }
+.slutblad .rubrik { font-size: 1.6em; font-weight: 700; line-height: 1.3; }
+.slutblad .orsak { font-weight: 700; }
+.slutblad .sluttext { color: var(--dim); }
+.slutblad .djupet { font-size: 1.6em; text-align: center; color: var(--dim); }
+.slutblad .rosterna { min-height: 14em; }
+.slutblad .slutfot { text-align: center; padding-top: 8px; }
+.slutblad .vidare { min-height: 44px; padding: 6px 20px; background: transparent; color: var(--ljus); border-color: var(--dim); }
+.facit { display: flex; flex-direction: column; gap: 8px; }
+.facit .slutrubrik { font-weight: 700; padding-left: 0; }
+.facit .facitrad { display: grid; grid-template-columns: 6ch minmax(0, 1fr); gap: 1ch; }
+.facit .tid, .facit .trodde { color: var(--blek); }
+.slutblad .facit .tid, .slutblad .facit .trodde { color: var(--dim); }
+.facit .trodde { font-style: italic; }
+.slutrapport .slutknappar { display: flex; gap: 10px; padding: 8px 0 0 2ch; }
+.slutrapport .slutknappar button { min-height: 36px; }
+.mobilspel .slutrapport .slutknappar { display: none; }      /* knapparna står i frågans plats */

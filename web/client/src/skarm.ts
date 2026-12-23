@@ -18,6 +18,7 @@ import { Fjarrskrivare } from "./vyer/fjarrskrivare";
 import { avdelning, AVDELNINGAR, Batremsa, rumFor, type Rumsnamn } from "./vyer/batremsa";
 import { Logg } from "./vyer/logg";
 import { Loggbok } from "./vyer/loggbok";
+import { arFacit, Slutblad } from "./vyer/slutet";
 import { remsa, slutrapport, stampel, telegramNummer } from "./vyer/remsor";
 import { Klickorder } from "./vyer/instrumentorder";
 import { Oversikt } from "./vyer/oversikt";
@@ -84,6 +85,10 @@ export class Spelskarm {
   fjarrljud: ((l: "skriver" | "klar" | "stangd") => void) | null = null;
   /** Efter slutet: Enter på en tom rad går tillbaka till menyn (ui/app.py OVER_PLACEHOLDER). */
   efterSlut: (() => void) | null = null;
+  /** I världen: en ny båt i samma hav (SF1). Går det inte säger menyn varför. */
+  nyBat: (() => void) | null = null;
+  /** De sista sekunderna, beskedet och facit, medan de står framme (vyer/slutet.ts). */
+  slutblad: Slutblad | null = null;
   /** Kaptenen tar befälet (fjärrskrivaren stängs): ensamspelets klocka börjar (LokalAnslutning.befal). */
   befal: (() => void) | null = null;
   /** Vakten före kaptenen är inte klar än (ensamspelet): fjärrskrivarens fot säger det. */
@@ -699,8 +704,32 @@ export class Spelskarm {
     const h = this.spel?.hello;
     this.stangFjarr();                           // ordern är en remsa före донесение, och tidtagaren står
     if (this.vy) this.oppna(null);
-    this.logg.skriv(slutrapport(h?.room ?? "", h?.secret_order ?? "", e.summary));
+    const rapport = slutrapport(h?.room ?? "", h?.secret_order ?? "", e.summary);
+    const vidare = this.slutknappar();
+    if (vidare) rapport.append(vidare);
+    this.logg.skriv(rapport);
     this.visaSlutet();
+    const f = e.summary["facit"];
+    if (!arFacit(f)) return;
+    this.tal.tyst();
+    this.slutblad = new Slutblad(f, String(e.summary["text"] ?? ""), () => {
+      this.slutblad = null;
+      this.fokus();
+    }, (namn) => this.ljudbord?.avdelningsljud(namn));
+    this.el.append(this.slutblad.el);
+    this.slutblad.fokus();
+  }
+
+  /** Under slutrapporten: en ny båt (i världen) och menyn. */
+  private slutknappar(): HTMLElement | null {
+    const knapp = (ord: string, gor: () => void) => {
+      const b = el("button", "", ord);
+      b.type = "button";
+      b.addEventListener("click", gor);
+      return b;
+    };
+    const ut = [this.nyBat && knapp("Ny båt", this.nyBat), this.efterSlut && knapp("Till menyn", this.efterSlut)].filter((b) => b !== null);
+    return ut.length ? el("div", "slutknappar", ...ut) : null;
   }
 
   /** Slutrapporten framme, och vägen tillbaka till menyn. */

@@ -3,6 +3,20 @@
 Vad som ändrats, nyast först: vad det betyder i spel, var det bor i koden och vad kalibreringen
 visade. Systemen i detalj står i `docs/system/`, siffrorna i `kalibrering/README.md`.
 
+## 2026-12-23 – SF1: slutet, och en ny båt efter det
+
+- **I spel:** förloras båten hörs de sista sekunderna: avdelningarna rapporterar och tystnar en efter en medan djupet ökar (Enter eller ett tryck
+  hoppar över). Sedan beskedet för sig på en mörk skärm, och **vad som ledde dit ur facit**: vem som hörde båten, hur, när och på vilket avstånd, vad
+  båten gjorde då, och bredvid vad besättningen trodde ("Plottet sa 4,0 sjömil, sant 1,5"). Alla slags slut har beskedet och facit, också de goda.
+  Därefter slutrapporten som förut, med knapparna Ny båt (i världen) och Till menyn.
+- **Rätt orsak:** en båt vars skrov brast av en sjunkbomb är nu "sänkt av sjunkbomber" i slutrapporten, inte bara "skrovet brast".
+- **Utloggad när båten slutade:** beskedet och facit möter kaptenen i menyn när hen kommer tillbaka, en gång, i alla hav (förut bara i passen).
+- **En ny båt** i samma hav börjar minst 30 nm från platsen där den förra slutade. Clyde och packisen är för små: de är stängda för kaptenen i två
+  timmar (verklig tid), och menyn säger varför och till när. Är inget annat hav öppet eller ledigt får hen gå in ändå, så långt bort som möjligt.
+- **Var:** `sim/facit.py` (anteckningarna och orden, sanning), `server/nybat.py` (reglerna, `slut.json`), `sim/entry.py` (`AVOID_NM`), `web/client/src/vyer/slutet.ts`.
+- **Rättat på vägen:** områdets sparfil med KM1:s tredje räknare gick inte att läsa igen, så havet hade börjat om vid nästa omstart. Aldrig utlagt.
+- **Kontroller:** fingeravtrycket är oförändrat. **Tester:** `tests/test_facit.py`, `tests/test_nybat.py`, `web/client/test/slutet.test.ts`, `e2e/slutet*.spec.ts`.
+
 ## 2026-12-23 – KM4: tiden i ett delat hav
 
 - **I spel:** går havet långsammare än kaptenen valt säger en rad varför och för vem ("B-59 är jagad. Tiden går i 1×."), aldrig var båten är.

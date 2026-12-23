@@ -228,3 +228,17 @@ def test_a_scenario_without_an_epoch_has_no_news():
     sc.theatre._solved(sc.world, "OWN", "rapporterad")
     sc.theatre._note_deeds(sc.world)
     assert not sc.theatre.deeds and CRISIS_W
+
+
+def test_a_sea_with_news_for_the_lobby_opens_again(tmp_path):
+    """Sparfilen med ett kamratbesked: läsbar för den här versionen (förut lades havet undan) och för den förra."""
+    from server.omrade import Area, area_path
+    path = area_path(tmp_path, "karibien")
+    a = Area("karibien", path, seed=5, now=0.0)
+    a.reports.append({"id": "ab", "slag": "kamrat", "i": 0, "t": 10, "bat": "B-59", "vad": TASK, "fartyg": "", "rev": 1, "kvitt": 0})
+    a.counted = [0, 0, 1]
+    a.save()
+    old = a.to_state()
+    assert old["handelser"] == {"rader": [], "raknade": [0, 0]}         # formen den förra versionen kräver
+    b = Area("karibien", path, seed=5, now=0.0)
+    assert b.epoch == a.epoch and b.reports == a.reports and b.counted == [0, 0, 1]

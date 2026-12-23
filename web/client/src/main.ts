@@ -1,4 +1,6 @@
 // K-114 i webbläsaren (M1, M6). Startpunkten: menyn, sedan spelet över servern (flerspel) eller i en worker (ensam).
+import { arFacit, Slutblad } from "./vyer/slutet";
+import { MENY } from "./menytext";
 import { inbyggdServer, omradenAdress, serverAdress } from "./adress";
 import { Anslutning, type Forvaring, iOmradet, type Lyssnare, NYCKEL, sparadEpok, sparadPlats, spelarNyckel } from "./anslutning";
 import { el } from "./dom";
@@ -298,6 +300,10 @@ export class Klient {
   private platsenBorta(plats: Borta, text: string): void {
     sparaBat(this.m.forvaring, this.m.adress, { omrade: plats.omrade, bat: plats.bat, nar: "", slut: plats.slut ?? PLATSEN_BORTA });
     this.start(`${text.charAt(0).toUpperCase()}${text.slice(1)}. Välj hav, så får ni en ny båt.`);
+    if (!arFacit(plats.facit)) return;             // båten slutade medan han var borta (SF1): beskedet först, en gång, utan de sista sekunderna
+    const blad = new Slutblad({ ...plats.facit, sista: [] }, `${plats.bat} ${plats.slut}`, () => {}, null, "Till menyn");
+    this.root.append(blad.el);
+    blad.fokus();
   }
 
   /** Staben har omplacerat spelaren (planens A4): menyn säger varifrån och när han får komma tillbaka. */
@@ -334,6 +340,11 @@ export class Klient {
         if (v.oppning.op === "enter") {
           const omrade = v.oppning.area;
           this.skarm.vidSlut = () => this.minnsBaten(a.spel, omrade);       // också om fliken stängs här
+          const hav = spel.hello?.area ?? omrade;
+          if (!MENY.passen.some((p) => p.nyckel === hav)) this.skarm.nyBat = () => {     // SF1: samma hav igen; säger servern nej står
+            lamna();                                                                    // det i menyn. Ett pass väljer ingen
+            this.varlden(hav);
+          };
           this.skarm.vidErbjudet = (vad) => harErbjudits(this.m.forvaring, this.m.adress, vad);
         }
         // planens A3: en tangent eller ett klick är närvaro i världen (servern lämnar befälet åt starpom efter 20 min utan)

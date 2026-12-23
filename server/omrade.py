@@ -480,7 +480,7 @@ class Area:
         self.epoch, self.former, self.why = state["epoch"], dict(state["former"]), state["why"]
         self.last, self.captains = state["forra"], dict(state["kaptener"])
         self._crossings(state)
-        self.reports = [dict(r) for r in state["handelser"]["rader"]]
+        self.reports = [dict(r) for r in [*state["handelser"]["rader"], *(state.get("kamrater") or [])]]
         self.moves.load(state.get("omplaceringar"))
 
     # ------------------------------------------------------------------ på världens dag (V2)
@@ -1326,7 +1326,9 @@ class Area:
                 "posts": list(self.posts.values()), "arrived": self.arrived, "fransagna": list(self.taken.values()), "slut_sagda": sorted(self._end_told),
                 "epoch": self.epoch, "code_epoch": EPOCH, "former": self.former, "why": self.why,
                 "omplaceringar": self.moves.state(), "forra": self.last,
-                "handelser": {"rader": self.reports, "raknade": self.counted[:2]}, "raknade_bragder": self.counted[2],     # KM1, för sig: förra versionen läser filen
+                "handelser": {"rader": [r for r in self.reports if r["slag"] != "kamrat"], "raknade": self.counted[:2]},
+                # KM1, för sig: också den förra versionen läser filen
+                "kamrater": [r for r in self.reports if r["slag"] == "kamrat"], "raknade_bragder": self.counted[2],
                 "kaptener": self.captains, "start": self._start(), "start_klocka": self._start_clock(), "skyttar": self.watch.shooters(),
                 "seats": [{"owner": o, "seen": self.last_seen(s.n, now), "claimed": s.claimed, "starpom": s.starpom,
                            "starpom_t": s.starpom_t} for s, o in zip(room.seats, self.owners)]}
@@ -1497,12 +1499,17 @@ def _check(state: dict) -> None:
         raise bad("forra")
     if not isinstance(state.get("kaptener"), dict) or not all(isinstance(w, str) for w in state["kaptener"].values()):
         raise bad("kaptener")
+    def rows(value, *kinds: str) -> bool:
+        return isinstance(value, list) and all(
+            isinstance(r, dict) and isinstance(r.get("id"), str) and r.get("slag") in kinds
+            and all(isinstance(r.get(k), int) for k in ("i", "t", "rev", "kvitt")) for r in value)
+
     told = state.get("handelser")
     if not isinstance(told, dict) or not isinstance(told.get("raknade"), list) or len(told["raknade"]) != 2 or \
-            not all(isinstance(n, int) for n in told["raknade"]) or not isinstance(told.get("rader"), list) or not all(
-            isinstance(r, dict) and isinstance(r.get("id"), str) and r.get("slag") in ("skott", "lugn")
-            and all(isinstance(r.get(k), int) for k in ("i", "t", "rev", "kvitt")) for r in told["rader"]):
+            not all(isinstance(n, int) for n in told["raknade"]) or not rows(told.get("rader"), "skott", "lugn"):
         raise bad("handelser")
+    if not rows(state.get("kamrater", []), "kamrat") or not isinstance(state.get("raknade_bragder", 0), int):      # får saknas (KM1)
+        raise bad("kamrater")
     shooters = state.get("skyttar") or {}           # får saknas (före 2026-12-22)
     if not isinstance(shooters, dict) or not all(
             isinstance(s, dict) and isinstance(s.get("bat"), int) and isinstance(s.get("spelare"), str)

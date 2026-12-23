@@ -2,6 +2,7 @@
 // (ui/telegram.py): rubriken på rött fält med ryskan till vänster och svenskan till höger, texten under som
 // maskinskrivet papper. Stäben, stämplarna och stämpeln per scenario och rum står i ord.json (web/exportera.py);
 // test/loggbok.test.ts prövar texterna mot terminalens i fixturen.
+import { arFacit, facitrader } from "./slutet";
 import ORD from "../ord.json";
 import { el } from "../dom";
 import { heltal, nm } from "../format";
@@ -161,6 +162,7 @@ export function slutrader(s: Sammanfattning): Rad[] {
 export function slutrapport(nyckel: string, order: string, s: Sammanfattning): HTMLElement {
   const tabell = (rader: Rad[], cls = "") => el("table", cls, ...rader.map(([a, b]) => el("tr", "", el("th", "", `${a}:`), el("td", "", b))));
   const del = el("div", "slutrapport", donesenie(nyckel, order), el("div", "slutlinje"));
+  if (arFacit(s["facit"])) del.append(facitrader(s["facit"]));         // vad som ledde dit (SF1)
   const berattelse = s["story"] as string[] | undefined;            // starpoms patrullrapport (B1)
   const vem = s["outcome"] === "lost" ? "Ur loggboken" : "Starpoms rapport";
   if (berattelse?.length) del.append(el("div", "patrullrapport", `${vem}: ${berattelse.join(" ")}`));

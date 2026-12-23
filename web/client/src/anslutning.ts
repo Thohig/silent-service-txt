@@ -40,6 +40,7 @@ const SLUTGILTIGA = [
   // planens A3: hemkallad efter en sänkt egen båt (server/app.py recalled_text), och en kapten som inte rört något på
   // 20 minuter (server/omrade.py IDLE_LEFT): båten väntar, men klienten går inte in igen av sig själv
   "hemkallad till Poljarnyj", "ingen order och ingen tangent",
+  "er förra båt slutade nyss",                                   // SF1: havet är stängt en stund (server/app.py ClosedAfterEnd)
   "epoken är slut",                                             // 7.8: världen börjar om (server/omrade.py SEA_OVER, SEA_ENDING)
 ];
 /** Skälet när området stänger efter en överfart (server/app.py SAILED). */

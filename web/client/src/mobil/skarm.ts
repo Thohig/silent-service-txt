@@ -293,7 +293,9 @@ export class Mobilskarm extends Spelskarm {
     this.byt("laget");
     this.nyOrder(null);
     const tillbaka = this.efterSlut;
-    this.fraga.satt("slut", "slut", () => ruta("slut", null, M.slut, tillbaka ? [{ text: M.till_menyn, gor: tillbaka, ja: true }] : []));
+    this.fraga.satt("slut", "slut", () => ruta("slut", null, M.slut, [
+      ...(this.nyBat ? [{ text: "Ny båt", gor: this.nyBat, ja: true }] : []),
+      ...(tillbaka ? [{ text: M.till_menyn, gor: tillbaka, ja: !this.nyBat }] : [])]));
   }
 
   // --- telefonens egna delar ----------------------------------------------------------------

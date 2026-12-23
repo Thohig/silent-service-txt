@@ -34,6 +34,9 @@ först och klienten under "I klienten".
   rad ur `Report.data`, ordern skrivs först ut på fjärrskrivaren (Enter, Esc, Tab eller en order stänger, inte när en
   sparad båt tas tillbaka) och slutrapporten är донесение och `ending_rows` sist i loggen, med boken öppen
   (fjärrskrivaren stängs först, så att ordern blir en remsa före). Stämplarna och staberna ur `ord.json loggbok`.
+- **Slutet** i webbklienten (SF1, `web/client/src/vyer/slutet.ts`, dator och mobil): ett mörkt blad över skärmen när slutrapporten har facit. De sista
+  sekunderna (bara förluster på djupt vatten; aldrig rök), beskedet, facit; Enter, mellanslag, Esc eller ett tryck går vidare. Lugn skärm
+  (`prefers-reduced-motion`): allt står på en gång och inget går av sig själv. Den som var borta får bladet i menyn, från beskedet.
 - **Loggen** (`ReportLog` i `ui/widgets.py`, en `RichLog`): `min_width` 20, så raderna bryts efter panelens
   bredd; `RichLog`s standard 78 klippte loggen i fönster upp till ~100 kolumner (80×24: ord saknades).
   En rapport med färdiga rader (`data["table"]`, `table_header`) får en tabell under raden; den läses upp bara

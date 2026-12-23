@@ -515,6 +515,10 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   högst ett per tillfälle och tre per dygn. En sänkning är känd när båten sänt en rapport som nämner den, en förlorad båt när den varit
   tyst i 4 h (`SILENT_S`); dessförinnan säger staben inget om den. Lobbyn för dem vidare (`bragder` i ordern `varlden`): namnet, havet, vad.
   Slutrapporten vid epokens slut har raden per båt (`contributions`), där också det orapporterade i det egna havet räknas.
+  *Slutet* (SF1, `sim/facit.py`): sanningslagret antecknar per båt vem som fann den (hur, avstånd, djup, fart, kavitation, mast), sköt på och
+  träffade den, provdjupet, grunden och de egna skotten (`note`, högst 80, samma fynd inom 15 min är ett). Bredvid antecknar `Game` vad plottet
+  trodde i samma sekund. `build` väljer högst fyra händelser efter utfallet: kedjan före en förlust, det egna skottet och målet, eller
+  det närmaste fienden kom. Bara vår båts läge, som havets del; en annan spelares båt nämns med båtens namn.
   *Ett läge i alla haven:* på servern bestämmer lobbyn läget (`server/varldslaget.py`), och epoken är *ledd* (`Epoch.led`): den
   byter bara läge på världens order (`WorldTheatre.world_state`, `Epoch.follow`; genom `Room.world_state`, i rummets journal).
   Utan lobby (testerna, `snabbvarld.py --epok`) avgör epoken själv, med samma regel (`epok.tips`).

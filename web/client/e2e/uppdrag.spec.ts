@@ -83,6 +83,13 @@ test("ett kort uppdrag till slutet: slutrapporten och Enter till menyn", { tag: 
     await page.waitForTimeout(2000);
   }
   await expect(rad).toHaveAttribute("placeholder", /Uppdraget är slut/);
+  const blad = page.locator(".slutblad");         // beskedet och facit (SF1) står över slutrapporten
+  await expect(blad).toContainText("K-114");
+  for (const steg of ["beskedet", "facit"]) {
+    await expect(blad).toHaveAttribute("data-steg", steg);
+    await page.keyboard.press("Enter");
+  }
+  await expect(blad).toHaveCount(0);
   await rad.press("Enter");                       // tillbaka till menyn
   await expect(page.getByRole("option", { name: ORD.meny.omraden[0]!.etikett })).toBeVisible();
   // fröet ur adressen (?seed=) nådde spelet: inställningarna visar det senaste uppdragets frö (hello.seed ur workern),
