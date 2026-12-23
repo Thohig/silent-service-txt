@@ -58,7 +58,7 @@ from websockets.exceptions import ConnectionClosed
 
 from sim.chartfile import valid_name
 from sim.net import Clock, Seat, is_presence, mark_text, order_text
-from sim.overfart import AREA, AREA_NAMES, DEEP, WORLD, hours, leg
+from sim.overfart import AREA, AREA_NAMES, DEEP, PASS_AREAS, WORLD, hours, leg
 from sim.remote import PROTOCOL
 
 from . import granser, handelser
@@ -69,7 +69,7 @@ from .hamnen import ClosedHarbor
 from .hemkallade import BAN_REASON, BAN_S, TWICE, Recalls
 from .overfarter import EDGE_RETRY_S, Crossings
 from .omrade import (HARBOR, HARBOR_CLOSED, IDLE_LEFT, LEFT_BOAT, MONTHS, NO_ANSWER, NO_AREA, ON_ITS_WAY, WORLD_FULL, AreaFull,
-                     AreaProcess, Areas, data_dir, harbor_open, world_areas)
+                     AreaProcess, Areas, all_areas, data_dir, harbor_open, world_areas)
 from .omplacering import HOUR_S
 from .overgivna import Abandoned
 from .sparande import hold_lobby_lock
@@ -191,7 +191,7 @@ class Server:
         self.events = EventLog(Path(root), handelser.LOBBY)
         self.crossings = Crossings(root)            # båtarna på väg mellan områdena (7.7)
         # den gemensamma världen (V1): före haven, för första gången kopierar den undan dem och överfarterna
-        self.world = WorldState(Path(root), [k for k in world_areas() if k != HARBOR], log=self.events.write,
+        self.world = WorldState(Path(root), [k for k in all_areas() if k != HARBOR], log=self.events.write,
                                 crossings=self.crossings)
         self.areas = Areas(root, self._deliver, rng=random.Random(seed), recalled=self._recalled, departed=self._departed, arrived=self._arrived,
                            taken=self._taken, moved=self._moved, barred=lambda h: self.bans.moved_until(h),
@@ -434,7 +434,7 @@ class Server:
         addr: adressens hash (`Guard.address`), net nätets (`Guard.network`, nycklarna per nät). Till processen går bara order som lobbyn läst (`_limit`), skrivna om
         av lobbyn: ett trasigt meddelande stänger anslutningen här och når aldrig området."""
         key = str(first.get("area", ""))
-        if key not in world_areas():
+        if key not in all_areas():
             raise LobbyError(HARBOR_CLOSED if key == HARBOR else NO_AREA)
         player = valid_key(first.get("player"))          # klienten skapar och sparar nyckeln innan den går in
         if player is None:
@@ -486,6 +486,7 @@ class Server:
                 raise LobbyError(str(e)) from None
             if crossing is not None:
                 area = await self._cross(ws, c, key, player, addr, chart, crossing, elsewhere)
+                key = area.key                          # passet kan ha varit fullt (V4)
                 since = time.monotonic()
             assert area is not None
             bucket = self.guard.orders()
@@ -539,7 +540,7 @@ class Server:
         """Spelarens båtar i andra hav än `key`, också de på väg mellan två (dit de är på väg). Högst en, utom när servern
         dog mitt i ett byte eller båtarna är från före H2: då frågas han om en i taget (`lamna` är en lista)."""
         out = []
-        for k in world_areas():
+        for k in all_areas():
             if k != key and (name := await self.areas.boat_of(k, me)) is not None:
                 out.append(HasBoat(k, name, False, self._world_number(k)))
         out += [HasBoat(p["bag"]["to"], p["bag"]["name"], True, self.world.number) for p in self.crossings.of(me) if p["bag"]["to"] != key]
@@ -615,6 +616,8 @@ class Server:
         await self._send(ws, self.crossings.message(crossing))
         await self._pause(ws, self.crossings.left_s(crossing))
         while True:
+            if not self.areas.plays(key) and await self.areas.boat_of(key, owner(player)) is None:
+                key = await self._past(ws, c, crossing)
             try:
                 async with self._chooses(owner(player)):
                     if crossing["id"] not in self.crossings.posts:      # lämnad från en annan flik, eller redan inne
@@ -622,12 +625,28 @@ class Server:
                     area = await self.areas.enter(key, c, player, addr, chart, crossing)
             except AreaFull as e:
                 why = WORLD if str(e) == WORLD_FULL else AREA
+                if why == AREA and key in PASS_AREAS:       # fyra kaptener är inne, och han är ingen av dem
+                    key = await self._past(ws, c, crossing)
+                    continue
                 self.crossings.wait(crossing, why)
                 await self._send(ws, self.crossings.message(crossing, why))
                 await self._pause(ws, EDGE_RETRY_S)
                 continue
             self._entering[c] = (key, player, chart, crossing)
             return area
+
+    async def _past(self, ws: ServerConnection, c: int, crossing: dict) -> str:
+        """Passet tar inte emot båten (V4): starpom tar den igenom, uträknat, och kaptenen är kvar i hytten tills den är framme.
+        Svaret är havet den går till."""
+        self.crossings.past(crossing)
+        key = crossing["bag"]["to"]
+        if c in self._leaving:
+            self._leaving[c] = (self._leaving[c][0], key, *self._leaving[c][2:])
+        if ws in self.who:
+            self.who[ws]["omrade"] = key
+        await self._send(ws, self.crossings.message(crossing))
+        await self._pause(ws, self.crossings.left_s(crossing))
+        return key
 
     async def _pause(self, ws: ServerConnection, seconds: float) -> None:
         """Vänta medan båten är på väg. Det kaptenen skickar under tiden gör inget; stänger han går väntan inte vidare
@@ -683,6 +702,10 @@ class Server:
         if ws is None or entering is None:
             return
         key, player, chart, crossing = entering
+        if key in PASS_AREAS and self.crossings.past(crossing):     # passet är fullt: uträknat, och klienten går in i nästa hav
+            self._area_closed.add(c)
+            await self._sail(ws, self.crossings.message(crossing))
+            return
         self.crossings.wait(crossing, AREA)
         try:
             await self._send(ws, self.crossings.message(crossing, AREA))

@@ -368,6 +368,7 @@ class Assignment:
     transfer: str | None = None     # området staben skickat båten till (ordern kan ligga i kön)
     used: int = 0                   # torpederna som gått åt före det här området (7.7)
     bound: str | None = None        # målet längre bort: ordern vidare ges i nästa område
+    requested: bool = False         # kaptenen har begärt resan: passen på vägen spelas (V4), annars räknar starpom ut dem
     stands: bool = False            # hemkallelsen eller ordern vidare gällde redan vid inträdet: telegrammen genast (`standing_orders`)
     entry: bool = False             # har gått in och ska få sin första uppgift (9.2, `_entry_task`)
     # uppdragen (9.2, `uppdrag.py`): slaget kaptenen begärt ("" vilket som helst), det förra slaget, tiden på posten
@@ -1064,6 +1065,7 @@ class WorldTheatre(TaskingMixin, Theatre):
     def _transfer(self, a: Assignment, step: str, final: str, asked: bool = False) -> None:
         a.transfer, a.recall_queued = step, True        # inget nytt i det här området
         a.bound = final if final != step else None
+        a.requested = a.requested or asked
         if a.task is not None and a.told_t is None:     # inte sänd: ställs in tyst
             self._withdraw(a)
         a.queue.append(Transfer(step, final, asked))
@@ -1071,7 +1073,7 @@ class WorldTheatre(TaskingMixin, Theatre):
     def moved_out(self, boat, to: str) -> None:
         """Staben omplacerar båten till grannen `to` (A4): dess uppgift här är inställd, och inget mer sänds till den."""
         a = self.assignment(boat)
-        a.queue, a.transfer, a.bound, a.recall_queued = [], to, None, True
+        a.queue, a.transfer, a.bound, a.recall_queued, a.requested = [], to, None, True, False
         a.task = a.told_t = None
 
     def _transfer_message(self, item: Transfer) -> RadioMessage:
@@ -1088,6 +1090,7 @@ class WorldTheatre(TaskingMixin, Theatre):
         höjd och en jaktubåt ligger akter om den."""
         a.bound = bag.get("bound")
         a.used = bag["fired"]
+        a.requested = bool(bag.get("requested")) and (a.bound or bag.get("transfer")) is not None
         if (to := bag.get("transfer")) is not None:         # havet byggdes om med ordern given (V2): den ges igen
             self._transfer(a, to, a.bound or to)
             a.stands = True

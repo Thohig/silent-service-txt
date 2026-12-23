@@ -14,7 +14,7 @@ from server.omrade import AREA_FULL, BOATS, HARBOR_ENV, WORLD_AREAS, WORLD_FULL,
 from server.overfarter import Crossings, trip_s
 from server.spelare import new_key, owner
 from sim.goals import TrialGoal
-from sim.overfart import AREA, AREA_NAMES, LEGS, WORLD
+from sim.overfart import AREA, AREA_NAMES, LEGS, WORLD, PASS_AREAS
 from sim.stations.navigation import NavigationStation
 
 ORIGIN = "https://thohig.github.io"
@@ -75,7 +75,7 @@ def _bag(frm="kola", to="norska", name="B-59", **over) -> dict:
 @pytest.mark.parametrize("key", WORLD_AREAS)
 def test_every_sea_is_entered_with_a_new_boat(tmp_path, key):
     """H2: alla fyra haven öppnas direkt, på inträdesplatserna (7.9), utan en överfart."""
-    assert set(WORLD_AREAS) == set(AREA_NAMES) - {"kola"}
+    assert set(WORLD_AREAS) == set(AREA_NAMES) - {"kola"} - set(PASS_AREAS)
     a = _area(tmp_path, key)
     hello = _hello(a.enter(1, new_key()))
     g = a.room.games[a.conns[1].n]

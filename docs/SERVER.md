@@ -120,6 +120,24 @@ skickas två gånger aldrig ger två båtar, och ett känt nummer kvitteras ocks
 han lämnat medan båten är på väg gäller resan, utom när båten väntar på en plats i ett fullt område (`full` i filen): då
 frågar lobbyn om han lämnar den, som för en båt i ett annat hav (H2).
 
+**De spelade passen** (V4, `sim/overfart.py` `PASS_AREAS`): Björnöpassagen (`bjorno`) och Färö-Islandspassagen (`giuk`) är områden med
+egen process och egen fil, men inga hav att välja. Därför finns två listor:
+
+| Lista | Var |
+|---|---|
+| `omrade.all_areas()`: haven och passen | `Area`, `Areas.enter`, `boat_of`, `_elsewhere`, `restart`, `k114-admin`, världens läge, sparprovet |
+| `omrade.world_areas()`: haven | `/k114/omraden`, menyn, omplaceringens mål, provet efter utläggningen |
+
+- **Platser:** `boats_of(key)`, fyra i ett pass och åtta i haven. In kommer bara en båt med en överfart eller den som redan har sin båt där;
+  andra får "det finns inget sådant område att börja i …" (`NOT_HERE`, som klienten inte försöker igen på).
+- **Fullt, eller för lite minne** (tjänsten under 1 GB, `Areas.plays`): lobbyn räknar ut passet på samma nummer (`Crossings.past`) och båten
+  går direkt till nästa hav. Kaptenen är kvar i hytten.
+- **När sista båten lämnat passet kastas det:** nästa gång det öppnas byggs ett nytt på världens datum, med samma kort och ny trafik
+  (`Area._behind`). Numren på överfarterna följer med, så att ingen båt kommer in två gånger. Ligger en båt kvar finns passet kvar, och ligger det
+  efter byggs det om som ett hav (V2) med båten vid kanten den kom in vid.
+- **Klienten** visar "Fortsätt i Björnöpassagen" när spelarens båt är där (`meny.passen` i `ord.json`). En äldre klientsida har inte raden, men väljer
+  spelaren ett hav svarar servern att båten är i passet, och frågan om att lämna den leder dit.
+
 Lobbyn startar en process per område (`server/omrade.py`, `python -m server.omrade NYCKEL FIL FRÖ`) när den första
 båten går in, och ber den spara och stänga när den sista gått; ett område utan båtar är bara en fil i
 `$STATE_DIRECTORY/omraden/` (`StateDirectory=k114`). Lobbyn och processen talar över processens stdin (en JSON-rad per

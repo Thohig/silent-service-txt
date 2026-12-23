@@ -157,10 +157,11 @@ class ReceptionMixin:
             self.game.bus.publish(PositionReported(self.now, name, x, y, sigma, t_pos,
                                                    motion=msg.motion, task="tasks" in msg.flags))
 
-    def relayed(self, msg) -> None:
-        """Ett telegram som ett eget fartyg lämnat vidare (bevakningsfartyget efter provturen, 7.7), utan sambandstid."""
+    def relayed(self, msg, via: str = "mast") -> None:
+        """Ett telegram som ett eget fartyg lämnat vidare (bevakningsfartyget efter provturen, 7.7), utan sambandstid; eller
+        på långvåg i ett pass (`via` "vlf", V4)."""
         self.hq.read_order(msg.flags)
-        self._radiogram(msg, "mast")
+        self._radiogram(msg, via)
 
     def _telegram(self, text: str, via: str = "mast", world: FleetWord | None = None, **more) -> None:
         self.delivered.append(text)

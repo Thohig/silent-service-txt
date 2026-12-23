@@ -14,6 +14,8 @@ Användning (från repots rot), samma argument som `varld.py`:
   uv run python kalibrering/matning_ci.py [timmar=24] [botar=passiv,ja,verktyg] [frön=8] [namn=…]
   uv run python kalibrering/matning_ci.py riktmärke [timmar=24] [botar=…] [frön=1-16] [scenario=karibien] [namn=…]
   uv run python kalibrering/matning_ci.py takt [timmar=24] [botar=…] [frön=…] [scenario=…] [skede=fred,kris,krig] [namn=…]
+  uv run python kalibrering/matning_ci.py passet [pass=bjorno|giuk|hela] [håll=ut,in] [skede=fred,kris,krig] [botar=…] [frön=1-16] \
+      [skadad=1] [namn=…]                                    # passen mellan haven (V4), `kalibrering/passet.py`
   python3 kalibrering/matning_ci.py plan .matning.json      # i Actions: matrisen (GITHUB_OUTPUT), bara standardbiblioteket
 
 Slutar med felkod när körningen misslyckades (ett frö som inte gick: sammanslagningen säger vilket). Ctrl-C, SIGTERM och
@@ -61,9 +63,35 @@ WORLD_KEYS = ("karibien", "clyde-varld", "barents-varld", "norska-varld")   # v�
 EPOCH_PHASES = ("fred", "kris", "krig")           # `sim.epok.PHASES`; planen har bara standardbiblioteket
 
 
+PASS_ARGS = {"pass": ("bjorno", "giuk", "hela"), "håll": ("ut", "in"), "skede": EPOCH_PHASES,      # `kalibrering/passet.py`
+             "botar": ("passiv", "ja", "smyg", "fort", "verktyg"), "skadad": ("0", "1")}
+
+
+def seeds_of(config: dict) -> list[int]:
+    seeds = config.get("frön", list(range(1, 9)))
+    if not seeds or len(seeds) > MAX_SEEDS or any(not isinstance(s, int) or not 0 <= s < 10 ** 6 for s in seeds):
+        raise SystemExit(f"frön {seeds!r}: 1–{MAX_SEEDS} heltal")
+    return sorted(set(seeds))
+
+
+def pass_plan(config: dict) -> dict[str, str]:
+    """`plan` för passen (V4)."""
+    args = []
+    for k, allowed in PASS_ARGS.items():
+        v = config.get(k, list(allowed[:1] if k in ("pass", "skadad") else allowed))
+        if not v or any(x not in allowed for x in v):
+            raise SystemExit(f"{k} {v!r}: bland {', '.join(allowed)}")
+        args.append(f"{k}={','.join(v)}")
+    seeds = seeds_of(config)
+    return {"script": "passet", "mode": "", "args": " ".join(args), "seeds": json.dumps(seeds),
+            "seeds_csv": ",".join(map(str, seeds)), "timeout": "60"}
+
+
 def plan(config: dict) -> dict[str, str]:
     """Jobbens argument ur `.matning.json`; allt prövas, eftersom det hamnar på en kommandorad."""
     mode = config.get("läge", "varld")
+    if mode == "passet":
+        return pass_plan(config)
     if mode not in ("varld", "riktmärke", "takt"):
         raise SystemExit(f"okänt läge {mode!r}")
     hours = config.get("timmar", 24)
@@ -72,9 +100,7 @@ def plan(config: dict) -> dict[str, str]:
     bots = config.get("botar", list(DEFAULT_BOTS))
     if not bots or any(b not in BOTS for b in bots):
         raise SystemExit(f"botar {bots!r}: bland {', '.join(BOTS)}")
-    seeds = config.get("frön", list(range(1, 9)))
-    if not seeds or len(seeds) > MAX_SEEDS or any(not isinstance(s, int) or not 0 <= s < 10 ** 6 for s in seeds):
-        raise SystemExit(f"frön {seeds!r}: 1–{MAX_SEEDS} heltal")
+    seeds = seeds_of(config)
     key = config.get("scenario", "karibien")
     if not re.fullmatch(r"[a-z0-9-]+", key) or (mode != "riktmärke" and key not in WORLD_KEYS):
         raise SystemExit(f"scenario {key!r}")
@@ -83,8 +109,8 @@ def plan(config: dict) -> dict[str, str]:
         raise SystemExit(f"skede {phases!r}: bland {', '.join(EPOCH_PHASES)}, bara med takt")
     args = f"timmar={hours:g} botar={','.join(bots)}" + (
         f" scenario={key}" if mode != "varld" or key != "karibien" else "") + (f" skede={','.join(phases)}" if phases else "")
-    return {"mode": "" if mode == "varld" else mode, "args": args,
-            "seeds": json.dumps(sorted(set(seeds))), "seeds_csv": ",".join(map(str, sorted(set(seeds)))),
+    return {"script": "varld", "mode": "" if mode == "varld" else mode, "args": args,
+            "seeds": json.dumps(seeds), "seeds_csv": ",".join(map(str, seeds)),
             "timeout": str(job_timeout(hours * max(1, len(phases))))}
 
 
@@ -217,7 +243,7 @@ class FirstInterrupt:
 def to_config(argv: list[str]) -> tuple[dict, str | None]:
     """Argumenten som `varld.py` (läge, timmar, botar, frön, scenario) till `.matning.json`, och namnet."""
     sys.path.insert(0, str(ROOT / "kalibrering"))
-    from varld import parse_args
+    from varld import parse_args, parse_seeds
     name = None
     rest = []
     for x in argv:
@@ -225,6 +251,12 @@ def to_config(argv: list[str]) -> tuple[dict, str | None]:
             name = x[len("namn="):]
         else:
             rest.append(x)
+    if rest[:1] == ["passet"]:
+        o = dict(x.split("=", 1) for x in rest[1:])
+        if set(o) - {*PASS_ARGS, "frön"}:
+            raise SystemExit(f"passet: {', '.join(PASS_ARGS)}, frön och namn=")
+        return {"läge": "passet", **{k: o[k].split(",") for k in PASS_ARGS if k in o},
+                "frön": parse_seeds(o.get("frön", "1-16"))}, name
     a = parse_args(rest)
     if a["mode"] == "ihop" or a["out"] or a["files"]:
         raise SystemExit("matning_ci: läge, timmar, botar, frön, scenario och namn= (inte ihop eller --ut)")

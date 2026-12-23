@@ -145,7 +145,7 @@ def menu() -> dict:
     Radio Moskva med sina tider, uppdragen i avdelningar med beskrivningen som Textual skriver den, rummen och bilden."""
     from ui import menu as m, menu_audio as ma, menu_scene as sc, menutext as mt
     from sim.scenario import ROOMS
-    from server.omrade import AREA_MENU, HARBOR, WORLD_AREAS
+    from server.omrade import AREA_MENU, HARBOR, PASS_MENU, WORLD_AREAS
     stamps = {mt.STAMP_TRAINING: "tjanst", mt.STAMP_SECRET: "hemligt", mt.STAMP_TOP_SECRET: "strangt",
               mt.STAMP_SPECIAL: "sarskild"}
     groups = []
@@ -185,6 +185,8 @@ def menu() -> dict:
         # världens områden (planens 5.6, server/omrade.py): läget (epoken, havets datum) frågar menyn servern om
         "omraden": [{"nyckel": k, "etikett": AREA_MENU[k][0], "titel": AREA_MENU[k][1], "om": AREA_MENU[k][2]}
                     for k in WORLD_AREAS],
+        # passen mellan haven (V4): aldrig att välja, bara raden "Fortsätt i …" när spelarens båt är där
+        "passen": [{"nyckel": k, "etikett": v[0], "titel": v[1], "om": v[2]} for k, v in PASS_MENU.items()],
         # hamnen är verkstad (H2): raden finns bara i utvecklingsläget mot en server som har den öppen
         "verkstad": [{"nyckel": k, "etikett": AREA_MENU[k][0], "titel": AREA_MENU[k][1], "om": AREA_MENU[k][2]}
                      for k in (HARBOR,)],

@@ -85,9 +85,10 @@ def test_the_chain_of_areas():
     assert O.leg("kola", "norska") is not None and O.leg("norska", "kola") is None
     assert O.next_step("norska", "karibien") == "clyde" and O.next_step("karibien", "nord3") == "clyde"
     assert O.next_step("norska", "norska") is None and O.next_step("norska", "kola") is None     # ingen väg till hamnen
-    assert set(O.AREA_WORDS.values()) <= set(AREAS) and {k for leg in O.LEGS for k in leg} == set(O.AREA_NAMES) - {"kola"}
+    assert set(O.AREA_WORDS.values()) <= set(AREAS) and {k for leg in O.LEGS for k in leg} == \
+        set(O.AREA_NAMES) - {"kola"} - set(O.PASS_AREAS)
     assert set(O.AREA_NAMES) == set(O.AREA_RU) <= set(AREAS)
-    for (a, b), leg in O.LEGS.items():
+    for (a, b), leg in {**O.LEGS, **O.PASS_LEGS}.items():
         assert O.at_edge(leg, *leg.point, AREAS[a].size_nm), (a, b)             # utgångspunkten ligger vid kanten
         sb = AREAS[a].make_seabed(random.Random(1))[0]
         assert sb.depth_at(*leg.point) > 90, (a, b)                             # och i djupt vatten
@@ -414,7 +415,8 @@ def test_every_phrase_is_spoken_in_russian_without_latin():
     assert set(PHRASES) == set(RU_PHRASES)
     base = {"from": "norska", "to": "clyde", "hours": 72, "mode": "djupt", "heard": True, "deep_h": 72, "fast_h": 48,
             "course": 180, "dist": 3.0, "edge": "södra kanten", "speed": 8, "depth": 50, "boat": "B-59", "renamed": "B-4",
-            "armed": True, "bound": "karibien", "waited": True, "why": "far", "day": 33}
+            "armed": True, "bound": "karibien", "waited": True, "why": "far", "day": 33,
+            "area": "bjorno", "gate": "bjorno", "contact": "S-3", "mins": 25, "quality": "osäker"}
     for why in ("order", "far", "shallow", "torpedo", "hunted"):
         for key in PHRASES:
             sv, ru = PHRASES[key]({**base, "why": why}), RU_PHRASES[key]({**base, "why": why})

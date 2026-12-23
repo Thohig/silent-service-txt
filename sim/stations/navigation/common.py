@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from ...orders import Order
 
 FIX_TIME_S = 120
+CROSSING_FIX_SIGMA_NM = 1.5 # på väg genom ett pass eller mot kanten: upp för en fix först vid denna osäkerhet
 IDLE_FIX_SIGMA_NM = 0.5     # vid tystnad: föreslå fix redan vid denna osäkerhet
 SEARCH_LEG_S = 1800         # utan kontakt: nytt sökben efter så här lång rak kurs
 DR_GROWTH_NM_PER_H = 0.5
