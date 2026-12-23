@@ -1,0 +1,212 @@
+"""Radions fraser på engelska (`sim/stations/radio/phrases.py`)."""
+from __future__ import annotations
+
+from ..ownship import ANTENNA_DEPTH, PERISCOPE_DEPTH
+from ..stations.radio.common import VLF_DEPTH, VLF_RECEIVE_S, VLF_SLOW_KN, VLF_SPEED, VLF_UP_DEPTH
+from . import tr
+from .tal import fmt_course, minutes, nm, plural
+
+KIND = {"full": "the report", "short": "the short report", "contact": "the contact report",
+        "area": "the request for a new area", "move": "the request for relocation", "task": "the request for a mission"}
+TASK = {"följ": "course and speed on the ship we're trailing", "bevakning": "the ships at our post",
+        "frakt": "the report on the freighter we photographed", "linjen": "the position of the destroyers at the line"}
+RISK = {"stor": "high", "måttlig": "moderate", "liten": "low"}
+WHY_GARBLED = {"day": "daylight", "speed": f"speed over {VLF_SLOW_KN} knots", "depth": f"deeper than {VLF_UP_DEPTH} meters"}
+PD = f"{PERISCOPE_DEPTH:.0f} meters or shallower"
+
+
+def _risk(d: dict) -> str:
+    return RISK.get(d["risk"], d["risk"])
+
+
+def _contacts(n: int) -> str:
+    return "one contact" if n == 1 else f"{n} contacts"
+
+
+def _intercept(d: dict) -> str:
+    parts = []
+    if d["air"]:
+        planes = "one plane" if d["air"] == 1 else f"{d['air']} planes"
+        parts.append(f"American aircraft radio, {planes} up in the area")
+    if d["ships"]:
+        parts.append(f"radiotelephone from {'one warship' if d['ships'] == 1 else str(d['ships']) + ' warships'}")
+    if d["hunting"]:
+        parts.append("the destroyers are reporting contact to each other, they're after something")
+    if not parts:
+        return "Captain, radio. Intercept: only distant routine traffic, nothing that concerns us."
+    return "Captain, radio. Intercept: " + "; ".join(parts) + "."
+
+
+def _closing_why(d: dict) -> str:
+    why = d["why"]
+    if why == "hunted":
+        return "I recommend no transmission while they have us; they'd DF it and it would lead them to us."
+    if why == "threat":
+        return f"Plot holds {d['designation']} at {nm(d['range'])} miles, too close to transmit: they'd DF it."
+    if why == "poor":
+        return (f"Plot holds {d['designation']} at perhaps {nm(d['range'])} miles, but the solution is poor. Time is "
+                "running out: " + (f"we need {tr(d['what'])} and then send report." if d.get("held")
+                                   else f"recommend {tr(d['what'])} and then send report." if d.get("what")
+                                   else "we're up; order send report and it goes."))
+    if why == "attack":
+        return "We're attacking: I recommend no transmission until the shot is away; they'd DF it."
+    if why == "air":
+        return "Aircraft are close, they'd see the antenna."
+    if why == "depth":
+        return f"We need periscope depth, {PD}, and then send report."
+    return "We're at periscope depth: order send report and it goes."
+
+
+def _after(d: dict) -> str:
+    """Vad som kom efter förra sändningen (förvarningen vid sambandstiden, 3.10)."""
+    if d.get("after") == "air":
+        return f" After our last transmission we heard aircraft radar close by, {minutes(d['after_min'])} later."
+    if d.get("after") == "hunt":
+        return f" After our last transmission the destroyers had us, {minutes(d['after_min'])} later."
+    return ""
+
+
+def _why_garbled(why: list[str]) -> str:
+    words = [WHY_GARBLED[w] for w in why]
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def _next_order(d: dict) -> str:
+    return f" Next orders expected at the {d['clock']} radio schedule." if d.get("clock") else ""
+
+
+def _prewarn(d: dict) -> str:
+    if d.get("report"):
+        return (f"Captain, radio. Radio schedule at {d['clock']}: the staff expects our position report. We need periscope "
+                f"depth, {PD}, and a short report, position only." + _after(d))
+    return f"Captain, radio. Radio schedule at {d['clock']}. " + (
+        f"The report is to be sent, so we need periscope depth, {PD}." if d.get("send") else
+        f"We need antenna depth, {ANTENNA_DEPTH:.0f} meters or shallower.")
+
+
+def _report(d: dict) -> str:
+    if d.get("position") and d["now"]:
+        return ("Captain, radio. The radio schedule is open and the staff is waiting for our position report. Recommend a "
+                f"short report, position only, about {d['short_s']} seconds; the risk that they DF us is {_risk(d)}.")
+    txt = "Captain, radio. The radio schedule is open and the Main Staff is waiting for our report. "
+    if not d["now"]:
+        return txt + "We have to be at periscope depth to transmit. Recommend periscope depth."
+    if d.get("short"):
+        return txt + (f"The full report takes about {d['seconds']} seconds, and the risk that they DF us is {_risk(d)}. "
+                      f"Recommend a short report, about {d['short_s']} seconds.")
+    return txt + (f"Recommend we transmit now. It takes about {d['seconds']} seconds, and the risk that they DF us is "
+                  f"{_risk(d)}.")
+
+
+def _leave(d: dict) -> str:
+    txt = ("Captain, radio. The report is sent. If they got a DF bearing, the aircraft and destroyers will search here "
+           "first. ")
+    if d.get("ordered"):
+        return txt + f"The depth is already ordered. Recommend we clear the spot faster: speed {d['speed']}."
+    if not d.get("shallow"):
+        return txt + (f"Recommend we clear the spot{'' if d.get('no_layer') else ' below the layer'}: depth {d['depth']}, "
+                      f"speed {d['speed']}.")
+    if d["depth"] is None:
+        return txt + ("We can't get deeper than periscope depth here. Recommend we clear the spot all the same: "
+                      f"speed {d['speed']}.")
+    return txt + f"Recommend we clear the spot as deep as we can here: depth {d['depth']}, speed {d['speed']}."
+
+
+def _clear(d: dict) -> str:
+    what = ("The attack is over" if d.get("attack_over") else
+            f"Nothing heard of {d['designation']} for {minutes(d['quiet'])}" if d.get("quiet") else
+            "Plot no longer holds any threats close by" if d.get("none") else
+            f"Plot now holds {tr(d['designation'])} at {nm(d['range'])} miles")
+    return (f"Captain, radio. {what}" + (f", and the radio schedule closes at {d['close']}" if d.get("close") else "")
+            + f". {'Again, I recommend' if d.get('again') else 'Recommend'} {tr(d.get('what', 'antenndjup'))}.")
+
+
+def _status(d: dict) -> str:
+    txt = (f"The radio schedule is open, from {d['open']} to {d['until']}. " if d.get("open") else
+           f"Next radio schedule at {d['next']}. " if d.get("next") else "No more radio schedules planned. ")
+    txt += "No messages received." if d["received"] == 0 else f"{plural(d['received'], 'message')} received."
+    return txt + (f" Latest: {tr(d['last'])}" if d.get("last") else "")
+
+
+PHRASES = {
+    "radio.prewarn": _prewarn,
+    "radio.prewarn_vlf": lambda d: f"Captain, radio. Radio schedule at {d['clock']}. We can receive on VLF with the "
+    f"floating wire, no deeper than {VLF_DEPTH:.0f} meters and no faster than {VLF_SPEED:.0f} knots; it takes about "
+    f"{VLF_RECEIVE_S // 60} minutes." + (
+        " At this speed the wire is dragged under, so I recommend antenna depth: the mast receives in one minute."
+        if d.get("mast") else f" Recommend {tr(d['what'])}." if d.get("what") else ""),
+    "radio.window_open": lambda d: "The radio schedule is open. We're listening.",
+    "radio.cable.out": lambda d: f"Floating wire out, receiving on VLF, about {d['minutes']} minutes.",
+    "radio.cable.fast": lambda d: "Captain, radio. The floating wire is dragged under at this speed, we're losing the VLF. "
+    f"Recommend speed {VLF_SLOW_KN}.",
+    "radio.garbled": lambda d: "Captain, radio. The VLF came in garbled, " + _why_garbled(d["why"])
+    + ". We're listening on for the repeat." + (f" Recommend {tr(d['what'])}." if d.get("what") else ""),
+    "radio.message": lambda d: f"Captain, radio. Signal number {d['telegram']} from the Main Staff"
+    + (", on VLF." if d.get("via") == "vlf" else ".")
+    + (f" The staff asks whether {d['ask']} should be relocated. Do you concur? Answer: staff yes, or staff no."
+       if d.get("ask") else ""),
+    "radio.move.queued": lambda d: f"Understood. The request to relocate {d['boat']} goes out at "
+    + (f"the {d['clock']} radio schedule" if d.get("clock") else "the next radio schedule")
+    + ", with our position. We need periscope depth then. The staff asks the others; if nothing comes of it, we hear "
+    "nothing more.",
+    "radio.move.up": lambda d: f"Captain, radio. The radio schedule is open and the request about {d['boat']} is not sent. "
+    "Recommend periscope depth.",
+    "radio.vote": lambda d: f"Understood, Captain. I'm answering the staff {'yes' if d['yes'] else 'no'} on {d['boat']}.",
+    "radio.nothing": lambda d: "Radio schedule: no new messages for us.",
+    "radio.missed": lambda d: "Captain, we missed the radio schedule. " + (
+        f"The staff repeats the signals at the next one, at {d['next']}." if d.get("next") else
+        "There are no more planned, so whatever the staff sent won't reach us."),
+    "radio.refused": lambda d: f"Captain, {tr(d['reason'])}.",
+    "radio.post_done": lambda d: "Captain, radio. " + (
+        "The report from the post is sent, the watch there is done." if d["sent"] else
+        "We've watched the post for an hour, as the staff wanted.") + _next_order(d),
+    "radio.task_done": lambda d: "Captain, radio. " + (
+        "The staff has the report on the freighter." if d["task"] == "frakt" else
+        "The staff has the report on the destroyers at the line.") + " That task is done." + _next_order(d),
+    "radio.sending": lambda d: f"Sending {KIND[d['kind']]} on HF, {plural(d['groups'], 'group')}, about {d['seconds']} "
+    f"seconds. The risk that they DF us is {_risk(d)}.",
+    "radio.sent": lambda d: "Request sent and acknowledged. The staff answers in a minute, if the antenna is up."
+    if d.get("reply") else "Report sent and acknowledged"
+    + (f", {_contacts(d['contacts'])} reported." if d["contacts"] else "."),
+    "radio.aborted": lambda d: "Transmission broken off, the antenna went under.",
+    "radio.prewarn_ice": lambda d: f"Captain, radio. Radio schedule at {d['clock']}. There's ice overhead. " + (
+        f"The navigator has opening {d['no']}, bearing {fmt_course(d['bearing'])}, about {d['range']} meters. Recommend we "
+        "go there." if d.get("no") else "We have no opening logged; we need to find open water."),
+    "radio.opening_now": lambda d: f"Captain, radio. The navigator has {tr(d['kind'])} overhead now, and the {d['clock']} "
+    "radio schedule isn't done. Recommend we stop here.",
+    "radio.suggest.air_clear": lambda d: f"Captain, radio. Aircraft radar was heard close by {minutes(d['minutes'])} ago, "
+    f"and the radio schedule closes at {d['close']}. Recommend periscope depth: the radar warning receiver tells us if the "
+    "aircraft are gone, and then we transmit.",
+    "radio.intercept.start": lambda d: "Monitoring American traffic, one minute.",
+    "radio.intercept.lost": lambda d: "Intercept broken off, the antenna went under.",
+    "radio.intercept": _intercept,
+    "radio.suggest.intercept": lambda d: "Captain, radio. The antenna is up. Recommend we monitor the American traffic for "
+    "a minute; then we know if aircraft and destroyers are nearby.",
+    "radio.ice": lambda d: "Captain, radio. The antenna and the floating wire can't get up through the ice, we have no "
+    "reception. We need open water overhead.",
+    "radio.suggest.report": _report,
+    "radio.suggest.look": lambda d: "Captain, radio. We're at periscope depth for the position report. Recommend a look "
+    "all around through the periscope before we transmit: that way we see any aircraft or ship close by first.",
+    "radio.suggest.leave": _leave,
+    "radio.suggest.task_report": lambda d: "Captain, radio. The staff wants "
+    f"{TASK.get(d.get('task'), 'course and speed on the force')}, and plot has a solution on {d['designation']}. " + (
+        f"Recommend we send the report now. It takes about {d['seconds']} seconds, and the risk that they DF us is "
+        f"{_risk(d)}." if d["now"] else "We have to be at periscope depth to transmit. Recommend periscope depth."),
+    "radio.closing": lambda d: f"Captain, radio. The radio schedule closes at {d['clock']}, in {minutes(d['minutes'])}, "
+    "and the report is not sent. " + _closing_why(d),
+    "radio.wait": lambda d: f"Captain, radio. Radio schedule at {d['clock']}, but plot holds {d['designation']} at "
+    + (f"perhaps {nm(d['range'])} miles; the solution is poor and it may be closer" if d.get("poor") else
+       f"{nm(d['range'])} miles")
+    + ". Up there we're above the layer and can be heard. Recommend we wait at depth until it has moved off.",
+    "radio.wait_attack": lambda d: f"Captain, radio. Radio schedule at {d['clock']}, but we're attacking. Up there we can "
+    "be heard, and they'd DF the transmission. I'm waiting at depth until the shot is away.",
+    "radio.wait_lost": lambda d: f"Captain, radio. Radio schedule at {d['clock']}, but plot lost {d['designation']} "
+    f"{minutes(d['minutes'])} ago, and we don't know where it is. Up there we're above the layer and can be heard. "
+    "Recommend we wait at depth for a while.",
+    "radio.clear": _clear,
+    "radio.listen": lambda d: "Searching HF for Moscow.",
+    "radio.listen.lost": lambda d: "Lost Moscow, the antenna went under.",
+    "radio.moscow": lambda d: f"Captain, radio. Radio Moscow coming in, strip number {d['telegram']}.",
+    "radio.moscow.silent": lambda d: "Captain, radio. Moscow is silent, only the carrier.",
+    "radio.status": _status,
+}

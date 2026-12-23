@@ -44,8 +44,10 @@ const options = {
 };
 // ensamspelets worker (M6.4): ett klassiskt skript (importScripts för Pyodide), inte en modul
 const worker = { ...options, entryPoints: [join(here, "src", "worker.ts")], format: "iife", outfile: join(out, "worker.js") };
+// den engelska ordbokens motor: en modul för sig, hämtas som ord.en.json
+const ordbok = { ...options, entryPoints: [join(here, "src", "ordbok.ts")], outfile: join(out, "ordbok.js") };
 if (watch) {
-  for (const o of [options, worker]) await (await context(o)).watch();
+  for (const o of [options, worker, ordbok]) await (await context(o)).watch();
 } else {
-  await Promise.all([build(options), build(worker)]);
+  await Promise.all([build(options), build(worker), build(ordbok)]);
 }

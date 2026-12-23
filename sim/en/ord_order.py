@@ -39,9 +39,10 @@ ORD: dict[str, str] = {
     "gå maskin": "go to the engine room", "gå centralen": "to the control room", "till centralen": "to the control room",
     "trimma": "trim the boat", "trim stopp": "stop trimming", "trim": "trim report", "ligg still": "hover",
     "kärnvapenråd": "nuclear council", "länsa": "pump the bilges", "läns stopp": "secure the bilge pumps",
+    "väntläge": "waiting position", "vänteläge": "waiting position",
     "reparera": "repair", "reparera {}": "repair {}", "reparera {} först": "repair {} first",
-    "reparera roder först": "repair rudder first", "reparera framdrivning först": "repair propulsion first",
-    "reparera roder": "repair rudder", "reparera djuproder": "repair planes", "reparera framdrivning": "repair propulsion",
+    "reparera roder först": "repair planes first", "reparera framdrivning först": "repair propulsion first",
+    "reparera roder": "repair planes", "reparera djuproder": "repair planes", "reparera framdrivning": "repair propulsion",
     "reparera sonar": "repair sonar", "reparera tuber": "repair tubes", "reparera periskop": "repair periscope", "reparera radio": "repair radio",
     # gränssnittets ord
     "översikt": "overview", "central": "control", "sjökort": "chart", "sonar": "sonar", "ubåt": "boat", "utsikt": "lookout",

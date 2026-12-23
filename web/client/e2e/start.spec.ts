@@ -12,9 +12,12 @@ const NERE = `server=${encodeURIComponent(DOD_SERVER)}`;
 const FORSTA = ORD.meny.uppdrag[0]!.varianter[0]!;             // i utvecklingsläget (7.6)
 const HAV = ORD.meny.omraden[0]!;
 
+/** Hämtas inte med startsidan: konturerna när spelet börjar, engelskan bara av den som spelar på engelska. */
+const SENARE = new Set(["siluetter.json", "ord.en.json", "ordbok.js"]);
+
 /** Klientens filer utan workern: det sidan hämtar innan ett uppdrag startar (sidan, skriptet, stilen, typsnitten).
  * Områdenas kort (`kort/`, 7.5) hämtas ett i taget, först när spelaren går in i världen, och fartygens konturer
- * (`siluetter.json`) när spelets skärm öppnas: provet nedan ser att startsidan inte hämtar dem. */
+ * (`siluetter.json`) när spelets skärm öppnas: provet nedan ser att startsidan inte hämtar dem. Engelskan (`ord.en.json`, `ordbok.js`) räknas inte heller. */
 function klientensStorlek(): { byte: number; filer: string[] } {
   const filer: string[] = [];
   const ga = (dir: string, rel: string) => {
@@ -22,7 +25,7 @@ function klientensStorlek(): { byte: number; filer: string[] } {
       const p = join(dir, f);
       if (statSync(p).isDirectory()) {
         if (f !== "py" && f !== "ljud" && f !== "kort") ga(p, `${rel}${f}/`);
-      } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE") && f !== "siluetter.json") filer.push(`${rel}${f}`);
+      } else if (!f.endsWith(".map") && !f.startsWith("worker") && !f.startsWith("LICENSE") && !SENARE.has(f)) filer.push(`${rel}${f}`);
     }
   };
   ga(DIST, "");

@@ -3,7 +3,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { el, svg, text } from "../src/dom";
 import ORD_EN from "../src/ord.en.json";
-import { ENGELSKAN_FOR_ALLA, Ordbok, ra, sattOrdbok, SPRAK_NYCKEL, T, valtSprak } from "../src/sprak";
+import { Ordbok } from "../src/ordbok";
+import { ENGELSKAN_FOR_ALLA, ra, sattOrdbok, SPRAK_NYCKEL, T, valtSprak } from "../src/sprak";
 import ORD from "../src/ord.json";
 import { egetOrd } from "../src/orderrad";
 import PROV from "./ord.en.prov.json";
@@ -22,7 +23,7 @@ describe("ordboken", () => {
 
   it("är borta på svenska, och släpper igenom rapporterna på engelska", () => {
     expect(T("djup 60 m, fart 6,5 kn")).toBe("djup 60 m, fart 6,5 kn");
-    sattOrdbok(ORD_EN as Record<string, string>);
+    sattOrdbok(new Ordbok(ORD_EN as Record<string, string>));
     expect(el("p", "", "djup 60 m", ra("djup 60 m")).textContent).toBe("depth 60 mdjup 60 m");
     const p = el("p");
     text(p, "kurs 045");

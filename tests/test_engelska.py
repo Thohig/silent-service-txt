@@ -181,3 +181,85 @@ def test_every_order_shown_in_english_can_be_typed():
 def test_the_help_is_english():
     r = _register()
     assert [h for s in r._specs if (h := s.help) and en.saknas(h)] == []
+
+
+# ---------------------------------------------------------------------- texterna (E3–E5)
+# Det som medvetet väntar på engelska (docs/ENGELSKA.md): rapporttyper. Tom: allt som finns i dag är översatt.
+VANTAR: frozenset[str] = frozenset()
+
+
+def _fraserna():
+    import sim.game  # noqa: F401  (stationerna registrerar sina fraser)
+    from sim import phrases
+    return phrases.PHRASES
+
+
+def test_every_report_has_english():
+    """En ny fras ⇒ en engelsk i sim/en/fras_*.py (eller, medvetet, i VANTAR)."""
+    assert sorted(set(_fraserna()) - set(en.fraser()) - VANTAR) == []
+    assert sorted(set(en.fraser()) - set(_fraserna())) == []            # inget kvar efter en borttagen eller omdöpt
+
+
+def test_the_english_reports_say_what_the_swedish_ones_do():
+    """Samma fält ur `data` (inget utelämnat, inget avslöjat), och ingen svenska kvar."""
+    from engelska_falt import falt, svenska, texter
+    for typ, sv in _fraserna().items():
+        if typ in VANTAR:
+            continue
+        e = en.fraser()[typ]
+        assert falt(sv) == falt(e), typ
+        assert [t for t in texter(e) if svenska(t)] == [], typ
+
+
+def test_the_dictionary_is_english_and_each_text_stands_once():
+    import importlib
+
+    from engelska_falt import svenska
+    sedda: dict[str, str] = {}
+    for m in en.ORDMODULER:
+        for sv, e in importlib.import_module(f"sim.en.ord_{m}").ORD.items():
+            assert sv not in sedda, (sv, m, sedda[sv])
+            sedda[sv] = m
+            en_ = e.replace('Ö{}', '').replace('Språk', '')      # vakens beteckning, språkvalets rad
+            assert sv.replace('{n}', '{}') == e or not svenska(en_), (m, sv, e)     # lika: "VI {n}", namn, ryska
+            assert sv.count("{") == e.count("{"), (m, sv, e)
+
+
+# ---------------------------------------------------------------------- texter som citerar andra (Tolk)
+def _rapport(typ: str, **data):
+    from sim.events import Report
+    from sim import phrases
+    r = Report(type=typ, data=data, speaker="Starpom", t_due=0.0)
+    phrases.render(r, None)
+    return r
+
+
+def test_a_garbled_signal_loses_the_same_parts_in_english():
+    """Orden som bruset tog är borta också på engelska, och originalet går aldrig till klienten."""
+    from types import SimpleNamespace
+
+    from sim.en import Tolk
+    hel = "RAPPORTERA LÄGE VID NÄSTA SAMBANDSTID"
+    kurs = "KURS CIRKA 210, FART 9 KNOP"
+    radio = SimpleNamespace(messages=[], _pending_texts=lambda upto: [hel, kurs])
+    tolk = Tolk(SimpleNamespace(game=SimpleNamespace(stations=[radio])))
+    text = en._stympat("RAPPORTERA ░░░░ VID NÄSTA SAMBANDSTID", tolk.vard.game)
+    assert "░" in text and text.startswith("REPORT ") and "POSITION" not in text
+    for bort, kvar in (("210", "9"), ("9", "210")):                     # siffran som är borta är den som är borta
+        s = en._stympat(" ".join("░" * len(w) if w.strip(",") == bort else w for w in kurs.split(" ")), tolk.vard.game)
+        assert bort not in s and kvar in s and "░" in s
+    assert "░" in en._stympat("RAPPORTERA ░░░░ ANNAT", SimpleNamespace(stations=[]))     # originalet borta: inget gissas
+
+
+def test_a_quoted_report_is_worded_in_english():
+    from types import SimpleNamespace
+
+    from sim.en import Tolk
+    r = _rapport("order.declined")
+    assert Tolk(SimpleNamespace(citerbara=[r]))._citat(r.text) == "Understood, we'll wait."
+    assert Tolk(SimpleNamespace(citerbara=[]))._citat("Kaptenen, något som aldrig sagts.") is None
+    assert r.text != "Understood, we'll wait."                          # spelets egen rapport är orörd
+
+
+def test_the_room_numbers_are_not_words():
+    assert [en.tr(x) for x in ("I", "VI", "vi")] == ["I", "VI", "us"]

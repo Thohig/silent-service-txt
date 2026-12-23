@@ -71,7 +71,9 @@ def _table(d: dict[str, Any]) -> str:
 
 def _help(d: dict[str, Any]) -> str:
     """Hjälpen byggs som svensk text av registret: orderna mellan punkterna, sist de ryska orden."""
-    return tr(d["text"])
+    order, skilje, ryska = d["text"].partition("Ryska: ")
+    ord_ = [" = ".join((ru, tr(sv))) for ru, _, sv in (o.partition(" = ") for o in ryska.rstrip(".").split(" · ")) if sv]
+    return tr(order.rstrip()) + (" Russian: " + " · ".join(ord_) + "." if skilje else "")
 
 
 PHRASES = {

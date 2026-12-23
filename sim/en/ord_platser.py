@@ -13,11 +13,11 @@ ORD: dict[str, str] = {
     "förföljarna {n}": "pursuers {}", "jagarna": "the destroyers", "jagarna {n}": "destroyers {}",
     "jaktubåten": "the hunter submarine", "jaktubåten {n}": "hunter submarine {}", "polaris": "Polaris",
     "polaris {n}": "Polaris {}", "blockadlinjen": "the blockade line", "banken": "the bank", "Nord-7": "North-7",
-    "drivstationen": "the drift station", "{} vid start": "{} at the start", "Poljarnyj": "Polyarny",
+    "{} vid start": "{} at the start", "Poljarnyj": "Polyarny",
     "Kolafjorden": "the Kola Inlet", "Barents hav": "the Barents Sea", "Norska havet": "the Norwegian Sea",
     "norska havet": "the Norwegian Sea", "Karibien": "the Caribbean", "Karibiska havet": "the Caribbean Sea",
     "kvadrat {n}": "square {}", "område Nord-3": "area North-3", "kvadraterna norr om Kuba": "the squares north of Cuba",
-    "inloppet": "the entrance", "området": "the area", "farleden": "the fairway", "drivstationen Nord-7": "drift station North-7",
+    "inloppet": "the entrance", "området": "the area", "drivstationen Nord-7": "drift station North-7",
 }
 
 

@@ -19,6 +19,7 @@ import type { Borta, HarBat, Omplacerad, Spel } from "./spel";
 import { Tal } from "./tal";
 import { Mobilskarm } from "./mobil/skarm";
 import { arTelefon, skarmen } from "./telefon";
+import type { Ordbok } from "./ordbok";
 import { type Klientsprak, engelska, sattOrdbok, SPRAK_NYCKEL, T, valtSprak } from "./sprak";
 import { type Kropp, lasFarger, lasKort, sattFarger, sattKort } from "./tema";
 
@@ -438,9 +439,14 @@ export class Klient {
 
 /** Den engelska ordboken (ord.en.json bredvid sidan), innan något visas. Går den inte att hämta är spelet på svenska. */
 async function hamtaOrdboken(): Promise<void> {
-  const ord = await fetch("ord.en.json").then((r) => (r.ok ? r.json() : null)).catch(() => null) as Record<string, string> | null;
-  if (!ord) return;
-  sattOrdbok(ord);
+  try {
+    const skript = new URL("ordbok.js", document.baseURI).href;
+    const [ord, m] = await Promise.all([fetch("ord.en.json").then((r) => r.json() as Promise<Record<string, string>>),
+      import(skript) as Promise<typeof import("./ordbok")>]);
+    sattOrdbok((window as { k114Ordbok?: Ordbok }).k114Ordbok = new m.Ordbok(ord));
+  } catch {
+    return;
+  }
   document.documentElement.lang = "en";
 }
 

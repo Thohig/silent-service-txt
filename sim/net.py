@@ -214,7 +214,7 @@ class Seat:
     def speak(self, sprak: object) -> None:
         """Språket kaptenen valt (`sprak` i klientens första meddelande); okänt eller inget är svenska. Rör bara
         texten på väg till klienten."""
-        self.tolk = Tolk() if giltigt(sprak) == "en" else None
+        self.tolk = Tolk(self.host) if giltigt(sprak) == "en" else None
 
     def handle(self, line: str) -> None:
         """Ett meddelande från klienten. Bara order: klockan och vyerna är rummets."""
@@ -255,6 +255,8 @@ class Seat:
         views: dict[str, Any] = {}
         if send_views:
             views = self.host.views()
+            if self.tolk is not None:
+                views = self.tolk.vyer(views)
             views["chart"] = self._items.pack(views["chart"])
             views["sonar"] = self._sonar.pack(views["sonar"])
             views["profile"] = self._profile.pack(views["profile"])

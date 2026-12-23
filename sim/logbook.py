@@ -29,6 +29,11 @@ CHOICE_S = 2 * 3600         # det båten gör så nära efter zampolitens fråga
 CHOICES = {"surfaced": "up", "torp.fired": "fired"}
 
 
+def citerbar(r: Report) -> bool:
+    """En händelse i slutrapporten (som svensk text; `en.Tolk` formulerar om den på engelska)."""
+    return (r.alarm or r.type in _NOTABLE) and r.kind != "suggest"
+
+
 def _choice(r: Report) -> str | None:
     """Vad rapporten säger att båten gjorde: `surfaced` kommer bara av nödblåsningen, en order till ytan ger djupet."""
     if r.type == "nav.depth.done" and r.data["depth"] < 1:
@@ -77,7 +82,7 @@ class Logbook:
         if r.type == "damage.more":
             # fler skador ur samma serie sjunkbomber på en rad (H1 (5)): räknas som skadorna de är
             self.counts["damage"] += r.data.get("count", 1)
-        if (r.alarm or r.type in _NOTABLE) and r.kind != "suggest":
+        if citerbar(r):
             # samma slags händelse tätt inpå varandra räknas en gång
             if not any(typ == r.type and e.t - t0 < SAME_EVENT_S for t0, typ, _ in self.events):
                 self.events.append((e.t, r.type, r.text))

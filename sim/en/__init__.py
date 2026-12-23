@@ -18,8 +18,9 @@ if TYPE_CHECKING:
     from ..reports import Report
 
 SPRAK = ("sv", "en")
-FRASMODULER = ("allmant",)
-ORDMODULER = ("order", "platser", "vyer")
+FRASMODULER = ("allmant", "navigation", "befal", "maskin", "overfart", "plott", "radio", "rundtur", "sonar", "torped", "utkik")
+ORDMODULER = ("order", "platser", "vyer", "befal", "maskin", "navigation", "overfart", "radio", "rum", "rundtur",
+              "sonar", "torped", "utkik")
 
 Fras = Callable[[dict[str, Any]], str]
 
@@ -80,24 +81,86 @@ def formulera(r: Report) -> None:
         r.data = {**r.data, **byt}
 
 
-class Tolk:
-    """En plats som valt engelska: händelserna på väg till klienten. Spelets egna objekt ändras aldrig."""
-    MINNE = 40
+def _stympat(text: str, spel: Any) -> str:
+    """Ett stympat telegram (`radio.common.garble`): originalet hos radion på engelska, utan samma ord. Ett ord eller en
+    siffra som bruset tog är borta också på engelska; annars det som står på samma plats i meningen (men aldrig en siffra
+    som hörs på svenska). Bara det färdiga går till klienten."""
+    ord_ = text.split(" ")
+    radio = next((st for st in spel.stations if hasattr(st, "_pending_texts")), None)
+    for hel in radio._pending_texts(upto=len(radio.messages)) if radio else ():
+        o = hel.split(" ")
+        if len(o) != len(ord_) or not all(a == b or set(a) == {"░"} for a, b in zip(ord_, o)):
+            continue
+        en = tr(hel).split(" ")
+        bara = [w.strip(".,:;()\n").upper() for w in en]
+        borta: set[int] = set()
+        for i, w in enumerate(ord_):
+            if set(w) != {"░"}:
+                continue
+            nara = sorted(range(len(en)), key=lambda j: abs(j / len(en) - i / len(ord_)))
+            samma = [next((j for j in nara if j not in borta and bara[j] == d), None)
+                     for d in tr(o[i].strip(".,:;()\n")).upper().split(" ")]
+            if any(j is not None for j in samma):
+                borta.update(j for j in samma if j is not None)
+            elif (j := next((j for j in nara if j not in borta and not any(c.isdigit() for c in en[j])), None)) is not None:
+                borta.add(j)
+        return " ".join("\n".join("░" * len(r) for r in w.split("\n")) if i in borta else w for i, w in enumerate(en))
+    return "\n".join("░" * len(r) if any("å" <= c.lower() <= "ö" for c in r) else r for r in tr(text).split("\n"))
 
-    def __init__(self) -> None:
-        self._sagt: dict[str, str] = {}         # rapporterna nyss, svenska → engelska (det som upprepar dem)
+
+class Tolk:
+    """En plats som valt engelska: händelserna och vyerna på väg till klienten (`vard`: platsens `GameHost`). Spelets egna
+    objekt ändras aldrig."""
+
+    def __init__(self, vard: Any = None) -> None:
+        self.vard = vard
+
+    def _citat(self, text: str, som: Callable[[str], str] = str) -> str | None:
+        """En rapport som en annan text citerar (`som`: så som den förkortas), på engelska; None om den är borta."""
+        r = next((r for r in reversed(getattr(self.vard, "citerbara", ())) if som(r.text) == text), None)
+        if r is None:
+            return None if saknas(text) else tr(text)
+        en = dataclasses.replace(r)
+        formulera(en)
+        return som(en.text)
 
     def event(self, e: Any) -> Any:
         from .. import phrases
-        from ..events import ReportDelivered
+        from ..events import GameEnded, ReportDelivered
+        if isinstance(e, GameEnded):
+            return dataclasses.replace(e, summary=self._slut(e.summary))
         if not isinstance(e, ReportDelivered):
             return e
-        sv = e.report
-        r = dataclasses.replace(sv)
-        if isinstance(t := r.data.get("text"), str) and t in self._sagt:
-            r.data = {**r.data, "text": self._sagt[t]}
+        r = dataclasses.replace(e.report)
+        text, skal = r.data.get("text"), r.data.get("reasons")
+        if isinstance(text, str) and "░" in text and self.vard is not None:
+            r.data = {**r.data, "text": _stympat(text, self.vard.game)}
+        if skal:
+            r.data = {**r.data, "reasons": [
+                {**d, "text": self._citat(d["text"]) or "see the log."} if d.get("kind") == "alarm" else d for d in skal]}
         phrases.render(r, None, lang="en")
-        self._sagt[sv.text] = r.text
-        while len(self._sagt) > self.MINNE:
-            del self._sagt[next(iter(self._sagt))]
         return dataclasses.replace(e, report=r)
+
+    def _slut(self, s: dict[str, Any]) -> dict[str, Any]:
+        """Slutrapportens händelser är besättningens rader; allt annat i den har klientens ordbok. En rad från före en
+        omstart av servern finns inte kvar att formulera om, och står då inte med."""
+        from ..logbook import _short
+        if not (session := s.get("session")) or "events" not in session:
+            return s
+        rader = [(k, en) for k, t in session["events"] if (en := self._citat(t, _short))]
+        return {**s, "session": {**session, "events": rader}}
+
+    def vyer(self, vyer: dict[str, Any]) -> dict[str, Any]:
+        """Det två vyer har av en rapports fria text (allt annat i vyerna är ord, som klientens ordbok har): förslaget
+        starpom frågar om (telefonen, hytten) och vakthavandes kallelse, ur samma data som de svenska."""
+        from .fras_befal import suggestion_why
+        status, rum = vyer.get("status"), vyer.get("rooms")
+        stationer = self.vard.game.stations
+        if getattr(status, "decision_why", None):
+            varfor = next((a.get("why") for st in stationer if (a := getattr(st, "asking", None))), None)
+            status = dataclasses.replace(status, decision_why=suggestion_why(varfor))
+        if getattr(rum, "call", None):
+            data = next((d for st in stationer if (d := getattr(st, "call_data", None))), None)
+            if data:
+                rum = dataclasses.replace(rum, call=fraser()["off.call_room"](data))
+        return {**vyer, "status": status, "rooms": rum}

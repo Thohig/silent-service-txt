@@ -6,7 +6,8 @@ engelska har `{}` i samma ordning eller `{0}`, `{1}` … när ordningen byts:
 
     "djup {} m": "depth {} m"
 
-`tr` prövar i tur och ordning hela texten, mönstren och delarna (rader, " · ", meningar, komman); ett fångat värde översätts
+`tr` prövar i tur och ordning hela texten, mönstren (som har orden för allt i hålen), båda utan slutpunkten, och delarna
+(rader, " · ", meningar, komman); ett fångat värde översätts
 på samma sätt, och decimalkomma blir punkt. Klienten har samma ordbok och samma regler (`web/client/src/sprak.ts`,
 `ord.en.json` ur `web/exportera.py`); `tests/test_engelska.py` prövar båda och listar det som saknas.
 """
@@ -22,6 +23,7 @@ KOMMA = re.compile(r"(?<=\d),(?=\d)")
 BOKSTAV = re.compile(r"[^\W\d_]")
 # Lika på båda språken: beteckningarna (S-1, K-114, SET-53) och ryskan
 KOD = re.compile(r"(?=.*\d)[A-ZА-Я0-9.\-]+")
+ROMERSK = re.compile(r"[IVX]+")                 # avdelningarnas nummer, inte "i" och "vi"
 RYSKA = re.compile(r"(?=.*[А-Яа-яЁё])[^A-Za-zÅÄÖåäö]+")
 # Delarna när hela texten inte finns: i den här ordningen
 DELARE = ("\n", " · ", "; ", ". ", "! ", "? ", ": ", " – ", ", ", " och ")
@@ -63,7 +65,7 @@ class Ordbok:
     def _tr(self, text: str) -> tuple[str, tuple[str, ...]]:
         if not BOKSTAV.search(text):
             return tal(text), ()
-        if KOD.fullmatch(text) or RYSKA.fullmatch(text):
+        if KOD.fullmatch(text) or ROMERSK.fullmatch(text) or RYSKA.fullmatch(text):
             return text, ()
         kort = text.strip()
         if kort != text:
@@ -72,10 +74,25 @@ class Ordbok:
             return text[:i] + ut + text[i + len(kort):], brist
         if (hit := self._hel(text)) is not None:
             return hit
+        for fore, efter in (("· ", ""), ("", " ·")):    # en bit av en rad med punkter: " · fart 5 kn"
+            if text.startswith(fore) and text.endswith(efter):
+                ut, brist = self.tr(text[len(fore):len(text) - len(efter)])
+                return fore + ut + efter, brist
         if "\n" in text:
             return self._dokument(text)
-        if (hit := self._monster(text)) is not None:
-            return hit
+        halv = self._monster(text)                      # ett mönster som har allt; annars delarna först
+        if halv is not None and not halv[1]:
+            return halv
+        if text[-1] in ".!?:…," and len(text) > 1:      # "Fienden är döv, eller borta." med nyckeln utan punkt
+            hel = self._hel(text[:-1]) or self._monster(text[:-1])
+            if hel is not None and not hel[1]:
+                return hel[0] + text[-1], ()
+        delad = self._delar(text)
+        if delad is not None and not delad[1]:
+            return delad
+        return halv or delad or (tal(text), (text,))
+
+    def _delar(self, text: str) -> tuple[str, tuple[str, ...]] | None:
         for d in DELARE:
             if d not in text:
                 continue
@@ -86,7 +103,7 @@ class Ordbok:
             ut, brist = self.tr(text[:-1])
             if not brist:
                 return ut + text[-1], ()
-        return tal(text), (text,)
+        return None
 
     def _hel(self, text: str) -> tuple[str, tuple[str, ...]] | None:
         if (en := self.hela.get(text)) is not None:
