@@ -17,6 +17,10 @@ export interface Omgivning {
   land: string;                                  // SVG-vägar i havets sjömil, y uppåt
   djup: [number, string][];                      // ytan djupare än så, grundast först
   leder: string; vagar: string;
+  /** Riktigt vatten som är land i spelet: streckas, för båten går på grund där (SK4). Tomt utan. */
+  omatt: string;
+  /** Lodningarna utanför havet i hundratal meter, rad för rad norrut från bladets hörn: 0 är ingen, minus är "över". */
+  lod: { steg: number; n: number; djup: number[] } | null;
   namn: Kortnamn[];
   missvisning: number;                           // grader, öst är plus
   noter: string[];
@@ -58,11 +62,12 @@ export function vag(ringar: number[][], enhet: number, dx: number, dy: number): 
 interface Omgivningsfil {
   mitt: [number, number]; storlek: number; halv: number; enhet: number; land: number[][]; djup: Record<string, number[][]>;
   namn: [string, number, number, Namnslag, number, number?][]; leder: [string, [number, number][]][]; vagar: [string, [number, number][]][];
-  missvisning: number; noter: string[];
+  missvisning: number; noter: string[]; omatt?: number[][]; lodsteg?: number; lod?: number[];     // de tre sista: inte i äldre filer
 }
 const nivaer = (d: Record<string, number[][]>) => Object.entries(d).map(([k, r]) => [Number(k), r] as const).sort((a, b) => a[0] - b[0]);
 
-/** Omgivningen i ett hav vars hörn ligger i (x0, y0) i filens koordinater. */
+/** Omgivningen i ett hav vars hörn ligger i (x0, y0) i filens koordinater. En kvadrat ur ett större hav (uppdragen) har inga
+ *  vägar till grannhaven: dem går man bara i världen, och de börjar vid det stora havets kant. */
 export function lasOmgivning(fil: unknown, x0: number, y0: number): Omgivning {
   const f = fil as Omgivningsfil, mx = f.storlek / 2 - x0, my = f.storlek / 2 - y0;
   const linje = (p: [number, number][]) => p.map(([x, y], i) => `${i ? "L" : "M"}${+(x - x0).toFixed(2)} ${+(y - y0).toFixed(2)}`).join("");
@@ -71,12 +76,20 @@ export function lasOmgivning(fil: unknown, x0: number, y0: number): Omgivning {
     const [x, y] = p[p.length >> 1]!;
     namn.push({ text, x: x - x0, y: y - y0, slag: "led", niva: 2, inne: false });
   }
-  for (const [text, p] of f.vagar) {              // och vägens där den lämnar kortet
+  const vagar = x0 || y0 ? [] : f.vagar;
+  for (const [text, p] of vagar) {              // och vägens där den lämnar kortet
     const [x, y] = p.at(-1)!;
     namn.push({ text, x: x - x0, y: y - y0, slag: "vag", niva: 1, inne: false });
   }
   return { mitt: f.mitt, mx, my, halv: f.halv, land: vag(f.land, f.enhet, mx, my), djup: nivaer(f.djup).map(([d, r]) => [d, vag(r, f.enhet, mx, my)]),
-    leder: f.leder.map(([, p]) => linje(p)).join(""), vagar: f.vagar.map(([, p]) => linje(p)).join(""), namn, missvisning: f.missvisning, noter: f.noter };
+    leder: f.leder.map(([, p]) => linje(p)).join(""), vagar: vagar.map(([, p]) => linje(p)).join(""), namn,
+    omatt: vag(f.omatt ?? [], f.enhet, mx, my), lod: lod(f), missvisning: f.missvisning, noter: f.noter };
+}
+
+function lod(f: Omgivningsfil): Omgivning["lod"] {
+  if (!f.lod || !f.lodsteg) return null;
+  const n = Math.round((2 * f.halv) / f.lodsteg) + 1;
+  return f.lod.length === n * n ? { steg: f.lodsteg, n, djup: f.lod } : null;
 }
 
 interface Detaljfil {
@@ -109,9 +122,11 @@ function hamta(fil: string, fast: boolean): Promise<unknown> {
   return p;
 }
 
-/** Filerna för havet, eller null: då ritas kortet som förut. En fil som inte går att läsa tar inte den andra med sig. */
-export async function hamtaSjokort(nycklar: string[]): Promise<Sjokortsdata | null> {
+/** Filerna för havet, eller null: då ritas kortet som förut. En fil som inte går att läsa tar inte den andra med sig.
+ *  vidFel: något gick inte att hämta. Registret glöms då: en ny version av sidan kan ha bytt filernas namn. */
+export async function hamtaSjokort(nycklar: string[], vidFel: () => void = () => {}): Promise<Sjokortsdata | null> {
   if (!hamtare) return null;
+  const fel = () => { hamtat.delete("sjokort.json"); vidFel(); };
   try {
     const register = await hamta("sjokort.json", false) as Record<string, { omgivning?: string; detalj?: string; x0: number; y0: number }> | null;
     const nyckel = nycklar.find((k) => register && Object.prototype.hasOwnProperty.call(register, k));
@@ -121,12 +136,14 @@ export async function hamtaSjokort(nycklar: string[]): Promise<Sjokortsdata | nu
       try {
         return fil === undefined ? null : las(await hamta(`${fil}.json`, true));
       } catch {
+        fel();
         return null;
       }
     };
     const [omgivning, detalj] = await Promise.all([del(h.omgivning, (f) => lasOmgivning(f, h.x0, h.y0)), del(h.detalj, lasDetalj)]);
     return { omgivning, detalj };
   } catch {
+    fel();
     return null;
   }
 }

@@ -1,10 +1,12 @@
 // Sjökortets ritning, mätt och avbildad (SK3): riktiga områden ur kortfilerna (`kort/`), på datorn och på en telefon.
 //
 //   uv run python web/kortfiler.py web/client/dist && uv run python web/sjokortsfiler.py web/client/dist     (i repots rot)
-//   node mat_kortet.mjs [--bild mapp] [--omraden clyde,karibien] [--farger ljusa,morka] [--varv 30] [--kalla ../annan/src]
+//   node mat_kortet.mjs [--bild mapp] [--omraden clyde,karibien] [--farger ljusa,morka] [--varv 30] [--historia 200]
+//     [--skarmar dator,telefon,liggande] [--skalor 1.15,12] [--varld 1] [--kalla ../annan/src]
 //
 // Varje rad: ett område, en skala (bildpunkter per sjömil) och hur länge en ritning tar: `rita` är koden, `ruta` också
 // webbläsarens layout och målning (medianen av varven). Telefonen är 390 × 700 i fyra gånger långsammare processor.
+// `--historia`: punkter i båtens spår. `--varld 1`: bilden förbi bladets kant. CHROMIUM=sökväg: en annan webbläsare än Playwrights.
 // `--kalla`: källkoden i en annan utcheckning, för jämförelsen före och efter. `--bild`: skärmbilder i stället för mätningen.
 import { chromium } from "@playwright/test";
 import { build } from "esbuild";
@@ -19,7 +21,8 @@ const KALLA = resolve(arg("kalla", join(here, "src"))), DIST = join(here, "dist"
 const BILD = arg("bild", ""), VARV = Number(arg("varv", 30));
 const NAMN = JSON.parse(readFileSync(join(DIST, "kort", "kort.json"), "utf8"));
 const HAV = { karibien: ["kvadraterna norr om Kuba", 60], clyde: ["Firth of Clyde", 40], norska: ["Norska havet", 60], nord3: ["område Nord-3", 20],
-  bjorno: ["Björnöpassagen", 24], giuk: ["Färö-Islandspassagen", 24], kola: ["Kolafjorden", 16] };
+  bjorno: ["Björnöpassagen", 24], giuk: ["Färö-Islandspassagen", 24], kola: ["Kolafjorden", 16],
+  "kvadrat-7": ["kvadrat 7", 20], "kvadrat-12": ["kvadrat 12", 20], "karibien-krig": ["kvadrat 14", 30], "norska-svansen": ["Norska havet", 30] };
 const omraden = arg("omraden", BILD ? "karibien,clyde,norska,nord3,bjorno,giuk" : "clyde,karibien,norska").split(",");
 
 const DATA = join(KALLA, "sjokortsdata.ts");
@@ -46,18 +49,21 @@ const adress = `http://localhost:${srv.address().port}/`;
 const TRYCK = arg("skalor", "") ? arg("skalor", "").split(",").map(Number) : null;
 const b = await chromium.launch(process.env["CHROMIUM"] ? { executablePath: process.env["CHROMIUM"] } : {});
 for (const [slag, opt] of [["dator", { viewport: { width: 1600, height: 900 } }],
-  ["telefon", { viewport: { width: 390, height: 700 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }]]) {
+  ["telefon", { viewport: { width: 390, height: 700 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }],
+  ["liggande", { viewport: { width: 740, height: 360 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }]]) {
+  if (!arg("skarmar", BILD ? "dator,telefon,liggande" : "dator,telefon").split(",").includes(slag)) continue;
   const page = await b.newPage(BILD && slag === "dator" ? { ...opt, deviceScaleFactor: 1 } : opt);
   page.on("pageerror", (e) => console.log("FEL", e.message));
   await page.goto(adress);
-  if (slag === "telefon" && !BILD) await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  if (slag !== "dator") await page.evaluate(() => { document.getElementById("ruta").className = "mobilspel"; });     // knapparna som i klienten
+  if (slag !== "dator" && !BILD) await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
   for (const o of omraden) {
     const [namn, size] = HAV[o];
-    await page.evaluate(async ({ fil, namn, size, slag, o }) => {
+    await page.evaluate(async ({ fil, namn, size, slag, o, historia }) => {
       const delar = K.packaUpp(await (await fetch(`kort/${fil}.json`)).json());
       const m = size / 2, mark = (x, y, symbol, style, label, layer = 4, quality = null) =>
         ({ _typ: "Mark", x, y, symbol, style, label, quality, faded: false, layer });
-      const spar = Array.from({ length: 200 }, (_, i) => [m - 6 + i * 0.03, m - 3 + Math.sin(i / 20) + i * 0.015]);
+      const spar = Array.from({ length: historia }, (_, i) => [m - 6 + i * 6 / historia, m - 3 + Math.sin(i / 20) + i * 3 / historia]);
       const rorligt = [{ _typ: "Track", points: spar, style: "track", layer: 0, char: "·" }, mark(m, m, "@", "own", "", 5),
         { _typ: "Ring", x: m, y: m, radius: 0.4, style: "own", quality: null, layer: 2 },
         mark(m + 3, m + 2, "◆", "contact", "S-1 osäker", 4, 1), mark(m - 2, m + 4, "◇", "merchant", "S-2 handelsfartyg"),
@@ -68,10 +74,10 @@ for (const [slag, opt] of [["dator", { viewport: { width: 1600, height: 900 } }]
       document.getElementById("ruta").append(k.el);
       const vk = { area: o, own: "K-8", date: "26 oktober 1962", phase: "kris", phase_told: "den 24, kl. 02.00", boats: [] };
       try { k.visa({ vyer: { chart: v, world_map: vk }, overfart: null, status: null }); } catch (e) { k.vy = v; k.rita(); }
-    }, { fil: NAMN[o], namn, size, slag, o });
+    }, { fil: NAMN[o], namn, size, slag, o, historia: Number(arg("historia", 200)) });
     await page.waitForTimeout(BILD ? 500 : 1500);
     const zooma = (s) => page.evaluate(({ s, slag }) => {
-      if (slag === "telefon") { k.s = s; k.rita(); return k.pxPerNm; }
+      if (slag !== "dator") { k.s = s; k.rita(); return k.pxPerNm; }
       for (let i = 0; i < 40 && k.pxPerNm > s * 1.02; i++) { const f = k.pxPerNm; k.tangent("-"); if (k.pxPerNm === f) { k.tangent("+"); if (k.pxPerNm !== f) k.tangent("-"); break; } }
       for (let i = 0; i < 40 && k.pxPerNm < s * 0.98; i++) k.tangent("+");
       return k.pxPerNm;

@@ -37,8 +37,8 @@ export function ritbara(v: Pick<ChartView, "items">): Ritbar[] {
     .map((it, n) => [it, n] as const).sort((a, b) => a[0].layer - b[0].layer || a[1] - b[1]).map(([it]) => it);
 }
 
-interface Ruta { x0: number; y0: number; x1: number; y1: number }
-const krockar = (a: Ruta, b: Ruta) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+export interface Ruta { x0: number; y0: number; x1: number; y1: number }
+export const krockar = (a: Ruta, b: Ruta) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** En etikett vid punkten (x, y): `dx` bildpunkter till höger om den, eller till vänster när den vänds. */
 export interface Etikett {
@@ -47,15 +47,16 @@ export interface Etikett {
   bredd?: number;
 }
 
-/** Etiketterna som får plats, efter reglerna ovan. `upptaget` är märkenas rutor. */
-export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number): { x: number; y: number; text: string; klass: string; anchor: "start" | "end" }[] {
+/** Etiketterna som får plats, efter reglerna ovan. `upptaget` är märkenas rutor, `hinder` det som bara det tryckta (namnen och
+ *  siffrorna) viker för: axlarnas tal, rosen, skalstocken. `tagna` fylls på med etiketternas rutor. */
+export function placera(etiketter: Etikett[], upptaget: Ruta[], w: number, hinder: Ruta[] = [], tagna: Ruta[] = []): { x: number; y: number; text: string; klass: string; anchor: "start" | "end" }[] {
   const ut: ReturnType<typeof placera> = [];
-  const tagna = [...upptaget];
+  tagna.push(...upptaget);
   const ordning = etiketter.map((e, i) => [e, i] as const).sort((a, b) => b[0].lager - a[0].lager || a[1] - b[1]);
   for (const [e] of ordning) {
     if (e.bredd !== undefined) {
       const x = e.x + e.dx - (e.dx ? 0 : e.bredd / 2), r = { x0: x - 2, y0: e.y - RAD_PX / 2, x1: x + e.bredd + 2, y1: e.y + RAD_PX / 2 };
-      if (r.x1 < 0 || r.x0 > w || tagna.some((t) => krockar(r, t))) continue;
+      if (r.x1 < 0 || r.x0 > w || tagna.some((t) => krockar(r, t)) || hinder.some((t) => krockar(r, t))) continue;
       tagna.push(r);
       ut.push({ x: Math.round(x), y: e.y, text: e.text, klass: e.klass, anchor: "start" });
       continue;
@@ -111,9 +112,12 @@ export function pil(dx: number, dy: number): string {
   return PILAR[((Math.round(v / 45) % 8) + 8) % 8]!;
 }
 
-/** Kortets innehåll. fast: vyns eget lager för det som aldrig ändras (fastlager.ts). grund: omgivningens och detaljernas
+/** Det tryckta som ritas med innehållet: `hinder` och `tagna` som i `placera`. */
+export interface Grund { etiketter: Etikett[]; inne: boolean; land: boolean; hinder?: Ruta[]; tagna?: Ruta[] }
+
+/** Kortets innehåll, det fasta lagret först. fast: vyns eget lager för det som aldrig ändras (fastlager.ts). grund: omgivningens och detaljernas
  *  etiketter, och om de ritar landet och det utanför havet (kortgrund.ts). */
-export function rita(ram: Ram, v: ChartView, fast = new Fastlager(), grund: { etiketter: Etikett[]; inne: boolean; land: boolean } | null = null): SVGElement[] {
+export function rita(ram: Ram, v: ChartView, fast = new Fastlager(), grund: Grund | null = null): SVGElement[] {
   const lager: SVGElement[] = [fast.rita(ram, v, grund?.inne, !grund?.land)];
   const etiketter: Etikett[] = grund ? [...grund.etiketter] : [];
   const marken: Ruta[] = [];
@@ -176,7 +180,7 @@ export function rita(ram: Ram, v: ChartView, fast = new Fastlager(), grund: { et
     }
   }
   const text = svg("g", {}, "etiketter");
-  for (const e of placera(etiketter, marken, ram.w)) {
+  for (const e of placera(etiketter, marken, ram.w, grund?.hinder, grund?.tagna)) {
     text.append(svg("text", { x: e.x, y: e.y, "text-anchor": e.anchor }, `${e.klass} etikett`, e.text));
   }
   return [...lager, text];

@@ -29,6 +29,10 @@ svg.kortet .k-ton.t1000 { fill: color-mix(in srgb, var(--k-hav) 11%, var(--k-pap
 svg.kortet .k-ton.t2000 { fill: var(--k-papper); }
 svg.kortet .k-ram.tydlig { stroke: var(--k-text); stroke-width: 2; }
 
+/* riktigt vatten som är land i spelet: landets färg med streck, aldrig vattnets */
+svg.kortet .k-omatt pattern path { stroke: var(--k-kust); stroke-opacity: .5; stroke-width: 1; fill: none; }
+svg.kortet .k-omattyta { fill-rule: evenodd; stroke: var(--k-kust); stroke-opacity: .5; stroke-width: calc(.8px * var(--px)); }
+
 /* kortets egna kurvor och kust i sjömil (fastlager.ts): samma bredd på skärmen som förut */
 svg.kortet .k-fast .s-contour.linje { stroke-width: calc(1px * var(--px)); }
 svg.kortet .k-fast .s-coast.linje { stroke-width: calc(1.8px * var(--px)); }
@@ -37,6 +41,7 @@ svg.kortet .k-fast .s-coast.linje { stroke-width: calc(1.8px * var(--px)); }
 
 /* namnen, siffrorna och bottens slag */
 svg.kortet .k-siffra { fill: color-mix(in srgb, var(--k-text) 62%, var(--k-papper)); font-size: 10px; stroke: none; }
+svg.kortet .k-siffra.ute { fill: color-mix(in srgb, var(--k-text) 48%, var(--k-papper)); }
 svg.kortet .k-botten { fill: var(--k-kurva); font-size: 10px; font-style: italic; stroke: none; }
 svg.kortet .k-namn { fill: color-mix(in srgb, var(--k-text) 85%, var(--k-papper)); font-size: 11.5px; stroke-width: 2.5px; }
 svg.kortet .k-namn.ute { fill: color-mix(in srgb, var(--k-text) 68%, var(--k-papper)); }

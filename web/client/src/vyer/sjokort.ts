@@ -10,7 +10,7 @@ import { type Kartlage, ritaKartan } from "../varldskarta";
 import { Fastlager } from "./fastlager";
 import { Kortgrund } from "./kortgrund";
 import { Kortkant } from "./kortkant";
-import { rita as ritaKortet } from "./kortritning";
+import { type Grund, rita as ritaKortet, type Ruta } from "./kortritning";
 import { iVarlden, kartlage } from "./varldskarta";
 import type { Vy } from "./vy";
 
@@ -23,6 +23,9 @@ export const STANDARD = 6;                       // 80 px/nm, ungefär terminale
 export const GRID_STEPS = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10];
 export const GRID_MIN_PX = 70;
 export const PAN_PX = 120;
+/** Så länge väntar kortet innan det frågar efter filerna igen när de inte gick att hämta; dubbelt för varje gång. */
+export const IGEN_MS = 30_000;
+const IGEN_HOGST_MS = 600_000;
 const RESERV = { w: 900, h: 520 };              // när sidan inte har mätt ytan (testerna)
 
 export function rutnatSteg(pxPerNm: number): number {
@@ -66,6 +69,9 @@ export class Sjokort implements Vy {
   private grund = new Kortgrund();
   private kant = new Kortkant();
   private hav = "";
+  /** Filerna gick inte att hämta: när vi frågar igen, och hur länge vi väntar gången därpå. */
+  private igen = Infinity;
+  private vantan = IGEN_MS;
   /** Zoomat förbi bladets kant (SK1): världskartan i samma ruta, med det båten hört. null: utanför världen. */
   protected bladet = false;
   private spel: Spel | null = null;
@@ -141,10 +147,19 @@ export class Sjokort implements Vy {
   /** Omgivningen och detaljerna för havet, en gång per hav. Tills de kommit, och om de inte finns, ritas kortet utan dem. */
   private hamta(nycklar: string[]): void {
     const hav = nycklar.join();
-    if (hav === this.hav) return;
+    if (hav === this.hav && Date.now() < this.igen) return;
+    if (hav !== this.hav) {
+      this.vantan = IGEN_MS;
+      this.grund.satt(null, this.vy!.size_nm);
+    }
     this.hav = hav;
-    this.grund.satt(null, this.vy!.size_nm);
-    void hamtaSjokort(nycklar).then((d) => {
+    this.igen = Infinity;
+    const fel = () => {
+      if (hav !== this.hav || this.igen !== Infinity) return;
+      this.igen = Date.now() + this.vantan;
+      this.vantan = Math.min(IGEN_HOGST_MS, this.vantan * 2);
+    };
+    void hamtaSjokort(nycklar, fel).then((d) => {
       if (hav !== this.hav || !d || !this.vy) return;
       this.grund.satt(d, this.vy.size_nm);
       this.rita();
@@ -187,20 +202,23 @@ export class Sjokort implements Vy {
     text(this.rubrik, ["NAVIGATÖRENS SJÖKORT", v.area_name, v.clock.slice(0, 5), ...noter].join(" · "));
     text(this.skalrad, `${steg * ram.s < GRID_MIN_PX / 2 ? "" : `rutnät ${rutnatTal(steg)} nm · `}N↑${this.folj ? "" : " · ej centrerat"}${this.tangenthjalp}`);
     const [linjer, ramen, tal] = rutnat(ram, v.size_nm, steg);
-    const grund = this.grund.rita(ram, v), nat = o && this.kant.gradnat(ram, o);
+    const grund: ReturnType<Kortgrund["rita"]> & Grund = this.grund.rita(ram, v), nat = o && this.kant.gradnat(ram, o);
     if (o) {
       ramen.classList.add("tydlig");
-      grund.etiketter = grund.etiketter.filter((e) => this.kant.ledigt(ram, e));
+      grund.etiketter = grund.etiketter.filter((e) => this.kant.ledigt(ram, o, e));
+      grund.hinder = [...this.kant.plats(ram, o).rutor, ...talrutor(tal)];
+      grund.tagna = [];
     }
+    const [fasta, ...rorliga] = ritaKortet(ram, v, this.fast, grund);
     const [omgivning, ...inne] = grund.lager;
     const under = grund.lager.length && omgivning!.classList.contains("k-omgivning") ? [omgivning!, nat, ...inne] : [...grund.lager];
     this.bild.replaceChildren(svg("rect", { x: 0, y: 0, width: ram.w, height: ram.h }, o ? "k-utanfor" : "k-papper"),
-      ...under.filter((e): e is SVGElement => !!e), linjer, ...ritaKortet(ram, v, this.fast, grund), ramen, tal, ...(o ? this.kant.rita(ram, o) : []));
+      ...under.filter((e): e is SVGElement => !!e), linjer, fasta!, ...(o ? this.kant.tryckt(ram, o) : []), ...rorliga, ramen, tal, ...(o ? [this.kant.rita(ram, o, grund.tagna)] : []));
   }
 
   /** Världskartans blad i kortets ruta: samma ritning och samma källa som vyn (varldskarta.ts), och inget annat. */
   private varldsbladet(ram: Ram, k: Kartlage): SVGElement {
-    const smal = ram.w < 620, nyckel = JSON.stringify([k, smal]);
+    const smal = ram.w < 620 && ram.h > ram.w, nyckel = JSON.stringify([k, smal]);
     if (this.varld?.nyckel !== nyckel) this.varld = { nyckel, el: ritaKartan(k, smal) };
     this.varld.el.setAttribute("width", String(ram.w));
     this.varld.el.setAttribute("height", String(ram.h));
@@ -233,6 +251,14 @@ function rutnat(ram: Ram, size: number, steg: number): [SVGElement, SVGElement, 
     tal.append(svg("text", { x: 3, y: py - 3 }, "", rutnatTal(y)));
   }
   return [linjer, svg("rect", { x: ram.x(0), y: ram.y(size), width: size * ram.s, height: size * ram.s }, "k-ram"), tal];
+}
+
+/** Rutorna som rutnätets tal tar (10 px mono). */
+function talrutor(tal: SVGElement): Ruta[] {
+  return [...tal.children].map((t) => {
+    const x = Number(t.getAttribute("x")), y = Number(t.getAttribute("y"));
+    return { x0: x, y0: y - 6, x1: x + t.textContent!.length * 6.5, y1: y + 6 };
+  });
 }
 
 /** Teckenförklaringen (ui/chart.py LEGEND, exporterad till ord.json): tecknet i kortets färg och ordet. */

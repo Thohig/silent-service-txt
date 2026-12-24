@@ -5,7 +5,7 @@ import { svg } from "../dom";
 import type { Omgivning } from "../sjokortsdata";
 import { satt } from "./fastlager";
 import { bakat, framat } from "./projektion";
-import type { Etikett } from "./kortritning";
+import { type Etikett, krockar, type Ruta } from "./kortritning";
 import type { Ram } from "./sjokort";
 
 /** Gradnätets steg i bågminuter. */
@@ -14,6 +14,8 @@ const STEG_PX = 110;
 /** Finare än så ritas gradnätet inte som linjer, bara i kanten: där finns rutnätet i sjömil. */
 const LINJE_MIN = 30;
 const SKALSTEG = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200];
+
+const NOT_PX = 6.7, TAL_PX = 6.1;                // en bokstav i noterna och i kantens tal
 
 const tal = (x: number) => String(x).replace(".", ",");
 
@@ -75,41 +77,60 @@ export class Kortkant {
     return bakat(o.mitt, (px - ram.w / 2) / ram.s + ram.cx - o.mx, (ram.h / 2 - py) / ram.s + ram.cy - o.my);
   }
 
-  /** Rutorna (bildpunkter) där skalstocken, noterna och rosen står: där skrivs inga namn och siffror. */
-  upptaget(ram: Ram): { x0: number; y0: number; x1: number; y1: number }[] {
-    const liten = ram.w < 620 || ram.h < 420;
-    return liten ? [{ x0: 0, y0: ram.h - 48, x1: 220, y1: ram.h }, { x0: ram.w - 80, y0: ram.h - 110, x1: ram.w, y1: ram.h }]
-      : [{ x0: 0, y0: ram.h - 78, x1: 430, y1: ram.h }, { x0: ram.w - 145, y0: ram.h - 135, x1: ram.w, y1: ram.h }];
+  /** Bladets kanter i bilden, eller bildens egna. */
+  private kanter(ram: Ram, o: Omgivning): { v: number; hoger: number; upp: number; ned: number } {
+    return { v: Math.max(0, ram.x(o.mx - o.halv)), hoger: Math.min(ram.w, ram.x(o.mx + o.halv)), upp: Math.max(0, ram.y(o.my + o.halv)), ned: Math.min(ram.h, ram.y(o.my - o.halv)) };
   }
 
-  /** Får etiketten stå här? Aldrig på skalstocken, noterna eller rosen, och siffrorna och bottens slag inte på kantens tal. */
-  ledigt(ram: Ram, e: Etikett): boolean {
-    if (this.upptaget(ram).some((r) => e.x + e.bredd! > r.x0 && e.x - e.bredd! / 2 < r.x1 && e.y > r.y0 && e.y < r.y1)) return false;
-    if (e.klass !== "k-siffra" && e.klass !== "k-botten") return true;
-    const b = e.bredd! / 2;
-    return e.x - b > 24 && e.x + b < ram.w - 66 && e.y > 28 && e.y < ram.h - 22;
+  /** Var skalstocken med noterna och rosen står, och rutorna de tar (bildpunkter): helt på bladet eller helt utanför det. */
+  plats(ram: Ram, o: Omgivning): { liten: boolean; rader: string[]; steg: number; x: number; y: number; ros: { x: number; y: number; r: number }; rutor: Ruta[] } {
+    const { w, h } = ram, { v, hoger, ned } = this.kanter(ram, o), liten = w < 620 || h < 420;
+    const m = Math.abs(o.missvisning), rader = liten ? [] : [...(ram.s <= 14 ? o.noter : []),
+      `Djup i meter${o.lod && ram.s <= 14 ? ", grova utanför ramen" : ""}.`, `Missvisning ${tal(m)}° ${o.missvisning < 0 ? "väst" : "öst"} (1962).`];
+    const steg = [...SKALSTEG].reverse().find((s) => s * ram.s <= (liten ? 90 : 130)) ?? SKALSTEG[0]!;
+    const bredd = Math.max(steg * ram.s + 90, ...rader.map((r) => r.length * NOT_PX)), hojd = 48 + rader.length * 14;
+    let x = 40, y = h - 34;
+    if (h - ned < hojd && v > x - 8 - 4 && v < x + bredd + 12) x = v + 16;       // kanten gick mitt i texten
+    if (h - ned < hojd && x >= v && ned < h) y = ned - 34;
+    const r = liten ? 26 : 38, marg = r + (liten ? 14 : 58), under = h - ned >= 2 * r + 34, bredvid = w - hoger >= 2 * r + 20;
+    const rx = under || hoger >= w ? w - marg : bredvid ? Math.max(w - marg, hoger + r + 12) : hoger - marg;
+    const ry = under ? Math.max(h - r - 34, ned + r + 20) : ned < h && !bredvid ? ned - r - 34 : h - r - 34;
+    return { liten, rader, steg, x, y, ros: { x: rx, y: ry, r },
+      rutor: [{ x0: x - 4, y0: y - 4 - rader.length * 14 - 8, x1: x + bredd, y1: y + 6 }, { x0: rx - r - 5, y0: ry - r - 20, x1: rx + r + 5, y1: ry + r + 5 }] };
   }
 
-  /** Kanten, skalstocken, rosen och noterna, i bildpunkter ovanpå kortet. */
-  rita(ram: Ram, o: Omgivning): SVGElement[] {
-    const [slat, slon] = this.steg(ram, o), g = svg("g", {}, "k-kant");
-    const { w, h } = ram, liten = w < 620 || h < 420;
-    // kanten är bildens, eller bladets när det ryms i bilden
-    const v = Math.max(0, ram.x(o.mx - o.halv)), hoger = Math.min(w, ram.x(o.mx + o.halv)), upp = Math.max(0, ram.y(o.my + o.halv)), ned = Math.min(h, ram.y(o.my - o.halv));
+  /** Får etiketten stå här? Siffrorna och bottens slag aldrig på kanternas tal; namnen tar plats före gradtalen. */
+  ledigt(ram: Ram, o: Omgivning, e: Etikett): boolean {
+    if (!e.klass.startsWith("k-siffra") && e.klass !== "k-botten") return true;
+    const b = e.bredd! / 2, { v, hoger, upp, ned } = this.kanter(ram, o);
+    return e.x - b > v + 24 && e.x + b < hoger - 66 && e.y > upp + 28 && e.y < ned - 22;
+  }
+
+  /** Rosen, skalstocken och noterna: tryckta på kortet, under allt som rör sig. */
+  tryckt(ram: Ram, o: Omgivning): SVGElement[] {
+    const p = this.plats(ram, o), ros = this.rosen(o);
+    ros.setAttribute("transform", `translate(${p.ros.x} ${p.ros.y}) scale(${p.ros.r / 38})`);
+    return [ros, this.skalstock(ram, p)];
+  }
+
+  /** Gradtalen längs kanten, i bildpunkter ovanpå kortet. tagna: etiketternas rutor, där skrivs inget tal. */
+  rita(ram: Ram, o: Omgivning, tagna: readonly Ruta[] = []): SVGElement {
+    const [slat, slon] = this.steg(ram, o), g = svg("g", {}, "k-kant"), { v, hoger, upp, ned } = this.kanter(ram, o);
+    const upptaget = [...tagna, ...this.plats(ram, o).rutor];
+    const fritt = (x0: number, x1: number, y: number) => !upptaget.some((r) => krockar(r, { x0, x1, y0: y - 7, y1: y + 7 }));
     for (const m of kantmarken((x) => this.grad(ram, o, v + x, ned)[1] * 60, hoger - v, slon, (a) => grader(a, "Ö", "V"))) {
       const x = v + m.px;
       if (x < 30 || x > hoger - 70) continue;
-      g.append(svg("line", { x1: x, x2: x, y1: ned - 6, y2: ned }), svg("text", { x: x + 3, y: ned - 7 }, "", m.text));
+      g.append(svg("line", { x1: x, x2: x, y1: ned - 6, y2: ned }));
+      if (fritt(x, x + 6 + m.text.length * TAL_PX, ned - 7)) g.append(svg("text", { x: x + 3, y: ned - 7 }, "", m.text));
     }
     for (const m of kantmarken((y) => this.grad(ram, o, hoger, upp + y)[0] * 60, ned - upp, slat, (a) => grader(a, "N", "S"))) {
       const y = upp + m.px;
       if (y < 24 || y > ned - 20) continue;
-      g.append(svg("line", { x1: hoger - 6, x2: hoger, y1: y, y2: y }), svg("text", { x: hoger - 3, y: y - 7, "text-anchor": "end" }, "", m.text));
+      g.append(svg("line", { x1: hoger - 6, x2: hoger, y1: y, y2: y }));
+      if (fritt(hoger - 6 - m.text.length * TAL_PX, hoger, y - 7)) g.append(svg("text", { x: hoger - 3, y: y - 7, "text-anchor": "end" }, "", m.text));
     }
-    const d = liten ? 26 : 38;
-    const ros = this.rosen(o);
-    ros.setAttribute("transform", `translate(${w - d - (liten ? 14 : 58)} ${h - d - 34}) scale(${d / 38})`);
-    return [g, ros, this.skalstock(ram, o, liten)];
+    return g;
   }
 
   private rosen(o: Omgivning): SVGElement {
@@ -128,15 +149,11 @@ export class Kortkant {
     return (this.ros = g);
   }
 
-  private skalstock(ram: Ram, o: Omgivning, liten: boolean): SVGElement {
-    const steg = [...SKALSTEG].reverse().find((s) => s * ram.s <= (liten ? 90 : 130)) ?? SKALSTEG[0]!;
-    const l = steg * ram.s, x = 40, y = ram.h - 34;
-    const g = svg("g", {}, "k-skala", svg("path", { d: `M${x} ${y - 4}V${y}H${(x + l).toFixed(1)}V${y - 4}M${(x + l / 2).toFixed(1)} ${y - 3}V${y}` }),
-      svg("text", { x: x + l + 6, y: y - 2 }, "", `${tal(steg)} sjömil`));
-    const m = Math.abs(o.missvisning);
-    const rader = [...(ram.s <= 14 ? o.noter : []), `Djup i meter. Missvisning ${tal(m)}° ${o.missvisning < 0 ? "väst" : "öst"} (1962).`];
-    if (!liten) rader.forEach((r, i) => g.append(svg("text", { x, y: y - 14 - (rader.length - 1 - i) * 14 }, "", r)));
-    return g;
+  private skalstock(ram: Ram, { x, y, steg, rader }: ReturnType<Kortkant["plats"]>): SVGElement {
+    const l = steg * ram.s;
+    return svg("g", {}, "k-skala", svg("path", { d: `M${x} ${y - 4}V${y}H${(x + l).toFixed(1)}V${y - 4}M${(x + l / 2).toFixed(1)} ${y - 3}V${y}` }),
+      svg("text", { x: x + l + 6, y: y - 2 }, "", `${tal(steg)} sjömil`),
+      ...rader.map((r, i) => svg("text", { x, y: y - 14 - (rader.length - 1 - i) * 14 }, "", r)));
   }
 }
 

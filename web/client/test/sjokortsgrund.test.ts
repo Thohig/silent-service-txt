@@ -6,15 +6,17 @@ import type { ChartView } from "../src/kontrakt";
 import { Karta } from "../src/mobil/karta";
 import { hamtaSjokort, havsnyckel, lasDetalj, lasOmgivning, sattHamtare, vag } from "../src/sjokortsdata";
 import { Fastlager } from "../src/vyer/fastlager";
-import { sammaKort, siffror } from "../src/vyer/kortgrund";
+import { lodningar, namnen, sammaKort, siffror } from "../src/vyer/kortgrund";
 import { grader, kantmarken, Kortkant } from "../src/vyer/kortkant";
 import { bakat, framat } from "../src/vyer/projektion";
-import { Ram, Sjokort } from "../src/vyer/sjokort";
+import { placera } from "../src/vyer/kortritning";
+import { IGEN_MS, Ram, Sjokort } from "../src/vyer/sjokort";
 
 const N = 81;                                    // 20 sjömil, 0,25 mellan punkterna
 const OMGIVNING = { mitt: [67.5, 2], storlek: 20, halv: 300, enhet: 40, land: [[4000, 0, 400, 0, 0, 400]], djup: { 1000: [[-4000, -4000, 8000, 0, 0, 8000]], 200: [[-8000, -8000, 16000, 0, 0, 16000]] },
   namn: [["Norska havet", -100, 50, "hav", 1], ["Bodø", 120, 10, "ort", 2], ["Røst", 90, 20, "o", 3], ["Grundet", 5, 5, "bank", 1, 1]],
-  leder: [["kustleden", [[60, -100], [80, 0], [90, 100]]]], vagar: [["till Barents hav", [[20, 20], [100, 200]]]], missvisning: -9.8, noter: ["Få lodningar."] };
+  leder: [["kustleden", [[60, -100], [80, 0], [90, 100]]]], vagar: [["till Barents hav", [[20, 20], [100, 200]]]], missvisning: -9.8, noter: ["Få lodningar."],
+  omatt: [[-200, -200, 200, 0, 0, 200]], lodsteg: 60, lod: Array.from({ length: 121 }, (_, i) => i % 11 < 5 ? 23 : i % 11 > 5 ? -50 : 0) };
 const DETALJ = { storlek: 20, enhet: 100, toner: { 0: [[0, 0, 2000, 0, 0, 2000, -2000, 0]], 200: [[500, 500, 500, 0, 0, 500]] }, steg: 0.25,
   djup: Array.from({ length: N * N }, (_, i) => i ? 0 : 3000), botten: [[5, 5, 0], [6.67, 5, 1]], slag: ["sand", "lera"], prov: [[1, 2], [3, 4]] };
 const kurva = (x: number, y: number) => ({ _typ: "Track", points: [[x, y], [x + 0.2, y]], style: "contour", layer: -0.5, char: null });
@@ -63,7 +65,7 @@ describe("filerna", () => {
     const o = lasOmgivning(OMGIVNING, 5, 7);
     expect([o.mx, o.my]).toEqual([5, 3]);
     expect(o.namn.find((n) => n.text === "Bodø")).toMatchObject({ x: 115, y: 3, inne: false });
-    expect(o.namn.map((n) => n.text)).toEqual(expect.arrayContaining(["kustleden", "till Barents hav"]));
+    expect(o.namn.map((n) => n.text)).toEqual(expect.arrayContaining(["kustleden"]));
     expect(o.djup.map(([d]) => d)).toEqual([200, 1000]);             // grundast först, så att det djupare ligger ovanpå
   });
 
@@ -156,11 +158,11 @@ describe("sjökortet", () => {
     expect(siffror(new Ram(80, 10, 10, 1200, 800), d)).toEqual([]);
   });
 
-  it("håller siffrorna borta från kanternas tal, skalstocken och rosen", () => {
-    const ram = new Ram(80, 10, 10, 1200, 800), kant = new Kortkant();
+  it("håller siffrorna borta från kanternas tal", () => {
+    const ram = new Ram(80, 10, 10, 1200, 800), kant = new Kortkant(), o = lasOmgivning(OMGIVNING, 0, 0);
     const e = (x: number, y: number, klass = "k-siffra") => ({ x, y, dx: 0, text: "50", lager: -1, klass, vanster: false, bredd: 12 });
-    expect([e(600, 400), e(600, 10), e(1190, 400), e(10, 400), e(100, 780), e(1150, 750)].map((x) => kant.ledigt(ram, x))).toEqual([true, false, false, false, false, false]);
-    expect(kant.ledigt(ram, e(600, 10, "k-namn"))).toBe(true);
+    expect([e(600, 400), e(600, 10), e(1190, 400), e(10, 400), e(600, 790)].map((x) => kant.ledigt(ram, o, x))).toEqual([true, false, false, false, false]);
+    expect(kant.ledigt(ram, o, e(600, 10, "k-namn"))).toBe(true);
   });
 
   it("övergår i världskartan förbi bladets kant, med det staben sagt, och kommer tillbaka", async () => {
@@ -189,6 +191,124 @@ describe("sjökortet", () => {
     for (let i = 0; i < 10; i++) k.tangent("-");
     for (let i = 0; i < 200; i++) k.tangent("ArrowRight");
     expect((k as unknown as { mitt: number[] }).mitt[0]).toBe(310);
+  });
+});
+
+describe("granskningen (SK4)", () => {
+  const o = lasOmgivning(OMGIVNING, 0, 0);
+  const ett = (slag: string, x: number, y: number, text = "Campbeltown", inne = false) => ({ ...o, namn: [{ text, x, y, slag, niva: 1, inne } as never] });
+  const ruta = (e: { x: number; bredd?: number }) => [e.x - e.bredd! / 2, e.x + e.bredd! / 2] as const;
+
+  it("skriver namnen hela: aldrig över havets ram, bladets kant eller bildens", () => {
+    const ram = new Ram(12, 10, 10, 1000, 600), v = ram.x(0);        // ramen är 240 bildpunkter, mitt i bilden
+    const [ort] = namnen(ram, ett("ort", -1, 10), 20, true);
+    expect(ort!.text).toBe("Campbeltown •");                         // till vänster: till höger går det över ramen
+    expect(ruta(ort!)[1]).toBeLessThan(v);
+    expect(namnen(ram, ett("ort", -20, 10), 20, true)[0]!.text).toBe("• Campbeltown");
+    expect(namnen(ram, ett("bank", -1, 10), 20, true)).toEqual([]);  // mitt på linjen: stryks
+    const [bank] = namnen(ram, ett("bank", 1, 10, "Västra banken", true), 20, true);
+    expect(ruta(bank!)[0]).toBeGreaterThan(v);                       // havets eget namn skjuts in i havet
+    const tel = new Ram(0.55, 10, 10, 390, 600), [hav] = namnen(tel, ett("hav", 290, 10, "Nordsjön"), 20, true);
+    expect(ruta(hav!)[1]).toBeLessThan(tel.x(310));
+    const [vag] = namnen(tel, ett("vag", 290, 290, "till Norska havet genom Färö-Islandspassagen"), 20, true);
+    expect(ruta(vag!)[0]).toBeGreaterThanOrEqual(0);
+    expect(ruta(vag!)[1]).toBeLessThanOrEqual(390);
+  });
+
+  it("ger en kvadrat ur ett större hav varken dess bankar eller dess vägar", () => {
+    const k = lasOmgivning(OMGIVNING, 40, 40);
+    expect(k.vagar).toBe("");
+    expect(k.namn.map((n) => n.text)).not.toContain("till Barents hav");
+    expect(namnen(new Ram(12, -30, -30, 1000, 600), k, 20, true).map((e) => e.text)).not.toContain("Grundet");
+    expect(namnen(new Ram(12, 10, 10, 1000, 600), o, 20, true).map((e) => e.text)).toContain("Grundet");
+  });
+
+  it("har grova djup utanför ramen, och inga i den", async () => {
+    const e = lodningar(new Ram(2.5, 10, 10, 1200, 800), o);
+    expect(new Set(e.map((x) => x.text))).toEqual(new Set(["2300", "över 5000"]));
+    for (const [i, a] of e.entries()) for (const b of e.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(100);
+    expect(lodningar(new Ram(1, 10, 10, 1200, 800), o)).toEqual([]);
+    expect((await kortet(new Sjokort())).bild.querySelector(".k-siffra.ute")).toBeNull();
+  });
+
+  it("streckar det som inte är sjömätt, i landets färg, och bara på kortet det gjordes för", async () => {
+    const k = await kortet(new Sjokort());
+    const yta = k.bild.querySelector(".k-omattyta")!, id = k.bild.querySelector(".k-omatt pattern")!.id;
+    expect(yta.getAttribute("fill")).toBe(`url(#${id})`);
+    const barn = [...k.bild.children].map((b) => b.getAttribute("class") ?? "");
+    expect(barn.indexOf("k-omatt")).toBeGreaterThan(barn.indexOf("k-inne"));
+    expect((await kortet(new Sjokort(), FILER, { ...KORT, items: KORT.items.slice(1) })).bild.querySelector(".k-omatt")).toBeNull();
+  });
+
+  it("ritar kortet med de gamla filerna, utan lodningar och streck", async () => {
+    const { omatt: _o, lod: _l, lodsteg: _s, ...gammal } = OMGIVNING;
+    const k = await kortet(new Sjokort(), { ...FILER, "omg.json": gammal });
+    for (let i = 0; i < 8; i++) k.tangent("-");
+    expect(k.bild.querySelector(".k-omgivning")).toBeTruthy();
+    expect(k.bild.querySelector(".k-omatt, .k-siffra.ute")).toBeNull();
+  });
+
+  it("frågar efter filerna igen när nätet var nere, men inte vid varje sändning", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      let nere = true;
+      const hamta = vi.fn(async (f: string) => { if (nere) throw new Error("nere"); return FILER[f]; });
+      sattHamtare(hamta);
+      const k = new Sjokort(), visa = async () => { k.visa({ vyer: { chart: KORT, world_map: VARLDEN }, overfart: null } as never); await paus(); };
+      await visa();
+      await visa();
+      expect(hamta).toHaveBeenCalledTimes(1);
+      nere = false;
+      vi.setSystemTime(Date.now() + IGEN_MS + 1);
+      await visa();
+      expect(k.bild.querySelector(".k-ros")).toBeTruthy();
+      vi.setSystemTime(Date.now() + 10 * IGEN_MS);
+      await visa();
+      expect(hamta).toHaveBeenCalledTimes(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("läser registret på nytt när en fil är borta: en ny version av sidan har andra namn", async () => {
+    let namn = "omg";
+    sattHamtare(async (f) => {
+      if (f === "sjokort.json") return { norska: { omgivning: namn, x0: 0, y0: 0 } };
+      if (f === "ny.json") return OMGIVNING;
+      throw new Error("404");
+    });
+    const fel = vi.fn();
+    expect((await hamtaSjokort(["norska"], fel))!.omgivning).toBeNull();
+    expect(fel).toHaveBeenCalledTimes(1);
+    namn = "ny";
+    expect((await hamtaSjokort(["norska"], fel))!.omgivning).toBeTruthy();
+    expect(fel).toHaveBeenCalledTimes(1);
+  });
+
+  it("ställer rosen och skalstocken helt på bladet eller helt utanför, och under kontakterna", async () => {
+    const kant = new Kortkant();
+    for (const [w, h] of [[1600, 850], [390, 560], [650, 340], [1100, 600]] as const) for (const s of [0.55, 0.75, 1.15, 1.7, 2.5, 3.7, 12]) {
+      const ram = new Ram(s, 10, 10, w, h), l = [ram.x(-290), ram.x(310)], t = [ram.y(310), ram.y(-290)];
+      for (const [i, r] of kant.plats(ram, o).rutor.entries()) {
+        expect(r.x0 >= 0 && r.x1 <= w && r.y1 <= h, `i bilden ${w} ${s}`).toBe(true);
+        if (i === 0 && w < 700) continue;                             // en smal skärm har inte plats bredvid
+        const ute = r.x1 < l[0]! || r.x0 > l[1]! || r.y0 > t[1]!, inne = r.x0 > l[0]! && r.x1 < l[1]! && r.y0 > t[0]! && r.y1 < t[1]!;
+        expect(ute || inne, `${w} × ${h}, ${s}, ${i ? "rosen" : "skalstocken"}`).toBe(true);
+      }
+    }
+    const k = await kortet(new Sjokort()), barn = [...k.bild.children].map((b) => b.getAttribute("class") ?? "");
+    expect(barn.indexOf("k-ros")).toBeGreaterThan(barn.indexOf("k-fast"));
+    expect(barn.findIndex((b) => b.includes("s-contact"))).toBeGreaterThan(barn.indexOf("k-ros"));
+  });
+
+  it("låter namnen gå före gradtalen, och vika för rutnätets tal", () => {
+    const kant = new Kortkant(), ram = new Ram(2.5, 10, 10, 1200, 800), text = (g: SVGElement) => [...g.querySelectorAll("text")];
+    const alla = text(kant.rita(ram, o)), t = alla.at(-1)!, x = Number(t.getAttribute("x")), y = Number(t.getAttribute("y"));
+    const kvar = text(kant.rita(ram, o, [{ x0: x - 40, x1: x, y0: y - 5, y1: y + 5 }]));
+    expect(kvar.length).toBe(alla.length - 1);
+    const namn = { x: 100, y: 50, dx: 0, text: "Oban", lager: -0.7, klass: "k-namn", vanster: false, bredd: 28 };
+    expect(placera([namn], [], 500).length).toBe(1);
+    expect(placera([namn], [], 500, [{ x0: 95, x1: 105, y0: 45, y1: 55 }])).toEqual([]);
   });
 });
 

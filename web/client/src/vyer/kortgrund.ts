@@ -15,6 +15,11 @@ export const NAMNSKALA = [0, 0, 1.5, 4.5];
 export const SIFFRA_PX = 95;
 const GLESHET = [2, 4, 6, 8, 12, 16, 24, 32, 48];              // var så många av rutnätets punkter
 const BOTTEN_PX = 150;
+/** Lodningarna utanför havet: från vilken skala, så långt isär, och var så många av deras rutnät. */
+const LOD_SKALA = 1.5, LOD_PX = 120, LOD_GLESHET = [1, 2, 3, 4, 6, 8, 12, 16];
+/** Streckens avstånd i det som inte är sjömätt (bildpunkter). */
+const STRECK_PX = 6;
+let nummer = 0;                                  // mönstret har ett namn på sidan, ett per kort
 const TECKEN = { hav: 11.5, land: 10, sund: 7, o: 7, bank: 7, ort: 7, udde: 7, led: 6.6, vag: 7.3 } as const;    // en bokstavs bredd, efter stilen
 const SIFFRA = 6.1;
 
@@ -58,7 +63,26 @@ export function siffror(ram: Ram, d: Detalj): Etikett[] {
   return ut;
 }
 
+/** De grova djupen utanför havet: "4300", eller "över 5000" där kortet inte har någon djupare kurva. */
+export function lodningar(ram: Ram, o: Omgivning): Etikett[] {
+  const l = o.lod, ut: Etikett[] = [];
+  const m = l && ram.s >= LOD_SKALA ? LOD_GLESHET.find((g) => g * l.steg * ram.s >= LOD_PX) : undefined;
+  if (!l || !m) return ut;
+  const [x0, y0, x1, y1] = ram.granser, vx = o.mx - o.halv, vy = o.my - o.halv, steg = m * l.steg;
+  for (let j = Math.max(0, Math.floor((y0 - vy) / steg)); j * m < l.n && vy + j * steg <= y1; j++) {
+    for (let i = Math.max(0, Math.floor((x0 - vx) / steg) - 1); i * m < l.n && vx + i * steg <= x1; i++) {
+      const a = i * m + (j % 2 ? m >> 1 : 0), d = a < l.n ? l.djup[j * m * l.n + a]! : 0;
+      if (!d || (d < 0 && (i % 2 || j % 2))) continue;      // "över" säger samma sak överallt: glesare
+      const text = d < 0 ? `över ${-d * 100}` : String(d * 100);
+      ut.push({ x: ram.x(vx + a * l.steg), y: ram.y(vy + j * steg), dx: 0, text, lager: -1.7, klass: "k-siffra ute", vanster: false, bredd: text.length * SIFFRA });
+    }
+  }
+  return ut;
+}
+
 export class Kortgrund {
+  private omatt = svg("g", {}, "k-omatt");
+  private monster: SVGElement | null = null;
   private under = svg("g", {}, "k-omgivning");
   private inne = svg("g", {}, "k-inne");
   private blad: SVGElement;
@@ -86,6 +110,16 @@ export class Kortgrund {
     }
     this.papper = svg("rect", {}, "k-papper");
     for (const [k, v] of Object.entries({ x: 0, y: 0, width: size, height: size })) this.papper.setAttribute(k, String(v));
+    this.omatt = svg("g", {}, "k-omatt");
+    this.monster = null;
+    if (o?.omatt) {
+      const id = `k-streck-${++nummer}`;
+      this.monster = svg("pattern", { id, patternUnits: "userSpaceOnUse", width: STRECK_PX, height: STRECK_PX }, "",
+        svg("path", { d: `M0 ${STRECK_PX / 2}H${STRECK_PX}` }));
+      const yta = vag("k-omattyta", o.omatt);
+      yta.setAttribute("fill", `url(#${id})`);
+      this.omatt.append(svg("defs", {}, "", this.monster), yta);
+    }
     this.inne = svg("g", {}, "k-inne");
     this.inne.append(this.papper);
     if (d) {
@@ -123,26 +157,60 @@ export class Kortgrund {
       this.inne.classList.toggle("utan-toner", !d);
       lager.push(this.inne);
     }
-    return { lager, etiketter: [...(o ? namnen(ram, o, d !== null) : []), ...(d ? [...siffror(ram, d), ...botten(ram, d)] : [])], inne: o !== null, land: d !== null };
+    if (this.monster && d) {                      // hör till samma land som detaljerna
+      satt(this.omatt, ram);
+      this.monster.setAttribute("patternTransform", `scale(${1 / ram.s}) rotate(45)`);
+      lager.push(this.omatt);
+    }
+    return { lager, etiketter: [...(o ? namnen(ram, o, size, d !== null) : []), ...(d ? [...siffror(ram, d), ...botten(ram, d)] : []),
+      ...(o && !heltInne ? utanforRamen(ram, size, lodningar(ram, o)) : [])], inne: o !== null, land: d !== null };
   }
 }
 
-/** Namnen som syns i skalan. detaljer: kortet är det namnen i havet gjordes för. */
-function namnen(ram: Ram, o: Omgivning, detaljer: boolean): Etikett[] {
+/** Går textens ruta över havets ram? */
+function overRamen(ram: Ram, size: number, x0: number, x1: number, y: number): boolean {
+  const v = ram.x(0), h = ram.x(size), upp = ram.y(size), ned = ram.y(0), a = 3, b = 8;
+  if (x1 + a < v || x0 - a > h || y + b < upp || y - b > ned) return false;
+  return !(x0 - a > v && x1 + a < h && y - b > upp && y + b < ned);
+}
+
+const utanforRamen = (ram: Ram, size: number, l: Etikett[]) => l.filter((e) => !overRamen(ram, size, e.x - e.bredd! / 2, e.x + e.bredd! / 2, e.y));
+
+/** Namnen som syns i skalan, hela: aldrig över havets ram, bladets kant eller bildens. detaljer: kortet är det namnen i havet
+ *  gjordes för. En ort eller en udde vänds till vänster om sin punkt när den inte ryms till höger. */
+export function namnen(ram: Ram, o: Omgivning, size: number, detaljer: boolean): Etikett[] {
   const ut: Etikett[] = [];
-  const v = ram.x(o.mx - o.halv), h = ram.x(o.mx + o.halv), upp = ram.y(o.my + o.halv), ned = ram.y(o.my - o.halv);
+  const v = Math.max(0, ram.x(o.mx - o.halv)) + 6, h = Math.min(ram.w, ram.x(o.mx + o.halv)) - 6;
+  const upp = Math.max(0, ram.y(o.my + o.halv)) + 12, ned = Math.min(ram.h, ram.y(o.my - o.halv)) - 12;
   for (const n of o.namn) {
-    if (ram.s < NAMNSKALA[n.niva]! || (n.inne && !detaljer)) continue;
-    // en ort eller en udde: punkten och namnet är en text, så att de syns eller stryks tillsammans
-    const punkt = n.slag === "ort" || n.slag === "udde", text = punkt ? `• ${n.text}` : n.text;
-    let x = ram.x(n.x), y = ram.y(n.y);
-    const bredd = text.length * TECKEN[n.slag];
-    if (n.slag !== "ort" && n.slag !== "udde") {  // hela namnet på bladet, också vid dess kant
-      x = Math.max(v + bredd / 2 + 6, Math.min(h - bredd / 2 - 6, x));
-      y = Math.max(upp + 12, Math.min(ned - 12, y));
+    if (ram.s < NAMNSKALA[n.niva]! || (n.inne && (!detaljer || n.x < 0 || n.y < 0 || n.x > size || n.y > size))) continue;
+    let x = ram.x(n.x), y = ram.y(n.y), text = n.text;
+    if (!ram.inne(x, y)) continue;
+    const lagg = (bredd: number) => ut.push({ x, y, dx: 0, text, lager: n.slag === "vag" ? -0.45 : -0.5 - n.niva / 10, klass: `k-namn n-${n.slag}${n.inne ? "" : " ute"}`, vanster: false, bredd });
+    if (n.slag === "ort" || n.slag === "udde") {  // punkten och namnet är en text, så att de syns eller stryks tillsammans
+      const bredd = (n.text.length + 2) * TECKEN[n.slag], punkt = TECKEN[n.slag] / 2, px = x;
+      const ryms = (x0: number) => x0 >= v && x0 + bredd <= h && y >= upp && y <= ned && !overRamen(ram, size, x0, x0 + bredd, y);
+      const x0 = [px - punkt, px + punkt - bredd].find(ryms);
+      if (x0 === undefined) continue;
+      text = x0 === px - punkt ? `• ${n.text}` : `${n.text} •`;
+      x = x0 + bredd / 2;
+      lagg(bredd);
+      continue;
     }
-    if (x < -bredd || x > ram.w + bredd || y < 0 || y > ram.h) continue;
-    ut.push({ x, y, dx: punkt ? -3.5 : 0, text, lager: -0.5 - n.niva / 10, klass: `k-namn n-${n.slag}${n.inne ? "" : " ute"}`, vanster: false, bredd });
+    const bredd = text.length * TECKEN[n.slag];
+    let a = v, b = h;
+    if (n.slag === "vag" && b - a < bredd) {      // vägens namn får gå ut på bordet bredvid när bladet är för litet
+      a = 6;
+      b = ram.w - 6;
+    }
+    if (n.inne) {
+      a = Math.max(a, ram.x(0) + 4);
+      b = Math.min(b, ram.x(size) - 4);
+    }
+    if (b - a < bredd) continue;
+    x = Math.max(a + bredd / 2, Math.min(b - bredd / 2, x));
+    y = Math.max(upp, Math.min(ned, y));
+    if (!overRamen(ram, size, x - bredd / 2, x + bredd / 2, y)) lagg(bredd);
   }
   return ut;
 }
