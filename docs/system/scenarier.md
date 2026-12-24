@@ -951,14 +951,19 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   - **Den som rapporterade** får genast veta vilken båt som går, och sedan hur det gick: den andra båtens rapport om målet ("DET ÄR KONVOJEN NI
     RAPPORTERADE. BRA ARBETE.", med läget till sjökortet), en sänkning när båten själv rapporterat den, att den inte fann målet, inte söker längre eller inte har svarat (tyst hela tiden: då säger staben bara det).
     Tappar båten målet, till exempel för att den jagas bort, föreslår radion ändå rapporten i 30 min (`confirm._sought_kept`).
-    Staben säger aldrig att en båt är förlorad.
+    Staben säger aldrig att en båt är förlorad. En sänkning räknas bara om fartyget låg där det rapporterade målet kan vara (`near`); annars är
+    uppgiften inte löst, och staben säger att båten sänkte ett annat fartyg. En post som är över utan ubåten: "FANN INTE", om båten hört av sig.
+  - **Två lediga kaptener** får inte varandras mål: är den som rapporterade framme minst 20 min före den andra kaptenen får den målet själv
+    (`_closest`; en medbåt skickas ändå hellre), och den som själv rapporterat ett mål de senaste 10 min skickas inte till någon annans (`_own_find`).
   - **Når ingen dit** och är båten som rapporterade ledig får den målet själv, inte en ubåt (`_take_it`), med order att
     rapportera det igen om en halvtimme (`RadioMessage.again`). Har den ett uppdrag händer inget: ingen tas från
     det han har. En rapport läses före valet av nästa uppdrag (`_report_unread`).
   - **Följdfrågan** (osäker lösning): högst en per båt och 90 min, aldrig till den som var jagad eller har order att tiga (`QUIET`), inte under isen. Svaret
     avgör: stämmer det får båten målet som nästa uppgift om den är ledig, annars skickas en annan, annars väntar det en timme på att båten
     blir ledig. Var kontakten något annat, eller läget ett annat, skickas ingen. Inget svar på en timme: frågan faller. En
-    framräknad gammal lösning är inget svar: något måste ha hörts efter frågan (`Sighting.heard_t`).
+    framräknad gammal lösning är inget svar: något måste ha hörts efter frågan (`Sighting.heard_t`). Samma beteckning ger ingen ny fråga på 3 h.
+    Får båten en order att tiga faller frågan (`_silenced`). En god rapport om samma mål, från en annan kapten eller från båten innan den hört frågan,
+    avgör den (`_replaces`): rapporten får sin vanliga följd, och den som hört frågan får veta att svaret inte behövs.
   - Medbåten skjuter på en sådan order bara när inget av en spelares mål är inom skotthåll (`medbatar.weapons_free`), och lämnar anfallet om en
     spelare får order om samma mål. Mät med `varld.py takt … medbatar=0,3` (`kalibrering/rapporterna.py`).
 

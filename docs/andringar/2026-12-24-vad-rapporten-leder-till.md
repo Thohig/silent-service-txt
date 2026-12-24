@@ -5,9 +5,13 @@
   fann det. Når ingen dit och är ni lediga får ni målet själva. Är lösningen osäker ber staben er bekräfta den inom en timme, och svaret avgör:
   målet blir er nästa uppgift, en annan båt skickas, eller ingen.
 - **Regler:** högst en följd per rapport. Ingen tas från ett uppdrag han har. Staben räknar bara på det som rapporterats, så en felaktig rapport skickar båten fel,
-  och den säger aldrig att en båt är förlorad. Den som är jagad eller har order att tiga får ingen fråga. Inga nya order och inga nya vyer.
+  och den säger aldrig att en båt är förlorad. Den som är jagad eller har order att tiga får ingen fråga, och får båten en sådan order
+  medan frågan är öppen faller den. Inga nya order och inga nya vyer.
 - **Rättat på vägen:** konvojens kurs och fart i den sända rapporten var hastighetens öst- och norddel ("BASKURS 353, -13 KNOP"). Det gäller också
   det kamraterna fick vidare av staben.
+- **Efter granskningen:** en god rapport om samma mål, från vilken kapten som helst, avgör en öppen fråga, och samma kontakt ger ingen fråga två gånger.
+  Två lediga kaptener får inte varandras mål. En sänkning någon annanstans räknas inte som det rapporterade målet. Posten på en ubåts väg slutar med
+  "FANN INTE" i stället för "HAR INTE SVARAT". Tankfartyg som klassats till slut räknas nu, också i det kamraterna får veta (tabellen sökte "tanker").
 - **Var:** `sim/svaret.py` (`AnswerMixin`), `sim/foljder.py` (regeln, delad av alla delar), `stations/radio/confirm.py`, `Task.origin`,
   `RadioMessage.confirm`. Huvudstabens egen "FÖLJ KONVOJEN" gäller nu bara scenarierna.
 - **Mätt** (ja-boten, fyra hav, fred, kris och krig, frön 1–8, ensam och med tre medbåtar, 1529 h i speltid): 81 rapporter, 67 med något staben
