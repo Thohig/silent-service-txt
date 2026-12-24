@@ -297,9 +297,13 @@ class _Ws:
 
 def test_only_the_idle_close_skips_the_wait_and_other_errors_keep_it(tmp_path):
     srv = Server(data=tmp_path, salt=b"s" * 32)
+
+    async def tell(c, text):
+        await srv._deliver(c, "e", text)
+        await srv.settle()                      # felet går genom anslutningens kö, och sedan stängs den
     for c, text in ((1, "felaktigt meddelande"), (2, SEA_OVER), (3, IDLE_LEFT)):
         srv.area_conns[c] = ws = _Ws()
-        asyncio.run(srv._deliver(c, "e", text))
+        asyncio.run(tell(c, text))
         assert json.loads(ws.sent[0])["error"] == text and ws.closed == 1008
     assert srv._area_closed == {3}
 

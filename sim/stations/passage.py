@@ -431,7 +431,7 @@ class PassageStation(Station):
         högst `SHOWN_S`."""
         from .harbor_officer import HarborOfficer
         may_wait = getattr(self.game.scenario.theatre, "order_may_wait", None)
-        return may_wait is not None and self.now < self.orders_t + SHOWN_S and may_wait(self.own) \
+        return may_wait is not None and self.now < self.orders_t - ORDERS_S + SHOWN_S and may_wait(self.own) \
             and self.game.station(HarborOfficer).showing()
 
     def move_out(self, to: str, until: float) -> None:

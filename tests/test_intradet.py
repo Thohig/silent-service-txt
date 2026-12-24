@@ -319,7 +319,7 @@ def test_the_staff_waits_until_the_order_is_read(tmp_path, key):
     from sim.events import ReportDelivered
     a = Area(key, tmp_path / f"{key}.json", seed=3, now=0.0)
     a.enter(1, new_key())
-    g = a.room.games[next(iter(a.seats.values())).n]
+    g = a.room.games[next(iter(a.conns.values())).n]
     t0, got = g.now, []
 
     def heard(e):

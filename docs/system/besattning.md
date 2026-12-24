@@ -668,7 +668,7 @@ fungerar och deras siffror. Uppdatera här när systemet ändras.
   pingar, långt bort", och ofta "De jagar något långt bort" (två eskorter i samma bäring, var och en var 15–30:e s, gav
   korta mellanrum som såg ut som en jagare i anfall).
   - *Lyssnandet:* efter inträdet (en ny båt, en båt från ett annat område, kaptenen tillbaka ur vilan:
-    `mission["woke_t"]`) lyssnar sonar `ENTRY_LISTEN_S` (60 s) och säger sedan de avlägsna pingarna på en rad
+    `mission["woke_t"]`) lyssnar sonar 110 s efter inträdet (`BOARD_LISTEN_S`, tills stabens första order kommit), 60 s efter vilan (`ENTRY_LISTEN_S`), och säger sedan de avlägsna pingarna på en rad
     (`sonar.ping.summary`): bäringarna (samlade inom `FAR_SAME_DEG`, 20°), att de är svaga och långt bort (kvaliteten ur
     styrkans marginal, som `_ping_near`), och "de söker, troligen inte efter oss". Inga beteckningar och inget om vad de
     är. Raden kommer efter starpoms genomgång (5 s efter inträdet). Hörs inga pingar sägs inget.
