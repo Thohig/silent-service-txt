@@ -1120,6 +1120,19 @@ Hon går i 8 knop mot jagare i 15, och i flera spel var hon inom 0,3–3 nm men 
 Efter granskningens rättelser (samma skript, frön 1–4): 1 av 16, som förut. Ett av spelen slutade innan följden var avgjord. Tabellen ovan är mätt
 före rättelserna och har inte körts om: tankfartygen räknades inte då, och två kaptener i samma hav mäts inte där.
 
+Medbåtar bara mot det de hinner (`svaret._staff_can`, 2026-12-24; samma skript, frön 1–4, 16 spel före och 16 efter; skriptet rapporterar nu vidare tills en
+medbåt skickas; ett av spelen slutade innan följden var avgjord, både före och efter):
+
+| | medbåten skickad mot | fann målet | inom 5 nm av det | sände ingen rapport | övriga följder |
+|---|---|---|---|---|---|
+| före | 14 jagare, 2 transportfartyg | 1 av 16 | 8 | 6 | – |
+| efter | 13 transportfartyg (10–16 kn), 3 tankfartyg (10–12 kn), ingen jagare | 1 av 16 | 6 | 9 | 16 besked att ingen båt kan gå dit (15 om jagare), 1 mål till kaptenen själv |
+
+Regeln gör det den ska (ingen går efter en jagare i fart, och kaptenen får veta det, 0–2 gånger per spel), men **medbåten finner inte målet oftare**:
+transport- och tankfartygen i de här haven går 10–16 knop, också fortare än hennes 8, och skriptet rapporterar bara enstaka fartyg, aldrig en konvoj. I sju spel kom hon aldrig närmare än
+7,9 nm. En gräns på farten också för dem skulle nästan aldrig skicka någon; det som kan hjälpa är ett krav på att hon ligger före målet (`_meet` räknar med att hon
+hör på 9 nm), eller att hon får gå fortare dit. Inte prövat.
+
 ## Lägesbilden och bevisen
 
 `krislaget.py` (RA3 och RA4, 2026-12-24): blir kriget vanligare eller tidigare, och förloras fler båtar? Samma spel utan delarna ("utan", som före) och med.

@@ -326,6 +326,7 @@ lämna  leave|leaving|giv
 lämnat  left
 längre  longer
 läsa  read
+läst  read
 låg  low|was
 långvåg  long wave|wave
 lösning  solution
