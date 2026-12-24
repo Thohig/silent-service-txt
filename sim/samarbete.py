@@ -99,6 +99,11 @@ class CoopMixin:
         p = self._pair_of(one)
         return p is not None and p.state == "pågår" and other in p.boats
 
+    def _pair_ids(self, boat_id: str) -> tuple[str, ...]:
+        """Båten, och den den har ett pågående gemensamt uppdrag med: deras torpeder räknas som ens."""
+        p = self._pair_of(boat_id)
+        return (boat_id,) if p is None or p.state != "pågår" else (boat_id, p.mate(boat_id))
+
     def _coop_name(self, world: World, boat_id: str) -> str:
         return boat_name(boat_id) + (" UNDER STABENS BEFÄL" if is_staff(world, boat_id) else "")
 

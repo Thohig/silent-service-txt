@@ -1,6 +1,7 @@
 """Småfelen till utläggning 9 (SF2, `docs/uppdrag/smafelen.md`): ett prov per rättelse ur granskningen av helheten."""
 import math
 import random
+from types import SimpleNamespace
 
 import pytest
 
@@ -80,3 +81,22 @@ def test_a_photo_without_a_look_first_never_plots_the_true_bearing(monkeypatch):
     g.station(OfficerStation)._freighter_photo()
     assert len(found) == 1 and found[0].bearing != g.world.true_bearing(v, boat=g.boat)
     assert abs(found[0].bearing - 20.0) < 6
+
+
+# ------------------------------------------------------------------ L3: uppdraget och tonnaget är den båtens som sänkte
+@pytest.mark.parametrize("who, result, sunk", [("mate", "borta", 0), ("own", "sänkt", 4), ("both", "sänkt", 1)])
+def test_a_target_another_boat_sank_is_no_solved_task(who, result, sunk):
+    from test_epoken import _sea
+    sea, games, th = _sea("karibien", seed=1)
+    w, me, him = sea.world, games[0].boat, games[1].boat
+    ships = [SimpleNamespace(id=f"K{n}", kind="transport", sunk=True) for n in range(4)]
+    task = SimpleNamespace(n=99, kind="anfall", name="konvoj 1", targets=ships, ais=[], result=None, at=None)
+    a = th.assignment(me)
+    a.n, a.task, a.told_t = 1, task, w.time
+    for n, v in enumerate(task.targets):
+        w.mission.setdefault("sunk_by", {})[v.id] = me.id if who == "own" or who == "both" and n == 0 else him.id
+    w.mission["last_sink_t"] = w.time
+    th._judge_for(w, me, a)
+    entry = a.done[-1]
+    assert (entry["result"], entry["sunk"]) == (result, sunk) and (entry["tons"] > 0) == (sunk > 0)
+    assert [b for b, _ in th.unsaid] == ([me.id] if result == "sänkt" else [])      # nyheten om ett löst uppdrag

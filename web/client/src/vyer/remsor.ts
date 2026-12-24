@@ -94,7 +94,7 @@ type Sammanfattning = Record<string, unknown>;
 
 const RESULTAT: Record<string, string> = {
   "sänkt": "sänkt", "rapporterad": "rapporterad", "fotograferad": "fotograferad", "missad": "missad",
-  "inställd": "inställd vid hemkallelsen",
+  "inställd": "inställd vid hemkallelsen", "borta": "målet sänkt av en annan båt",
 };
 
 function procent(x: number): string {

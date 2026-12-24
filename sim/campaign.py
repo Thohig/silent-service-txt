@@ -1313,7 +1313,9 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
         if a.told_t is None:                # telegrammet har inte nått båten: inget att avgöra
             self._withdraw(a)
             return
-        sunk = [v for v in task.targets if v.sunk]
+        sunk = self._ours(world, task, (a.boat_id,))
+        if result == "sänkt" and not self._ours(world, task, self._pair_ids(a.boat_id)):
+            result = "borta"                # en annan båt sänkte målet: varken löst eller missat, och ingen nyhet
         entry = {"n": a.n, "task": task.n, "kind": task.kind, "name": task.name, "boat": a.boat_id,
                  "given": self._clock(a.told_t) if a.told_t is not None else None,
                  "done": self._clock(world.time), "result": result,
@@ -1328,6 +1330,12 @@ class WorldTheatre(TaskingMixin, ComradesMixin, Theatre):
             task.result = result
         a.task, a.told_t = None, None
         a.free = result != "inställd"       # säg "fortsätt patrullera" om inget nytt finns vid nästa
+
+    @staticmethod
+    def _ours(world: World, task: Task, boats: tuple[str, ...]) -> list:
+        """Uppgiftens sänkta mål, utan dem en båt utanför `boats` sänkte (`sunk_by`, vems torped)."""
+        by = world.mission.get("sunk_by", {})
+        return [v for v in task.targets if v.sunk and by.get(v.id, boats[0]) in boats]
 
     def _missed(self, world: World, a: Assignment) -> bool:
         """Har tillfället som ordern väntade på gått förbi? Den läggs ut `PREP_S` före, och prövades förut igen vart 10:e s ända till
