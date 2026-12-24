@@ -130,6 +130,10 @@ class PassageStation(Station):
             self.game.bus.publish(TransferOrdered(e.t, bag.get("final") or bag["transfer"]))
             self.quiet_t = e.t + QUIET_S
 
+    def reading(self) -> int | None:
+        """Läser kaptenen som just gått in den hemliga ordern än? Då när stabens första radiogram får komma, annars None."""
+        return self.orders_t if self.orders_t is not None and self.now < self.orders_t else None
+
     # --- läget ------------------------------------------------------------------
     def _here(self) -> str | None:
         """Områdets nyckel, som ordern säger den (None: inget av världens områden)."""
@@ -236,7 +240,7 @@ class PassageStation(Station):
     def _urgent(self) -> None:
         """Det viktiga från staben genast, på långvåg: i ett pass, och i haven vändpunkten (kriget eller överenskommelsen, E3),
         som når alla båtar i samma stund. Starpom säger vad den betyder ombord. Den som just gått in läser först sin order."""
-        if self.orders_t is not None and self.now < self.orders_t:
+        if self.reading() is not None:
             return
         staff = getattr(self.game.scenario.theatre, "urgent", None)
         for msg in staff(self.world, self.own) if staff is not None else ():

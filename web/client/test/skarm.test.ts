@@ -340,6 +340,21 @@ describe("färgerna i spelet", () => {
 });
 
 describe("befälet efter fjärrskrivaren (ensamspelet, 6.5)", () => {
+  it("ordern står först i loggen, också när rapporterna hann före medan kaptenen läste", () => {
+    const f = fixtur("duell");
+    const skarm = new Spelskarm({ order: () => true }, new Tal(tyst), document.body);
+    const spel = new Spel();
+    spel.ta(f.hello);
+    skarm.hello(spel, true);
+    const fore = skarm.logg.rader.length;            // rummets rad
+    skarm.sandning(spel, spel.ta(f.pushes[0]!));
+    skarm.logg.system("19:31:34", "Radiogram nummer 1.");
+    expect(skarm.stangFjarr()).toBe(true);
+    const rader = skarm.logg.rader, ordern = rader.findIndex((r) => r.includes(spel.hello!.secret_order.slice(0, 20)));
+    expect(ordern).toBe(fore);
+    expect(rader.findIndex((r) => r.includes("Radiogram nummer 1."))).toBeGreaterThan(ordern);
+  });
+
   it("foten väntar på vakten, och kaptenen som tar befälet får raderna och utropet", () => {
     const f = fixtur("duell");
     const skarm = new Spelskarm({ order: () => true }, new Tal(tyst), document.body);

@@ -89,7 +89,8 @@ def test_war_breaks_out_and_the_captain_is_told_without_the_mast():
                              "slut_nara": False, "namn": []}) if g.world.epoch.led else \
         g.world.epoch._begin(g.world, th, "krig", [])
     assert all(ai.roe == "lethal" for p in th.pickets for ai in p.ais) and len(th.pickets) == 2
-    for _ in range(40):
+    assert not any(r.type == "radio.message" for r in said)
+    for _ in range(100):                    # kaptenen läser först sin order (`passage.ORDERS_S`)
         g.tick()
     assert g.boat.state.depth > 30
     told = next(r for r in said if r.type == "radio.message")

@@ -395,6 +395,7 @@ export class Spelskarm {
       if (slut) this.logg.system(klocka(h.start_clock), slut);
       if (h.bytt) this.logg.system(klocka(h.start_clock), h.bytt);
       if (utskrift) {
+        this.fore = this.logg.slutet;
         this.fjarr = new Fjarrskrivare(h.room, h.secret_order, h.seed);
         this.fjarr.vidKlar = () => { this.fjarrljud?.("klar"); this.fjarrbyte(); };
         this.fjarr.satFot(this.vaktGar ? BEFAL.fot_vanta : this.fotKlar);
@@ -466,9 +467,17 @@ export class Spelskarm {
   private ordern(): void {
     const h = this.spel?.hello;
     if (!h) return;
-    const nar = (this.spel?.lage ? this.nu : klocka(h.start_clock)).slice(0, 5);
-    this.logg.skriv(remsa(telegramNummer(h.seed), "order", nar, h.secret_order, stampel(h.room).sv));
+    const nar = (this.ordernKl ?? (this.spel?.lage ? this.nu : klocka(h.start_clock))).slice(0, 5);
+    const rad = remsa(telegramNummer(h.seed), "order", nar, h.secret_order, stampel(h.room).sv);
+    if (this.fore === undefined) this.logg.skriv(rad);
+    else this.logg.skrivEfter(rad, this.fore);
+    this.fore = undefined;
   }
+
+  /** Ordern på fjärrskrivaren: raden den ska stå efter i loggen (null: först), och klockan när kaptenen fick den. Läser han
+   *  länge hinner radiogram och rapporter före, och ordern står ändå först. */
+  private fore: Element | null | undefined = undefined;
+  private ordernKl: string | null = null;
 
   private aterkom = false;
 
@@ -478,6 +487,7 @@ export class Spelskarm {
       this.aterkom = false;
       this.logg.system(this.nu, "Förbindelsen är tillbaka.");
     }
+    if (this.fjarr && spel.lage) this.ordernKl ??= this.nu;
     const v = spel.vyer;
     this.befalet(spel);
     if (v.status) {
