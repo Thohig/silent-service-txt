@@ -7,7 +7,7 @@ recommends.
 
 Svenska: [README.sv.md](README.sv.md)
 
-![The overview: instruments, sonar waterfall, chart, contacts with the plot's solutions, depth profile and the log](docs/bilder/oversikt.png)
+![The overview: the boat's compartments, instruments, sonar waterfall, chart, contacts, depth profile and the log](docs/bilder/oversikt.png)
 
 > **Language:** the game is in English, or in Swedish if your browser is set to Swedish, Norwegian or Danish; the menu row
 > *Language / Språk* switches. The crew's fixed phrases are in Russian. The order line understands both languages:
@@ -19,13 +19,13 @@ K-114 is a real-time submarine simulator played through text. The enemy is never
 the sonar operator hears, what the plot works out from the bearings, and what the navigator believes about your own
 position.
 
-- **You give orders, the crew does the arithmetic.** You type `kurs 090`, `djup 100`, `fart 5` (course, depth,
-  speed). Sonar reports bearings, the plot runs target motion analysis, the navigator keeps the dead reckoning and
-  takes fixes, the torpedo room works out the firing solution. The player never has to calculate anything.
+- **You give orders, the crew does the arithmetic.** You type `course 090`, `depth 100`, `speed 5`. Sonar reports
+  bearings, the plot runs target motion analysis, the navigator keeps the dead reckoning and takes fixes, the torpedo
+  room works out the firing solution. The player never has to calculate anything.
 - **Every estimate has a quality** – poor, fair, good or firm – derived from the data itself (for example the
   covariance of the target motion solution), never rolled at random. A good solution can still be wrong, and the
   crew says how sure it is.
-- **The crew recommends.** Stations propose actions ("Recommend speed 4"), and you answer yes or no (`ja`/`nej`).
+- **The crew recommends.** Stations propose actions ("Recommend speed 4"), and you answer yes or no (`yes`/`no`).
   Saving the boat comes first, then evading, then the mission. Advice you have followed stands for ten minutes unless
   something important happens, and the crew says why when it changes its mind.
   Firing a weapon is never offered as a yes-order: that is always the captain's own decision.
@@ -81,6 +81,8 @@ staff sends you on, the starpom takes her through and only asks: deep and slow, 
 **The chart** shows the coasts 300 nautical miles around your sea, with depths, names and the routes to the other seas. Zoom all the way out
 and it becomes the world map. The frame marks the water you can sail in.
 
+![The navigator's chart of the Firth of Clyde, in the red light used at night](docs/bilder/sjokort.png)
+
 **The world map** (`world map`, on the desk in your cabin, or in the menu) shows the four seas, the routes and where our other
 boats are. On board it knows only what the staff has told you in orders and signals, and says when.
 
@@ -131,7 +133,7 @@ downloads about 9 MB more (Python and numpy, which it runs in the browser), and 
 - `Tab` enlarges the next panel, `Esc` goes back to the control room, `PageUp` scrolls the logbook, `ctrl+l` toggles sound. Alarms, hydrophone and background have separate volumes in the settings.
 - On a phone the same game has its own view with tabs along the bottom: the log and written orders, the control room (sonar, periscope, the boat,
   her compartments, the world map), steering, the chart, contacts and your cabin. Course, speed, depth and who has command are always at the top, and the crew's questions with
-  yes and no show under every tab. Drag a needle and press "Ge order" to give the order. If the screen goes dark, the first
+  yes and no show under every tab. Drag a needle and press "Give order" to give the order. If the screen goes dark, the first
   officer takes command in the world, and you are back on board when you return. Turn the periscope by dragging the
   picture, and drag a bearing across the sonar waterfall to hear who is there. The cabin tab is your
   desk.

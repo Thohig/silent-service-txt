@@ -10,8 +10,8 @@ Vad som ändrats och när: `docs/ANDRINGAR.md`. Orderraden förstår också enge
 
 **https://thohig.github.io/silent-service-txt/**
 
-Spelet körs direkt i webbläsaren, utan installation, på en dator med tangentbord: Chrome, Edge, Safari eller Firefox,
-oavsett om datorn kör macOS, Windows eller Linux. Sidan med menyn är mindre än 1 MB. Världen går på spelets server. Ett av de äldre
+Spelet körs direkt i webbläsaren, utan installation, på en dator (Chrome, Edge, Safari eller Firefox, på macOS, Windows eller
+Linux) eller på en telefon. Sidan med menyn är mindre än 1 MB. Världen går på spelets server. Ett av de äldre
 uppdragen hämtar ungefär 9 MB till (Python och numpy, som räknar i webbläsaren), sedan ligger det i webbläsarens cache.
 
 - **Ljud:** på från början: musik, bakgrundsljud och besättningens tal. Webbläsaren släpper fram ljudet
